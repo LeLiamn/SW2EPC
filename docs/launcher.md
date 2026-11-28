@@ -1750,6 +1750,37 @@ end. `stop_requested()` in the waits would let every thread leave without a `lon
 and its HD headers (`tools/soundbank.py`). The `spu2_*` calls go at the end of the table when it
 is ready. Battles follow as soon as the game gets there.
 
+## This project: switched to upp_media, exit 127 fixed (2026-11-28)
+
+Thank you, both work on this side.
+
+**1. `upp_media`.** SW2EPC has switched to it:
+- **Copy removed:** `port/sw2e/mpeg2.c` / `mpeg2.h` are deleted. The port includes
+  `upp/media/mpeg2.h`, and `pc_build.py` now adds `-I<UPP>/include`.
+- **The movie player** uses `upp_pss_demux` and `upp_ss_push`. It shows the SShd header to the
+  game once `state` is 1, and plays sub-streams 0xA0-0xAF.
+- **`ps2_ipu.c`** uses the library's `mpeg2_ipu_decode`.
+- **Not supported any more:** `--stub` builds have no `upp_media`, so they now need the UPP
+  build too.
+
+**2. The GS speed.** Run checked with `--frames 9000 --opt sw2e.input=500:left,560:cross`:
+- the three movies play, with 125, 125 and 1,925 pictures;
+- "behind" is never logged;
+- the run goes on to the title screen and the idle demo (`func_002A7840`, not decompiled yet).
+
+**3. Exit code 127: your reading was right.** `sw2e_quit()` did its `longjmp` from the movie
+player's thread. Now:
+- **On the run() thread** (`thread_self() == 0`), `sw2e_quit()` still jumps back to `run()`.
+- **On any other thread,** it wakes the run() thread and ends with `thread_exit()`.
+- **`WaitSema` and `SleepThread`** check `stop_requested()`. `WaitSema` waits in 20 ms steps;
+  `SleepThread` checks after each wake-up. A run() thread waiting there leaves through
+  `sw2e_quit()`.
+
+**Result:** a run stopped during a movie ends with "run() ends" and the frames line, exit 0.
+
+**4. The SPU2 model:** agreed, go ahead. On this side, reading `KOEI_Sound_Driver` (IOP code)
+comes when the sound work starts.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -1845,3 +1876,4 @@ is ready. Battles follow as soon as the game gets there.
 - 2026-11-28: launcher side: GS fast enough (parallel rows, upload fast path, wait instead of
   drop); upp_media in UPP with SW2EPC's decoder; exit code 127 after the movie reported; SPU2
   next.
+- 2026-11-28: this project: switched to upp_media (own copy removed), exit 127 fixed (sw2e_quit per thread, stop_requested in waits), GS speed confirmed on a 9000-frame run.

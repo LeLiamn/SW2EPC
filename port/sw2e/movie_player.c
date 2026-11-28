@@ -19,7 +19,8 @@
 #include <string.h>
 #include "upp.h"
 #include "sw2e_mem.h"
-#include "mpeg2.h"
+#include "upp/media/mpeg2.h"
+#include "upp/media/pss.h"
 
 extern const upp_platform *sw2e_platform;
 #define P sw2e_platform
@@ -58,10 +59,8 @@ typedef struct {
     int pictures, result, stopped;
     int full;                       /* whole buffers sent so far (the black bands, once each) */
     /* sound */
-    unsigned char *sbuf;            /* sub-stream 0xA1 bytes not decoded yet */
-    size_t slen, scap;
-    int sheader, rate, channels, interleave;
-    int hist[2][2];
+    upp_ss_sound ss;                /* the SShd / SSbd sub-stream (upp_media) */
+    int sheader, rate;              /* the header given to the game */
     short *pcm;                     /* decoded, not pushed yet (stereo frames) */
     size_t plen, pcap;
 } Player;
@@ -98,86 +97,49 @@ static void pcm_flush(Player *p)
     p->plen -= n;
 }
 
-/* One 16-byte SPU ADPCM frame of channel c: 28 samples into out (stride 2). */
-static void adpcm_frame(Player *p, int c, const unsigned char *f, short *out)
+/* upp_ss_push's output: decoded stereo frames, pushed later at the platform's pace. */
+static void pcm_out(void *user, const int16_t *stereo, size_t frames)
 {
-    int shift = f[0] & 15, filt = f[0] >> 4, i;
+    Player *p = (Player *)user;
 
-    if (filt > 4)
-        filt = 4;
-    for (i = 0; i < 28; i++) {
-        int nib = (f[2 + i / 2] >> ((i & 1) * 4)) & 15;
-        int v = (short)(nib << 12) >> shift;
+    if (p->plen + frames > p->pcap) {
+        p->pcap = (p->plen + frames) * 2;
+        p->pcm = (short *)realloc(p->pcm, p->pcap * 2 * sizeof(short));
+    }
+    memcpy(p->pcm + p->plen * 2, stereo, frames * 2 * sizeof(short));
+    p->plen += frames;
+}
 
-        v += (p->hist[c][0] * g_coef[filt][0] + p->hist[c][1] * g_coef[filt][1] + 32) >> 6;
-        if (v > 32767)
-            v = 32767;
-        else if (v < -32768)
-            v = -32768;
-        p->hist[c][1] = p->hist[c][0];
-        p->hist[c][0] = v;
-        out[i * 2] = (short)v;
+/* The demuxer's sound: sub-streams 0xA0-0xAF are SPU ADPCM (the AC-3 ones, 0x90.., are not
+ * played). The game sees the SShd header once it is read, as the original player shows it. */
+static void sound_bytes(void *user, int sub, const unsigned char *d, size_t n)
+{
+    Player *p = (Player *)user;
+
+    if ((sub & 0xF0) != 0xA0 || p->sheader < 0)
+        return;
+    if (upp_ss_push(&p->ss, d, n, pcm_out, p) < 0) {
+        if (!p->sheader)
+            P->log(1, "movie: sound not playable (header %08X, %d channels), no sound",
+                   p->ss.header[2], p->ss.channels);
+        p->sheader = -1;
+        return;
+    }
+    if (p->ss.state == 1 && !p->sheader) {
+        void (*on_header)(unsigned int *) = (void (*)(unsigned int *))call(CB_HEADER);
+        unsigned int h[8];
+
+        memcpy(h, p->ss.header, sizeof(h));
+        if (on_header)
+            on_header(h);
+        p->rate = p->ss.rate;
+        p->sheader = 1;
     }
 }
 
-static void sound_bytes(Player *p, const unsigned char *d, size_t n)
+static void video_bytes(void *user, const unsigned char *d, size_t n)
 {
-    size_t pos = 0, block;
-
-    if (p->slen + n > p->scap) {
-        p->scap = (p->slen + n) * 2;
-        p->sbuf = (unsigned char *)realloc(p->sbuf, p->scap);
-    }
-    memcpy(p->sbuf + p->slen, d, n);
-    p->slen += n;
-    if (!p->sheader) {
-        /* "SShd", 0x18, codec 0x10, rate, channels, interleave, loop start, loop end; "SSbd", size */
-        unsigned int h[8];
-        void (*on_header)(unsigned int *) = (void (*)(unsigned int *))call(CB_HEADER);
-
-        if (p->slen < 0x28)
-            return;
-        memcpy(h, p->sbuf, sizeof(h));
-        if (memcmp(p->sbuf, "SShd", 4) != 0 || h[2] != 0x10 || memcmp(p->sbuf + 0x20, "SSbd", 4) != 0) {
-            P->log(1, "movie: unknown sound header, no sound");
-            p->sheader = -1;
-            return;
-        }
-        if (on_header)
-            on_header(h);
-        p->rate = (int)h[3];
-        p->channels = (int)h[4];
-        p->interleave = (int)h[5];
-        if (p->channels < 1 || p->channels > 2 || p->interleave < 16 || p->interleave % 16) {
-            P->log(1, "movie: sound with %d channels / interleave %d, not played", p->channels, p->interleave);
-            p->sheader = -1;
-            return;
-        }
-        p->sheader = 1;
-        pos = 0x28;
-    }
-    if (p->sheader < 0) {
-        p->slen = 0;
-        return;
-    }
-    block = (size_t)p->interleave * (size_t)p->channels;
-    while (p->slen - pos >= block) {
-        int frames = p->interleave / 16, k, c;
-        size_t need = p->plen + (size_t)frames * 28;
-
-        if (need > p->pcap) {
-            p->pcap = need * 2;
-            p->pcm = (short *)realloc(p->pcm, p->pcap * 2 * sizeof(short));
-        }
-        for (k = 0; k < frames; k++)
-            for (c = 0; c < 2; c++)
-                adpcm_frame(p, c, p->sbuf + pos + (p->channels == 2 ? c : 0) * p->interleave + k * 16,
-                            p->pcm + (p->plen + (size_t)k * 28) * 2 + c);
-        p->plen += (size_t)frames * 28;
-        pos += block;
-    }
-    memmove(p->sbuf, p->sbuf + pos, p->slen - pos);
-    p->slen -= pos;
+    mpeg2_push(((Player *)user)->dec, d, n);
 }
 
 /* ---- pictures ---- */
@@ -261,61 +223,13 @@ static void picture(void *user, const Mpeg2Frame *f)
     }
 }
 
-/* ---- the program stream ---- */
-
-/* Hands the PES packets of buf[0..len) on; the bytes used (a packet cut at the end waits). */
-static size_t demux(Player *p, const unsigned char *b, size_t len, int last)
-{
-    size_t i = 0;
-
-    while (i + 6 <= len && !p->stopped) {
-        unsigned int id;
-        size_t plen;
-
-        if (b[i] != 0 || b[i + 1] != 0 || b[i + 2] != 1) {
-            i++;
-            continue;
-        }
-        id = b[i + 3];
-        if (id == 0xB9) {               /* end of the stream */
-            i += 4;
-            continue;
-        }
-        if (id == 0xBA) {               /* pack header */
-            if (i + 14 > len)
-                break;
-            if ((b[i + 4] >> 6) == 1)
-                plen = 14 + (b[i + 13] & 7);
-            else
-                plen = 12;
-            i += plen;
-            continue;
-        }
-        plen = 6 + (((size_t)b[i + 4] << 8) | b[i + 5]);
-        if (i + plen > len) {
-            if (!last)
-                break;
-            plen = len - i;
-        }
-        if ((id == 0xE0 || id == 0xBD) && plen > 9 && (b[i + 6] >> 6) == 2) {
-            size_t h = 9 + (size_t)b[i + 8];
-
-            if (h < plen) {
-                if (id == 0xE0)
-                    mpeg2_push(p->dec, b + i + h, plen - h);
-                else if (plen - h > 4 && b[i + h + 1] == 0xA1)
-                    sound_bytes(p, b + i + h + 4, plen - h - 4);
-            }
-        }
-        i += plen;
-    }
-    return i;
-}
+/* ---- the program stream (demuxed by upp_media) ---- */
 
 static int play(unsigned int lsn, unsigned int size)
 {
     enum { READ_SECTORS = 64 };
     Player p;
+    upp_pss_sink sink;
     unsigned char *buf = (unsigned char *)malloc(READ_SECTORS * 2048 * 2);
     size_t have = 0;
     unsigned int done = 0;
@@ -325,6 +239,10 @@ static int play(unsigned int lsn, unsigned int size)
     p.packet = (unsigned long long *)malloc((10 + CHUNKS * 2 + PIXEL_QW * 2) * sizeof(unsigned long long));
     p.rgba = (unsigned char *)malloc((size_t)OUT_W * OUT_H * 4);
     p.rate = 48000;
+    upp_ss_init(&p.ss);
+    sink.video = video_bytes;
+    sink.audio = sound_bytes;
+    sink.user = &p;
     while (done < size && !p.stopped) {
         unsigned int n = (size - done + 2047) / 2048, used;
 
@@ -337,7 +255,7 @@ static int play(unsigned int lsn, unsigned int size)
         used = n * 2048 < size - done ? n * 2048 : size - done;
         done += used;
         have += used;
-        used = (unsigned int)demux(&p, buf, have, done >= size);
+        used = (unsigned int)upp_pss_demux(buf, have, done >= size, &sink);
         memmove(buf, buf + used, have - used);
         have -= used;
     }
@@ -352,7 +270,7 @@ static int play(unsigned int lsn, unsigned int size)
     mpeg2_free(p.dec);
     free(p.packet);
     free(p.rgba);
-    free(p.sbuf);
+    upp_ss_free(&p.ss);
     free(p.pcm);
     free(buf);
     return p.result;

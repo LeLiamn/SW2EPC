@@ -116,10 +116,18 @@ static int sw2e_init(const upp_platform *platform)
 
 static jmp_buf g_quit;
 
-/* Leaves run() from anywhere in the game (the window was closed: platform->vsync() returned 0). */
+void sw2e_irq_waiting(void);
+
+/* Leaves run() from anywhere in the game (the run is ending: platform->vsync() returned 0). Only
+ * the run() thread can jump back to run(); another PS2 thread (the movie player, waiting in
+ * sceGsSyncV) wakes the run() thread, which may be sleeping on it, and ends itself. */
 void sw2e_quit(void)
 {
-    longjmp(g_quit, 1);
+    if (sw2e_platform->thread_self() == 0)
+        longjmp(g_quit, 1);
+    sw2e_platform->thread_wakeup(0);
+    sw2e_irq_waiting();
+    sw2e_platform->thread_exit();
 }
 
 void sw2e_irq_running(void);

@@ -13,7 +13,7 @@
 #include <string.h>
 #include "upp.h"
 #include "sw2e_mem.h"
-#include "mpeg2.h"
+#include "upp/media/mpeg2.h"
 
 extern const upp_platform *sw2e_platform;
 int (*sw2e_dmac_handler(int channel))(int);

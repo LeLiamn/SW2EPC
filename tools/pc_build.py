@@ -7,7 +7,7 @@ The launcher's header (upp.h) is always taken from the UPP repository (--upp, or
 environment variable): <UPP>/include/upp/upp.h. SW2EPC keeps no copy of it, so the build always
 follows UPP's current interface. The runtime linked is UPP's upp_runtime, from
 <UPP>/build/release/upp_runtime.rsp (build UPP first), or the one given with --runtime. With
---stub, the stand-in in port/stub/ is linked instead (no UPP build needed, still UPP's header).
+--stub, the stand-in in port/stub/ is linked instead (still UPP's header; upp_media is not in it, so the movie player does not link: a UPP build is needed).
 
 Steps:
   1. tools/pc_rewrite.py turns src/ into build/pc/src/ (globals become accessors into the PS2
@@ -152,7 +152,7 @@ def main():
          sorted(glob.glob(os.path.join(ROOT, 'port', 'stub', '*.c'))))
     for s in port:
         o = os.path.join(obj, 'port_' + os.path.basename(s)[:-2] + '.o')
-        r = run([cc] + flags + ['-I', a.upp_include, '-I', os.path.join(B, 'src'), '-c', s, '-o', o])
+        r = run([cc] + flags + ['-I', a.upp_include, '-I', os.path.dirname(a.upp_include), '-I', os.path.join(B, 'src'), '-c', s, '-o', o])
         if r.returncode:
             failed['port/' + os.path.basename(s)] = [l for l in r.stderr.split('\n') if 'error' in l][:5]
         else:

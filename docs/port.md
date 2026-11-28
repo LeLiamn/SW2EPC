@@ -240,12 +240,14 @@ file, and no matching function changed):
   linked in the executable (0x00107578-0x0010B2xx: disc streaming, IPU decoding, IOP sound). It
   keeps its interface: the parameter block at `0x00400C78` (sizes, vblanks per picture, the
   callbacks `begin`, `end`, sound header, stop test, frame, vblank) and `func_00107578(sector,
-  size)`. It reads the PSS from the disc, decodes the video with `port/sw2e/mpeg2.c`, and per
+  size)`. It reads the PSS from the disc, demuxes and decodes it with UPP's `upp_media` library
+  (the PSS demuxer, the SShd sound, the MPEG-2 decoder first written here), and per
   picture does what the original does: the picture goes into the drawing buffer, the frame
   callback draws the subtitles over it, after the vblanks the buffer flag at `0x00400CD0` flips
   and the vblank callback shows it; the stop test runs once per picture. The stereo SPU ADPCM
   sub-stream (0xA1) is decoded and pushed to the platform's audio, at most half a second ahead.
-- **The MPEG-2 decoder** (`port/sw2e/mpeg2.c`, written from ISO/IEC 13818-2): main profile, 4:2:0,
+- **The MPEG-2 decoder** (written here from ISO/IEC 13818-2, now in UPP as `upp_media`,
+  `upp/media/mpeg2.h`; SW2EPC no longer keeps a copy): main profile, 4:2:0,
   frame pictures with frame, field or dual-prime prediction, frame or field DCT, both intra VLC
   tables, both scans, both quantiser scales. Checked against FFmpeg on all 21 movies of
   `LINKDATA.CNS`: every picture decodes, 62 dB or more (the IDCTs round differently).
@@ -256,3 +258,7 @@ file, and no matching function changed):
   The title screen's animated background shows.
 - **Debugging:** `--opt sw2e.skip_movies=true` ends each movie at once (runs that only need to
   reach a later screen).
+- **Ending a run from any thread:** `sw2e_quit()` jumps back to `run()` only on the run() thread.
+  Another PS2 thread (the movie player waiting in `sceGsSyncV`) wakes the run() thread and ends
+  itself. `WaitSema` and `SleepThread` check the runtime's `stop_requested()`, so a run() thread
+  waiting there leaves too.

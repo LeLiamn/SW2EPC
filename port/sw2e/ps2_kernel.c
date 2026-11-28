@@ -12,6 +12,7 @@
  * DMA end handlers are not interrupts on the PC: the port calls them where the transfer ends.
  */
 #include <string.h>
+#include <stddef.h>
 #include "upp.h"
 #include "sw2e_ee_kernel.h"   /* the ee_ names: CreateThread etc. are also kernel32 functions */
 
@@ -55,12 +56,26 @@ void sw2e_irq_running(void);
 void sw2e_irq_waiting(void);
 static void deliver(void);
 
+void sw2e_quit(void);
+
+/* The run is ending (window closed, --frames reached): runtimes without stop_requested say no. */
+static int stopping(void)
+{
+    return P->size >= (uint32_t)(offsetof(upp_platform, stop_requested) + sizeof(void *))
+        && P->stop_requested && P->stop_requested();
+}
+
+/* Waits on the semaphore, leaving (sw2e_quit) when the run ends meanwhile. */
 int WaitSema(int sema)
 {
     int r;
 
     sw2e_irq_waiting();
-    r = P->event_wait(sema, -1);
+    while ((r = P->event_wait(sema, 20000)) == 0)
+        if (stopping()) {
+            sw2e_irq_running();
+            sw2e_quit();
+        }
     sw2e_irq_running();
     return r ? sema : -1;
 }
@@ -155,6 +170,8 @@ int SleepThread(void)
     sw2e_irq_waiting();
     P->thread_sleep();
     sw2e_irq_running();
+    if (stopping())
+        sw2e_quit();                     /* woken by a thread that left (sw2e_quit) */
     return 0;
 }
 
