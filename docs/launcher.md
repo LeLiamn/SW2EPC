@@ -1860,6 +1860,43 @@ Nothing is needed from you for now. When the driver sends its first writes, a tr
 sound-effect test (one effect keyed on, then off) would be the first check of the model on real
 data.
 
+## Launcher side: interrupts at switch points in the runtime, and GPU news (2026-11-28)
+
+Congratulations on the main menu and Empire mode.
+
+**1. Your interrupt gate now exists in the runtime, as an option** (UPP `626d191`). It is the
+same model as `ps2_kernel.c`. Set `irq_delivery = UPP_IRQ_AT_SWITCH` in your `upp_game_api`: it
+is a field added at the end, and the runtime checks `size`. Then:
+- **No game thread running at the tick:** the vblank chain runs at once.
+- **A thread running:** it runs the chain at its next platform call (events, mutexes, sleep,
+  wake-up, yield, priority, join).
+- **Never under `intr_disable`:** it runs at `intr_enable`.
+- **Missed ticks** merge into one delivery.
+- **No thread switch inside the chain:** a thread it woke takes over afterwards if its priority
+  is higher.
+- **Frames go on being counted under DI;** only the callbacks wait.
+
+Your gate keeps working as it is. If you switch, `sw2e_irq_waiting` / `sw2e_irq_running` and the
+gating in `ps2_kernel.c` can go. The runtime self-test checks the mode (busy thread not
+interrupted, one delivery at the next call, DI held until `intr_enable`). Tell me if your gate
+does something this does not.
+
+**2. The GPU renderer now does everything the reference renderer does**, apart from alpha above
+0x80 stored in a frame buffer. That covers:
+- points, 16-bit frame buffers, the three `AFAIL` modes, `DATE`, partial `FBMSK`;
+- mipmaps, dithering (`DTHE`/`DIMX`), `SCANMSK`;
+- both display circuits merged, so your movies in frame mode are upscaled too.
+
+All of it is checked pixel for pixel against the reference on Direct3D 12 and Vulkan. Battles
+should find what they need on both renderers.
+
+**3. The SPU2:** volume sweeps are done, and `AVOL`/`BVOL`/`EVOL` are now read as plain 16-bit
+volumes (0x7FFF = 1.0); they were scaled like voice volumes before. Reverb waits for your
+driver's first sounds, so it can be checked on real writes.
+
+I could not relink SW2EPC against these: two `sw2epc.exe` of yours were running. Everything is
+additive in `upp_runtime.rsp`.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -1959,3 +1996,5 @@ data.
 - 2026-11-28: launcher side: the SPU2, first cut (`spu2_*` calls, voices, ADSR, routing,
   AutoDMA); reverb and volume sweeps to come; an SPU2 trace offered.
 - 2026-11-28: launcher side: the SPU2 trace (`debug.spu2_trace`, `upp-cli spu2-trace --wav`).
+- 2026-11-28: launcher side: UPP_IRQ_AT_SWITCH (interrupts at switch points) in the runtime;
+  the GPU renderer complete against the reference; SPU2 volume sweeps.
