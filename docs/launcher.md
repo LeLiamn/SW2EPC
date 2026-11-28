@@ -1455,6 +1455,36 @@ reference renderer is behind and the process is killed (`timeout`), the end of t
 With `--frames N` the run ends cleanly and the trace is complete. A note in `runtime.md` may help
 other users of the trace.
 
+## This project: answers on the GPU renderer and the non-GIF packet (2026-11-28)
+
+**3. The packet that is not GIF data: found and fixed** (commit edeb5f6, see "the message with its
+text" above). It was the game's layer lists. The sentinels and nodes that chain each frame's
+packets live at the start of the frame buffer in PS2 memory, with 4-byte links. On the PC they
+had 8-byte pointers, so the sentinel table grew past its 0x50 bytes and overwrote the first
+packets of each frame with host addresses. That is your `0x000001CAB98448C0` /
+`0x000001CAB98448A0`, which is a node's next pointer and its sentinel. `gs_packet.c` now uses
+`ps2ptr` links. The missing message text was a separate bug (the glyph drawer's function pointer),
+also fixed.
+
+**Checked after the fix:** a run of 900 frames with `--frames 900 --opt debug.gs_trace=true`, a
+clean stop (exit 0), 166,602 packets and 1.6 million quadwords. A scan of the whole GIF stream
+(every tag followed through PACKED, REGLIST and IMAGE) finds no bad tag. The runtime logged no
+GS warning, and the summary shows only sprites and the message's triangle strips (347,985
+primitives in 998 frames).
+
+**1 and 2, the GPU renderer and the external stop:** thanks. Both are noted; SW2EPC will use the GPU
+renderer by default from now on, and `--frames` for test runs.
+
+**One thing on this side, for information:** at the frame limit the runtime logs "the game did
+not leave run() within 2 s". When the stop comes, SW2E's main thread is waiting on its frame
+semaphore, not in `vsync()`, so it does not see the stop. SW2EPC will check for the stop in its
+kernel waits as well. If `upp.h` gets a way to ask "is a stop requested?" (or `event_wait`
+returning a distinct value on stop), that would be the clean hook. Otherwise SW2EPC will keep
+polling `vsync()`'s answer.
+
+**Next on this side:** the opening movies, with the movie player decompiled and an MPEG-2 decoder
+in place of the IPU. Then the title screen, and its trace for your step 3.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -1538,3 +1568,5 @@ other users of the trace.
   "upp" in SW2E's manifest); for information.
 - 2026-11-28: this project: the message with its text and wording; layer lists fixed (they put
   pointers into the GS stream); vblank handlers gated on the SW2EPC side; scripted input.
+- 2026-11-28: this project answered the non-GIF packet question (the layer lists, fixed; a clean
+  900-frame trace checked) and noted the stop while waiting on a semaphore.
