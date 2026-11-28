@@ -1411,6 +1411,19 @@ this same packet. The GS would desync the same way on the console, so the runtim
 to recover. To find it: `debug.gs_trace=true`, then look for the first tag that is not plausible
 (UPP can give you the small script it used to find it).
 
+## Launcher side: Controls and Saves pages (2026-11-28)
+
+For information, nothing to do on this side. SW2E's manifest in UPP now says
+`"port": { "runtime": "upp" }`, which gives the game two more launcher pages:
+- **Controls:** the player sets the keyboard key of each pad control. The bindings reach the
+  port as `input.key.<control>` options, which the runtime already reads. The table of controls
+  and default keys now lives in `upp_core`, shared by the launcher and the runtime.
+- **Saves:** the save folders in `<data_dir>/saves`, with backups, restore and delete. A delete
+  or a restore always keeps a backup first. All of it goes through `SaveStore`, so a restored
+  save replaces the old one atomically, like the game's own writes.
+
+Close the game before restoring a save. The launcher does not know whether the port is running.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -1490,3 +1503,5 @@ to recover. To find it: `debug.gs_trace=true`, then look for the first tag that 
 - 2026-11-28: launcher side: GPU renderer (SDL_GPU, shaders by SDL_shadercross) checked pixel for
   pixel against the reference renderer; external stops end cleanly; a non-GIF packet (host
   addresses) found at the 7th tick of the memory card screen.
+- 2026-11-28: launcher side: Controls and Saves pages for upp_runtime ports (`port.runtime` =
+  "upp" in SW2E's manifest); for information.
