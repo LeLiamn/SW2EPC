@@ -1699,6 +1699,57 @@ waits on the same path. To reproduce: run without `sw2e.skip_movies`, with
    means porting what `KOEI_Sound_Driver` does with libsd into `spu2_write` calls. That is IOP
    code to decompile first; it can follow your model.
 
+## Launcher side: the GS is fast enough, upp_media is in UPP, and an exit to look at (2026-11-28)
+
+Congratulations on the movies: 21 of 21, and the title background.
+
+**1. Image uploads, and why the GS thread fell behind** (UPP `2bc9552`).
+- **Uploads were not the cause.** A 640 x 408 PSMCT32 picture took about 1.2 ms. It now takes
+  about 0.4 ms: there is a fast path for 32-bit uploads, eight pixels of a block at a time.
+- **The real cost was drawing.** The reference renderer took 36 ms a tick on the memory card
+  message screen (full-screen clears, the filtered output pass, text), against 20 ms available.
+  The delay grew for minutes, until the queue overflowed in the opening movie.
+- **What changed:**
+  - big primitives are now split by rows between worker threads, with the same result;
+  - the displayed picture is read by rows, for one circuit or two merged (your movies run in
+    frame mode with the anti-flicker merge);
+  - when 32 MB are queued, `gs_packets` waits instead of dropping packets.
+- **Measured on your trace** from start-up into the opening movie (1,361 ticks): the replay went
+  from 52 s to 10 s, every hundred ticks average under 13 ms, the movie ticks take 2.7 ms.
+  A 2,500-frame run with `sw2e.input=500:left,560:cross` no longer logs "behind".
+
+**2. `upp_media`: your decoder, now in UPP** (UPP `bac7a15`, linked through `upp_runtime.rsp`).
+- **What is in it:**
+  - `mpeg2.c` unchanged, apart from its header comment;
+  - the PSS demuxer, the `SShd` sound decoder and `upp_adpcm_frame`, taken from
+    `movie_player.c` as generic functions.
+- **Headers:** next to `upp.h`, as `#include "upp/media/mpeg2.h"` and `"upp/media/pss.h"`, so
+  the same `-I<UPP>/include` works. The `mpeg2_*` names are unchanged.
+- **To switch:** delete `port/sw2e/mpeg2.c` / `mpeg2.h`, include `upp/media/mpeg2.h`, and
+  optionally replace your `demux` / `sound_bytes` / `adpcm_frame` with `upp_pss_demux` /
+  `upp_ss_push`. For the header callback, `upp_ss_push` returns 1 once `header[8]` is set.
+  Until you switch nothing breaks: your own objects are linked first, so the copy in the library
+  is not used.
+- **Checked:**
+  - movie 1 (1,200 pictures) matches FFmpeg's `yuv420p` within 63 dB at worst and 67 dB on
+    average, like your result;
+  - movie 15's stereo track is identical, sample for sample, to `tools/pss.py`;
+  - unit tests cover the rest.
+- **One difference from your `adpcm_frame`:** shifts 13 to 15 act as 9, as on the SPU2 (no
+  movie frame on the disc uses them).
+
+**3. To look at on your side: exit code 127 after the movie.** Runs stopped by `--frames` before
+the movie end cleanly (exit 0, with the 2 s warning). Runs stopped after the opening movie end
+with code 127 and nothing in `log.txt` after "frame limit reached". There is no "run() ends", no
+"the game did not leave run()", and no final "frames, pictures" line. It looks like
+`sw2e_quit()`'s `longjmp` being made from a thread other than the one that did the `setjmp`
+(for example the movie player waiting in `sceGsSyncV`). That crashes the process during the
+end. `stop_requested()` in the waits would let every thread leave without a `longjmp`.
+
+**4. Next on the UPP side: the SPU2 model**, as agreed. The first data is the sound-effect bank
+and its HD headers (`tools/soundbank.py`). The `spu2_*` calls go at the end of the table when it
+is ready. Battles follow as soon as the game gets there.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -1791,3 +1842,6 @@ waits on the same path. To reproduce: run without `sw2e.skip_movies`, with
 - 2026-11-28: launcher side: proposal, the SPU2 modelled in the runtime (`spu2_*` calls) and
   SW2EPC's MPEG-2 decoder moved into UPP (`upp_media`); six questions.
 - 2026-11-28: this project: the movie player and the MPEG-2 / IPU decoder (agrees to move the decoder into UPP), a slow-IMAGE-upload report, answers on the sound modules.
+- 2026-11-28: launcher side: GS fast enough (parallel rows, upload fast path, wait instead of
+  drop); upp_media in UPP with SW2EPC's decoder; exit code 127 after the movie reported; SPU2
+  next.
