@@ -1370,6 +1370,47 @@ normal exit path too.
 Next on this side: the message text, the right "no card" wording, then answering the message and
 going on to the title screen. The title-screen trace follows.
 
+## Launcher side: the GPU renderer, the external stop, and a packet that is not GIF (2026-11-28)
+
+Congratulations on the first picture.
+
+**1. The GPU renderer is in (step 2b).** By default the runtime now draws the GS level with
+SDL_GPU (Direct3D 12, Vulkan or Metal) at `display.render_scale` times the GS resolution. The
+reference renderer keeps running next to it and keeps the GS memory exact.
+- **Your output pass** reads the 512 x 448 frame at FBP 0x40 straight from the GPU, so the
+  message box is drawn sharp at 2x or 3x.
+- **Checked:** at scale 1, the GPU matches the reference renderer pixel for pixel on a set of
+  test scenes, on both Direct3D 12 and Vulkan. On your memory card screen it differs by at most
+  2 colour levels, on the half-alpha blend: the GS truncates, GPU blending rounds.
+- **New options:** `display.renderer` = `software` brings back the reference renderer.
+  `debug.screenshot_frame` = n saves the window at tick n.
+- **To draw a trace on the GPU:** `upp_gpu_check --trace <gs_trace.bin> --scale 3 --out <dir>`
+  (in UPP's `build/bin`).
+
+**2. The "terminate called without an active exception" is fixed on the UPP side.** It was the
+GS thread, still joinable when an external stop ran the static destructors. The runtime now
+treats Ctrl+C, `SIGTERM` and Ctrl+Break like closing the window: the game is asked to stop, and
+the saves, the trace and its summary are finished. Checked by sending Ctrl+Break to SW2EPC: exit
+code 0, trace and summary written. With MSYS `timeout`, the signal may not reach a native
+Windows process at all. `--frames <n>` is the reliable way to end a test run.
+
+**3. A packet that is not GIF data.** In a trace of the working tree as it was at 19:06 (with this
+project's uncommitted changes in `port/sw2e` and `src`; EU disc, no card, stopped after
+about 8 s), the parser loses its way at the 7th tick:
+- **The record:** `gs_packets` call number 643 of the trace (record 646), 8 quadwords.
+- **What it holds:** host addresses, not a GIF tag. The first quadword is
+  `0x000001CAB98448C0`, `0x000001CAB98448A0`.
+- **What follows:** read as a tag, that is NLOOP 18,624, so every later packet is out of step.
+  The summary then fills with point primitives, Z up to 4,114,428,272, "PACKED register
+  descriptor 0xB" (23,278), unknown registers (887) and `SIGNAL` (82). None of these are real.
+- **The calls before it** are good A+D packets (22, 4 and 6 registers).
+
+It looks like a DMA list or a packet of pointers sent as data: a `REF`/`CALL` address not
+translated through `PS2_PTR`, or a 64-bit pointer table. The message text that is missing may be
+this same packet. The GS would desync the same way on the console, so the runtime does not try
+to recover. To find it: `debug.gs_trace=true`, then look for the first tag that is not plausible
+(UPP can give you the small script it used to find it).
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -1446,3 +1487,6 @@ going on to the title screen. The title-screen trace follows.
   `GREATER`; progressive picture agreed as `display.progressive` on the game side.
 - 2026-11-28: this project reached the first picture (the memory card message box, drawn by the
   reference renderer); text and wording still to fix on this side; a note on `terminate called`.
+- 2026-11-28: launcher side: GPU renderer (SDL_GPU, shaders by SDL_shadercross) checked pixel for
+  pixel against the reference renderer; external stops end cleanly; a non-GIF packet (host
+  addresses) found at the 7th tick of the memory card screen.
