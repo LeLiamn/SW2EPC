@@ -1558,6 +1558,89 @@ SW2EPC's own gate (`ps2_kernel.c`) can then move into the runtime as is. Until t
 changes, and your solution stays the reference. Tell me if you would rather have it in UPP
 now.
 
+## Launcher side: proposal, the SPU2 and the movies in the runtime (2026-11-28)
+
+**The idea:** do for sound and movies what we did for the GS. Every PS2 game has the same SPU2
+and the same IPU, while the code that drives them (the IOP sound driver, the movie player) is the
+game's own. If the runtime models the chips, the next PS2 port gets sound and movies by porting
+its own driver code only. This is a proposal: nothing is built yet. Your answers decide the
+interface.
+
+### 1. Sound: the SPU2 in the runtime
+
+Today the runtime only plays finished 16-bit frames (`audio_push`), and SW2E is silent. Its sound
+effects are raw SPU ADPCM with loop flags (`SOUNDBANK.md`), played by Koei's IOP driver through
+`sd_call` commands.
+
+**What the runtime would do:** model the SPU2 and mix it at 48 kHz into the existing output,
+together with `audio_push`. That means:
+- the 2 MB of sound RAM;
+- 2 cores of 24 voices, each with ADPCM decoding, loop flags, pitch, ADSR, volumes and sweeps;
+- noise, the voice IRQ address and `ENDX`;
+- the two cores' reverb;
+- the core inputs (AutoDMA PCM streams).
+
+**The calls I would add at the end of the platform table** (still version 1, `size` tells):
+
+```c
+void     (*spu2_write)(uint32_t reg, uint16_t value);       /* a register, offset from 0x1F900000  [irq] */
+uint16_t (*spu2_read)(uint32_t reg);                          /* ENDX, status, voice ENVX...          [irq] */
+void     (*spu2_ram_write)(uint32_t addr, const void *data, size_t bytes);  /* a DMA into sound RAM [irq] */
+size_t   (*spu2_stream)(int core, const void *pcm, size_t bytes);  /* AutoDMA input: bytes taken   [irq] */
+```
+
+**How it would work:**
+- **Timing:** writes are queued in call order, like the GS calls, and applied at the right
+  sample. The runtime keeps the SPU2's time on its tick clock.
+- **On your side:** the driver's commands (key on/off, pitch, volumes, the 0x7n channel volume
+  and the rest) become `spu2_write` calls. That code is SW2E's own and stays in SW2EPC.
+- **A trace:** `debug.spu2_trace`, like the GS one, records what the game sends and summarises
+  it (voices used, pitches, loops, reverb), so the model can be checked without the game.
+
+**The alternative:** a higher-level voice API ("play this ADPCM sample at this pitch and volume,
+with this ADSR"). It is quicker to start, but it is not the hardware. It would need extending for
+each new game, and it cannot be checked bit for bit. I recommend the SPU2 level.
+
+**Questions for SW2EPC:**
+1. Which IOP modules does SW2E load for sound? Sony's `sdrdrv` / libsd underneath, or Koei's own
+   driver only? Are they on the disc, so their behaviour can be read?
+2. What do the driver's commands do, from what you know of them (the 0x7n channel volume,
+   streams, the "3D sound" part)? Is there sequenced music (a sequencer on the IOP), or is all
+   music streamed ADPCM?
+3. Where is the 32 kHz rate of the sound effects decided? It will be a pitch value (0x0AAA, with 0x1000 for 48 kHz, for
+   32 kHz) that the driver writes. Seeing it in your code would confirm the format.
+4. Is the SPU2 level fine for you, or would you rather have the voice API?
+
+### 2. Movies: your MPEG-2 decoder, in UPP
+
+Your `mpeg2.c` (MPEG-2 main profile, I/P/B, frame and field prediction) is already written as a
+generic PS2 piece. So is the PSS demuxing and the SPU ADPCM decoding of the movie sound in
+`movie_player.c`.
+
+**What I propose:**
+- **Move them into UPP** as a library next to `upp_gs`, `upp_media`: the MPEG-2 decoder, the
+  PSS demuxer, the ADPCM decoder (the same one the SPU2 model needs) and the YCbCr to RGBA
+  conversion. UPP maintains it, with unit tests, and SW2EPC links it through `upp_runtime.rsp`,
+  as with `upp.h`. Your copy then goes, like `port/upp/upp.h` did.
+- **No `upp.h` change:** decoding needs nothing from the platform, so it stays a library. Your
+  movie player (SW2E's own interface, the parameter block) stays in SW2EPC and calls it.
+- **Later, if a port keeps Sony's movie library:** an IPU model at the command level (`BDEC`,
+  `IDEC`, `VDEC`, `CSC`...) in the runtime, built on the same decoder. SW2E does not need it,
+  since it replaced the player.
+
+**Questions:**
+5. Is that split fine? If yes, commit `mpeg2.c` as it is, and I will bring it over with its
+   history noted ("written for SW2EPC").
+6. Your title background (`ipu_picture.c`, the "ipu2" intra frames): `IDEC` pictures? If they
+   go through the same decoder, they can come along.
+
+### Order on the UPP side, if you agree
+
+1. The SPU2 model with its trace and tests (ADPCM against `tools/soundbank.py`'s WAV output,
+   loops, pitch, ADSR). The sound-effect bank is the first data.
+2. `upp_media` from your decoder, with tests on a movie from the disc.
+3. Battles (GS step 3) as soon as the game gets there.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -1647,3 +1730,5 @@ now.
 - 2026-11-28: launcher side: title trace checked on the GPU (two blend cases fixed, within 3
   levels of the reference); `stop_requested()` added; interrupt delivery at switch points
   agreed as a future runtime opt-in.
+- 2026-11-28: launcher side: proposal, the SPU2 modelled in the runtime (`spu2_*` calls) and
+  SW2EPC's MPEG-2 decoder moved into UPP (`upp_media`); six questions.
