@@ -108,8 +108,24 @@ extern u32 g_00562A60[8];                /* the last stream header */
 extern u16 g_0045D220;                   /* music volume (sound_stream.c) */
 extern u16 g_0045D22C;                   /* the movie's volume */
 extern int g_0045D25C;                   /* pad reads left / vblanks */
-extern void (*g_0045D260)(int frame);    /* the caller's frame callback */
-extern int (*g_0045D264)(void);          /* the caller's stop test */
+#ifdef SW2E_PC
+extern ps2ptr g_0045D260_a;    /* the caller's frame callback */
+#define g_0045D260 ((void (*)(int frame))PS2_FUNC(g_0045D260_a))
+#define g_0045D260_SET(f) (g_0045D260_a = PS2_CODE(f))
+#else
+extern void (*g_0045D260)(int frame);
+#define g_0045D260_a (*(ps2ptr *)&g_0045D260)
+#define g_0045D260_SET(f) (g_0045D260 = (f))
+#endif
+#ifdef SW2E_PC
+extern ps2ptr g_0045D264_a;          /* the caller's stop test */
+#define g_0045D264 ((int (*)(void))PS2_FUNC(g_0045D264_a))
+#define g_0045D264_SET(f) (g_0045D264_a = PS2_CODE(f))
+#else
+extern int (*g_0045D264)(void);
+#define g_0045D264_a (*(ps2ptr *)&g_0045D264)
+#define g_0045D264_SET(f) (g_0045D264 = (f))
+#endif
 #ifdef SW2E_PC
 extern ps2ptr g_0045D268_a;                   /* the work area */
 #define g_0045D268 ((u8 *)PS2_PTR(g_0045D268_a))
@@ -382,8 +398,8 @@ int func_00116E20(u8 *data, int entry, int *entries, int timed, int (*stop)(void
         r = -1;
     } else {
         g_0045D25C = 0;
-        g_0045D260 = on_frame;
-        g_0045D264 = stop;
+        g_0045D260_SET(on_frame);
+        g_0045D264_SET(stop);
         handler = func_0010B198(func_00116B20, 0);
         masked = func_00128928(2);
         func_00116C70(entry, timed);

@@ -3,7 +3,7 @@
  *
  * The memory card will be made of the platform's save folders (upp_platform's save_* calls,
  * UPP milestone 2): one memory-card style folder per save, the game's own files in it. Until
- * then the library starts up and every request finds no card (result -10). Generic for PS2 games.
+ * then the library starts up and every request finds no card (result -11). Generic for PS2 games.
  */
 #include "upp.h"
 
@@ -18,7 +18,7 @@ int func_00141348(void)
 /* ---- requests: until the save folders exist, every request finds no card ----
  * Like the real library, a request only starts the command; sceMcSync gives its result. */
 
-#define MC_NO_CARD (-10)
+#define MC_NO_CARD (-11)                 /* in the range the game reads as "no card" (status 0), see func_0022D7C0 */
 
 static int g_cmd;                      /* the command under way (0: none) */
 static int g_result;

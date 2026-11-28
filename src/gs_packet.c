@@ -44,7 +44,7 @@ typedef unsigned long long u64;
 
 /* A queued packet. */
 typedef struct Node {
-    struct Node *next;
+    ps2ptr next;             /* Node * */
     u32 addr;                /* bit 0 set: texture data */
     u32 qwc;                 /* quadwords */
     u32 pad;
@@ -52,9 +52,11 @@ typedef struct Node {
 
 /* A layer's sentinel in the chain. */
 typedef struct {
-    Node *next;
-    Node *before;            /* the node just before this sentinel */
+    ps2ptr next;             /* Node * */
+    ps2ptr before;           /* Node *: the node just before this sentinel */
 } Layer;
+
+#define NODE(a) ((Node *)PS2_PTR(a))
 
 /* A GIF tag. */
 typedef struct {
@@ -71,9 +73,11 @@ typedef struct {
 extern u8 g_00500810[2][0x30000];        /* the frames' scratch buffers */
 extern struct {
     u32 used;                /* 0x00560810 bytes taken from the frame's buffer */
-    Layer *layers;           /* 0x00560814 the layers (at the start of the buffer) */
+    ps2ptr layers;           /* 0x00560814 Layer *: the layers (at the start of the buffer) */
     u32 pad[2];
 } g_00560810;
+
+#define LAYERS ((Layer *)PS2_PTR(g_00560810.layers))
 
 void func_00105230(u8 *packet, int layer);
 void func_00105390(u8 *packet);
@@ -107,10 +111,10 @@ static inline void queue(u32 addr, u32 qwc, int layer)
     n->qwc = qwc;
     if (layer > 9)
         layer = 9;
-    l = &g_00560810.layers[layer];
-    n->next = (Node *)l;
-    l->before->next = n;
-    l->before = n;
+    l = &LAYERS[layer];
+    n->next = PS2_ADDR(l);
+    NODE(l->before)->next = PS2_ADDR(n);
+    l->before = PS2_ADDR(n);
 }
 
 /* Writes a "ref" DMA tag for `qwc` quadwords at `addr` into the chain. */
@@ -727,13 +731,13 @@ static inline void layers_reset(void)
     int i;
 
     g_00560810.used = 0x50;
-    g_00560810.layers = (Layer *)g_00500810[g_70000150];
-    g_00560810.layers[0].before = 0;
+    g_00560810.layers = PS2_ADDR(g_00500810[g_70000150]);
+    LAYERS[0].before = 0;
     for (i = 0; i < 9; i++) {
-        g_00560810.layers[i].next = (Node *)&g_00560810.layers[i + 1];
-        g_00560810.layers[i + 1].before = (Node *)&g_00560810.layers[i];
+        LAYERS[i].next = PS2_ADDR(&LAYERS[i + 1]);
+        LAYERS[i + 1].before = PS2_ADDR(&LAYERS[i]);
     }
-    g_00560810.layers[i].next = 0;
+    LAYERS[i].next = 0;
 }
 
 /* 0x00105F90, 0x224 bytes. The end of the frame: the header, then a DMA tag per queued node
@@ -741,29 +745,29 @@ static inline void layers_reset(void)
 void func_00105F90(void)
 {
     u32 *d = func_00104340(g_70000158);
-    Node *n = g_00560810.layers[0].next;
+    ps2ptr n = LAYERS[0].next;
 
     while (n != 0) {
         int sentinel = 0;
 
-        if ((Node *)g_00560810.layers <= n && n <= (Node *)&g_00560810.layers[9])
+        if (g_00560810.layers <= n && n <= PS2_ADDR(&LAYERS[9]))
             sentinel = 1;
         if (sentinel) {
-            n = n->next;
+            n = NODE(n)->next;
         } else {
-            u32 addr = n->addr;
+            u32 addr = NODE(n)->addr;
 
             if ((addr & 0xF) == 0) {
-                d[0] = n->qwc | 0x30000000;
+                d[0] = NODE(n)->qwc | 0x30000000;
                 d[1] = addr;
                 d[2] = 0x13000000;
             } else {
-                d[0] = n->qwc | 0x30000000;
+                d[0] = NODE(n)->qwc | 0x30000000;
                 d[1] = addr & ~0xF;
                 d[2] = 0;
             }
-            d[3] = n->qwc | 0x51000000;
-            n = n->next;
+            d[3] = NODE(n)->qwc | 0x51000000;
+            n = NODE(n)->next;
             d += 4;
         }
     }

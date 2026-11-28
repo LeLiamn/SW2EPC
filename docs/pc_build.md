@@ -11,7 +11,7 @@ see [port.md](port.md), [upp_integration.md](upp_integration.md) and [launcher.m
 | Port files compiled | 10 of 10 |
 | Functions defined twice | 0 |
 | Functions called but not decompiled yet | 805 |
-| Other symbols from outside the sources | 41 (C library, port) |
+| Other symbols from outside the sources | 42 (C library, port) |
 | Link | ok: `build/pc/sw2epc.exe` |
 
 ## Missing functions by area

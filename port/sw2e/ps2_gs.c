@@ -12,6 +12,7 @@
  */
 #include <stddef.h>
 #include <stdlib.h>
+#include <stdatomic.h>
 #include <string.h>
 #include "upp.h"
 #include "sw2e_mem.h"
@@ -21,10 +22,22 @@ void sw2e_quit(void);
 #define P sw2e_platform
 
 /* sceGsSyncV(mode): waits for the next vertical blank; returns the field (0 even, 1 odd) */
+void sw2e_irq_running(void);
+void sw2e_irq_waiting(void);
+void sw2e_irq_tick(void *arg);
+int sw2e_irq_add(int (*handler)(int));
+void sw2e_di(void);
+void sw2e_ei(void);
+
 int func_00126558(int mode)
 {
+    int ok;
+
     (void)mode;
-    if (!P->vsync())
+    sw2e_irq_waiting();
+    ok = P->vsync();
+    sw2e_irq_running();
+    if (!ok)
         sw2e_quit();                     /* the window closes: the game leaves run() */
     return (int)(P->frame_count() & 1);
 }
@@ -42,27 +55,28 @@ int func_001265F0(int mode, int timeout)
 /* DIntr: interrupts off; 1 when they were on */
 int func_00131EA0(void)
 {
-    P->intr_disable();
+    sw2e_di();
     return 1;
 }
 
 /* EIntr */
 void func_00131EF0(void)
 {
-    P->intr_enable();
+    sw2e_ei();
 }
 
 /* 0x0010B198: adds a vertical blank callback int handler(int) to the chain (0x00560840 on the
  * PS2); on the PC the runtime's vblank tick calls it */
-static void vblank_tramp(void *arg)
-{
-    ((int (*)(int))arg)(2);             /* INTC cause 2: the start of the vertical blank */
-}
-
 int func_0010B198(int (*handler)(int), int a)
 {
+    static int ticking;
+
     (void)a;
-    return P->vblank_add(vblank_tramp, (void *)handler);
+    if (!ticking) {
+        ticking = 1;
+        P->vblank_add(sw2e_irq_tick, 0);   /* one tick, gated (ps2_kernel.c) */
+    }
+    return sw2e_irq_add(handler);
 }
 
 /* 0x0010B158: clears the vertical blank chain and installs its handler (0x0010B0F0); the
@@ -462,10 +476,15 @@ static void vif_stream(const unsigned int *w, size_t n)
 
 /* A source chain (DMA tags) from PS2 address `addr`. With TTE, the tag's upper half goes to the
  * stream as VIF codes (the lower half as two padding words, keeping quadword alignment). */
+/* The game sends chains from its main thread and from the vertical blank handler, which the
+ * runtime runs at the same time: each chain gets its own buffer, and the VIF state (STCYCL) is
+ * kept under a lock, as the one VIF1 of the console would see the transfers one after the other. */
+static atomic_flag g_vif_lock = ATOMIC_FLAG_INIT;
+
 static void walk_chain(unsigned int addr, int to_vif, int tte)
 {
-    static unsigned int *buf;
-    static size_t cap;
+    unsigned int *buf = 0;
+    size_t cap = 0;
     size_t n = 0;
     unsigned int stack[2], sp = 0, guard = 0;
 
@@ -520,10 +539,15 @@ static void walk_chain(unsigned int addr, int to_vif, int tte)
         addr = next;
     }
 #undef PUT
-    if (to_vif)
+    if (to_vif) {
+        while (atomic_flag_test_and_set(&g_vif_lock))
+            ;
         vif_stream(buf, n);
-    else
+        atomic_flag_clear(&g_vif_lock);
+    } else {
         gs_send(buf, n / 4);
+    }
+    free(buf);
 }
 
 /* sceDmaSendN(channel, data, qwc): normal mode, qwc quadwords; the callers pass the channel as

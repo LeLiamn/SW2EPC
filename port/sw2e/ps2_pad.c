@@ -17,13 +17,89 @@ extern const upp_platform *sw2e_platform;
 enum { PAD_STATE_DISCONN = 0, PAD_STATE_STABLE = 6 };
 enum { PAD_RSTAT_COMPLETE = 0 };
 
+/* ---- scripted input (debugging, runs without a window) ----
+ * --opt sw2e.input=FRAME:BUTTON[+BUTTON...],... presses the buttons on pad 1 for 6 frames from
+ * that frame (the runtime's frame count), e.g. "600:left,700:cross,900:start". With the option
+ * set, pad 1 is connected even without a window. */
+static const struct { const char *name; unsigned short bit; } g_names[] = {
+    { "select", UPP_BTN_SELECT }, { "l3", UPP_BTN_L3 }, { "r3", UPP_BTN_R3 }, { "start", UPP_BTN_START },
+    { "up", UPP_BTN_UP }, { "right", UPP_BTN_RIGHT }, { "down", UPP_BTN_DOWN }, { "left", UPP_BTN_LEFT },
+    { "l2", UPP_BTN_L2 }, { "r2", UPP_BTN_R2 }, { "l1", UPP_BTN_L1 }, { "r1", UPP_BTN_R1 },
+    { "triangle", UPP_BTN_TRIANGLE }, { "circle", UPP_BTN_CIRCLE }, { "cross", UPP_BTN_CROSS },
+    { "square", UPP_BTN_SQUARE },
+};
+
+static unsigned short scripted(int *active)
+{
+    static const char *script;
+    static int read;
+    unsigned long long now;
+    unsigned short held = 0;
+    const char *s;
+
+    if (!read) {
+        read = 1;
+        script = P->option_string("sw2e.input", "");
+        if (script && *script)
+            P->log(2, "pad: scripted input \"%s\"", script);
+    }
+    *active = script && *script;
+    if (!*active)
+        return 0;
+    now = P->frame_count();
+    for (s = script; *s; ) {
+        unsigned long long f = 0;
+        unsigned short bits = 0;
+
+        while (*s >= '0' && *s <= '9')
+            f = f * 10 + (unsigned long long)(*s++ - '0');
+        if (*s == ':')
+            s++;
+        for (;;) {
+            size_t i, n = 0;
+
+            while (s[n] && s[n] != '+' && s[n] != ',')
+                n++;
+            for (i = 0; i < sizeof(g_names) / sizeof(g_names[0]); i++)
+                if (strlen(g_names[i].name) == n && strncmp(s, g_names[i].name, n) == 0)
+                    bits |= g_names[i].bit;
+            s += n;
+            if (*s != '+')
+                break;
+            s++;
+        }
+        if (now >= f && now < f + 6)
+            held |= bits;
+        if (*s == ',')
+            s++;
+    }
+    return held;
+}
+
+/* The platform's pad, with the scripted buttons on pad 1. */
+static void read_pad(int port, upp_pad *p)
+{
+    int active;
+    unsigned short held = scripted(&active);
+
+    P->pad_read(port, p);
+    if (port == 0 && active) {
+        if (!p->connected) {
+            memset(p, 0, sizeof(*p));
+            p->connected = 1;
+            p->lx = p->ly = p->rx = p->ry = 0x80;
+        }
+        p->buttons |= held;
+    }
+}
+
 static int connected(int port)
 {
     upp_pad p;
 
     if (port < 0 || port > 1)
         return 0;
-    P->pad_read(port, &p);
+    read_pad(port, &p);
     return p.connected;
 }
 
@@ -64,7 +140,7 @@ int func_00171150(int port, int slot, unsigned char *data)
     memset(data, 0, 32);
     if (port < 0 || port > 1)
         return 0;
-    P->pad_read(port, &p);
+    read_pad(port, &p);
     if (!p.connected)
         return 0;
     raw = ~(unsigned int)p.buttons & 0xFFFF;

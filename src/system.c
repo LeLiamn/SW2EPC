@@ -73,9 +73,33 @@ extern int g_0045D188;                    /* the last vblank flipped */
 extern int g_0045D18C;                    /* the vblank handler's id */
 extern u32 g_0045D190;                    /* a line count before the first callback */
 extern u32 g_0045D194;                    /* ... before the second */
-extern void (*g_0045D198)(int line);      /* called by the DMA handler */
-extern void (*g_0045D19C)(void);          /* called before waiting for the frame */
-extern void (*g_0045D1A0)(void);          /* called by func_00102380 */
+#ifdef SW2E_PC
+extern ps2ptr g_0045D198_a;      /* called by the DMA handler */
+#define g_0045D198 ((void (*)(int line))PS2_FUNC(g_0045D198_a))
+#define g_0045D198_SET(f) (g_0045D198_a = PS2_CODE(f))
+#else
+extern void (*g_0045D198)(int line);
+#define g_0045D198_a (*(ps2ptr *)&g_0045D198)
+#define g_0045D198_SET(f) (g_0045D198 = (f))
+#endif
+#ifdef SW2E_PC
+extern ps2ptr g_0045D19C_a;          /* called before waiting for the frame */
+#define g_0045D19C ((void (*)(void))PS2_FUNC(g_0045D19C_a))
+#define g_0045D19C_SET(f) (g_0045D19C_a = PS2_CODE(f))
+#else
+extern void (*g_0045D19C)(void);
+#define g_0045D19C_a (*(ps2ptr *)&g_0045D19C)
+#define g_0045D19C_SET(f) (g_0045D19C = (f))
+#endif
+#ifdef SW2E_PC
+extern ps2ptr g_0045D1A0_a;          /* called by func_00102380 */
+#define g_0045D1A0 ((void (*)(void))PS2_FUNC(g_0045D1A0_a))
+#define g_0045D1A0_SET(f) (g_0045D1A0_a = PS2_CODE(f))
+#else
+extern void (*g_0045D1A0)(void);
+#define g_0045D1A0_a (*(ps2ptr *)&g_0045D1A0)
+#define g_0045D1A0_SET(f) (g_0045D1A0 = (f))
+#endif
 extern int g_0045D1A4;                    /* frames */
 extern int g_0045D1A8;                    /* 1: waiting for the frame */
 extern volatile int g_0045D1AC;           /* 1: flip at vblank */
@@ -781,9 +805,9 @@ void func_00102290(void)
     g_70000150 = 0;
     func_00102070(0, 0);
     g_70000158_SET(PKT(g_70000150));
-    g_0045D1A0 = 0;
-    g_0045D19C = 0;
-    g_0045D198 = 0;
+    g_0045D1A0_SET(0);
+    g_0045D19C_SET(0);
+    g_0045D198_SET(0);
     func_00126558(0);
     func_0010B158();
     func_00102200();
@@ -815,20 +839,20 @@ void func_00102380(void)
 /* 0x001023B0, 0x8 bytes, matching. */
 void func_001023B0(void (*callback)(void))
 {
-    g_0045D1A0 = callback;
+    g_0045D1A0_SET(callback);
 }
 
 /* 0x001023C0, 0xC bytes, matching. */
 void func_001023C0(void (*callback)(void), u32 lines)
 {
-    g_0045D19C = callback;
+    g_0045D19C_SET(callback);
     g_0045D194 = lines;
 }
 
 /* 0x001023D0, 0xC bytes, matching. */
 void func_001023D0(void (*callback)(int line), u32 lines)
 {
-    g_0045D198 = callback;
+    g_0045D198_SET(callback);
     g_0045D190 = lines;
 }
 

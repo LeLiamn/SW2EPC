@@ -104,10 +104,10 @@ float vu0_atan2(float y, float x) { return atan2f(y, x); }   /* 0x30 */
 float vu0_cos(float a) { return cosf(a); }                     /* 0x10 */
 float vu0_sin(float a) { return sinf(a); }                     /* 0x00 */
 
+/* The EI at the end of an interrupt handler: the handlers run inside the interrupt gate
+ * (ps2_kernel.c), nothing to re-enable. */
 void sw2e_intr_enable(void)
 {
-    if (sw2e_platform)
-        sw2e_platform->intr_enable();
 }
 
 /* ---- Sony's VU0 library (libvu0), row-vector matrices of 4 x 4 floats ---- */

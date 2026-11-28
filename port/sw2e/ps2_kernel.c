@@ -50,8 +50,25 @@ static int plat_id(int thread)
 
 int CreateSema(SemaParam *p) { return P->event_create(p->init_count, p->max_count); }
 int DeleteSema(int sema) { P->event_destroy(sema); return sema; }
-int WaitSema(int sema) { return P->event_wait(sema, -1) ? sema : -1; }
-int PollSema(int sema) { return P->event_wait(sema, 0) ? sema : -1; }
+void sw2e_irq_running(void);
+void sw2e_irq_waiting(void);
+static void deliver(void);
+
+int WaitSema(int sema)
+{
+    int r;
+
+    sw2e_irq_waiting();
+    r = P->event_wait(sema, -1);
+    sw2e_irq_running();
+    return r ? sema : -1;
+}
+
+int PollSema(int sema)
+{
+    deliver();
+    return P->event_wait(sema, 0) ? sema : -1;
+}
 int SignalSema(int sema) { P->event_signal(sema); return sema; }
 int iSignalSema(int sema) { P->event_signal(sema); return sema; }
 
@@ -88,12 +105,26 @@ int CreateThread(ThreadParam *p)
     return i;
 }
 
+/* A started PS2 thread: counted as running for the interrupt gate while its entry runs. */
+static struct { void (*entry)(void *); void *arg; } g_start[MAX_THREADS];
+
+static void thread_entry(void *k)
+{
+    int i = (int)(size_t)k;
+
+    sw2e_irq_running();
+    g_start[i].entry(g_start[i].arg);
+    sw2e_irq_waiting();
+}
+
 /* StartThread(thread, arg): the dormant thread starts on a platform thread. */
 int StartThread(int thread, void *arg)
 {
     if (thread <= 0 || thread >= g_nthreads || g_threads[thread].id >= 0)
         return -1;
-    g_threads[thread].id = P->thread_create((upp_thread_fn)g_threads[thread].entry, arg, g_threads[thread].priority);
+    g_start[thread].entry = g_threads[thread].entry;
+    g_start[thread].arg = arg;
+    g_threads[thread].id = P->thread_create(thread_entry, (void *)(size_t)thread, g_threads[thread].priority);
     return g_threads[thread].id >= 0 ? thread : -1;
 }
 
@@ -118,7 +149,13 @@ int ChangeThreadPriority(int thread, int priority)
     return thread;
 }
 
-int SleepThread(void) { P->thread_sleep(); return 0; }
+int SleepThread(void)
+{
+    sw2e_irq_waiting();
+    P->thread_sleep();
+    sw2e_irq_running();
+    return 0;
+}
 
 int WakeupThread(int thread)
 {
@@ -147,7 +184,7 @@ int DeleteThread(int thread)
     return thread;
 }
 
-void ExitThread(void) { P->thread_exit(); }
+void ExitThread(void) { sw2e_irq_waiting(); P->thread_exit(); }
 
 /* ---- cache: nothing to flush on the PC ---- */
 
@@ -199,3 +236,95 @@ unsigned int func_00133B30(int ticks, void *handler, int *arg)
 }
 
 void func_00133D50(void *id) { (void)id; }
+
+/* ---- interrupts: the vertical blank handlers run as on the console ----
+ * On the console an interrupt stops the running thread while its handler runs, so the game never
+ * sees a handler half-way (it does not bracket everything with DI / EI). The runtime's tick runs
+ * at the same time as the game's threads, so the handlers are gated here:
+ *   - on the tick, they run at once only when every PS2 thread is waiting in a kernel call;
+ *   - otherwise the tick is kept, and the running thread runs the handlers at its next kernel
+ *     call, as if the interrupt had come at that moment (not while DI is in force).
+ * g_gate holds 2 per PS2 thread running (not in a kernel wait), plus 1 while the tick runs the
+ * handlers. */
+#include <stdatomic.h>
+
+static atomic_int g_gate, g_pending, g_di;
+atomic_int sw2e_irq_stats[4];           /* ticks run at once, ticks kept, ticks delivered, ticks dropped */
+static int (*g_vbl[16])(int);
+static int g_nvbl;
+
+int sw2e_irq_add(int (*handler)(int))
+{
+    if (g_nvbl >= 16)
+        return -1;
+    g_vbl[g_nvbl] = handler;
+    return g_nvbl++;
+}
+
+static void run_handlers(void)
+{
+    int i;
+
+    for (i = 0; i < g_nvbl; i++)
+        g_vbl[i](2);                    /* INTC cause 2: the start of the vertical blank */
+}
+
+/* The runtime's tick (a vblank callback). */
+void sw2e_irq_tick(void *arg)
+{
+    int s = 0;
+
+    (void)arg;
+    if (atomic_load(&g_di) == 0 && atomic_compare_exchange_strong(&g_gate, &s, 1)) {
+        run_handlers();
+        atomic_fetch_sub(&g_gate, 1);
+        atomic_fetch_add(&sw2e_irq_stats[0], 1);
+    } else {
+        atomic_fetch_add(&g_pending, 1);
+        atomic_fetch_add(&sw2e_irq_stats[1], 1);
+    }
+}
+
+/* On a running PS2 thread: the ticks kept for it. */
+static void deliver(void)
+{
+    int n;
+
+    if (atomic_load(&g_di) != 0)
+        return;
+    n = atomic_exchange(&g_pending, 0);
+    if (n > 2) {
+        atomic_fetch_add(&sw2e_irq_stats[3], n - 2);
+        n = 2;                          /* a late thread catches up, but not with a burst */
+    }
+    atomic_fetch_add(&sw2e_irq_stats[2], n);
+    while (n-- > 0)
+        run_handlers();
+}
+
+/* A PS2 thread starts running (or comes back from a wait) / stops (waits or ends). */
+void sw2e_irq_running(void)
+{
+    for (;;) {
+        int s = atomic_load(&g_gate);
+
+        if ((s & 1) == 0 && atomic_compare_exchange_weak(&g_gate, &s, s + 2))
+            break;
+    }
+    deliver();
+}
+
+void sw2e_irq_waiting(void)
+{
+    deliver();
+    atomic_fetch_sub(&g_gate, 2);
+}
+
+void sw2e_di(void) { atomic_fetch_add(&g_di, 1); }
+void sw2e_ei(void)
+{
+    if (atomic_fetch_sub(&g_di, 1) <= 1) {
+        atomic_store(&g_di, 0);
+        deliver();
+    }
+}

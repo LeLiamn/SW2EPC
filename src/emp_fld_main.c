@@ -52,7 +52,15 @@ extern u8 *g_005BA6A0;
 extern u8 g_00669D60[];                  /* the settings */
 extern int g_00669F9C;                   /* the battle's frame counter */
 extern u32 g_0076E700[];                 /* per model kind flags */
-extern int (*g_0045D080)(u32 k);         /* (small data) the default drop */
+#ifdef SW2E_PC
+extern ps2ptr g_0045D080_a;         /* (small data) the default drop */
+#define g_0045D080 ((int (*)(u32 k))PS2_FUNC(g_0045D080_a))
+#define g_0045D080_SET(f) (g_0045D080_a = PS2_CODE(f))
+#else
+extern int (*g_0045D080)(u32 k);
+#define g_0045D080_a (*(ps2ptr *)&g_0045D080)
+#define g_0045D080_SET(f) (g_0045D080 = (f))
+#endif
 extern u32 g_00415850[48], g_00415910[48], g_004159D0[70], g_00415AF0[70], g_00415C10[28];
 extern Pick g_00415C80[2], g_00415C90[3], g_00415CB0[3];
 extern u32 g_00415CD0[5];

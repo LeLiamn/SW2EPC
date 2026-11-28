@@ -830,7 +830,15 @@ void func_001B0EC0(Glyph *g)
 
 #define g_70000150 (*(int *)PS2_PTR(0x70000150))    /* (scratchpad) the frame's buffer (0 / 1) */
 
-extern void (*g_0056CCA0)(Glyph *g);     /* (font state) the glyph drawer */
+#ifdef SW2E_PC
+extern ps2ptr g_0056CCA0_a;     /* (font state) the glyph drawer */
+#define g_0056CCA0 ((void (*)(Glyph *g))PS2_FUNC(g_0056CCA0_a))
+#define g_0056CCA0_SET(f) (g_0056CCA0_a = PS2_CODE(f))
+#else
+extern void (*g_0056CCA0)(Glyph *g);
+#define g_0056CCA0_a (*(ps2ptr *)&g_0056CCA0)
+#define g_0056CCA0_SET(f) (g_0056CCA0 = (f))
+#endif
 extern u32 g_0056CCA4, g_0056CCA8, g_0056CCAC, g_0056CCB0, g_0056CCB8;   /* colours, layer */
 extern u8 g_0068F3E0[2][0x370], g_0068FAC0[2][0x7F0], g_00690AA0[2][0x3E0], g_00691260[2][0xC30];
 
@@ -892,13 +900,13 @@ void func_001B25A0(TextWindow *w, int k)
     layer = g_0056CCB8;
     c0 = g_0056CCA4;
     if (w->state == 2 || (u32)(w->state - 4) < 4) {
-        g_0056CCA0 = func_001B0EC0;
+        g_0056CCA0_SET(func_001B0EC0);
         g_0056CCB8 = 5;
         g_0056CCA4 = w->b[4];
         g_0056CCAC = w->b[4];
         g_0056CCA8 = g_0056CCA4;
         g_0056CCB0 = g_0056CCAC;
-        func_00146270((const unsigned char *)(w->text), w->x + w->pad[2], w->y + w->pad[0], w->z, 0);
+        func_00146270((const unsigned char *)(w->text), w->x + w->pad[2], w->y + w->pad[0], w->z, (int)PS2_ADDR(&k));   /* the glyph drawer reads the window number */
         if (w->state == 5 || w->state == 6) {
             int c = ww / 2, y = w->y + hh - 0x28;
 
@@ -1057,7 +1065,7 @@ static inline void window_text(TextWindow *w, void (*draw)(Glyph *g))
     u32 layer = g_0056CCB8, c0 = g_0056CCA4;
 
     if (w->state == 2 || w->state == 7 || w->state == 4) {
-        g_0056CCA0 = draw;
+        g_0056CCA0_SET(draw);
         g_0056CCB8 = 5;
         g_0056CCA4 = w->b[4];
         g_0056CCAC = w->b[4];
@@ -1514,7 +1522,7 @@ void func_001B7D20(TextWindow *w, int k)
     layer = g_0056CCB8;
     c0 = g_0056CCA4;
     if (w->state == 2 || w->state == 7 || w->state == 4) {
-        g_0056CCA0 = func_001B7270;
+        g_0056CCA0_SET(func_001B7270);
         g_0056CCA8 = w->b[4];
         g_0056CCA4 = w->b[4];
         g_0056CCB8 = 5;
@@ -1558,7 +1566,7 @@ static inline void narrow_text(void (*draw)(Glyph *g), const char *s, int x, int
     u32 layer = g_0056CCB8;
 
     g_0056CCB8 = 5;
-    g_0056CCA0 = draw;
+    g_0056CCA0_SET(draw);
     g_0056CCC0 = g_0056CCC0 * 512.0f / 640.0f;
     func_00146270((const unsigned char *)(s), x, y, z, a);
     g_0056CCB8 = layer;

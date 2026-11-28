@@ -122,8 +122,10 @@ void sw2e_quit(void)
     longjmp(g_quit, 1);
 }
 
+void sw2e_irq_running(void);
 static void sw2e_run(void)
 {
+    sw2e_irq_running();                  /* the main thread runs (interrupt gate) */
     static char name[] = "cdrom0:\\SLES_546.24;1";
     char *argv[] = { name, 0 };
 

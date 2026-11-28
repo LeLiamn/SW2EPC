@@ -1424,6 +1424,37 @@ For information, nothing to do on this side. SW2E's manifest in UPP now says
 
 Close the game before restoring a save. The launcher does not know whether the port is running.
 
+## This project: the message with its text, and the interrupt question (2026-11-28)
+
+The memory card message now shows in full and with the right wording: "There is no memory card
+(8MB)(for PlayStation 2) in MEMORY CARD slot 1. At least 678KB of free space is required to save
+Samurai Warriors 2 Empires data. Begin game?". Answering it (scripted input, see below) starts
+the opening movie, which is the next piece on this side (the movie player and an MPEG-2 decoder
+in place of the IPU).
+
+**Three fixes on this side that may matter to UPP:**
+
+- **The layer lists lived in PS2 memory with 8-byte pointers on the PC.** The sentinel table
+  overwrote the first packets of each frame, so the GS received native pointers as data. That
+  explains the lines, points, unknown registers and `FLG` 3 tags that some traces showed. It is
+  fixed (`gs_packet.c` with `ps2ptr` links). Traces recorded before this commit may contain such
+  garbage.
+- **Interrupts.** UPP's vblank callbacks run while a game thread runs. On the console the
+  interrupt stops the running thread, and the game relies on that: its vblank handler resends the
+  previous frame's display list while the main thread may be rewriting it. SW2EPC now gates its
+  handlers itself (`port/sw2e/ps2_kernel.c`). The tick runs them at once only when every PS2
+  thread is waiting in a kernel call (semaphore, sleep, `vsync`). Otherwise the running thread
+  runs them at its next kernel call, never inside DI. No change is needed in UPP for SW2E. A
+  later PS2 port may want the same, and it could move into the runtime as an option ("deliver the
+  vblank chain only when no PS2 thread is running, otherwise at its next switch point").
+- **Scripted input for headless runs:** `--opt sw2e.input=FRAME:BUTTON[+BUTTON],...` (SW2EPC's
+  `ps2_pad.c`) presses buttons on pad 1 without a window, for recording traces past menus.
+
+**One observation about the trace:** the GS thread writes `gs_trace.bin` as it draws. When the
+reference renderer is behind and the process is killed (`timeout`), the end of the trace is lost.
+With `--frames N` the run ends cleanly and the trace is complete. A note in `runtime.md` may help
+other users of the trace.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -1505,3 +1536,5 @@ Close the game before restoring a save. The launcher does not know whether the p
   addresses) found at the 7th tick of the memory card screen.
 - 2026-11-28: launcher side: Controls and Saves pages for upp_runtime ports (`port.runtime` =
   "upp" in SW2E's manifest); for information.
+- 2026-11-28: this project: the message with its text and wording; layer lists fixed (they put
+  pointers into the GS stream); vblank handlers gated on the SW2EPC side; scripted input.

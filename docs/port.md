@@ -216,3 +216,20 @@ file, and no matching function changed):
   C.
 - **Crash reports:** the port writes the exe offset of an access violation
   (`[crash] access violation at exe offset ...`, then `addr2line -e build/pc/sw2epc.exe`).
+
+## Interrupts and debugging input (2026-11-28)
+
+- **The vertical blank handlers run behind a gate** (`port/sw2e/ps2_kernel.c`). The runtime's tick
+  runs them at once only when every PS2 thread is waiting in a kernel call. Otherwise the running
+  thread runs them at its next kernel call (`WaitSema`, `PollSema`, `SleepThread`, `sceGsSyncV`,
+  `EI`), never while DI is in force. On the console an interrupt stops the running thread, and the
+  game relies on that.
+- **Function pointers kept in PS2 memory** (`extern void (*g_X)(...)`) are code-address slots:
+  `g_X` calls through `PS2_FUNC`, and `g_X_SET(f)` stores `PS2_CODE(f)`. The PS2 build keeps the
+  original declaration.
+- **Scripted input:** `--opt sw2e.input=FRAME:BUTTON[+BUTTON],...` presses buttons on pad 1 for 6
+  frames from each frame given (runtime frame count). Buttons: `up down left right cross circle
+  square triangle l1 r1 l2 r2 l3 r3 start select`. Pad 1 counts as connected while the option is
+  set, also without a window.
+- **Pictures for checking:** `--opt debug.gs_trace=true --frames N` (a clean stop keeps the whole
+  trace), then `upp-cli gs-trace <data>/gs_trace.bin --frames <dir> --buffer 40:8:0:512:448`.

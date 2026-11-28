@@ -3223,7 +3223,15 @@ void func_00341E60(u8 **g)
 /* The AI's order choices for the officer groups (parts of 0x00341FA0-0x00344050). Orders: 0
  * none, 1 attack place, 2 chase group, 3 defend place, 4 go after group, 5 roam, 6 idle. */
 
-extern void (*g_0045D050)(u8 **g);       /* (small data) */
+#ifdef SW2E_PC
+extern ps2ptr g_0045D050_a;       /* (small data) */
+#define g_0045D050 ((void (*)(u8 **g))PS2_FUNC(g_0045D050_a))
+#define g_0045D050_SET(f) (g_0045D050_a = PS2_CODE(f))
+#else
+extern void (*g_0045D050)(u8 **g);
+#define g_0045D050_a (*(ps2ptr *)&g_0045D050)
+#define g_0045D050_SET(f) (g_0045D050 = (f))
+#endif
 extern int (*g_004152E0[5])(u8 **g);     /* stance keepers by stance */
 extern int (*g_00415300[7])(u8 **g);     /* order choosers */
 extern int (*g_00415320[5])(u8 **g);     /* idle-group choosers */
@@ -3806,7 +3814,15 @@ extern int (*g_00415380[8])(u8 **g);
 extern int (*g_0045D054[1])(u8 **g);     /* (small data) */
 extern int (*g_004153A0[7])(u8 **g);     /* second order choosers */
 extern int (*g_004153C0[13])(u8 **g);    /* second order keepers */
-extern int (*g_0045D058)(u8 **g);        /* (small data) */
+#ifdef SW2E_PC
+extern ps2ptr g_0045D058_a;        /* (small data) */
+#define g_0045D058 ((int (*)(u8 **g))PS2_FUNC(g_0045D058_a))
+#define g_0045D058_SET(f) (g_0045D058_a = PS2_CODE(f))
+#else
+extern int (*g_0045D058)(u8 **g);
+#define g_0045D058_a (*(ps2ptr *)&g_0045D058)
+#define g_0045D058_SET(f) (g_0045D058 = (f))
+#endif
 extern void (*g_00415400[13])(u8 **g);   /* second order movers */
 extern int g_00415438[3];
 
