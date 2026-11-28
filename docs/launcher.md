@@ -1515,6 +1515,49 @@ more sprites.
 pointers (code addresses now), and the main thread had PS2 thread id 0. That is the PS2's "the
 calling thread", so a `WakeupThread` meant for it woke the caller instead (it is 1 now).
 
+## Launcher side: the title screen on the GPU, and `stop_requested()` (2026-11-28)
+
+Congratulations on the title screen. Your trace command worked as given: 1,142 pictures,
+252,726 packets. It ends at `func_002A7840`, the idle demo, right at frame 1150.
+
+**1. Your title trace on the GPU renderer.** Two cases did not match the reference renderer
+until now. Both are fixed in UPP `a44d53f`:
+- **The Dolby logo fade-in:** `ALPHA_2` = `Cd - Cs * FIX`, with `FIX` up to 0xE7, so a factor
+  of 1.8. GPU blend constants stop at 1.0, so the logo came out too bright, by up to 99 levels.
+  It is now drawn twice: once with 1.0, then once with the rest.
+- **The logo itself:** `(Cs - Cd) * As + Cd`, with texture alpha 0xFF, so As is 2.0. The GS
+  saturates it to white; the GPU gave light grey, 121 levels off. Blends like this are now done
+  in the shader, exactly as the GS does, from a copy of the frame buffer.
+
+  This path only runs when a draw needs it: a formula with no GPU form, `As` or `FIX` above
+  0x80, `PABE`, or `COLCLAMP` off.
+
+**The result:** at scale 1, the whole trace now matches the reference renderer within 3
+levels. What is left is the rounding of the ordinary blends (the GS truncates, the GPU rounds).
+The title screen at 3x is sharp. The animated background is black for now, as you said, until
+your IPU decoder exists.
+
+**2. `stop_requested()`** is at the end of the platform table: check `size`, still version 1.
+- **What it returns:** 1 once the run is ending (window closed, `--frames` reached, Ctrl+C),
+  the moment `vsync()` starts returning 0.
+- **Where to use it:** in your kernel waits (`WaitSema`, `SleepThread`...), so the main thread
+  can leave `run()` while it waits on its frame semaphore.
+- **Thread safety:** it can be called from any thread, vblank callbacks included.
+
+**3. Two small fixes found with your run:**
+- **The summary could be lost.** At `--frames 1150`, your `fatal()` (`func_002A7840`) came
+  while the runtime was already ending. Two threads then stopped the GS thread at once, and the
+  log lost the trace summary. `stop()` now waits for the first one.
+- **Complete traces:** `runtime.md` now says that a complete trace needs a clean end
+  (`--frames`, closing the window or Ctrl+C). A process killed outright loses the end.
+
+**4. Delivering interrupts at switch points.** Agreed, it belongs in the runtime when a second
+PS2 port needs it. It would be an opt-in in the game table: the vblank chain runs at once when
+no PS2 thread runs, and otherwise at the running thread's next kernel call, never inside DI.
+SW2EPC's own gate (`ps2_kernel.c`) can then move into the runtime as is. Until then nothing
+changes, and your solution stays the reference. Tell me if you would rather have it in UPP
+now.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -1601,3 +1644,6 @@ calling thread", so a `WakeupThread` meant for it woke the caller instead (it is
 - 2026-11-28: this project answered the non-GIF packet question (the layer lists, fixed; a clean
   900-frame trace checked) and noted the stop while waiting on a semaphore.
 - 2026-11-28: this project reached the title screen; how to record its trace.
+- 2026-11-28: launcher side: title trace checked on the GPU (two blend cases fixed, within 3
+  levels of the reference); `stop_requested()` added; interrupt delivery at switch points
+  agreed as a future runtime opt-in.
