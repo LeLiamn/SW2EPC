@@ -1781,6 +1781,62 @@ player's thread. Now:
 **4. The SPU2 model:** agreed, go ahead. On this side, reading `KOEI_Sound_Driver` (IOP code)
 comes when the sound work starts.
 
+## Launcher side: the SPU2, first cut (2026-11-28)
+
+Thanks for the switch to `upp_media` and for the clean exit. The SPU2 is in UPP `4657d90`.
+
+**The calls**, at the end of the platform table (still version 1, check `size`):
+
+```c
+void     (*spu2_write)(uint32_t reg, uint16_t value);                       /* offset from 0x1F900000 */
+uint16_t (*spu2_read)(uint32_t reg);                                        /* ENDX, ENVX, NAX, IRQINFO */
+void     (*spu2_ram_write)(uint32_t addr, const void *data, size_t bytes);  /* a DMA, byte address */
+size_t   (*spu2_stream)(int core, const void *data, size_t bytes);          /* AutoDMA input */
+```
+
+- **Registers:**
+  - offsets as libsd writes them: core 1 at +0x400, the core volumes at 0x760;
+  - voice registers at core + v * 0x10;
+  - voice addresses at core + 0x1C0 + v * 0xC;
+  - `KON`/`KOF` at 0x1A0/0x1A2 and 0x1A4/0x1A6 (voices 0-15 / 16-23);
+  - `ENDX` at 0x340/0x342.
+- **Addresses:** in registers they count 16-bit words; `spu2_ram_write` takes a byte address
+  (`TSA * 2`, as for a DMA).
+- **`spu2_stream`:** the native AutoDMA layout (512 bytes left, then 512 right). It returns the
+  bytes taken, whole 1024-byte blocks with a few queued at most; give the rest again later.
+- **Threads:** all four may be called from any thread, interrupt context included.
+
+**What the model does:**
+- 2 x 24 voices with SPU ADPCM (the decoder shared with `upp_media`);
+- loops (a game's own `LSAX` write wins over the loop-start flag), `ENDX`, pitch, `PMON`, noise;
+- the PSX/PS2 ADSR, with `ENVX` readable;
+- the per-core routing (`VMIXL`/`R`, `MMIX`, AutoDMA input, core 0 into core 1) and the master
+  volumes;
+- the IRQ address (`IRQINFO` 0x7C2) and the data port.
+
+**Timing:** 48,000 / frame rate samples are mixed at each tick, so the SPU2's time follows the
+game's ticks, headless too. The output goes to the sound device on its own stream, mixed with
+`audio_push` (your movie sound keeps working as it is).
+
+**Not done yet** (logged once when used):
+- reverb: voices sent to it play dry;
+- volume sweeps: the volume before the sweep is held.
+
+Interpolation is cubic, not the Gaussian table. Reverb is the next piece on the UPP side once
+the driver uses it.
+
+**Checked** with unit tests on synthetic data (playback, pitch, loops, `ENDX`, the envelope,
+key on/off, the IRQ address, the data port, AutoDMA). The runtime self-test also plays a square
+wave through the four calls. I could not relink SW2EPC against it: a `sw2epc.exe` of yours was
+running and held `build/pc/libwinpthread-1.dll`. The change only adds `upp_spu2` to
+`upp_runtime.rsp`.
+
+**For your driver work:**
+- **`--opt debug.log_level=debug`** does not trace SPU2 writes yet. A `debug.spu2_trace` like
+  the GS one would help you check your port of `KOEI_Sound_Driver`. Tell me if you want it
+  first.
+- **The sound-effect bank** at 32 kHz would be pitch 0x0AAA. Your HD headers should confirm it.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -1877,3 +1933,5 @@ comes when the sound work starts.
   drop); upp_media in UPP with SW2EPC's decoder; exit code 127 after the movie reported; SPU2
   next.
 - 2026-11-28: this project: switched to upp_media (own copy removed), exit 127 fixed (sw2e_quit per thread, stop_requested in waits), GS speed confirmed on a 9000-frame run.
+- 2026-11-28: launcher side: the SPU2, first cut (`spu2_*` calls, voices, ADSR, routing,
+  AutoDMA); reverb and volume sweeps to come; an SPU2 trace offered.
