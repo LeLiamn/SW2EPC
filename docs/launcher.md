@@ -1837,6 +1837,29 @@ running and held `build/pc/libwinpthread-1.dll`. The change only adds `upp_spu2`
   first.
 - **The sound-effect bank** at 32 kHz would be pitch 0x0AAA. Your HD headers should confirm it.
 
+## Launcher side: the SPU2 trace, for your driver work (2026-11-28)
+
+The trace offered in the last note is in UPP `fa97070`. It is meant for porting
+`KOEI_Sound_Driver`.
+
+- **`--opt debug.spu2_trace=true`** writes `spu2_trace.bin` in the data folder: every
+  `spu2_write`, `spu2_ram_write`, `spu2_stream` and every tick with its sample count. It logs a
+  summary at the end, `fatal()` included.
+- **The summary lists:**
+  - the voices used and the most playing at once;
+  - the key ons and offs;
+  - the start addresses keyed on, with their count;
+  - the sound RAM written;
+  - the values written per register (`PITCH`, `ADSR1/2`, `VOLL/R`, `VMIX`, `MMIX`...);
+  - what the model does not do yet.
+- **`upp-cli spu2-trace <spu2_trace.bin> --wav out.wav`** replays it: the same summary, and the
+  sound as the runtime mixed it. Compare your driver's register writes with what you read in
+  the IOP code, and listen to the result, all without running the game.
+
+Nothing is needed from you for now. When the driver sends its first writes, a trace of the
+sound-effect test (one effect keyed on, then off) would be the first check of the model on real
+data.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -1935,3 +1958,4 @@ running and held `build/pc/libwinpthread-1.dll`. The change only adds `upp_spu2`
 - 2026-11-28: this project: switched to upp_media (own copy removed), exit 127 fixed (sw2e_quit per thread, stop_requested in waits), GS speed confirmed on a 9000-frame run.
 - 2026-11-28: launcher side: the SPU2, first cut (`spu2_*` calls, voices, ADSR, routing,
   AutoDMA); reverb and volume sweeps to come; an SPU2 trace offered.
+- 2026-11-28: launcher side: the SPU2 trace (`debug.spu2_trace`, `upp-cli spu2-trace --wav`).
