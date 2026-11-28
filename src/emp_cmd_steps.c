@@ -118,6 +118,12 @@ void func_00382690(int x, int y, int a, int w, int h, int b, int k)
         func_001ABE40(t, func_00382620(k), x, y, a, w, h, 0x80, b, 0);
 }
 
+/* 0x00383D70, 0x8 bytes. Restarts a slide (time +0x24 = 0). */
+void func_00383D70(u8 *p)
+{
+    *(int *)(p + 0x24) = 0;
+}
+
 /* 0x00383D80, 0x7C bytes. Moves a slide's time (+0x24) on by 1.2 up to its end (+0x2C); with
  * bit 0 of +0 set it loops back to 0 past the end. */
 void func_00383D80(u8 *p)
@@ -132,6 +138,31 @@ void func_00383D80(u8 *p)
         if (end < *t)
             *t = 0;
     }
+}
+
+u8 func_0037DA70(int o);
+
+/* 0x00382620, 0x68 bytes. The picture of mark k (func_0037DA70): kept up to 0x21, 0x33-0x38 move
+ * down by 0x11, 0x30 becomes 0x28, the others 0. */
+int func_00382620(int k)
+{
+    int i = func_0037DA70(k);
+
+    if (i > 0x21) {
+        if (i >= 0x33 && i <= 0x38)
+            i = i - 0x11;
+        else if (i == 0x30)
+            i = 0x28;
+        else
+            i = 0;
+    }
+    return i;
+}
+
+/* 0x00383880, 0x28 bytes. Picture 0xDB + i of `pack` (a mark), with its layer before its alpha. */
+void func_00383880(int pack, int i, int x, int y, int z, int w, int h, int layer, int alpha)
+{
+    func_001ABE40((u8 *)PS2_PTR(pack), i + 0xDB, x, y, z, w, h, alpha, layer, 0);
 }
 
 /* 0x00383AF0, 0x14 bytes. A width step of page `k` (bytes at 0x00459598). */
@@ -443,7 +474,7 @@ extern u8 *g_007BA7E0;
 int func_0030D810(void);
 void func_003DFD80(int a, int b, int c, int x, int y, int d, u8 *e, u8 *f);
 u8 *func_0038C6E0(void);
-u8 *func_0038FB10(void);
+int func_0038FB10(void);
 void func_003BCDD0(void);
 void func_002C7310(int x, int y, int a, int w, int h, int b, int c);
 

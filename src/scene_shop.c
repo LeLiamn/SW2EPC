@@ -51,75 +51,75 @@ extern struct {
 
 /* Globals 0x0043C3A0-0x0043C898: one object in the original (not reached through $gp). */
 extern struct {
-    const char *g_0043C3A0;       /* "You do not have enough gold." */
+    SW2E_PFIELD(const char *) g_0043C3A0;       /* "You do not have enough gold." */
     char pad_0[0x4];
-    const char *g_0043C3A8;       /* "Are you sure you want to purchase the skill %s?" */
+    SW2E_PFIELD(const char *) g_0043C3A8;       /* "Are you sure you want to purchase the skill %s?" */
     char pad_1[0x10];
-    const char *g_0043C3BC;       /* "Are you sure you want to hire %s?" */
+    SW2E_PFIELD(const char *) g_0043C3BC;       /* "Are you sure you want to hire %s?" */
     char pad_2[0x8];
-    const char *g_0043C3C8;       /* "You cannot employ any more officers." */
+    SW2E_PFIELD(const char *) g_0043C3C8;       /* "You cannot employ any more officers." */
     char pad_3[0x10];
-    const char *g_0043C3DC;       /* "Purchasing %s. Proceed?" */
+    SW2E_PFIELD(const char *) g_0043C3DC;       /* "Purchasing %s. Proceed?" */
     char pad_4[0x4];
-    const char *g_0043C3E4;       /* "You cannot purchase any more mounts. Would you like to sell one of your current mounts?" */
+    SW2E_PFIELD(const char *) g_0043C3E4;       /* "You cannot purchase any more mounts. Would you like to sell one of your current mounts?" */
     char pad_5[0x38];
-    const char *g_0043C420;       /* "Selling %s. Proceed?" */
+    SW2E_PFIELD(const char *) g_0043C420;       /* "Selling %s. Proceed?" */
     char pad_6[0x138];
-    const char *g_0043C55C;       /* "Back" */
+    SW2E_PFIELD(const char *) g_0043C55C;       /* "Back" */
     char pad_7[0x18];
-    const char *g_0043C578;       /* "Select  Back  OK" */
-    const char *g_0043C57C;       /* "Select  Skills  Back  OK" */
-    const char *g_0043C580;       /* "Select  Skills  Back  Buy" */
-    const char *g_0043C584;       /* "Select  Back" */
+    SW2E_PFIELD(const char *) g_0043C578;       /* "Select  Back  OK" */
+    SW2E_PFIELD(const char *) g_0043C57C;       /* "Select  Skills  Back  OK" */
+    SW2E_PFIELD(const char *) g_0043C580;       /* "Select  Skills  Back  Buy" */
+    SW2E_PFIELD(const char *) g_0043C584;       /* "Select  Back" */
     char pad_8[0x4];
-    const char *g_0043C58C;       /* "Select  Mounts  Back  Buy" */
-    const char *g_0043C590;       /* "Select  Back  Buy" */
-    const char *g_0043C594;       /* "Select  Back  Sell" */
-    const char *g_0043C598;       /* "Select  Guards  Back  Hire" */
-    const char *g_0043C59C;       /* "Select  Back  Hire" */
-    const char *g_0043C5A0;       /* "Select  Back  Dismiss" */
+    SW2E_PFIELD(const char *) g_0043C58C;       /* "Select  Mounts  Back  Buy" */
+    SW2E_PFIELD(const char *) g_0043C590;       /* "Select  Back  Buy" */
+    SW2E_PFIELD(const char *) g_0043C594;       /* "Select  Back  Sell" */
+    SW2E_PFIELD(const char *) g_0043C598;       /* "Select  Guards  Back  Hire" */
+    SW2E_PFIELD(const char *) g_0043C59C;       /* "Select  Back  Hire" */
+    SW2E_PFIELD(const char *) g_0043C5A0;       /* "Select  Back  Dismiss" */
     char pad_9[0xA4];
-    const char *g_0043C648;       /* "Select  Back" */
+    SW2E_PFIELD(const char *) g_0043C648;       /* "Select  Back" */
     char pad_10[0x21C];
-    const char *g_0043C868;       /* "All Skills  Select  Back" */
-    const char *g_0043C86C;       /* "Own Skills  Select  Back" */
+    SW2E_PFIELD(const char *) g_0043C868;       /* "All Skills  Select  Back" */
+    SW2E_PFIELD(const char *) g_0043C86C;       /* "Own Skills  Select  Back" */
     char pad_11[0xC];
-    const char *g_0043C87C;       /* "Skills  Back  Buy" */
-    const char *g_0043C880;       /* "Mounts  Back  Buy" */
-    const char *g_0043C884;       /* "Back  Sell" */
-    const char *g_0043C888;       /* "Back  Hire" */
-    const char *g_0043C88C;       /* "Back  Buy" */
-    const char *g_0043C890;       /* "Skills  Back" */
-    const char *g_0043C894;       /* "Mounts  Back" */
+    SW2E_PFIELD(const char *) g_0043C87C;       /* "Skills  Back  Buy" */
+    SW2E_PFIELD(const char *) g_0043C880;       /* "Mounts  Back  Buy" */
+    SW2E_PFIELD(const char *) g_0043C884;       /* "Back  Sell" */
+    SW2E_PFIELD(const char *) g_0043C888;       /* "Back  Hire" */
+    SW2E_PFIELD(const char *) g_0043C88C;       /* "Back  Buy" */
+    SW2E_PFIELD(const char *) g_0043C890;       /* "Skills  Back" */
+    SW2E_PFIELD(const char *) g_0043C894;       /* "Mounts  Back" */
 } s_0043C3A0;
-#define g_0043C3A0 (s_0043C3A0.g_0043C3A0)
-#define g_0043C3A8 (s_0043C3A0.g_0043C3A8)
-#define g_0043C3BC (s_0043C3A0.g_0043C3BC)
-#define g_0043C3C8 (s_0043C3A0.g_0043C3C8)
-#define g_0043C3DC (s_0043C3A0.g_0043C3DC)
-#define g_0043C3E4 (s_0043C3A0.g_0043C3E4)
-#define g_0043C420 (s_0043C3A0.g_0043C420)
-#define g_0043C55C (s_0043C3A0.g_0043C55C)
-#define g_0043C578 (s_0043C3A0.g_0043C578)
-#define g_0043C57C (s_0043C3A0.g_0043C57C)
-#define g_0043C580 (s_0043C3A0.g_0043C580)
-#define g_0043C584 (s_0043C3A0.g_0043C584)
-#define g_0043C58C (s_0043C3A0.g_0043C58C)
-#define g_0043C590 (s_0043C3A0.g_0043C590)
-#define g_0043C594 (s_0043C3A0.g_0043C594)
-#define g_0043C598 (s_0043C3A0.g_0043C598)
-#define g_0043C59C (s_0043C3A0.g_0043C59C)
-#define g_0043C5A0 (s_0043C3A0.g_0043C5A0)
-#define g_0043C648 (s_0043C3A0.g_0043C648)
-#define g_0043C868 (s_0043C3A0.g_0043C868)
-#define g_0043C86C (s_0043C3A0.g_0043C86C)
-#define g_0043C87C (s_0043C3A0.g_0043C87C)
-#define g_0043C880 (s_0043C3A0.g_0043C880)
-#define g_0043C884 (s_0043C3A0.g_0043C884)
-#define g_0043C888 (s_0043C3A0.g_0043C888)
-#define g_0043C88C (s_0043C3A0.g_0043C88C)
-#define g_0043C890 (s_0043C3A0.g_0043C890)
-#define g_0043C894 (s_0043C3A0.g_0043C894)
+#define g_0043C3A0 (SW2E_PGET(const char *, s_0043C3A0.g_0043C3A0))
+#define g_0043C3A8 (SW2E_PGET(const char *, s_0043C3A0.g_0043C3A8))
+#define g_0043C3BC (SW2E_PGET(const char *, s_0043C3A0.g_0043C3BC))
+#define g_0043C3C8 (SW2E_PGET(const char *, s_0043C3A0.g_0043C3C8))
+#define g_0043C3DC (SW2E_PGET(const char *, s_0043C3A0.g_0043C3DC))
+#define g_0043C3E4 (SW2E_PGET(const char *, s_0043C3A0.g_0043C3E4))
+#define g_0043C420 (SW2E_PGET(const char *, s_0043C3A0.g_0043C420))
+#define g_0043C55C (SW2E_PGET(const char *, s_0043C3A0.g_0043C55C))
+#define g_0043C578 (SW2E_PGET(const char *, s_0043C3A0.g_0043C578))
+#define g_0043C57C (SW2E_PGET(const char *, s_0043C3A0.g_0043C57C))
+#define g_0043C580 (SW2E_PGET(const char *, s_0043C3A0.g_0043C580))
+#define g_0043C584 (SW2E_PGET(const char *, s_0043C3A0.g_0043C584))
+#define g_0043C58C (SW2E_PGET(const char *, s_0043C3A0.g_0043C58C))
+#define g_0043C590 (SW2E_PGET(const char *, s_0043C3A0.g_0043C590))
+#define g_0043C594 (SW2E_PGET(const char *, s_0043C3A0.g_0043C594))
+#define g_0043C598 (SW2E_PGET(const char *, s_0043C3A0.g_0043C598))
+#define g_0043C59C (SW2E_PGET(const char *, s_0043C3A0.g_0043C59C))
+#define g_0043C5A0 (SW2E_PGET(const char *, s_0043C3A0.g_0043C5A0))
+#define g_0043C648 (SW2E_PGET(const char *, s_0043C3A0.g_0043C648))
+#define g_0043C868 (SW2E_PGET(const char *, s_0043C3A0.g_0043C868))
+#define g_0043C86C (SW2E_PGET(const char *, s_0043C3A0.g_0043C86C))
+#define g_0043C87C (SW2E_PGET(const char *, s_0043C3A0.g_0043C87C))
+#define g_0043C880 (SW2E_PGET(const char *, s_0043C3A0.g_0043C880))
+#define g_0043C884 (SW2E_PGET(const char *, s_0043C3A0.g_0043C884))
+#define g_0043C888 (SW2E_PGET(const char *, s_0043C3A0.g_0043C888))
+#define g_0043C88C (SW2E_PGET(const char *, s_0043C3A0.g_0043C88C))
+#define g_0043C890 (SW2E_PGET(const char *, s_0043C3A0.g_0043C890))
+#define g_0043C894 (SW2E_PGET(const char *, s_0043C3A0.g_0043C894))
 
 /* 0x00500700: the controllers' state, 0x88 bytes per controller. */
 typedef struct {

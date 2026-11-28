@@ -118,6 +118,11 @@ unsigned int sw2e_code_addr(void *fn);
 #define PS2_PTR_PC(a) PS2_PTR(a)
 #define PS2_FUNC(a) sw2e_func((unsigned int)(a))
 #define PS2_CODE(f) sw2e_code_addr((void *)(f))
+/* A pointer field of a PS2 struct (4 bytes): declared as SW2E_PFIELD(T), read as SW2E_PGET(T, f),
+ * written with SW2E_PSET(f, v). */
+#define SW2E_PFIELD(T) ps2ptr
+#define SW2E_PGET(T, f) ((T)PS2_PTR(f))
+#define SW2E_PSET(f, v) ((f) = PS2_ADDR(v))
 
 #else /* the PS2 build */
 
@@ -129,6 +134,9 @@ unsigned int sw2e_code_addr(void *fn);
 #define PS2_PTR_PC(a) (a)
 #define PS2_FUNC(a) ((void *)(a))
 #define PS2_CODE(f) ((unsigned int)(f))
+#define SW2E_PFIELD(T) T
+#define SW2E_PGET(T, f) (f)
+#define SW2E_PSET(f, v) ((f) = (v))
 
 #endif
 

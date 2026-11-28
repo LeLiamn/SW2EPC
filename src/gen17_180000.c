@@ -15,7 +15,6 @@ typedef unsigned int u32;
 
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_00382620();
 
 #define true 1
 #define false 0
@@ -25,11 +24,9 @@ extern u8 g_0042D3E0[0x400];
 extern u8 g_0056CCA4[0x24];
 
 int func_001204B0();
-int func_002C7310();
 int func_002F7D90();
 void *func_0030D7D0();
 void *func_0030D7E0();
-int func_00383880();
 
 /* 0x00386900, 0xDBC bytes. */
 void func_00386900(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7)
@@ -101,7 +98,7 @@ void func_00386900(int param_1, int param_2, int param_3, int param_4, int param
     func_002C7310(param_3, param_4, param_5, 0xC4, 0x114, 0x80, param_6);
     uVar6 = func_0030AFF0(iVar10);
     uVar6 = func_002F8F20(uVar6);
-    uVar7 = func_00382620();
+    uVar7 = func_00382620(uVar6);
     iVar9 = (int)param_3;
     iVar2 = (int)param_4;
     if (param_7 == 0) {

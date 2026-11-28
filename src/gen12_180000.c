@@ -49,8 +49,6 @@ extern int g_0045D810;   /* (small data) */
 
 int func_001204B0();
 void *func_00120928();
-int func_002C7310();
-int func_002ED150();
 void *func_0030D7D0();
 
 /* 0x001D1D10, 0x170 bytes. */
@@ -957,4 +955,10 @@ void func_003F0020(int param_1, int param_2, int param_3, int param_4, int param
             }
         }
     }
+}
+
+/* 0x002ED150, 0xC bytes. The word at 0x007A22BC (1 once func_002ED190 has set the screen up). */
+int func_002ED150(void)
+{
+    return *(int *)PS2_PTR(0x007A22BC);
 }

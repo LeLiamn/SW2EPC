@@ -137,16 +137,14 @@ void func_001D8490(u8 *p)
 {
     u16 a;
     int b;
-    u8 **slot;
 
     if (g_0073C790 != 0xB6)
         return;
     ARG(p, &a);
     ARG(p, &b);
     a = g_0040C940[a];
-    slot = &g_0072C870[a];
-    if (*slot == 0 && a < 0x18B) {
-        *slot = PS2_LOADP(u8 *, (p + 4)) + b + 4;
+    if (g_0072C870[a] == 0 && a < 0x18B) {
+        g_0072C870[a] = PS2_LOADP(u8 *, (p + 4)) + b + 4;
         func_001C8CF0(a);
     }
 }

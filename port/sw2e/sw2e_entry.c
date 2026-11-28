@@ -67,6 +67,23 @@ static LONG WINAPI sw2e_crash(EXCEPTION_POINTERS *e)
         fprintf(stderr, "[crash] access violation at exe offset 0x%llx, address %p\n",
                 (unsigned long long)((char *)e->ExceptionRecord->ExceptionAddress - (char *)base + 0x140000000ULL),
                 e->ExceptionRecord->NumberParameters > 1 ? (void *)e->ExceptionRecord->ExceptionInformation[1] : 0);
+#ifdef _M_X64
+        {
+            /* likely return addresses: stack words that point into the executable's image (for
+             * addr2line), since crashes from truncated pointers often happen outside gdb */
+            const unsigned long long *sp = (const unsigned long long *)e->ContextRecord->Rsp;
+            unsigned long long lo = (unsigned long long)base, hi = lo + 0x2000000ULL;
+            int i, n = 0;
+
+            fprintf(stderr, "[crash] stack:");
+            for (i = 0; i < 256 && n < 12; i++)
+                if (sp[i] > lo && sp[i] < hi) {
+                    fprintf(stderr, " 0x%llx", sp[i] - lo + 0x140000000ULL);
+                    n++;
+                }
+            fprintf(stderr, "\n");
+        }
+#endif
         fflush(stderr);
     }
     return EXCEPTION_CONTINUE_SEARCH;

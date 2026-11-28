@@ -122,7 +122,6 @@ int func_002A6D20();
 int func_002AFA20();
 int func_002B7320();
 int func_002BC110();
-int func_002C7310();
 int func_002CAE90();
 int func_002CD920();
 int func_002D8DA0();
@@ -744,7 +743,7 @@ void func_0029BDC0(int param_1, int param_2, int param_3, int param_4, int param
 {
     int iVar1;
 
-    func_002C7310();
+    func_002C7310(param_1, param_2, param_3, param_4, param_5, param_7 & 0xFF, param_7);
     if (param_9 == 0) {
         func_002C99F0(param_1 + 0x18, param_2 + 0x20 + (param_8 & 0xFF) * 0x14, param_3, 0x60, 0x10, 0x80,
                                   param_6);

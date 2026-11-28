@@ -18,6 +18,13 @@ typedef unsigned int u32;
 
 extern char g_004484C0[];                /* "" */
 extern char *g_004484C8[];               /* the empty text's pointer */
+extern char *g_00448CD0[];
+extern char *g_00448D70[];
+extern char *g_00448DC0[];
+extern char *g_00448DE0[];
+extern char *g_00448E10[];
+extern char *g_00448E50[];
+extern char *g_00448E80[];
 
 extern char *g_004160F0[];
 extern char *g_00416110[];
@@ -940,4 +947,58 @@ void func_00375F90(void)
             func_00375E00();
         }
     }
+}
+
+/* 0x00372270, 0x20 bytes. Region `k`'s name in one scenario (table 0x00448CD0). */
+char *func_00372270(int k)
+{
+    return g_00448CD0[k];
+}
+
+/* 0x00372290, 0x30 bytes. Region `k`'s name in one scenario (table 0x00448D70, the empty text past 6). */
+char *func_00372290(int k)
+{
+    if (k >= 6)
+        return g_004484C8[0];
+    return g_00448D70[k];
+}
+
+/* 0x003722D0, 0x30 bytes. Region `k`'s name in one scenario (table 0x00448DC0, the empty text past 6). */
+char *func_003722D0(int k)
+{
+    if (k >= 6)
+        return g_004484C8[0];
+    return g_00448DC0[k];
+}
+
+/* 0x00372310, 0x30 bytes. Region `k`'s name in one scenario (table 0x00448DE0, the empty text past 8). */
+char *func_00372310(int k)
+{
+    if (k >= 8)
+        return g_004484C8[0];
+    return g_00448DE0[k];
+}
+
+/* 0x00372350, 0x30 bytes. Region `k`'s name in one scenario (table 0x00448E10, the empty text past 6). */
+char *func_00372350(int k)
+{
+    if (k >= 6)
+        return g_004484C8[0];
+    return g_00448E10[k];
+}
+
+/* 0x00372390, 0x30 bytes. Region `k`'s name in one scenario (table 0x00448E50, the empty text past 8). */
+char *func_00372390(int k)
+{
+    if (k >= 8)
+        return g_004484C8[0];
+    return g_00448E50[k];
+}
+
+/* 0x003723D0, 0x30 bytes. Region `k`'s name in one scenario (table 0x00448E80, the empty text past 6). */
+char *func_003723D0(int k)
+{
+    if (k >= 6)
+        return g_004484C8[0];
+    return g_00448E80[k];
 }

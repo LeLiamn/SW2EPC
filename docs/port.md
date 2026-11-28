@@ -275,3 +275,16 @@ file, and no matching function changed):
   the PC. They are now written from the tables. No other generated function has that pattern.
 - **MWCC note:** a macro parameter named `f` is substituted inside a float literal such as
   `16.0f` in the macro body; name macro parameters otherwise.
+
+## Into Empire mode (2026-11-28, later)
+
+- **Reached:** scenario, difficulty, game settings and the forces screen (choosing a fief) of
+  Empire mode, scripted with `--opt sw2e.skip_movies=true` and a cross every 200 frames from frame
+  1150 (Start at 950).
+- **Pointer tables in PS2 data:** one-dimension arrays of pointers declared `extern T *g_X[N]`
+  (officer names, text tables, loaded files) are now rewritten by `tools/pc_rewrite.py` at each
+  use (`g_X[i]` reads a 4-byte PS2 address; `g_X[i] = v` stores one). Pointer fields inside
+  `extern struct {...}` blocks of scene files use `SW2E_PFIELD(T)` / `SW2E_PGET` / `SW2E_PSET`
+  (src/sw2e_mem.h), identical code on the PS2. Casts like `((u8 **)p)[k]` on PS2 data are still
+  fixed one by one as they are met.
+- **Crash reports:** outside gdb, `[crash] stack:` lists likely return addresses (for addr2line).

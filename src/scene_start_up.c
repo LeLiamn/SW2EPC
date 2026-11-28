@@ -284,33 +284,33 @@ extern void *g_0045D77C;
 /* Help lines (part of the text table at 0x0043C32C, see scene_config.c; 0xF0 + letter = a
  * button icon). */
 extern struct {
-    const char *g_0043C578;    /* "Select  Back  OK" */
+    SW2E_PFIELD(const char *) g_0043C578;    /* "Select  Back  OK" */
     const char *unknown_57C[0x2F];
-    const char *g_0043C638;    /* "Select  Back  OK" */
+    SW2E_PFIELD(const char *) g_0043C638;    /* "Select  Back  OK" */
     const char *unknown_63C[0x26];
-    const char *g_0043C6D4;    /* "Select  Back  OK" */
+    SW2E_PFIELD(const char *) g_0043C6D4;    /* "Select  Back  OK" */
     const char *unknown_6D8;
-    const char *g_0043C6DC;    /* "Remove  Select  Back  OK" */
+    SW2E_PFIELD(const char *) g_0043C6DC;    /* "Remove  Select  Back  OK" */
     const char *unknown_6E0[0x14];
-    const char *g_0043C730;    /* "Select  Back  OK" */
+    SW2E_PFIELD(const char *) g_0043C730;    /* "Select  Back  OK" */
     const char *unknown_734[0x22];
-    const char *g_0043C7BC;    /* "Select  OK" */
+    SW2E_PFIELD(const char *) g_0043C7BC;    /* "Select  OK" */
     const char *unknown_7C0[0x16];
-    const char *g_0043C818;    /* "Select  Info  Edit  Delete  Details  Back  OK" */
-    const char *g_0043C81C;    /* "Select  Info  Delete  Details  Back  OK" */
-    const char *g_0043C820;    /* "Select  Info  Edit  Details  Back  OK" */
-    const char *g_0043C824;    /* "Select  Info  Details  Back  OK" */
+    SW2E_PFIELD(const char *) g_0043C818;    /* "Select  Info  Edit  Delete  Details  Back  OK" */
+    SW2E_PFIELD(const char *) g_0043C81C;    /* "Select  Info  Delete  Details  Back  OK" */
+    SW2E_PFIELD(const char *) g_0043C820;    /* "Select  Info  Edit  Details  Back  OK" */
+    SW2E_PFIELD(const char *) g_0043C824;    /* "Select  Info  Details  Back  OK" */
 } s_0043C578;
-#define g_0043C578 (s_0043C578.g_0043C578)
-#define g_0043C638 (s_0043C578.g_0043C638)
-#define g_0043C6D4 (s_0043C578.g_0043C6D4)
-#define g_0043C6DC (s_0043C578.g_0043C6DC)
-#define g_0043C730 (s_0043C578.g_0043C730)
-#define g_0043C7BC (s_0043C578.g_0043C7BC)
-#define g_0043C818 (s_0043C578.g_0043C818)
-#define g_0043C81C (s_0043C578.g_0043C81C)
-#define g_0043C820 (s_0043C578.g_0043C820)
-#define g_0043C824 (s_0043C578.g_0043C824)
+#define g_0043C578 (SW2E_PGET(const char *, s_0043C578.g_0043C578))
+#define g_0043C638 (SW2E_PGET(const char *, s_0043C578.g_0043C638))
+#define g_0043C6D4 (SW2E_PGET(const char *, s_0043C578.g_0043C6D4))
+#define g_0043C6DC (SW2E_PGET(const char *, s_0043C578.g_0043C6DC))
+#define g_0043C730 (SW2E_PGET(const char *, s_0043C578.g_0043C730))
+#define g_0043C7BC (SW2E_PGET(const char *, s_0043C578.g_0043C7BC))
+#define g_0043C818 (SW2E_PGET(const char *, s_0043C578.g_0043C818))
+#define g_0043C81C (SW2E_PGET(const char *, s_0043C578.g_0043C81C))
+#define g_0043C820 (SW2E_PGET(const char *, s_0043C578.g_0043C820))
+#define g_0043C824 (SW2E_PGET(const char *, s_0043C578.g_0043C824))
 
 /* Per level (g_007B70FB): officers per step and the most (0x00415E80). */
 extern struct {
@@ -334,9 +334,7 @@ void func_0017DF10(void);
 void func_003A5E20(void);
 int func_003748C0(int no_entry, int unprotected, int edit);
 void func_001204B0(char *to, const char *from);
-void func_003852A0(void);
 void func_00386520(int a);
-void func_00387D90(void);
 
 int *func_00365450(void);
 void func_00365650(void);
@@ -1524,7 +1522,6 @@ void func_00375F90(void);
 void func_00366670(void);
 void func_00366AC0(void);
 void func_003A7360(void);
-void func_003852A0(void);
 void func_003673B0(void);
 void func_0032D3C0(void *list);
 void func_00367270(void);

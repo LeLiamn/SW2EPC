@@ -14,6 +14,11 @@ output folder.
 
 A global declared with a pointer type is reported. In PS2 memory it is a 4-byte address, so it
 has to become a ps2ptr (or an array of them) before the PC build can use it.
+
+One-dimension arrays of pointers (`extern const char *g_0042C730[0x2D3];`, tables of texts or
+files) are rewritten at each use: the array is a view of 4-byte PS2 addresses (g_X_ps2arr),
+`g_X[i]` reads one as a native pointer and `g_X[i] = v` stores v's PS2 address. Other uses (the
+bare array, `&g_X[i]`) are reported.
 """
 import glob
 import os
@@ -82,7 +87,7 @@ def rewrite_fnptr(body, report, fname):
     return '\n'.join(out)
 
 
-def rewrite_decl(text, report, fname):
+def rewrite_decl(text, report, fname, parr=None):
     """the replacement for one extern statement, or None to keep it"""
     body = text[len('extern'):-1].strip()
     if NAME.search(body) and '{' not in body and '(*' in body:
@@ -120,9 +125,13 @@ def rewrite_decl(text, report, fname):
             return None
         stars, addr, dims = m.group(1), m.group(3).upper(), m.group(4)
         name = m.group(2)
+        t = base_q + (' ' + stars if stars else '')
+        if stars and parr is not None and dims.count('[') == 1:
+            parr[name] = t
+            out.append('#define %s_ps2arr ((ps2ptr *)PS2_MEM(0x%s))' % (name, addr))
+            continue
         if stars:
             report.append('%s: pointer global %s (%s%s): make it a ps2ptr' % (fname, name, base_q, stars))
-        t = base_q + (' ' + stars if stars else '')
         if dims.startswith('[]'):
             rest_dims = dims[2:]
             if rest_dims:
@@ -136,10 +145,80 @@ def rewrite_decl(text, report, fname):
     return '\n'.join(out)
 
 
+def closing(s, k):
+    """the index of the bracket closing s[k]"""
+    depth = 0
+    for e in range(k, len(s)):
+        if s[e] in '([{':
+            depth += 1
+        elif s[e] in ')]}':
+            depth -= 1
+            if depth == 0:
+                return e
+    return -1
+
+
+def statement_end(s, k):
+    """the index of the ';' (or closing bracket / ',' at depth 0) ending the expression from k"""
+    depth = 0
+    for e in range(k, len(s)):
+        c = s[e]
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            if depth == 0:
+                return e
+            depth -= 1
+        elif (c == ';' or c == ',') and depth == 0:
+            return e
+    return len(s)
+
+
+def rewrite_parr(res, parr, report, fname):
+    """the uses of the pointer arrays (see the module comment)"""
+    for name, t in parr.items():
+        pat = re.compile(r'(?<![\w.])%s\b(?!_ps2arr)' % re.escape(name))
+        out, i = [], 0
+        while True:
+            m = pat.search(res, i)
+            if not m:
+                out.append(res[i:])
+                break
+            out.append(res[i:m.start()])
+            k = m.end()
+            while k < len(res) and res[k] in ' \t':
+                k += 1
+            if k < len(res) and res[k] == '[':
+                e = closing(res, k)
+                idx = rewrite_parr(res[k + 1:e], {name: t}, report, fname)
+                before = ''.join(out).rstrip()
+                ma = re.match(r'\s*=(?!=)', res[e + 1:])
+                if before.endswith('&') and not before.endswith('&&'):
+                    report.append('%s: address of %s[...] (a ps2ptr *)' % (fname, name))
+                    out.append('%s_ps2arr[%s]' % (name, idx))
+                    i = e + 1
+                elif ma:
+                    v0 = e + 1 + ma.end()
+                    v1 = statement_end(res, v0)
+                    val = rewrite_parr(res[v0:v1], {name: t}, report, fname)
+                    out.append('(%s_ps2arr[%s] = PS2_ADDR_ANY(%s))' % (name, idx, val.strip()))
+                    i = v1
+                else:
+                    out.append('((%s)PS2_PTR(%s_ps2arr[%s]))' % (t, name, idx))
+                    i = e + 1
+            else:
+                report.append('%s: %s used without an index (a ps2ptr view)' % (fname, name))
+                out.append('%s_ps2arr' % name)
+                i = m.end()
+        res = ''.join(out)
+    return res
+
+
 def rewrite(src, report, fname):
     out, last = [], 0
+    parr = {}
     for s, e in statements(src):
-        new = rewrite_decl(src[s:e], report, fname)
+        new = rewrite_decl(src[s:e], report, fname, parr)
         if new is None:
             continue
         out.append(src[last:s])
@@ -147,6 +226,8 @@ def rewrite(src, report, fname):
         last = e
     out.append(src[last:])
     res = ''.join(out)
+    if parr:
+        res = rewrite_parr(res, parr, report, fname)
     # the memory model header, after the typedefs
     if 'sw2e_mem.h' not in res:
         m = re.search(r'typedef unsigned int u32;\n', res)

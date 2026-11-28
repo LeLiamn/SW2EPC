@@ -36,29 +36,29 @@ extern struct {
 
 /* Globals 0x0043C578-0x0043C77C: one object in the original (not reached through $gp). */
 extern struct {
-    const char *g_0043C578;       /* "Select  Back  OK" */
+    SW2E_PFIELD(const char *) g_0043C578;       /* "Select  Back  OK" */
     char pad_0[0xCC];
-    const char *g_0043C648;       /* "Select  Back" */
+    SW2E_PFIELD(const char *) g_0043C648;       /* "Select  Back" */
     char pad_1[0xC];
-    const char *g_0043C658;       /* "Select Officer  Skills  Back" */
-    const char *g_0043C65C;       /* "Select Officer  Back  OK" */
-    const char *g_0043C660;       /* "Select Skill  Back" */
-    const char *g_0043C664;       /* "Select Officer  Back" */
+    SW2E_PFIELD(const char *) g_0043C658;       /* "Select Officer  Skills  Back" */
+    SW2E_PFIELD(const char *) g_0043C65C;       /* "Select Officer  Back  OK" */
+    SW2E_PFIELD(const char *) g_0043C660;       /* "Select Skill  Back" */
+    SW2E_PFIELD(const char *) g_0043C664;       /* "Select Officer  Back" */
     char pad_2[0x8];
-    const char *g_0043C670;       /* "Select Mount  Back" */
+    SW2E_PFIELD(const char *) g_0043C670;       /* "Select Mount  Back" */
     char pad_3[0x100];
-    const char *g_0043C774;       /* "Turn Page  Select  Back  Enlarge" */
-    const char *g_0043C778;       /* "Category  Select  Back  Play" */
+    SW2E_PFIELD(const char *) g_0043C774;       /* "Turn Page  Select  Back  Enlarge" */
+    SW2E_PFIELD(const char *) g_0043C778;       /* "Category  Select  Back  Play" */
 } s_0043C578;
-#define g_0043C578 (s_0043C578.g_0043C578)
-#define g_0043C648 (s_0043C578.g_0043C648)
-#define g_0043C658 (s_0043C578.g_0043C658)
-#define g_0043C65C (s_0043C578.g_0043C65C)
-#define g_0043C660 (s_0043C578.g_0043C660)
-#define g_0043C664 (s_0043C578.g_0043C664)
-#define g_0043C670 (s_0043C578.g_0043C670)
-#define g_0043C774 (s_0043C578.g_0043C774)
-#define g_0043C778 (s_0043C578.g_0043C778)
+#define g_0043C578 (SW2E_PGET(const char *, s_0043C578.g_0043C578))
+#define g_0043C648 (SW2E_PGET(const char *, s_0043C578.g_0043C648))
+#define g_0043C658 (SW2E_PGET(const char *, s_0043C578.g_0043C658))
+#define g_0043C65C (SW2E_PGET(const char *, s_0043C578.g_0043C65C))
+#define g_0043C660 (SW2E_PGET(const char *, s_0043C578.g_0043C660))
+#define g_0043C664 (SW2E_PGET(const char *, s_0043C578.g_0043C664))
+#define g_0043C670 (SW2E_PGET(const char *, s_0043C578.g_0043C670))
+#define g_0043C774 (SW2E_PGET(const char *, s_0043C578.g_0043C774))
+#define g_0043C778 (SW2E_PGET(const char *, s_0043C578.g_0043C778))
 
 /* Globals 0x0050074C-0x00500766: one object in the original (not reached through $gp). */
 extern struct {

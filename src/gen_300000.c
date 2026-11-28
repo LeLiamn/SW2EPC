@@ -56,7 +56,6 @@ int func_0039B980();
 int func_003246C0();
 int func_00326850();
 int func_0032D270();
-int func_003748C0();
 
 /* 0x0031F480, 0x29C bytes. */
 void func_0031F480(void)

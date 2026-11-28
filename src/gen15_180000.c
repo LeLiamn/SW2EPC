@@ -55,7 +55,6 @@ int func_001204B0();
 int func_002284E0();
 int func_0029C800();
 int func_002A85F0();
-int func_002C7310();
 int func_002CB550();
 int func_003B4F50();
 int func_003E3520();
@@ -614,7 +613,7 @@ void func_003BD940(int param_1, int param_2, int param_3, int param_4, int param
     aiStack_50[1] = *(u32 *)(g_0041C410 + 0x34);
     aiStack_50[2] = *(u32 *)(g_0041C410 + 0x38);
     aiStack_50[3] = *(u32 *)(g_0041C410 + 0x3C);
-    func_002C7310();
+    func_002C7310(param_1, param_2, param_3, 0x108, 0x38, 0x80, param_4);
     uVar1 = PS2_ADDR(func_00105860(4, 0));
     uVar2 = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F57);
     iVar5 = (u8 *)PS2_PTR((int)uVar1);

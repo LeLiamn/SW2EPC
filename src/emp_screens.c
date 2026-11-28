@@ -12,7 +12,8 @@
 #define SW2E_FILE_EMP_SCREENS_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_003B4A40();
+void func_003B4A40(unsigned char *pack, int i, int x, int y, int z, int w, int h, int u, int v, int uw, int vh,
+                   int alpha, int layer, int bright, int dim);
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -1723,4 +1724,58 @@ int func_003BF9D0(void)
 /* 0x0039F330, 0x8 bytes. Empty. */
 void func_0039F330(void)
 {
+}
+
+extern int g_0045D1C8;                   /* (small data) the display mode (1: field) */
+
+/* 0x003B4A40, 0x39C bytes. Draws the (u, v, uw x vh) part of picture `i` of `pack` at (x, y, z) as
+ * w x h on the 640 x 480 layout (layer `layer`): grey 0x80, or 0x56 unless `bright`; alpha
+ * 0x50/0x80 of `alpha` when `dim`. */
+void func_003B4A40(unsigned char *pack, int i, int x, int y, int z, int w, int h, int u, int v, int uw, int vh,
+                   int alpha, int layer, int bright, int dim)
+{
+    u8 *img, *s;
+    unsigned long long tex0, c, zz;
+    u32 g;
+    int yy;
+
+    if (dim != 0)
+        alpha = (u8)((int)((u32)(u8)alpha * 0x50) >> 7);
+    g = (u32)(int)((bright == 0 ? 0.675f : 1.0f) * 128.0f) & 0xFF;
+    img = pack + *(int *)(pack + 8) * *(int *)(pack + 0x10 + i * 8);
+    func_00106F10(img);
+    tex0 = func_00104AC0(img, g_0045D1C8 == 1 ? 0x1320 : 0x1D00, layer);
+    tex0 = func_00106C50(tex0, func_00104D00(img, 0x3FFC, layer));
+    s = func_00105860(tex0, 0);
+    c = (unsigned long long)(u8)alpha << 24 | (unsigned long long)g << 16 | g | g << 8 | 0x3F80000000000000ULL;
+    *(unsigned long long *)(s + 0x20) = c;
+    *(unsigned long long *)(s + 0x28) = (unsigned long long)(long long)(u << 4 | 8) | (unsigned long long)(long long)(v << 4 | 8) << 16;
+    zz = (unsigned long long)(long long)(0xFFFE - z) << 32;
+    *(unsigned long long *)(s + 0x38) = (unsigned long long)(long long)((uw - 1 + u) * 0x10 | 8)
+                                      | (unsigned long long)(long long)((vh - 1 + v) * 0x10 | 8) << 16;
+    yy = y * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    *(unsigned long long *)(s + 0x30) = zz | (unsigned long long)(long long)(x * 0x10 + 0x7000)
+        | (unsigned long long)(long long)((yy * 0x10 - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16;
+    yy = (y + h) * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    *(unsigned long long *)(s + 0x40) = zz | (unsigned long long)(long long)((x + w) * 0x10 + 0x7000)
+        | (unsigned long long)(long long)((yy * 0x10 - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16;
+    func_00105900(s, layer);
+}
+
+/* 0x003B4EC0, 0x90 bytes. A 0x58 x 0x20 value button (row k of picture 0xD, or 0xE when selected and
+ * not dimmed) at (x, y, z) on `layer`; dimmed with `dim`. */
+void func_003B4EC0(int x, int y, int z, int layer, int k, int sel, int dim)
+{
+    int i, bright = sel;
+
+    if (dim != 0) {
+        i = 0xD;
+        bright = 1;
+    } else if (sel != 0) {
+        i = 0xE;
+    } else {
+        i = 0xD;
+        bright = 1;
+    }
+    func_003B4A40(TEX, i, x, y, z, 0x58, 0x20, 0, k * 0x20, 0x58, 0x20, 0x80, layer, bright, dim);
 }

@@ -585,10 +585,20 @@ void func_003D32C0(int k)
 /* ---- Event pictures: two loaded files (gp 0x0045D828: a picture bank, a model?). ---- */
 
 extern u8 *g_0045D828[2];                /* (small data) */
+/* Its two slots: 4-byte PS2 addresses (the PC build reads them through PIC / PIC_SET). */
+#ifdef SW2E_PC
+typedef ps2ptr PicSlot;
+#define PIC(p, i) ((u8 *)PS2_PTR((p)[i]))
+#define PIC_SET(p, i, v) ((p)[i] = PS2_ADDR(v))
+#else
+typedef u8 *PicSlot;
+#define PIC(p, i) ((p)[i])
+#define PIC_SET(p, i, v) ((p)[i] = (v))
+#endif
 extern char g_0045C3F0[];                /* this source file's name */
 
 /* 0x003D36C0, 8 bytes, matching. */
-u8 **func_003D36C0(void)
+PicSlot *func_003D36C0(void)
 {
     return g_0045D828;
 }
@@ -596,34 +606,34 @@ u8 **func_003D36C0(void)
 /* 0x003D36D0, 0x50 bytes, matching. Loads file 0x8B (kept). */
 void func_003D36D0(void)
 {
-    u8 **p = func_003D36C0();
+    PicSlot *p = func_003D36C0();
 
-    *p = func_001026D0(1, 0x8B, 0, 1, 0, 0, g_0045C3F0, 0x1F);
+    PIC_SET(p, 0, func_001026D0(1, 0x8B, 0, 1, 0, 0, g_0045C3F0, 0x1F));
 }
 
 /* 0x003D3720, 0x50 bytes, matching. */
 void func_003D3720(void)
 {
-    u8 **p = func_003D36C0();
+    PicSlot *p = func_003D36C0();
 
-    *p = func_001026D0(1, 0x8B, 0, 0, 0, 0, g_0045C3F0, 0x26);
+    PIC_SET(p, 0, func_001026D0(1, 0x8B, 0, 0, 0, 0, g_0045C3F0, 0x26));
 }
 
 /* 0x003D3770, 0x38 bytes, matching. */
 void func_003D3770(void)
 {
-    u8 **p = func_003D36C0();
+    PicSlot *p = func_003D36C0();
 
-    if (*p != 0) {
-        func_00102EC0(*p);
-        *p = 0;
+    if (PIC(p, 0) != 0) {
+        func_00102EC0(PIC(p, 0));
+        PIC_SET(p, 0, 0);
     }
 }
 
 /* 0x003D37B0, 0xF0 bytes. Draws picture `k` of the bank at size (w, h), darkened when `dark`. */
 void func_003D37B0(int k, int x, int y, int w, int h, int alpha, int layer, int dark)
 {
-    u8 **p = func_003D36C0();
+    PicSlot *p = func_003D36C0();
     u8 col[4];
 
     if (p != 0) {
@@ -633,23 +643,23 @@ void func_003D37B0(int k, int x, int y, int w, int h, int alpha, int layer, int 
             col[3] = alpha;
             col[0] = col[1] = col[2] = 0x30;
         }
-        func_001ABB00(*p, k + 5, k + 5, x, y, 0, w, h, 0, 0, w, h, (const u32 *)col, layer, 0);
+        func_001ABB00(PIC(p, 0), k + 5, k + 5, x, y, 0, w, h, 0, 0, w, h, (const u32 *)col, layer, 0);
     }
 }
 
 /* 0x003D38A0, 0xB8 bytes, matching. */
 void func_003D38A0(int k, int a, int b, int c, int d, int e, int f, int p7)
 {
-    u8 **p = func_003D36C0();
+    PicSlot *p = func_003D36C0();
 
     if (p != 0 && k < 5)
-        func_001ABE40(*p, k, a, b, c, d, e, f, p7, 0);
+        func_001ABE40(PIC(p, 0), k, a, b, c, d, e, f, p7, 0);
 }
 
 /* 0x003D3960, 0x20 bytes, matching. */
 u8 *func_003D3960(void)
 {
-    return func_003D36C0()[1];
+    return PIC(func_003D36C0(), 1);
 }
 
 /* 0x003D3980, 0x70 bytes, matching. Loads file 0x77 (kept). */
@@ -659,7 +669,7 @@ void func_003D3980(void)
 
     func_00102960(1);
     h = func_001026D0(1, 0x77, 0, 1, 0, 0, g_0045C3F0, 0x67);
-    func_003D36C0()[1] = h;
+    PIC_SET(func_003D36C0(), 1, h);
     func_00102960(1);
     func_001B8F60(1, 6, 8);
 }
@@ -669,17 +679,17 @@ void func_003D39F0(void)
 {
     u8 *h = func_001026D0(1, 0x77, 0, 0, 0, 0, g_0045C3F0, 0x78);
 
-    func_003D36C0()[1] = h;
+    PIC_SET(func_003D36C0(), 1, h);
 }
 
 /* 0x003D3A40, 0x38 bytes, matching. */
 void func_003D3A40(void)
 {
-    u8 **p = func_003D36C0();
+    PicSlot *p = func_003D36C0();
 
-    if (p[1] != 0) {
-        func_00102EC0(p[1]);
-        p[1] = 0;
+    if (PIC(p, 1) != 0) {
+        func_00102EC0(PIC(p, 1));
+        PIC_SET(p, 1, 0);
     }
 }
 

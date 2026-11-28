@@ -204,7 +204,6 @@ int func_0026FF00();
 int func_002705B0();
 int func_0029C8B0();
 int func_002A59F0();
-int func_002C7310();
 int func_002D07E0();
 void *func_002EE540();
 int func_002F6C20();
@@ -4729,4 +4728,61 @@ void func_002B4BE0(u32 handle, int page, int a, int b, int c, int d, int e, int 
         func_00105900(s, 3);
     }
     (void)handle; (void)a; (void)b; (void)c; (void)d; (void)e;
+}
+
+/* 0x002C6BA0, 0x764 bytes. Fills nine consecutive sprites (0x50 bytes each, from s) as a box at
+ * (x, y) of w x h on the 640 x 480 layout (at least 0x20 x 0x10 once scaled to the screen): 16 x 8
+ * corners and stretched edges and middle, from the window texture (0x3F5D) at u 0xA8-0xD0,
+ * v 0x88-0xC0; colour rgb (3 bytes) with alpha, the top right corner grey. */
+void func_002C6BA0(u8 *s, int x, int y, int z, int w, int h, u8 *rgb, int alpha)
+{
+    static const u32 uv[9][2] = {
+        { 0x4880A88, 0x5080B88 }, { 0x4880B88, 0x5080C08 }, { 0x4880C08, 0x5080D08 },
+        { 0x5080A88, 0x5880B88 }, { 0x5080B88, 0x5880C08 }, { 0x5080C08, 0x5880D08 },
+        { 0x5880A88, 0x6080B88 }, { 0x5880B88, 0x6080C08 }, { 0x5880C08, 0x6080D08 },
+    };
+    u64 tex0 = func_00106C90(*(u64 *)PS2_PTR(0x0068F0F8), 0x3F5D);
+    int sy = y * 0x280 / 0x1E0 * 0x1C0 / 0x200, sh = h * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    int xs[4], ys[4], i;
+    u64 c = (u64)(long long)alpha << 24 | (u64)(rgb[0] | rgb[1] << 8 | rgb[2] << 16) | 0x3F80000000000000ULL;
+
+    if (w < 0x20)
+        w = 0x20;
+    if (sh < 0x10)
+        sh = 0x10;
+    xs[0] = x;
+    xs[1] = x + 0x10;
+    xs[2] = x + w - 0x10;
+    xs[3] = x + w;
+    ys[0] = sy;
+    ys[1] = sy + 8;
+    ys[2] = sy + sh - 8;
+    ys[3] = sy + sh;
+    for (i = 0; i < 9; i++) {
+        u8 *p = s + i * 0x50;
+        int cx = i % 3, cy = i / 3;
+
+        *(u64 *)(p + 0x18) = tex0;
+        *(u64 *)(p + 0x20) = i == 2 ? ((u64)(long long)alpha << 24 | 0x3F80000000808080ULL) : c;
+        *(u64 *)(p + 0x28) = uv[i][0];
+        *(u64 *)(p + 0x38) = uv[i][1];
+        *(u64 *)(p + 0x30) = (u64)(long long)(0xFFFE - z) << 32 | (u64)(long long)(xs[cx] * 0x10 + 0x7000)
+                           | (u64)(long long)((ys[cy] * 0x10 - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16;
+        *(u64 *)(p + 0x40) = (u64)(long long)(0xFFFE - z) << 32 | (u64)(long long)(xs[cx + 1] * 0x10 + 0x7000)
+                           | (u64)(long long)((ys[cy + 1] * 0x10 - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16;
+    }
+}
+
+/* 0x002C7310, 0xFC bytes. Draws a box (func_002C6BA0, the window colour at 0x0045CF54) on `layer`. */
+void func_002C7310(int x, int y, int z, int w, int h, int alpha, int layer)
+{
+    u64 tex0 = func_00106C90(*(u64 *)PS2_PTR(0x0068F0F8), 0x3F5D);
+    u8 *s[9];
+    int i;
+
+    for (i = 0; i < 9; i++)
+        s[i] = func_00105860(tex0, 0);
+    func_002C6BA0(s[0], x, y, z, w, h, (u8 *)PS2_PTR(0x0045CF54), alpha);
+    for (i = 0; i < 9; i++)
+        func_00105900(s[i], layer);
 }

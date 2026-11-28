@@ -39,7 +39,6 @@ extern int g_0045D810;   /* (small data) */
 extern u32 g_7000015C;   /* (scratchpad) */
 
 int func_001204B0();
-int func_002C7310();
 int func_0030D7D0();
 int func_0030D800();
 int func_0030D810();

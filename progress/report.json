@@ -3,14 +3,14 @@
   "code": {
     "total": 3166376,
     "matching": 210256,
-    "non_matching": 1760788
+    "non_matching": 1773456
   },
   "data": {
     "total": 2155890688,
     "done": 2155890688
   },
   "functions": {
-    "total": 10632,
+    "total": 10639,
     "matching": 2591
   },
   "layout": "treemap",
@@ -163,14 +163,14 @@
         },
         {
           "name": "StateEdit.c",
-          "description": "Estimated range 0x36DE68-0x382E28; 326 function(s) decompiled",
+          "description": "Estimated range 0x36DE68-0x382E28; 335 function(s) decompiled",
           "code": {
             "total": 85952,
             "matching": 6832,
-            "non_matching": 60252
+            "non_matching": 62028
           },
           "decompiled_functions": {
-            "count": 326,
+            "count": 335,
             "matching": 111
           }
         },
@@ -202,14 +202,14 @@
         },
         {
           "name": "SceneLoading.c",
-          "description": "Estimated range 0x2EBBF8-0x2F1798; 32 function(s) decompiled",
+          "description": "Estimated range 0x2EBBF8-0x2F1798; 33 function(s) decompiled",
           "code": {
             "total": 23456,
             "matching": 1200,
-            "non_matching": 12160
+            "non_matching": 12176
           },
           "decompiled_functions": {
-            "count": 32,
+            "count": 33,
             "matching": 11
           }
         },
@@ -228,14 +228,14 @@
         },
         {
           "name": "SceneTutorial.c",
-          "description": "Estimated range 0x3EDD28-0x3F6A18; 179 function(s) decompiled",
+          "description": "Estimated range 0x3EDD28-0x3F6A18; 180 function(s) decompiled",
           "code": {
             "total": 36080,
             "matching": 6560,
-            "non_matching": 25436
+            "non_matching": 25468
           },
           "decompiled_functions": {
-            "count": 179,
+            "count": 180,
             "matching": 92
           }
         }
@@ -285,14 +285,14 @@
         },
         {
           "name": "emp_ending.c",
-          "description": "Estimated range 0x3B4C30-0x3B9068; 67 function(s) decompiled",
+          "description": "Estimated range 0x3B4C30-0x3B9068; 68 function(s) decompiled",
           "code": {
             "total": 17464,
             "matching": 1728,
-            "non_matching": 13056
+            "non_matching": 13200
           },
           "decompiled_functions": {
-            "count": 67,
+            "count": 68,
             "matching": 21
           }
         },
@@ -350,14 +350,14 @@
         },
         {
           "name": "emp_free_setup.c",
-          "description": "Estimated range 0x382E28-0x38FE30; 110 function(s) decompiled",
+          "description": "Estimated range 0x382E28-0x38FE30; 120 function(s) decompiled",
           "code": {
             "total": 53256,
             "matching": 2208,
-            "non_matching": 30880
+            "non_matching": 35356
           },
           "decompiled_functions": {
-            "count": 110,
+            "count": 120,
             "matching": 23
           }
         },
@@ -467,14 +467,14 @@
         },
         {
           "name": "StationEmp.c",
-          "description": "Estimated range 0x3ACA98-0x3B4C30; 84 function(s) decompiled",
+          "description": "Estimated range 0x3ACA98-0x3B4C30; 85 function(s) decompiled",
           "code": {
             "total": 33176,
             "matching": 1408,
-            "non_matching": 22664
+            "non_matching": 23592
           },
           "decompiled_functions": {
-            "count": 84,
+            "count": 85,
             "matching": 23
           }
         }
@@ -820,14 +820,14 @@
         },
         {
           "name": "BriefingCmnParts.c",
-          "description": "Estimated range 0x2C1EA8-0x2DE550; 181 function(s) decompiled",
+          "description": "Estimated range 0x2C1EA8-0x2DE550; 183 function(s) decompiled",
           "code": {
             "total": 116392,
             "matching": 2528,
-            "non_matching": 45872
+            "non_matching": 48032
           },
           "decompiled_functions": {
-            "count": 181,
+            "count": 183,
             "matching": 35
           }
         }
@@ -890,14 +890,14 @@
         },
         {
           "name": "JapanMap.c",
-          "description": "Estimated range 0x39DD30-0x3ACA98; 323 function(s) decompiled",
+          "description": "Estimated range 0x39DD30-0x3ACA98; 327 function(s) decompiled",
           "code": {
             "total": 60776,
             "matching": 5104,
-            "non_matching": 44876
+            "non_matching": 48012
           },
           "decompiled_functions": {
-            "count": 323,
+            "count": 327,
             "matching": 81
           }
         },

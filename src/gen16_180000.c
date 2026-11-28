@@ -52,7 +52,6 @@ extern int g_0045D810;   /* (small data) */
 void func_001148D0(float *, int);
 int func_001204B0();
 void *func_0014F810();
-int func_002C7310();
 int func_002F00F0();
 int func_0038D140();
 int func_003B56E0();

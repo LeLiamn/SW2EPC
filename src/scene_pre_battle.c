@@ -138,69 +138,69 @@ extern u8 g_00500700_bytes[];
 /* The pre-battle state (0x00749A0C-0x00749BBA, after PostBattle's 0x00747930 object). */
 /* Globals 0x0043C55C-0x0043C83C: one object in the original (not reached through $gp). */
 extern struct {
-    const char *g_0043C55C;
-    const char *g_0043C560;
+    SW2E_PFIELD(const char *) g_0043C55C;
+    SW2E_PFIELD(const char *) g_0043C560;
     char pad_0[0x44];
-    const char *g_0043C5A8;
-    const char *g_0043C5AC;
-    const char *g_0043C5B0;
-    const char *g_0043C5B4;
-    const char *g_0043C5B8;
+    SW2E_PFIELD(const char *) g_0043C5A8;
+    SW2E_PFIELD(const char *) g_0043C5AC;
+    SW2E_PFIELD(const char *) g_0043C5B0;
+    SW2E_PFIELD(const char *) g_0043C5B4;
+    SW2E_PFIELD(const char *) g_0043C5B8;
     char pad_1[0x8];
-    const char *g_0043C5C4;
-    const char *g_0043C5C8;
-    const char *g_0043C5CC;
+    SW2E_PFIELD(const char *) g_0043C5C4;
+    SW2E_PFIELD(const char *) g_0043C5C8;
+    SW2E_PFIELD(const char *) g_0043C5CC;
     char pad_2[0x4];
-    const char *g_0043C5D4;
+    SW2E_PFIELD(const char *) g_0043C5D4;
     char pad_3[0x60];
-    const char *g_0043C638;
+    SW2E_PFIELD(const char *) g_0043C638;
     char pad_4[0xB4];
-    const char *g_0043C6F0;
-    const char *g_0043C6F4;
+    SW2E_PFIELD(const char *) g_0043C6F0;
+    SW2E_PFIELD(const char *) g_0043C6F4;
     char pad_5[0x4];
-    const char *g_0043C6FC;
-    const char *g_0043C700;
-    const char *g_0043C704;
-    const char *g_0043C708;
-    const char *g_0043C70C;
-    const char *g_0043C710;
-    const char *g_0043C714;
-    const char *g_0043C718;
+    SW2E_PFIELD(const char *) g_0043C6FC;
+    SW2E_PFIELD(const char *) g_0043C700;
+    SW2E_PFIELD(const char *) g_0043C704;
+    SW2E_PFIELD(const char *) g_0043C708;
+    SW2E_PFIELD(const char *) g_0043C70C;
+    SW2E_PFIELD(const char *) g_0043C710;
+    SW2E_PFIELD(const char *) g_0043C714;
+    SW2E_PFIELD(const char *) g_0043C718;
     char pad_6[0x10];
-    const char *g_0043C72C;
+    SW2E_PFIELD(const char *) g_0043C72C;
     char pad_7[0x30];
-    const char *g_0043C760;
+    SW2E_PFIELD(const char *) g_0043C760;
     char pad_8[0x40];
-    const char *g_0043C7A4;
+    SW2E_PFIELD(const char *) g_0043C7A4;
     char pad_9[0x90];
-    const char *g_0043C838;
+    SW2E_PFIELD(const char *) g_0043C838;
 } s_0043C55C;
-#define g_0043C55C (s_0043C55C.g_0043C55C)
-#define g_0043C560 (s_0043C55C.g_0043C560)
-#define g_0043C5A8 (s_0043C55C.g_0043C5A8)
-#define g_0043C5AC (s_0043C55C.g_0043C5AC)
-#define g_0043C5B0 (s_0043C55C.g_0043C5B0)
-#define g_0043C5B4 (s_0043C55C.g_0043C5B4)
-#define g_0043C5B8 (s_0043C55C.g_0043C5B8)
-#define g_0043C5C4 (s_0043C55C.g_0043C5C4)
-#define g_0043C5C8 (s_0043C55C.g_0043C5C8)
-#define g_0043C5CC (s_0043C55C.g_0043C5CC)
-#define g_0043C5D4 (s_0043C55C.g_0043C5D4)
-#define g_0043C638 (s_0043C55C.g_0043C638)
-#define g_0043C6F0 (s_0043C55C.g_0043C6F0)
-#define g_0043C6F4 (s_0043C55C.g_0043C6F4)
-#define g_0043C6FC (s_0043C55C.g_0043C6FC)
-#define g_0043C700 (s_0043C55C.g_0043C700)
-#define g_0043C704 (s_0043C55C.g_0043C704)
-#define g_0043C708 (s_0043C55C.g_0043C708)
-#define g_0043C70C (s_0043C55C.g_0043C70C)
-#define g_0043C710 (s_0043C55C.g_0043C710)
-#define g_0043C714 (s_0043C55C.g_0043C714)
-#define g_0043C718 (s_0043C55C.g_0043C718)
-#define g_0043C72C (s_0043C55C.g_0043C72C)
-#define g_0043C760 (s_0043C55C.g_0043C760)
-#define g_0043C7A4 (s_0043C55C.g_0043C7A4)
-#define g_0043C838 (s_0043C55C.g_0043C838)
+#define g_0043C55C (SW2E_PGET(const char *, s_0043C55C.g_0043C55C))
+#define g_0043C560 (SW2E_PGET(const char *, s_0043C55C.g_0043C560))
+#define g_0043C5A8 (SW2E_PGET(const char *, s_0043C55C.g_0043C5A8))
+#define g_0043C5AC (SW2E_PGET(const char *, s_0043C55C.g_0043C5AC))
+#define g_0043C5B0 (SW2E_PGET(const char *, s_0043C55C.g_0043C5B0))
+#define g_0043C5B4 (SW2E_PGET(const char *, s_0043C55C.g_0043C5B4))
+#define g_0043C5B8 (SW2E_PGET(const char *, s_0043C55C.g_0043C5B8))
+#define g_0043C5C4 (SW2E_PGET(const char *, s_0043C55C.g_0043C5C4))
+#define g_0043C5C8 (SW2E_PGET(const char *, s_0043C55C.g_0043C5C8))
+#define g_0043C5CC (SW2E_PGET(const char *, s_0043C55C.g_0043C5CC))
+#define g_0043C5D4 (SW2E_PGET(const char *, s_0043C55C.g_0043C5D4))
+#define g_0043C638 (SW2E_PGET(const char *, s_0043C55C.g_0043C638))
+#define g_0043C6F0 (SW2E_PGET(const char *, s_0043C55C.g_0043C6F0))
+#define g_0043C6F4 (SW2E_PGET(const char *, s_0043C55C.g_0043C6F4))
+#define g_0043C6FC (SW2E_PGET(const char *, s_0043C55C.g_0043C6FC))
+#define g_0043C700 (SW2E_PGET(const char *, s_0043C55C.g_0043C700))
+#define g_0043C704 (SW2E_PGET(const char *, s_0043C55C.g_0043C704))
+#define g_0043C708 (SW2E_PGET(const char *, s_0043C55C.g_0043C708))
+#define g_0043C70C (SW2E_PGET(const char *, s_0043C55C.g_0043C70C))
+#define g_0043C710 (SW2E_PGET(const char *, s_0043C55C.g_0043C710))
+#define g_0043C714 (SW2E_PGET(const char *, s_0043C55C.g_0043C714))
+#define g_0043C718 (SW2E_PGET(const char *, s_0043C55C.g_0043C718))
+#define g_0043C72C (SW2E_PGET(const char *, s_0043C55C.g_0043C72C))
+#define g_0043C760 (SW2E_PGET(const char *, s_0043C55C.g_0043C760))
+#define g_0043C7A4 (SW2E_PGET(const char *, s_0043C55C.g_0043C7A4))
+#define g_0043C838 (SW2E_PGET(const char *, s_0043C55C.g_0043C838))
 
 /* Globals 0x00749A0C-0x00749B69: one object in the original (not reached through $gp). */
 extern struct {
@@ -209,8 +209,8 @@ extern struct {
     int g_00749A14;
     int g_00749A18;                    /* phase: 0 checks, 1 wait, 2 the page */
     int g_00749A1C;                    /* player using the menu */
-    void *g_00749A20;
-    void *g_00749A24;
+    SW2E_PFIELD(void *) f_00749A20;   /* g_00749A20 (written here) */
+    SW2E_PFIELD(void *) f_00749A24;   /* g_00749A24 (written here) */
     char pad_0[0xC4];
     u8 g_00749AEC;
     u8 g_00749AED;
@@ -239,8 +239,8 @@ extern struct {
 #define g_00749A14 (s_00749A0C.g_00749A14)
 #define g_00749A18 (s_00749A0C.g_00749A18)
 #define g_00749A1C (s_00749A0C.g_00749A1C)
-#define g_00749A20 (s_00749A0C.g_00749A20)
-#define g_00749A24 (s_00749A0C.g_00749A24)
+#define g_00749A20 (SW2E_PGET(void *, s_00749A0C.f_00749A20))
+#define g_00749A24 (SW2E_PGET(void *, s_00749A0C.f_00749A24))
 #define g_00749AEC (s_00749A0C.g_00749AEC)
 #define g_00749AED (s_00749A0C.g_00749AED)
 #define g_00749AEE (s_00749A0C.g_00749AEE)
@@ -2303,9 +2303,9 @@ void func_00226380(void)
     if ((g_00669F60 & 2) != 0)
         func_002CAC30(g_00749A28[1], g_00669E30);
     func_00103000(0);
-    g_00749A20 = func_001026D0(1, 0x36, 0, 1, 0, 0, g_00429EA0, 0xD09);
+    SW2E_PSET(s_00749A0C.f_00749A20, func_001026D0(1, 0x36, 0, 1, 0, 0, g_00429EA0, 0xD09));
     if (g_00669DB8 != 2)
-        g_00749A24 = func_001026D0(1, 0x37, 0, 1, 0, 0, g_00429EA0, 0xD0C);
+        SW2E_PSET(s_00749A0C.f_00749A24, func_001026D0(1, 0x37, 0, 1, 0, 0, g_00429EA0, 0xD0C));
     func_002D6890();
     func_0028F960((unsigned int *)(g_007499EC));
     g_00772D54 = 0;

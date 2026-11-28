@@ -63,7 +63,11 @@ void func_00391A10(void);
 /* 0x00390760, 0x14 bytes, matching. Officer text `k`. */
 u8 *func_00390760(int k)
 {
+#ifdef SW2E_PC
+    return PS2_LOADP(u8 *, (g_0045D7DC + 4 + k * 4));     /* a table of 4-byte addresses */
+#else
     return ((u8 **)(g_0045D7DC + 4))[k];
+#endif
 }
 
 /* 0x00390780, 0x2C bytes, matching. */

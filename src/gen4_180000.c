@@ -60,7 +60,6 @@ int func_00114410();
 int func_001204B0();
 int func_001EE570();
 int func_00254330();
-int func_002C7310();
 int func_002EA600();
 int func_0030D7D0();
 int func_00380E80();

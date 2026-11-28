@@ -142,7 +142,6 @@ int func_002AE680();
 int func_002AE750();
 int func_002AE8D0();
 int func_002BB490();
-int func_002C7310();
 void *func_0030D7D0();
 int func_0032F420();
 void *func_0038C6E0();

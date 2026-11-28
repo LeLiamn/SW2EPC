@@ -226,12 +226,10 @@ int func_002B29B0();
 int func_002B3940();
 int func_002BAE40();
 int func_002BAF90();
-int func_002C7310();
 void func_002CD940(float, int, int, int, int, int);
 int func_002D73D0();
 int func_002D7AD0();
 int func_002E6280();
-int func_002ED150();
 int func_002ED160();
 int func_002EE5E0();
 void *func_0030D7D0();
@@ -252,7 +250,6 @@ int func_0039A3B0();
 int func_0039B980();
 int func_003AEF30();
 int func_003B4180();
-int func_003B4EC0();
 int func_00207830(u8 *param_1);
 
 /* 0x001820F0, 0x244 bytes. */

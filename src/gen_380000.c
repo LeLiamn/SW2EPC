@@ -12,6 +12,7 @@
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
+typedef unsigned long long u64;
 
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -88,13 +89,11 @@ int func_0011EB80();
 int func_001204B0();
 int func_00120928();
 int func_0021A630();
-int func_002C7310();
 int func_002F7D90();
 int func_0030D7D0();
 int func_00374250();
 int func_0037FD50();
 int func_00380E80();
-int func_00384060();
 int func_00389090();
 int func_003890B0();
 int func_00389B40();
@@ -105,7 +104,6 @@ int func_0038D2B0();
 int func_0038DC40();
 int func_0038E730();
 int func_0038E750();
-int func_0038FB10();
 int func_00397F40();
 int func_0039A630();
 int func_0039AD50();
@@ -117,14 +115,12 @@ int func_0039F950();
 int func_0039F9E0();
 int func_003A34C0();
 int func_003A64A0();
-int func_003A86F0();
 int func_003A89F0();
 int func_003A8B90();
 int func_003A9B00();
 int func_003AB200();
 int func_003D4500();
 int func_003F1020();
-int func_00383E00();
 int func_003886D0();
 int func_0039D950();
 int func_0039D990();
@@ -7599,4 +7595,380 @@ void func_00384A60(void)
         func_003B5480((st[0x17B] * 0x110 >> 3) - 0x130, 0x52, 0, 0x110, alpha, 1);
         func_003B5480((st[0x17B] * 0x18A >> 3) - 0x1AA, 0x86, 0, 0x18A, alpha, 1);
     }
+}
+
+/* 0x0038FB10, 0x1C bytes. The officer-list state (func_00390940), as a PS2 address. */
+int func_0038FB10(void)
+{
+    return (int)PS2_ADDR(func_00390940());
+}
+
+/* 0x0038FA60, 0x1C bytes. Whether entry k's flag at 0x007BA5E0 is 1. */
+int func_0038FA60(int k)
+{
+    return *(char *)PS2_PTR(k + 0x7BA5E0) == 1;
+}
+
+char *func_00120D38(char *s, const char *delim, char **save);   /* strtok_r (libc) */
+
+/* 0x0038FBD0, 0x1DC bytes. Sets the list state up: the 30 slots of the list (+0x1C) hold the
+ * entries 0-0x18 and, after them, those of 0x19-0x1D whose flag is set (count at +0x94); the four
+ * shown (+4) start one before the current one (+0); then each entry's description (texts
+ * 0x39B.. of the table at 0x0043C120) is cut into up to ten words (0x24 bytes each, from +0x15C,
+ * 0x168 per entry; counts at +0x2B8C). */
+void func_0038FBD0(void)
+{
+    u8 *s = (u8 *)PS2_PTR(func_0038FB10());
+    int *list = (int *)(s + 0x1C);
+    char lines[0x1E][0x100];
+    char *save, *w, *from;
+    int i, n, k;
+
+    *(int *)(s + 0x0) = 0;
+    *(int *)(s + 0x14) = 0;
+    *(int *)(s + 0x18) = 2;
+    func_0038F9D0();
+    for (i = 0; i < 0x1E; i++)
+        list[i] = -1;
+    n = 0;
+    for (i = 0; i < 0x1E; i++)
+        if (i < 0x19 || func_0038FA60(i))
+            list[n++] = i;
+    *(int *)(s + 0x94) = n;
+    for (k = 0; k < 4; k++)
+        ((int *)(s + 4))[k] = list[func_0038FAC0(*(int *)s + k - 1)];
+    *(int *)(s + 0x98) = 3;
+    func_003B27E0();
+    for (i = 0; i < 0x1E; i++) {
+        func_00120928(lines[i], (const char *)PS2_PTR(((u32 *)PS2_PTR(0x0043C120))[0x39B + i]));
+        *(int *)(s + 0x2B8C + i * 4) = 0;
+        from = lines[i];
+        for (k = 0; (w = func_00120D38(from, (const char *)PS2_PTR(0x00459A28), &save)) != 0 && k < 10; k++) {
+            int c = (*(int *)(s + 0x2B8C + i * 4))++;
+
+            func_00120928((char *)(s + i * 0x168 + c * 0x24 + 0x15C), w);
+            from = 0;
+        }
+    }
+    func_003B3470();
+}
+
+float vu0_cos(float angle);              /* VU0 micro subroutine 0x10 */
+float vu0_sin(float angle);              /* VU0 micro subroutine 0x00 */
+float sqrtf(float x);                    /* (VU0 vsqrt) */
+
+/* 0x00383E00, 0x3C bytes. The power of two (from 2) at least w. */
+u32 func_00383E00(u32 w)
+{
+    u32 p = 1;
+
+    do {
+        p = p << 1;
+        if ((w & 0xFFFF) <= p)
+            return p;
+    } while (p < 0x1FFFE);
+    return p;
+}
+
+/* 0x00383E40, 0x21C bytes. Rotates the point (*x, *y) by angle a (folded into (-pi, pi]) around
+ * (cx, cy). */
+void func_00383E40(float cx, float cy, float a, float *x, float *y)
+{
+    float px = *x, py = *y, w;
+
+    w = a > 3.1415927f ? a - 6.2831855f : (a <= -3.1415927f ? a + 6.2831855f : a);
+    *x = (px - cx) * vu0_cos(w) + (py - cy) * vu0_sin(w);
+    *y = (py - cy) * vu0_cos(w) - (px - cx) * vu0_sin(w);
+    *x = *x + cx;
+    *y = *y + cy;
+}
+
+/* One corner of func_00384060's sprite, rotated, as GS XYZ (y scaled to the 448-line screen). */
+static u64 slide_xyz(float cx, float cy, float a, float x, float y)
+{
+    int ix, iy, v;
+
+    func_00383E40(cx, cy, a, &x, &y);
+    ix = (int)(x * 16.0f);
+    iy = (int)(y * 16.0f);
+    v = iy * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    return (u64)(long long)(ix + 0x7000) | (u64)(long long)((v - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16
+         | 0xFFFE00000000ULL;
+}
+
+/* 0x00384060, 0x810 bytes. Fills sprite `s` for an animated picture `p` at its time p[9] between
+ * p[10] and p[11] (0 before it starts): position p[3]->p[4] / p[5]->p[6], scale p[7]->p[8] (around
+ * its centre unless flags 4 / 8 give a fixed width of 256 / 512), alpha p[1]->p[2] (back down after
+ * half way with flag 0x20), eased by a square root with flag 0x80, turning with flag 2 (-0.06 rad
+ * per time unit); `mirror` draws the right half (texture flipped, one width to the right). The
+ * texture's TIM2 info is p[0xC]. 1 when it is to be drawn. */
+int func_00384060(int s_addr, int p_addr, int mirror)
+{
+    u32 *p = (u32 *)PS2_PTR(p_addr);
+    u8 *s = (u8 *)PS2_PTR(s_addr), *info = func_00106F10((u8 *)PS2_PTR(p[0xC]));
+    float *fp = (float *)p;
+    u32 tw = *(u16 *)(info + 0x14), th = *(u16 *)(info + 0x16);
+    float s0 = 1.0f / (float)tw, t0 = 1.0f / (float)th;
+    float s1 = (float)(int)(tw - 1) / (float)func_00383E00(tw);
+    float t1 = (float)(int)(th - 1) / (float)func_00383E00(th);
+    float t, scale, x, y, w, h, a = 0.0f;
+    int alpha;
+    u32 f;
+    u64 c, uv0, uv1, uv2, uv3;
+
+    t = (fp[9] - fp[10]) / (fp[11] - fp[10]);
+    if (1.0f <= t)
+        t = 1.0f;
+    if (t < 0.0f)
+        return 0;
+    f = p[0];
+    if (f & 0x80) {
+        float r = sqrtf((fp[9] - fp[10]) / (fp[11] - fp[10]));
+
+        t = 1.0f;
+        if (r < 1.0f)
+            t = r;
+    }
+    scale = t * (fp[8] - fp[7]) + fp[7] + 0.0f;
+    alpha = (int)(t * (fp[2] - fp[1]) + fp[1] + 0.0f);
+    if ((f & 0x20) && 0.5f < t)
+        alpha = (int)((1.0f - t) * (fp[2] - fp[1]) + fp[1] + 0.0f);
+    x = t * (fp[4] - fp[3]) + fp[3] + 0.0f;
+    w = (float)tw * scale;
+    h = (float)th * scale;
+    y = t * (fp[6] - fp[5]) + fp[5] + 0.0f;
+    if (f & 8) {
+        w = 512.0f;
+    } else if (f & 4) {
+        w = 256.0f;
+    } else {
+        x = x + 0.0f - 0.5f * (w - (float)tw);
+        y = y + 0.0f - 0.5f * (h - (float)th);
+    }
+    if (mirror)
+        x = x + w;
+    if (f & 2) {
+        a = -0.06f * fp[9];
+        while (a < -3.1415927f)
+            a = a + 6.2831855f;
+    }
+    *(u64 *)(s + 0x30) = slide_xyz(w * 0.5f + x, h * 0.5f + y, a, x, y);
+    *(u64 *)(s + 0x48) = slide_xyz(w * 0.5f + x, h * 0.5f + y, a, x + w, y);
+    *(u64 *)(s + 0x60) = slide_xyz(w * 0.5f + x, h * 0.5f + y, a, x, y + h);
+    *(u64 *)(s + 0x78) = slide_xyz(w * 0.5f + x, h * 0.5f + y, a, x + w, y + h);
+    {
+        union { float f; u32 u; } bs0, bt0, bs1, bt1;   /* ST as float bits */
+
+        bs0.f = s0;
+        bt0.f = t0;
+        bs1.f = s1;
+        bt1.f = t1;
+        uv0 = (u64)bs0.u | (u64)bt0.u << 32;
+        uv1 = (u64)bs1.u | (u64)bt0.u << 32;
+        uv2 = (u64)bs0.u | (u64)bt1.u << 32;
+        uv3 = (u64)bs1.u | (u64)bt1.u << 32;
+    }
+    *(u64 *)(s + 0x28) = uv0;
+    *(u64 *)(s + 0x40) = uv1;
+    *(u64 *)(s + 0x58) = uv2;
+    *(u64 *)(s + 0x70) = uv3;
+    if (mirror) {
+        *(u64 *)(s + 0x40) = uv0;
+        *(u64 *)(s + 0x28) = uv1;
+        *(u64 *)(s + 0x70) = uv2;
+        *(u64 *)(s + 0x58) = uv3;
+    }
+    c = (u64)(long long)alpha << 24 | 0x3F80000000808080ULL;
+    *(u64 *)(s + 0x20) = c;
+    *(u64 *)(s + 0x38) = c;
+    *(u64 *)(s + 0x50) = c;
+    *(u64 *)(s + 0x68) = c;
+    return 1;
+}
+
+/* 0x003F13E0, 0x1C bytes. func_003F1400 for pad 1 (the help pages' step: 1 while shown). */
+int func_003F13E0(void)
+{
+    return func_003F1400(0);
+}
+
+/* 0x003852A0, 0xFC bytes. Draws the start-up state's chosen entry: its frame picture (state +8)
+ * at the slide +0x100 and its 0xE0 x 0x28 cut of the entries' strip at the slide +0x60 (layer 1). */
+void func_003852A0(void)
+{
+    u8 *st = (u8 *)func_00365450();
+    short pos[4];
+    u8 alpha;
+    int id;
+
+    func_001AE550(1.0f, st + 0x100, pos, &alpha, 0);
+    func_001ABE40((u8 *)func_00365470(), *(int *)(st + 8) + 6, pos[0], pos[1], 0, pos[2], pos[3], alpha, 1, 0);
+    func_001AE550(1.0f, st + 0x60, pos, &alpha, 0);
+    id = *(int *)(st + 8);
+    func_001ABEA0((u8 *)func_00365470(), 0, pos[0], pos[1], 0, pos[2], pos[3], 0, id * 0x28, 0xE0, 0x28, alpha, 1, 0);
+}
+
+/* 0x00387D90, 0x3AC bytes. Draws the game settings window: while it opens or closes (+0x14 0, 2,
+ * 3) only the box; then the box, the cursor bar on the selected line (+0x16: 6 lines from y 100,
+ * 0x20 apart, then OK at 0x140), each line (func_003B4E50, greyed when +0x1D.. is 0 but for line 4),
+ * OK, the values (func_00387BC0) and the selected line's explanation (texts at 0x0042FDD0, by line
+ * and value +0x17..), plus the help line at the bottom unless func_003F1160. */
+void func_00387D90(void)
+{
+    u8 *st = (u8 *)func_00365460();
+    short pos[4];
+    u8 alpha;
+    int r, y = 0, k = 0;
+    u32 i, sel;
+
+    r = func_001AE550(1.0f, st, pos, &alpha, 1);
+    if ((st[0x14] == 0 || st[0x14] == 2) && r == 1)
+        st[0x14]++;
+    if (st[0x14] == 0 || (u32)(st[0x14] - 2) < 2) {
+        func_002C7310(pos[0], pos[1], 0, pos[2], pos[3], alpha, 1);
+    } else {
+        func_002C7310(pos[0], pos[1], 0, pos[2], pos[3], 0x80, 1);
+        sel = st[0x16];
+        if (sel < 6)
+            y = sel * 0x20 + 100;
+        else if (sel == 6)
+            y = 0x140;
+        func_002C6040(-0x3C, y, 0x100, 0x20, 1, 0x80);
+        for (i = 0; i < 6; i++) {
+            func_003B4E50(0x18, 100 + i * 0x20, 0, 1, i, st[0x16] == i, st[0x1D + i] == 0 && i != 4);
+            func_002CA490(0, 100 + i * 0x20 + 0x20, 0, 0x200, 8, 0x80, 1);
+        }
+        func_003B4DE0(0x18, 0x144, 0, 0x80, 1, st[0x16] == 6, 0);
+        func_00387BC0();
+        sel = st[0x16];
+        if (sel < 6) {
+            switch (sel) {
+            case 0: k = st[sel + 0x17]; break;
+            case 1: k = st[sel + 0x17] + 2; break;
+            case 2: k = st[sel + 0x17] + 4; break;
+            case 3: k = st[sel + 0x17] + 6; break;
+            case 4: k = st[sel + 0x17] + 9; break;
+            case 5: k = st[sel + 0x17] + 0xE; break;
+            }
+            TS_COLOUR(0) = 6;
+            TS_COLOUR(1) = 6;
+            TS_COLOUR(2) = 6;
+            TS_COLOUR(3) = 6;
+            TS_SCALE_X = 16.0f;
+            TS_SCALE_Y = 16.0f;
+            func_00146B40((const unsigned char *)PS2_PTR(((u32 *)PS2_PTR(0x0042FDD0))[k]), 0x10, 0x12A, 0x1E0,
+                          0x10, 1, 0);
+            TS_SCALE_X = 16.0f;
+            TS_SCALE_Y = 16.0f;
+            TS_COLOUR(0) = 5;
+            TS_COLOUR(1) = 5;
+            TS_COLOUR(2) = 5;
+            TS_COLOUR(3) = 5;
+        }
+    }
+    if (func_003F1160(0) == 0) {
+        if (st[0x16] < 6)
+            func_001A7DC0((const char *)PS2_PTR(*(u32 *)PS2_PTR(0x0043C780)), 0x80, 1);
+        else
+            func_001A7DC0((const char *)PS2_PTR(*(u32 *)PS2_PTR(0x0043C784)), 0x80, 1);
+    }
+}
+
+/* 0x003748C0, 0x53C bytes. The clan choice's input. State 0x007B98B4: 1 = the clan's officers
+ * shown (cross: their list, func_0032D300; triangle back), 2 = the list open (until
+ * func_0032D9C0 ends it); 0 = choosing on the map: circle (0x40) takes the clan if it may be
+ * played (table 0x007B98B8; with `locked`: 5), triangle (0x10) leaves (0), L1/R1 (0xC) swaps the
+ * map view (0x007B98B0), cross shows the officers, start (0x80) 3 with `can_start`, select (0x100)
+ * 4 with `can_select`; the D-pad (held) moves the selection (0x007B9980) by direction. 2 while it
+ * goes on. */
+#define PAD1_READY ((*(u8 *)PS2_PTR(0x00500764) & 1) != 0 && (*(u8 *)PS2_PTR(0x00500765) & 1) == 1)
+#define CLAN_STATE (*(int *)PS2_PTR(0x007B98B4))
+#define CLAN_SEL (*(short *)PS2_PTR(0x007B9980))
+
+int func_003748C0(int locked, int can_start, int can_select)
+{
+    u16 pressed = PAD1_READY ? *(u16 *)PS2_PTR(0x0050074C) : 0;
+    u16 held = PAD1_READY ? *(u16 *)PS2_PTR(0x0050074E) : 0;
+    short s;
+    int r, dir;
+
+    if (CLAN_STATE == 1) {
+        if (pressed & 0x20) {
+            r = func_002F7D90(0, (int (*)())func_002F8160, func_0030AFF0((int)func_00374E00()), 0, 1, 0);
+            if (r == 0) {
+                func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            } else {
+                func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                CLAN_STATE = 2;
+                func_0032D300(2, (int)PS2_ADDR(func_002F7B10()), r);
+            }
+        } else if (pressed & 0x10) {
+            func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            CLAN_STATE = 0;
+            func_003A9480(0);
+        }
+        return 2;
+    }
+    if (CLAN_STATE == 2) {
+        if (func_0032D9C0() == 0)
+            CLAN_STATE = 1;
+        return 2;
+    }
+    if ((pressed & 0x40) == 0) {
+        if (pressed & 0x10) {
+            func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_00373F60();
+            return 0;
+        }
+        if ((pressed & 0xC) == 0 || locked != 0) {
+            if ((pressed & 0x20) == 0 || locked != 0) {
+                if ((pressed & 0x80) != 0 && locked == 0 && can_start != 0) {
+                    func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    return 3;
+                }
+                if ((pressed & 0x100) != 0 && locked == 0 && can_select != 0) {
+                    func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    return 4;
+                }
+            } else {
+                func_003A9480(1);
+                func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                CLAN_STATE = 1;
+            }
+        } else {
+            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            *(int *)PS2_PTR(0x007B98B0) ^= 1;
+        }
+    } else {
+        if (locked != 0) {
+            func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            return 5;
+        }
+        func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+        if (*(int *)PS2_PTR(0x007B98B8 + CLAN_SEL * 4) == 1) {
+            func_00373F60();
+            return 1;
+        }
+    }
+    if (held & 0x1000)
+        dir = 0;
+    else if (held & 0x4000)
+        dir = 1;
+    else if (held & 0x8000)
+        dir = 2;
+    else if (held & 0x2000)
+        dir = 3;
+    else
+        return 2;
+    s = (short)func_00373DF0(CLAN_SEL, dir);
+    if (CLAN_SEL != s) {
+        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        if (dir == 2 && func_00373720() != 0)
+            func_003A9010(2);
+        else if (dir == 3 && func_003736B0() != 0)
+            func_003A9010(3);
+        CLAN_SEL = s;
+        func_00373540();
+    }
+    return 2;
 }

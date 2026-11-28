@@ -318,11 +318,9 @@ void func_0020E960(int a, int b)
 /* 0x0020E9D0, 0x6C bytes. Frees model `k` unless kept. */
 void func_0020E9D0(int k)
 {
-    u8 **p = &g_0073C484[k];
-
-    if (*p != 0 && func_0020DFE0(k) == 0) {
-        func_00102EC0(*p);
-        *p = 0;
+    if (g_0073C484[k] != 0 && func_0020DFE0(k) == 0) {
+        func_00102EC0(g_0073C484[k]);
+        g_0073C484[k] = 0;
         func_0020DFC0(k, 0);
     }
 }

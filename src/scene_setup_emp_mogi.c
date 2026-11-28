@@ -88,7 +88,6 @@ extern MogiWork *g_0045D7E4;
 #endif
 extern const char g_00459A40[];            /* "StateSetupEmpMogi.c" (__FILE__ for the loader) */
 
-void func_0038FBD0(void);
 u32 func_0038F4A0(void);
 void func_002787E0(void);
 void func_0038F560(void);

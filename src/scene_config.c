@@ -60,36 +60,36 @@ extern struct {
 /* Globals of the options scene (0x00731140 .. 0x0073123F). */
 /* Globals 0x0043C32C-0x0043C6D4: one object in the original (not reached through $gp). */
 extern struct {
-    const char *g_0043C32C;    /* "The abilities and experience of all officers will be reset to default levels. Proceed?" */
-    const char *g_0043C330;    /* "All abilities have been reset to default levels." */
-    const char *g_0043C334;    /* "Interim data has been voided." */
-    const char *g_0043C338;    /* "There is no interim data." */
-    const char *g_0043C33C;    /* "Void interim data?" */
+    SW2E_PFIELD(const char *) g_0043C32C;    /* "The abilities and experience of all officers will be reset to default levels. Proceed?" */
+    SW2E_PFIELD(const char *) g_0043C330;    /* "All abilities have been reset to default levels." */
+    SW2E_PFIELD(const char *) g_0043C334;    /* "Interim data has been voided." */
+    SW2E_PFIELD(const char *) g_0043C338;    /* "There is no interim data." */
+    SW2E_PFIELD(const char *) g_0043C33C;    /* "Void interim data?" */
     char pad_0[0x268];
-    const char *g_0043C5A8;   /* "Select  Back  OK" */
+    SW2E_PFIELD(const char *) g_0043C5A8;   /* "Select  Back  OK" */
     char pad_1[0x6C];
-    const char *g_0043C618;   /* "Default  Adjust  Back" */
-    const char *g_0043C61C;   /* "Default  Select  Back  OK" */
-    const char *g_0043C620;   /* "Select  Back  Change" */
+    SW2E_PFIELD(const char *) g_0043C618;   /* "Default  Adjust  Back" */
+    SW2E_PFIELD(const char *) g_0043C61C;   /* "Default  Select  Back  OK" */
+    SW2E_PFIELD(const char *) g_0043C620;   /* "Select  Back  Change" */
     char pad_2[0xA0];
-    const char *g_0043C6C4;   /* "Select  Cancel  OK" */
-    const char *g_0043C6C8;   /* "Select  Change  Cancel" */
-    const char *g_0043C6CC;   /* "Select  Change  Cancel  Play" */
-    const char *g_0043C6D0;   /* "Back  Next" */
+    SW2E_PFIELD(const char *) g_0043C6C4;   /* "Select  Cancel  OK" */
+    SW2E_PFIELD(const char *) g_0043C6C8;   /* "Select  Change  Cancel" */
+    SW2E_PFIELD(const char *) g_0043C6CC;   /* "Select  Change  Cancel  Play" */
+    SW2E_PFIELD(const char *) g_0043C6D0;   /* "Back  Next" */
 } s_0043C32C;
-#define g_0043C32C (s_0043C32C.g_0043C32C)
-#define g_0043C330 (s_0043C32C.g_0043C330)
-#define g_0043C334 (s_0043C32C.g_0043C334)
-#define g_0043C338 (s_0043C32C.g_0043C338)
-#define g_0043C33C (s_0043C32C.g_0043C33C)
-#define g_0043C5A8 (s_0043C32C.g_0043C5A8)
-#define g_0043C618 (s_0043C32C.g_0043C618)
-#define g_0043C61C (s_0043C32C.g_0043C61C)
-#define g_0043C620 (s_0043C32C.g_0043C620)
-#define g_0043C6C4 (s_0043C32C.g_0043C6C4)
-#define g_0043C6C8 (s_0043C32C.g_0043C6C8)
-#define g_0043C6CC (s_0043C32C.g_0043C6CC)
-#define g_0043C6D0 (s_0043C32C.g_0043C6D0)
+#define g_0043C32C (SW2E_PGET(const char *, s_0043C32C.g_0043C32C))
+#define g_0043C330 (SW2E_PGET(const char *, s_0043C32C.g_0043C330))
+#define g_0043C334 (SW2E_PGET(const char *, s_0043C32C.g_0043C334))
+#define g_0043C338 (SW2E_PGET(const char *, s_0043C32C.g_0043C338))
+#define g_0043C33C (SW2E_PGET(const char *, s_0043C32C.g_0043C33C))
+#define g_0043C5A8 (SW2E_PGET(const char *, s_0043C32C.g_0043C5A8))
+#define g_0043C618 (SW2E_PGET(const char *, s_0043C32C.g_0043C618))
+#define g_0043C61C (SW2E_PGET(const char *, s_0043C32C.g_0043C61C))
+#define g_0043C620 (SW2E_PGET(const char *, s_0043C32C.g_0043C620))
+#define g_0043C6C4 (SW2E_PGET(const char *, s_0043C32C.g_0043C6C4))
+#define g_0043C6C8 (SW2E_PGET(const char *, s_0043C32C.g_0043C6C8))
+#define g_0043C6CC (SW2E_PGET(const char *, s_0043C32C.g_0043C6CC))
+#define g_0043C6D0 (SW2E_PGET(const char *, s_0043C32C.g_0043C6D0))
 
 /* 0x00500700: the controllers' state, 0x88 bytes per controller. */
 typedef struct {

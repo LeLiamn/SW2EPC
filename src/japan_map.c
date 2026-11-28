@@ -612,3 +612,157 @@ void func_003A5FA0(int a, int b, int c, int d)
     M32(0x1A4) = b;
     M32(0x10C) = -1;
 }
+
+void func_003A70D0(void);
+void func_003A64A0(int from, int to, int a, int b);    /* the move arrow (2.9 KB, not decompiled yet) */
+
+/* 0x003A7360, 0x460 bytes. Draws the map: the sea (picture 0, with +0x194) at the view (+0xF0,
+ * +0xF4) sized by the zoom (+0x108, sizes at 0x00459F20), unless +0x1A0: the land (2, +0x188), the
+ * borders (3, +0x18C, between two writes of register 0x43) and the names (1) with the seven
+ * region marks (+0x1A4, sizes at 0x0045A660), the castles (+0x190: one per province, func_0030AB90
+ * of them; flag 'C' at +0x1B0 has no banner; labels with +0x198; the cursor ring on +0x10C), then
+ * the overlays (func_003A6FE0, func_003A70D0) and, with +0x19C, func_003A5A80. */
+void func_003A7360(void)
+{
+    int *size = (int *)PS2_PTR(0x00459F20 + M32(0x108) * 8);
+    int i, n, x, y;
+
+    if (M32(0x194) != 0)
+        func_001ABE40(MAP_TEX, 0, M32(0xF0), M32(0xF4), 0, size[0], size[1], M32(0xFC), M32(0xF8), 0);
+    if (M32(0x1A0) != 0) {
+        if (M32(0x19C) != 0)
+            func_003A5A80();
+        return;
+    }
+    if (M32(0x188) != 0)
+        func_001ABE40(MAP_TEX, 2, M32(0xF0), M32(0xF4), 0, size[0], size[1], M32(0x100), M32(0xF8), 0);
+    if (M32(0x18C) != 0) {
+        u8 *p = func_001050F0();
+
+        *(unsigned long long *)(p + 0x10) = 0x48;
+        *(unsigned long long *)(p + 0x18) = 0x43;
+        func_00105230(p, M32(0xF8));
+        func_001ABE40(MAP_TEX, 3, M32(0xF0), M32(0xF4), 0, size[0], size[1], M32(0x104), M32(0xF8), 0);
+        p = func_001050F0();
+        *(unsigned long long *)(p + 0x10) = 0x8000000044ULL;
+        *(unsigned long long *)(p + 0x18) = 0x43;
+        func_00105230(p, M32(0xF8));
+    }
+    if (M32(0x18C) != 0) {
+        func_001ABE40(MAP_TEX, 1, M32(0xF0), M32(0xF4), 0, size[0], size[1], M32(0x104), M32(0xF8), 0);
+        if (M32(0x1A4) != 0) {
+            int *rs = (int *)PS2_PTR(0x0045A660);
+
+            for (i = 0; i < 7; i++, rs += 2)
+                if (func_003A62E0(i, &x, &y) != 0)
+                    func_001ABE40(MAP_TEX, i + 0x26, x, y, 0, rs[0], rs[1], M32(0x104), M32(0xF8), 0);
+        }
+    }
+    if (M32(0x190) != 0) {
+        n = func_0030AB90();
+        for (i = 0; i < n; i = i + 1) {
+            int sel;
+
+            func_003A6060(&x, &y, i);
+            if (M8(0x1B0 + i) != 'C')
+                func_003A61F0(x, y, i);
+            func_003B3970(x, y, M32(0xF8), M8(0x1B0 + i));
+            if (M32(0x198) != 0 && M8(0x1B0 + i) != 'C')
+                func_003A6270(x, y - 0x10, M8(0x1C9 + i));
+            sel = M32(0x10C) >= 0 && M32(0x10C) < func_0030AB90();
+            if (sel && M32(0x10C) == i && M8(0x1B0 + i) != 'C')
+                func_003A6380(x - 4, y - 4);
+            n = func_0030AB90();
+        }
+    }
+    func_003A6FE0();
+    func_003A70D0();
+    if (M32(0x19C) != 0)
+        func_003A5A80();
+}
+
+/* 0x003A70D0, 0x288 bytes. The animated marks of a move between provinces +0x78 and +0x7C (frame
+ * +0x74 / 5, 20 frames of 0x28 bytes at 0x0045ADA0, the other set when +0x80 is 0): a marker on the
+ * target (picture 9), rings around the start (0xA, 0x48 square) and the target (0xB 0x38, 0xC
+ * 0x28), each a row of its strip with its alpha, and the path (func_003A64A0). */
+void func_003A70D0(void)
+{
+    int from = M32(0x78), to = M32(0x7C), fx, fy, tx, ty;
+    int *f;
+
+    if (M32(0x74) == -1)
+        return;
+    f = (int *)PS2_PTR(0x0045ADA0 + (M32(0x74) / 5) % 0x14 * 0x28 + (M32(0x80) == 0) * 800);
+    func_003A6060(&fx, &fy, from);
+    func_003A6060(&tx, &ty, to);
+    if (f[8] != -1)
+        func_001ABE40(MAP_TEX, 9, tx, ty, 0, 0x18, 0x18, f[9], M32(0xF8), 0);
+    if (f[0] != -1)
+        func_001ABEA0(MAP_TEX, 0xA, fx - 0x1A, fy - 0x14, 0, 0x48, 0x48, 0, f[0] * 0x48, 0x48, 0x48, f[1], M32(0xF8), 0);
+    if (f[2] != -1)
+        func_001ABEA0(MAP_TEX, 0xB, tx - 0x13, ty - 0xF, 0, 0x38, 0x38, 0, f[2] * 0x38, 0x38, 0x38, f[3], M32(0xF8), 0);
+    if (f[4] != -1)
+        func_001ABEA0(MAP_TEX, 0xC, tx - 7, ty - 7, 0, 0x28, 0x28, 0, f[4] * 0x28, 0x28, 0x28, f[5], M32(0xF8), 0);
+    if (f[6] != -1)
+        func_003A64A0(from, to, f[6], f[7]);
+}
+
+/* The 8 palette entries of province p in picture `pic` of the map's pack (CLUT of the TIM2,
+ * position from func_003A60F0). */
+static u32 *province_clut(int pic, int p)
+{
+    u8 *info = func_00106F10(MAP_TEX + *(int *)(MAP_TEX + 8) * *(int *)(MAP_TEX + 0x10 + pic * 8));
+    u8 *clut = info + *(u16 *)(info + 0xC) + *(int *)(info + 8);
+
+    return (u32 *)(clut + (func_003A60F0((u32)(p << 3) & 0xFF) & 0xFF) * 4);
+}
+
+/* 0x003A8460, 0x288 bytes. On the map screen (func_003B5E90 state 7): province p's colour becomes
+ * c (past 0x1F: 0x18; kept at 0x007BAE22 + p): its 8 entries of the land picture's palette take
+ * colour c of the table at 0x0045A8B0 with the alphas at 0x0045A938 scaled by its fade (0-100,
+ * 0x007BAD5C + 4p); then func_003A77C0 (with 0x19 when not `mark`, or for colour 0x1E). */
+void func_003A8460(int p, int c, int mark)
+{
+    u32 *e, rgb;
+    int *fade = (int *)PS2_PTR(0x007BAD5C + p * 4), i;
+
+    if (*(int *)(func_003B5E90() + 4) != 7)
+        return;
+    e = province_clut(2, p);
+    if (c > 0x1F)
+        c = 0x18;
+    *(u8 *)PS2_PTR(0x007BAE22 + p) = (u8)c;
+    func_003A83A0(p, c);
+    rgb = *(u32 *)PS2_PTR(0x0045A8B0 + c * 4) & 0xFFFFFF;
+    for (i = 0; i < 8; i++)
+        e[i] = rgb | (u32)(*(u8 *)PS2_PTR(0x0045A938 + i) * *fade) / 100 << 24;
+    if (mark == 0)
+        c = 0x19;
+    if (c == 0x1E)
+        c = 0x19;
+    func_003A77C0(p, c);
+}
+
+/* 0x003A86F0, 0x2B4 bytes. Fades province p's borders in (picture 3's palette): while its fade
+ * (0x007BAD5C + 4p) runs, its colour is set again (func_003A8460 with 5) and its 8 entries take
+ * func_003A83A0's colour with the alphas at 0x0045A930 (last first) scaled by the fade, which
+ * steps up to 100. */
+void func_003A86F0(int p)
+{
+    u8 c = *(u8 *)PS2_PTR(0x007BAE22 + p);
+    u32 *e, *fade = (u32 *)PS2_PTR(0x007BAD5C + p * 4), rgb;
+    int i;
+
+    if (*(int *)(func_003B5E90() + 4) != 7)
+        return;
+    e = province_clut(3, p);
+    if (*fade != 0) {
+        func_003A8460(p, 5, 1);
+        rgb = (u32)func_003A83A0(p, c);
+        for (i = 0; i < 8; i++)
+            e[i] = (rgb & 0xFFFFFF) | (u32)(*(u8 *)PS2_PTR(0x0045A937 - i) * *fade) / 100 << 24;
+        *fade = *fade + 1;
+        if (*fade > 99)
+            *fade = 100;
+    }
+}
