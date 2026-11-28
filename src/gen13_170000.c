@@ -151,7 +151,7 @@ int func_0017D860(int param_1)
 
 /* ---- playing a movie from the game (0x0017D590-0x0017DDC0) ---- */
 
-extern int g_0045D2CC;                   /* (small data) 1 for the movies 0x49, 0x4A, 0x4D */
+extern int g_0045D2CC;                   /* (small data) the movie can be skipped (at once for 0x49, 0x4A, 0x4D; after a second) */
 extern volatile int g_0045D1AC;          /* (small data) 1: flip at vblank (system.c) */
 extern int g_0045D1C8;                   /* (small data) the display mode */
 extern int g_0045D2E0;                   /* (small data) the game's frame buffer index, kept */
@@ -192,6 +192,57 @@ u32 *func_0017D590(u32 *p)
     q[12] = 0x4000D;
     q[13] = 0x47;
     return p + 0x20;
+}
+
+/* 0x0017D660, 0x50 bytes. A DMA "cnt" tag of 2 quadwords: one A+D write (0x80 to TEXFLUSH?
+ * register 0x3B). The cursor after it. */
+u32 *func_0017D660(u32 *p)
+{
+    u64 *q = (u64 *)(p + 4);
+
+    p[0] = 0x10000002;
+    p[1] = 0;
+    p[2] = 0x13000000;
+    p[3] = 0x51000002;
+    q[0] = 0x1000000000008001ULL;
+    q[1] = 0xE;
+    q[2] = 0x80;
+    q[3] = 0x3B;
+    return p + 0xC;
+}
+
+extern ps2ptr g_0045D1E4;                /* (small data) the VIF1 DMA channel */
+extern u32 g_00560810;                   /* the packet buffer's use (gs_packet.c) */
+void func_001E9850(int frame);
+void func_0011B380(u8 *chan, void *data);  /* sceDmaSend */
+void func_00128060(int a);               /* FlushCache */
+
+/* 0x0017D6C0, 0xF0 bytes. The movie's frame callback (frames from 1): the movie can be skipped
+ * after one second; the subtitles for the frame (at 30 per second) are drawn into the packet, which
+ * is closed with an "end" tag and sent on VIF1; the next packet is opened in the other buffer. */
+void func_0017D6C0(int frame)
+{
+    u32 *p;
+
+    if ((u32)frame > 0x19)
+        g_0045D2CC = 1;
+    func_001E9850((int)((u32)(frame * 6) / 5));
+    p = func_0017D660((u32 *)PS2_PTR(g_0045D2DC));
+    g_0045D2DC = PS2_ADDR(p);
+    p[0] = 0x70000000;
+    g_0045D2DC = PS2_ADDR(p + 2);
+    p[1] = 0;
+    p[2] = 0;
+    p[3] = 0;
+    g_0045D2DC = PS2_ADDR(p + 4);
+    func_00128060(0);
+    func_001265F0(0, 0);
+    *(u8 *)PS2_PTR(g_0045D1E4) = (*(u8 *)PS2_PTR(g_0045D1E4) & 0xBF) | 0x40;
+    func_0011B380((u8 *)PS2_PTR(g_0045D1E4), func_001014E0(g_0045D2E0));
+    g_00560810 = 0;
+    g_0045D2E0 ^= 1;
+    g_0045D2DC = PS2_ADDR(func_001014E0(g_0045D2E0));
+    g_0045D2DC = PS2_ADDR(func_0017D590(func_001014E0(g_0045D2E0)));
 }
 
 /* 0x0017D8A0, 0x3C bytes. Whether movie `k` has an entry (0-0x4E). */
@@ -276,7 +327,7 @@ int func_0017D8E0(int k)
     e = func_0017D860(k);
     entry[0] = g_00500484 == 0 ? 0 : ((u32 *)PS2_PTR(g_00500488))[e * 2];
     entry[1] = func_00102680(2, e);
-    done = func_00116E20((u8 *)(sw2e_uptr)g_0050046C, 0, (int *)entry, timed,
+    done = func_00116E20((u8 *)PS2_PTR(g_0050046C), 0, (int *)entry, timed,
                          k == 0x48 ? 0 : (int (*)(void))func_0017D7B0, func_0017D6C0, done);
     func_001265F0(0, 0);
     SP_FRAME = g_0045D2E0;

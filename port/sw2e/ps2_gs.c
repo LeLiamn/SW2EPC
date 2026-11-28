@@ -154,6 +154,10 @@ static void gs_priv(uint32_t reg, u64 value)
         P->gs_privileged(reg, value);
 }
 
+/* For the port's own players (movie_player.c): a GIF packet, a privileged register. */
+void sw2e_gs_send(const void *data, size_t qwords) { gs_send(data, qwords); }
+void sw2e_gs_priv(unsigned int reg, unsigned long long value) { gs_priv(reg, value); }
+
 /* ---- sceGsGParam (the library's video parameters, set by sceGsResetGraph) ----
  * shorts: [0] interlace, [1] video mode (2 NTSC, 3 PAL), [2] field mode, [3] GS revision. */
 static unsigned short g_gparam[32];

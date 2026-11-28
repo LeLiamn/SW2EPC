@@ -112,10 +112,7 @@ int func_0010F840(int port, unsigned char channel, unsigned int value)
  * Requests to the IOP sound driver: accepted at once. The port's own sound player will act on
  * them later; the encoders below keep the command sizes exact. */
 
-/* 0x00107578: starts a movie's sound (data, size, ?, out): to be written with the movie player */
-int func_00107578(void *data, unsigned int size, int a, int *b) { (void)data; (void)size; (void)a; (void)b; return 0; }
-int func_00107628(void) { return 0; }                     /* opens the driver: its handle */
-int func_00107670(void) { return 0; }                     /* closes it */
+/* 0x00107578 (the movie player), 0x00107628 and 0x00107670: movie_player.c */
 int func_0010B268(int id) { (void)id; return 0; }         /* drops a stream request */
 int func_0010B6E0(int port, unsigned int source, int offset, unsigned int to, unsigned int count)
 { (void)port; (void)source; (void)offset; (void)to; (void)count; return 1; }   /* disc read into IOP memory */

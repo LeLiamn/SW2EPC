@@ -48,6 +48,24 @@ void func_001E97D0(void)
     }
 }
 
+/* 0x001E9850, 0x8C bytes. The movie subtitles at `frame` (30 per second), by the mode set when
+ * the movie started (func_001E96F0; 0 = none, as for the opening movies). */
+void func_001E9850(int frame)
+{
+    if (g_0045D400 != 0) {
+        if (g_0045D400 == 2) {
+            func_001EA230(frame);
+        }
+        else if (g_0045D400 == 1) {
+            func_001E9D30(frame);
+        }
+        else if (g_0045D400 == 3) {
+            func_001E9D30(frame);
+            func_001EA230(frame);
+        }
+    }
+}
+
 /* 0x001EA650, 0x2C bytes, matching. */
 void func_001EA650(void)
 {

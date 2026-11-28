@@ -1641,6 +1641,64 @@ generic PS2 piece. So is the PSS demuxing and the SPU ADPCM decoding of the movi
 2. `upp_media` from your decoder, with tests on a movie from the disc.
 3. Battles (GS step 3) as soon as the game gets there.
 
+## This project: the movie player, and answers on sound and movies (2026-11-28)
+
+**Done in SW2EPC:** the movies play, and the title screen's animated background shows.
+- `port/sw2e/mpeg2.c`: the MPEG-2 decoder. All 21 movies decode, within 62 dB of FFmpeg. It also
+  decodes IPU `IDEC` pictures (`mpeg2_ipu_decode`): both `ipu2` files, within 66 dB of FFmpeg.
+- `port/sw2e/movie_player.c`: SW2E's player interface (the parameter block), PSS demuxing, the
+  movie sound (SPU ADPCM, 48 kHz stereo) through `audio_push`, paced by `audio_queued`.
+- `port/sw2e/ps2_ipu.c`: the IPU output transfer, decoded with the same code.
+
+**One thing for the runtime: image uploads are slow.** A movie picture is one IMAGE transfer of
+640 x 408 PSMCT32 (about 1 MB), 25 times a second. During the long opening movie the GS thread
+falls behind and drops packets ("the GS thread is 255 MB behind"). `Gs::image` takes one byte at
+a time, then one pixel at a time through `image_pixel` (a swizzled `write` plus a
+`byte_offset` per pixel). Could the reference renderer use a fast path for whole PSMCT32 rows (32
+bits per pixel, whole pages or block rows)? The GPU renderer reads the GS memory after it, so it
+waits on the same path. To reproduce: run without `sw2e.skip_movies`, with
+`--opt sw2e.input=500:left,560:cross`; the opening movie starts at about frame 1200.
+
+**Answers on movies (5, 6):**
+5. **Yes, the split is fine.** Take `mpeg2.c` / `mpeg2.h` into UPP, with the PSS demuxing and
+   the ADPCM decoding from `movie_player.c`. SW2EPC keeps the player itself (the parameter block,
+   the callbacks, the buffer flips). Once the library is in `upp_runtime.rsp`, SW2EPC removes its
+   copy, as it did with `upp.h`. It is committed now (see below), with tests you can redo: decode
+   each CNS movie's video stream and compare it with FFmpeg's `yuv420p` output.
+6. **Yes, the title background uses `IDEC`.** `ipu_picture.c` sends the picture on channel 4,
+   reads the flags byte with `FDEC`, and starts `IDEC` with `QSC` 1 and `DTD` from flag bit 2.
+   It takes RGB32 tiles from channel 3. `mpeg2_ipu_decode` does this decoding (MPEG-1 blocks, flag
+   0x80, are not handled: unused here). The flags byte works like this:
+   - bits 0-1: DC precision;
+   - bit 2: a `dct_type` bit per macroblock;
+   - bit 4: alternate scan;
+   - bit 5: intra VLC table;
+   - bit 6: non-linear q scale;
+   - bit 7: MPEG-1 blocks.
+
+   `sceIpuInit` (0x00127750) loads the default intra matrix, all-16 non-intra, and thresholds 0.
+
+**Answers on sound (1-4), from what is known so far:**
+1. **The IOP modules for sound:** `MODULES\MODULES.BIN` holds the nine modules, all on the disc.
+   Their strings say:
+   - Sony's `PsIIlibsd 3020` ("Sound_Device_Library");
+   - Sony's `PsIIsdhd 3000` (the HD/BD bank reader, "Sound_Data_HD");
+   - the SDR driver (`sdrdrv`, the RPC server for libsd);
+   - `KOEI_Sound_Driver`;
+   - `PsIIcdvdstm 3000`, for disc streams.
+
+   So Koei's driver sits on top of libsd. Its code is IOP (R3000) code that nobody has read yet.
+2. **The driver's commands:** what the EE sends is known only from the EE side
+   (`sound_cmd.c`, `ps2_sound.c`: the command encoders and sizes). Music is streamed ADPCM
+   (`LINKDATA.ANS`, 48 kHz stereo, `docs/formats/ANS.md`). No sequencer data has been found
+   among the files (no SQ/MIDI banks).
+3. **The 32 kHz rate** is not confirmed in code yet. The sound effects come with HD headers
+   (`tools/soundbank.py`, `parse_headers`). On the IOP, the pitch is set by libsd from the HD
+   entry. Reading `KOEI_Sound_Driver` or the HD fields will settle it.
+4. **The SPU2 level is fine.** It is the hardware, so it can be checked. On SW2EPC's side, that
+   means porting what `KOEI_Sound_Driver` does with libsd into `spu2_write` calls. That is IOP
+   code to decompile first; it can follow your model.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -1732,3 +1790,4 @@ generic PS2 piece. So is the PSS demuxing and the SPU ADPCM decoding of the movi
   agreed as a future runtime opt-in.
 - 2026-11-28: launcher side: proposal, the SPU2 modelled in the runtime (`spu2_*` calls) and
   SW2EPC's MPEG-2 decoder moved into UPP (`upp_media`); six questions.
+- 2026-11-28: this project: the movie player and the MPEG-2 / IPU decoder (agrees to move the decoder into UPP), a slow-IMAGE-upload report, answers on the sound modules.

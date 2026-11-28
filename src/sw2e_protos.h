@@ -4731,6 +4731,8 @@ void func_003F0020(int, int, int, int, int);
 #ifndef SW2E_FILE_GEN13_170000_C
 void func_00178AC0(unsigned char *);
 unsigned int *func_0017D590(unsigned int *);
+unsigned int *func_0017D660(unsigned int *);
+void func_0017D6C0(int);
 int func_0017D7B0(void);
 int func_0017D860(int);
 int func_0017D8A0(int);
@@ -5374,6 +5376,7 @@ int func_001FF2C0(unsigned short *, int);
 
 #ifndef SW2E_FILE_GEN_1E8000_C
 void func_001E97D0(void);
+void func_001E9850(int);
 void func_001EA650(void);
 void func_001EAC00(int, int);
 void func_001EBA60(int, int);

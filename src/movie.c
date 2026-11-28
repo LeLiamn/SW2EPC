@@ -87,8 +87,8 @@ extern struct {
     u8 c, d, e, f;           /* 0x00400C94 */
     float scale;             /* 0x00400C98 */
     /* the callbacks, as code addresses (the player calls them through PS2_FUNC on the PC) */
-    ps2ptr leave;            /* 0x00400C9C void (void) */
-    ps2ptr leave2;           /* void (void) */
+    ps2ptr begin;            /* 0x00400C9C void (void): before the first picture */
+    ps2ptr end;              /* void (void): after the last one */
     ps2ptr on_header;        /* void (u32 *header) */
     ps2ptr stop;             /* int (void) */
     ps2ptr on_frame;         /* void (int frame) */
@@ -100,7 +100,7 @@ extern struct {
     int entry;               /* 0x00400CC4 */
     int entry2;              /* -1 without the second option */
     int i;                   /* 0x00400CCC */
-    int field;               /* 0x00400CD0 */
+    int field;               /* 0x00400CD0 the buffer shown (flipped by the player at each picture) */
 } g_00400C78;
 
 extern u32 g_00562A60[8];                /* the last stream header */
@@ -239,7 +239,8 @@ void func_00116930(int frame)
         g_0045D260(frame + 1);
 }
 
-/* 0x00116960, 0x60 bytes, matching. At the end of the movie: its volume back, the display back. */
+/* 0x00116960, 0x60 bytes, matching. Before the movie's first picture (the player's `begin`): the
+ * movie's volume, the movie's buffers on the display. */
 void func_00116960(void)
 {
     func_0010C2F8(1, g_0045D22C, 0x3FFF, 0);
@@ -250,7 +251,8 @@ void func_00116960(void)
     func_001265F0(0, 0);
 }
 
-/* 0x001169C0, 0x38 bytes, matching. The same, without the buffer swap, at the music volume. */
+/* 0x001169C0, 0x38 bytes, matching. After the movie (`end`): the music volume back, the same
+ * restore packet, without the buffer swap. */
 void func_001169C0(void)
 {
     func_0010C2F8(1, g_0045D220, 0x3FFF, 0);
@@ -352,8 +354,8 @@ void func_00116C70(int entry, int both)
     g_00400C78.e = 2;
     g_00400C78.f = 2;
     g_00400C78.scale = 1.0f;
-    g_00400C78.leave = PS2_CODE(func_00116960);
-    g_00400C78.leave2 = PS2_CODE(func_001169C0);
+    g_00400C78.begin = PS2_CODE(func_00116960);
+    g_00400C78.end = PS2_CODE(func_001169C0);
     g_00400C78.on_header = PS2_CODE(func_00116A00);
     g_00400C78.stop = PS2_CODE(func_00116AC0);
     g_00400C78.on_frame = PS2_CODE(func_00116930);

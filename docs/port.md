@@ -233,3 +233,26 @@ file, and no matching function changed):
   set, also without a window.
 - **Pictures for checking:** `--opt debug.gs_trace=true --frames N` (a clean stop keeps the whole
   trace), then `upp-cli gs-trace <data>/gs_trace.bin --frames <dir> --buffer 40:8:0:512:448`.
+
+## Movies and IPU pictures (2026-11-28)
+
+- **The movie player is the port's own** (`port/sw2e/movie_player.c`), in place of the player
+  linked in the executable (0x00107578-0x0010B2xx: disc streaming, IPU decoding, IOP sound). It
+  keeps its interface: the parameter block at `0x00400C78` (sizes, vblanks per picture, the
+  callbacks `begin`, `end`, sound header, stop test, frame, vblank) and `func_00107578(sector,
+  size)`. It reads the PSS from the disc, decodes the video with `port/sw2e/mpeg2.c`, and per
+  picture does what the original does: the picture goes into the drawing buffer, the frame
+  callback draws the subtitles over it, after the vblanks the buffer flag at `0x00400CD0` flips
+  and the vblank callback shows it; the stop test runs once per picture. The stereo SPU ADPCM
+  sub-stream (0xA1) is decoded and pushed to the platform's audio, at most half a second ahead.
+- **The MPEG-2 decoder** (`port/sw2e/mpeg2.c`, written from ISO/IEC 13818-2): main profile, 4:2:0,
+  frame pictures with frame, field or dual-prime prediction, frame or field DCT, both intra VLC
+  tables, both scans, both quantiser scales. Checked against FFmpeg on all 21 movies of
+  `LINKDATA.CNS`: every picture decodes, 62 dB or more (the IDCTs round differently).
+- **IPU pictures** (`port/sw2e/ps2_ipu.c`): when `src/ipu_picture.c` starts the IPU's output
+  transfer, the picture sent on channel 4 is decoded as the IDEC command would (flags byte, intra
+  macroblocks without slices, default intra matrix as `sceIpuInit` loads it) and written as 16 x 16
+  RGBA tiles. Checked against FFmpeg's IPU decoder on both `ipu2` files (425 pictures, 66 dB).
+  The title screen's animated background shows.
+- **Debugging:** `--opt sw2e.skip_movies=true` ends each movie at once (runs that only need to
+  reach a later screen).

@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 210256,
-    "non_matching": 1745792
+    "non_matching": 1746256
   },
   "data": {
     "total": 2155890688,
@@ -659,14 +659,14 @@
         },
         {
           "name": "MotionManager.c",
-          "description": "Estimated range 0x1748E8-0x1814A8; 56 function(s) decompiled",
+          "description": "Estimated range 0x1748E8-0x1814A8; 58 function(s) decompiled",
           "code": {
             "total": 52160,
             "matching": 1152,
-            "non_matching": 8708
+            "non_matching": 9028
           },
           "decompiled_functions": {
-            "count": 56,
+            "count": 58,
             "matching": 10
           }
         },
@@ -794,14 +794,14 @@
         },
         {
           "name": "MovieTelop.c",
-          "description": "Estimated range 0x1E9208-0x1EF238; 49 function(s) decompiled",
+          "description": "Estimated range 0x1E9208-0x1EF238; 50 function(s) decompiled",
           "code": {
             "total": 24624,
             "matching": 336,
-            "non_matching": 15668
+            "non_matching": 15812
           },
           "decompiled_functions": {
-            "count": 49,
+            "count": 50,
             "matching": 4
           }
         },
