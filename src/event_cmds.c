@@ -9,6 +9,10 @@
  * with a question mark are hypotheses.
  */
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0032F420   /* the original callers here see it this way */
+int func_0032F420(unsigned short);
+#endif
 #define SW2E_FILE_EVENT_CMDS_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -58,7 +62,7 @@ extern u8 *g_005BA6A0;
 #ifdef SW2E_PC
 #define ARG_NEXT(f) ({ u8 *q_ = PS2_LOADP(u8 *, (f)); PS2_STOREP(u8 *, (f), q_ + 1); *q_; })
 #else
-#define ARG_NEXT(f) (*(*(u8 **)(f))++)
+#define ARG_NEXT(f) (*(PS2_LOADP(u8 *, (f)))++)
 #endif
 #define ARG(p, out) do {                                                \
     u8 t_ = ARG_NEXT((p) + 0x10);                                       \
@@ -431,7 +435,6 @@ extern u8 g_00730DA0[3][0x10];           /* the effect pairs */
 extern u8 g_0073C79B[];
 
 float func_001D6C70(u8 *c);
-int func_0032F420(u16 k);
 void func_002723B0(u8 *e, int k, int a);
 void func_001DC040(void);
 void func_002E9840(u8 *p);

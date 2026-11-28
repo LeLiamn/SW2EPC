@@ -1098,7 +1098,7 @@ void func_003EC130(int param_1)
 
     uVar3 = func_002F5CC0(param_1);
     iVar6 = 0;
-    iVar1 = func_002F7D90(0, 0x2F7F80, uVar3, 0, 0, 0);
+    iVar1 = func_002F7D90(0, PS2_FUNC(0x2F7F80), uVar3, 0, 0, 0);
     puVar2 = (u32 *)func_002F7B10();
     iVar5 = 0;
     if (0 < iVar1) {

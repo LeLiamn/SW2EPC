@@ -290,7 +290,7 @@ void func_00386900(int param_1, int param_2, int param_3, int param_4, int param
             goto LAB_003872bc;
         }
     }
-    uVar6 = func_002F7D90(6, 0x2F8500, iVar10, 0, 0, 0);
+    uVar6 = func_002F7D90(6, PS2_FUNC(0x2F8500), iVar10, 0, 0, 0);
     func_001204B0(auStack_40, PS2_PTR(0x459640), uVar6);
 LAB_003872bc:
     func_002C5020(16.0f, (char *)(auStack_40), iVar9 + 0xA8, iVar2 + 0x9C, param_6, 0, 6);

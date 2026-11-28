@@ -79,25 +79,25 @@ int func_0035F2D0(u32 s);
 /* 0x0035E9C0, 0x1C bytes, matching. Set-up record `k` of the first table (0x18 bytes). */
 u8 *func_0035E9C0(int k)
 {
-    return *(u8 **)(g_0045D768 + 4) + k * 0x18;
+    return PS2_LOADP(u8 *, (g_0045D768 + 4)) + k * 0x18;
 }
 
 /* 0x0035E9E0, 0x18 bytes, matching. Of the second table (0x134 bytes). */
 u8 *func_0035E9E0(int k)
 {
-    return *(u8 **)(g_0045D768 + 8) + k * 0x134;
+    return PS2_LOADP(u8 *, (g_0045D768 + 8)) + k * 0x134;
 }
 
 /* 0x0035EA00, 0x14 bytes, matching. Of the third table (0x20 bytes). */
 u8 *func_0035EA00(int k)
 {
-    return *(u8 **)(g_0045D768 + 0xC) + k * 0x20;
+    return PS2_LOADP(u8 *, (g_0045D768 + 0xC)) + k * 0x20;
 }
 
 /* 0x0035EA20, 0x1C bytes, matching. Of the fourth table (0x50 bytes). */
 u8 *func_0035EA20(int k)
 {
-    return *(u8 **)(g_0045D768 + 0x10) + k * 0x50;
+    return PS2_LOADP(u8 *, (g_0045D768 + 0x10)) + k * 0x50;
 }
 
 /* 0x0035EA40, 0x20 bytes, matching. */

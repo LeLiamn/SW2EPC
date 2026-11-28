@@ -559,8 +559,8 @@ void func_00324340(int param_1, int param_2, u32 *param_3, int param_4, u8 *para
                             goto LAB_003245c0;
                         }
                     }
-                    iVar4 = func_002F7D90(0, 0x2F80C0, param_2, 0, 1, 0);
-                    iVar5 = func_002F7D90(0, 0x2F8110, param_2, 0, 0, 0);
+                    iVar4 = func_002F7D90(0, PS2_FUNC(0x2F80C0), param_2, 0, 1, 0);
+                    iVar5 = func_002F7D90(0, PS2_FUNC(0x2F8110), param_2, 0, 0, 0);
                     lVar10 = func_002F3F20(uVar1);
                     if ((lVar10 == 0) && (iVar5 < iVar4)) {
                         iVar4 = iVar5;

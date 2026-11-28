@@ -288,3 +288,14 @@ file, and no matching function changed):
   (src/sw2e_mem.h), identical code on the PS2. Casts like `((u8 **)p)[k]` on PS2 data are still
   fixed one by one as they are met.
 - **Crash reports:** outside gdb, `[crash] stack:` lists likely return addresses (for addr2line).
+- **Later the same day:** the forces screen leads into the first battle of the Kawanakajima
+  scenario (its set-up, 0x213B40, is the next function to write: battle code from here on).
+  On the way:
+  - **Jump tables read as calls:** some sources called a "function table" that was really a
+    switch's jump table (entries inside the function). They are now switches, generated from the
+    disassembly (cases that return a value, or ranges of the argument).
+  - **Typedef'd function tables** (`extern EventFn g_X[N]`) become `sw2e_fntab` views in
+    `pc_rewrite.py`, like the `(*g_X[N])(...)` form.
+  - **Code addresses passed as constants** to function-pointer parameters go through `PS2_FUNC`.
+  - **`*(T **)(e)` reads and stores** of pointers in PS2 data use `PS2_LOADP` / `PS2_STOREP`
+    everywhere (same code on the PS2).

@@ -2534,7 +2534,7 @@ int func_002C1830(int param_1, int param_2, int param_3)
     uStack_c = param_2;
     uStack_8 = param_3;
     func_001185B0((void *)PS2_PTR(0x700001E0), 0x50);
-    func_001904E0(0x2C1880, &uStack_10);
+    func_001904E0( PS2_FUNC(0x2C1880), &uStack_10);
     return uStack_4;
 }
 

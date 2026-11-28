@@ -132,6 +132,12 @@ def rewrite_decl(text, report, fname, parr=None):
             continue
         if stars:
             report.append('%s: pointer global %s (%s%s): make it a ps2ptr' % (fname, name, base_q, stars))
+        fn_t = base_q.replace('const ', '').strip()
+        if not stars and fn_t in FN_TYPEDEFS and dims.count('[') == 1 and int(addr, 16) < 0x460000:
+            # a table of code addresses in the executable's data, through a typedef'd type
+            n = dims[1:-1].strip() or '0'
+            out.append('#define %s ((%s *)sw2e_fntab(0x%s, %s))' % (name, fn_t, addr, n))
+            continue
         if dims.startswith('[]'):
             rest_dims = dims[2:]
             if rest_dims:
@@ -214,9 +220,15 @@ def rewrite_parr(res, parr, report, fname):
     return res
 
 
+FN_TYPEDEFS = set()
+
+
 def rewrite(src, report, fname):
     out, last = [], 0
     parr = {}
+    FN_TYPEDEFS.clear()
+    for m in re.finditer(r'typedef[^;{]*\(\s*\*\s*(\w+)\s*\)\s*\([^;]*\)\s*;', src):
+        FN_TYPEDEFS.add(m.group(1))
     for s, e in statements(src):
         new = rewrite_decl(src[s:e], report, fname, parr)
         if new is None:

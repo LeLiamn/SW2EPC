@@ -113,7 +113,6 @@ int func_0039F920();
 int func_0039F940();
 int func_0039F950();
 int func_0039F9E0();
-int func_003A34C0();
 int func_003A64A0();
 int func_003A89F0();
 int func_003A8B90();
@@ -5255,7 +5254,7 @@ int func_003AF2A0(int param_1)
 
     piVar2 = (int *)func_002F7B10();
     uVar4 = func_002F4080(param_1);
-    iVar3 = func_002F7D90(0, 0x2F8160, uVar4, 0xFFFFFFFFFFFFFFFF, 0, 0);
+    iVar3 = func_002F7D90(0, PS2_FUNC(0x2F8160), uVar4, 0xFFFFFFFFFFFFFFFF, 0, 0);
     iVar6 = 0;
     if (0 < iVar3) {
         do {
@@ -7050,7 +7049,7 @@ void func_003ED680(void)
         uVar8 = func_002FB2D0(uVar7);
         lVar6 = func_0030C6A0(uVar8);
         if (lVar6 == 3) {
-            lVar6 = func_002F7D90(0, 0x2F80C0, uVar8, 0, 0, 0);
+            lVar6 = func_002F7D90(0, PS2_FUNC(0x2F80C0), uVar8, 0, 0, 0);
             piVar3 = (int *)func_002F7B10();
             if (lVar6 == 3) {
                 iVar10 = 0;
@@ -7259,7 +7258,7 @@ void func_003F1810(void)
         do {
             lVar4 = func_0030B240(iVar6, 1);
             if (lVar4 == 2) {
-                iVar1 = func_002F7D90(0, 0x2F7EC0, iVar6, 0, 0, 0);
+                iVar1 = func_002F7D90(0, PS2_FUNC(0x2F7EC0), iVar6, 0, 0, 0);
                 puVar2 = (u32 *)func_002F7B10();
                 iVar5 = 0;
                 if (0 < iVar1) {
@@ -7971,4 +7970,66 @@ int func_003748C0(int locked, int can_start, int can_select)
         func_00373540();
     }
     return 2;
+}
+
+/* 0x00386520, 0x3DC bytes. The chosen clan's card on the forces screen: a box, the lord's face
+ * and mark, his name, then the lines "provinces" (count with the format at 0x00459630), "officers"
+ * (func_003B53C0), the clan colour (func_003B3D50) and, when `gold` is positive, the gold. */
+void func_00386520(int gold)
+{
+    char text[8];
+    u32 lord;
+    int face;
+
+    func_002C7310(0x70, 100, 0, 0x120, 0xA8, 0x80, 1);
+    lord = (u32)func_002F8F20((int)func_00327D50());
+    face = func_00382620(lord);
+    func_001ABE40((u8 *)func_00365480(), face, 0x88, 0x6C, 0, 0x28, 0x2D, 0x80, 1, 0);
+    func_00383880((int)PS2_ADDR(func_00365490()), func_002F6850(lord), 0xB8, 0x74, 0, 0x20, 0x20, 1, 0x80);
+    func_001ABEA0((u8 *)func_00365490(), 0x51, 0x88, 0x9C, 0, 0x28, 0x18, 0, 0, 0x28, 0x18, 0x80, 1, 0);
+    TS_COLOUR(0) = 6;
+    TS_COLOUR(1) = 6;
+    TS_COLOUR(2) = 6;
+    TS_COLOUR(3) = 6;
+    TS_SCALE_X = 20.0f;
+    TS_SCALE_Y = 20.0f;
+    func_00146B40((const unsigned char *)func_002F2890(lord), 0xE0, 0x9F, 0x98, 0x14, 1, 0);
+    TS_SCALE_X = 16.0f;
+    TS_SCALE_Y = 16.0f;
+    TS_COLOUR(0) = 5;
+    TS_COLOUR(1) = 5;
+    TS_COLOUR(2) = 5;
+    TS_COLOUR(3) = 5;
+    func_002CA490(0x78, 0xB3, 0, 0x110, 3, 0x80, 1);
+    func_001ABEA0((u8 *)func_00365470(), 2, 0x88, 0xB8, 0, 0x58, 0x18, 0, 0x18, 0x58, 0x18, 0x80, 1, 0);
+    func_001204B0(text, (const char *)PS2_PTR(0x00459630), func_00327C80());
+    func_002C4F40(16.0f, text, 0xE0, 0xBD, 1, 0, 6);
+    func_003B53C0(0x116, 0xB5, 0, 0x80, 1, func_00327CC0());
+    func_002CA490(0x78, 0xCF, 0, 0x110, 3, 0x80, 1);
+    func_001ABEA0((u8 *)func_00365470(), 2, 0x88, 0xD4, 0, 0x58, 0x18, 0, 0x30, 0x58, 0x18, 0x80, 1, 0);
+    func_003B3D50((int)func_00327C40(), 0xE0, 0xCF, 0, 1, 1);
+    func_002CA490(0x78, 0xEB, 0, 0x110, 3, 0x80, 1);
+    if (gold > 0) {
+        func_001ABEA0((u8 *)func_00365470(), 2, 0x88, 0xF0, 0, 0x58, 0x18, 0, 0x48, 0x58, 0x18, 0x80, 1, 0);
+        func_001204B0(text, (const char *)PS2_PTR(0x00459630), gold);
+        func_002C4F40(16.0f, text, 0xE0, 0xF5, 1, 0, 6);
+    }
+}
+
+/* 0x003A34C0, 0x1D0 bytes. Unlocks gallery entries from the events seen (func_00329540): 0x1A for
+ * events 0x7D-0x84, 0x1D for 0x173-0x176, 0x19 for 0x79-0x7C, 0x1C for 0x170, 0x171, 0x172 or
+ * func_003A1510(9), 0x1B for 0x85, 0x86, 0x16E, 0x16F. */
+void func_003A34C0(void)
+{
+    if (func_00329540(0x7D) || func_00329540(0x7E) || func_00329540(0x7F) || func_00329540(0x80) ||
+        func_00329540(0x81) || func_00329540(0x82) || func_00329540(0x83) || func_00329540(0x84))
+        func_0039FE00(0x1A, 1);
+    if (func_00329540(0x173) || func_00329540(0x174) || func_00329540(0x175) || func_00329540(0x176))
+        func_0039FE00(0x1D, 1);
+    if (func_00329540(0x79) || func_00329540(0x7A) || func_00329540(0x7B) || func_00329540(0x7C))
+        func_0039FE00(0x19, 1);
+    if (func_00329540(0x170) || func_00329540(0x171) || func_003A1510(9) || func_00329540(0x172))
+        func_0039FE00(0x1C, 1);
+    if (func_00329540(0x85) || func_00329540(0x86) || func_00329540(0x16E) || func_00329540(0x16F))
+        func_0039FE00(0x1B, 1);
 }

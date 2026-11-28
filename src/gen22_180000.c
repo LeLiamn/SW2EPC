@@ -1265,7 +1265,6 @@ void func_00381390(float param_1, int param_2, int param_3, int param_4, int par
 void func_00381CA0(int param_1, int param_2, int param_3, int param_4, int param_5);
 void func_00383360(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8);
 void func_00383A80(int param_1, int param_2);
-void func_00386520(int param_1);
 void func_003886D0(void);
 void func_00388710(void);
 int func_00389150(u8 *param_1);
@@ -1297,7 +1296,6 @@ void func_0039D9D0(int param_1, int param_2, int param_3, int param_4, int param
 void func_0039E380(void);
 int func_0039E500(void);
 void func_0039EFB0(int param_1);
-void func_003A34C0(void);
 void func_003A63D0(int param_1);
 void func_003A70D0(void);
 void func_003A8B90(void);
@@ -3559,7 +3557,7 @@ void func_003298B0(void)
   puVar5 = (u32 *)func_002F7B10();
   func_002FD490();
   uVar2 = func_00327D50();
-  iVar6 = func_002F7D90(0,0x2f8160,uVar2,0,1,0);
+  iVar6 = func_002F7D90(0, PS2_FUNC(0x2f8160),uVar2,0,1,0);
   iVar8 = 0;
   if (0 < iVar6) {
     if (8 < iVar6) {

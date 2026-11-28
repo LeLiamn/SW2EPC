@@ -538,7 +538,45 @@ int func_0036EFA0(u32 v)
 int func_0036F180(u32 v)
 {
     if (v < 0x1F)
-        return g_00448440[v]();
+        /* the jump table at 0x00448440: a switch */
+        switch (v) {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+            return 0;
+        case 6:
+        case 7:
+        case 8:
+        case 9:
+        case 10:
+        case 11:
+        case 12:
+            return 1;
+        case 13:
+        case 14:
+        case 15:
+        case 16:
+        case 17:
+        case 18:
+        case 19:
+        case 20:
+            return 2;
+        case 21:
+        case 22:
+        case 23:
+        case 24:
+        case 25:
+        case 26:
+        case 27:
+        case 28:
+        case 29:
+        case 30:
+            return 3;
+        }
+        return 0;   /* not reached */
     return 4;
 }
 

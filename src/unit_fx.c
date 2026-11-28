@@ -399,7 +399,7 @@ void func_00240790(u32 k, u32 bits)
     if (*(int *)(a + 0x11C) == 0)
         return;
     s = &g_0074B868[k];
-    wp = PS2_LOADP(u8 *, (*(u8 **)(a + 0x210) + 0x14));
+    wp = PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (a + 0x210)) + 0x14));
     if (wp == 0) {
         c[0] = 0x2E;
         c[1] = 0x2E;

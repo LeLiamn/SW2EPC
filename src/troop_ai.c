@@ -95,7 +95,7 @@ void func_0027B730(u8 *s)
     if (func_00236F30(s) == 0)
         return;
     func_00236ED0(s);
-    f = *(u32 *)(PS2_LOADP(u8 *, (*(u8 **)(*(u8 **)(s + 8) + 0x14) + 0x210)) + 0x18);
+    f = *(u32 *)(PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 8)) + 0x14)) + 0x210)) + 0x18);
     if ((f & 0x800) != 0 || (f & 0x2000) != 0)
         return;
     a = PS2_LOADP(u8 *, (s + 0x14));
@@ -794,7 +794,7 @@ void func_00201CA0(u8 *s)
 {
     if (*(short *)(s + 0x78) != 0)
         return;
-    if ((*(u32 *)(PS2_LOADP(u8 *, (*(u8 **)(s + 0x14) + 0x210)) + 0x18) & 0x400000) == 0) {
+    if ((*(u32 *)(PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 0x14)) + 0x210)) + 0x18) & 0x400000) == 0) {
         *(u32 *)(s + 0xBC) &= ~0x80;
     } else {
         *(u32 *)(s + 0xBC) &= ~0x80;
@@ -831,7 +831,7 @@ void func_00201E30(u8 *s)
     u32 f = *(u32 *)(s + 0xBC);
 
     if ((f & 0x7FFC0) == 0) {
-        if (*(int *)(PS2_LOADP(u8 *, (*(u8 **)(s + 0x14) + 0x210)) + 0x14) == 0)
+        if (*(int *)(PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 0x14)) + 0x210)) + 0x14) == 0)
             func_00206080(s);
     } else if ((f & 0x200) != 0) {
         func_00201990(s);
@@ -915,7 +915,7 @@ int func_00202F40(u8 *s)
  * 80-175 frames over the soldier's rank each time it ends. */
 void func_002034F0(u8 *s)
 {
-    if ((*(u32 *)(PS2_LOADP(u8 *, (*(u8 **)(s + 0x14) + 0x210)) + 0x18) & 0x200000) == 0) {
+    if ((*(u32 *)(PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 0x14)) + 0x210)) + 0x18) & 0x200000) == 0) {
         order2(s);
         s[0x7D] = 0;
     } else if (*(short *)(s + 0x78) == 0) {
@@ -934,7 +934,7 @@ void func_002034F0(u8 *s)
 /* 0x00203600, 0x5C bytes. Order 3 (keep walking) while the actor walks. */
 void func_00203600(u8 *s)
 {
-    if ((*(u32 *)(PS2_LOADP(u8 *, (*(u8 **)(s + 0x14) + 0x210)) + 0x18) & 0x40) == 0) {
+    if ((*(u32 *)(PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 0x14)) + 0x210)) + 0x18) & 0x40) == 0) {
         order2(s);
         s[0x7D] = 0;
     } else if (*(short *)(s + 0x78) == 0) {
@@ -1081,7 +1081,7 @@ int func_00206B80(u8 *s)
 
     if (o == 0 || (*(u32 *)(o + 0xB8) & 1) == 0 || (*(u32 *)(o + 0xB8) & 2) != 0)
         return 0;
-    g = PS2_LOADP(u8 *, (*(u8 **)(s + 0x10) + 0x18));
+    g = PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 0x10)) + 0x18));
     if (g == 0 || (*(u32 *)(g + 0x80) & 1) == 0 || (*(u32 *)(g + 0x80) & 0x8C40002) != 0)
         return 0;
     if (g[0x7A] == 3)
@@ -1107,5 +1107,5 @@ int func_00206C70(u8 *s)
     } else {
         r = (f & 0x8000) == 0 ? 90000.0f : 10000.0f;
     }
-    return dist2(PS2_LOADP(u8 *, (s + 0x14)), PS2_LOADP(u8 *, (*(u8 **)(s + 8) + 0x14))) < r;
+    return dist2(PS2_LOADP(u8 *, (s + 0x14)), PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 8)) + 0x14))) < r;
 }

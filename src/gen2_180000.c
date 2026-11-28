@@ -837,7 +837,7 @@ int func_002C1260(u8 *param_1, int param_2, int param_3)
         pbStack_10 = param_1;
         uStack_c = param_2;
         uStack_8 = param_3;
-        func_001904E0(0x2C12C0, &pbStack_10);
+        func_001904E0( PS2_FUNC(0x2C12C0), &pbStack_10);
     }
     else {
         uStack_4 = 0;
@@ -1238,7 +1238,7 @@ int func_003217D0(void)
     if (((lVar4 == 0) && (lVar4 = func_00327A60(), lVar4 != 0)) &&
           (lVar4 = func_00327C00(), lVar4 != 10)) {
         iVar10 = 0;
-        iVar3 = func_002F7D90(0, 0x2F85E0, 0, 0, 0, 0);
+        iVar3 = func_002F7D90(0, PS2_FUNC(0x2F85E0), 0, 0, 0, 0);
         iVar8 = 0;
         if (0 < iVar3) {
             puVar7 = auStack_680;
@@ -1262,7 +1262,7 @@ int func_003217D0(void)
             }
             if ((bVar1) && (lVar4 = func_002F8CB0(iVar3), lVar4 != 0)) {
                 iVar9 = 0;
-                iVar8 = func_002F7D90(0, 0x2F8250, iVar3, 0, 1, 0);
+                iVar8 = func_002F7D90(0, PS2_FUNC(0x2F8250), iVar3, 0, 1, 0);
                 puVar2 = (u32 *)func_002F7B10();
                 iVar6 = 0;
                 if (0 < iVar8) {

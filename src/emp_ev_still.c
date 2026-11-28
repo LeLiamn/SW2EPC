@@ -74,13 +74,13 @@ void func_0032D0E0(void);
 /* 0x00329D20, 0x14 bytes. The current event's part `k`. */
 u8 *func_00329D20(int k)
 {
-    return *(u8 **)(g_0045D6D4 + k * 8 + 4);
+    return PS2_LOADP(u8 *, (g_0045D6D4 + k * 8 + 4));
 }
 
 /* 0x00329D40, 0x20 bytes, matching. Its script. */
 u16 *func_00329D40(void)
 {
-    return *(u16 **)(func_00329D20(0) + 4);
+    return PS2_LOADP(u16 *, (func_00329D20(0) + 4));
 }
 
 /* 0x00329D60, 0xC bytes, matching. */

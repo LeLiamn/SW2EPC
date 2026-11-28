@@ -231,7 +231,7 @@ extern void (*g_00410CE0[9])(u8 *p);
 #ifdef SW2E_PC
 #define ARG_NEXT(f) ({ u8 *q_ = PS2_LOADP(u8 *, (f)); PS2_STOREP(u8 *, (f), q_ + 1); *q_; })
 #else
-#define ARG_NEXT(f) (*(*(u8 **)(f))++)
+#define ARG_NEXT(f) (*(PS2_LOADP(u8 *, (f)))++)
 #endif
 #define ARG(p, out) do {                                                \
     u8 t_ = ARG_NEXT((p) + 0x10);                                       \
@@ -476,7 +476,7 @@ int func_002731E0(u8 *u)
 
     if (player_weapon(u) != 0x2D || (u[0x27C] & 8) == 0 || (KIND_FLAGS(u, 0x18) & 0x400000) == 0)
         return 0;
-    m = PS2_LOADP(u8 *, (*(u8 **)(u + 0x210) + 0x14));
+    m = PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (u + 0x210)) + 0x14));
     return m != 0 && (*(u32 *)(m + 0x28) & 1) != 0;
 }
 
@@ -487,7 +487,7 @@ int func_002732F0(u8 *u)
 
     if (player_weapon(u) != 0x2E)
         return 0;
-    m = PS2_LOADP(u8 *, (*(u8 **)(u + 0x210) + 0x14));
+    m = PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (u + 0x210)) + 0x14));
     if ((KIND_FLAGS(u, 0x18) & 0x400000) == 0)
         return 0;
     if (m == 0 || (*(u32 *)(m + 0x28) & 1) == 0)
@@ -503,7 +503,7 @@ int func_00273420(u8 *u)
 
     if (player_weapon(u) != 0x2F)
         return 0;
-    m = PS2_LOADP(u8 *, (*(u8 **)(u + 0x210) + 0x14));
+    m = PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (u + 0x210)) + 0x14));
     f = KIND_FLAGS(u, 0x18);
     if ((f & 0x400000) == 0 || (f & 0x40000) != 0)
         return 0;

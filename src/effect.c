@@ -464,11 +464,11 @@ void func_001C1360(u8 *e)
         func_002AF070(W32(e, 0x100));
     if (W32(e, 0x108) < 5 && g_006D3370[W32(e, 0x108)] == e)
         g_006D3370[W32(e, 0x108)] = 0;
-    PS2_STOREP(u8 *, (*(u8 **)(e + 0xF0) + 0xF4), *(u8 **)(e + 0xF4));
+    PS2_STOREP(u8 *, (PS2_LOADP(u8 *, (e + 0xF0)) + 0xF4), PS2_LOADP(u8 *, (e + 0xF4)));
     if (PS2_LOADP(u8 *, (l + 0x380)) == e)
-        PS2_STOREP(u8 *, (l + 0x380), *(u8 **)(e + 0xF0));
+        PS2_STOREP(u8 *, (l + 0x380), PS2_LOADP(u8 *, (e + 0xF0)));
     if (PS2_LOADP(u8 *, (e + 0xF4)) != 0)
-        PS2_STOREP(u8 *, (*(u8 **)(e + 0xF4) + 0xF0), *(u8 **)(e + 0xF0));
+        PS2_STOREP(u8 *, (PS2_LOADP(u8 *, (e + 0xF4)) + 0xF0), PS2_LOADP(u8 *, (e + 0xF0)));
     free_parts(e);
     func_001CB3D0(e);
 }
@@ -483,11 +483,11 @@ void func_001C1440(u8 *e)
         func_0024F850(*(int *)(e + 0x110));
     if (*(int *)(e + 0x114) != 0x40)
         func_0024F850(*(int *)(e + 0x114));
-    PS2_STOREP(u8 *, (*(u8 **)(e + 0x118) + 0x11C), *(u8 **)(e + 0x11C));
+    PS2_STOREP(u8 *, (PS2_LOADP(u8 *, (e + 0x118)) + 0x11C), PS2_LOADP(u8 *, (e + 0x11C)));
     if (PS2_LOADP(u8 *, (l + 0x384)) == e)
-        PS2_STOREP(u8 *, (l + 0x384), *(u8 **)(e + 0x118));
+        PS2_STOREP(u8 *, (l + 0x384), PS2_LOADP(u8 *, (e + 0x118)));
     if (PS2_LOADP(u8 *, (e + 0x11C)) != 0)
-        PS2_STOREP(u8 *, (*(u8 **)(e + 0x11C) + 0x118), *(u8 **)(e + 0x118));
+        PS2_STOREP(u8 *, (PS2_LOADP(u8 *, (e + 0x11C)) + 0x118), PS2_LOADP(u8 *, (e + 0x118)));
     free_parts(e);
     if ((W32(e, 0x34) & 0x8000000) == 0) {
         func_001CB4A0(e);
@@ -505,11 +505,11 @@ void func_001C1530(u8 *e)
 
     if (*(u32 *)(e + 0xFC) != 0)
         func_002404F0((PS2_LOADP(u8 *, (e + 0xF0)))[0x14E], e);
-    PS2_STOREP(u8 *, (*(u8 **)(e + 0x108) + 0x10C), *(u8 **)(e + 0x10C));
+    PS2_STOREP(u8 *, (PS2_LOADP(u8 *, (e + 0x108)) + 0x10C), PS2_LOADP(u8 *, (e + 0x10C)));
     if (PS2_LOADP(u8 *, (l + 0x388)) == e)
-        PS2_STOREP(u8 *, (l + 0x388), *(u8 **)(e + 0x108));
+        PS2_STOREP(u8 *, (l + 0x388), PS2_LOADP(u8 *, (e + 0x108)));
     if (PS2_LOADP(u8 *, (e + 0x10C)) != 0)
-        PS2_STOREP(u8 *, (*(u8 **)(e + 0x10C) + 0x108), *(u8 **)(e + 0x108));
+        PS2_STOREP(u8 *, (PS2_LOADP(u8 *, (e + 0x10C)) + 0x108), PS2_LOADP(u8 *, (e + 0x108)));
     free_parts(e);
     func_001CB570(e);
 }

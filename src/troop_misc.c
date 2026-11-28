@@ -58,7 +58,49 @@ u8 func_001F0520(u8 *u)
 int func_001F0570(u32 k)
 {
     if (k < 0x1D)
-        return g_00429410[k]();
+        /* the jump table at 0x00429410: a switch */
+        switch (k) {
+        case 0:
+        case 19:
+            return 1;
+        case 1:
+        case 2:
+        case 20:
+            return 0;
+        case 3:
+        case 21:
+            return 2;
+        case 4:
+        case 22:
+            return 3;
+        case 5:
+        case 23:
+            return 4;
+        case 6:
+        case 16:
+        case 24:
+            return 5;
+        case 7:
+        case 17:
+        case 25:
+            return 6;
+        case 8:
+        case 9:
+        case 15:
+        case 26:
+            return 7;
+        case 10:
+        case 27:
+            return 9;
+        case 11:
+        case 12:
+        case 13:
+        case 14:
+        case 18:
+        case 28:
+            return 8;
+        }
+        return 0;   /* not reached */
     return 8;
 }
 
@@ -451,7 +493,7 @@ void func_00256300(int *d);
 void func_002577C0(int *d);
 void func_00259230(int *d);
 void func_0025A550(int *d);
-void func_001023B0(int fn);
+void func_001023B0(void (*f)(void));
 int func_001F29E0(void);
 int func_001F24C0(void);
 float func_002E38D0(void);
@@ -788,7 +830,7 @@ void func_001F1EC0(u32 *actors, u32 n, int kind)
     g_0045D2A8 = 0;
     func_00254030();
     func_0035D9E0();
-    func_001023B0(0x1F23A0);
+    func_001023B0((void (*)(void))PS2_FUNC(0x1F23A0));
 }
 
 /* 0x001F20E0, 0x50 bytes. */
@@ -820,7 +862,7 @@ void func_001F2130(void)
     DUEL(12) = 0;
     DUEL(0) = 5;
     GAME_FLAGS &= ~0x200;
-    func_001023B0(0x1C9390);
+    func_001023B0((void (*)(void))PS2_FUNC(0x1C9390));
 }
 
 /* 0x001F2240, 0x160 bytes. The duel's frame; whether it goes on. */

@@ -677,7 +677,7 @@ int func_003215F0(void)
     int uVar7;
 
     puVar2 = (u32 *)func_002F7B10();
-    iVar3 = func_002F7D90(0, 0x2F85E0, 0, 0, 0, 0);
+    iVar3 = func_002F7D90(0, PS2_FUNC(0x2F85E0), 0, 0, 0, 0);
     iVar9 = 0;
     if (0 < iVar3) {
         do {
@@ -844,7 +844,7 @@ int func_003238D0(int param_1)
         bVar1 = lVar5 < lVar6;
     }
     if (bVar1) {
-        lVar6 = func_002F7D90(0, 0x2F7EC0, param_1, 0, 1, 0);
+        lVar6 = func_002F7D90(0, PS2_FUNC(0x2F7EC0), param_1, 0, 1, 0);
         if (lVar6 == 0) {
             iVar4 = func_00323CD0(1, lVar5, param_1, (int *)(puVar2));
             if (iVar4 != 0) {
@@ -1639,7 +1639,7 @@ int func_00370570(int *param_1, int param_2)
     int * piVar8;
 
     piVar1 = (int *)func_002F7B10();
-    iVar2 = func_002F7D90(0, 0x2F85E0, 0, 0, 0, 0);
+    iVar2 = func_002F7D90(0, PS2_FUNC(0x2F85E0), 0, 0, 0, 0);
     if (iVar2 == 0) {
         iVar4 = 0;
     }
@@ -1870,7 +1870,7 @@ int func_00371F00(void)
     uVar7 = func_00327D50();
     iVar1 = func_00327E50();
     piVar2 = (int *)func_002F7B10();
-    iVar3 = func_002F7D90(0, 0x2F8160, uVar7, 0, 1, 0);
+    iVar3 = func_002F7D90(0, PS2_FUNC(0x2F8160), uVar7, 0, 1, 0);
     if (iVar1 < iVar3) {
         lVar8 = func_002FB2D0(uVar7);
         iVar17 = 0;

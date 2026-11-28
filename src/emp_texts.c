@@ -529,8 +529,11 @@ int func_00372750(int k)
 /* 0x003728D0, 0x34 bytes. */
 int func_003728D0(u32 k, int v)
 {
+    /* the jump table at 0x0044F060 is a switch: value v of one of six int tables */
+    static const u32 tabs[6] = { 0x004161B0, 0x004161E0, 0x00416240, 0x00416290, 0x004162C0, 0x0045D0A0 };
+
     if (k < 6)
-        return g_0044F060[k]();
+        return *(int *)PS2_PTR(tabs[k] + v * 4);
     return 0;
 }
 

@@ -307,7 +307,7 @@ int func_003223E0(void)
             }
             lVar4 = func_002FB2A0(uVar7);
             if (lVar4 == 0) {
-                uVar5 = func_002F7D90(0, 0x2F8160, uVar7, 0, 0, 0);
+                uVar5 = func_002F7D90(0, PS2_FUNC(0x2F8160), uVar7, 0, 0, 0);
                 uVar6 = PS2_ADDR(func_002F7B10());
                 func_003228F0(uVar7, *(u32 *)(iVar2 + 0x10), *(u32 *)(iVar2 + 0x14),
                                           *(u32 *)(iVar2 + 0x18), uVar5, (u32 *)PS2_PTR(uVar6));

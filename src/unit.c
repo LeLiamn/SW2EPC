@@ -1115,10 +1115,10 @@ static inline u8 *unit_motion(Unit *u)
 
     if ((U32(a, 0x1C) & 0x40000000) == 0) {
         if ((U32(a, 0x1C) & 0x80000000) == 0)
-            return *(u8 **)(PS2_LOADP(u8 *, (g_005B5078[U8(d, 0x1C)])) + U16(a, 2) * 0x20);
-        return *(u8 **)(PS2_LOADP(u8 *, (g_005B5078[U8(d, 0x1C)] + 0x50)) + U16(a, 2) * 0x20);
+            return PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (g_005B5078[U8(d, 0x1C)])) + U16(a, 2) * 0x20));
+        return PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (g_005B5078[U8(d, 0x1C)] + 0x50)) + U16(a, 2) * 0x20));
     }
-    return *(u8 **)(g_005BA688 + U16(a, 2) * 0x20);
+    return PS2_LOADP(u8 *, (g_005BA688 + U16(a, 2) * 0x20));
 }
 
 /* Pushed back along `dir` (flattened and normalised in place), at the hit's speed (+8). */
@@ -3600,9 +3600,9 @@ static inline int act_end(Unit *u, u8 *act)
     a = PTR(d, 8) + U16(act, 0) * 0x20;
     if ((U32(a, 0x1C) & 0x40000000) == 0) {
         if ((U32(a, 0x1C) & 0x80000000) == 0)
-            r = PS2_LOADP(u8 *, (*(u8 **)(g_005B5078[U8(d, 0x1C)]) + U16(a, 2) * 0x20));
+            r = PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (g_005B5078[U8(d, 0x1C)])) + U16(a, 2) * 0x20));
         else
-            r = PS2_LOADP(u8 *, (*(u8 **)(g_005B5078[U8(d, 0x1C)] + 0x50) + U16(a, 2) * 0x20));
+            r = PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (g_005B5078[U8(d, 0x1C)] + 0x50)) + U16(a, 2) * 0x20));
     } else {
         r = PS2_LOADP(u8 *, (g_005BA688 + U16(a, 2) * 0x20));
     }

@@ -199,7 +199,7 @@ int func_001B97E0(int p, u8 *u)
     func_001F0CD0(u, cell);
     if (cell[0] == 0 || cell[1] == 0)
         return 0;
-    func_00118AC0((unsigned int *)(rec), PS2_LOADP(u8 *, (*(u8 **)(u + 0x10) + 4)), 0x20);
+    func_00118AC0((unsigned int *)(rec), PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (u + 0x10)) + 4)), 0x20);
     rec[0x17] = 1;
     *(u16 *)(rec + 6) = 500;
     *(short *)(rec + 2) = map_coord(((float)cell[0] * 1000.0f + 500.0f) / 100.0f);

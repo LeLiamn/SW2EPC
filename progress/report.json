@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 210256,
-    "non_matching": 1773456
+    "non_matching": 1775312
   },
   "data": {
     "total": 2155890688,
@@ -285,14 +285,14 @@
         },
         {
           "name": "emp_ending.c",
-          "description": "Estimated range 0x3B4C30-0x3B9068; 68 function(s) decompiled",
+          "description": "Estimated range 0x3B4C30-0x3B9068; 69 function(s) decompiled",
           "code": {
             "total": 17464,
             "matching": 1728,
-            "non_matching": 13200
+            "non_matching": 13328
           },
           "decompiled_functions": {
-            "count": 68,
+            "count": 69,
             "matching": 21
           }
         },
@@ -311,14 +311,14 @@
         },
         {
           "name": "emp_ev_predata.c",
-          "description": "Estimated range 0x32D7E0-0x33F608; 319 function(s) decompiled",
+          "description": "Estimated range 0x32D7E0-0x33F608; 320 function(s) decompiled",
           "code": {
             "total": 73256,
             "matching": 6480,
-            "non_matching": 60640
+            "non_matching": 60912
           },
           "decompiled_functions": {
-            "count": 319,
+            "count": 320,
             "matching": 112
           }
         },
@@ -350,14 +350,14 @@
         },
         {
           "name": "emp_free_setup.c",
-          "description": "Estimated range 0x382E28-0x38FE30; 120 function(s) decompiled",
+          "description": "Estimated range 0x382E28-0x38FE30; 121 function(s) decompiled",
           "code": {
             "total": 53256,
             "matching": 2208,
-            "non_matching": 35356
+            "non_matching": 36348
           },
           "decompiled_functions": {
-            "count": 120,
+            "count": 121,
             "matching": 23
           }
         },
@@ -890,14 +890,14 @@
         },
         {
           "name": "JapanMap.c",
-          "description": "Estimated range 0x39DD30-0x3ACA98; 327 function(s) decompiled",
+          "description": "Estimated range 0x39DD30-0x3ACA98; 328 function(s) decompiled",
           "code": {
             "total": 60776,
             "matching": 5104,
-            "non_matching": 48012
+            "non_matching": 48476
           },
           "decompiled_functions": {
-            "count": 327,
+            "count": 328,
             "matching": 81
           }
         },

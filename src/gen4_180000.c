@@ -64,7 +64,6 @@ int func_002EA600();
 int func_0030D7D0();
 int func_00380E80();
 int func_00389D60();
-int func_003B5660();
 void func_0029A610(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6);
 
 /* 0x001E95F0, 0xDC bytes. */

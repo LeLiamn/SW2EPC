@@ -109,8 +109,67 @@ int func_003B0310(u8 *o)
 /* 0x003B0470, 0x34 bytes. */
 int func_003B0470(u32 k, int b)
 {
-    if (k < 0x1D)
-        return g_0045B580[k]();
+    /* the jump table at 0x0045B580 is a switch: whether officer b belongs to group k (ranges) */
+    switch (k) {
+    case 0:
+        return (b >= 0x87 && b <= 0x91) || b == 0xAC || b == 0x145;
+    case 1:
+        return (b >= 0x92 && b <= 0x9D);
+    case 2:
+        return (b >= 0x9E && b <= 0xAB) || b == 0x14F;
+    case 3:
+        return (b >= 0xAD && b <= 0xB0) || b == 0xB3;
+    case 4:
+        return (b >= 0xB4 && b <= 0xBF) || b == 0x146;
+    case 5:
+        return (b >= 0xC0 && b <= 0xC3) || b == 0xFE;
+    case 6:
+        return (b >= 0xC4 && b <= 0xC7);
+    case 7:
+        return (b >= 0xC8 && b <= 0xCA);
+    case 8:
+        return (b >= 0xCB && b <= 0xD2) || b == 0x149 || b == 0x15D;
+    case 9:
+        return (b >= 0xD3 && b <= 0xD4) || (b >= 0x147 && b <= 0x148) || b == 0x14A;
+    case 10:
+        return (b >= 0xD5 && b <= 0xDB);
+    case 11:
+        return (b >= 0xDC && b <= 0xE1);
+    case 12:
+        return (b >= 0xE2 && b <= 0xED);
+    case 13:
+        return (b >= 0xEE && b <= 0xF9) || (b >= 0xFB && b <= 0xFC);
+    case 14:
+        return (b >= 0xFF && b <= 0x10A);
+    case 15:
+        return (b >= 0x10B && b <= 0x112);
+    case 16:
+        return (b >= 0x113 && b <= 0x11B);
+    case 17:
+        return (b >= 0x11C && b <= 0x121) || b == 0x12D;
+    case 18:
+        return b == 0xFA || b == 0xFD || (b >= 0x122 && b <= 0x12B) || b == 0x14E;
+    case 19:
+        return b == 0x12C || (b >= 0x12E && b <= 0x133);
+    case 20:
+        return (b >= 0x134 && b <= 0x142);
+    case 21:
+        return (b >= 0x143 && b <= 0x144);
+    case 22:
+        return (b >= 0x14B && b <= 0x14D);
+    case 23:
+        return (b >= 0x150 && b <= 0x156);
+    case 24:
+        return (b >= 0x157 && b <= 0x159);
+    case 25:
+        return (b >= 0x15E && b <= 0x166);
+    case 26:
+        return b == 0x167;
+    case 27:
+        return (b >= 0x168 && b <= 0x16B);
+    case 28:
+        return (b >= 0x15A && b <= 0x15C) || b == 0x16C;
+    }
     return 0;
 }
 
@@ -242,7 +301,67 @@ void func_003B2390(u16 *out, int k)
 int func_003B23C0(u32 k)
 {
     if (k < 0x1E)
-        return g_0045B620[k]();
+        /* the jump table at 0x0045B620: a switch */
+        switch (k) {
+        case 0:
+            return 68;
+        case 1:
+            return 46;
+        case 2:
+            return 63;
+        case 3:
+            return 60;
+        case 4:
+            return 50;
+        case 5:
+            return 54;
+        case 6:
+            return 61;
+        case 7:
+            return 51;
+        case 8:
+            return 45;
+        case 9:
+            return 69;
+        case 10:
+            return 62;
+        case 11:
+            return 56;
+        case 12:
+            return 49;
+        case 13:
+            return 48;
+        case 14:
+            return 70;
+        case 15:
+            return 64;
+        case 16:
+            return 66;
+        case 17:
+        case 29:
+            return 47;
+        case 18:
+            return 58;
+        case 19:
+            return 65;
+        case 20:
+            return 57;
+        case 21:
+        case 26:
+            return 44;
+        case 22:
+        case 25:
+            return 53;
+        case 23:
+            return 52;
+        case 24:
+            return 55;
+        case 27:
+            return 67;
+        case 28:
+            return 59;
+        }
+        return 0;   /* not reached */
     return 0;
 }
 
@@ -1778,4 +1897,12 @@ void func_003B4EC0(int x, int y, int z, int layer, int k, int sel, int dim)
         bright = 1;
     }
     func_003B4A40(TEX, i, x, y, z, 0x58, 0x20, 0, k * 0x20, 0x58, 0x20, 0x80, layer, bright, dim);
+}
+
+/* 0x003B5660, 0x7C bytes. A 0x50 x 0x1C arrow button at (x, y, z): picture 0x28 when `lit`, else
+ * 0x29; the upper or lower half of it (`upper`). */
+void func_003B5660(int x, int y, int z, int alpha, int layer, int upper, int lit)
+{
+    func_001ABEA0(TEX, lit != 0 ? 0x28 : 0x29, x, y, z, 0x50, 0x1C, 0, upper != 0 ? 0 : 0x1C, 0x50, 0x1C, alpha,
+                  layer, 0);
 }
