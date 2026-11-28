@@ -857,3 +857,87 @@ void func_003703A0(void)
         }
     }
 }
+
+/* 0x00376370, 0xE0 bytes. Steps a sliding box (+0 x offset, +8 state): 3 and 4 slide it out to
+ * -0x160 by 0x46 a frame (then state 1 / 2), 2 slides it back in to 0 (then state 0, after
+ * func_003762F0), 1 keeps it out, 0 in. */
+void func_00376370(u8 *p)
+{
+    int *b = (int *)p;
+    int s = b[2];
+
+    if (s == 4) {
+        b[0] = b[0] - 0x46;
+        if (b[0] < -0x15F) {
+            b[0] = -0x160;
+            b[2] = 2;
+        }
+    } else if (s == 3) {
+        b[0] = b[0] - 0x46;
+        if (b[0] < -0x15F) {
+            b[0] = -0x160;
+            b[2] = 1;
+        }
+    } else if (s == 2) {
+        func_003762F0();
+        b[0] = b[0] + 0x46;
+        if (b[0] >= 0) {
+            b[0] = 0;
+            b[2] = 0;
+        }
+    } else if (s == 1) {
+        b[0] = -0x160;
+    } else if (s == 0) {
+        b[0] = 0;
+    }
+}
+
+#define MENU_W(i) (((int *)g_0045D7C0)[i])
+#define MENU_PACK ((u8 *)PS2_PTR(MENU_W(0)))
+
+/* 0x00375E00, 0x184 bytes. Draws the current menu box (layer 2): its frame picture (+8) at
+ * (+0x3C, +0x40), the title (+0x24) inside, the title's mark (+0x14 at +0x1C / +0x20), the
+ * caption (+0x28) after the title (func_00375D90: its width) and the help picture (+0x2C) at
+ * (+0x4C, +0x50) lower. */
+void func_00375E00(void)
+{
+    int w = func_00375D90();
+
+    if (g_0045D7C0 != 0 && MENU_W(2) >= 0) {
+        func_001ABE40(MENU_PACK, MENU_W(2), MENU_W(0xF), MENU_W(0x10), 0, -1, -1, 0x80, 2, 0);
+        if (MENU_W(9) >= 0) {
+            func_001ABE40(MENU_PACK, MENU_W(9), MENU_W(0xF) + 0x10, MENU_W(0x10) + 0x10, 0, -1, -1, 0x80, 2, 0);
+            if (MENU_W(5) >= 0)
+                func_001ABE40(MENU_PACK, MENU_W(5), MENU_W(0xF) + MENU_W(7) + 0x10,
+                              MENU_W(0x10) + MENU_W(8) + 0x10, 0, -1, -1, 0x80, 2, 0);
+            if (MENU_W(10) >= 0) {
+                func_001ABE40(MENU_PACK, MENU_W(10), MENU_W(0xF) + w, MENU_W(0x10) + 0x10, 0, -1, -1, 0x80, 2, 0);
+                if (MENU_W(0xB) >= 0)
+                    func_001ABE40(MENU_PACK, MENU_W(0xB), MENU_W(0x13) + 0x10, MENU_W(0x14) + 0x34, 0, -1, -1,
+                                  0x80, 2, 0);
+            }
+        }
+    }
+}
+
+/* 0x00375F90, 0x124 bytes. Draws the current menu box: with +0x10 negative, the built-in frame
+ * (func_00383270), title and caption (func_003832E0 / func_00383330, the caption placed by the
+ * title's width at 0x00459450) and the help picture; else func_00375E00. */
+void func_00375F90(void)
+{
+    if (g_0045D7C0 != 0) {
+        if (MENU_W(4) < 0) {
+            func_00383270(MENU_W(0), MENU_W(0xF), MENU_W(0x10), 2);
+            if (MENU_W(9) != -1)
+                func_003832E0(MENU_W(0), MENU_W(0xF) + 0x10, MENU_W(0x10) + 0x10, MENU_W(9), 2);
+            if (MENU_W(10) != -1 && MENU_W(9) >= 0 && MENU_W(9) < 0x2C)
+                func_00383330(MENU_W(0), MENU_W(10), MENU_W(0xF) + ((int *)PS2_PTR(0x00459450))[MENU_W(9)],
+                              MENU_W(0x10) + 0x10, 0, 2);
+            if (MENU_W(0xB) >= 0)
+                func_001ABE40(MENU_PACK, MENU_W(0xB), MENU_W(0x13) + 0x10, MENU_W(0x14) + 0x34, 0, -1, -1,
+                              0x80, 2, 0);
+        } else {
+            func_00375E00();
+        }
+    }
+}

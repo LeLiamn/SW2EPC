@@ -521,8 +521,8 @@ extern u8 g_007BC1A0[];
 void func_003BB520(int k);
 void func_003BBFD0(void);
 void func_003BD2A0(u8 *p);
-void func_0039F330(void);
 void func_003BA8F0(int a, int b, int c, int d, int e);
+void func_0039F330(void);
 
 static u8 pick(int *t, int n)
 {
@@ -1718,4 +1718,9 @@ void func_003BF9C0(void)
 int func_003BF9D0(void)
 {
     return g_0045D0C8 != 0xC;
+}
+
+/* 0x0039F330, 0x8 bytes. Empty. */
+void func_0039F330(void)
+{
 }

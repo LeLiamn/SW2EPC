@@ -4412,3 +4412,321 @@ void func_003F0EC0(int param_1, int param_2, u8 *param_3)
         func_002D07E0(param_1, param_2, 0, auStack_20[0], 0x4E, 1, 0, 0);
     }
 }
+
+/* ---- the scrolling band behind the main menu (0x00273E40) and its sprite helpers ---- */
+
+#define SP_YSCALE (*(int *)PS2_PTR(0x70000154))   /* (scratchpad) the vertical scale */
+#define FTOI4(v) ((int)((v) * 16.0f))             /* VU0 vftoi4: 12.4 fixed point (MWCC substitutes a parameter named f inside 16.0f) */
+
+/* 0x002CBD80, 0xD8 bytes. A 4-vertex sprite's texture coordinates: (u0, v0) - (u1, v1), in
+ * pixels. */
+void func_002CBD80(float u0, float v0, float u1, float v1, u8 *s)
+{
+    *(u64 *)(s + 0x28) = (u64)(long long)FTOI4(u0) | (u64)(long long)FTOI4(v0) << 16;
+    *(u64 *)(s + 0x40) = (u64)(long long)FTOI4(u1) | (u64)(long long)FTOI4(v0) << 16;
+    *(u64 *)(s + 0x58) = (u64)(long long)FTOI4(u0) | (u64)(long long)FTOI4(v1) << 16;
+    *(u64 *)(s + 0x70) = (u64)(long long)FTOI4(u1) | (u64)(long long)FTOI4(v1) << 16;
+}
+
+/* One vertex of func_002CBA50: x, y on the 640 x 480 layout, y scaled to the 448-line screen. */
+#define BAND_XYZ(x, y, z) \
+    ((u64)(long long)(0xFFFE - (z)) << 32 | (u64)(long long)(FTOI4(x) + 0x7000) | \
+     (u64)(long long)((FTOI4(y) * 0x280 / 0x1E0 * 0x1C0 / 0x200 - 0xE00) / SP_YSCALE + 0x8000) << 16)
+
+/* 0x002CBA50, 0x328 bytes. A 4-vertex sprite's corners (x0, y0) - (x1, y1) at depth z. */
+void func_002CBA50(float x0, float y0, float x1, float y1, u8 *s, int z)
+{
+    *(u64 *)(s + 0x30) = BAND_XYZ(x0, y0, z);
+    *(u64 *)(s + 0x48) = BAND_XYZ(x1, y0, z);
+    *(u64 *)(s + 0x60) = BAND_XYZ(x0, y1, z);
+    *(u64 *)(s + 0x78) = BAND_XYZ(x1, y1, z);
+}
+
+/* 0x00273E40, 0x594 bytes. Draws the band of the main menu: a 0x198-pixel-wide texture strip
+ * (picture 0x43 + the menu's style) scrolled by the float at 0x0076F634, shown in two screen
+ * parts (x 173-280 and 280-512, y 151-295), each cut in two where the strip wraps; the first
+ * part fades in at the wrap. Up to four sprites. */
+void func_00273E40(void)
+{
+    int pos = (int)*(float *)g_0076F634, x, w, n, i;
+    u32 m = g_0076F3AC[0x2B];
+    u64 tex0, c;
+    u8 *spr[4];
+
+    if (m >= 4)
+        m++;
+    tex0 = func_00104F20((u8 *)PS2_PTR(*(u32 *)(g_0076F3AC + 0x0)), m + 0x43, 0x1D00, 0x3FFC, 1);
+    for (i = 0; i < 4; i++)
+        spr[i] = func_00105B40(tex0, 0);
+    if (pos + 0xB0 < 0x199 || pos + 0x45 > 0x198) {
+        x = pos + 0x45;
+        if (x > 0x198)
+            x = pos - 0x153;
+        *(u64 *)(spr[0] + 0x20) = 0x3F80000000808080ULL;
+        *(u64 *)(spr[0] + 0x38) = 0x3F80000080808080ULL;
+        *(u64 *)(spr[0] + 0x50) = 0x3F80000000808080ULL;
+        *(u64 *)(spr[0] + 0x68) = 0x3F80000080808080ULL;
+        func_002CBD80((float)x + 0.5f, 0.0f, (float)(x + 0x6B) + 0.5f, 144.0f, spr[0]);
+        func_002CBA50(173.0f, 151.0f, 280.0f, 295.0f, spr[0], 0);
+        n = 1;
+        x += 0x6B;
+    } else {
+        w = 0x198 - (pos + 0x45);
+        c = ((u64)((int)((float)w / 107.0f * 128.0f) & 0xFF) << 24) | 0x3F80000000808080ULL;
+        *(u64 *)(spr[0] + 0x20) = 0x3F80000000808080ULL;
+        *(u64 *)(spr[0] + 0x38) = c;
+        *(u64 *)(spr[0] + 0x50) = 0x3F80000000808080ULL;
+        *(u64 *)(spr[0] + 0x68) = c;
+        func_002CBD80((float)(pos + 0x45) + 0.5f, 0.0f, (float)(pos + 0x45 + w) + 0.5f, 144.0f, spr[0]);
+        func_002CBA50(173.0f, 151.0f, (float)(0x245 - (pos + 0x45)), 295.0f, spr[0], 0);
+        *(u64 *)(spr[1] + 0x20) = c;
+        *(u64 *)(spr[1] + 0x38) = 0x3F80000080808080ULL;
+        *(u64 *)(spr[1] + 0x50) = c;
+        *(u64 *)(spr[1] + 0x68) = 0x3F80000080808080ULL;
+        x = 0x6B - w;
+        func_002CBD80(0.5f, 0.0f, (float)x + 0.5f, 144.0f, spr[1]);
+        func_002CBA50((float)(0x245 - (pos + 0x45)), 151.0f, 280.0f, 295.0f, spr[1], 0);
+        n = 2;
+    }
+    if (x + 0xE8 < 0x199) {
+        func_002CBE60(spr[n], 0x80, 0x80, 0x80, 0x80, 0x80);
+        func_002CBD80((float)x + 0.5f, 0.0f, (float)(x + 0xE8) + 0.5f, 144.0f, spr[n]);
+        func_002CBA50(280.0f, 151.0f, 512.0f, 295.0f, spr[n], 0);
+        n++;
+    } else {
+        func_002CBE60(spr[n], 0x80, 0x80, 0x80, 0x80, 0x80);
+        func_002CBD80((float)x + 0.5f, 0.0f, (float)0x198 + 0.5f, 144.0f, spr[n]);
+        func_002CBA50(280.0f, 151.0f, (float)(0x2B0 - x), 295.0f, spr[n], 0);
+        func_002CBE60(spr[n + 1], 0x80, 0x80, 0x80, 0x80, 0x80);
+        func_002CBD80(0.5f, 0.0f, (float)(0xE8 - (0x198 - x)) + 0.5f, 144.0f, spr[n + 1]);
+        func_002CBA50((float)(0x2B0 - x), 151.0f, 512.0f, 295.0f, spr[n + 1], 0);
+        n += 2;
+    }
+    for (i = 0; i < n; i++)
+        func_00105BE0(spr[i], 1);
+}
+
+/* 0x002A7840, 0x24 bytes. The two steps above in turn (0x002A5790, then 0x002A6470). */
+void func_002A7840(void)
+{
+    func_002A5790();
+    func_002A6470();
+}
+
+/* ---- the main menu's turning entries (0x00275450, 0x00274C90, 0x002754A0) ---- */
+
+#ifndef SW2E_FILE_HAS_DISPLAY_MODE
+extern int g_0045D1C8;                   /* (small data) the display mode (1: field) */
+#endif
+float vu0_cos(float angle);              /* VU0 micro subroutine 0x10 */
+
+/* 0x00275450, 0x4C bytes. Eases from a to b as t goes 0 to 1 (1 - cos(t pi / 2)). */
+float func_00275450(float a, float b, float t)
+{
+    return (b - a) * (1.0f - vu0_cos(t * 1.5707964f)) + a + 0.0f;
+}
+
+/* One corner of the cursor glow: screen x, y (640 x 480 layout) to GS coordinates, depth 65534. */
+#define GLOW_XYZ(x, y) \
+    ((u64)(long long)(FTOI4(65534.0f) >> 4) << 32 | (u64)(long long)FTOI4((x) + 1792.0f) | \
+     (u64)(long long)FTOI4(g_0045D1C8 == 1 ? (y) * 1.1666666f * 0.5f + 1936.0f \
+                                           : (y) * 1.1666666f + 1824.0f) << 16)
+
+/* 0x00274C90, 0x7B8 bytes. The glow around the selected entry, centred on (x, y): picture 0x1F of
+ * the menu's pack at twice its size, scaled by 2k (at least 1) and fading in then out as k goes
+ * from 0 to 1; drawn on layer 2 between two writes of register 0x43 (0x48, then 0x8000000044). */
+void func_00274C90(float k, int x, int y)
+{
+    u8 *p = func_001050F0(), *s;
+    unsigned int w, h;
+    int iw, ih;
+    u64 tex0, c, u, v;
+    float a, fx, fy;
+
+    *(u64 *)(p + 0x10) = 0x48;
+    *(u64 *)(p + 0x18) = 0x43;
+    func_00105230(p, 2);
+    tex0 = func_002790E0(0x1F, 2);
+    func_001AC0A0((u8 *)PS2_PTR(*(u32 *)(g_0076F3AC + 0x0)), 0x1F, &w, &h);
+    iw = (int)w - 1;
+    ih = (int)h - 1;
+    s = func_00105B40(tex0, 0);
+    k = k * 2.0f;
+    a = k;
+    if (1.0f < k)
+        a = 2.0f - k;
+    *(u64 *)(s + 0x28) = 0x80008;
+    u = (u64)(long long)(iw << 4 | 8);
+    *(u64 *)(s + 0x40) = u | 0x80000;
+    c = (u64)(long long)(int)(a * 128.0f) << 24 | 0x3F80000000808080ULL;
+    v = (u64)(long long)(ih << 4 | 8) << 16;
+    *(u64 *)(s + 0x58) = v | 8;
+    *(u64 *)(s + 0x70) = u | v;
+    *(u64 *)(s + 0x20) = c;
+    *(u64 *)(s + 0x38) = c;
+    *(u64 *)(s + 0x50) = c;
+    *(u64 *)(s + 0x68) = c;
+    if (k < 1.0f)
+        k = 1.0f;
+    iw = (int)((float)iw * 2.0f);
+    ih = (int)((float)ih * 2.0f);
+    fx = ((float)x + 0.0f) - (float)iw * k * 0.5f;
+    fy = ((float)y + 0.0f) - (float)ih * k * 0.5f;
+    *(u64 *)(s + 0x30) = GLOW_XYZ(fx, fy);
+    fx = (float)iw * k + fx + 0.0f;
+    *(u64 *)(s + 0x48) = GLOW_XYZ(fx, fy);
+    fx = (fx + 0.0f) - (float)iw * k;
+    fy = (float)ih * k + fy + 0.0f;
+    *(u64 *)(s + 0x60) = GLOW_XYZ(fx, fy);
+    fx = (float)iw * k + fx + 0.0f;
+    *(u64 *)(s + 0x78) = GLOW_XYZ(fx, fy);
+    func_00105BE0(s, 2);
+    p = func_001050F0();
+    *(u64 *)(p + 0x10) = 0x8000000044ULL;
+    *(u64 *)(p + 0x18) = 0x43;
+    func_00105230(p, 2);
+}
+
+/* The menu's path: a closed curve of 4 cubic Bezier segments through 13 control points (s16 x, y
+ * at 0x0043FA40, each segment sharing its last point with the next), t in [0, 4). On the PS2 the
+ * sum is done with VU0 multiply-adds. */
+#define MENU_PT(i, c) ((float)(int)((short *)PS2_PTR(0x0043FA40))[(i) * 2 + (c)])
+
+static void menu_path(float t, float *x, float *y)
+{
+    int seg = 0;
+    float u, w0, w1, w2, w3;
+
+    if (t < 0.0f)
+        t = t + 4.0f;
+    if (4.0f <= t)
+        t = t - 4.0f;
+    if (t <= 1.0f) {
+        seg = 0;
+    } else if (t <= 2.0f) {
+        seg = 1;
+        t = t - 1.0f;
+    } else if (t <= 3.0f) {
+        seg = 2;
+        t = t - 2.0f;
+    } else {
+        seg = 3;
+        t = t - 3.0f;
+    }
+    u = 1.0f - t;
+    w0 = u * u * u;
+    w1 = u * 3.0f * t * u;
+    w2 = u * 3.0f * t * t;
+    w3 = t * t * t;
+    *x = MENU_PT(seg * 3, 0) * w0 + MENU_PT(seg * 3 + 1, 0) * w1 + MENU_PT(seg * 3 + 2, 0) * w2
+       + MENU_PT(seg * 3 + 3, 0) * w3;
+    *y = MENU_PT(seg * 3, 1) * w0 + MENU_PT(seg * 3 + 1, 1) * w1 + MENU_PT(seg * 3 + 2, 1) * w2
+       + MENU_PT(seg * 3 + 3, 1) * w3;
+}
+
+/* 0x002754A0, 0x1664 bytes. Draws the main menu's five entries (pictures 0x20-0x25, 0x24 left
+ * out): each entry's name (picture 0x26 beside it) at its place on the path (func_00274A20: path
+ * position, alpha, scale), the selected one also big along the path, then the cursor glow and the
+ * entry's caption, cross-faded with the previous one while the menu turns (state 1 or 2). The
+ * menu state at 0x0076F3D4: step, timer (12 frames), state (1, 2 turning; 3, 4 chosen), the
+ * selected entry. */
+void func_002754A0(void)
+{
+    u8 *st = g_0076F3D4;
+    float e[3], x, y, k;
+    short pos[4];
+    u8 ids[5], alpha;
+    int i, item;
+    u32 n;
+
+    pos[2] = -1;
+    pos[3] = -1;
+    pos[0] = 0;
+    pos[1] = 0;
+    n = (st[3] + 4) % 5;
+    for (i = 0; i < 5; i++) {
+        item = (int)n < 4 ? (int)n : (int)n + 1;
+        func_00274A20(e, i);
+        menu_path(e[0], &x, &y);
+        pos[0] = 0x94;
+        pos[1] = (short)(int)y;
+        func_00279070(e[2], e[2], item + 0x20, 0x26, pos, (int)e[1], 1, 1);
+        if (n == st[3]) {
+            if (st[2] == 3)
+                menu_path(e[0], &x, &y);
+            else
+                menu_path(*(float *)PS2_PTR(0x00410D10 + i * 0xC), &x, &y);
+            pos[0] = (short)(int)x;
+            pos[1] = (short)(int)y;
+            func_00279010(1.0f - e[2], 1.0f - e[2], item + 0x20, pos, (int)(128.0f - e[1]), 1, 2);
+        }
+        n = (n + 1) % 5;
+    }
+    if (st[2] == 3) {
+        k = 1.0f - (float)st[1] / 12.0f;
+        k = k * k;
+    } else if (st[2] == 4) {
+        k = 1.0f - (float)st[1] / 12.0f;
+    } else {
+        k = func_00275450(1.0f, 0.0f, (float)st[1] / 12.0f);
+    }
+    if (0xB < st[0])
+        k = 1.0f;
+    menu_path(*(float *)PS2_PTR(0x00410D1C), &x, &y);
+    pos[0] = (short)(int)x;
+    pos[1] = (short)(int)y;
+    func_00274C90(k, (u16)pos[0], (u16)pos[1]);
+    alpha = 0x80;
+    for (i = 0; i < 5; i++)
+        ids[i] = ((u8 *)PS2_PTR(0x0045CE28))[i];
+    func_001AE550(1.0f, PS2_PTR(0x0076F484), pos, &alpha, 0);
+    func_00278FC0(0x30, (u16 *)pos, 0x80, 1, 1);
+    if (st[2] == 1)
+        func_00278FC0(ids[(st[3] + 1) % 5], (u16 *)pos, 0x80 - alpha, 1, 1);
+    else if (st[2] == 2)
+        func_00278FC0(ids[(st[3] + 4) % 5], (u16 *)pos, 0x80 - alpha, 1, 1);
+    func_00278FC0(ids[st[3]], (u16 *)pos, alpha, 1, 1);
+}
+
+/* 0x00276B20, 0xC bytes. The selected main menu entry. */
+u8 func_00276B20(void)
+{
+    return g_0076F3D4[3];
+}
+
+/* 0x002784F0, 0xC bytes. Clears the word at 0x0076F3D0. */
+void func_002784F0(void)
+{
+    *(u32 *)(g_0076F3AC + 0x24) = 0;
+}
+
+/* 0x002B4BE0, 0x2A0 bytes. Draws the options screen's menu box, and on pages 9 and 10 the
+ * button picture of entry `index` (tables at 0x00442030: u, v, picture; 30 x 22 texels) at the
+ * sliding position of 0x00794E6C. The other arguments are not used here. */
+#define OPT_XY(x, y) \
+    ((u64)(long long)((x) * 0x10 + 0x7000) | 0xFFFE00000000ULL | \
+     (u64)(long long)(((y) * 0x280 / 0x1E0 * 0x1C0 / 0x200 * 0x10 - 0xE00) / SP_YSCALE + 0x8000) << 16)
+
+void func_002B4BE0(u32 handle, int page, int a, int b, int c, int d, int e, int f, int index)
+{
+    u8 alpha = (u8)f, *s;
+    short pos[2];
+    int k = index * 0xC, img, u, v;
+
+    func_00375F90();
+    if ((u32)(page - 9) < 2) {
+        func_001AE550(1.0f, PS2_PTR(0x00794E6C), pos, &alpha, 0);
+        img = *(int *)PS2_PTR(0x00442038 + k);
+        s = func_00105860(func_00106C90(*(u64 *)PS2_PTR(0x0068F0F8), img + 0x3F53), 0);
+        *(u64 *)(s + 0x18) = func_00106C90(*(u64 *)PS2_PTR(0x0068F0F8), img + 0x3F53);
+        v = *(int *)PS2_PTR(0x00442034 + k);
+        u = *(int *)PS2_PTR(0x00442030 + k);
+        *(u64 *)(s + 0x20) = 0x3F80000080808080ULL;
+        *(u64 *)(s + 0x28) = (u64)(long long)(u << 4 | 8) | (u64)(long long)(v << 4 | 8) << 16;
+        *(u64 *)(s + 0x38) = (u64)(long long)((u + 0x1E) * 0x10 | 8) | (u64)(long long)((v + 0x16) * 0x10 | 8) << 16;
+        *(u64 *)(s + 0x30) = OPT_XY(pos[0], pos[1]);
+        *(u64 *)(s + 0x40) = OPT_XY(pos[0] + 0x20, pos[1] + 0x18);
+        func_00105900(s, 3);
+    }
+    (void)handle; (void)a; (void)b; (void)c; (void)d; (void)e;
+}

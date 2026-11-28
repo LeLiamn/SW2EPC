@@ -98,7 +98,6 @@ int func_00384060();
 int func_00389090();
 int func_003890B0();
 int func_00389B40();
-int func_0038D030();
 int func_0038D120();
 int func_0038D140();
 int func_0038D160();
@@ -7446,4 +7445,158 @@ int func_003F2950(u32 *param_1)
         }
     }
     return 1;
+}
+
+/* 0x00384E30, 0x24 bytes. Sets the start-up state's word +0x180 to 0x70. */
+void func_00384E30(void)
+{
+    *(int *)((u8 *)func_00365450() + 0x180) = 0x70;
+}
+
+/* 0x00384E60, 0x440 bytes. Draws the start-up state's scrolling text lines (line texts from the
+ * table at 0x0043C120, from func_00383B30's first one, func_00383B10 lines for the current page),
+ * 0x14 apart from y = +0x180, in a window y 0x28-0x70 whose edges fade the lines (top / bottom
+ * alphas), 16-point glyphs, palette colour 6, at depth `layer`. */
+#define TS_SCALE_X (*(float *)PS2_PTR(0x0056CCC0))
+#define TS_SCALE_Y (*(float *)PS2_PTR(0x0056CCC4))
+#define TS_COLOUR(i) (((int *)PS2_PTR(0x0056CCA4))[i])
+#define TS_ALPHA ((u8 *)PS2_PTR(0x0056CCC8))
+#define TS_LINE_H (*(u8 *)PS2_PTR(0x0056CCCC))
+
+void func_00384E60(int layer)
+{
+    int *st = func_00365450();
+    int page = st[st[0] + 6];
+    int n = func_00383B10(page), i, y, c, k;
+    float sx = TS_SCALE_X, sy = TS_SCALE_Y;
+    int colour = TS_COLOUR(0);
+    u8 line_h = TS_LINE_H, top, bottom, saved[4];
+
+    TS_SCALE_Y = 16.0f;
+    TS_SCALE_X = 16.0f;
+    TS_COLOUR(2) = 6;
+    TS_COLOUR(0) = 6;
+    TS_COLOUR(1) = 6;
+    TS_COLOUR(3) = 6;
+    TS_LINE_H = 0x14;
+    for (i = 0; i < n; i++) {
+        k = func_00383B30(page) + i;
+        y = *(int *)((u8 *)st + 0x180) + i * 0x14;
+        top = 0x80;
+        bottom = 0x80;
+        if (y >= 0x70 || y + 0x10 <= 0x28)
+            continue;
+        if (y < 0x28) {
+            top = 0;
+            bottom = (u8)(int)((float)((y - 0x18) * 0x80) / 16.0f);
+        } else if (y + 0x10 < 0x71) {
+            if (y > 0x37) {
+                if (y + 0x10 > 0x60) {
+                    top = 0x80;
+                    bottom = (u8)(int)((float)((0x70 - (y + 0x10)) * 0x80) / 16.0f);
+                }
+            } else {
+                top = (u8)(int)((float)((y - 0x28) * 0x80) / 16.0f);
+                bottom = 0x80;
+            }
+        } else {
+            top = (u8)(int)((float)((0x70 - y) * 0x80) / 16.0f);
+            bottom = 0;
+        }
+        for (c = 0; c < 4; c++) {
+            saved[c] = TS_ALPHA[c];
+            TS_ALPHA[c] = c < 2 ? top : bottom;
+        }
+        /* the original passes a stale stack address as the 5th argument (unused by the drawer) */
+        func_001B8890((const char *)PS2_PTR(((u32 *)PS2_PTR(0x0043C120))[k]), 0x124, y, layer, 0);
+        TS_ALPHA[2] = saved[2];
+        TS_ALPHA[0] = saved[0];
+        TS_ALPHA[1] = saved[1];
+        TS_ALPHA[3] = saved[3];
+    }
+    TS_LINE_H = line_h;
+    TS_SCALE_X = sx;
+    TS_SCALE_Y = sy;
+    TS_COLOUR(0) = colour;
+    TS_COLOUR(1) = colour;
+    TS_COLOUR(2) = colour;
+    TS_COLOUR(3) = colour;
+}
+
+/* 0x0038D030, 0x8 bytes. The address of the small-data block at 0x0045D7D0 (gp - 0x7420). */
+int func_0038D030(void)
+{
+    return 0x0045D7D0;
+}
+
+/* 0x00384A30, 0x24 bytes. func_00383D80 on the start-up state's block at +0x13C. */
+void func_00384A30(void)
+{
+    func_00383D80((u8 *)func_00365450() + 0x13C);
+}
+
+/* 0x00384A60, 0x3C0 bytes. Draws the start-up screen's four entries (state +4: picture per entry,
+ * -1 none), each from its sliding positions (+0xEC, +0x4C, +0x9C per entry, 0x14 apart): a frame
+ * picture, a 0xE0 x 0x28 cut of the entries' strip, and a 0x50 x 0x20 cut of the marks strip
+ * placed by func_00383AF0. While the state is 4 only the second entry shows. When entry 1's slide
+ * is under way the cursor bars (func_003B5480) slide in over 8 frames (+0x17B); at the 8th, unless
+ * func_003F4CB0, the entry's list starts. */
+void func_00384A60(void)
+{
+    int *top = (int *)func_00365440();
+    u8 *st = (u8 *)func_00365450();
+    int moving = 0, i, x, n;
+    short pos[4];
+    u8 alpha;
+    float f;
+    u32 k;
+
+    if (*top != 0)
+        return;
+    for (i = 0; i < 4; i++) {
+        int id = *(int *)(st + 4 + i * 4);
+        u8 *s = st + i * 0x14;
+
+        if (id == -1)
+            continue;
+        func_001AE550(1.0f, s + 0xEC, pos, &alpha, 0);
+        if (*(int *)(st + 0x48) == 4 && i != 1)
+            alpha = 0;
+        func_001ABE40((u8 *)func_00365470(), id + 6, pos[0], pos[1], 0, pos[2], pos[3], alpha, 1, 0);
+        if (i == 1)
+            moving = func_001AE550(1.0f, s + 0x4C, pos, &alpha, 0);
+        else
+            func_001AE550(1.0f, s + 0x4C, pos, &alpha, 0);
+        if (*(int *)(st + 0x48) == 4 && i != 1)
+            alpha = 0;
+        func_001ABEA0((u8 *)func_00365470(), 0, pos[0], pos[1], 0, pos[2], pos[3], 0, id * 0x28, 0xE0, 0x28,
+                      alpha, 1, 0);
+        f = (float)(int)pos[2] / 224.0f;
+        n = func_00383AF0(id);
+        x = pos[0] + (int)(f * (float)n);
+        func_001AE550(1.0f, s + 0x9C, pos, &alpha, 0);
+        if (*(int *)(st + 0x48) == 4 && i != 1)
+            alpha = 0;
+        {
+            u8 *pack = (u8 *)func_00365470();
+
+            func_001ABEA0(pack, 1, x, pos[1], 0, pos[2], pos[3], 0, func_00383BB0(id) << 5, 0x50, 0x20,
+                          alpha, 1, 0);
+        }
+    }
+    alpha = *(int *)(st + 0x48) == 4 ? 0 : 0x80;
+    if (moving == 0) {
+        st[0x17B] = 0;
+    } else {
+        k = st[0x17B] + 1;
+        if (k > 8)
+            k = 8;
+        st[0x17B] = (u8)k;
+        if (st[0x17B] == 8 && func_003F4CB0() == 0) {
+            func_00384A30();
+            func_00384870((int)PS2_ADDR(st + 0x13C), 1);
+        }
+        func_003B5480((st[0x17B] * 0x110 >> 3) - 0x130, 0x52, 0, 0x110, alpha, 1);
+        func_003B5480((st[0x17B] * 0x18A >> 3) - 0x1AA, 0x86, 0, 0x18A, alpha, 1);
+    }
 }

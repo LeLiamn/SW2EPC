@@ -1090,8 +1090,6 @@ void func_002723B0(u32 *param_1, int param_2);
 void func_002788F0(void);
 void func_00278A20(void);
 void func_00278CF0(void);
-void func_00279070(int param_1, int param_2, short *param_3, int param_4, int param_5, int param_6);
-void func_002790E0(int param_1, int param_2);
 void func_00279240(void);
 void func_0027A080(int param_1, u32 *param_2, int param_3, int param_4);
 int func_0027D6B0(u8 *param_1, int param_2);
@@ -1271,7 +1269,6 @@ void func_00381CA0(int param_1, int param_2, int param_3, int param_4, int param
 void func_00383360(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8);
 void func_00383880(int param_1, int param_2);
 void func_00383A80(int param_1, int param_2);
-void func_00383D80(u32 *param_1);
 void func_00383E00(int param_1);
 void func_003852A0(void);
 void func_00386520(int param_1);
@@ -2158,16 +2155,15 @@ int func_0032D9C0(void)
 /* 0x00383BB0, 0x34 bytes. */
 int func_00383BB0(int param_1)
 {
-    unsigned long long uVar1;
-
-  
-  if (param_1 < 0xb) {
-                    /* WARNING: Could not recover jumptable at 0x00383bd0. Too many branches */
-                    /* WARNING: Treating indirect jump as call */
-    uVar1 = ((int (*)())((u8 *)PS2_PTR(((ps2ptr *)g_00459600)[(int)param_1])))();
-    return uVar1;
-  }
-  return 0;
+    switch (param_1) {
+    case 7:
+        return 1;
+    case 8:
+        return 2;
+    case 9:
+        return 3;
+    }
+    return 0;
 }
 
 /* 0x0038C420, 0x178 bytes. */
@@ -2223,16 +2219,14 @@ int func_0038C420(u8 *param_1)
 /* 0x0038E8F0, 0x34 bytes. */
 int func_0038E8F0(int param_1)
 {
-    unsigned long long uVar1;
-
-  
-  if (param_1 < 8) {
-                    /* WARNING: Could not recover jumptable at 0x0038e910. Too many branches */
-                    /* WARNING: Treating indirect jump as call */
-    uVar1 = ((int (*)())((u8 *)PS2_PTR(((ps2ptr *)g_004599F0)[(int)param_1])))();
-    return uVar1;
-  }
-  return 0;
+    switch (param_1) {
+    case 3:
+    case 4:
+    case 5:
+    case 7:
+        return 1;
+    }
+    return 0;
 }
 
 /* MISSING ['0x7ba7f8'] */

@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 210256,
-    "non_matching": 1746256
+    "non_matching": 1760788
   },
   "data": {
     "total": 2155890688,
@@ -163,14 +163,14 @@
         },
         {
           "name": "StateEdit.c",
-          "description": "Estimated range 0x36DE68-0x382E28; 323 function(s) decompiled",
+          "description": "Estimated range 0x36DE68-0x382E28; 326 function(s) decompiled",
           "code": {
             "total": 85952,
             "matching": 6832,
-            "non_matching": 59324
+            "non_matching": 60252
           },
           "decompiled_functions": {
-            "count": 323,
+            "count": 326,
             "matching": 111
           }
         },
@@ -189,14 +189,14 @@
         },
         {
           "name": "SceneTitle.c",
-          "description": "Estimated range 0x268448-0x27BF40; 120 function(s) decompiled",
+          "description": "Estimated range 0x268448-0x27BF40; 128 function(s) decompiled",
           "code": {
             "total": 80632,
             "matching": 608,
-            "non_matching": 28496
+            "non_matching": 37972
           },
           "decompiled_functions": {
-            "count": 120,
+            "count": 128,
             "matching": 11
           }
         },
@@ -350,14 +350,14 @@
         },
         {
           "name": "emp_free_setup.c",
-          "description": "Estimated range 0x382E28-0x38FE30; 102 function(s) decompiled",
+          "description": "Estimated range 0x382E28-0x38FE30; 110 function(s) decompiled",
           "code": {
             "total": 53256,
             "matching": 2208,
-            "non_matching": 28528
+            "non_matching": 30880
           },
           "decompiled_functions": {
-            "count": 102,
+            "count": 110,
             "matching": 23
           }
         },
@@ -672,27 +672,27 @@
         },
         {
           "name": "HorseModel.c",
-          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 148 function(s) decompiled",
+          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 149 function(s) decompiled",
           "code": {
             "total": 95952,
             "matching": 2496,
-            "non_matching": 29780
+            "non_matching": 30452
           },
           "decompiled_functions": {
-            "count": 148,
+            "count": 149,
             "matching": 42
           }
         },
         {
           "name": "FlagModel.c",
-          "description": "Estimated range 0x2A5E80-0x2AA7D8; 32 function(s) decompiled",
+          "description": "Estimated range 0x2A5E80-0x2AA7D8; 33 function(s) decompiled",
           "code": {
             "total": 18776,
             "matching": 224,
-            "non_matching": 7456
+            "non_matching": 7504
           },
           "decompiled_functions": {
-            "count": 32,
+            "count": 33,
             "matching": 2
           }
         },
@@ -820,14 +820,14 @@
         },
         {
           "name": "BriefingCmnParts.c",
-          "description": "Estimated range 0x2C1EA8-0x2DE550; 179 function(s) decompiled",
+          "description": "Estimated range 0x2C1EA8-0x2DE550; 181 function(s) decompiled",
           "code": {
             "total": 116392,
             "matching": 2528,
-            "non_matching": 44832
+            "non_matching": 45872
           },
           "decompiled_functions": {
-            "count": 179,
+            "count": 181,
             "matching": 35
           }
         }
@@ -890,14 +890,14 @@
         },
         {
           "name": "JapanMap.c",
-          "description": "Estimated range 0x39DD30-0x3ACA98; 322 function(s) decompiled",
+          "description": "Estimated range 0x39DD30-0x3ACA98; 323 function(s) decompiled",
           "code": {
             "total": 60776,
             "matching": 5104,
-            "non_matching": 44860
+            "non_matching": 44876
           },
           "decompiled_functions": {
-            "count": 322,
+            "count": 323,
             "matching": 81
           }
         },

@@ -1090,8 +1090,6 @@ void func_002723B0(u32 *param_1, int param_2, int p2);
 void func_002788F0(void);
 void func_00278A20(void);
 void func_00278CF0(void);
-void func_00279070(int param_1, int param_2, short *param_3, int param_4, int param_5, int param_6);
-void func_002790E0(int param_1, int param_2);
 void func_00279240(void);
 void func_0027A080(int param_1, u32 *param_2, int param_3, int param_4);
 int func_0027D6B0(u8 *param_1, int param_2);
@@ -1271,7 +1269,6 @@ void func_00381CA0(int param_1, int param_2, int param_3, int param_4, int param
 void func_00383360(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8);
 void func_00383880(int param_1, int param_2, int p2, int p3, int p4, int p5, int p6, int p7);
 void func_00383A80(int param_1, int param_2, int p2, int p3, int p4, int p5, int p6);
-void func_00383D80(u32 *param_1);
 void func_00383E00(int param_1);
 void func_003852A0(void);
 void func_00386520(int param_1);
@@ -2375,15 +2372,21 @@ void func_00247970(void)
 /* MISSING ['0x410ac0', '0x410ac4', '0x5b4d80', '0x5b4d84', '0x5b4d88', '0x5b4d90', '0x5b4d94', '0x5b4d98', '0x5b4de0', '0x5b4de4', '0x5b4fc0', '0x5b4fc4', '0x5b4fc8', '0x5b4fd0', '0x5b4fd4', '0x5b4fd8', '0x5b5020', '0x5b5024', '0x76ec60', '0x76ec64', '0x76ec68', '0x76ec6c', '0x76ec70', '0x76ec74', '0x76ec78', '0x76ec7c', '0x76ec80', '0x76ec84', '0x76ec88', '0x76ec8c', '0x76ec90', '0x76ec94', '0x76ec98', '0x76ec9c'] */
 
 /* 0x00271A10, 0x38 bytes. */
+
 void func_00271A10(int param_1, int param_2)
 {
-  if (param_2 < 0x27) {
-                    /* WARNING: Could not recover jumptable at 0x00271a34. Too many branches */
-                    /* WARNING: Treating indirect jump as call */
-    ((int (*)())((u8 *)PS2_PTR(((ps2ptr *)g_0043F9A0)[(int)param_2])))();
-    return;
-  }
-  return;
+    /* the jump table's cases each pick one record (0x0043F5E8-0x0043F990) */
+    static const u32 recs[0x27] = {
+        0x43F5E8, 0x43F600, 0x43F610, 0x43F630, 0x43F650, 0x43F670, 0x43F690, 0x43F6B8, 0x43F6D0, 0x43F6E0, 0x43F700, 0x43F720, 0x43F740, 0x43F760, 0x43F770, 0x43F780, 0x43F7A0, 0x43F7C0, 0x43F7D0, 0x43F7F0, 0x43F810, 0x43F830, 0x43F840, 0x43F850, 0x43F860, 0x43F870, 0x43F880, 0x43F890, 0x43F8A0, 0x43F8C0, 0x43F8E0, 0x43F900, 0x43F920, 0x43F940, 0x43F950, 0x43F960, 0x43F970, 0x43F980, 0x43F990
+    };
+    u8 *p = (u8 *)PS2_PTR(param_1);
+
+    if ((u32)param_2 < 0x27) {
+        *(u32 *)(p + 0x6C) = recs[param_2];
+        *(int *)(p + 0x70) = param_2;
+        *(u32 *)(p + 0xBC) = *(u32 *)(p + 0xBC) | 0x4000;
+        func_00271E70(p);
+    }
 }
 
 /* 0x00273B10, 0x1E4 bytes. */
@@ -2577,21 +2580,38 @@ void func_00278FC0(int param_1, u16 *param_2, int param_3, int p3, int p4)
   return;
 }
 
-/* 0x00279010, 0x60 bytes. */
-void func_00279010(int param_1, short *param_2, int param_3, int param_4, int param_5, int p5, int p6, int p7)
+/* 0x00279010, 0x60 bytes. Draws picture `i` of the menu's pack at pos (x, y), scaled (sx, sy). */
+void func_00279010(float sx, float sy, int i, short *pos, int alpha, int layer, int centred)
 {
-    float fStack_10;
-    float fStack_c;
-    u32 uStack_4;
-    u32 uStack_8;
+    float p[4];
 
-  
-  fStack_10 = (float)(int)*param_2;
-  fStack_c = (float)(int)param_2[1];
-  uStack_8 = 0;
-  uStack_4 = 0;
-  func_001ABB90((*(u32 *)(g_0076F3AC + 0x0)),param_1,(unsigned char *)(&fStack_10),param_3,(float *)PS2_PTR(param_5),param_4, param_1, p7);
-  return;
+    p[0] = (float)(int)pos[0];
+    p[1] = (float)(int)pos[1];
+    p[2] = 0;
+    p[3] = 0;
+    func_001ABB90(sx, sy, (unsigned char *)PS2_PTR((*(u32 *)(g_0076F3AC + 0x0))), i, p, alpha, layer, centred);
+}
+
+/* 0x00279070, 0x64 bytes. The same with a second picture index `j` (func_001ABF20). */
+void func_00279070(float sx, float sy, int i, int j, short *pos, int alpha, int centred, int layer)
+{
+    float p[4];
+
+    p[0] = (float)(int)pos[0];
+    p[1] = (float)(int)pos[1];
+    p[2] = 0;
+    p[3] = 0;
+    func_001ABF20(sx, sy, (unsigned char *)PS2_PTR((*(u32 *)(g_0076F3AC + 0x0))), i, j, p, alpha, layer, centred);
+}
+
+/* 0x002790E0, 0x5C bytes. The TEX0 of picture `i` of the menu's pack (buffer 0x1320 in field
+ * mode, else 0x1D00). */
+unsigned long long func_002790E0(int i, int layer)
+{
+    u8 *pack = (u8 *)PS2_PTR(*(u32 *)(g_0076F3AC + 0x0));
+
+    return func_00104E70(pack + *(int *)(pack + 8) * *(int *)(pack + 0x10 + i * 8),
+                         g_0045D1C8 == 1 ? 0x1320 : 0x1D00, 0x3FFC, layer);
 }
 
 /* MISSING ['0x76f790', '0x76f794', '0x76f798', '0x76f79c', '0x76f7a0', '0x76f7a4', '0x76f7a8', '0x76f7ac', '0x76f7b8'] */

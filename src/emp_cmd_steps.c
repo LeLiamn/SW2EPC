@@ -118,6 +118,34 @@ void func_00382690(int x, int y, int a, int w, int h, int b, int k)
         func_001ABE40(t, func_00382620(k), x, y, a, w, h, 0x80, b, 0);
 }
 
+/* 0x00383D80, 0x7C bytes. Moves a slide's time (+0x24) on by 1.2 up to its end (+0x2C); with
+ * bit 0 of +0 set it loops back to 0 past the end. */
+void func_00383D80(u8 *p)
+{
+    float *t = (float *)(p + 0x24), end = *(float *)(p + 0x2C);
+
+    if ((*(u32 *)p & 1) == 0) {
+        if (*t <= end)
+            *t = *t + 1.2f;
+    } else {
+        *t = *t + 1.2f;
+        if (end < *t)
+            *t = 0;
+    }
+}
+
+/* 0x00383AF0, 0x14 bytes. A width step of page `k` (bytes at 0x00459598). */
+int func_00383AF0(int k)
+{
+    return ((u8 *)PS2_PTR(0x00459598))[k];
+}
+
+/* 0x00383B10, 0x14 bytes. The number of text lines of page `k` (bytes at 0x004595A8). */
+int func_00383B10(int k)
+{
+    return ((u8 *)PS2_PTR(0x004595A8))[k];
+}
+
 /* 0x00383B30, 0x7C bytes. */
 int func_00383B30(int k)
 {

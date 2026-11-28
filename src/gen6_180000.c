@@ -546,8 +546,8 @@ void func_002CBE60(u8 *param_1, int param_2, int param_3, int param_4, int param
     unsigned long long uVar2;
 
     uVar2 = (param_4 & 0xFF) << 0x10 | param_2 & 0xFF | (param_3 & 0xFF) << 8;
-    uVar1 = (param_5 & 0xFF) << 0x18 | uVar2 | 0x3F80000000000000;
-    uVar2 = (param_6 & 0xFF) << 0x18 | uVar2 | 0x3F80000000000000;
+    uVar1 = (unsigned long long)(param_5 & 0xFF) << 0x18 | uVar2 | 0x3F80000000000000;
+    uVar2 = (unsigned long long)(param_6 & 0xFF) << 0x18 | uVar2 | 0x3F80000000000000;
     *(unsigned long long *)(param_1 + 0x20) = uVar1;
     *(unsigned long long *)(param_1 + 0x38) = uVar1;
     *(unsigned long long *)(param_1 + 0x50) = uVar2;

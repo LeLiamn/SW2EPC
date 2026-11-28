@@ -262,3 +262,16 @@ file, and no matching function changed):
   Another PS2 thread (the movie player waiting in `sceGsSyncV`) wakes the run() thread and ends
   itself. `WaitSema` and `SleepThread` check the runtime's `stop_requested()`, so a run() thread
   waiting there leaves too.
+
+## The main menu and the way into Empire mode (2026-11-28)
+
+- **Reached:** after the title, Start opens the main menu: five entries turning on a closed
+  Bezier path (13 control points at `0x0043FA40`), the scrolling band of warriors, the glow of the
+  selected entry. Choosing Empire Mode leads to the scenario selection screen with its
+  explanation window. Scripted with `--opt sw2e.skip_movies=true --opt
+  "sw2e.input=500:left,560:cross,950:start,1150:down,1250:up,1400:cross"`.
+- **Generated functions with a switch read as a call:** Ghidra turned three jump tables into
+  calls through the table (`func_00383BB0`, `func_0038E8F0`, `func_00271A10`), which crashed on
+  the PC. They are now written from the tables. No other generated function has that pattern.
+- **MWCC note:** a macro parameter named `f` is substituted inside a float literal such as
+  `16.0f` in the macro body; name macro parameters otherwise.

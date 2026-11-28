@@ -145,7 +145,6 @@ int func_00247A20();
 int func_00249D80();
 int func_002540B0();
 int func_00274550();
-int func_002754A0();
 int func_002A6910();
 int func_002AFF50();
 int func_002E6A50();
@@ -154,7 +153,6 @@ int func_0022CD40();
 int func_0022CD70();
 int func_002456C0();
 int func_00245ED0();
-int func_002790E0();
 
 /* 0x00203E40, 0x148 bytes. */
 void func_00203E40(int param_1)
