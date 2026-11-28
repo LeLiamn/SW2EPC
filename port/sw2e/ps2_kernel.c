@@ -5,9 +5,10 @@
  *
  * Semaphores map to platform events (counting, like the PS2's), threads to platform threads
  * (priority 1 = highest, as on the PS2; UPP_THREADS_PS2 keeps one thread running at a time).
- * Thread ids: 0 is the thread running run() (the game's main thread), as in UPP's numbering.
- * A PS2 thread is created dormant and started by StartThread, so the PS2 ids given out here map
- * to the platform ids of the started threads.
+ * Thread ids: on the PS2, 0 means "the calling thread" (TH_SELF) and the main thread has an id
+ * of its own. Here the main thread (the one running run(), platform id 0) is PS2 thread 1, and
+ * the threads the game creates follow. A PS2 thread is created dormant and started by
+ * StartThread, so the PS2 ids given out here map to the platform ids of the started threads.
  * DMA end handlers are not interrupts on the PC: the port calls them where the transfer ends.
  */
 #include <string.h>
@@ -35,9 +36,9 @@ typedef struct {
 } ThreadParam;
 
 #define MAX_THREADS 32
-/* PS2 id -> its entry, priority and platform id (-1 while dormant); 0 = the run() thread */
-static struct { void (*entry)(void *); int priority; int id; } g_threads[MAX_THREADS] = { { 0, 0, 0 } };
-static int g_nthreads = 1;
+/* PS2 id -> its entry, priority and platform id (-1 while dormant); 1 = the run() thread */
+static struct { void (*entry)(void *); int priority; int id; } g_threads[MAX_THREADS] = { { 0, 0, -1 }, { 0, 1, 0 } };
+static int g_nthreads = 2;
 
 static int plat_id(int thread)
 {
@@ -135,7 +136,7 @@ int GetThreadId(void)
     for (i = 1; i < g_nthreads; i++)
         if (g_threads[i].id == self)
             return i;
-    return 0;
+    return 1;
 }
 
 int ChangeThreadPriority(int thread, int priority)

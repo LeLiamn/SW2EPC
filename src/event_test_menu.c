@@ -1059,7 +1059,6 @@ typedef struct { u8 v[0x9D]; } Bytes157;
 extern Bytes157 g_0041C180;
 
 int func_0017DDA0(void);
-void func_0017D8E0(int k);
 void func_0017DF10(void);
 
 /* 0x003B7090, 0xC4 bytes. Draws the officer marking page. */

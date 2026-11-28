@@ -12,6 +12,7 @@
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
+typedef unsigned long long u64;
 
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -30,12 +31,6 @@ extern int g_0045D2D4;   /* (small data) */
 extern int g_0045D2D8;   /* (small data) */
 
 int func_0017DCE0();
-int func_0017DD60();
-int func_0017DD80();
-int func_0017DDA0();
-int func_0017DE60();
-int func_0017DF10();
-int func_0017DF30();
 
 /* 0x00178AC0, 0x1F4 bytes. */
 void func_00178AC0(u8 *param_1)
@@ -152,6 +147,186 @@ int func_0017D860(int param_1)
         pbVar2 = pbVar2 + 1;
     } while (uVar1 < 0x15);
     return 0x4F;
+}
+
+/* ---- playing a movie from the game (0x0017D590-0x0017DDC0) ---- */
+
+extern int g_0045D2CC;                   /* (small data) 1 for the movies 0x49, 0x4A, 0x4D */
+extern volatile int g_0045D1AC;          /* (small data) 1: flip at vblank (system.c) */
+extern int g_0045D1C8;                   /* (small data) the display mode */
+extern int g_0045D2E0;                   /* (small data) the game's frame buffer index, kept */
+extern ps2ptr g_0045D2DC;                /* (small data) u32 *: the movie's packet cursor */
+extern u32 g_0056CCB8;                   /* the text state's style */
+extern ps2ptr g_0056CCA0;                /* the text state's glyph drawer (a code address) */
+extern u32 g_0050046C;                   /* the movies' container: its first sector */
+extern u32 g_00500484, g_00500488;       /* its header and its index (offset, size per entry) */
+#define SP_FRAME (*(int *)PS2_PTR(0x70000150))
+int func_00116E20(u8 *data, int entry, int *entries, int timed, int (*stop)(void),
+                  void (*on_frame)(int frame), int no_audio);
+void func_0017CCE0(void);
+void func_0017D6C0(int frame);
+int func_001265F0(int a, int b);
+
+/* 0x0017D590, 0xCC bytes. The movie's packet header: a DMA "cnt" tag of 7 quadwords, then six A+D
+ * writes (TEXFLUSH, TEXA, TEX1, CLAMP?, ALPHA 0x44, TEST 0x4000D). The cursor after it. */
+u32 *func_0017D590(u32 *p)
+{
+    u64 *q = (u64 *)(p + 4);
+
+    p[0] = 0x10000007;
+    p[1] = 0;
+    p[2] = 0x13000000;
+    p[3] = 0x51000007;
+    q[0] = 0x1000000000008006ULL;
+    q[1] = 0xE;
+    q[2] = 0;
+    q[3] = 0x3F;
+    q[4] = 0x8000008001ULL;
+    q[5] = 0x3B;
+    q[6] = 0x60;
+    q[7] = 0x14;
+    q[8] = 0;
+    q[9] = 8;
+    q[10] = 0x8000000044ULL;
+    q[11] = 0x42;
+    q[12] = 0x4000D;
+    q[13] = 0x47;
+    return p + 0x20;
+}
+
+/* 0x0017D8A0, 0x3C bytes. Whether movie `k` has an entry (0-0x4E). */
+int func_0017D8A0(int k)
+{
+    k = func_0017D860(k);
+
+    return k >= 0 && k <= 0x4E;
+}
+
+/* 0x0017DF10, 0x1C bytes. */
+void func_0017DF10(void)
+{
+    func_0017DEA0(0xF);
+}
+
+/* 0x0017DD60, 0x20 bytes. Whether the music stream is still busy. */
+int func_0017DD60(void)
+{
+    return func_00115430() != 0;
+}
+
+/* 0x0017DD80, 0x20 bytes. Whether the sound streams are still busy. */
+int func_0017DD80(void)
+{
+    return func_001154C0(0) != 0;
+}
+
+/* 0x0017DDA0, 0x34 bytes. Whether a sound stream is still busy. */
+int func_0017DDA0(void)
+{
+    return func_0017DD80() != 0 || func_0017DD60() != 0;
+}
+
+/* 0x0017D8E0, 0x2D4 bytes. Plays movie `k` (0x47-0x4E) of LINKDATA.CNS: the game's display and
+ * streams are stopped, the movie is played with its own text drawer (subtitles) and per-frame
+ * callback, then the game's display comes back. 0x48 cannot be skipped (no stop test); the
+ * others but 0x4A test the pads. Non-zero when it was played to the end (or may be counted so). */
+int func_0017D8E0(int k)
+{
+    int done = 0, timed, style, e;
+    u32 entry[2];
+
+    if (func_0017D8A0(k) == 0)
+        return 0;
+    func_0017DF10();
+    g_0045D2CC = k == 0x49 || k == 0x4A || k == 0x4D;
+    func_003A5290(k);
+    func_001014D0(0);
+    g_0045D1AC = 0;
+    func_00101470(0);
+    func_001020E0();
+    func_001020E0();
+    func_001061C0();
+    g_0045D2E0 = SP_FRAME;
+    g_0045D2DC = PS2_ADDR(func_0017D590(func_001014E0(SP_FRAME)));
+    style = g_0056CCB8;
+    g_0056CCA0 = PS2_CODE(func_0017CCE0);
+    g_0056CCB8 = 5;
+    func_001E96F0(k);
+    func_00143FB0();
+    while (func_0017DDA0() != 0)
+        func_00106880();
+    func_00116FB0();
+    switch (k) {
+    case 0x47:
+    case 0x4B:
+    case 0x4C:
+    case 0x4D:
+    case 0x4E:
+        done = 1;
+        /* fall through */
+    default:
+        timed = func_00114DB0() == 3;
+        break;
+    case 0x48:
+    case 0x4A:
+        timed = 0;
+        done = 1;
+        break;
+    }
+    e = func_0017D860(k);
+    entry[0] = g_00500484 == 0 ? 0 : ((u32 *)PS2_PTR(g_00500488))[e * 2];
+    entry[1] = func_00102680(2, e);
+    done = func_00116E20((u8 *)(sw2e_uptr)g_0050046C, 0, (int *)entry, timed,
+                         k == 0x48 ? 0 : (int (*)(void))func_0017D7B0, func_0017D6C0, done);
+    func_001265F0(0, 0);
+    SP_FRAME = g_0045D2E0;
+    g_0056CCB8 = style;
+    PS2_SETP(0x70000158, func_0017D590(func_001014E0(SP_FRAME)));
+    func_001061C0();
+    func_00101470(g_0045D1C8);
+    func_001020E0();
+    func_001020E0();
+    func_001E97D0();
+    func_00143F50();
+    func_001020E0();
+    func_001038D0();
+    g_0045D1AC = 1;
+    func_001014D0(1);
+    return done;
+}
+
+extern u32 g_00500464, g_00500474, g_00500478;   /* the music container: first sector, header, index */
+int func_0017E0A0(void);
+
+/* 0x0017DD50, 0x8 bytes. The playing music's mode (1: once). */
+u8 func_0017DD50(void)
+{
+    return *(u8 *)&g_0045D2D4;
+}
+
+/* 0x0017DE60, 0xC bytes. Asks for music `k` in mode `m` once the current one is over. */
+void func_0017DE60(int k, int m)
+{
+    *(u8 *)&g_0045D2D0 = (u8)k;
+    *(u8 *)&g_0045D2D4 = (u8)m;
+}
+
+/* 0x0017DF30, 0xD4 bytes. Plays music `k` of LINKDATA.ANS (mode `m`, 1: once, else looped), or
+ * asks for it when a stream is still busy (unless it is the same music in the same mode). */
+void func_0017DF30(int k, int m)
+{
+    if (func_0017DDA0() == 0) {
+        u32 offset = g_00500474 == 0 ? 0 : ((u32 *)PS2_PTR(g_00500478))[k * 2];
+
+        func_00115320(g_00500464, offset, -((m & 0xFF) == 1));
+        *(u8 *)&g_0045D2D8 = (u8)k;
+        *(u8 *)&g_0045D2D4 = (u8)m;
+    } else if (k == func_0017E0A0()) {
+        if (func_0017DD50() != (m & 0xFF))
+            func_0017DE60(k, m);
+    } else {
+        func_0017DE60(k, m);
+    }
 }
 
 /* 0x0017DBC0, 0x3C bytes. */

@@ -87,7 +87,6 @@ extern u32 g_7000015C;   /* (scratchpad) */
 int func_0011EB80();
 int func_001204B0();
 int func_00120928();
-int func_0017D8E0();
 int func_0021A630();
 int func_002C7310();
 int func_002F7D90();

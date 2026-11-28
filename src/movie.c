@@ -86,14 +86,15 @@ extern struct {
     int height2;
     u8 c, d, e, f;           /* 0x00400C94 */
     float scale;             /* 0x00400C98 */
-    void (*leave)(void);     /* 0x00400C9C */
-    void (*leave2)(void);
-    void (*on_header)(u32 *header);
-    int (*stop)(void);
-    void (*on_frame)(int frame);
-    void (*on_vblank)(int field);
-    void *(*alloc)(int align, u32 size);
-    void (*free)(void *data);
+    /* the callbacks, as code addresses (the player calls them through PS2_FUNC on the PC) */
+    ps2ptr leave;            /* 0x00400C9C void (void) */
+    ps2ptr leave2;           /* void (void) */
+    ps2ptr on_header;        /* void (u32 *header) */
+    ps2ptr stop;             /* int (void) */
+    ps2ptr on_frame;         /* void (int frame) */
+    ps2ptr on_vblank;        /* void (int field) */
+    ps2ptr alloc;            /* void *(int align, u32 size) */
+    ps2ptr free;             /* void (void *data) */
     int g;                   /* 0x00400CBC */
     int h;
     int entry;               /* 0x00400CC4 */
@@ -351,14 +352,14 @@ void func_00116C70(int entry, int both)
     g_00400C78.e = 2;
     g_00400C78.f = 2;
     g_00400C78.scale = 1.0f;
-    g_00400C78.leave = func_00116960;
-    g_00400C78.leave2 = func_001169C0;
-    g_00400C78.on_header = func_00116A00;
-    g_00400C78.stop = func_00116AC0;
-    g_00400C78.on_frame = func_00116930;
-    g_00400C78.on_vblank = func_00116850;
-    g_00400C78.alloc = (void * (*)(int,  u32))(func_00102DB0);
-    g_00400C78.free = (void (*)(void *))(func_00102EC0);
+    g_00400C78.leave = PS2_CODE(func_00116960);
+    g_00400C78.leave2 = PS2_CODE(func_001169C0);
+    g_00400C78.on_header = PS2_CODE(func_00116A00);
+    g_00400C78.stop = PS2_CODE(func_00116AC0);
+    g_00400C78.on_frame = PS2_CODE(func_00116930);
+    g_00400C78.on_vblank = PS2_CODE(func_00116850);
+    g_00400C78.alloc = PS2_CODE(func_00102DB0);
+    g_00400C78.free = PS2_CODE(func_00102EC0);
     g_00400C78.g = 0;
     g_00400C78.entry = entry;
     if (both == 0)

@@ -12,6 +12,7 @@
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
+typedef unsigned long long u64;
 
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -115,7 +116,7 @@ extern u8 g_0074B808[0x4];
 extern u8 g_0074B818[0x1C];
 extern u8 g_0075294C[0x4];
 extern u8 g_00753190[0x10];
-extern u8 g_0076F3A0[0x10];
+extern u8 g_0076F3A0[0x28];
 extern u8 g_0076F3AC[0x2C];
 extern u8 g_0076F3D4[0xC];
 extern u8 g_0076F634[0x4];
@@ -181,8 +182,6 @@ void *func_001BE630();
 void *func_001BE680();
 void *func_001BE6D0();
 void func_001E01D0(float, int);
-int func_001E96D0();
-int func_001E96E0();
 int func_001E9980();
 int func_001EA220();
 int func_001EE9C0();
@@ -608,13 +607,25 @@ void func_001E1680(int param_1, int param_2)
     } while (iVar7 < 4);
 }
 
+/* 0x001E96D0, 0x8 bytes. Returns its argument (an empty step). */
+int func_001E96D0(int a)
+{
+    return a;
+}
+
+/* 0x001E96E0, 0x8 bytes. The same. */
+int func_001E96E0(int a)
+{
+    return a;
+}
+
 /* 0x001E96F0, 0xDC bytes. */
 void func_001E96F0(int param_1)
 {
     int iVar1;
 
-    func_001E96D0();
-    func_001E96E0();
+    func_001E96D0(param_1);
+    func_001E96E0(param_1);
     if (param_1 < 0x47) {
         if (*(u8 *)g_00669DB0 >> 6 == 0) {
             g_0045D400 = 0;
@@ -2179,6 +2190,98 @@ void func_00278500(void)
     else {
         *(float *)(g_0076F634) = *(float *)(g_0076F634) - 0.4f;
     }
+}
+
+/* 0x002788F0, 0xD0 bytes. The title's background picture, once: the packed data (+0xC) is
+ * unpacked, a picture (IPU, 0x24 bytes) set up for GS buffer 0x1D00 from the header (+8), and the
+ * title's state cleared. */
+void func_002788F0(void)
+{
+    u8 *s = g_0076F3A0;
+    u8 *old, *pic;
+
+    if (*(u32 *)s != 0)
+        return;
+    func_00102960(1);
+    old = (u8 *)PS2_PTR(*(u32 *)(s + 0xC));
+    *(u32 *)(s + 0xC) = PS2_ADDR(func_00279FB0((int *)old));
+    func_00103000(0);
+    func_00102EC0(old);
+    func_00103000(1);
+    pic = func_00102DB0(0x40, 0x24);
+    *(u32 *)(s + 4) = PS2_ADDR(pic);
+    func_00143DA0(pic, (u8 *)PS2_PTR(*(u32 *)(s + 8)), 0x1D00);
+    *(u16 *)(s + 0x10) = 0;
+    *(u32 *)s = 1;
+    *(u16 *)(s + 0x12) = 0;
+    *(u16 *)(s + 0x14) = 0;
+    *(u16 *)(s + 0x16) = 0;
+    *(u16 *)(s + 0x18) = 0;
+    *(u16 *)(s + 0x1A) = 0;
+    *(u16 *)(s + 0x1C) = 0;
+    *(u16 *)(s + 0x1E) = 0;
+    s[0x22] = 0;
+    s[0x23] = 0;
+    s[0x20] = 0;
+    s[0x21] = 0;
+    s[0x24] = 0;
+    s[0x25] = 0;
+    s[0x26] = 0;
+    s[0x27] = 0;
+}
+
+/* 0x00278CF0, 0x2D0 bytes. Draws the title's background picture: every other frame (unless
+ * stopped, +0x26) the next picture of its sequence (+0x27, the header's count at +0xC), placed by
+ * the layout at +0x10 (func_001AE550: position, size, alpha) as a 640 x 480 sprite scaled to the
+ * display, from GS buffer 0x1D00. */
+void func_00278CF0(void)
+{
+    u8 *s = g_0076F3A0;
+    u8 *pic = (u8 *)PS2_PTR(*(u32 *)(s + 4));
+    u8 *hdr = (u8 *)PS2_PTR(*(u32 *)(pic + 8));
+    short r[4];
+    u8 alpha;
+    u8 *p;
+    int y0, y1, h;
+
+    if (s[0x26] == 0 && (func_001020C0() & 1) == 0)
+        s[0x27] = (u8)((s[0x27] + 1) % *(int *)(hdr + 0xC));
+    func_00143CC0(pic, s[0x27]);
+    func_001AE550(1.0f, s + 0x10, r, &alpha, 1);
+    p = func_00105860(func_00106CD0(0x1D00, 0, 0, 0, *(u16 *)(hdr + 8), *(u16 *)(hdr + 10)), 0);
+    y0 = r[1] * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    h = r[3] * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    y1 = h + y0;
+    *(u64 *)(p + 0x30) = (u64)(long long)(r[0] * 0x10 + 0x7000)
+                       | (u64)(long long)((y0 * 0x10 - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16
+                       | 0xFFFE00000000ULL;
+    *(u64 *)(p + 0x40) = (u64)(long long)((r[2] + r[0]) * 0x10 + 0x7000)
+                       | (u64)(long long)((y1 * 0x10 - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16
+                       | 0xFFFE00000000ULL;
+    *(u64 *)(p + 0x20) = (u64)alpha << 24 | 0x3F80000000808080ULL;
+    *(u64 *)(p + 0x28) = 0x80008;
+    *(u64 *)(p + 0x38) = (u64)(long long)(int)(*(u16 *)(hdr + 8) << 4 | 8)
+                       | (u64)(long long)(int)(*(u16 *)(hdr + 10) << 4 | 8) << 16;
+    func_001059B0(p);
+}
+
+float vu0_sin(float a);                  /* stand-in for VU0 micro 0x00 */
+
+/* 0x00279140, 0xFC bytes. "Press start": the glow (picture 2) pulsing once a second (50 frames)
+ * around alpha 0x60, then the text (picture 1) at 0x80, at (x, y) w x h. */
+void func_00279140(u16 x, u16 y, int unused, u16 w, u16 h, int p4)
+{
+    u16 r[4];
+    float s;
+
+    (void)unused;
+    r[0] = x;
+    r[1] = y;
+    r[2] = w;
+    r[3] = h;
+    s = vu0_sin((float)(u32)(func_001020C0() % 0x32) * 6.2831855f / 50.0f - 3.1415927f);
+    func_00278FC0(2, r, (int)(s * 32.0f) + 0x60, 0, p4);
+    func_00278FC0(1, r, 0x80, 0, p4);
 }
 
 /* 0x002789C0, 0x54 bytes. */

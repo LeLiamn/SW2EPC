@@ -94,7 +94,6 @@ extern int g_0045D290;                    /* phase */
 
 void func_002D8060(int value);
 int func_002DAEE0(void);
-void func_0017D8E0(int cue);
 void func_002DA2C0(void);
 void func_0017DE50(void);
 void func_001023B0(int value);

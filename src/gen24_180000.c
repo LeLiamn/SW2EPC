@@ -763,7 +763,6 @@ void *func_0014F810();
 int func_00174A40(float r, u8 *a, u8 *b);
 int func_0017AA80();
 int func_0017DC00();
-int func_0017DF10();
 int func_0017E110();
 int func_0017E600();
 int func_00181020();

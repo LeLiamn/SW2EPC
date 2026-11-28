@@ -800,7 +800,6 @@ int func_00174A40(float r, u8 *a, u8 *b);
 int func_0017AA80();
 int func_0017AC50();
 int func_0017DC00();
-int func_0017DF10();
 int func_0017E110();
 int func_0017E600();
 int func_00181020();
@@ -2984,7 +2983,6 @@ enum {
 };
 #define SV_FMT1 ((const char *)PS2_PTR(0x4426B0))   /* "%s" */
 #define SV_FMT2 ((const char *)PS2_PTR(0x4427C8))   /* "%s\n%s" */
-int func_002EFBB0();
 int func_002D9010();
 extern u8 g_0076F615[];
 

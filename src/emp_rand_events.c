@@ -46,7 +46,6 @@ extern Ints10 g_00415090;
 
 void func_00228180(void);
 int func_0017E0A0(void);
-void func_0017D8E0(int a);
 void func_00334670(int k);
 int func_00330650(int k);
 void func_00331720(int k);

@@ -3919,6 +3919,12 @@ void func_002E6570(void)
     g_0045D2C0 = *(u32 *)g_007A05AC;
 }
 
+/* 0x002EFBB0, 0x8 bytes. Always 1 (a check the EU release does not make?). */
+int func_002EFBB0(void)
+{
+    return 1;
+}
+
 /* 0x002EFBC0, 0x78 bytes. */
 int func_002EFBC0(void)
 {

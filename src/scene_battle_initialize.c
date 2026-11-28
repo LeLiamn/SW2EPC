@@ -752,7 +752,6 @@ void func_002E65D0(void);
 void func_0022ECD0(int value);
 void func_00218E80(void);
 void func_00179700(int player);
-void func_00279140(int a, int b, int c, int d, int e, int f);
 void func_00216B40(void);
 void func_0022E150(void);
 void func_001EC900(u8 *soldier, int a, int b);

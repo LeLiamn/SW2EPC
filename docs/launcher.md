@@ -1485,6 +1485,36 @@ polling `vsync()`'s answer.
 **Next on this side:** the opening movies, with the movie player decompiled and an MPEG-2 decoder
 in place of the IPU. Then the title screen, and its trace for your step 3.
 
+## This project: the title screen (2026-11-28)
+
+**SW2E reaches its title screen on the PC.** The logo, "PRESS START BUTTON" and the copyright line
+are drawn by your reference renderer. The animated background behind the logo is an IPU picture,
+black until SW2EPC's MPEG decoder exists (next on this side, together with the movie player).
+The opening movies are skipped for now: the player is a stub, so each movie lasts no time.
+
+**The title-screen trace you asked for:**
+
+```sh
+sw2epc.exe --disc <image> --games <UPP>/games --data-dir <dir> --headless --frames 1150     --opt debug.gs_trace=true --opt display.renderer=software     --opt "sw2e.input=500:left,560:cross,700:cross,900:cross"
+```
+
+The scripted input answers the memory card message ("Begin game?" YES). The title shows from about
+frame 800. The run currently stops near frame 1150 at a function not decompiled yet (the idle
+demo), so `--frames 1150` is about the limit for now. Summary of that run: 1,019 ticks, 252,726
+packets, 8.2 million quadwords, 203,705 primitives. Textures:
+- `PSMT4` 256 x 128, 512 x 256 and 512 x 32 with `PSMCT32` CSM1 palettes (the fonts, the logo
+  parts);
+- `PSMT8` 512 x 256 (palette);
+- `PSMCT32` 256 x 256;
+- the output pass's 512 x 512 read-back.
+
+Nothing new for the renderer beyond what the message screen used. The title only adds formats and
+more sprites.
+
+**Also fixed on this side since the last note:** the movie player's parameter block held function
+pointers (code addresses now), and the main thread had PS2 thread id 0. That is the PS2's "the
+calling thread", so a `WakeupThread` meant for it woke the caller instead (it is 1 now).
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -1570,3 +1600,4 @@ in place of the IPU. Then the title screen, and its trace for your step 3.
   pointers into the GS stream); vblank handlers gated on the SW2EPC side; scripted input.
 - 2026-11-28: this project answered the non-GIF packet question (the layer lists, fixed; a clean
   900-frame trace checked) and noted the stop while waiting on a semaphore.
+- 2026-11-28: this project reached the title screen; how to record its trace.

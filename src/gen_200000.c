@@ -146,7 +146,6 @@ int func_00249D80();
 int func_002540B0();
 int func_00274550();
 int func_002754A0();
-int func_00278CF0();
 int func_002A6910();
 int func_002AFF50();
 int func_002E6A50();
@@ -2780,6 +2779,12 @@ void func_00277B90(void)
     *(u16 *)(g_0076F588) = *(u16 *)(g_0043FCE8);
     *(u8 *)(g_0076F588 + 0x12) = 0xC;
     *(u16 *)(g_0076F588 + 0x8) = *(u16 *)(g_0043FCE8);
+}
+
+/* 0x002782C0, 0xC bytes. The title's step (+0 of 0x0076F3D4). */
+u8 func_002782C0(void)
+{
+    return *(u8 *)g_0076F3D4;
 }
 
 /* 0x002782D0, 0x28 bytes. */

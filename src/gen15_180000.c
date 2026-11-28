@@ -53,7 +53,6 @@ extern int g_0045D810;   /* (small data) */
 
 int func_001204B0();
 int func_002284E0();
-int func_00279140();
 int func_0029C800();
 int func_002A85F0();
 int func_002C7310();
