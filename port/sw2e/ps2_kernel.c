@@ -65,11 +65,15 @@ static int stopping(void)
         && P->stop_requested && P->stop_requested();
 }
 
-/* Waits on the semaphore, leaving (sw2e_quit) when the run ends meanwhile. */
+/* Waits on the semaphore, leaving (sw2e_quit) when the run is ending: checked first, since the
+ * game's frame semaphores stay signalled (their handlers run from the DMA ends), and while it
+ * waits. */
 int WaitSema(int sema)
 {
     int r;
 
+    if (stopping())
+        sw2e_quit();
     sw2e_irq_waiting();
     while ((r = P->event_wait(sema, 20000)) == 0)
         if (stopping()) {
