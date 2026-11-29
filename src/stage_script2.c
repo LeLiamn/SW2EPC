@@ -61,17 +61,18 @@ void func_002BE020(const u8 *a, int b)
 }
 
 /* 0x002BE050, 0x24 bytes, matching. */
-void func_002BE050(int a)
+void func_002BE050(u8 *a)
 {
-    func_002BC680(g_007994B0, (int *)PS2_PTR(a));
+    func_002BC680(g_007994B0, (int *)a);
 }
 
-/* 0x002BE080, 0x60 bytes. */
-int func_002BE080(int a, int b)
+/* 0x002BE080, 0x60 bytes. Map object kind handler (apply, called through the kind table with
+ * unit `u`): whether 0x002BC770 lets it through, then 0x002BC880. */
+int func_002BE080(u8 *u, int b)
 {
-    if (func_002BC770((unsigned char *)PS2_PTR(a), b, 1, 5) == 0)
+    if (func_002BC770(u, b, 1, 5) == 0)
         return 0;
-    return func_002BC880(PS2_ADDR(g_007994B0), a, b);
+    return func_002BC880(PS2_ADDR(g_007994B0), PS2_ADDR(u), b);
 }
 
 /* 0x002BE0E0, 0x24 bytes, matching. */
@@ -87,17 +88,17 @@ void func_002BE110(const u8 *a, int b)
 }
 
 /* 0x002BE140, 0x24 bytes, matching. */
-void func_002BE140(int a)
+void func_002BE140(u8 *a)
 {
-    func_002BC680(g_00799480, (int *)PS2_PTR(a));
+    func_002BC680(g_00799480, (int *)a);
 }
 
 /* 0x002BE170, 0x60 bytes. */
-int func_002BE170(int a, int b)
+int func_002BE170(u8 *a, int b)
 {
-    if (func_002BC770((unsigned char *)PS2_PTR(a), b, 2, 6) == 0)
+    if (func_002BC770(a, b, 2, 6) == 0)
         return 0;
-    return func_002BC880(PS2_ADDR(g_00799480), a, b);
+    return func_002BC880(PS2_ADDR(g_00799480), PS2_ADDR(a), b);
 }
 
 /* 0x002BE1D0, 0x24 bytes, matching. */
@@ -113,17 +114,17 @@ void func_002BE200(const u8 *a, int b)
 }
 
 /* 0x002BE230, 0x24 bytes, matching. */
-void func_002BE230(int a)
+void func_002BE230(u8 *a)
 {
-    func_002BC680(g_00799450, (int *)PS2_PTR(a));
+    func_002BC680(g_00799450, (int *)a);
 }
 
 /* 0x002BE260, 0x60 bytes. */
-int func_002BE260(int a, int b)
+int func_002BE260(u8 *a, int b)
 {
-    if (func_002BC770((unsigned char *)PS2_PTR(a), b, 4, 7) == 0)
+    if (func_002BC770(a, b, 4, 7) == 0)
         return 0;
-    return func_002BC880(PS2_ADDR(g_00799450), a, b);
+    return func_002BC880(PS2_ADDR(g_00799450), PS2_ADDR(a), b);
 }
 
 /* 0x002BEEE0, 0x24 bytes, matching. */
@@ -139,17 +140,17 @@ void func_002BEF10(const u8 *a, int b)
 }
 
 /* 0x002BEF40, 0x24 bytes, matching. */
-void func_002BEF40(int a)
+void func_002BEF40(u8 *a)
 {
-    func_002BC680(g_007993E0, (int *)PS2_PTR(a));
+    func_002BC680(g_007993E0, (int *)a);
 }
 
 /* 0x002BEF70, 0x60 bytes. */
-int func_002BEF70(int a, int b)
+int func_002BEF70(u8 *a, int b)
 {
-    if (func_002BC770((unsigned char *)PS2_PTR(a), b, 11, 9) == 0)
+    if (func_002BC770(a, b, 11, 9) == 0)
         return 0;
-    return func_002BC880(PS2_ADDR(g_007993E0), a, b);
+    return func_002BC880(PS2_ADDR(g_007993E0), PS2_ADDR(a), b);
 }
 
 /* 0x002B9D70, 0x44 bytes. */

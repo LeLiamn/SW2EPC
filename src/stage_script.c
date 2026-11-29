@@ -75,7 +75,7 @@ void func_002C1450(int a, int b)
 }
 
 /* 0x002C14D0, 0x68 bytes. */
-int func_002C14D0(int a, int b, char s)
+int func_002C14D0(int a, u8 *b, char s)
 {
     u8 v;
 
@@ -85,7 +85,7 @@ int func_002C14D0(int a, int b, char s)
         v = 1;
     else
         v = 0;
-    func_002C1690(a, (unsigned char *)PS2_PTR(b), v ^ 1);
+    func_002C1690(a, b, v ^ 1);
     return 1;
 }
 
@@ -108,15 +108,15 @@ void func_002C19E0(u8 *o, u8 *q)
 }
 
 /* 0x002C1A00, 0x24 bytes, matching. */
-void func_002C1A00(int a)
+void func_002C1A00(u8 *a)
 {
-    func_002BCC00(g_004122D0, a);
+    func_002BCC00(g_004122D0, PS2_ADDR(a));
 }
 
 /* 0x002C1A30, 0x2C bytes, matching. */
-int func_002C1A30(int a, int b)
+int func_002C1A30(u8 *a, int b)
 {
-    return func_002BCFA0(g_004122D0, a, b);
+    return func_002BCFA0(g_004122D0, PS2_ADDR(a), b);
 }
 
 /* 0x002C1B90, 0x20 bytes. */
@@ -132,9 +132,9 @@ u8 func_002C1BB0(u8 *o, u8 *q)
 }
 
 /* 0x002C1BE0, 0x24 bytes, matching. */
-void func_002C1BE0(int a, int b, u8 c)
+void func_002C1BE0(int a, u8 *b, u8 c)
 {
-    func_002BD730(g_004122D0, (unsigned char *)PS2_PTR(b), c);
+    func_002BD730(g_004122D0, b, c);
 }
 
 /* 0x002C1C10, 0x68 bytes. Resets the parts of stage unit `*u`. */
@@ -173,12 +173,12 @@ void func_002C1E80(void)
 }
 
 /* 0x002C2080, 0x74 bytes. */
-int func_002C2080(int u, char s)
+int func_002C2080(u8 *u, char s)
 {
     if (s == 1 || s == 3)
         return 1;
     if (s == 2 || s == 0)
-        return func_0027E990(0x12, (unsigned char *)PS2_PTR(u), s) != 0;
+        return func_0027E990(0x12, u, s) != 0;
     return 0;
 }
 
@@ -255,17 +255,17 @@ void func_002C2A90(u8 *o, u8 *q)
 }
 
 /* 0x002C2AB0, 0x24 bytes, matching. */
-void func_002C2AB0(int a)
+void func_002C2AB0(u8 *a)
 {
-    func_002BCC00(g_004123A0, a);
+    func_002BCC00(g_004123A0, PS2_ADDR(a));
 }
 
 /* 0x002C2AE0, 0x60 bytes. */
-int func_002C2AE0(int a, int b)
+int func_002C2AE0(u8 *a, int b)
 {
-    if (func_002BCFA0(g_004123A0, a, b) == 0)
+    if (func_002BCFA0(g_004123A0, PS2_ADDR(a), b) == 0)
         return 0;
-    return func_002C3560((unsigned char *)PS2_PTR(a), b);
+    return func_002C3560(a, b);
 }
 
 /* 0x002C3320, 0x6C bytes. */

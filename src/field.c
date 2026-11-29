@@ -1387,6 +1387,117 @@ void func_00191450(u8 *grid, u8 *r)
     }
 }
 
+/* 0x001914F0, 0x78 bytes. Grid `grid` gets rectangle `b` when cell `c` is in rectangle `a`, or
+ * `a` when it is in `b`; whether either. */
+int func_001914F0(u8 *grid, u8 *a, u8 *b, u8 *c)
+{
+    if (func_00191330(a, c) != 0) {
+        func_001913B0(grid, b);
+        return 1;
+    }
+    if (func_00191330(b, c) != 0) {
+        func_001913B0(grid, a);
+        return 1;
+    }
+    return 0;
+}
+
+/* The fixed rectangles of the one map with hand-made layer rules (0x00425210..). */
+#define FR(o) ((u8 *)PS2_PTR(0x00425200 + (o)))
+
+/* Sets rectangle `r` to (x0, z0, x1, z1). */
+static u8 *rect4(u8 *r, u8 x0, u8 z0, u8 x1, u8 z1)
+{
+    r[0] = x0;
+    r[1] = z0;
+    r[2] = x1;
+    r[3] = z1;
+    return r;
+}
+
+/* 0x00191830, 0x5AC bytes. The hand-made layer rules of a castle map, for bank `bank` when the
+ * eye stands on layer `layer` at cell `c`: which layers show (the result: bit per layer, 0x40
+ * the bottom, 0x80 fogged) and which cells of the layer grids (0x005BF440 + bank * 0x98D0, 0x1E90
+ * bytes per layer) are drawn or hidden, by the rectangles the cell is in. */
+int func_00191830(int bank, int layer, u8 *c)
+{
+    u8 *grid = (u8 *)PS2_PTR(0x005BF440) + bank * 0x98D0, r[4], q[4];
+    int on = 0;
+
+    if (layer >= 1) {
+        if (layer == 1) {
+            if (func_00191330(FR(0x60), c) != 0) {
+                on |= 0x41;
+                func_00191450(grid, FR(0x68));
+                func_00191450(grid, rect4(r, 0x32, 0x32, 0x3C, 0x50));
+                /* (the first byte is what the original finds in v0: the 0x50 just stored) */
+                func_00191450(grid, rect4(r, 0x50, 0x28, 0x64, 0x5A));
+            }
+            if (func_00191330(FR(0x30), c) != 0) {
+                on |= 1;
+                func_00191450(grid, FR(0x28));
+            } else if (func_00191330(FR(0x40), c) != 0) {
+                on |= 1;
+                func_00191450(grid, FR(0x38));
+            }
+            if (func_00191330(FR(0x48), c) != 0) {
+                on |= 4;
+                func_00191450(grid + 0x3D20, FR(0x50));
+            }
+        } else if (func_00191330(FR(0x50), c) != 0) {
+            on |= 2;
+            func_00191450(grid + 0x1E90, FR(0x48));
+        }
+        return on & 0xFF;
+    }
+    if (layer == -1) {
+        on = 0xC0;
+    } else {
+        on = 0x40;
+        if (func_00191330(FR(0x10), c) != 0) {
+            on |= 0x80;
+        } else if (func_00191330(FR(0x20), c) != 0) {
+            if (func_00191330(FR(0x38), c) == 0)
+                on |= 0x80;
+        } else if (func_00191330(FR(0x68), c) != 0) {
+            on |= 0x80;
+        }
+    }
+    func_001914F0(grid, FR(0x18), FR(0x20), c);
+    func_001914F0(grid, FR(0x18), rect4(r, 0x3C, 0x5A, 0x50, 0x73), c);
+    func_001914F0(grid, FR(0x18), rect4(r, 0x3C, 0x3C, 0x50, 0x46), c);
+    func_001914F0(grid, FR(0x18), rect4(r, 0x50, 0x2D, 0x69, 0x73), c);
+    func_001914F0(grid, FR(0x20), rect4(r, 0x23, 0x19, 0x3C, 0x3C), c);
+    func_001914F0(grid, FR(0x20), rect4(r, 0x3C, 0x19, 0x50, 0x31), c);
+    rect4(r, 0x46, 0x3C, 0x5A, 0x46);
+    if (func_00191330(FR(0x38), c) != 0)
+        func_001913B0(grid, r);
+    rect4(q, 0x3D, 0x37, 0x42, 0x3C);
+    grid += 0x1E90;
+    if (func_00191330(FR(0x28), c) != 0) {
+        on |= 2;
+        func_00191450(grid, FR(0x28));
+        func_00191450(grid, FR(0x30));
+    } else if (func_00191330(FR(0x38), c) != 0) {
+        on |= 2;
+        func_00191450(grid, FR(0x38));
+        func_00191450(grid, FR(0x40));
+    } else if (func_00191330(FR(0x68), c) != 0 || func_00191330(q, c) != 0) {
+        on |= 2;
+        func_00191450(grid, FR(0x58));
+        func_00191450(grid, rect4(r, 0x4A, 0x3B, 0x4B, 0x3C));
+        func_00191450(grid, rect4(r, 0x4D, 0x46, 0x59, 0x47));
+    } else {
+        rect4(q, 0x1E, 0x32, 0x3C, 0x50);
+        rect4(r, 0x50, 0x28, 0x78, 0x5A);
+        if (func_00191330(q, c) != 0 || func_00191330(r, c) != 0) {
+            on |= 2;
+            func_00191450(grid, FR(0x58));
+        }
+    }
+    return on & 0xFF;
+}
+
 /* ---- Routes between provinces (0x0018DA60) and the link tests of its last two neighbours ---- */
 
 /* 0x0022CC10, 0x10 bytes. Link 0: the same cell. */

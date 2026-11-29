@@ -179,8 +179,24 @@ void *sw2e_foreign_ptr(unsigned int a)
 {
     unsigned int i = (a - PS2_FOREIGN_BASE) >> 16;
 
-    if (i >= (unsigned int)g_foreign_count)
+    if (i >= (unsigned int)g_foreign_count) {
+#if defined(_WIN32) && defined(_M_X64)
+        /* likely return addresses (for addr2line): who read the bad address */
+        const unsigned long long *sp = (const unsigned long long *)__builtin_frame_address(0);
+        unsigned long long lo = (unsigned long long)GetModuleHandleA(NULL), hi = lo + 0x2000000ULL;
+        int k, n = 0;
+
+        fprintf(stderr, "[foreign] stack:");
+        for (k = 0; k < 256 && n < 12; k++)
+            if (sp[k] > lo && sp[k] < hi) {
+                fprintf(stderr, " 0x%llx", sp[k] - lo + 0x140000000ULL);
+                n++;
+            }
+        fprintf(stderr, "\n");
+        fflush(stderr);
+#endif
         sw2e_platform->fatal("PS2 address 0x%08X: no PC data there", a);
+    }
     return (void *)(g_foreign[i] + (a & 0xFFFF));
 }
 

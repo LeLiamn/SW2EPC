@@ -74,7 +74,6 @@ extern u8 *g_005BA6A0;
 #define PLAYER_FLAGS(f) (g_0045D3E0 == 0 ? (f) | 0x40 : g_0045D3E0 == 1 ? (f) | 0x80 : (f))
 
 u8 *func_001D78D0(u16 k);
-u8 *func_001D7870(u16 k);
 u8 *func_0014F810(u8 *m, u8 k);
 void func_001E2100(void);
 void func_001E1A20(u32 *e, int x);

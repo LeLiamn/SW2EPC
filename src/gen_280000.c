@@ -1394,8 +1394,9 @@ int func_002C3260(int param_1, int param_2)
 }
 
 /* 0x002C4030, 0x1E8 bytes. */
-int func_002C4030(int param_1, int param_2)
+int func_002C4030(u8 *u, int param_2)
 {
+    int param_1 = PS2_ADDR(u);   /* (a map object kind handler: called with the unit's PC pointer) */
     int bVar1;
     int iVar3;
     int iVar5;

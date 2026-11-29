@@ -176,7 +176,6 @@ void *func_001206B0();
 void *func_00120928();
 int func_0017E110();
 int func_001904E0();
-void func_001E01D0(float, int);
 int func_001E9980();
 int func_001EA220();
 int func_001EE9C0();

@@ -778,3 +778,308 @@ void func_00178CC0(void)
             }
     }
 }
+
+/* ---- Units pushing each other apart ---- */
+
+extern u32 g_0045D2FC;                   /* (small data) the hit records block (an address) */
+extern float g_0045CC78;                 /* (small data) the push distance scale */
+extern u8 g_004066D0[0x10];              /* per mount kind: its charge hit record */
+extern u8 g_004066E0[10];                /* charge hit records by 0x003DD4F0 */
+extern u8 g_006A3A30[][0xC0];            /* the officers (+0x7B their rank) */
+
+float vu0_angle(float x, float z);       /* VU0 micro subroutine 0x30 */
+float func_00172450(float a);
+
+#define TOUCH(u) (U8(u, 0x197))          /* bit 0 touches, 1 charging, 2 horse charging, 3 riding up */
+
+/* An angle brought into [-pi, pi]. */
+static float wrap_angle(float a)
+{
+    if (3.1415927f < a)
+        a -= 6.2831855f;
+    else if (a < -3.1415927f)
+        a += 6.2831855f;
+    return a;
+}
+
+/* The point of unit `u` the pushes use: its body's centre (+0x90, raised by half its height),
+ * or its position in states 0x3D-0x3F. */
+static void touch_point(u8 *u, float *c, float half)
+{
+    int i;
+
+    if ((u32)(S32(u, 0x118) - 0x3D) < 3) {
+        for (i = 0; i < 4; i++)
+            c[i] = F32(u, 0x40 + i * 4);
+    } else {
+        for (i = 0; i < 4; i++)
+            c[i] = F32(u, 0x90 + i * 4);
+        c[1] = F32(u, 0x94) + half;
+    }
+}
+
+/* Whether horse `u` wins over horse `v`: by their riders (none loses), players first, then the
+ * lower +0x180, the first player. */
+static int horse_wins(u8 *u, u8 *v)
+{
+    u8 *ru = PTR(u, 0x28C), *rv = PTR(v, 0x28C);
+
+    if (ru == 0)
+        return 0;
+    if (rv == 0)
+        return 1;
+    if (U8(ru, 0x14E) < 2) {
+        if (U8(rv, 0x14E) >= 2)
+            return 1;
+        if (U8(u, 0x180) == U8(v, 0x180))
+            return U8(ru, 0x14E) == 0;
+        return U8(v, 0x180) < U8(u, 0x180);
+    }
+    return U8(rv, 0x14E) > 1;
+}
+
+/* Whether unit `v` gives way to unit `u` when they overlap (else `u` does). */
+static int other_gives_way(u8 *u, u8 *v)
+{
+    u32 fu, fv;
+
+    if ((u32)(S32(u, 0x118) - 0x3D) < 3)
+        return 1;
+    if ((u32)(S32(v, 0x118) - 0x3D) < 3)
+        return 0;
+    if (BIT(u, 0x199, 3))
+        return 1;
+    if (BIT(v, 0x199, 3))
+        return 0;
+    if (S32(u, 0x118) == 0x3C)
+        return S32(v, 0x118) == 0x3C ? horse_wins(u, v) : 1;
+    if (S32(v, 0x118) == 0x3C)
+        return 0;
+    if (U8(u, 0x14E) < 2)
+        return 1;
+    if (U8(v, 0x14E) < 2)
+        return 0;
+    fu = U32(PTR(u, 0x210), 0x18);
+    if ((fu & 0x20) != 0 && (fu & 0x800) != 0)
+        return 1;
+    fv = U32(PTR(v, 0x210), 0x18);
+    if ((fv & 0x20) != 0 && (fv & 0x800) != 0)
+        return 0;
+    if (U8(u, 0x1BA) < U8(v, 0x1BA))
+        return 1;
+    if (U8(v, 0x1BA) < U8(u, 0x1BA))
+        return 0;
+    {
+        u8 a = g_006A3A30[S16(u, 0x178)][0x7B], b = g_006A3A30[S16(v, 0x178)][0x7B];
+
+        if (a == b)
+            return !(F32(v, 0x150) <= F32(u, 0x150));
+        return b < a;
+    }
+}
+
+/* Whether `v` is one `u` may touch: itself touching, and neither carries nor rides the other. */
+static int may_touch(u8 *u, u8 *v)
+{
+    return v != u && (TOUCH(v) & 1) != 0 && v != PTR(u, 0x288) && PTR(v, 0x288) != u
+           && v != PTR(u, 0x28C) && PTR(v, 0x28C) != u;
+}
+
+/* 0x001724C0, 0xF58 bytes. The units touching each other this frame: which may (on the field,
+ * with a body, not carried or riding, not in the actions or states that pass through: +0x197
+ * bit 0; bit 1 running with a charge, bit 2 horses carrying a rider in a charge, bit 3 units
+ * riding up); each pair closer than their radii (a horse's by its facing, 0x00172450) and
+ * overlapping in height: the charges first (0x00172170 / 0x00171FE0 may take the touch over),
+ * else the one giving way (bodies 0x3D-0x3F, then pushed units, horses by their riders, players,
+ * the stronger action, rank, power) is pushed out (+0x90, +0x40 from it; bit 2 of +0x199 when
+ * `u` is); a horse touching a player of its rider's side stops (0x0015FB50 9). Then frames spent
+ * pushed are counted (+0x17A), and charging horses run into units ahead of them (within 1.1
+ * times their radius, facing them within 0.75): the hit (0x00172280, by the mount kind's
+ * record) stops the horse the same way. */
+void func_001724C0(void)
+{
+    u8 *blk = (u8 *)PS2_PTR(g_0045D2FC);
+    UnitList list;
+    float box[4], c[4], cv[4], d[4];
+    int k;
+    u32 j;
+
+    for (k = 0; k < 0x8F; k++) {
+        u8 *u = g_00574DE0[k];
+        int held;
+
+        TOUCH(u) = 0;
+        U8(u, 0x199) &= 0xFB;
+        if (!F198(u, 1) || S32(u, 0x11C) == 0 || (U32(PTR(u, 0x210), 0x18) & 0x200) != 0
+            || S32(u, 0x288) != 0)
+            continue;
+        held = S32(u, 0x284) != 0 && (signed char)U8(u, 0x275) != -1;
+        if (held || BIT(u, 0x19E, 7) || BIT(u, 0x19C, 7) || BIT(u, 0x19D, 3))
+            continue;
+        TOUCH(u) = (TOUCH(u) & 0xFE) | 1;
+        if (S32(u, 0x118) == 0x3C) {
+            if (S32(u, 0x28C) != 0 && (U32(PTR(u, 0x210), 0x1C) & 0x8000000) != 0)
+                TOUCH(u) = (TOUCH(u) & 0xFB) | 4;
+        } else if (S32(u, 0x118) < 0x3C) {
+            if (S16(u, 0x192) != 0) {
+                TOUCH(u) = (TOUCH(u) & 0xF7) | 8;
+            } else if ((U32(PTR(u, 0x210), 0x18) & 0x8000000) == 0
+                       && (U32(PTR(u, 0x210), 0x1C) & 0x8000000) != 0
+                       && !(F32(u, 0x22C) < 13.9999f)) {
+                TOUCH(u) = (TOUCH(u) & 0xFD) | 2;
+            }
+        }
+    }
+
+    for (k = 0; k < 0x8F; k++) {
+        u8 *u = g_00574DE0[k];
+        float r, hu, ru;
+
+        if ((TOUCH(u) & 1) == 0)
+            continue;
+        r = F32(PTR(u, 0x114), 0x88) + 22.0f;
+        list.count = 0;
+        box[0] = F32(u, 0x40) - r;
+        box[1] = F32(u, 0x40) + r;
+        box[2] = F32(u, 0x48) - r;
+        box[3] = F32(u, 0x48) + r;
+        func_0017E560(g_005B2BB0, &list, box);
+        hu = F32(PTR(u, 0x114), 0x84) * 0.5f;
+        touch_point(u, c, hu);
+        ru = F32(PTR(u, 0x114), 0x88);
+        for (j = 0; j < list.count; j++) {
+            u8 *v = list.found[j];
+            float hv, rv, rr, d2, len, over;
+            int i;
+
+            if (!may_touch(u, v))
+                continue;
+            hv = F32(PTR(v, 0x114), 0x84) * 0.5f;
+            touch_point(v, cv, hv);
+            for (i = 0; i < 4; i++)
+                d[i] = cv[i] - c[i];
+            if (S32(u, 0x118) == 0x3C) {
+                ru = func_00172450(wrap_angle(vu0_angle(d[0], d[2]) - F32(u, 0x54)));
+                rv = F32(PTR(v, 0x114), 0x88);
+            } else if (S32(v, 0x118) != 0x3C) {
+                rv = F32(PTR(v, 0x114), 0x88);
+            } else {
+                float a = vu0_angle(d[0] * -1.0f, d[2] * -1.0f) + 3.1415927f;
+
+                if (3.1415927f < a)
+                    a -= 6.2831855f;
+                rv = func_00172450(wrap_angle(a - F32(v, 0x54)));
+            }
+            rr = g_0045CC78 * (ru + rv);
+            d2 = d[0] * d[0] + d[2] * d[2];
+            if (!(d2 <= rr * rr) || !(fabsf(d[1]) <= hu + hv))
+                continue;
+            if ((TOUCH(u) & 8) != 0 && !BIT(v, 0x19F, 3) && func_00172170(u, v, blk + 0x32B0) != 0)
+                continue;
+            if ((TOUCH(u) & 2) != 0 && S32(v, 0x118) <= 0x3B && func_00171FE0(u, v, blk + 0x3268) != 0)
+                continue;
+            d[1] = 0.0f;
+            len = sqrtf(d2);
+            over = rr - len;
+            for (i = 0; i < 4; i++)
+                d[i] = d[i] * (1.0f / len);
+            if (other_gives_way(u, v)) {
+                for (i = 0; i < 4; i++) {
+                    F32(v, 0x90 + i * 4) = F32(v, 0x90 + i * 4) + d[i] * over;
+                    F32(v, 0x40 + i * 4) = F32(v, 0x90 + i * 4) - F32(v, 0x80 + i * 4);
+                }
+            } else {
+                for (i = 0; i < 4; i++) {
+                    F32(u, 0x90 + i * 4) = F32(u, 0x90 + i * 4) + d[i] * (over * -1.0f);
+                    F32(u, 0x40 + i * 4) = F32(u, 0x90 + i * 4) - F32(u, 0x80 + i * 4);
+                }
+                U8(u, 0x199) = (U8(u, 0x199) & 0xFB) | 4;
+            }
+            if (S32(u, 0x118) == 0x3C && U8(v, 0x14E) < 2) {
+                u8 *w = PTR(u, 0x28C) != 0 ? PTR(u, 0x28C) : u;
+
+                if (U8(w, 0x14E) > 1 && U8(w, 0x154) == U8(v, 0x154)
+                    && (U32(PTR(u, 0x210), 0x18) & 0x80) != 0) {
+                    func_0015FB50(u, 9);
+                    U8(u, 0x19F) = (U8(u, 0x19F) & 0x7F) | 0x80;
+                }
+            }
+        }
+    }
+
+    for (k = 0; k < 0x8F; k++) {
+        u8 *u = g_00574DE0[k];
+        float r, hu, ru;
+
+        if (BIT(u, 0x199, 2))
+            S16(u, 0x17A)++;
+        else
+            S16(u, 0x17A) = 0;
+        if ((TOUCH(u) & 4) == 0 || S32(u, 0x118) != 0x3C)
+            continue;
+        r = F32(PTR(u, 0x114), 0x88) + 50.0f;
+        list.count = 0;
+        box[0] = F32(u, 0x40) - r;
+        box[1] = F32(u, 0x40) + r;
+        box[2] = F32(u, 0x48) - r;
+        box[3] = F32(u, 0x48) + r;
+        func_0017E560(g_005B2BB0, &list, box);
+        hu = F32(PTR(u, 0x114), 0x84) * 0.5f;
+        c[0] = F32(u, 0x90);
+        c[1] = F32(u, 0x94) + hu;
+        c[2] = F32(u, 0x98);
+        c[3] = F32(u, 0x9C);
+        ru = F32(PTR(u, 0x114), 0x88);
+        for (j = 0; j < list.count; j++) {
+            u8 *v = list.found[j], *hit;
+            float hv, rr, d2, q;
+            int i;
+
+            if (!may_touch(u, v) || S32(v, 0x118) >= 0x3C)
+                continue;
+            hv = F32(PTR(v, 0x114), 0x84) * 0.5f;
+            cv[0] = F32(v, 0x90);
+            cv[1] = F32(v, 0x94) + hv;
+            cv[2] = F32(v, 0x98);
+            cv[3] = F32(v, 0x9C);
+            for (i = 0; i < 4; i++)
+                d[i] = cv[i] - c[i];
+            rr = g_0045CC78 * (ru * 1.1f + F32(PTR(v, 0x114), 0x88));
+            d2 = d[0] * d[0] + d[2] * d[2];
+            if (!(d2 <= rr * rr) || !(fabsf(d[1]) <= hu + hv))
+                continue;
+            d[1] = 0.0f;
+            q = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+            d[0] *= q;
+            d[1] *= q;
+            d[2] *= q;
+            d[3] = 0.0f;
+            if (!(0.75f <= d[0] * F32(u, 0x70) + d[1] * F32(u, 0x74) + d[2] * F32(u, 0x78)))
+                continue;
+            {
+                u8 b = U8(u, 0x180), rec = g_004066D0[0];
+
+                if (b < 0x10) {
+                    rec = g_004066D0[b];
+                } else if (b < 0x14) {
+                    u8 t[10];
+                    u32 x;
+
+                    for (i = 0; i < 10; i++)
+                        t[i] = g_004066E0[i];
+                    x = func_003DD4F0(U8(u, 0x180));
+                    if (x < 10)
+                        rec = t[x];
+                }
+                hit = blk + 0x10 + rec * 0x48;
+            }
+            if (func_00172280(u, v, hit) != 0) {
+                if ((U32(PTR(u, 0x210), 0x18) & 0x80) != 0) {
+                    func_0015FB50(u, 9);
+                    U8(u, 0x19F) = (U8(u, 0x19F) & 0x7F) | 0x80;
+                }
+                break;
+            }
+        }
+    }
+}

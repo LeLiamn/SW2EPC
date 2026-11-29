@@ -944,7 +944,6 @@ void func_001D7470(float param_1, int param_2);
 void func_001D76F0(void);
 void func_001DD350(int param_1, int param_2, int param_3);
 void func_001DE980(u8 *param_1);
-void func_001E01D0(float param_1, int param_2, int p2);
 void func_001E0B40(int param_1, int param_2);
 void func_001E0E60(int param_1, int param_2);
 void func_001E10D0(int param_1, int param_2, int param_3, int param_4, int param_5);

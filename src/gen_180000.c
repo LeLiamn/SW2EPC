@@ -76,7 +76,6 @@ extern u32 g_70000D60;   /* (scratchpad) */
 
 int func_0017AA80();
 int func_00191570();
-int func_00191830();
 int func_00191DE0();
 int func_001924E0();
 int func_001929D0();
@@ -703,7 +702,7 @@ int func_00192F50(int param_1, int param_2, int param_3)
             }
         }
         else {
-            uVar2 = func_00191830(param_1, param_2, param_3);
+            uVar2 = func_00191830(param_1, param_2, (u8 *)PS2_PTR(param_3));
         }
     }
     else {

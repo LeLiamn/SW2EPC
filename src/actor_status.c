@@ -1529,8 +1529,9 @@ void func_00253D20(u8 *a)
     }
 }
 
-/* 0x00253E40, 0x54 bytes, matching. An element spark `c` of kind `k` at actor `a`. */
-void func_00253E40(u8 *a, u8 k, u8 c)
+/* 0x00253E40, 0x54 bytes, matching. An element spark `c` of kind `k` at actor `a`: the effect
+ * (its callers keep it). */
+u8 *func_00253E40(u8 *a, u8 k, u8 c)
 {
     u8 *e = (u8 *)PS2_PTR(func_001C8810(0xF3, PS2_ADDR(a), c, 0x80000001));
 
@@ -1538,6 +1539,7 @@ void func_00253E40(u8 *a, u8 k, u8 c)
         e[0x105] = k;
         *(u32 *)(e + 0x34) &= ~1;
     }
+    return e;
 }
 
 /* 0x00253EA0, 0x8C bytes. Actor `k` loses its spark of colour `c` (0xB, 0xD, 0xC). */

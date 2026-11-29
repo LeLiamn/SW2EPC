@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 210256,
-    "non_matching": 1878496
+    "non_matching": 1892972
   },
   "data": {
     "total": 2155890688,
@@ -111,14 +111,14 @@
         },
         {
           "name": "StateConfig.c",
-          "description": "Estimated range 0x1E10A0-0x1E6D78; 42 function(s) decompiled",
+          "description": "Estimated range 0x1E10A0-0x1E6D78; 44 function(s) decompiled",
           "code": {
             "total": 23768,
             "matching": 6544,
-            "non_matching": 11024
+            "non_matching": 11588
           },
           "decompiled_functions": {
-            "count": 42,
+            "count": 44,
             "matching": 25
           }
         },
@@ -498,14 +498,14 @@
         },
         {
           "name": "Stage.c",
-          "description": "Estimated range 0x190010-0x197470; 127 function(s) decompiled",
+          "description": "Estimated range 0x190010-0x197470; 135 function(s) decompiled",
           "code": {
             "total": 29792,
             "matching": 2432,
-            "non_matching": 15360
+            "non_matching": 21652
           },
           "decompiled_functions": {
-            "count": 127,
+            "count": 135,
             "matching": 45
           }
         },
@@ -576,14 +576,14 @@
         },
         {
           "name": "Weapon.c",
-          "description": "Estimated range 0x166E68-0x1748E8; 88 function(s) decompiled",
+          "description": "Estimated range 0x166E68-0x1748E8; 89 function(s) decompiled",
           "code": {
             "total": 55936,
             "matching": 1856,
-            "non_matching": 32584
+            "non_matching": 36512
           },
           "decompiled_functions": {
-            "count": 88,
+            "count": 89,
             "matching": 24
           }
         },
@@ -716,14 +716,14 @@
       "children": [
         {
           "name": "ev_main.c",
-          "description": "Estimated range 0x1D6F88-0x1DA818; 46 function(s) decompiled",
+          "description": "Estimated range 0x1D6F88-0x1DA818; 52 function(s) decompiled",
           "code": {
             "total": 14480,
             "matching": 1072,
-            "non_matching": 8752
+            "non_matching": 9808
           },
           "decompiled_functions": {
-            "count": 46,
+            "count": 52,
             "matching": 15
           }
         },
@@ -742,14 +742,14 @@
         },
         {
           "name": "ev_message.c",
-          "description": "Estimated range 0x1DA818-0x1E10A0; 57 function(s) decompiled",
+          "description": "Estimated range 0x1DA818-0x1E10A0; 59 function(s) decompiled",
           "code": {
             "total": 26760,
             "matching": 1072,
-            "non_matching": 11908
+            "non_matching": 14544
           },
           "decompiled_functions": {
-            "count": 57,
+            "count": 59,
             "matching": 17
           }
         },

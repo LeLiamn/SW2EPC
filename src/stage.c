@@ -734,6 +734,269 @@ void func_00194B30(u8 *cam, u8 *r, u32 *rows)
     p2[1] |= m2;
 }
 
+/* ---- Which ground cells a view draws (row bit masks, one u32 per row of the rectangle) ---- */
+
+extern float g_0045D468[2];              /* (small data) per view: the fog ratio */
+extern u8 g_00669D60[];                  /* the settings */
+
+float fabsf(float x);
+
+/* The screen x of point (x, y, z) in view `v` (its matrix at +0x100) is within `tol` of the
+ * view's centre (+0x200). */
+static int on_screen(u8 *v, float x, float y, float z, float tol)
+{
+    float *m = (float *)(v + 0x100), sx, w;
+
+    sx = m[0] * x + m[4] * y + m[8] * z + m[12];
+    w = m[3] * x + m[7] * y + m[11] * z + m[15];
+    return fabsf(*(float *)(v + 0x200) - sx / w) < tol;
+}
+
+/* Marks the 2 x 2 cells from (col, row) of rectangle `r` in `rows`. */
+static void mark_cells(u32 *rows, u8 *r, int col, int row)
+{
+    u32 m = 3u << ((col - r[0]) & 0x1F);
+
+    rows[row - r[1]] |= m;
+    rows[row - r[1] + 1] |= m;
+}
+
+/* The flat squared distance from view `v`'s eye (+0x1C0) to (x, z). */
+static float eye_dist2(u8 *v, float x, float z)
+{
+    float dx = *(float *)(v + 0x1C0) - x, dz = *(float *)(v + 0x1C8) - z;
+
+    return dx * dx + dz * dz;
+}
+
+/* 0x00194D10, 0x380 bytes. The cells of rectangle `r` view `v` sees on flat layers: each cell
+ * corner within 5000 of the eye on screen at its ground height (or 2000 lower), farther ones
+ * within the fog (`far2`) at its height; then the cells around the eye (0x00194B30). */
+void func_00194D10(float far2, u8 *v, u8 *r, u32 *rows)
+{
+    float tol = *(float *)(v + 0x1F8) * 0.5f, x, z, y;
+    int col, row;
+
+    z = (float)r[1] * 500.0f;
+    for (row = r[1]; row < r[3] - 1; row++) {
+        u8 *g = func_00194450(r[0] + 1, row + 1);
+
+        x = (float)r[0] * 500.0f;
+        z += 500.0f;
+        for (col = r[0]; col < r[2] - 1; col++, g += 0x14) {
+            float d2;
+
+            x += 500.0f;
+            d2 = eye_dist2(v, x, z);
+            if (d2 < 2.5e+07f) {
+                y = (float)*(short *)(g + 4);
+                if (on_screen(v, x, y, z, tol) || on_screen(v, x, y - 2000.0f, z, tol))
+                    mark_cells(rows, r, col, row);
+            } else if (d2 < far2) {
+                y = (float)*(short *)(g + 4);
+                if (on_screen(v, x, y, z, tol))
+                    mark_cells(rows, r, col, row);
+            }
+        }
+    }
+    func_00194B30(v, r, rows);
+}
+
+/* 0x00195090, 0x2F0 bytes. The same on a raised layer of height `h`: corners tested at h + 1000
+ * (near ones also at h - 2000). */
+void func_00195090(float h, float far2, u8 *v, u8 *r, u32 *rows)
+{
+    float tol = *(float *)(v + 0x1F8) * 0.5f, x, z, hi = h + 1000.0f, lo = h - 2000.0f;
+    int col, row;
+
+    z = (float)r[1] * 500.0f;
+    for (row = r[1]; row < r[3] - 1; row++) {
+        x = (float)r[0] * 500.0f;
+        z += 500.0f;
+        for (col = r[0]; col < r[2] - 1; col++) {
+            float d2;
+
+            x += 500.0f;
+            d2 = eye_dist2(v, x, z);
+            if (d2 < 2.5e+07f) {
+                if (on_screen(v, x, hi, z, tol) || on_screen(v, x, lo, z, tol))
+                    mark_cells(rows, r, col, row);
+            } else if (d2 < far2) {
+                if (on_screen(v, x, hi, z, tol))
+                    mark_cells(rows, r, col, row);
+            }
+        }
+    }
+    func_00194B30(v, r, rows);
+}
+
+/* 0x00195390, 0x304 bytes. The same for the overhead view (layer 1): all corners within 2000
+ * of the eye, the others within 1.05 times the fog on screen at their ground height (h + 1000
+ * on a raised layer), the margin widening with the distance. */
+void func_00195390(float h, float far2, u8 *v, u8 *r, u32 *rows)
+{
+    float w = *(float *)(v + 0x1F8), x, z;
+    int col, row;
+
+    far2 = far2 * 1.1024998f;
+    z = (float)r[1] * 500.0f;
+    for (row = r[1]; row < r[3] - 1; row++) {
+        x = (float)r[0] * 500.0f;
+        z += 500.0f;
+        for (col = r[0]; col < r[2] - 1; col++) {
+            float d2, y;
+
+            x += 500.0f;
+            d2 = eye_dist2(v, x, z);
+            if (d2 < 4.0e+06f) {
+                mark_cells(rows, r, col, row);
+            } else if (d2 < far2) {
+                if (h == 0.0f)
+                    y = (float)*(short *)(func_00194450(col + 1, row + 1) + 4);
+                else
+                    y = 1000.0f + h;
+                if (on_screen(v, x, y, z, w * 0.5f * (2.0f - d2 / far2)))
+                    mark_cells(rows, r, col, row);
+            }
+        }
+    }
+}
+
+/* 0x001956A0, 0x278 bytes. The 5000-wide areas view `v` sees (five around the eye, shifted
+ * along the view): their corners on screen and within 20000 of the eye. */
+void func_001956A0(u8 *v, u32 *rows)
+{
+    int w = (*SPAD(0x840) + 9) / 10, hgt = (*SPAD(0x841) + 9) / 10;
+    int x0 = (int)((*(float *)(v + 0x1E0) - 1.0f) * 2.5f + *(float *)(v + 0x1C0) * 0.00019999998f + 0.5f);
+    int z0 = (int)((*(float *)(v + 0x1E8) - 1.0f) * 2.5f + *(float *)(v + 0x1C8) * 0.00019999998f + 0.5f);
+    float tol = *(float *)(v + 0x1F8) * 0.5f, x, z;
+    int x1 = x0 + 5, z1, col, row;
+
+    if (w <= x1)
+        x1 = w;
+    z1 = z0 + 5 < hgt ? z0 + 5 : hgt;
+    if (x0 < 0)
+        x0 = 0;
+    if (z0 < 0)
+        z0 = 0;
+    z = (float)z0 * 5000.0f;
+    for (row = z0; row < z1 - 1; row++) {
+        z += 5000.0f;
+        x = (float)x0 * 5000.0f;
+        for (col = x0; col < x1 - 1; col++) {
+            x += 5000.0f;
+            if (on_screen(v, x, 0.0f, z, tol) && eye_dist2(v, x, z) < 4.0e+08f) {
+                rows[row] |= 3u << (col & 0x1F);
+                rows[row + 1] |= 3u << (col & 0x1F);
+            }
+        }
+    }
+}
+
+/* 0x001930D0, 0x370 bytes. Which height layers view layer `layer` (bank 0 or 1) shows this
+ * frame (SP 0xB98 + bank: a bit per layer, 0x80 while fogged): mode 2 maps the bottom one;
+ * without layers 0x41; else the layer under the eye (0x00193620) with its cell grid cleared and
+ * the four others filled, plus the layers its cell sees (0x00192F50); all of them when none
+ * is under the eye. */
+void func_001930D0(u32 layer, float *m)
+{
+    u8 *v = (u8 *)m;
+    u32 b = BANK(layer);
+    u8 *on = SPAD(0xB98) + b, cell[2];
+    int g, i;
+
+    if (*(int *)(g_00669D60 + 0x58) == 2) {
+        *on = 1;
+        if (g_0045D468[b] < 1.0f)
+            *on |= 0x80;
+        return;
+    }
+    if (func_001934D0() == 0) {
+        *on = 0x41;
+        if (g_0045D468[b] < 1.0f)
+            *on |= 0x80;
+        return;
+    }
+    cell[0] = (u8)(int)(*(float *)(v + 0x1C0) * 0.0019999999f);
+    cell[1] = (u8)(int)(*(float *)(v + 0x1C8) * 0.0019999999f);
+    g = func_00193620((float *)(v + 0x1C0));
+    if (g == -1) {
+        func_001185B0((u8 *)PS2_PTR(0x5BF440) + b * 0x98D0, 0x1E9);
+        for (i = 1; i < 5; i++)
+            func_001185E0((u8 *)PS2_PTR(0x5BF440) + b * 0x98D0 + i * 0x1E90, 0x1E90, 0xFF);
+        *on = 1;
+        *on |= (u8)func_00192F50(b, -1, PS2_ADDR(cell));
+    } else {
+        for (i = 0; i < 5; i++) {
+            u8 *grid = (u8 *)PS2_PTR(0x5BF440) + b * 0x98D0 + i * 0x1E90;
+
+            if (g == i)
+                func_001185B0(grid, 0x1E9);
+            else
+                func_001185E0(grid, 0x1E90, 0xFF);
+        }
+        *on = (u8)(1 << g);
+        *on |= (u8)func_00192F50(b, g, PS2_ADDR(cell));
+    }
+    if (1.0f <= g_0045D468[b])
+        *on &= 0x7F;
+}
+
+/* 0x00195920, 0x2F4 bytes. The ground cells view layer `layer` draws: the rectangle around the
+ * eye shifted along the view (15 cells for the main views, 22 for the others; 0x00191260), the
+ * cells seen (by layer and height: 0x00195390 overhead, 0x00194D10 flat, 0x00195090 raised;
+ * SP 0xBA0 + bank * 0x60) and the large areas (0x001956A0, SP 0xC80 + bank * 0x70). */
+void func_00195920(u32 layer, float *m)
+{
+    u8 *v = (u8 *)m;
+    u32 b = BANK(layer);
+    int n = ((0xC >> layer) & 1) ? 0xF : 0x16;
+    float fog = func_00200110(layer, (float *)v), h = 0.0f, half;
+    int x0, z0, x1, z1;
+    u8 *r;
+    u32 *rows;
+
+    if (func_001934D0() == 0) {
+        if (*(int *)(g_00669D60 + 0x58) == 2)
+            h = func_001934E0(0);
+    } else {
+        int g = func_00193620((float *)(v + 0x1C0));
+
+        if (g >= 0)
+            h = func_001934E0(g);
+    }
+    half = (float)(n - 1) * 0.5f;
+    x0 = (int)(*(float *)(v + 0x1C0) * 0.0019999999f + half * (*(float *)(v + 0x1E0) - 1.0f) + 0.0f);
+    z0 = (int)(*(float *)(v + 0x1C8) * 0.0019999999f + half * (*(float *)(v + 0x1E8) - 1.0f) + 0.0f);
+    x1 = *SPAD(0x840);
+    if (x0 + n < x1)
+        x1 = x0 + n;
+    z1 = *SPAD(0x841);
+    if (z0 + n < z1)
+        z1 = z0 + n;
+    if (x0 < 0)
+        x0 = 0;
+    if (z0 < 0)
+        z0 = 0;
+    if (x1 < 0)
+        x1 = 0;
+    if (z1 < 0)
+        z1 = 0;
+    r = func_00191260(b, x0, z0, x1, z1);
+    rows = (u32 *)(SPAD(0xBA0) + b * 0x60);
+    fog = fog * fog;
+    func_001185B0(rows, 6);
+    if (layer == 1)
+        func_00195390(h, fog, v, r, rows);
+    else if (h == 0.0f)
+        func_00194D10(fog, v, r, rows);
+    else
+        func_00195090(h, fog, v, r, rows);
+    rows = (u32 *)(SPAD(0xC80) + b * 0x70);
+    func_001185B0(rows, 7);
+    func_001956A0(v, rows);
+}
+
 /* 0x00195C20, 0x3C bytes, matching. Draws layer 5 of the stage. */
 void func_00195C20(void)
 {
