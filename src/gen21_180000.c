@@ -989,7 +989,6 @@ void func_001C3890(float *param_1, int param_2);
 void func_001C4D10(int param_1, float *param_2);
 void func_001C66C0(u8 *param_1);
 int func_001C7DB0(int param_1, int param_2, int param_3);
-void func_001C8CF0(int param_1);
 int func_001CAC90(int param_1, u32 *param_2, u8 *param_3, int param_4);
 void func_001CF430(float param_1, u8 *param_2, int param_3);
 void func_001D0C20(u8 *param_1, int param_2);

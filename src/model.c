@@ -42,18 +42,18 @@ typedef struct {
 } Bits8;
 
 typedef struct {
-    u32 *motion;             /* header: +4 tracks, +8 frames, +0xC the tracks */
+    SW2E_PFIELD(u32 *) motion; /* header: +4 tracks, +8 frames, +0xC the tracks */
 } MotionState;
 
 /* A tm3 texture once set up (0x9C bytes). */
 typedef struct {
-    u8 *file;
-    u8 *data;                /* +4 file + 0x20: the picture's upload packet */
+    SW2E_PFIELD(u8 *) tfile;
+    SW2E_PFIELD(u8 *) tdata; /* +4 file + 0x20: the picture's upload packet */
     u16 qwc;                 /* +8 */
     u16 frames;              /* +0xA palettes */
     short width;             /* +0xC */
     short height;
-    u8 *palette[16];         /* +0x10 each palette's upload packet */
+    SW2E_PFIELD(u8 *) palette[16]; /* +0x10 each palette's upload packet */
     u32 palette_qwc[16];     /* +0x50 */
     u64 tex0;                /* +0x90 */
     u8 a, b;                 /* +0x98 */
@@ -64,22 +64,22 @@ typedef struct {
 typedef struct {
     u32 kind;
     u32 qwc;                 /* its VIF packets */
-    u32 *data;
-    u8 *header;              /* the VU1 header to send first (2 quadwords) */
+    SW2E_PFIELD(u32 *) pdata;
+    SW2E_PFIELD(u8 *) header; /* the VU1 header to send first (2 quadwords) */
 } ModelPart;
 
 /* A model (0x30 bytes). */
 typedef struct {
     u64 tex0;                /* the texture (its base patched into the parts) */
-    u32 *file;               /* +8 */
-    ModelPart *parts;        /* +0xC */
+    SW2E_PFIELD(u32 *) file; /* +8 */
+    SW2E_PFIELD(ModelPart *) parts; /* +0xC */
     u32 pad;
     u32 count;               /* +0x14 parts */
-    u32 *nodes_trs;          /* +0x18 each node's 9 floats (translation, ?, rotation?) */
-    int *parents;            /* +0x1C each node's parent (-1: none) */
-    Tm3 *texture;            /* +0x20 */
+    SW2E_PFIELD(u32 *) nodes_trs; /* +0x18 each node's 9 floats (translation, ?, rotation?) */
+    SW2E_PFIELD(int *) parents; /* +0x1C each node's parent (-1: none) */
+    SW2E_PFIELD(Tm3 *) texture; /* +0x20 */
     u16 a;                   /* +0x24 */
-    u16 nodes;               /* +0x26 */
+    u16 node_count;          /* +0x26 nodes */
     u8 range[6];             /* +0x28 node ranges (first, count): other modes, then mode 0's
                               * two (see func_00149730) */
     u8 flag2e;               /* +0x2E the texture's base and alpha are sent to VU1 */
@@ -190,14 +190,14 @@ void func_00147980(u32 *state)
 /* 0x001479C0, 0x8 bytes, matching. */
 void func_001479C0(u32 *motion, MotionState *s)
 {
-    s->motion = motion;
+    SW2E_PSET(s->motion, motion);
 }
 
 /* 0x001479D0, 0x1CC bytes. The camera at time `t` (while the motion lasts): components 9-16
  * into out[0-7] (component 15 halved: an angle?). */
 void func_001479D0(float t, MotionState *s, float *out)
 {
-    u32 *m = s->motion;
+    u32 *m = SW2E_PGET(u32 *, s->motion);
     const float *p = (const float *)(m + 3);
     u32 i;
 
@@ -313,27 +313,27 @@ u64 func_00147D30(u32 *file, Tm3 *t, u32 tbp, u32 cbp)
     u32 n;
     int stride;
 
-    t->file = (u8 *)file;
+    SW2E_PSET(t->tfile, (u8 *)file);
     t->width = file[1];
     t->height = file[2];
     t->qwc = file[3];
     t->frames = file[4];
     t->a = file[5];
     t->b = file[6];
-    t->data = t->file + 0x20;
+    SW2E_PSET(t->tdata, SW2E_PGET(u8 *, t->tfile) + 0x20);
     stride = file[7];
-    *(u64 *)(t->file + 0x50) = (u64)tbp << 32 | (u64)((t->width + 0x3F) / 64) << 48
+    *(u64 *)(SW2E_PGET(u8 *, t->tfile) + 0x50) = (u64)tbp << 32 | (u64)((t->width + 0x3F) / 64) << 48
                                | 0x1300000000000000;
     for (i = 0; i < t->frames; i++) {
         u8 *p;
 
         t->palette_qwc[i] = stride;
-        p = t->data + (t->qwc + stride * i) * 16;
-        t->palette[i] = p;
+        p = SW2E_PGET(u8 *, t->tdata) + (t->qwc + stride * i) * 16;
+        SW2E_PSET(t->palette[i], p);
         *(u64 *)(p + 0x20) = (u64)cbp << 32 | 0x1000000000000;
     }
     for (; i < 16; i++) {
-        t->palette[i] = 0;
+        SW2E_PSET(t->palette[i], 0);
         t->palette_qwc[i] = 0;
     }
     tw = 0;
@@ -391,15 +391,15 @@ static inline void send_texflush(void)
  * TEXFLUSH. */
 void func_00147F70(Tm3 *t, int frame)
 {
-    send_ref(t->palette_qwc[0], (u32)PS2_ADDR(t->palette[frame]));
-    send_ref(t->qwc, (u32)PS2_ADDR(t->data));
+    send_ref(t->palette_qwc[0], (u32)PS2_ADDR(SW2E_PGET(u8 *, t->palette[frame])));
+    send_ref(t->qwc, (u32)PS2_ADDR(SW2E_PGET(u8 *, t->tdata)));
     send_texflush();
 }
 
 /* 0x00148070, 0xC0 bytes. Sends palette `frame` only, then a TEXFLUSH. */
 void func_00148070(Tm3 *t, int frame)
 {
-    send_ref(t->palette_qwc[0], (u32)PS2_ADDR(t->palette[frame]));
+    send_ref(t->palette_qwc[0], (u32)PS2_ADDR(SW2E_PGET(u8 *, t->palette[frame])));
     send_texflush();
 }
 
@@ -413,7 +413,7 @@ void func_00148130(Model *m)
  * part's packets get the texture's base, and each part its VU1 header. */
 void func_00148150(Model *m)
 {
-    u32 *f = m->file;
+    u32 *f = SW2E_PGET(u32 *, m->file);
     u32 *list, *p;
     ModelPart *part;
     u32 i, n;
@@ -423,16 +423,16 @@ void func_00148150(Model *m)
     f[2] = (u32)PS2_ADDR(list);
     m->count = list[0];
     part = (ModelPart *)(func_00102DB0(0x10, list[0] << 4));
-    m->parts = part;
+    SW2E_PSET(m->parts, part);
     p = list + 4;
     n = 0;
     for (i = 0; i < m->count; i++, part++) {
         part->kind = p[0];
         part->qwc = p[1];
-        part->data = p + 4;
+        SW2E_PSET(part->pdata, p + 4);
         p += p[2] * 4;
         if (part->qwc != 0) {
-            u32 *q = part->data;
+            u32 *q = SW2E_PGET(u32 *, part->pdata);
             int words = 0;
 
             do {
@@ -445,10 +445,10 @@ void func_00148150(Model *m)
         }
         n = m->count;
     }
-    part = m->parts;
+    part = SW2E_PGET(ModelPart *, m->parts);
     for (i = 0; i < n; i++, part++) {
         if (part->qwc != 0)
-            part->header = (part->data[0xE] >> 15 & 7) == 4 ? g_004062F0 : g_00406310;
+            SW2E_PSET(part->header, (SW2E_PGET(u32 *, part->pdata)[0xE] >> 15 & 7) == 4 ? g_004062F0 : g_00406310);
     }
 }
 
@@ -457,13 +457,13 @@ void func_001482F0(u32 *file, Model *m, u64 tex0)
 {
     u32 *h;
 
-    m->file = file;
+    SW2E_PSET(m->file, file);
     m->tex0 = tex0;
     h = (u32 *)((u8 *)file + (file[1] & ~3));
     m->a = h[0] >> 16;
-    m->nodes = h[0];
-    m->parents = (int *)(h + 1);
-    m->nodes_trs = h + 1 + m->nodes * 2;
+    m->node_count = h[0];
+    SW2E_PSET(m->parents, (int *)(h + 1));
+    SW2E_PSET(m->nodes_trs, h + 1 + m->node_count * 2);
     func_00148150(m);
     file[3] = 1;
 }
@@ -471,18 +471,18 @@ void func_001482F0(u32 *file, Model *m, u64 tex0)
 /* 0x00148370, 0x40 bytes, matching. Frees a model and its file. */
 void func_00148370(Model *m)
 {
-    func_00102EC0((unsigned char *)(m->parts));
-    m->parts = 0;
-    func_00102EC0((unsigned char *)(m->file));
-    m->file = 0;
+    func_00102EC0((unsigned char *)(SW2E_PGET(ModelPart *, m->parts)));
+    SW2E_PSET(m->parts, 0);
+    func_00102EC0((unsigned char *)(SW2E_PGET(u32 *, m->file)));
+    SW2E_PSET(m->file, 0);
     func_00148130(m);
 }
 
 /* 0x001483B0, 0x34 bytes, matching. Frees a model (its file kept). */
 void func_001483B0(Model *m)
 {
-    func_00102EC0((unsigned char *)(m->parts));
-    m->parts = 0;
+    func_00102EC0((unsigned char *)(SW2E_PGET(ModelPart *, m->parts)));
+    SW2E_PSET(m->parts, 0);
     func_00148130(m);
 }
 
@@ -502,7 +502,7 @@ void func_001483F0(Model *m, u8 a, u8 b, u8 c, u8 d, u8 e, u8 f)
  * ranges from its bytes 0x90-0x95, the byte at +0x99. */
 void func_00148420(Model *m, u8 *info)
 {
-    m->texture = (Tm3 *)info;
+    SW2E_PSET(m->texture, (Tm3 *)info);
     m->range[0] = info[0x90];
     m->range[1] = info[0x91];
     m->range[2] = info[0x92];
@@ -515,25 +515,25 @@ void func_00148420(Model *m, u8 *info)
 /* 0x00148460, 0x80 bytes. Sends a model's parts. */
 void func_00148460(Model *m)
 {
-    ModelPart *part = m->parts;
+    ModelPart *part = SW2E_PGET(ModelPart *, m->parts);
     u32 i;
 
     for (i = 0; i < m->count; i++, part++) {
         if (part->qwc != 0)
-            send_ref(part->qwc, (u32)PS2_ADDR(part->data));
+            send_ref(part->qwc, (u32)PS2_ADDR(SW2E_PGET(u32 *, part->pdata)));
     }
 }
 
 /* 0x001484E0, 0xB8 bytes. Sends a model's parts, each after its VU1 header. */
 void func_001484E0(Model *m)
 {
-    ModelPart *part = m->parts;
+    ModelPart *part = SW2E_PGET(ModelPart *, m->parts);
     u32 i;
 
     for (i = 0; i < m->count; i++, part++) {
         if (part->qwc != 0) {
-            send_ref(2, (u32)PS2_ADDR(part->header));
-            send_ref(part->qwc, (u32)PS2_ADDR(part->data));
+            send_ref(2, (u32)PS2_ADDR(SW2E_PGET(u8 *, part->header)));
+            send_ref(part->qwc, (u32)PS2_ADDR(SW2E_PGET(u32 *, part->pdata)));
         }
     }
 }
@@ -624,8 +624,8 @@ typedef struct Node {
     float pos[4];            /* translation, w = 1 */
     float rot[4];            /* +0x10 rotation, w = 0 */
     float matrix[4][4];      /* +0x20 local matrix (VU0 micro subroutine 0x50) */
-    struct Node *parent;     /* +0x60 */
-    float **slot;            /* +0x64 where its matrices go */
+    SW2E_PFIELD(struct Node *) parent; /* +0x60 */
+    SW2E_PFIELD(float **) slot; /* +0x64 where its matrices go */
     u8 dirty;                /* +0x68 */
     u8 index;
     u8 pad[6];
@@ -635,19 +635,19 @@ typedef struct Node {
 typedef struct {
     u32 packets[2][0x34];    /* +0x000 the VU1 packets (lights at +0x40 / +0x80 of each) */
     float world[4][4];       /* +0x1A0 */
-    u8 *matrices[2];         /* +0x1E0 two matrices per node, per frame */
-    Model *model;            /* +0x1E8 */
-    Model *model2;           /* +0x1EC */
-    Node *nodes;             /* +0x1F0 */
-    Node *nodes2;            /* +0x1F4 */
-    float **slots;           /* +0x1F8 (16 bytes per node) */
+    SW2E_PFIELD(u8 *) matrices[2]; /* +0x1E0 two matrices per node, per frame */
+    SW2E_PFIELD(Model *) model; /* +0x1E8 */
+    SW2E_PFIELD(Model *) model2; /* +0x1EC */
+    SW2E_PFIELD(Node *) nodes; /* +0x1F0 */
+    SW2E_PFIELD(Node *) nodes2; /* +0x1F4 */
+    SW2E_PFIELD(float **) slots; /* +0x1F8 (16 bytes per node) */
     u32 pad;
     u8 count;                /* +0x200 nodes */
     u8 a;
     u8 b;                    /* +0x202 kept when cleared */
     u8 c;
     u32 d;                   /* +0x204 */
-    Node *e;                 /* +0x208 */
+    SW2E_PFIELD(Node *) e; /* +0x208 */
     union {
         u8 all;
         Bits8 b;             /* the original tests the bits as signed one-bit fields */
@@ -692,30 +692,30 @@ void func_00143328(void *m, void *a, void *b, void *c, void *d);  /* sceVu0Light
  * from `m2`). */
 void func_00148790(Actor *a, Model *m, Model *m2)
 {
-    Node *n = a->nodes;
-    u32 *trs = m->nodes_trs;
-    int *parent = m->parents;
+    Node *n = SW2E_PGET(Node *, a->nodes);
+    u32 *trs = SW2E_PGET(u32 *, m->nodes_trs);
+    int *parent = SW2E_PGET(int *, m->parents);
     int i;
 
-    for (i = 0; i < m->nodes; i++, n++, parent++, trs += 9) {
+    for (i = 0; i < m->node_count; i++, n++, parent++, trs += 9) {
         func_00147780(n);
         NODE_TRS(n, trs);
         NODE_MATRIX(n);
         n->index = i;
-        n->parent = *parent == -1 ? 0 : &a->nodes[*parent];
-        n->slot = (float **)((u8 *)a->slots + i * 0x10);
+        SW2E_PSET(n->parent, *parent == -1 ? 0 : &SW2E_PGET(Node *, a->nodes)[*parent]);
+        SW2E_PSET(n->slot, (float **)((u8 *)SW2E_PGET(float **, a->slots) + i * 0x10));
         n->dirty = 1;
     }
-    if (m2 != 0 && (n = a->nodes2) != 0) {
-        trs = m2->nodes_trs;
-        parent = m2->parents;
-        for (i = 0; i < m2->nodes; i++, n++, parent++, trs += 9) {
+    if (m2 != 0 && (n = SW2E_PGET(Node *, a->nodes2)) != 0) {
+        trs = SW2E_PGET(u32 *, m2->nodes_trs);
+        parent = SW2E_PGET(int *, m2->parents);
+        for (i = 0; i < m2->node_count; i++, n++, parent++, trs += 9) {
             func_00147780(n);
             NODE_TRS(n, trs);
             NODE_MATRIX(n);
             n->index = i;
-            n->parent = *parent == -1 ? 0 : &a->nodes2[*parent];
-            n->slot = (float **)((u8 *)a->slots + i * 0x10);
+            SW2E_PSET(n->parent, *parent == -1 ? 0 : &SW2E_PGET(Node *, a->nodes2)[*parent]);
+            SW2E_PSET(n->slot, (float **)((u8 *)SW2E_PGET(float **, a->slots) + i * 0x10));
             n->dirty = 1;
         }
     }
@@ -726,8 +726,8 @@ void func_00148790(Actor *a, Model *m, Model *m2)
 void func_001489F0(Actor *a, Model *m)
 {
     u8 first = m->range[4];
-    Node *n = &a->nodes[first];
-    u32 *trs = m->nodes_trs + first * 9;
+    Node *n = &SW2E_PGET(Node *, a->nodes)[first];
+    u32 *trs = SW2E_PGET(u32 *, m->nodes_trs) + first * 9;
     int i;
 
     for (i = 0; i < m->range[5]; i++, n++, trs += 9) {
@@ -740,7 +740,7 @@ void func_001489F0(Actor *a, Model *m)
 /* 0x00148AB0, 0xAC bytes. Sets `count` nodes up without a model: unit matrices, no parent. */
 void func_00148AB0(Actor *a, u32 count)
 {
-    Node *n = a->nodes;
+    Node *n = SW2E_PGET(Node *, a->nodes);
     u32 i;
 
     for (i = 0; i < count; i++, n++) {
@@ -750,8 +750,8 @@ void func_00148AB0(Actor *a, u32 count)
         n->matrix[2][2] = 1.0f;
         n->matrix[3][3] = 1.0f;
         n->index = i;
-        n->parent = 0;
-        n->slot = (float **)((u8 *)a->slots + i * 0x10);
+        SW2E_PSET(n->parent, 0);
+        SW2E_PSET(n->slot, (float **)((u8 *)SW2E_PGET(float **, a->slots) + i * 0x10));
         n->dirty = 1;
     }
 }
@@ -764,18 +764,18 @@ void func_00148B60(Actor *a, int first, int last)
     int i;
 
     for (i = first; i <= last; i++) {
-        Node *n = &a->nodes[i];
-        float *trs = (float *)a->model->nodes_trs + i * 9;
+        Node *n = &SW2E_PGET(Node *, a->nodes)[i];
+        float *trs = (float *)SW2E_PGET(u32 *, SW2E_PGET(Model *, a->model)->nodes_trs) + i * 9;
 
         n->pos[0] = trs[6];
         n->pos[1] = trs[7];
         n->pos[2] = trs[8];
         n->pos[3] = 1.0f;
     }
-    if (a->model2 != 0 && a->nodes2 != 0) {
+    if (SW2E_PGET(Model *, a->model2) != 0 && SW2E_PGET(Node *, a->nodes2) != 0) {
         for (i = first; i <= last; i++) {
-            Node *n = &a->nodes[i];
-            float *trs = (float *)a->model->nodes_trs + i * 9;
+            Node *n = &SW2E_PGET(Node *, a->nodes)[i];
+            float *trs = (float *)SW2E_PGET(u32 *, SW2E_PGET(Model *, a->model)->nodes_trs) + i * 9;
 
             n->pos[0] = trs[6];
             n->pos[1] = trs[7];
@@ -798,12 +798,12 @@ static inline void unit_matrix(float *m)
  * quadword skipped after the first 64 nodes). */
 void func_001491B0(Actor *a)
 {
-    float **slot = a->slots;
-    float *m0 = (float *)(a->matrices[0] + 0x10);
-    float *m1 = (float *)(a->matrices[1] + 0x10);
+    u8 *slot = (u8 *)SW2E_PGET(u8 *, a->slots);   /* 16 bytes per node: two matrix addresses */
+    float *m0 = (float *)(SW2E_PGET(u8 *, a->matrices[0]) + 0x10);
+    float *m1 = (float *)(SW2E_PGET(u8 *, a->matrices[1]) + 0x10);
     int i;
 
-    for (i = 0; i < a->count; i++, slot += 4, m0 += 16, m1 += 16) {
+    for (i = 0; i < a->count; i++, slot += 0x10, m0 += 16, m1 += 16) {
         if (i == 0x40) {
             m0 += 4;
             m1 += 4;
@@ -811,8 +811,8 @@ void func_001491B0(Actor *a)
         func_001477A0(slot);
         unit_matrix(m0);
         unit_matrix(m1);
-        slot[0] = m0;
-        slot[1] = m1;
+        PS2_STOREP(float *, slot, m0);
+        PS2_STOREP(float *, slot + 4, m1);
     }
 }
 
@@ -822,16 +822,16 @@ void func_001492A0(Actor *a, Model *m, u8 count, int n)
 {
     int f;
 
-    a->model = m;
-    a->model2 = 0;
+    SW2E_PSET(a->model, m);
+    SW2E_PSET(a->model2, 0);
     a->count = count;
     func_00148700(a->packets[0]);
-    a->slots = (float **)(func_00102DB0(0x10, a->count << 4));
-    a->nodes = (Node *)(func_00102DB0(0x10, a->count * 0x70));
-    a->nodes2 = 0;
+    SW2E_PSET(a->slots, (float **)(func_00102DB0(0x10, a->count << 4)));
+    SW2E_PSET(a->nodes, (Node *)(func_00102DB0(0x10, a->count * 0x70)));
+    SW2E_PSET(a->nodes2, 0);
     for (f = 0; f < 2; f++) {
-        a->matrices[f] = func_00102DB0(0x10, a->count * 0x40 + 0x20);
-        func_001185E0(a->matrices[f], a->count * 0x40 + 0x20, 0);
+        SW2E_PSET(a->matrices[f], func_00102DB0(0x10, a->count * 0x40 + 0x20));
+        func_001185E0(SW2E_PGET(u8 *, a->matrices[f]), a->count * 0x40 + 0x20, 0);
     }
     func_001491B0(a);
     if (m != 0)
@@ -846,19 +846,19 @@ void func_001493B0(Actor *a, Model *m, Model *m2, u8 count, int count2, int n)
 {
     int f;
 
-    a->model = m;
-    a->model2 = m2;
+    SW2E_PSET(a->model, m);
+    SW2E_PSET(a->model2, m2);
     a->count = count;
     func_00148700(a->packets[0]);
-    a->slots = (float **)(func_00102DB0(0x10, a->count << 4));
-    a->nodes = (Node *)(func_00102DB0(0x10, a->count * 0x70));
+    SW2E_PSET(a->slots, (float **)(func_00102DB0(0x10, a->count << 4)));
+    SW2E_PSET(a->nodes, (Node *)(func_00102DB0(0x10, a->count * 0x70)));
     if (count2 == 0)
-        a->nodes2 = 0;
+        SW2E_PSET(a->nodes2, 0);
     else
-        a->nodes2 = (Node *)(func_00102DB0(0x10, count2 * 0x70));
+        SW2E_PSET(a->nodes2, (Node *)(func_00102DB0(0x10, count2 * 0x70)));
     for (f = 0; f < 2; f++) {
-        a->matrices[f] = func_00102DB0(0x10, a->count * 0x40 + 0x20);
-        func_001185E0(a->matrices[f], a->count * 0x40 + 0x20, 0);
+        SW2E_PSET(a->matrices[f], func_00102DB0(0x10, a->count * 0x40 + 0x20));
+        func_001185E0(SW2E_PGET(u8 *, a->matrices[f]), a->count * 0x40 + 0x20, 0);
     }
     func_001491B0(a);
     if (m != 0)
@@ -875,17 +875,17 @@ void func_001494F0(Actor *a)
     u8 keep;
 
     func_00148660(a->transforms);
-    func_00102EC0((unsigned char *)(a->slots));
-    a->slots = 0;
-    func_00102EC0((unsigned char *)(a->nodes));
-    a->nodes = 0;
-    if (a->nodes2 != 0) {
-        func_00102EC0((unsigned char *)(a->nodes2));
-        a->nodes2 = 0;
+    func_00102EC0((unsigned char *)(SW2E_PGET(float **, a->slots)));
+    SW2E_PSET(a->slots, 0);
+    func_00102EC0((unsigned char *)(SW2E_PGET(Node *, a->nodes)));
+    SW2E_PSET(a->nodes, 0);
+    if (SW2E_PGET(Node *, a->nodes2) != 0) {
+        func_00102EC0((unsigned char *)(SW2E_PGET(Node *, a->nodes2)));
+        SW2E_PSET(a->nodes2, 0);
     }
     for (f = 0; f < 2; f++) {
-        func_00102EC0(a->matrices[f]);
-        a->matrices[f] = 0;
+        func_00102EC0(SW2E_PGET(u8 *, a->matrices[f]));
+        SW2E_PSET(a->matrices[f], 0);
     }
     keep = a->b;
     func_001486A0((u8 *)a);
@@ -910,16 +910,16 @@ void func_00149590(Actor *a, u8 *dir, u8 *colour, void *ambient)
 void func_00149620(Actor *a, Model *m, Model *m2)
 {
     int rebuild = 0;
-    Model *old = a->model;
-    Model *old2 = a->model2;
+    Model *old = SW2E_PGET(Model *, a->model);
+    Model *old2 = SW2E_PGET(Model *, a->model2);
 
-    a->model = m;
-    a->model2 = m2;
+    SW2E_PSET(a->model, m);
+    SW2E_PSET(a->model2, m2);
     if ((old2 != 0 && m2 == 0) || (m2 != 0 && old2 == 0))
         rebuild = 1;
     if (old == 0)
         rebuild = 1;
-    else if (m->nodes != old->nodes)
+    else if (m->node_count != old->node_count)
         rebuild = 1;
     if (m != 0) {
         if (m2 == 0)
@@ -928,7 +928,7 @@ void func_00149620(Actor *a, Model *m, Model *m2)
             func_00148790(a, m, m2);
         else if (m2 == 0)
             func_00148790(a, m, m2);
-        a->e = a->nodes;
+        SW2E_PSET(a->e, SW2E_PGET(Node *, a->nodes));
     }
     a->d = 0;
     a->flags.b.f3 = 0;
@@ -960,8 +960,9 @@ static inline void mat_mul(float out[4][4], float a[4][4], float b[4][4])
 
 /* A node's matrix for frame `frame`, and whether it is up to date (the byte after the two
  * matrix pointers). */
-#define NODE_WORLD(n, frame) (*(float (**)[4])((u8 *)(n)->slot + (frame) * 4))
-#define NODE_DONE(n)         (((u8 *)(n)->slot)[8])
+typedef float (*Mat4p)[4];
+#define NODE_WORLD(n, frame) PS2_LOADP(Mat4p, (u8 *)SW2E_PGET(u8 *, (n)->slot) + (frame) * 4)
+#define NODE_DONE(n)         (((u8 *)SW2E_PGET(u8 *, (n)->slot))[8])
 
 /* Brings a node's matrix up to date: its ancestors not yet done are done first, from the root
  * (the root's matrix is `base` times its local one, the others their parent's times theirs). */
@@ -971,7 +972,7 @@ static inline void node_world(Node *n, float base[4][4], int frame)
     int top = 0, done = 0;
     Node *p;
 
-    for (p = n; p != 0; p = p->parent)
+    for (p = n; p != 0; p = SW2E_PGET(struct Node *, p->parent))
         chain[top++] = p;
     top--;
     while (top >= 0 && NODE_DONE(chain[top])) {
@@ -1008,23 +1009,23 @@ static const u8 nodes_mode1[] = { 8, 10, 11, 9, 14, 17, 1, 2 };
  * mode 2 nothing. */
 void func_00149730(Actor *a, char mode, int frame)
 {
-    Model *m = a->flags.b.f1 ? a->model2 : a->model;
-    Node *list = a->flags.b.f1 ? a->nodes2 : a->nodes;
+    Model *m = a->flags.b.f1 ? SW2E_PGET(Model *, a->model2) : SW2E_PGET(Model *, a->model);
+    Node *list = a->flags.b.f1 ? SW2E_PGET(Node *, a->nodes2) : SW2E_PGET(Node *, a->nodes);
     float (*attached)[4] = 0;
     float base[4][4];
     Node *n;
     u32 i;
 
-    if (a->e != list)
+    if (SW2E_PGET(Node *, a->e) != list)
         return;
-    for (i = 0, n = a->e; i < m->nodes; i++, n++)
+    for (i = 0, n = SW2E_PGET(Node *, a->e); i < m->node_count; i++, n++)
         NODE_DONE(n) = 0;
     if (PS2_LOADP(Actor *, ((u8 *)a + 0x1FC)) == 0) {
         mat_mul(base, a->world, (float (*)[4])0x70000080);
     } else {
         Actor *parent = PS2_LOADP(Actor *, ((u8 *)a + 0x1FC));
 
-        attached = NODE_WORLD(&parent->e[a->a], frame);
+        attached = NODE_WORLD(&SW2E_PGET(Node *, parent->e)[a->a], frame);
         for (i = 0; i < 4; i++) {
             base[i][0] = attached[i][0];
             base[i][1] = attached[i][1];
@@ -1032,7 +1033,7 @@ void func_00149730(Actor *a, char mode, int frame)
             base[i][3] = attached[i][3];
         }
     }
-    list = a->e;
+    list = SW2E_PGET(Node *, a->e);
     if (mode == 0) {
         for (i = 0; i < sizeof(nodes_mode0_a); i++)
             node_world(&list[nodes_mode0_a[i]], base, frame);
@@ -1046,7 +1047,7 @@ void func_00149730(Actor *a, char mode, int frame)
         }
         node_world(&list[11], base, frame);
         if (m->range[5] != 0) {
-            n = &a->e[m->range[4]];
+            n = &SW2E_PGET(Node *, a->e)[m->range[4]];
             for (i = 0; i < m->range[5]; i++, n++)
                 node_world(n, base, frame);
         }
@@ -1061,7 +1062,7 @@ void func_00149730(Actor *a, char mode, int frame)
                     func_0014E6F0(a, base, t, frame);
                 }
             } else {
-                n = &a->e[m->range[2]];
+                n = &SW2E_PGET(Node *, a->e)[m->range[2]];
                 for (i = 0; i < m->range[3]; i++, n++)
                     node_world(n, base, frame);
             }
@@ -1091,7 +1092,7 @@ void vu0_sincos(float a, float *s, float *c);    /* VU0 micro subroutine 0x20 */
 void func_001436C8(float *to, const float *from);   /* copies x, y, z */
 
 /* The node list and model in use (the second ones when flag 2 is set and they exist). */
-#define ACTOR_MODEL(a) ((a)->flags.b.f1 ? (a)->model2 : (a)->model)
+#define ACTOR_MODEL(a) ((a)->flags.b.f1 ? SW2E_PGET(Model *, (a)->model2) : SW2E_PGET(Model *, (a)->model))
 
 /* 0x0014D390, 0x20 bytes, matching. Brings the matrices up to date for this frame. */
 void func_0014D390(Actor *a, char mode)
@@ -1120,10 +1121,10 @@ void func_0014D3B0(Actor *a)
     int frame = g_70000150;
     Model *m = ACTOR_MODEL(a);
 
-    keep_matrices(&a->e[m->range[0]], m->range[1], frame);
-    keep_matrices(&a->e[m->range[4]], m->range[5], frame);
+    keep_matrices(&SW2E_PGET(Node *, a->e)[m->range[0]], m->range[1], frame);
+    keep_matrices(&SW2E_PGET(Node *, a->e)[m->range[4]], m->range[5], frame);
     if (a->flags.b.f1 == 0)
-        keep_matrices(&a->e[m->range[2]], m->range[3], frame);
+        keep_matrices(&SW2E_PGET(Node *, a->e)[m->range[2]], m->range[3], frame);
 }
 
 void func_0014D6C0(Actor *a);
@@ -1137,7 +1138,7 @@ void func_0014D560(Actor *a, char mode, int n)
     u8 saved = a->flags.all;
     int i;
 
-    if (a->nodes2 == 0) {
+    if (SW2E_PGET(Node *, a->nodes2) == 0) {
         a->flags.b.f1 = 0;
         func_0014D6C0(a);
         a->d = 0;
@@ -1161,14 +1162,14 @@ void func_0014D6C0(Actor *a)
     Node *n;
     int i;
 
-    a->e = (a->flags.b.f1 && a->nodes2 != 0) ? a->nodes2 : a->nodes;
-    for (i = 0, n = a->e; i < m->range[1]; i++, n++) {
+    SW2E_PSET(a->e, (a->flags.b.f1 && SW2E_PGET(Node *, a->nodes2) != 0) ? SW2E_PGET(Node *, a->nodes2) : SW2E_PGET(Node *, a->nodes));
+    for (i = 0, n = SW2E_PGET(Node *, a->e); i < m->range[1]; i++, n++) {
         if (n->dirty) {
             n->dirty = 0;
             NODE_MATRIX(n);
         }
     }
-    for (i = 0, n = &a->e[m->range[4]]; i < m->range[5]; i++, n++) {
+    for (i = 0, n = &SW2E_PGET(Node *, a->e)[m->range[4]]; i < m->range[5]; i++, n++) {
         if (n->dirty) {
             n->dirty = 0;
             NODE_MATRIX(n);
@@ -1200,8 +1201,8 @@ void func_0014D7E0(float t, Actor *a, MotionState *s, u32 first, u32 last)
 
     if (s == 0)
         return;
-    list = (a->flags.b.f1 && a->nodes2 != 0) ? a->nodes2 : a->nodes;
-    m = s->motion;
+    list = (a->flags.b.f1 && SW2E_PGET(Node *, a->nodes2) != 0) ? SW2E_PGET(Node *, a->nodes2) : SW2E_PGET(Node *, a->nodes);
+    m = SW2E_PGET(u32 *, s->motion);
     p = (const float *)(m + 3);
     for (i = 0; i < m[1]; i++) {
         u32 w = *(const u32 *)p++;
@@ -1247,8 +1248,8 @@ void func_0014D9E0(float t1, float w, float t2, float t3, float w2, float w3, Ac
         first = 0;
         last = 0;
     }
-    face = a->nodes == 0 ? 0 : (Node *)((u8 *)a->nodes + 0x1490);
-    m = s->motion;
+    face = SW2E_PGET(Node *, a->nodes) == 0 ? 0 : (Node *)((u8 *)SW2E_PGET(Node *, a->nodes) + 0x1490);
+    m = SW2E_PGET(u32 *, s->motion);
     p = (const float *)(m + 3);
     for (i = 0; i < m[1]; i++) {
         u32 w0 = *(const u32 *)p++;
@@ -1345,7 +1346,7 @@ void func_0014E380(Actor *a)
     Model *m = ACTOR_MODEL(a);
     u8 *t = a->transforms;
     float k = 1.0f - *(float *)(t + 0) / *(float *)(t + 4);
-    Node *n = (a->flags.b.f1 && a->nodes2 != 0) ? a->nodes2 : a->nodes;
+    Node *n = (a->flags.b.f1 && SW2E_PGET(Node *, a->nodes2) != 0) ? SW2E_PGET(Node *, a->nodes2) : SW2E_PGET(Node *, a->nodes);
     float *saved = PS2_LOADP(float *, (t + 8));
     int i;
 
@@ -1434,9 +1435,9 @@ u32 func_0014E6F0(Actor *a, float base[4][4], float world[4][4], int frame)
         fwd[c] = world[0][c] * g_00406330[0] + world[1][c] * g_00406330[1]
                  + world[2][c] * g_00406330[2] + world[3][c] * g_00406330[3];
     yaw = vu0_angle(fwd[0], fwd[2]);
-    if ((u8 *)m->texture == 0)
+    if ((u8 *)SW2E_PGET(Tm3 *, m->texture) == 0)
         return r;
-    n = &a->e[m->range[2]];
+    n = &SW2E_PGET(Node *, a->e)[m->range[2]];
     for (i = 0; i < m->range[3]; i++, n++) {
         float keep[4];
 
@@ -1446,13 +1447,13 @@ u32 func_0014E6F0(Actor *a, float base[4][4], float world[4][4], int frame)
         for (c = 0; c < 4; c++)
             NODE_WORLD(n, frame)[3][c] = keep[c];
     }
-    sw = (Swing *)m->texture;
-    n = &a->e[m->range[2]];
+    sw = (Swing *)SW2E_PGET(Tm3 *, m->texture);
+    n = &SW2E_PGET(Node *, a->e)[m->range[2]];
     for (i = 0; i < m->range[3]; i++, n++, sw++) {
         float (*cur)[4] = NODE_WORLD(n, frame);
-        float (*pm)[4] = NODE_WORLD(&a->e[n->parent->index], frame);
+        float (*pm)[4] = NODE_WORLD(&SW2E_PGET(Node *, a->e)[SW2E_PGET(struct Node *, n->parent)->index], frame);
         float parent[4], dir[4], target[4], len, limit, d;
-        s8 kind = ((u8 *)m->texture)[0x8C + i];
+        s8 kind = ((u8 *)SW2E_PGET(Tm3 *, m->texture))[0x8C + i];
 
         for (c = 0; c < 4; c++)
             parent[c] = pm[3][c] / pm[3][3];
@@ -1468,14 +1469,14 @@ u32 func_0014E6F0(Actor *a, float base[4][4], float world[4][4], int frame)
             target[c] += cur[3][c];
         if (kind < 5) {
             float ang = yaw, rx, rz, s, co, s2, c2, push[3] = { 0.0f, 0.0f, 0.0f };
-            float *root = NODE_WORLD(&a->e[0], frame)[3];
+            float *root = NODE_WORLD(&SW2E_PGET(Node *, a->e)[0], frame)[3];
             float rel[3];
-            int pi = n->parent->index;
+            int pi = SW2E_PGET(struct Node *, n->parent)->index;
 
             if (pi == 1)
-                ang = yaw + a->e[1].rot[0];
+                ang = yaw + SW2E_PGET(Node *, a->e)[1].rot[0];
             else if (pi == 9)
-                ang = yaw - a->e[8].rot[0];
+                ang = yaw - SW2E_PGET(Node *, a->e)[8].rot[0];
             ang = (ang + 0.0f) - (float)(int)(ang / TWO_PI) * TWO_PI;
             ang = WRAP(ang);
             for (c = 0; c < 3; c++)
@@ -1497,8 +1498,8 @@ u32 func_0014E6F0(Actor *a, float base[4][4], float world[4][4], int frame)
                     push[2] = d * c2;
                 }
             } else if (kind == 2) {
-                float *l4 = NODE_WORLD(&a->e[4], frame)[3];
-                float *l5 = NODE_WORLD(&a->e[5], frame)[3];
+                float *l4 = NODE_WORLD(&SW2E_PGET(Node *, a->e)[4], frame)[3];
+                float *l5 = NODE_WORLD(&SW2E_PGET(Node *, a->e)[5], frame)[3];
                 float d4 = dist3(root, l4), d5 = dist3(root, l5);
                 float mx = d5 < d4 ? d4 : d5;
                 float low;
@@ -1568,7 +1569,7 @@ static inline void actor_begin(Actor *a, Model *m, u32 alpha)
 {
     int frame = g_70000150;
     u32 *packet = a->packets[frame];
-    u32 *buf = (u32 *)a->matrices[frame];
+    u32 *buf = (u32 *)SW2E_PGET(u8 *, a->matrices[frame]);
     u32 *head = buf + 3;
     u32 n = m->a * 4, qwc = n + 1, at = 0x14;
 
@@ -1589,7 +1590,7 @@ static inline void actor_begin(Actor *a, Model *m, u32 alpha)
     }
     *head = at | (n & 0xFF) << 16 | 0x6C000000;
     dma_put(0x3000000D, (u32)PS2_ADDR(packet), 0, 0);
-    dma_put(qwc | 0x30000000, (u32)PS2_ADDR(a->matrices[frame]), 0, 0);
+    dma_put(qwc | 0x30000000, (u32)PS2_ADDR(SW2E_PGET(u8 *, a->matrices[frame])), 0, 0);
 }
 
 /* 0x0014F0C0, 0x1C bytes, matching. Draws an object, opaque. */
@@ -1677,7 +1678,7 @@ void func_0014F4B0(Actor *a, const float *light, const float *normal, const floa
 /* 0x0014F810, 0x34 bytes. A node's matrix for this frame. */
 float (*func_0014F810(Actor *a, u32 node))[4]
 {
-    return NODE_WORLD(&a->e[node & 0xFF], g_70000150);
+    return NODE_WORLD(&SW2E_PGET(Node *, a->e)[node & 0xFF], g_70000150);
 }
 
 /* 0x0014F850, 0x54 bytes. Clears a simple object (0x170 bytes) with a unit matrix at +0x120. */

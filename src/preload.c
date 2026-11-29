@@ -149,6 +149,57 @@ int func_00279620(u32 k)
     return 0;
 }
 
+/* 0x002796A0, 0x208 bytes. Loads everything on the lists at once and sets it up (as
+ * 0x002798B0 then 0x00279A10, without waiting): units (forced ones of the players' sides with
+ * their colours), motion packs, weapons (for each weapon model kind), items; then the lists are
+ * cleared. (The int flags of the weapon loaders pass through their pointer parameters.) */
+void func_002796A0(u32 a)
+{
+    int i, j;
+
+    for (i = 0; i < 0x40; i++) {
+        u8 v = g_0076F650[i];
+
+        if (v != 0xFF) {
+            u32 c = 0;
+
+            if ((v & 0x80) != 0) {
+                int s = func_00363720((v & 0x40) != 0);
+
+                if (s < 0x1C)
+                    c = func_00328B00(s);
+            }
+            func_001BD180(v & 0x3F, a, 1, c);
+            func_001BD2C0(v & 0x3F);
+        }
+    }
+    for (i = 0; i < 0x6A; i++) {
+        u8 v = g_0076F690[i];
+
+        if (v != 0xFF) {
+            func_0017C6D0(v & 0x7F, (v & 0x80) != 0, 1);
+            func_0017C7D0(v & 0x7F);
+        }
+    }
+    for (i = 0; i < 0x8D; i++) {
+        if ((char)g_0076F6FA[i] != -1)
+            func_0016CFB0((char)g_0076F6FA[i], PS2_PTR(1));
+    }
+    func_001BE030();
+    for (j = 0; j < 3; j++) {
+        for (i = 0; i < 0x8D; i++) {
+            if ((char)g_0076F6FA[i] != -1)
+                func_0016D060((char)g_0076F6FA[i], (void *)PS2_PTR(g_0045CE30[j]), PS2_PTR(1));
+        }
+    }
+    for (i = 0; i < 4; i++) {
+        if ((char)g_0076F787[i] != -1)
+            func_002A7AF0((char)g_0076F787[i], 1);
+    }
+    func_002A7BF0();
+    func_00279240();
+}
+
 /* 0x002798B0, 0x158 bytes. Asks for everything on the lists to be loaded. */
 void func_002798B0(int a)
 {

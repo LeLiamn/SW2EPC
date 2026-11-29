@@ -304,6 +304,32 @@ void func_001DB1B0(u8 *p)
         func_001DAEB0(p);
 }
 
+extern u32 g_7000015C;                   /* (scratchpad) the random seed */
+extern u8 g_00669D60[];                  /* the settings */
+extern char g_00428F80[];                /* the source file name (for the loader's messages) */
+
+/* 0x001DB8E0, 0x110 bytes. For a player officer past the first 0x1C (settings +0x88; its
+ * record by 0x002F27D0): loads one of the three voice files of its kind (LINKDATA 0xCBE + kind *
+ * 3; the kind byte +5 of its kind record, or +0x24 of a custom officer 400-0x19E; past 0x21 the
+ * kind is 9 lower) into g_0045D3E4. */
+void func_001DB8E0(void)
+{
+    int o = *(int *)(g_00669D60 + 0x88);
+    u32 k = func_002F27D0(o), kind;
+
+    if (func_001DAEA0(o) == 0)
+        return;
+    if (o >= 400 && o < 0x19F)
+        kind = func_0019FBA0(k - 0x1A4)[0x24];
+    else
+        kind = (g_005BA6A0 + k * 0x2C)[5];
+    if (kind >= 0x22)
+        kind = (kind - 9) & 0xFF;
+    g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
+    g_0045D3E4_SET(func_001026D0(1, (g_7000015C >> 0x10) % 3 + kind * 3 + 0xCBE, 0, 1, 0, 0,
+                                 g_00428F80, 0x17C));
+}
+
 /* 0x001DB660, 0x4C bytes, matching. */
 void func_001DB660(u8 *p)
 {

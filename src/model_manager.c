@@ -60,7 +60,13 @@ extern ColourDesc g_00407DB0[];
 extern float g_00406740[10][4];          /* ten directions (none, then eight by 45 degrees) */
 extern u8 g_006CDF50[0x40][0x150];
 extern u8 g_006C3590[0xD6][0x30];
-extern u8 *g_006AAAE0[0xD6][4];          /* per object: its texture file, id, mesh file, id */
+#ifdef SW2E_PC
+typedef ps2ptr ObjFile;                  /* (a PS2 address) */
+#else
+typedef u8 *ObjFile;
+#endif
+extern ObjFile g_006AAAE0[0xD6][4];      /* per object: its texture file, id, mesh file, id */
+#define OF(f, i) SW2E_PGET(u8 *, (f)[i])
 extern TexSlot g_006AA9B0[0x12], g_006AA630[0x38];
 extern int g_006AAAD0[4];                /* texture memory used (two banks), next CLUT */
 extern u16 g_006AAADC, g_006AAADE;
@@ -422,19 +428,19 @@ int func_001BD7F0(int k, int v)
  * file. */
 int func_001BD9B0(int k, int a)
 {
-    u8 **f = g_006AAAE0[k];
+    ObjFile *f = g_006AAAE0[k];
 
     if (f[2] == 0 && *(u32 *)(g_006C3590[k] + 8) == 0) {
         ObjectDesc *d = func_001BE950(k);
 
         if (d->tex != 0xFFFF && func_001BC650(d->tex) == 0) {
             func_00103000(0);
-            f[0] = func_001026D0(1, d->tex, 0, a, 0, 0, g_00425E70, 0x396);
-            f[1] = (u8 *)PS2_PTR(d->tex);
+            SW2E_PSET(f[0], func_001026D0(1, d->tex, 0, a, 0, 0, g_00425E70, 0x396));
+            SW2E_PSET(f[1], (u8 *)PS2_PTR(d->tex));
             func_00103000(1);
         }
-        f[2] = func_001026D0(1, d->mesh, 0, a, 0, 0, g_00425E70, 0x39F);
-        f[3] = (u8 *)PS2_PTR(d->mesh);
+        SW2E_PSET(f[2], func_001026D0(1, d->mesh, 0, a, 0, 0, g_00425E70, 0x39F));
+        SW2E_PSET(f[3], (u8 *)PS2_PTR(d->mesh));
     }
     return 1;
 }
@@ -443,7 +449,8 @@ int func_001BD9B0(int k, int a)
  * at `cbp`), counting the memory it takes. */
 static inline u64 upload_object(int k, TexSlot *e, ObjectDesc *d, int *used, int tbp, int cbp)
 {
-    u8 **f = g_006AAAE0[k], *img = f[0];
+    ObjFile *f = g_006AAAE0[k];
+    u8 *img = OF(f, 0);
     u64 t = func_00107420(img, 0, 0, *(u16 *)(img + 0x24), *(u16 *)(img + 0x26), tbp / 0x100,
                           cbp / 0x100);
     u16 h = *(u16 *)(img + 0x26);
@@ -478,7 +485,7 @@ int func_001BDAE0(int k, int h, int bank)
 {
     u64 t = (u64)(u32)PS2_ADDR(g_0045D308);
     ObjectDesc *d;
-    u8 **f = g_006AAAE0[k];
+    ObjFile *f = g_006AAAE0[k];
 
     if (*(u32 *)(g_006C3590[k] + 8) != 0)
         return 1;
@@ -487,7 +494,7 @@ int func_001BDAE0(int k, int h, int bank)
         TexSlot *e = func_001BC7A0(d->tex);
 
         if (e->id == 0xFFFF) {
-            u8 *img = f[0];
+            u8 *img = OF(f, 0);
 
             if (img == 0)
                 return 1;
@@ -502,7 +509,7 @@ int func_001BDAE0(int k, int h, int bank)
             t = e->tex;
         }
     }
-    func_001482F0((unsigned int *)(f[2]), g_006C3590[k], t);
+    func_001482F0((unsigned int *)OF(f, 2), g_006C3590[k], t);
     f[2] = 0;
     func_001483F0(g_006C3590[k], 0, d->colour, 0, 0, 0, 0);
     return 1;
@@ -513,7 +520,7 @@ int func_001BDDB0(int k, int h)
 {
     u64 t = (u64)(u32)PS2_ADDR(g_0045D308);
     ObjectDesc *d;
-    u8 **f = g_006AAAE0[k];
+    ObjFile *f = g_006AAAE0[k];
 
     if (*(u32 *)(g_006C3590[k] + 8) != 0)
         return 1;
@@ -522,7 +529,7 @@ int func_001BDDB0(int k, int h)
         TexSlot *e = func_001BC830(d->tex);
 
         if (e->id == 0xFFFF) {
-            u8 *img = f[0];
+            u8 *img = OF(f, 0);
 
             if (img == 0)
                 return 1;
@@ -535,7 +542,7 @@ int func_001BDDB0(int k, int h)
             t = e->tex;
         }
     }
-    func_001482F0((unsigned int *)(f[2]), g_006C3590[k], t);
+    func_001482F0((unsigned int *)OF(f, 2), g_006C3590[k], t);
     f[2] = 0;
     func_001483F0(g_006C3590[k], 0, d->colour, 0, 0, 0, 0);
     return 1;
@@ -553,21 +560,21 @@ void func_001BE040(void)
     int k;
 
     for (k = 0; k < 0xD6; k++) {
-        u8 **f = g_006AAAE0[k];
+        ObjFile *f = g_006AAAE0[k];
 
         if (func_001BE970(k) != 0)
             continue;
         if (f[0] != 0) {
             func_00103000(0);
-            func_00102EC0(f[0]);
+            func_00102EC0(OF(f, 0));
             func_00103000(1);
             f[0] = 0;
-            f[1] = (u8 *)0xFFFF;
+            SW2E_PSET(f[1], (u8 *)PS2_PTR(0xFFFF));
         }
         if (f[2] != 0) {
-            func_00102EC0(f[2]);
+            func_00102EC0(OF(f, 2));
             f[2] = 0;
-            f[3] = (u8 *)0xFFFF;
+            SW2E_PSET(f[3], (u8 *)PS2_PTR(0xFFFF));
         }
     }
     func_001BC540();

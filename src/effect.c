@@ -567,3 +567,107 @@ void func_001C1810(u8 *p, u8 *d)
     else
         COPY16(p + 0x300, PS2_LOADP(u8 *, (set + 0xC)) + *(int *)(p + 0x26C) * 0x10);
 }
+
+typedef unsigned long long u64;
+extern int g_0045D464;                   /* (small data) the stage's look kind (0-4) */
+extern u8 g_0073D500[];                  /* the screen-band packets */
+extern u64 g_0040C3F0;
+extern u32 g_0040D5A0[5][7];             /* per look: the two band headers' colours and values */
+extern u32 g_0040D2E0[5][7][4];          /* per look: the seven strips' colours */
+extern float g_0040D510[5][7];           /* per look: the seven strips' heights */
+
+#define PK32(o) (*(u32 *)(g_0073D500 + (o)))
+#define PK64(o) (*(u64 *)(g_0073D500 + (o)))
+#define PKF(o) (*(float *)(g_0073D500 + (o)))
+
+/* 0x0020F420, 0x264 bytes. Builds the screen-band packets at 0x0073D500 for the stage's look:
+ * two 0xE0-byte headers (VIF STCYCL / UNPACK, the look's seven values at +0xC4), the GIF tags at
+ * +0x1C0, and seven 0x70-byte strips from +0x1F0 (two vertices each, -h / -h/2 and h / h/2, the
+ * look's colour). */
+void func_0020F420(void)
+{
+    int k = g_0045D464, i;
+    u32 o;
+
+    if (k >= 5)
+        k = 0;
+    PK64(0x1C0) = 0x1000000000008002ULL;
+    PK64(0x1C8) = 0xE;
+    PK64(0x1D0) = 0x8000000048ULL;
+    PK64(0x1D8) = 0x42;
+    PK64(0x1E0) = g_0040C3F0;
+    PK64(0x1E8) = 6;
+    for (i = 0, o = 0; i < 2; i++, o += 0xE0) {
+        int j;
+
+        PK32(o) = 0;
+        PK32(o + 4) = 0;
+        PK32(o + 8) = 0x13000000;
+        PK32(o + 0xC) = 0x6C0D0000;
+        for (j = 0; j < 7; j++)
+            PK32(o + 0xC4 + j * 4) = g_0040D5A0[k][j];
+    }
+    PK32(0x1F0) = 0;
+    PK32(0x1F4) = 0;
+    PK32(0x1F8) = 0x13000000;
+    PK32(0x1FC) = 0x6C318000;
+    for (i = 0, o = 0x1F0; i < 7; i++, o += 0x70) {
+        float h = g_0040D510[k][i];
+        u32 *c = g_0040D2E0[k][i];
+        int j;
+
+        PK64(o + 0x10) = 0x302F400000008002ULL;
+        PK64(o + 0x18) = 0x412;
+        PKF(o + 0x40) = h * -1.0f;
+        PKF(o + 0x44) = h * -1.0f / 2.0f;
+        PK32(o + 0x48) = 0xFFF50;
+        PK32(o + 0x4C) = 0;
+        PKF(o + 0x70) = h;
+        PKF(o + 0x74) = h / 2.0f;
+        PK32(o + 0x78) = 0xFFF50;
+        PK32(o + 0x7C) = 0;
+        PK32(o + 0x20) = 0;
+        PK32(o + 0x24) = 0;
+        PKF(o + 0x28) = 1.0f;
+        PK32(o + 0x2C) = 0;
+        PKF(o + 0x50) = 1.0f;
+        PKF(o + 0x54) = 1.0f;
+        PKF(o + 0x58) = 1.0f;
+        PK32(o + 0x5C) = 0;
+        for (j = 0; j < 4; j++) {
+            PK32(o + 0x30 + j * 4) = c[j];
+            PK32(o + 0x60 + j * 4) = c[j];
+        }
+    }
+}
+
+/* Whether a float is within 0.001 of 0. */
+#define NEAR0(v) ((v) <= 0.001f && (v) >= -0.001f)
+
+/* 0x001C8CF0, 0x178 bytes. Prepares loaded effect `k` (an EFB file, once: +8 set): its block
+ * table (+0x14) and the blocks' offsets become addresses; type 1 blocks whose +0x40..+0x48 are
+ * not all near 0 get flag 0x2000 (+8). */
+void func_001C8CF0(u32 k)
+{
+    u8 *e = g_0072C870[k];
+    u8 *t;
+    u32 i;
+
+    if (e == 0 || *(u32 *)(e + 8) != 0 || *(u32 *)e != 0x00424645)    /* "EFB" */
+        return;
+    *(u32 *)(e + 0x14) += PS2_ADDR(e);
+    for (i = 0; i < *(u32 *)(e + 4); i++) {
+        t = (u8 *)PS2_PTR(*(u32 *)(e + 0x14)) + i * 8;
+        if (*(u32 *)t == 0) {
+            *(u32 *)(t + 4) += PS2_ADDR(e);
+        } else if (*(u32 *)t == 1) {
+            u8 *b;
+
+            *(u32 *)(t + 4) += PS2_ADDR(e);
+            b = (u8 *)PS2_PTR(*(u32 *)(t + 4));
+            if (!(NEAR0(F32(b, 0x40)) && NEAR0(F32(b, 0x44)) && NEAR0(F32(b, 0x48))))
+                W32(b, 8) |= 0x2000;
+        }
+    }
+    *(u32 *)(e + 8) = 1;
+}

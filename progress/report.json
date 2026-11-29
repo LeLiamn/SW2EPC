@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 210256,
-    "non_matching": 1820848
+    "non_matching": 1823608
   },
   "data": {
     "total": 2155890688,
@@ -189,14 +189,14 @@
         },
         {
           "name": "SceneTitle.c",
-          "description": "Estimated range 0x268448-0x27BF40; 129 function(s) decompiled",
+          "description": "Estimated range 0x268448-0x27BF40; 130 function(s) decompiled",
           "code": {
             "total": 80632,
             "matching": 608,
-            "non_matching": 38292
+            "non_matching": 38820
           },
           "decompiled_functions": {
-            "count": 129,
+            "count": 130,
             "matching": 11
           }
         },
@@ -537,14 +537,14 @@
         },
         {
           "name": "DistantView.c",
-          "description": "Estimated range 0x22A120-0x234490; 87 function(s) decompiled",
+          "description": "Estimated range 0x22A120-0x234490; 89 function(s) decompiled",
           "code": {
             "total": 41840,
             "matching": 992,
-            "non_matching": 26272
+            "non_matching": 27232
           },
           "decompiled_functions": {
-            "count": 87,
+            "count": 89,
             "matching": 15
           }
         },
@@ -615,27 +615,27 @@
         },
         {
           "name": "MiniMap.c",
-          "description": "Estimated range 0x20F408-0x2132D8; 21 function(s) decompiled",
+          "description": "Estimated range 0x20F408-0x2132D8; 22 function(s) decompiled",
           "code": {
             "total": 16080,
             "matching": 16,
-            "non_matching": 11280
+            "non_matching": 11904
           },
           "decompiled_functions": {
-            "count": 21,
+            "count": 22,
             "matching": 1
           }
         },
         {
           "name": "effect.c",
-          "description": "Estimated range 0x1C3080-0x1CDFC8; 100 function(s) decompiled",
+          "description": "Estimated range 0x1C3080-0x1CDFC8; 101 function(s) decompiled",
           "code": {
             "total": 44872,
             "matching": 4000,
-            "non_matching": 19136
+            "non_matching": 19512
           },
           "decompiled_functions": {
-            "count": 100,
+            "count": 101,
             "matching": 32
           }
         }
@@ -742,14 +742,14 @@
         },
         {
           "name": "ev_message.c",
-          "description": "Estimated range 0x1DA818-0x1E10A0; 56 function(s) decompiled",
+          "description": "Estimated range 0x1DA818-0x1E10A0; 57 function(s) decompiled",
           "code": {
             "total": 26760,
             "matching": 1072,
-            "non_matching": 11636
+            "non_matching": 11908
           },
           "decompiled_functions": {
-            "count": 56,
+            "count": 57,
             "matching": 17
           }
         },

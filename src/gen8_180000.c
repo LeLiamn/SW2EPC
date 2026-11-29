@@ -131,7 +131,6 @@ int func_0020AFF0();
 int func_0020B2B0();
 int func_0020B410();
 void *func_0021A630();
-int func_002796A0();
 int func_002A6D20();
 int func_002AE5B0();
 int func_002AE680();

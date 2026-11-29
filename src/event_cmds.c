@@ -78,7 +78,6 @@ u8 *func_001D7870(u16 k);
 u8 *func_0014F810(u8 *m, u8 k);
 u8 *func_001C7DB0(u16 k, u8 *part, u32 f);
 u8 *func_001C7F30(u16 k, u8 *o, int a, u32 f);
-void func_001C8CF0(int k);
 void func_001E2100(void);
 void func_001E1A20(u32 *e, int x);
 void func_001D7470(float dt);

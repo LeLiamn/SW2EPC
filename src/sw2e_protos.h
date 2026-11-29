@@ -365,7 +365,9 @@ void func_003E7470(int);
 
 #ifndef SW2E_FILE_BATTLE_LOADS_C
 void func_0022DEC0(unsigned int, int);
+void func_0022E020(unsigned int);
 void func_0022E150(void);
+void func_0022E280(void);
 #endif
 
 #ifndef SW2E_FILE_BATTLE_MENU_DRAW_C
@@ -838,6 +840,8 @@ void func_001C1440(unsigned char *);
 void func_001C1530(unsigned char *);
 void func_001C15E0(unsigned char *, unsigned char *, unsigned int);
 void func_001C1810(unsigned char *, unsigned char *);
+void func_001C8CF0(unsigned int);
+void func_0020F420(void);
 #endif
 
 #ifndef SW2E_FILE_EMP_BATTLE_PICK_C
@@ -4227,6 +4231,7 @@ void func_001DB660(unsigned char *);
 void func_001DB8A0(unsigned char *);
 void func_001DB8C0(void);
 unsigned char *func_001DB8D0(void);
+void func_001DB8E0(void);
 void func_001DB9F0(void);
 int func_001DBA20(int);
 void func_001DBC00(void);
@@ -6570,6 +6575,7 @@ int func_00279380(unsigned int, int);
 int func_00279450(int, int);
 int func_002795A0(unsigned int);
 int func_00279620(unsigned int);
+void func_002796A0(unsigned int);
 void func_002798B0(int);
 void func_00279A10(void);
 void func_00279B20(void);
