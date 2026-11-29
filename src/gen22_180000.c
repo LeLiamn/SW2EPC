@@ -780,7 +780,6 @@ int func_001C7560();
 void func_001C7F30(int k, float *pos, int c, u32 f);
 int func_001CBFB0();
 int func_001D6CE0();
-int func_001D7740();
 int func_001DD540();
 int func_001EBFC0();
 int func_001ED580();
@@ -793,7 +792,6 @@ int func_00204300();
 int func_00204B60();
 void func_002075A0(float yaw, u8 *r, float *out, int a);
 int func_00207930();
-int func_0020AEA0();
 int func_0020B110();
 int func_00217F40();
 void *func_0021A630();
@@ -2241,7 +2239,7 @@ void func_00218C40(int param_1, int param_2)
     puVar2 = (u32 *)PS2_PTR((iVar7 * 0x630 + 0x574e20));
   }
   else {
-    puVar2 = (u32 *)PS2_PTR(func_001D7740());
+    puVar2 = (u32 *)func_001D7740(iVar7);
   }
   iVar8 = iVar7 * 0x10;
   uVar4 = puVar2[1];

@@ -675,8 +675,85 @@ int func_0023BC20(int k)
     return (k < 0 || k > 0x32 ? 0xCB : k + 0x33) - 0x33;
 }
 
-void func_0023BC50(void);
-void func_0023BA20(void);
+/* 0x0023BC50, 0x2AC bytes. Picks and loads each player's voice bank by their officer (settings
+ * +0x88 + p * 0x48, when +0xA0 is set): the main officers by 0x0019A5A0, the others by their kind
+ * byte (+5 of their kind record), kept at 0x0074B7DC + p * 4; the second player's only when it
+ * differs from the first's. */
+void func_0023BC50(void)
+{
+    int p, v = 0;
+
+    for (p = 0; p < 2; p++) {
+        u8 *s = (u8 *)g_00669D60 + p * 0x48;
+        int o;
+
+        if (*(int *)(s + 0xA0) == 0)
+            continue;
+        o = *(int *)(s + 0x88);
+        if (o >= 0 && o < 0x1A) {
+            v = func_0019A5A0(func_002F27D0(o)) + 9;
+        } else {
+            u8 kind = ((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA6A0)) + func_002F27D0(o) * 0x2C)[5];
+
+            if (o == 0x1A || o == 0x1B)
+                v = kind + 9;
+            else if (o == 0x65 || o == 0x18E)
+                v = func_0023BBF0(kind);
+            else if (o == 0x135 || o == 0x141 || o == 0x16D)
+                v = func_0023BC20(kind);
+            else if (o >= 0x1C && o < 400)
+                v = func_0023BBF0(kind);
+            else if (o >= 400 && o < 0x19F)
+                v = func_0023BC20(kind);
+            /* (others: the original keeps the value of the previous player) */
+        }
+        *(int *)((u8 *)PS2_PTR(0x0074B7DC) + p * 4) = v;
+        if (p == 0 || o != *(int *)((u8 *)g_00669D60 + 0x88))
+            func_0023AF50(v, 1);
+    }
+}
+
+extern u8 g_00693970[];                  /* the game state (units first, 0x88 bytes) */
+
+/* 0x0023BA20, 0x1C0 bytes. Loads the voice banks of the soldier kinds on the field (up to 15
+ * different kinds among the living soldiers, flag 0x400; not kinds 0x22-0x26, which have
+ * none). */
+void func_0023BA20(void)
+{
+    u32 kinds[15], n = 0, i, k;
+
+    for (i = 0; i < 15; i++)
+        kinds[i] = 0x33;
+    for (i = 0; i < 0x1AD; i++) {
+        u8 *u = g_00693970 + i * 0x88;
+        u32 f = *(u32 *)(u + 0x80), bank;
+
+        if ((f & 1) == 0 || (f & 0x400) == 0 || (f & 0x30) != 0 || (f & 0x180) != 0)
+            continue;
+        k = ((u8 *)PS2_PTR(*(u32 *)(u + 8)))[5];
+        bank = k < 0x33 ? k + 0x33 : 0xCB;
+        if (bank == 0xCB || (bank >= 0x55 && bank <= 0x59))
+            continue;
+        {
+            u32 j;
+
+            for (j = 0; j < n && kinds[j] != k; j++)
+                ;
+            if (j < n)
+                continue;
+        }
+        if (n >= 15)
+            break;
+        kinds[n++] = k;
+    }
+    for (i = 0; i < n; i++) {
+        int bank = (int)kinds[i] < 0 || (int)kinds[i] > 0x32 ? 0xCB : (int)kinds[i] + 0x33;
+
+        if (bank != 0xCB)
+            func_0023AF50(bank, 1);
+    }
+}
+
 void func_0017DF10(void);
 void func_0017DE50(void);
 void func_002A7560(void);

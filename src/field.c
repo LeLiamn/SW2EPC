@@ -1836,3 +1836,9 @@ void func_0022B9B0(u8 *map, u8 *cell, u8 *next)
     if (func_0022B820(PS2_ADDR(map + 0xA0), (int *)(map + 0xF0)) != 0)
         map[0x56] |= 0x80;
 }
+
+/* 0x002D6B50, 0xC bytes. The current map's +0x68 value (a count). */
+u32 func_002D6B50(void)
+{
+    return *(u32 *)(g_0045D2F0 + 0x68);
+}

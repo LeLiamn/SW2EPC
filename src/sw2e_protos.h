@@ -4389,6 +4389,15 @@ void func_0022BC70(unsigned char *, unsigned int);
 void func_0022BF40(unsigned char *, unsigned int, unsigned char *, unsigned char *);
 int func_0022CC10(unsigned char *, unsigned char *, unsigned char *, int);
 int func_0022CC70(unsigned char *, unsigned char *, unsigned char *, int);
+unsigned int func_002D6B50(void);
+#endif
+
+#ifndef SW2E_FILE_FIELD_PARTICLES_C
+unsigned char *func_001D7740(int);
+float func_002E5C60(float *);
+void func_002E84B0(float *, unsigned char *);
+void func_002E8830(void);
+void func_002E8980(float);
 #endif
 
 #ifndef SW2E_FILE_FILE_C
@@ -4881,6 +4890,7 @@ int func_0017DD60(void);
 int func_0017DD80(void);
 int func_0017DDA0(void);
 void func_0017DDE0(void);
+void func_0017DE50(void);
 void func_0017DE60(int, int);
 void func_0017DE70(int);
 int func_0017DEA0(int);
@@ -5744,7 +5754,7 @@ void func_002E16A0(int);
 void func_002E3CD0(int, int);
 void func_002E5C80(int);
 void func_002E5D20(void);
-void func_002E5DA0(int);
+void func_002E5DA0(float);
 void func_002E5E10(int, int);
 void func_002E5ED0(void);
 void func_002E6210(void);
@@ -7777,9 +7787,11 @@ void func_0023B5C0(void);
 void func_0023B5F0(void);
 int func_0023B650(void);
 void func_0023B8A0(void);
+void func_0023BA20(void);
 void func_0023BBE0(void);
 int func_0023BBF0(int);
 int func_0023BC20(int);
+void func_0023BC50(void);
 void func_0023BF10(void);
 void func_0023BF50(void);
 void func_0023BFA0(void);
@@ -8242,10 +8254,13 @@ void func_0024BA10(int);
 #endif
 
 #ifndef SW2E_FILE_TERRAIN_HITS_C
+void func_0020AD40(unsigned char *, unsigned char *);
+void func_0020AEA0(unsigned char *, unsigned char *);
 void func_0020AFF0(unsigned char *, unsigned char *);
 void func_0020B2B0(unsigned char *, unsigned char *);
 void func_0020B410(unsigned char *, unsigned char *);
 void func_0020C080(unsigned char *, float *, unsigned char *);
+void func_0020CE90(unsigned char *, unsigned char *, unsigned char *);
 void func_0020D5C0(unsigned char *, int);
 void func_0020D6D0(unsigned char *, int);
 void func_0020DBD0(unsigned char *, int);

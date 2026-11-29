@@ -508,3 +508,10 @@ void func_0017E140(u32 *param_1)
     param_1[0x78A] = 0;
     param_1[0x78B] = 0;
 }
+
+/* 0x0017DE50, 0x10 bytes. Resets the two bytes (0x69, 0). */
+void func_0017DE50(void)
+{
+    *(u8 *)&g_0045D2D4 = 0;
+    *(u8 *)&g_0045D2D0 = 0x69;
+}

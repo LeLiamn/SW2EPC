@@ -129,11 +129,9 @@ int func_002E5300();
 int func_002E5810();
 int func_002E6E40();
 int func_002E74E0();
-int func_002E7570();
+void func_002E7570(float k);
 int func_002E7FC0();
-int func_002E8830();
 int func_002E88F0();
-int func_002E8980();
 int func_002E94F0();
 int func_002EFA70();
 int func_002EFC80();
@@ -2623,13 +2621,13 @@ void func_002E5D20(void)
 }
 
 /* 0x002E5DA0, 0x68 bytes. */
-void func_002E5DA0(int param_1)
+void func_002E5DA0(float param_1)
 {
     int iVar1;
 
     iVar1 = g_0045CFB4 * 4;
     if (((g_00413961 + 0x1))[iVar1] != 1) {
-        func_002E8980();
+        func_002E8980(param_1);
     }
     if (g_00413961[iVar1] != 2) {
         func_002E7570(param_1);
@@ -2668,14 +2666,14 @@ void func_002E5ED0(void)
     if (((g_00413961 + 0x1))[iVar1] != 1) {
         iVar2 = 0;
         do {
-            func_002E8980(0x40A00000);
+            func_002E8980(5.0f);
             iVar2 = iVar2 + 1;
         } while (iVar2 < 0x80);
     }
     if (g_00413961[iVar1] != 2) {
         iVar1 = 0;
         do {
-            func_002E7570(0x40A00000);
+            func_002E7570(5.0f);
             iVar1 = iVar1 + 1;
         } while (iVar1 < 0x80);
     }

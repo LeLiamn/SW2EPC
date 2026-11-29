@@ -589,3 +589,78 @@ void func_0020DC80(u8 *r, int k)
     else if (u[0x66] == 2 || u[0x66] == 5)
         func_0020CA20(PS2_ADDR(r), PS2_ADDR(SUNIT_BOX(u)), PS2_ADDR(u));
 }
+
+/* 0x0020AEA0, 0x150 bytes. A soft hit on box `b`'s top: the point tested (the start for flag
+ * 0x8000, the hit point after a hit, else the end) at or below the top + range and within the box
+ * (grown by the radius - 0.2, 0.1 more along x and z): flag 0x100, the top kept at +0x1C. */
+void func_0020AEA0(u8 *r, u8 *box)
+{
+    float *b = (float *)box, top = b[5] + *(float *)(r + 0x10), k, *p;
+
+    if ((R_FLAGS(r) & 0x8000) != 0)
+        p = R_FROM(r);
+    else if ((R_FLAGS(r) & 0xFF) != 0)
+        p = R_POINT(r);
+    else
+        p = R_TO(r);
+    if (!(p[1] <= top))
+        return;
+    k = R_RADIUS(r) - 0.2f;
+    if (p[0] < b[4] + k + 0.1f && p[2] < b[6] + k + 0.1f && b[0] - k - 0.1f < p[0]
+        && b[2] - k - 0.1f < p[2]) {
+        R_FLAGS(r) |= 0x100;
+        *(float *)(r + 0x1C) = top;
+    }
+}
+
+/* 0x0020AD40, 0x158 bytes. Box `b`'s walls (grown on both sides, as 0x0020AFF0) when the step
+ * is not wholly below or above it. */
+void func_0020AD40(u8 *r, u8 *box)
+{
+    float *b = (float *)box, grown[8], k;
+    int i;
+
+    if (R_FROM(r)[1] < b[1]) {
+        if (R_TO(r)[1] < b[1])
+            return;
+    } else if (b[5] < R_FROM(r)[1] && b[5] < R_TO(r)[1]) {
+        return;
+    }
+    for (i = 0; i < 8; i++)
+        grown[i] = b[i];
+    grown[0] -= R_RADIUS(r);
+    grown[2] -= R_RADIUS(r);
+    grown[4] += R_RADIUS(r);
+    grown[6] += R_RADIUS(r);
+    k = (R_RADIUS(r) + 0.1f) * 2.0f;
+    SPF(0x710) = k + (b[4] - b[0]);
+    SPF(0x714) = k + (b[6] - b[2]);
+    *(u32 *)SP(0x718) = PS2_ADDR(grown);
+    *(u32 *)SP(0x71C) = PS2_ADDR(grown);
+    box_walls(r, 1);
+}
+
+/* 0x0020CE90, 0x15C bytes. Soft hits on stage unit `u`'s node tops from `box` (nodes shown, of
+ * kind 1 by 0x001FF2C0 / info byte 2 and kind 2 by 0x001FF290 / info byte 0). */
+void func_0020CE90(u8 *r, u8 *box, u8 *u)
+{
+    u16 k = *(u16 *)(u + 0x54);
+    u8 *e = func_001FF140(k), *n;
+    u32 shown = *(u32 *)(u + 0x5C), i, j;
+    int m0 = func_001FF100(k, 0), m2 = func_001FF100(k, 2);
+
+    n = e + 0x30;
+    for (i = 0; i < *(u16 *)(e + 4); i++, n = func_001FF230(n)) {
+        u32 count;
+
+        if ((shown & 1 << i) == 0)
+            continue;
+        count = func_00207D80(*(u16 *)n);
+        if (func_001FF2C0((u16 *)n, m2) != 1 || func_001FF290((u16 *)n, m0) != 2) {
+            box += count * 0x20;
+            continue;
+        }
+        for (j = 0; j < count; j++, box += 0x20)
+            func_0020AEA0(r, box);
+    }
+}
