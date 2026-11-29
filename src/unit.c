@@ -1101,8 +1101,6 @@ int func_00153610(Unit *u, u8 *hit, u32 base, float *dir, u8 *other, int quiet, 
 extern u8 g_00574DE0[][0x630];           /* the units (0x630 bytes each); the players' bodyguards from 0x89 */
 extern u8 g_005B7120[];                  /* the description used once a unit's guard is broken */
 
-void func_001C7F30(int a, float *pos, float *dir, int b);
-void func_002A6D20(u8 player, int message);
 void func_0015EA30(Unit *u, Unit *v, u8 *hit, short damage, int charged, int special, int quiet);
 
 /* The current action's motion record (the weapon kind's tables, or the shared ones). */
@@ -2503,7 +2501,6 @@ void func_001589B0(Unit *u, u8 kind, u8 slot)
 
 extern u32 g_00669DE8[][0x12];           /* per player (0x48 bytes): +0 a level */
 
-void func_001F2EF0(void *move);
 
 /* A player's bodyguard `slot` (units 0x89 + player * 3 + slot), or 0. */
 #define BODYGUARD(p, slot) g_00574DE0[(slot) + (p) * 3 + 0x89]
@@ -2579,7 +2576,7 @@ void func_00158E00(Unit *e)
             SW2E_PSET(t.who, m);
             t.radius = U32(PTR(m, 0x114), 0x88);
             t.a = 0;
-            func_001F2EF0(&t);
+            func_001F2EF0((u8 *)&t);
             if (t.blocked)
                 F32(e, 0x160) = 0.0f;
             U32(e, 0x13C) = 0;

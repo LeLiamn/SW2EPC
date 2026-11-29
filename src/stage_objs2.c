@@ -540,6 +540,51 @@ int func_002C3AD0(int k)
     return 2;
 }
 
+extern u8 g_0045D5B8[2];                 /* (small data) per player: the light group shown */
+
+/* 0x002C37E0, 0x194 bytes. Shows the state of the stage units standing on area `id` (one of
+ * their cells, 0x001948A0) whose light group (their info byte 7, none: 0x28) is player `a`'s or
+ * player `b`'s: state 2 when it is `b`'s, else 3 (0x002C3560). */
+void func_002C37E0(int id, int a, int b)
+{
+    u8 *u = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x700001D0));
+    u32 n = func_00196A10(), k;
+
+    for (k = 0; k < n; k++, u += 0x70) {
+        u32 g = func_001FF100(*(u16 *)(u + 0x54), 7) & 0xFF;
+        int other, found = 0, x, z;
+
+        g = g == 0 ? 0x28 : g - 1;
+        other = g_0045D5B8[b] != g;
+        if (g_0045D5B8[a] == g || !other) {
+            for (z = u[0x6D]; z <= u[0x6F] && !found; z++)
+                for (x = u[0x6C]; x <= u[0x6E] && !found; x++)
+                    if (id == (int)func_001948A0(u[0x60], x, z))
+                        found = 1;
+        }
+        if (found)
+            func_002C3560(u, other ? 3 : 2);
+    }
+}
+
+/* 0x002C3B60, 0xA0 bytes. Map object kind handler (state): the switch group `*data`'s state
+ * (0x002C3AD0); in event battles a group all on (or 0/2) also shows on the stage units. */
+int func_002C3B60(int k, u8 *data)
+{
+    u8 id = data[0], s = (u8)func_002C3AD0(id);
+    int on;
+
+    if (s == 3 || s == 1)
+        on = 0;
+    else if (s == 2 || s == 0)
+        on = 1;
+    else
+        on = 0;
+    if (on && (*(u32 *)(g_00669D60 + 0x200) & 0x100000) != 0)
+        func_002C37E0(id, 0, 1);
+    return s;
+}
+
 /* 0x002C3E20, 0xC4 bytes. Counts the stage objects of kind `*kind` that `fn` accepts. */
 int func_002C3E20(char *kind, u32 fn, u32 a)
 {
@@ -740,6 +785,28 @@ void func_002C2100(int k, u8 *data, int v)
 void func_002C2120(int k, u8 *data, u8 v)
 {
     *(u8 *)&g_0045D5C4 = v;
+}
+
+/* 0x002C2110, 0x8 bytes. Kind 18, state: the kept value. */
+int func_002C2110(int k, u8 *data)
+{
+    return *(u8 *)&g_0045D5C4;
+}
+
+/* 0x002C1600, 0x84 bytes. Kind 16, state: whether the map's gate owned by `*data` (+0xB of the
+ * 12-byte gate records, map +0x10C, count +0x10A) is open (its bit at 0x0073DC98). */
+int func_002C1600(int k, u8 *data)
+{
+    u8 *map = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D2F0)), *g;
+    int i;
+
+    if (map[0x10A] == 0)
+        return 0;
+    g = (u8 *)PS2_PTR(*(u32 *)(map + 0x10C));
+    for (i = 0; i < map[0x10A]; i++, g += 0xC)
+        if ((char)g[0xB] == (char)data[0])
+            return (((u8 *)PS2_PTR(0x0073DC98))[i >> 3] & 1 << (i & 7) & 0xFF) != 0;
+    return 0;
 }
 
 /* 0x002C25A0, 0xC bytes. Kind 20, before: clears g_0045D5C0. */

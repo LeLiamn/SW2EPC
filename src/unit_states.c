@@ -66,7 +66,6 @@ extern u32 g_7000015C;
     }                                                                   \
 } while (0)
 
-void func_002A6D20(u8 side, int v);
 
 /* 0x001CE800, 0x19C bytes. Unit `u` is knocked down. */
 void func_001CE800(u8 *u)

@@ -664,3 +664,252 @@ void func_0020CE90(u8 *r, u8 *box, u8 *u)
             func_0020AEA0(r, box);
     }
 }
+
+/* ---- Sight tests: the stage units met by a step, the push out of a cell ---- */
+
+#define SEEN ((u8 *)SP(0x1E0))           /* stage units already tested (bit per unit) */
+#define TESTS (*SP(0x708))               /* bit 1: look for a blocking unit */
+
+void func_0020B110(u8 *r, u8 *box);
+void func_002E1A20(u8 *r);
+
+/* The stage units listed in the crossed cells (each once), as `body` with `u` the unit (the two
+ * walks below differ only in their bodies). */
+#define EACH_CELL_UNIT(u, body)                                                             \
+    do {                                                                                    \
+        u32 k_;                                                                             \
+                                                                                            \
+        func_001185B0(SEEN, 0x50);                                                          \
+        for (k_ = 0; k_ < CELL_COUNT; k_++) {                                               \
+            u8 *c_ = g_0079FE10[k_];                                                        \
+            u32 *n_;                                                                        \
+                                                                                            \
+            if ((c_[2] & 0x80) == 0)                                                        \
+                continue;                                                                   \
+            for (n_ = *(u32 *)(c_ + 4) != 0 ? (u32 *)PS2_PTR(*(u32 *)(c_ + 4)) : 0; n_ != 0; \
+                 n_ = n_[1] != 0 ? (u32 *)PS2_PTR(n_[1]) : 0) {                             \
+                u32 id_ = n_[0], b_ = 1u << (id_ & 7);                                      \
+                u8 *u = SUNIT(id_);                                                         \
+                                                                                            \
+                if ((SEEN[id_ >> 3] & b_) != 0)                                             \
+                    continue;                                                               \
+                SEEN[id_ >> 3] |= b_;                                                       \
+                body                                                                        \
+            }                                                                               \
+        }                                                                                   \
+    } while (0)
+
+/* 0x0020CFF0, 0x264 bytes. Record `r` against the stage units (test bit 0) in the crossed
+ * cells by their shapes (1-3 boxes, 5 nodes); a hit on a unit that blocks the sight of unit
+ * r+8 to the hit point (0x0020A550, while TESTS bit 1) sets flag 0x200, and ends that search. */
+void func_0020CFF0(u8 *r)
+{
+    EACH_CELL_UNIT(u, {
+        if (!ACTIVE(u, 1))
+            continue;
+        switch (u[0x66]) {
+        case 1:
+            func_0020B410(r, (u8 *)SUNIT_BOX(u));
+            break;
+        case 2:
+            func_0020B2B0(r, (u8 *)SUNIT_BOX(u));
+            break;
+        case 3:
+            func_0020AFF0(r, (u8 *)SUNIT_BOX(u));
+            break;
+        case 5:
+            func_0020BD00(r, (u8 *)SUNIT_BOX(u), u);
+            break;
+        default:
+            continue;
+        }
+        if ((R_FLAGS(r) & 0xF0) != 0) {
+            if ((R_FLAGS(r) & 0x200) == 0 && (TESTS & 2) != 0
+                && func_0020A550(PS2_ADDR(u), *(int *)(r + 8), PS2_ADDR(r + 0x20)) != 0)
+                R_FLAGS(r) |= 0x200;
+            TESTS &= ~2;
+        }
+    });
+}
+
+/* 0x0020D260, 0x228 bytes. The same for the soft parts (test bits 0 and 2): shape 2 by the
+ * push out of its box (0x0020B110), 3-4 by its top (0x0020AEA0), 5 by its nodes; a push or a
+ * soft hit on a unit blocking the sight to the end sets flag 0x200. */
+void func_0020D260(u8 *r)
+{
+    EACH_CELL_UNIT(u, {
+        u8 shape;
+
+        if (!ACTIVE(u, 5))
+            continue;
+        shape = u[0x66];
+        if (shape == 2)
+            func_0020B110(r, (u8 *)SUNIT_BOX(u));
+        else if ((u32)(shape - 3) < 2)
+            func_0020AEA0(r, (u8 *)SUNIT_BOX(u));
+        else if (shape == 5)
+            func_0020CDC0(PS2_ADDR(r), PS2_ADDR(SUNIT_BOX(u)), PS2_ADDR(u));
+        else
+            continue;
+        if ((R_FLAGS(r) & 0x120) != 0 && (R_FLAGS(r) & 0x200) == 0 && (TESTS & 2) != 0
+            && func_0020A550(PS2_ADDR(u), *(int *)(r + 8), *(int *)(r + 4)) != 0)
+            R_FLAGS(r) |= 0x200;
+    });
+}
+
+/* 0x0020B110, 0x1A0 bytes. A step (radius 0.1 or more, no hit yet) whose start or end is at or
+ * above box `b`'s bottom and that ends inside the box grown by the radius (x, z): pushed out
+ * by 0x002E1A20. */
+void func_0020B110(u8 *r, u8 *box)
+{
+    float *b = (float *)box, grown[8], *p;
+    int k;
+
+    if (!(b[1] <= R_FROM(r)[1] || b[1] <= R_TO(r)[1]))
+        return;
+    if (!(0.1f <= R_RADIUS(r)) || (R_FLAGS(r) & 0x80FF) != 0)
+        return;
+    for (k = 0; k < 8; k++)
+        grown[k] = b[k];
+    grown[0] -= R_RADIUS(r);
+    grown[2] -= R_RADIUS(r);
+    grown[4] += R_RADIUS(r);
+    grown[6] += R_RADIUS(r);
+    p = R_TO(r);
+    if (p[0] < grown[4] && p[1] < grown[5] && p[2] < grown[6] && grown[0] < p[0]
+        && grown[1] < p[1] && grown[2] < p[2]) {
+        *(u32 *)SP(0x71C) = PS2_ADDR(grown);
+        SPF(0x710) = (b[4] - b[0]) + 0.2f;
+        SPF(0x714) = (b[6] - b[2]) + 0.2f;
+        *(u32 *)SP(0x718) = PS2_ADDR(b);
+        func_002E1A20(r);
+    }
+}
+
+/* 0x002E4340, 0x26C bytes. A step ending (pushed by the radius along its direction) in a
+ * blocked area cell (0x00190590 kind 2) from a free one: the wall between them (direction by
+ * 0x0018C320, 0-7) tested by its test of 0x00442D20 against the cell's box (5000 wide, grown
+ * by the radius); its result, else 0. */
+int func_002E4340(u8 *r)
+{
+    float x = R_TO(r)[0], z = R_TO(r)[2], cell[8], g[8];
+    u8 to[2], from[2];
+    int k, i;
+
+    x = 0.0f < STEP[4] ? x + R_RADIUS(r) : x - R_RADIUS(r);
+    z = 0.0f < STEP[6] ? z + R_RADIUS(r) : z - R_RADIUS(r);
+    to[0] = (u8)((int)x / 5000);
+    to[1] = (u8)((int)z / 5000);
+    if (func_00190590(to, 2) == 0)
+        return 0;
+    from[0] = (u8)((int)R_FROM(r)[0] / 5000);
+    from[1] = (u8)((int)R_FROM(r)[2] / 5000);
+    if (func_00190590(from, 2) != 0)
+        return 0;
+    k = func_0018C320(to, from);
+    if (k >= 8)
+        return 0;
+    SPF(0x714) = 5000.05f;
+    SPF(0x710) = 5000.05f;
+    cell[0] = (float)to[0] * 5000.0f + 2500.0f - 2500.0f;
+    cell[1] = 0.0f;
+    cell[2] = (float)to[1] * 5000.0f + 2500.0f - 2500.0f;
+    cell[3] = 1.0f;
+    cell[4] = (float)to[0] * 5000.0f + 2500.0f + 2500.0f;
+    cell[5] = 0.0f;
+    cell[6] = (float)to[1] * 5000.0f + 2500.0f + 2500.0f;
+    cell[7] = 1.0f;
+    for (i = 0; i < 8; i++)
+        g[i] = cell[i];
+    g[0] -= R_RADIUS(r);
+    g[2] -= R_RADIUS(r);
+    g[4] += R_RADIUS(r);
+    g[6] += R_RADIUS(r);
+    *(u32 *)SP(0x718) = PS2_ADDR(cell);
+    *(u32 *)SP(0x71C) = PS2_ADDR(g);
+    return ((int (*)(u8 *))PS2_FUNC(g_00442D20[k]))(r);
+}
+
+/* 0x002E1A20, 0x4CC bytes. Pushes record `r`'s end out of the cell (corners at SP 0x718, the
+ * grown box at SP 0x71C) through its nearest side or corner: the push is the radius scaled by
+ * how high the end is in the box (from 50 below its bottom, over the ground-capped height,
+ * x 1.2, at most the radius; corners by 1/sqrt 2, skipped when the end is a radius off the
+ * corner's diagonal); the point and that side's normal kept, flag 0x20. */
+void func_002E1A20(u8 *r)
+{
+    float *p = R_TO(r), *c = CELL_LO, *g = BOX, h, k, push, x, z;
+    const float s = 0.70710677f;
+    int n, i;
+
+    h = func_001F2B70((u8 *)p);
+    h = MIN(h, g[5]) - g[1];
+    k = R_RADIUS(r);
+    push = (((p[1] - g[1]) - -50.0f) / MAX(h, 0.1f)) * 1.2f * k;
+    push = MIN(push, k);
+    for (i = 0; i < 4; i++)
+        R_POINT(r)[i] = p[i];
+    x = p[0];
+    if (x < c[0] + 0.1f) {
+        z = p[2];
+        if (z < c[2] + 0.1f) {
+            if (R_RADIUS(r) <= (c[2] + (c[0] - x)) - z)
+                return;
+            R_POINT(r)[0] = MIN(x, c[0] - push * s);
+            R_POINT(r)[2] = MIN(p[2], c[2] - push * s);
+            n = 6;
+        } else if (c[6] - 0.1f < z) {
+            if (R_RADIUS(r) <= (z + (c[0] - x)) - c[6])
+                return;
+            R_POINT(r)[0] = MIN(x, c[0] - push * s);
+            R_POINT(r)[2] = MAX(p[2], c[6] + push * s);
+            n = 5;
+        } else {
+            R_POINT(r)[0] = MIN(x, c[0] - push);
+            n = 0;
+        }
+    } else if (c[4] - 0.1f < x) {
+        z = p[2];
+        if (z < c[2] + 0.1f) {
+            if (R_RADIUS(r) <= (c[2] + (x - c[4])) - z)
+                return;
+            R_POINT(r)[0] = MAX(x, c[4] + push * s);
+            R_POINT(r)[2] = MIN(p[2], c[2] - push * s);
+            n = 7;
+        } else if (c[6] - 0.1f < z) {
+            if (R_RADIUS(r) <= (z + (x - c[4])) - c[6])
+                return;
+            R_POINT(r)[0] = MAX(x, c[4] + push * s);
+            R_POINT(r)[2] = MAX(p[2], c[6] + push * s);
+            n = 4;
+        } else {
+            R_POINT(r)[0] = MAX(x, c[4] + push);
+            n = 2;
+        }
+    } else {
+        z = p[2];
+        if (z < c[2] + 0.1f) {
+            R_POINT(r)[2] = MIN(z, c[2] - push);
+            n = 1;
+        } else if (c[6] - 0.1f < z) {
+            R_POINT(r)[2] = MAX(z, c[6] + push);
+            n = 3;
+        } else if (SPF(0x714) < SPF(0x710)) {
+            if ((c[2] + c[6]) * 0.5f < z) {
+                R_POINT(r)[2] = MAX(z, c[6] + push);
+                n = 3;
+            } else {
+                R_POINT(r)[2] = MIN(z, c[2] - push);
+                n = 1;
+            }
+        } else if ((c[0] + c[4]) * 0.5f < x) {
+            R_POINT(r)[0] = MAX(x, c[4] + push);
+            n = 2;
+        } else {
+            R_POINT(r)[0] = MIN(x, c[0] - push);
+            n = 0;
+        }
+    }
+    for (i = 0; i < 4; i++)
+        R_NORMAL(r)[i] = g_00442CA0[n][i];
+    R_FLAGS(r) |= 0x20;
+}

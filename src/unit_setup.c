@@ -2655,7 +2655,6 @@ void func_0016C0B0(Unit *u)
 
 extern int g_00669F9C;                   /* the battle's frame counter */
 
-void func_002A6D20(u8 player, int sound);
 
 /* 0x0016C180, 0x2F0 bytes. Adds `amount` to the officer's musou gauge (+0x88, at most +0x86),
  * times 1 + its +0xA8 / 10 (and the players' item 8 percent); fractions in sixteenths kept at

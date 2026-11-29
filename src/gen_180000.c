@@ -83,7 +83,6 @@ int func_001929D0();
 int func_001ACA70();
 int func_001BB7F0();
 int func_001C5E20();
-int func_001C7DB0();
 int func_001E0B40();
 int func_001EBFC0();
 int func_001EC530();
@@ -104,7 +103,6 @@ int func_00218350();
 int func_00229E30();
 int func_0025FF80();
 int func_002641B0();
-int func_002A6D20();
 int func_002F00F0();
 int func_001EDE10();
 int func_001EDFB0();
@@ -2061,6 +2059,21 @@ int func_001FBE60(float v, u32 u)
     n = (*(u32 *)(l + 4))++;
     *(float *)(l + 0x328 + n * 4) = v;
     return 1;
+}
+
+/* 0x001FC800, 0x34 bytes. Empties both layers' stage unit lists (0x00732670 + layer * 0x750:
+ * +0, the count +4, +0x648). */
+void func_001FC800(void)
+{
+    int k;
+
+    for (k = 0; k < 2; k++) {
+        u8 *l = (u8 *)PS2_PTR(0x00732670 + k * 0x750);
+
+        *(u32 *)(l + 0) = 0;
+        *(u32 *)(l + 4) = 0;
+        *(u32 *)(l + 0x648) = 0;
+    }
 }
 
 /* 0x001FCAA0, 0x38 bytes. */

@@ -232,7 +232,6 @@ extern u8 *g_0045D4FC;
 extern u8 g_00669D60[];
 extern int g_00669F6C;
 
-void func_002A6D20(u8 who, int k);
 void func_0024D3A0(u8 *a, u8 *b, int c);
 
 /* 0x0024BC60, 0x38 bytes. Whether item kind `k` is one of 0x11-0x16. */

@@ -406,6 +406,130 @@ void func_001F3930(u8 *r)
     }
 }
 
+/* ---- Sight tests between two units ---- */
+
+int func_001F2C60(u8 *u);
+
+/* Sets up the step of record `r` (from, to): its vector, length and direction at SP 0x6E0; the
+ * flat length (x, z). */
+static float sight_step(u8 *r)
+{
+    float *a = (float *)PS2_PTR(*(u32 *)r), *b = (float *)PS2_PTR(*(u32 *)(r + 4));
+    float *dir = (float *)(RAY - 0x20), *u = (float *)(RAY - 0x10), q;
+    int c;
+
+    for (c = 0; c < 4; c++)
+        dir[c] = b[c] - a[c];
+    RAY_F(0) = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    q = 1.0f / sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    for (c = 0; c < 3; c++)
+        u[c] = dir[c] * q;
+    u[3] = 0.0f;
+    return sqrtf(dir[0] * dir[0] + dir[2] * dir[2]);
+}
+
+/* 0x001F2CE0, 0x208 bytes. After a push (flag 0x20): the way from record `r`'s start to its
+ * pushed point (a copy at SP 0x720) tested again against the terrain (mode 3 for units of kind
+ * 0x3C, mode 0) and the area walls (0x002E4340 for units that need them); a hit there drops the
+ * push. A flat way under 0.1 is flag 0x8000. */
+void func_001F2CE0(u8 *r)
+{
+    u8 *q = RAY + 0x20;
+    float flat;
+
+    *(u32 *)(q + 0) = *(u32 *)r;
+    *(u32 *)(q + 4) = PS2_ADDR(r + 0x20);
+    *(u32 *)(q + 8) = *(u32 *)(r + 8);
+    *(u32 *)(q + 0xC) = *(u32 *)(r + 0xC);
+    *(u32 *)(q + 0x10) = *(u32 *)(r + 0x10);
+    *(u32 *)(q + 0x18) = 0;
+    *(float *)(q + 0x14) = 1.0f;
+    flat = sight_step(q);
+    RAY[8] = 0;
+    if (flat < 0.1f) {
+        *(u32 *)(r + 0x18) |= 0x8000;
+        return;
+    }
+    RAY[9] = (u8)func_002E49A0(q);
+    if (*(int *)((u8 *)PS2_PTR(*(u32 *)(q + 8)) + 0x118) == 0x3C)
+        func_002E41F0(q, 3);
+    if (RAY[9] != 0)
+        func_002E41F0(q, 0);
+    if (func_001F2C60((u8 *)PS2_PTR(*(u32 *)(q + 8))) != 0)
+        func_002E4340(q);
+    if (q[0x18] != 0)
+        *(u32 *)(r + 0x18) &= ~0x20u;
+}
+
+/* 0x001F2EF0, 0x258 bytes. Whether anything stands on record `r`'s way (from, to, unit +8,
+ * radius +0xC, range +0x10), with sight blocking looked for (SP 0x708 bit 1): a flat way under
+ * 0.1 only tests the soft parts there (none: 0x8000); else the terrain (mode 3 for kind 0x3C:
+ * flag 4 on a hit), the walls, the stage units and soft parts (a push checked by 0x001F2CE0),
+ * and the area walls (flag 2). */
+void func_001F2EF0(u8 *r)
+{
+    u8 *unit;
+    float flat;
+
+    *(u32 *)(r + 0x18) = 0;
+    *(float *)(r + 0x14) = 1.0f;
+    flat = sight_step(r);
+    RAY[8] = 2;
+    if (flat < 0.1f) {
+        RAY[9] = (u8)func_002E49A0(r);
+        if (RAY[9] != 0) {
+            func_0020D260(r);
+            if ((*(u32 *)(r + 0x18) & 0x20) != 0)
+                func_001F2CE0(r);
+        }
+        if (r[0x18] == 0)
+            *(u32 *)(r + 0x18) |= 0x8000;
+        return;
+    }
+    RAY[9] = (u8)func_002E49A0(r);
+    unit = (u8 *)PS2_PTR(*(u32 *)(r + 8));
+    if (*(int *)(unit + 0x118) == 0x3C) {
+        func_002E41F0(r, 3);
+        if (r[0x18] != 0)
+            *(u32 *)(r + 0x18) |= 4;
+    }
+    if (RAY[9] != 0) {
+        func_002E41F0(r, 0);
+        func_0020CFF0(r);
+        func_0020D260(r);
+        if ((*(u32 *)(r + 0x18) & 0x20) != 0)
+            func_001F2CE0(r);
+    }
+    if (func_001F2C60((u8 *)PS2_PTR(*(u32 *)(r + 8))) != 0 && func_002E4340(r) != 0)
+        *(u32 *)(r + 0x18) |= 2;
+}
+
+/* 0x001F3700, 0x224 bytes. Whether `pos` is within `radius` (x, z) of a blocked area cell
+ * (0x00190590 kind 2): its own cell, else the ones right, below, left and above it. */
+int func_001F3700(float radius, float *pos)
+{
+    static const signed char step[5][2] = {{0, 0}, {1, 0}, {-1, 1}, {-1, -1}, {1, -1}};
+    u8 cell[2];
+    int i;
+    float x0, z0, x1, z1;
+
+    cell[0] = (u8)((int)pos[0] / 5000);
+    cell[1] = (u8)((int)pos[2] / 5000);
+    for (i = 0; i < 5; i++) {
+        cell[0] += step[i][0];
+        cell[1] += step[i][1];
+        if (func_00190590(cell, 2) != 0)
+            break;
+    }
+    if (i == 5)
+        return 0;
+    x0 = (float)cell[0] * 5000.0f - radius;
+    z0 = (float)cell[1] * 5000.0f - radius;
+    x1 = (float)cell[0] * 5000.0f + 5000.0f + radius;
+    z1 = (float)cell[1] * 5000.0f + 5000.0f + radius;
+    return pos[0] < x1 && pos[2] < z1 && x0 < pos[0] && z0 < pos[2];
+}
+
 /* 0x001F4580, 0x24 bytes, matching. */
 int func_001F4580(float *a, float *b)
 {

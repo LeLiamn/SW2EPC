@@ -41,6 +41,7 @@ typedef int (*OBJ_T_after)(int k, u8 *data, int how);
 typedef int (*OBJ_T_each)(u8 *data, u32 fn, u32 arg);
 typedef int (*OBJ_T_step)(ObjAct *a);
 typedef int (*OBJ_T_apply)(u8 *u, int how);
+typedef int (*OBJ_T_state)(int k, u8 *data);
 typedef void (*OBJ_T_reset)(int k, u8 *data, u8 v);
 typedef void (*OBJ_T_event)(int k, u8 *data, int v);
 typedef void (*OBJ_T_end)(ObjAct *a);
@@ -54,7 +55,7 @@ typedef struct {
                                                                        fn(unit, arg), code and PS2 addresses */
     OBJ_FIELD(int, step, (ObjAct *a));                              /* +0x18 */
     OBJ_FIELD(int, apply, (u8 *u, int how));                        /* +0x1C */
-    u32 unknown_20;
+    OBJ_FIELD(int, state, (int k, u8 *data));                      /* +0x20 the state byte kept */
     OBJ_FIELD(void, reset, (int k, u8 *data, u8 v));                /* +0x24 */
     OBJ_FIELD(void, event, (int k, u8 *data, int v));               /* +0x28 */
     OBJ_FIELD(void, end, (ObjAct *a));                              /* +0x2C */
@@ -608,4 +609,38 @@ void func_0027F6D0(u32 *table)
 {
     g_0045D564 = table[0];
     g_0045D540_SET((u8 *)(table + 1));
+}
+
+/* 0x0027F800, 0x178 bytes. Keeps the map's state for a save point: per stage unit its flag bits
+ * 0, 1, 2, 3 and 6 (at 0x0076F8C0, g_0045D54C), per map object its kind's state byte (0 without
+ * a getter; at 0x0076F7C0, g_0045D548); then the battle objects are emptied (0x00247AF0). */
+void func_0027F800(void)
+{
+    u32 n = func_00196A10(), k;
+
+    g_0045D54C_SET((u8 *)PS2_PTR(0x0076F8C0));
+    for (k = 0; k < n; k++) {
+        u8 f = ((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x700001D0)))[k * 0x70 + 0x69], b = (f & 1) != 0;
+
+        if ((f & 2) != 0)
+            b |= 2;
+        if ((f & 4) != 0)
+            b |= 4;
+        if ((f & 0x40) != 0)
+            b |= 0x40;
+        if ((f & 8) != 0)
+            b |= 8;
+        ((u8 *)PS2_PTR(0x0076F8C0))[k] = b;
+    }
+    g_0045D548_SET((u8 *)PS2_PTR(0x0076F7C0));
+    for (k = 0; k < g_0045D564; k++) {
+        u8 *o = g_0045D540 + k * 3;
+        ObjKind *t = &g_0043FE40[o[0]];
+
+        if (t->state == 0)
+            g_0045D548[k] = 0;
+        else
+            g_0045D548[k] = (u8)OBJ_FN(t, state)(k, o + 2);
+    }
+    func_00247AF0();
 }

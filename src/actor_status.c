@@ -35,7 +35,6 @@ extern u8 g_00669D60[];
 #define g_70000158 (*(u32 *)PS2_PTR(0x70000158))
 #define SETTINGS_FLAGS (*(u32 *)(g_00669D60 + 0x200))
 
-void func_001C7F30(int k, float *pos, int c, u32 f);
 u32 func_0024E790(u32 v, u8 *g);
 u32 func_002A81C0(u32 a, u32 b, u8 *c, u32 d);
 

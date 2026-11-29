@@ -346,7 +346,6 @@ typedef struct { u32 v[16]; } Mat16;
 
 void func_0017AC50(u8 *cam);
 u8 *func_001CB3F0(void);
-void func_001C7560(int k, u8 *o, u32 f);
 void func_001C6010(u8 *o);
 int func_001C72F0(int k, int a, int b, int c);
 u8 *func_001C7FC0(int k, int a, int b, u32 f);
@@ -383,6 +382,106 @@ void func_001C9BB0(void);
     PS2_STOREP(u8 *, (l_ + 0x344), (o));                                         \
     NEXT_SET(o, 0x11C, 0);                                                 \
 } while (0)
+
+u8 *func_001CB320(void);
+
+/* The matrix of rotation `rot` and position `pos` (VU0 micro subroutine 0x50) into m. */
+#ifdef SW2E_PC
+#include "sw2e_pc.h"
+#define EFF_MATRIX(m, rot, pos) sw2e_vu0_matrix((float *)(m), (const float *)(rot), (const float *)(pos))
+#else
+#define EFF_MATRIX(m, rot, pos)                                         \
+    __asm__ volatile("lqc2 $vf1, 0(%1)\n"                               \
+                     "lqc2 $vf2, 0(%2)\n"                               \
+                     "vcallms 0x50\n"                                   \
+                     "qmfc2.i $9, $vf1\n"                               \
+                     "sqc2 $vf16, 0x00(%0)\n"                           \
+                     "sqc2 $vf17, 0x10(%0)\n"                           \
+                     "sqc2 $vf18, 0x20(%0)\n"                           \
+                     "sqc2 $vf19, 0x30(%0)\n"                           \
+                     : : "r"(m), "r"(rot), "r"(pos) : "$9", "memory")
+#endif
+
+/* 0x001C7560, 0xBC bytes. Starts object `o` with model file `k`: its fields cleared (scale +0x2C
+ * 1, +0x38 / +0x40 1), and with `ident` its two matrices (+0x60, +0xB0) unit. */
+void func_001C7560(int k, u8 *o, u32 ident)
+{
+    int i;
+
+    *(u32 *)(o + 0x28) = 0;
+    *(u32 *)(o + 0x20) = *(u32 *)((u8 *)g_0072C870 + k * 4);   /* (its address as stored) */
+    *(int *)(o + 0x24) = k;
+    *(u32 *)(o + 0x3C) = 0;
+    *(float *)(o + 0x2C) = 1.0f;
+    *(u32 *)(o + 0x40) = 1;
+    *(u32 *)(o + 0x48) = 0;
+    *(u32 *)(o + 0x4C) = 0;
+    *(u32 *)(o + 0x38) = 1;
+    for (i = 0; i < 8; i++)
+        ((u32 *)o)[i] = 0;
+    if (ident != 0) {
+        for (i = 0; i < 16; i++) {
+            ((float *)(o + 0x60))[i] = (i % 5) == 0 ? 1.0f : 0.0f;
+            ((float *)(o + 0xB0))[i] = (i % 5) == 0 ? 1.0f : 0.0f;
+        }
+    }
+}
+
+/* 0x001C7DB0, 0x17C bytes. A new object of model file `k` placed by matrix `m` (lowered 100 with
+ * flag 0x20000), flags `f`: linked at the head of the current list's chain (+0x340, links +0xF0 /
+ * +0xF4). The object when `f` has bit 0, else 0. */
+u8 *func_001C7DB0(int k, float *m, u32 f)
+{
+    u8 *o = 0, *l;
+    int i;
+
+    if (m != 0 && g_0072C870[k] != 0 && (o = func_001CB320()) != 0) {
+        if ((f & 0x20000) != 0)
+            m[0xD] = m[0xD] - 100.0f;
+        for (i = 0; i < 16; i++) {
+            ((float *)(o + 0x60))[i] = m[i];
+            ((float *)(o + 0xB0))[i] = m[i];
+        }
+        *(u32 *)(o + 0x34) = f;
+        *(u32 *)(o + 0x100) = 0xFF;
+        *(u32 *)(o + 0x104) = 0;
+        *(u32 *)(o + 0x108) = 5;
+        func_001C7560(k, o, f & 0x10);
+        if ((f & 0x4000) != 0) {
+            *(int *)(o + 0x3C) = -1;
+            *(u32 *)(o + 0x34) &= ~0x4000u;
+        }
+        l = LIST(SP_LIST);
+        NEXT_SET(PS2_LOADP(u8 *, l + 0x340), 0xF4, o);
+        NEXT_SET(o, 0xF0, PS2_LOADP(u8 *, l + 0x340));
+        PS2_STOREP(u8 *, l + 0x340, o);
+        NEXT_SET(o, 0xF4, 0);
+    }
+    if ((f & 1) == 0)
+        return 0;
+    return o;
+}
+
+/* 0x001C7F30, 0x90 bytes. The same placed at `pos` (with rotation `rot` when given). */
+u8 *func_001C7F30(int k, float *pos, float *rot, u32 f)
+{
+    float m[16];
+    int i;
+
+    if (pos == 0)
+        return 0;
+    if (rot == 0) {
+        const float *s = (const float *)PS2_PTR(0x70000000);
+
+        for (i = 0; i < 12; i++)
+            m[i] = s[i];
+        for (i = 0; i < 4; i++)
+            m[12 + i] = s[12 + i] + pos[i];
+    } else {
+        EFF_MATRIX(m, rot, pos);
+    }
+    return func_001C7DB0(k, m, f);
+}
 
 /* 0x001C8340, 0x170 bytes. A new object drawing model `m` of file `k` (part `a`). */
 u8 *func_001C8340(int k, u8 *m, int a, u32 f)

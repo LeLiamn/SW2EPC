@@ -59,7 +59,7 @@ extern u32 g_0045D2C0;                   /* (small data) */
 extern u8 g_005B4DF0[0x10], g_005B5030[0x10];   /* flag bytes (bit 0) in larger objects */
 
 void func_00173430(Unit *u);
-void func_0017E560(u8 *grid, UnitList *out, float *box);
+u32 func_0017E560(u8 *grid, UnitList *out, float *box);
 void func_00178250(void);
 void func_002A7A50(void);
 void func_00178460(void);
@@ -88,6 +88,60 @@ void func_00173970(void)
         if ((u32)(S32(u, 0x118) - 0x3D) > 2 && u->f198.f4)
             func_00173430((Unit *)u);
     }
+}
+
+/* The unit grid's quad tree: nodes of (x, -, z, -, half size, unit, -, -, four children). */
+#define QN_F(n, i) (((float *)(n))[i])
+#define QN_CHILD(n, i) (*(u32 *)((n) + 0x20 + (i) * 4))
+
+/* 0x0017E360, 0x1FC bytes. Adds node `n`'s unit to `out` (up to 0x9F), then walks the
+ * children whose quarter meets `box` (x lo/hi, z lo/hi). Returns the last unit word read (the
+ * original leaves it in a0, which its caller then uses as its loop counter). */
+static u32 quad_walk(int a, UnitList *out, u8 *n, float *box)
+{
+    u32 last = *(u32 *)(n + 0x14);
+    float h;
+
+    if (out->count < 0x9F) {
+        out->found[out->count] = (Unit *)PS2_PTR(last);
+        out->count++;
+    }
+    h = QN_F(n, 4);
+    if (QN_CHILD(n, 0) != 0 && box[1] > QN_F(n, 0) - h && box[3] > QN_F(n, 2) - h)
+        last = quad_walk(a, out, (u8 *)PS2_PTR(QN_CHILD(n, 0)), box);
+    h = QN_F(n, 4);
+    if (QN_CHILD(n, 1) != 0 && box[0] < QN_F(n, 0) + h && box[3] > QN_F(n, 2) - h)
+        last = quad_walk(a, out, (u8 *)PS2_PTR(QN_CHILD(n, 1)), box);
+    h = QN_F(n, 4);
+    if (QN_CHILD(n, 2) != 0 && box[1] > QN_F(n, 0) - h && box[2] < QN_F(n, 2) + h)
+        last = quad_walk(a, out, (u8 *)PS2_PTR(QN_CHILD(n, 2)), box);
+    h = QN_F(n, 4);
+    if (QN_CHILD(n, 3) != 0 && box[0] < QN_F(n, 0) + h && box[2] < QN_F(n, 2) + h)
+        last = quad_walk(a, out, (u8 *)PS2_PTR(QN_CHILD(n, 3)), box);
+    return last;
+}
+
+/* 0x0017E560, 0x98 bytes. The units of grid `grid` near `box` into `out` (the tree from its
+ * root +4, then the extra units +0x1E10.. - only the first one in practice, see quad_walk);
+ * their count, 0 without a tree. */
+u32 func_0017E560(u8 *grid, UnitList *out, float *box)
+{
+    int i;
+
+    if (*(u32 *)(grid + 4) == 0)
+        return 0;
+    i = (int)quad_walk(0, out, (u8 *)PS2_PTR(*(u32 *)(grid + 4)), box);
+    do {
+        u32 w = *(u32 *)(grid + 0x1E10);
+
+        if (w != 0 && out->count < 0x9F) {
+            out->found[out->count] = (Unit *)PS2_PTR(w);
+            out->count++;
+        }
+        i++;
+        grid += 4;
+    } while (i < 8);
+    return out->count;
 }
 
 /* 0x001748B0, 0x188 bytes. The first unit on the field near `u` (within `r` flat and `h`
@@ -569,4 +623,158 @@ void func_0017AC50(u8 *c)
     m_mul(f + 0x100 / 4, f + 0xC0 / 4, f + 0x80 / 4);
     m_mul(f + 0x140 / 4, f, f + 0x140 / 4);
     m_mul(f + 0x180 / 4, f, f + 0x180 / 4);
+}
+
+/* ---- The units each battle frame ---- */
+
+extern u8 g_005B49E0[2][0xF0];           /* per player: the view record (+0 the view, +0x28 a
+                                          * cut-in on, +0x3C bit 1: fell far) */
+extern int g_0045D470;                   /* (small data) the view being set up */
+
+void func_001724C0(void);
+void func_00173970(void);
+void func_00175A60(int n);
+
+/* Whether unit `u` (on the field, not a moving body) gets its ground found this frame: the
+ * players' units, units in states above 0x3B, carried ones or in actions with flags 0x400A0
+ * always; the others on alternate frames by their side. */
+static int ground_this_frame(u8 *u)
+{
+    if (!F198(u, 4))
+        return 0;
+    if (U8(u, 0x14E) < 2 || S32(u, 0x118) > 0x3B || BIT(u, 0x27C, 2)
+        || (U32(PTR(u, 0x210), 0x18) & 0x400A0) != 0)
+        return 1;
+    return (U8(u, 0x14E) & 1) == (g_0045D2C8 & 1);
+}
+
+/* 0x00178CC0, 0x64C bytes. The battle's units each frame (not in event battles): the players'
+ * cameras (0x0017AC50) and views (0x001938B0: both players, or the first only), the units'
+ * moves (0x00175A60, two units while the start delay g_0045CC80 runs, else all), then
+ * backwards each unit's riding / mount step (0x00167730, 0x00167AB0 for states 0x3D-0x3F,
+ * 0x00166A00), pushes and contacts (0x001724C0, 0x00173970); the ground under each unit
+ * (0x001F2BF0 at +0xD0 from its body's bottom; all units during a cut-in): a player's unit
+ * falling over 400 marks its view, and a unit standing on nothing starts a fall (action 0xD,
+ * 0x11 for kind 0x3C, 0x32 / 0x33 in the air) or else lands at the ground; then the
+ * after-move steps (0x00168190, 0x001688D0) and the old positions kept (+0xA0, +0xB0). */
+void func_00178CC0(void)
+{
+    u8 *u;
+    int k, cut;
+
+    if ((*(u32 *)(g_00669D60 + 0x200) & 0x100000) != 0)
+        return;
+    for (k = 0; k < 2; k++)
+        if (BIT(g_005B4BC0[k], 0x230, 0))
+            func_0017AC50(g_005B4BC0[k]);
+    if (BIT(g_005B4BC0[1], 0x230, 0)
+        && ((*(u32 *)(g_00669D60 + 0x200) & 0x800000) == 0 || func_001F24C0() == 0)) {
+        if (BIT(g_005B4BC0[0], 0x230, 0)) {
+            g_0045D470 = 0;
+            func_001938B0(2, (float *)g_005B4BC0[0]);
+        }
+        g_0045D470 = 1;
+        func_001938B0(3, (float *)g_005B4BC0[1]);
+    } else if (BIT(g_005B4BC0[0], 0x230, 0)) {
+        g_0045D470 = 0;
+        func_001938B0(0, (float *)g_005B4BC0[0]);
+    }
+    func_00175A60(g_0045CC80 == 0 ? 2 : 0x8F);
+    if (g_0045CC80 != 0)
+        g_0045CC80--;
+    for (k = 0x8E; k >= 0; k--) {
+        u = g_00574DE0[k];
+        if (!F198(u, 1))
+            continue;
+        if (S32(u, 0x11C) == 0) {
+            if (F198(u, 4))
+                func_00167730(u);
+        } else if ((u32)(S32(u, 0x118) - 0x3D) < 3) {
+            func_00167AB0(u);
+        } else {
+            func_00166A00(u);
+        }
+    }
+    func_001724C0();
+    func_00173970();
+    cut = 0;
+    for (k = 0; k < 2; k++) {
+        u8 *rec = g_005B49E0[k];
+
+        if (U32(rec, 0) != 0 && BIT(PTR(rec, 0), 0x230, 0) && U32(rec, 0x28) != 0)
+            cut = 1;
+    }
+    for (k = 0; k < 0x8F; k++) {
+        float old, now, pos[4];
+        int fall;
+
+        u = g_00574DE0[k];
+        if (!F198(u, 1))
+            continue;
+        if (!cut && !ground_this_frame(u))
+            continue;
+        old = F32(u, 0xE0);
+        pos[0] = F32(u, 0x90);
+        pos[1] = F32(u, 0x44) - F32(PTR(u, 0x114), 0x80);
+        pos[2] = F32(u, 0x98);
+        pos[3] = F32(u, 0x9C);
+        U32(u, 0xD0) = PS2_ADDR(pos);
+        func_001F2BF0(u + 0xD0);
+        now = F32(u, 0xE0);
+        if (U8(u, 0x14E) < 2 && 400.0f < now - old) {
+            u8 *rec = g_005B49E0[U8(u, 0x14E)];
+
+            U8(rec, 0x3C) = (U8(rec, 0x3C) & 0xFD) | 2;
+        }
+        if (BIT(u, 0x19E, 6))
+            continue;
+        if (BIT(u, 0x27C, 1)) {
+            if (now < F32(u, 0x44))
+                F32(u, 0x44) = now;
+            continue;
+        }
+        U16(u, 0x278) = 0xFFFF;
+        {
+            u32 f = U32(PTR(u, 0x210), 0x18);
+
+            if ((f & 0x40000020) != 0) {
+                fall = 0;
+            } else if (S32(u, 0x288) != 0) {
+                fall = 1;
+            } else if (F32(u, 0xE0) - F32(u, 0x44) < 50.0f) {
+                fall = 0;
+            } else if ((f & 0x440) != 0) {
+                U16(u, 0x278) = (f & 0x1000000) == 0 ? 0x32 : 0x33;
+                fall = 1;
+            } else if (S32(u, 0x11C) == 0 || U32(PTR(u, 0x11C), 0x204) > 1) {
+                U16(u, 0x278) = S32(u, 0x118) == 0x3C ? 0x11 : 0xD;
+                fall = 1;
+            } else {
+                fall = 0;
+            }
+        }
+        if (!fall)
+            F32(u, 0x44) = now;
+    }
+    for (k = 0x8E; k >= 0; k--) {
+        u = g_00574DE0[k];
+        if (!F198(u, 1))
+            continue;
+        if (S32(u, 0x11C) == 0) {
+            if (F198(u, 4))
+                func_00168190(u);
+        } else {
+            func_001688D0(u);
+        }
+    }
+    for (k = 0; k < 0x8F; k++) {
+        int c;
+
+        u = g_00574DE0[k];
+        if (F198(u, 1) && F198(u, 4))
+            for (c = 0; c < 4; c++) {
+                U32(u, 0xB0 + c * 4) = U32(u, 0x90 + c * 4);
+                U32(u, 0xA0 + c * 4) = U32(u, 0x40 + c * 4);
+            }
+    }
 }

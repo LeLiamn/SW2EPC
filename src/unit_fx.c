@@ -427,3 +427,39 @@ void func_00240790(u32 k, u32 bits)
         func_0023F2C0(a, s, bits & 0x1F00000, c);
     s->shown = bits;
 }
+
+/* 0x00240CA0, 0x110 bytes. A mounted target for actor `u` (kind under 2, not riding, its
+ * action allowing it: bit 3 of the action's flags, not bit 5): the first rider (mount kind 1)
+ * within 260 flat / 220 high, not riding itself, in an action below 3, not inside a blocked
+ * area cell, and in clear sight of `u` (0x001F2EF0 from u+0x90 to its +0x90 with u's radius
+ * and range); 0 for none. */
+u8 *func_00240CA0(u8 *u)
+{
+    u8 *v, *body;
+    u32 f;
+
+    if (u[0x14E] >= 2 || *(int *)(u + 0x288) != 0)
+        return 0;
+    f = *(u32 *)((u8 *)PS2_PTR(*(u32 *)(u + 0x210)) + 0x18);
+    if ((f & 8) == 0 || (f & 0x20) != 0)
+        return 0;
+    v = (u8 *)func_001748B0(260.0f, 220.0f, u, 1);
+    if (v == 0 || *(int *)(v + 0x28C) != 0 || *(u16 *)PS2_PTR(*(u32 *)(v + 0x210)) >= 3)
+        return 0;
+    if (func_001F3700(*(float *)((u8 *)PS2_PTR(*(u32 *)(v + 0x114)) + 0x88), (float *)(v + 0x90)) != 0)
+        return 0;
+    {
+        u32 rec[0x10];
+
+        body = (u8 *)PS2_PTR(*(u32 *)(u + 0x114));
+        rec[0] = PS2_ADDR(u + 0x90);
+        rec[1] = PS2_ADDR(v + 0x90);
+        rec[2] = PS2_ADDR(u);
+        ((float *)rec)[3] = *(float *)(body + 0x88);
+        ((float *)rec)[4] = *(float *)(body + 0x84);
+        func_001F2EF0((u8 *)rec);
+        if (((u8 *)rec)[0x18] == 0)
+            return v;
+    }
+    return 0;
+}

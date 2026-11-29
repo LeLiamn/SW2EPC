@@ -107,3 +107,331 @@ void func_002A5FD0(u32 h, u32 pos)
         func_002A5A60(h, 270.0f, 600.0f, 2000.0f, 2250.0f, 1.0f);
     }
 }
+
+/* ---- The battle's area music and ambient sounds (the music object at 0x0074B7F8) ---- */
+
+extern int g_0074B824[4];                /* the music groups 4-7 stand for */
+extern u8 g_00669D60[];                  /* the settings */
+extern u8 g_0073E020[10];                /* per light entry: flickers */
+
+float sqrtf(float x);
+
+#define MUSIC_OBJ ((u8 *)PS2_PTR(0x0074B7F8))
+#define LISTENER_REC ((u8 *)PS2_PTR(0x007732B0))
+
+/* A music id of an area table (group << 8 | tune), groups 4-7 standing for the stage's own. */
+static int music_id(int v)
+{
+    int g = v >> 8, t = v & 0xFF;
+
+    if (g == 7)
+        g = g_0074B824[3];
+    else if (g == 6)
+        g = g_0074B824[2];
+    else if (g == 5)
+        g = g_0074B824[1];
+    else if (g == 4)
+        g = g_0074B824[0];
+    return g * 0x100 + t;
+}
+
+/* 0x002A6D20, 0x24 bytes. Plays sound `id` on channel `h` (below 0x107) once. */
+void func_002A6D20(u32 h, int id)
+{
+    if (h < 0x107)
+        func_002A6550(h, id, 1);
+}
+
+/* 0x002A71A0, 0x104 bytes. Under a flickering light (the ground's light entry under the
+ * listener, below 10): the stage's group 5 tune 8 is wanted instead; `cur` otherwise. */
+int func_002A71A0(u8 *obj, u8 *rec, int cur)
+{
+    u32 t[0x10];
+
+    t[0] = *(u32 *)(rec + 0x90);
+    func_001F2BF0((u8 *)t);
+    if (((u8 *)t)[0x1D] < 10 && g_0073E020[((u8 *)t)[0x1D]] != 0) {
+        func_002A6FF0(obj, g_0074B824[1] * 0x100 + 8);
+        cur = 1;
+    }
+    return cur;
+}
+
+/* 0x002A6D50, 0x280 bytes. The ambient sounds of music object `obj` (+0x3C points, +0x40 ids,
+ * +0x44 kinds, +0x48 count), on channels 0x8F..: an idle channel within its range of the
+ * listener starts its sound (kind 0 always, 1-3 at chances of 1/300, 1/500, 1/1000, 4 never); a
+ * playing one whose two fades are over is stopped. */
+void func_002A6D50(u8 *obj, u8 *rec)
+{
+    float *pos = *(u32 *)(obj + 0x3C) != 0 ? (float *)PS2_PTR(*(u32 *)(obj + 0x3C)) : 0;
+    u32 *ids = *(u32 *)(obj + 0x40) != 0 ? (u32 *)PS2_PTR(*(u32 *)(obj + 0x40)) : 0;
+    char *kind = *(u32 *)(obj + 0x44) != 0 ? (char *)PS2_PTR(*(u32 *)(obj + 0x44)) : 0;
+    u32 n, i;
+    int h = 0x8F;
+
+    if (pos == 0 || ids == 0 || kind == 0)
+        return;
+    n = *(u32 *)(obj + 0x48);
+    for (i = 0; i < n; i++, h++, pos += 4, ids++, kind++) {
+        u8 *r = SOUND_REC(h);
+
+        if (*(int *)(r + 0x194) < 1) {
+            float *l = (float *)PS2_PTR(*(u32 *)(rec + 0x90)), x, y, z;
+            int play;
+
+            x = pos[0] - l[0];
+            y = pos[1] - l[1];
+            z = pos[2] - l[2];
+            if (!(sqrtf(x * x + y * y + z * z) < *(float *)(r + 0x184)))
+                continue;
+            switch (*kind) {
+            case 0:
+                play = 1;
+                break;
+            case 1:
+                play = RAND16() % 300 == 0x32;
+                break;
+            case 2:
+                play = RAND16() % 500 == 0x32;
+                break;
+            case 3:
+                play = RAND16() % 1000 == 0x32;
+                break;
+            default:
+                play = 0;
+                break;
+            }
+            if (play)
+                func_002A6D20(h, *ids);
+        } else if (*(float *)(r + 0x174) <= 0.0f && *(float *)(r + 0x178) <= 0.0f) {
+            func_002A6770(h, *ids);
+        }
+    }
+}
+
+/* 0x002A7560, 0x284 bytes. The battle's music each frame (not while 0x0032E7B0 holds it; in
+ * story battles only when 0x0020E140 / 0x0020E170 allow): the tune of the area cell under the
+ * listener (0x002D6A40 / 0x002D6AE0), unless a story tune (0x002A72B0) or a flickering light
+ * (0x002A71A0) takes over; cells of kind 2 then have a second tune, others none (0xFF); then the
+ * ambient sounds. */
+void func_002A7560(void)
+{
+    float xz[4];
+    u8 cell[2];
+    int k, v;
+
+    if ((*(u32 *)(g_00669D60 + 0x200) & 0x8000000) != 0 && func_0020E140() == 0
+        && func_0020E170() == 0)
+        return;
+    if (func_0032E7B0() != 0)
+        return;
+    func_00191200(xz, (void *)PS2_PTR(*(u32 *)(LISTENER_REC + 0x90)));
+    cell[0] = (u8)((int)xz[0] / 5000);
+    cell[1] = (u8)((int)xz[1] / 5000);
+    k = func_002D6A40(PS2_ADDR(cell));
+    if (k == 0)
+        return;
+    v = music_id(func_002D6AE0(PS2_ADDR(cell), 0));
+    func_002A73F0(MUSIC_OBJ, v);
+    v = func_002A72B0(0x0074B7F8, 0x007732B0, 0);
+    if (func_002A71A0(MUSIC_OBJ, LISTENER_REC, v) == 0) {
+        if (k == 2)
+            v = music_id(func_002D6AE0(PS2_ADDR(cell), 1));
+        else
+            v = 0xFF;
+        func_002A6FF0(MUSIC_OBJ, v);
+    }
+    func_002A6D50(MUSIC_OBJ, LISTENER_REC);
+}
+
+/* ---- The two listeners (0xA0-byte records at 0x007732B0: +0 view matrix, +0x40 point,
+ * +0x50 front, +0x60 up, +0x90 the point followed) ---- */
+
+extern u8 g_005B4BC0[2][0x240];          /* the players' views (+0x1E0 the view direction) */
+extern u32 g_0073C480;                   /* the event views (an address) */
+
+/* `v` normalized (x, y, z; w 0). A zero vector stays zero (the VU0 divide gives its largest
+ * value, times 0). */
+static void unit_xyz(float *o, const float *v)
+{
+    float l = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]), q = l != 0.0f ? 1.0f / l : 0.0f;
+
+    o[0] = v[0] * q;
+    o[1] = v[1] * q;
+    o[2] = v[2] * q;
+    o[3] = 0.0f;
+}
+
+/* 0x001142A0, 0x170 bytes (sound library). Listener `r`'s view matrix (+0) from its point
+ * (+0x40), front (+0x50) and up (+0x60): the axes right = up x front, front, front x right as
+ * columns, the point moved to the origin. */
+void func_001142A0(u8 *r)
+{
+    float *p = (float *)(r + 0x40), *fr = (float *)(r + 0x50), *up = (float *)(r + 0x60);
+    float c[4], x[4], f[4], y[4], *m = (float *)r;
+    int i;
+
+    c[0] = up[1] * fr[2] - fr[1] * up[2];
+    c[1] = up[2] * fr[0] - fr[2] * up[0];
+    c[2] = up[0] * fr[1] - fr[0] * up[1];
+    c[3] = 0.0f;
+    unit_xyz(x, c);
+    unit_xyz(f, fr);
+    y[0] = f[1] * x[2] - x[1] * f[2];
+    y[1] = f[2] * x[0] - x[2] * f[0];
+    y[2] = f[0] * x[1] - x[0] * f[1];
+    y[3] = 0.0f;
+    for (i = 0; i < 3; i++) {
+        m[i * 4 + 0] = x[i];
+        m[i * 4 + 1] = y[i];
+        m[i * 4 + 2] = f[i];
+        m[i * 4 + 3] = 0.0f;
+    }
+    for (i = 0; i < 3; i++)
+        m[12 + i] = -(m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2]);
+    m[15] = 1.0f;
+}
+
+/* 0x002A60C0, 0x1D0 bytes. The two listeners each frame: at the point they follow, facing the
+ * player's view direction (the event view's in event battles; straight ahead +z when it is
+ * zero), up being -y. */
+void func_002A60C0(void)
+{
+    int k, c;
+
+    for (k = 0; k < 2; k++) {
+        u8 *r = LISTENER_REC + k * 0xA0;
+        float *v, n[4];
+
+        if (*(u32 *)(r + 0x90) == 0)
+            continue;
+        for (c = 0; c < 3; c++)
+            ((float *)(r + 0x40))[c] = ((float *)PS2_PTR(*(u32 *)(r + 0x90)))[c];
+        if ((*(u32 *)(g_00669D60 + 0x200) & 0x100000) == 0)
+            v = (float *)(g_005B4BC0[k] + 0x1E0);
+        else
+            v = (float *)((u8 *)PS2_PTR(g_0073C480) + k * 0x240 + 0x1E0);
+        unit_xyz(n, v);
+        if (0.0f == n[0] && 0.0f == n[1] && 0.0f == n[2])
+            for (c = 0; c < 3; c++)
+                n[c] = ((float *)PS2_PTR(0x70000020))[c];
+        for (c = 0; c < 3; c++)
+            ((float *)(r + 0x50))[c] = n[c];
+        *(float *)(r + 0x60) = 0.0f;
+        *(float *)(r + 0x64) = -1.0f;
+        *(float *)(r + 0x68) = 0.0f;
+        func_001142A0(r);
+    }
+}
+
+/* ---- 3D voices (at sound record +0x140: +0 point, +0x10 velocity, +0x20 near, +0x24 far,
+ * +0x28 roll-off, +0x2C Doppler factor, +0x30 level, +0x34 / +0x38 left / right out, +0x3C
+ * pitch ratio out, +0x40 centre radius, +0x44 fade end) ---- */
+
+#define VF(v, o) (*(float *)((v) + (o)))
+
+/* 0x00114490, 0x3FC bytes (sound library). Voice `v` heard by listener `l` (+0x70 its
+ * velocity, +0x84 roll-off scale, +0x88 Doppler scale, +0x8C speed of sound): its pan from its
+ * side in the listener's view (centred within the centre radius), its level by the distance
+ * (full within near; near / (roll-off x (d - near) + near) up to far, then fading to 0 at the
+ * fade end when there is one), and its Doppler pitch ratio. */
+void func_00114490(u8 *v, u8 *l)
+{
+    float *m = (float *)l, *p = (float *)v, lp[4], s, lg, rg, d, g, roll, vol, dir[4], q, a;
+    int i;
+
+    for (i = 0; i < 4; i++)
+        lp[i] = m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2] + m[12 + i] * p[3];
+    s = sqrtf(lp[0] * lp[0] + lp[2] * lp[2]);
+    if (s == 0.0f
+        || (VF(v, 0x40) != 0.0f && sqrtf(lp[0] * lp[0] + lp[1] * lp[1] + lp[2] * lp[2]) < VF(v, 0x40))) {
+        lg = 0.70710677f;
+        rg = 0.70710677f;
+    } else {
+        float t = (lp[0] / s) / 2.0f;
+
+        lg = sqrtf(t + 0.5f);
+        rg = sqrtf(0.5f - t);
+        if (lp[2] < 0.0f)
+            lg = -lg;
+    }
+    d = sqrtf(lp[0] * lp[0] + lp[1] * lp[1] + lp[2] * lp[2]);
+    g = 0.0f;
+    roll = VF(v, 0x28) * VF(l, 0x84);
+    if (roll <= 0.0f || d < VF(v, 0x20)) {
+        g = 1.0f;
+    } else {
+        float nr = VF(v, 0x20), end = VF(v, 0x44);
+
+        if (end == 0.0f) {
+            if (VF(v, 0x24) < d)
+                d = VF(v, 0x24);
+            g = nr / (roll * (d - nr) + nr + 0.0f);
+        } else if (d < end) {
+            float fr = VF(v, 0x24);
+
+            if (d <= fr || end <= d)
+                g = nr / (roll * (d - nr) + nr + 0.0f);
+            else
+                g = ((nr / (roll * (fr - nr) + nr + 0.0f)) * (end - d)) / (end - fr);
+        }
+    }
+    vol = VF(v, 0x30);
+    VF(v, 0x34) = lg * vol * g;
+    VF(v, 0x38) = rg * vol * g;
+    for (i = 0; i < 4; i++)
+        dir[i] = p[i] - VF(l, 0x40 + i * 4);
+    q = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    q = q != 0.0f ? 1.0f / q : 0.0f;
+    for (i = 0; i < 3; i++)
+        dir[i] *= q;
+    a = VF(v, 0x2C) * VF(l, 0x88)
+        * (dir[0] * VF(v, 0x10) + dir[1] * VF(v, 0x14) + dir[2] * VF(v, 0x18)) + VF(l, 0x8C) + 0.0f;
+    if (0.0f < a)
+        a = (VF(v, 0x2C) * VF(l, 0x88)
+             * (dir[0] * VF(l, 0x70) + dir[1] * VF(l, 0x74) + dir[2] * VF(l, 0x78)) + VF(l, 0x8C) + 0.0f)
+            / a;
+    if (a <= 0.0f) {
+        VF(v, 0x3C) = 0.0f;
+    } else {
+        if (a == 0.0f)
+            a = 1.0f;
+        VF(v, 0x3C) = a;
+    }
+}
+
+/* 0x002A5880, 0x160 bytes. The 0x107 sound records' voices each frame: those playing at a
+ * point take its position and are heard by the nearer listener (the second one when it has a
+ * point and is at most as far). */
+void func_002A5880(void)
+{
+    u32 h;
+
+    for (h = 0; h < 0x107; h++) {
+        u8 *v = SOUND_REC(h) + 0x140, *l = LISTENER_REC;
+        float *pt, *l0, *l1, a, b, d[3];
+        int c;
+
+        if (*(u32 *)(v + 0x50) == 0 || *(int *)(v + 0x54) <= 0)
+            continue;
+        pt = (float *)PS2_PTR(*(u32 *)(v + 0x50));
+        for (c = 0; c < 3; c++)
+            VF(v, c * 4) = pt[c];
+        if (*(u32 *)(LISTENER_REC + 0xA0 + 0x90) != 0) {
+            static const float zero[4];  /* (the original reads PS2 address 0 without a point) */
+
+            l0 = *(u32 *)(LISTENER_REC + 0x90) != 0 ? (float *)PS2_PTR(*(u32 *)(LISTENER_REC + 0x90))
+                                                     : (float *)zero;
+            l1 = (float *)PS2_PTR(*(u32 *)(LISTENER_REC + 0xA0 + 0x90));
+            for (c = 0; c < 3; c++)
+                d[c] = l0[c] - pt[c];
+            a = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+            for (c = 0; c < 3; c++)
+                d[c] = l1[c] - pt[c];
+            b = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+            if (b <= a)
+                l = LISTENER_REC + 0xA0;
+        }
+        func_00114490(v, l);
+    }
+}

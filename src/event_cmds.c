@@ -76,8 +76,6 @@ extern u8 *g_005BA6A0;
 u8 *func_001D78D0(u16 k);
 u8 *func_001D7870(u16 k);
 u8 *func_0014F810(u8 *m, u8 k);
-u8 *func_001C7DB0(u16 k, u8 *part, u32 f);
-u8 *func_001C7F30(u16 k, u8 *o, int a, u32 f);
 void func_001E2100(void);
 void func_001E1A20(u32 *e, int x);
 void func_001D7470(float dt);
@@ -109,7 +107,7 @@ void func_001D8170(u8 *p)
 
         SP_LIST = 0xB;
         if (f == 0)
-            PS2_STOREP(u8 *, (o + 0x14), func_001C7DB0(g_0040C940[b], part, PLAYER_FLAGS(g_0040C9F0[c])));
+            PS2_STOREP(u8 *, (o + 0x14), func_001C7DB0(g_0040C940[b], (float *)part, PLAYER_FLAGS(g_0040C9F0[c])));
         else
             PS2_STOREP(u8 *, (o + 0x18), (u8 *)PS2_PTR(func_001C8810(g_0040C940[b], PS2_ADDR(m), d, PLAYER_FLAGS(g_0040C9F0[c]))));
     }
@@ -191,7 +189,7 @@ void func_001D89C0(u8 *p)
         ((float *)q)[1] = *(float *)(p + 0x34) - 1.0f;
         SP_LIST = 0xB;
         if (f == 0)
-            q[5] = (u32)PS2_ADDR(func_001C7F30(g_0040C940[b], o, 0, PLAYER_FLAGS(g_0040C9F0[c])));
+            q[5] = (u32)PS2_ADDR(func_001C7F30(g_0040C940[b], (float *)o, 0, PLAYER_FLAGS(g_0040C9F0[c])));
         else
             q[7] = (u32)PS2_ADDR(func_001C8340(g_0040C940[b], o, 0, PLAYER_FLAGS(g_0040C9F0[c])));
         o[0x27] = 2;

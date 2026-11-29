@@ -950,6 +950,26 @@ void func_00214E00(int param_1)
     }
 }
 
+/* 0x00214E50, 0xEC bytes. Closes player `p`'s draw list of this buffer (0x0073DA20 + p * 0x290:
+ * +8 the buffers, +0x268 entries used, +0x26C last count per buffer): 0x0020FEF0, the entries
+ * left from last time emptied (0x50 bytes, two words at +0x2320), the count kept, then sent
+ * (0x00104F60) unless bit 2 of +0x283 holds it. */
+void func_00214E50(int p)
+{
+    u8 *v = (u8 *)PS2_PTR(0x0073DA20 + p * 0x290);
+    u8 *buf = (u8 *)PS2_PTR(*(u32 *)(v + 8 + g_70000150 * 4));
+    int k;
+
+    func_0020FEF0(p);
+    for (k = *(int *)(v + 0x268); k < *(int *)(v + 0x26C + g_70000150 * 4); k++) {
+        *(unsigned long long *)(buf + k * 0x50 + 0x2320) = 0;
+        *(unsigned long long *)(buf + k * 0x50 + 0x2330) = 0;
+    }
+    *(int *)(v + 0x26C + g_70000150 * 4) = *(int *)(v + 0x268);
+    if ((v[0x283] & 4) == 0)
+        func_00104F60(buf, 0xC220, 1);
+}
+
 /* 0x00215480, 0x98 bytes. */
 int func_00215480(int param_1)
 {

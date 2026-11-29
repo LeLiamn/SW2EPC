@@ -1862,6 +1862,198 @@ void func_003BECE0(void)
     g_0045D810 = 0;
     g_007BC2A8 = r + 450 + RAND16() % 200;
 }
+/* ---- The banners' cloth each frame (nodes: velocity +0x10, acceleration +0x20, force +0x30;
+ * pole contacts from +0x1060: 28 x (normal, node address)) ---- */
+
+
+#define CN_F(n, o) ((float *)((n) + (o)))
+
+/* 0x003BEF00, 0x174 bytes. The banner's wind force this frame (+0x13F0): its direction times
+ * the strength squared, gusting by the sine of a phase moved by a small random step (0.4 or 0.2
+ * of the strength while the sine is low); none while the idle timer is on. */
+void func_003BEF00(u8 *c)
+{
+    float f, s, *d = (float *)(c + 0x13E0), *w = (float *)(c + 0x13F0);
+
+    if (g_007BC2AC == 0) {
+        float *ph = (float *)(c + 0x1400);
+
+        *ph = (((float)(RAND16() % 0xFFFF) * 0.01f) / 65536.0f) * 3.1415927f + *ph + 0.0f;
+        if (3.1415927f < *ph)
+            *ph = -3.1415927f;
+        s = func_00136C88(*ph);
+        if (0.0f < s) {
+            f = g_0045D80C * g_0045D80C;
+        } else {
+            f = -0.9424779f < s ? g_0045D80C * 0.4f : g_0045D80C * 0.2f;
+            f = f * f;
+        }
+    } else {
+        f = 0.0f;
+    }
+    w[0] = d[0] * f;
+    w[1] = d[1] * f;
+    w[2] = d[2] * f;
+    w[3] = d[3];
+}
+
+/* 0x003BF080, 0x29C bytes. The banner's forces: per free node the air drag (against its
+ * velocity, 0.01 x speed squared), the wind and its weight (mass x 19.6133); pinned nodes none;
+ * then the 81 springs (stiffness x stretch and damping, both along the spring). */
+void func_003BF080(u8 *c)
+{
+    u8 *n, *s;
+    int i, k;
+
+    func_003BEF00(c);
+    for (i = 0, n = c; i < 0x1C; i++, n += 0x50) {
+        float *v = CN_F(n, 0x10), *f = CN_F(n, 0x30), u[4], q, sq;
+
+        if (*(u32 *)(n + 0x48) != 0) {
+            for (k = 0; k < 4; k++)
+                f[k] = 0.0f;
+            continue;
+        }
+        u[0] = v[0] * -1.0f;
+        u[1] = v[1] * -1.0f;
+        u[2] = v[2] * -1.0f;
+        q = 1.0f / sqrtf(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
+        u[0] *= q;
+        u[1] *= q;
+        u[2] *= q;
+        u[3] = 0.0f;
+        sq = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) * 0.01f;
+        f[0] = u[0] * sq;
+        f[1] = u[1] * sq;
+        f[2] = u[2] * sq;
+        f[3] = u[3];
+        for (k = 0; k < 4; k++)
+            f[k] = f[k] + ((float *)(c + 0x13F0))[k];
+        f[1] = f[1] + *CN_F(n, 0x40) * 19.6133f;
+    }
+    for (i = 0, s = c + 0x8C0; i < 0x51; i++, s += 0x18) {
+        u8 *a = (u8 *)PS2_PTR(*(u32 *)s), *b = (u8 *)PS2_PTR(*(u32 *)(s + 4));
+        float d[4], len, inv, dot, m, p[4];
+
+        for (k = 0; k < 4; k++)
+            d[k] = CN_F(a, 0)[k] - CN_F(b, 0)[k];
+        len = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        inv = 1.0f / len;
+        dot = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];      /* (positions, as the original) */
+        m = -(inv * (*(float *)(s + 0xC) * dot) + *(float *)(s + 8) * (len - *(float *)(s + 0x10)))
+            * inv;
+        p[0] = d[0] * m;
+        p[1] = d[1] * m;
+        p[2] = d[2] * m;
+        p[3] = d[3];
+        if (*(u32 *)(a + 0x48) == 0)
+            for (k = 0; k < 4; k++)
+                CN_F(a, 0x30)[k] = CN_F(a, 0x30)[k] + p[k];
+        if (*(u32 *)(b + 0x48) == 0) {
+            p[0] *= -1.0f;
+            p[1] *= -1.0f;
+            p[2] *= -1.0f;
+            for (k = 0; k < 4; k++)
+                CN_F(b, 0x30)[k] = CN_F(b, 0x30)[k] + p[k];
+        }
+    }
+}
+
+/* 0x003BF320, 0x200 bytes. The banner's pole contacts: the free nodes within 20 of the pole
+ * (x = z = 0, from y -800 to 0) and moving into it, each with the flat direction from the pole;
+ * whether there is any. */
+int func_003BF320(u8 *c)
+{
+    u8 *e = c + 0x1060, *n;
+    int i, any = 0, k;
+
+    for (i = 0; i < 0x1C; i++) {
+        for (k = 0; k < 4; k++)
+            ((u32 *)(c + 0x1060 + i * 0x20))[k] = 0;
+        *(u32 *)(c + 0x1060 + i * 0x20 + 0x10) = 0;
+    }
+    for (i = 0, n = c; i < 0x1C; i++, n += 0x50) {
+        float *p = CN_F(n, 0), *v = CN_F(n, 0x10), flat, dot, q;
+
+        if (*(u32 *)(n + 0x48) != 0)
+            continue;
+        flat = sqrtf(p[0] * p[0] + p[2] * p[2]);
+        dot = v[0] * p[0] + v[1] * 0.0f + v[2] * p[2];
+        if (flat <= 20.0015f && -800.0f < p[1] && p[1] < 0.0f && dot < 0.0001f) {
+            float *nv = (float *)e;
+
+            *(u32 *)(e + 0x10) = PS2_ADDR(n);
+            any = 1;
+            q = 1.0f / sqrtf(p[0] * p[0] + p[2] * p[2]);
+            nv[0] = p[0] * q;
+            nv[1] = 0.0f;
+            nv[2] = p[2] * q;
+            nv[3] = 0.0f;
+            e += 0x20;
+        }
+    }
+    return any;
+}
+
+/* 0x003BF520, 0xC8 bytes. The pole contacts' bounce: each node's velocity into the pole
+ * reversed at 1.25, the rest halved. */
+void func_003BF520(u8 *c)
+{
+    u8 *e = c + 0x1060;
+    int i, k;
+
+    for (i = 0; i < 0x1C; i++, e += 0x20) {
+        float *nv = (float *)e, *v, d, p[4], t[4];
+
+        if (*(u32 *)(e + 0x10) == 0)
+            continue;
+        v = CN_F((u8 *)PS2_PTR(*(u32 *)(e + 0x10)), 0x10);
+        d = nv[0] * v[0] + nv[1] * v[1] + nv[2] * v[2];
+        p[0] = nv[0] * d;
+        p[1] = nv[1] * d;
+        p[2] = nv[2] * d;
+        p[3] = nv[3];
+        for (k = 0; k < 4; k++)
+            t[k] = v[k] - p[k];
+        for (k = 0; k < 3; k++) {
+            p[k] *= -1.25f;
+            t[k] *= 0.5f;
+        }
+        for (k = 0; k < 4; k++)
+            v[k] = p[k] + t[k];
+    }
+}
+
+/* 0x003BF5F0, 0xF4 bytes. Steps banner `k` by `dt`: its forces, then per node the
+ * acceleration (force / mass), velocity and position, the pole contacts tested again after
+ * each node and bounced. */
+void func_003BF5F0(float dt, int k)
+{
+    u8 *c = g_007BC2B0[k], *n;
+    int i, j;
+
+    func_003BF080(c);
+    for (i = 0, n = c; i < 0x1C; i++, n += 0x50) {
+        float *a = CN_F(n, 0x20), *f = CN_F(n, 0x30), *v = CN_F(n, 0x10), *p = CN_F(n, 0), s[4];
+
+        for (j = 0; j < 3; j++)
+            a[j] = f[j] * *CN_F(n, 0x44);
+        a[3] = f[3];
+        for (j = 0; j < 3; j++)
+            s[j] = a[j] * dt;
+        s[3] = a[3];
+        for (j = 0; j < 4; j++)
+            v[j] = v[j] + s[j];
+        for (j = 0; j < 3; j++)
+            s[j] = v[j] * dt;
+        s[3] = v[3];
+        for (j = 0; j < 4; j++)
+            p[j] = p[j] + s[j];
+        if (func_003BF320(c) != 0)
+            func_003BF520(c);
+    }
+}
+
 /* 0x003BF6F0, 0xE4 bytes. An idle timer: on (g_007BC2AC) for a random while every 5-10
  * seconds. */
 void func_003BF6F0(void)

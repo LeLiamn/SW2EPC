@@ -38,7 +38,7 @@ extern float g_0045CC7C;                 /* (small data) the frame rate factor *
 
 u8 *func_00194480(int k, int x, int z);
 int func_00193620(float *p);
-float func_00200110(void);
+float func_00200110(u32 layer, float *v);
 void func_001930D0(u32 layer, float *m);
 void func_00196CB0(float r, u32 layer);
 void func_00195920(u32 layer, float *m);
@@ -168,11 +168,18 @@ void func_00193830(u32 bank)
     }
 }
 
+/* 0x00200110, 0x20 bytes. Layer `layer`'s fog scale (0x00429990) times view `v`'s fog
+ * (+0x238). */
+float func_00200110(u32 layer, float *v)
+{
+    return ((float *)PS2_PTR(0x00429990))[layer] * *(float *)((u8 *)v + 0x238);
+}
+
 /* 0x001938B0, 0x90 bytes. Draws layer `layer` of the stage with the camera's matrices `m`. */
 void func_001938B0(u32 layer, float *m)
 {
     u32 b = BANK(layer);
-    float t = func_00200110();
+    float t = func_00200110(layer, m);
 
     func_00193710(b, m);
     func_001930D0(layer, m);

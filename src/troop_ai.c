@@ -598,7 +598,6 @@ extern u8 *g_005BA6A0;
 #endif
 extern u8 g_00669D60[];
 
-void func_002A6D20(int k, int snd);
 
 /* 0x00204BB0, 0x40 bytes. Soldier `s` turns towards its target point (+0x20), on the ground
  * plane (a VU0 vector subtraction in the original). */

@@ -219,9 +219,11 @@ void func_002E8980(float k)
 /* ---- The weather of the battle (rain, wind) ---- */
 
 extern int g_0045CFBC;                   /* (small data) the weather sound on */
-extern int g_0045D448, g_0045D44C, g_0045D450, g_0045D454, g_0045D458;   /* (small data) */
+extern int g_0045D448, g_0045D450, g_0045D454;   /* (small data) the gust state, the light reset, the fade state */
+extern float g_0045D44C, g_0045D458;     /* (small data) the gust and sway phases */
 extern int g_0045D464;                   /* (small data) the stage's look kind */
-extern int g_0045D468, g_0045D46C, g_0045D470, g_0045D48C;                /* (small data) */
+extern float g_0045D468[1];              /* (small data) per player: the fog ratio (the second is g_0045D46C) */
+extern int g_0045D46C, g_0045D470, g_0045D48C;                /* (small data) */
 extern float g_0045CD9C, g_0045CDA0;     /* (small data) */
 extern u32 g_0045D460;                   /* (small data) the wind (address of two vectors) */
 extern float g_0040D830[4];
@@ -256,7 +258,7 @@ void func_00216DF0(void)
 
     func_002E6A60(0);
     g_0040D830[0] = 50.0f;
-    g_0045D468 = 0;
+    g_0045D468[0] = 0;
     g_0040D830[1] = 0.0f;
     g_0045D46C = 0;
     g_0040D830[2] = 0.0f;
@@ -320,6 +322,315 @@ void func_00216DF0(void)
     }
 }
 
+/* ---- The weather each frame: gusts, the lighting fade, area effects, lightning, fog ---- */
+
+/* Thirty light entries in six colour arrays of 0x1E0 bytes: the base values, their per-frame
+ * steps and what is used this frame (arrays 0-2 colours up to 2.0, 3 the bytes, 5 up to 255). */
+extern float g_0073EDB0[6][30][4], g_0073F8F0[6][30][4], g_0073E270[6][30][4];
+extern int g_007404B0[30];               /* per entry: a change running */
+extern float g_0073E160[30], g_0073E0E0[30];   /* per entry: its progress and its rate */
+extern u8 g_0073E1F0[30][4];             /* per entry: array 3 as bytes (x 128) */
+extern u8 g_0073E020[10];                /* per entry: flickers (the gust added) */
+extern float g_0073E0C0[2][4];           /* per player: the area effects' point */
+extern float g_0040DB30[4];              /* the wind with the gust */
+extern float g_0040DB40[4];              /* the lightning's offset */
+extern int g_0040D840[11];               /* per area effect: its effect (0x18B none) */
+extern u32 g_0040D870[11];               /* per area effect: its flags */
+extern float g_0040D960[27];             /* per stage look: the fog */
+extern int g_0073C790;                   /* the current event scene */
+extern int g_0045D478[2], g_0045D480[2]; /* (small data) entries 10 and 20 toggles */
+extern float g_0045CDA8;                 /* (small data) entry 23's alpha */
+
+#define DF ((float *)g_0073DF40)         /* +0 gust, +0x10 fade, +0x20 light, +0x30 flicker */
+#define WIND() ((float *)PS2_PTR(g_0045D460))
+
+float func_00136C88(float x);            /* sinf */
+float func_001F2B70(u8 *pos);
+u8 *func_001C7F30(int k, float *pos, float *rot, u32 f);
+void vu0_rot_y(float m[4][4], float yaw);        /* VU0 micro subroutine 0x70 */
+
+/* An angle brought back to (-pi, pi]. */
+static float wrap_pi(float a)
+{
+    if (3.1415927f < a)
+        a -= 6.2831855f;
+    else if (a <= -3.1415927f)
+        a += 6.2831855f;
+    return a;
+}
+
+/* Normalises `v`'s x, y and z; w = 0. */
+static void unit3(float *v)
+{
+    float q = 1.0f / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+
+    v[0] *= q;
+    v[1] *= q;
+    v[2] *= q;
+    v[3] = 0.0f;
+}
+
+/* The area effect in slot `slot` of player `p` (an effect object's address): stopped. */
+static void stop_effect(u32 *slot)
+{
+    if (*slot != 0) {
+        u8 *e = (u8 *)PS2_PTR(*slot);
+
+        *(u32 *)(e + 0x34) &= ~1u;
+        *slot = 0;
+    }
+}
+
+/* Player `p`'s effect point: `pos` on the ground. */
+static void ground_point(int p, float *pos)
+{
+    int c;
+
+    for (c = 0; c < 4; c++)
+        g_0073E0C0[p][c] = pos[c];
+    g_0073E0C0[p][1] = func_001F2B70((u8 *)pos);
+}
+
+/* 0x00215F70, 0xA14 bytes. Player `p`'s weather (unit `u`; their point is the unit's, or the
+ * event camera's in event battles not in scene 0xB6). Outside event battles: area effects 1-9
+ * where the point's area has bit 8+k (7 not while settings bit 1), started or stopped; in
+ * thunder (weather 3, one player) a 2% x 2% chance of a lightning strike at the point turned by
+ * -45..45 degrees (the light then flashes and the strike's sound plays); effect 0x114 while
+ * the unit's light entry flickers. Then the point on the ground, the rain point (unit + wind),
+ * entry 23's alpha, and the fog moved by 0.005 toward the stage look's fog (slot 7 on) or 1.0,
+ * with the far plane (4500 or 10000) and the fog ratio. */
+void func_00215F70(int p, u8 *u)
+{
+    u32 fl = p == 0 ? 0x40 : 0x80;
+    u32 *slots = g_0073E030[p];
+    float *pos;
+    int stage, c;
+    u16 look;
+
+    if ((*(u32 *)(g_00669D60 + 0x200) & 0x100000) == 0 || g_0073C790 == 0xB6)
+        pos = (float *)(u + 0x40);
+    else
+        pos = (float *)func_001D7740(p);
+    if ((*(u32 *)(g_00669D60 + 0x200) & 0x100000) == 0) {
+        if (g_0045D48C == 0 || g_0045D48C == 1) {
+            u32 k;
+
+            for (k = 1; k < 10; k++) {
+                int id = g_0040D840[k], in;
+
+                if (id == 0x18B)
+                    continue;
+                if (k == 7 && (*(u32 *)(g_00669D60 + 0x200) & 2) != 0)
+                    in = 0;
+                else
+                    in = func_00190610(pos, 0x100 << k);
+                if (in == 0) {
+                    stop_effect(&slots[k]);
+                } else if (slots[k] == 0) {
+                    *(int *)PS2_PTR(0x70000D60) = 2;
+                    ground_point(p, pos);
+                    slots[k] = PS2_ADDR(func_001C8340(id, (u8 *)g_0073E0C0[p], 0,
+                                                      fl | 0x31 | g_0040D870[k]));
+                }
+            }
+        } else if (g_0045D48C == 3 && (g_00574DE0[1][0x198] & 2) == 0
+                   && (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, (g_7000015C >> 0x10 & 0xFFFF) % 100 < 2)
+                   && (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, (g_7000015C >> 0x10 & 0xFFFF) % 100 < 2)) {
+            float off[4], rot[4], at[4], m[4][4];
+            int i;
+
+            for (c = 0; c < 4; c++)
+                off[c] = g_0040DB40[c];
+            *(int *)PS2_PTR(0x70000D60) = 4;
+            for (c = 0; c < 4; c++)
+                rot[c] = ((float *)PS2_PTR(0x700000C0))[c];
+            g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
+            rot[1] = (((float)((g_7000015C >> 0x10 & 0xFFFF) % 90) - 45.0f) * 3.1415927f) / 180.0f;
+            func_001C7F30(0x12A, g_0073E0C0[p], rot, fl | 0x80020);
+            for (i = 0; i < 4; i++)
+                for (c = 0; c < 4; c++)
+                    m[i][c] = ((float *)PS2_PTR(0x70000000))[i * 4 + c];
+            vu0_rot_y(m, rot[1]);
+            for (c = 0; c < 4; c++)
+                at[c] = m[0][c] * off[0] + m[1][c] * off[1] + m[2][c] * off[2] + m[3][c] * off[3];
+            g_0045D450 = 1;
+            g_0045CDA0 = 0.0f;
+            g_0045D454 = 0;
+            for (c = 0; c < 4; c++)
+                DF[8 + c] = at[c] * -1.0f;
+            DF[9] = 0.0f;
+            unit3(&DF[8]);
+            for (c = 0; c < 4; c++)
+                at[c] = g_0073E0C0[p][c] + at[c];
+            {
+                u32 h = func_002A6910(0x60B, 0, (u8 *)at);
+
+                if (h != 0x107)
+                    func_002A5A60(h, 0.0f, 600.0f, 3000.0f, 5000.0f, 0.5f);
+            }
+        }
+        if (g_0073E020[u[0xED]] == 0) {
+            stop_effect(&slots[10]);
+        } else if (slots[10] == 0) {
+            *(int *)PS2_PTR(0x70000D60) = 2;
+            ground_point(p, pos);
+            slots[10] = PS2_ADDR(func_001C8340(0x114, (u8 *)g_0073E0C0[p], 0, fl | 0x31 | g_0040D870[10]));
+            if ((*(u32 *)(g_00669D60 + 0x200) & 0x100000) != 0 && slots[10] != 0)
+                func_001C8E80((u8 *)PS2_PTR(slots[10]));
+        }
+    }
+    ground_point(p, pos);
+    {
+        static float none[4];            /* (the original reads PS2 address 0 without wind) */
+        float *w = g_0045D460 != 0 ? WIND() : none;
+
+        for (c = 0; c < 4; c++)
+            g_0073E000[p][c] = ((float *)(u + 0x40))[c] + w[c];
+    }
+    g_0045CDA8 = g_0073EDB0[3][23][3];
+    if (*(int *)(g_00669D60 + 0x58) == 2)
+        stage = 0x54;
+    else if (*(int *)(g_00669D60 + 0x58) == 3)
+        stage = 0x55;
+    else
+        stage = *(int *)(g_00669D60 + 0x60);
+    look = *(u16 *)((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA694)) + stage * 100 + 2);
+    if (look < 0x1B) {
+        u8 *v = g_005B4BC0[p];
+        float fog = *(float *)(v + 0x238), aim = g_0040D960[look];
+        int moved = 0;
+
+        if (slots[7] != 0) {
+            if (!(fog <= aim)) {
+                fog = fog - 0.005f;
+                fog = fog > aim ? fog : aim;
+                moved = 1;
+            }
+        } else if (fog < 1.0f) {
+            fog = fog + 0.005f;
+            fog = fog < 1.0f ? fog : 1.0f;
+            moved = 1;
+        }
+        if (moved) {
+            *(float *)(v + 0x238) = fog;
+            *(float *)(v + 0x23C) = (v[0x230] & 4) != 0 ? fog * 4500.0f : fog * 10000.0f;
+            if (aim < 1.0f)
+                g_0045D468[p] = 1.0f - (fog - aim) / (1.0f - aim);
+            else
+                g_0045D468[p] = 0.0f;
+        }
+    }
+    *(int *)PS2_PTR(0x70000D60) = 0;
+}
+
+/* 0x002171E0, 0x9D4 bytes. The weather each frame: the lighting fade-in (1 - t^2 over 15
+ * frames, again after a 0.75 flash), the flicker sway, the gust (a sine of the gust phase times
+ * a random rate 4-16, each gust started when the phase crosses 0) added to the wind; the
+ * thirty light entries stepped while changing (entries 10 and 20 then toggle their states), the
+ * colours used this frame (flickering ones get the sway; others with the fade, the light
+ * direction blended back to the stage's; else copied once after a flash or while changing);
+ * then each player's weather (0x00215F70). */
+void func_002171E0(void)
+{
+    float fade = 0.0f, a;
+    int i, k, c;
+
+    if (g_0045CDA0 < 1.0f) {
+        if (g_0045D454 == 0 && 0.75f < g_0045CDA0) {
+            g_0045CDA0 = 0.0f;
+            g_0045D454 = 1;
+        }
+        fade = 1.0f - g_0045CDA0 * g_0045CDA0;
+        fade = fade < 1.0f ? fade : 1.0f;
+        fade = fade > 0.0f ? fade : 0.0f;
+        DF[4] = fade;
+        DF[5] = fade;
+        DF[6] = fade;
+        g_0045CDA0 = g_0045CDA0 + 0.06666666f;
+    }
+    g_0045D458 = wrap_pi(g_0045D458 + 0.028571429f);
+    DF[12] = func_00136C88(g_0045D458) * 0.078125f;
+    g_0045D44C = wrap_pi(g_0045D44C + 0.028571429f);
+    if (g_0045D448 == 0 && (int)wrap_pi(g_0045D44C * g_0045CD9C) == 0) {
+        g_0045D448 = 1;
+        g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
+        g_0045D44C = 0.0f;
+        g_0045CD9C = (float)((g_7000015C >> 0x10 & 0xFFFF) % 0xFFFF) * 0.00018310826f + 4.0f;
+    } else if (g_0045D448 == 1 && 1.5707964f <= wrap_pi(g_0045D44C * g_0045CD9C)) {
+        g_0045D448 = 0;
+    }
+    a = wrap_pi(g_0045D44C * g_0045CD9C);
+    DF[0] = func_00136C88(a) * 20.0f;
+    for (c = 0; c < 4; c++)
+        g_0040DB30[c] = g_0040D830[c] + DF[c];
+
+    for (i = 0; i < 30; i++) {
+        if (g_007404B0[i] != 0) {
+            g_0073E160[i] = g_0073E160[i] + g_0073E0E0[i];
+            for (k = 0; k < 6; k++)
+                for (c = 0; c < 4; c++)
+                    g_0073EDB0[k][i][c] = g_0073F8F0[k][i][c] + g_0073EDB0[k][i][c];
+            for (c = 0; c < 4; c++)
+                g_0073E1F0[i][c] = (u8)(int)(g_0073EDB0[3][i][c] * 128.0f);
+            if (0.99f <= g_0073E160[i]) {
+                g_007404B0[i] = 0;
+                if (i == 10 || i == 20) {
+                    int t = i != 10;
+
+                    if (g_0045D478[t] == 1) {
+                        g_0045D478[t] = 0;
+                        g_0045D480[t] = 3;
+                    } else {
+                        g_0045D478[t] = 1;
+                    }
+                }
+            }
+        }
+        if (i < 10 && g_0073E020[i] != 0) {
+            for (k = 0; k < 6; k++)
+                for (c = 0; c < 4; c++)
+                    g_0073E270[k][i][c] = g_0073EDB0[k][i][c] + DF[12 + c];
+        } else if (g_0045CDA0 < 1.0f) {
+            float *light = (float *)PS2_PTR(g_0045D460) + 4;
+
+            for (k = 0; k < 3; k++)
+                for (c = 0; c < 3; c++) {
+                    float v = DF[4 + c] + g_0073EDB0[k][i][c];
+
+                    g_0073E270[k][i][c] = v < 2.0f ? v : 2.0f;
+                }
+            for (c = 0; c < 3; c++) {
+                float v = 0.0f + g_0073EDB0[5][i][c] + DF[4 + c] * 128.0f;
+
+                g_0073E270[5][i][c] = v < 255.0f ? v : 255.0f;
+            }
+            if (g_0045D460 != 0) {       /* (the original writes PS2 address 0x10 without wind) */
+                for (c = 0; c < 4; c++)
+                    light[c] = DF[8 + c] * fade + ((float *)g_0073E1E0)[c] * (1.0f - fade);
+                unit3(light);
+            }
+        } else if (g_0045D450 == 0) {
+            if (g_007404B0[i] != 0)
+                for (k = 0; k < 6; k++)
+                    for (c = 0; c < 4; c++)
+                        g_0073E270[k][i][c] = g_0073EDB0[k][i][c];
+        } else {
+            static const int copied[4] = {0, 1, 2, 5};
+
+            g_0045D450 = 0;
+            for (k = 0; k < 4; k++)
+                for (c = 0; c < 4; c++)
+                    g_0073E270[copied[k]][i][c] = g_0073EDB0[copied[k]][i][c];
+            if (g_0045D460 != 0)
+                for (c = 0; c < 4; c++)
+                    ((u32 *)PS2_PTR(g_0045D460))[4 + c] = g_0073E1E0[c];
+        }
+    }
+    for (i = 0; i < 2; i++)
+        if ((g_00574DE0[i][0x198] & 2) != 0)
+            func_00215F70(i, g_00574DE0[i]);
+}
+
 /* ---- The short-lived battle objects (two active lists, a free list) ---- */
 
 extern u32 g_0045D4E4;                   /* (small data) the pool (an address) */
@@ -372,6 +683,13 @@ static void step_list(u32 list, float dt)
         W(g_0045D4E4) = o;
         o = next;
     }
+}
+
+/* 0x00247AF0, 0x24 bytes. Empties the battle objects: the pool back at 0x0074F700. */
+void func_00247AF0(void)
+{
+    g_0045D4E4 = 0x0074F700;
+    func_00245520((int *)PS2_PTR(0x0074F700));
 }
 
 /* 0x00247250, 0x1A4 bytes. Steps the battle objects (both lists, by the scratchpad frame step),
