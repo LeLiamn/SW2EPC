@@ -913,8 +913,6 @@ void func_00187A70(short *cmd, int player)
 extern u32 g_005BD73C;
 extern u8 g_00669D60[];                  /* the settings (per player 0x48 bytes from +0x88) */
 
-int func_0017E0A0(void);
-int func_0017E0B0(void);
 void func_0017DE50(void);
 
 /* 0x00188C00, 0x7C bytes. Command: variable cmd[3] = cmd[0] + or x (cmd[2] 0 / 1) cmd[1]. */

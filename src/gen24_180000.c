@@ -1127,7 +1127,6 @@ void func_002CB5B0(int param_1, int param_2, int param_3, int param_4, int param
 void func_002CC130(unsigned long long *param_1, int param_2, int param_3, int p3);
 void func_002CC560(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10, int param_11, int param_12, int param_13, int param_14, int param_15);
 void func_002CD5E0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8);
-void func_002CD780(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8);
 void func_002CD940(float param_1, int param_2, int param_3, int param_4, int param_5, int param_6);
 void func_002CDB70(float param_1, int param_2, int param_3, int param_4, int param_5, int param_6);
 void func_002CE8B0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10, int param_11, int param_12);
@@ -2843,7 +2842,7 @@ void func_002E18C0(u8 *param_1, float *param_2, int param_3)
     fStack_8 = afStack_20[2];
   }
   g_7000071C = g_70000718;
-  ((int (*)())PS2_FUNC(((ps2ptr *)g_00442D20)[(int)param_3 * 2]))();
+  ((int (*)(u8 *))PS2_FUNC(((ps2ptr *)g_00442D20)[(int)param_3 * 2]))(param_1);   /* (a0 passed on) */
   return;
 }
 

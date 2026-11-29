@@ -92,6 +92,22 @@ void func_0022E020(u32 k)
                                   g_0045CDC8[k] * 4 + 0x3CE0);
 }
 
+/* 0x0022EF00, 0x8C bytes. Frees the slot files still loaded (heap 1 in game mode 3, else 0),
+ * then heap 1 in use again. */
+void func_0022EF00(void)
+{
+    u32 k;
+
+    func_00103000(GAME_MODE == 3 ? 1 : 0);
+    for (k = 0; k < 2; k++) {
+        if (g_0045D4B0[k] != 0) {
+            func_00102EC0((u8 *)PS2_PTR(g_0045D4B0[k]));
+            g_0045D4B0[k] = 0;
+        }
+    }
+    func_00103000(1);
+}
+
 /* 0x0022E280, 0x348 bytes. Uploads both slots' textures (a default TEX0 for a missing one; the
  * files are freed but in game mode 3), then builds the GS packets that draw them: a TEST /
  * CLAMP header (0x0074A1C0), two sets of 18 textured sprites (0x0074AB30, with the first

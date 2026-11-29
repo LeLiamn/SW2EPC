@@ -214,13 +214,84 @@ unsigned int sw2e_foreign_addr(const void *p)
     return PS2_FOREIGN_BASE + ((unsigned int)g_foreign_count++ << 16);
 }
 
+/* The last frees (heap.c), to tell a double free. */
+static struct {
+    unsigned int data;
+    void *caller;
+} g_frees[4096];
+static unsigned int g_free_n;
+
+void sw2e_heap_freed(unsigned int data, void *caller)
+{
+    g_frees[g_free_n % 4096].data = data;
+    g_frees[g_free_n % 4096].caller = caller;
+    g_free_n++;
+}
+
+/* A free of PS2 address `data` that heap `which` does not hold (heap.c): which heap holds it, if
+ * any, and the caller (exe offset, for addr2line). The block is left alone. */
+void sw2e_heap_miss(unsigned int data, int which, void *caller)
+{
+    int h, found = -1;
+    unsigned int k;
+
+    for (k = 0; k < 4096 && k < g_free_n; k++) {
+        unsigned int i = (g_free_n - 1 - k) % 4096;
+
+        if (g_frees[i].data == data) {
+#ifdef _WIN32
+            fprintf(stderr, "[heap] 0x%08X was freed before, from exe offset 0x%llx\n", data,
+                    (unsigned long long)((char *)g_frees[i].caller - (char *)GetModuleHandleA(NULL) + 0x140000000ULL));
+#endif
+            break;
+        }
+    }
+
+    for (h = 0; h < 4 && found < 0; h++) {
+        /* heap h / 2 from its first block forwards (h even) or its last one backwards (odd) */
+        unsigned int b = *(unsigned int *)(sw2e_ram + 0x5004A0 + (h / 2) * 0x14 + ((h & 1) ? 8 : 0));
+        int n = 0;
+
+        while (b != 0 && n++ < 100000) {
+            const unsigned int *blk = (const unsigned int *)(sw2e_ram + (b & 0x1FFFFFF));
+
+            if (blk[2] == data) {
+                found = h / 2;
+                break;
+            }
+            b = blk[(h & 1) ? 0 : 1];
+        }
+    }
+#ifdef _WIN32
+    fprintf(stderr, "[heap] free of 0x%08X not in heap %d (held by heap %d), called from exe offset 0x%llx\n",
+            data, which, found,
+            (unsigned long long)((char *)caller - (char *)GetModuleHandleA(NULL) + 0x140000000ULL));
+#else
+    fprintf(stderr, "[heap] free of 0x%08X not in heap %d (held by heap %d)\n", data, which, found);
+    (void)caller;
+#endif
+    fflush(stderr);
+}
+
+/* Logs a soft reset (Start + Select held, or asked by a menu). */
+void sw2e_trace_reset(int pad, int menu)
+{
+    fprintf(stderr, "[scene] soft reset at frame %llu (pad %d, menu %d)\n",
+            (unsigned long long)sw2e_platform->frame_count(), pad, menu);
+    fflush(stderr);
+}
+
 /* Logs each scene the scene manager enters (debugging the run's path). */
 void sw2e_trace_scene(unsigned int s)
 {
     static unsigned int last = 0xFFFFFFFFu;
 
     if (s != last) {
-        fprintf(stderr, "[scene] 0x%02X\n", s);
+        const unsigned int *m = (const unsigned int *)(sw2e_ram + 0x45D880);
+
+        fprintf(stderr, "[scene] 0x%02X at frame %llu (manager %X %X %X %X %X %X %X %X %X %X)\n", s,
+                (unsigned long long)sw2e_platform->frame_count(), m[0], m[1], m[2], m[3], m[4],
+                m[5], m[6], m[7], m[8], m[9]);
         fflush(stderr);
         last = s;
     }

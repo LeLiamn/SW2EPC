@@ -44,11 +44,9 @@ extern int (*g_00414CC0[5])(void);       /* the end-of-turn steps */
 #define MI(o) (*(int *)(MENU() + (o)))
 
 void func_00388710(void);
-int func_003890A0(void);
 void func_0037EB40(int a, int b, int c);
 void func_00320120(void);
 void func_003890C0(void);
-int func_00389090(void);
 void func_00320790(void);
 
 /* 0x00320060, 0x50 bytes, matching. */

@@ -347,7 +347,6 @@ int func_0017D8E0(int k)
 }
 
 extern u32 g_00500464, g_00500474, g_00500478;   /* the music container: first sector, header, index */
-int func_0017E0A0(void);
 
 /* 0x0017DD50, 0x8 bytes. The playing music's mode (1: once). */
 u8 func_0017DD50(void)
@@ -464,6 +463,12 @@ int func_0017DEA0(int param_1)
 void func_0017E010(int param_1)
 {
     func_0017DF30(param_1, *(u8 *)(g_00424D20 + param_1));
+}
+
+/* 0x0017E0A0, 0x8 bytes. The music playing (its cue, 0x0045D2D8). */
+u32 func_0017E0A0(void)
+{
+    return *(u8 *)PS2_PTR(0x0045D2D8);
 }
 
 /* 0x0017E0C0, 0x48 bytes. Sets the music volume from a settings value 0-15 (0x1F72 at 15), over

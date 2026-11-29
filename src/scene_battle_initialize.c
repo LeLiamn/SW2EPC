@@ -114,15 +114,15 @@ extern struct {
     u8 unknown_f[0x2];
     u8 g_0073C79D;           /* army being handled (0 or 1) */
     u8 unknown_12[0xA];
-    void *g_0073C7A8;        /* intro data (LINKDATA 0xAD + officer type) */
-    void *g_0073C7AC;        /* intro data (LINKDATA 0xC8 + officer type) */
+    SW2E_PFIELD(u8 *) intro_a;   /* +0x1C intro data (LINKDATA 0xAD + officer type) */
+    SW2E_PFIELD(u8 *) intro_b;   /* +0x20 intro data (LINKDATA 0xC8 + officer type) */
 } s_0073C78C;
 #define g_0073C78C (s_0073C78C.g_0073C78C)
 #define g_0073C790 (s_0073C78C.g_0073C790)
 #define g_0073C79A (s_0073C78C.g_0073C79A)
 #define g_0073C79D (s_0073C78C.g_0073C79D)
-#define g_0073C7A8 (s_0073C78C.g_0073C7A8)
-#define g_0073C7AC (s_0073C78C.g_0073C7AC)
+#define g_0073C7A8 SW2E_PGET(u8 *, s_0073C78C.intro_a)
+#define g_0073C7AC SW2E_PGET(u8 *, s_0073C78C.intro_b)
 extern u32 g_0073C460[][4];               /* 16-byte record per army (func_00190C00) */
 extern u8 g_0073D4EC[6];                  /* model of the intro officer, then of five others */
 
@@ -256,11 +256,11 @@ void func_001D1F30(void)
     func_001D97B0();
     if (g_0073C7A8 != 0) {
         func_00102EC0(g_0073C7A8);
-        g_0073C7A8 = 0;
+        SW2E_PSET(s_0073C78C.intro_a, 0);
     }
     if (g_0073C7AC != 0) {
         func_00102EC0(g_0073C7AC);
-        g_0073C7AC = 0;
+        SW2E_PSET(s_0073C78C.intro_b, 0);
     }
     if (over != 0) {
         func_0017DF10();
@@ -421,8 +421,8 @@ void func_001D47C0(void)
         g_0073C79A = (u8)g_00669DC0[g_00669F98 % 5];
     else
         g_0073C79A = (u8)g_00669DC0[0];
-    g_0073C7A8 = func_001026D0(1, func_0032F780() + 0xAD, 0, 1, 0, 0, g_00428EA0, 0x231);
-    g_0073C7AC = func_001026D0(1, func_0032F780() + 200, 0, 1, 0, 0, g_00428EA0, 0x233);
+    SW2E_PSET(s_0073C78C.intro_a, func_001026D0(1, func_0032F780() + 0xAD, 0, 1, 0, 0, g_00428EA0, 0x231));
+    SW2E_PSET(s_0073C78C.intro_b, func_001026D0(1, func_0032F780() + 200, 0, 1, 0, 0, g_00428EA0, 0x233));
     func_001D96E0();
     g_0073C78C = func_0032F780();
     func_00190C00(record, 0);
@@ -741,7 +741,6 @@ void func_00177530(int player);
 void func_001784E0(float dt);
 void func_001D5DF0(int wait);
 void func_0017E040(int cue);
-int func_0017E0A0(void);
 int func_001D6920(float dt, int *still);
 void func_001D6A60(void);
 int func_001D6B60(float dt);

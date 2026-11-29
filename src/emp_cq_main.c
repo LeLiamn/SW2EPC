@@ -2436,7 +2436,6 @@ typedef struct {
 extern Command g_00446AD0[100];
 extern int g_00447608[];
 
-int func_0017E0A0(void);
 int func_00314030(int k, int f);
 
 #define pad1_held() ((unsigned short)(pad1_ready() ? g_00500700[0].held : 0))
@@ -5522,7 +5521,6 @@ extern u8 g_007B5A50[];
 void func_00388710(void);
 void func_00388200(int a, int b);
 void func_003890B0(int a);
-int func_00389090(void);
 
 #define CMD_MENU() ((CmdMenu *)PS2_PTR(func_002FC2C0()[0x1A5]))
 
@@ -5783,7 +5781,6 @@ extern const char *g_0043C560;
 #define g_0043C560_SET(v) (g_0043C560 = (v))
 #endif
 
-int func_003890A0(void);
 void func_0037EB40(void *pic, int a, int sel);
 void func_003890C0(void);
 void *func_0030D800(void);

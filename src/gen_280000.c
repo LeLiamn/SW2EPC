@@ -110,7 +110,6 @@ int func_00297890();
 int func_00297C00();
 int func_00298670();
 int func_0029C930();
-int func_002A6290();
 int func_002AFA20();
 int func_002B7320();
 int func_002CAE90();
@@ -119,7 +118,6 @@ int func_002D8DA0();
 int func_002DB550();
 int func_002DBAA0();
 int func_002DF7C0();
-int func_002E52E0();
 int func_002E52F0();
 int func_002E5300();
 int func_002E5810();
@@ -127,14 +125,12 @@ int func_002E6E40();
 int func_002E74E0();
 void func_002E7570(float k);
 int func_002E7FC0();
-int func_002E88F0();
 int func_002E94F0();
 int func_002EFA70();
 int func_002EFC80();
 int func_00383240();
 int func_002A6430();
 int func_002CD5E0();
-int func_002CD780();
 
 /* 0x00285CD0, 0x74 bytes, matching. */
 int func_00285CD0(int param_1, int param_2)
@@ -2594,7 +2590,7 @@ void func_002E5C80(int param_1)
         }
         func_002E5ED0();
         if (g_00413960[iVar1] != 6) {
-            func_002E52E0();
+            func_002E52E0(g_00413960[iVar1]);
         }
     }
 }

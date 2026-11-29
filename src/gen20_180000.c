@@ -450,6 +450,51 @@ void func_002CD080(int param_1, int param_2, int param_3, int param_4, int param
     func_00105900((unsigned char *)PS2_PTR(uVar2), param_9);
 }
 
+/* 0x002CCE60, 0x21C bytes. Draws digit `d` of number font `font` (texture 0x441F60[font] +
+ * 0x3EE3) as a sprite at (x, y), depth z, size w x h, alpha a, on layer `layer`. */
+void func_002CCE60(int d, int font, int x, int y, int z, int w, int h, int a, int layer)
+{
+    unsigned long long tex = func_00106C90(*(unsigned long long *)g_0068F0F0,
+                                          *(int *)(g_00441F60 + font * 4) + 0x3EE3);
+    u8 *s = func_00105860(tex, 0);
+    int y0, yh;
+    unsigned long long zz;
+
+    *(unsigned long long *)(s + 0x20) = (long long)a << 0x18 | 0x3F80000000808080ULL;
+    func_001A2A90(d, s);
+    y0 = ((y * 0x280) / 0x1E0) * 0x1C0;
+    if (y0 < 0)
+        y0 += 0x1FF;
+    zz = (unsigned long long)(long long)(0xFFFE - z) << 0x20;
+    *(unsigned long long *)(s + 0x30) = zz | (long long)(x * 0x10 + 0x7000)
+        | (long long)(((y0 >> 9) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10;
+    yh = ((h * 0x280) / 0x1E0) * 0x1C0;
+    if (yh < 0)
+        yh += 0x1FF;
+    *(unsigned long long *)(s + 0x40) = zz | (long long)((w + x) * 0x10 + 0x7000)
+        | (long long)((((yh >> 9) + (y0 >> 9)) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10;
+    func_00105900(s, layer);
+}
+
+/* 0x002CD780, 0x1A0 bytes. Draws number `v` right to left from x (digits w apart, by
+ * 0x002CCE60; their count by 0x001A2970). The original computes each digit with the double
+ * precision library (v / 10^(n-1), by pow). */
+void func_002CD780(int v, int font, int x, int y, int z, int w, int h, int a, int layer)
+{
+    int n = func_001A2970(v), off = n * w;
+
+    while (n > 0) {
+        int p = 1, k;
+
+        for (k = n - 1; k > 0; k--)
+            p *= 10;
+        func_002CCE60((int)((double)v / (double)p), font, x - off, y, z, w, h, a, layer);
+        n--;
+        v %= p;
+        off -= w;
+    }
+}
+
 /* 0x002D0540, 0x25C bytes. */
 void func_002D0540(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10, int param_11, int param_12, int param_13, int param_14)
 {

@@ -245,18 +245,32 @@ void func_00147BB0(void *p)
     func_00118850(p, 0x10);
 }
 
+/* An expression record (three PS2 addresses: file, header, data) read as pointers. */
+#ifdef SW2E_PC
+#define XP(f, i) ((u8 *)PS2_PTR(((u32 *)(f))[i]))
+#else
+#define XP(f, i) ((f)[i])
+#endif
+
 /* 0x00147BD0, 0x18 bytes, matching. A file with a 0x20-byte header: its start twice, then its data. */
 void func_00147BD0(u8 *file, u8 **out)
 {
+#ifdef SW2E_PC
+    /* the record holds three 4-byte PS2 addresses */
+    ((u32 *)out)[0] = PS2_ADDR(file);
+    ((u32 *)out)[1] = PS2_ADDR(file);
+    ((u32 *)out)[2] = PS2_ADDR(file + 0x20);
+#else
     out[0] = file;
     out[1] = file;
     out[2] = out[0] + 0x20;
+#endif
 }
 
 /* 0x00147BF0, 0xC bytes, matching. */
 u32 func_00147BF0(u8 **f)
 {
-    return *(u32 *)(f[1] + 0xC);
+    return *(u32 *)(XP(f, 1) + 0xC);
 }
 
 /* 0x00147C00, 0x50 bytes. One of three counts of the header (0-2); other values return
@@ -264,11 +278,11 @@ u32 func_00147BF0(u8 **f)
 u32 func_00147C00(u8 **f, int which)
 {
     if (which == 2)
-        return *(u16 *)(f[1] + 0x14);
+        return *(u16 *)(XP(f, 1) + 0x14);
     if (which == 1)
-        return *(u16 *)(f[1] + 0x12);
+        return *(u16 *)(XP(f, 1) + 0x12);
     if (which == 0)
-        return *(u16 *)(f[1] + 0x10);
+        return *(u16 *)(XP(f, 1) + 0x10);
     return 0;
 }
 
@@ -278,11 +292,11 @@ u8 *func_00147C50(u8 **f, int which)
     u8 *p = 0;
 
     if (which == 2)
-        p = f[2] + (*(u16 *)(f[1] + 0x10) + *(u16 *)(f[1] + 0x12)) * 3;
+        p = XP(f, 2) + (*(u16 *)(XP(f, 1) + 0x10) + *(u16 *)(XP(f, 1) + 0x12)) * 3;
     else if (which == 1)
-        p = f[2] + *(u16 *)(f[1] + 0x10) * 3;
+        p = XP(f, 2) + *(u16 *)(XP(f, 1) + 0x10) * 3;
     else if (which == 0)
-        p = f[2];
+        p = XP(f, 2);
     return p;
 }
 
@@ -290,11 +304,11 @@ u8 *func_00147C50(u8 **f, int which)
 u8 func_00147CD0(u8 **f, int which)
 {
     if (which == 2)
-        return f[1][0x1E];
+        return XP(f, 1)[0x1E];
     if (which == 1)
-        return f[1][0x1D];
+        return XP(f, 1)[0x1D];
     if (which == 0)
-        return f[1][0x1C];
+        return XP(f, 1)[0x1C];
     return 0;
 }
 

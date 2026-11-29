@@ -962,7 +962,6 @@ void func_001E5750(void)
 
 int func_0017DCE0(void);              /* number of tracks in the sound test */
 void func_0017E080(int track);        /* play a track */
-int func_0017E0A0(void);              /* track playing now */
 void func_001E3AD0(void *settings);
 int func_001E3B90(void *settings);
 

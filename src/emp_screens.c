@@ -2129,6 +2129,36 @@ int func_003BF9D0(void)
     return g_0045D0C8 != 0xC;
 }
 
+/* 0x0039F580, 0x8 bytes. Empty. */
+void func_0039F580(void)
+{
+}
+
+/* 0x0039F940, 0xC bytes. Keeps a value for the next screen (0x007BAC2C). */
+void func_0039F940(int v)
+{
+    *(int *)PS2_PTR(0x007BAC2C) = v;
+}
+
+/* 0x0039F950, 0xC bytes. The same at 0x007BAC30. */
+void func_0039F950(int v)
+{
+    *(int *)PS2_PTR(0x007BAC30) = v;
+}
+
+/* 0x0039F9E0, 0xC bytes. The same at 0x007BAC34. */
+void func_0039F9E0(int v)
+{
+    *(int *)PS2_PTR(0x007BAC34) = v;
+}
+
+/* 0x0039F920, 0x14 bytes. Keeps the two values the next screen shows (0x007BAC24 / 28). */
+void func_0039F920(int a, int b)
+{
+    *(int *)PS2_PTR(0x007BAC24) = a;
+    *(int *)PS2_PTR(0x007BAC28) = b;
+}
+
 /* 0x0039F330, 0x8 bytes. Empty. */
 void func_0039F330(void)
 {

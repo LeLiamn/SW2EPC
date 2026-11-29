@@ -435,3 +435,10 @@ void func_002A5880(void)
         func_00114490(v, l);
     }
 }
+
+/* 0x002A6290, 0x14 bytes. Both listeners stop following a point. */
+void func_002A6290(void)
+{
+    *(u32 *)(LISTENER_REC + 0xA0 + 0x90) = 0;
+    *(u32 *)(LISTENER_REC + 0x90) = 0;
+}

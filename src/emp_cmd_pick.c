@@ -924,7 +924,6 @@ void func_00337A70(void)
 
 void func_00388710(void);
 void func_003890B0(int a);
-int func_00389090(void);
 extern int g_00448050[];
 
 /* 0x00337AB0, 0x274 bytes. Step 3: sets up the chosen battle (kind = command state +8: 0 defence,

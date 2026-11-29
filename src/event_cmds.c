@@ -795,3 +795,78 @@ void func_001DC9A0(void)
         PS2_STOREP(void *, (b + 0x28 + k * 4), func_0020EC50(n << 3));
     func_001DC6E0();
 }
+
+/* ---- Event command: placing an actor ---- */
+
+extern u8 g_00730A20[2][0x174];          /* per player: event state (+0x68 linked actors bits,
+                                          * +0xF0 placed bits, +0xF4 / +0x134 the u16 pairs) */
+void vu0_rot_y(float m[4][4], float yaw);        /* VU0 micro subroutine 0x70 */
+
+#define EV_LIST(o) (*(u32 *)(g_00730DE0[g_0045D3E0] + (o)))
+#define EV_AT(o, i, sz) ((u8 *)PS2_PTR(EV_LIST(o)) + (i) * (sz))
+
+/* Event actor `i` takes matrix `m` (+0x1A0) and its kind's expression record. */
+static void ev_put(u32 i, float m[4][4])
+{
+    u8 *a = (u8 *)PS2_PTR(*(u32 *)EV_AT(0, i, 4));
+    int r, c;
+
+    for (r = 0; r < 4; r++)
+        for (c = 0; c < 4; c++)
+            ((float *)(a + 0x1A0))[r * 4 + c] = m[r][c];
+    *(u32 *)EV_AT(0xC, i, 4) = *(u16 *)EV_AT(0x18, i, 2) * 0x150 + 0x006CE060;
+}
+
+/* 0x001DD830, 0x544 bytes. Event command: actor `i` with two values `a`, `b` (kept once per
+ * actor in the player's event state, without flag 0x10), or (flag 0x10) placed at (x, z)
+ * facing `angle`, in the event's frame (its angle +0x2C, origin +0x30): its matrix, turned on
+ * (flag 2), and copied to its up to four linked actors (+0x30 table) when it has them. */
+void func_001DD830(u32 *e)
+{
+    u8 *p = (u8 *)e;
+    u16 i, a, b;
+
+    ARG(p, &i);
+    ARG(p, &a);
+    ARG(p, &b);
+    if ((*e & 0x10) == 0) {
+        u8 *st = g_00730A20[g_0045D3E0];
+        u32 bit = 1u << (i & 0x1F);
+
+        if ((bit & *(u32 *)(st + 0xF0)) == 0) {
+            *(u32 *)(st + 0xF0) |= bit;
+            *(u16 *)(st + i * 2 + 0xF4) = a;
+            *(u16 *)(st + i * 2 + 0x134) = b;
+        }
+    } else {
+        float pos[4], angle, m[4][4];
+        int r, c, k;
+
+        ARG(p, &pos[0]);
+        ARG(p, &pos[2]);
+        pos[1] = 0.0f;
+        pos[3] = 1.0f;
+        ARG(p, &angle);
+        if (!((int)i < (int)EV_LIST(0x34) && *(u32 *)EV_AT(0, i, 4) != 0))
+            return;
+        for (r = 0; r < 4; r++)
+            for (c = 0; c < 4; c++)
+                m[r][c] = r == c ? 1.0f : 0.0f;
+        vu0_rot_y(m, angle);
+        for (c = 0; c < 3; c++)
+            m[3][c] = m[3][c] + pos[c];
+        vu0_rot_y(m, ((float *)e)[0xB]);
+        for (c = 0; c < 3; c++)
+            m[3][c] = m[3][c] + ((float *)e)[0xC + c];
+        ev_put(i, m);
+        *(u32 *)EV_AT(0x24, i, 4) |= 2;
+        if (((1u << (i & 0x1F)) & *(u32 *)(g_00730A20[g_0045D3E0] + 0x68)) != 0) {
+            for (k = 0; k < 4; k++) {
+                u32 j = *(u16 *)(EV_AT(0x30, i, 8) + k * 2);
+
+                if ((int)j < (int)EV_LIST(0x34) && *(u32 *)EV_AT(0, j, 4) != 0)
+                    ev_put(j, m);
+            }
+        }
+    }
+}

@@ -1123,7 +1123,6 @@ void func_002CB5B0(int param_1, int param_2, int param_3, int param_4, int param
 void func_002CC130(unsigned long long *param_1, int param_2, int param_3);
 void func_002CC560(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10, int param_11, int param_12, int param_13, int param_14, int param_15);
 void func_002CD5E0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8);
-void func_002CD780(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8);
 void func_002CD940(float param_1, int param_2, int param_3, int param_4, int param_5, int param_6);
 void func_002CDB70(float param_1, int param_2, int param_3, int param_4, int param_5, int param_6);
 void func_002CE8B0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10, int param_11, int param_12);
@@ -1312,7 +1311,7 @@ void func_001D7420(u8 *param_1)
   bVar1 = *(u8 *)PS2_PTR((*(int *)(param_1 + 8) + 5));
   if (bVar1 < 6) {
     if ((void *)((u8 *)PS2_PTR(((ps2ptr *)g_0040C920)[bVar1])) != (void *)0x0) {
-      ((int (*)())PS2_FUNC(((ps2ptr *)g_0040C920)[bVar1]))();
+      ((void (*)(u8 *))PS2_FUNC(((ps2ptr *)g_0040C920)[bVar1]))(param_1);   /* (a0 passed on) */
     }
   }
   return;
@@ -1331,7 +1330,7 @@ void func_001E3260(u8 *param_1)
   bVar1 = *(u8 *)PS2_PTR((*(int *)(param_1 + 8) + 5));
   if (bVar1 < 0xd) {
     if ((void *)((u8 *)PS2_PTR(((ps2ptr *)g_0040CBC0)[bVar1])) != (void *)0x0) {
-      ((int (*)())PS2_FUNC(((ps2ptr *)g_0040CBC0)[bVar1]))();
+      ((void (*)(u8 *))PS2_FUNC(((ps2ptr *)g_0040CBC0)[bVar1]))(param_1);   /* (a0 passed on) */
     }
   }
   return;
@@ -1346,7 +1345,7 @@ void func_001E32B0(u8 *param_1)
   bVar1 = *(u8 *)PS2_PTR((*(int *)(param_1 + 8) + 5));
   if (bVar1 < 8) {
     if ((void *)((u8 *)PS2_PTR(((ps2ptr *)g_0040CC00)[bVar1])) != (void *)0x0) {
-      ((int (*)())PS2_FUNC(((ps2ptr *)g_0040CC00)[bVar1]))();
+      ((void (*)(u8 *))PS2_FUNC(((ps2ptr *)g_0040CC00)[bVar1]))(param_1);   /* (a0 passed on) */
     }
   }
   return;
@@ -1650,7 +1649,7 @@ void func_0029CC10(int param_1, int param_2, u8 *param_3)
   apuStack_10[1] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_00411B44)));
   apuStack_10[2] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_00411B48)));
   apuStack_10[3] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_00411B4C)));
-  ((int (*)())PS2_FUNC(apuStack_10[*(u8 *)(param_3 + 0x58)]))();
+  ((void (*)(int, int, u8 *))PS2_FUNC(apuStack_10[*(u8 *)(param_3 + 0x58)]))(param_1, param_2, param_3);   /* (a0-a2 passed on) */
   return;
 }
 
@@ -2104,7 +2103,7 @@ int func_0038C420(u8 *param_1)
   lVar4 = 0;
   if (iVar5 < 0x16) {
     if (iVar5 != 0x15) {
-      lVar4 = ((int (*)())PS2_FUNC(((ps2ptr *)g_00417670)[iVar5]))();
+      lVar4 = ((int (*)(u8 *))PS2_FUNC(((ps2ptr *)g_00417670)[iVar5]))(param_1);   /* (a0 passed on) */
     }
     if (lVar4 == 0) {
       lVar2 = func_0038C370(*(u32 *)((u8 *)PS2_PTR(iVar1) + 0x7c));

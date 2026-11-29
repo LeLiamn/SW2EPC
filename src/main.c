@@ -13,6 +13,7 @@
 
 #ifdef SW2E_PC
 void sw2e_trace_scene(unsigned int s);   /* (port) logs each scene entered */
+void sw2e_trace_reset(int pad, int menu); /* (port) logs a soft reset */
 #endif
 
 typedef unsigned int u32;
@@ -232,6 +233,9 @@ int func_001005A0(void)
                 func_001004B0();
 
                 if (g_0045D20C != 0 || g_0045D210 != 0) {   /* reset requested */
+#ifdef SW2E_PC
+                    sw2e_trace_reset(g_0045D20C, g_0045D210);
+#endif
                     func_001020E0();
                     func_001020E0();
                     if (g_0045D880.on_reset != 0)

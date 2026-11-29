@@ -771,3 +771,21 @@ void func_00247250(void)
     step_list(g_0045D4E4 + 0x18, dt);
     func_00246680();
 }
+
+/* 0x002E88F0, 0x90 bytes. Frees both players' particle field buffers. */
+void func_002E88F0(void)
+{
+    int p;
+
+    for (p = 0; p < 2; p++) {
+        if (g_0045D658[p] != 0) {
+            func_00102EC0((u8 *)PS2_PTR(g_0045D658[p]));
+            g_0045D658[p] = 0;
+        }
+        if (g_0045D660[p] != 0) {
+            func_00102EC0((u8 *)PS2_PTR(g_0045D660[p]));
+            g_0045D660[p] = 0;
+        }
+        g_0045D650[p] = 0;
+    }
+}

@@ -21,6 +21,16 @@ typedef unsigned int u32;
 
 void func_003BECE0(void);
 
+/* 0x001FF0C0, 0x8 bytes. Empty. */
+void func_001FF0C0(void)
+{
+}
+
+/* 0x001FFF00, 0x8 bytes. Empty. */
+void func_001FFF00(void)
+{
+}
+
 /* 0x001FF140, 0x1C bytes. Entry k of the loaded node file. */
 u8 *func_001FF140(u32 k)
 {

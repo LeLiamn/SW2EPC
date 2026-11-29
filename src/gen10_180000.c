@@ -177,7 +177,6 @@ void *func_00120928();
 int func_0017E110();
 int func_001904E0();
 int func_001E9980();
-int func_001EA220();
 int func_001EE9C0();
 int func_001F45E0();
 int func_001F7980();

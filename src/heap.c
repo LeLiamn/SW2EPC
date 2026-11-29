@@ -39,6 +39,11 @@ typedef struct {
 
 #define BLK(a) ((Block *)PS2_PTR(a))   /* the block at PS2 address a */
 
+#ifdef SW2E_PC
+void sw2e_heap_miss(unsigned int data, int which, void *caller);   /* (port) reports a bad free */
+void sw2e_heap_freed(unsigned int data, void *caller);              /* (port) keeps the frees */
+#endif
+
 extern struct {
     Heap heap[2];            /* 0x005004A0, 0x005004B4 */
     u32 size;                /* 0x005004C8 the area */
@@ -231,8 +236,20 @@ void func_00102EC0(u8 *data)
     if (data == 0)
         return;
     h = func_00102A80();
+#ifdef SW2E_PC
+    /* The original walks back until it finds the block (it always does there); the PC checks
+     * that it is in this heap and reports it otherwise. */
+    for (b = BLK(BLK(h->last)->prev); b != 0 && PS2_ADDR(data) != b->data; b = BLK(b->prev))
+        ;
+    if (b == 0) {
+        sw2e_heap_miss(PS2_ADDR(data), g_005004A0.which, __builtin_return_address(0));
+        return;
+    }
+    sw2e_heap_freed(PS2_ADDR(data), __builtin_return_address(0));
+#else
     for (b = BLK(BLK(h->last)->prev); PS2_ADDR(data) != b->data; b = BLK(b->prev))
         ;
+#endif
     b->data = 0;
     if (BLK(h->last)->prev == PS2_ADDR(b))
         h->last = PS2_ADDR(b);
