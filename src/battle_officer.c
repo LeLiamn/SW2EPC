@@ -31,7 +31,6 @@ extern int g_006AA5C8[2], g_006AA5D0[2]; /* per player: a timer and a record */
 extern u8 g_00693970[][0x88];
 
 void func_001BA3D0(u8 *b);
-void func_002071F0(u8 *b, u8 *cell);
 void func_001F0CD0(u8 *u, u8 *cell);
 void func_00347F20(u8 *rec, u8 *o, u32 k, u32 f);
 void func_001BAF20(u8 *o);
@@ -147,7 +146,7 @@ u8 *func_001B9430(u8 *o, u8 *from)
     u[0x27C] &= 0xFE;
     U32(u, 0x54) = U32(o, 0x20);
     func_001660C0(u, (float *)(at));
-    func_002071F0(b, at);
+    func_002071F0(b, (float *)(at));
     *(u32 *)(b + 0x30) = *(u32 *)(b + 0x18);
     *(u32 *)(b + 0x34) = *(u32 *)(b + 0x1C);
     if (from == 0) {
@@ -358,7 +357,6 @@ extern u8 g_00669D81[0x10];
 extern int g_00669F88[4];
 extern u8 *g_006AA59C[2];                /* the two sides' leading reinforcements */
 
-void func_002075A0(u32 a, u8 *b, u8 *cell, int c);
 
 /* 0x001BA480, 0xAA0 bytes. Sets battle officer `b` up for record `o` with table record `t`
  * (life `max` / `cur`, `troop` for a troop): its links and random think rate, skills cleared,
@@ -488,9 +486,9 @@ void func_001BA480(u8 *o, u8 *b, u8 *t, short max, short cur, int troop)
         pt[1] = p[1];
     }
     func_001911A0((float *)(cell), pt);
-    func_002075A0(U32(o, 0x20), b, cell, 0);
+    func_002075A0(*(float *)(o + 0x20), b, (float *)(cell), 0);
     func_001660C0(u, (float *)(cell));
-    func_002071F0(b, cell);
+    func_002071F0(b, (float *)(cell));
     *(u32 *)(b + 0x30) = *(u32 *)(b + 0x18);
     *(u32 *)(b + 0x34) = *(u32 *)(b + 0x1C);
     if (U32(b, 0xB8) & 0x80)

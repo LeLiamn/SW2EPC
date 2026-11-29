@@ -2577,7 +2577,7 @@ void func_002E3CD0(int param_1, int param_2)
         iVar4 = (int)lVar3;
         if (*(short *)PS2_PTR((iVar4 + 4)) != -1) {
             iVar2 = func_00194560();
-            uVar1 = func_001F4870((u8 *)PS2_PTR(*(u16 *)PS2_PTR((iVar2 + (u32)*(u16 *)PS2_PTR((iVar4 + 4)) * 0xC))));
+            uVar1 = func_001F4870(*(u16 *)PS2_PTR((iVar2 + (u32)*(u16 *)PS2_PTR((iVar4 + 4)) * 0xC)));
             *(u8 *)PS2_PTR((param_1 + 4)) = uVar1;
         }
         *(u8 *)PS2_PTR((param_1 + 0x1D)) = *(u8 *)PS2_PTR((iVar4 + 6)) & 0x7F;

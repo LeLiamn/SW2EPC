@@ -208,7 +208,6 @@ int func_00202410();
 int func_00202610();
 int func_00204B60();
 int func_002054C0();
-int func_002071F0();
 void func_002075A0(float yaw, u8 *r, float *out, int a);
 int func_0022A480();
 int func_00238AE0();

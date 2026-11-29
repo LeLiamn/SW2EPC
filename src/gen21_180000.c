@@ -1025,7 +1025,6 @@ void func_002039F0(u8 *param_1, int param_2);
 void func_00204920(void);
 void func_00206080(u8 *param_1);
 int func_00206290(u8 *param_1);
-void func_002071F0(u8 *param_1, int param_2);
 void func_002072C0(u8 *param_1);
 int func_00207830(u8 *param_1);
 u8 *func_00208270(u8 *param_1, u8 *param_2);

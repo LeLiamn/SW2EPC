@@ -46,7 +46,10 @@ extern int (*g_00429410[0x1D])(void);
 #define SPAD_PTR(a) ((u8 *)PS2_PTR(*(ps2ptr *)PS2_PTR(a)))
 
 void func_001F3150(int a, int b, int c);
-void func_001F3FC0(float d, int a, int b, int c);
+int func_001F3FC0(float r, float *a, float *b, int mode);
+int func_002E49A0(u8 *r);                /* (not decompiled yet) */
+void func_002E41F0(u8 *r, int mode);     /* (not decompiled yet) */
+float sqrtf(float x);
 
 /* 0x001F0520, 0x1C bytes, matching. */
 u8 func_001F0520(u8 *u)
@@ -263,24 +266,86 @@ void func_001F3340(int a, int b)
     func_001F3150(a, 0, b);
 }
 
-/* 0x001F4580, 0x24 bytes, matching. */
-void func_001F4580(int a, int b)
+/* The moving-sphere test record in the scratchpad (0x700006E0-0x7000073F): the step's
+ * direction and its unit vector, its length, the hit lists filled by 0x002E49A0 (count at
+ * +0x709), then at 0x70000720 the record the tests take: from / to (addresses), +0x8,
+ * radius +0xC, +0x10, +0x14 (1.0 at the start), +0x18 the stop flag. */
+#define RAY ((u8 *)PS2_PTR(0x70000700))
+#define RAY_F(o) (*(float *)(RAY + (o)))
+#define RAY_W(o) (*(u32 *)(RAY + (o)))
+
+/* 0x001F3FC0, 0x2B4 bytes. Whether a sphere of radius `r` moves from `a` to `b` without
+ * stopping: the way is walked in steps of about 1000 units, each tested against the terrain
+ * cells it crosses (0x002E49A0 lists them, 0x002E41F0 tests their walls by `mode`, 3 also by
+ * mode 0, then the stage objects 0x0020DDF0). */
+int func_001F3FC0(float r, float *a, float *b, int mode)
 {
-    func_001F3FC0(45.0f, a, b, 0);
+    float cur[4], next[4], d[3], l;
+    int n, i, c;
+
+    for (c = 0; c < 3; c++)
+        d[c] = b[c] - a[c];
+    RAY_F(0) = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    if (RAY_F(0) < 0.1f)
+        return 1;
+    for (c = 0; c < 4; c++)
+        next[c] = a[c];
+    RAY_W(0x20) = PS2_ADDR(cur);
+    RAY_W(0x24) = PS2_ADDR(next);
+    RAY_W(0x28) = 0;
+    RAY_F(0x2C) = r;
+    RAY_W(0x30) = 0;
+    RAY[8] = 0;
+    n = (int)(RAY_F(0) * 0.001f) + 1;
+    for (i = 0; i < n; i++) {
+        float t = (float)(i + 1) / (float)n, *dir = (float *)(RAY - 0x20), *u = (float *)(RAY - 0x10);
+        float q;
+
+        for (c = 0; c < 4; c++)
+            cur[c] = next[c];
+        for (c = 0; c < 4; c++)
+            next[c] = b[c] * t + a[c] * (1.0f - t);
+        RAY_W(0x38) = 0;
+        RAY_F(0x34) = 1.0f;
+        for (c = 0; c < 4; c++)
+            dir[c] = next[c] - cur[c];
+        RAY_F(0) = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+        q = 1.0f / sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+        u[0] = dir[0] * q;
+        u[1] = dir[1] * q;
+        u[2] = dir[2] * q;
+        u[3] = 0.0f;
+        RAY[9] = (u8)func_002E49A0(RAY + 0x20);
+        if (RAY[9] != 0) {
+            func_002E41F0(RAY + 0x20, mode);
+            func_0020DDF0(PS2_ADDR(RAY + 0x20), 4);
+            if (mode == 3)
+                func_002E41F0(RAY + 0x20, 0);
+            if (RAY[0x38] != 0)
+                break;
+        }
+    }
+    return i == n;
+}
+
+/* 0x001F4580, 0x24 bytes, matching. */
+int func_001F4580(float *a, float *b)
+{
+    return func_001F3FC0(45.0f, a, b, 0);
 }
 
 /* 0x001F45B0, 0x24 bytes, matching. */
-void func_001F45B0(int a, int b)
+int func_001F45B0(float *a, float *b)
 {
-    func_001F3FC0(145.0f, a, b, 3);
+    return func_001F3FC0(145.0f, a, b, 3);
 }
 
 /* 0x001F4870, 0x28 bytes. */
-u8 func_001F4870(u8 *p)
+u8 func_001F4870(u32 k)
 {
-    if (p == 0)
+    if (k == 0)
         return 0xF;
-    return p[SPAD_INT(0x70000B50) + 1];
+    return ((u8 *)PS2_PTR(SPAD_INT(0x70000B50)))[k + 1];
 }
 
 /* 0x001F4FB0, 0x34 bytes. Marks bit `b` of stage unit `a`. */

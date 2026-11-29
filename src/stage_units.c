@@ -35,6 +35,146 @@ extern u8 g_00669D60[];
 
 
 
+extern int g_00424EF0[8], g_00424F10[8];   /* the eight directions: x and z steps */
+
+/* 0x00206DF0, 0x394 bytes. For a map position `p` (x, z) outside the walkable provinces: the
+ * nearest walkable province around its own (5000-unit cells, by 0x00190480), then the nearest
+ * walkable 1000-unit cell of that province (0x0018C160): its centre into `out`. 0 for none (or
+ * when `p`'s own province is walkable). */
+int func_00206DF0(float *p, float *out)
+{
+    u8 at[2], c[2], best[2] = {0, 0};
+    float d, near = 1.5625e10f, q[2];
+    int k, b = 8;
+
+    at[0] = (u8)((int)p[0] / 5000);
+    at[1] = (u8)((int)p[1] / 5000);
+    if (func_00190480(at) != 0)
+        return 0;
+    for (k = 0; k < 8; k++) {
+        c[0] = at[0] + (u8)g_00424EF0[k];
+        c[1] = at[1] + (u8)g_00424F10[k];
+        if (func_00190480(c) != 0) {
+            q[0] = (float)c[0] * 5000.0f + 2500.0f;
+            q[1] = (float)c[1] * 5000.0f + 2500.0f;
+            d = func_0018C3F0(p, q);
+            if (d < near) {
+                near = d;
+                b = k;
+            }
+        }
+    }
+    if (b < 0 || b > 7)
+        return 0;
+    at[0] = at[0] + (u8)g_00424EF0[b];
+    at[1] = at[1] + (u8)g_00424F10[b];
+    if (func_00190480(at) == 0)
+        return 0;
+    near = 1.5625e10f;
+    b = 0x19;
+    for (k = 0; k < 0x19; k++) {
+        c[0] = (u8)(k % 5) + at[0] * 5;
+        c[1] = (u8)(k / 5) + at[1] * 5;
+        if (func_0018C160(c) != 0) {
+            q[0] = (float)c[0] * 1000.0f + 500.0f;
+            q[1] = (float)c[1] * 1000.0f + 500.0f;
+            d = func_0018C3F0(p, q);
+            if (d < near) {
+                best[0] = c[0];
+                best[1] = c[1];
+                near = d;
+                b = k;
+            }
+        }
+    }
+    if (b >= 0x19)
+        return 0;
+    out[0] = (float)best[0] * 1000.0f + 500.0f;
+    out[1] = (float)best[1] * 1000.0f + 500.0f;
+    return 1;
+}
+
+/* 0x002071F0, 0x68 bytes. Places battle record `b` at `pos` (moved onto the nearest walkable
+ * cell when needed, 0x00207190): its map position +0x18, its position +0x20. */
+void func_002071F0(u8 *b, float *pos)
+{
+    float q[4];
+    int i;
+
+    if (func_00207190(PS2_ADDR(pos), PS2_ADDR(q)) == 0) {
+        for (i = 0; i < 4; i++)
+            q[i] = pos[i];
+    }
+    func_00191200((float *)(b + 0x18), q);
+    for (i = 0; i < 4; i++)
+        ((float *)(b + 0x20))[i] = q[i];
+}
+
+void vu0_sincos(float a, float *s, float *c);   /* VU0 micro subroutine 0x20 */
+
+/* 0x002075A0, 0x288 bytes. Moves `out` to the formation place of battle officer record `r`
+ * (+0x7F its place, 1-9; +0xB8 flags; +0x68 its troop kind, +0x28 its flags; +0x14 its unit)
+ * for facing `yaw`: the formation kind (2 in battle flag 4; by the troop's flags with 0x2000;
+ * 1 with 0x1000; else 0), and with `turn` set, a unit facing away (its forward +0x70 against the
+ * yaw) takes the mirror place; the place's offset (0x001F15B0) turned by the yaw, kept when its
+ * cell is on the map and the way there is free (0x001F4580). */
+void func_002075A0(float yaw, u8 *r, float *out, int turn)
+{
+    u32 n = r[0x7F], kind;
+    float s, c, *o, p[4];
+    float m[4];
+
+    if (n == 0)
+        return;
+    if ((*(u32 *)(g_00669D60 + 0x200) & 4) != 0) {
+        kind = 2;
+    } else if ((*(u32 *)(r + 0xB8) & 0x2000) != 0) {
+        u32 f = *(u32 *)((u8 *)PS2_PTR(*(u32 *)(r + 0x68)) + 0x28);
+
+        if ((f & 4) != 0)
+            kind = 3;
+        else if ((f & 0x20) != 0)
+            kind = 5;
+        else if ((f & 0x80) != 0)
+            kind = 6;
+        else
+            kind = 4;
+    } else {
+        kind = (*(u32 *)(r + 0xB8) & 0x1000) != 0;
+    }
+    vu0_sincos(yaw, &s, &c);
+    if (turn != 0) {
+        float *fw = (float *)((u8 *)PS2_PTR(*(u32 *)(r + 0x14)) + 0x70);
+
+        if (fw[0] * s + fw[1] * 0.0f + fw[2] * c < 0.0f) {
+            if (kind == 3 || kind == 5) {
+                if (n > 1)
+                    n = (n & 1) != 0 ? n - 1 : n + 1;
+            } else if (kind == 6) {
+                if (n < 5)
+                    n = (n & 1) != 0 ? n + 1 : n - 1;
+                else if (n > 5)
+                    n = (n & 1) != 0 ? n - 1 : n + 1;
+            } else if ((n & 1) == 0) {
+                n--;
+            } else if (n < 9) {
+                n++;
+            }
+            r[0x7F] = (u8)n;
+        }
+    }
+    o = (float *)func_001F15B0(kind, n - 1);
+    p[0] = out[0] + s * o[1] + c * o[0];
+    p[1] = out[1];
+    p[2] = out[2] + c * o[1] - s * o[0];
+    p[3] = 1.0f;
+    func_00191200(m, p);                 /* its map position */
+    if (func_0018C2A0(m) != 0 && func_001F4580(out, p) != 0) {
+        out[0] = p[0];
+        out[2] = p[2];
+    }
+}
+
 /* 0x00207CC0, 0x20 bytes. Byte `k` of unit `i`'s info. */
 u8 func_00207CC0(u32 i, int k)
 {

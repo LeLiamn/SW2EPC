@@ -5989,6 +5989,8 @@ int func_003F2950(unsigned int *);
 
 #ifndef SW2E_FILE_GROUND_C
 float func_002E38D0(float *);
+void func_002E3B50(unsigned char *, unsigned char *);
+void func_002E3D90(unsigned char *);
 #endif
 
 #ifndef SW2E_FILE_GS_PACKET_C
@@ -8074,6 +8076,9 @@ unsigned char func_001F5D90(unsigned char *, unsigned char *);
 #endif
 
 #ifndef SW2E_FILE_STAGE_UNITS_C
+int func_00206DF0(float *, float *);
+void func_002071F0(unsigned char *, float *);
+void func_002075A0(float, unsigned char *, float *, int);
 unsigned char func_00207CC0(unsigned int, int);
 unsigned char *func_00207CE0(unsigned int);
 unsigned char *func_00207D00(unsigned int);
@@ -8497,9 +8502,10 @@ void func_001F2BF0(unsigned char *);
 int func_001F2C60(unsigned char *);
 void func_001F3320(int, int);
 void func_001F3340(int, int);
-void func_001F4580(int, int);
-void func_001F45B0(int, int);
-unsigned char func_001F4870(unsigned char *);
+int func_001F3FC0(float, float *, float *, int);
+int func_001F4580(float *, float *);
+int func_001F45B0(float *, float *);
+unsigned char func_001F4870(unsigned int);
 void func_001F4FB0(int, int);
 unsigned int func_001F4FF0(int, int);
 void func_001F5020(void);
