@@ -47,8 +47,6 @@ extern int (*g_00429410[0x1D])(void);
 
 void func_001F3150(int a, int b, int c);
 int func_001F3FC0(float r, float *a, float *b, int mode);
-int func_002E49A0(u8 *r);                /* (not decompiled yet) */
-void func_002E41F0(u8 *r, int mode);     /* (not decompiled yet) */
 float sqrtf(float x);
 
 /* 0x001F0520, 0x1C bytes, matching. */
@@ -326,6 +324,86 @@ int func_001F3FC0(float r, float *a, float *b, int mode)
         }
     }
     return i == n;
+}
+
+/* 0x001F3930, 0x3C0 bytes. Walks record `r`'s way (from, to, its +8 / +0xC / +0x10 copied) in
+ * steps of about 1250 units against the terrain (0x002E41F0, mode 1) and the stage objects
+ * (0x0020DDF0 kinds 6, then 1), stopping at a hit: its result (+0x14, +0x18, point, normal)
+ * copied back, a soft hit's value (+0x1C, flag 0x100) kept. A way shorter than 0.1 only tests
+ * where it starts (0x8000 when nothing is there). */
+void func_001F3930(u8 *r)
+{
+    float *a = (float *)PS2_PTR(*(u32 *)r), *b = (float *)PS2_PTR(*(u32 *)(r + 4));
+    float cur[4], next[4], *dir = (float *)(RAY - 0x20), *u = (float *)(RAY - 0x10);
+    float soft = 0.0f, q;
+    int n, i, c;
+
+    for (c = 0; c < 4; c++)
+        dir[c] = b[c] - a[c];
+    RAY_F(0) = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    q = 1.0f / sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    for (c = 0; c < 3; c++)
+        u[c] = dir[c] * q;
+    u[3] = 0.0f;
+    RAY[8] = 0;
+    *(u32 *)(r + 0x18) = 0;
+    *(float *)(r + 0x14) = 1.0f;
+    if (RAY_F(0) < 0.1f) {
+        RAY[9] = (u8)func_002E49A0(r);
+        if (RAY[9] != 0)
+            func_0020DDF0(PS2_ADDR(r), 6);
+        if (r[0x18] == 0)
+            *(u32 *)(r + 0x18) |= 0x8000;
+        return;
+    }
+    for (c = 0; c < 4; c++)
+        next[c] = a[c];
+    RAY_W(0x20) = PS2_ADDR(cur);
+    RAY_W(0x24) = PS2_ADDR(next);
+    RAY_W(0x28) = *(u32 *)(r + 8);
+    RAY_W(0x2C) = *(u32 *)(r + 0xC);
+    RAY_W(0x30) = *(u32 *)(r + 0x10);
+    n = (int)(RAY_F(0) * 0.0008f) + 1;
+    for (i = 0; i < n; i++) {
+        float t = (float)(i + 1) / (float)n;
+
+        for (c = 0; c < 4; c++)
+            cur[c] = next[c];
+        for (c = 0; c < 4; c++)
+            next[c] = b[c] * t + a[c] * (1.0f - t);
+        RAY_W(0x38) = 0;
+        RAY_F(0x34) = 1.0f;
+        for (c = 0; c < 4; c++)
+            dir[c] = next[c] - cur[c];
+        RAY_F(0) = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+        q = 1.0f / sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+        for (c = 0; c < 3; c++)
+            u[c] = dir[c] * q;
+        u[3] = 0.0f;
+        RAY[9] = (u8)func_002E49A0(RAY + 0x20);
+        if (RAY[9] != 0) {
+            func_002E41F0(RAY + 0x20, 1);
+            func_0020DDF0(PS2_ADDR(RAY + 0x20), 6);
+            if ((RAY_W(0x38) & 0x100) != 0) {
+                soft = RAY_F(0x3C);
+                RAY_W(0x38) = 0;
+                RAY_F(0x34) = 1.0f;
+            }
+            func_0020DDF0(PS2_ADDR(RAY + 0x20), 1);
+            if (RAY[0x38] != 0)
+                break;
+        }
+    }
+    *(u32 *)(r + 0x18) = RAY_W(0x38);
+    *(float *)(r + 0x14) = RAY_F(0x34);
+    for (c = 0; c < 4; c++) {
+        ((u32 *)(r + 0x20))[c] = RAY_W(0x40 + c * 4);
+        ((u32 *)(r + 0x30))[c] = RAY_W(0x50 + c * 4);
+    }
+    if (soft != 0.0f) {
+        *(u32 *)(r + 0x18) |= 0x100;
+        *(float *)(r + 0x1C) = soft;
+    }
 }
 
 /* 0x001F4580, 0x24 bytes, matching. */

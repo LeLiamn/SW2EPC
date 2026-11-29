@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 210256,
-    "non_matching": 1827944
+    "non_matching": 1833704
   },
   "data": {
     "total": 2155890688,
@@ -524,14 +524,14 @@
         },
         {
           "name": "StgTexture.c",
-          "description": "Estimated range 0x1EF238-0x201B40; 141 function(s) decompiled",
+          "description": "Estimated range 0x1EF238-0x201B40; 142 function(s) decompiled",
           "code": {
             "total": 76040,
             "matching": 1520,
-            "non_matching": 33052
+            "non_matching": 34012
           },
           "decompiled_functions": {
-            "count": 141,
+            "count": 142,
             "matching": 20
           }
         },
@@ -576,14 +576,14 @@
         },
         {
           "name": "Weapon.c",
-          "description": "Estimated range 0x166E68-0x1748E8; 87 function(s) decompiled",
+          "description": "Estimated range 0x166E68-0x1748E8; 88 function(s) decompiled",
           "code": {
             "total": 55936,
             "matching": 1856,
-            "non_matching": 29432
+            "non_matching": 32584
           },
           "decompiled_functions": {
-            "count": 87,
+            "count": 88,
             "matching": 24
           }
         },
@@ -602,14 +602,14 @@
         },
         {
           "name": "RelayCamera.c",
-          "description": "Estimated range 0x2DE550-0x2EBBF8; 41 function(s) decompiled",
+          "description": "Estimated range 0x2DE550-0x2EBBF8; 45 function(s) decompiled",
           "code": {
             "total": 54952,
             "matching": 96,
-            "non_matching": 7648
+            "non_matching": 9296
           },
           "decompiled_functions": {
-            "count": 41,
+            "count": 45,
             "matching": 1
           }
         },

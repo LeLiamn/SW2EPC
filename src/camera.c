@@ -367,7 +367,6 @@ typedef struct {
 
 extern float g_0045CE88;                 /* (small data) the height offset's rate */
 
-void func_001F3930(Ray *r);
 float func_0029DD90(float a, float b, float c, float d, float e);
 void vu0_rot_y(float m[4][4], float yaw);        /* VU0 micro subroutine 0x70 */
 
@@ -379,7 +378,7 @@ static inline void ray_test(Ray *r, float *from, float *to)
     SW2E_PSET(r->who, 0);
     r->radius = 30.0f;
     r->range = 100.0f;
-    func_001F3930(r);
+    func_001F3930((u8 *)r);
 }
 
 /* `v` turned by `yaw` about Y (the scratchpad's unit matrix rotated). */
@@ -819,7 +818,7 @@ void func_001637B0(float dt, int *cam)
     r.radius = 30.0f;
     r.range = 100.0f;
     BIT(cam, 0x3C, 2) = 0;
-    func_001F3930(&r);
+    func_001F3930((u8 *)&r);
     if (r.result & 0x100) {
         Probe p;
         u8 area;
@@ -991,7 +990,7 @@ void func_00163F00(float dt, int *cam)
             SW2E_PSET(r.who, 0);
             r.radius = 30.0f;
             r.range = 0.0f;
-            func_001F3930(&r);
+            func_001F3930((u8 *)&r);
             if ((u8)r.result != 0) {
                 cut = 1;
                 F32(obj, 0x224) = (g_00669F60 & 2) == 0 ? 0.2617994f : 0.17453294f;

@@ -559,6 +559,186 @@ typedef unsigned long long u64;
 #define g_70000158_SET(v) PS2_SETP(0x70000158, v)
 #define SCRATCH_W ((const float *)PS2_PTR(0x70000030))   /* (scratchpad) the point (0, 0, 0, 1) */
 
+/* ---- Weapon slots: the parts follow the holder's nodes ---- */
+
+float sqrtf(float x);
+void *func_0014F810(void *actor, u32 node);   /* (model.c) a node's world matrix */
+
+/* A weapon slot (in the unit's slot records): +0 the matrix given, +0x44 the actor holding it,
+ * +0x48 its kind, +0x4C bit 5 keep the parts' ends, +0x4D bit 0 with trails, +0x50 / +0x54 its
+ * two parts, +0x58 / +0x5C the extra parts (both hands, chains), +0x68 / +0x6C the motion's
+ * values given. */
+#define SLOT_NODE(s, n) ((float *)func_0014F810(PTR(s, 0x44), (n) & 0xFF))
+#define SLOT_PART(s, i) ((float *)PTR(s, 0x50 + (i) * 4))
+#define SLOT_TRAILS(s) BIT(s, 0x4D, 0)
+#define SLOT_KEEP(s) BIT(s, 0x4C, 5)
+#define PART_TRAIL(p) PTR(p, 0x68)
+
+/* A node's world position: its matrix times the point (0, 0, 0, 1), divided by w. */
+static void node_point(float *out, const float *m)
+{
+    const float *o = SCRATCH_W;
+    float q;
+    int c;
+
+    for (c = 0; c < 4; c++)
+        out[c] = m[c] * o[0] + m[4 + c] * o[1] + m[8 + c] * o[2] + m[12 + c] * o[3];
+    q = 1.0f / out[3];
+    for (c = 0; c < 4; c++)
+        out[c] = out[c] * q;
+}
+
+/* The distance between the world positions of two node matrices. */
+static float node_dist(const float *a, const float *b)
+{
+    float p[4], q[4], x, y, z;
+
+    node_point(p, a);
+    node_point(q, b);
+    x = p[0] - q[0];
+    y = p[1] - q[1];
+    z = p[2] - q[2];
+    return sqrtf(x * x + y * y + z * z);
+}
+
+/* The previous ends of part `e` kept (+0x40 / +0x50 from +0x20 / +0x30). */
+static void part_keep_ends(float *e)
+{
+    int i;
+
+    for (i = 0; i < 8; i++)
+        e[0x10 + i] = e[8 + i];
+}
+
+/* 0x0016EC90, 0xC44 bytes. Places weapon slot `slot` for the frame: the matrix `node` kept,
+ * then by kind: 0x3C-0x3F (a weapon in each hand: parts on nodes 1, 2, 3), 0x64-0x6B (parts on
+ * nodes 0, 1(, 2)), 0x6C-0x6F (a chain: each part spans from one node to the next, its length
+ * the distance), others (the parts on the slot's own matrix). When `moving` and `hit` the parts'
+ * edges move (0x0016D220, with `rate` / `f`), else only the trails follow; trails get the node
+ * matrix and `colour`. */
+void func_0016EC90(float rate, float f, u8 *slot, u8 *node, u8 colour, int moving, int hit)
+{
+    u32 kind;
+    float *e, *m, len;
+    int i, n;
+
+    F32(slot, 0x68) = f;
+    F32(slot, 0x6C) = rate;
+    for (i = 0; i < 16; i++)
+        ((float *)slot)[i] = ((float *)node)[i];
+    kind = U8(slot, 0x48);
+    if (kind - 0x3C < 4) {
+        e = SLOT_PART(slot, 0);
+        if (moving == 0 || hit == 0) {
+            if (SLOT_TRAILS(slot)) {
+                func_0016EB90(PART_TRAIL(e), SLOT_NODE(slot, 1), colour);
+                for (i = 0; i < 2; i++)
+                    func_0016EB90(PART_TRAIL(PTR(slot, 0x58 + i * 4)), SLOT_NODE(slot, i + 2), colour);
+            }
+        } else {
+            m = SLOT_NODE(slot, 1);
+            func_0016D220(F32(slot, 0x68), F32(slot, 0x6C), 0.0f, 1.0f, e, m);
+            if (SLOT_TRAILS(slot))
+                func_0016EB90(PART_TRAIL(e), m, colour);
+            if (SLOT_KEEP(slot))
+                part_keep_ends(e);
+            for (i = 0; i < 2; i++) {
+                e = (float *)PTR(slot, 0x58 + i * 4);
+                m = SLOT_NODE(slot, i + 2);
+                func_0016D220(F32(slot, 0x68), F32(slot, 0x6C), 0.0f, 1.0f, e, m);
+                if (SLOT_TRAILS(slot))
+                    func_0016EB90(PART_TRAIL(e), m, colour);
+                if (SLOT_KEEP(slot))
+                    part_keep_ends(e);
+            }
+        }
+    } else if (kind - 100 < 4 || kind - 0x68 < 4) {
+        e = SLOT_PART(slot, 0);
+        if (moving == 0 || hit == 0) {
+            if (SLOT_TRAILS(slot)) {
+                func_0016EB90(PART_TRAIL(e), SLOT_NODE(slot, 0), colour);
+                kind = U8(slot, 0x48);
+                n = kind - 0x3C < 4 || kind - 0x6C < 4 || kind - 100 < 4 ? 2 : kind - 0x68 < 4 ? 1 : 0;
+                for (i = 0; i < n; i++)
+                    func_0016EB90(PART_TRAIL(PTR(slot, 0x58 + i * 4)), SLOT_NODE(slot, i + 1), colour);
+            }
+        } else {
+            m = SLOT_NODE(slot, 0);
+            func_0016D220(F32(slot, 0x68), F32(slot, 0x6C), 0.0f, 1.0f, e, m);
+            if (SLOT_TRAILS(slot))
+                func_0016EB90(PART_TRAIL(e), m, colour);
+            if (SLOT_KEEP(slot))
+                part_keep_ends(e);
+            kind = U8(slot, 0x48);
+            n = kind - 0x3C < 4 || kind - 0x6C < 4 || kind - 100 < 4 ? 2 : kind - 0x68 < 4 ? 1 : 0;
+            for (i = 0; i < n; i++) {
+                e = (float *)PTR(slot, 0x58 + i * 4);
+                m = SLOT_NODE(slot, i + 1);
+                func_0016D220(F32(slot, 0x68), F32(slot, 0x6C), 0.0f, 1.0f, e, m);
+                if (SLOT_TRAILS(slot))
+                    func_0016EB90(PART_TRAIL(e), m, colour);
+                if (SLOT_KEEP(slot))
+                    part_keep_ends(e);
+            }
+        }
+    } else if (kind - 0x6C < 4) {
+        e = SLOT_PART(slot, 0);
+        if (moving == 0 || hit == 0) {
+            if (SLOT_TRAILS(slot)) {
+                m = SLOT_NODE(slot, 1);
+                len = node_dist(m, SLOT_NODE(slot, 0));
+                if (SLOT_TRAILS(slot)) {
+                    func_0016EB20(len, e);
+                    func_0016EB90(PART_TRAIL(e), m, colour);
+                }
+                for (i = 0; i < 2; i++) {
+                    e = (float *)PTR(slot, 0x58 + i * 4);
+                    m = SLOT_NODE(slot, i + 2);
+                    len = node_dist(m, SLOT_NODE(slot, i + 1));
+                    if (SLOT_TRAILS(slot)) {
+                        func_0016EB20(len, e);
+                        func_0016EB90(PART_TRAIL(e), m, colour);
+                    }
+                }
+            }
+        } else {
+            m = SLOT_NODE(slot, 1);
+            len = node_dist(m, SLOT_NODE(slot, 0));
+            func_0016D220(0.0f, len, F32(slot, 0x68), F32(slot, 0x6C), e, m);
+            if (SLOT_TRAILS(slot)) {
+                func_0016EB20(len, e);
+                func_0016EB90(PART_TRAIL(e), m, colour);
+            }
+            if (SLOT_KEEP(slot))
+                part_keep_ends(e);
+            for (i = 0; i < 2; i++) {
+                e = (float *)PTR(slot, 0x58 + i * 4);
+                m = SLOT_NODE(slot, i + 2);
+                len = node_dist(m, SLOT_NODE(slot, i + 1));
+                func_0016D220(0.0f, len, F32(slot, 0x68), F32(slot, 0x6C), e, m);
+                if (SLOT_TRAILS(slot)) {
+                    func_0016EB20(len, e);
+                    func_0016EB90(PART_TRAIL(e), m, colour);
+                }
+                if (SLOT_KEEP(slot))
+                    part_keep_ends(e);
+            }
+        }
+    } else {
+        for (i = 0; i < 2; i++) {
+            e = SLOT_PART(slot, i);
+            if (e != 0 && moving != 0 && hit != 0) {
+                func_0016D220(F32(slot, 0x68), F32(slot, 0x6C), 0.0f, 1.0f, e, (float *)slot);
+                if (SLOT_KEEP(slot))
+                    part_keep_ends(e);
+            }
+        }
+        if (moving != 0 && SLOT_TRAILS(slot))
+            func_0016EBB0(slot, slot, colour);
+    }
+    SLOT_KEEP(slot) = 0;
+}
+
 extern float g_00406580[0x38];           /* per kind: the reach of a two-handed weapon's end */
 extern float g_004065A0[0x38];           /* the same, on the other side */
 

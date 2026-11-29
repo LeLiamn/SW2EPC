@@ -8224,6 +8224,25 @@ void func_0024A400(int, unsigned char);
 void func_0024BA10(int);
 #endif
 
+#ifndef SW2E_FILE_TERRAIN_HITS_C
+int func_002E1EF0(unsigned char *);
+int func_002E2140(unsigned char *);
+int func_002E23A0(unsigned char *);
+int func_002E2600(unsigned char *);
+int func_002E2850(unsigned char *);
+int func_002E2A70(unsigned char *);
+int func_002E2C90(unsigned char *);
+int func_002E2EB0(unsigned char *);
+int func_002E30D0(unsigned char *);
+int func_002E32D0(unsigned char *);
+int func_002E34D0(unsigned char *);
+int func_002E36D0(unsigned char *);
+void func_002E41F0(unsigned char *, int);
+unsigned int func_002E45B0(float, int *);
+unsigned int func_002E47B0(float, int *, int);
+unsigned int func_002E49A0(unsigned char *);
+#endif
+
 #ifndef SW2E_FILE_TEXT_DRAW_C
 void func_00144080(void *);
 void func_00144540(void *);
@@ -8504,6 +8523,7 @@ void func_001F2BF0(unsigned char *);
 int func_001F2C60(unsigned char *);
 void func_001F3320(int, int);
 void func_001F3340(int, int);
+void func_001F3930(unsigned char *);
 int func_001F3FC0(float, float *, float *, int);
 int func_001F4580(float *, float *);
 int func_001F45B0(float *, float *);
@@ -9041,6 +9061,7 @@ void func_0016EAB0(float, float *);
 void func_0016EB20(float, float *);
 void func_0016EB90(unsigned char *, void *, int);
 void func_0016EBB0(unsigned char *, void *, int);
+void func_0016EC90(float, float, unsigned char *, unsigned char *, unsigned char, int, int);
 int func_0016F8E0(float, float *, int);
 void func_001700A0(unsigned char *, unsigned int);
 void func_001700F0(unsigned char *, int, float *, float *, int);

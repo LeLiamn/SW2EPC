@@ -1179,7 +1179,6 @@ void func_002DCF00(u8 *param_1);
 int func_002DF700(int param_1, int param_2);
 int func_002DF770(float param_1, u8 *param_2);
 void func_002E05C0(int param_1, int param_2, int param_3);
-void func_002E41F0(int param_1, u8 *param_2);
 void func_002E5810(void);
 int func_002E59C0(u32 *param_1);
 int func_002E5A40(u32 *param_1);
