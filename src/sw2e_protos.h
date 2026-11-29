@@ -848,6 +848,8 @@ void func_001C15E0(unsigned char *, unsigned char *, unsigned int);
 void func_001C1810(unsigned char *, unsigned char *);
 void func_001C8CF0(unsigned int);
 void func_0020F420(void);
+void func_0024F8A0(void);
+void func_002A8090(unsigned int, const float *);
 #endif
 
 #ifndef SW2E_FILE_EMP_BATTLE_PICK_C
@@ -4394,7 +4396,12 @@ unsigned int func_002D6B50(void);
 
 #ifndef SW2E_FILE_FIELD_PARTICLES_C
 unsigned char *func_001D7740(int);
+void func_00216DF0(void);
+void func_00246680(void);
+void func_00247250(void);
 float func_002E5C60(float *);
+int func_002E6A50(void);
+void func_002E6A60(int);
 void func_002E84B0(float *, unsigned char *);
 void func_002E8830(void);
 void func_002E8980(float);

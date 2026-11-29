@@ -46,8 +46,9 @@ extern u8 g_004084F0[], g_00408540[];
 void func_001C8CF0(u32 k);
 void func_001C9070(void);
 void func_0020F420(void);
-void func_001023B0(void (*f)(void));
 void func_0024F8A0(void);
+void func_001023B0(void (*f)(void));
+
 void func_001C1230(void);
 void func_001C3490(u8 *run, u8 *part, u32 k, u8 *shared);
 
@@ -670,4 +671,75 @@ void func_001C8CF0(u32 k)
         }
     }
     *(u32 *)(e + 8) = 1;
+}
+
+float sqrtf(float x);
+
+/* 0x002A8090, 0x128 bytes. Trail `k` (0x110-byte records at 0x0077CFA0: +8 the head, +9 the
+ * points, +0xA the points used, points from +0x10) follows matrix `m`'s position: a new head when
+ * it moved 1 or more, else one point fewer. */
+void func_002A8090(u32 k, const float *m)
+{
+    u8 *t;
+    float *h, x, y, z;
+
+    if (k >= 0x30)
+        return;
+    t = (u8 *)PS2_PTR(0x0077CFA0) + k * 0x110;
+    h = (float *)(t + 0x10 + t[8] * 0x10);
+    x = h[0] - m[12];
+    y = h[1] - m[13];
+    z = h[2] - m[14];
+    if (1.0f <= sqrtf(x * x + y * y + z * z)) {
+        int c;
+
+        if (++t[8] >= t[9])
+            t[8] = 0;
+        t[10] = t[10] + 1 < t[9] ? t[10] + 1 : t[9];
+        h = (float *)(t + 0x10 + t[8] * 0x10);
+        for (c = 0; c < 4; c++)
+            h[c] = m[12 + c];
+    } else if (t[10] > 1) {
+        t[10]--;
+    }
+}
+
+/* 0x0024F8A0, 0x158 bytes. Steps the actor trail effects (64 records of 0x20 at 0x00755060: +0
+ * the point followed, +8 the time left, +0x14 its trail, +0x1D on, +0x1E timed, +0x1F its slot):
+ * each trail follows its point (a unit matrix placed there), timed ones end at 0
+ * (0x0024E6D0, 0.135 a frame); slots (0x00755020) no record uses any more are stopped. */
+void func_0024F8A0(void)
+{
+    u32 used = 0, i;
+
+    for (i = 0; i < 0x40; i++) {
+        u8 *r = (u8 *)PS2_PTR(0x00755060) + i * 0x20;
+
+        if (r[0x1D] == 0)
+            continue;
+        used |= 1u << (r[0x1F] & 0x1F);
+        if (*(u32 *)(r + 0x14) < 0x30) {
+            float m[16];
+            int c;
+
+            for (c = 0; c < 16; c++)
+                m[c] = (c % 5) == 0 ? 1.0f : 0.0f;
+            for (c = 0; c < 4; c++)
+                m[12 + c] = ((float *)PS2_PTR(*(u32 *)r))[c];
+            func_002A8090(*(u32 *)(r + 0x14), m);
+        }
+        if (r[0x1E] != 0) {
+            *(float *)(r + 8) -= 0.135f;
+            if (*(float *)(r + 8) <= 0.0f)
+                func_0024E6D0(r);
+        }
+    }
+    for (i = 0; i < 0x10; i++) {
+        u32 *s = (u32 *)PS2_PTR(0x00755020) + i;
+
+        if (*s != 0 && (used & 1u << (i & 0x1F)) == 0) {
+            *(u32 *)((u8 *)PS2_PTR(*s) + 0x38) |= 8;
+            *s = 0;
+        }
+    }
 }

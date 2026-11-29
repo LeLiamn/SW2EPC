@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 210256,
-    "non_matching": 1855384
+    "non_matching": 1857644
   },
   "data": {
     "total": 2155890688,
@@ -511,14 +511,14 @@
         },
         {
           "name": "StgAmbient.c",
-          "description": "Estimated range 0x2132D8-0x219898; 30 function(s) decompiled",
+          "description": "Estimated range 0x2132D8-0x219898; 31 function(s) decompiled",
           "code": {
             "total": 26048,
             "matching": 96,
-            "non_matching": 10492
+            "non_matching": 11500
           },
           "decompiled_functions": {
-            "count": 30,
+            "count": 31,
             "matching": 3
           }
         },
@@ -602,14 +602,14 @@
         },
         {
           "name": "RelayCamera.c",
-          "description": "Estimated range 0x2DE550-0x2EBBF8; 49 function(s) decompiled",
+          "description": "Estimated range 0x2DE550-0x2EBBF8; 51 function(s) decompiled",
           "code": {
             "total": 54952,
             "matching": 96,
-            "non_matching": 11756
+            "non_matching": 11788
           },
           "decompiled_functions": {
-            "count": 49,
+            "count": 51,
             "matching": 1
           }
         },
@@ -685,27 +685,27 @@
         },
         {
           "name": "FlagModel.c",
-          "description": "Estimated range 0x2A5E80-0x2AA7D8; 37 function(s) decompiled",
+          "description": "Estimated range 0x2A5E80-0x2AA7D8; 38 function(s) decompiled",
           "code": {
             "total": 18776,
             "matching": 224,
-            "non_matching": 7872
+            "non_matching": 8176
           },
           "decompiled_functions": {
-            "count": 37,
+            "count": 38,
             "matching": 2
           }
         },
         {
           "name": "ItemModel.c",
-          "description": "Estimated range 0x245518-0x24FF58; 64 function(s) decompiled",
+          "description": "Estimated range 0x245518-0x24FF58; 67 function(s) decompiled",
           "code": {
             "total": 43584,
             "matching": 272,
-            "non_matching": 13536
+            "non_matching": 14452
           },
           "decompiled_functions": {
-            "count": 64,
+            "count": 67,
             "matching": 5
           }
         }
