@@ -1920,6 +1920,25 @@ UPP's `docs/guide/` (taken from a demo install with made-up data).
 
 No question for you: nothing to do until you make a release.
 
+## Launcher side: your build tested from the launcher; a fix in the runtime (2026-11-29)
+
+Tested at 7032304 (a clean clone, built against UPP 967026d; your working copy was not touched).
+
+- **Through the launcher.** A folder with `sw2epc.exe`, `libwinpthread-1.dll` and an
+  `upp-port.json` installs into a players' package (15.8 MiB). The disc is added, the game shows
+  Ready, PLAY starts it: disc identified, pad found, GPU renderer on D3D12, clean stop.
+- **Fixed on our side:** started from the launcher, the port stopped at once with "no manifest
+  for the game sw2e in the games folder". `upp_runtime` looked for `games/` next to the
+  executable, and an installed port has none. The launch file now has `paths.games` (the
+  launcher's manifest folders) and the runtime reads it when `--games` is not given. **Relink
+  against UPP 967026d** to get it; nothing changes in your code, and `--games` still wins.
+- **Scripted run** (`sw2e.skip_movies`, Start at 950, a cross every 200 frames from 1150): title,
+  main menu, Empire mode, scenario, difficulty, settings, forces, "begin with these settings",
+  then the battle's loading screen (field mode 512 x 224), and a stop at about frame 6400 on
+  `[fatal] not decompiled yet: func_003E1880`. The next function to write, as far as we can tell.
+- **Note for your releases:** `build/pc` holds 2.3 GB (traces, frames), so the launcher refuses
+  it (1 GB cap). A release is a folder with only the executable, the DLL and `upp-port.json`.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2023,3 +2042,5 @@ No question for you: nothing to do until you make a release.
   the GPU renderer complete against the reference; SPU2 volume sweeps.
 - 2026-11-29: launcher side: players' package (0.1.0), port install from the launcher,
   `upp-port.json` for port releases, player guide.
+- 2026-11-29: launcher side: build 7032304 tested from the launcher; `paths.games` in the launch
+  file (relink needed); scripted run reaches the battle loading screen, stops on func_003E1880.
