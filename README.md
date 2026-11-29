@@ -32,8 +32,8 @@ with a native PC port as the long-term goal.
 | Sound effects (1,610) | Bank split and decoded to WAV (17 minutes) |
 | Battlefield terrain (186) | Decoded from the game code (Stage.c); terrain exports to OBJ |
 | Effects, events, text, save icon... | Read by checked tools; **100% of the data bytes are classified** |
-| Decompilation | 61.5% of the code in C (160 files in `src/`, 29 of them generated from Ghidra's output and checked against the machine code), 2,575 functions matching the original byte for byte ([docs/code.md](docs/code.md), [docs/matching.md](docs/matching.md); what is left: [docs/inventory.md](docs/inventory.md)) |
-| PC port | First build: all of `src/` compiles as 64-bit C and links into `sw2epc.exe`, which loads the player's boot executable from the disc and runs the decompiled `main()` up to the first Sony library call. No picture yet ([docs/pc_build.md](docs/pc_build.md), [docs/port.md](docs/port.md)) |
+| Decompilation | 66.9% of the code in C (172 files in `src/`, 29 of them generated from Ghidra's output and checked against the machine code), 2,591 functions matching the original byte for byte ([docs/code.md](docs/code.md), [docs/matching.md](docs/matching.md); what is left: [docs/inventory.md](docs/inventory.md)) |
+| PC port | Runs on the UPP runtime with the player's disc: opening movies, title screen, main menu, the Empire mode set-up screens (scenario, difficulty, forces) and the start of the first battle, a scripted event scene, then back to the Empire map. 2D screens are drawn; the 3D battle picture is not drawn yet (the VU1 programs still have to be rewritten in C) ([docs/pc_build.md](docs/pc_build.md), [docs/port.md](docs/port.md)) |
 | Launcher (UPP) | Interface agreed (platform version 1). Its header `upp.h` lives only in the UPP repository, and the build always takes it from there. How to plug the port into the launcher's runtime: [docs/upp_integration.md](docs/upp_integration.md) |
 
 ## Decompilation
@@ -55,8 +55,9 @@ rewritten in C, one original source file at a time, in `src/`:
   code.
 - About 7% of the code is Sony's libraries, built with another compiler; it is left for later.
   On the PC they are replaced rather than decompiled (CD, IOP, pads, sound, memory card).
-- **Since then:** the battle core (units, camera, stages, effects, soldiers' AI), the Empire mode
-  (map, commands, turns, officers, events) and many interface screens. Every file uses the same
+- **Since then:** the battle core (units, camera, stages, effects, soldiers' AI, weather,
+  collisions, 3D sound), the Empire mode (map, commands, turns, officers, events), the in-engine
+  event scenes and many interface screens. Every file uses the same
   prototypes (`src/sw2e_protos.h`, from `tools/make_protos.py`), so each call is checked against
   the called function's definition.
 
@@ -80,9 +81,13 @@ sound, pads, disc access and saves.
 - **Build:** `py tools/pc_build.py --upp <UPP repository> --disc "Iso/<image>.iso"` builds `build/pc/sw2epc.exe` (GCC or
   Clang, 64-bit) and writes [docs/pc_build.md](docs/pc_build.md). Each function that is not
   decompiled yet stops the program with its name, so a run shows the next piece to write.
-- **Today:** the program loads the game's data from the disc, enters the decompiled `main()` and
-  stops at the first Sony library call. Nothing is drawn yet: the GS and VU1 drawing still has to
-  be translated, and the stand-in runtime has no window.
+- **Sony libraries:** replaced on the PC (CD and disc reading, IOP, pads, memory card, sound,
+  IPU pictures; the MPEG-2 movies are decoded by UPP's media library).
+- **Today:** with a scripted controller (`--opt sw2e.input=...`), a run goes from the opening
+  movies through the menus and the Empire mode set-up to the first battle's event scene and back
+  to the Empire map. Each scene entered is logged. The 2D screens are drawn through UPP's GS
+  renderer; the battle's 3D picture needs the VU1 programs rewritten in C, which is the next big
+  step.
 
 ## Related projects
 
@@ -120,6 +125,10 @@ sound, pads, disc access and saves.
 | `tools/elf_info.py` | Sections, symbols, compiler and code size of an executable |
 | `tools/find_strings.py` | Readable strings of a binary, with a report of file names |
 | `tools/mips_disasm.py` | Minimal MIPS (R5900) disassembler for quick looks |
+| `tools/fpu_disasm.py` | Decode the floating-point instructions the minimal disassembler leaves as words |
+| `tools/vu0_c.py` | Translate VU0 macro-mode code (vector maths) into C expressions |
+| `tools/ptr_scan.py` | Find struct fields and arrays that hold pointers (they must stay 32-bit on the PC) |
+| `tools/ghidra_run.ps1`, `tools/ghidra/` | Run Ghidra headless scripts (decompile all, one function, or code only reached through tables) |
 | `tools/text.py` | Read the text tables (system messages, dialogue lines...) |
 | `tools/lz.py` | Decompress the LZ-packed entries |
 | `tools/pac0.py` | Read the PAC0 files (one per voice clip of the cutscenes) |
