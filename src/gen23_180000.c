@@ -1393,7 +1393,7 @@ void func_0020DDF0(int param_1, int param_2)
           bVar1 = (&g_700001E0)[*puVar2 >> 3];
           if ((uVar4 & 0xff & (u32)bVar1) == 0) {
             (&g_700001E0)[*puVar2 >> 3] = bVar1 | (u8)uVar4;
-            ((int (*)())PS2_FUNC(((ps2ptr *)g_0040D270)[param_2]))(param_1);
+            ((void (*)(u8 *, int))PS2_FUNC(((ps2ptr *)g_0040D270)[param_2]))((u8 *)PS2_PTR(param_1), *puVar2);
           }
         }
       }

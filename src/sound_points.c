@@ -89,3 +89,21 @@ u32 func_002A6910(u32 id, int follow, u8 *pos)
     func_002A5B10(h);
     return 0x107;
 }
+
+/* 0x002A62B0, 0x20 bytes. Sets listener `k`'s point (an address; 0xA0-byte records at
+ * 0x00773340). */
+void func_002A62B0(int k, u32 pos)
+{
+    *(u32 *)((u8 *)PS2_PTR(0x00773340) + k * 0xA0) = pos;
+}
+
+/* 0x002A5FD0, 0x6C bytes. Makes channel `h` (below 0x8F, a unit's voice) follow point `pos` (an
+ * address), with the unit voices' distance curve. */
+void func_002A5FD0(u32 h, u32 pos)
+{
+    if (h < 0x8F) {
+        *(u32 *)(SOUND_REC(h) + 0x190) = pos;
+        *(u32 *)(SOUND_REC(h) + 0x194) = 0;
+        func_002A5A60(h, 270.0f, 600.0f, 2000.0f, 2250.0f, 1.0f);
+    }
+}

@@ -6070,6 +6070,15 @@ void func_00103020(void);
 void func_00103060(void);
 #endif
 
+#ifndef SW2E_FILE_HUD_DIAL_C
+void func_001FAA60(unsigned char);
+void func_0024B790(unsigned char *);
+void func_0025CD80(unsigned char *, int);
+void func_002622C0(unsigned char *, unsigned char *);
+void func_00263AD0(int);
+void func_00264840(int);
+#endif
+
 #ifndef SW2E_FILE_INT_LIST_C
 void func_00364E40(void *, int);
 int func_00364E70(void *, int);
@@ -7787,6 +7796,8 @@ void func_0023C160(void);
 void func_00114470(unsigned char *, float, float, float, float);
 void func_002A5A60(unsigned int, float, float, float, float, float);
 void func_002A5B10(unsigned int);
+void func_002A5FD0(unsigned int, unsigned int);
+void func_002A62B0(int, unsigned int);
 unsigned int func_002A6910(unsigned int, int, unsigned char *);
 #endif
 

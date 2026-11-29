@@ -22,7 +22,6 @@ extern u8 g_0076F5B0[0x18];
 extern u8 g_0076F5C4[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_00263AD0();
 
 #define true 1
 #define false 0
@@ -166,7 +165,7 @@ void func_002696B0(int param_1)
 
     iVar1 = param_1 * 0x2C + 0x7325E8;
     if ((*(u32 *)g_00669F60 & 8) == 0) {
-        func_00263AD0();
+        func_00263AD0(param_1);
         *(u8 *)((u8 *)PS2_PTR(iVar1) + 0x26) = 0;
         *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x1C) = 0;
         *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x20) = *(u32 *)PS2_PTR((param_1 * 0x48 + 0x669DEC));

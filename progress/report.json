@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 210256,
-    "non_matching": 1839060
+    "non_matching": 1850692
   },
   "data": {
     "total": 2155890688,
@@ -524,14 +524,14 @@
         },
         {
           "name": "StgTexture.c",
-          "description": "Estimated range 0x1EF238-0x201B40; 142 function(s) decompiled",
+          "description": "Estimated range 0x1EF238-0x201B40; 143 function(s) decompiled",
           "code": {
             "total": 76040,
             "matching": 1520,
-            "non_matching": 34012
+            "non_matching": 35196
           },
           "decompiled_functions": {
-            "count": 142,
+            "count": 143,
             "matching": 20
           }
         },
@@ -685,27 +685,27 @@
         },
         {
           "name": "FlagModel.c",
-          "description": "Estimated range 0x2A5E80-0x2AA7D8; 35 function(s) decompiled",
+          "description": "Estimated range 0x2A5E80-0x2AA7D8; 37 function(s) decompiled",
           "code": {
             "total": 18776,
             "matching": 224,
-            "non_matching": 7728
+            "non_matching": 7872
           },
           "decompiled_functions": {
-            "count": 35,
+            "count": 37,
             "matching": 2
           }
         },
         {
           "name": "ItemModel.c",
-          "description": "Estimated range 0x245518-0x24FF58; 63 function(s) decompiled",
+          "description": "Estimated range 0x245518-0x24FF58; 64 function(s) decompiled",
           "code": {
             "total": 43584,
             "matching": 272,
-            "non_matching": 13120
+            "non_matching": 13536
           },
           "decompiled_functions": {
-            "count": 63,
+            "count": 64,
             "matching": 5
           }
         }
@@ -903,14 +903,14 @@
         },
         {
           "name": "SecretSorts.c",
-          "description": "Estimated range 0x24FF58-0x268448; 116 function(s) decompiled",
+          "description": "Estimated range 0x24FF58-0x268448; 120 function(s) decompiled",
           "code": {
             "total": 99568,
             "matching": 1744,
-            "non_matching": 27424
+            "non_matching": 37312
           },
           "decompiled_functions": {
-            "count": 116,
+            "count": 120,
             "matching": 29
           }
         }

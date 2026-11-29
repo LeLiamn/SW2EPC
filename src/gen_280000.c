@@ -15,7 +15,6 @@ typedef unsigned int u32;
 
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_002A5FD0();
 int func_002C33C0();
 int func_00206080();
 
@@ -115,7 +114,6 @@ int func_0029C930();
 int func_002A5880();
 int func_002A60C0();
 int func_002A6290();
-int func_002A62B0();
 int func_002A6D20();
 int func_002AFA20();
 int func_002B7320();

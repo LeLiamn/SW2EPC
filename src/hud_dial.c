@@ -1,0 +1,373 @@
+/*
+ * hud_dial.c - the battle HUD's packet set-up for one player's panel (0x0025CD80): a quarter dial
+ * drawn as three triangle fans, and the panel's sprites. Original file name unknown.
+ *
+ * Decompiled by reading the original machine code (Ghidra + R5900 extension, checked against the
+ * disassembly; VU0 code read with tools/vu0_c.py). Unknown functions and globals keep neutral
+ * names (func_/g_ + address).
+ */
+
+#define SW2E_FILE_HUD_DIAL_C
+#include "sw2e_mem.h"
+#include "sw2e_protos.h"
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef unsigned long long u64;
+
+extern u64 g_0068F0F0, g_0068F100;       /* the TEX0 values of the texture sets */
+extern u8 g_00732588[][0x1C];            /* per player: the panel's state */
+
+void vu0_sincos(float a, float *s, float *c);   /* VU0 micro subroutine 0x20 */
+
+#define P64(o) (*(u64 *)(b + (o)))
+#define LINE_STEP (*(int *)PS2_PTR(0x70000154))   /* (scratchpad) the frame's line step */
+#define GREY 0x3F80000080808080ULL          /* RGBAQ: 0x80 grey, Q 1 */
+
+/* A screen corner: x (12.4, offset 0x7000 included by the caller), y (lines, scaled by the line
+ * step, offset 0x8000), z 0xFFFD. */
+static u64 corner(u32 x, int y)
+{
+    return (u64)(u32)(y / LINE_STEP + 0x8000) << 16 | 0xFFFD00000000ULL | x;
+}
+
+/* A textured sprite at `o`: its texture (from the set `set` with CLUT `clut`), grey, two texture
+ * corners and two screen corners. */
+static void sprite(u8 *b, u32 o, u64 set, int clut, u64 uv0, u64 uv1, u32 x0, int y0, u32 x1,
+                   int y1)
+{
+    func_001057F0(b + o, func_00106C90(set, clut), 0);
+    P64(o + 0x20) = GREY;
+    P64(o + 0x28) = uv0;
+    P64(o + 0x38) = uv1;
+    P64(o + 0x30) = corner(x0, y0);
+    P64(o + 0x40) = corner(x1, y1);
+}
+
+/* A vertex of the dial at step `k` (12 steps over a quarter turn): its texture coordinates and
+ * its screen position (12.4 fixed point, z 65533). */
+static void dial_vertex(u8 *b, u32 o, int k)
+{
+    float s, c;
+    int x, y;
+
+    vu0_sincos(((float)k * 1.5707964f) / 12.0f, &s, &c);
+    {
+        float t = (c * 30.0f) / 256.0f + 0.7578125f, u = 0.453125f - (s * 32.0f) / 512.0f;
+
+        P64(o) = (u64)*(u32 *)&t << 32 | *(u32 *)&u;
+    }
+    x = (int)(((48.0f - s * 32.0f) + 1792.0f) * 16.0f);
+    y = (int)(((c * 30.0f + 337.0f) * 1.1666666f * 0.5f + 1936.0f) * 16.0f);
+    P64(o + 8) = (u64)(u32)((int)(65533.0f * 16.0f) >> 4) << 32 | (u32)x | (u64)(u32)y << 16;
+}
+
+/* 0x0025CD80, 0x1C14 bytes. Builds player `p`'s panel packets in `b`: its state cleared, the
+ * frame (set 0x0068F100), the dial (three fans of five rim vertices around (1840, 2132.6)), the
+ * gauges and marks (set 0x0068F0F0; some with their corners cleared, to be placed each frame,
+ * some tinted), two register headers, then 0x0025A890. */
+void func_0025CD80(u8 *b, int p)
+{
+    int i, j, x;
+
+    g_00732588[p][0] = 0;
+    g_00732588[p][1] = 0;
+    g_00732588[p][2] = 0;
+    sprite(b, 0x870, g_0068F100, 0x3F93, 0x80008, 0x4C80508, 0x7050, 0x770, 0x7550, 0xCF0);
+    for (i = 0; i < 3; i++) {
+        u32 o = 0x9B0 + i * 0x90;
+        float cx = 1840.0f, cy = 2132.5833f;
+
+        func_00105D50(b + o, func_00106C90(g_0068F0F0, 0x3F2C));
+        P64(o + 0x20) = GREY;
+        P64(o + 0x28) = 0x3F4200003EE80000ULL;
+        P64(o + 0x30) = (u64)(u32)((int)(65533.0f * 16.0f) >> 4) << 32 | (u32)(int)(cx * 16.0f)
+                        | (u64)(u32)(int)(cy * 16.0f) << 16;
+        for (j = 0; j < 5; j++)
+            dial_vertex(b, o + 0x38 + j * 0x10, i * 4 + j);
+    }
+    sprite(b, 0x5A0, g_0068F0F0, 0x3EF5, 0x8C80388, 0x9880508, 0x73F0, 0x9B0, 0x7570, 0xA90);
+    P64(0x5D0) = 0;
+    P64(0x5E0) = 0;
+    sprite(b, 0x5F0, g_0068F0F0, 0x3EF5, 0x8C80508, 0x9880578, 0x7570, 0x9B0, 0x75F0, 0xA90);
+    P64(0x620) = 0;
+    P64(0x630) = 0;
+    sprite(b, 0x640, g_0068F0F0, 0x3EF5, 0x8C80588, 0x9880788, 0x75F0, 0x9B0, 0x77F0, 0xA90);
+    P64(0x670) = 0;
+    P64(0x680) = 0;
+    sprite(b, 0x780, g_0068F0F0, 0x3EF5, 0x9880388, 0xA3804F8, 0x73F0, 0xA80, 0x7570, 0xB60);
+    sprite(b, 0x7D0, g_0068F0F0, 0x3EF5, 0x9880508, 0xA380578, 0x7570, 0xA80, 0x75F0, 0xB60);
+    sprite(b, 0x820, g_0068F0F0, 0x3EF5, 0x9880588, 0xA380778, 0x75F0, 0xA80, 0x77F0, 0xB60);
+    sprite(b, 0x690, g_0068F0F0, 0x3EF5, 0xB080C08, 0xBF80D78, 0x73F0, 0xB60, 0x7570, 0xC80);
+    sprite(b, 0x6E0, g_0068F0F0, 0x3EF5, 0xB080D88, 0xBF80DF8, 0x7570, 0xB60, 0x75F0, 0xC80);
+    sprite(b, 0x730, g_0068F0F0, 0x3EF5, 0xB080E08, 0xBF80FF8, 0x75F0, 0xB60, 0x77F0, 0xC80);
+    sprite(b, 0x2D0, g_0068F0F0, 0x3F2A, 0xB080888, 0xB7808F8, 0x7570, 0x9E0, 0x75F0, 0xA20);
+    P64(0x300) = 0;
+    P64(0x310) = 0;
+    sprite(b, 0x410, g_0068F0F0, 0x3F29, 0xB080808, 0xB780878, 0x7570, 0x9E0, 0x75F0, 0xA20);
+    P64(0x430) = 0x3F8000008008386BULL;
+    P64(0x440) = 0;
+    P64(0x450) = 0;
+    sprite(b, 0x320, g_0068F0F0, 0x3F2A, 0xB080888, 0xB7808F8, 0x7570, 0xAB0, 0x75F0, 0xB30);
+    sprite(b, 0x460, g_0068F0F0, 0x3F29, 0xB080808, 0xB780878, 0x7570, 0xAB0, 0x75F0, 0xB20);
+    P64(0x480) = 0x3F80000080404F26ULL;
+    sprite(b, 0x3C0, g_0068F0F0, 0x3F2A, 0xB080888, 0xB7808F8, 0x7570, 0xAB0, 0x75F0, 0xB20);
+    P64(0x3E0) = 0x3F80000078404F26ULL;
+    sprite(b, 0x370, g_0068F0F0, 0x3F2A, 0xB080888, 0xB7808F8, 0x7570, 0xB90, 0x75F0, 0xC40);
+    sprite(b, 0x4B0, g_0068F0F0, 0x3F29, 0xB080808, 0xB780878, 0x7570, 0xB90, 0x75F0, 0xC30);
+    P64(0x4D0) = 0x3F800000803E265CULL;
+    for (i = 0; i < 2; i++) {
+        u32 o = 0x500 + i * 0x50;
+
+        sprite(b, o, g_0068F0F0, 0x3EF8, 0x9C80788, 0xA3807F8, 0x7570, 0xB90, 0x75F0, 0xC40);
+        P64(o + 0x30) = 0;
+        P64(o + 0x40) = 0;
+    }
+    x = 0x44;
+    for (i = 0; i < 3; i++) {
+        u32 o = 0x8C0 + i * 0x50;
+
+        sprite(b, o, g_0068F0F0, 0x3F41, 0xC081588, 0xD081688, x * 0x10 + 0x7000, 0xC70,
+               (x + 0x10) * 0x10 + 0x7000, 0xD90);
+        x += 0xE;
+        P64(o + 0x20) = GREY;
+        P64(o + 0x30) = 0;
+        P64(o + 0x40) = 0;
+    }
+    for (i = 0; i < 2; i++) {
+        u32 o = i == 0 ? 0xB60 : 0xBD0;
+
+        sprite(b, o, g_0068F0F0, 0x3F40, 0xC081588, 0xD081678, x * 0x10 + 0x7000, 0xC70,
+               (x + 0x10) * 0x10 + 0x7000, 0xD90);
+        P64(o + 0x20) = GREY;
+        P64(o + 0x30) = 0;
+        P64(o + 0x40) = 0;
+    }
+    func_001050B0(b + 0xC20);
+    P64(0xC30) = 0x8000000044ULL;
+    P64(0xC38) = 0x43;
+    func_001050B0(b + 0xBB0);
+    P64(0xBC0) = 0x48;
+    P64(0xBC8) = 0x43;
+    func_0025A890(p, b, -0x10, 0x10);
+}
+
+extern u64 g_004053F0, g_004053F8;       /* the names' font pages */
+extern u16 g_00405418, g_0040541A;
+extern u8 g_007325A8[0x10];              /* the officer panel's state */
+
+/* The name font's page: the second one unless it is unset (all ones) or the font has a size. */
+static u64 font_page(void)
+{
+    if (g_004053F8 == ~0ULL)
+        return g_004053F0;
+    if ((u32)g_00405418 * (u32)g_0040541A != 0)
+        return g_004053F0;
+    return g_004053F8;
+}
+
+/* A sprite at depth 0xFFFE (the officer panel): corners cleared after (placed each frame). */
+static void panel_sprite(u8 *b, u32 o, int clut, u64 uv0, u64 uv1, u32 x0, int y0, u32 x1, int y1)
+{
+    func_001057F0(b + o, func_00106C90(g_0068F0F0, clut), 0);
+    P64(o + 0x20) = GREY;
+    P64(o + 0x28) = uv0;
+    P64(o + 0x38) = uv1;
+    P64(o + 0x30) = (u64)(u32)(y0 / LINE_STEP + 0x8000) << 16 | 0xFFFE00000000ULL | x0;
+    P64(o + 0x40) = (u64)(u32)(y1 / LINE_STEP + 0x8000) << 16 | 0xFFFE00000000ULL | x1;
+}
+
+/* 0x002622C0, 0x800 bytes. Builds the officer panel's packets in `b` (state at 0x007325A8
+ * cleared; its portrait frame `face` set up by 0x001A9450 / 0x001AA2B0): frame, gauge parts,
+ * tinted marks, then 16 + 10 name letters on the font page (corners cleared). */
+void func_002622C0(u8 *b, u8 *face)
+{
+    int i;
+
+    for (i = 0; i < 0x10; i++)
+        g_007325A8[i] = 0;
+    panel_sprite(b, 0xAA0, 0x3F3D, 0x7081B08, 0xA081E88, 0x7110, -0xC70, 0x7490, -0x8F0);
+    P64(0xAD0) = 0;
+    P64(0xAE0) = 0;
+    func_001A9450(face, 0x13, 0x14, 0, 0x2D, 0x32, 0x80, 0, 0);   /* (9th: not set by the original) */
+    func_001AA2B0(face);
+    panel_sprite(b, 0x9B0, 0x3EF5, 0x9880388, 0xA4804F8, 0x72D0, -0xBD0, 0x7450, -0xAF0);
+    P64(0x9E0) = 0;
+    P64(0x9F0) = 0;
+    panel_sprite(b, 0xA00, 0x3EF5, 0x9880508, 0xA480588, 0x7450, -0xBD0, 0x74D0, -0xAF0);
+    P64(0xA30) = 0;
+    P64(0xA40) = 0;
+    panel_sprite(b, 0xA50, 0x3EF5, 0x9880588, 0xA480788, 0x7450, -0xBD0, 0x7650, -0xAF0);
+    P64(0xA80) = 0;
+    P64(0xA90) = 0;
+    panel_sprite(b, 0x8C0, 0x3F2A, 0xB080888, 0xB6808E8, 0x7430, -0xBA0, 0x74B0, -0xB20);
+    P64(0x8F0) = 0;
+    P64(0x900) = 0;
+    panel_sprite(b, 0x960, 0x3F29, 0xB080808, 0xB680878, 0x7430, -0xBA0, 0x74B0, -0xB20);
+    P64(0x980) = 0x3F8000004E4E49C0ULL;
+    P64(0x990) = 0;
+    P64(0x9A0) = 0;
+    panel_sprite(b, 0x910, 0x3F29, 0xB080808, 0xB680868, 0x7430, -0xBA0, 0x74B0, -0xB20);
+    P64(0x930) = 0x3F800000284E49C0ULL;
+    P64(0x940) = 0;
+    P64(0x950) = 0;
+    func_001057F0(b, func_00106C90(g_0068F0F0, 0x3F3F), 0);
+    P64(0x30) = 0;
+    P64(0x40) = 0;
+    func_001057F0(b + 0x50, func_00106C90(g_0068F0F0, 0x3F3F), 0);
+    P64(0x80) = 0;
+    P64(0x90) = 0;
+    for (i = 0; i < 0x10; i++) {
+        u32 o = 0x3C0 + i * 0x50;
+
+        func_001057F0(b + o, font_page(), 1);
+        P64(o + 0x20) = GREY;
+        P64(o + 0x30) = 0;
+        P64(o + 0x40) = 0;
+    }
+    for (i = 0; i < 10; i++) {
+        u32 o = 0xA0 + i * 0x50;
+
+        func_001057F0(b + o, font_page(), 1);
+        P64(o + 0x20) = GREY;
+        P64(o + 0x30) = 0;
+        P64(o + 0x40) = 0;
+    }
+}
+
+/* 0x0024B790, 0x1A0 bytes. Builds a floating name tag's packets in `b`: a register header (a
+ * scissor-like value 0x00DF000001FF0000), a dark quad (four vertices, corners cleared), its frame
+ * sprite and 16 letters on the font page. */
+void func_0024B790(u8 *b)
+{
+    int i;
+
+    func_001050B0(b);
+    P64(0x10) = 0x00DF000001FF0000ULL;
+    P64(0x18) = 0x41;
+    func_001055E0(b + 0x20);
+    for (i = 0; i < 4; i++)
+        P64(0x38 + i * 0x10) = 0x3F80000040080808ULL;
+    for (i = 0; i < 4; i++)
+        P64(0x40 + i * 0x10) = 0;
+    func_001057F0(b + 0x80, func_00106C90(g_0068F0F0, 0x3F24), 1);
+    P64(0xA8) = 0x3F3000003F000000ULL;
+    P64(0xB8) = 0x3F4000003F038000ULL;
+    P64(0xB0) = 0;
+    P64(0xC0) = 0;
+    for (i = 0; i < 0x10; i++) {
+        u32 o = 0xD0 + i * 0x50;
+
+        func_001057F0(b + o, font_page(), 1);
+        P64(o + 0x20) = GREY;
+        P64(o + 0x30) = 0;
+        P64(o + 0x40) = 0;
+    }
+}
+
+extern u32 g_00732500[2];                /* the two frames' HUD packet buffers (PS2 addresses) */
+extern u8 g_00732640[][0x14];            /* per player: the combo counter's state */
+
+/* A sprite at `o` with its corners cleared (the original computes them first; they are placed
+ * each frame). */
+static void blank_sprite(u8 *b, u32 o, int clut, u64 uv0, u64 uv1)
+{
+    func_001057F0(b + o, func_00106C90(g_0068F0F0, clut), 0);
+    P64(o + 0x20) = GREY;
+    P64(o + 0x28) = uv0;
+    P64(o + 0x38) = uv1;
+    P64(o + 0x30) = 0;
+    P64(o + 0x40) = 0;
+}
+
+/* 0x001FAA60, 0x49C bytes. Resets player `p`'s combo counter (state at 0x00732640) and builds its
+ * packets in both frames' buffers (+0x1D600 + p * 400): three frame parts and two digits. */
+void func_001FAA60(u8 p)
+{
+    u8 *s = g_00732640[p];
+    int j, i;
+
+    s[0xC] = 0;
+    *(u32 *)s = 0;
+    *(u32 *)(s + 4) = 0;
+    *(u32 *)(s + 8) = 0;
+    s[0xD] = 0;
+    s[0xE] = 0;
+    s[0xF] = 0;
+    s[0x10] = 1;
+    for (j = 0; j < 2; j++) {
+        u8 *b = (u8 *)PS2_PTR(g_00732500[j] + p * 400);
+
+        blank_sprite(b, 0x1D600, 0x3F22, 0xB081588, 0xC081668);
+        blank_sprite(b, 0x1D650, 0x3F22, 0xB081668, 0xC081728);
+        blank_sprite(b, 0x1D6A0, 0x3F22, 0xB081728, 0xC081808);
+        for (i = 0; i < 2; i++)
+            blank_sprite(b, 0x1D6F0 + i * 0x50, 0x3F24, 0xB081008, 0xC081088);
+    }
+}
+
+extern u8 g_007325F8[][0x2C];            /* per player: the message gauges' state */
+
+/* A quad's texture corners set (0x80C88 / 0x3080F08) and its vertices cleared, from `o`: four
+ * qwords from +8 (`n` 2: two, 4: four). */
+static void quad_reset(u8 *b, u32 o, int n)
+{
+    int i;
+
+    P64(o) = 0x80C88;
+    P64(o + (n == 4 ? 0x30 : 0x10)) = 0x3080F08;
+    for (i = 0; i < n; i++)
+        P64(o + 8 + i * 0x10) = 0;
+}
+
+/* 0x00263AD0, 0xF8 bytes. Resets player `p`'s second gauge set (state +4 / +0xC / +0x10 cleared,
+ * +0x16 = 4) in both frames' buffers (+0x1B7A0 + p * 0x1380). */
+void func_00263AD0(int p)
+{
+    u8 *s = g_007325F8[p];
+    int j, i;
+
+    *(u32 *)(s + 4) = 0;
+    *(u32 *)(s + 0xC) = 0;
+    *(u32 *)(s + 0x10) = 0;
+    s[0x15] = 0;
+    s[0x16] = 4;
+    for (j = 0; j < 2; j++) {
+        u8 *b = (u8 *)PS2_PTR(g_00732500[j] + p * 0x1380);
+
+        P64(0x1B7A0) = 0;
+        P64(0x1B7B0) = 0;
+        for (i = 0; i < 5; i++) {
+            quad_reset(b, 0x1B7E8 + i * 0x50, 2);
+            quad_reset(b, 0x1B998 + i * 0x50, 2);
+        }
+    }
+}
+
+/* 0x00264840, 0x174 bytes. Resets player `p`'s message gauges (state +0 / +8 / +0x14 / +0x17)
+ * in both frames' buffers: their quads and marks cleared, then the second set (0x00263AD0). */
+void func_00264840(int p)
+{
+    u8 *s = g_007325F8[p];
+    int j, i;
+
+    s[0x14] = 0;
+    *(u32 *)s = 0;
+    *(u32 *)(s + 8) = 0;
+    s[0x17] = 0;
+    for (j = 0; j < 2; j++) {
+        u8 *b = (u8 *)PS2_PTR(g_00732500[j] + p * 0x1380);
+
+        P64(0x1AF30) = 0;
+        P64(0x1AF40) = 0;
+        for (i = 0; i < 5; i++) {
+            quad_reset(b, 0x1AF78 + i * 0x70, 4);
+            quad_reset(b, 0x1B1A8 + i * 0xE0, 4);
+            quad_reset(b, 0x1B218 + i * 0xE0, 4);
+            P64(0x1B610 + i * 0x50) = 0;
+            P64(0x1B620 + i * 0x50) = 0;
+        }
+    }
+    func_00263AD0(p);
+}
