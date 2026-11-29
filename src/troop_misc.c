@@ -54,6 +54,16 @@ u8 func_001F0520(u8 *u)
     return func_00348D20(u);
 }
 
+/* 0x001F0540, 0x28 bytes. The motion pack of player `p`'s side (0xF, 0x10). */
+u32 func_001F0540(u32 p)
+{
+    if (p == 0)
+        return 0xF;
+    if (p == 1)
+        return 0x10;
+    return 0;                            /* (the original returns whatever v0 held) */
+}
+
 /* 0x001F0570, 0x34 bytes. */
 int func_001F0570(u32 k)
 {
@@ -496,7 +506,6 @@ void func_0025A550(int *d);
 void func_001023B0(void (*f)(void));
 int func_001F29E0(void);
 int func_001F24C0(void);
-float func_002E38D0(void);
 void func_002E3D90(u8 *p);
 
 /* 0x001F02F0, 0xE4 bytes. Whether troop `t` can attack its target. */
@@ -970,7 +979,7 @@ int func_001F2AF0(void)
 /* 0x001F2B70, 0x3C bytes. */
 float func_001F2B70(u8 *u)
 {
-    float a = func_002E38D0(), b = func_00209E00((float *)(u));
+    float a = func_002E38D0((float *)u), b = func_00209E00((float *)(u));
 
     return a < b ? a : b;    /* min.s */
 }
@@ -978,7 +987,7 @@ float func_001F2B70(u8 *u)
 /* 0x001F2BB0, 0x3C bytes. */
 float func_001F2BB0(u8 *u)
 {
-    float a = func_002E38D0(), b = func_0020A2F0(PS2_ADDR(u));
+    float a = func_002E38D0((float *)u), b = func_0020A2F0(PS2_ADDR(u));
 
     return a < b ? a : b;    /* min.s */
 }

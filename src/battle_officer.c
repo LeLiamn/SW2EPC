@@ -358,7 +358,6 @@ extern u8 g_00669D81[0x10];
 extern int g_00669F88[4];
 extern u8 *g_006AA59C[2];                /* the two sides' leading reinforcements */
 
-u32 func_001F0540(u8 side);
 void func_002075A0(u32 a, u8 *b, u8 *cell, int c);
 
 /* 0x001BA480, 0xAA0 bytes. Sets battle officer `b` up for record `o` with table record `t`

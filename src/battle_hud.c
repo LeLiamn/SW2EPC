@@ -667,8 +667,6 @@ extern u8 *g_005BBF1C;
 int func_003E2200(int k);
 u8 func_003E2EF0(int a);
 int func_003E5830(void);
-void func_003E5ED0(void);
-void func_003E63B0(void);
 int func_003E6940(void);
 
 /* 0x003E0A50, 0x88 bytes. Marks force func_003E1790's provinces on the map. */
@@ -956,6 +954,99 @@ void func_003E5DE0(void)
 {
     func_00102EC0((u8 *)g_0045D844);
     g_0045D844_SET(0);
+}
+
+extern u8 g_00693970[];                  /* the game state (units first, 0x88 bytes) */
+
+#define UNIT_ID(p) ((u32)(((u8 *)(p) - g_00693970) / 0x88))
+#define LEADER_ID(s) UNIT_ID(PS2_LOADP(u8 *, func_0033F110(s)))
+
+/* 0x003E5ED0, 0x4DC bytes. Fills the battle's opening officer list by the kind of battle
+ * (0x00362570; 2 or 4 for a defence by 0x0035F0C0): the enemy base's commander and/or the
+ * second side's leader, text kinds 0-0xF. */
+void func_003E5ED0(void)
+{
+    u32 ids[6];
+    u32 kind, text = 0, n = 0;
+    int k;
+
+    for (k = 0; k < 6; k++)
+        ids[k] = 0x1AD;
+    kind = func_00362570();
+    if (func_0036D2E0() == 0 && func_0035F440() != 0)
+        kind = func_0035F0C0() == 0 ? 2 : 4;
+    switch (kind) {
+    case 0:
+    case 1:
+        text = 0;
+        ids[0] = UNIT_ID(func_0034AA10(1, func_0035F200(1)));
+        n = 1;
+        break;
+    case 2:
+    case 3:
+        text = 1;
+        ids[0] = LEADER_ID(1);
+        ids[1] = UNIT_ID(func_0034AA10(1, func_0035F200(1)));
+        n = 2;
+        break;
+    case 4:
+    case 5:
+        text = 2;
+        ids[0] = LEADER_ID(1);
+        ids[1] = UNIT_ID(func_0034AA10(1, func_0035F200(1)));
+        n = 2;
+        break;
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+    case 15:
+        text = kind - 3;
+        ids[0] = LEADER_ID(1);
+        n = 1;
+        break;
+    case 16:
+        text = 0xD;
+        break;
+    case 17:
+        text = 0xE;
+        break;
+    case 18:
+        text = 0xF;
+        break;
+    }                                    /* (others: the original passes whatever s1 held) */
+    func_0018BB20(text, ids, (u8)n);
+}
+
+/* 0x003E63B0, 0x4E4 bytes. The same for the first side: its commander at the base of
+ * 0x0035F200(0), text kinds 0x10-0x1F. */
+void func_003E63B0(void)
+{
+    u32 ids[6];
+    u32 kind, text = 0, n = 0;
+    int k;
+
+    for (k = 0; k < 6; k++)
+        ids[k] = 0x1AD;
+    kind = func_00362570();
+    if (func_0036D2E0() == 0 && func_0035F440() != 0)
+        kind = func_0035F0C0() == 0 ? 2 : 4;
+    if (kind < 0x10) {
+        if (kind < 6)
+            text = 0x10 + kind / 2;
+        else
+            text = kind + 0xD;
+        ids[0] = UNIT_ID(func_0034AA10(0, func_0035F200(0)));
+        n = 1;
+    } else if (kind < 0x13) {
+        text = kind + 0xD;
+    }                                    /* (others: the original passes whatever s1 held) */
+    func_0018BB20(text, ids, (u8)n);
 }
 
 /* 0x003E68A0, 0x24 bytes, matching. */
@@ -1909,6 +2000,146 @@ void func_003E7430(void)
     g_0045D2C0_SET(g_007BF8C0);
     func_001CAF50(g_007BF7A0);
     g_0045D2C0_SET(keep);
+}
+
+#ifdef SW2E_PC
+extern ps2ptr g_0045D670_a;              /* (small data) the camera before the battle's */
+#else
+extern u8 *g_0045D670;
+#define g_0045D670_a (*(ps2ptr *)&g_0045D670)
+#endif
+extern u8 g_007A1C30[];                  /* the battle camera */
+extern float g_00442EA0[][4];            /* per stage look: the view direction */
+extern float g_00443290[][4];            /* per stage look: the eye */
+extern float g_00443530[][3];            /* per stage look: +0 the view distance */
+extern float g_00443630[][2];            /* per stage look: two values (+0x200 / +0x204) */
+
+/* The stage's look (settings +0x74; game mode 2: one of five by the turn). */
+#define STAGE_LOOK (*(int *)(g_00669D60 + 0x58) == 2                                           \
+                    ? *(int *)(g_00669D60 + 0x74 + *(int *)(g_00669D60 + 0x238) % 5 * 4)    \
+                    : *(int *)(g_00669D60 + 0x74))
+
+/* 0x002EBE40, 0x254 bytes. Makes the battle camera at 0x007A1C30 current (keeping the old one
+ * in g_0045D670) and sets it up from the stage's look: eye (+0x1D0), target = eye + direction
+ * times distance (+0x1C0), near / far 3000 / 1000000 (+0x210 / +0x214) and +0x200 / +0x204. */
+void func_002EBE40(void)
+{
+    float *c = (float *)g_007A1C30;
+    float d;
+    int i;
+
+    g_0045D670_a = g_0045D2C0_a;
+    func_0017A920(g_007A1C30);
+    c[0x200 / 4] = g_00443630[STAGE_LOOK][0];
+    c[0x204 / 4] = g_00443630[STAGE_LOOK][1];
+    g_0045D2C0_SET(g_007A1C30);
+    for (i = 0; i < 4; i++)
+        c[0x1D0 / 4 + i] = g_00443290[STAGE_LOOK][i];
+    d = g_00443530[STAGE_LOOK][0];
+    for (i = 0; i < 4; i++)                  /* (VU0: vmulbc.x then vadd) */
+        c[0x1C0 / 4 + i] = c[0x1D0 / 4 + i] + g_00442EA0[STAGE_LOOK][i] * d;
+    c[0x210 / 4] = 3000.0f;
+    c[0x214 / 4] = 1000000.0f;
+}
+
+float vu0_angle(float x, float z);       /* VU0 micro subroutine 0x30 (atan2?) */
+float sqrtf(float x);
+
+/* 0x002EBD80, 0xB8 bytes. Sets view `v` (0x30-byte record): direction (+0), distance (+0x20),
+ * three values cleared (+0x34, +0x3C, +0x44) and its pitch (+0x28): the angle of the horizontal
+ * distance from the scratchpad point (0x700000C0) back along the direction, against the height
+ * of the direction times the distance. (VU0 vf31.x is taken as 1.) */
+void func_002EBD80(float distance, u8 *v, const void *direction)
+{
+    const float *d = (const float *)direction;
+    float *p = (float *)PS2_PTR(0x700000C0);
+    float x, z, h;
+    int i;
+
+    *(u32 *)(v + 0x34) = 0;
+    *(u32 *)(v + 0x3C) = 0;
+    *(u32 *)(v + 0x44) = 0;
+    for (i = 0; i < 4; i++)
+        ((float *)v)[i] = d[i];
+    *(float *)(v + 0x20) = distance;
+    h = d[1] * distance;
+    if (h < 0.0f)
+        h = -h;
+    x = p[0] - d[0] * distance;
+    z = p[2] - d[2] * distance;
+    *(float *)(v + 0x28) = vu0_angle(sqrtf(x * x + z * z), h);
+}
+
+extern u32 g_007A1BA8;                   /* the camera move's frames */
+extern int g_007A1C28;                   /* move at the given speed (no turn time) */
+
+/* The pitch of view direction `d` at `distance` from the scratchpad point (see 0x002EBD80). */
+static float view_pitch(const float *d, float distance)
+{
+    float *p = (float *)PS2_PTR(0x700000C0);
+    float x = p[0] - d[0] * distance, z = p[2] - d[2] * distance, h = d[1] * distance;
+
+    if (h < 0.0f)
+        h = -h;
+    return vu0_angle(sqrtf(x * x + z * z), h);
+}
+
+/* 0x002EBAA0, 0x2E0 bytes. Starts moving view `v` to `direction` (+0x10) at `distance` (+0x24):
+ * its pitch (+0x2C), the turn from the current direction (+0x30, -pi..pi) and the frames
+ * (+0x38, +0x40, +0x48): `frames`, more for a turn beyond a quarter (frames * turn / (pi / 2)),
+ * unless g_007A1C28. */
+void func_002EBAA0(float distance, u8 *v, const void *direction, u32 frames)
+{
+    const float *d = (const float *)direction;
+    float *f = (float *)v, a;
+    u32 n, t;
+    int i;
+
+    for (i = 0; i < 4; i++)
+        f[4 + i] = d[i];
+    f[9] = distance;
+    f[0xB] = view_pitch(d, distance);
+    a = vu0_angle(d[0], d[2]) - vu0_angle(f[0], f[2]);
+    if (a > 3.1415927f)
+        a -= 6.2831855f;
+    else if (a < -3.1415927f)
+        a += 6.2831855f;
+    f[0xC] = a;
+    n = (u32)((float)frames * (a < 0.0f ? -a : a) * 2.0f / 3.1415927f);
+    t = frames < n ? n : frames;
+    if (g_007A1C28 == 0) {
+        *(u32 *)(v + 0x38) = t;
+        *(u32 *)(v + 0x48) = t;
+        g_007A1BA8 = t;
+    } else {
+        *(u32 *)(v + 0x38) = frames;
+        *(u32 *)(v + 0x48) = frames;
+    }
+    *(u32 *)(v + 0x40) = t;
+}
+
+/* 0x002EC0A0, 0x20 bytes. Builds the battle camera's matrices. */
+void func_002EC0A0(void)
+{
+    func_0017AC50(g_007A1C30);
+}
+
+extern u32 g_007A1BF8, g_007A1C00;       /* view 0x007A1BC0 +0x38 / +0x40: the move's frames */
+
+/* 0x002EC0C0, 0x8C bytes. Chooses how view `v` moves: a turn of a quarter at most (+0x30, in
+ * double precision against pi / 4) takes the turn's frames (g_007A1C28 cleared), else mode `m`;
+ * the move's frames follow. */
+void func_002EC0C0(u8 *v, int m)
+{
+    float a = *(float *)(v + 0x30);
+
+    if ((double)(a < 0.0f ? -a : a) <= 0.7853981852531433) {
+        g_007A1C28 = 0;
+        g_007A1BF8 = g_007A1C00;
+    } else {
+        g_007A1C28 = m;
+    }
+    g_007A1BA8 = g_007A1BF8;
 }
 
 /* 0x003E7470, 0x40 bytes, matching. */

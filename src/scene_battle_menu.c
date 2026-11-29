@@ -217,7 +217,6 @@ void func_00230090(void);
 void func_0028F860(u8 *frame);
 void func_002EBE40(void);
 void func_002EBD80(float distance, u8 *camera, const void *direction);
-void func_002EBAA0(float distance, u8 *camera, const void *direction, int frames);
 
 int func_0017DDA0(void);
 void func_00230160(void);

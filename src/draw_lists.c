@@ -39,7 +39,6 @@ void func_001CA150(int a);
 void func_001CA2F0(int a);
 void func_001CA410(int a);
 void func_001CA620(void);
-u32 func_00100FE0(void);
 u32 *func_001CCC00(u32 *p);
 u32 *func_001CC580(u32 *p, u8 *a, u8 *b, u8 *c);
 

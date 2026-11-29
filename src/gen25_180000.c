@@ -734,7 +734,6 @@ extern int g_0045D838;   /* (small data) */
 #define g_70000D6C (*(int *)PS2_PTR(0x70000D6C))   /* (scratchpad) */
 
 int func_00100FB0();
-void *func_00100FC0();
 int func_00100FE0();
 int func_00114890();
 int func_0011B758();
@@ -982,7 +981,6 @@ void func_001EDFB0(u8 *param_1, int param_2);
 int func_001EE150(int param_1);
 int func_001EF6B0(u8 *param_1, u8 *param_2, int param_3, int param_4);
 int func_001EFD50(u8 *param_1, u8 *param_2);
-void func_001F0540(void);
 void func_001F9AC0(int param_1, int param_2, int param_3, int param_4);
 void func_001FBED0(void);
 void func_001FC800(void);
@@ -1184,7 +1182,6 @@ void func_002DCF00(u8 *param_1);
 int func_002DF700(int param_1, int param_2);
 int func_002DF770(float param_1, u8 *param_2);
 void func_002E05C0(int param_1, int param_2, int param_3);
-float func_002E38D0(u8 *param_1);
 void func_002E41F0(int param_1, u8 *param_2);
 void func_002E5810(void);
 int func_002E59C0(u32 *param_1);

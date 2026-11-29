@@ -1827,7 +1827,6 @@ void func_0014FF60(u8 *cam)
     dma_put(0x10000000, 0, 0, 0x1500000C);
 }
 
-u32 func_00100FE0(void);
 
 /* Sends three GS register writes: TEST_1 `test`, ALPHA_1 = 0x44, ZBUF_1 (the game's Z buffer). */
 static inline void gs_test_alpha_zbuf(u64 test)

@@ -56,7 +56,6 @@ extern u8 g_005BC2A0[0x40][4];
 
 void func_0018A290(u8 *c, u8 a, int b);
 void func_0022F510(void);
-void func_00183A40(int a);
 void func_0018AF30(void);
 
 /* 0x00180880, 0x140 bytes. A troop faces like its leader's unit (when the leader is down). */
@@ -226,6 +225,91 @@ int func_001839D0(void)
     return s;
 }
 
+extern u8 g_006A1D58[][0x68];            /* the soldier groups */
+extern int g_005BD734;                   /* frames to the next strength step */
+extern int g_005BD738;                   /* the sides' shares are to be counted again */
+
+#define GRP_LEADER(g) PS2_LOADP(u8 *, (g))
+#define GRP_STRENGTH(g) (*(int *)((g) + 0x48))
+#define GRP_FLAGS(g) (*(u32 *)((g) + 0x64))
+#define SIDE_SHARE(k) (*(int *)(g_00669D60 + 0x218 + (k) * 4))
+
+/* 0x00183A40, 0x3A0 bytes. Every 300 frames, the living groups of sides 1 and 2 (not flags
+ * 0x1180) grow by 1 (1000 at most); then the sides' shares (settings +0x218, per thousand of all
+ * the counted groups' strength) are counted again: fixed 100 / 450 / 450 with battle flag 4,
+ * 200 / 800 with flag 8. */
+void func_00183A40(void)
+{
+    int sums[3];
+    int total, v;
+    u32 k;
+
+    if (g_005BD734 != 0 && --g_005BD734 == 0) {
+        for (k = 0; k < 0x47; k++) {
+            u8 *g = g_006A1D58[k];
+            u8 *l;
+            u32 f;
+
+            if ((GRP_FLAGS(g) & 1) == 0)
+                continue;
+            l = GRP_LEADER(g);
+            f = *(u32 *)(l + 0x80);
+            if ((f & 1) != 0 && (f & 0x8C40002) == 0 && (f & 0x1180) == 0 && l[0x79] != 0) {
+                v = GRP_STRENGTH(g) + 1;
+                if (v > 1000)
+                    v = 1000;
+                GRP_STRENGTH(g) = v < 2 ? 1 : v;
+            }
+        }
+        g_005BD738 = 1;
+        g_005BD734 = 300;
+    }
+    if (g_005BD738 == 0)
+        return;
+    sums[0] = 0;
+    sums[1] = 0;
+    sums[2] = 0;
+    total = 0;
+    for (k = 0; k < 0x47; k++) {
+        u8 *g = g_006A1D58[k];
+        u8 *l;
+        u32 f;
+
+        if ((GRP_FLAGS(g) & 1) == 0)
+            continue;
+        l = GRP_LEADER(g);
+        f = *(u32 *)(l + 0x80);
+        if ((f & 0x40002) == 0 && (f & 0xC01180) == 0) {
+            total += GRP_STRENGTH(g);
+            sums[l[0x79]] += GRP_STRENGTH(g);
+        }
+    }
+    if ((GAME_FLAGS & 4) != 0) {
+        SIDE_SHARE(0) = 100;
+        SIDE_SHARE(2) = 0x1C2;
+        SIDE_SHARE(1) = 0x1C2;
+    } else if ((GAME_FLAGS & 8) != 0) {
+        SIDE_SHARE(0) = 200;
+        SIDE_SHARE(1) = 800;
+    } else {
+        for (k = 0; k < 2; k++) {
+            if (g_00669D60[0x248 + k] != 0)
+                continue;
+#ifdef SW2E_PC
+            if (total == 0)              /* (MIPS divides by 0 without a trap) */
+                continue;
+#endif
+            v = sums[k] * 1000 / total;
+            if (v > 1000)
+                v = 1000;
+            if (v < 2)
+                v = 1;
+            SIDE_SHARE(k) = v;
+        }
+    }                                    /* (the original also copies the shares into a dead local) */
+    g_005BD738 = 0;
+}
+
 /* 0x00183DE0, 0x84 bytes. The battle frame's script and end steps. */
 void func_00183DE0(void)
 {
@@ -234,7 +318,7 @@ void func_00183DE0(void)
             func_00186050();
             func_001833C0(0);
             func_0018BDE0();
-            func_00183A40(0);
+            func_00183A40();
         } else {
             func_0018BDE0();
         }
@@ -258,7 +342,6 @@ void func_00183E70(u8 *o)
 }
 
 extern u32 g_006AA578;                   /* the next free battle officer */
-extern int g_005BD738;
 
 void func_001823A0(u8 *o);
 void func_002A69D0(int k);
@@ -433,8 +516,39 @@ void func_00185300(void)
         func_001835E0();
         func_00184550();
         g_005BD738 = 1;
-        func_00183A40(0);
+        func_00183A40();
     }
     func_003E5610();
     func_00184980();
+}
+
+/* 0x00184300, 0x10C bytes. Chooses what stays loaded for the battle (`how` 3: 0x00183FF0
+ * alone): the keep lists cleared, both players' officers (the second's with its flags 0x30),
+ * the troops (2: 0x00184100, else 0x00184270 or the Empire's 0x0032FC80), the players' motion
+ * packs, then the list is applied. */
+void func_00184300(int how)
+{
+    u8 *u;
+    u32 k;
+
+    if (how == 3) {
+        func_00183FF0();
+        return;
+    }
+    func_00279240();
+    u = func_0035DCD0(0);
+    func_00279450(((u8 *)PS2_PTR(*(u32 *)(u + 8)))[7], 2);
+    if ((GAME_FLAGS & 2) != 0) {
+        u = func_0035DCD0(1);
+        func_00279450(((u8 *)PS2_PTR(*(u32 *)(u + 8)))[7], *(u32 *)(u + 0x80) & 0x30);
+    }
+    if (how == 2)
+        func_00184100();
+    else if (func_0032E7B0() != 0)
+        func_0032FC80();
+    else
+        func_00184270();
+    for (k = 0; k < 2; k++)
+        func_00279620(func_001F0540(k));
+    func_002798B0(GAME_FLAGS & 2);
 }

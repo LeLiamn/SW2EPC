@@ -401,6 +401,81 @@ void func_0017A740(float sx, float sy, float kx, float ky, float cx, float cy, f
     m[13] = cy;
 }
 
+float sqrtf(float x);
+float sinf(float x);
+float cosf(float x);
+
+/* 3-vector helpers of the camera code (VU0 macro code in the original). */
+static void v_cross(float *o, const float *a, const float *b)
+{
+    float x = a[1] * b[2] - a[2] * b[1], y = a[2] * b[0] - a[0] * b[2], z = a[0] * b[1] - a[1] * b[0];
+
+    o[0] = x;
+    o[1] = y;
+    o[2] = z;
+    o[3] = 0.0f;
+}
+
+static void v_normalize(float *o, const float *a)
+{
+    float q = 1.0f / sqrtf(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+
+    o[0] = a[0] * q;
+    o[1] = a[1] * q;
+    o[2] = a[2] * q;
+    o[3] = 0.0f;
+}
+
+/* out = a x b (4x4, row vectors). */
+static void m_mul(float *out, const float *a, const float *b)
+{
+    float t[16];
+    int i, k;
+
+    for (i = 0; i < 4; i++)
+        for (k = 0; k < 4; k++)
+            t[i * 4 + k] = a[i * 4] * b[k] + a[i * 4 + 1] * b[4 + k] + a[i * 4 + 2] * b[8 + k]
+                           + a[i * 4 + 3] * b[12 + k];
+    for (i = 0; i < 16; i++)
+        out[i] = t[i];
+}
+
+/* 0x0017A7B0, 0x170 bytes. The camera (look-at) matrix `m`: eye `p`, forward `zd`, up `yd`
+ * (the layout of Sony's VU0 library camera matrix: axes x = up x forward, z = forward,
+ * y = z x x, placed at the eye, then inverted). */
+void func_0017A7B0(float *m, const float *p, const float *zd, const float *yd)
+{
+    float xd[4];
+    int i;
+
+    identity(m);
+    v_cross(xd, yd, zd);
+    v_normalize(m, xd);
+    v_normalize(m + 8, zd);
+    v_cross(m + 4, m + 8, m);
+    m[12] = p[0];
+    m[13] = p[1];
+    m[14] = p[2];
+    /* inverse of an orthonormal placement: transposed axes, translation -(p . axis) */
+    {
+        float r[12], q[3];
+
+        for (i = 0; i < 12; i++)
+            r[i] = m[i];
+        q[0] = m[12];
+        q[1] = m[13];
+        q[2] = m[14];
+        for (i = 0; i < 3; i++) {
+            m[i * 4] = r[i];
+            m[i * 4 + 1] = r[4 + i];
+            m[i * 4 + 2] = r[8 + i];
+            m[i * 4 + 3] = 0.0f;
+            m[12 + i] = -(q[0] * r[i * 4] + q[1] * r[i * 4 + 1] + q[2] * r[i * 4 + 2]);
+        }
+        m[15] = 1.0f;
+    }
+}
+
 /* 0x0017A920, 0x158 bytes. A camera object's defaults: eye 100 behind the origin, the screen
  * centre 2048 x 2048, a 15-degree view angle with its distance for a 224 view height, depth
  * from 64 to 50000, far clip 10000 (4500 with flag 4, just cleared). */
@@ -437,4 +512,61 @@ void func_0017A920(u8 *c)
         F32(c, 0x23C) = 4500.0f;
     else
         F32(c, 0x23C) = 10000.0f;
+}
+
+extern float g_00424D00[4];              /* the world's up direction */
+extern u8 g_00669D60[];                  /* the settings */
+
+/* A turn of matrix `m`'s rows about the Z axis (VU0 micro subroutine 0x80, assumed). */
+static void rot_z(float *m, float a)
+{
+    float c = cosf(a), s = sinf(a);
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        float x = m[i * 4], y = m[i * 4 + 1];
+
+        m[i * 4] = x * c - y * s;
+        m[i * 4 + 1] = x * s + y * c;
+    }
+}
+
+/* 0x0017AC50, 0x348 bytes. Builds camera `c`'s matrices: forward (+0x1E0) from the eye
+ * (+0x1C0) to the target (+0x1D0), the view matrix (+0, rolled by +0x220), the view distance
+ * (+0x228) for the view angle (+0x224) and height (+0x22C), the perspective (+0x40) and screen
+ * (+0x80) matrices, then view x perspective (+0xC0), x screen (+0x100), and two more views for
+ * the clip tests (+0x140 / +0x180, near ranges by the players' layout). */
+void func_0017AC50(u8 *c)
+{
+    float *f = (float *)c, d[4], up[4];
+
+    d[0] = F32(c, 0x1D0) - F32(c, 0x1C0);
+    d[1] = F32(c, 0x1D4) - F32(c, 0x1C4);
+    d[2] = F32(c, 0x1D8) - F32(c, 0x1C8);
+    d[3] = 0.0f;
+    v_normalize(f + 0x1E0 / 4, d);
+    up[0] = -g_00424D00[0];
+    up[1] = -g_00424D00[1];
+    up[2] = -g_00424D00[2];
+    up[3] = -g_00424D00[3];
+    func_0017A7B0(f, f + 0x1C0 / 4, d, up);
+    F32(c, 0x228) = F32(c, 0x22C) / func_00136D70(F32(c, 0x224) * 0.5f);
+    rot_z(f, F32(c, 0x220));
+    func_0017A6C0(F32(c, 0x218), F32(c, 0x21C), F32(c, 0x228), F32(c, 0x210), F32(c, 0x214),
+                  f + 0x40 / 4);
+    func_0017A740(F32(c, 0x218), F32(c, 0x21C), F32(c, 0x208), F32(c, 0x20C), F32(c, 0x200),
+                  F32(c, 0x204), 0.0f, 65535.96f, f + 0x80 / 4);
+    if ((*(u32 *)(g_00669D60 + 0x200) & 2) == 0 || (*(u32 *)(g_00669D60 + 0x200) & 0x100000) != 0) {
+        func_0017A6C0(415.0f, 400.0f, F32(c, 0x228), 32.0f, 10000.0f, f + 0x140 / 4);
+        func_0017A6C0(F32(c, 0x218), F32(c, 0x21C), F32(c, 0x228), F32(c, 0x210), F32(c, 0x214),
+                      f + 0x180 / 4);
+    } else {
+        func_0017A6C0(415.0f, 300.0f, F32(c, 0x228), 64.0f, 4500.0f, f + 0x140 / 4);
+        func_0017A6C0(F32(c, 0x218), F32(c, 0x21C), F32(c, 0x228), F32(c, 0x210), 4200.0f,
+                      f + 0x180 / 4);
+    }
+    m_mul(f + 0xC0 / 4, f, f + 0x40 / 4);
+    m_mul(f + 0x100 / 4, f + 0xC0 / 4, f + 0x80 / 4);
+    m_mul(f + 0x140 / 4, f, f + 0x140 / 4);
+    m_mul(f + 0x180 / 4, f, f + 0x180 / 4);
 }

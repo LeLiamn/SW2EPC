@@ -196,7 +196,6 @@ extern int g_0045D838;   /* (small data) */
 int func_001204B0();
 int func_001207E0();
 int func_00174A40(float r, u8 *a, u8 *b);
-int func_0017AC50();
 int func_001C6010();
 int func_001C66C0();
 int func_001C7560();
@@ -3903,7 +3902,7 @@ void func_002DF6C0(void)
 void func_002E6570(void)
 {
     func_002E6280(g_007A05A0);
-    func_0017AC50(*(u32 *)g_007A05AC);
+    func_0017AC50((u8 *)PS2_PTR(*(u32 *)g_007A05AC));
     g_0045D470 = 2;
     func_001938B0(4, (float *)PS2_PTR(*(u32 *)g_007A05AC));
     g_0045D620 = g_0045D2C0;

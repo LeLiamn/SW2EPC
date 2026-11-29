@@ -1309,8 +1309,6 @@ void func_00285010(void)
 extern char g_007B4E60[], g_007B5062[];   /* text buffers */
 extern const char g_004405F0[];
 u32 func_003F55E0(void);
-int func_003F55F0(void);
-int func_003F5600(void);
 extern u8 g_006A1D58[][0x68];             /* the soldier groups */
 
 /* 0x00285020, 0x564 bytes. Page 15 (a mission?): the window, the group's name in messages 0-3,

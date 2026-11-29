@@ -75,9 +75,6 @@ extern u32 g_70000B98;   /* (scratchpad) */
 extern u32 g_70000D60;   /* (scratchpad) */
 
 int func_0017AA80();
-int func_0017AC50();
-int func_00183A40();
-int func_00184300();
 int func_00191570();
 int func_00191830();
 int func_00191DE0();
@@ -1267,7 +1264,7 @@ void func_001D75D0(void)
     int iVar1;
 
     iVar1 = *(int *)g_0045D3E0 * 0x240 + 0x730570;
-    func_0017AC50(iVar1);
+    func_0017AC50((u8 *)PS2_PTR(iVar1));
     g_0045D470 = 2;
     if (*(u32 *)g_0073C790 == 0xB6) {
         func_001938B0(1, (float *)PS2_PTR(iVar1));

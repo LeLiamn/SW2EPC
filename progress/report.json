@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 210256,
-    "non_matching": 1812544
+    "non_matching": 1820848
   },
   "data": {
     "total": 2155890688,
@@ -189,27 +189,27 @@
         },
         {
           "name": "SceneTitle.c",
-          "description": "Estimated range 0x268448-0x27BF40; 128 function(s) decompiled",
+          "description": "Estimated range 0x268448-0x27BF40; 129 function(s) decompiled",
           "code": {
             "total": 80632,
             "matching": 608,
-            "non_matching": 37972
+            "non_matching": 38292
           },
           "decompiled_functions": {
-            "count": 128,
+            "count": 129,
             "matching": 11
           }
         },
         {
           "name": "SceneLoading.c",
-          "description": "Estimated range 0x2EBBF8-0x2F1798; 33 function(s) decompiled",
+          "description": "Estimated range 0x2EBBF8-0x2F1798; 37 function(s) decompiled",
           "code": {
             "total": 23456,
             "matching": 1200,
-            "non_matching": 12176
+            "non_matching": 13152
           },
           "decompiled_functions": {
-            "count": 33,
+            "count": 37,
             "matching": 11
           }
         },
@@ -363,14 +363,14 @@
         },
         {
           "name": "emp_sc.c",
-          "description": "Estimated range 0x3E5320-0x3E6768; 13 function(s) decompiled",
+          "description": "Estimated range 0x3E5320-0x3E6768; 15 function(s) decompiled",
           "code": {
             "total": 5192,
             "matching": 192,
-            "non_matching": 2208
+            "non_matching": 4720
           },
           "decompiled_functions": {
-            "count": 13,
+            "count": 15,
             "matching": 3
           }
         },
@@ -524,27 +524,27 @@
         },
         {
           "name": "StgTexture.c",
-          "description": "Estimated range 0x1EF238-0x201B40; 139 function(s) decompiled",
+          "description": "Estimated range 0x1EF238-0x201B40; 140 function(s) decompiled",
           "code": {
             "total": 76040,
             "matching": 1520,
-            "non_matching": 32300
+            "non_matching": 32348
           },
           "decompiled_functions": {
-            "count": 139,
+            "count": 140,
             "matching": 20
           }
         },
         {
           "name": "DistantView.c",
-          "description": "Estimated range 0x22A120-0x234490; 85 function(s) decompiled",
+          "description": "Estimated range 0x22A120-0x234490; 87 function(s) decompiled",
           "code": {
             "total": 41840,
             "matching": 992,
-            "non_matching": 25616
+            "non_matching": 26272
           },
           "decompiled_functions": {
-            "count": 85,
+            "count": 87,
             "matching": 15
           }
         },
@@ -602,14 +602,14 @@
         },
         {
           "name": "RelayCamera.c",
-          "description": "Estimated range 0x2DE550-0x2EBBF8; 37 function(s) decompiled",
+          "description": "Estimated range 0x2DE550-0x2EBBF8; 39 function(s) decompiled",
           "code": {
             "total": 54952,
             "matching": 96,
-            "non_matching": 4768
+            "non_matching": 6144
           },
           "decompiled_functions": {
-            "count": 37,
+            "count": 39,
             "matching": 1
           }
         },
@@ -659,14 +659,14 @@
         },
         {
           "name": "MotionManager.c",
-          "description": "Estimated range 0x1748E8-0x1814A8; 58 function(s) decompiled",
+          "description": "Estimated range 0x1748E8-0x1814A8; 60 function(s) decompiled",
           "code": {
             "total": 52160,
             "matching": 1152,
-            "non_matching": 9028
+            "non_matching": 10244
           },
           "decompiled_functions": {
-            "count": 58,
+            "count": 60,
             "matching": 10
           }
         },
@@ -755,14 +755,14 @@
         },
         {
           "name": "sc_ctrl.c",
-          "description": "Estimated range 0x1814A8-0x1890D0; 92 function(s) decompiled",
+          "description": "Estimated range 0x1814A8-0x1890D0; 94 function(s) decompiled",
           "code": {
             "total": 31784,
             "matching": 2144,
-            "non_matching": 21132
+            "non_matching": 22332
           },
           "decompiled_functions": {
-            "count": 92,
+            "count": 94,
             "matching": 22
           }
         },

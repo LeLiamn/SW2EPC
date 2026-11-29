@@ -25,8 +25,24 @@ extern u8 g_0076F790[0x30];
 extern u8 g_0043FDB0[][0x10];
 extern u16 g_0045CE30[3];                /* (small data) the weapon model kinds */
 
-void func_00279240(void);
 void func_002A7CE0(void);
+
+/* 0x00279240, 0x138 bytes. Clears the keep lists (all free), then 0x001BC540. */
+void func_00279240(void)
+{
+    int i;
+
+    func_00118850(g_0076F650, 0x13B);
+    for (i = 0; i < 0x40; i++)
+        g_0076F650[i] = 0xFF;
+    for (i = 0; i < 0x6A; i++)
+        g_0076F690[i] = 0xFF;
+    for (i = 0; i < 0x8D; i++)
+        g_0076F6FA[i] = 0xFF;
+    for (i = 0; i < 4; i++)
+        g_0076F787[i] = 0xFF;
+    func_001BC540();
+}
 
 /* 0x00279380, 0xC8 bytes. Keeps unit `k` loaded (`how` 0: kept, 1: kept and forced). */
 int func_00279380(u32 k, int how)
