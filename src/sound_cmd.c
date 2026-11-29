@@ -29,7 +29,7 @@ typedef struct {
     u8 b;                    /* +1 (func_00117A90) */
     u8 a;                    /* +2 (func_00117A40) */
     u8 volume;               /* +3 (0-0x7F) */
-    u32 *sound[15];          /* +4 each sound's (size, offset) record */
+    SW2E_PFIELD(u32 *) sound[15]; /* +4 each sound's (size, offset) record */
 } Channel;
 
 extern Channel g_00562E80[16];
@@ -185,7 +185,7 @@ void func_00117620(int volume)
  * channel's volume. */
 void func_00117650(u32 channel, u32 slot)
 {
-    u32 *sound = g_00562E80[channel].sound[slot];
+    u32 *sound = SW2E_PGET(u32 *, g_00562E80[channel].sound[slot]);
 
     if (sound != 0 && func_001101B8(1, g_0045D270 + sound[1], channel, slot, sound[0]) >= 0) {
         u32 volume = g_0045D224 * 0x7F / 0x3FFF;
@@ -287,8 +287,8 @@ void func_00117AE0(int channel, int slot)
 {
     Channel *c = &g_00562E80[channel];
 
-    if (c->sound[slot] != 0) {
-        c->sound[slot] = 0;
+    if (SW2E_PGET(u32 *, c->sound[slot]) != 0) {
+        SW2E_PSET(c->sound[slot], 0);
         c->count--;
     }
 }
@@ -303,8 +303,8 @@ int func_00117B20(int channel, u32 *sound)
         return 15;
     c->count++;
     for (i = 0; i < 15; i++) {
-        if (c->sound[i] == 0) {
-            c->sound[i] = sound;
+        if (SW2E_PGET(u32 *, c->sound[i]) == 0) {
+            SW2E_PSET(c->sound[i], sound);
             return i;
         }
     }
@@ -336,7 +336,7 @@ void func_00117BD0(void)
         func_00117A40(i, 0);
         func_001178E0(i, 0x7F);
         for (j = 0; j < 15; j++)
-            c->sound[j] = 0;
+            SW2E_PSET(c->sound[j], 0);
     }
     func_00117220(1);
 }

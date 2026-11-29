@@ -43,9 +43,9 @@ extern u8 g_005B5060[0x6A][0xD0];        /* the weapon kinds' motion records */
 extern u8 g_005B5040[0x20];              /* the face motion's state */
 /* An opened motion pack (func_0017C320). */
 typedef struct {
-    u32 *pack;
+    SW2E_PFIELD(u32 *) pack;
     u32 count;
-    u8 *states;              /* +8: 0x20 bytes per motion */
+    SW2E_PFIELD(u8 *) states; /* +8: 0x20 bytes per motion */
     u32 flags;
 } MotionPack;
 
@@ -95,8 +95,8 @@ void func_0017C5C0(void)
     {
         MotionPack *p = &g_005BA680;
 
-        func_00102EC0((unsigned char *)(p->pack));
-        func_00102EC0(p->states);
+        func_00102EC0((unsigned char *)(SW2E_PGET(u32 *, p->pack)));
+        func_00102EC0(SW2E_PGET(u8 *, p->states));
     }
     func_00147980((unsigned int *)(g_005B5040));
 }

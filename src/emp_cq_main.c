@@ -5513,7 +5513,7 @@ typedef struct {
     int unknown_224;         /* +0x224 */
     int unknown_228;         /* +0x228 */
     int unknown_22C;
-    CmdRecord *rec;          /* +0x230 */
+    SW2E_PFIELD(CmdRecord *) rec; /* +0x230 */
 } CmdMenu;
 
 extern CmdRecord g_007B5270;
@@ -5603,8 +5603,8 @@ void func_0031D830(CmdMenu *m)
         for (j = m->count[k]; j < 10; j++)
             m->grid[k][j] = 100;
     }
-    m->rec = func_0031D680();
-    func_00315510(m->rec, func_00327D50());
+    SW2E_PSET(m->rec, func_0031D680());
+    func_00315510(SW2E_PGET(CmdRecord *, m->rec), func_00327D50());
 }
 
 /* 0x0031DA90, 0x1C bytes, matching. */

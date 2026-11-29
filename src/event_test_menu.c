@@ -30,7 +30,7 @@ typedef struct {
     u8 alpha;
     u8 flags;
     u8 pad[2];
-    u8 *anim;
+    SW2E_PFIELD(u8 *) anim;
 } Slide;
 
 extern Slide g_007BAEF0, g_007BAED0;
@@ -110,7 +110,7 @@ void func_003B0AC0(int o)
 }
 
 /* The x of line `i` of a sliding list (lines slide in one after another). */
-#define LINE_X(sl, i) ((sl).x - (sl).w * ((i) - ((sl).anim[0x13] - 10)) / 10)
+#define LINE_X(sl, i) ((sl).x - (sl).w * ((i) - (SW2E_PGET(u8 *, (sl).anim)[0x13] - 10)) / 10)
 
 /* 0x003B0C70, 0x124 bytes. Draws officer line `i`. */
 void func_003B0C70(int o, int i)
@@ -133,7 +133,7 @@ static void slide_step(Slide *w, u8 *anim)
 {
     int b;
 
-    w->anim = anim;
+    SW2E_PSET(w->anim, anim);
     b = func_001AE550(w->speed, anim, (short int *)(w), &w->alpha, 0);
     w->flags = (w->flags & 0xFE) | (b & 1);
     if (b & 1) {
@@ -141,9 +141,9 @@ static void slide_step(Slide *w, u8 *anim)
 
         if (t < 0x1C) {
             w->flags &= 0xFE;
-            w->anim[0x13] = t;
+            SW2E_PGET(u8 *, w->anim)[0x13] = t;
         } else {
-            w->anim[0x13] = 0x1C;
+            SW2E_PGET(u8 *, w->anim)[0x13] = 0x1C;
         }
     }
 }

@@ -39,7 +39,7 @@ void func_0024F850(u32 k);
 
 /* A ground height query (func_001F2BF0). */
 typedef struct {
-    u32 *pos;
+    SW2E_PFIELD(u32 *) pos;
     u32 unknown_04[3];
     float ground;            /* +0x10 the ground height found */
     u32 unknown_14[11];
@@ -53,7 +53,7 @@ void func_0024E3C0(u32 v, int kind, u32 *pos)
     u8 out[16];
     u8 *it;
 
-    q.pos = p;
+    SW2E_PSET(q.pos, p);
     p[0] = pos[0];
     p[1] = pos[1];
     p[2] = pos[2];
@@ -365,7 +365,7 @@ void func_0024D070(int kind, u32 *pos)
 
     if (func_0024BC60(kind) != 0 || (*(u32 *)(g_00669D60 + 0x200) & 0x4000010) != 0)
         return;
-    q.pos = p;
+    SW2E_PSET(q.pos, p);
     p[0] = pos[0];
     p[1] = pos[1];
     p[2] = pos[2];

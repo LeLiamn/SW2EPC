@@ -1261,7 +1261,7 @@ int func_003E2130(u8 *u, u8 *w)
         return 0;
     func_003B0340(UNIT_OFF(u));
     g = (u8 **)PS2_PTR(func_003B0340(UNIT_OFF(w)));
-    if ((*(u32 *)(*g + 0x80) & 0x30) == 0 && func_0033BA60(g) == 0)
+    if ((*(u32 *)(PS2_LOADP(u8 *, g) + 0x80) & 0x30) == 0 && func_0033BA60(g) == 0)
         return 0;
     return 1;
 }

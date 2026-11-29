@@ -353,9 +353,9 @@ void func_00162130(int *cam)
 
 /* A ray (or swept sphere) test against the scenery (func_001F3930). */
 typedef struct {
-    float *from;
-    float *to;
-    void *who;
+    SW2E_PFIELD(float *) from;
+    SW2E_PFIELD(float *) to;
+    SW2E_PFIELD(void *) who;
     float radius;
     float range;
     u32 pad;
@@ -374,9 +374,9 @@ void vu0_rot_y(float m[4][4], float yaw);        /* VU0 micro subroutine 0x70 */
 /* A test from `from` to `to` (radius 30, range 100). */
 static inline void ray_test(Ray *r, float *from, float *to)
 {
-    r->from = from;
-    r->to = to;
-    r->who = 0;
+    SW2E_PSET(r->from, from);
+    SW2E_PSET(r->to, to);
+    SW2E_PSET(r->who, 0);
     r->radius = 30.0f;
     r->range = 100.0f;
     func_001F3930(r);
@@ -662,7 +662,7 @@ int func_00162C30(int *cam, float *eye, float *target, float *closeness, int fre
 
 /* A ground probe (func_001F2BF0): the area under a point. */
 typedef struct {
-    float *pos;
+    SW2E_PFIELD(float *) pos;
     u32 pad[6];
     u8 area;                 /* +0x1C */
     u8 pad2[0x23];
@@ -813,9 +813,9 @@ void func_001637B0(float dt, int *cam)
     cam[7] = (int)PS2_ADDR(act);
     if (BIT(cam, 0x3C, 1) && (U32(act, 0x18) & 0x20) == 0)
         BIT(cam, 0x3C, 1) = 0;
-    r.from = old;
-    r.to = &F32(obj, 0x1C0);
-    r.who = 0;
+    SW2E_PSET(r.from, old);
+    SW2E_PSET(r.to, &F32(obj, 0x1C0));
+    SW2E_PSET(r.who, 0);
     r.radius = 30.0f;
     r.range = 100.0f;
     BIT(cam, 0x3C, 2) = 0;
@@ -827,10 +827,10 @@ void func_001637B0(float dt, int *cam)
         for (k = 0; k < 4; k++)
             q[k] = F32(obj, 0x1C0 + k * 4);
         q[1] = q[1] + 100.0f;
-        p.pos = q;
+        SW2E_PSET(p.pos, q);
         func_001F2BF0((unsigned char *)(&p));
         area = p.area;
-        p.pos = &F32(obj, 0x1D0);
+        SW2E_PSET(p.pos, &F32(obj, 0x1D0));
         func_001F2BF0((unsigned char *)(&p));
         if (area == p.area) {
             float y = old[1] + 6.0f;
@@ -986,9 +986,9 @@ void func_00163F00(float dt, int *cam)
         int pass;
 
         for (pass = 0; pass < 2; pass++) {
-            r.from = &F32(u, 0x90);
-            r.to = pass == 0 ? &F32(obj, 0x1D0) : &F32(obj, 0x1C0);
-            r.who = 0;
+            SW2E_PSET(r.from, &F32(u, 0x90));
+            SW2E_PSET(r.to, pass == 0 ? &F32(obj, 0x1D0) : &F32(obj, 0x1C0));
+            SW2E_PSET(r.who, 0);
             r.radius = 30.0f;
             r.range = 0.0f;
             func_001F3930(&r);

@@ -60,7 +60,7 @@ extern u8 *g_0043C578;
 typedef struct {
     int step;
     int count;
-    int *recs;
+    SW2E_PFIELD(int *) recs;
 } PickCmd;
 
 #define PROVINCE_OK_F(p) ((p) >= 0 && (p) < func_0030AB90())
@@ -101,7 +101,7 @@ void func_00335060(PickCmd *c)
 {
     c->step = 0;
     c->count = 0;
-    c->recs = g_007B5E70;
+    SW2E_PSET(c->recs, g_007B5E70);
     func_00335000(g_007B5E70);
 }
 
@@ -164,7 +164,7 @@ void func_00335300(int c, int o, int k1, int k2, int i, int sel)
 /* 0x003354D0, 0x1F8 bytes. Draws the records and the highlighted one's two texts and cost. */
 void func_003354D0(void)
 {
-    int *r = PICK()->recs, *s = 0, *p;
+    int *r = SW2E_PGET(int *, PICK()->recs), *s = 0, *p;
     int box[4], k, a, b;
 
     func_003DC180(3, 0, box);
@@ -199,7 +199,7 @@ void func_003356D0(void)
 {
     PickCmd *c = PICK();
     u32 seed = g_7000015C;
-    int *r = c->recs;
+    int *r = SW2E_PGET(int *, c->recs);
     int b1[5], b2[5];
 
     g_7000015C = func_003276A0() | 1;
@@ -227,7 +227,7 @@ void func_003356D0(void)
 /* 0x003357D0, 0x23C bytes. The list input: 1 chosen, 0 cancelled, 2 still choosing. */
 int func_003357D0(void)
 {
-    int *r = PICK()->recs;
+    int *r = SW2E_PGET(int *, PICK()->recs);
     int n;
     u32 pr, rp;
 
@@ -272,7 +272,7 @@ int func_003357D0(void)
 void func_00335A10(void)
 {
     PickCmd *c = PICK();
-    int *r = c->recs;
+    int *r = SW2E_PGET(int *, c->recs);
     int a = func_003357D0();
 
     if (a == 1) {
@@ -288,7 +288,7 @@ void func_00335A10(void)
 void func_00335AA0(void)
 {
     PickCmd *c = PICK();
-    int *r = c->recs, *p;
+    int *r = SW2E_PGET(int *, c->recs), *p;
     u32 k;
     int o, buf[0x18];
 
@@ -331,7 +331,7 @@ void func_00335AA0(void)
 void func_00335CA0(void)
 {
     PickCmd *c = PICK();
-    int *r = c->recs;
+    int *r = SW2E_PGET(int *, c->recs);
     int e[0x19C], *q;
 
     if (c->count < 2) {

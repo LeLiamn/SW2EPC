@@ -2537,9 +2537,9 @@ int func_00158D90(Unit *u)
 
 /* A move test (func_001F2EF0): from `from` to `to` for unit `who`. */
 typedef struct {
-    float *from;
-    float *to;
-    Unit *who;
+    SW2E_PFIELD(float *) from;
+    SW2E_PFIELD(float *) to;
+    SW2E_PFIELD(Unit *) who;
     u32 radius;
     u32 a;
     u32 b;
@@ -2574,9 +2574,9 @@ void func_00158E00(Unit *e)
             }
             from[1] = F32(m, 0x44) - h;
             to[1] = pos[1] - h;
-            t.from = from;
-            t.to = to;
-            t.who = m;
+            SW2E_PSET(t.from, from);
+            SW2E_PSET(t.to, to);
+            SW2E_PSET(t.who, m);
             t.radius = U32(PTR(m, 0x114), 0x88);
             t.a = 0;
             func_001F2EF0(&t);

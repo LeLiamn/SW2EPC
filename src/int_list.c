@@ -15,7 +15,7 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 typedef struct {
-    int *data;
+    SW2E_PFIELD(int *) data;
     int cap;
     int count;
 } IntList;
@@ -36,7 +36,7 @@ int func_003653D0(IntList *l);
 /* 0x00364E40, 0x24 bytes, matching. Appends `v`. */
 void func_00364E40(IntList *l, int v)
 {
-    l->data[l->count] = v;
+    SW2E_PGET(int *, l->data)[l->count] = v;
     l->count++;
 }
 
@@ -67,7 +67,7 @@ void func_00364F00(IntList *l, int k, int v)
 /* 0x00364FA0, 0x50 bytes. Removes entry `k`. */
 void func_00364FA0(IntList *l, int k)
 {
-    int *p = l->data + k, *end = l->data + (l->count - 1);
+    int *p = SW2E_PGET(int *, l->data) + k, *end = SW2E_PGET(int *, l->data) + (l->count - 1);
 
     for (; p != end; p++)
         *p = p[1];
@@ -77,7 +77,7 @@ void func_00364FA0(IntList *l, int k)
 /* 0x00364FF0, 0x3C bytes. Sets entry `k` (growing the count to it). */
 void func_00364FF0(IntList *l, int k, int v)
 {
-    l->data[k] = v;
+    SW2E_PGET(int *, l->data)[k] = v;
     if (k + 1 < l->count)
         l->count = l->count;
     else
@@ -87,7 +87,7 @@ void func_00364FF0(IntList *l, int k, int v)
 /* 0x00365030, 0x14 bytes, matching. */
 int func_00365030(IntList *l, int k)
 {
-    return l->data[k];
+    return SW2E_PGET(int *, l->data)[k];
 }
 
 /* 0x00365050, 8 bytes, matching. */
@@ -139,7 +139,7 @@ void func_003651F0(IntList *l, int v)
 /* 0x00365230, 0x38 bytes, matching. Empties the list. */
 void func_00365230(IntList *l)
 {
-    func_0011ED38(l->data, 0, l->cap << 2);
+    func_0011ED38(SW2E_PGET(int *, l->data), 0, l->cap << 2);
     l->count = 0;
 }
 
@@ -181,7 +181,7 @@ int func_003653D0(IntList *l)
 void func_003653F0(IntList *l, int *buf, int cap)
 {
     func_0011ED38(l, 0, 0xC);
-    l->data = buf;
+    SW2E_PSET(l->data, buf);
     l->cap = cap;
     l->count = 0;
 }

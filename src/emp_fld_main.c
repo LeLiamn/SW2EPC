@@ -16,10 +16,12 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
+typedef int (*DropFn)(u32 k);
+
 /* A base's item drop (20 of them, 0x20 bytes each at 0x007B6D30). */
 typedef struct {
     u32 pos[4];              /* +0x00 where it appears */
-    int (*drop)(u32 k);      /* +0x10 */
+    SW2E_PFIELD(DropFn) drop; /* +0x10 (a code address on the PC) */
     int on;                  /* +0x14 */
     int timer;               /* +0x18 counts of 50 frames */
     int period;              /* +0x1C 0 = never */
@@ -367,7 +369,11 @@ void func_0035DEE0(u32 k, int kind, int period)
     if (k >= 0x14 || kind != 0 || (b = (u8 *)PS2_PTR(func_0034EC80(k))) == 0 || func_0034EE50(b) == 0)
         return;
     g_007B6D30[k].on = 1;
+#ifdef SW2E_PC
+    g_007B6D30[k].drop = g_0045D080_a;       /* (a code address) */
+#else
     g_007B6D30[k].drop = g_0045D080;
+#endif
     g_007B6D30[k].timer = period;
     g_007B6D30[k].period = period;
     func_0034ED90(b, c);
@@ -414,7 +420,7 @@ void func_0035E0E0(void)
         return;
     for (k = 0; k < 0x14; k++, d++) {
         if (d->on != 0 && d->period != 0 && --d->timer < 1) {
-            if (d->drop(k) == 0)
+            if (((DropFn)PS2_FUNC(d->drop))(k) == 0)
                 d->timer = 1;
             else
                 d->timer = d->period;

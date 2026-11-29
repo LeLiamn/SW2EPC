@@ -185,7 +185,12 @@ extern struct {
 
 extern u8 g_0074B260[];                   /* the battle map */
 extern u8 g_0074B420[];                   /* the map's grid (func_0028EFC0) */
-extern u8 *g_0074B5A0[][30];              /* in it: the unit of each cell (column, row) */
+#ifdef SW2E_PC
+typedef ps2ptr CellUnit;                 /* (a PS2 address) */
+#else
+typedef u8 *CellUnit;
+#endif
+extern CellUnit g_0074B5A0[][30];         /* in it: the unit of each cell (column, row) */
 
 /* The shop's / page state used on leaving (see scene_shop.c). */
 extern struct {
@@ -304,7 +309,7 @@ extern int g_00772D4C, g_00799A68;
 
 /* The battle map's grid (0x0074B420): per side the count of units, their table at +0x180. */
 #define UNIT_COUNT(side) (((int *)g_0074B420)[side])
-#define UNIT(side, i) (g_0074B5A0[side][i])
+#define UNIT(side, i) SW2E_PGET(u8 *, g_0074B5A0[side][i])
 
 /* Page 3's state (0x0074B760). */
 #define P3_SIDE      (g_0074B760[0])
@@ -523,7 +528,7 @@ void func_00230160(void)
                 centre[i] = (box[0][i] + box[1][i]) * 0.5f;
             CAMERA_TARGET(centre);
         } else {
-            u8 *unit = g_0074B5A0[g_0074B719][0];
+            u8 *unit = SW2E_PGET(u8 *, g_0074B5A0[g_0074B719][0]);
             float pos[4];
 
             g_007A1C24 = 0x0F;
@@ -2261,7 +2266,7 @@ void func_00236450(void)
         } else if (g_0074B7B8 == 1) {
             func_001A7DC0(TEXT(0x0043C79C), 0x80, 0);
         } else if (g_0074B7B8 == 0) {
-            u8 *unit = g_0074B5A0[g_0074B760[0]][g_0074B761];
+            u8 *unit = SW2E_PGET(u8 *, g_0074B5A0[g_0074B760[0]][g_0074B761]);
 
             if (unit == 0)
                 break;

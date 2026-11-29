@@ -759,7 +759,7 @@ typedef struct {
 typedef struct {
     WindowAnim anim;
     int tutorial;            /* +0x14 (0-0x17) */
-    u8 *page[2];             /* +0x18 the pictures of two pages */
+    SW2E_PFIELD(u8 *) page[2]; /* +0x18 the pictures of two pages */
     u8 loaded[2];            /* +0x20 per buffer: 1 loading, 2 loaded, 3 cancelled */
     u8 timer;                /* +0x22 */
     u8 mode;                 /* +0x23 0 closed, 1 open, 2 opening, 3 closing, 4 a page in, 5 a page out */
@@ -860,7 +860,7 @@ void func_003F4900(int tutorial, u8 page)
     int entry = func_003F4850(tutorial, page);
 
     if (entry != -1) {
-        func_001026D0(1, entry, w->page[w->loading], 0, 0, 0, "SceneTutorial.c", 0x6B);
+        func_001026D0(1, entry, SW2E_PGET(u8 *, w->page[w->loading]), 0, 0, 0, "SceneTutorial.c", 0x6B);
         w->loaded[w->loading] = 1;
     }
 }
@@ -1101,7 +1101,7 @@ void func_003F4F40(void)
     func_001054B0((unsigned char *)(p), 3);
     func_001A4340(pos[0], pos[1], 0, pos[2], pos[3], frame_alpha, 3);
     if (func_003F4EA0(w->shown) != 0)
-        func_001ABA70(w->page[w->shown], pos[0], pos[1], 0, pos[2], pos[3], alpha, 3, 0);
+        func_001ABA70(SW2E_PGET(u8 *, w->page[w->shown]), pos[0], pos[1], 0, pos[2], pos[3], alpha, 3, 0);
 }
 
 /* 0x003F5120, 0x2E8 bytes. Steps the window (controller `port`): finishes the loads, preloads
@@ -1177,8 +1177,8 @@ void func_003F5430(void)
 {
     g_0045D864_SET((TutorialWindow *)(func_00102DB0(0x10, 0x2C)));
     func_00118850((unsigned char *)(g_0045D864), 0x2C);
-    g_0045D864->page[0] = func_00102DB0(0x40, (func_00102680(1, 0x91) + 0x7FF) & ~0x7FF);
-    g_0045D864->page[1] = func_00102DB0(0x40, (func_00102680(1, 0x91) + 0x7FF) & ~0x7FF);
+    SW2E_PSET(g_0045D864->page[0], func_00102DB0(0x40, (func_00102680(1, 0x91) + 0x7FF) & ~0x7FF));
+    SW2E_PSET(g_0045D864->page[1], func_00102DB0(0x40, (func_00102680(1, 0x91) + 0x7FF) & ~0x7FF));
     func_003F4A00(0);
 }
 
@@ -1189,12 +1189,12 @@ void func_003F54C0(void)
         return;
     if (func_003F4E70() != 0)
         func_003F4F00();
-    if (g_0045D864->page[1] != 0)
-        func_00102EC0(g_0045D864->page[1]);
-    g_0045D864->page[1] = 0;
-    if (g_0045D864->page[0] != 0)
-        func_00102EC0(g_0045D864->page[0]);
-    g_0045D864->page[0] = 0;
+    if (SW2E_PGET(u8 *, g_0045D864->page[1]) != 0)
+        func_00102EC0(SW2E_PGET(u8 *, g_0045D864->page[1]));
+    SW2E_PSET(g_0045D864->page[1], 0);
+    if (SW2E_PGET(u8 *, g_0045D864->page[0]) != 0)
+        func_00102EC0(SW2E_PGET(u8 *, g_0045D864->page[0]));
+    SW2E_PSET(g_0045D864->page[0], 0);
     if (g_0045D864 != 0)
         func_00102EC0((unsigned char *)(g_0045D864));
     g_0045D864_SET(0);

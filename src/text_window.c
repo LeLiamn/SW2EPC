@@ -1540,7 +1540,8 @@ void func_001B7D20(TextWindow *w, int k)
 /* A menu line: its normal and chosen parts (packet lists or texts) and its kind (1 packets,
  * 0 a text). */
 typedef struct {
-    u32 *normal, *chosen;
+    SW2E_PFIELD(u32 *) normal;
+    SW2E_PFIELD(u32 *) chosen;
     u8 kind;
     u8 pad[3];
 } MenuLine;
@@ -1701,13 +1702,13 @@ void func_001B8D70(void)
         u32 c0 = g_0056CCA4;
 
         if (l->kind == 1) {
-            u32 *e = k == g_00693965 ? l->chosen : l->normal;
+            u32 *e = k == g_00693965 ? SW2E_PGET(u32 *, l->chosen) : SW2E_PGET(u32 *, l->normal);
             int i;
 
             for (i = 0; i < ((u8 *)e)[4]; i++)
                 func_00105900((u8 *)PS2_PTR(e[0]) + i * 0x50, ((u8 *)e)[5]);
         } else if (l->kind == 0) {
-            u32 *t = k == g_00693965 ? l->chosen : l->normal;
+            u32 *t = k == g_00693965 ? SW2E_PGET(u32 *, l->chosen) : SW2E_PGET(u32 *, l->normal);
             u8 c = k == g_00693965 ? g_00693967 : g_00693966;
 
             g_0056CCA4 = c;

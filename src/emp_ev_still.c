@@ -21,12 +21,12 @@ typedef struct {
     int arg;                 /* +0x00 */
     int until;               /* +0x04 */
     int now;                 /* +0x08 */
-    u16 *start;              /* +0x0C */
-    u16 *pc;                 /* +0x10 */
+    SW2E_PFIELD(u16 *) start; /* +0x0C */
+    SW2E_PFIELD(u16 *) pc;    /* +0x10 */
     int left, right;         /* +0x14 the two speakers (0x37F: none) */
     int other;               /* +0x1C */
     int count;               /* +0x20 */
-    u8 *text[2];             /* +0x24 */
+    SW2E_PFIELD(u8 *) text[2]; /* +0x24 */
     int unknown_2C[6];       /* +0x2C (+0x34: the run state) */
 } EvStill;
 
@@ -306,14 +306,14 @@ void func_0032B0C0(int arg)
     EV.until = 0;
     EV.now = 0;
     EV.arg = arg;
-    EV.start = func_00329D40();
-    EV.pc = EV.start;
+    SW2E_PSET(EV.start, func_00329D40());
+    SW2E_PSET(EV.pc, SW2E_PGET(u16 *, EV.start));
     EV.left = 0x37F;
     EV.right = 0x37F;
     EV.other = 0x37F;
     EV.count = 0;
-    EV.text[0] = g_00447A10;
-    EV.text[1] = g_00447A10;
+    SW2E_PSET(EV.text[0], g_00447A10);
+    SW2E_PSET(EV.text[1], g_00447A10);
     EV.unknown_2C[0] = 0;
     EV.unknown_2C[1] = 0;
     EV.unknown_2C[2] = 0;
@@ -393,8 +393,8 @@ void func_0032B5B0(void)
 
     for (k = 0; k < 14; k++)
         fn[k] = g_00414D70[k];
-    while (*EV.pc != 0xFFFF)
-        EV.pc = fn[*EV.pc](EV.pc);
+    while (*SW2E_PGET(u16 *, EV.pc) != 0xFFFF)
+        SW2E_PSET(EV.pc, fn[*SW2E_PGET(u16 *, EV.pc)](SW2E_PGET(u16 *, EV.pc)));
     func_0032B0C0(EV.arg);
 }
 
@@ -413,11 +413,11 @@ void func_0032B660(void)
     for (k = 0; k < 14; k++)
         fn[k] = g_00414DB0[k];
     while (EV.until <= EV.now) {
-        if (*EV.pc == 0xFFFF) {
+        if (*SW2E_PGET(u16 *, EV.pc) == 0xFFFF) {
             EV.unknown_2C[2] = 2;
             break;
         }
-        EV.pc = fn[*EV.pc](EV.pc);
+        SW2E_PSET(EV.pc, fn[*SW2E_PGET(u16 *, EV.pc)](SW2E_PGET(u16 *, EV.pc)));
     }
 }
 

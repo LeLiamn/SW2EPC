@@ -25,7 +25,7 @@ typedef unsigned int u32;
 
 /* A controller (0x88 bytes). */
 typedef struct {
-    u8 *buffer;              /* +0x00 libpad's DMA buffer (0x00500500 + port * 0x100) */
+    SW2E_PFIELD(u8 *) buffer; /* +0x00 libpad's DMA buffer (0x00500500 + port * 0x100) */
     u8 raw[0x20];            /* +0x04 the data read: [1] the mode (0x41 digital, 0x73 analog,
                               * 0x79 with pressure), [2] [3] the buttons (active low), [4]-[7]
                               * the sticks (right x, y, left x, y), [8]-[19] the pressures */
@@ -430,8 +430,8 @@ void func_00103D90(int port)
 
     if ((p->flags & 1) == 0) {
         func_00118850((unsigned char *)(p), 0x88);
-        p->buffer = g_00500500[port];
-        while (func_00170D00(port, 0, p->buffer) != 1)
+        SW2E_PSET(p->buffer, g_00500500[port]);
+        while (func_00170D00(port, 0, SW2E_PGET(u8 *, p->buffer)) != 1)
             ;
         func_00103510(p);
         p->vib_sent = 0;

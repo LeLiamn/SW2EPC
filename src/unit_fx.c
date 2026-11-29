@@ -23,9 +23,9 @@ typedef struct {
     int free_trails;         /* +0x00 */
     int free_auras;          /* +0x04 */
     u32 shown;               /* +0x08 the effect bits last shown */
-    u8 *aura[4];             /* +0x0C */
-    u8 *part[13];            /* +0x1C */
-    u8 *trail[8];            /* +0x50 */
+    SW2E_PFIELD(u8 *) aura[4]; /* +0x0C */
+    SW2E_PFIELD(u8 *) part[13]; /* +0x1C */
+    SW2E_PFIELD(u8 *) trail[8]; /* +0x50 */
 } FxSlots;
 
 extern FxSlots g_0074B868[0x8F];
@@ -154,7 +154,7 @@ int func_00240000(int k, u8 *a, u8 c, FxSlots *s, int part, u32 bits, u32 bit, u
 {
     if ((bits & bit) == 0 || (s->shown & bit) != 0) {
         if ((bits & bit) == 0 && (s->shown & bit) != 0) {
-            if (s->part[part] != 0)
+            if (SW2E_PGET(u8 *, s->part[part]) != 0)
                 func_002401C0(a, s, part);
             return 1;
         }
@@ -162,10 +162,10 @@ int func_00240000(int k, u8 *a, u8 c, FxSlots *s, int part, u32 bits, u32 bit, u
     }
     if (keep != 0 || c >= 0x2E)
         return 0;
-    if (s->part[part] != 0)
+    if (SW2E_PGET(u8 *, s->part[part]) != 0)
         func_002401C0(a, s, part);
     g_70000D60 = 0;
-    s->part[part] = (u8 *)PS2_PTR(func_001C87B0(k, PS2_ADDR(a), c, f | 1));
+    SW2E_PSET(s->part[part], (u8 *)PS2_PTR(func_001C87B0(k, PS2_ADDR(a), c, f | 1)));
     return 1;
 }
 
@@ -179,7 +179,7 @@ int func_00240120(int k, u8 *a, FxSlots *s, u32 bits, u32 bit, u32 c)
     if ((bits & bit) == 0 || (s->shown & bit) != 0)
         return 0;
     for (j = 0; j < 4; j++) {
-        u8 *e = s->aura[j];
+        u8 *e = SW2E_PGET(u8 *, s->aura[j]);
 
         if (e != 0 && *(int *)(e + 0x10) == k && *(u32 *)(e + 0x4C) == (c & 0xFF))
             none = 0;
@@ -194,24 +194,25 @@ int func_00240120(int k, u8 *a, FxSlots *s, u32 bits, u32 bit, u32 c)
 /* 0x002401C0, 0xB8 bytes. Stops part `part`'s effect (kept as a fading trail when there is room). */
 void func_002401C0(u8 *a, FxSlots *s, int part)
 {
-    u8 **p = &s->part[part];
+    SW2E_PFIELD(u8 *) *slot = &s->part[part];
+    u8 *p = SW2E_PGET(u8 *, *slot);
 
-    if (*p == 0)
+    if (p == 0)
         return;
     if (func_00240420(a[0x14E]) == 0) {
-        if (*p != 0)
-            *(u32 *)(*p + 0x38) |= 8;
-        *p = 0;
+        if (p != 0)
+            *(u32 *)(p + 0x38) |= 8;
+        SW2E_PSET(*slot, 0);
     } else {
         u32 f;
 
-        *(int *)(*p + 0xFC) = 1;
-        func_00240450(a[0x14E], *p);
-        f = *(u32 *)(*p + 0x34);
-        *(u32 *)(*p + 0x34) = f & ~1;
-        *(u32 *)(*p + 0x34) = f & ~3;
-        *(u32 *)(*p + 0x34) |= 0x800;
-        *p = 0;
+        *(int *)(p + 0xFC) = 1;
+        func_00240450(a[0x14E], p);
+        f = *(u32 *)(p + 0x34);
+        *(u32 *)(p + 0x34) = f & ~1;
+        *(u32 *)(p + 0x34) = f & ~3;
+        *(u32 *)(p + 0x34) |= 0x800;
+        SW2E_PSET(*slot, 0);
     }
 }
 
@@ -221,9 +222,9 @@ void func_00240280(FxSlots *s)
     u32 k;
 
     for (k = 0; k < 0xD; k++) {
-        if (s->part[k] != 0) {
-            *(u32 *)(s->part[k] + 0x38) |= 8;
-            s->part[k] = 0;
+        if (SW2E_PGET(u8 *, s->part[k]) != 0) {
+            *(u32 *)(SW2E_PGET(u8 *, s->part[k]) + 0x38) |= 8;
+            SW2E_PSET(s->part[k], 0);
         }
     }
 }
@@ -234,8 +235,8 @@ void func_002402C0(FxSlots *s)
     u32 k;
 
     for (k = 0; k < 8; k++) {
-        if (s->trail[k] != 0)
-            *(u32 *)(s->trail[k] + 0x38) |= 8;
+        if (SW2E_PGET(u8 *, s->trail[k]) != 0)
+            *(u32 *)(SW2E_PGET(u8 *, s->trail[k]) + 0x38) |= 8;
     }
 }
 
@@ -245,8 +246,8 @@ void func_00240300(FxSlots *s)
     u32 k;
 
     for (k = 0; k < 4; k++) {
-        if (s->aura[k] != 0)
-            func_0021A610(s->aura[k]);
+        if (SW2E_PGET(u8 *, s->aura[k]) != 0)
+            func_0021A610(SW2E_PGET(u8 *, s->aura[k]));
     }
 }
 
@@ -262,11 +263,11 @@ void func_00240360(void)
         s->free_auras = 4;
         s->shown = 0;
         for (j = 0; j < 13; j++)
-            s->part[j] = 0;
+            SW2E_PSET(s->part[j], 0);
         for (j = 0; j < 8; j++)
-            s->trail[j] = 0;
+            SW2E_PSET(s->trail[j], 0);
         for (j = 0; j < 4; j++)
-            s->aura[j] = 0;
+            SW2E_PSET(s->aura[j], 0);
     }
     func_00253250();
 }
@@ -287,11 +288,11 @@ void func_00240450(u32 k, u8 *e)
         return;
     s = &g_0074B868[k & 0xFF];
     for (j = 0; j < 8; j = (j + 1) & 0xFF) {
-        if (s->trail[j] == 0)
+        if (SW2E_PGET(u8 *, s->trail[j]) == 0)
             break;
     }
     if (j < 8) {
-        s->trail[j] = e;
+        SW2E_PSET(s->trail[j], e);
         s->free_trails--;
     } else if (e != 0) {
         *(u32 *)(e + 0x38) |= 8;
@@ -308,11 +309,11 @@ void func_002404F0(u32 k, u8 *e)
         return;
     s = &g_0074B868[k & 0xFF];
     for (j = 0; j < 8; j = (j + 1) & 0xFF) {
-        if (s->trail[j] == e)
+        if (SW2E_PGET(u8 *, s->trail[j]) == e)
             break;
     }
     if (j < 8) {
-        s->trail[j] = 0;
+        SW2E_PSET(s->trail[j], 0);
         s->free_trails++;
     }
     if (*(int *)(e + 0x24) == 0xF3)
@@ -329,11 +330,11 @@ void func_002405A0(u32 k, u8 *e)
         return;
     s = &g_0074B868[k & 0xFF];
     for (j = 0; j < 4; j = (j + 1) & 0xFF) {
-        if (s->aura[j] == 0)
+        if (SW2E_PGET(u8 *, s->aura[j]) == 0)
             break;
     }
     if (j < 4) {
-        s->aura[j] = e;
+        SW2E_PSET(s->aura[j], e);
         s->free_auras--;
     } else {
         func_0021A610(e);
@@ -350,11 +351,11 @@ void func_00240640(u32 k, u8 *e)
         return;
     s = &g_0074B868[k & 0xFF];
     for (j = 0; j < 4; j = (j + 1) & 0xFF) {
-        if (s->aura[j] == e)
+        if (SW2E_PGET(u8 *, s->aura[j]) == e)
             break;
     }
     if (j < 4) {
-        s->aura[j] = 0;
+        SW2E_PSET(s->aura[j], 0);
         s->free_auras++;
     }
 }

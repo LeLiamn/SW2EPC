@@ -58,7 +58,7 @@ typedef struct {
     u8 alpha;
     u8 flags;                /* bit 0: done */
     u8 unknown_e[2];
-    WindowAnim *anim;
+    SW2E_PFIELD(WindowAnim *) anim;
     u8 unknown_14[0xC];
 } SlidingWindow;
 
@@ -254,13 +254,13 @@ void func_003F93B0(void)
     u8 entries[16];
     int n, i;
 
-    g_007BFF10[0].anim = func_002EE600();
+    SW2E_PSET(g_007BFF10[0].anim, func_002EE600());
     g_007BFF10[0].flags = (g_007BFF10[0].flags & ~1) |
-        (func_001AE550(g_007BFF10[0].speed, g_007BFF10[0].anim, &g_007BFF10[0].x,
+        (func_001AE550(g_007BFF10[0].speed, SW2E_PGET(WindowAnim *, g_007BFF10[0].anim), &g_007BFF10[0].x,
                        &g_007BFF10[0].alpha, 0) & 1);
-    g_007BFF10[1].anim = func_002EE5F0();
+    SW2E_PSET(g_007BFF10[1].anim, func_002EE5F0());
     g_007BFF10[1].flags = (g_007BFF10[1].flags & ~1) |
-        (func_001AE550(g_007BFF10[1].speed, g_007BFF10[1].anim, &g_007BFF10[1].x,
+        (func_001AE550(g_007BFF10[1].speed, SW2E_PGET(WindowAnim *, g_007BFF10[1].anim), &g_007BFF10[1].x,
                        &g_007BFF10[1].alpha, 0) & 1);
     n = p->count[11];
     for (i = 0; i < n; i++)

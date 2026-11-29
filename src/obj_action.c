@@ -112,7 +112,7 @@ extern u8 *g_0045D55C;
 #endif
 #ifdef SW2E_PC
 extern ps2ptr g_0045D560_a;              /* (small data) each object's running action */
-#define g_0045D560 ((ObjAct **)PS2_PTR(g_0045D560_a))
+#define g_0045D560 ((ps2ptr *)PS2_PTR(g_0045D560_a))   /* (a table of PS2 addresses) */
 #define g_0045D560_SET(v) (g_0045D560_a = PS2_ADDR(v))
 #else
 extern ObjAct **g_0045D560;
@@ -120,6 +120,8 @@ extern ObjAct **g_0045D560;
 #define g_0045D560_SET(v) (g_0045D560 = (v))
 #endif
 extern u32 g_0045D564;                   /* (small data) the number of objects */
+#define ACT_AT(k) SW2E_PGET(ObjAct *, g_0045D560[k])
+#define ACT_SET(k, v) SW2E_PSET(g_0045D560[k], v)
 #ifdef SW2E_PC
 extern ps2ptr g_0045D2F0_a;                   /* (small data) the battlefield map */
 #define g_0045D2F0 ((u8 *)PS2_PTR(g_0045D2F0_a))
@@ -184,8 +186,8 @@ void func_0027E470(void)
                 u32 j;
 
                 for (j = 0; j < g_0045D564; j++) {
-                    if (a == g_0045D560[j]) {
-                        g_0045D560[j] = 0;
+                    if (a == ACT_AT(j)) {
+                        ACT_SET(j, 0);
                         break;
                     }
                 }
@@ -202,7 +204,7 @@ void func_0027E470(void)
 /* 0x0027E5F0, 0x14 bytes, matching. Map object `k`'s running action. */
 ObjAct *func_0027E5F0(int k)
 {
-    return g_0045D560[k];
+    return ACT_AT(k);
 }
 
 /* 0x0027E610, 0x44 bytes, matching. Stops it. */
@@ -212,7 +214,7 @@ void func_0027E610(int k)
 
     if (a != 0) {
         a->kind = 0x1F;
-        g_0045D560[k] = 0;
+        ACT_SET(k, 0);
     }
 }
 
@@ -296,7 +298,7 @@ ObjAct *func_0027E8C0(int k, u8 arg)
             a->time = 0;
             a->kind = kind;
             a->arg = arg;
-            g_0045D560[k] = a;
+            ACT_SET(k, a);
             return a;
         }
     }
