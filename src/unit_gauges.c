@@ -27,7 +27,6 @@ extern u8 *g_0045D530[2], *g_0045D538[2];
 #define OFF(u) g_006A3A30[*(short *)((u) + 0x178)]
 #define KIND_FLAGS(u, o) (*(u32 *)(PS2_LOADP(u8 *, ((u) + 0x210)) + (o)))
 
-int func_002A6910(int v, int a, u8 *r);
 void func_002A5B10(u32 h);
 
 /* 0x00271210, 0x64 bytes. Unit `u`'s musou gauge maximum. */

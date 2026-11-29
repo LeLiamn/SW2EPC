@@ -13,12 +13,13 @@
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
-/* 0x002A5A60 (not decompiled yet): sets sound `h` up at a position (floats in f12-f16). */
-void func_002A5A60(float a, float b, float c, float d, float e, int h);
-
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
+
+u32 func_002BC110(u8 *u, u32 f);
+int func_002BC030(float r, float *pos);
+u32 func_002BBEB0(void);
 
 #include "sw2e_draw.h"
 
@@ -37,7 +38,6 @@ extern u8 *g_0045D5E8;
 void func_002C7310(int x, int y, int a, int w, int h, int b, int c);
 void func_001ACA70(u32 *o, int a, int b, int c, int d);
 void func_002A5B10(u32 h);
-void func_002BC110(int a, u8 b);
 
 /* 0x002B8790, 0x248 bytes. Draws a map screen's frame and corners. */
 int func_002B8790(u8 *t)
@@ -162,7 +162,7 @@ int func_002BC680(u8 *a, int *b)
         func_002A5B10(*(u32 *)(q + 4));
         func_002BBF00(((u8 *)b)[10]);
     }
-    func_002BC110(b[0], a[i + 8]);
+    func_002BC110(PS2_LOADP(u8 *, b), a[i + 8]);
     return 1;
 }
 
@@ -246,7 +246,6 @@ extern int g_0045D5CC, g_0045D5D0;
                   *(u32 *)(g_00669D60 + 0x74 + *(int *)(g_00669D60 + 0x238) % 5 * 4) :      \
                   *(u32 *)(g_00669D60 + 0x74))
 
-int func_002A6910(int v, int a, u8 *p);
 
 /* Whether the object moves forward (its direction byte). */
 #define FORWARD(b) (((u8 *)(b))[9] == 2 || ((u8 *)(b))[9] == 0)
@@ -301,7 +300,7 @@ int func_002BDD10(int *b)
         func_002A5B10(*(u32 *)(q + 4));
         func_002BBF00(((u8 *)b)[10]);
     }
-    func_002BC110((int)PS2_ADDR(o), g_007994E0[n][0x10 + i]);
+    func_002BC110(o, g_007994E0[n][0x10 + i]);
     return 1;
 }
 
@@ -315,7 +314,7 @@ void func_002BE2C0(u8 *a, float *pos)
 
         *(int *)(q + 4) = h;
         if (h != 0x107)
-            func_002A5A60(pos[0], pos[1], pos[2], pos[3], pos[4], h);
+            func_002A5A60(h, pos[0], pos[1], pos[2], pos[3], pos[4]);
     }
 }
 
@@ -776,4 +775,148 @@ int func_002C43C0(u8 *data, u32 fn, u32 arg)
             c++;
     }
     return c;
+}
+
+#ifdef SW2E_PC
+extern ps2ptr g_0045D5E4_a;                   /* (small data) the free effect slots */
+#define g_0045D5E4 ((u8 *)PS2_PTR(g_0045D5E4_a))
+#define g_0045D5E4_SET(v) (g_0045D5E4_a = PS2_ADDR(v))
+#else
+extern u8 *g_0045D5E4;
+#define g_0045D5E4_a (*(ps2ptr *)&g_0045D5E4)
+#define g_0045D5E4_SET(v) (g_0045D5E4 = (v))
+#endif
+float sqrtf(float x);                    /* (VU0 vsqrt) */
+
+/* ---- Gate objects (map object kind 0): their apply handler and its sounds ---- */
+
+/* 0x002BC030, 0xD4 bytes. Whether a player (flag bit 0 of 0x005B4DF0 + i * 0x240) stands
+ * within `r` of `pos` (their units at 0x00574DE0, 0x630 bytes, position +0x40). */
+int func_002BC030(float r, float *pos)
+{
+    int i;
+
+    for (i = 0; i < 2; i++) {
+        if ((*((u8 *)PS2_PTR(0x005B4DF0) + i * 0x240) & 1) != 0) {
+            float *p = (float *)((u8 *)PS2_PTR(0x00574E20) + i * 0x630);
+            float x = p[0] - pos[0], y = p[1] - pos[1], z = p[2] - pos[2];
+
+            if (sqrtf(x * x + y * y + z * z) <= r)
+                break;
+        }
+    }
+    return i != 2;
+}
+
+/* 0x002BBEB0, 0x4C bytes. Takes a free effect slot (0x20 bytes at 0x00799520; +4 its sound
+ * channel, set to none): its index, 0xFF when none is left. */
+u32 func_002BBEB0(void)
+{
+    u8 *e = g_0045D5E4;
+    u32 k;
+
+    if (e == 0)
+        return 0xFF;
+    *(u32 *)(e + 4) = 0x107;
+    k = ((u32)(e - (u8 *)PS2_PTR(0x00799520)) >> 5) & 0xFF;
+    g_0045D5E4_SET(PS2_LOADP(u8 *, e));
+    return k;
+}
+
+/* 0x002BC110, 0x198 bytes. Plays stage unit u's sound `f` (low 6 bits added to its kind's base
+ * sound, info byte 8; bit 6 keeps it in an effect slot; only with bit 7) when a player is within
+ * 5000. The effect slot taken, or 0xFF. */
+u32 func_002BC110(u8 *u, u32 f)
+{
+    u32 slot = 0xFF, c, id, h;
+    float *pos = (float *)(u + 0x40);
+
+    f &= 0xFF;
+    if ((f & 0x80) == 0 || func_002BC030(5000.0f, pos) == 0)
+        return slot;
+    c = func_001FF100(*(u16 *)(u + 0x54), 8) & 0xFF;
+    if (c == 0)
+        id = 0xFF;
+    else if (c < 0x30)
+        id = c + 0x6FF;
+    else if (c < 0x78)
+        id = c + 0x1D0;
+    else if (c < 0x84)
+        id = c + 0x588;
+    else
+        id = 0xFF;
+    if (id == 0xFF)
+        return slot;
+    id += f & 0x3F;
+    if ((f & 0x40) != 0) {
+        slot = func_002BBEB0() & 0xFF;
+        if (slot == 0xFF) {
+            h = 0x107;
+        } else {
+            u8 *e = func_002BBF40(slot);
+
+            *(u32 *)(e + 0x10) = ((u32 *)pos)[0];
+            *(u32 *)(e + 0x14) = ((u32 *)pos)[1];
+            *(u32 *)(e + 0x18) = ((u32 *)pos)[2];
+            *(u32 *)(e + 0x1C) = ((u32 *)pos)[3];
+            h = func_002A6910(id, 1, e + 0x10);
+            *(u32 *)(e + 4) = h;
+            if (h == 0x107) {
+                func_002BBF00(slot);
+                slot = 0xFF;
+            }
+        }
+    } else {
+        h = func_002A6910(id, 0, (u8 *)pos);
+    }
+    if (h != 0x107)
+        func_002A5A60(h, 0.0f, 600.0f, 3000.0f, 5000.0f, 0.5f);
+    return slot;
+}
+
+/* 0x002BDE30, 0x1BC bytes. Gates (kind 0), apply: stops the gate's sound slot, then `how`
+ * 0 opens (state 4) and 1 shuts it with an action record and the sound of byte +0x10 / +0x12 of
+ * its record at 0x007994E0; 2 and 3 set it open / shut at once. */
+int func_002BDE30(u8 *u, int how)
+{
+    u8 *d = func_0027F120(func_001FF100(*(u16 *)(u + 0x54), 10) & 0xFF);
+    u8 *a = (u8 *)func_0027E660(u);
+    u8 *rec;
+
+    if (a != 0 && a[8] == 0 && a[10] != 0xFF) {
+        u8 *e = func_002BBF40(a[10]);
+
+        if (e != 0) {
+            func_002A5B10(*(u32 *)(e + 4));
+            func_002BBF00(a[10]);
+        }
+    }
+    rec = (u8 *)PS2_PTR(0x007994E0) + d[0] * 0x20;
+    func_0027E6A0(u);
+    switch (how & 0xFF) {
+    case 3:
+        func_0027E730(u, 1);
+        u[0x68] = 0;
+        return 1;
+    case 2:
+        func_0027E730(u, 0);
+        u[0x68] = 4;
+        return 1;
+    case 1:
+        func_0027E730(u, 1);
+        a = (u8 *)func_0027E990(0, u, how);
+        if (a == 0)
+            return 0;
+        a[10] = (u8)func_002BC110(u, rec[0x12]);
+        return 1;
+    case 0:
+        func_0027E730(u, 0);
+        a = (u8 *)func_0027E990(0, u, how);
+        if (a == 0)
+            return 0;
+        u[0x68] = 4;
+        a[10] = (u8)func_002BC110(u, rec[0x10]);
+        return 1;
+    }
+    return 0;
 }

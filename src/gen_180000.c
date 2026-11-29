@@ -111,7 +111,6 @@ int func_001FDD90();
 int func_002181A0();
 int func_00218350();
 int func_00229E30();
-int func_0022FF10();
 int func_0025CD80();
 int func_0025FF80();
 int func_002622C0();

@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 210256,
-    "non_matching": 1803696
+    "non_matching": 1809280
   },
   "data": {
     "total": 2155890688,
@@ -137,14 +137,14 @@
         },
         {
           "name": "StateShop.c",
-          "description": "Estimated range 0x299DB8-0x2A5E80; 78 function(s) decompiled",
+          "description": "Estimated range 0x299DB8-0x2A5E80; 80 function(s) decompiled",
           "code": {
             "total": 49352,
             "matching": 14992,
-            "non_matching": 16540
+            "non_matching": 16924
           },
           "decompiled_functions": {
-            "count": 78,
+            "count": 80,
             "matching": 38
           }
         },
@@ -485,14 +485,14 @@
       "children": [
         {
           "name": "Field.c",
-          "description": "Estimated range 0x1890D0-0x190010; 103 function(s) decompiled",
+          "description": "Estimated range 0x1890D0-0x190010; 104 function(s) decompiled",
           "code": {
             "total": 28480,
             "matching": 2832,
-            "non_matching": 18944
+            "non_matching": 19808
           },
           "decompiled_functions": {
-            "count": 103,
+            "count": 104,
             "matching": 35
           }
         },
@@ -524,27 +524,27 @@
         },
         {
           "name": "StgTexture.c",
-          "description": "Estimated range 0x1EF238-0x201B40; 138 function(s) decompiled",
+          "description": "Estimated range 0x1EF238-0x201B40; 139 function(s) decompiled",
           "code": {
             "total": 76040,
             "matching": 1520,
-            "non_matching": 31532
+            "non_matching": 32300
           },
           "decompiled_functions": {
-            "count": 138,
+            "count": 139,
             "matching": 20
           }
         },
         {
           "name": "DistantView.c",
-          "description": "Estimated range 0x22A120-0x234490; 83 function(s) decompiled",
+          "description": "Estimated range 0x22A120-0x234490; 85 function(s) decompiled",
           "code": {
             "total": 41840,
             "matching": 992,
-            "non_matching": 24880
+            "non_matching": 25616
           },
           "decompiled_functions": {
-            "count": 83,
+            "count": 85,
             "matching": 15
           }
         },
@@ -589,14 +589,14 @@
         },
         {
           "name": "ObjAction.c",
-          "description": "Estimated range 0x27BF40-0x2877B8; 99 function(s) decompiled",
+          "description": "Estimated range 0x27BF40-0x2877B8; 102 function(s) decompiled",
           "code": {
             "total": 47224,
             "matching": 1440,
-            "non_matching": 34264
+            "non_matching": 35704
           },
           "decompiled_functions": {
-            "count": 99,
+            "count": 102,
             "matching": 23
           }
         },
@@ -672,27 +672,27 @@
         },
         {
           "name": "HorseModel.c",
-          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 154 function(s) decompiled",
+          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 158 function(s) decompiled",
           "code": {
             "total": 95952,
             "matching": 2496,
-            "non_matching": 32868
+            "non_matching": 34036
           },
           "decompiled_functions": {
-            "count": 154,
+            "count": 158,
             "matching": 42
           }
         },
         {
           "name": "FlagModel.c",
-          "description": "Estimated range 0x2A5E80-0x2AA7D8; 33 function(s) decompiled",
+          "description": "Estimated range 0x2A5E80-0x2AA7D8; 34 function(s) decompiled",
           "code": {
             "total": 18776,
             "matching": 224,
-            "non_matching": 7504
+            "non_matching": 7696
           },
           "decompiled_functions": {
-            "count": 33,
+            "count": 34,
             "matching": 2
           }
         },
@@ -864,14 +864,14 @@
         },
         {
           "name": "file.c",
-          "description": "Estimated range 0x102410-0x124CC8; 233 function(s) decompiled",
+          "description": "Estimated range 0x102410-0x124CC8; 234 function(s) decompiled",
           "code": {
             "total": 141496,
             "matching": 5552,
-            "non_matching": 32404
+            "non_matching": 32436
           },
           "decompiled_functions": {
-            "count": 233,
+            "count": 234,
             "matching": 87
           }
         },

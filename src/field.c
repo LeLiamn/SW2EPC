@@ -461,7 +461,7 @@ void func_0018E210(u8 *map, int m)
  * direction, 0x20 shown, 0x40 a door, 0x80 open when blocked), +0xB their owner (-1 none).
  * Their open states are kept as bits in both players' records. */
 extern u8 g_0073DC98[], g_0073DF28[];
-extern char g_00424EF0[], g_00424F10[];  /* cell steps by direction (x, z) */
+extern int g_00424EF0[], g_00424F10[];   /* cell steps by direction (x, z) */
 
 int func_0018F730(u8 *map, u8 *cell, int dir, int a);
 int func_0018EC60(u8 *g);
@@ -792,9 +792,8 @@ int func_0018F800(u8 *cell, int dir)
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))          /* (scratchpad) the random seed */
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
 
-void func_0027DE50(u8 a, u16 *p, u16 *q);
-void func_0022B9B0(u8 *map, u8 *cell, u8 *next);
 void func_0018E350(u8 *cell, int dir);
+void func_0022B9B0(u8 *map, u8 *cell, u8 *next);
 void func_0027DF90(u8 a, u16 *p, u16 *q, float *pos, float *dir);
 void func_002E6410(float yaw, float *pos, u8 a);
 void func_0018F9A0(u8 *cell, u32 dir);
@@ -882,7 +881,7 @@ int func_0018FC00(u8 *cell, int dir, char kind)
     if ((U8(a, dir + 0x18) & 0x18) == 0) {
         if (!open)
             return 0;
-        func_0027DE50(U8(PTR(b, 0), 9), &pa, &pb);
+        func_0027DE50(U8(PTR(b, 0), 9), (u8 *)&pa, (u8 *)&pb, kind);
         U8(a, dir + 0x18) |= 0x18;
         U8(b, back + 0x18) |= 0x18;
         func_0018E060(m, PROV_INDEX(m, a), PROV_INDEX(m, b), dir);
@@ -890,7 +889,7 @@ int func_0018FC00(u8 *cell, int dir, char kind)
     } else {
         if (open)
             return 0;
-        func_0027DE50(U8(PTR(b, 0), 9), &pa, &pb);
+        func_0027DE50(U8(PTR(b, 0), 9), (u8 *)&pa, (u8 *)&pb, kind);
         U8(a, dir + 0x18) = (U8(a, dir + 0x18) & ~0x18) | U8(PTR(a, 0), dir + 0x10);
         U8(b, back + 0x18) = (U8(b, back + 0x18) & ~0x18) | U8(PTR(b, 0), back + 0x10);
         U8(m, 0x56) |= 3;
@@ -1754,4 +1753,85 @@ void func_00214FC0(u8 *map)
         ent[2] = (u8)(*pa + nx * 5);
         ent[3] = (u8)(*pb + ny * 5);
     }
+}
+
+/* 0x0018E350, 0x360 bytes. After the link `dir` from `cell` changed: the free gates on that
+ * border (the west or north side of the pair, direction bit = 1 across x) take the new state of
+ * 0x0018ED40; shown ones (0x20) open or close the doors when it differs from their bit. */
+void func_0018E350(u8 *cell, int dir)
+{
+    u8 *m = g_0045D2F0;
+    u32 n = U8(m, 0x10A), k;
+    u8 *a, *b, d[2], at[2];
+    u32 side;
+
+    a = province_at(m, cell);
+    d[0] = cell[0] + g_00424EF0[dir];
+    d[1] = cell[1] + g_00424F10[dir];
+    b = province_at(m, d);
+    if (a == 0 || b == 0)
+        return;
+    if (dir < 4) {
+        at[0] = cell[0];
+        at[1] = cell[1];
+    } else {
+        dir = (dir + 4) & 7;
+        at[0] = d[0];
+        at[1] = d[1];
+    }
+    if (dir == 2)
+        side = 1;
+    else if (dir == 0)
+        side = 0;
+    else
+        return;
+    for (k = 0; k < n; k++) {
+        u8 *g = PTR(m, 0x10C) + k * 0xC;
+        int r;
+
+        if ((char)U8(g, 0xB) != -1 || (U8(g, 10) & 0x40) != 0 || (U8(g, 10) & 1) != side
+            || U8(g, 8) != at[0] || U8(g, 9) != at[1])
+            continue;
+        r = func_0018ED40(g);
+        if ((U8(PTR(g_0045D2F0, 0x10C) + k * 0xC, 10) & 0x20) != 0) {
+            int t = (g_0073DC98[k >> 3] & (1 << (k & 7))) != 0 ? r == 0 : r;
+
+            if (t)
+                func_0018E6C0(r);
+        } else {
+            gate_bit(k, r != 0);
+        }
+    }
+}
+
+/* 0x0022B9B0, 0x2C0 bytes. Marks the provinces around the pair `cell` / `next` (one cell out,
+ * from max - 1 to min + 1) in the map's set at +0xA0 (80 bytes); when the set has one, its first
+ * index goes to +0xF0 (0x0022B820) and routes are to be rebuilt (+0x56 bit 7). */
+void func_0022B9B0(u8 *map, u8 *cell, u8 *next)
+{
+    u32 mx, mn, x0, x1, z0, z1, x, z;
+
+    mx = next[0] < cell[0] ? cell[0] : next[0];
+    mn = next[0] < cell[0] ? next[0] : cell[0];
+    x0 = (int)(mx - 1) < 1 ? 0 : (mx - 1) & 0xFF;
+    x1 = mn + 1 < 0x20 ? mn + 1 : 0x1F;
+    mx = next[1] < cell[1] ? cell[1] : next[1];
+    mn = next[1] < cell[1] ? next[1] : cell[1];
+    z0 = (int)(mx - 1) < 1 ? 0 : (mx - 1) & 0xFF;
+    z1 = mn + 1 < 0x20 ? mn + 1 : 0x1F;
+    for (z = z0; z <= (z1 & 0xFF); z = (z + 1) & 0xFF)
+        for (x = x0; x <= (x1 & 0xFF); x = (x + 1) & 0xFF) {
+            u8 c[2], *e;
+
+            c[0] = (u8)x;
+            c[1] = (u8)z;
+            e = province_at(map, c);
+            if (e != 0) {
+                u32 i = (u32)((e - PTR(map, 0x50)) / 0x88);
+
+                map[0xA0 + ((i & 0xFF) >> 3)] |= 1 << (i & 7);
+            }
+        }
+    if (func_0022B820(PS2_ADDR(map + 0xA0), (int *)(map + 0xF0)) != 0)
+        map[0x56] |= 0x80;
 }

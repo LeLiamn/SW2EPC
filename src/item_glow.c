@@ -232,7 +232,6 @@ extern u8 *g_0045D4FC;
 extern u8 g_00669D60[];
 extern int g_00669F6C;
 
-void func_002A6910(int a, int b, u32 *pos);
 void func_002A6D20(u8 who, int k);
 void func_0024D3A0(u8 *a, u8 *b, int c);
 
@@ -374,7 +373,7 @@ void func_0024D070(int kind, u32 *pos)
     func_001F2BF0((unsigned char *)(&q));
     *(float *)&p[1] = q.ground - 50.0f;
     func_0024CE50(kind, p, out);
-    func_002A6910(8, 0, p);
+    func_002A6910(8, 0, (u8 *)p);
 }
 
 /* 0x0024D110, 0xEC bytes. Heals battle officer `k + 2` by `v` (up to its most life). */

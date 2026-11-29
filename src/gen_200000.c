@@ -139,7 +139,6 @@ int func_00247530();
 int func_00249D80();
 int func_002540B0();
 int func_00274550();
-int func_002A6910();
 int func_002AFF50();
 int func_002E6A50();
 int func_002E6A60();
@@ -2179,7 +2178,7 @@ void func_00246570(int param_1, int param_2)
         iVar2 = 0xFF;
     }
     if (iVar2 != 0xFF) {
-        func_002A6910(iVar2, 0, param_2);
+        func_002A6910(iVar2, 0, (u8 *)PS2_PTR(param_2));
     }
 }
 

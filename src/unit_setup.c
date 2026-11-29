@@ -670,7 +670,6 @@ extern u8 g_005ADD80[0x40][0xC0];        /* 64 effect records (+0x88 owner, +0x8
 #define g_700000C0 ((float *)PS2_PTR(0x700000C0))  /* (scratchpad) a zero vector */
 
 int func_0016C070(Unit *u);
-void func_002A5B10(void);
 void func_0016C620(Unit *u);
 int func_0016C470(float amount, Unit *u);
 
@@ -763,7 +762,7 @@ void func_00166160(Unit *u)
     U16(u, 0x1CE) = 0xFFFF;
     U32(u, 0x19C) = 0;
     if (S32(u, 0x128) != -1) {
-        func_002A5B10();
+        func_002A5B10(S32(u, 0x128));
         S32(u, 0x128) = -1;
     }
     func_001649C0(u);
@@ -2811,7 +2810,7 @@ u8 *func_0016C980(int p, int k)
 void func_0016C9B0(Unit *u)
 {
     if (S32(u, 0x128) != -1) {
-        func_002A5B10();
+        func_002A5B10(S32(u, 0x128));
         S32(u, 0x128) = -1;
     }
     func_002A6770(U8(u, 0x14E), 0x23E);

@@ -20,7 +20,6 @@
 int func_003B00A0();
 
 /* 0x002A5A60 (not decompiled yet): sets sound `h` up at a position (floats in f12-f16). */
-void func_002A5A60(float a, float b, float c, float d, float e, int h);
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -1743,8 +1742,6 @@ float func_00155FD0(Unit *u, u8 *m)
 extern u8 g_00669E2A[][0x48];            /* per player: the controller's vibration level? */
 
 float func_00136E18(float x, float y);   /* fmodf */
-int func_002A6910(int sound, int a, u8 *pos);
-void func_002A5B10(int sound);
 void func_001589B0(Unit *u, u8 kind, u8 slot);
 
 /* An angle brought into (-pi, pi] after fmodf by 2 pi. */
@@ -1860,7 +1857,7 @@ void func_00156720(Unit *u)
 
                 S32(u, 0x128) = s;
                 if (s != 0x107)
-                    func_002A5A60(270.0f, 600.0f, 2000.0f, 2250.0f, 1.0f, s);
+                    func_002A5A60(s, 270.0f, 600.0f, 2000.0f, 2250.0f, 1.0f);
             }
         } else if (U16(act, 0) != 0x6D && U16(act, 0) != 0x6E) {
             if (S32(u, 0x128) != 0x107)

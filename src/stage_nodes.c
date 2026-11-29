@@ -394,3 +394,79 @@ u32 func_001FF120(u32 k)
 {
     return *(u16 *)((u8 *)PS2_PTR(SP32(0x1C0)) + (k & 0xFFFF) * 0x10 + 0xE);
 }
+
+/* v = m * p (rows of m weighted by p's components) */
+static void node_xform(float *v, float m[4][4], const float *p)
+{
+    float t[4];
+    int c;
+
+    for (c = 0; c < 4; c++)
+        t[c] = m[0][c] * p[0] + m[1][c] * p[1] + m[2][c] * p[2] + m[3][c] * p[3];
+    for (c = 0; c < 4; c++)
+        v[c] = t[c];
+}
+
+/* 0x001F5570, 0x2FC bytes. The collision boxes of a gate object's two doors (nodes whose bit is
+ * set in +0x5C), shut or `open` (each door turned a quarter by its table entry at 0x004298F8,
+ * narrowed by 25 across and moved back by its depth). Sets the object's open flag (+0x65 bit 4;
+ * shut gates keep it when their info byte 2 is 2). */
+void func_001F5570(u8 *r, int open)
+{
+    u16 id = *(u16 *)(r + 0x54);
+    u8 *e = func_001FF140(id);
+    u32 bits = *(u32 *)(r + 0x5C);
+    float *b = (float *)PS2_PTR(SP32(0x1D4)) + *(u16 *)(r + 0x56) * 8;
+    u8 *n;
+    u32 i;
+
+    if (open == 0) {
+        if (func_001FF100(id, 2) == 2)
+            r[0x65] |= 0x10;
+        else
+            r[0x65] &= 0xEF;
+    } else {
+        r[0x65] |= 0x10;
+    }
+    n = e + 0x30;
+    for (i = 0; i < 2; i++) {
+        if ((bits & 1 << (i & 0x1F)) != 0) {
+            float *src = (float *)func_00207D60(*(u16 *)n);
+            float m[4][4];
+
+            func_001FF310(m, n);
+            if (open == 0) {
+                node_xform(b, m, src);
+                node_xform(b + 4, m, src + 4);
+            } else {
+                float q[4][4], t[4][4];
+                int k;
+
+                vu0_rotate(q, SCR_MATRIX, ((float *)PS2_PTR(0x004298F8))[i] * 1.5707964f);
+                for (k = 0; k < 4; k++)
+                    node_xform(t[k], m, q[k]);
+                t[3][2] -= src[6] - src[2];
+                for (k = 0; k < 8; k++)
+                    b[k] = src[k];
+                b[4] -= 25.0f;
+                b[0] += 25.0f;
+                node_xform(b, t, b);
+                node_xform(b + 4, t, b + 4);
+            }
+            func_00196850(b, (float *)r, b);
+            b += 8;
+        }
+        n = func_001FF230(n);
+    }
+}
+
+/* 0x0022FF10, 0x18 bytes. Clears three fields of the battle message state (0x005BBF18 +0x12C,
+ * +0x12E, +0x144). */
+void func_0022FF10(void)
+{
+    u8 *m = (u8 *)PS2_PTR(0x005BBF18);
+
+    *(u16 *)(m + 0x12C) = 0;
+    *(u16 *)(m + 0x12E) = 0;
+    *(u32 *)(m + 0x144) = 0;
+}

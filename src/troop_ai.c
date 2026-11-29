@@ -40,8 +40,8 @@ void func_002AFC20(u8 *s);
 void func_00204B60(u8 *s, u32 f);
 void func_00238AE0(u8 *s, int t);
 void func_00204BB0(u8 *s);
-int func_0027D6B0(u8 *u, int v);
-void func_0027D960(void);
+int func_0027D6B0(u8 *u, int how);
+int func_0027D960(int layer, u8 *a, u8 *b, int (*fn)(u8 *u, u8 *ctx), u8 *ctx);
 
 void func_0027B730(u8 *s);
 void func_0027C030(u8 *s);
@@ -377,6 +377,64 @@ void func_0027D2C0(u8 *s)
         func_002396B0(PS2_ADDR(s), 1);
     else if (st == 0)
         func_0027D1A0(s);
+}
+
+/* 0x0027D6B0, 0x2B0 bytes. Stage unit `u` takes action `how` (0/2 open, 1/3 shut) of its map
+ * object, if its object is in the set at g_0045D55C and its kind's apply handler
+ * (table 0x0043FE40 +0x1C) agrees; reversed objects (byte 1: 1, or any in game mode 2) swap
+ * 0<->1 and 2<->3 for that handler. Kind 0 (gates) sets its door boxes (0x001F5570), the others
+ * their flags 2/4 (+0x69); kinds with flag 1 also flag 8. 1 when done. */
+int func_0027D6B0(u8 *u, int how)
+{
+    u32 c = func_001FF100(*(u16 *)(u + 0x54), 10) & 0xFF;
+    u8 *set = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D55C));
+    u8 *o, *t;
+    char h = (char)how, a;
+    int rev, open;
+    u32 f, fn;
+
+    if (c == 0 || (1 << (c & 7) & set[c >> 3]) == 0)
+        return 0;
+    o = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D540)) + c * 3;
+    if (*(int *)PS2_PTR(0x00669DB8) == 2)
+        rev = o[1] != 0;
+    else
+        rev = o[1] == 1;
+    a = h;
+    if (rev) {
+        if (h == 3)
+            a = 2;
+        else if (h == 1)
+            a = 0;
+        else if (h == 2)
+            a = 3;
+        else if (h == 0)
+            a = 1;
+    }
+    t = (u8 *)PS2_PTR(0x0043FE40) + o[0] * 0x30;
+    fn = *(u32 *)(t + 0x1C);
+    if (fn != 0 && ((int (*)(u8 *, int))PS2_FUNC(fn))(u, a) == 0)
+        return 0;
+    open = !(h == 3 || h == 1) && (h == 2 || h == 0);
+    if (open) {
+        if (o[0] == 0)
+            func_001F5570(u, 1);
+        else
+            u[0x69] |= 6;
+        f = *(u32 *)(t + 0x10);
+        if ((f & 1) != 0)
+            u[0x69] |= 8;
+    } else {
+        if (o[0] == 0)
+            func_001F5570(u, 0);
+        else
+            u[0x69] &= 0xF9;
+        f = *(u32 *)(t + 0x10);
+        if ((f & 1) != 0)
+            u[0x69] &= 0xF7;
+    }
+    func_0027E6E0(u, open, (u[0x69] & 1) == 0);
+    return 1;
 }
 
 /* 0x0027DC00, 0x40 bytes, matching. */
@@ -1107,4 +1165,70 @@ int func_00206C70(u8 *s)
         r = (f & 0x8000) == 0 ? 90000.0f : 10000.0f;
     }
     return dist2(PS2_LOADP(u8 *, (s + 0x14)), PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 8)) + 0x14))) < r;
+}
+
+/* 0x0027D960, 0x294 bytes. Calls `fn(unit, ctx)` for each stage unit (once each, bits at
+ * 0x700001E0) on the ground cells of layer `layer` along the border between province cells `a`
+ * and `b` (cells of 10 x 10 ground cells), when the unit's map object is in the set at
+ * g_0045D55C and, for kinds with flag 2, faces that border (quarters 0/2 across x, 1/3 across z).
+ * 0 as soon as fn says 0, else 1. */
+int func_0027D960(int layer, u8 *a, u8 *b, int (*fn)(u8 *u, u8 *ctx), u8 *ctx)
+{
+    u32 quarters;
+    int x0, x1, z0, z1, x, z;
+    u8 *set = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D55C));
+    u8 *objs = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D540));
+
+    if (a[0] == b[0]) {
+        quarters = 5;
+        x0 = a[0] * 10 + 1;
+        x1 = a[0] * 10 + 9;
+        z0 = (a[1] + b[1]) * 5 + 3;
+        z1 = (a[1] + b[1]) * 5 + 7;
+    } else {
+        quarters = 10;
+        x0 = (a[0] + b[0]) * 5 + 3;
+        x1 = (a[0] + b[0]) * 5 + 7;
+        z0 = a[1] * 10 + 1;
+        z1 = a[1] * 10 + 9;
+    }
+    func_001185B0((void *)PS2_PTR(0x700001E0), 0x50);
+    for (z = z0; z < z1; z++)
+        for (x = x0; x < x1; x++) {
+            u32 *n;
+
+            for (n = (u32 *)PS2_PTR(func_001945E0(layer, x, z)); n != 0; n = (u32 *)PS2_PTR(n[1])) {
+                u32 k = n[0];
+                u8 *bits = (u8 *)PS2_PTR(0x700001E0) + (k >> 3);
+                u32 bit = (1 << (k & 7)) & 0xFF;
+                u8 *u;
+                u32 c;
+
+                if ((bit & *bits) != 0)
+                    continue;
+                *bits |= bit;
+                u = UNITS + k * 0x70;
+                c = func_001FF100(*(u16 *)(u + 0x54), 10) & 0xFF;
+                if (c == 0 || (1 << (c & 7) & set[c >> 3]) == 0)
+                    continue;
+                if ((*(u32 *)((u8 *)PS2_PTR(0x0043FE50) + objs[c * 3] * 0x30) & 2) != 0
+                    && (quarters & 1 << (u[0x5B] & 0x1F)) == 0)
+                    continue;
+                if (fn(u, ctx) == 0)
+                    return 0;
+            }
+        }
+    return 1;
+}
+
+/* 0x0027DE50, 0x48 bytes. Whether a stage unit on the border between cells `a` and `b` takes
+ * the action of `how` (table 0x00440410) (0x0027DC00 counts them). */
+int func_0027DE50(int layer, u8 *a, u8 *b, int how)
+{
+    u8 ctx[2];
+
+    ctx[1] = 0;
+    ctx[0] = ((u8 *)PS2_PTR(0x00440410))[how & 0xFF];
+    func_0027D960(layer, a, b, func_0027DC00, ctx);
+    return ctx[1] != 0;
 }

@@ -35,7 +35,6 @@ extern const char g_00425D50[];          /* "Bullet.c" */
 
 void func_001ACA70(u8 *b, u8 *kind, float *pos, float *dir, u8 *unit);
 void func_0024F6B0(u32 a, u32 b, u32 c);
-void func_002A6910(u32 h, int a, u8 *p);
 
 /* 0x001AC980, 0xE4 bytes. Sets projectile `b` of kind `kind` up from `pos` along `dir`; one shot
  * by `unit` starts at the unit, set back along its facing by the kind's offset (+0x3A) when that

@@ -1633,8 +1633,8 @@ void func_003E5970(void)
         u8 *b = (u8 *)g_005BA7CC + g_005BA7CC[3 + k];
 
         b[0] &= 0xFC;
-        g_005BA7DC[k] = b + 6;
-        g_005BA7E0[k] = b + 6 + b[4] * 0x12;
+        PS2_STOREP(u8 *, (u8 *)g_005BA7DC + k * 4, b + 6);     /* (tables of PS2 addresses) */
+        PS2_STOREP(u8 *, (u8 *)g_005BA7E0 + k * 4, b + 6 + b[4] * 0x12);
     }
 }
 

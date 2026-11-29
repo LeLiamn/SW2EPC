@@ -30,8 +30,8 @@ typedef unsigned int u32;
 
 /* A table file: a count, then the entries. */
 typedef struct {
-    u32 *data;
-    u32 *entries;            /* data + 1 */
+    SW2E_PFIELD(u32 *) data;
+    SW2E_PFIELD(u32 *) entries;  /* data + 1 */
     u32 count;
     u8 pad[0x1B10 - 0xC];
     u32 timers[0x18][2];     /* +0x1B10 */
@@ -63,15 +63,15 @@ void func_00185CE0(void)
 /* 0x00185CF0, 0x20 bytes, matching. Frees the table. */
 void func_00185CF0(void)
 {
-    func_00102EC0((unsigned char *)(g_005BA690.data));
+    func_00102EC0((unsigned char *)SW2E_PGET(u32 *, g_005BA690.data));
 }
 
 /* 0x00185D10, 0x5C bytes, matching. Loads the table (LINKDATA entry 0x35). */
 void func_00185D10(void)
 {
-    g_005BA690.data = func_001026D0(1, 0x35, 0, 1, 0, 0, g_00424E40, 0x782);
-    g_005BA690.count = *g_005BA690.data;
-    g_005BA690.entries = g_005BA690.data + 1;
+    SW2E_PSET(g_005BA690.data, func_001026D0(1, 0x35, 0, 1, 0, 0, g_00424E40, 0x782));
+    g_005BA690.count = *SW2E_PGET(u32 *, g_005BA690.data);
+    SW2E_PSET(g_005BA690.entries, SW2E_PGET(u32 *, g_005BA690.data) + 1);
 }
 
 /* 0x00185D70, 0x2C bytes, matching. Shuts the scenario control down. */
@@ -171,16 +171,21 @@ int func_00185FB0(u8 *a, u8 *b, int both)
 /* The scenario's commands (0x005BA7CC): command i is at data + the offset at data + 0xC + 4i;
  * each has a list of conditions (0x12 bytes each, +1 its state) and entries. */
 typedef struct {
-    u8 *data;
+    SW2E_PFIELD(u8 *) data;
     u32 count;
     u32 pad[2];
-    u8 **conds;              /* +0x10 */
-    u8 **entries;            /* +0x14 */
+    SW2E_PFIELD(u8 **) conds;    /* +0x10 (a table of PS2 addresses) */
+    SW2E_PFIELD(u8 **) entries;  /* +0x14 (a table of PS2 addresses) */
 } ScCommands;
+
+/* fields and table entries of the PS2 data (4-byte addresses on the PC too) */
+#define SCC_DATA(t) SW2E_PGET(u8 *, (t)->data)
+#define SCC_COND(t, i) PS2_LOADP(u8 *, (u8 *)SW2E_PGET(u8 **, (t)->conds) + (i) * 4)
+#define SCC_ENTRY(t, i) PS2_LOADP(u8 *, (u8 *)SW2E_PGET(u8 **, (t)->entries) + (i) * 4)
 
 extern ScCommands g_005BA7CC;
 
-#define SC_CMD(i) (g_005BA7CC.data + *(u32 *)(g_005BA7CC.data + (i) * 4 + 0xC))
+#define SC_CMD(i) (SCC_DATA(&g_005BA7CC) + *(u32 *)(SCC_DATA(&g_005BA7CC) + (i) * 4 + 0xC))
 
 /* 0x00186050, 0x130 bytes. Each frame (unless func_0032E7B0), the commands not yet met or done
  * and not of the second kind (+2) are tested; met ones run their entries (+3), or ask
@@ -195,17 +200,17 @@ void func_00186050(void)
     t = &g_005BA7CC;
     n = t->count;
     for (i = 0; i < n; i++) {
-        u8 *c = t->data + *(u32 *)(t->data + i * 4 + 0xC);
+        u8 *c = SCC_DATA(t) + *(u32 *)(SCC_DATA(t) + i * 4 + 0xC);
 
         if ((c[0] & 3) == 0 && c[2] == 0) {
-            u8 *cond = t->conds[i];
+            u8 *cond = SCC_COND(t, i);
 
             if (func_00185FB0(c, cond, 1) != 0) {
                 if (c[3] == 0) {
                     if (func_00183410(0, i, cond[1], c[1], 0) == 0)
                         c[0] &= ~3;
                 } else {
-                    func_00185F30(c, cond, t->entries[i], 0);
+                    func_00185F30(c, cond, SCC_ENTRY(t, i), 0);
                 }
             }
         }
@@ -226,10 +231,10 @@ void func_00186190(void)
         u8 *c = SC_CMD(i);
 
         if (c[2] != 0) {
-            u8 *cond = g_005BA7CC.conds[i];
+            u8 *cond = SCC_COND(&g_005BA7CC, i);
 
             if (func_00185FB0(c, cond, 0) != 0)
-                func_00185F30(c, cond, g_005BA7CC.entries[i], 1);
+                func_00185F30(c, cond, SCC_ENTRY(&g_005BA7CC, i), 1);
         }
     }
 }
@@ -240,7 +245,7 @@ u8 *func_00186280(u8 *p)
     u32 n = g_005BA7CC.count, i, j;
 
     for (i = 0; i < n; i++) {
-        u8 *cond = g_005BA7CC.conds[i];
+        u8 *cond = SCC_COND(&g_005BA7CC, i);
         u8 *c = SC_CMD(i);
         u32 m = c[4];
 
@@ -259,7 +264,7 @@ u8 *func_00186380(u8 *p)
     u32 n = g_005BA7CC.count, i, j;
 
     for (i = 0; i < n; i++) {
-        u8 *cond = g_005BA7CC.conds[i];
+        u8 *cond = SCC_COND(&g_005BA7CC, i);
         u8 *c = SC_CMD(i);
         u32 m = c[4];
 
@@ -1127,8 +1132,8 @@ void func_001893E0(u16 *cmd)
  * met again. */
 void func_001894A0(u16 *cmd)
 {
-    u8 *c = g_005BA7CC.data
-            + *(u32 *)(g_005BA7CC.data + (cmd[0] + g_005BA7CC.pad[0]) * 4 + 0xC);
+    u8 *c = SCC_DATA(&g_005BA7CC)
+            + *(u32 *)(SCC_DATA(&g_005BA7CC) + (cmd[0] + g_005BA7CC.pad[0]) * 4 + 0xC);
 
     c[0] &= ~3;
 }
