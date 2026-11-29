@@ -7,10 +7,10 @@ see [port.md](port.md), [upp_integration.md](upp_integration.md) and [launcher.m
 
 | | |
 |---|---|
-| Source files compiled | 162 of 162 |
+| Source files compiled | 163 of 163 |
 | Port files compiled | 11 of 11 |
 | Functions defined twice | 0 |
-| Functions called but not decompiled yet | 748 |
+| Functions called but not decompiled yet | 733 |
 | Other symbols from outside the sources | 57 (C library, port) |
 | Link | ok: `build/pc/sw2epc.exe` |
 
@@ -19,14 +19,11 @@ see [port.md](port.md), [upp_integration.md](upp_integration.md) and [launcher.m
 | Area | Functions |
 |---|---|
 | Sony libraries | 1 |
-| game code | 747 |
+| game code | 732 |
 
 Called from the most files:
 
-- `func_001FF100` (game code, 18 files)
-- `func_001FF140` (game code, 11 files)
 - `func_00206080` (game code, 10 files)
-- `func_001FF230` (game code, 9 files)
 - `func_0021A630` (game code, 9 files)
 - `func_00204B60` (game code, 8 files)
 - `func_002A6D20` (game code, 8 files)
@@ -43,3 +40,6 @@ Called from the most files:
 - `func_001C7F30` (game code, 5 files)
 - `func_001EE570` (game code, 5 files)
 - `func_001EE9C0` (game code, 5 files)
+- `func_002ED160` (game code, 5 files)
+- `func_00374250` (game code, 5 files)
+- `func_003986E0` (game code, 5 files)

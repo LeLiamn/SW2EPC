@@ -424,7 +424,6 @@ void func_00223120(int player);
 void func_00223220(int player);
 void func_00223600(int player);
 void func_00223BB0(int player);
-void func_00216B40(void);
 void func_0022E150(void);
 void func_00221710(int value);
 void func_002EC0A0(void);

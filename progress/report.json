@@ -3,14 +3,14 @@
   "code": {
     "total": 3166376,
     "matching": 210256,
-    "non_matching": 1789848
+    "non_matching": 1803696
   },
   "data": {
     "total": 2155890688,
     "done": 2155890688
   },
   "functions": {
-    "total": 10641,
+    "total": 10646,
     "matching": 2591
   },
   "layout": "treemap",
@@ -246,14 +246,14 @@
       "children": [
         {
           "name": "emp_FldBase.c",
-          "description": "Estimated range 0x33F608-0x357160; 557 function(s) decompiled",
+          "description": "Estimated range 0x33F608-0x357160; 558 function(s) decompiled",
           "code": {
             "total": 97112,
             "matching": 14752,
-            "non_matching": 77716
+            "non_matching": 79096
           },
           "decompiled_functions": {
-            "count": 557,
+            "count": 558,
             "matching": 207
           }
         },
@@ -415,14 +415,14 @@
         },
         {
           "name": "emp_zuroku.c",
-          "description": "Estimated range 0x3BCB78-0x3C84B8; 197 function(s) decompiled",
+          "description": "Estimated range 0x3BCB78-0x3C84B8; 200 function(s) decompiled",
           "code": {
             "total": 47424,
             "matching": 1840,
-            "non_matching": 35372
+            "non_matching": 36844
           },
           "decompiled_functions": {
-            "count": 197,
+            "count": 200,
             "matching": 31
           }
         },
@@ -498,40 +498,40 @@
         },
         {
           "name": "Stage.c",
-          "description": "Estimated range 0x190010-0x197470; 126 function(s) decompiled",
+          "description": "Estimated range 0x190010-0x197470; 127 function(s) decompiled",
           "code": {
             "total": 29792,
             "matching": 2432,
-            "non_matching": 13764
+            "non_matching": 15360
           },
           "decompiled_functions": {
-            "count": 126,
+            "count": 127,
             "matching": 45
           }
         },
         {
           "name": "StgAmbient.c",
-          "description": "Estimated range 0x2132D8-0x219898; 27 function(s) decompiled",
+          "description": "Estimated range 0x2132D8-0x219898; 30 function(s) decompiled",
           "code": {
             "total": 26048,
             "matching": 96,
-            "non_matching": 7124
+            "non_matching": 10492
           },
           "decompiled_functions": {
-            "count": 27,
+            "count": 30,
             "matching": 3
           }
         },
         {
           "name": "StgTexture.c",
-          "description": "Estimated range 0x1EF238-0x201B40; 124 function(s) decompiled",
+          "description": "Estimated range 0x1EF238-0x201B40; 138 function(s) decompiled",
           "code": {
             "total": 76040,
             "matching": 1520,
-            "non_matching": 27308
+            "non_matching": 31532
           },
           "decompiled_functions": {
-            "count": 124,
+            "count": 138,
             "matching": 20
           }
         },
@@ -672,14 +672,14 @@
         },
         {
           "name": "HorseModel.c",
-          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 151 function(s) decompiled",
+          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 154 function(s) decompiled",
           "code": {
             "total": 95952,
             "matching": 2496,
-            "non_matching": 32100
+            "non_matching": 32868
           },
           "decompiled_functions": {
-            "count": 151,
+            "count": 154,
             "matching": 42
           }
         },
@@ -698,14 +698,14 @@
         },
         {
           "name": "ItemModel.c",
-          "description": "Estimated range 0x245518-0x24FF58; 62 function(s) decompiled",
+          "description": "Estimated range 0x245518-0x24FF58; 63 function(s) decompiled",
           "code": {
             "total": 43584,
             "matching": 272,
-            "non_matching": 12912
+            "non_matching": 13120
           },
           "decompiled_functions": {
-            "count": 62,
+            "count": 63,
             "matching": 5
           }
         }
@@ -820,14 +820,14 @@
         },
         {
           "name": "BriefingCmnParts.c",
-          "description": "Estimated range 0x2C1EA8-0x2DE550; 183 function(s) decompiled",
+          "description": "Estimated range 0x2C1EA8-0x2DE550; 191 function(s) decompiled",
           "code": {
             "total": 116392,
             "matching": 2528,
-            "non_matching": 48032
+            "non_matching": 48864
           },
           "decompiled_functions": {
-            "count": 183,
+            "count": 191,
             "matching": 35
           }
         }

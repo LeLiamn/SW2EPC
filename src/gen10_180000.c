@@ -188,7 +188,6 @@ int func_001EE9C0();
 int func_001F45E0();
 int func_001F7980();
 int func_00207930();
-int func_00215850();
 void *func_0021A630();
 int func_0022DE50();
 int func_0022F730();
@@ -2519,23 +2518,6 @@ int func_002A7F20(int param_1, u8 *param_2)
         }
     }
     return uVar3;
-}
-
-/* 0x002C1830, 0x48 bytes. */
-int func_002C1830(int param_1, int param_2, int param_3)
-{
-    u32 uStack_10;
-    u32 uStack_4;
-    u32 uStack_8;
-    u32 uStack_c;
-
-    uStack_4 = 0;
-    uStack_10 = param_1;
-    uStack_c = param_2;
-    uStack_8 = param_3;
-    func_001185B0((void *)PS2_PTR(0x700001E0), 0x50);
-    func_001904E0( PS2_FUNC(0x2C1880), &uStack_10);
-    return uStack_4;
 }
 
 /* 0x002CCDB0, 0xA8 bytes. */
@@ -4908,4 +4890,147 @@ void func_002ADDE0(void)
         b = b + 250.0f;
         a = a + 250.0f;
     }
+}
+
+float sqrtf(float x);
+
+/* 0x00216B40, 0x218 bytes. The battle's ambient set: kind (0x0045D464, by stage from 0x0040D8A0,
+ * else 7) and its file (0xBE5 + the stage's ambient number; 0xC06 / 0xC00 in modes 2 / 3, the
+ * latter six files 0xC00-0xC05 at 0x0073DF80), loaded once (0x0045D460); the light direction at
+ * 0x0040DB20 normalised (VU0), then func_00216990. */
+void func_00216B40(void)
+{
+    u32 mode = *(u32 *)PS2_PTR(0x00669DB8), k;
+    int file;
+    float *l = (float *)PS2_PTR(0x0040DB20), len;
+
+    if (mode < 2) {
+        u32 n = *(u16 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA694) + *(int *)PS2_PTR(0x00669DC0) * 100 + 2);
+
+        file = (int)n + 0xBE5;
+        *(u32 *)PS2_PTR(0x0045D464) = *(u32 *)PS2_PTR(0x0040D8A0 + n * 4);
+    } else if (mode == 2) {
+        file = 0xC06;
+        *(u32 *)PS2_PTR(0x0045D464) = 7;
+    } else if (mode == 3) {
+        file = 0xC00;
+        *(u32 *)PS2_PTR(0x0045D464) = 7;
+    } else {
+        file = 0xBE5;
+        *(u32 *)PS2_PTR(0x0045D464) = 7;
+    }
+    if (*(int *)PS2_PTR(0x0045D460) == 0) {
+        func_00103000(1);
+        if (file == 0xC00) {
+            for (k = 0; k < 6; k++)
+                *(u32 *)PS2_PTR(0x0073DF80 + k * 4) =
+                    PS2_ADDR(func_001026D0(1, (int)(k + 0xC00), 0, 1, 0, 0, (const char *)PS2_PTR(0x00429B98), 0x380));
+            *(u32 *)PS2_PTR(0x0045D460) = *(u32 *)PS2_PTR(0x0073DF80);
+        } else {
+            *(u32 *)PS2_PTR(0x0045D460) =
+                PS2_ADDR(func_001026D0(1, file, 0, 1, 0, 0, (const char *)PS2_PTR(0x00429B98), 0x386));
+        }
+    }
+    len = sqrtf(l[0] * l[0] + l[1] * l[1] + l[2] * l[2]);
+    l[0] = l[0] * (1.0f / len);
+    l[1] = l[1] * (1.0f / len);
+    l[2] = l[2] * (1.0f / len);
+    func_00216990();
+}
+
+/* One light slot's six rows (16 bytes each, 0x1E0 apart from 0x0073EDB0). */
+#define LIGHT_ROW(i, j) ((float *)PS2_PTR(0x0073EDB0 + (j) * 0x1E0 + (i) * 0x10))
+
+static void light_copy(int i, u32 src)
+{
+    int j;
+
+    for (j = 0; j < 6; j++) {
+        u32 *d = (u32 *)LIGHT_ROW(i, j), *s = (u32 *)PS2_PTR(src + 0x10 + j * 0x10);
+
+        d[0] = s[0];
+        d[1] = s[1];
+        d[2] = s[2];
+        d[3] = s[3];
+    }
+}
+
+/* Rows 0-3 plus the ambient file's tint (+0x20), rows 4-5 plus 128 times it. */
+static void light_add(int i, u32 src)
+{
+    float *t = (float *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D460) + 0x20);
+    int j, c;
+
+    for (j = 0; j < 6; j++) {
+        float *d = LIGHT_ROW(i, j), *s = (float *)PS2_PTR(src + 0x10 + j * 0x10);
+
+        for (c = 0; c < 4; c++)
+            d[c] = s[c] + (j < 4 ? t[c] : t[c] * 128.0f);
+    }
+}
+
+/* 0x00215850, 0x71C bytes. Sets light slot i (0x30 of them?): from block `src` (cases 0-4,
+ * 10-14, 20-24) or from the ambient file (+0x30; cases 5-9, 15-19, 25-29); slots 1-8 may add the
+ * file's tint (`tint`, flag at 0x0073E020); slots 10+ take rows 0-3 from `over` when given; then
+ * the copy at 0x0073E270 and the colour bytes (row 3 x 128) at 0x0073E1F0. */
+void func_00215850(int i, u32 src, u32 over, int tint)
+{
+    u32 file = *(u32 *)PS2_PTR(0x0045D460) + 0x30;
+    int j;
+
+    *(u32 *)PS2_PTR(0x0073E160 + i * 4) = 0x3F800000;
+    *(u32 *)PS2_PTR(0x0073E0E0 + i * 4) = 0;
+    switch (i) {
+    case 0:
+        light_copy(i, src);
+        *(u8 *)PS2_PTR(0x0073E020 + i) = 0;
+        break;
+    case 1: case 2: case 3: case 4:
+        if (tint == 0)
+            light_copy(i, src);
+        else
+            light_add(i, src);
+        *(u8 *)PS2_PTR(0x0073E020 + i) = tint != 0;
+        break;
+    case 5: case 6: case 7: case 8:
+        if (tint == 0)
+            light_copy(i, file);
+        else
+            light_add(i, file);
+        *(u8 *)PS2_PTR(0x0073E020 + i) = tint != 0;
+        break;
+    case 9:
+        light_copy(i, file);
+        *(u8 *)PS2_PTR(0x0073E020 + i) = 0;
+        break;
+    case 10: case 11: case 12: case 13: case 14:
+    case 20: case 21: case 22: case 23: case 24:
+    case 15: case 16: case 17: case 18: case 19:
+    case 25: case 26: case 27: case 28: case 29: {
+        u32 s = (i >= 10 && i <= 14) || (i >= 20 && i <= 24) ? src : file;
+
+        light_copy(i, s);
+        if (over != 0) {
+            for (j = 0; j < 4; j++) {
+                u32 *d = (u32 *)LIGHT_ROW(i, j), *o = (u32 *)PS2_PTR(over + j * 0x10);
+                int c;
+
+                for (c = 0; c < 4; c++)
+                    d[c] = o[c];
+            }
+        }
+        break;
+    }
+    }
+    for (j = 0; j < 6; j++) {
+        u32 *d = (u32 *)PS2_PTR(0x0073E270 + j * 0x1E0 + i * 0x10), *s = (u32 *)LIGHT_ROW(i, j);
+
+        d[0] = s[0];
+        d[1] = s[1];
+        d[2] = s[2];
+        d[3] = s[3];
+    }
+    *(u32 *)PS2_PTR(0x00740430 + i * 4) = 0;
+    for (j = 0; j < 4; j++)
+        *(u8 *)PS2_PTR(0x0073E1F0 + i * 4 + j) = (u8)(int)(LIGHT_ROW(i, 3)[j] * 128.0f);
 }

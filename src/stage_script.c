@@ -40,8 +40,6 @@ void func_002C0750(int a);
 void func_001904E0(int (*fn)(u8 *u, int *r), int *r);
 void func_002BCC00(u8 *t, int a);
 int func_002BCFA0(u8 *t, int a, int b);
-u8 *func_001FF140(u16 v);
-u32 func_001FF100(u16 v, int k);
 void func_001FF450(float f, u8 *u);
 
 /* 0x002C03C0, 0x34 bytes, matching. */
@@ -98,9 +96,9 @@ void func_002C17E0(void)
 }
 
 /* 0x002C1800, 0x2C bytes, matching. */
-void func_002C1800(int a, int b)
+void func_002C1800(const u8 *a, int b)
 {
-    func_002BCAE0(g_004122D0, (unsigned char *)PS2_PTR(a), b);
+    func_002BCAE0(g_004122D0, (unsigned char *)a, b);
 }
 
 /* 0x002C19E0, 0x20 bytes, matching. */

@@ -19,18 +19,21 @@ typedef unsigned int u32;
 /* The scratchpad block. */
 #define SU_INFO PS2_GETP(u8 *, 0x70000180)       /* 0x10 bytes per unit */
 #define SU_INFO_SET(v) PS2_SETP(0x70000180, v)
-#define SU_A (*(u8 ***)PS2_PTR(0x70000184))         /* three model lists */
-#define SU_B (*(u8 ***)PS2_PTR(0x70000188))
-#define SU_C (*(u8 ***)PS2_PTR(0x7000018C))
-#define SU_SHAPE (*(u8 ***)PS2_PTR(0x70000190))     /* each unit's shape record */
-#define SU_DATA (*(u8 ***)PS2_PTR(0x70000194))      /* each unit's data */
+/* PS2 addresses kept in the scratchpad, each pointing to a table of PS2 addresses */
+#define SU_TAB(a) PS2_GETP(ps2ptr *, a)
+#define SU_AT(tab, i) ((u8 *)PS2_PTR((tab)[i]))
+#define SU_A SU_TAB(0x70000184)         /* three model lists */
+#define SU_B SU_TAB(0x70000188)
+#define SU_C SU_TAB(0x7000018C)
+#define SU_SHAPE SU_TAB(0x70000190)     /* each unit's shape record */
+#define SU_DATA SU_TAB(0x70000194)      /* each unit's data */
 #define SU_COUNT (*(u16 *)PS2_PTR(0x70000198))
 #define g_700001A0 ((u8 *)PS2_PTR(0x700001A0))      /* the empty shape */
 #define g_700001B0 ((u8 *)PS2_PTR(0x700001B0))      /* the shape of size 0x20 */
 
 extern u8 g_00669D60[];
 
-void func_001FEEC0(void);
+
 
 /* 0x00207CC0, 0x20 bytes. Byte `k` of unit `i`'s info. */
 u8 func_00207CC0(u32 i, int k)
@@ -41,43 +44,43 @@ u8 func_00207CC0(u32 i, int k)
 /* 0x00207CE0, 0x1C bytes, matching. */
 u8 *func_00207CE0(u32 i)
 {
-    return SU_A[i & 0xFFFF];
+    return SU_AT(SU_A, i & 0xFFFF);
 }
 
 /* 0x00207D00, 0x1C bytes, matching. */
 u8 *func_00207D00(u32 i)
 {
-    return SU_B[i & 0xFFFF];
+    return SU_AT(SU_B, i & 0xFFFF);
 }
 
 /* 0x00207D20, 0x1C bytes, matching. */
 u8 *func_00207D20(u32 i)
 {
-    return SU_C[i & 0xFFFF];
+    return SU_AT(SU_C, i & 0xFFFF);
 }
 
 /* 0x00207D40, 0x20 bytes, matching. The 15 extra models after them. */
 u8 *func_00207D40(int k)
 {
-    return SU_C[SU_COUNT + k];
+    return SU_AT(SU_C, SU_COUNT + k);
 }
 
 /* 0x00207D60, 0x1C bytes, matching. */
 u8 *func_00207D60(u32 i)
 {
-    return SU_DATA[i & 0xFFFF];
+    return SU_AT(SU_DATA, i & 0xFFFF);
 }
 
 /* 0x00207D80, 0x20 bytes, matching. Unit `i`'s shape kind. */
 u32 func_00207D80(u32 i)
 {
-    return *SU_SHAPE[i & 0xFFFF];
+    return *SU_AT(SU_SHAPE, i & 0xFFFF);
 }
 
 /* 0x00207DA0, 0x20 bytes, matching. */
 u8 *func_00207DA0(u32 i)
 {
-    return SU_SHAPE[i & 0xFFFF] + 1;
+    return SU_AT(SU_SHAPE, i & 0xFFFF) + 1;
 }
 
 /* 0x00207DC0, 0x30 bytes, matching. Unit `i`'s first model's box (+0x50). */
@@ -112,15 +115,15 @@ void func_00207E90(void)
 
         if ((m = func_00207CE0(k)) != 0) {
             func_00207DF0(m);
-            func_001FEEC0();
+            func_001FEEC0(m, 1, k);
         }
         if ((m = func_00207D00(k)) != 0) {
             func_00207DF0(m);
-            func_001FEEC0();
+            func_001FEEC0(m, 0, k);
         }
         if ((m = func_00207D20(k)) != 0) {
             func_00207DF0(m);
-            func_001FEEC0();
+            func_001FEEC0(m, 1, k);
         }
     }
     for (k = 0; k < 0xF; k++) {
@@ -128,7 +131,7 @@ void func_00207E90(void)
 
         if (m != 0) {
             func_00207DF0(m);
-            func_001FEEC0();
+            func_001FEEC0(m, 1, k);
         }
     }
 }
@@ -138,7 +141,7 @@ void func_00207E90(void)
 void func_00207FA0(u32 *t)
 {
     u32 base = ((u32)PS2_ADDR(t) + t[0] * 4 + 0x13) & 0xFFFFFFF0, off = 0, k;
-    u8 **shape = SU_SHAPE, **data = SU_DATA;
+    ps2ptr *shape = SU_SHAPE, *data = SU_DATA;
 
     g_700001A0[0] = 0;
     g_700001A0[1] = 4;
@@ -148,14 +151,14 @@ void func_00207FA0(u32 *t)
         u32 n = t[k + 1];
 
         if (n == 0) {
-            shape[k] = g_700001A0;
+            shape[k] = PS2_ADDR(g_700001A0);
             data[k] = 0;
         } else if (n == 0x20) {
-            shape[k] = g_700001B0;
-            data[k] = (u8 *)PS2_PTR((base + off));
+            shape[k] = PS2_ADDR(g_700001B0);
+            data[k] = base + off;
         } else {
-            shape[k] = (u8 *)PS2_PTR((base + off));
-            data[k] = (u8 *)PS2_PTR((base + off + 0x10));
+            shape[k] = base + off;
+            data[k] = base + off + 0x10;
         }
         off += n;
     }
@@ -181,11 +184,11 @@ void func_002080E0(void)
 {
     if (SU_DATA != 0) {
         func_00102EC0((void *)SU_DATA);
-        SU_DATA = 0;
+        PS2_SETP(0x70000194, 0);
     }
     if (SU_SHAPE != 0) {
         func_00102EC0((void *)SU_SHAPE);
-        SU_SHAPE = 0;
+        PS2_SETP(0x70000190, 0);
     }
 }
 
@@ -205,11 +208,11 @@ void func_00208140(u8 *info, u32 *f)
     func_00208070((u32 *)PS2_PTR(f[3]));
     size = *(int *)(g_00669D60 + 0x58) == 2 ? 2000 : a[0] << 2;
     SU_INFO_SET(info);
-    SU_A = (u8 **)(a + 1);
-    SU_B = (u8 **)PS2_PTR((f[2] + 4));
-    SU_C = (u8 **)PS2_PTR((f[3] + 4));
-    SU_SHAPE = (u8 **)(func_00102D30(size));
-    SU_DATA = (u8 **)(func_00102D30(size));
+    PS2_SETP(0x70000184, a + 1);
+    *(ps2ptr *)PS2_PTR(0x70000188) = f[2] + 4;
+    *(ps2ptr *)PS2_PTR(0x7000018C) = f[3] + 4;
+    PS2_SETP(0x70000190, func_00102D30(size));
+    PS2_SETP(0x70000194, func_00102D30(size));
     SU_COUNT = a[0];
     func_00118850((void *)SU_SHAPE, size);
     func_00118850((void *)SU_DATA, size);
@@ -221,9 +224,6 @@ void func_00208140(u8 *info, u32 *f)
  * parts (+0x5C: the parts in place) each own func_00207D80 boxes of the kinds func_00207DA0
  * gives (0-3 a slope side, 4 and up flat). */
 
-u8 *func_001FF140(u16 v);
-u32 func_001FF100(u16 v, int k);
-u8 *func_001FF230(u8 *part);
 void func_00247530(u8 *u, u8 *a, int b, int c);
 void func_0020A970(u8 *q, u8 *box, int side);
 void func_0020AB00(u8 *q, u8 *box, int side);

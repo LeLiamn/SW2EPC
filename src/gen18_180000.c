@@ -60,7 +60,6 @@ extern int g_0045D810;   /* (small data) */
 #define g_700001E0 (*(int *)PS2_PTR(0x700001E0))   /* (scratchpad) */
 
 int func_001EC5C0();
-int func_001FF100();
 int func_0022A000();
 int func_0022A010();
 int func_0022A1F0();

@@ -179,3 +179,7 @@ int func_00143940(double a, double b) { return a >= b; }           /* __gedf2 >=
 
 int func_0011B758(const char *s) { return (int)strtol(s, 0, 10); }    /* atoi */
 int func_0011EAE8(const void *a, const void *b, unsigned int n) { return memcmp(a, b, n); }   /* memcmp */
+
+/* newlib sinf (0x00136C88) and cosf (0x00136AB0) of the game's libc. */
+float func_00136C88(float x) { return sinf(x); }
+float func_00136AB0(float x) { return cosf(x); }

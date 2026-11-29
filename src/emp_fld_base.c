@@ -3554,7 +3554,7 @@ u32 func_00352690(u8 *b, int side)
 
     func_0034ED90(b, c);
     if (c[0] <= 0x1F && c[1] <= 0x1F)
-        cell = ((u8 **)PS2_PTR(*(int *)(g_0045D2F0 + 4)))[c[0] + c[1] * 0x20];
+        cell = PS2_LOADP(u8 *, ((u8 *)PS2_PTR(*(int *)(g_0045D2F0 + 4)) + (c[0] + c[1] * 0x20) * 4));
     n = cell[(side & 0xFF) + 8];
     if (side == 0) {
         for (p = 0; p < 2; p++) {
@@ -3702,7 +3702,7 @@ int func_00352CA0(u8 *cell)
 extern int g_0045D068[2];                /* (small data) the front value of each side's cells */
 
 /* A map cell's record (0x00 bytes of data, then +0x80: bases count, four bases, front value). */
-#define CELL_AT(map, x, y) (((u8 **)PS2_PTR(*(int *)((map) + 4)))[(x) + (y) * 0x20])
+#define CELL_AT(map, x, y) PS2_LOADP(u8 *, ((u8 *)PS2_PTR(*(int *)((map) + 4)) + ((x) + (y) * 0x20) * 4))   /* a grid of 4-byte addresses */
 
 /* 0x00352D10, 0x7C bytes. Base `b`'s centre on the map. */
 void func_00352D10(u8 *b, float *out)
@@ -4937,4 +4937,131 @@ void func_00355D60(float *pos, u8 *o, int side)
     at[0] = (float)xy[0] * 1000.0f + 500.0f;
     at[1] = (float)xy[1] * 1000.0f + 500.0f;
     func_001911A0((float *)(o), at);
+}
+
+/* 0x0034F730, 0x564 bytes. Gives the battle's bases to the sides: each side's headquarters base
+ * (func_0035F200, chosen when still 0x14 from the stage's or the default) goes to it (1 = main);
+ * then, unless the attacker side holds nothing (func_00363A50(1)), the attacker gets up to its
+ * share of the 0x5C0 bases (by troop ratio, a third at most; half in mode func_00363A50(0); one
+ * with func_0036D310) nearest to its headquarters, ring by ring, and the rest stays the defender's;
+ * finally the bases the set-up names (func_0035EB70: 1 main, 0 normal) are given to side 0. */
+void func_0034F730(u8 *map)
+{
+    int stage = (int)func_003623B0(), set = (int)func_00362570();
+    int defender = (int)func_0035F0C0(), hq;
+    u8 *hq0, *hq1;
+    u32 total, share, k;
+    int n0, n1;
+
+    hq = (int)func_0035F200(0);
+    if (hq == 0x14) {
+        hq = func_0035EB40(set, 0);
+        if (hq == -1)
+            hq = (int)func_0035EC00(stage, defender == 0 ? 0 : 1);
+        func_0035F1D0(0, (u8)hq);
+    }
+    hq0 = map + hq * 0x3C + 0x110;
+    func_0034F300(hq0, 1);
+    hq = (int)func_0035F200(1);
+    if (hq == 0x14) {
+        hq = func_0035EB40(set, 1);
+        if (hq == -1)
+            hq = (int)func_0035EC00(stage, defender == 1 ? 0 : 1);
+        func_0035F1D0(1, (u8)hq);
+    }
+    hq1 = map + hq * 0x3C + 0x110;
+    func_0034F300(hq1, 1);
+    total = map[0x5C0];
+    n0 = func_0035F2D0(0);
+    n1 = func_0035F2D0(1);
+    if (n1 < 2)
+        n1 = 1;
+    if (func_00363A50(0) == 0) {
+        u32 third = total / 3;
+
+        share = (u32)((int)(total * n0) / (n1 * 3));
+        if ((int)third < (int)share)
+            share = third;
+        if ((int)share < 2)
+            share = 1;
+    } else {
+        share = (int)total >> 1;
+    }
+    if (func_0036D310() != 0)
+        share = 1;
+    func_0034EE00(hq0, 0);
+    func_0034EE00(hq1, 1);
+    if (func_00363A50(1) == 0) {
+        int ring_buf[20], all_buf[20];
+        u8 ring[16], all[16];
+        u32 given = 1, r;
+        int nall, nring, i;
+
+        func_003653F0(ring, ring_buf, 0x14);
+        func_003653F0(all, all_buf, 0x14);
+        func_00353130((int)PS2_ADDR(hq1), (int)PS2_ADDR(all));
+        nall = func_00365050(all);
+        for (r = 1; (int)given < (int)share && r < 0x14; r++) {
+            func_00353090((int)PS2_ADDR(hq0), (int)r, (int)PS2_ADDR(ring));
+            nring = func_00365050(ring);
+            for (i = 0; i < nring; i++) {
+                u8 *b = (u8 *)PS2_PTR(func_0034EC80(func_00365030(ring, i)));
+                int near_other = func_00352D90(b, hq1);
+
+                if (func_003521B0(b, 0) == 0 || near_other != 0) {
+                    func_00364FA0(ring, i);
+                    i--;
+                    nring--;
+                }
+            }
+            if ((int)share < (int)(given + nring)) {
+                for (i = 0; i < nall; i++) {
+                    int idx = func_00365030(all, i);
+
+                    if (func_00365170(ring, idx) != -1) {
+                        u8 *b = map + idx * 0x3C + 0x110;
+
+                        func_0034EDB0(b);
+                        if ((u32)func_0034EDB0(b) > 1) {
+                            func_0034EE00(b, 0);
+                            given++;
+                            if ((int)share <= (int)given)
+                                break;
+                        }
+                    }
+                }
+            } else {
+                for (i = 0; i < nring; i++) {
+                    u8 *b = map + func_00365030(ring, i) * 0x3C + 0x110;
+
+                    func_0034EDB0(b);
+                    if ((u32)func_0034EDB0(b) > 1) {
+                        func_0034EE00(b, 0);
+                        given++;
+                    }
+                }
+            }
+        }
+        for (k = 0; k < 0x14; k++) {
+            u8 *b = map + k * 0x3C + 0x110;
+
+            if (func_0034EE50(b) == 0)
+                break;
+            func_0034EDB0(b);
+            if ((u32)func_0034EDB0(b) > 1)
+                func_0034EE00(b, 1);
+        }
+    }
+    for (k = 0; k < 0x14; k++) {
+        u8 *b = map + k * 0x3C + 0x110;
+
+        if (func_0034EE50(b) != 0) {
+            int v = func_0035EB70(set, (int)k);
+
+            if (v == 1)
+                func_0034EE00(b, 1);
+            else if (v == 0)
+                func_0034EE00(b, 0);
+        }
+    }
 }

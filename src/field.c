@@ -1672,3 +1672,86 @@ void func_0022BC70(u8 *map, u32 a)
         }
     }
 }
+
+/* 0x00214FC0, 0x3E8 bytes. For each named province (+0x55 of them, entries of 4 bytes from +0x10:
+ * province, owner, x, y), the 1000-unit cell of its gate: the first side whose flag (0x11) is set
+ * gives the neighbouring cell; in it the first free sub-cell (bit clear in both provinces' rows
+ * +0x18) along the side, from the middle outwards; else a random free one of the neighbour's. The
+ * owner byte is the province's (+0x17) in mode 1, else 0xFF. */
+void func_00214FC0(u8 *map)
+{
+    u32 i;
+
+    for (i = 0; i < U8(map, 0x55); i = (i + 1) & 0xFF) {
+        u8 *ent = map + 0x10 + i * 4;
+        u32 pe = U32(map, 0x50) + ent[0] * 0x88;
+        u8 *cur = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(pe)), *nbi;
+        int side, dir, t, found = 0;
+        short a, b, *pa, *pb, lo, hi;
+        u8 nx, ny;
+        u32 nb;
+
+        ent[1] = *(int *)PS2_PTR(0x00669F6C) == 1 ? *(u8 *)PS2_PTR(pe + 0x17) : 0xFF;
+        for (side = 0; side < 4; side++)
+            if (*(u8 *)PS2_PTR(pe + side * 2 + 0x18) & 0x11)
+                break;
+        dir = side < 4 ? side * 2 : 8;
+        if (side == 0 || side == 2) {
+            pa = &a;
+            pb = &b;
+        } else {
+            pa = &b;
+            pb = &a;
+        }
+        if ((u32)side < 2) {
+            hi = 4;
+            lo = 0;
+        } else {
+            hi = 0;
+            lo = 4;
+        }
+        (void)hi;
+        nx = (u8)(*(u16 *)(cur + 4) & 0xFF) + (u8)*(int *)PS2_PTR(0x00424EF0 + dir * 4);
+        ny = (u8)(*(u16 *)(cur + 4) >> 8) + (u8)*(int *)PS2_PTR(0x00424F10 + dir * 4);
+        nb = FIELD_CELL(map, (u32)nx, (u32)ny);
+        nbi = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(nb));
+        for (t = 0; t < 3 && !found; t++) {
+            if (t != 0) {
+                b = (short)(t + 2);
+                if (b < 5) {
+                    a = lo;
+                    if ((cur[*pb + 0x18] & (1 << *pa)) == 0 && (nbi[*pb + 0x18] & (1 << *pa)) == 0) {
+                        found = 1;
+                        break;
+                    }
+                }
+            }
+            b = (short)(2 - t);
+            a = lo;
+            if ((cur[*pb + 0x18] & (1 << *pa)) == 0 && (nbi[*pb + 0x18] & (1 << *pa)) == 0)
+                found = 1;
+        }
+        if (!found) {
+            u32 r;
+
+            *(u32 *)PS2_PTR(0x7000015C) = *(u32 *)PS2_PTR(0x7000015C) * 0x41C64E6D + 0x3039;
+            r = ((*(u32 *)PS2_PTR(0x7000015C) >> 16) & 0xFFFF) % 0x19;
+            *pa = 0;
+            *pb = 0;
+            for (;;) {
+                if ((nbi[*pb + 0x18] & (1 << *pa)) == 0) {
+                    if (r == 0)
+                        break;
+                    r--;
+                }
+                if (++*pa == 5) {
+                    *pa = 0;
+                    if (++*pb == 5)
+                        *pb = 0;
+                }
+            }
+        }
+        ent[2] = (u8)(*pa + nx * 5);
+        ent[3] = (u8)(*pb + ny * 5);
+    }
+}

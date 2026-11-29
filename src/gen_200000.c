@@ -105,10 +105,6 @@ int func_00141348();
 int func_001BEA90();
 int func_001C7FC0();
 int func_001C95C0();
-int func_001FF100();
-int func_001FF120();
-int func_001FF140();
-int func_001FF230();
 int func_00204B60();
 int func_00204F70();
 int func_00206290();
@@ -123,7 +119,6 @@ int func_0020CC60();
 int func_0020CE90();
 int func_0020F1D0();
 int func_00214040();
-int func_00215850();
 int func_00219020();
 int func_00219680();
 int func_0021A630();
@@ -141,7 +136,6 @@ int func_00245570();
 int func_002456F0();
 int func_002457D0();
 int func_00247530();
-int func_00247A20();
 int func_00249D80();
 int func_002540B0();
 int func_00274550();
@@ -387,7 +381,7 @@ void func_0020C3B0(int param_1, int param_2, int param_3)
     u32 uVar4;
     u32 uVar5;
 
-    iVar2 = func_001FF140(*(u16 *)PS2_PTR((param_3 + 0x54)));
+    iVar2 = PS2_ADDR(func_001FF140(*(u16 *)PS2_PTR((param_3 + 0x54))));
     uVar1 = *(u32 *)PS2_PTR((param_3 + 0x5C));
     puVar6 = (u16 *)PS2_PTR((iVar2 + 0x30));
     uVar5 = 0;
@@ -410,7 +404,7 @@ void func_0020C3B0(int param_1, int param_2, int param_3)
                 }
             }
             uVar5 = uVar5 + 1;
-            puVar6 = (u16 *)PS2_PTR(func_001FF230(puVar6));
+            puVar6 = (u16 *)func_001FF230((u8 *)puVar6);
         } while (uVar5 < *(u16 *)PS2_PTR((iVar2 + 4)));
     }
 }
@@ -434,7 +428,7 @@ void func_0020C7E0(int param_1, int param_2, int param_3)
 
     iVar10 = (int)param_3;
     uVar1 = *(u16 *)PS2_PTR((iVar10 + 0x54));
-    iVar6 = func_001FF140(uVar1);
+    iVar6 = PS2_ADDR(func_001FF140(uVar1));
     uVar2 = *(u32 *)PS2_PTR((iVar10 + 0x5C));
     cVar3 = func_001FF100(uVar1, 1);
     if (cVar3 != 0) {
@@ -480,7 +474,7 @@ void func_0020C7E0(int param_1, int param_2, int param_3)
                     }
                 }
                 uVar13 = uVar13 + 1;
-                puVar12 = (u16 *)PS2_PTR(func_001FF230(puVar12));
+                puVar12 = (u16 *)func_001FF230((u8 *)puVar12);
             } while (uVar13 < *(u16 *)PS2_PTR((iVar6 + 4)));
         }
     }
@@ -506,7 +500,7 @@ void func_0020CA20(int param_1, int param_2, int param_3)
 
     iVar10 = (int)param_3;
     uVar1 = *(u16 *)PS2_PTR((iVar10 + 0x54));
-    iVar6 = func_001FF140(uVar1);
+    iVar6 = PS2_ADDR(func_001FF140(uVar1));
     uVar2 = *(u32 *)PS2_PTR((iVar10 + 0x5C));
     cVar3 = func_001FF100(uVar1, 1);
     if (cVar3 != 0) {
@@ -546,7 +540,7 @@ void func_0020CA20(int param_1, int param_2, int param_3)
                     }
                 }
                 uVar14 = uVar14 + 1;
-                puVar13 = (u16 *)PS2_PTR(func_001FF230(puVar13));
+                puVar13 = (u16 *)func_001FF230((u8 *)puVar13);
             } while (uVar14 < *(u16 *)PS2_PTR((iVar6 + 4)));
         }
     }
@@ -560,7 +554,7 @@ void func_0020CDC0(int param_1, int param_2, int param_3)
     u32 uVar1;
     u32 uVar3;
 
-    iVar2 = func_001FF140(*(u16 *)PS2_PTR(((int)param_3 + 0x54)));
+    iVar2 = PS2_ADDR(func_001FF140(*(u16 *)PS2_PTR(((int)param_3 + 0x54))));
     uVar1 = *(u32 *)PS2_PTR(((int)param_3 + 0x5C));
     iVar4 = iVar2 + 0x30;
     uVar3 = 0;
@@ -570,7 +564,7 @@ void func_0020CDC0(int param_1, int param_2, int param_3)
                 param_2 = func_0020CC60(param_1, param_2, param_3, iVar4);
             }
             uVar3 = uVar3 + 1;
-            iVar4 = func_001FF230(iVar4);
+            iVar4 = PS2_ADDR(func_001FF230((u8 *)PS2_PTR(iVar4)));
         } while (uVar3 < *(u16 *)PS2_PTR((iVar2 + 4)));
     }
 }
@@ -1166,7 +1160,7 @@ int func_002185B0(int param_1, int param_2)
 /* MISSING ['0x45d470'] */
 
 /* 0x00218670, 0x68 bytes. */
-void func_00218670(int param_1, int param_2, int param_3)
+void func_00218670(int param_1, int param_2, int param_3, int param_4)
 {
     int iVar1;
     int iVar2;
@@ -1183,7 +1177,7 @@ void func_00218670(int param_1, int param_2, int param_3)
     else {
         iVar2 = 0;
     }
-    func_00215850(param_1, iVar1, iVar2);
+    func_00215850(param_1, iVar1, iVar2, param_4);
 }
 /* MISSING ['0x45d460'] */
 
@@ -2141,7 +2135,7 @@ void func_00246470(int param_1, int param_2)
     else {
         iVar4 = (uVar1 & 0xFF) - 1;
     }
-    iVar2 = func_001FF140(param_1);
+    iVar2 = PS2_ADDR(func_001FF140(param_1));
     if (*(short *)PS2_PTR((iVar2 + 2)) == 0) {
         if ((*(u32 *)g_00669F60 & 0x100000) == 0) {
             g_70000D60 = 0;
@@ -2909,4 +2903,29 @@ void func_0027F980(void)
     }
     g_0045D54C = 0;
     g_0045D548 = 0;
+}
+
+extern int g_0045D4E0;   /* (small data) */
+extern u8 g_0045D4D8[5];   /* (small data) */
+
+/* 0x00247A20, 0xC8 bytes. Clears the battle's effect state: the 0x400-byte block (copied from
+ * the saved battle when one is loaded), the 0x1000-byte block, then each effect list. */
+void func_00247A20(void)
+{
+    if (*(u32 *)g_00669F6C == 1)
+        func_00118AC0((u32 *)PS2_PTR(*(u32 *)g_00752940), (u8 *)PS2_PTR(func_002EFB00(7)), 0x400);
+    else
+        func_00118850((u8 *)PS2_PTR(*(u32 *)g_00752940), 0x400);
+    func_00118850((u8 *)PS2_PTR(*(u32 *)(g_00752940 + 4)), 0x1000);
+    *(u32 *)(g_00752940 + 8) = 0;
+    func_00245520((int *)PS2_PTR(g_0045D4E4));
+    func_00246750();
+    func_002DBB70();
+    func_002DCD40();
+    func_002DD0F0();
+    func_002DDCF0();
+    func_002DC4D0();
+    func_002DF6C0();
+    g_0045D4E0 = 0;
+    func_001185E0(g_0045D4D8, 5, 0xFF);
 }

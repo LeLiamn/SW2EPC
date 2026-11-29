@@ -90,8 +90,6 @@ int func_001882F0();
 int func_001887A0();
 int func_001904E0();
 int func_001EBFC0();
-int func_001FF100();
-int func_001FF120();
 int func_00206DF0();
 int func_0022C370();
 int func_0022C690();
@@ -821,27 +819,6 @@ void func_002AA150(int param_1, int param_2, int param_3)
     func_001AE550(1.0f, g_00780310, (short int *)(&uStack_10), (u8 *)(&uStack_1), 0);
     uVar1 = func_0029FB70();
     func_002AA1C0(param_1, 0x30, uStack_10, uStack_e, uStack_c, uStack_a, uVar1, 1);
-}
-
-/* 0x002C1260, 0x54 bytes. */
-int func_002C1260(u8 *param_1, int param_2, int param_3)
-{
-    u8 * pbStack_10;
-    u32 uStack_4;
-    u32 uStack_8;
-    u32 uStack_c;
-
-    if (*param_1 < g_0045D5C8) {
-        uStack_4 = 0;
-        pbStack_10 = param_1;
-        uStack_c = param_2;
-        uStack_8 = param_3;
-        func_001904E0( PS2_FUNC(0x2C12C0), &pbStack_10);
-    }
-    else {
-        uStack_4 = 0;
-    }
-    return uStack_4;
 }
 
 /* 0x002C7FA0, 0x100 bytes. */

@@ -1617,6 +1617,10 @@ extern int g_007BC2A0, g_007BC2A4, g_007BC2A8, g_007BC2AC;
 extern u8 g_007BC1E0[0xC][0x10];
 extern u8 g_007BC2B0[2][0x1410];
 extern int g_0045D810, g_0045D0C8, g_0045D808;   /* (small data) */
+extern float g_0045D80C;                 /* (small data) */
+float func_00136C88(float x);            /* sinf */
+float func_00136AB0(float x);            /* cosf */
+float sqrtf(float x);                    /* (VU0 vsqrt) */
 
 void func_0039F580(void);
 void func_003B2170(void);
@@ -1765,6 +1769,99 @@ void func_003BE6B0(void)
     func_003DC0E0(0x14, 2, 1);
 }
 
+
+/* The banners (0x7BC2B0, two cloths of 7 x 4 nodes, 0x50 bytes each: position +0, mass +0x40,
+ * 1/mass +0x44, pinned +0x48; springs from +0x8C0, 0x18 bytes each: node a, node b, stiffness,
+ * damping, rest length; wind direction +0x13E0, phase +0x1400). */
+#define CLOTH_NODE(c, r, k) ((c) + (r) * 0x140 + (k) * 0x50)
+
+/* One spring of 0x003BE940 (written out four times there): its rest length is that of the
+ * scratchpad vector 0x700000C0 minus (a - b), as the original computes it. */
+static u8 *cloth_spring(u8 *s, u8 *a, u8 *b)
+{
+    float *z = (float *)PS2_PTR(0x700000C0);
+    float x, y, w;
+
+    *(u32 *)s = PS2_ADDR(a);
+    *(u32 *)(s + 4) = PS2_ADDR(b);
+    *(float *)(s + 8) = 90.68f;
+    *(float *)(s + 0xC) = 4.0f;
+    x = z[0] - (((float *)a)[0] - ((float *)b)[0]);
+    y = z[1] - (((float *)a)[1] - ((float *)b)[1]);
+    w = z[2] - (((float *)a)[2] - ((float *)b)[2]);
+    *(float *)(s + 0x10) = sqrtf(x * x + y * y + w * w);
+    return s + 0x18;
+}
+
+/* 0x003BE940, 0x340 bytes. The springs of a banner: across, down and both diagonals. */
+void func_003BE940(u8 *c)
+{
+    u8 *s = c + 0x8C0;
+    int r, k;
+
+    for (r = 0; r < 7; r++)
+        for (k = 0; k < 4; k++) {
+            if (k < 3)
+                s = cloth_spring(s, CLOTH_NODE(c, r, k), CLOTH_NODE(c, r, k + 1));
+            if (r < 6) {
+                s = cloth_spring(s, CLOTH_NODE(c, r, k), CLOTH_NODE(c, r + 1, k));
+                if (k < 3)
+                    s = cloth_spring(s, CLOTH_NODE(c, r, k), CLOTH_NODE(c, r + 1, k + 1));
+            }
+            if (k > 0 && r < 6)
+                s = cloth_spring(s, CLOTH_NODE(c, r, k), CLOTH_NODE(c, r + 1, k - 1));
+        }
+}
+
+/* 0x003BEC80, 0x58 bytes. Sets a banner's wind direction (normalized) and clears what follows. */
+void func_003BEC80(u8 *c, float *v)
+{
+    float *d = (float *)(c + 0x13E0);
+    float q;
+
+    d[0] = v[0]; d[1] = v[1]; d[2] = v[2]; d[3] = v[3];
+    q = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    d[0] *= q; d[1] *= q; d[2] *= q; d[3] *= q;
+    *(u32 *)(c + 0x13F0) = 0;
+    *(u32 *)(c + 0x13F4) = 0;
+    *(u32 *)(c + 0x13F8) = 0;
+    *(u32 *)(c + 0x13FC) = 0;
+}
+
+/* 0x003BECE0, 0x220 bytes. Sets up both banners (wind from 3/4 pi, random phases), clears the
+ * 12 records at 0x7BC1E0 and starts the idle timer (0x003BF6F0). */
+void func_003BECE0(void)
+{
+    float dir[4];
+    int i;
+    u32 r;
+
+    dir[0] = func_00136C88(2.3561945f);
+    dir[1] = 0.0f;
+    dir[2] = func_00136AB0(2.3561945f);
+    dir[3] = 0.0f;
+    for (i = 0; i < 2; i++) {
+        u8 *c = g_007BC2B0[i];
+
+        func_003BE750((float *)c);
+        func_003BE940(c);
+        func_003BEC80(c, dir);
+        *(float *)(c + 0x1400) = (float)(RAND16() % 0xFFFF) * 6.2831855f / 65536.0f - 3.1415927f;
+    }
+    for (i = 0; i < 0xC; i++) {
+        *(u32 *)g_007BC1E0[i] = 0;
+        *(u32 *)(g_007BC1E0[i] + 4) = 0;
+        *(u32 *)(g_007BC1E0[i] + 8) = 0;
+        g_007BC1E0[i][0xC] = 0;
+    }
+    g_007BC2A0 = 0;
+    r = RAND16() % 250;
+    g_007BC2A4 = r + 250;
+    g_007BC2AC = 0;
+    g_0045D80C = 5.0f;
+    g_0045D810 = 0;
+    g_007BC2A8 = r + 450 + RAND16() % 200;
+}
 /* 0x003BF6F0, 0xE4 bytes. An idle timer: on (g_007BC2AC) for a random while every 5-10
  * seconds. */
 void func_003BF6F0(void)

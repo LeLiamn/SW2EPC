@@ -99,7 +99,6 @@ int func_001ED580();
 int func_001EDB50();
 int func_001EE9C0();
 int func_001EF900();
-int func_001F5900();
 int func_001FAA60();
 int func_001FC840();
 int func_001FCB10();
@@ -109,9 +108,6 @@ int func_001FD0B0();
 int func_001FD5F0();
 int func_001FD9A0();
 int func_001FDD90();
-int func_001FF100();
-int func_001FF140();
-int func_001FF230();
 int func_002181A0();
 int func_00218350();
 int func_00229E30();
@@ -1931,7 +1927,7 @@ void func_001F6B60(int param_1)
     u32 uVar7;
 
     uVar1 = *(u16 *)PS2_PTR(((int)param_1 + 0x54));
-    iVar4 = func_001FF140(uVar1);
+    iVar4 = PS2_ADDR(func_001FF140(uVar1));
     cVar3 = func_001FF100(uVar1, 9);
     puVar8 = (u16 *)PS2_PTR((iVar4 + 0x30));
     if (*(u32 *)g_00669DB8 != 3) {
@@ -1951,7 +1947,7 @@ void func_001F6B60(int param_1)
                 }
                 if (uVar6 < uVar2) break;
                 uVar7 = uVar7 + 1;
-                puVar8 = (u16 *)PS2_PTR(func_001FF230(puVar8));
+                puVar8 = (u16 *)func_001FF230((u8 *)puVar8);
             } while (uVar7 < *(u16 *)PS2_PTR((iVar4 + 4)));
         }
         if ((cVar3 != 0) && (cVar3 != 3)) {

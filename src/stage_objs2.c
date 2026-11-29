@@ -36,7 +36,6 @@ extern u8 *g_0045D5E8;
 
 void func_002C7310(int x, int y, int a, int w, int h, int b, int c);
 void func_001ACA70(u32 *o, int a, int b, int c, int d);
-u8 *func_001FF140(short k);
 void func_002A5B10(u32 h);
 void func_002BC110(int a, u8 b);
 
@@ -247,10 +246,7 @@ extern int g_0045D5CC, g_0045D5D0;
                   *(u32 *)(g_00669D60 + 0x74 + *(int *)(g_00669D60 + 0x238) % 5 * 4) :      \
                   *(u32 *)(g_00669D60 + 0x74))
 
-char func_001FF100(short k, int a);
 int func_002A6910(int v, int a, u8 *p);
-short func_001FF120(short k);
-short *func_001FF230(short *m);
 
 /* Whether the object moves forward (its direction byte). */
 #define FORWARD(b) (((u8 *)(b))[9] == 2 || ((u8 *)(b))[9] == 0)
@@ -408,7 +404,7 @@ void func_002BFAB0(float dt, u8 *o)
 
     for (j = 0; j < n; j++) {
         func_001FD4B0(dt * (1.0f - f), PS2_ADDR(o), *m, PS2_ADDR(s + 0x60));
-        m = func_001FF230(m);
+        m = (short *)func_001FF230((u8 *)m);
         s += 0x60;
     }
 }
@@ -546,14 +542,14 @@ int func_002C3AD0(int k)
 }
 
 /* 0x002C3E20, 0xC4 bytes. Counts the stage objects of kind `*kind` that `fn` accepts. */
-int func_002C3E20(char *kind, int (*fn)(u32, int), int a)
+int func_002C3E20(char *kind, u32 fn, u32 a)
 {
     u8 *o = PS2_GETP(u8 *, 0x700001D0);
     u32 n = func_00196A10(), k;
     int c = 0;
 
     for (k = 0; k < n; k++, o += 0x70) {
-        if (func_001FF100(*(short *)(o + 0x54), 10) == *kind && fn(k, a) != 0)
+        if (func_001FF100(*(short *)(o + 0x54), 10) == *kind && ((int (*)(u32, u32))PS2_FUNC(fn))(k, a) != 0)
             c++;
     }
     return c;
@@ -574,4 +570,210 @@ int func_002C49D0(u8 *o, char c)
         return 0;
     g_0045D5A0_SET((c == 2 || c == 0) ? o : 0);
     return 1;
+}
+
+/* ---- "For each stage unit concerned" handlers of the map object kinds (+0x14 of their table
+ * at 0x0043FE40). `fn` and `arg` are a code address and a PS2 address (the caller's callback and
+ * its argument), as the original passes them. The province walks keep them in a context. */
+
+typedef struct {
+    ps2ptr data;        /* +0x0 the object's data (byte 0: its province flag / bit) */
+    ps2ptr fn;          /* +0x4 int fn(u32 unit, u32 arg) */
+    u32 arg;            /* +0x8 */
+    int count;          /* +0xC units for which fn said yes */
+} EachCtx;
+
+extern int g_0045D5C8;   /* (small data) the number of province flags */
+
+int func_001904E0(int (*fn)(u16 *cell, void *a), void *a);
+
+#define EACH_CALL(fn, k, a) (((int (*)(u32, u32))PS2_FUNC(fn))((k), (a)))
+
+/* The units on the ground cells of the 10 x 10 block of province cell `cell` (a list per cell:
+ * unit index, next), each once (bits at 0x700001E0). */
+static void each_unit_of(u8 *cell, EachCtx *c)
+{
+    char sub[2];
+    int x, z;
+    u32 k = func_00190D60(cell);
+
+    func_00190DE0(sub, cell);
+    for (z = 0; z < 10; z++)
+        for (x = 0; x < 10; x++) {
+            u32 *n = (u32 *)PS2_PTR(func_001945E0(k, (u8)sub[0] * 10 + x, (u8)sub[1] * 10 + z));
+
+            for (; n != 0; n = (u32 *)PS2_PTR(n[1])) {
+                u32 u = n[0];
+                u8 *b = (u8 *)PS2_PTR(0x700001E0) + (u >> 3);
+                u32 bit = (1 << (u & 7)) & 0xFF;
+
+                if ((bit & *b) != 0)
+                    continue;
+                *b |= bit;
+                if (EACH_CALL(c->fn, u, c->arg) != 0)
+                    c->count++;
+            }
+        }
+}
+
+/* 0x002C12C0, 0x188 bytes. Province walk of 0x002C1260: the provinces with the object's flag
+ * (table 0x00796000 by its data byte). */
+int func_002C12C0(u16 *cell, EachCtx *c)
+{
+    func_001185B0((void *)PS2_PTR(0x700001E0), 0x50);
+    if (func_00190CD0((u8 *)cell, ((u32 *)PS2_PTR(0x00796000))[*(u8 *)PS2_PTR(c->data)]) != 0)
+        each_unit_of((u8 *)cell, c);
+    return 1;
+}
+
+/* 0x002C1260, 0x60 bytes. Calls fn for each unit in the provinces of the object's flag. */
+int func_002C1260(u8 *data, u32 fn, u32 arg)
+{
+    EachCtx c;
+
+    if (*data < g_0045D5C8) {
+        c.count = 0;
+        c.data = PS2_ADDR(data);
+        c.fn = fn;
+        c.arg = arg;
+        func_001904E0((int (*)(u16 *, void *))func_002C12C0, &c);
+        return c.count;
+    }
+    return 0;
+}
+
+/* 0x002C1880, 0x160 bytes. Province walk of 0x002C1830: the provinces with bit `data[0]`. */
+int func_002C1880(u16 *cell, EachCtx *c)
+{
+    if (func_00190C40((u8 *)cell, *(u8 *)PS2_PTR(c->data)) != 0)
+        each_unit_of((u8 *)cell, c);
+    return 1;
+}
+
+/* 0x002C1830, 0x50 bytes. Calls fn for each unit in the provinces with bit data[0]. */
+int func_002C1830(u8 *data, u32 fn, u32 arg)
+{
+    EachCtx c;
+
+    c.count = 0;
+    c.data = PS2_ADDR(data);
+    c.fn = fn;
+    c.arg = arg;
+    func_001185B0((void *)PS2_PTR(0x700001E0), 0x50);
+    func_001904E0((int (*)(u16 *, void *))func_002C1880, &c);
+    return c.count;
+}
+
+/* ---- Map object kind 26 (handlers in the table at 0x0043FE40): one record per object id from
+ * the pool of 0x002C3D90 (+1 its state, +2 a flag; 0x002C3E00 frees it). `how` 0/2 opens,
+ * 1/3 closes. ---- */
+
+static int how_opens(int how)
+{
+    how &= 0xFF;
+    if (how == 3 || how == 1)
+        return 0;
+    return how == 2 || how == 0;
+}
+
+/* 0x002C3EF0, 0x98 bytes. Before: opening takes a record, closing clears its flag. */
+int func_002C3EF0(int k, u8 *data, int how)
+{
+    u8 *r = func_002C3DC0(data[0]);
+
+    if (how_opens(how)) {
+        if (r == 0)
+            r = func_002C3D90(data[0]);
+    } else if (r != 0) {
+        r[2] = 0;
+    }
+    return r != 0;
+}
+
+/* 0x002C3F90, 0x98 bytes. After: a record left in state 0 is freed; whether the record is there
+ * (opening) or gone (closing). */
+int func_002C3F90(int k, u8 *data, int how)
+{
+    u8 *r = func_002C3DC0(data[0]);
+
+    if (r != 0 && r[1] == 0) {          /* (the original reads r[1] even for none) */
+        func_002C3E00(r);
+        r = 0;
+    }
+    if (how_opens(how))
+        return r != 0;
+    return r == 0;
+}
+
+/* 0x002C4250, 0x68 bytes. Reset: state `v` (0 frees the record). */
+void func_002C4250(int k, u8 *data, u8 v)
+{
+    u8 *r = func_002C3DC0(data[0]);
+
+    if (v == 0) {
+        if (r != 0)
+            func_002C3E00(r);
+    } else {
+        if (r == 0)
+            r = func_002C3D90(data[0]);
+        if (r != 0)
+            r[1] = v;
+    }
+}
+
+/* ---- Small map object handlers (table 0x0043FE40) the analysis had not found as functions ---- */
+
+extern int g_0045D5C0, g_0045D5C4, g_0045D5D8;   /* (small data) */
+
+/* 0x002BFCB0, 0xC bytes. Kind 15, before: whether g_0045D5D8 is set. */
+int func_002BFCB0(int k, u8 *data, int how)
+{
+    return g_0045D5D8 != 0;
+}
+
+/* 0x002C2100, 0x8 bytes. Kind 18, event: keeps `v` (low byte of g_0045D5C4). */
+void func_002C2100(int k, u8 *data, int v)
+{
+    *(u8 *)&g_0045D5C4 = (u8)v;
+}
+
+/* 0x002C2120, 0x8 bytes. Kind 18, reset: the same. */
+void func_002C2120(int k, u8 *data, u8 v)
+{
+    *(u8 *)&g_0045D5C4 = v;
+}
+
+/* 0x002C25A0, 0xC bytes. Kind 20, before: clears g_0045D5C0. */
+int func_002C25A0(int k, u8 *data, int how)
+{
+    g_0045D5C0 = 0;
+    return 1;
+}
+
+/* 0x002C3500, 0x38 bytes. Kind 10, step of an action record (owner, time): done once its time
+ * reaches 1 (the owner's +0x68 cleared). */
+int func_002C3500(u8 *a)
+{
+    if (*(float *)(a + 4) < 1.0f)
+        return 0;
+    ((u8 *)PS2_PTR(*(u32 *)a))[0x68] = 0;
+    return 1;
+}
+
+/* 0x002C43C0, 0x114 bytes. Kind 28, for each unit: the units whose kind byte 10 is set in the
+ * object's bit set (32 bytes at 0x007954A0 + (data[0] + 2) * 0x20). */
+int func_002C43C0(u8 *data, u32 fn, u32 arg)
+{
+    u8 *o = PS2_GETP(u8 *, 0x700001D0);
+    u32 n = func_00196A10(), k;
+    u8 *bits = (u8 *)PS2_PTR(0x007954A0) + (data[0] + 2) * 0x20;
+    int c = 0;
+
+    for (k = 0; k < n; k++, o += 0x70) {
+        u32 b = func_001FF100(*(u16 *)(o + 0x54), 10) & 0xFF;
+
+        if (b != 0 && (bits[b >> 3] & 1 << (b & 7)) != 0 && EACH_CALL(fn, k, arg) != 0)
+            c++;
+    }
+    return c;
 }

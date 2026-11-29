@@ -788,12 +788,7 @@ int func_001EBFC0();
 int func_001ED580();
 int func_001EE570();
 int func_001F5570();
-float func_001F5900(u8 *);
-int func_001F5A60();
 int func_001FCC90();
-int func_001FF100();
-void *func_001FF140();
-void *func_001FF230();
 void func_001FF450(float f, u8 *u);
 int func_00203C70();
 int func_002040C0();
@@ -996,7 +991,6 @@ int func_001EE150(int param_1);
 int func_001EF6B0(u8 *param_1, u8 *param_2, int param_3, int param_4);
 int func_001EFD50(u8 *param_1, u8 *param_2);
 void func_001F0540(void);
-int func_001F62C0(u8 *param_1);
 void func_001F9AC0(int param_1, int param_2, int param_3, int param_4);
 void func_001FBED0(void);
 void func_001FC800(void);
@@ -1020,7 +1014,6 @@ int func_0020EEC0(u32 *param_1);
 void func_0020F420(void);
 void func_00213F90(void);
 void func_00214E50(int param_1);
-void func_00214FC0(u8 *param_1);
 void func_00218710(float param_1, float param_2, float param_3, float param_4);
 void func_00218E80(void);
 void func_0021A320(void);
@@ -1165,13 +1158,10 @@ void func_002BF9E0(int param_1, int param_2);
 void func_002BFF70(u8 *param_1);
 int func_002C0EE0(int param_1);
 int func_002C1080(u8 *param_1, int param_2);
-int func_002C12C0(int param_1, u32 *param_2);
-int func_002C1880(int param_1, u32 *param_2);
 void func_002C1DC0(void);
 int func_002C1EF0(int *param_1);
 void func_002C2B40(int param_1, int *param_2);
 int func_002C3980(int param_1, u8 *param_2, int param_3);
-int func_002C43C0(u8 *param_1, int *param_2, int param_3);
 void func_002C98E0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9);
 int func_002CAA90(int param_1, int param_2);
 void func_002CB550(void);
@@ -1542,7 +1532,7 @@ void func_0027F610(void)
     int iVar2;
     int * piVar1;
     int * piVar5;
-    u8 ** ppuVar4;
+    u32 * ppuVar4;
     unsigned long long uVar3;
     u32 uVar6;
 
@@ -1550,13 +1540,13 @@ void func_0027F610(void)
   uVar3 = PS2_ADDR(func_001026D0(1,0x3f,0,1,0,0,(const char *)PS2_PTR(0x440420),0x691));
   uVar6 = 0;
   piVar5 = (int *)PS2_PTR(((int)uVar3 + 4));
-  ppuVar4 = (u8 **)(g_0043FE40);
+  ppuVar4 = (u32 *)(g_0043FE40);
   do {
     iVar2 = *piVar5;
     piVar1 = piVar5 + 1;
     piVar5 = piVar5 + 2;
-    if ((void *)*ppuVar4 != (void *)0x0) {
-      ((int (*)())*ppuVar4)((int)uVar3 + iVar2,*piVar1);
+    if (*ppuVar4 != 0) {
+      ((void (*)(const u8 *, int))PS2_FUNC(*ppuVar4))((const u8 *)PS2_PTR((int)uVar3 + iVar2),*piVar1);
     }
     uVar6 = uVar6 + 1;
     ppuVar4 = ppuVar4 + 0xc;

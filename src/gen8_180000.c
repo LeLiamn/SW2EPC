@@ -123,9 +123,6 @@ int func_0017EAE0();
 int func_001806C0();
 int func_001809C0();
 int func_001EE570();
-int func_001FF100();
-void *func_001FF140();
-void *func_001FF230();
 int func_00203C70();
 int func_002040C0();
 int func_00204300();
@@ -1613,7 +1610,7 @@ int func_002BEC60(u8 *param_1, int param_2)
                         iVar9 = iVar9 + 0x20;
                     }
                 }
-                puVar11 = (u16 *)func_001FF230(puVar11);
+                puVar11 = (u16 *)func_001FF230((u8 *)puVar11);
                 uVar10 = uVar10 + 1;
             } while (uVar10 < *(u16 *)(iVar5 + 4));
         }

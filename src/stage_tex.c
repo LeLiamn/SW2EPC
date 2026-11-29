@@ -60,7 +60,6 @@ extern u8 g_004298E8[];
 extern float g_0045D468[];               /* (small data) */
 
 void func_001F4280(u8 *pos, u8 *cam);
-char func_001FF100(short a, int b);
 void func_001FD9A0(int a, int b);
 void func_001FD5F0(int a);
 void func_001FD7C0(void);

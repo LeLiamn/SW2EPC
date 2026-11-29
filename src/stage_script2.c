@@ -55,9 +55,9 @@ void func_002BDFF0(int a)
 }
 
 /* 0x002BE020, 0x2C bytes, matching. */
-void func_002BE020(int a, int b)
+void func_002BE020(const u8 *a, int b)
 {
-    func_002BC660(g_007994B0, (const void *)PS2_PTR(a), b);
+    func_002BC660(g_007994B0, (const void *)a, b);
 }
 
 /* 0x002BE050, 0x24 bytes, matching. */
@@ -81,9 +81,9 @@ void func_002BE0E0(int a)
 }
 
 /* 0x002BE110, 0x2C bytes, matching. */
-void func_002BE110(int a, int b)
+void func_002BE110(const u8 *a, int b)
 {
-    func_002BC660(g_00799480, (const void *)PS2_PTR(a), b);
+    func_002BC660(g_00799480, (const void *)a, b);
 }
 
 /* 0x002BE140, 0x24 bytes, matching. */
@@ -107,9 +107,9 @@ void func_002BE1D0(int a)
 }
 
 /* 0x002BE200, 0x2C bytes, matching. */
-void func_002BE200(int a, int b)
+void func_002BE200(const u8 *a, int b)
 {
-    func_002BC660(g_00799450, (const void *)PS2_PTR(a), b);
+    func_002BC660(g_00799450, (const void *)a, b);
 }
 
 /* 0x002BE230, 0x24 bytes, matching. */
@@ -133,9 +133,9 @@ void func_002BEEE0(int a)
 }
 
 /* 0x002BEF10, 0x2C bytes, matching. */
-void func_002BEF10(int a, int b)
+void func_002BEF10(const u8 *a, int b)
 {
-    func_002BC660(g_007993E0, (const void *)PS2_PTR(a), b);
+    func_002BC660(g_007993E0, (const void *)a, b);
 }
 
 /* 0x002BEF40, 0x24 bytes, matching. */
@@ -176,13 +176,13 @@ void func_002BAF70(float f, u8 *p)
 }
 
 /* 0x002BBD00, 0x8C bytes. Counts the stage units passing `fn`. */
-int func_002BBD00(int a, int (*fn)(u32 k, int b), int b)
+int func_002BBD00(u8 *a, u32 fn, u32 b)
 {
     u32 n = func_00196A10(), k;
     int c = 0;
 
     for (k = 0; k < n; k++) {
-        if (fn(k, b) != 0)
+        if (((int (*)(u32, u32))PS2_FUNC(fn))(k, b) != 0)
             c++;
     }
     return c;

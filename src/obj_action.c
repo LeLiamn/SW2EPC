@@ -19,27 +19,45 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 typedef struct {
-    u8 *owner;               /* +0x00 the object's unit (0 = a map object) */
+    SW2E_PFIELD(u8 *) owner; /* +0x00 the object's unit (0 = a map object) */
     float time;              /* +0x04 */
     u8 kind;                 /* +0x08 0x1F = free */
     u8 arg;                  /* +0x09 */
     u8 pad_0A[2];
 } ObjAct;
 
-/* A kind's handlers (0x30 bytes). */
+/* A kind's handlers (0x30 bytes). The handlers are code addresses in the PS2 data: on the PC
+ * they stay 4-byte addresses, called through OBJ_FN (same code on the PS2). */
+#ifdef SW2E_PC
+#define OBJ_FIELD(ret, name, args) ps2ptr name
+#define OBJ_FN(t, name) ((OBJ_T_##name)PS2_FUNC((t)->name))
+#else
+#define OBJ_FIELD(ret, name, args) ret (*name)args
+#define OBJ_FN(t, name) ((t)->name)
+#endif
+typedef int (*OBJ_T_can)(int k);
+typedef int (*OBJ_T_before)(int k, u8 *data, int how);
+typedef int (*OBJ_T_after)(int k, u8 *data, int how);
+typedef int (*OBJ_T_each)(u8 *data, u32 fn, u32 arg);
+typedef int (*OBJ_T_step)(ObjAct *a);
+typedef int (*OBJ_T_apply)(u8 *u, int how);
+typedef void (*OBJ_T_reset)(int k, u8 *data, u8 v);
+typedef void (*OBJ_T_event)(int k, u8 *data, int v);
+typedef void (*OBJ_T_end)(ObjAct *a);
 typedef struct {
     u32 unknown_00;
-    int (*can)(int k);                                       /* +0x04 */
-    int (*before)(int k, u8 *data, int how);                 /* +0x08 */
-    int (*after)(int k, u8 *data, int how);                  /* +0x0C */
-    u32 flags;                                               /* +0x10 */
-    int (*each)(u8 *data, int (*f)(int, int *), int *arg);   /* +0x14 for each unit concerned */
-    int (*step)(ObjAct *a);                                  /* +0x18 */
-    int (*apply)(u8 *u, int how);                            /* +0x1C */
+    OBJ_FIELD(int, can, (int k));                                   /* +0x04 */
+    OBJ_FIELD(int, before, (int k, u8 *data, int how));             /* +0x08 */
+    OBJ_FIELD(int, after, (int k, u8 *data, int how));              /* +0x0C */
+    u32 flags;                                                      /* +0x10 */
+    OBJ_FIELD(int, each, (u8 *data, u32 fn, u32 arg));             /* +0x14 for each unit concerned:
+                                                                       fn(unit, arg), code and PS2 addresses */
+    OBJ_FIELD(int, step, (ObjAct *a));                              /* +0x18 */
+    OBJ_FIELD(int, apply, (u8 *u, int how));                        /* +0x1C */
     u32 unknown_20;
-    void (*reset)(int k, u8 *data, u8 v);                    /* +0x24 */
-    void (*event)(int k, u8 *data, int v);                   /* +0x28 */
-    void (*end)(ObjAct *a);                                  /* +0x2C */
+    OBJ_FIELD(void, reset, (int k, u8 *data, u8 v));                /* +0x24 */
+    OBJ_FIELD(void, event, (int k, u8 *data, int v));               /* +0x28 */
+    OBJ_FIELD(void, end, (ObjAct *a));                              /* +0x2C */
 } ObjKind;
 
 extern ObjAct g_007720C0[50];
@@ -121,13 +139,12 @@ extern int g_00669DB8, g_00669F6C;
 #define g_70000878 (*(float *)PS2_PTR(0x70000878))
 #define SETTINGS_FLAGS (*(u32 *)(g_00669D60 + 0x200))
 
-u32 func_001FF100(u16 v, int k);
 void func_0027F6F0(void);
 void func_0027F610(void);
 
 void func_0027E800(u8 *u, int on);
-int func_0027EB10(int k, int *arg);
-int func_0027EC40(int k, int *arg);
+int func_0027EB10(int k, u32 a);
+int func_0027EC40(int k, u32 a);
 void func_0027EFE0(int k, int how);
 
 /* The kind of map object `k`. */
@@ -162,7 +179,7 @@ void func_0027E470(void)
             g_0045D550 = 0x42480000;
         }
         a->time += g_0045D554;
-        if (t->step(a) != 0) {
+        if (OBJ_FN(t, step)(a) != 0) {
             if (a->owner == 0) {
                 u32 j;
 
@@ -173,11 +190,11 @@ void func_0027E470(void)
                     }
                 }
             } else {
-                a->owner[0x6A] = 0xFF;
+                SW2E_PGET(u8 *, a->owner)[0x6A] = 0xFF;
             }
             a->kind = 0x1F;
         } else if (t->end != 0) {
-            t->end(a);
+            OBJ_FN(t, end)(a);
         }
     }
 }
@@ -297,7 +314,7 @@ ObjAct *func_0027E990(u8 kind, u8 *u, u8 arg)
         ObjAct *a = &g_007720C0[j];
 
         if (a->kind == 0x1F) {
-            a->owner = u;
+            SW2E_PSET(a->owner, u);
             a->time = 0;
             a->kind = kind;
             a->arg = arg;
@@ -315,7 +332,7 @@ int func_0027EA10(int k)
 
     if (t->can == 0)
         return 0;
-    return t->can(k);
+    return OBJ_FN(t, can)(k);
 }
 
 /* 0x0027EA70, 0x94 bytes. Whether map object `k`'s kind applies to stage unit `u`. */
@@ -329,8 +346,9 @@ int func_0027EA70(u32 k, u8 *u, u32 flags)
 }
 
 /* 0x0027EB10, 0x12C bytes. Applies map object `arg[0]`'s action (`arg[1]`) to stage unit `n`. */
-int func_0027EB10(int n, int *arg)
+int func_0027EB10(int n, u32 a)
 {
+    int *arg = (int *)PS2_PTR(a);
     u8 *u = UNITS + n * 0x70;
     ObjKind *t = OBJ_KIND(arg[0]);
     u32 f;
@@ -338,7 +356,7 @@ int func_0027EB10(int n, int *arg)
     if (func_0027EA70(arg[0], u, t->flags) == 0)
         return 0;
     f = t->flags;
-    if (t->apply(u, (char)arg[1]) == 0)
+    if (OBJ_FN(t, apply)(u, (char)arg[1]) == 0)
         return 0;
     if ((f & 1) != 0) {
         char c = (char)arg[1];
@@ -357,8 +375,9 @@ int func_0027EB10(int n, int *arg)
 }
 
 /* 0x0027EC40, 0x144 bytes. Applies it again when the unit's open flag and the object's differ. */
-int func_0027EC40(int n, int *arg)
+int func_0027EC40(int n, u32 a)
 {
+    int *arg = (int *)PS2_PTR(a);
     u8 *u = UNITS + n * 0x70;
     ObjKind *t = OBJ_KIND(arg[0]);
     char c;
@@ -374,9 +393,9 @@ int func_0027EC40(int n, int *arg)
         open = c == 2 || c == 0;
     if (open) {
         if ((u[0x69] & 8) == 0 && on)
-            return t->apply(u, c);
+            return OBJ_FN(t, apply)(u, c);
     } else if ((u[0x69] & 8) != 0 && !on) {
-        return t->apply(u, c);
+        return OBJ_FN(t, apply)(u, c);
     }
     return 0;
 }
@@ -409,13 +428,13 @@ int func_0027EE00(int k, int how)
 
     arg[0] = k;
     *(u8 *)&arg[1] = how;
-    if (t->before != 0 && t->before(k, o + 2, how) == 0)
+    if (t->before != 0 && OBJ_FN(t, before)(k, o + 2, how) == 0)
         return 0;
     if (t->each == 0)
         return 0;
-    if (t->each(o + 2, func_0027EB10, arg) == 0)
+    if (OBJ_FN(t, each)(o + 2, PS2_CODE(func_0027EB10), PS2_ADDR(arg)) == 0)
         return 0;
-    if (t->after != 0 && t->after(k, o + 2, how) == 0)
+    if (t->after != 0 && OBJ_FN(t, after)(k, o + 2, how) == 0)
         return 0;
     return 1;
 }
@@ -431,7 +450,7 @@ void func_0027EF30(int k)
         func_0027EFE0(k, 3);
     }
     if (t->reset != 0)
-        t->reset(k, o + 2, g_0045D548[k]);
+        OBJ_FN(t, reset)(k, o + 2, g_0045D548[k]);
 }
 
 /* 0x0027EFE0, 0xD4 bytes. Applies map object `k`'s state again (`how`) where it changed. */
@@ -443,10 +462,10 @@ void func_0027EFE0(int k, int how)
 
     arg[0] = k;
     *(u8 *)&arg[1] = how;
-    if (t->before != 0 && t->before(k, o + 2, how) == 0)
+    if (t->before != 0 && OBJ_FN(t, before)(k, o + 2, how) == 0)
         return;
-    if (t->each != 0 && t->each(o + 2, func_0027EC40, arg) != 0 && t->after != 0)
-        t->after(k, o + 2, how);
+    if (t->each != 0 && OBJ_FN(t, each)(o + 2, PS2_CODE(func_0027EC40), PS2_ADDR(arg)) != 0 && t->after != 0)
+        OBJ_FN(t, after)(k, o + 2, how);
 }
 
 /* 0x0027F0C0, 0x54 bytes. Whether map object `k`'s bit is set. */
@@ -501,7 +520,7 @@ void func_0027F250(int k, int v)
     ObjKind *t = &g_0043FE40[o[0]];
 
     if (t->event != 0)
-        t->event(k, o + 2, v);
+        OBJ_FN(t, event)(k, o + 2, v);
 }
 
 /* 0x0027F2B0, 8 bytes. */

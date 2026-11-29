@@ -183,7 +183,7 @@ def main():
         # code addresses stored in PS2 data (function tables) -> PC functions
         funcs = sorted(set(k for k in defined if re.match(r'func_[0-9A-F]{8}$', k)) | set(missing))
         f.write('\n/* every function by its PS2 address, for the tables of code addresses in PS2 data */\n')
-        f.write('#include <stdlib.h>\n#include <string.h>\n')
+        f.write('#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n')
         f.write('typedef struct { unsigned int addr; void *fn; } FnEntry;\n')
         for k in funcs:
             f.write('int %s();\n' % k)
@@ -193,7 +193,13 @@ def main():
         f.write('};\n')
         f.write('''extern unsigned char *sw2e_ram;
 unsigned int sw2e_last_bad_code;
-static int no_function() { sw2e_missing("a function at an address with no decompiled code (sw2e_last_bad_code)"); return 0; }
+static int no_function()
+{
+    static char msg[80];
+    snprintf(msg, sizeof(msg), "the code at 0x%08X (called through a code address)", sw2e_last_bad_code);
+    sw2e_missing(msg);
+    return 0;
+}
 static int cmp(const void *a, const void *b)
 {
     unsigned int x = *(const unsigned int *)a, y = ((const FnEntry *)b)->addr;

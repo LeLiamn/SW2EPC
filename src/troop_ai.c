@@ -40,7 +40,6 @@ void func_002AFC20(u8 *s);
 void func_00204B60(u8 *s, u32 f);
 void func_00238AE0(u8 *s, int t);
 void func_00204BB0(u8 *s);
-u32 func_001FF100(u16 v, int k);
 int func_0027D6B0(u8 *u, int v);
 void func_0027D960(void);
 

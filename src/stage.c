@@ -884,7 +884,7 @@ extern u8 *g_0045D460;
 #endif
 
 void func_00195DC0(u8 *p, u32 n);
-void func_001F6CA0(u8 a, u16 id, u8 *p, u32 w);
+void func_001F6CA0(float angle, u16 id, float *pos, u32 ground);
 void func_00143268(void *m, void *a, void *b, void *c);
 void func_00143328(void *m, void *a, void *b, void *c, void *d);
 
@@ -1000,10 +1000,10 @@ u8 *func_00196920(int i)
     return g_005D25E8 + i * 0x10;
 }
 
-/* 0x00196940, 0x18 bytes. Object `i`'s word. */
-u32 func_00196940(int i)
+/* 0x00196940, 0x18 bytes. Object `i`'s angle. */
+float func_00196940(int i)
 {
-    return g_005D25EC[i];
+    return *(float *)&g_005D25EC[i];
 }
 
 /* 0x00196960, 0x14 bytes. Object `i`'s byte. */
@@ -1020,9 +1020,9 @@ void func_00196980(void)
     for (k = 0; k < g_005D25E0; k++) {
         u16 id = func_00196900(k);
         u8 *p = func_00196920(k);
-        u32 w = func_00196940(k);
+        float a = func_00196940(k);
 
-        func_001F6CA0(func_00196960(k), id, p, w);
+        func_001F6CA0(a, id, (float *)p, func_00196960(k));
     }
 }
 
@@ -1059,13 +1059,13 @@ u32 func_00196AA0(void)
     return g_005D2608;
 }
 
-/* 0x00196AB0, 0x44 bytes. Counts one (+0x28, or +0x1C with the flag). */
-void func_00196AB0(void)
+/* 0x00196AB0, 0x44 bytes. Counts one (+0x28, or +0x1C with the flag); returns the count
+ * before. */
+u32 func_00196AB0(void)
 {
     if (g_005D260C == 0)
-        g_005D2608 = g_005D2608 + 1;
-    else
-        g_005D25FC = g_005D25FC + 1;
+        return g_005D2608++;
+    return g_005D25FC++;
 }
 
 /* 0x00196B00, 0xC bytes. The flag. */
@@ -1366,4 +1366,93 @@ void func_00197470(u8 *file)
     func_0027F5D0();
     func_002479C0();
     func_001FF0D0();
+}
+
+/* The surface kind of a terrain vertex / cell byte (bits 2-4). */
+#define KIND(p, o) (((p)[o] & 0x1F) >> 2)
+
+/* 0x00195EF0, 0x63C bytes. Gives the terrain its sound / footstep kinds: in mode 2 each cell of
+ * layer 0 from its kind; else each cell of every layer (0..0x84C) by whether its centre is in water
+ * (func_00190610), each vertex (+0xC) by whether its 1/10 cell is (func_00190590), then each
+ * cell's corner pattern (+0xE: bit 5 mixed, low 3 bits which corners differ). */
+void func_00195EF0(void)
+{
+    int x, z, l;
+
+    if (*(int *)PS2_PTR(0x00669DB8) == 2) {
+        for (z = 0; z < (int)GRID_H; z++)
+            for (x = 0; x < (int)GRID_W; x++) {
+                u8 *c = func_00194480(0, x, z);
+
+                if (c != 0) {
+                    float pos[4];
+
+                    pos[0] = ((float)x + 0.5f) * 500.0f;
+                    pos[1] = func_001934E0(0);
+                    pos[3] = 1.0f;
+                    pos[2] = ((float)z + 0.5f) * 500.0f;
+                    c[6] = (c[6] & 0x80) | (func_00195E30(KIND(c, 7), 0) & 0x7F);
+                }
+            }
+        return;
+    }
+    if (func_001934D0() != 0) {
+        for (l = 0; l <= (int)SP32(0x84C); l++)
+            for (z = 0; z < (int)GRID_H; z++)
+                for (x = 0; x < (int)GRID_W; x++) {
+                    u8 *c = func_00194480(l, x, z);
+
+                    if (c != 0) {
+                        float pos[4];
+
+                        pos[0] = ((float)x + 0.5f) * 500.0f;
+                        pos[1] = func_001934E0(l);
+                        pos[3] = 1.0f;
+                        pos[2] = ((float)z + 0.5f) * 500.0f;
+                        c[6] = (c[6] & 0x80) | (func_00195E30(KIND(c, 7), func_00190610(pos, 0x80) != 0) & 0x7F);
+                    }
+                }
+    }
+    for (z = 0; z < (int)(GRID_H + 1); z++) {
+        u8 *v = SPP(0x7F0) + (GRID_W + 1) * z * 0x14;
+
+        for (x = 0; x < (int)(GRID_W + 1); x++, v += 0x14) {
+            u8 cell[2];
+
+            cell[0] = (u8)(x / 10);
+            cell[1] = (u8)(z / 10);
+            v[0xC] = (v[0xC] & 0x80) | (func_00195E30(KIND(v, 0xD), func_00190590(cell, 0x80) != 0) & 0x7F);
+        }
+    }
+    for (z = 0; z < (int)GRID_H; z++)
+        for (x = 0; x < (int)GRID_W; x++) {
+            u8 *q[4];
+            u32 k;
+
+            func_001943F0(q, x, z);
+            k = KIND(q[0], 0xD);
+            if (k == KIND(q[1], 0xD)) {
+                if (k == KIND(q[2], 0xD)) {
+                    if (k != KIND(q[3], 0xD)) {
+                        q[0][0xE] = (q[0][0xE] & 0xDF) | 0x20;
+                        q[0][0xE] = (q[0][0xE] & 0xF8) | 1;
+                    }
+                } else {
+                    q[0][0xE] = (q[0][0xE] & 0xDF) | 0x20;
+                    if (KIND(q[2], 0xD) == KIND(q[3], 0xD))
+                        q[0][0xE] = (q[0][0xE] & 0xF8) | 2;
+                    else
+                        q[0][0xE] = (q[0][0xE] & 0xF8) | 3;
+                }
+            } else {
+                q[0][0xE] = (q[0][0xE] & 0xDF) | 0x20;
+                k = KIND(q[1], 0xD);
+                if (k == KIND(q[2], 0xD))
+                    q[0][0xE] = (q[0][0xE] & 0xF8) | 1;
+                else if (k == KIND(q[3], 0xD))
+                    q[0][0xE] = q[0][0xE] & 0xF8;
+                else
+                    q[0][0xE] = (q[0][0xE] & 0xF8) | 7;
+            }
+        }
 }

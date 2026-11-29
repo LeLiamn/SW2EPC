@@ -57,9 +57,6 @@ extern u32 g_7000015C;   /* (scratchpad) */
 
 int func_001204B0();
 int func_001BEA30();
-int func_001FF100();
-void *func_001FF140();
-int func_001FF230();
 int func_00243F10();
 int func_00244260();
 int func_002F7D90();
@@ -287,7 +284,7 @@ void func_0020BF50(int param_1, int param_2, u8 *param_3)
                     }
                 }
                 uVar8 = uVar8 + 1;
-                puVar9 = (u16 *)PS2_PTR(func_001FF230(puVar9));
+                puVar9 = (u16 *)func_001FF230((u8 *)puVar9);
             } while (uVar8 < *(u16 *)(iVar5 + 4));
         }
     }

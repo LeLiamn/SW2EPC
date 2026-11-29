@@ -62,7 +62,6 @@ int func_0011ED38();
 int func_001204B0();
 int func_00120928();
 int func_00120A40();
-int func_001FF100();
 void *func_002153C0();
 void *func_00215400();
 int func_00217C40();
