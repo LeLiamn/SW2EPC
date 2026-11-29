@@ -16,7 +16,6 @@ typedef unsigned int u32;
 extern u8 g_00799A20[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_001ECEA0();
 
 #define true 1
 #define false 0
@@ -56,11 +55,9 @@ extern int g_70000154;   /* (small data) */
 extern u32 g_7000015C;   /* (scratchpad) */
 
 int func_001204B0();
-int func_001BEA30();
 int func_00243F10();
 int func_00244260();
 int func_002F7D90();
-int func_0030D7D0();
 int func_0032F420();
 int func_00388DA0();
 int func_00389090();

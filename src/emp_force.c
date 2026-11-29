@@ -1029,46 +1029,88 @@ int func_002FBC90(int r, int kind)
 }
 
 /* 0x002FBD60, 0x1C bytes, matching. */
-int func_002FBD60(int r) { return func_002FBC90(r, 1); }
+int func_002FBD60(int r)
+{
+    return func_002FBC90(r, 1);
+}
 
 /* 0x002FBD80, 0x1C bytes, matching. */
-int func_002FBD80(int r) { return func_002FBC90(r, 4); }
+int func_002FBD80(int r)
+{
+    return func_002FBC90(r, 4);
+}
 
 /* 0x002FBDA0, 0x1C bytes, matching. */
-int func_002FBDA0(int r) { return func_002FBC90(r, 5); }
+int func_002FBDA0(int r)
+{
+    return func_002FBC90(r, 5);
+}
 
 /* 0x002FBDC0, 0x20 bytes, matching. */
-int func_002FBDC0(int r) { return func_002FBD60(r) != 0; }
+int func_002FBDC0(int r)
+{
+    return func_002FBD60(r) != 0;
+}
 
 /* 0x002FBDE0, 0x20 bytes, matching. */
-int func_002FBDE0(int r) { return func_002FBC90(r, 9) != 0; }
+int func_002FBDE0(int r)
+{
+    return func_002FBC90(r, 9) != 0;
+}
 
 /* 0x002FBE00, 0x20 bytes, matching. */
-int func_002FBE00(int r) { return func_002FBC90(r, 6) != 0; }
+int func_002FBE00(int r)
+{
+    return func_002FBC90(r, 6) != 0;
+}
 
 /* 0x002FBE20, 0x1C bytes, matching. */
-int func_002FBE20(int r) { return func_002FBC90(r, 2); }
+int func_002FBE20(int r)
+{
+    return func_002FBC90(r, 2);
+}
 
 /* 0x002FBE40, 0x20 bytes, matching. */
-int func_002FBE40(int r) { return func_002FBE20(r) != 0; }
+int func_002FBE40(int r)
+{
+    return func_002FBE20(r) != 0;
+}
 
 /* 0x002FBE60, 0x1C bytes, matching. */
-int func_002FBE60(int r) { return func_002FBC90(r, 3); }
+int func_002FBE60(int r)
+{
+    return func_002FBC90(r, 3);
+}
 
 /* 0x002FBE80, 0x20 bytes, matching. */
-int func_002FBE80(int r) { return func_002FBE60(r) != 0; }
+int func_002FBE80(int r)
+{
+    return func_002FBE60(r) != 0;
+}
 
 /* 0x002FBEA0, 0x1C bytes, matching. */
-int func_002FBEA0(int r) { return func_002FBC90(r, 7); }
+int func_002FBEA0(int r)
+{
+    return func_002FBC90(r, 7);
+}
 
 /* 0x002FBEC0, 0x20 bytes, matching. */
-int func_002FBEC0(int r) { return func_002FBEA0(r) != 0; }
+int func_002FBEC0(int r)
+{
+    return func_002FBEA0(r) != 0;
+}
 
 /* 0x002FBEE0, 0x1C bytes, matching. */
-int func_002FBEE0(int r) { return func_002FBC90(r, 8); }
+int func_002FBEE0(int r)
+{
+    return func_002FBC90(r, 8);
+}
 
 /* 0x002FBF00, 0x20 bytes, matching. */
-int func_002FBF00(int r) { return func_002FBEE0(r) != 0; }
+int func_002FBF00(int r)
+{
+    return func_002FBEE0(r) != 0;
+}
 
 /* 0x002FBF20, 0xD8 bytes. The forces of region `r` with first trait `kind` (into `out`);
  * returns how many. */

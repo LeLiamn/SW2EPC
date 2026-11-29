@@ -17,7 +17,7 @@ BASIC = {'void', 'int', 'u8', 'u16', 'u32', 'u64', 's8', 'short', 'char', 'float
          'unsigned int', 'unsigned short', 'unsigned char', 'signed char', 'unsigned long long',
          'long long', 'unsigned', 'signed int', 'signed short'}
 DEF = re.compile(r'^((?:const )?(?:unsigned |signed )?[A-Za-z_]\w*(?: (?:long|int|short|char))*\s*\**)\s*'
-                 r'(func_[0-9A-F]{8})\(([^()]*)\)\s*$', re.M)
+                 r'(func_[0-9A-F]{8})\(([^()]*)\)\s*(?:$|(?=\{.*\}\s*$))', re.M)  # also one-line bodies
 
 
 def norm_type(t):

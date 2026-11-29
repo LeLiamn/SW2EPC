@@ -36,14 +36,6 @@ void func_001F0CD0(u8 *u, u8 *cell);
 void func_00347F20(u8 *rec, u8 *o, u32 k, u32 f);
 void func_001BAF20(u8 *o);
 void func_00180D10(u8 *o);
-u32 func_0034A570(u8 *o);
-u32 func_0034A590(u8 *o);
-u32 func_0034A490(u8 *o);
-u32 func_0034A4B0(u8 *o);
-short func_0034A4D0(u8 *o);
-u32 func_0034A4F0(u8 *o);
-u32 func_0034A510(u8 *o);
-short func_0034A470(u8 *o);
 
 #define U32(o, off) (*(u32 *)((u8 *)(o) + (off)))
 #define S16(o, off) (*(short *)((u8 *)(o) + (off)))

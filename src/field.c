@@ -641,9 +641,10 @@ typedef int (*StepFn)(u8 *map, u16 *in, u16 *out, u32 arg);
 extern int g_0042A290[];                 /* per first step: the province flag byte it needs (0-7, else none) */
 extern u8 g_004251F0[];                  /* per side: the flag bit of a link */
 extern struct {
-    StepFn fn;
+    SW2E_PFIELD(StepFn) fn;              /* (a code address) */
     u32 arg;
 } g_0042A2E0[];                          /* the step functions */
+#define STEP_FN(i) ((StepFn)PS2_FUNC(g_0042A2E0[i].fn))
 
 /* The index of a province entry. */
 #define PROV_INDEX(map, e) ((((e) - PTR(map, 0x50)) / 0x88) & 0xFF)
@@ -707,7 +708,7 @@ int func_0018F1E0(u8 *map, RouteQuery *q, u16 *next, u32 *kind)
         if (need >= 0 && need < 8 && (U8(a, need + 0x18) & g_004251F0[side]) == 0)
             ok = 0;
         c = U16(PTR(a, 0), 4);
-        if (g_0042A2E0[step].fn(map, &c, &c, g_0042A2E0[step].arg) == 0)
+        if (STEP_FN(step)(map, &c, &c, g_0042A2E0[step].arg) == 0)
             a = 0;
         else
             a = province_at(map, (u8 *)&c);

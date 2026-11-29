@@ -37,7 +37,6 @@ extern u32 g_0041D7D0[8];
 #define WAIT(p) (*(short *)((p) + 0x1C4))
 #define VFLAGS(p) ((p)[0x1C8])
 
-void func_001BE4F0(void);
 void func_00182C30(void);
 void func_003E8770(void);
 void func_00279240(void);

@@ -37,7 +37,6 @@ extern int (*g_00448440[0x1F])(void);
 
 void func_00369990(int k);
 void func_003698F0(void);
-int func_0030D7D0(void);
 void func_0032D3C0(int a);
 void func_00369FE0(void);
 int func_0036DB00(int a, int b);
@@ -120,7 +119,7 @@ int func_00369D00(void)
 /* 0x00369FB0, 0x24 bytes, matching. */
 void func_00369FB0(void)
 {
-    func_0032D3C0(func_0030D7D0());
+    func_0032D3C0(PS2_ADDR(func_0030D7D0()));
 }
 
 /* 0x0036A560, 0x50 bytes. */

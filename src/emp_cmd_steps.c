@@ -36,11 +36,9 @@ void func_0037FD50(int a, int x, int y, int o);
 void func_00381CA0(int a, int x, int y, int k, int b);
 void func_001204B0(char *buf, char *fmt, int v);
 void func_002CD780(int v, int a, int x, int y, int b, int w, int h, int c, int p8);
-u8 *func_0030D7E0(void);
 int func_00382620(int k);
 int func_00330650(int k);
 void func_0038B5C0(void);
-int func_0030D7D0(void);
 void func_00380E80(int a, int o, int x, int y);
 
 /* 0x00380810, 0xBC bytes. Draws officer `o` with value func_0030B090 raised by `d` (at most
@@ -393,9 +391,9 @@ void func_0038B1E0(u8 *m)
     int *p = func_003DB900(2);
 
     if (STEP(m) == 2)
-        func_00380E80(func_0030D7D0(), o, p[0], p[1]);
+        func_00380E80(PS2_ADDR(func_0030D7D0()), o, p[0], p[1]);
     else if (STEP(m) == 1)
-        func_00380E80(func_0030D7D0(), o, p[0], p[1]);
+        func_00380E80(PS2_ADDR(func_0030D7D0()), o, p[0], p[1]);
 }
 
 /* 0x0038B2A0, 0xD0 bytes. */
@@ -405,9 +403,9 @@ void func_0038B2A0(u8 *m)
     int *p = func_003DB900(3);
 
     if (STEP(m) == 2)
-        func_0037FB60(func_0030D7D0(), p[0], p[1], o, E32(m, 0x84));
+        func_0037FB60(PS2_ADDR(func_0030D7D0()), p[0], p[1], o, E32(m, 0x84));
     else if (STEP(m) == 1)
-        func_0037FB60(func_0030D7D0(), p[0], p[1], o, E32(m, 0x84));
+        func_0037FB60(PS2_ADDR(func_0030D7D0()), p[0], p[1], o, E32(m, 0x84));
 }
 
 /* 0x0038B780, 0xB0 bytes. */
@@ -416,9 +414,9 @@ void func_0038B780(u8 *m)
     int *p = func_003DB900(5);
 
     if (STEP(m) == 1)
-        func_00380E80(func_0030D7D0(), E32(m, 0x80), p[0], p[1]);
+        func_00380E80(PS2_ADDR(func_0030D7D0()), E32(m, 0x80), p[0], p[1]);
     else if (STEP(m) == 0)
-        func_00380E80(func_0030D7D0(), E32(m, 0x80), p[0], p[1]);
+        func_00380E80(PS2_ADDR(func_0030D7D0()), E32(m, 0x80), p[0], p[1]);
 }
 
 /* 0x0038B9B0, 0xE8 bytes. */
@@ -427,11 +425,11 @@ void func_0038B9B0(u8 *m)
     int *p = func_003DB900(7);
 
     if (STEP(m) == 2)
-        func_00380810(func_0030D7D0(), p[0], p[1], E32(m, 0x80), E32(m, 0x84));
+        func_00380810(PS2_ADDR(func_0030D7D0()), p[0], p[1], E32(m, 0x80), E32(m, 0x84));
     else if (STEP(m) == 1)
-        func_00380810(func_0030D7D0(), p[0], p[1], E32(m, 0x80), E32(m, 0x84));
+        func_00380810(PS2_ADDR(func_0030D7D0()), p[0], p[1], E32(m, 0x80), E32(m, 0x84));
     else if (STEP(m) == 0)
-        func_0037FD50(func_0030D7D0(), p[0], p[1], E32(m, 0x80));
+        func_0037FD50(PS2_ADDR(func_0030D7D0()), p[0], p[1], E32(m, 0x80));
 }
 
 /* More command drawers, the officer list screen and the save screen texts (parts of
@@ -471,7 +469,6 @@ extern u8 *g_007BA7E0;
 #define g_007BA7E0_SET(v) (g_007BA7E0 = (v))
 #endif
 
-int func_0030D810(void);
 void func_003DFD80(int a, int b, int c, int x, int y, int d, u8 *e, u8 *f);
 u8 *func_0038C6E0(void);
 int func_0038FB10(void);
@@ -485,9 +482,9 @@ void func_0038BAA0(u8 *m)
     u8 *p = (u8 *)func_003DB900(8);
 
     if (STEP(m) == 1)
-        func_0037E9F0(func_0030D7D0(), k, 0xB4, 0x4A, *(int *)(p + 0x10), 1);
+        func_0037E9F0(PS2_ADDR(func_0030D7D0()), k, 0xB4, 0x4A, *(int *)(p + 0x10), 1);
     else if (STEP(m) == 0)
-        func_0037E9F0(func_0030D7D0(), k, 0xB4, 0x4A, *(int *)(p + 0x10), 1);
+        func_0037E9F0(PS2_ADDR(func_0030D7D0()), k, 0xB4, 0x4A, *(int *)(p + 0x10), 1);
 }
 
 /* 0x0038BE00, 0x90 bytes, matching. */
@@ -507,9 +504,9 @@ void func_0038C240(u8 *m)
 
     g_007B9F3C = 0x1E;
     if (STEP(m) == 2)
-        func_003DFD80(E32(m, 0x84), func_0030D7D0(), func_0030D810(), p[0], p[1], 1, g_007B9EA0, g_007B9ED0);
+        func_003DFD80(E32(m, 0x84), PS2_ADDR(func_0030D7D0()), PS2_ADDR(func_0030D810()), p[0], p[1], 1, g_007B9EA0, g_007B9ED0);
     else if (STEP(m) == 1)
-        func_003DFD80(E32(m, 0x84), func_0030D7D0(), func_0030D810(), p[0], p[1], 1, g_007B9EA0, g_007B9ED0);
+        func_003DFD80(E32(m, 0x84), PS2_ADDR(func_0030D7D0()), PS2_ADDR(func_0030D810()), p[0], p[1], 1, g_007B9EA0, g_007B9ED0);
 }
 
 /* 0x0038C370, 0x8C bytes. */
@@ -839,7 +836,7 @@ void func_0038AB80(u8 *m)
     if (STEP(m) == 2) {
         g_007B9F38 = 0x1E;
         g_007B9F30 = 0;
-        func_0037DDD0(func_0030D7D0(), *(int *)(p + 0x10), 0, e[0] / 10 + func_002F9060(f));
+        func_0037DDD0(PS2_ADDR(func_0030D7D0()), *(int *)(p + 0x10), 0, e[0] / 10 + func_002F9060(f));
     } else if (STEP(m) == 1) {
         int v = e[0], t;
 
@@ -848,11 +845,11 @@ void func_0038AB80(u8 *m)
         t = v * g_007B9F38 / 0x1E;
         if (t <= v)
             v = t;
-        func_0037DDD0(func_0030D7D0(), *(int *)(p + 0x10), e[0] - v, v / 10 + func_002F9060(f));
+        func_0037DDD0(PS2_ADDR(func_0030D7D0()), *(int *)(p + 0x10), e[0] - v, v / 10 + func_002F9060(f));
     } else if (STEP(m) == 0) {
         g_007B9F30 = 0;
         g_007B9F38 = 0;
-        func_0037DDD0(func_0030D7D0(), *(int *)(p + 0x10), e[0], func_002F9060(f));
+        func_0037DDD0(PS2_ADDR(func_0030D7D0()), *(int *)(p + 0x10), e[0], func_002F9060(f));
     }
 }
 
@@ -871,15 +868,15 @@ void func_0038BB50(u8 *m)
     if (STEP(m) == 2) {
         g_007B9F38 = 10;
         g_007B9F30 = 0;
-        func_003808D0(func_0030D7D0(), p[0], p[1], e[0], e[1]);
+        func_003808D0(PS2_ADDR(func_0030D7D0()), p[0], p[1], e[0], e[1]);
     } else if (STEP(m) == 1) {
         g_007B9F30 = 1;
         g_007B9F38++;
-        func_003808D0(func_0030D7D0(), p[0], p[1], e[0], e[1] * g_007B9F38 / g_007B9F3C);
+        func_003808D0(PS2_ADDR(func_0030D7D0()), p[0], p[1], e[0], e[1] * g_007B9F38 / g_007B9F3C);
     } else if (STEP(m) == 0) {
         g_007B9F38 = 0;
         g_007B9F30 = 0;
-        func_0037FD50(func_0030D7D0(), p[0], p[1], e[0]);
+        func_0037FD50(PS2_ADDR(func_0030D7D0()), p[0], p[1], e[0]);
     }
 }
 
@@ -890,7 +887,7 @@ void func_0038BCA0(u8 *m)
 
     g_007B9F3C = 0x1E;
     if (STEP(m) == 2 || STEP(m) == 1 || STEP(m) == 0)
-        func_003DFD80(E32(m, 0x84), func_0030D7D0(), func_0030D810(), p[0], p[1], 1, g_007B9EA0, g_007B9ED0);
+        func_003DFD80(E32(m, 0x84), PS2_ADDR(func_0030D7D0()), PS2_ADDR(func_0030D810()), p[0], p[1], 1, g_007B9EA0, g_007B9ED0);
 }
 
 /* 0x0038C0F0, 0x13C bytes. Draws force `f`'s three values. */
@@ -906,9 +903,9 @@ void func_0038C0F0(u8 *m)
         v[j + 3] = 0;
     }
     if (STEP(m) == 2)
-        func_0037ED80(func_0030D7D0(), p[0], p[1], f, v, 0, 0);
+        func_0037ED80(PS2_ADDR(func_0030D7D0()), p[0], p[1], f, v, 0, 0);
     else if (STEP(m) == 1)
-        func_0037ED80(func_0030D7D0(), p[0], p[1], f, v, 0, 0);
+        func_0037ED80(PS2_ADDR(func_0030D7D0()), p[0], p[1], f, v, 0, 0);
 }
 
 /* 0x0038DE60, 0x124 bytes. Builds the gallery's officer lists: the seen officers (then the

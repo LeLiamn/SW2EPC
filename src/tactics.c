@@ -563,6 +563,28 @@ u32 func_0036FD00(void)
     return func_0036FBD0()[2];
 }
 
+/* 0x0036FD30, 0x40 bytes. Sets side `s`'s weather counter (+3 + s) to `v`, 0xFF at most. */
+void func_0036FD30(u32 s, u32 v)
+{
+    func_0036FBD0();
+    if (v >= 0x100)
+        v = 0xFF;
+    func_0036FBD0()[s + 3] = (u8)v;
+}
+
+/* 0x0036FD70, 0x30 bytes. Side `s`'s weather counter. */
+u32 func_0036FD70(u32 s)
+{
+    func_0036FBD0();
+    return func_0036FBD0()[s + 3];
+}
+
+/* 0x0036FDA0, 0x2C bytes. Saves the weather state (5 bytes) into the save image `p` +0xB0. */
+void func_0036FDA0(u8 *p)
+{
+    func_0011EB80(p + 0xB0, func_0036FBD0(), 5);
+}
+
 /* 0x0036FDD0, 0x34 bytes. Loads it from the save image. */
 void func_0036FDD0(void)
 {

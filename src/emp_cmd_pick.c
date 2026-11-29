@@ -70,7 +70,6 @@ typedef struct {
 #define REC_CHOSEN(r) ((r)[0x1D])
 
 void func_002C7310(int x, int y, int a, int w, int h, int c, int d);
-int func_0030D7D0(void);
 void func_0037E920(int c, int k, int x, int y, int a, char *t, int b);
 
 /* 0x00335000, 0x50 bytes, matching. Clears the records. */
@@ -174,13 +173,13 @@ void func_003354D0(void)
 
         if (sel)
             s = p;
-        func_00335300(func_0030D7D0(), p[0], p[1], p[2], k, sel);
+        func_00335300(PS2_ADDR(func_0030D7D0()), p[0], p[1], p[2], k, sel);
     }
     if (s != 0) {
         func_00334A90(g_007B4E60, s[1], s[3], s[5]);
-        func_0037E920(func_0030D7D0(), s[1], box[0], 0x68, 0x80, g_007B4E60, 1);
+        func_0037E920(PS2_ADDR(func_0030D7D0()), s[1], box[0], 0x68, 0x80, g_007B4E60, 1);
         func_00334A90(g_007B4E60, s[2], s[4], s[6]);
-        func_0037E920(func_0030D7D0(), s[2], box[0] + 0x9C, 0x68, 0x80, g_007B4E60, 1);
+        func_0037E920(PS2_ADDR(func_0030D7D0()), s[2], box[0] + 0x9C, 0x68, 0x80, g_007B4E60, 1);
         a = func_00313DB0(s[1], func_00327D50());
         if (a < 0)
             a = 0;

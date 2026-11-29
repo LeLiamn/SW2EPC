@@ -16,6 +16,10 @@
  * (entry 0x631, states at 0x005BA688).
  */
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_001BEA10   /* the original callers here see it this way */
+int func_001BEA10(int);
+#endif
 #define SW2E_FILE_MOTION_MANAGER_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -50,11 +54,7 @@ extern const char g_00424D10[];          /* "MotionManager.c" */
 extern int g_004067E0[0x58];             /* motion indexes of the kinds 0x3E-0x67, two each */
 extern int g_0045CC88, g_0045CC8C, g_0045CC90, g_0045CC94;  /* (small data) kinds 0x68, 0x69 */
 
-int func_001BEA10(int k);
-int func_001BE990(int k);
 unsigned short func_001BE9B0(int k);
-int func_001BE9D0(int k);
-int func_001BE9F0(int k);
 int func_0017C6D0(int k, int mounted, int now);
 int func_0017C7D0(u32 k);
 int func_0017CA20(int k);

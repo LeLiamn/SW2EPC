@@ -629,31 +629,58 @@ void func_001BE1A0(void)
     do { int i_; for (i_ = 0; i_ < (n); i_++) if ((pool[i_][off] & 1) == 0) return pool[i_]; return 0; } while (0)
 
 /* 0x001BE4F0, 0x44 bytes. */
-u8 *func_001BE4F0(void) { FIRST_FREE(g_006CC5D0, 0xC, 0x20C); }
+u8 *func_001BE4F0(void)
+{
+    FIRST_FREE(g_006CC5D0, 0xC, 0x20C);
+}
 
 /* 0x001BE540, 0x44 bytes. */
-u8 *func_001BE540(void) { FIRST_FREE(g_006C6630, 0x2D, 0x20C); }
+u8 *func_001BE540(void)
+{
+    FIRST_FREE(g_006C6630, 0x2D, 0x20C);
+}
 
 /* 0x001BE590, 0x44 bytes. */
-u8 *func_001BE590(void) { FIRST_FREE(g_006AE040, 2, 0x20C); }
+u8 *func_001BE590(void)
+{
+    FIRST_FREE(g_006AE040, 2, 0x20C);
+}
 
 /* 0x001BE5E0, 0x44 bytes. */
-u8 *func_001BE5E0(void) { FIRST_FREE(g_006B2E80, 0xB7, 0x168); }
+u8 *func_001BE5E0(void)
+{
+    FIRST_FREE(g_006B2E80, 0xB7, 0x168);
+}
 
 /* 0x001BE630, 0x44 bytes. */
-u8 *func_001BE630(void) { FIRST_FREE(g_006AFB80, 0x18, 0x20C); }
+u8 *func_001BE630(void)
+{
+    FIRST_FREE(g_006AFB80, 0x18, 0x20C);
+}
 
 /* 0x001BE680, 0x44 bytes. */
-u8 *func_001BE680(void) { FIRST_FREE(g_006AC940, 0x10, 0x168); }
+u8 *func_001BE680(void)
+{
+    FIRST_FREE(g_006AC940, 0x10, 0x168);
+}
 
 /* 0x001BE6D0, 0x44 bytes. */
-u8 *func_001BE6D0(void) { FIRST_FREE(g_006AB840, 8, 0x20C); }
+u8 *func_001BE6D0(void)
+{
+    FIRST_FREE(g_006AB840, 8, 0x20C);
+}
 
 /* 0x001BE720, 0x44 bytes. */
-u8 *func_001BE720(void) { FIRST_FREE(g_006AE480, 0x10, 0x168); }
+u8 *func_001BE720(void)
+{
+    FIRST_FREE(g_006AE480, 0x10, 0x168);
+}
 
 /* 0x001BE770, 0x44 bytes. */
-u8 *func_001BE770(void) { FIRST_FREE(g_006C5DB0, 4, 0x20C); }
+u8 *func_001BE770(void)
+{
+    FIRST_FREE(g_006C5DB0, 4, 0x20C);
+}
 
 /* 0x001BE7C0, 0xA8 bytes. A fog alpha for distance `d` with far plane `far` (0-255, 10% more
  * than linear). */
@@ -667,55 +694,109 @@ float func_001BE7C0(float d, float far)
 }
 
 /* 0x001BE870, 0x18 bytes, matching. */
-u16 func_001BE870(int k) { return g_00406C50[k].entry; }
+u16 func_001BE870(int k)
+{
+    return g_00406C50[k].entry;
+}
 
 /* 0x001BE890, 0x18 bytes, matching. */
-u16 func_001BE890(int k) { return g_00406C50[k].entry2; }
+u16 func_001BE890(int k)
+{
+    return g_00406C50[k].entry2;
+}
 
 /* 0x001BE8B0, 0x18 bytes, matching. */
-u32 func_001BE8B0(int k) { return g_00406C50[k].size; }
+u32 func_001BE8B0(int k)
+{
+    return g_00406C50[k].size;
+}
 
 /* 0x001BE8D0, 0x18 bytes, matching. */
-u32 func_001BE8D0(int k) { return g_00406C50[k].size2; }
+u32 func_001BE8D0(int k)
+{
+    return g_00406C50[k].size2;
+}
 
 /* 0x001BE8F0, 0x18 bytes, matching. */
-u16 func_001BE8F0(int k) { return g_00406C50[k].kept; }
+u16 func_001BE8F0(int k)
+{
+    return g_00406C50[k].kept;
+}
 
 /* 0x001BE910, 0x18 bytes, matching. */
-u8 func_001BE910(int k) { return g_00406C50[k].motions; }
+u8 func_001BE910(int k)
+{
+    return g_00406C50[k].motions;
+}
 
 /* 0x001BE930, 0x18 bytes, matching. */
-u8 func_001BE930(int k) { return g_00406C50[k].extra; }
+u8 func_001BE930(int k)
+{
+    return g_00406C50[k].extra;
+}
 
 /* 0x001BE950, 0x14 bytes, matching. */
-ObjectDesc *func_001BE950(int k) { return &g_00407050[k]; }
+ObjectDesc *func_001BE950(int k)
+{
+    return &g_00407050[k];
+}
 
 /* 0x001BE970, 0x18 bytes, matching. */
-u16 func_001BE970(int k) { return g_00407050[k].kept; }
+u16 func_001BE970(int k)
+{
+    return g_00407050[k].kept;
+}
 
 /* 0x001BE990, 0x20 bytes, matching. */
-u16 func_001BE990(int k) { return g_00407DB0[k].a; }
+u16 func_001BE990(int k)
+{
+    return g_00407DB0[k].a;
+}
 
 /* 0x001BE9B0, 0x20 bytes, matching. */
-u16 func_001BE9B0(int k) { return g_00407DB0[k].b; }
+u16 func_001BE9B0(int k)
+{
+    return g_00407DB0[k].b;
+}
 
 /* 0x001BE9D0, 0x20 bytes, matching. */
-u8 func_001BE9D0(int k) { return g_00407DB0[k].c[0]; }
+u8 func_001BE9D0(int k)
+{
+    return g_00407DB0[k].c[0];
+}
 
 /* 0x001BE9F0, 0x20 bytes, matching. */
-u8 func_001BE9F0(int k) { return g_00407DB0[k].c[1]; }
+u8 func_001BE9F0(int k)
+{
+    return g_00407DB0[k].c[1];
+}
 
 /* 0x001BEA10, 0x20 bytes, matching. */
-u8 func_001BEA10(int k) { return g_00407DB0[k].c[2]; }
+u8 func_001BEA10(int k)
+{
+    return g_00407DB0[k].c[2];
+}
 
 /* 0x001BEA30, 0x20 bytes, matching. */
-u8 func_001BEA30(int k) { return g_00407DB0[k].c[3]; }
+u8 func_001BEA30(int k)
+{
+    return g_00407DB0[k].c[3];
+}
 
 /* 0x001BEA50, 0x20 bytes, matching. */
-u8 func_001BEA50(int k) { return g_00407DB0[k].c[4]; }
+u8 func_001BEA50(int k)
+{
+    return g_00407DB0[k].c[4];
+}
 
 /* 0x001BEA70, 0x20 bytes, matching. */
-u8 func_001BEA70(int k) { return g_00407DB0[k].c[5]; }
+u8 func_001BEA70(int k)
+{
+    return g_00407DB0[k].c[5];
+}
 
 /* 0x001BEA90, 0x20 bytes, matching. */
-u8 func_001BEA90(int k) { return g_00407DB0[k].c[6]; }
+u8 func_001BEA90(int k)
+{
+    return g_00407DB0[k].c[6];
+}

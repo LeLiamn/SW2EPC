@@ -316,7 +316,6 @@ int func_0033B090(u8 **g);
 int func_0033CC80(u8 **g, u32 k);
 void func_0033DCA0(u8 **g, u8 *pos);
 int func_0033CEA0(u8 **g, u8 a);
-u16 func_0034A470(void);
 void func_0033D920(u8 *u, int a, int b);
 void func_001EE3B0(u8 *u);
 
@@ -753,8 +752,8 @@ void func_0033A810(u8 **g)
     if ((UNIT_FLAGS(l) & 0x20000) == 0) {
         u32 v = *(short *)(INFO(g) + 0x20) + n;
 
-        if (func_0034A470() < v)
-            v = func_0034A470();
+        if (func_0034A470(l) < v)
+            v = func_0034A470(l);
         *(short *)(INFO(g) + 0x20) = v;
     } else {
         u8 *o = OFFICER(*(int *)(l + 0x14));
@@ -2301,7 +2300,6 @@ extern void (*g_004152D0[4])(u8 **g);    /* request makers by officer temper */
 int func_00347820(u8 **g, u32 i);
 int func_00347860(u8 **g, u32 i);
 void func_0036FBE0(int kind, u32 k, u32 h);
-u32 func_0036FD70(u8 side);
 
 /* 0x0033F240, 0x10C bytes. Lists the groups `from`-`to` in use that pass `fn` (none: all) into
  * `out`, `max` at most; their count. */
@@ -5103,6 +5101,184 @@ void func_00345D60(u8 **g)
             }
         }
     }
+}
+
+#ifdef SW2E_PC
+extern ps2ptr g_005BA6A0_a;              /* the troop kind records (0x2C bytes) */
+#else
+extern u8 *g_005BA6A0;
+#define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
+#endif
+extern float g_00424EC0[8];              /* the angle of each direction */
+
+#define UNIT_F84(u) (*(u32 *)((u) + 0x84))
+
+/* 0x00347F20, 0x964 bytes. Sets up unit `u` from placement record `rec` (+2/+4 position in
+ * hundredths, +8 id, +0xC kind, +0x11 stance, +0x14 officer, +0x16 side, +0x17 no officer):
+ * flags `flags` | 1 (8: a soldier, the record then names the unit), troop parameters `act` of
+ * its side, kind records, strengths (+0x4C..+0x56), position and cells (snapped to the cell
+ * centre with flag 0x10000000), facing from 0x00355C20, then its place flags. */
+void func_00347F20(u8 *rec, u8 *u, u32 act, u32 flags)
+{
+    u32 side = rec[0x16];
+    u16 id = *(u16 *)(rec + 8);
+    u8 kind, n, c, *t;
+    u32 tab;
+    u16 cell5, cell1;
+    float pos[2], scale, a;
+    short v, w, x;
+    int k;
+
+    flags |= 1;
+    if ((flags & 8) != 0) {
+        *(u32 *)u = 0;
+        *(u16 *)(rec + 0x14) = (u16)((u - g_00693970) / 0x88);
+        kind = rec[0xC];
+        if (kind == 4)
+            flags |= 0x800;
+        else if (kind == 3 || kind == 2 || kind == 1)
+            flags |= 0xC00;
+        else if (kind == 0)
+            flags |= 0xE00;
+        else
+            flags |= 0x1000;
+    } else {
+        if (rec[0x17] != 0)
+            *(u32 *)u = 0;
+        else
+            *(u32 *)u = PS2_ADDR(g_00693970 + *(u16 *)(rec + 0x14) * 0x88);
+        kind = 6;
+    }
+    t = func_00347900(side, act);
+    tab = g_005BA6A0_a;
+    UNIT_F84(u) = 0;
+    UNIT_FLAGS(u) = flags;
+    u[0x7C] = kind;
+    u[0x7E] = 0;
+    *(u32 *)(u + 8) = tab + ((u16 *)t)[0] * 0x2C;
+    *(u32 *)(u + 0xC) = tab + ((u16 *)t)[1] * 0x2C;
+    func_0034A430(u, act);
+    if (rec[0x17] != 0)
+        *(u32 *)(u + 4) = 0;
+    else
+        *(u32 *)(u + 4) = PS2_ADDR(rec);
+    *(u32 *)(u + 0x18) = 0;
+    UNIT_F84(u) |= 0x10;
+    *(u32 *)(u + 0x1C) = 0;
+    UNIT_F84(u) |= 0x10;
+    *(u32 *)(u + 0x10) = 0x47;
+    *(u32 *)(u + 0x14) = 0x8F;
+    n = t[8];
+    *(u16 *)(u + 0x4A) = 0x1AD;
+    if ((UNIT_FLAGS(u) & 0x1B0) == 0)
+        u[0x74] = n > 9 ? 9 : n;
+    else
+        u[0x74] = 0;
+    u[0x78] = (u8)id;
+    u[0x79] = (u8)side;
+    if ((UNIT_FLAGS(u) & 0x1B0) == 0)
+        scale = func_001ECC10(u, 1);
+    else
+        scale = 1.0f;
+
+    v = (short)func_001ECEA0(u, 1);
+    w = v > 1000 ? 1000 : v;
+    if (w <= 0)
+        w = 0;
+    *(short *)(u + 0x4C) = w;
+    x = w < v ? w : v;
+    *(short *)(u + 0x4E) = x > 0 ? x : 0;
+    v = (short)(v + (short)func_001ECEA0(u, 0) * n);
+    w = v > 10000 ? 10000 : v;
+    if (w <= 0)
+        w = 0;
+    *(short *)(u + 0x50) = w;
+    x = w < v ? w : v;
+    *(short *)(u + 0x52) = x > 0 ? x : 0;
+    x = (short)(int)(scale * (float)func_0034A490(u));
+    if (x > 1000)
+        x = 1000;
+    *(short *)(u + 0x54) = x < 2 ? 1 : x;
+    x = (short)(int)(scale * (float)func_0034A4B0(u));
+    if (x > 1000)
+        x = 1000;
+    *(short *)(u + 0x56) = x < 2 ? 1 : x;
+
+    *(float *)(u + 0x5C) = 1.0f;
+    *(float *)(u + 0x58) = 1.0f;
+    *(u32 *)(u + 0x60) = 0;
+    *(u32 *)(u + 0x64) = 0;
+    *(u32 *)(u + 0x68) = 0;
+    *(int *)(u + 0x6C) = g_00669F9C;
+    u[0x7A] = 0;
+    u[0x7B] = rec[0x11];
+    if (u[0x7B] == 4 || u[0x7B] == 3) {
+        u8 *p = (UNIT_FLAGS(u) & 0x20000) != 0 ? u + 0x30 : u + 0x28;
+
+        *(u32 *)(u + 0x38) = *(u32 *)p;
+        *(u32 *)(u + 0x3C) = *(u32 *)(p + 4);
+        UNIT_F84(u) |= 0x10;
+    }
+    c = ((u8 *)PS2_PTR(*(u32 *)(u + 8)))[9];
+    if (c == 0x7E)
+        u[0x7D] = 3;
+    else if (c == 0x7D)
+        u[0x7D] = 2;
+    else if ((UNIT_FLAGS(u) & 0x81800) != 0)
+        u[0x7D] = 4;
+    else
+        u[0x7D] = 1;
+    if (func_0034A740(u) != 0)
+        u[0x7F] = func_0033B970((u8 **)func_0034A740(u));
+
+    pos[0] = (float)*(short *)(rec + 2) * 100.0f;
+    pos[1] = (float)*(short *)(rec + 4) * 100.0f;
+    ((u8 *)&cell5)[0] = (u8)((int)pos[0] / 5000);
+    ((u8 *)&cell5)[1] = (u8)((int)pos[1] / 5000);
+    func_00355B30((u8 *)&cell5, pos, side);
+    ((u8 *)&cell1)[0] = (u8)((int)pos[0] / 1000);
+    ((u8 *)&cell1)[1] = (u8)((int)pos[1] / 1000);
+    ((u8 *)&cell5)[0] = (u8)((int)pos[0] / 5000);
+    ((u8 *)&cell5)[1] = (u8)((int)pos[1] / 5000);
+    if ((UNIT_FLAGS(u) & 0x10000000) != 0) {
+        func_001F1640((u8 *)&cell5, (short *)&cell1);
+        pos[0] = (float)((u8 *)&cell1)[0] * 1000.0f + 500.0f;
+        pos[1] = (float)((u8 *)&cell1)[1] * 1000.0f + 500.0f;
+    }
+    *(float *)(u + 0x28) = pos[0];
+    *(float *)(u + 0x2C) = pos[1];
+    *(float *)(u + 0x30) = pos[0];
+    *(float *)(u + 0x34) = pos[1];
+    *(u16 *)(u + 0x40) = cell5;
+    u[0x42] = 0;
+    u[0x43] = 0;
+    *(u16 *)(u + 0x46) = cell1;
+    if (u[0x7B] == 4 || u[0x7B] == 3) {
+        *(float *)(u + 0x38) = pos[0];
+        *(float *)(u + 0x3C) = pos[1];
+        UNIT_F84(u) |= 0x10;
+        *(u16 *)(u + 0x44) = cell5;
+        *(u16 *)(u + 0x48) = cell1;
+        UNIT_F84(u) |= 0x100000;
+    } else {
+        *(u32 *)(u + 0x38) = 0;
+        *(u32 *)(u + 0x3C) = 0;
+        UNIT_F84(u) |= 0x10;
+        u[0x44] = 0;
+        u[0x45] = 0;
+        u[0x48] = 0;
+        u[0x49] = 0;
+    }
+    a = g_00424EC0[func_00355C20(u, (u8 *)&cell5)];
+    if (a > 3.1415927f)
+        a -= 6.2831855f;
+    else if (a <= -3.1415927f)
+        a += 6.2831855f;
+    *(float *)(u + 0x20) = a;
+    *(float *)(u + 0x24) = 10.0f;            /* (10 clamped to 1..20 by the original) */
+    k = (int)(*(u32 *)(u + 8) - tab) / 0x2C;
+    *(int *)(u + 0x70) = k == 0x1B || k == 0x1A || k == 0xD;
+    func_001EC650(u);
 }
 
 /* 0x00347AC0, 0x3A4 bytes. Builds both sides' troop parameters (0x25 kinds) from the set-up

@@ -735,7 +735,6 @@ static void normalize3(float *out, const float *v)
 int func_0011B740(int value);              /* abs */
 void func_0029E070(u32 a, float *vec);
 u8 *func_00240CA0(u8 *unit);
-int func_001BEA90(u8 kind);
 int func_002E6510(float dt);
 void func_002E6790(void);
 void func_00177530(int player);

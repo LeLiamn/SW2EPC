@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 210256,
-    "non_matching": 1809280
+    "non_matching": 1812544
   },
   "data": {
     "total": 2155890688,
@@ -163,14 +163,14 @@
         },
         {
           "name": "StateEdit.c",
-          "description": "Estimated range 0x36DE68-0x382E28; 335 function(s) decompiled",
+          "description": "Estimated range 0x36DE68-0x382E28; 338 function(s) decompiled",
           "code": {
             "total": 85952,
             "matching": 6832,
-            "non_matching": 62028
+            "non_matching": 62188
           },
           "decompiled_functions": {
-            "count": 335,
+            "count": 338,
             "matching": 111
           }
         },
@@ -246,14 +246,14 @@
       "children": [
         {
           "name": "emp_FldBase.c",
-          "description": "Estimated range 0x33F608-0x357160; 558 function(s) decompiled",
+          "description": "Estimated range 0x33F608-0x357160; 559 function(s) decompiled",
           "code": {
             "total": 97112,
             "matching": 14752,
-            "non_matching": 79096
+            "non_matching": 81512
           },
           "decompiled_functions": {
-            "count": 558,
+            "count": 559,
             "matching": 207
           }
         },
@@ -794,14 +794,14 @@
         },
         {
           "name": "MovieTelop.c",
-          "description": "Estimated range 0x1E9208-0x1EF238; 50 function(s) decompiled",
+          "description": "Estimated range 0x1E9208-0x1EF238; 52 function(s) decompiled",
           "code": {
             "total": 24624,
             "matching": 336,
-            "non_matching": 15812
+            "non_matching": 16500
           },
           "decompiled_functions": {
-            "count": 50,
+            "count": 52,
             "matching": 4
           }
         },

@@ -95,13 +95,10 @@ extern u8 *g_0045D7C0;
 #define g_0045D7C0_SET(v) (g_0045D7C0 = (v))
 #endif
 
-u32 func_0036FD70(u32 s);
-void func_0036FD30(u32 s, int v);
 void func_00370020(void);
 void func_003703A0(void);
 void func_00370A00(void);
 void func_00371030(void);
-int func_0030D7D0(void);
 void func_00376370(u8 *p);
 
 /* 0x00372250, 0x18 bytes, matching. */
@@ -642,7 +639,7 @@ int func_00375C10(void)
 /* 0x00375CF0, 0x34 bytes, matching. */
 void func_00375CF0(void)
 {
-    func_00375C20(0, func_0030D7D0(), 0xD1, 0, -1);
+    func_00375C20(0, PS2_ADDR(func_0030D7D0()), 0xD1, 0, -1);
 }
 
 /* 0x00375D30, 0x2C bytes, matching. */

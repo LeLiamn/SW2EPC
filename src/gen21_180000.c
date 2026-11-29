@@ -926,8 +926,6 @@ void *func_002EE5D0();
 int func_002F7D90();
 void *func_0030D7D0();
 int func_00324910();
-int func_00347F20();
-void *func_0034AB10();
 int func_00380E80();
 int func_00389AC0();
 int func_0038A010();

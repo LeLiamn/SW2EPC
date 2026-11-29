@@ -467,7 +467,7 @@ extern u8 g_00731DF0[], g_00731F10[], g_00732030[];
 
 #define GAME_FLAGS (*(u32 *)(g_00669D60 + 0x200))
 #define CELL(c) ((c) == 0 || (c)[0] > 0x1F || (c)[1] > 0x1F ? (u8 *)0 :                    \
-                 ((u8 **)*(u8 **)(g_0045D2F0 + 4))[(c)[0] + (c)[1] * 0x20])
+                 PS2_LOADP(u8 *, PS2_LOADP(u8 *, g_0045D2F0 + 4) + ((c)[0] + (c)[1] * 0x20) * 4))
 #define ALIVE(t) ((*(u32 *)((t) + 0x80) & 1) != 0 && (*(u32 *)((t) + 0x80) & 0x8C40002) == 0)
 #define TROOP_INDEX(t) (((t) - g_00693970) / 0x88)
 #define DUEL(i) g_007315E0[i]
@@ -758,7 +758,13 @@ int func_001F1B90(u8 *c)
 /* 0x001F1C00, 0x68 bytes. Side slot `k`'s troop count in cell `c`. */
 u32 func_001F1C00(u8 *c, u32 k)
 {
-    return CELL(c)[(k & 0xFF) + 8];
+    u8 *e = CELL(c);
+
+#ifdef SW2E_PC
+    if (e == 0)
+        return 0;                        /* (the original reads PS2 address 8 + k then) */
+#endif
+    return e[(k & 0xFF) + 8];
 }
 
 #define DUEL_BUFFERS() do {                                             \

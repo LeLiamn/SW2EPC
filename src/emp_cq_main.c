@@ -445,15 +445,30 @@ void func_0030D6B0(u8 *p)
 
 /* 0x0030D7D0-0x0030D810, 8 bytes each. The loaded picture files. */
 /* 0x0030D7D0, 0x8 bytes, matching. */
-void *func_0030D7D0(void) { return g_0045D6B0; }
+void *func_0030D7D0(void)
+{
+    return g_0045D6B0;
+}
 /* 0x0030D7E0, 0x8 bytes, matching. */
-void *func_0030D7E0(void) { return g_0045D6B4; }
+void *func_0030D7E0(void)
+{
+    return g_0045D6B4;
+}
 /* 0x0030D7F0, 0x8 bytes, matching. */
-void *func_0030D7F0(void) { return g_0045D6B8; }
+void *func_0030D7F0(void)
+{
+    return g_0045D6B8;
+}
 /* 0x0030D800, 0x8 bytes, matching. */
-void *func_0030D800(void) { return g_0045D6BC; }
+void *func_0030D800(void)
+{
+    return g_0045D6BC;
+}
 /* 0x0030D810, 0x8 bytes, matching. */
-void *func_0030D810(void) { return g_0045D6C0; }
+void *func_0030D810(void)
+{
+    return g_0045D6C0;
+}
 
 /* 0x0030D820, 0x40 bytes, matching. Loads LINKDATA entry 0x81. */
 void func_0030D820(void)

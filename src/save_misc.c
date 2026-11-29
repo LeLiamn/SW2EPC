@@ -58,7 +58,7 @@ void func_0036FDA0(u8 *p);
 
 /* A map cell's record (0 outside the map). */
 #define CELL(c) ((c) == 0 || (c)[0] > 0x1F || (c)[1] > 0x1F ? (u8 *)0 :                    \
-                 ((u8 **)*(u8 **)(g_0045D2F0 + 4))[(c)[0] + (c)[1] * 0x20])
+                 PS2_LOADP(u8 *, PS2_LOADP(u8 *, g_0045D2F0 + 4) + ((c)[0] + (c)[1] * 0x20) * 4))
 
 /* 0x003DC9E0, 0x4C bytes. */
 void func_003DC9E0(int k)

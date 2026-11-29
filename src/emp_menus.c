@@ -39,7 +39,6 @@ extern u16 g_0050074C;
 
 #define PAD1_PRESSED() ((g_00500764 & 1) == 0 || (g_00500765 & 1) != 1 ? 0 : g_0050074C)
 
-u8 *func_0030D7D0(void);
 void func_00397B10(int k);
 int func_0039A630(void);
 void func_00380E80(u8 *a, int o, int x, int y);

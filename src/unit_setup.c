@@ -13,6 +13,10 @@
 #define SW2E_OWN_PROTO_func_002F57F0   /* the original callers here see it this way */
 int func_002F57F0(int k);
 #endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_001BEA50   /* the original callers here see it this way */
+int func_001BEA50(unsigned char);
+#endif
 #define SW2E_FILE_UNIT_SETUP_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -1913,7 +1917,6 @@ void func_001698D0(Unit *u, int mode)
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))          /* (scratchpad) the random seed */
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
 
-short func_0034A530(void);
 
 /* 0x0016A0D0, 0x94 bytes. The point of the unit's node `node` (its matrix's translation). */
 void func_0016A0D0(Unit *u, float *out, u8 node)
@@ -1975,7 +1978,7 @@ int func_0016A210(Unit *u, Unit *v, u8 *hit)
         return 2;
     s = S16(PTR(o, 0x68), 0x1A);
     if (PTR(o, 0x10) != 0 && U8(o, 0x7F) == 0)
-        s = func_0034A530();
+        s = func_0034A530(PTR(o, 0x10));
     c = (s * s) / 8000 + U8(o, 0xA7);
     if (c == 0)
         c = 1;
@@ -2393,7 +2396,6 @@ int func_0016B630(u8 *w, Unit *u, float *out)
 
 extern u32 g_00669F60;                   /* battle flags */
 
-int func_001BEA70(u8 kind);
 
 /* `p` against the unit's body cylinder (radius +0x88, height +0x84 of the state description):
  * within `up` of half its height and `r` + radius of its axis (flat); *out the point on the body
@@ -2776,7 +2778,6 @@ void func_0016C7A0(int p)
 
 extern u8 g_00574DE0[][0x630];           /* the units */
 
-int func_001BEA50(u8 kind);
 
 /* 0x0016C810, 0x16C bytes. Pushes a record at the front of player `p`'s list of 30 (the others
  * move back one; the last drops): points `a`, `b`, `c`, value `t`, `id` and `flag`. */

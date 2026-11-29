@@ -44,7 +44,6 @@ extern int (*g_00414CC0[5])(void);       /* the end-of-turn steps */
 #define MI(o) (*(int *)(MENU() + (o)))
 
 void func_00388710(void);
-int func_0030D7D0(void);
 int func_003890A0(void);
 void func_0037EB40(int a, int b, int c);
 void func_00320120(void);
@@ -57,7 +56,7 @@ void func_00320060(void)
 {
     func_00388710();
     if (func_003DC2D0(6) == 0)
-        func_0037EB40(func_0030D7D0(), func_003890A0() + 7, -1);
+        func_0037EB40(PS2_ADDR(func_0030D7D0()), func_003890A0() + 7, -1);
 }
 
 /* 0x003200B0, 0x64 bytes. Whether officer `o` fits the current force's limit. */
@@ -1201,7 +1200,7 @@ void func_00329BE0(void)
 void func_00329C20(void)
 {
     if (*STEP3() == 1)
-        func_0032D3C0(func_0030D7D0());
+        func_0032D3C0(PS2_ADDR(func_0030D7D0()));
 }
 
 /* 0x00329C70, 0xB0 bytes. */

@@ -65,7 +65,6 @@ void func_002C7310(int x, int y, int a, int w, int h, int b, int c);
 void func_00287A10(int a, int b, int c, int x, int y, int d);
 void func_00286420(int a, int b, int c, int d, int e, int f, u8 *g, int sel);
 void func_002CFF20(int a, int b, int x, int y, int w, int h, int c, u8 *d, int p8, int p9);
-u8 *func_0030D7D0(void);
 
 /* 0x003E0290, 0x90 bytes. Draws the player's item card. */
 void func_003E0290(void)

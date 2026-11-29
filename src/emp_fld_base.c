@@ -65,27 +65,60 @@ u32 func_0034A440(u8 *u)
 
 /* 0x0034A450-0x0034A590, 0x20 bytes each. The halfwords of func_00347980's record. */
 /* 0x0034A450, 0x20 bytes, matching. */
-u16 func_0034A450(u8 *u) { return *(u16 *)(func_00347980(u) + 4); }
+u16 func_0034A450(u8 *u)
+{
+    return *(u16 *)(func_00347980(u) + 4);
+}
 /* 0x0034A470, 0x20 bytes, matching. */
-u16 func_0034A470(u8 *u) { return *(u16 *)(func_00347980(u) + 0xC); }
+u16 func_0034A470(u8 *u)
+{
+    return *(u16 *)(func_00347980(u) + 0xC);
+}
 /* 0x0034A490, 0x20 bytes, matching. */
-u16 func_0034A490(u8 *u) { return *(u16 *)(func_00347980(u) + 0xE); }
+u16 func_0034A490(u8 *u)
+{
+    return *(u16 *)(func_00347980(u) + 0xE);
+}
 /* 0x0034A4B0, 0x20 bytes, matching. */
-u16 func_0034A4B0(u8 *u) { return *(u16 *)(func_00347980(u) + 0x10); }
+u16 func_0034A4B0(u8 *u)
+{
+    return *(u16 *)(func_00347980(u) + 0x10);
+}
 /* 0x0034A4D0, 0x20 bytes, matching. */
-u16 func_0034A4D0(u8 *u) { return *(u16 *)(func_00347980(u) + 0x12); }
+u16 func_0034A4D0(u8 *u)
+{
+    return *(u16 *)(func_00347980(u) + 0x12);
+}
 /* 0x0034A4F0, 0x20 bytes, matching. */
-u16 func_0034A4F0(u8 *u) { return *(u16 *)(func_00347980(u) + 0x14); }
+u16 func_0034A4F0(u8 *u)
+{
+    return *(u16 *)(func_00347980(u) + 0x14);
+}
 /* 0x0034A510, 0x20 bytes, matching. */
-u16 func_0034A510(u8 *u) { return *(u16 *)(func_00347980(u) + 0x16); }
+u16 func_0034A510(u8 *u)
+{
+    return *(u16 *)(func_00347980(u) + 0x16);
+}
 /* 0x0034A530, 0x20 bytes, matching. */
-u16 func_0034A530(u8 *u) { return *(u16 *)(func_00347980(u) + 0x18); }
+u16 func_0034A530(u8 *u)
+{
+    return *(u16 *)(func_00347980(u) + 0x18);
+}
 /* 0x0034A550, 0x20 bytes, matching. */
-u16 func_0034A550(u8 *u) { return *(u16 *)(func_00347980(u) + 6); }
+u16 func_0034A550(u8 *u)
+{
+    return *(u16 *)(func_00347980(u) + 6);
+}
 /* 0x0034A570, 0x20 bytes, matching. */
-u16 func_0034A570(u8 *u) { return *(u16 *)(func_00347980(u) + 0x1A); }
+u16 func_0034A570(u8 *u)
+{
+    return *(u16 *)(func_00347980(u) + 0x1A);
+}
 /* 0x0034A590, 0x20 bytes, matching. */
-u16 func_0034A590(u8 *u) { return *(u16 *)(func_00347980(u) + 0x1C); }
+u16 func_0034A590(u8 *u)
+{
+    return *(u16 *)(func_00347980(u) + 0x1C);
+}
 
 /* 0x0034A5B0, 0x34 bytes. Unit `u`'s record value +0x0A (func_00347900 of its +0x79 / +0x75). */
 u32 func_0034A5B0(u8 *u)
@@ -187,39 +220,87 @@ int func_0034A890(u8 *u)
  * escorts (0x3A), their sub-slots (0x8A), and three more blocks (0x166, 0x170, 0x184), the
  * reserves (0x1A2). */
 /* 0x0034A8D0, 0x8 bytes, matching. */
-int func_0034A8D0(int i) { return i; }
+int func_0034A8D0(int i)
+{
+    return i;
+}
 /* 0x0034A8E0, 0x18 bytes. */
-int func_0034A8E0(int s, int k) { return k + s * 0x14 + 0x10; }
+int func_0034A8E0(int s, int k)
+{
+    return k + s * 0x14 + 0x10;
+}
 /* 0x0034A900, 0x14 bytes. */
-int func_0034A900(int s, int k) { return k + s * 5 + 0x3A; }
+int func_0034A900(int s, int k)
+{
+    return k + s * 5 + 0x3A;
+}
 /* 0x0034A920, 0x24 bytes. */
-int func_0034A920(int s, int k, int j) { return j + (k + s * 0x14) * 5 + 0x8A; }
+int func_0034A920(int s, int k, int j)
+{
+    return j + (k + s * 0x14) * 5 + 0x8A;
+}
 /* 0x0034A950, 0x18 bytes. */
-int func_0034A950(int s, int k, int j) { return (s + k) * 5 + 0x166 + j; }
+int func_0034A950(int s, int k, int j)
+{
+    return (s + k) * 5 + 0x166 + j;
+}
 /* 0x0034A970, 0x24 bytes. */
-int func_0034A970(int s, int k, int j) { return j + s * 10 + 0x170 + k * 5; }
+int func_0034A970(int s, int k, int j)
+{
+    return j + s * 10 + 0x170 + k * 5;
+}
 /* 0x0034A9A0, 0x20 bytes. */
-int func_0034A9A0(int s, int k, int j) { return j + s * 0xF + 0x184 + k * 5; }
+int func_0034A9A0(int s, int k, int j)
+{
+    return j + s * 0xF + 0x184 + k * 5;
+}
 /* 0x0034A9C0, 0x8 bytes, matching. */
-int func_0034A9C0(int i) { return i + 0x1A2; }
+int func_0034A9C0(int i)
+{
+    return i + 0x1A2;
+}
 
 /* 0x0034A9D0-0x0034AB90, 0x34 bytes each. The same as unit records. */
 /* 0x0034A9D0, 0x34 bytes, matching. */
-u8 *func_0034A9D0(int i) { return UNIT(func_0034A8D0(i)); }
+u8 *func_0034A9D0(int i)
+{
+    return UNIT(func_0034A8D0(i));
+}
 /* 0x0034AA10, 0x34 bytes, matching. */
-u8 *func_0034AA10(int s, int k) { return UNIT(func_0034A8E0(s, k)); }
+u8 *func_0034AA10(int s, int k)
+{
+    return UNIT(func_0034A8E0(s, k));
+}
 /* 0x0034AA50, 0x34 bytes, matching. */
-u8 *func_0034AA50(int s, int k) { return UNIT(func_0034A900(s, k)); }
+u8 *func_0034AA50(int s, int k)
+{
+    return UNIT(func_0034A900(s, k));
+}
 /* 0x0034AA90, 0x34 bytes, matching. */
-u8 *func_0034AA90(int s, int k, int j) { return UNIT(func_0034A920(s, k, j)); }
+u8 *func_0034AA90(int s, int k, int j)
+{
+    return UNIT(func_0034A920(s, k, j));
+}
 /* 0x0034AAD0, 0x34 bytes, matching. */
-u8 *func_0034AAD0(int s, int k, int j) { return UNIT(func_0034A950(s, k, j)); }
+u8 *func_0034AAD0(int s, int k, int j)
+{
+    return UNIT(func_0034A950(s, k, j));
+}
 /* 0x0034AB10, 0x34 bytes, matching. */
-u8 *func_0034AB10(int s, int k, int j) { return UNIT(func_0034A970(s, k, j)); }
+u8 *func_0034AB10(int s, int k, int j)
+{
+    return UNIT(func_0034A970(s, k, j));
+}
 /* 0x0034AB50, 0x34 bytes, matching. */
-u8 *func_0034AB50(int s, int k, int j) { return UNIT(func_0034A9A0(s, k, j)); }
+u8 *func_0034AB50(int s, int k, int j)
+{
+    return UNIT(func_0034A9A0(s, k, j));
+}
 /* 0x0034AB90, 0x34 bytes, matching. */
-u8 *func_0034AB90(int i) { return UNIT(func_0034A9C0(i)); }
+u8 *func_0034AB90(int i)
+{
+    return UNIT(func_0034A9C0(i));
+}
 
 /* 0x0034ABD0, 0x64 bytes. A free escort unit of side `s` (0 for none). */
 u8 *func_0034ABD0(int s)
@@ -3212,7 +3293,6 @@ u32 func_003519E0(void)
 extern int g_006AA5B0[2], g_006AA5BC[2];   /* per side: the most units, the units */
 extern int g_005BD730, g_005BD738;
 
-void func_00347F20(int a, u8 *u, int act, u32 flags);
 void func_00353850(int x0, int y0, int x1, int y1);
 
 /* 0x003519F0, 0x1FC bytes. A new guard unit for side `side` at base `b` (when its group has
@@ -3235,7 +3315,7 @@ u8 *func_003519F0(u8 *b, int side)
     u = func_0034AC40(side, k);
     if (u == 0)
         return 0;
-    func_00347F20(off, u, func_00348AE0(), 0x10000000);
+    func_00347F20((u8 *)PS2_PTR(off), u, func_00348AE0(), 0x10000000);
     if (g_006AA5B0[side] < ++g_006AA5BC[side])
         g_006AA5B0[side] = g_006AA5BC[side];
     func_001BB5C0((unsigned char *)PS2_PTR(off), u, (int *)(g));
@@ -4404,7 +4484,7 @@ void func_00354620(Spawn *r, u8 *u, u8 *g, int p, u32 act)
         f = 0x28;
     if ((g_00669F60 & 0x10) != 0)
         f |= 0x40;
-    func_00347F20((int)PS2_ADDR(r), u, act, f);
+    func_00347F20((u8 *)r, u, act, f);
     u[0x7D] = 0;
     func_001BB5C0((unsigned char *)PS2_PTR((int)PS2_ADDR(r)), u, (int *)(g));
     func_001F1A30(u);
@@ -4417,7 +4497,7 @@ void func_003546C0(Spawn *r, u8 *u, u8 *g, int hidden, u32 act)
 
     if (hidden != 0)
         f |= 0x40000;
-    func_00347F20((int)PS2_ADDR(r), u, act, f);
+    func_00347F20((u8 *)r, u, act, f);
     func_001BB5C0((unsigned char *)PS2_PTR((int)PS2_ADDR(r)), u, (int *)(g));
     func_001F1A30(u);
     func_00354580(u);
@@ -4441,7 +4521,7 @@ void func_00354760(Spawn *r, u8 *lead, u8 *u, u32 n, u8 *g, int hidden, u32 act)
             func_0032E7B0();
             continue;
         }
-        func_00347F20((int)PS2_ADDR(r), u, act, f);
+        func_00347F20((u8 *)r, u, act, f);
         if (g_006AA5B0[side] < ++g_006AA5BC[side])
             g_006AA5B0[side] = g_006AA5BC[side];
         if (g != 0) {

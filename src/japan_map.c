@@ -56,7 +56,6 @@ void func_003A80F0(int p, int v);
 void func_003A92D0(void);
 void func_003ABC80(void);
 void func_003AAD30(void);
-int func_0030D7D0(void);
 void func_00380E80(int a, int o, int x, int y);
 void func_003986E0(int a, int b, int *c, int d);
 
@@ -409,7 +408,7 @@ void func_003AEC60(void)
 {
     int *p = func_003DB900(0xD);
 
-    func_00380E80(func_0030D7D0(), g_007BAE94[g_007BAE7C], p[0], p[1]);
+    func_00380E80(PS2_ADDR(func_0030D7D0()), g_007BAE94[g_007BAE7C], p[0], p[1]);
     func_001A7DC0((const char *)(g_0043C5EC), 0x80, 1);
 }
 

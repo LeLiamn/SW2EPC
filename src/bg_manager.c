@@ -108,7 +108,6 @@ extern int g_0041DD60[9];
 void func_0011ED38(void *to, int value, int size);
 WindowAnim *func_002EE600(void);
 WindowAnim *func_002EE5F0(void);
-int func_0030D7D0(void);
 
 /* 0x003F8B30, 0x50 bytes, matching. Loads background `n` (0-4). */
 void func_003F8B30(int n)
@@ -267,8 +266,8 @@ void func_003F93B0(void)
     for (i = 0; i < n; i++)
         entries[i] = p->list[11][i];
     if (p->visible == 1) {
-        func_003821E0(func_0030D7D0(), p->cursor, g_007BFF10[1].x, g_007BFF10[1].y, PS2_ADDR(entries), n);
-        func_0037EAA0(func_0030D7D0(), func_0031D690(p), g_007BFF10[0].x, 0x68, 0x80);
+        func_003821E0(PS2_ADDR(func_0030D7D0()), p->cursor, g_007BFF10[1].x, g_007BFF10[1].y, PS2_ADDR(entries), n);
+        func_0037EAA0(PS2_ADDR(func_0030D7D0()), func_0031D690(p), g_007BFF10[0].x, 0x68, 0x80);
     }
 }
 

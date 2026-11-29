@@ -76,7 +76,6 @@ extern u32 g_7000015C;                   /* (scratchpad) the random seed */
 
 void func_0035E0E0(void);
 void func_0035D8E0(void);
-u8 *func_0034A9D0(u32 k);
 void func_0017E060(void);
 int func_0034A8D0(int i);
 

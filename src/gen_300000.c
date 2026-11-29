@@ -48,7 +48,6 @@ int func_0011ED38();
 int func_001204B0();
 int func_002F7D90();
 int func_0031ECE0();
-int func_0034AB10();
 int func_00374250();
 int func_0037E920();
 int func_003890C0();

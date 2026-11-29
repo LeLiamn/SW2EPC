@@ -144,7 +144,6 @@ extern void (*g_004169A0[12])(void);        /* the page handlers */
 int func_00377330(int i);
 int func_00377380(int i);
 u8 *func_003766C0(void);
-void func_001BE4F0(void);
 int func_003773F0(int weapon);
 int func_003774A0(int model, int a);
 void func_003774E0(int value);

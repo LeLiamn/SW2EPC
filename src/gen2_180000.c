@@ -115,7 +115,6 @@ int func_002DA8C0();
 int func_002DED90();
 int func_002E1700();
 int func_002F7D90();
-int func_0030D7D0();
 int func_0032C080();
 int func_0032C9E0();
 int func_00370A00();
@@ -2023,15 +2022,15 @@ void func_0038AD60(u8 *param_1)
         iVar5 = *(int *)(param_1 + 0x690);
         if (iVar5 == 2) {
             *(u32 *)(g_007B9F30) = 0;
-            uVar8 = func_0030D7D0();
+            uVar8 = PS2_ADDR(func_0030D7D0());
             func_0037ED80(uVar8, *puVar4, puVar4[1], iVar1, aiStack_20, aiStack_40, 0);
         }
         else if (iVar5 == 1) {
-            uVar8 = func_0030D7D0();
+            uVar8 = PS2_ADDR(func_0030D7D0());
             func_0037ED80(uVar8, *puVar4, puVar4[1], iVar1, aiStack_20, aiStack_40, 0);
         }
         else if (iVar5 == 0) {
-            uVar8 = func_0030D7D0();
+            uVar8 = PS2_ADDR(func_0030D7D0());
             func_0037ED80(uVar8, *puVar4, puVar4[1], iVar1, aiStack_20, 0, 0);
         }
     }

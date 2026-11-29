@@ -365,7 +365,6 @@ extern short g_004063F8[];
 extern u8 g_0072CEE8[][0x120];
 extern u8 g_005B49E0[][0xF0];
 
-int func_001BE930(int state);
 void func_0029E3C0(u8 *a, u8 b);
 void func_0029EDF0(u8 *a);
 int func_001D0FF0(Unit *u, Unit *v, u8 *hit, float *dir);
@@ -3300,7 +3299,6 @@ void func_0015BEA0(float dt, Unit *u)
 
 extern float g_00406380[0x3E];           /* speed multipliers by weapon kind / item */
 
-short func_001BE9B0(u8 kind);
 
 /* The flat length (squared) of +0x1D0, the direction held. */
 #define HELD_LEN2(u) (F32(u, 0x1D0) * F32(u, 0x1D0) + F32(u, 0x1D8) * F32(u, 0x1D8))
