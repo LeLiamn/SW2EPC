@@ -1016,3 +1016,79 @@ float func_001D6C70(u8 *c)
     func_001D6BD0((unsigned int *)&t, (unsigned int *)(c + c[c[6] + 7] + 7), c[7], c[c[6] + 7]);
     return t;
 }
+
+/* The case an event command picks: one offset per case after the first (the command's count
+ * +6); the first whose word (event data +4 plus the offset) matches the scene's value +0x18
+ * (mode +0x50: 0 any common bit, 1 equal). Its word's address, 0 for none. */
+static u8 *ev_pick(u8 *e)
+{
+    u32 i = 1, n = PS2_LOADP(u8 *, (e + 8))[6];
+    u8 *hit = 0;
+    int off;
+
+    while (i < n) {
+        u32 v;
+
+        ARG(e, &off);
+        hit = (u8 *)PS2_PTR(*(u32 *)(e + 4)) + off;
+        if (e[0x50] == 0)
+            v = *(u32 *)hit & *(u32 *)(e + 0x18);
+        else if (e[0x50] == 1)
+            v = *(u32 *)hit == *(u32 *)(e + 0x18);
+        else
+            v = 0;
+        if (v != 0)
+            break;
+        i = (i + 1) & 0xFF;
+    }
+    return i != n ? hit : 0;
+}
+
+/* Event actor `i`'s motion set to the one at `m` (0x001477C0 / 0x001477E0), from its start. */
+static void ev_motion(u32 i, u8 *m)
+{
+    u8 *ms = EV_AT(4, i, 0x20);
+
+    func_001477C0(ms);
+    func_001477E0((unsigned int *)m, (unsigned int *)ms);
+    *(u32 *)EV_AT(0x10, i, 4) = 0;
+}
+
+/* 0x001DECA0, 0x30C bytes. Event command: actor `i` (on, flag 2) takes the motion of the case
+ * picked (and its four linked actors when it has them). */
+void func_001DECA0(u8 *e)
+{
+    u16 i;
+    u8 *hit;
+    int k;
+
+    ARG(e, &i);
+    if (!((int)i < (int)EV_LIST(0x34) && *(u32 *)EV_AT(0, i, 4) != 0
+          && (*(u32 *)EV_AT(0x24, i, 4) & 2) != 0))
+        return;
+    hit = ev_pick(e);
+    if (hit == 0)
+        return;
+    ev_motion(i, hit + 4);
+    if (((1u << (i & 0x1F)) & *(u32 *)(g_00730A20[g_0045D3E0] + 0x68)) != 0) {
+        for (k = 0; k < 4; k++) {
+            u32 j = *(u16 *)(EV_AT(0x30, i, 8) + k * 2);
+
+            if ((int)j < (int)EV_LIST(0x34) && *(u32 *)EV_AT(0, j, 4) != 0)
+                ev_motion(j, hit + 4);
+        }
+    }
+}
+
+/* 0x001DF330, 0x13C bytes. Event command: the extra data of the case picked for actor `i`
+ * (0x001DF1C0). */
+void func_001DF330(u8 *e)
+{
+    u16 i;
+    u8 *hit;
+
+    ARG(e, &i);
+    hit = ev_pick(e);
+    if (hit != 0)
+        func_001DF1C0((u32 *)e, i, PS2_ADDR(hit + 4));
+}

@@ -4235,6 +4235,8 @@ void func_001DC650(unsigned int *);
 void func_001DC9A0(void);
 unsigned int func_001DCDE0(unsigned int);
 void func_001DD830(unsigned int *);
+void func_001DECA0(unsigned char *);
+void func_001DF330(unsigned char *);
 void func_002723B0(unsigned char *, int, int);
 #endif
 
