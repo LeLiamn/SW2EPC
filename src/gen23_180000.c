@@ -136,11 +136,7 @@ extern u8 g_00417480[0x4];
 extern u8 g_00417650[0x4];
 extern u8 g_00417670[0x400];
 extern u8 g_00418AE0[0x84];
-extern u8 g_0041C140[0x4];
-extern u8 g_0041C144[0x4];
-extern u8 g_0041C148[0x4];
-extern u8 g_0041C14C[0x4];
-extern u8 g_0041C150[0x4];
+extern u8 g_0041C140[0x14];      /* five code addresses */
 extern u8 g_0041C160[0x20];
 extern u8 g_0041C400[0x10];
 extern u8 g_0041CF00[0x4];
@@ -846,7 +842,6 @@ int func_002A6D20();
 int func_002A6D50();
 int func_002A8090();
 int func_002A85C0();
-void *func_002A85D0();
 int func_002AA1E0();
 int func_002AA8D0();
 int func_002AB0E0();
@@ -2184,35 +2179,15 @@ int func_0038E8F0(int param_1)
 
 /* MISSING ['0x7ba7f8'] */
 
-/* 0x003AFD90, 0xB4 bytes. */
+/* 0x003AFD90, 0xB4 bytes. For both sides, stores (0x003AFB50) the five values given by the
+ * functions whose code addresses are at 0x0041C140. */
 void func_003AFD90(void)
 {
-    ps2ptr apuStack_20[4];
-    u8 ** ppuVar2;
-    u8 * puStack_10;
-    unsigned long long uVar1;
-    u32 uVar3;
-    u32 uVar4;
+    u32 s, k;
 
-  
-  uVar4 = 0;
-  apuStack_20[0] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_0041C140)));
-  apuStack_20[1] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_0041C144)));
-  apuStack_20[2] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_0041C148)));
-  apuStack_20[3] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_0041C14C)));
-  puStack_10 = ((u8 *)PS2_PTR(*(ps2ptr *)g_0041C150));
-  do {
-    uVar3 = 0;
-    ppuVar2 = (u8 **)(apuStack_20);
-    do {
-      uVar1 = ((int (*)())*ppuVar2)(uVar4);
-      func_003AFB50(uVar4,uVar3,uVar1);
-      uVar3 = uVar3 + 1;
-      ppuVar2 = ppuVar2 + 1;
-    } while (uVar3 < 5);
-    uVar4 = uVar4 + 1;
-  } while (uVar4 < 2);
-  return;
+    for (s = 0; s < 2; s++)
+        for (k = 0; k < 5; k++)
+            func_003AFB50(s, k, ((int (*)(u32))PS2_FUNC(*(u32 *)(g_0041C140 + k * 4)))(s));
 }
 
 /* MISSING ['0x45d7fc'] */

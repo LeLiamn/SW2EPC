@@ -261,6 +261,7 @@ unsigned char func_003E1790(void);
 unsigned short func_003E17B0(void);
 void func_003E17C0(void);
 int func_003E1800(unsigned char *);
+void func_003E1880(unsigned char *);
 void func_003E18F0(int);
 void func_003E1DD0(void);
 int func_003E1F60(int, int);
@@ -5265,6 +5266,7 @@ int func_0020FD50(int);
 void func_00217BC0(void);
 int func_00245FC0(unsigned char *, int);
 void func_00254210(void);
+void func_00254310(void);
 void func_00263280(int);
 int func_00290470(void);
 int func_0029CFB0(unsigned char *, int);
@@ -9074,6 +9076,18 @@ void func_0028D5D0(int);
 
 #ifndef SW2E_FILE_WINDOW_BOXES3_C
 void func_002ED190(int);
+#endif
+
+#ifndef SW2E_FILE_WRAPPERS_C
+void func_001EABE0(unsigned char *, int, int);
+void func_0021A610(unsigned char *);
+void func_002582B0(void);
+char *func_002A85D0(unsigned int);
+void func_002D6FC0(void);
+void func_002DB880(void);
+void func_0038DC20(void);
+void *func_0038F5C0(void);
+int func_0038FDB0(void);
 #endif
 
 

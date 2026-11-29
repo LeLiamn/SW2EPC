@@ -34,7 +34,6 @@ extern u32 g_00410670[12];               /* the weapon element effects, by bit *
 
 #define g_70000D60 (*(int *)PS2_PTR(0x70000D60))  /* (scratchpad) the effect layer */
 
-void func_0021A610(u8 *e);
 void func_0023F730(u8 *a, FxSlots *s);
 void func_0023FA40(u8 *a, FxSlots *s);
 void func_0023FD60(u8 *a, FxSlots *s, u32 bits);

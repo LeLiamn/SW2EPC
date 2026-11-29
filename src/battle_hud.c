@@ -413,6 +413,24 @@ void func_003E17C0(void)
     func_00118850((unsigned char *)(g_007BF6F0), 0x24);
 }
 
+int func_003E1800(u8 *o);
+
+/* 0x003E1880, 0x64 bytes. Puts battle officer `o` (when 0x003E1800 shows it) in the first free
+ * one of the nine shown-officer slots (PS2 addresses). */
+void func_003E1880(u8 *o)
+{
+    u32 k;
+
+    if (func_003E1800(o) == 0)
+        return;
+    for (k = 0; k < 9; k++) {
+        if (g_007BF6F0[k] == 0) {
+            g_007BF6F0[k] = PS2_ADDR(o);
+            return;
+        }
+    }
+}
+
 /* 0x003E18F0, 0x38 bytes. */
 void func_003E18F0(int p)
 {

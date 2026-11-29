@@ -264,6 +264,12 @@ void func_00254210(void)
     func_00102EC0((u8 *)PS2_PTR(uVar2));
 }
 
+/* 0x00254310, 0x1C bytes. */
+void func_00254310(void)
+{
+    func_00254210();
+}
+
 /* 0x00263280, 0x2C bytes. */
 void func_00263280(int param_1)
 {

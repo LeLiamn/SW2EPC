@@ -1117,7 +1117,6 @@ int func_002A3DB0(int player)
 
 void func_001204B0(char *dst, const char *format, ...);   /* sprintf */
 void func_002A85C0(int officer);
-const char *func_002A85D0(int officer);                   /* officer name */
 
 /* Which message box is open (0, 1 or BOX_NONE), and its answer. */
 static inline int open_box(int *answer)

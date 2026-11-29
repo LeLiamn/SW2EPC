@@ -846,7 +846,6 @@ int func_002A6D20();
 int func_002A6D50();
 int func_002A8090();
 int func_002A85C0();
-void *func_002A85D0();
 int func_002AA1E0();
 int func_002AA8D0();
 int func_002AB0E0();

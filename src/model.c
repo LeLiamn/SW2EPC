@@ -1021,7 +1021,7 @@ void func_00149730(Actor *a, char mode, int frame)
     for (i = 0, n = SW2E_PGET(Node *, a->e); i < m->node_count; i++, n++)
         NODE_DONE(n) = 0;
     if (PS2_LOADP(Actor *, ((u8 *)a + 0x1FC)) == 0) {
-        mat_mul(base, a->world, (float (*)[4])0x70000080);
+        mat_mul(base, a->world, (float (*)[4])PS2_PTR(0x70000080));
     } else {
         Actor *parent = PS2_LOADP(Actor *, ((u8 *)a + 0x1FC));
 
@@ -1058,7 +1058,7 @@ void func_00149730(Actor *a, char mode, int frame)
                 } else {
                     float t[4][4];
 
-                    mat_mul(t, attached, (float (*)[4])0x70000080);
+                    mat_mul(t, attached, (float (*)[4])PS2_PTR(0x70000080));
                     func_0014E6F0(a, base, t, frame);
                 }
             } else {

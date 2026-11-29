@@ -26,6 +26,7 @@ extern u8 g_00780310[0x18];
 extern u8 g_007B4E60[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+int func_002AA1C0();
 int func_003ED480();
 int func_003EDD00();
 
@@ -105,7 +106,6 @@ int func_0029B1C0();
 int func_0029D210();
 int func_0029D430();
 int func_0029D4B0();
-int func_002AA1C0();
 int func_002C5C60();
 int func_002C7C00();
 int func_002C92A0();
