@@ -1108,3 +1108,109 @@ void func_00164440(float step, float dt, int *cam)
     }
 #undef CAM_OBJ
 }
+
+float vu0_cos(float a);                  /* VU0 micro subroutine 0x10 */
+float vu0_sin(float a);                  /* VU0 micro subroutine 0x00 */
+
+/* 0x0029DF20, 0x14C bytes. `m` = the rotation by `angle` about the unit vector `axis`. */
+void func_0029DF20(float angle, float m[4][4], float *axis)
+{
+    float c = vu0_cos(angle), s = vu0_sin(angle), k = 1.0f - c;
+    float x = axis[0], y = axis[1], z = axis[2];
+
+    m[0][0] = x * x + c * (1.0f - x * x);
+    m[0][1] = k * x * y + z * s;
+    m[0][2] = k * x * z - y * s;
+    m[0][3] = 0.0f;
+    m[1][0] = k * x * y - z * s;
+    m[1][1] = y * y + c * (1.0f - y * y);
+    m[1][2] = k * y * z + x * s;
+    m[1][3] = 0.0f;
+    m[2][0] = k * x * z + y * s;
+    m[2][1] = k * y * z - x * s;
+    m[2][2] = z * z + c * (1.0f - z * z);
+    m[2][3] = 0.0f;
+    m[3][0] = 0.0f;
+    m[3][1] = 0.0f;
+    m[3][2] = 0.0f;
+    m[3][3] = 1.0f;
+}
+
+/* 0x0029D9F0, 0x160 bytes. A damped spring: `out` = `cur` moved along its direction from
+ * `anchor` by (stiff * (rest - distance) + damp * (the velocity `move - anchor` times `k` along
+ * it, over the distance)) * k; `anchor` itself when they are within 0.0001. */
+void func_0029D9F0(float k, float stiff, float damp, float rest, u8 *out, u8 *cur, u8 *anchor,
+                   u8 *move)
+{
+    float *o = (float *)out, *c = (float *)cur, *a = (float *)anchor, *m = (float *)move;
+    float d[4], v[4], len, dot, q, s;
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        d[i] = c[i] - a[i];
+        v[i] = (m[i] - a[i]) * k;
+    }
+    len = sqrtf((a[0] - c[0]) * (a[0] - c[0]) + (a[1] - c[1]) * (a[1] - c[1])
+                + (a[2] - c[2]) * (a[2] - c[2]));
+    if ((len < 0.0f ? -len : len) < 0.0001f) {
+        for (i = 0; i < 4; i++)
+            o[i] = a[i];
+        return;
+    }
+    dot = d[0] * v[0] + d[1] * v[1] + d[2] * v[2];
+    q = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    s = (stiff * (rest - len) + damp * (dot / len) + 0.0f) * k;
+    for (i = 0; i < 3; i++)
+        o[i] = c[i] + d[i] * q * s;
+    o[3] = c[3];
+}
+
+/* 0x0029DB50, 0x64 bytes. A 1-D damped spring: `cur` moved towards `target` by `k` *
+ * (stiff * (rest - distance) + damp * (the velocity `want - cur` times `k`, along it)). */
+float func_0029DB50(float target, float cur, float want, float k, float stiff, float damp, float rest)
+{
+    float d = target - cur, ad = d < 0.0f ? -d : d;
+
+    if (!(0.0001f <= ad))
+        return cur;
+    return target + (k * d * (stiff * (rest - ad) + damp * ((d * k * (want - cur)) / ad))) / ad;
+}
+
+/* An angle difference brought into -pi..pi (pi included on the low side here). */
+static float angle_wrap(float a)
+{
+    if (3.1415927f < a)
+        return a - 6.2831855f;
+    if (a < -3.1415927f)
+        return a + 6.2831855f;
+    return a;
+}
+
+/* 0x0029DBC0, 0x180 bytes. The same for angles (differences and the result wrapped). */
+float func_0029DBC0(float target, float cur, float want, float k, float stiff, float damp, float rest)
+{
+    float d = angle_wrap(target - cur), ad = d < 0.0f ? -d : d, w, r;
+
+    if (!(0.0001f <= ad))
+        return cur;
+    w = angle_wrap(want - cur);
+    r = target + (k * d * (stiff * (rest - ad) + damp * ((d * k * w) / ad))) / ad;
+    if (3.1415927f < r)
+        r -= 6.2831855f;
+    else if (r <= -3.1415927f)
+        r += 6.2831855f;
+    return r;
+}
+
+/* 0x0029DD90, 0x48 bytes. `cur` follows `target` (spring 4, damping 0.25, rest 0; rate /
+ * dt). */
+float func_0029DD90(float cur, float prev, float target, float rate, float dt)
+{
+    return func_0029DB50(target, cur, prev, rate / dt, 4.0f, 0.25f, 0.0f);
+}
+
+/* 0x0029DDE0, 0x48 bytes. The same for an angle. */
+float func_0029DDE0(float cur, float prev, float target, float rate, float dt)
+{
+    return func_0029DBC0(target, cur, prev, rate / dt, 4.0f, 0.25f, 0.0f);
+}

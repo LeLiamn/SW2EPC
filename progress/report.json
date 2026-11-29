@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 210256,
-    "non_matching": 1833704
+    "non_matching": 1839060
   },
   "data": {
     "total": 2155890688,
@@ -137,14 +137,14 @@
         },
         {
           "name": "StateShop.c",
-          "description": "Estimated range 0x299DB8-0x2A5E80; 80 function(s) decompiled",
+          "description": "Estimated range 0x299DB8-0x2A5E80; 87 function(s) decompiled",
           "code": {
             "total": 49352,
             "matching": 14992,
-            "non_matching": 16924
+            "non_matching": 18316
           },
           "decompiled_functions": {
-            "count": 80,
+            "count": 87,
             "matching": 38
           }
         },
@@ -729,14 +729,14 @@
         },
         {
           "name": "ev_config.c",
-          "description": "Estimated range 0x201B40-0x20F408; 139 function(s) decompiled",
+          "description": "Estimated range 0x201B40-0x20F408; 148 function(s) decompiled",
           "code": {
             "total": 55496,
             "matching": 2848,
-            "non_matching": 23740
+            "non_matching": 27704
           },
           "decompiled_functions": {
-            "count": 139,
+            "count": 148,
             "matching": 40
           }
         },

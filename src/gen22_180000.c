@@ -793,12 +793,8 @@ int func_00204300();
 int func_00204B60();
 void func_002075A0(float yaw, u8 *r, float *out, int a);
 int func_00207930();
-float func_0020A060(int, int);
 int func_0020AEA0();
-int func_0020AFF0();
 int func_0020B110();
-int func_0020B2B0();
-int func_0020B410();
 int func_00217F40();
 void *func_0021A630();
 int func_00228580();
@@ -994,9 +990,6 @@ int func_00208470(u32 *param_1);
 int func_0020CC60(int param_1, int param_2, u8 *param_3, u8 *param_4);
 void func_0020CFF0(u8 *param_1);
 void func_0020D260(u8 *param_1);
-void func_0020D5C0(int param_1, int param_2);
-void func_0020DBD0(int param_1, int param_2);
-void func_0020DC80(int param_1, int param_2);
 int func_0020EEC0(u32 *param_1);
 void func_0020F420(void);
 void func_00213F90(void);
@@ -1109,8 +1102,6 @@ void func_0029C8B0(u8 *param_1);
 void func_0029C930(u8 *param_1);
 void func_0029D520(int param_1, int param_2, int param_3);
 void func_0029D6F0(u8 *param_1);
-void func_0029DD90(int param_1, int param_2, int param_3, float param_4, float param_5);
-void func_0029DDE0(int param_1, int param_2, int param_3, float param_4, float param_5);
 void func_002A5D70(int param_1, int param_2, int param_3);
 void func_002A6430(void);
 void func_002A6470(void);
@@ -1965,7 +1956,7 @@ float func_0020A2F0(int param_1)
       }
       if (bVar3) {
         if ((*(u8 *)((u8 *)PS2_PTR(iVar10) + 100) & 4) == 0) {
-          fVar12 = (float)func_0020A060(iVar10,param_1);
+          fVar12 = (float)func_0020A060((u8 *)PS2_PTR(iVar10), (float *)PS2_PTR(param_1));
           fVar13 = (float)((int)fVar13 * (u32)(fVar13 < fVar12) |
                           (int)fVar12 * (u32)(fVar13 >= fVar12));
         }

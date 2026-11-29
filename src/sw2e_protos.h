@@ -563,6 +563,11 @@ void func_00163BA0(float, int *);
 void func_00163F00(float, int *);
 void func_00164270(float, float, int *);
 void func_00164440(float, float, int *);
+void func_0029D9F0(float, float, float, float, unsigned char *, unsigned char *, unsigned char *, unsigned char *);
+float func_0029DB50(float, float, float, float, float, float, float);
+float func_0029DBC0(float, float, float, float, float, float, float);
+float func_0029DD90(float, float, float, float, float);
+float func_0029DDE0(float, float, float, float, float);
 #endif
 
 #ifndef SW2E_FILE_CMNPARTS_C
@@ -5495,7 +5500,7 @@ void func_001F6B60(int);
 void func_001FB440(void);
 void func_001FB660(void);
 void func_001FB8E0(void);
-int func_001FBE60(int, int);
+int func_001FBE60(float, unsigned int);
 void func_001FCAA0(int, int);
 void func_001FCAE0(void);
 void func_001FCC50(void);
@@ -7927,6 +7932,7 @@ unsigned int func_001FF120(unsigned int);
 unsigned char *func_001FF140(unsigned int);
 unsigned char *func_001FF230(unsigned char *);
 void func_001FFF10(unsigned int, unsigned int);
+float func_0020A060(unsigned char *, float *);
 void func_0022FF10(void);
 #endif
 
@@ -8225,6 +8231,14 @@ void func_0024BA10(int);
 #endif
 
 #ifndef SW2E_FILE_TERRAIN_HITS_C
+void func_0020AFF0(unsigned char *, unsigned char *);
+void func_0020B2B0(unsigned char *, unsigned char *);
+void func_0020B410(unsigned char *, unsigned char *);
+void func_0020C080(unsigned char *, float *, unsigned char *);
+void func_0020D5C0(unsigned char *, int);
+void func_0020D6D0(unsigned char *, int);
+void func_0020DBD0(unsigned char *, int);
+void func_0020DC80(unsigned char *, int);
 int func_002E1EF0(unsigned char *);
 int func_002E2140(unsigned char *);
 int func_002E23A0(unsigned char *);
@@ -8533,6 +8547,7 @@ unsigned int func_001F4FF0(int, int);
 void func_001F5020(void);
 int func_001F5060(int, int);
 void func_001F5090(int, int, int);
+float func_0029DEF0(float *, int);
 #endif
 
 #ifndef SW2E_FILE_TROOP_STATS_C

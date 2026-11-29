@@ -369,10 +369,7 @@ void func_0020A970(u8 *q, u8 *box, int side);
 void func_0020AB00(u8 *q, u8 *box, int side);
 void func_0020AD40(u8 *q, u8 *box);
 u32 func_0020AEA0(u8 *q, u8 *box);
-void func_0020AFF0(u8 *q, u8 *box);
 void func_0020B110(u8 *q, u8 *box);
-void func_0020B2B0(u8 *q, u8 *box);
-void func_0020B410(u8 *q, u8 *box);
 
 /* The slope side of box `j` of part `p` of unit `u`. */
 #define BOX_SIDE(p, k, u) ((*(char *)((p) + 8) + (k) + *(char *)((u) + 0x5B)) & 3)

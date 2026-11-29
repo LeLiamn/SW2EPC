@@ -2052,22 +2052,19 @@ void func_001FB8E0(void)
     }
 }
 
-/* 0x001FBE60, 0x64 bytes. */
-int func_001FBE60(int param_1, int param_2)
+/* 0x001FBE60, 0x64 bytes. Queues stage unit `u` (an address) with value `v` on the current
+ * layer's list (0x00732670 + layer * 0x750: count +4, units +8, values +0x328; 200 at most). */
+int func_001FBE60(float v, u32 u)
 {
-    int iVar2;
-    int iVar3;
-    u32 uVar1;
+    u8 *l = (u8 *)PS2_PTR(0x00732670 + g_7000088C * 0x750);
+    u32 n = *(u32 *)(l + 4);
 
-    iVar3 = g_7000088C * 0x750;
-    uVar1 = *(u32 *)PS2_PTR((iVar3 + 0x732674));
-    if (uVar1 < 200) {
-        *(u32 *)PS2_PTR((uVar1 * 4 + iVar3 + 0x732670 + 8)) = param_2;
-        iVar2 = *(int *)PS2_PTR((iVar3 + 0x732674));
-        *(int *)PS2_PTR((iVar3 + 0x732674)) = iVar2 + 1;
-        *(u32 *)PS2_PTR((iVar2 * 4 + iVar3 + 0x732670 + 0x328)) = param_1;
-    }
-    return uVar1 < 200;
+    if (n >= 200)
+        return 0;
+    *(u32 *)(l + 8 + n * 4) = u;
+    n = (*(u32 *)(l + 4))++;
+    *(float *)(l + 0x328 + n * 4) = v;
+    return 1;
 }
 
 /* 0x001FCAA0, 0x38 bytes. */

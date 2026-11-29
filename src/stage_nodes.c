@@ -470,3 +470,46 @@ void func_0022FF10(void)
     *(u16 *)(m + 0x12E) = 0;
     *(u32 *)(m + 0x144) = 0;
 }
+
+/* 0x0020A060, 0x28C bytes. The top of stage unit `u`'s collision boxes under `pos` (0 for
+ * none): for each node shown (+0x5C bits) of the right kinds (0x001FF290 / 0x001FF2C0 with the
+ * unit's info bytes 0 and 2), each of its boxes holding `pos` (within 0.1 along x and z): kind 4
+ * its flat top, else its slope (0x00209310, turned by the node's +8 and the unit's +0x5B). */
+float func_0020A060(u8 *u, float *pos)
+{
+    u16 k = *(u16 *)(u + 0x54);
+    u8 *e = func_001FF140(k);
+    u32 shown = *(u32 *)(u + 0x5C), i, j;
+    float h = 0.0f, *b = (float *)PS2_PTR(SP32(0x1D4)) + *(u16 *)(u + 0x56) * 8;
+    int m0 = func_001FF100(k, 0), m2 = func_001FF100(k, 2);
+    u8 *n = e + 0x30;
+
+    for (i = 0; i < *(u16 *)(e + 4); i++, n = func_001FF230(n)) {
+        u32 count;
+
+        if ((shown & 1 << i) == 0)
+            continue;
+        count = func_00207D80(*(u16 *)n);
+        if (func_001FF290((u16 *)n, m0) != 1 || func_001FF2C0((u16 *)n, m2) != 1) {
+            b += count * 8;
+            continue;
+        }
+        {
+            u8 *kinds = func_00207DA0(*(u16 *)n);
+
+            for (j = 0; j < count; j++, b += 8) {
+                float v;
+
+                if (!(pos[0] < b[4] + 0.1f && pos[2] < b[6] + 0.1f && b[0] - 0.1f < pos[0]
+                      && b[2] - 0.1f < pos[2]))
+                    continue;
+                if (kinds[j] == 4)
+                    v = b[1];
+                else
+                    v = func_00209310(b, (((char *)n)[8] + (char)kinds[j] + (char)u[0x5B]) & 3, pos);
+                h = h < v ? v : h;
+            }
+        }
+    }
+    return h;
+}

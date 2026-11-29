@@ -340,3 +340,252 @@ u32 func_002E49A0(u8 *r)
     }
     return func_002E45B0(R_RADIUS(r), box);
 }
+
+/* ---- The same tests against the stage units' collision boxes ---- */
+
+/* Stage units: 0x70-byte records (scratchpad +0x1D0: +0x54 kind, +0x56 first box, +0x5B turn,
+ * +0x5C nodes shown, +0x65 test kinds, +0x66 shape, +0x69 state); their boxes (+0x1D4: lo +0,
+ * hi +0x10). */
+#define SUNIT(k) ((u8 *)PS2_PTR(*(u32 *)SP(0x1D0)) + (k) * 0x70)
+#define SBOX(i) ((float *)PS2_PTR(*(u32 *)SP(0x1D4)) + (i) * 8)
+#define SUNIT_BOX(u) SBOX(*(u16 *)((u) + 0x56))
+#define ACTIVE(u, bit) (((u)[0x65] & (bit)) != 0 && ((u)[0x69] & 2) == 0)
+
+/* Runs the straight walls (+x, +z, -x, -z) of the table: whether one hit (flag 0x10 set; all four
+ * are run unless `first`). */
+static int box_walls(u8 *r, int first)
+{
+    int i, hit = 0;
+
+    for (i = 0; i < 4; i++) {
+        if (((int (*)(u8 *))PS2_FUNC(g_00442D20[i * 2]))(r) != 0) {
+            R_FLAGS(r) |= 0x10;
+            hit = 1;
+            if (first)
+                return 1;
+        }
+    }
+    return hit;
+}
+
+/* The same for the four corners. */
+static int box_corners(u8 *r, int first)
+{
+    int i, hit = 0;
+
+    for (i = 0; i < 4; i++) {
+        if (((int (*)(u8 *))PS2_FUNC(g_00442D40[i]))(r) != 0) {
+            R_FLAGS(r) |= 0x10;
+            hit = 1;
+            if (first)
+                return 1;
+        }
+    }
+    return hit;
+}
+
+/* Sets the box `b` up as the cell to test: its size (+0.2), its corners, the box grown by the
+ * radius along x and z into `grown`. */
+static void box_cell(u8 *r, float *b, float *grown)
+{
+    int k;
+
+    for (k = 0; k < 8; k++)
+        grown[k] = b[k];
+    grown[0] -= R_RADIUS(r);
+    grown[2] -= R_RADIUS(r);
+    grown[4] += R_RADIUS(r);
+    grown[6] += R_RADIUS(r);
+    *(u32 *)SP(0x71C) = PS2_ADDR(grown);
+    SPF(0x710) = (b[4] - b[0]) + 0.2f;
+    SPF(0x714) = (b[6] - b[2]) + 0.2f;
+    *(u32 *)SP(0x718) = PS2_ADDR(b);
+}
+
+/* 0x0020B410, 0x120 bytes. Record `r` against box `b`'s walls and corners. */
+void func_0020B410(u8 *r, u8 *box)
+{
+    float *b = (float *)box;
+    float grown[8];
+
+    box_cell(r, b, grown);
+    box_walls(r, 0);
+    box_corners(r, 0);
+}
+
+/* 0x0020B2B0, 0x15C bytes. The same, stopping at the first hit, when the step starts or ends at
+ * or above the box's bottom. */
+void func_0020B2B0(u8 *r, u8 *box)
+{
+    float *b = (float *)box;
+    float grown[8];
+
+    if (!(b[1] <= R_FROM(r)[1] || b[1] <= R_TO(r)[1]))
+        return;
+    box_cell(r, b, grown);
+    if (box_walls(r, 1) == 0)
+        box_corners(r, 1);
+}
+
+/* 0x0020AFF0, 0x120 bytes. A low box (stepped over when the step ends above its top + range):
+ * its walls only, the box grown by the radius on both sides of the cell. */
+void func_0020AFF0(u8 *r, u8 *box)
+{
+    float *b = (float *)box;
+    float grown[8], k;
+    int i;
+
+    if (!(R_TO(r)[1] <= b[5] + *(float *)(r + 0x10)))
+        return;
+    for (i = 0; i < 8; i++)
+        grown[i] = b[i];
+    grown[0] -= R_RADIUS(r);
+    grown[2] -= R_RADIUS(r);
+    grown[4] += R_RADIUS(r);
+    grown[6] += R_RADIUS(r);
+    k = (R_RADIUS(r) + 0.1f) * 2.0f;
+    SPF(0x710) = k + (b[4] - b[0]);
+    SPF(0x714) = k + (b[6] - b[2]);
+    *(u32 *)SP(0x718) = PS2_ADDR(grown);
+    *(u32 *)SP(0x71C) = PS2_ADDR(grown);
+    box_walls(r, 1);
+}
+
+/* Whether point `p` is inside box `b` (strictly). */
+static int in_box(const float *p, const float *b)
+{
+    return p[0] < b[4] && p[1] < b[5] && p[2] < b[6] && b[0] < p[0] && b[1] < p[1] && b[2] < p[2];
+}
+
+/* After the walls: a step starting or ending inside the box is a hit there (flag 0x10). */
+static void inside_test(u8 *r, const float *b)
+{
+    float *p = R_FROM(r);
+    int c;
+
+    if (in_box(p, b)) {
+        R_FLAGS(r) |= 0x10;
+        for (c = 0; c < 4; c++)
+            R_POINT(r)[c] = p[c];
+    }
+    p = R_TO(r);
+    if (in_box(p, b)) {
+        R_FLAGS(r) |= 0x10;
+        for (c = 0; c < 4; c++)
+            R_POINT(r)[c] = p[c];
+    }
+}
+
+/* 0x0020C080, 0x328 bytes. Record `r` against stage unit `u`'s node boxes from `b` (nodes shown,
+ * of kind 2 by 0x001FF2C0 with its info byte 2; none when info byte 1 is 0): walls, corners and
+ * the inside test. */
+void func_0020C080(u8 *r, float *b, u8 *u)
+{
+    u16 k = *(u16 *)(u + 0x54);
+    u8 *e = func_001FF140(k), *n;
+    u32 shown = *(u32 *)(u + 0x5C), i, j;
+    int m2 = func_001FF100(k, 2);
+
+    if (func_001FF100(k, 1) == 0)
+        return;
+    n = e + 0x30;
+    for (i = 0; i < *(u16 *)(e + 4); i++, n = func_001FF230(n)) {
+        u32 count;
+
+        if ((shown & 1 << i) == 0)
+            continue;
+        count = func_00207D80(*(u16 *)n);
+        if (func_001FF2C0((u16 *)n, m2) != 2) {
+            b += count * 8;
+            continue;
+        }
+        for (j = 0; j < count; j++, b += 8) {
+            func_0020B410(r, (u8 *)b);
+            inside_test(r, b);
+        }
+    }
+}
+
+/* 0x0020D5C0, 0x104 bytes. Object test kind 1 (stage unit `k` with test bit 3): by its shape. */
+void func_0020D5C0(u8 *r, int k)
+{
+    u8 *u = SUNIT(k);
+
+    if (!ACTIVE(u, 8))
+        return;
+    switch (u[0x66]) {
+    case 1:
+        func_0020B410(r, (u8 *)SUNIT_BOX(u));
+        break;
+    case 2:
+        func_0020B2B0(r, (u8 *)SUNIT_BOX(u));
+        break;
+    case 3:
+        func_0020AFF0(r, (u8 *)SUNIT_BOX(u));
+        break;
+    case 5:
+        func_0020BF50(PS2_ADDR(r), PS2_ADDR(SUNIT_BOX(u)), u);
+        break;
+    }
+}
+
+/* 0x0020D6D0, 0x398 bytes. Object test kind 2 (test bit 4, not closed): a hit (walls or the
+ * inside test; shape 5 by its nodes) marks the unit hit (0x001F4FB0 on the current layer) and
+ * queues it with a value of 0.3 (0.15 for an object that opens and is not open yet); the record
+ * is then cleared. */
+void func_0020D6D0(u8 *r, int k)
+{
+    u8 *u = SUNIT(k);
+    float v;
+
+    if (!ACTIVE(u, 0x10) || (u[0x69] & 1) != 0 || u[0x66] == 4 || u[0x66] == 0)
+        return;
+    if (u[0x66] == 5) {
+        func_0020C080(r, SUNIT_BOX(u), u);
+    } else {
+        func_0020B410(r, (u8 *)SUNIT_BOX(u));
+        if ((~R_FLAGS(r) & 0xF0) != 0)
+            inside_test(r, SUNIT_BOX(u));
+    }
+    if ((R_FLAGS(r) & 0xF0) != 0) {
+        v = 0.3f;
+        if ((u[0x69] & 8) != 0) {
+            u32 c = func_001FF100(*(u16 *)(u + 0x54), 10) & 0xFF;
+
+            if (c != 0 && func_0027F140(c) == 0)
+                v = 0.15f;
+        }
+        func_001F4FB0(k, *(int *)SP(0x88C));
+        func_001FBE60(v, PS2_ADDR(u));
+    }
+    R_FLAGS(r) = 0;
+    R_NEAR(r) = 1.0f;
+}
+
+/* 0x0020DBD0, 0xB0 bytes. Object test kind 4 (test bit 0): shapes 1-2 by their walls, 5 by
+ * 0x0020C7E0 (with the unit). */
+void func_0020DBD0(u8 *r, int k)
+{
+    u8 *u = SUNIT(k);
+
+    if (!ACTIVE(u, 1))
+        return;
+    if ((u32)(u[0x66] - 1) < 2)
+        func_0020B410(r, (u8 *)SUNIT_BOX(u));
+    else if (u[0x66] == 5)
+        func_0020C7E0(PS2_ADDR(r), PS2_ADDR(SUNIT_BOX(u)), PS2_ADDR(u));
+}
+
+/* 0x0020DC80, 0xB8 bytes. Object test kind 5 (test bit 0): shape 1 by its walls, 2 and 5 by
+ * 0x0020CA20. */
+void func_0020DC80(u8 *r, int k)
+{
+    u8 *u = SUNIT(k);
+
+    if (!ACTIVE(u, 1))
+        return;
+    if (u[0x66] == 1)
+        func_0020B410(r, (u8 *)SUNIT_BOX(u));
+    else if (u[0x66] == 2 || u[0x66] == 5)
+        func_0020CA20(PS2_ADDR(r), PS2_ADDR(SUNIT_BOX(u)), PS2_ADDR(u));
+}
