@@ -3,14 +3,14 @@
   "code": {
     "total": 3166376,
     "matching": 210256,
-    "non_matching": 1900876
+    "non_matching": 1907740
   },
   "data": {
     "total": 2155890688,
     "done": 2155890688
   },
   "functions": {
-    "total": 10648,
+    "total": 10653,
     "matching": 2591
   },
   "layout": "treemap",
@@ -72,14 +72,14 @@
         },
         {
           "name": "StateBattleInitialize.c",
-          "description": "Estimated range 0x1CDFC8-0x1D6F88; 91 function(s) decompiled",
+          "description": "Estimated range 0x1CDFC8-0x1D6F88; 93 function(s) decompiled",
           "code": {
             "total": 36800,
             "matching": 2704,
-            "non_matching": 23472
+            "non_matching": 23792
           },
           "decompiled_functions": {
-            "count": 91,
+            "count": 93,
             "matching": 32
           }
         },
@@ -111,14 +111,14 @@
         },
         {
           "name": "StateConfig.c",
-          "description": "Estimated range 0x1E10A0-0x1E6D78; 44 function(s) decompiled",
+          "description": "Estimated range 0x1E10A0-0x1E6D78; 48 function(s) decompiled",
           "code": {
             "total": 23768,
             "matching": 6544,
-            "non_matching": 11588
+            "non_matching": 15172
           },
           "decompiled_functions": {
-            "count": 44,
+            "count": 48,
             "matching": 25
           }
         },
@@ -189,14 +189,14 @@
         },
         {
           "name": "SceneTitle.c",
-          "description": "Estimated range 0x268448-0x27BF40; 130 function(s) decompiled",
+          "description": "Estimated range 0x268448-0x27BF40; 131 function(s) decompiled",
           "code": {
             "total": 80632,
             "matching": 608,
-            "non_matching": 38820
+            "non_matching": 38996
           },
           "decompiled_functions": {
-            "count": 130,
+            "count": 131,
             "matching": 11
           }
         },
@@ -716,14 +716,14 @@
       "children": [
         {
           "name": "ev_main.c",
-          "description": "Estimated range 0x1D6F88-0x1DA818; 53 function(s) decompiled",
+          "description": "Estimated range 0x1D6F88-0x1DA818; 61 function(s) decompiled",
           "code": {
             "total": 14480,
             "matching": 1072,
-            "non_matching": 9888
+            "non_matching": 11184
           },
           "decompiled_functions": {
-            "count": 53,
+            "count": 61,
             "matching": 15
           }
         },
@@ -742,14 +742,14 @@
         },
         {
           "name": "ev_message.c",
-          "description": "Estimated range 0x1DA818-0x1E10A0; 60 function(s) decompiled",
+          "description": "Estimated range 0x1DA818-0x1E10A0; 65 function(s) decompiled",
           "code": {
             "total": 26760,
             "matching": 1072,
-            "non_matching": 15892
+            "non_matching": 17380
           },
           "decompiled_functions": {
-            "count": 60,
+            "count": 65,
             "matching": 17
           }
         },

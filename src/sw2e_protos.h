@@ -4192,6 +4192,9 @@ int func_003F8AB0(void);
 #endif
 
 #ifndef SW2E_FILE_EVENT_CMDS_C
+float func_001D6C70(unsigned char *);
+void func_001D7180(unsigned int *);
+void func_001D73A0(unsigned char *);
 void func_001D8170(unsigned char *);
 void func_001D83D0(unsigned char *);
 void func_001D8490(unsigned char *);
@@ -4210,10 +4213,16 @@ void func_001D9AB0(unsigned char *);
 int func_001D9BC0(int);
 void func_001DA200(unsigned char *);
 void func_001DA340(unsigned char *);
+void func_001DA480(unsigned char *);
+void func_001DA7C0(unsigned int *);
+void func_001DA7D0(unsigned int *);
 void func_001DAD50(unsigned int *, unsigned char *);
 void func_001DADC0(unsigned char *);
+void func_001DAEB0(unsigned char *);
 void func_001DB0A0(unsigned char *, unsigned int *);
+void func_001DB1A0(unsigned char *);
 void func_001DB1E0(unsigned char *);
+void func_001DB2C0(unsigned char *);
 void func_001DB2D0(unsigned int *);
 void func_001DB520(unsigned char *);
 void func_001DB6B0(unsigned int *);
@@ -4226,14 +4235,19 @@ void func_001DC650(unsigned int *);
 void func_001DC9A0(void);
 unsigned int func_001DCDE0(unsigned int);
 void func_001DD830(unsigned int *);
+void func_002723B0(unsigned char *, int, int);
 #endif
 
 #ifndef SW2E_FILE_EVENT_RUN_C
+void func_001D6CE0(unsigned int *);
+void func_001D7470(float, unsigned int *);
 void func_001D76F0(unsigned char *);
+void func_001D7760(void);
 void func_001D7790(unsigned char *);
 unsigned char *func_001D77B0(void);
 unsigned char *func_001D7870(short);
 void func_001D7920(void);
+void func_001D79D0(float, unsigned char *);
 void func_001D7AE0(int, unsigned char *, unsigned char, unsigned char, int);
 void func_001D7BD0(void);
 void func_001D8140(void);
@@ -4275,12 +4289,18 @@ unsigned char *func_001DBC60(void);
 unsigned char *func_001DBCA0(short);
 void func_001DBCF0(void);
 void func_001DC430(void);
+unsigned int func_001DCC10(unsigned int);
 unsigned char func_001DCEB0(int);
+void func_001DD350(int, unsigned short, unsigned int);
 int func_001DF110(unsigned int, int);
 void func_001DFE70(unsigned int);
 void func_001E01D0(float, unsigned int);
 int func_001E1900(void);
+void func_001E19B0(void);
+void func_001E1A20(unsigned int *, int);
+void func_001E2100(void);
 void func_001E2150(void);
+void func_001E2360(float);
 #endif
 
 #ifndef SW2E_FILE_EVENT_TEST_MENU_C

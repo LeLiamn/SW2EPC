@@ -363,13 +363,12 @@ void func_0020EC20(void);
 void func_0020EBE0(int n);
 void func_0020EC70(void);
 
-/* 0x0020EBB0, 0x30 bytes. */
+/* 0x0020EBB0, 0x30 bytes. (Re)takes the 0x2800-byte load heap. */
 void func_0020EBB0(void)
 {
-    if (g_0045D418 != 0) {
+    if (g_0045D418 != 0)
         func_0020EC20();
-        func_0020EBE0(0x2800);
-    }
+    func_0020EBE0(0x2800);
 }
 
 /* 0x0020EBE0, 0x34 bytes, matching. Takes the load heap (`n` bytes). */

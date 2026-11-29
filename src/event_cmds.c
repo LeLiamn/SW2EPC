@@ -77,8 +77,7 @@ u8 *func_001D78D0(u16 k);
 u8 *func_0014F810(u8 *m, u8 k);
 void func_001E2100(void);
 void func_001E1A20(u32 *e, int x);
-void func_001D7470(float dt);
-void func_001E2360(float dt, u32 *e);
+void func_001D7470(float dt, u32 *e);
 void func_001DADC0(u8 *e);
 void func_0022E5D0(void);
 void func_001E29C0(u32 *e, int k);
@@ -297,8 +296,8 @@ int func_001D93B0(u32 *e, float *dt)
     if ((*e & 1) == 0)
         return 0;
     g_0045D2C0_SET(g_00730570[g_0045D3E0]);
-    func_001D7470(*dt);
-    func_001E2360(*dt, e);
+    func_001D7470(*dt, e);
+    func_001E2360(*dt);
     func_001D8EC0(*dt, (unsigned char *)(e));
     func_00272C60(*dt, (unsigned char *)(e));
     if (f[0x10] < 0.0f)
@@ -431,7 +430,7 @@ extern u8 g_00730DA0[3][0x10];           /* the effect pairs */
 extern u8 g_0073C79B[];
 
 float func_001D6C70(u8 *c);
-void func_002723B0(u8 *e, int k, int a);
+void func_002723B0(u8 *p, int shot, int a);
 void func_001DC040(void);
 void func_002E9840(u8 *p);
 
@@ -869,4 +868,151 @@ void func_001DD830(u32 *e)
             }
         }
     }
+}
+
+/* ---- Small event commands ---- */
+
+/* 0x001DA480, 0xC bytes. Event command: sets the scene's +0x51 flag. */
+void func_001DA480(u8 *e)
+{
+    e[0x51] = 1;
+}
+
+/* 0x001DA7C0, 0x10 bytes. Event command: flag 2. */
+void func_001DA7C0(u32 *e)
+{
+    *e |= 2;
+}
+
+/* 0x001DA7D0, 0x10 bytes. Event command: flag 4. */
+void func_001DA7D0(u32 *e)
+{
+    *e |= 4;
+}
+
+/* 0x001DB1A0, 0x8 bytes. Event command: clears +0x20. */
+void func_001DB1A0(u8 *e)
+{
+    *(u32 *)(e + 0x20) = 0;
+}
+
+/* 0x001DB2C0, 0x8 bytes. Event command: clears +0x24. */
+void func_001DB2C0(u8 *e)
+{
+    *(u32 *)(e + 0x24) = 0;
+}
+
+/* 0x001D73A0, 0x80 bytes. Event command: light entry 0 at the colour of 0x00730560 with alpha
+ * `a` / 128. */
+void func_001D73A0(u8 *e)
+{
+    float a, *c = (float *)PS2_PTR(0x00730560);
+
+    ARG(e, &a);
+    func_00218710(c[0], c[1], c[2], a / 128.0f);
+}
+
+/* 0x001D7180, 0x1B8 bytes. Event command: the player's event camera point (0x001D7740) set to
+ * (x, y, z) in the event's frame (turned by its angle +0x2C, moved to its origin +0x30); flag
+ * 0x20 when `s` is 0. */
+void func_001D7180(u32 *e)
+{
+    u8 *p = (u8 *)e;
+    float *v = (float *)func_001D7740(g_0045D3E0), m[4][4], t[4];
+    short s;
+    int r, c;
+
+    ARG(p, &s);
+    ARG(p, &v[0]);
+    ARG(p, &v[1]);
+    ARG(p, &v[2]);
+    for (r = 0; r < 4; r++)
+        for (c = 0; c < 4; c++)
+            m[r][c] = r == c ? 1.0f : 0.0f;
+    vu0_rot_y(m, ((float *)e)[0xB]);
+    for (c = 0; c < 4; c++)
+        t[c] = m[0][c] * v[0] + m[1][c] * v[1] + m[2][c] * v[2] + m[3][c] * v[3];
+    for (c = 0; c < 4; c++)
+        v[c] = t[c] + ((float *)e)[0xC + c];
+    if (s == 0)
+        *e |= 0x20;
+    else
+        *e &= ~0x20u;
+}
+
+/* 0x002723B0, 0xB0 bytes. The event scene's camera shot (+0x4C): set to `shot`, or (flag
+ * 0x10, one army) when it is the current one, the next shot of the player's list (+0x24, next
+ * +0x64 in the event state), started by 0x0023A2F0 (0x1478 when that fails). */
+void func_002723B0(u8 *p, int shot, int a)
+{
+    u32 *e = (u32 *)p;
+
+    if ((*e & 0x10) == 0) {
+        e[0x13] = shot & 0xFFFF;
+    } else if (g_0073C790 == 0xB6 && e[0x13] == (u32)(shot & 0xFFFF)) {
+        u8 *st = g_00730A20[g_0045D3E0];
+        int n = (*(int *)(st + 0x64))++;
+
+        e[0x13] = *(u32 *)(st + 0x24 + n * 4);
+        if (func_0023A2F0(shot & 0xFFFF, e[0x13], a) == 0)
+            e[0x13] = 0x1478;
+    }
+}
+
+/* 0x001DAEB0, 0x1EC bytes. Event command: a branch. Arguments: an id, then one offset per
+ * other case (the command's count +6); the first case whose word (at the event data +4 plus
+ * the offset) matches the scene's value +0x18 (mode +0x50: 0 any common bit, 1 equal) is
+ * taken: its shot (0x002723B0; officer cases 0x6E-0xEB may be replaced by 0x001DB8D0 when
+ * 0x001DAEA0 says so), its extra data (0x001DF1C0, one army only), and the commands after it
+ * (+0x20). */
+void func_001DAEB0(u8 *e)
+{
+    u16 id;
+    int off;
+    u8 *hit = 0, *c;
+    u32 i = 1, n = PS2_LOADP(u8 *, (e + 8))[6];
+    int shot_mode = 1;
+
+    ARG(e, &id);
+    while ((int)i < (int)n) {
+        u32 v;
+
+        ARG(e, &off);
+        hit = (u8 *)PS2_PTR(*(u32 *)(e + 4)) + off;
+        if (e[0x50] == 0)
+            v = *(u32 *)hit & *(u32 *)(e + 0x18);
+        else if (e[0x50] == 1)
+            v = *(u32 *)hit == *(u32 *)(e + 0x18);
+        else
+            v = 0;
+        if (v != 0)
+            break;
+        i = (i + 1) & 0xFF;
+    }
+    if ((i & 0xFF) == n || hit == 0)
+        return;
+    c = hit + 4;
+    {
+        u32 k = *(u16 *)c + 0xA6;
+
+        if (k >= 0x114 && k < 0x192) {
+            shot_mode = 0;
+            if (func_001DAEA0(*(int *)PS2_PTR(0x00669DE8)) != 0)
+                c = func_001DB8D0();
+        }
+    }
+    func_002723B0(e, *(u16 *)c, shot_mode);
+    if (*(u16 *)(c + 2) != 0 && g_0073C790 == 0xB6)
+        func_001DF1C0((u32 *)e, id, PS2_ADDR(c + *(u16 *)(c + 2)));
+    *(u32 *)(e + 0x20) = PS2_ADDR(c + 4);
+}
+
+/* 0x001D6C70, 0x3C bytes. Command `c`'s time: its first value (type c[7], size after the type
+ * list), as a float. */
+float func_001D6C70(u8 *c)
+{
+    float t;
+
+    func_001D6BD0((unsigned int *)&t, (unsigned int *)(c + c[c[6] + 7] + 7), c[7], c[c[6] + 7]);
+    return t;
 }
