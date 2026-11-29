@@ -592,6 +592,11 @@ void func_001DBB50(void)
 {
     int i;
 
+#ifdef SW2E_PC
+    if (g_0045D3F8_ps2arr[g_0045D3E0] == 0)   /* (no event scene started: the original works on
+                                                 * the low PS2 memory; the PC skips) */
+        return;
+#endif
     for (i = 0; i < 4; i++) {
         u8 *r = g_0045D3F8[g_0045D3E0] + i * 0x18;
 

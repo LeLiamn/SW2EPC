@@ -585,6 +585,79 @@ int func_002C3B60(int k, u8 *data)
     return s;
 }
 
+/* ---- Map object kind 7: light switches (groups of light entries, table 0x00412470) ---- */
+
+
+/* 0x002C3980, 0x150 bytes. Kind 7, after: the group's lights follow state `s` (3/1: the
+ * switched ones back on, 0x002180F0; 2: the others off, 0x00218070; 0: the others fading,
+ * 0x00217F40); whether the group exists. */
+int func_002C3980(int k, u8 *data, char s)
+{
+    int *l = g_00412470[data[0]];
+
+    if (l == 0)
+        return 0;
+    for (; *l < 0x1E; l++) {
+        char c = *l < 10 ? g_0073E020[*l] : 0;
+
+        if (s == 3 || s == 1) {
+            if (c != 0)
+                func_002180F0(*l);
+        } else if (s == 2) {
+            if (c == 0)
+                func_00218070(*l);
+        } else if (s == 0) {
+            if (c == 0)
+                func_00217F40(*l);
+        }
+    }
+    return 1;
+}
+
+/* 0x002C3650, 0x18C bytes. Kind 7, each: `fn(k, arg)` for each stage unit standing on area
+ * `*data` whose light group is the shown one (player 1's in event battles). */
+int func_002C3650(u8 *data, u32 fn, u32 arg)
+{
+    u8 *u = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x700001D0));
+    u32 n = func_00196A10(), k;
+    int ev = (*(u32 *)(g_00669D60 + 0x200) & 0x100000) != 0;
+
+    for (k = 0; k < n; k++, u += 0x70) {
+        u32 g = func_001FF100(*(u16 *)(u + 0x54), 7) & 0xFF;
+        int found = 0, x, z;
+
+        g = g == 0 ? 0x28 : g - 1;
+        if (g_0045D5B8[ev] != g)
+            continue;
+        for (z = u[0x6D]; z <= u[0x6F] && !found; z++)
+            for (x = u[0x6C]; x <= u[0x6E] && !found; x++)
+                if (data[0] == func_001948A0(u[0x60], x, z))
+                    found = 1;
+        if (found)
+            ((int (*)(u32, u32))PS2_FUNC(fn))(k, arg);
+    }
+    return 1;
+}
+
+/* 0x002C3C00, 0x158 bytes. Kind 7, reset: object `k` back to state `v`: the switch group's
+ * state (0x002C3AD0) is applied to the object when they differ (0x0027F160), and in event
+ * battles shown on the stage units for the second view (0x002C37E0). */
+void func_002C3C00(int k, u8 *data, u8 v)
+{
+    u8 id = data[0];
+    u8 s = (u8)func_002C3AD0(id);
+    int on_v = v == 2 || v == 0, on_s = s == 2 || s == 0;
+
+    if (on_v) {
+        if (!on_s)
+            func_0027F160(k, v);
+        if ((*(u32 *)(g_00669D60 + 0x200) & 0x100000) != 0)
+            func_002C37E0(id, 1, 0);
+    } else if (on_s) {
+        func_0027F160(k, v);
+    }
+}
+
 /* 0x002C3E20, 0xC4 bytes. Counts the stage objects of kind `*kind` that `fn` accepts. */
 int func_002C3E20(char *kind, u32 fn, u32 a)
 {

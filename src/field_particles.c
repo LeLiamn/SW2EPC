@@ -339,7 +339,7 @@ extern u32 g_0040D870[11];               /* per area effect: its flags */
 extern float g_0040D960[27];             /* per stage look: the fog */
 extern int g_0073C790;                   /* the current event scene */
 extern int g_0045D478[2], g_0045D480[2]; /* (small data) entries 10 and 20 toggles */
-extern float g_0045CDA8;                 /* (small data) entry 23's alpha */
+extern float g_0045CDA8;                 /* (small data) light entry 0's alpha */
 
 #define DF ((float *)g_0073DF40)         /* +0 gust, +0x10 fade, +0x20 light, +0x30 flicker */
 #define WIND() ((float *)PS2_PTR(g_0045D460))
@@ -397,7 +397,7 @@ static void ground_point(int p, float *pos)
  * thunder (weather 3, one player) a 2% x 2% chance of a lightning strike at the point turned by
  * -45..45 degrees (the light then flashes and the strike's sound plays); effect 0x114 while
  * the unit's light entry flickers. Then the point on the ground, the rain point (unit + wind),
- * entry 23's alpha, and the fog moved by 0.005 toward the stage look's fog (slot 7 on) or 1.0,
+ * light entry 0's alpha, and the fog moved by 0.005 toward the stage look's fog (slot 7 on) or 1.0,
  * with the far plane (4500 or 10000) and the fog ratio. */
 void func_00215F70(int p, u8 *u)
 {
@@ -487,7 +487,7 @@ void func_00215F70(int p, u8 *u)
         for (c = 0; c < 4; c++)
             g_0073E000[p][c] = ((float *)(u + 0x40))[c] + w[c];
     }
-    g_0045CDA8 = g_0073EDB0[3][23][3];
+    g_0045CDA8 = g_0073EDB0[3][0][3];
     if (*(int *)(g_00669D60 + 0x58) == 2)
         stage = 0x54;
     else if (*(int *)(g_00669D60 + 0x58) == 3)
@@ -631,6 +631,42 @@ void func_002171E0(void)
             func_00215F70(i, g_00574DE0[i]);
 }
 
+/* 0x00217F40, 0x124 bytes. Starts light entry i fading toward the light's colour (+0x20 of
+ * the wind / light record): steps of 0.008 of it in arrays 0-3, of 128 times it in arrays 4-5;
+ * marked switched. */
+void func_00217F40(int i)
+{
+    float *c = (float *)PS2_PTR(g_0045D460) + 8, r;
+    int k, j;
+
+    g_0073E160[i] = 0.0f;
+    g_0073E0E0[i] = 0.008f;
+    r = g_0073E0E0[i];
+    g_007404B0[i] = 1;
+    for (k = 0; k < 4; k++)
+        for (j = 0; j < 4; j++)
+            g_0073F8F0[k][i][j] = c[j] * r;
+    for (k = 4; k < 6; k++)
+        for (j = 0; j < 4; j++)
+            g_0073F8F0[k][i][j] = c[j] * 128.0f * r;
+    g_0073E020[i] = 1;
+}
+
+/* 0x00218710, 0x78 bytes. Sets light entry 0's base colour (array 3) to (r, g, b, a), with its
+ * bytes (x 128) and the alpha kept in g_0045CDA8. */
+void func_00218710(float r, float g, float b, float a)
+{
+    g_0073E1F0[0][0] = (u8)(int)(r * 128.0f);
+    g_0073E1F0[0][1] = (u8)(int)(g * 128.0f);
+    g_0073E1F0[0][2] = (u8)(int)(b * 128.0f);
+    g_0073EDB0[3][0][0] = r;
+    g_0073E1F0[0][3] = (u8)(int)(a * 128.0f);
+    g_0073EDB0[3][0][1] = g;
+    g_0073EDB0[3][0][2] = b;
+    g_0073EDB0[3][0][3] = a;
+    g_0045CDA8 = a;
+}
+
 /* ---- The short-lived battle objects (two active lists, a free list) ---- */
 
 extern u32 g_0045D4E4;                   /* (small data) the pool (an address) */
@@ -683,6 +719,39 @@ static void step_list(u32 list, float dt)
         W(g_0045D4E4) = o;
         o = next;
     }
+}
+
+/* Ends every object of the active list at `list` (its end function), each back to the free
+ * list. */
+static void end_list(u32 list)
+{
+    u32 o = W(list);
+
+    while (o != 0) {
+        u32 cls = W(o + 0xC), next;
+
+        if (W(cls + 4) != 0)
+            ((void (*)(u8 *))PS2_FUNC(W(cls + 4)))((u8 *)PS2_PTR(o));
+        next = W(o + 8);
+        if (W(o + 4) == 0)
+            W(W(o)) = next;
+        else
+            W(W(o + 4) + 8) = next;
+        if (W(o + 8) == 0)
+            W(W(o) + 4) = W(o + 4);
+        else
+            W(W(o + 8) + 4) = W(o + 4);
+        W(o + 8) = W(g_0045D4E4);
+        W(g_0045D4E4) = o;
+        o = next;
+    }
+}
+
+/* 0x00245570, 0x13C bytes. Ends all the objects of pool `pool` (both active lists). */
+void func_00245570(u8 *pool)
+{
+    end_list(PS2_ADDR(pool) + 0x10);
+    end_list(PS2_ADDR(pool) + 0x18);
 }
 
 /* 0x00247AF0, 0x24 bytes. Empties the battle objects: the pool back at 0x0074F700. */

@@ -367,6 +367,11 @@ void func_00235560(void);
 void func_00235870(void);
 void func_00235990(void);
 
+/* 0x0022FF00, 0x8 bytes. Empty. */
+void func_0022FF00(void)
+{
+}
+
 /* 0x0022FF30, 0x60 bytes. Whether main menu entry 0 (page 9) is offered: not in an Empire battle
  * nor in battle types 0x10-0x12, and func_0036F320. */
 int func_0022FF30(void)

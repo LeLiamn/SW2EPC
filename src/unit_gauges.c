@@ -181,6 +181,12 @@ void func_00272260(void)
 {
     int i;
 
+#ifdef SW2E_PC
+    /* Before an event scene allocates them (0x00272110) the slots are 0: the original then works
+     * on the low PS2 memory; the PC skips. */
+    if (g_0045D538[g_0045D3E0] == 0)
+        return;
+#endif
     for (i = 0; i < 0x10; i++) {
         u8 *r = g_0045D538[g_0045D3E0] + i * 0x20;
 
@@ -194,6 +200,12 @@ void func_002722C0(float dt)
 {
     int i;
 
+#ifdef SW2E_PC
+    /* Before an event scene allocates them (0x00272110) the slots are 0: the original then works
+     * on the low PS2 memory; the PC skips. */
+    if (g_0045D538[g_0045D3E0] == 0)
+        return;
+#endif
     for (i = 0; i < 0x10; i++) {
         u8 *r = g_0045D538[g_0045D3E0] + i * 0x20;
 
@@ -207,6 +219,10 @@ void func_00272310(void)
 {
     int i;
 
+#ifdef SW2E_PC
+    if (g_0045D538[g_0045D3E0] == 0)     /* (no event scene: see 0x00272260) */
+        return;
+#endif
     for (i = 0; i < 0x10; i++) {
         u8 *r = g_0045D538[g_0045D3E0] + i * 0x20;
 
@@ -315,7 +331,15 @@ void func_002729E0(u8 *p)
 void func_00272B60(u8 *p)
 {
     u8 *l = LISTENER();
-    u32 *t = PS2_LOADP(u32 *, (l + 0x10)), *s = 0;
+    u32 *t, *s = 0;
+
+#ifdef SW2E_PC
+    if (l == 0) {                        /* (no event scene: see 0x00272260) */
+        func_00272260();
+        return;
+    }
+#endif
+    t = PS2_LOADP(u32 *, (l + 0x10));
 
     if (*(short *)(l + 0x14) == 0)
         s = (u32 *)(g_00730730[g_0045D3E0] + 0);
@@ -333,7 +357,15 @@ void func_00272B60(u8 *p)
 /* 0x00272C00, 0x5C bytes. Ends the event scene's sounds (the listener's place back). */
 void func_00272C00(u8 *p)
 {
-    u32 *l = (u32 *)LISTENER(), *t = (u32 *)PS2_PTR(l[4]);
+    u32 *l = (u32 *)LISTENER(), *t;
+
+#ifdef SW2E_PC
+    if (l == 0) {                        /* (no event scene: see 0x00272260) */
+        func_00272310();
+        return;
+    }
+#endif
+    t = (u32 *)PS2_PTR(l[4]);
 
     if (t != 0) {
         t[0] = l[0];

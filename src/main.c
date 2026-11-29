@@ -11,6 +11,10 @@
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
+#ifdef SW2E_PC
+void sw2e_trace_scene(unsigned int s);   /* (port) logs each scene entered */
+#endif
+
 typedef unsigned int u32;
 
 /* 0x0045D1C4 (gp - 0x7A2C): a flag set to 0 before and 1 after set-up, shutdown and every pass of
@@ -206,6 +210,9 @@ int func_001005A0(void)
             SCENE_CALL(enter);
         }
         func_001014D0(1);
+#ifdef SW2E_PC
+        sw2e_trace_scene(g_0045D880.current);
+#endif
 
         /* Run the scene while it stays current. */
         if (g_0045D880.current == g_0045D880.running) {

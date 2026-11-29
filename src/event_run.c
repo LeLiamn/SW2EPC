@@ -636,6 +636,17 @@ u8 *func_001D7870(short id)
     return 0;
 }
 
+/* 0x001D76F0, 0x48 bytes. Back from an event scene: the camera kept (g_0045D3D0) is the current
+ * one again, the far value 1000, light entry 0 from the colour at 0x00730560 (0x00218710). */
+void func_001D76F0(u8 *c)
+{
+    float *col = (float *)PS2_PTR(0x00730560);
+
+    *(float *)PS2_PTR(0x0045CDA4) = 1000.0f;
+    g_0045D2C0_SET((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D3D0)));
+    func_00218710(col[0], col[1], col[2], col[3]);
+}
+
 /* 0x001D7790, 0x1C bytes. Frees spark slot `s`. */
 void func_001D7790(u8 *s)
 {

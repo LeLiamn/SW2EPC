@@ -127,7 +127,6 @@ int func_00237B50();
 int func_00238AE0();
 int func_00243F10();
 int func_00244260();
-int func_00245570();
 int func_002456F0();
 int func_002457D0();
 int func_00247530();
@@ -563,8 +562,9 @@ void func_0020CDC0(int param_1, int param_2, int param_3)
 }
 
 /* 0x0020D490, 0x128 bytes. */
-void func_0020D490(int param_1, int param_2)
+void func_0020D490(u8 *r, int param_2)
 {
+    int param_1 = PS2_ADDR(r);   /* (an object test of table 0x0040D270: called with a PC pointer) */
     int bVar1;
     int iVar4;
     int iVar5;
@@ -600,8 +600,9 @@ void func_0020D490(int param_1, int param_2)
 }
 
 /* 0x0020DA70, 0x158 bytes. */
-void func_0020DA70(int param_1, int param_2)
+void func_0020DA70(u8 *r, int param_2)
 {
+    int param_1 = PS2_ADDR(r);   /* (an object test of table 0x0040D270: called with a PC pointer) */
     int bVar1;
     int iVar3;
     int iVar4;
@@ -651,8 +652,9 @@ void func_0020DA70(int param_1, int param_2)
 }
 
 /* 0x0020DD40, 0xB0 bytes. */
-void func_0020DD40(int param_1, int param_2)
+void func_0020DD40(u8 *r, int param_2)
 {
+    int param_1 = PS2_ADDR(r);   /* (an object test of table 0x0040D270: called with a PC pointer) */
     int bVar1;
     int iVar2;
 
@@ -948,6 +950,26 @@ void func_00214E00(int param_1)
     if ((*(u32 *)g_00669F60 & 2) != 0) {
         func_00214040(param_1, 1);
     }
+}
+
+/* 0x00213F90, 0xAC bytes. Frees both players' draw list buffers (0x0073DA20 + p * 0x290: +0
+ * the in-use doubleword, +8 / +0xC the two buffers), then 0x0020FEB0. */
+void func_00213F90(void)
+{
+    int p, k;
+
+    for (p = 0; p < 2; p++) {
+        u8 *v = (u8 *)PS2_PTR(0x0073DA20 + p * 0x290);
+
+        if (*(unsigned long long *)v == 0)
+            continue;
+        for (k = 0; k < 2; k++) {
+            func_00102EC0((u8 *)PS2_PTR(*(u32 *)(v + 8 + k * 4)));
+            *(u32 *)(v + 8 + k * 4) = 0;
+        }
+        *(unsigned long long *)v = 0;
+    }
+    func_0020FEB0();
 }
 
 /* 0x00214E50, 0xEC bytes. Closes player `p`'s draw list of this buffer (0x0073DA20 + p * 0x290:
@@ -2223,7 +2245,7 @@ void func_002479C0(void)
 /* 0x00247B20, 0x28 bytes. */
 void func_00247B20(void)
 {
-    func_00245570(g_0045D4E4);
+    func_00245570((u8 *)PS2_PTR(g_0045D4E4));
     g_0045D4E4 = 0x751020;
 }
 
