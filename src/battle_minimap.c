@@ -1,0 +1,394 @@
+/*
+ * battle_minimap.c - the battle's mini-map (original source file MiniMap.c; its name string is
+ * referenced from 0x0020FA70). One state per player, 0x290 bytes from 0x0073DA20.
+ *
+ * Decompiled by reading the original machine code (Ghidra + R5900 extension, checked against the
+ * disassembly). Unknown functions and globals keep neutral names (func_/g_ + address); comments
+ * with a question mark are hypotheses.
+ */
+
+#define SW2E_FILE_BATTLE_MINIMAP_C
+#include "sw2e_mem.h"
+#include "sw2e_protos.h"
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+
+#define MM(p) ((u8 *)PS2_PTR(0x0073DA20 + (p) * 0x290))
+#define MMF(p, o) (*(float *)(MM(p) + (o)))
+#define MM32(p, o) (*(int *)(MM(p) + (o)))
+#define MM8(p, o) (MM(p)[o])
+#define SETTING_MODE (*(int *)PS2_PTR(0x00669DB8))     /* 2, 3: special battle views */
+#define SETTING_FLAGS (*(u32 *)PS2_PTR(0x00669F60))    /* bit 1: scaled mini-map */
+#define STAGE_DATA (*(ps2ptr *)PS2_PTR(0x005BA694))     /* u8 *: the stage records, 100 bytes each */
+#define SP_FRAME (*(int *)PS2_PTR(0x70000150))         /* (scratchpad) the frame index */
+
+void func_00212C00(int p);
+void func_002136F0(int p);
+void func_00210580(int p, int a, int frame);
+void func_002102C0(float r, int p, float *pos);
+void func_0020FFC0(int p, int frame);
+
+/* 0x00213B40, 0x3F8 bytes. Sets player p's mini-map up for stage `stage`: flags (+0x283: bit 3 for
+ * stage kind 0x0F, the view mode 2 / 3 of the settings), scale (+0x240: 1, func_00210E50 with the
+ * setting, 2.4 / 10 in the special modes), the frame position from the map size (+0x248 / +0x24C)
+ * at the right (496) and top (52; the second player's 192 lower), two 0xC220-byte buffers (+8,
+ * +0xC), then its parts (func_002129B0 ... func_00210580). */
+void func_00213B40(int p, int stage)
+{
+    u8 *f = MM(p) + 0x283;
+    float h;
+    int i;
+
+    if (SETTING_MODE == 2)
+        stage = 0x54;
+    else if (SETTING_MODE == 3)
+        stage = 0x55;
+    *f = *f & 0xF7;
+    if (*(u8 *)PS2_PTR(STAGE_DATA + stage * 100) == 0x0F)
+        *f = (*f & 0xF7) | 8;
+    if ((SETTING_FLAGS & 2) == 0)
+        MMF(p, 0x240) = 1.0f;
+    else
+        MMF(p, 0x240) = func_00210E50();
+    *f = *f & 0xEF;
+    *f = *f & 0xFD;
+    if ((*f & 2) == 0)
+        *f = *f & 0xFE;
+    *f = *f & 0xBF;
+    *f = *f & 0x7F;
+    *f = *f & 0xDF;
+    if (SETTING_MODE == 2) {
+        *f = (*f & 0xBF) | 0x40;
+        *f = *f & 0x7F;
+        MMF(p, 0x240) = 2.4f;
+    } else if (SETTING_MODE == 3) {
+        *f = *f & 0xBF;
+        *f = (*f & 0x7F) | 0x80;
+        if ((*f & 2) == 0)
+            *f = (*f & 0xFE) | 1;
+        MMF(p, 0x240) = 10.0f;
+    }
+    MMF(p, 0x244) = MMF(p, 0x240) / 500.0f;
+    h = MMF(p, 0x248) * MMF(p, 0x240) * 0.5f;
+    MMF(p, 0x250) = (496.0f - h) - h;
+    h = MMF(p, 0x24C) * MMF(p, 0x240) * 0.5f;
+    MMF(p, 0x254) = h + 52.0f + h;
+    if (p == 1)
+        MMF(1, 0x254) = MMF(1, 0x254) + 192.0f;
+    MMF(p, 0x258) = MMF(p, 0x248) * 500.0f * 0.5f;
+    MMF(p, 0x25C) = MMF(p, 0x24C) * 500.0f * 0.5f;
+    MM32(p, 0x260) = 0;
+    MM32(p, 0x264) = 0;
+    MM8(p, 0x278) = 0;
+    MM8(p, 0x279) = 0;
+    MM8(p, 0x27A) = 0;
+    MM8(p, 0x27B) = 0;
+    MM8(p, 0x27C) = 0;
+    MM8(p, 0x27D) = 0;
+    MM8(p, 0x280) = 0;
+    MM8(p, 0x281) = 0;
+    MM8(p, 0x282) = 0;
+    for (i = 0; i < 2; i++)
+        MM32(p, 8 + i * 4) = (int)PS2_ADDR(func_00102DB0(0x10, 0xC220));
+    func_002129B0(p);
+    func_00212C00(p);
+    func_00212910(p);
+    func_002136F0(p);
+    func_00210ED0(p, (*f & 1) != 0);
+    func_00210580(p, (*f & 1) != 0, SP_FRAME ^ 1);
+    *f = *f & 0xDF;
+    if ((u32)(SETTING_MODE - 2) < 2)
+        *f = (*f & 0xFD) | 2;
+}
+
+typedef unsigned long long u64;
+int func_00100FB0(void);                 /* the screen width */
+int func_00100FC0(void);                 /* the screen height */
+#define TEX_TABLE (*(u64 *)PS2_PTR(0x0068F0F0))
+#define Q(b, o) (*(u64 *)((b) + (o)))
+
+/* A sprite of the mini-map's packet: texture `pic` of the common table, its colour and two ST
+ * corners (floats, as 0x3F.. pairs). */
+static void mm_sprite(u8 *s, int pic, int kind, u64 rgbaq, u64 st0, u64 st1)
+{
+    if (kind == 0)
+        func_00105A30(s, func_00106C90(TEX_TABLE, pic), 1);
+    else
+        func_001057F0(s, func_00106C90(TEX_TABLE, pic), kind == 2 ? 0 : 1);
+    s[1] = s[1] & 0x7F;
+    Q(s, 0x20) = rgbaq;
+    Q(s, 0x28) = st0;
+    Q(s, 0x38) = st1;
+    Q(s, 0x30) = 0;
+    Q(s, 0x40) = 0;
+}
+
+/* 0x00212C00, 0xAE4 bytes. Builds player p's two mini-map packets (one per frame, +8 / +0xC): the
+ * register set-up with the scissor of the frame, the background (0x3F2F, 4 corners), the frame
+ * (0x3F2E), 0x1AD unit dots, 6 base marks, 8 x 3 and 12 x 3 icons (0x3F2D), 8 gate marks (0x3F30),
+ * 0x21 small marks (0x3F32), the closing registers with the full-screen scissor, and the two halves
+ * of the title (0x3EED) at the top of its screen half. */
+void func_00212C00(int p)
+{
+    u8 rgb0 = *(u8 *)PS2_PTR(0x00429B0C), rgb1 = *(u8 *)PS2_PTR(0x00429B0D), rgb2 = *(u8 *)PS2_PTR(0x00429B0E);
+    u32 rgb = rgb0 | rgb1 << 8 | (u32)rgb2 << 16;
+    u32 v = (u32)(((p == 1 ? 0xC0 : 0) + 0x38) * 0x280) / 0x1E0 * 0x1C0 >> 9;
+    u32 y0 = (v * 8 + 0x7900) << 16, y1 = ((v + 0x1C) * 8 + 0x7900) << 16;
+    int f, i, j;
+
+    MM32(p, 0x268) = 0;
+    MM32(p, 0x26C) = 0;
+    MM32(p, 0x270) = 0;
+    MM8(p, 0x27F) = 0;
+    for (f = 0; f < 2; f++) {
+        u8 *b = (u8 *)PS2_PTR(MM32(p, 8 + f * 4));
+        u8 *s;
+
+        func_001050D0(b + 0x18A0);
+        b[0x18A1] = b[0x18A1] & 0x7F;
+        Q(b, 0x18B0) = 0x44;
+        Q(b, 0x18B8) = 0x43;
+        Q(b, 0x18C0) = 0x60;
+        Q(b, 0x18C8) = 0x15;
+        Q(b, 0x18D0) = 0x5000D;
+        Q(b, 0x18D8) = 0x48;
+        Q(b, 0x18E0) = (u64)(long long)(int)MMF(p, 0x250) | 0x1E01EF0000ULL
+                     | (u64)(long long)(int)((MMF(p, 0x254) * 0.5f - 1.0f) * 1.1666666f) << 48;
+        Q(b, 0x18E8) = 0x41;
+        s = b + 0xC0C0;
+        func_00105A30(s, func_00106C90(TEX_TABLE, 0x3F2F), 1);
+        s[1] = s[1] & 0x7F;
+        Q(s, 0x20) = 0x3F80000080208020ULL;
+        Q(s, 0x28) = 0x3F4100003F0C0000ULL;
+        Q(s, 0x38) = 0x3F4100003F140000ULL;
+        Q(s, 0x48) = 0x3F5000003F0C0000ULL;
+        Q(s, 0x58) = 0x3F5000003F140000ULL;
+        Q(s, 0x30) = 0;
+        Q(s, 0x40) = 0;
+        Q(s, 0x50) = 0;
+        Q(s, 0x60) = 0;
+        mm_sprite(b + 0xAB30, 0x3F2E, 1, ((u64)0x3F800000 << 32 | rgb) | 0x80000000ULL,
+                  0x3F4100003F040000ULL, 0x3F5000003F0C0000ULL);
+        for (i = 0; i < 0x1AD; i++)
+            mm_sprite(b + 0x22F0 + i * 0x50, 0x3F2E, 1, 0x3F80000080808080ULL, 0x3F4100003F040000ULL,
+                      0x3F5000003F0C0000ULL);
+        for (i = 0; i < 6; i++)
+            mm_sprite(b + 0xA900 + i * 0x50, 0x3F2E, 1, 0x3F80000080804040ULL, 0x3F4100003F040000ULL,
+                      0x3F5000003F0C0000ULL);
+        for (i = 0; i < 8; i++)
+            for (j = 0; j < 3; j++)
+                mm_sprite(b + 0xAB80 + i * 0xF0 + j * 0x50, 0x3F2D, 1, 0x3F80000000000000ULL,
+                          0x3F4000003EE80000ULL, 0x3F6000003F040000ULL);
+        for (i = 0; i < 8; i++)
+            mm_sprite(b + 0xB300 + i * 0x50, 0x3F30, 1, 0x3F80000000000000ULL, 0x3F4000003F140000ULL,
+                      0x3F5000003F1C0000ULL);
+        for (i = 0; i < 0xC; i++)
+            for (j = 0; j < 3; j++)
+                mm_sprite(b + 0xB580 + i * 0xF0 + j * 0x50, 0x3F2D, 1, 0x3F80000080804040ULL,
+                          0x3F4000003EE80000ULL, 0x3F6000003F040000ULL);
+        mm_sprite(b + 0xAAE0, 0x3F32, 1, 0x3F80000080808080ULL, 0x3F4000003F248000ULL, 0x3F5000003F2C0000ULL);
+        for (i = 0; i < 0x20; i++)
+            mm_sprite(b + 0x18F0 + i * 0x50, 0x3F32, 1, 0x3F80000080808080ULL, 0x3F4000003F1C0000ULL,
+                      0x3F5000003F240000ULL);
+        func_001050D0(b + 0xC130);
+        Q(b, 0xC140) = 0x8000000044ULL;
+        Q(b, 0xC148) = 0x43;
+        Q(b, 0xC150) = 0x5000D;
+        Q(b, 0xC158) = 0x48;
+        Q(b, 0xC160) = 0x60;
+        Q(b, 0xC168) = 0x15;
+        Q(b, 0xC170) = (u64)(long long)(func_00100FB0() - 1) << 16 | (u64)(long long)(func_00100FC0() - 1) << 48;
+        Q(b, 0xC178) = 0x41;
+        s = b + 0xC180;
+        func_001057F0(s, func_00106C90(TEX_TABLE, 0x3EED), 0);
+        s[1] = s[1] & 0x7F;
+        Q(s, 0x20) = 0x3F80000000000000ULL;
+        Q(s, 0x28) = 0x9880F08;
+        Q(s, 0x38) = 0xB081088;
+        Q(s, 0x30) = (u64)0xFFFE << 32 | y0 | 0x87C0;
+        Q(s, 0x40) = (u64)0xFFFE << 32 | y1 | 0x8940;
+        s = b + 0xC1D0;
+        func_001057F0(s, func_00106C90(TEX_TABLE, 0x3EED), 0);
+        Q(s, 0x20) = 0x3F80000000000000ULL;
+        Q(s, 0x28) = 0x80C88;
+        Q(s, 0x38) = 0x3080F08;
+        Q(s, 0x30) = (u64)0xFFFE << 32 | y0 | 0x86C0;
+        Q(s, 0x40) = (u64)0xFFFE << 32 | y1 | 0x8800;
+    }
+}
+
+unsigned long long func_001247B0(float x);   /* __fixunssfdi */
+
+/* 0x002136F0, 0x448 bytes. The map's land pieces for the battlefield (+0x27E pieces, records of
+ * 12 bytes at +0x274): from the stage of the settings (0x00669DD4; in mode 2 one of five by
+ * 0x00669F98, looked up in 0x00446310 for its piece count 0x00446330 and table 0x00414180; mode 3
+ * none; else by stage 0x00445AA0 / 0x004140B0). Each piece's texture register (+0x320: u, v from
+ * bytes 4-7, flipped in v, and a size field) and its ST corners (+0x358 / +0x368, 1/256 units), in
+ * both packets, last record first. */
+void func_002136F0(int p)
+{
+    int mode = SETTING_MODE, stage, i, f, k, n;
+
+    if (mode == 2)
+        stage = *(int *)PS2_PTR(0x00669DD4 + (*(int *)PS2_PTR(0x00669F98) % 5) * 4);
+    else
+        stage = *(int *)PS2_PTR(0x00669DD4);
+    MM8(p, 0x27E) = 0;
+    MM32(p, 0x274) = 0;
+    if (mode != 3) {
+        if (mode == 2) {
+            for (i = 0; i < 0x14; i++)
+                if ((stage - 0x20) % 0x46 == *(u8 *)PS2_PTR(0x00446310 + i))
+                    break;
+            if (i < 0x14) {
+                MM8(p, 0x27E) = *(u8 *)PS2_PTR(0x00446330 + i);
+                MM32(p, 0x274) = *(int *)PS2_PTR(0x00414180 + i * 4);
+            }
+        } else {
+            MM8(p, 0x27E) = stage < 0x27 ? *(u8 *)PS2_PTR(0x00445AA0 + stage) : 0;
+            MM32(p, 0x274) = stage < 0x27 ? *(int *)PS2_PTR(0x004140B0 + stage * 4) : 0;
+        }
+    }
+    if (MM8(p, 0x27E) == 0)
+        return;
+    for (f = 0; f < 2; f++) {
+        u8 *b = (u8 *)PS2_PTR(MM32(p, 8 + f * 4));
+
+        for (k = 0; k < MM8(p, 0x27E); k++) {
+            u8 *r = (u8 *)PS2_PTR(MM32(p, 0x274) + (MM8(p, 0x27E) - k - 1) * 0xC);
+            u8 *s = b + k * 0x70;
+            float st[4];
+            union { float f; u32 u; } c[4];
+
+            st[0] = (float)r[4];
+            st[1] = 256.0f - ((float)r[7] + 1.0f);
+            st[2] = 0.9f + (float)r[6];
+            st[3] = 0.9f + (256.0f - (float)r[5]);
+            Q(s, 0x320) = func_001247B0((float)(int)st[3] - 1.0f) << 34
+                        | (u64)(long long)(int)st[1] << 24 | (u64)(long long)(int)st[0] << 4 | 10
+                        | (u64)(long long)(int)st[2] << 14;
+            Q(s, 0x328) = 9;
+            for (n = 0; n < 4; n++)
+                c[n].f = st[n] * (1.0f / 256.0f);
+            Q(s, 0x358) = (u64)c[0].u | (u64)c[1].u << 32;
+            Q(s, 0x368) = (u64)c[2].u | (u64)c[3].u << 32;
+        }
+    }
+}
+
+#define FT4(v) ((int)((v) * 16.0f))           /* VU0 vftoi4 */
+#define MM_XYZ(x, y, z) ((u64)(long long)(FT4(z) >> 4) << 32 | (u64)(long long)FT4(x) | (u64)(long long)FT4(y) << 16)
+
+static u32 fbits(float f)
+{
+    union { float f; u32 u; } c;
+
+    c.f = f;
+    return c.u;
+}
+
+/* 0x00210580, 0x8C4 bytes. Places player p's mini-map in packet `frame`: when shown in its corner
+ * (`big` 0), the frame sprite around the map (+0x40 / +0x48), the scissor of the scaled view (flag 3
+ * of +0x283: a 120-pixel window, the second player's 192 lower) or of the whole screen, the map
+ * picture's ST (its size over 256) and corners, then the units and marks (func_002102C0,
+ * func_0020FFC0); `big`: the large view frame at x 2188-2288. */
+void func_00210580(int p, int big, int frame)
+{
+    u8 *b = (u8 *)PS2_PTR(MM32(p, 8 + frame * 4));
+    float x = MMF(p, 0x250), y = MMF(p, 0x254), w = MMF(p, 0x248), h = MMF(p, 0x24C), k = MMF(p, 0x240);
+
+    if (big == 0) {
+        Q(b, 0x40) = MM_XYZ(x + 1792.0f, ((y + 0.0f) - h * k) * 1.1666666f * 0.5f + 1936.0f, 65526.0f);
+        Q(b, 0x48) = MM_XYZ(w * k + x + 0.0f + 1792.0f, y * 1.1666666f * 0.5f + 1936.0f, 65526.0f);
+        if ((MM8(p, 0x283) & 8) != 0) {
+            float top = (p == 1 ? 192.0f : 0.0f) + 52.0f, s = k * 120.0f;
+            u64 t = (u64)(long long)(int)(top * 0.5f * 1.1666666f) << 32;
+
+            Q(b, 0x2E0) = (u64)(long long)(int)(496.0f - s) | 0x1EF0000ULL | t
+                        | (u64)(long long)(int)(((top + s) * 0.5f - 1.0f) * 1.1666666f) << 48;
+            Q(b, 0x2E8) = 0x41;
+            s = k * 120.0f;
+            Q(b, 0x18E0) = (u64)(long long)(int)(496.0f - s) | 0x1EF0000ULL | t
+                         | (u64)(long long)(int)(((top + s) * 0.5f - 1.0f) * 1.1666666f) << 48;
+            Q(b, 0x18E8) = 0x41;
+        } else {
+            Q(b, 0x2E0) = (u64)(long long)(func_00100FB0() - 1) << 16 | (u64)(long long)(func_00100FC0() - 1) << 48;
+            Q(b, 0x2E8) = 0x41;
+            Q(b, 0x18E0) = (u64)(long long)(func_00100FB0() - 1) << 16 | (u64)(long long)(func_00100FC0() - 1) << 48;
+            Q(b, 0x18E8) = 0x41;
+        }
+        Q(b, 0x1858) = (u64)fbits((256.0f - h) / 256.0f) << 32;
+        Q(b, 0x1868) = (u64)fbits(w / 256.0f) | (u64)fbits(1.0f) << 32;
+        Q(b, 0x1860) = MM_XYZ(x + 1792.0f, ((y + 0.0f) - h * k) * 1.1666666f * 0.5f + 1936.0f, 65527.0f);
+        Q(b, 0x1870) = MM_XYZ(w * k + x + 0.0f + 1792.0f, y * 1.1666666f * 0.5f + 1936.0f, 65527.0f);
+        func_002102C0(0.0f, p, 0);    /* the original's radius register holds 0 here */
+        func_0020FFC0(p, frame);
+    } else {
+        float y0 = p == 1 ? 244.0f : 52.0f, y1 = p == 1 ? 344.0f : 152.0f;
+
+        Q(b, 0x40) = MM_XYZ(2188.0f, y0 * 1.1666666f * 0.5f + 1936.0f, 65534.0f);
+        Q(b, 0x48) = MM_XYZ(2288.0f, y1 * 1.1666666f * 0.5f + 1936.0f, 65534.0f);
+        Q(b, 0x2E0) = (u64)(long long)(int)(y1 * 0.5f * 1.1666666f) << 48
+                    | (u64)(long long)(int)((y0 * 0.5f + 1.0f) * 1.1666666f) << 32 | 0x1EF018CULL;
+        Q(b, 0x2E8) = 0x41;
+    }
+}
+
+void vu0_sincos(float a, float *s, float *c);   /* VU0 micro subroutine 0x20 */
+
+/* 0x002102C0, 0x2B0 bytes. The five range circles of player p in this frame's packet (+0x70 the
+ * centre, +0x80 nine points each, 0x80 apart): radius r around pos (x, y, depth, q); r <= 0
+ * clears them. */
+void func_002102C0(float r, int p, float *pos)
+{
+    u8 *b = (u8 *)PS2_PTR(MM32(p, 8 + SP_FRAME * 4));
+    int i, j;
+
+    for (i = 0; i < 5; i++) {
+        u8 *c = b + i * 0x80;
+
+        if (r <= 0.0f) {
+            Q(c, 0x70) = 0;
+            for (j = 0; j < 9; j++)
+                Q(c, 0x80 + j * 8) = 0;
+            continue;
+        }
+        Q(c, 0x70) = MM_XYZ(pos[0] + 1792.0f, pos[1] * 1.1666666f * 0.5f + 1936.0f, 65534.0f - pos[2]);
+        for (j = 0; j < 9; j++) {
+            float sn, cs;
+
+            vu0_sincos(3.1415927f - ((float)(j + i * 8) * 6.2831855f) / 40.0f, &sn, &cs);
+            Q(c, 0x80 + j * 8) = MM_XYZ(cs * r + pos[0] + 0.0f + 1792.0f,
+                                        (sn * r + pos[1] + 0.0f) * 1.1666666f * 0.5f + 1936.0f, 65534.0f - pos[2]);
+        }
+    }
+}
+
+/* 0x0020FFC0, 0x2F4 bytes. The land pieces' corners on the map in packet `frame` (+0x360 / +0x370,
+ * 0x70 apart): from each record's rectangle (bytes 0-3; x past 0xB9 moved by 0x40) scaled by the
+ * map's scale from its corner. */
+void func_0020FFC0(int p, int frame)
+{
+    u8 *b = (u8 *)PS2_PTR(MM32(p, 8 + frame * 4));
+    float k = MMF(p, 0x240), x = MMF(p, 0x250), y = MMF(p, 0x254);
+    int i, n = MM8(p, 0x27E);
+
+    for (i = 0; i < n; i++) {
+        u8 *r = (u8 *)PS2_PTR(MM32(p, 0x274) + (n - i - 1) * 0xC);
+        u32 x0 = r[0], x1 = r[2];
+
+        if (x0 > 0xB9) {
+            x0 = x0 + 0x40;
+            x1 = x1 + 0x40;
+        }
+        Q(b, i * 0x70 + 0x360) = MM_XYZ((float)x0 * k + x + 0.0f + 1792.0f,
+                                         (((y + 0.0f) - k * (float)(r[3] + 1)) + 1.0f) * 1.1666666f * 0.5f + 1936.0f,
+                                         65527.0f);
+        Q(b, i * 0x70 + 0x370) = MM_XYZ((float)(x1 + 1) * k + x + 0.0f + 1792.0f,
+                                         (((y + 0.0f) - k * (float)r[1]) + 2.0f) * 1.1666666f * 0.5f + 1936.0f,
+                                         65527.0f);
+        n = MM8(p, 0x27E);
+    }
+}

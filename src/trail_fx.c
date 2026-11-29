@@ -167,3 +167,81 @@ float func_00209310(float *b, int side, float *p)
         t = (p[2] - b[2]) / (b[2] - b[6]);
     return t * (b[5] - b[1]) + b[5] + 0.0f;
 }
+
+/* 0x00208550, 0x248 bytes. Resets the six trail records (0x17C0 bytes from 0x007335E0): index,
+ * flag byte 0x8F, and their two VIF strips of 0x3E vertices (+0x40 and +0xC00: ST 0 / 1 by
+ * parity, 1.0, 0, Q 1.0) with their headers; the trail settings (0x0045CD98 = 6, 0x0045D414 = 0,
+ * the colour pairs at 0x0040D050.. from 0x0040C5E8..), the 0x8F flags at 0x00733550 (the first one
+ * 0xFF without the setting bit 1), and the four fade weights at 0x00733510 (0.2 steps). */
+void func_00208550(void)
+{
+    u32 i, k;
+
+    for (i = 0; i < 6; i++) {
+        u8 *r = (u8 *)PS2_PTR(0x007335E0 + i * 0x17C0);
+
+        func_00118850(r, 0x17C0);
+        r[8] = (u8)i;
+        for (k = 0; k < 0x3E; k++) {
+            u32 st = (k & 1) == 0 ? 0 : 0x3F800000;
+            u8 *a = r + 0x40 + k * 0x30, *b = r + 0xC00 + k * 0x30;
+
+            *(u32 *)(a + 0x24) = st;
+            *(u32 *)(a + 0x28) = 0x3F800000;
+            *(u32 *)(a + 0x2C) = 0;
+            *(u32 *)(a + 0x4C) = 0x3F800000;
+            *(u32 *)(b + 0x24) = st;
+            *(u32 *)(b + 0x28) = 0x3F800000;
+            *(u32 *)(b + 0x2C) = 0;
+            *(u32 *)(b + 0x4C) = 0x3F800000;
+        }
+        *(u32 *)(r + 0x40) = 0;
+        *(u32 *)(r + 0x44) = 0;
+        *(u32 *)(r + 0x48) = 0x11000000;
+        *(u32 *)(r + 0x4C) = 0x6C00000C;
+        *(u32 *)(r + 0xC00) = 0;
+        *(u32 *)(r + 0xC04) = 0;
+        *(u32 *)(r + 0xC08) = 0x11000000;
+        *(u32 *)(r + 0xC0C) = 0x6C00000C;
+        r[0x1C] = 0x8F;
+    }
+    *(int *)PS2_PTR(0x0045D414) = 0;
+    *(int *)PS2_PTR(0x0045CD98) = 6;
+    *(unsigned long long *)PS2_PTR(0x0040D050) = *(unsigned long long *)PS2_PTR(0x0040C5E8);
+    *(unsigned long long *)PS2_PTR(0x0040D090) = *(unsigned long long *)PS2_PTR(0x0040C5E8);
+    *(unsigned long long *)PS2_PTR(0x0040D0D0) = *(unsigned long long *)PS2_PTR(0x0040C5F0);
+    *(unsigned long long *)PS2_PTR(0x0040D150) = *(unsigned long long *)PS2_PTR(0x0040C5F8);
+    *(unsigned long long *)PS2_PTR(0x0040D190) = *(unsigned long long *)PS2_PTR(0x0040C5F8);
+    *(unsigned long long *)PS2_PTR(0x0040D110) = *(unsigned long long *)PS2_PTR(0x0040C600);
+    *(unsigned long long *)PS2_PTR(0x0040D1D0) = *(unsigned long long *)PS2_PTR(0x0040C5F0);
+    for (i = 0; i < 0x8F; i++)
+        *(u8 *)PS2_PTR(0x00733550 + i) = 0;
+    if ((*(u32 *)PS2_PTR(0x00669F60) & 2) == 0)
+        *(u8 *)PS2_PTR(0x00733551) = 0xFF;
+    for (i = 0; i < 4; i++)
+        func_002083E0((float)(int)(i + 1) * 0.2f, (float *)PS2_PTR(0x00733510 + i * 0x10));
+}
+
+/* 0x0021A320, 0x88 bytes. Resets the four ribbon records (0x1D00 bytes from 0x00740530): index,
+ * and the headers of their two VIF strips (+0x4C0, +0x10E0); 0x0045D490 = 0, 0x0045CDAC = 4. */
+void func_0021A320(void)
+{
+    u32 i;
+
+    *(int *)PS2_PTR(0x0045D490) = 0;
+    *(int *)PS2_PTR(0x0045CDAC) = 4;
+    for (i = 0; i < 4; i++) {
+        u32 *r = (u32 *)PS2_PTR(0x00740530 + i * 0x1D00);
+
+        func_00118850((u8 *)r, 0x1D00);
+        r[0] = i;
+        r[0x130] = 0;
+        r[0x131] = 0;
+        r[0x132] = 0x11000000;
+        r[0x133] = 0x6CC10018;
+        r[0x438] = 0;
+        r[0x439] = 0;
+        r[0x43A] = 0x11000000;
+        r[0x43B] = 0x6CC10018;
+    }
+}

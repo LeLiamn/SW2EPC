@@ -392,6 +392,15 @@ void func_00285680(void);
 void func_002856A0(void);
 #endif
 
+#ifndef SW2E_FILE_BATTLE_MINIMAP_C
+void func_0020FFC0(int, int);
+void func_002102C0(float, int, float *);
+void func_00210580(int, int, int);
+void func_00212C00(int);
+void func_002136F0(int);
+void func_00213B40(int, int);
+#endif
+
 #ifndef SW2E_FILE_BATTLE_MISSION_C
 void func_003F5550(unsigned char);
 unsigned int func_003F5560(void);
@@ -4232,6 +4241,7 @@ void func_0018D100(unsigned char *);
 void func_0018D140(unsigned char *);
 void func_0018D460(unsigned char *);
 void func_0018D9B0(unsigned char *);
+void func_0018DA60(unsigned char *, unsigned char *, int);
 void func_0018E060(unsigned char *, unsigned int, unsigned int, int);
 void func_0018E210(unsigned char *, int);
 void func_0018E6C0(int);
@@ -4291,6 +4301,10 @@ int func_001912E0(unsigned char *, int, int);
 int func_00191330(unsigned char *, unsigned char *);
 void func_001913B0(unsigned char *, unsigned char *);
 void func_00191450(unsigned char *, unsigned char *);
+void func_0022BC70(unsigned char *, unsigned int);
+void func_0022BF40(unsigned char *, unsigned int, unsigned char *, unsigned char *);
+int func_0022CC10(unsigned char *, unsigned char *, unsigned char *, int);
+int func_0022CC70(unsigned char *, unsigned char *, unsigned char *, int);
 #endif
 
 #ifndef SW2E_FILE_FILE_C
@@ -4589,6 +4603,8 @@ void func_002A6470(void);
 int func_002A6550(int, int, int);
 void func_002A7840(void);
 int func_002A7F20(int, unsigned char *);
+void func_002ADA00(void);
+void func_002ADDE0(void);
 void func_002B4BE0(unsigned int, int, int, int, int, int, int, int, int);
 int func_002C1830(int, int, int);
 void func_002C6BA0(unsigned char *, int, int, int, int, int, unsigned char *, int);
@@ -8110,12 +8126,14 @@ unsigned long long func_00107480(unsigned char *, int, int);
 #ifndef SW2E_FILE_TRAIL_FX_C
 void func_002083E0(float, float *);
 unsigned int *func_00208530(unsigned int *);
+void func_00208550(void);
 unsigned char *func_002087A0(void);
 void func_00208820(unsigned char *, unsigned int *, unsigned int *, unsigned char);
 void func_002088C0(unsigned char *);
 void func_00208FF0(void);
 int func_00209160(void);
 float func_00209310(float *, int, float *);
+void func_0021A320(void);
 #endif
 
 #ifndef SW2E_FILE_TROOP_AI_C

@@ -255,7 +255,7 @@ void func_0018CAB0(u8 *map, u32 *d, u32 size)
         u8 *e = PTR(map, 0x50) + i * 0x88;
         u8 *r = PTR(e, 0);
 
-        ((u8 **)PTR(map, 4))[U8(r, 4) + U8(r, 5) * 0x20] = e;
+        PS2_STOREP(u8 *, PTR(map, 4) + (U8(r, 4) + U8(r, 5) * 0x20) * 4, e);   /* a grid of 4-byte addresses */
     }
     for (i = 0; i < 3; i = (i + 1) & 0xFF) {
         u8 *p = map + 0x70 + i * 0x10;
@@ -473,7 +473,7 @@ static inline u8 *province_at(u8 *map, u8 *cell)
 {
     if (cell == 0 || cell[0] > 0x1F || cell[1] > 0x1F)
         return 0;
-    return ((u8 **)PTR(map, 4))[cell[0] + cell[1] * 0x20];
+    return PS2_LOADP(u8 *, (PTR(map, 4) + (cell[0] + cell[1] * 0x20) * 4));
 }
 
 /* Sets (or clears) gate `k`'s open bit for both players. */
@@ -967,6 +967,7 @@ void func_001902B0(void)
 }
 
 void func_0022BC70(u8 *map, u32 a);
+void func_0022BF40(u8 *map, u32 gate, u8 *flags, u8 *dist);
 void func_00191200(float *out, void *p);
 
 /* 0x001902D0, 0x1A8 bytes. Rebuilds the routes marked at +0x56 one province at a time (+0x57),
@@ -1382,6 +1383,292 @@ void func_00191450(u8 *grid, u8 *r)
             u32 k = x + z * 0xFA;
 
             grid[(int)k >> 3] &= ~(1 << (k & 7));
+        }
+    }
+}
+
+/* ---- Routes between provinces (0x0018DA60) and the link tests of its last two neighbours ---- */
+
+/* 0x0022CC10, 0x10 bytes. Link 0: the same cell. */
+int func_0022CC10(u8 *map, u8 *out, u8 *in, int arg)
+{
+    (void)map;
+    (void)arg;
+    *(u16 *)out = *(u16 *)in;
+    return 1;
+}
+
+/* 0x0022CC70, 0xC8 bytes. Link `arg` of the province in cell `in` (byte +0xA + arg of its
+ * record; 0xFF none): the linked province's cell. 0 when there is none. */
+int func_0022CC70(u8 *map, u8 *out, u8 *in, int arg)
+{
+    u32 e, link, p;
+
+    if (in == 0 || in[0] >= 0x20 || in[1] >= 0x20)
+        return 0;
+    e = ((u32 *)PS2_PTR(U32(map, 4)))[in[0] + in[1] * 0x20];
+    if (e == 0)
+        return 0;
+    link = *(u8 *)PS2_PTR(*(u32 *)PS2_PTR(e) + arg + 10);
+    if (link == 0xFF)
+        return 0;
+    p = U32(map, 0x50) + link * 0x88;
+    if (p == 0)
+        return 0;
+    *(u16 *)out = *(u16 *)PS2_PTR(*(u32 *)PS2_PTR(p) + 4);
+    return 1;
+}
+
+/* 0x0018DA60, 0x5F4 bytes. Side `side`'s routes from province `e0` (Dijkstra with a binary heap):
+ * for each province its cost (low 12 bits) and the first step to take (high 4 bits: the
+ * neighbour 1-10 left from e0) in the side's table (+8 / +0xC, a row of +0x54 u16 per province).
+ * Neighbours 1-8 are the eight directions (passable when the record's direction flag +0x18 has the
+ * side's bit, cost 2 / 3; with only bit 0, 0x100 more); 9 and 10 are the province's links. */
+#define FIELD_CELL(map, x, y) (((x) > 0x1F || (y) > 0x1F) ? 0 : ((u32 *)PS2_PTR(U32(map, 4)))[(x) + (y) * 0x20])
+
+void func_0018DA60(u8 *map, u8 *e0, int side)
+{
+    u8 mask = *(u8 *)PS2_PTR(0x004251F0 + side);
+    u32 base = U32(map, 0x50), n = U8(map, 0x54);
+    u32 start = ((int)(PS2_ADDR(e0) - base) / 0x88) & 0xFF;
+    u16 *dist = (u16 *)PS2_PTR(U32(map, 8 + side * 4) + start * n * 2);
+    u8 *heap = func_00102D30(n), *idx = func_00102D30(U8(map, 0x54));
+    u32 cnt = 1, i;
+
+    func_001185E0((u8 *)dist, U8(map, 0x54) << 1, 0xFF);
+    func_001185E0(idx, U8(map, 0x54), 0xFF);
+    idx[start] = 0;
+    heap[0] = (u8)start;
+    dist[start] = dist[start] & 0xF000;
+    ((u8 *)&dist[start])[1] &= 0x0F;
+    for (;;) {
+        u32 cur = heap[0];
+        u8 *pe = (u8 *)PS2_PTR(base + cur * 0x88);
+        u16 cost0 = dist[cur];
+        u8 hi = ((u8 *)&dist[cur])[1];
+
+        cnt = (cnt - 1) & 0xFF;
+        idx[cur] = 0xFF;
+        if (cnt != 0) {
+            u32 last = heap[cnt], child = 1, hole = 0;
+            u16 lastc = dist[last];
+
+            heap[0] = (u8)last;
+            if (cnt > 1) {
+                do {
+                    u32 ci = child, cv = heap[child];
+                    u16 cc = dist[cv] & 0xFFF;
+
+                    if ((int)child < (int)(cnt - 1)) {
+                        u16 c2;
+
+                        child = (child + 1) & 0xFF;
+                        c2 = dist[heap[child]] & 0xFFF;
+                        if (c2 < cc) {
+                            ci = child;
+                            cv = heap[child];
+                            cc = c2;
+                        }
+                    }
+                    if ((lastc & 0xFFF) <= cc)
+                        break;
+                    heap[hole] = (u8)cv;
+                    idx[cv] = (u8)hole;
+                    child = (ci * 2 + 1) & 0xFF;
+                    hole = ci;
+                } while (child < cnt);
+            }
+            heap[hole] = (u8)last;
+            idx[last] = (u8)hole;
+        }
+        for (i = 1; i < 0xB; i++) {
+            int d = *(int *)PS2_PTR(0x0042A290 + i * 4);
+            u32 nb;
+            short step;
+            u16 pos = *(u16 *)PS2_PTR(*(u32 *)pe + 4);
+
+            if (d < 0 || d > 7) {
+                int (*link)(u8 *, u8 *, u8 *, int) =
+                    (int (*)(u8 *, u8 *, u8 *, int))PS2_FUNC(*(u32 *)PS2_PTR(0x0042A2E0 + i * 8));
+                u16 at = pos;
+
+                if (link(map, (u8 *)&at, (u8 *)&at, *(int *)PS2_PTR(0x0042A2E4 + i * 8)) == 0)
+                    nb = 0;
+                else
+                    nb = FIELD_CELL(map, (u32)(at & 0xFF), (u32)(at >> 8));
+                if (nb == 0)
+                    continue;
+                step = 2;
+            } else {
+                u8 fl = pe[0x18 + d];
+                u8 x, y;
+
+                if ((fl & mask) == 0) {
+                    if ((fl & 1) == 0)
+                        continue;
+                    step = (short)(*(short *)PS2_PTR(0x004251E0 + d * 2) + 0x100);
+                } else {
+                    step = *(short *)PS2_PTR(0x004251E0 + d * 2);
+                }
+                x = (u8)((pos & 0xFF) + *(int *)PS2_PTR(0x00424EF0 + d * 4));
+                y = (u8)((pos >> 8) + *(int *)PS2_PTR(0x00424F10 + d * 4));
+                nb = FIELD_CELL(map, (u32)x, (u32)y);
+            }
+            {
+                u16 nc = (u16)((cost0 & 0xFFF) + step);
+                u32 ni = (u32)((int)(nb - base) / 0x88), nk = ni & 0xFF, hp;
+                u16 *dn = &dist[nk];
+#ifdef SW2E_PC
+                /* a passable direction with no province there: the original updates entry
+                 * (0 - base) / 0x88 past the row (and its heap index past the n bytes it
+                 * allocated); the PC skips it */
+                if (nb == 0 || nk >= n)
+                    continue;
+#endif
+
+                if (nc < (*dn & 0xFFF)) {
+                    u32 dir = pe == e0 ? i : (u32)(hi >> 4);
+
+                    hp = idx[nk];
+                    *dn = (u16)((*dn & 0xF000) | (nc & 0xFFF));
+                    ((u8 *)dn)[1] = (u8)((((u8 *)dn)[1] & 0xF) | ((dir & 0xF) << 4));
+                    if (hp == 0xFF) {
+                        hp = cnt;
+                        cnt = (cnt + 1) & 0xFF;
+                    }
+                    while (hp != 0) {
+                        u32 parent = (u32)(((int)hp - 1) / 2) & 0xFF;
+                        u32 pv = heap[parent];
+
+                        if ((dist[pv] & 0xFFF) < nc)
+                            break;
+                        heap[hp] = (u8)pv;
+                        idx[pv] = (u8)hp;
+                        hp = parent;
+                    }
+                    heap[hp] = (u8)ni;
+                    idx[nk] = (u8)hp;
+                }
+            }
+        }
+        if (cnt == 0)
+            break;
+    }
+    func_00102EC0(heap);
+    func_00102EC0(idx);
+}
+
+typedef int (*FieldLink)(u8 *map, u8 *out, u8 *in, int arg);
+#define FIELD_LINK(i) ((FieldLink)PS2_FUNC(*(u32 *)PS2_PTR(0x0042A2E0 + (i) * 8)))
+#define FIELD_LINK_ARG(i) (*(int *)PS2_PTR(0x0042A2E4 + (i) * 8))
+
+/* The province on the other side of link `slot` of province pe (0 when none). */
+static u32 field_linked(u8 *map, u32 pe, int slot)
+{
+    u16 at = *(u16 *)PS2_PTR(*(u32 *)PS2_PTR(pe) + 4);
+
+    if (FIELD_LINK(slot)(map, (u8 *)&at, (u8 *)&at, FIELD_LINK_ARG(slot)) == 0)
+        return 0;
+    return FIELD_CELL(map, (u32)(at & 0xFF), (u32)(at >> 8));
+}
+
+/* 0x0022BF40, 0x424 bytes. From gate `gate` of its province, a breadth-first walk over the gates
+ * of the province and its neighbours (gate records 0x10 bytes; byte +0xC of each of a gate's four
+ * exits: bit 7 open, low 4 the neighbour slot, bits 4-6 the gate there; table 0x00429FD0 maps a
+ * slot seen from a slot): `dist` (0x80 bytes, slot * 8 + gate) gets the step counts, `flags` bit 0
+ * reached and bits 1-3 the first exit taken. */
+void func_0022BF40(u8 *map, u32 gate, u8 *flags, u8 *dist)
+{
+    u8 queue[0x60], mask = *(u8 *)PS2_PTR(0x004251F0);
+    u16 cell = *(u16 *)PS2_PTR(gate + 8);
+    u32 prov = FIELD_CELL(map, (u32)(cell & 0xFF), (u32)(cell >> 8));
+    u32 g = ((u32)((int)(gate - *(u32 *)PS2_PTR(prov + 4)) / 0x10)) & 0xFF;
+    u32 prev_off = 0, prev_g = g;
+    int k = 0, count = 1;
+
+    func_00118850(flags, 0x80);
+    func_001185E0(dist, 0x80, 0xFF);
+    queue[0] = (u8)((g & 0xF) << 4);
+    flags[g] = (flags[g] & 0xFE) | 1;
+    dist[g] = 0;
+    do {
+        u8 level = dist[prev_off + prev_g];
+        u32 slot = queue[k] & 0xF, gi = queue[k] >> 4, nb, gates, j;
+
+        prev_g = gi;
+        prev_off = slot * 8;
+        nb = field_linked(map, prov, (int)slot);
+        gates = *(u32 *)PS2_PTR(nb + 4);
+        for (j = 0; j < 4; j++) {
+            u8 b = *(u8 *)PS2_PTR(gates + gi * 0x10 + j + 0xC);
+            int s, d, t;
+
+            if ((b & 0x80) == 0)
+                continue;
+            s = b & 0xF;
+            d = *(int *)PS2_PTR(0x0042A290 + s * 4);
+            if (!(d < 0 || d > 7 || (mask & *(u8 *)PS2_PTR(nb + d + 0x18)) != 0))
+                continue;
+            t = *(int *)PS2_PTR(0x00429FD0 + slot * 0x40 + s * 4);
+            if (t < 0 || t >= 0xB)
+                continue;
+            {
+                u32 gg = (b & 0x7F) >> 4, v;
+                u8 *pd = &dist[t * 8 + gg], *pf;
+
+                if ((u8)(level + 1) < *pd) {
+                    *pd = (u8)(level + 1);
+                    pf = &flags[t * 8 + gg];
+                    *pf = (*pf & 0xFE) | 1;
+                    v = k == 0 ? j : (u32)((flags[prev_off + gi] & 0xF) >> 1);
+                    count++;
+                    *pf = (*pf & 0xF1) | (u8)((v & 7) << 1);
+                    queue[count - 1] = (u8)((t & 0xF) | (gg << 4));
+                }
+            }
+        }
+        k++;
+    } while (k != count);
+}
+
+/* 0x0022BC70, 0x2C8 bytes. Province a's gate distances: a walk from each of its gates (+0x1D of
+ * its info: their count), then for each link slot the shortest steps to the neighbour's gates
+ * (+0x20 + slot * 8 + gate) and, in the map's gate table (+0xF4, a row of 0x80 per gate from the
+ * province's first, +0x1E), each gate's extra steps over that shortest (high 4 bits). */
+void func_0022BC70(u8 *map, u32 a)
+{
+    u32 pe = U32(map, 0x50) + a * 0x88;
+    u8 *pp = (u8 *)PS2_PTR(pe), buf[0x40C];
+    u32 n = *(u8 *)PS2_PTR(*(u32 *)pp + 0x1D), gi, slot, j;
+
+    for (gi = 0; gi < n; gi++) {
+        u32 ga = *(u32 *)(pp + 4) + gi * 0x10;
+
+        func_0022BF40(map, ga, (u8 *)PS2_PTR(U32(map, 0xF4) + (u32)((int)(ga - U32(map, 0x5C)) / 0x10) * 0x80),
+                      buf + gi * 0x80);
+        n = *(u8 *)PS2_PTR(*(u32 *)pp + 0x1D);
+    }
+    for (slot = 0; slot < 0xB; slot++) {
+        u32 nb = field_linked(map, pe, (int)slot), m;
+
+        if (nb == 0)
+            continue;
+        for (j = 0; j < *(u8 *)PS2_PTR(*(u32 *)PS2_PTR(nb) + 0x1D); j++) {
+            u8 best = 0xFF;
+
+            for (gi = 0; gi < *(u8 *)PS2_PTR(*(u32 *)pp + 0x1D); gi++)
+                if (buf[gi * 0x80 + slot * 8 + j] < best)
+                    best = buf[gi * 0x80 + slot * 8 + j];
+            pp[0x20 + slot * 8 + j] = best;
+        }
+        for (gi = 0; gi < *(u8 *)PS2_PTR(*(u32 *)pp + 0x1D); gi++) {
+            u16 first = *(u16 *)PS2_PTR(*(u32 *)pp + 0x1E);
+
+            for (m = 0; m < *(u8 *)PS2_PTR(*(u32 *)PS2_PTR(nb) + 0x1D); m++) {
+                u8 *t = (u8 *)PS2_PTR(U32(map, 0xF4) + (first + gi) * 0x80 + slot * 8 + m);
+
+                *t = (u8)((*t & 0xF) | (u8)((buf[gi * 0x80 + slot * 8 + m] - pp[0x20 + slot * 8 + m]) << 4));
+            }
         }
     }
 }

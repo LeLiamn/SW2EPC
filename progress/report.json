@@ -3,14 +3,14 @@
   "code": {
     "total": 3166376,
     "matching": 210256,
-    "non_matching": 1775312
+    "non_matching": 1789848
   },
   "data": {
     "total": 2155890688,
     "done": 2155890688
   },
   "functions": {
-    "total": 10639,
+    "total": 10641,
     "matching": 2591
   },
   "layout": "treemap",
@@ -98,14 +98,14 @@
         },
         {
           "name": "StatePostBattle.c",
-          "description": "Estimated range 0x219898-0x2214B8; 47 function(s) decompiled",
+          "description": "Estimated range 0x219898-0x2214B8; 48 function(s) decompiled",
           "code": {
             "total": 31776,
             "matching": 416,
-            "non_matching": 28624
+            "non_matching": 28768
           },
           "decompiled_functions": {
-            "count": 47,
+            "count": 48,
             "matching": 6
           }
         },
@@ -485,14 +485,14 @@
       "children": [
         {
           "name": "Field.c",
-          "description": "Estimated range 0x1890D0-0x190010; 102 function(s) decompiled",
+          "description": "Estimated range 0x1890D0-0x190010; 103 function(s) decompiled",
           "code": {
             "total": 28480,
             "matching": 2832,
-            "non_matching": 17420
+            "non_matching": 18944
           },
           "decompiled_functions": {
-            "count": 102,
+            "count": 103,
             "matching": 35
           }
         },
@@ -511,14 +511,14 @@
         },
         {
           "name": "StgAmbient.c",
-          "description": "Estimated range 0x2132D8-0x219898; 25 function(s) decompiled",
+          "description": "Estimated range 0x2132D8-0x219898; 27 function(s) decompiled",
           "code": {
             "total": 26048,
             "matching": 96,
-            "non_matching": 4996
+            "non_matching": 7124
           },
           "decompiled_functions": {
-            "count": 25,
+            "count": 27,
             "matching": 3
           }
         },
@@ -537,14 +537,14 @@
         },
         {
           "name": "DistantView.c",
-          "description": "Estimated range 0x22A120-0x234490; 79 function(s) decompiled",
+          "description": "Estimated range 0x22A120-0x234490; 83 function(s) decompiled",
           "code": {
             "total": 41840,
             "matching": 992,
-            "non_matching": 22884
+            "non_matching": 24880
           },
           "decompiled_functions": {
-            "count": 79,
+            "count": 83,
             "matching": 15
           }
         },
@@ -615,14 +615,14 @@
         },
         {
           "name": "MiniMap.c",
-          "description": "Estimated range 0x20F408-0x2132D8; 17 function(s) decompiled",
+          "description": "Estimated range 0x20F408-0x2132D8; 21 function(s) decompiled",
           "code": {
             "total": 16080,
             "matching": 16,
-            "non_matching": 4768
+            "non_matching": 11280
           },
           "decompiled_functions": {
-            "count": 17,
+            "count": 21,
             "matching": 1
           }
         },
@@ -672,14 +672,14 @@
         },
         {
           "name": "HorseModel.c",
-          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 149 function(s) decompiled",
+          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 151 function(s) decompiled",
           "code": {
             "total": 95952,
             "matching": 2496,
-            "non_matching": 30452
+            "non_matching": 32100
           },
           "decompiled_functions": {
-            "count": 149,
+            "count": 151,
             "matching": 42
           }
         },
@@ -729,14 +729,14 @@
         },
         {
           "name": "ev_config.c",
-          "description": "Estimated range 0x201B40-0x20F408; 135 function(s) decompiled",
+          "description": "Estimated range 0x201B40-0x20F408; 136 function(s) decompiled",
           "code": {
             "total": 55496,
             "matching": 2848,
-            "non_matching": 21460
+            "non_matching": 22044
           },
           "decompiled_functions": {
-            "count": 135,
+            "count": 136,
             "matching": 40
           }
         },

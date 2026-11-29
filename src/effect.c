@@ -47,7 +47,6 @@ void func_001C8CF0(u32 k);
 void func_001C9070(void);
 void func_0020F420(void);
 void func_001023B0(void (*f)(void));
-void func_00208550(void); void func_0021A320(void);
 void func_0024F8A0(void);
 void func_001C1230(void);
 void func_001C3490(u8 *run, u8 *part, u32 k, u8 *shared);

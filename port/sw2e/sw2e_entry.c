@@ -213,3 +213,16 @@ const upp_game_api *upp_game_entry(void)
     };
     return &api;
 }
+
+/* Debugging: a log line from game code (printf-like). */
+#include <stdarg.h>
+void sw2e_dbg_log(const char *f, ...)
+{
+    char buf[512];
+    va_list ap;
+
+    va_start(ap, f);
+    vsnprintf(buf, sizeof(buf), f, ap);
+    va_end(ap);
+    sw2e_platform->log(2, "%s", buf);
+}

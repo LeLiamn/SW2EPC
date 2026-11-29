@@ -4786,3 +4786,126 @@ void func_002C7310(int x, int y, int z, int w, int h, int alpha, int layer)
     for (i = 0; i < 9; i++)
         func_00105900(s[i], layer);
 }
+
+/* 0x002ADA00, 0x3CC bytes. Sets the five distant-scenery strips up (0x1A0 bytes from 0x00793D70):
+ * a VIF / GIF header, a random grey (0.625-0.875) per strip, then eight vertices (0x30 apart):
+ * colour, alpha by height row (stage kind 0x13 at +2 of the stage record: 0, 0x60, 0xC; else 0x46,
+ * 0x46, 9), x +-300, depth from a random offset by row, ST by row and side. */
+#define SEED (*(u32 *)PS2_PTR(0x7000015C))
+#define NEXT_RANDOM() (SEED = SEED * 0x41C64E6D + 0x3039, SEED >> 16)
+
+void func_002ADA00(void)
+{
+    int stage = *(int *)PS2_PTR(0x00669DB8) == 2 ? 0x54
+              : (*(int *)PS2_PTR(0x00669DB8) == 3 ? 0x55 : *(int *)PS2_PTR(0x00669DC0));
+    short kind = *(short *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA694) + stage * 100 + 2);
+    u32 i, k, r;
+
+    for (i = 0; i < 5; i++) {
+        u32 *s = (u32 *)PS2_PTR(0x00793D70 + i * 0x1A0);
+
+        s[0] = 0;
+        s[1] = 0;
+        s[2] = 0x11000000;
+        s[3] = 0x6C190018;
+        *(u64 *)(s + 4) = 0x303E400000008008ULL;
+        *(u64 *)(s + 6) = 0x412;
+        s[0xC] = (u32)(int)(((0.125f - (float)(NEXT_RANDOM() % 0x19) / 100.0f) + 0.75f) * 128.0f);
+        s[0xD] = (u32)(int)(((0.125f - (float)(NEXT_RANDOM() % 0x19) / 100.0f) + 0.75f) * 128.0f);
+        s[0xE] = (u32)(int)(((0.125f - (float)(NEXT_RANDOM() % 0x19) / 100.0f) + 0.75f) * 128.0f);
+        s[0xF] = 0x80;
+        r = NEXT_RANDOM();
+        for (k = 0; k < 8; k++) {
+            u32 *v = s + k * 0xC;
+
+            v[0xC] = s[0xC];
+            v[0xD] = s[0xD];
+            v[0xE] = s[0xE];
+            if (k < 4)
+                v[0xF] = kind == 0x13 ? 0 : 0x46;
+            else if (k < 6)
+                v[0xF] = kind == 0x13 ? 0x60 : 0x46;
+            else
+                v[0xF] = kind == 0x13 ? 0xC : 9;
+            *(float *)(v + 0x11) = (((250.0f - (float)(r % 500)) + -3250.0f) / 3.0f) * (float)(k >> 1);
+            *(float *)(v + 8) = (float)(k >> 1) * 0.33333334f;
+            if ((k & 1) == 0) {
+                v[0x10] = 0xC3960000;
+                v[9] = 0;
+            } else {
+                v[0x10] = 0x43960000;
+                v[9] = 0x3F800000;
+            }
+            v[10] = 0x3F800000;
+            v[0xB] = 0;
+            v[0x12] = 0;
+            v[0x13] = 0x3F800000;
+        }
+    }
+}
+
+/* 0x002ADDE0, 0x2A4 bytes. Sets four mist strips up (0x140 bytes from 0x00793870, 250 apart in
+ * x from -460): header, six vertices of blue-grey (0x40, 0x4C, 0x60) with a faint random alpha
+ * (stronger on 1 and 3), ST and corner positions. */
+void func_002ADDE0(void)
+{
+    float a = -460.0f, b = -270.0f;
+    u32 i, k;
+
+    for (i = 0; i < 4; i++) {
+        u32 *s = (u32 *)PS2_PTR(0x00793870 + i * 0x140);
+
+        s[0] = 0;
+        s[1] = 0;
+        s[2] = 0x11000000;
+        s[3] = 0x6C130018;
+        *(u64 *)(s + 4) = 0x303E400000008006ULL;
+        *(u64 *)(s + 6) = 0x412;
+        for (k = 0; k < 6; k++) {
+            u32 *v = s + k * 0xC;
+
+            v[0xC] = 0x40;
+            v[0xD] = 0x4C;
+            v[0xE] = 0x60;
+            if (k == 5 || k == 4 || k == 2 || k == 0)
+                v[0xF] = (u32)(int)(((0.025f - (float)(NEXT_RANDOM() % 5) / 100.0f) + 0.05f) * 128.0f);
+            else
+                v[0xF] = (u32)(int)(((0.025f - (float)(NEXT_RANDOM() % 5) / 100.0f) + 0.1f) * 128.0f);
+            v[10] = 0x3F800000;
+            v[0xB] = 0;
+            v[0x13] = 0x3F800000;
+        }
+        s[8] = 0;
+        s[9] = 0;
+        s[0x14] = 0;
+        s[0x15] = 0x3F800000;
+        s[0x20] = 0x3F800000;
+        s[0x21] = 0x3F800000;
+        s[0x2C] = 0;
+        s[0x2D] = 0;
+        s[0x38] = 0x3F800000;
+        s[0x39] = 0;
+        s[0x44] = 0;
+        s[0x45] = 0x3F800000;
+        *(float *)(s + 0x10) = a;
+        s[0x11] = 0;
+        s[0x12] = 0;
+        *(float *)(s + 0x1C) = a;
+        s[0x1D] = 0xC39B0000;
+        s[0x1E] = 0;
+        *(float *)(s + 0x28) = a;
+        s[0x29] = 0;
+        s[0x2A] = 0xC3E10000;
+        *(float *)(s + 0x34) = b;
+        s[0x35] = 0xC39B0000;
+        s[0x36] = 0;
+        *(float *)(s + 0x40) = b;
+        s[0x41] = 0;
+        s[0x42] = 0xC3E10000;
+        *(float *)(s + 0x4C) = b;
+        s[0x4D] = 0;
+        s[0x4E] = 0;
+        b = b + 250.0f;
+        a = a + 250.0f;
+    }
+}

@@ -170,6 +170,7 @@ float func_00136E18(float x, float y) { return fmodf(x, y); }    /* fmodf */
 /* ---- GCC's software doubles (the EE has no double unit), as the decompiled code calls them ---- */
 
 double func_00124F18(double a, double b) { return a * b; }         /* __muldf3 */
+unsigned long long func_001247B0(float x) { return x <= 0.0f ? 0 : (unsigned long long)x; }   /* __fixunssfdi */
 double func_00125450(unsigned int v) { return (double)(int)v; }   /* __floatsidf */
 int func_001438D0(double a, double b) { return a < b; }            /* __ltdf2 < 0 */
 int func_001438F0(double a, double b) { return a <= b; }           /* __ledf2 < 1 */

@@ -1476,8 +1476,9 @@ int func_0022CC20(int param_1, char *param_2, char *param_3, int param_4)
 {
     u32 uVar1;
 
-    uVar1 = ((g_00424EF0 + 0x20))[param_4];
-    *param_2 = *param_3 + (char)((g_00424EF0))[param_4];
+    /* the direction tables are ints (dx at 0x00424EF0, dy at 0x00424F10) */
+    uVar1 = ((u32 *)PS2_PTR(0x00424F10))[param_4];
+    *param_2 = *param_3 + (char)((u32 *)PS2_PTR(0x00424EF0))[param_4];
     param_2[1] = param_3[1] + (char)uVar1;
     return 1;
 }
