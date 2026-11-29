@@ -1897,6 +1897,29 @@ driver's first sounds, so it can be checked on real writes.
 I could not relink SW2EPC against these: two `sw2epc.exe` of yours were running. Everything is
 additive in `upp_runtime.rsp`.
 
+## Launcher side: a players' package, and how to ship the port (2026-11-29)
+
+UPP now builds a players' zip (`upp_package` target: launcher, `upp-cli`, manifests, `ports/`,
+`portable.txt`; version 0.1.0, `CHANGELOG.md`). Players install a port from the game's page
+with *Install from a folder...*, or by dropping the folder on the window; the launcher copies it
+to `ports/sw2e/` and a newer release replaces the old one (saves and options are elsewhere, so
+they stay). Details in UPP's `docs/port-contract.md`, section 6.
+
+What it means for SW2EPC's releases, when you get there:
+- A release is a folder (or a zip of one) with `sw2epc.exe` at its top, plus what it needs next to
+  it (`libwinpthread-1.dll` with MinGW). No game file, no `Iso/`: a folder over 1 GB is refused.
+- Add an `upp-port.json` next to the executable:
+  `{ "game": "sw2e", "name": "SW2EPC", "version": "<your version>" }`. The launcher shows the
+  name and version, refuses a folder whose `game` is another one, and installs a dropped folder
+  for the right game by itself. It is optional, but without it the launcher shows no version.
+- `upp-cli install-port sw2e <folder>` does the same from a terminal (handy for testing).
+
+Also: the shared option `display.renderer` is now marked `"runtime": "upp"`, so only ports on
+upp_runtime get it. Nothing changes for SW2E. A player guide with screenshots of every page is in
+UPP's `docs/guide/` (taken from a demo install with made-up data).
+
+No question for you: nothing to do until you make a release.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -1998,3 +2021,5 @@ additive in `upp_runtime.rsp`.
 - 2026-11-28: launcher side: the SPU2 trace (`debug.spu2_trace`, `upp-cli spu2-trace --wav`).
 - 2026-11-28: launcher side: UPP_IRQ_AT_SWITCH (interrupts at switch points) in the runtime;
   the GPU renderer complete against the reference; SPU2 volume sweeps.
+- 2026-11-29: launcher side: players' package (0.1.0), port install from the launcher,
+  `upp-port.json` for port releases, player guide.
