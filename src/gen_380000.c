@@ -26,7 +26,6 @@ typedef unsigned long long u64;
 #ifndef SW2E_PC
 int func_00389B40();
 #endif
-int func_003DA1B0();
 
 #include "sw2e_draw.h"
 

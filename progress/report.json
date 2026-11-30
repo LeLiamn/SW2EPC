@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2134476
+    "non_matching": 2138476
   },
   "data": {
     "total": 2155890688,
@@ -428,14 +428,14 @@
         },
         {
           "name": "emp_zuroku_bushou.c",
-          "description": "Estimated range 0x392FD0-0x3958A8; 13 function(s) decompiled",
+          "description": "Estimated range 0x392FD0-0x3958A8; 14 function(s) decompiled",
           "code": {
-            "total": 10456,
+            "total": 10572,
             "matching": 64,
-            "non_matching": 9120
+            "non_matching": 10508
           },
           "decompiled_functions": {
-            "count": 13,
+            "count": 14,
             "matching": 1
           }
         },
@@ -807,27 +807,27 @@
         },
         {
           "name": "SeasonAnime.c",
-          "description": "Estimated range 0x3D70F0-0x3DEC78; 170 function(s) decompiled",
+          "description": "Estimated range 0x3D70F0-0x3DEC78; 171 function(s) decompiled",
           "code": {
             "total": 31624,
             "matching": 5712,
-            "non_matching": 18464
+            "non_matching": 19892
           },
           "decompiled_functions": {
-            "count": 170,
+            "count": 171,
             "matching": 93
           }
         },
         {
           "name": "BriefingCmnParts.c",
-          "description": "Estimated range 0x2C1EA8-0x2DE550; 229 function(s) decompiled",
+          "description": "Estimated range 0x2C1EA8-0x2DE550; 230 function(s) decompiled",
           "code": {
             "total": 116392,
             "matching": 2704,
-            "non_matching": 80548
+            "non_matching": 81732
           },
           "decompiled_functions": {
-            "count": 229,
+            "count": 230,
             "matching": 44
           }
         }
