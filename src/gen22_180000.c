@@ -2095,7 +2095,7 @@ void func_00218790(int param_1, int param_2)
   }
   else {
     puVar12 = (u8 *)PS2_PTR(((u32)PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_0040D88C))) & 0xefffffff));
-    puVar3 = (u32 *)PS2_PTR(func_001D7740(param_1));
+    puVar3 = (u32 *)func_001D7740(param_1);
     iVar11 = (*(u32 *)(g_0045D2C0 + 0x0));
     lVar4 = func_00190610(puVar3,0x8000);
     iVar10 = iVar5 * 0x240 + 0x5b4bc0;
@@ -3379,33 +3379,25 @@ void func_002A5ED0(void)
 
 /* MISSING ['0x795fc4', '0x795fc8', '0x795fcc'] */
 
-/* 0x002C24B0, 0xBC bytes. */
-void func_002C24B0(int param_1, u8 *param_2)
+/* 0x002C24B0, 0xBC bytes. Map object kind 11 draw handler: each part of object `o`'s kind
+ * (0x001FF140) drawn (0x001FD4B0, strength `f`) with its matrix from the object's swing
+ * record (0x0027E660 +10: blocks of 0x400 at 0x007957A0, one matrix of 0x40 per part,
+ * built by 0x002BB490). */
+void func_002C24B0(float f, u8 *o)
 {
-    u8 auStack_40[64];
-    u8 * iVar2;
-    int iVar5;
-    u16 * puVar3;
-    int uVar1;
-    u32 uVar4;
+    u8 m[64];
+    u8 *k = (u8 *)func_0027E660(o);
+    int t = (u32)*(u8 *)(k + 10) * 0x400 + 0x7957A0;
+    u8 *d = func_001FF140(*(u16 *)(o + 0x54));
+    u32 n = *(u16 *)(d + 4), i;
+    u16 *p = (u16 *)(d + 0x30);
 
-  
-  iVar2 = func_0027E660((unsigned char *)PS2_PTR(param_1));
-  iVar5 = (u32)*(u8 *)(iVar2 + 10) * 0x400 + 0x7957a0;
-  iVar2 = func_001FF140(*(u16 *)(param_2 + 0x54));
-  uVar1 = *(u16 *)(iVar2 + 4);
-  uVar4 = 0;
-  puVar3 = (u16 *)(iVar2 + 0x30);
-  if (uVar1 != 0) {
-    do {
-      func_002BB490(iVar5,auStack_40);
-      func_001FD4B0(param_1,PS2_ADDR(param_2),*puVar3,PS2_ADDR(auStack_40));
-      puVar3 = (u16 *)func_001FF230((u8 *)puVar3);
-      uVar4 = uVar4 + 1;
-      iVar5 = iVar5 + 0x40;
-    } while (uVar4 < uVar1);
-  }
-  return;
+    for (i = 0; i < n; i++) {
+        func_002BB490(t, m);
+        func_001FD4B0(f, PS2_ADDR(o), *p, PS2_ADDR(m));
+        p = (u16 *)func_001FF230((u8 *)p);
+        t += 0x40;
+    }
 }
 
 /* MISSING ['0x795790'] */

@@ -3555,7 +3555,7 @@ void func_0038F740(void)
 
   
   iVar1 = func_00390940();
-  piVar2 = (int *)PS2_PTR(func_0038F5C0());
+  piVar2 = (int *)func_0038F5C0();
   iVar4 = piVar2[*piVar2 + 7];
   if (iVar4 == 0x1d) {
     iVar4 = 0xf;

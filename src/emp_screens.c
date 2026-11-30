@@ -2129,6 +2129,57 @@ int func_003BF9D0(void)
     return g_0045D0C8 != 0xC;
 }
 
+/* 0x003BF9E0, 0x1D0 bytes. Draws a banner model part (`part`: +0 its packet, +4 its
+ * quadword count, +0xE its texture) with the current banner's cloth: the part's texture
+ * (0x001F48A0 on the scratchpad TEX0 list 0x760), its packet copied into the frame's packet
+ * after a cnt tag, then its vertex positions (count in the packet's +4, low 14 bits; at
+ * 0x20 + count x 12 bytes) taken from the cloth's points (record 0x007BC1E0 of the banner,
+ * rows of 0x140, two points per row, the column by the call count g_0045D808), z at most
+ * -10. */
+void func_003BF9E0(u8 *part)
+{
+    short tex = *(short *)(part + 0xE), qwc;
+    u8 *cloth = (u8 *)PS2_PTR(*(u32 *)g_007BC1E0[g_0045D0C8]), *pk;
+    u32 n = *(u32 *)((u8 *)PS2_PTR(*(u32 *)part) + 4) & 0x3FFF, i;
+    float *v;
+
+    if (*(int *)PS2_PTR(0x70000768) != tex) {
+        func_001F48A0((unsigned long long *)PS2_PTR(*(u32 *)PS2_PTR(0x70000760) + tex * 0x10));
+        *(int *)PS2_PTR(0x70000768) = tex;
+    }
+    pk = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x70000158));
+    qwc = *(short *)(part + 4);
+    ((u32 *)pk)[0] = (int)qwc | 0x10000000;
+    ((u32 *)pk)[1] = 0;
+    ((u32 *)pk)[2] = 0x11000000;
+    ((u32 *)pk)[3] = 0;
+    pk += 0x10;
+    func_00118AC0((u32 *)pk, (u8 *)PS2_PTR(*(u32 *)part), (int)*(short *)(part + 4) << 4);
+    v = (float *)(pk + (n * 3 + 8) * 4);
+    *(u32 *)PS2_PTR(0x70000158) = PS2_ADDR(pk + ((*(short *)(part + 4) << 4) & ~3));
+    for (i = 0; i < n; i++, v += 3) {
+        int col = g_0045D808 == 0 ? 1 : (g_0045D808 == 1 ? 2 : 0);
+        float *p = (float *)(cloth + (int)i / 2 * 0x140 + (col + 1 - (i & 1)) * 0x50);
+
+        v[0] = p[0];
+        v[1] = p[1];
+        v[2] = p[2] <= -10.0f ? p[2] : -10.0f;
+    }
+    g_0045D808++;
+}
+
+/* 0x003BFBC0, 0x64 bytes. Draws model part `part` (index `i`) as a banner cloth (0x003BF9E0)
+ * when a banner is on (0x003BF9D0) and the part is 4, 5 or 6; returns whether it did. */
+int func_003BFBC0(u8 *part, int i)
+{
+    if (func_003BF9D0() == 0)
+        return 0;
+    if (i != 4 && i != 5 && i != 6)
+        return 0;
+    func_003BF9E0(part);
+    return 1;
+}
+
 /* 0x0039F580, 0x8 bytes. Empty. */
 void func_0039F580(void)
 {

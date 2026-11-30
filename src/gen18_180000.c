@@ -364,7 +364,7 @@ void func_002DF670(u8 *param_1)
     iVar1 = (u8 *)PS2_PTR(*(int *)(param_1 + 0x10));
     uVar2 = *(u32 *)(param_1 + 0x14);
     func_002DCFA0();
-    func_001FD4B0(*(u32 *)(iVar1 + 0x40), uVar2, *((u16 *)PS2_PTR(*(ps2ptr *)(iVar1 + 0x94))), PS2_ADDR(iVar1 + 0x50));
+    func_001FD4B0(*(float *)(iVar1 + 0x40), uVar2, *((u16 *)PS2_PTR(*(ps2ptr *)(iVar1 + 0x94))), PS2_ADDR(iVar1 + 0x50));
 }
 
 /* 0x003820C0, 0x120 bytes. */

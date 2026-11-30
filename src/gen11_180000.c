@@ -199,7 +199,6 @@ int func_00174A40(float r, u8 *a, u8 *b);
 int func_001C6010();
 int func_001C66C0();
 int func_001EE570();
-int func_001FDD90();
 int func_001FE030();
 int func_00202000();
 int func_00202410();

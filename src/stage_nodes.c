@@ -523,3 +523,41 @@ float func_0020A060(u8 *u, float *pos)
     }
     return h;
 }
+
+/* 0x001FF450, 0x290 bytes. Map object kind 0 draw handler: each node of object `o`'s kind
+ * (0x001FF140, nodes from +0x30) whose model is loaded (0x00207CE0) drawn (0x001FD4B0,
+ * strength `f`): type 3 with the object's matrix, else with the node's matrix (0x001FF310)
+ * times the object's. Then, not hidden (+0x69 bit 0x10), its sound points (+0x5A, the kind's
+ * +2 of them) on (0x002AEE90: 1 when fading, else 2). */
+void func_001FF450(float f, u8 *o)
+{
+    u8 *d = func_001FF140(*(u16 *)(o + 0x54)), *n = d + 0x30;
+    u32 cnt = *(u16 *)(d + 4), i;
+
+    for (i = 0; i < cnt; i++) {
+        u32 id = *(u16 *)n;
+
+        if (func_00207CE0(id) != 0) {
+            if (*(int *)(n + 0xC) == 3) {
+                func_001FD4B0(f, PS2_ADDR(o), id, PS2_ADDR(o));
+            } else {
+                float m[4][4], r[4][4], *w = (float *)o;
+                int k, c;
+
+                func_001FF310(m, n);
+                for (k = 0; k < 4; k++)
+                    for (c = 0; c < 4; c++)
+                        r[k][c] = w[c] * m[k][0] + w[4 + c] * m[k][1] + w[8 + c] * m[k][2]
+                                + w[12 + c] * m[k][3];
+                func_001FD4B0(f, PS2_ADDR(o), id, PS2_ADDR(r));
+            }
+        }
+        n = func_001FF230(n);
+    }
+    if ((o[0x69] & 0x10) == 0 && o[0x5A] != 0xFF) {
+        int k = (o[0x69] & 0x20) == 0 ? 2 : 1;
+
+        for (i = 0; i < *(u16 *)(d + 2); i++)
+            func_002AEE90(f, o[0x5A] + i, k);
+    }
+}

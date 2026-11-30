@@ -46,12 +46,12 @@ extern int g_00412294;
 
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
 
-void func_002BC3B0(u8 *t, int a);
+void func_002BC3B0(float f, u8 *t, u8 *a);  /* (f12 passes through) */
 
 /* 0x002BDFF0, 0x24 bytes, matching. */
-void func_002BDFF0(int a)
+void func_002BDFF0(float f, u8 *a)
 {
-    func_002BC3B0(g_007994B0, a);
+    func_002BC3B0(f, g_007994B0, a);
 }
 
 /* 0x002BE020, 0x2C bytes, matching. */
@@ -76,9 +76,9 @@ int func_002BE080(u8 *u, int b)
 }
 
 /* 0x002BE0E0, 0x24 bytes, matching. */
-void func_002BE0E0(int a)
+void func_002BE0E0(float f, u8 *a)
 {
-    func_002BC3B0(g_00799480, a);
+    func_002BC3B0(f, g_00799480, a);
 }
 
 /* 0x002BE110, 0x2C bytes, matching. */
@@ -102,9 +102,9 @@ int func_002BE170(u8 *a, int b)
 }
 
 /* 0x002BE1D0, 0x24 bytes, matching. */
-void func_002BE1D0(int a)
+void func_002BE1D0(float f, u8 *a)
 {
-    func_002BC3B0(g_00799450, a);
+    func_002BC3B0(f, g_00799450, a);
 }
 
 /* 0x002BE200, 0x2C bytes, matching. */
@@ -128,9 +128,9 @@ int func_002BE260(u8 *a, int b)
 }
 
 /* 0x002BEEE0, 0x24 bytes, matching. */
-void func_002BEEE0(int a)
+void func_002BEEE0(float f, u8 *a)
 {
-    func_002BC3B0(g_007993E0, a);
+    func_002BC3B0(f, g_007993E0, a);
 }
 
 /* 0x002BEF10, 0x2C bytes, matching. */

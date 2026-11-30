@@ -1478,7 +1478,7 @@ void func_002A8030(int param_1)
 }
 
 /* 0x002AEE90, 0x1D4 bytes. */
-void func_002AEE90(int param_1, int param_2, int param_3)
+void func_002AEE90(float param_1, int param_2, int param_3)
 {
     int iVar1;
     int iVar2;
@@ -1503,7 +1503,7 @@ void func_002AEE90(int param_1, int param_2, int param_3)
             iVar2 = 0;
             *(u32 *)(g_0078E030 + iVar3) = param_3;
         }
-        *(u32 *)PS2_PTR((iVar2 * 4 + iVar3 + 0x78E010 + 0x28)) = param_1;
+        *(float *)PS2_PTR((iVar2 * 4 + iVar3 + 0x78E010 + 0x28)) = param_1;
         if (*(int *)(g_0078E02C + iVar3) != 0) {
             iVar2 = *(int *)(g_0078E028 + iVar3);
             if (*(int *)(g_0078E02C + iVar3) == 1) {

@@ -166,6 +166,7 @@ int func_00121068(int c) { return toupper(c); }           /* toupper */
 float func_00136D70(float a) { return tanf(a); }          /* tanf */
 float func_00136E00(float y, float x) { return atan2f(y, x); }   /* atan2f */
 float func_00136E18(float x, float y) { return fmodf(x, y); }    /* fmodf */
+float func_00136BB0(float x) { return floorf(x); }               /* floorf */
 
 /* ---- GCC's software doubles (the EE has no double unit), as the decompiled code calls them ---- */
 

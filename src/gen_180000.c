@@ -91,10 +91,6 @@ int func_001EE9C0();
 int func_001EF900();
 int func_001FC840();
 int func_001FCB10();
-int func_001FCCB0();
-int func_001FCF10();
-int func_001FD0B0();
-int func_001FDD90();
 int func_002181A0();
 int func_00218350();
 int func_00229E30();
@@ -2099,41 +2095,6 @@ void func_001FCC50(void)
     func_001FD5F0(1);
     func_001FCAE0();
     func_001FCB10();
-}
-
-/* 0x001FD4B0, 0x13C bytes. */
-void func_001FD4B0(int param_1, int param_2, int param_3, int param_4)
-{
-    int cVar2;
-    int iVar3;
-    int lVar4;
-    int uVar1;
-
-    uVar1 = *(u8 *)PS2_PTR((param_2 + 0x61));
-    cVar2 = *(char *)PS2_PTR((param_2 + 0x62));
-    iVar3 = g_7000088C * 0x750;
-    if ((*(u8 *)PS2_PTR((param_2 + 0x69)) & 0x20) == 0) {
-        lVar4 = PS2_ADDR(func_00207CE0(param_3));
-    }
-    else {
-        lVar4 = PS2_ADDR(func_00207D00(param_3));
-        if (lVar4 == 0) {
-            lVar4 = PS2_ADDR(func_00207CE0(param_3));
-        }
-    }
-    if (lVar4 != 0) {
-        if (*(int *)PS2_PTR((iVar3 + 0x732670)) == 0) {
-            if ((cVar2 == '\b') || ((*(u8 *)PS2_PTR(((int)lVar4 + 0x2F)) & 1) != 0)) {
-                func_001FCCB0(param_1, lVar4, param_4, uVar1);
-            }
-            else {
-                func_001FCF10(param_1, lVar4, param_4, uVar1, *(u8 *)PS2_PTR((param_2 + 99)), cVar2);
-            }
-        }
-        else {
-            func_001FD0B0(param_1, lVar4, param_4, uVar1, *(u8 *)PS2_PTR((param_2 + 99)), cVar2);
-        }
-    }
 }
 
 /* 0x001FE330, 0xA8 bytes. */

@@ -10,8 +10,8 @@ see [port.md](port.md), [upp_integration.md](upp_integration.md) and [launcher.m
 | Source files compiled | 172 of 172 |
 | Port files compiled | 11 of 11 |
 | Functions defined twice | 0 |
-| Functions called but not decompiled yet | 558 |
-| Other symbols from outside the sources | 57 (C library, port) |
+| Functions called but not decompiled yet | 552 |
+| Other symbols from outside the sources | 58 (C library, port) |
 | Link | ok: `build/pc/sw2epc.exe` |
 
 ## Missing functions by area
@@ -19,7 +19,7 @@ see [port.md](port.md), [upp_integration.md](upp_integration.md) and [launcher.m
 | Area | Functions |
 |---|---|
 | Sony libraries | 1 |
-| game code | 557 |
+| game code | 551 |
 
 Called from the most files:
 

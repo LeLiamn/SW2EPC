@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 210256,
-    "non_matching": 1918312
+    "non_matching": 1924200
   },
   "data": {
     "total": 2155890688,
@@ -415,14 +415,14 @@
         },
         {
           "name": "emp_zuroku.c",
-          "description": "Estimated range 0x3BCB78-0x3C84B8; 205 function(s) decompiled",
+          "description": "Estimated range 0x3BCB78-0x3C84B8; 207 function(s) decompiled",
           "code": {
             "total": 47424,
             "matching": 1840,
-            "non_matching": 38872
+            "non_matching": 39448
           },
           "decompiled_functions": {
-            "count": 205,
+            "count": 207,
             "matching": 31
           }
         },
@@ -524,14 +524,14 @@
         },
         {
           "name": "StgTexture.c",
-          "description": "Estimated range 0x1EF238-0x201B40; 168 function(s) decompiled",
+          "description": "Estimated range 0x1EF238-0x201B40; 176 function(s) decompiled",
           "code": {
             "total": 76040,
             "matching": 1520,
-            "non_matching": 43980
+            "non_matching": 49292
           },
           "decompiled_functions": {
-            "count": 168,
+            "count": 176,
             "matching": 20
           }
         },

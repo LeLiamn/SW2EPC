@@ -186,7 +186,7 @@ void func_003354D0(void)
         b = func_00313DB0(s[2], func_00327D50());
         if (b < 0)
             b = 0;
-        func_00383050((unsigned char *)PS2_PTR(func_0030D7D0()), 0x141, 0x34, 0, 1, a + b);
+        func_00383050((unsigned char *)func_0030D7D0(), 0x141, 0x34, 0, 1, a + b);
         if (REC_COUNT(r) < 2)
             func_001A7DC0((const char *)(g_0043C560), 0x80, 1);
         else

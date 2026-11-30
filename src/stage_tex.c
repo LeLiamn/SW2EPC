@@ -598,3 +598,389 @@ void func_001FBED0(void)
     } while (++*(int *)b < 10);
     *(int *)b = 0;
 }
+
+/* 0x001FE030, 0x2F4 bytes. Draws map object `i` (0x70-byte records at scratchpad 0x1D0) of
+ * layer `layer` when it is shown (0x001FDC50): kind value 3 (0x001FF100 kind 2) at full
+ * strength by 0x001FBE60; else by its kind 3 value v: none (0xFF) only when the bank shows
+ * bit 0x40, within the view range 0x00196D40(2); else only on a visible cell of the layer
+ * (x, z / 500), not nearer than (19 - v)^2 x range 1 (but v 10), within v^2 x range 1. Its
+ * strength 4 x (1 - d^2 / range) up to 1, with flag 0x20 (fading) when shown state 2 or in
+ * the outer half; its kind's handler (table 0x00412490 by +0x68). Returns 0 when the cell
+ * is hidden or the object too near. */
+int func_001FE030(u32 i, int layer)
+{
+    u8 *o = (u8 *)PS2_PTR(SP32(0x1D0) + i * 0x70);
+    float *p = (float *)(o + 0x40), *e = (float *)(g_0045D2C0 + 0x1C0), d2, r, s;
+    int shown = func_001FDC50(o);
+    u32 id, v;
+
+    if (shown == 0)
+        return 1;
+    id = *(u16 *)(o + 0x54);
+    if ((func_001FF100(id, 2) & 0xFF) == 3) {
+        o[0x69] &= 0xDF;
+        func_001FBE60(1.0f, PS2_ADDR(o));
+        return 1;
+    }
+    v = func_001FF100(id, 3) & 0xFF;
+    if (v == 0xFF) {
+        if ((*(u8 *)SPAD(0xB98 + SP32(0x88C)) & 0x40) == 0)
+            return 1;
+        d2 = (e[0] - p[0]) * (e[0] - p[0]) + (e[2] - p[2]) * (e[2] - p[2]);
+        r = func_00196D40(2);
+    } else {
+        if (func_001912E0(func_001912B0(layer), (int)(p[0] * 0.0019999999f),
+                          (int)(p[2] * 0.0019999999f)) == 0)
+            return 0;
+        d2 = (e[0] - p[0]) * (e[0] - p[0]) + (e[2] - p[2]) * (e[2] - p[2]);
+        r = func_00196D40(1);
+        if (v != 10) {
+            float n = (float)(int)(0x13 - v);
+
+            if (d2 < n * (r * n))
+                return 0;
+        }
+        r = r * (float)(int)(v * v);
+    }
+    if (!(d2 < r))
+        return 1;
+    s = (1.0f - d2 / r) * 4.0f;
+    s = s < 1.0f ? s : 1.0f;
+    if (shown == 2)
+        o[0x69] |= 0x20;
+    else if (!(4.0f * d2 <= r))
+        o[0x69] |= 0x20;
+    else
+        o[0x69] &= 0xDF;
+    ((void (*)(float, u8 *))PS2_FUNC(((u32 *)PS2_PTR(0x00412490))[o[0x68]]))(s, o);
+    return 1;
+}
+
+/* 0x001FDD90, 0x298 bytes. The same as 0x001FE030 without the cell test: kind 3 value 0 at
+ * full strength (range 0x00196D40(0)); none (0xFF) only when the bank shows bit 0x40 (range
+ * 2); else within v^2 x range 1; fading by 4 x (1 - d^2 / range) up to 1 for values below 10
+ * or with `fade`, else full strength. */
+void func_001FDD90(u32 i, int fade)
+{
+    u8 *o = (u8 *)PS2_PTR(SP32(0x1D0) + i * 0x70);
+    float *p = (float *)(o + 0x40), *e = (float *)(g_0045D2C0 + 0x1C0), d2, r, s;
+    int shown = func_001FDC50(o);
+    u32 id, v;
+
+    if (shown == 0)
+        return;
+    id = *(u16 *)(o + 0x54);
+    if ((func_001FF100(id, 2) & 0xFF) == 3) {
+        o[0x69] &= 0xDF;
+        func_001FBE60(1.0f, PS2_ADDR(o));
+        return;
+    }
+    v = func_001FF100(id, 3) & 0xFF;
+    if (v == 0) {
+        r = func_00196D40(0);
+        d2 = (e[0] - p[0]) * (e[0] - p[0]) + (e[2] - p[2]) * (e[2] - p[2]);
+        s = 1.0f;
+    } else {
+        if (v == 0xFF) {
+            if ((*(u8 *)SPAD(0xB98 + SP32(0x88C)) & 0x40) == 0)
+                return;
+            r = func_00196D40(2);
+        } else {
+            r = func_00196D40(1);
+            r = r * (float)(int)(v * v);
+        }
+        d2 = (e[0] - p[0]) * (e[0] - p[0]) + (e[2] - p[2]) * (e[2] - p[2]);
+        if (r <= d2)
+            return;
+        if (v < 10 || fade != 0) {
+            s = (1.0f - d2 / r) * 4.0f;
+            s = s < 1.0f ? s : 1.0f;
+        } else {
+            s = 1.0f;
+        }
+    }
+    if (shown == 2)
+        o[0x69] |= 0x20;
+    else if (r < d2 * 4.0f)
+        o[0x69] |= 0x20;
+    else
+        o[0x69] &= 0xDF;
+    ((void (*)(float, u8 *))PS2_FUNC(((u32 *)PS2_PTR(0x00412490))[o[0x68]]))(s, o);
+}
+
+/* ---- Map object models: lighting and VU1 packets (0x001FB9D0-0x001FD5EC, parts) ---- */
+
+float sqrtf(float x);
+void func_00143268(void *m, void *a, void *b, void *c);           /* sceVu0NormalLightMatrix? */
+void func_00143328(void *m, void *a, void *b, void *c, void *d);  /* sceVu0LightColorMatrix? */
+
+#ifdef SW2E_PC
+extern ps2ptr g_0045D460_a;              /* (small data) the light set */
+#define g_0045D460 ((u8 *)PS2_PTR(g_0045D460_a))
+#else
+extern u8 *g_0045D460;
+#endif
+
+#define LIGHT_ON(i) ((i) < 10 && *(u8 *)PS2_PTR(0x0073E020 + (i)) != 0)
+#define LIGHT_DIR(i) ((float *)PS2_PTR(0x00442D70 + (i) * 0x10))
+
+/* 0x001FB9D0, 0x14C bytes. Blends two lights: by how far apart the positions `a[0]`, `a[1]`
+ * are (w = 1 / d^4 up to 1; under 0.0001 the first ones as they are), the direction `dir`
+ * = b[0] w + b[1] (1 - w) (y at least 0.0001, normalized) and the colour `col` = a[0] w +
+ * a[1] (1 - w). */
+static void light_mix(float *dir, float *col, float *b[2], float *a[2])
+{
+    float d[3], q, w;
+    int i;
+
+    for (i = 0; i < 3; i++)
+        d[i] = a[1][i] - a[0][i];
+    q = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+    q = q * q;
+    if (!(0.0001f <= q)) {
+        for (i = 0; i < 4; i++)
+            dir[i] = b[0][i];
+        for (i = 0; i < 4; i++)
+            col[i] = a[0][i];
+        return;
+    }
+    w = 1.0f / q;
+    w = w < 1.0f ? w : 1.0f;
+    for (i = 0; i < 4; i++)
+        dir[i] = b[0][i] * w + b[1][i] * (1.0f - w);
+    if (!(0.0001f <= dir[1]))
+        dir[1] = 0.0001f;
+    q = 1.0f / sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    for (i = 0; i < 3; i++)
+        dir[i] = dir[i] * q;
+    dir[3] = 0.0f;
+    for (i = 0; i < 4; i++)
+        col[i] = a[0][i] * w + a[1][i] * (1.0f - w);
+}
+
+/* 0x001FBB20, 0x334 bytes. Puts a map object's lighting matrix into the packet `pk` (4
+ * quadwords; returns the address after): its light direction and colour from the stage
+ * lights `l1` / `l2` (0x002184D0 kind 2, on per the table 0x0073E020: each one turned on
+ * gets the direction of its side `side` (table 0x00442D70, the other side + 4), blended with
+ * the light set's +0x10 and the other light by 0x001FB9D0), the ambient the smaller of both
+ * kind 1 values; the normal light matrix x the colour matrix, then times the object's
+ * matrix `m` (rows 0-2; row 3 as it is). */
+u8 *func_001FBB20(u8 *pk, float *m, int l1, int l2, int side)
+{
+    float dir[4], col[4], d2[4], c2[4], amb[4], ln[4][4], lc[4][4], *b[2], *a[2];
+    float *base = (float *)(g_0045D460 + 0x10), *z = (float *)SPAD(0xC0), *r = (float *)pk;
+    float *k1, *k2;
+    int i, k;
+
+    if (LIGHT_ON(l1)) {
+        a[0] = (float *)PS2_PTR(func_002184D0(2, l1));
+        b[0] = LIGHT_DIR(side);
+        a[1] = (float *)PS2_PTR(func_002184D0(2, l2));
+        b[1] = base;
+        light_mix(dir, col, b, a);
+        if (LIGHT_ON(l2)) {
+            a[0] = (float *)PS2_PTR(func_002184D0(2, l2));
+            b[0] = LIGHT_DIR((side + 4) & 7);
+            a[1] = (float *)PS2_PTR(func_002184D0(2, l1));
+            b[1] = base;
+            light_mix(d2, c2, b, a);
+            b[0] = dir;
+            b[1] = d2;
+            a[0] = col;
+            a[1] = c2;
+            light_mix(dir, col, b, a);
+        }
+    } else if (LIGHT_ON(l2)) {
+        a[0] = (float *)PS2_PTR(func_002184D0(2, l2));
+        b[0] = LIGHT_DIR((side + 4) & 7);
+        a[1] = (float *)PS2_PTR(func_002184D0(2, l1));
+        b[1] = base;
+        light_mix(dir, col, b, a);
+    } else {
+        for (i = 0; i < 4; i++)
+            dir[i] = base[i];
+        k1 = (float *)PS2_PTR(func_002184D0(2, l1));
+        for (i = 0; i < 4; i++)
+            col[i] = k1[i];
+    }
+    k1 = (float *)PS2_PTR(func_002184D0(1, l1));
+    k2 = (float *)PS2_PTR(func_002184D0(1, l2));
+    for (i = 0; i < 4; i++)
+        amb[i] = k1[i] < k2[i] ? k1[i] : k2[i];
+    func_00143268(ln, dir, z, z);
+    func_00143328(lc, col, z, z, amb);
+    for (k = 0; k < 4; k++) {
+        float t[4];
+
+        for (i = 0; i < 4; i++)
+            t[i] = lc[0][i] * ln[k][0] + lc[1][i] * ln[k][1] + lc[2][i] * ln[k][2] + lc[3][i] * ln[k][3];
+        for (i = 0; i < 4; i++)
+            ln[k][i] = t[i];
+    }
+    for (k = 0; k < 3; k++)
+        for (i = 0; i < 4; i++)
+            r[k * 4 + i] = ln[0][i] * m[k * 4] + ln[1][i] * m[k * 4 + 1] + ln[2][i] * m[k * 4 + 2]
+                         + ln[3][i] * m[k * 4 + 3];
+    for (i = 0; i < 4; i++)
+        r[12 + i] = ln[3][i];
+    return pk + 0x40;
+}
+
+/* Puts the ref tags of model `md`'s parts (+0x38 count, +0x3C list of 16 bytes: address,
+ * quadword count, +0xE texture), each after switching the texture; with `banners`, the
+ * banner parts are drawn by 0x003BFBC0 instead. */
+static void model_parts(u8 *md, int banners)
+{
+    u8 *p = (u8 *)PS2_PTR(*(u32 *)(md + 0x3C));
+    u32 i;
+
+    for (i = 0; i < *(u32 *)(md + 0x38); i++, p += 0x10) {
+        short tex;
+
+        if (banners && func_003BFBC0(p, i) != 0)
+            continue;
+        tex = *(short *)(p + 0xE);
+        if (*(int *)SPAD(0x768) != tex) {
+            func_001F48A0((unsigned long long *)PS2_PTR(SP32(0x760) + tex * 0x10));
+            *(int *)SPAD(0x768) = tex;
+        }
+        pk_q((int)*(short *)(p + 4) | 0x30000000, *(u32 *)p, 0x11000000, 0);
+    }
+}
+
+/* The common head of a map object model: 9 quadwords to VU1 address 0xB, the scratchpad
+ * colour 0x30 times `f`, the matrix `m`. */
+static void model_head(float f, float *m)
+{
+    float c[4], *s = (float *)SPAD(0x30);
+    int i;
+
+    pk_q(0x10000009, 0, 0x11000000, 0x6C09000B);
+    for (i = 0; i < 4; i++)
+        c[i] = s[i] * f;
+    pk_qw(c, 1);
+    pk_qw(m, 4);
+}
+
+/* 0x001FCCB0, 0x25C bytes. Draws a map object model `md` with matrix `m`, strength `f`: its
+ * lighting matrix `light` of the bank (0x00196C50 when the model's +0x2F bit 0, else the
+ * rows of 0x00196C80 times `m`), then its parts (banners drawn as cloth). */
+void func_001FCCB0(float f, u8 *md, float *m, u32 light)
+{
+    int k, i;
+
+    model_head(f, m);
+    if ((md[0x2F] & 1) != 0) {
+        pk_qw(func_00196C50() + (light & 0xFF) * 0x40, 4);
+    } else {
+        float *l = (float *)(func_00196C80() + (light & 0xFF) * 0x40), r[4][4];
+
+        for (k = 0; k < 3; k++)
+            for (i = 0; i < 4; i++)
+                r[k][i] = l[i] * m[k * 4] + l[4 + i] * m[k * 4 + 1] + l[8 + i] * m[k * 4 + 2]
+                        + l[12 + i] * m[k * 4 + 3];
+        for (i = 0; i < 4; i++)
+            r[3][i] = l[12 + i];
+        pk_qw(r, 4);
+    }
+    model_parts(md, 1);
+}
+
+/* 0x001FCF10, 0x194 bytes. The same with the object's own lighting from two stage lights
+ * (0x001FBB20) and no banners. */
+void func_001FCF10(float f, u8 *md, float *m, int l1, int l2, int side)
+{
+    model_head(f, m);
+    SP32(0x158) = PS2_ADDR(func_001FBB20(PKB(), m, l1, l2, side));
+    model_parts(md, 0);
+}
+
+float func_00136E18(float x, float y);   /* fmodf */
+float func_00136BB0(float x);            /* floorf */
+float vu0_cos(float a);                  /* VU0 micro subroutine 0x10 */
+float vu0_sin(float a);                  /* VU0 micro subroutine 0x00 */
+
+/* 0x001FD0B0, 0x3F8 bytes. Draws a map object model `md` in its draw pass (+0x2E, only when
+ * it is the bank's current pass): the colour quadword holds the pass's texture scroll (pass 1
+ * a circle of radius 0.05 at 1.8 radians a second, pass 9 none, else v by the time x the
+ * pass's speed (table 0x00429930, doubled in event scenes with settings bit 0x100000), its
+ * fraction) and the strength `f`; then the matrix `m`, the lighting (as 0x001FCCB0, or from
+ * the stage lights by 0x001FBB20 when `side` is not 8) and its parts. */
+void func_001FD0B0(float f, u8 *md, float *m, u32 light, u32 l2, int side)
+{
+    float c[4];
+    int k, i;
+
+    if (md[0x2E] != *(u32 *)PS2_PTR(0x00732670 + SP32(0x88C) * 0x750))
+        return;
+    if (md[0x2E] == 1) {
+        float a = func_00136E18(1.8f * *(float *)SPAD(0x870), 6.2831855f) - 3.1415927f;
+
+        c[0] = 0.05f * vu0_cos(a);
+        c[1] = 0.05f * vu0_sin(a);
+        c[2] = 0.0f;
+        c[3] = f;
+    } else if (md[0x2E] == 9) {
+        c[3] = f;
+        c[0] = 0.0f;
+        c[1] = 0.0f;
+        c[2] = 0.0f;
+    } else {
+        float v = ((float *)PS2_PTR(0x00429930))[md[0x2E]] * *(float *)SPAD(0x870);
+
+        if ((*(u32 *)(g_00669D60 + 0x200) & 0x100000) != 0 && *(u8 *)PS2_PTR(0x0073C7A4) != 0)
+            v = v * 2.0f;
+        c[0] = 0.0f;
+        c[1] = v - func_00136BB0(v);
+        c[2] = 0.0f;
+        c[3] = f;
+    }
+    pk_q(0x10000009, 0, 0x11000000, 0x6C09000B);
+    pk_qw(c, 1);
+    pk_qw(m, 4);
+    if ((md[0x2F] & 1) != 0) {
+        pk_qw(func_00196C50() + (light & 0xFF) * 0x40, 4);
+    } else if (side != 8) {
+        SP32(0x158) = PS2_ADDR(func_001FBB20(PKB(), m, light & 0xFF, l2 & 0xFF, side));
+    } else {
+        float *l = (float *)(func_00196C80() + (light & 0xFF) * 0x40), r[4][4];
+
+        for (k = 0; k < 3; k++)
+            for (i = 0; i < 4; i++)
+                r[k][i] = l[i] * m[k * 4] + l[4 + i] * m[k * 4 + 1] + l[8 + i] * m[k * 4 + 2]
+                        + l[12 + i] * m[k * 4 + 3];
+        for (i = 0; i < 4; i++)
+            r[3][i] = l[12 + i];
+        pk_qw(r, 4);
+    }
+    model_parts(md, 1);
+}
+
+/* 0x001FD4B0, 0x13C bytes. Draws model `id` (0x00207CE0; the fading variant 0x00207D00 when
+ * object `o` fades, +0x69 bit 0x20) of map object `o` with matrix `m`, strength `f`: outside
+ * the draw passes plainly (0x001FCCB0, kind 8 or models with +0x2F bit 0) or lit by the stage
+ * lights (0x001FCF10); in a pass by 0x001FD0B0. Light +0x61, second light +0x63, side +0x62. */
+void func_001FD4B0(float f, u32 o, u32 id, u32 m)
+{
+    u8 *ob = (u8 *)PS2_PTR(o), *md;
+    u32 light = ob[0x61];
+    signed char side = (signed char)ob[0x62];
+
+    if ((ob[0x69] & 0x20) == 0) {
+        md = func_00207CE0(id);
+    } else {
+        md = func_00207D00(id);
+        if (md == 0)
+            md = func_00207CE0(id);
+    }
+    if (md == 0)
+        return;
+    if (*(int *)PS2_PTR(0x00732670 + SP32(0x88C) * 0x750) == 0) {
+        if (side == 8 || (md[0x2F] & 1) != 0)
+            func_001FCCB0(f, md, (float *)PS2_PTR(m), light);
+        else
+            func_001FCF10(f, md, (float *)PS2_PTR(m), light, ob[0x63], side);
+    } else {
+        func_001FD0B0(f, md, (float *)PS2_PTR(m), light, ob[0x63], side);
+    }
+}
