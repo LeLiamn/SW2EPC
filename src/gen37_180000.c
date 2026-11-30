@@ -536,7 +536,6 @@ void func_0022F450(int param_1, int param_2);
 void func_0022F4B0(int param_1, int param_2);
 void func_0022F730(int param_1);
 int func_00237800(int param_1);
-int func_00237D00(u8 *param_1);
 void func_00239E60(u8 *param_1);
 void func_002456C0(int param_1, int param_2, int param_3);
 int func_002456F0(u8 *param_1, int param_2, u32 *param_3, int param_4);
@@ -635,7 +634,6 @@ int func_002DF700(int param_1, int param_2);
 int func_002DF770(float param_1, u8 *param_2);
 void func_002E05C0(int param_1, int param_2, int param_3);
 void func_002E6070(int param_1, int param_2, int param_3, int param_4);
-int func_002ECA70(void);
 void func_002EF390(int param_1, int param_2, int param_3, int param_4);
 void func_002EFA70(u8 *param_1, u32 *param_2);
 void func_002F0490(int param_1);
@@ -659,7 +657,6 @@ void func_003B4F50(int param_1, int p1, int p2, int p3, int p4, int p5);
 void func_003B69A0(void);
 int func_003B9770(int param_1);
 void func_003BC150(void);
-void func_003BCDD0(void);
 void func_003D4080(int param_1, int param_2, int param_3, int param_4, int param_5, int p5, int p6);
 void func_003D47A0(int param_1, int param_2, int param_3, int param_4);
 void func_003D54C0(void);
@@ -870,7 +867,7 @@ void func_002937E0(int param_1, u32 *param_2)
     } while (iVar13 < (int)(u32)*(u8 *)(param_2 + 0x6e));
   }
   iVar13 = 0;
-  if (*(char *)PS2_PTR(((int)param_2 + 0x1b9)) != '\0') {
+  if (*(char *)(((u8 *)param_2 + 0x1b9)) != '\0') {
     puVar12 = auStack_320;
     puVar15 = param_2;
     do {
@@ -897,7 +894,7 @@ void func_002937E0(int param_1, u32 *param_2)
       puVar12[0xf] = puVar15[0x33];
       puVar15 = puVar15 + 4;
       puVar12 = puVar12 + 0x10;
-    } while (iVar13 < (int)(u32)*(u8 *)PS2_PTR(((int)param_2 + 0x1b9)));
+    } while (iVar13 < (int)(u32)*(u8 *)(((u8 *)param_2 + 0x1b9)));
   }
   iVar13 = 0;
   if (*(char *)(param_2 + 0x6e) != '\0') {
@@ -924,7 +921,7 @@ void func_002937E0(int param_1, u32 *param_2)
     } while (iVar13 < (int)(u32)*(u8 *)(param_2 + 0x6e));
   }
   iVar13 = 0;
-  if (*(char *)PS2_PTR(((int)param_2 + 0x1b9)) != '\0') {
+  if (*(char *)(((u8 *)param_2 + 0x1b9)) != '\0') {
     puVar12 = auStack_320;
     puVar15 = param_2;
     do {
@@ -946,7 +943,7 @@ void func_002937E0(int param_1, u32 *param_2)
       iVar13 = iVar13 + 1;
       puVar15 = puVar15 + 1;
       puVar12 = puVar12 + 0x10;
-    } while (iVar13 < (int)(u32)*(u8 *)PS2_PTR(((int)param_2 + 0x1b9)));
+    } while (iVar13 < (int)(u32)*(u8 *)(((u8 *)param_2 + 0x1b9)));
   }
   uVar9 = uStack_324;
   uVar8 = uStack_328;

@@ -29,6 +29,9 @@ void func_0019FD50(unsigned int, void *);
 #ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_002ABFD0   /* the original callers here see it this way */
 #endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_002AC330   /* the original callers here see it this way */
+#endif
 #define SW2E_FILE_SCENE_SHOP_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -365,7 +368,11 @@ void func_00375F90(void);
 #ifndef SW2E_PC
 void func_002ABFD0(u32 layout, void *data, int keeper);
 #endif
+#ifndef SW2E_PC
 void func_002AC330(u32 a, u32 b, int mode, void *slots, void *states, u8 slot, u8 c);
+#elif !defined(SW2E_HAVE_002AC330)
+void func_002AC330();
+#endif
 void func_002AD0B0(u32 a, int b, u32 c, void *d, u8 e, u8 f, u8 g);
 void func_002AC7F0(u32 a, u32 b, u32 c, void *d, u8 e, u8 f);
 void func_002ACC30(u32 a, u32 b, u32 c, u8 d, void *e, int f);
