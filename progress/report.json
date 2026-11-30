@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 210256,
-    "non_matching": 1924200
+    "non_matching": 1939656
   },
   "data": {
     "total": 2155890688,
@@ -111,14 +111,14 @@
         },
         {
           "name": "StateConfig.c",
-          "description": "Estimated range 0x1E10A0-0x1E6D78; 48 function(s) decompiled",
+          "description": "Estimated range 0x1E10A0-0x1E6D78; 52 function(s) decompiled",
           "code": {
-            "total": 23768,
+            "total": 24596,
             "matching": 6544,
-            "non_matching": 15172
+            "non_matching": 18052
           },
           "decompiled_functions": {
-            "count": 48,
+            "count": 52,
             "matching": 25
           }
         },
@@ -189,14 +189,14 @@
         },
         {
           "name": "SceneTitle.c",
-          "description": "Estimated range 0x268448-0x27BF40; 131 function(s) decompiled",
+          "description": "Estimated range 0x268448-0x27BF40; 133 function(s) decompiled",
           "code": {
             "total": 80632,
             "matching": 608,
-            "non_matching": 38996
+            "non_matching": 39796
           },
           "decompiled_functions": {
-            "count": 131,
+            "count": 133,
             "matching": 11
           }
         },
@@ -602,14 +602,14 @@
         },
         {
           "name": "RelayCamera.c",
-          "description": "Estimated range 0x2DE550-0x2EBBF8; 54 function(s) decompiled",
+          "description": "Estimated range 0x2DE550-0x2EBBF8; 61 function(s) decompiled",
           "code": {
             "total": 54952,
             "matching": 96,
-            "non_matching": 13788
+            "non_matching": 16204
           },
           "decompiled_functions": {
-            "count": 54,
+            "count": 61,
             "matching": 1
           }
         },
@@ -628,14 +628,14 @@
         },
         {
           "name": "effect.c",
-          "description": "Estimated range 0x1C3080-0x1CDFC8; 104 function(s) decompiled",
+          "description": "Estimated range 0x1C3080-0x1CDFC8; 110 function(s) decompiled",
           "code": {
             "total": 44872,
             "matching": 4000,
-            "non_matching": 20232
+            "non_matching": 23936
           },
           "decompiled_functions": {
-            "count": 104,
+            "count": 110,
             "matching": 32
           }
         }
@@ -672,14 +672,14 @@
         },
         {
           "name": "HorseModel.c",
-          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 159 function(s) decompiled",
+          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 160 function(s) decompiled",
           "code": {
             "total": 95952,
             "matching": 2496,
-            "non_matching": 34180
+            "non_matching": 35624
           },
           "decompiled_functions": {
-            "count": 159,
+            "count": 160,
             "matching": 42
           }
         },
@@ -742,14 +742,14 @@
         },
         {
           "name": "ev_message.c",
-          "description": "Estimated range 0x1DA818-0x1E10A0; 67 function(s) decompiled",
+          "description": "Estimated range 0x1DA818-0x1E10A0; 75 function(s) decompiled",
           "code": {
             "total": 26760,
             "matching": 1072,
-            "non_matching": 18480
+            "non_matching": 22692
           },
           "decompiled_functions": {
-            "count": 67,
+            "count": 75,
             "matching": 17
           }
         },

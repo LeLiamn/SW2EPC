@@ -82,7 +82,6 @@ int func_001929D0();
 int func_001ACA70();
 int func_001BB7F0();
 int func_001C5E20();
-int func_001E0B40();
 int func_001EBFC0();
 int func_001EC530();
 int func_001ED580();

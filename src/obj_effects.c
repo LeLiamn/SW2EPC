@@ -325,3 +325,112 @@ void func_002AF340(int cam, float *c)
     }
     SP_PKT_SET(pk);
 }
+
+void vu0_rotate(float out[4][4], float in[4][4], float angle);   /* stand-in for VU0 micro 0x70 */
+int func_001CC6C0(u32 f, const float *pos);
+extern u64 g_0040C600;                   /* the effects' TEX0 */
+
+/* Puts the quadword (a, b, c, d) at `p`; returns the address after. */
+static u32 *oe_q(u32 *p, u32 a, u32 b, u32 c, u32 d)
+{
+    p[0] = a;
+    p[1] = b;
+    p[2] = c;
+    p[3] = d;
+    return p + 4;
+}
+
+/* Copies quadword `s` to `p`; returns the address after. */
+static u32 *oe_qw(u32 *p, const u32 *s)
+{
+    p[0] = s[0];
+    p[1] = s[1];
+    p[2] = s[2];
+    p[3] = s[3];
+    return p + 4;
+}
+
+/* 0x002AF470, 0x5A4 bytes. Draws the shown effect slots for view `v` (when any is shown,
+ * g_0045D588 / g_0045D584): the microcode and camera block (0x002AE090), GS set-up (the effects'
+ * texture, fixed alpha 0x80, no depth writes), then each slot with a model (+0x50 four parts of
+ * 0x140, or +0x54 five of 0x1A0) whose point (+0x40) is inside the camera's clip box (+0x180):
+ * its fog (0x001CC6C0) and strength (its request's view fade +0x28 times the depth fade
+ * `fd[0]` x (`fd[3]` - z), within 0..1), its matrix block (+0, 5 quadwords), then its parts
+ * (+0x54: with the vectors `b`, up 0x00424D00, `a`, each part turned by 72 degrees about the
+ * point, 3000 below and 500 behind it). */
+void func_002AF470(int v, u8 *a, u8 *b, u8 *d)
+{
+    u32 *p = SP_PKT;
+    float *fd = (float *)d;
+    u32 i, k;
+
+    if (g_0045D588 == 0 && g_0045D584 == 0) {
+        SP_PKT_SET(p);
+        return;
+    }
+    p = func_002AE090(p);
+    p = oe_q(p, 0x10000005, 0, 0x13000000, 0x51000005);
+    ((u64 *)p)[0] = 0x1000000000008004ULL;
+    ((u64 *)p)[1] = 0xE;
+    ((u64 *)p)[2] = g_0040C600;
+    ((u64 *)p)[3] = 6;
+    ((u64 *)p)[4] = 0x8000000048ULL;
+    ((u64 *)p)[5] = 0x42;
+    ((u64 *)p)[6] = (u32)func_00100FE0() | 0x13A000000ULL;
+    ((u64 *)p)[7] = 0x4E;
+    ((u64 *)p)[8] = 0x5000D;
+    ((u64 *)p)[9] = 0x47;
+    p += 20;
+    for (i = 0; i < 0x40; i++) {
+        u8 *s = SLOT(i);
+        float *m = (float *)(g_0045D2C0 + 0x180), *pos = (float *)(s + 0x40), c[4], f, fade;
+        int out;
+        u32 fog;
+
+        fade = *(float *)(REQ(*(u16 *)(s + 0x5C)) + 0x28 + v * 4);
+        if (*(u32 *)(s + 0x50) == 0 && *(u32 *)(s + 0x54) == 0)
+            continue;
+        for (k = 0; k < 4; k++)
+            c[k] = m[k] * pos[0] + m[4 + k] * pos[1] + m[8 + k] * pos[2] + m[12 + k] * pos[3];
+        out = c[0] < -c[3] || !(c[0] <= c[3]) || c[1] < -c[3] || !(c[1] <= c[3])
+              || c[2] < -c[3] || !(c[2] <= c[3]);
+        if (out)
+            continue;
+        f = fd[0] * (fd[3] - c[2]);
+        f = f < 1.0f ? f : 1.0f;
+        f = f > 0.0f ? f : 0.0f;
+        fade = fade * f;
+        fog = func_001CC6C0(0, pos);
+        p = oe_q(p, 0x10000001, 0, 0x11000000, 0x6C010008);
+        p[0] = fog;
+        p[1] = fog | 0x8000;
+        p[2] = 0;
+        *(float *)(p + 3) = fade;
+        p += 4;
+        p = oe_q(p, 0x30000005, PS2_ADDR(s), 0, 0);
+        if (*(u32 *)(s + 0x50) != 0) {
+            for (k = 0; k < 4; k++) {
+                p = oe_q(p, 0x30000014, *(u32 *)(s + 0x50) + k * 0x140, 0, 0);
+                p = func_002AE150(p);
+            }
+        } else {
+            p = oe_q(p, 0x10000003, 0, 0x11000000, 0x6C030013);
+            p = oe_qw(p, (u32 *)b);
+            p = oe_qw(p, (u32 *)PS2_PTR(0x00424D00));
+            p = oe_qw(p, (u32 *)a);
+            for (k = 0; k < 5; k++) {
+                float r[4][4], o[4] = { 0.0f, -3000.0f, -500.0f, 0.0f }, w[4];
+                int j;
+
+                vu0_rotate(r, (float (*)[4])PS2_PTR(0x70000000), (float)(int)k * 72.0f * 3.1415927f / 180.0f);
+                for (j = 0; j < 4; j++)
+                    w[j] = r[0][j] * o[0] + r[1][j] * o[1] + r[2][j] * o[2] + r[3][j] * o[3] + pos[j];
+                p = oe_q(p, 0x10000001, 0, 0x11000000, 0x6C010016);
+                p = oe_qw(p, (u32 *)w);
+                p = oe_q(p, 0x3000001A, *(u32 *)(s + 0x54) + k * 0x1A0, 0, 0);
+                p = func_002AE150(p);
+            }
+        }
+    }
+    SP_PKT_SET(p);
+}

@@ -807,3 +807,179 @@ void func_002E88F0(void)
         g_0045D650[p] = 0;
     }
 }
+
+/* ---- The particles drawn (0x002E8ED0-0x002E983C) ---- */
+
+extern unsigned long long g_0040C5A0;    /* the particles' TEX0 */
+#ifdef SW2E_PC
+extern ps2ptr g_0045D2C0_a;              /* (small data) the camera */
+#define FP_CAM ((u8 *)PS2_PTR(g_0045D2C0_a))
+#else
+extern u8 *g_0045D2C0;
+#define FP_CAM g_0045D2C0
+#endif
+#define FP_PACKET (*(u32 *)PS2_PTR(0x70000158))      /* (scratchpad) the frame's packet */
+#define FP_PLAYER (*(u32 *)PS2_PTR(0x70000150))      /* (scratchpad) the player drawn */
+
+/* Puts the quadword (a, b, c, d) into the frame's packet. */
+static void fp_q(u32 a, u32 b, u32 c, u32 d)
+{
+    u32 *w = (u32 *)PS2_PTR(FP_PACKET);
+
+    w[0] = a;
+    w[1] = b;
+    w[2] = c;
+    w[3] = d;
+    FP_PACKET = PS2_ADDR(w + 4);
+}
+
+/* Puts `n` quadwords from `src` into the frame's packet. */
+static void fp_qw(const void *src, int n)
+{
+    u32 *w = (u32 *)PS2_PTR(FP_PACKET);
+    int i;
+
+    for (i = 0; i < n * 4; i++)
+        w[i] = ((const u32 *)src)[i];
+    FP_PACKET = PS2_ADDR(w + n * 4);
+}
+
+/* 0x002E8ED0, 0xA0 bytes. Copies view `v`'s particles' second points (+0x10, w from +0x34) into
+ * their packets of the player drawn. */
+void func_002E8ED0(int v)
+{
+    u8 *d = (u8 *)PS2_PTR(g_0045D660[v] + FP_PLAYER * 0x1680);
+    u8 *s = (u8 *)PS2_PTR(g_0045D658[v]);
+    int i;
+
+    for (i = 0; i < 0x78; i++, s += 0x40, d += 0x30) {
+        u32 *o = (u32 *)(d + 0x10), *p = (u32 *)(s + 0x10);
+
+        o[0] = p[0];
+        o[1] = p[1];
+        o[2] = p[2];
+
+        o[3] = *(u32 *)(s + 0x34);
+    }
+}
+
+/* 0x002E8F70, 0x48 bytes. A DMA call to the particles' VU1 microcode chain 0x003FF920. */
+void func_002E8F70(void)
+{
+    fp_q(0x50000000, 0x003FF920, 0x13000000, 0);
+}
+
+/* 0x002E8FC0, 0x130 bytes. The particles' VU1 constants (10 quadwords to address 0): the
+ * tables 0x00413DA0 and 0x00413DE0 (4 quadwords each), the colour 0x80 x 4, their GIF tag. */
+void func_002E8FC0(void)
+{
+    u32 *w;
+
+    fp_q(0x1000000A, 0, 0x13000000, 0x6C0A0000);
+    fp_qw(PS2_PTR(0x00413DA0), 4);
+    fp_qw(PS2_PTR(0x00413DE0), 4);
+    fp_q(0x80, 0x80, 0x80, 0x80);
+    w = (u32 *)PS2_PTR(FP_PACKET);
+    *(unsigned long long *)w = 0x302E400000008004ULL;
+    *(unsigned long long *)(w + 2) = 0x412;
+    FP_PACKET = PS2_ADDR(w + 4);
+}
+
+/* 0x002E90F0, 0xC4 bytes. Three matrices to VU1 address 0xB. */
+void func_002E90F0(const float *a, const float *b, const float *c)
+{
+    fp_q(0x1000000C, 0, 0x13000000, 0x6C0C000B);
+    fp_qw(a, 4);
+    fp_qw(b, 4);
+    fp_qw(c, 4);
+}
+
+/* 0x002E91C0, 0x60 bytes. One quadword to VU1 address 0xA. */
+void func_002E91C0(const u32 *p)
+{
+    fp_q(0x10000001, 0, 0x13000000, 0x6C01000A);
+    fp_qw(p, 1);
+}
+
+/* 0x002E9220, 0x2C8 bytes. The 120 particle packets of the player drawn (in `pk`, 0x30 bytes
+ * each) as DMA ref tags. */
+void func_002E9220(u32 unused, u32 pk)
+{
+    int i;
+
+    (void)unused;
+    for (i = 0; i < 0x78; i++)
+        fp_q(0x30000003, pk + FP_PLAYER * 0x1680 + i * 0x30, 0, 0);
+}
+
+/* Puts the 64-bit pair (value, register) into the frame's packet. */
+static void fp_ad(unsigned long long v, unsigned long long r)
+{
+    unsigned long long *w = (unsigned long long *)PS2_PTR(FP_PACKET);
+
+    w[0] = v;
+    w[1] = r;
+    FP_PACKET = PS2_ADDR(w + 2);
+}
+
+/* `v` scaled to length 1 (w 0). */
+static void fp_unit(float *o, const float *v)
+{
+    float q = 1.0f / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+
+    o[0] = v[0] * q;
+    o[1] = v[1] * q;
+    o[2] = v[2] * q;
+    o[3] = 0.0f;
+}
+
+/* 0x002E94F0, 0x350 bytes. Draws view `v`'s particles: GS set-up (no depth writes, the
+ * particles' texture, alpha 0x48), their points, the microcode, the constants, the view's basis
+ * (x across, y up, z along the camera's look from +0x1C0 to +0x1D0, up 0x00424D00) and the
+ * camera's matrices +0x100 / +0x140, then 6 passes (offsets 0x00413E20) over the 120 packets;
+ * then the GS back (depth writes, alpha 0x44). */
+void func_002E94F0(int v)
+{
+    float m[4][4], f[4], x[4], y[4], *up = (float *)PS2_PTR(0x00424D00);
+    u8 *cam;
+    int i;
+
+    fp_q(0x10000005, 0, 0x13000000, 0x50000005);
+    fp_ad(0x1000000000008004ULL, 0xE);
+    fp_ad((u32)func_00100FE0() | 0x13A000000ULL, 0x4E);
+    fp_ad(g_0040C5A0, 6);
+    fp_ad(0x48, 0x42);
+    fp_ad(0x5000B, 0x47);
+    func_002E8ED0(v);
+    cam = FP_CAM;
+    for (i = 0; i < 4; i++)
+        f[i] = ((float *)(cam + 0x1D0))[i] - ((float *)(cam + 0x1C0))[i];
+    x[0] = f[1] * up[2] - up[1] * f[2];
+    x[1] = f[2] * up[0] - up[2] * f[0];
+    x[2] = f[0] * up[1] - up[0] * f[1];
+    x[3] = 0.0f;
+    y[0] = x[1] * f[2] - f[1] * x[2];
+    y[1] = x[2] * f[0] - f[2] * x[0];
+    y[2] = x[0] * f[1] - f[0] * x[1];
+    y[3] = 0.0f;
+    fp_unit(m[0], x);
+    fp_unit(m[1], y);
+    fp_unit(m[2], f);
+    m[3][0] = 0.0f;
+    m[3][1] = 0.0f;
+    m[3][2] = 0.0f;
+    m[3][3] = 1.0f;
+    func_002E8F70();
+    func_002E8FC0();
+    cam = FP_CAM;
+    func_002E90F0(m[0], (float *)(cam + 0x100), (float *)(cam + 0x140));
+    for (i = 0; i < 6; i++) {
+        func_002E91C0((u32 *)PS2_PTR(0x00413E20 + i * 0x10));
+        func_002E9220(g_0045D658[v], g_0045D660[v]);
+    }
+    fp_q(0x10000004, 0, 0x13000000, 0x50000004);
+    fp_ad(0x1000000000008003ULL, 0xE);
+    fp_ad((u32)func_00100FE0() | 0x3A000000ULL, 0x4E);
+    fp_ad(0x44, 0x42);
+    fp_ad(0x5000B, 0x47);
+}

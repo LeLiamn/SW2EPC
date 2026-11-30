@@ -239,15 +239,16 @@ u32 *func_001CC7C0(u32 *p, u8 *q)
     return p + 4;
 }
 
-/* 0x001CC810, 0x70 bytes. */
-u32 *func_001CC810(u32 a, u32 *p, u32 c)
+/* 0x001CC810, 0x70 bytes. Closes a VU1 batch: its block count, strength `f` and fog `c`,
+ * then a kick (MSCNT). */
+u32 *func_001CC810(float f, u32 *p, u32 c)
 {
     p[0] = 0x10000001;
     p[1] = 0;
     p[2] = 0x11000000;
     p[3] = 0x6C010018;
     p[4] = SP_COUNT;
-    p[5] = a;
+    *(float *)(p + 5) = f;
     p[6] = 0;
     p[7] = c;
     SP_COUNT = 0;
@@ -1546,4 +1547,325 @@ void func_001CCFA0(u8 *u)
         *(u32 *)(w + 0x80) |= 4;
     if ((GAME_FLAGS & 0x4000000) == 0 && w[0x79] != 0 && (*(u32 *)(w + 0x84) & 0x1000) == 0)
         u[0x185] = func_002051A0(o);
+}
+
+float sqrtf(float x);
+
+/* `v` scaled to length 1 into `o` (w 0). */
+static void dl_unit(float *o, const float *v)
+{
+    float q = 1.0f / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+
+    o[0] = v[0] * q;
+    o[1] = v[1] * q;
+    o[2] = v[2] * q;
+    o[3] = 0.0f;
+}
+
+/* a x b into o (w 0). */
+static void dl_cross(float *o, const float *a, const float *b)
+{
+    o[0] = a[1] * b[2] - b[1] * a[2];
+    o[1] = a[2] * b[0] - b[2] * a[0];
+    o[2] = a[0] * b[1] - b[0] * a[1];
+    o[3] = 0.0f;
+}
+
+/* 0x001C9070, 0x1E4 bytes. The camera's billboard axes for the draw lists (0x00408500..):
+ * the look f (+0x1C0 to +0x1D0) against the up 0x00408540: +0x50 f, +0x30 f x up, +0x00
+ * (f x up) x f, +0x20 up x f, +0x10 (up x f) x f, all of length 1; then 0x00200360 on the
+ * table 0x006D35D0. */
+void func_001C9070(void)
+{
+    float *t = (float *)PS2_PTR(0x00408500), *up = t + 0x10, f[4], a[4], b[4], c[4], d[4];
+    int i;
+
+    for (i = 0; i < 4; i++)
+        f[i] = ((float *)(g_0045D2C0 + 0x1D0))[i] - ((float *)(g_0045D2C0 + 0x1C0))[i];
+    dl_cross(a, f, up);
+    dl_cross(b, a, f);
+    dl_cross(c, up, f);
+    dl_cross(d, c, f);
+    dl_unit(t + 0x14, f);
+    dl_unit(t + 0xC, a);
+    dl_unit(t + 8, c);
+    dl_unit(t, b);
+    dl_unit(t + 4, d);
+    func_00200360((float *)PS2_PTR(0x006D35D0));
+}
+
+/* 0x001CC6C0, 0xF8 bytes. The fog value (x 16) of point `pos` for objects of flags `f`: 0xFF0
+ * (flag 0x80000), 0xB00 (flag 0x1000000), else by 0x001BE7C0 from its depth in the camera
+ * (matrix +0; flag 0x4000000: the depth beyond 4000 before the divide by w is skipped) and the
+ * camera's fog +0x23C. */
+int func_001CC6C0(u32 f, const float *pos)
+{
+    float *m = (float *)g_0045D2C0, p[4], z;
+    int i;
+
+    if ((f & 0x80000) != 0)
+        return 0xFF0;
+    if ((f & 0x1000000) != 0)
+        return 0xB00;
+    for (i = 0; i < 4; i++)
+        p[i] = m[i] * pos[0] + m[4 + i] * pos[1] + m[8 + i] * pos[2] + m[12 + i] * pos[3];
+    if ((f & 0x4000000) == 0) {
+        z = p[2] * (1.0f / p[3]);
+    } else {
+        z = p[2] - 4000.0f;
+        if (!(0.0f <= z))
+            z = 0.0f;
+    }
+    return (int)func_001BE7C0(z, *(float *)(g_0045D2C0 + 0x23C)) << 4;
+}
+
+/* ---- One object drawn (0x001CA520-0x001CAF4C, 0x001CBFB0) ---- */
+
+float cosf(float x);
+float sinf(float x);
+u32 *func_001CAC90(float f, u32 *p, u8 *o, u32 fog);
+
+/* A turn of matrix `m`'s rows about the Z axis (VU0 micro subroutine 0x80, assumed). */
+static void dl_rot_z(float *m, float a)
+{
+    float c = cosf(a), s = sinf(a);
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        float x = m[i * 4], y = m[i * 4 + 1];
+
+        m[i * 4] = x * c - y * s;
+        m[i * 4 + 1] = x * s + y * c;
+    }
+}
+
+/* 0x001CA520, 0xF4 bytes. Turns object matrix `m` (4 rows) to face the camera (billboard,
+ * axes 0x00408530 / 0x00408510 / 0x00408550, the scratchpad matrix's position), turned about
+ * its z by the angle +8 of `a` (none: kept as it is); its position row kept. */
+void func_001CA520(float *m, u8 *a)
+{
+    float r[16], b[16], keep[4];
+    float *t = (float *)PS2_PTR(0x00408500), *s = (float *)PS2_PTR(0x70000000);
+    int i, k;
+
+    if (a == 0)
+        return;
+    for (i = 0; i < 4; i++)
+        keep[i] = m[12 + i];
+    for (i = 0; i < 16; i++)
+        r[i] = s[i];
+    dl_rot_z(r, *(float *)(a + 8));
+    for (i = 0; i < 4; i++) {
+        b[i] = t[0xC + i];
+        b[4 + i] = t[4 + i];
+        b[8 + i] = t[0x14 + i];
+        b[12 + i] = s[12 + i];
+    }
+    for (k = 0; k < 4; k++)
+        for (i = 0; i < 4; i++)
+            m[k * 4 + i] = b[i] * r[k * 4] + b[4 + i] * r[k * 4 + 1] + b[8 + i] * r[k * 4 + 2]
+                         + b[12 + i] * r[k * 4 + 3];
+    for (i = 0; i < 4; i++)
+        m[12 + i] = keep[i];
+}
+
+/* 0x001CBFB0, 0x270 bytes. A texture upload into the packet `p` (returns the address after):
+ * the image of TIM2 file `file` (0x00106F10) to GS page `dbp`, format `psm`, at (x, y), size
+ * w x h (its buffer width 0x001069C0, its quadwords 0x001CB880), then its 16 x 16 CLUT to 0x1420. */
+u32 *func_001CBFB0(u32 *p, u8 *file, int dbp, int psm, int x, int y, int w, int h)
+{
+    u8 *t = func_00106F10(file), *img = t + *(u16 *)(t + 0xC);
+    u32 clut = PS2_ADDR(img + *(u32 *)(t + 8));
+    int bw = func_001069C0(psm, w);
+    u32 q = (u32)func_001CB880(psm, w, h);
+
+    p[0] = 0x10000006;
+    p[1] = 0;
+    p[2] = 0;
+    p[3] = 0x51000006;
+    *(u64 *)(p + 4) = 0x1000000000000004ULL;
+    *(u64 *)(p + 6) = 0xE;
+    *(u64 *)(p + 8) = (u64)(long long)psm << 56 | (u64)(long long)dbp << 32 | (u64)(long long)bw << 48;
+    *(u64 *)(p + 10) = 0x50;
+    *(u64 *)(p + 12) = (u64)(long long)x << 32 | (u64)(long long)y << 48;
+    *(u64 *)(p + 14) = 0x51;
+    *(u64 *)(p + 16) = (u64)(u32)w | (u64)(long long)h << 32;
+    *(u64 *)(p + 18) = 0x52;
+    *(u64 *)(p + 20) = 0;
+    *(u64 *)(p + 22) = 0x53;
+    *(u64 *)(p + 24) = q | 0x800000000008000ULL;
+    *(u64 *)(p + 26) = 0;
+    p[28] = q | 0x30000000;
+    p[29] = PS2_ADDR(img);
+    p[30] = 0;
+    p[31] = q | 0x51000000;
+    p[32] = 0x10000006;
+    p[33] = 0;
+    p[34] = 0;
+    p[35] = 0x51000006;
+    *(u64 *)(p + 36) = 0x1000000000000004ULL;
+    *(u64 *)(p + 38) = 0xE;
+    *(u64 *)(p + 40) = 0x10142000000000ULL;
+    *(u64 *)(p + 42) = 0x50;
+    *(u64 *)(p + 44) = 0;
+    *(u64 *)(p + 46) = 0x51;
+    *(u64 *)(p + 48) = 0x1000000010ULL;
+    *(u64 *)(p + 50) = 0x52;
+    *(u64 *)(p + 52) = 0;
+    *(u64 *)(p + 54) = 0x53;
+    *(u64 *)(p + 56) = 0x800000000008040ULL;
+    *(u64 *)(p + 58) = 0;
+    p[60] = 0x30000040;
+    p[61] = clut;
+    p[62] = 0;
+    p[63] = 0x51000040;
+    return p + 64;
+}
+
+/* 0x001CAC90, 0x2B0 bytes. Object `o`'s meshes (+0x18, next +0x264) at strength `f`, fog
+ * `fog`: each mesh's texture (+0x27C) uploaded first when it is a loaded kind (0x00426070 not
+ * 0x11: TIM2 file 0x0072C82C, GS page 0x00426230) with a texture flush; meshes with +0x2AC bit 0
+ * only close a batch, others their texture and flags (+0x270, 0x001CCD20) and VU1 block
+ * (0x001CC7C0, the player's 0x130 one); a batch is closed (0x001CC810) when the next mesh
+ * differs (texture, light bits 0x3FF0000, fog bit 0x10), at the last one, or at 0x17 blocks. */
+u32 *func_001CAC90(float f, u32 *p, u8 *o, u32 fog)
+{
+    u8 *m;
+
+    for (m = PS2_LOADP(u8 *, (o + 0x18)); m != 0; m = NEXT(m, 0x264)) {
+        u32 fl = *(u32 *)(m + 0x270);
+        u8 *n = NEXT(m, 0x264);
+        int brk;
+        u8 b;
+
+        if ((u32)SP_COUNT < 0x17) {
+            if (n == 0)
+                brk = 1;
+            else
+                brk = *(int *)(m + 0x27C) != *(int *)(n + 0x27C)
+                      || (fl & 0x3FF0000) != (*(u32 *)(n + 0x270) & 0x3FF0000)
+                      || (fl & 0x10) != (*(u32 *)(n + 0x270) & 0x10);
+        } else {
+            brk = 1;
+        }
+        b = g_00426070[*(int *)(m + 0x27C)];
+        if (b != 0x11) {
+            u8 *t = 0;
+
+            if (b > 0xC && b < 0x11)
+                t = g_0072C82C[b];
+            p = func_001CBFB0(p, t, TEX_SIZE(b, 0x11) << 5, 0x13, 0, 0, func_00106F20(t), func_00106F40(t));
+            p[0] = 0x10000002;
+            p[1] = 0;
+            p[2] = 0x13000000;
+            p[3] = 0x51000002;
+            *(u64 *)(p + 4) = 0x1000000000008001ULL;
+            *(u64 *)(p + 6) = 0xE;
+            *(u64 *)(p + 8) = 0;
+            *(u64 *)(p + 10) = 0x3F;
+            p += 12;
+        }
+        if ((m[0x2AC] & 1) != 0) {
+            if (brk && SP_COUNT != 0)
+                p = func_001CC810(f, p, fog);
+        } else {
+            p = func_001CCD20(p, *(int *)(m + 0x27C), fl);
+            p = func_001CC7C0(p, m + SP_BUF * 0x130);
+            if (brk)
+                p = func_001CC810(f, p, fog);
+        }
+    }
+    return p;
+}
+
+/* 0x001CA720, 0x568 bytes. Object `o` into the packet `p` (returns the address after; `a` its
+ * billboard turn for list 7, 0x001CA520): shown unless its point (+0x90 of the player's 0x50
+ * block) is outside the camera's clip box (flag +0x34 bit 5 draws it anyway) or it is hidden
+ * for the list's side (bit 6 side 1, bit 7 side 0; +0x38 bit 1 drawn); drawn when +0x38 has
+ * neither bit 2 / 3 nor 4 (bit 0 set): its strength (+0x2C, by the depth fade 0x006D35D0 for
+ * +0x38 bit 5), its fog (0x001CC6C0), its matrix block (or the fixed one 0x00425EF0 / F00 /
+ * F10 for +0x34 bits 2 / 3 / 4 with its point), its meshes (0x001CAC90); with +0x34 bits 18
+ * and 4 also 4 copies 500 apart (x and z) of the scratchpad matrix. */
+u32 *func_001CA720(u32 *p, u8 *o, int a)
+{
+    u32 f = *(u32 *)(o + 0x34), g;
+    u8 *blk = o + SP_BUF * 0x50;
+    float *m = (float *)(g_0045D2C0 + 0x180), *pos = (float *)(blk + 0x90), c[4], fade;
+    int out, i, k;
+    u32 fog;
+
+    for (k = 0; k < 4; k++)
+        c[k] = m[k] * pos[0] + m[4 + k] * pos[1] + m[8 + k] * pos[2] + m[12 + k] * pos[3];
+    out = c[0] < -c[3] || !(c[0] <= c[3]) || c[1] < -c[3] || !(c[1] <= c[3])
+          || c[2] < -c[3] || !(c[2] <= c[3]);
+    out = out && (f & 0x20) == 0;
+    if (((f & 0x40) != 0 && g_0045D378 == 1) || ((f & 0x80) != 0 && g_0045D378 == 0)) {
+        FL38(o) &= ~2u;
+    } else {
+        FL38(o) |= 2;
+        if (SP_LIST == 7)
+            func_001CA520((float *)(blk + 0x60), (u8 *)PS2_PTR(a));
+    }
+    g = FL38(o);
+    if (out || (g & 0xC) != 0 || (g & 2) == 0)
+        return p;
+    FL38(o) = g | 1;
+    if ((g & 0x10) != 0)
+        return p;
+    if ((g & 0x20) == 0) {
+        fade = *(float *)(o + 0x2C);
+    } else {
+        float *d = (float *)PS2_PTR(0x006D35D0);
+
+        fade = d[0] * (d[3] - c[2]);
+        fade = fade < 1.0f ? fade : 1.0f;
+        fade = (fade > 0.0f ? fade : 0.0f) * *(float *)(o + 0x2C);
+    }
+    fog = func_001CC6C0(f, pos);
+    if ((f & 0x1C) == 0) {
+        p[0] = 0x30000005;
+        p[1] = PS2_ADDR(blk + 0x50);
+        p[2] = 0;
+        p[3] = 0;
+        p[4] = 0x30000001;
+        p[5] = 0x700000C0;
+        p[6] = 0x11000000;
+        p[7] = 0x6C010017;
+    } else {
+        p[0] = 0x30000001;
+        p[1] = (f & 4) != 0 ? 0x00425EF0 : (f & 8) != 0 ? 0x00425F00 : 0x00425F10;
+        p[2] = 0x11000000;
+        p[3] = 0x6C010017;
+        p[4] = 0x30000001;
+        p[5] = PS2_ADDR(pos);
+        p[6] = 0x11000000;
+        p[7] = 0x6C010016;
+    }
+    SP_COUNT = 0;
+    p = func_001CAC90(fade, p + 8, o, fog);
+    if ((f & 0x40000) != 0 && (f & 0x10) != 0) {
+        float *s = (float *)PS2_PTR(0x70000000);
+
+        for (k = 0; k < 4; k++) {
+            float r[16];
+
+            p[0] = 0x10000004;
+            p[1] = 0;
+            p[2] = 0x11000000;
+            p[3] = 0x6C040013;
+            for (i = 0; i < 16; i++)
+                r[i] = s[i];
+            r[12] = k == 0 || k == 2 ? s[12] + 500.0f : s[12] - 500.0f;
+            r[14] = k == 0 || k == 3 ? s[14] + 500.0f : s[14] - 500.0f;
+            for (i = 0; i < 16; i++)
+                ((float *)p)[4 + i] = r[i];
+            p[20] = 0x30000001;
+            p[21] = 0x700000C0;
+            p[22] = 0x11000000;
+            p[23] = 0x6C010017;
+            SP_COUNT = 0;
+            p = func_001CAC90(fade, p + 24, o, fog);
+        }
+    }
+    return p;
 }

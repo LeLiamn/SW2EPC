@@ -124,7 +124,6 @@ int func_002E6E40();
 int func_002E74E0();
 void func_002E7570(float k);
 int func_002E7FC0();
-int func_002E94F0();
 int func_002EFA70();
 int func_002EFC80();
 int func_00383240();
@@ -2633,7 +2632,7 @@ void func_002E5E10(int param_1, int param_2)
 
     iVar1 = g_0045CFB4 * 4;
     if (((g_00413960 + 0x2))[iVar1] != 1) {
-        func_002E94F0();
+        func_002E94F0(param_1);
     }
     if (((g_00413960 + 0x1))[iVar1] != 2) {
         func_002E7FC0(param_1);

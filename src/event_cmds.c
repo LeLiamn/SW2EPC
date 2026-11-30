@@ -1092,3 +1092,140 @@ void func_001DF330(u8 *e)
     if (hit != 0)
         func_001DF1C0((u32 *)e, i, PS2_ADDR(hit + 4));
 }
+
+/* ---- Event commands: lights, shadow colour, actor offsets ---- */
+
+extern u8 *g_0045D3F0[2];                /* (small data) the players' point light records */
+float sqrtf(float x);
+
+/* 0x001DE470, 0x260 bytes. Event command: the player's point light (0x30 bytes): its colour
+ * id (+0x10), position (+0 x / y / z, in the event's frame: turned by its angle +0x2C, moved
+ * by its origin +0x30), its strength at most (+0x1C) and step (+0x18), reach (+0x20), scale
+ * (+0x24); its strength now (+0x14) back to 0. */
+void func_001DE470(u32 *e)
+{
+    u8 *p = (u8 *)e, *l = g_0045D3F0[g_0045D3E0];
+    float m[4][4], v[4];
+    u16 c;
+    int r, k;
+
+    ARG(p, &c);
+    *(u32 *)(l + 0x10) = c;
+    ARG(p, l);
+    ARG(p, l + 4);
+    ARG(p, l + 8);
+    ARG(p, l + 0x1C);
+    ARG(p, l + 0x18);
+    ARG(p, l + 0x20);
+    ARG(p, l + 0x24);
+    *(float *)(l + 0x14) = 0.0f;
+    for (r = 0; r < 4; r++)
+        for (k = 0; k < 4; k++)
+            m[r][k] = r == k ? 1.0f : 0.0f;
+    vu0_rot_y(m, ((float *)e)[0xB]);
+    for (k = 0; k < 4; k++)
+        v[k] = ((float *)l)[0] * m[0][k] + ((float *)l)[1] * m[1][k] + ((float *)l)[2] * m[2][k]
+               + ((float *)l)[3] * m[3][k];
+    for (k = 0; k < 4; k++)
+        ((float *)l)[k] = v[k] + ((float *)e)[0xC + k];
+}
+
+/* 0x001DE6D0, 0xE0 bytes. Event command: the shadow colour (4 bytes, 0x0045D3EC). */
+void func_001DE6D0(u32 *e)
+{
+    u8 *p = (u8 *)e, *c = (u8 *)PS2_PTR(0x0045D3EC);
+
+    ARG(p, c);
+    ARG(p, c + 1);
+    ARG(p, c + 2);
+    ARG(p, c + 3);
+}
+
+/* 0x001DE7B0, 0xFC bytes. Event command: the event light's direction (0x00730DD0: x, y, z),
+ * made of length 1. */
+void func_001DE7B0(u32 *e)
+{
+    u8 *p = (u8 *)e;
+    float *d = (float *)PS2_PTR(0x00730DD0), q;
+    int k;
+
+    ARG(p, d);
+    ARG(p, d + 1);
+    ARG(p, d + 2);
+    q = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    for (k = 0; k < 4; k++)
+        d[k] = d[k] * q;
+}
+
+/* 0x001DFD30, 0x140 bytes. Event command: moves actor `i` up or down by `y`. */
+void func_001DFD30(u32 *e)
+{
+    u8 *p = (u8 *)e;
+    float v[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+    u16 i;
+
+    ARG(p, &i);
+    ARG(p, &v[1]);
+    if ((int)i < (int)EV_LIST(0x34) && *(u32 *)EV_AT(0, i, 4) != 0) {
+        float *m = (float *)((u8 *)PS2_PTR(*(u32 *)EV_AT(0, i, 4)) + 0x1D0);
+        int k;
+
+        for (k = 0; k < 4; k++)
+            m[k] = m[k] + v[k];
+    }
+}
+
+/* 0x00272460, 0x1B0 bytes. Event command: sound `k` (its id in the table 0x00410B70) played
+ * at a point (x, y, z in the event's frame: turned by its angle +0x2C, moved by its origin
+ * +0x30) in a free sound slot (0x00272160; none: skipped). */
+void func_00272460(u32 *e)
+{
+    u8 *p = (u8 *)e, *r = func_00272160();
+    float m[4][4], v[4], *s;
+    u16 k;
+    int i, c;
+
+    if (r == 0)
+        return;
+    s = (float *)r;
+    ARG(p, &k);
+    ARG(p, r);
+    ARG(p, r + 4);
+    ARG(p, r + 8);
+    for (i = 0; i < 4; i++)
+        for (c = 0; c < 4; c++)
+            m[i][c] = i == c ? 1.0f : 0.0f;
+    vu0_rot_y(m, ((float *)e)[0xB]);
+    for (c = 0; c < 4; c++)
+        v[c] = s[0] * m[0][c] + s[1] * m[1][c] + s[2] * m[2][c] + s[3] * m[3][c];
+    for (c = 0; c < 4; c++)
+        s[c] = v[c] + ((float *)e)[0xC + c];
+    func_002721F0(r, *(u16 *)PS2_PTR(0x00410B70 + k * 4));
+}
+
+/* 0x00272610, 0x164 bytes. Event command: sound `k` played at node `n` of actor `a`
+ * (0x001E17E0, 0x0014F810) in a free sound slot. */
+void func_00272610(u32 *e)
+{
+    u8 *p = (u8 *)e, *r = func_00272160(), n;
+    u16 a, k;
+    int act;
+
+    if (r == 0)
+        return;
+    ARG(p, &a);
+    ARG(p, &k);
+    ARG(p, &n);
+    act = func_001E17E0(a);
+    if (act != 0) {
+        float *m = (float *)func_0014F810((u8 *)PS2_PTR(act), n), *s = (float *)r, w;
+        int c;
+
+        for (c = 0; c < 4; c++)
+            s[c] = m[12 + c];
+        w = 1.0f / s[3];
+        for (c = 0; c < 4; c++)
+            s[c] = s[c] * w;
+        func_002721F0(r, *(u16 *)PS2_PTR(0x00410B70 + k * 4));
+    }
+}

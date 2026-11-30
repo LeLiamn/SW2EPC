@@ -1171,3 +1171,368 @@ void func_001D7470(float dt, u32 *e)
             pt[c] = ((float *)(cam + 0x1C0))[c];
     }
 }
+
+/* ---- The event scene's actors drawn (0x001DD540, 0x001E08C0-0x001E2FFC, parts) ---- */
+
+void func_00143268(void *m, void *a, void *b, void *c);           /* sceVu0NormalLightMatrix? */
+void func_00143328(void *m, void *a, void *b, void *c, void *d);  /* sceVu0LightColorMatrix? */
+u8 *func_0014F810(u8 *m, u8 k);
+
+#ifdef SW2E_PC
+extern ps2ptr g_0045D300_a;                   /* the model slots' records (0xA0 each) */
+#define g_0045D300 ((u8 *)PS2_PTR(g_0045D300_a))
+#else
+extern u8 *g_0045D300;
+#endif
+
+#define EV_PACKET (*(u32 *)PS2_PTR(0x70000158))
+#define EV_LIGHT_DIR ((float *)PS2_PTR(0x00730DD0))   /* the event scene's light direction */
+#define EV_SHADOW ((u8 *)PS2_PTR(0x0045D3EC))         /* (small data) the shadow colour */
+
+/* A ground probe (0x001F2BF0): the ground under `pos`. */
+typedef struct {
+    SW2E_PFIELD(float *) pos;
+    u32 pad[3];
+    float ground;            /* +0x10 the ground height */
+    u32 pad2[2];
+    u8 area;                 /* +0x1C */
+    u8 light;                /* +0x1D the stage light there */
+    u8 pad3[0x12];
+    float normal[4];         /* +0x30 the ground's normal */
+} EvProbe;
+
+/* Puts the quadword (a, b, c, d) into the frame's packet. */
+static void ev_pk(u32 a, u32 b, u32 c, u32 d)
+{
+    u32 *w = (u32 *)PS2_PTR(EV_PACKET);
+
+    w[0] = a;
+    w[1] = b;
+    w[2] = c;
+    w[3] = d;
+    EV_PACKET = PS2_ADDR(w + 4);
+}
+
+/* Puts the 64-bit pair (lo, hi) into the frame's packet. */
+static void ev_pk64(unsigned long long lo, unsigned long long hi)
+{
+    unsigned long long *w = (unsigned long long *)PS2_PTR(EV_PACKET);
+
+    w[0] = lo;
+    w[1] = hi;
+    EV_PACKET = PS2_ADDR(w + 2);
+}
+
+/* 0x001DD540, 0x2EC bytes. Sets model `m`'s lighting matrices for the frame (+0x40 normal
+ * light matrix, +0x80 colour matrix, in the player's 0xD0 slot): the event light 0x00730DD0
+ * (colour: stage light `light` kind 5), straight up (black), and the player's point light
+ * (g_0045D3F0: +0 its position, +0x10 its colour 0x00279FF0, +0x14 / +0x1C its strength now /
+ * at most, +0x20 its reach, +0x24 its scale) from `pos` when given and lit: its strength by the
+ * distance, its colour at most 255; the ambient stage light `light` kind 4. */
+void func_001DD540(u8 *m, float *pos, u8 light)
+{
+    u8 *l = g_0045D3F0[g_0045D3E0];
+    float d0[4], c0[4], d1[4], c1[4], d2[4], c2[4], amb[4];
+    float *src;
+    int i;
+
+    for (i = 0; i < 4; i++)
+        d0[i] = EV_LIGHT_DIR[i];
+    src = (float *)PS2_PTR(func_002184D0(5, light));
+    for (i = 0; i < 4; i++)
+        c0[i] = src[i];
+    d1[0] = 0.0f;
+    d1[1] = 1.0f;
+    d1[2] = 0.0f;
+    d1[3] = 0.0f;
+    c1[0] = 0.0f;
+    c1[1] = 0.0f;
+    c1[2] = 0.0f;
+    c1[3] = 1.0f;
+    if (pos == 0 || !(*(float *)(l + 0x14) < *(float *)(l + 0x1C))) {
+        d2[0] = 0.0f;
+        d2[1] = 1.0f;
+        d2[2] = 0.0f;
+        d2[3] = 0.0f;
+        c2[0] = 0.0f;
+        c2[1] = 0.0f;
+        c2[2] = 0.0f;
+        c2[3] = 1.0f;
+    } else {
+        float len, f, s, *col;
+
+        for (i = 0; i < 4; i++)
+            d2[i] = pos[i] - ((float *)l)[i];
+        len = sqrtf(d2[0] * d2[0] + d2[1] * d2[1] + d2[2] * d2[2]);
+        for (i = 0; i < 3; i++)
+            d2[i] = d2[i] * (1.0f / len);
+        d2[3] = 0.0f;
+        f = 1.0f - len / *(float *)(l + 0x20);
+        if (!(0.0f <= f))
+            f = 0.0f;
+        s = f * ((*(float *)(l + 0x1C) - *(float *)(l + 0x14)) / *(float *)(l + 0x1C))
+            * *(float *)(l + 0x24);
+        col = (float *)func_00279FF0(*(int *)(l + 0x10));
+        for (i = 0; i < 4; i++)
+            c2[i] = col[i] * s;
+        for (i = 0; i < 3; i++)
+            c2[i] = c2[i] <= 255.0f ? c2[i] : 255.0f;
+    }
+    src = (float *)PS2_PTR(func_002184D0(4, light));
+    for (i = 0; i < 4; i++)
+        amb[i] = src[i];
+    m += *(u32 *)PS2_PTR(0x70000150) * 0xD0;
+    func_00143268(m + 0x40, d0, d1, d2);
+    func_00143328(m + 0x80, c0, c1, c2, amb);
+}
+
+/* 0x001E08C0, 0x280 bytes. The GS set-up before the event actors: alpha blending 0x4A with
+ * the alpha test, a black sprite of alpha 0x80 over the screen's alpha only (frame alpha
+ * reset for the shadows), then alpha blending 0x44 and the depth test. */
+void func_001E08C0(void)
+{
+    u32 *w;
+
+    ev_pk(0x10000003, 0, 0x13000000, 0x51000003);
+    ev_pk64(0x1000000000008002ULL, 0xE);
+    ev_pk64(0x800000004AULL, 0x42);
+    ev_pk64(0x31801, 0x47);
+    ev_pk(0x10000004, 0, 0x13000000, 0x51000004);
+    ev_pk64(0x3027400000008001ULL, 0x441);
+    w = (u32 *)PS2_PTR(EV_PACKET);
+    w[0] = 0;
+    w[1] = 0;
+    w[2] = 0;
+    w[3] = 0x80;
+    w[4] = 0x7000;
+    w[5] = 0x7900;
+    w[6] = 0;
+    w[7] = 0;
+    w[8] = 0x9000;
+    w[9] = 0x8700;
+    w[10] = 0;
+    w[11] = 0;
+    EV_PACKET = PS2_ADDR(w + 12);
+    ev_pk(0x10000003, 0, 0x13000000, 0x51000003);
+    ev_pk64(0x1000000000008002ULL, 0xE);
+    ev_pk64(0x8000000044ULL, 0x42);
+    ev_pk64(0x5000D, 0x47);
+}
+
+/* The sub-actors of entry `i` (+0x1C its set, +0x28 the sets' tables: per entry a count and a
+ * list of 0x10-byte records: +0 the object, +0xC whether it is a model actor, +0xF bit 1 drawn). */
+static u32 *ev_subs(u32 i)
+{
+    return (u32 *)((u8 *)PS2_PTR(EVW(0x28 + *EVA(0x1C, i, 1) * 4)) + i * 8);
+}
+
+/* Sub-actor `k` of entry `i` when there and drawn, else 0. */
+static u8 *ev_sub(u32 i, u32 k)
+{
+    u32 *t = ev_subs(i);
+    u8 *e;
+
+    if (!ev_has_actor(i) || k >= t[0])
+        return 0;
+    e = (u8 *)PS2_PTR(t[1]) + k * 0x10;
+    if (*(u32 *)e == 0 || (e[0xF] & 2) == 0)
+        return 0;
+    return e;
+}
+
+/* 0x001E0B40, 0x314 bytes. Puts entry `i`'s drawn sub-actors in the frame at alpha `alpha`
+ * (models 0x0014F0E0, others +0x164 then 0x0014F970); a kind 5 entry of the first set also
+ * gets its nodes 0x15 / 0x14 matrices given to 0x001706A0. */
+void func_001E0B40(int i, int alpha)
+{
+    u32 k;
+
+    i &= 0xFFFF;
+    for (k = 0; k < ev_subs(i)[0]; k = (k + 1) & 0xFFFF) {
+        u8 *e = ev_sub(i, k), *o, *a;
+
+        if (e == 0)
+            continue;
+        o = (u8 *)PS2_PTR(*(u32 *)e);
+        if (e[0xC] == 0) {
+            o[0x164] = (u8)alpha;
+            func_0014F970(o);
+        } else {
+            func_0014F0E0(o, alpha);
+        }
+        a = (u8 *)PS2_PTR(*(u32 *)EVA(0, i, 4));
+        if (*(short *)EVA(0x18, i, 2) == 5 && *EVA(0x1C, i, 1) == 0)
+            func_001706A0(0, (float *)func_0014F810(a, 0x15), (float *)func_0014F810(a, 0x14));
+    }
+}
+
+/* 0x001E0E60, 0x270 bytes. Lights entry `i`'s drawn model sub-actors (0x001DD540, no point
+ * light) with stage light `light`. */
+void func_001E0E60(int i, int light)
+{
+    u32 k;
+
+    i &= 0xFFFF;
+    for (k = 0; k < ev_subs(i)[0]; k = (k + 1) & 0xFFFF) {
+        u8 *e = ev_sub(i, k);
+
+        if (e != 0 && e[0xC] != 0)
+            func_001DD540((u8 *)PS2_PTR(*(u32 *)e), 0, (u8)light);
+    }
+}
+
+/* 0x001E10D0, 0x2A8 bytes. The shadows of entry `i`'s drawn sub-actors: models as their actor
+ * (0x0014F4B0, the same light, ground and colour), others 0x0014FA50. */
+void func_001E10D0(int i, const float *light, const float *normal, const float *point,
+                   const u8 *colour)
+{
+    u32 k;
+
+    i &= 0xFFFF;
+    for (k = 0; k < ev_subs(i)[0]; k = (k + 1) & 0xFFFF) {
+        u8 *e = ev_sub(i, k);
+
+        if (e == 0)
+            continue;
+        if (e[0xC] == 0)
+            func_0014FA50((u8 *)PS2_PTR(*(u32 *)e));
+        else
+            func_0014F4B0((u8 *)PS2_PTR(*(u32 *)e), light, normal, point, colour);
+    }
+}
+
+/* 0x001E1380, 0xF4 bytes. Puts event horse `i` in the frame: the effect pair of id `i`
+ * (0x001DBA70) gives its colour (+0x16, 0x002AD700) to its kind's model (0x002AD920), its actor
+ * (0x0014F0C0), then the pair's 5 objects (0x0014F970). */
+void func_001E1380(int i)
+{
+    u8 *r = func_001DBA70((short)i);
+    int k;
+
+    if (r == 0)
+        return;
+    i &= 0xFFFF;
+    func_002AD920((u8 *)PS2_PTR(0x006CDF60 + *(u16 *)EVA(0x18, i, 2) * 0x150), func_002AD700(r[0x16]));
+    func_0014F0C0((u8 *)PS2_PTR(*(u32 *)EVA(0, i, 4)));
+    for (k = 0; k < 5; k++, r += 4) {
+        if (*(u32 *)r != 0)
+            func_0014F970((u8 *)PS2_PTR(*(u32 *)r));
+    }
+}
+
+/* Actor `a`'s position (its matrix +0x1A0 on the origin), with the ground under it into `q`;
+ * the position put 1 below the ground. Returns the stage light there. */
+static u8 ev_place(u8 *a, float *pos, EvProbe *q)
+{
+    float *m = (float *)(a + 0x1A0), w;
+    int i;
+
+    for (i = 0; i < 4; i++)
+        pos[i] = m[12 + i];
+    w = 1.0f / pos[3];
+    for (i = 0; i < 4; i++)
+        pos[i] = pos[i] * w;
+    SW2E_PSET(q->pos, pos);
+    func_001F2BF0((u8 *)q);
+    pos[1] = q->ground - 1.0f;
+    return q->light;
+}
+
+/* 0x001E1530, 0x144 bytes. Lights the 4 riders of entry `i` (+0x30: 4 entries each) by the
+ * ground under them (0x001DD540, their sub-actors 0x001E0E60). */
+void func_001E1530(int i)
+{
+    int k;
+
+    for (k = 0; k < 4; k++) {
+        u32 j = *(u16 *)((u8 *)PS2_PTR(EVW(0x30)) + (i & 0xFFFF) * 8 + k * 2);
+        u8 *a = (u8 *)PS2_PTR(*(u32 *)EVA(0, j, 4));
+        float pos[4];
+        EvProbe q;
+        u8 l = ev_place(a, pos, &q);
+
+        func_001DD540(a, pos, l);
+        func_001E0E60(j, l);
+    }
+}
+
+/* 0x001E29C0, 0x648 bytes. Draws the event scene's actors (`k` the view, for their motion
+ * frames 0x001DF110): the GS set-up (0x001E08C0), the shadow colour (0x00574D90, alpha 255) to
+ * VU1, the shadow pass (0x0014FCB0 .. 0x0014FF60): each shown actor (flags +0x24 bit 1, not a
+ * horse 0x3D-0x3F) lit by the ground under it, its riders (bit 4), and unless bits 2 / 3 its
+ * shadow and its sub-actors'; then each one drawn: its kind's drawing set (+0x99 of the kind's
+ * 0xA0 record), at its frame (at most the kind's model frames - 1; 0x001F0570 by its motion
+ * when the view has none): event horses 0x3C by 0x001E1380, others 0x001E1480 at alpha 0x80
+ * (riders 0x001E1680 in set 0), each closed by a flush. */
+void func_001E29C0(u32 *e, int k)
+{
+    float *c = (float *)PS2_PTR(0x00574D90);
+    int *o;
+    u32 i;
+
+    (void)e;
+    func_001E08C0();
+    ev_pk(0x10000001, 0, 0, 0x6C010001);
+    c[3] = 255.0f;
+    o = (int *)PS2_PTR(EV_PACKET);
+    for (i = 0; i < 4; i++)
+        o[i] = (int)(c[i] * 16.0f);
+    EV_PACKET = PS2_ADDR(o + 4);
+    func_0014FCB0((u8 *)PS2_PTR(0x00730570 + g_0045D3E0 * 0x240));
+    func_0014FEB0();
+    func_001501C0();
+    for (i = 0; (int)i < (int)EVW(0x34); i = (i + 1) & 0xFFFF) {
+        u8 *a;
+        float pos[4];
+        EvProbe q;
+        u8 l;
+        u32 f;
+
+        if (!ev_has_actor(i) || (*(u32 *)EVA(0x24, i, 4) & 2) == 0)
+            continue;
+        if ((u32)(*(u16 *)EVA(0x18, i, 2) - 0x3D) < 3)
+            continue;
+        a = (u8 *)PS2_PTR(*(u32 *)EVA(0, i, 4));
+        l = ev_place(a, pos, &q);
+        func_001DD540(a, pos, l);
+        func_001E0E60(i, l);
+        if ((*(u32 *)EVA(0x24, i, 4) & 0x10) != 0)
+            func_001E1530(i);
+        f = *(u32 *)EVA(0x24, i, 4);
+        if ((f & 4) == 0 && (f & 8) == 0) {
+            func_0014F4B0(a, EV_LIGHT_DIR, q.normal, pos, EV_SHADOW);
+            func_001E10D0(i, EV_LIGHT_DIR, q.normal, pos, EV_SHADOW);
+        }
+    }
+    func_0014FF60((u8 *)PS2_PTR(0x00730570 + g_0045D3E0 * 0x240));
+    for (i = 0; (int)i < (int)EVW(0x34); i = (i + 1) & 0xFFFF) {
+        u32 kind, a;
+        int n, max;
+
+        if (!ev_has_actor(i) || (*(u32 *)EVA(0x24, i, 4) & 2) == 0)
+            continue;
+        kind = *(u16 *)EVA(0x18, i, 2);
+        if ((u32)(kind - 0x3D) < 3)
+            continue;
+        func_001500E0(g_0045D300[kind * 0xA0 + 0x99]);
+        kind = *(u16 *)EVA(0x18, i, 2);
+        n = func_001DF110(i, k);
+        if (n == -1)
+            n = func_001F0570(*(u16 *)EVA(0x20, i, 2));
+        max = *(u16 *)PS2_PTR(0x006CDF6A + kind * 0x150) - 1;
+        n = n < max ? n : max;
+        a = *(u32 *)EVA(0, i, 4);
+        if (ev_has_actor(i) && *(short *)EVA(0x18, i, 2) == 0x3C) {
+            func_001E1380(i);
+        } else {
+            func_001E1480(i, a, n, 0x80);
+            if ((*(u32 *)EVA(0x24, i, 4) & 0x10) != 0) {
+                func_001500E0(0);
+                func_001E1680(i, n);
+                func_001500E0(100);
+            }
+        }
+        ev_pk(0x10000000, 0, 0x13000000, 0);
+    }
+    func_001DC430();
+}

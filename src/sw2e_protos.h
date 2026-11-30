@@ -721,6 +721,7 @@ void func_001C8B30(void);
 int func_001C8BE0(int, int);
 void func_001C8E80(unsigned char *);
 void func_001C8ED0(unsigned char);
+void func_001C9070(void);
 void func_001C9260(void);
 void func_001C92D0(int);
 void func_001C9390(void);
@@ -739,7 +740,10 @@ void func_001C9FA0(int);
 void func_001CA150(int);
 void func_001CA2F0(int);
 void func_001CA410(int);
+void func_001CA520(float *, unsigned char *);
 void func_001CA620(void);
+unsigned int *func_001CA720(unsigned int *, unsigned char *, int);
+unsigned int *func_001CAC90(float, unsigned int *, unsigned char *, unsigned int);
 void func_001CAF50(unsigned char *);
 void func_001CAFF0(void);
 unsigned char *func_001CB320(void);
@@ -759,13 +763,15 @@ int func_001CB880(int, int, int);
 void func_001CB970(unsigned char *, int, int, int);
 void func_001CB9E0(void);
 void func_001CBCE0(void);
+unsigned int *func_001CBFB0(unsigned int *, unsigned char *, int, int, int, int, int, int);
 unsigned int *func_001CC220(unsigned int *, int);
 unsigned int *func_001CC3B0(unsigned int *, unsigned int);
 unsigned int *func_001CC450(unsigned int *, unsigned int);
 void func_001CC500(unsigned int *, unsigned int *);
 unsigned int *func_001CC580(unsigned int *, unsigned char *, unsigned char *, unsigned char *);
+int func_001CC6C0(unsigned int, const float *);
 unsigned int *func_001CC7C0(unsigned int *, unsigned char *);
-unsigned int *func_001CC810(unsigned int, unsigned int *, unsigned int);
+unsigned int *func_001CC810(float, unsigned int *, unsigned int);
 unsigned int *func_001CC880(unsigned int *, unsigned char *, unsigned char *, unsigned char *);
 unsigned int *func_001CC970(unsigned int *, unsigned char *);
 unsigned int *func_001CC9A0(unsigned int *);
@@ -4239,9 +4245,15 @@ void func_001DC650(unsigned int *);
 void func_001DC9A0(void);
 unsigned int func_001DCDE0(unsigned int);
 void func_001DD830(unsigned int *);
+void func_001DE470(unsigned int *);
+void func_001DE6D0(unsigned int *);
+void func_001DE7B0(unsigned int *);
 void func_001DECA0(unsigned char *);
 void func_001DF330(unsigned char *);
+void func_001DFD30(unsigned int *);
 void func_002723B0(unsigned char *, int, int);
+void func_00272460(unsigned int *);
+void func_00272610(unsigned int *);
 #endif
 
 #ifndef SW2E_FILE_EVENT_RUN_C
@@ -4298,15 +4310,23 @@ void func_001DC430(void);
 unsigned int func_001DCC10(unsigned int);
 unsigned char func_001DCEB0(int);
 void func_001DD350(int, unsigned short, unsigned int);
+void func_001DD540(unsigned char *, float *, unsigned char);
 int func_001DF110(unsigned int, int);
 void func_001DFE70(unsigned int);
 void func_001E01D0(float, unsigned int);
+void func_001E08C0(void);
+void func_001E0B40(int, int);
+void func_001E0E60(int, int);
+void func_001E10D0(int, const float *, const float *, const float *, const unsigned char *);
+void func_001E1380(int);
+void func_001E1530(int);
 int func_001E1900(void);
 void func_001E19B0(void);
 void func_001E1A20(unsigned int *, int);
 void func_001E2100(void);
 void func_001E2150(void);
 void func_001E2360(float);
+void func_001E29C0(unsigned int *, int);
 #endif
 
 #ifndef SW2E_FILE_EVENT_TEST_MENU_C
@@ -4472,6 +4492,13 @@ void func_002E84B0(float *, unsigned char *);
 void func_002E8830(void);
 void func_002E88F0(void);
 void func_002E8980(float);
+void func_002E8ED0(int);
+void func_002E8F70(void);
+void func_002E8FC0(void);
+void func_002E90F0(const float *, const float *, const float *);
+void func_002E91C0(const unsigned int *);
+void func_002E9220(unsigned int, unsigned int);
+void func_002E94F0(int);
 #endif
 
 #ifndef SW2E_FILE_FILE_C
@@ -6619,6 +6646,7 @@ int func_002AF0F0(int);
 void func_002AF120(unsigned int);
 void func_002AF1B0(void);
 void func_002AF340(int, float *);
+void func_002AF470(int, unsigned char *, unsigned char *, unsigned char *);
 #endif
 
 #ifndef SW2E_FILE_OFFICER_SORT_C
