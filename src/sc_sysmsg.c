@@ -87,7 +87,6 @@ extern u32 g_7000015C;                   /* (scratchpad) the random seed */
 #define W(w, off) (*(int *)((w) + (off)))
 #define SETTINGS_FLAGS (*(u32 *)(g_00669D60 + 0x200))
 
-void func_0022F120(u8 *f, char *out, const char *text, u32 ca, u32 cb);
 void func_001204B0(char *to, const char *format, ...);
 void func_00120928(char *to, const char *from);
 int func_002D6F80(u16 a, u16 b);
@@ -249,7 +248,7 @@ void func_0023C770(u8 *box, u8 *w, char *text)
     char fmt[256], name[256];
     u8 *u;
 
-    func_0022F120(w, fmt, TEXT(g_005BA6BC, 0x13), 0, 0);
+    func_0022F120(w, (unsigned char *)(fmt), (u8 *)TEXT(g_005BA6BC, 0x13), 0, 0);
     u = func_0035DCD0(0);
     func_0019B170(name, *PS2_LOADP(u16 *, (u + 8)), (PS2_LOADP(u16 *, (u + 8)))[1]);
     func_001204B0(text, fmt, name);
@@ -259,7 +258,7 @@ void func_0023C770(u8 *box, u8 *w, char *text)
 /* 0x0023C820, 0x6C bytes. Request 0x11: announcement 0x12. */
 void func_0023C820(u8 *box, u8 *w, char *text)
 {
-    func_0022F120(w, text, TEXT(g_005BA6BC, 0x12), 0, 0);
+    func_0022F120(w, (unsigned char *)(text), (u8 *)TEXT(g_005BA6BC, 0x12), 0, 0);
     show_sys(box, w, 1);
 }
 
@@ -277,7 +276,7 @@ void func_0023C890(u8 *box, u8 *w, char *text, u16 *a)
         u32 r = RANDOM();
 
         if (g_005BD740[0] == 0)
-            func_0022F120(w, text, TEXT(g_005BA6C4[k], r % 3 + 0xB), 0, 0);
+            func_0022F120(w, (unsigned char *)(text), (u8 *)TEXT(g_005BA6C4[k], r % 3 + 0xB), 0, 0);
         show_line(box, w, o, 0, 1, u[0x79]);
     }
 }
@@ -303,7 +302,7 @@ void func_0023CA50(u8 *box, u8 *w, char *text, u16 *a)
         line = 0x10;
     func_0023C300(&line, o, p);
     if (g_005BD740[0] == 0)
-        func_0022F120(w, text, TEXT(g_005BA6C4[k], line), 0, 0);
+        func_0022F120(w, (unsigned char *)(text), (u8 *)TEXT(g_005BA6C4[k], line), 0, 0);
     show_line(box, w, o, 1, 0, u[0x79]);
 }
 
@@ -312,7 +311,7 @@ void func_0023CC50(u8 *box, u8 *w, char *text, u16 *a)
 {
     u8 *u = UNIT(a[0]);
 
-    func_0022F120(w, text, TEXT(g_005BA7B0, 0), 0, 0);
+    func_0022F120(w, (unsigned char *)(text), (u8 *)TEXT(g_005BA7B0, 0), 0, 0);
     func_00183670(PS2_ADDR((float *)unit_pos(u)));
     W(w, 0x14C) = 1;
     W(w, 0x114) = 0x1E4;
@@ -330,7 +329,7 @@ void func_0023CD30(u8 *box, u8 *w, char *text, u16 *a)
     u8 *o = PS2_LOADP(u8 *, (UNIT(a[0]) + 8));
     u8 *t = g_005BA76C[func_0023C190(o)];
 
-    func_0022F120(w, text, TEXT(t, (RANDOM() & 1) != 0), 0, 0);
+    func_0022F120(w, (unsigned char *)(text), (u8 *)TEXT(t, (RANDOM() & 1) != 0), 0, 0);
     W(w, 0x14C) = 1;
     W(w, 0x114) = (o - g_005BA6A0) / 0x2C;
     W(w, 0x11C) = o[6];
@@ -347,7 +346,7 @@ void func_0023CE60(u8 *box, u8 *w, char *text, u16 *a)
     u8 *u = UNIT(a[0]);
     u32 pos[2];
 
-    func_0022F120(w, fmt, TEXT(g_005BA6BC, 5), 0, 0);
+    func_0022F120(w, (unsigned char *)(fmt), (u8 *)TEXT(g_005BA6BC, 5), 0, 0);
     func_0019B170(name, *PS2_LOADP(u16 *, (u + 8)), (PS2_LOADP(u16 *, (u + 8)))[1]);
     func_001204B0(text, fmt, name);
     pos[0] = ((u32 *)unit_pos(u))[0];
@@ -397,7 +396,7 @@ speak:
     if (k >= 0x2A)
         return;
     if (g_005BD740[0] == 0)
-        func_0022F120(w, text, TEXT(g_005BA6C4[k], line), 0, 0);
+        func_0022F120(w, (unsigned char *)(text), (u8 *)TEXT(g_005BA6C4[k], line), 0, 0);
     if ((*(u32 *)(pu + 0x84) & 0x8000) == 0)
         func_00183670(PS2_ADDR((float *)unit_pos(pu)));
     show_line(box, w, o, 1, 0, pu[0x79]);
@@ -411,7 +410,7 @@ void func_0023D190(u8 *box, u8 *w, char *text, u16 *a)
     u8 *u = func_0035DCD0(a[0]);
     u16 *n = PS2_LOADP(u16 *, (u + 8));
 
-    func_0022F120(w, fmt, TEXT(g_005BA6BC, 6), 0, 0);
+    func_0022F120(w, (unsigned char *)(fmt), (u8 *)TEXT(g_005BA6BC, 6), 0, 0);
     func_0019B170(name, n[0], n[1]);
     func_001204B0(text, fmt, name, a[1] / 100 * 100);
     func_00183670(PS2_ADDR((float *)unit_pos(u)));
@@ -439,7 +438,7 @@ void func_0023D2B0(u8 *box, u8 *w, char *text, u16 *a)
         k = 0x11;
     else
         return;
-    func_0022F120(w, fmt, TEXT(g_005BA6C0, k), 0, 0);
+    func_0022F120(w, (unsigned char *)(fmt), (u8 *)TEXT(g_005BA6C0, k), 0, 0);
     n0 = (PS2_LOADP(u16 *, (u + 8)))[0];
     n1 = (PS2_LOADP(u16 *, (u + 8)))[1];
     func_0019B170(name, n0, n1);
@@ -480,7 +479,7 @@ void func_0023D500(u8 *box, u8 *w, char *text, u16 *a)
     k = line_kind(o);
     if (k >= 0x2A || g_005BD740[0] != 0)
         return;
-    func_0022F120(w, text, TEXT(g_005BA6C4[k], 8), 0, 0);
+    func_0022F120(w, (unsigned char *)(text), (u8 *)TEXT(g_005BA6C4[k], 8), 0, 0);
     if ((*(u32 *)(u + 0x84) & 0x8000) == 0)
         func_00183670(PS2_ADDR((float *)unit_pos(u)));
     show_line(box, w, o, 3, 0, u[0x79]);
@@ -511,7 +510,7 @@ void func_0023D710(u8 *box, u8 *w, char *text, u16 *a)
         *(float *)&pos[0] = -1.0f;
         *(float *)&pos[1] = -1.0f;
     }
-    func_0022F120(w, fmt, TEXT(g_005BA6BC, 4), 0, 0);
+    func_0022F120(w, (unsigned char *)(fmt), (u8 *)TEXT(g_005BA6BC, 4), 0, 0);
     func_0019B170(name, n[0], n[1]);
     func_001204B0(text, fmt, name);
     if (func_0023D6C0(n[0]) != 0) {
@@ -546,7 +545,7 @@ void func_0023D8D0(u8 *box, u8 *w, char *text, u16 *a)
         k = a[1] == 0 ? 0xD : 10;
     else
         return;
-    func_0022F120(w, fmt, TEXT(g_005BA6C0, k), 0, 0);
+    func_0022F120(w, (unsigned char *)(fmt), (u8 *)TEXT(g_005BA6C0, k), 0, 0);
     func_0019B170(name, n[0], n[1]);
     func_001204B0(text, fmt, name);
     pos[0] = ((u32 *)unit_pos(u))[0];
@@ -604,7 +603,7 @@ void func_0023DBE0(u8 *box, u8 *w, char *text, u16 *a)
         k = 7;
     else
         return;
-    func_0022F120(w, fmt, TEXT(g_005BA6C0, k), 0, 0);
+    func_0022F120(w, (unsigned char *)(fmt), (u8 *)TEXT(g_005BA6C0, k), 0, 0);
     func_001204B0(text, fmt, g_0042E260[g_00669FAE[a[2]]]);
     W(w, 0x128) = 0;
     W(w, 0x130) = a[2];
@@ -661,7 +660,7 @@ void func_0023DDE0(u8 *box, u8 *w, char *text, short *a)
     } else {
         return;
     }
-    func_0022F120(w, fmt, TEXT(g_005BA6BC, k), 0, 0);
+    func_0022F120(w, (unsigned char *)(fmt), (u8 *)TEXT(g_005BA6BC, k), 0, 0);
     n = PS2_LOADP(u16 *, (u + 8));
     if ((UNIT_FLAGS(t) & 0x180) != 0)
         t = func_0035DCD0((UNIT_FLAGS(t) & 0x80) == 0);
@@ -730,13 +729,13 @@ void func_0023E620(u8 *box, u8 *w, char *text, u16 *a)
 
     if (k >= 0x2A || g_005BD740[0] != 0)
         return;
-    func_0022F120(w, text, TEXT(g_005BA6C4[k], 0), 0, 0);
+    func_0022F120(w, (unsigned char *)(text), (u8 *)TEXT(g_005BA6C4[k], 0), 0, 0);
     p = func_0035DCD0(a[0]);
     func_00183670(PS2_ADDR((float *)unit_pos(p)));
     u = UNIT(a[1]);
     pos[0] = ((u32 *)unit_pos(u))[0];
     pos[1] = ((u32 *)unit_pos(u))[1];
-    func_0022F120(f, fmt, TEXT(g_005BA6C0, u[0x79] != 1), 0, 0);
+    func_0022F120(f, (unsigned char *)(fmt), (u8 *)TEXT(g_005BA6C0, u[0x79] != 1), 0, 0);
     func_0019B170(name, (PS2_LOADP(u16 *, (u + 8)))[0], (PS2_LOADP(u16 *, (u + 8)))[1]);
     func_001204B0(out, fmt, name);
     func_002C4AE0(pos, PS2_ADDR(out));

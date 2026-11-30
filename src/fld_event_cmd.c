@@ -93,7 +93,6 @@ void func_0036FAE0(u32 a, u32 b);
 void func_00120928(char *to, const char *from);
 void func_001204B0(char *to, const char *format, ...);
 int func_001207E0(const char *a, const char *b);
-void func_0022F120(u8 *f, char *out, const char *text, u32 ca, u32 cb);
 
 EvCmd *func_00356060(u32 k);
 int func_00356EF0(void);
@@ -317,7 +316,7 @@ void func_00356750(EvCmd *c)
     func_00356450((int)(v & 0x700) >> 8, c->b, &ca, a);
     func_00356450((int)(v & 0x3800) >> 0xB, ib, &cb, b);
     func_00356690(k, a, b);
-    func_0022F120(g_005BBF18, buf, TEXT(g_005BA6BC, k), ca, cb);
+    func_0022F120(g_005BBF18, (unsigned char *)(buf), (u8 *)TEXT(g_005BA6BC, k), ca, cb);
     func_001204B0(g_005BBF20, buf, a, b);
     if (func_003565C0(k) != 0)
         func_002C4AE0(g_005BD728, PS2_ADDR(g_005BBF20));
@@ -339,7 +338,7 @@ void func_00356860(EvCmd *c)
     kinds[2] = g_00415708[2];
     func_00356450((int)(v & 0x700) >> 8, c->b, &ca, a);
     func_00356450((int)(v & 0x3800) >> 0xB, ib, &cb, b);
-    func_0022F120(g_005BBF18, buf, TEXT(g_005BA6BC, v & 0xFF), ca, cb);
+    func_0022F120(g_005BBF18, (unsigned char *)(buf), (u8 *)TEXT(g_005BA6BC, v & 0xFF), ca, cb);
     func_001204B0(g_005BBF20, buf, a, b);
     if (func_003565C0(v & 0xFF) != 0)
         func_002C4AE0(g_005BD728, PS2_ADDR(g_005BBF20));
@@ -362,7 +361,7 @@ void func_003569A0(EvCmd *c)
         kind -= 9;
     if (g_005BD740[0] != 0)
         return;
-    func_0022F120(g_005BBF18, buf, TEXT(g_005BA6C4[kind], c->a), 0, 0);
+    func_0022F120(g_005BBF18, (unsigned char *)(buf), (u8 *)TEXT(g_005BA6C4[kind], c->a), 0, 0);
     func_00120928(g_005BBF20, buf);
     g_005BC064 = 1;
     g_005BC034 = o[6];
@@ -384,7 +383,7 @@ void func_00356B10(EvCmd *c)
 
     if (g_005BD740[0] != 0)
         return;
-    func_0022F120(g_005BBF18, buf, TEXT(g_005BA7B4, c->a), 0, 0);
+    func_0022F120(g_005BBF18, (unsigned char *)(buf), (u8 *)TEXT(g_005BA7B4, c->a), 0, 0);
     func_00120928(g_005BBF20, buf);
     g_005BC064 = 1;
     g_005BC034 = o[6];
@@ -405,7 +404,7 @@ void func_00356C30(EvCmd *c)
 
     if (g_005BD740[0] != 0)
         return;
-    func_0022F120(g_005BBF18, buf, TEXT(g_005BA7B8, c->a), 0, 0);
+    func_0022F120(g_005BBF18, (unsigned char *)(buf), (u8 *)TEXT(g_005BA7B8, c->a), 0, 0);
     func_00120928(g_005BBF20, buf);
     g_005BC064 = 1;
     g_005BC034 = o[6];
@@ -725,7 +724,7 @@ void func_003576C0(char *out, int k, u32 ka, u16 a, u32 kb, u16 b)
 
     func_00356450(ka, a, &ca, sa);
     func_00356450(kb, b, &cb, sb);
-    func_0022F120(f, fmt, TEXT(g_005BA6BC, k), ca, cb);
+    func_0022F120(f, (unsigned char *)(fmt), (u8 *)TEXT(g_005BA6BC, k), ca, cb);
     func_001204B0(out, fmt, sa, sb);
 }
 

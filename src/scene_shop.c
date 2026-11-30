@@ -26,6 +26,9 @@ int func_002C5220(int, unsigned char *, unsigned char *, unsigned char, unsigned
 #define SW2E_OWN_PROTO_func_0019FD50   /* the original callers here see it this way */
 void func_0019FD50(unsigned int, void *);
 #endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_002ABFD0   /* the original callers here see it this way */
+#endif
 #define SW2E_FILE_SCENE_SHOP_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -359,7 +362,9 @@ void func_002A3920(int officer);
 void func_002A1E90(int officer);
 void func_002A3300(int officer);
 void func_00375F90(void);
+#ifndef SW2E_PC
 void func_002ABFD0(u32 layout, void *data, int keeper);
+#endif
 void func_002AC330(u32 a, u32 b, int mode, void *slots, void *states, u8 slot, u8 c);
 void func_002AD0B0(u32 a, int b, u32 c, void *d, u8 e, u8 f, u8 g);
 void func_002AC7F0(u32 a, u32 b, u32 c, void *d, u8 e, u8 f);

@@ -5613,6 +5613,23 @@ void func_00320790(void);
 int func_0038A5D0(unsigned char *);
 #endif
 
+#ifndef SW2E_FILE_GEN36_180000_C
+int func_001829E0(int);
+void func_002039F0(unsigned char *, int);
+void func_002072C0(unsigned char *, int);
+int func_0022C690(int, int, unsigned long long *);
+void func_0022F120(unsigned char *, unsigned char *, unsigned char *, int, int);
+void func_00237200(unsigned char *);
+void func_00278A20(void);
+int func_00289640(int, int, int, int, int, int, int);
+int func_0028C4A0(int);
+void func_002944D0(void);
+#ifndef SW2E_OWN_PROTO_func_002ABFD0
+void func_002ABFD0(int, unsigned char *, int);
+#endif
+int func_002DCD80(int, unsigned int *);
+#endif
+
 #ifndef SW2E_FILE_GEN3_180000_C
 int func_001EDAD0(unsigned char *, unsigned short *, int);
 void func_001F49A0(unsigned long long *, unsigned char *, int);

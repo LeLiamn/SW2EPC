@@ -17,6 +17,7 @@
 #define SW2E_FILE_SCENE_BATTLE_MENU_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+int func_002937E0();
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -248,7 +249,6 @@ void func_002EC0A0(void);
 int func_002ECA70(void);
 int func_002EC150(void);
 void func_00292A90(u8 *grid);
-void func_002937E0(u8 *frame, u8 *map);
 void func_001FCC90(void);
 void func_002944D0(void);
 void func_002DAE50(void);
@@ -2183,7 +2183,7 @@ void func_00236450(void)
         }
         func_001FCC50();
         func_00292A90(g_0074B420);
-        func_002937E0(g_0074B738, g_0074B260);
+        func_002937E0(g_0074B738, (unsigned int *)(g_0074B260));
         func_001FCC90();
         func_002944D0();
     }
