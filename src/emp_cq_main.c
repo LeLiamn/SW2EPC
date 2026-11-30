@@ -5779,7 +5779,6 @@ extern const char *g_0043C560;
 #define g_0043C560_SET(v) (g_0043C560 = (v))
 #endif
 
-void func_0037EB40(void *pic, int a, int sel);
 void *func_0030D800(void);
 void *func_0030D810(void);
 
@@ -6050,6 +6049,158 @@ void func_0031EC60(void)
         }
     }
     g_007B5900.sel = 0;
+}
+
+#define KEEP(fn) ((int (*)(u32, int, int))(fn))
+
+/* Shows the officers of the list 0x002F7B10 (n) in window kind `k`, then the list state 3. */
+static void cmd_officers(int k, int n)
+{
+    func_0032D300(k, PS2_ADDR(func_002F7B10()), n);
+    func_0032E780();
+    func_0031DF40(3);
+}
+
+/* 0x0031ECE0, 0x5C0 bytes. Opens what the chosen command needs next, by the menu's target kind
+ * (+0x224): 0 the region list (7); 6 / 8 officers (of the target region +0x228, or of the
+ * force; window kinds 0xF / 5 / 10 / 0xE) or the regions to pick (state 5); 1 and 2 the region
+ * windows for commands 0x2B-0x3A (state 4 / 5); 4 the officers a command may take (kinds 7-0xB,
+ * 0x22 / 0x20 / 0x1F join two lists; 0x21 also keeps the first five in the record +0x7C);
+ * 0x10 the list window (6). */
+void func_0031ECE0(void)
+{
+    CmdMenu *m = CMD_MENU();
+    int *r = (int *)SW2E_PGET(CmdRecord *, m->rec);
+    int k = 6, a = 0, n = 0, t, c = r[1];
+
+    t = m->unknown_224;
+    if (t == 0) {
+        func_0031DF40(7);
+        return;
+    }
+    if (t == 6) {
+        t = m->unknown_228;
+        if (t == -1) {
+            if (c == 0x39) {
+                func_0030C020(func_002FB2D0(r[0]));
+                a = 8;
+                k = 0x12;
+            } else if (c == 0x34) {
+                func_0030C020(func_002FB2D0(r[0]));
+                a = 8;
+                k = 0xC;
+            }
+            func_00373970(k, a, func_00327C00());
+            func_0031DF40(5);
+            return;
+        }
+        if (c == 0x39) {
+            k = 0xF;
+            n = func_002F7D90(0, KEEP(func_002F8070), t, 0, 1, 0);
+        } else if (c == 0x34) {
+            k = 5;
+            n = func_002F7D90(0, KEEP(func_002F8070), t, 0, 1, 0);
+        }
+        cmd_officers(k, n);
+        return;
+    }
+    if (t == 8) {
+        if (m->unknown_228 == -1) {
+            n = func_002F7D90(0, KEEP(func_002F8160), r[0], 0, 1, 0);
+            cmd_officers(10, n);
+        } else {
+            n = func_002F7D90(0, KEEP(func_002F8200), r[0], m->unknown_228, 1, 0);
+            cmd_officers(0xE, n);
+        }
+        return;
+    }
+    if (t == 1) {
+        if (c == 0x3A) {
+            k = 0x19;
+        } else if (c == 0x30) {
+            k = 0x18;
+        } else if (c == 0x37) {
+            func_0030BDB0(func_002FB2D0(r[0]));
+            a = 8;
+            k = 0x17;
+        } else if (c == 0x2F) {
+            a = 4;
+            k = 0x16;
+        } else if (c == 0x2E) {
+            k = 0x15;
+        } else if (c == 0x2D) {
+            a = 4;
+            k = 0x14;
+        } else if (c == 0x2C || c == 0x2B) {
+            k = 0x13;
+        }
+        func_00373970(k, a, func_00327C00());
+        func_0031DF40(4);
+        return;
+    }
+    if (t == 2) {
+        if (c == 4 || c == 3) {
+            k = 0x11;
+        } else if (c == 0xF || c == 0xE) {
+            k = 0xF;
+        } else if (c == 0x36) {
+            func_0030BEE0(func_002FB2D0(r[0]));
+            a = 8;
+            k = 0xE;
+        } else if (c == 0x35) {
+            k = 0xD;
+        }
+        func_00373970(k, a, func_00327C00());
+        func_0031DF40(5);
+        return;
+    }
+    if (t == 0x10) {
+        func_0031EC60();
+        func_0031DF40(6);
+        return;
+    }
+    if (t != 4)
+        return;
+    if (c == 0x31) {
+        k = 9;
+        n = func_002F7D90(0, KEEP(func_002F8160), r[0], 0, 1, 0);
+    } else if (c == 0x16 || c == 0x15 || c == 0x14 || c == 0x23) {
+        k = c == 0x23 ? 8 : 7;
+        n = func_002F7D90(0, KEEP(func_002F8160), r[0], 0, 1, 0);
+    } else if (c == 0x22) {
+        int m1 = func_002F7D90(0, KEEP(func_002F8630), r[0], 0, 0, 0);
+
+        n = m1 + func_002F7D90(m1, KEEP(func_002F8430), r[0], 0, 1, 0);
+    } else if (c == 0x21) {
+        u32 *o;
+        int i;
+
+        k = 0xB;
+        func_0030B440(func_002FB2D0(r[0]));
+        n = func_002F7D90(0, KEEP(func_002F8570), 0, 0, 0, 0);
+        func_0030B330();
+        o = func_002F7B10();
+        if (n != 0) {
+            func_002F7C40(o, n);
+            if (n > 4)
+                n = 5;
+        }
+        for (i = 0; i < 5; i++)
+            r[0x1F + i] = 0x19F;
+        for (i = 0; i < n; i++)
+            r[0x1F + i] = o[i];
+    } else if (c == 0x20) {
+        int m1 = func_002F7D90(0, KEEP(func_002F85E0), 0, 0, 0, 0);
+
+        n = m1 + func_002F7D90(m1, KEEP(func_002F8430), r[0], 0, 1, 0);
+    } else if (c == 0x1F) {
+        int m1 = func_002F7D90(0, KEEP(func_002F8630), r[0], 0, 0, 0);
+
+        func_0030B540(func_002FB2D0(r[0]));
+        n = m1 + func_002F7D90(m1, KEEP(func_002F8480), 0, 0, 1, 0);
+        func_0030B330();
+    }
+    cmd_officers(k, n);
 }
 
 /* The notice's three gold values (at most 600,000); from its frame 0x30 on, the first two flow

@@ -846,7 +846,7 @@ void func_0020EE50(void)
 void func_0020FEF0(int param_1)
 {
     int iVar1;
-    int uVar2;
+    unsigned long long uVar2;
 
     iVar1 = *(int *)PS2_PTR((g_70000150 * 4 + param_1 * 0x290 + 0x73DA28));
     uVar2 = func_00104E70((u8 *)PS2_PTR(*(u32 *)g_0073DA18), 0x1320, 0x3FFC, 1);
@@ -2339,7 +2339,7 @@ void func_0024A5A0(void)
     int iVar4;
     int iVar5;
     int iVar6;
-    int uVar1;
+    unsigned long long uVar1;
 
     iVar6 = 0;
     iVar4 = 0;
@@ -2630,7 +2630,7 @@ void func_0025AC60(int param_1, int param_2)
     int iVar4;
     int iVar5;
     int iVar6;
-    int uVar1;
+    unsigned long long uVar1;
 
     uVar1 = *(unsigned long long *)g_0068F0F0;
     *(u32 *)PS2_PTR((param_1 * 0x1C + 0x732570)) = 0;
@@ -2665,7 +2665,7 @@ void func_0025E9A0(int param_1, int param_2)
 {
     int iVar2;
     int iVar3;
-    int uVar1;
+    unsigned long long uVar1;
 
     uVar1 = *(unsigned long long *)(g_0068F0F0 + 0x10);
     iVar2 = (int)param_2 * 0x1C;

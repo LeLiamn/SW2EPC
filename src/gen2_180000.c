@@ -107,7 +107,6 @@ int func_0029D210();
 int func_0029D430();
 int func_0029D4B0();
 int func_002C5C60();
-int func_002C7C00();
 int func_002C92A0();
 int func_002D8480();
 int func_002DED90();
@@ -809,6 +808,47 @@ void func_002AA150(int param_1, int param_2, int param_3)
     func_002AA1C0(param_1, 0x30, uStack_10, uStack_e, uStack_c, uStack_a, uVar1, 1);
 }
 
+/* A y position or height of the 640 x 480 layout on the 448-line frame. */
+#define FRAME_Y(v) ((v) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
+#define FRAME_XY(x, sy, z) ((unsigned long long)(long long)(0xFFFE - (z)) << 32                             | (unsigned long long)(long long)((x) * 0x10 + 0x7000)                             | (unsigned long long)(long long)(((sy) * 0x10 - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16)
+
+/* 0x002C7C00, 0x3A0 bytes. Fills three sprite packets in a row at `p` (0x50 bytes each) with a
+ * bar of width `w` (at least 0x20) and height `h` (at least 0x18 lines) at (x, y, z): the left
+ * end, the stretched middle and the right end of picture 0x3F5C, colour `rgb` (3 bytes) with
+ * alpha `alpha`. */
+void func_002C7C00(u8 *p, int x, int y, int z, int w, int h, const u8 *rgb, int alpha)
+{
+    unsigned long long tex = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5C);
+    unsigned long long col = (unsigned long long)((u32)alpha << 24 | rgb[0] | rgb[1] << 8 | rgb[2] << 16)
+                             | 0x3F80000000000000ull;
+    int top = FRAME_Y(y), bottom = FRAME_Y(h), mid;
+
+    if (w < 0x20)
+        w = 0x20;
+    if (bottom < 0x18)
+        bottom = 0x18;
+    bottom += top;
+    mid = w - 0x20;
+    *(unsigned long long *)(p + 0x18) = tex;
+    *(unsigned long long *)(p + 0x20) = col;
+    *(unsigned long long *)(p + 0x28) = 0x4880808;
+    *(unsigned long long *)(p + 0x30) = FRAME_XY(x, top, z);
+    *(unsigned long long *)(p + 0x38) = 0x5F80908;
+    *(unsigned long long *)(p + 0x40) = FRAME_XY(x + 0x10, bottom, z);
+    *(unsigned long long *)(p + 0x68) = tex;
+    *(unsigned long long *)(p + 0x70) = col;
+    *(unsigned long long *)(p + 0x78) = 0x4880908;
+    *(unsigned long long *)(p + 0x80) = FRAME_XY(x + 0x10, top, z);
+    *(unsigned long long *)(p + 0x88) = 0x5F80988;
+    *(unsigned long long *)(p + 0x90) = FRAME_XY(x + 0x10 + mid, bottom, z);
+    *(unsigned long long *)(p + 0xB8) = tex;
+    *(unsigned long long *)(p + 0xC0) = col;
+    *(unsigned long long *)(p + 0xC8) = 0x4880988;
+    *(unsigned long long *)(p + 0xD0) = FRAME_XY(x + 0x10 + mid, top, z);
+    *(unsigned long long *)(p + 0xD8) = 0x5F80A88;
+    *(unsigned long long *)(p + 0xE0) = FRAME_XY(x + 0x20 + mid, bottom, z);
+}
+
 /* 0x002C7FA0, 0x100 bytes. */
 void func_002C7FA0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8)
 {
@@ -816,7 +856,7 @@ void func_002C7FA0(int param_1, int param_2, int param_3, int param_4, int param
     int iVar4;
     u32 * puVar3;
     u32 uVar1;
-    int uVar2;
+    unsigned long long uVar2;
 
     uVar2 = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5C);
     iVar4 = 0;
@@ -827,7 +867,7 @@ void func_002C7FA0(int param_1, int param_2, int param_3, int param_4, int param
         iVar4 = iVar4 + 1;
         puVar3 = puVar3 + 1;
     } while (iVar4 < 3);
-    func_002C7C00(auStack_10[0], param_1, param_2, param_3, param_4, param_5, param_7, param_6);
+    func_002C7C00((u8 *)PS2_PTR(auStack_10[0]), param_1, param_2, param_3, param_4, param_5, (const u8 *)PS2_PTR(param_7), param_6);
     iVar4 = 0;
     puVar3 = auStack_10;
     do {
@@ -844,7 +884,7 @@ void func_002CA060(int param_1, int param_2, int param_3, int param_4, int param
     int iVar4;
     u32 * puVar3;
     u32 uVar1;
-    int uVar2;
+    unsigned long long uVar2;
 
     uVar2 = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F62);
     iVar4 = 0;
@@ -872,7 +912,7 @@ void func_002CA490(int param_1, int param_2, int param_3, int param_4, int param
     int iVar4;
     u32 * puVar3;
     u32 uVar1;
-    int uVar2;
+    unsigned long long uVar2;
 
     uVar2 = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F62);
     iVar4 = 0;

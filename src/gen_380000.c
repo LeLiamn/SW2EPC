@@ -147,8 +147,8 @@ void func_00384870(int param_1, int param_2)
 {
     int lVar3;
     u32 * puVar4;
-    int uVar1;
-    int uVar2;
+    unsigned long long uVar1;
+    unsigned long long uVar2;
 
     puVar4 = (u32 *)PS2_PTR(param_1);
     if ((*puVar4 & 0x40) != 0) {

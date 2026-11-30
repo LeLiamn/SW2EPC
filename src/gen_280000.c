@@ -1136,7 +1136,7 @@ int func_002A7BF0(void)
     int iVar2;
     int iVar4;
     int * piVar5;
-    int uVar3;
+    unsigned long long uVar3;
 
     iVar4 = 0;
     piVar5 = (int *)PS2_PTR(0x77CEA0);
@@ -1948,7 +1948,7 @@ void func_002D0DC0(int param_1)
 /* 0x002D67E0, 0xAC bytes. */
 void func_002D67E0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6)
 {
-    int uVar1;
+    unsigned long long uVar1;
 
     uVar1 = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F6D);
     uVar1 = PS2_ADDR(func_00105860(uVar1, 0));

@@ -66,7 +66,6 @@ int func_00217C40();
 int func_002456C0();
 int func_0029A1C0();
 int func_002C5930();
-int func_002C7C00();
 int func_002CD5E0();
 int func_003646A0();
 int func_00374250();
@@ -101,7 +100,7 @@ void func_001F49A0(unsigned long long *param_1, u8 *param_2, int param_3)
     int lVar3;
     u32 uVar1;
     u32 uVar2;
-    int uVar4;
+    unsigned long long uVar4;
     u32 uVar5;
 
     lVar3 = func_00106E00(param_2);
@@ -435,7 +434,7 @@ void func_002C80A0(int param_1, int param_2, int param_3, int param_4, int param
     int iVar5;
     u32 * puVar4;
     u32 uVar1;
-    int uVar2;
+    unsigned long long uVar2;
     u8 * uVar3;
 
     uVar2 = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5C);
@@ -451,7 +450,7 @@ void func_002C80A0(int param_1, int param_2, int param_3, int param_4, int param
         iVar5 = iVar5 + 1;
         puVar4 = puVar4 + 1;
     } while (iVar5 < 3);
-    func_002C7C00(auStack_10[0], param_1, param_2, param_3, param_4, param_5, 0x45CF54, param_6);
+    func_002C7C00((u8 *)PS2_PTR(auStack_10[0]), param_1, param_2, param_3, param_4, param_5, (const u8 *)PS2_PTR(0x45CF54), param_6);
     iVar5 = 0;
     puVar4 = auStack_10;
     do {

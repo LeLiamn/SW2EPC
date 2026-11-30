@@ -1442,6 +1442,7 @@ unsigned char func_0037DA70(int);
 int func_0037DAB0(int);
 void func_0037E950(int, int, int, int, int);
 void func_0037EAA0(int, int, int, int, int);
+void func_0037EB40(unsigned char *, int, int);
 void func_00380810(int, int, int, int, int);
 void func_003808D0(int, int, int, int, int);
 void func_00380990(int, int, int, int);
@@ -1785,6 +1786,7 @@ void func_0031EA10(void);
 void func_0031EB20(void);
 int func_0031EBC0(void);
 void func_0031EC60(void);
+void func_0031ECE0(void);
 void func_0037DAD0(void *);
 #endif
 
@@ -5441,6 +5443,7 @@ void func_0029CEB0(int, int, int, int);
 void func_0029D310(int, int, unsigned char *, int);
 void func_002AA020(int, int, int, int, int, int, int, int);
 void func_002AA150(int, int, int);
+void func_002C7C00(unsigned char *, int, int, int, int, int, const unsigned char *, int);
 void func_002C7FA0(int, int, int, int, int, int, int, int);
 void func_002CA060(int, int, int, int, int, int, int);
 void func_002CA490(int, int, int, int, int, int, int);

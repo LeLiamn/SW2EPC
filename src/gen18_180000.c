@@ -66,7 +66,6 @@ int func_00254470();
 int func_00254880();
 int func_002DCFA0();
 int func_002EE5E0();
-int func_0037EB40();
 int func_00381CA0();
 
 /* 0x001EC790, 0x164 bytes. */
@@ -1091,7 +1090,7 @@ void func_0039F590(void)
         func_00388710();
         uVar6 = PS2_ADDR(func_0030D7D0());
         uVar8 = func_003890A0();
-        func_0037EB40(uVar6, uVar8, *(u32 *)((u8 *)PS2_PTR(iVar4) + 0x214));
+        func_0037EB40((u8 *)PS2_PTR(uVar6), uVar8, *(u32 *)((u8 *)PS2_PTR(iVar4) + 0x214));
         uVar6 = PS2_ADDR(func_0030D7D0());
         uVar8 = func_0031D690((void *)PS2_PTR(iVar4));
         func_0037EAA0(uVar6, uVar8, 0x154, 0x68, 0x80);
@@ -1116,7 +1115,7 @@ void func_0039F590(void)
         if ((long long)(char)(*(u8 *)(g_007BAC00 + 0xD)) << 0x3F < 0) {
             uVar6 = PS2_ADDR(func_0030D7D0());
             uVar8 = func_003890A0();
-            func_0037EB40(uVar6, uVar8, 0xFFFFFFFFFFFFFFFF);
+            func_0037EB40((u8 *)PS2_PTR(uVar6), uVar8, -1);
         }
     }
 }
@@ -1159,7 +1158,7 @@ void func_003E7C10(void)
         func_00388710();
         uVar6 = PS2_ADDR(func_0030D7D0());
         iVar9 = func_003890A0();
-        func_0037EB40(uVar6, iVar9 + 7, *(u32 *)((u8 *)PS2_PTR(iVar4) + 0x214));
+        func_0037EB40((u8 *)PS2_PTR(uVar6), iVar9 + 7, *(u32 *)((u8 *)PS2_PTR(iVar4) + 0x214));
         uVar6 = PS2_ADDR(func_0030D7D0());
         uVar8 = func_0031D690((void *)PS2_PTR(iVar4));
         func_0037EAA0(uVar6, uVar8, 0x154, 0x68, 0x80);
@@ -1184,7 +1183,7 @@ void func_003E7C10(void)
         if ((long long)(char)(*(u8 *)(g_007BFB30 + 0xD)) << 0x3F < 0) {
             uVar6 = PS2_ADDR(func_0030D7D0());
             iVar4 = func_003890A0();
-            func_0037EB40(uVar6, iVar4 + 7, 0xFFFFFFFFFFFFFFFF);
+            func_0037EB40((u8 *)PS2_PTR(uVar6), iVar4 + 7, -1);
         }
     }
 }

@@ -47,7 +47,6 @@ int func_0039B980(void);
 #define MI(o) (*(int *)(MENU() + (o)))
 
 void func_00388710(void);
-void func_0037EB40(int a, int b, int c);
 void func_00320120(void);
 void func_00320790(void);
 
@@ -56,7 +55,7 @@ void func_00320060(void)
 {
     func_00388710();
     if (func_003DC2D0(6) == 0)
-        func_0037EB40(PS2_ADDR(func_0030D7D0()), func_003890A0() + 7, -1);
+        func_0037EB40((u8 *)func_0030D7D0(), func_003890A0() + 7, -1);
 }
 
 /* 0x003200B0, 0x64 bytes. Whether officer `o` fits the current force's limit. */

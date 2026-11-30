@@ -1163,6 +1163,46 @@ void func_0037EAA0(int a, int k, int x, int y, int z)
     func_0037E480(a, k, x, y, z, func_00372580(k == 0x65 ? 0x7F : k), 0, 0, 1);
 }
 
+extern u8 g_00459510[];                  /* the picture rows of commands 0x5A-0x65 */
+
+/* 0x0037EB60, 0x228 bytes. Draws command group `g`'s list at x `x` (from the command menu
+ * +0x694: counts at +0x1E0, ten commands per group at +g * 0x28), entry `sel` highlighted:
+ * a frame, then per command its name (0x003B5820) and its picture (row by 0x00313D50, or by
+ * table 0x00459510 for commands 0x5A-0x62 and 0x65). */
+static void cmd_list_draw(u8 *pic, int g, int sel, int x)
+{
+    u8 *m = (u8 *)PS2_PTR(func_002FC2C0()[0x1A5]);
+    int *count = (int *)(m + g * 4 + 0x1E0);
+    int *cmd = (int *)(m + g * 0x28);
+    int i, y;
+
+    if (*count == 0)
+        return;
+    func_002C7310(x, 0x48, 0, 0xA8, *count * 0x18 + 0x10, 0x80, 1);
+    for (i = 0, y = 0; i < 10; i++, y += 0x18, cmd++) {
+        int c, row;
+
+        if (i >= *count)
+            continue;
+        if (sel == i)
+            func_002C8500(x + 8, y + 0x50, 0, 0x96, 0x18, 0x80, 1);
+        else
+            func_002C80A0(x + 8, y + 0x50, 0, 0x96, 0x18, 0x80, 1);
+        c = *cmd;
+        func_003B5820(c, x + 0x12, y + 0x50, 0, 0x80, 1);
+        row = func_00313D50(c);
+        if ((c >= 0x5A && c < 0x63) || c == 0x65)
+            row = *(int *)(g_00459510 + (c - 0x5A) * 4);
+        func_001ABEA0(pic, g + 0x1E, x + 0x34, y + 0x50, 0, 0x60, 0x18, 0, row * 0x18, 0x60, 0x18, 0x80, 1, 0);
+    }
+}
+
+/* 0x0037EB40, 0x1C bytes. The command list at x 0xA8. */
+void func_0037EB40(u8 *pic, int g, int sel)
+{
+    cmd_list_draw(pic, g, sel, 0xA8);
+}
+
 /* ---- The command runner (0x00389AC0-0x00389D84, 0x0038A330-0x0038A548, 0x0038C400-0x0038D02C) ---- */
 
 #define CMDS() ((u8 *)PS2_PTR(0x007B9F40))      /* the turn's commands (0x0038C6E0) */
