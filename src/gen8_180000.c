@@ -118,7 +118,6 @@ extern int g_70000D60;   /* (small data) */
 
 int func_001204B0();
 void *func_0014F810();
-int func_0017EAE0();
 int func_001806C0();
 int func_001809C0();
 int func_001EE570();
@@ -165,7 +164,7 @@ void func_00180BF0(void)
             func_001809C0(iVar1);
             func_001806C0(iVar1);
             if ((*(u32 *)(iVar1 + 0x84) & 0x8000) == 0) {
-                func_0017EAE0(iVar1, &uStack_4, uVar4, uVar3);
+                func_0017EAE0(iVar1, (int *)&uStack_4, uVar4, uVar3);
             }
         }
         uVar5 = uVar5 + 1;

@@ -203,7 +203,6 @@ int func_00202000();
 int func_00202410();
 int func_00202610();
 int func_00204B60();
-int func_002054C0();
 int func_0022A480();
 int func_00238AE0();
 int func_00246610();
@@ -645,7 +644,7 @@ int func_001CCD60(u8 *param_1, int param_2, u8 *param_3, u8 *param_4)
     else {
         uVar6 = 0;
     }
-    uVar2 = func_002054C0(iVar7, iVar5 + 0x6A3A30, param_3, uVar6, 0, 0, 0, &uStack_4);
+    uVar2 = func_002054C0(iVar7, (unsigned char *)PS2_PTR(iVar5 + 0x6A3A30), param_3, uVar6, 0, 0, 0, PS2_ADDR(&uStack_4));
     if ((*(u32 *)(param_3 + 0x2C) & 0x20000000) == 0) {
         *(u32 *)(g_006A3AEC + iVar5) = *(u32 *)(g_006A3AEC + iVar5) & 0xFFF7FFFF;
     }

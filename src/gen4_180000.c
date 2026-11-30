@@ -59,7 +59,6 @@ int func_00114410();
 int func_001204B0();
 int func_001EE570();
 int func_00254330();
-int func_002EA600();
 int func_00380E80();
 void func_0029A610(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6);
 
@@ -627,7 +626,7 @@ void func_002EB0F0(void)
                 }
             }
             else {
-                func_002EA600(puVar3, uVar5 * 0x630 + 0x574DE0, lVar2, uVar1);
+                func_002EA600((unsigned char *)(puVar3), uVar5 * 0x630 + 0x574DE0, lVar2, uVar1);
                 puVar3[2] = (int)lVar2;
                 *puVar3 = 1;
                 puVar3[1] = 0x3F800000;
