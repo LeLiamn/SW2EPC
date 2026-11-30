@@ -1189,7 +1189,6 @@ void func_00381390(float param_1, int param_2, int param_3, int param_4, int par
 void func_00381CA0(int param_1, int param_2, int param_3, int param_4, int param_5);
 void func_00383360(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8);
 void func_00383A80(int param_1, int param_2, int p2, int p3, int p4, int p5, int p6);
-void func_003886D0(void);
 void func_00388710(void);
 int func_00389150(u8 *param_1);
 int func_003892C0(u8 *param_1);

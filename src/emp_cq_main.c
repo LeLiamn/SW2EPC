@@ -5782,7 +5782,6 @@ extern const char *g_0043C560;
 #endif
 
 void func_0037EB40(void *pic, int a, int sel);
-void func_003890C0(void);
 void *func_0030D800(void);
 void *func_0030D810(void);
 
@@ -6006,7 +6005,7 @@ void func_0031EB20(void)
     if (r == 1) {
         int g;
 
-        func_003890C0();
+        func_003890C0(1);
         g = func_00389090();
         if (m->count[g] != 0) {
             m->index = 0;

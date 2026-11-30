@@ -50,7 +50,6 @@ int func_002F7D90();
 int func_0031ECE0();
 int func_00374250();
 int func_0037E920();
-int func_003890C0();
 int func_0039B980();
 int func_003246C0();
 int func_0032D270();

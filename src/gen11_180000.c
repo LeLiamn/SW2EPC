@@ -226,7 +226,6 @@ int func_002EE5E0();
 void *func_0030D7D0();
 int func_0037EB40();
 int func_00380E80();
-int func_00388710();
 int func_003986E0();
 int func_0039A160();
 int func_0039A3B0();
@@ -4673,12 +4672,12 @@ void func_00388340(int param_1, int param_2, int param_3, int param_4, int param
     ;
     uVar5 = (long long)(0xFFFE - param_3) << 0x20;
     *(unsigned long long *)(iVar2 + 0x28) =
-              (long long)(int)(param_5 * (u32)*(u8 *)((u8 *)PS2_PTR(param_6) + (u32)(*(u8 *)g_007B9E58) * 0x18 + 0x45972C) * 0x10
+              (long long)(int)(param_5 * (u32)*(u8 *)PS2_PTR(param_6 + (u32)(*(u8 *)g_007B9E58) * 0x18 + 0x45972C) * 0x10
                                     | 8) << 0x10 | 8;
     iVar1 = ((param_2 * 0x280) / 0x1E0) * 0x1C0;
     *(long long *)(iVar2 + 0x38) =
               (long long)(int)((param_4 + -1) * 0x10 | 8) |
-              (long long)(int)((param_5 * (*(u8 *)((u8 *)PS2_PTR(param_6) + (u32)(*(u8 *)g_007B9E58) * 0x18 + 0x45972C) + 1) + -1)
+              (long long)(int)((param_5 * (*(u8 *)PS2_PTR(param_6 + (u32)(*(u8 *)g_007B9E58) * 0x18 + 0x45972C) + 1) + -1)
                                       * 0x10 | 8) << 0x10;
     if (iVar1 < 0) {
         iVar1 = iVar1 + 0x1FF;

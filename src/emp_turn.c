@@ -49,7 +49,6 @@ int func_0039B980(void);
 void func_00388710(void);
 void func_0037EB40(int a, int b, int c);
 void func_00320120(void);
-void func_003890C0(void);
 void func_00320790(void);
 
 /* 0x00320060, 0x50 bytes, matching. */
@@ -112,7 +111,7 @@ void func_003203A0(void)
     if (v == 1) {
         int i;
 
-        func_003890C0();
+        func_003890C0(1);
         i = func_00389090();
         if (*(int *)(m + 0x1E0 + i * 4) != 0) {
             *(int *)(m + 0x214) = 0;

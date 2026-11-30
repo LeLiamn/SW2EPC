@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 215296,
-    "non_matching": 1949236
+    "non_matching": 1950684
   },
   "data": {
     "total": 2155890688,
@@ -350,14 +350,14 @@
         },
         {
           "name": "emp_free_setup.c",
-          "description": "Estimated range 0x382E28-0x38FE30; 133 function(s) decompiled",
+          "description": "Estimated range 0x382E28-0x38FE30; 138 function(s) decompiled",
           "code": {
             "total": 53256,
             "matching": 2704,
-            "non_matching": 38652
+            "non_matching": 40100
           },
           "decompiled_functions": {
-            "count": 133,
+            "count": 138,
             "matching": 31
           }
         },

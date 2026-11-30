@@ -70,7 +70,6 @@ int func_002EE5E0();
 void *func_0030D7D0();
 int func_0037EB40();
 int func_00381CA0();
-int func_00388710();
 
 /* 0x001EC790, 0x164 bytes. */
 void func_001EC790(void)

@@ -130,7 +130,6 @@ void func_002A6430(void);
 void func_002C98E0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9);
 void func_002CD5E0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8);
 void func_0032D270(int param_1);
-void func_003886D0(void);
 void func_0039D950(int param_1);
 void func_0039D990(int param_1);
 void func_003A63D0(int param_1);

@@ -1832,8 +1832,8 @@ int func_00245F20(int param_1, u8 *param_2)
     uVar1 = 1;
     uVar2 = (u32)(*(u16 *)(param_2 + 0x58) >> 3);
     uVar3 = 1 << (*(u16 *)(param_2 + 0x58) & 7) & 0xFF;
-    if (((*(u8 *)((u8 *)PS2_PTR(uVar2) + param_1 * 0x40 + 0x752950) & uVar3) == 0) &&
-          ((*(u8 *)((u8 *)PS2_PTR(uVar2) + param_1 * 0x40 + 0x752A50) & uVar3) == 0)) {
+    if (((*(u8 *)PS2_PTR(uVar2 + param_1 * 0x40 + 0x752950) & uVar3) == 0) &&
+          ((*(u8 *)PS2_PTR(uVar2 + param_1 * 0x40 + 0x752A50) & uVar3) == 0)) {
         uVar1 = 0;
     }
     return uVar1;

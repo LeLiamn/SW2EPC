@@ -24,6 +24,7 @@ extern int g_00459650[0xB][4];
 extern u8 g_00459724[][0x18];            /* the selection list layouts (+0 count, +4 x, +6 y) */
 extern int g_00417650[];
 extern u8 g_007B9E58;                    /* the selection list's layout */
+extern u8 g_007B9E59, g_007B9E5A, g_007B9E5B, g_007B9E5C;        /* the selected entry, the bar style */
 extern u8 g_007B9E5D[];                  /* its entries' availability */
 extern int g_0045D898;                   /* (small data) the scene */
 
@@ -235,6 +236,52 @@ void func_003882C0(int *v)
         g_007B9E5D[j] = *v++;
 }
 
+/* 0x003886D0, 0x34 bytes. Whether the selection list's window is still moving (0x003DC2D0). */
+int func_003886D0(void)
+{
+    return func_003DC2D0(g_00417650[g_007B9E58]);
+}
+
+/* 0x00388710, 0x298 bytes. Draws the selection list: per entry (from y 0x58, 0x1A apart; +4
+ * after entry 4 in layout 0, +8 after entry 2 in layout 5, the last at 0x130 in layouts 0 and 3)
+ * the cursor bar on the selected entry once the window stands (0x002C6040, or 0x002C65C0 while
+ * +0x5C is set), then the entry (0x00388340, style +0 of the layout: 0 after entry 3 in layout
+ * 3, 2 for entries 3 and 4 in layout 0; style 4's entry 2 only with 0x00327A60). */
+void func_00388710(void)
+{
+    u8 *l = g_00459724[g_007B9E58];
+    int n = *(int *)l, k, y = 0x58;
+    short lx = *(short *)(l + 4), ly = *(short *)(l + 6);
+
+    for (k = 0; k < n; k++, y += 0x1A) {
+        int r[8], x, yy = y, style;
+
+        func_003DC180(g_00417650[g_007B9E58], k, r);
+        x = r[0];
+        style = *(int *)(g_00459724[g_007B9E58] - 4);
+        if (g_007B9E58 == 0 && k >= 5)
+            yy = y + 4;
+        if (g_007B9E58 == 5 && k >= 3)
+            yy += 8;
+        if ((g_007B9E58 == 0 || g_007B9E58 == 3) && k == n - 1)
+            yy = 0x130;
+        if (g_007B9E58 == 3 && k >= 4)
+            style = 0;
+        if (g_007B9E58 == 0 && k == 3)
+            style = 2;
+        if (g_007B9E58 == 0 && k == 4)
+            style = 2;
+        if (g_007B9E59 == k && func_003886D0() == 0) {
+            if (g_007B9E5C == 0)
+                func_002C6040(x - 0x3C, yy - 4, 0x100, 0x20, 1, 0x80);
+            else
+                func_002C65C0(x - 0x3C, yy - 4, 0x100, 0x20, 1, 0);
+        }
+        if (style != 4 || k != 2 || func_00327A60() != 0)
+            func_00388340(x + 0x10, yy, 0, lx, ly, k, style, func_003886D0() == 0 && g_007B9E59 == k);
+    }
+}
+
 /* 0x00388BB0, 0xB4 bytes. The first and last available entries. */
 void func_00388BB0(u8 *first, u8 *last)
 {
@@ -250,6 +297,65 @@ void func_00388BB0(u8 *first, u8 *last)
     }
     *first = a;
     *last = b;
+}
+
+/* 0x00388DA0, 0x2A4 bytes. The selection list's input: cross picks the selected entry (sound 1,
+ * returns 1, kept in +0x02) when it is available (else sound 4), triangle leaves (sound 2 unless
+ * +0x03; returns 0); down / up held move to the next / previous available entry (0x00388C70),
+ * wrapping to the first / last on a fresh press. Returns 2 while choosing. */
+int func_00388DA0(void)
+{
+    int ready = (*(u8 *)PS2_PTR(0x00500764) & 1) != 0 && (*(u8 *)PS2_PTR(0x00500765) & 1) == 1;
+    int pressed = ready ? *(u16 *)PS2_PTR(0x0050074C) : 0;
+    int held = ready ? *(u16 *)PS2_PTR(0x0050074E) : 0;
+    u8 first, last;
+
+    func_00388BB0(&first, &last);
+    g_007B9E59 = func_00388C70(g_007B9E59, 0, first, last);
+    if ((pressed & 0x40) != 0) {
+        if (g_007B9E5D[g_007B9E59] != 0) {
+            func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            g_007B9E5A = g_007B9E59;
+            return 1;
+        }
+        func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+        return 2;
+    }
+    if ((pressed & 0x10) != 0) {
+        if (g_007B9E5B == 0)
+            func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        return 0;
+    }
+    if ((held & 0x4000) != 0) {
+        if (g_007B9E59 < last) {
+            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            g_007B9E59 = func_00388C70(g_007B9E59, 1, first, last);
+        } else if ((pressed & 0x4000) != 0) {
+            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            g_007B9E59 = first;
+        }
+    } else if ((held & 0x1000) != 0) {
+        if (first < g_007B9E59) {
+            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            g_007B9E59 = func_00388C70(g_007B9E59, -1, first, last);
+        } else if ((pressed & 0x1000) != 0) {
+            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            g_007B9E59 = last;
+        }
+    }
+    return 2;
+}
+
+/* 0x003890B0, 0x10 bytes. Sets the selection list's flag +0x03 (0x007B9E5B). */
+void func_003890B0(int v)
+{
+    g_007B9E5B = v != 0;
+}
+
+/* 0x003890C0, 0x10 bytes. Sets the cursor bar's style (0x007B9E5C). */
+void func_003890C0(int v)
+{
+    g_007B9E5C = v != 0;
 }
 
 /* 0x003891D0, 0xF0 bytes. */
