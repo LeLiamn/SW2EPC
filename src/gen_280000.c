@@ -105,7 +105,6 @@ int func_002872B0();
 int func_00289640();
 int func_0028C310();
 int func_00297530();
-int func_00297890();
 int func_00297C00();
 int func_00298670();
 int func_0029C930();
@@ -115,7 +114,6 @@ int func_002DBAA0();
 int func_002DF7C0();
 int func_002E52F0();
 int func_002E5300();
-int func_002E5810();
 int func_002E6E40();
 int func_002E74E0();
 void func_002E7570(float k);
@@ -679,7 +677,7 @@ void func_00298950(int param_1, int param_2, int param_3, int param_4, int param
         }
     }
     else if (param_8 != 2) {
-        func_00297890(param_2, 0x11A, 0xF8, param_5);
+        func_00297890((unsigned char *)PS2_PTR(param_2), 0x11A, 0xF8, param_5);
     }
 }
 

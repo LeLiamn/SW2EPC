@@ -49,7 +49,6 @@ void func_0039C490(int k);
 int func_00374250(void);
 void func_00388710(void);
 void func_0032D3C0(u8 *a);
-void func_0037ED80(u8 *a, int x, int y, int f, int *v, int b, int c);
 
 #define MENU2() ((int *)PS2_PTR(func_002FC2C0()[0x1AB]))
 
@@ -517,7 +516,7 @@ void func_0039D610(u8 *a, int f, int c)
         v[j] = func_002F9390(f, j);
         v[j + 3] = 0;
     }
-    func_0037ED80(a, 0x40, 0x50, f, v, 0, c);
+    func_0037ED80(PS2_ADDR(a), 0x40, 0x50, f, v, 0, c);
 }
 
 /* 0x0039D6B0, 0x84 bytes, matching. */
@@ -529,7 +528,7 @@ void func_0039D6B0(int f)
         v[j] = func_002F9390(f, j);
         v[j + 3] = 0;
     }
-    func_0037ED80(func_0030D7D0(), 0x40, 0x50, f, v, 0, 0);
+    func_0037ED80(PS2_ADDR(func_0030D7D0()), 0x40, 0x50, f, v, 0, 0);
 }
 
 /* 0x0039D740, 0x28 bytes, matching. */

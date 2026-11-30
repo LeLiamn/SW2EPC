@@ -1402,7 +1402,7 @@ int func_0022D2E0(int param_1, int param_2)
       uVar2 = 1;
     }
     else {
-      iVar1 = *(int *)PS2_PTR(((int)puVar4 + 0xc));
+      iVar1 = *(int *)(((u8 *)puVar4 + 0xc));
       pfVar5 = (float *)PS2_PTR(param_2);
       if (iVar1 == 0) {
         puStack_40 = puVar4 + 5;
@@ -1417,7 +1417,7 @@ int func_0022D2E0(int param_1, int param_2)
           uVar2 = 1;
           *puVar4 = *(unsigned long long *)pfVar5;
           *(char *)(puVar4 + 1) = (char)((int)*pfVar5 / 5000);
-          *(char *)PS2_PTR(((int)puVar4 + 9)) = (char)((int)pfVar5[1] / 5000);
+          *(char *)(((u8 *)puVar4 + 9)) = (char)((int)pfVar5[1] / 5000);
         }
       }
       else {
@@ -1446,7 +1446,7 @@ int func_0022D2E0(int param_1, int param_2)
               else {
                 func_00118AC0((unsigned int *)PS2_PTR(param_1),auStack_30,0x20);
                 uVar2 = 1;
-                *(u32 *)PS2_PTR(((int)puVar4 + 0x24)) = *(u32 *)(puVar4 + 4);
+                *(u32 *)(((u8 *)puVar4 + 0x24)) = *(u32 *)(puVar4 + 4);
               }
             }
           }

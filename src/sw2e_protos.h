@@ -5581,6 +5581,27 @@ void func_002EA600(unsigned char *, int, int, int);
 void func_0033E470(void);
 #endif
 
+#ifndef SW2E_FILE_GEN33_180000_C
+void func_001CF430(float, unsigned char *, int);
+unsigned char *func_00208270(unsigned char *, unsigned char *);
+unsigned char *func_0020EEC0(unsigned char *);
+int func_00228320(unsigned int *);
+int func_002283A0(unsigned int *);
+int func_00228A00(unsigned int *, int);
+int func_00228B40(unsigned int *);
+int func_00229800(unsigned int *);
+void func_00246B40(unsigned char *);
+void func_00248D10(int, unsigned char *, int, int);
+void func_00297890(unsigned char *, int, int, int);
+void func_002E5810(void);
+int func_002E59C0(unsigned int *);
+int func_002E5A40(unsigned int *);
+void func_00369FE0(void);
+void func_0036C9A0(void);
+void func_0037ED80(int, int, int, int, int *, int *, int);
+void func_003B34A0(int);
+#endif
+
 #ifndef SW2E_FILE_GEN3_180000_C
 int func_001EDAD0(unsigned char *, unsigned short *, int);
 void func_001F49A0(unsigned long long *, unsigned char *, int);

@@ -115,7 +115,6 @@ extern u8 g_00733551;
 #define PACKET_SET(v) PS2_SETP(0x70000158, v)
 
 u32 *func_00208470(u32 *p);
-u32 *func_00208270(u32 *p, u8 *t);
 
 /* 0x00208FF0, 0x15C bytes. Draws the trails in use (not the ones hidden on this screen). */
 void func_00208FF0(void)
@@ -140,7 +139,7 @@ void func_00208FF0(void)
         else
             hidden = g_0045D378 == 1 && (g_00574DE0[t[0x1C]][0x198] & 0x80) != 0;
         if (!hidden)
-            p = func_00208270(p, t);
+            p = (u32 *)(func_00208270((unsigned char *)(p), t));
     }
     PACKET_SET(p);
 }

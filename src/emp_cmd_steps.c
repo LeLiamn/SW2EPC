@@ -1050,7 +1050,6 @@ void func_0038AB80(u8 *m)
 
 /* Rising value drawers and the gallery lists (0x0038BB50, 0x0038BCA0, 0x0038C0F0, 0x0038DE60). */
 
-void func_0037ED80(int a, int x, int y, int f, int *v, int b, int c);
 
 /* 0x0038BB50, 0x148 bytes. Draws an officer value rising by the command's gain over 10 frames. */
 void func_0038BB50(u8 *m)

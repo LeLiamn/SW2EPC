@@ -46,7 +46,6 @@ extern u8 g_00669D60[];
 
 #define SCREEN (*(int *)PS2_PTR(0x70000150))      /* (scratchpad) the screen being drawn */
 
-void func_00248D10(int how, int k, Gauges *g, u8 *buf);
 
 /* 0x00248120, 0xA0 bytes. A gauge's fade (0-0x80) at step `v` of 100 from `start`. */
 int func_00248120(int v, int start)
@@ -88,7 +87,7 @@ void func_002490A0(int k, int how)
         g_00732508.actor[k] = 0xFF;
         g_00732508.shown[k] = 0;
     } else {
-        func_00248D10(how, k, &g_00732508, g_00732500[SCREEN]);
+        func_00248D10(how, (unsigned char *)PS2_PTR(k), PS2_ADDR(&g_00732508), PS2_ADDR(g_00732500[SCREEN]));
     }
 }
 
