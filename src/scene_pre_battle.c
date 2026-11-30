@@ -402,7 +402,6 @@ void func_0017DE50(void);
 void func_0017E060(int track);
 int func_0017DC00(u8 track);
 int func_0017DC30(void);
-u8 func_0017DC50(u8 track, int step);
 void func_0017DF10(void);
 void func_0028F860(u8 *data);
 void func_002EBE40(void);
