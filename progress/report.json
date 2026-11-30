@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2138476
+    "non_matching": 2139948
   },
   "data": {
     "total": 2155890688,
@@ -324,14 +324,14 @@
         },
         {
           "name": "emp_ev_station.c",
-          "description": "Estimated range 0x3C84B8-0x3D70F0; 282 function(s) decompiled",
+          "description": "Estimated range 0x3C84B8-0x3D70F0; 283 function(s) decompiled",
           "code": {
             "total": 60472,
             "matching": 2512,
-            "non_matching": 49924
+            "non_matching": 50772
           },
           "decompiled_functions": {
-            "count": 282,
+            "count": 283,
             "matching": 87
           }
         },
@@ -350,14 +350,14 @@
         },
         {
           "name": "emp_free_setup.c",
-          "description": "Estimated range 0x382E28-0x38FE30; 172 function(s) decompiled",
+          "description": "Estimated range 0x382E28-0x38FE30; 173 function(s) decompiled",
           "code": {
             "total": 53256,
             "matching": 2832,
-            "non_matching": 49316
+            "non_matching": 49940
           },
           "decompiled_functions": {
-            "count": 172,
+            "count": 173,
             "matching": 39
           }
         },

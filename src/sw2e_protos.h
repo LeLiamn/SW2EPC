@@ -5717,6 +5717,11 @@ void func_00392FF0(int);
 void func_003DA1B0(void);
 #endif
 
+#ifndef SW2E_FILE_GEN44_180000_C
+void func_00383360(int, int, int, int, int, int, int, int);
+void func_003D4080(int, int, int, int, int, int, int);
+#endif
+
 #ifndef SW2E_FILE_GEN4_180000_C
 void func_001E95F0(int *, int, int, int, int);
 void func_001EE4A0(int);
