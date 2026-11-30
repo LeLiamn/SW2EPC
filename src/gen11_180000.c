@@ -208,7 +208,6 @@ int func_0022A480();
 int func_00238AE0();
 int func_00246610();
 int func_0024B330();
-int func_00290F90();
 int func_002B20A0();
 int func_002B29B0();
 int func_002B3940();
@@ -2641,7 +2640,7 @@ void func_00291650(u8 *param_1, int param_2)
     unsigned long long uVar5;
     unsigned long long uVar6;
 
-    func_00290F90(0x411350);
+    func_00290F90((int *)PS2_PTR(0x411350));
     param_1 = param_1 + *(int *)(param_1 + 8) * *(int *)(param_1 + 0x78);
     iVar3 = func_00106F10(param_1);
     uVar5 = func_00104ED0(param_1, 0x1320, 0x3FFC);
@@ -2669,8 +2668,8 @@ void func_00291650(u8 *param_1, int param_2)
     *(unsigned long long *)(iVar3 + 0x40) = (long long)(0xC0 / g_70000154 + 0x8000) << 0x10 | 0xFFFE00007A60;
     func_001059B0((u8 *)PS2_PTR(uVar5));
     func_002911C0();
-    func_00290F90(0x411360);
-    func_00290F90(0x411370);
+    func_00290F90((int *)PS2_PTR(0x411360));
+    func_00290F90((int *)PS2_PTR(0x411370));
 }
 
 /* 0x002918B0, 0x220 bytes. */

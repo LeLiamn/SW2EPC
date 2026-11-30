@@ -433,7 +433,6 @@ void func_001FCC90(void);
 void func_002944D0(void);
 void func_0029BBC0(void *a, u8 *b, void *c, u8 d, int e, u8 *f);
 void func_0029C690(u8 *a, u8 *b, int c);
-void func_0029CC70(u32 officer);
 void func_0029BEC0(void *a, u8 *b, u8 c, int d, u8 *e);
 void func_0029C140(u32 officer, u8 b, int c);
 void func_0029C460(void *a, void *b, u8 c, int d, u8 *e);

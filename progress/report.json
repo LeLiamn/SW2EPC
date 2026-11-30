@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2052900
+    "non_matching": 2058148
   },
   "data": {
     "total": 2155890688,
@@ -98,14 +98,14 @@
         },
         {
           "name": "StatePostBattle.c",
-          "description": "Estimated range 0x219898-0x2214B8; 49 function(s) decompiled",
+          "description": "Estimated range 0x219898-0x2214B8; 50 function(s) decompiled",
           "code": {
             "total": 31776,
             "matching": 448,
-            "non_matching": 28768
+            "non_matching": 29136
           },
           "decompiled_functions": {
-            "count": 49,
+            "count": 50,
             "matching": 7
           }
         },
@@ -137,14 +137,14 @@
         },
         {
           "name": "StateShop.c",
-          "description": "Estimated range 0x299DB8-0x2A5E80; 92 function(s) decompiled",
+          "description": "Estimated range 0x299DB8-0x2A5E80; 93 function(s) decompiled",
           "code": {
             "total": 49352,
             "matching": 15200,
-            "non_matching": 20844
+            "non_matching": 21420
           },
           "decompiled_functions": {
-            "count": 92,
+            "count": 93,
             "matching": 41
           }
         },
@@ -215,14 +215,14 @@
         },
         {
           "name": "ScenePreBattle.c",
-          "description": "Estimated range 0x2877B8-0x299DB8; 45 function(s) decompiled",
+          "description": "Estimated range 0x2877B8-0x299DB8; 46 function(s) decompiled",
           "code": {
             "total": 75264,
             "matching": 784,
-            "non_matching": 33716
+            "non_matching": 34276
           },
           "decompiled_functions": {
-            "count": 45,
+            "count": 46,
             "matching": 10
           }
         },
@@ -672,14 +672,14 @@
         },
         {
           "name": "HorseModel.c",
-          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 162 function(s) decompiled",
+          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 163 function(s) decompiled",
           "code": {
             "total": 95952,
             "matching": 2512,
-            "non_matching": 36648
+            "non_matching": 38824
           },
           "decompiled_functions": {
-            "count": 162,
+            "count": 163,
             "matching": 43
           }
         },
@@ -820,14 +820,14 @@
         },
         {
           "name": "BriefingCmnParts.c",
-          "description": "Estimated range 0x2C1EA8-0x2DE550; 222 function(s) decompiled",
+          "description": "Estimated range 0x2C1EA8-0x2DE550; 223 function(s) decompiled",
           "code": {
             "total": 116392,
             "matching": 2704,
-            "non_matching": 66084
+            "non_matching": 67652
           },
           "decompiled_functions": {
-            "count": 222,
+            "count": 223,
             "matching": 44
           }
         }

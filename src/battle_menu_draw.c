@@ -144,7 +144,6 @@ extern MenuLine g_00410E60[4], g_00410E90[8], g_00410EF0[2], g_00410F10[4];
 extern int g_00410F40[22], g_00410FA0[22];            /* per page: help kinds */
 extern struct { int x, y, tex; } g_00442030[2];       /* per player: a marker */
 
-void func_00290F90(const void *a);
 void func_002911C0(void);
 void func_002C5C60(int x, int y, int w, int h, int a, int b, int c, int d);
 void func_00290390(int x, int y, int a, int b);
@@ -641,7 +640,7 @@ void func_00280F30(void)
 {
     u64 *b, *p;
 
-    func_00290F90(g_00411350);
+    func_00290F90((int *)(g_00411350));
     b = (u64 *)(func_001050F0());
     b[2] = BLEND_NORMAL;
     b[3] = 0x43;
@@ -654,8 +653,8 @@ void func_00280F30(void)
     p[8] = GS_XYZ(166, 236, 0xFFFE);
     func_001059B0((unsigned char *)(p));
     func_002911C0();
-    func_00290F90(g_00411360);
-    func_00290F90(g_00411370);
+    func_00290F90((int *)(g_00411360));
+    func_00290F90((int *)(g_00411370));
 }
 
 /* Whether a menu line's icon is offered (inlined). */
