@@ -226,7 +226,6 @@ int func_002EE5E0();
 void *func_0030D7D0();
 int func_0037EB40();
 int func_00380E80();
-int func_003986E0();
 int func_0039A160();
 int func_0039A3B0();
 int func_0039B980();

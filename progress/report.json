@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 215408,
-    "non_matching": 1956896
+    "non_matching": 1960620
   },
   "data": {
     "total": 2155890688,
@@ -228,14 +228,14 @@
         },
         {
           "name": "SceneTutorial.c",
-          "description": "Estimated range 0x3EDD28-0x3F6A18; 180 function(s) decompiled",
+          "description": "Estimated range 0x3EDD28-0x3F6A18; 181 function(s) decompiled",
           "code": {
             "total": 36080,
             "matching": 6592,
-            "non_matching": 25436
+            "non_matching": 25516
           },
           "decompiled_functions": {
-            "count": 180,
+            "count": 181,
             "matching": 93
           }
         }
@@ -441,14 +441,14 @@
         },
         {
           "name": "emp_zuroku_graph.c",
-          "description": "Estimated range 0x3958A8-0x39DD30; 110 function(s) decompiled",
+          "description": "Estimated range 0x3958A8-0x39DD30; 114 function(s) decompiled",
           "code": {
             "total": 33928,
             "matching": 2080,
-            "non_matching": 19972
+            "non_matching": 23616
           },
           "decompiled_functions": {
-            "count": 110,
+            "count": 114,
             "matching": 32
           }
         },

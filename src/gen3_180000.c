@@ -21,7 +21,6 @@ extern u8 g_007BBC80[0x18];
 extern u8 g_007BBE80[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_00397B10();
 
 #define true 1
 #define false 0
@@ -78,7 +77,6 @@ void *func_0038E730();
 void *func_0038E750();
 int func_0038E770();
 int func_0038E880();
-int func_00397F40();
 int func_003D96A0();
 void func_002D2160(int param_1, int param_2, int param_3, int param_4, int param_5);
 int func_003B9770(int param_1);

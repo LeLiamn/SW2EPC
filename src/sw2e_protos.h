@@ -3195,9 +3195,12 @@ void func_00397A10(void);
 void func_00397AC0(void);
 int func_00397AE0(float);
 int func_00397B00(int);
+void func_00397B10(int);
 void func_00397E00(void);
 int func_00397E50(void);
 int func_00397F00(void);
+void func_00397F40(void);
+void func_003986E0(int, int, void *, int);
 #endif
 
 #ifndef SW2E_FILE_EMP_MAIN_C
@@ -3484,6 +3487,7 @@ void func_0039B6B0(void);
 void func_0039B700(void);
 void func_0039B820(void);
 void func_0039B890(void);
+int func_0039B980(void);
 unsigned char *func_0039BA50(void);
 void func_0039BA60(int *);
 void func_0039BB00(void);
@@ -6164,6 +6168,7 @@ int func_003E7E60(void);
 int func_003E7EC0(int, int, int);
 int func_003E7FA0(int);
 void func_003ED680(void);
+int func_003F1020(int);
 int func_003F1070(int);
 int func_003F1160(int);
 int func_003F13E0(void);

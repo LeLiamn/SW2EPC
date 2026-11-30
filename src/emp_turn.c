@@ -1179,7 +1179,6 @@ extern u32 g_0068EFD8, g_0068EFDC;
 #define AFTER() ((int *)PS2_PTR(func_002FC2C0()[0x1AA]))
 #define AFTER2() ((int *)PS2_PTR(func_002FC2C0()[0x1AE]))
 
-void func_003986E0(int a, int b, int *c, int d);
 int func_001204B0();                     /* sprintf */
 char *func_00120928(char *to, const char *from);   /* strcpy */
 void func_003AF220(void);

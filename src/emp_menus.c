@@ -195,6 +195,43 @@ void func_0039B700(void)
     }
 }
 
+void func_0039B820(void);
+void func_0039B890(void);
+
+/* 0x0039B980, 0xC8 bytes. Steps the officer arrangement by its window mode (0x007BA8BC):
+ * 0 opens it (map redrawn, mode 4), 1 / 3 / 2, 4, 5 return their step's answer, 6, 8, 7, 9
+ * their steps; 2 while it runs. */
+int func_0039B980(void)
+{
+    switch (*(int *)PS2_PTR(0x007BA8BC)) {
+    case 0:
+        func_0039A880(0);
+        func_003A7B60();
+        func_003A7FF0(1);
+        func_00397B10(4);
+        break;
+    case 1:
+        return func_0039ADA0();
+    case 2:
+    case 4:
+    case 5:
+        return func_0039B780();
+    case 3:
+        return func_0039AFA0();
+    case 6:
+    case 8:
+        func_0039B820();
+        break;
+    case 7:
+        func_0039B890();
+        break;
+    case 9:
+        func_0039B920();
+        break;
+    }
+    return 2;
+}
+
 /* 0x0039B820, 0x70 bytes. */
 void func_0039B820(void)
 {

@@ -4440,7 +4440,6 @@ int func_00308F50(u32 i, int f)
 
 extern struct { int step, most; } g_004149F0[];   /* by level: officers per region, at most */
 
-void func_003986E0(int r, int a, u32 *l, int n);
 void func_0030AF20(int r, int f);
 
 /* 0x00309AC0, 0x84 bytes, matching. Officer `i` joins the player's force in region `r` (shown with the

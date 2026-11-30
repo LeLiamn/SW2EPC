@@ -2051,7 +2051,6 @@ int func_00311CC0(u32 i, u32 t, int c)
     return 1;
 }
 
-void func_003986E0(int r, int a, int *l, int n);
 
 /* 0x00311F70, 0x11C bytes. The training's closing message: 0x32 for commands outside
  * 0x24-0x27, else when nothing was learned 0x2D-0x30 with both officers. 0 when there is none. */

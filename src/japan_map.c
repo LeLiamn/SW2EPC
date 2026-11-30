@@ -58,7 +58,6 @@ void func_003A92D0(void);
 void func_003ABC80(void);
 void func_003AAD30(void);
 void func_00380E80(int a, int o, int x, int y);
-void func_003986E0(int a, int b, int *c, int d);
 
 /* 0x003A4E20, 0x28 bytes, matching. */
 void func_003A4E20(void)

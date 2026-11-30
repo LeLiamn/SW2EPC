@@ -27,7 +27,6 @@ int func_00389CD0(unsigned char *);
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 int func_003A3420();
-int func_00397B10();
 
 #include "sw2e_draw.h"
 
@@ -110,7 +109,6 @@ int func_0038D2B0();
 int func_0038DC40();
 int func_0038E730();
 int func_0038E750();
-int func_00397F40();
 int func_0039A630();
 int func_0039AD50();
 int func_0039D930();
@@ -1971,7 +1969,7 @@ void func_0039B920(void)
         func_003A9010(1);
     }
     else if (lVar1 == 3) {
-        func_00397B10();
+        func_00397B10(3);
     }
 }
 
@@ -7093,6 +7091,19 @@ void func_003ED680(void)
         }
         func_002F7300(0, uVar7, uVar8, 2);
     }
+}
+
+/* 0x003F1020, 0x48 bytes. How many pages help topic `k` has (the first without a text, at
+ * most 3). */
+int func_003F1020(int k)
+{
+    int i;
+
+    for (i = 0; i < 3; i++) {
+        if (func_003F0FC0(k, i & 0xFF) == -1)
+            return i;
+    }
+    return 3;
 }
 
 /* 0x003F1070, 0xEC bytes. */

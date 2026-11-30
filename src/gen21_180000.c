@@ -1242,7 +1242,6 @@ void func_00398ED0(void);
 int func_0039A160(void);
 int func_0039A3B0(void);
 int func_0039A630(void);
-void func_0039B980(void);
 int func_0039D4A0(void);
 void func_0039D950(int param_1);
 void func_0039D990(int param_1);
