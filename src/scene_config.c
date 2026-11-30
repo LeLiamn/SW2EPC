@@ -1545,9 +1545,9 @@ void func_001E6BC0(void)
         else if (g_0073120C == 2)
             func_002DAE50();
         break;
-    case 5: g_00731228 = func_002B7EC0(g_00731214, g_00731140, g_0073121B); break;
+    case 5: g_00731228 = func_002B7EC0((u8 *)PS2_PTR(g_00731214), g_00731140, g_0073121B); break;
     case 6: g_00731228 = func_002B89E0(g_00731214); break;
-    case 7: g_00731228 = func_002B9360(g_00731214, g_0073117C, g_00731225); break;
+    case 7: g_00731228 = func_002B9360((u8 *)PS2_PTR(g_00731214), (u8 *)&g_0073117C, g_00731225); break;
     case 8: g_00731228 = func_002B8790(PS2_PTR(g_00731214)); break;
     case 9: g_00731228 = func_002B8BC0(g_00731214, g_00731158, g_0073121C); break;
     case 10:
