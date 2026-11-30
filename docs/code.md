@@ -1459,6 +1459,25 @@ functions below are those that reference the name; a file's code surrounds them.
 
 Not referenced by code: `CSecretsScene.c`, `Gsaveload.c`.
 
+## Empire after-battle steps (`src/emp_turn.c`)
+
+- **Player battle** (Empire screen 24, state `func_002FC2C0()[0x1AA]`, step at +0, run by
+  `func_003261C0`): 0 start, 1-2 rewards, 3 the battle's officers (`func_00325710`: fallen officers,
+  up to 6 captured at +0x34 / count +0x4C, the others flee), 6 waits for a window, 8 settles the
+  captured officers (`func_00324340`), 0xB shows one message per officer who changed lord
+  (`func_00326000`, messages 0xC3 / 0xC4 into the buffer 0x007B4E60), 0xC ends.
+- **Computer battles** (Empire screen 29, state `[0x1AE]`, step in `g_007B5CB0`, run by
+  `func_00326E30`): 0 / 1 pick a pending battle (`func_00329160`, 12 slots) and settle it without
+  fighting (`func_00324910`), 2 the captured officers, 9 the messages, 10 the end.
+- **Settled battles** (`func_00324910`): each side's strength is its officers' troops; the
+  defender's is x (castle level + 10) / 10 and + castle level x 2,000 (10,000 when the defender is
+  the player); both x (force bonus x 5 + 10) / 10 when neither is the player; + 2,000 for a side with
+  an ally next to the province. The stronger attacker takes the province. Afterwards each officer
+  keeps 9/10 (winner) or 7/10 (loser) of the troops, gains 10 or 5 x the square root of the other
+  side's strength in points, and gets the level those points reach (bounds table 0x00428348).
+  Each defender is captured with a 1 in 10 chance (officers passing `func_002F3E70`) or 2 in 10,
+  else flees; all are captured when the beaten force is wiped out.
+
 ## Other finds
 
 - The strings next to the LINKDATA paths include `cdrom0:LINKDATA.DNS;1`: a fourth container that is

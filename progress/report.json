@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 215248,
-    "non_matching": 1935672
+    "non_matching": 1945204
   },
   "data": {
     "total": 2155890688,
@@ -337,27 +337,27 @@
         },
         {
           "name": "emp_ev_still.c",
-          "description": "Estimated range 0x31C840-0x32D7E0; 349 function(s) decompiled",
+          "description": "Estimated range 0x31C840-0x32D7E0; 361 function(s) decompiled",
           "code": {
             "total": 69536,
             "matching": 8112,
-            "non_matching": 40648
+            "non_matching": 47476
           },
           "decompiled_functions": {
-            "count": 349,
+            "count": 361,
             "matching": 138
           }
         },
         {
           "name": "emp_free_setup.c",
-          "description": "Estimated range 0x382E28-0x38FE30; 124 function(s) decompiled",
+          "description": "Estimated range 0x382E28-0x38FE30; 133 function(s) decompiled",
           "code": {
             "total": 53256,
             "matching": 2704,
-            "non_matching": 35948
+            "non_matching": 38652
           },
           "decompiled_functions": {
-            "count": 124,
+            "count": 133,
             "matching": 31
           }
         },

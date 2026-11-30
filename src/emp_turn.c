@@ -38,6 +38,9 @@ extern u8 *g_0043C730;
 extern u8 g_007B5C90[];                  /* the end-of-turn steps' state */
 extern int (*g_00414CC0[5])(void);       /* the end-of-turn steps */
 
+float sqrtf(float x);
+int func_0039B980(void);
+
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
 
 #define MENU() ((u8 *)PS2_PTR(func_002FC2C0()[0x1A5]))
@@ -796,6 +799,146 @@ int func_003248A0(int *list, int n)
     return s;
 }
 
+/* 0x003246C0, 0x11C bytes. The officers in province `p` (func_002F7D90 with func_002F7EC0,
+ * sorted) copied into `out`; returns their number. */
+int func_003246C0(int p, u32 *out)
+{
+    u32 *src = func_002F7B10();
+    int n = func_002F7D90(0, func_002F7EC0, p, 0, 1, 0), k;
+
+    for (k = 0; k < n; k++)
+        out[k] = src[k];
+    return n;
+}
+
+/* Officer `o`'s level after a battle: the first table entry (0x00428348, 20 bounds) its points
+ * fall below the next of, else 0x13. */
+static int turn_level(u32 v)
+{
+    u32 *t = (u32 *)PS2_PTR(0x00428348);
+    int k, lv = 0;
+
+    for (k = 0; k < 0x13; k++) {
+        if (v >= t[k & 0xFF] && v < t[(k + 1) & 0xFF]) {
+            lv = k & 0xFF;
+            break;
+        }
+    }
+    if (k >= 0x13)
+        lv = 0x13;
+    return lv;
+}
+
+/* The officers `list` (n) after a battle won (`won`) or lost: their troops x 9/10 (won) or
+ * 7/10 (at least 100 kept when they had 100), points + 10 (won) or 5 x the square root of the
+ * other side's strength `other`, and their level from the points. */
+static void turn_after(u32 *list, int n, int won, int other)
+{
+    float s = (float)other;
+    int k;
+
+    for (k = 0; k < n; k++, list++) {
+        int t = func_002F3770(*list), c;
+
+        func_002F3660(*list, t * (won ? 9 : 7) / 10);
+        if (t >= 100 && func_002F3770(*list) < 100)
+            func_002F3660(*list, 100);
+        c = func_002F41E0(*list);
+        func_002F3550(*list, (won ? 10 : 5) * (int)sqrtf(s));
+        func_002F70A0(*list, turn_level(func_002F34E0(*list)), c);
+    }
+}
+
+/* 0x00324910, 0x7F0 bytes. A battle between the computer forces, settled without fighting:
+ * province `from`'s force (officers `list`, n) attacks province `to` (its officers by
+ * 0x003246C0). Strengths: the troops of each side, the defender's x (castle level + 10) / 10,
+ * both x (force bonus x 5 + 10) / 10 when neither side is the player's, + the castle level x
+ * 2,000 (10,000 for the player's), + 2,000 for a side allied with a neighbour. The winner takes
+ * the province (when it attacked); the loser's officers are captured (to `caught`, count
+ * `*ncaught`) or flee (0x003241C0). Returns 0x003241C0's result; `*win` / `*lose` the forces. */
+int func_00324910(int from, int to, u32 *list, int n, int *caught, int *ncaught, int *win,
+                  int *lose, int *a9, int *a10)
+{
+    int fa = func_0030AFF0(from), fb = func_0030AFF0(to);
+    u32 there[8], fled[8];
+    int na = 0, sa = 0, sb = 0, won = 1, nfled = 0, res = 0, w, l, k, all = 0;
+    int one = 0, taken[28];
+
+    *ncaught = 0;
+    *a10 = 0;
+    if (fb >= 0 && fb < func_0030AB90()) {
+        int near[28], nn, m;
+
+        na = func_003246C0(to, there);
+        sa = func_003248A0((int *)list, n);
+        sb = func_003248A0((int *)there, na);
+        sb = sb * (func_0030B090(to) + 10) / 10;
+        if (func_002FB2A0(fa) == 0 && func_002FB2A0(fb) == 0) {
+            sa = sa * (func_002FA490(fa) * 5 + 10) / 10;
+            sb = sb * (func_002FA490(fb) * 5 + 10) / 10;
+        }
+        m = func_002FB2A0(fb) != 0 ? 10000 : 2000;
+        sb += func_0030B090(to) * m;
+        nn = func_0030C4E0(to, near);
+        if (func_003247E0(fa, near, nn) != 0)
+            sa += 2000;
+        if (func_003247E0(fb, near, nn) != 0)
+            sb += 2000;
+        won = sb < sa;
+    }
+    if (sb != 0) {
+        func_0030B150(to, sa < 10000 ? 1 : 2);
+        turn_after(list, n, won, sb);
+        turn_after(there, na, !won, sa);
+    }
+    if (won) {
+        func_0030AF20(to, fa);
+        func_00323840(to);
+        taken[0] = to;
+        one = 1;
+        if (fb >= 0 && fb < func_0030AB90() && func_002FB2D0(fb) == to)
+            func_00323F10(fa, fb, &one, (u8 *)taken);
+    }
+    w = won ? fa : fb;
+    l = won ? fb : fa;
+    if (fb >= 0 && fb < func_0030AB90() && func_002FB2A0(fa) == 0)
+        func_002FB2A0(fb);
+    func_00320F10();
+    if (res == 0) {
+        *ncaught = 0;
+        if (won && fb >= 0 && fb < func_0030AB90()) {
+            int mode = func_003279B0();
+
+            if (func_002FB3B0(fb) == 0)
+                all = 1;
+            else if (func_002FB2D0(fb) == fb && mode == 0)
+                all = 1;
+            else if (mode == 1 && func_0030C440(to, fb) == 0)
+                all = 1;
+            for (k = 0; k < na; k++) {
+                int r = all;
+
+                if (r == 0) {
+                    r = func_002F3E70(there[k]) != 0 ? 1 : 2;
+                    r = func_0030CB00(10) < r;
+                }
+                if (r == 0) {
+                    if (func_002F5CC0(there[k]) == to)
+                        fled[nfled++] = there[k];
+                } else {
+                    caught[(*ncaught)++] = there[k];
+                }
+            }
+        }
+        if (*ncaught != 0 || nfled != 0)
+            res = func_003241C0(w, l, to, PS2_ADDR(caught), (u32 *)ncaught, fled, nfled,
+                                (u32 *)a9, a10);
+    }
+    *win = w;
+    *lose = l;
+    return res;
+}
+
 /* 0x00325110, 0x9C bytes. The forces of the battle's two sides (`a` the player's). */
 void func_00325110(int *a, int *b)
 {
@@ -889,7 +1032,8 @@ extern u32 g_0068EFD8, g_0068EFDC;
 #define AFTER2() ((int *)PS2_PTR(func_002FC2C0()[0x1AE]))
 
 void func_003986E0(int a, int b, int *c, int d);
-void func_001204B0(char *buf, int fmt, int a, int b, int c);
+int func_001204B0();                     /* sprintf */
+char *func_00120928(char *to, const char *from);   /* strcpy */
 void func_003AF220(void);
 int func_00120A40(u8 *p);
 
@@ -903,6 +1047,87 @@ int func_003256B0(int k, int x)
         return 1;
     }
     return 0;
+}
+
+/* 0x00325710, 0x3EC bytes. After-battle step 3: the battle's officers. The officers of both
+ * sides that fell in battle (0x0036B940) get 0x002F7410 (the last one is kept apart); the
+ * player side's beaten officers that could be caught (0x003256B0, up to 6) go to the captured
+ * list (+0x34, count +0x4C), the others of the battle's province to the fled list; then the
+ * province's own officers likewise; 0x003241C0 settles them. Next step: message 0xC7 and 4 when
+ * +0x30 is set, else 7 / 8 (the force is the player's or not) with captured officers, else 9. */
+void func_00325710(void)
+{
+    int *p = AFTER();
+    int force = p[2], prov = p[5], from = p[3];
+    u32 *offs = func_002F7B10();
+    u32 last = 0x19F, fled[8];
+    int nfled = 0, side, k, n;
+
+    p[0x13] = 0;
+    side = func_0036B260() != 0 ? 1 : 0;
+    func_0036B260();
+    for (k = 0; k < 8; k++) {
+        u32 o = func_00337A10(func_00362160(0, k));
+
+        if (o < 0x19F && func_0036B940(0, k) != 0) {
+            func_002F7410(o);
+            last = o;
+        }
+    }
+    if (func_0036B260() == 0) {
+        for (k = 0; k < 8; k++) {
+            u32 o = func_00337A10(func_00362160(1, k));
+
+            if (o < 0x19F && func_0036B940(1, k) != 0) {
+                func_002F7410(o);
+                last = o;
+            }
+        }
+    }
+    for (k = 0; k < 8; k++) {
+        u32 o = func_00337A10(func_00362160(side, k));
+
+        if (o < 0x19F && o != last) {
+            if (p[0x13] < 6 && func_003256B0(side, k) != 0)
+                p[0xD + p[0x13]++] = o;
+            else if (func_002F5CC0(o) == prov)
+                fled[nfled++] = o;
+        }
+    }
+    n = func_002F7D90(0, func_002F8160, from, 0, 1, 0);
+    for (k = 0; k < n; k++, offs++) {
+        u32 o = *offs;
+        int c = p[0x13], i;
+
+        if (func_002F5CC0(o) != prov)
+            continue;
+        for (i = 0; i < c; i++) {
+            if (o == (u32)p[0xD + i])
+                break;
+        }
+        if (i < c)
+            continue;
+        for (i = 0; i < nfled; i++) {
+            if (o == fled[i])
+                break;
+        }
+        if (i < nfled)
+            continue;
+        if (c < 6)
+            p[0xD + p[0x13]++] = o;
+        else
+            fled[nfled++] = o;
+    }
+    func_003241C0(force, from, prov, PS2_ADDR(p + 0xD), (u32 *)(p + 0x13), fled, nfled,
+                  (u32 *)(p + 6), p + 0xC);
+    if (p[0xC] != 0) {
+        func_00374EE0(PS2_ADDR(func_00390760(0xC7)));
+        func_00325360(4);
+    } else if (p[0x13] != 0) {
+        func_00325360(func_002FB2A0(force) != 0 ? 7 : 8);
+    } else {
+        func_00325360(9);
+    }
 }
 
 /* 0x00325B10, 0x30 bytes, matching. */
@@ -946,6 +1171,34 @@ void func_00325C60(int o)
     func_0030E390(4, o, -1, -1, 0, 0);
 }
 
+/* Notice 4 about after-battle officer `p[1]` once (then none). */
+static void turn_notice(int *p)
+{
+    if (p[1] >= 0 && p[1] < 0x19F) {
+        func_00325C60(p[1]);
+        p[1] = -1;
+    }
+}
+
+/* 0x00325C90, 0xAC bytes. After-battle step 6: once the window answers (0x0039B980 is 1),
+ * step 7 / 8 (the force is the player's or not) with captured officers, else the notice and 9. */
+void func_00325C90(void)
+{
+    int *p = AFTER();
+
+    if (func_0039B980() != 1)
+        return;
+    p[0xC] = 0;
+    if (p[0x13] == 0) {
+        turn_notice(p);
+        func_00325360(9);
+    } else if (func_002FB2A0(p[2]) == 0) {
+        func_00325360(8);
+    } else {
+        func_00325360(7);
+    }
+}
+
 /* 0x00325D40, 0x1C bytes, matching. */
 void func_00325D40(void)
 {
@@ -957,6 +1210,27 @@ void func_00325D60(void)
 {
     if (func_003AF9F0() == 1)
         func_00325360(9);
+}
+
+/* 0x00325D90, 0xF0 bytes. After-battle step 8: the captured officers settled (0x00324340);
+ * then step 0xB while lists +0x68 / +0x84 hold officers, message 0xC7 and step 4 when +0x30 is
+ * set, else the notice and step 9. */
+void func_00325D90(void)
+{
+    int *p = AFTER();
+
+    func_00324340(p[2], p[5], (u32 *)(p + 0xD), p[0x13], (u8 *)(p + 6), p + 0xC, (u32 *)(p + 1),
+                  (u8 *)(p + 0x14), p + 0x1A, (u8 *)(p + 0x1B), p + 0x21);
+    p[0x13] = 0;
+    if (p[0x1A] != 0 || p[0x21] != 0) {
+        func_00325360(0xB);
+    } else if (p[0xC] != 0) {
+        func_00374EE0(PS2_ADDR(func_00390760(0xC7)));
+        func_00325360(4);
+    } else {
+        turn_notice(p);
+        func_00325360(9);
+    }
 }
 
 /* 0x00325E80, 0x84 bytes, matching. Shows message 0x70 about officer `o` (with the mode, the date). */
@@ -1002,6 +1276,99 @@ void func_00325FC0(void)
     st[0] = 0;
 }
 
+/* 0x00326000, 0x1BC bytes. Shows the next officer message of the two lists (`*n1` officers in
+ * `l1`: message 0xC3 with their new lord, force `force`; else `*n2` in `l2`: message 0xC4).
+ * Returns 1 when both lists are done, 0 while a message is shown or waited for. */
+int func_00326000(int force, int *n1, int *l1, int *n2, int *l2)
+{
+    char *buf = (char *)PS2_PTR(0x007B4E60);
+    char a[32], b[32];
+    int o;
+
+    if (func_00375BF0() != 0) {
+        func_00375B90();
+        return 0;
+    }
+    if (*n1 == 0 && *n2 == 0)
+        return 1;
+    if (*n1 != 0) {
+        o = l1[--*n1];
+        if (!(o >= 0 && o < 0x19F))
+            return 0;
+        func_00120928(a, func_002F2890(o));
+        func_00120928(b, func_002F2890(func_002F8F20(force)));
+        func_001204B0(buf, func_00390760(0xC3), a, b);
+    } else if (*n2 != 0) {
+        o = l2[--*n2];
+        if (!(o >= 0 && o < 0x19F))
+            return 0;
+        func_00120928(a, func_002F2890(o));
+        func_001204B0(buf, func_00390760(0xC4), a);
+    }
+    func_00374EE0(PS2_ADDR(buf));
+    return 0;
+}
+
+/* 0x003261C0, 0x1A8 bytes. The after-battle steps (state +0x6A8, step at +0): 0 start, 1-10
+ * the steps, 0xB the officer messages (0x00326000) then 4 or 9, 0xC the end. Returns 5 while
+ * running, 0 at the end. */
+int func_003261C0(void)
+{
+    int *p = AFTER(), r = 5;
+
+    switch (p[0]) {
+    case 0:
+        func_003253B0();
+        return 5;
+    case 1:
+        func_003253F0();
+        break;
+    case 2:
+        func_003255C0();
+        break;
+    case 3:
+        func_00325710();
+        break;
+    case 4:
+        func_00325B10();
+        break;
+    case 5:
+        func_00325BF0();
+        break;
+    case 6:
+        func_00325C90();
+        break;
+    case 7:
+        func_00325D60();
+        break;
+    case 8:
+        func_00325D90();
+        break;
+    case 9:
+        func_00325F10();
+        break;
+    case 10:
+        func_00325F90();
+        break;
+    case 0xB:
+        if (func_00326000(p[2], p + 0x1A, p + 0x14, p + 0x21, p + 0x1B) != 0) {
+            if (p[0xC] != 0) {
+                func_00374EE0(PS2_ADDR(func_00390760(0xC7)));
+                func_00325360(4);
+            } else {
+                turn_notice(p);
+                func_00325360(9);
+            }
+        }
+        break;
+    case 0xC:
+        func_00325FC0();
+        r = 0;
+        break;
+    }
+    return r;
+}
+
 /* 0x00326370, 0x1C bytes, matching. */
 void func_00326370(void)
 {
@@ -1029,6 +1396,64 @@ void func_003264A0(int v)
     g_007B5CB0[0] = v;
 }
 
+/* The second after-battle steps' next step: 3 when force `p[3]` is a real force left without
+ * provinces or officers, else 1. */
+static void turn_next2(int *p)
+{
+    int f = p[3];
+
+    if (f >= 0 && f < func_0030AB90()
+        && (func_002FB3B0(p[3]) == 0 || func_002FB430(p[3]) == 0))
+        func_003264A0(3);
+    else
+        func_003264A0(1);
+}
+
+/* The common end of 0x003264B0 / 0x003266D0: province `prov` of force `force` settled by
+ * 0x00324910 against the officers `list` (n). */
+static void turn_settle(int *p, int prov, int to, u32 *list, int n)
+{
+    func_00324910(prov, to, list, n, p + 0xE, p + 7, p + 2, p + 3, p + 8, p + 6);
+    if (func_002F8CB0(p[3]) != 0)
+        p[4] = func_002F8F20(p[3]);
+    func_003A93B0(prov, to, p[2] == func_0030AFF0(prov));
+}
+
+/* 0x003264B0, 0x1B0 bytes. Second after-battle step 0: when a computer battle is pending
+ * (0x00329160 for one of the 12 slots) and 0x0030D3F0 allows it, the battle's officers (side 0)
+ * attack the province 0x00323BD0 picks from theirs: settled by 0x00324910, step 8; else step 1 (none allowed) or 10 (none pending). */
+void func_003264B0(void)
+{
+    int *p = AFTER2();
+    u32 list[10];
+    int k, n, prov, to;
+
+    for (k = 0; k < 0xC; k++) {
+        if (func_00329160(k, &prov, &to) != 0)
+            break;
+    }
+    if (k == 0xC) {
+        func_003264A0(10);
+        return;
+    }
+    if (func_0030D3F0() == 0) {
+        func_003264A0(1);
+        return;
+    }
+    for (n = 0, k = 0; k < 8; k++) {
+        int o = func_00337A10(func_00362160(0, k));
+
+        if (o >= 0 && o < 0x19F)
+            list[n++] = o;
+    }
+    prov = func_002F5CC0(list[0]);
+    to = func_00323BD0(prov);
+    func_00323840(prov);
+    p[5] = to;
+    turn_settle(p, prov, to, list, n);
+    func_003264A0(8);
+}
+
 /* 0x00326660, 0x40 bytes, matching. */
 void func_00326660(void)
 {
@@ -1037,6 +1462,56 @@ void func_00326660(void)
     func_00325E80(p[4]);
     func_0030A030(p[3], p[2]);
     func_003264A0(4);
+}
+
+/* 0x003266D0, 0x174 bytes. Second after-battle step 1: unless 0x0030DFA0, one of the pending
+ * computer battles at random is settled (its province's officers by 0x003246C0, 0x00324910),
+ * step 7; step 10 when none is pending. */
+void func_003266D0(void)
+{
+    int *p = AFTER2();
+    int slots[12], n = 0, k, prov, to;
+    u32 list[10];
+
+    if (func_0030DFA0() != 0) {
+        func_003264A0(10);
+        return;
+    }
+    for (k = 0; k < 0xC; k++) {
+        if (func_00329160(k, &prov, &to) != 0)
+            slots[n++] = k;
+    }
+    if (n == 0) {
+        func_003264A0(10);
+        return;
+    }
+    func_00329160(slots[func_0030CB00(n)], &prov, &to);
+    func_00323840(prov);
+    n = func_003246C0(prov, list);
+    p[5] = to;
+    turn_settle(p, prov, to, list, n);
+    func_003264A0(7);
+}
+
+/* 0x00326850, 0x1C4 bytes. Second after-battle step 2: the captured officers settled
+ * (0x00324340); then step 9 while lists +0x70 / +0x8C hold officers, notice 0xD (message 0xC7)
+ * and step 5 when +0x18 is set, else the notice and 3 / 1. */
+void func_00326850(void)
+{
+    int *p = AFTER2();
+
+    func_00324340(p[2], p[5], (u32 *)(p + 0xE), p[7], (u8 *)(p + 8), p + 6, (u32 *)(p + 1),
+                  (u8 *)(p + 0x16), p + 0x1C, (u8 *)(p + 0x1D), p + 0x23);
+    p[7] = 0;
+    if (p[0x1C] != 0 || p[0x23] != 0) {
+        func_003264A0(9);
+    } else if (p[6] != 0) {
+        func_0030E390(0xD, 0xC7, -1, -1, 0, 0);
+        func_003264A0(5);
+    } else {
+        turn_notice(p);
+        turn_next2(p);
+    }
 }
 
 /* 0x00326A20, 0x68 bytes. */
@@ -1049,6 +1524,73 @@ void func_00326A20(void)
         func_003986E0(func_00325B40(t), -1, p + 8, p[6]);
         func_003264A0(6);
     }
+}
+
+/* 0x00326A90, 0x138 bytes. Second after-battle step 6: once the window answers, the notice and
+ * step 3 / 1. */
+void func_00326A90(void)
+{
+    int *p = AFTER2();
+
+    if (func_0039B980() != 1)
+        return;
+    p[6] = 0;
+    turn_notice(p);
+    turn_next2(p);
+}
+
+/* 0x00326E30, 0x25C bytes. The second after-battle steps (computer battles; state +0x6B8): 0-8
+ * the steps, 9 the officer messages (0x00326000) then 5 or 3 / 1, 10 the end. Returns 5 while
+ * running, 0 at the end. */
+int func_00326E30(void)
+{
+    int *p = AFTER2(), r = 5;
+
+    switch (p[0]) {
+    case 0:
+        func_003264B0();
+        return 5;
+    case 1:
+        func_003266D0();
+        break;
+    case 2:
+        func_00326850();
+        break;
+    case 3:
+        func_00326660();
+        break;
+    case 4:
+        func_003266A0();
+        break;
+    case 5:
+        func_00326A20();
+        break;
+    case 6:
+        func_00326A90();
+        break;
+    case 7:
+        func_00326BD0();
+        break;
+    case 8:
+        func_00326D30();
+        break;
+    case 9:
+        if (func_00326000(p[2], p + 0x1C, p + 0x16, p + 0x23, p + 0x1D) != 0) {
+            if (p[6] != 0) {
+                func_0030E390(0xD, 0xC7, -1, -1, 0, 0);
+                func_003264A0(r);
+            } else {
+                turn_notice(p);
+                turn_next2(p);
+            }
+        }
+        break;
+    case 10:
+        func_003A7ED0();
+        r = 0;
+        break;
+    }
+    return r;
 }
 
 /* 0x00327090, 0x1C bytes, matching. */

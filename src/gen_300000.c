@@ -53,7 +53,6 @@ int func_0037E920();
 int func_003890C0();
 int func_0039B980();
 int func_003246C0();
-int func_00326850();
 int func_0032D270();
 
 /* 0x0031F480, 0x29C bytes. */

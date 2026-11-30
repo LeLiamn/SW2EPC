@@ -969,3 +969,256 @@ void func_0037EAA0(int a, int k, int x, int y, int z)
 {
     func_0037E480(a, k, x, y, z, func_00372580(k == 0x65 ? 0x7F : k), 0, 0, 1);
 }
+
+/* ---- The command runner (0x00389AC0-0x00389D84, 0x0038A330-0x0038A548, 0x0038C400-0x0038D02C) ---- */
+
+#define CMDS() ((u8 *)PS2_PTR(0x007B9F40))      /* the turn's commands (0x0038C6E0) */
+#define PHASE(m) (*(int *)((m) + 0x694))
+#define KIND(m) (*(int *)(ENTRY(m) + 0x7C))
+#define PAD1_PRESSED() ((*(u8 *)PS2_PTR(0x00500764) & 1) != 0 && (*(u8 *)PS2_PTR(0x00500765) & 1) == 1 \
+                        ? *(u16 *)PS2_PTR(0x0050074C) : 0)
+
+/* 0x00389AC0, 0x8 bytes. The lines of a command's report (always 5). */
+int func_00389AC0(int k)
+{
+    (void)k;
+    return 5;
+}
+
+/* The report kind of command `k` (0x24-0x26 for 0x28-0x2A). */
+static int cmd_report(int k)
+{
+    if (k == 0x2A)
+        return 0x26;
+    if (k == 0x29)
+        return 0x25;
+    return 0x24;
+}
+
+/* 0x00389AD0, 0x68 bytes. The steps of command `k`'s report: 7 x (its lines + 2) + 4. */
+int func_00389AD0(int k)
+{
+    return (func_00389AC0(cmd_report(k)) + 2) * 7 + 4;
+}
+
+/* 0x00389D60, 0x28 bytes. The step where report part `n` of kind `k` starts. */
+int func_00389D60(int k, int n)
+{
+    return 4 + n * (func_00389AC0(k) + 2);
+}
+
+/* 0x0038A330, 0x98 bytes. Whether the current command's step is the end of its report part
+ * (entry +0xB8). */
+int func_0038A330(u8 *m)
+{
+    int k = cmd_report(*(int *)(m + 8));
+
+    return STEP(m) == func_00389D60(k, E32(m, 0xB8)) + func_00389AC0(k);
+}
+
+/* 0x0038A470, 0xDC bytes. Whether the current command's step (from 4) is a report part's first
+ * line, or the end of part 6. */
+int func_0038A470(u8 *m)
+{
+    int k;
+
+    if (STEP(m) < 4)
+        return 0;
+    k = cmd_report(*(int *)(m + 8));
+    if (STEP(m) == func_00389D60(k, E32(m, 0xB8)) + 1)
+        return 1;
+    if (func_0038A330(m) != 0 && E32(m, 0xB8) == 6)
+        return 1;
+    return 0;
+}
+
+/* 0x0038C400, 0x20 bytes. */
+int func_0038C400(int k)
+{
+    return k == 0xF ? 1 : 0;
+}
+
+/* 0x0038C5A0, 0x110 bytes. Whether the current command is at its last step (2 for most kinds,
+ * its report's for 0xF / 0x10, 0 for 0x14, else 1). */
+int func_0038C5A0(u8 *m)
+{
+    int v = 1;
+
+    switch (KIND(m)) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 10:
+    case 0xB:
+    case 0xD:
+    case 0xE:
+    case 0x11:
+    case 0x12:
+    case 0x13:
+        v = 2;
+        break;
+    case 0xF:
+        v = func_00389AC0(*(int *)(m + 8));
+        break;
+    case 0x10:
+        v = func_00389AD0(*(int *)(m + 8));
+        break;
+    case 0x14:
+        v = 0;
+        break;
+    }
+    return v == STEP(m);
+}
+
+/* 0x0038C6E0, 0xC bytes. The turn's commands. */
+u8 *func_0038C6E0(void)
+{
+    return CMDS();
+}
+
+/* Sound 1 (0x0023AD10) and the next step. */
+static void cmd_sound(int s)
+{
+    func_0023AD10(s, 0, 0x2CDC, 0x2CDC, 0x1000);
+}
+
+/* 0x0038C910, 0x720 bytes. Runs the turn's commands (up to 4 entries): phase 0 shows the
+ * provinces involved; 1 picks what the current entry's step needs (2 wait for a message or the
+ * cross button, 3 next step, 4 all done; the next entry when this one is at its last step);
+ * 4 shows the forces' changes (0x0031C5C0, one each 6 frames); 5-7 the item found (notice 0xE /
+ * 0x18 when the force is the player's, kept by 0x00328360 / 0x00328670); 8 ends. */
+void func_0038C910(void)
+{
+    u8 *m = func_0038C6E0();
+    int *kind = (int *)(ENTRY(m) + 0x7C), k, it;
+    int pad = (u16)PAD1_PRESSED();
+
+    switch (PHASE(m)) {
+    case 0:
+        func_0038C870(m + 4);
+        PHASE(m) = 1;
+        break;
+    case 1:
+        if (func_0038C420(m) != 0 || KIND(m) == 0x16)
+            break;
+        if (func_0038C5A0(m) != 0) {
+            k = *(int *)(m + 0x68C);
+            if (k < 3) {
+                if (*(int *)(m + (k + 1) * 0x184 + 0x7C) == 0x16) {
+                    PHASE(m) = 4;
+                } else {
+                    *(int *)(m + 0x68C) = k + 1;
+                    STEP(m) = 0;
+                    PHASE(m) = 1;
+                }
+            } else {
+                PHASE(m) = 4;
+            }
+        } else if (func_0038C370(KIND(m)) != 0 && STEP(m) == 0) {
+            PHASE(m) = 3;
+        } else if (func_0038C400(KIND(m)) != 0) {
+            PHASE(m) = STEP(m) == 1 ? 2 : 3;
+        } else if (KIND(m) == 0x10) {
+            if (STEP(m) == 2 || func_0038A330(m) != 0 || func_0038A470(m) != 0)
+                PHASE(m) = 2;
+            else
+                PHASE(m) = 3;
+        } else {
+            PHASE(m) = 2;
+        }
+        break;
+    case 2:
+        if (func_00375BF0() != 0) {
+            if (func_00375B90() == 1) {
+                func_0023AA40();
+                STEP(m)++;
+                PHASE(m) = 1;
+            }
+            break;
+        }
+        k = *kind;
+        if (k == 1 || k == 10 || k == 8 || k == 0 || k == 0xD) {
+            if (g_007B9F30 != 0 && g_007B9F3C < g_007B9F38) {
+                STEP(m)++;
+            } else if (pad == 0x40) {
+                if (STEP(m) == 1) {
+                    cmd_sound(1);
+                    STEP(m)++;
+                } else {
+                    func_0023AA40();
+                    cmd_sound(1);
+                    PHASE(m) = 1;
+                }
+            } else if (g_007B9F38 % 2 == 1) {
+                cmd_sound(3);
+            }
+        } else if (k == 0xE) {
+            if (func_003DFAB0((u8 *)PS2_PTR(0x007B9ED0), 0) != 0) {
+                func_0023AA40();
+                cmd_sound(1);
+                STEP(m)++;
+                PHASE(m) = 1;
+            }
+        } else if (pad == 0x40) {
+            func_0023AA40();
+            cmd_sound(1);
+            STEP(m)++;
+            PHASE(m) = 1;
+        }
+        break;
+    case 3:
+        STEP(m)++;
+        PHASE(m) = 1;
+        break;
+    case 4:
+        if (*(int *)(m + 0x69C) < 5) {
+            (*(int *)(m + 0x69C))++;
+            break;
+        }
+        func_0031C5C0((void *)(m + 4), *(int *)(m + 0x698));
+        if (++*(int *)(m + 0x698) >= 4) {
+            *(int *)(m + 0x69C) = 0;
+            PHASE(m) = 5;
+        }
+        func_0039F960();
+        break;
+    case 5:
+        if (func_002FB2A0(*(int *)(m + 4)) != 0 && func_00328190(*(int *)(m + 8)) == 0
+            && *(int *)(m + 8) != 99)
+            func_0030E390(0xE, *(int *)(m + 8), -1, -1, 0, 0);
+        PHASE(m) = 6;
+        break;
+    case 6:
+        func_003280F0(*(int *)(m + 8), 1);
+        PHASE(m) = 7;
+        break;
+    case 7:
+        if (func_002FB2A0(*(int *)(m + 4)) != 0) {
+            it = *(int *)(m + 8);
+            if ((it >= 0x3B && it < 0x5A && func_003285D0(it) != 0)
+                || (((it >= 0x5A && it < 0x63) || it == 0x65) && func_003289D0() != 0)) {
+                func_0030E390(0x18, *(int *)(m + 8), -1, -1, 0, 0);
+            } else if (*(int *)(m + 8) >= 0x3B && *(int *)(m + 8) < 0x5A) {
+                if (func_003285D0(*(int *)(m + 8)) == 0)
+                    func_00328360(*(int *)(m + 8));
+            } else {
+                it = *(int *)(m + 8);
+                if (((it >= 0x5A && it < 0x63) || it == 0x65) && func_003289D0() == 0)
+                    func_00328670(*(int *)(m + 8));
+            }
+        }
+        PHASE(m) = 8;
+        break;
+    case 8:
+        func_0038C7D0(0);
+        if (*(int *)(m + 8) == 0x31)
+            func_0030CC20(0xE);
+        break;
+    }
+}
