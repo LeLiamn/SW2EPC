@@ -1119,14 +1119,13 @@ float func_00180F00(float param_1, u8 *param_2)
 /* 0x00187CE0, 0xC0 bytes. */
 void func_00187CE0(u16 *param_1)
 {
+    int zb_8[4];
     u8 auStack_20[24];
-    float fStack_4;
-    float fStack_8;
 
   
-  fStack_8 = (float)*param_1 * 100.0f;
-  fStack_4 = (float)param_1[1] * 100.0f;
-  func_001911A0((float *)(auStack_20),&fStack_8);
+  (*(float *)((u8 *)zb_8 + 0)) = (float)*param_1 * 100.0f;
+  (*(float *)((u8 *)zb_8 + 4)) = (float)param_1[1] * 100.0f;
+  func_001911A0((float *)(auStack_20),((void *)((u8 *)zb_8 + 0)));
   func_0024D070(param_1[2],(unsigned int *)(auStack_20));
   return;
 }
@@ -2459,17 +2458,13 @@ void func_002CDD90(int param_1, int param_2, int param_3, int param_4, int param
 /* 0x002CDE50, 0xE8 bytes. */
 void func_002CDE50(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8)
 {
+    int zb_20[4];
+    int zb_4[4];
     int aiStack_44[4];
     float fStack_18;
-    float fStack_1c;
-    float fStack_20;
-    int uStack_1;
     u32 uStack_14;
-    int uStack_2;
-    int uStack_3;
     u32 uStack_30;
     u32 uStack_34;
-    int uStack_4;
 
   
   aiStack_44[1] = (*(u32 *)(g_004126C0 + 0x0));
@@ -2479,29 +2474,29 @@ void func_002CDE50(int param_1, int param_2, int param_3, int param_4, int param
   uStack_30 = (*(u32 *)(g_004126C0 + 0x10));
   if (0 < param_8) {
     uStack_14 = 0x3f800000;
-    fStack_20 = (float)param_2;
-    fStack_1c = (float)param_3;
+    (*(float *)((u8 *)zb_20 + 0)) = (float)param_2;
+    (*(float *)((u8 *)zb_20 + 4)) = (float)param_3;
     fStack_18 = (float)param_4;
     if (param_7 == 0) {
-      uStack_4 = 0x40;
+      (*(u8 *)((u8 *)zb_4 + 0)) = 0x40;
     }
     else {
-      uStack_4 = 0x80;
+      (*(u8 *)((u8 *)zb_4 + 0)) = 0x80;
     }
     if (param_7 == 0) {
-      uStack_3 = 0x40;
+      (*(u8 *)((u8 *)zb_4 + 1)) = 0x40;
     }
     else {
-      uStack_3 = 0x80;
+      (*(u8 *)((u8 *)zb_4 + 1)) = 0x80;
     }
     if (param_7 == 0) {
-      uStack_2 = 0x40;
+      (*(u8 *)((u8 *)zb_4 + 2)) = 0x40;
     }
     else {
-      uStack_2 = 0x80;
+      (*(u8 *)((u8 *)zb_4 + 2)) = 0x80;
     }
-    uStack_1 = param_6;
-    func_001ABCE0(param_1,aiStack_44[(int)param_8] + 0x3e,(unsigned char *)(&fStack_20),PS2_ADDR(&uStack_4),(float *)PS2_PTR(param_5),0, param_7, param_8);
+    (*(u32 *)((u8 *)zb_4 + 3)) = param_6;
+    func_001ABCE0(param_1,aiStack_44[(int)param_8] + 0x3e,(unsigned char *)(((void *)((u8 *)zb_20 + 0))),PS2_ADDR(((void *)((u8 *)zb_4 + 0))),(float *)PS2_PTR(param_5),0, param_7, param_8);
   }
   return;
 }
@@ -3567,19 +3562,18 @@ void func_00373A70(void)
 /* 0x003823B0, 0x54 bytes. */
 void func_003823B0(void)
 {
+    int zb_20[4];
     u32 uStack_10;
     u32 uStack_14;
     u32 uStack_18;
-    u32 uStack_1c;
-    u32 uStack_20;
 
   
-  uStack_20 = 0x168;
-  uStack_1c = 0x142;
+  (*(u32 *)((u8 *)zb_20 + 0)) = 0x168;
+  (*(u32 *)((u8 *)zb_20 + 4)) = 0x142;
   uStack_18 = 0xb8;
   uStack_10 = 0x80;
   uStack_14 = 0;
-  func_003DC090(1,&uStack_20);
+  func_003DC090(1,((void *)((u8 *)zb_20 + 0)));
   func_003DC0E0(1,2,1);
   return;
 }
@@ -3653,18 +3647,14 @@ LAB_00388ce8:
 /* 0x0038F740, 0x284 bytes. */
 void func_0038F740(void)
 {
-    float fStack_1c;
-    float fStack_20;
+    int zb_20[4];
+    int zb_10[4];
     u8 * iVar1;
     int iVar4;
     int * piVar2;
-    int sStack_10;
-    int sStack_e;
     int uStack_1;
     u32 uStack_14;
     u32 uStack_18;
-    int uStack_a;
-    int uStack_c;
     unsigned long long uVar3;
 
   
@@ -3692,26 +3682,26 @@ void func_0038F740(void)
   func_003A7360();
   func_00375F90();
   if ((2 < *(int *)(iVar1 + 0x8e6c)) && (*(int *)(iVar1 + 0x8e6c) < 6)) {
-    func_001AE550(1.0f,piVar2 + 0x2c,(short int *)(&sStack_10),(unsigned char *)(&uStack_1),0);
+    func_001AE550(1.0f,piVar2 + 0x2c,(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&uStack_1),0);
     uStack_18 = 0;
     uStack_14 = 0;
-    fStack_20 = (float)(int)sStack_10;
-    fStack_1c = (float)(int)sStack_e;
-    func_001ABB90(1.0f,1.0f,(unsigned char *)PS2_PTR(*(u32 *)(iVar1 + 0x8ebc)),piVar2[2] + 0xe,&fStack_20,
+    (*(float *)((u8 *)zb_20 + 0)) = (float)(int)(*(short *)((u8 *)zb_10 + 0));
+    (*(float *)((u8 *)zb_20 + 4)) = (float)(int)(*(short *)((u8 *)zb_10 + 2));
+    func_001ABB90(1.0f,1.0f,(unsigned char *)PS2_PTR(*(u32 *)(iVar1 + 0x8ebc)),piVar2[2] + 0xe,((void *)((u8 *)zb_20 + 0)),
                  uStack_1,3,0);
-    func_001AE550(1.0f,piVar2 + 0x40,(short int *)(&sStack_10),(unsigned char *)(&uStack_1),0);
+    func_001AE550(1.0f,piVar2 + 0x40,(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&uStack_1),0);
     uVar3 = func_003B23C0(piVar2[2]);
-    func_001ABE40((unsigned char *)PS2_PTR(*(u32 *)(iVar1 + 0x8ebc)),uVar3,sStack_10,sStack_e,0,uStack_c,uStack_a,
+    func_001ABE40((unsigned char *)PS2_PTR(*(u32 *)(iVar1 + 0x8ebc)),uVar3,(*(short *)((u8 *)zb_10 + 0)),(*(short *)((u8 *)zb_10 + 2)),0,(*(u16 *)((u8 *)zb_10 + 4)),(*(u32 *)((u8 *)zb_10 + 6)),
                  uStack_1, 0, 0);
   }
   if ((3 < *(int *)(iVar1 + 0x8e6c)) && (*(int *)(iVar1 + 0x8e6c) < 6)) {
-    func_001AE550(1.0f,piVar2 + 0x4f,(short int *)(&sStack_10),(unsigned char *)(&uStack_1),0);
+    func_001AE550(1.0f,piVar2 + 0x4f,(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&uStack_1),0);
     uStack_18 = 0;
     uStack_14 = 0;
-    fStack_20 = (float)(int)sStack_10;
-    fStack_1c = (float)(int)sStack_e;
+    (*(float *)((u8 *)zb_20 + 0)) = (float)(int)(*(short *)((u8 *)zb_10 + 0));
+    (*(float *)((u8 *)zb_20 + 4)) = (float)(int)(*(short *)((u8 *)zb_10 + 2));
     func_001ABB90(1.0f,1.0f,(unsigned char *)PS2_PTR(*(u32 *)(iVar1 + 0x8ebc)),piVar2[0x54] + piVar2[5],
-                 &fStack_20,uStack_1,3,0);
+                 ((void *)((u8 *)zb_20 + 0)),uStack_1,3,0);
   }
   return;
 }
@@ -3801,12 +3791,11 @@ void func_00398D60(int param_1, int param_2, int param_3)
 /* 0x0039BD40, 0x74 bytes. */
 void func_0039BD40(void)
 {
+    int zb_20[4];
     u8 * iVar1;
     u32 uStack_10;
     u32 uStack_14;
     u32 uStack_18;
-    u32 uStack_1c;
-    u32 uStack_20;
 
   
   iVar1 = (u8 *)(func_002FC2C0());
@@ -3814,12 +3803,12 @@ void func_0039BD40(void)
   *(u32 *)(iVar1 + 8) = 0xffffffff;
   *(u16 *)(iVar1 + 0x1e) = 0;
   *(u16 *)(iVar1 + 0x1c) = 0;
-  uStack_20 = 8;
-  uStack_1c = 0x54;
+  (*(u32 *)((u8 *)zb_20 + 0)) = 8;
+  (*(u32 *)((u8 *)zb_20 + 4)) = 0x54;
   uStack_18 = 0x8e;
   uStack_14 = 0x16;
   uStack_10 = 0x80;
-  func_003DC090(0xc,&uStack_20);
+  func_003DC090(0xc,((void *)((u8 *)zb_20 + 0)));
   func_003DC0E0(0xc,1,10);
   return;
 }

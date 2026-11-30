@@ -732,6 +732,8 @@ void func_003F0CE0(int param_1, int param_2, u8 *param_3, int param_4, int param
 /* 0x003DFD80, 0x504 bytes. */
 void func_003DFD80(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, u8 *param_7_b, u8 *param_8)
 {
+    int zb_20[4];
+    int zb_10[4];
     int *param_7 = (int *)param_7_b;
     u8 auStack_120[256];
     int bVar1;
@@ -742,13 +744,9 @@ void func_003DFD80(int param_1, int param_2, int param_3, int param_4, int param
     int iVar7;
     u8 * iVar8;
     int * piVar3;
-    u32 uStack_10;
     int uStack_140;
     u32 uStack_18;
-    u32 uStack_1c;
-    u32 uStack_20;
     u32 uStack_8;
-    u32 uStack_c;
 
   
   func_0021A630();
@@ -778,21 +776,21 @@ void func_003DFD80(int param_1, int param_2, int param_3, int param_4, int param
     iVar4 = iVar4 + 1;
     iVar2 = iVar2 + 0x12;
   } while (iVar4 < 3);
-  uStack_10 = (u32)*(u8 *)PS2_PTR(((int)PS2_ADDR(param_7) + 10));
-  uStack_c = (u32)*(u8 *)PS2_PTR(((int)PS2_ADDR(param_7) + 0xb));
+  (*(u32 *)((u8 *)zb_10 + 0)) = (u32)*(u8 *)PS2_PTR(((int)PS2_ADDR(param_7) + 10));
+  (*(u32 *)((u8 *)zb_10 + 4)) = (u32)*(u8 *)PS2_PTR(((int)PS2_ADDR(param_7) + 0xb));
   uStack_8 = (u32)*(u8 *)(param_7 + 3);
   iVar2 = PS2_ADDR(func_0019FBC0(param_1));
-  uStack_20 = (u32)*(u8 *)((u8 *)PS2_PTR(iVar2) + 10);
+  (*(u32 *)((u8 *)zb_20 + 0)) = (u32)*(u8 *)((u8 *)PS2_PTR(iVar2) + 10);
   iVar2 = PS2_ADDR(func_0019FBC0(param_1));
-  uStack_1c = (u32)*(u8 *)((u8 *)PS2_PTR(iVar2) + 0xb);
+  (*(u32 *)((u8 *)zb_20 + 4)) = (u32)*(u8 *)((u8 *)PS2_PTR(iVar2) + 0xb);
   iVar2 = PS2_ADDR(func_0019FBC0(param_1));
   uStack_18 = (u32)*(u8 *)((u8 *)PS2_PTR(iVar2) + 0xc);
   if ((*(int *)(param_8 + 0x30) < 1) || (*(int *)(param_8 + 0x40) == 0)) {
-    func_003DF5C0(param_4,param_5,param_6,&uStack_10,&uStack_10);
+    func_003DF5C0(param_4,param_5,param_6,((void *)((u8 *)zb_10 + 0)),((void *)((u8 *)zb_10 + 0)));
     iVar2 = *(int *)(param_8 + 0x48);
   }
   else {
-    func_003DF5C0(param_4,param_5,param_6,&uStack_10,&uStack_20);
+    func_003DF5C0(param_4,param_5,param_6,((void *)((u8 *)zb_10 + 0)),((void *)((u8 *)zb_20 + 0)));
     iVar2 = *(int *)(param_8 + 0x48);
   }
   iVar4 = 0;

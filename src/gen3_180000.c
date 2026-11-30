@@ -503,12 +503,11 @@ void func_002D83E0(u8 *param_1, int param_2)
 /* 0x002E0590, 0x2C bytes. */
 void func_002E0590(int param_1, int param_2, int param_3)
 {
-    u32 uStack_4;
-    u32 uStack_8;
+    int zb_8[4];
 
-    uStack_8 = param_2;
-    uStack_4 = param_3;
-    func_002456C0(param_1, 0x442910, &uStack_8);
+    (*(u32 *)((u8 *)zb_8 + 0)) = param_2;
+    (*(u32 *)((u8 *)zb_8 + 4)) = param_3;
+    func_002456C0(param_1, 0x442910, ((void *)((u8 *)zb_8 + 0)));
 }
 
 /* 0x00328D00, 0xD8 bytes. */

@@ -121,16 +121,15 @@ LAB_001ee538:
 /* 0x001F0960, 0x2E4 bytes. */
 void func_001F0960(float *param_1, float *param_2, float *param_3)
 {
+    int zb_4[4];
     float fVar3;
     int iVar2;
     int lVar1;
-    int uStack_3;
-    int uStack_4;
 
     if ((0.0f < *param_1) && (0.0f < param_1[1])) {
-        uStack_4 = (u8)((int)*param_1 / 5000);
-        uStack_3 = (u8)((int)param_1[1] / 5000);
-        lVar1 = func_00190590((u8 *)(&uStack_4), 0x80);
+        (*(u8 *)((u8 *)zb_4 + 0)) = (u8)((int)*param_1 / 5000);
+        (*(u32 *)((u8 *)zb_4 + 1)) = (u8)((int)param_1[1] / 5000);
+        lVar1 = func_00190590((u8 *)(((void *)((u8 *)zb_4 + 0))), 0x80);
         if (lVar1 != 0) {
             if (*(u32 *)g_00669DB8 == 2) {
                 iVar2 = *(int *)PS2_PTR(((*(u32 *)g_00669F98 % 5) * 4 + 0x669DD4));
@@ -156,7 +155,7 @@ void func_001F0960(float *param_1, float *param_2, float *param_3)
             if (iVar2 == 2) {
                 *param_2 = 35000.0f;
                 *param_3 = 40000.0f;
-                lVar1 = func_00190D60((u8 *)(&uStack_4));
+                lVar1 = func_00190D60((u8 *)(((void *)((u8 *)zb_4 + 0))));
                 if (lVar1 != 0) {
                     if (10000.0f < param_1[1]) {
                         return;
@@ -174,7 +173,7 @@ void func_001F0960(float *param_1, float *param_2, float *param_3)
                 *param_2 = 45000.0f;
                 *param_3 = 62500.0f;
                 if (*(char *)(g_00669F98 + 0x1B) == 0) {
-                    lVar1 = func_00190D60((u8 *)(&uStack_4));
+                    lVar1 = func_00190D60((u8 *)(((void *)((u8 *)zb_4 + 0))));
                     if (lVar1 != 0) {
                         return;
                     }

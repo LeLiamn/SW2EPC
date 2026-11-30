@@ -51,13 +51,12 @@ int func_002F7D90();
 /* 0x001D0970, 0x1AC bytes. */
 void func_001D0970(u8 *param_1)
 {
+    int zb_10[4];
     u8 * iVar2;
     int iVar4;
     long long lVar1;
-    u32 uStack_10;
     u32 uStack_4;
     u32 uStack_8;
-    u32 uStack_c;
     unsigned long long uVar3;
 
     iVar2 = param_1;
@@ -107,12 +106,12 @@ void func_001D0970(u8 *param_1)
         }
         if (iVar4 != 0x18B) {
             if (iVar4 - 0xe1U < 2) {
-                uStack_10 = *(u32 *)(iVar2 + 0x40);
+                (*(u32 *)((u8 *)zb_10 + 0)) = *(u32 *)(iVar2 + 0x40);
                 uStack_8 = *(u32 *)(iVar2 + 0x48);
                 uStack_4 = *(u32 *)(iVar2 + 0x4C);
-                uStack_c = *(u32 *)(iVar2 + 0xE4);
+                (*(u32 *)((u8 *)zb_10 + 4)) = *(u32 *)(iVar2 + 0xE4);
                 g_70000D60 = 0;
-                func_001C7F30(iVar4, (float *)(&uStack_10), 0, uVar3);
+                func_001C7F30(iVar4, (float *)(((void *)((u8 *)zb_10 + 0))), 0, uVar3);
             }
             else {
                 g_70000D60 = 0;

@@ -709,6 +709,7 @@ void func_003F0CE0(int param_1, int param_2, u8 *param_3, int param_4, int param
 /* 0x002B7EC0, 0x8CC bytes. */
 int func_002B7EC0(u8 *param_1, u8 *param_2, int param_3)
 {
+    int zb_10[4];
     u32 auStack_50[16];
     int bStack_1;
     u8 * iVar1;
@@ -720,10 +721,6 @@ int func_002B7EC0(u8 *param_1, u8 *param_2, int param_3)
     int iVar8;
     u32 * puVar5;
     u32 * puVar6;
-    int sStack_a;
-    int uStack_10;
-    int uStack_c;
-    int uStack_e;
     unsigned long long uVar2;
     unsigned long long uVar3;
     u32 uVar9;
@@ -731,18 +728,18 @@ int func_002B7EC0(u8 *param_1, u8 *param_2, int param_3)
   
   iVar4 = 0xf;
   puVar6 = (u32 *)((g_00412190 + 0x0));
-  uStack_e = g_0045CF02;
+  (*(u16 *)((u8 *)zb_10 + 2)) = g_0045CF02;
   puVar5 = auStack_50;
-  uStack_10 = g_0045CF08;
-  sStack_a = g_0045CF06 + 4;
-  uStack_c = g_0045CF0C;
+  (*(u16 *)((u8 *)zb_10 + 0)) = g_0045CF08;
+  (*(short *)((u8 *)zb_10 + 6)) = g_0045CF06 + 4;
+  (*(u16 *)((u8 *)zb_10 + 4)) = g_0045CF0C;
   do {
     iVar4 = iVar4 + -1;
     *puVar5 = *puVar6;
     puVar6 = puVar6 + 1;
     puVar5 = puVar5 + 1;
   } while (0 < iVar4);
-  func_002B4E80(param_1,(int *)(auStack_50),(short unsigned int *)(&uStack_10),5,param_3,2,1);
+  func_002B4E80(param_1,(int *)(auStack_50),(short unsigned int *)(((void *)((u8 *)zb_10 + 0))),5,param_3,2,1);
   func_001AE550(1.0f,g_00794E30,0,(unsigned char *)(&bStack_1),0);
   uVar2 = func_00104E70(param_1 + *(int *)(param_1 + 8) * *(int *)(param_1 + 0x168),0x1d00,0x3ffc,2);
   uVar9 = 0;
@@ -881,6 +878,7 @@ int func_002B7EC0(u8 *param_1, u8 *param_2, int param_3)
 /* 0x002B9360, 0x960 bytes. */
 int func_002B9360(u8 *param_1, u8 *param_2, int param_3)
 {
+    int zb_18[4];
     int aiStack_10[3];
     u32 auStack_100[24];
     u8 auStack_a0[136];
@@ -894,10 +892,6 @@ int func_002B9360(u8 *param_1, u8 *param_2, int param_3)
     int * piVar12;
     u32 * puVar7;
     u32 * puVar8;
-    int uStack_12;
-    int uStack_14;
-    int uStack_16;
-    int uStack_18;
     unsigned long long uVar10;
     u32 uVar13;
     unsigned long long uVar4;
@@ -906,18 +900,18 @@ int func_002B9360(u8 *param_1, u8 *param_2, int param_3)
   
   iVar6 = 0x15;
   puVar8 = (u32 *)((g_00412230 + 0x0));
-  uStack_14 = g_0045CF34;
+  (*(u16 *)((u8 *)zb_18 + 4)) = g_0045CF34;
   puVar7 = auStack_100;
-  uStack_18 = g_0045CF30;
-  uStack_16 = g_0045CF32;
-  uStack_12 = g_0045CF36;
+  (*(u16 *)((u8 *)zb_18 + 0)) = g_0045CF30;
+  (*(u16 *)((u8 *)zb_18 + 2)) = g_0045CF32;
+  (*(u32 *)((u8 *)zb_18 + 6)) = g_0045CF36;
   do {
     iVar6 = iVar6 + -1;
     *puVar7 = *puVar8;
     puVar8 = puVar8 + 1;
     puVar7 = puVar7 + 1;
   } while (0 < iVar6);
-  func_002B4E80(param_1,(int *)(auStack_100),(short unsigned int *)(&uStack_18),7,param_3,2,1);
+  func_002B4E80(param_1,(int *)(auStack_100),(short unsigned int *)(((void *)((u8 *)zb_18 + 0))),7,param_3,2,1);
   func_001AE550(1.0f,g_00794E30,0,(unsigned char *)(&bStack_1),0);
   iVar11 = param_1;
   uVar4 = func_00104E70(iVar11 + *(int *)(iVar11 + 8) * *(int *)(iVar11 + 0x170),0x1d00,0x3ffc,2);

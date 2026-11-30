@@ -473,9 +473,8 @@ int func_0017DC50(int param_1, int param_2)
 /* 0x00181020, 0x180 bytes. */
 int func_00181020(u8 *param_1)
 {
+    int zb_10[4];
     int bVar1;
-    float fStack_10;
-    float fStack_c;
     int iVar4;
     int sVar2;
     int uStack_4;
@@ -494,8 +493,8 @@ int func_00181020(u8 *param_1)
     sVar2 = uStack_8;
     for (iVar4 = *(int *)((u8 *)PS2_PTR(iVar4) + 0x14) * 0xc0 + 0x6a3a30; iVar4 != 0; iVar4 = *(int *)((u8 *)PS2_PTR(iVar4) + 4))
     {
-      func_00191200(&fStack_10,(void *)PS2_PTR(*(int *)((u8 *)PS2_PTR(iVar4) + 0x14) + 0x40));
-      uStack_4 = CONCAT11((char)((int)fStack_c / 1000),(char)((int)fStack_10 / 1000));
+      func_00191200(((void *)((u8 *)zb_10 + 0)),(void *)PS2_PTR(*(int *)((u8 *)PS2_PTR(iVar4) + 0x14) + 0x40));
+      uStack_4 = CONCAT11((char)((int)(*(float *)((u8 *)zb_10 + 4)) / 1000),(char)((int)(*(float *)((u8 *)zb_10 + 0)) / 1000));
       if (uStack_4 != sVar2) {
         bVar1 = false;
         break;

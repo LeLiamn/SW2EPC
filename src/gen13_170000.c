@@ -35,22 +35,21 @@ int func_0017DCE0();
 /* 0x00178AC0, 0x1F4 bytes. */
 void func_00178AC0(u8 *param_1)
 {
+    int zb_10[4];
     int bVar2;
-    float fStack_c;
     float fVar4;
     float fVar5;
     int iVar3;
-    u32 uStack_10;
     u32 uStack_4;
     u32 uStack_8;
     u32 uVar1;
 
     fVar5 = *(float *)(param_1 + 0xE0);
-    uStack_10 = *(u32 *)(param_1 + 0x90);
+    (*(u32 *)((u8 *)zb_10 + 0)) = *(u32 *)(param_1 + 0x90);
     uStack_8 = *(u32 *)(param_1 + 0x98);
     uStack_4 = *(u32 *)(param_1 + 0x9C);
-    fStack_c = *(float *)(param_1 + 0x44) - *(float *)PS2_PTR((*(int *)(param_1 + 0x114) + 0x80));
-    *(ps2ptr *)(param_1 + 0xD0) = PS2_ADDR(&uStack_10);
+    (*(float *)((u8 *)zb_10 + 4)) = *(float *)(param_1 + 0x44) - *(float *)PS2_PTR((*(int *)(param_1 + 0x114) + 0x80));
+    *(ps2ptr *)(param_1 + 0xD0) = PS2_ADDR(((void *)((u8 *)zb_10 + 0)));
     func_001F2BF0(param_1 + 0xD0);
     fVar4 = *(float *)(param_1 + 0xE0);
     if ((*(u8 *)(param_1 + 0x14E) < 2) && (400.0f < fVar4 - fVar5)) {

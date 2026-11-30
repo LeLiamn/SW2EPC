@@ -779,15 +779,13 @@ void func_0024A9B0(void)
 /* 0x002C2B40, 0x238 bytes. */
 void func_002C2B40(int param_1, int *param_2)
 {
+    int zb_10[4];
+    int zb_4[4];
     int bVar1;
-    float fStack_10;
-    float fStack_c;
     float fVar5;
     int iVar3;
     int iVar4;
     long long lVar2;
-    int uStack_3;
-    int uStack_4;
     u32 uVar6;
 
   
@@ -799,10 +797,10 @@ void func_002C2B40(int param_1, int *param_2)
   bVar1 = false;
   do {
     if ((long long)*(char *)PS2_PTR((iVar4 * 0x240 + 0x5b4df0)) << 0x3f < 0) {
-      func_00191200(&fStack_10,(void *)PS2_PTR(iVar4 * 0x630 + 0x574e20));
-      uStack_4 = (u8)((int)fStack_10 / 5000);
-      uStack_3 = (u8)((int)fStack_c / 5000);
-      lVar2 = func_00190C40((unsigned char *)(&uStack_4),*(u8 *)((u8 *)PS2_PTR(iVar3) + 0x13));
+      func_00191200(((void *)((u8 *)zb_10 + 0)),(void *)PS2_PTR(iVar4 * 0x630 + 0x574e20));
+      (*(u8 *)((u8 *)zb_4 + 0)) = (u8)((int)(*(float *)((u8 *)zb_10 + 0)) / 5000);
+      (*(u32 *)((u8 *)zb_4 + 1)) = (u8)((int)(*(float *)((u8 *)zb_10 + 4)) / 5000);
+      lVar2 = func_00190C40((unsigned char *)(((void *)((u8 *)zb_4 + 0))),*(u8 *)((u8 *)PS2_PTR(iVar3) + 0x13));
       if (lVar2 != 0) {
         fVar5 = (*(float *)(g_00795790 + 0x0)) * 50.0f;
         if (fVar5 < 2.1474836e+09f) {

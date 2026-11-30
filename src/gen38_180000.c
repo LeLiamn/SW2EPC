@@ -680,21 +680,20 @@ void func_003F0CE0(int param_1, int param_2, u8 *param_3, int param_4, int param
 /* 0x00237D00, 0xDC bytes. */
 int func_00237D00(u8 *param_1)
 {
+    int zb_4[4];
     float fStack_10;
     float fStack_c;
     u8 * iVar3;
     long long lVar2;
-    int uStack_3;
-    int uStack_4;
     u32 uVar1;
 
   
   iVar3 = param_1;
   fStack_10 = *(float *)(iVar3 + 0x30);
   fStack_c = *(float *)(iVar3 + 0x34);
-  uStack_4 = (u8)((int)fStack_10 / 5000);
-  uStack_3 = (u8)((int)fStack_c / 5000);
-  lVar2 = func_00190590((unsigned char *)(&uStack_4),8);
+  (*(u8 *)((u8 *)zb_4 + 0)) = (u8)((int)fStack_10 / 5000);
+  (*(u32 *)((u8 *)zb_4 + 1)) = (u8)((int)fStack_c / 5000);
+  lVar2 = func_00190590((unsigned char *)(((void *)((u8 *)zb_4 + 0))),8);
   if (lVar2 == 0) {
     uVar1 = 1;
   }
