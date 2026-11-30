@@ -1220,7 +1220,6 @@ void func_00284B60(int player, u8 *grid, u8 *page)
         func_0029A8F0(0x154, 0x68, 0, 0, value, func_0036F290(0, page[0]) == 0);
 }
 
-void func_0029B1C0(int x, int y, int a, int b, u32 value, int c, int d, int e);
 
 /* 0x00284C40, 0xF8 bytes. Page 10's list: its entries' values and whether each can be used. */
 void func_00284C40(int x, int y, int a, int b, u8 cursor)
@@ -1260,8 +1259,8 @@ void func_00284D40(int player, u8 *grid, u8 *page)
     diff = func_003F7090(chosen, current);
     entry = page[page[0] + 2];
     now = func_003F6BE0(0);
-    func_0029B1C0(pos[0] + 0x0C, pos[1] + 0x30, 0, 0, chosen, entry != now && diff > 0, 1, diff > 0);
-    func_0029B1C0(pos[0] + 0xAC, pos[1] + 0x30, 0, 0, current, entry != now && diff < 0, 1, diff < 0);
+    func_0029B1C0(pos[0] + 0x0C, pos[1] + 0x30, 0, 0, chosen, entry != now && diff > 0, 1, diff > 0, 0, entry == now);
+    func_0029B1C0(pos[0] + 0xAC, pos[1] + 0x30, 0, 0, current, entry != now && diff < 0, 1, diff < 0, 0, 0);
 }
 
 /* 0x00284EF0, 0x8 bytes, matching. Page 11's drawer: empty. */

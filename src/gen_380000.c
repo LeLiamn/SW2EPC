@@ -23,7 +23,6 @@ typedef unsigned long long u64;
 #endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_003A3420();
 #ifndef SW2E_PC
 int func_00389B40();
 #endif
@@ -3002,7 +3001,7 @@ void func_003A4BC0(void)
 /* 0x003A4C50, 0xC0 bytes, matching. */
 void func_003A4C50(int param_1)
 {
-    func_003A3420();
+    func_003A3420(param_1);
     func_003A34C0();
     func_003A3690();
     func_003A3710();

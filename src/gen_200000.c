@@ -2495,7 +2495,7 @@ void func_00255430(int param_1)
 
     g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
     *(u32 *)PS2_PTR((param_1 + 4)) = g_7000015C >> 0x10 & 3;
-    uVar1 = func_00255310();
+    uVar1 = func_00255310((int *)PS2_PTR(param_1));
     *(u32 *)PS2_PTR((param_1 + 0x34)) = uVar1;
     *(u32 *)PS2_PTR((param_1 + 0x24)) = 0;
     *(u32 *)PS2_PTR((param_1 + 0xC)) = 0;

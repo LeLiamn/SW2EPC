@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2127916
+    "non_matching": 2130204
   },
   "data": {
     "total": 2155890688,
@@ -137,14 +137,14 @@
         },
         {
           "name": "StateShop.c",
-          "description": "Estimated range 0x299DB8-0x2A5E80; 93 function(s) decompiled",
+          "description": "Estimated range 0x299DB8-0x2A5E80; 94 function(s) decompiled",
           "code": {
             "total": 49352,
             "matching": 15200,
-            "non_matching": 21420
+            "non_matching": 22204
           },
           "decompiled_functions": {
-            "count": 93,
+            "count": 94,
             "matching": 41
           }
         },
@@ -467,14 +467,14 @@
         },
         {
           "name": "StationEmp.c",
-          "description": "Estimated range 0x3ACA98-0x3B4C30; 86 function(s) decompiled",
+          "description": "Estimated range 0x3ACA98-0x3B4C30; 87 function(s) decompiled",
           "code": {
             "total": 33176,
             "matching": 1408,
-            "non_matching": 24676
+            "non_matching": 25300
           },
           "decompiled_functions": {
-            "count": 86,
+            "count": 87,
             "matching": 23
           }
         }
@@ -685,14 +685,14 @@
         },
         {
           "name": "FlagModel.c",
-          "description": "Estimated range 0x2A5E80-0x2AA7D8; 46 function(s) decompiled",
+          "description": "Estimated range 0x2A5E80-0x2AA7D8; 47 function(s) decompiled",
           "code": {
             "total": 18776,
             "matching": 352,
-            "non_matching": 15600
+            "non_matching": 16032
           },
           "decompiled_functions": {
-            "count": 46,
+            "count": 47,
             "matching": 5
           }
         },
@@ -890,27 +890,27 @@
         },
         {
           "name": "JapanMap.c",
-          "description": "Estimated range 0x39DD30-0x3ACA98; 343 function(s) decompiled",
+          "description": "Estimated range 0x39DD30-0x3ACA98; 344 function(s) decompiled",
           "code": {
             "total": 60776,
             "matching": 5648,
-            "non_matching": 53956
+            "non_matching": 54116
           },
           "decompiled_functions": {
-            "count": 343,
+            "count": 344,
             "matching": 87
           }
         },
         {
           "name": "SecretSorts.c",
-          "description": "Estimated range 0x24FF58-0x268448; 122 function(s) decompiled",
+          "description": "Estimated range 0x24FF58-0x268448; 123 function(s) decompiled",
           "code": {
             "total": 99568,
             "matching": 1808,
-            "non_matching": 44276
+            "non_matching": 44564
           },
           "decompiled_functions": {
-            "count": 122,
+            "count": 123,
             "matching": 31
           }
         }

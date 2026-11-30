@@ -26,7 +26,6 @@ extern u8 g_00780310[0x18];
 extern u8 g_007B4E60[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_0029B1C0();
 int func_002AA1C0();
 int func_003ED480();
 int func_003EDD00();
@@ -772,7 +771,7 @@ void func_0029D310(int param_1, int param_2, u8 *param_3, int param_4)
     func_001AE550(1.0f, g_00772DD4, (short int *)(&sStack_10), (u8 *)(&uStack_1), 0);
     func_0029B5A0(sStack_10, sStack_e, 0, 0, 1);
     uVar2 = func_00362C10(0, *param_3);
-    func_0029B1C0(sStack_10 + 0xC, sStack_e + 0x30, 0, 0, uVar2, 0, 1, 1);
+    func_0029B1C0(sStack_10 + 0xC, sStack_e + 0x30, 0, 0, uVar2, 0, 1, 1, 1, 0);
     func_0029B4D0(sStack_10 + 0xAC, sStack_e + 0x30, 0, 0);
 }
 

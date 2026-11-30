@@ -5694,6 +5694,14 @@ void func_003ED990(void);
 int func_003F1D40(unsigned char *);
 #endif
 
+#ifndef SW2E_FILE_GEN40_180000_C
+int func_00255310(int *);
+void func_0029B1C0(int, int, int, int, int, int, int, int, int, int);
+void func_002A9D10(unsigned char *, int, int, int, int, int, int, int, int);
+void func_003A3420(int);
+float func_003B00A0(unsigned char *);
+#endif
+
 #ifndef SW2E_FILE_GEN4_180000_C
 void func_001E95F0(int *, int, int, int, int);
 void func_001EE4A0(int);

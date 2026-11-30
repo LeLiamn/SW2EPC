@@ -17,7 +17,6 @@
 #define SW2E_FILE_UNIT_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_003B00A0();
 
 /* 0x002A5A60 (not decompiled yet): sets sound `h` up at a position (floats in f12-f16). */
 
@@ -3381,7 +3380,7 @@ static inline float run_speed(Unit *u)
     if (BIT(u, 0x19C, 1) && (U32(ACT(u), 0x18) & 0x8000000) == 0
         && (hit == 0 || (U32(hit, 0x28) & 0x1C) == 0))
         return F32(OFFICER(u), 0x90) + 1.5f;
-    return func_003B00A0();
+    return func_003B00A0((u8 *)OFFICER(u));
 }
 
 /* The speed index of an item (0x633-0x665 and 0x433-0x485, 0x4A7, 0x4A9). */
