@@ -2,16 +2,16 @@
   "unit": "bytes",
   "code": {
     "total": 3166376,
-    "matching": 215248,
-    "non_matching": 1945204
+    "matching": 215296,
+    "non_matching": 1948636
   },
   "data": {
     "total": 2155890688,
     "done": 2155890688
   },
   "functions": {
-    "total": 10664,
-    "matching": 2689
+    "total": 10667,
+    "matching": 2692
   },
   "layout": "treemap",
   "areas": [
@@ -311,14 +311,14 @@
         },
         {
           "name": "emp_ev_predata.c",
-          "description": "Estimated range 0x32D7E0-0x33F608; 321 function(s) decompiled",
+          "description": "Estimated range 0x32D7E0-0x33F608; 322 function(s) decompiled",
           "code": {
             "total": 73256,
             "matching": 6480,
-            "non_matching": 63408
+            "non_matching": 65056
           },
           "decompiled_functions": {
-            "count": 321,
+            "count": 322,
             "matching": 112
           }
         },
@@ -337,15 +337,15 @@
         },
         {
           "name": "emp_ev_still.c",
-          "description": "Estimated range 0x31C840-0x32D7E0; 361 function(s) decompiled",
+          "description": "Estimated range 0x31C840-0x32D7E0; 366 function(s) decompiled",
           "code": {
             "total": 69536,
-            "matching": 8112,
-            "non_matching": 47476
+            "matching": 8160,
+            "non_matching": 49260
           },
           "decompiled_functions": {
-            "count": 361,
-            "matching": 138
+            "count": 366,
+            "matching": 141
           }
         },
         {

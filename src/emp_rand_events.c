@@ -930,6 +930,179 @@ int func_00333650(void)
     return 5;
 }
 
+/* Whether force `f` is a real force. */
+static int ev_force_ok(int f)
+{
+    return f >= 0 && f < func_0030AB90();
+}
+
+/* 0x00333A40, 0x5BC bytes. Empire screen 12: a historical event (still 0x1A4), like 0x00334000.
+ * Checked each turn (step 0, gp 0x0045D730): the player's officer is none of 2, 0x10, 0x12, 0xE8,
+ * outside scenario mode 2, 0x003C1850 and turn 10, not seen, in month 0x622 from the second year,
+ * provinces 0xC and 0xB held by officer 2's force, 10 by officer 0x10's, 7 by officer 0xE8's and
+ * 0xD by officer 0x12's, officers 2 / 0x10 and 0x12 / 0xE8 allied but not across, and officer 5
+ * at hand of officer 0x12 (0x0032EB40): message 0x114 and the map on provinces 0xC / 0xD (step 1);
+ * the still (step 2); after the cross button message 0x115 (step 10); then the map is redrawn
+ * (0x003A7D90) and back to 0. Returns 5 while running, 0 otherwise. */
+int func_00333A40(void)
+{
+    int f2 = 0x19, f16 = 0x19, f232 = 0x19, f18 = 0x19;
+
+    if (g_0045D730 < 10) {
+        if (func_0032EE10(2) == 0)
+            return 0;
+        f2 = func_002F4080(2);
+        if (func_0032EE10(0x10) == 0)
+            return 0;
+        f16 = func_002F4080(0x10);
+        if (func_0032EE10(0xE8) == 0)
+            return 0;
+        f232 = func_002F4080(0xE8);
+        if (func_0032EE10(0x12) == 0)
+            return 0;
+        f18 = func_002F4080(0x12);
+        if (!ev_force_ok(f2) || !ev_force_ok(f16) || !ev_force_ok(f232) || !ev_force_ok(f18))
+            return 0;
+    }
+    if (g_0045D730 == 10) {
+        func_003752D0();
+        if (func_00375B90() == 1) {
+            func_003A9170();
+            func_003A7D90();
+            g_0045D730 = 0;
+            return 0;
+        }
+    } else if (g_0045D730 == 3) {
+        func_001204B0(g_007B4E60, (const char *)func_00390760(0x115));
+        func_00374EE0(PS2_ADDR(g_007B4E60));
+        g_0045D730 = 10;
+    } else if (g_0045D730 == 2) {
+        if (func_003A9460() != 0 && (PAD1_PRESSED() & 0x40) == 0)
+            return 5;
+        func_0023AA40();
+        func_003A9440();
+        g_0045D730 = 3;
+    } else if (g_0045D730 == 1) {
+        func_003752D0();
+        if (func_00375B90() == 1) {
+            func_003303B0(0x1A4);
+            func_003A93B0(0xC, 0xD, 0);
+            g_0045D730 = 2;
+        }
+    } else if (g_0045D730 == 0) {
+        if (func_00327820() == 2 || func_00327820() == 0x10 || func_00327820() == 0x12
+            || func_00327820() == 0xE8 || func_003C1850() != 0 || func_00327C00() == 10
+            || func_00329540(0x1A4) != 0 || func_00327C80() != 0x622 || func_00327C70() < 2
+            || func_0030AFF0(0xC) != func_002F4080(2) || func_0030AFF0(0xB) != func_002F4080(2)
+            || func_0030AFF0(10) != func_002F4080(0x10)
+            || func_0030AFF0(7) != func_002F4080(0xE8)
+            || func_0030AFF0(0xD) != func_002F4080(0x12)
+            || func_003C0C60(f2, f16) == 0 || func_003C0C60(f18, f232) == 0
+            || func_003C0C60(f2, f18) != 0 || func_003C0C60(f2, f232) != 0
+            || func_003C0C60(f16, f18) != 0 || func_003C0C60(f16, f232) != 0
+            || func_0032EB40(0x12, 5, 0) == 0)
+            return 0;
+        func_001204B0(g_007B4E60, (const char *)func_00390760(0x114));
+        func_00374EE0(PS2_ADDR(g_007B4E60));
+        func_003A90E0(0, 0xC, 0xD);
+        g_0045D730 = 1;
+    }
+    return 5;
+}
+
+/* 0x00334000, 0x670 bytes. Empire screen 13: a historical event (still 0x182). Checked each turn
+ * (step 0, gp 0x0045D730): outside scenario modes 2 / 3 and 0x003C1850, not at turn 10, not seen,
+ * in month 0x62E from the second year, with officer 3's force owning province 0xE, allied
+ * (0x003C0C60) with officer 2's and not with officer 0xD's / 0x1B's, officers 10, 0xC and 0xC2 at
+ * hand (0x0032EB40), and a 20% draw: message 0x116 and the map on provinces 0xE / 0xD (step 1);
+ * the still (step 2); after the cross button, every officer of officer 2's side (but officer 2)
+ * goes to a random neighbouring province and officers 10, 0xC, 0xC2 leave (0x002F7610); officer
+ * 2's force joins officer 3's (0x0030A030), message 0x117 (step 10); then back to 0. Returns 5
+ * while running, 0 otherwise. */
+int func_00334000(void)
+{
+    int f3 = 0x19, f2 = 0x19, f13 = 0x19, f27 = 0x19;
+
+    if (g_0045D730 < 10) {
+        if (func_0032EE10(3) == 0)
+            return 0;
+        f3 = func_002F4080(3);
+        if (func_0032EE10(2) == 0)
+            return 0;
+        f2 = func_002F4080(2);
+        if (func_0032EE10(0xD) == 0)
+            return 0;
+        f13 = func_002F4080(0xD);
+        if (func_0032EE10(0x1B) == 0)
+            return 0;
+        f27 = func_002F4080(0x1B);
+        if (!ev_force_ok(f3) || !ev_force_ok(f2) || !ev_force_ok(f13) || !ev_force_ok(f27))
+            return 0;
+    }
+    if (g_0045D730 == 10) {
+        func_003752D0();
+        if (func_00375B90() == 1) {
+            func_003A9170();
+            g_0045D730 = 0;
+            return 0;
+        }
+    } else if (g_0045D730 == 3) {
+        int list[28], o;
+
+        func_002F7610(10);
+        func_002F7610(0xC);
+        func_002F7610(0xC2);
+        for (o = 0; o < 0x19F; o++) {
+            int n = 0, p;
+
+            if (o == 2 || func_0032EB40(2, o, 0) == 0)
+                continue;
+            for (p = 0; p < func_0030AB90(); p++) {
+                if (p != func_002F5CC0(o) && func_0030C280(p, func_002F5CC0(o)) != 0)
+                    list[n++] = p;
+            }
+            func_002F3B30(o, 2);
+            func_002F3CF0(o, 0);
+            func_002F3F70(o, 0x19);
+            if (n > 0)
+                func_002F5BE0(o, list[(int)((RANDOM() & 0xFFFF) % (u32)n)]);
+        }
+        func_002F7610(2);
+        func_0030A030(f2, f3);
+        func_001204B0(g_007B4E60, (const char *)func_00390760(0x117));
+        func_00374EE0(PS2_ADDR(g_007B4E60));
+        g_0045D730 = 10;
+    } else if (g_0045D730 == 2) {
+        if (func_003A9460() != 0 && (PAD1_PRESSED() & 0x40) == 0)
+            return 5;
+        func_0023AA40();
+        func_003A9440();
+        g_0045D730 = 3;
+    } else if (g_0045D730 == 1) {
+        func_003752D0();
+        if (func_00375B90() == 1) {
+            func_003303B0(0x182);
+            func_003A93B0(0xE, 0xD, 1);
+            g_0045D730 = 2;
+        }
+    } else if (g_0045D730 == 0) {
+        if (func_00327820() == 3 || func_00327820() == 2 || func_003C1850() != 0
+            || func_00327C00() == 10 || func_00329540(0x182) != 0 || func_00327C80() != 0x62E
+            || func_00327C70() < 2 || func_0030AFF0(0xE) != f3 || func_003C0C60(f3, f2) == 0
+            || func_003C0C60(f3, f13) != 0 || func_003C0C60(f3, f27) != 0
+            || func_0032EB40(2, 10, 0) == 0 || func_0032EB40(2, 0xC, 0) == 0
+            || func_0032EB40(2, 0xC2, 0) == 0)
+            return 0;
+        if ((RANDOM() & 0xFFFF) % 100 >= 0x14)
+            return 0;
+        func_001204B0(g_007B4E60, (const char *)func_00390760(0x116));
+        func_00374EE0(PS2_ADDR(g_007B4E60));
+        func_003A90E0(0, 0xE, 0xD);
+        g_0045D730 = 1;
+    }
+    return 5;
+}
+
 /* 0x00334670, 0x24 bytes, matching. Marks event `k` seen. */
 void func_00334670(int k)
 {
