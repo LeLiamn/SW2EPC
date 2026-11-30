@@ -132,7 +132,6 @@ int func_002AE680();
 int func_002AE750();
 int func_002AE8D0();
 int func_002BB490();
-int func_00391FA0();
 void func_001EDE10(u8 *param_1, int param_2);
 void func_001EDFB0(u8 *param_1, int param_2);
 

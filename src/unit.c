@@ -3835,7 +3835,6 @@ extern int g_0045D2A4;                   /* (small data) slow motion on */
 extern int g_0045D2A8;                   /* (small data) timers frozen */
 
 void func_002A6A00(u8 player, int voice);
-void func_002450D0(Unit *u);
 
 /* 0x0015EA30, 0x2F4 bytes. The messages and voices of a hit taken: the charged attacks' (by
  * level), a guard break, the hit's own message (+0x1E), and the player's pain voice by damage. */

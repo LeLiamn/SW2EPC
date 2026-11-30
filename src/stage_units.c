@@ -364,7 +364,6 @@ void func_00208140(u8 *info, u32 *f)
  * parts (+0x5C: the parts in place) each own func_00207D80 boxes of the kinds func_00207DA0
  * gives (0-3 a slope side, 4 and up flat). */
 
-void func_00247530(u8 *u, u8 *a, int b, int c);
 void func_0020A970(u8 *q, u8 *box, int side);
 void func_0020AB00(u8 *q, u8 *box, int side);
 void func_0020AD40(u8 *q, u8 *box);
@@ -387,7 +386,7 @@ int func_0020A710(u8 *a, u8 *u)
         return 0;
     if ((char)func_001FF100(*(u16 *)(u + 0x54), 0xB) == 2)
         return 0;
-    func_00247530(u, a, 0, 1);
+    func_00247530(u, PS2_ADDR(a), 0, 1);
     return 1;
 }
 

@@ -795,7 +795,6 @@ int func_00174A40(float r, u8 *a, u8 *b);
 int func_0017AA80();
 int func_0017DC00();
 int func_0017E110();
-int func_0017E600();
 int func_00181020();
 int func_001811A0(int, float *, u8 *, u8 *, u8 *, u8 *, int);
 int func_001882F0();
@@ -806,7 +805,6 @@ int func_001C2270();
 void func_001C2540(float, int, int, int, float *, int);
 int func_001C2D30();
 int func_001C3AB0();
-int func_001C53F0();
 int func_001C6230();
 int func_001C64E0();
 int func_001EBFC0();
@@ -883,7 +881,6 @@ int func_002CFFD0();
 int func_002D07E0();
 void func_002D37F0(float, int, int, int, int, int, int, int, int, int, int);
 int func_002D73D0();
-int func_002D8480();
 int func_002DBAA0();
 int func_002E1700();
 int func_002E4C40();
@@ -896,7 +893,6 @@ int func_00380E80();
 int func_0038A010();
 int func_0039DB70();
 int func_003BCAE0();
-int func_003D96A0();
 int func_003DDFB0();
 int func_0040C920();
 int func_0040CBC0();
@@ -2690,7 +2686,7 @@ int func_002DAEE0(void)
             else if (SV(0x70) == 3)
                 func_002D83E0(g_00799A70, 2);
         } else if (func_0022DCD0() != 0) {
-            func_002D8480(SV_BASE);
+            func_002D8480(g_00799A70);
         }
     } else if (SV(0x10) == 0x16) {
         if (SV(0x70) == 0) {

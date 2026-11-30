@@ -32,7 +32,6 @@ extern u32 g_00669DB8[4];                /* (settings) +0: the game mode */
 extern u32 g_00669F60[4];                /* (settings) +0: the battle flags */
 extern u8 g_00669D81[0x10];              /* (settings) +0: a scenario value */
 
-int func_001ED310(u8 *a, u32 b);
 
 /* Whether a record is on the field: flag 1 and none of 0x8C40002. */
 static inline int on_field(u32 f)
@@ -129,13 +128,13 @@ int func_00197880(int a, int i, int b, int j)
             return r;
         }
         if (U32(oj, 0x10) < 0x47)
-            return func_001ED310(oi, U32(oj, 0x10));
+            return func_001ED310(PS2_ADDR(oi), U32(oj, 0x10));
         return 0;
     }
     if (U32(oi, 0x10) > 0x46)
         return 0;
     if (b != 0)
-        return func_001ED310(oj, U32(oi, 0x10));
+        return func_001ED310(PS2_ADDR(oj), U32(oi, 0x10));
     if (U32(oj, 0x10) > 0x46)
         return 0;
     {
@@ -147,7 +146,7 @@ int func_00197880(int a, int i, int b, int j)
             u8 *e = g[k];
 
             if (e != 0 && on_field(U32(e, 0x80))) {
-                r = func_001ED310(e, U32(oj, 0x10));
+                r = func_001ED310(PS2_ADDR(e), U32(oj, 0x10));
                 if (r != 0)
                     return r;
             }

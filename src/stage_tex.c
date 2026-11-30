@@ -68,7 +68,6 @@ void func_001FEE00(int a);
 void func_002477B0(void);
 void func_001FBED0(void);
 void func_001FDB70(void);
-void func_00247530(u8 *o, u8 *pos, u8 *u, int k);
 
 /* 0x001F44E0, 0xA0 bytes. Moves the view's focus to player 1 (or 2), and to the duel. */
 void func_001F44E0(int k)
@@ -327,7 +326,7 @@ int func_001F54B0(u8 *u)
     for (j = 0; j < n; j++, o += 0x70) {
         if (o[0x68] > 0xC && (signed char)o[0x6B] != -0x71) {
             if (u != 0 && *(int *)(u + 0x11C) != 0)
-                func_00247530(o, u + 0x90, u, 5);
+                func_00247530(o, PS2_ADDR(u + 0x90), PS2_ADDR(u), 5);
             func_00196DC0(PS2_ADDR(o));
             o[0x69] |= 7;
             o[0x6B] = 0x8F;

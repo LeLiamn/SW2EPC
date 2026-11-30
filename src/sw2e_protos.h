@@ -5449,6 +5449,29 @@ void func_0037FD50(int, int, int, int);
 void func_0038ED90(void);
 #endif
 
+#ifndef SW2E_FILE_GEN29_180000_C
+void func_00179320(void);
+int func_0017E240(int, unsigned int *, int, int, int);
+void func_0017E600(int *, unsigned char *, int, int, int);
+void func_001C53F0(unsigned char *, unsigned char *, int);
+int func_001ED310(int, int);
+int func_002450D0(unsigned char *);
+void func_00247530(unsigned char *, int, int, int);
+void func_002D15C0(int, int, int, int, int, int);
+void func_002D16E0(int, int, int, int, int, int);
+void func_002D8480(unsigned char *);
+int func_003646A0(unsigned int *, int);
+void func_0038FDD0(void);
+void func_00391FA0(void);
+void func_0039C490(int);
+void func_003A53D0(unsigned char *, unsigned char);
+int func_003AB200(int, int);
+int func_003B8D70(int, int, int);
+void func_003BD160(void);
+void func_003D96A0(int, int);
+void func_003F0800(unsigned char *);
+#endif
+
 #ifndef SW2E_FILE_GEN2_180000_C
 void func_00183240(void);
 void func_001EB860(unsigned char *);

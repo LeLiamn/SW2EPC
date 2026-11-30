@@ -65,8 +65,6 @@ void *func_00215400();
 int func_00217C40();
 int func_002456C0();
 int func_002CD5E0();
-int func_003646A0();
-int func_003D96A0();
 int func_003B9770(int param_1);
 
 /* 0x001EDAD0, 0x74 bytes. */
@@ -728,7 +726,7 @@ void func_00364980(void)
     iVar2 = func_00363EA0(1);
     iVar2 = iVar2 * 4;
     uVar10 = 0;
-    if ((1 < uVar1) && (uVar6 = func_003646A0(auStack_30, uVar5), uVar6 < 10)) {
+    if ((1 < uVar1) && (uVar6 = func_003646A0((unsigned int *)(auStack_30), uVar5), uVar6 < 10)) {
         auStack_50[0] = (u32)uVar6;
         uVar10 = 1;
         iVar3 = func_003F7110(uVar6);

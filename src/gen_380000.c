@@ -104,7 +104,6 @@ int func_00380E80();
 int func_0039AD50();
 int func_0039EFB0();
 int func_003A9B00();
-int func_003AB200();
 int func_003D4500();
 
 /* 0x003821E0, 0x12C bytes. */
