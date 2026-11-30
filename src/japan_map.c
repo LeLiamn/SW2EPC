@@ -22,6 +22,7 @@ typedef unsigned int u32;
 extern int g_007BAD38;                  /* the map layer? */
 
 extern u8 g_007BAC40[];                  /* the map state */
+extern u8 g_0045A830[];
 extern u8 g_0045B3F0[], g_0045A940[], g_0041BFF0[];
 extern int g_00459F80[][8];
 extern int g_007BAE7C, g_007BAE94[];
@@ -222,10 +223,61 @@ u8 func_003A89B0(int k)
     return g_0045A940[k + (M32(0x180) / 5) * 8];
 }
 
+/* 0x003A89F0, 0xD8 bytes. Writes province `p`'s 8 palette entries in the map texture's CLUT:
+ * its colour (table 0x0045A830 by the colour index +0x1E2) with the alpha steps of the current
+ * blink frame (0x003A89B0), or alpha 0 for colour 0x1E. */
+void func_003A89F0(int p)
+{
+    signed char c = (signed char)M8(0x1E2 + p);
+    u8 *t = MAP_TEX, *tim = func_00106F10(t + *(int *)(t + 8) * *(int *)(t + 0x28));
+    u32 *clut = (u32 *)(tim + *(u16 *)(tim + 0xC) + *(int *)(tim + 8));
+    u32 col = *(u32 *)(g_0045A830 + c * 4), a;
+    int i;
+
+    clut += func_003A60F0((p << 3) & 0xFF) & 0xFF;
+    for (i = 0; i < 8; i++) {
+        a = c == 0x1E ? 0 : (u32)func_003A89B0(i) << 24;
+        col = (col & 0xFFFFFF) | a;
+        *clut++ = col;
+    }
+}
+
 /* 0x003A8AD0, 0x28 bytes, matching. */
 int func_003A8AD0(int k)
 {
     return g_00459F80[M32(0x108)][k * 2];
+}
+
+/* 0x003A8B90, 0x17C bytes. The map step for a battle between provinces +0x78 and +0x7C (both
+ * valid): step +0x1A8 0 starts (+0x188 cleared), 1 redraws the map (0x003A7C70) and clears the
+ * provinces of every other owner (0x003A8000), 2 ends (+0x1AC -1). Otherwise it is reset. */
+void func_003A8B90(void)
+{
+    int a = M32(0x78), b = M32(0x7C), fa, fb, p;
+
+    if (a >= 0 && a < func_0030AB90() && b >= 0 && b < func_0030AB90()) {
+        fa = func_0030AFF0(M32(0x78));
+        fb = func_0030AFF0(M32(0x7C));
+        if (M32(0x1A8) == 2) {
+            M32(0x1A8) = 0;
+            M32(0x1AC) = -1;
+        } else if (M32(0x1A8) == 1) {
+            func_003A7C70();
+            for (p = 0; p < func_0030AB90(); p++) {
+                int f = func_0030AFF0(p);
+
+                if (f != fa && f != fb)
+                    func_003A8000(p);
+            }
+            M32(0x1A8)++;
+        } else if (M32(0x1A8) == 0) {
+            M32(0x188) = 0;
+            M32(0x1A8) = 1;
+        }
+        return;
+    }
+    M32(0x1AC) = -1;
+    M32(0x1A8) = 0;
 }
 
 /* 0x003A9010, 0x20 bytes, matching. */

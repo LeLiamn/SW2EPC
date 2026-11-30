@@ -4977,8 +4977,8 @@ void func_003A8240(int param_1)
         iVar5 = iVar5 + 1;
         uStack_4 = uStack_4 & 0xFFFFFF | uVar4;
         pbVar6 = pbVar6 + 1;
-        *(u32 *)lVar7 = uStack_4;
-        lVar7 = (long long)(int)PS2_ADDR(((u32 *)lVar7 + 1));
+        *(u32 *)PS2_PTR((u32)lVar7) = uStack_4;
+        lVar7 += 4;
     } while (iVar5 < 8);
 }
 
