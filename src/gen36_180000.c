@@ -894,15 +894,15 @@ int func_0022C690(int param_1, int param_2, unsigned long long *param_3)
 
   
   puVar4 = (unsigned long long *)PS2_PTR(param_2);
-  if (*(int *)PS2_PTR(((int)puVar4 + 0xc)) == 0) {
-    if (*(int *)PS2_PTR(((int)puVar4 + 0x14)) == 0) {
+  if (*(int *)(((u8 *)puVar4 + 0xc)) == 0) {
+    if (*(int *)(((u8 *)puVar4 + 0x14)) == 0) {
       *param_3 = *puVar4;
       return 1;
     }
   }
   else {
-    uStack_18 = (u32)*(u8 *)PS2_PTR(((int)puVar4 + 10));
-    sStack_14 = *(short *)PS2_PTR((*(int *)PS2_PTR(((int)puVar4 + 0xc)) + 8));
+    uStack_18 = (u32)*(u8 *)(((u8 *)puVar4 + 10));
+    sStack_14 = *(short *)PS2_PTR((*(int *)(((u8 *)puVar4 + 0xc)) + 8));
     sStack_12 = *(short *)(puVar4 + 1);
     lVar3 = func_0018F1E0((unsigned char *)PS2_PTR(param_1),&uStack_18,(short unsigned int *)(asStack_4),(unsigned int *)(&iStack_8));
     if (lVar3 == 0) {
@@ -911,11 +911,11 @@ int func_0022C690(int param_1, int param_2, unsigned long long *param_3)
       }
     }
     else if ((sStack_14 == *(short *)(puVar4 + 1)) || (asStack_4[0] == *(short *)(puVar4 + 1))) {
-      uStack_28 = *((unsigned long long *)PS2_PTR(*(ps2ptr *)PS2_PTR(((int)puVar4 + 0xc))));
+      uStack_28 = *((unsigned long long *)PS2_PTR(*(ps2ptr *)(((u8 *)puVar4 + 0xc))));
       if (((*(u8 *)(puVar4 + 3) & 1) != 0) && (*(int *)(puVar4 + 2) == 0)) {
 LAB_0022c77c:
-        *(u32 *)PS2_PTR(((int)puVar4 + 0xc)) = 0;
-        *(u32 *)PS2_PTR(((int)puVar4 + 0x14)) = 0;
+        *(u32 *)(((u8 *)puVar4 + 0xc)) = 0;
+        *(u32 *)(((u8 *)puVar4 + 0x14)) = 0;
         *param_3 = *puVar4;
         return 1;
       }
@@ -926,7 +926,7 @@ LAB_0022c77c:
       lVar3 = func_0018D500(param_1,&puStack_c10);
       if (lVar3 != 0) goto LAB_0022c77c;
     }
-    uStack_20 = (u32)*(u8 *)PS2_PTR(((int)puVar4 + 10));
+    uStack_20 = (u32)*(u8 *)(((u8 *)puVar4 + 10));
     uStack_1a = *(u16 *)(puVar4 + 1);
     sStack_1c = asStack_4[0];
     sVar1 = func_0018F500((unsigned char *)PS2_PTR(param_1),&uStack_20);
@@ -938,7 +938,7 @@ LAB_0022c77c:
       if ((lVar3 == 0) || (lVar3 = func_0022B3C0((unsigned char *)(&uStack_c00),(long long unsigned int *)PS2_PTR(param_2)), lVar3 == 0)) {
         return 0;
       }
-      *(u32 *)PS2_PTR(((int)puVar4 + 0xc)) = *(u32 *)PS2_PTR(((int)puVar4 + 0x14));
+      *(u32 *)(((u8 *)puVar4 + 0xc)) = *(u32 *)(((u8 *)puVar4 + 0x14));
     }
     else {
       sStack_12 = *(short *)PS2_PTR((*(int *)(puVar4 + 2) + 8));
@@ -955,24 +955,24 @@ LAB_0022c77c:
       }
     }
   }
-  if (*(int *)PS2_PTR(((int)puVar4 + 0xc)) == 0) {
-    *(u32 *)PS2_PTR(((int)puVar4 + 0xc)) = *(u32 *)PS2_PTR(((int)puVar4 + 0x14));
+  if (*(int *)(((u8 *)puVar4 + 0xc)) == 0) {
+    *(u32 *)(((u8 *)puVar4 + 0xc)) = *(u32 *)(((u8 *)puVar4 + 0x14));
   }
   else {
     if (*(int *)(puVar4 + 2) == 0) {
       return 1;
     }
-    lVar3 = func_0022C9E0((u8 *)PS2_PTR(param_1),*(int *)PS2_PTR(((int)puVar4 + 0xc)),(u8 *)PS2_PTR((int)puVar4 + 0xb),(int *)(&uStack_30));
+    lVar3 = func_0022C9E0((u8 *)PS2_PTR(param_1),*(int *)(((u8 *)puVar4 + 0xc)),(u8 *)PS2_PTR((int)PS2_ADDR(puVar4) + 0xb),(int *)(&uStack_30));
     if (lVar3 == 0) {
       return 0;
     }
-    sVar1 = *(short *)PS2_PTR((*(int *)PS2_PTR(((int)puVar4 + 0xc)) + 8));
-    *(u32 *)PS2_PTR(((int)puVar4 + 0xc)) = uStack_30;
-    if ((sVar1 != sStack_2c) || (*(int *)PS2_PTR(((int)puVar4 + 0xc)) == *(int *)(puVar4 + 2))) {
+    sVar1 = *(short *)PS2_PTR((*(int *)(((u8 *)puVar4 + 0xc)) + 8));
+    *(u32 *)(((u8 *)puVar4 + 0xc)) = uStack_30;
+    if ((sVar1 != sStack_2c) || (*(int *)(((u8 *)puVar4 + 0xc)) == *(int *)(puVar4 + 2))) {
       *(u32 *)(puVar4 + 2) = 0;
     }
   }
-  *param_3 = *((unsigned long long *)PS2_PTR(*(ps2ptr *)PS2_PTR(((int)puVar4 + 0xc))));
+  *param_3 = *((unsigned long long *)PS2_PTR(*(ps2ptr *)(((u8 *)puVar4 + 0xc))));
   return 1;
 }
 
@@ -1692,8 +1692,8 @@ void func_002ABFD0(int param_1, u8 *param_2, int param_3)
     pfVar1 = pfVar7;
     while (pfVar1 != (float *)0x0) {
       *(u8 *)pfVar7 = 0;
-      pfVar7 = (float *)PS2_PTR(((int)pfVar7 + 1));
-      pfVar4 = (float *)PS2_PTR(((int)pfVar4 + -1));
+      pfVar7 = (float *)(((u8 *)pfVar7 + 1));
+      pfVar4 = (float *)(((u8 *)pfVar4 + -1));
       pfVar1 = pfVar4;
     }
     fStack_30 = (float)(int)sStack_10;

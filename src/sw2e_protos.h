@@ -5630,6 +5630,11 @@ void func_002ABFD0(int, unsigned char *, int);
 int func_002DCD80(int, unsigned int *);
 #endif
 
+#ifndef SW2E_FILE_GEN37_180000_C
+void func_00290CE0(int, int, int, int, int);
+void func_002937E0(int, unsigned int *);
+#endif
+
 #ifndef SW2E_FILE_GEN3_180000_C
 int func_001EDAD0(unsigned char *, unsigned short *, int);
 void func_001F49A0(unsigned long long *, unsigned char *, int);

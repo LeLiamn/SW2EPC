@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2118968
+    "non_matching": 2121616
   },
   "data": {
     "total": 2155890688,
@@ -215,14 +215,14 @@
         },
         {
           "name": "ScenePreBattle.c",
-          "description": "Estimated range 0x2877B8-0x299DB8; 50 function(s) decompiled",
+          "description": "Estimated range 0x2877B8-0x299DB8; 52 function(s) decompiled",
           "code": {
             "total": 75264,
             "matching": 784,
-            "non_matching": 41204
+            "non_matching": 43852
           },
           "decompiled_functions": {
-            "count": 50,
+            "count": 52,
             "matching": 10
           }
         },

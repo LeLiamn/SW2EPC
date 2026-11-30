@@ -16,8 +16,6 @@
 #define SW2E_FILE_SCENE_PRE_BATTLE_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_00290CE0();
-int func_002937E0();
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -2699,7 +2697,7 @@ void func_002275C0(void)
     case 12: func_0029D520(g_00749A1C, g_007496F0, &g_00749B9E, g_00749A20); break;
     case 13: func_0029D6F0(&g_00749BB6); break;
     }
-    func_00290CE0(g_00749A20, g_00749A0C, 1, g_00749A10, g_00749A1C);
+    func_00290CE0(PS2_ADDR(g_00749A20), g_00749A0C, 1, g_00749A10, g_00749A1C);
     func_003764B0();
     if (func_003F1160(1) != 0)
         return;
