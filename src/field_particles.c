@@ -772,6 +772,24 @@ void func_00247250(void)
     func_00246680();
 }
 
+u32 func_001FF100(u32 id, int k);
+
+/* 0x002477B0, 0xA0 bytes. Draws the battle objects of the first active list: each object's
+ * class (+0xC) draw function (+0xC), for bank 4 only those whose unit (+0x14, its +0x54 id)
+ * has value 3 (0x001FF100 kind 4). */
+void func_002477B0(void)
+{
+    u32 bank = *(u32 *)PS2_PTR(0x70000888), o;
+
+    for (o = W(g_0045D4E4 + 0x10); o != 0; o = W(o + 8)) {
+        u32 fn = W(W(o + 0xC) + 0xC);
+        u8 c = (u8)func_001FF100(*(u16 *)PS2_PTR(W(o + 0x14) + 0x54), 4);
+
+        if (fn != 0 && (bank != 4 || c == 3))
+            ((void (*)(u8 *))PS2_FUNC(W(W(o + 0xC) + 0xC)))((u8 *)PS2_PTR(o));
+    }
+}
+
 /* 0x002E88F0, 0x90 bytes. Frees both players' particle field buffers. */
 void func_002E88F0(void)
 {

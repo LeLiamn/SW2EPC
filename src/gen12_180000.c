@@ -159,7 +159,7 @@ void func_001FE540(int param_1)
             do {
                 uVar5 = 0;
                 do {
-                    if ((1 << (uVar5 & 0x1F) & *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x70000C80 + iVar4 * 4)) != 0) {
+                    if ((1 << (uVar5 & 0x1F) & *(u32 *)((u8 *)PS2_PTR(iVar1 + 0x70000C80 + iVar4 * 4))) != 0) {
                         func_001FE3E0((u32 *)PS2_PTR(*puVar2), uVar3, param_1);
                     }
                     uVar5 = uVar5 + 1;

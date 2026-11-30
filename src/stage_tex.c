@@ -60,7 +60,7 @@ extern u8 g_004298E8[];
 extern float g_0045D468[];               /* (small data) */
 
 void func_001F4280(u8 *pos, u8 *cam);
-void func_001FD9A0(int a, int b);
+void func_001FD9A0(int zwrite);
 void func_001FD5F0(int a);
 void func_001FD7C0(void);
 void func_001FD8F0(void);
@@ -240,7 +240,7 @@ void func_001F5150(void)
     func_001F44E0(k);
     func_001185B0(SPAD(0x1E0), 0x50);
     SP32(0x768) = 0;
-    func_001FD9A0(1, a);
+    func_001FD9A0(1);
     func_001FD5F0(a);
     func_001FE540(a);
     func_001FD7C0();
@@ -255,7 +255,7 @@ void func_001F5150(void)
 void func_001F5260(void)
 {
     SP32(0x768) = 0;
-    func_001FD9A0(0, 0);
+    func_001FD9A0(0);
     func_001FD5F0(1);
     func_001FD8F0();
     if ((0xD >> (SP32(0x888) & 0x1F) & 1) != 0) {
@@ -414,4 +414,187 @@ u8 func_001F5D90(u8 *o, u8 *e)
             b |= 2;
     }
     return b;
+}
+
+/* ---- The stage frame's GS / VU1 set-up packets (0x001FD5F0-0x001FDC4C, 0x001FEE00) ---- */
+
+#define PKB() ((u8 *)PS2_PTR(SP32(0x158)))
+
+/* Puts the DMA / VIF words `a`-`d` (one quadword) into the packet. */
+static void pk_q(u32 a, u32 b, u32 c, u32 d)
+{
+    u32 *w = (u32 *)PKB();
+
+    w[0] = a;
+    w[1] = b;
+    w[2] = c;
+    w[3] = d;
+    SP32(0x158) = PS2_ADDR(w + 4);
+}
+
+/* Puts `n` quadwords from `src` into the packet. */
+static void pk_qw(const void *src, int n)
+{
+    u8 *d = PKB();
+    int i;
+
+    for (i = 0; i < n * 16; i++)
+        d[i] = ((const u8 *)src)[i];
+    SP32(0x158) = PS2_ADDR(d + n * 16);
+}
+
+/* Puts `n` (register value, register) pairs into the packet. */
+static void pk_ad(const unsigned long long *v, int n)
+{
+    pk_qw(v, n);
+}
+
+/* 0x001FD9A0, 0x1D0 bytes. The stage frame's GS registers (A+D): TEXFLUSH, TEX1 0x100000061,
+ * CLAMP 0, ALPHA 0x44, TEXA 0x4000008040, TEST 0x5000D, FOGCOL from texture entry 7
+ * (0x002185B0), ZBUF with z writes on (`zwrite`) or off. */
+void func_001FD9A0(int zwrite)
+{
+    u8 *c = (u8 *)PS2_PTR(func_002185B0(7, 0));
+    unsigned long long z, v[18];
+
+    if (zwrite == 0)
+        z = (unsigned long long)(u32)func_00100FE0() | 0x13A000000ULL;
+    else
+        z = (unsigned long long)(u32)func_00100FE0() | 0x3A000000;
+    pk_q(0x10000009, 0, 0x11000000, 0x50000009);
+    v[0] = 0x1000000000008008ULL;
+    v[1] = 0xE;
+    v[2] = 0;
+    v[3] = 0x3F;
+    v[4] = 0x100000061ULL;
+    v[5] = 0x14;
+    v[6] = 0;
+    v[7] = 8;
+    v[8] = 0x44;
+    v[9] = 0x42;
+    v[10] = 0x4000008040ULL;
+    v[11] = 0x3B;
+    v[12] = 0x5000D;
+    v[13] = 0x47;
+    v[14] = (unsigned long long)c[0] | (unsigned long long)c[1] << 8 | (unsigned long long)c[2] << 16;
+    v[15] = 0x3D;
+    v[16] = z;
+    v[17] = 0x4E;
+    pk_ad(v, 9);
+}
+
+/* 0x001FD5F0, 0x1C4 bytes. The stage models' VU1 set-up: microcode chain 0x003FAF90, then 11
+ * quadwords: the light values (`unlit`: (1, 0, 1, 1000000), else 0x00200360), the camera's
+ * view x screen (+0xC0) and screen (+0x80) matrices, the fog values (0x00200130), a GIF tag;
+ * MSCAL 0. */
+void func_001FD5F0(int unlit)
+{
+    float fog[4], l[4];
+    unsigned long long g[2];
+
+    func_00200130(fog);
+    if (unlit != 0) {
+        l[1] = 0.0f;
+        l[0] = 1.0f;
+        l[2] = 1.0f;
+        l[3] = 1000000.0f;
+    } else {
+        func_00200360(l);
+    }
+    pk_q(0x50000000, 0x003FAF90, 0x11000000, 0);
+    pk_q(0x1000000B, 0, 0, 0x6C0B0000);
+    pk_qw(l, 1);
+    pk_qw(g_0045D2C0 + 0xC0, 4);
+    pk_qw(g_0045D2C0 + 0x80, 4);
+    pk_qw(fog, 1);
+    g[0] = 0x303EC00000000000ULL;
+    g[1] = 0x412;
+    pk_qw(g, 1);
+    pk_q(0x10000000, 0, 0x11000000, 0x14000000);
+}
+
+/* 0x001FD7C0, 0x124 bytes. TEST 0x5168B, then the light values (0x00200360) to VU1 and MSCAL 0. */
+void func_001FD7C0(void)
+{
+    float l[4];
+    unsigned long long v[4];
+
+    func_00200360(l);
+    pk_q(0x10000002, 0, 0x11000000, 0x50000002);
+    v[0] = 0x1000000000008001ULL;
+    v[1] = 0xE;
+    v[2] = 0x5168B;
+    v[3] = 0x47;
+    pk_ad(v, 2);
+    pk_q(0x10000001, 0, 0x11000000, 0x6C010000);
+    pk_qw(l, 1);
+    pk_q(0x10000000, 0, 0x11000000, 0x14000000);
+}
+
+/* 0x001FD8F0, 0xAC bytes. The light values (0x00200360) to VU1 and MSCAL 0. */
+void func_001FD8F0(void)
+{
+    float l[4];
+
+    func_00200360(l);
+    pk_q(0x10000001, 0, 0x11000000, 0x6C010000);
+    pk_qw(l, 1);
+    pk_q(0x10000000, 0, 0x11000000, 0x14000000);
+}
+
+/* 0x001FDB70, 0xE0 bytes. Back to the defaults: TEX1 0x60, TEXA 0x80, z writes on. */
+void func_001FDB70(void)
+{
+    unsigned long long v[8];
+
+    pk_q(0x10000004, 0, 0x11000000, 0x50000004);
+    v[0] = 0x1000000000008003ULL;
+    v[1] = 0xE;
+    v[2] = 0x60;
+    v[3] = 0x14;
+    v[4] = 0x80;
+    v[5] = 0x3B;
+    v[6] = (unsigned long long)(u32)func_00100FE0() | 0x3A000000;
+    v[7] = 0x4E;
+    pk_ad(v, 4);
+}
+
+/* 0x001FEE00, 0xBC bytes. Draws the stage's object layers the bank shows (0x001FEA10 per layer
+ * 1-4; layer 0 too, through 0x001FE650, when it shows bits 0x41; in game mode 2 layer 0 only). */
+void func_001FEE00(int a)
+{
+    u32 l;
+
+    if ((*(u8 *)SPAD(0xB98 + SP32(0x88C)) & 0x41) != 0) {
+        if (*(int *)(g_00669D60 + 0x58) == 2) {
+            func_001FEA10(0, a);
+            return;
+        }
+        func_001FE650(a);
+    }
+    for (l = 1; (int)l < 5; l++)
+        if ((1 << (l & 0x1F) & 0xFF & *(u8 *)SPAD(0xB98 + SP32(0x88C))) != 0)
+            func_001FEA10(l, a);
+}
+
+/* 0x001FBED0, 0xDC bytes. Runs the bank's map object draw passes 1-9 (pass counter at
+ * 0x00732670 + bank * 0x750, +4 the object count, +8 the objects, +0x328 their values): each
+ * object's kind handler (table 0x00412490 by its +0x68) with its value; counter back to 0. */
+void func_001FBED0(void)
+{
+    u8 *b = (u8 *)PS2_PTR(0x00732670 + SP32(0x88C) * 0x750);
+    u32 n = *(u32 *)(b + 4), i;
+
+    *(int *)b = 1;
+    do {
+        u32 *o = (u32 *)(b + 8);
+        float *v = (float *)(b + 0x328);
+
+        for (i = 0; i < n; i++, o++, v++) {
+            u8 *obj = (u8 *)PS2_PTR(*o);
+
+            ((void (*)(float, u8 *))PS2_FUNC(((u32 *)PS2_PTR(0x00412490))[obj[0x68]]))(*v, obj);
+        }
+    } while (++*(int *)b < 10);
+    *(int *)b = 0;
 }

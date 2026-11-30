@@ -1726,3 +1726,447 @@ void func_00195EF0(void)
             }
         }
 }
+
+/* ---- The stage's GS set-up packets (0x00201030-0x0020159C, parts) ---- */
+
+#define PK_AT() ((u8 *)PS2_PTR(SP32(0x158)))  /* (scratchpad) the packet pointer */
+
+/* Puts a DMA cnt tag of `qwc` quadwords and the VIF words `v1`, `v2`; returns the u64 data after. */
+static unsigned long long *pk_cnt(u32 qwc, u32 v1, u32 v2)
+{
+    u32 *w = (u32 *)PK_AT();
+
+    w[0] = 0x10000000 | qwc;
+    w[1] = 0;
+    w[2] = v1;
+    w[3] = v2;
+    return (unsigned long long *)(w + 4);
+}
+
+/* 0x00201030, 0x174 bytes. The extra pass's GS set-up: FLUSH, then A+D: PRMODECONT 0x60,
+ * TEX0 from the scratchpad's TEX0 (0x70000760 points to it), TEX1 0, ALPHA 0x44, CLAMP 0x5000D
+ * (TEST), TEXA? (0x3D) the colour of texture entry 7 (0x002185B0), z writes off. */
+void func_00201030(void)
+{
+    unsigned long long tex0 = *(unsigned long long *)PS2_PTR(SP32(0x760)), *d;
+    u8 *c = (u8 *)PS2_PTR(func_002185B0(7, 0));
+
+    d = pk_cnt(8, 0x11000000, 0x50000008);
+    d[0] = 0x1000000000008007ULL;
+    d[1] = 0xE;
+    d[2] = 0x60;
+    d[3] = 0x14;
+    d[4] = tex0;
+    d[5] = 6;
+    d[6] = 0;
+    d[7] = 8;
+    d[8] = 0x44;
+    d[9] = 0x42;
+    d[10] = 0x5000D;
+    d[11] = 0x47;
+    d[12] = (unsigned long long)c[0] | (unsigned long long)c[1] << 8 | (unsigned long long)c[2] << 16;
+    d[13] = 0x3D;
+    d[14] = (unsigned long long)(u32)func_00100FE0() | 0x3A000000;
+    d[15] = 0x4E;
+    SP32(0x158) = PS2_ADDR(d + 16);
+}
+
+/* 0x002011B0, 0x230 bytes. Layer 5's GS set-up: the stage texture (file 0x001942B0, TEX0 at
+ * 0x1320 / CLUT 0x3ED8 by 0x00107480), grey colour, z writes off, then the upload of its
+ * 256 x 256 8-bit image (BITBLTBUF 0x1320 width 4, IMAGE of 0x1000 quadwords from the file's
+ * image, +0xC its header size), left open (DIRECTHL 0x1000 after a ref tag). */
+void func_002011B0(void)
+{
+    u8 *img = func_00106F10((u8 *)PS2_PTR(func_001942B0()));
+    u16 hdr = *(u16 *)(img + 0xC);
+    unsigned long long tex0 = func_00107480((u8 *)PS2_PTR(func_001942B0()), 0x1320, 0x3ED8), *d;
+    u32 *w;
+
+    d = pk_cnt(0xD, 0, 0x5100000D);
+    d[0] = 0x100000000000000BULL;
+    d[1] = 0xE;
+    d[2] = 0x60;
+    d[3] = 0x14;
+    d[4] = tex0;
+    d[5] = 6;
+    d[6] = 0;
+    d[7] = 8;
+    d[8] = 0x44;
+    d[9] = 0x42;
+    d[10] = 0x5000D;
+    d[11] = 0x47;
+    d[12] = 0x808080;
+    d[13] = 0x3D;
+    d[14] = (unsigned long long)(u32)func_00100FE0() | 0x3A000000;
+    d[15] = 0x4E;
+    d[16] = 0x1304132000000000ULL;
+    d[17] = 0x50;
+    d[18] = 0;
+    d[19] = 0x51;
+    d[20] = 0x10000000100ULL;
+    d[21] = 0x52;
+    d[22] = 0;
+    d[23] = 0x53;
+    d[24] = 0x0800000000009000ULL;
+    d[25] = 0;
+    w = (u32 *)(d + 26);
+    w[0] = 0x30001000;
+    w[1] = PS2_ADDR(img) + hdr;
+    w[2] = 0;
+    w[3] = 0x51001000;
+    SP32(0x158) = PS2_ADDR(w + 4);
+}
+
+/* 0x002013E0, 0x88 bytes. Ends a stage pass: FLUSH, then PRMODECONT 0x60. */
+void func_002013E0(void)
+{
+    unsigned long long *d = pk_cnt(2, 0x11000000, 0x50000002);
+
+    d[0] = 0x1000000000008001ULL;
+    d[1] = 0xE;
+    d[2] = 0x60;
+    d[3] = 0x14;
+    SP32(0x158) = PS2_ADDR(d + 4);
+}
+
+/* 0x00201470, 0x130 bytes. Ends the extra pass: TEST 0x32001, PRIM sprite (0x46), a colour
+ * (RGBAQ q 1.0) and a sprite over the whole drawing area (x 0x7000-0x9000, y +-0xE00 by the
+ * frame's line step). */
+void func_00201470(void)
+{
+    unsigned long long *d = pk_cnt(6, 0x11000000, 0x50000006);
+    int ys = *(int *)SPAD(0x154);
+
+    d[0] = 0x1000000000008005ULL;
+    d[1] = 0xE;
+    d[2] = 0x32001;
+    d[3] = 0x47;
+    d[4] = 0x46;
+    d[5] = 0;
+    d[6] = 0x3F80000000000000ULL;
+    d[7] = 1;
+    d[8] = (unsigned long long)(long long)(-0xE00 / ys + 0x8000) << 16 | 0x7000;
+    d[9] = 5;
+    d[10] = (unsigned long long)(long long)(0xE00 / ys + 0x8000) << 16 | 0x9000;
+    d[11] = 5;
+    SP32(0x158) = PS2_ADDR(d + 12);
+}
+
+#ifdef SW2E_PC
+extern ps2ptr g_0045D2C0_a;                   /* (small data) the camera */
+#define STG_CAM ((u8 *)PS2_PTR(g_0045D2C0_a))
+#else
+extern u8 *g_0045D2C0;
+#define STG_CAM g_0045D2C0
+#endif
+
+/* Puts `n` quadwords from `src` into the packet. */
+static void pk_copy(const void *src, int n)
+{
+    u8 *d = PK_AT();
+    int i;
+
+    for (i = 0; i < n * 16; i++)
+        d[i] = ((const u8 *)src)[i];
+    SP32(0x158) = PS2_ADDR(d + n * 16);
+}
+
+/* Puts a DMA call tag to `addr` (a VU1 microcode upload chain) with FLUSH, then a cnt tag of
+ * `qwc` quadwords with `unpack` (VU1 data from address 0). */
+static void pk_vu1_head(u32 addr, u32 qwc, u32 unpack)
+{
+    u32 *w = (u32 *)PK_AT();
+
+    w[0] = 0x50000000;
+    w[1] = addr;
+    w[2] = 0x11000000;
+    w[3] = 0;
+    w[4] = 0x10000000 | qwc;
+    w[5] = 0;
+    w[6] = 0;
+    w[7] = unpack;
+    SP32(0x158) = PS2_ADDR(w + 8);
+}
+
+/* An empty cnt tag with MSCAL 0 (starts the VU1 program). */
+static void pk_mscal(void)
+{
+    u32 *w = (u32 *)PK_AT();
+
+    w[0] = 0x10000000;
+    w[1] = 0;
+    w[2] = 0;
+    w[3] = 0x14000000;
+    SP32(0x158) = PS2_ADDR(w + 4);
+}
+
+/* 0x00200EF0, 0x134 bytes. The ground's GS set-up: TEX1 0, ALPHA 0x44, TEST 0x5000D, the
+ * colour of texture entry 7 (0x002185B0) to register 0x3D, z writes off. */
+void func_00200EF0(void)
+{
+    u8 *c = (u8 *)PS2_PTR(func_002185B0(7, 0));
+    unsigned long long *d = pk_cnt(6, 0x11000000, 0x50000006);
+
+    d[0] = 0x1000000000008005ULL;
+    d[1] = 0xE;
+    d[2] = 0;
+    d[3] = 8;
+    d[4] = 0x44;
+    d[5] = 0x42;
+    d[6] = 0x5000D;
+    d[7] = 0x47;
+    d[8] = (unsigned long long)c[0] | (unsigned long long)c[1] << 8 | (unsigned long long)c[2] << 16;
+    d[9] = 0x3D;
+    d[10] = (unsigned long long)(u32)func_00100FE0() | 0x3A000000;
+    d[11] = 0x4E;
+    SP32(0x158) = PS2_ADDR(d + 12);
+}
+
+/* 0x00200130, 0x15C bytes. The ground's fog values: (texture entry 7's +3 over the depth
+ * range, the screen depth of the fog start (camera +0x238 x 0x0045CDA4) and of its end
+ * (camera +0x238 x the bank's value of 0x00429990), 255) through the camera's perspective
+ * (+0x40); for bank 5 (0, 0, 1, 255). */
+void func_00200130(float *out)
+{
+    float n[4] = {0.0f, 0.0f, 0.0f, 1.0f}, f[4] = {0.0f, 0.0f, 0.0f, 1.0f}, tn[4], tf[4];
+    float *m = (float *)(STG_CAM + 0x40);
+    int c;
+
+    if (SP32(0x888) == 5) {
+        out[0] = 0.0f;
+        out[1] = 0.0f;
+        out[2] = 1.0f;
+        out[3] = 255.0f;
+        return;
+    }
+    n[2] = *(float *)(STG_CAM + 0x238) * *(float *)PS2_PTR(0x0045CDA4);
+    f[2] = *(float *)(STG_CAM + 0x238) * ((float *)PS2_PTR(0x00429990))[SP32(0x888)];
+    for (c = 0; c < 4; c++) {
+        tn[c] = m[c] * n[0] + m[4 + c] * n[1] + m[8 + c] * n[2] + m[12 + c] * n[3];
+        tf[c] = m[c] * f[0] + m[4 + c] * f[1] + m[8 + c] * f[2] + m[12 + c] * f[3];
+    }
+    out[0] = (float)((u8 *)PS2_PTR(func_002185B0(7, 0)))[3] / (tf[2] - tn[2]);
+    out[1] = tn[2];
+    out[2] = tf[2];
+    out[3] = 255.0f;
+}
+
+/* 0x00200AB0, 0x230 bytes. The ground's VU1 set-up: microcode chain 0x003F9680, then 13
+ * quadwords: the camera's view x screen matrix (+0xC0) and screen matrix (+0x80), the ground
+ * values of 0x00200130 (its y turned into y * x + w), those of 0x00200360, two GIF tags (reg
+ * list 0x412) and the constant vector 0x0040CFE0; MSCAL 0. */
+void func_00200AB0(void)
+{
+    float k[4], a[4], b[4];
+    unsigned long long *d;
+    int c;
+
+    for (c = 0; c < 4; c++)
+        k[c] = ((float *)PS2_PTR(0x0040CFE0))[c];
+    func_00200130(a);
+    a[1] = 0.0f + a[3] + a[1] * a[0];
+    func_00200360(b);
+    pk_vu1_head(0x003F9680, 0xD, 0x6C0D0000);
+    pk_copy(STG_CAM + 0xC0, 4);
+    pk_copy(STG_CAM + 0x80, 4);
+    pk_copy(a, 1);
+    pk_copy(b, 1);
+    d = (unsigned long long *)PK_AT();
+    d[0] = 0x303EC00000000000ULL;
+    d[1] = 0x412;
+    d[2] = 0x303E400000008004ULL;
+    d[3] = 0x412;
+    SP32(0x158) = PS2_ADDR(d + 4);
+    pk_copy(k, 1);
+    pk_mscal();
+}
+
+/* 0x00200CE0, 0x204 bytes. A stage model pass's VU1 set-up (`lit`: 0 the bank's own matrix
+ * (scratchpad 0x910 + bank * 0x40) and light (0x002184D0), else the camera's view x screen
+ * matrix and the light set's +0x30): microcode chain 0x003FDC00, then 12 quadwords: that
+ * matrix, the camera's screen matrix (+0x80), the light, the values of 0x00200290, two GIF
+ * tags; MSCAL 0. */
+void func_00200CE0(int lit)
+{
+    u8 *m, *l;
+    u32 v[4];
+    unsigned long long *d;
+
+    if (lit == 0) {
+        m = SPAD(0x910) + SP32(0x88C) * 0x40;
+        l = (u8 *)PS2_PTR(func_002184D0(0, 0));
+    } else {
+        m = STG_CAM + 0xC0;
+        l = g_0045D460 + 0x30;
+    }
+    func_00200290(v, lit);
+    pk_vu1_head(0x003FDC00, 0xC, 0x6C0C0000);
+    pk_copy(m, 4);
+    pk_copy(STG_CAM + 0x80, 4);
+    pk_copy(l, 1);
+    pk_copy(v, 1);
+    d = (unsigned long long *)PK_AT();
+    d[0] = 0x303EC00000000000ULL;
+    d[1] = 0x412;
+    d[2] = 0x3000400000008000ULL;
+    d[3] = 0xF;
+    SP32(0x158) = PS2_ADDR(d + 4);
+    pk_mscal();
+}
+
+/* 0x002003D0, 0xBC bytes. Sends the stage's model packets: FLUSH, then a ref tag per entry of
+ * the stage's list (0x00194290 +0x3C, +0x38 entries of 16 bytes: address, quadword count). */
+void func_002003D0(void)
+{
+    u8 *s = (u8 *)PS2_PTR(func_00194290());
+    u32 *e = (u32 *)PS2_PTR(*(u32 *)(s + 0x3C)), *w, i;
+
+    w = (u32 *)PK_AT();
+    w[0] = 0x10000000;
+    w[1] = 0;
+    w[2] = 0x11000000;
+    w[3] = 0;
+    w += 4;
+    for (i = 0; i < *(u32 *)(s + 0x38); i++, e += 4) {
+        w[0] = (int)*(short *)(e + 1) | 0x30000000;
+        w[1] = e[0];
+        w[2] = 0;
+        w[3] = 0;
+        w += 4;
+    }
+    SP32(0x158) = PS2_ADDR(w);
+}
+
+/* Puts a ref tag (7 quadwords) to ground record `r`, after switching the ground texture to
+ * `tex` (0x001F48A0 on the scratchpad's TEX0 list 0x760, current one 0x768). */
+static void ground_send(u32 tex, u32 r)
+{
+    u32 *w;
+
+    if (SP32(0x768) != tex) {
+        func_001F48A0((unsigned long long *)PS2_PTR(SP32(0x760) + tex * 0x10));
+        SP32(0x768) = tex;
+    }
+    w = (u32 *)PK_AT();
+    w[0] = 0x30000007;
+    w[1] = r;
+    w[2] = 0;
+    w[3] = 0;
+    SP32(0x158) = PS2_ADDR(w + 4);
+}
+
+#define VIS_BOX(i) (*(u8 *)SPAD(0xB90 + SP32(0x88C) * 4 + (i)))   /* the bank's visible cells */
+#define VIS_ROW(z) SP32(0xBA0 + (SP32(0x88C) * 0x18 + (z) - VIS_BOX(1)) * 4)
+#define GROUND_SCALE(i) ((float *)(SPAD(0xA10) + SP32(0x88C) * 0xA0 + ((i) & 0x7F) * 0x10))
+
+/* 0x00200490, 0x30C bytes. Builds the ground records (0x70 bytes each from `buf`, a ref tag
+ * per record) of `layer` for the bank's visible cells: per cell with a quad (0x00194480 +4,
+ * none 0xFFFF; quads of 12 bytes from 0x00194560: texture, header, 4 positions), the header
+ * (0x00194570, 8 bytes at +4), its 4 corners (positions 0x00194580 times the cell's scale
+ * +6) and their grid coordinates (x, layer height, z). Returns the record after the last. */
+u32 func_00200490(int layer, u32 buf)
+{
+    u8 *hdr = (u8 *)PS2_PTR(func_00194570()), *pos = (u8 *)PS2_PTR(func_00194580());
+    u8 *map = func_001912B0(layer), *quads = (u8 *)PS2_PTR(func_00194560());
+    short h = (short)(int)(func_001934E0(layer) - 0.0001f);
+    int x, z, k, c;
+
+    for (z = VIS_BOX(1); z < VIS_BOX(3); z++)
+        for (x = VIS_BOX(0); x < VIS_BOX(2); x++) {
+            u8 *e, *r = (u8 *)PS2_PTR(buf);
+            u16 *q;
+
+            if ((1 << ((x - VIS_BOX(0)) & 0x1F) & VIS_ROW(z)) == 0)
+                continue;
+            if (func_001912E0(map, x, z) == 0)
+                continue;
+            e = func_00194480(layer, x, z);
+            if (e == 0 || *(u16 *)(e + 4) == 0xFFFF)
+                continue;
+            q = (u16 *)(quads + *(u16 *)(e + 4) * 0xC);
+            *(unsigned long long *)(r + 4) = *(unsigned long long *)(hdr + q[1] * 8);
+            for (k = 0; k < 4; k++) {
+                float *p = (float *)(pos + q[2 + k] * 0x10), *s = GROUND_SCALE(e[6]);
+                u32 n = ~(u32)k;
+
+                for (c = 0; c < 4; c++)
+                    ((float *)(r + 0x10 + k * 0x10))[c] = p[c] * s[c];
+                *(short *)(r + 0x54 + k * 6) = (short)(x + (n & 1));
+                *(short *)(r + 0x56 + k * 6) = h;
+                *(short *)(r + 0x58 + k * 6) = (short)(z + ((int)(n & 2) >> 1));
+            }
+            ground_send(q[0], buf);
+            buf += 0x70;
+        }
+    return buf;
+}
+
+/* 0x002007A0, 0x30C bytes. The same for the grid's own quads (`set` 0-2: corner 0's +6 +
+ * set * 2 quad index): corners from the cell's 4 grid corners (0x001943F0; the corner order
+ * flips with corner 0's +0xD bits 0-1), each with its own scale (+0xC) and height (+4). */
+u32 func_002007A0(int set, u32 buf)
+{
+    u8 *quads = (u8 *)PS2_PTR(func_00194560()), *hdr = (u8 *)PS2_PTR(func_00194570());
+    u8 *pos = (u8 *)PS2_PTR(func_00194580()), *map = func_001912B0(0);
+    int x, z, k, c;
+
+    for (z = VIS_BOX(1); z < VIS_BOX(3); z++)
+        for (x = VIS_BOX(0); x < VIS_BOX(2); x++) {
+            u8 *cn[4], *r = (u8 *)PS2_PTR(buf);
+            u16 *q, id;
+
+            if ((1 << ((x - VIS_BOX(0)) & 0x1F) & VIS_ROW(z)) == 0)
+                continue;
+            if (func_001912E0(map, x, z) == 0)
+                continue;
+            func_001943F0(cn, x, z);
+            id = *(u16 *)(cn[0] + set * 2 + 6);
+            if (id == 0xFFFF)
+                continue;
+            q = (u16 *)(quads + id * 0xC);
+            *(unsigned long long *)(r + 4) = *(unsigned long long *)(hdr + q[1] * 8);
+            for (k = 0; k < 4; k++) {
+                u32 hi = (u8)(~(u32)k & 2), lo = ~((cn[0][0xD] & 3) ^ (u32)k) & 1, sel = hi | lo;
+                float *p = (float *)(pos + q[2 + k] * 0x10), *s = GROUND_SCALE(cn[sel][0xC]);
+
+                for (c = 0; c < 4; c++)
+                    ((float *)(r + 0x10 + k * 0x10))[c] = p[c] * s[c];
+                *(short *)(r + 0x54 + k * 6) = (short)(x + lo);
+                *(short *)(r + 0x56 + k * 6) = *(short *)(cn[sel] + 4);
+                *(short *)(r + 0x58 + k * 6) = (short)(z + (hi >> 1));
+            }
+            ground_send(q[0], buf);
+            buf += 0x70;
+        }
+    return buf;
+}
+
+/* 0x001949C0, 0x168 bytes. Draws the ground: FLUSH, then in game mode 2 layer 0's records,
+ * else the records of each layer (from the last down to 1) the bank shows and whose height is
+ * not below the camera's eye, the grid's three quad sets when the bank shows layer 0, then
+ * 0x001934D0. */
+void func_001949C0(void)
+{
+    u32 buf = func_00194530(), *w;
+    u8 *cam = STG_CAM;
+    int l;
+
+    w = (u32 *)PK_AT();
+    w[0] = 0x10000000;
+    w[1] = 0;
+    w[2] = 0x11000000;
+    w[3] = 0;
+    SP32(0x158) = PS2_ADDR(w + 4);
+    if (*(int *)(g_00669D60 + 0x58) == 2) {
+        func_00200490(0, buf);
+        return;
+    }
+    for (l = SP32(0x84C); l > 0; l--)
+        if ((1 << l & 0xFF & *(u8 *)SPAD(0xB98 + SP32(0x88C))) != 0
+            && !(func_001934E0(l) < *(float *)(cam + 0x1C4) - 0.0001f))
+            buf = func_00200490(l, buf);
+    if ((*(u8 *)SPAD(0xB98 + SP32(0x88C)) & 1) != 0)
+        for (l = 0; l < 3; l++)
+            buf = func_002007A0(l, buf);
+    func_001934D0();
+}

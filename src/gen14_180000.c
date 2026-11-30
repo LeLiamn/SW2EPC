@@ -620,7 +620,7 @@ int func_002434F0(u8 *param_1)
             return 0;
         }
     }
-    if ((uVar4 == 0x15) || (uVar4 - 10 < 4)) {
+    if ((uVar4 == 0x15) || ((u32)(uVar4 - 10) < 4)) {
         bVar3 = true;
     }
     else {

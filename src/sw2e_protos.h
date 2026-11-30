@@ -367,8 +367,10 @@ void func_003E7470(int);
 #ifndef SW2E_FILE_BATTLE_LOADS_C
 void func_0022DEC0(unsigned int, int);
 void func_0022E020(unsigned int);
+void func_0022E090(float *, float *);
 void func_0022E150(void);
 void func_0022E280(void);
+void func_0022E5D0(void);
 void func_0022EF00(void);
 #endif
 
@@ -4459,6 +4461,7 @@ void func_00218710(float, float, float, float);
 void func_00245570(unsigned char *);
 void func_00246680(void);
 void func_00247250(void);
+void func_002477B0(void);
 void func_00247AF0(void);
 float func_002E5C60(float *);
 int func_002E6A50(void);
@@ -8001,6 +8004,7 @@ unsigned char func_00194840(int, int, int, unsigned int, unsigned char);
 unsigned int func_001948A0(int, int, int);
 unsigned int func_00194950(int, int);
 unsigned char func_00194990(int, int);
+void func_001949C0(void);
 void func_00194B30(unsigned char *, unsigned char *, unsigned int *);
 void func_00194D10(float, unsigned char *, unsigned char *, unsigned int *);
 void func_00195090(float, float, unsigned char *, unsigned char *, unsigned int *);
@@ -8053,6 +8057,17 @@ void func_00197300(unsigned int *);
 void func_00197420(void);
 void func_00197470(unsigned char *);
 float func_00200110(unsigned int, float *);
+void func_00200130(float *);
+void func_002003D0(void);
+unsigned int func_00200490(int, unsigned int);
+unsigned int func_002007A0(int, unsigned int);
+void func_00200AB0(void);
+void func_00200CE0(int);
+void func_00200EF0(void);
+void func_00201030(void);
+void func_002011B0(void);
+void func_002013E0(void);
+void func_00201470(void);
 #endif
 
 #ifndef SW2E_FILE_STAGE_NODES_C
@@ -8228,6 +8243,13 @@ int func_001F54B0(unsigned char *);
 void func_001F5870(void);
 unsigned char func_001F5BC0(unsigned char *, unsigned char *);
 unsigned char func_001F5D90(unsigned char *, unsigned char *);
+void func_001FBED0(void);
+void func_001FD5F0(int);
+void func_001FD7C0(void);
+void func_001FD8F0(void);
+void func_001FD9A0(int);
+void func_001FDB70(void);
+void func_001FEE00(int);
 #endif
 
 #ifndef SW2E_FILE_STAGE_UNITS_C

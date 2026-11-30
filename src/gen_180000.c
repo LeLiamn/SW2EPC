@@ -94,8 +94,6 @@ int func_001FCB10();
 int func_001FCCB0();
 int func_001FCF10();
 int func_001FD0B0();
-int func_001FD5F0();
-int func_001FD9A0();
 int func_001FDD90();
 int func_002181A0();
 int func_00218350();
@@ -1404,7 +1402,7 @@ int func_001DC490(int param_1, int param_2)
     if (param_2 == 0x3C) {
         lVar2 = PS2_ADDR(func_001BE4F0());
     }
-    else if (param_2 - 0x3D < 3) {
+    else if ((u32)(param_2 - 0x3D) < 3) {
         lVar2 = PS2_ADDR(func_001BE770());
     }
     else if (*(int *)PS2_PTR((param_2 * 0x150 + 0x6CE038)) == 0) {
@@ -1423,7 +1421,7 @@ int func_001DC490(int param_1, int param_2)
     }
     else {
         iVar5 = (int)lVar2;
-        if (param_2 - 0x3D < 3) {
+        if ((u32)(param_2 - 0x3D) < 3) {
             *(u32 *)PS2_PTR((iVar5 + 0x208)) = *(u32 *)PS2_PTR((iVar5 + 0x1F0));
             func_00196E10(lVar2);
             bVar1 = *(u8 *)PS2_PTR((iVar5 + 0x20C));
@@ -2097,7 +2095,7 @@ void func_001FCAE0(void)
 void func_001FCC50(void)
 {
     g_70000768 = 0;
-    func_001FD9A0(1, 1);
+    func_001FD9A0(1);
     func_001FD5F0(1);
     func_001FCAE0();
     func_001FCB10();
