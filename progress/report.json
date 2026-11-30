@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 215296,
-    "non_matching": 1954880
+    "non_matching": 1955776
   },
   "data": {
     "total": 2155890688,
@@ -337,14 +337,14 @@
         },
         {
           "name": "emp_ev_still.c",
-          "description": "Estimated range 0x31C840-0x32D7E0; 369 function(s) decompiled",
+          "description": "Estimated range 0x31C840-0x32D7E0; 370 function(s) decompiled",
           "code": {
             "total": 69536,
             "matching": 8160,
-            "non_matching": 51488
+            "non_matching": 52384
           },
           "decompiled_functions": {
-            "count": 369,
+            "count": 370,
             "matching": 141
           }
         },

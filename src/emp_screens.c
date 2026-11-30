@@ -1019,7 +1019,7 @@ extern u8 g_0056CCC8[4];
 #define PAD1_REPEAT() ((g_00500764 & 1) == 0 || (g_00500765 & 1) != 1 ? 0 : g_0050074E)
 
 void func_003B8E00(void);
-int func_0032D180();
+
 char *func_003B9770(void);
 void func_002C7310(int x, int y, int a, int w, int h, int b, int c);
 
@@ -1195,7 +1195,7 @@ void func_003B9ED0(void)
         a = 0x80;
     }
     if (o != -1) {
-        k = func_0032D180();
+        k = func_0032D180(o);
         if (k < 0x32)
             func_001ABE40(func_003D3960(), k << 2, 0x20, 8, 0, 0xA0, 0xA0, a, 0, 0);
     }

@@ -952,6 +952,61 @@ char *func_0032D270(int s)
     return func_002F2890(func_00337A10(s));
 }
 
+/* The text window's state (g_0045D6F0): step +0xC2C0, mode +0xC2C4 (0 coming in, 1 shown,
+ * 2 going out, 3 hidden), text +0xC2CC, side +0xC418 (0 left, 1 right), animation +0xC41C
+ * (0 slide, else open from the speaker's side). */
+#define TW(o) (*(int *)(g_0045D6F0 + (o)))
+
+/* 0x0032C9E0, 0x37C bytes. Draws the still event's text window (0x003B3A60, 0x1D0 x 0x58 at y
+ * 0xF8): it slides in from its side, or opens from it (width 0 to 0x1D0, height 0x26 to 0x58)
+ * over 8 steps; then the text (size 20, from x + 0xC at y 0x102; none while it opens). */
+void func_0032C9E0(void)
+{
+    u8 buf[0x150];
+    int x, w = 0x1D0, h = 0x58;
+
+    if (g_0045D6F0 == 0 || TW(0xC2C4) == 3)
+        return;
+    if (TW(0xC41C) == 0) {
+        if (TW(0xC2C4) == 0)
+            x = func_0032BFF0(TW(0xC418) * 0x3D0 - 0x1D0, 0x1C, TW(0xC2C0), 8);
+        else if (TW(0xC2C4) == 2)
+            x = func_0032BFF0(0x1C, TW(0xC418) * 0x3D0 - 0x1D0, TW(0xC2C0), 8);
+        else
+            x = 0x1C;
+    } else {
+        if (TW(0xC2C4) == 0) {
+            w = func_0032BFF0(0, 0x1D0, TW(0xC2C0), 8);
+            h = func_0032BFF0(0x26, 0x58, TW(0xC2C0), 8);
+        } else if (TW(0xC2C4) == 2) {
+            w = func_0032BFF0(0x1D0, 0, TW(0xC2C0), 8);
+            h = func_0032BFF0(0x58, 0x26, TW(0xC2C0), 8);
+        }
+        x = (0x1D0 - w) * TW(0xC418) + 0x1C;
+    }
+    func_003B3A60(x, 0xF8, 0, 3, w, h, 1);
+    func_00147520(20.0f, g_0045D6F0 + 0xC2CC, buf, 0x1B0, 0, 0);
+    if (TW(0xC41C) == 0) {
+        if (TW(0xC2C4) == 0)
+            x = func_0032BFF0(TW(0xC418) * 0x3D0 - 0x1D0, 0x1C, TW(0xC2C0), 8);
+        else if (TW(0xC2C4) == 2)
+            x = func_0032BFF0(0x1C, TW(0xC418) * 0x3D0 - 0x1D0, TW(0xC2C0), 8);
+        else
+            x = 0x1C;
+    } else {
+        x = 0x1C;
+        if (TW(0xC2C4) != 1)
+            func_00120928(buf, (const u8 *)PS2_PTR(0x00447A30));
+    }
+    g_0056CCA4[0] = g_0056CCA4[1] = g_0056CCA4[2] = g_0056CCA4[3] = 6;
+    g_0056CCC0 = 20.0f;
+    g_0056CCC4 = 20.0f;
+    func_00146270(buf, x + 0xC, 0x102, 3, 0);
+    g_0056CCC0 = 16.0f;
+    g_0056CCC4 = 16.0f;
+    g_0056CCA4[0] = g_0056CCA4[1] = g_0056CCA4[2] = g_0056CCA4[3] = 5;
+}
+
 /* 0x0032D0E0, 0x24 bytes, matching. */
 void func_0032D0E0(void)
 {

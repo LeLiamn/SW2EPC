@@ -3930,7 +3930,7 @@ int func_002EFBC0(void)
 }
 
 /* 0x0032A4F0, 0x158 bytes. */
-int func_0032A4F0(u8 *param_1)
+u16 *func_0032A4F0(u8 *param_1)
 {
     int iStack_4;
     int iVar4;
@@ -3970,11 +3970,11 @@ int func_0032A4F0(u8 *param_1)
     if (iStack_4 != -1) {
         *(u32 *)(g_007B5DE4 + 0xC) = *(u32 *)(g_007B5DE4 + 0xC) + 1;
     }
-    return PS2_ADDR(param_1 + 0x20);
+    return (u16 *)(param_1 + 0x20);
 }
 
 /* 0x0032A7F0, 0x1A8 bytes. */
-int func_0032A7F0(u8 *param_1)
+u16 *func_0032A7F0(u8 *param_1)
 {
     u8 auStack_150[332];
     u8 auStack_2a0[336];
@@ -4022,11 +4022,11 @@ int func_0032A7F0(u8 *param_1)
     if (iStack_4 != -1) {
         *(u32 *)(g_007B5DE4 + 0xC) = *(u32 *)(g_007B5DE4 + 0xC) + 1;
     }
-    return PS2_ADDR(param_1 + 0x20);
+    return (u16 *)(param_1 + 0x20);
 }
 
 /* 0x0032A9A0, 0x1A8 bytes. */
-int func_0032A9A0(u8 *param_1)
+u16 *func_0032A9A0(u8 *param_1)
 {
     int iStack_4;
     int iVar4;
@@ -4078,11 +4078,11 @@ int func_0032A9A0(u8 *param_1)
     if (iStack_4 != -1) {
         *(u32 *)(g_007B5DE4 + 0xC) = *(u32 *)(g_007B5DE4 + 0xC) + 1;
     }
-    return PS2_ADDR(param_1 + 0x20);
+    return (u16 *)(param_1 + 0x20);
 }
 
 /* 0x0032AB50, 0x1C8 bytes. */
-int func_0032AB50(u8 *param_1)
+u16 *func_0032AB50(u8 *param_1)
 {
     int iStack_4;
     int iVar4;
@@ -4137,7 +4137,7 @@ int func_0032AB50(u8 *param_1)
     if (iStack_4 != -1) {
         *(u32 *)(g_007B5DE4 + 0xC) = *(u32 *)(g_007B5DE4 + 0xC) + 1;
     }
-    return PS2_ADDR(param_1 + 0x20);
+    return (u16 *)(param_1 + 0x20);
 }
 
 /* 0x0032F2E0, 0xF0 bytes. */

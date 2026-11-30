@@ -751,7 +751,7 @@ LAB_00328948:
 }
 
 /* 0x0032AE60, 0x19C bytes. */
-int func_0032AE60(int param_1)
+u16 *func_0032AE60(u16 *param_1)
 {
     u8 auStack_410[1040];
     u8 * iVar1;
@@ -802,7 +802,7 @@ int func_0032AE60(int param_1)
         }
     }
 LAB_0032afe8:
-    return param_1 + 0x20;
+    return param_1 + 0x10;               /* (0x20 bytes) */
 }
 
 /* 0x00396530, 0x14C bytes. */
