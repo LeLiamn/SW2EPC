@@ -401,8 +401,8 @@ void func_002AA0C0(int param_1, int param_2, int param_3)
 void func_002AAE10(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8)
 {
     u8 auStack_30[44];
-    float fStack_3c;
-    float fStack_40;
+    float pos[4];                      /* (sp+0x40..0x4C, zeroed) */
+    u8 col[4];                         /* (sp+0x4C..0x4F) the colour */
     int iVar3;
     int iVar7;
     int iVar8;
@@ -427,26 +427,21 @@ void func_002AAE10(int param_1, int param_2, int param_3, int param_4, int param
     else {
         func_002C8500(param_2, param_3, 0, param_4, param_5, 0x80, param_8);
     }
-    uStack_4 = 0x80;
-    uStack_3 = 0x80;
-    pfVar2 = (float *)0x10;
-    uStack_1 = g_0045CEBB;
-    uStack_2 = 0x80;
-    pfVar6 = &fStack_40;
-    pfVar1 = pfVar6;
-    while (pfVar1 != (float *)0) {
-        *(u8 *)pfVar6 = 0;
-        pfVar6 = (float *)PS2_PTR(((int)PS2_ADDR(pfVar6) + 1));
-        pfVar2 = (float *)PS2_PTR(((int)PS2_ADDR(pfVar2) + -1));
-        pfVar1 = pfVar2;
-    }
+    col[0] = 0x80;
+    col[1] = 0x80;
+    col[3] = g_0045CEBB;
+    col[2] = 0x80;
+    pos[0] = 0.0f;
+    pos[1] = 0.0f;
+    pos[2] = 0.0f;
+    pos[3] = 0.0f;
     iVar8 = (int)param_2;
-    fStack_40 = (float)(iVar8 + 0x10);
+    pos[0] = (float)(iVar8 + 0x10);
     iVar7 = (int)param_3;
-    fStack_3c = (float)iVar7;
+    pos[1] = (float)iVar7;
     iVar3 = PS2_ADDR(func_0019FBC0(param_6));
     uVar5 = func_002D07A0(*(u8 *)((u8 *)PS2_PTR(iVar3) + 5));
-    func_001ABCE0(0.3076923191547394f, 0.2750000059604645f, (u8 *)PS2_PTR(param_1), uVar5, &fStack_40, (u32 *)(&uStack_4), param_8, 0);
+    func_001ABCE0(0.3076923191547394f, 0.2750000059604645f, (u8 *)PS2_PTR(param_1), uVar5, pos, (u32 *)col, param_8, 0);
     *(u32 *)(g_0056CCA4) = 6;
     *(u32 *)(g_0056CCA4 + 0x4) = 6;
     *(u32 *)(g_0056CCA4 + 0x8) = 6;

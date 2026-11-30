@@ -2610,15 +2610,7 @@ void func_002B9040(int param_1, int param_2, int param_3, int param_4, int param
     int uStack_8;
 
   
-  puVar2 = (u16 *)0x8;
-  puVar3 = (u16 *)(&uStack_8);
-  puVar1 = puVar3;
-  while (puVar1 != (u16 *)0x0) {
-    *(u8 *)puVar3 = 0;
-    puVar3 = (u16 *)PS2_PTR(((int)PS2_ADDR(puVar3) + 1));
-    puVar2 = (u16 *)PS2_PTR(((int)PS2_ADDR(puVar2) + -1));
-    puVar1 = puVar2;
-  }
+  uStack_8 = 0;                    /* (the original zeroes these 8 bytes; they are not read) */
   uStack_4 = g_0045CF2C;
   sStack_2 = g_0045CF2E + 4;
   sStack_6 = (short)param_3 + 6;

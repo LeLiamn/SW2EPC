@@ -20,7 +20,9 @@ enum { PAD_RSTAT_COMPLETE = 0 };
 /* ---- scripted input (debugging, runs without a window) ----
  * --opt sw2e.input=FRAME:BUTTON[+BUTTON...],... presses the buttons on pad 1 for 6 frames from
  * that frame (the runtime's frame count), e.g. "600:left,700:cross,900:start". With the option
- * set, pad 1 is connected even without a window. */
+ * set, pad 1 is connected even without a window. --opt sw2e.input_hold=N holds each press N
+ * frames instead (for screens where the game runs slower than the display and misses short
+ * presses). */
 static const struct { const char *name; unsigned short bit; } g_names[] = {
     { "select", UPP_BTN_SELECT }, { "l3", UPP_BTN_L3 }, { "r3", UPP_BTN_R3 }, { "start", UPP_BTN_START },
     { "up", UPP_BTN_UP }, { "right", UPP_BTN_RIGHT }, { "down", UPP_BTN_DOWN }, { "left", UPP_BTN_LEFT },
@@ -32,7 +34,7 @@ static const struct { const char *name; unsigned short bit; } g_names[] = {
 static unsigned short scripted(int *active)
 {
     static const char *script;
-    static int read;
+    static int read, hold = 6;
     unsigned long long now;
     unsigned short held = 0;
     const char *s;
@@ -40,6 +42,9 @@ static unsigned short scripted(int *active)
     if (!read) {
         read = 1;
         script = P->option_string("sw2e.input", "");
+        hold = (int)P->option_number("sw2e.input_hold", 6);
+        if (hold < 1)
+            hold = 1;
         if (script && *script)
             P->log(2, "pad: scripted input \"%s\"", script);
     }
@@ -68,7 +73,7 @@ static unsigned short scripted(int *active)
                 break;
             s++;
         }
-        if (now >= f && now < f + 6)
+        if (now >= f && now < f + (unsigned long long)hold)
             held |= bits;
         if (*s == ',')
             s++;

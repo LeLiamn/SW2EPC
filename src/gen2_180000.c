@@ -2145,15 +2145,8 @@ int func_003CBBB0(void)
     uVar8 = func_00327820();
     lVar9 = func_002F4080(0x12);
     lVar10 = func_002F5CC0(0x12);
-    piVar3 = (int *)0x8;
-    piVar12 = &iStack_8;
-    piVar2 = piVar12;
-    while (piVar2 != (int *)0) {
-        *(u8 *)piVar12 = 0;
-        piVar12 = (int *)PS2_PTR(((int)PS2_ADDR(piVar12) + 1));
-        piVar3 = (int *)PS2_PTR(((int)PS2_ADDR(piVar3) + -1));
-        piVar2 = piVar3;
-    }
+    iStack_8 = 0;
+    iStack_4 = 0;
     bVar1 = false;
     if (-1 < lVar9) {
         lVar11 = func_0030AB90();

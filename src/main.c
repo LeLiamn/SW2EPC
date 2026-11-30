@@ -13,6 +13,7 @@
 
 #ifdef SW2E_PC
 void sw2e_trace_scene(unsigned int s);   /* (port) logs each scene entered */
+void sw2e_trace_loop(void);          /* (port) logs the loop passes (debugging) */
 void sw2e_trace_reset(int pad, int menu); /* (port) logs a soft reset */
 #endif
 
@@ -231,6 +232,9 @@ int func_001005A0(void)
                     func_001014D0(0);
                 }
                 func_001004B0();
+#ifdef SW2E_PC
+                sw2e_trace_loop();
+#endif
 
                 if (g_0045D20C != 0 || g_0045D210 != 0) {   /* reset requested */
 #ifdef SW2E_PC
