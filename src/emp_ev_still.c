@@ -52,7 +52,10 @@ extern u8 *g_0045D6D4;
 #define g_0045D6D4_SET(v) (g_0045D6D4 = (v))
 #endif
 extern int g_0045D6D8, g_0045D6DC, g_0045D6E4;
-extern int g_0045CFEC;                   /* (small data) the last message */
+extern int g_0045CFEC;
+extern int g_0056CCA4[4];                /* the text colours */
+extern float g_0056CCC0, g_0056CCC4;     /* the text size */
+extern int g_0045D898;                   /* (small data) the scene */                   /* (small data) the last message */
 extern u8 g_00447A10[];                  /* "" */
 extern char g_00447A20[];                /* "emp_ev_still.c" (the allocations' source name) */
 extern EvCmd g_00414D70[14], g_00414DB0[14];
@@ -63,13 +66,14 @@ extern u8 g_00669D60[];
 
 u32 func_00120A40(const char *s);
 int func_0032F420(int v);
-void func_0032D270(int v);
 u8 *func_0032C9D0(void);
 u8 *func_0032C050(void);
 void func_0032C8C0(void);
 void func_0032CE80(void);
 void func_0032CFC0(void);
 void func_0032D0E0(void);
+char *func_0032D270(int s);
+int func_0032D180(int s);
 
 /* 0x00329D20, 0x14 bytes. The current event's part `k`. */
 u8 *func_00329D20(int k)
@@ -336,6 +340,25 @@ u16 *func_0032B240(u16 *c)
         EV.right = 0x37F;
     else
         EV.left = 0x37F;
+    return c + 0x10;
+}
+
+/* 0x0032B3F0, 0x12C bytes. Command: a voice of text `c[1]` by speaker `c[2]`, or text `c[7]`
+ * when the speakers' standing says so (0x0032A1D0, or 0x0032A170 with `c[6]` when `c[5]`). */
+u16 *func_0032B3F0(u16 *c)
+{
+    char *s = func_0032A260(func_0032F7D0(SPEAKER(c[2])), c[1]);
+    int v;
+
+    if (c[5] != 0) {
+        if (func_0032A170(c[2], c[6]) != 0)
+            s = func_0032A260(func_0032F7D0(SPEAKER(c[2])), c[7]);
+    } else if (func_0032A1D0(c[2]) != 0) {
+        s = func_0032A260(func_0032F7D0(SPEAKER(c[2])), c[7]);
+    }
+    func_0032A2C0(s, &v);
+    if (v != -1)
+        func_00369890(v, c[9]);
     return c + 0x10;
 }
 
@@ -770,6 +793,163 @@ void func_0032CFC0(void)
         func_00102EC0(g_0045D6F4);
         g_0045D6F4_SET(0);
     }
+}
+
+/* The portraits' state (g_0045D6EC): per side k (+k*4) its step +0x4EC0, mode +0x4EC8 (0 coming
+ * in, 1 shown, 2 going out, 3 hidden) and animation +0x4ED8 (0 slide, 1 zoom from the map,
+ * else fade); +0x4EE0 the side speaking (the other one is darkened). */
+#define PORT(k, o) (*(int *)(g_0045D6EC + (k) * 4 + (o)))
+
+/* 0x0032C080, 0x744 bytes. Draws the two speakers of a still event: each portrait (frame
+ * 0x0032D180, 0xA0 x 0xA0 at y 0x48) slides, zooms or fades in or out over 8 steps
+ * (0x0032BFF0), then its name plate (0x003D37B0) and its name (0x0032D270, centred, size 20). */
+void func_0032C080(void)
+{
+    u8 *e = (u8 *)func_00329D60();
+    int ids[2], base[2], px[2], nx[2], k;
+    u8 rgba[4];
+
+    if (g_0045D6EC == 0)
+        return;
+    ids[0] = *(int *)(e + 0x14);
+    ids[1] = *(int *)(e + 0x18);
+    base[0] = *(int *)(e + 0x3C);
+    base[1] = *(int *)(e + 0x40);
+    px[0] = *(int *)PS2_PTR(0x0045CFF0);
+    px[1] = *(int *)PS2_PTR(0x0045CFF4);
+    nx[0] = *(int *)PS2_PTR(0x0045CFF8);
+    nx[1] = *(int *)PS2_PTR(0x0045CFFC);
+    for (k = 0; k < 2; k++) {
+        int mode = PORT(k, 0x4EC8), anim, t, fr, frame, x, y, w, h, alpha, pw, ph, plx, ply, tw;
+        int sx = 0x24 + k * 0x118, off0 = -0xA0 + k * 0x2A0, poff = -0xB8 + k * 0x2B8, id;
+        char *name;
+
+        if (mode == 3)
+            continue;
+        id = ids[k];
+        if (id == 0x37F)
+            continue;
+        fr = func_0032D180(id);
+        anim = PORT(k, 0x4ED8);
+        t = PORT(k, 0x4EC0);
+        w = h = 0xA0;
+        y = 0x48;
+        x = sx;
+        alpha = 0x80;
+        if (anim == 0) {
+            if (mode == 0) {
+                x = func_0032BFF0(off0, sx, t, 8);
+                alpha = func_0032BFF0(0, 0x80, t, 8);
+            } else if (mode == 2) {
+                x = func_0032BFF0(sx, off0, t, 8);
+                alpha = func_0032BFF0(0x80, 0, t, 8);
+            }
+        } else if (anim == 1) {
+            int ax, ay;
+
+            func_0032EAB0(id, &ax, &ay);
+            if (mode == 0) {
+                w = func_0032BFF0(0, 0xA0, t, 8);
+                h = func_0032BFF0(0, 0xA0, t, 8);
+                x = func_0032BFF0(ax, sx, t, 8);
+                y = func_0032BFF0(ay, 0x48, t, 8);
+                alpha = func_0032BFF0(0, 0x80, t, 8);
+            } else if (mode == 2) {
+                w = func_0032BFF0(0xA0, 0, t, 8);
+                h = func_0032BFF0(0xA0, 0, t, 8);
+                x = func_0032BFF0(sx, ax, t, 8);
+                y = func_0032BFF0(0x48, ay, t, 8);
+                alpha = func_0032BFF0(0x80, 0, t, 8);
+            }
+        } else if (mode == 0) {
+            alpha = func_0032BFF0(0, 0x80, t, 8);
+        } else if (mode == 2) {
+            alpha = func_0032BFF0(0x80, 0, t, 8);
+        }
+        frame = fr < 0x29 ? fr * 4 + base[k] : fr + 0x7B;
+        rgba[3] = alpha;
+        rgba[0] = rgba[1] = rgba[2] = 0x80;
+        if (k != *(int *)(g_0045D6EC + 0x4EE0))
+            rgba[0] = rgba[1] = rgba[2] = 0x30;
+        func_001ABB00(func_003D3960(), frame, frame, x, y, 0, w, h, 0, 0, w, h, (const u32 *)rgba, 3, 0);
+
+        if (anim == 0) {
+            pw = 0xB8;
+            ph = 0x24;
+            ply = 0xDC;
+            if (mode == 0)
+                plx = func_0032BFF0(poff, px[k], t, 8);
+            else if (mode == 2)
+                plx = func_0032BFF0(px[k], poff, t, 8);
+            else
+                plx = px[k];
+        } else {
+            if (mode == 0) {
+                pw = func_0032BFF0(0, 0xB8, t, 8);
+                ph = func_0032BFF0(0, 0x24, t, 8);
+            } else if (mode == 2) {
+                pw = func_0032BFF0(0xB8, 0, t, 8);
+                ph = func_0032BFF0(0x24, 0, t, 8);
+            } else {
+                pw = 0xB8;
+                ph = 0x24;
+            }
+            plx = (0xB8 - pw) / 2 + px[k];
+            ply = (0x24 - ph) / 2 + 0xDC;
+        }
+        func_003D37B0(k, plx, ply, pw, ph, 0x80, 3, k != *(int *)(g_0045D6EC + 0x4EE0));
+
+        name = func_0032D270(ids[k]);
+        if (anim == 0) {
+            if (mode == 0)
+                func_0032BFF0(poff, nx[k] + px[k], t, 8);    /* (result unused) */
+            else if (mode == 2)
+                func_0032BFF0(nx[k] + px[k], poff, t, 8);
+        } else if (mode != 1) {
+            name = (char *)PS2_PTR(0x00447A30);                /* "" */
+        }
+        tw = func_00146D00(20.0f, (const unsigned char *)name, 0x98);
+        x = (0xA0 - tw) / 2 + px[k] + nx[k];
+        g_0056CCA4[0] = g_0056CCA4[1] = g_0056CCA4[2] = g_0056CCA4[3] = 6;
+        g_0056CCC0 = 20.0f;
+        g_0056CCC4 = 20.0f;
+        func_00146B40((const unsigned char *)name, x, 0xE2, 0x98, 0x14, 4, 0);
+        g_0056CCC0 = 16.0f;
+        g_0056CCC4 = 16.0f;
+        g_0056CCA4[0] = g_0056CCA4[1] = g_0056CCA4[2] = g_0056CCA4[3] = 5;
+    }
+}
+
+/* 0x0032D180, 0xE8 bytes. Speaker `s`'s portrait frame: s - 0x22A for the special portraits
+ * 0x253-0x25B, 0x23 for none, 0x00337A10 for the first 0x28, else by its record's kind
+ * (+6 of the 0x2C-byte records at 0x005BA6A0: table 0x00414DF0 for kinds 0x1C-0x38, else 0x1C). */
+int func_0032D180(int s)
+{
+    int tab[29], k, b;
+
+    for (k = 0; k < 29; k++)
+        tab[k] = ((int *)PS2_PTR(0x00414DF0))[k];
+    if (s >= 0x253 && s < 0x25C)
+        return s - 0x22A;
+    if (s >= 0x37F || s < 0)
+        return 0x23;
+    if (s < 0x28)
+        return func_00337A10(s);
+    b = *(u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA6A0) + s * 0x2C + 6);
+    if (b < 0x1C || b >= 0x39)
+        return 0x1C;
+    return tab[b - 0x1C];
+}
+
+/* 0x0032D270, 0x74 bytes. Speaker `s`'s name: the special portraits' (0x00372540), else its
+ * officer's (0x002F2970 in scene 0xD, else 0x002F2890). */
+char *func_0032D270(int s)
+{
+    if (s >= 0x253 && s < 0x25C)
+        return func_00372540(s - 0x253);
+    if (g_0045D898 == 0xD)
+        return func_002F2970(func_00337A10(s));
+    return func_002F2890(func_00337A10(s));
 }
 
 /* 0x0032D0E0, 0x24 bytes, matching. */

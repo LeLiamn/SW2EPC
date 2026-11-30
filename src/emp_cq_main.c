@@ -163,7 +163,6 @@ void func_002D68F0(void);
 void func_003A5E20(void);
 void func_0032D3C0(void *pic);
 void func_00380E80(void *pic, int a, int x, int y);
-void func_0037E480(void *pic, int i, int x, int y, int a, int b, int c, int d, int p8);
 void func_002C7310(int a, int x, int y, int w, int h, int b, int c);
 
 int func_0030D150(void);
@@ -919,7 +918,7 @@ void func_0030E820(void)
     int *pos = func_003DB900(0xF);
 
     if (n->step == 1 || n->step == 0)
-        func_0037E480(func_0030D7D0(), n->a, 0xB4, 0x4A, pos[4], PS2_ADDR(func_00372580(n->a)), 1, 1, 1);
+        func_0037E480(PS2_ADDR(func_0030D7D0()), n->a, 0xB4, 0x4A, pos[4], func_00372580(n->a), 1, 1, 1);
 }
 
 /* 0x0030E8C0, 0x34 bytes, matching. */
@@ -937,12 +936,12 @@ void func_0030E900(void)
     int *pos = func_003DB900(8), s = n->step, i = n->list[n->a];
 
     if (s == 1) {
-        func_0037E480(func_0030D7D0(), i, 0xB4, 0x4A, pos[4], PS2_ADDR(func_00372580(i)), 0, 0, 1);
+        func_0037E480(PS2_ADDR(func_0030D7D0()), i, 0xB4, 0x4A, pos[4], func_00372580(i), 0, 0, 1);
         func_001A7DC0(g_0043C5EC, 0x80, 1);
     } else if (s == 2) {
-        func_0037E480(func_0030D7D0(), i, 0xB4, 0x4A, pos[4], PS2_ADDR(func_00372580(i)), 0, 0, 1);
+        func_0037E480(PS2_ADDR(func_0030D7D0()), i, 0xB4, 0x4A, pos[4], func_00372580(i), 0, 0, 1);
     } else if (s == 0) {
-        func_0037E480(func_0030D7D0(), i, 0xB4, 0x4A, pos[4], PS2_ADDR(func_00372580(i)), 0, 0, 1);
+        func_0037E480(PS2_ADDR(func_0030D7D0()), i, 0xB4, 0x4A, pos[4], func_00372580(i), 0, 0, 1);
     }
 }
 

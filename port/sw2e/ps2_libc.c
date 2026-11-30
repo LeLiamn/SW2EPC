@@ -19,6 +19,7 @@ extern const upp_platform *sw2e_platform;
 void *func_0011EB80(void *to, const void *from, unsigned int n) { return memmove(to, from, n); }   /* memcpy */
 void *func_0011ED38(void *to, int c, unsigned int n) { return memset(to, c, n); }               /* memset */
 char *func_00120928(char *to, const char *from) { return strcpy(to, from); }                     /* strcpy */
+int func_001207E0(const char *a, const char *b) { return strcmp(a, b); }                          /* strcmp */
 
 /* strtok_r: the next token of s (NULL: continue from *save) split at the characters of delim */
 char *func_00120D38(char *s, const char *delim, char **save)

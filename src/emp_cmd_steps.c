@@ -1050,7 +1050,6 @@ extern u8 *g_005BA6A0;
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
-void func_0037E480(int a, int k, int x, int y, int z, char *t, int b, int c, int p8);
 
 /* 0x0037DA70, 0x40 bytes. Officer `o`'s look kind. */
 u8 func_0037DA70(int o)

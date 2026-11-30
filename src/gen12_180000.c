@@ -90,8 +90,8 @@ void func_001DFA70(u32 *param_1)
     u8 * puVar1;
     u8 * puVar2;
     u32 * puVar7;
-    int sStack_4;
-    int uStack_2;
+    int sStack_4 = 0;
+    int uStack_2 = 0;
     u32 uVar4;
     u32 uVar5;
 

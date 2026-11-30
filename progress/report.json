@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 215296,
-    "non_matching": 1950684
+    "non_matching": 1954880
   },
   "data": {
     "total": 2155890688,
@@ -163,14 +163,14 @@
         },
         {
           "name": "StateEdit.c",
-          "description": "Estimated range 0x36DE68-0x382E28; 338 function(s) decompiled",
+          "description": "Estimated range 0x36DE68-0x382E28; 341 function(s) decompiled",
           "code": {
             "total": 85952,
             "matching": 7232,
-            "non_matching": 61788
+            "non_matching": 63612
           },
           "decompiled_functions": {
-            "count": 338,
+            "count": 341,
             "matching": 112
           }
         },
@@ -285,14 +285,14 @@
         },
         {
           "name": "emp_ending.c",
-          "description": "Estimated range 0x3B4C30-0x3B9068; 69 function(s) decompiled",
+          "description": "Estimated range 0x3B4C30-0x3B9068; 70 function(s) decompiled",
           "code": {
             "total": 17464,
             "matching": 2000,
-            "non_matching": 13056
+            "non_matching": 13200
           },
           "decompiled_functions": {
-            "count": 69,
+            "count": 70,
             "matching": 23
           }
         },
@@ -337,14 +337,14 @@
         },
         {
           "name": "emp_ev_still.c",
-          "description": "Estimated range 0x31C840-0x32D7E0; 366 function(s) decompiled",
+          "description": "Estimated range 0x31C840-0x32D7E0; 369 function(s) decompiled",
           "code": {
             "total": 69536,
             "matching": 8160,
-            "non_matching": 49260
+            "non_matching": 51488
           },
           "decompiled_functions": {
-            "count": 366,
+            "count": 369,
             "matching": 141
           }
         },

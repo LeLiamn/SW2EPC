@@ -489,6 +489,14 @@ void func_003B5CA0(int v, int x, int y, int z, int alpha, int layer)
     func_003B5B30(v, x, y, z, alpha, layer, 0);
 }
 
+/* 0x003B5CC0, 0x90 bytes. Draws value `v`'s stars (0x003B5CA0) and the horse badge 0x4A at
+ * x + 0x24 (screen textures). */
+void func_003B5CC0(int v, int x, int y, int z, int alpha, int layer)
+{
+    func_003B5CA0(v, x, y, z, alpha, layer);
+    func_001ABEA0(g_0045D7FC, 0x4A, x + 0x24, y, z, 0x18, 0x10, 0xA0, 0, 0x18, 0x10, alpha, layer, 0);
+}
+
 /* 0x003B5DF0, 0x1C bytes, matching. */
 void func_003B5DF0(int k, int x, int y, int z, int alpha, int layer)
 {
