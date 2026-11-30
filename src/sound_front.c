@@ -88,7 +88,11 @@ void func_0023A180(int k, int ch, int off)
 
     if (k >= *g_0074B7D8 || ch >= 4)
         return;
+#ifdef SW2E_PC
+    e = (int *)PS2_PTR(PS2_ADDR(g_0074B7D8) + (u32)k * 20u + 8);    /* (32-bit wrap, as on the PS2) */
+#else
     e = g_0074B7D8 + k * 5 + 2;
+#endif
     if (k > 0x1E61 && k < 0x1E71) {
         func_0023AB70(g_00669D60[0x53]);
         func_0023A170(1);
@@ -322,8 +326,19 @@ void func_0023AA60(int k, u32 dst, int a)
         return;
     if (dst == 0)
         dst = func_00117DE0();
+#ifdef SW2E_PC
+    {
+        /* the PS2's 32-bit address arithmetic: some voice numbers have bit 31 set (0x80000000),
+         * and k * 20 wraps around to the table's start there */
+        u32 base = PS2_ADDR(t) + (u32)k * 20u;
+
+        func_001026D0(0, 0x69, (void *)PS2_PTR((dst | 0x80000001)), a, *(int *)PS2_PTR(base + 16) << 0xB,
+                      *(int *)PS2_PTR(base + 12) << 0xB, g_0043D070, 0x284);
+    }
+#else
     func_001026D0(0, 0x69, (void *)PS2_PTR((dst | 0x80000001)), a, t[k * 5 + 4] << 0xB, t[k * 5 + 3] << 0xB,
                   g_0043D070, 0x284);
+#endif
 }
 
 /* 0x0023AB00, 0x20 bytes, matching. */

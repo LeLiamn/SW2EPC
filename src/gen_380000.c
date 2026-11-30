@@ -14,6 +14,16 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 typedef unsigned long long u64;
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00389B40   /* the original callers here see it this way */
+int func_00389B40();
+#endif
+#ifdef SW2E_PC
+#define SW2E_OWN_PROTO_func_00389490   /* (PC: called through table 0x00417670 with a pointer) */
+int func_00389490(unsigned char *);
+#define SW2E_OWN_PROTO_func_00389CD0
+int func_00389CD0(unsigned char *);
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 int func_003A3420();
@@ -93,7 +103,6 @@ int func_002F7D90();
 int func_00374250();
 int func_0037FD50();
 int func_00380E80();
-int func_00389B40();
 int func_0038D120();
 int func_0038D140();
 int func_0038D160();
@@ -295,8 +304,14 @@ void func_003889B0(int *param_1, int param_2, int param_3)
 }
 
 /* 0x00389490, 0x11C bytes. */
+#ifdef SW2E_PC
+int func_00389490(u8 *param_1_pc)              /* (called through table 0x00417670 with a PC pointer) */
+{
+    int param_1 = PS2_ADDR(param_1_pc);
+#else
 int func_00389490(int param_1)
 {
+#endif
     int iVar1;
     int iVar3;
     int lVar2;
@@ -348,10 +363,21 @@ int func_00389A50(int param_1, int param_2)
 }
 
 /* 0x00389CD0, 0x48 bytes, matching. */
+#ifdef SW2E_PC
+int func_00389CD0(u8 *param_1_pc)              /* (called through table 0x00417670 with a PC pointer) */
+{
+    int param_1 = PS2_ADDR(param_1_pc);
+#else
 int func_00389CD0(int param_1)
 {
+#endif
+#ifdef SW2E_PC
+    func_00389B40(*(u32 *)PS2_PTR((param_1 + 8)), *(u32 *)PS2_PTR((param_1 + 0x690)),
+                              (u8 *)PS2_PTR(param_1 + *(int *)PS2_PTR((param_1 + 0x68C)) * 0x184 + 0x80));
+#else
     func_00389B40(*(u32 *)PS2_PTR((param_1 + 8)), *(u32 *)PS2_PTR((param_1 + 0x690)),
                               param_1 + *(int *)PS2_PTR((param_1 + 0x68C)) * 0x184 + 0x80);
+#endif
     return 0;
 }
 

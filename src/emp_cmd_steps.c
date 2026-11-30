@@ -27,6 +27,7 @@ extern u8 g_007B9E58;                    /* the selection list's layout */
 extern u8 g_007B9E59, g_007B9E5A, g_007B9E5B, g_007B9E5C;        /* the selected entry, the bar style */
 extern u8 g_007B9E5D[];                  /* its entries' availability */
 extern int g_0045D898;                   /* (small data) the scene */
+extern int g_007B9F30, g_007B9F34, g_007B9F38, g_007B9F3C;   /* the value animation: on, sound, frame, frames */
 
 #define STEP(m) (*(int *)((m) + 0x690))
 #define ENTRY(m) ((m) + *(int *)((m) + 0x68C) * 0x184)
@@ -514,6 +515,60 @@ void func_0038B2A0(u8 *m)
         func_0037FB60(PS2_ADDR(func_0030D7D0()), p[0], p[1], o, E32(m, 0x84));
 }
 
+/* Command page drawers with nothing to draw (table 0x004176D0). */
+/* 0x0038B370, 0x8 bytes, matching. */
+void func_0038B370(u8 *m)
+{
+    (void)m;
+}
+
+/* 0x0038B380, 0x8 bytes, matching. */
+void func_0038B380(u8 *m)
+{
+    (void)m;
+}
+
+/* 0x0038B390, 0x8 bytes, matching. */
+void func_0038B390(u8 *m)
+{
+    (void)m;
+}
+
+/* 0x0038B3A0, 0x8 bytes, matching. */
+void func_0038B3A0(u8 *m)
+{
+    (void)m;
+}
+
+void func_00381390(float t, int c, int v, int x, int y, int w, int *out);
+
+/* 0x0038B3B0, 0x1B0 bytes. Draws a command's gold change (0x00381390, window 4) moving over 30
+ * frames in step 1 (shown whole in step 2, with sound 7 once). */
+void func_0038B3B0(u8 *m)
+{
+    int *e = (int *)(ENTRY(m) + 0x80), *p = (int *)func_003DB900(4);
+    int *out = (int *)PS2_PTR(0x007B9E70);
+
+    g_007B9F3C = 0x1E;
+    if (STEP(m) == 0) {
+        g_007B9F38 = 0;
+        g_007B9F30 = 0;
+        func_00381390(0.0f, PS2_ADDR(func_0030D7D0()), e[0], p[0], p[1], e[1], out);
+    } else if (STEP(m) == 1) {
+        g_007B9F30 = 1;
+        g_007B9F38++;
+        func_00381390((float)g_007B9F38 / 30.0f, PS2_ADDR(func_0030D7D0()), e[0], p[0], p[1], e[1], out);
+    } else if (STEP(m) == 2) {
+        if (g_007B9F34 == 1) {
+            g_007B9F34 = 2;
+            func_0023AD10(7, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+        g_007B9F30 = 0;
+        g_007B9F38 = 0x1E;
+        func_00381390(1.0f, PS2_ADDR(func_0030D7D0()), e[0], p[0], p[1], e[1], out);
+    }
+}
+
 /* 0x0038B780, 0xB0 bytes. */
 void func_0038B780(u8 *m)
 {
@@ -603,6 +658,27 @@ void func_0038BE00(int a, int b, int c)
     func_003DF970(a, g_007B9ED0, c, r, g_007B9EA0);
 }
 
+/* 0x0038BFD0, 0x118 bytes. Draws a report command's page: its list (window 0xC, after step 0)
+ * and, from its last step (0x0038A550), the end mark (window 0xB; 0x152 / 0x153 / 0x154 for
+ * kinds 0x28 / 0x29 / others). */
+void func_0038BFD0(u8 *m)
+{
+    u8 *e = ENTRY(m) + 0x80;
+    int *a = (int *)func_003DB900(0xC), *b = (int *)func_003DB900(0xB);
+    int k = *(int *)(m + 8), icon = k == 0x28 ? 0x152 : k == 0x29 ? 0x153 : 0x154;
+
+    if (STEP(m) > 0)
+        func_00383650(PS2_ADDR(func_0030D7D0()), a[0], a[1], 1, a[4], (int *)(e + 0x18), (int *)(e + 0x58));
+    if (STEP(m) >= func_0038A550(m))
+        func_003835D0(PS2_ADDR(func_0030D7D0()), b[0], b[1], 1, b[4], icon);
+}
+
+/* 0x0038C230, 0x8 bytes, matching. */
+void func_0038C230(u8 *m)
+{
+    (void)m;
+}
+
 /* 0x0038C240, 0x108 bytes. */
 void func_0038C240(u8 *m)
 {
@@ -613,6 +689,18 @@ void func_0038C240(u8 *m)
         func_003DFD80(E32(m, 0x84), PS2_ADDR(func_0030D7D0()), PS2_ADDR(func_0030D810()), p[0], p[1], 1, g_007B9EA0, g_007B9ED0);
     else if (STEP(m) == 1)
         func_003DFD80(E32(m, 0x84), PS2_ADDR(func_0030D7D0()), PS2_ADDR(func_0030D810()), p[0], p[1], 1, g_007B9EA0, g_007B9ED0);
+}
+
+/* 0x0038C350, 0x8 bytes, matching. */
+void func_0038C350(u8 *m)
+{
+    (void)m;
+}
+
+/* 0x0038C360, 0x8 bytes, matching. */
+void func_0038C360(u8 *m)
+{
+    (void)m;
 }
 
 /* 0x0038C370, 0x8C bytes. */
@@ -799,7 +887,7 @@ extern float g_0056CCC0[2];              /* the text style: sizes */
 extern char g_00459590[], g_00459500[];
 extern u32 g_00459910, g_00459914;
 extern u8 g_00459870[][0x14];
-extern int g_007B9F30, g_007B9F38;
+extern int g_007B9F30, g_007B9F34, g_007B9F38;
 
 void func_00120B78(char *to, const char *from, int n);
 void func_0037DDD0(int a, int b, int c, int d);
@@ -1104,6 +1192,47 @@ static int cmd_report(int k)
 int func_00389AD0(int k)
 {
     return (func_00389AC0(cmd_report(k)) + 2) * 7 + 4;
+}
+
+/* 0x00389B40, 0x190 bytes. Report step `n` of command `k` (0x27: the kind at +0x18 of `v`;
+ * entries 0x00389A50: event, value slot, choices): step 1 plays the report's music (7 for
+ * 0x24, 8 for 0x25, else 6) and opens window 0xB; step 2 closes it; later steps start the
+ * entry's event (plus a random choice) about value `v[slot]`. A pending event's answer is
+ * cleared first. */
+void func_00389B40(int k, int n, u8 *v)
+{
+    int *e, m, r;
+
+    if (k == 0x27)
+        k = *(int *)(v + 0x18);
+    m = k == 0x24 ? 7 : k == 0x25 ? 8 : 6;
+    e = (int *)PS2_PTR(func_00389A50(k, n));
+    if (func_0030E1F0() == 2)
+        func_0030E100();
+    if (n == 1) {
+        int b[5];
+
+        if (func_0023A760(m) != 0) {
+            func_00102960(1);
+            func_0023A7D0(m);
+        }
+        b[0] = 0x94;
+        b[1] = 0x78;
+        b[2] = 0;
+        b[3] = 0;
+        b[4] = 0x80;
+        func_003DB220(0xB, b);
+        func_003DB460(0xB, 5);
+    } else if (n == 2) {
+        func_0023AA40();
+        func_003DB480(0xB, 5);
+    } else if (n < func_00389AC0(k)) {
+        r = 0;
+        if (e[2] > 1)
+            r = func_0030CB00(e[2]);
+        if (e[0] != -1)
+            func_0030E140(e[0] + r, *(u32 *)(v + e[1] * 4), -1, 1);
+    }
 }
 
 /* 0x00389D60, 0x28 bytes. The step where report part `n` of kind `k` starts. */

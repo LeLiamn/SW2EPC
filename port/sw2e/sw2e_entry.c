@@ -372,10 +372,29 @@ void sw2e_trace_loop(void)
     if (every > 0 && sw2e_passes % every == 0) {
         const unsigned char *r = sw2e_ram;
 
-        fprintf(stderr, "[loop] pass %lld at frame %llu: scene 0x%X, Empire screen %d, turn step %d\n",
+        fprintf(stderr, "[loop] pass %lld at frame %llu: scene 0x%X, Empire screen %d, turn step %d, page %d\n",
                 (long long)sw2e_passes, (unsigned long long)sw2e_platform->frame_count(),
                 *(const unsigned int *)(r + 0x45D880 + 0x18), *(const int *)(r + 0x7B4E4C),
-                *(const int *)(r + 0x7B5C90));
+                *(const int *)(r + 0x7B5C90), *(const int *)(r + 0x7A2D60));
+        {
+            /* --opt sw2e.trace_words=ADDR,ADDR,... (hex PS2 addresses): their 32-bit words too */
+            const char *w = sw2e_platform->option_string("sw2e.trace_words", "");
+
+            if (w && *w) {
+                fprintf(stderr, "[loop]  ");
+                while (*w) {
+                    char *end;
+                    unsigned long a = strtoul(w, &end, 16);
+
+                    if (end == w)
+                        break;
+                    if (a + 4 <= 0x02000000ul)
+                        fprintf(stderr, " %lX=%d", a, *(const int *)(r + a));
+                    w = *end == ',' ? end + 1 : end;
+                }
+                fprintf(stderr, "\n");
+            }
+        }
         fflush(stderr);
     }
 }

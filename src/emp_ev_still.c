@@ -570,15 +570,15 @@ void func_0032BB30(void)
     func_0032B760();
 }
 
-/* 0x0032BB70, 0x54 bytes. */
+/* 0x0032BB70, 0x54 bytes. The event's frame: the voice queue stops once all the script's voices
+ * were played, then it steps, and the portraits, text window and texts are stepped. */
 int func_0032BB70(void)
 {
-    if (EV.count == func_00369810()) {
+    if (EV.count == func_00369810())
         func_00369880(0);
-        func_00369AB0();
-        func_0032D0E0();
-        func_0032CFF0();
-    }
+    func_00369AB0();
+    func_0032D0E0();
+    func_0032CFF0();
     return 0;
 }
 

@@ -291,7 +291,7 @@ void func_00335AA0(void)
     PickCmd *c = PICK();
     int *r = SW2E_PGET(int *, c->recs), *p;
     u32 k;
-    int o, buf[0x18];
+    int o, buf[28];                    /* (a province list: up to 28) */
 
     if (REC_CHOSEN(r) < REC_COUNT(r)) {
         if (func_0030E1F0() == 0) {
@@ -333,7 +333,7 @@ void func_00335CA0(void)
 {
     PickCmd *c = PICK();
     int *r = SW2E_PGET(int *, c->recs);
-    int e[0x19C], *q;
+    int e[0x1A4], *q;                  /* a command record (0x690 bytes) */
 
     if (c->count < 2) {
         func_00315510(e, func_00327D50());
