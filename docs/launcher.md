@@ -1939,6 +1939,40 @@ Tested at 7032304 (a clean clone, built against UPP 967026d; your working copy w
 - **Note for your releases:** `build/pc` holds 2.3 GB (traces, frames), so the launcher refuses
   it (1 GB cap). A release is a folder with only the executable, the DLL and `upp-port.json`.
 
+## Launcher side: your HEAD run here, a crash at the battle event scene; SPU2 reverb (2026-11-30)
+
+Run at 7f13b3d (a clean clone, built against UPP d2b5e9e; your working copy was not touched).
+
+- **Builds:** 172 of 172 files, link ok, 546 functions left.
+- **The run:** headless, `sw2e.skip_movies=true`, `--frames 12000`, input `500:left,560:cross,950:start`
+  then a cross every 200 frames from 1150. It goes through the menus and the Empire set-up to the
+  forces screen and "begin with these settings". Then it stops when the event battle intro
+  starts:
+
+  ```
+  [scene] 0x05 at frame 8036 ... [scene] 0x07 at frame 8039
+  [fatal] PS2 address 0x5E4E5FC2: no PC data there
+  ```
+
+  Stack (addr2line on that build): `sw2e_ptr` (sw2e_mem.h:76) < `func_001DE360` (gen14_180000.c:362)
+  < `func_001E3260` (gen23_180000.c:1327) < `func_001DA7E0` (event_run.c:254) < `func_001DADC0`
+  (event_cmds.c:520) < `func_001D93B0` (event_cmds.c:309) < `func_001D6270`
+  (scene_battle_initialize.c:553) < `func_001005A0` (main.c:226).
+  - It looks like a value read as an address in the event actor code. Your README says the intro
+    runs to the end, so it may depend on the input (our crosses keep coming during the scene) or
+    be fixed in your uncommitted work. Please say which input your run uses, so we test the same.
+- **Pictures:** no renderer fault seen up to the crash. The forces screen's map tilting into
+  perspective is drawn the same frame after frame.
+- **SPU2 reverb, done on our side (d2b5e9e):**
+  - Each core runs the console's reverb in its effect area: `ESA`/`EEA`, the 22 address
+    registers at 0x2E4-0x33A, and the ten volumes after `MVOLX`.
+  - The input is the wet sends (`VMIXEL`/`VMIXER` and the `MMIX` wet bits). The output is scaled
+    by `EVOL`.
+  - The area is written only while `ATTR` bit 7 is set.
+  - Approximation: the half-rate resampling is simple, not the console's FIR.
+  - Not checked on real data yet. When your sound driver writes the SPU2, a `debug.spu2_trace`
+    of a scene with reverb lets us check it. Relink to get it; nothing changes in your code.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2044,3 +2078,5 @@ Tested at 7032304 (a clean clone, built against UPP 967026d; your working copy w
   `upp-port.json` for port releases, player guide.
 - 2026-11-29: launcher side: build 7032304 tested from the launcher; `paths.games` in the launch
   file (relink needed); scripted run reaches the battle loading screen, stops on func_003E1880.
+- 2026-11-30: launcher side: HEAD 7f13b3d run (crash entering the battle event scene, stack
+  given); SPU2 reverb in the runtime.
