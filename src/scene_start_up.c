@@ -1523,7 +1523,6 @@ void func_00366670(void);
 void func_00366AC0(void);
 void func_003A7360(void);
 void func_003673B0(void);
-void func_0032D3C0(void *list);
 void func_00367270(void);
 int func_003F13E0(void);
 void func_00366740(void);
@@ -1727,7 +1726,7 @@ void func_00368EC0(void)
             if (page >= 0)
                 func_003838B0(PS2_ADDR(func_003725A0(page)), 1);
         } else if (g_007B7106 == 1) {
-            func_0032D3C0(g_0045D774);
+            func_0032D3C0(PS2_ADDR(g_0045D774));
         }
         break;
     case 6:

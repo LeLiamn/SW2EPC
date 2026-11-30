@@ -48,7 +48,6 @@ void func_0039C540(int k);
 void func_0039C490(int k);
 int func_00374250(void);
 void func_00388710(void);
-void func_0032D3C0(u8 *a);
 
 #define MENU2() ((int *)PS2_PTR(func_002FC2C0()[0x1AB]))
 
@@ -504,7 +503,7 @@ void func_0039D5C0(void)
 /* 0x0039D5E0, 0x24 bytes, matching. */
 void func_0039D5E0(void)
 {
-    func_0032D3C0(func_0030D7D0());
+    func_0032D3C0(PS2_ADDR(func_0030D7D0()));
 }
 
 /* 0x0039D610, 0x94 bytes, matching. Draws force `f`'s three values. */

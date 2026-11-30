@@ -161,7 +161,6 @@ void func_0011EB80(void *to, const void *from, int size);
 float sqrtf(float x);        /* (VU0 vsqrt) */
 void func_002D68F0(void);
 void func_003A5E20(void);
-void func_0032D3C0(void *pic);
 void func_00380E80(void *pic, int a, int x, int y);
 void func_002C7310(int a, int x, int y, int w, int h, int b, int c);
 
@@ -860,14 +859,14 @@ void func_0030E590(void)
 void func_0030E5B0(void)
 {
     if (func_0030E2C0()->phase == 4)
-        func_0032D3C0(func_0030D7D0());
+        func_0032D3C0(PS2_ADDR(func_0030D7D0()));
 }
 
 /* 0x0030E5F0, 0x3C bytes, matching. The same. */
 void func_0030E5F0(void)
 {
     if (func_0030E2C0()->phase == 4)
-        func_0032D3C0(func_0030D7D0());
+        func_0032D3C0(PS2_ADDR(func_0030D7D0()));
 }
 
 /* 0x0030E630, 0xCC bytes. Draws notice picture `a` (style 4, 0xC with `b`) at position 3, in
@@ -5977,7 +5976,7 @@ void func_0031EA10(void)
             func_001A7DC0(g_0043C730, 0x80, 2);
         break;
     case 3:
-        func_0032D3C0(func_0030D7D0());
+        func_0032D3C0(PS2_ADDR(func_0030D7D0()));
         break;
     case 4:
         func_00373B60();

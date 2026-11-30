@@ -5702,6 +5702,11 @@ void func_003A3420(int);
 float func_003B00A0(unsigned char *);
 #endif
 
+#ifndef SW2E_FILE_GEN41_180000_C
+void func_002CE8B0(int, int, int, int, int, int, int, int, int, int, int, int);
+void func_0032D3C0(int);
+#endif
+
 #ifndef SW2E_FILE_GEN4_180000_C
 void func_001E95F0(int *, int, int, int, int);
 void func_001EE4A0(int);

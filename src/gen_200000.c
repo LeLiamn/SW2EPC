@@ -15,7 +15,6 @@ typedef unsigned int u32;
 
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_00255310();
 int func_00206080();
 
 extern u8 g_00751020[0x18];

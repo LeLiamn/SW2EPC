@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2130204
+    "non_matching": 2133180
   },
   "data": {
     "total": 2155890688,
@@ -337,14 +337,14 @@
         },
         {
           "name": "emp_ev_still.c",
-          "description": "Estimated range 0x31C840-0x32D7E0; 375 function(s) decompiled",
+          "description": "Estimated range 0x31C840-0x32D7E0; 376 function(s) decompiled",
           "code": {
             "total": 69536,
             "matching": 8160,
-            "non_matching": 55672
+            "non_matching": 56936
           },
           "decompiled_functions": {
-            "count": 375,
+            "count": 376,
             "matching": 141
           }
         },
@@ -820,14 +820,14 @@
         },
         {
           "name": "BriefingCmnParts.c",
-          "description": "Estimated range 0x2C1EA8-0x2DE550; 228 function(s) decompiled",
+          "description": "Estimated range 0x2C1EA8-0x2DE550; 229 function(s) decompiled",
           "code": {
             "total": 116392,
             "matching": 2704,
-            "non_matching": 78836
+            "non_matching": 80548
           },
           "decompiled_functions": {
-            "count": 228,
+            "count": 229,
             "matching": 44
           }
         }
