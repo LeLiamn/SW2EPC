@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2105544
+    "non_matching": 2108024
   },
   "data": {
     "total": 2155890688,
@@ -337,27 +337,27 @@
         },
         {
           "name": "emp_ev_still.c",
-          "description": "Estimated range 0x31C840-0x32D7E0; 374 function(s) decompiled",
+          "description": "Estimated range 0x31C840-0x32D7E0; 375 function(s) decompiled",
           "code": {
             "total": 69536,
             "matching": 8160,
-            "non_matching": 55096
+            "non_matching": 55672
           },
           "decompiled_functions": {
-            "count": 374,
+            "count": 375,
             "matching": 141
           }
         },
         {
           "name": "emp_free_setup.c",
-          "description": "Estimated range 0x382E28-0x38FE30; 171 function(s) decompiled",
+          "description": "Estimated range 0x382E28-0x38FE30; 172 function(s) decompiled",
           "code": {
             "total": 53256,
             "matching": 2832,
-            "non_matching": 48516
+            "non_matching": 49316
           },
           "decompiled_functions": {
-            "count": 171,
+            "count": 172,
             "matching": 39
           }
         },
@@ -820,14 +820,14 @@
         },
         {
           "name": "BriefingCmnParts.c",
-          "description": "Estimated range 0x2C1EA8-0x2DE550; 225 function(s) decompiled",
+          "description": "Estimated range 0x2C1EA8-0x2DE550; 226 function(s) decompiled",
           "code": {
             "total": 116392,
             "matching": 2704,
-            "non_matching": 77444
+            "non_matching": 78548
           },
           "decompiled_functions": {
-            "count": 225,
+            "count": 226,
             "matching": 44
           }
         }

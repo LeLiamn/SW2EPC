@@ -5607,6 +5607,12 @@ int func_002B7EC0(unsigned char *, unsigned char *, int);
 int func_002B9360(unsigned char *, unsigned char *, int);
 #endif
 
+#ifndef SW2E_FILE_GEN35_180000_C
+void func_002CC560(unsigned char *, int, int, int, int, int, int, int, int, int, int, int, int, int, int);
+void func_00320790(void);
+int func_0038A5D0(unsigned char *);
+#endif
+
 #ifndef SW2E_FILE_GEN3_180000_C
 int func_001EDAD0(unsigned char *, unsigned short *, int);
 void func_001F49A0(unsigned long long *, unsigned char *, int);
