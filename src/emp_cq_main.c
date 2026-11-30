@@ -6051,3 +6051,47 @@ void func_0031EC60(void)
     }
     g_007B5900.sel = 0;
 }
+
+/* The notice's three gold values (at most 600,000); from its frame 0x30 on, the first two flow
+ * into the third over 30 frames. */
+static int gold_clamp(int v)
+{
+    return v > 600000 ? 600000 : v;
+}
+
+/* 0x0037DAD0, 0x2F4 bytes. Draws the gold notice (picture bank `pic`): the player's force's
+ * value (0x002F9060), a box at (0x88, 0x8C), then three rows (icon 7 of row 0x00417318[k],
+ * the amount in size 16, a line before the total). */
+void func_0037DAD0(void *pic)
+{
+    Notice *n = func_0030E2C0();
+    int v[3], y = 0x8C, k, off;
+    char buf[16];
+
+    func_002F9060(func_00327D50());
+    v[0] = gold_clamp(n->a);
+    v[1] = gold_clamp(n->b);
+    v[2] = gold_clamp(n->c);
+    if (n->unknown_69C >= 0x30) {
+        int t = n->unknown_69C - 0x30, d0, d1;
+
+        if (t > 0x1E)
+            t = 0x1E;
+        d0 = v[0] * t / 0x1E;
+        v[0] -= d0;
+        d1 = v[1] * t / 0x1E;
+        v[1] -= d1;
+        v[2] = gold_clamp(v[2] + d0 + d1);
+    }
+    func_002C7310(0x88, 0x8C, 0, 0xF0, 0x5E, 0x80, 1);
+    for (k = 0, off = 0; k < 3; k++, off += 0x18) {
+        if (k == 2) {
+            func_002CA490(0x98, y + 8 + off, 0, 0xD0, 3, 0x80, 1);
+            y += 4;
+        }
+        func_001ABEA0((u8 *)pic, 7, 0xA8, y + 8 + off, 0, 0x80, 0x16, 0,
+                      ((int *)PS2_PTR(0x00417318))[k] * 0x18, 0x80, 0x16, 0x80, 1, 0);
+        func_001204B0(buf, (const char *)PS2_PTR(0x00459500), v[k]);
+        func_002C4F40(16.0f, buf, 0x108, y + 0xD + off, 1, 0, 6);
+    }
+}

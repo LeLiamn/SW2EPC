@@ -1155,6 +1155,62 @@ int func_003C3A20(void)
     return regions_event(0x16, 0x14);
 }
 
+/* 0x003C3AC0, 0x500 bytes. Event 0x17 (once, none of the four story slots taken by 0x0032EB40):
+ * the four best officers of the player's lands (0x0032EB40), going by value 0x002F34E0 (above
+ * 0x57E3; on a tie, officers 0x1C-0x18F give way to others), among those over 0x14 by 0x002F33F0,
+ * above 4 by 0x002F42F0, in state 2 (0x002F3DC0) and kind 4 (0x00327B10), not the player himself.
+ * Only the first six such officers are looked at. With four found they fill the event's slots
+ * (0x0032E8A0) and the event happens (1). */
+int func_003C3AC0(void)
+{
+    int best[5], i, o, k, j, v, seen = 0;
+
+    best[0] = -1;
+    best[1] = -1;
+    best[2] = -1;
+    best[3] = -1;
+    for (i = 0; i < 4; i++)
+        if (func_0032EB40(func_0032EEB0(), func_00327AE0(i), 0) != 0)
+            return 0;
+    if (func_00329370(0x17) >= 1)
+        return 0;
+    func_003C0730();
+    for (o = 0; o < 0x19F; o++) {
+        if (func_0032EB40(func_0032EEB0(), o, 0) == 0 || func_002F33F0(o) <= 0x14)
+            continue;
+        v = (int)func_002F34E0(o);
+        if (v <= 0x57E3 || func_002F42F0(o) <= 4 || func_002F3DC0(o) != 2 || func_00327B10(o) != 4
+            || o == (int)func_00327870())
+            continue;
+        for (k = 0; k < 4; k++) {
+            int better = best[k] < v;
+
+            if (v == best[k] && (o < 0x1C || o > 399) && (int)g_007BEBB0[k] > 0x1B
+                && (int)g_007BEBB0[k] < 400)
+                better = 1;
+            if (better) {
+                for (j = 4; j > k; j--) {   /* (the original also copies [k - 1] to [k]) */
+                    g_007BEBB0[j] = g_007BEBB0[j - 1];
+                    best[j] = best[j - 1];
+                }
+                best[k] = v;
+                g_007BEBB0[k] = o;
+                break;
+            }
+        }
+        if (++seen >= 6)
+            break;
+    }
+    if (seen < 4)
+        return 0;
+    for (k = 0; k < 4; k++) {
+        if (g_007BEBB0[k] > 0x19E)
+            g_007BEBB0[k] = 0x1C;
+        func_0032E8A0(k, g_007BEBB0[k]);
+    }
+    return 1;
+}
+
 double func_00125450(u32 v);             /* soft-float: int to double */
 double func_00124F18(double a, double b);   /* soft-float: multiply */
 int func_00143920(double a, double b);   /* soft-float compares */

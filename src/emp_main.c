@@ -540,7 +540,7 @@ int func_002FD280(int f, int c)
 }
 
 extern int g_00446500[4][2];             /* pairs of commands that cannot follow each other */
-extern int g_0045D6A4, g_0045D6A8;       /* (small data) two command counts */
+extern int g_0045D694, g_0045D698;       /* (small data) two command counts */
 
 void func_0030B540(int f);
 void func_0030B330(void);
@@ -585,7 +585,7 @@ int func_002FD430(int c)
 {
     if (c < 0x2B || c > 0x2F)
         return 0;
-    return g_0045D6A8;
+    return g_0045D698;
 }
 
 /* 0x002FD460, 0x2C bytes. The count of commands 0x34-0x3A. */
@@ -593,7 +593,7 @@ int func_002FD460(int c)
 {
     if (c < 0x34 || c > 0x3A)
         return 0;
-    return g_0045D6A4;
+    return g_0045D694;
 }
 
 /* 0x002FD490, 0x2C bytes, matching. Resets the turn's command bookkeeping. */
@@ -601,8 +601,8 @@ void func_002FD490(void)
 {
     func_002FCFB0();
     func_002FD170();
-    g_0045D6A8 = 0;
-    g_0045D6A4 = 0;
+    g_0045D698 = 0;
+    g_0045D694 = 0;
 }
 
 /* 0x002FD4C0, 0xC0 bytes. The bordering forces of force `f` that belong to no region (into
@@ -2152,6 +2152,12 @@ int func_003020C0(int f)
     if (gold < (short)func_002F9690(pol + 1, &tmp) && func_0030CB50(0x32) != 0)
         return -1;
     return f;
+}
+
+/* 0x003022F0, 0x8 bytes, matching. Command 0x31 is never chosen: -1. */
+int func_003022F0(int f)
+{
+    return -1;
 }
 
 /* 0x00302300, 0x60 bytes, matching. 0 when force `f` has three times command 0x32's cost, else -1. */

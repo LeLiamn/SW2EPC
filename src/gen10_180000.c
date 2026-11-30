@@ -176,7 +176,6 @@ void *func_001206B0();
 void *func_00120928();
 int func_0017E110();
 int func_001904E0();
-int func_001E9980();
 int func_001EE9C0();
 int func_001F45E0();
 int func_001F7980();
@@ -203,7 +202,6 @@ int func_002F6D80();
 int func_002F6E70();
 int func_002F6F60();
 int func_0039A630();
-int func_003A64A0();
 int func_003F0CE0();
 void func_003D47A0(int param_1, int param_2, int param_3, int param_4);
 

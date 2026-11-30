@@ -444,6 +444,51 @@ void func_0039D060(void)
     func_0039CE50();
 }
 
+/* The item menu's step (turn state +0x6AC points at it). */
+#define ITEM_STEP (*(int *)PS2_PTR(func_002FC2C0()[0x1AB]))
+
+/* 0x0039D4A0, 0xE8 bytes. Command page 7 (the item menu): its steps 0-9; 5. */
+int func_0039D4A0(void)
+{
+    switch (ITEM_STEP) {
+    case 0: func_0039C630(); break;
+    case 1: func_0039C780(); break;
+    case 2: func_0039C820(); break;
+    case 3: func_0039C8C0(); break;
+    case 4: func_0039CA60(); break;
+    case 5: func_0039D260(); break;
+    case 6: func_0039D080(); break;
+    case 7: func_0039CE50(); break;
+    case 8: func_0039D060(); break;
+    case 9: func_0039D130(); break;
+    }
+    return 5;
+}
+
+/* 0x0039D930, 0x18 bytes. Officer 0x1D is shown as 0x1A. */
+int func_0039D930(int o)
+{
+    if (o == 0x1D)
+        o = 0x1A;
+    return o;
+}
+
+/* 0x0039D950, 0x40 bytes. A giver's name: the three merchants (0x1A-0x1C), else the officer's. */
+char *func_0039D950(int o)
+{
+    if ((u32)(o - 0x1A) < 3)
+        return func_00372E30(o - 0x1A);
+    return func_002F2890(func_0039D930(o));
+}
+
+/* 0x0039D990, 0x40 bytes. The same with the officer's other name (0x002F2970). */
+char *func_0039D990(int o)
+{
+    if ((u32)(o - 0x1A) < 3)
+        return func_00372E30(o - 0x1A);
+    return func_002F2970(func_0039D930(o));
+}
+
 /* 0x0039D590, 0x30 bytes. */
 void func_0039D590(void)
 {
@@ -660,3 +705,47 @@ void func_003E79C0(void)
 void func_003E7C00(void)
 {
 }
+
+void func_0039DB70(void);
+
+/* 0x0039E380, 0xE4 bytes. The item menu's drawing by its step. */
+void func_0039E380(void)
+{
+    switch (ITEM_STEP) {
+    case 0: func_0039D590(); break;
+    case 1: func_0039D770(); break;
+    case 2: func_0039D820(); break;
+    case 3: func_0039D8D0(); break;
+    case 4: func_0039DB70(); break;
+    case 5: func_0039E2F0(); break;
+    case 6: func_0039DF30(); break;
+    case 7: func_0039E020(); break;
+    case 8: func_0039E170(); break;
+    case 9: func_0039E250(); break;
+    }
+}
+
+/* 0x0039E470, 0x1C bytes. */
+void func_0039E470(void)
+{
+    func_0039E380();
+}
+
+/* 0x0039E500, 0xE8 bytes. Report page 7 (the item menu, step 0 0x0039E490); 5. */
+int func_0039E500(void)
+{
+    switch (ITEM_STEP) {
+    case 0: func_0039E490(); break;
+    case 1: func_0039C780(); break;
+    case 2: func_0039C820(); break;
+    case 3: func_0039C8C0(); break;
+    case 4: func_0039CA60(); break;
+    case 5: func_0039D260(); break;
+    case 6: func_0039D080(); break;
+    case 7: func_0039CE50(); break;
+    case 8: func_0039D060(); break;
+    case 9: func_0039D130(); break;
+    }
+    return 5;
+}
+

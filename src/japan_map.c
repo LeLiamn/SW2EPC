@@ -16,6 +16,7 @@
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
+typedef unsigned long long u64;
 
 #include "sw2e_draw.h"
 
@@ -146,6 +147,94 @@ void func_003A6270(int x, int y, int k)
 void func_003A6380(int x, int y)
 {
     func_001ABE40(MAP_TEX, 4, x, y, 0, 0x20, 0x20, M32(0xFC), g_007BAD38, 0);
+}
+
+/* 0x003A63D0, 0x7C bytes. The TEX0 of the map file's picture `k` (uploaded on the map layer). */
+u64 func_003A63D0(int k)
+{
+    u8 *tex = MAP_TEX + *(int *)(MAP_TEX + 8) * *(int *)(MAP_TEX + k * 8 + 0x10);
+    u64 a;
+
+    func_00106F10(tex);
+    a = func_00104AC0(tex, 0x1D00, g_007BAD38);
+    return func_00106C50(a, func_00104D00(tex, 0x3FFC, g_007BAD38));
+}
+
+float sqrtf(float x);                    /* (VU0 vsqrt) */
+float func_00136E00(float y, float x);   /* atan2f */
+float func_00136C88(float x);            /* sinf */
+float func_00136AB0(float x);            /* cosf */
+
+/* An arrow corner (px, py) turned by (s, c) about (cx, cy), as an XYZ2 value. */
+#define ARROW_XYZ(px, py) \
+    ((u64)(long long)((int)(cx + (c * ((px) - cx) - s * ((py) - cy))) * 0x10 + 0x7000) \
+     | (u64)(long long)(((int)(cy + s * ((px) - cx) + c * ((py) - cy)) * 0x280 / 0x1E0 * 0x1C0 / 0x200 * 0x10 \
+                         - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16 \
+     | 0xFFFE00000000ull)
+
+/* 0x003A64A0, 0x908 bytes. Draws an arrow on the map from point `from` to point `to`
+ * (0x003A6450): the head (picture 6, row `row` of 16-texel rows), the stretched shaft (picture 7)
+ * and the tail (picture 8, 8 texels), turned along the line, with alpha `alpha`. */
+void func_003A64A0(int from, int to, int row, int alpha)
+{
+    int x0, y0, x1, y1, dx, dy, len;
+    float a, s, c, cx, cy, l, r, t0, t1, t2, t3;
+    u64 rgba, uv0, uv1, uv2, uv3, tex;
+    u8 *q;
+
+    func_003A6450(&x0, &y0, from);
+    func_003A6450(&x1, &y1, to);
+    dx = x1 - x0;
+    dy = y1 - y0;
+    len = (int)sqrtf((float)(dx * dx + dy * dy)) - 4;
+    if (len < 0x11)
+        len = 0x10;
+    a = func_00136E00((float)dy, (float)dx);
+    len -= 0x18;
+    if (len < 1)
+        len = 0;
+    l = (float)(x0 - 8);
+    r = l + 16.0f;
+    t0 = (float)(y0 + 4);
+    t1 = t0 + 8.0f;
+    t2 = t1 + (float)len;
+    t3 = t2 + 16.0f;
+    cx = (float)(x0 + 1);
+    cy = (float)(y0 + 1);
+    s = func_00136C88(a - 1.5707964f);
+    c = func_00136AB0(a - 1.5707964f);
+    rgba = (u64)(long long)alpha << 24 | 0x3F80000000808080ull;
+    uv0 = ((u64)(u32)(row << 8) | 8) << 16 | 8;
+    uv1 = ((u64)(u32)(row << 8) | 8) << 16 | 0x108;
+    uv2 = ((u64)(u32)((row * 0x10 + 0xF) * 0x10) | 8) << 16 | 8;
+    uv3 = ((u64)(u32)((row * 0x10 + 0xF) * 0x10) | 8) << 16 | 0x108;
+
+    tex = func_003A63D0(6);                 /* the head */
+    q = func_00105B40(tex, 0);
+    ((u64 *)q)[3] = tex;
+    ((u64 *)q)[4] = rgba; ((u64 *)q)[5] = uv0; ((u64 *)q)[6] = ARROW_XYZ(l, t2);
+    ((u64 *)q)[7] = rgba; ((u64 *)q)[8] = uv1; ((u64 *)q)[9] = ARROW_XYZ(r, t2);
+    ((u64 *)q)[10] = rgba; ((u64 *)q)[11] = uv2; ((u64 *)q)[12] = ARROW_XYZ(l, t3);
+    ((u64 *)q)[13] = rgba; ((u64 *)q)[14] = uv3; ((u64 *)q)[15] = ARROW_XYZ(r, t3);
+    func_00105BE0(q, g_007BAD38);
+
+    tex = func_003A63D0(7);                 /* the shaft */
+    q = func_00105B40(tex, 0);
+    ((u64 *)q)[3] = tex;
+    ((u64 *)q)[4] = rgba; ((u64 *)q)[5] = uv0; ((u64 *)q)[6] = ARROW_XYZ(l, t1);
+    ((u64 *)q)[7] = rgba; ((u64 *)q)[8] = uv1; ((u64 *)q)[9] = ARROW_XYZ(r, t1);
+    ((u64 *)q)[10] = rgba; ((u64 *)q)[11] = uv2; ((u64 *)q)[12] = ARROW_XYZ(l, t2);
+    ((u64 *)q)[13] = rgba; ((u64 *)q)[14] = uv3; ((u64 *)q)[15] = ARROW_XYZ(r, t2);
+    func_00105BE0(q, g_007BAD38);
+
+    tex = func_003A63D0(8);                 /* the tail */
+    q = func_00105B40(tex, 0);
+    ((u64 *)q)[3] = tex;
+    ((u64 *)q)[4] = rgba; ((u64 *)q)[5] = 0x80008; ((u64 *)q)[6] = ARROW_XYZ(l, t0);
+    ((u64 *)q)[7] = rgba; ((u64 *)q)[8] = 0x80108; ((u64 *)q)[9] = ARROW_XYZ(r, t0);
+    ((u64 *)q)[10] = rgba; ((u64 *)q)[11] = 0x880008; ((u64 *)q)[12] = ARROW_XYZ(l, t1);
+    ((u64 *)q)[13] = rgba; ((u64 *)q)[14] = 0x880108; ((u64 *)q)[15] = ARROW_XYZ(r, t1);
+    func_00105BE0(q, g_007BAD38);
 }
 
 /* 0x003A7BF0, 0x14 bytes, matching. */
@@ -486,7 +575,6 @@ void func_003AF8D0(void)
 
 /* Province colours, alliance lines and blinking provinces (0x003A7A10-0x003A9AE4). */
 
-void func_003A9060(int v);
 void func_003A8460(int p, int a, int b);
 void func_003A86F0(int p);
 
@@ -664,7 +752,7 @@ void func_003A5FA0(int a, int b, int c, int d)
 }
 
 void func_003A70D0(void);
-void func_003A64A0(int from, int to, int a, int b);    /* the move arrow (2.9 KB, not decompiled yet) */
+
 
 /* 0x003A7360, 0x460 bytes. Draws the map: the sea (picture 0, with +0x194) at the view (+0xF0,
  * +0xF4) sized by the zoom (+0x108, sizes at 0x00459F20), unless +0x1A0: the land (2, +0x188), the

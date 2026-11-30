@@ -25,7 +25,6 @@ extern int g_0045D400;   /* (small data) */
 extern int g_0045D404;   /* (small data) */
 extern int g_0045D408;   /* (small data) */
 
-int func_001E9960();
 int func_001EB630();
 int func_001EB970();
 int func_001ED580();
@@ -64,6 +63,89 @@ void func_001E9850(int frame)
             func_001EA230(frame);
         }
     }
+}
+
+/* The movie subtitles (0x00731390): two lines of 0x16 parts (0xC bytes: +0 the text, +4 the text
+ * after a ':' (the speaker's words)), +0x210 / +0x214 the shown subtitle's first and last frames,
+ * +0x230 the part counts of the two lines, +0x244 the subtitles shown, +0x248 the next frame pair
+ * and +0x24C the next text in the subtitle file (g_0045D40C). Stored text addresses are PS2
+ * addresses. */
+extern u8 g_00731390[0x250];
+extern int g_0045D40C;   /* (small data) the subtitle file */
+#define SUB32(o) (*(u32 *)(g_00731390 + (o)))
+#define SUB_TEXT(u, k) SUB32((u) * 0x108 + (k) * 0xC)
+#define SUB_SAID(u, k) SUB32((u) * 0x108 + (k) * 0xC + 4)
+#define SUB_COUNT(u) (g_00731390[0x230 + (u)])
+#define SUB_GOES_ON(c) ((c) != '[' && (c) != ']' && (c) != 0 && (c) != '\n')
+
+/* 0x001E9960, 0x2C bytes. Frees the subtitle file. */
+void func_001E9960(void)
+{
+    func_00102EC0((u8 *)PS2_PTR(g_0045D40C));
+    g_0045D40C = 0;
+}
+
+/* 0x001E9980, 0x2F8 bytes. Takes the next subtitle of the file: its frames, then its text cut
+ * into lines ('\n') and parts ("[name:words]" pieces and plain text between them), skipping the
+ * two-byte (Shift-JIS) characters and button icons (0xF0 xx). */
+void func_001E9980(void)
+{
+    u8 *f = (u8 *)PS2_PTR(g_0045D40C);
+    u32 *t = (u32 *)(f + (SUB32(0x248) & ~3u));
+    u8 *s, *p, c;
+    int n = 1, u, k;
+
+    SUB32(0x210) = t[0];
+    s = f + SUB32(0x24C);
+    SUB32(0x248) += 8;
+    SUB32(0x214) = t[1];
+    for (p = s; *p != 0; p++)
+        n++;
+    SUB32(0x24C) += n;
+    for (u = 0; u < 2; u++) {
+        for (k = 0; k < 0x16; k++) {
+            SUB_TEXT(u, k) = 0;
+            SUB_SAID(u, k) = 0;
+        }
+    }
+    SUB_COUNT(1) = 0;
+    SUB_COUNT(0) = *s != '[';
+    u = 0;
+    if (SUB_COUNT(0))
+        SUB_TEXT(0, 0) = PS2_ADDR(s);
+    p = s;
+    while (*p != 0) {
+        c = *p;
+        if ((c >= 0x80 && c <= 0x9F) || (c >= 0xE0 && c <= 0xEF) || (c >= 0xFA && c <= 0xFC)) {
+            p += 2;
+        } else if (c == 0xF0) {
+            p += 2;
+        } else if (c == '[') {
+            *p++ = 0;
+            SUB_TEXT(u, SUB_COUNT(u)) = PS2_ADDR(p);
+        } else if (c == ':') {
+            *p++ = 0;
+            SUB_SAID(u, SUB_COUNT(u)) = PS2_ADDR(p);
+        } else if (c == ']') {
+            *p++ = 0;
+            SUB_COUNT(u)++;
+            if (SUB_GOES_ON(*p)) {
+                SUB_TEXT(u, SUB_COUNT(u)) = PS2_ADDR(p);
+                SUB_COUNT(u)++;
+            }
+        } else if (c == '\n') {
+            *p++ = 0;
+            u = (u + 1) & 0xFF;
+            if (SUB_GOES_ON(*p)) {
+                SUB_TEXT(u, SUB_COUNT(u)) = PS2_ADDR(p);
+                SUB_COUNT(u)++;
+            }
+        } else {
+            p++;
+        }
+    }
+    func_001EA090();
+    SUB32(0x244)++;
 }
 
 /* 0x001EA650, 0x2C bytes, matching. */

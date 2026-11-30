@@ -107,13 +107,9 @@ int func_0039A630();
 int func_0039AD50();
 int func_0039D930();
 int func_0039EFB0();
-int func_003A64A0();
 int func_003A9B00();
 int func_003AB200();
 int func_003D4500();
-int func_0039D950();
-int func_0039D990();
-int func_003A63D0();
 
 /* 0x003821E0, 0x12C bytes. */
 void func_003821E0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6)
@@ -7421,6 +7417,52 @@ int func_003F1A30(u32 *param_1)
         uVar3 = 0;
     }
     return uVar3;
+}
+
+/* 0x003F1B50, 0x1E8 bytes. A province state change at the turn's end (0x0030B240 kind 1: 1
+ * pending, 2 starting): when one starts while others are pending, the starting ones get value
+ * 3 and the pending ones 2 (0x0030B1B0), their list goes to notice 0xC, then 0x003F1810 and
+ * 0x003F1900 unless *out is 1. Returns 1 when it happened. */
+int func_003F1B50(u32 *out)
+{
+    int list[28], n = 0, p, found = 0;
+
+    func_00320F00();
+    *out = 0;
+    for (p = 0; p < func_0030AB90(); p++) {
+        if (func_0030B240(p, 1) == 1) {
+            found = 1;
+            break;
+        }
+    }
+    if (!found)
+        return 0;
+    found = 0;
+    for (p = 0; p < func_0030AB90(); p++) {
+        if (func_0030B240(p, 1) == 2) {
+            found = 1;
+            break;
+        }
+    }
+    if (!found)
+        return 0;
+    for (p = 0; p < func_0030AB90(); p++)
+        list[p] = 0x19;
+    for (p = 0; p < func_0030AB90(); p++) {
+        int v = func_0030B240(p, 1);
+
+        if (v == 2) {
+            func_0030B1B0(p, 1, 3);
+        } else if (v == 1) {
+            func_0030B1B0(p, 1, 2);
+            list[n++] = p;
+        }
+    }
+    func_003F1810();
+    func_0030E390(0xC, 1, 1, -1, list, n);
+    if (*out != 1)
+        func_003F1900(out);
+    return 1;
 }
 
 /* 0x003F1F10, 0x11C bytes. */

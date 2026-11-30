@@ -86,6 +86,12 @@ static int pair_event(int k, int me, int other, int mine0, int other0, int mine1
     return func_003C1120(other) == 0;
 }
 
+/* 0x003D02C0, 0x8 bytes, matching. A story event that never happens: 0. */
+int func_003D02C0(void)
+{
+    return 0;
+}
+
 /* 0x003D02D0, 0x334 bytes. Event 6. */
 int func_003D02D0(void)
 {

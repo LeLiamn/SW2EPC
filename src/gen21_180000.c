@@ -885,7 +885,6 @@ int func_002D07E0();
 void func_002D37F0(float, int, int, int, int, int, int, int, int, int, int);
 int func_002D73D0();
 int func_002D8480();
-int func_002D9010();
 int func_002DBAA0();
 int func_002E1700();
 int func_002E4C40();
@@ -898,7 +897,6 @@ int func_00380E80();
 int func_0038A010();
 int func_0039D930();
 int func_0039DB70();
-int func_003A64A0();
 int func_003BCAE0();
 int func_003D96A0();
 int func_003DDFB0();
@@ -1113,10 +1111,8 @@ void func_002D2160(int param_1, int param_2, int param_3, int param_4, int param
 void func_002D3490(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10);
 void func_002D37C0(void);
 void func_002D5CE0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10);
-void func_002D81D0(u8 *param_1);
 void func_002D8DA0(u8 *param_1);
 int func_002DA090(void);
-void func_002DA2D0(int param_1);
 int func_002DC510(u8 *param_1, u32 *param_2);
 void func_002DC5C0(u8 *param_1);
 int func_002DCD80(int param_1, u32 *param_2);
@@ -1141,7 +1137,6 @@ void func_0036C9A0(void);
 void func_0036E740(int param_1);
 void func_003764B0(void);
 void func_003765C0(void);
-void func_0037DAD0(int param_1);
 void func_0037DDD0(int param_1, int param_2, int param_3, int param_4);
 void func_0037EB60(int param_1, int param_2, int param_3, int param_4);
 void func_0037ED80(int param_1, int param_2, int param_3, int param_4, int *param_5, int *param_6, int param_7);
@@ -1160,13 +1155,10 @@ int func_0039A160(void);
 int func_0039A3B0(void);
 int func_0039A630(void);
 int func_0039D4A0(void);
-void func_0039D950(int param_1);
-void func_0039D990(int param_1);
 void func_0039D9D0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10, int param_11, int param_12, int param_13, int param_14);
 void func_0039E380(void);
 int func_0039E500(void);
 void func_0039EFB0(int param_1);
-void func_003A63D0(int param_1);
 void func_003AEF30(int param_1);
 void func_003B34A0(int param_1);
 void func_003B4180(int param_1, int param_2, int param_3, int param_4, int *param_5, u16 *param_6, u8 *param_7, int param_8);
@@ -1193,7 +1185,6 @@ void func_003ED480(void);
 void func_003EDD00(void);
 void func_003EF930(int param_1);
 void func_003F0CE0(int param_1, int param_2, u8 *param_3, int param_4, int param_5, int param_6, int param_7);
-int func_003F1B50(int param_1);
 
 /* 0x00180F00, 0x118 bytes. */
 float func_00180F00(float param_1, u8 *param_2)
@@ -2768,7 +2759,7 @@ int func_002DAEE0(void)
         }
         if (func_0022DCD0() != 0) {
             if (SV(0x70) == 3)
-                func_002DA2D0(SV_BASE);
+                func_002DA2D0(g_00799A70);
             else
                 func_002D9640(g_00799A70);
         }
@@ -2795,7 +2786,6 @@ enum {
 };
 #define SV_FMT1 ((const char *)PS2_PTR(0x4426B0))   /* "%s" */
 #define SV_FMT2 ((const char *)PS2_PTR(0x4427C8))   /* "%s\n%s" */
-int func_002D9010();
 extern u8 g_0076F615[];
 
 #define SI(o) (*(int *)(s + (o)))
@@ -2917,6 +2907,241 @@ void func_002D8950(u8 *s)
         }
     }
     SI(0x7C) = 0;
+}
+
+/* 0x002D7F80, 0xC bytes. Lets the player go on without a card (+0x58). */
+void func_002D7F80(u8 *s)
+{
+    SI(0x58) = 1;
+}
+
+/* 0x002D81D0, 0x70 bytes. Cuts the message (+0x24) at its last line break. */
+void func_002D81D0(u8 *s)
+{
+    char *b = (char *)PS2_PTR(SI(0x24)), *p = b;
+    int k;
+
+    for (k = 0; k < 0x400 && *p != 0; k++)
+        p++;
+    for (; p != b; p--) {
+        if (*p == '\n') {
+            *p = 0;
+            return;
+        }
+    }
+}
+
+/* 0x002D8F60, 0xB0 bytes. Not enough free space: begin the game anyway? (a message with a
+ * choice; the save manager then waits). */
+void func_002D8F60(u8 *s)
+{
+    func_001204B0((char *)PS2_PTR(SI(0x24)), SV_MSG(0x1D), SV_MSG(0x1E), SV_NEED_KB, SV_MSG(0x2C));
+    func_002D82C0(PS2_ADDR(s), 1);
+    SI(0x14) = 0x16;
+    SI(0x18) = 0x3B9;
+    SI(0x48) = 1;
+    SI(0x70) = 4;
+    SI(0x4C) = 1;
+}
+
+/* 0x002D9010, 0x2FC bytes. The card's files looked at: by the check kind (+0x2C: 2 the game's
+ * own start-up, 0 a save, 1 a load) a found save is read (0x002D8910, +0x44), else the matching
+ * message ("not enough free space", "create new game data?", "no saved data"); returns the
+ * next state (0x14 a message is up, 3 / 0x16 go on). */
+int func_002D9010(u8 *s)
+{
+    int next = 0x16;
+
+    if (SI(0x2C) == 2) {
+        if (func_0022DC70() >= 1) {
+            func_002D8910(PS2_ADDR(s));
+            SI(0x44) = 1;
+            SI(0x40) = 0;
+        } else if ((u32)func_0022DC40() < SV_NEED_KB) {
+            if (SI(0x70) == 0) {
+                func_002D8F60(s);
+                SI(0x70) = 1;
+                SI(0x14) = 0;
+                SI(0x7C) = PS2_CODE(func_002D7F80);
+                next = 0x14;
+            } else if (SI(0x70) == 3) {
+                func_002D8F60(s);
+                next = 0x14;
+            }
+        } else if (SI(0x70) == 3) {
+            if (SI(0x38) == 0) {
+                func_001204B0((char *)PS2_PTR(SI(0x24)), SV_FMT1, SV_MSG(0x2D));
+                func_002D82C0(PS2_ADDR(s), 1);
+                SI(0x14) = 3;
+                next = 0x14;
+                SI(0x18) = 0x2C;
+                SI(0x34) = 1;
+            } else {
+                SI(0x34) = 1;
+                next = 3;
+            }
+        }
+    } else if (SI(0x2C) == 0) {
+        if (SI(0x38) == 0) {
+            if (func_0022DC70() >= 1) {
+                func_002D8910(PS2_ADDR(s));
+                SI(0x44) = 1;
+            } else if ((u32)func_0022DC40() < SV_NEED_KB) {
+                func_001204B0((char *)PS2_PTR(SI(0x24)), SV_MSG(0x1D), SV_MSG(0x1E), SV_NEED_KB,
+                              (const char *)PS2_PTR(0x4427B8));
+                func_002D81D0(s);
+                func_002D82C0(PS2_ADDR(s), 0);
+            } else {
+                func_001204B0((char *)PS2_PTR(SI(0x24)), (const char *)PS2_PTR(0x4426B8), SV_MSG(0xD), SV_MSG(0x17));
+                func_002D82C0(PS2_ADDR(s), 1);
+                SI(0x14) = 3;
+                SI(0x18) = 8;
+                SI(0x34) = 1;
+            }
+            next = 0x14;
+        } else {
+            next = 3;
+            SI(0x34) = 1;
+        }
+    } else if (SI(0x2C) == 1) {
+        if (func_0022DC70() < 1) {
+            func_001204B0((char *)PS2_PTR(SI(0x24)), SV_FMT1, SV_MSG(0xD));
+            func_002D82C0(PS2_ADDR(s), 0);
+            next = 0x14;
+        } else {
+            func_002D8910(PS2_ADDR(s));
+            next = 0x14;
+            SI(0x44) = 1;
+        }
+    }
+    return next;
+}
+
+/* 0x002DA2D0, 0x5F0 bytes. The save manager after a card request (0x0022DD60 -1 when it went
+ * well): moves to the next state of the save (+0x10: 0 the card checked, 1 its files, then the
+ * write steps up to 0x13, which marks the slot saved (0x001A1BA0 / 0x001A1B20 / 0x001A1AE0 by the
+ * mode +0) and shows "data saved"), or shows why it failed (no card, other data, full, unable to
+ * format / save). */
+void func_002DA2D0(u8 *s)
+{
+    int next = 0x16, done = 0;
+    u32 st;
+
+    if (func_0022DD60() == -1) {
+        switch (SI(0x10)) {
+        case 0:
+            st = func_0022DCA0();
+            func_00104030();
+            *(int *)g_0045D5EC = 0;
+            if (st & 0x800000) {
+                if (SI(0x2C) == 2) {
+                    func_002D9310(s);
+                } else {
+                    func_001204B0((char *)PS2_PTR(SI(0x24)), SV_MSG(0x1D), SV_MSG(0x15), SV_NEED_KB, SV_MSG(0x1B));
+                    func_002D82C0(PS2_ADDR(s), 0);
+                    next = 0x14;
+                }
+            } else if (st & 0x400) {
+                func_001204B0((char *)PS2_PTR(SI(0x24)), (const char *)PS2_PTR(0x4426B8), SV_MSG(0xC), SV_MSG(0x16));
+                func_002D82C0(PS2_ADDR(s), 1);
+                SI(0x18) = 7;
+                SI(0x14) = 2;
+                next = 0x14;
+                if (SI(0x2C) == 2)
+                    SI(0x18) = 0x2C;
+            } else {
+                next = 1;
+                SI(0x3C) = func_0022DC40();
+            }
+            break;
+        case 1:
+            next = func_002D9010(s);
+            break;
+        case 2:
+            next = 0;
+            SI(0x38) = 1;
+            break;
+        case 3: next = 4; break;
+        case 4: next = 5; break;
+        case 5: next = 6; break;
+        case 6: next = 8; break;
+        case 8: next = 9; break;
+        case 9: next = 10; break;
+        case 10: next = 0xB; break;
+        case 0xB: next = 0xC; break;
+        case 0xC: next = 0xD; break;
+        case 0xD: next = 0xE; break;
+        case 0xE: next = 0xF; break;
+        case 0xF: next = 0x10; break;
+        case 0x10: next = 0x11; break;
+        case 0x11: next = 0x12; break;
+        case 0x12: next = 0x13; break;
+        case 0x13:
+            done = 1;
+            if ((u32)(SI(0) - 6) < 2)
+                func_001A1BA0((u8 *)PS2_PTR(SI(0xC)));
+            else if ((u32)(SI(0) - 8) < 2)
+                func_001A1B20((u8 *)PS2_PTR(SI(0xC)));
+            else
+                func_001A1AE0((u8 *)PS2_PTR(SI(0xC)));
+            break;
+        }
+        if (done) {
+            func_0023AD10(0xC, 0, 0x2CDC, 0x2CDC, 0x1000);
+            SI(0x30) = 1;
+            func_001204B0((char *)PS2_PTR(SI(0x24)), SV_FMT1, SV_MSG(3));
+            func_002D82C0(PS2_ADDR(s), 0);
+            SI(0x10) = 0x14;
+            return;
+        }
+    } else {
+        int k = SI(0x10);
+
+        if (k == 0xF || k == 10 || k == 4) {
+            func_001204B0((char *)PS2_PTR(SI(0x24)), SV_FMT1, SV_MSG(6));
+            func_002D82C0(PS2_ADDR(s), 0);
+        } else if (k == 2) {
+            func_001204B0((char *)PS2_PTR(SI(0x24)), SV_FMT1, SV_MSG(2));
+            func_002D82C0(PS2_ADDR(s), 0);
+        } else if (k == 0) {
+            func_00104030();
+            *(int *)g_0045D5EC = 0;
+            st = func_0022DCA0();
+            if (st & 0x400000) {
+                if (SI(0x2C) == 2) {
+                    func_002D9400(s);
+                    SI(0x10) = 0x14;
+                    return;
+                }
+                func_001204B0((char *)PS2_PTR(SI(0x24)), SV_MSG(0x1D), SV_MSG(0x14), SV_NEED_KB, SV_MSG(0x1B));
+                func_002D82C0(PS2_ADDR(s), 0);
+            } else if (st & 0x40000000) {
+                if (SI(0x2C) == 2) {
+                    func_002D94F0(s);
+                } else {
+                    func_001204B0((char *)PS2_PTR(SI(0x24)), SV_FMT1, SV_MSG(0x13));
+                    func_002D82C0(PS2_ADDR(s), 0);
+                }
+            } else if ((st & 1) == 0) {
+                if (SI(0x2C) == 2) {
+                    func_002D9590(s);
+                } else {
+                    func_001204B0((char *)PS2_PTR(SI(0x24)), SV_MSG(0x1D), SV_MSG(0x1F), SV_NEED_KB, SV_MSG(0x1B));
+                    func_002D82C0(PS2_ADDR(s), 0);
+                }
+            } else if (SI(0x2C) == 2) {
+                func_002D9590(s);
+            } else {
+                func_001204B0((char *)PS2_PTR(SI(0x24)), SV_FMT1, SV_MSG(0x1F));
+                func_002D82C0(PS2_ADDR(s), 0);
+            }
+        } else {
+            func_001204B0((char *)PS2_PTR(SI(0x24)), SV_FMT1, SV_MSG(0xA));
+            func_002D82C0(PS2_ADDR(s), 0);
+        }
+        next = 0x14;
+    }
+    SI(0x10) = next;
 }
 
 /* 0x002DA8C0, 0x370 bytes. The save side of the save manager, one step: by its state (+0x10)

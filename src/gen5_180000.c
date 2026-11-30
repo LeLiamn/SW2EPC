@@ -48,9 +48,6 @@ int func_002039F0();
 int func_00206590();
 int func_00206950();
 int func_002F7D90();
-int func_00322C70();
-int func_00322E80();
-int func_00323040();
 int func_0038A010();
 
 /* 0x001FDC50, 0x138 bytes. */
@@ -303,7 +300,7 @@ int func_003223E0(void)
                                           *(u32 *)(iVar2 + 0x18), uVar5, (u32 *)PS2_PTR(uVar6));
                 uVar6 = PS2_ADDR(func_002F7B10());
                 func_00322B00(uVar5, (int *)PS2_PTR(uVar6));
-                func_00322C70(uVar7, 0x19F, g_0045D6A4);
+                func_00322C70(uVar7, 0x19F, (u32 *)PS2_PTR(g_0045D6A4));
                 func_00323040(uVar7);
                 func_003223A0((int *)(uVar3));
                 return 5;
@@ -320,7 +317,7 @@ int func_003223E0(void)
             }
             lVar4 = func_002FB2A0(uVar7);
             if (lVar4 == 0) {
-                func_00322E80(uVar7, 0x19F, g_0045D6A8);
+                func_00322E80(uVar7, 0x19F, (u32 *)PS2_PTR(g_0045D6A8));
                 func_003223A0((int *)(uVar3));
                 return 5;
             }

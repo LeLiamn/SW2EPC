@@ -624,6 +624,88 @@ void func_00322780(int *p)
     func_002F7C40((unsigned int *)(p + 0x2C), 0x173);
 }
 
+/* 0x00322E80, 0x1C4 bytes. In scenario mode 3, each province of force `f` holding fewer than 6
+ * officers has a 1 in 2 chance (0x0030CB50(0x32)) to take on the first free officer of `list`
+ * (n), like 0x00322C70. */
+void func_00322E80(int f, int n, u32 *list)
+{
+    int p;
+
+    if (func_00327CC0() != 3)
+        return;
+    for (p = 0; p < func_0030AB90(); p++) {
+        int have = func_0030C660(p), many, k, found = 0, how = 0;
+        u32 o = 0;
+
+        if (f != func_0030AFF0(p) || have >= 6 || func_0030CB50(0x32) == 0)
+            continue;
+        many = have - func_0030C6A0(p) > 2;
+        for (k = 0; k < n; k++) {
+            o = list[k];
+            if (func_002F3BB0(o) == 2 && func_0030C250(func_002F5CC0(o)) == 0 && func_002F3DC0(o) == 0
+                && (many || func_002F3F20(o) == 0)) {
+                found = 1;
+                how = func_002F3F20(o) != 0 || many ? 2 : 1;
+                break;
+            }
+        }
+        if (found)
+            func_002F7300(o, f, p, how);
+    }
+}
+
+/* 0x00323040, 0x104 bytes. In scenario modes 0 and 2, 1 in 30 times force `f` gains 20 in one
+ * of its values or all three (0x002F9410: kinds 0, 1, 2 by a draw of 4). */
+void func_00323040(int f)
+{
+    int m = func_00327CC0(), bits;
+
+    if ((m != 0 && func_00327CC0() != 2) || func_0030CB50(0x1E) == 0)
+        return;
+    switch (func_0030CB00(4)) {
+    case 3: bits = 7; break;
+    case 2: bits = 4; break;
+    case 1: bits = 2; break;
+    default: bits = 1; break;
+    }
+    if (bits & 1)
+        func_002F9410(f, 0, 0x14);
+    if (bits & 2)
+        func_002F9410(f, 1, 0x14);
+    if (bits & 4)
+        func_002F9410(f, 2, 0x14);
+}
+
+/* 0x00322C70, 0x204 bytes. Officers join force `f`: for each of its provinces with fewer than 5
+ * officers (0x0030C660), 1 in 5 times the first free officer of `list` (n) of rank 2 whose
+ * province is not taken (0x0030C250) and who is free (0x002F3DC0), unless they refuse
+ * (0x002F3F20) while the province has 3 or more (0x0030C6A0), joins (0x002F7300: 1 when they do
+ * not refuse and the province has room for 3 more, else 2). */
+void func_00322C70(int f, int n, u32 *list)
+{
+    int p;
+
+    for (p = 0; p < func_0030AB90(); p++) {
+        int have = func_0030C660(p), small, k, found = 0, how = 0;
+        u32 o = 0;
+
+        if (f != func_0030AFF0(p) || have >= 5 || func_0030CB50(0x14) == 0)
+            continue;
+        small = func_0030C6A0(p);
+        for (k = 0; k < n; k++) {
+            o = list[k];
+            if (func_002F3BB0(o) == 2 && func_0030C250(func_002F5CC0(o)) == 0 && func_002F3DC0(o) == 0
+                && (func_002F3F20(o) == 0 || small < 3)) {
+                found = 1;
+                how = func_002F3F20(o) == 0 && have - small < 3 ? 1 : 2;
+                break;
+            }
+        }
+        if (found)
+            func_002F7300(o, f, p, how);
+    }
+}
+
 /* 0x00322850, 0x9C bytes. */
 void func_00322850(int *p)
 {
@@ -1388,7 +1470,7 @@ void func_00325E80(int o)
     int a = PS2_ADDR(func_00372660(func_00327CC0()));
     int b = PS2_ADDR(func_0030CB80(func_00327C80()));
 
-    func_001204B0(buf, PS2_PTR_PC(fmt), a, b, PS2_ADDR(func_002F2A30(o)));
+    func_001204B0(buf, PS2_PTR_PC(fmt), PS2_PTR_PC(a), PS2_PTR_PC(b), func_002F2A30(o));
     func_00374EE0(PS2_ADDR((u8 *)buf));
 }
 

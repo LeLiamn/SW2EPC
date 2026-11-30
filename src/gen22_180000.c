@@ -861,7 +861,6 @@ int func_00380E80();
 int func_0038A010();
 int func_0039D930();
 int func_0039DB70();
-int func_003A64A0();
 int func_003BCAE0();
 int func_003D96A0();
 int func_003DDFB0();
@@ -1080,7 +1079,6 @@ void func_002D5CE0(int param_1, int param_2, int param_3, int param_4, int param
 void func_002D81D0(u8 *param_1);
 void func_002D8DA0(u8 *param_1);
 int func_002DA090(void);
-void func_002DA2D0(int param_1);
 int func_002DC510(u8 *param_1, u32 *param_2);
 void func_002DC5C0(u8 *param_1);
 int func_002DCD80(int param_1, u32 *param_2);
@@ -1106,7 +1104,6 @@ void func_0036C9A0(void);
 void func_0036E740(int param_1);
 void func_003764B0(void);
 void func_003765C0(void);
-void func_0037DAD0(int param_1);
 void func_0037DDD0(int param_1, int param_2, int param_3, int param_4);
 void func_0037EB60(int param_1, int param_2, int param_3, int param_4);
 void func_0037ED80(int param_1, int param_2, int param_3, int param_4, int *param_5, int *param_6, int param_7);
@@ -1125,13 +1122,10 @@ int func_0039A160(void);
 int func_0039A3B0(void);
 int func_0039A630(void);
 int func_0039D4A0(void);
-void func_0039D950(int param_1);
-void func_0039D990(int param_1);
 void func_0039D9D0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10, int param_11, int param_12, int param_13, int param_14);
 void func_0039E380(void);
 int func_0039E500(void);
 void func_0039EFB0(int param_1);
-void func_003A63D0(int param_1);
 void func_003AEF30(int param_1);
 void func_003B34A0(int param_1);
 void func_003B4180(int param_1, int param_2, int param_3, int param_4, int *param_5, u16 *param_6, u8 *param_7, int param_8);
@@ -1159,7 +1153,6 @@ void func_003EDD00(void);
 void func_003EEAE0(void);
 void func_003EF930(int param_1);
 void func_003F0CE0(int param_1, int param_2, u8 *param_3, int param_4, int param_5, int param_6, int param_7);
-int func_003F1B50(int param_1);
 
 /* MISSING ['0x574e70', '0x574e78', '0x574e7c', '0x5754a0', '0x5754a8', '0x5754ac'] */
 

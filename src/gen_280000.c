@@ -2316,6 +2316,13 @@ void func_002DB640(void)
     g_0045D5FC = 4;
 }
 
+/* 0x002DB550, 0x20 bytes. Ends the save screen (0x002D8160); 0. */
+int func_002DB550(void)
+{
+    func_002D8160();
+    return 0;
+}
+
 /* 0x002DB750, 0xB0 bytes. */
 int func_002DB750(void)
 {

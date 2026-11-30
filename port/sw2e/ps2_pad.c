@@ -106,8 +106,9 @@ static unsigned short button_bits(const char *s, size_t n)
 }
 
 /* --opt sw2e.input_on=RULE;RULE... (debugging): RULE = ADDR=VALUE[&ADDR=VALUE...]:BUTTONS,...
- * with hex PS2 addresses of 32-bit game words and decimal values. While a rule's words all hold
- * their values, its buttons are pressed in turn (each for sw2e.input_hold frames, then released
+ * with hex PS2 addresses of 32-bit game words (ADDR.b: a byte) and decimal values. While a rule's words all hold
+ * * their values, its buttons are pressed in turn (each for sw2e.input_on_hold frames, default
+ * sw2e.input_hold, then released
  * as long), instead of the frame-timed script. The first matching rule wins. */
 static int conditional(unsigned short *held)
 {
@@ -120,7 +121,7 @@ static int conditional(unsigned short *held)
     if (!read) {
         read = 1;
         rules = P->option_string("sw2e.input_on", "");
-        hold = (int)P->option_number("sw2e.input_hold", 6);
+        hold = (int)P->option_number("sw2e.input_on_hold", P->option_number("sw2e.input_hold", 6));
         if (hold < 1)
             hold = 1;
     }
@@ -141,10 +142,16 @@ static int conditional(unsigned short *held)
                 char *e;
                 unsigned long a = strtoul(c, &e, 16);
                 long v = 0;
+                int byte = 0;
 
+                if (e[0] == '.' && e[1] == 'b') {          /* ADDR.b: an unsigned byte */
+                    byte = 1;
+                    e += 2;
+                }
                 if (*e == '=')
                     v = strtol(e + 1, &e, 10);
-                if (a + 4 > 0x02000000ul || *(const int *)(sw2e_ram + a) != (int)v)
+                if (a + 4 > 0x02000000ul
+                    || (byte ? (long)sw2e_ram[a] : (long)*(const int *)(sw2e_ram + a)) != v)
                     match = 0;
                 c = *e == '&' ? e + 1 : colon;
             }
