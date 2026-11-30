@@ -203,8 +203,6 @@ int func_002F6D10();
 int func_002F6D80();
 int func_002F6E70();
 int func_002F6F60();
-void *func_0030D7D0();
-int func_0032F420();
 int func_0039A630();
 int func_003A64A0();
 int func_003F0CE0();

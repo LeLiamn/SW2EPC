@@ -2,16 +2,16 @@
   "unit": "bytes",
   "code": {
     "total": 3166376,
-    "matching": 215408,
-    "non_matching": 1960620
+    "matching": 215424,
+    "non_matching": 1971304
   },
   "data": {
     "total": 2155890688,
     "done": 2155890688
   },
   "functions": {
-    "total": 10674,
-    "matching": 2699
+    "total": 10675,
+    "matching": 2700
   },
   "layout": "treemap",
   "areas": [
@@ -163,14 +163,14 @@
         },
         {
           "name": "StateEdit.c",
-          "description": "Estimated range 0x36DE68-0x382E28; 341 function(s) decompiled",
+          "description": "Estimated range 0x36DE68-0x382E28; 343 function(s) decompiled",
           "code": {
             "total": 85952,
             "matching": 7232,
-            "non_matching": 63612
+            "non_matching": 66876
           },
           "decompiled_functions": {
-            "count": 341,
+            "count": 343,
             "matching": 112
           }
         },
@@ -285,14 +285,14 @@
         },
         {
           "name": "emp_ending.c",
-          "description": "Estimated range 0x3B4C30-0x3B9068; 70 function(s) decompiled",
+          "description": "Estimated range 0x3B4C30-0x3B9068; 71 function(s) decompiled",
           "code": {
             "total": 17464,
             "matching": 2000,
-            "non_matching": 13200
+            "non_matching": 13312
           },
           "decompiled_functions": {
-            "count": 70,
+            "count": 71,
             "matching": 23
           }
         },
@@ -350,15 +350,15 @@
         },
         {
           "name": "emp_free_setup.c",
-          "description": "Estimated range 0x382E28-0x38FE30; 148 function(s) decompiled",
+          "description": "Estimated range 0x382E28-0x38FE30; 168 function(s) decompiled",
           "code": {
             "total": 53256,
-            "matching": 2816,
-            "non_matching": 41220
+            "matching": 2832,
+            "non_matching": 42628
           },
           "decompiled_functions": {
-            "count": 148,
-            "matching": 38
+            "count": 168,
+            "matching": 39
           }
         },
         {
@@ -441,14 +441,14 @@
         },
         {
           "name": "emp_zuroku_graph.c",
-          "description": "Estimated range 0x3958A8-0x39DD30; 114 function(s) decompiled",
+          "description": "Estimated range 0x3958A8-0x39DD30; 120 function(s) decompiled",
           "code": {
             "total": 33928,
             "matching": 2080,
-            "non_matching": 23616
+            "non_matching": 29516
           },
           "decompiled_functions": {
-            "count": 114,
+            "count": 120,
             "matching": 32
           }
         },

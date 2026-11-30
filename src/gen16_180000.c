@@ -52,8 +52,6 @@ extern int g_0045D810;   /* (small data) */
 int func_001204B0();
 void *func_0014F810();
 int func_002F00F0();
-int func_0038D140();
-int func_003B56E0();
 
 /* 0x002445A0, 0x518 bytes. */
 void func_002445A0(u8 *param_1, u8 *param_2)

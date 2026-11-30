@@ -164,7 +164,6 @@ extern u32 g_00500484, g_00500488;       /* its header and its index (offset, si
 int func_00116E20(u8 *data, int entry, int *entries, int timed, int (*stop)(void),
                   void (*on_frame)(int frame), int no_audio);
 void func_0017CCE0(void);
-void func_0017D6C0(int frame);
 int func_001265F0(int a, int b);
 
 /* 0x0017D590, 0xCC bytes. The movie's packet header: a DMA "cnt" tag of 7 quadwords, then six A+D
@@ -213,7 +212,6 @@ u32 *func_0017D660(u32 *p)
 
 extern ps2ptr g_0045D1E4;                /* (small data) the VIF1 DMA channel */
 extern u32 g_00560810;                   /* the packet buffer's use (gs_packet.c) */
-void func_001E9850(int frame);
 void func_0011B380(u8 *chan, void *data);  /* sceDmaSend */
 void func_00128060(int a);               /* FlushCache */
 

@@ -25,8 +25,6 @@ extern u8 g_0056CCA4[0x24];
 
 int func_001204B0();
 int func_002F7D90();
-void *func_0030D7D0();
-void *func_0030D7E0();
 
 /* 0x00386900, 0xDBC bytes. */
 void func_00386900(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7)

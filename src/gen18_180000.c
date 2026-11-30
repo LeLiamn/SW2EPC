@@ -65,9 +65,7 @@ int func_0022A1F0();
 int func_00254470();
 int func_00254880();
 int func_002DCFA0();
-int func_002ED160();
 int func_002EE5E0();
-void *func_0030D7D0();
 int func_0037EB40();
 int func_00381CA0();
 

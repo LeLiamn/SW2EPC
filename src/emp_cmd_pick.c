@@ -13,6 +13,7 @@
 #define SW2E_FILE_EMP_CMD_PICK_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+int func_001204B0();
 
 int func_002F7D90(int k, int (*keep)(), int a, int b, int sort, int unused);   /* (emp_officer.c) */
 

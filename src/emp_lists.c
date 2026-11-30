@@ -1185,6 +1185,61 @@ void func_00397F40(void)
     }
 }
 
+/* The arrangement slot `c` stands for (commands 1-3 / 4-6: the chosen province's two lists,
+ * 8-10 / 0xB-0xD: the other province's, 0xE-0x13: the free officers): its officer, -1 if none. */
+static int ar_slot_officer(int c)
+{
+    int a = AR32(0), b = AR32(4);
+
+    if (c >= 1 && c <= 3) {
+        if (AR_PROV(a))
+            return AR_SLOT(a, 0x78, c - 1);
+    } else if (c >= 8 && c <= 10) {
+        if (AR_PROV(b))
+            return AR_SLOT(b, 0x78, c - 8);
+    } else if (c >= 4 && c <= 6) {
+        if (AR_PROV(a))
+            return AR_SLOT(a, 0x10E, c - 4);
+    } else if (c >= 0xB && c <= 0xD) {
+        if (AR_PROV(b))
+            return AR_SLOT(b, 0x10E, c - 0xB);
+    } else if (c > 0xD && c < 0x14) {
+        return AR16(0x1A4 + (c - 0xE) * 2);
+    }
+    return -1;
+}
+
+/* 0x0039A160, 0x248 bytes. The officer of the picked command's slot (+0x14). */
+int func_0039A160(void)
+{
+    return ar_slot_officer(AR32(0x14));
+}
+
+/* 0x0039A3B0, 0x188 bytes. The province of the picked command's slot: the chosen or the other
+ * province (when valid), -1 for the free officers, -2 for none. */
+int func_0039A3B0(void)
+{
+    int c = AR32(0x14), a = AR32(0), b = AR32(4);
+
+    if (c >= 1 && c <= 3)
+        return AR_PROV(a) ? a : -2;
+    if (c >= 8 && c <= 10)
+        return AR_PROV(b) ? b : -2;
+    if (c >= 4 && c <= 6)
+        return AR_PROV(a) ? a : -2;
+    if (c >= 0xB && c <= 0xD)
+        return AR_PROV(b) ? b : -2;
+    if (c > 0xD && c < 0x14)
+        return -1;
+    return -2;
+}
+
+/* 0x0039A630, 0x248 bytes. The officer of the current step's slot (+0x8). */
+int func_0039A630(void)
+{
+    return ar_slot_officer(AR32(8));
+}
+
 /* 0x003986E0, 0x38C bytes. Starts the officer arrangement for province `a` (and `b`): the
  * provinces' officers by lists 0x002F80C0 and 0x002F8110 (three each; officers in `l` (n) are
  * sent away instead: 0x002F3CF0 4, province 0x19), the player's count (+0x18), the free

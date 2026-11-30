@@ -52,10 +52,6 @@ int func_00322C70();
 int func_00322E80();
 int func_00323040();
 int func_0038A010();
-int func_0038A330();
-int func_0038A3D0();
-void func_00325710(void);
-void func_00326850(void);
 
 /* 0x001FDC50, 0x138 bytes. */
 int func_001FDC50(u8 *param_1)

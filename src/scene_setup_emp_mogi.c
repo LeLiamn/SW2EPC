@@ -91,8 +91,6 @@ extern const char g_00459A40[];            /* "StateSetupEmpMogi.c" (__FILE__ fo
 void func_002787E0(void);
 void func_0038F560(void);
 void func_0038D330(void);
-void func_0038ED70(void);
-void func_0038E000(void);
 void func_0038FDD0(void);
 void func_0038ED90(void);
 void func_0038E020(void);

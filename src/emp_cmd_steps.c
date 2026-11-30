@@ -540,7 +540,8 @@ void func_0038B3A0(u8 *m)
     (void)m;
 }
 
-void func_00381390(float t, int c, int v, int x, int y, int w, int *out);
+
+void func_00381390(float t, int c, int o, int x, int y, int delta, int *rec);
 
 /* 0x0038B3B0, 0x1B0 bytes. Draws a command's gold change (0x00381390, window 4) moving over 30
  * frames in step 1 (shown whole in step 2, with sound 7 once). */
@@ -1050,7 +1051,6 @@ void func_0038AB80(u8 *m)
 /* Rising value drawers and the gallery lists (0x0038BB50, 0x0038BCA0, 0x0038C0F0, 0x0038DE60). */
 
 void func_0037ED80(int a, int x, int y, int f, int *v, int b, int c);
-u8 *func_0038DC40(void);
 
 /* 0x0038BB50, 0x148 bytes. Draws an officer value rising by the command's gain over 10 frames. */
 void func_0038BB50(u8 *m)
@@ -1106,7 +1106,7 @@ void func_0038C0F0(u8 *m)
  * custom ones), and the seen generic ones. */
 void func_0038DE60(void)
 {
-    u8 *q = func_0038DC40();
+    u8 *q = (u8 *)PS2_PTR(func_0038DC40());
     int *n1 = (int *)(q + 0x4E68), *n2 = (int *)(q + 0x54EC);
     u32 o;
 
@@ -1455,4 +1455,149 @@ void func_0038C910(void)
             func_0030CC20(0xE);
         break;
     }
+}
+
+/* ---- More command steps (table 0x00417670) ---- */
+
+/* 0x00389150, 0x78 bytes. A command step: window 1 opens at (0x40, 0x50) in step 0, closes in
+ * step 2. */
+int func_00389150(u8 *m)
+{
+    int b[5];
+
+    if (STEP(m) == 2) {
+        func_003DB480(1, 2);
+    } else if (STEP(m) == 0) {
+        b[0] = 0x40;
+        b[1] = 0x50;
+        b[2] = b[3] = b[4] = 0;
+        func_003DB220(1, b);
+        func_003DB460(1, 2);
+    }
+    return 0;
+}
+
+/* 0x003892C0, 0xFC bytes. A command step: in step 0 (for the player's force) notice 0x30 about
+ * the entry's officer (0x0032E960); step 1 clears the answered notice and opens window 3 at
+ * (0xA0, 0x60); step 2 closes it. */
+int func_003892C0(u8 *m)
+{
+    int o = E32(m, 0x80), b[5];
+
+    if (STEP(m) == 2) {
+        func_003DB480(3, 2);
+    } else if (STEP(m) == 1) {
+        if (func_0030E1F0() == 2)
+            func_0030E100();
+        b[0] = 0xA0;
+        b[1] = 0x60;
+        b[2] = b[3] = b[4] = 0;
+        func_003DB220(3, b);
+        func_003DB460(3, 2);
+    } else if (STEP(m) == 0 && func_002FB2A0(*(int *)(m + 4)) != 0) {
+        func_0032E960(o);
+        func_0030E140(0x30, func_002F8F20(o), -1, -1);
+    }
+    return 0;
+}
+
+/* 0x003893C0, 0xCC bytes. A command step: in step 0 notice 0x31 (+0x84 unset), 0x20 (+0x88
+ * unset) or 0x21 about the entry's officer's force; step 1 clears the answered notice. */
+int func_003893C0(u8 *m)
+{
+    int *e = (int *)(ENTRY(m) + 0x80);
+
+    if (STEP(m) == 1) {
+        if (func_0030E1F0() == 2)
+            func_0030E100();
+    } else if (STEP(m) == 0) {
+        int k = e[1] == 0 ? 0x31 : e[2] == 0 ? 0x20 : 0x21;
+
+        func_0030E140(k, func_002F8F20(e[0]), -1, -1);
+    }
+    return 0;
+}
+
+/* 0x003899E0, 0x70 bytes. A command step: window 9 opens at (0x93, 0x48) in step 0, closes in
+ * step 2. */
+int func_003899E0(u8 *m)
+{
+    int b[5];
+
+    if (STEP(m) == 2) {
+        func_003DB480(9, 2);
+    } else if (STEP(m) == 0) {
+        b[0] = 0x93;
+        b[1] = 0x48;
+        b[2] = b[3] = b[4] = 0;
+        func_003DB220(9, b);
+        func_003DB460(9, 2);
+    }
+    return 0;
+}
+
+/* 0x0038A3D0, 0x9C bytes. Whether the current command's step is one past the end of its
+ * report part (entry +0xB8). */
+int func_0038A3D0(u8 *m)
+{
+    int k = cmd_report(*(int *)(m + 8));
+
+    return STEP(m) == func_00389D60(k, E32(m, 0xB8)) + func_00389AC0(k) + 1;
+}
+
+/* 0x0038AB70, 0x8 bytes, matching. A command step with nothing to do. */
+int func_0038AB70(u8 *m)
+{
+    (void)m;
+    return 0;
+}
+
+/* 0x00381390, 0x648 bytes. Draws officer `o`'s card (0x00380A40) while a command changes it, at
+ * step `t` (0-1) of the change: its soldiers rec[0] + delta x t (at most 99999, as text and
+ * gauge), the special mark (officers 400-0x19E or 0x003A0040), and its four values: once the
+ * change is over and its level changed (rec[9] / rec[10]) the new values blink against the old
+ * ones (rec[5]-rec[8] / 0x002F39F0, 0x002F4C40, 0x002F4DD0, 0x002F4F60; the level-up marks), else
+ * the old ones (rec[1]-rec[4]); the skill mark for the first 0x1C officers from level 10. */
+void func_00381390(float t, int c, int o, int x, int y, int delta, int *rec)
+{
+    char buf[16];
+    int old = rec[0], v = old + (int)((float)delta * t), plain = 1;
+
+    if (v < 0)
+        v = 0;
+    if (v > 99999)
+        v = 99999;
+    func_001204B0(buf, (char *)PS2_PTR(0x00459578), v);
+    func_00380A40(c, o, x, y, 0, t < 1.0f ? rec[9] - rec[10] : 0, 1);
+    func_002C4F40(14.0f, buf, x + 0x54, y + 0x61, 1, 0, 6);
+    func_001A85D0((float)old / 99999.0f, (float)v / 99999.0f, 1.0f, x + 0x54, y + 0x70, 0, 5, 0xC, 0x5C, 1);
+    if ((o >= 400 && o < 0x19F) || func_003A0040(o) != 0)
+        func_003B5930(x + 0x3C, y + 0x3C, 0, 1);
+    if (!(t < 1.0f) && rec[9] != rec[10]) {
+        int n;
+        u8 a;
+
+        plain = 0;
+        func_001ABE40((u8 *)PS2_PTR(c), 0x121, x + 100, y + 0x3C, 0, -1, -1, 0x80, 1, 0);
+        if (o < 0x1C && rec[9] < 10 && rec[10] >= 10) {
+            func_003B56E0(1, 0, x + 0x6A, y + 0xC8, 0, 1);
+            func_001ABE40((u8 *)PS2_PTR(c), 0x170, x + 0x84, y + 0xC0, 0, -1, -1, 0x80, 1, 0);
+        }
+        n = ++rec[0xB];
+        if (n % 60 >= 0x1F)
+            n = 60 - n;
+        a = (u8)((n << 7) / 30);
+        func_001A8EB0((float)func_002F39F0(o) / 350.0f, (float)rec[5] / 350.0f, 0.0f, 1.0f, x + 0x54, y + 0x84, 0, 6, 0xD, 0, 0x5C, 1, a, a);
+        func_001A8EB0((float)func_002F4C40(o) / 350.0f, (float)rec[6] / 350.0f, 0.0f, 1.0f, x + 0x54, y + 0x96, 0, 7, 0xE, 0, 0x5C, 1, a, a);
+        func_001A8EB0((float)func_002F4DD0(o) / 250.0f, (float)rec[7] / 250.0f, 0.0f, 1.0f, x + 0x54, y + 0xA8, 0, 8, 0xF, 0, 0x5C, 1, a, a);
+        func_001A8EB0((float)func_002F4F60(o) / 250.0f, (float)rec[8] / 250.0f, 0.0f, 1.0f, x + 0x54, y + 0xBA, 0, 9, 0x10, 0, 0x5C, 1, a, a);
+    }
+    if (plain) {
+        func_001A85D0((float)rec[1] / 350.0f, 0.0f, 1.0f, x + 0x54, y + 0x84, 0, 6, 0, 0x5C, 1);
+        func_001A85D0((float)rec[2] / 350.0f, 0.0f, 1.0f, x + 0x54, y + 0x96, 0, 7, 0, 0x5C, 1);
+        func_001A85D0((float)rec[3] / 250.0f, 0.0f, 1.0f, x + 0x54, y + 0xA8, 0, 8, 0, 0x5C, 1);
+        func_001A85D0((float)rec[4] / 250.0f, 0.0f, 1.0f, x + 0x54, y + 0xBA, 0, 9, 0, 0x5C, 1);
+    }
+    if (o < 0x1C && rec[9] >= 10)
+        func_003B56E0(1, func_00328B00(o) == 1, x + 0x6A, y + 0xC8, 0, 1);
 }

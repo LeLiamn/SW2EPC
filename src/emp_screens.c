@@ -453,6 +453,13 @@ void func_003B5620(int x, int y, int a, int p3)
     func_001ABE40(TEX, 0x27, x, y, a, 0x30, 0x10, 0x80, p3, 0);
 }
 
+/* 0x003B56E0, 0x68 bytes. Draws icon `k` (row of 0x18 x 0x14 pictures) of the screen textures,
+ * lit (0x2B) or not (0x2A). */
+void func_003B56E0(int k, int lit, int x, int y, int z, int layer)
+{
+    func_001ABEA0(g_0045D7FC, lit != 0 ? 0x2B : 0x2A, x, y, z, 0x18, 0x14, 0, k * 20, 0x18, 0x14, 0x80, layer, 0);
+}
+
 /* 0x003B5750, 0x60 bytes, matching. */
 void func_003B5750(int k, int x, int y, int a, int p4)
 {
