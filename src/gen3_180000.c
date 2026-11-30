@@ -263,7 +263,7 @@ void func_00254210(void)
     func_00102EC0((u8 *)PS2_PTR(uVar2));
 }
 
-/* 0x00254310, 0x1C bytes. */
+/* 0x00254310, 0x1C bytes, matching. */
 void func_00254310(void)
 {
     func_00254210();

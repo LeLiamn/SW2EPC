@@ -2729,7 +2729,7 @@ void func_002CE030(int param_1, int param_2, int param_3, int param_4, int param
   return;
 }
 
-/* 0x002D8050, 0xC bytes. Sets the word at 0x00799A9C (+0x20 of the block at 0x00799A7C). */
+/* 0x002D8050, 0xC bytes, matching. Sets the word at 0x00799A9C (+0x20 of the block at 0x00799A7C). */
 void func_002D8050(int v)
 {
     *(int *)(g_00799A7C + 0x20) = v;
@@ -2883,7 +2883,7 @@ int func_002DAEE0(void)
     return done;
 }
 
-/* 0x002DA2C0, 0x8 bytes. Nothing (the save manager's draw step). */
+/* 0x002DA2C0, 0x8 bytes, matching. Nothing (the save manager's draw step). */
 void func_002DA2C0(void)
 {
 }

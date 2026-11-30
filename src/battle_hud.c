@@ -2136,7 +2136,7 @@ void func_002EBAA0(float distance, u8 *v, const void *direction, u32 frames)
     *(u32 *)(v + 0x40) = t;
 }
 
-/* 0x002EC0A0, 0x20 bytes. Builds the battle camera's matrices. */
+/* 0x002EC0A0, 0x20 bytes, matching. Builds the battle camera's matrices. */
 void func_002EC0A0(void)
 {
     func_0017AC50(g_007A1C30);

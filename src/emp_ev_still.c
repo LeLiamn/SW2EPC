@@ -300,6 +300,86 @@ u16 *func_0032B020(u16 *c)
     return c + 0x10;
 }
 
+/* 0x0032B0A0, 0x14 bytes, matching. Command: waits until time `c[1]`. */
+u16 *func_0032B0A0(u16 *c)
+{
+    EV.until = c[1];
+    return c + 0x10;
+}
+
+/* 0x0032B000, 0x8 bytes, matching. Command: does nothing. */
+u16 *func_0032B000(u16 *c)
+{
+    return c + 0x10;
+}
+
+/* 0x0032B010, 0x8 bytes, matching. Command: does nothing. */
+u16 *func_0032B010(u16 *c)
+{
+    return c + 0x10;
+}
+
+/* 0x0032B1C0, 0x30 bytes, matching. Command: speaker `c[1]` on the right (`c[2]`) or left, quietly. */
+u16 *func_0032B1C0(u16 *c)
+{
+    if (c[2] != 0)
+        EV.right = c[1];
+    else
+        EV.left = c[1];
+    return c + 0x10;
+}
+
+/* 0x0032B240, 0x30 bytes, matching. Command: no speaker on the right (`c[1]`) or left. */
+u16 *func_0032B240(u16 *c)
+{
+    if (c[1] != 0)
+        EV.right = 0x37F;
+    else
+        EV.left = 0x37F;
+    return c + 0x10;
+}
+
+/* 0x0032B520, 0x8 bytes, matching. Command: does nothing. */
+u16 *func_0032B520(u16 *c)
+{
+    return c + 0x10;
+}
+
+/* 0x0032B530, 0x8 bytes, matching. Command: does nothing. */
+u16 *func_0032B530(u16 *c)
+{
+    return c + 0x10;
+}
+
+/* 0x0032B540, 0x8 bytes, matching. Command: does nothing. */
+u16 *func_0032B540(u16 *c)
+{
+    return c + 0x10;
+}
+
+/* 0x0032B550, 0x8 bytes, matching. Command: does nothing. */
+u16 *func_0032B550(u16 *c)
+{
+    return c + 0x10;
+}
+
+/* 0x0032B560, 0x8 bytes, matching. Command: does nothing. */
+u16 *func_0032B560(u16 *c)
+{
+    return c + 0x10;
+}
+
+/* 0x0032B570, 0x38 bytes, matching. Command: speaker by special portrait (0x253 + `c[1]`) on the right
+ * (`c[2]`) or left, quietly. */
+u16 *func_0032B570(u16 *c)
+{
+    if (c[2] != 0)
+        EV.right = c[1] + 0x253;
+    else
+        EV.left = c[1] + 0x253;
+    return c + 0x10;
+}
+
 /* 0x0032B0C0, 0xAC bytes. Resets the script (to the event's start). */
 void func_0032B0C0(int arg)
 {

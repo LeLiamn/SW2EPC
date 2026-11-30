@@ -85,7 +85,7 @@ extern int g_0040E7D0[2][0x12], g_0040E8B0[2][0x12];  /* sprite sets B: x, y per
 #define P64(b, o) (*(u64 *)((b) + (o)))
 #define P32(b, o) (*(u32 *)((b) + (o)))
 
-/* 0x0022E020, 0x68 bytes. Uploads slot `k`'s texture file; its TEX0 into g_0074B250[k]. */
+/* 0x0022E020, 0x68 bytes, matching. Uploads slot `k`'s texture file; its TEX0 into g_0074B250[k]. */
 void func_0022E020(u32 k)
 {
     g_0074B250[k] = func_00107440((u8 *)PS2_PTR(g_0045D4B0[k]), g_0045CDC0[k],

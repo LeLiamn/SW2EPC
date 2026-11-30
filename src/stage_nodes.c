@@ -21,23 +21,23 @@ typedef unsigned int u32;
 
 void func_003BECE0(void);
 
-/* 0x001FF0C0, 0x8 bytes. Empty. */
+/* 0x001FF0C0, 0x8 bytes, matching. Empty. */
 void func_001FF0C0(void)
 {
 }
 
-/* 0x001FFF00, 0x8 bytes. Empty. */
+/* 0x001FFF00, 0x8 bytes, matching. Empty. */
 void func_001FFF00(void)
 {
 }
 
-/* 0x001FF140, 0x1C bytes. Entry k of the loaded node file. */
+/* 0x001FF140, 0x1C bytes, matching. Entry k of the loaded node file. */
 u8 *func_001FF140(u32 k)
 {
     return PS2_LOADP(u8 *, (u8 *)PS2_PTR(SP32(0x1C4)) + (k & 0xFFFF) * 4);
 }
 
-/* 0x001FF230, 0x24 bytes. The node after this one (0x10 or 0x20 bytes long, by flag bit 0). */
+/* 0x001FF230, 0x24 bytes, matching. The node after this one (0x10 or 0x20 bytes long, by flag bit 0). */
 u8 *func_001FF230(u8 *n)
 {
     if (*(u32 *)(n + 0xC) & 1)
@@ -393,7 +393,7 @@ u32 func_001F5A60(u8 *r, u8 *n, float *box, int grow)
 
 extern u8 g_00732670[0xEA0];
 
-/* 0x001FF0D0, 0x24 bytes. Clears the block at 0x732670 (0xEA0 bytes). */
+/* 0x001FF0D0, 0x24 bytes, matching. Clears the block at 0x732670 (0xEA0 bytes). */
 void func_001FF0D0(void)
 {
     func_00118850(g_00732670, 0xEA0);

@@ -1293,7 +1293,7 @@ void func_001C39A0(int param_1, int param_2)
 
 /* MISSING ['0x730560', '0x730564', '0x730568'] */
 
-/* 0x001D7420, 0x4C bytes. */
+/* 0x001D7420, 0x4C bytes, matching. */
 void func_001D7420(u8 *param_1)
 {
     int bVar1;
@@ -1312,7 +1312,7 @@ void func_001D7420(u8 *param_1)
 
 /* MISSING ['0x45d3e0'] */
 
-/* 0x001E3260, 0x4C bytes. */
+/* 0x001E3260, 0x4C bytes, matching. */
 void func_001E3260(u8 *param_1)
 {
     int bVar1;
@@ -1327,7 +1327,7 @@ void func_001E3260(u8 *param_1)
   return;
 }
 
-/* 0x001E32B0, 0x4C bytes. */
+/* 0x001E32B0, 0x4C bytes, matching. */
 void func_001E32B0(u8 *param_1)
 {
     int bVar1;

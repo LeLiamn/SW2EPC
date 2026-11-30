@@ -22,6 +22,7 @@
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
+float sqrtf(float x);
 
 /* A volume fade. */
 typedef struct {
@@ -572,4 +573,68 @@ void func_00115860(int paused)
 {
     if (paused != 0 && (func_0010C4D0(1) & 0x41) == 0x41)
         func_0010C478(1);
+}
+
+/* 0x001148D0, 0x244 bytes. A sound's voice values from its settings `s` (floats +0 volume,
+ * +4 pan -1..1, +8 pitch in octaves): the pitch (+0x20, when +0x28 says it changed: 0x1000
+ * for none, 0x800 / 0x2000 at an octave or more down / up, else 0x1000 scaled by the factors
+ * 0x004013C0 of each bit of the pitch x 4096), then the left / right volumes (+0xC / +0x10, of
+ * 16383) and the pitch (+0x14): from the 3D record `p` when given (+0x34 / +0x38 left / right
+ * gains, +0x3C its Doppler factor (0: silent) on the pitch, kept to 0x800..0x2000), else from
+ * the pan (gains +0x18 / +0x1C, square roots of (1 -/+ pan) / 2, when +0x24 says it changed). */
+void func_001148D0(float *s, u8 *p)
+{
+    int *w = (int *)s, pitch;
+    float l, r;
+
+    if (w[10] != 0) {
+        int x = (int)(4096.0f * s[2]);
+
+        if (x == 0) {
+            pitch = 0x1000;
+        } else if (x >= 0x1000) {
+            pitch = 0x2000;
+        } else if (x < -0xFFF) {
+            pitch = 0x800;
+        } else {
+            u32 b = x < 0 ? -x : x, i;
+            float f = 1.0f, *t = (float *)PS2_PTR(0x004013C0);
+
+            for (i = 0; i < 0xC; i++, b >>= 1) {
+                if ((b & 1) != 0)
+                    f = f * t[i];
+            }
+            pitch = x > 0 ? (int)(4096.0f * f) : (int)(4096.0f / f);
+        }
+        w[8] = pitch;
+        w[10] = 0;
+    }
+    pitch = w[8];
+    if (p != 0) {
+        float d = *(float *)(p + 0x3C);
+
+        if (d == 0.0f) {
+            l = 0.0f;
+            r = 0.0f;
+        } else {
+            pitch = (int)((float)pitch * d);
+            r = *(float *)(p + 0x38);
+            l = *(float *)(p + 0x34);
+            if (pitch < 0x800)
+                pitch = 0x800;
+            else if (pitch > 0x2000)
+                pitch = 0x2000;
+        }
+    } else {
+        if (w[9] != 0) {
+            s[6] = sqrtf(0.5f - s[1] / 2.0f);
+            s[7] = sqrtf(0.5f + s[1] / 2.0f);
+            w[9] = 0;
+        }
+        l = s[6];
+        r = s[7];
+    }
+    w[3] = (int)(16383.0f * l * s[0]);
+    w[4] = (int)(16383.0f * r * s[0]);
+    w[5] = pitch;
 }

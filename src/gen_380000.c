@@ -7518,7 +7518,7 @@ int func_0038D030(void)
     return 0x0045D7D0;
 }
 
-/* 0x00384A30, 0x24 bytes. func_00383D80 on the start-up state's block at +0x13C. */
+/* 0x00384A30, 0x24 bytes, matching. func_00383D80 on the start-up state's block at +0x13C. */
 void func_00384A30(void)
 {
     func_00383D80((u8 *)func_00365450() + 0x13C);
@@ -7590,7 +7590,7 @@ void func_00384A60(void)
     }
 }
 
-/* 0x0038FB10, 0x1C bytes. The officer-list state (func_00390940), as a PS2 address. */
+/* 0x0038FB10, 0x1C bytes, matching. The officer-list state (func_00390940), as a PS2 address. */
 int func_0038FB10(void)
 {
     return (int)PS2_ADDR(func_00390940());
@@ -7779,13 +7779,13 @@ int func_00384060(int s_addr, int p_addr, int mirror)
     return 1;
 }
 
-/* 0x003F13E0, 0x1C bytes. func_003F1400 for pad 1 (the help pages' step: 1 while shown). */
+/* 0x003F13E0, 0x1C bytes, matching. func_003F1400 for pad 1 (the help pages' step: 1 while shown). */
 int func_003F13E0(void)
 {
     return func_003F1400(0);
 }
 
-/* 0x003852A0, 0xFC bytes. Draws the start-up state's chosen entry: its frame picture (state +8)
+/* 0x003852A0, 0xFC bytes, matching. Draws the start-up state's chosen entry: its frame picture (state +8)
  * at the slide +0x100 and its 0xE0 x 0x28 cut of the entries' strip at the slide +0x60 (layer 1). */
 void func_003852A0(void)
 {
@@ -8010,7 +8010,7 @@ void func_00386520(int gold)
     }
 }
 
-/* 0x003A34C0, 0x1D0 bytes. Unlocks gallery entries from the events seen (func_00329540): 0x1A for
+/* 0x003A34C0, 0x1D0 bytes, matching. Unlocks gallery entries from the events seen (func_00329540): 0x1A for
  * events 0x7D-0x84, 0x1D for 0x173-0x176, 0x19 for 0x79-0x7C, 0x1C for 0x170, 0x171, 0x172 or
  * func_003A1510(9), 0x1B for 0x85, 0x86, 0x16E, 0x16F. */
 void func_003A34C0(void)

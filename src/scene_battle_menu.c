@@ -367,7 +367,7 @@ void func_00235560(void);
 void func_00235870(void);
 void func_00235990(void);
 
-/* 0x0022FF00, 0x8 bytes. Empty. */
+/* 0x0022FF00, 0x8 bytes, matching. Empty. */
 void func_0022FF00(void)
 {
 }

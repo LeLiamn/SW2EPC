@@ -842,25 +842,25 @@ void func_002C4250(int k, u8 *data, u8 v)
 
 extern int g_0045D5C0, g_0045D5C4, g_0045D5D8;   /* (small data) */
 
-/* 0x002BFCB0, 0xC bytes. Kind 15, before: whether g_0045D5D8 is set. */
+/* 0x002BFCB0, 0xC bytes, matching. Kind 15, before: whether g_0045D5D8 is set. */
 int func_002BFCB0(int k, u8 *data, int how)
 {
     return g_0045D5D8 != 0;
 }
 
-/* 0x002C2100, 0x8 bytes. Kind 18, event: keeps `v` (low byte of g_0045D5C4). */
+/* 0x002C2100, 0x8 bytes, matching. Kind 18, event: keeps `v` (low byte of g_0045D5C4). */
 void func_002C2100(int k, u8 *data, int v)
 {
     *(u8 *)&g_0045D5C4 = (u8)v;
 }
 
-/* 0x002C2120, 0x8 bytes. Kind 18, reset: the same. */
+/* 0x002C2120, 0x8 bytes, matching. Kind 18, reset: the same. */
 void func_002C2120(int k, u8 *data, u8 v)
 {
     *(u8 *)&g_0045D5C4 = v;
 }
 
-/* 0x002C2110, 0x8 bytes. Kind 18, state: the kept value. */
+/* 0x002C2110, 0x8 bytes, matching. Kind 18, state: the kept value. */
 int func_002C2110(int k, u8 *data)
 {
     return *(u8 *)&g_0045D5C4;
@@ -882,7 +882,7 @@ int func_002C1600(int k, u8 *data)
     return 0;
 }
 
-/* 0x002C25A0, 0xC bytes. Kind 20, before: clears g_0045D5C0. */
+/* 0x002C25A0, 0xC bytes, matching. Kind 20, before: clears g_0045D5C0. */
 int func_002C25A0(int k, u8 *data, int how)
 {
     g_0045D5C0 = 0;

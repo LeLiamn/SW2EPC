@@ -1500,7 +1500,7 @@ int func_00191830(int bank, int layer, u8 *c)
 
 /* ---- Routes between provinces (0x0018DA60) and the link tests of its last two neighbours ---- */
 
-/* 0x0022CC10, 0x10 bytes. Link 0: the same cell. */
+/* 0x0022CC10, 0x10 bytes, matching. Link 0: the same cell. */
 int func_0022CC10(u8 *map, u8 *out, u8 *in, int arg)
 {
     (void)map;
@@ -1948,7 +1948,7 @@ void func_0022B9B0(u8 *map, u8 *cell, u8 *next)
         map[0x56] |= 0x80;
 }
 
-/* 0x002D6B50, 0xC bytes. The current map's +0x68 value (a count). */
+/* 0x002D6B50, 0xC bytes, matching. The current map's +0x68 value (a count). */
 u32 func_002D6B50(void)
 {
     return *(u32 *)(g_0045D2F0 + 0x68);

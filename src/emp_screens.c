@@ -2180,24 +2180,24 @@ int func_003BFBC0(u8 *part, int i)
     return 1;
 }
 
-/* 0x0039F580, 0x8 bytes. Empty. */
+/* 0x0039F580, 0x8 bytes, matching. Empty. */
 void func_0039F580(void)
 {
 }
 
-/* 0x0039F940, 0xC bytes. Keeps a value for the next screen (0x007BAC2C). */
+/* 0x0039F940, 0xC bytes, matching. Keeps a value for the next screen (0x007BAC2C). */
 void func_0039F940(int v)
 {
     *(int *)PS2_PTR(0x007BAC2C) = v;
 }
 
-/* 0x0039F950, 0xC bytes. The same at 0x007BAC30. */
+/* 0x0039F950, 0xC bytes, matching. The same at 0x007BAC30. */
 void func_0039F950(int v)
 {
     *(int *)PS2_PTR(0x007BAC30) = v;
 }
 
-/* 0x0039F9E0, 0xC bytes. The same at 0x007BAC34. */
+/* 0x0039F9E0, 0xC bytes, matching. The same at 0x007BAC34. */
 void func_0039F9E0(int v)
 {
     *(int *)PS2_PTR(0x007BAC34) = v;
@@ -2210,7 +2210,7 @@ void func_0039F920(int a, int b)
     *(int *)PS2_PTR(0x007BAC28) = b;
 }
 
-/* 0x0039F330, 0x8 bytes. Empty. */
+/* 0x0039F330, 0x8 bytes, matching. Empty. */
 void func_0039F330(void)
 {
 }
@@ -2251,7 +2251,7 @@ void func_003B4A40(unsigned char *pack, int i, int x, int y, int z, int w, int h
     func_00105900(s, layer);
 }
 
-/* 0x003B4EC0, 0x90 bytes. A 0x58 x 0x20 value button (row k of picture 0xD, or 0xE when selected and
+/* 0x003B4EC0, 0x90 bytes, matching. A 0x58 x 0x20 value button (row k of picture 0xD, or 0xE when selected and
  * not dimmed) at (x, y, z) on `layer`; dimmed with `dim`. */
 void func_003B4EC0(int x, int y, int z, int layer, int k, int sel, int dim)
 {
@@ -2269,7 +2269,7 @@ void func_003B4EC0(int x, int y, int z, int layer, int k, int sel, int dim)
     func_003B4A40(TEX, i, x, y, z, 0x58, 0x20, 0, k * 0x20, 0x58, 0x20, 0x80, layer, bright, dim);
 }
 
-/* 0x003B5660, 0x7C bytes. A 0x50 x 0x1C arrow button at (x, y, z): picture 0x28 when `lit`, else
+/* 0x003B5660, 0x7C bytes, matching. A 0x50 x 0x1C arrow button at (x, y, z): picture 0x28 when `lit`, else
  * 0x29; the upper or lower half of it (`upper`). */
 void func_003B5660(int x, int y, int z, int alpha, int layer, int upper, int lit)
 {

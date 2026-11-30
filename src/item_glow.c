@@ -411,7 +411,7 @@ void func_0024D200(float v, int k)
     }
 }
 
-/* 0x0024D2D0, 0xA4 bytes. The gauge sound when actor `a`'s musou crosses a step (0x23B when it
+/* 0x0024D2D0, 0xA4 bytes, matching. The gauge sound when actor `a`'s musou crosses a step (0x23B when it
  * reaches the top, else 0x248). */
 void func_0024D2D0(short now, short before, short most, u8 *a)
 {

@@ -22,7 +22,7 @@ extern u32 g_7000015C;                   /* (scratchpad) the random seed */
 #define SOUND_REC(h) ((u8 *)PS2_PTR(0x007732B0) + (h) * 0x70)
 #define POINT_SOUNDS (*(int *)PS2_PTR(0x0077BEF0))   /* point channels in use */
 
-/* 0x00114470, 0x14 bytes (sound library). Sets a voice's distance curve: +0x20 near, +0x24
+/* 0x00114470, 0x14 bytes, matching (sound library). Sets a voice's distance curve: +0x20 near, +0x24
  * far, +0x40 / +0x44. */
 void func_00114470(u8 *v, float near, float far, float a, float b)
 {
@@ -135,7 +135,7 @@ static int music_id(int v)
     return g * 0x100 + t;
 }
 
-/* 0x002A6D20, 0x24 bytes. Plays sound `id` on channel `h` (below 0x107) once. */
+/* 0x002A6D20, 0x24 bytes, matching. Plays sound `id` on channel `h` (below 0x107) once. */
 void func_002A6D20(u32 h, int id)
 {
     if (h < 0x107)
@@ -441,4 +441,16 @@ void func_002A6290(void)
 {
     *(u32 *)(LISTENER_REC + 0xA0 + 0x90) = 0;
     *(u32 *)(LISTENER_REC + 0x90) = 0;
+}
+
+/* 0x002A59F0, 0x64 bytes. Plays sound `s` on 3D sound channel `k` (0x70-byte records from
+ * 0x007733F0; +0x50 in use) by 0x002A54F0; counts it (+0x54); whether it started. */
+int func_002A59F0(int k, int s)
+{
+    u8 *c = (u8 *)PS2_PTR(0x007733F0 + k * 0x70);
+
+    if (*(int *)(c + 0x50) == 0 || func_002A54F0(k, s) == 0)
+        return 0;
+    *(int *)(c + 0x54) += 1;
+    return 1;
 }

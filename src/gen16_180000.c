@@ -49,7 +49,6 @@ extern int g_0045D80C;   /* (small data) */
 extern int g_0045D810;   /* (small data) */
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) */
 
-void func_001148D0(float *, int);
 int func_001204B0();
 void *func_0014F810();
 int func_002F00F0();
@@ -202,7 +201,7 @@ void func_002A5130(void)
                 *(u32 *)(iVar6 + 0x34) = 0;
             }
             else {
-                func_001148D0((float *)(iVar6), iVar3 + 0x7733F0);
+                func_001148D0((float *)(iVar6), (u8 *)PS2_PTR(iVar3 + 0x7733F0));
                 iVar1 = *(int *)(iVar6 + 0x30) >> 8;
                 if ((iVar1 != *(u32 *)g_0074B82C) && (iVar1 != *(u32 *)(g_0074B82C + 0x4))) {
                     iVar5 = *(int *)(iVar6 + 0xC);

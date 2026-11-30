@@ -2508,7 +2508,7 @@ void func_00279010(float sx, float sy, int i, short *pos, int alpha, int layer, 
     func_001ABB90(sx, sy, (unsigned char *)PS2_PTR((*(u32 *)(g_0076F3AC + 0x0))), i, p, alpha, layer, centred);
 }
 
-/* 0x00279070, 0x64 bytes. The same with a second picture index `j` (func_001ABF20). */
+/* 0x00279070, 0x64 bytes, matching. The same with a second picture index `j` (func_001ABF20). */
 void func_00279070(float sx, float sy, int i, int j, short *pos, int alpha, int centred, int layer)
 {
     float p[4];

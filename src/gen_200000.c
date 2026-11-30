@@ -2809,7 +2809,7 @@ void func_00277B90(void)
     *(u16 *)(g_0076F588 + 0x8) = *(u16 *)(g_0043FCE8);
 }
 
-/* 0x002782C0, 0xC bytes. The title's step (+0 of 0x0076F3D4). */
+/* 0x002782C0, 0xC bytes, matching. The title's step (+0 of 0x0076F3D4). */
 u8 func_002782C0(void)
 {
     return *(u8 *)g_0076F3D4;

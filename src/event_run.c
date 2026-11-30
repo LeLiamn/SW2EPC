@@ -837,7 +837,7 @@ extern u32 g_0045D3D8[2];                /* (small data) per player: the spark s
  * PS2 memory at address 0; the PC skips. */
 #define NO_SPARKS() (g_0045D3D8[g_0045D3E0] == 0)
 
-/* 0x001E1900, 0x24 bytes. The number of event actors. */
+/* 0x001E1900, 0x24 bytes, matching. The number of event actors. */
 int func_001E1900(void)
 {
     return *(int *)(g_00730DE0[g_0045D3E0] + 0x34);
@@ -880,13 +880,13 @@ void func_001D76F0(u8 *c)
     func_00218710(col[0], col[1], col[2], col[3]);
 }
 
-/* 0x001D7760, 0x30 bytes. The player's 16 spark slots from the event heap. */
+/* 0x001D7760, 0x30 bytes, matching. The player's 16 spark slots from the event heap. */
 void func_001D7760(void)
 {
     g_0045D3D8[g_0045D3E0] = PS2_ADDR(func_0020EC50(0x300));
 }
 
-/* 0x001D7790, 0x1C bytes. Frees spark slot `s`. */
+/* 0x001D7790, 0x1C bytes, matching. Frees spark slot `s`. */
 void func_001D7790(u8 *s)
 {
     s[0x26] = 0;

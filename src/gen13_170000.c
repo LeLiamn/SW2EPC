@@ -253,7 +253,7 @@ int func_0017D8A0(int k)
     return k >= 0 && k <= 0x4E;
 }
 
-/* 0x0017DF10, 0x1C bytes. */
+/* 0x0017DF10, 0x1C bytes, matching. */
 void func_0017DF10(void)
 {
     func_0017DEA0(0xF);
@@ -265,13 +265,13 @@ int func_0017DD60(void)
     return func_00115430() != 0;
 }
 
-/* 0x0017DD80, 0x20 bytes. Whether the sound streams are still busy. */
+/* 0x0017DD80, 0x20 bytes, matching. Whether the sound streams are still busy. */
 int func_0017DD80(void)
 {
     return func_001154C0(0) != 0;
 }
 
-/* 0x0017DDA0, 0x34 bytes. Whether a sound stream is still busy. */
+/* 0x0017DDA0, 0x34 bytes, matching. Whether a sound stream is still busy. */
 int func_0017DDA0(void)
 {
     return func_0017DD80() != 0 || func_0017DD60() != 0;
@@ -348,13 +348,13 @@ int func_0017D8E0(int k)
 
 extern u32 g_00500464, g_00500474, g_00500478;   /* the music container: first sector, header, index */
 
-/* 0x0017DD50, 0x8 bytes. The playing music's mode (1: once). */
+/* 0x0017DD50, 0x8 bytes, matching. The playing music's mode (1: once). */
 u8 func_0017DD50(void)
 {
     return *(u8 *)&g_0045D2D4;
 }
 
-/* 0x0017DE60, 0xC bytes. Asks for music `k` in mode `m` once the current one is over. */
+/* 0x0017DE60, 0xC bytes, matching. Asks for music `k` in mode `m` once the current one is over. */
 void func_0017DE60(int k, int m)
 {
     *(u8 *)&g_0045D2D0 = (u8)k;
@@ -514,7 +514,7 @@ void func_0017E140(u32 *param_1)
     param_1[0x78B] = 0;
 }
 
-/* 0x0017DE50, 0x10 bytes. Resets the two bytes (0x69, 0). */
+/* 0x0017DE50, 0x10 bytes, matching. Resets the two bytes (0x69, 0). */
 void func_0017DE50(void)
 {
     *(u8 *)&g_0045D2D4 = 0;

@@ -116,7 +116,7 @@ void func_00382690(int x, int y, int a, int w, int h, int b, int k)
         func_001ABE40(t, func_00382620(k), x, y, a, w, h, 0x80, b, 0);
 }
 
-/* 0x00383D70, 0x8 bytes. Restarts a slide (time +0x24 = 0). */
+/* 0x00383D70, 0x8 bytes, matching. Restarts a slide (time +0x24 = 0). */
 void func_00383D70(u8 *p)
 {
     *(int *)(p + 0x24) = 0;
@@ -157,7 +157,7 @@ int func_00382620(int k)
     return i;
 }
 
-/* 0x00383880, 0x28 bytes. Picture 0xDB + i of `pack` (a mark), with its layer before its alpha. */
+/* 0x00383880, 0x28 bytes, matching. Picture 0xDB + i of `pack` (a mark), with its layer before its alpha. */
 void func_00383880(int pack, int i, int x, int y, int z, int w, int h, int layer, int alpha)
 {
     func_001ABE40((u8 *)PS2_PTR(pack), i + 0xDB, x, y, z, w, h, alpha, layer, 0);

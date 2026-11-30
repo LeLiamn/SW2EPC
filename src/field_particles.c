@@ -106,13 +106,13 @@ extern u8 *g_0073C480;
 extern u8 g_00730540[][0x10];            /* the views' ground points in that mode */
 extern u8 g_005B4BC0[][0x240];           /* the player views (+0x1C0 eye, +0x1D0 target) */
 
-/* 0x002E5C60, 0x1C bytes. The ground's height under `pos` (0x001F2B70). */
+/* 0x002E5C60, 0x1C bytes, matching. The ground's height under `pos` (0x001F2B70). */
 float func_002E5C60(float *pos)
 {
     return func_001F2B70((u8 *)pos);
 }
 
-/* 0x001D7740, 0x14 bytes. View `v`'s ground point in mode 0x100000. */
+/* 0x001D7740, 0x14 bytes, matching. View `v`'s ground point in mode 0x100000. */
 u8 *func_001D7740(int v)
 {
     return g_00730540[v];
@@ -235,13 +235,13 @@ extern u32 g_0073E030[2][11], g_0073E090[2][5];
 extern u32 g_0073DFA0[10], g_0073DFD0[10];
 extern u8 g_00574DE0[][0x630];           /* the players' battle units */
 
-/* 0x002E6A50, 8 bytes. */
+/* 0x002E6A50, 8 bytes, matching. */
 int func_002E6A50(void)
 {
     return g_0045CFBC;
 }
 
-/* 0x002E6A60, 8 bytes. */
+/* 0x002E6A60, 8 bytes, matching. */
 void func_002E6A60(int v)
 {
     g_0045CFBC = v;
@@ -774,7 +774,7 @@ void func_00247250(void)
 
 u32 func_001FF100(u32 id, int k);
 
-/* 0x002477B0, 0xA0 bytes. Draws the battle objects of the first active list: each object's
+/* 0x002477B0, 0xA0 bytes, matching. Draws the battle objects of the first active list: each object's
  * class (+0xC) draw function (+0xC), for bank 4 only those whose unit (+0x14, its +0x54 id)
  * has value 3 (0x001FF100 kind 4). */
 void func_002477B0(void)
@@ -790,7 +790,7 @@ void func_002477B0(void)
     }
 }
 
-/* 0x002E88F0, 0x90 bytes. Frees both players' particle field buffers. */
+/* 0x002E88F0, 0x90 bytes, matching. Frees both players' particle field buffers. */
 void func_002E88F0(void)
 {
     int p;

@@ -1202,14 +1202,14 @@ float func_0029DBC0(float target, float cur, float want, float k, float stiff, f
     return r;
 }
 
-/* 0x0029DD90, 0x48 bytes. `cur` follows `target` (spring 4, damping 0.25, rest 0; rate /
+/* 0x0029DD90, 0x48 bytes, matching. `cur` follows `target` (spring 4, damping 0.25, rest 0; rate /
  * dt). */
 float func_0029DD90(float cur, float prev, float target, float rate, float dt)
 {
     return func_0029DB50(target, cur, prev, rate / dt, 4.0f, 0.25f, 0.0f);
 }
 
-/* 0x0029DDE0, 0x48 bytes. The same for an angle. */
+/* 0x0029DDE0, 0x48 bytes, matching. The same for an angle. */
 float func_0029DDE0(float cur, float prev, float target, float rate, float dt)
 {
     return func_0029DBC0(target, cur, prev, rate / dt, 4.0f, 0.25f, 0.0f);

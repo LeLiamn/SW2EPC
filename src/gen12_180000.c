@@ -957,7 +957,7 @@ void func_003F0020(int param_1, int param_2, int param_3, int param_4, int param
     }
 }
 
-/* 0x002ED150, 0xC bytes. The word at 0x007A22BC (1 once func_002ED190 has set the screen up). */
+/* 0x002ED150, 0xC bytes, matching. The word at 0x007A22BC (1 once func_002ED190 has set the screen up). */
 int func_002ED150(void)
 {
     return *(int *)PS2_PTR(0x007A22BC);

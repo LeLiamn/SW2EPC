@@ -872,31 +872,31 @@ void func_001DD830(u32 *e)
 
 /* ---- Small event commands ---- */
 
-/* 0x001DA480, 0xC bytes. Event command: sets the scene's +0x51 flag. */
+/* 0x001DA480, 0xC bytes, matching. Event command: sets the scene's +0x51 flag. */
 void func_001DA480(u8 *e)
 {
     e[0x51] = 1;
 }
 
-/* 0x001DA7C0, 0x10 bytes. Event command: flag 2. */
+/* 0x001DA7C0, 0x10 bytes, matching. Event command: flag 2. */
 void func_001DA7C0(u32 *e)
 {
     *e |= 2;
 }
 
-/* 0x001DA7D0, 0x10 bytes. Event command: flag 4. */
+/* 0x001DA7D0, 0x10 bytes, matching. Event command: flag 4. */
 void func_001DA7D0(u32 *e)
 {
     *e |= 4;
 }
 
-/* 0x001DB1A0, 0x8 bytes. Event command: clears +0x20. */
+/* 0x001DB1A0, 0x8 bytes, matching. Event command: clears +0x20. */
 void func_001DB1A0(u8 *e)
 {
     *(u32 *)(e + 0x20) = 0;
 }
 
-/* 0x001DB2C0, 0x8 bytes. Event command: clears +0x24. */
+/* 0x001DB2C0, 0x8 bytes, matching. Event command: clears +0x24. */
 void func_001DB2C0(u8 *e)
 {
     *(u32 *)(e + 0x24) = 0;

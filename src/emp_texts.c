@@ -902,7 +902,7 @@ void func_00376370(u8 *p)
 #define MENU_W(i) (((int *)g_0045D7C0)[i])
 #define MENU_PACK ((u8 *)PS2_PTR(MENU_W(0)))
 
-/* 0x00375E00, 0x184 bytes. Draws the current menu box (layer 2): its frame picture (+8) at
+/* 0x00375E00, 0x184 bytes, matching. Draws the current menu box (layer 2): its frame picture (+8) at
  * (+0x3C, +0x40), the title (+0x24) inside, the title's mark (+0x14 at +0x1C / +0x20), the
  * caption (+0x28) after the title (func_00375D90: its width) and the help picture (+0x2C) at
  * (+0x4C, +0x50) lower. */

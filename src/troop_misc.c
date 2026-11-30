@@ -1259,7 +1259,7 @@ float func_001F2BB0(u8 *u)
     return a < b ? a : b;    /* min.s */
 }
 
-/* 0x0029DEF0, 0x30 bytes. The ground's height under `pos`: with the stage units' tops (`top`
+/* 0x0029DEF0, 0x30 bytes, matching. The ground's height under `pos`: with the stage units' tops (`top`
  * 1: 0x001F2B70, else 0x001F2BB0; each the lower of two heights). */
 float func_0029DEF0(float *pos, int top)
 {

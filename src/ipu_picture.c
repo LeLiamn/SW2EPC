@@ -165,7 +165,7 @@ void func_00143C90(void)
         ;
 }
 
-/* 0x00143CC0, 0x98 bytes. Shows picture `index` of a pack: the last frame's tiles are uploaded,
+/* 0x00143CC0, 0x98 bytes, matching. Shows picture `index` of a pack: the last frame's tiles are uploaded,
  * then the picture is queued for decoding. */
 void func_00143CC0(IpuPicture *p, int index)
 {

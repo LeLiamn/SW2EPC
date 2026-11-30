@@ -195,7 +195,6 @@ int func_0026CCD0();
 int func_0026FF00();
 int func_002705B0();
 int func_0029C8B0();
-int func_002A59F0();
 int func_002D07E0();
 void *func_002EE540();
 int func_002F6C20();
@@ -597,13 +596,13 @@ void func_001E1680(int param_1, int param_2)
     } while (iVar7 < 4);
 }
 
-/* 0x001E96D0, 0x8 bytes. Returns its argument (an empty step). */
+/* 0x001E96D0, 0x8 bytes, matching. Returns its argument (an empty step). */
 int func_001E96D0(int a)
 {
     return a;
 }
 
-/* 0x001E96E0, 0x8 bytes. The same. */
+/* 0x001E96E0, 0x8 bytes, matching. The same. */
 int func_001E96E0(int a)
 {
     return a;
@@ -2182,7 +2181,7 @@ void func_00278500(void)
     }
 }
 
-/* 0x002788F0, 0xD0 bytes. The title's background picture, once: the packed data (+0xC) is
+/* 0x002788F0, 0xD0 bytes, matching. The title's background picture, once: the packed data (+0xC) is
  * unpacked, a picture (IPU, 0x24 bytes) set up for GS buffer 0x1D00 from the header (+8), and the
  * title's state cleared. */
 void func_002788F0(void)
@@ -2445,7 +2444,7 @@ LAB_002a66a4:
             }
         }
         if ((int)param_2 >> 8 < 0xCB) {
-            uVar2 = func_002A59F0();
+            uVar2 = func_002A59F0(param_1, (int)param_2);
         }
         else {
             uVar2 = 0;
@@ -4479,7 +4478,7 @@ void func_00273E40(void)
         func_00105BE0(spr[i], 1);
 }
 
-/* 0x002A7840, 0x24 bytes. The two steps above in turn (0x002A5790, then 0x002A6470). */
+/* 0x002A7840, 0x24 bytes, matching. The two steps above in turn (0x002A5790, then 0x002A6470). */
 void func_002A7840(void)
 {
     func_002A5790();
@@ -4661,13 +4660,13 @@ void func_002754A0(void)
     func_00278FC0(ids[st[3]], (u16 *)pos, alpha, 1, 1);
 }
 
-/* 0x00276B20, 0xC bytes. The selected main menu entry. */
+/* 0x00276B20, 0xC bytes, matching. The selected main menu entry. */
 u8 func_00276B20(void)
 {
     return g_0076F3D4[3];
 }
 
-/* 0x002784F0, 0xC bytes. Clears the word at 0x0076F3D0. */
+/* 0x002784F0, 0xC bytes, matching. Clears the word at 0x0076F3D0. */
 void func_002784F0(void)
 {
     *(u32 *)(g_0076F3AC + 0x24) = 0;
