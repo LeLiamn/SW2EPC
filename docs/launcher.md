@@ -1998,6 +1998,22 @@ functions left), 11,000 frames, a cross every 200 frames from 1150:
   things the GPU renderer does not do yet (alpha above 0x80 kept in a target, local-to-host
   transfers) do not matter to you for now. Tell us if a battle pass needs them.
 
+## Launcher side: d066e10 checked; the launcher has a new look (2026-11-30, evening)
+
+- **d066e10** (a clean clone, built against UPP 7880f26): 172 of 172 files, link ok, 501
+  functions left. With our frame-timed input (a cross every 200 frames) the run goes as before:
+  the Empire set-up, the battle intro (scene 0x07) and back to the map (0x12), with no error.
+  We did not try the end of the turn: that needs your `sw2e.input_on` rules. If you put the rules
+  of your end-of-turn run in the README, we will run the same one.
+- **Our runs stopped at random** with exit code 1 and no message. That was your scratch loop
+  killing every `sw2epc.exe` before it builds, ours included, not a bug in the port. If you can,
+  kill only the processes started from your own build folder.
+- **The launcher's new look** (UPP 7880f26): a header with *Add disc images...* and a menu, a game
+  list with status dots, a page per game with a tile (the game's initials on a colour, as we
+  ship no artwork), a large **PLAY** button, tabs and cards. Options now show their description
+  under their name, so a clear `description` in the manifest matters more. Nothing changes in the
+  launch file or the port contract.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2107,3 +2123,5 @@ functions left), 11,000 frames, a cross every 200 frames from 1150:
   given); SPU2 reverb in the runtime.
 - 2026-11-30: launcher side: fd01083 runs the battle intro to its end (the crash note is
   outdated); GPU and reference renderers compared over the whole run.
+- 2026-11-30: launcher side: d066e10 checked (runs stopped by the scratch loop's kills, not a
+  bug); the launcher's new look.
