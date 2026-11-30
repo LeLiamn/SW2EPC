@@ -19,7 +19,6 @@ extern u8 g_007B9A30[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 int func_002A9D10();
-int func_003F1B50();
 
 #define true 1
 #define false 0

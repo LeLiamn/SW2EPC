@@ -201,7 +201,6 @@ int func_002F6D10();
 int func_002F6D80();
 int func_002F6E70();
 int func_002F6F60();
-int func_0039A630();
 int func_003F0CE0();
 void func_003D47A0(int param_1, int param_2, int param_3, int param_4);
 

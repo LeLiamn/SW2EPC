@@ -1019,9 +1019,6 @@ void func_00283600(int player, int cursor)
 
 extern u8 g_00440430[7], g_00440437[7], g_0044043E[7];   /* per level: a picture */
 extern struct { int x, y; } g_00410DE0[][4];             /* per kind: four icons */
-void func_0028B730(int a, u32 level, u32 n, int player);
-void func_0028B1D0(int a, u32 level, u32 n, int player);
-void func_0028AD00(int a, u32 level, u32 n, int player);
 void func_002D15C0(int x, int y, int a, int alpha, int b, int kind);
 
 /* 0x00283CC0, 0x2AC bytes. Page 6 (the bodyguards): by the officer's kind (func_0035DE00), a
@@ -1193,7 +1190,6 @@ void func_00284A10(u8 cursor)
     func_00281090(g_00410EF0, n & 0xFF, cursor, 0);
 }
 
-void func_0029A1C0(int x, int y, int a, int b, u32 *values, int n, u8 cursor, int *offered, int p8, int p9, int p10);
 void func_0029A8F0(int x, int y, int a, int b, u32 value, int refused);
 
 /* 0x00284A80, 0xDC bytes. Page 9's list: two values and whether each can be used. */
@@ -1207,7 +1203,7 @@ void func_00284A80(int x, int y, int a, int b, u8 cursor)
         values[i] = func_0036DD30(0, i);
         offered[i] = func_0036F290(0, i);
     }
-    func_0029A1C0(x, y, a, b, values, 2, cursor, offered, 0, 0, 1);
+    func_0029A1C0(x, y, a, b, (unsigned char *)(values), 2, cursor, PS2_ADDR(offered), 0, 0, 1);
 }
 
 /* 0x00284B60, 0xD4 bytes. Page 9's drawer: the list and the chosen value. */
@@ -1225,7 +1221,6 @@ void func_00284B60(int player, u8 *grid, u8 *page)
         func_0029A8F0(0x154, 0x68, 0, 0, value, func_0036F290(0, page[0]) == 0);
 }
 
-void func_0029ABA0(int x, int y, int a, int b, u32 *values, u8 n, u8 cursor, int *offered, int p8);
 void func_0029B1C0(int x, int y, int a, int b, u32 value, int c, int d, int e);
 
 /* 0x00284C40, 0xF8 bytes. Page 10's list: its entries' values and whether each can be used. */
@@ -1243,7 +1238,7 @@ void func_00284C40(int x, int y, int a, int b, u8 cursor)
         values[i] = func_003F6CA0(0, entry);
         offered[i] = func_003F77F0(0, entry);
     }
-    func_0029ABA0(x, y, a, b, values, func_003F7AE0(0), cursor, offered, 0);
+    func_0029ABA0(x, y, a, b, (unsigned char *)(values), func_003F7AE0(0), cursor, offered, 0);
 }
 
 /* 0x00284D40, 0x1AC bytes. Page 10's drawer: the list, then the chosen entry against the

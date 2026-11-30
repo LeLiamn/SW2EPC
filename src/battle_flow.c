@@ -54,7 +54,6 @@ extern u8 g_005BC2A0[0x40][4];
 #define GAME_FLAGS (*(u32 *)(g_00669D60 + 0x200))
 #define BATTLE_END (*(int *)(g_00669D60 + 0x210))
 
-void func_0018A290(u8 *c, u8 a, int b);
 void func_0022F510(void);
 void func_0018AF30(void);
 
@@ -151,7 +150,7 @@ void func_00182F50(u8 *e)
 {
     u8 *s = (u8 *)g_005BA7CC + g_005BA7CC[3 + e[2]];
 
-    func_0018A290(PS2_LOADP(u8 *, (u8 *)g_005BA7E0 + e[2] * 4) + e[3] * 0x10, e[1], 0);
+    func_0018A290((short int *)(PS2_LOADP(u8 *, (u8 *)g_005BA7E0 + e[2] * 4) + e[3] * 0x10), e[1], 0);
     e[3]++;
     if (s[5] <= e[3])
         e[0] &= 0xFE;

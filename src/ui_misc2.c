@@ -188,6 +188,17 @@ int func_002C58E0(int p, u32 v)
     return k;
 }
 
+/* The button icon drawers by pad slot (0x00412660: 0x001A6BD0...). */
+typedef void (*PadIconFn)(int, int, int, int, int, int, int);
+extern u32 g_00412660[];
+
+/* 0x002C5930, 0x50 bytes. Draws the icon of the pad button that port `p` maps to `v`, by its
+ * slot's drawer, with the seven drawing values. */
+void func_002C5930(int p, u32 v, int a, int b, int c, int d, int e, int f, int g)
+{
+    ((PadIconFn)PS2_FUNC(g_00412660[func_002C58E0(p, v)]))(a, b, c, d, e, f, g);
+}
+
 /* 0x002C5980, 0x70 bytes. The button's icon text. */
 u8 *func_002C5980(int p, u32 v)
 {

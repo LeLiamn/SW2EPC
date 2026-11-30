@@ -44,7 +44,6 @@ extern u8 g_00693970[][0x88];            /* the officers' records (+0x80 flags) 
 extern int g_00669F6C[4];                /* +0: the game mode (1: ?), inside the settings */
 extern const char g_00424E40[];          /* "sc_ctrl.c" */
 
-void func_0018A290(u8 *c, u8 v, int x);
 
 /* 0x00185CA0, 0x40 bytes, matching. The scenario's frame: func_00185390 in mode 1, else func_001854C0. */
 void func_00185CA0(void)
@@ -147,7 +146,7 @@ void func_00185F30(u8 *a, u8 *b, u8 *c, int x)
     n = a[5];
     v = b[1];
     for (i = 0; i < n; i++, c += 0x10)
-        func_0018A290(c, v, x);
+        func_0018A290((short int *)(c), v, x);
 }
 
 /* 0x00185FB0, 0x94 bytes, matching. Tests command `a`'s condition `b` (twice with `both`); marks it met

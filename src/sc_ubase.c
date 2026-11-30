@@ -503,7 +503,6 @@ extern u8 g_00428257, g_004282EF;        /* skill bonuses per level */
 int func_002F6E00(u32 id, int k);
 u32 func_002F6EF0(u32 id, int k);
 void func_0025CD50(int p);
-void func_001F9AC0(int p, u32 level, int even, u32 learnt);
 
 
 /* Raises an officer's stat by `add`, up to its maximum (or, with func_002F59A0, up to `cap`). */

@@ -93,7 +93,6 @@ int func_001FCB10();
 int func_002181A0();
 int func_00218350();
 int func_00229E30();
-int func_0025FF80();
 int func_002641B0();
 int func_002F00F0();
 int func_001EDE10();
@@ -1958,7 +1957,7 @@ void func_001FB440(void)
             iVar5 = 0;
             iVar3 = 0;
             do {
-                func_0025FF80(*(int *)PS2_PTR((iVar7 + 0x2E0)) + iVar3 + 0x195E0, iVar5);
+                func_0025FF80((unsigned char *)PS2_PTR(*(int *)PS2_PTR((iVar7 + 0x2E0)) + iVar3 + 0x195E0), iVar5);
                 iVar5 = iVar5 + 1;
                 iVar3 = iVar3 + 0xC40;
             } while (iVar5 < 2);

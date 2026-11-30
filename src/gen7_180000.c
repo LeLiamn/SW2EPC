@@ -40,8 +40,6 @@ extern u32 g_7000015C;   /* (scratchpad) */
 
 int func_001204B0();
 int func_0032D3C0();
-int func_0037F610();
-int func_0037FD50();
 int func_00381CA0();
 
 /* 0x002D32B0, 0x1DC bytes. */
@@ -141,7 +139,7 @@ void func_00373B60(void)
                 puVar6 = puVar6 + 1;
             } while (iVar7 < 3);
             uVar5 = PS2_ADDR(func_0030D7D0());
-            func_0037F610(uVar5, 0x140, 0x3A, uVar4, auStack_20);
+            func_0037F610(uVar5, 0x140, 0x3A, uVar4, (int *)auStack_20);
         }
         else {
             func_00386900(*(u32 *)(g_007B98A4 + 0xC), *(u16 *)(g_007B98A4 + 0xDC), 0x140, 0x34, 0, 1, bVar1);

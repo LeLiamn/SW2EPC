@@ -220,8 +220,6 @@ int func_002D7AD0();
 int func_002E6280();
 int func_002EE5E0();
 int func_00380E80();
-int func_0039A160();
-int func_0039A3B0();
 int func_003AEF30();
 int func_003B4180();
 int func_00207830(u8 *param_1);

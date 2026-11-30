@@ -64,13 +64,9 @@ void *func_002153C0();
 void *func_00215400();
 int func_00217C40();
 int func_002456C0();
-int func_0029A1C0();
-int func_002C5930();
 int func_002CD5E0();
 int func_003646A0();
-int func_00374250();
 int func_003D96A0();
-void func_002D2160(int param_1, int param_2, int param_3, int param_4, int param_5);
 int func_003B9770(int param_1);
 
 /* 0x001EDAD0, 0x74 bytes. */

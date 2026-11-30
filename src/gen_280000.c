@@ -113,8 +113,6 @@ int func_002AFA20();
 int func_002B7320();
 int func_002CAE90();
 int func_002CD920();
-int func_002D8DA0();
-int func_002DB550();
 int func_002DBAA0();
 int func_002DF7C0();
 int func_002E52F0();
@@ -2181,7 +2179,7 @@ void func_002D8EE0(int param_1)
 
     lVar1 = func_0022DD60();
     if ((lVar1 == -1) || (lVar1 == 2)) {
-        func_002D8DA0(param_1);
+        func_002D8DA0((unsigned char *)PS2_PTR(param_1));
     }
     lVar1 = func_0022DCD0();
     if (lVar1 != 0) {

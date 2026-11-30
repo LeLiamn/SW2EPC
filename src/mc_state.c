@@ -13,6 +13,7 @@
 #define SW2E_FILE_MC_STATE_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+int func_00120928();
 
 typedef unsigned char u8;
 typedef unsigned int u32;
