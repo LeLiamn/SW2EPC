@@ -10,15 +10,15 @@ see [port.md](port.md), [upp_integration.md](upp_integration.md) and [launcher.m
 | Source files compiled | 173 of 173 |
 | Port files compiled | 11 of 11 |
 | Functions defined twice | 0 |
-| Functions called but not decompiled yet | 505 |
-| Other symbols from outside the sources | 68 (C library, port) |
+| Functions called but not decompiled yet | 501 |
+| Other symbols from outside the sources | 69 (C library, port) |
 | Link | ok: `build/pc/sw2epc.exe` |
 
 ## Missing functions by area
 
 | Area | Functions |
 |---|---|
-| game code | 505 |
+| game code | 501 |
 
 Called from the most files:
 

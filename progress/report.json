@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 215424,
-    "non_matching": 1971304
+    "non_matching": 1972232
   },
   "data": {
     "total": 2155890688,
@@ -537,14 +537,14 @@
         },
         {
           "name": "DistantView.c",
-          "description": "Estimated range 0x22A120-0x234490; 93 function(s) decompiled",
+          "description": "Estimated range 0x22A120-0x234490; 94 function(s) decompiled",
           "code": {
             "total": 41840,
             "matching": 1184,
-            "non_matching": 29184
+            "non_matching": 29232
           },
           "decompiled_functions": {
-            "count": 93,
+            "count": 94,
             "matching": 21
           }
         },
@@ -820,14 +820,14 @@
         },
         {
           "name": "BriefingCmnParts.c",
-          "description": "Estimated range 0x2C1EA8-0x2DE550; 202 function(s) decompiled",
+          "description": "Estimated range 0x2C1EA8-0x2DE550; 203 function(s) decompiled",
           "code": {
             "total": 116392,
             "matching": 2704,
-            "non_matching": 51396
+            "non_matching": 52276
           },
           "decompiled_functions": {
-            "count": 202,
+            "count": 203,
             "matching": 44
           }
         }

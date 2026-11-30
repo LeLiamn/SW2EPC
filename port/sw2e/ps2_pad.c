@@ -8,6 +8,7 @@
  *   [4] right X, [5] right Y, [6] left X, [7] left Y, [8..19] the 12 pressures.
  * Generic for PS2 games.
  */
+#include <stdlib.h>
 #include <string.h>
 #include "upp.h"
 
@@ -81,11 +82,104 @@ static unsigned short scripted(int *active)
     return held;
 }
 
+/* The buttons named in `s` (n characters, "cross" or "up+cross"). */
+static unsigned short button_bits(const char *s, size_t n)
+{
+    unsigned short bits = 0;
+
+    while (n > 0) {
+        size_t i, k = 0;
+
+        while (k < n && s[k] != '+')
+            k++;
+        for (i = 0; i < sizeof(g_names) / sizeof(g_names[0]); i++)
+            if (strlen(g_names[i].name) == k && strncmp(s, g_names[i].name, k) == 0)
+                bits |= g_names[i].bit;
+        s += k;
+        n -= k;
+        if (n > 0) {
+            s++;
+            n--;
+        }
+    }
+    return bits;
+}
+
+/* --opt sw2e.input_on=RULE;RULE... (debugging): RULE = ADDR=VALUE[&ADDR=VALUE...]:BUTTONS,...
+ * with hex PS2 addresses of 32-bit game words and decimal values. While a rule's words all hold
+ * their values, its buttons are pressed in turn (each for sw2e.input_hold frames, then released
+ * as long), instead of the frame-timed script. The first matching rule wins. */
+static int conditional(unsigned short *held)
+{
+    static const char *rules;
+    static int read, hold = 6;
+    extern unsigned char *sw2e_ram;
+    unsigned long long now;
+    const char *r;
+
+    if (!read) {
+        read = 1;
+        rules = P->option_string("sw2e.input_on", "");
+        hold = (int)P->option_number("sw2e.input_hold", 6);
+        if (hold < 1)
+            hold = 1;
+    }
+    if (!rules || !*rules || !sw2e_ram)
+        return 0;
+    now = P->frame_count();
+    for (r = rules; *r; ) {
+        const char *end = strchr(r, ';'), *colon;
+        int match = 1;
+
+        if (!end)
+            end = r + strlen(r);
+        colon = memchr(r, ':', (size_t)(end - r));
+        if (colon) {
+            const char *c = r;
+
+            while (c < colon) {
+                char *e;
+                unsigned long a = strtoul(c, &e, 16);
+                long v = 0;
+
+                if (*e == '=')
+                    v = strtol(e + 1, &e, 10);
+                if (a + 4 > 0x02000000ul || *(const int *)(sw2e_ram + a) != (int)v)
+                    match = 0;
+                c = *e == '&' ? e + 1 : colon;
+            }
+            if (match) {
+                const char *b = colon + 1;
+                size_t count = 1, k, pick;
+                const char *q;
+
+                for (q = b; q < end; q++)
+                    if (*q == ',')
+                        count++;
+                pick = (size_t)(now / (unsigned long long)(2 * hold)) % count;
+                for (k = 0; k < pick; k++)
+                    b = strchr(b, ',') + 1;
+                q = memchr(b, ',', (size_t)(end - b));
+                *held = now % (unsigned long long)(2 * hold) < (unsigned long long)hold
+                            ? button_bits(b, (size_t)((q ? q : end) - b)) : 0;
+                return 1;
+            }
+        }
+        r = *end ? end + 1 : end;
+    }
+    return 0;
+}
+
 /* The platform's pad, with the scripted buttons on pad 1. */
 static void read_pad(int port, upp_pad *p)
 {
     int active;
-    unsigned short held = scripted(&active);
+    unsigned short held = scripted(&active), cond;
+
+    if (port == 0 && conditional(&cond)) {
+        held = cond;
+        active = 1;
+    }
 
     P->pad_read(port, p);
     if (port == 0 && active) {

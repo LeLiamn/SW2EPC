@@ -886,7 +886,6 @@ void func_002D37F0(float, int, int, int, int, int, int, int, int, int, int);
 int func_002D73D0();
 int func_002D8480();
 int func_002D9010();
-int func_002DA8C0();
 int func_002DBAA0();
 int func_002E1700();
 int func_002E4C40();
@@ -2763,7 +2762,7 @@ int func_002DAEE0(void)
         r = func_0022DD60();
         if (r == -1 || r == 2) {
             if (SV(0x70) == 3)
-                func_002DA8C0(SV_BASE);
+                func_002DA8C0(g_00799A70);
             else
                 func_002D9EE0(g_00799A70);
         }
@@ -2918,6 +2917,101 @@ void func_002D8950(u8 *s)
         }
     }
     SI(0x7C) = 0;
+}
+
+/* 0x002DA8C0, 0x370 bytes. The save side of the save manager, one step: by its state (+0x10)
+ * shows the matching message (checking / formatting / saving, "do not remove the card") and
+ * starts the card request (0x0022DE00 / 0x0022DD80 / 0x0022DDC0), then passes the next request
+ * kind to the card code (0x0022DD70: 0 check, 1 write, 2 / 6 done, 3 format, 5 read, 7 / 8 / 9
+ * the steps, 10 none) and restarts its status. */
+void func_002DA8C0(u8 *s)
+{
+    char buf[128];
+    int code = 10, k;
+
+    switch (SI(0x10)) {
+    case 0:
+        if (SI(0x2C) != 2) {
+            func_001204B0((char *)PS2_PTR(SI(0x24)), SV_FMT1, SV_MSG(0));
+            func_002D82C0(PS2_ADDR(s), 0);
+            *(u8 *)PS2_PTR(0x006934B9) = 1;
+        }
+        code = 0;
+        break;
+    case 1:
+        func_002D8730(s, 0, PS2_ADDR(buf));
+        func_0022DE50(buf);
+        code = 8;
+        break;
+    case 2:
+        func_001204B0((char *)PS2_PTR(SI(0x24)), (const char *)PS2_PTR(0x4426B8), SV_MSG(0x10), SV_MSG(0x1A));
+        func_002D82C0(PS2_ADDR(s), 0);
+        *(u8 *)PS2_PTR(0x006934B9) = 1;
+        code = 9;
+        break;
+    case 3:
+        func_002D8730(s, 1, PS2_ADDR(buf));
+        func_0022DE50(buf);
+        func_001204B0((char *)PS2_PTR(SI(0x24)), (const char *)PS2_PTR(0x4426B8), SV_MSG(0x11), SV_MSG(0x1A));
+        func_002D82C0(PS2_ADDR(s), 0);
+        *(u8 *)PS2_PTR(0x006934B9) = 1;
+        code = 7;
+        break;
+    case 4:
+        if (SI(0x34) == 0) {
+            func_001204B0((char *)PS2_PTR(SI(0x24)), (const char *)PS2_PTR(0x4426B8), SV_MSG(0x11), SV_MSG(0x1A));
+            func_002D82C0(PS2_ADDR(s), 0);
+        }
+        func_002D8730(s, 2, PS2_ADDR(buf));
+        func_0022DE00(SI(0x34) == 0 ? 2 : 0x202, buf);
+        code = 1;
+        *(u8 *)PS2_PTR(0x006934B9) = 1;
+        break;
+    case 5:
+    case 0xB:
+    case 0x10:
+        func_0022DDC0(0, 0);
+        code = 3;
+        break;
+    case 6:
+        func_002D8240((u32 *)s);
+        func_0022DD80(SI(0xC), 0x97000);
+        code = 5;
+        break;
+    case 8:
+    case 0xD:
+    case 0x12:
+        code = 6;
+        break;
+    case 9:
+    case 0xE:
+    case 0x13:
+        code = 2;
+        break;
+    case 10:
+        func_002D8730(s, 3, PS2_ADDR(buf));
+        func_0022DE00(SI(0x34) == 0 ? 2 : 0x202, buf);
+        code = 1;
+        break;
+    case 0xC:
+        func_0022DD80(SI(8), *(int *)PS2_PTR(0x0045CF68 + SI(0x68) * 4));
+        code = 5;
+        break;
+    case 0xF:
+        func_002D8730(s, 4, PS2_ADDR(buf));
+        func_0022DE00(SI(0x34) == 0 ? 2 : 0x202, buf);
+        code = 1;
+        break;
+    case 0x11:
+        k = SI(0x68) * 0x3C4;
+        *(u8 *)PS2_PTR(0x0041286E + k) = 0;
+        *(u8 *)PS2_PTR(0x0041286F + k) = 0;
+        func_0022DD80(k + 0x412780, 0x3C4);
+        code = 5;
+        break;
+    }
+    func_0022DD70(code);
+    func_0022DD50();
 }
 
 /* 0x002D9640, 0x898 bytes. The load side of the start-up check, one step: reads the memory

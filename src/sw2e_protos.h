@@ -5221,6 +5221,7 @@ void func_002D94F0(unsigned char *);
 void func_002D9590(unsigned char *);
 void func_002D9640(unsigned char *);
 void func_002DA2C0(void);
+void func_002DA8C0(unsigned char *);
 int func_002DAEE0(void);
 void func_002DB700(void);
 float func_002DBAF0(float, float);
@@ -6466,6 +6467,7 @@ void func_0022D5D0(int);
 void func_0022DD50(void);
 int func_0022DD60(void);
 void func_0022DD70(int);
+void func_0022DE50(const void *);
 #endif
 
 #ifndef SW2E_FILE_MODEL_C
