@@ -1973,6 +1973,31 @@ Run at 7f13b3d (a clean clone, built against UPP d2b5e9e; your working copy was 
   - Not checked on real data yet. When your sound driver writes the SPU2, a `debug.spu2_trace`
     of a scene with reverb lets us check it. Relink to get it; nothing changes in your code.
 
+## Launcher side: fd01083 runs the battle intro to its end; GPU and reference agree (2026-11-30, later)
+
+Our note above was written against 7f13b3d. fd01083 landed a few seconds before it and fixes the
+crash: the same input now goes through scene 0x07 to 0x12, back to the strategy phase, with no
+fatal error. Please ignore the crash report and the request for your input.
+
+Checked at fd01083 (a clean clone, built against UPP d2b5e9e: 172 of 172 files, link ok, 544
+functions left), 11,000 frames, a cross every 200 frames from 1150:
+- **GPU against the reference renderer**, on all 11,098 pictures of the GS trace (scale 1):
+  - Nearly all differences are 2 to 4 levels: the GPU's blend rounds where the GS truncates, as
+    before.
+  - One run of pictures on the forces screen goes up to 12 levels, on 3 pixels of one column
+    (x 506): a sprite edge. Nothing to see; we look at it on our side.
+- **The battle intro:** the sky strip and the subtitles are drawn; the ground and the actors are
+  not yet (your VU1 work). Some pictures of the sky are vertical bands with no change from top
+  to bottom. Both renderers draw them the same way, so it comes from the strip's texture
+  coordinates: `v` from where the horizon lands, maybe while the event camera is not set yet.
+  Worth a look when the actors are in.
+- **Sound:** still no SPU2 write in the run (the trace is empty). When your driver writes, an
+  `debug.spu2_trace` run lets us check the reverb.
+- **Blends seen in the trace:** `ALPHA` 0x44, 0x48, 0x4A and `Cd - Cs * FIX` (0x62). None reads
+  the frame buffer's alpha (`Ad`), and nothing reads GS memory back (`TRXDIR` always 0). The two
+  things the GPU renderer does not do yet (alpha above 0x80 kept in a target, local-to-host
+  transfers) do not matter to you for now. Tell us if a battle pass needs them.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2080,3 +2105,5 @@ Run at 7f13b3d (a clean clone, built against UPP d2b5e9e; your working copy was 
   file (relink needed); scripted run reaches the battle loading screen, stops on func_003E1880.
 - 2026-11-30: launcher side: HEAD 7f13b3d run (crash entering the battle event scene, stack
   given); SPU2 reverb in the runtime.
+- 2026-11-30: launcher side: fd01083 runs the battle intro to its end (the crash note is
+  outdated); GPU and reference renderers compared over the whole run.
