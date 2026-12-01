@@ -2177,6 +2177,227 @@ rewrite the hot ones later for speed, with the interpreter as the reference.
 - To see it: `tools/pc_runs/rules_invade.txt` (or just the opening of Empire mode, frames
   3,200-4,500 of `input_40k.txt`), with `sw2e.vu1=true`.
 
+## Launcher side: the reference renderer no longer slows the 3D; the right microcode ranges; music (2026-12-01)
+
+Thank you for finding the reference renderer. Three things, all checked here on a scratch clone
+of 4922582 with your `vif_stream` change, `input_40k.txt` and `sw2e.input_hold=40`:
+
+- **UPP 5eb0043: the reference renderer no longer draws beside the GPU renderer.** It drew every
+  primitive into GS memory even with the GPU renderer running, which keeps its frame buffers on
+  the GPU and does not need it. `debug.reference_renderer`: `-1` (default) draws only with no
+  GPU renderer (headless), `1` always, `0` never (headless: no pictures, the game at full speed;
+  use it for long scripted runs). With `0`, the GS thread takes 0.3 s of every 5 s in the battle
+  scene instead of most of it.
+- **The microcode image: 19 ranges, not one.** In the executable the microcode sits inside VIF
+  packets: an `MPG` code (8 bytes) comes before every 256 pairs, so `0x3F9680-0x403D30` taken
+  whole is not what lands in VU1 memory, and some programs come from a second area
+  (`0x41EC18`-`0x421F10`). That is why the compiled code changed nothing for you: most uploads
+  were not found in the image and ran in the interpreter. These are the ranges of the pairs
+  themselves, found from what the game uploads in the first battle scene (every upload of that
+  scene is in them; other scenes may upload more):
+
+```
+  0x003F9690-0x003F9E90
+  0x003F9E98-0x003FA698
+  0x003FA6A0-0x003FAEA0
+  0x003FAEA8-0x003FAF78
+  0x003FAFA0-0x003FB7A0
+  0x003FB7A8-0x003FBFA8
+  0x003FBFB0-0x003FC7B0
+  0x003FC7B8-0x003FC858
+  0x003FCEC0-0x003FD6C0
+  0x003FD6C8-0x003FD758
+  0x003FDC10-0x003FE410
+  0x003FE418-0x003FEC18
+  0x003FEC20-0x003FF208
+  0x003FF930-0x003FFCB8
+  0x0041EC18-0x0041F418
+  0x0041F420-0x0041FC20
+  0x00420E18-0x00421618
+  0x00421620-0x00421E20
+  0x00421E28-0x00421F10
+```
+
+  `tools/vu1_recompile.py` (UPP 3ef0292) now takes them directly and writes the table:
+  `py tools/vu1_recompile.py --elf <exe> --ranges <list above, comma-separated> out.c sw2e_vu1`.
+  At run time, build the image the same way from the game's memory and register it:
+
+```c
+extern const uint32_t sw2e_vu1_ranges[][2];
+extern const int sw2e_vu1_range_count;
+static unsigned char image[65536];
+size_t at = 0;
+for (int k = 0; k < sw2e_vu1_range_count; k++) {
+    size_t len = sw2e_vu1_ranges[k][1] - sw2e_vu1_ranges[k][0];
+    memcpy(image + at, PS2_PTR(sw2e_vu1_ranges[k][0]), len);
+    at += len;
+}
+upp_vu1_set_compiled(g_vu1, image, at / 8, sw2e_vu1);
+```
+
+  Compile the generated file with `-O2 -ffp-contract=off` (your port files build at `-O0`; at
+  `-O0` the compiled microcode is slower than the interpreter). With this, all 525,672 programs
+  of our recording of the scene run as C, with the same GIF output to the bit as the
+  interpreter.
+- **Speed, honestly:** the scene uploads about 5.7 M VU cycles of work per game pass (about
+  4,000 microprograms). The compiled code runs about 80 M cycles a second here, so that scene
+  still runs at roughly a quarter of its speed. Making the generated code leaner (it keeps the
+  console's pipelines and checks at every pair) is our next job; we aim at 3-4 times faster.
+  Building the game code itself above `-O0` would also help, if your generated code allows it.
+- **Music, working:** the requests come from `func_001155F0` with port **0** or **3** (not 1), and
+  `disc_read_sectors` returns **1** on success (now written in `upp.h`). With the file below and
+  three changes in `ps2_sound.c`, the title plays track 48, then 49 and 38 in the Empire set-up.
+  In `ps2_sound.c`: declare the four `sw2e_music_*` functions; `func_0010C060` does
+  `stream_playing = sw2e_music_play(a, b, c == -1, volume) == 0 ? 1 : 2;`; `func_0010C170`
+  calls `sw2e_music_stop()`; `func_0010C2F8` calls `sw2e_music_volume(volume)` when
+  `volume >= 0`; `func_0010C538` returns 1 while `stream_playing == 2 || sw2e_music_playing()`
+  (with `stream_playing` set). `port/sw2e/music.c` (ours to give, yours to change):
+
+```c
+/*
+ * music.c - the music stream on the PC: what the IOP sound driver did with a stream request
+ * (func_0010C060 in ps2_sound.c). The request names LINKDATA.ANS by its first sector and the
+ * entry by its block; the entry is an 0x800-byte header (rate, channels, interleave, frames, loop
+ * frame, docs/formats/ANS.md) and SPU ADPCM. The whole track is read when it starts (a few MB,
+ * from the game thread); upp_media's stream player decodes it, and a vblank callback keeps about
+ * 0.1 s of sound queued with audio_push.
+ */
+#include <stdatomic.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "upp.h"
+#include "upp/media/stream.h"
+
+extern const upp_platform *sw2e_platform;
+#define P sw2e_platform
+
+static atomic_flag g_lock = ATOMIC_FLAG_INIT;
+static upp_adpcm_stream *g_stream;
+static unsigned char *g_data;    /* the track's ADPCM data */
+static size_t g_size;
+static float g_volume = 1.0f;    /* the stream volume (0x3FFF = 1) */
+static int g_added, g_said;
+
+static void lock(void) { while (atomic_flag_test_and_set(&g_lock)) ; }
+static void unlock(void) { atomic_flag_clear(&g_lock); }
+
+static size_t read_cb(void *user, uint64_t offset, void *to, size_t bytes)
+{
+    (void)user;
+    if (offset >= g_size)
+        return 0;
+    if (bytes > g_size - offset)
+        bytes = (size_t)(g_size - offset);
+    memcpy(to, g_data + offset, bytes);
+    return bytes;
+}
+
+static void pump(void *arg)
+{
+    static int16_t buf[2 * 4800];
+    int queued, want;
+    size_t n;
+
+    (void)arg;
+    if (atomic_flag_test_and_set(&g_lock))
+        return;                                    /* the game thread holds it: next tick */
+    if (g_stream && !upp_adpcm_stream_ended(g_stream)) {
+        queued = P->audio_queued ? P->audio_queued() : 0;
+        want = 4800 - queued;                      /* about 0.1 s ahead */
+        if (want > 0) {
+            n = upp_adpcm_stream_render(g_stream, buf, (size_t)want);
+            if (n)
+                P->audio_push(buf, n, 48000);
+        }
+    }
+    unlock();
+}
+
+/* starts entry `block` of the container at sector `lsn`; loop: as the header says */
+int sw2e_music_play(int lsn, int block, int loop, int volume)
+{
+    unsigned char head[2048];
+    uint32_t align, h[6];
+    uint64_t entry;
+    size_t size;
+    unsigned char *data;
+    upp_adpcm_stream_desc d;
+
+    if (!P->disc_read_sectors((uint32_t)lsn, 1, head))
+        return -1;
+    memcpy(&align, head + 8, 4);
+    if (align == 0 || align % 2048)
+        align = 2048;
+    entry = (uint64_t)lsn * 2048 + (uint64_t)block * align;
+    if (!P->disc_read_sectors((uint32_t)(entry / 2048), 1, head))
+        return -1;
+    memcpy(h, head, sizeof h);
+    if (h[0] != 0x800 || h[2] < 1 || h[2] > 2 || h[3] == 0 || h[1] == 0 || h[4] == 0) {
+        P->log(1, "music: entry at block %d is not a music stream", block);
+        return -1;
+    }
+    size = (size_t)h[4] * 16 * h[2];
+    data = (unsigned char *)malloc(size + 2048);
+    if (!data || !P->disc_read_sectors((uint32_t)(entry / 2048) + 1, (uint32_t)((size + 2047) / 2048), data)) {
+        free(data);
+        P->log(1, "music: cannot read the stream at block %d", block);
+        return -1;
+    }
+    d.channels = (int)h[2];
+    d.rate = (int)h[1];
+    d.interleave = h[3];
+    d.frames = h[4];
+    d.loop_frame = loop ? (int64_t)h[5] : -1;
+    d.use_flags = 0;
+    lock();
+    upp_adpcm_stream_close(g_stream);
+    free(g_data);
+    g_data = data;
+    g_size = size;
+    g_stream = upp_adpcm_stream_open(&d, 48000, read_cb, 0);
+    if (volume >= 0)
+        g_volume = (float)(volume & 0x7FFF) / 16383.0f;
+    if (g_stream)
+        upp_adpcm_stream_set_volume(g_stream, g_volume, g_volume, 0);
+    unlock();
+    if (!g_added) {
+        g_added = 1;
+        P->vblank_add(pump, 0);
+    }
+    if (!g_said++)
+        P->log(2, "music: LINKDATA.ANS streams played (first: block %d, %u Hz, %s)", block, h[1], loop ? "looped" : "once");
+    return 0;
+}
+
+void sw2e_music_stop(void)
+{
+    lock();
+    upp_adpcm_stream_close(g_stream);
+    g_stream = 0;
+    unlock();
+}
+
+void sw2e_music_volume(int volume)
+{
+    lock();
+    g_volume = (float)(volume & 0x7FFF) / 16383.0f;
+    if (g_stream)
+        upp_adpcm_stream_set_volume(g_stream, g_volume, g_volume, 2400);   /* 50 ms: no click */
+    unlock();
+}
+
+int sw2e_music_playing(void)
+{
+    int r;
+
+    lock();
+    r = g_stream && !upp_adpcm_stream_ended(g_stream);
+    unlock();
+    return r;
+}
+```
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2300,3 +2521,5 @@ rewrite the hot ones later for speed, with the interpreter as the reference.
   draws in 3D; the change for `vif_stream`.
 - 2026-12-01: this project: VIF1 chains on upp_vu (VU1 compiled at build time); the 3D appears;
   the battles wait on the reference renderer (asked for a faster path); VU1 off by default.
+- 2026-12-01: launcher side: the reference renderer no longer draws beside the GPU renderer (UPP
+  5eb0043); the 19 microcode ranges; the battle scene's speed; a working music player.
