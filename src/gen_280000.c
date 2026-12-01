@@ -97,9 +97,7 @@ int func_001265F0();
 int func_00136DE8();
 int func_00204B60();
 int func_0020E740();
-int func_002456C0();
 int func_00297530();
-int func_00297C00();
 int func_00298670();
 int func_0029C930();
 int func_002DF7C0();
@@ -659,7 +657,7 @@ void func_00298950(int param_1, int param_2, int param_3, int param_4, int param
 {
     if (param_6 == 0) {
         if (param_8 == 0) {
-            func_00297C00(param_2, 0xFA, 0xCD, param_5, 0, param_7);
+            func_00297C00((unsigned char *)PS2_PTR(param_2), 0xFA, 0xCD, param_5, 0, param_7);
         }
         else if (param_8 == 1) {
             func_00298670(param_1, param_2, 0x120, 0xEA);

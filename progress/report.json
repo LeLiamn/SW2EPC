@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2223696
+    "non_matching": 2232220
   },
   "data": {
     "total": 2155890688,
@@ -137,14 +137,14 @@
         },
         {
           "name": "StateShop.c",
-          "description": "Estimated range 0x299DB8-0x2A5E80; 101 function(s) decompiled",
+          "description": "Estimated range 0x299DB8-0x2A5E80; 102 function(s) decompiled",
           "code": {
             "total": 49352,
             "matching": 15200,
-            "non_matching": 22348
+            "non_matching": 23116
           },
           "decompiled_functions": {
-            "count": 101,
+            "count": 102,
             "matching": 41
           }
         },
@@ -215,14 +215,14 @@
         },
         {
           "name": "ScenePreBattle.c",
-          "description": "Estimated range 0x2877B8-0x299DB8; 57 function(s) decompiled",
+          "description": "Estimated range 0x2877B8-0x299DB8; 59 function(s) decompiled",
           "code": {
             "total": 75264,
             "matching": 784,
-            "non_matching": 46924
+            "non_matching": 52044
           },
           "decompiled_functions": {
-            "count": 57,
+            "count": 59,
             "matching": 10
           }
         },
@@ -350,14 +350,14 @@
         },
         {
           "name": "emp_free_setup.c",
-          "description": "Estimated range 0x382E28-0x38FE30; 175 function(s) decompiled",
+          "description": "Estimated range 0x382E28-0x38FE30; 176 function(s) decompiled",
           "code": {
-            "total": 53256,
+            "total": 53312,
             "matching": 2832,
-            "non_matching": 50020
+            "non_matching": 50480
           },
           "decompiled_functions": {
-            "count": 175,
+            "count": 176,
             "matching": 39
           }
         },
@@ -672,14 +672,14 @@
         },
         {
           "name": "HorseModel.c",
-          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 172 function(s) decompiled",
+          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 174 function(s) decompiled",
           "code": {
             "total": 95952,
             "matching": 2512,
-            "non_matching": 47512
+            "non_matching": 48152
           },
           "decompiled_functions": {
-            "count": 172,
+            "count": 174,
             "matching": 43
           }
         },
@@ -698,14 +698,14 @@
         },
         {
           "name": "ItemModel.c",
-          "description": "Estimated range 0x245518-0x24FF58; 80 function(s) decompiled",
+          "description": "Estimated range 0x245518-0x24FF58; 81 function(s) decompiled",
           "code": {
             "total": 43584,
             "matching": 608,
-            "non_matching": 19752
+            "non_matching": 19800
           },
           "decompiled_functions": {
-            "count": 80,
+            "count": 81,
             "matching": 7
           }
         }
@@ -807,27 +807,27 @@
         },
         {
           "name": "SeasonAnime.c",
-          "description": "Estimated range 0x3D70F0-0x3DEC78; 171 function(s) decompiled",
+          "description": "Estimated range 0x3D70F0-0x3DEC78; 172 function(s) decompiled",
           "code": {
             "total": 31624,
             "matching": 5712,
-            "non_matching": 19892
+            "non_matching": 20612
           },
           "decompiled_functions": {
-            "count": 171,
+            "count": 172,
             "matching": 93
           }
         },
         {
           "name": "BriefingCmnParts.c",
-          "description": "Estimated range 0x2C1EA8-0x2DE550; 246 function(s) decompiled",
+          "description": "Estimated range 0x2C1EA8-0x2DE550; 247 function(s) decompiled",
           "code": {
             "total": 116392,
             "matching": 2704,
-            "non_matching": 86420
+            "non_matching": 87188
           },
           "decompiled_functions": {
-            "count": 246,
+            "count": 247,
             "matching": 44
           }
         }

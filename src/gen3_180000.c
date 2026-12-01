@@ -61,7 +61,6 @@ int func_001204B0();
 int func_00120928();
 int func_00120A40();
 int func_00217C40();
-int func_002456C0();
 int func_002CD5E0();
 int func_003B9770(int param_1);
 
@@ -505,7 +504,7 @@ void func_002E0590(int param_1, int param_2, int param_3)
 
     (*(u32 *)((u8 *)zb_8 + 0)) = param_2;
     (*(u32 *)((u8 *)zb_8 + 4)) = param_3;
-    func_002456C0(param_1, 0x442910, ((void *)((u8 *)zb_8 + 0)));
+    func_002456C0(param_1, 0x442910, PS2_ADDR(((void *)((u8 *)zb_8 + 0))));
 }
 
 /* 0x00328D00, 0xD8 bytes. */

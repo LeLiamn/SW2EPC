@@ -52,19 +52,10 @@ extern u8 g_007BBC80[0x18];
 extern u8 g_007BBE80[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-void func_00297C00(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6);
 void func_00245ED0(int param_1, u8 *param_2);
 void func_002A6430(void);
 void func_003DAF70(void);
-void func_0029D6F0(u8 *param_1);
-void func_002456C0(int param_1, int param_2, int param_3);
-void func_0038DC80(int param_1);
-void func_002BFF70(u8 *param_1);
-void func_002CF370(int param_1, u8 *param_2, int param_3, int param_4, int param_5, int param_6, int param_7, u8 *param_8, int param_9, int param_10);
-int func_002B89E0(int param_1);
-void func_003DACA0(void);
 void func_003DC300(void);
-void func_00287A10(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6);
 void func_0017AA80(u8 *param_1, int param_2);
 void func_00383A80(int param_1, int param_2, int p2, int p3, int p4, int p5, int p6);
 void func_002281B0(int *param_1, int param_2);
