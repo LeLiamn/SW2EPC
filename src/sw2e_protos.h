@@ -3615,11 +3615,11 @@ int func_003DD680(int);
 void func_003DD6E0(int, unsigned short *);
 void func_003DD710(int, unsigned char *);
 void func_003DD730(int, unsigned char *);
-void func_003DD750(int);
+int func_003DD750(int);
 char *func_003DD790(int);
 char *func_003DD7B0(int);
 char *func_003DD7D0(int);
-void func_003DD7F0(unsigned char *);
+char *func_003DD7F0(unsigned char *);
 void func_003DD970(void);
 void func_003DD9A0(void);
 void func_003DE700(void);
@@ -4019,7 +4019,7 @@ void func_003BD640(int, int, int, int);
 unsigned char *func_003BD6F0(void);
 void func_003BD710(void);
 unsigned char *func_003BD870(void);
-void func_003BD890(int);
+int func_003BD890(int);
 int func_003BD900(void);
 void func_003BE6B0(void);
 void func_003BE940(unsigned char *);
@@ -5881,6 +5881,20 @@ void func_00258050(unsigned char *);
 void func_002580C0(unsigned char *);
 void func_00262130(void);
 void func_002AFA20(int);
+#endif
+
+#ifndef SW2E_FILE_GEN52_180000_C
+void func_001882F0(unsigned short *);
+void func_0018AF30(void);
+void func_001EC3C0(unsigned char *);
+void func_001EC450(unsigned char *);
+int func_001EDE10(unsigned char *, int);
+int func_001EDFB0(unsigned char *, int);
+void func_00218E80(void);
+int func_0022CD40(int, int, int);
+void func_002481C0(unsigned char *, int, int);
+unsigned char *func_002CC130(unsigned long long *, int, int, int);
+void func_003BE110(void);
 #endif
 
 #ifndef SW2E_FILE_GEN5_180000_C

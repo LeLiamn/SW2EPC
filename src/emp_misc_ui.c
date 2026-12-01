@@ -477,9 +477,9 @@ void func_003DD730(int a, u8 *q)
 }
 
 /* 0x003DD750, 0x3C bytes, matching. */
-void func_003DD750(int c)
+int func_003DD750(int c)
 {
-    func_00372C80(func_00363B90(), func_0034ED40((unsigned char *)PS2_PTR(c)));
+    return func_00372C80(func_00363B90(), func_0034ED40((unsigned char *)PS2_PTR(c)));
 }
 
 /* 0x003DD790, 0x1C bytes, matching. */
@@ -501,9 +501,9 @@ char *func_003DD7D0(int k)
 }
 
 /* 0x003DD7F0, 0x1C bytes, matching. */
-void func_003DD7F0(u8 *p)
+char * func_003DD7F0(u8 *p)
 {
-    func_00372580(PS2_ADDR(p + 0x3B));
+    return func_00372580(PS2_ADDR(p + 0x3B));
 }
 
 /* 0x003DD970, 0x2C bytes, matching. */

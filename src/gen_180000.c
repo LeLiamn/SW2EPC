@@ -90,8 +90,6 @@ int func_001EF900();
 int func_002181A0();
 int func_00218350();
 int func_002F00F0();
-int func_001EDE10();
-int func_001EDFB0();
 
 /* 0x00181F20, 0x1C4 bytes. */
 int func_00181F20(int param_1)

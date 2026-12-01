@@ -444,6 +444,7 @@ static int g_vif_cl = 1, g_vif_wl = 1;
  * base (TEX0 TBP) with their screen box, logged at the end */
 static struct { unsigned tbp; u64 n; int x0, y0, x1, y1; unsigned z0, z1, ctx, a0, a1, rgb1, prim; } g_gifdbg[64];
 static unsigned g_dbg_rgba, g_dbg_prim;
+static u64 g_dbg_tex0, g_dbg_tex0_of[64];
 static int g_gifdbg_n;
 
 static void gif_dbg(const u64 *q, size_t count)
@@ -480,8 +481,10 @@ static void gif_dbg(const u64 *q, size_t count)
                                  | (unsigned)(hi & 0xFF) << 16 | (unsigned)((hi >> 32) & 0xFF) << 24;
                 if (reg == 0x0)
                     g_dbg_prim = (unsigned)lo & 0x7FF;
-                if (reg == 0xE && (hi & 0xFF) == 0x06)
+                if (reg == 0xE && (hi & 0xFF) == 0x06) {
                     tbp = (unsigned)(lo & 0x3FFF);
+                    g_dbg_tex0 = lo;
+                }
                 if (reg == 0x6)
                     tbp = (unsigned)(lo & 0x3FFF);
                 if (reg == 0x5 || reg == 0x4) {
@@ -508,6 +511,7 @@ static void gif_dbg(const u64 *q, size_t count)
                     if ((g_dbg_rgba >> 24) > g_gifdbg[j].a1) g_gifdbg[j].a1 = g_dbg_rgba >> 24;
                     g_gifdbg[j].rgb1 = g_dbg_rgba;
                     g_gifdbg[j].prim = (tag >> 46) & 1 ? (unsigned)(tag >> 47) & 0x7FF : g_dbg_prim;
+                    g_dbg_tex0_of[j] = g_dbg_tex0;
                     if ((unsigned)hi < g_gifdbg[j].z0) g_gifdbg[j].z0 = (unsigned)hi;
                     if ((unsigned)hi > g_gifdbg[j].z1) g_gifdbg[j].z1 = (unsigned)hi;
                     g_gifdbg[j].ctx |= (tag >> 47) & 1 ? 1u << ((tag >> 56) & 1) : 0;
@@ -877,6 +881,8 @@ void sw2e_gs_stats(void)
                g_gifdbg[k].tbp, (unsigned long long)g_gifdbg[k].n, g_gifdbg[k].x0, g_gifdbg[k].x1, g_gifdbg[k].y0,
                g_gifdbg[k].y1, g_gifdbg[k].z0, g_gifdbg[k].z1, g_gifdbg[k].a0, g_gifdbg[k].a1, g_gifdbg[k].rgb1,
                g_gifdbg[k].prim);
+    for (k = 0; k < g_gifdbg_n; k++)
+        P->log(2, "VU1 out: TBP 0x%04X: TEX0 %016llX", g_gifdbg[k].tbp, (unsigned long long)g_dbg_tex0_of[k]);
     for (k = 0; k < 0x800; k++)
         if (g_mscal[k])
             P->log(2, "VU1: MSCAL 0x%03X x %llu", k, (unsigned long long)g_mscal[k]);

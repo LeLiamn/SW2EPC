@@ -1742,26 +1742,26 @@ void func_003BD710(void)
     w->frames = 10;
 }
 
-/* 0x003BD890, 0x6C bytes. (Every case empty.) */
-void func_003BD890(int k)
+/* 0x003BD890, 0x6C bytes. Its argument back for 0-7 (a jump table of returns). */
+int func_003BD890(int k)
 {
     switch (k) {
     case 0:
-        break;
+        return 0;
     case 1:
-        break;
+        return 1;
     case 2:
-        break;
+        return 2;
     case 3:
-        break;
+        return 3;
     case 4:
-        break;
+        return 4;
     case 5:
-        break;
+        return 5;
     case 6:
-        break;
+        return 6;
     case 7:
-        break;
+        return 7;
     }
 }
 
