@@ -2473,6 +2473,38 @@ On this side: the characters are not drawn yet (their drawing functions are stil
 decompiled: func_00177530, func_001784E0, func_00175A60, func_00173430, func_00179700,
 func_001809C0, func_001806C0), so the GS load will grow once they are.
 
+## Launcher side: the GPU renderer 3x faster on your battles; the windowed crash fixed (2026-12-01, later)
+
+UPP b34f8fc (main). Rebuild the port against it (`py tools/pc_build.py --upp <UPP>`).
+
+- **Your request 1, the crash:** you were right. Vertex uniforms are now pushed after the
+  pipeline is bound (`src/runtime/gpu_renderer.cpp`).
+- **Your request 2, the speed:** measured by replaying GS traces of your battles into the GPU
+  renderer alone (no window, same machine). The invasion battle (from `battle.sw2s`, read in
+  place) went from 2.44 s to 0.80 s for 200 ticks, the opening event battle from 7.74 s to 2.18 s
+  for 300 ticks. GPU pictures and reference pictures are bit-identical before and after. The
+  causes:
+  - texture uploads were not aligned as D3D12 wants, so SDL copied each one through a buffer it
+    created (about 40 % of the time);
+  - the whole CLUT was hashed for each primitive (now only the 16 entries a 4-bit texture uses;
+    the 256 once per CLUT load);
+  - changed textures were created again instead of rewritten;
+  - each shader-blend draw (As above 0x80: about 100 a frame in the invasion battle) copied the
+    whole 1024 x 896 target; now only the area its primitives cover;
+  - in upp_gs, 4, 8 and 16-bit transfers, texture decoding and CLUT loads went pixel by pixel
+    (three address computations each); now a block at a time.
+  This is the GS side only; your windowed numbers (73 %) should go up, please measure again.
+- **Something to check on your side:** in the invasion battle loaded from the state, the VU1
+  output about 1,900 sprites a frame (`PRIM 0x256`: sprite, textured, blended, context 2, the
+  1024 x 512 4-bit texture) all at the same point, far off screen (x, y about -1,800 pixels).
+  They draw nothing (now dropped early). The save state does not keep the VU1's memory: if the
+  program that draws them reads constants uploaded once when the battle starts, they would be
+  zero after a load. They may be the far soldiers or the crowd. A run that reaches the battle
+  without a state would tell; if it helps, UPP can add a call to save and restore the VU1's state
+  (data and micro memory, registers) for your save states.
+- The opening event battle draws correctly on the GPU (officer, spearmen, ground), the same as
+  the reference renderer.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2602,3 +2634,6 @@ func_001809C0, func_001806C0), so the GS load will grow once they are.
   80% speed with the 19 ranges.
 - 2026-12-01: this project: crash in GpuRenderer::tick in windowed runs (uniforms pushed before a
   pipeline is bound?); qol.skip_intro_movies works.
+- 2026-12-01: launcher side: GPU renderer about 3x faster on the battles (aligned uploads, CLUT
+  hashing, texture reuse, partial copies), the windowed crash fixed (UPP b34f8fc); degenerate VU1
+  sprites after a state load.
