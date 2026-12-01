@@ -85,11 +85,8 @@ int func_001251A0();
 int func_00125450();
 int func_00125508();
 int func_00136DE8();
-int func_001887A0();
 int func_001904E0();
-int func_001EBFC0();
 int func_0022C370();
-int func_002456F0();
 int func_0028EED0();
 int func_00295070();
 int func_0029A540();
@@ -1135,7 +1132,7 @@ void func_002E14E0(int param_1, int param_2, int param_3)
     u32 uStack_4;
 
     uStack_4 = param_3;
-    func_002456F0(param_1, param_2, 0x4428A0, &uStack_4);
+    func_002456F0((u8 *)PS2_PTR(param_1), param_2, (u32 *)PS2_PTR(0x4428A0), PS2_ADDR(&uStack_4));
 }
 
 /* 0x00320F60, 0x178 bytes. */

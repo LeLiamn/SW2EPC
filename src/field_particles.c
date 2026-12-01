@@ -983,3 +983,138 @@ void func_002E94F0(int v)
     fp_ad(0x44, 0x42);
     fp_ad(0x5000B, 0x47);
 }
+
+/* Takes object `o` out of its active list and gives it back to the free list. */
+static void unlink_object(u32 o)
+{
+    if (W(o + 4) == 0)
+        W(W(o)) = W(o + 8);
+    else
+        W(W(o + 4) + 8) = W(o + 8);
+    if (W(o + 8) == 0)
+        W(W(o) + 4) = W(o + 4);
+    else
+        W(W(o + 8) + 4) = W(o + 4);
+    W(o + 8) = W(g_0045D4E4);
+    W(g_0045D4E4) = o;
+}
+
+/* Ends the objects of the active list at `list` that belong to `owner` (and, with `by_id`, have
+ * id `id`): their end function (class +4), then the free list. */
+static void end_owned(u32 list, int owner, int id, int by_id)
+{
+    u32 o = W(list);
+
+    while (o != 0) {
+        u32 next = W(o + 8);
+
+        if ((int)W(o + 0x14) == owner && (!by_id || (int)W(o + 0x18) == id)) {
+            if (W(W(o + 0xC) + 4) != 0)
+                ((void (*)(u8 *))PS2_FUNC(W(W(o + 0xC) + 4)))((u8 *)PS2_PTR(o));
+            unlink_object(o);
+        }
+        o = next;
+    }
+}
+
+/* 0x002456F0, 0xE0 bytes. Starts a battle object of class `cls` for `owner` (id `id`): a free
+ * object, the class's start function (+0, with `arg`) gives its handle (+0x10; none: back to the
+ * free list); it joins the end of the first active list for owners with flag 1 of +0x69 (scale
+ * +0x1C 1.0), else the second. Returns the handle. */
+int func_002456F0(u8 *owner, int id, u32 *cls, int arg)
+{
+    u32 o = W(g_0045D4E4), list;
+    int h;
+
+    if (o == 0)
+        return 0;
+    W(g_0045D4E4) = W(o + 8);
+    W(o + 0xC) = PS2_ADDR(cls);
+    W(o + 0x14) = PS2_ADDR(owner);
+    W(o + 0x18) = id;
+    h = ((int (*)(u8 *, int))PS2_FUNC(cls[0]))((u8 *)PS2_PTR(o), arg);
+    if (h == 0) {
+        W(o + 8) = W(g_0045D4E4);
+        W(g_0045D4E4) = o;
+        return 0;
+    }
+    W(o + 0x10) = h;
+    if ((owner[0x69] & 1) == 0) {
+        list = g_0045D4E4 + 0x18;
+    } else {
+        W(o + 0x1C) = 0x3F800000;
+        list = g_0045D4E4 + 0x10;
+    }
+    if (W(list) == 0)
+        W(list) = o;
+    if (W(list + 4) != 0)
+        W(W(list + 4) + 8) = o;
+    W(o) = list;
+    W(o + 4) = W(list + 4);
+    W(o + 8) = 0;
+    W(list + 4) = o;
+    return h;
+}
+
+/* 0x002457D0, 0x174 bytes. Ends every battle object of `owner`. */
+void func_002457D0(int owner)
+{
+    end_owned(g_0045D4E4 + 0x10, owner, 0, 0);
+    end_owned(g_0045D4E4 + 0x18, owner, 0, 0);
+}
+
+/* 0x00245960, 0x190 bytes. Ends the battle objects of `owner` with id `id`. */
+void func_00245960(int owner, int id)
+{
+    end_owned(g_0045D4E4 + 0x10, owner, id, 1);
+    end_owned(g_0045D4E4 + 0x18, owner, id, 1);
+}
+
+/* Calls the class function at `at` (+0x10 / +0x14) of every object of both active lists. */
+static void call_all(u32 at)
+{
+    u32 l, o;
+
+    for (l = 0x10; l <= 0x18; l += 8)
+        for (o = W(g_0045D4E4 + l); o != 0; o = W(o + 8))
+            if (W(W(o + 0xC) + at) != 0)
+                ((void (*)(u8 *))PS2_FUNC(W(W(o + 0xC) + at)))((u8 *)PS2_PTR(o));
+}
+
+/* 0x00247410, 0x90 bytes. The battle objects' class function +0x10. */
+void func_00247410(void)
+{
+    call_all(0x10);
+}
+
+/* 0x002474A0, 0x90 bytes. The battle objects' class function +0x14. */
+void func_002474A0(void)
+{
+    call_all(0x14);
+}
+
+/* Draws the second list's objects of `owner` whose id is (`with_id`) or is not zero: value `v`
+ * at +0x1C, then the class draw function (+0xC). */
+static void draw_owned(int v, int owner, int with_id)
+{
+    u32 o;
+
+    for (o = W(g_0045D4E4 + 0x18); o != 0; o = W(o + 8)) {
+        if ((int)W(o + 0x14) == owner && ((W(o + 0x18) != 0) == with_id) && W(W(o + 0xC) + 0xC) != 0) {
+            W(o + 0x1C) = v;
+            ((void (*)(u8 *))PS2_FUNC(W(W(o + 0xC) + 0xC)))((u8 *)PS2_PTR(o));
+        }
+    }
+}
+
+/* 0x00247850, 0x90 bytes. Draws `owner`'s objects of id 0 with value `v`. */
+void func_00247850(int v, int owner)
+{
+    draw_owned(v, owner, 0);
+}
+
+/* 0x002478E0, 0x90 bytes. Draws `owner`'s objects of a non-zero id with value `v`. */
+void func_002478E0(int v, int owner)
+{
+    draw_owned(v, owner, 1);
+}

@@ -118,8 +118,6 @@ int func_0022C950();
 int func_00237910();
 int func_00243F10();
 int func_00244260();
-int func_002456F0();
-int func_002457D0();
 int func_00249D80();
 int func_00274550();
 int func_002AFF50();
@@ -2206,7 +2204,7 @@ void func_00246570(int param_1, int param_2)
 /* 0x00246710, 0x38 bytes. */
 void func_00246710(int param_1)
 {
-    func_002457D0();
+    func_002457D0(param_1);          /* (a0 passed on) */
     func_002456C0(param_1, 0x43D4A0, 0);
 }
 

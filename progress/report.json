@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2232220
+    "non_matching": 2235508
   },
   "data": {
     "total": 2155890688,
@@ -659,14 +659,14 @@
         },
         {
           "name": "MotionManager.c",
-          "description": "Estimated range 0x1748E8-0x1814A8; 87 function(s) decompiled",
+          "description": "Estimated range 0x1748E8-0x1814A8; 88 function(s) decompiled",
           "code": {
             "total": 52160,
             "matching": 1328,
-            "non_matching": 41532
+            "non_matching": 41692
           },
           "decompiled_functions": {
-            "count": 87,
+            "count": 88,
             "matching": 16
           }
         },
@@ -698,14 +698,14 @@
         },
         {
           "name": "ItemModel.c",
-          "description": "Estimated range 0x245518-0x24FF58; 81 function(s) decompiled",
+          "description": "Estimated range 0x245518-0x24FF58; 88 function(s) decompiled",
           "code": {
             "total": 43584,
             "matching": 608,
-            "non_matching": 19800
+            "non_matching": 21372
           },
           "decompiled_functions": {
-            "count": 81,
+            "count": 88,
             "matching": 7
           }
         }
@@ -755,14 +755,14 @@
         },
         {
           "name": "sc_ctrl.c",
-          "description": "Estimated range 0x1814A8-0x1890D0; 99 function(s) decompiled",
+          "description": "Estimated range 0x1814A8-0x1890D0; 100 function(s) decompiled",
           "code": {
             "total": 31784,
             "matching": 2144,
-            "non_matching": 27672
+            "non_matching": 28780
           },
           "decompiled_functions": {
-            "count": 99,
+            "count": 100,
             "matching": 22
           }
         },
@@ -794,14 +794,14 @@
         },
         {
           "name": "MovieTelop.c",
-          "description": "Estimated range 0x1E9208-0x1EF238; 65 function(s) decompiled",
+          "description": "Estimated range 0x1E9208-0x1EF238; 66 function(s) decompiled",
           "code": {
             "total": 24624,
             "matching": 400,
-            "non_matching": 20936
+            "non_matching": 21384
           },
           "decompiled_functions": {
-            "count": 65,
+            "count": 66,
             "matching": 7
           }
         },

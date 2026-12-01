@@ -333,7 +333,6 @@ int func_00120D38(char *param_1, char *param_2, u32 *param_3);
 int func_0016D780(float param_1, float param_2, float *param_3, float *param_4);
 void func_0017AA80(u8 *param_1, int param_2);
 void func_0017CCE0(int *param_1);
-int func_0017E1A0(int *param_1, int param_2, float *param_3);
 int func_0018D180(u8 *param_1, int param_2);
 void func_0018D2E0(u8 *param_1, int param_2);
 int func_00191570(int param_1, int param_2, int param_3);
@@ -345,8 +344,6 @@ void func_001C2540(float param_1, u8 *param_2, u8 *param_3, int param_4, float *
 void func_001C46F0(u8 *param_1, float *param_2);
 void func_001C5E20(u8 *param_1, u8 *param_2);
 int func_001D77F0(void);
-void func_001EBFC0(u8 *param_1, int param_2);
-int func_001ED580(int param_1);
 int func_001EF900(u8 *param_1, u8 *param_2);
 void func_002281B0(int *param_1, int param_2);
 void func_0022A010(u32 *param_1, int *param_2, int param_3);
