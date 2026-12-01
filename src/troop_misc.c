@@ -759,8 +759,6 @@ void func_001F1870(u8 *c, u32 k, u32 n);
 void func_00255620(int *d);
 void func_00255EA0(int *d);
 void func_00256620(int *d);
-void func_00258AC0(int *d);
-void func_00259740(int *d);
 void func_00255B00(int *d);
 void func_00256300(int *d);
 void func_002577C0(int *d);
@@ -1154,9 +1152,9 @@ int func_001F2240(float dt)
     else if (DUEL(0) == 2)
         func_00256620(g_007315E0);
     else if (DUEL(0) == 3)
-        func_00258AC0(g_007315E0);
+        func_00258AC0((u8 *)g_007315E0);
     else if (DUEL(0) == 4)
-        func_00259740(g_007315E0);
+        func_00259740((u8 *)g_007315E0);
     g_005B4DF0 = (g_005B4DF0 & 0xFD) | 2;
     DUELF(7) += DUELF(2);
     DUELF(4) += DUELF(2);

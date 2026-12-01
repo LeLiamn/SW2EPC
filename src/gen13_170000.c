@@ -161,7 +161,6 @@ extern u32 g_00500484, g_00500488;       /* its header and its index (offset, si
 #define SP_FRAME (*(int *)PS2_PTR(0x70000150))
 int func_00116E20(u8 *data, int entry, int *entries, int timed, int (*stop)(void),
                   void (*on_frame)(int frame), int no_audio);
-void func_0017CCE0(void);
 int func_001265F0(int a, int b);
 
 /* 0x0017D590, 0xCC bytes. The movie's packet header: a DMA "cnt" tag of 7 quadwords, then six A+D

@@ -426,7 +426,6 @@ int func_0022A0E0();
 int func_0022C370(int, int, float *, int);
 int func_00237740();
 int func_00247B90(float, int, u8 *, int);
-int func_002486A0();
 int func_002493B0();
 int func_00249810();
 int func_00249AF0();
@@ -440,7 +439,6 @@ int func_00293F90();
 int func_00295070();
 int func_002969B0();
 int func_00296F20();
-int func_00298A00();
 int func_00299B90();
 int func_0029D430();
 int func_0029D4B0();
@@ -1647,7 +1645,7 @@ void func_00248D10(int param_1, u8 *param_2, int param_3, int param_4)
     *(unsigned long long *)((u8 *)PS2_PTR(iVar2) + 0x162a8) = 0x41;
     func_002481C0(param_2,param_3,param_4);
   }
-  lVar4 = func_002486A0(param_1,param_2,(u32)bVar1 * 0x630 + 0x574de0,param_3,param_4);
+  lVar4 = func_002486A0(param_1,PS2_ADDR(param_2),(u8 *)PS2_PTR((u32)bVar1 * 0x630 + 0x574de0),(u8 *)PS2_PTR(param_3),(u8 *)PS2_PTR(param_4));
   if (lVar4 == 0) {
     *puVar6 = 0xff;
     *(u8 *)PS2_PTR((iVar8 + iVar7 + 0x34)) = 0x1d;

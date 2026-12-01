@@ -2150,8 +2150,6 @@ void func_0016A8A0(Unit *u, Unit *v, u8 *hit, int counted, void *x)
 extern u8 g_00669E2A[][0x48];            /* per player settings: +0 the pad port */
 
 int func_001D1170(Unit *u, Unit *v, u8 *hit, float *dir);
-short func_001CD060(Unit *u, Unit *v, u8 *hit, float *dir, void *pos, int kind, int guard,
-                    int stand, int a8, int a9);
 Unit *func_0016BE40(Unit *u);
 void func_0016CB60(Unit *u, u8 port, int motor, int power, int frames);
 

@@ -800,6 +800,12 @@ unsigned int *func_001CCD20(unsigned int *, int, unsigned int);
 void func_001CCFA0(unsigned char *);
 #endif
 
+#ifndef SW2E_FILE_DUEL_PARTS_C
+int func_00259740(unsigned char *);
+void func_0025B880(int, unsigned char *, int, int);
+void func_00298A00(int, int, int, int, int, int, unsigned char *, int, int, int, int, int, int, int, int);
+#endif
+
 #ifndef SW2E_FILE_EDIT_WINDOWS_C
 void func_003D8030(void);
 void func_003D80A0(void);
@@ -6919,6 +6925,22 @@ void func_0022DD70(int);
 void func_0022DE50(const void *);
 #endif
 
+#ifndef SW2E_FILE_MISC_DRAW_HITS_C
+int func_0016D780(float, float, float *, float *, float *);
+void func_0017CCE0(unsigned char *);
+int func_00191DE0(int, int, unsigned char *);
+int func_00258AC0(unsigned char *);
+#endif
+
+#ifndef SW2E_FILE_MISC_PARTS4_C
+int func_0022A9D0(unsigned char *, unsigned char *, unsigned short *, int);
+void func_0026FF00(int);
+void func_002705B0(int);
+int func_002EC150(void);
+int func_003BB8E0(unsigned char, int);
+void func_003D5F60(int, int, int, int, int);
+#endif
+
 #ifndef SW2E_FILE_MODEL_C
 void func_00147780(void *);
 void func_001477A0(void *);
@@ -9740,6 +9762,12 @@ void func_0015FB70(void *);
 void func_0015FBD0(void *, void *);
 void func_0015FD70(void *);
 int func_0015FD90(unsigned int *, unsigned char *, unsigned char);
+#endif
+
+#ifndef SW2E_FILE_UNIT_DAMAGE_C
+int func_001CD060(unsigned char *, unsigned char *, unsigned char *, float *, unsigned char *, unsigned int, int, int, int, int);
+int func_002486A0(int, int, unsigned char *, unsigned char *, unsigned char *);
+void func_0025AD70(int, unsigned char *, int, int, int);
 #endif
 
 #ifndef SW2E_FILE_UNIT_FX_C

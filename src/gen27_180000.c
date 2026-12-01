@@ -430,7 +430,6 @@ int func_00293F90();
 int func_00295070();
 int func_002969B0();
 int func_00296F20();
-int func_00298A00();
 int func_00299B90();
 int func_0029D430();
 int func_0029D4B0();

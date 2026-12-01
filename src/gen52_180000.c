@@ -508,7 +508,6 @@ int func_00254C60();
 int func_00257CD0();
 int func_00258310();
 int func_002586E0();
-int func_0025B880();
 int func_0025C3C0();
 int func_0025C850();
 int func_002649C0();
