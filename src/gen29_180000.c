@@ -258,18 +258,10 @@ int func_0011EAE8();
 int func_0011EB80();
 int func_001204B0();
 float func_00136D70(float a);
-int func_00245ED0();
-float func_00246E70(int, u8 *);
-int func_002470E0();
 int func_00254470();
 void func_00254610(float, int);
 int func_00254A60();
 int func_00254C60();
-int func_00257CD0();
-int func_00258310();
-int func_002586E0();
-int func_0025C3C0();
-int func_0025C850();
 int func_002649C0();
 int func_00266370();
 int func_0028CC20();
@@ -294,10 +286,7 @@ int func_001207E0();
 void func_00120928(unsigned long long *param_1, int [16]);
 int func_00120A40(int [16]);
 int func_00120B78(int param_1, int [16], int param_3);
-u8 *func_00244BE0(int param_1);
-void func_00244D20(u8 *param_1, u8 *param_2);
 void func_0024F6B0(int param_1, int param_2, int param_3);
-int func_00255620(u8 *param_1);
 int func_00258AC0(u8 *param_1);
 int func_00259740(u8 *param_1);
 void func_00286230(int param_1, int param_2, int param_3, int param_4, int param_5);
@@ -863,8 +852,8 @@ void func_00247530(u8 *param_1, int param_2, int param_3, int param_4)
         if (bVar4) {
           uVar11 = bVar1 + 2;
         }
-        func_00245F20(uVar11,param_1);
-        lVar9 = func_00245ED0(extraout_t0,param_1);
+        lVar9 = func_00245F20(uVar11,param_1);
+        func_00245ED0(uVar11,param_1);
         if (lVar9 != 0) {
           return;
         }
@@ -896,7 +885,7 @@ void func_00247530(u8 *param_1, int param_2, int param_3, int param_4)
     }
     if (lVar12 == 0) {
       if (((uVar8 & 0x4000) != 0) && (bVar3)) {
-        func_00246E70(PS2_ADDR(param_1),(u8 *)PS2_PTR(param_2));
+        func_00246E70(param_1,(float *)PS2_PTR(param_2));
       }
       if ((uVar8 & 8) != 0) {
         func_00246710(PS2_ADDR(param_1));

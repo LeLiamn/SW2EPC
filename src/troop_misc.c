@@ -756,14 +756,7 @@ extern u8 g_00731DF0[], g_00731F10[], g_00732030[];
 int func_001F1B90(u8 *c);
 void func_001F17D0(u8 *c, u32 k, u8 n);
 void func_001F1870(u8 *c, u32 k, u32 n);
-void func_00255620(int *d);
-void func_00255EA0(int *d);
-void func_00256620(int *d);
-void func_00255B00(int *d);
 void func_00256300(int *d);
-void func_002577C0(int *d);
-void func_00259230(int *d);
-void func_0025A550(int *d);
 void func_001023B0(void (*f)(void));
 int func_001F29E0(void);
 int func_001F24C0(void);
@@ -1146,11 +1139,11 @@ int func_001F2240(float dt)
 {
     DUELF(2) = dt;
     if (DUEL(0) == 0)
-        func_00255620(g_007315E0);
+        func_00255620((u8 *)g_007315E0);
     else if (DUEL(0) == 1)
-        func_00255EA0(g_007315E0);
+        func_00255EA0((u8 *)g_007315E0);
     else if (DUEL(0) == 2)
-        func_00256620(g_007315E0);
+        func_00256620((u8 *)g_007315E0);
     else if (DUEL(0) == 3)
         func_00258AC0((u8 *)g_007315E0);
     else if (DUEL(0) == 4)
@@ -1168,11 +1161,11 @@ int func_001F2240(float dt)
 void func_001F23A0(void)
 {
     if (DUEL(0) == 0)
-        func_00255B00(g_007315E0);
+        func_00255B00((u8 *)g_007315E0);
     else if (DUEL(0) == 1)
         func_00256300(g_007315E0);
     else if (DUEL(0) == 2)
-        func_002577C0(g_007315E0);
+        func_002577C0((u8 *)g_007315E0);
     else if (DUEL(0) == 3)
         func_00259230(g_007315E0);
     else if (DUEL(0) == 4)

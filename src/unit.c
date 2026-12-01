@@ -2897,7 +2897,6 @@ void func_00244490(Unit *u, u8 *hit);
 void func_00245510(Unit *u, u8 *hit);
 void func_002454E0(Unit *u, u8 *hit);
 void func_001D1B50(Unit *u);
-void func_00244D20(Unit *u, u8 *hit);
 void func_00244540(Unit *u);
 
 /* Whether frame `x` falls within this frame (t to t + dt). */
@@ -3216,7 +3215,6 @@ end:
     return 1;
 }
 
-u16 func_00241250(Unit *u, int *queue, int late);
 
 /* The action the controls (or the AI) ask for, by the unit's state. */
 static inline u16 unit_pick(Unit *u, int *queue, int late)

@@ -108,7 +108,6 @@ extern u8 g_007BBE80[0x18];
 
 int func_002C98E0();
 
-void func_00245ED0(int param_1, u8 *param_2);
 
 void func_002A6430(void);
 
@@ -956,7 +955,6 @@ void *func_0014F810();
 
 
 
-int func_00246C60();
 
 int func_00254330();
 
@@ -968,15 +966,10 @@ int func_00254A60();
 
 int func_00254C60();
 
-int func_00257CD0();
 
-int func_00258310();
 
-int func_002586E0();
 
-int func_0025C3C0();
 
-int func_0025C850();
 
 int func_002649C0();
 
@@ -1030,7 +1023,6 @@ int func_00120D38(char *param_1, char *param_2, u32 *param_3);
 
 
 
-int func_00255620(u8 *param_1);
 
 int func_00258AC0(u8 *param_1);
 

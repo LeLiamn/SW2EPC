@@ -11,6 +11,16 @@
 
 /* uses only basic C types, plus ps2ptr (sw2e_mem.h) */
 
+#ifndef SW2E_FILE_ACTION_CHOICE_C
+int func_00241250(unsigned char *, int *, int);
+void func_00243F10(unsigned char *, int);
+void func_00244260(unsigned char *, int);
+unsigned char *func_00244BE0(unsigned char *, int, int, int, int);
+void func_00244D20(unsigned char *, unsigned char *);
+void func_00245ED0(int, unsigned char *);
+void func_002468A0(unsigned char *);
+#endif
+
 #ifndef SW2E_FILE_ACTOR_STATUS_C
 void func_0024FA00(void);
 unsigned int func_0024FA80(unsigned int);
@@ -811,10 +821,30 @@ unsigned int *func_001CCD20(unsigned int *, int, unsigned int);
 void func_001CCFA0(unsigned char *);
 #endif
 
+#ifndef SW2E_FILE_DUEL_FRAMES_C
+int func_00255620(unsigned char *);
+void func_00255B00(unsigned char *);
+int func_00255EA0(unsigned char *);
+int func_00256620(unsigned char *);
+void func_002577C0(unsigned char *);
+void func_00257B20(unsigned char *);
+#endif
+
 #ifndef SW2E_FILE_DUEL_PARTS_C
 int func_00259740(unsigned char *);
 void func_0025B880(int, unsigned char *, int, int);
 void func_00298A00(int, int, int, int, int, int, unsigned char *, int, int, int, int, int, int, int, int);
+#endif
+
+#ifndef SW2E_FILE_DUEL_VIEWS_C
+void func_00257CD0(unsigned char *);
+unsigned char *func_002582D0(unsigned char *);
+void func_00258310(unsigned char *, unsigned char *);
+void func_002586E0(unsigned char *, unsigned char *);
+void func_00259230(int *);
+void func_0025A550(int *);
+int func_0025C3C0(unsigned char *, int, int, int, int);
+int func_0025C850(unsigned char *, int, int, int, int);
 #endif
 
 #ifndef SW2E_FILE_EDIT_WINDOWS_C
@@ -6818,6 +6848,10 @@ void func_00263AD0(int);
 void func_00264840(int);
 #endif
 
+#ifndef SW2E_FILE_HUD_PANEL_UPDATE_C
+void func_0025EE30(unsigned char *, unsigned char *);
+#endif
+
 #ifndef SW2E_FILE_INT_LIST_C
 void func_00364E40(void *, int);
 int func_00364E70(void *, int);
@@ -6990,6 +7024,21 @@ void func_001ACA70(unsigned char *, unsigned char *, float *, float *, unsigned 
 void func_001AD0F0(float, unsigned char *);
 int func_001AE230(unsigned char *, unsigned char *, float *, float *);
 void func_001AE3D0(float, unsigned char *);
+#endif
+
+#ifndef SW2E_FILE_MAP_OBJ_MARKS_C
+void func_00246C60(unsigned char *, unsigned int, unsigned int);
+void func_00246E70(unsigned char *, float *);
+void func_002470E0(unsigned char *, unsigned int, unsigned int);
+int func_00247B90(float, int, float *, unsigned char *);
+int func_00247E10(float *, float *);
+void func_002493B0(int, int, int);
+void func_00249810(int, int, int);
+void func_00249AF0(int, int, int);
+int func_00249D80(int, unsigned char *, int, int);
+void func_0024AF80(unsigned int, int, int, float *, unsigned int);
+void func_0024C5C0(float);
+void func_0024CA80(void);
 #endif
 
 #ifndef SW2E_FILE_MC_STATE_C

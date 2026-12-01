@@ -174,7 +174,6 @@ int func_001204B0();
 void *func_001206B0();
 void *func_00120928();
 int func_001904E0();
-int func_0025EE30();
 int func_00269DF0();
 int func_0026CCD0();
 int func_0029C8B0();
@@ -1325,7 +1324,7 @@ void func_001FB6C0(void)
             func_00261470((unsigned char *)PS2_PTR(*(int *)PS2_PTR((g_70000150 * 4 + 0x732500)) + 0x195E0), (unsigned char *)PS2_PTR(*(short *)g_00574F58 * 0xC0 + 0x6A3A30));
         }
         else {
-            func_0025EE30(*(int *)PS2_PTR((g_70000150 * 4 + 0x732500)) + 0x195E0);
+            func_0025EE30((unsigned char *)PS2_PTR(*(int *)PS2_PTR((g_70000150 * 4 + 0x732500)) + 0x195E0), (unsigned char *)PS2_PTR(*(short *)g_00574F58 * 0xC0 + 0x6A3A30));
         }
     }
     if ((bVar1) && ((*(u32 *)PS2_PTR((*(short *)g_00575588 * 0xC0 + 0x6A3AE8)) & 1) != 0)) {

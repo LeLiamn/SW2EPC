@@ -55,8 +55,6 @@ extern int g_70000154;   /* (small data) */
 extern u32 g_7000015C;   /* (scratchpad) */
 
 int func_001204B0();
-int func_00243F10();
-int func_00244260();
 int func_002F7D90();
 
 /* 0x001DEFB0, 0x15C bytes. */

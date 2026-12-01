@@ -94,7 +94,6 @@ int func_002C5C60();
 int func_002DED90();
 int func_002E1700();
 int func_002F7D90();
-void func_00245ED0(int param_1, u8 *param_2);
 void func_0029D520(int param_1, int param_2, int param_3);
 void func_002A6430(void);
 void func_002CD5E0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8);

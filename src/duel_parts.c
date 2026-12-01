@@ -20,9 +20,6 @@ typedef unsigned long long u64;
 void func_00254470(u8 *o, u8 *src);           /* reads a0, a1 only (callers also set a2, a3) */
 void func_00254A60(u8 *a, u8 *b);
 void func_00254C60(u8 *o, u8 *cam);
-void func_00257CD0(u8 *o);
-void func_00258310(u8 *o, u8 *cam);
-void func_002586E0(u8 *o, u8 *cam);
 void func_00254610(float f, u8 *unit);
 void func_0017AA80(u8 *cam, int b);
 void func_0028EED0(float *out, float *pos);   /* a1 is passed on to func_001911A0 */
