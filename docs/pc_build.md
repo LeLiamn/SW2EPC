@@ -7,7 +7,7 @@ see [port.md](port.md), [upp_integration.md](upp_integration.md) and [launcher.m
 
 | | |
 |---|---|
-| Source files compiled | 204 of 204 |
+| Source files compiled | 205 of 205 |
 | Port files compiled | 12 of 12 |
 | Functions defined twice | 0 |
 | Functions called but not decompiled yet | 332 |
@@ -35,10 +35,10 @@ Called from the most files:
 - `func_00206290` (game code, 3 files)
 - `func_0027C210` (game code, 3 files)
 - `func_002AFC20` (game code, 3 files)
+- `func_002CDB70` (game code, 3 files)
 - `func_0017AA80` (game code, 2 files)
 - `func_0018D500` (game code, 2 files)
 - `func_001BB7F0` (game code, 2 files)
 - `func_001C6010` (game code, 2 files)
 - `func_001CD060` (game code, 2 files)
 - `func_001EC530` (game code, 2 files)
-- `func_00206590` (game code, 2 files)

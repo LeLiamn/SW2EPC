@@ -17,7 +17,6 @@ typedef unsigned long long u64;
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 int func_001EE9C0();
-int func_0022F730();
 int func_00206080();
 
 #define true 1

@@ -7426,6 +7426,7 @@ int func_0018C420(unsigned char *, unsigned char *);
 #endif
 
 #ifndef SW2E_FILE_SC_SYSMSG_C
+void func_0022F730(int);
 unsigned int func_0023C190(unsigned char *);
 int func_0023C300(int *, unsigned char *, unsigned char *);
 unsigned char *func_0023C410(int, unsigned char *);
@@ -8309,6 +8310,11 @@ int func_003F5120(int);
 int func_003F5410(void);
 void func_003F5430(void);
 void func_003F54C0(void);
+#endif
+
+#ifndef SW2E_FILE_SKILL_LINES_C
+void func_002CE1B0(int, int, int, int, unsigned char, int, unsigned int, unsigned char, int, int, int);
+void func_003DC300(void);
 #endif
 
 #ifndef SW2E_FILE_SMALL_ACCESS_C

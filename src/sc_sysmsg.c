@@ -940,3 +940,124 @@ void func_0023ED90(void)
     g_005BA7BC = 0x40;
     g_005BA7B8_SET(f + *(int *)(f + 0x34));
 }
+
+/* ---- the battle message window's set-up (0x0022F730) ---- */
+
+#define MW ((u8 *)PS2_PTR(0x005BBF18))                 /* the battle message window */
+#define MW32(o) (*(int *)(MW + (o)))
+#define MW16(o) (*(u16 *)(MW + (o)))
+#define GS8(a) (*(u8 *)PS2_PTR(a))
+#define GS16(a) (*(u16 *)PS2_PTR(a))
+#define GS32(a) (*(u32 *)PS2_PTR(a))
+int func_0023A480(int k);
+int func_0023A560(int k);
+
+/* 0x0022F730, 0x7CC bytes. Opens the battle message of the window at 0x5BBF18 by its kind
+ * (+0x14C): 3 a duel offer (its fields copied to 0x692DA0..), 1 an officer's line (the speaker
+ * from the base records, both sides' lines at 0x693380..), 2 a centred notice (one or two lines;
+ * kind 6 boxed), 0 a plain notice placed by the window's side (+0x10C); then the text
+ * (func_00147160 from +8) into window box 2-4 (func_001AE9F0) and its timers. With `start` the
+ * speaker / notice voice is played (func_0023A480 / func_0023A560). */
+void func_0022F730(int start)
+{
+    int kind = MW32(0x14C), page = MW32(0x110), who = MW32(0x118);
+    int box = 3, duel = 0;
+    char text[256];
+
+    if (kind == 3) {
+        GS8(0x00692DAC) = (u8)MW32(0x11C);
+        GS16(0x00692DAA) = MW16(0x12E);
+        GS16(0x00692DA8) = MW16(0x12C);
+        GS8(0x00692DAE) = (u8)MW32(0x130);
+        duel = 1;
+        GS32(0x00692DA4) = (u32)MW32(0x13C);
+        GS8(0x00692DAD) = (u8)MW32(0x128);
+        GS32(0x00692DA0) = (u32)MW32(0x138);
+        GS8(0x00692DAF) = (u8)(MW32(0x144) / 0x32);
+        GS8(0x00692DB0) = GS8(0x00692DAE);
+    } else if (kind == 1) {
+        u16 *base;
+        u16 face, line;
+
+        GS8(0x0069338C) = (u8)who;
+        base = (u16 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA6A0) + MW32(0x114) * 0x2C);
+        face = (u16)func_0019AE90(base[0]);
+        line = base[1];
+        if (who == 0) {
+            GS16(0x00693388) = (u16)((short)MW32(0x11C) + (short)MW32(0x120) * 0x100) & 0x7FFF;
+            GS16(0x00693380) = line;
+            GS16(0x00693382) = face;
+            GS8(0x0069338D) = (u8)MW32(0x130);
+        } else {
+            GS16(0x0069338A) = (u16)((short)MW32(0x11C) + (short)MW32(0x120) * 0x100) & 0x7FFF;
+            GS16(0x00693384) = line;
+            GS16(0x00693386) = face;
+            GS8(0x0069338E) = (u8)MW32(0x130);
+        }
+        box = 4;
+        if (start != 0 && page >= 0)
+            func_0023A480(page);
+    } else if (kind == 2) {
+        int two = 0, y = 0x1C, x;
+        char *p;
+
+        func_00147160(MW + 8, (unsigned char *)text, 0x154, 0, 0);
+        for (p = text; *p != '\0'; p++)
+            if (*p == '\n') {
+                two = 1;
+                break;
+            }
+        GS8(0x00693391) = page == 6 ? 2 : 1;
+        func_001AEE40(2, 4, 4, 0x50, 0x50);
+        if (GS8(0x00693968) == 1)
+            x = two ? 0x9A : 0xB4;
+        else
+            x = two ? 0xE6 : 0x100;
+        if (two)
+            y = 0x34;
+        func_001AEDB0(2, 0x18, x, 0);
+        func_001AEE10(2, 0x1E0, y);
+        box = 2;
+        if (start != 0)
+            func_0023A560(page);
+    } else if (kind == 0) {
+        switch (MW32(0x10C)) {
+        case 3:
+            GS8(0x00693390) = 2;
+            break;
+        case 2:
+            GS8(0x00693390) = 1;
+            break;
+        case 1:
+            GS8(0x00693390) = 0;
+            break;
+        default:
+            GS8(0x00693390) = 3;
+            break;
+        }
+        GS8(0x00693391) = 0;
+        func_001AEE40(2, 6, 2, 0x10, 0x10);
+        if (GS8(0x00693968) == 1)
+            func_001AEDB0(2, 0, 0xCC, 0);
+        else
+            func_001AEDB0(2, 0, 0x120, 0);
+        func_001AEE10(2, 0x200, -1);
+        GS8(0x00693393) = (u8)MW32(0x134);
+        box = 2;
+        if (start != 0)
+            func_0023A560(page);
+    } else {
+        return;
+    }
+    if (duel) {
+        func_001AFC50(box);
+        func_001AFEC0(box);
+    } else {
+        if (kind != 2)
+            func_00147160(MW + 8, (unsigned char *)text, 0x154, 0, 0);
+        func_001AE9F0(box, text, 0);
+        func_001AFC50(box);
+        func_001AFEC0(box);
+        MW32(0x148) = box;
+    }
+}
