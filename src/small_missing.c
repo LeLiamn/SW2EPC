@@ -319,3 +319,65 @@ int func_002C1080(u8 *o, u8 ev)
     }
     return 0;
 }
+
+/* Whether (x, z) lies strictly inside the integer rectangle at `r` (x0, z0, x1, z1). */
+static int in_rect(u32 r, float x, float z)
+{
+    const int *q = (const int *)PS2_PTR(r);
+
+    return (float)q[0] < x && x < (float)q[2] && (float)q[1] < z && z < (float)q[3];
+}
+
+/* The integer point at `p` (x, z) into `out`; 1. */
+static int put_point(float *out, u32 p)
+{
+    const int *q = (const int *)PS2_PTR(p);
+
+    out[0] = (float)q[0];
+    out[1] = (float)q[1];
+    return 1;
+}
+
+/* 0x00291F10, 0xB78 bytes. Where a unit standing on the map cell (+0x46, +0x47; 1,000 units a
+ * cell, its centre) heads on the battlefields that have closed areas (the stage kind of the
+ * battle's map, 0x001941C0: 1, 2, 3, 5, 6): inside one of an area's rectangles (tables at
+ * 0x00440960, 16 bytes each) it gets that area's exit point (0x00440A90...) and 1; else its own
+ * position and 0. */
+int func_00291F10(u8 *u, float *out)
+{
+    int map = *(int *)PS2_PTR(0x00669DB8) == 2
+        ? *(int *)PS2_PTR(0x00669DD4 + (*(int *)PS2_PTR(0x00669F98) % 5) * 4)
+        : *(int *)PS2_PTR(0x00669DD4);
+    float x = (float)u[0x46] * 1000.0f + 500.0f;
+    float z = (float)u[0x47] * 1000.0f + 500.0f;
+
+    switch (func_001941C0(map)) {
+    case 1:
+        if (in_rect(0x440960, x, z))
+            return put_point(out, 0x440A90);
+        if (in_rect(0x440970, x, z) || in_rect(0x440980, x, z) || in_rect(0x440990, x, z))
+            return put_point(out, 0x440A98);
+        break;
+    case 2:
+        if (in_rect(0x4409A0, x, z) || in_rect(0x4409B0, x, z) || in_rect(0x4409C0, x, z))
+            return put_point(out, 0x440AA0);
+        if (in_rect(0x4409D0, x, z) || in_rect(0x4409E0, x, z))
+            return put_point(out, 0x440AA8);
+        break;
+    case 3:
+        if (in_rect(0x4409F0, x, z) || in_rect(0x440A00, x, z) || in_rect(0x440A10, x, z) || in_rect(0x440A20, x, z))
+            return put_point(out, 0x440AB0);
+        break;
+    case 5:
+        if (in_rect(0x440A30, x, z) || in_rect(0x440A40, x, z) || in_rect(0x440A50, x, z))
+            return put_point(out, 0x440AB8);
+        break;
+    case 6:
+        if (in_rect(0x440A60, x, z) || in_rect(0x440A70, x, z) || in_rect(0x440A80, x, z))
+            return put_point(out, 0x440AC0);
+        break;
+    }
+    out[0] = x;
+    out[1] = z;
+    return 0;
+}

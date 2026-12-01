@@ -441,7 +441,6 @@ int func_0027E220();
 int func_00286230();
 int func_002863C0();
 void func_0028EED0(float *out);
-int func_00291F10(int, float *);
 int func_00293F90();
 int func_00295070();
 int func_002969B0();

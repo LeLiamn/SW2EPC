@@ -894,6 +894,73 @@ void func_001FCF10(float f, u8 *md, float *m, int l1, int l2, int side)
     model_parts(md, 0);
 }
 
+/* 0x001FC840, 0x260 bytes. Draws model `md` with matrix `m`, strength `f`, lit by the stage
+ * light block at $gp 0x0045D460 (direction +0x10, ambient +0x30; colour from the scratchpad
+ * 0x140): the light colour matrix times the normal light matrix (VU0), times `m`. */
+void func_001FC840(float f, u8 *md, float *m)
+{
+    u8 *lt = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D460));
+    float n[4][4], c[4][4], l[4][4], r[4][4];
+    int k, i;
+
+    func_00143268(&n[0][0], (float *)(lt + 0x10), (float *)SPAD(0xC0),
+                  (float *)SPAD(0xC0));
+    func_00143328(&c[0][0], (float *)SPAD(0x140), (float *)SPAD(0xC0),
+                  (float *)SPAD(0xC0), (float *)(lt + 0x30));
+    for (k = 0; k < 4; k++)
+        for (i = 0; i < 4; i++)
+            l[k][i] = c[0][i] * n[k][0] + c[1][i] * n[k][1] + c[2][i] * n[k][2] + c[3][i] * n[k][3];
+    model_head(f, m);
+    for (k = 0; k < 3; k++)
+        for (i = 0; i < 4; i++)
+            r[k][i] = l[0][i] * m[k * 4] + l[1][i] * m[k * 4 + 1] + l[2][i] * m[k * 4 + 2]
+                    + l[3][i] * m[k * 4 + 3];
+    for (i = 0; i < 4; i++)
+        r[3][i] = l[3][i];
+    pk_qw(r, 4);
+    model_parts(md, 0);
+}
+
+void vu0_rotate(float out[4][4], float in[4][4], float angle);   /* stand-in for VU0 micro 0x70 */
+
+void func_001FF310(float m[4][4], u8 *n);   /* stage_nodes.c */
+
+/* 0x001FCB10, 0x138 bytes. Draws the parts of every stage object (0x70-byte records from the
+ * scratchpad pointer 0x1D0, 0x00196A10 of them; not those with +0x69 bit 0x40): each part's
+ * matrix (0x001FF310) times the object's matrix (its first four rows, VU0), then its model
+ * (0x00207D20) by 0x001FC840 at full strength. */
+void func_001FCB10(void)
+{
+    u32 n = func_00196A10(), j;
+    u8 *ob = (u8 *)PS2_PTR(SP32(0x1D0));
+
+    for (j = 0; j < n; j++, ob += 0x70) {
+        u8 *md, *e;
+        u32 parts, k;
+
+        if ((ob[0x69] & 0x40) != 0)
+            continue;
+        md = func_001FF140(*(u16 *)(ob + 0x54));
+        parts = *(u16 *)(md + 4);
+        e = md + 0x30;
+        for (k = 0; k < parts; k++) {
+            float m[4][4], r[4][4], (*w)[4] = (float (*)[4])ob;
+            u8 *model;
+            int a, i;
+
+            func_001FF310(m, e);
+            for (a = 0; a < 4; a++)
+                for (i = 0; i < 4; i++)
+                    r[a][i] = w[0][i] * m[a][0] + w[1][i] * m[a][1] + w[2][i] * m[a][2]
+                            + w[3][i] * m[a][3];
+            model = func_00207D20(*(u16 *)e);
+            if (model != 0)
+                func_001FC840(1.0f, model, &r[0][0]);
+            e = func_001FF230(e);
+        }
+    }
+}
+
 float func_00136E18(float x, float y);   /* fmodf */
 float func_00136BB0(float x);            /* floorf */
 float vu0_cos(float a);                  /* VU0 micro subroutine 0x10 */

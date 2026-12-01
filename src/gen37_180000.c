@@ -441,7 +441,6 @@ int func_0027E220();
 int func_00286230();
 int func_002863C0();
 void func_0028EED0(float *out);
-int func_00291F10(int, float *);
 int func_00293F90();
 int func_00295070();
 int func_002969B0();
@@ -832,7 +831,7 @@ void func_002937E0(int param_1, u32 *param_2)
     puVar12 = auStack_1a0;
     puVar15 = param_2;
     do {
-      lVar10 = func_00291F10(puVar15[0x60],(float *)(auStack_10));
+      lVar10 = func_00291F10((u8 *)PS2_PTR(puVar15[0x60]),(float *)(auStack_10));
       if (lVar10 == 0) {
         if ((*(u32 *)PS2_PTR((puVar15[0x60] + 0x80)) & 0x400000) == 0) {
           if ((*(u32 *)PS2_PTR((puVar15[0x60] + 0x80)) & 0x200) == 0) {
@@ -856,7 +855,7 @@ void func_002937E0(int param_1, u32 *param_2)
     puVar12 = auStack_320;
     puVar15 = param_2;
     do {
-      lVar10 = func_00291F10(puVar15[0x66],(float *)(auStack_10));
+      lVar10 = func_00291F10((u8 *)PS2_PTR(puVar15[0x66]),(float *)(auStack_10));
       if (lVar10 == 0) {
         iVar1 = (u8 *)PS2_PTR(puVar15[0x66]);
         if ((*(u32 *)(iVar1 + 0x80) & 0x400000) == 0) {

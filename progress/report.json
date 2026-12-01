@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2180016
+    "non_matching": 2183888
   },
   "data": {
     "total": 2155890688,
@@ -215,14 +215,14 @@
         },
         {
           "name": "ScenePreBattle.c",
-          "description": "Estimated range 0x2877B8-0x299DB8; 56 function(s) decompiled",
+          "description": "Estimated range 0x2877B8-0x299DB8; 57 function(s) decompiled",
           "code": {
             "total": 75264,
             "matching": 784,
-            "non_matching": 43980
+            "non_matching": 46924
           },
           "decompiled_functions": {
-            "count": 56,
+            "count": 57,
             "matching": 10
           }
         },
@@ -524,14 +524,14 @@
         },
         {
           "name": "StgTexture.c",
-          "description": "Estimated range 0x1EF238-0x201B40; 182 function(s) decompiled",
+          "description": "Estimated range 0x1EF238-0x201B40; 184 function(s) decompiled",
           "code": {
             "total": 76040,
             "matching": 1680,
-            "non_matching": 53596
+            "non_matching": 54524
           },
           "decompiled_functions": {
-            "count": 182,
+            "count": 184,
             "matching": 25
           }
         },
