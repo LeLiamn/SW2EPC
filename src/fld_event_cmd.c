@@ -1372,7 +1372,7 @@ extern void (*g_00415720[10])(int side, u32 g);   /* order replies, by order 0x1
 extern void (*g_00415750[10])(int won);           /* side order replies */
 extern u32 g_00415780[4], g_00415790[3];
 
-void func_0024D3A0(int kind, int model, int first);
+void func_0024D3A0(int kind, unsigned char *u, int sound);
 
 /* 0x00359A90, 0x98 bytes. The same with order 2 (lines 0x54, 0x61). */
 void func_00359A90(EvCmd *c)
@@ -1709,7 +1709,7 @@ static void base_effect(u8 *b, u32 o, int kind)
         if ((f & 1) != 0 && (f & 2) == 0 && PS2_LOADP(u8 *, (r + 0x10)) != 0
             && o == (PS2_LOADP(u8 *, (r + 0x10)))[0x79] && func_003B0370(r, PS2_ADDR(b)) != 0
             && *(int *)(r + 0x14) != 0) {
-            func_0024D3A0(kind, *(int *)(r + 0x14), first);
+            func_0024D3A0(kind, (unsigned char *)PS2_PTR(*(int *)(r + 0x14)), first);
             first = 0;
         }
     }

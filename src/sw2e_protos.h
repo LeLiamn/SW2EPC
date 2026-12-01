@@ -6742,6 +6742,7 @@ void func_0024D110(float, int);
 void func_0024D200(float, int);
 void func_0024D2D0(short, short, short, unsigned char *);
 void func_0024D380(int, int);
+void func_0024D3A0(int, unsigned char *, int);
 void func_0024E3C0(unsigned int, int, unsigned int *);
 void func_0024E440(void);
 unsigned char *func_0024E4B0(unsigned char *);

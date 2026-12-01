@@ -504,7 +504,6 @@ void func_0023E1D0(int param_1, u8 *param_2, int param_3, u16 *param_4);
 u8 *func_00244BE0(int param_1);
 void func_00244D20(u8 *param_1, u8 *param_2);
 void func_00245ED0(int param_1, u8 *param_2);
-void func_0024D3A0(int param_1, u8 *param_2);
 void func_0024F6B0(int param_1, int param_2, int param_3);
 void func_002554B0(u8 *param_1);
 int func_00255620(u8 *param_1);

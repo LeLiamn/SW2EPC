@@ -232,7 +232,7 @@ extern u8 *g_0045D4FC;
 extern u8 g_00669D60[];
 extern int g_00669F6C;
 
-void func_0024D3A0(u8 *a, u8 *b, int c);
+void func_0024D3A0(int kind, u8 *u, int sound);
 
 /* 0x0024BC60, 0x38 bytes. Whether item kind `k` is one of 0x11-0x16. */
 int func_0024BC60(int k)
@@ -429,7 +429,7 @@ void func_0024D2D0(short now, short before, short most, u8 *a)
 /* 0x0024D380, 0x1C bytes, matching. */
 void func_0024D380(int kind, int model)
 {
-    func_0024D3A0((u8 *)PS2_PTR(kind), (u8 *)PS2_PTR(model), 1);
+    func_0024D3A0(kind, (u8 *)PS2_PTR(model), 1);
 }
 
 /* ---- the items lying on the field each frame (0x0024C240) ---- */
@@ -498,5 +498,242 @@ void func_0024C240(float dt)
             it[0x19E] = 0x80;
         if (*(float *)(it + 0x198) < 0.0001f)
             func_0024C070(it, i);
+    }
+}
+
+/* ---- an item taken (0x0024D3A0) ---- */
+
+void func_0033E290(int side, int v);
+void func_0024D110(float v, int side);
+void func_0024D200(float v, int side);
+void func_0024D2D0(short old, short now, short max, unsigned char *u);
+void func_00253A60(unsigned char *u);
+void func_002539F0(unsigned char *u);
+void func_00247FA0(int who, int what, int level);
+void func_002F00F0(int who, int k);
+void func_0035F7B0(int side, int k);
+int func_0019CD70(int side, unsigned int v, int k);
+void func_0019E1E0(int side);
+void func_0019E820(void);
+int func_0036DC80(int officer, int skill);
+int func_0036DBA0(int officer, int skill);
+void func_002A6D20(unsigned int who, int sound);
+
+#define OFFICER_REC(i) ((u8 *)PS2_PTR(0x006A3A30 + (i) * 0xC0))
+#define PLAYER_SET(side) ((u8 *)PS2_PTR(0x00669D60 + (side) * 0x48))
+
+/* A gauge (life or musou) raised by `add`, up to `max`; none below 1. */
+static short raise_gauge(short cur, int add, short max)
+{
+    int v = cur + add;
+    short s, t;
+
+    if (max < v)
+        v = max;
+    s = (short)v;
+    t = max < s ? max : s;
+    if (t < 1)
+        return 0;
+    return max < s ? max : s;
+}
+
+/* A player's timer raised to `v` frames (not lowered). */
+static void raise_timer(u8 *set, u32 bit, int at, float v)
+{
+    u32 t = v < 2.1474836e+09f ? (u32)v : (u32)(int)(v - 2.1474836e+09f) | 0x80000000u;
+
+    *(u32 *)(set + 0xA4) |= bit;
+    if (*(u32 *)(set + at) < t)
+        *(u32 *)(set + at) = t;
+}
+
+/* 0x0024D3A0, 0x1018 bytes. Unit `u` takes an item of kind `kind` (not 0x11-0x16: those are
+ * taken elsewhere), with a sound when `sound`: the player's skills (0x1E: more from food,
+ * 0x26: longer power-ups) set the strength; kinds 0-3 heal 20 / 50 / 100 / 200 life (4: all),
+ * 5 / 6 fill the musou gauge (6 by the player's amount +0xC4), 7 fills both, 8 / 9 / 0xC are the
+ * attack / defence / speed power-ups (a player's timer +0xAC / +0xB0 / +0xB8 of 1500 frames,
+ * an officer's factor 2), 0xA / 0xB a shorter or longer invincibility (+0xB4), 0xD-0x10 the
+ * player's points, 0x11-0x13 money, 0x14 / 0x16 weapons and items found, 0x15 a counter. Each
+ * gets its notice (func_00247FA0) and, for a player, the gauge's number (func_0024D110 /
+ * func_0024D200). */
+void func_0024D3A0(int kind, u8 *u, int sound)
+{
+    int idx = *(short *)(u + 0x178);
+    u8 *rec = OFFICER_REC(idx);
+    int side, officer, level = 6;
+    float boost = 1.0f, longer = 1.0f;
+    short old, v, max;
+
+    if (func_0024BC60(kind) != 0)
+        return;
+    if ((*(u32 *)(rec + 0xB8) & 4) != 0) {
+        side = 0;
+        officer = *(int *)PS2_PTR(0x00669DE8);
+    } else if ((*(u32 *)(rec + 0xB8) & 8) != 0) {
+        side = 1;
+        officer = *(int *)PS2_PTR(0x00669E30);
+    } else {
+        side = 2;
+        officer = 0x19F;
+    }
+    if (sound != 0)
+        func_002A6D20(idx, 9);
+    if (officer >= 0 && officer < 0x19F) {
+        if ((kind == 0 || kind == 1 || kind == 2 || kind == 3 || (u32)(kind - 5) < 2)
+            && func_0036DC80(officer, 0x1E) != 0) {
+            boost = boost + (float)func_0036DBA0(officer, 0x1E) / (float)*(u8 *)PS2_PTR(0x004282AF);
+            level = func_0036DBA0(officer, 0x1E) - 1;
+        }
+        if ((u32)(kind - 8) < 5 && func_0036DC80(officer, 0x26) != 0) {
+            int k = func_0036DBA0(officer, 0x26);
+
+            if (k == 4)
+                level = 5;
+            else if (k == 3)
+                level = 4;
+            else if (k == 2)
+                level = 3;
+            else if (k == 1)
+                level = 1;
+            longer = (float)func_0036DBA0(officer, 0x26) / (float)*(u8 *)PS2_PTR(0x004282EF) + 1.0f;
+        }
+    }
+    switch (kind) {
+    case 0:
+    case 1:
+    case 2:
+    case 3: {
+        static const float heal[4] = { 20.0f, 50.0f, 100.0f, 200.0f };
+
+        boost = boost * heal[kind];
+        if (side != 2)
+            func_0033E290(side, (int)boost);
+        *(short *)(rec + 0x82) = raise_gauge(*(short *)(rec + 0x82), (int)boost, *(short *)(rec + 0x80));
+        if (*(short *)(rec + 0x84) < *(short *)(rec + 0x82))
+            *(short *)(rec + 0x84) = *(short *)(rec + 0x82);
+        func_00247FA0(u[0x14E], kind, level);
+        if (side != 2)
+            func_0024D110(boost * 0.4f, side);
+        break;
+    }
+    case 4:
+        if (side != 2)
+            func_0033E290(side, *(short *)(rec + 0x80) - *(short *)(rec + 0x82));
+        *(short *)(rec + 0x84) = *(short *)(rec + 0x80);
+        *(short *)(rec + 0x82) = *(short *)(rec + 0x80);
+        func_00247FA0(u[0x14E], 4, level);
+        if (side != 2)
+            func_0024D110(boost * 200.0f * 0.4f, side);
+        break;
+    case 5:
+    case 6:
+        old = *(short *)(rec + 0x88);
+        max = *(short *)(rec + 0x86);
+        if (kind == 5)
+            boost = boost * 20.0f;
+        else
+            boost = boost * (float)*(short *)(PLAYER_SET(side) + 0xC4);
+        v = (short)(old + (int)boost < max ? old + (int)boost : max);
+        *(short *)(rec + 0x88) = raise_gauge(old, (int)boost, max);
+        func_00253A60(u);
+        func_00247FA0(u[0x14E], kind, level);
+        if (side != 2) {
+            func_0024D200(boost * 0.4f, side);
+            func_0024D2D0(old, v, *(short *)(rec + 0x86), u);
+        }
+        break;
+    case 7:
+        old = *(short *)(rec + 0x88);
+        *(short *)(rec + 0x84) = *(short *)(rec + 0x80);
+        *(short *)(rec + 0x82) = *(short *)(rec + 0x80);
+        *(short *)(rec + 0x88) = *(short *)(rec + 0x86);
+        func_00253A60(u);
+        func_00247FA0(u[0x14E], 7, level);
+        if (side != 2) {
+            func_0024D110(boost * 200.0f * 0.4f, side);
+            func_0024D200(boost * 200.0f * 0.4f, side);
+            func_0024D2D0(old, *(short *)(rec + 0x86), *(short *)(rec + 0x86), u);
+        }
+        break;
+    case 8:
+    case 9:
+        if (side == 2) {
+            *(u32 *)(rec + (kind == 8 ? 0x98 : 0x9C)) = 0x40000000;   /* 2.0 */
+            *(short *)(rec + 0xA4) = 0x5DC;
+        } else {
+            raise_timer(PLAYER_SET(side), kind == 8 ? 2 : 4, kind == 8 ? 0xAC : 0xB0, longer * 1500.0f);
+        }
+        *(u32 *)(rec + 0xBC) |= kind == 8 ? 0x8000000 : 0x10000000;
+        func_00247FA0(u[0x14E], kind == 8 ? 8 : 10, level);
+        if (u[0x14E] < 2)
+            func_002F00F0(u[0x14E], kind == 8 ? 0 : 1);
+        break;
+    case 10:
+    case 11:
+        if (side != 2) {
+            raise_timer(PLAYER_SET(side), 8, 0xB4, longer * (kind == 10 ? 250.0f : 500.0f));
+            func_00247FA0(u[0x14E], kind == 10 ? 0xC : 0xD, level);
+            func_0024D2D0(*(short *)(rec + 0x88), *(short *)(rec + 0x86), *(short *)(rec + 0x86), u);
+            func_002539F0(u);
+        }
+        if (u[0x14E] < 2)
+            func_002F00F0(u[0x14E], 3);
+        break;
+    case 0xC:
+        if (side == 2) {
+            rec[0xA9] = 1;
+            *(short *)(rec + 0xA4) = 0x5DC;
+        } else {
+            raise_timer(PLAYER_SET(side), 0x10, 0xB8, longer * 1500.0f);
+        }
+        *(u32 *)(rec + 0xBC) |= 0x20000000;
+        func_00247FA0(u[0x14E], 0xE, level);
+        if (u[0x14E] < 2)
+            func_002F00F0(u[0x14E], 2);
+        break;
+    case 0xD:
+        func_0035F7B0(side, 5);
+        func_00247FA0(side, 0x10, level);
+        break;
+    case 0xE:
+        func_0035F7B0(side, 0x19);
+        func_00247FA0(side, 0x11, level);
+        break;
+    case 0xF:
+        func_0035F7B0(side, 0x32);
+        func_00247FA0(side, 0x12, level);
+        break;
+    case 0x10:
+        func_0035F7B0(side, 100);
+        func_00247FA0(side, 0x13, level);
+        break;
+    case 0x11:
+        if (side != 2)
+            func_0019CD70(side, 0x32, 0);
+        break;
+    case 0x12:
+        if (side != 2)
+            func_0019CD70(side, 100, 0);
+        break;
+    case 0x13:
+        if (side != 2)
+            func_0019CD70(side, 200, 0);
+        break;
+    case 0x14:
+        if (side != 2) {
+            func_0019E1E0(side);
+            func_00247FA0(u[0x14E], 0x1B, 6);
+        }
+        break;
+    case 0x15:
+        if (*(signed char *)PS2_PTR(0x005BD745) != -1)
+            *(signed char *)PS2_PTR(0x005BD745) += 1;
+        break;
+    case 0x16:
+        if (side != 2) {
+            func_0019E820();
+            func_00247FA0(u[0x14E], 0x1B, 6);
+        }
+        break;
     }
 }
