@@ -2398,6 +2398,34 @@ int sw2e_music_playing(void)
 }
 ```
 
+## Launcher side: the compiled VU1 code is 1.7x faster; the event battle at about 80% speed (2026-12-01, later)
+
+- **UPP ae9fcd0:** the generated VU1 code runs at about 145 M VU cycles a second here (it was 86;
+  the interpreter does 63), with the same GIF output to the bit on our recording of the event
+  battle (166 M cycles). The changes are all in UPP (`tools/vu1_recompile.py`, `vu1_rec.h`,
+  `vu1.cpp`): whole-vector arithmetic and flags without branches, a `restrict` state, DIV /
+  SQRT / RSQRT inline, fewer seam checks with `--ranges`, and a direct path for `UNPACK V4-32`.
+  Regenerate the file after pulling UPP.
+- **In your port** (we tried it on a scratch clone of a6fbb5f): `tools/pc_build.py` calls the
+  tool with `--elf extracted/SLES_546.24 --ranges <the 19 ranges of our previous note>` instead
+  of the one 0x3F9680-0x403D30 slice, and `vu1()` builds the image from
+  `sw2e_vu1_compiled_ranges` / `sw2e_vu1_compiled_range_count` (from `sw2e_ram`, end to end)
+  before `upp_vu1_set_compiled`. With the one slice, most programs are not found in the image and
+  run in the interpreter.
+- **Measured** (headless, `sw2e.vu1=true`, `debug.reference_renderer=0`, `input_40k.txt`,
+  `input_hold=40`): in the opening event battle (scene 0x07) the game makes 0.41 loop passes a
+  frame. On the console a 3D battle runs at 25 pictures a second in PAL (0.5 a frame), so that
+  is about 80% of the original speed. The rest is the game thread itself (your code builds at
+  `-O0`) plus the VU1 on the same thread. With the window and the GPU renderer, the reference
+  renderer no longer draws (UPP 5eb0043), so this should hold there too; we have not played it
+  in the window ourselves.
+- **We could not reach the invasion battle itself** with `rules_invade.txt`: the run stays in
+  scene 0x09 (Empire screen 24) from frame 8,412 to 16,000, at one pass a frame. If the start
+  needs another rule, tell us and we will measure the battle proper.
+- **Suggestion:** with this, `sw2e.vu1` could default to on. If you want more speed later, the
+  next steps on our side would be running the VU1 on a thread of its own (with a sync where the
+  game waits for the GS) and building the game code above `-O0` on yours.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2523,3 +2551,5 @@ int sw2e_music_playing(void)
   the battles wait on the reference renderer (asked for a faster path); VU1 off by default.
 - 2026-12-01: launcher side: the reference renderer no longer draws beside the GPU renderer (UPP
   5eb0043); the 19 microcode ranges; the battle scene's speed; a working music player.
+- 2026-12-01: launcher side: compiled VU1 code 1.7x faster (UPP ae9fcd0); the event battle at about
+  80% speed with the 19 ranges.
