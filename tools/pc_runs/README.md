@@ -7,6 +7,7 @@ the same runs.
 |---|---|---|
 | `input_40k.txt` | `sw2e.input` | frame-timed presses: through the memory card message, Start at the title, then a cross every 200 frames up to frame 40,000 (Empire mode, first scenario, the opening event battle, then the strategy phase) |
 | `rules_end_turn.txt` | `sw2e.input_on` | strategy phase: takes the "end of turn" entry every turn |
+| `rules_invade.txt` | `sw2e.input_on` | strategy phase: Proceed, then in the battle phase Invade, the one fief allowed (region 2 in this run), a general for slot 0, the battle started; Start in scene 0x09's menu. Reaches the invasion's scene 0x09 at about frame 8,100 |
 | `rules_decree.txt` | `sw2e.input_on` | strategy phase: takes the "Decree" entry every turn (moves the cursor down to entry 2) |
 
 A rule is `ADDR=VALUE[&ADDR=VALUE...]:BUTTON,BUTTON...` (see `port/sw2e/ps2_pad.c`); while a rule
@@ -17,6 +18,10 @@ matches it replaces the frame-timed script. The words the rules look at:
 - `0x7A2D60`: the step of that screen (0 = choosing an entry, 6 / 15 / 7-14 = sub-steps and their
   confirmation boxes);
 - `0x7B9E59` (byte): the selected entry of the command menu;
+- `0x7B5F30`: the invade command's step (1 fief, 2 line-up); `0x7B9980`: the selected fief;
+  `0x7B98B8 + 4 x k`: 1 when fief k may be invaded; `0x7B95E8`: the line-up entry (8 = start);
+  `0x7B95EC`: the officer list is open; `0x7B95FC`: the general's slot (-1 = empty);
+  `0x45D898`: the current scene; `0x749A10`: scene 0x09's menu page;
 - `0x7B9A04`: the yes / no choice of the question box (1 = no, the default). The box flips it
   while left or right is held, so the rule presses left until it reads 0, then cross.
 

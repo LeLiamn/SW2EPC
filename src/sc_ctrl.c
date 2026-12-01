@@ -1845,7 +1845,7 @@ void func_0018BB20(u32 k, u32 *ids, u8 b)
             S32(l, j * 4) = id;
             c = col[U8(REC88(id), 0x79)];
             if ((U32(REC88(id), 0x80) & 0x8000000) == 0)
-                func_003DD710(PS2_ADDR(name), (unsigned char *)PS2_PTR(id));
+                func_003DD710(PS2_ADDR(name), REC88(id));
             else
                 func_00120928(name, func_00372C40(U8(REC88(id), 0x79)));
             func_001204B0(names[j], g_00424EA0, c, name);

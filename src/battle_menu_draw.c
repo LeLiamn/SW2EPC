@@ -1311,14 +1311,14 @@ void func_00285020(int x, int y, int w, int h, u8 alpha, int a, int hidden)
     char name[32];
     u32 state;
     int limit, entry;
-    u8 **group;
+    u8 *group;
 
     if (func_003F5650() == 0)
         return;
     func_002C7310(x, y, 0, w, h, alpha, a);
     if (hidden != 0)
         return;
-    group = (u8 **)g_006A1D58[func_003F5560()];
+    group = g_006A1D58[func_003F5560()];
     state = func_003F55E0();
     limit = func_003F55F0();
     entry = func_003F5600();
@@ -1326,13 +1326,13 @@ void func_00285020(int x, int y, int w, int h, u8 alpha, int a, int hidden)
     func_003E41A0(x + 0x10, y + 0x48, 0, a, 0);
     func_003E41A0(x + 0x10, y + 0x88, 0, a, 1);
     func_003E41A0(x + 0x10, y + 0xAC, 0, a, 2);
-    if ((*group)[0x79] == 0)
+    if (PS2_LOADP(u8 *, group)[0x79] == 0)
         func_001204B0(g_007B4E60, func_00372CF0(2), name, name);
     else
         func_001204B0(g_007B4E60, func_00372CF0(0), name, name);
     func_00147160((u8 *)g_007B4E60, (unsigned char *)(g_007B5062), 400, 0, 0);
     DRAW_TEXT(g_007B5062, x + 0x18, y + 8, a);
-    if ((*group)[0x79] == 0)
+    if (PS2_LOADP(u8 *, group)[0x79] == 0)
         func_001204B0(g_007B4E60, func_00372CF0(3), name);
     else
         func_001204B0(g_007B4E60, func_00372CF0(1), name);

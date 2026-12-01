@@ -133,16 +133,17 @@ void func_002C4600(const void *p)
 }
 
 /* 0x002C4630, 0x7C bytes. */
-int func_002C4630(u8 *o, int a, u32 k)
+int func_002C4630(int o, u8 *a, u32 k)
 {
+    (void)a;
     k &= 0xFF;
     if (k == 1 || k == 3) {
         func_002C45C0();
-        func_0027E610(PS2_ADDR(o));
+        func_0027E610(o);
         return 1;
     }
     if (k == 2 || k == 0)
-        return func_0027E8C0(PS2_ADDR(o), k) != 0;
+        return func_0027E8C0(o, k) != 0;
     return 0;
 }
 

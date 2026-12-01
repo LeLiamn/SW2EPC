@@ -374,16 +374,16 @@ void func_002BEAE0(int *rec, u32 size)
 }
 
 /* 0x002BEE30, 0xA4 bytes. */
-int func_002BEE30(u8 *o, u8 *v, u32 k)
+int func_002BEE30(int o, u8 *v, u32 k)
 {
     u8 *r;
 
-    func_0027E610(PS2_ADDR(o));
+    func_0027E610(o);
     k &= 0xFF;
     if (k == 3 || k == 2)
         return 1;
     if (k == 1 || k == 0) {
-        r = func_0027E8C0(PS2_ADDR(o), k);
+        r = func_0027E8C0(o, k);
         if (r == 0)
             return 0;
         r[10] = *v;
@@ -409,13 +409,14 @@ void func_002BFAB0(float dt, u8 *o)
 }
 
 /* 0x002BFCC0, 0x6C bytes. */
-int func_002BFCC0(u8 *o, int a, u32 k)
+int func_002BFCC0(int k, u8 *data, u32 how)
 {
-    k &= 0xFF;
-    if (k == 3 || k == 1)
-        return func_0027E8C0(PS2_ADDR(o), k) != 0;
-    if (k == 2 || k == 0) {
-        func_0027E610(PS2_ADDR(o));
+    (void)data;
+    how &= 0xFF;
+    if (how == 3 || how == 1)
+        return func_0027E8C0(k, how) != 0;
+    if (how == 2 || how == 0) {
+        func_0027E610(k);
         g_0045D5D0 = 0;
         g_0045D5CC = 0;
         return 1;

@@ -147,3 +147,175 @@ void func_00380E80(int pic, int o, int x, int y)
 {
     func_00380EB0(1.0f, pic, o, x, y, 0);
 }
+
+/* 0x003AEF30, 0x104 bytes. A frame (0x003B5970) with two pictures and a number (0x002CD780)
+ * between them: the battle phase's counter box. */
+void func_003AEF30(int n)
+{
+    func_003B5970(0x160, 0x34, 0, 0xD0, 0x14, 0x80, 1);
+    func_001ABEA0(func_0030D7D0(), 7, 0x178, 0x32, 0, 0x80, 0x18, 0, 0x48, 0x80, 0x18, 0x80, 1, 0);
+    func_002CD780(n, 0, 0x1E2, 0x38, 0, 0xC, 0xC, 0x80, 1);
+    func_001ABEA0(func_0030D7D0(), 7, 0x1E1, 0x32, 0, 0x80, 0x18, 0, 0xD8, 0x80, 0x18, 0x80, 1, 0);
+}
+
+/* 0x003EF930, 0x48 bytes. Draws digit `digit` (8 x 12 pixels from the font picture, row 0x151 of
+ * `pic`). The height in t2 is passed through untouched from the callers in the original (they
+ * leave 0xC there); written out here. */
+void func_003EF930(int pic, int digit, int x, int y, int z, int alpha)
+{
+    func_001ABEA0((u8 *)PS2_PTR(pic), 0x151, x, y, z, 8, 0xC, digit * 8, 0, 8, 0xC, 0x80, alpha, 0);
+}
+
+/* 0x00211BF0, 0x2A0 bytes. View `v` (0x290-byte records at 0x0073DA28) of the battle map:
+ * keeps the centre (+0x238 / +0x23C) within 20,000 x 10,000 world units of the target
+ * (+0x240 / +0x244) at scale +0x220, places the picture (+0x248 / +0x24C), and with `scissor`
+ * writes the two corners into the current packet (+0x1860 / +0x1870) as GS XYZ values (VU0
+ * vftoi4: x 16). The second view's top is 192 lines lower. */
+void func_00211BF0(int v, int scissor)
+{
+    u8 *r = (u8 *)PS2_PTR(0x0073DA28 + v * 0x290);
+    float *f = (float *)(r + 0x238);       /* 0x0073DC60 + v * 0x290 */
+    float s = f[0];
+    float c;
+
+    c = f[8];
+    if (c < (f[6] + 0.0f) - s * 40.0f * 500.0f)
+        f[6] = s * 20000.0f + c + 0.0f;
+    else if (s * 40.0f * 500.0f + f[6] + 0.0f < c)
+        f[6] = (c + 0.0f) - s * 20000.0f;
+    f[4] = (496.0f - f[0] * 120.0f * 0.5f) - f[6] * f[1];
+    s = f[0];
+    if (f[9] < (f[7] + 0.0f) - s * 20.0f * 500.0f)
+        f[7] = s * 10000.0f + f[9] + 0.0f;
+    else if (s * 20.0f * 500.0f + f[7] + 0.0f < f[9])
+        f[7] = (f[9] + 0.0f) - s * 10000.0f;
+    f[5] = f[7] * f[1] + f[0] * 120.0f * 0.5f + 52.0f;
+    if (v == 1)
+        *(float *)PS2_PTR(0x0073DF04) += 192.0f;
+    if (scissor != 0) {
+        u8 *pk = (u8 *)PS2_PTR(*(int *)(r + *(int *)PS2_PTR(0x70000150) * 4));
+        int x, y, z = (int)(65527.0f * 16.0f);
+
+        x = (int)((f[4] + 1792.0f) * 16.0f);
+        y = (int)((((f[5] + 0.0f) - f[3] * f[0]) * 1.1666666f * 0.5f + 1936.0f) * 16.0f);
+        *(unsigned long long *)(pk + 0x1860) =
+            (unsigned long long)(long long)(z >> 4) << 32 | (unsigned long long)(long long)x
+            | (unsigned long long)(long long)y << 16;
+        x = (int)((f[2] * f[0] + f[4] + 0.0f + 1792.0f) * 16.0f);
+        y = (int)((f[5] * 1.1666666f * 0.5f + 1936.0f) * 16.0f);
+        *(unsigned long long *)(pk + 0x1870) =
+            (unsigned long long)(long long)(z >> 4) << 32 | (unsigned long long)(long long)x
+            | (unsigned long long)(long long)y << 16;
+    }
+}
+
+/* Hidden items of the battlefield (0xC60-byte records from 0x00796040; free list at $gp
+ * 0x0045D5D4, the placed ones linked from 0x0045D5CC, 0x0045D5D0 of them; item kinds at
+ * 0x007991C0, 0x60 bytes each, 0x0045D5D8 of them). */
+#define HID_REC(k) ((u8 *)PS2_PTR(0x00796040 + (k) * 0xC60))
+#define HID_FREE (*(int *)PS2_PTR(0x0045D5D4))
+#define HID_COUNT (*(int *)PS2_PTR(0x0045D5D0))
+#define HID_KINDS (*(u32 *)PS2_PTR(0x0045D5D8))
+#define SPAD_RANDOM (*(u32 *)PS2_PTR(0x7000015C))
+
+/* 0x002BFD30, 0x23C bytes. Picks the item hidden in object `o` (its record +10): the first kind
+ * whose size threshold (+8) the object's largest box side reaches and whose chance (+4, a share
+ * of what is left) the random draw takes, else the last kind; then links the record at a random
+ * place of the placed list. */
+void func_002BFD30(u8 *o)
+{
+    u8 *rec = HID_REC(o[10]);
+    u8 *box = func_001FF140(*(u16 *)((u8 *)PS2_PTR(*(int *)o) + 0x54));
+    float dx = *(float *)(box + 0x20) - *(float *)(box + 0x10);
+    float dy = *(float *)(box + 0x24) - *(float *)(box + 0x14);
+    float dz = *(float *)(box + 0x28) - *(float *)(box + 0x18);
+    float side = dx > dy ? dx : dy, left = 1.0f;
+    u32 k = 0;
+    u8 *kind = (u8 *)PS2_PTR(0x007991C0);
+    int n, *link;
+
+    if (dz > side)
+        side = dz;
+    if (HID_KINDS > 1) {
+        do {
+            if (*(float *)(kind + 8) <= side) {
+                float c = *(float *)(kind + 4) - left;
+
+                if (c < 0.0f)
+                    c = -c;
+                if (c < 0.0001f)
+                    break;
+                c = *(float *)(kind + 4) * 100.0f / left;
+                SPAD_RANDOM = SPAD_RANDOM * 0x41C64E6D + 0x3039;
+                if ((SPAD_RANDOM >> 16) % 100 < (u32)c)
+                    break;
+                left -= *(float *)(kind + 4);
+            }
+            k = (k + 1) & 0xFF;
+            kind += 0x60;
+        } while (k + 1 < HID_KINDS);
+    }
+    rec[5] = (u8)k;
+    *(float *)(rec + 0xC) = func_002B9DC0(*(float *)(kind + 0x50), *(float *)(kind + 0x54));
+    rec[4] = 0;
+    if (HID_COUNT + 1 == 0) {
+        n = 0;
+    } else {
+        SPAD_RANDOM = SPAD_RANDOM * 0x41C64E6D + 0x3039;
+        n = (int)(SPAD_RANDOM >> 16) % (HID_COUNT + 1);
+    }
+    link = (int *)PS2_PTR(0x0045D5CC);
+    for (; n != 0; n--)
+        link = (int *)PS2_PTR(*link);
+    *(int *)(rec + 0x14) = PS2_ADDR(o);
+    *(int *)(rec + 0x10) = *link;
+    *link = PS2_ADDR(rec + 0x10);
+    HID_COUNT++;
+}
+
+/* 0x002C1080, 0x19C bytes. Map object kind handler (table 0x00440120 slot 3): for an object of
+ * kind 0x8F, events 1 / 3 hide an item in it (when it has none and a record is free), events 0 / 2
+ * take it out again (freeing its picture). 1 when handled. */
+int func_002C1080(u8 *o, u8 ev)
+{
+    u8 *it;
+
+    if (ev == 1 || ev == 3) {
+        if (o[0x6B] != 0x8F || func_0027E660(o) != 0 || HID_FREE == 0)
+            return 0;
+        o[0x69] |= 7;
+        func_001F52D0();
+        it = (u8 *)func_0027E990(0xF, o, ev);
+        if (it == 0)
+            return 0;
+        {
+            int r = HID_FREE;
+
+            HID_FREE = *(int *)PS2_PTR(r);
+            it[10] = (u8)((r - 0x00796040) / 0xC60);
+        }
+        func_002BFD30(it);
+        return 1;
+    }
+    if (ev == 2 || ev == 0) {
+        if (o[0x6B] == 0x8F) {
+            o[0x69] |= 7;
+        } else {
+            u8 *h = (u8 *)func_0027E660(o);
+
+            o[0x69] &= 0xF8;
+            func_001F5420(0);
+            if (h != 0) {
+                u8 *rec = HID_REC(h[10]);
+
+                if (*(int *)(rec + 8) != 0) {
+                    func_001AE090((u8 *)PS2_PTR(*(int *)(rec + 8)));
+                    *(int *)(rec + 8) = 0;
+                }
+                rec[4] = 0;
+            }
+        }
+        return 1;
+    }
+    return 0;
+}

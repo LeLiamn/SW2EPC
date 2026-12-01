@@ -209,7 +209,6 @@ int func_002BAF90();
 void func_002CD940(float, int, int, int, int, int);
 int func_002D73D0();
 int func_002E6280();
-int func_003AEF30();
 int func_003B4180();
 int func_00207830(u8 *param_1);
 

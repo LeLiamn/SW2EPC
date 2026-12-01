@@ -386,12 +386,13 @@ int func_00335DE0(void)
     return 5;
 }
 
-/* 0x00335E90, 0x4C bytes. Clears the nine slots. */
+/* 0x00335E90, 0x4C bytes. Clears the four target slots (0x007B5F00-0x007B5F2C); the command
+ * state that follows at 0x007B5F30 is left alone. */
 void func_00335E90(void)
 {
     int k;
 
-    for (k = 0; k < 9; k++) {
+    for (k = 0; k < 4; k++) {
         g_007B5F00[k][0] = -1;
         g_007B5F00[k][1] = -1;
         g_007B5F00[k][2] = -1;

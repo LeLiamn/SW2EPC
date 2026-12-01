@@ -58,7 +58,6 @@ int func_003B4F50();
 int func_003E3520();
 int func_003E3770();
 int func_003E3ED0();
-int func_003EF930();
 
 /* 0x002287F0, 0x204 bytes. */
 void func_002287F0(int param_1)

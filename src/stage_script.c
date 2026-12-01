@@ -102,7 +102,7 @@ void func_002C1800(const u8 *a, int b)
 }
 
 /* 0x002C19E0, 0x20 bytes, matching. */
-void func_002C19E0(u8 *o, u8 *q)
+void func_002C19E0(int o, u8 *q)
 {
     func_002BCBF0(g_004122D0, q);
 }
@@ -126,7 +126,7 @@ void func_002C1B90(void)
 }
 
 /* 0x002C1BB0, 0x24 bytes. */
-u8 func_002C1BB0(u8 *o, u8 *q)
+u8 func_002C1BB0(int o, u8 *q)
 {
     return func_002BD750(g_004122D0, q);
 }
@@ -249,7 +249,7 @@ void func_002C2A30(u8 *p, int n)
 }
 
 /* 0x002C2A90, 0x20 bytes, matching. */
-void func_002C2A90(u8 *o, u8 *q)
+void func_002C2A90(int o, u8 *q)
 {
     func_002BCBF0(g_004123A0, q);
 }

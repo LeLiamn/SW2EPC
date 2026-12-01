@@ -1275,3 +1275,92 @@ int func_0036D850(int a, int b)
         return 1;
     return 0;
 }
+
+/* 0x0036AA60, 0x6B0 bytes. The line-up screen's input. Entries 0-7 are the officer slots
+ * (0x007B95FC), entry 8 starts the battle. Cross on entry 8 starts it when 0x00369C90 allows
+ * (returns 1); cross on a slot opens the officer list (0x0036A5B0 for a normal battle, 0x0036A6C0
+ * for an event one; refused with message 0x79); square empties a slot; triangle leaves (not in an
+ * event battle, returns 0); up / down move by the tables at 0x00448410 / 0x00448422 (the second
+ * when 0x00369C30 says the battle has more than two forces), entry 0 / 8 wrapping only on a fresh
+ * press; pad 2's start sets the second player (0x007B95F4) when 0x00369D00 allows. 2 while it
+ * goes on. */
+int func_0036AA60(void)
+{
+    u8 *s = (u8 *)func_002FC2C0();
+    int ready1 = (*(u8 *)PS2_PTR(0x00500764) & 1) != 0 && (*(u8 *)PS2_PTR(0x00500765) & 1) == 1;
+    int ready2 = (*(u8 *)PS2_PTR(0x005007EC) & 1) != 0 && (*(u8 *)PS2_PTR(0x005007ED) & 1) == 1;
+    u32 pressed = ready1 ? *(u16 *)PS2_PTR(0x0050074C) : 0;
+    u32 held = ready1 ? *(u16 *)PS2_PTR(0x0050074E) : 0;
+    u32 pressed2 = ready2 ? *(u16 *)PS2_PTR(0x005007D4) : 0;
+    int r;
+
+    if (pressed & 0x40) {
+        if (g_007B95E8 == 8) {
+            if (func_00369C90() != 0) {
+                func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                func_0036A9B0();
+                func_0036AA20();
+                return 1;
+            }
+            func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            return 2;
+        }
+        {
+            int k = ((int)g_007B95E8 >= 3 && (int)g_007B95E8 < 6) || g_007B95E8 == 7 ? 1 : 2;
+
+            if (func_00369C50() != 0)
+                r = func_0036A6C0(g_007B95E0, (int *)(s + 0xC));
+            else
+                r = func_0036A5B0(g_007B95E0, k, (int *)(s + 0xC));
+        }
+        if (r == 0) {
+            func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_0030E390(0xD, 0x79, -1, -1, 0, 0);
+        } else {
+            if ((int)g_007B95E0 < 0 || (int)g_007B95E0 > 3) {
+                if (func_00369C50() != 0)
+                    func_00376100(func_003760C0(), func_003760E0(), 0x15A);
+            } else {
+                func_00376100(func_003760C0(), func_003760E0(), 0x15A);
+            }
+            func_0032D300(0xD, PS2_ADDR(s + 0xC), r);
+            g_007B95EC = 1;
+            func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+        return 2;
+    }
+    if (pressed & 0x80) {
+        if (g_007B95E8 != 8 && (u32)g_007B95FC[g_007B95E8] < 0x19F) {
+            g_007B95FC[g_007B95E8] = -1;
+            func_0036A7A0();
+            if (g_007B95F4 != 0)
+                g_007B95F4 = 0;
+            func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+    } else if (pressed & 0x10) {
+        if (func_00369C50() == 0) {
+            func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_0036AA20();
+            return 0;
+        }
+    } else if (held & 0x1000) {
+        u32 t = func_00369C30() == 0 ? 0x00448410 : 0x00448422;
+
+        if (g_007B95E8 != 0 || (pressed & 0x1000) != 0) {
+            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            g_007B95E8 = *(u8 *)PS2_PTR(t + g_007B95E8 * 2);
+        }
+    } else if (held & 0x4000) {
+        u32 t = func_00369C30() == 0 ? 0x00448411 : 0x00448423;
+
+        if (g_007B95E8 != 8 || (pressed & 0x4000) != 0) {
+            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            g_007B95E8 = *(u8 *)PS2_PTR(t + g_007B95E8 * 2);
+        }
+    }
+    if ((pressed2 & 0x800) != 0 && func_00369D00() != 0 && g_007B95F4 == 0) {
+        func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+        g_007B95F4 = 1;
+    }
+    return 2;
+}

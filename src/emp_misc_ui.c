@@ -471,9 +471,9 @@ void func_003DD710(int a, u8 *q)
 }
 
 /* 0x003DD730, 0x1C bytes, matching. */
-void func_003DD730(int a, u8 **q)
+void func_003DD730(int a, u8 *q)
 {
-    func_003DD710(a, *q);
+    func_003DD710(a, PS2_LOADP(u8 *, q));
 }
 
 /* 0x003DD750, 0x3C bytes, matching. */

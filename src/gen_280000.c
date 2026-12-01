@@ -1341,7 +1341,7 @@ void func_002C1690(int param_1, u8 *param_2, int param_3)
 }
 
 /* 0x002C3260, 0xB4 bytes. */
-int func_002C3260(int param_1, int param_2)
+int func_002C3260(u8 *param_1, int param_2)
 {
     int bVar1;
     u32 uVar2;
@@ -1358,12 +1358,12 @@ int func_002C3260(int param_1, int param_2)
     if (bVar1) {
         g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
         if ((g_7000015C >> 0x10) % 100 < 0x32) {
-            func_002C33C0( (u8 *)PS2_PTR(param_1), param_2);
+            func_002C33C0(param_1, param_2);
         }
         uVar2 = 1;
     }
     else {
-        func_002C33C0( (u8 *)PS2_PTR(param_1), param_2);
+        func_002C33C0(param_1, param_2);
         uVar2 = 0;
     }
     return uVar2;

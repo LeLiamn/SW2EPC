@@ -5,7 +5,8 @@
  * On the PS2 the sound runs on the IOP: the game sends commands (voices, volumes, reverb,
  * streams) through these calls. The port will decode the SPU2 ADPCM data and mix it at 48 kHz on
  * the PC (platform->audio_push, UPP milestone 2). Until then every call succeeds and plays
- * nothing: status words read 0 (idle), so the game never waits on them.
+ * nothing: status words read 0 (idle), so the game never waits on them, except the music stream,
+ * which reads as playing from its start to its stop.
  * Names after the PS2 addresses; the game's own wrappers are in src/sound_stream.c and
  * src/sound_cmd.c.
  */
@@ -27,9 +28,14 @@ int func_0010D860(int core, void *settings, int a, int b) { (void)core; (void)se
 void func_0010DA50(int core, void *reverb) { (void)core; (void)reverb; }        /* reverb */
 void func_0010C3A0(int core, int a) { (void)core; (void)a; }
 void func_0010D5E0(int core, int mode) { (void)core; (void)mode; }
-int func_0010C170(int port) { (void)port; return 0; }
-int func_0010C4D0(int port) { (void)port; return 0; }                           /* stream status: idle */
-unsigned int func_0010C538(void) { return 0; }                                  /* stream status: idle */
+/* The music stream's state as the driver reports it: nothing is played yet, but a started stream
+ * counts as playing until it is stopped, so the game sees its music start (scene 0x09 waits for
+ * that before its menu). */
+static int stream_playing;
+
+int func_0010C170(int port) { (void)port; stream_playing = 0; return 0; }       /* stream stop */
+int func_0010C4D0(int port) { (void)port; return 0; }                           /* stream status update */
+unsigned int func_0010C538(void) { return stream_playing ? 1u : 0u; }           /* stream status: bit 0 playing */
 void func_0010C420(void) {}
 void func_0010C478(int port) { (void)port; }
 int func_0010C2F8(int port, int volume, int a, int b) { (void)port; (void)volume; (void)a; (void)b; return 0; }   /* volume */
@@ -37,6 +43,7 @@ void func_0010BD90(int port) { (void)port; }
 int func_0010C060(int port, int a, int b, int c, int volume, int d, int e, int start)
 {
     (void)port; (void)a; (void)b; (void)c; (void)volume; (void)d; (void)e; (void)start;
+    stream_playing = 1;
     return 0;
 }
 int func_0010C278(int port, int c) { (void)port; (void)c; return 0; }

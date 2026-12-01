@@ -233,11 +233,11 @@ void func_00356450(u32 kind, u16 id, u32 *colour, char *out)
     switch (kind) {
     case 0:
         *colour = UNIT(id)[0x79];
-        func_003DD710(PS2_ADDR(out), (unsigned char *)PS2_PTR(id));
+        func_003DD710(PS2_ADDR(out), UNIT(id));
         break;
     case 1:
         *colour = (PS2_LOADP(u8 *, g_006A1D58[id]))[0x79];
-        func_003DD730(PS2_ADDR(out), (unsigned char **)(g_006A1D58[id]));
+        func_003DD730(PS2_ADDR(out), g_006A1D58[id]);
         break;
     case 2:
         *colour = id;
