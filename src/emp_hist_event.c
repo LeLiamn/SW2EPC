@@ -31,7 +31,6 @@ extern u8 *g_0045D2C0;
 #endif
 extern u8 g_005B4BC0[];
 
-void func_001784E0(void);
 void func_00179320(void);
 void func_001204B0(char *buf, int fmt);
 
@@ -66,10 +65,10 @@ void func_003E8940(void)
     }
 }
 
-/* 0x003E8980, 0x20 bytes, matching. */
-int func_003E8980(void)
+/* 0x003E8980, 0x20 bytes, matching. The battlefield's frame with the caller's step (f12 passed on). */
+int func_003E8980(float dt)
 {
-    func_001784E0();
+    func_001784E0(dt);
     return 1;
 }
 

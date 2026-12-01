@@ -3261,8 +3261,9 @@ void func_003298B0(void)
 /* MISSING ['0x45d730'] */
 
 /* 0x00343670, 0x29C bytes. */
-int func_00343670(int param_1)
+int func_00343670(u8 **g)
 {
+    int param_1 = PS2_ADDR(g);   /* called through the stance table with the group (as its siblings) */
     int iVar10;
     int iVar2;
     u8 * iVar3;

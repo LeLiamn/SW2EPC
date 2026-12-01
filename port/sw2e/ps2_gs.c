@@ -644,3 +644,31 @@ void sw2e_gs_stats(void)
     P->log(2, "GS: %llu sends, %llu quadwords; VU1 (not run yet): %llu calls, %llu unpacks, %llu microcode uploads",
            g_gs_sends, g_gs_qwords, g_vu1_calls, g_vu1_unpacks, g_vu1_mpg);
 }
+
+/* save states (save_state.c): the VU1's data and microcode memory (when sw2e.vu1 is on; the game
+ * uploads some of it once per battle) */
+#include <stdio.h>
+void sw2e_st_raw(FILE *f, int save, void *p, size_t n);
+void sw2e_gs_state(FILE *f, int save)
+{
+    upp_vu1 *v = vu1();
+    int has = v != 0;
+    static unsigned char skip[0x8000];
+
+    sw2e_st_raw(f, save, &has, sizeof(has));
+    if (save) {
+        if (v) {
+            sw2e_st_raw(f, 1, upp_vu1_data(v), 0x4000);
+            sw2e_st_raw(f, 1, upp_vu1_code(v), 0x4000);
+        }
+        return;
+    }
+    if (!has)
+        return;
+    if (v) {
+        sw2e_st_raw(f, 0, upp_vu1_data(v), 0x4000);
+        sw2e_st_raw(f, 0, upp_vu1_code(v), 0x4000);
+    } else {
+        sw2e_st_raw(f, 0, skip, sizeof(skip));   /* saved with sw2e.vu1, loaded without */
+    }
+}

@@ -63,7 +63,7 @@ u32 func_0017E560(u8 *grid, UnitList *out, float *box);
 void func_00178250(void);
 void func_002A7A50(void);
 void func_00178460(void);
-void func_00179700(int a);
+void func_00179700(int player);
 
 /* 0x00173970, 0xFC bytes, matching. Runs func_00173430 for every unit on the field (flag 2 of +0x198)
  * that is not hidden (or is a bodyguard of kind 1 or 2), not riding (except actions 0x55, 0x56,
@@ -633,7 +633,7 @@ extern int g_0045D470;                   /* (small data) the view being set up *
 
 void func_001724C0(void);
 void func_00173970(void);
-void func_00175A60(int n);
+void func_00175A60(u32 give);
 
 /* Whether unit `u` (on the field, not a moving body) gets its ground found this frame: the
  * players' units, units in states above 0x3B, carried ones or in actions with flags 0x400A0
@@ -1143,4 +1143,943 @@ void func_00178250(void)
     BIT(g_005B5030, 0, 0) = 0;
     for (k = 0; k < 15; k++)
         ((u32 *)g_00574DA0)[k] = 0;
+}
+
+extern int g_0045D2A0;                   /* (small data) frames left of the slow grid refresh */
+#define SETTING_VIEW (*(int *)PS2_PTR(0x00669DB8))      /* 2, 4: special battle views */
+#define SETTING_FLAGS (*(u32 *)PS2_PTR(0x00669F60))
+#define SP_174 (*(int *)PS2_PTR(0x70000174))            /* (scratchpad) refresh the grid now */
+void func_00173A70(void);
+void func_00174020(void);
+void func_001AD0F0(float dt, u8 *rec);
+void func_0024C240(float dt);
+
+/* The kind letter of a unit's officer record (+0x110: +0x1C), 'j' without one. */
+static u8 unit_kind(Unit *u)
+{
+    u8 *o = PTR(u, 0x110);
+
+    return o == 0 ? 'j' : o[0x1C];
+}
+
+/* The full frame of one unit: its logic (func_0015EE10) and its animation (func_00166510). */
+static void unit_full_frame(Unit *u, float dt, float step)
+{
+    func_0015EE10(dt, step, u);
+    func_00166510(dt, u);
+    U8(u, 0x198) = (U8(u, 0x198) & 0xEF) | 0x10;
+}
+
+/* 0x001784E0, 0x5D0 bytes. The battlefield's frame (not while a menu holds the battle, flag
+ * 0x100000): the slow-motion countdown (+0x45D2A8: a quarter speed, func_00254030 at its end),
+ * the speed scale back to 1 when no unit is held, both unit grids rebuilt (the second one every
+ * 20 frames, or at once when asked), the pushes (func_00173A70 / func_00174020), the 64 effect
+ * records and the items, then every unit on the field: the players, the officers in a duel and
+ * units with set actions get a full frame; the others one frame in 12 with a 12 times longer
+ * step. Mounts follow their riders' action and direction. */
+void func_001784E0(float dt)
+{
+    int k, held = 0;
+    Unit *u;
+
+    if (func_0032E7B0() != 0 || (SETTING_FLAGS & 0x100000) != 0)
+        return;
+    if (g_0045D2A0 != 0)
+        g_0045D2A0--;
+    if (SP_174 != 0)
+        g_0045D2A0 = 0x14;
+    if (SETTING_VIEW != 4 && SETTING_VIEW != 2 && g_0045D2A8 != 0) {
+        g_0045D2A8--;
+        dt = dt * 0.25f;
+        if (g_0045D2A8 == 0)
+            func_00254030();
+    }
+    g_0045D2A4 = 0;
+    for (k = 0, u = g_00574DE0[0]; k < 0x8F; k++, u += 0x630) {
+        if (BIT(u, 0x198, 1) && BIT(u, 0x19C, 1)) {
+            held = 1;
+            g_0045D2A4 = 1;
+        }
+    }
+    if (!held)
+        g_0045CC7C = 1.0f;
+    func_00118850(g_005B2BB0, 0x1E30);
+    if (g_0045D2A0 == 0)
+        func_00118850(g_005B0D80, 0x1E30);
+    for (k = 0, u = g_00574DE0[0]; k < 0x8F; k++, u += 0x630) {
+        if (!BIT(u, 0x198, 1) || BIT(u, 0x19C, 7))
+            continue;
+        if (g_0045D2A0 == 0)
+            func_0017E240(S32(PTR(u, 0x114), 0x88), (u32 *)g_005B0D80, PS2_ADDR(u + 0x40), PS2_ADDR(u), 0);
+        if (S32(u, 0x11C) != 0)
+            func_0017E240(S32(PTR(u, 0x114), 0x88), (u32 *)g_005B2BB0, PS2_ADDR(u + 0x40), PS2_ADDR(u),
+                          (u32)(S32(u, 0x118) - 0x3D) < 3);
+    }
+    if (SETTING_VIEW != 4 && SETTING_VIEW != 2) {
+        if ((SETTING_FLAGS & 0x280000) == 0) {
+            func_00173A70();
+            func_00174020();
+        }
+        for (k = 0; k < 0x40; k++)
+            if (BIT(g_005ADD80[k], 0x8C, 0))
+                func_001AD0F0(dt, g_005ADD80[k]);
+        func_0024C240(dt);
+    }
+    for (k = 0, u = g_00574DE0[0]; k < 0x8F; k++, u += 0x630) {
+        u8 *mount;
+
+        if (!BIT(u, 0x198, 1))
+            continue;
+        U8(u, 0x198) = U8(u, 0x198) & 0xEF;
+        if (S32(u, 0x11C) != 0 || (U32(PTR(u, 0x210), 0x18) & 0x40020) != 0) {
+            unit_full_frame(u, dt, 1.0f);
+        } else {
+            u8 kind = unit_kind(u);
+            int duel = kind == 0x2C || kind == 0x1F || kind == 0x2D || kind == 0x1E;
+
+            if (duel && ((U32(u, 0x13C) & 0x783F) != 0 || S16(PTR(u, 0x210), 0) == 0x4E
+                         || S16(PTR(u, 0x210), 0) == 0x4F)) {
+                unit_full_frame(u, dt, 1.0f);
+            } else if (g_0045D2A0 == 0 && g_0045D2C8 % 0xC == k % 0xC) {
+                func_0015EE10(dt, 12.0f, u);
+                func_00166510(dt * 12.0f, u);
+                U8(u, 0x198) = (U8(u, 0x198) & 0xEF) | 0x10;
+            } else {
+                U8(u, 0x198) = U8(u, 0x198) & 0xEF;
+            }
+        }
+        mount = PTR(u, 0x288);
+        if (mount != 0 && (U32(PTR(u, 0x210), 0x18) & 0x8000000) != 0) {
+            U32(mount, 0x13C) = U32(u, 0x13C);
+            U32(mount, 0x1D0) = U32(u, 0x1D0);
+            U32(mount, 0x1D4) = U32(u, 0x1D4);
+            U32(mount, 0x1D8) = U32(u, 0x1D8);
+            U32(mount, 0x1DC) = U32(u, 0x1DC);
+        }
+        if (BIT(u, 0x198, 4))
+            U32(u, 0x13C) = U32(u, 0x13C) & 0x3FFF8000;
+        U8(u, 0x199) = U8(u, 0x199) & 0xF7;
+    }
+    func_0027A040();
+    g_0045D2C8++;
+}
+
+float sqrtf(float x);
+#define DMA_AT (*(u32 *)PS2_PTR(0x70000158))           /* (scratchpad) the DMA chain's write cursor */
+#define SHADOW_RGBA ((float *)PS2_PTR(0x00574D90))      /* the shadows' colour (w: alpha) */
+void func_001794D0(float *a, float *b);
+void func_0024CA80(void);
+void func_001FC020(void);
+void func_0024C5C0(float far);
+void func_001AE3D0(float far, u8 *rec);
+
+/* out = v x m (VU0 vmula / vmadda over the four rows) */
+static void mat_vec(float *out, const float *m, const float *v)
+{
+    int j;
+
+    for (j = 0; j < 4; j++)
+        out[j] = m[j] * v[0] + m[4 + j] * v[1] + m[8 + j] * v[2] + m[12 + j] * v[3];
+}
+
+static void cross3(float *out, const float *a, const float *b)
+{
+    out[0] = a[1] * b[2] - b[1] * a[2];
+    out[1] = a[2] * b[0] - b[2] * a[0];
+    out[2] = a[0] * b[1] - b[0] * a[1];
+    out[3] = 0.0f;
+}
+
+/* Starts a VU1 batch of one quadword: the shadows' colour with alpha `a` (VU0 vftoi4). */
+static u32 *shadow_colour(u32 *p, float a)
+{
+    int k;
+
+    SHADOW_RGBA[3] = a;
+    for (k = 0; k < 4; k++)
+        p[k] = (u32)(int)(SHADOW_RGBA[k] * 16.0f);
+    return p + 4;
+}
+
+static void shadow_header(void)
+{
+    u32 *p = (u32 *)PS2_PTR(DMA_AT);
+
+    p[0] = 0x10000001;                  /* DMA cnt, 1 quadword */
+    p[1] = 0;
+    p[2] = 0;
+    p[3] = 0x6C010001;                  /* VIF UNPACK V4-32, 1 to 1 */
+    p = shadow_colour(p + 4, 255.0f);
+    DMA_AT = PS2_ADDR(p);
+}
+
+/* A unit's shadow: the matrix (4 rows) and its colour (z: the shade) to VU1, then MSCAL 0. */
+static void shadow_packet(const float *m, float alpha, float shade)
+{
+    u32 *p = (u32 *)PS2_PTR(DMA_AT);
+    union { float f; u32 u; } c;
+
+    p[0] = 0x10000005;                  /* DMA cnt, 5 quadwords */
+    p[1] = 0;
+    p[2] = 0x13000000;                  /* VIF FLUSHA */
+    p[3] = 0x6C058000;                  /* VIF UNPACK V4-32, 5 to 0 (+TOPS) */
+    {
+        int i;
+        union { float f; u32 u; } w;
+
+        for (i = 0; i < 16; i++) {
+            w.f = m[i];
+            p[4 + i] = w.u;
+        }
+    }
+    p = shadow_colour(p + 0x14, alpha);
+    c.f = shade;
+    p[-2] = c.u;
+    p[0] = 0x10000000;                  /* DMA cnt, 0 */
+    p[1] = 0;
+    p[2] = 0;
+    p[3] = 0x14000000;                  /* VIF MSCAL 0 */
+    DMA_AT = PS2_ADDR(p + 4);
+}
+
+/* 0x001794D0, 0x1FC bytes. The shadows' set-up for VU1 in the DMA chain: the GS registers (TEST,
+ * ALPHA, ZBUF from func_00100FE0) through DIRECT, a call of the static chain at 0x3FC870 (the
+ * shadow microcode), the two matrices `a` and `b` unpacked to VU1 address 0xC, and a reference to
+ * the 15 quadwords of VIF codes at 0x4066F0. */
+void func_001794D0(float *a, float *b)
+{
+    u32 *p = (u32 *)PS2_PTR(DMA_AT);
+    unsigned long long *q;
+    int i;
+
+    p[0] = 0x10000004;                  /* DMA cnt, 4 quadwords */
+    p[1] = 0;
+    p[2] = 0x13000000;                  /* VIF FLUSHA */
+    p[3] = 0x50000004;                  /* VIF DIRECT, 4 quadwords */
+    q = (unsigned long long *)(p + 4);
+    q[0] = 0x1000000000008003ULL;       /* GIF tag: 3 A+D, end of packet */
+    q[1] = 0xE;
+    q[2] = 0x7800D;                     /* TEST_1 */
+    q[3] = 0x47;
+    q[4] = 0x44;                        /* ALPHA_1 */
+    q[5] = 0x42;
+    q[6] = (unsigned long long)(u32)func_00100FE0() | 0x13A000000ULL;   /* ZBUF_1 */
+    q[7] = 0x4E;
+    p += 20;
+    p[0] = 0x50000000;                  /* DMA call */
+    p[1] = 0x003FC870;
+    p[2] = 0x13000000;
+    p[3] = 0;
+    p += 4;
+    p[0] = 0x10000008;                  /* DMA cnt, 8 quadwords */
+    p[1] = 0;
+    p[2] = 0;
+    p[3] = 0x6C08000C;                  /* VIF UNPACK V4-32, 8 to 0xC */
+    p += 4;
+    for (i = 0; i < 16; i++) {
+        p[i] = ((u32 *)a)[i];
+        p[16 + i] = ((u32 *)b)[i];
+    }
+    p += 32;
+    p[0] = 0x3000000F;                  /* DMA ref, 15 quadwords */
+    p[1] = 0x004066F0;
+    p[2] = 0;
+    p[3] = 0;
+    DMA_AT = PS2_ADDR(p + 4);
+}
+
+/* 0x00179700, 0xC4C bytes. Draws player `player`'s view of the units (the list of the view:
+ * 0x5AD490 with one player, 0x5ACBA0 / 0x5AC2B0 for each of two): for each unit on the field,
+ * its place on the screen (the view's matrix at g_0045D2C0), its alpha by distance
+ * (func_001BE7C0), whether it is near enough to be drawn (flag 3 of +0x198: under 100 units, or
+ * the view's range for officers; flag 2 of +0x19F: the slow-motion highlight), and its shadow
+ * (a quad on the ground turned to the ground's normal, or flat under the camera's matrix, sent to
+ * VU1); then each unit's model (func_001698D0) after its textures (func_00147F70 /
+ * func_00148070; horses func_002AD960, the far ones listed at 0x574DA0 for later), and the
+ * 64 effect records' projectiles (func_001AE3D0). */
+void func_00179700(int player)
+{
+    u8 *cam = (u8 *)PS2_PTR(g_0045D2C0);
+    float far = F32(cam, 0x23C), range, near, alpha;
+    u32 *list;
+    int n, k, cut;
+    u8 *last = 0, tex = 0;
+    float d0, d2;
+
+    shadow_header();
+    cut = func_001F2450();
+    if ((SETTING_FLAGS & 2) == 0) {
+        list = (u32 *)PS2_PTR(0x005AD490);
+        n = (int)g_0045D2AC;
+    } else if (player == 0) {
+        list = (u32 *)PS2_PTR(0x005ACBA0);
+        n = (int)g_0045D2B0;
+    } else {
+        list = (u32 *)PS2_PTR(0x005AC2B0);
+        n = (int)g_0045D2B4;
+    }
+    d0 = F32(cam, 0x1C0) - F32(cam, 0x1D0);
+    d2 = F32(cam, 0x1C8) - F32(cam, 0x1D8);
+    range = sqrtf(d0 * d0 + d2 * d2);
+    near = cut == 0 ? 100.0f : range;
+    func_001794D0((float *)(cam + 0xC0), (float *)(cam + 0x80));
+
+    for (k = 0; k < n; k++) {
+        Unit *u = g_00574DE0[list[k * 4 + 1]];
+        float scr[4];
+
+        if (!BIT(u, 0x198, 1) || S32(u, 0x11C) == 0)
+            continue;
+        mat_vec(scr, (float *)cam, (float *)(u + 0x90));
+        {
+            float q = 1.0f / scr[3];
+
+            scr[0] *= q;
+            scr[1] *= q;
+            scr[2] *= q;
+            scr[3] *= q;
+        }
+        alpha = func_001BE7C0(scr[2], far);
+        if (cut == 0 && (SETTING_FLAGS & 2) != 0) {
+            U8(u, 0x198) = U8(u, 0x198) & 0xF7;
+            U8(u, 0x19F) = U8(u, 0x19F) & 0xFB;
+        } else {
+            int shown = !BIT(u, 0x198, 5);
+
+            if (S32(u, 0x118) < 0x3C) {
+                if (near <= scr[2])
+                    shown = 0;
+            } else if ((cut == 0 && S32(u, 0x28C) != 0) || range <= scr[2]) {
+                shown = 0;
+            }
+            U8(u, 0x198) = (U8(u, 0x198) & 0xF7) | (shown ? 8 : 0);
+            if (g_0045D2A8 == 0 || range <= scr[2])
+                U8(u, 0x19F) = U8(u, 0x19F) & 0xFB;
+            else
+                U8(u, 0x19F) = (U8(u, 0x19F) & 0xFB) | (!BIT(u, 0x198, 5) ? 4 : 0);
+        }
+        if (cut != 0 && U8(u, 0x14E) < 2) {
+            U8(u, 0x198) = U8(u, 0x198) & 0xF7;
+            U8(u, 0x19F) = U8(u, 0x19F) & 0xFB;
+        }
+        if ((u32)(S32(u, 0x118) - 0x3D) >= 3 && !BIT(u, 0x19D, 3)
+            && (U32(PTR(u, 0x210), 0x18) & 0x8000000) == 0) {
+            float pos[4], m[16], size, shade;
+            int i;
+
+            if (S32(u, 0x118) == 0x3C) {        /* a horse: its shadow 40 ahead, larger */
+                for (i = 0; i < 4; i++)
+                    pos[i] = F32(u, 0x70 + i * 4) * 40.0f + F32(u, 0x90 + i * 4);
+                size = 100.0f;
+            } else {
+                for (i = 0; i < 4; i++)
+                    pos[i] = F32(u, 0x90 + i * 4);
+                size = 50.0f;
+            }
+            pos[1] = F32(u, 0xE0);
+            shade = (float)U8(u, 0x14D) / 128.0f;
+            size = size * 0.75f;
+            if (U8(u, 0x181) == 0) {            /* on the ground, turned to its normal */
+                const float *nrm = (const float *)(u + 0x100);
+                float a[4], b[4];
+
+                cross3(a, nrm, (const float *)(u + 0x70));
+                cross3(b, a, nrm);
+                for (i = 0; i < 3; i++) {
+                    m[i] = a[i] * size;
+                    m[4 + i] = nrm[i] * size;
+                    m[8 + i] = b[i] * size;
+                }
+                m[3] = a[3];
+                m[7] = nrm[3];
+                m[11] = b[3];
+                m[12] = pos[0];
+                m[13] = pos[1];
+                m[14] = pos[2];
+                m[15] = 1.0f;
+            } else {                            /* flat, under the camera's matrix */
+                for (i = 0; i < 16; i++)
+                    m[i] = ((const float *)PS2_PTR(0x70000000))[i];
+                for (i = 0; i < 3; i++)
+                    m[12 + i] += pos[i];
+                m[0] = size;
+                m[5] = size;
+                m[10] = size;
+            }
+            shadow_packet(m, alpha, shade);
+        }
+        U8(u, 0x186) = (u8)(u32)alpha;
+    }
+    func_0024CA80();
+    if (SETTING_VIEW != 4 && SETTING_VIEW != 2)
+        func_001FC020();
+
+    g_0045D2B8 = 0;
+    for (k = 0; k < 0xF; k++)
+        ((u32 *)g_00574DA0)[k] = 0;
+    func_0014FCB0(cam);
+    func_0014FE00();
+    func_001500E0(100);
+    for (k = 0; k < n; k++) {
+        Unit *u = g_00574DE0[list[k * 4 + 1]];
+
+        if (!BIT(u, 0x198, 1) || S32(u, 0x11C) == 0 || (u32)(S32(u, 0x118) - 0x3D) < 3)
+            continue;
+        if (S32(u, 0x118) == 0x3C && BIT(u, 0x198, 3) && g_0045D2B8 < 0xF) {
+            ((u32 *)g_00574DA0)[g_0045D2B8++] = PS2_ADDR(u);
+            continue;
+        }
+        if (S32(u, 0x118) == 0x3C) {
+            func_002AD960(u);
+        } else if (last == 0 || U32(last, 0x130) != U32(u, 0x130)) {
+            func_00147F70(PTR(u, 0x130), U8(u, 0x14F));
+        } else if (tex != U8(u, 0x14F)) {
+            func_00148070(PTR(u, 0x130), U8(u, 0x14F));
+        } else {
+            func_001698D0(u, cut);
+            continue;
+        }
+        tex = U8(u, 0x14F);
+        last = u;
+        func_001698D0(u, cut);
+    }
+    shadow_header();
+    func_001500E0(4);
+    func_0024C5C0(far);
+    for (k = 0; k < 0x40; k++)
+        if (BIT(g_005ADD80[k], 0x8C, 0))
+            func_001AE3D0(far, g_005ADD80[k]);
+}
+
+/* ---- which units get a model this frame (0x00174CE0, 0x00175A60) ---- */
+
+extern u32 g_0045D2C4;                   /* (small data) the most units with a model */
+#define SLOT_HAS_TABLE(st) (*(u32 *)PS2_PTR(0x006CE038 + (st) * 0x150))   /* per kind: shared parts? */
+void func_0016A0D0(void *u, float *out, unsigned char node);
+int func_00193450(unsigned int view, unsigned char *pos);
+void func_00165560(void *u);
+void func_001D1D10(unsigned char *u);
+int func_00164DA0(void *u, int quick);
+
+/* A list record: the sort key, the unit's number. */
+typedef struct {
+    float key;
+    u32 unit;
+    u32 pad[2];
+} UnitRec;
+
+/* out = v x m, as mat_vec of func_00179700 */
+static void mv4(float *out, const float *m, const float *v)
+{
+    int j;
+
+    for (j = 0; j < 4; j++)
+        out[j] = m[j] * v[0] + m[4 + j] * v[1] + m[8 + j] * v[2] + m[12 + j] * v[3];
+}
+
+/* 1 when the point lies outside the clip box of the view matrix m. */
+static int clipped(const float *m, const float *p)
+{
+    float c[4];
+
+    mv4(c, m, p);
+    if (c[0] < -c[3] || c[3] < c[0])
+        return 1;
+    if (c[1] < -c[3] || c[3] < c[1])
+        return 1;
+    if (c[2] < -c[3] || c[3] < c[2])
+        return 1;
+    return 0;
+}
+
+/* the depth of p in the view: z / w of the view matrix, cut to an integer */
+static float view_depth(const float *m, const float *p)
+{
+    float c[4];
+
+    mv4(c, m, p);
+    return (float)(int)(c[2] / c[3]);
+}
+
+/* the view's hidden flag of a unit: bit 6 (view 0) or bit 7 (view 1) of +0x198 */
+static void set_hidden(Unit *u, int view, int on)
+{
+    if (view == 0)
+        U8(u, 0x198) = (U8(u, 0x198) & 0xBF) | (on ? 0x40 : 0);
+    else
+        U8(u, 0x198) = (U8(u, 0x198) & 0x7F) | (on ? 0x80 : 0);
+}
+
+static int hidden_in(Unit *u, int view)
+{
+    return view == 0 ? BIT(u, 0x198, 6) != 0 : BIT(u, 0x198, 7) != 0;
+}
+
+/* 0x00174CE0, 0xD58 bytes. Fills `out` with the units seen by view `view` (records of 16 bytes:
+ * the unit's number at +4) and returns their count. Units that always count (players, their
+ * guards, units in states 0x3D-0x3F, units held) are listed with depth 0; riders follow their
+ * mounts; the others are clipped by the view's box (cursor +0x140; horses by two of their nodes
+ * too) and kept between the near and far depths (32 / 10000, or 64 / 4500 with two players),
+ * when they stand on a ground cell the view draws (func_00193450) or are marked. A unit dropped
+ * with a model is marked to give it back (bit 0 of +0x199); +0x1BB counts its frames beyond. */
+int func_00174CE0(int view, UnitRec *out)
+{
+    u8 *cur = g_005B4BC0[view];
+    float near, far, clip[16], depthm[16];
+    int k, n = 0, i;
+
+    if ((SETTING_FLAGS & 2) == 0) {
+        near = 32.0f;
+        far = 10000.0f;
+    } else {
+        near = 64.0f;
+        far = 4500.0f;
+    }
+    for (i = 0; i < 16; i++) {
+        depthm[i] = F32(cur, i * 4);
+        clip[i] = F32(cur, 0x140 + i * 4);
+    }
+    for (k = 0x8E; k >= 0; k--) {
+        Unit *u = g_00574DE0[k];
+        u8 *m = PTR(u, 0x28C), *mount;
+        float p[4], depth;
+        int out_of_view, add = 0;
+
+        if (!BIT(u, 0x198, 1))
+            continue;
+        if (U8(u, 0x14E) < 4 || (m != 0 && U8(m, 0x14E) < 2) || (u32)(S32(u, 0x118) - 0x3D) < 3
+            || (BIT(u, 0x19C, 7) && U8(u, 0x15A) == 0)) {
+            /* always listed, at depth 0 */
+            F32(u, 0x1C0 + view * 4) = 0.0f;
+            p[0] = F32(u, 0x90);
+            p[2] = F32(u, 0x98);
+            p[3] = F32(u, 0x9C);
+            if ((U32(PTR(u, 0x210), 0x18) & 0x20) == 0)
+                p[1] = F32(u, 0x44) - F32(PTR(u, 0x114), 0x80);
+            else
+                p[1] = F32(u, 0x44);
+            out_of_view = clipped(clip, p);
+            depth = view_depth(depthm, p);
+            set_hidden(u, view, out_of_view);
+            if (view == k) {
+                set_hidden(u, view, 0);
+                add = 1;
+            } else if (!(far < depth)) {
+                add = 1;
+            } else if ((u32)(S32(u, 0x118) - 0x3D) < 3 && (SETTING_FLAGS & 0x400000) != 0) {
+                set_hidden(u, view, 0);
+                add = 1;
+            } else {
+                if (S32(u, 0x11C) != 0)
+                    U8(u, 0x199) = (U8(u, 0x199) & 0xFE) | 1;
+                U8(u, 0x1BB) = 0;
+            }
+        } else if (S32(u, 0x118) < 0x3C && (mount = PTR(u, 0x288)) != 0) {
+            /* a rider: as its mount */
+            U8(u, 0x1BB) = U8(mount, 0x1BB);
+            if (S32(mount, 0x11C) != 0) {
+                F32(u, 0x1C0 + view * 4) = near + 10.0f;
+                set_hidden(u, view, hidden_in(mount, view));
+                add = !hidden_in(mount, view);
+            } else {
+                if (S32(u, 0x11C) != 0)
+                    U8(u, 0x199) = (U8(u, 0x199) & 0xFE) | 1;
+                set_hidden(u, view, hidden_in(mount, view));
+            }
+        } else {
+            u32 f = U32(PTR(u, 0x210), 0x18);
+
+            p[0] = F32(u, 0x90);
+            p[1] = F32(u, 0x94);
+            p[2] = F32(u, 0x98);
+            p[3] = F32(u, 0x9C);
+            if ((f & 0x40000) == 0)
+                p[1] = (f & 0x20) == 0 ? F32(u, 0x44) - F32(PTR(u, 0x114), 0x80) : F32(u, 0x44);
+            out_of_view = clipped(clip, p);
+            F32(u, 0x1C0 + view * 4) = view_depth(depthm, p);
+            if (S32(u, 0x118) == 0x3C && S32(u, 0x11C) != 0) {     /* a horse: its two ends too */
+                float a[4], b[4];
+
+                func_0016A0D0(u, a, 0x11);
+                func_0016A0D0(u, b, 0xE);
+                if (out_of_view)
+                    out_of_view = clipped(clip, a);
+                if (out_of_view)
+                    out_of_view = clipped(clip, b);
+            }
+            depth = F32(u, 0x1C0 + view * 4);
+            if (far < depth || depth < near) {
+                if (S32(u, 0x11C) != 0)
+                    U8(u, 0x199) = (U8(u, 0x199) & 0xFE) | 1;
+                set_hidden(u, view, 1);
+                if (far < depth)
+                    U8(u, 0x1BB) = U8(u, 0x1BB) + 1;
+                else
+                    U8(u, 0x1BB) = 0;
+            } else {
+                set_hidden(u, view, out_of_view);
+                U8(u, 0x1BB) = 0;
+                if (BIT(u, 0x19F, 0) || S32(u, 0x284) != 0) {
+                    add = 1;
+                } else if (BIT(g_005B5030, 0, 0)) {
+                    if (!out_of_view
+                        && (func_00193450(2, u + 0xD0) != 0 || func_00193450(3, u + 0xD0) != 0))
+                        add = 1;
+                } else if (!out_of_view && func_00193450(0, u + 0xD0) != 0) {
+                    add = 1;
+                }
+                if (!add) {
+                    if (S32(u, 0x11C) != 0 && !BIT(u, 0x19F, 0))
+                        U8(u, 0x199) = (U8(u, 0x199) & 0xFE) | 1;
+                    set_hidden(u, view, 1);
+                }
+            }
+        }
+        if (add) {
+            if (BIT(u, 0x199, 0))
+                U8(u, 0x199) = U8(u, 0x199) & 0xFE;
+            out[n].unit = U8(u, 0x14E);
+            n++;
+        }
+    }
+    return n;
+}
+
+/* The sort key of a listed unit (smaller first): 0 for the players and those that always count;
+ * else by depth weighted by its importance (+0x1BA, the side `side` first with two players). */
+static float list_key(Unit *u, float depth, float far, int two, int side)
+{
+    u8 *m = PTR(u, 0x28C);
+    int st = S32(u, 0x118);
+
+    if (!two) {
+        if (U8(u, 0x14E) < 4 || (m != 0 && U8(m, 0x14E) < 2) || (u32)(st - 0x3D) < 3
+            || (BIT(u, 0x19C, 7) && U8(u, 0x15A) == 0))
+            return 0.0f;
+    } else if ((U8(u, 0x14E) < 2 && side == (signed char)U8(u, 0x154)) || (m != 0 && U8(m, 0x14E) < 2)
+               || (u32)(st - 0x3D) < 3) {
+        return 0.0f;
+    }
+    if (st == 0x3C) {
+        u8 b;
+
+        if (m == 0)
+            return far * 4.0f + depth;
+        b = U8(m, 0x1BA);
+        if (b < 5)
+            return far * (float)b + depth + 0.0f + (float)S32(m, 0x118);
+        return (float)b * (far + depth) + (float)S32(m, 0x118) + 0.0f;
+    }
+    if (!two)
+        return (float)U8(u, 0x1BA) * (far + depth) + (float)st + 0.0f;
+    if (U8(u, 0x1BA) < 4)
+        return side == (signed char)U8(u, 0x154) ? (far + depth) * 2.0f + (float)st + 0.0f : far + depth + (float)st;
+    return side == (signed char)U8(u, 0x154) ? (far + depth) * 10.0f * 2.0f + (float)st + 0.0f
+                                             : (far + depth) * 10.0f + (float)st + 0.0f;
+}
+
+/* One view's list (two players): keys, sorted, then units of kinds without a shared table past
+ * the sixth pushed back (and their models given back); returns the count left. */
+static u32 view_list(int view, UnitRec *l, float far, Unit *me)
+{
+    int side = me == 0 ? 3 : (signed char)U8(me, 0x154);
+    u32 n = (u32)func_00174CE0(view, l), i, c = 0, dropped = 0;
+
+    for (i = 0; i < n; i++) {
+        Unit *u = g_00574DE0[l[i].unit];
+
+        l[i].key = list_key(u, F32(u, 0x1C0 + view * 4), far, 1, side);
+        U8(u, 0x198) = U8(u, 0x198) & (view == 0 ? 0xBF : 0x7F);
+    }
+    func_001183D0(n, l);
+    for (i = 0; i < n; i++) {
+        Unit *u = g_00574DE0[l[i].unit];
+
+        l[i].key = (float)(int)i;
+        if (SLOT_HAS_TABLE(S32(u, 0x118)) == 0) {
+            if (c > 5) {
+                l[i].key = l[i].key + 100.0f;
+                if (S32(u, 0x11C) != 0)
+                    U8(u, 0x199) = (U8(u, 0x199) & 0xFE) | 1;
+                dropped++;
+            }
+            c++;
+        }
+    }
+    func_001183D0(n, l);
+    return n - dropped;
+}
+
+static float fmaxf_(float a, float b) { return a < b ? b : a; }
+static float fminf_(float a, float b) { return a < b ? a : b; }
+
+/* 0x00175A60, 0x1A64 bytes. Which units have a model this frame and in which order they are drawn:
+ * the views' lists (func_00174CE0), sorted by importance and depth; the units marked are given back
+ * their models (func_00165560 / func_001D1D10); the first ones within the budget (scratchpad
+ * 0x70000168, up to g_0045D2C4, less the shared kinds) are kept (+0x181: their shadow kind by
+ * rank), the others give their models back; `give` units without a model get one this frame
+ * (func_00164DA0; 1 when the grid is refreshed during the start delay); kinds sharing a table
+ * get the detail flag (bit 1 of the model +0x20C) past g_0045CC84 units; the distance to the
+ * players (+0x150) and the draw key (+0x1C8) are set; the kept units go to 0x5AD490 (+0x1BD:
+ * their rank) and, with two players, to each view's list. */
+void func_00175A60(u32 give)
+{
+    static UnitRec own[0x8F];
+    UnitRec *l0 = (UnitRec *)PS2_PTR(0x005ACBA0), *l1 = (UnitRec *)PS2_PTR(0x005AC2B0);
+    UnitRec *all = (UnitRec *)PS2_PTR(0x005AD490);
+    int two = (SETTING_FLAGS & 2) != 0;
+    float floor_key, far;
+    Unit *p0, *p1;
+    u32 n, i, k, budget, kept, detail;
+    int a = 0, b = 0, c = 0;
+    int j;
+
+    if (two) {
+        floor_key = 64.0f;
+        far = 4500.0f;
+    } else {
+        floor_key = 32.0f;
+        far = 10000.0f;
+    }
+    if ((SETTING_FLAGS & 0x20000000) != 0)
+        floor_key = 300.0f;
+    p0 = BIT(g_00574DE0[0], 0x198, 1) ? g_00574DE0[0] : 0;
+    p1 = BIT(g_00574DE0[1], 0x198, 1) ? g_00574DE0[1] : 0;
+    for (k = 0; k < 0x8F; k++) {
+        Unit *u = g_00574DE0[k];
+
+        if (!BIT(u, 0x198, 1))
+            continue;
+        U8(u, 0x19C) = U8(u, 0x19C) & 0xEF;
+        F32(u, 0x1C0) = far;
+        F32(u, 0x1C4) = far;
+        U8(u, 0x198) = (U8(u, 0x198) & 0x3F) | 0xC0;
+        U8(u, 0x199) = U8(u, 0x199) & 0xFC;
+    }
+
+    if (two) {
+        g_0045D2B0 = view_list(0, l0, far, p0);
+        g_0045D2B4 = view_list(1, l1, far, p1);
+        /* both views' visible units, each once, up to 15 per view */
+        n = 0;
+        for (i = 0; i < g_0045D2B0; i++) {
+            Unit *u = g_00574DE0[l0[i].unit];
+
+            if (!BIT(u, 0x198, 1))
+                continue;
+            if ((int)i < 0xF) {
+                own[n++].unit = U8(u, 0x14E);
+                U8(u, 0x199) = U8(u, 0x199) & 0xFE;
+            } else if (S32(u, 0x11C) != 0 && !BIT(u, 0x19F, 0)) {
+                U8(u, 0x199) = (U8(u, 0x199) & 0xFE) | 1;
+            }
+        }
+        for (i = 0; i < g_0045D2B4; i++) {
+            Unit *u = g_00574DE0[l1[i].unit];
+
+            if (!BIT(u, 0x198, 1))
+                continue;
+            if ((int)i < 0xF) {
+                int seen = 0;
+
+                for (k = 0; k < n; k++)
+                    if (own[k].unit == U8(u, 0x14E))
+                        seen = 1;
+                if (!seen)
+                    own[n++].unit = U8(u, 0x14E);
+                U8(u, 0x199) = U8(u, 0x199) & 0xFE;
+            } else if (S32(u, 0x11C) != 0 && !BIT(u, 0x19F, 0)) {
+                U8(u, 0x199) = (U8(u, 0x199) & 0xFE) | 1;
+            }
+        }
+        g_0045D2AC = n;
+        for (i = 0; i < n; i++) {
+            Unit *u = g_00574DE0[own[i].unit];
+
+            U8(u, 0x199) = U8(u, 0x199) & 0xFE;
+            if (U8(u, 0x14E) < 2)
+                own[i].key = 0.0f;
+            else if (BIT(u, 0x198, 6))
+                own[i].key = fmaxf_(F32(u, 0x1C4), floor_key);
+            else if (BIT(u, 0x198, 7))
+                own[i].key = fmaxf_(F32(u, 0x1C0), floor_key);
+            else
+                own[i].key = fmaxf_(fminf_(F32(u, 0x1C0), F32(u, 0x1C4)), floor_key);
+        }
+        func_001183D0(n, own);
+    } else {
+        n = (u32)func_00174CE0(0, own);
+        g_0045D2AC = n;
+        for (i = 0; i < n; i++) {
+            Unit *u = g_00574DE0[own[i].unit];
+
+            own[i].key = list_key(u, F32(u, 0x1C0), far, 0, 3);
+        }
+        func_001183D0(n, own);
+    }
+
+    /* models given back */
+    for (k = 0; k < 0x8F; k++) {
+        Unit *u = g_00574DE0[k];
+
+        if (BIT(u, 0x198, 1) && BIT(u, 0x199, 0) && S32(u, 0x11C) != 0) {
+            func_00165560(u);
+            func_001D1D10(u);
+        }
+    }
+
+    /* the budget */
+    if (SP_168 < g_0045D2C4)
+        SP_168 = SP_168 + 1;
+    else
+        SP_168 = g_0045D2C4;
+    for (j = (int)g_0045D2AC - 1; j >= 0; j--) {
+        Unit *u = g_00574DE0[own[j].unit];
+
+        if ((u32)j <= SP_168) {
+            if (SLOT_HAS_TABLE(S32(u, 0x118)) == 0) {
+                if (S32(u, 0x118) < 0x1C)
+                    a++;
+                else
+                    b++;
+            }
+            if (S32(u, 0x118) == 0x3C)
+                c++;
+        }
+        U8(u, 0x1BE) = (u8)j;
+    }
+    if (two) {
+        b = 0;
+        c = 0;
+    } else {
+        a = a << 1;
+    }
+    budget = (u32)(c + a + b);
+    if (budget < SP_168) {
+        budget = SP_168 - budget;
+        if (budget < 3)
+            budget = 2;
+    } else {
+        budget = 2;
+    }
+    kept = 0;
+    for (j = (int)g_0045D2AC - 1; j >= 0; j--) {
+        Unit *u = g_00574DE0[own[j].unit];
+
+        if (budget < (u32)j) {
+            if (S32(u, 0x11C) != 0 && !BIT(u, 0x19F, 0) && S32(u, 0x284) == 0) {
+                func_00165560(u);
+                func_001D1D10(u);
+            }
+            U8(u, 0x1BB) = U8(u, 0x1BB) + 1;
+        } else {
+            if (j < 5 || U8(u, 0x14E) < 4)
+                U8(u, 0x181) = 0;
+            else if (j < 0xF)
+                U8(u, 0x181) = 1;
+            else
+                U8(u, 0x181) = 2;
+            U8(u, 0x1BB) = 0;
+            kept++;
+        }
+    }
+    g_0045D2AC = kept;
+
+    /* models given, detail, distances and draw keys */
+    if (SP_174 != 0 && g_0045CC80 == 0)
+        give = 1;
+    detail = g_0045D2A0 != 0 ? 7 : 0;
+    for (i = 0, k = 0; (int)i < (int)g_0045D2AC; i++) {
+        Unit *u = g_00574DE0[own[i].unit];
+        u8 *model;
+
+        if (S32(u, 0x11C) == 0) {
+            if (S32(u, 0x118) >= 0x3C) {
+                func_00164DA0(u, g_0045CC80 != 0);
+            } else if (PTR(u, 0x28C) != 0) {
+                if (S32(PTR(u, 0x28C), 0x11C) != 0)
+                    func_00164DA0(u, g_0045CC80 != 0);
+            } else if (U8(u, 0x1BA) == 3) {
+                func_00164DA0(u, g_0045CC80 != 0);
+            } else if (k < give) {
+                func_00164DA0(u, g_0045CC80 != 0);
+                k++;
+            }
+        }
+        model = PTR(u, 0x11C);
+        if (model == 0)
+            continue;
+        if (SLOT_HAS_TABLE(S32(u, 0x118)) == 0) {
+            detail += 2;
+            U8(model, 0x20C) = U8(model, 0x20C) & 0xFD;
+            U8(u, 0x19C) = U8(u, 0x19C) & 0xEF;
+        } else if (two || (u32)g_0045CC84 <= detail) {
+            U8(model, 0x20C) = (U8(model, 0x20C) & 0xFD) | 2;
+        } else {
+            detail++;
+            U8(model, 0x20C) = U8(model, 0x20C) & 0xFD;
+        }
+        {
+            float d = 0.0f;
+            int have = 0, q;
+            Unit *ps[2];
+
+            ps[0] = p0;
+            ps[1] = p1;
+            for (q = 0; q < 2; q++) {
+                float dx, dz, e;
+
+                if (ps[q] == 0)
+                    continue;
+                dx = F32(u, 0x40) - F32(ps[q], 0x40);
+                dz = F32(u, 0x48) - F32(ps[q], 0x48);
+                e = dx * dx + dz * dz;
+                if (!have || e < d)
+                    d = e;
+                have = 1;
+            }
+            if (have)
+                F32(u, 0x150) = d;
+            else
+                S32(u, 0x150) = 0;
+        }
+        if (two || !BIT(u, 0x19C, 7)) {
+            if (U8(u, 0x14E) < 2)
+                own[i].key = 0.0f;
+            else if (S32(u, 0x118) == 0x3C)
+                own[i].key = far * 61.0f;
+            else if (U8(u, 0x1BA) < 5)
+                own[i].key = (float)(S32(u, 0x118) + 1) * far * 10.0f;
+            else
+                own[i].key = (float)(0x80 - S32(u, 0x118)) * far * 10.0f;
+        } else {
+            own[i].key = (float)(S32(u, 0x118) + 1) * (far * 100.0f);
+        }
+        F32(u, 0x1C8) = own[i].key;
+    }
+
+    /* the units drawn, in order */
+    n = g_0045D2AC;
+    g_0045D2AC = 0;
+    for (i = 0; i < n; i++) {
+        if (S32(g_00574DE0[own[i].unit], 0x11C) != 0)
+            all[g_0045D2AC++] = own[i];
+    }
+    func_001183D0(g_0045D2AC, all);
+    if (two) {
+        for (i = 0; i < g_0045D2B0; i++) {
+            Unit *u = g_00574DE0[l0[i].unit];
+
+            l0[i].key = BIT(u, 0x198, 1) && S32(u, 0x11C) != 0 ? F32(u, 0x1C8) : 1000000.0f;
+        }
+        func_001183D0(g_0045D2B0, l0);
+        for (i = 0; i < g_0045D2B4; i++) {
+            Unit *u = g_00574DE0[l1[i].unit];
+
+            l1[i].key = BIT(u, 0x198, 1) && S32(u, 0x11C) != 0 ? F32(u, 0x1C8) : 1000000.0f;
+        }
+        func_001183D0(g_0045D2B4, l1);
+    }
+    for (j = 0; j < (int)g_0045D2AC; j++)
+        U8(g_00574DE0[all[j].unit], 0x1BD) = (u8)j;
 }

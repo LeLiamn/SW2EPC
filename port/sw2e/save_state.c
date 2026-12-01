@@ -17,7 +17,8 @@
  *   --opt sw2e.load_state=PATH   loads PATH before the loop's first pass.
  *
  * States survive rebuilds: game functions are saved as their PS2 code addresses. The port's own
- * handlers (none so far) would only load in the same build. Not saved: VU1 (with sw2e.vu1, its memory), sound effects, movies.
+ * handlers (none so far) would only load in the same build. The VU1 memory is kept when sw2e.vu1
+ * is on. Not saved: the VIF1 registers, sound effects, movies.
  * The files hold game data (the RAM): keep them out of the repository (build/ is ignored).
  */
 #include <stdatomic.h>
@@ -97,6 +98,7 @@ void sw2e_iop_state(FILE *f, int save);
 void sw2e_libc_state(FILE *f, int save);
 void sw2e_sound_state(FILE *f, int save);
 void sw2e_entry_state(FILE *f, int save);
+void sw2e_gs_state(FILE *f, int save);
 
 
 /* ---- the GS recorder ---- */
@@ -420,7 +422,7 @@ static void gs_state(FILE *f, int save)
 /* ---- the state file ---- */
 
 #define MAGIC "SW2STATE"
-#define VERSION 2
+#define VERSION 3
 
 static int state_file(FILE *f, int save)
 {
@@ -450,6 +452,8 @@ static int state_file(FILE *f, int save)
     sw2e_entry_state(f, save);
     section(f, save, "sound");
     sw2e_sound_state(f, save);
+    section(f, save, "vu1");
+    sw2e_gs_state(f, save);
     section(f, save, "gs");
     gs_state(f, save);
     section(f, save, "end");

@@ -1785,7 +1785,7 @@ void func_003E9460(float param_1)
         }
         lVar5 = func_003E9780();
         if (lVar5 == 0) {
-            func_003E8980();
+            func_003E8980(param_1);
         }
     }
 }

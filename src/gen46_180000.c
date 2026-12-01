@@ -508,8 +508,6 @@ float func_0016FD00(float *param_1, int [16], int [16], int param_4, int param_5
 void func_00173430(u8 *param_1);
 void func_00174020(void);
 int func_00174A40(float param_1, float *param_2, float *param_3, int param_4, int param_5);
-int func_00174CE0(int param_1, u8 *param_2);
-void func_00175A60(int param_1);
 void func_00177530(int param_1);
 void func_0017AFA0(u8 *param_1);
 int func_0017BB10(int param_1);
