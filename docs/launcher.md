@@ -2079,6 +2079,38 @@ functions left), 11,000 frames, a cross every 200 frames from 1150:
   want to go; if you prefer, we can write the stream decoder (interleave, loop, resampling,
   volume) in UPP's media library as a helper that knows nothing about this game.
 
+## Launcher side: a music stream player in UPP (2026-12-01, later)
+
+UPP d9d729e adds `upp/media/stream.h`, linked into `upp_runtime` like the movie decoder. It is a
+first version: tell us what to change for your music player (names, what it does, what is
+missing) and we will change it.
+
+- **What it does:** reads the stream's bytes through your callback (offset 0 = the first ADPCM
+  byte, so `LINKDATA.ANS` entry offset + 0x800 on your side), cached 64 KB at a time. It decodes
+  one or two channels of a given interleave with `upp_adpcm_frame` and loops at a frame (or follows
+  the frames' loop flags, as the SPU2 does). It converts the rate if you ask for another one
+  (none at equal rates) and applies a volume per side with straight-line fades. Out come stereo
+  16-bit frames for `audio_push`.
+- **For LINKDATA.ANS:**
+
+  ```c
+  upp_adpcm_stream_desc d = { 2, rate /* 0x04 */, interleave /* 0x0C */, frames /* 0x10 */,
+                              loop /* 0x14 */, 0 };
+  upp_adpcm_stream *s = upp_adpcm_stream_open(&d, 48000, read_cb, user);
+  /* each tick: render about 100 ms minus audio_queued(), then audio_push(buf, n, 48000) */
+  upp_adpcm_stream_set_volume(s, v, v, fade_frames);   /* the stream volume, 0x3FFF = 1.0 */
+  ```
+
+  Loop frames 0 and 1 are both "from the start" for 26 streams. If those streams are jingles
+  that must not loop, pass -1 there: the header alone does not say which.
+- **Checked:** unit tests (end, loop, interleave, mono, volume and fades, 24 to 48 kHz, flags).
+  On your stream 3, the player gives the same 23.7 million samples as a direct decode, through
+  the first loop.
+- **What stays on your side:** the requests at `0x00560FE0` (play, stop, volume), which entry
+  to open, the disc reads in the callback, the volume scale and fades the game asks for, and
+  the status words the game reads back (`func_0010C4D0` / `func_0010C538` / `func_0010C570`).
+  Those status words must stay "idle" until the player answers them, as now.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2196,3 +2228,5 @@ functions left), 11,000 frames, a cross every 200 frames from 1150:
   fixed; several turns checked to frame 30,000.
 - 2026-12-01: launcher side: the music checked (no sound yet; `LINKDATA.ANS` decodes the same in
   `ans.py` and UPP, loop points right); a plan for a music player.
+- 2026-12-01: launcher side: a music stream player in UPP (`upp/media/stream.h`, d9d729e), a
+  first version open to changes.
