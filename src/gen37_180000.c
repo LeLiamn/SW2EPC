@@ -500,7 +500,6 @@ void func_002B4BA0(int param_1, int param_2, int p2, int p3, int p4, int p5);
 void func_002B6120(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10, int param_11);
 int func_002B9190(int param_1, u32 *param_2, int param_3, int param_4, int param_5);
 void func_002B9CC0(int param_1);
-int func_002BCC00(u32 *param_1, int param_2);
 int func_002C0EE0(int param_1);
 void func_002C1DC0(void);
 int func_002C1EF0(int *param_1);

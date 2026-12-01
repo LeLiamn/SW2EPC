@@ -38,7 +38,7 @@ extern u8 g_0045D5B8[2];
 int func_002C0400(void);
 void func_002C0750(int a);
 void func_001904E0(int (*fn)(u8 *u, int *r), int *r);
-void func_002BCC00(u8 *t, int a);
+int func_002BCC00(u8 *t, int a);
 void func_001FF450(float f, u8 *u);
 
 /* 0x002C03C0, 0x34 bytes, matching. */

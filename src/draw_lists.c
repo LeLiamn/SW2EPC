@@ -362,7 +362,7 @@ u32 *func_001CCAE0(u32 *p);
 u32 *func_001CCCD0(u32 *p);
 u32 *func_001CC880(u32 *p, u8 *a, u8 *b, u8 *c);
 u32 *func_00229340(u32 *p, int a, int b);
-u32 *func_00229A40(u32 *p, int k);
+u32 *func_00229A40(u32 *p);
 u32 *func_001CA720(u32 *p, u8 *o, int a);
 u32 *func_002A81C0(int a, u32 *p, u8 *m, int b);
 u32 *func_002A83C0(int a, u32 *p, u8 *m, int b);
@@ -784,13 +784,13 @@ void func_001C9AC0(void)
         p = (u32 *)PS2_PTR(func_00229800(p));
         p = func_001CCCD0(p);
         p = func_001CA720(p, o, 0);
-        p = func_00229A40(p, *(int *)(o + 0x24));
+        p = func_00229A40(p);
     }
     for (o = HEAD(3, 0x33C); o != 0; o = NEXT(o, 0x10C)) {
         p = (u32 *)PS2_PTR(func_00229800(p));
         p = func_001CCCD0(p);
         p = func_001CA720(p, o, 0);
-        p = func_00229A40(p, *(int *)(o + 0x24));
+        p = func_00229A40(p);
     }
     SP_PKT_SET(func_001CCCD0(p));
 }

@@ -6941,6 +6941,13 @@ int func_003BB8E0(unsigned char, int);
 void func_003D5F60(int, int, int, int, int);
 #endif
 
+#ifndef SW2E_FILE_MISC_STEPS_C
+void func_001C4D10(unsigned char *, float *);
+unsigned int *func_00229A40(unsigned int *);
+int func_002BCC00(unsigned char *, int);
+void func_003DDFB0(int, int, int, int, int);
+#endif
+
 #ifndef SW2E_FILE_MODEL_C
 void func_00147780(void *);
 void func_001477A0(void *);
@@ -8607,6 +8614,12 @@ void func_001155F0(int);
 void func_00115810(unsigned short);
 int func_00115820(void);
 void func_00115860(int);
+#endif
+
+#ifndef SW2E_FILE_SPRITE_MISC_C
+void func_00285E50(unsigned int, unsigned int, unsigned int, int, int);
+void func_00396160(unsigned int);
+void func_003D4D20(unsigned char *, int, int, int, int, int, int, int, int, int, int, unsigned char, int, int, int);
 #endif
 
 #ifndef SW2E_FILE_STAGE_C

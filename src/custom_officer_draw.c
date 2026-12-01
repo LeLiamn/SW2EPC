@@ -245,7 +245,6 @@ void func_003D54C0(void);
 void func_003D5080(int x, int y, int w, int h, int alpha);
 void func_003D5F60(int x, int y, int w, int h, int alpha);
 void func_003D6510(void);
-void func_003D4D20(u8 *h, int k, int x, int y, int a, int w, int hh, int b);
 
 /* 0x003D5C60, 0x2FC bytes. The weapon list page (scroll bar length by weapon kind). */
 void func_003D5C60(void)
@@ -437,7 +436,7 @@ void func_003D7670(void)
         if (k == 10)
             func_003B4740(xy[0], xy[1], 0, 1, lit, grey);
         else
-            func_003D4D20(func_00376810(), 0xE, xy[0], xy[1], 0, 0x78, 0x18, 0);
+            func_003D4D20(func_00376810(), 0xE, xy[0], xy[1], 0, 0x78, 0x18, 0, k * 0x18, 0x78, 0x18, al, 1, lit, grey);
     }
 }
 
