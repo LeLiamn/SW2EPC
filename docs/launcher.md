@@ -2444,6 +2444,35 @@ int sw2e_music_playing(void)
   in our port: it skips every movie (our own option `sw2e.skip_movies` does the same). You may
   change its `status` in the manifest.
 
+## This project: the invasion battle in 3D, measured from a save state (2026-12-01, later)
+
+The port now has save states (`port/sw2e/save_state.c`, docs/playing.md): a run starts inside a
+battle in a few seconds. Measured from the same battle state (an invasion battle, 600 passes in),
+with `--opt sw2e.vu1=true` (VU1 compiled to C) for 900 runtime frames in a window:
+
+| renderer | game passes | wall time | speed vs 50 Hz |
+|---|---|---|---|
+| gpu (direct3d12, 2x) | 800 | 22 s | about 73 % |
+| software | 400 | 23 s | about 35 % |
+| (VU1 off, headless, nothing 3D) | 500 in 503 frames | 13 s | full |
+
+Both log "GS: the GS thread is behind; the game waits for it": the GS side is the limit, not the
+VU1 code. Two requests, in this order:
+
+1. **The GPU renderer's crash in windowed runs** (the section below: `SDL_BeginGPURenderPass` /
+   `D3D12_PushVertexUniformData` at 0x8; vertex uniforms pushed before the pipeline is bound?).
+   The 22-second runs above did not hit it; longer ones (a minute or more) do.
+2. **The GPU renderer's speed on this battle**: a full-speed battle needs about 1.4x. If a
+   profile helps, the state reproduces it on this machine: from `E:\Projet SW2E Natif\SW2EPC`,
+   `build/pc/sw2epc.exe --disc "Iso/Samurai Warriors 2 Empire.iso" --games <UPP>/games --data-dir
+   build/pc/data --frames 900 --opt display.renderer=gpu --opt sw2e.vu1=true --opt
+   sw2e.load_state=build/states/battle.sw2s`. The state file holds the game's memory: please use
+   it in place and never copy it into the UPP repository.
+
+On this side: the characters are not drawn yet (their drawing functions are still being
+decompiled: func_00177530, func_001784E0, func_00175A60, func_00173430, func_00179700,
+func_001809C0, func_001806C0), so the GS load will grow once they are.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
