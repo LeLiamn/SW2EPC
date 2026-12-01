@@ -174,8 +174,6 @@ int func_001204B0();
 void *func_001206B0();
 void *func_00120928();
 int func_001904E0();
-int func_001F45E0();
-int func_00238710();
 int func_0025EE30();
 int func_00269DF0();
 int func_0026CCD0();
@@ -1542,7 +1540,7 @@ int func_00236F30(u8 *param_1)
 
     iVar6 = param_1;
     iVar1 = (u8 *)PS2_PTR(*(int *)(iVar6 + 0x14));
-    lVar5 = func_001F45E0(iVar1 + 0x40, *(int *)PS2_PTR((*(int *)(iVar6 + 8) + 0x14)) + 0x40);
+    lVar5 = func_001F45E0((float *)(iVar1 + 0x40), (float *)PS2_PTR(*(int *)PS2_PTR((*(int *)(iVar6 + 8) + 0x14)) + 0x40));
     if (lVar5 == 0) {
         *(u32 *)(iVar1 + 0x13C) = 0;
         uVar4 = g_700000CC;
@@ -1569,7 +1567,7 @@ int func_00238930(u8 *param_1, float *param_2)
     u32 uVar2;
     u32 uVar3;
 
-    lVar4 = func_00238710();
+    lVar4 = func_00238710(param_1);
     if (lVar4 == 0) {
         uVar3 = 0;
     }

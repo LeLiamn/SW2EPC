@@ -34,9 +34,6 @@ extern u32 g_00410670[12];               /* the weapon element effects, by bit *
 
 #define g_70000D60 (*(int *)PS2_PTR(0x70000D60))  /* (scratchpad) the effect layer */
 
-void func_0023F730(u8 *a, FxSlots *s);
-void func_0023FA40(u8 *a, FxSlots *s);
-void func_0023FD60(u8 *a, FxSlots *s, u32 bits);
 
 int func_00240000(int k, u8 *a, u8 c, FxSlots *s, int part, u32 bits, u32 bit, u32 f, int keep);
 int func_00240120(int k, u8 *a, FxSlots *s, u32 bits, u32 bit, u32 c);
@@ -418,11 +415,11 @@ void func_00240790(u32 k, u32 bits)
     if ((bits & 0x1F) != 0 || (last & 0x1F) != 0)
         func_0023EF90(a, s, bits & 0x1F, c[0], c[1]);
     if ((bits & 0x3E0) != 0 || (last & 0x3E0) != 0)
-        func_0023F730(a, s);
+        func_0023F730(a, s, bits & 0x3E0);
     if ((bits & 0x33C00) != 0 || (last & 0x33C00) != 0)
-        func_0023FA40(a, s);
+        func_0023FA40(a, s, bits & 0x33C00);
     if ((bits & 0xCC000) != 0 || (last & 0xCC000) != 0)
-        func_0023FD60(a, s, bits);
+        func_0023FD60(a, s, bits & 0xCC000);
     if ((bits & 0x1F00000) != 0 || (last & 0x1F00000) != 0)
         func_0023F2C0(a, s, bits & 0x1F00000, c);
     s->shown = bits;

@@ -549,19 +549,12 @@ float func_00136D70(float a);
 
 
 
-int func_001F3360();
 
-int func_001F34F0();
 
-void func_0020EFF0(float, u8 *);
 
-int func_00219B20();
 
-int func_00219BE0();
 
-int func_0022CDA0();
 
-int func_0022CE30();
 
 int func_00245ED0();
 
@@ -647,19 +640,12 @@ int func_00120D38(char *param_1, char *param_2, u32 *param_3);
 
 
 
-int func_001EF900(u8 *param_1, u8 *param_2);
 
-void func_002281B0(int *param_1, int param_2);
 
-void func_0022A010(u32 *param_1, int *param_2, int param_3);
 
-void func_0022A780(int param_1, int param_2);
 
-int func_0022C370(u8 *param_1, u8 *param_2, float *param_3, int param_4);
 
-int func_00238710(u8 *param_1);
 
-void func_0023E1D0(int param_1, u8 *param_2, int param_3, u16 *param_4);
 
 u8 *func_00244BE0(int param_1);
 
@@ -823,7 +809,7 @@ void func_0021A4A0(void)
 
         if (iVar1 == 0) {
 
-          lVar4 = func_00219B20(iVar6 + 0x90);
+          lVar4 = func_00219B20((const float *)(iVar6 + 0x90));
 
           lVar3 = extraout_a1;
 
@@ -849,7 +835,7 @@ void func_0021A4A0(void)
 
         if (lVar4 == 0) {
 
-          lVar3 = func_00219BE0(lVar3,iVar6);
+          lVar3 = PS2_ADDR(func_00219BE0((u32 *)PS2_PTR(lVar3),(u8 *)iVar6));
 
         }
 

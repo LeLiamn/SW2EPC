@@ -1396,7 +1396,6 @@ void func_00168190(Unit *u)
 }
 
 void func_00209190(float *a, float *b, u8 player, int c);
-void func_00208980(u8 *trail, void *m, u8 colour);
 
 /* 0x00168400, 0xB8 bytes. Turns a weapon part's trail (+0x68) on (func_0016F8E0, part flag 4
  * cleared) or off: a trail still drawing (+0xA) is only told to stop (+0x10). */

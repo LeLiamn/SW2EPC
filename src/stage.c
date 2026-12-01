@@ -1458,7 +1458,6 @@ extern u32 g_005D25F4;
 extern void (*g_00412490[])(float k, u8 *m);   /* model updates by kind (+0x68) */
 extern u8 g_00574DE0[][0x630];           /* the units */
 
-void func_001FF8F0(u8 *m);
 void func_00247410(void);
 void func_002474A0(void);
 void func_001F6FF0(void);
@@ -1478,7 +1477,7 @@ void func_00196EA0(void)
 
     if (g_00669F60[0] & 0x100000) {
         if (g_005D30C8 != 0)
-            func_001FF8F0(g_005D30CC);
+            func_001FF8F0(g_005D30CC, (u8 *)PS2_PTR(g_005D30C8));
         return;
     }
     for (k = 0; k < 4; k++) {

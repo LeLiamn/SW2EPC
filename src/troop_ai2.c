@@ -31,7 +31,6 @@ void func_00238AE0(u8 *o, int t);
 int func_00238200(u8 *o);
 void func_00204BF0(u8 *o);
 int func_00174A40(float r, u8 *a, u8 *b);
-void func_00204B60(u8 *o, int k);
 
 int func_00239830(u8 *o);
 void func_00239780(u8 *o, int k);

@@ -65,7 +65,6 @@ void func_002AFDD0(u8 *o);
 void func_002AFC20(u8 *o);
 void func_00206080(u8 *o);
 void func_00207930(u8 *o);
-void func_00204B60(u8 *o, int k);
 int func_002B13F0(u8 *o, u8 *l);
 void func_002B3BF0(u8 *o);
 float func_002B19A0(u8 *o);

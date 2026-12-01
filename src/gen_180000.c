@@ -159,11 +159,8 @@ extern u32 g_70000D60;   /* (scratchpad) */
 
 
 
-int func_001EF900();
 
-int func_002181A0();
 
-int func_00218350();
 
 int func_002F00F0();
 
@@ -2229,7 +2226,7 @@ void func_001D0F20(int param_1)
 
     if (*(u8 *)PS2_PTR((param_1 + 0x14E)) < 2) {
 
-        func_00218350();
+        func_00218350(*(u8 *)PS2_PTR((param_1 + 0x14E)));
 
         func_00229E30();
 
@@ -3429,7 +3426,7 @@ void func_001EBD10(int param_1)
 
     else {
 
-        lVar3 = func_001EF900(param_1, iVar1);
+        lVar3 = func_001EF900((u8 *)PS2_PTR(param_1), (u8 *)PS2_PTR(iVar1));
 
         if (lVar3 == 0) {
 

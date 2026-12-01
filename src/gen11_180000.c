@@ -195,11 +195,6 @@ extern int g_0045D838;   /* (small data) */
 
 int func_001204B0();
 int func_001207E0();
-int func_00202000();
-int func_00202410();
-int func_00202610();
-int func_00204B60();
-int func_0022A480();
 int func_002B20A0();
 int func_002B29B0();
 int func_002BAE40();
@@ -208,7 +203,6 @@ void func_002CD940(float, int, int, int, int, int);
 int func_002D73D0();
 int func_002E6280();
 int func_003B4180();
-int func_00207830(u8 *param_1);
 
 /* 0x001820F0, 0x244 bytes. */
 int func_001820F0(int *param_1)
@@ -1893,7 +1887,7 @@ int func_0022B3C0(u8 *param_1, unsigned long long *param_2)
                     return 0;
                 }
                 puVar10 = (u32 *)PS2_PTR(piVar9[1]);
-                lVar3 = func_0022A480(param_1, piVar9);
+                lVar3 = func_0022A480((u8 *)param_1, (u8 *)piVar9);
                 if (lVar3 != 0) {
                     iVar5 = 1;
                     iVar1 = *(int *)PS2_PTR((puVar10[1] + (u32)*(u8 *)(piVar9 + 3) * 0x10 + 0x14));

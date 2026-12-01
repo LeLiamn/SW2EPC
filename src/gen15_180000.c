@@ -22,7 +22,6 @@ extern u8 g_0076F5B0[0x18];
 extern u8 g_0076F5C4[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_002284E0();
 int func_0029C800();
 
 #define true 1
@@ -98,7 +97,7 @@ void func_002287F0(int param_1)
         fVar5 = *(float *)(iVar2 + 8) + *(float *)(iVar2 + 0xC);
         *(float *)(iVar2 + 8) = fVar5;
         if (1.0f < fVar5) {
-            func_002284E0();
+            func_002284E0(iVar2);
         }
         else if (*(float *)(iVar2 + 0x10) < fVar5) {
             uVar4 = 0;

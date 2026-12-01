@@ -58,7 +58,6 @@ extern u8 g_007BBC80[0x18];
 extern u8 g_007BBE80[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_00206290();
 
 /* Ghidra's pseudo-operations, as C. */
 #define ABS(x) ((x) < 0 ? -(x) : (x))
@@ -408,13 +407,6 @@ int func_00125450();
 int func_00125508();
 int func_00136DE8();
 void *func_0014F810();
-int func_002040C0();
-int func_00204300();
-int func_00204B60();
-int func_0022A010();
-int func_0022A0E0();
-int func_0022C370(int, int, float *, int);
-int func_00237740();
 int func_00247B90(float, int, u8 *, int);
 int func_002486A0();
 int func_002493B0();
@@ -454,12 +446,6 @@ int func_0038A010();
 int func_003BCAE0();
 int func_00412020();
 int func_00412490();
-void func_00204920(void);
-int func_00207830(u8 *param_1);
-int func_0022A480(u32 *param_1, u8 *param_2);
-int func_0022AF70(int *param_1, u8 *param_2);
-int func_0022C9E0(u8 *param_1, int param_2, u8 *param_3, int *param_4);
-int func_0022CDA0(u8 *param_1, unsigned long long *param_2, int p2);
 void func_00245ED0(int param_1, u8 *param_2);
 void func_0027A080(int param_1, u32 *param_2, int param_3, int param_4);
 void func_002861D0(int param_1, int param_2, int param_3, int param_4, int p4);
@@ -758,7 +744,7 @@ LAB_0022c77c:
       (*(u32 *)((u8 *)zb_c00 + 0)) = (u32)param_1;
       (*(u32 *)((u8 *)zb_c00 + 4)) = 0;
       uStack_be8 = *puVar4;
-      lVar3 = func_0022AF70((int *)(((void *)((u8 *)zb_c00 + 0))),(u8 *)PS2_PTR(param_2));
+      lVar3 = func_0022AF70((u8 *)(((void *)((u8 *)zb_c00 + 0))),(u8 *)PS2_PTR(param_2));
       if ((lVar3 == 0) || (lVar3 = func_0022B3C0((unsigned char *)(((void *)((u8 *)zb_c00 + 0))),(long long unsigned int *)PS2_PTR(param_2)), lVar3 == 0)) {
         return 0;
       }

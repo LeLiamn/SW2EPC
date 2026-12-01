@@ -60,7 +60,6 @@ int func_0011ED38();
 int func_001204B0();
 int func_00120928();
 int func_00120A40();
-int func_00217C40();
 int func_002CD5E0();
 
 /* 0x001EDAD0, 0x74 bytes. */
@@ -179,7 +178,7 @@ void func_00217BC0(void)
         uVar1 = 1;
     }
     if (uVar1 < 2) {
-        func_00217C40();
+        func_00217C40(uVar1);
     }
 }
 

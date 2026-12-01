@@ -18,7 +18,6 @@ typedef unsigned long long u64;
 
 /* Callees not decompiled yet (arguments from the registers they read). */
 int func_00254470(u8 *cam, float *pos, u8 *m, u8 *t);   /* pos 0: the one at 0x0076EC40 */
-int func_0020EFF0(float step, u8 *p);
 int func_00254A60(u8 *a, u8 *b);
 int func_00254C60(u8 *obj, u8 *cam);
 int func_00257CD0(u8 *obj);

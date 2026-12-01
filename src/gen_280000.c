@@ -94,8 +94,6 @@ int func_00125450();
 int func_00125508();
 int func_001265F0();
 int func_00136DE8();
-int func_00204B60();
-int func_0020E740();
 int func_00298670();
 int func_0029C930();
 int func_002DF7C0();
@@ -2463,7 +2461,7 @@ void func_002E1510(int param_1, int param_2)
     if (param_2 == 0) {
         lVar4 = func_00240E20(*(u32 *)PS2_PTR((iVar5 + 0x14)));
         if (lVar4 == 0) {
-            func_00204B60(param_1, 1);
+            func_00204B60((u8 *)PS2_PTR(param_1), 1);
         }
         else {
             iVar5 = *(int *)PS2_PTR((iVar5 + 0x14));
@@ -2478,7 +2476,7 @@ void func_002E1510(int param_1, int param_2)
         }
     }
     else {
-        func_00204B60(param_1, 2);
+        func_00204B60((u8 *)PS2_PTR(param_1), 2);
     }
 }
 

@@ -1024,7 +1024,6 @@ void func_00221F70(int player)
 extern void (*g_0040DF30[4])(int pad);    /* page 3 handlers by mode (1 and 2 empty) */
 extern const char *g_0043CA14[2];         /* "... uses this mount" per player? */
 
-void func_002281B0(u8 **group, u32 target);
 void func_001204B0(char *out, const char *format, ...);
 
 /* 0x00222450, 0xDC bytes. Page 2 (the map): Cancel goes back. */
@@ -1225,7 +1224,7 @@ void func_00222D90(int pad)
 
     if (pressed & BTN_OK) {
         SE(1);
-        func_002281B0(P3_GROUP, func_0034EC80(P3_TLIST[P3_TCURSOR]));
+        func_002281B0((u32 *)P3_GROUP, (u8 *)PS2_PTR(func_0034EC80(P3_TLIST[P3_TCURSOR])));
         func_00222650(0);
     } else if (pressed & BTN_CANCEL) {
         SE(2);

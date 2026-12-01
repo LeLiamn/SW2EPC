@@ -117,9 +117,6 @@ extern int g_70000D60;   /* (small data) */
 
 int func_001204B0();
 void *func_0014F810();
-int func_002040C0();
-int func_00204300();
-int func_00204B60();
 int func_002AE5B0();
 int func_002AE680();
 int func_002AE750();
@@ -428,7 +425,7 @@ void func_001D1A40(u8 *param_1)
         *(u32 *)(g_006A3AEC + iVar1) = *(u32 *)(g_006A3AEC + iVar1) & 0xFFF8003F;
         *(u8 *)(g_006A3AAD + iVar1) = 2;
         *(u16 *)(g_006A3AB8 + iVar1) = *(u16 *)(g_006A3AB6 + iVar1);
-        func_00204B60(iVar1 + 0x6A3A30, 0x20004);
+        func_00204B60((u8 *)PS2_PTR(iVar1 + 0x6A3A30), 0x20004);
         uVar3 = *(u32 *)(g_006A3AEC + iVar1) & 0xFFF8003F;
         *(u32 *)(g_006A3AEC + iVar1) = uVar3;
         *(u32 *)(g_006A3AEC + iVar1) = uVar3 | 0x100;

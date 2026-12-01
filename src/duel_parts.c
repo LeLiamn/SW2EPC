@@ -25,7 +25,6 @@ void func_00258310(u8 *o, u8 *cam);
 void func_002586E0(u8 *o, u8 *cam);
 void func_00254610(float f, u8 *unit);
 void func_0017AA80(u8 *cam, int b);
-void func_0020EFF0(float dt, float *block);
 void func_0028EED0(float *out, float *pos);   /* a1 is passed on to func_001911A0 */
 void func_00295070(int x, int y, int w, float *mark, int layer, int kind, int mode, int marked);
 char *func_00120928(char *to, const char *from);  /* strcpy */
@@ -177,7 +176,7 @@ int func_00259740(u8 *o)
         break;
     case 3:
         dt1 *= 0.054545455f;
-        func_0020EFF0(O_F32(o, 8), (float *)(o + 0x90));
+        func_0020EFF0(O_F32(o, 8), o + 0x90);
         if (55.0f <= O_F32(o, 0xC)) {
             O_INT(o, 0x24)++;
             O_F32(o, 0xC) = 0.0f;
@@ -317,7 +316,7 @@ int func_00259740(u8 *o)
         break;
     case 3:
         dt2 *= 0.054545455f;
-        func_0020EFF0(O_F32(o, 8), (float *)(o + 0xC0));
+        func_0020EFF0(O_F32(o, 8), o + 0xC0);
         if (O_F32(o, 0xE0) <= 0.0f)
             SETTINGS_FLAGS |= 0x200;
         if (55.0f <= O_F32(o, 0x10)) {

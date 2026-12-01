@@ -25,7 +25,6 @@ extern int g_0045D400;   /* (small data) */
 extern int g_0045D404;   /* (small data) */
 extern int g_0045D408;   /* (small data) */
 
-int func_001EF900();
 
 /* 0x001E97D0, 0x7C bytes. */
 void func_001E97D0(void)
@@ -244,7 +243,7 @@ void func_001EBEE0(int param_1, int param_2)
     iVar3 = (int)param_1;
     if (((*(u32 *)PS2_PTR((iVar3 + 0x84)) & 1) == 0) && (lVar2 = func_001F02F0((u8 *)PS2_PTR(param_1)), lVar2 != 0)) {
         uVar1 = *(u32 *)PS2_PTR((iVar3 + 0x18));
-        lVar2 = func_001EF900(param_1, uVar1);
+        lVar2 = func_001EF900((u8 *)PS2_PTR(param_1), (u8 *)PS2_PTR(uVar1));
         if (lVar2 == 0) {
             func_001EBB40(param_1, 0);
             func_001EBA60(param_1, param_2);

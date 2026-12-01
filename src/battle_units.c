@@ -2199,7 +2199,6 @@ void func_0016A8A0(void *u, void *v, unsigned char *atk, int r, void *at);
 void func_0029F790(unsigned char *v, unsigned char *u, unsigned char *atk, int k);
 void func_0015FBD0(void *u, void *v);
 int func_0016B720(float r, void *v, float *sphere, float *at);
-void func_001F34F0(u8 *obj, Unit *u, u8 *atk);
 int func_001F3360(void *probe, u8 *atk);
 
 /* The hit itself: the victim v (its rider when it is a horse) is struck by u's attack. */
