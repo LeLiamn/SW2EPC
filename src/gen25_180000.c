@@ -756,18 +756,6 @@ int func_001420A8();
 int func_001423C8();
 int func_001425B8();
 void *func_0014F810();
-int func_00174A40(float r, u8 *a, u8 *b);
-int func_0017AA80();
-int func_001811A0(int, float *, u8 *, u8 *, u8 *, u8 *, int);
-int func_0018D500();
-void func_001ACA70(u8 *b, u8 *kind, float *pos, float *dir, u8 *unit);
-int func_001C1900();
-int func_001C2270();
-void func_001C2540(float, int, int, int, float *, int);
-int func_001C2D30();
-int func_001C3AB0();
-int func_001C6230();
-int func_001C64E0();
 int func_002040C0();
 int func_00204300();
 int func_00204B60();
@@ -847,7 +835,6 @@ int func_0043FE40();
 int func_0043FE5C();
 int func_00442D20();
 int func_00442D40();
-void func_001C3800(u32 *param_1, int param_2);
 void func_00204920(void);
 int func_00207830(u8 *param_1);
 int func_0022A480(u32 *param_1, u8 *param_2);
@@ -943,7 +930,7 @@ void func_001D7670(int param_1)
     func_0017A920((unsigned char *)PS2_PTR(param_1));
   }
   else {
-    func_0017AA80(param_1,(*(int *)g_0045D3E0));
+    func_0017AA80((u8 *)PS2_PTR(param_1),(*(int *)g_0045D3E0));
   }
   g_0045D3D0 = (*(int *)g_0045D2C0);
   (*(int *)g_0045D2C0) = (int)param_1;

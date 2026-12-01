@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2314732
+    "non_matching": 2373068
   },
   "data": {
     "total": 2155890688,
@@ -59,27 +59,27 @@
         },
         {
           "name": "StateDemo.c",
-          "description": "Estimated range 0x1BE248-0x1C3080; 77 function(s) decompiled",
+          "description": "Estimated range 0x1BE248-0x1C3080; 84 function(s) decompiled",
           "code": {
             "total": 20024,
             "matching": 1152,
-            "non_matching": 12544
+            "non_matching": 18608
           },
           "decompiled_functions": {
-            "count": 77,
+            "count": 84,
             "matching": 29
           }
         },
         {
           "name": "StateBattleInitialize.c",
-          "description": "Estimated range 0x1CDFC8-0x1D6F88; 98 function(s) decompiled",
+          "description": "Estimated range 0x1CDFC8-0x1D6F88; 101 function(s) decompiled",
           "code": {
             "total": 36800,
             "matching": 2704,
-            "non_matching": 30336
+            "non_matching": 32096
           },
           "decompiled_functions": {
-            "count": 98,
+            "count": 101,
             "matching": 32
           }
         },
@@ -485,27 +485,27 @@
       "children": [
         {
           "name": "Field.c",
-          "description": "Estimated range 0x1890D0-0x190010; 106 function(s) decompiled",
+          "description": "Estimated range 0x1890D0-0x190010; 109 function(s) decompiled",
           "code": {
             "total": 28480,
             "matching": 2832,
-            "non_matching": 23564
+            "non_matching": 25500
           },
           "decompiled_functions": {
-            "count": 106,
+            "count": 109,
             "matching": 35
           }
         },
         {
           "name": "Stage.c",
-          "description": "Estimated range 0x190010-0x197470; 137 function(s) decompiled",
+          "description": "Estimated range 0x190010-0x197470; 140 function(s) decompiled",
           "code": {
             "total": 29792,
             "matching": 2432,
-            "non_matching": 23812
+            "non_matching": 27188
           },
           "decompiled_functions": {
-            "count": 137,
+            "count": 140,
             "matching": 45
           }
         },
@@ -524,14 +524,14 @@
         },
         {
           "name": "StgTexture.c",
-          "description": "Estimated range 0x1EF238-0x201B40; 185 function(s) decompiled",
+          "description": "Estimated range 0x1EF238-0x201B40; 186 function(s) decompiled",
           "code": {
             "total": 76040,
             "matching": 1680,
-            "non_matching": 54940
+            "non_matching": 63440
           },
           "decompiled_functions": {
-            "count": 185,
+            "count": 186,
             "matching": 25
           }
         },
@@ -563,27 +563,27 @@
         },
         {
           "name": "Bullet.c",
-          "description": "Estimated range 0x1AD448-0x1B56D8; 34 function(s) decompiled",
+          "description": "Estimated range 0x1AD448-0x1B56D8; 36 function(s) decompiled",
           "code": {
-            "total": 36580,
+            "total": 37284,
             "matching": 224,
-            "non_matching": 36356
+            "non_matching": 37060
           },
           "decompiled_functions": {
-            "count": 34,
+            "count": 36,
             "matching": 4
           }
         },
         {
           "name": "Weapon.c",
-          "description": "Estimated range 0x166E68-0x1748E8; 92 function(s) decompiled",
+          "description": "Estimated range 0x166E68-0x1748E8; 95 function(s) decompiled",
           "code": {
             "total": 55936,
             "matching": 1856,
-            "non_matching": 43036
+            "non_matching": 46156
           },
           "decompiled_functions": {
-            "count": 92,
+            "count": 95,
             "matching": 24
           }
         },
@@ -628,14 +628,14 @@
         },
         {
           "name": "effect.c",
-          "description": "Estimated range 0x1C3080-0x1CDFC8; 115 function(s) decompiled",
+          "description": "Estimated range 0x1C3080-0x1CDFC8; 133 function(s) decompiled",
           "code": {
-            "total": 44872,
+            "total": 46432,
             "matching": 4000,
-            "non_matching": 31808
+            "non_matching": 42432
           },
           "decompiled_functions": {
-            "count": 115,
+            "count": 133,
             "matching": 32
           }
         }
@@ -646,27 +646,27 @@
       "children": [
         {
           "name": "ModelManager.c",
-          "description": "Estimated range 0x1B56D8-0x1BE248; 60 function(s) decompiled",
+          "description": "Estimated range 0x1B56D8-0x1BE248; 61 function(s) decompiled",
           "code": {
             "total": 35696,
             "matching": 864,
-            "non_matching": 26648
+            "non_matching": 28348
           },
           "decompiled_functions": {
-            "count": 60,
+            "count": 61,
             "matching": 8
           }
         },
         {
           "name": "MotionManager.c",
-          "description": "Estimated range 0x1748E8-0x1814A8; 89 function(s) decompiled",
+          "description": "Estimated range 0x1748E8-0x1814A8; 95 function(s) decompiled",
           "code": {
-            "total": 52160,
+            "total": 52380,
             "matching": 1328,
-            "non_matching": 43916
+            "non_matching": 51052
           },
           "decompiled_functions": {
-            "count": 89,
+            "count": 95,
             "matching": 16
           }
         },
@@ -716,14 +716,14 @@
       "children": [
         {
           "name": "ev_main.c",
-          "description": "Estimated range 0x1D6F88-0x1DA818; 61 function(s) decompiled",
+          "description": "Estimated range 0x1D6F88-0x1DA818; 65 function(s) decompiled",
           "code": {
             "total": 14480,
             "matching": 1312,
-            "non_matching": 10944
+            "non_matching": 13040
           },
           "decompiled_functions": {
-            "count": 61,
+            "count": 65,
             "matching": 22
           }
         },
@@ -742,14 +742,14 @@
         },
         {
           "name": "ev_message.c",
-          "description": "Estimated range 0x1DA818-0x1E10A0; 77 function(s) decompiled",
+          "description": "Estimated range 0x1DA818-0x1E10A0; 81 function(s) decompiled",
           "code": {
             "total": 26760,
             "matching": 1104,
-            "non_matching": 24036
+            "non_matching": 25604
           },
           "decompiled_functions": {
-            "count": 77,
+            "count": 81,
             "matching": 19
           }
         },
@@ -794,14 +794,14 @@
         },
         {
           "name": "MovieTelop.c",
-          "description": "Estimated range 0x1E9208-0x1EF238; 69 function(s) decompiled",
+          "description": "Estimated range 0x1E9208-0x1EF238; 73 function(s) decompiled",
           "code": {
             "total": 24624,
             "matching": 400,
-            "non_matching": 21816
+            "non_matching": 24136
           },
           "decompiled_functions": {
-            "count": 69,
+            "count": 73,
             "matching": 7
           }
         },
@@ -838,14 +838,14 @@
       "children": [
         {
           "name": "cmnparts.c",
-          "description": "Estimated range 0x1A1BF0-0x1AD448; 110 function(s) decompiled",
+          "description": "Estimated range 0x1A1BF0-0x1AD448; 112 function(s) decompiled",
           "code": {
-            "total": 47192,
+            "total": 50072,
             "matching": 1232,
-            "non_matching": 43272
+            "non_matching": 48840
           },
           "decompiled_functions": {
-            "count": 110,
+            "count": 112,
             "matching": 17
           }
         },
@@ -864,14 +864,14 @@
         },
         {
           "name": "file.c",
-          "description": "Estimated range 0x102410-0x124CC8; 237 function(s) decompiled",
+          "description": "Estimated range 0x102410-0x124CC8; 243 function(s) decompiled",
           "code": {
             "total": 141496,
             "matching": 5584,
-            "non_matching": 34388
+            "non_matching": 36252
           },
           "decompiled_functions": {
-            "count": 237,
+            "count": 243,
             "matching": 88
           }
         },

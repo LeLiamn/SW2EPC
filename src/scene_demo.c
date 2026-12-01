@@ -118,7 +118,6 @@ extern FixedSides g_00408450;             /* the fixed pairing of the first demo
 typedef struct { u32 stage[24]; } StageList;
 extern StageList g_00408490;              /* stages a random demo can use */
 
-void func_001EE9C0(void *object, int value);
 int func_0017D8E0(int cue);
 
 /* 0x001BEAB0, 0x2C bytes. Puts back bit 4 of g_00669DB0 as it was before the demo. */

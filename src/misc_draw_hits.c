@@ -24,7 +24,6 @@ int func_00254C60(u8 *obj, u8 *cam);
 int func_00257CD0(u8 *obj);
 int func_00258310(u8 *obj, u8 *cam);
 int func_002586E0(u8 *obj, u8 *cam);
-int func_0017AA80(u8 *cam, int k);
 
 /* ---- 0x0016D780: a weapon quad against a body (weapon.c's neighbours) ---- */
 

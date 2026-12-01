@@ -13,6 +13,10 @@
  * all their work in their enter function.
  */
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_001EE9C0   /* the original callers here see it this way */
+void func_001EE9C0(void *, int);
+#endif
 #define SW2E_FILE_SCENE_BATTLE_INITIALIZE_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -753,7 +757,6 @@ void func_00179700(int player);
 void func_0022E150(void);
 void func_001EC900(u8 *soldier, int a, int b);
 void func_001EE3B0(u8 *soldier);
-void func_001EE9C0(void *object, int value);
 
 /* 0x001D2260, 0x68 bytes. Adds `hits` to player `player`'s combo (up to 9999) and restarts its
  * 90-frame timer. */

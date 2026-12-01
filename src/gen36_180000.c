@@ -408,16 +408,6 @@ int func_00125450();
 int func_00125508();
 int func_00136DE8();
 void *func_0014F810();
-int func_001811A0(int, float *, u8 *, u8 *, u8 *, u8 *, int);
-int func_0018D500();
-void func_001ACA70(u8 *b, u8 *kind, float *pos, float *dir, u8 *unit);
-int func_001C1900();
-int func_001C2270();
-void func_001C2540(float, int, int, int, float *, int);
-int func_001C2D30();
-int func_001C3AB0();
-int func_001C6230();
-int func_001C64E0();
 int func_002040C0();
 int func_00204300();
 int func_00204B60();
@@ -464,7 +454,6 @@ int func_0038A010();
 int func_003BCAE0();
 int func_00412020();
 int func_00412490();
-void func_001C3800(u32 *param_1, int param_2);
 void func_00204920(void);
 int func_00207830(u8 *param_1);
 int func_0022A480(u32 *param_1, u8 *param_2);
@@ -757,7 +746,7 @@ LAB_0022c77c:
         q[1] = PS2_ADDR(puVar4);
         q[2] = 1;
         q[3] = 0x43fa0000;
-        lVar3 = func_0018D500(param_1,(void *)q);
+        lVar3 = func_0018D500((u8 *)PS2_PTR(param_1),(void *)q);
       }
       if (lVar3 != 0) goto LAB_0022c77c;
     }

@@ -2017,7 +2017,6 @@ int func_0016A340(Unit *v, u8 *hit)
 float func_003AFF70(u8 *officer);
 float func_003AFE50(u8 *officer);
 int func_0016C040(Unit *u);
-void func_001C7FC0(int kind, float *pos, void *a, u32 flags);
 
 /* 0x0016A3D0, 0x310 bytes. Whether `u` withstands `v`'s hit `hit` (keeps its footing): hits
  * with flag 0x20 during its own attack; officers of rank 2 (+0xAB) against flag 0x20000000,
@@ -2101,7 +2100,7 @@ void func_0016A6E0(Unit *u, u8 *hit, void *a, short n)
         U16(u, 0x194) = 0;
         func_00151D60(u);
         g_70000D60 = 1;
-        func_001C7FC0(6, &F32(u, 0x90), a, func_0016C040(u) != 0 ? 0x200 : 0);
+        func_001C7FC0(6, PS2_ADDR(&F32(u, 0x90)), PS2_ADDR(a), func_0016C040(u) != 0 ? 0x200 : 0);
     }
 }
 

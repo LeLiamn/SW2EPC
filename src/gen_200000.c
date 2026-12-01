@@ -101,8 +101,6 @@ extern u32 g_70000D60;   /* (scratchpad) */
 
 int func_00120928();
 int func_00141348();
-int func_001C7FC0();
-int func_001C95C0();
 int func_00204B60();
 int func_00204F70();
 int func_00206590();

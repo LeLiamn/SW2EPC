@@ -560,6 +560,17 @@ void func_001AE4F0(void);
 void func_001AE530(void);
 #endif
 
+#ifndef SW2E_FILE_CAM_ROUTE_MISC_C
+void func_0017AFA0(unsigned char *);
+void func_0017BB10(unsigned char *);
+void func_0017BE10(float *);
+int func_001811A0(unsigned char *, float *, float *, int *, int *, unsigned char *, int);
+int func_0018D180(unsigned char *, unsigned int *, int *);
+void func_0018D2E0(unsigned char *, unsigned int *, int);
+unsigned int func_0018D500(unsigned char *, unsigned int *);
+int func_00191570(int, int, unsigned char *);
+#endif
+
 #ifndef SW2E_FILE_CAMERA_C
 int func_00161490(float *, void *);
 void func_00161520(float *, void *);
@@ -885,6 +896,24 @@ void func_001C8CF0(unsigned int);
 void func_0020F420(void);
 void func_0024F8A0(void);
 void func_002A8090(unsigned int, const float *);
+#endif
+
+#ifndef SW2E_FILE_EFFECT_PARTS_C
+void func_001C3490(unsigned char *, unsigned char *, unsigned int, unsigned char *);
+void func_001C3800(unsigned char *, unsigned char *);
+void func_001C3AB0(unsigned char *, unsigned char *, int, int, unsigned int);
+int func_001C4050(float, float, unsigned char *, unsigned char *, float *, unsigned int, int);
+int func_001C4200(float, float, unsigned char *, unsigned char *, float *, unsigned int, int);
+void func_001C43A0(unsigned char *, unsigned int);
+void func_001C45E0(unsigned char *, unsigned int);
+void func_001C46F0(unsigned char *, float *);
+void func_001C5640(unsigned char *, unsigned int, float *);
+void func_001C5A00(unsigned char *, unsigned char *, unsigned int, unsigned int, float *);
+void func_001C5E20(unsigned char *, unsigned char *);
+void func_001C6010(unsigned char *);
+void func_001C6230(unsigned int, float *, unsigned char *);
+void func_001C64E0(float *, unsigned int, unsigned int);
+int func_001C73A0(float, float, float *, unsigned int);
 #endif
 
 #ifndef SW2E_FILE_EMP_BATTLE_PICK_C
@@ -4373,6 +4402,28 @@ void func_00272460(unsigned int *);
 void func_00272610(unsigned int *);
 #endif
 
+#ifndef SW2E_FILE_EVENT_MISC_C
+unsigned char *func_001C7FC0(int, int, int, unsigned int);
+void func_001C95C0(int, int);
+int func_001D0FF0(unsigned char *, unsigned char *, unsigned char *, float *);
+int func_001D1170(unsigned char *, unsigned char *, unsigned char *, float *);
+void func_001D1610(unsigned char *, int);
+unsigned char *func_001D77F0(void);
+unsigned char *func_001D78D0(unsigned short);
+void func_001D7D90(unsigned char *);
+void func_001D8590(unsigned char *);
+unsigned char *func_001DBAD0(short);
+void func_001DBBC0(short, int);
+void func_001DBD50(unsigned char *, unsigned char *);
+void func_001DC040(unsigned char *);
+void func_001EB2E0(unsigned char *, float *);
+void func_001EC530(unsigned char *);
+int func_001ED580(unsigned char *);
+#ifndef SW2E_OWN_PROTO_func_001EE9C0
+void func_001EE9C0(unsigned char *, unsigned char);
+#endif
+#endif
+
 #ifndef SW2E_FILE_EVENT_RUN_C
 void func_001D6CE0(unsigned int *);
 void func_001D7470(float, unsigned int *);
@@ -4862,6 +4913,18 @@ int func_0035D510(unsigned char *);
 void func_00147580(int);
 void func_00147680(void);
 void func_00147770(void);
+#endif
+
+#ifndef SW2E_FILE_FX_PART_MOTION_C
+void func_001BB7F0(int);
+void func_001C1900(unsigned char *, unsigned char *, unsigned char *, unsigned int, unsigned int, int);
+void func_001C2130(unsigned char *, unsigned char *, unsigned int);
+int func_001C2270(unsigned char *, unsigned char *, unsigned int, float *);
+void func_001C2540(float, unsigned char *, unsigned char *, float *, float *, unsigned int);
+void func_001C28E0(unsigned char *, unsigned char *, unsigned int);
+void func_001C2AF0(unsigned char *, unsigned char *, int);
+int func_001C2D30(unsigned char *, unsigned char *, unsigned int, float *);
+void func_001C3250(unsigned char *, unsigned char *, unsigned int);
 #endif
 
 #ifndef SW2E_FILE_GEN10_180000_C
@@ -6742,6 +6805,10 @@ void func_00103020(void);
 void func_00103060(void);
 #endif
 
+#ifndef SW2E_FILE_HUD_BANNER_ANIM_C
+void func_001F7980(void);
+#endif
+
 #ifndef SW2E_FILE_HUD_DIAL_C
 void func_001FAA60(unsigned char);
 void func_0024B790(unsigned char *);
@@ -6914,6 +6981,15 @@ void func_001067D0(void);
 void func_00106810(void);
 void func_00117E50(void);
 void func_00117E90(void);
+#endif
+
+#ifndef SW2E_FILE_MAP_LAYERS_BULLETS_C
+int func_001924E0(int, int, unsigned char *);
+int func_001929D0(int, int, unsigned char *);
+void func_001ACA70(unsigned char *, unsigned char *, float *, float *, unsigned char *);
+void func_001AD0F0(float, unsigned char *);
+int func_001AE230(unsigned char *, unsigned char *, float *, float *);
+void func_001AE3D0(float, unsigned char *);
 #endif
 
 #ifndef SW2E_FILE_MC_STATE_C
@@ -8966,6 +9042,14 @@ unsigned char *func_0020B960(unsigned char *, unsigned char *, unsigned char *, 
 unsigned char *func_0020BA50(unsigned char *, unsigned char *, unsigned short *);
 void func_0020BD00(unsigned char *, unsigned char *, unsigned char *);
 void func_0020BDE0(unsigned char *, unsigned char *, unsigned char *);
+#endif
+
+#ifndef SW2E_FILE_STRINGS_UNITS_MISC_C
+unsigned int *func_0016F9B0(unsigned int *, float *, float *, int, int, int, int);
+unsigned int *func_0016FD00(unsigned int *, float *, float *, int, int, int, int);
+void func_00173430(unsigned char *);
+int func_00174A40(float, unsigned char *, unsigned char *);
+void func_0017AA80(unsigned char *, int);
 #endif
 
 #ifndef SW2E_FILE_SYSTEM_C

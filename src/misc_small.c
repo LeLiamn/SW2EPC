@@ -87,9 +87,6 @@ void func_0036EB40(u32 s, u32 k)
     func_0036E8D0(func_0034EC80((int)list[at]));
 }
 
-void func_001C2270(u8 *part, u8 *def, int mode, int b);
-void func_001C2D30(u8 *part, u8 *def, int mode, int b);
-void func_001C2540(float t, u8 *part, u8 *def, float *a, float *b, u32 flags);
 
 /* 0x001C3890, 0x10C bytes. Steps effect model `p`: its parts (+0x20) against the definition
  * (+0xC, +0x10) by the step mode +0x298 (func_001C2270, or func_001C2D30 while the scratchpad time
@@ -103,9 +100,9 @@ void func_001C3890(float *p, int *list)
     u32 snd;
 
     if (*(int *)PS2_PTR(0x70000D68) == 0)
-        func_001C2270(part, def, *(int *)(part + 0x278), 0);
+        func_001C2270(part, def, *(u32 *)(part + 0x278), 0);
     else
-        func_001C2D30(part, def, *(int *)(part + 0x278), 0);
+        func_001C2D30(part, def, *(u32 *)(part + 0x278), 0);
     func_001C2540(p[0], part, def, p + 1, p + 2, *(u32 *)(part + 0x270));
     if ((*(u32 *)(part + 0x270) & 1) != 0)
         func_001C2740(part, def);

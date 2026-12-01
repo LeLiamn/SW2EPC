@@ -195,8 +195,6 @@ extern int g_0045D838;   /* (small data) */
 
 int func_001204B0();
 int func_001207E0();
-int func_00174A40(float r, u8 *a, u8 *b);
-int func_001C6010();
 int func_00202000();
 int func_00202410();
 int func_00202610();
@@ -469,7 +467,7 @@ void func_001C6830(void)
         *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x38) = *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x38) & 0xFFFFFFEE;
         func_001C5F50((int *)PS2_PTR(iVar1));
         if (((*(u32 *)((u8 *)PS2_PTR(iVar1) + 0x38) & 0xC) == 0) && ((*(u32 *)((u8 *)PS2_PTR(iVar1) + 0x34) & 0x20000000) == 0)) {
-            func_001C6010(iVar1);
+            func_001C6010((u8 *)PS2_PTR(iVar1));
         }
     }
     for (iVar1 = *(int *)(g_0072D46C + iVar2); iVar1 != 0; iVar1 = *(int *)((u8 *)PS2_PTR(iVar1) + 0x10C)) {

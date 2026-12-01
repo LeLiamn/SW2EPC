@@ -258,21 +258,6 @@ int func_0011EAE8();
 int func_0011EB80();
 int func_001204B0();
 float func_00136D70(float a);
-int func_0017AFA0();
-int func_0017BB10();
-int func_0018D500();
-void func_001AD0F0(float, int);
-int func_001C2270();
-int func_001C28E0();
-int func_001C2D30();
-int func_001C3250();
-int func_001C4050(float, float, int, int, float *, int, int);
-int func_001C4200(float, float, int, int, int, int, int);
-int func_001C43A0();
-int func_001C45E0();
-int func_001C5640();
-int func_001C5A00();
-int func_001EB2E0();
 int func_001F3360();
 int func_001F34F0();
 void func_0020EFF0(float, u8 *);
@@ -316,17 +301,6 @@ int func_001207E0();
 void func_00120928(unsigned long long *param_1, int [16]);
 int func_00120A40(int [16]);
 int func_00120B78(int param_1, int [16], int param_3);
-void func_0017AA80(u8 *param_1, int param_2);
-int func_0018D180(u8 *param_1, int param_2);
-void func_0018D2E0(u8 *param_1, int param_2);
-int func_00191570(int param_1, int param_2, int param_3);
-int func_001924E0(int param_1, int param_2, int param_3);
-int func_001929D0(int param_1, int param_2, int param_3);
-void func_001BB7F0(int param_1);
-void func_001C2540(float param_1, u8 *param_2, u8 *param_3, int param_4, float *param_5, int param_6);
-void func_001C46F0(u8 *param_1, float *param_2);
-void func_001C5E20(u8 *param_1, u8 *param_2);
-int func_001D77F0(void);
 int func_001EF900(u8 *param_1, u8 *param_2);
 void func_002281B0(int *param_1, int param_2);
 void func_0022A010(u32 *param_1, int *param_2, int param_3);
@@ -389,12 +363,12 @@ void func_00179320(void)
     if ((*(u32 *)(g_00669DB8 + 0x0)) == 4) {
       if (*(int *)(iVar1 + 4) == 2) {
         g_0045D2C0 = 0x5b4bc0;
-        func_0017AFA0();
+        func_0017AFA0((u8 *)PS2_PTR(0x5b4bc0));
       }
     }
     else if ((((*(u32 *)(g_00669DB8 + 0x0)) == 2) && (*(int *)(iVar2 + 0xb98) != 0)) &&
             (g_0045D2C0 = 0x5b4bc0, *(int *)(iVar2 + 0xb4) != 0)) {
-      func_0017BB10();
+      func_0017BB10((u8 *)PS2_PTR(0x5b4bc0));
     }
     func_0017AC50((unsigned char *)PS2_PTR(0x5b4bc0));
     if (g_0045CC80 == 0) {

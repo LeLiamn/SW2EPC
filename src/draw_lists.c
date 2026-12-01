@@ -315,7 +315,7 @@ extern u8 *g_006D3370[5];
 extern u8 g_006D3390[0x240];             /* a camera copy */
 extern u8 g_006D35D0[];
 extern int g_0045D348, g_0045D350, g_0045D358, g_0045D360, g_0045D368, g_0045D36C;
-extern struct { int c, a, b; } g_0045CD40[6];
+extern struct { int c; float a, b; } g_0045CD40[6];
 extern u8 g_00728250[], g_00724C50[], g_00722A50[], g_0070DA50[], g_006D4DE0[], g_006D35E0[];
 extern u8 g_0072CEB0[2][0x120];
 
@@ -351,7 +351,6 @@ void func_001C6010(u8 *o);
 int func_001C72F0(int k, int a, int b, int c);
 u8 *func_001C7FC0(int k, int a, int b, u32 f);
 int func_001C8BE0(int k, int x);
-int func_001C73A0(int a, int b, int x, int c);
 u32 *func_001CC9C0(u32 *p);
 void func_001C9CB0(void);
 void func_001C9D50(void);
@@ -661,18 +660,18 @@ int func_001C8BE0(int k, int x)
 {
     if (k < 6) {
         if (k == 0)
-            return func_001C73A0(g_0045CD40[0].a, g_0045CD40[0].b, x, g_0045CD40[0].c);
+            return func_001C73A0(g_0045CD40[0].a, g_0045CD40[0].b, (float *)PS2_PTR(x), g_0045CD40[0].c);
         if (k == 5)
-            return func_001C73A0(g_0045CD40[5].a, g_0045CD40[5].b, x, g_0045CD40[5].c);
+            return func_001C73A0(g_0045CD40[5].a, g_0045CD40[5].b, (float *)PS2_PTR(x), g_0045CD40[5].c);
     }
     if (k == 1)
-        return func_001C73A0(g_0045CD40[1].a, g_0045CD40[1].b, x, g_0045CD40[1].c);
+        return func_001C73A0(g_0045CD40[1].a, g_0045CD40[1].b, (float *)PS2_PTR(x), g_0045CD40[1].c);
     if (k == 4)
-        return func_001C73A0(g_0045CD40[4].a, g_0045CD40[4].b, x, g_0045CD40[4].c);
+        return func_001C73A0(g_0045CD40[4].a, g_0045CD40[4].b, (float *)PS2_PTR(x), g_0045CD40[4].c);
     if (k == 2)
-        return func_001C73A0(g_0045CD40[2].a, g_0045CD40[2].b, x, g_0045CD40[2].c);
+        return func_001C73A0(g_0045CD40[2].a, g_0045CD40[2].b, (float *)PS2_PTR(x), g_0045CD40[2].c);
     if (k == 3)
-        return func_001C73A0(g_0045CD40[3].a, g_0045CD40[3].b, x, g_0045CD40[3].c);
+        return func_001C73A0(g_0045CD40[3].a, g_0045CD40[3].b, (float *)PS2_PTR(x), g_0045CD40[3].c);
     return 1;
 }
 

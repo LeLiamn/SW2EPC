@@ -19,7 +19,6 @@ typedef unsigned long long u64;
 /* Not decompiled yet: shapes from the machine code. */
 void func_002CF670(int a, int x, int y, int b, int c, int alpha, int d, int on, int e);
 u8 *func_002BD220(u8 *e);
-void func_001C3AB0(int r, int def, int i, int a, int b);
 
 #define F32(o, off) (*(float *)((u8 *)(o) + (off)))
 #define W32(o, off) (*(u32 *)((u8 *)(o) + (off)))
@@ -311,8 +310,8 @@ void func_001C4D10(u8 *r, float *p)
         if (*(int *)((u8 *)p + 8) < 0)
             count += *(int *)((u8 *)p + 8);
         for (i = 0; i < count; i++)
-            func_001C3AB0(PS2_ADDR(r), PS2_ADDR(def), i, *(int *)((u8 *)p + 0x28),
-                          *(int *)((u8 *)p + 0x2C));
+            func_001C3AB0(r, def, i, *(int *)((u8 *)p + 0x28),
+                          *(u32 *)((u8 *)p + 0x2C));
     }
     *p += rate;
 }

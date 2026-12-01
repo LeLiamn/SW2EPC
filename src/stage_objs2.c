@@ -36,7 +36,6 @@ extern u8 *g_0045D5E8;
 #endif
 
 void func_002C7310(int x, int y, int a, int w, int h, int b, int c);
-void func_001ACA70(u32 *o, int a, int b, int c, int d);
 void func_002A5B10(u32 h);
 
 /* 0x002B8790, 0x248 bytes. Draws a map screen's frame and corners. */
@@ -82,7 +81,7 @@ u32 *func_002BBC60(int a, int b, u32 *pos, int c)
     int k;
 
     if (o != 0) {
-        func_001ACA70(o, a, b, c, 0);
+        func_001ACA70((u8 *)o, (u8 *)PS2_PTR(a), (float *)PS2_PTR(b), (float *)PS2_PTR(c), 0);
         for (k = 0; k < 4; k++) {
             o[k] = pos[k];
             o[0xC + k] = pos[k];

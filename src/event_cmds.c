@@ -431,7 +431,6 @@ extern u8 g_0073C79B[];
 
 float func_001D6C70(u8 *c);
 void func_002723B0(u8 *p, int shot, int a);
-void func_001DC040(void);
 void func_002E9840(u8 *p);
 
 /* The next command of event `e` (file + its offset). */

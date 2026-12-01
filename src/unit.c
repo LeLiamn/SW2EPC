@@ -778,7 +778,6 @@ extern u8 *g_005BA688;
 float fabsf(float x);
 float func_00136E00(float y, float x);   /* atan2f */
 void func_0027A080(float a, u8 *pos, int b, int c);
-void func_001C7FC0(int a, u8 *pos, float *dir, u32 f);
 
 /* Wraps an angle into (-pi, pi]. */
 static inline float wrap_angle(float a)
@@ -989,7 +988,7 @@ int func_00153230(Unit *u, Unit *v, u8 *hit, float *dir, short damage, int keep_
     } else {
         action = 100;
         g_70000D60 = 1;
-        func_001C7FC0(6, u + 0x90, dir, func_0016C040(u) == 0 ? 0 : 0x200);
+        func_001C7FC0(6, PS2_ADDR(u + 0x90), PS2_ADDR(dir), func_0016C040(u) == 0 ? 0 : 0x200);
         snd = (U32(hit, 0x28) & 0x40000000) == 0 ? 3 : 0;
         ret = 0;
     }
@@ -1398,7 +1397,6 @@ extern u8 *g_0045D2FC;
 #endif
 
 void func_001D0970(Unit *u);
-void func_001ACA70(u32 a, u8 *effect, float *pos, u8 *dir, u32 b);
 
 #define VEC_ZERO ((float *)PS2_PTR(0x700000C0))   /* (0, 0, 0, 0) in the scratchpad */
 
@@ -1543,7 +1541,7 @@ int func_00155360(float dt, float g, Unit *u)
         if ((f & 0x800) && hard && U32(u, 0x16C) != 0) {
             float *pos = S32(u, 0x11C) == 0 ? &F32(u, 0x40) : &F32(u, 0x90);
 
-            func_001ACA70(PS2_ADDR(func_00177ED0()), g_0045D2FC + 0x5F8, pos, u + 0x70, U32(u, 0x16C));
+            func_001ACA70(func_00177ED0(), g_0045D2FC + 0x5F8, pos, (float *)(u + 0x70), (u8 *)PS2_PTR(U32(u, 0x16C)));
             U32(u, 0x16C) = 0;
         }
         if (S32(u, 0x118) == 0x3C && S32(u, 0x11C) != 0 && (s8)U8(u, 0x27C) >= 0
@@ -1555,7 +1553,7 @@ int func_00155360(float dt, float g, Unit *u)
 
             for (k = 0; k < 4; k++)
                 p[k] = m[k] * t[0] + m[4 + k] * t[1] + m[8 + k] * t[2] + m[12 + k] * t[3];
-            func_001ACA70(PS2_ADDR(func_00177ED0()), g_0045D2FC + 0x5B0, p, u + 0x70, U32(u, 0x28C));
+            func_001ACA70(func_00177ED0(), g_0045D2FC + 0x5B0, p, (float *)(u + 0x70), (u8 *)PS2_PTR(U32(u, 0x28C)));
         }
         U8(u, 0x27C) &= 0x7F;
         return 1;
@@ -2347,7 +2345,7 @@ void func_00158270(Unit *u, u8 *b, u8 *hit)
             func_002A6910(0x231, 0, (u8 *)pos);
             func_001AD090(e);
             func_001AE1A0(e);
-            func_001ACA70((u32)PS2_ADDR(e), b, pos, (u8 *)dir, (u32)PS2_ADDR(u));
+            func_001ACA70((u8 *)e, b, pos, (float *)dir, (u8 *)u);
             fired++;
             any = 1;
             slot[i] = -1;
@@ -2429,7 +2427,7 @@ void func_00158660(Unit *u, int k)
     vu0_rot_x(m, F32(u, 0x240));
     vu0_rot_y(m, F32(u, 0x54));
     mat_vec(dir, m, g_00406410);
-    func_001ACA70(PS2_ADDR(func_00177ED0()), g_0045D2FC + 0x10 + (k + kind) * 0x48, pos, (u8 *)dir, (u32)PS2_ADDR(u));
+    func_001ACA70(func_00177ED0(), g_0045D2FC + 0x10 + (k + kind) * 0x48, pos, (float *)dir, (u8 *)u);
 }
 
 /* 0x001589B0, 0x318 bytes. Calls bodyguard `slot` of the unit's player (units 0x89 + player * 3
@@ -2901,7 +2899,6 @@ void func_002454E0(Unit *u, u8 *hit);
 void func_001D1B50(Unit *u);
 void func_00244D20(Unit *u, u8 *hit);
 void func_00244540(Unit *u);
-void func_001D1610(Unit *u);
 
 /* Whether frame `x` falls within this frame (t to t + dt). */
 #define AT_FRAME(x, t, dt) (!((float)(x) < (t) || (t) + (dt) <= (float)(x)))
@@ -3144,7 +3141,7 @@ int func_0015ABD0(float dt, Unit *u)
         else if (f2C & 0x800000)
             call_bodyguards(u, hit, 1);
         else if (U32(hit, 0x28) & 0x10000000)
-            func_001D1610(u);
+            func_001D1610(u, PLAYER(u));
         else if (f2C & 0x10000000) {
             func_001589B0(u, 3, 0);
             U8(u, 0x196) = 1;
