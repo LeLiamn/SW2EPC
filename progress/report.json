@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2172320
+    "non_matching": 2175744
   },
   "data": {
     "total": 2155890688,
@@ -72,14 +72,14 @@
         },
         {
           "name": "StateBattleInitialize.c",
-          "description": "Estimated range 0x1CDFC8-0x1D6F88; 96 function(s) decompiled",
+          "description": "Estimated range 0x1CDFC8-0x1D6F88; 97 function(s) decompiled",
           "code": {
             "total": 36800,
             "matching": 2704,
-            "non_matching": 29840
+            "non_matching": 29888
           },
           "decompiled_functions": {
-            "count": 96,
+            "count": 97,
             "matching": 32
           }
         },
@@ -628,14 +628,14 @@
         },
         {
           "name": "effect.c",
-          "description": "Estimated range 0x1C3080-0x1CDFC8; 111 function(s) decompiled",
+          "description": "Estimated range 0x1C3080-0x1CDFC8; 112 function(s) decompiled",
           "code": {
             "total": 44872,
             "matching": 4000,
-            "non_matching": 24528
+            "non_matching": 24896
           },
           "decompiled_functions": {
-            "count": 111,
+            "count": 112,
             "matching": 32
           }
         }
@@ -672,14 +672,14 @@
         },
         {
           "name": "HorseModel.c",
-          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 169 function(s) decompiled",
+          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 170 function(s) decompiled",
           "code": {
             "total": 95952,
             "matching": 2512,
-            "non_matching": 46168
+            "non_matching": 46520
           },
           "decompiled_functions": {
-            "count": 169,
+            "count": 170,
             "matching": 43
           }
         },
@@ -729,14 +729,14 @@
         },
         {
           "name": "ev_config.c",
-          "description": "Estimated range 0x201B40-0x20F408; 161 function(s) decompiled",
+          "description": "Estimated range 0x201B40-0x20F408; 162 function(s) decompiled",
           "code": {
             "total": 55496,
             "matching": 2896,
-            "non_matching": 36432
+            "non_matching": 37344
           },
           "decompiled_functions": {
-            "count": 161,
+            "count": 162,
             "matching": 41
           }
         },
@@ -794,14 +794,14 @@
         },
         {
           "name": "MovieTelop.c",
-          "description": "Estimated range 0x1E9208-0x1EF238; 59 function(s) decompiled",
+          "description": "Estimated range 0x1E9208-0x1EF238; 61 function(s) decompiled",
           "code": {
             "total": 24624,
             "matching": 400,
-            "non_matching": 18936
+            "non_matching": 19816
           },
           "decompiled_functions": {
-            "count": 59,
+            "count": 61,
             "matching": 7
           }
         },
@@ -877,14 +877,14 @@
         },
         {
           "name": "SeManager.c",
-          "description": "Estimated range 0x234490-0x23CED8; 157 function(s) decompiled",
+          "description": "Estimated range 0x234490-0x23CED8; 158 function(s) decompiled",
           "code": {
             "total": 35400,
             "matching": 2816,
-            "non_matching": 28988
+            "non_matching": 29228
           },
           "decompiled_functions": {
-            "count": 157,
+            "count": 158,
             "matching": 55
           }
         },
@@ -903,14 +903,14 @@
         },
         {
           "name": "SecretSorts.c",
-          "description": "Estimated range 0x24FF58-0x268448; 129 function(s) decompiled",
+          "description": "Estimated range 0x24FF58-0x268448; 132 function(s) decompiled",
           "code": {
             "total": 99568,
             "matching": 1808,
-            "non_matching": 50988
+            "non_matching": 51612
           },
           "decompiled_functions": {
-            "count": 129,
+            "count": 132,
             "matching": 31
           }
         }

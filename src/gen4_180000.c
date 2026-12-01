@@ -18,6 +18,7 @@ extern u8 g_007B4E60[0x18];
 extern u8 g_007B9A30[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+int func_00380E80();
 
 #define true 1
 #define false 0
@@ -56,9 +57,7 @@ extern u32 g_70000D60;   /* (scratchpad) */
 int func_00114240();
 int func_00114410();
 int func_001204B0();
-int func_001EE570();
 int func_00254330();
-int func_00380E80();
 void func_0029A610(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6);
 
 /* 0x001E95F0, 0xDC bytes. */
@@ -107,7 +106,7 @@ void func_001EE4A0(int param_1)
             }
             else if (*(char *)(iVar3 + 0x79) == 0) {
 LAB_001ee538:
-                func_001EE570(iVar3);
+                func_001EE570(PS2_ADDR(iVar3));
             }
         }
         uVar4 = uVar4 + 1;

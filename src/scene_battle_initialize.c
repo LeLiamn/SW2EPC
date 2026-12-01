@@ -753,7 +753,6 @@ void func_00179700(int player);
 void func_0022E150(void);
 void func_001EC900(u8 *soldier, int a, int b);
 void func_001EE3B0(u8 *soldier);
-void func_001EE570(u8 *soldier);
 void func_001EE9C0(void *object, int value);
 
 /* 0x001D2260, 0x68 bytes. Adds `hits` to player `player`'s combo (up to 9999) and restarts its
@@ -1576,7 +1575,7 @@ void func_001D5060(SoldierGroup *group)
 
     for (i = 0; i < 13; i++)
         if (SW2E_PGET(u8 *, group->members[i]) != 0)
-            func_001EE570(SW2E_PGET(u8 *, group->members[i]));
+            func_001EE570(PS2_ADDR(SW2E_PGET(u8 *, group->members[i])));
 }
 
 /* 0x001D50C0, 0x60 bytes, matching. */

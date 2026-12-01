@@ -412,7 +412,6 @@ void func_001869F0(u16 *cmd)
 
 extern u8 g_00669D70[];                  /* the scenario's event bits (in the settings) */
 
-void func_001EE570(u8 *o);
 
 /* Whether officer record `o` of side `side` stands in the area of cells x0-x1, z0-z1. */
 static inline int in_area(u8 *o, u16 side, int x0, int z0, int x1, int z1)
@@ -481,7 +480,7 @@ void func_00186AD0(u16 *cmd)
     if ((f & 1) && ((f & 0x8C40002) != 0) ^ 1)
         ok = 1;
     if (ok && cmd[0] == U8(o, 0x79) && (f & 0x8000) == 0 && in_area(o, cmd[0], x0, z0, x1, z1))
-        func_001EE570(o);
+        func_001EE570(PS2_ADDR(o));
 }
 
 /* 0x00186C80, 0xD0 bytes, matching. Command: officer cmd[1]'s base (cmd[0] = 0) gets func_001D5060,
@@ -498,7 +497,7 @@ void func_00186C80(u16 *cmd)
             if (cmd[0] == 0 && U32(o, 0x10) < 0x47)
                 func_001D5060(BASE68(U32(o, 0x10)));
             else
-                func_001EE570(o);
+                func_001EE570(PS2_ADDR(o));
         }
     }
 }

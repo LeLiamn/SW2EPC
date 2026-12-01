@@ -22,6 +22,7 @@ extern u8 g_0076F5B0[0x18];
 extern u8 g_0076F5C4[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+int func_002284E0();
 
 #define true 1
 #define false 0
@@ -50,7 +51,6 @@ extern int g_0045D810;   /* (small data) */
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) */
 
 int func_001204B0();
-int func_002284E0();
 int func_0029C800();
 int func_002A85F0();
 int func_002CB550();

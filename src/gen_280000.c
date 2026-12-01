@@ -104,7 +104,6 @@ int func_00297530();
 int func_00297C00();
 int func_00298670();
 int func_0029C930();
-int func_002AFA20();
 int func_002DF7C0();
 int func_002E5300();
 int func_002E6E40();

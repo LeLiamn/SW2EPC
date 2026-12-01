@@ -25,7 +25,6 @@ extern int g_0045D400;   /* (small data) */
 extern int g_0045D404;   /* (small data) */
 extern int g_0045D408;   /* (small data) */
 
-int func_001EB630();
 int func_001ED580();
 int func_001EF900();
 
@@ -193,7 +192,7 @@ void func_001EBA60(int param_1, int param_2)
         *(u32 *)PS2_PTR((iVar1 + 0x84)) = *(u32 *)PS2_PTR((iVar1 + 0x84)) | 0x20;
     }
     if (param_2 != 0) {
-        func_001EB630(param_1);
+        func_001EB630((unsigned char *)PS2_PTR(param_1));
     }
     if (((*(short *)PS2_PTR((iVar1 + 0x46)) == *(short *)PS2_PTR((iVar1 + 0x48))) &&
             (*(u32 *)PS2_PTR((iVar1 + 0x84)) = *(u32 *)PS2_PTR((iVar1 + 0x84)) & 0xFFFFFFDF,

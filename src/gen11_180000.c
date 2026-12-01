@@ -197,8 +197,6 @@ int func_001204B0();
 int func_001207E0();
 int func_00174A40(float r, u8 *a, u8 *b);
 int func_001C6010();
-int func_001C66C0();
-int func_001EE570();
 int func_00202000();
 int func_00202410();
 int func_00202610();
@@ -211,7 +209,6 @@ int func_002BAF90();
 void func_002CD940(float, int, int, int, int, int);
 int func_002D73D0();
 int func_002E6280();
-int func_00380E80();
 int func_003AEF30();
 int func_003B4180();
 int func_00207830(u8 *param_1);
@@ -480,7 +477,7 @@ void func_001C6830(void)
         *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x38) = *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x38) & 0xFFFFFFEE;
         func_001C5F50((int *)PS2_PTR(iVar1));
         if ((*(u32 *)((u8 *)PS2_PTR(iVar1) + 0x38) & 0xC) == 0) {
-            func_001C66C0(iVar1);
+            func_001C66C0((unsigned char *)PS2_PTR(iVar1));
         }
     }
 }
@@ -563,7 +560,7 @@ int func_001C7060(int param_1, int param_2, int param_3, int param_4, int param_
                     *(u32 *)((u8 *)PS2_PTR(iVar10) + 0x3C) = 0xFFFFFFFF;
                     *(u32 *)((u8 *)PS2_PTR(iVar10) + 0x34) = *(u32 *)((u8 *)PS2_PTR(iVar10) + 0x34) & 0xFFFFBFFF;
                 }
-                func_001C66C0(lVar23);
+                func_001C66C0((unsigned char *)PS2_PTR(lVar23));
                 iVar6 = iVar10 + g_70000150 * 0x50;
                 iVar3 = iVar10 + (g_70000150 ^ 1) * 0x50;
                 uVar7 = *(u32 *)((u8 *)PS2_PTR(iVar6) + 100);

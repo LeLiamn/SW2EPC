@@ -120,7 +120,6 @@ extern int g_70000D60;   /* (small data) */
 int func_001204B0();
 void *func_0014F810();
 int func_001806C0();
-int func_001EE570();
 int func_002040C0();
 int func_00204300();
 int func_00204B60();
