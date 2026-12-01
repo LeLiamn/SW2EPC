@@ -400,13 +400,11 @@ u32 func_0029D200(u8 *state);
 int func_0029D210(u8 *state);
 void func_0017DE50(void);
 void func_0017E060(int track);
-int func_0017DC00(u8 track);
 int func_0017DC30(void);
 void func_0017DF10(void);
 void func_0028F860(u8 *data);
 void func_002EBE40(void);
 void func_002EBD80(float distance, u8 *camera, const void *direction);
-void func_0029D1F0(u8 *state, int index, u32 value);
 void func_00221890(void);
 void func_00223B60(u8 *data);
 int func_0017DDA0(void);
@@ -2217,7 +2215,7 @@ void func_00226100(void)
     if (func_00362B60(0) != 0) {
         for (v = 1; v < 10; v++)
             if (func_003A01A0(func_003F73E0(v)) != 0) {
-                func_0029D1F0(&g_00749B9E, n, v);
+                func_0029D1F0(PS2_ADDR(&g_00749B9E), (unsigned char *)PS2_PTR(n), v);
                 n++;
             }
     }

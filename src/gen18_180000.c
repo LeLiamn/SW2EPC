@@ -65,7 +65,6 @@ int func_0022A1F0();
 int func_00254470();
 int func_00254880();
 int func_002DCFA0();
-int func_002EE5E0();
 int func_00381CA0();
 
 /* 0x001EC790, 0x164 bytes. */

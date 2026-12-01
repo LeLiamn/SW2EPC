@@ -301,7 +301,6 @@ extern u8 g_004290F8[];          /* layout data of the options menu window */   
 
 void func_001204B0(char *dst, const char *src);
 void func_0017DF10(void);
-void func_0017E110(u8 value);
 static void func_001E3300(void *data);
 void func_001E33D0(int value, void *data);
 void func_001E3500(void *data);

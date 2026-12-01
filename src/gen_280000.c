@@ -101,16 +101,12 @@ int func_0020E740();
 int func_0021A630();
 int func_002456C0();
 int func_002872B0();
-int func_0028C310();
 int func_00297530();
 int func_00297C00();
 int func_00298670();
 int func_0029C930();
 int func_002AFA20();
-int func_002CD920();
-int func_002DBAA0();
 int func_002DF7C0();
-int func_002E52F0();
 int func_002E5300();
 int func_002E6E40();
 int func_002E74E0();
@@ -118,7 +114,6 @@ void func_002E7570(float k);
 int func_002E7FC0();
 int func_002EFA70();
 int func_002EFC80();
-int func_00383240();
 int func_002A6430();
 int func_002CD5E0();
 
@@ -231,7 +226,7 @@ void func_002885E0(int param_1)
     if (iVar1 < 1) {
         iVar1 = 1;
     }
-    func_002CD920(g_00772940, 0, *(int *)PS2_PTR((param_1 + 0x80)), iVar1);
+    func_002CD920((unsigned int *)(g_00772940), 0, *(int *)PS2_PTR((param_1 + 0x80)), iVar1);
     *(u32 *)(g_007729B0 + 0x4C) = 1;
 }
 

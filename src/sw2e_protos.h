@@ -5738,6 +5738,81 @@ int func_003A9B00(void);
 void func_003AD790(void);
 #endif
 
+#ifndef SW2E_FILE_GEN47_180000_C
+int func_0017DC00(int);
+int func_0017DC30(void);
+int func_0017DCE0(void);
+void func_001D0FD0(int);
+void func_001FFA60(void);
+void func_001FFA80(void);
+void func_001FFAA0(void);
+void func_00229FA0(unsigned char *, int);
+void func_0022B800(unsigned long long *, unsigned long long *);
+void func_00237B50(int);
+void func_00247060(int);
+void func_002470B0(int);
+int func_00254080(int);
+int func_002540A0(void);
+void func_002540B0(void);
+int func_002861B0(void);
+void func_00290750(int);
+int func_0029D210(unsigned char *);
+int func_0029D220(unsigned char *);
+void func_0029F3A0(int, int);
+void func_002CD920(unsigned int *, int, int, int);
+void func_002CFA00(int, int, int, int, int, int, int, int, int, int, int, int);
+void func_002E06F0(int);
+void func_002E52F0(void);
+void func_002EB210(void);
+int func_002EE5E0(void);
+int func_0033D3E0(int *);
+void func_00383240(int, int);
+#endif
+
+#ifndef SW2E_FILE_GEN48_180000_C
+void func_0017E040(int);
+void func_0017E080(int);
+void func_0017E110(int);
+void func_001817E0(void);
+void func_001DE980(unsigned char *);
+int func_001EDB50(unsigned char *);
+void func_001FCC90(void);
+int func_00215400(unsigned short *, int);
+void func_00229E30(void);
+void func_00244490(unsigned char *, unsigned char *);
+void func_002444A0(unsigned char *, unsigned char *);
+void func_00244540(unsigned char *);
+int func_00246610(void);
+void func_0025CD50(int);
+void func_00267D10(int);
+void func_002688F0(int);
+void func_0027F6F0(void);
+void func_0028C310(void);
+void func_002966C0(int, int, int, int, int, int, int);
+void func_002989E0(int, int, int, int);
+void func_0029D1F0(int, unsigned char *, int);
+void func_0029EDF0(unsigned char *);
+void func_0029EE00(unsigned char *, int);
+void func_002A69D0(int);
+void func_002AA7B0(unsigned char *, int, int, int, int, int, int, int, int, int);
+void func_002AFB80(unsigned char *);
+void func_002C8AC0(int, int, int, int, int, int, int);
+void func_002D8030(void);
+int func_002DA090(void);
+void func_002DBA90(void);
+void func_002DBAA0(void);
+void func_002DBAB0(void);
+void func_002E6260(void);
+void func_002E6790(void);
+void func_002ED170(void);
+void func_002EF390(int, int, int, int);
+void func_002EFB40(void);
+void func_00370A00(void);
+void func_0038F480(void);
+void func_003B8E00(void);
+void func_003E4AD0(void);
+#endif
+
 #ifndef SW2E_FILE_GEN4_180000_C
 void func_001E95F0(int *, int, int, int, int);
 void func_001EE4A0(int);

@@ -23,6 +23,7 @@ typedef unsigned long long u64;
 #endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+int func_0039AD50();
 #ifndef SW2E_PC
 int func_00389B40();
 #endif
@@ -99,7 +100,6 @@ int func_00120928();
 int func_0021A630();
 int func_002F7D90();
 int func_00380E80();
-int func_0039AD50();
 int func_0039EFB0();
 int func_003D4500();
 

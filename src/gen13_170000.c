@@ -30,7 +30,6 @@ extern int g_0045D2D0;   /* (small data) */
 extern int g_0045D2D4;   /* (small data) */
 extern int g_0045D2D8;   /* (small data) */
 
-int func_0017DCE0();
 
 /* 0x00178AC0, 0x1F4 bytes. */
 void func_00178AC0(u8 *param_1)

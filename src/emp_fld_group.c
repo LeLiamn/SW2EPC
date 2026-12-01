@@ -3824,7 +3824,6 @@ extern int (*g_0045D058)(u8 **g);
 extern void (*g_00415400[13])(u8 **g);   /* second order movers */
 extern int g_00415438[3];
 
-int func_0033D3E0(u8 **g);
 
 /* 0x00344060, 0xB4 bytes, matching. Whether group `g`'s chase still holds. */
 int func_00344060(u8 **g)
@@ -3923,7 +3922,7 @@ void func_003444F0(u8 **g, u32 old)
         return;
     k = GI(g);
     v = func_00338410(k)[2];
-    if (v != old && LEADER(g)[0x79] == 0 && (v != 1 || func_0033D3E0(g) != 0)
+    if (v != old && LEADER(g)[0x79] == 0 && (v != 1 || func_0033D3E0((int *)(g)) != 0)
         && func_00344410(g) == 0 && (v == 5 || v == 4 || v == 2 || v == 3 || v == 1))
         func_0035CE60(k, v);
 }
@@ -3957,7 +3956,7 @@ int func_00344690(u8 **g)
         t = 0xFF;
         break;
     case 1:
-        if (func_0033D3E0(g) == 0) {
+        if (func_0033D3E0((int *)(g)) == 0) {
             int c = func_003410C0(g, func_0033C320(g));
 
             if (c == 0) {
@@ -4048,7 +4047,7 @@ int func_00344BA0(u8 **g)
     k = GI(g);
     if (func_00338410(k)[5] != 7 || func_00338410(k)[2] != 1)
         return 0;
-    ready = func_0033D3E0(g);
+    ready = func_0033D3E0((int *)(g));
     if (func_00338410(k)[7] < 0x78 && ready == 0)
         return 0;
     func_003387C0(g, 1, func_00338410(k)[3]);

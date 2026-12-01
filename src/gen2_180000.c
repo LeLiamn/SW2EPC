@@ -93,20 +93,17 @@ int func_001EBFC0();
 int func_00206DF0();
 int func_0022C370();
 int func_002456F0();
-int func_002470B0();
 int func_0028EED0();
 int func_00295070();
 int func_0029A540();
 int func_0029A610();
 int func_0029A8F0();
-int func_0029D210();
 int func_0029D430();
 int func_0029D4B0();
 int func_002C5C60();
 int func_002DED90();
 int func_002E1700();
 int func_002F7D90();
-int func_00370A00();
 void func_0022CD40(int param_1, int param_2, int param_3);
 void func_0022CD70(int param_1, int param_2);
 void func_002456C0(int param_1, int param_2, int param_3);
@@ -340,7 +337,7 @@ int func_00207190(int param_1, int param_2)
     int lVar1;
 
     func_00191200((float *)(auStack_8), (void *)PS2_PTR(param_1));
-    lVar1 = func_00206DF0(auStack_8, auStack_10);
+    lVar1 = func_00206DF0((float *)(auStack_8), (float *)(auStack_10));
     if (lVar1 != 0) {
         func_001911A0((float *)PS2_PTR(param_2), (float *)(auStack_10));
     }
@@ -353,7 +350,7 @@ void func_00207260(u8 *param_1, u8 *param_2)
     int lVar1;
     int uStack_8;
 
-    lVar1 = func_00206DF0(param_2, &uStack_8);
+    lVar1 = func_00206DF0((float *)(param_2), (float *)(&uStack_8));
     if (lVar1 == 0) {
         uStack_8 = *(unsigned long long *)param_2;
     }
@@ -1124,7 +1121,7 @@ void func_002E0640(u8 *param_1, int param_2, int param_3)
     cVar1 = func_001FF100(uVar2, 10);
     if (cVar1 == 'f') {
         func_002DED90(param_1, 0x33);
-        func_002470B0(param_1);
+        func_002470B0(PS2_ADDR(param_1));
     }
     else {
         uVar2 = func_001FF120(uVar2);

@@ -175,7 +175,6 @@ void func_002EF870(void);
 void func_002EF150(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, u8 g, u8 h, u8 i);
 void func_002EF360(u32 a, u32 b, void *c, u32 d, u8 e, u8 f);
 void func_002EF300(u32 a, void *b, u32 c, u8 d, u8 e);
-void func_002EF390(u32 a, u32 b, u32 c, u8 d);
 void func_002EF8F0(void);
 void func_002EF970(void);
 void func_002EF9F0(void);

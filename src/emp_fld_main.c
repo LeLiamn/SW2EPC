@@ -11,6 +11,7 @@
 #define SW2E_FILE_EMP_FLD_MAIN_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+int func_0017E060();
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -78,7 +79,6 @@ extern u32 g_7000015C;                   /* (scratchpad) the random seed */
 
 void func_0035E0E0(void);
 void func_0035D8E0(void);
-void func_0017E060(void);
 int func_0034A8D0(int i);
 
 int func_0035D5A0(int side);

@@ -85,14 +85,12 @@ int func_001C5E20();
 int func_001EBFC0();
 int func_001EC530();
 int func_001ED580();
-int func_001EDB50();
 int func_001EE9C0();
 int func_001EF900();
 int func_001FC840();
 int func_001FCB10();
 int func_002181A0();
 int func_00218350();
-int func_00229E30();
 int func_002F00F0();
 int func_001EDE10();
 int func_001EDFB0();
@@ -1680,7 +1678,7 @@ int func_001EBB40(int param_1, int param_2)
     if (((param_2 != 0) || ((*(u32 *)PS2_PTR((iVar3 + 0x80)) & 0x20000) != 0)) ||
           (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, (g_7000015C >> 0x10) % 10 == 7)) {
         iVar1 = *(int *)PS2_PTR((iVar3 + 0x18));
-        iVar2 = func_001EDB50(param_1);
+        iVar2 = func_001EDB50((unsigned char *)PS2_PTR(param_1));
         if (iVar2 != iVar1) {
             if (iVar1 != 0) {
                 func_001ED160(param_1, iVar1, 0);

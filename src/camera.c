@@ -1052,7 +1052,6 @@ extern int g_0045D2A8;                   /* (small data) non-zero: slow motion (
 extern int g_0045CC80;                   /* (small data) */
 extern int g_0045D2C8;                   /* (small data) */
 
-void func_0029EE00(int *cam, int a);
 void func_001FAA60(u8 player);
 
 /* 0x00164440, 0x240 bytes. The battle camera's update: the shake (+0x40, offsets +0x60 eye,
@@ -1081,7 +1080,7 @@ void func_00164440(float step, float dt, int *cam)
         func_00163BA0(dt, cam);
         BIT(CAM_OBJ, 0x230, 1) = 1;
         if (BIT(cam[0xB], 0x27C, 2) == 0) {
-            func_0029EE00(cam, 0);
+            func_0029EE00((unsigned char *)(cam), 0);
             if (cam[1] != 0)
                 func_001FAA60(U8(cam[1], 0x14E));
         }

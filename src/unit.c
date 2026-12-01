@@ -777,7 +777,6 @@ extern u8 *g_005BA688;
 
 float fabsf(float x);
 float func_00136E00(float y, float x);   /* atan2f */
-void func_0029EE00(u8 *box, Unit *u);
 void func_0027A080(float a, u8 *pos, int b, int c);
 void func_001C7FC0(int a, u8 *pos, float *dir, u32 f);
 
@@ -899,9 +898,9 @@ void func_00152EE0(Unit *u, Unit *v)
     BIT(u, 0x27C, 2) = 1;
     BIT(v, 0x27C, 2) = 1;
     if (PLAYER(u) < 2)
-        func_0029EE00(g_005B49E0[PLAYER(u)], v);
+        func_0029EE00(g_005B49E0[PLAYER(u)], PS2_ADDR(v));
     else if (PLAYER(v) < 2)
-        func_0029EE00(g_005B49E0[PLAYER(v)], u);
+        func_0029EE00(g_005B49E0[PLAYER(v)], PS2_ADDR(u));
     if (PTR(u, 0x284) == 0)
         func_001CEA40(v);
     else

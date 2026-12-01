@@ -176,7 +176,6 @@ extern int g_0045D810;   /* (small data) */
 int func_001204B0();
 void *func_001206B0();
 void *func_00120928();
-int func_0017E110();
 int func_001904E0();
 int func_001EE9C0();
 int func_001F45E0();
@@ -186,8 +185,6 @@ void *func_0021A630();
 int func_0022F730();
 int func_00238710();
 int func_0025EE30();
-int func_00267D10();
-int func_002688F0();
 int func_00269DF0();
 int func_0026CCD0();
 int func_0026FF00();
