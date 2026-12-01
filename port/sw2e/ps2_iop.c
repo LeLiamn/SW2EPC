@@ -224,3 +224,8 @@ void func_00128990(int channel) { (void)channel; }        /* DisableDmac */
 
 void func_00127670(int a, int b) { (void)a; (void)b; }    /* sceIpuSync */
 void func_00127750(void) {}                               /* sceIpuInit */
+
+/* save states (save_state.c): the open files */
+#include <stdio.h>
+void sw2e_st_raw(FILE *f, int save, void *p, size_t n);
+void sw2e_iop_state(FILE *f, int save) { sw2e_st_raw(f, save, g_files, sizeof(g_files)); }

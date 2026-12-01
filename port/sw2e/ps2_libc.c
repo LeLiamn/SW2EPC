@@ -185,3 +185,12 @@ int func_0011EAE8(const void *a, const void *b, unsigned int n) { return memcmp(
 /* newlib sinf (0x00136C88) and cosf (0x00136AB0) of the game's libc. */
 float func_00136C88(float x) { return sinf(x); }
 float func_00136AB0(float x) { return cosf(x); }
+
+/* save states (save_state.c): the heap's top */
+#include <stdio.h>
+void sw2e_st_raw(FILE *f, int save, void *p, size_t n);
+void sw2e_libc_state(FILE *f, int save)
+{
+    sw2e_st_raw(f, save, &g_heap_top, sizeof(g_heap_top));
+    sw2e_st_raw(f, save, &g_heap_last, sizeof(g_heap_last));
+}

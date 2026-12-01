@@ -15,6 +15,7 @@
 void sw2e_trace_scene(unsigned int s);   /* (port) logs each scene entered */
 void sw2e_trace_loop(void);          /* (port) logs the loop passes (debugging) */
 void sw2e_canary(int where);        /* (port) checks known corrupted words (debugging) */
+int sw2e_state_load_now(void);      /* (port) loads a save state (testing aid) */
 void sw2e_trace_reset(int pad, int menu); /* (port) logs a soft reset */
 #endif
 
@@ -200,6 +201,10 @@ int func_001005A0(void)
     func_001014D0(0);
     func_00100260();
     while (!g_0045D880.quit) {
+#ifdef SW2E_PC
+        if (sw2e_state_load_now())          /* a save state: its scene goes on, not entered again */
+            goto run_scene;
+#endif
         func_00100500();
 
         /* Enter the current scene (once, when it was just requested). */
@@ -218,6 +223,9 @@ int func_001005A0(void)
 #endif
 
         /* Run the scene while it stays current. */
+#ifdef SW2E_PC
+    run_scene:
+#endif
         if (g_0045D880.current == g_0045D880.running) {
             do {
 #ifdef SW2E_PC

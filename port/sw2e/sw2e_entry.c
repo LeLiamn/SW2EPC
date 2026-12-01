@@ -12,6 +12,7 @@
  * function into a stop that names it).
  */
 #include <setjmp.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "upp.h"
@@ -174,6 +175,8 @@ static void sw2e_shutdown(void)
 #define FOREIGN_MAX 4096
 static const unsigned char *g_foreign[FOREIGN_MAX];
 static int g_foreign_count;
+void sw2e_state_anchor(void);
+static void *sw2e_state_anchor_ref(void) { return (void *)sw2e_state_anchor; }
 
 /* (debugging) the first time a known corrupted word changes to its bad value, logs where */
 void sw2e_canary(int where)
@@ -198,7 +201,7 @@ void sw2e_canary(int where)
 /* (debugging) likely return addresses on the stack, for addr2line */
 void sw2e_log_stack(const char *what)
 {
-#if defined(_WIN32) && defined(_M_X64)
+#if defined(_WIN32) && (defined(_M_X64) || defined(__x86_64__))
     const unsigned long long *sp = (const unsigned long long *)__builtin_frame_address(0);
     unsigned long long lo = (unsigned long long)GetModuleHandleA(NULL), hi = lo + 0x2000000ULL;
     int k, n = 0;
@@ -252,7 +255,43 @@ unsigned int sw2e_foreign_addr(const void *p)
     if (g_foreign_count == FOREIGN_MAX)
         sw2e_platform->fatal("too many PC pointers stored as PS2 addresses");
     g_foreign[g_foreign_count] = q;
+    if (sw2e_platform->option_bool("sw2e.trace_foreign", 0)) {
+        void sw2e_log_stack(const char *what);
+
+        sw2e_platform->log(2, "[foreign] %d = %p", g_foreign_count, (const void *)q);
+        sw2e_log_stack("foreign");
+    }
     return PS2_FOREIGN_BASE + ((unsigned int)g_foreign_count++ << 16);
+}
+
+/* save states (save_state.c): the PC pointers stored as PS2 addresses, as offsets in the
+ * executable (PC data elsewhere, such as the heap, would not be at the same place in another
+ * run: logged) */
+void sw2e_st_raw(FILE *f, int save, void *p, size_t n);
+void sw2e_st_code(FILE *f, int save, void **p);
+
+void sw2e_entry_state(FILE *f, int save)
+{
+    int i, outside = 0, before = g_foreign_count;
+
+    sw2e_st_raw(f, save, &g_foreign_count, sizeof(g_foreign_count));
+    if (g_foreign_count < 0 || g_foreign_count > FOREIGN_MAX)
+        g_foreign_count = 0;
+    for (i = 0; i < g_foreign_count; i++) {
+        void *p = (void *)g_foreign[i];
+        long long d = (long long)((char *)p - (char *)sw2e_state_anchor_ref());
+
+        if (save && (d < -(1LL << 30) || d > (1LL << 30)))
+            outside++;
+        sw2e_st_code(f, save, &p);
+        if (!save && sw2e_platform->option_bool("sw2e.trace_foreign", 0))
+            sw2e_platform->log(2, "[foreign] %d: saved %p, this run %p", i, p,
+                               i < before ? (const void *)g_foreign[i] : (const void *)0);
+        g_foreign[i] = (const unsigned char *)p;
+    }
+    if (outside)        /* addresses of C locals the game kept for a call: stale anyway */
+        sw2e_platform->log(2, "save state: %d of %d PC pointers are temporaries (outside the executable)", outside,
+                           g_foreign_count);
 }
 
 /* The last frees (heap.c), to tell a double free. */
@@ -394,6 +433,9 @@ static DWORD WINAPI sw2e_watchdog(LPVOID arg)
 
 void sw2e_trace_loop(void)
 {
+    void sw2e_state_pass(void);
+
+    sw2e_state_pass();
     static long long every = -1;
 
     if (every < 0) {

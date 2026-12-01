@@ -139,10 +139,14 @@ static int has_gs(void)
 
 static u64 g_gs_qwords, g_gs_sends;
 
+void sw2e_state_gs_packets(const void *data, size_t qwords);
+void sw2e_state_gs_priv(unsigned int reg, unsigned long long value);
+
 static void gs_send(const void *data, size_t qwords)
 {
     if (qwords == 0)
         return;
+    sw2e_state_gs_packets(data, qwords);
     if (g_gs_sends++ == 0)
         P->log(2, "GS: first packets to the runtime (%u quadwords)%s", (unsigned)qwords,
                has_gs() ? "" : "; this runtime has no gs_packets, nothing is drawn");
@@ -153,6 +157,7 @@ static void gs_send(const void *data, size_t qwords)
 
 static void gs_priv(uint32_t reg, u64 value)
 {
+    sw2e_state_gs_priv(reg, value);
     if (has_gs())
         P->gs_privileged(reg, value);
 }

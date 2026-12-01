@@ -39,6 +39,26 @@ build/pc/sw2epc.exe --disc "Iso/Samurai Warriors 2 Empire.iso" --games /e/UPP/Un
    launcher's user folder); it names the functions skipped ("not decompiled yet, skipped") and
    any crash with its stack.
 
+## Save states (testing aid, 2026-12-01)
+
+Getting to a battle takes many minutes of menus. A save state keeps the whole game at one moment
+and a later run starts from it in a few seconds (`port/sw2e/save_state.c`):
+
+- `--opt sw2e.save_state=build/states/NAME.sw2s` records what is needed and saves when
+  **Select + L1 + R1** are pressed on pad 1 (keyboard: Backspace + Q + E), as often as wanted
+  (each save replaces the file); `sw2e.save_frame=F` or `sw2e.save_scene=N` (after
+  `sw2e.save_delay` passes, default 300) save once by themselves.
+- `--opt sw2e.load_state=build/states/NAME.sw2s` starts the run there.
+
+```sh
+build/pc/sw2epc.exe --disc "Iso/Samurai Warriors 2 Empire.iso" --games /e/UPP/UnifiedPortProject/games --data-dir build/pc/data --opt display.renderer=software --opt sw2e.load_state=build/states/battle.sw2s
+```
+
+States survive rebuilds of the port (game functions are kept as their PS2 addresses), so a fix can
+be checked from the same state. They hold the game's memory (game data): keep them in `build/`
+(ignored by git), never in the repository. Not kept: the VU1's memory (with `sw2e.vu1`), sound
+effects, movies; the music starts again from its beginning.
+
 ## Controls (UPP defaults)
 
 A gamepad works as a PS2 pad (south = cross, east = circle, west = square, north = triangle).
@@ -56,6 +76,8 @@ W A S D = left stick.
 | `sw2e.missing` | `skip` | a function not decompiled yet is logged once and skipped (returns 0); `stop` stops there (for testing) |
 | `sw2e.music` | true | plays the music (LINKDATA.ANS) through upp_media's stream player |
 | `sw2e.vu1` | false | runs the VIF1 / VU1 (the 3D) on upp_vu; battles are slow with it for now |
+| `sw2e.save_state` | (none) | file for save states (see above) |
+| `sw2e.load_state` | (none) | starts from this save state |
 
 ## What works, what does not (2026-12-01)
 

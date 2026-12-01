@@ -50,8 +50,31 @@ static int plat_id(int thread)
 
 /* ---- semaphores ---- */
 
-int CreateSema(SemaParam *p) { return P->event_create(p->init_count, p->max_count); }
-int DeleteSema(int sema) { P->event_destroy(sema); return sema; }
+void sw2e_dbg_log(const char *f, ...);
+/* --opt sw2e.trace_kernel=true logs the semaphores and threads made (debugging) */
+#define KLOG(...) do { if (P->option_bool("sw2e.trace_kernel", 0)) sw2e_dbg_log(__VA_ARGS__); } while (0)
+/* the semaphores alive (save states adjust their counts) */
+#define MAX_SEMAS 256
+static unsigned char g_sema_alive[MAX_SEMAS];
+
+int CreateSema(SemaParam *p)
+{
+    int id = P->event_create(p->init_count, p->max_count);
+
+    if (id > 0 && id < MAX_SEMAS)
+        g_sema_alive[id] = 1;
+    KLOG("[kernel] CreateSema(%d, %d) = %d at frame %llu", p->init_count, p->max_count, id,
+                 (unsigned long long)P->frame_count());
+    return id;
+}
+int DeleteSema(int sema)
+{
+    KLOG("[kernel] DeleteSema %d at frame %llu", sema, (unsigned long long)P->frame_count());
+    if (sema > 0 && sema < MAX_SEMAS)
+        g_sema_alive[sema] = 0;
+    P->event_destroy(sema);
+    return sema;
+}
 void sw2e_irq_running(void);
 void sw2e_irq_waiting(void);
 static void deliver(void);
@@ -122,6 +145,7 @@ int CreateThread(ThreadParam *p)
     g_threads[i].entry = p->entry;
     g_threads[i].priority = p->priority;
     g_threads[i].id = -1;
+    KLOG("[kernel] CreateThread %d priority %d at frame %llu", i, p->priority, (unsigned long long)P->frame_count());
     return i;
 }
 
@@ -377,5 +401,53 @@ void sw2e_ei(void)
     if (atomic_fetch_sub(&g_di, 1) <= 1) {
         atomic_store(&g_di, 0);
         deliver();
+    }
+}
+
+/* ---- save states (save_state.c): the handler tables and the semaphores' counts ---- */
+
+#include <stdio.h>
+void sw2e_st_raw(FILE *f, int save, void *p, size_t n);
+void sw2e_st_code(FILE *f, int save, void **p);
+
+void sw2e_kernel_state(FILE *f, int save)
+{
+    int c, k, id, n = 0;
+
+    for (c = 0; c < 16; c++)
+        for (k = 0; k < DMAC_SLOTS; k++)
+            sw2e_st_code(f, save, (void **)&g_dmac[c][k]);
+    sw2e_st_raw(f, save, &g_nvbl, sizeof(g_nvbl));
+    for (k = 0; k < 16; k++)
+        sw2e_st_code(f, save, (void **)&g_vbl[k]);
+    if (save) {
+        for (id = 1; id < MAX_SEMAS; id++)
+            n += g_sema_alive[id];
+        sw2e_st_raw(f, 1, &n, sizeof(n));
+        for (id = 1; id < MAX_SEMAS; id++)
+            if (g_sema_alive[id]) {
+                int count = P->event_count(id);
+
+                sw2e_st_raw(f, 1, &id, sizeof(id));
+                sw2e_st_raw(f, 1, &count, sizeof(count));
+            }
+        return;
+    }
+    sw2e_st_raw(f, 0, &n, sizeof(n));
+    for (k = 0; k < n; k++) {
+        int count, now;
+
+        id = 0;
+        count = 0;
+        sw2e_st_raw(f, 0, &id, sizeof(id));
+        sw2e_st_raw(f, 0, &count, sizeof(count));
+        if (id <= 0 || id >= MAX_SEMAS || !g_sema_alive[id]) {
+            P->log(1, "load state: semaphore %d does not exist in this run", id);
+            continue;
+        }
+        while ((now = P->event_count(id)) > count && P->event_wait(id, 0))
+            ;
+        while ((now = P->event_count(id)) < count)
+            P->event_signal(id);
     }
 }

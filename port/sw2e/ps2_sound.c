@@ -382,3 +382,22 @@ void func_00114890(void *p)
     static const unsigned int v[11] = { 0, 0, 0, 0, 0, 0x1000, 0x3F3504F3, 0x3F3504F3, 0x1000, 0, 0 };
     put_words(p, 0, v, 11);
 }
+
+#include <stdio.h>
+
+/* save states (save_state.c): the music playing starts again from its beginning */
+void sw2e_st_raw(FILE *f, int save, void *p, size_t n);
+void sw2e_sound_state(FILE *f, int save)
+{
+    int playing = stream_playing, on = music != 0;
+    unsigned int sector = (unsigned int)(music_base / 0x800);
+
+    sw2e_st_raw(f, save, &playing, sizeof(playing));
+    sw2e_st_raw(f, save, &on, sizeof(on));
+    sw2e_st_raw(f, save, &sector, sizeof(sector));
+    if (!save) {
+        stream_playing = playing;
+        if (on)
+            music_start(sector);
+    }
+}

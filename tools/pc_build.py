@@ -251,6 +251,21 @@ unsigned int sw2e_code_addr(void *fn)
     sw2e_missing("PS2_CODE of a function with no PS2 address");
     return 0;
 }
+/* the same without complaint (save states: 0 for a function of the port) */
+unsigned int sw2e_code_addr_try(void *fn)
+{
+    size_t i;
+    for (i = 0; fn && i < sizeof(g_fns) / sizeof(g_fns[0]); i++)
+        if (g_fns[i].fn == fn)
+            return g_fns[i].addr;
+    return 0;
+}
+/* the PC function at PS2 code address a, 0 when there is none (save states) */
+void *sw2e_func_try(unsigned int a)
+{
+    const FnEntry *e = bsearch(&a, g_fns, sizeof(g_fns) / sizeof(g_fns[0]), sizeof(g_fns[0]), cmp);
+    return e ? e->fn : 0;
+}
 /* a view of n table entries at PS2 address a, built once per table */
 void *const *sw2e_fntab(unsigned int a, int n)
 {

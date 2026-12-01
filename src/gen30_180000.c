@@ -1225,64 +1225,42 @@ void func_002E7AA0(int param_1)
   return;
 }
 
-/* 0x0034E760, 0x1B0 bytes. */
+/* 0x0034E760, 0x1B0 bytes. A group's next action: when its countdown (+9) runs out (or 3 times in
+ * 100), for each of its two choices (func_0036F290 / func_0036DD30, choice kinds 21-30) the test
+ * of that kind (table 0x00415520, copied to the stack by the original) on the target from
+ * func_0034DE70; the first one that passes is applied (func_0034E130) and the countdown restarts.
+ * (Rewritten by hand: the generated draft called through garbage, Ghidra lost the table copy.) */
+extern int (*g_00415520[10])(u8 *t);     /* the choice tests, by kind - 21 */
+
 void func_0034E760(u8 *param_1)
 {
-    u32 auStack_84[5];
-    u8 * iVar7;
-    long long lVar2;
-    long long lVar3;
-    long long lVar4;
-    u32 uStack_4c;
-    u32 uStack_50;
-    u32 uStack_5c;
-    u32 uStack_60;
-    u32 uStack_6c;
-    u32 uStack_70;
-    int uVar1;
-    unsigned long long uVar5;
+    int lVar2;
+    u8 *target;
+    u32 uVar5;
     u32 uVar6;
-    unsigned long long unaff_s1;
-    unsigned long long unaff_s2;
-    unsigned long long unaff_s3;
-    unsigned long long unaff_s4;
 
-  
-  uStack_50 = (u32)unaff_s4;
-  uStack_4c = (u32)((unsigned long long)unaff_s4 >> 0x20);
-  uStack_60 = (u32)unaff_s3;
-  uStack_5c = (u32)((unsigned long long)unaff_s3 >> 0x20);
-  uStack_70 = (u32)unaff_s2;
-  uStack_6c = (u32)((unsigned long long)unaff_s2 >> 0x20);
-  auStack_84[1] = (u32)unaff_s1;
-  auStack_84[2] = (u32)((unsigned long long)unaff_s1 >> 0x20);
-  lVar2 = func_0034B160(PS2_ADDR(param_1));
-  lVar3 = func_0036D300();
-  if ((lVar3 != 0) || (lVar2 != 0)) {
-    iVar7 = param_1;
-    if (*(char *)(iVar7 + 9) != '\0') {
-      *(char *)(iVar7 + 9) = *(char *)(iVar7 + 9) + -1;
+    lVar2 = func_0034B160(PS2_ADDR(param_1));
+    if (func_0036D300() == 0 && lVar2 == 0)
+        return;
+    if (param_1[9] != 0)
+        param_1[9] = param_1[9] - 1;
+    if (param_1[9] != 0) {
+        g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
+        if (((g_7000015C >> 0x10) & 0xFFFF) % 100 >= 3)
+            return;
     }
-    if (((*(char *)(iVar7 + 9) == '\0') ||
-        (g_7000015C = g_7000015C * 0x41c64e6d + 0x3039, (g_7000015C >> 0x10) % 100 < 3)) &&
-       (lVar3 = PS2_ADDR(func_0034DE70(param_1)), lVar3 != 0)) {
-      uVar6 = 0;
-      do {
-        lVar4 = func_0036F290(lVar2,uVar6);
-        if (lVar4 != 0) {
-          uVar5 = func_0036DD30(lVar2,uVar6);
-          lVar4 = ((int (*)())auStack_84[(int)uVar5])(lVar3);
-          if (lVar4 != 0) {
-            func_0034E130(uVar5,(unsigned char *)PS2_PTR(lVar3));
-            uVar1 = func_0034B760();
-            *(u8 *)(iVar7 + 9) = uVar1;
-          }
+    target = func_0034DE70(param_1);
+    if (target == 0)
+        return;
+    for (uVar6 = 0; uVar6 < 2; uVar6++) {
+        if (func_0036F290(lVar2, uVar6) != 0) {
+            uVar5 = func_0036DD30(lVar2, uVar6);
+            if (g_00415520[uVar5 - 21](target) != 0) {
+                func_0034E130(uVar5, target);
+                param_1[9] = func_0034B760();
+            }
         }
-        uVar6 = uVar6 + 1;
-      } while (uVar6 < 2);
     }
-  }
-  return;
 }
 
 /* 0x0036C530, 0x468 bytes. */
