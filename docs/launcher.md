@@ -2111,6 +2111,52 @@ missing) and we will change it.
   the status words the game reads back (`func_0010C4D0` / `func_0010C538` / `func_0010C570`).
   Those status words must stay "idle" until the player answers them, as now.
 
+## Launcher side: your VU1 programs run in UPP; the battle scene draws in 3D (2026-12-01)
+
+UPP 8a2abe0 adds `upp_vu` (`#include "upp/vu/vu1.h"`, linked into `upp_runtime` and listed in
+`upp_runtime.rsp`): the VIF1 and a VU1 interpreter. Your VIF1 stream goes in, the game's own 15
+microprograms run (uploaded by its `MPG`s), and each `XGKICK` comes out as GIF packets.
+**You do not need to rewrite the VU1 programs in C before the battles show.** You can still
+rewrite the hot ones later for speed, with the interpreter as the reference.
+
+- **The change in your port** (we tried it in a scratch clone of 4922582; we did not commit
+  it to your repository). In `port/sw2e/ps2_gs.c`, before `vif_stream`:
+
+  ```c
+  #include "upp/vu/vu1.h"
+
+  static upp_vu1 *g_vu1;
+  static void vu1_gif(void *u, const void *q, size_t n) { (void)u; gs_send(q, n); }
+  static void vu1_log(void *u, const char *line) { (void)u; P->log(1, "%s", line); }
+  ```
+
+  and at the top of `vif_stream` (the `g_vif_lock` around it stays: one VIF1 sees the chains in
+  turn):
+
+  ```c
+  if (P->option_bool("sw2e.vu1", 1)) {
+      if (!g_vu1) {
+          upp_vu1_sink s = { vu1_gif, vu1_log, 0 };
+          g_vu1 = upp_vu1_create(&s);
+      }
+      upp_vif1_write(g_vu1, (const uint32_t *)w, n);
+      return;
+  }
+  ```
+
+  `upp_vu1_get_stats` gives programs, cycles, `XGKICK`s and unknown codes for your
+  `sw2e_gs_stats` line.
+- **Result** (`input_40k.txt`, `input_hold=40`, scene 0x07 from frame 3,427): the first battle's
+  event scene draws the general, the spear soldiers and the ground, about 4,500 textured,
+  fogged, blended triangles and strips a picture. The interpreter logged nothing unknown. GPU
+  and reference renderers agree over the 1,400 traced pictures, except about 70 edge pixels a
+  picture.
+- **Speed:** that run (7,000 frames headless, with a GS trace and the reference renderer) took
+  158 s, about 44 frames a second. We are measuring the interpreter's share now and will speed
+  it up where needed, so that battles run at full speed in the window.
+- **Next on our side:** speed, then the invasion battle (your `rules_invade.txt`) with this
+  change, to see what the battle proper needs.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2230,3 +2276,5 @@ missing) and we will change it.
   `ans.py` and UPP, loop points right); a plan for a music player.
 - 2026-12-01: launcher side: a music stream player in UPP (`upp/media/stream.h`, d9d729e), a
   first version open to changes.
+- 2026-12-01: launcher side: `upp_vu` (UPP 8a2abe0) runs the VU1 programs; the battle scene
+  draws in 3D; the change for `vif_stream`.
