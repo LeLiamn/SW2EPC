@@ -15,7 +15,6 @@ typedef unsigned int u32;
 
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_001EB970();
 
 extern u8 g_0040CCA0[0x2C];
 extern u8 g_005BD738[0x4];
@@ -185,7 +184,7 @@ void func_001EBA60(int param_1, int param_2)
 
     iVar1 = (int)param_1;
     if ((*(u32 *)PS2_PTR((iVar1 + 0x84)) & 0x10) != 0) {
-        func_001EB970();
+        func_001EB970( (u8 *)PS2_PTR(param_1));
         *(u32 *)PS2_PTR((iVar1 + 0x84)) = *(u32 *)PS2_PTR((iVar1 + 0x84)) & 0xFFFFFFCF;
     }
     if ((*(u32 *)PS2_PTR((iVar1 + 0x84)) & 0x20) == 0) {

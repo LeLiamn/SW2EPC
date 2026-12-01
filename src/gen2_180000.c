@@ -26,7 +26,6 @@ extern u8 g_00780310[0x18];
 extern u8 g_007B4E60[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_002AA1C0();
 int func_003ED480();
 int func_003EDD00();
 
@@ -90,8 +89,8 @@ int func_001882F0();
 int func_001887A0();
 int func_001904E0();
 int func_001EBFC0();
-int func_00206DF0();
 int func_0022C370();
+int func_00206DF0();
 int func_002456F0();
 int func_0028EED0();
 int func_00295070();
@@ -786,7 +785,7 @@ void func_002AA150(int param_1, int param_2, int param_3)
 
     func_001AE550(1.0f, g_00780310, (short int *)(((void *)((u8 *)zb_10 + 0))), (u8 *)(&uStack_1), 0);
     uVar1 = func_0029FB70();
-    func_002AA1C0(param_1, 0x30, (*(u16 *)((u8 *)zb_10 + 0)), (*(u16 *)((u8 *)zb_10 + 2)), (*(u16 *)((u8 *)zb_10 + 4)), (*(u32 *)((u8 *)zb_10 + 6)), uVar1, 1);
+    func_002AA1C0();
 }
 
 /* A y position or height of the 640 x 480 layout on the 448-line frame. */

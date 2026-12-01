@@ -15,7 +15,6 @@ typedef unsigned int u32;
 
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_002CD2C0();
 
 #define true 1
 #define false 0
@@ -293,9 +292,9 @@ void func_00287360(int param_1, int param_2, int param_3, int param_4, int param
     int iVar1;
     int iVar2;
 
-    func_002CD2C0(0, 0);
+    func_002CD2C0(0, 0, param_3, param_4, param_5, param_6, param_7, param_8, param_9);
     iVar2 = (int)param_6;
-    func_002CD2C0(2, 0, param_3 + iVar2, param_4, param_5, param_6, param_7, param_8);
+    func_002CD2C0(2, 0, param_3 + iVar2, param_4, param_5, param_6, param_7, param_8, param_9);
     func_001204B0(auStack_20, PS2_PTR(0x4407C8), param_1);
     if ((long long)param_6 < 0) {
         fVar3 = (float)(param_6 & 0xFFFFFFFF);
@@ -305,7 +304,7 @@ void func_00287360(int param_1, int param_2, int param_3, int param_4, int param
     }
     func_002C4F40(fVar3, (char *)(auStack_20), param_3 + iVar2 * 2, param_4, param_9, 0, 6);
     iVar1 = func_001A2970(param_1);
-    func_002CD2C0(1, 0, param_3 + iVar2 * (iVar1 + 2), param_4, param_5, param_6, param_7, param_8);
+    func_002CD2C0(1, 0, param_3 + iVar2 * (iVar1 + 2), param_4, param_5, param_6, param_7, param_8, param_9);
 }
 
 /* 0x002B5870, 0x120 bytes. */

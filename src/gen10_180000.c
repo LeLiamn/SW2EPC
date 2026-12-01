@@ -16,8 +16,8 @@ typedef unsigned long long u64;
 
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_00261470();
-int func_002D07E0();
+int func_001EE9C0();
+int func_0022F730();
 int func_00206080();
 
 #define true 1
@@ -177,12 +177,10 @@ int func_001204B0();
 void *func_001206B0();
 void *func_00120928();
 int func_001904E0();
-int func_001EE9C0();
 int func_001F45E0();
 int func_001F7980();
 int func_00207930();
 void *func_0021A630();
-int func_0022F730();
 int func_00238710();
 int func_0025EE30();
 int func_00269DF0();
@@ -1337,14 +1335,14 @@ void func_001FB6C0(void)
     func_0024A9B0();
     if ((*(u32 *)PS2_PTR((*(short *)g_00574F58 * 0xC0 + 0x6A3AE8)) & 1) != 0) {
         if (bVar1) {
-            func_00261470((unsigned char *)PS2_PTR(*(int *)PS2_PTR((g_70000150 * 4 + 0x732500)) + 0x195E0));
+            func_00261470((unsigned char *)PS2_PTR(*(int *)PS2_PTR((g_70000150 * 4 + 0x732500)) + 0x195E0), (unsigned char *)PS2_PTR(*(short *)g_00574F58 * 0xC0 + 0x6A3A30));
         }
         else {
             func_0025EE30(*(int *)PS2_PTR((g_70000150 * 4 + 0x732500)) + 0x195E0);
         }
     }
     if ((bVar1) && ((*(u32 *)PS2_PTR((*(short *)g_00575588 * 0xC0 + 0x6A3AE8)) & 1) != 0)) {
-        func_00261470((unsigned char *)PS2_PTR(*(int *)PS2_PTR((g_70000150 * 4 + 0x732500)) + 0x1A220));
+        func_00261470((unsigned char *)PS2_PTR(*(int *)PS2_PTR((g_70000150 * 4 + 0x732500)) + 0x1A220), (unsigned char *)PS2_PTR(*(short *)g_00575588 * 0xC0 + 0x6A3A30));
     }
     if ((!bVar1) && ((*(u32 *)g_00669F60 & 0xC) == 0)) {
         func_00262AD0();
@@ -4364,7 +4362,7 @@ void func_003F0EC0(int param_1, int param_2, u8 *param_3)
     }
     if (*(int *)(iVar2 + 0x144) < iVar1) {
         func_003DC180(0xE, iVar4, auStack_20);
-        func_002D07E0(param_1, param_2, 0, auStack_20[0], (unsigned char *)PS2_PTR(0x4E), 1, 0, 0);
+        func_002D07E0(param_1, param_2, 0, auStack_20[0], (unsigned char *)PS2_PTR(0x4E), 1, 0, 0, (unsigned int *)(iVar2 + *(int *)(iVar2 + 0x144) * 0x24), 0);
     }
 }
 

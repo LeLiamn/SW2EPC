@@ -58,7 +58,6 @@ extern int g_0045D810;   /* (small data) */
 #define g_700001D4 (*(int *)PS2_PTR(0x700001D4))   /* (scratchpad) */
 #define g_700001E0 (*(int *)PS2_PTR(0x700001E0))   /* (scratchpad) */
 
-int func_001EC5C0();
 int func_0022A000();
 int func_0022A010();
 int func_0022A1F0();
@@ -101,7 +100,7 @@ void func_001EC790(void)
         if (bVar2) {
             if ((uVar1 & 0x10C1B0) == 0) {
                 if ((uVar1 & 0x20000) == 0) {
-                    func_001EC5C0(iVar5);
+                    func_001EC5C0((unsigned char *)PS2_PTR(iVar5));
                 }
                 else {
                     func_001EC620(iVar5);

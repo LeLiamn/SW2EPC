@@ -52,7 +52,6 @@ extern u8 g_007BBC80[0x18];
 extern u8 g_007BBE80[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_002D07E0();
 u8 * func_00244BE0(int param_1);
 u8 * func_0029B100(int param_1);
 
@@ -476,7 +475,6 @@ void func_0017AA80(u8 *param_1, int param_2);
 void func_0017CCE0(int *param_1);
 int func_0017E1A0(int *param_1, int param_2, float *param_3);
 void func_001806C0(u8 *param_1);
-void func_001809C0(u8 *param_1);
 void func_001882F0(u16 *param_1);
 void func_001887A0(u16 *param_1);
 void func_0018AF30(void);
@@ -491,7 +489,6 @@ void func_001C2540(float param_1, u8 *param_2, u8 *param_3, int param_4, float *
 void func_001C3800(u32 *param_1, int param_2);
 void func_001C3890(float *param_1, int param_2);
 void func_001C46F0(u8 *param_1, float *param_2);
-void func_001C4D10(int param_1, float *param_2);
 void func_001C5E20(u8 *param_1, u8 *param_2);
 void func_001C66C0(u8 *param_1);
 void func_001D1B50(u8 *param_1);
@@ -506,14 +503,12 @@ void func_001EC210(u8 *param_1);
 void func_001EC3C0(u8 *param_1);
 void func_001EC450(u8 *param_1);
 void func_001EC530(u8 *param_1);
-void func_001EC5C0(u8 *param_1);
 int func_001ED100(int param_1, int param_2, int param_3);
 int func_001ED580(int param_1);
 void func_001EDE10(u8 *param_1, int param_2);
 void func_001EDFB0(u8 *param_1, int param_2);
 int func_001EE150(int param_1);
 void func_001EE570(int param_1);
-void func_001EE9C0(u8 *param_1, int param_2);
 int func_001EF6B0(u8 *param_1, u8 *param_2, int param_3, int param_4);
 int func_001EF900(u8 *param_1, u8 *param_2);
 void func_00204920(void);
@@ -547,7 +542,6 @@ int func_0022CDA0(u8 *param_1, unsigned long long *param_2, int p2);
 void func_0022ECD0(int param_1);
 void func_0022F450(int param_1, int param_2);
 void func_0022F4B0(int param_1, int param_2);
-void func_0022F730(int param_1);
 int func_00237800(int param_1);
 int func_00238710(u8 *param_1);
 void func_00239E60(u8 *param_1);
@@ -656,8 +650,6 @@ void func_002C1DC0(void);
 int func_002C1EF0(int *param_1);
 void func_002C5C60(int p0, int p1, int p2, int p3, int p4, int p5, int p6, int p7);
 void func_002C98E0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9);
-int func_002CA730(int param_1, int param_2);
-int func_002CAA90(int param_1, int param_2);
 void func_002CB550(int p0, int p1, int p2, int p3, int p4, int p5, int p6, int p7);
 void func_002CC130(unsigned long long *param_1, int param_2, int param_3, int p3);
 void func_002CD5E0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8);
@@ -677,7 +669,6 @@ void func_002D5CB0(int p0, int p1, int p2, int p3, int p4, int p5, int p6, int p
 void func_002D5CE0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10);
 int func_002DC510(u8 *param_1, u32 *param_2);
 void func_002DC5C0(u8 *param_1);
-int func_002DCE20(float param_1, u8 *param_2);
 int func_002DF700(int param_1, int param_2);
 int func_002DF770(float param_1, u8 *param_2);
 void func_002E05C0(int param_1, int param_2, int param_3);
@@ -700,7 +691,6 @@ void func_002EFA70(u8 *param_1, u32 *param_2);
 void func_002F0490(int param_1);
 void func_00320120(void);
 int func_0036AA60(void);
-void func_0036E740(int param_1);
 void func_0036F9D0(int param_1, int param_2);
 void func_0036FAE0(int param_1, int param_2);
 void func_003764B0(void);
@@ -745,7 +735,6 @@ void func_003EBE60(void);
 void func_003ED480(void);
 void func_003EDD00(void);
 void func_003EE4E0(void);
-void func_003EEAE0(void);
 void func_003EF930(int param_1, int p1, int p2, int p3, int p4, int p5);
 void func_003F0CE0(int param_1, int param_2, u8 *param_3, int param_4, int param_5, int param_6, int param_7);
 
@@ -1084,8 +1073,8 @@ void func_001DE980(u8 *param_1)
     if (bVar3) {
       iVar10 = PS2_ADDR(func_001DBA70(uStack_2));
       piVar14[2] = iVar10;
-      *(u8 *)PS2_PTR(((int)piVar14 + 0xe)) = 1;
-      *(u8 *)PS2_PTR(((int)piVar14 + 0xf)) = 0;
+      *(u8 *)(((u8 *)piVar14 + 0xe)) = 1;
+      *(u8 *)(((u8 *)piVar14 + 0xf)) = 0;
       func_001E01D0(0,(short)piVar14[3]);
       func_001E01D0(0,*(u16 *)PS2_PTR((piVar14[2] + 0x14)));
       uVar7 = PS2_ADDR(func_0014F810(*(u32 *)PS2_PTR((*(int *)PS2_PTR((g_0045D3E0 * 0x38 + 0x730de0)) +
@@ -2347,9 +2336,9 @@ LAB_002ef44c:
     puVar7 = ((void *)((u8 *)zb_40 + 0));
     do {
       uVar2 = func_003A2450(param_4,iVar5);
-      *(u8 *)PS2_PTR(((int)puVar7 + 0xe)) = uVar2;
+      *(u8 *)(((u8 *)puVar7 + 0xe)) = uVar2;
       iVar5 = iVar5 + 1;
-      puVar7 = (u32 *)PS2_PTR(((int)puVar7 + 1));
+      puVar7 = (u32 *)(((u8 *)puVar7 + 1));
     } while (iVar5 < 5);
     func_002D07E0(param_3,param_1,0,(*(short *)((u8 *)zb_10 + 0)),(u8 *)PS2_PTR((*(u16 *)((u8 *)zb_10 + 2))),3,uVar11,0, (void *)((u8 *)zb_40), 0);
   }

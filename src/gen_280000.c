@@ -15,7 +15,6 @@ typedef unsigned int u32;
 
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_002C33C0();
 int func_00206080();
 
 #include "sw2e_draw.h"
@@ -1362,12 +1361,12 @@ int func_002C3260(int param_1, int param_2)
     if (bVar1) {
         g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
         if ((g_7000015C >> 0x10) % 100 < 0x32) {
-            func_002C33C0();
+            func_002C33C0( (u8 *)PS2_PTR(param_1), param_2);
         }
         uVar2 = 1;
     }
     else {
-        func_002C33C0();
+        func_002C33C0( (u8 *)PS2_PTR(param_1), param_2);
         uVar2 = 0;
     }
     return uVar2;
