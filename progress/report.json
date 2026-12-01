@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2183888
+    "non_matching": 2184032
   },
   "data": {
     "total": 2155890688,
@@ -285,14 +285,14 @@
         },
         {
           "name": "emp_ending.c",
-          "description": "Estimated range 0x3B4C30-0x3B9068; 73 function(s) decompiled",
+          "description": "Estimated range 0x3B4C30-0x3B9068; 74 function(s) decompiled",
           "code": {
-            "total": 17552,
+            "total": 17696,
             "matching": 2000,
-            "non_matching": 15552
+            "non_matching": 15696
           },
           "decompiled_functions": {
-            "count": 73,
+            "count": 74,
             "matching": 23
           }
         },

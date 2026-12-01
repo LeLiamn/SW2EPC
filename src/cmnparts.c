@@ -482,6 +482,13 @@ extern int g_0045D1C8;                   /* (small data) 1: textures at the seco
 void func_001AB4E0(u8 *img, u8 *pal, int x, int y, int z, int w, int h, int u, int v, int uw,
                    int vh, const u32 *rgba, int layer, int centred)
 {
+#ifdef SW2E_PC
+    /* a picture whose bank is not loaded (a part not decompiled yet left it out): not drawn */
+    if (img < sw2e_ram || img + 0x40 > sw2e_ram + PS2_RAM_SIZE || pal < sw2e_ram
+        || pal + 0x40 > sw2e_ram + PS2_RAM_SIZE || img[0] != 'T' || img[1] != 'I' || img[2] != 'M' || img[3] != '2'
+        || pal[0] != 'T' || pal[1] != 'I' || pal[2] != 'M' || pal[3] != '2')
+        return;
+#endif
     u8 *info = func_00106F10(img);
     u64 t = func_00104AC0(img, g_0045D1C8 == 1 ? 0x1320 : 0x1D00, layer);
     u8 *p;

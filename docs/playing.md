@@ -48,7 +48,8 @@ W A S D = left stick.
 
 - Works: the opening movies, the title, the main menu, Empire mode set-up, the strategy map and
   its menus, turns (Proceed), the battle phase menu (Invade, the fief, the line-up), the battle
-  preparation screen; the music.
+  preparation screen, the start of a battle (its game logic runs; nothing 3D is drawn); the music.
+- On the PC a picture whose bank is not loaded is not drawn (instead of crashing).
 - Not yet: the 3D (battlefields, characters, the Japan map's 3D parts), sound effects and voices,
   saving (the memory card reads as absent: play without saving), many functions that are skipped
   (`sw2e.missing=skip`): what they do is simply missing, and some may make the game crash or hang.

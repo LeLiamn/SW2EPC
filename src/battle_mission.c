@@ -443,7 +443,7 @@ int func_003F62D0(int group)
 int func_003F6310(int group)
 {
     if ((PS2_LOADP(u8 *, GROUP(group)))[0x79] == 1)
-        return (*(u32 *)(*func_0035DD10(0) + 0x80) & 0x80000) != 0;
+        return (*(u32 *)(PS2_LOADP(u8 *, func_0035DD10(0)) + 0x80) & 0x80000) != 0;
     return 0;
 }
 

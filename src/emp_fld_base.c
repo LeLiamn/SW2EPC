@@ -772,7 +772,7 @@ int func_0034BFE0(int a, int side, int k, u32 j)
     return func_0034BB50(a, (int (*)(u8 *, int, int))func_0034BEB0, side, k << 0x10 | j);
 }
 
-int func_00365350(int list, int (*score)(int, int), int a, int b);
+int func_00365350(void *list, int (*score)(int, int), int a, int b);
 u32 func_0034EEF0(u8 *b);
 u8 *func_0034EF60(u8 *b, u32 k);
 int func_0034EDB0(u8 *b);
@@ -921,7 +921,7 @@ int func_0034C690(int gi, int b)
 /* 0x0034C6F0, 0x68 bytes. The group of list `l` that most wants base `B`. */
 u8 *func_0034C6F0(int l, u8 *B)
 {
-    return g_006A1D58[func_00365350(l, func_0034C690, func_0034ED40(B), 0)];
+    return g_006A1D58[func_00365350((void *)PS2_PTR(l), func_0034C690, func_0034ED40(B), 0)];
 }
 
 /* 0x0034C760, 0x60 bytes. func_0034C470 by numbers. */
@@ -933,7 +933,7 @@ int func_0034C760(int gi, int hi)
 /* 0x0034C7C0, 0x74 bytes. The group of list `l` that most wants to go to group `h`. */
 u8 *func_0034C7C0(int l, u8 *h)
 {
-    return g_006A1D58[func_00365350(l, func_0034C760, GROUP_INDEX(h), 0)];
+    return g_006A1D58[func_00365350((void *)PS2_PTR(l), func_0034C760, GROUP_INDEX(h), 0)];
 }
 
 /* 0x0034C840, 0x58 bytes. func_0034C590 by numbers. */
@@ -945,7 +945,7 @@ int func_0034C840(int gi, int b)
 /* 0x0034C8A0, 0x68 bytes. The group of list `l` that most wants base `B` (func_0034C590). */
 u8 *func_0034C8A0(int l, u8 *B)
 {
-    return g_006A1D58[func_00365350(l, func_0034C840, func_0034ED40(B), 0)];
+    return g_006A1D58[func_00365350((void *)PS2_PTR(l), func_0034C840, func_0034ED40(B), 0)];
 }
 
 /* Side `side`'s distance value (0-100) from base `B` to its own main base. */
@@ -990,7 +990,7 @@ int func_0034CAB0(int b, int side)
 /* 0x0034CAE0, 0x30 bytes, matching. The base of list `l` side `side` most wants to take. */
 u8 *func_0034CAE0(int l, int side)
 {
-    return BASE(func_00365350(l, func_0034CAB0, side, 0));
+    return BASE(func_00365350((void *)PS2_PTR(l), func_0034CAB0, side, 0));
 }
 
 /* 0x0034CB10, 0x30 bytes, matching. func_0034C9E0 by number. */
@@ -1002,7 +1002,7 @@ int func_0034CB10(int b, int side)
 /* 0x0034CB40, 0x30 bytes, matching. The base of list `l` side `side` most wants to hold. */
 u8 *func_0034CB40(int l, int side)
 {
-    return BASE(func_00365350(l, func_0034CB10, side, 0));
+    return BASE(func_00365350((void *)PS2_PTR(l), func_0034CB10, side, 0));
 }
 
 /* 0x0034CB70, 0xCC bytes. Sends up to `n` groups of list `l` (those wanting it most) to take
@@ -4595,7 +4595,7 @@ void func_00354B20(void)
             u = func_0034AA50(i, 0);
             n = r->f;
             for (j = 0; j < n; j++, u += 0x88)
-                func_00354760(r, g[0], u, 1, (u8 *)g, 0, func_003489E0((u8 *)PS2_PTR(s), k));
+                func_00354760(r, PS2_LOADP(u8 *, (u8 *)(g) + (0) * 4), u, 1, (u8 *)g, 0, func_003489E0((u8 *)PS2_PTR(s), k));
         }
     }
 }

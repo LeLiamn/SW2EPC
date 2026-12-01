@@ -685,7 +685,7 @@ void func_0033A2B0(u8 **g)
     if (add == 0)
         return;
     for (k = 0; k < 0xD; k++) {
-        u8 *u = g[k];
+        u8 *u = PS2_LOADP(u8 *, (u8 *)(g) + (k) * 4);
 
         if (u == 0 || !ACTIVE(UNIT_FLAGS(u)))
             continue;
@@ -799,7 +799,7 @@ void func_0033ABC0(u8 **g)
     if (!ALIVE(UNIT_FLAGS(l)))
         return;
     for (k = 0; k < 0xD; k++) {
-        u8 *u = g[k];
+        u8 *u = PS2_LOADP(u8 *, (u8 *)(g) + (k) * 4);
 
         if (u != 0 && ACTIVE(UNIT_FLAGS(u)) && u != l && (UNIT_FLAGS(u) & 0x20000) == 0
             && func_003DCEE0(l, u) > 9 && (int)RANDOM() % 100 < 0x1E) {
@@ -842,7 +842,7 @@ void func_0033ADC0(u8 **g)
     if (t == 0)
         return;
     for (k = 0; k < 0xD; k++) {
-        u8 *u = g[k];
+        u8 *u = PS2_LOADP(u8 *, (u8 *)(g) + (k) * 4);
 
         if (u != 0 && ACTIVE(UNIT_FLAGS(u)) && u[0x7A] != 3) {
             *(short *)(u + 0x44) = *(short *)(t + 0x40);
@@ -1640,7 +1640,7 @@ int func_0033CED0(u8 **g)
         if ((GFLAGS(h) & 1) == 0 || !ALIVE(UNIT_FLAGS(LEADER(h))))
             continue;
         for (k = 0; k < 0xD; k++) {
-            u8 *u = h[k];
+            u8 *u = PS2_LOADP(u8 *, (u8 *)(h) + (k) * 4);
 
             if (u != 0 && ACTIVE(UNIT_FLAGS(u)) && func_0033CD20(g, u) != 0)
                 return 1;
@@ -1853,8 +1853,8 @@ void func_0033D920(u8 *u, int count, int fall)
             func_0033D750(g);
     } else {
         for (k = 0; k < 0xD; k++) {
-            if (g[k] == u) {
-                g[k] = 0;
+            if (PS2_LOADP(u8 *, (u8 *)(g) + (k) * 4) == u) {
+                PS2_STOREP(u8 *, (u8 *)(g) + (k) * 4, 0);
                 break;
             }
         }
@@ -1900,7 +1900,7 @@ void func_0033DDC0(u8 **g, u8 *pos)
     u32 k;
 
     for (k = 0; k < 0xD; k++) {
-        u8 *u = g[k];
+        u8 *u = PS2_LOADP(u8 *, (u8 *)(g) + (k) * 4);
 
         if (u != 0) {
             u8 c[2];
@@ -1946,7 +1946,7 @@ void func_0033DF10(u8 **g, u32 side)
         func_0035F280(side, s);
     }
     for (k = 0; k < 0xD; k++) {
-        u8 *u = g[k];
+        u8 *u = PS2_LOADP(u8 *, (u8 *)(g) + (k) * 4);
 
         if (u != 0 && (UNIT_FLAGS(u) & 1) != 0)
             *(int *)(u + 0x60) = 0;
@@ -3166,7 +3166,7 @@ int func_00341BD0(u8 **g)
     if ((func_00338410(k)[0x2B] & 8) != 0 || func_00341400(g) == 0)
         return 0;
     for (i = n = 0; i < 0xD; i++) {
-        if (g[i] != 0)
+        if (PS2_LOADP(u8 *, (u8 *)(g) + (i) * 4) != 0)
             n++;
     }
     if (n < 3)
@@ -5046,7 +5046,7 @@ void func_0033DAB0(u8 **g)
     *(int *)(l + 0x6C) = g_00669F9C;
     func_00118850((unsigned char *)(list), 0x34);
     for (k = 0; k < 0xD; k++) {
-        u8 *u = g[k];
+        u8 *u = PS2_LOADP(u8 *, (u8 *)(g) + (k) * 4);
 
         if (u != 0 && u != l && ACTIVE(UNIT_FLAGS(u)))
             list[n++] = u;
@@ -5069,7 +5069,7 @@ void func_00345D60(u8 **g)
         return;
     e = func_0035D5A0(LEADER(g)[0x79]);
     for (k = 0; k < 0xD; k++) {
-        u8 *u = g[k], *t;
+        u8 *u = PS2_LOADP(u8 *, (u8 *)(g) + (k) * 4), *t;
 
         if (u == 0 || !ACTIVE(UNIT_FLAGS(u)))
             continue;
