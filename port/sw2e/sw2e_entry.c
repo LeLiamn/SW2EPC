@@ -175,6 +175,41 @@ static void sw2e_shutdown(void)
 static const unsigned char *g_foreign[FOREIGN_MAX];
 static int g_foreign_count;
 
+/* (debugging) the first time a known corrupted word changes to its bad value, logs where */
+void sw2e_canary(int where)
+{
+    static int said_a, said_b;
+    int a = *(int *)(sw2e_ram + 0x45CFB4), b = *(int *)(sw2e_ram + 0x56CC90);
+
+    if ((a < 0 || a > 0xBA) && !said_a++)
+        sw2e_platform->log(1, "canary: 0x45CFB4 = 0x%08X, seen at %d (tick %llu)", a, where,
+                           (unsigned long long)sw2e_platform->frame_count());
+    if ((b > 0x10000 || b < -1) && !said_b++)
+        sw2e_platform->log(1, "canary: 0x56CC90 = 0x%08X, seen at %d (tick %llu)", b, where,
+                           (unsigned long long)sw2e_platform->frame_count());
+}
+
+/* (debugging) likely return addresses on the stack, for addr2line */
+void sw2e_log_stack(const char *what)
+{
+#if defined(_WIN32) && defined(_M_X64)
+    const unsigned long long *sp = (const unsigned long long *)__builtin_frame_address(0);
+    unsigned long long lo = (unsigned long long)GetModuleHandleA(NULL), hi = lo + 0x2000000ULL;
+    int k, n = 0;
+
+    fprintf(stderr, "[%s] stack:", what);
+    for (k = 0; k < 256 && n < 12; k++)
+        if (sp[k] > lo && sp[k] < hi) {
+            fprintf(stderr, " 0x%llx", sp[k] - lo + 0x140000000ULL);
+            n++;
+        }
+    fprintf(stderr, "\n");
+    fflush(stderr);
+#else
+    (void)what;
+#endif
+}
+
 void *sw2e_foreign_ptr(unsigned int a)
 {
     unsigned int i = (a - PS2_FOREIGN_BASE) >> 16;

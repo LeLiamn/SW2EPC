@@ -73,6 +73,21 @@ int func_001194A0(CdFile *file, const char *name, int a)
 int func_0011A3E8(unsigned int lsn, unsigned int sectors, void *buffer, void *mode)
 {
     (void)mode;
+    {
+        /* (debugging) a read over the executable's data (0x400000-0x470000): logged once with
+         * the stack, as it would overwrite the game's globals */
+        extern unsigned char *sw2e_ram;
+        void sw2e_log_stack(const char *what);
+        unsigned char *p = (unsigned char *)buffer;
+        static int said;
+
+        if (p >= sw2e_ram && p < sw2e_ram + 0x570000 && p + sectors * 2048 > sw2e_ram + 0x400000
+            && said++ < 3) {
+            P->log(1, "sceCdRead: %u sectors from %u into 0x%08X, over the executable's data",
+                   sectors, lsn, (unsigned int)(p - sw2e_ram));
+            sw2e_log_stack("sceCdRead");
+        }
+    }
     if (!P->disc_read_sectors(lsn, sectors, buffer)) {
         P->log(0, "sceCdRead: sectors %u-%u cannot be read", lsn, lsn + sectors - 1);
         return 0;
@@ -176,6 +191,20 @@ int func_0012D570(int fd, int offset, int whence)         /* lseek: 0 set, 1 cur
 int func_0012D7B0(int fd, void *buffer, int size)         /* read */
 {
     long long n;
+
+    {
+        /* (debugging) a read over the executable's data and BSS start (0x400000-0x570000) */
+        extern unsigned char *sw2e_ram;
+        void sw2e_log_stack(const char *what);
+        unsigned char *p = (unsigned char *)buffer;
+        static int said;
+
+        if (p >= sw2e_ram && p < sw2e_ram + 0x570000 && p + size > sw2e_ram + 0x400000 && said++ < 3) {
+            P->log(1, "read: %d bytes into 0x%08X, over the executable's data", size,
+                   (unsigned int)(p - sw2e_ram));
+            sw2e_log_stack("read");
+        }
+    }
 
     if (fd < 3 || fd >= MAX_FILES + 3 || !g_files[fd - 3].used || size < 0)
         return -1;

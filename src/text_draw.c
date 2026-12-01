@@ -61,6 +61,13 @@ typedef struct {
 
 #define FONT_CELLS(f) ((u16 *)PS2_PTR((f)->cells))
 #define FONT_WIDTHS(f) ((u8 *)PS2_PTR((f)->widths))
+/* A cell from func_00145FB0 may carry bit 31 (a table entry): on the PS2 the address it gives
+ * falls in kseg0, a mirror of the same RAM; on the PC it is masked off. */
+#ifdef SW2E_PC
+#define CELL(c) ((c) & 0x7FFFFFFF)
+#else
+#define CELL(c) (c)
+#endif
 
 /* A character to draw. */
 typedef struct {
@@ -449,10 +456,10 @@ void func_00146270(const u8 *text, int x, int y, int layer, int kind)
                     start = g.x;
                     if (UBIT(g_0056CCA0.flags, 0) == 0) {
                         if UBIT(g_0056CCA0.flags, 1)
-                            g.x += (0xC - FONT_WIDTHS(g.font)[g.code]) / 2;
+                            g.x += (0xC - FONT_WIDTHS(g.font)[CELL(g.code)]) / 2;
                     } else {
                         g.x += ((int)(cw & 0xFFFF)
-                                - (int)((float)(g.font->draw_w * FONT_WIDTHS(g.font)[g.code]
+                                - (int)((float)(g.font->draw_w * FONT_WIDTHS(g.font)[CELL(g.code)]
                                                 / g.font->cell_w) * sx / 20.0f)) / 2;
                     }
                 }
@@ -467,7 +474,7 @@ void func_00146270(const u8 *text, int x, int y, int layer, int kind)
                     if UBIT(g_0056CCA0.flags, 1)
                         g.x = start + 0xC;
                     else
-                        g.x += (int)((float)(g.font->draw_w * FONT_WIDTHS(g.font)[g.code]
+                        g.x += (int)((float)(g.font->draw_w * FONT_WIDTHS(g.font)[CELL(g.code)]
                                              / g.font->cell_w) * sx / 20.0f);
                 } else {
                     g.x = start + g.w;
@@ -535,7 +542,7 @@ static inline int char_width(u8 c, float sx)
         return (int)((float)g_004053C0.draw_w * sx / 20.0f);
     if UBIT(g_0056CCA0.flags, 1)
         return 0xC;
-    return (int)((float)(g_004053C0.draw_w * FONT_WIDTHS(&g_004053C0)[func_00145FB0(&g_004053C0, c)]
+    return (int)((float)(g_004053C0.draw_w * FONT_WIDTHS(&g_004053C0)[CELL(func_00145FB0(&g_004053C0, c))]
                          / g_004053C0.cell_w) * sx / 20.0f);
 }
 
