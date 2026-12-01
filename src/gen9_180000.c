@@ -37,7 +37,6 @@ extern int g_0045D810;   /* (small data) */
 #define g_700001DC (*(int *)PS2_PTR(0x700001DC))   /* (scratchpad) */
 #define g_70000D60 (*(int *)PS2_PTR(0x70000D60))   /* (scratchpad) */
 
-int func_00238AE0();
 
 /* 0x001C6960, 0x158 bytes, matching. */
 void func_001C6960(void)

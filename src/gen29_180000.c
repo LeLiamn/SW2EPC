@@ -293,7 +293,6 @@ int func_0022CD40();
 int func_0022CD70();
 int func_0022CDA0();
 int func_0022CE30();
-int func_00238AE0();
 int func_00245ED0();
 float func_00246E70(int, u8 *);
 int func_002470E0();

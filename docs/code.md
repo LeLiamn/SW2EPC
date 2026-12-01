@@ -1482,3 +1482,15 @@ Not referenced by code: `CSecretsScene.c`, `Gsaveload.c`.
 
 - The strings next to the LINKDATA paths include `cdrom0:LINKDATA.DNS;1`: a fourth container that is
   not on the disc (a leftover?), and `file.c`, the source file of the file-loading code.
+
+## VU0 macro code in decompiled functions (src/sw2e_vu0.h, src/vu0_state.c)
+
+Functions that use VU0 macro instructions (COP2 inside EE code) keep those instructions as C on
+an explicit VU0 state: `VF(n)` the 32 float registers (vf0 = 0,0,0,1; vf31 = 1,1,1,1 as set up by
+0x00117FA0), `VACC` the accumulator, `VQ` / `VI`, `VIR(n)` the integer registers. Each statement
+mirrors one instruction, with its destination mask (only the written components change);
+`VU_LQ` / `VU_SQ` are lqc2 / sqc2, `sw2e_vu0_qmtc2_f/u` qmtc2, `sw2e_vcallms` the micro subroutines
+whose results are known (0x00 sin, 0x10 cos, 0x20 sin + cos, 0x30 angle). The state persists
+between functions as on the PS2 (some functions read registers loaded by others). Ghidra's own
+VU0 intrinsics drop the masks and broadcast fields, so the statements come from tools/vu0_c.py
+(exact per component), paired in order with Ghidra's calls.

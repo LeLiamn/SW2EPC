@@ -786,7 +786,6 @@ int func_0022A0E0();
 int func_0022A1F0();
 int func_0022C370(int, int, float *, int);
 int func_00237740();
-int func_00238AE0();
 int func_002392D0();
 int func_00247060();
 int func_00247B90(float, int, u8 *, int);
@@ -800,7 +799,6 @@ int func_00254080();
 int func_00254330();
 int func_00254470();
 int func_00254880();
-int func_00271CF0();
 int func_0027E220();
 int func_00286230();
 int func_002863C0();
@@ -2109,7 +2107,7 @@ void func_00239520(int param_1)
           g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
           if ((g_7000015C >> 0x10) % 100 < (u32)pbVar1[3]) {
             g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-            func_00238AE0(param_1,(g_7000015C >> 0x10) % 0x3c + 0x3c);
+            func_00238AE0((unsigned char *)PS2_PTR(param_1),(g_7000015C >> 0x10) % 0x3c + 0x3c);
           }
           else {
             func_00206080((u8 *)PS2_PTR(param_1));

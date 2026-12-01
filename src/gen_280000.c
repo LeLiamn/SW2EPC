@@ -99,7 +99,6 @@ int func_00136DE8();
 int func_00204B60();
 int func_0020E740();
 int func_0021A630();
-int func_00238AE0();
 int func_002456C0();
 int func_002872B0();
 int func_0028C310();
@@ -2517,7 +2516,7 @@ void func_002E15A0(int param_1)
         else {
             g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
             if ((g_7000015C >> 0x10) % 100 < (u32)pbVar1[3]) {
-                func_00238AE0(param_1, 0x3C);
+                func_00238AE0((unsigned char *)PS2_PTR(param_1), 0x3C);
             }
             else {
                 func_00206080(param_1);

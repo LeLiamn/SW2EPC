@@ -436,7 +436,6 @@ int func_00254080();
 int func_00254330();
 int func_00254470();
 int func_00254880();
-int func_00271CF0();
 int func_0027E220();
 int func_00286230();
 int func_002863C0();
