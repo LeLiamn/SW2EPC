@@ -440,9 +440,172 @@ static unsigned int chan_addr(const unsigned char *ch)
 static u64 g_vu1_calls, g_vu1_unpacks, g_vu1_mpg;
 static int g_vif_cl = 1, g_vif_wl = 1;
 
+/* (debugging, --opt sw2e.dbg_gif_frame=F) the VU1's output in frame F: vertices per texture
+ * base (TEX0 TBP) with their screen box, logged at the end */
+static struct { unsigned tbp; u64 n; int x0, y0, x1, y1; unsigned z0, z1, ctx, a0, a1, rgb1, prim; } g_gifdbg[64];
+static unsigned g_dbg_rgba, g_dbg_prim;
+static int g_gifdbg_n;
+
+static void gif_dbg(const u64 *q, size_t count)
+{
+    static double frame = -2;
+    static unsigned tbp;
+    size_t k = 0;
+
+    if (frame == -2)
+        frame = P->option_number("sw2e.dbg_gif_frame", -1);
+    if (frame < 0 || (double)P->frame_count() < frame || (double)P->frame_count() > frame + 2)
+        return;
+    while (k < count) {
+        u64 tag = q[k * 2], regs = q[k * 2 + 1];
+        unsigned nloop = (unsigned)(tag & 0x7FFF), flg = (unsigned)(tag >> 58) & 3, nreg = (unsigned)(tag >> 60) & 15;
+        unsigned i, r;
+
+        if (nreg == 0)
+            nreg = 16;
+        k++;
+        if (flg != 0) {
+            k += flg == 2 ? nloop : (nloop * nreg + 1) / 2;
+            continue;
+        }
+        if (tag & (1ull << 46)) {                      /* PRE: PRIM in the tag */
+        }
+        for (i = 0; i < nloop && k < count; i++)
+            for (r = 0; r < nreg && k < count; r++, k++) {
+                unsigned reg = (unsigned)(regs >> (r * 4)) & 15;
+                u64 lo = q[k * 2], hi = q[k * 2 + 1];
+
+                if (reg == 0x1)
+                    g_dbg_rgba = (unsigned)(lo & 0xFF) | (unsigned)((lo >> 32) & 0xFF) << 8
+                                 | (unsigned)(hi & 0xFF) << 16 | (unsigned)((hi >> 32) & 0xFF) << 24;
+                if (reg == 0x0)
+                    g_dbg_prim = (unsigned)lo & 0x7FF;
+                if (reg == 0xE && (hi & 0xFF) == 0x06)
+                    tbp = (unsigned)(lo & 0x3FFF);
+                if (reg == 0x6)
+                    tbp = (unsigned)(lo & 0x3FFF);
+                if (reg == 0x5 || reg == 0x4) {
+                    int x = (int)(lo & 0xFFFF) >> 4, y = (int)((lo >> 32) & 0xFFFF) >> 4, j;
+
+                    for (j = 0; j < g_gifdbg_n && g_gifdbg[j].tbp != tbp; j++)
+                        ;
+                    if (j == g_gifdbg_n) {
+                        if (j == 64)
+                            continue;
+                        g_gifdbg_n++;
+                        g_gifdbg[j].tbp = tbp;
+                        g_gifdbg[j].x0 = g_gifdbg[j].y0 = 1 << 30;
+                        g_gifdbg[j].x1 = g_gifdbg[j].y1 = -(1 << 30);
+                    }
+                    g_gifdbg[j].n++;
+                    if (g_gifdbg[j].n == 1) {
+                        g_gifdbg[j].z0 = 0xFFFFFFFFu;
+                        g_gifdbg[j].z1 = 0;
+                        g_gifdbg[j].a0 = 255;
+                        g_gifdbg[j].a1 = 0;
+                    }
+                    if ((g_dbg_rgba >> 24) < g_gifdbg[j].a0) g_gifdbg[j].a0 = g_dbg_rgba >> 24;
+                    if ((g_dbg_rgba >> 24) > g_gifdbg[j].a1) g_gifdbg[j].a1 = g_dbg_rgba >> 24;
+                    g_gifdbg[j].rgb1 = g_dbg_rgba;
+                    g_gifdbg[j].prim = (tag >> 46) & 1 ? (unsigned)(tag >> 47) & 0x7FF : g_dbg_prim;
+                    if ((unsigned)hi < g_gifdbg[j].z0) g_gifdbg[j].z0 = (unsigned)hi;
+                    if ((unsigned)hi > g_gifdbg[j].z1) g_gifdbg[j].z1 = (unsigned)hi;
+                    g_gifdbg[j].ctx |= (tag >> 47) & 1 ? 1u << ((tag >> 56) & 1) : 0;
+                    if (x < g_gifdbg[j].x0) g_gifdbg[j].x0 = x;
+                    if (y < g_gifdbg[j].y0) g_gifdbg[j].y0 = y;
+                    if (x > g_gifdbg[j].x1) g_gifdbg[j].x1 = x;
+                    if (y > g_gifdbg[j].y1) g_gifdbg[j].y1 = y;
+                }
+            }
+    }
+}
+
+/* (debugging, --opt sw2e.dbg_zdiv=N) divides the Z of the VU1's PACKED XYZ2 / XYZF2 by N */
+static void gif_zdiv(u64 *q, size_t count, unsigned div)
+{
+    size_t k = 0;
+
+    while (k < count) {
+        u64 tag = q[k * 2], regs = q[k * 2 + 1];
+        unsigned nloop = (unsigned)(tag & 0x7FFF), flg = (unsigned)(tag >> 58) & 3, nreg = (unsigned)(tag >> 60) & 15;
+        unsigned i, r;
+
+        if (nreg == 0)
+            nreg = 16;
+        k++;
+        if (flg != 0) {
+            k += flg == 2 ? nloop : (nloop * nreg + 1) / 2;
+            continue;
+        }
+        for (i = 0; i < nloop && k < count; i++)
+            for (r = 0; r < nreg && k < count; r++, k++) {
+                unsigned reg = (unsigned)(regs >> (r * 4)) & 15;
+
+                if (reg == 0x5)
+                    q[k * 2 + 1] = (q[k * 2 + 1] & ~0xFFFFFFFFull) | ((u64)(unsigned)q[k * 2 + 1] / div);
+            }
+    }
+}
+
+/* (debugging, --opt "sw2e.dbg_droptbp=0x1AC8 0x1920") drops the VU1's packets that set one of
+ * these texture bases (TEX0 by A+D in the packet) */
+static int gif_drop(const u64 *q, size_t count)
+{
+    static unsigned list[16];
+    static int n = -1;
+    size_t k;
+
+    if (n < 0) {
+        const char *s = P->option_string("sw2e.dbg_droptbp", "");
+        char *e;
+
+        n = 0;
+        while (*s && n < 16) {
+            unsigned v = (unsigned)strtoul(s, &e, 0);
+
+            if (e == s)
+                break;
+            list[n++] = v;
+            s = e;
+            while (*s == ' ' || *s == ',')
+                s++;
+        }
+    }
+    if (n == 0)
+        return 0;
+    for (k = 0; k + 1 < count * 2; k += 2) {
+        if ((q[k + 1] & 0xFF) == 0x06) {
+            int i;
+
+            for (i = 0; i < n; i++)
+                if ((unsigned)(q[k] & 0x3FFF) == list[i])
+                    return 1;
+        }
+    }
+    return 0;
+}
+
 static void vu1_gif(void *user, const void *qwords, size_t count)
 {
+    static double div = -1;
+
     (void)user;
+    if (gif_drop((const u64 *)qwords, count))
+        return;
+    if (div < 0)
+        div = P->option_number("sw2e.dbg_zdiv", 0);
+    gif_dbg((const u64 *)qwords, count);
+    if (div > 1) {
+        u64 *copy = malloc(count * 16);
+
+        if (copy) {
+            memcpy(copy, qwords, count * 16);
+            gif_zdiv(copy, count, (unsigned)div);
+            gs_send(copy, count);
+            free(copy);
+            return;
+        }
+    }
     gs_send(qwords, count);
 }
 
@@ -470,7 +633,13 @@ static upp_vu1 *vu1(void)
 
     if (!made) {
         static const upp_vu1_sink sink = { vu1_gif, vu1_log, 0 };
+        int from = (int)P->option_number("sw2e.vu1_from_scene", -1);
+        double after = P->option_number("sw2e.vu1_from_frame", 0);
 
+        /* --opt sw2e.vu1_from_scene=N / sw2e.vu1_from_frame=F: the VU1 starts with scene N after
+         * frame F (a faster way to a battle in scripted runs) */
+        if ((from >= 0 && *(int *)(sw2e_ram + 0x45D898) != from) || (double)P->frame_count() < after)
+            return 0;
         made = 1;
         if (P->option_bool("sw2e.vu1", 0)) {
             v = upp_vu1_create(&sink);
@@ -484,11 +653,61 @@ static upp_vu1 *vu1(void)
     return v;
 }
 
+/* (debugging, --opt sw2e.trace_vif=true) how often each microprogram is started (MSCAL address) */
+static u64 g_mscal[0x800];
+
+static void vif_count(const unsigned int *w, size_t n)
+{
+    size_t i = 0;
+    static int cl = 1, wl = 1;
+
+    while (i < n) {
+        unsigned int code = w[i++], cmd = (code >> 24) & 0x7F, imm = code & 0xFFFF, num = (code >> 16) & 0xFF;
+
+        if (cmd == 0x50 || cmd == 0x51) {
+            size_t q = imm ? imm : 0x10000;
+
+            i = (i + 3) & ~(size_t)3;
+            i += q * 4;
+        } else if (cmd == 0x4A) {
+            size_t k = num ? num : 256;
+
+            i = (i + 1) & ~(size_t)1;
+            i += k * 2;
+        } else if (cmd >= 0x60) {
+            int vn = (cmd >> 2) & 3, vl = cmd & 3;
+            size_t k = num ? num : 256, elems, bits;
+
+            if (wl <= cl)
+                elems = k;
+            else
+                elems = cl * (k / wl) + (k % wl < (size_t)cl ? k % wl : (size_t)cl);
+            bits = elems * (size_t)(32 >> vl) * (size_t)(vn + 1);
+            i += (bits + 31) / 32;
+        } else if (cmd == 0x01) {
+            cl = imm & 0xFF;
+            wl = (imm >> 8) & 0xFF;
+        } else if (cmd == 0x20) {
+            i += 1;
+        } else if (cmd == 0x30 || cmd == 0x31) {
+            i += 4;
+        } else if (cmd == 0x14 || cmd == 0x15) {
+            g_mscal[imm & 0x7FF]++;
+        }
+    }
+}
+
 static void vif_stream(const unsigned int *w, size_t n)
 {
     size_t i = 0;
 
     if (vu1()) {
+        static int trace = -1;
+
+        if (trace < 0)
+            trace = P->option_bool("sw2e.trace_vif", 0);
+        if (trace)
+            vif_count(w, n);
         upp_vif1_write(vu1(), w, n);
         return;
     }
@@ -641,8 +860,26 @@ int func_0011B690(unsigned char *channel) { (void)channel; return 0; }
 /* how much went to the GS so far (for the logs) */
 void sw2e_gs_stats(void)
 {
+    int k;
+
     P->log(2, "GS: %llu sends, %llu quadwords; VU1 (not run yet): %llu calls, %llu unpacks, %llu microcode uploads",
            g_gs_sends, g_gs_qwords, g_vu1_calls, g_vu1_unpacks, g_vu1_mpg);
+    if (vu1()) {
+        upp_vu1_stats s;
+
+        upp_vu1_get_stats(vu1(), &s);
+        P->log(2, "VU1: %llu programs (%llu compiled), %llu kicks, %llu unpacks, %llu uploads, %llu unknown",
+               (unsigned long long)s.programs, (unsigned long long)s.compiled, (unsigned long long)s.kicks,
+               (unsigned long long)s.unpacks, (unsigned long long)s.uploads, (unsigned long long)s.unknown);
+    }
+    for (k = 0; k < g_gifdbg_n; k++)
+        P->log(2, "VU1 out: TBP 0x%04X: %llu vertices, x %d..%d, y %d..%d, z %u..%u, alpha %u..%u, last RGBA %08X, PRIM %03X",
+               g_gifdbg[k].tbp, (unsigned long long)g_gifdbg[k].n, g_gifdbg[k].x0, g_gifdbg[k].x1, g_gifdbg[k].y0,
+               g_gifdbg[k].y1, g_gifdbg[k].z0, g_gifdbg[k].z1, g_gifdbg[k].a0, g_gifdbg[k].a1, g_gifdbg[k].rgb1,
+               g_gifdbg[k].prim);
+    for (k = 0; k < 0x800; k++)
+        if (g_mscal[k])
+            P->log(2, "VU1: MSCAL 0x%03X x %llu", k, (unsigned long long)g_mscal[k]);
 }
 
 /* save states (save_state.c): the VU1's data and microcode memory (when sw2e.vu1 is on; the game

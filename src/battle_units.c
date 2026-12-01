@@ -1519,7 +1519,15 @@ void func_00179700(int player)
         ((u32 *)g_00574DA0)[k] = 0;
     func_0014FCB0(cam);
     func_0014FE00();
+#ifdef SW2E_PC
+    {
+        int sw2e_dbg_opt(const char *name);
+
+        func_001500E0(sw2e_dbg_opt("sw2e.dbg_noalpha") ? 0 : 100);
+    }
+#else
     func_001500E0(100);
+#endif
     for (k = 0; k < n; k++) {
         Unit *u = g_00574DE0[list[k * 4 + 1]];
 
@@ -2082,4 +2090,535 @@ void func_00175A60(u32 give)
     }
     for (j = 0; j < (int)g_0045D2AC; j++)
         U8(g_00574DE0[all[j].unit], 0x1BD) = (u8)j;
+}
+
+/* ---- the players' input (0x00177530) ---- */
+
+float vu0_atan2(float y, float x);               /* VU0 micro subroutine 0x30 */
+void vu0_rot_y(float m[4][4], float yaw);        /* VU0 micro subroutine 0x70 */
+int func_0035F060(int p);
+u32 func_00104130(int port);
+void func_00150290(u8 *u, const float *dir, u32 flags);
+
+#define PAD(port) ((u8 *)PS2_PTR(0x00500700 + (port) * 0x88))
+#define PAD_READY(port) ((PAD(port)[0x64] & 1) != 0 && (PAD(port)[0x65] & 1) == 1)
+
+/* 0x00177530, 0x998 bytes. Player p's input this frame (pad port at settings +0xCA + p * 0x48):
+ * the direction (the left stick, or the D-pad when the settings say so) turned from the camera's
+ * view to the field, the buttons through the player's button map (settings +0x2C, functions
+ * 0-9: the new presses in bits 0-9, the held ones in bits 15-24), given to the unit
+ * (func_00150290); the D-pad also in +0x13C (0x800 up, 0x1000 down, 0x2000 right, 0x4000
+ * left); the bodyguards in follow mode copy the player's direction and buttons, the others stop. */
+void func_00177530(int p)
+{
+    int port = *(u8 *)PS2_PTR(0x00669E2A + p * 0x48);
+    u8 *cam = (u8 *)PS2_PTR(g_0045D2C0);
+    Unit *u = g_00574DE0[p];
+    float v[4] = { 0.0f, 0.0f, 0.0f, 0.0f }, m[4][4], d[4], a;
+    u32 now, held, bits = 0, pad;
+    int i, j;
+
+    if (func_0035F060(p) == 0) {
+        if (func_00104130(port) & 0x8000)
+            v[0] = 127.0f;
+        else if (func_00104130(port) & 0x2000)
+            v[0] = -128.0f;
+        if (func_00104130(port) & 0x1000)
+            v[2] = 127.0f;
+        else if (func_00104130(port) & 0x4000)
+            v[2] = -128.0f;
+        v[2] = v[2] * -1.0f;
+    } else {
+        u8 x = PAD_READY(port) ? PAD(port)[0x0A] : 0x80;
+        u8 y = PAD_READY(port) ? PAD(port)[0x0B] : 0x80;
+
+        if (x != 0x80)
+            v[0] = 128.0f - (float)x;
+        if (y != 0x80)
+            v[2] = 128.0f - (float)y;
+        v[2] = v[2] * -1.0f;
+    }
+    for (i = 0; i < 4; i++)
+        d[i] = (F32(cam, 0x1D0 + i * 4) - F32(cam, 0x1C0 + i * 4)) * -1.0f;
+    a = vu0_atan2(d[0], d[2]);
+    for (i = 0; i < 4; i++)
+        for (j = 0; j < 4; j++)
+            m[i][j] = i == j ? 1.0f : 0.0f;
+    vu0_rot_y(m, a);
+    for (j = 0; j < 4; j++)
+        d[j] = m[0][j] * v[0] + m[1][j] * v[1] + m[2][j] * v[2] + m[3][j] * v[3];
+
+    now = PAD_READY(port) ? *(u16 *)(PAD(port) + 0x4C) : 0;
+    held = PAD_READY(port) ? *(u16 *)(PAD(port) + 0x48) : 0;
+    for (i = 0; i < 0x10; i++) {
+        u8 f = *(u8 *)PS2_PTR(0x00669D8C + p * 0x12 + i);
+
+        if (f < 10) {
+            if (now & 1u << i)
+                bits |= 1u << f;
+            if (held & 1u << i)
+                bits |= 1u << (f + 0xF);
+        }
+    }
+    func_00150290(u, d, bits);
+    pad = PAD_READY(port) ? *(u16 *)(PAD(port) + 0x4C) : 0;
+    if (pad & 0x1000)
+        U32(u, 0x13C) |= 0x800;
+    if (pad & 0x4000)
+        U32(u, 0x13C) |= 0x1000;
+    if (pad & 0x2000)
+        U32(u, 0x13C) |= 0x2000;
+    if (pad & 0x8000)
+        U32(u, 0x13C) |= 0x4000;
+    for (i = 0; i < 3; i++) {
+        Unit *g = g_00574DE0[0x89 + p * 3 + i];
+
+        if (!BIT(g, 0x198, 1))
+            continue;
+        if (U8(g, 0x15A) == 1) {
+            for (j = 0; j < 4; j++)
+                U32(g, 0x1D0 + j * 4) = U32(u, 0x1D0 + j * 4);
+            U32(g, 0x13C) = U32(u, 0x13C);
+        } else {
+            U32(g, 0x13C) = 0;
+            for (j = 0; j < 4; j++)
+                U32(g, 0x1D0 + j * 4) = *(u32 *)PS2_PTR(0x700000C0 + j * 4);
+        }
+    }
+}
+
+/* ---- weapon hits between units (0x00173A70) ---- */
+
+int func_00152840(void *a, void *b, unsigned char *atk);
+void func_00151A90(void *u, int a);
+void func_00152EE0(void *a, void *b);
+int func_0016B9B0(void *v, void *u, unsigned char *atk, unsigned char k);
+int func_0016B630(unsigned char *slot, void *v, float *at);
+int func_0016AA60(void *v, void *u, unsigned char *atk, void *at, short *out, unsigned char k);
+void func_0016A8A0(void *u, void *v, unsigned char *atk, int r, void *at);
+void func_0029F790(unsigned char *v, unsigned char *u, unsigned char *atk, int k);
+void func_0015FBD0(void *u, void *v);
+int func_0016B720(float r, void *v, float *sphere, float *at);
+void func_001F34F0(u8 *obj, Unit *u, u8 *atk);
+int func_001F3360(void *probe, u8 *atk);
+
+/* The hit itself: the victim v (its rider when it is a horse) is struck by u's attack. */
+static void weapon_hit(Unit *u, Unit *v, u8 *atk, float *at)
+{
+    short out[2];
+    int r;
+
+    if (S32(v, 0x118) == 0x3C)
+        v = PTR(v, 0x28C);
+    if (v == 0)
+        return;
+    r = func_0016AA60(v, u, atk, at, out, 0xFF);
+    func_0016A8A0(u, v, atk, r, at);
+    func_0029F790(v, u, atk, -1);
+    if (U8(u, 0x14E) < 2)
+        func_0015FBD0(u, v);
+}
+
+/* 0x00173A70, 0x5A4 bytes. The units' attacks this frame: for each unit with a model and an
+ * attack under way (its action's +0x14), the enemies around it (the unit grid, 500 beyond its
+ * size): two units both clashing (flag 1 of +0x19C) clash (func_00152840: both pushed back,
+ * func_00152EE0); else, unless the victim guards it (func_0016B9B0), the first of the two weapon
+ * slots (+0x290, 0x70 each, flag 1 of +0x4C) or the ten hit spheres (+0x450, 0x30 each, radius
+ * +0x20 doubled for large attacks) that touches strikes. Then the players' weapons and spheres
+ * against the stage's objects (func_001F34F0 / func_001F3360). */
+void func_00173A70(void)
+{
+    int k, i;
+    Unit *u;
+
+    for (k = 0, u = g_00574DE0[0]; k < 0x8F; k++, u += 0x630) {
+        UnitList list;
+        float box[4], e, size;
+        u8 *atk;
+        u32 j;
+
+        if (!BIT(u, 0x198, 1) || S32(u, 0x11C) == 0 || (atk = PTR(PTR(u, 0x210), 0x14)) == 0)
+            continue;
+        size = (U32(atk, 0x28) & 0x1000) != 0 ? 2.0f : 1.0f;
+        e = F32(PTR(u, 0x114), 0x88) + 500.0f;
+        list.count = 0;
+        box[0] = F32(u, 0x40) - e;
+        box[1] = F32(u, 0x40) + e;
+        box[2] = F32(u, 0x48) - e;
+        box[3] = F32(u, 0x48) + e;
+        func_0017E560(g_005B2BB0, &list, box);
+        for (j = 0; j < list.count; j++) {
+            Unit *v = list.found[j];
+            int done = 0;
+            float at[4];
+            u8 *s;
+
+            if (!BIT(v, 0x198, 1) || v == u || U8(v, 0x154) == U8(u, 0x154))
+                continue;
+            if (BIT(u, 0x19C, 1) && BIT(v, 0x19C, 1)) {
+                if (func_00152840(v, u, atk) == 1) {
+                    func_00151A90(v, 1);
+                    func_00151A90(u, 1);
+                    U8(v, 0x19C) = U8(v, 0x19C) & 0xFD;
+                    U8(u, 0x19C) = U8(u, 0x19C) & 0xFD;
+                    func_00152EE0(v, u);
+                }
+                continue;
+            }
+            if (func_0016B9B0(v, u, atk, 0xFF) != 0)
+                continue;
+            for (i = 0, s = u; i < 2; i++, s += 0x70) {
+                if (!done && BIT(s, 0x2DC, 1) && func_0016B630(s + 0x290, v, at) != 0) {
+                    weapon_hit(u, v, atk, at);
+                    done = 1;
+                }
+            }
+            if (!BIT(v, 0x198, 1))
+                continue;
+            for (i = 0, s = u + 0x450; i < 10; i++, s += 0x30) {
+                if (!done && BIT(s, 0x24, 0)
+                    && func_0016B720(F32(s, 0x20) * size, v, (float *)s, at) != 0) {
+                    Unit *by = u;
+
+                    if (S32(u, 0x118) == 0x3C && PTR(u, 0x28C) != 0)
+                        by = PTR(u, 0x28C);
+                    weapon_hit(by, v, atk, at);
+                    break;
+                }
+            }
+        }
+    }
+
+    /* the players against the stage's objects */
+    for (k = 0, u = g_00574DE0[0]; k < 2; k++, u += 0x630) {
+        u8 *atk, *s;
+
+        if (!BIT(u, 0x198, 1) || S32(u, 0x11C) == 0 || (atk = PTR(PTR(u, 0x210), 0x14)) == 0)
+            continue;
+        for (i = 0, s = u; i < 2; i++, s += 0x70) {
+            u8 *slot = s + 0x290;
+            int n;
+
+            if (!BIT(s, 0x2DC, 1))
+                continue;
+            for (n = 0; n < 2; n++) {
+                u8 *o = PTR(slot, 0x50 + n * 4);
+
+                if (o != 0 && BIT(o, 0x60, 1))
+                    func_001F34F0(o, u, atk);
+            }
+            for (n = 0; n < 2; n++) {
+                u8 *o = PTR(slot, 0x58 + n * 4);
+
+                if (o != 0 && BIT(o, 0x60, 1))
+                    func_001F34F0(o, u, atk);
+            }
+        }
+        for (i = 0, s = u + 0x450; i < 10; i++, s += 0x30) {
+            if (BIT(s, 0x24, 0)) {
+                u32 probe[5];
+
+                probe[0] = PS2_ADDR(s + 0x10);
+                probe[1] = PS2_ADDR(s);
+                probe[2] = PS2_ADDR(u);
+                probe[3] = U32(s, 0x20);
+                probe[4] = 0;
+                func_001F3360(probe, atk);
+            }
+        }
+    }
+}
+
+/* ---- the officers' records each frame (0x001806C0, 0x001809C0) ---- */
+
+int func_0018C160(unsigned char *cell);
+void func_001F1910(unsigned char *r);
+void func_001F1A30(unsigned char *r);
+void func_001EE570(int r);
+float func_0018C3F0(float *a, float *b);
+void func_00180880(unsigned char *r);
+unsigned char *func_0035DCD0(int p);
+#define DIR_ANGLES ((float *)PS2_PTR(0x00424EC0))      /* the eight directions' angles */
+
+static float wrap_pi(float a)
+{
+    if (3.1415927f < a)
+        return a - 6.2831855f;
+    if (a <= -3.1415927f)
+        return a + 6.2831855f;
+    return a;
+}
+
+/* 0x001809C0, 0x224 bytes. An officer record's place on the map (records of 0x88 bytes at
+ * 0x693970), unless flag 0x10000000 of the settings: from its unit when it is on the field
+ * (flag 0x20000 of +0x80, func_00180880), else when it moved (flag 0x40 of +0x84, not 0x80);
+ * on a cell that may be stood on (func_0018C160): +0x28 takes the new place (+0x30), facing its
+ * base's direction when it arrived (+0x38, kinds 3-4 of +0x7B); a new 1000-unit cell (+0x46)
+ * and a new 5000-unit cell (+0x40) move it between the area lists (func_001F1910 /
+ * func_001F1A30). */
+void func_001809C0(u8 *r)
+{
+    u32 moved, held;
+    float x, z;
+    u8 c1[2], c5[2];
+
+    if ((SETTING_FLAGS & 0x10000000) != 0)
+        return;
+    if ((U32(r, 0x80) & 0x20000) == 0) {
+        u32 f = U32(r, 0x84);
+
+        moved = f & 0x40;
+        U32(r, 0x84) = f & 0xFFFFFFBF;
+        held = f & 0x80;
+    } else {
+        func_00180880(r);
+        moved = 1;
+        held = 0;
+    }
+    x = F32(r, 0x30);
+    z = F32(r, 0x34);
+    c1[0] = (u8)((int)x / 1000);
+    c1[1] = (u8)((int)z / 1000);
+    if (moved == 0 || held != 0 || func_0018C160(c1) == 0)
+        return;
+    U32(r, 0x28) = U32(r, 0x30);
+    U32(r, 0x2C) = U32(r, 0x34);
+    if (U32(r, 0x30) == U32(r, 0x38) && U32(r, 0x34) == U32(r, 0x3C) && (u32)(U8(r, 0x7B) - 3) < 2
+        && PTR(r, 4) != 0)
+        F32(r, 0x20) = wrap_pi(DIR_ANGLES[U8(PTR(r, 4), 0xE)]);
+    if (U8(r, 0x46) != c1[0] || U8(r, 0x47) != c1[1]) {
+        U8(r, 0x46) = c1[0];
+        U8(r, 0x47) = c1[1];
+        c5[0] = (u8)((int)x / 5000);
+        c5[1] = (u8)((int)z / 5000);
+        if (U8(r, 0x40) != c5[0] || U8(r, 0x41) != c5[1]) {
+            func_001F1910(r);
+            U8(r, 0x40) = c5[0];
+            U8(r, 0x41) = c5[1];
+            func_001F1A30(r);
+        }
+    }
+}
+
+/* 0x001806C0, 0x1C0 bytes. An officer record's counters: frames in state 2 (+0x64), frames
+ * alive (+0x68); a record waiting to join a player (flag 0x200000 of +0x80) counts down that
+ * player's timer (0x6AA5C8, the second player's unless it is the first one's officer at
+ * 0x6AA5D0) and joins at 0 (func_001EE570); one heading for the player (flag 0x100 of +0x84)
+ * stops heading when within 300 units. */
+void func_001806C0(u8 *r)
+{
+    int other;
+    int *timer;
+
+    if (U8(r, 0x7A) == 2)
+        S32(r, 0x64) = S32(r, 0x64) + 1;
+    else
+        S32(r, 0x64) = 0;
+    S32(r, 0x68) = S32(r, 0x68) + 1;
+    if ((U32(r, 0x80) & 0x200000) == 0)
+        return;
+    other = *(int *)PS2_PTR(0x006AA5D0) != (int)((PS2_ADDR(r) - 0x693970) / 0x88);
+    timer = (int *)PS2_PTR(0x006AA5C8 + other * 4);
+    if (*timer != 0)
+        *timer = *timer - 1;
+    if (*timer == 0 && (SETTING_FLAGS & 4) == 0) {
+        func_001EE570(PS2_ADDR(r));
+        U32(r, 0x80) = U32(r, 0x80) & 0xFFDFFFFF;
+        *(int *)PS2_PTR(0x006AA5D0 + other * 4) = 0x1AD;
+    }
+    if ((U32(r, 0x84) & 0x100) != 0) {
+        u8 *o = func_0035DCD0(other);
+        float *a = (float *)(r + ((U32(r, 0x80) & 0x20000) == 0 ? 0x28 : 0x30));
+        float *b = (float *)(o + ((U32(o, 0x80) & 0x20000) == 0 ? 0x28 : 0x30));
+
+        if (func_0018C3F0(a, b) <= 90000.0f)
+            U32(r, 0x84) = U32(r, 0x84) & 0xFFFFFEFE;
+    }
+}
+
+/* ---- projectiles against units (0x00174020) ---- */
+
+int func_001AE230(u8 *b, u8 *slot, float *dir, float *at);
+void func_002A6D20(unsigned int who, int sound);
+u8 *func_001C7FC0(int k, int a, int b, u32 f);
+int func_0016B850(float r, float r2, void *v, float *pos, void *prev, float *at);
+void func_0016B230(void *u, unsigned char k);
+void func_0016B4A0(void *u);
+void func_0016AFE0(void *u, unsigned char k);
+void func_001D1360(unsigned char *v, unsigned char *u);
+void func_001D14B0(int v, int u);
+int func_00273940(unsigned char *u);
+int func_00273560(unsigned char *u, unsigned char *kind);
+void func_001AE090(unsigned char *b);
+void func_001AD090(unsigned char *b);
+void func_001AE1A0(unsigned char *b);
+void func_001ACA70(u8 *b, u8 *kind, float *pos, float *dir, u8 *unit);
+#define SP_D60 (*(int *)PS2_PTR(0x70000D60))           /* (scratchpad) a hit this frame */
+
+/* The projectile ends: dropped, or (flag 0x400 of its kind) bursting into the follow-up kind
+ * (records of 0x48 bytes at g_0045D2FC). */
+static void projectile_end(u8 *b)
+{
+    u8 *kind = PTR(b, 0x70);
+
+    if ((U32(kind, 0x30) & 0x400) == 0) {
+        func_001AE090(b);
+    } else {
+        u8 *by = PTR(b, 0x88);
+        u8 *next = (u8 *)PS2_PTR(g_0045D2FC) + U8(kind, 0x43) * 0x48;
+
+        func_001AD090(b);
+        func_001AE1A0(b);
+        func_001ACA70(b, next + 0x10, (float *)(b + 0x30), (float *)(b + 0x20), by);
+    }
+}
+
+/* 0x00174020, 0x86C bytes. The 64 projectile records (0x5ADD80, 0xC0 each) against the units
+ * around them (the unit grid, 200 beyond their radius +0x78): a player of the other side guards
+ * one with a weapon (kinds with flag 0x40000: func_001AE230 turns it back for the player, with a
+ * sound and sparks); else a unit it touches (func_0016B850, once per model: the mask +0xB0) is
+ * struck (func_0016AA60 / func_0016A8A0 / func_0029F790), or healed / given an item by kinds of
+ * its own side (flags 0x400000 / 0x100000); the projectile ends there unless it pierces (flag
+ * 0x20, flag 0x40 through friends, 0x10000000 for 10 frames) or the unit turns it back
+ * (func_00273940). With flag 8 of the settings the players' projectiles also stop on the stage
+ * objects (func_001F3360). */
+void func_00174020(void)
+{
+    int k;
+
+    for (k = 0; k < 0x40; k++) {
+        u8 *b = g_005ADD80[k], *kind = PTR(b, 0x70), *by;
+        UnitList list;
+        float box[4], e;
+        u32 j;
+
+        if (!BIT(b, 0x8C, 0) || (U32(kind, 0x30) & 0x80) != 0)
+            continue;
+        by = PTR(b, 0x88);
+        e = 200.0f + F32(b, 0x78);
+        list.count = 0;
+        box[0] = F32(b, 0x30) - e;
+        box[1] = F32(b, 0x30) + e;
+        box[2] = F32(b, 0x38) - e;
+        box[3] = F32(b, 0x38) + e;
+        func_0017E560(g_005B2BB0, &list, box);
+        for (j = 0; j < list.count; j++) {
+            Unit *v = list.found[j], *atk, *vic;
+            float at[4];
+            short out[2];
+            int r = 0, i;
+            u32 f;
+
+            if (!BIT(v, 0x198, 1)
+                || (by != 0 && S32(by, 0x118) == 0x3C && PTR(by, 0x28C) == 0))
+                continue;
+            /* a player guarding it with a weapon */
+            if ((U32(kind, 0x30) & 0x40000) != 0 && U8(v, 0x14E) < 2 && by != 0
+                && PTR(PTR(v, 0x210), 0x14) != 0 && S32(by, 0x118) < 0x3C
+                && U8(v, 0x154) != U8(by, 0x154)) {
+                for (i = 0; i < 2; i++) {
+                    u8 *s = v + i * 0x70;
+                    float d[4];
+
+                    if (BIT(s, 0x2DC, 0) && !BIT(s, 0x2DC, 4) && func_001AE230(b, s + 0x290, d, at) != 0) {
+                        float x = 0.0f - d[0], y = 0.0f - d[1], z = 0.0f - d[2];
+
+                        if (x * x + y * y + z * z < 0.0001f) {
+                            F32(b, 0x10) = -F32(b, 0x10);
+                            F32(b, 0x14) = -F32(b, 0x14);
+                            F32(b, 0x18) = -F32(b, 0x18);
+                            F32(b, 0x1C) = -F32(b, 0x1C);
+                        } else {
+                            F32(b, 0x10) = d[0];
+                            F32(b, 0x14) = d[1];
+                            F32(b, 0x18) = d[2];
+                            F32(b, 0x1C) = d[3];
+                        }
+                        PTR_SET(b, 0x88, v);
+                        U16(b, 0x96) = U8(v, 0x154);
+                        func_002A6D20(U8(v, 0x14E), 0x22E);
+                        SP_D60 = 1;
+                        func_001C7FC0(7, PS2_ADDR(b + 0x30), PS2_ADDR(d), 0x200);
+                    }
+                }
+                by = PTR(b, 0x88);
+            }
+            if (v == by || func_0016B9B0(v, by, kind, (u8)k) != 0)
+                continue;
+            f = U32(kind, 0x30);
+            if (!(S32(v, 0x118) < 0x3C || PTR(v, 0x28C) != 0
+                  || ((f & 0x100000) == 0 && (f & 0x400000) == 0 && (f & 0x2000) == 0 && (f & 0x1000) == 0)))
+                continue;
+            if (!(S32(v, 0x11C) == 0 || (U32(kind, 0x28) & 0x80000000) != 0
+                  || (U32(b, 0xB0) & 1u << (U8(PTR(v, 0x11C), 0x202) & 0x1F)) == 0))
+                continue;
+            if (func_0016B850(F32(b, 0x78), F32(b, 0x80), v, (float *)(b + 0x30), b + 0x40, at) == 0)
+                continue;
+            if (S32(v, 0x11C) != 0)
+                U32(b, 0xB0) |= 1u << (U8(PTR(v, 0x11C), 0x202) & 0x1F);
+            atk = by;
+            if (by != 0 && S32(by, 0x118) == 0x3C && PTR(by, 0x28C) != 0)
+                atk = PTR(by, 0x28C);
+            vic = S32(v, 0x118) == 0x3C ? PTR(v, 0x28C) : v;
+            if (vic == 0)
+                continue;
+            if ((f & 0x100000) == 0) {
+                if ((f & 0x400000) == 0) {
+                    if (U8(vic, 0x154) != U16(b, 0x96) && !BIT(vic, 0x19F, 5)) {
+                        r = func_0016AA60(vic, atk, kind, at, out, (u8)k);
+                        if (atk != 0) {
+                            func_0016A8A0(atk, vic, kind, r, at);
+                            func_0029F790(vic, atk, kind, U8(kind, 0x34));
+                        }
+                    }
+                } else if (atk != 0 && U8(vic, 0x154) == U16(b, 0x96) && U8(vic, 0x14E) > 1) {
+                    func_0016B230(vic, (u8)k);
+                    func_0016B4A0(atk);
+                }
+            } else if (U8(vic, 0x154) == U16(b, 0x96)
+                       && (atk == 0 || U16(b, 0x96) == U8(vic, 0x154))) {
+                func_0016AFE0(vic, (u8)k);
+            }
+            U8(vic, 0x19F) = (U8(vic, 0x19F) & 0xDF) | 0x20;
+            S32(b, 0xA4) = 0;
+            if (r != 0 && atk != 0) {
+                if (U8(atk, 0x14E) < 2 && (U32(kind, 0x30) & 0x2000) != 0)
+                    func_001D1360(vic, atk);
+                else if ((U32(kind, 0x30) & 0x1000) != 0)
+                    func_001D14B0(PS2_ADDR(vic), PS2_ADDR(atk));
+            }
+            if ((U32(kind, 0x30) & 0x40000) == 0 || func_00273940(vic) == 0) {
+                if (atk == 0 || func_00273560(atk, kind) == 0) {
+                    f = U32(kind, 0x30);
+                    if ((f & 0x20) == 0
+                        && (atk == 0 || (f & 0x40) == 0 || U8(vic, 0x154) != U8(atk, 0x154))
+                        && ((f & 0x10000000) == 0 || 10 < U32(b, 0xA8))) {
+                        projectile_end(b);
+                        break;
+                    }
+                }
+            } else {                            /* turned back along the unit's facing */
+                float x = F32(vic, 0x70), y = F32(vic, 0x74), z = F32(vic, 0x78), w = F32(vic, 0x7C);
+                float q = 1.0f / sqrtf(x * x + y * y + z * z);
+
+                F32(b, 0x10) = x * q;
+                F32(b, 0x14) = y * q;
+                F32(b, 0x18) = z * q;
+                F32(b, 0x1C) = w * q;
+                PTR_SET(b, 0x88, v);
+                U16(b, 0x96) = U8(v, 0x154);
+            }
+        }
+        if ((SETTING_FLAGS & 8) != 0 && BIT(b, 0x8C, 0) && by != 0 && U8(by, 0x14E) < 2) {
+            u32 probe[5];
+
+            probe[0] = PS2_ADDR(b + 0x40);
+            probe[1] = PS2_ADDR(b + 0x30);
+            probe[2] = PS2_ADDR(by);
+            probe[3] = U32(b, 0x78);
+            probe[4] = U32(b, 0x80);
+            if (func_001F3360(probe, kind) != 0)
+                projectile_end(b);
+        }
+    }
 }

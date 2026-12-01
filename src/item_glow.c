@@ -431,3 +431,72 @@ void func_0024D380(int kind, int model)
 {
     func_0024D3A0((u8 *)PS2_PTR(kind), (u8 *)PS2_PTR(model), 1);
 }
+
+/* ---- the items lying on the field each frame (0x0024C240) ---- */
+
+int func_0016C070(void *u);
+float vu0_sin(float a);                  /* VU0 micro subroutine 0x00 */
+#define ITEMS ((u8 *)PS2_PTR(0x00753190))              /* 16 items of 0x1A0 bytes */
+#define ITEM_SPIN ((const float *)PS2_PTR(0x00752F50)) /* the turn applied each frame */
+#define UNITS_AT(k) ((u8 *)PS2_PTR(0x00574DE0 + (k) * 0x630))
+
+/* 0x0024C240, 0x378 bytes. The items on the field: a player on foot or riding that comes within
+ * 160 of one, at most 300 below it, takes it (func_0024D380 with the item's kind +0x19D) and it
+ * goes (func_0024C070); each item turns (its matrix +0x120 by the turn at 0x752F50), bobs 20 up
+ * and down around its height +0x190 with its timer, fades in its last 750 (+0x19E) and goes when
+ * the timer +0x198 runs out. */
+void func_0024C240(float dt)
+{
+    int i, p, r, c;
+
+    for (i = 0; i < 0x10; i++) {
+        u8 *it = ITEMS + i * 0x1A0;
+
+        if ((it[0x19F] & 1) == 0)
+            continue;
+        for (p = 0; p < 2; p++) {
+            u8 *u = UNITS_AT(p);
+            u8 *mount = (u8 *)PS2_PTR(*(u32 *)(u + 0x288));
+            float y, dx, dz;
+
+            if ((u[0x198] & 2) == 0 || func_0016C070(u) != 0)
+                continue;
+            y = *(u32 *)(u + 0x288) != 0 ? *(float *)(mount + 0x44) : *(float *)(u + 0x94);
+            y = y + *(float *)((u8 *)PS2_PTR(*(u32 *)(u + 0x114)) + 0x80);
+            dx = *(float *)(u + 0x90) - *(float *)(it + 0x150);
+            dz = *(float *)(u + 0x98) - *(float *)(it + 0x158);
+            if (dx * dx + dz * dz < 25600.0f) {
+                float h = *(float *)(it + 0x154) - y;
+
+                if (-300.0f < h && h < 0.0f) {
+                    func_0024D380(it[0x19D], PS2_ADDR(u));
+                    func_0024C070(it, i);
+                }
+            }
+        }
+    }
+    for (i = 0; i < 0x10; i++) {
+        u8 *it = ITEMS + i * 0x1A0;
+        float *m = (float *)(it + 0x120), old[16], t;
+
+        if ((it[0x19F] & 1) == 0)
+            continue;
+        t = *(float *)(it + 0x198);
+        for (r = 0; r < 16; r++)
+            old[r] = m[r];
+        for (r = 0; r < 4; r++)
+            for (c = 0; c < 4; c++)
+                m[r * 4 + c] = old[c] * ITEM_SPIN[r * 4] + old[4 + c] * ITEM_SPIN[r * 4 + 1]
+                               + old[8 + c] * ITEM_SPIN[r * 4 + 2] + old[12 + c] * ITEM_SPIN[r * 4 + 3];
+        *(float *)(it + 0x154) = vu0_sin((float)((int)t % 0x168 - 0xB4) * 3.1415927f / 180.0f) * 20.0f
+                                 + *(float *)(it + 0x190) + 0.0f;
+        t = *(float *)(it + 0x198) - dt;
+        *(float *)(it + 0x198) = t;
+        if (t < 750.0f)
+            it[0x19E] = (u8)(u32)(t / 750.0f * 128.0f);
+        else
+            it[0x19E] = 0x80;
+        if (*(float *)(it + 0x198) < 0.0001f)
+            func_0024C070(it, i);
+    }
+}

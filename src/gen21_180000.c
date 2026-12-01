@@ -893,7 +893,6 @@ int func_0043FE40();
 int func_0043FE5C();
 int func_00442D20();
 int func_00442D40();
-void func_001806C0(u8 *param_1);
 void func_001887A0(u16 *param_1);
 void func_001C3800(u32 *param_1, int param_2);
 void func_001C3890(float *param_1, int param_2);

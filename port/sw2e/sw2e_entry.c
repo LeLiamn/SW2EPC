@@ -157,16 +157,18 @@ static void sw2e_run(void)
 
     if (setjmp(g_quit) == 0)
         sw2e_ps2_main(1, argv);
+    {
+        void sw2e_gs_stats(void);
+
+        sw2e_gs_stats();
+    }
     sw2e_platform->log(2, "run() ends");
 }
 
+/* The PS2 memory is left to the end of the process: a vertical blank handler may still run on the
+ * runtime's tick while the run stops, and it would touch freed memory. */
 static void sw2e_shutdown(void)
 {
-    free(sw2e_ram);
-    free(sw2e_spr);
-    free(sw2e_hw);
-    free(sw2e_gs);
-    sw2e_ram = sw2e_spr = sw2e_hw = sw2e_gs = 0;
 }
 
 /* PC data the game keeps as a PS2 address (src/sw2e_mem.h): each pointer seen gets a 64 KB
@@ -531,4 +533,10 @@ void sw2e_dbg_log(const char *f, ...)
     vsnprintf(buf, sizeof(buf), f, ap);
     va_end(ap);
     sw2e_platform->log(2, "%s", buf);
+}
+
+/* (debugging) a boolean option for game code */
+int sw2e_dbg_opt(const char *name)
+{
+    return sw2e_platform->option_bool(name, 0);
 }
