@@ -173,7 +173,8 @@ def main():
         r = run([sys.executable, vu_tool, img, vc, 'sw2e_vu1_compiled'])
         if r.returncode == 0:
             o = os.path.join(obj, 'vu1_code.o')
-            vflags = [f for f in flags if f not in ('-O0', '-g')] + ['-O2', '-ffp-contract=off']
+            # -O1: -O2 runs out of memory on the 5 MB file (cc1 stops with no message)
+            vflags = [f for f in flags if f not in ('-O0', '-g')] + ['-O1', '-ffp-contract=off']
             r = run([cc] + vflags + ['-I', os.path.dirname(a.upp_include), '-c', vc, '-o', o])
             if r.returncode:
                 failed['build/pc/vu1_code.c'] = [l for l in r.stderr.split('\n') if 'error' in l][:5]

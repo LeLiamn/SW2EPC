@@ -416,9 +416,12 @@ void func_002856A0(void);
 void func_0020FFC0(int, int);
 void func_002102C0(float, int, float *);
 void func_00210580(int, int, int);
+void func_002116F0(int);
+void func_00211FB0(int, int *, unsigned char *);
 void func_00212C00(int);
 void func_002136F0(int);
 void func_00213B40(int, int);
+void func_00214040(int);
 #endif
 
 #ifndef SW2E_FILE_BATTLE_MISSION_C

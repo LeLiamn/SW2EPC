@@ -111,7 +111,6 @@ int func_0020B600();
 int func_0020C4D0();
 int func_0020CC60();
 int func_0020F1D0();
-int func_00214040();
 int func_00219020();
 int func_00219680();
 int func_0022C370();
@@ -936,7 +935,7 @@ void func_00214E00(int param_1)
 {
     func_00214040(0);
     if ((*(u32 *)g_00669F60 & 2) != 0) {
-        func_00214040(param_1, 1);
+        func_00214040(1);
     }
 }
 

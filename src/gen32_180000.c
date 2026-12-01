@@ -26,6 +26,9 @@ extern u8 g_00794FAC[0x18];
 extern u8 g_00794FC4[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#ifdef SW2E_PC
+void sw2e_dbg_log(const char *f, ...);
+#endif
 u8 * func_00244BE0(int param_1);
 
 /* Ghidra's pseudo-operations, as C. */
@@ -488,6 +491,24 @@ void func_0017EAE0(u8 *param_1, int *param_2, int param_3, int param_4)
               iVar14 = PS2_ADDR(g_0073DA20);
               do {
                 iVar15 = *(int *)PS2_PTR((iVar14 + g_70000150 * 4 + 8)) + *param_2 * 0x50;
+#ifdef SW2E_PC
+                {
+                    /* (debugging) the mini-map packet holds 0xC220 bytes: an icon past it is
+                     * not written (logged once) */
+                    static int said;
+                    int base = *(int *)PS2_PTR((iVar14 + g_70000150 * 4 + 8));
+
+                    if (base == 0 || *param_2 < 0 || 0xA948 + *param_2 * 0x50 > 0xC220) {
+                        if (!said++)
+                            sw2e_dbg_log("[minimap] icon %d of unit %d past the packet at 0x%08X (view %d)",
+                                         *param_2, (int)((param_1 - (u8 *)PS2_PTR(0x693970)) / 0x88), base,
+                                         (int)lVar20);
+                        lVar20 = (long long)((int)lVar20 + 1);
+                        iVar14 = iVar14 + 0x290;
+                        continue;
+                    }
+                }
+#endif
                 if (((((*(u32 *)(g_00669F60 + 0x0)) & 2) != 0) || (lVar20 != 1)) &&
                    (((*(u8 *)PS2_PTR((iVar14 + 0x283)) & 1) == 0 ||
                     (fVar19 = uStack_20[1] - *(float *)PS2_PTR((iVar14 + 0x264)),

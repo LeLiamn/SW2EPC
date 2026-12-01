@@ -2426,6 +2426,24 @@ int sw2e_music_playing(void)
   next steps on our side would be running the VU1 on a thread of its own (with a sync where the
   game waits for the GS) and building the game code above `-O0` on yours.
 
+## This project: a crash in the GPU renderer in windowed runs; thank you for 5eb0043 / ae9fcd0 (2026-12-01)
+
+- **The crash:** windowed runs (launch file as the launcher writes it) crash after 1,000 to 5,000
+  ticks, with or without the VU1, the music, `debug.reference_renderer=1` or
+  `system.pause_on_focus_loss=false` (one run without the pause went 3,035 ticks, two others
+  crashed): access violation at address 0x8 in `D3D12_PushVertexUniformData` (once
+  `D3D12_PushFragmentUniformData`), called from `upp::rt::GpuRenderer::tick()` on the GS thread
+  (`GsThread::loop` -> `for_each_record`). Not under gdb (timing). Headless runs never crash.
+- **What we think:** `src/runtime/gpu_renderer.cpp` line 903 pushes the vertex uniforms right
+  after `SDL_BeginGPURenderPass`, before `SDL_BindGPUGraphicsPipeline` (line 905). SDL3's D3D12
+  backend may need the bound pipeline when it pushes uniform data (when a uniform buffer is full
+  and a new one is bound to the root signature), so it would read through a null pipeline now
+  and then. Pushing the uniforms after binding the pipeline (each draw, or when the pass begins
+  and after each pipeline change) should avoid it. We have not changed anything in UPP.
+- **The launcher option "Skip the opening logos and movie"** (`qol.skip_intro_movies`) now works
+  in our port: it skips every movie (our own option `sw2e.skip_movies` does the same). You may
+  change its `status` in the manifest.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2553,3 +2571,5 @@ int sw2e_music_playing(void)
   5eb0043); the 19 microcode ranges; the battle scene's speed; a working music player.
 - 2026-12-01: launcher side: compiled VU1 code 1.7x faster (UPP ae9fcd0); the event battle at about
   80% speed with the 19 ranges.
+- 2026-12-01: this project: crash in GpuRenderer::tick in windowed runs (uniforms pushed before a
+  pipeline is bound?); qol.skip_intro_movies works.

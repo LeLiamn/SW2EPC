@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2184032
+    "non_matching": 2189804
   },
   "data": {
     "total": 2155890688,
@@ -511,14 +511,14 @@
         },
         {
           "name": "StgAmbient.c",
-          "description": "Estimated range 0x2132D8-0x219898; 39 function(s) decompiled",
+          "description": "Estimated range 0x2132D8-0x219898; 40 function(s) decompiled",
           "code": {
             "total": 26048,
             "matching": 96,
-            "non_matching": 17600
+            "non_matching": 21120
           },
           "decompiled_functions": {
-            "count": 39,
+            "count": 40,
             "matching": 3
           }
         },
@@ -615,14 +615,14 @@
         },
         {
           "name": "MiniMap.c",
-          "description": "Estimated range 0x20F408-0x2132D8; 24 function(s) decompiled",
+          "description": "Estimated range 0x20F408-0x2132D8; 26 function(s) decompiled",
           "code": {
             "total": 16080,
             "matching": 16,
-            "non_matching": 13604
+            "non_matching": 15856
           },
           "decompiled_functions": {
-            "count": 24,
+            "count": 26,
             "matching": 1
           }
         },

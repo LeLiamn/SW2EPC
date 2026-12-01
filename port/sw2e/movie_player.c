@@ -12,7 +12,8 @@
  * sub-stream 0xA1 (SShd / SSbd, SPU ADPCM, 48 kHz stereo, 0x20-byte interleave) goes to the
  * platform's audio; the AC-3 sub-stream 0x90 is not played.
  *
- * --opt sw2e.skip_movies=true plays nothing (each movie ends at once), for debugging runs.
+ * --opt sw2e.skip_movies=true (or the launcher option qol.skip_intro_movies) plays nothing: each movie
+ * ends at once.
  */
 #include <stddef.h>
 #include <stdlib.h>
@@ -286,7 +287,7 @@ int func_00107578(void *data, unsigned int size, int a, int *b)
 
     (void)a;
     (void)b;
-    if (P->option_bool("sw2e.skip_movies", 0))
+    if (P->option_bool("sw2e.skip_movies", P->option_bool("qol.skip_intro_movies", 0)))
         return 0;                       /* debugging: as if each movie had been watched */
     if (begin)
         begin();

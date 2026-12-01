@@ -96,6 +96,19 @@ static inline u8 *scratch_take(u32 size)
         g_00560810.used = end;
         p += used;
     }
+#ifdef SW2E_PC
+    {
+        void sw2e_dbg_log(const char *f, ...);
+        void sw2e_log_stack(const char *what);
+        static int said;
+        if ((g_70000150 & ~1) != 0 || used > 0x30000) {
+            if (!said++) {
+                sw2e_dbg_log("[packet] frame %d used 0x%X size 0x%X", g_70000150, used, size);
+                sw2e_log_stack("packet");
+            }
+        }
+    }
+#endif
     return p;
 }
 

@@ -178,8 +178,14 @@ static int g_foreign_count;
 /* (debugging) the first time a known corrupted word changes to its bad value, logs where */
 void sw2e_canary(int where)
 {
-    static int said_a, said_b;
+    static int said_a, said_b, said_c;
+    extern unsigned char *sw2e_spr;
     int a = *(int *)(sw2e_ram + 0x45CFB4), b = *(int *)(sw2e_ram + 0x56CC90);
+    int c = *(int *)(sw2e_spr + 0x150);
+
+    if ((c < 0 || c > 1) && !said_c++)
+        sw2e_platform->log(1, "canary: scratchpad 0x150 (the frame) = %d, seen at %d (tick %llu)", c, where,
+                           (unsigned long long)sw2e_platform->frame_count());
 
     if ((a < 0 || a > 0xBA) && !said_a++)
         sw2e_platform->log(1, "canary: 0x45CFB4 = 0x%08X, seen at %d (tick %llu)", a, where,

@@ -392,3 +392,277 @@ void func_0020FFC0(int p, int frame)
         n = MM8(p, 0x27E);
     }
 }
+
+void vu0_rot_y(float m[4][4], float yaw);        /* VU0 micro subroutine 0x70 */
+void func_00210ED0(int p, int big);
+void func_002128B0(int p, int frame);
+void func_00212790(int p, int cell, int frame);
+void func_00211110(int p, int frame);
+void func_00211BF0(int p, int a);
+void func_00212380(int p, int *mark, u8 *s);
+void func_002116F0(int p);
+void func_00211FB0(int p, int *mark, u8 *s);
+
+#define UNIT_AT(p) ((u8 *)PS2_PTR(0x00574DE0 + (p) * 0x630))   /* the player's unit */
+#define PAD_AT(port) ((u8 *)PS2_PTR(0x00500700 + (port) * 0x88))
+
+/* The player arrow's two half sides: (6, 0, 6) turned by -yaw about Y (VU0 0x70 on the identity,
+ * then a vector-matrix product). */
+static void mm_arrow(float yaw, float *a, float *b)
+{
+    float m[4][4] = { { 1, 0, 0, 0 }, { 0, 1, 0, 0 }, { 0, 0, 1, 0 }, { 0, 0, 0, 1 } };
+    float v[4] = { 6.0f, 0.0f, 6.0f, 1.0f };
+    int i;
+
+    vu0_rot_y(m, -yaw);
+    *a = 0.0f;
+    *b = 0.0f;
+    for (i = 0; i < 4; i++) {
+        *a += v[i] * m[i][0];
+        *b += v[i] * m[i][2];
+    }
+}
+
+static u64 mm_arrow_xyz(float x, float y)
+{
+    return (u64)(long long)((int)x * 0x10 + 0x7000) | (u64)(long long)((int)(y * 1.1666666f) * 8 + 0x7900) << 16 |
+           0xFFFC00000000ULL;
+}
+
+/* The player's arrow (4 corners at +0xC0F0..+0xC120 of this frame's packet) at map position
+ * (x, z) of the field, turned by yaw; the position is kept at +0x260 / +0x264. */
+static void mm_player_arrow(int p, float x, float z, float yaw)
+{
+    u8 *b = (u8 *)PS2_PTR(MM32(p, 8 + SP_FRAME * 4));
+    float a, c, mx, my;
+
+    if (((SETTING_FLAGS & 2) == 0 && p == 1) || (MM8(p, 0x283) & 0x20))
+        return;
+    MMF(p, 0x260) = x;
+    MMF(p, 0x264) = z;
+    mm_arrow(yaw, &a, &c);
+    mx = x * MMF(p, 0x244) + MMF(p, 0x250) + 0.0f;
+    my = (MMF(p, 0x254) + 0.0f) - z * MMF(p, 0x244);
+    Q(b, 0xC0F0) = mm_arrow_xyz(mx - a, my - c);
+    Q(b, 0xC100) = mm_arrow_xyz(mx + c, my - a);
+    Q(b, 0xC110) = mm_arrow_xyz(mx - c, my + a);
+    Q(b, 0xC120) = mm_arrow_xyz(mx + a, my + c);
+}
+
+/* 0x00214040, 0xDB4 bytes. Player p's mini-map for this frame: the map button (the pad button set
+ * to function 7 in the settings, or the end of the +0x280 countdown) switches the large view
+ * (flag 0 of +0x283; func_00210ED0); the player's arrow, the province under the player (+0x282,
+ * from the field cell, 5000 units), the units' layer (func_002128B0, or func_00212790 inside a
+ * province), the marks (func_00211110), clears the icon slots, runs the 12 alarm marks
+ * (func_00211FB0) and the 8 other marks (func_00212380), then empties the icon count (+0x268) and
+ * +0x27F. Without it the icon count grows every frame and the icons run past the packet. */
+void func_00214040(int p)
+{
+    u8 *mm = MM(p);
+    u8 *b = (u8 *)PS2_PTR(MM32(p, 8 + SP_FRAME * 4));
+    u8 *unit = UNIT_AT(p);
+    int pressed = 0, toggled = 0, big;
+    float pos[2], x, z, yaw;
+    u8 cell[2];
+    int i;
+
+    if ((mm[0x283] & 2) == 0) {
+        u32 mask = 0, buttons;
+        int port = p != 0;
+
+        if (mm[0x283] & 0x20) {
+            func_00210580(p, (mm[0x283] & 1) != 0, SP_FRAME);
+            mm[0x283] = mm[0x283] & 0xDF;
+        }
+        for (i = 0; i < 0x10; i++) {
+            if (*(u8 *)PS2_PTR(0x00669D8C + p * 0x12 + i) == 7) {
+                mask = 1 << i;
+                break;
+            }
+        }
+        if ((PAD_AT(port)[0x64] & 1) != 0 && (PAD_AT(port)[0x65] & 1) == 1)
+            buttons = *(u16 *)(PAD_AT(port) + 0x4C);
+        else
+            buttons = 0;
+        if ((mask & buttons) == 0) {
+            if (mm[0x280] != 0) {
+                mm[0x280] = mm[0x280] - 1;
+                if (mm[0x280] == 0 && (mm[0x283] & 1) == 0) {
+                    pressed = 1;
+                    toggled = 1;
+                }
+            }
+        } else {
+            mm[0x280] = 0;
+            pressed = 1;
+            toggled = 1;
+        }
+    }
+    big = toggled;
+    if (mm[0x283] & 1)
+        big = !pressed;
+    Q(b, 0xC0F0) = 0;
+    Q(b, 0xC100) = 0;
+    Q(b, 0xC110) = 0;
+    Q(b, 0xC120) = 0;
+    x = *(float *)(unit + 0x90);
+    z = *(float *)(unit + 0x98);
+    yaw = *(float *)(unit + 0x54);
+    func_00191200(pos, unit + 0x90);
+    cell[0] = (u8)((int)pos[0] / 5000);
+    cell[1] = (u8)((int)pos[1] / 5000);
+    mm[0x282] = func_00190D60(cell);
+    if (!big)
+        mm_player_arrow(p, x, z, yaw);
+    else
+        mm_player_arrow(p, pos[0], pos[1], yaw);
+    if (toggled)
+        func_00210ED0(p, big);
+    pressed = 0;
+    if ((*(u32 *)(func_0035DCD0(p) + 0x80) & 0x4000000) == 0) {
+        mm[0x283] = mm[0x283] & 0xEF;
+        mm[0x282] = 0;
+    } else {
+        pressed = 1;
+        cell[0] = (u8)((int)pos[0] / 5000);
+        cell[1] = (u8)((int)pos[1] / 5000);
+        mm[0x282] = func_00190D60(cell);
+        if (mm[0x282] == 0)
+            mm[0x283] = mm[0x283] & 0xEF;
+        else
+            mm[0x283] = (mm[0x283] & 0xEF) | 0x10;
+    }
+    if (!big) {
+        func_002128B0(p, SP_FRAME);
+        if (mm[0x283] & 8) {
+            func_00211BF0(p, 1);
+            func_0020FFC0(p, SP_FRAME);
+        }
+    } else {
+        if (pressed)
+            func_00212790(p, mm[0x282], SP_FRAME);
+        else
+            func_002128B0(p, SP_FRAME);
+        func_002116F0(p);
+    }
+    func_00211110(p, SP_FRAME);
+    Q(b, 0xAB60) = 0;
+    Q(b, 0xAB70) = 0;
+    Q(b, 0xAB10) = 0;
+    Q(b, 0xAB20) = 0;
+    for (i = 0; i < 0x20; i++) {
+        Q(b, i * 0x50 + 0x1920) = 0;
+        Q(b, i * 0x50 + 0x1930) = 0;
+    }
+    for (i = 0; i < 8; i++) {
+        Q(b, i * 0x50 + 0xB330) = 0;
+        Q(b, i * 0x50 + 0xB340) = 0;
+    }
+    for (i = 0; i < 6; i++) {
+        Q(b, i * 0x50 + 0xA930) = 0;
+        Q(b, i * 0x50 + 0xA940) = 0;
+    }
+    for (i = 0; i < 0xC; i++) {
+        int *mark = (int *)(mm + i * 0x1C + 0x10);
+
+        if (*mark > 0)
+            func_00211FB0(p, mark, b + i * 0xF0 + 0xB580);
+    }
+    for (i = 0; i < 8; i++) {
+        int *mark = (int *)(mm + i * 0x1C + 0x160);
+
+        if (*mark > 0)
+            func_00212380(p, mark, b + i * 0xF0 + 0xAB80);
+    }
+    MM32(p, 0x268) = 0;
+    MM8(p, 0x27F) = 0;
+}
+
+/* 0x00211FB0, 0x3CC bytes. Alarm mark `mark` (a countdown from 200, three rings at +4..+0xC, the
+ * place at +0x10 / +0x14 as ints) in its three sprites at s: every 20 frames above 50 a ring
+ * restarts at 50; each ring grows (32 x its share of 50) and fades; hidden out of the large view's
+ * range. */
+void func_00211FB0(int p, int *mark, u8 *s)
+{
+    int left = 200 - mark[0];
+    int far = 0, i;
+    float k, mx, my;
+
+    if (mark[0] > 0x32 && left % 0x14 == 0)
+        mark[(left / 0x14) % 3 + 1] = 0x32;
+    if (MM8(p, 0x283) & 1) {
+        float r = 50.0f / MMF(p, 0x244);
+        float dy = (float)mark[5] - MMF(p, 0x264);
+        float dx = (float)mark[4] - MMF(p, 0x260);
+
+        if (r * r <= dx * dx + dy * dy)
+            far = 1;
+    }
+    k = MMF(p, 0x244);
+    mx = (float)mark[4] * k + MMF(p, 0x250) + 0.0f;
+    mark[0] = mark[0] - 1;
+    my = (MMF(p, 0x254) + 0.0f) - (float)mark[5] * k;
+    for (i = 0; i < 3; i++, s += 0x50) {
+        if (mark[0] == 0) {
+            mark[i + 1] = 0;
+            Q(s, 0x30) = 0;
+            Q(s, 0x40) = 0;
+        } else if (mark[i + 1] < 1) {
+            Q(s, 0x30) = 0;
+            Q(s, 0x40) = 0;
+        } else {
+            if (far) {
+                Q(s, 0x30) = 0;
+                Q(s, 0x40) = 0;
+            } else {
+                float t = (float)mark[i + 1] / 50.0f, h = t * 32.0f, a;
+
+                Q(s, 0x30) = MM_XYZ((mx - h) + 1792.0f, (my - h) * 1.1666666f * 0.5f + 1936.0f, 65531.0f);
+                Q(s, 0x40) = MM_XYZ(mx + h + 1792.0f, (my + h) * 1.1666666f * 0.5f + 1936.0f, 65531.0f);
+                a = (1.0f - t) * 108.0f;
+                if (2.1474836e+09f <= a)
+                    a = a - 2.1474836e+09f;
+                Q(s, 0x20) = ((u64)(long long)(int)a & 0xFF) << 24 | 0x3F80000000808080ULL;
+            }
+            mark[i + 1] = mark[i + 1] - 1;
+        }
+    }
+}
+
+/* 0x002116F0, 0x4FC bytes. The large view's map picture around the player (ST corners at +0x1858
+ * / +0x1868: the place over 500 within 256, half width 100 / scale / 2; inside a province (flag 4
+ * of +0x283) the place starts 32000 further), its screen corners (x 2188-2288, y 52-152, the
+ * second player's 192 lower), the scissor, the range circles at (446, 102) and the map's origin. */
+void func_002116F0(int p)
+{
+    u8 *b = (u8 *)PS2_PTR(MM32(p, 8 + SP_FRAME * 4));
+    float h = (100.0f / MMF(p, 0x240)) * 0.5f;
+    float u, v = 256.0f - MMF(p, 0x264) / 500.0f, top, bottom;
+    float pos[4];
+
+    if (MM8(p, 0x283) & 0x10)
+        u = (MMF(p, 0x260) - 32000.0f) / 500.0f;
+    else
+        u = MMF(p, 0x260) / 500.0f;
+    *(float *)(b + 0x1858) = (u - h) / 256.0f;
+    *(float *)(b + 0x185C) = (v - h) / 256.0f;
+    *(float *)(b + 0x1868) = (u + h) / 256.0f;
+    *(float *)(b + 0x186C) = (v + h) / 256.0f;
+    top = p == 1 ? 244.0f : 52.0f;
+    Q(b, 0x1860) = MM_XYZ(2188.0f, top * 1.1666666f * 0.5f + 1936.0f, 65527.0f);
+    bottom = p == 1 ? 344.0f : 152.0f;
+    Q(b, 0x1870) = MM_XYZ(2288.0f, bottom * 1.1666666f * 0.5f + 1936.0f, 65527.0f);
+    Q(b, 0x18E0) = (u64)(long long)(int)((bottom * 0.5f - 1.0f) * 1.1666666f) << 48 |
+                   (u64)(long long)(int)(top * 0.5f * 1.1666666f) << 32 | 0x1EF018CULL;
+    Q(b, 0x18E8) = 0x41;
+    pos[0] = 446.0f;
+    pos[1] = p == 1 ? 294.0f : 102.0f;
+    pos[2] = 8.0f;
+    pos[3] = 0.0f;
+    func_002102C0(50.0f, p, pos);
+    MMF(p, 0x250) = 446.0f - MMF(p, 0x260) * MMF(p, 0x244);
+    MMF(p, 0x254) = MMF(p, 0x264) * MMF(p, 0x244) + 102.0f;
+    if (p == 1)
+        MMF(1, 0x254) = MMF(1, 0x254) + 192.0f;
+    func_0020FFC0(p, SP_FRAME);
+}

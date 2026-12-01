@@ -27,6 +27,18 @@ To start it without the launcher:
 build/pc/sw2epc.exe --disc "Iso/Samurai Warriors 2 Empire.iso" --games /e/UPP/UnifiedPortProject/games --data-dir build/pc/data
 ```
 
+## Testing it (2026-12-01)
+
+1. Build and install as above (`pc_build.py`, then `pc_release.py --install`).
+2. Start the launcher (`build/release/bin/UnifiedPortProject.exe`), open Samurai Warriors 2:
+   Empires, and in its options set **Renderer** (`display.renderer`) to **software**: the GPU
+   renderer crashes after a minute or so for now (reported to UPP in launcher.md); the software
+   one is slower but holds. Tick "Skip the opening logos and movie" to go to the title at once.
+3. Press **PLAY**. Or from a terminal: `build/release/bin/upp-cli.exe launch sw2e`.
+4. If something goes wrong, the log is `build/release/bin/user/data/sw2e/log.txt` (the
+   launcher's user folder); it names the functions skipped ("not decompiled yet, skipped") and
+   any crash with its stack.
+
 ## Controls (UPP defaults)
 
 A gamepad works as a PS2 pad (south = cross, east = circle, west = square, north = triangle).
@@ -40,15 +52,17 @@ W A S D = left stick.
 
 | option | default | |
 |---|---|---|
-| `sw2e.skip_movies` | false | skip the opening movies |
+| `sw2e.skip_movies` | false | skip the movies (also the launcher's `qol.skip_intro_movies`) |
 | `sw2e.missing` | `skip` | a function not decompiled yet is logged once and skipped (returns 0); `stop` stops there (for testing) |
 | `sw2e.music` | true | plays the music (LINKDATA.ANS) through upp_media's stream player |
+| `sw2e.vu1` | false | runs the VIF1 / VU1 (the 3D) on upp_vu; battles are slow with it for now |
 
 ## What works, what does not (2026-12-01)
 
 - Works: the opening movies, the title, the main menu, Empire mode set-up, the strategy map and
   its menus, turns (Proceed), the battle phase menu (Invade, the fief, the line-up), the battle
-  preparation screen, the start of a battle (its game logic runs; nothing 3D is drawn); the music.
+  preparation screen, battles (an invasion battle ran for 19,000 frames, over five minutes, without
+  a crash; the 3D is drawn only with `sw2e.vu1`, slowly); the music.
 - On the PC a picture whose bank is not loaded is not drawn (instead of crashing).
 - Not yet: the 3D (battlefields, characters, the Japan map's 3D parts), sound effects and voices,
   saving (the memory card reads as absent: play without saving), many functions that are skipped
