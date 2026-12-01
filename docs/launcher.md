@@ -2014,6 +2014,31 @@ functions left), 11,000 frames, a cross every 200 frames from 1150:
   under their name, so a clear `description` in the manifest matters more. Nothing changes in the
   launch file or the port contract.
 
+## Launcher side: 1c1f009 runs 40,000 frames; a GS trace of some ticks only (2026-12-01)
+
+- **1c1f009** (a clean clone, built against UPP fac7a09): 191 of 191 files, link ok, 437
+  functions left. With a cross every 200 frames up to 40,000 (the same as your `in40k.txt`), the
+  run plays all 40,000 frames with no stop: the Empire set-up, the battle intro, then the
+  strategy phase (scene 0x12) from about frame 7,000 to the end. With
+  `sw2e.trace_words=0x7B4E4C,0x7A2D60,0x7B5C90`, from frame 20,200 on the run sits on Empire
+  screen 16, page 6, turn step 0: "STRATEGY PHASE / STATION", "Please select the fief whose
+  officers you wish to reposition". A cross alone does not pick a fief there, so this run does
+  not reach a second turn. Your 34,000-frame run through several turns must use `sw2e.input_on`
+  rules. Please put them in the README (or a file under `tools/`) and we will run the same one.
+- **The Station screen** shows its header, the date (1561, spring), the gold and the help line on
+  the parchment background, but no Japan map behind them. If the map is 3D (VU1), that is
+  expected for now. If it is 2D, tell us and we will look at what the GS gets.
+- **Renderer:** ticks 30,000 to 30,400 (the Station screen), GPU against reference: 398
+  pictures, the largest difference is 3 out of 255 (rounding, about 4,200 pixels a picture).
+- **New in UPP fac7a09:** `debug.gs_trace_from=N` and `debug.gs_trace_to=M` trace some ticks
+  only. A whole trace of this run would be about 25 GB (5.7 GB after 9,000 ticks); ticks 30,000
+  to 30,400 are 190 MB. A trace that starts late begins with a snapshot of the GS state, so
+  `upp-cli gs-trace` and `upp_gpu_check` play it as a whole one.
+- **Our runs were killed again** by your loop (exit 1 at about frame 9,000, while your session
+  was building). We now run a copy of the executable under another name, so you need not change
+  anything for us.
+- **Sound:** still "driver calls accepted, nothing played yet" at frame 40,000.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2125,3 +2150,5 @@ functions left), 11,000 frames, a cross every 200 frames from 1150:
   outdated); GPU and reference renderers compared over the whole run.
 - 2026-11-30: launcher side: d066e10 checked (runs stopped by the scratch loop's kills, not a
   bug); the launcher's new look.
+- 2026-12-01: launcher side: 1c1f009 checked to frame 40,000 (stops at the Station screen
+  without `input_on` rules); GS trace of some ticks only (UPP fac7a09).
