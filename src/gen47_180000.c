@@ -657,7 +657,6 @@ void func_0039D9D0(int param_1, int param_2, int param_3, int param_4, int param
 void func_0039DB70(void);
 void func_0039EFB0(int param_1);
 void func_003B4180(int param_1, int param_2, int param_3, int param_4, int *param_5, u16 *param_6, u8 *param_7, int param_8);
-void func_003B4F50(int param_1, int p1, int p2, int p3, int p4, int p5);
 void func_003B69A0(void);
 int func_003B9770(int param_1);
 int func_003BB8E0(int param_1, int param_2);

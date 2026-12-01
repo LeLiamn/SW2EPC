@@ -140,8 +140,8 @@ void func_002C1BE0(int a, u8 *b, u8 c)
 /* 0x002C1C10, 0x68 bytes. Resets the parts of stage unit `*u`. */
 void func_002C1C10(u8 **u)
 {
-    u8 b = (*u)[0x5A];
-    u8 *d = func_001FF140(*(u16 *)(*u + 0x54));
+    u8 b = PS2_LOADP(u8 *, u)[0x5A];
+    u8 *d = func_001FF140(*(u16 *)(PS2_LOADP(u8 *, u) + 0x54));
     u32 k;
 
     for (k = 0; k < *(u16 *)(d + 2); k++)

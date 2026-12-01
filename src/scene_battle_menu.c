@@ -1113,7 +1113,7 @@ void func_00232590(void)
     u8 **group = P3_GROUP;
     u32 n = func_00352F20((unsigned char *)(group), list, 0x14);
 
-    P3_TKIND = func_0035D5A0((*group)[0x79]);
+    P3_TKIND = func_0035D5A0(PS2_LOADP(u8 *, group)[0x79]);
     P3_TCURSOR = 0;
     P3_TSCROLL = 0;
     g_0074B760[0x3B] = 0;
@@ -1132,7 +1132,7 @@ void func_002326E0(void)
     u8 **group = P3_GROUP;
     u32 n = func_00352F80((unsigned char *)(group), list, 0x14);
 
-    P3_TKIND = (*group)[0x79];
+    P3_TKIND = PS2_LOADP(u8 *, group)[0x79];
     P3_TCURSOR = 0;
     P3_TSCROLL = 0;
     g_0074B760[0x3B] = 0;
@@ -1152,13 +1152,13 @@ void func_00232830(void)
     u32 n = func_0033F580(PS2_ADDR(group), (unsigned int *)(list), 0x10);
     u32 k;
 
-    P3_GKIND = func_0035D5A0((*group)[0x79]);
+    P3_GKIND = func_0035D5A0(PS2_LOADP(u8 *, group)[0x79]);
     P3_GCURSOR = 0;
     P3_GSCROLL = 0;
     g_0074B760[0xF] = 0;
     func_00118850((void *)P3_GLIST, 0x24);
     for (k = 0; k < n; k++)
-        P3_GLIST[k] = *GROUP(list[k]);
+        P3_GLIST[k] = PS2_LOADP(u8 *, GROUP(list[k]));
     P3_GCOUNT = (u8)n;
     if (n != 0)
         func_002322D0(GROUP(list[P3_GCURSOR]));
@@ -1173,13 +1173,13 @@ void func_00232B00(void)
     u32 n = func_0033F600(PS2_ADDR(group), (unsigned int *)(list), 0x10);
     u32 k;
 
-    P3_GKIND = (*group)[0x79];
+    P3_GKIND = PS2_LOADP(u8 *, group)[0x79];
     P3_GCURSOR = 0;
     P3_GSCROLL = 0;
     g_0074B760[0xF] = 0;
     func_00118850((void *)P3_GLIST, 0x24);
     for (k = 0; k < n; k++)
-        P3_GLIST[k] = *GROUP(list[k]);
+        P3_GLIST[k] = PS2_LOADP(u8 *, GROUP(list[k]));
     P3_GCOUNT = (u8)n;
     if (n != 0)
         func_002322D0(GROUP(list[P3_GCURSOR]));
@@ -1307,7 +1307,7 @@ void func_00232F20(int player)
         u8 **group = GROUP(*(int *)(UNIT(P3_SIDE, P3_CURSOR) + 0x10));
 
         if (P3_OFFICER == 1) {
-            if ((*group)[0x79] == 0 || func_0036F390(0, 10) != 0) {
+            if (PS2_LOADP(u8 *, group)[0x79] == 0 || func_0036F390(0, 10) != 0) {
                 func_00232380(group);
             } else {
                 P3_OFFICER = 0;

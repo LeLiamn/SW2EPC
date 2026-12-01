@@ -935,7 +935,7 @@ void func_003605E0(void)
         if (g == 0)
             continue;
         f = (u32 *)g + 0x19;
-        if ((*f & 1) != 0 && UNIT_ACTIVE(*g) && (*f & 0x10) != 0 && *g != 0 && (*g)[0x7A] == 2) {
+        if ((*f & 1) != 0 && UNIT_ACTIVE(PS2_LOADP(u8 *, g)) && (*f & 0x10) != 0 && PS2_LOADP(u8 *, g) != 0 && PS2_LOADP(u8 *, g)[0x7A] == 2) {
             func_0035CC20(GROUP_INDEX(g));
             *f &= ~0x10;
         }
@@ -987,7 +987,7 @@ int func_003608D0(void)
     if (func_0036D310() != 0)
         return 0;
     g = func_0033F110(1);
-    if (func_0033B1E0(g) == 0 || UNIT_ACTIVE(*g))
+    if (func_0033B1E0(g) == 0 || UNIT_ACTIVE(PS2_LOADP(u8 *, g)))
         return 0;
     switch (func_00362570()) {
     case 0:
@@ -1153,7 +1153,7 @@ int func_00360F60(u8 **g)
     func_0035DD10(p);
     if (func_00360C00() >= 0x1F)
         return 0;
-    return func_0033F7F0(b, func_0035D5A0((*g)[0x79])) > 2;
+    return func_0033F7F0(b, func_0035D5A0(PS2_LOADP(u8 *, g)[0x79])) > 2;
 }
 
 /* 0x00361080, 0x1C0 bytes. Now and then (30%) such a group comments on the player (comment 0xB). */
@@ -1280,7 +1280,7 @@ static void keep_group(u8 ***best, u8 **g)
 {
     if (*best == 0 || RANDOM() % 100 < 0x32)
         *best = g;
-    else if (!UNIT_ACTIVE(**best) && UNIT_ACTIVE(*g))
+    else if (!UNIT_ACTIVE(**best) && UNIT_ACTIVE(PS2_LOADP(u8 *, g)))
         *best = g;
 }
 

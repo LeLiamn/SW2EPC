@@ -778,7 +778,7 @@ u8 *func_00357850(u8 *p)
  * random among them), else 0. */
 u8 **func_00357890(u8 **g)
 {
-    u8 side = (*g)[0x79];
+    u8 side = PS2_LOADP(u8 *, g)[0x79];
     u8 **best = 0;
     u32 k;
 
@@ -788,10 +788,10 @@ u8 **func_00357890(u8 **g)
 
         if (h == g || (((u32 *)h)[0x19] & 1) == 0)
             continue;
-        f = UNIT_FLAGS(*h);
+        f = UNIT_FLAGS(PS2_LOADP(u8 *, h));
         if ((f & 0x30) != 0)
             continue;
-        if ((f & 1) != 0 && (f & 0x8C40002) == 0 && (f & 4) == 0 && side == (*h)[0x79]
+        if ((f & 1) != 0 && (f & 0x8C40002) == 0 && (f & 4) == 0 && side == PS2_LOADP(u8 *, h)[0x79]
             && func_0033CC20(h, g) != 0 && (best == 0 || RANDOM() % 100 < 0x32))
             best = h;
     }
@@ -965,7 +965,7 @@ void func_00358020(int p, u8 **g)
 /* 0x003581E0, 0xC8 bytes. Command: player `a` meets group `b` (when active). */
 void func_003581E0(EvCmd *c)
 {
-    u8 **g = GROUP(c->b), *u = *g;
+    u8 **g = GROUP(c->b), *u = PS2_LOADP(u8 *, g);
 
     if (!UNIT_ACTIVE(u))
         return;
@@ -984,7 +984,7 @@ void func_003582B0(u8 **g, u8 **h)
     if (func_0033B050(h) != 0)
         return;
     if (func_0033B090(g) != 0) {
-        if ((*g)[0x79] == 0)
+        if (PS2_LOADP(u8 *, g)[0x79] == 0)
             func_00357170(0x1D, hi & 0xFFFF);
         else
             func_00357170(0x1E, hi & 0xFFFF);
@@ -1011,10 +1011,10 @@ void func_00358460(EvCmd *c)
 {
     u32 ai = c->a, bi = c->b;
     u8 **g = GROUP(ai), **h = GROUP(bi);
-    u8 *gu = *g, *hu = *h;
+    u8 *gu = PS2_LOADP(u8 *, g), *hu = PS2_LOADP(u8 *, h);
     u8 **by = func_0033D0B0(h);
 
-    if ((*h)[0x79] == 1) {
+    if (PS2_LOADP(u8 *, h)[0x79] == 1) {
         func_00357420(0x22, bi, 3, 2, 0);
     } else if (func_0033B050(g) != 0 && (UNIT_FLAGS(gu) & 0x20000) != 0) {
         func_00357420(0, ai, 1, 2, 0);
@@ -1028,12 +1028,12 @@ void func_00358460(EvCmd *c)
     func_00357000(ai);
     func_003582B0(g, h);
     if (func_0033B150(h) == 0) {
-        if ((*h)[0x79] == 0)
+        if (PS2_LOADP(u8 *, h)[0x79] == 0)
             func_00357170(0x71, bi & 0xFFFF);
         else
             func_00357170(0x83, bi & 0xFFFF);
     }
-    if (func_0033B150(h) == 0 && (UNIT_FLAGS(*g) & 0x30) != 0)
+    if (func_0033B150(h) == 0 && (UNIT_FLAGS(PS2_LOADP(u8 *, g)) & 0x30) != 0)
         func_00358390(g);
 }
 
@@ -1041,7 +1041,7 @@ void func_00358460(EvCmd *c)
 void func_003586D0(EvCmd *c)
 {
     u32 ai = c->a, bi = c->b;
-    u8 **g = GROUP(ai), *gu = *g;
+    u8 **g = GROUP(ai), *gu = PS2_LOADP(u8 *, g);
 
     if (gu[0x79] == 0)
         func_00357420(0x28, bi, 3, 2, 0);
@@ -1049,11 +1049,11 @@ void func_003586D0(EvCmd *c)
         func_00357420(0x23, ai, 1, 2, 0);
     func_00357000(ai);
     func_003582B0(g, GROUP(bi));
-    if ((*g)[0x79] == 0)
+    if (PS2_LOADP(u8 *, g)[0x79] == 0)
         func_00357170(0x7A, bi & 0xFFFF);
     else
         func_00357170(0x7B, bi & 0xFFFF);
-    if (func_0033B150(GROUP(bi)) == 0 && (UNIT_FLAGS(*g) & 0x30) != 0)
+    if (func_0033B150(GROUP(bi)) == 0 && (UNIT_FLAGS(PS2_LOADP(u8 *, g)) & 0x30) != 0)
         func_00358390(g);
 }
 
@@ -1062,7 +1062,7 @@ u8 **func_00358880(u8 side)
 {
     u8 **g = func_0033F110(side);
 
-    if (!UNIT_ACTIVE(*g))
+    if (!UNIT_ACTIVE(PS2_LOADP(u8 *, g)))
         return 0;
     return g;
 }
@@ -1107,7 +1107,7 @@ void func_00358B60(EvCmd *c)
 {
     u16 ai = c->a;
 
-    if (!UNIT_ACTIVE(*GROUP(ai)))
+    if (!UNIT_ACTIVE(PS2_LOADP(u8 *, GROUP(ai))))
         return;
     func_00357420(4, ai, 0, 2, 0);
     func_00357000(ai);
@@ -1118,11 +1118,11 @@ void func_00358B60(EvCmd *c)
 void func_00358C40(EvCmd *c)
 {
     u16 ai = c->a, bi = c->b;
-    u8 *gu = *GROUP(ai), *hu;
+    u8 *gu = PS2_LOADP(u8 *, GROUP(ai)), *hu;
 
     if (!UNIT_ACTIVE(gu))
         return;
-    hu = *GROUP(bi);
+    hu = PS2_LOADP(u8 *, GROUP(bi));
     if (UNIT_ACTIVE(hu) && gu[0x79] != hu[0x79]) {
         func_00357000(ai);
         func_003571A0(0x14, ai, bi);
@@ -1161,7 +1161,7 @@ u8 **func_00358E50(u32 side)
     for (k = 6; k < 9; k++) {
         u8 **g = func_0033EF80(side * 8 + k);
 
-        if ((((u32 *)g)[0x19] & 1) != 0 && (UNIT_FLAGS(*g) & 0x40000) != 0
+        if ((((u32 *)g)[0x19] & 1) != 0 && (UNIT_FLAGS(PS2_LOADP(u8 *, g)) & 0x40000) != 0
             && func_00362F40(side, k) == 0)
             return g;
     }
@@ -1195,7 +1195,7 @@ void func_00358FD0(EvCmd *c)
     for (k = 6; k < 8; k++) {
         u8 **g = func_0033EF80(s * 8 + k);
 
-        if ((((u32 *)g)[0x19] & 1) != 0 && (UNIT_FLAGS(*g) & 0x40000) != 0
+        if ((((u32 *)g)[0x19] & 1) != 0 && (UNIT_FLAGS(PS2_LOADP(u8 *, g)) & 0x40000) != 0
             && func_00362F40(s, k) == 0) {
             func_0033DDC0(g, cell);
             if (s == func_0035F0C0())
@@ -1233,9 +1233,9 @@ void func_003591F0(EvCmd *c)
     if (ai >= 0x47)
         return;
     g = GROUP(ai);
-    if (g == 0 || (((u32 *)g)[0x19] & 1) == 0 || !UNIT_ACTIVE(*g))
+    if (g == 0 || (((u32 *)g)[0x19] & 1) == 0 || !UNIT_ACTIVE(PS2_LOADP(u8 *, g)))
         return;
-    side = (*g)[0x79];
+    side = PS2_LOADP(u8 *, g)[0x79];
     func_0033F110(side);
     func_0033DF10(g, func_0035D5A0(side));
     i = GROUP_INDEX(g);
@@ -1265,7 +1265,7 @@ void func_00359350(EvCmd *c)
     for (k = 0; k < 3; k++) {
         u8 **h = func_0033F0C0(s, k);
 
-        if (UNIT_ACTIVE(*h))
+        if (UNIT_ACTIVE(PS2_LOADP(u8 *, h)))
             func_00357000(GROUP_INDEX(h));
     }
     if (func_0036F390(s, 4) != 0)
@@ -1306,7 +1306,7 @@ void func_003596E0(EvCmd *c)
 
     if (g == 0)
         return;
-    st = SIDE_STATE((*g)[0x79]);
+    st = SIDE_STATE(PS2_LOADP(u8 *, g)[0x79]);
     if (st == 0)
         return;
     if (v == 3) {
@@ -1329,9 +1329,9 @@ void func_003596E0(EvCmd *c)
 /* 0x00359820, 0x104 bytes. Whether group `g` is active (and group `h` too when given). */
 int func_00359820(u8 **g, u8 **h)
 {
-    if (g == 0 || (((u32 *)g)[0x19] & 1) == 0 || !UNIT_ACTIVE(*g))
+    if (g == 0 || (((u32 *)g)[0x19] & 1) == 0 || !UNIT_ACTIVE(PS2_LOADP(u8 *, g)))
         return 0;
-    if (h != 0 && !UNIT_ACTIVE(*h))
+    if (h != 0 && !UNIT_ACTIVE(PS2_LOADP(u8 *, h)))
         return 0;
     return 1;
 }
@@ -1342,7 +1342,7 @@ void func_00359930(EvCmd *c)
     u16 i = c->a;
     u8 **g = GROUP(i);
 
-    if (func_00359820(g, 0) != 0 && (*g)[0x7A] == 2) {
+    if (func_00359820(g, 0) != 0 && PS2_LOADP(u8 *, g)[0x7A] == 2) {
         func_003701E0(i, 0, 1, 0xFF);
         func_00357420(0x55, i, 0, 2, 0);
         func_00357000(i);
@@ -1356,7 +1356,7 @@ void func_003599E0(EvCmd *c)
     u16 i = c->a;
     u8 **g = GROUP(i);
 
-    if (func_00359820(g, 0) != 0 && (*g)[0x7A] == 2) {
+    if (func_00359820(g, 0) != 0 && PS2_LOADP(u8 *, g)[0x7A] == 2) {
         func_003701E0(i, 1, 1, 0xFF);
         func_00357420(0x53, i, 0, 2, 0);
         func_00357000(i);
@@ -1406,11 +1406,11 @@ void func_00359B30(EvCmd *c)
     func_00357000(ai);
     func_00357170(0x62, ai);
     if (how == 0) {
-        if ((*h)[0x79] == 1)
+        if (PS2_LOADP(u8 *, h)[0x79] == 1)
             func_003571A0(100, ai, bi);
         else
             func_003571A0(0x87, ai, bi);
-    } else if ((*h)[0x79] == 1) {
+    } else if (PS2_LOADP(u8 *, h)[0x79] == 1) {
         func_00357170(99, bi);
     } else {
         func_00357170(0x86, bi);
@@ -1501,7 +1501,7 @@ void func_0035A0C0(EvCmd *c)
 
     for (k = 0; k < 10; k++)
         t[k] = g_00415720[k];
-    u = *GROUP(gi);
+    u = PS2_LOADP(u8 *, GROUP(gi));
     if (!UNIT_ACTIVE(u) || s != u[0x79]) {
         func_0036DF30(s, o);
         return;
@@ -1588,7 +1588,7 @@ void func_0035A4B0(EvCmd *c)
     short v = c->b;
     u32 msg = 0xC3, m = 0x5C;
 
-    if (!UNIT_ACTIVE(*GROUP(i)))
+    if (!UNIT_ACTIVE(PS2_LOADP(u8 *, GROUP(i))))
         return;
     if (v == 5) {
         m = 0x47;
@@ -1615,7 +1615,7 @@ void func_0035A4B0(EvCmd *c)
 void func_0035A620(EvCmd *c)
 {
     u16 i = c->a;
-    u8 *u = *GROUP(i);
+    u8 *u = PS2_LOADP(u8 *, GROUP(i));
     u32 msg = 0xC3, m = 0x5C;
 
     if (!UNIT_ACTIVE(u))
@@ -2021,7 +2021,7 @@ void func_0035BBD0(EvCmd *c)
     for (j = 0; j < 8; j++)
         t[j] = g_004157E0[j];
     func_00357000(i);
-    if ((*GROUP(i))[0x79] == 1) {
+    if ((PS2_LOADP(u8 *, GROUP(i)))[0x79] == 1) {
         func_00357170(0x9E, i);
         func_00357170(0x9F, i);
     } else {
@@ -2059,7 +2059,7 @@ void func_0035BD70(EvCmd *c)
 
     if (i >= 0x47)
         return;
-    u = *GROUP(i);
+    u = PS2_LOADP(u8 *, GROUP(i));
     side = u[0x79];
     if (!UNIT_ACTIVE(u))
         won = side == 0;

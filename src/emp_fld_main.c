@@ -189,10 +189,10 @@ int func_0035D860(u8 **g)
 
     if (func_001F2AD0() != 0)
         return 0;
-    f = UNIT_FLAGS(*g);
+    f = UNIT_FLAGS(PS2_LOADP(u8 *, g));
     if ((f & 0x30) != 0)
         return 0;
-    if (*g != 0 && (f & 4) != 0)
+    if (PS2_LOADP(u8 *, g) != 0 && (f & 4) != 0)
         return 0;
     return func_0033B240(g);
 }

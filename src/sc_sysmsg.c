@@ -203,7 +203,7 @@ u8 *func_0023C410(int p, u8 *u)
 
                 if ((((u32 *)g)[0x19] & 1) == 0)
                     continue;
-                x = *g;
+                x = PS2_LOADP(u8 *, g);
                 if (UNIT_ACTIVE(x) && (UNIT_FLAGS(x) & 4) == 0 && x[0x79] == 0 && o == (PS2_LOADP(u8 *, (x + 8)))[6])
                     return x;
             }
@@ -533,7 +533,7 @@ void func_0023D8D0(u8 *box, u8 *w, char *text, u16 *a)
     u32 side, pos[2], at[2];
     int k;
 
-    if ((((u32 *)g)[0x19] & 1) == 0 || (u = *g) == 0 || !UNIT_ACTIVE(u))
+    if ((((u32 *)g)[0x19] & 1) == 0 || (u = PS2_LOADP(u8 *, g)) == 0 || !UNIT_ACTIVE(u))
         return;
     side = u[0x79];
     n = PS2_LOADP(u16 *, (u + 8));

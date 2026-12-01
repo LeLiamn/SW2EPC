@@ -1105,14 +1105,14 @@ void func_002226D0(u8 **group)
     u32 current;
 
     P3_GROUP = group;
-    n = func_00352FE0((*group)[0x79], list, 0x14);
-    current = PS2_ADDR(func_0033D270(group, (*group)[0x79]));
+    n = func_00352FE0(PS2_LOADP(u8 *, group)[0x79], list, 0x14);
+    current = PS2_ADDR(func_0033D270(group, PS2_LOADP(u8 *, group)[0x79]));
     if (current == 0)
         current = func_0034EC80(0);
     for (i = 0; i < n; i++)
         if (func_0034EC80(list[i]) == current)
             current_index = i;
-    P3_KIND = (*group)[0x79];
+    P3_KIND = PS2_LOADP(u8 *, group)[0x79];
     P3_TSCROLL = (u8)(current_index > 10 ? 10 : current_index);
     P3_TCURSOR = (u8)current_index;
     g_00749B10[0x3B] = 0;

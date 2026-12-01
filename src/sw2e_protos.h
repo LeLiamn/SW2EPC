@@ -8313,6 +8313,7 @@ unsigned char *func_002EE5F0(void);
 unsigned char *func_002EE600(void);
 void func_00380E80(int, int, int, int);
 void func_003AEF30(int);
+void func_003B4F50(unsigned int, int, int, int, int, int);
 void func_003EF930(int, int, int, int, int, int);
 #endif
 

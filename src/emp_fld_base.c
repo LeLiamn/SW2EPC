@@ -3120,18 +3120,18 @@ static void send_to(u8 *u, short c)
 void func_00351310(u8 *b)
 {
     int o = func_0034EDB0(b);
-    u8 **l;
+    ps2ptr *l;   /* PS2 addresses */
     short c[2];
     u32 k;
 
     if (o == 3)
         return;
-    l = (u8 **)func_0033EFD0(o, func_0034ED40(b));
+    l = (ps2ptr *)func_0033EFD0(o, func_0034ED40(b));
     if (l == 0)
         return;
     func_0034ED90(b, (u8 *)c);
     for (k = 0; k < 0xD; k++, l++) {
-        u8 *u = *l;
+        u8 *u = (u8 *)PS2_PTR(*l);
 
         if (u == 0)
             continue;
@@ -3147,19 +3147,20 @@ void func_00351310(u8 *b)
  * others chase player 0. */
 void func_00351480(u8 *b)
 {
-    u8 **l, *p;
+    ps2ptr *l;   /* PS2 addresses */
+    u8 *p;
     short c[2];
     u32 m = 0, k;
 
     if (func_0034EDB0(b) != 1)
         return;
-    l = (u8 **)func_0033EFD0(1, func_0034ED40(b));
+    l = (ps2ptr *)func_0033EFD0(1, func_0034ED40(b));
     if (l == 0)
         return;
     func_0034ED90(b, (u8 *)c);
     p = func_0035DCD0(0);
     for (k = 0; k < 0xD; k++, l++) {
-        u8 *u = *l;
+        u8 *u = (u8 *)PS2_PTR(*l);
 
         if (u == 0)
             continue;
@@ -3669,11 +3670,11 @@ u32 func_003527A0(u8 *b, int side)
 /* 0x00352850, 0xDC bytes. A unit of side `side`'s group at base `b` standing on it (0 for none). */
 int func_00352850(u8 *b, int side)
 {
-    u8 **l = (u8 **)func_0033EFD0(side, func_0034ED40(b));
+    ps2ptr *l = (ps2ptr *)func_0033EFD0(side, func_0034ED40(b));   /* PS2 addresses */
     u32 j;
 
     for (j = 0; j < 0xD; j++, l++) {
-        u8 *u = *l;
+        u8 *u = (u8 *)PS2_PTR(*l);
 
         if (u != 0 && (UNIT_FLAGS(u) & 1) != 0 && (UNIT_FLAGS(u) & 0x8C40002) == 0
             && func_0034A660(u, b) != 0 && (u32)side == u[0x79])

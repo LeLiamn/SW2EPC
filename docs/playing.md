@@ -1,0 +1,54 @@
+# Playing the work-in-progress PC port
+
+The port is far from finished: about three quarters of the game's code is decompiled, and the
+3D (drawn by the PS2's VU1) is not done yet. What there is can be played to see how far it goes.
+
+## What you need
+
+- Your own disc image of the European release (SLES-54624, version 1.00).
+- The UPP launcher (`E:\UPP\UnifiedPortProject`, built with CMake: `build/release/bin/`), with the
+  disc image added to its library.
+
+## Build and install the port
+
+```sh
+py tools/pc_build.py --upp /e/UPP/UnifiedPortProject
+py tools/pc_release.py --install /e/UPP/UnifiedPortProject
+```
+
+`pc_release.py` puts `sw2epc.exe`, its DLL and an `upp-port.json` into `build/release/sw2epc/`
+and, with `--install`, has `upp-cli` copy that folder into the launcher's `ports/sw2e/`. Then
+start `build/release/bin/UnifiedPortProject.exe`, open Samurai Warriors 2: Empires and press
+**PLAY**.
+
+To start it without the launcher:
+
+```sh
+build/pc/sw2epc.exe --disc "Iso/Samurai Warriors 2 Empire.iso" --games /e/UPP/UnifiedPortProject/games --data-dir build/pc/data
+```
+
+## Controls (UPP defaults)
+
+A gamepad works as a PS2 pad (south = cross, east = circle, west = square, north = triangle).
+On the keyboard: arrows = D-pad, **K** = cross (OK), **L** = circle, **J** = square,
+**I** = triangle (back), **Enter** = Start, Backspace = Select, Q / E = L1 / R1, 1 / 3 = L2 / R2,
+W A S D = left stick.
+
+## Options
+
+`--opt name=value` on the command line (the launcher passes its own options):
+
+| option | default | |
+|---|---|---|
+| `sw2e.skip_movies` | false | skip the opening movies |
+| `sw2e.missing` | `skip` | a function not decompiled yet is logged once and skipped (returns 0); `stop` stops there (for testing) |
+| `sw2e.music` | true | plays the music (LINKDATA.ANS) through upp_media's stream player |
+
+## What works, what does not (2026-12-01)
+
+- Works: the opening movies, the title, the main menu, Empire mode set-up, the strategy map and
+  its menus, turns (Proceed), the battle phase menu (Invade, the fief, the line-up), the battle
+  preparation screen; the music.
+- Not yet: the 3D (battlefields, characters, the Japan map's 3D parts), sound effects and voices,
+  saving (the memory card reads as absent: play without saving), many functions that are skipped
+  (`sw2e.missing=skip`): what they do is simply missing, and some may make the game crash or hang.

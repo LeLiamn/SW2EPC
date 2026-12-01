@@ -225,7 +225,7 @@ int func_003F5970(u8 **group, u32 side)
         for (i = 0; i < 0x10; i++) {
             u8 **g = func_0033EF80(i);
 
-            if ((((int *)g)[0x19] & 1) != 0 && side == (*g)[0x79] && func_003F58A0(group, g) != 0)
+            if ((((int *)g)[0x19] & 1) != 0 && side == PS2_LOADP(u8 *, g)[0x79] && func_003F58A0(group, g) != 0)
                 return 1;
         }
     }
@@ -242,12 +242,12 @@ int func_003F5A20(u8 **group)
         return 0;
     if ((((int *)group)[0x19] & 1) == 0)
         return 0;
-    if ((*(u32 *)(*group + 0x80) & 0x30) != 0)
+    if ((*(u32 *)(PS2_LOADP(u8 *, group) + 0x80) & 0x30) != 0)
         return 0;
     if (func_0033B140(group) != 0 || func_0033B690(group) != 0)
         return 0;
     {
-        u8 kind = (*group)[0x79];
+        u8 kind = PS2_LOADP(u8 *, group)[0x79];
         u8 other = func_0035D5A0(kind);
 
         if (func_003F5970(group, other) == 0) {
@@ -282,7 +282,7 @@ int func_003F5A20(u8 **group)
             }
         }
     }
-    if (func_0033F7D0(1, 0) < 8 || (*group)[0x79] != 0)
+    if (func_0033F7D0(1, 0) < 8 || PS2_LOADP(u8 *, group)[0x79] != 0)
         return 1;
     return 0;
 }
@@ -357,7 +357,7 @@ void func_003F5F00(void)
         int index = groups[i];
         int score = RANDOM() % 0x32;
         u8 **group = GROUP(index);
-        u8 kind = (*group)[0x79];
+        u8 kind = PS2_LOADP(u8 *, group)[0x79];
         u8 other = func_0035D5A0(kind);
         int leader;
 
@@ -427,7 +427,7 @@ int func_003F6260(int group)
 /* 0x003F6270, 0x60 bytes. Kind 5: a player's group for which func_0033BA60 holds. */
 int func_003F6270(int group)
 {
-    if ((*GROUP(group))[0x79] == 0)
+    if ((PS2_LOADP(u8 *, GROUP(group)))[0x79] == 0)
         return func_0033BA60(GROUP(group)) != 0;
     return 0;
 }
@@ -435,14 +435,14 @@ int func_003F6270(int group)
 /* 0x003F62D0, 0x3C bytes. Kind 6: an enemy group. */
 int func_003F62D0(int group)
 {
-    return (*GROUP(group))[0x79] == 1;
+    return (PS2_LOADP(u8 *, GROUP(group)))[0x79] == 1;
 }
 
 /* 0x003F6310, 0x74 bytes. Kind 7: an enemy group, while side 0's main group has flag
  * 0x80000. */
 int func_003F6310(int group)
 {
-    if ((*GROUP(group))[0x79] == 1)
+    if ((PS2_LOADP(u8 *, GROUP(group)))[0x79] == 1)
         return (*(u32 *)(*func_0035DD10(0) + 0x80) & 0x80000) != 0;
     return 0;
 }
@@ -647,7 +647,7 @@ void func_003F6A90(void)
 {
     if (func_003F5620() == 1) {
         u8 **group = func_003F5570();
-        u32 flags = *(u32 *)(*group + 0x80);
+        u32 flags = *(u32 *)(PS2_LOADP(u8 *, group) + 0x80);
         int active = 0, alive = 0;
 
         if ((flags & 1) != 0 && (flags & 0x8C40002) == 0)
@@ -662,7 +662,7 @@ void func_003F6A90(void)
             } else {
                 func_003F69D0();
             }
-        } else if ((*group)[0x79] == 0) {
+        } else if (PS2_LOADP(u8 *, group)[0x79] == 0) {
             func_003F69A0();
         } else {
             func_003F69D0();

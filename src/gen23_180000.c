@@ -975,7 +975,6 @@ void func_0038DC80(int param_1);
 void func_0039D9D0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10, int param_11, int param_12, int param_13, int param_14);
 void func_0039EFB0(int param_1);
 void func_003B4180(int param_1, int param_2, int param_3, int param_4, int *param_5, u16 *param_6, u8 *param_7, int param_8);
-void func_003B4F50(int param_1);
 void func_003B69A0(void);
 int func_003B9770(int param_1);
 void func_003BC150(void);
@@ -1247,7 +1246,7 @@ void func_00290770(int param_1, int param_2, int param_3, int param_4)
 {
     int aiStack_30[4];
     ps2ptr apuStack_10[4];
-    ps2ptr apuStack_50[4];
+    ps2ptr apuStack_50[6];   /* with 0x004114D0 / D4: the original reads them as entries 4-5 */
     u32 auStack_20[4];
     u8 auStack_d0[128];
     int iStack_f0;
@@ -1260,14 +1259,14 @@ void func_00290770(int param_1, int param_2, int param_3, int param_4)
     int iVar9;
     long long lVar2;
     int * piVar4;
-    u8 ** ppuVar7;
+    ps2ptr * ppuVar7;
     u8 * puStack_3c;
     u8 * puStack_40;
     unsigned long long uVar3;
 
   
   iVar9 = 0;
-  ppuVar7 = (u8 **)(apuStack_10);
+  ppuVar7 = apuStack_10;
   iVar6 = 0;
   piVar4 = aiStack_30;
   apuStack_10[0] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_004114B0)));
@@ -1277,13 +1276,15 @@ void func_00290770(int param_1, int param_2, int param_3, int param_4)
   apuStack_50[1] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_004114C4)));
   apuStack_50[2] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_004114C8)));
   apuStack_50[3] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_004114CC)));
+  apuStack_50[4] = *(ps2ptr *)g_004114D0;
   puStack_40 = ((u8 *)PS2_PTR(*(ps2ptr *)g_004114D0));
+  apuStack_50[5] = *(ps2ptr *)g_004114D4;
   puStack_3c = ((u8 *)PS2_PTR(*(ps2ptr *)g_004114D4));
   auStack_20[0] = (*(u32 *)(g_004114D8 + 0x0));
   auStack_20[1] = (*(u32 *)(g_004114D8 + 0x4));
   auStack_20[2] = (*(u32 *)(g_004114D8 + 0x8));
   do {
-    lVar2 = ((int (*)())*ppuVar7)();
+    lVar2 = ((int (*)())PS2_FUNC(*ppuVar7))();
     if (lVar2 != 0) {
       *piVar4 = iVar9;
       iVar6 = iVar6 + 1;

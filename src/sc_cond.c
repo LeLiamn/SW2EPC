@@ -73,11 +73,11 @@ int func_00197670(u8 *o, short *cmd, int big)
     if (cmd[0] == 1) {
         r = func_00197510(o, a, b, big);
     } else if (cmd[0] == 0 && U32(o, 0x10) < 0x47) {
-        u8 **g = (u8 **)BASE68(U32(o, 0x10));
+        ps2ptr *g = (ps2ptr *)BASE68(U32(o, 0x10));   /* PS2 addresses */
         u32 k;
 
         for (k = 0; k < 0xD; k++) {
-            u8 *e = g[k];
+            u8 *e = (u8 *)PS2_PTR(g[k]);
 
             if (e != 0) {
                 u32 f = U32(e, 0x80);
@@ -138,12 +138,12 @@ int func_00197880(int a, int i, int b, int j)
     if (U32(oj, 0x10) > 0x46)
         return 0;
     {
-        u8 **g = (u8 **)BASE68(U32(oi, 0x10));
+        ps2ptr *g = (ps2ptr *)BASE68(U32(oi, 0x10));   /* PS2 addresses */
         u32 k;
 
         r = 0;
         for (k = 0; k < 0xD; k++) {
-            u8 *e = g[k];
+            u8 *e = (u8 *)PS2_PTR(g[k]);
 
             if (e != 0 && on_field(U32(e, 0x80))) {
                 r = func_001ED310(PS2_ADDR(e), U32(oj, 0x10));

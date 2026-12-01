@@ -1021,7 +1021,7 @@ int func_00153230(Unit *u, Unit *v, u8 *hit, float *dir, short damage, int keep_
         k = damage / 2;
         if (k > 10)
             k = 10;
-        F32(u, 0x234) = (float)S32(*r, 8) / (float)(S32(*r, 8) + (short)k / 2);
+        F32(u, 0x234) = (float)S32(PS2_LOADP(u8 *, r), 8) / (float)(S32(PS2_LOADP(u8 *, r), 8) + (short)k / 2);
     } else {
         F32(u, 0x234) = 1.5f;
     }

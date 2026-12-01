@@ -10,8 +10,12 @@
  * Names after the PS2 addresses; the game's own wrappers are in src/sound_stream.c and
  * src/sound_cmd.c.
  */
+#include <stdlib.h>
 #include <string.h>
 #include "upp.h"
+#include "upp/media/stream.h"
+#include <pthread.h>
+#include <unistd.h>
 
 extern const upp_platform *sw2e_platform;
 
@@ -28,12 +32,129 @@ int func_0010D860(int core, void *settings, int a, int b) { (void)core; (void)se
 void func_0010DA50(int core, void *reverb) { (void)core; (void)reverb; }        /* reverb */
 void func_0010C3A0(int core, int a) { (void)core; (void)a; }
 void func_0010D5E0(int core, int mode) { (void)core; (void)mode; }
-/* The music stream's state as the driver reports it: nothing is played yet, but a started stream
- * counts as playing until it is stopped, so the game sees its music start (scene 0x09 waits for
- * that before its menu). */
+/* The music stream. The game starts it with the LINKDATA.ANS entry's offset (in 0x800-byte
+ * units) and stops it; it counts as playing from its start to its stop (scene 0x09 waits for
+ * its music before the menu). The music is played by upp_media's ADPCM stream player: each
+ * entry has a 0x800-byte header (rate, channels, interleave, frames, loop frame) before its
+ * SPU ADPCM data. A thread of its own (not a game thread: it reads the disc, which a vblank
+ * callback must not) renders it ahead of the sound output. */
 static int stream_playing;
+static volatile int music_request = -1;   /* the offset to start (sectors), or -2 to stop */
+static upp_adpcm_stream *music;
+static uint64_t music_base;
+static int music_thread_on;
+static uint64_t music_sent, music_t0;   /* frames pushed since the music started, and when */
 
-int func_0010C170(int port) { (void)port; stream_playing = 0; return 0; }       /* stream stop */
+static size_t music_read(void *user, uint64_t offset, void *to, size_t bytes)
+{
+    int64_t n;
+
+    (void)user;
+    n = sw2e_platform->disc_read_file("LINKDATA.ANS", music_base + 0x800 + offset, to, bytes);
+    return n < 0 ? 0 : (size_t)n;
+}
+
+static void music_open(uint32_t sector)
+{
+    uint32_t h[6];
+    upp_adpcm_stream_desc d;
+
+    if (music) {
+        upp_adpcm_stream_close(music);
+        music = 0;
+    }
+    music_base = (uint64_t)sector * 0x800;
+    if (sw2e_platform->disc_read_file("LINKDATA.ANS", music_base, h, sizeof(h)) != (int64_t)sizeof(h)
+        || h[0] != 0x800 || h[2] < 1 || h[2] > 2) {
+        sw2e_platform->log(1, "music: no stream header at sector %u", sector);
+        return;
+    }
+    memset(&d, 0, sizeof(d));
+    d.channels = (int)h[2];
+    d.rate = (int)h[1];
+    d.interleave = h[3];
+    d.frames = h[4];
+    d.loop_frame = h[5] < h[4] ? (int64_t)h[5] : -1;
+    music = upp_adpcm_stream_open(&d, 48000, music_read, 0);
+    if (music)
+        upp_adpcm_stream_set_volume(music, 0.7f, 0.7f, 0);
+    sw2e_platform->log(2, "music: sector %u, %d Hz, %d channels, %u frames, loop %d: %s", sector,
+                       d.rate, d.channels, d.frames, (int)d.loop_frame, music ? "playing" : "refused");
+}
+
+/* Every 10 ms: takes the start / stop asked, then keeps about 0.15 s of music queued. */
+static void music_pump(void)
+{
+    int16_t buf[2 * 1024];
+    int r = music_request;
+
+    if (r != -1) {
+        music_request = -1;
+        if (r == -2) {
+            if (music)
+                upp_adpcm_stream_close(music);
+            music = 0;
+        } else {
+            music_open((uint32_t)r);
+        }
+        music_sent = 0;
+    }
+    if (!music) {
+        music_sent = 0;
+        return;
+    }
+    {
+        uint64_t now = sw2e_platform->ticks_us();
+
+        if (music_sent == 0)
+            music_t0 = now;
+        /* never ahead of the clock by more than 0.15 s, even when the output takes all */
+        while (sw2e_platform->audio_queued() < 7200
+               && music_sent < (now - music_t0) * 48 / 1000 + 7200) {
+            size_t n = upp_adpcm_stream_render(music, buf, 1024);
+
+            if (n == 0)
+                break;
+            sw2e_platform->audio_push(buf, n, 48000);
+            music_sent += n;
+            if (n < 1024)
+                break;
+        }
+    }
+}
+
+static void *music_thread(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        music_pump();
+        usleep(10000);
+    }
+    return 0;
+}
+
+static void music_start(uint32_t sector)
+{
+    if (sw2e_platform->option_bool("sw2e.music", 1) == 0)
+        return;
+    if (!music_thread_on) {
+        pthread_t th;
+
+        music_thread_on = 1;
+        if (pthread_create(&th, 0, music_thread, 0) == 0)
+            pthread_detach(th);
+    }
+    music_request = (int)sector;
+}
+
+int func_0010C170(int port)                                                     /* stream stop */
+{
+    (void)port;
+    stream_playing = 0;
+    if (music_thread_on)
+        music_request = -2;
+    return 0;
+}
 int func_0010C4D0(int port) { (void)port; return 0; }                           /* stream status update */
 unsigned int func_0010C538(void) { return stream_playing ? 1u : 0u; }           /* stream status: bit 0 playing */
 void func_0010C420(void) {}
@@ -42,8 +163,9 @@ int func_0010C2F8(int port, int volume, int a, int b) { (void)port; (void)volume
 void func_0010BD90(int port) { (void)port; }
 int func_0010C060(int port, int a, int b, int c, int volume, int d, int e, int start)
 {
-    (void)port; (void)a; (void)b; (void)c; (void)volume; (void)d; (void)e; (void)start;
+    (void)port; (void)a; (void)c; (void)volume; (void)d; (void)e; (void)start;
     stream_playing = 1;
+    music_start((uint32_t)b);
     return 0;
 }
 int func_0010C278(int port, int c) { (void)port; (void)c; return 0; }

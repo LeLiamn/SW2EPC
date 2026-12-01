@@ -213,8 +213,9 @@ u8 func_002AD700(int k)
 }
 
 /* 0x002AD760, 0x148 bytes. Takes actors for item `k`'s five parts. */
-void func_002AD760(int k, u8 **out)
+void func_002AD760(int k, u8 **slots)
 {
+    ps2ptr *out = (ps2ptr *)slots;   /* five PS2 addresses in the unit record */
     int j, i;
 
     for (j = 0; j < 5; j++, out++) {
@@ -227,7 +228,7 @@ void func_002AD760(int k, u8 **out)
             m = func_0019FBC0(k - 0x10)[j + 0xE];
         model = m < 0x11 ? g_0078DC40[m] : 0;
         if (model == 0) {
-            *out = 0;
+            *out = 0;   /* (a PS2 address: 0) */
             continue;
         }
         for (i = 0; i < 0x96; i++) {
@@ -236,23 +237,26 @@ void func_002AD760(int k, u8 **out)
                 break;
             }
         }
-        *out = a;
+        *out = PS2_ADDR(a);
         if (a != 0) {
             func_0014FCA0(a, model);
-            (*out)[0x168] = ((*out)[0x168] & 0xFE) | 1;
+            a[0x168] = (a[0x168] & 0xFE) | 1;
         }
     }
 }
 
 /* 0x002AD8B0, 0x6C bytes. Gives them back. */
-void func_002AD8B0(u8 **l)
+void func_002AD8B0(u8 **slots)
 {
+    ps2ptr *l = (ps2ptr *)slots;   /* PS2 addresses */
     int j;
 
     for (j = 0; j < 5; j++, l++) {
         if (*l != 0) {
-            func_0014FCA0(*l, 0);
-            (*l)[0x168] &= 0xFE;
+            u8 *a = (u8 *)PS2_PTR(*l);
+
+            func_0014FCA0(a, 0);
+            a[0x168] &= 0xFE;
         }
     }
 }
@@ -271,12 +275,13 @@ void func_002AD960(u8 *p)
 }
 
 /* 0x002AD9A0, 0x54 bytes. Draws them. */
-void func_002AD9A0(u8 **l)
+void func_002AD9A0(u8 **slots)
 {
+    ps2ptr *l = (ps2ptr *)slots;   /* PS2 addresses */
     int j;
 
     for (j = 0; j < 5; j++, l++) {
         if (*l != 0)
-            func_0014F970(*l);
+            func_0014F970((u8 *)PS2_PTR(*l));
     }
 }

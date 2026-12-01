@@ -54,7 +54,6 @@ int func_001204B0();
 int func_0029C800();
 int func_002A85F0();
 int func_002CB550();
-int func_003B4F50();
 int func_003E3520();
 int func_003E3770();
 int func_003E3ED0();

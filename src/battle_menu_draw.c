@@ -1099,11 +1099,11 @@ void func_00283FD0(int x, int y, int z, int w, int h, int blend, int a, u8 **rec
     func_002C7310(x, y, z, w, h, 0x80, blend);
     if (hidden != 0)
         return;
-    n = *(u32 *)(*records + 0x1100);
+    n = *(u32 *)(PS2_LOADP(u8 *, records) + 0x1100);
     shown = n < 3 ? n & 0xFF : 3;
     if (shown != 0) {
-        u32 k = (*(int *)(*records + 0x1104) - cursor + 0x0F) & 0x0F;
-        u8 *rec = RECORD(*records, k);
+        u32 k = (*(int *)(PS2_LOADP(u8 *, records) + 0x1104) - cursor + 0x0F) & 0x0F;
+        u8 *rec = RECORD(PS2_LOADP(u8 *, records), k);
 
         if (0.0f < *(float *)(rec + 8) || 0.0f < *(float *)(rec + 0x0C)) {
             float tmp[4];
@@ -1112,7 +1112,7 @@ void func_00283FD0(int x, int y, int z, int w, int h, int blend, int a, u8 **rec
             if (!FOLLOW_OFF(g_007725E8)) {
                 float pos[4], m[4][4];
 
-                func_001911A0(pos, (float *)(RECORD(*records, k) + 8));
+                func_001911A0(pos, (float *)(RECORD(PS2_LOADP(u8 *, records), k) + 8));
                 base[3][0] = pos[0];
                 base[3][1] = pos[1];
                 base[3][2] = pos[2];
@@ -1129,16 +1129,16 @@ void func_00283FD0(int x, int y, int z, int w, int h, int blend, int a, u8 **rec
     s_0056CCA4.g_0056CCCC = 0x12;
     if (shown == 1) {
         func_002CDB70((float)*(int *)*records, x + 0x10, y + 0x3A, 0x0C, blend, 6);
-        func_00147160(*records + 0x10, (unsigned char *)(text), 400, 0, 0);
+        func_00147160(PS2_LOADP(u8 *, records) + 0x10, (unsigned char *)(text), 400, 0, 0);
         DRAW_TEXT(text, x + 0x10, y + 0x48, blend);
-    } else if (*(u32 *)(*records + 0x1100) < 0x10) {
+    } else if (*(u32 *)(PS2_LOADP(u8 *, records) + 0x1100) < 0x10) {
         for (i = 0; i < 3; i++) {
-            u32 total = *(u32 *)(*records + 0x1100);
+            u32 total = *(u32 *)(PS2_LOADP(u8 *, records) + 0x1100);
             u32 j = total - ((cursor - 1) + i) - 1;
 
             if ((int)j >= 0 && j < total) {
-                func_002CDB70((float)*(int *)RECORD(*records, j), x + 0x10, y + 8 + (2 - i) * 0x32, 0x0C, blend, 6);
-                func_00147160(RECORD(*records, j) + 0x10, (unsigned char *)(text), 400, 0, 0);
+                func_002CDB70((float)*(int *)RECORD(PS2_LOADP(u8 *, records), j), x + 0x10, y + 8 + (2 - i) * 0x32, 0x0C, blend, 6);
+                func_00147160(RECORD(PS2_LOADP(u8 *, records), j) + 0x10, (unsigned char *)(text), 400, 0, 0);
                 DRAW_TEXT(text, x + 0x10, y + 0x16 + (2 - i) * 0x32, blend);
             }
         }
@@ -1146,16 +1146,16 @@ void func_00283FD0(int x, int y, int z, int w, int h, int blend, int a, u8 **rec
         for (i = 0; i < 3; i++) {
             u32 j = (cursor - 1) + i;
 
-            if ((int)j >= 0 && j < *(u32 *)(*records + 0x1100)) {
-                j = (*(int *)(*records + 0x1104) - j + 0x0F) & 0x0F;
-                func_002CDB70((float)*(int *)RECORD(*records, j), x + 0x10, y + 8 + (2 - i) * 0x32, 0x0C, blend, 6);
-                func_00147160(RECORD(*records, j) + 0x10, (unsigned char *)(text), 400, 0, 0);
+            if ((int)j >= 0 && j < *(u32 *)(PS2_LOADP(u8 *, records) + 0x1100)) {
+                j = (*(int *)(PS2_LOADP(u8 *, records) + 0x1104) - j + 0x0F) & 0x0F;
+                func_002CDB70((float)*(int *)RECORD(PS2_LOADP(u8 *, records), j), x + 0x10, y + 8 + (2 - i) * 0x32, 0x0C, blend, 6);
+                func_00147160(RECORD(PS2_LOADP(u8 *, records), j) + 0x10, (unsigned char *)(text), 400, 0, 0);
                 DRAW_TEXT(text, x + 0x10, y + 0x16 + (2 - i) * 0x32, blend);
             }
         }
     }
     s_0056CCA4.g_0056CCCC = 0x14;
-    n = *(u32 *)(*records + 0x1100);
+    n = *(u32 *)(PS2_LOADP(u8 *, records) + 0x1100);
     if (n > 2) {
         if (n == 0)
             n = 1;

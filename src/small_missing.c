@@ -381,3 +381,13 @@ int func_00291F10(u8 *u, float *out)
     out[1] = z;
     return 0;
 }
+
+/* 0x003B4F50, 0x8C bytes. Draws icon `k` (24 x 23 pixels; six to a row, two rows) of the picture
+ * at $gp 0x0045D7FC, in its first (`set` 0, row 0xF) or second set (row 0x10). */
+void func_003B4F50(u32 set, int k, int x, int y, int z, int alpha)
+{
+    int c = k < 6 ? k : k - 6;
+
+    func_001ABEA0((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D7FC)), set == 0 ? 0xF : 0x10, x, y, z,
+                  0x18, 0x18, c * 0x18, k < 6 ? 0 : 0x18, 0x18, 0x17, 0x80, alpha, 0);
+}

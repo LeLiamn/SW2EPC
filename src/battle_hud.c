@@ -785,9 +785,9 @@ void func_003E3050(u8 *o)
 
     for (a = 0; a < 2; a++) {
         for (b = 0; b < 4; b++) {
-            u8 **e = (u8 **)g_007BF6C0[a] + b;
+            ps2ptr *e = (ps2ptr *)g_007BF6C0[a] + b;   /* PS2 addresses */
 
-            if (*e != 0 && g_006A3A30[*(short *)(*e + 0x178)] == o)
+            if (*e != 0 && g_006A3A30[*(short *)((u8 *)PS2_PTR(*e) + 0x178)] == o)
                 *e = 0;
         }
     }
@@ -1141,7 +1141,6 @@ extern int g_0045D0E8[2];                /* (small data) */
 extern u8 g_006AA5F4;
 
 void func_003E3520(int x, int y, int a, int b, int c, int d, u32 k, int v);
-void func_003B4F50(u32 k, int v, int x, int y, int a, int b);
 
 /* 0x003DE720, 0xD0 bytes. */
 void func_003DE720(int p)
@@ -1329,7 +1328,7 @@ u8 func_003E2640(u8 *u)
 void func_003E2870(int p)
 {
     u32 n = func_003E2E80(p), i, j;
-    u8 **list = (u8 **)g_007BF6C0[p];
+    ps2ptr *list = (ps2ptr *)g_007BF6C0[p];   /* PS2 addresses */
     int b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0;
     float f;
 
@@ -1338,13 +1337,13 @@ void func_003E2870(int p)
     f = g_0041D018[n - 2];
     for (i = 0; i < 4; i++) {
         if (list[i] != 0) {
-            u8 **g = (u8 **)PS2_PTR(func_003B0340(UNIT_OFF(list[i])));
+            u8 **g = (u8 **)PS2_PTR(func_003B0340(UNIT_OFF((u8 *)PS2_PTR(list[i]))));
 
             if (func_0033B4E0(g) != 0)
                 b5 = 1;
             for (j = i + 1; j < 4; j++) {
                 if (list[j] != 0) {
-                    u8 **h = (u8 **)PS2_PTR(func_003B0340(UNIT_OFF(list[j])));
+                    u8 **h = (u8 **)PS2_PTR(func_003B0340(UNIT_OFF((u8 *)PS2_PTR(list[j]))));
 
                     if (func_0033BBD0(g, h) != 0)
                         b1 = 1;
@@ -1376,7 +1375,7 @@ void func_003E2870(int p)
 /* 0x003E2B30, 0x12C bytes. Collects player `p`'s linked units. */
 void func_003E2B30(int p)
 {
-    u8 **list = (u8 **)g_007BF6C0[p];
+    ps2ptr *list = (ps2ptr *)g_007BF6C0[p];   /* PS2 addresses */
     u32 n = 0, j;
 
     for (j = 0; j < 4; j++) {
@@ -1385,7 +1384,7 @@ void func_003E2B30(int p)
         if (j != 0)
             e = (u8 *)PS2_PTR(func_003E1F60(p, j - 1));
         if (e != 0 && (e[0x19C] & 2) != 0)
-            list[n++] = e;
+            list[n++] = PS2_ADDR(e);
     }
     if (n < 2) {
         func_00118850((unsigned char *)(list), 0x10);
