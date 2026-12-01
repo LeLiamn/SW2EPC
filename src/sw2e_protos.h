@@ -6941,6 +6941,13 @@ int func_003BB8E0(unsigned char, int);
 void func_003D5F60(int, int, int, int, int);
 #endif
 
+#ifndef SW2E_FILE_MISC_SMALL_C
+void func_001C3890(float *, int *);
+unsigned char *func_001EE150(unsigned char *);
+unsigned int *func_00208470(unsigned int *);
+void func_0036EB40(unsigned int, unsigned int);
+#endif
+
 #ifndef SW2E_FILE_MISC_STEPS_C
 void func_001C4D10(unsigned char *, float *);
 unsigned int *func_00229A40(unsigned int *);

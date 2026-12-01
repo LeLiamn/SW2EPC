@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2313868
+    "non_matching": 2314732
   },
   "data": {
     "total": 2155890688,
@@ -163,14 +163,14 @@
         },
         {
           "name": "StateEdit.c",
-          "description": "Estimated range 0x36DE68-0x382E28; 362 function(s) decompiled",
+          "description": "Estimated range 0x36DE68-0x382E28; 363 function(s) decompiled",
           "code": {
             "total": 85952,
             "matching": 7376,
-            "non_matching": 76980
+            "non_matching": 77188
           },
           "decompiled_functions": {
-            "count": 362,
+            "count": 363,
             "matching": 121
           }
         },
@@ -628,14 +628,14 @@
         },
         {
           "name": "effect.c",
-          "description": "Estimated range 0x1C3080-0x1CDFC8; 114 function(s) decompiled",
+          "description": "Estimated range 0x1C3080-0x1CDFC8; 115 function(s) decompiled",
           "code": {
             "total": 44872,
             "matching": 4000,
-            "non_matching": 31536
+            "non_matching": 31808
           },
           "decompiled_functions": {
-            "count": 114,
+            "count": 115,
             "matching": 32
           }
         }
@@ -729,14 +729,14 @@
         },
         {
           "name": "ev_config.c",
-          "description": "Estimated range 0x201B40-0x20F408; 164 function(s) decompiled",
+          "description": "Estimated range 0x201B40-0x20F408; 165 function(s) decompiled",
           "code": {
             "total": 55496,
             "matching": 2896,
-            "non_matching": 38224
+            "non_matching": 38416
           },
           "decompiled_functions": {
-            "count": 164,
+            "count": 165,
             "matching": 41
           }
         },
@@ -794,14 +794,14 @@
         },
         {
           "name": "MovieTelop.c",
-          "description": "Estimated range 0x1E9208-0x1EF238; 68 function(s) decompiled",
+          "description": "Estimated range 0x1E9208-0x1EF238; 69 function(s) decompiled",
           "code": {
             "total": 24624,
             "matching": 400,
-            "non_matching": 21624
+            "non_matching": 21816
           },
           "decompiled_functions": {
-            "count": 68,
+            "count": 69,
             "matching": 7
           }
         },
