@@ -17,7 +17,6 @@ extern u8 g_007B9E74[0x18];
 extern u8 g_007B9E84[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_00206080();
 
 #define true 1
 #define false 0
@@ -783,7 +782,7 @@ void func_00237040(u8 *param_1)
             func_00236D90(PS2_ADDR(param_1));
         }
         else {
-            func_00206080(PS2_ADDR(param_1));
+            func_00206080(param_1);
         }
     }
 }

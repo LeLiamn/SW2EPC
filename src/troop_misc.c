@@ -756,10 +756,6 @@ extern u8 g_00731DF0[], g_00731F10[], g_00732030[];
 int func_001F1B90(u8 *c);
 void func_001F17D0(u8 *c, u32 k, u8 n);
 void func_001F1870(u8 *c, u32 k, u32 n);
-void func_002554B0(int *d);
-void func_00256310(int *d);
-void func_00258920(int *d);
-void func_00259400(int *d);
 void func_00255620(int *d);
 void func_00255EA0(int *d);
 void func_00256620(int *d);
@@ -1100,15 +1096,15 @@ void func_001F1EC0(u32 *actors, u32 n, int kind)
         DUEL(14 + j) = 0;
     g_0073164C = 0;
     if (DUEL(0) == 0)
-        func_002554B0(g_007315E0);
+        func_002554B0((unsigned char *)(g_007315E0));
     else if (DUEL(0) == 1)
         func_00255D00((unsigned char *)(g_007315E0));
     else if (DUEL(0) == 2)
-        func_00256310(g_007315E0);
+        func_00256310((unsigned char *)(g_007315E0));
     else if (DUEL(0) == 3)
-        func_00258920(g_007315E0);
+        func_00258920((unsigned char *)(g_007315E0));
     else if (DUEL(0) == 4)
-        func_00259400(g_007315E0);
+        func_00259400((unsigned char *)(g_007315E0));
     g_0045D2A8 = 0;
     func_00254030();
     func_0035D9E0();

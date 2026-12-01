@@ -344,7 +344,7 @@ void func_002C5160(float s, char *t, int x, int y, int w, int h, int a, int b)
     FONT_COLOUR(0x17);
     g_0056CCC0 = s;
     g_0056CCC4 = s;
-    func_00146B40((const unsigned char *)(t), x, y, w, h, a, b);
+    func_00146B40((const unsigned char *)(t), x, y, w, 0x16, h, a);
     g_0056CCC0 = 16.0f;
     g_0056CCC4 = 16.0f;
     g_0056CCB4 = 5;

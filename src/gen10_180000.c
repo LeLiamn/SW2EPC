@@ -17,7 +17,6 @@ typedef unsigned long long u64;
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 int func_001EE9C0();
-int func_00206080();
 
 #define true 1
 #define false 0
@@ -191,8 +190,6 @@ int func_002F6D10();
 int func_002F6D80();
 int func_002F6E70();
 int func_002F6F60();
-int func_003F0CE0();
-void func_003D47A0(int param_1, int param_2, int param_3, int param_4);
 
 /* 0x00183840, 0x164 bytes. */
 float func_00183840(void)

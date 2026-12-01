@@ -15,7 +15,6 @@ typedef unsigned int u32;
 
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_00206080();
 
 extern u8 g_00669D81[0x1];
 extern u8 g_00669DB8[0x4];
@@ -326,7 +325,7 @@ void func_00239AD0(u8 *param_1)
             return;
         }
     }
-    func_00206080(PS2_ADDR(param_1));
+    func_00206080(param_1);
 }
 
 /* 0x002A9660, 0x6AC bytes. */

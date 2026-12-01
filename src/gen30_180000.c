@@ -26,6 +26,8 @@ extern u8 g_00794FAC[0x18];
 extern u8 g_00794FC4[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+int func_00206290();
+int func_002C98E0();
 
 /* Ghidra's pseudo-operations, as C. */
 #define ABS(x) ((x) < 0 ? -(x) : (x))
@@ -280,11 +282,8 @@ int func_001C45E0();
 int func_001C5640();
 int func_001C5A00();
 int func_001EB2E0();
-int func_001EF6B0();
 int func_001F3360();
 int func_001F34F0();
-int func_00206080();
-int func_00206290();
 void func_0020EFF0(float, u8 *);
 int func_00219B20();
 int func_00219BE0();
@@ -313,7 +312,6 @@ int func_002A6A00();
 int func_002A85F0();
 int func_002ABB40();
 int func_002B4BA0();
-int func_002C98E0();
 int func_002CFF50();
 int func_002CFF90();
 int func_002D3490();
@@ -321,7 +319,6 @@ int func_002D37C0();
 int func_002F00F0();
 int func_002F04D0();
 int func_002F7D90();
-int func_0039D9D0();
 int func_003BCAE0();
 int func_003E3770();
 int func_001206B0(int param_1, int p1);
@@ -358,7 +355,6 @@ void func_0024F6B0(int param_1, int param_2, int param_3);
 int func_00255620(u8 *param_1);
 int func_00258AC0(u8 *param_1);
 int func_00259740(u8 *param_1);
-void func_0027E220(int param_1, int param_2);
 void func_00286230(int param_1, int param_2, int param_3, int param_4, int param_5);
 void func_0028D0D0(void);
 void func_00298A00(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, u8 *param_7, int param_8, int param_9, int param_10, int param_11, int param_12, int param_13, int param_14, int param_15);
@@ -368,7 +364,6 @@ void func_0029A8F0(int param_1, int param_2, int param_3, int param_4, int param
 void func_0029D430(int p0, int p1, int p2, int p3, int p4, int p5);
 void func_002AA8D0(int param_1, int param_2, int *param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9);
 void func_002AB0E0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int *param_8, int param_9, int param_10);
-void func_002AD0B0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7);
 void func_002B6340(int param_1, int param_2, int param_3, int param_4, int param_5, int p5);
 void func_002B6A30(int param_1, int param_2, int param_3, int p3, int p4, int p5, int p6, int p7);
 int func_002B6F80(int param_1, int param_2);
@@ -380,7 +375,6 @@ void func_002C5C60(int p0, int p1, int p2, int p3, int p4, int p5, int p6, int p
 void func_002CEF60(int param_1, int param_2, int p2, int p3, int p4, int p5, int p6);
 void func_002CF670(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9);
 void func_002CFFD0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, u8 *param_8, int param_9, int param_10, int param_11, int param_12);
-void func_002E74E0(void);
 void func_00320120(void);
 void func_0036F9D0(int param_1, int param_2);
 void func_0036FAE0(int param_1, int param_2);
@@ -392,7 +386,6 @@ void func_003D4500(int param_1, int param_2, int param_3, int param_4, int param
 void func_003D5080(int param_1, int param_2, int param_3, int param_4, int param_5);
 void func_003D5F60(int param_1, int param_2, int param_3, int param_4, int param_5);
 void func_003D6510(void);
-void func_003D6F90(void);
 void func_003E3520(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8);
 void func_003EE4E0(void);
 

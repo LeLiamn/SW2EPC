@@ -39,7 +39,6 @@ int func_002C0400(void);
 void func_002C0750(int a);
 void func_001904E0(int (*fn)(u8 *u, int *r), int *r);
 void func_002BCC00(u8 *t, int a);
-int func_002BCFA0(u8 *t, int a, int b);
 void func_001FF450(float f, u8 *u);
 
 /* 0x002C03C0, 0x34 bytes, matching. */
@@ -116,7 +115,7 @@ void func_002C1A00(u8 *a)
 /* 0x002C1A30, 0x2C bytes, matching. */
 int func_002C1A30(u8 *a, int b)
 {
-    return func_002BCFA0(g_004122D0, PS2_ADDR(a), b);
+    return func_002BCFA0(g_004122D0, a, b);
 }
 
 /* 0x002C1B90, 0x20 bytes. */
@@ -263,7 +262,7 @@ void func_002C2AB0(u8 *a)
 /* 0x002C2AE0, 0x60 bytes. */
 int func_002C2AE0(u8 *a, int b)
 {
-    if (func_002BCFA0(g_004123A0, PS2_ADDR(a), b) == 0)
+    if (func_002BCFA0(g_004123A0, a, b) == 0)
         return 0;
     return func_002C3560(a, b);
 }

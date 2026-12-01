@@ -1,0 +1,380 @@
+/*
+ * gs_passes.c - full-screen GS passes of the battle frame (packets built in the scratchpad).
+ *
+ * Decompiled by reading the original machine code (Ghidra + R5900 extension, checked against the
+ * disassembly). Unknown functions and globals keep neutral names (func_/g_ + address); comments
+ * with a question mark are hypotheses.
+ */
+
+#define SW2E_FILE_GS_PASSES_C
+#include "sw2e_mem.h"
+#include "sw2e_protos.h"
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef unsigned long long u64;
+
+#define SP_PKT PS2_GETP(u32 *, 0x70000158)      /* (scratchpad) the packet pointer */
+#define SP_PKT_SET(v) PS2_SETP(0x70000158, v)
+
+/* A VIF DIRECT header for `n` quadwords with the wait code `wait` (0x11 FLUSH, 0x13 FLUSHA):
+ * DMA cnt tag, NOP, the wait, DIRECT n. */
+static u32 *direct_wait(u32 *p, u32 n, u32 wait)
+{
+    p[0] = 0x10000000 | n;
+    p[1] = 0;
+    p[2] = wait;
+    p[3] = 0x50000000 | n;
+    return p + 4;
+}
+
+#define direct_tag(p, n) direct_wait(p, n, 0x11000000)
+
+/* The TEX0 width / height fields of a `w` x `h` texture. */
+static u64 tex_size(int w, int h)
+{
+    u64 tw = (u64)(long long)func_00106980(w);
+
+    return tw << 26 | (u64)(long long)func_00106980(h) << 30;
+}
+
+/* An A+D register write: value `v` to GS register `r`. */
+#define AD(p, v, r) (*(u64 *)(p) = (u64)(v), *(u64 *)((p) + 2) = (r))
+
+/* 0x00229340, 0x4BC bytes. Appends to packet `p` the screen copy pass: the frame set-up
+ * (func_00228320), a 512 x 224 texture read of the frame buffer, four 64-pixel strips drawn with
+ * alpha, then (mode 0x6F) a plain alpha set-up, or a fog colour pass with the colour of table
+ * 0x40C3F0[mode] over a full-screen sprite. Ends the packet with func_002283A0 and returns the next
+ * free word. `unused` is not read. */
+u32 *func_00229340(u32 *p, int unused, int mode)
+{
+    u32 *q = (u32 *)PS2_PTR(func_00228320(p));
+    u32 k, x;
+    u64 tex = tex_size(0x200, 0xE0);
+
+    q = direct_tag(q, 7);
+    *(u64 *)(q + 0) = 0x1000000000008006ULL;
+    *(u64 *)(q + 2) = 0xE;
+    AD(q + 4, 0x3000D, 0x47);
+    AD(q + 8, 0x8000000000ULL, 0x42);
+    AD(q + 12, tex | 0x20800, 6);
+    AD(q + 16, 0x3F80000080808080ULL, 1);
+    AD(q + 20, 0x116, 0);
+    AD(q + 24, 0, 0x3F);
+    q += 28;
+    for (k = 0, x = 0; k < 4; ) {
+        q = direct_tag(q, 2);
+        k++;
+        *(u64 *)(q + 0) = 0x1000000000008001ULL;
+        *(u64 *)(q + 2) = 0xE;
+        AD(q + 4, (u64)x | (u64)(k * 0x40 - 1) << 16 | 0x7F000000000000ULL, 0x40);
+        x += 0x40;
+        q = direct_tag(q + 8, 3);
+        *(u64 *)(q + 0) = 0x4400000000008001ULL;
+        *(u64 *)(q + 2) = 0x4343;
+        *(u64 *)(q + 4) = 0;
+        *(u64 *)(q + 6) = 0x7C007800;
+        *(u64 *)(q + 8) = 0xDF01FF0;
+        *(u64 *)(q + 10) = 0x84008800;
+        q += 12;
+    }
+    q = direct_tag(q, 2);
+    *(u64 *)(q + 0) = 0x1000000000008001ULL;
+    *(u64 *)(q + 2) = 0xE;
+    AD(q + 4, 0x7F000000FF0000ULL, 0x40);
+    q = direct_tag(q + 8, 4);
+    *(u64 *)(q + 0) = 0x1000000000008003ULL;
+    *(u64 *)(q + 2) = 0xE;
+    if (mode == 0x6F) {
+        AD(q + 4, 0x5000D, 0x47);
+        AD(q + 8, 0x8000000044ULL, 0x42);
+        AD(q + 12, 0, 0x3F);
+        q += 16;
+    } else {
+        AD(q + 4, 0x30003, 0x47);
+        AD(q + 8, 0x8000000089ULL, 0x42);
+        AD(q + 12, ((u64 *)PS2_PTR(0x0040C3F0))[mode], 6);
+        q = direct_tag(q + 16, 5);
+        *(u64 *)(q + 0) = 0x202B400000008002ULL;
+        *(u64 *)(q + 2) = 0x42;
+        q[4] = 0;
+        q[5] = 0;
+        q[6] = 0x3F800000;
+        q[7] = 0;
+        q[8] = 0x7800;
+        q[9] = 0x7C00;
+        q[10] = 0;
+        q[11] = 0;
+        q[12] = 0x3F800000;
+        q[13] = 0x3F800000;
+        q[14] = 0x3F800000;
+        q[15] = 0;
+        q[16] = 0x8800;
+        q[17] = 0x8400;
+        q[18] = 0;
+        q[19] = 0;
+        q = direct_tag(q + 20, 4);
+        *(u64 *)(q + 0) = 0x1000000000008003ULL;
+        *(u64 *)(q + 2) = 0xE;
+        AD(q + 4, 0x5000D, 0x47);
+        AD(q + 8, 0x8000000048ULL, 0x42);
+        AD(q + 12, 0, 0x3F);
+        q += 16;
+    }
+    return (u32 *)PS2_PTR(func_002283A0(q));
+}
+
+/* 0x002E5B00, 0x158 bytes. Draws a textured rectangle (x0, y0)-(x1, y1) (screen units) with the
+ * texture area (u0, v0)-(u1, v1) as eight vertical strips (GS sprites with prim flags `prim` at bit
+ * 47 and alpha `alpha`), each a VIF DIRECT of 6 quadwords at the scratchpad packet. */
+void func_002E5B00(int prim, u32 alpha, int x0, int y0, int x1, int y1, int u0, int v0, int u1,
+                   int v1)
+{
+    u32 *p = SP_PKT;
+    u32 dx = (u32)(x1 - x0) >> 3, du = (u32)(u1 - u0) >> 3;
+    int xa = x0 << 4, xb = (x0 + dx) * 0x10, sx = dx * 0x10;
+    int ua = u0 << 4, ub = (u0 + du) * 0x10, su = du * 0x10;
+    int k;
+
+    for (k = 0; k < 8; k++) {
+        p[0] = 0x10000006;
+        p[1] = 0;
+        p[2] = 0;
+        p[3] = 0x50000006;
+        *(u64 *)(p + 4) = (u64)(long long)prim << 47 | 0x5000400000008001ULL;
+        *(u64 *)(p + 6) = 0x43431;
+        p[8] = 0x80;
+        p[9] = 0x80;
+        p[10] = 0x80;
+        p[11] = alpha & 0xFF;
+        p[12] = ua;
+        p[13] = v0 << 4;
+        ua += su;
+        p[14] = 0;
+        p[15] = 0;
+        p[16] = xa;
+        p[17] = y0 << 4;
+        xa += sx;
+        p[18] = 0;
+        p[19] = 0;
+        p[20] = ub;
+        p[21] = v1 << 4;
+        ub += su;
+        p[22] = 0;
+        p[23] = 0;
+        p[24] = xb;
+        p[25] = y1 << 4;
+        xb += sx;
+        p[26] = 0;
+        p[27] = 0;
+        p += 28;
+    }
+    SP_PKT_SET(p);
+}
+
+/* 0x002E7BA0, 0x48 bytes. Appends a VIF MSCAL of the microprogram at 0x3FF220 (DMA call?) and a
+ * FLUSHA. */
+void func_002E7BA0(void)
+{
+    u32 *p = SP_PKT;
+
+    p[0] = 0x50000000;
+    p[1] = 0x003FF220;
+    p[2] = 0x13000000;
+    p[3] = 0;
+    SP_PKT_SET(p + 4);
+}
+
+/* 0x002E7BF0, 0x10C bytes. Uploads the glow constants to VU1: the eight vectors at 0x7A05C0, then
+ * 0xFF, 0xFF, the strength `alpha` (as a float) and the product of the table 0x413C50 pair picked
+ * by 0x45CFB8, padded to a quadword. */
+void func_002E7BF0(u32 alpha)
+{
+    u32 *p = SP_PKT, *src = (u32 *)PS2_PTR(0x007A05C0);
+    float *pair = (float *)PS2_PTR(0x00413C50 + *(int *)PS2_PTR(0x0045CFB8) * 8);
+    int k;
+
+    p[0] = 0x1000000A;
+    p[1] = 0;
+    p[2] = 0x13000000;
+    p[3] = 0x6C0A0000;    /* UNPACK V4-32, 10 quadwords at 0 */
+    p += 4;
+    for (k = 0; k < 8; k++, p += 4, src += 4) {
+        p[0] = src[0];
+        p[1] = src[1];
+        p[2] = src[2];
+        p[3] = src[3];
+    }
+    p[0] = 0xFF;
+    p[1] = 0xFF;
+    p[2] = 0xFF;
+    ((float *)p)[3] = (float)(alpha & 0xFF);
+    ((float *)p)[4] = pair[0] * pair[1];
+    p[5] = 0;
+    p[6] = 0;
+    p[7] = 0;
+    SP_PKT_SET(p + 8);
+}
+
+/* 0x002E7D00, 0x9C bytes. Uploads the two matrices `a` and `b` (16 words each) to VU1 address 0x10
+ * (VIF UNPACK V4-32 of 8 quadwords). */
+void func_002E7D00(u32 *a, u32 *b)
+{
+    u32 *p = SP_PKT;
+    int k;
+
+    p[0] = 0x10000008;
+    p[1] = 0;
+    p[2] = 0x13000000;
+    p[3] = 0x6C080010;
+    for (k = 0; k < 16; k++)
+        p[4 + k] = a[k];
+    for (k = 0; k < 16; k++)
+        p[20 + k] = b[k];
+    SP_PKT_SET(p + 36);
+}
+
+void func_002E4C40(void);
+
+/* 0x002E5300, 0x508 bytes. The battle screen blur passes, appended to the scratchpad packet: the
+ * frame copied to a 512 x 224 work texture (func_002E5B00), the fog colour (0x40C3F0) blend over
+ * it (func_002E4C40, func_002E59C0), the work texture drawn back at half size, the 128 x 128 blur
+ * texture (func_002E5A40) drawn over the screen, and the frame buffer set back. */
+void func_002E5300(void)
+{
+    u64 *q;
+
+    q = (u64 *)direct_wait(SP_PKT, 4, 0x13000000);
+    q[0] = 0x1000000000008003ULL;
+    q[1] = 0xE;
+    q[2] = (u64)(u32)func_00100FE0() | 0x13A000000ULL;
+    q[3] = 0x4E;
+    q[4] = 0x44;
+    q[5] = 0x42;
+    q[6] = 0x30003;
+    q[7] = 0x47;
+    SP_PKT_SET(q + 8);
+    func_002E5B00(0x146, 0, 0x700, 0x790, 0x900, 0x870, 0, 0, 0, 0);
+    q = (u64 *)direct_wait(SP_PKT, 4, 0x13000000);
+    q[0] = 0x1000000000008003ULL;
+    q[1] = 0xE;
+    q[2] = *(u64 *)PS2_PTR(0x0040C3F0);
+    q[3] = 6;
+    q[4] = 0x48;
+    q[5] = 0x42;
+    q[6] = 0x7000D;
+    q[7] = 0x47;
+    SP_PKT_SET(q + 8);
+    func_002E4C40();
+    q = (u64 *)direct_wait((u32 *)PS2_PTR(func_002E59C0(SP_PKT)), 4, 0x13000000);
+    q[0] = 0x1000000000008003ULL;
+    q[1] = 0xE;
+    q[2] = tex_size(0x200, 0xE0) | 0x20800 | 0x400000000ULL;
+    q[3] = 6;
+    q[4] = 0x44;
+    q[5] = 0x42;
+    q[6] = 0x30003;
+    q[7] = 0x47;
+    SP_PKT_SET(q + 8);
+    func_002E5B00(0x116, 0x80, 0x7C0, 0x7C0, 0x840, 0x840, 0, 0, 0x200, 0xE0);
+    q = (u64 *)direct_wait(SP_PKT, 3, 0x13000000);
+    q[0] = 0x1000000000008002ULL;
+    q[1] = 0xE;
+    q[2] = 0x44;
+    q[3] = 0x42;
+    q[4] = 0x3000D;
+    q[5] = 0x47;
+    SP_PKT_SET(q + 6);
+    q = (u64 *)direct_wait((u32 *)PS2_PTR(func_002E5A40(SP_PKT)), 2, 0x13000000);
+    q[0] = 0x1000000000008001ULL;
+    q[1] = 0xE;
+    q[2] = tex_size(0x80, 0x80) | 0x9320 | 0x400000000ULL;
+    q[3] = 6;
+    SP_PKT_SET(q + 4);
+    func_002E5B00(0x156, 0x80, 0x700, 0x790, 0x900, 0x870, 0, 0, 0x80, 0x80);
+    q = (u64 *)direct_wait(SP_PKT, 4, 0x13000000);
+    q[0] = 0x1000000000008003ULL;
+    q[1] = 0xE;
+    q[2] = (u64)(u32)func_00100FE0() | 0x3A000000;
+    q[3] = 0x4E;
+    q[4] = 0x44;
+    q[5] = 0x42;
+    q[6] = 0x5000B;
+    q[7] = 0x47;
+    SP_PKT_SET(q + 8);
+}
+
+void func_002E7DA0(int a);
+
+/* 0x002E7FC0, 0x4EC bytes. The blur / glow passes of the battle screen (only while 0x45CFBC is
+ * set): the frame copied to the work texture, the blur texture drawn back, the glow parts
+ * (func_002E7AA0 .. func_002E7DA0 with `a`; full strength 0x80, then the strength of table
+ * 0x45CFC8 by 0x45CFB8), the blur texture over the screen unless settings flag 2 of 0x669F60, and
+ * the frame buffer set back. */
+void func_002E7FC0(int a)
+{
+    u64 *q;
+
+    if (*(int *)PS2_PTR(0x0045CFBC) == 0)
+        return;
+    q = (u64 *)direct_wait((u32 *)PS2_PTR(func_002E59C0(SP_PKT)), 5, 0x13000000);
+    q[0] = 0x1000000000008004ULL;
+    q[1] = 0xE;
+    q[2] = tex_size(0x200, 0xE0) | 0x20800 | 0x400000000ULL;
+    q[3] = 6;
+    q[4] = (u64)(u32)func_00100FE0() | 0x13A000000ULL;
+    q[5] = 0x4E;
+    q[6] = 0x44;
+    q[7] = 0x42;
+    q[8] = 0x30003;
+    q[9] = 0x47;
+    SP_PKT_SET(q + 10);
+    func_002E5B00(0x116, 0x80, 0x7C0, 0x7C0, 0x840, 0x840, 0, 0, 0x200, 0xE0);
+    q = (u64 *)direct_wait((u32 *)PS2_PTR(func_002E5A40(SP_PKT)), 3, 0x13000000);
+    q[0] = 0x1000000000008002ULL;
+    q[1] = 0xE;
+    q[2] = 0x40;
+    q[3] = 0x42;
+    q[4] = 0x31001;
+    q[5] = 0x47;
+    SP_PKT_SET(q + 6);
+    func_002E5B00(0x46, 0, 0x700, 0x790, 0x900, 0x870, 0, 0, 0, 0);
+    func_002E7AA0(a);
+    func_002E7BA0();
+    func_002E7BF0(0x80);
+    func_002E7DA0(a);
+    if ((*(u32 *)PS2_PTR(0x00669F60) & 2) == 0) {
+        q = (u64 *)direct_wait(SP_PKT, 4, 0x13000000);
+        q[0] = 0x1000000000008003ULL;
+        q[1] = 0xE;
+        q[2] = tex_size(0x80, 0x80) | 0x9320 | 0x400000000ULL;
+        q[3] = 6;
+        q[4] = 0x44;
+        q[5] = 0x42;
+        q[6] = 0x3C003;
+        q[7] = 0x47;
+        SP_PKT_SET(q + 8);
+    }
+    func_002E5B00(0x156, 0x80, 0x700, 0x790, 0x900, 0x870, 0, 0, 0x80, 0x80);
+    q = (u64 *)direct_wait(SP_PKT, 3, 0x13000000);
+    q[0] = 0x1000000000008002ULL;
+    q[1] = 0xE;
+    q[2] = 0x44;
+    q[3] = 0x42;
+    q[4] = 0x30003;
+    q[5] = 0x47;
+    SP_PKT_SET(q + 6);
+    func_002E7BF0(*(u8 *)PS2_PTR(0x0045CFC8 + *(int *)PS2_PTR(0x0045CFB8)));
+    func_002E7DA0(a);
+    q = (u64 *)direct_wait(SP_PKT, 4, 0x13000000);
+    q[0] = 0x1000000000008003ULL;
+    q[1] = 0xE;
+    q[2] = (u64)(u32)func_00100FE0() | 0x3A000000;
+    q[3] = 0x4E;
+    q[4] = 0x44;
+    q[5] = 0x42;
+    q[6] = 0x5000B;
+    q[7] = 0x47;
+    SP_PKT_SET(q + 8);
+}

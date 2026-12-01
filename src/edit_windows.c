@@ -38,7 +38,6 @@ extern u8 *g_0043C738;
 #define g_0043C738_SET(v) (g_0043C738 = (v))
 #endif
 
-void func_003D47A0(int k, int x, int y, u8 alpha);
 
 #define EDIT() func_003766C0()
 #define WIN(e, o) ((WindowAnim *)((e) + (o)))

@@ -1027,7 +1027,118 @@ extern u8 g_0056CCC8[4];
 
 void func_003B8E00(void);
 
-char *func_003B9770(void);
+int func_001204B0(char *buf, const char *fmt, ...);
+int func_003B8A70(void);
+void func_0011ED38(u8 *p, int v, int n);
+
+/* 0x003B9770, 0x610 bytes. The text of story line kind `kind` (0xFF: none) into 0x7BBC80: its
+ * format (func_00372A30, by the kind and an officer) filled with the year (func_00327140), officer
+ * names (func_002F2890), clan names (func_002F2A30) or the officers' full names (func_002F2BB0) of
+ * the line's officers (the current one, func_00327820, or the record's +0x728..+0x738), then laid
+ * out by func_00147160. Returns 0 for kinds without text. */
+char *func_003B9770(int kind)
+{
+    u8 *rec = func_003B5E90();
+    int year = func_00327140((int)func_00327C00(), (int)func_00327C70() + 1);
+    u32 who = func_00327820();
+    int a = func_003B8A70(), b = func_003B8CD0(a);
+    u32 o0 = *(u32 *)(rec + 0x728), o1 = *(u32 *)(rec + 0x72C), o2 = *(u32 *)(rec + 0x730);
+    u32 o3 = *(u32 *)(rec + 0x734), o4 = *(u32 *)(rec + 0x738);
+    char *out = (char *)PS2_PTR(0x007BBE80);
+    char x[32], y[32];
+    char *fmt, *n1;
+
+    func_0011ED38((u8 *)out, 0, 0x200);
+    func_0011ED38((u8 *)PS2_PTR(0x007BBC80), 0, 0x200);
+    switch (kind) {
+    case 0: case 1: case 3: case 4: case 5: case 8:
+        func_001204B0(out, func_00372A30(kind, who), year, func_002F2890(who));
+        break;
+    case 2: case 7: case 9:
+        func_001204B0(x, func_002F2890(who));
+        func_001204B0(y, func_002F2A30(who));
+        func_001204B0(out, func_00372A30(kind, who), year, x, y);
+        break;
+    case 6:
+        func_001204B0(out, func_00372A30(kind, who), year);
+        break;
+    case 0xA: case 0xC: case 0xD: case 0xE: case 0xF: case 0x10: case 0x11: case 0x12: case 0x13:
+    case 0x15: case 0x16: case 0x17: case 0x18: case 0x19: case 0x1A: case 0x1B: case 0x1C:
+    case 0x5C: case 0x60: case 0x61: case 0x62: case 0x63: case 0x64: case 0x66: case 0x67:
+    case 0x68: case 0x69: case 0x6A: case 0x6B: case 0x6C: case 0x6D: case 0x6E: case 0x70:
+    case 0x79: case 0x7A: case 0x7C: case 0x7D: case 0x7E: case 0x7F: case 0x80: case 0x81:
+    case 0x82: case 0x83: case 0x84: case 0x86: case 0x88: case 0x89: case 0x8A: case 0x8B:
+    case 0x8C: case 0x8D: case 0x8E: case 0x8F: case 0x90: case 0x92: case 0x9B:
+        func_001204B0(out, func_00372A30(kind, who));
+        break;
+    case 0xB: case 0x1D: case 0x53: case 0x55: case 0x56: case 0x57: case 0x58: case 0x59:
+    case 0x5A: case 0x5B: case 0x5D: case 0x5E: case 0x5F:
+        func_001204B0(out, func_00372A30(kind, who), func_002F2BB0(who));
+        break;
+    case 0x14: case 0x94: case 0x95: case 0x96: case 0x97: case 0x98: case 0x99: case 0x9A:
+        func_001204B0(out, func_00372A30(kind, who), func_002F2A30(who));
+        break;
+    case 0x1E: case 0x1F: case 0x20: case 0x21: case 0x22:
+        func_001204B0(out, func_00372A30(kind, o1), func_002F2890(o1));
+        break;
+    case 0x23:
+        func_001204B0(x, func_002F2BB0(o1));
+        func_001204B0(y, func_002F2BB0(who));
+        func_001204B0(out, func_00372A30(kind, who), x, y);
+        break;
+    case 0x24: case 0x25: case 0x26: case 0x27: case 0x28:
+        func_001204B0(out, func_00372A30(kind, o2), func_002F2890(o2));
+        break;
+    case 0x29: case 0x2A: case 0x2C:
+        func_001204B0(out, func_00372A30(kind, o2), func_002F2BB0(o2));
+        break;
+    case 0x2B:
+        func_001204B0(x, func_002F2BB0(o2));
+        func_001204B0(y, func_002F2A30(o2));
+        func_001204B0(out, func_00372A30(kind, o2), x, y);
+        break;
+    case 0x2D: case 0x2E: case 0x2F: case 0x30: case 0x31: case 0x32:
+        func_001204B0(out, func_00372A30(kind, o3), func_002F2890(o3));
+        break;
+    case 0x33: case 0x34: case 0x35: case 0x36: case 0x37: case 0x38:
+        func_001204B0(out, func_00372A30(kind, o3), func_002F2BB0(o3));
+        break;
+    case 0x39: case 0x3A: case 0x3B: case 0x3C: case 0x3D: case 0x3E: case 0x3F: case 0x40:
+    case 0x41: case 0x42: case 0x43: case 0x44: case 0x45: case 0x46: case 0x47: case 0x48:
+    case 0x49: case 0x4A: case 0x4B: case 0x4C: case 0x4D: case 0x4E: case 0x4F:
+        func_001204B0(out, func_00372A30(kind, o4), func_002F2890(o4));
+        break;
+    case 0x50: case 0x51: case 0x52:
+        func_001204B0(out, func_00372A30(kind, o4), func_002F2BB0(o4));
+        break;
+    case 0x54:
+        func_001204B0(out, func_00372A30(kind, who), func_002F2890(who));
+        break;
+    case 0x65:
+        func_001204B0(x, func_002F2890(o0));
+        func_001204B0(y, func_002F2890(who));
+        func_001204B0(out, func_00372A30(kind, o0), x, y);
+        break;
+    case 0x6F: case 0x72: case 0x73: case 0x74: case 0x75: case 0x76: case 0x77: case 0x78:
+        func_001204B0(out, func_00372A30(kind, o0), func_002F2A30(o0));
+        break;
+    case 0x71:
+        func_001204B0(out, func_00372A30(kind, o0), func_002F2890(o0));
+        break;
+    case 0x7B: case 0x87: case 0x93:
+        fmt = func_00372A30(kind, who);
+        n1 = func_002F2BB0(who);
+        func_001204B0(out, fmt, n1, func_002F2BB0(who));
+        break;
+    case 0x85: case 0x91:
+        func_001204B0(out, func_00372A30(kind, who), func_002F2A30(who), b, a);
+        break;
+    default:
+        return 0;
+    }
+    func_00147160((const unsigned char *)out, (unsigned char *)PS2_PTR(0x007BBC80), 0x1B0, 0, 0);
+    return (char *)PS2_PTR(0x007BBC80);
+}
 void func_002C7310(int x, int y, int a, int w, int h, int b, int c);
 
 /* 0x003B8440, 0xF0 bytes. */
@@ -1226,7 +1337,7 @@ void func_003B9FD0(void)
     } else if (s == 1 && l != 0 && *(int *)(e + 0x2C) == *(int *)(e + 0x24)) {
         a = 0x80;
     }
-    t = func_003B9770();
+    t = func_003B9770(e[0x30]);
     func_002C7310(0x18, 0x9A, 0, 0x1D0, 0x46, a, 0);
     g_0056CCA4[0] = g_0056CCA4[1] = g_0056CCA4[2] = g_0056CCA4[3] = 6;
     g_0056CCC0 = g_0056CCC4 = 16.0f;

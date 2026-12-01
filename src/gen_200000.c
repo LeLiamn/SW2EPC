@@ -15,8 +15,8 @@ typedef unsigned int u32;
 
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+int func_00206290();
 int func_00237800();
-int func_00206080();
 
 extern u8 g_00751020[0x18];
 #define true 1
@@ -105,11 +105,9 @@ int func_001C7FC0();
 int func_001C95C0();
 int func_00204B60();
 int func_00204F70();
-int func_00206290();
 int func_00206590();
 int func_0020B600();
 int func_0020C4D0();
-int func_0020CC60();
 int func_0020F1D0();
 int func_00219020();
 int func_00219680();
@@ -536,7 +534,7 @@ void func_0020CDC0(int param_1, int param_2, int param_3)
     if (*(short *)PS2_PTR((iVar2 + 4)) != 0) {
         do {
             if ((uVar1 & 1 << (uVar3 & 0x1F)) != 0) {
-                param_2 = func_0020CC60(param_1, param_2, param_3, iVar4);
+                param_2 = func_0020CC60(param_1, param_2, (unsigned char *)PS2_PTR(param_3), (unsigned char *)PS2_PTR(iVar4));
             }
             uVar3 = uVar3 + 1;
             iVar4 = PS2_ADDR(func_001FF230((u8 *)PS2_PTR(iVar4)));
@@ -1755,7 +1753,7 @@ void func_00237FA0(int param_1)
                 func_00238AE0((unsigned char *)PS2_PTR(param_1), 0x3C);
             }
             else {
-                func_00206080(param_1);
+                func_00206080((unsigned char *)PS2_PTR(param_1));
             }
         }
     }
