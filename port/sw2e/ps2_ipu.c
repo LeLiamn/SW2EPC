@@ -61,6 +61,16 @@ void sw2e_ipu_receive(unsigned int to, unsigned int qwc)
         mpeg2_to_rgba(&f, out + t * 1024, 64);
     }
     free(y);
-    if (done)
+    if (done) {
         done(3);
+    } else {
+        /* No channel 3 handler (one not registered again in a part not decompiled yet): the
+         * game's own end-of-decode handler, so that its queue moves on instead of waiting. */
+        static int said;
+        int func_00143B50(int arg);
+
+        if (!said++)
+            sw2e_platform->log(1, "IPU: no handler on channel 3; the decode queue's own one is called");
+        func_00143B50(3);
+    }
 }

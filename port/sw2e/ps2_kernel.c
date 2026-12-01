@@ -215,29 +215,58 @@ void iFlushCache(int a) { (void)a; }
 
 /* ---- DMA end handlers: kept so the port can call them where a transfer ends ---- */
 
-static int (*g_dmac[16])(int);
+/* Several handlers per channel, as on the PS2 (each Add gives an id; Remove takes that one out). */
+#define DMAC_SLOTS 8
+static int (*g_dmac[16][DMAC_SLOTS])(int);
 
 int AddDmacHandler(int channel, int (*handler)(int), int next)
 {
+    int k;
+
     (void)next;
     if (channel < 0 || channel >= 16)
         return -1;
-    g_dmac[channel] = handler;
-    return channel;
+    for (k = 0; k < DMAC_SLOTS; k++)
+        if (g_dmac[channel][k] == 0) {
+            g_dmac[channel][k] = handler;
+            return channel * DMAC_SLOTS + k + 1;
+        }
+    return -1;
 }
 
 int RemoveDmacHandler(int channel, int id)
 {
-    (void)id;
-    if (channel >= 0 && channel < 16)
-        g_dmac[channel] = 0;
+    int k = id - 1 - channel * DMAC_SLOTS;
+
+    if (channel >= 0 && channel < 16 && k >= 0 && k < DMAC_SLOTS)
+        g_dmac[channel][k] = 0;
     return channel;
 }
 
-/* The handler of DMA channel `channel`, for the port's transfer code (0 = none). */
+/* Calls every handler of channel `channel` (the transfer's end). */
+static int dmac_dispatch(int channel)
+{
+    int k, r = 0;
+
+    if (channel < 0 || channel >= 16)
+        return 0;
+    for (k = 0; k < DMAC_SLOTS; k++)
+        if (g_dmac[channel][k])
+            r = g_dmac[channel][k](channel);
+    return r;
+}
+
+/* What the port's transfer code calls when channel `channel`'s transfer ends (0 = no handler). */
 int (*sw2e_dmac_handler(int channel))(int)
 {
-    return channel >= 0 && channel < 16 ? g_dmac[channel] : 0;
+    int k;
+
+    if (channel < 0 || channel >= 16)
+        return 0;
+    for (k = 0; k < DMAC_SLOTS; k++)
+        if (g_dmac[channel][k])
+            return dmac_dispatch;
+    return 0;
 }
 
 /* The game's _gp (the MIPS global pointer): only stored in thread parameters, unused on the PC. */

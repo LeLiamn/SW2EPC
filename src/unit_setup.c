@@ -971,7 +971,12 @@ void func_00166A00(Unit *u)
     u8 *a, *act;
     float *r, h;
 
-    if (U8(PTR(PTR(u, 0x11C), 0x1E8), 0x29) > 0x1A) {
+    if (U8(PTR(PTR(u, 0x11C), 0x1E8), 0x29) > 0x1A
+#ifdef SW2E_PC
+        /* the face motion not loaded (a part not decompiled yet): no face pose */
+        && g_005B5040_a != 0 && fm[1] < 0x200
+#endif
+        ) {
         u8 *nodes = PTR(PTR(u, 0x11C), 0x1F0);
         const float *p = (const float *)(fm + 3);
         u32 i;
