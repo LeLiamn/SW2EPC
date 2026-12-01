@@ -7,7 +7,8 @@
  * executable, so the environments the game sends are the console's. Also here:
  *   - sceGsSyncV waits for the next frame through platform->vsync();
  *   - sceGsSyncPath returns at once (transfers end at once on the PC).
- * The VU1 parts of the VIF1 chains are not run yet (to be rewritten in C).
+ * The VIF1 chains run on upp_vu's VIF1 and VU1 interpreter (the game's own VU1 microcode); each
+ * XGKICK sends its GIF packets to the GS (option sw2e.vu1, default off for now: too slow).
  * Generic for PS2 games.
  */
 #include <stddef.h>
@@ -15,6 +16,8 @@
 #include <stdatomic.h>
 #include <string.h>
 #include "upp.h"
+#include "upp/vu/vu1.h"
+#include "upp/vu/vu1_rec.h"
 #include "sw2e_mem.h"
 
 extern const upp_platform *sw2e_platform;
@@ -432,9 +435,58 @@ static unsigned int chan_addr(const unsigned char *ch)
 static u64 g_vu1_calls, g_vu1_unpacks, g_vu1_mpg;
 static int g_vif_cl = 1, g_vif_wl = 1;
 
+static void vu1_gif(void *user, const void *qwords, size_t count)
+{
+    (void)user;
+    gs_send(qwords, count);
+}
+
+static void vu1_log(void *user, const char *line)
+{
+    static int said;
+
+    (void)user;
+    if (said++ < 20)
+        P->log(1, "VU1: %s", line);
+}
+
+/* The game's VU1 microcode translated to C at build time (tools/pc_build.py, from the player's
+ * executable; absent from a build without it: then everything runs in the interpreter). */
+extern int sw2e_vu1_compiled(upp_vu1_state *s, uint32_t index, int32_t delta, uint32_t *resume_pc)
+    __attribute__((weak));
+#define VU1_IMAGE 0x003F9680u
+#define VU1_PAIRS ((0x00403D30u - VU1_IMAGE) / 8)
+
+/* The VIF1 and VU1 of upp_vu, made at the first chain; 0 when the option turns them off. */
+static upp_vu1 *vu1(void)
+{
+    static int made;
+    static upp_vu1 *v;
+
+    if (!made) {
+        static const upp_vu1_sink sink = { vu1_gif, vu1_log, 0 };
+
+        made = 1;
+        if (P->option_bool("sw2e.vu1", 0)) {
+            v = upp_vu1_create(&sink);
+            if (v && sw2e_vu1_compiled && P->option_bool("sw2e.vu1_compiled", 1))
+                upp_vu1_set_compiled(v, sw2e_ram + VU1_IMAGE, VU1_PAIRS, sw2e_vu1_compiled);
+            P->log(2, "VU1: %s", !v ? "upp_vu refused"
+                   : sw2e_vu1_compiled ? "the VIF1 chains run on upp_vu, the game's microcode compiled to C"
+                   : "the VIF1 chains run on upp_vu's interpreter");
+        }
+    }
+    return v;
+}
+
 static void vif_stream(const unsigned int *w, size_t n)
 {
     size_t i = 0;
+
+    if (vu1()) {
+        upp_vif1_write(vu1(), w, n);
+        return;
+    }
 
     while (i < n) {
         unsigned int code = w[i++], cmd = (code >> 24) & 0x7F, imm = code & 0xFFFF, num = (code >> 16) & 0xFF;

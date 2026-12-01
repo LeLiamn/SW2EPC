@@ -158,6 +158,28 @@ def main():
         else:
             objs.append(o)
 
+    # The game's VU1 microcode (0x3F9680-0x403D30 of the executable) translated to C by UPP's
+    # tools/vu1_recompile.py, from the local copy of the executable (extracted/SLES_546.24, from
+    # the player's own disc): build/ only, never in the repository. The port registers it with
+    # upp_vu1_set_compiled; without it every program runs in the interpreter (slower).
+    vu_tool = os.path.join(a.upp, 'tools', 'vu1_recompile.py')
+    exe_img = os.path.join(ROOT, 'extracted', 'SLES_546.24')
+    if os.path.exists(vu_tool) and os.path.exists(exe_img):
+        data = open(exe_img, 'rb').read()
+        off = 0x3F9680 - 0x100000 + 0x800
+        img = os.path.join(B, 'vu1_image.bin')
+        open(img, 'wb').write(data[off:off + (0x403D30 - 0x3F9680)])
+        vc = os.path.join(B, 'vu1_code.c')
+        r = run([sys.executable, vu_tool, img, vc, 'sw2e_vu1_compiled'])
+        if r.returncode == 0:
+            o = os.path.join(obj, 'vu1_code.o')
+            vflags = [f for f in flags if f not in ('-O0', '-g')] + ['-O2', '-ffp-contract=off']
+            r = run([cc] + vflags + ['-I', os.path.dirname(a.upp_include), '-c', vc, '-o', o])
+            if r.returncode:
+                failed['build/pc/vu1_code.c'] = [l for l in r.stderr.split('\n') if 'error' in l][:5]
+            else:
+                objs.append(o)
+
     defined = collections.defaultdict(list)
     undefined = collections.defaultdict(set)
     for o in objs:

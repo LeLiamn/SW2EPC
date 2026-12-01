@@ -579,14 +579,14 @@ void func_0017E600(int *param_1, u8 *param_2, int param_3, int param_4, int para
   if (param_4 != 0) {
     if ((param_1[0x20] & 8U) == 0) {
       if (*param_1 == 0) {
-        uVar10 = (u16)((int)PS2_ADDR((param_1 + -0x1a4e5c)) / 0x88);
+        uVar10 = (u16)((int)(PS2_ADDR(param_1) - 0x1a4e5c * 4) / 0x88);
       }
       else {
         uVar10 = (u16)((*param_1 + -0x693970) / 0x88);
       }
     }
     else {
-      uVar10 = (u16)((int)PS2_ADDR((param_1 + -0x1a4e5c)) / 0x88);
+      uVar10 = (u16)((int)(PS2_ADDR(param_1) - 0x1a4e5c * 4) / 0x88);
     }
     *(u16 *)((u8 *)PS2_PTR(iVar8) + 0x4a) = uVar10;
     if ((*(u32 *)((u8 *)PS2_PTR(iVar8) + 0x80) & 0x30) == 0) {

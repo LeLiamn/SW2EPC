@@ -2080,7 +2080,7 @@ void func_00295C70(int param_1, int param_2, int param_3, int param_4)
   func_001204B0(auStack_20,PS2_PTR(0x440be0),iVar7 + 1);
   func_002C4F40(14.0f,(char *)(auStack_20),iVar11 + 0x50,iVar12 + 0x4f,param_4,0,6);
   func_003B55A0(iVar11 + 0x10,iVar12 + 0x60,0,param_4);
-  iVar7 = (int)PS2_ADDR((piVar6 + -0x1a8756)) / 0x68;
+  iVar7 = (int)(PS2_ADDR(piVar6) - 0x1a8756 * 4) / 0x68;
   iVar8 = PS2_ADDR(func_00338410(iVar7));
   uVar2 = *(u16 *)((u8 *)PS2_PTR(iVar8) + 0x1c);
   iVar8 = PS2_ADDR(func_00338410(iVar7));

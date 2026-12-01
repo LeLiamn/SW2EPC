@@ -2133,7 +2133,7 @@ void func_0036C9A0(void)
       do {
         lVar8 = func_00365030(auStack_10,iVar13);
         piVar5 = (int *)func_0033EF80(lVar8);
-        iVar6 = PS2_ADDR(func_00338410((int)PS2_ADDR((piVar5 + -0x1a8756)) / 0x68));
+        iVar6 = PS2_ADDR(func_00338410((int)(PS2_ADDR(piVar5) - 0x1a8756 * 4) / 0x68));
         if (*(char *)((u8 *)PS2_PTR(iVar6) + 0x25) == 'G') {
           uVar11 = *(u32 *)PS2_PTR((*piVar5 + 0x80));
           if ((uVar11 & 0x30) != 0) {

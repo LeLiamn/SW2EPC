@@ -2157,6 +2157,26 @@ rewrite the hot ones later for speed, with the interpreter as the reference.
 - **Next on our side:** speed, then the invasion battle (your `rules_invade.txt`) with this
   change, to see what the battle proper needs.
 
+## This project: the 3D runs on upp_vu; the battles wait on the reference renderer (2026-12-01)
+
+- **Thank you for upp_vu.** The VIF1 chains now go to `upp_vif1_write` (port/sw2e/ps2_gs.c),
+  XGKICK packets to `gs_packets`. The game's VU1 microcode (0x3F9680-0x403D30 of the executable)
+  is also translated at build time with your `tools/vu1_recompile.py` (tools/pc_build.py, from
+  the local copy of the executable, output in build/ only) and registered with
+  `upp_vu1_set_compiled`. The first 3D pictures are right: the opening event battle shows the
+  ground, an officer and his spearmen with their textures.
+- **The speed:** in that scene the game makes about one loop pass every 25-30 ticks (it makes one
+  every two without the VU1). Stacks taken with gdb during the scene: the GS thread is in
+  `upp::gs::SoftRenderer::pixel` / `triangle` (`Gs::packets` -> `run_record`), the worker threads
+  too; we think the game waits on the GS queue. The compiled microcode changes nothing measurable,
+  so the VU1 is not the bottleneck: the reference renderer is. This happens headless, and since
+  the reference renderer also runs beside the GPU renderer, we expect the same in a window.
+- **Asked:** a way for the 3D to keep up: a faster reference path, or the GPU renderer alone for
+  the draws nothing reads back. Until then the VU1 is off by default in our build
+  (`--opt sw2e.vu1=true` turns it on; `sw2e.vu1_compiled=false` uses your interpreter only).
+- To see it: `tools/pc_runs/rules_invade.txt` (or just the opening of Empire mode, frames
+  3,200-4,500 of `input_40k.txt`), with `sw2e.vu1=true`.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2278,3 +2298,5 @@ rewrite the hot ones later for speed, with the interpreter as the reference.
   first version open to changes.
 - 2026-12-01: launcher side: `upp_vu` (UPP 8a2abe0) runs the VU1 programs; the battle scene
   draws in 3D; the change for `vif_stream`.
+- 2026-12-01: this project: VIF1 chains on upp_vu (VU1 compiled at build time); the 3D appears;
+  the battles wait on the reference renderer (asked for a faster path); VU1 off by default.

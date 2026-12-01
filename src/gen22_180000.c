@@ -3283,7 +3283,7 @@ int func_00343670(int param_1)
   else {
     piVar12 = (int *)PS2_PTR(param_1);
     if (*(char *)PS2_PTR((*piVar12 + 0x79)) == '\0') {
-      iVar3 = (u8 *)PS2_PTR((int)PS2_ADDR((piVar12 + -0x1a8756)) / 0x68);
+      iVar3 = (u8 *)PS2_PTR((int)(PS2_ADDR(piVar12) - 0x1a8756 * 4) / 0x68);
       iVar2 = PS2_ADDR(func_00338410(PS2_ADDR(iVar3)));
       if (*(char *)((u8 *)PS2_PTR(iVar2) + 8) == '\x04') {
         iVar2 = PS2_ADDR(func_00338410(PS2_ADDR(iVar3)));
