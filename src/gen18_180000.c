@@ -58,9 +58,7 @@ extern int g_0045D810;   /* (small data) */
 #define g_700001D4 (*(int *)PS2_PTR(0x700001D4))   /* (scratchpad) */
 #define g_700001E0 (*(int *)PS2_PTR(0x700001E0))   /* (scratchpad) */
 
-int func_0022A000();
 int func_0022A010();
-int func_0022A1F0();
 int func_00254470();
 int func_00254880();
 int func_002DCFA0();
@@ -197,9 +195,9 @@ void func_0022A6B0(int param_1, int param_2)
     }
     uVar5 = 0;
 LAB_0022a718:
-    func_0022A000(piVar4 + 0x1C, uVar5);
-    func_0022A000(piVar4 + 0x88);
-    func_0022A1F0(piVar4 + 0xC, piVar4 + 0x1C, piVar4 + 0x88, 0);
+    func_0022A000((u32 *)(piVar4 + 0x1C), uVar5);
+    func_0022A000((u32 *)(piVar4 + 0x88), uVar5);  /* a1 left from the call above */
+    func_0022A1F0((u8 *)(piVar4 + 0xC), PS2_ADDR(piVar4 + 0x1C), PS2_ADDR(piVar4 + 0x88), 0);
     piVar4[2] = 0;
     piVar4[3] = 0;
     func_0022A200((int *)PS2_PTR(param_1), (unsigned char *)(piVar4 + 0xC));
@@ -226,9 +224,9 @@ void func_0022A900(int param_1, int param_2)
     }
     uVar5 = 0;
 LAB_0022a968:
-    func_0022A000(piVar4 + 0x1C, uVar5);
+    func_0022A000((u32 *)(piVar4 + 0x1C), uVar5);
     func_0022A010(piVar4 + 0xAC);
-    func_0022A1F0(piVar4 + 0xC, piVar4 + 0x1C, piVar4 + 0xAC, 0);
+    func_0022A1F0((u8 *)(piVar4 + 0xC), PS2_ADDR(piVar4 + 0x1C), PS2_ADDR(piVar4 + 0xAC), 0);
     piVar4[2] = 0;
     piVar4[3] = 0;
     func_0022A200((int *)PS2_PTR(param_1), (unsigned char *)(piVar4 + 0xC));

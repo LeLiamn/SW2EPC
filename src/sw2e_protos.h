@@ -8278,6 +8278,37 @@ int func_0038F4A0(void);
 int func_003F11C0(void);
 #endif
 
+#ifndef SW2E_FILE_SMALL_MISSING_C
+void func_0017E060(int);
+unsigned char *func_0021A630(void);
+void func_0022A000(unsigned int *, int);
+void func_0022A1F0(unsigned char *, int, int, int);
+int func_0022CD70(unsigned char *, unsigned char *);
+void func_0022F450(char *, unsigned short);
+void func_0022F4B0(char *, unsigned short);
+void func_002454E0(unsigned char *, unsigned char *);
+void func_00245510(unsigned char *, unsigned char *);
+void func_002872B0(void);
+unsigned int func_0029D200(unsigned char *, unsigned int);
+int func_002A85C0(int);
+int func_002D6F80(unsigned short, unsigned short);
+int func_002D6F90(unsigned short, unsigned char *, unsigned char *, int, unsigned int);
+unsigned char *func_002EE530(void);
+unsigned char *func_002EE540(void);
+unsigned char *func_002EE550(void);
+unsigned char *func_002EE560(void);
+unsigned char *func_002EE570(void);
+unsigned char *func_002EE580(void);
+unsigned char *func_002EE590(void);
+unsigned char *func_002EE5A0(void);
+unsigned char *func_002EE5B0(void);
+unsigned char *func_002EE5C0(void);
+unsigned char *func_002EE5D0(void);
+unsigned char *func_002EE5F0(void);
+unsigned char *func_002EE600(void);
+void func_00380E80(int, int, int, int);
+#endif
+
 #ifndef SW2E_FILE_SOUND_CMD_C
 void func_001171A0(void);
 void func_001171B0(void);

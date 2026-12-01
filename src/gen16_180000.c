@@ -61,7 +61,7 @@ void func_002445A0(u8 *param_1, u8 *param_2)
     int iVar5;
     u32 * puVar4;
     int sVar2;
-    u32 uVar6;
+    int uVar6;
 
     bVar1 = *(u8 *)(param_1 + 0x14E);
     g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;

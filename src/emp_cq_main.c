@@ -161,7 +161,6 @@ void func_0011EB80(void *to, const void *from, int size);
 float sqrtf(float x);        /* (VU0 vsqrt) */
 void func_002D68F0(void);
 void func_003A5E20(void);
-void func_00380E80(void *pic, int a, int x, int y);
 void func_002C7310(int a, int x, int y, int w, int h, int b, int c);
 
 int func_0030D150(void);
@@ -895,7 +894,7 @@ void func_0030E710(void)
     int *pos = func_003DB900(2), s = n->step;
 
     if (s == 2 || s == 1 || s == 0)
-        func_00380E80(func_0030D7D0(), n->a, pos[0], pos[1]);
+        func_00380E80(PS2_ADDR(func_0030D7D0()), n->a, pos[0], pos[1]);
 }
 
 /* 0x0030E790, 0x84 bytes. Draws region `a` at position 0xE in steps 0-1, with a help line. */

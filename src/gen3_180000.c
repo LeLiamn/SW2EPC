@@ -165,7 +165,7 @@ int func_0020FD50(int param_1)
 /* 0x00217BC0, 0x78 bytes. */
 void func_00217BC0(void)
 {
-    u32 uVar1;
+    int uVar1;
 
     uVar1 = 2;
     if (*(int *)PS2_PTR((g_0045D460 + 0xA0)) == 2) {
@@ -592,8 +592,8 @@ void func_0032FAA0(void)
     u32 * puVar7;
     int uVar1;
     int uVar2;
-    u32 uVar4;
-    u32 uVar5;
+    int uVar4;
+    int uVar5;
     u32 uVar6;
 
     uVar1 = func_0032F780();
@@ -876,7 +876,7 @@ void func_00375140(int param_1, int param_2, int param_3, int param_4)
         *(u32 *)(g_007B99F0 + 0x20) = iStack_4 + 0x20;
         iVar1 = iStack_8 + 0x20;
         iVar3 = *(u32 *)(g_007B99F0 + 0x20);
-        if (*(u32 *)(g_007B99F0 + 0x20) < 0) {
+        if (*(int *)(g_007B99F0 + 0x20) < 0) {
             iVar3 = iStack_4 + 0x21;
         }
         *(u32 *)(g_007B99F0 + 0x18) = param_1 - (iVar3 >> 1);
@@ -1008,7 +1008,7 @@ int func_0039BDC0(void)
     int lVar5;
     int lVar6;
     int uVar2;
-    u32 uVar4;
+    int uVar4;
     u32 uVar7;
 
     func_002FC2C0();
@@ -1314,7 +1314,7 @@ int func_003CF500(void)
     int bVar1;
     int lVar4;
     int uVar2;
-    u32 uVar3;
+    int uVar3;
 
     uVar2 = func_00327820();
     uVar3 = func_003620E0(0, 0);

@@ -41,7 +41,6 @@ extern u16 g_0050074C;
 
 void func_00397B10(int k);
 int func_0039A630(void);
-void func_00380E80(u8 *a, int o, int x, int y);
 void func_00398ED0(void);
 int func_002F7D90(int a, int (*fn)(), int b, int c, int d, int e);
 void func_0039C540(int k);
@@ -167,7 +166,7 @@ void func_0039B6B0(void)
 {
     int *p = func_003DB900(0xD);
 
-    func_00380E80(func_0030D7D0(), func_0039A630(), p[0], p[1]);
+    func_00380E80(PS2_ADDR(func_0030D7D0()), func_0039A630(), p[0], p[1]);
 }
 
 /* 0x0039B700, 0x74 bytes. The command menu's drawing. */

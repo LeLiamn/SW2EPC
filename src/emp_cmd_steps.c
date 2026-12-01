@@ -41,7 +41,6 @@ void func_002CD780(int v, int a, int x, int y, int b, int w, int h, int c, int p
 int func_00382620(int k);
 int func_00330650(int k);
 void func_0038B5C0(void);
-void func_00380E80(int a, int o, int x, int y);
 
 /* 0x00380810, 0xBC bytes. Draws officer `o` with value func_0030B090 raised by `d` (at most
  * func_0030ACE0), then puts it back. */

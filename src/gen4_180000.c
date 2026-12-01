@@ -18,7 +18,6 @@ extern u8 g_007B4E60[0x18];
 extern u8 g_007B9A30[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_00380E80();
 
 #define true 1
 #define false 0
@@ -690,7 +689,7 @@ int func_003251B0(int param_1, int param_2, int param_3, int *param_4, u8 *param
     int lVar7;
     int * piVar6;
     int uVar2;
-    u32 uVar3;
+    int uVar3;
     int uVar8;
 
     uVar8 = 0;
@@ -815,7 +814,7 @@ void func_003752D0(void)
     int iVar1;
     int iVar2;
 
-    if (((*(u32 *)g_007B99F0 == 1) && (0 < *(u32 *)(g_007B99F0 + 0x4))) && (*(u32 *)(g_007B99F0 + 0x4) < 4)) {
+    if (((*(u32 *)g_007B99F0 == 1) && (0 < *(u32 *)(g_007B99F0 + 0x4))) && (*(int *)(g_007B99F0 + 0x4) < 4)) {
         if (*(short *)(g_007B99F0 + 0x3E) == 0) {
             func_003B3A60(*(u32 *)(g_007B99F0 + 0x28), *(u32 *)(g_007B99F0 + 0x2C), *(u32 *)(g_007B99F0 + 0x30), 5, *(u32 *)(g_007B99F0 + 0x34), *(u32 *)(g_007B99F0 + 0x38), 0);
             if (*(u32 *)(g_007B99F0 + 0x4) == 2) {
@@ -834,7 +833,7 @@ void func_003752D0(void)
                 *(u32 *)(g_0056CCA4 + 0x8) = 5;
                 if (*(u32 *)(g_007B99F0 + 0x8) == 1) {
                     iVar1 = *(u32 *)(g_007B99F0 + 0x20);
-                    if (*(u32 *)(g_007B99F0 + 0x20) < 0) {
+                    if (*(int *)(g_007B99F0 + 0x20) < 0) {
                         iVar1 = *(u32 *)(g_007B99F0 + 0x20) + 1;
                     }
                     iVar1 = *(u32 *)(g_007B99F0 + 0x18) + (iVar1 >> 1);
@@ -862,7 +861,7 @@ void func_003752D0(void)
                 *(u32 *)(g_0056CCA4 + 0x8) = 5;
                 if (*(u32 *)(g_007B99F0 + 0x8) == 1) {
                     iVar1 = *(u32 *)(g_007B99F0 + 0x20);
-                    if (*(u32 *)(g_007B99F0 + 0x20) < 0) {
+                    if (*(int *)(g_007B99F0 + 0x20) < 0) {
                         iVar1 = *(u32 *)(g_007B99F0 + 0x20) + 1;
                     }
                     iVar1 = *(u32 *)(g_007B99F0 + 0x18) + (iVar1 >> 1);
@@ -926,7 +925,7 @@ void func_0038B830(u8 *param_1)
     else if (iVar1 == 1) {
         *(u32 *)(g_007B9F30) = 1;
         *(u32 *)(g_007B9F30 + 0x8) = *(u32 *)(g_007B9F30 + 0x8) + 1;
-        if (*(u32 *)(g_007B9F30 + 0x8) < 0x1F) {
+        if (*(int *)(g_007B9F30 + 0x8) < 0x1F) {
             iVar5 = *(u32 *)(g_007B9F30 + 0x8);
         }
         uVar4 = PS2_ADDR(func_0030D7D0());

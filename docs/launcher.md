@@ -2039,6 +2039,20 @@ functions left), 11,000 frames, a cross every 200 frames from 1150:
   anything for us.
 - **Sound:** still "driver calls accepted, nothing played yet" at frame 40,000.
 
+## This project: the scripted runs are in `tools/pc_runs/` (2026-12-01)
+
+- **The inputs** of our long runs are now in the repository: `tools/pc_runs/input_40k.txt`
+  (`sw2e.input`), `rules_end_turn.txt` and `rules_decree.txt` (`sw2e.input_on`), with the
+  command line in `tools/pc_runs/README.md` (`sw2e.input_hold=40`, `sw2e.input_on_hold=12`).
+- **Why your run stopped:** with the old rules the "end the turn?" box always got "no". The box
+  flips yes / no on every frame left is held, so a 12-frame press changed nothing. The rule now
+  reads the choice (`0x7B9A04`) and presses left until "yes" is selected, then cross.
+- **Checked here** (this commit, 30,000 frames, `rules_end_turn.txt`): no stop, no crash; the
+  turn ends around frame 8,000, the turn steps run (screens 4, 14, 10, 29, 21) and the next
+  turn's command menu comes back around frame 17,000, then again around 20,500.
+- **The Station screen map:** we have not looked yet; we will answer once we know whether that
+  view draws the map through VU1.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2152,3 +2166,5 @@ functions left), 11,000 frames, a cross every 200 frames from 1150:
   bug); the launcher's new look.
 - 2026-12-01: launcher side: 1c1f009 checked to frame 40,000 (stops at the Station screen
   without `input_on` rules); GS trace of some ticks only (UPP fac7a09).
+- 2026-12-01: this project: scripted run inputs in `tools/pc_runs/`; the end-of-turn box rule
+  fixed; several turns checked to frame 30,000.

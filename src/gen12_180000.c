@@ -747,7 +747,7 @@ void func_003876C0(int param_1, u32 *param_2, int param_3, int param_4, int para
     int iVar4;
     int iVar5;
     int iVar6;
-    u32 uVar1;
+    int uVar1;
     unsigned long long uVar2;
 
     iVar5 = 0;
@@ -814,7 +814,7 @@ void func_003AECD0(void)
     uVar1 = PS2_ADDR(func_0030D7D0());
     func_001ABEA0((u8 *)PS2_PTR(uVar1), 0x11E, aiStack_20[0] + 0x10, 0xDE, 0, 0x50, 0x10, 0, 0, 0x50, 0x10, 0x80, 1, 0);
     iVar2 = *(u32 *)g_007BAE88;
-    if (5 < *(u32 *)g_007BAE88) {
+    if (5 < *(int *)g_007BAE88) {
         iVar2 = 6;
     }
     func_001204B0(auStack_8, PS2_PTR(0x45B520), iVar2);
@@ -838,7 +838,7 @@ void func_003AEDC0(void)
     func_001204B0(auStack_8, PS2_PTR(0x45B520), *(u32 *)(g_007BAE7C + 0x4) - (*(u32 *)g_007BAE7C + 1));
     func_002C5020(14.0f, (char *)(auStack_8), aiStack_20[0] + 0x8A, 0x101, 1, 0, 6);
     iVar3 = *(u32 *)g_007BAE7C + 1;
-    if (iVar3 < *(u32 *)(g_007BAE7C + 0x4)) {
+    if (iVar3 < *(int *)(g_007BAE7C + 0x4)) {
         iVar2 = aiStack_20[0] + 0x10;
         iVar4 = iVar3 * 4 + 0x7BAE70;
         do {
@@ -846,7 +846,7 @@ void func_003AEDC0(void)
             iVar3 = iVar3 + 1;
             iVar2 = iVar2 + 0x16;
             iVar4 = iVar4 + 4;
-        } while (iVar3 < *(u32 *)(g_007BAE7C + 0x4));
+        } while (iVar3 < *(int *)(g_007BAE7C + 0x4));
     }
 }
 

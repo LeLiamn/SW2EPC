@@ -7,10 +7,10 @@ see [port.md](port.md), [upp_integration.md](upp_integration.md) and [launcher.m
 
 | | |
 |---|---|
-| Source files compiled | 199 of 199 |
+| Source files compiled | 200 of 200 |
 | Port files compiled | 11 of 11 |
 | Functions defined twice | 0 |
-| Functions called but not decompiled yet | 385 |
+| Functions called but not decompiled yet | 357 |
 | Other symbols from outside the sources | 70 (C library, port) |
 | Link | ok: `build/pc/sw2epc.exe` |
 
@@ -18,14 +18,12 @@ see [port.md](port.md), [upp_integration.md](upp_integration.md) and [launcher.m
 
 | Area | Functions |
 |---|---|
-| game code | 385 |
+| game code | 357 |
 
 Called from the most files:
 
-- `func_0021A630` (game code, 14 files)
 - `func_00206080` (game code, 13 files)
 - `func_00204B60` (game code, 8 files)
-- `func_00380E80` (game code, 8 files)
 - `func_001EE9C0` (game code, 6 files)
 - `func_001ACA70` (game code, 5 files)
 - `func_002456C0` (game code, 5 files)
@@ -41,4 +39,6 @@ Called from the most files:
 - `func_00175A60` (game code, 2 files)
 - `func_00179700` (game code, 2 files)
 - `func_0017AA80` (game code, 2 files)
-- `func_0017E060` (game code, 2 files)
+- `func_0018D500` (game code, 2 files)
+- `func_001BB7F0` (game code, 2 files)
+- `func_001C6010` (game code, 2 files)

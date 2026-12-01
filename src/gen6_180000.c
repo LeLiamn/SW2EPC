@@ -106,10 +106,10 @@ int func_001EA680(u8 *param_1, u32 *param_2)
     int sVar1;
     int sVar2;
     int sVar5;
-    u32 uVar10;
+    int uVar10;
     unsigned long long uVar11;
     int uVar4;
-    u32 uVar7;
+    int uVar7;
     u32 uVar8;
     u32 uVar9;
 

@@ -114,7 +114,6 @@ int func_0020F1D0();
 int func_00214040();
 int func_00219020();
 int func_00219680();
-int func_0021A630();
 int func_0022C370();
 int func_0022C950();
 int func_00237910();
@@ -126,7 +125,6 @@ int func_00249D80();
 int func_00274550();
 int func_002AFF50();
 int func_0022CD40();
-int func_0022CD70();
 int func_002456C0();
 int func_00245ED0();
 
@@ -768,7 +766,7 @@ int func_0020E7B0(void)
     lVar2 = func_0032E7B0();
     if (lVar2 == 0) {
         if (g_0045D3E0 == 0) {
-            if (*(u32 *)g_0073C78C < 0xB6) {
+            if (*(int *)g_0073C78C < 0xB6) {
                 iVar1 = *(int *)PS2_PTR((*(u32 *)g_0073C78C * 4 + 0x73C484));
             }
             if (iVar1 == 0) {
@@ -779,7 +777,7 @@ int func_0020E7B0(void)
             }
         }
         else if (g_0045D3E0 == 1) {
-            if (*(u32 *)(g_0073C78C + 0x4) < 0xB6) {
+            if (*(int *)(g_0073C78C + 0x4) < 0xB6) {
                 iVar1 = *(int *)PS2_PTR((*(u32 *)(g_0073C78C + 0x4) * 4 + 0x73C484));
             }
             if (iVar1 == 0) {
@@ -1284,7 +1282,7 @@ int func_0021A640(int param_1)
     int uVar2;
     int uVar4;
 
-    iVar1 = func_0021A630();
+    iVar1 = PS2_ADDR(func_0021A630());
     uVar4 = 1;
     uVar2 = func_003620E0(1, param_1);
     switch(param_1) {
@@ -2022,12 +2020,12 @@ int func_00245B00(int param_1)
     u16 * puVar11;
     int sVar1;
     int sVar2;
-    u32 uVar10;
+    int uVar10;
     int uVar3;
     u32 uVar4;
     u32 uVar6;
     u32 uVar7;
-    u32 uVar8;
+    int uVar8;
     u32 uVar9;
 
     sVar1 = *(short *)PS2_PTR((param_1 + 0x54));
@@ -2039,7 +2037,7 @@ int func_00245B00(int param_1)
             sVar2 = func_001FF120(sVar1);
         }
         uVar7 = 0xFFFF;
-        if ((sVar2 != -1) && (*(u32 *)(g_00752940 + 0x8) < 0x200)) {
+        if ((sVar2 != -1) && (*(int *)(g_00752940 + 0x8) < 0x200)) {
             puVar11 = (u16 *)PS2_PTR((*(u32 *)g_00752940 + *(u32 *)(g_00752940 + 0x8) * 2));
             if (*(u32 *)g_00669F6C == 1) {
                 if ((uVar4 & 0x4000) != 0) {
@@ -2184,7 +2182,7 @@ void func_00246470(int param_1, int param_2)
 void func_00246570(int param_1, int param_2)
 {
     int iVar2;
-    u32 uVar1;
+    int uVar1;
 
     uVar1 = func_001FF100(param_1, 8);
     uVar1 = uVar1 & 0xFF;

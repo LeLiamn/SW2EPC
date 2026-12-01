@@ -691,7 +691,7 @@ void func_003EF980(int param_1, int param_2, int param_3, int param_4, int param
     int bVar1;
     int iVar3;
     int iVar4;
-    u32 uVar2;
+    int uVar2;
 
     uVar2 = 10000;
     iVar4 = 0;
@@ -741,7 +741,7 @@ void func_003EFB90(int param_1, int param_2, int param_3, int param_4, int param
 {
     int bVar1;
     int iVar3;
-    u32 uVar2;
+    int uVar2;
 
     uVar2 = 100;
     bVar1 = false;

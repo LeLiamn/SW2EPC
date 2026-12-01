@@ -106,8 +106,6 @@ extern PadState g_00500700[2];
 extern int g_0041DD60[9];
 
 void func_0011ED38(void *to, int value, int size);
-WindowAnim *func_002EE600(void);
-WindowAnim *func_002EE5F0(void);
 
 /* 0x003F8B30, 0x50 bytes, matching. Loads background `n` (0-4). */
 void func_003F8B30(int n)
@@ -254,11 +252,11 @@ void func_003F93B0(void)
     u8 entries[16];
     int n, i;
 
-    SW2E_PSET(g_007BFF10[0].anim, func_002EE600());
+    SW2E_PSET(g_007BFF10[0].anim, (WindowAnim *)func_002EE600());
     g_007BFF10[0].flags = (g_007BFF10[0].flags & ~1) |
         (func_001AE550(g_007BFF10[0].speed, SW2E_PGET(WindowAnim *, g_007BFF10[0].anim), &g_007BFF10[0].x,
                        &g_007BFF10[0].alpha, 0) & 1);
-    SW2E_PSET(g_007BFF10[1].anim, func_002EE5F0());
+    SW2E_PSET(g_007BFF10[1].anim, (WindowAnim *)func_002EE5F0());
     g_007BFF10[1].flags = (g_007BFF10[1].flags & ~1) |
         (func_001AE550(g_007BFF10[1].speed, SW2E_PGET(WindowAnim *, g_007BFF10[1].anim), &g_007BFF10[1].x,
                        &g_007BFF10[1].alpha, 0) & 1);

@@ -997,7 +997,7 @@ int func_001ED900(u8 *param_1)
     int bVar2;
     int iVar1;
     u8 * iVar3;
-    u32 uVar4;
+    int uVar4;
     u32 uVar5;
 
     if (*(char *)(param_1 + 0x79) != 0) {
@@ -2054,7 +2054,7 @@ void func_0023B020(void)
     int iVar6;
     int * piVar4;
     unsigned long long uVar2;
-    u32 uVar3;
+    int uVar3;
 
     uVar2 = func_00117B90();
     *(u32 *)(g_0074B7D0) = (int)uVar2;
@@ -2263,7 +2263,7 @@ void func_0024BAB0(void)
         func_0024B330(1, uVar2);
     }
     iVar1 = *(int *)PS2_PTR((g_70000150 * 4 + 0x73250C));
-    if (*(u32 *)g_00732508 < iVar1) {
+    if (*(int *)g_00732508 < iVar1) {
         iVar5 = iVar5 + *(u32 *)g_00732508 * 0x5D0;
         iVar7 = *(u32 *)g_00732508;
         do {
@@ -3920,7 +3920,7 @@ u16 *func_0032A4F0(u8 *param_1)
         do {
             func_00369990(iVar4);
             iVar4 = iVar4 + 1;
-        } while (iVar4 < *(u32 *)(g_007B5DE4 + 0xC));
+        } while (iVar4 < *(int *)(g_007B5DE4 + 0xC));
     }
     func_0032CF30(*(u16 *)(param_1 + 8), uVar1, *(u16 *)(param_1 + 4), 1);
     lVar3 = func_0032B180();
@@ -3972,7 +3972,7 @@ u16 *func_0032A7F0(u8 *param_1)
         do {
             func_00369990(iVar4);
             iVar4 = iVar4 + 1;
-        } while (iVar4 < *(u32 *)(g_007B5DE4 + 0xC));
+        } while (iVar4 < *(int *)(g_007B5DE4 + 0xC));
     }
     func_0032CF30(*(u16 *)(param_1 + 8), uVar1, *(u16 *)(param_1 + 4), 1);
     lVar3 = func_0032B180();
@@ -4028,7 +4028,7 @@ u16 *func_0032A9A0(u8 *param_1)
         do {
             func_00369990(iVar4);
             iVar4 = iVar4 + 1;
-        } while (iVar4 < *(u32 *)(g_007B5DE4 + 0xC));
+        } while (iVar4 < *(int *)(g_007B5DE4 + 0xC));
     }
     func_0032CF30(*(u16 *)(param_1 + 8), uVar1, *(u16 *)(param_1 + 4), 1);
     lVar3 = func_0032B180();
@@ -4087,7 +4087,7 @@ u16 *func_0032AB50(u8 *param_1)
         do {
             func_00369990(iVar4);
             iVar4 = iVar4 + 1;
-        } while (iVar4 < *(u32 *)(g_007B5DE4 + 0xC));
+        } while (iVar4 < *(int *)(g_007B5DE4 + 0xC));
     }
     func_0032CF30(*(u16 *)(param_1 + 8), uVar1, *(u16 *)(param_1 + 4), 1);
     lVar3 = func_0032B180();

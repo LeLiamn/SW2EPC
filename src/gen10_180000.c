@@ -179,7 +179,6 @@ void *func_00120928();
 int func_001904E0();
 int func_001F45E0();
 int func_001F7980();
-void *func_0021A630();
 int func_00238710();
 int func_0025EE30();
 int func_00269DF0();
@@ -187,7 +186,6 @@ int func_0026CCD0();
 int func_0026FF00();
 int func_002705B0();
 int func_0029C8B0();
-void *func_002EE540();
 int func_002F6C20();
 int func_002F6C90();
 int func_002F6D10();
@@ -3799,7 +3797,7 @@ void func_003A6060(int *param_1, int *param_2, int param_3)
     int iVar1;
     int iVar2;
 
-    if ((*(u32 *)(g_007BAD30 + 0x18) < 0) || (5 < *(u32 *)(g_007BAD30 + 0x18))) {
+    if ((*(int *)(g_007BAD30 + 0x18) < 0) || (5 < *(int *)(g_007BAD30 + 0x18))) {
         iVar2 = 6;
         iVar1 = 0x18;
     }
@@ -3821,7 +3819,7 @@ int func_003A62E0(int param_1, int *param_2, int *param_3)
     u32 uVar2;
 
     uVar2 = 1;
-    if ((*(u32 *)(g_007BAD30 + 0x18) < 0) || (iVar3 = *(u32 *)(g_007BAD30 + 0x18), 5 < *(u32 *)(g_007BAD30 + 0x18))) {
+    if ((*(int *)(g_007BAD30 + 0x18) < 0) || (iVar3 = *(u32 *)(g_007BAD30 + 0x18), 5 < *(int *)(g_007BAD30 + 0x18))) {
         iVar3 = 6;
     }
     iVar1 = *(int *)PS2_PTR((param_1 * 8 + iVar3 * 0x38 + 0x45A6A0));
@@ -3945,25 +3943,25 @@ int func_003AEB80(void)
 {
     int zb_20[4];
     long long lVar1;
-    u32 uStack_10;
-    u32 uStack_14;
-    u32 uStack_18;
+    int uStack_10;
+    int uStack_14;
+    int uStack_18;
 
     lVar1 = func_00375B90();
     if (lVar1 == 4) {
         func_003DB480(0xD, 2);
     }
     else if (lVar1 == 1) {
-        *(u32 *)(g_007BAE7C) = *(u32 *)(g_007BAE7C) + 1;
-        if (*(u32 *)g_007BAE7C < *(u32 *)(g_007BAE7C + 0x4)) {
+        *(int *)(g_007BAE7C) = *(int *)(g_007BAE7C) + 1;
+        if (*(int *)g_007BAE7C < *(int *)(g_007BAE7C + 0x4)) {
             func_003AE8E0(0);
         }
         else {
-            *(u32 *)(g_007BAE7C) = 0;
+            *(int *)(g_007BAE7C) = 0;
             func_00388200(5, 0);
             func_003AE8E0(2);
-            (*(u32 *)((u8 *)zb_20 + 0)) = 0x10;
-            (*(u32 *)((u8 *)zb_20 + 4)) = 0xD6;
+            (*(int *)((u8 *)zb_20 + 0)) = 0x10;
+            (*(int *)((u8 *)zb_20 + 4)) = 0xD6;
             uStack_18 = 0xA2;
             uStack_14 = 0x20;
             uStack_10 = 0x80;

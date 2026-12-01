@@ -1,0 +1,33 @@
+# Scripted runs of the PC port
+
+The inputs used for this project's long headless test runs, so that the launcher side can play
+the same runs.
+
+| file | option | what it does |
+|---|---|---|
+| `input_40k.txt` | `sw2e.input` | frame-timed presses: through the memory card message, Start at the title, then a cross every 200 frames up to frame 40,000 (Empire mode, first scenario, the opening event battle, then the strategy phase) |
+| `rules_end_turn.txt` | `sw2e.input_on` | strategy phase: takes the "end of turn" entry every turn |
+| `rules_decree.txt` | `sw2e.input_on` | strategy phase: takes the "Decree" entry every turn (moves the cursor down to entry 2) |
+
+A rule is `ADDR=VALUE[&ADDR=VALUE...]:BUTTON,BUTTON...` (see `port/sw2e/ps2_pad.c`); while a rule
+matches it replaces the frame-timed script. The words the rules look at:
+
+- `0x7B4E4C`: the current Empire screen (16 = the turn's command menu, 21 = the after-battle /
+  results screens);
+- `0x7A2D60`: the step of that screen (0 = choosing an entry, 6 / 15 / 7-14 = sub-steps and their
+  confirmation boxes);
+- `0x7B9E59` (byte): the selected entry of the command menu;
+- `0x7B9A04`: the yes / no choice of the question box (1 = no, the default). The box flips it
+  while left or right is held, so the rule presses left until it reads 0, then cross.
+
+## Command line
+
+```sh
+sw2epc.exe --disc <image> --games <UPP>/games --data-dir <dir> --headless --frames 40000 \
+  --opt sw2e.skip_movies=true --opt sw2e.input_hold=40 --opt sw2e.input_on_hold=12 \
+  --opt "sw2e.input=$(cat tools/pc_runs/input_40k.txt)" \
+  --opt "sw2e.input_on=$(cat tools/pc_runs/rules_end_turn.txt)"
+```
+
+Add `--opt sw2e.trace_words=0x7B4E4C,0x7A2D60,0x7B5C90 --opt sw2e.trace_loop=2000` to log the
+screen, its step and the date every 2,000 frames.

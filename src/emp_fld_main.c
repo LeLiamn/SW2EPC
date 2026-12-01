@@ -11,7 +11,6 @@
 #define SW2E_FILE_EMP_FLD_MAIN_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_0017E060();
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -241,8 +240,10 @@ void func_0035D9E0(void)
 /* 0x0035DAA0, 0x34 bytes. */
 void func_0035DAA0(void)
 {
-    if (func_00362BB0() < 0x69)
-        func_0017E060();
+    int track = func_00362BB0();
+
+    if (track < 0x69)
+        func_0017E060(track);
 }
 
 /* 0x0035DAE0, 0x10 bytes, matching. */

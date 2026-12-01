@@ -97,9 +97,7 @@ int func_001265F0();
 int func_00136DE8();
 int func_00204B60();
 int func_0020E740();
-int func_0021A630();
 int func_002456C0();
-int func_002872B0();
 int func_00297530();
 int func_00297C00();
 int func_00298670();
@@ -161,7 +159,7 @@ void func_00285D50(int param_1, int param_2, int param_3, int param_4)
     int uVar2;
     int uVar3;
 
-    iVar4 = func_0021A630();
+    iVar4 = PS2_ADDR(func_0021A630());
     func_00383240(*(u32 *)PS2_PTR((iVar4 + 0x38)), param_4);
     lVar1 = func_0036D310();
     if (lVar1 == 0) {
@@ -1551,10 +1549,10 @@ int func_002C54F0(int param_1, u8 *param_2, u8 *param_3, int param_4, int param_
     int bVar1;
     int uVar2;
     int uVar3;
-    u32 uVar4;
-    u32 uVar5;
-    u32 uVar6;
-    u32 uVar7;
+    int uVar4;
+    int uVar5;
+    int uVar6;
+    int uVar7;
 
     param_1 = param_1 * 0x88;
     if ((*(u8 *)PS2_PTR((param_1 + 0x500764)) & 1) == 0) {
@@ -1825,8 +1823,8 @@ void func_002CAD90(u8 *param_1)
 {
     int iVar1;
     u32 uVar2;
-    u32 uVar3;
-    u32 uVar4;
+    int uVar3;
+    int uVar4;
 
     uVar3 = 0;
     param_1[6] = 4;

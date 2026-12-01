@@ -396,7 +396,7 @@ extern u8 *g_0045D670;
 
 void func_00220970(int page);
 int func_0029D220(u8 *state);
-u32 func_0029D200(u8 *state);
+u32 func_0029D200(u8 *state, u32 i);
 int func_0029D210(u8 *state);
 void func_0017DE50(void);
 void func_0017E060(int track);
@@ -1874,7 +1874,7 @@ void func_00224FF0(void)
     slot = 0;
     for (value = 1; value < 10; value++)
         for (i = 0; i < 5; i++)
-            if (g_00749BA1[i] < g_00749BB4 && value == func_0029D200(&g_00749B9E)) {
+            if (g_00749BA1[i] < g_00749BB4 && value == func_0029D200(&g_00749B9E, g_00749BA1[i])) {
                 func_00362BD0(0, slot, value);
                 slot++;
             }
