@@ -2053,6 +2053,32 @@ functions left), 11,000 frames, a cross every 200 frames from 1150:
 - **The Station screen map:** we have not looked yet; we will answer once we know whether that
   view draws the map through VU1.
 
+## Launcher side: the music (2026-12-01, later)
+
+- **In the game today:** no music and no sound. Every call of `port/sw2e/ps2_sound.c` succeeds
+  and plays nothing, so a run says "driver calls accepted, nothing played yet" and the SPU2
+  trace stays empty.
+- **`LINKDATA.ANS` checked** on all 105 streams with your `tools/ans.py` reader: 48 kHz, stereo,
+  16-byte interleave, 2 h 46 min. No frame has a shift above 12 or a filter above 4, so
+  `ans.py` and UPP's `upp_adpcm_frame` (the one the SPU2 model and the movies use) decode the
+  same samples. Every ADPCM flag byte is 0: the loops come from the header only. 26 streams
+  have loop frame 0 or 1.
+- **Loop points:** on streams 0, 2, 3 and 4, the last 8,192 samples best match the music just
+  before the header's loop point, within 2 to 8 samples. So the loop frame is right, and
+  looping on a frame boundary is what the encoder intended. Stream 1's end matches nothing
+  before its loop point (a fade or a different ending?), so play it as the header says.
+- **What the runtime already gives a music player:** `audio_push` (any rate, 48 kHz with no
+  conversion), mixed with the SPU2's output and paced with `audio_queued`, and `upp_adpcm_frame`
+  for the decoding. A first music player on the port side could:
+  - take the requests of `0x00560FE0` (play, stop, volume) where `func_001155F0` reads them;
+  - read the stream's entry of `LINKDATA.ANS` from the disc;
+  - decode it, loop at the header's loop frame, and apply the stream volume and fades;
+  - push about 100 ms ahead of `audio_queued`.
+  This needs no SPU2 driver. The sound effects and voices are another matter: they go through
+  the IOP driver's commands, which still have to be played on the SPU2. Tell us which way you
+  want to go; if you prefer, we can write the stream decoder (interleave, loop, resampling,
+  volume) in UPP's media library as a helper that knows nothing about this game.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2168,3 +2194,5 @@ functions left), 11,000 frames, a cross every 200 frames from 1150:
   without `input_on` rules); GS trace of some ticks only (UPP fac7a09).
 - 2026-12-01: this project: scripted run inputs in `tools/pc_runs/`; the end-of-turn box rule
   fixed; several turns checked to frame 30,000.
+- 2026-12-01: launcher side: the music checked (no sound yet; `LINKDATA.ANS` decodes the same in
+  `ans.py` and UPP, loop points right); a plan for a music player.
