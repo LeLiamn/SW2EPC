@@ -262,7 +262,6 @@ int func_002F00F0();
 int func_002F04D0();
 int func_002F7D90();
 int func_003BCAE0();
-int func_003E3770();
 int func_001206B0(int param_1, int p1);
 int func_001207E0();
 void func_00120928(unsigned long long *param_1, int [16]);
@@ -277,12 +276,7 @@ void func_0036FAE0(int param_1, int param_2);
 int func_0038A010(u8 *param_1, u32 *param_2, int *param_3, u32 *param_4);
 void func_0039DB70(void);
 int func_003BF8F0(int param_1, int param_2);
-void func_003D4500(int param_1, int param_2, int param_3, int param_4, int param_5, int p5, int p6, int p7);
-void func_003D5080(int param_1, int param_2, int param_3, int param_4, int param_5);
 void func_003D5F60(int param_1, int param_2, int param_3, int param_4, int param_5);
-void func_003D6510(void);
-void func_003E3520(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8);
-void func_003EE4E0(void);
 
 /* MISSING ['0x45cc7c', '0x45d2a0', '0x45d2a4', '0x45d2a8', '0x45d2c8'] */
 

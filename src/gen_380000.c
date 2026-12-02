@@ -99,7 +99,6 @@ int func_001204B0();
 int func_00120928();
 int func_002F7D90();
 int func_0039EFB0();
-int func_003D4500();
 
 /* 0x003821E0, 0x12C bytes. */
 void func_003821E0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6)
@@ -6797,7 +6796,7 @@ void func_003D4600(int param_1, int param_2, int param_3, int param_4, int param
     int uVar5;
     int uVar6;
 
-    func_002C5AE0((u8 *)PS2_PTR(param_6));
+    param_6 = func_002C5AE0((u8 *)PS2_PTR(param_6)) & 0xFF;
     iVar9 = 0;
     do {
         if (iVar9 % 3 == 0) {
@@ -6838,7 +6837,7 @@ void func_003D4600(int param_1, int param_2, int param_3, int param_4, int param
             iVar2 = param_2 + param_4 + -0xC;
             iVar8 = iVar4;
         }
-        func_003D4500(iVar1, iVar2, iVar3, iVar4, uVar5, uVar6, iVar7, iVar8);
+        func_003D4500(iVar1, iVar2, iVar3, iVar4, uVar5, uVar6, iVar7, iVar8, param_5, param_6);
         iVar9 = iVar9 + 1;
     } while (iVar9 < 9);
 }

@@ -50,9 +50,6 @@ extern int g_0045D810;   /* (small data) */
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) */
 
 int func_001204B0();
-int func_003E3520();
-int func_003E3770();
-int func_003E3ED0();
 
 /* 0x002287F0, 0x204 bytes. */
 void func_002287F0(int param_1)
@@ -335,7 +332,7 @@ void func_0029B4D0(int param_1, int param_2, int param_3, int param_4)
 {
     unsigned long long uVar1;
 
-    func_003E3770();
+    func_003E3770(param_1, param_2, param_3, 0x98, 0xD8, param_4, 0x13, 0x80);
     func_003E3ED0(param_1 + 0xC, param_2 + 0xC, param_3, 0x80, 0x40, param_4, 0, 0x80);
     func_003B58A0(param_1 + 0x10, param_2 + 0x55, 0, 0x80, param_4);
     uVar1 = PS2_ADDR(func_00372D70(0));

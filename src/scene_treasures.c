@@ -13,7 +13,6 @@
 #define SW2E_FILE_SCENE_TREASURES_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_002EF180();
 
 typedef unsigned char u8;
 typedef unsigned int u32;

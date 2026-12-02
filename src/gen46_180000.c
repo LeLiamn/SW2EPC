@@ -1233,19 +1233,13 @@ void func_002705B0(int param_1);
 
 
 
-void func_002E9840(int param_1);
 
-void func_002E9FA0(u8 *param_1, u8 *param_2, int param_3, int [16]);
 
-void func_002EAB50(void);
 
-int func_002EB270(int [16], int [16]);
 
-int func_002EB5F0(u8 *param_1, int [16]);
 
 int func_002EC150(void);
 
-void func_002ECB80(int param_1);
 
 void func_002EFC80(u8 *param_1);
 
@@ -1253,7 +1247,6 @@ void func_002F00F0(int param_1, int param_2);
 
 void func_002F04D0(u8 *param_1);
 
-int func_003E1930(float param_1, int param_2, int *param_3);
 
 
 

@@ -127,20 +127,6 @@ int func_002D6F90(u16 a, u8 *o, u8 *pos, int side, u32 f)
     return 0;
 }
 
-/* 0x002EE530-0x002EE600: the window animation records. */
-u8 *func_002EE530(void) { return g_007A22A0; }
-u8 *func_002EE540(void) { return g_007A219C; }
-u8 *func_002EE550(void) { return g_007A21B0; }
-u8 *func_002EE560(void) { return g_007A21C4; }
-u8 *func_002EE570(void) { return g_007A21D8; }
-u8 *func_002EE580(void) { return g_007A21EC; }
-u8 *func_002EE590(void) { return g_007A2200; }
-u8 *func_002EE5A0(void) { return g_007A2214; }
-u8 *func_002EE5B0(void) { return g_007A2228; }
-u8 *func_002EE5C0(void) { return g_007A223C; }
-u8 *func_002EE5D0(void) { return g_007A228C; }
-u8 *func_002EE5F0(void) { return g_007A2264; }
-u8 *func_002EE600(void) { return g_007A2278; }
 
 /* 0x00380E80, 0x24 bytes. Draws a picture at full strength. */
 void func_00380E80(int pic, int o, int x, int y)

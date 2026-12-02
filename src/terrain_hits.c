@@ -148,8 +148,11 @@ static int slant(u8 *r, float s, float f8, float f6, float f9, float span, const
 
 /* 0x002E1EF0, 0x244 bytes. The +x straight wall (0x002E2140 / 0x002E2600 / 0x002E23A0 below: -x, +z, -z). */
 int func_002E1EF0(u8 *r) { return wall(r, 0, 1, g_00442CA0[0]); }
+/* 0x002E2140, 0x260 bytes. */
 int func_002E2140(u8 *r) { return wall(r, 0, 0, g_00442CA0[2]); }
+/* 0x002E2600, 0x250 bytes. */
 int func_002E2600(u8 *r) { return wall(r, 2, 1, g_00442CA0[1]); }
+/* 0x002E23A0, 0x260 bytes. */
 int func_002E23A0(u8 *r) { return wall(r, 2, 0, g_00442CA0[3]); }
 
 /* 0x002E2850 / 0x002E2A70 / 0x002E2C90 / 0x002E2EB0: the diagonal walls. */
@@ -160,6 +163,7 @@ int func_002E23A0(u8 *r) { return wall(r, 2, 0, g_00442CA0[3]); }
     return slant(r, -DX - DZ, f8, f6, f8 + f6, DIAG_SPAN, g_00442CA0[4]);
 }
 
+/* 0x002E2A70, 0x220 bytes. */
 int func_002E2A70(u8 *r)
 {
     float f8 = (FX - CELL_LO[4]) - 0.1f, f6 = (FZ - BOX[6]) - 0.1f;
@@ -167,6 +171,7 @@ int func_002E2A70(u8 *r)
     return slant(r, DX - DZ, f8, f6, f6 - f8, DIAG_SPAN, g_00442CA0[5]);
 }
 
+/* 0x002E2C90, 0x220 bytes. */
 int func_002E2C90(u8 *r)
 {
     float f8 = (FX - BOX[0]) + 0.1f, f6 = (FZ - CELL_LO[6]) - 0.1f;
@@ -174,6 +179,7 @@ int func_002E2C90(u8 *r)
     return slant(r, DX + DZ, f8, f6, -f8 - f6, DIAG_SPAN, g_00442CA0[6]);
 }
 
+/* 0x002E2EB0, 0x220 bytes. */
 int func_002E2EB0(u8 *r)
 {
     float f8 = (FX - CELL_LO[0]) + 0.1f, f6 = (FZ - BOX[2]) + 0.1f;
@@ -196,6 +202,7 @@ int func_002E2EB0(u8 *r)
     return slant(r, DX - DZ, f9, f6, f6 - f9, R_RADIUS(r), g_00442CA0[5]);
 }
 
+/* 0x002E34D0, 0x200 bytes. */
 int func_002E34D0(u8 *r)
 {
     float f9 = FX - BOX[0], f6 = FZ - CELL_LO[2];
@@ -203,6 +210,7 @@ int func_002E34D0(u8 *r)
     return slant(r, DX + DZ, f9, f6, -f9 - f6, R_RADIUS(r), g_00442CA0[6]);
 }
 
+/* 0x002E36D0, 0x200 bytes. */
 int func_002E36D0(u8 *r)
 {
     float f9 = FX - CELL_LO[4], f6 = FZ - BOX[2];

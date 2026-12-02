@@ -3,14 +3,14 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2621600
+    "non_matching": 2645512
   },
   "data": {
     "total": 2155890688,
     "done": 2155890688
   },
   "functions": {
-    "total": 10867,
+    "total": 10875,
     "matching": 2891
   },
   "layout": "treemap",
@@ -202,14 +202,14 @@
         },
         {
           "name": "SceneLoading.c",
-          "description": "Estimated range 0x2EBBF8-0x2F1798; 43 function(s) decompiled",
+          "description": "Estimated range 0x2EBBF8-0x2F1798; 62 function(s) decompiled",
           "code": {
             "total": 23456,
             "matching": 1264,
-            "non_matching": 16912
+            "non_matching": 19008
           },
           "decompiled_functions": {
-            "count": 43,
+            "count": 62,
             "matching": 14
           }
         },
@@ -228,14 +228,14 @@
         },
         {
           "name": "SceneTutorial.c",
-          "description": "Estimated range 0x3EDD28-0x3F6A18; 186 function(s) decompiled",
+          "description": "Estimated range 0x3EDD28-0x3F6A18; 188 function(s) decompiled",
           "code": {
             "total": 36080,
             "matching": 6592,
-            "non_matching": 27620
+            "non_matching": 29236
           },
           "decompiled_functions": {
-            "count": 186,
+            "count": 188,
             "matching": 93
           }
         }
@@ -324,14 +324,14 @@
         },
         {
           "name": "emp_ev_station.c",
-          "description": "Estimated range 0x3C84B8-0x3D70F0; 287 function(s) decompiled",
+          "description": "Estimated range 0x3C84B8-0x3D70F0; 291 function(s) decompiled",
           "code": {
-            "total": 60472,
+            "total": 61092,
             "matching": 2512,
-            "non_matching": 55452
+            "non_matching": 58580
           },
           "decompiled_functions": {
-            "count": 287,
+            "count": 291,
             "matching": 87
           }
         },
@@ -389,14 +389,14 @@
         },
         {
           "name": "emp_war_tl.c",
-          "description": "Estimated range 0x3DEC78-0x3E48A8; 129 function(s) decompiled",
+          "description": "Estimated range 0x3DEC78-0x3E48A8; 134 function(s) decompiled",
           "code": {
-            "total": 23600,
+            "total": 24092,
             "matching": 3552,
-            "non_matching": 16656
+            "non_matching": 20540
           },
           "decompiled_functions": {
-            "count": 129,
+            "count": 134,
             "matching": 65
           }
         },
@@ -602,14 +602,14 @@
         },
         {
           "name": "RelayCamera.c",
-          "description": "Estimated range 0x2DE550-0x2EBBF8; 111 function(s) decompiled",
+          "description": "Estimated range 0x2DE550-0x2EBBF8; 125 function(s) decompiled",
           "code": {
             "total": 54952,
             "matching": 336,
-            "non_matching": 42996
+            "non_matching": 54488
           },
           "decompiled_functions": {
-            "count": 111,
+            "count": 125,
             "matching": 6
           }
         },
@@ -807,14 +807,14 @@
         },
         {
           "name": "SeasonAnime.c",
-          "description": "Estimated range 0x3D70F0-0x3DEC78; 174 function(s) decompiled",
+          "description": "Estimated range 0x3D70F0-0x3DEC78; 177 function(s) decompiled",
           "code": {
             "total": 31624,
             "matching": 5712,
-            "non_matching": 23380
+            "non_matching": 25076
           },
           "decompiled_functions": {
-            "count": 174,
+            "count": 177,
             "matching": 93
           }
         },

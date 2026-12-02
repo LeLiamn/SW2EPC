@@ -601,7 +601,6 @@ int func_002F7D90();
 
 int func_003BCAE0();
 
-int func_003E3770();
 
 int func_001206B0(int param_1, int p1);
 
@@ -673,17 +672,12 @@ void func_0039DB70(void);
 
 int func_003BF8F0(int param_1, int param_2);
 
-void func_003D4500(int param_1, int param_2, int param_3, int param_4, int param_5, int p5, int p6, int p7);
 
-void func_003D5080(int param_1, int param_2, int param_3, int param_4, int param_5);
 
 void func_003D5F60(int param_1, int param_2, int param_3, int param_4, int param_5);
 
-void func_003D6510(void);
 
-void func_003E3520(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8);
 
-void func_003EE4E0(void);
 
 
 
