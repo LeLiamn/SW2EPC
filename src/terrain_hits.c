@@ -146,7 +146,7 @@ static int slant(u8 *r, float s, float f8, float f6, float f9, float span, const
 #define DZ (STEP[2])
 #define DIAG_SPAN (SPF(0x710) + R_RADIUS(r))
 
-/* 0x002E1EF0 / 0x002E2140 / 0x002E2600 / 0x002E23A0: the straight walls (+x, -x, +z, -z). */
+/* 0x002E1EF0, 0x244 bytes. The +x straight wall (0x002E2140 / 0x002E2600 / 0x002E23A0 below: -x, +z, -z). */
 int func_002E1EF0(u8 *r) { return wall(r, 0, 1, g_00442CA0[0]); }
 int func_002E2140(u8 *r) { return wall(r, 0, 0, g_00442CA0[2]); }
 int func_002E2600(u8 *r) { return wall(r, 2, 1, g_00442CA0[1]); }

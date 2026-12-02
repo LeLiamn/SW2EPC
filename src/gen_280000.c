@@ -94,7 +94,6 @@ int func_00125450();
 int func_00125508();
 int func_001265F0();
 int func_00136DE8();
-int func_002DF7C0();
 int func_002E6E40();
 void func_002E7570(float k);
 int func_002EFA70();

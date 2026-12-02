@@ -117,7 +117,6 @@ void func_003DAF70(void);
 
 
 
-void func_002CFB80(int param_1, u8 *param_2, int param_3, int param_4, int param_5, u8 *param_6, int param_7);
 
 
 void func_003B4180(int param_1, int param_2, int param_3, int param_4, int *param_5, u16 *param_6, u8 *param_7, int param_8);
@@ -887,9 +886,7 @@ void *func_0014F810();
 
 
 
-int func_002C0010();
 
-int func_002C0C80();
 
 int func_002C1CC0();
 
@@ -922,7 +919,6 @@ int func_00258AC0(u8 *param_1);
 
 int func_00259740(u8 *param_1);
 
-void func_002CFF20(int p0, int p1, int p2, int p3, int p4, int p5, int p6, int p7);
 
 void func_002EF150(void);
 

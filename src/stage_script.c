@@ -35,8 +35,6 @@ extern u8 g_0045D5B0[8];
 extern int g_0045D5B4;
 extern u8 g_0045D5B8[2];
 
-int func_002C0400(void);
-void func_002C0750(int a);
 void func_001904E0(int (*fn)(u8 *u, int *r), int *r);
 int func_002BCC00(u8 *t, int a);
 void func_001FF450(float f, u8 *u);
@@ -44,8 +42,8 @@ void func_001FF450(float f, u8 *u);
 /* 0x002C03C0, 0x34 bytes, matching. */
 void func_002C03C0(int a)
 {
-    if (func_002C0400() != 0)
-        func_002C0750(a);
+    if (func_002C0400((u8 *)PS2_PTR(a)) != 0)
+        func_002C0750((u8 *)PS2_PTR(a));
 }
 
 /* 0x002C1220, 0x34 bytes, matching. Loads the first object table. */

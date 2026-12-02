@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2568504
+    "non_matching": 2595096
   },
   "data": {
     "total": 2155890688,
@@ -602,14 +602,14 @@
         },
         {
           "name": "RelayCamera.c",
-          "description": "Estimated range 0x2DE550-0x2EBBF8; 83 function(s) decompiled",
+          "description": "Estimated range 0x2DE550-0x2EBBF8; 93 function(s) decompiled",
           "code": {
             "total": 54952,
             "matching": 336,
-            "non_matching": 23080
+            "non_matching": 31720
           },
           "decompiled_functions": {
-            "count": 83,
+            "count": 93,
             "matching": 6
           }
         },
@@ -672,14 +672,14 @@
         },
         {
           "name": "HorseModel.c",
-          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 240 function(s) decompiled",
+          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 254 function(s) decompiled",
           "code": {
             "total": 95952,
             "matching": 2512,
-            "non_matching": 83200
+            "non_matching": 92224
           },
           "decompiled_functions": {
-            "count": 240,
+            "count": 254,
             "matching": 43
           }
         },
@@ -820,14 +820,14 @@
         },
         {
           "name": "BriefingCmnParts.c",
-          "description": "Estimated range 0x2C1EA8-0x2DE550; 251 function(s) decompiled",
+          "description": "Estimated range 0x2C1EA8-0x2DE550; 270 function(s) decompiled",
           "code": {
             "total": 116392,
             "matching": 2704,
-            "non_matching": 89988
+            "non_matching": 98916
           },
           "decompiled_functions": {
-            "count": 251,
+            "count": 270,
             "matching": 44
           }
         }

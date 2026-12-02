@@ -6993,6 +6993,28 @@ void func_002AD960(unsigned char *);
 void func_002AD9A0(unsigned char **);
 #endif
 
+#ifndef SW2E_FILE_ITEM_PIECES_C
+void func_002CFB80(int, unsigned char *, int, int, int, unsigned char *, int);
+void func_002CFF20(int, int, int, int, int, int, int, unsigned char *, int, int);
+void func_002CFF50(int, int, int, int, int, int, int, unsigned char *, int, int, int);
+void func_002CFF90(int, int, int, int, int, int, int, unsigned char *, int, int, int, int);
+void func_002CFFD0(int, int, int, int, int, int, int, unsigned char *, int, int, int, int);
+void func_002D3490(int, int, int, int, int, int, int, int, int, int, int);
+void func_002D37C0(int, int, int, int, int, int, int, int, int, int);
+void func_002D5C90(float, int, int, int, int, int, int, int, int);
+void func_002D5CB0(float, int, int, int, int, int, int, int, int);
+void func_002D73D0(unsigned char *);
+int func_002D7630(unsigned char *);
+int func_002DBBB0(unsigned char *, int);
+int func_002DBCE0(float, unsigned char *);
+void func_002DC3D0(unsigned char *);
+void func_002DC650(unsigned char *, int, float *);
+void func_002DC770(unsigned char *, float *);
+void func_002DCAF0(float, unsigned char *);
+void func_002DCCA0(unsigned char *);
+int func_002DCE20(float, unsigned char *);
+#endif
+
 #ifndef SW2E_FILE_JAPAN_MAP_C
 void func_003A4E20(void);
 void func_003A4F00(void);
@@ -7091,6 +7113,18 @@ void func_001ACA70(unsigned char *, unsigned char *, float *, float *, unsigned 
 void func_001AD0F0(float, unsigned char *);
 int func_001AE230(unsigned char *, unsigned char *, float *, float *);
 void func_001AE3D0(float, unsigned char *);
+#endif
+
+#ifndef SW2E_FILE_MAP_OBJ_DEBRIS_C
+int func_002DF230(float, unsigned char *);
+void func_002DF7C0(unsigned int, unsigned int, unsigned int, unsigned int);
+void func_002E0080(unsigned char *);
+void func_002E05C0(unsigned char *, unsigned char *, unsigned int);
+void func_002E0720(unsigned char *);
+void func_002E0AB0(unsigned char *, unsigned char *);
+void func_002E0ED0(unsigned char *);
+void func_002E11D0(unsigned char *);
+void func_002E1700(unsigned char *);
 #endif
 
 #ifndef SW2E_FILE_MAP_OBJ_MARKS_C
@@ -9025,6 +9059,23 @@ void func_001FFF00(void);
 void func_001FFF10(unsigned int, unsigned int);
 float func_0020A060(unsigned char *, float *);
 void func_0022FF10(void);
+#endif
+
+#ifndef SW2E_FILE_STAGE_OBJ_MOVES_C
+void func_002BD860(float, unsigned char *);
+int func_002BE4F0(unsigned char *);
+int func_002BE620(unsigned char *, unsigned int);
+void func_002BE980(float, unsigned char *);
+void func_002BF050(float, unsigned char *);
+int func_002BF230(unsigned char *);
+int func_002BF3E0(unsigned char *, unsigned int);
+float func_002BF520(unsigned char *, float *, float *);
+int func_002C0010(unsigned char *);
+int func_002C0400(unsigned char *);
+void func_002C0750(unsigned char *);
+void func_002C0980(unsigned char *, float *, float *);
+void func_002C0C80(unsigned char *);
+int func_002C0EE0(unsigned char *);
 #endif
 
 #ifndef SW2E_FILE_STAGE_OBJS2_C
