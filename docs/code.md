@@ -668,8 +668,14 @@ The file covers 0x003F8B30-0x003F961C: 9 functions, 3 of which match.
 
   The picker is drawn in two sliding windows (`0x007BFF10`, `0x007BFF30`). Up and Down move
   the cursor, and Cancel gives -1.
-- **After the file,** from `0x003F9680` to `0x00403D30`, the text section holds VU1
-  microprograms (VIF `MPG` packets, command 0x4A), not C code.
+- **After the file,** from `0x003F9680` to `0x00400B40`, the text section holds a DMA list of 15
+  blocks for VIF1: each block is a DMA tag, a VIF NOP, one to four `MPG` packets (VU1 microcode
+  loaded at micro address 0) and VIF settings codes. The game sends a block with a DMA call tag,
+  starts it with `MSCAL 0` and continues it with `MSCNT`. `py tools/vu_disasm.py <exe>` lists
+  them. `src/vu1_state.h` is the model used by their C translation. From `0x00400B40` to
+  `0x00403B88` the section holds Sony library data, then the start of the libkernl patch blob
+  (EE code copied to kernel address 0x80075000). More VU1 programs sit in the data section at
+  `0x0041EC00`, `0x0041FD00` and `0x00420E00` (sent by `model.c` with `MSCALF 0xC`).
 
 ## The system layer (`src/system.c`)
 
