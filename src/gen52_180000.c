@@ -966,7 +966,7 @@ int func_00259740(u8 *param_1);
 
 
 
-/* 0x001882F0, 0x43C bytes. */
+/* 0x001882F0, 0x448 bytes. */
 
 void func_001882F0(u16 *param_1)
 
@@ -1136,7 +1136,7 @@ LAB_00188578:
 
 
 
-/* 0x0018AF30, 0x8CC bytes. */
+/* 0x0018AF30, 0x8D4 bytes. */
 
 void func_0018AF30(void)
 

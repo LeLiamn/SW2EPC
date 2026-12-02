@@ -140,7 +140,7 @@ static inline float track_value(const float *p, u32 size, float t)
     return k[4] + s * k[3] + k[1] * s * s * s + k[2] * s * s;
 }
 
-/* 0x001477E0, 0x190 bytes. Starts a camera motion: the root node's translation at time 0. */
+/* 0x001477E0, 0x198 bytes. Starts a camera motion: the root node's translation at time 0. */
 void func_001477E0(u32 *motion, u32 *out)
 {
     const float *p = (const float *)(motion + 3);
@@ -193,7 +193,7 @@ void func_001479C0(u32 *motion, MotionState *s)
     SW2E_PSET(s->motion, motion);
 }
 
-/* 0x001479D0, 0x1CC bytes. The camera at time `t` (while the motion lasts): components 9-16
+/* 0x001479D0, 0x1D4 bytes. The camera at time `t` (while the motion lasts): components 9-16
  * into out[0-7] (component 15 halved: an angle?). */
 void func_001479D0(float t, MotionState *s, float *out)
 {
@@ -423,7 +423,7 @@ void func_00148130(Model *m)
     func_001185E0((unsigned char *)(m), 0x30, 0);
 }
 
-/* 0x00148150, 0x198 bytes. Sets a model's parts up: the file's offsets become pointers, each
+/* 0x00148150, 0x19C bytes. Sets a model's parts up: the file's offsets become pointers, each
  * part's packets get the texture's base, and each part its VU1 header. */
 void func_00148150(Model *m)
 {
@@ -702,7 +702,7 @@ void func_00143328(void *m, void *a, void *b, void *c, void *d);  /* sceVu0Light
         (n)->pos[3] = 1.0f;                                             \
     } while (0)
 
-/* 0x00148790, 0x250 bytes. Builds an object's nodes from its model (and the second node list
+/* 0x00148790, 0x258 bytes. Builds an object's nodes from its model (and the second node list
  * from `m2`). */
 void func_00148790(Actor *a, Model *m, Model *m2)
 {
@@ -1235,7 +1235,7 @@ void func_0014D9A0(float t, Actor *a, MotionState *s)
     func_0014D7E0(t, a, s, 0, ACTOR_MODEL(a)->a);
 }
 
-/* 0x0014D9E0, 0x5D4 bytes. Applies a blend of three poses of a face motion to the face's nodes
+/* 0x0014D9E0, 0x5D8 bytes. Applies a blend of three poses of a face motion to the face's nodes
  * (from node 47: part 0 nodes 0-7, part 1 nodes 8-13, part 2 nodes 14-15): v1 at `t1` is blended
  * towards v2 (`t2`, weight `w2`) and towards v3 (`t3`, `w3`), and the two by `w` (angles kept in
  * (-pi, pi]). With `single`, the pose at `t1` only. */
@@ -1431,7 +1431,7 @@ static inline float dist3(const float *a, const float *b)
     return sqrtf(x * x + y * y + z * z);
 }
 
-/* 0x0014E6F0, 0x9C8 bytes. The swing nodes (range[2] / range[3], a skirt?): each keeps last
+/* 0x0014E6F0, 0x9D0 bytes. The swing nodes (range[2] / range[3], a skirt?): each keeps last
  * frame's position, is pulled towards its parent at its length, pushed out of the body by its
  * kind (0-4: by the side, front, back or between the legs, nodes 4 and 5), and kept within its
  * limit. `base` is the root's base matrix, `world` the object's. */

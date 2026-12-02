@@ -86,7 +86,7 @@ int func_00136DE8();
 int func_001904E0();
 int func_002F7D90();
 
-/* 0x00183240, 0x174 bytes. */
+/* 0x00183240, 0x180 bytes. */
 void func_00183240(void)
 {
     int lVar1;

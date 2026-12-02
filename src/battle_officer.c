@@ -526,7 +526,7 @@ void func_001BA480(u8 *o, u8 *b, u8 *t, short max, short cur, int troop)
 
 void func_003E1880(u8 *b);
 
-/* 0x001BAF20, 0x5BC bytes. Brings record `o`'s group into the battle: its leader (the record's
+/* 0x001BAF20, 0x5C8 bytes. Brings record `o`'s group into the battle: its leader (the record's
  * officer table entry +8, with its life +0x4C / +0x4E and flags for players, bases and Empire
  * officers) and its followers (+0x74, of troop kind +0xC, sharing the rest of the life +0x50 /
  * +0x52), linked in a list; all freed again when one cannot be had. A lone reinforcement

@@ -356,7 +356,7 @@ static inline void weapon_use(u8 *w)
     BIT(w, 0x60, 2) = 0;
 }
 
-/* 0x0016E300, 0x554 bytes. Gives a slot weapon `kind` on node `node`: its parts (one or, with
+/* 0x0016E300, 0x55C bytes. Gives a slot weapon `kind` on node `node`: its parts (one or, with
  * `pair`, two edges from the weapon record; extra edges for kinds 0x3C-0x3F, 0x64-0x6F; the
  * shared edge for kinds 0x14-0x1B and 0x30-0x37), unless `no_parts`; its object (a plain one
  * with the kind's model, or with `actor` a model actor); flags +0x4C (1 on, 4 actor, 8 pair,

@@ -802,7 +802,7 @@ void func_00194D10(float far2, u8 *v, u8 *r, u32 *rows)
     func_00194B30(v, r, rows);
 }
 
-/* 0x00195090, 0x2F0 bytes. The same on a raised layer of height `h`: corners tested at h + 1000
+/* 0x00195090, 0x2F4 bytes. The same on a raised layer of height `h`: corners tested at h + 1000
  * (near ones also at h - 2000). */
 void func_00195090(float h, float far2, u8 *v, u8 *r, u32 *rows)
 {
@@ -830,7 +830,7 @@ void func_00195090(float h, float far2, u8 *v, u8 *r, u32 *rows)
     func_00194B30(v, r, rows);
 }
 
-/* 0x00195390, 0x304 bytes. The same for the overhead view (layer 1): all corners within 2000
+/* 0x00195390, 0x30C bytes. The same for the overhead view (layer 1): all corners within 2000
  * of the eye, the others within 1.05 times the fog on screen at their ground height (h + 1000
  * on a raised layer), the margin widening with the distance. */
 void func_00195390(float h, float far2, u8 *v, u8 *r, u32 *rows)
@@ -893,7 +893,7 @@ void func_001956A0(u8 *v, u32 *rows)
     }
 }
 
-/* 0x001930D0, 0x370 bytes. Which height layers view layer `layer` (bank 0 or 1) shows this
+/* 0x001930D0, 0x374 bytes. Which height layers view layer `layer` (bank 0 or 1) shows this
  * frame (SP 0xB98 + bank: a bit per layer, 0x80 while fogged): mode 2 maps the bottom one;
  * without layers 0x41; else the layer under the eye (0x00193620) with its cell grid cleared and
  * the four others filled, plus the layers its cell sees (0x00192F50); all of them when none
@@ -1469,7 +1469,7 @@ void func_001FF0D0(void);
 void func_00197300(u32 *f);
 void func_001972F0(void);
 
-/* 0x00196EA0, 0x16C bytes. Updates the four slotted models (those of a unit with flag 8 of
+/* 0x00196EA0, 0x170 bytes. Updates the four slotted models (those of a unit with flag 8 of
  * +0x198 in its own way, the others by their kind), or (battle flag 0x100000) the followed one. */
 void func_00196EA0(void)
 {
@@ -1559,7 +1559,7 @@ u8 *func_00197130(u8 *p)
     return p;
 }
 
-/* 0x00197230, 0xB4 bytes. Restores them (not for models func_001FF160 keeps); returns the
+/* 0x00197230, 0xB8 bytes. Restores them (not for models func_001FF160 keeps); returns the
  * end. */
 u8 *func_00197230(u8 *p)
 {
@@ -1640,7 +1640,7 @@ void func_00197470(u8 *file)
 /* The surface kind of a terrain vertex / cell byte (bits 2-4). */
 #define KIND(p, o) (((p)[o] & 0x1F) >> 2)
 
-/* 0x00195EF0, 0x63C bytes. Gives the terrain its sound / footstep kinds: in mode 2 each cell of
+/* 0x00195EF0, 0x640 bytes. Gives the terrain its sound / footstep kinds: in mode 2 each cell of
  * layer 0 from its kind; else each cell of every layer (0..0x84C) by whether its centre is in water
  * (func_00190610), each vertex (+0xC) by whether its 1/10 cell is (func_00190590), then each
  * cell's corner pattern (+0xE: bit 5 mixed, low 3 bits which corners differ). */

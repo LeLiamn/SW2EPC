@@ -478,7 +478,7 @@ void func_0020BD00(u8 *q, u8 *box, u8 *u)
     }
 }
 
-/* 0x0020BDE0, 0x16C bytes. The same with the climbing checks. */
+/* 0x0020BDE0, 0x170 bytes. The same with the climbing checks. */
 void func_0020BDE0(u8 *q, u8 *box, u8 *u)
 {
     u16 v = *(u16 *)(u + 0x54);
@@ -551,7 +551,7 @@ float func_00209BB0(u8 *u, float *p)
     return h;
 }
 
-/* 0x00209E00, 0x24C bytes. The highest stage unit ground at point `p` (each unit once). */
+/* 0x00209E00, 0x258 bytes. The highest stage unit ground at point `p` (each unit once). */
 float func_00209E00(float *p)
 {
     u8 *seen = (u8 *)PS2_PTR(0x700001E0);

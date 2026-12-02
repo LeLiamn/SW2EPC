@@ -414,7 +414,7 @@ int func_00412490();
 
 /* MISSING ['0x574e70', '0x574e78', '0x574e7c', '0x5754a0', '0x5754a8', '0x5754ac'] */
 
-/* 0x00187F20, 0x3BC bytes. */
+/* 0x00187F20, 0x3C4 bytes. */
 void func_00187F20(u16 *param_1)
 {
     int zb_10[4];

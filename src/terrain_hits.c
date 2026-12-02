@@ -648,7 +648,7 @@ void func_0020AD40(u8 *r, u8 *box)
     box_walls(r, 1);
 }
 
-/* 0x0020CE90, 0x15C bytes. Soft hits on stage unit `u`'s node tops from `box` (nodes shown, of
+/* 0x0020CE90, 0x160 bytes. Soft hits on stage unit `u`'s node tops from `box` (nodes shown, of
  * kind 1 by 0x001FF2C0 / info byte 2 and kind 2 by 0x001FF290 / info byte 0). */
 void func_0020CE90(u8 *r, u8 *box, u8 *u)
 {
@@ -707,7 +707,7 @@ void func_002E1A20(u8 *r);
         }                                                                                   \
     } while (0)
 
-/* 0x0020CFF0, 0x264 bytes. Record `r` against the stage units (test bit 0) in the crossed
+/* 0x0020CFF0, 0x268 bytes. Record `r` against the stage units (test bit 0) in the crossed
  * cells by their shapes (1-3 boxes, 5 nodes); a hit on a unit that blocks the sight of unit
  * r+8 to the hit point (0x0020A550, while TESTS bit 1) sets flag 0x200, and ends that search. */
 void func_0020CFF0(u8 *r)
@@ -740,7 +740,7 @@ void func_0020CFF0(u8 *r)
     });
 }
 
-/* 0x0020D260, 0x228 bytes. The same for the soft parts (test bits 0 and 2): shape 2 by the
+/* 0x0020D260, 0x230 bytes. The same for the soft parts (test bits 0 and 2): shape 2 by the
  * push out of its box (0x0020B110), 3-4 by its top (0x0020AEA0), 5 by its nodes; a push or a
  * soft hit on a unit blocking the sight to the end sets flag 0x200. */
 void func_0020D260(u8 *r)

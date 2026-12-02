@@ -86,7 +86,7 @@ void func_0023EF90(u8 *a, FxSlots *s, u32 bits, char c1, char c2)
     func_00240000(10, a, c2, s, 1, bits, 1, f, 0);
 }
 
-/* 0x0023F2C0, 0x460 bytes. Actor `a`'s aura effects for bits `bits` (0x100000-0x1000000) in the
+/* 0x0023F2C0, 0x468 bytes. Actor `a`'s aura effects for bits `bits` (0x100000-0x1000000) in the
  * two element colours `c`. */
 void func_0023F2C0(u8 *a, FxSlots *s, u32 bits, char *c)
 {

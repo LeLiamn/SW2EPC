@@ -815,7 +815,7 @@ static void ev_put(u32 i, float m[4][4])
     *(u32 *)EV_AT(0xC, i, 4) = *(u16 *)EV_AT(0x18, i, 2) * 0x150 + 0x006CE060;
 }
 
-/* 0x001DD830, 0x544 bytes. Event command: actor `i` with two values `a`, `b` (kept once per
+/* 0x001DD830, 0x548 bytes. Event command: actor `i` with two values `a`, `b` (kept once per
  * actor in the player's event state, without flag 0x10), or (flag 0x10) placed at (x, z)
  * facing `angle`, in the event's frame (its angle +0x2C, origin +0x30): its matrix, turned on
  * (flag 2), and copied to its up to four linked actors (+0x30 table) when it has them. */
@@ -1053,7 +1053,7 @@ static void ev_motion(u32 i, u8 *m)
     *(u32 *)EV_AT(0x10, i, 4) = 0;
 }
 
-/* 0x001DECA0, 0x30C bytes. Event command: actor `i` (on, flag 2) takes the motion of the case
+/* 0x001DECA0, 0x310 bytes. Event command: actor `i` (on, flag 2) takes the motion of the case
  * picked (and its four linked actors when it has them). */
 void func_001DECA0(u8 *e)
 {

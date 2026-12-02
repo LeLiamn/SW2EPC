@@ -133,7 +133,7 @@ void func_001BCF00(void);
 /* Each pool's set-up and freeing (`k` numbers the actors). */
 #define POOL_220(pool, n, f)  do { int i_; for (i_ = 0; i_ < (n); i_++) f(pool[i_]); } while (0)
 
-/* 0x001BC8C0, 0x594 bytes. Sets the battle's models up: the slots' colours (LINKDATA 0x56A),
+/* 0x001BC8C0, 0x59C bytes. Sets the battle's models up: the slots' colours (LINKDATA 0x56A),
  * the ten directions, the shadow textures (0x570) and object textures (0x68E), clears every
  * slot, pool and texture list, and loads the kept slots and objects. */
 void func_001BC8C0(void)

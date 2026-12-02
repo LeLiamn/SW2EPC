@@ -116,7 +116,7 @@ static void small_sprite(u8 *s, int o, float x, float y)
     Q(s, o + 0x10) = sxy((int)(x + 34.0f), sy((int)y) + 0x34);
 }
 
-/* 0x001F7980, 0x2134 bytes. Runs one frame of the HUD banner animation (200 frames, counted
+/* 0x001F7980, 0x2140 bytes. Runs one frame of the HUD banner animation (200 frames, counted
  * down at 0x007325B8; when none is running it clears the sprites with func_001F78E0). At frame
  * 160 / 60 it fires the pending func_0024A270 / func_0024A400 call. The phases (frames left):
  * 200-181 the seven small sprites slide from their start places to the row (resting x + 60,

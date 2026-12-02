@@ -298,7 +298,7 @@ int func_001BF590(u32 stage)
     return 0;
 }
 
-/* 0x001BF5E0, 0x7C8 bytes. Sets up the demo battle: the stage, two different random forces (the
+/* 0x001BF5E0, 0x7D0 bytes. Sets up the demo battle: the stage, two different random forces (the
  * "any officer" pool always second), their officers with random values, the weather or time of day
  * (one army: 20 % chance of mode 6), random formations, morale, items and flags. */
 void func_001BF5E0(int two_armies)

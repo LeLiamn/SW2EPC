@@ -378,7 +378,7 @@ static inline void glyph_colours(Glyph *g)
 #define IS_LEAD(c) (((c) >= 0x80 && (c) <= 0x9F) || ((c) >= 0xE0 && (c) <= 0xEF) \
                     || ((c) >= 0xFA && (c) <= 0xFC))
 
-/* 0x00146270, 0x8B4 bytes. Draws a string at (`x`, `y`) in layer `layer`. */
+/* 0x00146270, 0x8C8 bytes. Draws a string at (`x`, `y`) in layer `layer`. */
 void func_00146270(const u8 *text, int x, int y, int layer, int kind)
 {
     float sy = g_0056CCA0.scale_y;
@@ -546,7 +546,7 @@ static inline int char_width(u8 c, float sx)
                          / g_004053C0.cell_w) * sx / 20.0f);
 }
 
-/* 0x00146D80, 0x2E0 bytes. A string's size: its widest line, and its height; the width. */
+/* 0x00146D80, 0x2E8 bytes. A string's size: its widest line, and its height; the width. */
 int func_00146D80(const u8 *text, int *w, int *h)
 {
     float sx = g_0056CCA0.scale_x;
@@ -630,7 +630,7 @@ int func_00147070(const u8 *text)
     return n;
 }
 
-/* 0x00147160, 0x3A8 bytes. Copies a string to `out`, breaking lines at spaces so that none is
+/* 0x00147160, 0x3B4 bytes. Copies a string to `out`, breaking lines at spaces so that none is
  * wider than `max` (the space becomes LF); the size in *w / *h, the width. The lead byte of a
  * two-byte character is not copied (as in the original). */
 int func_00147160(const u8 *text, u8 *out, int max, int *w, int *h)

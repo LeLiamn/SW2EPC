@@ -190,7 +190,7 @@ u32 *func_0017D590(u32 *p)
     return p + 0x20;
 }
 
-/* 0x0017D660, 0x50 bytes. A DMA "cnt" tag of 2 quadwords: one A+D write (0x80 to TEXFLUSH?
+/* 0x0017D660, 0x5C bytes. A DMA "cnt" tag of 2 quadwords: one A+D write (0x80 to TEXFLUSH?
  * register 0x3B). The cursor after it. */
 u32 *func_0017D660(u32 *p)
 {

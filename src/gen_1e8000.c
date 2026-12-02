@@ -81,7 +81,7 @@ void func_001E9960(void)
     g_0045D40C = 0;
 }
 
-/* 0x001E9980, 0x2F8 bytes. Takes the next subtitle of the file: its frames, then its text cut
+/* 0x001E9980, 0x3A8 bytes. Takes the next subtitle of the file: its frames, then its text cut
  * into lines ('\n') and parts ("[name:words]" pieces and plain text between them), skipping the
  * two-byte (Shift-JIS) characters and button icons (0xF0 xx). */
 void func_001E9980(void)

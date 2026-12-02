@@ -359,7 +359,7 @@ u8 *func_0020B600(u8 *q, u8 *box, u16 *kind)
     return box;
 }
 
-/* 0x0020C4D0, 0x30C bytes. Marks `q` (flag 0x10, position copied to +0x20) when its start
+/* 0x0020C4D0, 0x310 bytes. Marks `q` (flag 0x10, position copied to +0x20) when its start
  * position, or its end position unless bit 0 of 0x70000708 is set, lies inside one of the boxes
  * of the parts in place (+0x5C) of stage unit `u`; parts of kind 4 (or a unit of kind 4) are
  * skipped. The original also builds the boxes grown by the radius but never reads them. */

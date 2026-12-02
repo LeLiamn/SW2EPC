@@ -656,7 +656,7 @@ int func_001CCD60(u8 *param_1, int param_2, u8 *param_3, u8 *param_4)
     return uVar2;
 }
 
-/* 0x001CEBC0, 0x434 bytes. */
+/* 0x001CEBC0, 0x438 bytes. */
 void func_001CEBC0(u8 *param_1)
 {
     int bVar6;
@@ -788,7 +788,7 @@ void func_001CEBC0(u8 *param_1)
     }
 }
 
-/* 0x001D0B20, 0xF0 bytes. */
+/* 0x001D0B20, 0xF4 bytes. */
 void func_001D0B20(u8 *param_1)
 {
     u8 * iVar1;
@@ -1343,7 +1343,7 @@ void func_001FA710(void)
     *(unsigned long long *)(iVar1 + 0x1AEF0) = 0;
 }
 
-/* 0x001FE3E0, 0x150 bytes. */
+/* 0x001FE3E0, 0x154 bytes. */
 void func_001FE3E0(u32 *param_1, int param_2, int param_3)
 {
     int cVar2;
@@ -1846,7 +1846,7 @@ int func_00228460(void)
 }
 /* MISSING ['0x45cdb8', '0x45d4a0'] */
 
-/* 0x0022B3C0, 0x438 bytes. */
+/* 0x0022B3C0, 0x440 bytes. */
 int func_0022B3C0(u8 *param_1, unsigned long long *param_2)
 {
     int iVar1;
@@ -2029,7 +2029,7 @@ LAB_00238ef4:
     func_00238AE0(param_1, (g_7000015C >> 0x10) % 0x3C + 0x3C);
 }
 
-/* 0x0023B020, 0x2F0 bytes. */
+/* 0x0023B020, 0x300 bytes. */
 void func_0023B020(void)
 {
     int iVar1;

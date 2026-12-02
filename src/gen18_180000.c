@@ -59,7 +59,7 @@ extern int g_0045D810;   /* (small data) */
 #define g_700001E0 (*(int *)PS2_PTR(0x700001E0))   /* (scratchpad) */
 
 
-/* 0x001EC790, 0x164 bytes. */
+/* 0x001EC790, 0x16C bytes. */
 void func_001EC790(void)
 {
     int bVar2;

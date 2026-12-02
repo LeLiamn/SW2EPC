@@ -942,7 +942,7 @@ void func_001C5C70(float param_1, u8 *param_2, u8 *param_3, int param_4)
   return;
 }
 
-/* 0x001C5D40, 0xD0 bytes. */
+/* 0x001C5D40, 0xD4 bytes. */
 void func_001C5D40(float param_1, u8 *param_2, int param_3)
 {
     float * pfVar1;
@@ -1128,7 +1128,7 @@ void func_00200360(float *param_1)
 
 /* MISSING ['0x45d2c0'] */
 
-/* 0x002095D0, 0x300 bytes. */
+/* 0x002095D0, 0x304 bytes. */
 void func_002095D0(int param_1, u8 *param_2)
 {
     int bVar1;

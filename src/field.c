@@ -539,13 +539,13 @@ static inline void gates_update(int doors_too)
     }
 }
 
-/* 0x0018E870, 0x1DC bytes. Updates all the free gates. */
+/* 0x0018E870, 0x1E4 bytes. Updates all the free gates. */
 void func_0018E870(void)
 {
     gates_update(1);
 }
 
-/* 0x0018EA60, 0x1EC bytes. Updates the free gates that are not doors. */
+/* 0x0018EA60, 0x1F4 bytes. Updates the free gates that are not doors. */
 void func_0018EA60(void)
 {
     gates_update(0);
@@ -969,7 +969,7 @@ void func_0022BC70(u8 *map, u32 a);
 void func_0022BF40(u8 *map, u32 gate, u8 *flags, u8 *dist);
 void func_00191200(float *out, void *p);
 
-/* 0x001902D0, 0x1A8 bytes. Rebuilds the routes marked at +0x56 one province at a time (+0x57),
+/* 0x001902D0, 0x1AC bytes. Rebuilds the routes marked at +0x56 one province at a time (+0x57),
  * then the work marked by flag 0x80 (the bits at +0xA0 from +0xF0), within the time budget
  * `budget` (none for 0): stops when the budget runs out. */
 void func_001902D0(int budget)
@@ -1081,7 +1081,7 @@ u8 func_001907E0(u8 *cell, u32 k)
     return U8(e, (k & 0xFF) + 0x14);
 }
 
-/* 0x00190860, 0x12C bytes. Sets (`on`) or clears bits `mask` of byte `k` of +0x14 for the
+/* 0x00190860, 0x130 bytes. Sets (`on`) or clears bits `mask` of byte `k` of +0x14 for the
  * provinces in cells `a` to `b` (the map areas of the scenario). */
 void func_00190860(u8 *a, u8 *b, u32 k, u8 mask, int on)
 {
@@ -1529,7 +1529,7 @@ int func_0022CC70(u8 *map, u8 *out, u8 *in, int arg)
     return 1;
 }
 
-/* 0x0018DA60, 0x5F4 bytes. Side `side`'s routes from province `e0` (Dijkstra with a binary heap):
+/* 0x0018DA60, 0x5F8 bytes. Side `side`'s routes from province `e0` (Dijkstra with a binary heap):
  * for each province its cost (low 12 bits) and the first step to take (high 4 bits: the
  * neighbour 1-10 left from e0) in the side's table (+8 / +0xC, a row of +0x54 u16 per province).
  * Neighbours 1-8 are the eight directions (passable when the record's direction flag +0x18 has the
@@ -1682,7 +1682,7 @@ static u32 field_linked(u8 *map, u32 pe, int slot)
     return FIELD_CELL(map, (u32)(at & 0xFF), (u32)(at >> 8));
 }
 
-/* 0x0022BF40, 0x424 bytes. From gate `gate` of its province, a breadth-first walk over the gates
+/* 0x0022BF40, 0x428 bytes. From gate `gate` of its province, a breadth-first walk over the gates
  * of the province and its neighbours (gate records 0x10 bytes; byte +0xC of each of a gate's four
  * exits: bit 7 open, low 4 the neighbour slot, bits 4-6 the gate there; table 0x00429FD0 maps a
  * slot seen from a slot): `dist` (0x80 bytes, slot * 8 + gate) gets the step counts, `flags` bit 0
@@ -1741,7 +1741,7 @@ void func_0022BF40(u8 *map, u32 gate, u8 *flags, u8 *dist)
     } while (k != count);
 }
 
-/* 0x0022BC70, 0x2C8 bytes. Province a's gate distances: a walk from each of its gates (+0x1D of
+/* 0x0022BC70, 0x2CC bytes. Province a's gate distances: a walk from each of its gates (+0x1D of
  * its info: their count), then for each link slot the shortest steps to the neighbour's gates
  * (+0x20 + slot * 8 + gate) and, in the map's gate table (+0xF4, a row of 0x80 per gate from the
  * province's first, +0x1E), each gate's extra steps over that shortest (high 4 bits). */
@@ -1783,7 +1783,7 @@ void func_0022BC70(u8 *map, u32 a)
     }
 }
 
-/* 0x00214FC0, 0x3E8 bytes. For each named province (+0x55 of them, entries of 4 bytes from +0x10:
+/* 0x00214FC0, 0x3F4 bytes. For each named province (+0x55 of them, entries of 4 bytes from +0x10:
  * province, owner, x, y), the 1000-unit cell of its gate: the first side whose flag (0x11) is set
  * gives the neighbouring cell; in it the first free sub-cell (bit clear in both provinces' rows
  * +0x18) along the side, from the middle outwards; else a random free one of the neighbour's. The
@@ -1866,7 +1866,7 @@ void func_00214FC0(u8 *map)
     }
 }
 
-/* 0x0018E350, 0x360 bytes. After the link `dir` from `cell` changed: the free gates on that
+/* 0x0018E350, 0x368 bytes. After the link `dir` from `cell` changed: the free gates on that
  * border (the west or north side of the pair, direction bit = 1 across x) take the new state of
  * 0x0018ED40; shown ones (0x20) open or close the doors when it differs from their bit. */
 void func_0018E350(u8 *cell, int dir)

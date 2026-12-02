@@ -351,7 +351,7 @@ void func_001DB8C0(void)
     g_0073C7A5 = 0;
 }
 
-/* 0x001DB8D0, 8 bytes, matching. */
+/* 0x001DB8D0, 0x8 bytes, matching. */
 u8 *func_001DB8D0(void)
 {
     return g_0045D3E4;
@@ -506,7 +506,7 @@ void func_001DFE70(u32 i)
     }
 }
 
-/* 0x001E01D0, 0x6EC bytes. Event actor `i` at time `t` past its times: its motion (0x0014D9A0)
+/* 0x001E01D0, 0x6F0 bytes. Event actor `i` at time `t` past its times: its motion (0x0014D9A0)
  * and, but for kind 0x30, its expression's three parts (0x0014DFC0); posed (0x0014D6C0), its
  * root reset when flagged (0x40), shown (+0x20C bit 4) with its kind's lighting (0x0014D390); then
  * its sub-actors (weapons, flags...: on, flag 2) the same, lit as 3. */
@@ -619,7 +619,7 @@ void func_001E2360(float dt)
     func_001DBC30(dt);
 }
 
-/* 0x001E2150, 0x204 bytes. The event actors each frame: those on (flag 2) are posed (horses by
+/* 0x001E2150, 0x208 bytes. The event actors each frame: those on (flag 2) are posed (horses by
  * 0x001DFE70, the others by 0x001E01D0 at their own time) and, the first time (flag 0x80), lit
  * (kinds below 0x1C: 0x0014D560, 50); then 0x001DC3C0. */
 void func_001E2150(void)
@@ -1340,7 +1340,7 @@ static u8 *ev_sub(u32 i, u32 k)
     return e;
 }
 
-/* 0x001E0B40, 0x314 bytes. Puts entry `i`'s drawn sub-actors in the frame at alpha `alpha`
+/* 0x001E0B40, 0x318 bytes. Puts entry `i`'s drawn sub-actors in the frame at alpha `alpha`
  * (models 0x0014F0E0, others +0x164 then 0x0014F970); a kind 5 entry of the first set also
  * gets its nodes 0x15 / 0x14 matrices given to 0x001706A0. */
 void func_001E0B40(int i, int alpha)
@@ -1381,7 +1381,7 @@ void func_001E0E60(int i, int light)
     }
 }
 
-/* 0x001E10D0, 0x2A8 bytes. The shadows of entry `i`'s drawn sub-actors: models as their actor
+/* 0x001E10D0, 0x2AC bytes. The shadows of entry `i`'s drawn sub-actors: models as their actor
  * (0x0014F4B0, the same light, ground and colour), others 0x0014FA50. */
 void func_001E10D0(int i, const float *light, const float *normal, const float *point,
                    const u8 *colour)
@@ -1456,7 +1456,7 @@ void func_001E1530(int i)
     }
 }
 
-/* 0x001E29C0, 0x648 bytes. Draws the event scene's actors (`k` the view, for their motion
+/* 0x001E29C0, 0x64C bytes. Draws the event scene's actors (`k` the view, for their motion
  * frames 0x001DF110): the GS set-up (0x001E08C0), the shadow colour (0x00574D90, alpha 255) to
  * VU1, the shadow pass (0x0014FCB0 .. 0x0014FF60): each shown actor (flags +0x24 bit 1, not a
  * horse 0x3D-0x3F) lit by the ground under it, its riders (bit 4), and unless bits 2 / 3 its

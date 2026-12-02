@@ -976,7 +976,7 @@ u8 func_00199DA0(u8 *c, u32 code)
     }
 }
 
-/* 0x00199EF0, 0x6C bytes. Conditions 0x00-0x12. */
+/* 0x00199EF0, 0x16C bytes. Conditions 0x00-0x12. */
 u8 func_00199EF0(u8 *c, u32 code)
 {
     u16 *a = (u16 *)(c + 2);
@@ -1054,7 +1054,7 @@ void func_0019A100(u8 *c)
     c[1] = r;
 }
 
-/* 0x0019A350, 0xEC bytes. An "or" group (+2 its number of conditions, which follow in 0x12-byte
+/* 0x0019A350, 0xF0 bytes. An "or" group (+2 its number of conditions, which follow in 0x12-byte
  * records): +1 becomes the first of 1 or 2 met by a part (3 for any other non-zero). Returns the
  * records used. */
 int func_0019A350(u8 *g, int mode)

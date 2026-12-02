@@ -1445,7 +1445,7 @@ void func_001D4C00(u8 *group)
     func_0033D920(group, 1, 0);
 }
 
-/* 0x001D4C20, 0x74 bytes. func_001EEBF0 (or func_001EEC50 when `alt`) on each soldier. */
+/* 0x001D4C20, 0x78 bytes. func_001EEBF0 (or func_001EEC50 when `alt`) on each soldier. */
 void func_001D4C20(SoldierGroup *group, int alt)
 {
     u32 i;
@@ -1550,7 +1550,7 @@ void func_001D4F60(SoldierGroup *group, u32 value)
     }
 }
 
-/* 0x001D4FB0, 0xA0 bytes. Dissolves the group: its soldiers leave it (group 0x47 = none). */
+/* 0x001D4FB0, 0xA4 bytes. Dissolves the group: its soldiers leave it (group 0x47 = none). */
 void func_001D4FB0(SoldierGroup *group)
 {
     u32 i, j;
@@ -1663,7 +1663,7 @@ static int group_strength(SoldierGroup *g)
     return SW2E_PGET(u8 *, g->members[0])[0x79] == 0 ? 0x15E : 0x28A;
 }
 
-/* 0x001D5470, 0x2B8 bytes. Decides whether the group of `officer` retreats: alone with
+/* 0x001D5470, 0x2BC bytes. Decides whether the group of `officer` retreats: alone with
  * func_0034A200 low, or facing 5 leaders 200 stronger on average. A retreat sets flag 2, a
  * 6000-frame timer and queues events 7 (and 8 when the officer is strong enough). */
 void func_001D5470(SoldierGroup *group, u8 *officer)
@@ -1735,7 +1735,7 @@ void func_001D5730(SoldierGroup *group)
     }
 }
 
-/* 0x001D58C0, 0x1F0 bytes. Runs the soldier groups (not in the flagged phase): targets, retreat
+/* 0x001D58C0, 0x1F4 bytes. Runs the soldier groups (not in the flagged phase): targets, retreat
  * decisions (on a timer), player proximity events and timed groups. */
 void func_001D58C0(void)
 {

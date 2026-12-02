@@ -414,7 +414,7 @@ int func_00412490();
 
 /* MISSING ['0x574e70', '0x574e78', '0x574e7c', '0x5754a0', '0x5754a8', '0x5754ac'] */
 
-/* 0x001829E0, 0x15C bytes. */
+/* 0x001829E0, 0x160 bytes. */
 int func_001829E0(int param_1)
 {
     u8 auStack_10[16];
@@ -695,7 +695,7 @@ LAB_0022c77c:
   return 1;
 }
 
-/* 0x0022F120, 0x324 bytes. */
+/* 0x0022F120, 0x328 bytes. */
 void func_0022F120(u8 *param_1, u8 *param_2, u8 *param_3, int param_4, int param_5)
 {
     int zb_8[4];

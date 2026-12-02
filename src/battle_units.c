@@ -173,7 +173,7 @@ Unit *func_001748B0(float r, float h, Unit *u, u32 kind)
     return 0;
 }
 
-/* 0x00177ED0, 0xA4 bytes. Takes the next effect record not locked (flag 4 of +0x8C), in turn;
+/* 0x00177ED0, 0xA8 bytes. Takes the next effect record not locked (flag 4 of +0x8C), in turn;
  * one still playing (flag 1) is stopped first. */
 u8 *func_00177ED0(void)
 {
@@ -648,7 +648,7 @@ static int ground_this_frame(u8 *u)
     return (U8(u, 0x14E) & 1) == (g_0045D2C8 & 1);
 }
 
-/* 0x00178CC0, 0x64C bytes. The battle's units each frame (not in event battles): the players'
+/* 0x00178CC0, 0x65C bytes. The battle's units each frame (not in event battles): the players'
  * cameras (0x0017AC50) and views (0x001938B0: both players, or the first only), the units'
  * moves (0x00175A60, two units while the start delay g_0045CC80 runs, else all), then
  * backwards each unit's riding / mount step (0x00167730, 0x00167AB0 for states 0x3D-0x3F,
@@ -885,7 +885,7 @@ static int may_touch(u8 *u, u8 *v)
            && v != PTR(u, 0x28C) && PTR(v, 0x28C) != u;
 }
 
-/* 0x001724C0, 0xF58 bytes. The units touching each other this frame: which may (on the field,
+/* 0x001724C0, 0xF68 bytes. The units touching each other this frame: which may (on the field,
  * with a body, not carried or riding, not in the actions or states that pass through: +0x197
  * bit 0; bit 1 running with a charge, bit 2 horses carrying a rider in a charge, bit 3 units
  * riding up); each pair closer than their radii (a horse's by its facing, 0x00172450) and
@@ -1170,7 +1170,7 @@ static void unit_full_frame(Unit *u, float dt, float step)
     U8(u, 0x198) = (U8(u, 0x198) & 0xEF) | 0x10;
 }
 
-/* 0x001784E0, 0x5D0 bytes. The battlefield's frame (not while a menu holds the battle, flag
+/* 0x001784E0, 0x5DC bytes. The battlefield's frame (not while a menu holds the battle, flag
  * 0x100000): the slow-motion countdown (+0x45D2A8: a quarter speed, func_00254030 at its end),
  * the speed scale back to 1 when no unit is held, both unit grids rebuilt (the second one every
  * 20 frames, or at once when asked), the pushes (func_00173A70 / func_00174020), the 64 effect
@@ -1388,7 +1388,7 @@ void func_001794D0(float *a, float *b)
     DMA_AT = PS2_ADDR(p + 4);
 }
 
-/* 0x00179700, 0xC4C bytes. Draws player `player`'s view of the units (the list of the view:
+/* 0x00179700, 0xC50 bytes. Draws player `player`'s view of the units (the list of the view:
  * 0x5AD490 with one player, 0x5ACBA0 / 0x5AC2B0 for each of two): for each unit on the field,
  * its place on the screen (the view's matrix at g_0045D2C0), its alpha by distance
  * (func_001BE7C0), whether it is near enough to be drawn (flag 3 of +0x198: under 100 units, or
@@ -1623,7 +1623,7 @@ static int hidden_in(Unit *u, int view)
     return view == 0 ? BIT(u, 0x198, 6) != 0 : BIT(u, 0x198, 7) != 0;
 }
 
-/* 0x00174CE0, 0xD58 bytes. Fills `out` with the units seen by view `view` (records of 16 bytes:
+/* 0x00174CE0, 0xD74 bytes. Fills `out` with the units seen by view `view` (records of 16 bytes:
  * the unit's number at +4) and returns their count. Units that always count (players, their
  * guards, units in states 0x3D-0x3F, units held) are listed with depth 0; riders follow their
  * mounts; the others are clipped by the view's box (cursor +0x140; horses by two of their nodes
@@ -1821,7 +1821,7 @@ static u32 view_list(int view, UnitRec *l, float far, Unit *me)
 static float fmaxf_(float a, float b) { return a < b ? b : a; }
 static float fminf_(float a, float b) { return a < b ? a : b; }
 
-/* 0x00175A60, 0x1A64 bytes. Which units have a model this frame and in which order they are drawn:
+/* 0x00175A60, 0x1AC4 bytes. Which units have a model this frame and in which order they are drawn:
  * the views' lists (func_00174CE0), sorted by importance and depth; the units marked are given back
  * their models (func_00165560 / func_001D1D10); the first ones within the budget (scratchpad
  * 0x70000168, up to g_0045D2C4, less the shared kinds) are kept (+0x181: their shadow kind by
@@ -2103,7 +2103,7 @@ void func_00150290(u8 *u, const float *dir, u32 flags);
 #define PAD(port) ((u8 *)PS2_PTR(0x00500700 + (port) * 0x88))
 #define PAD_READY(port) ((PAD(port)[0x64] & 1) != 0 && (PAD(port)[0x65] & 1) == 1)
 
-/* 0x00177530, 0x998 bytes. Player p's input this frame (pad port at settings +0xCA + p * 0x48):
+/* 0x00177530, 0x99C bytes. Player p's input this frame (pad port at settings +0xCA + p * 0x48):
  * the direction (the left stick, or the D-pad when the settings say so) turned from the camera's
  * view to the field, the buttons through the player's button map (settings +0x2C, functions
  * 0-9: the new presses in bits 0-9, the held ones in bits 15-24), given to the unit
@@ -2472,7 +2472,7 @@ static void projectile_end(u8 *b)
     }
 }
 
-/* 0x00174020, 0x86C bytes. The 64 projectile records (0x5ADD80, 0xC0 each) against the units
+/* 0x00174020, 0x88C bytes. The 64 projectile records (0x5ADD80, 0xC0 each) against the units
  * around them (the unit grid, 200 beyond their radius +0x78): a player of the other side guards
  * one with a weapon (kinds with flag 0x40000: func_001AE230 turns it back for the player, with a
  * sound and sparks); else a unit it touches (func_0016B850, once per model: the mask +0xB0) is

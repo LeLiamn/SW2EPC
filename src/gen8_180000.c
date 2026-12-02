@@ -828,7 +828,7 @@ int func_00239140(u8 *param_1, int param_2)
     return uVar2;
 }
 
-/* 0x00242900, 0x32C bytes. */
+/* 0x00242900, 0x334 bytes. */
 int func_00242900(u8 *param_1, int param_2, int param_3)
 {
     int bVar5;
@@ -934,7 +934,7 @@ int func_00242900(u8 *param_1, int param_2, int param_3)
     return param_2;
 }
 
-/* 0x002431F0, 0x2EC bytes. */
+/* 0x002431F0, 0x2FC bytes. */
 int func_002431F0(u8 *param_1, int param_2, int param_3)
 {
     int bVar5;

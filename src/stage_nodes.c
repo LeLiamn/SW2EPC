@@ -47,7 +47,7 @@ u8 *func_001FF230(u8 *n)
 
 #define NEAR(v, c) (((v) - (c) < 0.0f ? (c) - (v) : (v) - (c)) < 0.0001f)
 
-/* 0x001FFF10, 0x1F4 bytes. Takes a node file (count, then offsets from its start): the offsets
+/* 0x001FFF10, 0x200 bytes. Takes a node file (count, then offsets from its start): the offsets
  * become addresses, and each node's angle (+4) close to 0, +-pi/2 or pi is set to it exactly, with
  * its quarter in +8 (0-3, else 4) and bit 1 of +0xC for 0. Then sets up the banners. */
 void func_001FFF10(u32 owner, u32 file)
@@ -205,7 +205,7 @@ int func_001F62C0(u8 *r)
     return 0;
 }
 
-/* 0x001F67B0, 0x1B4 bytes. Starts the object's effects (info byte 7: kind + 1, 0 none) at each
+/* 0x001F67B0, 0x1B8 bytes. Starts the object's effects (info byte 7: kind + 1, 0 none) at each
  * of its effect nodes (after its plain nodes), in place on the battlefield; 1 for effect kind
  * 0x17. The first effect's index goes to +0x5A. */
 int func_001F67B0(u8 *r)
@@ -273,7 +273,7 @@ void func_001F6970(u8 *r, u8 *out, int grow)
     r[0x6F] = hi[1];
 }
 
-/* 0x001F6CA0, 0x348 bytes. Places stage object `id` at `pos` turned by `angle` (raised to the
+/* 0x001F6CA0, 0x34C bytes. Places stage object `id` at `pos` turned by `angle` (raised to the
  * ground when `ground`): a new record (or a scratch one while 0x00196B00 says so), its effects,
  * grid cells and sub-cells. */
 void func_001F6CA0(float angle, u16 id, float *pos, u32 ground)
@@ -481,7 +481,7 @@ void func_0022FF10(void)
     *(u32 *)(m + 0x144) = 0;
 }
 
-/* 0x0020A060, 0x28C bytes. The top of stage unit `u`'s collision boxes under `pos` (0 for
+/* 0x0020A060, 0x290 bytes. The top of stage unit `u`'s collision boxes under `pos` (0 for
  * none): for each node shown (+0x5C bits) of the right kinds (0x001FF290 / 0x001FF2C0 with the
  * unit's info bytes 0 and 2), each of its boxes holding `pos` (within 0.1 along x and z): kind 4
  * its flat top, else its slope (0x00209310, turned by the node's +8 and the unit's +0x5B). */

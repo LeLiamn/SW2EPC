@@ -476,7 +476,7 @@ void func_0020FF60(u8 *q)
     func_0020FCF0(q, v);
 }
 
-/* 0x0020FFB0, 8 bytes, matching. */
+/* 0x0020FFB0, 0x8 bytes, matching. */
 void func_0020FFB0(u8 *p)
 {
 }

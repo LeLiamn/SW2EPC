@@ -142,7 +142,7 @@ static void jitter_n(float *v, const float *range, int n)
         v[i] = jitter(v[i], range[i]);
 }
 
-/* 0x001BB7F0, 0x6A4 bytes. Restores the battle officer state from the save block (0x002EFB00(2)
+/* 0x001BB7F0, 0x6A8 bytes. Restores the battle officer state from the save block (0x002EFB00(2)
  * through 0x001D5B40, 0x00181F20 and 0x001829E0): the header words 0x6AA570-0x6AA57C, the six
  * spare officer slots 0x6AA580 (as 0x693970 + index * 0x88, filled while the OLD count
  * 0x6AA598 lasts) and the count, then the two players' officers (record 0x24E + k of the table

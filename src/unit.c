@@ -1769,7 +1769,7 @@ static inline void save_pose(u8 *actor)
 
 void func_00156070(Unit *u);
 
-/* 0x00156070, 0x6AC bytes. Starts a transition to the new action: the length from the motion
+/* 0x00156070, 0x6B0 bytes. Starts a transition to the new action: the length from the motion
  * pair, the pose saved (the root at its height only), and the same for the two extra motion
  * slots (+0x290 + 0x44 / +0x300 + 0x44) when the action uses them. */
 void func_00156070(Unit *u)
@@ -2824,7 +2824,7 @@ static inline void attack_effects(Unit *u, u8 *hit, float t, float dt, int force
     }
 }
 
-/* 0x001596F0, 0x14A4 bytes. The attack effects of the unit's actions this frame (the main action
+/* 0x001596F0, 0x14DC bytes. The attack effects of the unit's actions this frame (the main action
  * and the extra one at +0x250), unless the model is in a transition; the two shots of actions
  * 0x4E / 0x4F at frame 1; the held effect dropped when the hit ends; stored projectiles more
  * than 10000 units away dropped. */

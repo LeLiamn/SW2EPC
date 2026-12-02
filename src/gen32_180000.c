@@ -680,7 +680,7 @@ void func_003D5F60(int param_1, int param_2, int param_3, int param_4, int param
 
 
 
-/* 0x0017EAE0, 0x1BCC bytes. */
+/* 0x0017EAE0, 0x1BE0 bytes. */
 
 void func_0017EAE0(u8 *param_1, int *param_2, int param_3, int param_4)
 
@@ -2734,7 +2734,7 @@ int func_0022D2E0(int param_1, int param_2)
 
 
 
-/* 0x00240E70, 0x3C8 bytes. */
+/* 0x00240E70, 0x3D8 bytes. */
 
 int func_00240E70(u8 *param_1, int param_2, int param_3, int param_4)
 

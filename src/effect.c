@@ -52,7 +52,7 @@ void func_001023B0(void (*f)(void));
 void func_001C1230(void);
 void func_001C3490(u8 *run, u8 *part, u32 k, u8 *shared);
 
-/* 0x001C0250, 0xE8 bytes. Opens the effect pack: its offsets made into addresses; "EFB" entries
+/* 0x001C0250, 0xEC bytes. Opens the effect pack: its offsets made into addresses; "EFB" entries
  * become effects (and are set up), the others take the effect they share. */
 void func_001C0250(void)
 {
@@ -204,7 +204,7 @@ void func_001C0940(void)
     func_001C05E0();
 }
 
-/* 0x001C09C0, 0x1B0 bytes. Starts the parts of effect `e` whose start time (+0x1C for kind 0,
+/* 0x001C09C0, 0x1B4 bytes. Starts the parts of effect `e` whose start time (+0x1C for kind 0,
  * +0x5C for kind 1) was reached since the last frame by runner `r` (+0x28 its time, +0x3C the
  * parts started, +0x4C their count), with the shared effect's parts when it matches. */
 void func_001C09C0(u8 *r, u8 *e)
@@ -273,7 +273,7 @@ void func_001C0B80(u8 *r)
     }
 }
 
-/* 0x001C0C50, 0x80 bytes. Steps runner `r`'s model parts (list +0x10). */
+/* 0x001C0C50, 0x84 bytes. Steps runner `r`'s model parts (list +0x10). */
 void func_001C0C50(u8 *r)
 {
     float *p;
@@ -645,7 +645,7 @@ void func_0020F420(void)
 /* Whether a float is within 0.001 of 0. */
 #define NEAR0(v) ((v) <= 0.001f && (v) >= -0.001f)
 
-/* 0x001C8CF0, 0x178 bytes. Prepares loaded effect `k` (an EFB file, once: +8 set): its block
+/* 0x001C8CF0, 0x188 bytes. Prepares loaded effect `k` (an EFB file, once: +8 set): its block
  * table (+0x14) and the blocks' offsets become addresses; type 1 blocks whose +0x40..+0x48 are
  * not all near 0 get flag 0x2000 (+8). */
 void func_001C8CF0(u32 k)

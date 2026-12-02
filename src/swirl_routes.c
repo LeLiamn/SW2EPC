@@ -102,7 +102,7 @@ static void sw_ring_push(u8 *o)
                (const float *)(o + 0xB0));
 }
 
-/* 0x00219020, 0x654 bytes. Starts the `count` ribbons of effect kind `kind` (record `def`,
+/* 0x00219020, 0x660 bytes. Starts the `count` ribbons of effect kind `kind` (record `def`,
  * 0x40DB50 + kind * 0x80) round centre `pos` (the scratchpad's (0, 0, 0, 1) when null), spread
  * evenly round from a random angle; `unit` / `node` (or 0) is the unit the ribbons follow. Returns
  * 0 when there are fewer free effect objects than ribbons, else 1. */
@@ -212,7 +212,7 @@ int func_00219020(u8 *pos, u8 *unit, int node, u8 *def, int kind)
     return 1;
 }
 
-/* 0x00219680, 0x494 bytes. One frame of ribbon effect `o` in sub-steps: speeds and turn grow,
+/* 0x00219680, 0x4A0 bytes. One frame of ribbon effect `o` in sub-steps: speeds and turn grow,
  * the centre turns round its axis and widens, the texture frame advances, the ring takes two new
  * points; then the effect ends past its life (func_00218FB0) or fades its vertices past the fade
  * start (alpha of the buffer being built = the other buffer's minus the faded amount). */
@@ -311,7 +311,7 @@ int func_00219B20(const float *p)
     return 0;
 }
 
-/* 0x00219BE0, 0x738 bytes. Builds ribbon effect `o`'s draw packet at `p` (at least 3 ring points):
+/* 0x00219BE0, 0x73C bytes. Builds ribbon effect `o`'s draw packet at `p` (at least 3 ring points):
  * the vertex buffer of this frame (ring points as a strip, texture frame cells in u, the frame's
  * rows in v along the strip), a texture set-up, the camera matrices and the effect's own matrix
  * (tilts X/Z, placed between unit nodes 6 and 7 on the ground for node 0x2E, else through the unit

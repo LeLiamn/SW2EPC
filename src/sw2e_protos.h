@@ -5013,6 +5013,25 @@ void func_002B29B0(unsigned char *);
 int func_002B2E40(unsigned char *, unsigned char *);
 #endif
 
+#ifndef SW2E_FILE_GAP_CALLBACKS_C
+int func_00191230(int, int, int, int *);
+int func_001BB750(int, int, int, int *);
+int func_001C9060(int, int, int, int *);
+int func_00229F60(unsigned char *, unsigned char *);
+int func_0022D680(unsigned char *, int);
+int func_0022D6D0(unsigned char *, int);
+int func_0022D770(unsigned char *, int);
+unsigned int func_00246020(unsigned int, unsigned char *);
+unsigned int func_00246120(unsigned int, unsigned char *);
+unsigned int func_00246260(unsigned int, unsigned char *);
+unsigned int func_00246380(unsigned int, unsigned char *);
+unsigned int func_00246790(unsigned char *);
+int func_00246860(unsigned char *, float);
+unsigned int func_00246AD0(unsigned char *);
+void func_00246AF0(unsigned char *);
+int func_00246B10(unsigned char *, float);
+#endif
+
 #ifndef SW2E_FILE_GEN10_180000_C
 float func_00183840(void);
 void func_00184100(void);

@@ -1593,7 +1593,7 @@ void func_002240A0(void)
     func_0028EFC0((int *)(g_007496F0));
 }
 
-/* 0x00224290, 0xFC bytes. When the slots' values changed kind (0 or 1) from `before`, rebuilds
+/* 0x00224290, 0x100 bytes. When the slots' values changed kind (0 or 1) from `before`, rebuilds
  * the map state. */
 void func_00224290(int *before)
 {

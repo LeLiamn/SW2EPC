@@ -722,7 +722,7 @@ extern const float g_004069D0[4];        /* by the level of skill 0x23 */
 extern const float g_004069E0[4];        /* by stat 7 in 50s */
 extern u8 g_00669D81[0x10];              /* (settings) +0: a scenario value */
 
-/* 0x0019D480, 0x890 bytes. After beating battle officer `b` while it is studied, player `p`
+/* 0x0019D480, 0x894 bytes. After beating battle officer `b` while it is studied, player `p`
  * may learn one of its skills (+0x22 ids, +0x25 levels, picked at random): special skills need
  * the right conditions, others at most two levels above the player's; the chance grows with the
  * study time and points, skill 0x23 and stat 7 (at most 100%). Whether one was learnt (it goes
@@ -979,7 +979,7 @@ void func_0019E1E0(int p)
         g_00669E78[slot][k] = w[k];
 }
 
-/* 0x0019E820, 0x37C bytes. In the story mode (scenario value 3 or more), gives the fixed weapon
+/* 0x0019E820, 0x380 bytes. In the story mode (scenario value 3 or more), gives the fixed weapon
  * of the current stage (24 stages) into the first free slot. */
 void func_0019E820(void)
 {
@@ -1121,7 +1121,7 @@ void func_0019EF10(int p)
     }
 }
 
-/* 0x0019EFD0, 0x374 bytes. Each frame: (in battle, not paused) the players' study timers and
+/* 0x0019EFD0, 0x378 bytes. Each frame: (in battle, not paused) the players' study timers and
  * their timed boosts (+0xA4 bits 0-4 with times at +0xA8: 1 attack x2, 2 defence x2, 3 musou
  * kept, 4 a flag); the time played; the pending battle flags. */
 void func_0019EFD0(void)
@@ -1577,7 +1577,7 @@ void func_0019FFE0(void)
         func_0019FDD0(k);
 }
 
-/* 0x001A0020, 0x37C bytes. Gives special horse `k` (below 16) into a free stable slot, with its
+/* 0x001A0020, 0x380 bytes. Gives special horse `k` (below 16) into a free stable slot, with its
  * name and fixed values. */
 void func_001A0020(u32 k)
 {
@@ -1710,7 +1710,7 @@ int func_001A0700(void)
     return 0;
 }
 
-/* 0x001A0760, 0x284 bytes. Officer `id`'s horse `k` may learn a trick (bits 0-3 of +0xD; at
+/* 0x001A0760, 0x28C bytes. Officer `id`'s horse `k` may learn a trick (bits 0-3 of +0xD; at
  * most two): the chance is (skill 0x12 + its +8 + its +7) x 5%; the trick is drawn by its
  * temper (+7 = 4: 0-3, else 0-1), never 2 with bit 3 nor 3 with bit 2. */
 void func_001A0760(u32 id, int k)

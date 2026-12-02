@@ -221,7 +221,7 @@ extern u32 g_00669DB8;                   /* the game mode */
 typedef u8 Actor;
 typedef u8 Model;
 
-/* 0x00164B40, 0x244 bytes. Starts the motions of the four slots for set `set` of the unit's
+/* 0x00164B40, 0x258 bytes. Starts the motions of the four slots for set `set` of the unit's
  * kind (+0x158): per slot a motion and a node (-1: none); the set's two modes (+0x13, +0x15)
  * decide the three flags passed for each slot. A slot's object follows the unit's actor. Whether
  * all of them started. In the original, a mode outside its cases keeps the flags of the slot
@@ -957,7 +957,7 @@ static inline void root_offset(Unit *u)
         F32(u, 0x90 + k * 4) = F32(u, 0x40 + k * 4) + F32(u, 0x80 + k * 4);
 }
 
-/* 0x00166A00, 0xD2C bytes. Poses a unit's model this frame: the face (nodes 0x1A-0x2E from the
+/* 0x00166A00, 0xD30 bytes. Poses a unit's model this frame: the face (nodes 0x1A-0x2E from the
  * face motion at time 0, for models with more than 0x1A nodes); the action's motion and the
  * extra one (+0x250); the expression (+0x1B4, three parts); the root held in place (flag 0x80
  * of +0x19C with +0x15A = 3, flag 0x80 of +0x19F, modes 2 and 4); the root's height scaled to
@@ -1242,7 +1242,7 @@ static inline void unit_matrix(Unit *u)
     }
 }
 
-/* 0x00167730, 0x364 bytes. The root offset (+0x80) of a unit without its model: the root
+/* 0x00167730, 0x374 bytes. The root offset (+0x80) of a unit without its model: the root
  * node's translation in the action's motion at the frame (turned with the unit), or, standing
  * still, just the state's height; +0x90 the point above the position (150 lower for riders). */
 void func_00167730(Unit *u)
@@ -1585,7 +1585,7 @@ static inline int in_hit(Unit *u, u8 *hit)
     return hit != 0 && !(F32(u, 0x21C) < (float)U8(hit, 5)) && !((float)U8(hit, 6) < F32(u, 0x21C));
 }
 
-/* 0x001688D0, 0xFF0 bytes. A unit's matrices and attached things each frame: its place from
+/* 0x001688D0, 0xFF8 bytes. A unit's matrices and attached things each frame: its place from
  * its carrier or mount; its matrix; the actor's base matrix (the unit's, or the identity with a
  * parent: the carrier's node +0x275 or the mount's +0x274); the motion's matrices; on foot, the
  * two weapon slots (their own motions, shown by the weapon mask +0x148 bits 0 / 1, placed on the
@@ -1776,7 +1776,7 @@ extern float g_00574D90[4];              /* the units' colour (w: the brightness
 
 void func_0027A210(Unit *u);
 
-/* 0x001698D0, 0x7F4 bytes. Draws a unit (not with flag 8 of +0x19D): its opacity (players
+/* 0x001698D0, 0x7F8 bytes. Draws a unit (not with flag 8 of +0x19D): its opacity (players
  * always solid; hidden ones (flag 8 of +0x198) faint or invisible; during the slow-motion duel
  * the others fade out; in `mode` hidden others are dropped unless func_003E1F80 says otherwise);
  * a GS packet setting the alpha test (and, for a unit held still, the alpha blend), the colour

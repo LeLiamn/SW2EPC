@@ -1718,7 +1718,7 @@ u32 *func_001CBFB0(u32 *p, u8 *file, int dbp, int psm, int x, int y, int w, int 
     return p + 64;
 }
 
-/* 0x001CAC90, 0x2B0 bytes. Object `o`'s meshes (+0x18, next +0x264) at strength `f`, fog
+/* 0x001CAC90, 0x2B4 bytes. Object `o`'s meshes (+0x18, next +0x264) at strength `f`, fog
  * `fog`: each mesh's texture (+0x27C) uploaded first when it is a loaded kind (0x00426070 not
  * 0x11: TIM2 file 0x0072C82C, GS page 0x00426230) with a texture flush; meshes with +0x2AC bit 0
  * only close a batch, others their texture and flags (+0x270, 0x001CCD20) and VU1 block
@@ -1774,7 +1774,7 @@ u32 *func_001CAC90(float f, u32 *p, u8 *o, u32 fog)
     return p;
 }
 
-/* 0x001CA720, 0x568 bytes. Object `o` into the packet `p` (returns the address after; `a` its
+/* 0x001CA720, 0x56C bytes. Object `o` into the packet `p` (returns the address after; `a` its
  * billboard turn for list 7, 0x001CA520): shown unless its point (+0x90 of the player's 0x50
  * block) is outside the camera's clip box (flag +0x34 bit 5 draws it anyway) or it is hidden
  * for the list's side (bit 6 side 1, bit 7 side 0; +0x38 bit 1 drawn); drawn when +0x38 has

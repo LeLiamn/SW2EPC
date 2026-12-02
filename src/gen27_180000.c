@@ -632,7 +632,7 @@ void func_001D0C20(u8 *param_1, int param_2)
   return;
 }
 
-/* 0x001F9AC0, 0xB50 bytes. */
+/* 0x001F9AC0, 0xB54 bytes. */
 void func_001F9AC0(int param_1, int param_2, int param_3, int param_4)
 {
     int iVar1_c3484;

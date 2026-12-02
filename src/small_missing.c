@@ -152,7 +152,7 @@ void func_003EF930(int pic, int digit, int x, int y, int z, int alpha)
     func_001ABEA0((u8 *)PS2_PTR(pic), 0x151, x, y, z, 8, 0xC, digit * 8, 0, 8, 0xC, 0x80, alpha, 0);
 }
 
-/* 0x00211BF0, 0x2A0 bytes. View `v` (0x290-byte records at 0x0073DA28) of the battle map:
+/* 0x00211BF0, 0x3BC bytes. View `v` (0x290-byte records at 0x0073DA28) of the battle map:
  * keeps the centre (+0x238 / +0x23C) within 20,000 x 10,000 world units of the target
  * (+0x240 / +0x244) at scale +0x220, places the picture (+0x248 / +0x24C), and with `scissor`
  * writes the two corners into the current packet (+0x1860 / +0x1870) as GS XYZ values (VU0

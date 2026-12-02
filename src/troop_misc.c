@@ -65,7 +65,7 @@ u32 func_001F0540(u32 p)
     return 0;                            /* (the original returns whatever v0 held) */
 }
 
-/* 0x001F0570, 0x34 bytes. */
+/* 0x001F0570, 0x84 bytes. */
 int func_001F0570(u32 k)
 {
     if (k < 0x1D)
@@ -1172,7 +1172,7 @@ void func_001F23A0(void)
         func_0025A550(g_007315E0);
 }
 
-/* 0x001F24C0, 0x1AC bytes. */
+/* 0x001F24C0, 0x1B8 bytes. */
 int func_001F24C0(void)
 {
     if (DUEL(0) == 4)

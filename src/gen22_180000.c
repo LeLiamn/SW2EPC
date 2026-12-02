@@ -1212,7 +1212,7 @@ void func_001EA230(int param_1)
   return;
 }
 
-/* 0x001EC900, 0x210 bytes. */
+/* 0x001EC900, 0x218 bytes. */
 void func_001EC900(u8 *param_1, int param_2, int param_3)
 {
     int iVar1;
@@ -1310,7 +1310,7 @@ switchD_001ec93c_default:
 
 /* MISSING ['0x45d2c0'] */
 
-/* 0x002098E0, 0x2B8 bytes. */
+/* 0x002098E0, 0x2C8 bytes. */
 void func_002098E0(int param_1)
 {
     int bVar1;
@@ -1419,7 +1419,7 @@ LAB_00209b40:
   return;
 }
 
-/* 0x0020A2F0, 0x24C bytes. */
+/* 0x0020A2F0, 0x258 bytes. */
 float func_0020A2F0(int param_1)
 {
     int bVar1;
@@ -1727,7 +1727,7 @@ void func_00218790(int param_1, int param_2)
 }
 /* MISSING ['0x45d2c0'] */
 
-/* 0x00218C40, 0x234 bytes. */
+/* 0x00218C40, 0x238 bytes. */
 void func_00218C40(int param_1, int param_2)
 {
     int iVar1;

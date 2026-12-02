@@ -1503,7 +1503,7 @@ int func_00229E50(int param_1, u8 *param_2)
   return PS2_ADDR(puStack_4);
 }
 
-/* 0x0022A200, 0x26C bytes. */
+/* 0x0022A200, 0x274 bytes. */
 void func_0022A200(int *param_1, u8 *param_2)
 {
     int bVar1;

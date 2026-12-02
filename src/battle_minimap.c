@@ -338,7 +338,7 @@ void func_00210580(int p, int big, int frame)
 
 void vu0_sincos(float a, float *s, float *c);   /* VU0 micro subroutine 0x20 */
 
-/* 0x002102C0, 0x2B0 bytes. The five range circles of player p in this frame's packet (+0x70 the
+/* 0x002102C0, 0x2B4 bytes. The five range circles of player p in this frame's packet (+0x70 the
  * centre, +0x80 nine points each, 0x80 apart): radius r around pos (x, y, depth, q); r <= 0
  * clears them. */
 void func_002102C0(float r, int p, float *pos)
@@ -578,7 +578,7 @@ void func_00214040(int p)
     MM8(p, 0x27F) = 0;
 }
 
-/* 0x00211FB0, 0x3CC bytes. Alarm mark `mark` (a countdown from 200, three rings at +4..+0xC, the
+/* 0x00211FB0, 0x3D0 bytes. Alarm mark `mark` (a countdown from 200, three rings at +4..+0xC, the
  * place at +0x10 / +0x14 as ints) in its three sprites at s: every 20 frames above 50 a ring
  * restarts at 50; each ring grows (32 x its share of 50) and fades; hidden out of the large view's
  * range. */

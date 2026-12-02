@@ -69,13 +69,13 @@ void func_0023AA60(int k, u32 dst, int a);
 void func_0023AB00(int k, int a);
 void func_0023AB70(u32 v);
 
-/* 0x0023A160, 8 bytes, matching. */
+/* 0x0023A160, 0x8 bytes, matching. */
 int func_0023A160(void)
 {
     return g_0045D4C4;
 }
 
-/* 0x0023A170, 8 bytes, matching. */
+/* 0x0023A170, 0x8 bytes, matching. */
 void func_0023A170(int v)
 {
     g_0045D4C4 = v;
@@ -586,7 +586,7 @@ void func_0023B5F0(void)
         func_00102EC0(g_0074B83C);
 }
 
-/* 0x0023B650, 0x230 bytes. The stage objects' sounds (their kinds 0-4, banks from the stage's
+/* 0x0023B650, 0x244 bytes. The stage objects' sounds (their kinds 0-4, banks from the stage's
  * four). */
 int func_0023B650(void)
 {
@@ -673,7 +673,7 @@ void func_0023B8A0(void)
     }
 }
 
-/* 0x0023BBE0, 8 bytes, matching. */
+/* 0x0023BBE0, 0x8 bytes, matching. */
 void func_0023BBE0(void)
 {
 }
@@ -690,7 +690,7 @@ int func_0023BC20(int k)
     return (k < 0 || k > 0x32 ? 0xCB : k + 0x33) - 0x33;
 }
 
-/* 0x0023BC50, 0x2AC bytes. Picks and loads each player's voice bank by their officer (settings
+/* 0x0023BC50, 0x2B4 bytes. Picks and loads each player's voice bank by their officer (settings
  * +0x88 + p * 0x48, when +0xA0 is set): the main officers by 0x0019A5A0, the others by their kind
  * byte (+5 of their kind record), kept at 0x0074B7DC + p * 4; the second player's only when it
  * differs from the first's. */
@@ -857,7 +857,7 @@ void func_0023C120(void)
     func_0017E130();
 }
 
-/* 0x0023C150, 8 bytes, matching. */
+/* 0x0023C150, 0x8 bytes, matching. */
 void func_0023C150(void)
 {
 }

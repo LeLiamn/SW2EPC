@@ -394,7 +394,7 @@ static inline void gradient(u8 *p)
     *(u64 *)(p + 0x50) = 0;
 }
 
-/* 0x001AF4D0, 0x3F8 bytes. The list window's packets: two gradients, two bar ends (0x3F21),
+/* 0x001AF4D0, 0x3FC bytes. The list window's packets: two gradients, two bar ends (0x3F21),
  * sixteen glyphs, a cursor (0x3F0F) and four marks (0x3EED). */
 void func_001AF4D0(u8 *p)
 {
@@ -454,7 +454,7 @@ void func_001AF8D0(u8 *p)
     *(u64 *)(p + 0x3D8) = 0x43;
 }
 
-/* 0x001AFA70, 0x1D4 bytes. The four-portrait window's packets: header parts (0x3F3E), tabs
+/* 0x001AFA70, 0x1E0 bytes. The four-portrait window's packets: header parts (0x3F3E), tabs
  * (0x3EF3) and two lines of sixteen glyphs. */
 void func_001AFA70(u8 *p)
 {
@@ -634,7 +634,7 @@ int func_001B0050(TextWindow *w, int k)
     return r;
 }
 
-/* 0x001B0310, 0x378 bytes. Each frame: steps the five windows' states (1 opening, 2 shown,
+/* 0x001B0310, 0x3A0 bytes. Each frame: steps the five windows' states (1 opening, 2 shown,
  * 3 idle, 4 waiting, 6 asking, 7 closing, 8 closed) with their timers (+0x122), and their answers
  * (+0x120: 6 / 7 while the opening or closing runs). */
 void func_001B0310(void)
@@ -1596,7 +1596,7 @@ void func_001B8920(const char *s, int *w, int *h)
     g_0056CCC0 = cw;
 }
 
-/* 0x001B8980, 0x154 bytes. Draws the five windows (window 2 by its kind: list, plate or titled
+/* 0x001B8980, 0x16C bytes. Draws the five windows (window 2 by its kind: list, plate or titled
  * plate). */
 void func_001B8980(void)
 {
@@ -1691,7 +1691,7 @@ void func_001B8D40(void)
     g_00693965 = 0;
 }
 
-/* 0x001B8D70, 0x1B4 bytes. Draws the menu's lines, the chosen one in its own colour (texts) or
+/* 0x001B8D70, 0x1BC bytes. Draws the menu's lines, the chosen one in its own colour (texts) or
  * its own packets. */
 void func_001B8D70(void)
 {

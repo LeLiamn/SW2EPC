@@ -460,7 +460,7 @@ int func_001D9C80(u8 *param_1, int param_2, int param_3, int param_4)
     return bVar5;
 }
 
-/* 0x001DD0F0, 0x254 bytes. */
+/* 0x001DD0F0, 0x258 bytes. */
 void func_001DD0F0(int param_1, int param_2, int param_3, int param_4, int param_5)
 {
     int iVar2;

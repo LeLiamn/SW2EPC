@@ -1020,7 +1020,7 @@ int func_0017E1A0(int *k, int node, float *pos)
 
 
 
-/* 0x001887A0, 0x454 bytes. */
+/* 0x001887A0, 0x460 bytes. */
 
 void func_001887A0(u16 *param_1)
 

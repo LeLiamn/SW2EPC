@@ -272,7 +272,7 @@ static u8 *route_push_link(u8 *pf, int n)
     return link;
 }
 
-/* 0x0022A9D0, 0x594 bytes. Follows the route `route` (side u32, from, to cells) from cell *pos
+/* 0x0022A9D0, 0x598 bytes. Follows the route `route` (side u32, from, to cells) from cell *pos
  * (at most 0x100 steps, func_0018F1E0) with two direction trackers (first starts at `first`)
  * until both are blocked, the goal is reached or a step needs a province flag (table 0x42A290,
  * mask byte 0x4251F0) the cell lacks; blocked trackers make branch nodes (func_0022A010). Then

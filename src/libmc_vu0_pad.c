@@ -959,7 +959,7 @@ static int pad_call(void)
     return func_0012BD28(PAD_CLIENT0, 1, 0, PAD_CMD, 0x80, PAD_CMD, 0x80, 0, 0);
 }
 
-/* 0x001708A8, 0x148 bytes. scePadInit: binds the two padman RPC servers (retrying after a busy
+/* 0x001708A8, 0x14C bytes. scePadInit: binds the two padman RPC servers (retrying after a busy
  * wait), checks padman's version is 4.x (prints both versions otherwise and fails), then sets
  * the library up. */
 int func_001708A8(int mode)

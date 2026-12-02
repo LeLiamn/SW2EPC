@@ -810,7 +810,7 @@ void func_00247530(u8 *param_1, int param_2, int param_3, int param_4)
             uVar10 = uVar10 & 0xffff;
           }
           else {
-            uVar10 = ((int (*)())((u8 *)PS2_PTR(((ps2ptr *)g_004106C0)[param_4])))(bVar5,param_3);
+            uVar10 = ((u32 (*)(u32, u8 *))PS2_FUNC(((ps2ptr *)g_004106C0)[param_4]))(bVar5, (u8 *)PS2_PTR(param_3));
           }
           lVar12 = func_00245FC0(param_1,uVar10);
           if (lVar12 == 0) {

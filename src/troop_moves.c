@@ -546,7 +546,7 @@ void func_00204300(u8 *s)
     }
 }
 
-/* 0x00204920, 0x228 bytes. Steps the battle officers' orders, a few records a frame (count at
+/* 0x00204920, 0x23C bytes. Steps the battle officers' orders, a few records a frame (count at
  * scratchpad 0x70000164, resumed from 0x006AA57C) while the time budget lasts. */
 void func_00204920(void)
 {

@@ -352,7 +352,7 @@ float func_001AA400(float size, float h, u8 *p, u32 c, float *pos, int col, int 
     return w;
 }
 
-/* 0x001AA9B0, 0x7C8 bytes. Officer `id`'s name (0x2F9: func_003724C0's text) in the text font,
+/* 0x001AA9B0, 0x7D4 bytes. Officer `id`'s name (0x2F9: func_003724C0's text) in the text font,
  * one packet per glyph from `p` (shrunk to fit size x 72 / 20); two-byte characters are drawn
  * as '@'. The width goes to `out` (when given). Returns the number of glyphs. */
 int func_001AA9B0(float size, float h, u8 *p, u32 id, float *pos, int col, int a, int flat,
@@ -739,7 +739,7 @@ static inline float heading(const float *d)
     return wrap_angle(vu0_atan2(d[0] * q, d[2] * q));
 }
 
-/* 0x001AC5F0, 0x380 bytes. The enemy unit (of another side than `self`, flag 2 of +0x198, with a
+/* 0x001AC5F0, 0x388 bytes. The enemy unit (of another side than `self`, flag 2 of +0x198, with a
  * model) whose heading from `pos` is closest to that of `dir` (within `best`) and farther than
  * `dist` (as Ghidra reads the test?). 0 for none or no `self`. */
 u8 *func_001AC5F0(float best, float dist, float *dir, float *pos, u8 *self)

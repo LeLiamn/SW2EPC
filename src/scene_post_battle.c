@@ -250,7 +250,7 @@ void func_003AD790(void);
 void func_0021BFC0(int player);
 void func_0021A840(int player);
 
-/* 0x0021C5F0, 0xA4C bytes. Scene enter: loads the scene's data (7 LINKDATA entries), takes the
+/* 0x0021C5F0, 0xA54 bytes. Scene enter: loads the scene's data (7 LINKDATA entries), takes the
  * battle's results (officers' levels and stats, rewards, the gold earned when g_00669DB8 is 0),
  * chooses the music, or for results 5-7 leaves at once, then builds the list of officers shown
  * (side 0, and one officer of side 1). */
@@ -1098,7 +1098,7 @@ typedef struct {
 } LearntSkill;
 #define g_00669F20 ((LearntSkill *)((u8 *)&g_00669D60 + 0x1C0))
 
-/* 0x0021AD10, 0x550 bytes. Builds player `player`'s list of skills that went up in the battle
+/* 0x0021AD10, 0x554 bytes. Builds player `player`'s list of skills that went up in the battle
  * (0x00747B60): the weapon skill first, then skills 0-0x27 whose level rose, then (when the
  * player's results are shown) the skills learnt in the battle, inserted in skill order (a skill
  * already listed keeps the higher level). Skills 0x28-0x34 are skipped when looking for the place. */
@@ -1234,7 +1234,7 @@ typedef struct {
 extern ItemChoice g_0074901C[2][6];
 extern u8 g_00428138[];                   /* base bonus of each kind */
 
-/* 0x0021E1F0, 0x22C bytes. Undoes the item screen's choices back to choice `count`: restarts from
+/* 0x0021E1F0, 0x234 bytes. Undoes the item screen's choices back to choice `count`: restarts from
  * the offered item and replays the first `count` choices (g_00748ADC: number of choices made,
  * then (choice, slot) pairs). */
 void func_0021E1F0(int count)
@@ -1539,7 +1539,7 @@ static int open_box(void)
     return 5;
 }
 
-/* 0x0021F680, 0xAB0 bytes. Scene update. g_00747940 is the window phase: 0 in use (runs the
+/* 0x0021F680, 0xAB4 bytes. Scene update. g_00747940 is the window phase: 0 in use (runs the
  * shown page's handler), 2 closing then fade (6), 3/4 opening, 5 waits for box 1 then opens the
  * page, 6 waits for every box then switches page (func_0021BA40), 7 back to 5. Player 2's
  * controller is used for player 2's pages. */
@@ -2192,7 +2192,7 @@ int func_0021E520(int pad)
 
 extern u8 g_00748D26, g_00748D27;         /* level-up animation: busy while they differ */
 
-/* 0x0021EF50, 0x728 bytes. Officers page (controller `pad`): slides the officer rows into place
+/* 0x0021EF50, 0x730 bytes. Officers page (controller `pad`): slides the officer rows into place
  * (g_00748F18 = 0), shows the army's level-up (1), then the level-up of each officer in
  * g_00748F1C (3-6, the experience counting up); OK skips each step; at the end (7) opens the save
  * page (9). */

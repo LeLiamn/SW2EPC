@@ -16,25 +16,25 @@ void func_00100230(void)
 {
 }
 
-/* 0x0017E0B0, a getter. */
+/* 0x0017E0B0, 0x8 bytes. A getter. */
 u32 func_0017E0B0(void)
 {
     return *(u8 *)PS2_PTR(0x0045D2D0);
 }
 
-/* 0x001EA220, empty. */
+/* 0x001EA220, 0x8 bytes. Empty. */
 void func_001EA220(int a)
 {
     (void)a;
 }
 
-/* 0x001EE3A0, empty. */
+/* 0x001EE3A0, 0x8 bytes. Empty. */
 void func_001EE3A0(u8 *o)
 {
     (void)o;
 }
 
-/* 0x00229E20, a setter. */
+/* 0x00229E20, 0x10 bytes. A setter. */
 void func_00229E20(int v)
 {
     *(u32 *)PS2_PTR(0x0045CDBC) = v;

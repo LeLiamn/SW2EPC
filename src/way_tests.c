@@ -589,7 +589,7 @@ void func_001FF8F0(u8 *obj, u8 *u)
     }
 }
 
-/* 0x001FFAC0, 0x430 bytes. Draws a base's 27 sub-models (map object `obj`, strength `f`) shown
+/* 0x001FFAC0, 0x434 bytes. Draws a base's 27 sub-models (map object `obj`, strength `f`) shown
  * for its state (row of the table at 0x0040CDC0: owner kind 0x0034EDB0 and 0x0034EE60), each
  * placed by its own kind (+0xC: 3 the object's matrix, 1 turned by +4, 2 moved by +0x10, else
  * both) times the object's matrix; sub-models 4-7, 12-15 and 20-23 inside 0x003BF990 /

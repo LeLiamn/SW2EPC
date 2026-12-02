@@ -625,7 +625,7 @@ void func_0023DBE0(u8 *box, u8 *w, char *text, u16 *a)
     func_0022EF90(box, 0, 3);
 }
 
-/* 0x0023DDE0, 0x3E8 bytes. Request 3: unit `a[1]` beat (or, `a[0]`, lost to) the unit it was
+/* 0x0023DDE0, 0x3F0 bytes. Request 3: unit `a[1]` beat (or, `a[0]`, lost to) the unit it was
  * fighting (texts 7-0x11 by side). */
 void func_0023DDE0(u8 *box, u8 *w, char *text, short *a)
 {
@@ -898,7 +898,7 @@ u8 *func_0023ECA0(u8 *p)
     return p;
 }
 
-/* 0x0023ED10, 8 bytes, matching. */
+/* 0x0023ED10, 0x8 bytes, matching. */
 void func_0023ED10(void)
 {
 }

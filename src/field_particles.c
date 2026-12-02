@@ -523,7 +523,7 @@ void func_00215F70(int p, u8 *u)
     *(int *)PS2_PTR(0x70000D60) = 0;
 }
 
-/* 0x002171E0, 0x9D4 bytes. The weather each frame: the lighting fade-in (1 - t^2 over 15
+/* 0x002171E0, 0x9E0 bytes. The weather each frame: the lighting fade-in (1 - t^2 over 15
  * frames, again after a 0.75 flash), the flicker sway, the gust (a sine of the gust phase times
  * a random rate 4-16, each gust started when the phase crosses 0) added to the wind; the
  * thirty light entries stepped while changing (entries 10 and 20 then toggle their states), the
@@ -747,7 +747,7 @@ static void end_list(u32 list)
     }
 }
 
-/* 0x00245570, 0x13C bytes. Ends all the objects of pool `pool` (both active lists). */
+/* 0x00245570, 0x144 bytes. Ends all the objects of pool `pool` (both active lists). */
 void func_00245570(u8 *pool)
 {
     end_list(PS2_ADDR(pool) + 0x10);
@@ -1056,14 +1056,14 @@ int func_002456F0(u8 *owner, int id, u32 *cls, int arg)
     return h;
 }
 
-/* 0x002457D0, 0x174 bytes. Ends every battle object of `owner`. */
+/* 0x002457D0, 0x184 bytes. Ends every battle object of `owner`. */
 void func_002457D0(int owner)
 {
     end_owned(g_0045D4E4 + 0x10, owner, 0, 0);
     end_owned(g_0045D4E4 + 0x18, owner, 0, 0);
 }
 
-/* 0x00245960, 0x190 bytes. Ends the battle objects of `owner` with id `id`. */
+/* 0x00245960, 0x1A0 bytes. Ends the battle objects of `owner` with id `id`. */
 void func_00245960(int owner, int id)
 {
     end_owned(g_0045D4E4 + 0x10, owner, id, 1);

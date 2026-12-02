@@ -116,7 +116,7 @@ extern u8 g_00733551;
 
 u32 *func_00208470(u32 *p);
 
-/* 0x00208FF0, 0x15C bytes. Draws the trails in use (not the ones hidden on this screen). */
+/* 0x00208FF0, 0x164 bytes. Draws the trails in use (not the ones hidden on this screen). */
 void func_00208FF0(void)
 {
     u32 *p = PACKET, k;
@@ -167,7 +167,7 @@ float func_00209310(float *b, int side, float *p)
     return t * (b[5] - b[1]) + b[5] + 0.0f;
 }
 
-/* 0x00208550, 0x248 bytes. Resets the six trail records (0x17C0 bytes from 0x007335E0): index,
+/* 0x00208550, 0x24C bytes. Resets the six trail records (0x17C0 bytes from 0x007335E0): index,
  * flag byte 0x8F, and their two VIF strips of 0x3E vertices (+0x40 and +0xC00: ST 0 / 1 by
  * parity, 1.0, 0, Q 1.0) with their headers; the trail settings (0x0045CD98 = 6, 0x0045D414 = 0,
  * the colour pairs at 0x0040D050.. from 0x0040C5E8..), the 0x8F flags at 0x00733550 (the first one

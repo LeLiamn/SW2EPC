@@ -186,7 +186,7 @@ extern ScCommands g_005BA7CC;
 
 #define SC_CMD(i) (SCC_DATA(&g_005BA7CC) + *(u32 *)(SCC_DATA(&g_005BA7CC) + (i) * 4 + 0xC))
 
-/* 0x00186050, 0x130 bytes. Each frame (unless func_0032E7B0), the commands not yet met or done
+/* 0x00186050, 0x134 bytes. Each frame (unless func_0032E7B0), the commands not yet met or done
  * and not of the second kind (+2) are tested; met ones run their entries (+3), or ask
  * func_00183410 first and are cleared if refused. */
 void func_00186050(void)
@@ -637,7 +637,7 @@ void func_00187160(u16 *cmd)
     }
 }
 
-/* 0x001871D0, 0x230 bytes. Command: puts officer cmd[1] (on the field; with `any`, even away)
+/* 0x001871D0, 0x234 bytes. Command: puts officer cmd[1] (on the field; with `any`, even away)
  * in cell (cmd[2], cmd[3]) facing angle cmd[4]; for a base command (cmd[0] = 0) its 12
  * garrison officers go to their places around it (func_0019A800), or leave when there is
  * none. */
@@ -1599,7 +1599,7 @@ static inline int take_marker(u8 (*mk)[0x1C])
     return best;
 }
 
-/* 0x0018AA10, 0x134 bytes. Gives objective `r`'s officers markers on the map. */
+/* 0x0018AA10, 0x140 bytes. Gives objective `r`'s officers markers on the map. */
 void func_0018AA10(u8 *m, u8 *r)
 {
     u32 n = U8(r, 0xD), k;

@@ -1050,7 +1050,7 @@ void func_0017E110(int param_1)
 
 
 
-/* 0x001817E0, 0x738 bytes. */
+/* 0x001817E0, 0x73C bytes. */
 
 void func_001817E0(void)
 

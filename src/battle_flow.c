@@ -91,7 +91,7 @@ void func_00180EC0(u8 *t, int v)
     *(u32 *)(t + 0x80) |= 0x20000;
 }
 
-/* 0x00182340, 8 bytes, matching. */
+/* 0x00182340, 0x8 bytes, matching. */
 void func_00182340(void)
 {
 }
@@ -104,7 +104,7 @@ void func_00182350(void)
     *(int *)PS2_PTR(0x70000160) = (GAME_FLAGS & 2) == 0 ? 0x50 : 0x3C;
 }
 
-/* 0x00182C20, 8 bytes, matching. */
+/* 0x00182C20, 0x8 bytes, matching. */
 void func_00182C20(void)
 {
 }
@@ -352,7 +352,7 @@ void func_001BB7F0(int a);
 
 #define OFF_FL(o) (*(u32 *)((o) + 0xB8))
 
-/* 0x001827F0, 0xC0 bytes. The battle officers' frame (the shown life follows the life). */
+/* 0x001827F0, 0xC4 bytes. The battle officers' frame (the shown life follows the life). */
 void func_001827F0(void)
 {
     u32 k;
@@ -375,7 +375,7 @@ void func_001827F0(void)
     }
 }
 
-/* 0x001828C0, 0x90 bytes. Takes a free battle officer record (from 4 on; 0: none). */
+/* 0x001828C0, 0x94 bytes. Takes a free battle officer record (from 4 on; 0: none). */
 u8 *func_001828C0(void)
 {
     u32 n;
@@ -407,7 +407,7 @@ void func_00182960(u8 *o)
     OFF_FL(o) = 0;
 }
 
-/* 0x00182B40, 0xD8 bytes. Saves the four players' officers into `p`; its end. */
+/* 0x00182B40, 0xDC bytes. Saves the four players' officers into `p`; its end. */
 u8 *func_00182B40(u8 *p)
 {
     u32 k;

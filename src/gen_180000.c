@@ -353,7 +353,7 @@ void func_00183050(int param_1)
 
 
 
-/* 0x00183130, 0x108 bytes. */
+/* 0x00183130, 0x110 bytes. */
 
 void func_00183130(void)
 
@@ -557,7 +557,7 @@ int func_00183410(int param_1, int param_2, int param_3, int param_4, int param_
 
 
 
-/* 0x001849F0, 0xE8 bytes. */
+/* 0x001849F0, 0xEC bytes. */
 
 void func_001849F0(void)
 
@@ -3145,7 +3145,7 @@ int func_001E1970(int param_1)
 
 
 
-/* 0x001E3010, 0x240 bytes. */
+/* 0x001E3010, 0x244 bytes. */
 
 void func_001E3010(int param_1)
 
@@ -3747,7 +3747,7 @@ int func_001EF850(int param_1, int param_2, int param_3, int param_4)
 
 
 
-/* 0x001F6B60, 0x134 bytes. */
+/* 0x001F6B60, 0x138 bytes. */
 
 void func_001F6B60(int param_1)
 
@@ -3831,7 +3831,7 @@ void func_001F6B60(int param_1)
 
 
 
-/* 0x001FB440, 0x218 bytes. */
+/* 0x001FB440, 0x220 bytes. */
 
 void func_001FB440(void)
 

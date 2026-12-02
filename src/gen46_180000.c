@@ -1548,7 +1548,7 @@ LAB_002032a4:
 
 
 
-/* 0x00212380, 0x404 bytes. */
+/* 0x00212380, 0x40C bytes. */
 
 void func_00212380(int param_1, int *param_2, u8 *param_3)
 
