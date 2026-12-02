@@ -107,9 +107,7 @@ extern u8 g_007BBE80[0x18];
 #include "sw2e_protos.h"
 
 
-int func_002B6120();
 
-void func_002ABB40(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6);
 
 
 void func_003DF5C0(int param_1, int param_2, int param_3, u32 *param_4, u32 *param_5);
@@ -884,14 +882,10 @@ void *func_0014F810();
 
 
 
-int func_002A6A00();
 
 
-int func_002BAE40();
 
-int func_002BAF90();
 
-int func_002BD220();
 
 int func_002C0010();
 

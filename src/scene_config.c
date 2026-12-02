@@ -10,7 +10,6 @@
 #define SW2E_FILE_SCENE_CONFIG_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_002B8BC0();
 int func_002B9360();
 int func_002B7EC0();
 
@@ -269,7 +268,6 @@ void func_001E5750(void);
 void func_001E5EF0(void);
 void func_00278CF0(void);
 void func_002B4BE0(u32 handle, int page, int a, int b, int c, int d, int e, int f, int p8);
-int func_002B9190(u32 handle, void *data, u8 cursor, u8 b, int c);
 void func_002DA2C0(void);
 void func_002DAE50(void);
 
@@ -1547,12 +1545,12 @@ void func_001E6BC0(void)
     case 6: g_00731228 = func_002B89E0(g_00731214); break;
     case 7: g_00731228 = func_002B9360((u8 *)PS2_PTR(g_00731214), (u8 *)&g_0073117C, g_00731225); break;
     case 8: g_00731228 = func_002B8790(PS2_PTR(g_00731214)); break;
-    case 9: g_00731228 = func_002B8BC0(g_00731214, g_00731158, g_0073121C); break;
+    case 9: g_00731228 = func_002B8BC0((u8 *)PS2_PTR(g_00731214), g_00731158, g_0073121C); break;
     case 10:
         if (g_00731200 == 0)
-            g_00731228 = func_002B9190(g_00731214, g_00731158, g_0073121D, 0, 0);
+            g_00731228 = func_002B9190((u8 *)PS2_PTR(g_00731214), g_00731158, g_0073121D, 0, 0);
         else
-            g_00731228 = func_002B9190(g_00731214, g_00731158, g_0073121D, g_00731225, 1);
+            g_00731228 = func_002B9190((u8 *)PS2_PTR(g_00731214), g_00731158, g_0073121D, g_00731225, 1);
         break;
     }
 

@@ -20,7 +20,6 @@ typedef unsigned int u32;
 float vu0_angle(float x, float z);      /* VU0 micro subroutine 0x30 (atan2 of x, z) */
 float sqrtf(float x);
 
-void func_002A6A00(int a, int b);       /* plays sound `b` for unit sound slot `a`? */
 
 /* The matrix of rotation `rot` and position `pos` (VU0 micro subroutine 0x50) into m. */
 #ifdef SW2E_PC

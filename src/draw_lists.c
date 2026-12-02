@@ -363,8 +363,6 @@ u32 *func_001CC880(u32 *p, u8 *a, u8 *b, u8 *c);
 u32 *func_00229340(u32 *p, int a, int b);
 u32 *func_00229A40(u32 *p);
 u32 *func_001CA720(u32 *p, u8 *o, int a);
-u32 *func_002A81C0(int a, u32 *p, u8 *m, int b);
-u32 *func_002A83C0(int a, u32 *p, u8 *m, int b);
 void func_002AF470(int a, u8 *b, u8 *c, u8 *d);
 void func_001C9AC0(void);
 void func_001C9BB0(void);
@@ -807,7 +805,7 @@ void func_001C9BB0(void)
     for (o = HEAD(13, 0x22C); o != 0; o = NEXT(o, 0x11C)) {
         if ((FL34(o) & 0x20000000) == 0 && (m = PS2_LOADP(u8 *, (o + 0x18))) != 0) {
             p = func_001CCD20(p, *(int *)(m + 0x27C), *(u32 *)(m + 0x270));
-            p = func_002A81C0(*(int *)(o + 0x2C), p, m + SP_BUF * 0x130, *(int *)(m + 0x2A4));
+            p = func_002A81C0(*(float *)(o + 0x2C), p, m + SP_BUF * 0x130, *(int *)(m + 0x2A4));
         }
     }
     SP_PKT_SET((u32 *)PS2_PTR(func_0024FA80(PS2_ADDR(p))));
@@ -840,7 +838,7 @@ void func_001C9D50(void)
             m = PS2_LOADP(u8 *, (o + 0x18));
             if (m != 0) {
                 q = func_001CCD20(p, *(int *)(m + 0x27C), *(u32 *)(m + 0x270));
-                p = func_002A83C0(*(int *)(o + 0x2C), q, m + SP_BUF * 0x130, *(int *)(m + 0x2A4));
+                p = func_002A83C0(*(float *)(o + 0x2C), q, m + SP_BUF * 0x130, *(int *)(m + 0x2A4));
             }
         }
     }

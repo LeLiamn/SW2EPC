@@ -50,7 +50,6 @@ extern int g_0045D810;   /* (small data) */
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) */
 
 int func_001204B0();
-int func_002A85F0();
 int func_002CB550();
 int func_003E3520();
 int func_003E3770();

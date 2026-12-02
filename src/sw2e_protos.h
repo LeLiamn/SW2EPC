@@ -7531,6 +7531,35 @@ unsigned char *func_00279FF0(int);
 void func_0027A010(void);
 #endif
 
+#ifndef SW2E_FILE_RIGID_BODY_C
+void func_002BA140(float *, float *, float *);
+void func_002BA300(float *, float *);
+void func_002BA3E0(float *, float *);
+void func_002BA5A0(float *, float *, float *);
+float func_002BA5E0(unsigned char *, float *, float *);
+unsigned char *func_002BA790(unsigned char *);
+unsigned char *func_002BA8B0(unsigned char *);
+void func_002BA9E0(float, unsigned char *, float *, float *);
+void func_002BAE40(float, unsigned char *);
+int func_002BAF90(float, unsigned char *, float *);
+void func_002BB1C0(unsigned char *, float *);
+void func_002BB270(unsigned char *, float *, float *);
+void func_002BB490(unsigned char *, unsigned char *);
+float func_002BB500(unsigned char *);
+float func_002BB590(unsigned char *);
+void func_002BB5E0(unsigned char *, float *);
+float func_002BB6A0(unsigned char *, float *, float *);
+float func_002BB7E0(float *, float *);
+float func_002BB8B0(unsigned char *);
+float func_002BB900(unsigned char *);
+void func_002BB960(unsigned char *, float *);
+void func_002BBA20(float *, float *, float *);
+void func_002BBDB0(float, unsigned char *, float *);
+void func_002BC3B0(float, unsigned char *, unsigned char *);
+unsigned char *func_002BD220(unsigned char *);
+unsigned int *func_002BD770(float, unsigned char *, float *, float *);
+#endif
+
 #ifndef SW2E_FILE_RUNTIME_C
 void func_00117EB0(void);
 int func_00117F90(int, int);
@@ -8621,6 +8650,21 @@ void func_003F54C0(void);
 void func_002649C0(int);
 #endif
 
+#ifndef SW2E_FILE_SHOP_WINDOWS_C
+void func_002A6A00(unsigned char, int);
+unsigned int *func_002A81C0(float, unsigned int *, unsigned char *, unsigned int);
+unsigned int *func_002A83C0(float, unsigned int *, unsigned char *, unsigned int);
+void func_002A85F0(int, int, int, int, int, int);
+void func_002AA8D0(unsigned char *, int, int *, int, int, int, int, int, int);
+void func_002AB0E0(unsigned int, unsigned int, unsigned int, int, int, int, int, unsigned char *, int, int);
+void func_002ABB40(int, int, int, int, int, int);
+void func_002AC7F0(unsigned int, unsigned int, unsigned int, void *, unsigned char, unsigned char);
+void func_002ACC30(unsigned int, unsigned int, unsigned int, unsigned char, void *, int);
+void func_002ACEC0(unsigned int, unsigned int, unsigned int, unsigned char, void *, int);
+void func_002AD0B0(unsigned int, int, unsigned int, void *, unsigned char, unsigned char, unsigned char);
+unsigned int *func_002AE2A0(float, unsigned int *, unsigned char *, float *);
+#endif
+
 #ifndef SW2E_FILE_SKILL_LINES_C
 void func_002CE1B0(int, int, int, int, unsigned char, int, unsigned int, unsigned char, int, int, int);
 void func_003DC300(void);
@@ -9183,6 +9227,24 @@ unsigned char *func_0020B960(unsigned char *, unsigned char *, unsigned char *, 
 unsigned char *func_0020BA50(unsigned char *, unsigned char *, unsigned short *);
 void func_0020BD00(unsigned char *, unsigned char *, unsigned char *);
 void func_0020BDE0(unsigned char *, unsigned char *, unsigned char *);
+#endif
+
+#ifndef SW2E_FILE_STATUS_PAGES_C
+void func_002B31A0(unsigned char *);
+void func_002B3360(unsigned char *, unsigned char *);
+void func_002B4BA0(int, unsigned char *, int, int, int, int, int);
+void func_002B6120(unsigned char *, int, int, int, int, int, int, int, int, unsigned char, unsigned char);
+void func_002B6340(unsigned char *, int, int, int, int, int);
+void func_002B64D0(unsigned char *, int, int, int, int, int, int, int, int);
+void func_002B6A30(unsigned char *, int, int, int, int, int, int, int, int, int, unsigned char, unsigned char);
+int func_002B6F80(unsigned char *, unsigned char *, int, int, int, int);
+int func_002B7200(unsigned char *, int, int, int, int, int);
+int func_002B7C30(unsigned char *, int, int, int, int, int);
+int func_002B8BC0(unsigned char *, unsigned char *, int);
+int func_002B9190(unsigned char *, unsigned char *, unsigned char, unsigned char, int);
+void func_002B9CC0(int);
+void func_002B9F40(float *, const float *, const float *);
+void func_002B9FF0(float *, const float *);
 #endif
 
 #ifndef SW2E_FILE_STRINGS_UNITS_MISC_C

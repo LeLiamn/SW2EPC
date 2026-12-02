@@ -36,7 +36,6 @@ extern u8 g_00669D60[];
 #define SETTINGS_FLAGS (*(u32 *)(g_00669D60 + 0x200))
 
 u32 func_0024E790(u32 v, u8 *g);
-u32 func_002A81C0(u32 a, u32 b, u8 *c, u32 d);
 
 /* The effect flags of actor `a` (0x200 when it is in view?). */
 static u32 fx_flags(u8 *a)
@@ -101,7 +100,7 @@ u32 func_0024FA80(u32 v)
         if (g[0x1D] != 0 && *(u32 *)(g + 0x14) < 0x30 && (m = PS2_LOADP(u8 *, (g_00755020[g[0x1F]] + 0x18))) != 0) {
             u32 c = PS2_ADDR(func_001CCD20((unsigned int *)PS2_PTR(v), *(u32 *)(m + 0x27C), *(u32 *)(m + 0x270)));
 
-            v = func_002A81C0(*(u32 *)(g + 8), c, m + g_70000150 * 0x130, *(u32 *)(g + 0x14));
+            v = PS2_ADDR(func_002A81C0(*(float *)(g + 8), (u32 *)PS2_PTR(c), m + g_70000150 * 0x130, *(u32 *)(g + 0x14)));
         }
     }
     return v;

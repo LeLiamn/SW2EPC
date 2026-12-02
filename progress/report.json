@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2541800
+    "non_matching": 2568504
   },
   "data": {
     "total": 2155890688,
@@ -672,27 +672,27 @@
         },
         {
           "name": "HorseModel.c",
-          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 191 function(s) decompiled",
+          "description": "Estimated range 0x2AA7D8-0x2C1EA8; 240 function(s) decompiled",
           "code": {
             "total": 95952,
             "matching": 2512,
-            "non_matching": 58488
+            "non_matching": 83200
           },
           "decompiled_functions": {
-            "count": 191,
+            "count": 240,
             "matching": 43
           }
         },
         {
           "name": "FlagModel.c",
-          "description": "Estimated range 0x2A5E80-0x2AA7D8; 53 function(s) decompiled",
+          "description": "Estimated range 0x2A5E80-0x2AA7D8; 57 function(s) decompiled",
           "code": {
-            "total": 18776,
+            "total": 18904,
             "matching": 352,
-            "non_matching": 16560
+            "non_matching": 18552
           },
           "decompiled_functions": {
-            "count": 53,
+            "count": 57,
             "matching": 5
           }
         },

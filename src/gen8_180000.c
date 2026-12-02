@@ -117,7 +117,6 @@ extern int g_70000D60;   /* (small data) */
 
 int func_001204B0();
 void *func_0014F810();
-int func_002BB490();
 
 /* 0x00180BF0, 0x11C bytes. */
 void func_00180BF0(void)
