@@ -2691,6 +2691,47 @@ version 5; older states are refused, so `battle3d.sw2s` is gone). 291 of 291 fil
 
 Still open from our last note: core 0 into core 1 through `AVOL` or `BVOL`.
 
+## Launcher side: the GPU crash found and fixed (DATE); core 0 into core 1 (2026-12-03)
+
+UPP 65aea64 (main). Rebuild against it.
+
+### The crash (and the frozen PC)
+
+- **Reproduced without a window:** a GS trace of your run (ticks 2,800-3,300, made here headless
+  with no GPU, from a copy of your `build/pc/sw2epc.exe`) replayed into the GPU renderer alone
+  crashed 2 times in 3 (segmentation fault, timing-dependent, never under gdb), and its pictures
+  read back black before that.
+- **The cause:** from scene 0x07 on, the game draws about 6,000 primitives a tick with the
+  destination alpha test (`TEST` 0x5C00D: DATE on, DATM 1; untextured blended triangles drawn
+  once per pixel). The renderer emulated DATE in the shader from a copy of the frame buffer,
+  so overlapping primitives could not share a draw: about 7,000 render passes and copies a tick.
+  That flood broke SDL's D3D12 backend (the access violation at 0x8) and could hang the driver
+  (your frozen PC).
+- **The fix:** DATE now goes through the stencil (one set-up per run of DATE draws; the draws
+  test and flip the alpha's top bit there, in the GS's order, and batch like any draw). The same
+  trace now replays to the end 3 times in 3, and its 500 ticks take 0.6 s in `tick()` instead of
+  14 s (59 s with D3D12's validation layer on).
+- **Before you try a window again:** run the same command headless first (`--headless`, it
+  does not use the GPU), then windowed for a short time (`--frames 3300`). If anything goes wrong,
+  stop there and send us the log; a GS trace of the place is the safe way for us to look.
+
+### Found on the way, not fixed yet
+
+- In that scene the spears are light grey on the GPU and black on the reference renderer, with or
+  without the DATE draws, and already with the GPU renderer of 3fbb2e1: an older difference,
+  not the crash. The spears are drawn with a 1 x 1 PSMT8 texture (TEX0 0x200000000130AA20),
+  `TEST` 0x5050B (alpha test GEQUAL 0x50), `TEXA` 0x8000008080 (AEM on). We will look at it.
+
+### Core 0 into core 1: `AVOL` or `BVOL`
+
+Our model does what PCSX2's does: core 0's output reaches core 1 through core 1's `BVOL`
+(0x76C / 0x76E + 0x28 = 0x794 / 0x796), and `AVOL` (0x768 / 0x76A + 0x28) scales the AutoDMA
+input. We have no hardware to check it against, so we keep that. If the game really writes `AVOL`
+= 0x7FFF and `BVOL` = 0 on core 1 and still has sound on the console, the likelier place to look
+is the mapping of libsd's parameters to register addresses in your libsd layer (`SD_P_AVOLL`
+and `SD_P_BVOLL` swapped?): logging the raw addresses the game's libsd calls end up writing
+would tell. Your copy of `AVOL` into `BVOL` is harmless meanwhile.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2833,3 +2874,6 @@ Still open from our last note: core 0 into core 1 through `AVOL` or `BVOL`.
   asked: AVOL or BVOL for core 0 into core 1.
 - 2026-12-03: this project: e0a8dc0 adopted (VU1 ranges compiled, full VU1 state in save states);
   a GPU renderer crash at the event battle's intro in windowed runs, one of which froze the PC.
+- 2026-12-03: launcher side: GPU crash at the event battle intro found (DATE emulated with a
+  frame buffer copy per draw) and fixed through the stencil (UPP 65aea64); spears colour
+  difference noted; AVOL / BVOL answered (BVOL, as PCSX2).
