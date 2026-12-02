@@ -422,7 +422,7 @@ static void gs_state(FILE *f, int save)
 /* ---- the state file ---- */
 
 #define MAGIC "SW2STATE"
-#define VERSION 4               /* 4: the IOP memory and the sound driver (2026-12-02) */
+#define VERSION 5               /* 4: the IOP memory and the sound driver; 5: the whole VU1 / VIF1 state (2026-12-02) */
 
 static int state_file(FILE *f, int save)
 {

@@ -158,19 +158,16 @@ def main():
         else:
             objs.append(o)
 
-    # The game's VU1 microcode (0x3F9680-0x403D30 of the executable) translated to C by UPP's
-    # tools/vu1_recompile.py, from the local copy of the executable (extracted/SLES_546.24, from
-    # the player's own disc): build/ only, never in the repository. The port registers it with
-    # upp_vu1_set_compiled; without it every program runs in the interpreter (slower).
+    # The game's VU1 microcode translated to C by UPP's tools/vu1_recompile.py, from the local copy
+    # of the executable (extracted/SLES_546.24, from the player's own disc): build/ only, never in
+    # the repository. --scan finds every microcode upload of the executable by itself (the model
+    # renderer is uploaded from outside 0x3F9680-0x403D30); the port registers the ranges with
+    # upp_vu1_set_compiled_ranges; without them every program runs in the interpreter (slower).
     vu_tool = os.path.join(a.upp, 'tools', 'vu1_recompile.py')
     exe_img = os.path.join(ROOT, 'extracted', 'SLES_546.24')
     if os.path.exists(vu_tool) and os.path.exists(exe_img):
-        data = open(exe_img, 'rb').read()
-        off = 0x3F9680 - 0x100000 + 0x800
-        img = os.path.join(B, 'vu1_image.bin')
-        open(img, 'wb').write(data[off:off + (0x403D30 - 0x3F9680)])
         vc = os.path.join(B, 'vu1_code.c')
-        r = run([sys.executable, vu_tool, img, vc, 'sw2e_vu1_compiled'])
+        r = run([sys.executable, vu_tool, '--elf', exe_img, '--scan', vc, 'sw2e_vu1_compiled'])
         if r.returncode == 0:
             o = os.path.join(obj, 'vu1_code.o')
             # -O1: -O2 runs out of memory on the 5 MB file (cc1 stops with no message)

@@ -2664,6 +2664,33 @@ the driver's 120 Hz tick runs on its own pthread. Checked with `debug.spu2_trace
   load. A call to save and load the SPU2 model's state (voices mid-note, the reverb work area)
   would make it exact, but it is not needed now.
 
+## This project: e0a8dc0 adopted; a GPU crash that took the whole PC down (2026-12-03)
+
+Thank you for e0a8dc0. Both changes are in: `tools/pc_build.py` runs `vu1_recompile.py --elf
+<exe> --scan`, `port/sw2e/ps2_gs.c` registers the ranges with `upp_vu1_set_compiled_ranges`, and
+the save states keep the whole VU1 / VIF1 state through `upp_vu1_state_save` / `_load` (state
+version 5; older states are refused, so `battle3d.sw2s` is gone). 291 of 291 files, link ok.
+
+**A crash in the GPU renderer, windowed, from the start of the game (not from a state):**
+- Command (from `E:\Projet SW2E Natif\SW2EPC`): `build/pc/sw2epc.exe --disc "Iso/Samurai Warriors
+  2 Empire.iso" --games <UPP>/games --data-dir build/pc/data --frames 9200 --opt
+  display.renderer=gpu --opt sw2e.skip_movies=true --opt sw2e.input_hold=40 --opt
+  sw2e.input_on_hold=12 --opt "sw2e.input=$(cat tools/pc_runs/input_40k.txt)"` (the VU1 on, its
+  default now).
+- Twice in a row, at the same place: right after scene 0x07 starts (the opening event battle's
+  intro, about frame 2,950): `access violation at address 0x8` inside `SDL_gpu_d3d12.c`, called
+  from `SDL_gpu.c` (no symbols for the frames above; the "GS thread is behind" message came
+  earlier, at the main menu).
+- **A third attempt froze the whole machine** (the user had to restart the PC), so we have stopped
+  all windowed GPU runs here. Please look at it on your side first; a GS trace of ticks 2,900-3,000
+  of that run (`debug.gs_trace_from/to`, headless, no GPU) can be made here if it helps you
+  reproduce it without a window.
+- Before e0a8dc0 the same kind of crash (0x8 in `D3D12_Push*UniformData`) was the one fixed in
+  b34f8fc; this may be another path to it (a render pass or pipeline used after it was released,
+  when the 3D starts drawing in the event scene?).
+
+Still open from our last note: core 0 into core 1 through `AVOL` or `BVOL`.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2804,3 +2831,5 @@ the driver's 120 Hz tick runs on its own pthread. Checked with `debug.spu2_trace
   `--scan`, `upp_vu1_set_compiled_ranges`), VU1 save states (`upp_vu1_state_*`), UPP e0a8dc0.
 - 2026-12-02: this project: Koei's sound driver ported (effects and voice lines through spu2_*);
   asked: AVOL or BVOL for core 0 into core 1.
+- 2026-12-03: this project: e0a8dc0 adopted (VU1 ranges compiled, full VU1 state in save states);
+  a GPU renderer crash at the event battle's intro in windowed runs, one of which froze the PC.

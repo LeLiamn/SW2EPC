@@ -56,8 +56,9 @@ build/pc/sw2epc.exe --disc "Iso/Samurai Warriors 2 Empire.iso" --games /e/UPP/Un
 
 States survive rebuilds of the port (game functions are kept as their PS2 addresses), so a fix can
 be checked from the same state. They hold the game's memory (game data): keep them in `build/`
-(ignored by git), never in the repository. The VU1's data and micro memory are kept, not yet its
-registers (asked from UPP); not kept: sound effects, movies; the music starts again from its beginning.
+(ignored by git), never in the repository. The whole VU1 / VIF1 state is kept (UPP's
+`upp_vu1_state_save`), and the sound driver with the IOP memory; not kept: movies, notes playing
+at the moment of the save; the music starts again from its beginning.
 
 ## Controls (UPP defaults)
 

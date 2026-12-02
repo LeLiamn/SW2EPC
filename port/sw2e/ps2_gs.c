@@ -627,8 +627,9 @@ static void vu1_log(void *user, const char *line)
  * executable; absent from a build without it: then everything runs in the interpreter). */
 extern int sw2e_vu1_compiled(upp_vu1_state *s, uint32_t index, int32_t delta, uint32_t *resume_pc)
     __attribute__((weak));
-#define VU1_IMAGE 0x003F9680u
-#define VU1_PAIRS ((0x00403D30u - VU1_IMAGE) / 8)
+/* the executable's microcode uploads it was made from (vu1_recompile.py --elf --scan) */
+extern const uint32_t sw2e_vu1_compiled_ranges[][2] __attribute__((weak));
+extern const int sw2e_vu1_compiled_range_count __attribute__((weak));
 
 /* The VIF1 and VU1 of upp_vu, made at the first chain; 0 when the option turns them off. */
 static upp_vu1 *vu1(void)
@@ -649,7 +650,8 @@ static upp_vu1 *vu1(void)
         if (P->option_bool("sw2e.vu1", 1)) {
             v = upp_vu1_create(&sink);
             if (v && sw2e_vu1_compiled && P->option_bool("sw2e.vu1_compiled", 1))
-                upp_vu1_set_compiled(v, sw2e_ram + VU1_IMAGE, VU1_PAIRS, sw2e_vu1_compiled);
+                upp_vu1_set_compiled_ranges(v, sw2e_ram, 0, PS2_RAM_SIZE, sw2e_vu1_compiled_ranges,
+                                            sw2e_vu1_compiled_range_count, sw2e_vu1_compiled);
             P->log(2, "VU1: %s", !v ? "upp_vu refused"
                    : sw2e_vu1_compiled ? "the VIF1 chains run on upp_vu, the game's microcode compiled to C"
                    : "the VIF1 chains run on upp_vu's interpreter");
@@ -896,23 +898,30 @@ void sw2e_st_raw(FILE *f, int save, void *p, size_t n);
 void sw2e_gs_state(FILE *f, int save)
 {
     upp_vu1 *v = vu1();
-    int has = v != 0;
-    static unsigned char skip[0x8000];
+    uint32_t n = 0;
+    void *b;
 
-    sw2e_st_raw(f, save, &has, sizeof(has));
+    /* the whole VU1 / VIF1 state as one block of upp_vu1_state_save (memory, registers, flags,
+     * a cut VIF command, where MSCNT goes on); n = 0 when the VU1 is off */
     if (save) {
-        if (v) {
-            sw2e_st_raw(f, 1, upp_vu1_data(v), 0x4000);
-            sw2e_st_raw(f, 1, upp_vu1_code(v), 0x4000);
-        }
+        n = v ? (uint32_t)upp_vu1_state_size(v) : 0;
+        b = n ? malloc(n) : 0;
+        if (n && (!b || upp_vu1_state_save(v, b, n) != n))
+            n = 0;
+        sw2e_st_raw(f, 1, &n, sizeof(n));
+        if (n)
+            sw2e_st_raw(f, 1, b, n);
+        free(b);
         return;
     }
-    if (!has)
+    sw2e_st_raw(f, 0, &n, sizeof(n));
+    if (!n)
         return;
-    if (v) {
-        sw2e_st_raw(f, 0, upp_vu1_data(v), 0x4000);
-        sw2e_st_raw(f, 0, upp_vu1_code(v), 0x4000);
-    } else {
-        sw2e_st_raw(f, 0, skip, sizeof(skip));   /* saved with sw2e.vu1, loaded without */
-    }
+    b = malloc(n);
+    if (!b)
+        return;
+    sw2e_st_raw(f, 0, b, n);
+    if (v && !upp_vu1_state_load(v, b, n))
+        P->log(1, "load state: the VU1 block was not taken (another upp_vu layout?)");
+    free(b);                                 /* (saved with sw2e.vu1, loaded without: skipped) */
 }

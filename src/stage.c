@@ -1523,6 +1523,16 @@ void func_00196EA0(void)
 /* 0x00197010, 0x40 bytes, matching. Puts `p` in the first free slot of the four drawn parts. */
 void func_00197010(u8 *p)
 {
+#ifdef SW2E_PC
+    int k;
+
+    for (k = 0; k < 4; k++) {               /* (the slots are PS2 addresses on the PC) */
+        if (g_005D3020[k] == 0) {
+            g_005D3020[k] = p;
+            break;
+        }
+    }
+#else
     u8 **q = g_005D3020;
     int k;
 
@@ -1532,6 +1542,7 @@ void func_00197010(u8 *p)
             break;
         }
     }
+#endif
 }
 
 /* 0x00197050, 0x30 bytes, matching. Drawn part `k`'s +0x40 (0 for none). */
@@ -1547,6 +1558,16 @@ u8 *func_00197050(int k)
 /* 0x00197080, 0x40 bytes, matching. Puts `p` in the first free slot of the 32 animated parts. */
 void func_00197080(u8 *p)
 {
+#ifdef SW2E_PC
+    int k;
+
+    for (k = 0; k < 0x20; k++) {            /* (the slots are PS2 addresses on the PC) */
+        if (g_005D3030[k] == 0) {
+            g_005D3030[k] = p;
+            break;
+        }
+    }
+#else
     u8 **q = g_005D3030;
     int k;
 
@@ -1556,17 +1577,25 @@ void func_00197080(u8 *p)
             break;
         }
     }
+#endif
 }
 
 /* 0x001970C0, 0x6C bytes. Animates the animated parts (those of state 0 in +0x69) up to the
  * first empty slot. */
 void func_001970C0(void)
 {
+#ifndef SW2E_PC
     u8 **q = g_005D3030;
+#endif
     int k;
 
+#ifdef SW2E_PC
+    for (k = 0; k < 0x20; k++) {            /* (the slots are PS2 addresses on the PC) */
+        u8 *p = g_005D3030[k];
+#else
     for (k = 0; k < 0x20; k++, q++) {
         u8 *p = *q;
+#endif
 
         if (p == 0)
             return;
