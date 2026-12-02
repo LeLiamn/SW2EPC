@@ -1094,27 +1094,27 @@ void func_002474A0(void)
 }
 
 /* Draws the second list's objects of `owner` whose id is (`with_id`) or is not zero: value `v`
- * at +0x1C, then the class draw function (+0xC). */
-static void draw_owned(int v, int owner, int with_id)
+ * (a float, passed in f12) at +0x1C, then the class draw function (+0xC). */
+static void draw_owned(float v, int owner, int with_id)
 {
     u32 o;
 
     for (o = W(g_0045D4E4 + 0x18); o != 0; o = W(o + 8)) {
         if ((int)W(o + 0x14) == owner && ((W(o + 0x18) != 0) == with_id) && W(W(o + 0xC) + 0xC) != 0) {
-            W(o + 0x1C) = v;
+            *(float *)PS2_PTR(o + 0x1C) = v;
             ((void (*)(u8 *))PS2_FUNC(W(W(o + 0xC) + 0xC)))((u8 *)PS2_PTR(o));
         }
     }
 }
 
 /* 0x00247850, 0x90 bytes. Draws `owner`'s objects of id 0 with value `v`. */
-void func_00247850(int v, int owner)
+void func_00247850(float v, int owner)
 {
     draw_owned(v, owner, 0);
 }
 
 /* 0x002478E0, 0x90 bytes. Draws `owner`'s objects of a non-zero id with value `v`. */
-void func_002478E0(int v, int owner)
+void func_002478E0(float v, int owner)
 {
     draw_owned(v, owner, 1);
 }

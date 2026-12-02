@@ -526,10 +526,10 @@ void func_0027F250(int k, int v)
         OBJ_FN(t, event)(k, o + 2, v);
 }
 
-/* 0x0027F2B0, 0x8 bytes. */
-u32 func_0027F2B0(void)
+/* 0x0027F2B0, 0x8 bytes. The current map object's time step (g_0045D550 holds float bits). */
+float func_0027F2B0(void)
 {
-    return g_0045D550;
+    return *(float *)&g_0045D550;
 }
 
 /* 0x0027F2C0, 0x16C bytes. Sets the objects for the battle start (or loads them when resuming). */

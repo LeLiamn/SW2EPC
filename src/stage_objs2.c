@@ -56,7 +56,7 @@ int func_002B8790(u8 *t)
 float func_002BA6E0(u8 *o)
 {
     if ((*(u32 *)(o + 0x12C) & 1) == 0) {
-        float f = (*(float (**)(u8 *))(PS2_LOADP(u8 *, (o + 0x11C)) + 4))(o);
+        float f = ((float (*)(u8 *))PS2_FUNC(*(u32 *)(PS2_LOADP(u8 *, (o + 0x11C)) + 4)))(o);
 
         *(float *)(o + 0x128) = f < 1.0f ? 1.0f : f;
         *(u32 *)(o + 0x12C) |= 1;
@@ -68,7 +68,7 @@ float func_002BA6E0(u8 *o)
 u8 *func_002BA740(u8 *o)
 {
     if ((*(u32 *)(o + 0x12C) & 2) == 0) {
-        (*(void (**)(u8 *, u8 *))(PS2_LOADP(u8 *, (o + 0x11C)) + 8))(o, o + 0x80);
+        ((void (*)(u8 *, u8 *))PS2_FUNC(*(u32 *)(PS2_LOADP(u8 *, (o + 0x11C)) + 8)))(o, o + 0x80);
         *(u32 *)(o + 0x12C) |= 2;
     }
     return o + 0x80;

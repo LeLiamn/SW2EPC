@@ -128,7 +128,7 @@ void func_001DA490(u32 *param_1)
     long long lVar5;
     u8 * puVar1;
     u8 * puVar2;
-    int uStack_4;
+    unsigned short uStack_4;
     u32 uStack_8;
     u32 uVar4;
 

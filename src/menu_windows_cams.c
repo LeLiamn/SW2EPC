@@ -186,7 +186,7 @@ void func_0029C460(void *a, void *b, u8 sel, int player, u8 *list)
     }
     WIN_STEP(0x00772C18);
     /* (the header declares the 5th argument u8 *: it is the window's y, an int) */
-    func_002D07E0(PS2_ADDR(a), PS2_ADDR(b), 0, pos[0], (u8 *)PS2_PTR(pos[1]), 0, list[sel], 1,
+    func_002D07E0(PS2_ADDR(a), PS2_ADDR(b), 0, pos[0], pos[1], 0, list[sel], 1,
                   (u32 *)func_0019FBC0(list[sel]), list[player + 5] == list[sel]);
 }
 

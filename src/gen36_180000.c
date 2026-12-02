@@ -1257,10 +1257,8 @@ void func_002944D0(void)
     int zb_18[4];
     int zb_10[4];
     int zb_8[4];
-    u8 auStack_30[4];
-    u8 auStack_40[4];
-    float fStack_2c;
-    float fStack_3c;
+    float auStack_30[4];   /* one vector: Ghidra split +4 off as fStack_2c */
+    float auStack_40[4];
     float fVar13;
     int iVar1;
     long long lVar5;
@@ -1287,7 +1285,7 @@ void func_002944D0(void)
       func_001911A0((float *)(auStack_30),((void *)((u8 *)zb_10 + 0)));
       fVar13 = (float)func_00293750(uVar10);
       puVar12 = (g_00411880 + 0x0);
-      fStack_2c = fStack_2c + fVar13;
+      auStack_30[1] = auStack_30[1] + fVar13;
       func_0034EDB0((unsigned char *)PS2_PTR(uVar4));
       uVar6 = func_0034EDB0((unsigned char *)PS2_PTR(uVar4));
       if ((uVar6 < 2) && (lVar5 = func_0034EE80((unsigned char *)PS2_PTR(uVar4)), lVar5 == 0)) {
@@ -1308,7 +1306,7 @@ void func_002944D0(void)
             uVar8 = func_0034ED40((unsigned char *)PS2_PTR(uVar7));
             fVar13 = (float)func_00293750(uVar8);
             puVar11 = (g_00411880 + 0x0);
-            fStack_3c = fStack_3c + fVar13;
+            auStack_40[1] = auStack_40[1] + fVar13;
             func_0034EDB0((unsigned char *)PS2_PTR(uVar7));
             uVar6 = func_0034EDB0((unsigned char *)PS2_PTR(uVar7));
             if ((uVar6 < 2) && (lVar5 = func_0034EE80((unsigned char *)PS2_PTR(uVar7)), lVar5 == 0)) {

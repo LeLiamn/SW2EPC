@@ -441,7 +441,7 @@ void func_002AC7F0(u32 f, u32 f2, u32 f3, void *list, u8 count, u8 sel)
     if (l[sel * 12 + 4] < 0x10) {
         u8 id = l[sel * 12 + 4];
 
-        func_002D07E0(f3, f2, 0, r[0], (unsigned char *)PS2_PTR(r[1]), 0, id, 0,
+        func_002D07E0(f3, f2, 0, r[0], r[1], 0, id, 0,
                       (unsigned int *)func_0029FD90(id), 0);
     } else {
         func_002AAD40((unsigned char *)PS2_PTR(f), r[0], r[1], 0xC4, 0xBC, 0);
@@ -473,7 +473,7 @@ void func_002ACC30(u32 f, u32 f2, u32 f3, u8 sel, void *list, int unused)
         func_002AAE10(f3, r[0], r[1], r[2], r[3], l[i], i == sel, 0);
     }
     shop_slide(0x007803D8, r);
-    func_002D07E0(f2, f3, 0, r[0], (unsigned char *)PS2_PTR(r[1]), 0, *pick, 1,
+    func_002D07E0(f2, f3, 0, r[0], r[1], 0, *pick, 1,
                   (unsigned int *)weapon, 0);
 }
 
@@ -493,7 +493,7 @@ void func_002ACEC0(u32 f, u32 f2, u32 f3, u8 sel, void *list, int cur)
                       i == sel, 1);
     }
     shop_slide(0x007803D8, r);
-    func_002D07E0(f2, f3, 0, r[0], (unsigned char *)PS2_PTR(r[1]), 0, *pick, 1,
+    func_002D07E0(f2, f3, 0, r[0], r[1], 0, *pick, 1,
                   (unsigned int *)weapon, 0);
 }
 

@@ -323,7 +323,7 @@ static void rc_make_newest(u8 *map, u8 *e, u8 i)
  * found, makes the entry the newest, sets *result to its answer and returns 1; else 0. */
 int func_0018D180(u8 *map, u32 *key, int *result)
 {
-    u32 h = func_0018D010((unsigned int **)key);
+    u32 h = func_0018D010(key);
     u8 i = *(u8 *)PS2_PTR(*(u32 *)(map + 0x104) + h % 0x57);
     u8 n = 0;
     u8 *e;
@@ -338,7 +338,7 @@ int func_0018D180(u8 *map, u32 *key, int *result)
             k[0] = PS2_ADDR(e + 0x10);
             k[1] = PS2_ADDR(e + 0x18);
             k[2] = (e[0xE] >> 1) & 1;
-            if (func_0018D0A0((unsigned int **)key, (unsigned int **)k) != 0) {
+            if (func_0018D0A0(key, k) != 0) {
                 if (e[0xD] != 0xFF)
                     rc_make_newest(map, e, i);
                 *result = (e[0xE] >> 2) & 1;
@@ -366,7 +366,7 @@ void func_0018D2E0(u8 *map, u32 *key, int result)
             *(u32 *)RC_ENTRY(map, e[0xC]) = *(u32 *)e;
         *(u8 *)PS2_PTR(*(u32 *)e) = e[0xC];
     }
-    h = func_0018D010((unsigned int **)key);
+    h = func_0018D010(key);
     *(unsigned long long *)(e + 0x10) = *(unsigned long long *)PS2_PTR(key[0]);
     *(unsigned long long *)(e + 0x18) = *(unsigned long long *)PS2_PTR(key[1]);
     e[0xE] = (e[0xE] & ~2) | ((key[2] & 1) != 0) << 1;

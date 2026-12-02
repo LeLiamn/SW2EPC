@@ -1439,7 +1439,7 @@ int func_0020CC60(int param_1, int param_2, u8 *param_3, u8 *param_4)
 
   else {
 
-    uVar4 = func_001FF100(uVar1, PS2_ADDR((unsigned char *)PS2_PTR(param_2)));
+    uVar4 = func_001FF100(uVar1, 1);
 
     cVar2 = func_001FF260((short unsigned int *)(param_4),uVar4);
 

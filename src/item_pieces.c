@@ -50,14 +50,6 @@ void func_002DC770(u8 *o, float *m);
 static float vf_max(float a, float b) { return a > b ? a : b; }
 static float vf_min(float a, float b) { return a < b ? a : b; }
 
-static u32 float_bits(float f)
-{
-    union { float f; u32 u; } v;
-
-    v.f = f;
-    return v.u;
-}
-
 /* Copies `n` floats from PS2 memory `a` (the scratchpad's identity matrix 0x70000000 or zero
  * vector 0x700000C0). */
 static void spad_copy(float *d, u32 a, int n)
@@ -742,7 +734,7 @@ void func_002DCAF0(float f, u8 *obj)
             k++;
         }
     }
-    func_002478E0((int)float_bits(f), PS2_ADDR(obj));
+    func_002478E0(f, PS2_ADDR(obj));
 }
 
 /* 0x002DCCA0, 0x9C bytes. Class draw of a swinging part: its matrix (func_002DC770) through

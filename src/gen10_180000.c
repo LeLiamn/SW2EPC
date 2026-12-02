@@ -4345,7 +4345,7 @@ void func_003F0EC0(int param_1, int param_2, u8 *param_3)
     }
     if (*(int *)(iVar2 + 0x144) < iVar1) {
         func_003DC180(0xE, iVar4, auStack_20);
-        func_002D07E0(param_1, param_2, 0, auStack_20[0], (unsigned char *)PS2_PTR(0x4E), 1, 0, 0, (unsigned int *)(iVar2 + *(int *)(iVar2 + 0x144) * 0x24), 0);
+        func_002D07E0(param_1, param_2, 0, auStack_20[0], 0x4E, 1, 0, 0, (unsigned int *)(iVar2 + *(int *)(iVar2 + 0x144) * 0x24), 0);
     }
 }
 

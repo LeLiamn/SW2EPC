@@ -157,8 +157,9 @@ void func_002C1C90(const u8 *src)
     func_00118AC0((unsigned int *)(g_00795FC0), (u8 *)src, 0x40);
 }
 
-/* 0x002C1E80, 0x70 bytes. The area around the object's box (5000 units wider). */
-void func_002C1E80(void)
+/* 0x002C1E80, 0x70 bytes. Whether the area around the object's box (5000 units wider) is in view
+ * (func_002BBF60's answer). */
+int func_002C1E80(void)
 {
     float a[2], b[2];
 
@@ -166,7 +167,7 @@ void func_002C1E80(void)
     b[0] = g_00795FF8 + 5000.0f;
     b[1] = g_00795FFC + 5000.0f;
     a[1] = g_00795FF4 - 5000.0f;
-    func_002BBF60(a, b);
+    return func_002BBF60(a, b);
 }
 
 /* 0x002C2080, 0x74 bytes. */

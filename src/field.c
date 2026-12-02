@@ -309,23 +309,25 @@ u8 *func_0018CE00(u8 *p)
 
 /* 0x0018D010, 0x88 bytes. A key's hash: the sum of the first two words, minus (one less than)
  * the second's, xored with 0x1895F7C2 for flag 1. */
-u32 func_0018D010(u32 **k)
+u32 func_0018D010(u32 *k)
 {
-    u32 h = k[0][1] + k[0][0] + ~k[1][1] + ~k[1][0];
+    u32 *from = (u32 *)PS2_PTR(k[0]);
+    u32 *to = (u32 *)PS2_PTR(k[1]);
+    u32 h = from[1] + from[0] + ~to[1] + ~to[0];
 
-    if ((u32)PS2_ADDR(k[2]) & 1)
+    if (k[2] & 1)
         h = h ^ 0x1895F7C2;
     return h;
 }
 
 /* 0x0018D0A0, 0x60 bytes, matching. Whether two keys are the same. */
-int func_0018D0A0(u32 **a, u32 **b)
+int func_0018D0A0(u32 *a, u32 *b)
 {
-    if (*(unsigned long long *)a[0] != *(unsigned long long *)b[0])
+    if (*(unsigned long long *)PS2_PTR(a[0]) != *(unsigned long long *)PS2_PTR(b[0]))
         return 0;
-    if (*(unsigned long long *)a[1] != *(unsigned long long *)b[1])
+    if (*(unsigned long long *)PS2_PTR(a[1]) != *(unsigned long long *)PS2_PTR(b[1]))
         return 0;
-    return (((u32)PS2_ADDR(a[2]) ^ (u32)PS2_ADDR(b[2])) & 1) == 0;
+    return ((a[2] ^ b[2]) & 1) == 0;
 }
 
 /* 0x0018D100, 0x40 bytes, matching. Allocates the map's two work tables (+0x100, +0x104). */

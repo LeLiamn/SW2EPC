@@ -62,8 +62,8 @@ unsigned char *func_0011B050(int channel);       /* sceDmaGetChan */
 void func_0011B380(unsigned char *chan, void *packet);   /* sceDmaSend */
 int func_001265F0(int a, int b);                 /* sceGsSyncPath */
 void func_00142EA8(float *m);                    /* sceVu0UnitMatrix */
-void func_00142FF0(float *m, float angle);       /* a rotation matrix (X?) */
-void func_00143098(float *m, float angle);       /* a rotation matrix (Y?) */
+void func_00142FF0(float *m0, float *m1, float rx);     /* sceVu0RotMatrixX: m0 = m1 turned about X */
+void func_00143098(float *m0, float *m1, float ry);     /* sceVu0RotMatrixY: m0 = m1 turned about Y */
 void func_0011EB80(void *to, const void *from, u32 size);  /* memcpy */
 
 int func_00117F90(int a, int b);
@@ -124,7 +124,7 @@ void func_00117FA0(void)
 }
 
 /* 0x001181E0, 0x114 bytes. Sets VU0 up: its packet sent, the constants loaded, then in the
- * scratchpad a unit matrix (0x00), two rotations by pi (0x40, 0x80) and constant vectors
+ * scratchpad a unit matrix (0x00), that matrix turned by pi about X (0x40) and Y (0x80) and constant vectors
  * (0xC0-0x14C). */
 void func_001181E0(void)
 {
@@ -132,8 +132,8 @@ void func_001181E0(void)
     func_001265F0(0, 0);
     func_00117FA0();
     func_00142EA8((float *)PS2_PTR(0x70000000));
-    func_00142FF0((float *)PS2_PTR(0x70000040), 3.14159274f);
-    func_00143098((float *)PS2_PTR(0x70000080), 3.14159274f);
+    func_00142FF0((float *)PS2_PTR(0x70000040), (float *)PS2_PTR(0x70000000), 3.14159274f);
+    func_00143098((float *)PS2_PTR(0x70000080), (float *)PS2_PTR(0x70000000), 3.14159274f);
     SCRATCH_F(0xC0) = 0.0f;
     SCRATCH_F(0xC4) = 0.0f;
     SCRATCH_F(0xC8) = 0.0f;

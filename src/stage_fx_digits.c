@@ -36,7 +36,6 @@ float sqrtf(float x);
 #define G_0045D5BC (*(u32 *)PS2_PTR(0x0045D5BC))      /* (small data) number of launched effects */
 #define G_0045D5C0 (*(int *)PS2_PTR(0x0045D5C0))      /* (small data) next block of 0x7957A0 */
 #define G_0045D590 (*(u32 *)PS2_PTR(0x0045D590))      /* (small data) used particle list */
-#define G_0045D594 (*(u32 *)PS2_PTR(0x0045D594))      /* (small data) free particle list */
 #define G_0045D598 (*(float *)PS2_PTR(0x0045D598))    /* (small data) time of the next particle */
 #define G_0045D5A0 (*(u32 *)PS2_PTR(0x0045D5A0))      /* (small data) the particle source object */
 #define G_0045CF50 (*(u32 *)PS2_PTR(0x0045CF50))      /* (small data) the digit font record */
@@ -48,13 +47,10 @@ float sqrtf(float x);
  * area (x0, z0, x1, z1) of the second. */
 #define SC ((u8 *)PS2_PTR(0x00795FC0))
 
-/* The frame's time step: func_0027F2B0 returns the bits of the float g_0045D550. */
+/* The frame's time step. */
 static float frame_step(void)
 {
-    union { u32 u; float f; } v;
-
-    v.u = func_0027F2B0();
-    return v.f;
+    return func_0027F2B0();
 }
 
 /* VU0 matrix x vector: rows m[0..3] weighted by v's x, y, z, w. */
@@ -143,19 +139,6 @@ void func_002C1DC0(void)
     }
 }
 
-/* Same as func_002C1E80 (stage_script.c), which returns func_002BBF60's answer although it is
- * declared void there: whether the set-up's area, 5000 units wider, is in view? */
-static int near_area(void)
-{
-    float a[2], b[2];
-
-    a[0] = F32(SC, 0x30) - 5000.0f;
-    b[0] = F32(SC, 0x38) + 5000.0f;
-    b[1] = F32(SC, 0x3C) + 5000.0f;
-    a[1] = F32(SC, 0x34) - 5000.0f;
-    return func_002BBF60(a, b);
-}
-
 /* 0x002C1EF0, 0x188 bytes. Kind step (table 0x0043FE40 +0x18) of action `a` (+0 object, +4 time,
  * +0xA random byte): each time an interval (from +8 to +0xC by the random byte / 255) passes and
  * the area is near, launches with chance +4 from the object (func_002C1CC0) or else into the area
@@ -168,7 +151,7 @@ int func_002C1EF0(u8 *a)
 
     for (;;) {
         if (prev <= 0.0f && 0.0f < now) {
-            if (near_area() != 0) {
+            if (func_002C1E80() != 0) {
                 if (func_002B9DC0(0.0f, 1.0f) < F32(SC, 4))
                     func_002C1CC0((u8 *)PS2_PTR(W32(a, 0)));
                 else
@@ -411,18 +394,15 @@ int func_002C46B0(u8 *a)
     }
 
     if (G_0045D5A0 != 0 && !(F32(a, 4) < G_0045D598)) {
-        u32 taken = G_0045D594;      /* func_002C4500 moves the free head to the used list */
-        u8 *n;
+        u8 *n = func_002C4500();     /* the free head, moved to the used list */
 
-        func_002C4500();
-        if (taken != 0) {
+        if (n != 0) {
             const float *lo = (const float *)PS2_PTR(0x00795470);
             const float *hi = (const float *)PS2_PTR(0x00795480);
             float d[4], p[4];
             u8 *fx;
             int k;
 
-            n = (u8 *)PS2_PTR(taken);
             copy4((float *)(n + 0x10), (const float *)((u8 *)PS2_PTR(G_0045D5A0) + 0x30));
             for (k = 0; k < 4; k++)
                 d[k] = hi[k] - lo[k];

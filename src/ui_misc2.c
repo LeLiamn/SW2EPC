@@ -76,9 +76,10 @@ u8 *func_002C44F0(void)
     return g_007954C0;
 }
 
-/* 0x002C4500, 0x28 bytes. Takes a node from the free list. Nodes are 0x40 bytes: +0 the next
- * node, +4 the model (PS2 addresses). */
-void func_002C4500(void)
+/* 0x002C4500, 0x28 bytes. Takes a node from the free list and puts it at the head of the used
+ * list; returns it (0 when none). Nodes are 0x40 bytes: +0 the next node, +4 the model (PS2
+ * addresses). */
+u8 *func_002C4500(void)
 {
     ps2ptr *n = g_0045D594;
 
@@ -87,6 +88,7 @@ void func_002C4500(void)
         n[0] = g_0045D590_a;
         g_0045D590_SET(n);
     }
+    return (u8 *)n;
 }
 
 /* 0x002C4530, 0x40 bytes, matching. Gives back the first node of list `l` (dropping its model). */

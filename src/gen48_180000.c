@@ -4208,7 +4208,7 @@ LAB_002ef44c:
 
     } while (iVar5 < 5);
 
-    func_002D07E0(param_3,param_1,0,(*(short *)((u8 *)zb_10 + 0)),(u8 *)PS2_PTR((*(u16 *)((u8 *)zb_10 + 2))),3,uVar11,0, (void *)((u8 *)zb_40), 0);
+    func_002D07E0(param_3,param_1,0,(*(short *)((u8 *)zb_10 + 0)),(*(u16 *)((u8 *)zb_10 + 2)),3,uVar11,0, (void *)((u8 *)zb_40), 0);
 
   }
 

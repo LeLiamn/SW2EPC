@@ -181,13 +181,10 @@ u32 *func_00229A40(u32 *p)
 #define G_0045D5E8 (*(u32 *)PS2_PTR(0x0045D5E8))     /* (small data) free list of spawner slots */
 #define SEED (*(u32 *)PS2_PTR(0x7000015C))           /* (scratchpad) the random seed */
 
-/* The frame's time step: func_0027F2B0 returns the bits of the float g_0045D550. */
+/* The frame's time step. */
 static float frame_step(void)
 {
-    union { u32 u; float f; } v;
-
-    v.u = func_0027F2B0();
-    return v.f;
+    return func_0027F2B0();
 }
 
 /* 0x002BCC00, 0x3A0 bytes. Steps the spawner state of stage object record `a` (PS2 address:

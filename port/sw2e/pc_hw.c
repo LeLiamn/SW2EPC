@@ -121,24 +121,42 @@ void func_00142EA8(float *m)
         m[i] = i % 5 == 0 ? 1.0f : 0.0f;
 }
 
-/* 0x00142FF0 / 0x00143098: the rotation matrix of `angle` about X / Y, as the decompiled callers
- * use them (to check against the VU0 code) */
-void func_00142FF0(float *m, float angle)
+/* m0 = m1 x r (row vectors), r a rotation set up by the caller; m0 may be m1 */
+static void rot_apply(float *m0, const float *m1, const float *r)
 {
-    float c = cosf(angle), s = sinf(angle);
+    float t[16];
+    int i, k;
 
-    func_00142EA8(m);
-    m[5] = c; m[6] = s;
-    m[9] = -s; m[10] = c;
+    for (i = 0; i < 4; i++)
+        for (k = 0; k < 4; k++)
+            t[i * 4 + k] = m1[i * 4 + 0] * r[0 * 4 + k] + m1[i * 4 + 1] * r[1 * 4 + k]
+                + m1[i * 4 + 2] * r[2 * 4 + k] + m1[i * 4 + 3] * r[3 * 4 + k];
+    for (i = 0; i < 16; i++)
+        m0[i] = t[i];
 }
 
-void func_00143098(float *m, float angle)
+/* 0x00142FF0: sceVu0RotMatrixX(m0, m1, rx): m0 = m1 turned by rx about X (see libmc_vu0_pad.c) */
+void func_00142FF0(float *m0, float *m1, float angle)
 {
+    float r[16];
     float c = cosf(angle), s = sinf(angle);
 
-    func_00142EA8(m);
-    m[0] = c; m[2] = -s;
-    m[8] = s; m[10] = c;
+    func_00142EA8(r);
+    r[5] = c; r[6] = s;
+    r[9] = -s; r[10] = c;
+    rot_apply(m0, m1, r);
+}
+
+/* 0x00143098: sceVu0RotMatrixY(m0, m1, ry): m0 = m1 turned by ry about Y */
+void func_00143098(float *m0, float *m1, float angle)
+{
+    float r[16];
+    float c = cosf(angle), s = sinf(angle);
+
+    func_00142EA8(r);
+    r[0] = c; r[2] = -s;
+    r[8] = s; r[10] = c;
+    rot_apply(m0, m1, r);
 }
 
 /* 0x001436C8: copies x, y, z */

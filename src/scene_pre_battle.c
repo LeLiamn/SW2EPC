@@ -1013,7 +1013,8 @@ void func_00221F70(int player)
 #define P3_TSCROLL     (g_00749B10[0x3A])
 #define P3_TLIST       (&g_00749B10[0x3C])         /* 20 targets */
 #define P3_TCOUNT      (g_00749B10[0x50])
-#define P3_GROUP       (*(u8 ***)&g_00749B10[0x54])
+#define P3_GROUP       PS2_LOADP(u8 **, &g_00749B10[0x54])   /* the chosen group (PS2 address) */
+#define P3_GROUP_SET(v) PS2_STOREP(u8 **, &g_00749B10[0x54], v)
 #define P3_VIEW        (g_00749B10[0x59])
 #define P3_UNIT(side, i) PS2_LOADP(u8 *, (g_00749530 + 0x340 + (side) * 0x78 + (i) * 4))
 #define P3_UNIT_SET(side, i, v) PS2_STOREP(u8 *, (g_00749530 + 0x340 + (side) * 0x78 + (i) * 4), v)
@@ -1101,7 +1102,7 @@ void func_002226D0(u8 **group)
     u32 n, i, current_index = 0;
     u32 current;
 
-    P3_GROUP = group;
+    P3_GROUP_SET(group);
     n = func_00352FE0(PS2_LOADP(u8 *, group)[0x79], list, 0x14);
     current = PS2_ADDR(func_0033D270(group, PS2_LOADP(u8 *, group)[0x79]));
     if (current == 0)
@@ -1232,10 +1233,10 @@ void func_00222D90(int pad)
             func_002225D0(func_0034EC80(P3_TLIST[P3_TCURSOR]));
     } else if (repeat & 4) {
         SE(0);
-        P3_NEXT_VIEW(*P3_GROUP, 2);
+        P3_NEXT_VIEW(PS2_LOADP(u8 *, P3_GROUP), 2);
     } else if (repeat & 8) {
         SE(0);
-        P3_NEXT_VIEW(*P3_GROUP, 4);
+        P3_NEXT_VIEW(PS2_LOADP(u8 *, P3_GROUP), 4);
     }
 }
 
