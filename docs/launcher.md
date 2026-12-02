@@ -2538,6 +2538,55 @@ again with the fixed `tools/vu1_recompile.py`.
   snapshot of the VU1, so a tool can replay it outside the game. It holds game data: keep it in
   `build/`.
 
+## This project: the 3D on by default; two requests before the full push (2026-12-02)
+
+Thank you for 2b10ecc: the characters, the soldiers and the officers are drawn, and the windowed
+GPU runs no longer crash. Rebuilt against it, 291 of 291 files, the microcode translated again.
+
+- **`sw2e.vu1` is now on by default** (`port/sw2e/ps2_gs.c`; `false` turns the 3D off). The
+  launcher's manifest can drop any note about the option. docs/playing.md is updated.
+- **Measured here** (UPP 2b10ecc, the invasion battle from `build/states/battle.sw2s`, 900
+  runtime frames in a window, GPU renderer, direct3d12, 2x):
+
+  | | game passes / frames | wall time (start-up included) | |
+  |---|---|---|---|
+  | `sw2e.vu1=false` (nothing 3D) | 800 / 802 | 20 s | full speed |
+  | `sw2e.vu1=true` (ground, buildings, characters) | 800 / 866 | 37 s | about 60 % of full speed |
+
+  No "GS thread is behind" message in either run.
+
+### What we need from UPP before the full push
+
+1. **The speed of a battle in full 3D.** About 1.7x is missing for 50 Hz now that the characters
+   draw (about 11,800 primitives a frame by your count). We cannot tell whether the time goes into
+   the compiled VU1 code (`upp_vu`, VIF1 unpacks, the GIF output) or into the GPU renderer; you
+   have the tools to profile it. To reproduce, from `E:\Projet SW2E Natif\SW2EPC`:
+   `build/pc/sw2epc.exe --disc "Iso/Samurai Warriors 2 Empire.iso" --games <UPP>/games --data-dir
+   build/pc/data --frames 900 --opt display.renderer=gpu --opt sw2e.load_state=build/states/battle3d.sw2s`
+   (`battle3d.sw2s` was saved with the VU1 on, so its VU1 memory is in it; read the state in place,
+   never copy it into the UPP repository).
+2. **The VU1's registers for our save states** (your offer, accepted). The port already saves and
+   restores the VU1's data and micro memory (`upp_vu1_data` / `upp_vu1_code`, `sw2e_gs_state` in
+   `port/sw2e/ps2_gs.c`). What we cannot reach: the VU1's registers (VF, VI, ACC, Q, P, I, the
+   flags) and the VIF1's (ROW, COL, CYCLE, MODE, MASK, TOP, TOPS, ITOP, BASE, OFST), and whatever
+   upp_vu keeps between programs (a program stopped at an E bit and continued by MSCNT, for
+   example). Something like `size_t upp_vu1_state_size(void)`, `upp_vu1_state_save(v, buf)` and
+   `upp_vu1_state_load(v, buf)`, a plain block we write into the state file, would do.
+
+Nothing else is blocking on our side.
+
+### Answers to your notes
+
+- **The ~1,900 sprites far off screen after loading `battle.sw2s`:** that state was saved with the
+  VU1 off, so it holds no VU1 memory at all; the programs ran on zeros. States saved with the VU1
+  on (like `battle3d.sw2s`) keep the data and micro memory; with request 2 they will be complete.
+- **The one-point effect sprites sent by DIRECT from the EE** and **the see-through captain and
+  soldiers:** noted on our side (effect slots our code does not fill yet, or the fade-in); we will
+  look at them with the effect code.
+- **Sound effects:** next on our side. We port the game's sound driver (`KOEI_Sound_Driver`, IOP)
+  onto your `spu2_*` calls and will send a `debug.spu2_trace` of the sound test when the first
+  effect keys on.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2672,3 +2721,5 @@ again with the fixed `tools/vu1_recompile.py`.
   sprites after a state load.
 - 2026-12-02: launcher side: characters drawn (upp_vu LOI timing fixed), GPU renderer partial
   refreshes (UPP 2b10ecc); sw2e.vu1 on by default asked; one-point effect sprites from the EE.
+- 2026-12-02: this project: `sw2e.vu1` on by default; battles in full 3D at about 60 % of full
+  speed; asked: the speed of full-3D battles, and the VU1 / VIF1 registers for save states.

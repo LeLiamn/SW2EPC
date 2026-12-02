@@ -29,10 +29,11 @@ matches it replaces the frame-timed script. The words the rules look at:
 
 ```sh
 sw2epc.exe --disc <image> --games <UPP>/games --data-dir <dir> --headless --frames 40000 \
-  --opt sw2e.skip_movies=true --opt sw2e.input_hold=40 --opt sw2e.input_on_hold=12 \
+  --opt sw2e.vu1=false --opt sw2e.skip_movies=true --opt sw2e.input_hold=40 --opt sw2e.input_on_hold=12 \
   --opt "sw2e.input=$(cat tools/pc_runs/input_40k.txt)" \
   --opt "sw2e.input_on=$(cat tools/pc_runs/rules_end_turn.txt)"
 ```
 
-Add `--opt sw2e.trace_words=0x7B4E4C,0x7A2D60,0x7B5C90 --opt sw2e.trace_loop=2000` to log the
+`sw2e.vu1=false` keeps these long headless runs at full speed (the 3D is on by default since
+2026-12-02). Add `--opt sw2e.trace_words=0x7B4E4C,0x7A2D60,0x7B5C90 --opt sw2e.trace_loop=2000` to log the
 screen, its step and the date every 2,000 frames.

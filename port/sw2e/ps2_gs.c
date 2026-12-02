@@ -8,7 +8,8 @@
  *   - sceGsSyncV waits for the next frame through platform->vsync();
  *   - sceGsSyncPath returns at once (transfers end at once on the PC).
  * The VIF1 chains run on upp_vu's VIF1 and VU1 interpreter (the game's own VU1 microcode); each
- * XGKICK sends its GIF packets to the GS (option sw2e.vu1, default off for now: too slow).
+ * XGKICK sends its GIF packets to the GS (option sw2e.vu1, on by default; battles run below full
+ * speed with it for now).
  * Generic for PS2 games.
  */
 #include <stddef.h>
@@ -645,7 +646,7 @@ static upp_vu1 *vu1(void)
         if ((from >= 0 && *(int *)(sw2e_ram + 0x45D898) != from) || (double)P->frame_count() < after)
             return 0;
         made = 1;
-        if (P->option_bool("sw2e.vu1", 0)) {
+        if (P->option_bool("sw2e.vu1", 1)) {
             v = upp_vu1_create(&sink);
             if (v && sw2e_vu1_compiled && P->option_bool("sw2e.vu1_compiled", 1))
                 upp_vu1_set_compiled(v, sw2e_ram + VU1_IMAGE, VU1_PAIRS, sw2e_vu1_compiled);

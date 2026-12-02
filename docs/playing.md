@@ -56,8 +56,8 @@ build/pc/sw2epc.exe --disc "Iso/Samurai Warriors 2 Empire.iso" --games /e/UPP/Un
 
 States survive rebuilds of the port (game functions are kept as their PS2 addresses), so a fix can
 be checked from the same state. They hold the game's memory (game data): keep them in `build/`
-(ignored by git), never in the repository. Not kept: the VU1's memory (with `sw2e.vu1`), sound
-effects, movies; the music starts again from its beginning.
+(ignored by git), never in the repository. The VU1's data and micro memory are kept, not yet its
+registers (asked from UPP); not kept: sound effects, movies; the music starts again from its beginning.
 
 ## Controls (UPP defaults)
 
@@ -75,17 +75,18 @@ W A S D = left stick.
 | `sw2e.skip_movies` | false | skip the movies (also the launcher's `qol.skip_intro_movies`) |
 | `sw2e.missing` | `skip` | a function not decompiled yet is logged once and skipped (returns 0); `stop` stops there (for testing) |
 | `sw2e.music` | true | plays the music (LINKDATA.ANS) through upp_media's stream player |
-| `sw2e.vu1` | false | runs the VIF1 / VU1 (the 3D) on upp_vu; battles are slow with it for now |
+| `sw2e.vu1` | true | runs the VIF1 / VU1 (the 3D) on upp_vu; battles run at about 60 % of full speed with it for now (`false`: no 3D, full speed) |
 | `sw2e.save_state` | (none) | file for save states (see above) |
 | `sw2e.load_state` | (none) | starts from this save state |
 
-## What works, what does not (2026-12-01)
+## What works, what does not (2026-12-02)
 
 - Works: the opening movies, the title, the main menu, Empire mode set-up, the strategy map and
   its menus, turns (Proceed), the battle phase menu (Invade, the fief, the line-up), the battle
   preparation screen, battles (an invasion battle ran for 19,000 frames, over five minutes, without
-  a crash; the 3D is drawn only with `sw2e.vu1`, slowly); the music.
+  a crash); the 3D of battles (ground, buildings, characters) at about 60 % of full speed; the
+  music.
 - On the PC a picture whose bank is not loaded is not drawn (instead of crashing).
-- Not yet: the 3D (battlefields, characters, the Japan map's 3D parts), sound effects and voices,
+- Not yet: full speed in 3D battles, sound effects and voices,
   saving (the memory card reads as absent: play without saving), many functions that are skipped
   (`sw2e.missing=skip`): what they do is simply missing, and some may make the game crash or hang.
