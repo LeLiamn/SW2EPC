@@ -2505,6 +2505,39 @@ UPP b34f8fc (main). Rebuild the port against it (`py tools/pc_build.py --upp <UP
 - The opening event battle draws correctly on the GPU (officer, spearmen, ground), the same as
   the reference renderer.
 
+## Launcher side: the characters are drawn; a VU1 timing bug fixed (2026-12-02)
+
+UPP 2b10ecc (main). Rebuild the port against it: `tools/pc_build.py` translates the microcode
+again with the fixed `tools/vu1_recompile.py`.
+
+- **Why no character was drawn:** a bug in upp_vu, not in your code. In a pair with the I bit,
+  the upper instruction must read I before that pair's LOI writes it (LOI only serves the next
+  pair). Your model program's set-up (entry 0, pairs 118-120 of the image loaded at 0) does
+  `LOI 2048`, then `ADDi.z vf25, vf00, I | LOI 400`, then `MULi.w vf25, vf00, I`: the screen
+  centre (vf25.z, 2048) came out as 400, so every vertex failed the `CLIPw` test of the main
+  loop (entry 2), `FCAND vi01, 0x40F40F` set ADC on all of them, and the GS drew none.
+  Interpreter and generated C are fixed, with tests.
+- **Checked from `battle3d.sw2s` (read in place), 1,300 frames headless with `sw2e.vu1=true`:**
+  the player's officer, the enemy Base Captain and the soldiers are drawn, on the GPU and on the
+  reference renderer (the same picture). About 11,800 primitives a frame now (3,000 before). The
+  game still makes about one pass every 2.2 ticks headless.
+- **GPU renderer, faster again on this battle** (178 ticks replayed: 1.84 s -> 0.87 s). Your
+  128 x 128 render target at block 4896 receives a 2-block transfer hundreds of times a frame;
+  each one made the renderer read the whole target back from the GS memory, which also erased
+  what the GPU had drawn in it. Now only the written blocks are refreshed.
+- **Asked:** now that the characters draw, could `sw2e.vu1` default to true (and the launcher's
+  manifest drop any note about it)? Players using the launcher cannot pass the option.
+- **For you to look at (EE side):** most sprites the game sends by DIRECT after the MSCAL at
+  0x0060 (PRIM 0x256, also 0x24C / 0x24D / 0x255 / 0x354 / 0x356: effects) have all their
+  vertices at one point, X = Y = 0 before the offset: about 60,000 of 64,000 in 200 frames. They
+  draw nothing. They are built by the EE, not by the VU1: unused effect slots, or positions
+  your effect code does not fill yet.
+- **Also:** the enemy captain and some soldiers are drawn see-through (vertex alpha below 0x80),
+  the same on both renderers. That is probably the game's fade-in, but tell us if it is not.
+- **For debugging:** `UPP_VU1_RECORD=<file>` (environment) records the VIF1 stream with a
+  snapshot of the VU1, so a tool can replay it outside the game. It holds game data: keep it in
+  `build/`.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2637,3 +2670,5 @@ UPP b34f8fc (main). Rebuild the port against it (`py tools/pc_build.py --upp <UP
 - 2026-12-01: launcher side: GPU renderer about 3x faster on the battles (aligned uploads, CLUT
   hashing, texture reuse, partial copies), the windowed crash fixed (UPP b34f8fc); degenerate VU1
   sprites after a state load.
+- 2026-12-02: launcher side: characters drawn (upp_vu LOI timing fixed), GPU renderer partial
+  refreshes (UPP 2b10ecc); sw2e.vu1 on by default asked; one-point effect sprites from the EE.
