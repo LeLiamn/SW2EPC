@@ -39,14 +39,12 @@ void func_00178AC0(u8 *param_1)
     float fVar4;
     float fVar5;
     int iVar3;
-    u32 uStack_4;
-    u32 uStack_8;
     u32 uVar1;
 
     fVar5 = *(float *)(param_1 + 0xE0);
     (*(u32 *)((u8 *)zb_10 + 0)) = *(u32 *)(param_1 + 0x90);
-    uStack_8 = *(u32 *)(param_1 + 0x98);
-    uStack_4 = *(u32 *)(param_1 + 0x9C);
+    (*(u32 *)((u8 *)zb_10 + 0x8)) = *(u32 *)(param_1 + 0x98);
+    (*(u32 *)((u8 *)zb_10 + 0xc)) = *(u32 *)(param_1 + 0x9C);
     (*(float *)((u8 *)zb_10 + 4)) = *(float *)(param_1 + 0x44) - *(float *)PS2_PTR((*(int *)(param_1 + 0x114) + 0x80));
     *(ps2ptr *)(param_1 + 0xD0) = PS2_ADDR(((void *)((u8 *)zb_10 + 0)));
     func_001F2BF0(param_1 + 0xD0);

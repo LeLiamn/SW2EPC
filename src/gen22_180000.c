@@ -1915,8 +1915,6 @@ void func_0024AC00(int param_1, int param_2, float *param_3, int param_4, int pa
     int bVar2;
     int bVar3;
     int bVar4;
-    float fStack_4;
-    float fStack_8;
     int iVar1;
     int iVar5;
     int iVar6;
@@ -1926,8 +1924,8 @@ void func_0024AC00(int param_1, int param_2, float *param_3, int param_4, int pa
   iVar1 = *(int *)PS2_PTR((g_70000150 * 4 + 0x732500));
   (*(float *)((u8 *)zb_10 + 0)) = *param_3;
   (*(float *)((u8 *)zb_10 + 4)) = param_3[1];
-  fStack_8 = param_3[2];
-  fStack_4 = param_3[3];
+  (*(float *)((u8 *)zb_10 + 0x8)) = param_3[2];
+  (*(float *)((u8 *)zb_10 + 0xc)) = param_3[3];
   iVar5 = func_0019AF10(16.0f,param_1,param_2);
   (*(float *)((u8 *)zb_10 + 4)) = (*(float *)((u8 *)zb_10 + 4)) - 10.0f;
   (*(float *)((u8 *)zb_10 + 0)) = ((*(float *)((u8 *)zb_10 + 0)) + 0.0f) - (float)iVar5 * 0.5f;
@@ -2720,8 +2718,6 @@ void func_0029F790(u8 *param_1, u8 *param_2, u8 *param_3, int param_4)
     int iVar4;
     u8 * iVar6;
     long long lVar1;
-    u32 uStack_4;
-    u32 uStack_8;
     unsigned long long uVar2;
     int uVar3;
     u32 uVar5;
@@ -2760,14 +2756,14 @@ void func_0029F790(u8 *param_1, u8 *param_2, u8 *param_3, int param_4)
       if (*(int *)(param_1 + 0x11c) == 0) {
         (*(u32 *)((u8 *)zb_10 + 0)) = *(u32 *)(param_1 + 0x40);
         (*(u32 *)((u8 *)zb_10 + 4)) = *(u32 *)(param_1 + 0x44);
-        uStack_8 = *(u32 *)(param_1 + 0x48);
-        uStack_4 = *(u32 *)(param_1 + 0x4c);
+        (*(u32 *)((u8 *)zb_10 + 0x8)) = *(u32 *)(param_1 + 0x48);
+        (*(u32 *)((u8 *)zb_10 + 0xc)) = *(u32 *)(param_1 + 0x4c);
       }
       else {
         (*(u32 *)((u8 *)zb_10 + 0)) = *(u32 *)(param_1 + 0x90);
         (*(u32 *)((u8 *)zb_10 + 4)) = *(u32 *)(param_1 + 0x94);
-        uStack_8 = *(u32 *)(param_1 + 0x98);
-        uStack_4 = *(u32 *)(param_1 + 0x9c);
+        (*(u32 *)((u8 *)zb_10 + 0x8)) = *(u32 *)(param_1 + 0x98);
+        (*(u32 *)((u8 *)zb_10 + 0xc)) = *(u32 *)(param_1 + 0x9c);
       }
       uVar2 = PS2_ADDR(func_00177ED0());
       func_001ACA70((u8 *)PS2_PTR(uVar2),(u8 *)PS2_PTR(iVar4 + (uVar5 + 0x74) * 0x48),(float *)(((void *)((u8 *)zb_10 + 0))),(float *)(param_1 + 0x70),param_2);

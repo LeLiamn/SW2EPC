@@ -2215,14 +2215,12 @@ void func_002D6990(int param_1, int param_2, int param_3, int param_4, int param
 {
     int zb_20[4];
     int zb_4[4];
-    float fStack_18;
-    u32 uStack_14;
 
   
   (*(float *)((u8 *)zb_20 + 0)) = (float)param_2;
-  uStack_14 = 0x3f800000;
+  (*(u32 *)((u8 *)zb_20 + 0xc)) = 0x3f800000;
   (*(float *)((u8 *)zb_20 + 4)) = (float)param_3;
-  fStack_18 = (float)param_4;
+  (*(float *)((u8 *)zb_20 + 0x8)) = (float)param_4;
   if (param_7 == 0) {
     (*(u8 *)((u8 *)zb_4 + 0)) = 0x40;
     (*(u8 *)((u8 *)zb_4 + 1)) = 0x40;

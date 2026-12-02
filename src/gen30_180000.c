@@ -735,9 +735,7 @@ int func_00181020(u8 *param_1)
 
     int sVar2;
 
-    int uStack_4;
 
-    int uStack_8;
 
     u32 uVar3;
 
@@ -757,11 +755,11 @@ int func_00181020(u8 *param_1)
 
     bVar1 = true;
 
-    uStack_8 = CONCAT11((char)((int)*(float *)((u8 *)PS2_PTR(iVar4) + 0x3c) / 1000),
+    (*(int *)((u8 *)zb_10 + 0x8)) = CONCAT11((char)((int)*(float *)((u8 *)PS2_PTR(iVar4) + 0x3c) / 1000),
 
                         (char)((int)*(float *)((u8 *)PS2_PTR(iVar4) + 0x38) / 1000));
 
-    sVar2 = uStack_8;
+    sVar2 = (*(int *)((u8 *)zb_10 + 0x8));
 
     for (iVar4 = *(int *)((u8 *)PS2_PTR(iVar4) + 0x14) * 0xc0 + 0x6a3a30; iVar4 != 0; iVar4 = *(int *)((u8 *)PS2_PTR(iVar4) + 4))
 
@@ -769,9 +767,9 @@ int func_00181020(u8 *param_1)
 
       func_00191200(((void *)((u8 *)zb_10 + 0)),(void *)PS2_PTR(*(int *)((u8 *)PS2_PTR(iVar4) + 0x14) + 0x40));
 
-      uStack_4 = CONCAT11((char)((int)(*(float *)((u8 *)zb_10 + 4)) / 1000),(char)((int)(*(float *)((u8 *)zb_10 + 0)) / 1000));
+      (*(int *)((u8 *)zb_10 + 0xc)) = CONCAT11((char)((int)(*(float *)((u8 *)zb_10 + 4)) / 1000),(char)((int)(*(float *)((u8 *)zb_10 + 0)) / 1000));
 
-      if (uStack_4 != sVar2) {
+      if ((*(int *)((u8 *)zb_10 + 0xc)) != sVar2) {
 
         bVar1 = false;
 

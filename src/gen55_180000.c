@@ -4549,9 +4549,7 @@ void func_003D6F90(void)
 
     int sVar3;
 
-    int uStack_1;
 
-    int uStack_2;
 
     unsigned long long uVar6;
 
@@ -4565,7 +4563,7 @@ void func_003D6F90(void)
 
   bVar2 = false;
 
-  uStack_1 = 0x80;
+  (*(int *)((u8 *)zb_10 + 0xf)) = 0x80;
 
   if (*(int *)((u8 *)PS2_PTR(iVar4) + 0x84) != 1) {
 
@@ -4573,7 +4571,7 @@ void func_003D6F90(void)
 
     bVar2 = true;
 
-    uStack_1 = 0x40;
+    (*(int *)((u8 *)zb_10 + 0xf)) = 0x40;
 
   }
 
@@ -4615,7 +4613,7 @@ void func_003D6F90(void)
 
       if (iVar8 == 0) {
 
-        func_001AE550(1.0f,(void *)PS2_PTR(iVar4 + (iVar7 / 0xd) * 0x14 + 0xa4c),(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&uStack_2),0);
+        func_001AE550(1.0f,(void *)PS2_PTR(iVar4 + (iVar7 / 0xd) * 0x14 + 0xa4c),(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&(*(u8 *)((u8 *)zb_10 + 0xe))),0);
 
       }
 
@@ -4635,9 +4633,9 @@ void func_003D6F90(void)
 
       uVar6 = PS2_ADDR(func_00376810());
 
-      func_001ABEA0((unsigned char *)PS2_PTR(uVar6),0x22,iVar8,sVar3,0,0x20,0x20,0, 0, 0x20, 0x20, uStack_1, 1, 0);
+      func_001ABEA0((unsigned char *)PS2_PTR(uVar6),0x22,iVar8,sVar3,0,0x20,0x20,0, 0, 0x20, 0x20, (*(int *)((u8 *)zb_10 + 0xf)), 1, 0);
 
-      func_003D3F80(iVar8,sVar3,uStack_1,1,lVar11,0);
+      func_003D3F80(iVar8,sVar3,(*(int *)((u8 *)zb_10 + 0xf)),1,lVar11,0);
 
       lVar11 = (long long)(iVar10 + 1);
 
@@ -4653,13 +4651,13 @@ void func_003D6F90(void)
 
   if (*(int *)((u8 *)PS2_PTR(iVar4) + 0x9a4) == 3) {
 
-    func_001A3460(0x1d8,0xd5,0,0x10,0x86,uStack_1,0xb,4, iVar1, 1);
+    func_001A3460(0x1d8,0xd5,0,0x10,0x86,(*(int *)((u8 *)zb_10 + 0xf)),0xb,4, iVar1, 1);
 
   }
 
 LAB_003d7210:
 
-  func_001AE550(1.0f,(void *)PS2_PTR(iVar4 + 0x9c0),(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&uStack_1),0);
+  func_001AE550(1.0f,(void *)PS2_PTR(iVar4 + 0x9c0),(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&(*(int *)((u8 *)zb_10 + 0xf))),0);
 
   uVar9 = 0xffffffff;
 
@@ -4687,9 +4685,9 @@ LAB_003d7210:
 
   if ((-1 < (int)uVar9) && ((int)uVar9 < 0x8e)) {
 
-    func_002C7310((*(short *)((u8 *)zb_10 + 0)),(*(short *)((u8 *)zb_10 + 2)),0,0xd8,0x48,uStack_1,1);
+    func_002C7310((*(short *)((u8 *)zb_10 + 0)),(*(short *)((u8 *)zb_10 + 2)),0,0xd8,0x48,(*(int *)((u8 *)zb_10 + 0xf)),1);
 
-    func_003D3F80((*(short *)((u8 *)zb_10 + 0)) + 0x88,(*(short *)((u8 *)zb_10 + 2)) + 4,uStack_1,1,uVar9,1);
+    func_003D3F80((*(short *)((u8 *)zb_10 + 0)) + 0x88,(*(short *)((u8 *)zb_10 + 2)) + 4,(*(int *)((u8 *)zb_10 + 0xf)),1,uVar9,1);
 
     (*(u32 *)(g_0056CCA4 + 0x0)) = 6;
 

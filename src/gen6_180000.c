@@ -675,8 +675,6 @@ void func_003253F0(void)
     u8 * iVar1;
     long long lVar3;
     u32 uStack_4;
-    u32 uStack_74;
-    u32 uStack_78;
     u32 uVar2;
     unsigned long long uVar4;
     unsigned long long uVar5;
@@ -700,8 +698,8 @@ void func_003253F0(void)
         func_00324060(*(u32 *)(iVar1 + 8), (int *)(auStack_70), uStack_4);
         (*(u32 *)((u8 *)zb_80 + 0)) = *(u32 *)(iVar1 + 8);
         (*(u32 *)((u8 *)zb_80 + 4)) = *(u32 *)(iVar1 + 0xC);
-        uStack_78 = *(u32 *)(iVar1 + 0x14);
-        uStack_74 = uVar2;
+        (*(u32 *)((u8 *)zb_80 + 0x8)) = *(u32 *)(iVar1 + 0x14);
+        (*(u32 *)((u8 *)zb_80 + 0xc)) = uVar2;
         uVar4 = func_00362570();
         uVar5 = func_0036B260();
         func_0030E390(9, uVar4, uVar5, 0, (int *)(((void *)((u8 *)zb_80 + 0))), 4);
@@ -984,8 +982,6 @@ void func_003AE8E0(int param_1)
     int zb_30[4];
     int zb_10[4];
     long long lVar2;
-    u32 uStack_4;
-    u32 uStack_8;
     u32 uVar1;
 
     if (param_1 == 2) {
@@ -999,15 +995,15 @@ void func_003AE8E0(int param_1)
         }
         (*(u32 *)((u8 *)zb_10 + 0)) = 1;
         (*(u32 *)((u8 *)zb_10 + 4)) = 1;
-        uStack_8 = 1;
-        uStack_4 = 1;
+        (*(u32 *)((u8 *)zb_10 + 0x8)) = 1;
+        (*(u32 *)((u8 *)zb_10 + 0xc)) = 1;
         lVar2 = func_003AE790();
         if (lVar2 == 0) {
             (*(u32 *)((u8 *)zb_10 + 0)) = 0;
         }
         lVar2 = func_003AE820();
         if (lVar2 == 0) {
-            uStack_8 = 0;
+            (*(u32 *)((u8 *)zb_10 + 0x8)) = 0;
         }
         func_003882C0((int *)(((void *)((u8 *)zb_10 + 0))));
         (*(u32 *)((u8 *)zb_30 + 0)) = 0xF0;
@@ -1024,7 +1020,6 @@ int func_003AEAE0(void)
 {
     int zb_80[4];
     u8 auStack_60[96];
-    u32 uStack_78;
     unsigned long long uVar1;
     unsigned long long uVar2;
 
@@ -1034,7 +1029,7 @@ int func_003AEAE0(void)
     func_00374EE0(PS2_ADDR(auStack_60));
     (*(u32 *)((u8 *)zb_80 + 0)) = 0x80;
     (*(u32 *)((u8 *)zb_80 + 4)) = 0x40;
-    uStack_78 = 0x100;
+    (*(u32 *)((u8 *)zb_80 + 0x8)) = 0x100;
     func_003DB220(0xD, ((void *)((u8 *)zb_80 + 0)));
     func_003DB460(0xD, 1);
     func_003AE8E0(1);

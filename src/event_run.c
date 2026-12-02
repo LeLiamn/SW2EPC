@@ -184,6 +184,12 @@ void func_001D9350(u8 *p)
 {
     g_0045D2C0_SET(g_00730570[g_0045D3E0]);
     func_001D75D0();
+#ifdef SW2E_PC
+    /* (with no event file started (record bit 0 clear, e.g. the end of a battle that had no
+     * intro), the original still poses the actor list of the last event, whose files were freed
+     * at that battle's tear-down: harmless reads of stale PS2 memory there, a crash here) */
+    if ((*(u32 *)p & 1) != 0)
+#endif
     func_001E2150();
     func_001D8E90();
     func_00272B60(p);

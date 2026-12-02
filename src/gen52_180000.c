@@ -2078,9 +2078,9 @@ void func_002481C0(u8 *param_1, int param_2, int param_3)
 
   iVar9 = 0;
 
-  bVar1 = *(u8 *)(param_1 + param_2 + 0x34);
+  bVar1 = *(u8 *)PS2_PTR(PS2_ADDR(param_1) + param_2 + 0x34);   /* param_1 is an index (k) */
 
-  bVar2 = *(u8 *)(param_1 + param_2 + 0x3e);
+  bVar2 = *(u8 *)PS2_PTR(PS2_ADDR(param_1) + param_2 + 0x3e);
 
   pbVar8 = (g_004106E0 + 0xD0) + ((u32)bVar1 * 8 - (u32)bVar1);
 

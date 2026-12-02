@@ -494,8 +494,6 @@ void func_003DFD80(int param_1, int param_2, int param_3, int param_4, int param
     u8 * iVar8;
     int * piVar3;
     int uStack_140;
-    u32 uStack_18;
-    u32 uStack_8;
 
   
   func_0021A630();
@@ -527,13 +525,13 @@ void func_003DFD80(int param_1, int param_2, int param_3, int param_4, int param
   } while (iVar4 < 3);
   (*(u32 *)((u8 *)zb_10 + 0)) = (u32)*(u8 *)PS2_PTR(((int)PS2_ADDR(param_7) + 10));
   (*(u32 *)((u8 *)zb_10 + 4)) = (u32)*(u8 *)PS2_PTR(((int)PS2_ADDR(param_7) + 0xb));
-  uStack_8 = (u32)*(u8 *)(param_7 + 3);
+  (*(u32 *)((u8 *)zb_10 + 0x8)) = (u32)*(u8 *)(param_7 + 3);
   iVar2 = PS2_ADDR(func_0019FBC0(param_1));
   (*(u32 *)((u8 *)zb_20 + 0)) = (u32)*(u8 *)((u8 *)PS2_PTR(iVar2) + 10);
   iVar2 = PS2_ADDR(func_0019FBC0(param_1));
   (*(u32 *)((u8 *)zb_20 + 4)) = (u32)*(u8 *)((u8 *)PS2_PTR(iVar2) + 0xb);
   iVar2 = PS2_ADDR(func_0019FBC0(param_1));
-  uStack_18 = (u32)*(u8 *)((u8 *)PS2_PTR(iVar2) + 0xc);
+  (*(u32 *)((u8 *)zb_20 + 0x8)) = (u32)*(u8 *)((u8 *)PS2_PTR(iVar2) + 0xc);
   if ((*(int *)(param_8 + 0x30) < 1) || (*(int *)(param_8 + 0x40) == 0)) {
     func_003DF5C0(param_4,param_5,param_6,((void *)((u8 *)zb_10 + 0)),((void *)((u8 *)zb_10 + 0)));
     iVar2 = *(int *)(param_8 + 0x48);

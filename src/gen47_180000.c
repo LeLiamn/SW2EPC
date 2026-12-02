@@ -1414,9 +1414,7 @@ void func_002CFA00(int param_1, int param_2, int param_3, int param_4, int param
 
     int zb_4[4];
 
-    float fStack_18;
 
-    u32 uStack_14;
 
 
 
@@ -1426,11 +1424,11 @@ void func_002CFA00(int param_1, int param_2, int param_3, int param_4, int param
 
     (*(float *)((u8 *)zb_20 + 0)) = (float)(int)param_2;
 
-    uStack_14 = 0x3f800000;
+    (*(u32 *)((u8 *)zb_20 + 0xc)) = 0x3f800000;
 
     (*(float *)((u8 *)zb_20 + 4)) = (float)(int)param_3;
 
-    fStack_18 = (float)(int)param_4;
+    (*(float *)((u8 *)zb_20 + 0x8)) = (float)(int)param_4;
 
     (*(u32 *)((u8 *)zb_4 + 3)) = (u8)param_7;
 

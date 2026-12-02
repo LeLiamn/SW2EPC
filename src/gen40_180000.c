@@ -430,7 +430,6 @@ int func_00412490();
 int func_00255310(int *param_1)
 {
     u8 auStack_240[576];
-    u8 auStack_80[128];
     u8 * iVar1;
     int iVar3;
     int iVar4;

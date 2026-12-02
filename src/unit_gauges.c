@@ -345,6 +345,10 @@ void func_00272B60(u8 *p)
         s = (u32 *)(g_00730730[g_0045D3E0] + 0);
     else if (*(short *)(l + 0x14) == 1)
         s = (u32 *)(g_00730730[g_0045D3E0] + 0x10);
+#ifdef SW2E_PC
+    if (t == 0)                          /* (no listener target: the original writes low memory) */
+        s = 0;
+#endif
     if (s != 0) {
         t[0] = s[0];
         t[1] = s[1];

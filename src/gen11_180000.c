@@ -4641,8 +4641,6 @@ void func_0039BFC0(void)
     long long lVar9;
     u32 * puVar1;
     u32 uStack_10;
-    u32 uStack_14;
-    u32 uStack_18;
     u32 uVar11;
     unsigned long long uVar6;
 
@@ -4697,8 +4695,8 @@ void func_0039BFC0(void)
         puVar1[3] = 0;
         (*(u32 *)((u8 *)zb_20 + 0)) = 0x10;
         (*(u32 *)((u8 *)zb_20 + 4)) = 0x58;
-        uStack_18 = 0x128;
-        uStack_14 = 0x18;
+        (*(u32 *)((u8 *)zb_20 + 0x8)) = 0x128;
+        (*(u32 *)((u8 *)zb_20 + 0xc)) = 0x18;
         uStack_10 = 0x80;
         func_003DC090(0xF, ((void *)((u8 *)zb_20 + 0)));
         func_003DC0E0(0xF, 1, 1);
@@ -4713,8 +4711,6 @@ void func_0039C1A0(void)
     int iVar4;
     u32 * puVar1;
     u32 uStack_10;
-    u32 uStack_14;
-    u32 uStack_18;
     unsigned long long uVar3;
 
     iVar2 = PS2_ADDR(func_002FC2C0());
@@ -4737,15 +4733,15 @@ void func_0039C1A0(void)
         puVar1[3] = 0;
         (*(u32 *)((u8 *)zb_20 + 4)) = 0x60;
         (*(u32 *)((u8 *)zb_20 + 0)) = 0x18;
-        uStack_18 = 0x96;
-        uStack_14 = 0x18;
+        (*(u32 *)((u8 *)zb_20 + 0x8)) = 0x96;
+        (*(u32 *)((u8 *)zb_20 + 0xc)) = 0x18;
         uStack_10 = 0x80;
         func_003DC090(0x10, ((void *)((u8 *)zb_20 + 0)));
         func_003DC0E0(0x10, 1, 1);
         (*(u32 *)((u8 *)zb_20 + 0)) = 0x154;
         (*(u32 *)((u8 *)zb_20 + 4)) = 0x68;
-        uStack_18 = 0x98;
-        uStack_14 = 0xD8;
+        (*(u32 *)((u8 *)zb_20 + 0x8)) = 0x98;
+        (*(u32 *)((u8 *)zb_20 + 0xc)) = 0xD8;
         uStack_10 = 0x80;
         func_003DC090(0x11, ((void *)((u8 *)zb_20 + 0)));
         func_003DC0E0(0x11, 2, 1);
@@ -4760,8 +4756,6 @@ void func_0039C2C0(void)
     int iVar4;
     u32 * puVar1;
     u32 uStack_10;
-    u32 uStack_14;
-    u32 uStack_18;
     unsigned long long uVar3;
 
     iVar2 = PS2_ADDR(func_002FC2C0());
@@ -4783,16 +4777,16 @@ void func_0039C2C0(void)
         *(char *)PS2_PTR(((int)PS2_ADDR(puVar1) + 0x26)) = (char)iVar4;
         puVar1[3] = 0;
         (*(u32 *)((u8 *)zb_20 + 4)) = 0x50;
-        uStack_18 = 0xD8;
-        uStack_14 = 0x18;
+        (*(u32 *)((u8 *)zb_20 + 0x8)) = 0xD8;
+        (*(u32 *)((u8 *)zb_20 + 0xc)) = 0x18;
         uStack_10 = 0x80;
         (*(u32 *)((u8 *)zb_20 + 0)) = 0;
         func_003DC090(0x10, ((void *)((u8 *)zb_20 + 0)));
         func_003DC0E0(0x10, 1, 1);
         (*(u32 *)((u8 *)zb_20 + 0)) = 0x154;
         (*(u32 *)((u8 *)zb_20 + 4)) = 0x68;
-        uStack_18 = 0x98;
-        uStack_14 = 0xD8;
+        (*(u32 *)((u8 *)zb_20 + 0x8)) = 0x98;
+        (*(u32 *)((u8 *)zb_20 + 0xc)) = 0xD8;
         uStack_10 = 0x80;
         func_003DC090(0x11, ((void *)((u8 *)zb_20 + 0)));
         func_003DC0E0(0x11, 2, 1);
