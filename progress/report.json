@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2861644
+    "non_matching": 2871548
   },
   "data": {
     "total": 2155890688,
@@ -576,14 +576,14 @@
         },
         {
           "name": "Weapon.c",
-          "description": "Estimated range 0x166E68-0x1748E8; 105 function(s) decompiled",
+          "description": "Estimated range 0x166E68-0x1748E8; 119 function(s) decompiled",
           "code": {
             "total": 55936,
             "matching": 1856,
-            "non_matching": 47668
+            "non_matching": 50668
           },
           "decompiled_functions": {
-            "count": 105,
+            "count": 119,
             "matching": 24
           }
         },
@@ -851,14 +851,14 @@
         },
         {
           "name": "font.c",
-          "description": "Estimated range 0x124CC8-0x154290; 564 function(s) decompiled",
+          "description": "Estimated range 0x124CC8-0x154290; 607 function(s) decompiled",
           "code": {
             "total": 193992,
             "matching": 3536,
-            "non_matching": 172908
+            "non_matching": 179812
           },
           "decompiled_functions": {
-            "count": 564,
+            "count": 607,
             "matching": 46
           }
         },
