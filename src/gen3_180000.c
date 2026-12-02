@@ -60,7 +60,6 @@ int func_0011ED38();
 int func_001204B0();
 int func_00120928();
 int func_00120A40();
-int func_002CD5E0();
 
 /* 0x001EDAD0, 0x74 bytes. */
 int func_001EDAD0(u8 *param_1, u16 *param_2, int param_3)
@@ -465,13 +464,13 @@ void func_002CD480(int param_1, int param_2, int param_3, int param_4, int param
     if (0 < param_6 - iVar1) {
         iVar2 = 0;
         do {
-            /* (the original leaves the layer, a stack argument, unset) */
-            func_002CCE60(0, param_3, param_1 + iVar2, param_2, 0, param_7, param_7, 0x80, 0);
+            /* (layer: the caller's 4th argument, kept in s7) */
+            func_002CCE60(0, param_3, param_1 + iVar2, param_2, 0, param_7, param_7, 0x80, param_4);
             iVar3 = iVar3 + 1;
             iVar2 = iVar2 + (int)param_7;
         } while (iVar3 < param_6 - iVar1);
     }
-    func_002CD5E0(param_5, param_3, param_1 + (int)param_7 * iVar3, param_2, 0, param_7, param_7, 0x80);
+    func_002CD5E0(param_5, param_3, param_1 + (int)param_7 * iVar3, param_2, 0, param_7, param_7, 0x80, param_4);
 }
 
 /* 0x002D83E0, 0xA0 bytes, matching. */

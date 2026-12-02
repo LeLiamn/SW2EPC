@@ -55,7 +55,6 @@ extern u8 g_00794FC4[0x18];
 #include "sw2e_protos.h"
 
 
-int func_002C98E0();
 
 
 
@@ -647,11 +646,8 @@ void func_00298A00(int param_1, int param_2, int param_3, int param_4, int param
 
 
 
-void func_002C5C60(int p0, int p1, int p2, int p3, int p4, int p5, int p6, int p7);
 
-void func_002CEF60(int param_1, int param_2, int p2, int p3, int p4, int p5, int p6);
 
-void func_002CF670(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9);
 
 
 void func_00320120(void);
@@ -1350,7 +1346,7 @@ void func_002AB4E0(int param_1, int param_2, int param_3, int param_4, int param
 
     if ((iVar1 < iVar4) || (*(char *)(((u8 *)param_6 + 9)) == '\0')) {
 
-      func_002C98E0(param_2,param_3,0,param_4,param_5,(int)0x464BF0 + -0x7d3c,0x4a,0x4a);
+      func_002C98E0(param_2,param_3,0,param_4,param_5,(int)0x464BF0 + -0x7d3c,0x4a,0x4a, param_8);
 
     }
 
@@ -1358,7 +1354,7 @@ void func_002AB4E0(int param_1, int param_2, int param_3, int param_4, int param
 
     if (4 < lVar2) {
 
-      func_002C98E0(param_2,param_3,0,param_4,param_5,(int)0x464BF0 + -0x7d40,0,0x32);
+      func_002C98E0(param_2,param_3,0,param_4,param_5,(int)0x464BF0 + -0x7d40,0,0x32, param_8);
 
       (*(u32 *)(g_0056CCA4 + 0x14)) = 3;
 

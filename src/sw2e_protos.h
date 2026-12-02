@@ -391,7 +391,7 @@ int func_0027FE00(unsigned int);
 void func_0027FE60(int);
 void func_00280F30(void);
 void func_00281090(const void *, unsigned char, unsigned char, int);
-void func_002815D0(const void *, unsigned char, const unsigned char *, int);
+void func_002815D0(const void *, unsigned char, const unsigned char *, int, const int *);
 int func_00281C40(int);
 int func_00281CD0(int);
 void func_00281D20(int, int);
@@ -7473,6 +7473,20 @@ void func_0027F6D0(unsigned int *);
 void func_0027F800(void);
 #endif
 
+#ifndef SW2E_FILE_OBJ_BREAKUP_C
+void func_002DCFA0(unsigned char *);
+int func_002DD130(unsigned char *, int);
+int func_002DD8D0(float, unsigned char *);
+int func_002DDD30(unsigned char *, int);
+int func_002DE5D0(float, unsigned char *);
+int func_002DEA00(float, unsigned char *);
+void func_002DEB50(unsigned char *);
+void func_002DED90(unsigned char *, int);
+float func_002DF010(float);
+float func_002DF090(float);
+int func_002DF100(unsigned char *);
+#endif
+
 #ifndef SW2E_FILE_OBJ_EFFECTS_C
 unsigned int *func_002AE090(unsigned int *);
 unsigned int *func_002AE150(unsigned int *);
@@ -8704,6 +8718,17 @@ void func_002CE1B0(int, int, int, int, unsigned char, int, unsigned int, unsigne
 void func_003DC300(void);
 #endif
 
+#ifndef SW2E_FILE_SKY_WEATHER_C
+void func_002E4AD0(int, float *);
+void func_002E4C40(void);
+void func_002E6280(unsigned char *);
+void func_002E6410(float, float *, int);
+void func_002E6A70(float, float *, unsigned char *, int);
+void func_002E6E40(int);
+void func_002E7570(float);
+void func_002E7DA0(int);
+#endif
+
 #ifndef SW2E_FILE_SMALL_ACCESS_C
 void func_00100230(void);
 unsigned int func_0017E0B0(void);
@@ -9037,6 +9062,27 @@ void func_00201030(void);
 void func_002011B0(void);
 void func_002013E0(void);
 void func_00201470(void);
+#endif
+
+#ifndef SW2E_FILE_STAGE_FX_DIGITS_C
+void func_002C1A60(int, int *);
+void func_002C1CC0(unsigned char *);
+void func_002C1DC0(void);
+int func_002C1EF0(unsigned char *);
+int func_002C25B0(unsigned char *);
+int func_002C27B0(unsigned char *, int);
+int func_002C2FC0(unsigned char *);
+int func_002C46B0(unsigned char *);
+void func_002C5C60(int, int, int, int, int, int, int, int, unsigned char);
+void func_002C98E0(int, int, int, int, int, int, int, int, int);
+float func_002CA730(unsigned int, int);
+int func_002CAA90(unsigned int, int);
+void func_002CB550(int, int, int, int, int, int, int, int, int, int, int, unsigned char, int);
+void func_002CD5E0(int, int, int, int, int, int, int, int, int);
+void func_002CD940(float, int, int, int, int, int);
+void func_002CDB70(float, int, int, int, int, int);
+void func_002CEF60(int, int, int, int, int, int, int, int, int, int, int, int);
+void func_002CF670(int, int, int, int, int, int, int, int, int);
 #endif
 
 #ifndef SW2E_FILE_STAGE_NODES_C
@@ -9650,12 +9696,9 @@ int func_002E1EF0(unsigned char *);
 int func_002E2140(unsigned char *);
 int func_002E23A0(unsigned char *);
 int func_002E2600(unsigned char *);
-int func_002E2850(unsigned char *);
 int func_002E2A70(unsigned char *);
 int func_002E2C90(unsigned char *);
 int func_002E2EB0(unsigned char *);
-int func_002E30D0(unsigned char *);
-int func_002E32D0(unsigned char *);
 int func_002E34D0(unsigned char *);
 int func_002E36D0(unsigned char *);
 void func_002E41F0(unsigned char *, int);

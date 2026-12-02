@@ -195,8 +195,6 @@ extern int g_0045D838;   /* (small data) */
 
 int func_001204B0();
 int func_001207E0();
-void func_002CD940(float, int, int, int, int, int);
-int func_002E6280();
 int func_003B4180();
 
 /* 0x001820F0, 0x244 bytes. */

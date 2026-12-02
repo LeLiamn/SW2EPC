@@ -153,7 +153,7 @@ int func_002E2600(u8 *r) { return wall(r, 2, 1, g_00442CA0[1]); }
 int func_002E23A0(u8 *r) { return wall(r, 2, 0, g_00442CA0[3]); }
 
 /* 0x002E2850 / 0x002E2A70 / 0x002E2C90 / 0x002E2EB0: the diagonal walls. */
-int func_002E2850(u8 *r)
+/* 0x002E2850, 0x21C bytes. The first diagonal wall (normal 0x442CE0). */ int func_002E2850(u8 *r)
 {
     float f8 = (FX - BOX[4]) - 0.1f, f6 = (FZ - CELL_LO[2]) + 0.1f;
 
@@ -182,14 +182,14 @@ int func_002E2EB0(u8 *r)
 }
 
 /* 0x002E30D0 / 0x002E32D0 / 0x002E34D0 / 0x002E36D0: the corners between two walls. */
-int func_002E30D0(u8 *r)
+/* 0x002E30D0, 0x200 bytes. The first corner between two walls (normal 0x442CE0). */ int func_002E30D0(u8 *r)
 {
     float f9 = FX - BOX[4], f6 = FZ - CELL_LO[6];
 
     return slant(r, -DX - DZ, f9, f6, f9 + f6, R_RADIUS(r), g_00442CA0[4]);
 }
 
-int func_002E32D0(u8 *r)
+/* 0x002E32D0, 0x1FC bytes. The second corner between two walls (normal 0x442CF0). */ int func_002E32D0(u8 *r)
 {
     float f9 = FX - CELL_LO[0], f6 = FZ - BOX[6];
 

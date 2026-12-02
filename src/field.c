@@ -796,7 +796,6 @@ int func_0018F800(u8 *cell, int dir)
 void func_0018E350(u8 *cell, int dir);
 void func_0022B9B0(u8 *map, u8 *cell, u8 *next);
 void func_0027DF90(u8 a, u16 *p, u16 *q, float *pos, float *dir);
-void func_002E6410(float yaw, float *pos, u8 a);
 void func_0018F9A0(u8 *cell, u32 dir);
 int func_0018FC00(u8 *cell, int dir, char kind);
 void func_0018FF30(u8 *cell, int dir, float *pos, float *v);

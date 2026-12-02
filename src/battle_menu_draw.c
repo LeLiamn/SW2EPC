@@ -145,7 +145,6 @@ extern int g_00410F40[22], g_00410FA0[22];            /* per page: help kinds */
 extern struct { int x, y, tex; } g_00442030[2];       /* per player: a marker */
 
 void func_002911C0(void);
-void func_002C5C60(int x, int y, int w, int h, int a, int b, int c, int d);
 void func_00290390(int x, int y, int a, int b);
 void func_00290770(int x, int y, int a, int b);
 void func_001204B0(char *to, const char *format, ...);
@@ -696,14 +695,14 @@ void func_00281090(const MenuLine *lines, u8 n, u8 cursor, int arg)
 }
 
 /* 0x002815D0, 0x668 bytes. The same with the two players' cursors (two armies). */
-void func_002815D0(const MenuLine *lines, u8 n, const u8 *cursors, int arg)
+void func_002815D0(const MenuLine *lines, u8 n, const u8 *cursors, int arg, const int *ready)
 {
     int i;
 
     SET_BLEND(BLEND_NORMAL, arg);
-    func_002C5AE0(g_007725C8);
-    func_002C5C60(-0x3C, lines[cursors[0]].y - 2, 0x100, 0x1C, 0, 0x9E, lines[cursors[0]].y, 0);
-    func_002C5C60(-0x3C, lines[cursors[1]].y - 2, 0x100, 0x1C, 1, 0xBE, lines[cursors[1]].y, 0);
+    i = func_002C5AE0(g_007725C8) & 0xFF;   /* the bars' alpha (i is set again by the loop) */
+    func_002C5C60(-0x3C, lines[cursors[0]].y - 2, 0x100, 0x1C, 0, 0x9E, lines[cursors[0]].y, 0, ready[0] != 0 ? 0 : i);
+    func_002C5C60(-0x3C, lines[cursors[1]].y - 2, 0x100, 0x1C, 1, 0xBE, lines[cursors[1]].y, 0, ready[1] != 0 ? 0 : i);
     for (i = 0; i < n; i++) {
         int bright = i == cursors[0] || i == cursors[1];
 
@@ -782,7 +781,7 @@ void func_00282020(u8 *cursors, u8 *frame, u8 *grid, int *ready)
     if ((g_00669F60 & 2) == 0)
         func_00281090(lines, n, cursors[0], 0);
     else
-        func_002815D0(lines, n, cursors, 0);
+        func_002815D0(lines, n, cursors, 0, ready);
     g_007725F4 = func_001AE550(1.0f, &g_00772320[5], pos, &alpha, 0) == 0 || g_007725F4 != 0;
     func_0028FBD0(pos[0], pos[1], 0, 0, alpha);
     func_001AE550(1.0f, &g_007725F8[0], pos, &alpha, 0);
@@ -799,7 +798,6 @@ extern const char g_00440540[];           /* "%d"? */
 void func_002C7310(int x, int y, int z, int w, int h, int alpha, int a);
 int func_002CAA90(u32 officer, int a);
 void func_00120928(char *to, const char *from);
-int func_002CA730(u32 officer, int stat);
 
 /* 0x002821F0, 0x890 bytes. Page 1, the officer: window frame, then (unless `hidden`) name,
  * portrait, ten stat icons, level and experience, the weapon kind and five values. */

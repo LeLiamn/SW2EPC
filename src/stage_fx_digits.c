@@ -1,0 +1,780 @@
+/*
+ * stage_fx_digits.c - battlefield scripted object steps (falling pieces, thrown rocks, launched
+ * effects, drifting particles, spawned debris) and some 2D menu parts (cursor bars, stat gauge
+ * ratios, number and timer drawing, a 4 x 10 item grid).
+ *
+ * Decompiled by reading the original machine code (Ghidra + R5900 extension, checked against the
+ * disassembly). Unknown functions and globals keep neutral names (func_/g_ + address); comments
+ * with a question mark are hypotheses.
+ */
+
+#define SW2E_FILE_STAGE_FX_DIGITS_C
+#include "sw2e_mem.h"
+#include "sw2e_protos.h"
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef unsigned long long u64;
+typedef long long s64;
+
+/* Callees not in sw2e_protos.h (arguments as the machine code reads them). */
+int func_001204B0(char *buf, const char *fmt, ...);    /* sprintf */
+float sqrtf(float x);
+
+#define F32(o, off) (*(float *)((u8 *)(o) + (off)))
+#define W32(o, off) (*(u32 *)((u8 *)(o) + (off)))
+#define H16(o, off) (*(u16 *)((u8 *)(o) + (off)))
+#define SX(v) ((u64)(s64)(int)(v))
+
+#define SEED (*(u32 *)PS2_PTR(0x7000015C))            /* (scratchpad) the random seed */
+#define SPAD_D60 (*(int *)PS2_PTR(0x70000D60))        /* (scratchpad) a draw mode? */
+#define SCREEN_SCALE (*(int *)PS2_PTR(0x70000154))    /* (scratchpad) the screen's vertical scale */
+#define SETTINGS_FLAGS (*(u32 *)PS2_PTR(0x00669F60))  /* settings flags (0x100000: effects on?) */
+#define G_0045D2FC (*(u32 *)PS2_PTR(0x0045D2FC))      /* (small data) PS2 address of a 0x48-byte record table */
+#define G_0045D5C4 (*(u8 *)PS2_PTR(0x0045D5C4))       /* (small data) */
+#define G_0045D5BC (*(u32 *)PS2_PTR(0x0045D5BC))      /* (small data) number of launched effects */
+#define G_0045D5C0 (*(int *)PS2_PTR(0x0045D5C0))      /* (small data) next block of 0x7957A0 */
+#define G_0045D590 (*(u32 *)PS2_PTR(0x0045D590))      /* (small data) used particle list */
+#define G_0045D594 (*(u32 *)PS2_PTR(0x0045D594))      /* (small data) free particle list */
+#define G_0045D598 (*(float *)PS2_PTR(0x0045D598))    /* (small data) time of the next particle */
+#define G_0045D5A0 (*(u32 *)PS2_PTR(0x0045D5A0))      /* (small data) the particle source object */
+#define G_0045CF50 (*(u32 *)PS2_PTR(0x0045CF50))      /* (small data) the digit font record */
+#define G_0068F0F8 (*(u64 *)PS2_PTR(0x0068F0F8))      /* TEX0 base of the menu textures */
+
+/* The scripted object set-up copied by func_002C1C90 (0x40 bytes at 0x00795FC0): +0 record of
+ * the first launcher, +1 record of the second, +2 sound offset, +4 chance of the first, +8/+0xC
+ * interval range, +0x10/+0x20 the first launcher's start and target (object space), +0x30 the
+ * area (x0, z0, x1, z1) of the second. */
+#define SC ((u8 *)PS2_PTR(0x00795FC0))
+
+/* The frame's time step: func_0027F2B0 returns the bits of the float g_0045D550. */
+static float frame_step(void)
+{
+    union { u32 u; float f; } v;
+
+    v.u = func_0027F2B0();
+    return v.f;
+}
+
+/* VU0 matrix x vector: rows m[0..3] weighted by v's x, y, z, w. */
+static void mat_vec4(float *out, const float *m, const float *v)
+{
+    float r[4];
+    int i;
+
+    for (i = 0; i < 4; i++)
+        r[i] = m[i] * v[0] + m[4 + i] * v[1] + m[8 + i] * v[2] + m[12 + i] * v[3];
+    for (i = 0; i < 4; i++)
+        out[i] = r[i];
+}
+
+static void copy4(float *d, const float *s)
+{
+    d[0] = s[0];
+    d[1] = s[1];
+    d[2] = s[2];
+    d[3] = s[3];
+}
+
+/* ------------------------------------------------------------------------------------------- */
+
+/* 0x002C1A60, 0x128 bytes. Spawner handler (table at 0x004122D0): for scripted object `a` (an
+ * action record: +0 the object, PS2 address) runs effect 2 on each of its model's parts (from the
+ * object's +0x5A), then plays sound 0x219 at the middle of the model's two points (+0x10, +0x20)
+ * moved by the object's matrix; when a sound handle is returned (not 0x107) its 3D range is set
+ * (600, 3000, 5000, 0.5). */
+void func_002C1A60(int e, int *a)
+{
+    u8 *o = (u8 *)PS2_PTR(a[0]);
+    u8 first = o[0x5A];
+    u8 *md = func_001FF140(H16(o, 0x54));
+    float pos[4];
+    u32 i, h;
+    int k;
+
+    (void)e;
+    for (i = 0; i < H16(md, 2); i++)
+        func_002AEE00(first + i, 2);
+    for (k = 0; k < 4; k++)
+        pos[k] = F32(md, 0x20 + k * 4) * 0.5f + F32(md, 0x10 + k * 4) * (1.0f - 0.5f);
+    mat_vec4(pos, (const float *)o, pos);
+    h = func_002A6910(0x219, 0, (u8 *)pos);
+    if (h != 0x107)
+        func_002A5A60(h, 0.0f, 600.0f, 3000.0f, 5000.0f, 0.5f);
+}
+
+/* 0x002C1CC0, 0xF8 bytes. Launches a projectile of record SC[0] (table G_0045D2FC + 0x10, 0x48
+ * bytes each) from the set-up's start point to its target, both moved by matrix `m` (object
+ * space -> world), and plays sound 0x700 + SC[2] at the start. */
+void func_002C1CC0(u8 *m)
+{
+    u8 *rec = (u8 *)PS2_PTR(G_0045D2FC + 0x10 + SC[0] * 0x48);
+    float from[4], to[4];
+    u8 *p;
+
+    mat_vec4(from, (const float *)m, (const float *)(SC + 0x10));
+    mat_vec4(to, (const float *)m, (const float *)(SC + 0x20));
+    p = func_00177ED0();
+    if (p != 0) {
+        func_001ACA70(p, rec, from, to, 0);
+        H16(p, 0x96) = G_0045D5C4;
+        func_002A6910(SC[2] + 0x700, 0, (u8 *)from);
+    }
+}
+
+/* 0x002C1DC0, 0xB4 bytes. Launches a projectile of record SC[1] at a random point of the
+ * set-up's area (x in +0x30..+0x38, z in +0x34..+0x3C, ground height from func_001911A0),
+ * falling from the scratchpad vector at 0x70000020. */
+void func_002C1DC0(void)
+{
+    float xz[2], at[4];
+    u8 *rec;
+    u8 *p;
+
+    xz[0] = func_002B9DC0(F32(SC, 0x30), F32(SC, 0x38));
+    xz[1] = func_002B9DC0(F32(SC, 0x34), F32(SC, 0x3C));
+    func_001911A0(at, xz);
+    rec = (u8 *)PS2_PTR(SC[1] * 0x48 + G_0045D2FC + 0x10);
+    p = func_00177ED0();
+    if (p != 0) {
+        func_001ACA70(p, rec, at, (float *)PS2_PTR(0x70000020), 0);
+        H16(p, 0x96) = G_0045D5C4;
+    }
+}
+
+/* Same as func_002C1E80 (stage_script.c), which returns func_002BBF60's answer although it is
+ * declared void there: whether the set-up's area, 5000 units wider, is in view? */
+static int near_area(void)
+{
+    float a[2], b[2];
+
+    a[0] = F32(SC, 0x30) - 5000.0f;
+    b[0] = F32(SC, 0x38) + 5000.0f;
+    b[1] = F32(SC, 0x3C) + 5000.0f;
+    a[1] = F32(SC, 0x34) - 5000.0f;
+    return func_002BBF60(a, b);
+}
+
+/* 0x002C1EF0, 0x180 bytes. Kind step (table 0x0043FE40 +0x18) of action `a` (+0 object, +4 time,
+ * +0xA random byte): each time an interval (from +8 to +0xC by the random byte / 255) passes and
+ * the area is near, launches with chance +4 from the object (func_002C1CC0) or else into the area
+ * (func_002C1DC0), then picks a new random byte. Returns 0 when the object has flag 8 at +0x69. */
+int func_002C1EF0(u8 *a)
+{
+    float now = F32(a, 4);
+    float prev = now - frame_step();
+    float interval;
+
+    for (;;) {
+        if (prev <= 0.0f && 0.0f < now) {
+            if (near_area() != 0) {
+                if (func_002B9DC0(0.0f, 1.0f) < F32(SC, 4))
+                    func_002C1CC0((u8 *)PS2_PTR(W32(a, 0)));
+                else
+                    func_002C1DC0();
+            }
+            SEED = SEED * 0x41C64E6D + 0x3039;
+            a[10] = (u8)(SEED >> 16);
+        }
+        interval = F32(SC, 8) + ((float)a[10] * (F32(SC, 0xC) - F32(SC, 8))) / 255.0f;
+        if (!(interval <= now))
+            break;
+        prev -= interval;
+        now -= interval;
+    }
+    F32(a, 4) = now;
+    return (((u8 *)PS2_PTR(W32(a, 0)))[0x69] & 8) == 0;
+}
+
+/* 0x002C25B0, 0x1FC bytes. Kind step (table 0x0043FE40 +0x18): moves the free pieces of
+ * action `a`'s object (block 0x7957A0 + a[0xA] * 0x400, 0x40 bytes per model part: +0 position,
+ * +0x10 rotation quaternion, +0x20 velocity, +0x30 spin): position += velocity * dt, rotation
+ * turned by spin * dt and normalised, then a rigid body (0x130 bytes on the stack: +0x110 the
+ * piece, +0x114 the part's model, +0x118 0x795FA0, +0x11C the handler table 0x441F10, +0x120 /
+ * +0x124 from 0x795FB4 / 0x795FB8) is set up from it and stepped (func_002BAF70 / func_002BAF90). */
+int func_002C25B0(u8 *a)
+{
+    u8 *base = (u8 *)PS2_PTR(0x007957A0 + a[10] * 0x400);
+    u8 *md = func_001FF140(H16(PS2_PTR(W32(a, 0)), 0x54));
+    float dt = frame_step();
+    u32 n = H16(md, 4);
+    u8 *e = md + 0x30;
+    u32 i;
+
+    for (i = 0; i < n; i++) {
+        float bodyf[0x130 / 4];
+        u8 *body = (u8 *)bodyf;
+        float copy[16], move[4], spin[4], dq[4], sq[4], len;
+        float *p = (float *)(base + i * 0x40);
+        int k;
+
+        W32(body, 0x110) = PS2_ADDR(p);
+        W32(body, 0x114) = PS2_ADDR(func_00207D60(H16(e, 0)));
+        W32(body, 0x118) = 0x00795FA0;
+        W32(body, 0x12C) = 0;
+        W32(body, 0x11C) = 0x00441F10;
+        F32(body, 0x124) = *(float *)PS2_PTR(0x00795FB8);
+        F32(body, 0x120) = *(float *)PS2_PTR(0x00795FB4);
+        func_00118AC0((u32 *)copy, (u8 *)p, 0x40);
+        for (k = 0; k < 4; k++)
+            move[k] = copy[8 + k] * dt;
+        for (k = 0; k < 4; k++)
+            p[k] = copy[k] + move[k];
+        for (k = 0; k < 4; k++)
+            spin[k] = copy[12 + k] * dt;
+        func_002BA300(dq, spin);      /* the turn by spin * dt as a quaternion */
+        func_002B9F40(p + 4, copy + 4, dq);   /* quaternion product */
+        for (k = 0; k < 4; k++)
+            sq[k] = p[4 + k] * p[4 + k];
+        len = sqrtf(sq[3] + (sq[2] + (sq[0] + sq[1])));
+        for (k = 0; k < 4; k++)
+            p[4 + k] = p[4 + k] * (1.0f / len);
+        func_002BA140(bodyf, bodyf + 0x10, p + 4);
+        func_002BAF70(dt, body);
+        func_002BAF90(dt, body, 0);   /* (returns a value not used here) */
+        e = func_001FF230(e);
+    }
+    return 0;
+}
+
+/* 0x002C27B0, 0x260 bytes. Kind apply (table 0x0043FE40 +0x1C) for object `u`: with `how` 0 or
+ * 2 breaks it into free pieces (next block of 0x7957A0, counter G_0045D5C0): each model part's
+ * piece starts at the part's point moved by the object's matrix (or at the object's position
+ * when the part has flag 1), lowered by 0x795FB0, turned by the object's angle (+0x50) about the
+ * up vector and, without flag 2, by the part's own angle (+4); velocity and spin are cleared; the
+ * object then gets state 0 with flags 7 (func_0027E6A0). Any other `how` sets state 0xB, clears
+ * the flags and starts action 0x14 (its +0xA = the block). Returns 1. */
+int func_002C27B0(u8 *u, int how)
+{
+    u8 h = (u8)how;
+    int breaks;
+
+    if (h == 3 || h == 1)
+        breaks = 0;
+    else if (h == 2 || h == 0)
+        breaks = 1;
+    else
+        breaks = 0;
+
+    if (breaks) {
+        u8 *base = (u8 *)PS2_PTR(0x007957A0 + G_0045D5C0 * 0x400);
+        u8 *md = func_001FF140(H16(u, 0x54));
+        u32 n = H16(md, 4);
+        float angle = F32(u, 0x50);
+        const float *up = (const float *)PS2_PTR(0x70000010);
+        const float *zero = (const float *)PS2_PTR(0x700000C0);
+        u8 *e = md + 0x30;
+        u32 i;
+
+        for (i = 0; i < n; i++) {
+            float *p = (float *)(base + i * 0x40);
+            float v[4];
+            int k;
+
+            if ((W32(e, 0xC) & 1) == 0)
+                mat_vec4(p, (const float *)u, (const float *)(e + 0x10));
+            else
+                copy4(p, (const float *)(u + 0x30));
+            p[1] = p[1] - *(float *)PS2_PTR(0x00795FB0);
+            for (k = 0; k < 4; k++)
+                v[k] = up[k] * angle;
+            func_002BA300(p + 4, v);
+            if ((W32(e, 0xC) & 2) == 0) {
+                float t = F32(e, 4);
+
+                for (k = 0; k < 4; k++)
+                    v[k] = up[k] * t;
+                func_002BA300(p + 4, v);
+            }
+            copy4(p + 8, zero);
+            copy4(p + 12, zero);
+            e = func_001FF230(e);
+        }
+        u[0x68] = 0;
+        u[0x69] |= 7;
+        func_0027E6A0(u);
+    } else {
+        u8 *act;
+
+        u[0x68] = 0xB;
+        u[0x69] &= 0xF8;
+        act = (u8 *)func_0027E990(0x14, u, h);
+        if (act != 0)
+            act[10] = (u8)G_0045D5C0;
+    }
+    G_0045D5C0 = G_0045D5C0 + 1;
+    return 1;
+}
+
+/* 0x002C2FC0, 0x298 bytes. Kind step (table 0x0043FE40 +0x18) of the launched effects (when the
+ * effects setting is on; returns 1 otherwise or when all are done). Records at 0x795690 (0x40
+ * bytes: +4/+8/+0xC effect files, +0x10 start time, +0x14 flight time, +0x18 speed, +0x1C
+ * gravity, +0x20 landing point, +0x30 direction), state at 0x795610 (0x20 bytes: +0 step length,
+ * +4 vertical speed, +8/+0xC the two trail effects, +0x10 position). At the start time the
+ * effect is placed back along its path (so it lands on time) and its two trails start; at the
+ * end the trails stop and the landing effect starts; in between it flies under gravity.
+ * Returns 0 while one is still flying. */
+int func_002C2FC0(u8 *a)
+{
+    float dt = frame_step();
+    float now = F32(a, 4);
+    float prev = now - dt;
+    u32 n = G_0045D5BC;
+    int done = 1;
+    u32 i;
+
+    if ((SETTINGS_FLAGS & 0x100000) == 0)
+        return 1;
+    SPAD_D60 = 0xB;
+    for (i = 0; i < n; i++) {
+        u8 *r = (u8 *)PS2_PTR(0x00795690 + i * 0x40);
+        u8 *s = (u8 *)PS2_PTR(0x00795610 + i * 0x20);
+        float start = F32(r, 0x10);
+        float dur = F32(r, 0x14);
+        float end = start + dur;
+        float *pos = (float *)(s + 0x10);
+        const float *dir = (const float *)(r + 0x30);
+        float v[4];
+        int k;
+
+        if (prev <= start && start < now) {
+            float speed = F32(r, 0x18);
+            float t = speed * dur;
+            u8 *fx;
+
+            for (k = 0; k < 3; k++)
+                v[k] = dir[k] * t;
+            v[3] = dir[3];
+            for (k = 0; k < 4; k++)
+                pos[k] = F32(r, 0x20 + k * 4) - v[k];
+            pos[1] = (0.0f + pos[1]) - F32(r, 0x1C) * (0.5f * dur * dur);
+            F32(s, 0) = speed * dt;
+            F32(s, 4) = 0.0f;
+            fx = func_001C84B0(W32(r, 4) + 0xE5, (u8 *)pos, PS2_ADDR(dir), 1);
+            W32(s, 8) = PS2_ADDR(fx);
+            fx = func_001C84B0(W32(r, 8) + 0xE5, (u8 *)pos, PS2_ADDR(dir), 0x2001);
+            W32(s, 0xC) = PS2_ADDR(fx);
+        }
+        if (prev <= end && end < now) {
+            if (W32(s, 8) != 0)
+                W32(PS2_PTR(W32(s, 8)), 0x38) |= 8;
+            if (W32(s, 0xC) != 0)
+                W32(PS2_PTR(W32(s, 0xC)), 0x38) |= 8;
+            func_001C7FC0(W32(r, 0xC) + 0xE5, PS2_ADDR(r + 0x20), 0, 0);
+        }
+        if (now <= end) {
+            done = 0;
+            if (!(prev <= start)) {
+                for (k = 0; k < 3; k++)
+                    v[k] = dir[k] * F32(s, 0);
+                v[3] = dir[3];
+                F32(s, 4) = (0.0f + F32(s, 4)) + F32(r, 0x1C) * dt;
+                v[1] = (0.0f + v[1]) + F32(s, 4) * dt;
+                for (k = 0; k < 4; k++)
+                    pos[k] = pos[k] + v[k];
+            }
+        }
+    }
+    return done;
+}
+
+/* 0x002C46B0, 0x320 bytes. Kind step (table 0x0043FE40 +0x18) of drifting particles (when the
+ * effects setting is on; returns 1 otherwise, else 0). Moves each used node (0x40 bytes: +0 next,
+ * +4 effect, +8 life, +0x10 position, +0x20 velocity) and frees those whose life ran out or that
+ * have no effect (func_002C4530). When the time of action `a` reaches the next particle time and
+ * a source object is set, takes a free node at the source's position with a random velocity in
+ * the box 0x795470..0x795480 (times dt), direction 0x795490, effect file 0x795460 + 0x115, life
+ * 0x795464, picks the next time in 0x795468..0x79546C and restarts the action's time. */
+int func_002C46B0(u8 *a)
+{
+    float dt = frame_step();
+    u32 *link;
+
+    if ((SETTINGS_FLAGS & 0x100000) == 0)
+        return 1;
+    SPAD_D60 = 0xB;
+
+    link = (u32 *)PS2_PTR(0x0045D590);
+    while (*link != 0) {
+        u8 *n = (u8 *)PS2_PTR(*link);
+        int k;
+
+        if (F32(n, 8) <= 0.0f || W32(n, 4) == 0) {
+            func_002C4530(link);     /* unlinks *link: look at the same link again */
+        } else {
+            F32(n, 8) = F32(n, 8) - dt;
+            for (k = 0; k < 4; k++)
+                F32(n, 0x10 + k * 4) = F32(n, 0x10 + k * 4) + F32(n, 0x20 + k * 4);
+            link = (u32 *)n;
+        }
+    }
+
+    if (G_0045D5A0 != 0 && !(F32(a, 4) < G_0045D598)) {
+        u32 taken = G_0045D594;      /* func_002C4500 moves the free head to the used list */
+        u8 *n;
+
+        func_002C4500();
+        if (taken != 0) {
+            const float *lo = (const float *)PS2_PTR(0x00795470);
+            const float *hi = (const float *)PS2_PTR(0x00795480);
+            float d[4], p[4];
+            u8 *fx;
+            int k;
+
+            n = (u8 *)PS2_PTR(taken);
+            copy4((float *)(n + 0x10), (const float *)((u8 *)PS2_PTR(G_0045D5A0) + 0x30));
+            for (k = 0; k < 4; k++)
+                d[k] = hi[k] - lo[k];
+            SEED = SEED * 0x41C64E6D + 0x3039;
+            d[0] = (d[0] * (float)((SEED >> 16) & 0xFFFF)) / 65535.0f;
+            SEED = SEED * 0x41C64E6D + 0x3039;
+            d[1] = (d[1] * (float)((SEED >> 16) & 0xFFFF)) / 65535.0f;
+            SEED = SEED * 0x41C64E6D + 0x3039;
+            d[2] = (d[2] * (float)((SEED >> 16) & 0xFFFF)) / 65535.0f;
+            for (k = 0; k < 4; k++)
+                p[k] = d[k] + lo[k];
+            for (k = 0; k < 4; k++)
+                F32(n, 0x20 + k * 4) = p[k] * dt;
+            copy4((float *)(n + 0x30), (const float *)PS2_PTR(0x00795490));
+            fx = func_001C8340(*(int *)PS2_PTR(0x00795460) + 0x115, n + 0x10, PS2_ADDR(n + 0x30), 0);
+            W32(n, 4) = PS2_ADDR(fx);
+            F32(n, 8) = *(float *)PS2_PTR(0x00795464);
+            G_0045D598 = func_002B9DC0(*(float *)PS2_PTR(0x00795468), *(float *)PS2_PTR(0x0079546C));
+            F32(a, 4) = 0.0f;
+        }
+    }
+    return 0;
+}
+
+/* ------------------------------------------------------------------------------------------- */
+
+/* The GS y of screen line `y` (640 x 480 layout scaled to 448 lines, 12.4 fixed point, offset
+ * 0x700 lines up), divided by the screen's vertical scale and centred at 0x8000. */
+static int gs_y(int y)
+{
+    return ((((y * 0x280) / 0x1E0) * 0x1C0) / 0x200 * 0x10 - 0xE00) / SCREEN_SCALE + 0x8000;
+}
+
+/* 0x002C5C60, 0x3D8 bytes. A menu cursor bar for player `k` (two players' bars side by side):
+ * the bar (func_002C65C0 with x, y, w, h, layer, alpha), then the player's mark (texture
+ * 0x3F53 + table 0x442030 row k: +0 u, +4 v, +8 texture) as a 30 x 22 sprite at (sx, sy)
+ * twice: once opaque grey, once with `alpha` and the other blend set (0x8000000044). */
+void func_002C5C60(int x, int y, int w, int h, int k, int sx, int sy, int layer, u8 alpha)
+{
+    const u8 *row = (const u8 *)PS2_PTR(0x00442030 + k * 0xC);
+    int tex = *(int *)(row + 8) + 0x3F53;
+    int u = *(int *)(row + 0);
+    int v = *(int *)(row + 4);
+    u64 uv0, uv1, xy0, xy1;
+    u8 *spr, *g;
+
+    func_002C65C0(x, y, w, h, layer, alpha);
+
+    uv0 = SX(u << 4 | 8) | SX(v << 4 | 8) << 16;
+    uv1 = SX((u + 0x1E) * 0x10 | 8) | SX((v + 0x16) * 0x10 | 8) << 16;
+    xy0 = SX(sx * 0x10 + 0x7000) | SX(gs_y(sy)) << 16 | 0xFFFEULL << 32;
+    xy1 = SX((sx + 0x20) * 0x10 + 0x7000) | SX(gs_y(sy + 0x18)) << 16 | 0xFFFEULL << 32;
+
+    spr = func_00105860(func_00106C90(G_0068F0F8, tex), 0);
+    *(u64 *)(spr + 0x18) = func_00106C90(G_0068F0F8, tex);
+    *(u64 *)(spr + 0x20) = 0x3F80000080808080ULL;
+    *(u64 *)(spr + 0x28) = uv0;
+    *(u64 *)(spr + 0x38) = uv1;
+    *(u64 *)(spr + 0x30) = xy0;
+    *(u64 *)(spr + 0x40) = xy1;
+    func_00105900(spr, layer + 1);
+    g = func_001050F0();
+    *(u64 *)(g + 0x10) = 0x48;
+    *(u64 *)(g + 0x18) = 0x43;
+    func_00105230(g, layer + 1);
+
+    spr = func_00105860(func_00106C90(G_0068F0F8, tex), 0);
+    *(u64 *)(spr + 0x18) = func_00106C90(G_0068F0F8, tex);
+    *(u64 *)(spr + 0x20) = (u64)alpha << 24 | 0x3F80000000808080ULL;
+    *(u64 *)(spr + 0x28) = uv0;
+    *(u64 *)(spr + 0x38) = uv1;
+    *(u64 *)(spr + 0x30) = xy0;
+    *(u64 *)(spr + 0x40) = xy1;
+    func_00105900(spr, layer + 1);
+    g = func_001050F0();
+    *(u64 *)(g + 0x10) = 0x8000000044ULL;
+    *(u64 *)(g + 0x18) = 0x43;
+    func_00105230(g, layer + 1);
+}
+
+/* 0x002C98E0, 0x10C bytes. A framed box (texture 0x3F5C, three sprites filled by func_002C92A0)
+ * at (x, y, z) of size w x h with colour `rgb` (PS2 address of an RGB word) and the two alphas
+ * a1 / a2, on layer `layer`. */
+void func_002C98E0(int x, int y, int z, int w, int h, int rgb, int a1, int a2, int layer)
+{
+    u64 tex = func_00106C90(G_0068F0F8, 0x3F5C);
+    u8 *spr[3];
+    int i;
+
+    for (i = 0; i < 3; i++)
+        spr[i] = func_00105B40(tex, 0);
+    func_002C92A0(spr[0], x, y, z, w, h, (int *)PS2_PTR(rgb), a1, a2);
+    for (i = 0; i < 3; i++)
+        func_00105BE0(spr[i], layer);
+}
+
+/* 0x002CA730, 0x360 bytes. Officer `officer`'s stat `stat` as a gauge ratio: 0-7 the stats
+ * (func_001A2070 .. func_001A24F0) over 460, 460, 400, 350, 350, 350, 350, 350; 8 the
+ * experience? (func_002F34E0) over 99999; -1.0 for others. */
+float func_002CA730(u32 officer, int stat)
+{
+    switch ((u32)stat) {
+    case 0:
+        return (float)(u32)(int)func_001A2070(officer) / 460.0f;
+    case 1:
+        return (float)(u32)(int)func_001A2120(officer) / 460.0f;
+    case 2:
+        return (float)(u32)(int)func_001A21D0(officer) / 400.0f;
+    case 3:
+        return (float)(u32)(int)func_001A2270(officer) / 350.0f;
+    case 4:
+        return (float)(u32)(int)func_001A2310(officer) / 350.0f;
+    case 5:
+        return (float)(u32)(int)func_001A23B0(officer) / 350.0f;
+    case 6:
+        return (float)(u32)(int)func_001A2450(officer) / 350.0f;
+    case 7:
+        return (float)(u32)(int)func_001A24F0(officer) / 350.0f;
+    case 8:
+        return (float)func_002F34E0(officer) / 99999.0f;
+    }
+    return -1.0f;
+}
+
+/* 0x002CAA90, 0x1A0 bytes. Whether officer `officer`'s value `k` (func_002CA640) has reached
+ * its limit: 0-7 the limits func_002F5D30 .. func_002F6660, 8 at least 99999, 9 at least 20. */
+int func_002CAA90(u32 officer, int k)
+{
+    u32 v;
+
+    switch ((u32)k) {
+    case 0:
+        v = func_002CA640(officer & 0xFF, k & 0xFF);
+        return !(v < (u32)func_002F5D30(officer));
+    case 1:
+        v = func_002CA640(officer & 0xFF, k & 0xFF);
+        return !(v < (u32)func_002F5E80(officer));
+    case 2:
+        v = func_002CA640(officer & 0xFF, k & 0xFF);
+        return !(v < (u32)func_002F5FD0(officer));
+    case 3:
+        v = func_002CA640(officer & 0xFF, k & 0xFF);
+        return !(v < (u32)func_002F6120(officer));
+    case 4:
+        v = func_002CA640(officer & 0xFF, k & 0xFF);
+        return !(v < (u32)func_002F6270(officer));
+    case 5:
+        v = func_002CA640(officer & 0xFF, k & 0xFF);
+        return !(v < (u32)func_002F63C0(officer));
+    case 6:
+        v = func_002CA640(officer & 0xFF, k & 0xFF);
+        return !(v < (u32)func_002F6510(officer));
+    case 7:
+        v = func_002CA640(officer & 0xFF, k & 0xFF);
+        return !(v < (u32)func_002F6660(officer));
+    case 8:
+        v = func_002CA640(officer & 0xFF, k & 0xFF);
+        return !(v < 99999);
+    case 9:
+        v = func_002CA640(officer & 0xFF, k & 0xFF);
+        return !(v < 20);
+    }
+    return 0;
+}
+
+/* 0x002CB550, 0x58 bytes. func_002CB5B0 with the colour word built here: RGB from (small data)
+ * 0x45CF58 / 0x45CF5A and alpha `alpha` (the 12th argument). */
+void func_002CB550(int a0, int a1, int a2, int a3, int t0, int t1, int t2, int t3,
+                   int s0, int s1, int s2, u8 alpha, int s4)
+{
+    union { u32 w; u16 h[2]; u8 b[4]; } rgba;
+
+    rgba.h[0] = *(u16 *)PS2_PTR(0x0045CF58);
+    rgba.b[2] = *(u8 *)PS2_PTR(0x0045CF5A);
+    rgba.b[3] = alpha;
+    func_002CB5B0(a0, a1, a2, a3, t0, t1, t2, t3, s0, s1, s2, &rgba.w, s4);
+}
+
+/* 10 to the power n as the original computes it (soft-float pow). */
+static double pow10_d(int n)
+{
+    double r = 1.0;
+
+    while (n-- > 0)
+        r *= 10.0;
+    return r;
+}
+
+/* 0x002CD5E0, 0x1A0 bytes. Draws the digits of `value` (as many as func_001A2970 counts) from
+ * the left, one glyph (func_002CCE60) every w pixels from x. */
+void func_002CD5E0(int value, int col, int x, int y, int z, int w, int h, int alpha, int layer)
+{
+    int n = func_001A2970(value);
+    int i;
+
+    for (i = n; i > 0; i--) {
+        int digit = (int)((double)value / pow10_d(i - 1));
+        u32 p = 1;
+        int k;
+
+        func_002CCE60(digit, col, x + w * (n - i), y, z, w, h, alpha, layer);
+        for (k = i - 1; k > 0; k--)
+            p *= 10;
+        value = value % (int)p;
+    }
+}
+
+/* 0x002CD940, 0x230 bytes. Draws time `t` (frames, 50 a second) as mm'ss"cc with glyphs of
+ * width `w` from x: minutes, mark 4, seconds, mark 5, hundredths (two digits each). */
+void func_002CD940(float t, int x, int y, int w, int layer, int col)
+{
+    int cs = (((int)t % 50) * 1000) / 50;
+    int ss = ((int)t / 50) % 60;
+    int mm = (int)t / 3000;
+
+    func_002CD480(x, y, col, layer, mm, 2, w);
+    func_002CD080(4, 0, x + w * 2, y, 0, w, w, 0x80, layer);
+    func_002CD480(x + w * 3, y, col, layer, ss, 2, w);
+    func_002CD080(5, 0, x + w * 5, y, 0, w, w, 0x80, layer);
+    func_002CD480(x + w * 6, y, col, layer, cs / 10, 2, w);
+}
+
+/* 0x002CDB70, 0x1C8 bytes. Draws time `t` (frames, 50 a second) as text "%2d'%02d\"%02d"
+ * (format at 0x442188) at size `size` with func_002C4F40. */
+void func_002CDB70(float t, int x, int y, int size, int layer, int col)
+{
+    char buf[36];
+    int cs = (((int)t % 50) * 1000) / 50;
+    int ss = ((int)t / 50) % 60;
+    int mm = (int)t / 3000;
+
+    func_001204B0(buf, (const char *)PS2_PTR(0x00442188), mm, ss, cs / 10);
+    func_002C4F40((float)(u32)size, buf, x, y, layer, 0, col);
+}
+
+/* 0x002CEF60, 0x400 bytes. A 4 x 10 grid of items (columns 0x78 apart, rows 0x14) for `who`
+ * (item counts from func_002F47A0, or func_0036DBA0 when `alt`, or the bytes of `list` (PS2
+ * address, low 7 bits) when given): the frame (func_002C7310), three headers (0x412710: x, y, id),
+ * four labels (ids 0x13-0x16 at 0x4126F0 offsets), then each cell (func_002D3490 with the count,
+ * full brightness when func_002F4900 agrees, else an empty cell func_002D6300) and the cursor
+ * cell when `cursor` (a byte) < 40. Nothing but the frame when `hide`. */
+void func_002CEF60(int x, int y, int z, int w, int h, int alpha, int layer, int cursor,
+                   int who, int hide, int alt, int list)
+{
+    u8 cur = (u8)cursor;
+    const int *labels = (const int *)PS2_PTR(0x004126E0);     /* 4 ids (0x13-0x16) */
+    const int *at = (const int *)PS2_PTR(0x004126F0);         /* 4 x (dx, dy) */
+    const int *head = (const int *)PS2_PTR(0x00412710);       /* 3 x (dx, dy, id) */
+    int col, row, i;
+    int cx;
+
+    func_002C7310(x, y, z, w, h, alpha & 0xFF, layer);
+    if (hide != 0)
+        return;
+    for (i = 0; i < 3; i++)
+        func_002CA060(x + head[i * 3], y + head[i * 3 + 1], 0, 8, head[i * 3 + 2], alpha & 0xFF,
+                      layer);
+    for (i = 0; i < 4; i++)
+        func_002D67E0(labels[i], x + at[i * 2], y + at[i * 2 + 1], 0, layer, alpha);
+
+    cx = x + 0x10;
+    for (col = 0; col < 4; col++) {
+        for (row = 0; row < 10; row++) {
+            int k = row + col * 10;
+            int v;
+
+            if (list != 0)
+                v = *(u8 *)PS2_PTR(list + k) & 0x7F;
+            else if (alt != 0)
+                v = func_0036DBA0(who, k);
+            else
+                v = func_002F47A0(who, k);
+            if (v > 0) {
+                int shade = func_002F4900(who, k) != 0 ? 0x80 : 0x4A;
+                int flag;
+
+                if (list != 0)
+                    flag = 0;
+                else if (alt != 0)
+                    flag = func_0036DC30(who, k) != 0;
+                else
+                    flag = 0;
+                func_002D3490(cx, row * 0x14 + 0x14 + y, 0, 0x70, 0x14, shade, alpha, layer, k,
+                              v & 0xFF, flag);
+            } else {
+                func_002D6300(cx, row * 0x14 + 0x14 + y, 0, 0x70, 0x14, 0x80, alpha, layer);
+            }
+        }
+        cx += 0x78;
+    }
+    if (cur < 0x28)
+        func_002C69D0(x + 0xC + (cur / 10) * 0x78, y + 0x12 + (cur % 10) * 0x14, 0, 0x78,
+                      0x18, 0x80, layer);
+}
+
+/* 0x002CF670, 0x38C bytes. Draws number `n` (0-99, two glyphs of the digit font G_0045CF50 +6 of
+ * pack `f`, a PS2 address) at (x + 0x2D / 0x39, y + 1, z), the tens only when not 0. Colour from
+ * the class of n (1-9, below 16, below 21: table 0x412738, 4 bytes each), halved unless
+ * `bright`; `dim` gives black (bright) or grey 0x40 instead; alpha `alpha`. */
+void func_002CF670(int f, int x, int y, int z, int layer, int n, int alpha, int bright, int dim)
+{
+    u8 v = (u8)n;
+    int cls = 0;    /* (the original leaves it unset from 21 up) */
+    const u8 *tab;
+    float pos[4];
+    union { u32 w; u8 b[4]; } rgba;
+    u8 digit;
+    int pass;
+
+    if (v > 0 && v < 10)
+        cls = 0;
+    else if (v < 0x10)
+        cls = 1;
+    else if (v < 0x15)
+        cls = 2;
+    tab = (const u8 *)PS2_PTR(0x00412738 + cls * 4);
+
+    for (pass = 0; pass < 2; pass++) {
+        if (pass == 0) {
+            digit = (u8)(v / 10);
+            if (digit == 0)
+                continue;
+            pos[0] = (float)(x + 0x2D);
+        } else {
+            digit = (u8)(v % 10);
+            pos[0] = (float)(x + 0x39);
+        }
+        pos[1] = (float)(y + 1);
+        pos[2] = (float)z;
+        pos[3] = 1.0f;
+        rgba.b[3] = (u8)alpha;
+        if (bright != 0) {
+            if (dim != 0) {
+                rgba.b[0] = 0;
+                rgba.b[1] = 0;
+                rgba.b[2] = 0;
+            } else {
+                rgba.b[0] = tab[0];
+                rgba.b[1] = tab[1];
+                rgba.b[2] = tab[2];
+            }
+        } else if (dim != 0) {
+            rgba.b[0] = 0x40;
+            rgba.b[1] = 0x40;
+            rgba.b[2] = 0x40;
+        } else {
+            rgba.b[0] = tab[0] >> 1;
+            rgba.b[1] = tab[1] >> 1;
+            rgba.b[2] = tab[2] >> 1;
+        }
+        func_001ABCE0(1.0f, 1.0f, (u8 *)PS2_PTR(f),
+                      *(short *)((u8 *)PS2_PTR(G_0045CF50) + 6) + digit, pos,
+                      &rgba.w, layer, 0);
+    }
+}

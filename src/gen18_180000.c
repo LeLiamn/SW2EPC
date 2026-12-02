@@ -58,7 +58,6 @@ extern int g_0045D810;   /* (small data) */
 #define g_700001D4 (*(int *)PS2_PTR(0x700001D4))   /* (scratchpad) */
 #define g_700001E0 (*(int *)PS2_PTR(0x700001E0))   /* (scratchpad) */
 
-int func_002DCFA0();
 int func_00381CA0();
 
 /* 0x001EC790, 0x164 bytes. */
@@ -352,7 +351,7 @@ void func_002DF670(u8 *param_1)
 
     iVar1 = (u8 *)PS2_PTR(*(int *)(param_1 + 0x10));
     uVar2 = *(u32 *)(param_1 + 0x14);
-    func_002DCFA0();
+    func_002DCFA0(param_1);
     func_001FD4B0(*(float *)(iVar1 + 0x40), uVar2, *((u16 *)PS2_PTR(*(ps2ptr *)(iVar1 + 0x94))), PS2_ADDR(iVar1 + 0x50));
 }
 

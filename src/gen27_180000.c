@@ -58,7 +58,6 @@ extern u8 g_007BBC80[0x18];
 extern u8 g_007BBE80[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_002CA730();
 
 #define true 1
 #define false 0
@@ -399,22 +398,12 @@ int func_00125508();
 int func_00136DE8();
 void *func_0014F810();
 int func_002486A0();
-int func_002C1CC0();
-int func_002CEF60();
-int func_002CF670();
-int func_002E4C40();
 int func_002E9FA0();
 int func_002F7D90();
 int func_0038A010();
 int func_003BCAE0();
 int func_00412020();
 int func_00412490();
-void func_002C1DC0(void);
-int func_002C1EF0(int *param_1);
-void func_002CB550(int p0, int p1, int p2, int p3, int p4, int p5, int p6, int p7);
-void func_002CD5E0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8);
-void func_002CD940(float param_1, int param_2, int param_3, int param_4, int param_5, int param_6);
-void func_002CDB70(float param_1, int param_2, int param_3, int param_4, int param_5, int param_6);
 void func_002EFA70(u8 *param_1, u32 *param_2);
 void func_002F0490(int param_1);
 void func_003764B0(void);
@@ -1922,26 +1911,22 @@ void func_00295C70(int param_1, int param_2, int param_3, int param_4)
   func_001A85D0((float)*(u16 *)((u8 *)PS2_PTR(iVar7) + 0x1a) / (float)uVar3,0,1.0f,iVar11 + 0x50,
                iVar12 + 0x71,0,2,0,0x5c,param_4);
   func_002D67E0(0,iVar11 + 0x10,iVar12 + 0x82,0,param_4,0x80);
-  uVar13 = func_002CA730(iVar5,0);
-  func_001A85D0(uVar13,0,1.0f,iVar11 + 0x50,iVar12 + 0x84,0,6,0,0x5c,param_4);
+  func_001A85D0(func_002CA730(iVar5,0),0,1.0f,iVar11 + 0x50,iVar12 + 0x84,0,6,0,0x5c,param_4);
   uVar9 = func_001A2070(iVar5);
   func_001204B0(auStack_20,PS2_PTR(0x440bf0),uVar9);
   func_002C4F40(14.0f,(char *)(auStack_20),iVar11 + 0xb4,iVar12 + 0x81,param_4,0,6);
   func_002D67E0(1,iVar11 + 0x10,iVar12 + 0x94,0,param_4,0x80);
-  uVar13 = func_002CA730(iVar5,1);
-  func_001A85D0(uVar13,0,1.0f,iVar11 + 0x50,iVar12 + 0x96,0,7,0,0x5c,param_4);
+  func_001A85D0(func_002CA730(iVar5,1),0,1.0f,iVar11 + 0x50,iVar12 + 0x96,0,7,0,0x5c,param_4);
   uVar9 = func_001A2120(iVar5);
   func_001204B0(auStack_20,PS2_PTR(0x440bf0),uVar9);
   func_002C4F40(14.0f,(char *)(auStack_20),iVar11 + 0xb4,iVar12 + 0x93,param_4,0,6);
   func_002D67E0(2,iVar11 + 0x10,iVar12 + 0xa6,0,param_4,0x80);
-  uVar13 = func_002CA730(iVar5,2);
-  func_001A85D0(uVar13,0,1.0f,iVar11 + 0x50,iVar12 + 0xa8,0,8,0,0x5c,param_4);
+  func_001A85D0(func_002CA730(iVar5,2),0,1.0f,iVar11 + 0x50,iVar12 + 0xa8,0,8,0,0x5c,param_4);
   uVar9 = func_001A21D0(iVar5);
   func_001204B0(auStack_20,PS2_PTR(0x440bf0),uVar9);
   func_002C4F40(14.0f,(char *)(auStack_20),iVar11 + 0xb4,iVar12 + 0xa5,param_4,0,6);
   func_002D67E0(3,iVar11 + 0x10,iVar12 + 0xb8,0,param_4,0x80);
-  uVar13 = func_002CA730(iVar5,3);
-  func_001A85D0(uVar13,0,1.0f,iVar11 + 0x50,iVar12 + 0xba,0,9,0,0x5c,param_4);
+  func_001A85D0(func_002CA730(iVar5,3),0,1.0f,iVar11 + 0x50,iVar12 + 0xba,0,9,0,0x5c,param_4);
   uVar9 = func_001A2270(iVar5);
   func_001204B0(auStack_20,PS2_PTR(0x440bf0),uVar9);
   func_002C4F40(14.0f,(char *)(auStack_20),iVar11 + 0xb4,iVar12 + 0xb7,param_4,0,6);

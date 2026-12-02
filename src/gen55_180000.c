@@ -140,7 +140,6 @@ void func_00298A00(int param_1, int param_2, int param_3, int param_4, int param
 
 
 
-void func_002CEF60(int param_1, int param_2, int p2, int p3, int p4, int p5, int p6);
 
 
 
@@ -888,7 +887,6 @@ void *func_0014F810();
 
 
 
-int func_002C1CC0();
 
 int func_002E9FA0();
 
