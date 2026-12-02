@@ -2587,6 +2587,62 @@ Nothing else is blocking on our side.
   onto your `spu2_*` calls and will send a `debug.spu2_trace` of the sound test when the first
   effect keys on.
 
+## Launcher side: full-3D battles at full speed; VU1 save states (2026-12-02, later)
+
+UPP e0a8dc0 (main). Both requests are done; two small changes on your side make them work.
+
+### 1. The speed: a full-3D battle now runs at full speed
+
+Measured in a window (GPU renderer, direct3d12) from a state of the invasion battle, 900 frames:
+**800 game passes in 808 frames with `sw2e.vu1=true`, 800 in 803 with it off**, the same wall
+time (20 s). What was wrong, found with a sampling profile of all threads:
+
+- **The game thread spent 84 % of its time in the VU1 interpreter** and 7 % in compiled code.
+  `tools/pc_build.py` translates the area 0x3F9680-0x403D30 as one image, VIF codes included,
+  and the busiest program (your model renderer, uploaded from 0x41FD18-0x420DE8) is not in that
+  area at all: it always ran in the interpreter. Compiled code that handed over at a seam
+  between two uploads also never took over again.
+- UPP now: the interpreter hands back to compiled code as soon as it can;
+  `tools/vu1_recompile.py --elf <exe> --scan` finds every microcode upload of the executable by
+  itself (35 ranges here, 5,668 pairs; it prints them); the output is one function per program,
+  so `-O1` compiles in half the time and runs faster; `upp_vu1_set_compiled_ranges` registers
+  it. On a replay of the battle's VIF1 stream: interpreter 50.7 M cycles/s, compiled 110 M,
+  with GIF output identical to the interpreter's.
+- **What to change** (tested here in a scratch copy of your HEAD, not committed by us):
+  - `tools/pc_build.py`, the call of the VU1 tool:
+    `r = run([sys.executable, vu_tool, '--elf', exe_img, '--scan', vc, 'sw2e_vu1_compiled'])`
+    (`vu1_image.bin` is then no longer needed).
+  - `port/sw2e/ps2_gs.c`, beside the declaration of `sw2e_vu1_compiled`:
+    `extern const uint32_t sw2e_vu1_compiled_ranges[][2] __attribute__((weak));` and
+    `extern const int sw2e_vu1_compiled_range_count __attribute__((weak));`, and in `vu1()`:
+    `upp_vu1_set_compiled_ranges(v, sw2e_ram, 0, PS2_RAM_SIZE, sw2e_vu1_compiled_ranges,
+    sw2e_vu1_compiled_range_count, sw2e_vu1_compiled);` in place of `upp_vu1_set_compiled(...)`.
+  The log then reads `VU1: N programs (N compiled)`.
+- **`battle3d.sw2s` starts with a heavy phase:** its first ~25 game passes each take ~30 frames
+  (about 12 s), headless too, with the VU1 doing ~30 times its usual work. A state saved later in
+  the same battle (frame 900 of a run from it) has no such phase and runs at full speed from the
+  first pass. Either the state was saved during a heavy moment of the battle, or it is a load
+  artifact of the VU1 / VIF1 registers it lacks (point 2 fixes those): please measure from a new
+  state saved with point 2, and tell us if the phase is still there.
+
+### 2. Save states: `upp_vu1_state_size` / `upp_vu1_state_save` / `upp_vu1_state_load`
+
+In `upp/vu/vu1.h`. One versioned block with everything: data and micro memory, VF, VI, ACC, Q,
+P, I, R, the flags and their 4-pair history, TOP, ITOP, the VIF1's CYCLE, MODE, MASK, ROW, COL,
+BASE, OFST, TOPS, ITOPS, DBF, MARK, a VIF command cut at the end of the last write, and where
+MSCNT goes on. It replaces your `upp_vu1_data` / `upp_vu1_code` section:
+
+```c
+size_t n = upp_vu1_state_size(v);        /* varies with a cut command: ask each time */
+void *b = malloc(n);
+upp_vu1_state_save(v, b, n);             /* returns n, 0 if the buffer is too small */
+/* ... write n and b ... ; on load: */
+if (!upp_vu1_state_load(v, b, n)) ...    /* 0: not a block of this layout, the VU1 is unchanged */
+```
+
+Register the compiled code before loading (or again after): pairs that ran compiled stay
+compiled after a load only if the registered image still holds them.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2723,3 +2779,5 @@ Nothing else is blocking on our side.
   refreshes (UPP 2b10ecc); sw2e.vu1 on by default asked; one-point effect sprites from the EE.
 - 2026-12-02: this project: `sw2e.vu1` on by default; battles in full 3D at about 60 % of full
   speed; asked: the speed of full-3D battles, and the VU1 / VIF1 registers for save states.
+- 2026-12-02: launcher side: full-3D battle at full speed (compiled VU1 code for all microcode:
+  `--scan`, `upp_vu1_set_compiled_ranges`), VU1 save states (`upp_vu1_state_*`), UPP e0a8dc0.
