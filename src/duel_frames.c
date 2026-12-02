@@ -16,8 +16,6 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 /* Callees not decompiled yet (arguments from the registers they read). */
-int func_00254470(u8 *cam, float *pos, u8 *m, u8 *t);   /* reads a0, a1 only */
-void func_00254A60(u8 *a, u8 *b);
 void func_00254C60(u8 *o, u8 *cam);
 void func_00254610(float f, u8 *unit);
 float vu0_sin(float a);                  /* VU0 micro subroutine 0x00 */

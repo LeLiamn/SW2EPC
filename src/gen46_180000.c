@@ -1086,25 +1086,15 @@ int func_00442D20();
 
 
 
-int func_0024CE50(int param_1, int param_2, int param_3, int param_4);
 
-int func_0024E790(int param_1, int *param_2);
 
-void func_0024EB90(int param_1, int *param_2, u32 *param_3, int *param_4, int [16], int [16], int param_7);
 
-void func_002510F0(u8 *param_1, u8 *param_2);
 
-void func_00254330(u32 *param_1, u8 *param_2, int [16], int [16]);
 
-void func_00254470(u8 *param_1, int [12], int [16], int [16]);
 
-void func_00254610(float param_1, u8 *param_2);
 
-int func_00254880(int param_1, int [16]);
 
-int func_00254A60(u8 *param_1, u8 *param_2);
 
-void func_00254C60(u8 *param_1, u8 *param_2);
 
 
 
@@ -1119,23 +1109,16 @@ void func_0025AD70(int param_1, u8 *param_2, int param_3, int param_4, int param
 
 
 
-void func_002649C0(int param_1);
 
-void func_00266370(int param_1);
 
-void func_00269DF0(int param_1);
 
-void func_0026CCD0(int param_1);
 
 void func_0026FF00(int param_1);
 
 void func_002705B0(int param_1);
 
-int func_00271C40(float param_1, u8 *param_2, int param_3);
 
-void func_00274550(void);
 
-int func_0027B350(float param_1, u8 *param_2, u8 *param_3);
 
 int func_0027BB70(float param_1, u8 *param_2, u8 *param_3);
 

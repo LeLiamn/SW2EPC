@@ -928,6 +928,20 @@ void func_0024F8A0(void);
 void func_002A8090(unsigned int, const float *);
 #endif
 
+#ifndef SW2E_FILE_EFFECT_GLOWS_C
+unsigned char *func_0024CE50(float, int, unsigned int *, unsigned int *);
+unsigned int func_0024E790(unsigned int, unsigned char *);
+void func_0024EB90(int, unsigned int *, unsigned int *, unsigned int *, float *, float *, unsigned char *);
+void func_0024F6B0(unsigned int, unsigned int, unsigned int);
+void func_002510F0(unsigned char *, unsigned int *);
+void func_00254330(unsigned char *, unsigned int, unsigned int, unsigned int);
+void func_00254470(unsigned char *, float *, unsigned char *, unsigned char *);
+void func_00254610(float, unsigned char *);
+int func_00254880(unsigned char *, unsigned char *);
+int func_00254A60(unsigned char *, unsigned char *);
+void func_00254C60(unsigned char *, unsigned char *);
+#endif
+
 #ifndef SW2E_FILE_EFFECT_PARTS_C
 void func_001C3490(unsigned char *, unsigned char *, unsigned int, unsigned char *);
 void func_001C3800(unsigned char *, unsigned char *);
@@ -6835,6 +6849,14 @@ void func_00103020(void);
 void func_00103060(void);
 #endif
 
+#ifndef SW2E_FILE_HIT_COUNTER_C
+void func_00269DF0(int);
+#endif
+
+#ifndef SW2E_FILE_HIT_COUNTER2_C
+void func_0026CCD0(int);
+#endif
+
 #ifndef SW2E_FILE_HUD_BANNER_ANIM_C
 void func_001F7980(void);
 #endif
@@ -7003,6 +7025,14 @@ void func_003AEC60(void);
 void func_003AF1B0(void);
 void func_003AF1D0(void);
 void func_003AF8D0(void);
+#endif
+
+#ifndef SW2E_FILE_KO_COUNTER_C
+void func_00266370(int);
+int func_00271C40(float, unsigned char *, int);
+void func_00274550(void);
+void func_0027A080(float, unsigned char *, int, int);
+int func_0027B350(float, unsigned char *, unsigned char *);
 #endif
 
 #ifndef SW2E_FILE_MAIN_C
@@ -8527,6 +8557,10 @@ int func_003F5120(int);
 int func_003F5410(void);
 void func_003F5430(void);
 void func_003F54C0(void);
+#endif
+
+#ifndef SW2E_FILE_SCORE_COUNTER_C
+void func_002649C0(int);
 #endif
 
 #ifndef SW2E_FILE_SKILL_LINES_C

@@ -17,9 +17,7 @@ typedef unsigned int u32;
 typedef unsigned long long u64;
 
 /* Callees not decompiled yet (arguments from the registers they read). */
-int func_00254470(u8 *cam, float *pos, u8 *m, u8 *t);   /* pos 0: the one at 0x0076EC40 */
 int func_00254A60(u8 *a, u8 *b);
-int func_00254C60(u8 *obj, u8 *cam);
 
 /* ---- 0x0016D780: a weapon quad against a body (weapon.c's neighbours) ---- */
 

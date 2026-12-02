@@ -17,8 +17,6 @@ typedef unsigned int u32;
 typedef unsigned long long u64;
 
 /* Callees not defined in src/ yet (arguments as the machine code reads them). */
-void func_00254470(u8 *o, u8 *src);           /* reads a0, a1 only (callers also set a2, a3) */
-void func_00254A60(u8 *a, u8 *b);
 void func_00254C60(u8 *o, u8 *cam);
 void func_00254610(float f, u8 *unit);
 void func_0017AA80(u8 *cam, int b);
@@ -112,10 +110,10 @@ int func_00259740(u8 *o)
     if (*(u32 *)(o + 0x24) < 5) {
         O_INT(o, 4) = 0;
         func_00254470((u8 *)PS2_PTR(func_00254080(0)),
-                      (u8 *)PS2_PTR(0x0076E9C0 + u1[0x14E] * 0x140 + O_INT(o, 4) * 0x20));
+                      (float *)PS2_PTR(0x0076E9C0 + u1[0x14E] * 0x140 + O_INT(o, 4) * 0x20), u1, u1 + 0x40);
         O_INT(o, 4) = 1;
         func_00254470((u8 *)PS2_PTR(func_00254080(1)),
-                      (u8 *)PS2_PTR(0x0076E9C0 + u2[0x14E] * 0x140 + O_INT(o, 4) * 0x20));
+                      (float *)PS2_PTR(0x0076E9C0 + u2[0x14E] * 0x140 + O_INT(o, 4) * 0x20), u2, u2 + 0x40);
     }
     dt1 = O_F32(o, 8);
     dt2 = dt1;

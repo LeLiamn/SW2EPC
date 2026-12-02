@@ -34,7 +34,6 @@ extern int g_0045D50C;                   /* (small data) free position slots */
 extern u32 g_0045D510;                   /* (small data) the first free position slot */
 
 void func_0011EB80(void *to, const void *from, int n);
-u8 *func_0024CE50(int kind, u32 *pos, u8 *out);
 void func_0024F850(u32 k);
 
 /* A ground height query (func_001F2BF0). */
@@ -60,7 +59,7 @@ void func_0024E3C0(u32 v, int kind, u32 *pos)
     p[3] = pos[3];
     func_001F2BF0((unsigned char *)(&q));
     *(float *)&p[1] = q.ground - 50.0f;
-    it = func_0024CE50(kind, p, out);
+    it = func_0024CE50(q.ground, kind, p, (u32 *)out);
     if (it != 0)
         *(u32 *)(it + 0x198) = v;
 }
@@ -371,7 +370,7 @@ void func_0024D070(int kind, u32 *pos)
     p[3] = pos[3];
     func_001F2BF0((unsigned char *)(&q));
     *(float *)&p[1] = q.ground - 50.0f;
-    func_0024CE50(kind, p, out);
+    func_0024CE50(q.ground, kind, p, (u32 *)out);
     func_002A6910(8, 0, (u8 *)p);
 }
 

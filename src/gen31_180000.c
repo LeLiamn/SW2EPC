@@ -559,22 +559,16 @@ float func_00136D70(float a);
 
 
 
-int func_00254470();
-
-void func_00254610(float, int);
-
-int func_00254A60();
-
-int func_00254C60();
 
 
 
 
 
 
-int func_002649C0();
 
-int func_00266370();
+
+
+
 
 int func_0028CC20();
 
@@ -641,7 +635,6 @@ int func_00120D38(char *param_1, char *param_2, u32 *param_3);
 
 
 
-void func_0024F6B0(int param_1, int param_2, int param_3);
 
 
 int func_00258AC0(u8 *param_1);

@@ -503,7 +503,6 @@ void func_0027DEA0(int k, int v)
     }
 }
 
-void func_0027B350(u32 t, u8 *s, u8 *cmd);
 
 /* 0x0027AE70, 0x7C bytes. A healer soldier goes to its commander. */
 void func_0027AE70(u8 *s)

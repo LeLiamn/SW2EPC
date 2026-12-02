@@ -183,7 +183,6 @@ float sqrtf(float x);
 void func_0029DF20(float angle, float m[4][4], float *axis);    /* a rotation about `axis` */
 void vu0_rotate(float out[4][4], float in[4][4], float angle);   /* stand-in for VU0 micro 0x70 */
 float vu0_angle(float x, float z);                               /* VU0 micro subroutine 0x30 */
-void func_0024EB90(int effect, int *a, u32 *b, int *c, int *pos, int *dir, int unit);
 
 /* The matrix of rotation `rot` and position `pos` (VU0 micro subroutine 0x50) into m. */
 #ifdef SW2E_PC
@@ -357,8 +356,8 @@ void func_001ACA70(u8 *b, u8 *kind, float *pos, float *dir, u8 *unit)
 
         if (b[0x8C] & 8)
             e = *(u8 *)PS2_PTR(0x00410960 + e);
-        func_0024EB90((int)e, (int *)(b + 0x98), (u32 *)(b + 0x9C), (int *)(b + 0xB8),
-                      (int *)(b + 0x30), (int *)(b + 0x10), (int)BU(b, 0x88));
+        func_0024EB90((int)e, (u32 *)(b + 0x98), (u32 *)(b + 0x9C), (u32 *)(b + 0xB8),
+                      (float *)(b + 0x30), (float *)(b + 0x10), (u8 *)PS2_PTR(BU(b, 0x88)));
     }
 
     s = *(u16 *)(kind + 0x26);

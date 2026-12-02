@@ -802,24 +802,17 @@ void *func_0014F810();
 
 
 
-int func_00254330();
-
-int func_00254470();
-
-void func_00254610(float, int);
-
-int func_00254A60();
-
-int func_00254C60();
 
 
 
 
 
 
-int func_002649C0();
 
-int func_00266370();
+
+
+
+
 
 void func_0028EED0(float *out);
 
@@ -899,7 +892,6 @@ int func_00120D38(char *param_1, char *param_2, u32 *param_3);
 
 
 
-void func_0024F6B0(int param_1, int param_2, int param_3);
 
 
 
@@ -907,7 +899,6 @@ int func_00258AC0(u8 *param_1);
 
 int func_00259740(u8 *param_1);
 
-void func_0027A080(int param_1, u32 *param_2, int param_3, int param_4);
 
 void func_002861D0(int param_1, int param_2, int param_3, int param_4, int p4);
 

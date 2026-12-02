@@ -408,9 +408,6 @@ int func_00125508();
 int func_00136DE8();
 void *func_0014F810();
 int func_002486A0();
-int func_00254330();
-int func_00254470();
-int func_00254880();
 int func_00286230();
 void func_0028EED0(float *out);
 int func_00293F90();
@@ -441,7 +438,6 @@ int func_0038A010();
 int func_003BCAE0();
 int func_00412020();
 int func_00412490();
-void func_0027A080(int param_1, u32 *param_2, int param_3, int param_4);
 void func_002861D0(int param_1, int param_2, int param_3, int param_4, int p4);
 void func_00286420(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, u8 *param_7, int param_8);
 void func_00288660(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int p6);
@@ -514,7 +510,7 @@ void func_003E3ED0(int param_1, int param_2, int param_3, int param_4, int param
 /* 0x00255310, 0x120 bytes. */
 int func_00255310(int *param_1)
 {
-    u8 auStack_240[448];
+    u8 auStack_240[576];
     u8 auStack_80[128];
     u8 * iVar1;
     int iVar3;
@@ -538,8 +534,8 @@ int func_00255310(int *param_1)
     else {
       iVar3 = iVar4 + (u32)*(u8 *)(iVar1 + 0x14e) * 0x140 + 0x76ea40;
     }
-    func_00254470(auStack_240,iVar3,iVar1,iVar1 + 0x40);
-    uVar2 = func_00254880(iVar1 + 0xb0,auStack_80);
+    func_00254470(auStack_240,(float *)PS2_PTR(iVar3),iVar1,iVar1 + 0x40);
+    uVar2 = func_00254880(iVar1 + 0xb0,auStack_240 + 0x1c0);
     if (uVar7 < uVar2) {
       uVar7 = uVar2;
       uVar6 = uVar5;
