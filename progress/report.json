@@ -3,14 +3,14 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2821680
+    "non_matching": 2857412
   },
   "data": {
     "total": 2155890688,
     "done": 2155890688
   },
   "functions": {
-    "total": 10885,
+    "total": 10904,
     "matching": 2891
   },
   "layout": "treemap",
@@ -851,14 +851,14 @@
         },
         {
           "name": "font.c",
-          "description": "Estimated range 0x124CC8-0x154290; 460 function(s) decompiled",
+          "description": "Estimated range 0x124CC8-0x154290; 564 function(s) decompiled",
           "code": {
             "total": 193992,
             "matching": 3536,
-            "non_matching": 137176
+            "non_matching": 172908
           },
           "decompiled_functions": {
-            "count": 460,
+            "count": 564,
             "matching": 46
           }
         },
