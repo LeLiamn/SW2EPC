@@ -2531,7 +2531,7 @@ int func_0037D350(float dt)
     u8 *p10 = func_003766C0() + 0x9C;                 /* (accessor 0x00376780) */
     u8 *p1 = func_003766C0() + 0x30;                  /* (accessor 0x003766F0) */
     u8 *p2 = func_003766C0() + 0x40;                  /* (accessor 0x00376700) */
-    short pos[2];
+    short pos[4];                       /* (func_001AE550 writes a whole rectangle) */
     u8 flag;
 
     func_00376450();

@@ -152,7 +152,7 @@ void func_003D54C0(void)
 {
     u8 *st = func_003766C0();
     int sel = *(int *)(st + 8);
-    short xy[2];
+    short xy[4];                        /* (func_001AE550 writes a whole rectangle) */
     u8 al;
     u8 buf[4];
     int k, i, n, x, y, px, id, u;
@@ -227,7 +227,7 @@ void func_003D6510(void)
     const int *list = 0;
     int count = 0;          /* the original leaves it unset for other states */
     int sel, k;
-    short xy[2];
+    short xy[4];                        /* (func_001AE550 writes a whole rectangle) */
     u8 al;
 
     switch (state) {
@@ -367,7 +367,7 @@ void func_003DE580(void)
     u8 *s = func_0021A630();
     u8 *box = s + 0x115C;
     u8 c = *(u8 *)PS2_PTR(0x0069395E);
-    short xy[2];
+    short xy[4];                        /* (func_001AE550 writes a whole rectangle) */
     u8 al;
     int v;
 

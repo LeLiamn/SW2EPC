@@ -1097,6 +1097,10 @@ void func_00203F90(u8 *s)
 /* The squared ground distance between actors `a` and `b` (?: the VU0 code uses x and z). */
 static float dist2(u8 *a, u8 *b)
 {
+#ifdef SW2E_PC
+    if (a == 0 || b == 0)                /* (no target: the original reads PS2 low memory) */
+        return 1.0e30f;
+#endif
     float dx = *(float *)(b + 0x40) - *(float *)(a + 0x40);
     float dz = *(float *)(b + 0x48) - *(float *)(a + 0x48);
 

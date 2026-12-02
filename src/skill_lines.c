@@ -160,7 +160,7 @@ void func_003DC300(void)
     if (limit < t)
         t = limit;
     if (*(int *)(o + 0x1154) != 0) {
-        short at[2];
+        short at[4];                    /* (func_001AE550 writes a whole rectangle) */
         u8 k;
 
         func_001AE550(1.0f, o + 0x111C, at, &k, 0);

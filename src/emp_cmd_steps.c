@@ -598,7 +598,7 @@ void func_0038B9B0(u8 *m)
 
 extern u8 g_007B9EA0[], g_007B9ED0[];
 extern int g_007B9F3C;
-extern void (*g_004176D0[0x16])(void);
+extern void (*g_004176D0[0x16])(u8 *m);      /* page drawers (get the command state in a0) */
 #ifdef SW2E_PC
 extern ps2ptr g_0045D7D4_a;      /* (small data) the list screen textures */
 #define g_0045D7D4 ((u8 *)PS2_PTR(g_0045D7D4_a))
@@ -719,7 +719,7 @@ void func_0038C800(void)
     int k = E32(m, 0x7C);
 
     if (k < 0x16)
-        g_004176D0[k]();
+        g_004176D0[k](m);
 }
 
 /* 0x0038C870, 0x9C bytes. Shows the provinces flagged in `p` on the map. */

@@ -546,7 +546,7 @@ void func_0029BBC0(void *a, u8 *b, void *c, u8 d, int e, u8 *f)
 {
     u32 *count = (u32 *)PS2_PTR(0x00772D48);
     u32 *busy = (u32 *)PS2_PTR(0x00772D54);
-    short pos[2];
+    short pos[4];                       /* (func_001AE550 writes a whole rectangle) */
     u8 alpha;
     u32 steps = (*count >> 1) + 1;
 

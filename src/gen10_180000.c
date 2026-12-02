@@ -4635,7 +4635,7 @@ void func_002784F0(void)
 void func_002B4BE0(u32 handle, int page, int a, int b, int c, int d, int e, int f, int index)
 {
     u8 alpha = (u8)f, *s;
-    short pos[2];
+    short pos[4];                       /* (func_001AE550 writes a whole rectangle) */
     int k = index * 0xC, img, u, v;
 
     func_00375F90();

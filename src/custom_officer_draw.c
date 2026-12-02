@@ -139,7 +139,7 @@ void func_003D58F0(void)
 {
     u8 *s = func_003766C0();
     int cur = *(int *)(s + 0x30), k;
-    short xy[2];
+    short xy[4];                        /* (func_001AE550 writes a whole rectangle) */
     u8 al;
 
     for (k = 0; k < 10; k++) {
