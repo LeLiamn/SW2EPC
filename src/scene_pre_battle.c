@@ -16,7 +16,6 @@
 #define SW2E_FILE_SCENE_PRE_BATTLE_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_0029BEC0();
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -429,7 +428,6 @@ int func_002EC150(void);
 void func_00292A90(u8 *a);
 void func_001FCC90(void);
 void func_002944D0(void);
-void func_0029BBC0(void *a, u8 *b, void *c, u8 d, int e, u8 *f);
 void func_0029C690(u8 *a, u8 *b, int c);
 void func_0029C140(u32 officer, u8 b, int c);
 void func_0029C460(void *a, void *b, u8 c, int d, u8 *e);
@@ -2684,7 +2682,7 @@ void func_002275C0(void)
     case 3:  func_0029CC10(g_00749A1C, PS2_ADDR(g_007496F0), g_00749B10); break;
     case 5:  func_0029CC70(PLAYER_OFFICER(g_00749A1C)); break;
     case 6:
-        func_0029BEC0(g_00749A20, PS2_ADDR(g_007499EC + g_00749A1C * 0x10), g_00749AF0, g_00749AEF,
+        func_0029BEC0(g_00749A20, g_007499EC + g_00749A1C * 0x10, g_00749AF0, g_00749AEF,
                       g_00749A28[g_00749A1C]);
         break;
     case 7:  func_0029C140(PLAYER_OFFICER(g_00749A1C), g_00749AF0, 1); break;

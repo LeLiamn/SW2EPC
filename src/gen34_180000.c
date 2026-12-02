@@ -58,7 +58,6 @@ extern u8 g_007BBC80[0x18];
 extern u8 g_007BBE80[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-u8 * func_0029B100(int param_1);
 
 /* Ghidra's pseudo-operations, as C. */
 #define ABS(x) ((x) < 0 ? -(x) : (x))
@@ -409,18 +408,8 @@ int func_00125508();
 int func_00136DE8();
 void *func_0014F810();
 int func_002486A0();
-int func_00286230();
-void func_0028EED0(float *out);
-int func_00293F90();
-int func_00295070();
-int func_002969B0();
-int func_00296F20();
-int func_00299B90();
-int func_0029D430();
-int func_0029D4B0();
 int func_002AA8D0();
 int func_002AB0E0();
-int func_002AFC20();
 int func_002B6340();
 int func_002BAE40();
 int func_002BAF90();
@@ -439,22 +428,6 @@ int func_0038A010();
 int func_003BCAE0();
 int func_00412020();
 int func_00412490();
-void func_002861D0(int param_1, int param_2, int param_3, int param_4, int p4);
-void func_00286420(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, u8 *param_7, int param_8);
-void func_00288660(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int p6);
-int func_0028CC20(int param_1, int param_2, int param_3, int param_4);
-void func_00298670(int param_1, u8 *param_2, int param_3, int param_4, int param_5);
-u8 *func_0029B100(int param_1);
-void func_0029BBC0(int param_1, int param_2, int param_3, int param_4, u8 *param_5, int param_6);
-void func_0029C140(int param_1, int param_2, int p2);
-void func_0029C2D0(int param_1, int param_2, int p2);
-void func_0029C460(int param_1, int param_2, int param_3, int param_4, u8 *param_5);
-void func_0029C690(int param_1, int param_2, int param_3);
-void func_0029C8B0(u8 *param_1);
-void func_0029C930(u8 *param_1);
-void func_0029D520(int param_1, int param_2, int param_3);
-void func_002A5D70(int param_1, int param_2, int param_3, int p3, int p4, int p5);
-void func_002A6430(void);
 void func_002A85F0(int param_1, int param_2, int param_3, int param_4);
 void func_002ABB40(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6);
 void func_002AC7F0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6);

@@ -99,7 +99,6 @@ extern u32 g_70000D60;   /* (scratchpad) */
 
 int func_00120928();
 int func_00141348();
-int func_002AFF50();
 
 /* 0x00203E40, 0x148 bytes. */
 void func_00203E40(int param_1)
@@ -1636,7 +1635,7 @@ void func_002377C0(int param_1)
 {
     *(u32 *)PS2_PTR((param_1 + 0xBC)) = *(u32 *)PS2_PTR((param_1 + 0xBC)) & 0xFFF8003F;
     *(u8 *)PS2_PTR((param_1 + 0x7D)) = 2;
-    func_002AFF50(param_1, 8);
+    func_002AFF50((u8 *)PS2_PTR(param_1), 8);
 }
 
 /* 0x00237B10, 0x34 bytes, matching. */

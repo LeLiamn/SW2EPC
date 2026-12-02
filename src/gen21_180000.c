@@ -792,20 +792,8 @@ int func_001423C8();
 int func_001425B8();
 void *func_0014F810();
 int func_002486A0();
-int func_0027C030();
-int func_0027C210();
-int func_00286230();
-void func_0028EED0(float *out);
-int func_00293F90();
-int func_00295070();
-int func_002969B0();
-int func_00296F20();
-int func_00299B90();
-int func_0029D430();
-int func_0029D4B0();
 int func_002AA8D0();
 int func_002AB0E0();
-int func_002AFC20();
 int func_002B6340();
 int func_002BB490();
 int func_002BD220();
@@ -854,22 +842,6 @@ int func_0043FE40();
 int func_0043FE5C();
 int func_00442D20();
 int func_00442D40();
-void func_002861D0(int param_1, int param_2, int param_3, int param_4);
-void func_00286420(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, u8 *param_7, int param_8);
-void func_00288660(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6);
-int func_0028CC20(int param_1, int param_2, int param_3, int param_4);
-void func_00298670(int param_1, u8 *param_2, int param_3, int param_4, int param_5);
-u8 *func_0029B100(int param_1);
-void func_0029BBC0(int param_1, int param_2, int param_3, int param_4, u8 *param_5, int param_6);
-void func_0029C140(int param_1, int param_2);
-void func_0029C2D0(int param_1, int param_2);
-void func_0029C460(int param_1, int param_2, int param_3, int param_4, u8 *param_5);
-void func_0029C690(int param_1, int param_2, int param_3);
-void func_0029C8B0(u8 *param_1);
-void func_0029C930(u8 *param_1);
-void func_0029D520(int param_1, int param_2, int param_3);
-void func_002A5D70(int param_1, int param_2, int param_3);
-void func_002A6430(void);
 void func_002A85F0(int param_1, int param_2, int param_3, int param_4);
 void func_002ABB40(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6);
 void func_002AC7F0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6);
@@ -1585,7 +1557,7 @@ void func_002372A0(int param_1)
     pbVar1 = (u8 *)func_001F14E0((unsigned char *)PS2_PTR(param_1));
     g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
     if ((g_7000015C >> 0x10) % 100 < (u32)(int)((float)*pbVar1 * fStack_4)) {
-      func_0027C210(param_1,0);
+      func_0027C210((u8 *)PS2_PTR(param_1),0);
     }
     else {
       g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
@@ -1597,7 +1569,7 @@ void func_002372A0(int param_1)
         if (lVar2 == 0) {
           g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
           if ((g_7000015C >> 0x10) % 100 < (u32)pbVar1[3]) {
-            func_0027C030(param_1);
+            func_0027C030((u8 *)PS2_PTR(param_1));
           }
           else {
             func_00206080((u8 *)PS2_PTR(param_1));

@@ -22,7 +22,6 @@ extern u8 g_0076F5B0[0x18];
 extern u8 g_0076F5C4[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_0029C800();
 
 #define true 1
 #define false 0
@@ -350,7 +349,7 @@ void func_0029CA20(int param_1, u8 *param_2, u8 *param_3)
 {
     int bVar1;
 
-    func_0029C800();
+    func_0029C800(param_1, param_2, param_3);
     bVar1 = *param_3;
     if ((int)(u32)param_3[1] < *(int *)(param_2 + (u32)bVar1 * 4)) {
         func_0029C9E0(param_1, *(u32 *)

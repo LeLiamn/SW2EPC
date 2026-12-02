@@ -111,20 +111,16 @@ int func_002B6120();
 
 void func_002ABB40(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6);
 
-void func_00298670(int param_1, u8 *param_2, int param_3, int param_4, int param_5);
 
 void func_003DF5C0(int param_1, int param_2, int param_3, u32 *param_4, u32 *param_5);
 
-void func_0029D520(int param_1, int param_2, int param_3);
 
 void func_003DAF70(void);
 
 
-void func_002A6430(void);
 
 void func_002CFB80(int param_1, u8 *param_2, int param_3, int param_4, int param_5, u8 *param_6, int param_7);
 
-void func_0029C690(int param_1, int param_2, int param_3);
 
 void func_003B4180(int param_1, int param_2, int param_3, int param_4, int *param_5, u16 *param_6, u8 *param_7, int param_8);
 
@@ -141,15 +137,11 @@ void func_0039EFB0(int param_1);
 
 
 
-void func_00286230(int param_1, int param_2, int param_3, int param_4, int param_5);
 
 void func_00298A00(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, u8 *param_7, int param_8, int param_9, int param_10, int param_11, int param_12, int param_13, int param_14, int param_15);
 
-void func_00299B90(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, u8 *param_7, int param_8, int param_9, int param_10, int param_11, int param_12, int param_13);
 
-void func_0029D430(int p0, int p1, int p2, int p3, int p4, int p5);
 
-void func_0029D4B0(int p0, int p1, int p2, int p3, int p4);
 
 void func_002CEF60(int param_1, int param_2, int p2, int p3, int p4, int p5, int p6);
 
@@ -888,17 +880,12 @@ void *func_0014F810();
 
 
 
-void func_0028EED0(float *out, void *in);
 
-int func_00295070();
 
-int func_002969B0();
 
-int func_00296F20();
 
 int func_002A6A00();
 
-int func_002AFC20();
 
 int func_002BAE40();
 
@@ -3147,7 +3134,7 @@ void func_00297530(int param_1, int param_2, int param_3, int param_4, int param
 
   func_0028EED0((float *)(auStack_20),((void *)((u8 *)zb_10 + 0)));
 
-  func_00295070(param_2,param_3,param_4,auStack_20,param_5,param_6,param_7,1);
+  func_00295070(param_2,param_3,param_4,(float *)auStack_20,param_5,param_6,param_7,1);
 
   return;
 

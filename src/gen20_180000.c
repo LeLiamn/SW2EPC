@@ -44,7 +44,6 @@ extern int g_0045D3E0;   /* (small data) */
 #define g_70000D60 (*(int *)PS2_PTR(0x70000D60))   /* (scratchpad) */
 
 int func_001204B0();
-int func_0027C210();
 int func_002F7D90();
 
 /* 0x001D0970, 0x1AC bytes. */

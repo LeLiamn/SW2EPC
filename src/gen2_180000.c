@@ -84,18 +84,10 @@ int func_00125450();
 int func_00125508();
 int func_00136DE8();
 int func_001904E0();
-int func_0028EED0();
-int func_00295070();
-int func_0029A540();
-int func_0029A8F0();
-int func_0029D430();
-int func_0029D4B0();
 int func_002C5C60();
 int func_002DED90();
 int func_002E1700();
 int func_002F7D90();
-void func_0029D520(int param_1, int param_2, int param_3);
-void func_002A6430(void);
 void func_002CD5E0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8);
 
 /* 0x00183240, 0x174 bytes. */
@@ -588,8 +580,8 @@ void func_002974A0(int param_1, int param_2, int param_3, int param_4, int param
     int uVar1;
 
     uVar1 = PS2_ADDR(func_0033B700((u8 **)PS2_PTR(param_1)));
-    func_0028EED0(auStack_10, uVar1);
-    func_00295070(param_2, param_3, param_4, auStack_10, param_5, param_6, param_7, 1);
+    func_0028EED0((float *)auStack_10, (float *)PS2_PTR(uVar1));
+    func_00295070(param_2, param_3, param_4, (float *)auStack_10, param_5, param_6, param_7, 1);
 }
 
 /* 0x0029A170, 0x48 bytes. */
@@ -711,7 +703,7 @@ void func_0029CEB0(int param_1, int param_2, int param_3, int param_4)
         uVar2 = (u32)(*(u32 *)g_00772D54 != 0);
     }
     *(u32 *)(g_00772D54) = uVar2;
-    func_0029A540((*(u16 *)((u8 *)zb_10 + 0)), (*(u32 *)((u8 *)zb_10 + 2)), 0, 0, param_3);
+    func_0029A540((*(short *)((u8 *)zb_10 + 0)), (*(short *)((u8 *)zb_10 + 2)), 0, 0, (u8 *)PS2_PTR(param_3));
     func_0029A610(0xA8, 0x50, 0, 0, param_3, param_4);
     pcVar4 = (char *)PS2_PTR(param_3);
     uVar2 = 0xFF;

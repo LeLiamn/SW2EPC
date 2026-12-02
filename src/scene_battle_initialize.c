@@ -737,7 +737,6 @@ static void normalize3(float *out, const float *v)
 }
 
 int func_0011B740(int value);              /* abs */
-void func_0029E070(u32 a, float *vec);
 u8 *func_00240CA0(u8 *unit);
 int func_002E6510(float dt);
 void func_002E6790(void);
@@ -874,7 +873,7 @@ void func_001D2530(float dt)
                 if (xz_dist2(vec, g_700000C0) > 0.0001f) {
                     if ((*(u32 *)(PS2_LOADP(u8 *, (UNIT(i) + 0x210)) + 0x18) & 0x20100) != 0 && vec[2] < 0.0f)
                         vec[2] = vec[2] * 0.25f;
-                    func_0029E070(*(u32 *)g_005B49E0[i], vec);
+                    func_0029E070((u8 *)PS2_PTR(*(u32 *)g_005B49E0[i]), vec);
                 }
             }
             func_00164440(dt, 50.0f, (int *)(g_005B49E0[i]));

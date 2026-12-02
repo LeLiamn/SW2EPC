@@ -20,8 +20,6 @@ typedef unsigned long long u64;
 void func_00254C60(u8 *o, u8 *cam);
 void func_00254610(float f, u8 *unit);
 void func_0017AA80(u8 *cam, int b);
-void func_0028EED0(float *out, float *pos);   /* a1 is passed on to func_001911A0 */
-void func_00295070(int x, int y, int w, float *mark, int layer, int kind, int mode, int marked);
 char *func_00120928(char *to, const char *from);  /* strcpy */
 float vu0_sin(float a);                       /* VU0 micro subroutine 0x00 */
 

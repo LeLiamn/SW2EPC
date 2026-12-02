@@ -1421,7 +1421,6 @@ void func_00285E50(u32 a, u32 b, u32 c, int d, int e);
 void func_003DACA0(void);
 void func_003DAF70(void);
 void func_003DC300(void);
-void func_0028D0D0(u32 a, u32 b, int c, int d, int player, PlayerResult *r);
 void func_003DE580(void);
 void func_002DAE50(void);
 

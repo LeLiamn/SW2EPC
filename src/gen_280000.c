@@ -94,14 +94,11 @@ int func_00125450();
 int func_00125508();
 int func_001265F0();
 int func_00136DE8();
-int func_00298670();
-int func_0029C930();
 int func_002DF7C0();
 int func_002E6E40();
 void func_002E7570(float k);
 int func_002EFA70();
 int func_002EFC80();
-int func_002A6430();
 int func_002CD5E0();
 
 /* 0x00285CD0, 0x74 bytes, matching. */
@@ -653,7 +650,7 @@ void func_00298950(int param_1, int param_2, int param_3, int param_4, int param
             func_00297C00((unsigned char *)PS2_PTR(param_2), 0xFA, 0xCD, param_5, 0, param_7);
         }
         else if (param_8 == 1) {
-            func_00298670(param_1, param_2, 0x120, 0xEA);
+            func_00298670(param_1, (unsigned char *)PS2_PTR(param_2), 0x120, 0xEA, param_5);
         }
     }
     else if (param_8 != 2) {
@@ -733,7 +730,7 @@ void func_0029CB90(int param_1, int param_2, int param_3)
 {
     u8 * pbVar1;
 
-    func_0029C930(param_3);
+    func_0029C930((u8 *)PS2_PTR(param_3));
     pbVar1 = (u8 *)PS2_PTR(param_3);
     func_0029C9E0(param_1, *(u32 *)PS2_PTR(((u32)pbVar1[1] * 4 + (u32)*pbVar1 * 0x78 + param_2 + 0x180))
                               , 0, pbVar1[0x59]);

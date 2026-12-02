@@ -957,7 +957,6 @@ void func_00283280(int x, int y, int w, int h, u8 alpha, int arg)
     SET_BLEND(BLEND_NORMAL, arg);
 }
 
-void func_0029C140(u32 officer, int cursor, int a);
 
 /* An item's slot (texture `tex`, u 0x100-0x16F, v 0xC0-0xD3) lit when func_002F4900 is 1
  * (inlined). */
@@ -1075,7 +1074,6 @@ void func_00283FA0(int player, u8 *grid, u8 *page)
 }
 
 extern float g_004110A0[4][4];            /* the marker's matrix (3 rows, then a position) */
-void func_0028EED0(float *out);
 void vu0_rotate(float out[4][4], float in[4][4], float angle);   /* stand-in for VU0 micro 0x70 */
 void func_002CDB70(float time, int x, int y, int a, int layer, int col);
 
@@ -1108,7 +1106,7 @@ void func_00283FD0(int x, int y, int z, int w, int h, int blend, int a, u8 **rec
         if (0.0f < *(float *)(rec + 8) || 0.0f < *(float *)(rec + 0x0C)) {
             float tmp[4];
 
-            func_0028EED0(tmp);
+            func_0028EED0(tmp, (float *)(rec + 8));
             if (!FOLLOW_OFF(g_007725E8)) {
                 float pos[4], m[4][4];
 
@@ -1189,7 +1187,6 @@ void func_00284A10(u8 cursor)
     func_00281090(g_00410EF0, n & 0xFF, cursor, 0);
 }
 
-void func_0029A8F0(int x, int y, int a, int b, u32 value, int refused);
 
 /* 0x00284A80, 0xDC bytes. Page 9's list: two values and whether each can be used. */
 void func_00284A80(int x, int y, int a, int b, u8 cursor)
