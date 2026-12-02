@@ -689,9 +689,9 @@ extern int g_0045D378;   /* (small data) */
 
 extern int g_0045D3B4;   /* (small data) */
 
-extern int g_0045D3BC;   /* (small data) */
+extern float g_0045D3BC;   /* (small data) */
 
-extern int g_0045D3C0;   /* (small data) */
+extern float g_0045D3C0;   /* (small data) */
 
 extern int g_0045D3E0;   /* (small data) */
 
@@ -1225,7 +1225,7 @@ LAB_001c67e8:
 
 
 
-/* 0x001D6B60, 0x24 bytes. */
+/* 0x001D6B60, 0x24 bytes, matching. */
 
 int func_001D6B60(float param_1)
 

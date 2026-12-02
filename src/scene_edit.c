@@ -369,19 +369,19 @@ u8 *func_00376810(void)
     return g_0045D7C4;
 }
 
-u8 *func_00376820(void) { return g_0045D7C8 + 0x404; }  /* 0x00376820, 0xC bytes, matching. the record */
+static u8 *func_00376820(void) { return g_0045D7C8 + 0x404; }  /* 0x00376820, 0xC bytes, matching. the record */
 u8 *func_00376830(void) { return g_0045D7C8 + 0x43C; }  /* 0x00376830, 0xC bytes, matching. its backup */
-u8 *func_00376840(void) { return g_0045D7C8 + 0x474; }  /* 0x00376840, 0xC bytes, matching. when opened */
-u8 *func_00376850(void) { return g_0045D7C8 + 0x8E4; }  /* 0x00376850, 0xC bytes, matching. its extra data */
+static u8 *func_00376840(void) { return g_0045D7C8 + 0x474; }  /* 0x00376840, 0xC bytes, matching. when opened */
+static u8 *func_00376850(void) { return g_0045D7C8 + 0x8E4; }  /* 0x00376850, 0xC bytes, matching. its extra data */
 u8 *func_00376860(void) { return g_0045D7C8 + 0x92C; }  /* 0x00376860, 0xC bytes, matching. */
 
-/* 0x00376870, 0x3C bytes. The length of a name (at most `most`), -1 without an end. */
+/* 0x00376870, 0x3C bytes, matching. The length of a name (at most `most`), -1 without an end. */
 int func_00376870(const char *name, int most)
 {
     int i;
 
     for (i = 0; i <= most; i++)
-        if (name[i] == 0)
+        if (*(const u8 *)(name + i) == 0)
             return i;
     return -1;
 }
@@ -440,10 +440,10 @@ int func_00376B20(char *name, u8 *cursor)
     return at;
 }
 
-/* 0x00376D20, 0x80 bytes. The cursor right in a name (up to its end, at most 7). */
+/* 0x00376D20, 0x80 bytes, matching. The cursor right in a name (up to its end, at most 7). */
 void func_00376D20(const char *name, u8 *cursor)
 {
-    int end = func_00147070((const unsigned char *)(name)) < 8 ? func_00147070((const unsigned char *)(name)) : 7;
+    int end = func_00147070((const unsigned char *)(name)) > 7 ? 7 : func_00147070((const unsigned char *)(name));
 
     if (*cursor < end) {
         (*cursor)++;
@@ -486,7 +486,7 @@ void func_00377190(int weapon);
 void func_00377210(u8 value);
 void func_00377230(int voice);
 
-/* 0x00376EC0, 0x20 bytes. */
+/* 0x00376EC0, 0x20 bytes, matching. */
 void func_00376EC0(u8 value)
 {
     func_00376820()[0x13] = value;
@@ -536,13 +536,13 @@ void func_00376EE0(int body)
     }
 }
 
-/* 0x00377170, 0x20 bytes. */
+/* 0x00377170, 0x20 bytes, matching. */
 void func_00377170(u8 colour)
 {
     func_00376820()[0x1C] = colour;
 }
 
-/* 0x00377190, 0x74 bytes. Sets the weapon (dropping the choices 0x0C and 8 the weapon does not
+/* 0x00377190, 0x74 bytes, matching. Sets the weapon (dropping the choices 0x0C and 8 the weapon does not
  * allow). */
 void func_00377190(int weapon)
 {
@@ -555,12 +555,12 @@ void func_00377190(int weapon)
         rec[0x2A] = 0;
 }
 
-void func_00377210(u8 value) { func_00376820()[0x2B] = value; }             /* 0x00377210, 0x20 bytes. */
-void func_00377230(int voice) { *(int *)(func_00376820() + 0x24) = voice; }  /* 0x00377230, 0x20 bytes. */
-void func_00377250(u8 value) { func_00376820()[0x2A] = value; }             /* 0x00377250, 0x20 bytes. */
-void func_00377270(u8 value) { func_00376820()[0x2C] = value; }             /* 0x00377270, 0x20 bytes. */
+void func_00377210(u8 value) { func_00376820()[0x2B] = value; }             /* 0x00377210, 0x20 bytes, matching. */
+void func_00377230(int voice) { *(int *)(func_00376820() + 0x24) = voice; }  /* 0x00377230, 0x20 bytes, matching. */
+void func_00377250(u8 value) { func_00376820()[0x2A] = value; }             /* 0x00377250, 0x20 bytes, matching. */
+void func_00377270(u8 value) { func_00376820()[0x2C] = value; }             /* 0x00377270, 0x20 bytes, matching. */
 
-/* 0x00377290, 0x34 bytes. */
+/* 0x00377290, 0x34 bytes, matching. */
 void func_00377290(u8 value)
 {
     u8 *rec = func_00376820();
@@ -569,9 +569,9 @@ void func_00377290(u8 value)
     func_00376DE0(func_00376850(), rec[0x2D]);
 }
 
-void func_003772D0(u8 value) { func_00376820()[0x2E] = value; }             /* 0x003772D0, 0x20 bytes. */
-void func_003772F0(u8 value) { func_00376820()[0x2F] = value; }             /* 0x003772F0, 0x20 bytes. */
-void func_00377310(u8 value) { func_00376820()[0x30] = value; }             /* 0x00377310, 0x20 bytes. */
+void func_003772D0(u8 value) { func_00376820()[0x2E] = value; }             /* 0x003772D0, 0x20 bytes, matching. */
+void func_003772F0(u8 value) { func_00376820()[0x2F] = value; }             /* 0x003772F0, 0x20 bytes, matching. */
+void func_00377310(u8 value) { func_00376820()[0x30] = value; }             /* 0x00377310, 0x20 bytes, matching. */
 
 /* 0x00377330, 0x44 bytes. The editor's models: bodies 0x1C-0x21, 0x33-0x38, 0x30. */
 int func_00377330(int i)
@@ -627,12 +627,20 @@ int func_003773F0(int weapon)
     return set;
 }
 
-/* 0x003774A0, 0x38 bytes. The motion slot of `motion` in set `set`. */
+/* 0x003774A0, 0x38 bytes, matching. The motion slot of `motion` in set `set`. */
 int func_003774A0(int set, int motion)
 {
-    if (set == 0x1D)
-        return motion == 3 ? 0x78 : motion + 0x68;
-    return motion + set * 4;
+    int r;
+
+    if (set == 0x1D) {
+        if (motion == 3)
+            r = 0x78;
+        else
+            r = motion + 0x68;
+    }
+    else
+        r = motion + set * 4;
+    return r;
 }
 
 /* 0x003774E0, 0x1E4 bytes. The model view: 2 hides it, 1 / 0 shows it small / large. */
@@ -751,17 +759,17 @@ int func_00377930(int *cursor, int *scroll, int shown, int n, int wrap)
     return 1;
 }
 
-/* 0x003779E0, 0xBC bytes. Stores the record in slot `slot` (the weapon with its variant). */
+/* 0x003779E0, 0xBC bytes, matching. Stores the record in slot `slot` (the weapon with its variant). */
 void func_003779E0(int slot)
 {
     u8 *es = func_003766C0();
-    u8 *saved = es + slot * 0x38;
+    u8 *saved = es + slot * 0x38 + 0xBC;
     int w;
 
-    func_0011EB80(saved + 0xBC, es + 0x404, 0x38);
-    w = *(int *)(saved + 0xDC);
+    func_0011EB80(saved, es + 0x404, 0x38);
+    w = *(int *)(saved + 0x20);
     if (w == 0x3E || w == 0x49 || w == 0x54 || w == 0x5D)
-        *(u32 *)(saved + 0xDC) = w + saved[0xE7];
+        *(u32 *)(saved + 0x20) = w + saved[0x2B];
     func_0011EB80(es + slot * 0x48 + 0x4AC, es + 0x8E4, 0x48);
 }
 
@@ -830,13 +838,18 @@ void func_00377D10(int slot)
     func_003766C0()[slot * 0x38 + 0xBC] = 0;
 }
 
-/* 0x00377D50, 0x30 bytes. Whether the officer is a new one. */
+/* 0x00377D50, 0x30 bytes, matching. Whether the officer is a new one. */
 int func_00377D50(void)
 {
-    return func_003766C0()[0xB95] == 1;
+    u8 *es = func_003766C0();
+    int r = 0;
+
+    if (es[0xB95] == 1)
+        r = 1;
+    return r;
 }
 
-/* 0x00377D80, 0x6C bytes. Whether the weapon variant can be chosen (a new officer with one of
+/* 0x00377D80, 0x6C bytes, matching. Whether the weapon variant can be chosen (a new officer with one of
  * the four weapons with variants). */
 int func_00377D80(void)
 {
@@ -851,17 +864,27 @@ int func_00377D80(void)
     return r;
 }
 
-/* 0x00377DF0, 0x30 bytes. */
+/* 0x00377DF0, 0x30 bytes, matching. */
 int func_00377DF0(void)
 {
-    return func_003766C0()[0xB95] == 1;
+    u8 *es = func_003766C0();
+    int r = 0;
+
+    if (es[0xB95] == 1)
+        r = 1;
+    return r;
 }
 
-/* 0x00377E20, 0x4C bytes. Whether the record changed since it was opened. */
+/* 0x00377E20, 0x4C bytes, matching. Whether the record changed since it was opened. */
 int func_00377E20(void)
 {
+    int r;
+
     func_003766C0();
-    return func_0011EAE8(func_00376820(), func_00376840(), 0x38) != 0;
+    r = 0;
+    if (func_0011EAE8(func_00376820(), func_00376840(), 0x38) != 0)
+        r = 1;
+    return r;
 }
 
 /* 0x00377E70, 0x9C bytes, matching. Whether edited officer `slot` is free (not placed in the battle's
@@ -1141,14 +1164,14 @@ int func_003788B0(int wrap)
     return 1;
 }
 
-/* 0x00378960, 0x50 bytes. Whether both names are set. */
+/* 0x00378960, 0x50 bytes, matching. Whether both names are set. */
 int func_00378960(void)
 {
     u8 *rec = func_00376820();
 
-    if (func_00147070((const unsigned char *)((char *)rec + 1)) < 1 || func_00147070((const unsigned char *)((char *)rec + 10)) < 1)
-        return 0;
-    return 1;
+    if (func_00147070((const unsigned char *)((char *)rec + 1)) > 0 && func_00147070((const unsigned char *)((char *)rec + 10)) > 0)
+        return 1;
+    return 0;
 }
 
 /* Page 0's state (the block's start): +0 mode (0 the lines, 1 the grid), +4, +8 line, +0xC
@@ -2113,11 +2136,11 @@ void func_0037C130(void)
     func_00182C20();
 }
 
-/* 0x0037C160, 0x38 bytes. The scroll of a list of `count` entries showing `shown`, with the
+/* 0x0037C160, 0x38 bytes, matching. The scroll of a list of `count` entries showing `shown`, with the
  * cursor on `index`. */
 int func_0037C160(int count, int shown, int index)
 {
-    if (count <= shown)
+    if (!(shown < count))
         return 0;
     if (index < shown)
         return 0;

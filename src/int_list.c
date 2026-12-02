@@ -20,9 +20,9 @@ typedef struct {
     int count;
 } IntList;
 
-extern u32 g_7000015C;                   /* (scratchpad) the random seed */
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 
-#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
+#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, (g_7000015C >> 0x10) & 0xFFFF)
 
 void func_0011ED38(void *p, int v, int n);
 
@@ -53,21 +53,23 @@ int func_00364E70(IntList *l, int v)
     return k;
 }
 
-/* 0x00364F00, 0x94 bytes. Inserts `v` at `k`. */
+/* 0x00364F00, 0x94 bytes, matching. Inserts `v` at `k`. */
 void func_00364F00(IntList *l, int k, int v)
 {
-    int n = l->count;
+    int n;
 
-    l->count = n + 1;
+    l->count++;
+    n = l->count - 1;
     for (; k < n; n--)
         func_00364FF0(l, n, func_00365030(l, n - 1));
     func_00364FF0(l, k, v);
 }
 
-/* 0x00364FA0, 0x50 bytes. Removes entry `k`. */
+/* 0x00364FA0, 0x50 bytes, matching. Removes entry `k`. */
 void func_00364FA0(IntList *l, int k)
 {
-    int *p = SW2E_PGET(int *, l->data) + k, *end = SW2E_PGET(int *, l->data) + (l->count - 1);
+    int *end = SW2E_PGET(int *, l->data) + (l->count - 1);
+    int *p = SW2E_PGET(int *, l->data) + k;
 
     for (; p != end; p++)
         *p = p[1];
@@ -96,20 +98,20 @@ int func_00365050(IntList *l)
     return l->count;
 }
 
-/* 0x00365060, 0x70 bytes. A random entry. */
+/* 0x00365060, 0x70 bytes, matching. A random entry. */
 int func_00365060(IntList *l)
 {
     int n = func_00365050(l);
 
-    return func_00365030(l, n == 0 ? 0 : (int)RANDOM() % n);
+    return func_00365030(l, n != 0 ? RANDOM() % n : 0);
 }
 
-/* 0x003650D0, 0x94 bytes. Takes out a random entry. */
+/* 0x003650D0, 0x94 bytes, matching. Takes out a random entry. */
 int func_003650D0(IntList *l)
 {
     int n = func_00365050(l), k, v;
 
-    k = n == 0 ? 0 : (int)RANDOM() % n;
+    k = n != 0 ? RANDOM() % n : 0;
     v = func_00365030(l, k);
     func_00364FA0(l, k);
     return v;
@@ -143,15 +145,17 @@ void func_00365230(IntList *l)
     l->count = 0;
 }
 
-/* 0x00365270, 0xD8 bytes. The place of the entry scoring best by `score` (-1 when empty). */
+/* 0x00365270, 0xD8 bytes, matching. The place of the entry scoring best by `score` (-1 when empty). */
 int func_00365270(IntList *l, int (*score)(int, int, int), int a, int b)
 {
-    int n, best = 0, k;
-    int top = -1;
+    int n, k, best;
+    int top;
 
     if (func_003653D0(l) == 0)
         return -1;
     n = func_00365050(l);
+    best = 0;
+    top = -1;
     for (k = 0; k < n; k++) {
         int s = score(func_00365030(l, k), a, b);
 
@@ -163,15 +167,12 @@ int func_00365270(IntList *l, int (*score)(int, int, int), int a, int b)
     return best;
 }
 
-/* 0x00365350, 0x7C bytes. That entry (0 when empty). */
+/* 0x00365350, 0x7C bytes, matching. That entry (0 when empty). */
 int func_00365350(IntList *l, int (*score)(int, int, int), int a, int b)
 {
-    switch (func_003653D0(l)) {
-    case 0:
-        return 0;
-        break;
-    }
-    return func_00365030(l, func_00365270(l, score, a, b));
+    if (func_003653D0(l) != 0)
+        return func_00365030(l, func_00365270(l, score, a, b));
+    return 0;
 }
 
 /* 0x003653D0, 0x20 bytes, matching. Whether the list has entries. */

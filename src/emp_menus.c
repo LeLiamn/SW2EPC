@@ -19,14 +19,15 @@ typedef unsigned int u32;
 
 #include "sw2e_draw.h"
 
-extern int g_007BA8C4, g_007BA8CC;
+extern int g_007BA8C4[], g_007BA8CC;
 extern int g_007BA8BC[];
 extern int g_007BA8D0[];
 extern int g_007BA8B8[];
 extern int g_007BA8D4[];
 extern short g_007BAA54[6];
+extern u8 g_007BA8B0[];                 /* the menu state (g_007BAA54 is its +0x1A4) */
 extern int g_007BAA64[];
-extern u8 g_007BAA70[], g_0045D7E8[];
+extern u8 g_007BAA70[], g_0045D7E8[8];   /* (small data) */
 extern int g_00459B60[][2];
 #ifdef SW2E_PC
 extern ps2ptr g_0043C5A8_a;
@@ -94,28 +95,28 @@ void func_00398BD0(int x, int y, int k)
                   0, 0x98, 0x14, a, 1, 0);
 }
 
-/* 0x0039A080, 0x34 bytes. */
+/* 0x0039A080, 0x34 bytes, matching. */
 int func_0039A080(void)
 {
-    if (g_007BA8C4 < 0xE || g_007BA8C4 > 0x13)
-        return 0;
-    return 1;
+    if (g_007BA8C4[0] >= 0xE && g_007BA8C4[0] <= 0x13)
+        return 1;
+    return 0;
 }
 
-/* 0x0039A0C0, 0x48 bytes. */
+/* 0x0039A0C0, 0x48 bytes, matching. */
 int func_0039A0C0(void)
 {
-    if ((g_007BA8C4 < 1 || g_007BA8C4 > 3) && (g_007BA8C4 < 8 || g_007BA8C4 > 10))
-        return 0;
-    return 1;
+    if ((g_007BA8C4[0] >= 1 && g_007BA8C4[0] <= 3) || (g_007BA8C4[0] >= 8 && g_007BA8C4[0] <= 10))
+        return 1;
+    return 0;
 }
 
-/* 0x0039A110, 0x4C bytes. */
+/* 0x0039A110, 0x4C bytes, matching. */
 int func_0039A110(void)
 {
-    if ((g_007BA8C4 < 4 || g_007BA8C4 > 6) && (g_007BA8C4 < 0xB || g_007BA8C4 > 0xD))
-        return 0;
-    return 1;
+    if ((g_007BA8C4[0] >= 4 && g_007BA8C4[0] <= 6) || (g_007BA8C4[0] >= 0xB && g_007BA8C4[0] <= 0xD))
+        return 1;
+    return 0;
 }
 
 /* 0x0039A540, 0x30 bytes, matching. */
@@ -126,31 +127,31 @@ int func_0039A540(void)
     return 0;
 }
 
-/* 0x0039A570, 0x34 bytes. */
+/* 0x0039A570, 0x34 bytes, matching. */
 int func_0039A570(void)
 {
-    if ((*g_007BA8B8) < 0xE || (*g_007BA8B8) > 0x13)
-        return 0;
-    return 1;
+    if ((*g_007BA8B8) >= 0xE && (*g_007BA8B8) <= 0x13)
+        return 1;
+    return 0;
 }
 
-/* 0x0039A5B0, 0x78 bytes. */
+/* 0x0039A5B0, 0x78 bytes, matching. */
 int func_0039A5B0(void)
 {
     int v = (*g_007BA8B8);
 
-    if ((v < 1 || v > 3) && (v < 8 || v > 10) && (v < 4 || v > 6) && (v < 0xB || v > 0xD))
-        return 0;
-    return 1;
+    if ((v >= 1 && v <= 3) || (v >= 8 && v <= 10) || (v >= 4 && v <= 6) || (v >= 0xB && v <= 0xD))
+        return 1;
+    return 0;
 }
 
-/* 0x0039AF30, 0x3C bytes. The first free slot (from 0xE; -1: none). */
+/* 0x0039AF30, 0x3C bytes, matching. The first free slot (from 0xE; -1: none). */
 int func_0039AF30(void)
 {
     int k;
 
     for (k = 0; k < 6; k++) {
-        if (g_007BAA54[k] == -1)
+        if (*(short *)(g_007BA8B0 + k * 2 + 0x1A4) == -1)
             return k + 0xE;
     }
     return -1;
@@ -172,13 +173,13 @@ void func_0039B6B0(void)
     func_00380E80(PS2_ADDR(func_0030D7D0()), func_0039A630(), p[0], p[1]);
 }
 
-/* 0x0039B700, 0x74 bytes. The command menu's drawing. */
+/* 0x0039B700, 0x74 bytes, matching. The command menu's drawing. */
 void func_0039B700(void)
 {
     switch ((*g_007BA8BC)) {
     case 1:
         func_00398A80();
-        /* fall through */
+        break;
     case 2:
     case 3:
     case 4:
@@ -254,7 +255,7 @@ void func_0039B890(void)
     }
 }
 
-/* 0x0039BA50, 0x8 bytes. */
+/* 0x0039BA50, 0x8 bytes, matching. */
 u8 *func_0039BA50(void)
 {
     return g_0045D7E8;
@@ -277,11 +278,14 @@ void func_0039BB00(void)
     func_003A9480(0);
 }
 
-/* 0x0039BB40, 0x40 bytes. */
+/* 0x0039BB40, 0x40 bytes, matching. */
 void func_0039BB40(void)
 {
-    if (*(int *)PS2_PTR(func_002FC2C0()[0x1A9]) == 1)
+    switch (*(int *)PS2_PTR(func_002FC2C0()[0x1A9])) {
+    case 1:
         func_0039B700();
+        break;
+    }
 }
 
 /* 0x0039BC10, 0xC bytes, matching. */
@@ -310,27 +314,33 @@ void func_0039BCE0(void)
     func_0032D300(2, PS2_ADDR(func_002F7B10()), n);
 }
 
-/* 0x0039BEE0, 0x64 bytes. Whether an item is held. */
+/* Whether `v` is an item id (0-99). */
+static inline int is_item_id(int v)
+{
+    return v >= 0 && v < 100;
+}
+
+/* 0x0039BEE0, 0x64 bytes, matching. Whether an item is held. */
 int func_0039BEE0(void)
 {
     int k;
 
     func_002FC2C0();
     for (k = 0; k < 5; k++) {
-        if (func_00328330(k) < 100)
+        if (is_item_id(func_00328330(k)))
             return 1;
     }
     return 0;
 }
 
-/* 0x0039BF50, 0x64 bytes. Whether a reward item is held. */
+/* 0x0039BF50, 0x64 bytes, matching. Whether a reward item is held. */
 int func_0039BF50(void)
 {
     int k;
 
     func_002FC2C0();
     for (k = 0; k < 5; k++) {
-        if (func_00328640(k) < 100)
+        if (is_item_id(func_00328640(k)))
             return 1;
     }
     return 0;

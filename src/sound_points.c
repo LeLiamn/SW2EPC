@@ -16,6 +16,8 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
+extern u8 g_007732B0[];                  /* the two listener records (0xA0 bytes) */
+#define LISTENER(k) (((u8 (*)[0xA0])g_007732B0)[k])
 extern u32 g_7000015C;                   /* (scratchpad) the random seed */
 
 #define RAND16() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
@@ -90,11 +92,11 @@ u32 func_002A6910(u32 id, int follow, u8 *pos)
     return 0x107;
 }
 
-/* 0x002A62B0, 0x20 bytes. Sets listener `k`'s point (an address; 0xA0-byte records at
+/* 0x002A62B0, 0x20 bytes, matching. Sets listener `k`'s point (an address; 0xA0-byte records at
  * 0x00773340). */
 void func_002A62B0(int k, u32 pos)
 {
-    *(u32 *)((u8 *)PS2_PTR(0x00773340) + k * 0xA0) = pos;
+    *(u32 *)(LISTENER(k) + 0x90) = pos;
 }
 
 /* 0x002A5FD0, 0x6C bytes. Makes channel `h` (below 0x8F, a unit's voice) follow point `pos` (an
@@ -436,21 +438,22 @@ void func_002A5880(void)
     }
 }
 
-/* 0x002A6290, 0x14 bytes. Both listeners stop following a point. */
+/* 0x002A6290, 0x14 bytes, matching. Both listeners stop following a point. */
 void func_002A6290(void)
 {
-    *(u32 *)(LISTENER_REC + 0xA0 + 0x90) = 0;
-    *(u32 *)(LISTENER_REC + 0x90) = 0;
+    ((u32 *)LISTENER(1))[0x24] = 0;
+    ((u32 *)LISTENER(0))[0x24] = 0;
 }
 
 /* 0x002A59F0, 0x64 bytes. Plays sound `s` on 3D sound channel `k` (0x70-byte records from
  * 0x007733F0; +0x50 in use) by 0x002A54F0; counts it (+0x54); whether it started. */
 int func_002A59F0(int k, int s)
 {
-    u8 *c = (u8 *)PS2_PTR(0x007733F0 + k * 0x70);
+    u8 *c = ((u8 (*)[0x70])g_007732B0)[k] + 0x140;
 
-    if (*(int *)(c + 0x50) == 0 || func_002A54F0(k, s) == 0)
-        return 0;
-    *(int *)(c + 0x54) += 1;
-    return 1;
+    if (*(int *)(c + 0x50) != 0 && func_002A54F0(k, s) != 0) {
+        *(int *)(c + 0x54) += 1;
+        return 1;
+    }
+    return 0;
 }

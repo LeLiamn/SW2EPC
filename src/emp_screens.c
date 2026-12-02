@@ -35,7 +35,7 @@ extern u8 *g_0045D7FC;
 #endif
 extern char g_0045B6D8[];                /* the allocations' source name */
 extern int (*g_0045B580[0x1D])(void), (*g_0045B620[0x1E])(void);
-extern u16 g_0045B600[][2], g_0045B610[][2];
+extern short g_0045B600[][2], g_0045B610[][2];
 extern int g_0045BBD0[0xC];
 extern u8 g_007BAF10[], g_007BB510[];
 extern int g_007BAF1C[];
@@ -67,12 +67,14 @@ void func_003AFAE0(void)
     func_00118850(g_0045D7EC, 2);
 }
 
-/* 0x003AFB00, 0x44 bytes. */
+/* 0x003AFB00, 0x44 bytes, matching. */
 int func_003AFB00(u32 s, u32 k)
 {
     if (s < 2 && k < 5)
-        return (g_0045D7EC[s] & 1 << (k & 0x1F)) != 0;
+        goto yes;
     return 0;
+yes:
+    return (g_0045D7EC[s] & 1 << k) != 0;
 }
 
 /* 0x003AFB50, 0x78 bytes. */
@@ -98,12 +100,14 @@ int func_003AFD70(int s)
     return func_0036F5E0(s) != 0;
 }
 
-/* 0x003B0310, 0x30 bytes. */
+/* 0x003B0310, 0x30 bytes, matching. */
 int func_003B0310(u8 *o)
 {
-    if (*(int *)(o + 0x10) == 0)
+    u32 u = *(u32 *)(o + 0x10);    /* the officer's unit */
+
+    if (u == 0)
         return 0x19F;
-    return func_0034A790(o);
+    return func_0034A790(PS2_PTR(u));
 }
 
 /* 0x003B0470, 0x5CC bytes. */
@@ -253,26 +257,36 @@ void func_003B2200(void)
     }
 }
 
-/* 0x003B2250, 0x68 bytes. */
+/* 0x003B2250, 0x68 bytes, matching. */
 void func_003B2250(void)
 {
-    if (g_0045D7F4 == 2)
-        func_003B1470();
-    else if (g_0045D7F4 == 1)
-        func_003B1320();
-    else if (g_0045D7F4 == 0)
+    switch (g_0045D7F4) {
+    case 0:
         func_003B0E40();
+        break;
+    case 1:
+        func_003B1320();
+        break;
+    case 2:
+        func_003B1470();
+        break;
+    }
 }
 
-/* 0x003B22C0, 0x74 bytes. */
+/* 0x003B22C0, 0x74 bytes, matching. */
 int func_003B22C0(float dt)
 {
-    if (g_0045D7F4 == 2)
-        func_003B0B90();
-    else if (g_0045D7F4 == 1)
-        func_003B1A90();
-    else if (g_0045D7F4 == 0)
+    switch (g_0045D7F4) {
+    case 0:
         func_003B14E0();
+        break;
+    case 1:
+        func_003B1A90();
+        break;
+    case 2:
+        func_003B0B90();
+        break;
+    }
     func_003B2200();
     return 1;
 }
@@ -297,78 +311,81 @@ void func_003B2390(u16 *out, int k)
     out[1] = g_0045B610[k][1];
 }
 
-/* 0x003B23C0, 0x124 bytes. */
+/* 0x003B23C0, 0x124 bytes, matching. */
 int func_003B23C0(u32 k)
 {
-    if (k < 0x1E)
-        /* the jump table at 0x0045B620: a switch */
-        switch (k) {
-        case 0:
-            return 68;
-        case 1:
-            return 46;
-        case 2:
-            return 63;
-        case 3:
-            return 60;
-        case 4:
-            return 50;
-        case 5:
-            return 54;
-        case 6:
-            return 61;
-        case 7:
-            return 51;
-        case 8:
-            return 45;
-        case 9:
-            return 69;
-        case 10:
-            return 62;
-        case 11:
-            return 56;
-        case 12:
-            return 49;
-        case 13:
-            return 48;
-        case 14:
-            return 70;
-        case 15:
-            return 64;
-        case 16:
-            return 66;
-        case 17:
-        case 29:
-            return 47;
-        case 18:
-            return 58;
-        case 19:
-            return 65;
-        case 20:
-            return 57;
-        case 21:
-        case 26:
-            return 44;
-        case 22:
-        case 25:
-            return 53;
-        case 23:
-            return 52;
-        case 24:
-            return 55;
-        case 27:
-            return 67;
-        case 28:
-            return 59;
-        }
-        return 0;   /* not reached */
+    /* the jump table at 0x0045B620 */
+    switch (k) {
+    case 0:
+        return 68;
+    case 1:
+        return 46;
+    case 2:
+        return 63;
+    case 3:
+        return 60;
+    case 4:
+        return 50;
+    case 5:
+        return 54;
+    case 6:
+        return 61;
+    case 7:
+        return 51;
+    case 8:
+        return 45;
+    case 9:
+        return 69;
+    case 10:
+        return 62;
+    case 11:
+        return 56;
+    case 12:
+        return 49;
+    case 13:
+        return 48;
+    case 14:
+        return 70;
+    case 15:
+        return 64;
+    case 16:
+        return 66;
+    case 17:
+        return 47;
+    case 18:
+        return 58;
+    case 19:
+        return 65;
+    case 20:
+        return 57;
+    case 21:
+        return 44;
+    case 22:
+        return 53;
+    case 23:
+        return 52;
+    case 24:
+        return 55;
+    case 28:
+        return 59;
+    case 27:
+        return 67;
+    case 26:
+        return 44;
+    case 29:
+        return 47;
+    case 25:
+        return 53;
+    }
     return 0;
 }
 
-/* 0x003B3470, 0x24 bytes. */
+/* 0x003B3470, 0x24 bytes, matching. */
 void func_003B3470(void)
 {
-    *(int *)(func_003B2340() + 0x158) = 0x70;
+    u8 *p = func_003B2340();
+
+    *(int *)(p + 0x158) = 0x70;
 }
 
 /* 0x003B38F0, 0x48 bytes, matching. Loads the screen textures. */
@@ -544,14 +561,14 @@ void func_003BA160(void)
     func_003B9FD0();
 }
 
-/* 0x003BA790, 0x58 bytes. */
+/* 0x003BA790, 0x58 bytes, matching. */
 int func_003BA790(int o)
 {
     int v = func_002F27D0(o);
 
-    if (v == 0xAF || v == 0xAE || v == 0xAB || v == 0xF)
-        return 1;
-    return 0;
+    if (v != 0xAF && v != 0xAE && v != 0xAB && v != 0xF)
+        return 0;
+    return 1;
 }
 
 /* 0x003BA8C0, 0x28 bytes, matching. */
@@ -581,12 +598,12 @@ u8 *func_003BCA80(void)
     return func_00390940();
 }
 
-/* 0x003BCAA0, 0x3C bytes. */
+/* 0x003BCAA0, 0x3C bytes, matching. */
 int func_003BCAA0(int k)
 {
-    if (k < 0 || k > 0xB)
-        return g_0045BBD0[0];
-    return g_0045BBD0[k];
+    if (k >= 0 && k <= 0xB)
+        return g_0045BBD0[k];
+    return g_0045BBD0[0];
 }
 
 /* 0x003BD210, 0x1C bytes, matching. */
@@ -595,26 +612,36 @@ u8 *func_003BD210(void)
     return func_00390940();
 }
 
-/* 0x003AFBD0, 0x80 bytes. Whether side `s` has tactic 1, 2, 3 or 9. */
+/* 0x003AFBD0, 0x80 bytes, matching. Whether side `s` has tactic 1, 2, 3 or 9. */
 int func_003AFBD0(int s)
 {
-    if (func_003F7780(s, 1) != 0 || func_003F7780(s, 2) != 0 || func_003F7780(s, 3) != 0)
+    if (func_003F7780(s, 1) != 0)
+        return 1;
+    if (func_003F7780(s, 2) != 0)
+        return 1;
+    if (func_003F7780(s, 3) != 0)
         return 1;
     return func_003F7780(s, 9) != 0;
 }
 
-/* 0x003AFC50, 0x80 bytes. Tactic 4, 5, 6 or 9. */
+/* 0x003AFC50, 0x80 bytes, matching. Tactic 4, 5, 6 or 9. */
 int func_003AFC50(int s)
 {
-    if (func_003F7780(s, 4) != 0 || func_003F7780(s, 5) != 0 || func_003F7780(s, 6) != 0)
+    if (func_003F7780(s, 4) != 0)
+        return 1;
+    if (func_003F7780(s, 5) != 0)
+        return 1;
+    if (func_003F7780(s, 6) != 0)
         return 1;
     return func_003F7780(s, 9) != 0;
 }
 
-/* 0x003AFCD0, 0x64 bytes. Tactic 7, 8 or 9. */
+/* 0x003AFCD0, 0x64 bytes, matching. Tactic 7, 8 or 9. */
 int func_003AFCD0(int s)
 {
-    if (func_003F7780(s, 7) != 0 || func_003F7780(s, 8) != 0)
+    if (func_003F7780(s, 7) != 0)
+        return 1;
+    if (func_003F7780(s, 8) != 0)
         return 1;
     return func_003F7780(s, 9) != 0;
 }
@@ -632,14 +659,14 @@ u32 func_003B0430(u8 *o)
     return u[0x79];
 }
 
-/* 0x003B0C10, 0x5C bytes. An encyclopedia entry's title (hidden until seen). */
+/* 0x003B0C10, 0x5C bytes, matching. An encyclopedia entry's title (hidden until seen). */
 char *func_003B0C10(int k)
 {
-    if (k >= 0x177)
+    if (k > 0x176)
         return 0;
-    if (func_003A1C60(k - 0x87) == 0)
-        return func_00372470();
-    return func_00372990(k - 0x1B);
+    if (func_003A1C60(k - 0x87) != 0)
+        return func_00372990(k - 0x1B);
+    return func_00372470();
 }
 
 /* Turn report messages, officer counts, report pages and the battle screen glue (parts of
@@ -676,20 +703,26 @@ u8 func_003B8120(void)
     return pick(g_0041C240, 5);
 }
 
-/* 0x003B81B0, 0x80 bytes. */
+/* 0x003B81B0, 0x80 bytes, matching. */
 int func_003B81B0(u8 k)
 {
     switch (k) {
-    case 0x16:
-        return 0x2A;
     case 0x17:
     case 0x18:
     case 0x19:
     case 0x1A:
     case 0x1B:
         return 0x29;
+    case 0x16:
+        return 0x2A;
     default:
-        return func_00329810() < func_003297D0() ? 0x2B : 0x2C;
+        {
+            int b = func_003297D0();
+
+            if ((int)func_00329810() < b)
+                return 0x2B;
+            return 0x2C;
+        }
     }
 }
 
@@ -754,14 +787,22 @@ u32 func_003B8850(void)
     return 0x19F;
 }
 
+/* Whether `o` is an officer index (0-0x19E). */
+static inline int is_officer(int o)
+{
+    return o >= 0 && o < 0x19F;
+}
+
 /* 0x003B8900, 0xBC bytes. */
 int func_003B8900(int f, int v)
 {
-    u32 r = *(u32 *)(func_003B5E90() + 0x724), o;
-    int n = 0;
+    u8 *p = func_003B5E90();
+    int o = 0, r, n;
 
-    for (o = 0; (int)o < 0x19F; o++) {
-        if (o < 0x19F && f == func_002F4080(o) && r != o && v == func_002F4A70(o))
+    r = *(int *)(p + 0x724);
+    n = 0;
+    for (; o < 0x19F; o++) {
+        if (is_officer(o) && f == func_002F4080(o) && r != o && v == func_002F4A70(o))
             n++;
     }
     return n;
@@ -770,11 +811,11 @@ int func_003B8900(int f, int v)
 /* 0x003B89C0, 0xB0 bytes. */
 int func_003B89C0(int f)
 {
-    u32 r = *(u32 *)(func_003B5E90() + 0x724), o;
+    int r = *(int *)(func_003B5E90() + 0x724), o;
     int n = 0;
 
-    for (o = 0; (int)o < 0x19F; o++) {
-        if (o < 0x19F && f == func_002F4080(o) && r != o && func_002F4660(o) == 0)
+    for (o = 0; o < 0x19F; o++) {
+        if (is_officer(o) && f == func_002F4080(o) && r != o && func_002F4660(o) == 0)
             n++;
     }
     return n;
@@ -806,7 +847,7 @@ void func_003B9D80(void)
         func_001ABE40(PS2_LOADP(u8 *, (p + 8)), 0x41, 0, k * 0x170, 0, 0x200, 0x10, 0x80, 2, 0);
 }
 
-/* 0x003BA4A0, 0x7C bytes. */
+/* 0x003BA4A0, 0x7C bytes, matching. */
 void func_003BA4A0(int k, int on)
 {
     u8 *q = func_00329860();
@@ -814,11 +855,11 @@ void func_003BA4A0(int k, int on)
 
     if (k >= 8)
         return;
-    m = 1 << ((k % 32) & 0x1F);
-    if (on == 0)
-        *(u32 *)(q + 0x30) &= ~m;
-    else
+    m = 1 << (k % 32);
+    if (on != 0)
         *(u32 *)(q + 0x30) |= m;
+    else
+        *(u32 *)(q + 0x30) &= ~m;
 }
 
 /* 0x003BACA0, 0x80 bytes, matching. */
@@ -831,23 +872,23 @@ void func_003BACA0(void)
         func_003BA8F0(8, r, -1, -1, -1);
 }
 
-/* 0x003BAE30, 0x58 bytes. */
+typedef struct { int v[0x2D]; } Int45;
+
+/* 0x003BAE30, 0x58 bytes, matching. */
 int func_003BAE30(int k)
 {
-    int t[0x2D], j;
+    Int45 t = *(Int45 *)g_0041C340;
 
-    for (j = 0; j < 0x2D; j++)
-        t[j] = g_0041C340[j];
-    if (k < 0x2D)
-        return t[k];
-    return 3;
+    if (k >= 0x2D)
+        return 3;
+    return t.v[k];
 }
 
-/* 0x003BAE90, 0xAC bytes. Draws the report's banner. */
+/* 0x003BAE90, 0xAC bytes, matching. Draws the report's banner. */
 void func_003BAE90(void)
 {
-    u8 *p = func_003B5E90();
     int v = 0;
+    u8 *p = func_003B5E90();
 
     if (p == 0)
         return;
@@ -855,7 +896,7 @@ void func_003BAE90(void)
         if (func_003C1850() != 0)
             v = 2;
     } else {
-        v = func_003C1850() == 0 ? 1 : 3;
+        v = func_003C1850() != 0 ? 3 : 1;
     }
     func_001ABE40(PS2_LOADP(u8 *, (p + 8)), v, 0, 0, 0, 0x200, 0x48, 0x80, 2, 0);
 }
@@ -887,15 +928,17 @@ int func_003BB660(u32 a, u32 b)
     return 0;
 }
 
-/* 0x003BBEC0, 0x68 bytes. The next page with something to show (0xFF: none). */
-u8 func_003BBEC0(u8 v)
+/* 0x003BBEC0, 0x68 bytes, matching. The next page with something to show (0xFF: none). */
+u8 func_003BBEC0(u8 k)
 {
-    do {
-        v++;
-        if (v > 4)
+    u8 v = k;
+
+    for (v++; ; v++) {
+        if (v >= 5)
             return 0xFF;
-    } while (func_003BB8E0(v, 0) < 1);
-    return v;
+        if (func_003BB8E0(v, 0) > 0)
+            return v;
+    }
 }
 
 /* 0x003BBF30, 0x68 bytes. The previous one. */
@@ -1427,7 +1470,7 @@ void func_003BA700(int a, int b)
     d[7] = s[7];
 }
 
-/* 0x003BA7F0, 0xC4 bytes. */
+/* 0x003BA7F0, 0xC4 bytes, matching. */
 int func_003BA7F0(int k)
 {
     switch (k) {
@@ -1448,11 +1491,16 @@ int func_003BA7F0(int k)
                 return 0;
             if (func_00329540(0x15) == 0)
                 return 1;
-            if (func_00329540(0x16) == 0)
-                return 2;
-            return 3;
+            if (func_00329540(0x16) != 0)
+                return 3;
+            return 2;
         }
-        return func_00329540(0x16D) == 0 ? 0 : 1;
+        switch (func_00329540(0x16D)) {
+        case 0:
+            return 0;
+        default:
+            return 1;
+        }
     }
 }
 
@@ -1593,14 +1641,15 @@ int func_003BB6F0(char *s, u8 **a, u8 **b)
     return h + 0x10;
 }
 
-/* 0x003BB7B0, 0x12C bytes. A box of height `h` (top, middle, bottom). */
+/* 0x003BB7B0, 0x12C bytes, matching. A box of height `h` (top, middle, bottom). */
 void func_003BB7B0(int x, int y, int h, int alpha)
 {
     u8 *p = func_003B5E90();
+    int m = h - 0x10;
 
     func_001ABEA0(PS2_LOADP(u8 *, (p + 8)), 4, x, y, 0, 0x1C0, 8, 0, 0, 0x1c0, 8, alpha & 0xFF, 2, 0);
-    func_001ABEA0(PS2_LOADP(u8 *, (p + 8)), 4, x, y + 8, 0, 0x1C0, h - 0x10, 0, 8, 0x1c0, 0x10, alpha & 0xFF, 2, 0);
-    func_001ABEA0(PS2_LOADP(u8 *, (p + 8)), 4, x, y + 8 + h - 0x10, 0, 0x1C0, 8, 0, 0x18, 0x1c0, 8, alpha & 0xFF, 2, 0);
+    func_001ABEA0(PS2_LOADP(u8 *, (p + 8)), 4, x, y + 8, 0, 0x1C0, m, 0, 8, 0x1c0, 0x10, alpha & 0xFF, 2, 0);
+    func_001ABEA0(PS2_LOADP(u8 *, (p + 8)), 4, x, y + 8 + m, 0, 0x1C0, 8, 0, 0x18, 0x1c0, 8, alpha & 0xFF, 2, 0);
 }
 
 /* 0x003BBFD0, 0x17C bytes. Draws the page's officer portrait. */
@@ -2331,11 +2380,13 @@ void func_0039F9E0(int v)
     *(int *)PS2_PTR(0x007BAC34) = v;
 }
 
-/* 0x0039F920, 0x14 bytes. Keeps the two values the next screen shows (0x007BAC24 / 28). */
+extern int g_007BAC24[], g_007BAC28[];
+
+/* 0x0039F920, 0x14 bytes, matching. Keeps the two values the next screen shows (0x007BAC24 / 28). */
 void func_0039F920(int a, int b)
 {
-    *(int *)PS2_PTR(0x007BAC24) = a;
-    *(int *)PS2_PTR(0x007BAC28) = b;
+    g_007BAC24[0] = a;
+    g_007BAC28[0] = b;
 }
 
 /* 0x0039F330, 0x8 bytes, matching. Empty. */

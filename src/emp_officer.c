@@ -35,6 +35,9 @@ extern u8 *g_005BA6A0;
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
+extern u8 g_005BA690[];                  /* the scenario object (+0x10: g_005BA6A0) */
+/* g_005BA6A0 read as the scenario object's member (lui/lw, not $gp). */
+#define OFFICER_TABLE PS2_LOADP(u8 *, g_005BA690 + 0x10)
 extern char g_007A2CD0[];                /* a name buffer */
 extern u32 g_00446410[];
 extern u32 g_004141D0[][3];
@@ -117,21 +120,21 @@ char *func_002F2880(void)
 
 char *func_002F2970(u32 i);
 
-/* 0x002F2890, 0xDC bytes. Writes officer `i`'s name and title to the name buffer; returns it. */
+/* 0x002F2890, 0xDC bytes, matching. Writes officer `i`'s name and title to the name buffer; returns it. */
 char *func_002F2890(u32 i)
 {
     u16 *r;
 
     if (PLAYER_NAME(i))
         return func_002F2970(i);
-    r = (u16 *)(g_005BA6A0 + *(u16 *)ofc(i) * 0x2C);
+    r = (u16 *)(OFFICER_TABLE + *(u16 *)ofc(i) * 0x2C);
     return func_0019B170(g_007A2CD0, r[0], r[1]);
 }
 
-/* 0x002F2970, 0x98 bytes. The same with the player's title as 0x17. */
+/* 0x002F2970, 0x98 bytes, matching. The same with the player's title as 0x17. */
 char *func_002F2970(u32 i)
 {
-    u16 *r = (u16 *)(g_005BA6A0 + *(u16 *)ofc(i) * 0x2C);
+    u16 *r = (u16 *)(OFFICER_TABLE + *(u16 *)ofc(i) * 0x2C);
 
     return func_0019B200(g_007A2CD0, r[0], r[1]);
 }
@@ -155,10 +158,12 @@ char *func_002F2A30(u32 i)
         return func_0019B0E0(g_007A2CD0, r[0]);
 }
 
-/* 0x002F2BB0, 0x94 bytes. Writes officer `i`'s name; returns it. */
+/* 0x002F2BB0, 0x94 bytes, matching. Writes officer `i`'s name; returns it. */
 char *func_002F2BB0(u32 i)
 {
-    return func_0019B130(g_007A2CD0, ((u16 *)(g_005BA6A0 + *(u16 *)ofc(i) * 0x2C))[1]);
+    u16 *r = (u16 *)(OFFICER_TABLE + *(u16 *)ofc(i) * 0x2C);
+
+    return func_0019B130(g_007A2CD0, r[1]);
 }
 
 /* 0x002F2C50, 0x150 bytes. Officer `i`'s shown name id (its title, or its name when the title is
@@ -265,12 +270,12 @@ u32 func_002F3380(u32 i)
     return *(u16 *)(ofc(i) + 0x48);
 }
 
-/* 0x002F33F0, 0x4C bytes. How far officer `i`'s +0x48 is below func_00327C70. */
+/* 0x002F33F0, 0x4C bytes, matching. How far officer `i`'s +0x48 is below func_00327C70. */
 int func_002F33F0(u32 i)
 {
     int v = func_002F3380(i);
 
-    return v < func_00327C70() ? func_00327C70() - v : 0;
+    return (v < (int)func_00327C70() ? (int)func_00327C70() : v) - v;
 }
 
 /* 0x002F3440, 0x98 bytes, matching. Sets officer `i`'s experience (0-99999, else 0). */
@@ -288,10 +293,10 @@ u32 func_002F34E0(u32 i)
     return *(u32 *)(ofc(i) + 0x98);
 }
 
-/* 0x002F3550, 0x68 bytes. Adds `n` to officer `i`'s experience (up to 99999). */
+/* 0x002F3550, 0x68 bytes, matching. Adds `n` to officer `i`'s experience (up to 99999). */
 void func_002F3550(u32 i, int n)
 {
-    func_002F3440(i, n + (int)func_002F34E0(i) < 100000 ? n + (int)func_002F34E0(i) : 99999);
+    func_002F3440(i, n + (int)func_002F34E0(i) > 99999 ? 99999 : n + (int)func_002F34E0(i));
 }
 
 int func_002F38C0(u8 *p);
@@ -389,8 +394,9 @@ void func_002F3A60(u32 i, int n)
 /* 0x002F3AF0, 0x38 bytes. Sets record `p`'s rank (0-3, keeping bit 7). */
 void func_002F3AF0(u8 *p, int r)
 {
-    if (r >= 0 && r < 4)
-        p[0x50] = (p[0x50] & 0x80) | (u8)r;
+    if (r < 0 || r >= 4)
+        return;
+    p[0x50] = (p[0x50] & 0x80) | (u8)r;
 }
 
 /* 0x002F3B30, 0x70 bytes, matching. */
@@ -479,12 +485,12 @@ int func_002F3F20(u32 i)
     return func_002F3E70(i) != 0;
 }
 
-/* 0x002F3F70, 0xA0 bytes. Sets officer `i`'s force (below func_0030AB90, or 0x19 none). */
+/* 0x002F3F70, 0xA0 bytes, matching. Sets officer `i`'s force (below func_0030AB90, or 0x19 none). */
 void func_002F3F70(u32 i, int f)
 {
-    int ok = 0;
+    int ok = f >= 0;
 
-    if (f >= 0)
+    if (ok)
         ok = f < func_0030AB90();
     if (!ok)
         ok = f == 0x19;
@@ -510,16 +516,16 @@ int func_002F4080(u32 i)
 
 int func_002F41E0(u32 i);
 
-/* 0x002F40F0, 0xD8 bytes. Sets officer `i`'s level (0-19); a lower level cuts its soldiers. */
+/* 0x002F40F0, 0xD8 bytes, matching. Sets officer `i`'s level (0-19); a lower level cuts its soldiers. */
 void func_002F40F0(u32 i, int lv)
 {
     int old = func_002F41E0(i);
 
-    if (lv >= 0 && lv < 0x14) {
-        ofc(i)[0x54] = (u8)lv;
-        if (lv != old && func_002F38F0(i) < func_002F3770(i))
-            func_002F3660(i, func_002F38F0(i));
-    }
+    if (lv < 0 || lv >= 0x14)
+        return;
+    ofc(i)[0x54] = (u8)lv;
+    if (lv != old && func_002F3770(i) > func_002F38F0(i))
+        func_002F3660(i, func_002F38F0(i));
 }
 
 /* 0x002F41D0, 0x8 bytes, matching. */
@@ -745,13 +751,11 @@ int func_002F4660(u32 i)
     return *(u8 *)(ofc(i) + 0x58);
 }
 
-/* 0x002F46D0, 0x88 bytes. */
+/* 0x002F46D0, 0x88 bytes, matching. */
 void func_002F46D0(u32 i, int v)
 {
-    if (v > 0x64)
-        v = 0x64;
-    if (v < 1)
-        v = 0;
+    v = v > 0x64 ? 0x64 : v;
+    v = v > 0 ? v : 0;
     *(u8 *)(ofc(i) + 0x58) = (u8)v;
 }
 
@@ -767,13 +771,11 @@ int func_002F4A70(u32 i)
     return *(u8 *)(ofc(i) + 0x97);
 }
 
-/* 0x002F4AE0, 0x88 bytes. */
+/* 0x002F4AE0, 0x88 bytes, matching. */
 void func_002F4AE0(u32 i, int v)
 {
-    if (v > 0x7)
-        v = 0x7;
-    if (v < 1)
-        v = 0;
+    v = v > 0x7 ? 0x7 : v;
+    v = v > 0 ? v : 0;
     *(u8 *)(ofc(i) + 0x97) = (u8)v;
 }
 
@@ -951,11 +953,12 @@ void func_002F5610(u32 i, int n)
     func_002F5510(i, m);
 }
 
-/* 0x002F56A0, 0x8C bytes. */
+/* 0x002F56A0, 0x8C bytes, matching. */
 void func_002F56A0(u32 i, int v)
 {
-    if (v >= 0 && v < 0x4)
-        *(u8 *)(ofc(i) + 0x94) = (u8)v;
+    if (v < 0 || v >= 4)
+        return;
+    *(u8 *)(ofc(i) + 0x94) = (u8)v;
 }
 
 /* 0x002F5730, 0x64 bytes, matching. */
@@ -976,11 +979,12 @@ int func_002F59A0(u32 i)
     return *(u8 *)(ofc(i) + 0x95);
 }
 
-/* 0x002F5A10, 0x8C bytes. */
+/* 0x002F5A10, 0x8C bytes, matching. */
 void func_002F5A10(u32 i, int v)
 {
-    if (v >= 0 && v < 0x5)
-        *(u8 *)(ofc(i) + 0x96) = (u8)v;
+    if (v < 0 || v > 0x4)
+        return;
+    *(u8 *)(ofc(i) + 0x96) = (u8)v;
 }
 
 /* 0x002F5AA0, 0x84 bytes, matching. */
@@ -1192,6 +1196,7 @@ void func_0030AE40(u32 i, int n)
 extern u32 g_00446450[];
 extern u32 g_00414230[][3], g_004142F0[][8];
 extern u32 g_00428348[0x14];             /* the experience needed per level */
+extern u8 g_00426620[];                  /* a table block holding it at +0x1D28 */
 extern int g_004144F0[];
 extern u32 g_00414510[0xE][2];           /* pairs of related groups */
 
@@ -1223,16 +1228,17 @@ void func_002F4980(u32 i, int k, int on)
     ofc(i)[0x5F + k] = on == 0 ? b & 0x7F : b | 0x80;
 }
 
-/* 0x002F57A0, 0x4C bytes. A weapon's group (below 0x74: weapon / 4; 0x74-0x77: 0x1E; 0x78:
+/* 0x002F57A0, 0x4C bytes, matching. A weapon's group (below 0x74: weapon / 4; 0x74-0x77: 0x1E; 0x78:
  * 0x1D; else 0x28). */
 int func_002F57A0(u32 w)
 {
-    w &= 0xFF;
-    if (w < 0x74)
-        return w >> 2;
-    if (w < 0x78)
+    int v = w & 0xFF;
+
+    if (v < 0x74)
+        return (u32)v >> 2;
+    if (v < 0x78)
         return 0x1E;
-    if (w == 0x78)
+    if (v == 0x78)
         return 0x1D;
     return 0x28;
 }
@@ -1259,10 +1265,12 @@ int func_002F5840(int g)
     return 8;
 }
 
-/* 0x002F5890, 0x94 bytes. Officer `i`'s weapon group. */
+/* 0x002F5890, 0x94 bytes, matching. Officer `i`'s weapon group. */
 int func_002F5890(u32 i)
 {
-    return func_002F57A0(func_0016CC80(g_005BA6A0[*(u16 *)ofc(i) * 0x2C + 9]));
+    u8 *r = OFFICER_TABLE + *(u16 *)ofc(i) * 0x2C;
+
+    return func_002F57A0((u8)func_0016CC80(r[9]));
 }
 
 /* 0x002F5B30, 0xB0 bytes. Sets record `p`'s second force (+0x53; a force or 0x19). */
@@ -1364,15 +1372,15 @@ int func_002F7040(u32 i, int k)
     return g_004142F0[func_002F2EA0(i)][k];
 }
 
-/* 0x002F70A0, 0xB8 bytes. Officer `i` goes from level `from` to `to` (each level's growth); a
+/* 0x002F70A0, 0xB8 bytes, matching. Officer `i` goes from level `from` to `to` (each level's growth); a
  * named officer past level 9 of a force that allows it gets flag 1 (func_00328A00). */
 void func_002F70A0(u32 i, int to, int from)
 {
     int k;
 
     for (k = 0; k < to - from; k++)
-        func_0019C170(i, (from + k + 1) & 0xFF, 1);
-    if ((int)i < 0x1C && func_002F41E0(i) > 9 && func_002FB2A0(func_002F4080(i)) != 0)
+        func_0019C170(i, (from + (k + 1)) & 0xFF, 1);
+    if ((int)i < 0x1C && func_002F41E0(i) >= 10 && func_002FB2A0(func_002F4080(i)) != 0)
         func_00328A00(i, 1);
 }
 
@@ -1421,10 +1429,10 @@ void func_002F7290(u32 i)
     func_002F7200(i);
 }
 
-/* 0x002F72E0, 0x1C bytes. The experience of level `lv`. */
+/* 0x002F72E0, 0x1C bytes, matching. The experience of level `lv`. */
 int func_002F72E0(u32 lv)
 {
-    return g_00428348[lv & 0xFF];
+    return *(int *)(g_00426620 + (lv & 0xFF) * 4 + 0x1D28);
 }
 
 void func_002F5BE0(u32 i, int f);
@@ -1740,22 +1748,28 @@ int func_002F8020(u32 i, int f)
     return f == func_002F5CC0(i);
 }
 
-/* 0x002F8070, 0x48 bytes. */
+/* 0x002F8070, 0x48 bytes, matching. */
 int func_002F8070(u32 i, int f)
 {
-    return func_002F7EC0(i, f) != 0 && func_002F3E70(i) == 0;
+    if (func_002F7EC0(i, f) != 0 && func_002F3E70(i) == 0)
+        return 1;
+    return 0;
 }
 
-/* 0x002F80C0, 0x4C bytes. */
+/* 0x002F80C0, 0x4C bytes, matching. */
 int func_002F80C0(u32 i, int f)
 {
-    return func_002F7EC0(i, f) != 0 && func_002F3DC0(i) >= 2;
+    if (func_002F7EC0(i, f) != 0 && func_002F3DC0(i) >= 2)
+        return 1;
+    return 0;
 }
 
-/* 0x002F8110, 0x48 bytes. */
+/* 0x002F8110, 0x48 bytes, matching. */
 int func_002F8110(u32 i, int f)
 {
-    return func_002F7EC0(i, f) != 0 && func_002F3EF0(i) != 0;
+    if (func_002F7EC0(i, f) != 0 && func_002F3EF0(i) != 0)
+        return 1;
+    return 0;
 }
 
 /* 0x002F8160, 0x94 bytes. Whether officer `i` serves force `f` actively. */
@@ -1766,34 +1780,44 @@ int func_002F8160(u32 i, int f)
     return f == func_002F4080(i) && ACTIVE_ROLE(i);
 }
 
-/* 0x002F8200, 0x4C bytes. The same, other than officer `x`. */
+/* 0x002F8200, 0x4C bytes, matching. The same, other than officer `x`. */
 int func_002F8200(u32 i, int f, u32 x)
 {
-    return func_002F8160(i, f) != 0 && i != x;
+    if (func_002F8160(i, f) != 0 && i != x)
+        return 1;
+    return 0;
 }
 
-/* 0x002F8250, 0x48 bytes. */
+/* 0x002F8250, 0x48 bytes, matching. */
 int func_002F8250(u32 i, int f)
 {
-    return func_002F8160(i, f) != 0 && func_002F3E70(i) == 0;
+    if (func_002F8160(i, f) != 0 && func_002F3E70(i) == 0)
+        return 1;
+    return 0;
 }
 
-/* 0x002F82A0, 0x4C bytes. */
+/* 0x002F82A0, 0x4C bytes, matching. */
 int func_002F82A0(u32 i, int f)
 {
-    return func_002F8160(i, f) != 0 && func_002F3DC0(i) >= 2;
+    if (func_002F8160(i, f) != 0 && func_002F3DC0(i) >= 2)
+        return 1;
+    return 0;
 }
 
-/* 0x002F82F0, 0x4C bytes. */
+/* 0x002F82F0, 0x4C bytes, matching. */
 int func_002F82F0(u32 i, int f)
 {
-    return func_002F8160(i, f) != 0 && func_002F3DC0(i) == 2;
+    if (func_002F8160(i, f) != 0 && func_002F3DC0(i) == 2)
+        return 1;
+    return 0;
 }
 
-/* 0x002F8340, 0x48 bytes. */
+/* 0x002F8340, 0x48 bytes, matching. */
 int func_002F8340(u32 i, int f)
 {
-    return func_002F8160(i, f) != 0 && func_002F3EF0(i) != 0;
+    if (func_002F8160(i, f) != 0 && func_002F3EF0(i) != 0)
+        return 1;
+    return 0;
 }
 
 /* 0x002F8390, 0x94 bytes. Whether officer `i` serves actively another force than `f`. */
@@ -1804,10 +1828,12 @@ int func_002F8390(u32 i, int f)
     return f != func_002F4080(i) && ACTIVE_ROLE(i);
 }
 
-/* 0x002F8430, 0x48 bytes. */
+/* 0x002F8430, 0x48 bytes, matching. */
 int func_002F8430(u32 i, int f)
 {
-    return func_002F8390(i, f) != 0 && func_002F3E70(i) == 0;
+    if (func_002F8390(i, f) != 0 && func_002F3E70(i) == 0)
+        return 1;
+    return 0;
 }
 
 /* 0x002F8480, 0x80 bytes. Whether officer `i` of role 1 or 2 has a second force for which
@@ -1821,18 +1847,22 @@ int func_002F8480(u32 i)
     return func_002F3DC0(i) == 2 || func_002F3DC0(i) == 1;
 }
 
-/* 0x002F8500, 0x6C bytes. Whether officer `i` (role 0) has second force `f`. */
+/* 0x002F8500, 0x6C bytes, matching. Whether officer `i` (role 0) has second force `f`. */
 int func_002F8500(u32 i, int f)
 {
     if (func_002F2840(i) == 0)
         return 0;
-    return func_002F3DC0(i) == 0 && f == func_002F5CC0(i);
+    if (func_002F3DC0(i) == 0 && f == func_002F5CC0(i))
+        return 1;
+    return 0;
 }
 
-/* 0x002F8570, 0x68 bytes. */
+/* 0x002F8570, 0x68 bytes, matching. */
 int func_002F8570(u32 i)
 {
-    if (func_002F2840(i) != 0 && func_002F3DC0(i) == 0 && func_0030B2F0(func_002F5CC0(i)) != 0)
+    if (func_002F2840(i) == 0)
+        return 0;
+    if (func_002F3DC0(i) == 0 && func_0030B2F0(func_002F5CC0(i)) != 0)
         return 1;
     return 0;
 }
@@ -1845,18 +1875,22 @@ int func_002F85E0(u32 i)
     return func_002F3DC0(i) == 0;
 }
 
-/* 0x002F8630, 0x74 bytes. Whether officer `i` (role 0) has a second force of region `r`. */
+/* 0x002F8630, 0x74 bytes, matching. Whether officer `i` (role 0) has a second force of region `r`. */
 int func_002F8630(u32 i, int r)
 {
-    if (func_002F2840(i) != 0 && func_002F3DC0(i) == 0 && r == func_0030AFF0(func_002F5CC0(i)))
+    if (func_002F2840(i) == 0)
+        return 0;
+    if (func_002F3DC0(i) == 0 && r == func_0030AFF0(func_002F5CC0(i)))
         return 1;
     return 0;
 }
 
-/* 0x002F86B0, 0x58 bytes. Whether officer `i` (rank 1) has second force `f`. */
+/* 0x002F86B0, 0x58 bytes, matching. Whether officer `i` (rank 1) has second force `f`. */
 int func_002F86B0(u32 i, int f)
 {
-    return func_002F3BB0(i) == 1 && f == func_002F5CC0(i);
+    if (func_002F3BB0(i) == 1 && f == func_002F5CC0(i))
+        return 1;
+    return 0;
 }
 
 /* 0x002F8710, 0x24 bytes, matching. */

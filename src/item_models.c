@@ -25,24 +25,7 @@ extern u8 g_007804A0[0x96][0x170];       /* the model actors */
 extern u16 g_00411F70[0x11];            /* the models' LINKDATA entries */
 extern u8 g_00411F10[0x10], g_00411F20[0x10][5];
 extern u8 g_004412D8[];
-#ifdef SW2E_PC
-extern ps2ptr g_0045D310_a;      /* (small data) */
-#define g_0045D310 ((u8 *)PS2_PTR(g_0045D310_a))
-#define g_0045D310_SET(v) (g_0045D310_a = PS2_ADDR(v))
-#else
-extern u8 *g_0045D310;
-#define g_0045D310_a (*(ps2ptr *)&g_0045D310)
-#define g_0045D310_SET(v) (g_0045D310 = (v))
-#endif
-#ifdef SW2E_PC
-extern ps2ptr g_0045D318_a;      /* (small data) */
-#define g_0045D318 ((u8 *)PS2_PTR(g_0045D318_a))
-#define g_0045D318_SET(v) (g_0045D318_a = PS2_ADDR(v))
-#else
-extern u8 *g_0045D318;
-#define g_0045D318_a (*(ps2ptr *)&g_0045D318)
-#define g_0045D318_SET(v) (g_0045D318 = (v))
-#endif
+extern unsigned long long g_0045D310, g_0045D318;     /* (small data) TEX0 values for the item models */
 
 void func_002C7310(int x, int y, int a, int w, int h, int b, int c);
 
@@ -168,9 +151,9 @@ void func_002AD4C0(void)
         func_00148130(g_0078DC40[k]);
         f = func_001026D0(1, g_00411F70[k], 0, 1, 0, 0, (const char *)(g_004412D8), 0x74);
         if (k == 9 || (u32)(k - 0xE) < 3)
-            func_001482F0((unsigned int *)(f), g_0078DC40[k], PS2_ADDR(g_0045D318));
+            func_001482F0((unsigned int *)(f), g_0078DC40[k], g_0045D318);
         else
-            func_001482F0((unsigned int *)(f), g_0078DC40[k], PS2_ADDR(g_0045D310));
+            func_001482F0((unsigned int *)(f), g_0078DC40[k], g_0045D310);
     }
     for (k = 0; k < 0x96; k++) {
         func_0014F850(g_007804A0[k]);
@@ -201,15 +184,14 @@ void func_002AD690(void)
     }
 }
 
-/* 0x002AD700, 0x58 bytes. Item `k`'s model colour? */
-u8 func_002AD700(int k)
+/* 0x002AD700, 0x58 bytes, matching. Item `k`'s model colour? */
+u32 func_002AD700(int k)
 {
-    if (k < 0 || k > 0xF) {
-        if (k < 0x14)
-            return func_0019FBC0(k - 0x10)[9];
-        return 0;
-    }
-    return g_00411F10[k];
+    if (k >= 0 && k <= 0xF)
+        return g_00411F10[k];
+    if (k < 0x14)
+        return func_0019FBC0(k - 0x10)[9];
+    return 0;
 }
 
 /* 0x002AD760, 0x150 bytes. Takes actors for item `k`'s five parts. */
@@ -268,7 +250,7 @@ void func_002AD920(u8 *m, int v)
     func_00148070(g_0078DF70, v);
 }
 
-/* 0x002AD960, 0x34 bytes. */
+/* 0x002AD960, 0x34 bytes, matching. */
 void func_002AD960(u8 *p)
 {
     func_002AD920(PS2_LOADP(u8 *, (p + 0x130)), func_002AD700(p[0x180]));

@@ -414,14 +414,16 @@ void func_002BFAB0(float dt, u8 *o)
 int func_002BFCC0(int k, u8 *data, u32 how)
 {
     (void)data;
-    how &= 0xFF;
-    if (how == 3 || how == 1)
-        return func_0027E8C0(k, how) != 0;
-    if (how == 2 || how == 0) {
+    switch (how & 0xFF) {
+    case 0:
+    case 2:
         func_0027E610(k);
         g_0045D5D0 = 0;
         g_0045D5CC = 0;
         return 1;
+    case 1:
+    case 3:
+        return func_0027E8C0(k, how & 0xFF) != 0;
     }
     return 0;
 }
@@ -892,14 +894,15 @@ int func_002C25A0(int k, u8 *data, int how)
     return 1;
 }
 
-/* 0x002C3500, 0x38 bytes. Kind 10, step of an action record (owner, time): done once its time
+/* 0x002C3500, 0x38 bytes, matching. Kind 10, step of an action record (owner, time): done once its time
  * reaches 1 (the owner's +0x68 cleared). */
 int func_002C3500(u8 *a)
 {
-    if (*(float *)(a + 4) < 1.0f)
-        return 0;
-    ((u8 *)PS2_PTR(*(u32 *)a))[0x68] = 0;
-    return 1;
+    if (*(float *)(a + 4) >= 1.0f) {
+        ((u8 *)PS2_PTR(*(u32 *)a))[0x68] = 0;
+        return 1;
+    }
+    return 0;
 }
 
 /* 0x002C43C0, 0x114 bytes. Kind 28, for each unit: the units whose kind byte 10 is set in the

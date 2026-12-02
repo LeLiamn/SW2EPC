@@ -628,12 +628,14 @@ void func_003B53C0(int x, int y, int z, int a, int b, int k)
     func_001ABE40(BANK, k + 0x1F, x, y, z, 0x40, 0x20, a, b, 0);
 }
 
-/* 0x003B5480, 0x114 bytes. A bar of width `w` (two caps and a middle). */
+/* 0x003B5480, 0x114 bytes, matching. A bar of width `w` (two caps and a middle). */
 void func_003B5480(int x, int y, int z, int w, int b, int c)
 {
+    int m = w - 0x30;
+
     func_001ABEA0(BANK, 3, x, y, z, 0x18, 8, 0, 0, 0x18, 8, b, c, 0);
-    func_001ABEA0(BANK, 3, x + 0x18, y, z, w - 0x30, 8, 0x18, 0, 8, 8, b, c, 0);
-    func_001ABEA0(BANK, 3, x + 0x18 + w - 0x30, y, z, 0x18, 8, 0x20, 0, 0x18, 8, b, c, 0);
+    func_001ABEA0(BANK, 3, x + 0x18, y, z, m, 8, 0x18, 0, 8, 8, b, c, 0);
+    func_001ABEA0(BANK, 3, x + 0x18 + m, y, z, 0x18, 8, 0x20, 0, 0x18, 8, b, c, 0);
 }
 
 /* 0x003B5820, 0x80 bytes, matching. The icon of kind `k`. */
@@ -713,7 +715,8 @@ void func_003B5E10(int k, int x, int y, int z, int p4, int p5)
 
 extern char g_0045B6E8[];                /* this source file's name */
 extern ps2ptr g_0043C31C;
-extern char g_006935DB, g_006935DC;
+extern char g_006935DB;
+extern u8 g_006935DC[];
 extern u8 g_0056CCC8[];
 
 char *func_00120928(char *to, const char *from);
@@ -724,17 +727,18 @@ void func_003B69A0(void);
 int func_001204B0(char *to, const char *f, ...);
 extern u32 g_7000015C;
 
-/* 0x003B5EA0, 0xCC bytes. Draws the ending picture, fading out over the last 160 frames. */
+/* 0x003B5EA0, 0xCC bytes, matching. Draws the ending picture, fading out over the last 160 frames. */
 void func_003B5EA0(void)
 {
     u8 *s = func_003B5E90();
-    int al = 0x80, t;
+    u8 al = 0x80;
+    int t;
 
     if (ST_INT(s, 0x718) == 0)
         return;
     t = 600 - ST_SHORT(s, 0x760);
     if (t < 0xA0)
-        al = (t * 0x80) / 0xA0 & 0xFF;
+        al = (t * 0x80) / 0xA0;
     if (ST_SHORT(s, 0x760) == 200) {
         func_003A5FA0(0, 0, 0, 0);
         func_001B8F60(0, 6, 1);
@@ -795,14 +799,14 @@ void func_003B6080(void)
     }
 }
 
-/* 0x003B6210, 0x50 bytes. The number of marked officers. */
+/* 0x003B6210, 0x50 bytes, matching. The number of marked officers. */
 int func_003B6210(void)
 {
     u8 *s = func_003B5E90();
-    int n = 0, k;
+    int k, n = 0, c = ST_INT(s, 0x654);
 
-    for (k = 0; k < ST_INT(s, 0x654); k++) {
-        if (ST_INT(s, 0x634 + k * 4) != 0)
+    for (k = 0; k < c; k++, s += 4) {
+        if (ST_INT(s, 0x634) != 0)
             n++;
     }
     return n;
@@ -885,7 +889,7 @@ void func_003B6620(void)
         g_006935DB = 5;
         ST_INT(s, 0x71C) = 1;
     }
-    if (g_006935DC == 4) {
+    if (g_006935DC[0] == 4) {
         func_001037F0(0);
         if (ST_INT(s, 0x75C) == 6) {
             func_002DBAC0(0);
@@ -898,7 +902,7 @@ void func_003B6620(void)
         func_002D8060(0);
         ST_INT(s, 0x740) = 0;
         ST_INT(s, 4) = 0xD;
-    } else if (g_006935DC == 5) {
+    } else if (g_006935DC[0] == 5) {
         ST_INT(s, 4) = 0xE;
     }
     if (ST_INT(s, 4) != 0xC)
@@ -1094,13 +1098,13 @@ void func_003B7160(void)
     func_001B9000();
 }
 
-/* 0x003B7210, 0x134 bytes. Asks whether to go on playing (before date 0x640). */
+/* 0x003B7210, 0x134 bytes, matching. Asks whether to go on playing (before date 0x640). */
 void func_003B7210(void)
 {
     int *s = (int *)func_003B5E90();
     char t[0x100];
 
-    if (func_00327C80() < 0x640) {
+    if ((u32)func_00327C80() < 0x640) {
         if (s[0x1C8] == 0) {
             g_0056CCC8[0] = g_0056CCC8[1] = g_0056CCC8[2] = g_0056CCC8[3] = 0x80;
             func_001204B0(t, (const char *)(func_00390760(0x7F)));
@@ -1108,11 +1112,11 @@ void func_003B7210(void)
             func_001AFC50(1);
             s[0x1C8] = 1;
         }
-        if (g_006935DC == 4) {
+        if (g_006935DC[0] == 4) {
             s[0] = 0x17;
             func_001B8F60(0, 6, 1);
             s[1] = 0x11;
-        } else if (g_006935DC == 5) {
+        } else if (g_006935DC[0] == 5) {
             s[0] = 1;
             func_001B8F60(0, 6, 1);
             s[1] = 0x11;
@@ -1293,14 +1297,18 @@ u8 func_003B79D0(u32 k)
     return 0;
 }
 
-/* 0x003B7A30, 0x94 bytes. */
+/* 0x003B7A30, 0x94 bytes, matching. */
 int func_003B7A30(int p)
 {
-    if (!(p >= 0 && p < func_0030AB90()))
+    int ok = p >= 0;
+
+    if (ok)
+        ok = p < func_0030AB90();
+    if (!ok)
         return 0;
     if (func_0030AD80(p) < func_0030AE80(p))
         return 0;
-    return func_0030ACE0(p) <= func_0030B090(p);
+    return func_0030B090(p) >= func_0030ACE0(p);
 }
 
 /* 0x003B7AD0, 0x21C bytes. The ending's picture set by the player's officer and his kind. */

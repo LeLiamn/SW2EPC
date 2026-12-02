@@ -11,6 +11,17 @@
 #ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_00362550   /* the original callers here see it this way */
 void func_00362550(int b);
+#define SW2E_OWN_PROTO_func_002F57F0   /* the original callers here pass an int */
+int func_002F57F0(int w);
+#define SW2E_OWN_PROTO_func_0030AB20
+int func_0030AB20(int w);
+#define SW2E_OWN_PROTO_func_00327E90
+int func_00327E90(void);
+#define SW2E_OWN_PROTO_func_00327B70   /* it reads no argument */
+int func_00327B70(void);
+#define SLOT_USED() func_00327B70()
+#else
+#define SLOT_USED() func_00327B70(0)
 #endif
 #define SW2E_FILE_EMP_CQ_MAIN_C
 #include "sw2e_mem.h"
@@ -23,6 +34,12 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 #include "sw2e_draw.h"
+
+/* Whether `o` is an officer index (0-0x19E). */
+static inline int is_officer(int o)
+{
+    return o >= 0 && o < 0x19F;
+}
 
 #define IS_FORCE(f) ((f) >= 0 && (f) < func_0030AB90())
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
@@ -70,7 +87,7 @@ extern u8 *g_007A3BA0;
 #define g_007A3BA0_SET(v) (g_007A3BA0 = (v))
 #endif
 extern u8 g_007B4C40[500], g_007B4010[3000], g_007A4290[0xFCE4];
-extern int g_007A3BA8, g_007A3BAC, g_007A3BB0;
+extern int g_007A3BA8[], g_007A3BAC[], g_007A3BB0[];
 extern int g_007B4E48[], g_007B4E50;
 extern int g_007B4E4C[];      /* the turn's scene step (+4) */
 #ifdef SW2E_PC
@@ -258,12 +275,12 @@ void func_0030CF50(u8 *data)
     func_0030CD80(data);
 }
 
-/* 0x0030CF70, 0x1C bytes. */
+/* 0x0030CF70, 0x1C bytes, matching. */
 void func_0030CF70(void)
 {
-    g_007A3BA8 = 0;
-    g_007A3BAC = 0;
-    g_007A3BB0 = 0;
+    g_007A3BA8[0] = 0;
+    g_007A3BAC[0] = 0;
+    g_007A3BB0[0] = 0;
 }
 
 /* 0x0030CF90, 0x80 bytes. Sets side `side`'s slot `k` to officer `i` (weapon, soldiers, most). */
@@ -325,9 +342,9 @@ int func_0030D150(void)
 /* 0x0030D170, 0x5C bytes. The soldiers of side `side`'s six slots. */
 int func_0030D170(int side)
 {
-    int s = 0, k;
+    int s = 0, k = 0;
 
-    for (k = 0; k < 6; k++)
+    for (; k < 6; k++)
         s += func_00362260(side, k);
     return s;
 }
@@ -396,10 +413,11 @@ int func_0030D470(int side)
     return 0;
 }
 
-/* 0x0030D530, 0x30 bytes. Whether side `side`'s force has func_00327B70. */
+/* 0x0030D530, 0x30 bytes, matching. Whether side `side`'s force has func_00327B70. */
 int func_0030D530(int side)
 {
-    return func_00327B70(func_002F4080(func_003620E0(side, 0))) != 0;
+    func_002F4080(func_003620E0(side, 0));
+    return SLOT_USED() != 0;
 }
 
 /* 0x0030D560, 0x1C bytes, matching. */
@@ -613,7 +631,7 @@ int func_0030DD70(void)
     return v;
 }
 
-/* 0x0030DDB0, 0x158 bytes. Next turn step: an ending (6 win, 7 time out, 10 loss) shows its
+/* 0x0030DDB0, 0x158 bytes, matching. Next turn step: an ending (6 win, 7 time out, 10 loss) shows its
  * event; else the step after the current one (wrapping after 0x1D). */
 void func_0030DDB0(void)
 {
@@ -623,16 +641,22 @@ void func_0030DDB0(void)
         func_001AFFB0(0);
         func_003BA8C0(end);
         func_003BAB70(4);
-        if (end == 7)
-            func_003BA8F0(0x29, func_00327820(), -1, -1, -1);
-        else if (end == 10)
+        switch (end) {
+        case 6:
+            break;
+        case 10:
             func_003BA8F0(0x2B, func_00327820(), -1, -1, -1);
+            break;
+        case 7:
+            func_003BA8F0(0x29, func_00327820(), -1, -1, -1);
+            break;
+        }
         func_003B6CD0();
         (*g_007B4E4C) = 0x1E;
         return;
     }
     func_0030E090((*g_007B4E4C) + 1);
-    if ((*g_007B4E4C) > 0x1D) {
+    if ((*g_007B4E4C) >= 0x1E) {
         (*g_007B4E4C) = 0;
         func_003A9170();
     }
@@ -1001,11 +1025,17 @@ void func_0030ED50(void)
 {
     Notice *n = func_0030E2C0();
 
-    if (n->step == 1) {
-        if (n->a > 0x3A && n->a < 0x5A)
-            func_0030EA60();
-        else
-            func_0030EBB0();
+    switch (n->step) {
+    case 1:
+        {
+            int a = n->a;
+
+            if (a >= 0x3B && a < 0x5A)
+                func_0030EA60();
+            else
+                func_0030EBB0();
+        }
+        break;
     }
 }
 
@@ -2232,28 +2262,33 @@ void func_00312400(void)
     }
 }
 
-/* 0x00312590, 0xC4 bytes. Notice: event command 0x68 / 0x71 / 0x60 (by `a` 0x28 / 0x29 /
+/* 0x00312590, 0xC4 bytes, matching. Notice: event command 0x68 / 0x71 / 0x60 (by `a` 0x28 / 0x29 /
  * other), closed once answered. */
 void func_00312590(void)
 {
     Notice *n = func_0030E2C0();
 
-    if (n->step == 1) {
+    switch (n->step) {
+    case 0:
+        if (func_0030E1F0() == 0) {
+            int c;
+
+            if (n->a == 0x28)
+                c = 0x68;
+            else if (n->a == 0x29)
+                c = 0x71;
+            else
+                c = 0x60;
+            func_0030E140(c, -1, -1, -1);
+            n->step++;
+        }
+        break;
+    case 1:
         if (func_0030E1F0() == 2) {
             func_0030E100();
             func_0030E4E0(0);
         }
-    } else if (n->step == 0 && func_0030E1F0() == 0) {
-        int c;
-
-        if (n->a == 0x28)
-            c = 0x68;
-        else if (n->a == 0x29)
-            c = 0x71;
-        else
-            c = 0x60;
-        func_0030E140(c, -1, -1, -1);
-        n->step++;
+        break;
     }
 }
 
@@ -2822,8 +2857,8 @@ int func_00313CB0(int c)
     return 0xD;
 }
 
-/* 0x00313D10, 0x40 bytes. */
-short func_00313D10(int c)
+/* 0x00313D10, 0x40 bytes, matching. */
+u32 func_00313D10(int c)
 {
     int ok = c >= 0;
 
@@ -3061,14 +3096,14 @@ int func_00314030(int c, int f)
     return ok;
 }
 
-/* 0x00314910, 0x4C bytes. Whether the player's fame is at least `v` (`up`) or at most `v`. */
+/* 0x00314910, 0x4C bytes, matching. Whether the player's fame is at least `v` (`up`) or at most `v`. */
 int func_00314910(int v, int up)
 {
     int m = func_00327E90();
 
-    if (up == 0)
-        return !(v < m);
-    return !(m < v);
+    if (up != 0)
+        return !(m < v);
+    return !(v < m);
 }
 
 /* 0x00314960, 0x238 bytes. The commands available now (by their unlock rule: always, unlocked,
@@ -3454,15 +3489,17 @@ static int raise_by_20(int f, int k)
     return t < 0 ? 0 : t;
 }
 
-/* 0x00315F30, 0x9C bytes. Command result: kind 0xC with the force's value / 200 + 5
+/* 0x00315F30, 0x9C bytes, matching. Command result: kind 0xC with the force's value / 200 + 5
  * (message 0x57). */
 int func_00315F30(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
     int reg[28];
 
+    int v = func_002FAD20(p->f) / 200;
+
     r->kind = 0xC;
-    r->v[1] = func_002FAD20(p->f) / 200 + 5;
+    r->v[1] = v + 5;
     func_001204B0(r->text, (const char *)(func_00390760(0x57)));
     func_003155C0(p, reg, func_002FB320(p->f, reg));
     return 0;
@@ -3507,7 +3544,7 @@ int func_003160B0(CmdRecord *p)
     return 0;
 }
 
-/* 0x00316130, 0xE8 bytes. Whether a famous horse can be found (fame 15 or more, unlocked);
+/* 0x00316130, 0xE8 bytes, matching. Whether a famous horse can be found (fame 15 or more, unlocked);
  * the horse into `out`. */
 int func_00316130(int *out)
 {
@@ -3519,10 +3556,9 @@ int func_00316130(int *out)
         return 0;
     if (func_00319C50(out, func_00327D50(), 8) == 0)
         return 0;
-    if (func_002F4080(1) == func_00327D50() || (u32)func_00327870() < 0x19F
-        || func_00327B70(func_00327D50()) != 0)
-        return 1;
-    return 0;
+    if (func_002F4080(1) != func_00327D50() && !is_officer(func_00327870()) && SLOT_USED() == 0)
+        return 0;
+    return 1;
 }
 
 /* 0x00316220, 0x1F4 bytes. Command result: kind 0x12 (message 0x59) with a success by chance
@@ -3741,7 +3777,7 @@ int func_00317100(CmdRecord *p)
             best = s;
     }
     a = PLAYER_BONUS(p->f, (u32)func_00327870() < 0x19F);
-    b = PLAYER_BONUS(p->f, func_00327B70(p->f) != 0);
+    b = PLAYER_BONUS(p->f, SLOT_USED() != 0);
     v = best / 4 + t * 0x28 + a * b;
     v = v < 0x3B ? 0x3A : v;
     v = v > 100 ? 100 : v;
@@ -3852,7 +3888,7 @@ int func_00317540(CmdRecord *p)
         base = 2000;
     fv = func_002FABC0(p->f);
     a = PLAYER_BONUS(p->f, (u32)func_00327870() < 0x19F);
-    b = PLAYER_BONUS(p->f, func_00327B70(p->f) != 0);
+    b = PLAYER_BONUS(p->f, SLOT_USED() != 0);
     t = func_002FBE20(p->f);
     gain = (t * 500 + base + fv / 2 + func_0030CB00(a) * 100 + func_0030CB00(b) * 100) * 2;
     r->v[4] = *(int *)func_0019FBC0(h);
@@ -4024,7 +4060,7 @@ int func_00317E80(CmdRecord *p)
         fv = func_002FABC0(p->f);
         if (func_002FB2A0(p->f) != 0 && (u32)func_00327870() < 0x19F)
             a = 0x14;
-        if (func_002FB2A0(p->f) != 0 && func_00327B70(p->f) != 0)
+        if (func_002FB2A0(p->f) != 0 && SLOT_USED() != 0)
             b = 10;
         for (k = 0; k < n; k++, o++) {
             i = *o;
@@ -4147,7 +4183,7 @@ int func_003183A0(CmdRecord *p)
     return 0;
 }
 
-/* 0x00318560, 0xA4 bytes. Whether officer `i` accepts force `f` (always without a role; else
+/* 0x00318560, 0xA4 bytes, matching. Whether officer `i` accepts force `f` (always without a role; else
  * when tied, or when its loyalty grade is below the player's fame). */
 int func_00318560(u32 i, int f)
 {
@@ -4157,7 +4193,7 @@ int func_00318560(u32 i, int f)
         return 1;
     v = func_003086C0(i, f);
     if (v == -1) {
-        int m = func_002FB2A0(f) == 0 ? 0 : func_00327E90();
+        int m = func_002FB2A0(f) != 0 ? func_00327E90() : 0;
 
         v = func_002F4A70(i) < m ? 100 : 0;
     }
@@ -4189,7 +4225,7 @@ int func_003187F0(CmdRecord *p)
     fv = func_002FABC0(p->f);
     if (func_002FB2A0(p->f) != 0 && (u32)func_00327870() < 0x19F)
         k = 6;
-    if (func_002FB2A0(p->f) != 0 && func_00327B70(p->f) != 0)
+    if (func_002FB2A0(p->f) != 0 && SLOT_USED() != 0)
         k = 6;
     x = func_0030CB00(k);
     y = func_0030CB00(2);
@@ -4438,7 +4474,7 @@ int func_003192A0(CmdRecord *p)
         fv = func_002FABC0(p->f);
         if (func_002FB2A0(p->f) != 0 && (u32)func_00327870() < 0x19F)
             ba = 2;
-        if (func_002FB2A0(p->f) != 0 && func_00327B70(p->f) != 0)
+        if (func_002FB2A0(p->f) != 0 && SLOT_USED() != 0)
             bb = 2;
         fo = func_002FB470(p->f);
         fn = func_002FB430(p->f);
@@ -4685,7 +4721,7 @@ int func_0031A040(CmdRecord *p)
     fv = func_002FABC0(f);
     if (func_002FB2A0(f) != 0 && (u32)func_00327870() < 0x19F)
         b = 5;
-    if (func_002FB2A0(f) != 0 && func_00327B70(f) != 0)
+    if (func_002FB2A0(f) != 0 && SLOT_USED() != 0)
         b = 5;
     n = func_002FB430(f);
     s = func_002FB3B0(f);
@@ -4825,7 +4861,7 @@ int func_0031AB10(CmdRecord *p)
     o = func_002F7B10();
     for (k = 0; k < n; k++, o++)
         s += func_002F3770(*o);
-    if (func_002FB2A0(p->f) != 0 && func_00327B70(p->f) != 0)
+    if (func_002FB2A0(p->f) != 0 && SLOT_USED() != 0)
         bonus = 0x14;
     div = func_0030C440(reg, p->f) == 0 ? 5 : 1;
     s = s / 1000 + n * 5;
@@ -5257,7 +5293,7 @@ void func_0031C410(int r, int heavy)
     }
 }
 
-/* 0x0031C520, 0x94 bytes. A value grade `g` (2 or 3) reached in value `k`: the weapons of that
+/* 0x0031C520, 0x94 bytes, matching. A value grade `g` (2 or 3) reached in value `k`: the weapons of that
  * grade and group are unlocked. */
 void func_0031C520(int g, int k)
 {
@@ -5753,7 +5789,7 @@ int func_0031DD00(int k)
 }
 
 /* 0x0031DD70, 0x3C bytes, matching. */
-int func_0031DD70(int k)
+static int func_0031DD70(int k)
 {
     int v = -1;
 
@@ -5765,7 +5801,7 @@ int func_0031DD70(int k)
     return v;
 }
 
-/* 0x0031DDB0, 0x190 bytes. The turn's main menu: the chosen entry opens its page (with its own
+/* 0x0031DDB0, 0x190 bytes, matching. The turn's main menu: the chosen entry opens its page (with its own
  * random seed); 5. */
 int func_0031DDB0(void)
 {
@@ -5784,8 +5820,7 @@ int func_0031DDB0(void)
         sel = func_00389090();
         st[1] = sel;
         st[0] = sel + 1;
-        func_0031DD70(st[1]);
-        func_00376100(4, -1, -1);
+        func_00376100(4, func_0031DD00(st[1]), func_0031DD70(st[1]));
         if (st[1] == 2)
             func_0031DAB0();
         else if (st[1] == 3)
@@ -5798,8 +5833,8 @@ int func_0031DDB0(void)
             func_003A90D0(0);
         else
             func_003A90D0(1);
+        func_0039F9F0(0);
     }
-    func_0039F9F0(0);
     return 5;
 }
 

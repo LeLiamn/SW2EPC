@@ -119,17 +119,17 @@ void func_0017C640(void)
     }
 }
 
-/* 0x0017C6D0, 0xF4 bytes. Loads kind `k`'s motion file (and with `mounted` its mounted one),
+/* 0x0017C6D0, 0xF4 bytes, matching. Loads kind `k`'s motion file (and with `mounted` its mounted one),
  * unless loaded or without files. */
 int func_0017C6D0(int k, int mounted, int now)
 {
     u8 *r = g_005B5060[k];
 
-    if (PTR(r, 0) == 0 && !BIT(r, 0x50, 0)) {
-        PTR_SET(r, 0, func_001026D0(1, func_001BE990(k), 0, now, 0, 0, g_00424D10, 0xC3));
-        if (mounted != 0)
-            PTR_SET(r, 4, func_001026D0(1, func_001BE9B0(k), 0, now, 0, 0, g_00424D10, 199));
-    }
+    if (PTR(r, 0) != 0 || BIT(r, 0x50, 0))
+        return 1;
+    PTR_SET(r, 0, func_001026D0(1, func_001BE990(k), 0, now, 0, 0, g_00424D10, 0xC3));
+    if (mounted != 0)
+        PTR_SET(r, 4, func_001026D0(1, func_001BE9B0(k), 0, now, 0, 0, g_00424D10, 199));
     return 1;
 }
 
@@ -241,12 +241,13 @@ static int func_0017CBD0(int k)
     return e;
 }
 
-/* 0x0017CC40, 0x98 bytes. Loads kind `k`'s motion file by its entry (func_0017CBD0). */
+/* 0x0017CC40, 0x98 bytes, matching. Loads kind `k`'s motion file by its entry (func_0017CBD0). */
 int func_0017CC40(int k, int now)
 {
     u8 *r = g_005B5060[k];
 
-    if (PTR(r, 0) == 0 && !BIT(r, 0x50, 0))
-        PTR_SET(r, 0, func_001026D0(1, func_0017CBD0(k), 0, now, 0, 0, g_00424D10, 0x243));
+    if (PTR(r, 0) != 0 || BIT(r, 0x50, 0))
+        return 1;
+    PTR_SET(r, 0, func_001026D0(1, func_0017CBD0(k), 0, now, 0, 0, g_00424D10, 0x243));
     return 1;
 }

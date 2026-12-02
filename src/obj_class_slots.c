@@ -27,33 +27,36 @@ float fabsf(float x);
 #define U32(p, o) (*(u32 *)((u8 *)(p) + (o)))
 #define F32(p, o) (*(float *)((u8 *)(p) + (o)))
 
-#define FREE_NODES 0x0045D4E8        /* (small data) free list of small class records (link +0) */
+/* (small data) free lists of class records */
+extern u32 g_0045D4E8;                   /* small class records (link +0) */
+extern u32 g_0045D600, g_0045D604, g_0045D608, g_0045D60C, g_0045D614;
+#define FREE_NODES g_0045D4E8
 
 /* The battle object's map object. */
-static u8 *map_object(u8 *o)
+static inline u8 *map_object(u8 *o)
 {
     return (u8 *)PS2_PTR(U32(o, 0x14));
 }
 
 /* Gives the object's record back to a free list whose link is at `link` in the record. */
-static void release_record(u8 *o, u32 list, u32 link)
+static inline void release_record(u8 *o, u32 *list, u32 link)
 {
     u32 rec = U32(o, 0x10);
 
-    U32(PS2_PTR(rec), link) = W32(list);
-    W32(list) = rec;
+    U32(PS2_PTR(rec), link) = *list;
+    *list = rec;
 }
 
-/* 0x00246B70, 0x38 bytes. Class start (record 0x0043D4E0): takes a small record from the free
+/* 0x00246B70, 0x38 bytes, matching. Class start (record 0x0043D4E0): takes a small record from the free
  * list 0x0045D4E8 (link cleared, +4 cleared) and clears bit 0x02 of the map object's flags
  * +0x69 (hidden?). Returns the record, 0 when none is free. */
 u32 func_00246B70(u8 *o, int arg)
 {
-    u32 n = W32(FREE_NODES);
+    u32 n = FREE_NODES;
 
     (void)arg;
     if (n != 0) {
-        W32(FREE_NODES) = U32(PS2_PTR(n), 0);
+        FREE_NODES = U32(PS2_PTR(n), 0);
         U32(PS2_PTR(n), 4) = 0;
     }
     if (n != 0)
@@ -61,44 +64,41 @@ u32 func_00246B70(u8 *o, int arg)
     return n;
 }
 
-/* 0x00246BB0, 0x24 bytes. Class release (record 0x0043D4E0): sets bit 0x02 of the map object's
+/* 0x00246BB0, 0x24 bytes, matching. Class release (record 0x0043D4E0): sets bit 0x02 of the map object's
  * flags again and gives the record back to the free list 0x0045D4E8. */
 void func_00246BB0(u8 *o)
 {
     map_object(o)[0x69] |= 0x02;
-    release_record(o, FREE_NODES, 0);
+    release_record(o, &FREE_NODES, 0);
 }
 
-/* 0x00246BE0, 0x3C bytes. Class step (record 0x0043D4E0): the record's time +4 grows by 0.02
+/* 0x00246BE0, 0x3C bytes, matching. Class step (record 0x0043D4E0): the record's time +4 grows by 0.02
  * each step (dt is not used); done (1) once it reaches 0.5. */
 int func_00246BE0(float dt, u8 *o)
 {
     u8 *rec = (u8 *)PS2_PTR(U32(o, 0x10));
-    float t = F32(rec, 4) + 0.02f;
 
     (void)dt;
-    F32(rec, 4) = t;
-    if (t < 0.5f)
-        return 0;
-    return 1;
+    F32(rec, 4) = F32(rec, 4) + 0.02f;
+    return F32(rec, 4) >= 0.5f;
 }
 
-/* 0x00246C20, 0x14 bytes. Class start (record 0x0043D4F0, no step): clears bit 0x02 of the map
+/* 0x00246C20, 0x14 bytes. Class start (record 0x0043D4F0, no step): sets bit 0x02 of the map
  * object's flags. The original never writes v0: the caller (0x002456F0) has just loaded this
  * function's address into v0 for its jalr, so the "record" returned is that address (non-zero:
  * the start never fails; the release does not use it). */
 u32 func_00246C20(u8 *o, int arg)
 {
     (void)arg;
-    map_object(o)[0x69] &= 0xFD;
+    map_object(o)[0x69] |= 0x02;
     return 0x00246C20;
 }
 
-/* 0x00246C40, 0x14 bytes. Class release (record 0x0043D4F0): sets bit 0x02 of the map object's
+/* 0x00246C40, 0x14 bytes, matching. Class release (record 0x0043D4F0): clears bit 0x02 of the map object's
  * flags again. */
 void func_00246C40(u8 *o)
 {
-    map_object(o)[0x69] |= 0x02;
+    map_object(o)[0x69] &= 0xFD;
 }
 
 /* 0x002BEBC0, 0x94 bytes. Step of map object kind 5 (kind record 0x0043FF30, +0x18), the one
@@ -135,11 +135,11 @@ int func_002BEBC0(u8 *a)
     return 1;
 }
 
-/* 0x002DBCC0, 0x14 bytes. Class release (record 0x00442880, tumbling pieces): the piece record
+/* 0x002DBCC0, 0x14 bytes, matching. Class release (record 0x00442880, tumbling pieces): the piece record
  * goes back to the free list 0x0045D614 (link +0). */
 void func_002DBCC0(u8 *o)
 {
-    release_record(o, 0x0045D614, 0);
+    release_record(o, &g_0045D614, 0);
 }
 
 /* 0x002DC600, 0x50 bytes. Class step (record 0x004428A0): adds `dt` to the record's time +4;
@@ -157,39 +157,39 @@ int func_002DC600(float dt, u8 *o)
     return 1;
 }
 
-/* 0x002DCE00, 0x14 bytes. Class release (record 0x004428C0, thrown parts): the record goes back
+/* 0x002DCE00, 0x14 bytes, matching. Class release (record 0x004428C0, thrown parts): the record goes back
  * to the free list 0x0045D60C (link +0). */
 void func_002DCE00(u8 *o)
 {
-    release_record(o, 0x0045D60C, 0);
+    release_record(o, &g_0045D60C, 0);
 }
 
-/* 0x002DD8B0, 0x14 bytes. Class release (record 0x004428E0, tipping object): the record goes
+/* 0x002DD8B0, 0x14 bytes, matching. Class release (record 0x004428E0, tipping object): the record goes
  * back to the free list 0x0045D608 (link +0xDC). */
 void func_002DD8B0(u8 *o)
 {
-    release_record(o, 0x0045D608, 0xDC);
+    release_record(o, &g_0045D608, 0xDC);
 }
 
-/* 0x002DE5B0, 0x14 bytes. Class release (record 0x00442910, second tipping class): the record
+/* 0x002DE5B0, 0x14 bytes, matching. Class release (record 0x00442910, second tipping class): the record
  * goes back to the free list 0x0045D604 (link +0xBC). */
 void func_002DE5B0(u8 *o)
 {
-    release_record(o, 0x0045D604, 0xBC);
+    release_record(o, &g_0045D604, 0xBC);
 }
 
-/* 0x002DE980, 0x4C bytes. Class start (record 0x00442950, shaking object?): takes a small
+/* 0x002DE980, 0x4C bytes, matching. Class start (record 0x00442950, shaking object?): takes a small
  * record from the free list 0x0045D4E8 (link cleared, +4 cleared), clears the map object's
  * flag bits 0x07 (+0x69) and sets its byte +0x68 to 1. Returns the record, 0 when none is
  * free. */
 u32 func_002DE980(u8 *o, int arg)
 {
-    u32 n = W32(FREE_NODES);
+    u32 n = FREE_NODES;
     u8 *m;
 
     (void)arg;
     if (n != 0) {
-        W32(FREE_NODES) = U32(PS2_PTR(n), 0);
+        FREE_NODES = U32(PS2_PTR(n), 0);
         U32(PS2_PTR(n), 4) = 0;
     }
     if (n == 0)
@@ -200,12 +200,12 @@ u32 func_002DE980(u8 *o, int arg)
     return n;
 }
 
-/* 0x002DE9D0, 0x24 bytes. Class release (record 0x00442950): sets the map object's flag bits
+/* 0x002DE9D0, 0x24 bytes, matching. Class release (record 0x00442950): sets the map object's flag bits
  * 0x07 again and gives the record back to the free list 0x0045D4E8. */
 void func_002DE9D0(u8 *o)
 {
     map_object(o)[0x69] |= 0x07;
-    release_record(o, FREE_NODES, 0);
+    release_record(o, &FREE_NODES, 0);
 }
 
 /* 0x002DED50, 0x14 bytes. Class start (record 0x00442960, no step): sets the map object's flag
@@ -218,25 +218,27 @@ u32 func_002DED50(u8 *o, int arg)
     return 0x002DED50;
 }
 
-/* 0x002DED70, 0x14 bytes. Class release (record 0x00442960): clears the map object's flag bits
+/* 0x002DED70, 0x14 bytes, matching. Class release (record 0x00442960): clears the map object's flag bits
  * 0x07. */
 void func_002DED70(u8 *o)
 {
     map_object(o)[0x69] &= 0xF8;
 }
 
-/* 0x002DF220, 0x0C bytes. Class release (record 0x00442990): puts the single record back in
+extern u32 g_0045CF88;                   /* (small data) the class's single record */
+
+/* 0x002DF220, 0x0C bytes, matching. Class release (record 0x00442990): puts the single record back in
  * 0x0045CF88, where the start 0x002DF100 takes it from. */
 void func_002DF220(u8 *o)
 {
-    W32(0x0045CF88) = U32(o, 0x10);
+    g_0045CF88 = U32(o, 0x10);
 }
 
-/* 0x002DF750, 0x14 bytes. Class release (record 0x00442A00): the record goes back to the free
+/* 0x002DF750, 0x14 bytes, matching. Class release (record 0x00442A00): the record goes back to the free
  * list 0x0045D600 (link +0). */
 void func_002DF750(u8 *o)
 {
-    release_record(o, 0x0045D600, 0);
+    release_record(o, &g_0045D600, 0);
 }
 
 /* 0x00341F90, 0x8 bytes, matching. Empire group choice of the second kind (table 0x0045D040, entry 4):

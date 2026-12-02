@@ -2583,16 +2583,16 @@ int func_0016BE50(Unit *u, float *rate)
     return 0;
 }
 
-/* 0x0016BF10, 0xB4 bytes. The unit's weapon reach: the officer's (+0xA0), +30 (+50 with
+/* 0x0016BF10, 0xB4 bytes, matching. The unit's weapon reach: the officer's (+0xA0), +30 (+50 with
  * +0x18B) while +0x168 lasts, +20 more with func_00273A20. */
 float func_0016BF10(Unit *u)
 {
     float r = F32((g_00693970 + S16(u, 0x178) * 0xC0 + 0x100C0), 0xA0);
 
-    if (0.0001f < F32(u, 0x168)) {
+    if (F32(u, 0x168) > 0.0001f) {
         if (U8(u, 0x18B) == 0)
             r = r + 30.0f;
-        else if (U8(u, 0x18B) != 0)
+        else if (U8(u, 0x18B) > 0)
             r = r + 50.0f;
         if (func_00273A20(u) != 0)
             r = r + 20.0f;

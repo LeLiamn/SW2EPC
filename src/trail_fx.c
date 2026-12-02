@@ -144,10 +144,10 @@ void func_00208FF0(void)
     PACKET_SET(p);
 }
 
-/* 0x00209160, 0x28 bytes. Whether both players' actors have trails. */
+/* 0x00209160, 0x28 bytes, matching. Whether both players' actors have trails. */
 int func_00209160(void)
 {
-    return g_00733550[0] != 0 && g_00733551 != 0;
+    return g_00733550[0] > 0 && g_00733550[1] > 0;
 }
 
 /* 0x00209310, 0xCC bytes. The height of slope box `b` at point `p`, rising toward side `side`

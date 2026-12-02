@@ -371,16 +371,17 @@ int func_00116090(u32 source, int offset, u32 count, u32 dest)
     return r;
 }
 
-/* 0x00116120, 0x60 bytes. A read through the sound driver: 1, -1 (busy: try again) or -3. */
+/* 0x00116120, 0x60 bytes, matching. A read through the sound driver: 1, -1 (busy: try again) or -3. */
 int func_00116120(u32 source, int offset, u32 dest, u32 count)
 {
     int r = func_0010B7B8(1, source, offset, dest, count);
 
-    if (r >= 0)
-        return 1;
-    if (r == -4)
-        return -1;
-    return -3;
+    if (r < 0) {
+        if (r == -4)
+            return -1;
+        return -3;
+    }
+    return 1;
 }
 
 /* 0x00116180, 0x78 bytes. The same, once the queued sound commands are sent, until it is

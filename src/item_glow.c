@@ -114,7 +114,7 @@ void func_0024E550(u8 *d)
     }
 }
 
-/* 0x0024E5C0, 0x94 bytes. Takes a position slot (its number into `*k`; 0x40 when none). */
+/* 0x0024E5C0, 0x94 bytes, matching. Takes a position slot (its number into `*k`; 0x40 when none). */
 u8 *func_0024E5C0(u32 *k)
 {
     u8 *p = 0;
@@ -126,7 +126,7 @@ u8 *func_0024E5C0(u32 *k)
         *k = g_0045D510;
         while (g_0045D510 < 0x40) {
             if (g_00755C60[g_0045D510] == 0)
-                return p;
+                break;
             g_0045D510++;
         }
     } else {
@@ -153,10 +153,12 @@ u8 *func_0024E660(void)
     return g;
 }
 
-/* 0x0024E6D0, 0xB4 bytes. Frees glow `g` (and its position slots and layer). */
+/* 0x0024E6D0, 0xB4 bytes, matching. Frees glow `g` (and its position slots and layer). */
 void func_0024E6D0(u8 *g)
 {
-    if (g == 0 || g[0x1D] == 0)
+    if (g == 0)
+        return;
+    if (g[0x1D] == 0)
         return;
     g[0x1D] = 0;
     *(u32 *)(g + 0) = 0;
@@ -172,7 +174,7 @@ void func_0024E6D0(u8 *g)
         func_002A8030(*(u32 *)(g + 0x14));
         *(u32 *)(g + 0x14) = 0x30;
     }
-    if (g[0x1C] <= g_0045D508)
+    if (g_0045D508 >= g[0x1C])
         g_0045D508 = g[0x1C];
     g_0045D504++;
 }
@@ -207,12 +209,12 @@ void func_0024EA80(void)
 }
 #pragma pop
 
-/* 0x0024F850, 0x4C bytes. Frees position slot `k`. */
+/* 0x0024F850, 0x4C bytes, matching. Frees position slot `k`. */
 void func_0024F850(u32 k)
 {
     if (k < 0x40 && g_00755C60[k] != 0) {
         g_00755C60[k] = 0;
-        if (k <= g_0045D510)
+        if (g_0045D510 >= k)
             g_0045D510 = k;
         g_0045D50C++;
     }
@@ -296,16 +298,18 @@ void func_0024BCA0(void)
     vu0_rotate(g_00752F50, (float (*)[4])PS2_PTR(0x70000000), 0.034906585f);
 }
 
-/* 0x0024BE90, 0x90 bytes. Frees the items and their models. */
+/* 0x0024BE90, 0x90 bytes, matching. Frees the items and their models. */
 void func_0024BE90(void)
 {
     int k;
+    u8 *m;
 
     func_0024E440();
     for (k = 0; k < 0x10; k++)
         func_0014F950(g_00753190[k]);
-    for (k = 0; k < g_0045D4F8; k++)
-        func_001483B0(g_00754B90[k]);
+    m = g_00754B90[0];
+    for (k = 0; k < g_0045D4F8; k++, m += 0x30)
+        func_001483B0(m);
     func_00102EC0(g_0045D4FC);
     g_0045D4FC_SET(0);
 }
@@ -317,16 +321,19 @@ void func_0024BF20(void)
         func_0024E550((u8 *)PS2_PTR(func_002EFB00(3)));
 }
 
-/* 0x0024C070, 0x54 bytes. Removes item `k` (`it`). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} IgBits8;
+
+/* 0x0024C070, 0x54 bytes, matching. Removes item `k` (`it`). */
 void func_0024C070(u8 *it, int k)
 {
     *(u32 *)(it + 0x198) = 0;
-    it[0x19F] &= 0xFE;
+    ((IgBits8 *)(it + 0x19F))->f0 = 0;
     it[0x19D] = 0x17;
-    if (g_00754FE0[k] != 0) {
+    if (g_00754FE0[k] != 0)
         *(u32 *)(g_00754FE0[k] + 0x34) |= 0x800;
-        g_00754FE0[k] = 0;
-    }
+    g_00754FE0[k] = 0;
 }
 
 /* 0x0024C0D0, 0x168 bytes. Removes the items lying on base `b`'s centre. */

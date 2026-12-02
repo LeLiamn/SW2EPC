@@ -21,9 +21,9 @@ typedef unsigned int u32;
 
 extern u8 g_00669D60[];
 extern int g_007BF680[];
-extern short g_007BF69E;
-extern u16 g_007BF6A0;
-extern u8 g_007BF6A4[];
+extern short g_007BF69E[];
+extern short g_007BF6A0[];
+extern signed char g_007BF6A4[];
 extern u8 g_007BF6C0[2][0x18];
 extern float g_007BF6D4[];               /* the float at +0x14 of g_007BF6C0's records */
 extern int g_007BF6F0[9];
@@ -395,16 +395,16 @@ void func_003E1260(void)
         func_003A7D90();
 }
 
-/* 0x003E1790, 0x1C bytes. */
-u8 func_003E1790(void)
+/* 0x003E1790, 0x1C bytes, matching. */
+signed char func_003E1790(void)
 {
-    return g_007BF6A4[g_007BF69E];
+    return g_007BF6A4[g_007BF69E[0]];
 }
 
-/* 0x003E17B0, 0xC bytes. */
-u16 func_003E17B0(void)
+/* 0x003E17B0, 0xC bytes, matching. */
+short func_003E17B0(void)
 {
-    return g_007BF6A0;
+    return g_007BF6A0[0];
 }
 
 /* 0x003E17C0, 0x34 bytes, matching. */
@@ -701,7 +701,7 @@ void func_003E0A50(void)
         func_003A80F0(p, f == func_0030AFF0(p));
 }
 
-/* 0x003E1800, 0x78 bytes. Whether battle officer `o` is a first-side commander in play. */
+/* 0x003E1800, 0x78 bytes, matching. Whether battle officer `o` is a first-side commander in play. */
 int func_003E1800(u8 *o)
 {
     u32 f;
@@ -710,7 +710,11 @@ int func_003E1800(u8 *o)
     if (o == 0)
         return 0;
     f = *(u32 *)(o + 0xB8);
-    if ((f & 1) == 0 || (f & 2) != 0 || (f & 0x200) == 0)
+    if ((f & 1) == 0)
+        return 0;
+    if ((f & 2) != 0)
+        return 0;
+    if ((f & 0x200) == 0)
         return 0;
     u = PS2_LOADP(u8 *, (o + 0x10));
     if (u == 0)
@@ -721,7 +725,7 @@ int func_003E1800(u8 *o)
 /* 0x003E2330, 0x5C bytes. */
 int func_003E2330(int o)
 {
-    if (o < 0 || o > 0x19E)
+    if (o < 0 || o >= 0x19F)
         return 0x169;
     return func_003E2200(g_005BA6A0[func_002F27D0(o) * 0x2C + 6]);
 }
@@ -784,7 +788,9 @@ int func_003E2FE0(int v)
     return g_0041D048[func_003E2EF0(s)];
 }
 
-/* 0x003E3050, 0x80 bytes. Drops battle officer `o` from the marker lists. */
+extern u8 g_00693970[];                  /* the game state */
+
+/* 0x003E3050, 0x80 bytes, matching. Drops battle officer `o` from the marker lists. */
 void func_003E3050(u8 *o)
 {
     int a;
@@ -794,7 +800,7 @@ void func_003E3050(u8 *o)
         for (b = 0; b < 4; b++) {
             ps2ptr *e = (ps2ptr *)g_007BF6C0[a] + b;   /* PS2 addresses */
 
-            if (*e != 0 && g_006A3A30[*(short *)((u8 *)PS2_PTR(*e) + 0x178)] == o)
+            if (*e != 0 && g_00693970 + *(short *)((u8 *)PS2_PTR(*e) + 0x178) * 0xC0 + 0x100C0 == o)
                 *e = 0;
         }
     }
@@ -812,11 +818,12 @@ void func_003E31D0(int x, int y, int a, int b, int c, int sel)
     func_001ABE40(g_0045D838, sel == 0 ? 2 : 3, x, y, a, 0x10, 0xC, b, c, 0);
 }
 
-/* 0x003E3CE0, 0x8C bytes. */
+/* 0x003E3CE0, 0x8C bytes, matching. */
 void func_003E3CE0(int x, int y, int a, int b, int s, int sel)
 {
-    if (s >= 0 && s < 2)
-        func_001ABEA0(g_0045D838, sel == 0 ? 0x21 : 0x22, x, y, a, 0x58, 0x20, 0, s * 0x20, 0x58, 0x20, 0x80, b, 0);
+    if (s < 0 || s >= 2)
+        return;
+    func_001ABEA0(g_0045D838, sel != 0 ? 0x22 : 0x21, x, y, a, 0x58, 0x20, 0, s * 0x20, 0x58, 0x20, 0x80, b, 0);
 }
 
 /* 0x003E3E30, 0x50 bytes, matching. */
@@ -935,13 +942,17 @@ void func_003E55F0(void)
     func_003E68A0();
 }
 
-/* 0x003E57D0, 0x60 bytes. */
+/* 0x003E57D0, 0x60 bytes, matching. */
 void func_003E57D0(void)
 {
-    int v = func_003623B0();
-
-    if (v == 0x1B || v == 0x10 || v == 0xC || v == 1)
+    switch (func_003623B0()) {
+    case 1:
+    case 0xC:
+    case 0x10:
+    case 0x1B:
         func_0027F160(7, 3);
+        break;
+    }
 }
 
 /* 0x003E58C0, 0x6C bytes. The stage's music (other modes). */
@@ -1097,13 +1108,16 @@ int func_003E6BB0(void)
     return g_0041D5A0[g_00669D60[0x21]];
 }
 
-/* 0x003E6C10, 0x44 bytes. */
+/* 0x003E6C10, 0x44 bytes, matching. */
 void func_003E6C10(void)
 {
-    if (func_0036D2E0() == 0)
-        SET_I(0x224) = func_003E6BB0();
+    int v;
+
+    if (func_0036D2E0() != 0)
+        v = func_003E6940();
     else
-        SET_I(0x224) = func_003E6940();
+        v = func_003E6BB0();
+    SET_I(0x224) = v;
 }
 
 /* 0x003E6C60, 0x40 bytes, matching. */
@@ -1469,11 +1483,12 @@ void func_003E3990(u8 *o, int x, int y, int p3, int p4)
         func_001ABEA0(g_0045D838, v + 0x34, x, y, 0, 0x60, 0x18, 0, row * 0x18, 0x60, 0x18, p4, p3, 0);
 }
 
-/* 0x003E41A0, 0x7C bytes. */
+/* 0x003E41A0, 0x7C bytes, matching. */
 void func_003E41A0(int x, int y, int a, int b, int k)
 {
-    if (k >= 0 && k < 3)
-        func_001ABEA0(g_0045D838, 0x39, x, y, a, 0x78, 0x10, 0, k * 0x10, 0x78, 0xf, 0x80, b, 0);
+    if (k < 0 || k >= 3)
+        return;
+    func_001ABEA0(g_0045D838, 0x39, x, y, a, 0x78, 0x10, 0, k * 0x10, 0x78, 0xf, 0x80, b, 0);
 }
 
 /* 0x003E4300, 0xB8 bytes. */
@@ -1897,7 +1912,7 @@ int func_003E6940(void)
     return v;
 }
 
-/* 0x003E6DF0, 0xC8 bytes. Officer `o`'s damage factor (half for the troop kind 1). */
+/* 0x003E6DF0, 0xC8 bytes, matching. Officer `o`'s damage factor (half for the troop kind 1). */
 float func_003E6DF0(u8 *o)
 {
     int *g;
@@ -1908,12 +1923,10 @@ float func_003E6DF0(u8 *o)
     g = (int *)PS2_PTR(func_003B0340(o));
     if (g == 0 || (g[0x19] & 1) == 0)
         return 1.0f;
-    if ((*(u32 *)(g_00669D60 + 0x200) & 0xC) == 0)
-        v = g[0x13];
-    else if (((u8 *)PS2_PTR(g[0]))[0x79] == 0)
-        v = 0x15E;
+    if ((*(u32 *)(g_00669D60 + 0x200) & 0xC) != 0)
+        v = ((u8 *)PS2_PTR(g[0]))[0x79] == 0 ? 0x15E : 0x28A;
     else
-        v = 0x28A;
+        v = g[0x13];
     return v == 1 ? 0.5f : 1.0f;
 }
 

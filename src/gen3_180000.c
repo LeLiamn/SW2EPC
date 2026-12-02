@@ -40,7 +40,7 @@ extern u8 g_00669F60[0x4];
 extern u8 g_00669F98[0x4];
 extern u8 g_0068F0F8[0x8];
 extern u8 g_00732214[0xC];
-extern u8 g_007325A8[0x8];
+extern u8 g_007325A8[0x10];
 extern u8 g_00752940[0x4];
 extern u8 g_0076E9C0[0x10];
 extern u8 g_007991C0[0x10];
@@ -61,7 +61,7 @@ int func_001204B0();
 int func_00120928();
 int func_00120A40();
 
-/* 0x001EDAD0, 0x74 bytes. */
+/* 0x001EDAD0, 0x74 bytes, matching. */
 int func_001EDAD0(u8 *param_1, u16 *param_2, int param_3)
 {
     u8 * lVar1;
@@ -72,13 +72,12 @@ int func_001EDAD0(u8 *param_1, u16 *param_2, int param_3)
     else {
         lVar1 = (u8 *)PS2_PTR(func_002153C0( (u16 *)param_1));
     }
-    if (lVar1 == 0) {
-        *param_2 = *(u16 *)param_1;
-    }
-    else {
+    if (lVar1 != 0) {
         *param_2 = *(u16 *)lVar1;
+        return 1;
     }
-    return lVar1 != 0;
+    *param_2 = *(u16 *)param_1;
+    return 0;
 }
 
 /* 0x001F49A0, 0x16C bytes. */
@@ -247,13 +246,15 @@ void func_00254310(void)
     func_00254210();
 }
 
-/* 0x00263280, 0x2C bytes. */
+/* 0x00263280, 0x2C bytes, matching. */
 void func_00263280(int param_1)
 {
-    if (*(u16 *)(g_007325A8 + 0x2) == param_1) {
-        *(u16 *)(g_007325A8 + 0x4) = 0;
-        *(u16 *)(g_007325A8) = 0x96;
-        *(u16 *)(g_007325A8 + 0x6) = 0;
+    u16 *p = (u16 *)g_007325A8;
+
+    if (p[1] == param_1) {
+        p[2] = 0;
+        p[0] = 0x96;
+        p[3] = 0;
     }
 }
 
@@ -285,24 +286,23 @@ int func_00290470(void)
     return 0;
 }
 
-/* 0x0029CFB0, 0x48 bytes. */
+/* 0x0029CFB0, 0x48 bytes, matching. */
 int func_0029CFB0(u8 *param_1, int param_2)
 {
     u32 uVar1;
 
-    if (param_1 != 0) {
-        uVar1 = 0;
-        do {
-            if (*(u8 *)(param_1 + uVar1 + 4) == param_2) {
-                return 1;
-            }
-            uVar1 = uVar1 + 1;
-        } while (uVar1 < 2);
+    if (param_1 == 0)
+        return 0;
+    for (uVar1 = 0; uVar1 < 2; uVar1++) {
+        u32 b = *(u8 *)(param_1 + uVar1 + 4);
+
+        if (b == param_2)
+            return 1;
     }
     return 0;
 }
 
-/* 0x0029DE30, 0xBC bytes. */
+/* 0x0029DE30, 0xBC bytes, matching. */
 void func_0029DE30(float param_1, float param_2, float param_3, float *param_4)
 {
     float fVar1;
@@ -311,7 +311,7 @@ void func_0029DE30(float param_1, float param_2, float param_3, float *param_4)
     if (param_1 < fVar1) {
         *param_4 = fVar1 - param_1;
     }
-    else if (fVar1 < -param_1) {
+    else if (-param_1 > fVar1) {
         *param_4 = fVar1 + param_1;
     }
     else {
@@ -321,7 +321,7 @@ void func_0029DE30(float param_1, float param_2, float param_3, float *param_4)
     if (param_2 < fVar1) {
         param_4[1] = fVar1 - param_2;
     }
-    else if (fVar1 < -param_2) {
+    else if (-param_2 > fVar1) {
         param_4[1] = fVar1 + param_2;
     }
     else {
@@ -331,7 +331,7 @@ void func_0029DE30(float param_1, float param_2, float param_3, float *param_4)
     if (param_3 < fVar1) {
         param_4[2] = fVar1 - param_3;
     }
-    else if (fVar1 < -param_3) {
+    else if (-param_3 > fVar1) {
         param_4[2] = fVar1 + param_3;
     }
     else {
@@ -494,14 +494,16 @@ void func_002D83E0(u8 *param_1, int param_2)
     }
 }
 
-/* 0x002E0590, 0x2C bytes. */
+extern u8 g_00442910[];
+
+/* 0x002E0590, 0x2C bytes, matching. */
 void func_002E0590(int param_1, int param_2, int param_3)
 {
-    int zb_8[4];
+    int zb_8[2];
 
     (*(u32 *)((u8 *)zb_8 + 0)) = param_2;
     (*(u32 *)((u8 *)zb_8 + 4)) = param_3;
-    func_002456C0(param_1, 0x442910, PS2_ADDR(((void *)((u8 *)zb_8 + 0))));
+    func_002456C0(param_1, (int)PS2_ADDR(g_00442910), PS2_ADDR(((void *)((u8 *)zb_8 + 0))));
 }
 
 /* 0x00328D00, 0xD8 bytes. */

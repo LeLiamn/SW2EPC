@@ -83,6 +83,7 @@ void func_00105230(u8 *packet, int layer);
 void func_00105390(u8 *packet);
 
 /* Takes `size` bytes from the frame's buffer (its start when it is full). */
+#pragma inline_depth(4)
 static inline u8 *scratch_take(u32 size)
 {
     u8 *p;
@@ -94,7 +95,7 @@ static inline u8 *scratch_take(u32 size)
     } else {
         p = g_00500810[g_70000150];
         g_00560810.used = end;
-        p += used;
+        p = PS2_PTR(used + PS2_ADDR(p));
     }
 #ifdef SW2E_PC
     {
@@ -117,16 +118,21 @@ static inline void queue(u32 addr, u32 qwc, int layer)
 {
     Node *n = (Node *)scratch_take(0x10);
     Layer *l;
+    int i;
 
     n->next = 0;
-    layer++;
+    i = layer + 1;
     n->addr = addr;
     n->qwc = qwc;
-    if (layer > 9)
-        layer = 9;
-    l = &LAYERS[layer];
-    n->next = PS2_ADDR(l);
-    NODE(l->before)->next = PS2_ADDR(n);
+    if (i > 9)
+        i = 9;
+    l = &LAYERS[i];
+    {
+        Node *b = NODE(l->before);
+
+        n->next = PS2_ADDR(l);
+        b->next = PS2_ADDR(n);
+    }
     l->before = PS2_ADDR(n);
 }
 
@@ -142,10 +148,11 @@ static inline void send(u32 addr, u32 qwc)
     g_70000158_SET(d + 4);
 }
 
-/* 0x00104250, 0x88 bytes. Takes `size` bytes (rounded up to 16) from the frame's buffer. */
+/* 0x00104250, 0x88 bytes, matching. Takes `size` bytes (rounded up to 16) from the frame's buffer. */
 u8 *func_00104250(int size)
 {
-    return scratch_take((size + 0xF) & ~0xF);
+    size = (size + 0xF) & ~0xF;
+    return scratch_take(size);
 }
 
 /* 0x001042E0, 0x5C bytes. The tail of a chain: a DMA "cnt" tag of 2 quadwords, then one GS
@@ -161,9 +168,11 @@ static u32 *func_001042E0(u32 *d)
     q = (u64 *)(d + 4);
     q[0] = 0x1000000000008001;
     q[1] = 0xE;
-    q[2] = 0x80;
-    q[3] = 0x3B;
-    return d + 0xC;
+    q += 2;
+    q[0] = 0x80;
+    q[1] = 0x3B;
+    q += 2;
+    return (u32 *)q;
 }
 
 /* 0x00104340, 0xCC bytes. The frame chain's header: six GS register writes (TEXFLUSH, TEXA,
@@ -206,9 +215,11 @@ static u32 *func_00104410(u32 *d)
     q = (u64 *)(d + 4);
     q[0] = 0x1000000000008001;
     q[1] = 0xE;
-    q[2] = 0x80;
-    q[3] = 0x3B;
-    return d + 0xC;
+    q += 2;
+    q[0] = 0x80;
+    q[1] = 0x3B;
+    q += 2;
+    return (u32 *)q;
 }
 
 /* 0x00104470, 0xA4 bytes. The header before a packet sent at once: four of the frame header's
@@ -238,17 +249,20 @@ static u32 *func_00104470(u32 *d)
 void func_001050B0(u8 *packet);
 void func_001050D0(u8 *packet);
 
-/* 0x00104520, 0x3C bytes. Sets up an upload packet (0x90 bytes): transfer tag, then a
+/* 0x00104520, 0x3C bytes, matching. Sets up an upload packet (0x90 bytes): transfer tag, then a
  * TEXFLUSH at +0x60. */
 void func_00104520(u8 *packet)
 {
+    u64 *q;
+
     func_001050D0(packet);
-    func_001050B0(packet + 0x60);
-    ((u64 *)packet)[14] = 0;
-    ((u64 *)packet)[15] = 0x3F;
+    q = (u64 *)(packet + 0x60);
+    func_001050B0((u8 *)q);
+    q[2] = 0;
+    q[3] = 0x3F;
 }
 
-/* 0x00104560, 0x94 bytes. A new upload packet. */
+/* 0x00104560, 0x94 bytes, matching. A new upload packet. */
 u8 *func_00104560(void)
 {
     u8 *p = scratch_take(0x90);
@@ -341,22 +355,26 @@ u64 func_00104A60(u8 *packet, u8 *picture, int dbp)
     return func_00104910(packet, picture, dbp, *(u16 *)(h + 0x14), 0, 0);
 }
 
-/* 0x00104AC0, 0x64 bytes. Queues a TIM2 picture's upload in layer `layer`. */
+/* 0x00104AC0, 0x64 bytes, matching. Queues a TIM2 picture's upload in layer `layer`. */
 u64 func_00104AC0(u8 *picture, int dbp, int layer)
 {
-    u8 *p = func_00104560();
-    u64 tex0 = func_00104A60(p, picture, dbp);
+    u64 tex0;
+    u8 *p;
 
+    p = func_00104560();
+    tex0 = func_00104A60(p, picture, dbp);
     func_001046E0(p, layer);
     return tex0;
 }
 
-/* 0x00104B30, 0x54 bytes. Sends a TIM2 picture's upload at once. */
+/* 0x00104B30, 0x54 bytes, matching. Sends a TIM2 picture's upload at once. */
 u64 func_00104B30(u8 *picture, int dbp)
 {
-    u8 *p = func_00104560();
-    u64 tex0 = func_00104A60(p, picture, dbp);
+    u64 tex0;
+    u8 *p;
 
+    p = func_00104560();
+    tex0 = func_00104A60(p, picture, dbp);
     func_00104860(p);
     return tex0;
 }
@@ -384,12 +402,14 @@ u64 func_00104B90(u8 *packet, u8 *picture, int index, int cbp)
     return (u64)(long long)cbp << 37 | 0x2000000000000000;
 }
 
-/* 0x00104CA0, 0x58 bytes. Sends CLUT 0 of a TIM2 picture at once. */
+/* 0x00104CA0, 0x58 bytes, matching. Sends CLUT 0 of a TIM2 picture at once. */
 u64 func_00104CA0(u8 *picture, int cbp)
 {
-    u8 *p = func_00104560();
-    u64 clut = func_00104B90(p, picture, 0, cbp);
+    u64 clut;
+    u8 *p;
 
+    p = func_00104560();
+    clut = func_00104B90(p, picture, 0, cbp);
     func_00104860(p);
     return clut;
 }
@@ -443,11 +463,11 @@ u64 func_00104ED0(u8 *picture, int dbp, int cbp)
     return func_00106C50(tex0, func_00104CA0(picture, cbp));
 }
 
-/* 0x00104F20, 0x3C bytes. The same as func_00104E70 for picture `index` of a pack (base + unit
+/* 0x00104F20, 0x3C bytes, matching. The same as func_00104E70 for picture `index` of a pack (base + unit
  * size at +8 times the entry's offset at +0x10 + index * 8). */
 u64 func_00104F20(u8 *pack, int index, int dbp, int cbp, int layer)
 {
-    return func_00104E70(pack + *(int *)(pack + 8) * *(int *)(pack + index * 8 + 0x10), dbp, cbp,
+    return func_00104E70(pack + *(int *)(pack + 8) * ((int (*)[2])(pack + 0x10))[index][0], dbp, cbp,
                          layer);
 }
 
@@ -479,7 +499,7 @@ void func_001050D0(u8 *packet)
     ((u64 *)packet)[1] = 0xE;
 }
 
-/* 0x001050F0, 0x94 bytes. A new packet of one register write (0x20 bytes). */
+/* 0x001050F0, 0x94 bytes, matching. A new packet of one register write (0x20 bytes). */
 u8 *func_001050F0(void)
 {
     u8 *p = scratch_take(0x20);
@@ -488,7 +508,7 @@ u8 *func_001050F0(void)
     return p;
 }
 
-/* 0x00105190, 0x94 bytes. A new packet of four register writes (0x50 bytes). */
+/* 0x00105190, 0x94 bytes, matching. A new packet of four register writes (0x50 bytes). */
 u8 *func_00105190(void)
 {
     u8 *p = scratch_take(0x50);
@@ -524,7 +544,7 @@ void func_001053E0(u8 *packet)
     ((u64 *)packet)[2] = 0x246;
 }
 
-/* 0x00105410, 0x94 bytes. A new flat sprite. */
+/* 0x00105410, 0x94 bytes, matching. A new flat sprite. */
 u8 *func_00105410(void)
 {
     u8 *p = scratch_take(0x30);
@@ -555,7 +575,7 @@ void func_001055E0(u8 *packet)
     ((u64 *)packet)[2] = 0x24C;
 }
 
-/* 0x00105620, 0x94 bytes. A new one. */
+/* 0x00105620, 0x94 bytes, matching. A new one. */
 u8 *func_00105620(void)
 {
     u8 *p = scratch_take(0x60);
@@ -597,7 +617,7 @@ void func_001057F0(u8 *packet, u64 tex0, int mode)
     ((u64 *)packet)[3] = tex0;
 }
 
-/* 0x00105860, 0x98 bytes. A new textured sprite. */
+/* 0x00105860, 0x98 bytes, matching. A new textured sprite. */
 u8 *func_00105860(u64 tex0, int mode)
 {
     u8 *p = scratch_take(0x50);
@@ -656,7 +676,7 @@ void func_00105AB0(u8 *packet, u64 tex0, int mode)
     ((u64 *)packet)[3] = tex0;
 }
 
-/* 0x00105B40, 0x98 bytes. A new textured quad. */
+/* 0x00105B40, 0x98 bytes, matching. A new textured quad. */
 u8 *func_00105B40(u64 tex0, int mode)
 {
     u8 *p = scratch_take(0x80);
@@ -707,7 +727,7 @@ void func_00105DA0(u8 *packet)
     func_001050B0(packet + 0x50);
 }
 
-/* 0x00105E10, 0x94 bytes. A new screen clear. */
+/* 0x00105E10, 0x94 bytes, matching. A new screen clear. */
 u8 *func_00105E10(void)
 {
     u8 *p = scratch_take(0x70);

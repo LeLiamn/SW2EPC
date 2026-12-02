@@ -16,6 +16,10 @@
 int func_00117C90(int a);
 #endif
 #ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00117C70   /* the original callers here pass an int */
+unsigned int func_00117C70(int);
+#endif
+#ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_00117280   /* the original callers here see it this way */
 void func_00117280(int, int, unsigned int, int, int, int, int);
 #endif
@@ -214,10 +218,10 @@ int func_0023A660(int k)
 {
     if (func_00102960(0) == 0)
         return 0;
-    if (!(k < 0x1E62))
-        return 1;
-    func_0023AA60(k, g_0074B7EC[g_0074B7F4], 0);
-    func_00102960(0);
+    if (k < 0x1E62) {
+        func_0023AA60(k, g_0074B7EC[g_0074B7F4], 0);
+        func_00102960(0);
+    }
     return 1;
 }
 
@@ -356,10 +360,10 @@ void func_0023AB20(void)
     g_0074B7D8_SET(func_001026D0(1, 0x569, 0, 1, 0, 0, g_0043D070, 0x290));
 }
 
-/* 0x0023AB70, 0x48 bytes. Sets the music volume (0-15). */
+/* 0x0023AB70, 0x48 bytes, matching. Sets the music volume (0-15). */
 void func_0023AB70(u32 v)
 {
-    func_00117C70((v & 0xFF) * 0x2CDC / 0xF);
+    func_00117C70((int)(v & 0xFF) * 0x2CDC / 0xF);
 }
 
 /* 0x0023ABC0, 0x74 bytes, matching. The eleven effects groups' volumes and pans. */
@@ -552,10 +556,10 @@ void func_0023B3C0(int on, int all)
         func_001174F0(g_0040E9E0[g_0074B830][7], v, 0);
 }
 
-/* 0x0023B530, 0x44 bytes. Sets the effects volume (0-15). */
+/* 0x0023B530, 0x44 bytes, matching. Sets the effects volume (0-15). */
 void func_0023B530(u32 v)
 {
-    func_00117620((v & 0xFF) * 0x3FFF / 0xF);
+    func_00117620((int)(v & 0xFF) * 0x3FFF / 0xF);
 }
 
 /* 0x0023B580, 0x40 bytes, matching. Starts the sound system. */

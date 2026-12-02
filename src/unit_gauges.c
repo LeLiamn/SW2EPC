@@ -19,7 +19,7 @@ typedef unsigned int u32;
 
 extern u8 g_00669D60[];
 extern u8 g_006A3A30[][0xC0];
-extern int g_00410B30[], g_00410B40[];
+extern float g_00410B30[], g_00410B40[];   /* speed factors by kind (floats) */
 extern u16 g_00410B50[][5];
 extern int g_0045D3E0;                   /* (small data) the player */
 extern u8 *g_0045D530[2], *g_0045D538[2];
@@ -66,14 +66,14 @@ int func_00271300(u8 *u)
     return func_00271210(u) <= v;
 }
 
-/* 0x00271360, 0x18 bytes. */
-int func_00271360(int k)
+/* 0x00271360, 0x18 bytes, matching. A speed factor (returned as a float). */
+float func_00271360(int k)
 {
     return g_00410B30[k];
 }
 
-/* 0x00271380, 0x18 bytes. */
-int func_00271380(int k)
+/* 0x00271380, 0x18 bytes, matching. Another one. */
+float func_00271380(int k)
 {
     return g_00410B40[k];
 }
@@ -119,12 +119,12 @@ int func_00271540(u8 *u)
     return b ? 0xC4 : 0xC2;
 }
 
-/* 0x002715C0, 0x48 bytes. */
+/* 0x002715C0, 0x48 bytes, matching. */
 int func_002715C0(u8 *u)
 {
-    if ((KIND_FLAGS(u, 0x1C) & 0x20000) == 0 || (int)*(float *)(u + 0x21C) < 0x1E)
-        return 0;
-    return 1;
+    if ((KIND_FLAGS(u, 0x1C) & 0x20000) != 0 && (int)*(float *)(u + 0x21C) >= 0x1E)
+        return 1;
+    return 0;
 }
 
 /* 0x00272110, 0x4C bytes, matching. The player's sound slots. */
@@ -162,7 +162,8 @@ u8 *func_002721A0(int k)
     return r;
 }
 
-/* 0x002721F0, 0x68 bytes. Starts sound `s` in slot `r` (for 60 frames). */
+/* 0x002721F0, 0x68 bytes, matching. Starts sound `s` in slot `r` (for 60 frames; a failed start (0x107)
+ * only clears the playing flag). */
 void func_002721F0(u8 *r, u32 s)
 {
     int v, h;
@@ -172,7 +173,11 @@ void func_002721F0(u8 *r, u32 s)
     *(int *)(r + 0x18) = v;
     h = func_002A6910(v, 0, r);
     *(int *)(r + 0x14) = h;
-    r[0x1C] = h != 0x107;
+    if (h == 0x107) {
+        r[0x1C] = 0;
+        return;
+    }
+    r[0x1C] = 1;
     *(float *)(r + 0x10) = 60.0f;
 }
 

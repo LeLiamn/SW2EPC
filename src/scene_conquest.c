@@ -168,7 +168,7 @@ void func_002F1A50(void)
     u8 *packet;
 
     if ((func_001020C0() & 1) == 0)
-        g_0045D684 = (g_0045D684 + 1) % *(int *)(anim + 0xC);
+        g_0045D684 = (g_0045D684 + 1) % *(u32 *)(anim + 0xC);
     func_00143CC0(g_0045D680, g_0045D684);
     packet = func_00105860(func_00106CD0(0x1D00, 0, 0, 0, *(u16 *)(anim + 8), *(u16 *)(anim + 0xA)), 0);
     *(u64 *)(packet + 0x30) = (u64)(-0xE00 / g_70000154 + 0x8000) << 16 | 0xFFFE00007000ULL;

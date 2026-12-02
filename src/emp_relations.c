@@ -197,7 +197,7 @@ void func_003E0910(void)
     func_002CFF20(*(int *)(p + 0x28), *(int *)(p + 0x2C), 0x114, 0x4E, 0xDC, 0xD6, 0, s, 0, 0);
 }
 
-/* 0x003E0AE0, 0x1A8 bytes. Lists the forces the force has relations with and marks the map. */
+/* 0x003E0AE0, 0x1A8 bytes, matching. Lists the forces the force has relations with and marks the map. */
 void func_003E0AE0(void)
 {
     int k, n = 0, prov;
@@ -209,9 +209,7 @@ void func_003E0AE0(void)
         }
     }
     g_007BF680.count = n;
-    if (n > 6)
-        n = 7;
-    g_007BF680.shown = n;
+    g_007BF680.shown = n < 7 ? n : 7;
     func_003A7C10();
     for (prov = 0; prov < func_0030AB90(); prov++) {
         int f = func_0030AFF0(prov), r = func_002F9C90(g_007BF680.force, f);

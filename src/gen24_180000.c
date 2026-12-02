@@ -1474,7 +1474,7 @@ int func_00229E50(int param_1, u8 *param_2)
     puVar2 = (u32 *)PS2_PTR(*puVar6);
     while (puVar2 != (u32 *)0x0) {
       puVar1 = (u32 *)PS2_PTR(*puVar2);
-      lVar4 = ((int (*)())param_2)(puVar2,param_1);
+      lVar4 = ((int (*)(u32 *, u32 *))PS2_FUNC(PS2_ADDR(param_2)))(puVar2, puVar6);   /* compare(node, pivot): a code address */
       if (lVar4 < 0) {
         ppuVar5 = &puStack_4;
       }

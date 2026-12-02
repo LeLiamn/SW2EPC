@@ -54,7 +54,7 @@ void func_00193710(u32 bank, float *m);
 void func_00193830(u32 bank);
 
 /* The bank of layer `k` (layers 3 and 4 use the second one). */
-#define BANK(k) (0x18 >> ((k) & 0x1F) & 1)
+#define BANK(k) (0x18 >> (k) & 1)
 
 /* 0x00193450, 0x80 bytes. Whether object `o` (its cell +0x1E, its grid +0x1C) is inside the
  * layer's rectangle and on a clear cell. */
@@ -79,14 +79,14 @@ float func_001934E0(int i)
     return ((float *)SPAD(0xB7C))[i];
 }
 
-/* 0x00193500, 0x68 bytes. The layer of height `h`: the first whose next layer starts more
- * than 50 above it. */
+/* 0x00193500, 0x68 bytes, matching. The layer of height `h`: the first whose next layer's start plus 50
+ * is below `h` (as the machine code compares), else the layer count. */
 int func_00193500(float h)
 {
     int i;
 
     for (i = 0; i < (int)SP32(0x87C); i++) {
-        if (!(((float *)SPAD(0xB7C))[i + 1] + 50.0f < h))
+        if (((float *)SPAD(0xB7C))[i + 1] + 50.0f < h)
             return i;
     }
     return i;
@@ -172,7 +172,9 @@ void func_00193830(u32 bank)
  * (+0x238). */
 float func_00200110(u32 layer, float *v)
 {
-    return ((float *)PS2_PTR(0x00429990))[layer] * *(float *)((u8 *)v + 0x238);
+    float f = ((float *)PS2_PTR(0x00429990))[layer];
+
+    return f * *(float *)((u8 *)v + 0x238);
 }
 
 /* 0x001938B0, 0x90 bytes. Draws layer `layer` of the stage with the camera's matrices `m`. */
@@ -199,24 +201,24 @@ void func_00193940(void)
     func_003BF820();
 }
 
-/* 0x00193980, 0xD0 bytes. The stage's frame step from `dt` (by the frame rate factor, a
+/* 0x00193980, 0xD0 bytes, matching. The stage's frame step from `dt` (by the frame rate factor, a
  * quarter of it in slow motion, unless battle flag 0x100000): +0x874 = 50 dt, +0x878 its
  * inverse added to the time. */
 void func_00193980(float dt)
 {
-    if (dt < 0.0001f)
-        return;
-    if ((g_00669F60[0] & 0x100000) == 0) {
-        if (g_0045D2A8 == 0)
-            dt = dt / g_0045CC7C;
-        else
-            dt = dt / (g_0045CC7C * 0.25f);
+    if (0.0001f <= dt) {
+        if ((g_00669F60[0] & 0x100000) == 0) {
+            if (g_0045D2A8 != 0)
+                dt = dt / (g_0045CC7C * 0.25f);
+            else
+                dt = dt / g_0045CC7C;
+        }
+        SPF(0x874) = dt * 50.0f;
+        SPF(0x878) = 1.0f / SPF(0x874);
+        SPF(0x870) = SPF(0x870) + SPF(0x878);
+        func_0027E470();
+        func_00247250();
     }
-    SPF(0x874) = dt * 50.0f;
-    SPF(0x878) = 1.0f / SPF(0x874);
-    SPF(0x870) = SPF(0x870) + SPF(0x878);
-    func_0027E470();
-    func_00247250();
 }
 
 /* 0x00193A50, 0x1C bytes, matching. Saves the stage models' states (func_00197130). */
@@ -231,23 +233,26 @@ void func_00193A70(void)
     func_00197230((u8 *)PS2_PTR(func_002EFB00(5)));
 }
 
-/* 0x00193AA0, 0xE4 bytes. Frees the stage's buffers (the five maps' and four layers' in game
+/* 0x00193AA0, 0xE4 bytes, matching. Frees the stage's buffers (the five maps' and four layers' in game
  * mode 2). */
 void func_00193AA0(void)
 {
     u32 k;
+    u8 *q;
 
     if (g_00669DB8[0] == 2) {
         for (k = 0; k < 5; k++) {
-            if (SPP(0xB68 + k * 4) != 0) {
-                func_00102EC0(SPP(0xB68 + k * 4));
-                SPP_SET(0xB68 + k * 4, 0);
+            q = SPAD(0xB68) + k * 4;
+            if (PS2_LOADP(u8 *, q) != 0) {
+                func_00102EC0(PS2_LOADP(u8 *, q));
+                PS2_STOREP(u8 *, q, 0);
             }
         }
         for (k = 1; k < 5; k++) {
-            if (SPP(0xB58 + k * 4) != 0) {
-                func_00102EC0(SPP(0xB58 + k * 4));
-                SPP_SET(0xB58 + k * 4, 0);
+            q = SPAD(0xB54) + k * 4;
+            if (PS2_LOADP(u8 *, q) != 0) {
+                func_00102EC0(PS2_LOADP(u8 *, q));
+                PS2_STOREP(u8 *, q, 0);
             }
         }
     }
@@ -365,21 +370,26 @@ void func_00193FF0(void)
     func_00196530();
 }
 
-/* 0x00194010, 0xE8 bytes. Sets the stage up: its state, its files (the first one's offsets
+/* 0x00194010, 0xE8 bytes, matching. Sets the stage up: its state, its files (the first one's offsets
  * made into addresses), its layers, its parts and its other data. */
 void func_00194010(void)
 {
-    u32 *p, k, a, b, c, d;
+    u32 *p;
+    u32 k;
+    u32 d;
+    u32 a;
+    u32 b;
+    u32 c;
 
     func_00193EA0();
     func_00193B90();
     p = (u32 *)SPP(0x880);
     for (k = 0; k < p[0]; k++)
         p[1 + k] = p[1 + k] + (u32)PS2_ADDR(p);
+    d = p[1];
     a = p[2];
     b = p[3];
     c = p[4];
-    d = p[1];
     func_001F4DC0();
     func_00193D40(func_00196540((u8 *)PS2_PTR(d)));
     func_001966C0((u8 *)PS2_PTR(a), (u8 *)PS2_PTR(b), c);
@@ -488,10 +498,10 @@ u32 func_001942C0(void)
     return func_001942A0() + 0x50;
 }
 
-/* 0x001942E0, 0x48 bytes. Whether cell (x, z) is on the ground grid. */
+/* 0x001942E0, 0x48 bytes, matching. Whether cell (x, z) is on the ground grid. */
 int func_001942E0(int x, int z)
 {
-    return x > -1 && z > -1 && x < GRID_W && z < GRID_H;
+    return x >= 0 && z >= 0 && x < GRID_W && z < GRID_H;
 }
 
 /* 0x00194330, 0x80 bytes. Cell (x, z) kept on the grid. */
@@ -537,16 +547,16 @@ u8 *func_00194450(int x, int z)
     return SPP(0x7F0) + (x + (GRID_W + 1) * z) * 0x14;
 }
 
-/* 0x00194480, 0xA4 bytes. Layer `k`'s cell at grid cell (x, z) (0 off it or without ground). */
+/* 0x00194480, 0xA4 bytes, matching. Layer `k`'s cell at grid cell (x, z) (0 off it or without ground). */
 u8 *func_00194480(int k, int x, int z)
 {
-    u8 *c;
+    u8 *c, *o = SPAD(0x842) + k * 2;
 
-    x = x - *(u8 *)SPAD(0x842 + k * 2);
-    z = z - *(u8 *)SPAD(0x843 + k * 2);
-    if (x < 0 || z < 0 || x > 0x31 || z > 0x31)
+    x = x - o[0];
+    z = z - o[1];
+    if (x < 0 || z < 0 || x > 0x31 || z >= 0x32)
         return 0;
-    c = SPP(0x7F4 + k * 4) + (x + z * 0x32) * 0xC;
+    c = PS2_LOADP(u8 *, SPAD(0) + k * 4 + 0x7F4) + (x + z * 0x32) * 0xC;
     if ((c[7] & 3) == 0)
         return 0;
     return c;
@@ -592,37 +602,41 @@ u32 func_001945B0(int k, int x, int z)
     return *(u32 *)c;
 }
 
-/* 0x001945E0, 0xB4 bytes. The value at cell (x, z) of layer `k` (the ground grid without
+/* 0x001945E0, 0xB4 bytes, matching. The value at cell (x, z) of layer `k` (the ground grid without
  * layers or for layer 0, except in game mode 2). */
 u32 func_001945E0(int k, int x, int z)
 {
-    if ((func_001934D0() == 0 || k == 0) && g_00669DB8[0] != 2) {
-        if (func_001942E0(x, z) == 0)
+    if ((func_001934D0() != 0 && k != 0) || g_00669DB8[0] == 2) {
+        u8 *c = func_00194480(k, x, z);
+
+        if (c == 0)
             return 0;
-        return func_00194590(x, z);
+        return *(u32 *)c;
     }
-    return func_001945B0(k, x, z);
+    if (func_001942E0(x, z) != 0)
+        return func_00194590(x, z);
+    return 0;
 }
 
-/* 0x001946A0, 0x118 bytes. The value under 3D point `p` if its cell has one of `flags` (the
+/* 0x001946A0, 0x118 bytes, matching. The value under 3D point `p` if its cell has one of `flags` (the
  * ground grid's +0x13 or the layer's +0xB). */
 u32 func_001946A0(float *p, u8 flags)
 {
-    int x = (int)(p[0] * 0.002f), z = (int)(p[2] * 0.002f), k;
+    int x = (int)(p[0] * 0.001999999862f), z = (int)(p[2] * 0.001999999862f), k;
     u8 *c;
 
     if (func_001942E0(x, z) == 0)
         return 0;
-    if (func_001934D0() == 0 || (k = func_00193620(p)) < 1) {
-        c = func_00194450(x, z);
-        if ((c[0x13] & flags) == 0)
+    if (func_001934D0() != 0 && (k = func_00193620(p)) > 0) {
+        c = func_00194480(k, x, z);
+        if (c == 0)
             return 0;
-        return *(u32 *)c;
-    }
-    c = func_00194480(k, x, z);
-    if (c == 0)
+        if (c[0xB] & flags)
+            return *(u32 *)c;
         return 0;
-    if ((c[0xB] & flags) == 0)
+    }
+    c = func_00194450(x, z);
+    if ((c[0x13] & flags) == 0)
         return 0;
     return *(u32 *)c;
 }
@@ -654,28 +668,27 @@ u8 func_00194840(int k, int x, int z, u32 v, u8 flags)
     return c[6] & 0x7F;
 }
 
-/* 0x001948A0, 0xA8 bytes. Bits 2-4 of the cell's height byte (+0xD on the grid, +7 on a
+/* 0x001948A0, 0xA8 bytes, matching. Bits 2-4 of the cell's height byte (+0xD on the grid, +7 on a
  * layer). */
 u32 func_001948A0(int k, int x, int z)
 {
-    if ((func_001934D0() == 0 || k == 0) && g_00669DB8[0] != 2)
-        return (func_00194450(x, z)[0xD] & 0x1F) >> 2;
-    {
+    if ((func_001934D0() != 0 && k != 0) || g_00669DB8[0] == 2) {
         u8 *c = func_00194480(k, x, z);
 
         if (c == 0)
             return 0;
-        return (c[7] & 0x1F) >> 2;
+        return ((struct { u8 a : 2; u8 h : 3; } *)(c + 7))->h;
     }
+    return ((struct { u8 a : 2; u8 h : 3; } *)(func_00194450(x, z) + 0xD))->h;
 }
 
-/* 0x00194950, 0x3C bytes. Grid corner (x, z)'s direction (+0xE, 8 without flag 0x20). */
+/* 0x00194950, 0x3C bytes, matching. Grid corner (x, z)'s direction (+0xE, 8 without flag 0x20). */
 u32 func_00194950(int x, int z)
 {
     u8 *c = func_00194450(x, z);
 
     if (((struct { u8 a : 5; u8 b : 1; } *)(c + 0xE))->b)
-        return c[0xE] & 7;
+        return ((struct { u8 d : 3; } *)(c + 0xE))->d;
     return 8;
 }
 
@@ -1007,11 +1020,11 @@ void func_00195C20(void)
     func_002013E0();
 }
 
-/* 0x00195C60, 0x74 bytes. Draws the stage's extra pass (flag 0x80 of the bank's layer bits),
+/* 0x00195C60, 0x74 bytes, matching. Draws the stage's extra pass (flag 0x80 of the bank's layer bits),
  * not for layers 2, 3 and 4. */
 void func_00195C60(void)
 {
-    if ((*(u8 *)SPAD(0xB98 + SP32(0x88C)) & 0x80) && (0xC >> (SP32(0x888) & 0x1F) & 1) == 0
+    if ((((u8 *)SPAD(0) + SP32(0x88C))[0xB98] & 0x80) && (0xC >> SP32(0x888) & 1) == 0
         && SP32(0x888) != 4) {
         func_00201030();
         func_00200CE0(0);
@@ -1030,19 +1043,21 @@ void func_00195CE0(void)
     func_002013E0();
 }
 
-/* 0x00195D20, 0x84 bytes. Frees the stage's two pairs of buffers (+0x7E0). */
+/* 0x00195D20, 0x84 bytes, matching. Frees the stage's two pairs of buffers (+0x7E0). */
 void func_00195D20(void)
 {
     int k;
 
     for (k = 0; k < 2; k++) {
-        if (SPP(0x7E0 + k * 8) != 0) {
-            func_00102EC0(SPP(0x7E0 + k * 8));
-            SPP_SET(0x7E0 + k * 8, 0);
+        u8 *a = SPAD(0x7E0) + k * 8, *b = SPAD(0x7E4) + k * 8;
+
+        if (PS2_LOADP(u8 *, a) != 0) {
+            func_00102EC0(PS2_LOADP(u8 *, a));
+            PS2_STOREP(u8 *, a, 0);
         }
-        if (SPP(0x7E4 + k * 8) != 0) {
-            func_00102EC0(SPP(0x7E4 + k * 8));
-            SPP_SET(0x7E4 + k * 8, 0);
+        if (PS2_LOADP(u8 *, b) != 0) {
+            func_00102EC0(PS2_LOADP(u8 *, b));
+            PS2_STOREP(u8 *, b, 0);
         }
     }
 }
@@ -1052,13 +1067,17 @@ void func_00195DB0(void)
 {
 }
 
-/* 0x00195DC0, 0x68 bytes. Fills `n` 0x70-byte records with the template at +0x770. */
+/* 0x00195DC0, 0x68 bytes, matching. Fills `n` 0x70-byte records with the template at +0x770. */
 void func_00195DC0(u8 *p, u32 n)
 {
     u32 k;
 
-    for (k = 0; k < n; k++, p += 0x70)
-        func_00118AC0((unsigned int *)(p), SPAD(0x770), 0x70);
+    for (k = 0; k < n; k++) {
+        u8 *q = p;
+
+        p += 0x70;
+        func_00118AC0((unsigned int *)(q), SPAD(0x770), 0x70);
+    }
 }
 
 /* 0x00195E30, 0xBC bytes. The draw slot of layer `k` (2-5: 1-4, with `alt` 5-8; 0 / 9 for the
@@ -1091,7 +1110,7 @@ int func_00195E30(int k, int alt)
  * bytes), +0xC words, +0x10 bytes; +0x18 / +0x1C / +0x20 / +0x24 / +0x28 counters, +0x2C a flag;
  * +0x30 two banks of 10 light matrices (0x280 bytes each) and +0x530 their colour matrices; +0xA30
  * four slots; +0xAD0 per bank the squared draw distances (3); +0xAE8 / +0xAEC the object followed. */
-extern u32 g_005D25E0;
+extern u32 g_005D25E0[];
 #ifdef SW2E_PC
 extern ps2ptr g_005D25E4_a;
 #define g_005D25E4 ((u16 *)PS2_PTR(g_005D25E4_a))
@@ -1128,7 +1147,8 @@ extern u8 *g_005D25F0;
 #define g_005D25F0_a (*(ps2ptr *)&g_005D25F0)
 #define g_005D25F0_SET(v) (g_005D25F0 = (v))
 #endif
-extern u32 g_005D25F8, g_005D25FC;
+extern u32 g_005D25F8;
+extern u32 g_005D25FC[];
 extern u32 g_005D260C[];
 extern u32 g_005D2608[];
 extern u32 g_005D2604[];
@@ -1137,7 +1157,7 @@ extern u8 g_005D2610[2][0x280];          /* the light matrices per bank */
 extern u8 g_005D2B10[2][0x280];          /* the colour matrices per bank */
 extern u32 g_005D3010[4];
 extern float g_005D30B0[2][3];
-extern u32 g_005D30C8;
+extern u32 g_005D30C8[];
 #ifdef SW2E_PC
 extern ps2ptr g_005D30CC_a;
 #define g_005D30CC ((u8 *)PS2_PTR(g_005D30CC_a))
@@ -1211,20 +1231,20 @@ static inline void open_list(u8 *l)
         u8 *o = l + e[0] * 0x10;
 
         e[0] = (u32)PS2_ADDR(o);
-        if ((*(u32 *)(o + 8) & 0x38000) == 0x18000)
+        if ((u8)((*(u32 *)(o + 8) & 0x38000) >> 15) == 3)
             *(u32 *)(o + 0x10) = 1;
     }
 }
 
-/* 0x001966C0, 0x114 bytes. Opens the stage's two object lists and keeps them (+0x814, +0x818)
+/* 0x001966C0, 0x114 bytes, matching. Opens the stage's two object lists and keeps them (+0x814, +0x818)
  * with `c` (+0x81C). */
 void func_001966C0(u8 *a, u8 *b, u32 c)
 {
     open_list(a);
     open_list(b);
-    SP32(0x81C) = c;
     SPP_SET(0x814, a);
     SPP_SET(0x818, b);
+    SP32(0x81C) = c;
     func_00107440((unsigned char *)PS2_PTR(c), 0x1320, 0x3ED8);
 }
 
@@ -1291,7 +1311,7 @@ void func_00196980(void)
 {
     u32 k;
 
-    for (k = 0; k < g_005D25E0; k++) {
+    for (k = 0; k < g_005D25E0[0]; k++) {
         u16 id = func_00196900(k);
         u8 *p = func_00196920(k);
         float a = func_00196940(k);
@@ -1333,13 +1353,13 @@ u32 func_00196AA0(void)
     return (*g_005D2608);
 }
 
-/* 0x00196AB0, 0x44 bytes. Counts one (+0x28, or +0x1C with the flag); returns the count
+/* 0x00196AB0, 0x44 bytes, matching. Counts one (+0x28, or +0x1C with the flag); returns the count
  * before. */
 u32 func_00196AB0(void)
 {
-    if ((*g_005D260C) == 0)
+    if (!(*g_005D260C))
         return (*g_005D2608)++;
-    return g_005D25FC++;
+    return (*g_005D25FC)++;
 }
 
 /* 0x00196B00, 0xC bytes, matching. The flag. */
@@ -1371,32 +1391,32 @@ void func_00196B10(int bank)
     }
 }
 
-/* 0x00196C50, 0x28 bytes. The current bank's colour matrices. */
+/* 0x00196C50, 0x28 bytes, matching. The current bank's colour matrices. */
 u8 *func_00196C50(void)
 {
-    return g_005D2B10[SP32(0x88C)];
+    return (u8 *)g_005D25E0 + SP32(0x88C) * 0x280 + 0x530;
 }
 
-/* 0x00196C80, 0x28 bytes. The current bank's light matrices. */
+/* 0x00196C80, 0x28 bytes, matching. The current bank's light matrices. */
 u8 *func_00196C80(void)
 {
-    return g_005D2610[SP32(0x88C)];
+    return (u8 *)g_005D25E0 + SP32(0x88C) * 0x280 + 0x30;
 }
 
-/* 0x00196CB0, 0x90 bytes. Layer `layer`'s squared draw distances from `r`: r², 1% of it and 4
+/* 0x00196CB0, 0x90 bytes, matching. Layer `layer`'s squared draw distances from `r`: r², 1% of it and 4
  * times it (layers 2 and 3: 1e6 and 4e8). */
 void func_00196CB0(float r, u32 layer)
 {
-    float *d = g_005D30B0[0x18 >> (layer & 0x1F) & 1];
+    float *d = (float *)((u8 *)g_005D25E0 + (0x18 >> layer & 1) * 12 + 0xAD0);
 
     r = r * r;
     d[0] = r;
-    if ((0xC >> (layer & 0x1F) & 1) == 0) {
-        d[1] = r * 0.01f;
-        d[2] = r * 4.0f;
-    } else {
+    if ((0xC >> layer & 1) != 0) {
         d[1] = 1000000.0f;
         d[2] = 400000000.0f;
+    } else {
+        d[1] = r * 0.01f;
+        d[2] = r * 4.0f;
     }
 }
 
@@ -1406,13 +1426,13 @@ float func_00196D40(int i)
     return g_005D30B0[SP32(0x88C)][i];
 }
 
-/* 0x00196D70, 0x50 bytes. Puts `x` in the first free of the four slots. Whether there was one. */
+/* 0x00196D70, 0x50 bytes, matching. Puts `x` in the first free of the four slots. Whether there was one. */
 int func_00196D70(u32 x)
 {
     u32 k;
 
     for (k = 0; k < 4; k++) {
-        if (g_005D3010[k] == 0) {
+        if (*(u32 *)((u8 *)g_005D25E0 + k * 4 + 0xA30) == 0) {
             g_005D3010[k] = x;
             return 1;
         }
@@ -1420,13 +1440,13 @@ int func_00196D70(u32 x)
     return 0;
 }
 
-/* 0x00196DC0, 0x50 bytes. Frees the slot holding `x`. */
+/* 0x00196DC0, 0x50 bytes, matching. Frees the slot holding `x`. */
 int func_00196DC0(u32 x)
 {
     u32 k;
 
     for (k = 0; k < 4; k++) {
-        if (x == g_005D3010[k]) {
+        if (x == *(u32 *)((u8 *)g_005D25E0 + k * 4 + 0xA30)) {
             g_005D3010[k] = 0;
             return 1;
         }
@@ -1434,7 +1454,7 @@ int func_00196DC0(u32 x)
     return 0;
 }
 
-/* 0x00196E10, 0x68 bytes. Follows the last model (of the list at the scratchpad's +0x1D0) of
+/* 0x00196E10, 0x68 bytes, matching. Follows the first model (of the list at the scratchpad's +0x1D0) of
  * kind above 0xC with `x`. */
 void func_00196E10(u32 x)
 {
@@ -1442,18 +1462,19 @@ void func_00196E10(u32 x)
     u8 *m = SPP(0x1D0);
 
     for (k = 0; k < n; k++, m += 0x70) {
-        if (m[0x68] > 0xC) {
-            g_005D30C8 = x;
-            g_005D30CC_SET(m);
+        if (m[0x68] >= 0xD) {
+            g_005D30C8[0] = x;
+            PS2_STOREP(u8 *, (u8 *)g_005D25E0 + 0xAEC, m);
+            break;
         }
     }
 }
 
-/* 0x00196E80, 0x14 bytes. Stops following. */
+/* 0x00196E80, 0x14 bytes, matching. Stops following. */
 void func_00196E80(void)
 {
-    g_005D30C8 = 0;
-    g_005D30CC_SET(0);
+    g_005D30C8[0] = 0;
+    PS2_STOREP(u8 *, (u8 *)g_005D25E0 + 0xAEC, 0);
 }
 
 extern u8 *g_005D3020[4];                /* four stage parts drawn */
@@ -1473,40 +1494,43 @@ void func_001FF0D0(void);
 void func_00197300(u32 *f);
 void func_001972F0(void);
 
-/* 0x00196EA0, 0x170 bytes. Updates the four slotted models (those of a unit with flag 8 of
+/* 0x00196EA0, 0x170 bytes, matching. Updates the four slotted models (those of a unit with flag 8 of
  * +0x198 in its own way, the others by their kind), or (battle flag 0x100000) the followed one. */
 void func_00196EA0(void)
 {
+    u8 *m;
     u32 k;
 
     if (g_00669F60[0] & 0x100000) {
-        if (g_005D30C8 != 0)
-            func_001FF8F0(g_005D30CC, (u8 *)PS2_PTR(g_005D30C8));
-        return;
-    }
-    for (k = 0; k < 4; k++) {
-        u8 *m = (u8 *)PS2_PTR(g_005D3010[k]);
-
-        if (m == 0)
-            continue;
-        if (m[0x6B] < 0x8F && (g_00574DE0[m[0x6B]][0x198] & 8)) {
-            func_001F4FB0((u32)((m - SPP(0x1D0)) / 0x70) / 0x70, SP32(0x88C));
-            func_001FBE60(0.15f, PS2_ADDR(m));
-        } else {
-            g_00412490[m[0x68]](1.0f, m);
+        if (g_005D30C8[0] != 0)
+            func_001FF8F0(PS2_LOADP(u8 *, (u8 *)g_005D25E0 + 0xAEC), (u8 *)PS2_PTR(g_005D30C8[0]));
+    } else {
+        for (k = 0; k < 4; k++) {
+            m = (u8 *)PS2_PTR(*(u32 *)((u8 *)g_005D25E0 + k * 4 + 0xA30));
+            if (m == 0)
+                continue;
+            if ((u32)m[0x6B] < 0x8F
+                && ((struct { signed char a : 3; signed char b : 1; } *)&g_00574DE0[m[0x6B]][0x198])->b) {
+                func_001F4FB0((u32)((m - SPP(0x1D0)) / 0x70) / 0x70, SP32(0x88C));
+                func_001FBE60(0.15f, PS2_ADDR(m));
+            } else {
+                g_00412490[m[0x68]](1.0f, m);
+            }
         }
     }
 }
 
-/* 0x00197010, 0x40 bytes. Puts `p` in every free slot of the four drawn parts (as in the
- * original: it does not stop at the first). */
+/* 0x00197010, 0x40 bytes, matching. Puts `p` in the first free slot of the four drawn parts. */
 void func_00197010(u8 *p)
 {
+    u8 **q = g_005D3020;
     int k;
 
-    for (k = 0; k < 4; k++) {
-        if (g_005D3020[k] == 0)
-            g_005D3020[k] = p;
+    for (k = 0; k < 4; k++, q++) {
+        if (*q == 0) {
+            *q = p;
+            break;
+        }
     }
 }
 
@@ -1520,14 +1544,17 @@ u8 *func_00197050(int k)
     return p + 0x40;
 }
 
-/* 0x00197080, 0x40 bytes. Puts `p` in every free slot of the 32 animated parts. */
+/* 0x00197080, 0x40 bytes, matching. Puts `p` in the first free slot of the 32 animated parts. */
 void func_00197080(u8 *p)
 {
+    u8 **q = g_005D3030;
     int k;
 
-    for (k = 0; k < 0x20; k++) {
-        if (g_005D3030[k] == 0)
-            g_005D3030[k] = p;
+    for (k = 0; k < 0x20; k++, q++) {
+        if (*q == 0) {
+            *q = p;
+            break;
+        }
     }
 }
 
@@ -1535,10 +1562,11 @@ void func_00197080(u8 *p)
  * first empty slot. */
 void func_001970C0(void)
 {
+    u8 **q = g_005D3030;
     int k;
 
-    for (k = 0; k < 0x20; k++) {
-        u8 *p = g_005D3030[k];
+    for (k = 0; k < 0x20; k++, q++) {
+        u8 *p = *q;
 
         if (p == 0)
             return;
@@ -1563,16 +1591,18 @@ u8 *func_00197130(u8 *p)
     return p;
 }
 
-/* 0x00197230, 0xB8 bytes. Restores them (not for models func_001FF160 keeps); returns the
+/* 0x00197230, 0xB8 bytes, matching. Restores them (not for models func_001FF160 keeps); returns the
  * end. */
 u8 *func_00197230(u8 *p)
 {
     u32 n = func_00196A10(), k;
     u8 *m = SPP(0x1D0);
 
-    for (k = 0; k < n; k++, m += 0x70, p++) {
-        if (func_001FF160(*(u16 *)(m + 0x54)) == 0)
-            m[0x69] = *p;
+    for (k = 0; k < n; k++, m += 0x70) {
+        if (func_001FF160(*(u16 *)(m + 0x54)) != 0)
+            p++;
+        else
+            m[0x69] = *p++;
     }
     for (; k < 0x2800; k++)
         p++;
@@ -1591,24 +1621,24 @@ void func_00197300(u32 *f)
 {
     u32 k;
 
-    func_00118850((unsigned char *)(&g_005D25E0), 0xAF0);
+    func_00118850((unsigned char *)(g_005D25E0), 0xAF0);
     for (k = 0; k < f[0]; k++)
         f[1 + k] = f[1 + k] + (u32)PS2_ADDR(f);
-    g_005D25E0 = *(u32 *)PS2_PTR(f[1]);
+    g_005D25E0[0] = *(u32 *)PS2_PTR(f[1]);
     g_005D25E4_SET((u16 *)PS2_PTR(f[2]));
     g_005D25E8_SET((u8 *)PS2_PTR(f[3]));
     g_005D25EC_SET((u32 *)PS2_PTR(f[4]));
     g_005D25F0_SET((u8 *)PS2_PTR(f[5]));
-    g_005D25F4 = g_005D25E0;
+    g_005D25F4 = g_005D25E0[0];
     if (g_00669DB8[0] == 2) {
         g_005D25F8 = 40000;
-        g_005D25FC = 5000;
-        func_001F70A0(0x4B0, g_005D25F8, g_005D25FC);
+        (*g_005D25FC) = 5000;
+        func_001F70A0(0x4B0, g_005D25F8, (*g_005D25FC));
     } else {
         (*g_005D260C) = 1;
         func_00196980();
         (*g_005D260C) = 0;
-        func_001F70A0(g_005D25F4, g_005D25F8, g_005D25FC);
+        func_001F70A0(g_005D25F4, g_005D25F8, (*g_005D25FC));
     }
 }
 
@@ -2157,18 +2187,22 @@ void func_001949C0(void)
     w = (u32 *)PK_AT();
     w[0] = 0x10000000;
     w[1] = 0;
-    w[2] = 0x11000000;
-    w[3] = 0;
-    SP32(0x158) = PS2_ADDR(w + 4);
+    SP32(0x158) = PS2_ADDR(w + 2);
+    w = (u32 *)PK_AT();
+    SP32(0x158) = PS2_ADDR(w + 1);
+    *w = 0x11000000;
+    w = (u32 *)PK_AT();
+    SP32(0x158) = PS2_ADDR(w + 1);
+    *w = 0;
     if (*(int *)(g_00669D60 + 0x58) == 2) {
         func_00200490(0, buf);
         return;
     }
     for (l = SP32(0x84C); l > 0; l--)
-        if ((1 << l & 0xFF & *(u8 *)SPAD(0xB98 + SP32(0x88C))) != 0
+        if ((1 << l & 0xFF & (SPAD(0) + SP32(0x88C))[0xB98]) != 0
             && !(func_001934E0(l) < *(float *)(cam + 0x1C4) - 0.0001f))
             buf = func_00200490(l, buf);
-    if ((*(u8 *)SPAD(0xB98 + SP32(0x88C)) & 1) != 0)
+    if (((SPAD(0) + SP32(0x88C))[0xB98] & 1) != 0)
         for (l = 0; l < 3; l++)
             buf = func_002007A0(l, buf);
     func_001934D0();

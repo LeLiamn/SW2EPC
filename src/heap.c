@@ -54,6 +54,7 @@ extern struct {
 } g_005004A0;
 
 extern int g_0045D200;                    /* (small data) 1 once set up */
+extern u8 g_007C0000[];                   /* the end of the program's data (bss) */
 
 void *func_0011DFB0(u32 size);
 void func_0011E008(void *data);
@@ -274,11 +275,13 @@ void func_00102EC0(u8 *data)
         h->cursor = PS2_ADDR(b);
 }
 
-/* 0x00102FC0, 0x40 bytes. The end of the area: the top of the memory (the C library's heap is
+/* 0x00102FC0, 0x40 bytes, matching. The end of the area: the top of the memory (the C library's heap is
  * touched once, func_0011DFB0 / func_0011E008). */
 u8 *func_00102FC0(void)
 {
-    func_0011E008(func_0011DFB0(0x183EFF0));
+    u32 size = 0x2000000 - (PS2_ADDR(g_007C0000) + 0x1000);
+
+    func_0011E008(func_0011DFB0(size - 0x10));
     return (u8 *)PS2_PTR(0x1FFF000);
 }
 
@@ -295,8 +298,13 @@ int func_00103000(u32 which)
 /* 0x00103020, 0x3C bytes. Sets the area up from 0x007C1000, heap 1 in use. */
 void func_00103020(void)
 {
+    u8 *end;
+    u32 start;
+
     func_00103000(1);
-    func_00102AE0((u8 *)PS2_PTR(0x7C1000), func_00102FC0() - (u8 *)PS2_PTR(0x7C1000));
+    end = func_00102FC0();
+    start = PS2_ADDR(g_007C0000) + 0x1000;
+    func_00102AE0((u8 *)PS2_PTR(start), PS2_ADDR(end) - start);
 }
 
 /* 0x00103060, 0x2C bytes, matching. The same, once. */

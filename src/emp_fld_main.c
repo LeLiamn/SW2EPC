@@ -491,20 +491,21 @@ void func_0035E290(u32 k)
     }
 }
 
-/* 0x0035E2D0, 0x9C bytes. Whether base `k` may drop: not cut off, no enemy in its cell. */
+/* 0x0035E2D0, 0x9C bytes, matching. Whether base `k` may drop: not cut off, no enemy in its cell. */
 int func_0035E2D0(u32 k)
 {
     u8 *b;
 
     if (k >= 0x14)
         return 0;
-    if ((b = (u8 *)PS2_PTR(func_0034EC80(k))) == 0)
+    b = (u8 *)PS2_PTR(func_0034EC80(k));
+    if (b == 0)
         return 0;
     if (func_0034EE50(b) == 0)
         return 0;
     if (func_0034EE80(b) != 0)
         return 0;
-    return func_00352780(b, func_0035D5A0(func_0034EDB0(b))) == 0;
+    return !(func_00352780(b, func_0035D5A0(func_0034EDB0(b))) != 0);
 }
 
 /* 0x0035E370, 0x104 bytes. Drops one of the `n` items of `t` by weight at base `k` (one better

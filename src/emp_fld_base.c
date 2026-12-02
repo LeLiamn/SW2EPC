@@ -29,6 +29,18 @@ unsigned int func_00361D40(int);
 #define SW2E_OWN_PROTO_func_0018F6F0   /* the original callers here see a halfword result */
 unsigned short func_0018F6F0(unsigned short *, unsigned short *, unsigned int);
 #endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_003DCE70   /* the original callers here see a word result */
+int func_003DCE70(unsigned char **, int);
+#endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_003DCE30   /* the original callers here see a word result */
+unsigned int func_003DCE30(unsigned char **, unsigned char **);
+#endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00361E20   /* the original callers here pass no argument (it reads none) */
+int func_00361E20();
+#endif
 #define SW2E_FILE_EMP_FLD_BASE_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -43,6 +55,7 @@ extern int g_005BA6A0;                   /* (pointer) the officer table */
 
 #define UNIT(i) (g_00693970 + (i) * 0x88)
 #define UNIT_FLAGS(u) (*(u32 *)((u8 *)(u) + 0x80))
+#define GRP(i) (g_00693970 + (i) * 0x68 + 0xE3E8)
 #define GROUP_INDEX(g) (((u8 *)(g) - g_006A1D58[0]) / 0x68)
 
 void func_0034ED90(u8 *b, u8 *out);
@@ -119,33 +132,41 @@ u16 func_0034A590(u8 *u)
     return *(u16 *)(func_00347980(u) + 0x1C);
 }
 
-/* 0x0034A5B0, 0x34 bytes. Unit `u`'s record value +0x0A (func_00347900 of its +0x79 / +0x75). */
+/* 0x0034A5B0, 0x34 bytes, matching. Unit `u`'s record value +0x0A (func_00347900 of its +0x79 / +0x75). */
 u32 func_0034A5B0(u8 *u)
 {
-    return *(u16 *)(func_00347900(u[0x79], func_0034A440(u)) + 10);
+    u32 a = u[0x79];
+
+    return *(u16 *)(func_00347900((u8)a, func_0034A440(u)) + 10);
 }
 
-/* 0x0034A5F0, 0x34 bytes. The same record's byte +8. */
+/* 0x0034A5F0, 0x34 bytes, matching. The same record's byte +8. */
 u32 func_0034A5F0(u8 *u)
 {
-    return func_00347900(u[0x79], func_0034A440(u))[8];
+    u32 a = u[0x79];
+
+    return func_00347900((u8)a, func_0034A440(u))[8];
 }
 
-/* 0x0034A630, 0x2C bytes. Whether unit `u` has flag 0x400 or 0x10000000. */
+/* 0x0034A630, 0x2C bytes, matching. Whether unit `u` has flag 0x400 or 0x10000000. */
 int func_0034A630(u8 *u)
 {
-    return (UNIT_FLAGS(u) & 0x400) != 0 || (UNIT_FLAGS(u) & 0x10000000) != 0;
+    u32 f = UNIT_FLAGS(u);
+
+    if ((f & 0x400) != 0)
+        return 1;
+    return (f & 0x10000000) != 0;
 }
 
-/* 0x0034A660, 0x54 bytes. Whether unit `b`'s position code is unit `a`'s. */
+/* 0x0034A660, 0x54 bytes, matching. Whether unit `b`'s position code is unit `a`'s. */
 int func_0034A660(u8 *a, u8 *b)
 {
-    short s[2];
+    u16 s[2];
 
     if (a == 0 || b == 0)
         return 0;
     func_0034ED90(b, (u8 *)s);
-    return s[0] == *(short *)(a + 0x40);
+    return s[0] == *(u16 *)(a + 0x40);
 }
 
 /* 0x0034A6C0, 0x30 bytes, matching. Whether units `a` and `b` share a position code. */
@@ -162,20 +183,20 @@ int func_0034A6F0(u8 *a, u8 *b)
     return func_0035D560(a[0x79], b[0x79]);
 }
 
-/* 0x0034A710, 0x24 bytes. */
+/* 0x0034A710, 0x24 bytes, matching. */
 int func_0034A710(u8 *a, u8 *b)
 {
-    return func_0034A6F0(a, b) == 0;
+    return !func_0034A6F0(a, b);
 }
 
-/* 0x0034A740, 0x48 bytes. Unit `u`'s soldier group (0 for none). */
+/* 0x0034A740, 0x48 bytes, matching. Unit `u`'s soldier group (0 for none). */
 u8 *func_0034A740(u8 *u)
 {
     int g = *(int *)(u + 0x10);
 
     if (g == 0x47)
         return 0;
-    return g_006A1D58[g];
+    return GRP(g);
 }
 
 /* 0x0034A790, 0x60 bytes, matching. The officer of unit `u`'s group (0x19F for none). */
@@ -188,12 +209,13 @@ u32 func_0034A790(u8 *u)
     return *func_00338410(GROUP_INDEX(g));
 }
 
-/* 0x0034A7F0, 0xA0 bytes. The slot (0-0x13) of unit `u`'s group among both sides' slots;
+/* 0x0034A7F0, 0xA0 bytes, matching. The slot (0-0x13) of unit `u`'s group among both sides' slots;
  * 0x1AD without flag 0x10000000, 0x14 when not found. */
 u32 func_0034A7F0(u8 *u)
 {
     u8 *g;
-    u32 s, k;
+    u32 k;
+    u32 s;
 
     if ((UNIT_FLAGS(u) & 0x10000000) == 0)
         return 0x1AD;
@@ -247,20 +269,20 @@ int func_0034A920(int s, int k, int j)
     return (k + s * 0x14) * 5 + 0x8A + j;
 }
 #pragma pop
-/* 0x0034A950, 0x18 bytes. */
+/* 0x0034A950, 0x18 bytes, matching. */
 int func_0034A950(int s, int k, int j)
 {
-    return (s + k) * 5 + 0x166 + j;
+    return (s * 5 + k * 5) + 0x166 + j;
 }
-/* 0x0034A970, 0x24 bytes. */
+/* 0x0034A970, 0x24 bytes, matching. */
 int func_0034A970(int s, int k, int j)
 {
-    return j + s * 10 + 0x170 + k * 5;
+    return s * 10 + 0x170 + k * 5 + j;
 }
-/* 0x0034A9A0, 0x20 bytes. */
+/* 0x0034A9A0, 0x20 bytes, matching. */
 int func_0034A9A0(int s, int k, int j)
 {
-    return j + s * 0xF + 0x184 + k * 5;
+    return s * 0xF + 0x184 + k * 5 + j;
 }
 /* 0x0034A9C0, 0x8 bytes, matching. */
 int func_0034A9C0(int i)
@@ -444,26 +466,24 @@ u8 *func_0034B130(int i)
     return func_0034B100((int (*)(u8 *, int, int))func_0034AD70, i, 0);
 }
 
-/* 0x0034B160, 0x24 bytes. The index of entry `p` of the 16-byte table at 0x006AA5F4. */
+/* 0x0034B160, 0x24 bytes, matching. The index of entry `p` of the 16-byte table at 0x006AA5F4. */
+extern u8 g_006AA5F4[];
+
 int func_0034B160(int p)
 {
-    int d = p - 0x6AA5F4;
-
-    if (d < 0)
-        d = p - 0x6AA5E5;
-    return d >> 4;
+    return (p - (int)PS2_ADDR(g_006AA5F4)) / 0x10;
 }
 
 /* The two sides' 16-byte war states (0x006AA5F4 = game state +0x16C84). */
-#define SIDE_STATE(s) (g_00693970 + 0x16C84 + (s) * 0x10)
+#define SIDE_STATE(s) (g_00693970 + (s) * 0x10 + 0x16C84)
 
 extern void (*g_004154E0[4])(u8 *g);     /* by side state: what its groups do */
-extern u8 g_00669F60;                    /* settings flags */
-extern int g_00669FA0;
+extern int g_00669F60[];                  /* settings flags */
+extern int g_00669FA0[];
 extern int g_00669F9C[];
-extern int g_006AA624;
+extern int g_006AA624[];
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
-#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
+#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
 
 int func_0034ED40(u8 *u);
 
@@ -529,10 +549,12 @@ void func_0034B2F0(u8 *g)
     }
 }
 
-/* 0x0034B430, 0x40 bytes. Group `g` follows its side's target (order 3). */
+/* 0x0034B430, 0x40 bytes, matching. Group `g` follows its side's target (order 3). */
 void func_0034B430(u8 *g)
 {
-    func_003385E0((unsigned char **)(g), 3, SIDE_STATE(GROUP_UNIT(g)[0x79])[1]);
+    u8 *p = g_00693970 + GROUP_UNIT(g)[0x79] * 0x10;
+
+    func_003385E0((unsigned char **)(g), 3, p[0x16C85]);
 }
 
 /* 0x0034B470, 0x20 bytes, matching. Group `g` has no order. */
@@ -582,18 +604,24 @@ int func_0034B5D0(u8 *st, int a, int b)
     return 1;
 }
 
-/* 0x0034B660, 0x20 bytes. */
+/* 0x0034B660, 0x20 bytes, matching. */
 int func_0034B660(int k)
 {
-    return k == 2;
+    switch (k) {
+    case 2:
+        return 1;
+    }
+    return 0;
 }
 
-/* 0x0034B680, 0x74 bytes. The group side state `st` aims at (order 2), else 0. */
+/* 0x0034B680, 0x74 bytes, matching. The group side state `st` aims at (order 2), else 0. */
 u8 *func_0034B680(u8 *st)
 {
-    if (st == 0 || func_0034B660(st[0]) == 0)
+    if (st == 0)
         return 0;
-    return g_006A1D58[st[1]];
+    if (func_0034B660(st[0]) != 0)
+        return GRP(st[1]);
+    return 0;
 }
 
 /* 0x0034B700, 0x10 bytes, matching. */
@@ -608,41 +636,45 @@ int func_0034B710(u8 *p)
     return (p[6] & 3) + 5;
 }
 
-/* 0x0034B720, 0x34 bytes. Bit 6 of `p[6]` when settings flag 2 is on. */
+/* 0x0034B720, 0x34 bytes, matching. Bit 6 of `p[6]` when settings flag 2 is on. */
 u32 func_0034B720(u8 *p)
 {
-    if ((g_00669F60 & 2) == 0)
-        return 0;
-    return p[6] >> 6 & 1;
+    if ((g_00669F60[0] & 2) != 0)
+        return (u32)(p[6] & 0xC0) >> 6 & 1;
+    return 0;
 }
 
 /* 0x0034B760, 0x64 bytes. A random delay (60-239, scaled by setting +0x240 / 90000). */
 int func_0034B760(void)
 {
-    return (int)((RANDOM() % 0xB4 + 0x3C) * g_00669FA0) / 90000;
+    return (int)((RANDOM() % 0xB4 + 0x3C) * g_00669FA0[0]) / 90000;
 }
 
-/* 0x0034B7D0, 0x6C bytes. Saves both side states to `p`; returns past them. */
+/* 0x0034B7D0, 0x6C bytes, matching. Saves both side states to `p`; returns past them. */
 u8 *func_0034B7D0(u8 *p)
 {
     u32 k;
 
-    for (k = 0; k < 2; k++, p += 0x10)
+    for (k = 0; k < 2; k++) {
         func_00118AC0((unsigned int *)(p), SIDE_STATE(k), 0x10);
+        p += 0x10;
+    }
     return p;
 }
 
-/* 0x0034B840, 0x6C bytes. Loads them back. */
+/* 0x0034B840, 0x6C bytes, matching. Loads them back. */
 u8 *func_0034B840(u8 *p)
 {
     u32 k;
 
-    for (k = 0; k < 2; k++, p += 0x10)
+    for (k = 0; k < 2; k++) {
         func_00118AC0((void *)SIDE_STATE(k), p, 0x10);
+        p += 0x10;
+    }
     return p;
 }
 
-/* 0x0034B8B0, 0xCC bytes. Resets both side states (order 3 to none, a random byte, a delay). */
+/* 0x0034B8B0, 0xCC bytes, matching. Resets both side states (order 3 to none, a random byte, a delay). */
 void func_0034B8B0(void)
 {
     u32 k;
@@ -663,7 +695,7 @@ void func_0034B8B0(void)
         e[9] = func_0034B760();
         e[10] = 0;
     }
-    g_006AA624 = 0;
+    g_006AA624[0] = 0;
 }
 
 /* 0x0034B980, 8 bytes, matching. */
@@ -685,11 +717,14 @@ void func_0034B9A0(void)
         func_0034B990();
 }
 
-/* 0x0034BA00, 0xA8 bytes. Marks group `g`'s side state (kind 1 groups, or when `force`). */
+/* 0x0034BA00, 0xA8 bytes, matching. Marks group `g`'s side state (kind 1 groups, or when `force`). */
 void func_0034BA00(u8 *g, int force)
 {
-    if (GROUP_INFO(g)[2] == 1 || force == 1)
-        SIDE_STATE(func_0035D5A0(GROUP_UNIT(g)[0x79]))[8] |= 1;
+    if (GROUP_INFO(g)[2] == 1 || force == 1) {
+        u8 *p = g_00693970 + func_0035D5A0(GROUP_UNIT(g)[0x79]) * 0x10;
+
+        p[0x16C8C] |= 1;
+    }
 }
 
 /* 0x0034BAB0, 0x2C bytes, matching. Marks both side states. */
@@ -699,10 +734,12 @@ void func_0034BAB0(void)
     SIDE_STATE(1)[8] |= 1;
 }
 
-/* 0x0034BAE0, 0x38 bytes. Marks group `g`'s own side state. */
+/* 0x0034BAE0, 0x38 bytes, matching. Marks group `g`'s own side state. */
 void func_0034BAE0(u8 *g)
 {
-    SIDE_STATE(GROUP_UNIT(g)[0x79])[8] |= 1;
+    u8 *p = g_00693970 + GROUP_UNIT(g)[0x79] * 0x10;
+
+    p[0x16C8C] |= 1;
 }
 
 /* 0x0034BB20, 0x2C bytes, matching. The same as func_0034BAB0. */
@@ -867,7 +904,7 @@ int func_0034C270(int l, int side, int free)
     return func_00365050((void *)PS2_PTR(l));
 }
 
-/* 0x0034C360, 0x104 bytes. How much group `g` wants base `B` (0 when it cannot go; kind 1's own
+/* 0x0034C360, 0x104 bytes, matching. How much group `g` wants base `B` (0 when it cannot go; kind 1's own
  * base 10001, plus nearness). */
 int func_0034C360(u8 *g, u8 *B)
 {
@@ -877,14 +914,14 @@ int func_0034C360(u8 *g, u8 *B)
         return 0;
     v = 1;
     if (GROUP_INFO(g)[2] == 1 && (u8 *)PS2_PTR(func_0033C320((unsigned char **)(g))) == B)
-        v = 0x2711;
+        v += 0x2710;
     d = func_003DCE70((unsigned char **)(g), PS2_ADDR(B));
     if (d < 0x14)
         v += (0x14 - d) * 1000 / 0x14;
     return v;
 }
 
-/* 0x0034C470, 0x118 bytes. How much group `g` wants to go to group `h` (kind 2's own target
+/* 0x0034C470, 0x118 bytes, matching. How much group `g` wants to go to group `h` (kind 2's own target
  * 10001, plus nearness). */
 int func_0034C470(u8 *g, u8 *h)
 {
@@ -897,14 +934,14 @@ int func_0034C470(u8 *g, u8 *h)
         return 0;
     v = 1;
     if (GROUP_INFO(g)[2] == 2 && (u8 *)func_0033C3A0((unsigned char **)(g)) == h)
-        v = 0x2711;
+        v += 0x2710;
     d = func_003DCE30((unsigned char **)(g), (unsigned char **)(h));
     if (d < 0x14)
         v += (20000 - d) / 0x14;
     return v;
 }
 
-/* 0x0034C590, 0xFC bytes. The same as func_0034C360 for func_00347840 and kind 3. */
+/* 0x0034C590, 0xFC bytes, matching. The same as func_0034C360 for func_00347840 and kind 3. */
 int func_0034C590(u8 *g, u8 *B)
 {
     int v;
@@ -914,47 +951,47 @@ int func_0034C590(u8 *g, u8 *B)
         return 0;
     v = 1;
     if (GROUP_INFO(g)[2] == 3 && (u8 *)PS2_PTR(func_0033C320((unsigned char **)(g))) == B)
-        v = 0x2711;
+        v += 0x2710;
     d = func_003DCE70((unsigned char **)(g), PS2_ADDR(B));
     if (d < 0x14)
         v += (u32)((0x14 - d) * 1000) / 0x14;
     return v;
 }
 
-/* 0x0034C690, 0x58 bytes. func_0034C360 by numbers. */
+/* 0x0034C690, 0x58 bytes, matching. func_0034C360 by numbers. */
 int func_0034C690(int gi, int b)
 {
-    return func_0034C360(g_006A1D58[gi], BASE(b));
+    return func_0034C360(GRP(gi), BASE(b));
 }
 
-/* 0x0034C6F0, 0x68 bytes. The group of list `l` that most wants base `B`. */
+/* 0x0034C6F0, 0x68 bytes, matching. The group of list `l` that most wants base `B`. */
 u8 *func_0034C6F0(int l, u8 *B)
 {
-    return g_006A1D58[func_00365350((void *)PS2_PTR(l), func_0034C690, func_0034ED40(B), 0)];
+    return GRP(func_00365350((void *)PS2_PTR(l), func_0034C690, func_0034ED40(B), 0));
 }
 
-/* 0x0034C760, 0x60 bytes. func_0034C470 by numbers. */
+/* 0x0034C760, 0x60 bytes, matching. func_0034C470 by numbers. */
 int func_0034C760(int gi, int hi)
 {
-    return func_0034C470(g_006A1D58[gi], g_006A1D58[hi]);
+    return func_0034C470(GRP(gi), GRP(hi));
 }
 
-/* 0x0034C7C0, 0x74 bytes. The group of list `l` that most wants to go to group `h`. */
+/* 0x0034C7C0, 0x74 bytes, matching. The group of list `l` that most wants to go to group `h`. */
 u8 *func_0034C7C0(int l, u8 *h)
 {
-    return g_006A1D58[func_00365350((void *)PS2_PTR(l), func_0034C760, GROUP_INDEX(h), 0)];
+    return GRP(func_00365350((void *)PS2_PTR(l), func_0034C760, GROUP_INDEX(h), 0));
 }
 
-/* 0x0034C840, 0x58 bytes. func_0034C590 by numbers. */
+/* 0x0034C840, 0x58 bytes, matching. func_0034C590 by numbers. */
 int func_0034C840(int gi, int b)
 {
-    return func_0034C590(g_006A1D58[gi], BASE(b));
+    return func_0034C590(GRP(gi), BASE(b));
 }
 
-/* 0x0034C8A0, 0x68 bytes. The group of list `l` that most wants base `B` (func_0034C590). */
+/* 0x0034C8A0, 0x68 bytes, matching. The group of list `l` that most wants base `B` (func_0034C590). */
 u8 *func_0034C8A0(int l, u8 *B)
 {
-    return g_006A1D58[func_00365350((void *)PS2_PTR(l), func_0034C840, func_0034ED40(B), 0)];
+    return GRP(func_00365350((void *)PS2_PTR(l), func_0034C840, func_0034ED40(B), 0));
 }
 
 /* Side `side`'s distance value (0-100) from base `B` to its own main base. */
@@ -1014,17 +1051,16 @@ u8 *func_0034CB40(int l, int side)
     return BASE(func_00365350((void *)PS2_PTR(l), func_0034CB10, side, 0));
 }
 
-/* 0x0034CB70, 0xCC bytes. Sends up to `n` groups of list `l` (those wanting it most) to take
+/* 0x0034CB70, 0xCC bytes, matching. Sends up to `n` groups of list `l` (those wanting it most) to take
  * base `B`; how many. */
 u32 func_0034CB70(int l, u8 *B, u32 n)
 {
+    u8 *g;
     u32 k;
 
     for (k = 0; k < n; k++) {
-        u8 *g;
-
         if (func_003653D0((void *)PS2_PTR(l)) == 0)
-            return k;
+            break;
         g = func_0034C6F0(l, B);
         func_003651F0((void *)PS2_PTR(l), GROUP_INDEX(g));
         func_003385E0((unsigned char **)(g), 0, func_0034ED40(B));
@@ -1032,16 +1068,15 @@ u32 func_0034CB70(int l, u8 *B, u32 n)
     return k;
 }
 
-/* 0x0034CC40, 0xCC bytes. The same to hold base `B` (order 2). */
+/* 0x0034CC40, 0xCC bytes, matching. The same to hold base `B` (order 2). */
 u32 func_0034CC40(int l, u8 *B, u32 n)
 {
+    u8 *g;
     u32 k;
 
     for (k = 0; k < n; k++) {
-        u8 *g;
-
         if (func_003653D0((void *)PS2_PTR(l)) == 0)
-            return k;
+            break;
         g = func_0034C8A0(l, B);
         func_003651F0((void *)PS2_PTR(l), GROUP_INDEX(g));
         func_003385E0((unsigned char **)(g), 2, func_0034ED40(B));
@@ -1082,7 +1117,7 @@ u32 func_0034CE40(int l, u32 n)
             return k;
         i = func_00365030((void *)PS2_PTR(l), 0);
         func_003651F0((void *)PS2_PTR(l), i * 0x68 / 0x68);
-        func_003385E0((unsigned char **)(g_006A1D58[i]), 4, 0xFF);
+        func_003385E0((unsigned char **)(GRP(i)), 4, 0xFF);
     }
     return k;
 }
@@ -1356,7 +1391,7 @@ void func_0034DBA0(u8 *st)
         return;
     n = func_00365050((void *)PS2_PTR((int)PS2_ADDR(l1)));
     for (k = 0; k < n; k++) {
-        u8 *g = g_006A1D58[func_00365030((void *)PS2_PTR((int)PS2_ADDR(l1)), k)];
+        u8 *g = GRP(func_00365030((void *)PS2_PTR((int)PS2_ADDR(l1)), k));
         int b = func_0033C160((unsigned char **)(g));
 
         if (func_0033CB60((unsigned char **)(g), PS2_ADDR((u8 *)PS2_PTR(b))) != 0 && func_0034DA20((int)PS2_ADDR(l2), g) != 0)
@@ -1376,7 +1411,7 @@ void func_0034DCC0(u8 *st)
         return;
     n = func_00365050((void *)PS2_PTR((int)PS2_ADDR(l1)));
     for (k = 0; k < n; k++) {
-        u8 *g = g_006A1D58[func_00365030((void *)PS2_PTR((int)PS2_ADDR(l1)), k)];
+        u8 *g = GRP(func_00365030((void *)PS2_PTR((int)PS2_ADDR(l1)), k));
 
         if (func_00352240((u8 *)PS2_PTR(func_0033C4E0((unsigned char **)(g))), side) == 0)
             func_003385E0((unsigned char **)(g), 4, 0xFF);
@@ -1426,10 +1461,10 @@ u8 *func_0034DE70(u8 *st)
     return 0;
 }
 
-/* 0x0034DFB0, 0xA4 bytes. A chance growing with the battle's elapsed time (1%, 3%, 5%, 10%). */
+/* 0x0034DFB0, 0xA4 bytes, matching. A chance growing with the battle's elapsed time (1%, 3%, 5%, 10%). */
 int func_0034DFB0(void)
 {
-    u32 p = ((*g_00669F9C) * 100) / g_00669FA0, pct;
+    u32 p = ((*g_00669F9C) * 100) / g_00669FA0[0], pct;
 
     if (p < 10)
         pct = 1;
@@ -1498,17 +1533,19 @@ int func_0034E1B0(u8 *g)
     return func_0034DFB0() != 0;
 }
 
-/* 0x0034E370, 0xB4 bytes. Whether group `g`'s side is weak (below 51; below 30 a 10% chance,
+/* 0x0034E370, 0xB4 bytes, matching. Whether group `g`'s side is weak (below 51; below 30 a 10% chance,
  * else the elapsed-time chance). */
 int func_0034E370(u8 *g)
 {
     u8 s = GROUP_UNIT(g)[0x79];
 
-    if (func_00361CE0(s) >= 0x33)
+    if ((u32)func_00361CE0(s) > 0x32)
         return 0;
-    if (func_00361CE0(s) < 0x1E && RANDOM() % 100 < 10)
+    if ((u32)func_00361CE0(s) < 0x1E && RANDOM() % 100 < 10)
         return 1;
-    return func_0034DFB0() != 0;
+    if (func_0034DFB0() == 0)
+        return 0;
+    return 1;
 }
 
 #ifdef SW2E_PC
@@ -1522,7 +1559,7 @@ extern u8 *g_0045D2F0;
 #endif
 
 void func_0034E760(u8 *st);
-u8 func_0034F330(u8 *b, u8 m);
+u32 func_0034F330(u8 *b, u8 m);
 void func_0034F300(u8 *b, u8 m);
 void func_0034F310(u8 *b, u8 m);
 
@@ -1557,7 +1594,7 @@ int func_0034E490(u8 *g)
         return 0;
     n = func_0033F430(s, 1, (unsigned int *)(l), 0x10);
     for (k = 0; k < n; k++) {
-        if (func_0033CEA0((unsigned char **)(g_006A1D58[l[k]]), func_0035D5A0(s)) != 0)
+        if (func_0033CEA0((unsigned char **)(GRP(l[k])), func_0035D5A0(s)) != 0)
             m++;
     }
     if (n >> 1 < m)
@@ -1573,30 +1610,35 @@ int func_0034E5A0(u8 *g)
     return func_0034DFB0() != 0;
 }
 
-/* 0x0034E5F0, 0xD0 bytes. Whether group `g`'s side (unless func_0036F520 0x1C) acts: plan 10 at
+/* 0x0034E5F0, 0xD0 bytes, matching. Whether group `g`'s side (unless func_0036F520 0x1C) acts: plan 10 at
  * 10%, else func_0034E060, else the chance. */
 int func_0034E5F0(u8 *g)
 {
-    u8 s = GROUP_UNIT(g)[0x79];
+    u32 s = GROUP_UNIT(g)[0x79];
+    u8 *p;
 
     if (func_0036F520(s, 0x1C) != 0)
         return 0;
-    if (SIDE_STATE(s)[7] == 10 && RANDOM() % 100 < 10)
+    p = g_00693970 + s * 0x10;
+    if (p[0x16C8B] == 10 && RANDOM() % 100 < 10)
         return 1;
     if (func_0034E060() != 0)
         return 1;
     return func_0034DFB0() != 0;
 }
 
-/* 0x0034E6C0, 0x5C bytes. The same for event 0x1D with func_00361E20 at 100 or more. */
+/* 0x0034E6C0, 0x5C bytes, matching. The same for event 0x1D with func_00361E20 at 100 or more. */
 int func_0034E6C0(u8 *g)
 {
-    u8 s = GROUP_UNIT(g)[0x79];
-
-    if (func_0036F520(s, 0x1D) != 0)
+    if (func_0036F520(GROUP_UNIT(g)[0x79], 0x1D) != 0)
         return 0;
-    if (func_00361E20(s) < 100)
+#ifdef SW2E_PC
+    if ((u32)func_00361E20(0) < 100)   /* (it reads no argument) */
         return 0;
+#else
+    if ((u32)func_00361E20() < 100)
+        return 0;
+#endif
     return func_0034DFB0() != 0;
 }
 
@@ -1657,15 +1699,16 @@ void func_0034EBA0(u8 *st)
     func_0034E930(st);
 }
 
-/* 0x0034EBE0, 0xA0 bytes. After ten counts of 50 frames, one side per frame in turn (of 50). */
+/* 0x0034EBE0, 0xA0 bytes, matching. After ten counts of 50 frames, one side per frame in turn (of 50). */
 void func_0034EBE0(void)
 {
-    u32 k = g_006AA624;
+    u32 k;
 
-    if ((*g_00669F9C) / 0x32 > 9) {
+    if ((*g_00669F9C) / 0x32 >= 10) {
+        k = g_006AA624[0];
         if (k < 2)
             func_0034EBA0(SIDE_STATE(k));
-        g_006AA624 = k < 0x31 ? k + 1 : 0;
+        g_006AA624[0] = k < 0x31 ? k + 1 : 0;
     }
 }
 
@@ -1675,13 +1718,16 @@ int func_0034EC80(int k)
     return (int)PS2_ADDR((g_0045D2F0 + k * 0x3C + 0x110));
 }
 
-/* 0x0034ECA0, 0x98 bytes. The base at position code `code` (0 for none). */
+/* 0x0034ECA0, 0x98 bytes, matching. The base at position code `code` (0 for none). */
 u8 *func_0034ECA0(u8 *code)
 {
+    u8 *b;
     u32 k;
 
     for (k = 0; k < 0x14; k++) {
-        u8 *b = BASE(k), c[2];
+        u8 c[2];
+
+        b = BASE(k);
 
         if (func_0034EE50(b) != 0) {
             func_0034ED90(b, c);
@@ -1705,29 +1751,39 @@ void func_0034ED90(u8 *b, u8 *out)
     out[1] = b[1];
 }
 
-/* 0x0034EDB0, 0x4C bytes. Base `b`'s owner (0, 1, 2 neutral?, 3 none). */
+/* 0x0034EDB0, 0x4C bytes, matching. Base `b`'s owner (0, 1, 2 neutral?, 3 none). */
 int func_0034EDB0(u8 *b)
 {
-    u8 c = b[6];
+    int r = 3;
 
-    if (c == 3)
-        return 2;
-    if (c == 2)
-        return 1;
-    if (c == 1)
-        return 0;
-    return 3;
+    switch (b[6]) {
+    case 1:
+        r = 0;
+        break;
+    case 2:
+        r = 1;
+        break;
+    case 3:
+        r = 2;
+        break;
+    }
+    return r;
 }
 
-/* 0x0034EE00, 0x4C bytes. Sets base `b`'s owner. */
+/* 0x0034EE00, 0x4C bytes, matching. Sets base `b`'s owner. */
 void func_0034EE00(u8 *b, int o)
 {
-    if (o == 3)
-        b[6] = 4;
-    else if (o == 1)
-        b[6] = 2;
-    else if (o == 0)
+    switch (o) {
+    case 0:
         b[6] = 1;
+        break;
+    case 1:
+        b[6] = 2;
+        break;
+    case 3:
+        b[6] = 4;
+        break;
+    }
 }
 
 /* 0x0034EE50, 0xC bytes, matching. Whether base `b` exists. */
@@ -1737,13 +1793,13 @@ int func_0034EE50(u8 *b)
 }
 
 /* 0x0034EE60-0x0034EEC0, 0x1C bytes each. */
-/* 0x0034EE60, 0x1C bytes. */
+/* 0x0034EE60, 0x1C bytes, matching. */
 int func_0034EE60(u8 *b)
 {
     return func_0034F330(b, 1);
 }
 
-/* 0x0034EE80, 0x1C bytes. */
+/* 0x0034EE80, 0x1C bytes, matching. */
 int func_0034EE80(u8 *b)
 {
     return func_0034F330(b, 2);
@@ -1786,10 +1842,10 @@ u32 func_0034EF50(u8 *b, int k)
     return b[k + 2];
 }
 
-/* 0x0034EF60, 0x3C bytes. Base `b`'s link `k` (0 for none). */
+/* 0x0034EF60, 0x3C bytes, matching. Base `b`'s link `k` (0 for none). */
 u8 *func_0034EF60(u8 *b, u32 k)
 {
-    u8 x = func_0034EF50(b, k);
+    u32 x = func_0034EF50(b, k);
 
     return x < 0x14 ? BASE(x) : 0;
 }
@@ -1801,7 +1857,7 @@ void func_0011EB80(void *to, const void *from, int size);
 /* A base's unit slot `k` (0x1AD = none). */
 #define BASE_UNIT(b, k) (*(u16 *)((b) + 8 + (k) * 2))
 
-/* 0x0034EFA0, 0x88 bytes. Adds unit `i` (when func_0034A630) to base `b`'s first free slot. */
+/* 0x0034EFA0, 0x88 bytes, matching. Adds unit `i` (when func_0034A630) to base `b`'s first free slot. */
 void func_0034EFA0(u8 *b, int i)
 {
     u32 k;
@@ -1809,14 +1865,14 @@ void func_0034EFA0(u8 *b, int i)
     if (func_0034A630(UNIT(i)) == 0)
         return;
     for (k = 0; k < 0x14; k++) {
-        if (BASE_UNIT(b, k) > 0x1AC) {
-            BASE_UNIT(b, k) = i;
+        if ((u32)BASE_UNIT(b, k) >= 0x1AD) {
+            ((u16 *)(b + 8))[k] = i;
             return;
         }
     }
 }
 
-/* 0x0034F030, 0x88 bytes. Removes unit `i` from base `b`. */
+/* 0x0034F030, 0x88 bytes, matching. Removes unit `i` from base `b`. */
 void func_0034F030(u8 *b, u32 i)
 {
     u32 k;
@@ -1825,7 +1881,7 @@ void func_0034F030(u8 *b, u32 i)
         return;
     for (k = 0; k < 0x14; k++) {
         if (BASE_UNIT(b, k) == i) {
-            BASE_UNIT(b, k) = 0x1AD;
+            ((u16 *)(b + 8))[k] = 0x1AD;
             return;
         }
     }
@@ -1881,10 +1937,10 @@ int func_0034F140(u8 *b, u32 side)
     return n;
 }
 
-/* 0x0034F270, 0x10 bytes. */
+/* 0x0034F270, 0x10 bytes, matching. */
 u16 func_0034F270(u8 *b, int k)
 {
-    return BASE_UNIT(b, k);
+    return ((u16 *)(b + 8))[k];
 }
 
 /* 0x0034F280, 0x4C bytes, matching. Base `b`'s unit `k` (0 for none). */
@@ -1927,8 +1983,8 @@ void func_0034F310(u8 *b, u8 m)
     b[0x31] &= ~m;
 }
 
-/* 0x0034F330, 0x10 bytes. */
-u8 func_0034F330(u8 *b, u8 m)
+/* 0x0034F330, 0x10 bytes, matching. */
+u32 func_0034F330(u8 *b, u8 m)
 {
     return b[0x31] & m;
 }
@@ -1940,12 +1996,12 @@ void func_0034F340(u8 *b, int v)
         *(u16 *)(b + 0x32) = v;
 }
 
-/* 0x0034F360, 0x1C bytes. */
-u16 func_0034F360(u8 *b)
+/* 0x0034F360, 0x1C bytes, matching. */
+int func_0034F360(u8 *b)
 {
     if (b == 0)
         return 0;
-    return *(u16 *)(b + 0x32);
+    return *(short *)(b + 0x32);
 }
 
 /* 0x0034F380, 0x1C bytes, matching. */
@@ -1961,10 +2017,10 @@ void func_0034F3A0(u8 *b, u16 v)
     *(u16 *)(b + 0x34) = v;
 }
 
-/* 0x0034F3B0, 0x8 bytes. */
-u16 func_0034F3B0(u8 *b)
+/* 0x0034F3B0, 0x8 bytes, matching. */
+short func_0034F3B0(u8 *b)
 {
-    return *(u16 *)(b + 0x34);
+    return *(short *)(b + 0x34);
 }
 
 /* 0x0034F3C0, 0x8 bytes, matching. */
@@ -1980,15 +2036,15 @@ static void func_0034F3D0(u8 *b, int k, u32 v)
 }
 
 /* 0x0034F3E0, 0xC bytes, matching. */
-u8 func_0034F3E0(u8 *b, int k)
+u32 func_0034F3E0(u8 *b, int k)
 {
     return b[k + 0x3A];
 }
 
-/* 0x0034F3F0, 0x48 bytes. Counts base `b`'s side byte `k` down. */
+/* 0x0034F3F0, 0x48 bytes, matching. Counts base `b`'s side byte `k` down. */
 void func_0034F3F0(u8 *b, int k)
 {
-    u8 v = func_0034F3E0(b, k);
+    u32 v = func_0034F3E0(b, k);
 
     if (v != 0)
         func_0034F3D0(b, k, v - 1);
@@ -2000,16 +2056,17 @@ void func_0034F440(u8 *p)
     func_0011EB80(p + 0xBE, BASE(0), 0x4B0);
 }
 
-/* 0x0034F480, 0x94 bytes. Loads the bases back from save block 9, empties their units and counts
+/* 0x0034F480, 0x94 bytes, matching. Loads the bases back from save block 9, empties their units and counts
  * them. */
 void func_0034F480(void)
 {
-    u8 *d = (u8 *)PS2_PTR(func_002EFB00(9)), *map, n = 0;
-    u32 k;
+    u8 *d = (u8 *)PS2_PTR(func_002EFB00(9)), *map;
+    u32 k, n;
 
     func_0011EB80(BASE(0), d + 0xBE, 0x4B0);
     func_0034F100();
     map = g_0045D2F0;
+    n = 0;
     for (k = 0; k < 0x14; k++) {
         if (func_0034EE50(BASE(k)) != 0)
             n++;
@@ -2126,12 +2183,12 @@ u32 func_003489E0(u8 *u, int x)
     return RANDOM() % 100 < 0x32 ? 0x1E : 0x1D;
 }
 
-/* 0x00348AE0, 0xB8 bytes. A random action 9-0xD (with func_0036D310, 0x1B-0x21 at 3%). */
+/* 0x00348AE0, 0xB8 bytes, matching. A random action 9-0xD (with func_0036D310, 0x1B-0x21 at 3%). */
 int func_00348AE0(void)
 {
-    if (func_0036D310() == 0 || RANDOM() % 100 > 2)
-        return RANDOM() % 5 + 9;
-    return RANDOM() % 7 + 0x1B;
+    if (func_0036D310() != 0 && RANDOM() % 100 < 3)
+        return RANDOM() % 7 + 0x1B;
+    return RANDOM() % 5 + 9;
 }
 
 /* 0x00348BA0, 0xE4 bytes, matching. Unit `u`'s event action (events 0xD-0x13), else 0x25. */
@@ -2154,7 +2211,7 @@ u32 func_00348BA0(u8 *u)
     return 0x25;
 }
 
-/* 0x00348C90, 0x8C bytes. The same, the event action half the time. */
+/* 0x00348C90, 0x8C bytes, matching. The same, the event action half the time. */
 u32 func_00348C90(u8 *u)
 {
     u32 m = func_003489E0(u, 0), b;
@@ -2197,13 +2254,17 @@ u8 func_00348D20(u8 *u)
     return 0x17;
 }
 
-/* 0x00348E80, 0x2C bytes. Whether unit `u` has flag 0x20000 without 0x800. */
+/* 0x00348E80, 0x2C bytes, matching. Whether unit `u` has flag 0x20000 without 0x800. */
 int func_00348E80(u8 *u)
 {
-    return (UNIT_FLAGS(u) & 0x800) == 0 && (UNIT_FLAGS(u) & 0x20000) != 0;
+    u32 f = UNIT_FLAGS(u);
+
+    if ((f & 0x800) != 0)
+        return 0;
+    return (f & 0x20000) != 0;
 }
 
-/* 0x00348EB0, 0xE0 bytes. Whether unit `u` (flag 0x20000) may follow flagged unit `v`: its
+/* 0x00348EB0, 0xE0 bytes, matching. Whether unit `u` (flag 0x20000) may follow flagged unit `v`: its
  * group not of kinds 6, 8, 9 and below 50. */
 int func_00348EB0(u8 *u, u8 *v)
 {
@@ -2213,10 +2274,13 @@ int func_00348EB0(u8 *u, u8 *v)
         return 0;
     if ((UNIT_FLAGS(v) & 0x30) == 0)
         return 0;
-    k = GROUP_INFO(g)[5];
-    if (k == 9 || k == 8 || k == 6)
+    switch (GROUP_INFO(g)[5]) {
+    case 6:
+    case 8:
+    case 9:
         return 0;
-    return GROUP_INFO(g)[10] < 0x32;
+    }
+    return (u32)GROUP_INFO(g)[10] < 0x32;
 }
 
 /* 0x00348F90, 0x58 bytes, matching. Whether unit `u` (flag 0x20000) faces flagged unit `v`. */
@@ -2293,7 +2357,7 @@ int func_003492D0(u8 *u, u8 *v)
     return at_spot_or(u, v, 10);
 }
 
-/* 0x003493C0, 0x90 bytes. Whether both stand on the group's base, else func_00348E80. */
+/* 0x003493C0, 0x90 bytes, matching. Whether both stand on the group's base, else func_00348E80. */
 int func_003493C0(u8 *u, u8 *v)
 {
     u8 *g = func_0034A740(u);
@@ -2301,7 +2365,9 @@ int func_003493C0(u8 *u, u8 *v)
 
     if (func_0034A660(u, (u8 *)PS2_PTR(b)) != 0 && func_0034A660(v, (u8 *)PS2_PTR(b)) != 0)
         return 1;
-    return func_00348E80(u) != 0;
+    if (func_00348E80(u) != 0)
+        return 1;
+    return 0;
 }
 
 extern int (*g_004154A0[13])(u8 *u, u8 *v);   /* by group kind: whether a unit may act */
@@ -2311,7 +2377,7 @@ void func_001EABE0(u8 *u, int v, int a);
 
 #define OFFICER(i) (g_006A3A30 + (i) * 0xC0)
 
-/* 0x00349450, 0x90 bytes. The same as func_003493C0. */
+/* 0x00349450, 0x90 bytes, matching. The same as func_003493C0. */
 int func_00349450(u8 *u, u8 *v)
 {
     u8 *g = func_0034A740(u);
@@ -2319,24 +2385,27 @@ int func_00349450(u8 *u, u8 *v)
 
     if (func_0034A660(u, (u8 *)PS2_PTR(b)) != 0 && func_0034A660(v, (u8 *)PS2_PTR(b)) != 0)
         return 1;
-    return func_00348E80(u) != 0;
-}
-
-/* 0x003494E0, 0x78 bytes. Whether unit `v` belongs to the group unit `u`'s group follows. */
-int func_003494E0(u8 *u, u8 *v)
-{
-    int x = PS2_ADDR(func_0033C1E0((unsigned char **)(func_0034A740(u))));
-
-    if (x == 0)
-        return 0;
-    if ((int)PS2_ADDR(func_0034A740(v)) == x) {
-        func_00348E80(u);
+    if (func_00348E80(u) != 0)
         return 1;
-    }
     return 0;
 }
 
-/* 0x00349560, 0x90 bytes. The same as func_003493C0. */
+/* 0x003494E0, 0x78 bytes, matching. Whether unit `v` belongs to the group unit `u`'s group follows. */
+int func_003494E0(u8 *u, u8 *v)
+{
+    int x = PS2_ADDR(func_0033C1E0((unsigned char **)(func_0034A740(u))));
+    int y;
+
+    if (x == 0)
+        return 0;
+    y = PS2_ADDR(func_0034A740(v));
+    if (y != x)
+        return 0;
+    func_00348E80(u);
+    return 1;
+}
+
+/* 0x00349560, 0x90 bytes, matching. The same as func_003493C0. */
 int func_00349560(u8 *u, u8 *v)
 {
     u8 *g = func_0034A740(u);
@@ -2344,7 +2413,9 @@ int func_00349560(u8 *u, u8 *v)
 
     if (func_0034A660(u, (u8 *)PS2_PTR(b)) != 0 && func_0034A660(v, (u8 *)PS2_PTR(b)) != 0)
         return 1;
-    return func_00348E80(u) != 0;
+    if (func_00348E80(u) != 0)
+        return 1;
+    return 0;
 }
 
 /* 0x00349600, 0xD0 bytes. The same as func_00349050. */
@@ -2376,7 +2447,7 @@ int func_003496E0(u8 *u, u8 *v)
     return func_00348FF0(u, v);
 }
 
-/* 0x00349800, 0xAC bytes. Whether units `u` and `v` both stand on `u`'s group's base, or `v` is
+/* 0x00349800, 0xAC bytes, matching. Whether units `u` and `v` both stand on `u`'s group's base, or `v` is
  * flagged and shares `u`'s position. */
 int func_00349800(u8 *u, u8 *v)
 {
@@ -2386,20 +2457,22 @@ int func_00349800(u8 *u, u8 *v)
         return 0;
     if (func_0034A660(u, b) != 0 && func_0034A660(v, b) != 0)
         return 1;
-    return (UNIT_FLAGS(v) & 0x30) != 0 && func_0034A6C0(u, v) != 0;
+    if ((UNIT_FLAGS(v) & 0x30) != 0 && func_0034A6C0(u, v) != 0)
+        return 1;
+    return 0;
 }
 
-/* 0x003498B0, 0xA8 bytes. Whether unit `u` may act on unit `v` (by its group's state), then
+/* 0x003498B0, 0xA8 bytes, matching. Whether unit `u` may act on unit `v` (by its group's state), then
  * func_001EFD50. */
 int func_003498B0(u8 *u, u8 *v)
 {
     u8 *g = func_0034A740(u);
 
     if (g != 0) {
-        if (func_0033B050((unsigned char **)(g)) == 0) {
-            if (func_0033B090((unsigned char **)(g)) != 0 && func_00349800(u, v) == 0)
+        if (func_0033B050((unsigned char **)(g)) != 0) {
+            if (func_003496E0(u, v) == 0)
                 return 0;
-        } else if (func_003496E0(u, v) == 0) {
+        } else if (func_0033B090((unsigned char **)(g)) != 0 && func_00349800(u, v) == 0) {
             return 0;
         }
     }
@@ -2428,44 +2501,44 @@ static void func_00349960(u8 *u, int pct)
     }
 }
 
-/* 0x00349A80, 0x68 bytes. Unit `u` loses `pct`% of its strength (+0x52, at least one). */
+/* 0x00349A80, 0x68 bytes, matching. Unit `u` loses `pct`% of its strength (+0x52, at least one). */
 void func_00349A80(u8 *u, int pct)
 {
     int v = *(short *)(u + 0x52) * pct / 100;
 
-    if (pct > 0 && v < 2)
-        v = 1;
+    if (pct > 0)
+        v = v > 1 ? v : 1;
     func_001EABE0(u, *(short *)(u + 0x52) - v, 0);
 }
 
-/* 0x00349AF0, 0x40 bytes. The same through its officers for flag 0x20000 units. */
+/* 0x00349AF0, 0x40 bytes, matching. The same through its officers for flag 0x20000 units. */
 void func_00349AF0(u8 *u, int pct)
 {
-    if ((UNIT_FLAGS(u) & 0x20000) == 0)
-        func_00349A80(u, pct);
-    else
+    if ((UNIT_FLAGS(u) & 0x20000) != 0)
         func_00349960(u, pct);
+    else
+        func_00349A80(u, pct);
 }
 
-/* 0x00349B30, 0xB0 bytes. Unit `u`'s +0x54 value (tripled in a held group of +0x27 kind 0). */
+/* 0x00349B30, 0xB0 bytes, matching. Unit `u`'s +0x54 value (tripled in a held group of +0x27 kind 0). */
 short func_00349B30(u8 *u)
 {
     short v = *(short *)(u + 0x54);
     u8 *g = func_0034A740(u);
 
     if (g != 0 && func_0033B050((unsigned char **)(g)) != 0 && GROUP_INFO(g)[0x27] == 0)
-        v = (short)(int)((float)v * 3.0f);
+        v *= 3.0f;
     return v;
 }
 
-/* 0x00349BE0, 0xB4 bytes. Its +0x56 value (tripled for +0x27 kind 1). */
+/* 0x00349BE0, 0xB4 bytes, matching. Its +0x56 value (tripled for +0x27 kind 1). */
 short func_00349BE0(u8 *u)
 {
     short v = *(short *)(u + 0x56);
     u8 *g = func_0034A740(u);
 
     if (g != 0 && func_0033B050((unsigned char **)(g)) != 0 && GROUP_INFO(g)[0x27] == 1)
-        v = (short)(int)((float)v * 3.0f);
+        v *= 3.0f;
     return v;
 }
 
@@ -2534,14 +2607,14 @@ int func_0034A1C0(u8 *u)
     return 2;
 }
 
-/* 0x0034A200, 0x44 bytes. Unit `u`'s strength in percent of its most. */
+/* 0x0034A200, 0x44 bytes, matching. Unit `u`'s strength in percent of its most. */
 int func_0034A200(u8 *u)
 {
+    int v = *(short *)(u + 0x52);
     u32 m = *(short *)(u + 0x50);
 
-    if (m < 2)
-        m = 1;
-    return *(short *)(u + 0x52) * 100 / (int)m;
+    m = m > 1 ? m : 1;
+    return v * 100 / m;
 }
 
 /* 0x0034A250, 0x1E0 bytes. A free spot of map cell `cell` (5x5 sub-cells, starting by unit
@@ -2686,11 +2759,15 @@ int func_0034FFE0(u8 *b, int side)
     return 0;
 }
 
-/* 0x00350090, 0x9C bytes. Whether base `b` (flag 1) is a main base taken from its side. */
+/* 0x00350090, 0x9C bytes, matching. Whether base `b` (flag 1) is a main base taken from its side. */
 int func_00350090(u8 *b)
 {
-    if (func_0034EE60(b) != 0) {
-        int o = func_0034EDB0(b), i = func_0034ED40(b);
+    u32 o, i;
+
+    if (func_0034EE60(b) == 0)
+        return 0;
+    {
+        o = func_0034EDB0(b), i = func_0034ED40(b);
 
         if (i == func_0035F200(0)) {
             if (o != 0)
@@ -2817,11 +2894,13 @@ void func_00350470(u8 *b, u8 *u)
     func_0035CAF0(func_0034ED40(b), old, s, (u - g_00693970) / 0x88);
 }
 
-/* 0x00350610, 0xD0 bytes. Base `b` changes hands once the new holder stayed long enough (5
- * counts, 10 for side 1's main base). */
+/* 0x00350610, 0xD0 bytes, matching. Base `b` changes hands once the new holder stayed long enough (5
+ * counts, 10 for side 1's main base; at once when it was no side's). */
 void func_00350610(u8 *b)
 {
-    u32 o, n, lim;
+    u32 n;
+    u32 o;
+    u32 lim;
 
     if (func_0036D310() != 0)
         return;
@@ -2831,12 +2910,12 @@ void func_00350610(u8 *b)
         func_0034F2E0(b);
         return;
     }
-    lim = o;
-    if (o < 2)
+    if (o < 2) {
         lim = (int)PS2_ADDR(b) == func_0034EC80(func_0035F200(1)) ? 10 : 5;
-    func_0034F2D0(b);
-    if (func_0034F2F0(b) < lim)
-        return;
+        func_0034F2D0(b);
+        if (func_0034F2F0(b) < lim)
+            return;
+    }
     func_00350470(b, func_003502B0(b, n));
 }
 
@@ -2877,7 +2956,7 @@ void func_00350820(u8 *b)
     func_0034F340(b, func_00350750(b));
 }
 
-/* 0x00350850, 0x60 bytes. Counts a side's base `b` down to its next guard. */
+/* 0x00350850, 0x60 bytes, matching. Counts a side's base `b` down to its next guard. */
 void func_00350850(u8 *b)
 {
     func_0034EDB0(b);
@@ -2907,19 +2986,20 @@ void func_00350900(u8 *b)
         func_00350850(b);
 }
 
-/* 0x00350950, 0xD4 bytes. Side `side`'s active guard unit standing on base `b` (0 for none). */
+/* 0x00350950, 0xD4 bytes, matching. Side `side`'s active guard unit standing on base `b` (0 for none). */
 u8 *func_00350950(u8 *b, int side)
 {
-    int k = func_0034ED40(b);
     u32 j;
+    int k;
 
+    k = func_0034ED40(b);
     for (j = 0; j < 5; j++) {
         u8 *u = func_0034AA90(side, k, j);
 
-        if (u != 0) {
-            u32 f = UNIT_FLAGS(u);
+        if (u != 0 && (UNIT_FLAGS(u) & 1) != 0) {
+            int ok = (UNIT_FLAGS(u) & 1) != 0 && !(UNIT_FLAGS(u) & 0x8C40002);
 
-            if ((f & 1) != 0 && (f & 0x8C40002) == 0 && func_0034A660(u, b) != 0)
+            if (ok && func_0034A660(u, b) != 0)
                 return u;
         }
     }
@@ -3022,7 +3102,7 @@ void func_00350CE0(u8 *b, u8 *to)
     }
 }
 
-/* 0x00350EC0, 0xBC bytes. Now and then (50 of every 1500 counts) a safe base with more than four
+/* 0x00350EC0, 0xBC bytes, matching. Now and then (50 of every 1500 counts) a safe base with more than four
  * guards sends one forward. */
 void func_00350EC0(u8 *b)
 {
@@ -3032,10 +3112,18 @@ void func_00350EC0(u8 *b)
     if ((*g_00669F9C) % 0x5DC >= 0x32)
         return;
     o = func_0034EDB0(b);
-    if (o == 3 || func_0034EE80(b) != 0)
+    if (o == 3)
         return;
-    if (func_00352780(b, func_0035D5A0(o)) == 0 && func_003527A0(b, o) > 4 && (t = func_00350AE0(b)) != 0)
-        func_00350CE0(b, t);
+    if (func_0034EE80(b) != 0)
+        return;
+    if (func_00352780(b, func_0035D5A0(o)) != 0)
+        return;
+    if ((u32)func_003527A0(b, o) < 5)
+        return;
+    t = func_00350AE0(b);
+    if (t == 0)
+        return;
+    func_00350CE0(b, t);
 }
 
 extern void (*g_00415568[3])(u8 *b);     /* the base steps */
@@ -3045,16 +3133,17 @@ int func_00352850(u8 *b, int side);
 int func_00352BB0(u8 *b);
 u32 func_00352690(u8 *b, int side);
 
-/* 0x00350F80, 0x60 bytes. Whether a side's base `b` (side byte `k` at 0) is threatened. */
+/* 0x00350F80, 0x60 bytes, matching. Whether a side's base `b` (side byte `k` at 0) is threatened. */
 int func_00350F80(u8 *b, int k)
 {
-    if (func_0034F3E0(b, k) == 0) {
-        u32 o = func_0034EDB0(b);
+    u32 o;
 
-        if (o < 2)
-            return func_00352850(b, o) != 0;
-    }
-    return 0;
+    if ((u32)func_0034F3E0(b, k) != 0)
+        return 0;
+    o = func_0034EDB0(b);
+    if (o >= 2)
+        return 0;
+    return func_00352850(b, o) != 0;
 }
 
 /* 0x00350FE0, 0x84 bytes, matching. Event: the enemy reached base `b` (once per 60 counts). */
@@ -3075,7 +3164,7 @@ void func_00351070(u8 *b)
         int o = func_0034EDB0(b);
         u32 mine = func_0034F140(b, o), en = func_0034F140(b, func_0035D5A0(o));
 
-        if (en != 0 && (mine < 2 || mine * 3 <= en)) {
+        if (en != 0 && (mine <= 1 || mine * 3 <= en)) {
             func_0035CF70(func_0034ED40(b), o);
             func_0034F3D0(b, 0, 0x3C);
         }
@@ -3319,7 +3408,7 @@ u8 *func_003519F0(u8 *b, int side)
 
     off = *(int *)(s + 4);
     gi = *(int *)(s + 0x10);
-    g = g_006A1D58[gi];
+    g = GRP(gi);
     for (j = 0; j < 0xD; j++) {
         if (((int *)g)[j] != 0)
             n++;
@@ -3602,24 +3691,24 @@ int func_00352470(u8 *map, BaseSearch *s, int side)
     return best != 0;
 }
 
-/* 0x00352580, 0x40 bytes. The position of the base nearest to `code` (0 for none). */
+/* 0x00352580, 0x40 bytes, matching. The position of the base nearest to `code` (0 for none). */
 short *func_00352580(short *code, int v)
 {
-    g_0045D748.code = *code;
+    g_0045D748.code = *(u16 *)code;
     g_0045D748.v = v;
-    if (func_00352380(g_0045D2F0, &g_0045D748) == 0)
-        return 0;
-    return &g_0045D748.found;
+    if (func_00352380(g_0045D2F0, &g_0045D748) != 0)
+        return &g_0045D748.found;
+    return 0;
 }
 
-/* 0x003525C0, 0x48 bytes. The same among side `side`'s bases. */
+/* 0x003525C0, 0x48 bytes, matching. The same among side `side`'s bases. */
 short *func_003525C0(short *code, int side, int v)
 {
-    g_0045D750.code = *code;
+    g_0045D750.code = *(u16 *)code;
     g_0045D750.v = v;
-    if (func_00352470(g_0045D2F0, &g_0045D750, side) == 0)
-        return 0;
-    return &g_0045D750.found;
+    if (func_00352470(g_0045D2F0, &g_0045D750, side) != 0)
+        return &g_0045D750.found;
+    return 0;
 }
 
 /* 0x00352610, 0x34 bytes, matching. The base nearest to `code`. */
@@ -3665,33 +3754,45 @@ int func_00352780(u8 *b, int side)
     return func_00352690(b, side) != 0;
 }
 
-/* 0x003527A0, 0xB0 bytes. Side `side`'s active guards at base `b`. */
+/* 0x003527A0, 0xB0 bytes, matching. Side `side`'s active guards at base `b`. */
 u32 func_003527A0(u8 *b, int side)
 {
-    int k = func_0034ED40(b);
-    u32 n = 0, j;
+    u32 j;
+    u32 n;
+    int k;
+
+    k = func_0034ED40(b);
+    n = 0;
 
     for (j = 0; j < 5; j++) {
         u8 *u = func_0034AA90(side, k, j);
 
-        if (u != 0 && (UNIT_FLAGS(u) & 1) != 0 && (UNIT_FLAGS(u) & 0x8C40002) == 0)
-            n++;
+        if (u != 0 && (UNIT_FLAGS(u) & 1) != 0) {
+            int ok = (UNIT_FLAGS(u) & 1) != 0 && !(UNIT_FLAGS(u) & 0x8C40002);
+
+            if (ok)
+                n++;
+        }
     }
     return n;
 }
 
-/* 0x00352850, 0xDC bytes. A unit of side `side`'s group at base `b` standing on it (0 for none). */
+/* 0x00352850, 0xDC bytes, matching. A unit of side `side`'s group at base `b` standing on it (0 for none). */
 int func_00352850(u8 *b, int side)
 {
-    ps2ptr *l = (ps2ptr *)func_0033EFD0(side, func_0034ED40(b));   /* PS2 addresses */
     u32 j;
+    u8 *u;
+    ps2ptr *l = (ps2ptr *)func_0033EFD0(side, func_0034ED40(b));   /* PS2 addresses */
 
     for (j = 0; j < 0xD; j++, l++) {
-        u8 *u = (u8 *)PS2_PTR(*l);
+        u = (u8 *)PS2_PTR(*l);
 
-        if (u != 0 && (UNIT_FLAGS(u) & 1) != 0 && (UNIT_FLAGS(u) & 0x8C40002) == 0
-            && func_0034A660(u, b) != 0 && (u32)side == u[0x79])
-            return (int)PS2_ADDR(u);
+        if (u != 0 && (UNIT_FLAGS(u) & 1) != 0) {
+            int ok = (UNIT_FLAGS(u) & 1) != 0 && !(UNIT_FLAGS(u) & 0x8C40002);
+
+            if (ok && func_0034A660(u, b) != 0 && (u32)side == u[0x79])
+                return (int)PS2_ADDR(u);
+        }
     }
     return 0;
 }
@@ -3749,12 +3850,12 @@ u32 func_00352B00(u8 *a, int b)
     return func_00352990(func_0034ED40(a), func_0034ED40((u8 *)PS2_PTR(b)), 0, 0, 3, 3);
 }
 
-/* 0x00352B50, 0x60 bytes. Whether player `p` (in play) is at base `b`. */
+/* 0x00352B50, 0x60 bytes, matching. Whether player `p` (in play) is at base `b`. */
 int func_00352B50(u8 *b, int p)
 {
-    if (*(int *)(g_00669D60 + p * 0x48 + 0xA0) == 0)
-        return 0;
-    return func_0033CB60(func_0035DD10(p), PS2_ADDR(b));
+    if (*(int *)(g_00669D60 + p * 0x48 + 0xA0) != 0)
+        return func_0033CB60(func_0035DD10(p), PS2_ADDR(b));
+    return 0;
 }
 
 /* 0x00352BB0, 0x64 bytes, matching. Whether a player is at base `b`. */
@@ -3785,12 +3886,12 @@ int func_00352C40(u8 *cell)
     return func_00352C20(c);
 }
 
-/* 0x00352CA0, 0x6C bytes. Whether sub-cell `cell` is a base's centre. */
+/* 0x00352CA0, 0x6C bytes, matching. Whether sub-cell `cell` is a base's centre. */
 int func_00352CA0(u8 *cell)
 {
-    if (func_00352C40(cell) == 0 || cell[0] % 5 != 2)
-        return 0;
-    return cell[1] % 5 == 2;
+    if (func_00352C40(cell) != 0)
+        return cell[0] % 5 == 2 && cell[1] % 5 == 2;
+    return 0;
 }
 
 extern int g_0045D068[2];                /* (small data) the front value of each side's cells */
@@ -3820,16 +3921,16 @@ int func_00352D90(u8 *b, u8 *l)
     return 0;
 }
 
-/* 0x00352E10, 0xE0 bytes. The bases passing `test` (with `a`, `b`) into `out`, at most `max`. */
+/* 0x00352E10, 0xE0 bytes, matching. The bases passing `test` (with `a`, `b`) into `out`, at most `max`. */
 u32 func_00352E10(u32 *out, u32 max, int (*test)(u8 *, int, int), int a, int b)
 {
-    u32 n = 0, k;
+    u32 k, n = 0;
 
     for (k = 0; k < 0x14; k++) {
         u8 *x;
 
         if (n >= max)
-            return n;
+            break;
         x = BASE(k);
         if (func_0034EE50(x) != 0 && (test == 0 || test(x, a, b) != 0)) {
             *out++ = k;
@@ -3988,14 +4089,16 @@ u8 *func_00353400(u8 *cell, u32 k)
     return BASE(func_003533B0(cell, k));
 }
 
-/* 0x00353430, 0x24 bytes. Sets cell `cell`'s front value. */
-void func_00353430(u8 *cell, short v)
+/* 0x00353430, 0x24 bytes, matching. Sets cell `cell`'s front value. */
+void func_00353430(u8 *cell, int v)
 {
-    *(short *)(func_00353330(cell) + 6) = v;
+    short s = v;
+
+    *(short *)(func_00353330(cell) + 6) = s;
 }
 
 /* 0x00353460, 0x20 bytes, matching. Cell `cell`'s front value. */
-short func_00353460(u8 *cell)
+int func_00353460(u8 *cell)
 {
     return *(short *)(func_00353330(cell) + 6);
 }
@@ -4123,27 +4226,30 @@ void func_003538F0(void)
     func_00353850(0, 0, 0x19, 0x19);
 }
 
-/* 0x00353920, 0x64 bytes. Whether cell `cell` is fully side `side`'s. */
+typedef struct { int v[2]; } Int2;
+
+/* 0x00353920, 0x64 bytes, matching. Whether cell `cell` is fully side `side`'s. */
 int func_00353920(u8 *cell, u32 side)
 {
-    int t[2];
+    Int2 t;
 
-    t[0] = g_0045D068[0];
-    t[1] = g_0045D068[1];
-    if (cell == 0 || side > 1)
+    t = *(Int2 *)g_0045D068;
+    if (cell == 0 || side >= 2)
         return 0;
-    return t[side] == func_00353460(cell);
+    return t.v[side] == func_00353460(cell);
 }
 
-/* 0x00353990, 0x40 bytes. Whether cell `cell` is contested. */
+/* 0x00353990, 0x40 bytes, matching. Whether cell `cell` is contested. */
 int func_00353990(u8 *cell)
 {
-    short v = func_00353460(cell);
+    int v = func_00353460(cell);
 
-    return v >= -99 && v <= 99;
+    if (v > -100 && v < 100)
+        return 1;
+    return 0;
 }
 
-/* 0x003539D0, 0x38 bytes. Cell `cell`'s front value from side `side`'s view. */
+/* 0x003539D0, 0x38 bytes, matching. Cell `cell`'s front value from side `side`'s view. */
 int func_003539D0(u8 *cell, int side)
 {
     return (side == 0 ? 1 : -1) * func_00353460(cell);
@@ -4184,12 +4290,12 @@ int func_00353A10(u8 *u)
     return func_003539D0(u + 0x40, u[0x79]);
 }
 
-/* 0x00353A50, 0x48 bytes. Cell `cell`'s front kind (0 side 1's, 1 side 0's, 3 contested). */
+/* 0x00353A50, 0x48 bytes, matching. Cell `cell`'s front kind (0 side 1's, 1 side 0's, 3 contested). */
 int func_00353A50(u8 *cell)
 {
-    short v = func_00353460(cell);
+    int v = func_00353460(cell);
 
-    if (v >= 0x1F)
+    if (v > 0x1E)
         return 0;
     if (v < -0x1E)
         return 1;
@@ -4205,7 +4311,9 @@ static u8 *func_00353AA0(void)
 /* 0x00353AB0, 0x14 bytes. Placement record `k`. */
 static Spawn *func_00353AB0(int k)
 {
-    return (Spawn *)(g_0045D764 + 0x10 + k * 0x20);
+    u8 *p = g_0045D764 + 0x10;
+
+    return (Spawn *)(p + k * 0x20);
 }
 
 /* 0x00353AD0, 0x80 bytes, matching. Clears placement record `r`. */
@@ -4233,8 +4341,8 @@ static void func_00353AD0(Spawn *r)
     r->b18 = 1;
 }
 
-/* 0x00353B50, 0x1C bytes. */
-u16 func_00353B50(int side)
+/* 0x00353B50, 0x1C bytes, matching. */
+int func_00353B50(int side)
 {
     return side == 0 ? 0xE : 0xF;
 }
@@ -4464,13 +4572,13 @@ void func_00354560(void)
     g_0045D764_SET(0);
 }
 
-/* 0x00354580, 0x78 bytes. A side 1 unit adds to the total. */
+/* 0x00354580, 0x78 bytes, matching. A side 1 unit adds to the total. */
 void func_00354580(u8 *u)
 {
     if (u[0x79] != 0) {
-        u32 f = UNIT_FLAGS(u);
+        int ok = (UNIT_FLAGS(u) & 1) != 0 && !(UNIT_FLAGS(u) & 0x8C40002);
 
-        if (((f & 1) != 0 && (f & 0x8C40002) == 0) || (f & 0x40000) == 0)
+        if (ok || (UNIT_FLAGS(u) & 0x40000) == 0)
             (*g_005BD730) += u[0x74] + 1;
     }
 }
@@ -4492,16 +4600,16 @@ extern int g_00415580[15], g_004155C0[7];  /* the reserve actions (two kinds of 
 u32 func_003555C0(Spawn *r, int id, int officer);
 void func_00355510(void);
 
-/* 0x00354620, 0xA0 bytes. Places officer `u` of record `r` (player `p`: 0, 1, else none). */
+/* 0x00354620, 0xA0 bytes, matching. Places officer `u` of record `r` (player `p`: 0, 1, else none). */
 void func_00354620(Spawn *r, u8 *u, u8 *g, int p, u32 act)
 {
     u32 f = 8;
 
     if (p == 0)
-        f = 0x18;
+        f |= 0x10;
     else if (p == 1)
-        f = 0x28;
-    if ((g_00669F60 & 0x10) != 0)
+        f |= 0x20;
+    if ((g_00669F60[0] & 0x10) != 0)
         f |= 0x40;
     func_00347F20((u8 *)r, u, act, f);
     u[0x7D] = 0;
@@ -4661,29 +4769,26 @@ void func_00354E30(int *acts, u32 n)
         func_00354760(r, 0, u, 1, 0, 1, *acts++);
 }
 
-/* 0x00354EF0, 0x4C bytes. */
+typedef struct { int v[15]; } Int15;
+
+/* 0x00354EF0, 0x4C bytes, matching. */
 void func_00354EF0(void)
 {
-    int t[15], k;
+    Int15 t;
 
-    for (k = 0; k < 15; k++)
-        t[k] = g_00415580[k];
-    func_00354E30(t, 0xF);
+    t = *(Int15 *)g_00415580;
+    func_00354E30(t.v, 0xF);
 }
 
-/* 0x00354F40, 0x74 bytes. */
+typedef struct { int v[7]; } Int7;
+
+/* 0x00354F40, 0x74 bytes, matching. */
 void func_00354F40(void)
 {
-    int t[7];
+    Int7 t;
 
-    t[0] = g_004155C0[0];
-    t[1] = g_004155C0[1];
-    t[2] = g_004155C0[2];
-    t[3] = g_004155C0[3];
-    t[4] = g_004155C0[4];
-    t[5] = g_004155C0[5];
-    t[6] = g_004155C0[6];
-    func_00354E30(t, 7);
+    t = *(Int7 *)g_004155C0;
+    func_00354E30(t.v, 7);
 }
 
 /* 0x00354FC0, 0x3C bytes, matching. */
@@ -4751,13 +4856,13 @@ void func_00355270(void)
     }
 }
 
-/* 0x00355370, 0x94 bytes. Every active unit outside a troop gets its group's formation slot. */
+/* 0x00355370, 0x94 bytes, matching. Every active unit outside a troop gets its group's formation slot. */
 void func_00355370(void)
 {
-    u8 *u = (u8 *)g_00693970;
     u32 k;
+    u8 *u;
 
-    for (k = 0; k < 0x1AD; k++, u += 0x88) {
+    for (k = 0, u = (u8 *)g_00693970; k < 0x1AD; k++, u += 0x88) {
         u32 f = UNIT_FLAGS(u);
 
         if ((f & 1) != 0 && (f & 0x30) == 0) {
@@ -4771,14 +4876,15 @@ void func_00355370(void)
     }
 }
 
-/* 0x00355410, 0x78 bytes. The same for the players in play. */
+/* 0x00355410, 0x78 bytes, matching. The same for the players in play. */
 void func_00355410(void)
 {
+    u8 *u;
     int p;
 
     for (p = 0; p < 2; p++) {
         if (*(int *)(g_00669D60 + p * 0x48 + 0xA0) != 0) {
-            u8 *u = func_0035DCD0(p);
+            u = func_0035DCD0(p);
 
             u[0x7F] = func_0033B970((unsigned char **)(func_0034A740(u)));
         }
@@ -4990,12 +5096,14 @@ u32 func_00355C20(u8 *u, u8 *cell)
     return d;
 }
 
-/* 0x00355D00, 0x60 bytes. Whether cell `c` is open. */
+/* 0x00355D00, 0x60 bytes, matching. Whether cell `c` is open. */
 int func_00355D00(u8 *c)
 {
-    if (func_00190480(c) == 0 || func_00215480(PS2_ADDR(c)) != 0)
+    if (func_00190480(c) == 0)
         return 0;
-    return func_00190590(c, 8) == 0;
+    if (func_00215480(PS2_ADDR(c)) != 0)
+        return 0;
+    return !func_00190590(c, 8);
 }
 
 /* 0x00355D60, 0x274 bytes. Moves object `o` to the open cell nearest to position `pos` (side

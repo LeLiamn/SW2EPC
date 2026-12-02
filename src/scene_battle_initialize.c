@@ -757,19 +757,14 @@ void func_0022E150(void);
 void func_001EC900(u8 *soldier, int a, int b);
 void func_001EE3B0(u8 *soldier);
 
-/* 0x001D2260, 0x68 bytes. Adds `hits` to player `player`'s combo (up to 9999) and restarts its
+/* 0x001D2260, 0x68 bytes, matching. Adds `hits` to player `player`'s combo (up to 9999) and restarts its
  * 90-frame timer. */
 void func_001D2260(int player, u32 hits)
 {
-    u32 count = g_0045D3A8[player] + hits;
-
-    g_0045D3A8[player] = count;
-    if (count >= 9999)
-        count = 9999;
-    g_0045D3A8[player] = count;
-    count = g_0045D3A8[player];
+    g_0045D3A8[player] += hits;
+    g_0045D3A8[player] = g_0045D3A8[player] < 9999 ? g_0045D3A8[player] : 9999;
     g_0045D3A0[player] = 90.0f;
-    func_00362020(count, count - hits);
+    func_00362020(g_0045D3A8[player], g_0045D3A8[player] - hits);
 }
 
 /* 0x001D22D0, 0x14 bytes, matching. Player `player`'s combo. */
@@ -787,16 +782,18 @@ void func_001D22F0(void)
     g_0045D3A0[1] = 0.0f;
 }
 
-/* 0x001D2310, 0xA0 bytes. Counts the combo timers down (not in slow motion nor in the flagged
+/* 0x001D2310, 0xA0 bytes, matching. Counts the combo timers down (not in slow motion nor in the flagged
  * phases); an expired combo goes back to 0. */
 void func_001D2310(float dt)
 {
     int i;
 
-    if (g_0045D2A8 != 0 || (g_00669F60 & 0x14280000) != 0)
+    if (g_0045D2A8 != 0)
+        return;
+    if ((g_00669F60 & 0x14280000) != 0)
         return;
     for (i = 0; i < 2; i++) {
-        if (g_0045D3A0[i] > 0.0001f && (UNIT(i)[0x19C] & 2) == 0) {
+        if (g_0045D3A0[i] > 0.0001f && !((struct { signed char a : 1; signed char b : 1; } *)&UNIT(i)[0x19C])->b) {
             g_0045D3A0[i] -= dt;
             if (g_0045D3A0[i] <= 0.0001f) {
                 g_0045D3A8[i] = 0;
@@ -970,7 +967,7 @@ void func_001D2CD0(void)
 }
 
 /* The time step of the effects (a quarter in slow motion). */
-#define EFFECT_STEP(dt) (g_0045D2A8 == 0 ? (dt) * g_0045CC7C : (dt) * g_0045CC7C * 0.25f)
+#define EFFECT_STEP(dt) (g_0045D2A8 != 0 ? (dt) * g_0045CC7C * 0.25f : (dt) * g_0045CC7C)
 
 /* Runs the screen effects at the end of a frame (inlined in the original). */
 #define EFFECTS_END(dt) do {                                                           \
@@ -984,7 +981,7 @@ void func_001D2CD0(void)
         }                                                                              \
     } while (0)
 
-/* 0x001D2D10, 0xE0 bytes. The battle's frame while a movie plays (func_0032E7B0). */
+/* 0x001D2D10, 0xE0 bytes, matching. The battle's frame while a movie plays (func_0032E7B0). */
 void func_001D2D10(float dt)
 {
     func_00193980(dt);
@@ -1367,20 +1364,26 @@ void func_001D3E50(int first, int second)
     func_0017A530();
 }
 
-/* 0x001D4000, 0x150 bytes. Scene 0x05 draw: one or two views (a special sequence may draw them
+/* 0x001D4000, 0x150 bytes, matching. Scene 0x05 draw: one or two views (a special sequence may draw them
  * itself), the battle interface, and in a demo the demo picture and a caption. */
 void func_001D4000(void)
 {
-    if ((g_00669F60 & 2) == 0) {
-        if ((g_00669F60 & 0x800000) == 0 || func_001F2A00() == 0)
+    if ((g_00669F60 & 2) != 0) {
+        if ((g_00669F60 & 0x800000) != 0) {
+            if (func_001F2A00() == 0) {
+                if (func_001F24C0() != 0)
+                    func_001D3C20();
+                else
+                    func_001D3E50(func_001F2880(0), func_001F2880(1));
+            }
+        } else {
+            func_001D3CE0();
+        }
+    } else if ((g_00669F60 & 0x800000) != 0) {
+        if (func_001F2A00() == 0)
             func_001D3C20();
-    } else if ((g_00669F60 & 0x800000) == 0) {
-        func_001D3CE0();
-    } else if (func_001F2A00() == 0) {
-        if (func_001F24C0() == 0)
-            func_001D3E50(func_001F2880(0), func_001F2880(1));
-        else
-            func_001D3C20();
+    } else {
+        func_001D3C20();
     }
     if (s_00730350.started == 0) {
         func_001FB8E0();
@@ -1394,19 +1397,28 @@ void func_001D4000(void)
     }
 }
 
-/* 0x001D42E0, 0x1AC bytes. Prepares the game state for a battle (mode flags 2 / 3, the stage of
+/* 0x001D42E0, 0x1AC bytes, matching. Prepares the game state for a battle (mode flags 2 / 3, the stage of
  * the battle in a series) and the battle systems. */
 void func_001D42E0(void)
 {
     if (g_00669F6C == 0)
         func_0019F410();
     g_00669F70 = 0;
-    if (g_00669DB8 == 3)
-        g_00669F60 = (g_00669F60 & 0xF3FFFFFB) | 8;
-    else if (g_00669DB8 == 2)
-        g_00669F60 = (g_00669F60 & 0xF3FFFFF7) | 4;
-    else
-        g_00669F60 &= 0xF3FFFFF3;
+    g_00669F60 &= 0xF3FFFFFF;
+    switch (g_00669DB8) {
+    case 2:
+        g_00669F60 |= 4;
+        g_00669F60 &= ~8;
+        break;
+    case 3:
+        g_00669F60 &= ~4;
+        g_00669F60 |= 8;
+        break;
+    default:
+        g_00669F60 &= ~4;
+        g_00669F60 &= ~8;
+        break;
+    }
     func_0039EB00();
     func_0019FFE0();
     func_001A9140();
@@ -1881,7 +1893,7 @@ void func_001D68E0(void)
     g_0045D3B4 = 1;
 }
 
-/* 0x001D6920, 0x140 bytes. A short sequence (phase 4): a camera on the player (sound 0x0B),
+/* 0x001D6920, 0x140 bytes, matching. A short sequence (phase 4): a camera on the player (sound 0x0B),
  * 30 frames, then fades out; `*still` is 0 once the battle should stop being updated. Returns
  * non-zero for the first 88 frames. */
 int func_001D6920(float dt, int *still)
@@ -1893,9 +1905,9 @@ int func_001D6920(float dt, int *still)
         g_0045D3BC = 0.0f;
         g_0045D3B8++;
     }
-    if (g_0045D3B8 == 1 && g_0045D3BC > 30.0f) {
+    if (g_0045D3B8 == 1 && 30.0f < g_0045D3BC) {
         g_0045D3BC = 0.0f;
-        g_0045D3B8 = 2;
+        g_0045D3B8++;
     }
     if (g_0045D3B8 == 2) {
         func_001B8F60(0, 6, 0xFF);

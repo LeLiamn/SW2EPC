@@ -170,27 +170,26 @@ u8 *func_0019AE10(u8 *p)
     return p;
 }
 
-/* 0x0019AE90, 0x60 bytes. The title shown for title `t` (0x2D2, the player's: 0x17, or 0x18
+/* 0x0019AE90, 0x60 bytes, matching. The title shown for title `t` (0x2D2, the player's: 0x17, or 0x18
  * outside mode 1 when func_00328230 says no). */
 u32 func_0019AE90(u32 t)
 {
     if (t == 0x2D2) {
         if (g_00669DB8[0] == 1)
-            t = 0x17;
-        else if (func_00328230() == 0)
-            t = 0x18;
-        else
-            t = 0x17;
+            return 0x17;
+        if (func_00328230() != 0)
+            return 0x17;
+        return 0x18;
     }
     return t;
 }
 
 /* 0x0019AEF0, 0x20 bytes. The same, always 0x17. */
-u32 func_0019AEF0(u32 t)
+static u32 func_0019AEF0(u32 t)
 {
-    if (t == 0x2D2)
-        t = 0x17;
-    return t;
+    if (t != 0x2D2)
+        return t;
+    return 0x17;
 }
 
 /* 0x0019AF10, 0xB4 bytes. Width at size `size` of name `n` with title `t` (when they differ,
@@ -234,10 +233,11 @@ const char *func_0019B0C0(u32 id)
     return func_0019AFD0(id, 0);
 }
 
-/* 0x0019B0E0, 0x48 bytes. Copies title `t`'s name to `out`. */
+/* 0x0019B0E0, 0x48 bytes, matching. Copies title `t`'s name to `out`. */
 char *func_0019B0E0(char *out, u32 t)
 {
-    func_00120928(out, func_0019AFD0(func_0019AE90(t), 0));
+    t = func_0019AE90(t);
+    func_00120928(out, func_0019AFD0(t, 0));
     return out;
 }
 
@@ -248,18 +248,17 @@ char *func_0019B130(char *out, u32 id)
     return out;
 }
 
-/* 0x0019B170, 0x8C bytes. Writes name `n` with title `t` ("name (title)" when they differ). */
+/* 0x0019B170, 0x8C bytes, matching. Writes name `n` with title `t` ("name (title)" when they differ). */
 char *func_0019B170(char *out, u32 t, u32 n)
 {
-    u32 a = func_0019AE90(t);
-
+    t = func_0019AE90(t);
     func_00120928(out, func_0019AFD0(n, 0));
-    if (a != n)
-        func_001204B0(out, g_00425748, out, func_0019AFD0(a, 0));
+    if (t != n)
+        func_001204B0(out, g_00425748, out, func_0019AFD0(t, 0));
     return out;
 }
 
-/* 0x0019B200, 0x38 bytes. The same with the player's title as 0x17. */
+/* 0x0019B200, 0x38 bytes, matching. The same with the player's title as 0x17. */
 char *func_0019B200(char *out, u32 t, u32 n)
 {
     func_0019B170(out, func_0019AEF0(t), n);
@@ -335,16 +334,16 @@ int func_0019B4E0(int a, int b)
 
 extern u8 g_00669D60[];                  /* the settings (per player 0x48 bytes from +0x88) */
 extern u8 g_006A3A30[][0xC0];            /* the battle officers (game state +0x100C0) */
-extern u8 g_004281C7, g_00428207, g_0042825F, g_00428267;   /* skill bonuses per level */
+extern u8 g_004281C7[], g_00428207[], g_0042825F[], g_00428267[];   /* skill bonuses per level */
 
-short func_001A2070(u32 id);
-short func_001A2120(u32 id);
-short func_001A21D0(u32 id);
-short func_001A2270(u32 id);
-short func_001A2310(u32 id);
-short func_001A23B0(u32 id);
-short func_001A2450(u32 id);
-short func_001A24F0(u32 id);
+int func_001A2070(u32 id);
+int func_001A2120(u32 id);
+int func_001A21D0(u32 id);
+int func_001A2270(u32 id);
+int func_001A2310(u32 id);
+int func_001A23B0(u32 id);
+int func_001A2450(u32 id);
+int func_001A24F0(u32 id);
 
 /* Player `p`'s settings word at `off`. */
 #define PSET(p, off) (*(u32 *)(g_00669D60 + (p) * 0x48 + (off)))
@@ -387,10 +386,10 @@ void func_0019B4F0(int p, int battle)
         m = func_002F5E80(id) / 3;
     step = func_002F4C40(id) / m;
     if (func_0036DC80(id, 9) != 0)
-        m += (short)(func_0036DBA0(id, 9) * g_00428207 / step);
+        m += (short)(func_0036DBA0(id, 9) * g_00428207[0] / step);
     v = (short)m;
     if (func_0036DC80(id, 1) != 0)
-        v += (short)(func_0036DBA0(id, 1) * g_004281C7 / step);
+        v += (short)(func_0036DBA0(id, 1) * g_004281C7[0] / step);
     *(short *)(g_00669D60 + p * 0x48 + 0xC4) = v + (short)(func_0019B410(id, 1) / step);
 
     v = func_001A2120(id);
@@ -466,9 +465,9 @@ void func_0019BD90(int p)
     if (func_0036DC80(id, 0x14) == 0)
         *(float *)(b + 0xA0) = (float)func_0019B410(id, 9);
     else
-        *(float *)(b + 0xA0) = (float)(func_0036DBA0(id, 0x14) * g_0042825F
+        *(float *)(b + 0xA0) = (float)(func_0036DBA0(id, 0x14) * g_0042825F[0]
                                        + func_0019B410(id, 9));
-    b[0xA7] = func_0036DC80(id, 0x15) == 0 ? 0 : (u8)(func_0036DBA0(id, 0x15) * g_00428267);
+    b[0xA7] = func_0036DC80(id, 0x15) == 0 ? 0 : (u8)(func_0036DBA0(id, 0x15) * g_00428267[0]);
     b[0xA8] = SKILL(id, 0x16);
     b[0xAA] = SKILL(id, 0x17);
     b[0xAB] = SKILL(id, 0x18);
@@ -498,6 +497,7 @@ extern u32 g_00669F60[4];                /* (settings) +0: the battle flags */
 extern u32 g_00669F94;
 extern u8 g_00574DE0[][0x630];           /* the units */
 extern u32 g_00428348[0x14];             /* the experience needed per level */
+extern u8 g_00426620[];                  /* (the level table g_00428348 is at +0x1D28) */
 extern u8 g_00428257, g_004282EF;        /* skill bonuses per level */
 
 int func_002F6E00(u32 id, int k);
@@ -689,17 +689,24 @@ void func_0019D360(int p, int b, short n)
         U16(g_00669D60, p * 0x48 + 0xC2) += n;
 }
 
-/* 0x0019D410, 0x6C bytes. Counts player `p`'s study time; after 9000 frames it stops. */
+/* 0x0019D410, 0x6C bytes, matching. Counts player `p`'s study time; after 9000 frames it stops. */
 void func_0019D410(int p)
 {
+    u8 *s;
+    int *id;
+    u16 *t;
+
     if (g_00669F60[0] & 0x1C)
         return;
-    if ((int)PSET(p, 0xBC) != -1) {
-        U16(g_00669D60, p * 0x48 + 0xC0) += 1;
-        if (U16(g_00669D60, p * 0x48 + 0xC0) >= 9000) {
-            PSET(p, 0xBC) = -1;
-            U16(g_00669D60, p * 0x48 + 0xC0) = 0;
-            U16(g_00669D60, p * 0x48 + 0xC2) = 0;
+    s = g_00669D60 + p * 0x48;
+    id = (int *)(s + 0xBC);
+    if (*id != -1) {
+        t = (u16 *)(s + 0xC0);
+        *t += 1;
+        if (*t >= 9000u) {
+            *id = -1;
+            *t = 0;
+            *(u16 *)(s + 0xC2) = 0;
         }
     }
 }
@@ -893,7 +900,20 @@ extern u8 g_0045CCA0[5], g_0045CCA8[8], g_0045CCB0[4];   /* kind, rank and attri
 extern u8 g_004282DF, g_004282B7;
 extern u32 g_00669DC0[4];                /* (settings) +0: the scenario's stage */
 extern u8 g_00428B78[][0x13];            /* the stages' fixed weapons */
-extern u8 g_00669D84[4];                 /* (settings) flags: +0 bits 1, 2, 5, 6, 7; +1 bits 0, 1 */
+/* 16 bytes copied as one quadword (no alignment promise on the PC). */
+#ifdef SW2E_PC
+typedef struct { u32 w[4]; } Q16A;
+#else
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16A;
+#endif
+extern u8 g_00669D84[];                  /* (settings) flags: +0 bits 1, 2, 5, 6, 7; +1 bits 0, 1 */
+
+/* Flag bytes the original tests as one-bit fields (LSB first). */
+typedef struct {
+    unsigned char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} UBits8;
+
+#define UBIT(lv, n) (((UBits8 *)&(lv))->f##n)
 extern u32 g_0045D2A8;
 extern signed char g_0069395E;
 extern u8 g_00732584[2][0x1C];           /* per player boost icons (+0-+3) */
@@ -1062,66 +1082,76 @@ void func_0019EBA0(int p, u32 n)
     func_003F7C60(v, before);
 }
 
-/* 0x0019EDA0, 0x1C bytes. */
+/* 0x0019EDA0, 0x1C bytes, matching. */
 int func_0019EDA0(void)
 {
-    return (g_00669D84[0] & 2) == 0;
+    return !UBIT(g_00669D84[0], 1);
 }
 
-/* 0x0019EDC0, 0x1C bytes. */
+/* 0x0019EDC0, 0x1C bytes, matching. */
 int func_0019EDC0(void)
 {
-    return (g_00669D84[0] & 4) == 0;
+    return !UBIT(g_00669D84[0], 2);
 }
 
-/* 0x0019EDE0, 0x1C bytes. */
+/* 0x0019EDE0, 0x1C bytes, matching. */
 int func_0019EDE0(void)
 {
-    return (g_00669D84[0] & 0x20) == 0;
+    return !UBIT(g_00669D84[0], 5);
 }
 
-/* 0x0019EE00, 0x1C bytes. */
+/* 0x0019EE00, 0x1C bytes, matching. */
 int func_0019EE00(void)
 {
-    return (g_00669D84[0] & 0x40) == 0;
+    return !UBIT(g_00669D84[0], 6);
 }
 
-/* 0x0019EE20, 0x50 bytes. Whether (flag 0x80 not yet set) player 1 has skill 9 at level 3+. */
+/* 0x0019EE20, 0x50 bytes, matching. Whether (flag 0x80 not yet set) player 1 has skill 9 at level 3+. */
 int func_0019EE20(void)
 {
-    if (g_00669D84[0] & 0x80)
+    u32 id = PSET(0, 0x88);
+
+    if (UBIT(g_00669D84[0], 7))
         return 0;
-    return (u8)func_002F47A0(PSET(0, 0x88), 9) > 2;
+    return (u8)func_002F47A0(id, 9) > 2;
 }
 
-/* 0x0019EE70, 0x4C bytes. The same for flag 0x100 and skill 0x13. */
+/* 0x0019EE70, 0x4C bytes, matching. The same for flag 0x100 and skill 0x13. */
 int func_0019EE70(void)
 {
-    if (g_00669D84[1] & 1)
+    u32 id = PSET(0, 0x88);
+
+    if (UBIT(g_00669D84[1], 0))
         return 0;
-    return (u8)func_002F47A0(PSET(0, 0x88), 0x13) > 2;
+    return (u8)func_002F47A0(id, 0x13) > 2;
 }
 
-/* 0x0019EEC0, 0x50 bytes. The same for flag 0x200 and skill 0x25. */
+/* 0x0019EEC0, 0x50 bytes, matching. The same for flag 0x200 and skill 0x25. */
 int func_0019EEC0(void)
 {
-    if (g_00669D84[1] & 2)
+    u32 id = PSET(0, 0x88);
+
+    if (UBIT(g_00669D84[1], 1))
         return 0;
-    return (u8)func_002F47A0(PSET(0, 0x88), 0x25) > 2;
+    return (u8)func_002F47A0(id, 0x25) > 2;
 }
 
-/* 0x0019EF10, 0xBC bytes. Player `p`'s experience towards the next level (+0x98; 0 for created
+/* 0x0019EF10, 0xBC bytes, matching. Player `p`'s experience towards the next level (+0x98; 0 for created
  * officers and at the last level). */
 void func_0019EF10(int p)
 {
     int id = PSET(p, 0x88);
 
-    if (id < 0x1A && func_002F41E0(id) < 0x13) {
-        u8 lv = func_002F41E0(id);
-        u32 e = func_002F34E0(id) - g_00428348[lv];
+    if (id < 0x1A) {
+        if ((u8)func_002F41E0(id) < 0x13) {
+            u8 lv = func_002F41E0(id);
+            u32 e = func_002F34E0(id) - *(u32 *)(g_00426620 + lv * 4 + 0x1D28);
 
-        if (e < 100000)
-            PSET(p, 0x98) = e;
+            if (e < 100000)
+                PSET(p, 0x98) = e;
+        } else {
+            PSET(p, 0x98) = 0;
+        }
     } else {
         PSET(p, 0x98) = 0;
     }
@@ -1205,7 +1235,7 @@ extern u8 *g_0045D2F8;
 #define g_0045D2F8_a (*(ps2ptr *)&g_0045D2F8)
 #define g_0045D2F8_SET(v) (g_0045D2F8 = (v))
 #endif
-extern u32 g_006725B0;
+extern u32 g_006725B0[];
 extern u32 g_005DF9A0[];
 extern u8 g_0068DDE0[];
 
@@ -1444,10 +1474,10 @@ int func_0019FB80(void)
     return (*g_005DF9A0) != 0;
 }
 
-/* 0x0019FB90, 0x10 bytes. */
+/* 0x0019FB90, 0x10 bytes, matching. */
 int func_0019FB90(void)
 {
-    return g_006725B0 != 0;
+    return g_006725B0[0] != 0;
 }
 
 /* 0x0019FBA0, 0x20 bytes, matching. Record `k` (0x38 bytes, settings +0x254). */
@@ -1468,20 +1498,18 @@ u8 *func_0019FBE0(void)
     return g_0068DDE0;
 }
 
-/* 0x0019FBF0, 0x24 bytes. The settings in use (else the copy at +0x630). */
+/* 0x0019FBF0, 0x24 bytes, matching. The settings in use (else the copy at +0x630). */
 u8 *func_0019FBF0(void)
 {
-    u8 *p = g_0045D2F8;
-
-    if (p == 0)
-        p = g_00669D60 + 0x630;
-    return p;
+    if (g_0045D2F8 != 0)
+        return g_0045D2F8;
+    return g_00669D60 + 0x630;
 }
 
-/* 0x0019FC20, 0xC bytes. */
+/* 0x0019FC20, 0xC bytes, matching. */
 u32 *func_0019FC20(void)
 {
-    return &g_006725B0;
+    return g_006725B0;
 }
 
 /* 0x0019FC30, 0x120 bytes, matching. Empties the four stable slots (state 4, no name). */
@@ -1507,14 +1535,15 @@ void func_0019FC30(void)
     }
 }
 
-/* 0x0019FD50, 0x7C bytes. Stable slot `k` gets horse `src` (with `k` in +4). */
-void func_0019FD50(u8 k, u32 *src)
+/* A horse record (0x24 bytes) copied as a whole. */
+typedef struct { u32 w[9]; } Horse36;
+
+/* 0x0019FD50, 0x7C bytes, matching. Stable slot `k` gets horse `src` (with `k` in +4). */
+void func_0019FD50(int k, u32 *src)
 {
     u32 *d = (u32 *)func_0019FBC0(k);
-    int i;
 
-    for (i = 0; i < 9; i++)
-        d[i] = src[i];
+    *(Horse36 *)d = *(Horse36 *)src;
     *(u8 *)(d + 1) = k;
 }
 
@@ -1635,7 +1664,7 @@ void func_001A0020(u32 k)
     }
 }
 
-/* 0x001A03A0, 0x284 bytes. A random horse in `h` (kind `kind` when below 4, else 3 at 10% or
+/* 0x001A03A0, 0x284 bytes, matching. A random horse in `h` (kind `kind` when below 4, else 3 at 10% or
  * one of 0-2): its temper, values from its kind, coat, a random name; state 4. */
 void func_001A03A0(u8 *h, u8 kind)
 {
@@ -1647,7 +1676,7 @@ void func_001A03A0(u8 *h, u8 kind)
         h[6] = 3;
     else
         h[6] = RANDOM() % 3;
-    if (kind < 4)
+    if ((int)kind >= 0 && kind < 4)
         h[6] = kind;
     if (RANDOM() % 100 < 50)
         h[7] = 2;
@@ -1984,26 +2013,26 @@ void func_001A1BA0(u8 *src)
     func_001A1AC0();
 }
 
-/* 0x001A1BE0, 0xF0 bytes. Loads save slot `k` into the game: its part, state, records, the
+/* 0x001A1BE0, 0xF0 bytes, matching. Loads save slot `k` into the game: its part, state, records, the
  * 0x1B830-byte part and its four horses. */
 void func_001A1BE0(int k)
 {
-    int i;
+    u32 i;
 
     SET16(6) = (u16)k;
     func_0030D580(func_001A18E0(k));
     func_0011EB80(func_0019FBE0(), func_001A1840(k), 0x1280);
     func_0011EB80(func_0019FBA0(0), func_001A1870(k, 0), 0x348);
-    func_0011EB80(&g_006725B0, func_001A1910(k), 0x1B830);
+    func_0011EB80(g_006725B0, func_001A1910(k), 0x1B830);
     for (i = 0; i < 4; i++)
         func_0011EB80(g_00669D60 + 0x5A0 + i * 0x24, func_001A18B0(k, i), 0x24);
     func_001A1AC0();
 }
 
-/* 0x001A1CD0, 0x34 bytes. */
+/* 0x001A1CD0, 0x34 bytes, matching. */
 void func_001A1CD0(void)
 {
-    func_0011EB80(&g_006725B0, func_001A1950(), 0x1B830);
+    func_0011EB80(g_006725B0, func_001A1950(), 0x1B830);
 }
 
 /* 0x001A1D10, 0xEC bytes, matching. A new save: clears the settings (version 0x67, slot 0) and the
@@ -2029,7 +2058,7 @@ void func_001A1D10(void)
     func_003A3260();
 }
 
-/* 0x001A1E00, 0xAC bytes. Writes the settings into save image `img` (the records with
+/* 0x001A1E00, 0xAC bytes, matching. Writes the settings into save image `img` (the records with
  * `full`). */
 void func_001A1E00(u8 *img, int full)
 {
@@ -2040,13 +2069,10 @@ void func_001A1E00(u8 *img, int full)
     if (full != 0)
         func_0011EB80(img + 0x58, g_00669D60 + 0x254, 0x348);
     func_0011EB80(img + 0x46A8, g_00669D60 + 0x630, 0x8220);
-    ((u32 *)(img + 0x96C80))[0] = ((u32 *)g_0068F060)[0];
-    ((u32 *)(img + 0x96C80))[1] = ((u32 *)g_0068F060)[1];
-    ((u32 *)(img + 0x96C80))[2] = ((u32 *)g_0068F060)[2];
-    ((u32 *)(img + 0x96C80))[3] = ((u32 *)g_0068F060)[3];
+    *(Q16A *)(img + 0x96C80) = *(Q16A *)g_0068F060;
 }
 
-/* 0x001A1EB0, 0xE4 bytes. Reads the saved settings into `dst` (with the current slot's records
+/* 0x001A1EB0, 0xE4 bytes, matching. Reads the saved settings into `dst` (with the current slot's records
  * and horses). */
 void func_001A1EB0(u8 *dst)
 {
@@ -2057,13 +2083,10 @@ void func_001A1EB0(u8 *dst)
     func_0011EB80(dst + 0x254, g_005D30D0 + 0x3B20 + *(u16 *)(dst + 6) * 0x348, 0x348);
     func_0011EB80(dst + 0x5A0, g_005D30D0 + 0x44F8 + *(u16 *)(dst + 6) * 0x90, 0x90);
     func_0011EB80(dst + 0x630, g_005D30D0 + 0x46A8, 0x8220);
-    ((u32 *)(dst + 0x25300))[0] = ((u32 *)g_00669D50)[0];
-    ((u32 *)(dst + 0x25300))[1] = ((u32 *)g_00669D50)[1];
-    ((u32 *)(dst + 0x25300))[2] = ((u32 *)g_00669D50)[2];
-    ((u32 *)(dst + 0x25300))[3] = ((u32 *)g_00669D50)[3];
+    *(Q16A *)(dst + 0x25300) = *(Q16A *)g_00669D50;
 }
 
-/* 0x001A1FA0, 0x98 bytes. The same with the records at +0x58. */
+/* 0x001A1FA0, 0x98 bytes, matching. The same with the records at +0x58. */
 void func_001A1FA0(u8 *dst)
 {
     *(u32 *)dst = *(u32 *)g_005D30D0;
@@ -2072,10 +2095,7 @@ void func_001A1FA0(u8 *dst)
     func_0011EB80(dst + 8, g_005D30D0 + 8, 0x50);
     func_0011EB80(dst + 0x254, g_005D30D0 + 0x58, 0x348);
     func_0011EB80(dst + 0x630, g_005D30D0 + 0x46A8, 0x8220);
-    ((u32 *)(dst + 0x25300))[0] = ((u32 *)g_00669D50)[0];
-    ((u32 *)(dst + 0x25300))[1] = ((u32 *)g_00669D50)[1];
-    ((u32 *)(dst + 0x25300))[2] = ((u32 *)g_00669D50)[2];
-    ((u32 *)(dst + 0x25300))[3] = ((u32 *)g_00669D50)[3];
+    *(Q16A *)(dst + 0x25300) = *(Q16A *)g_00669D50;
 }
 
 /* 0x001A2040, 0x2C bytes, matching. Takes the saved records. */
@@ -2084,7 +2104,7 @@ void func_001A2040(void)
     func_0011EB80(g_00669D60 + 0x254, g_005D30D0 + 0x58, 0x348);
 }
 
-extern u8 g_004281BF, g_004281CF, g_004281D7, g_004281DF, g_004281E7, g_004281EF, g_004281F7;
+extern u8 g_004281BF[], g_004281CF[], g_004281D7[], g_004281DF[], g_004281E7[], g_004281EF[], g_004281F7[];
 
 
 /* Officer `id`'s stat `k`: its base, skill 9 (x `all`) and skill `k` (x `per`) and its weapon
@@ -2094,81 +2114,91 @@ extern u8 g_004281BF, g_004281CF, g_004281D7, g_004281DF, g_004281E7, g_004281EF
         v = base;                                                           \
         if (func_0036DC80(id, 9) != 0)                                      \
             v += func_0036DBA0(id, 9) * (all);                              \
-        if (func_0036DC80(id, k) != 0)                                      \
-            v += func_0036DBA0(id, k) * (per);                              \
+        if (func_0036DC80(id, k) != 0) {                                    \
+            int n = func_0036DBA0(id, k);                                   \
+            v += n * (per);                                                 \
+        }                                                                   \
         return v + func_0019B410(id, k);                                    \
     } while (0)
 
-/* 0x001A2070, 0xA8 bytes. Officer `id`'s total life. */
-short func_001A2070(u32 id)
+/* 0x001A2070, 0xA8 bytes, matching. Officer `id`'s total life. */
+int func_001A2070(u32 id)
 {
     int v = func_002F39F0(id);
 
-    if (func_0036DC80(id, 9) != 0)
-        v += func_0036DBA0(id, 9) * g_00428207;
-    if (func_0036DC80(id, 0) != 0)
-        v += func_0036DBA0(id, 0) * g_004281BF;
+    if (func_0036DC80(id, 9) != 0) {
+        int n = func_0036DBA0(id, 9);
+        v += n * g_00428207[0];
+    }
+    if (func_0036DC80(id, 0) != 0) {
+        int n = func_0036DBA0(id, 0);
+        v += n * g_004281BF[0];
+    }
     return v + func_0019B410(id, 0);
 }
 
-/* 0x001A2120, 0xA8 bytes. Its total musou. */
-short func_001A2120(u32 id)
+/* 0x001A2120, 0xA8 bytes, matching. Its total musou. */
+int func_001A2120(u32 id)
 {
     int v = func_002F4C40(id);
 
-    if (func_0036DC80(id, 1) != 0)
-        v += func_0036DBA0(id, 1) * g_004281C7;
-    if (func_0036DC80(id, 9) != 0)
-        v += func_0036DBA0(id, 9) * g_00428207;
+    if (func_0036DC80(id, 1) != 0) {
+        int n = func_0036DBA0(id, 1);
+        v += n * g_004281C7[0];
+    }
+    if (func_0036DC80(id, 9) != 0) {
+        int n = func_0036DBA0(id, 9);
+        v += n * g_00428207[0];
+    }
     return v + func_0019B410(id, 1);
 }
 
-/* 0x001A21D0, 0xA0 bytes. Its total attack. */
-short func_001A21D0(u32 id)
+/* 0x001A21D0, 0xA0 bytes, matching. Its total attack. */
+int func_001A21D0(u32 id)
 {
     int v;
 
-    STAT_TOTAL(id, func_002F4DD0(id), 2, 4, g_004281CF);
+    STAT_TOTAL(id, func_002F4DD0(id), 2, 4, g_004281CF[0]);
 }
 
-/* 0x001A2270, 0xA0 bytes. Its total defence. */
-short func_001A2270(u32 id)
+/* 0x001A2270, 0xA0 bytes, matching. Its total defence. */
+int func_001A2270(u32 id)
 {
     int v;
 
-    STAT_TOTAL(id, func_002F4F60(id), 3, 4, g_004281D7);
+    STAT_TOTAL(id, func_002F4F60(id), 3, 4, g_004281D7[0]);
 }
 
-/* 0x001A2310, 0xA0 bytes. Stat 4. */
-short func_001A2310(u32 id)
+/* 0x001A2310, 0xA0 bytes, matching. Stat 4. */
+int func_001A2310(u32 id)
 {
     int v;
 
-    STAT_TOTAL(id, func_002F50F0(id), 4, 4, g_004281DF);
+    STAT_TOTAL(id, func_002F50F0(id), 4, 4, g_004281DF[0]);
 }
 
-/* 0x001A23B0, 0xA0 bytes. Stat 5 (a speed). */
-short func_001A23B0(u32 id)
+/* 0x001A23B0, 0xA0 bytes, matching. Stat 5 (a speed). */
+int func_001A23B0(u32 id)
 {
     int v;
 
-    STAT_TOTAL(id, func_002F5280(id), 5, 4, g_004281E7);
+    STAT_TOTAL(id, func_002F5280(id), 5, 4, g_004281E7[0]);
 }
 
-/* 0x001A2450, 0xA0 bytes. Stat 6 (a speed). */
-short func_001A2450(u32 id)
+/* 0x001A2450, 0xA0 bytes, matching. Stat 6 (a speed). */
+int func_001A2450(u32 id)
 {
     int v;
 
-    STAT_TOTAL(id, func_002F5410(id), 6, 4, g_004281EF);
+    STAT_TOTAL(id, func_002F5410(id), 6, 4, g_004281EF[0]);
 }
 
-/* 0x001A24F0, 0xA0 bytes. Stat 7. */
-short func_001A24F0(u32 id)
+/* 0x001A24F0, 0xA0 bytes, matching. Stat 7. */
+int func_001A24F0(u32 id)
 {
     int v;
 
-    STAT_TOTAL(id, func_002F55A0(id), 7, 4, g_004281F7);
+    STAT_TOTAL(id, func_002F55A0(id), 7, 4, g_004281F7[0]);
 }
 
 /* 0x001A2590, 0x8 bytes, matching. Nothing. */
@@ -2192,15 +2222,18 @@ void func_001A25E0(void)
     func_001A25A0();
 }
 
+#pragma push
+#pragma opt_unroll_loops on
 /* 0x001A2610, 0xA4 bytes. Pad `p`'s default button map (0x12 bytes each from settings +0x2C:
  * 16 entries 10 by default, then the actions' buttons). */
 void func_001A2610(int p)
 {
     u8 *m = g_00669D60 + p * 0x12;
     int k;
+    u8 *q = m;
 
-    for (k = 0; k < 0x10; k++)
-        m[0x2C + k] = 10;
+    for (k = 0; k < 0x10; k++, q++)
+        q[0x2C] = 10;
     m[0x33] = 0;
     m[0x30] = 1;
     m[0x31] = 2;
@@ -2212,6 +2245,7 @@ void func_001A2610(int p)
     m[0x37] = 8;
     m[0x35] = 9;
 }
+#pragma pop
 
 /* 0x001A26C0, 0xA0 bytes. Pad `p`'s default map and options (+0x3C, +0x3D bits 0-3). */
 void func_001A26C0(int p)

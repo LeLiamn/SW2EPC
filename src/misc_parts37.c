@@ -292,17 +292,19 @@ void func_002F04D0(u8 *o)
     }
 }
 
-/* 0x00320120, 0x13C bytes. Draws the current command menu's counts window: the menu's title
+/* 0x00320120, 0x13C bytes, matching. Draws the current command menu's counts window: the menu's title
  * (func_0037EB40), its value box (func_0037E9F0, highlighted when func_003200B0 says so), the
  * clan amount of the chosen entry (func_00313DB0, at least 0) and, when the entry has an
  * officer (func_0031DFE0), that officer's name (func_003725A0). */
 void func_00320120(void)
 {
     u8 *m = STATE_PTR(0x1A5);
-    int hi = func_003200B0(func_0031D690(m)) != 0;
+    int hi = 0;
     int v, who;
     u8 *t;
 
+    if (func_003200B0(func_0031D690(m)) != 0)
+        hi = 1;
     func_00388710();
     t = (u8 *)func_0030D7D0();
     func_0037EB40(t, (int)func_003890A0() + 7, *(int *)(m + 0x214));
@@ -315,7 +317,7 @@ void func_00320120(void)
     func_00383050((u8 *)func_0030D7D0(), 0x141, 0x34, 0, 1, v);
     v = func_0031D690(m);
     who = func_0031DFE0(v, (int)func_00327D50());
-    if (who >= 0)
+    if (who > -1)
         func_003838B0((int)PS2_ADDR(func_003725A0(who)), 1);
 }
 

@@ -19,79 +19,111 @@ typedef unsigned int u32;
 extern u8 g_0045D7B0[2];                 /* (small data) */
 extern int g_00415F30[5], g_00415F50[30], g_00415FD0[27];
 extern u8 g_00669D60[];
+extern u8 g_007B9880[];
 
 void func_0011EB80(u8 *to, const u8 *from, int n);
 void func_0036EB40(u32 s, u32 k);
 void func_0036FAC0(u32 s, u32 k);
 
+/* 0x0036DCD0, 0xC bytes, matching. The tactics state. */
+static u8 *func_0036DCD0(void)
+{
+    return g_007B9880;
+}
+
 #define TAC() func_0036DCD0()
 
-/* 0x0036DCE0, 0x48 bytes. Sets side `s`'s tactic slot `k`. */
+/* 0x0036DCE0, 0x48 bytes, matching. Sets side `s`'s tactic slot `k`. */
 void func_0036DCE0(u32 s, u32 k, int v)
 {
-    if (s < 2 && k < 2)
-        TAC()[k + s * 2] = v;
+    if (s >= 2 || !(k < 2))
+        return;
+    TAC()[k + s * 2] = v;
 }
 
-/* 0x0036DD30, 0x54 bytes. Its tactic (0x1F: none). */
+/* 0x0036DD30, 0x54 bytes, matching. Its tactic (0x1F: none). */
 u32 func_0036DD30(u32 s, u32 k)
 {
-    if (s < 2 && k < 2)
-        return TAC()[k + s * 2];
-    return 0x1F;
+    TAC();
+    if (s >= 2 || !(k < 2))
+        return 0x1F;
+    return TAC()[k + s * 2];
 }
 
-/* 0x0036DD90, 0x68 bytes. Its timer. */
-void func_0036DD90(u32 s, u32 k, u8 v)
+/* 0x0036DD90, 0x68 bytes, matching. Its timer. */
+void func_0036DD90(u32 s, u32 k, u32 v)
 {
-    if (s < 2 && k < 2)
-        TAC()[k + 4 + s * 2] = v;
-}
+    TAC();
+    if (s >= 2 || !(k < 2))
+        return;
+    {
+        u8 t = v > 0xFF ? 0xFF : v;
 
-/* 0x0036DE00, 0x58 bytes. */
-u8 func_0036DE00(u32 s, u32 k)
-{
-    if (s < 2 && k < 2)
-        return TAC()[k + 4 + s * 2];
-    return 0;
-}
-
-/* 0x0036DE60, 0x6C bytes. Counts the timer down. */
-void func_0036DE60(u32 s, u32 k)
-{
-    if (s < 2 && k < 2) {
-        u8 v = func_0036DE00(s, k);
-
-        func_0036DD90(s, k, v != 0 ? v - 1 : 0);
+        TAC()[k + 4 + s * 2] = t;
     }
 }
 
-/* 0x0036DED0, 0x60 bytes. Marks the slot used. */
+/* 0x0036DE00, 0x58 bytes, matching. */
+u32 func_0036DE00(u32 s, u32 k)
+{
+    TAC();
+    if (s >= 2 || !(k < 2))
+        return 0;
+    return TAC()[k + 4 + s * 2];
+}
+
+/* 0x0036DE60, 0x6C bytes, matching. Counts the timer down. */
+void func_0036DE60(u32 s, u32 k)
+{
+    u32 v;
+
+    if (s >= 2 || !(k < 2))
+        return;
+    v = func_0036DE00(s, k);
+    if (v != 0)
+        v--;
+    func_0036DD90(s, k, v);
+}
+
+/* 0x0036DED0, 0x60 bytes, matching. Marks the slot used. */
 void func_0036DED0(u32 s, u32 k)
 {
-    if (s < 2 && k < 2)
-        TAC()[8] |= 1 << ((k + s * 2) & 0x1F);
+    TAC();
+    if (s >= 2 || !(k < 2))
+        return;
+    TAC()[8] |= 1 << (k + s * 2);
 }
 
-/* 0x0036DF30, 0x64 bytes. */
+/* 0x0036DF30, 0x64 bytes, matching. */
 void func_0036DF30(u32 s, u32 k)
 {
-    if (s < 2 && k < 2)
-        TAC()[8] &= ~(1 << ((k + s * 2) & 0x1F));
+    TAC();
+    if (s >= 2 || !(k < 2))
+        return;
+    TAC()[8] &= ~(1 << (k + s * 2));
 }
 
-/* 0x0036DFA0, 0x64 bytes. */
+/* 0x0036DFA0, 0x64 bytes, matching. */
 int func_0036DFA0(u32 s, u32 k)
 {
-    if (s < 2 && k < 2)
-        return (1 << ((k + s * 2) & 0x1F) & 0xFF & TAC()[8]) != 0;
-    return 0;
+    TAC();
+    if (s >= 2 || !(k < 2))
+        return 0;
+    return (1 << (k + s * 2) & 0xFF & TAC()[8]) != 0;
 }
 
-/* 0x0036E010, 0x2C bytes. Saves the state into save image `p`. */
+/* 0x0036E010, 0x2C bytes, matching. Saves the state into save image `p`. */
 void func_0036E010(u8 *p)
 {
     func_0011EB80(p + 0xB5, TAC(), 9);
+}
+
+/* 0x0036E040, 0x34 bytes, matching. Loads the tactics state from the save image. */
+void func_0036E040(void)
+{
+    u8 *p = (u8 *)PS2_PTR(func_002EFB00(9));
+
+    func_0011EB80(func_0036DCD0(), p + 0xB5, 9);
 }
 
 /* 0x0036E080, 0x84 bytes, matching. Clears every slot. */
@@ -124,7 +156,7 @@ void func_0036E260(void)
     }
 }
 
-/* 0x0036E310, 0xA4 bytes. Counts the running tactics down (ending them at 0). */
+/* 0x0036E310, 0xA4 bytes, matching. Counts the running tactics down (ending them at 0). */
 void func_0036E310(void)
 {
     u32 s, k;
@@ -166,19 +198,19 @@ int func_0036F1E0(u32 s, int b)
     return n;
 }
 
-/* 0x0036F290, 0x90 bytes. */
+/* 0x0036F290, 0x90 bytes, matching. */
 int func_0036F290(u32 s, u32 k)
 {
-    u8 v;
+    u32 v;
 
-    if (s >= 2 || k >= 2)
+    if (s >= 2 || !(k < 2))
         return 0;
     v = func_0036DD30(s, k);
     if (v >= 0x1F)
         return 0;
     if (func_0036EFA0(v) == 0)
         return 0;
-    return func_0036DFA0(s, k) == 0;
+    return !func_0036DFA0(s, k);
 }
 
 /* 0x0036F320, 0x6C bytes, matching. */
@@ -278,24 +310,28 @@ int func_0036F620(void)
     return *(int *)(g_00669D60 + 0x224) * 4 / 8 + t[g_00669D60[0x21]];
 }
 
-/* 0x0036F810, 0x54 bytes. A random tactic (Empire battles). */
+/* 30 ints copied as one block. */
+typedef struct { int v[30]; } Int30;
+
+/* 0x0036F810, 0x54 bytes, matching. A random tactic (Empire battles). */
 int func_0036F810(void)
 {
-    int t[30], k;
+    Int30 t;
 
-    for (k = 0; k < 30; k++)
-        t[k] = g_00415F50[k];
-    return func_0035DBD0(t, 10, 100);
+    t = *(Int30 *)g_00415F50;
+    return func_0035DBD0(t.v, 10, 100);
 }
 
-/* 0x0036F870, 0x50 bytes. A random tactic (other battles). */
+/* 27 ints copied as one block. */
+typedef struct { int v[27]; } Int27;
+
+/* 0x0036F870, 0x50 bytes, matching. A random tactic (other battles). */
 int func_0036F870(void)
 {
-    int t[27], k;
+    Int27 t;
 
-    for (k = 0; k < 27; k++)
-        t[k] = g_00415FD0[k];
-    return func_0035DBD0(t, 9, 0x5A);
+    t = *(Int27 *)g_00415FD0;
+    return func_0035DBD0(t.v, 9, 0x5A);
 }
 
 /* 0x0036F8C0, 0x3C bytes, matching. */
@@ -310,16 +346,18 @@ extern u8 g_006A1D58[][0x68];            /* the groups */
 
 #define GROUP_INDEX(g) (((u8 *)(g) - g_006A1D58[0]) / 0x68)
 
-/* 0x0036E170, 0xEC bytes. Loads the battle's tactics (Empire battles: the player's are used up). */
+/* 0x0036E170, 0xEC bytes, matching. Loads the battle's tactics (Empire battles: the player's are used up). */
 void func_0036E170(void)
 {
     u32 s, k;
 
-    if (*(int *)(g_00669D60 + 0x20C) == 1 || func_0032E7B0() != 0)
+    if (*(int *)(g_00669D60 + 0x20C) == 1)
+        return;
+    if (func_0032E7B0() != 0)
         return;
     for (s = 0; s < 2; s++) {
         for (k = 0; k < 2; k++) {
-            u8 t = func_00362600(s, k);
+            u32 t = func_00362600(s, k);
 
             if (t < 0x1F)
                 func_0036DCE0(s, k, t);
@@ -327,7 +365,7 @@ void func_0036E170(void)
     }
     if (func_0036D2E0() != 0) {
         for (k = 0; k < 2; k++) {
-            u8 t = func_00362600(0, k);
+            u32 t = func_00362600(0, k);
 
             if (t < 0x1F)
                 func_003283D0(func_0036F610(t));
@@ -358,10 +396,11 @@ void func_0036E430(u32 s)
     }
 }
 
-/* 0x0036E550, 0x114 bytes. The enemy's gate groups lose a fifth (1000 at least). */
-void func_0036E550(void)
+/* 0x0036E550, 0x114 bytes, matching. The gate groups of side func_0035D5A0(`side`) (the enemy) lose a fifth
+ * (1000 at least). */
+void func_0036E550(int side)
 {
-    u8 s = func_0035D5A0(0);
+    int s = func_0035D5A0(side);
     u32 k;
 
     for (k = 0; k < 0x10; k++) {
@@ -371,7 +410,7 @@ void func_0036E550(void)
             u8 *r = func_00338410(GROUP_INDEX(g));
 
             if (r[0x25] == 'G' && func_0033B1E0((unsigned char **)(g)) != 0) {
-                u32 v = (*(u16 *)(func_00338410(GROUP_INDEX(g)) + 0x1C) << 1) / 10;
+                int v = (*(u16 *)(func_00338410(GROUP_INDEX(g)) + 0x1C) << 1) / 10;
 
                 if (v < 1000)
                     v = 1000;
@@ -399,10 +438,10 @@ void func_0036EA60(u32 s, u32 k)
 /* More tactic effects, the tactic choice rules and the weather state (gp 0x0045D7B8: kind,
  * a value, a third byte), parts of 0x0036EC10-0x0036FEE8. */
 
-extern u32 g_7000015C;
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 extern u8 g_0045D7B8[5];                 /* (small data) */
 
-#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
+#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
 #define GROUP_ALIVE(g) ((*(u32 *)((u8 *)PS2_PTR((g)[0]) + 0x80) & 1) != 0 &&                       \
                         (*(u32 *)((u8 *)PS2_PTR((g)[0]) + 0x80) & 0x8C40002) == 0 &&               \
                         (*(u32 *)((u8 *)PS2_PTR((g)[0]) + 0x80) & 4) == 0)
@@ -432,7 +471,7 @@ void func_0036EC10(u32 s)
 /* 0x0036ED70, 0x12C bytes. The enemy's gate groups lose their defence. */
 void func_0036ED70(void)
 {
-    u8 s = func_0035D5A0(0);
+    int s = func_0035D5A0(0);
     u32 k;
 
     for (k = 0; k < 0x10; k++) {
@@ -568,10 +607,11 @@ u32 func_0036FD00(void)
 /* 0x0036FD30, 0x40 bytes. Sets side `s`'s weather counter (+3 + s) to `v`, 0xFF at most. */
 void func_0036FD30(u32 s, u32 v)
 {
+    u8 t;
+
     func_0036FBD0();
-    if (v >= 0x100)
-        v = 0xFF;
-    func_0036FBD0()[s + 3] = (u8)v;
+    t = v > 0xFF ? 0xFF : v;
+    func_0036FBD0()[s + 3] = t;
 }
 
 /* 0x0036FD70, 0x30 bytes. Side `s`'s weather counter. */
@@ -595,7 +635,7 @@ void func_0036FDD0(void)
     func_0011EB80(func_0036FBD0(), q + 0xB0, 5);
 }
 
-/* 0x0036FE10, 0x6C bytes. */
+/* 0x0036FE10, 0x6C bytes, matching. */
 void func_0036FE10(void)
 {
     u32 k;

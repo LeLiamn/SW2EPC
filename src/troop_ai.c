@@ -48,7 +48,7 @@ void func_0027C030(u8 *s);
 void func_0027C210(u8 *s, int f);
 
 /* Sets soldier `s`'s order to 2 (its order bits cleared). */
-static void order2(u8 *s)
+static inline void order2(u8 *s)
 {
     *(u32 *)(s + 0xBC) &= 0xFFF8003F;
     s[0x7D] = 2;
@@ -180,21 +180,21 @@ int func_0027BE70(u8 *s)
     return 1;
 }
 
-/* 0x0027C1D0, 0x34 bytes. */
+/* 0x0027C1D0, 0x34 bytes, matching. */
 void func_0027C1D0(u8 *s)
 {
     order2(s);
-    func_00204B60(s, 0);
+    func_00204B60(s, 2);
 }
 
-/* 0x0027C3E0, 0x38 bytes. */
+/* 0x0027C3E0, 0x38 bytes, matching. */
 void func_0027C3E0(u8 *s)
 {
     order2(s);
     func_00204B60(s, 0x200);
 }
 
-/* 0x0027C420, 0x38 bytes. */
+/* 0x0027C420, 0x38 bytes, matching. */
 void func_0027C420(u8 *s)
 {
     order2(s);
@@ -476,12 +476,13 @@ void func_0027DC90(u8 *c)
     }
 }
 
-/* 0x0027DDE0, 0x68 bytes. The same for all stage units. */
+/* 0x0027DDE0, 0x68 bytes, matching. The same for all stage units. */
 void func_0027DDE0(void)
 {
-    u32 n = func_00196A10(), k;
+    u32 k = 0;
+    u32 n = func_00196A10();
 
-    for (k = 0; k < n; k++)
+    for (; k < n; k++)
         func_0027DC40(UNITS + k * 0x70);
 }
 
@@ -512,7 +513,7 @@ void func_0027AE70(u8 *s)
     func_0027B350(func_001F1360(s, 1), s, c);
 }
 
-/* 0x0027AEF0, 0x34 bytes. Soldier `s` takes order `k`. */
+/* 0x0027AEF0, 0x34 bytes, matching. Soldier `s` takes order `k`. */
 void func_0027AEF0(u8 *s, int k)
 {
     order2(s);
@@ -780,23 +781,20 @@ void func_00237B70(u8 *s);
 void func_00201990(u8 *s);
 
 /* Soldier `s`'s actor forgets its move target. */
-static void stop_target(u8 *a)
+static inline void stop_target(u8 *a)
 {
     *(u32 *)(a + 0x13C) = 0;
-    *(u32 *)(a + 0x1D0) = *(u32 *)PS2_PTR(0x700000C0);
-    *(u32 *)(a + 0x1D4) = *(u32 *)PS2_PTR(0x700000C4);
-    *(u32 *)(a + 0x1D8) = *(u32 *)PS2_PTR(0x700000C8);
-    *(u32 *)(a + 0x1DC) = *(u32 *)PS2_PTR(0x700000CC);
+    *(__int128 *)(a + 0x1D0) = *(__int128 *)PS2_PTR(0x700000C0);
 }
 
 /* 0x002018B0, 0x60 bytes. Order 0x10000 (wait): ends with its timer. */
 void func_002018B0(u8 *s)
 {
-    if (*(short *)(s + 0x78) == 0) {
+    if (*(u16 *)(s + 0x78) > 0) {
+        func_00204C50(s);
+    } else {
         *(u32 *)(s + 0xBC) &= ~0x10000;
         stop_target(PS2_LOADP(u8 *, (s + 0x14)));
-    } else {
-        func_00204C50(s);
     }
 }
 
@@ -837,25 +835,25 @@ void func_00201780(u8 *s)
 void func_00201C30(u8 *s)
 {
     func_00204B60(s, 0x20004);
-    if (((PS2_LOADP(u8 *, (s + 0x14)))[0x19C] & 2) == 0) {
+    if (((struct { signed char b0 : 1; signed char b1 : 1; } *)(PS2_LOADP(u8 *, (s + 0x14)) + 0x19C))->b1 == 0) {
         *(u32 *)(s + 0xBC) &= ~0x100;
         stop_target(PS2_LOADP(u8 *, (s + 0x14)));
     }
 }
 
-/* 0x00201CA0, 0x88 bytes. Order 0x80: at its end (when the actor holds) fills its gauge and
+/* 0x00201CA0, 0x88 bytes, matching. Order 0x80: at its end (when the actor holds) fills its gauge and
  * pushes. */
 void func_00201CA0(u8 *s)
 {
-    if (*(short *)(s + 0x78) != 0)
+    if (*(u16 *)(s + 0x78) > 0)
         return;
-    if ((*(u32 *)(PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 0x14)) + 0x210)) + 0x18) & 0x400000) == 0) {
-        *(u32 *)(s + 0xBC) &= ~0x80;
-    } else {
+    if ((*(u32 *)(PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 0x14)) + 0x210)) + 0x18) & 0x400000) != 0) {
         *(u32 *)(s + 0xBC) &= ~0x80;
         *(short *)(s + 0x88) = *(short *)(s + 0x86);
         func_00204B60(s, 0x20004);
         *(u32 *)(s + 0xBC) |= 0x100;
+    } else {
+        *(u32 *)(s + 0xBC) &= ~0x80;
     }
 }
 
@@ -986,13 +984,13 @@ void func_002034F0(u8 *s)
     }
 }
 
-/* 0x00203600, 0x5C bytes. Order 3 (keep walking) while the actor walks. */
+/* 0x00203600, 0x5C bytes, matching. Order 3 (keep walking) while the actor walks. */
 void func_00203600(u8 *s)
 {
     if ((*(u32 *)(PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 0x14)) + 0x210)) + 0x18) & 0x40) == 0) {
-        order2(s);
+        *(u32 *)(s + 0xBC) &= 0xFFF8003F;   /* (order2, its order 2 overwritten) */
         s[0x7D] = 0;
-    } else if (*(short *)(s + 0x78) == 0) {
+    } else if (*(u16 *)(s + 0x78) <= 0) {
         func_00204D00(s, 0x783F);
     }
 }
@@ -1166,6 +1164,10 @@ int func_00206C70(u8 *s)
     } else {
         r = (f & 0x8000) == 0 ? 90000.0f : 10000.0f;
     }
+#ifdef SW2E_PC
+    if (*(u32 *)(s + 8) == 0)            /* (no target: the original reads PS2 low memory) */
+        return 0;
+#endif
     return dist2(PS2_LOADP(u8 *, (s + 0x14)), PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 8)) + 0x14))) < r;
 }
 
@@ -1223,6 +1225,8 @@ int func_0027D960(int layer, u8 *a, u8 *b, int (*fn)(u8 *u, u8 *ctx), u8 *ctx)
     return 1;
 }
 
+extern u8 g_00440410[];   /* (table) */
+
 /* 0x0027DE50, 0x48 bytes. Whether a stage unit on the border between cells `a` and `b` takes
  * the action of `how` (table 0x00440410) (0x0027DC00 counts them). */
 int func_0027DE50(int layer, u8 *a, u8 *b, int how)
@@ -1230,7 +1234,7 @@ int func_0027DE50(int layer, u8 *a, u8 *b, int how)
     u8 ctx[2];
 
     ctx[1] = 0;
-    ctx[0] = ((u8 *)PS2_PTR(0x00440410))[how & 0xFF];
+    ctx[0] = g_00440410[how & 0xFF];
     func_0027D960(layer, a, b, func_0027DC00, ctx);
     return ctx[1] != 0;
 }

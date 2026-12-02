@@ -291,10 +291,10 @@ void func_001BCF00(void)
     func_002AD690();
 }
 
-/* 0x001BD150, 0x28 bytes. Whether slot `k` has no model. */
+/* 0x001BD150, 0x28 bytes, matching. Whether slot `k` has no model. */
 int func_001BD150(int k)
 {
-    return (short)func_001BE870(k) == -1;
+    return (u16)func_001BE870(k) == 0xFFFF;
 }
 
 /* 0x001BD180, 0x13C bytes. Loads slot `k`'s file (its second one with `alt`, variant `v` 0 / 1)

@@ -22,6 +22,8 @@ typedef unsigned int u32;
 
 #include "sw2e_draw.h"
 
+#pragma opt_propagation off
+
 extern short g_00414630[100][2];         /* the policies: kind and cost */
 extern short g_004145F0[15][2];          /* per policy kind: two values */
 extern char g_00446470[];                /* a separator for names */
@@ -36,6 +38,12 @@ static inline int is_force(int f)
     return f >= 0 && f < func_0030AB90();
 }
 
+/* Whether `i` is an officer. */
+static inline int is_officer(int i)
+{
+    return i >= 0 && i < 0x19F;
+}
+
 /* Force `f`'s record (record 0x19 for others). */
 static inline u8 *frc(int f)
 {
@@ -44,13 +52,13 @@ static inline u8 *frc(int f)
     return func_0030CCC0() + f * 0x78;
 }
 
-/* 0x002F8B20, 0x34 bytes. Whether officer `i`'s level is above officer `j`'s. */
+/* 0x002F8B20, 0x34 bytes, matching. Whether officer `i`'s level is above officer `j`'s. */
 int func_002F8B20(u32 i, u32 j)
 {
-    return func_002F41E0(j) < func_002F41E0(i);
+    return func_002F41E0(i) > func_002F41E0(j);
 }
 
-/* 0x002F8B60, 0x120 bytes. Officer order: lower +0x97, then earlier +0x48, then larger
+/* 0x002F8B60, 0x120 bytes, matching. Officer order: lower +0x97, then earlier +0x48, then larger
  * +0x56 x +0x57, then more soldiers. */
 int func_002F8B60(u32 i, u32 j)
 {
@@ -72,23 +80,25 @@ int func_002F8B60(u32 i, u32 j)
         return 1;
     if (a < b)
         return 0;
-    return func_002F3770(j) < func_002F3770(i);
+    return func_002F3770(i) > func_002F3770(j);
 }
 
-/* 0x002F8C80, 0x24 bytes. Record 0x19 has no leader. */
+/* 0x002F8C80, 0x24 bytes, matching. Record 0x19 has no leader. */
 void func_002F8C80(void)
 {
-    *(u16 *)(func_0030CCC0() + 3000) = 0x19F;
+    u8 *r = func_0030CCC0();
+
+    *(u16 *)(r + 3000) = 0x19F;
 }
 
 u32 func_002F8F20(int f);
 
-/* 0x002F8CB0, 0x6C bytes. Whether force `f` is in play and has a leader. */
+/* 0x002F8CB0, 0x6C bytes, matching. Whether force `f` is in play and has a leader. */
 int func_002F8CB0(int f)
 {
     if (!is_force(f))
         return 0;
-    return func_002F8F20(f) < 0x19F;
+    return is_officer(func_002F8F20(f));
 }
 
 /* 0x002F8D20, 0x8C bytes. Force `f` loses its leader. */
@@ -121,10 +131,14 @@ u16 func_002F8E50(int f)
     return func_002F2C50(func_002F8F20(f));
 }
 
-/* 0x002F8E80, 0x98 bytes. Sets force `f`'s leader. */
-void func_002F8E80(int f, u32 i)
+/* 0x002F8E80, 0x98 bytes, matching. Sets force `f`'s leader. */
+void func_002F8E80(int f, int i)
 {
-    if (i < 0x1A0)
+    int ok = is_officer(i);
+
+    if (!ok)
+        ok = i == 0x19F;
+    if (ok)
         *(short *)frc(f) = (short)i;
 }
 
@@ -134,21 +148,22 @@ u32 func_002F8F20(int f)
     return *(u16 *)frc(f);
 }
 
-/* 0x002F8F90, 0xD0 bytes. Sets force `f`'s gold (0-60000; out of range reads it). */
+/* 0x002F8F90, 0xD0 bytes, matching. Sets force `f`'s gold (0-60000; out of range reads it). */
 u32 func_002F8F90(int f, u32 g)
 {
     if ((int)g < 0 || (int)g > 60000)
-        return *(u16 *)(frc(f) + 2);
-    *(short *)(frc(f) + 2) = (short)g;
+        g = *(u16 *)(frc(f) + 2);
+    else
+        *(short *)(frc(f) + 2) = (short)g;
     return g;
 }
 
 int func_002F9060(u32 f);
 
-/* 0x002F9130, 0x5C bytes. Takes `n` gold from force `f`. */
+/* 0x002F9130, 0x5C bytes, matching. Takes `n` gold from force `f`. */
 void func_002F9130(int f, int n)
 {
-    func_002F8F90(f, n < (int)func_002F9060(f) ? func_002F9060(f) - n : 0);
+    func_002F8F90(f, (n < (int)func_002F9060(f) ? func_002F9060(f) : n) - n);
 }
 
 /* 0x002F9190, 0x28 bytes, matching. Force `f`'s gold in coins. */
@@ -157,57 +172,65 @@ int func_002F9190(int f)
     return func_002F9060(f) * 10;
 }
 
-/* 0x002F91C0, 0x98 bytes. Sets force `f`'s +4 (an officer). */
-void func_002F91C0(int f, u32 i)
+/* 0x002F91C0, 0x98 bytes, matching. Sets force `f`'s +4 (an officer). */
+void func_002F91C0(int f, int i)
 {
-    if (i < 0x1A0)
+    int ok = is_officer(i);
+
+    if (!ok)
+        ok = i == 0x19F;
+    if (ok)
         *(short *)(frc(f) + 4) = (short)i;
 }
 
-/* 0x002F92D0, 0xB4 bytes. Sets force `f`'s value `k` of three (0-400). */
+/* 0x002F92D0, 0xB4 bytes, matching. Sets force `f`'s value `k` of three (0-400). */
 int func_002F92D0(int f, int k, int v)
 {
     if (k < 0 || k > 2 || v < 0 || v > 400)
-        return 0;
-    *(short *)(frc(f) + 6 + k * 2) = (short)v;
+        v = 0;
+    else
+        ((short *)(frc(f) + 6))[k] = (short)v;
     return v;
 }
 
-/* 0x002F9390, 0x74 bytes. */
+/* 0x002F9390, 0x74 bytes, matching. */
 u32 func_002F9390(int f, int k)
 {
-    return *(u16 *)(frc(f) + 6 + k * 2);
+    return ((u16 *)(frc(f) + 6))[k];
 }
 
-/* 0x002F9410, 0x70 bytes. Adds `n` to it (up to 400). */
+/* 0x002F9410, 0x70 bytes, matching. Adds `n` to it (up to 400). */
 void func_002F9410(int f, int k, int n)
 {
-    func_002F92D0(f, k, n + func_002F9390(f, k) < 400 ? n + func_002F9390(f, k) : 400);
+    func_002F92D0(f, k, (int)(n + func_002F9390(f, k)) < 400 ? n + func_002F9390(f, k) : 400);
 }
 
-/* 0x002F9480, 0x3C bytes. Its grade (per 100, from 1). */
+/* 0x002F9480, 0x3C bytes, matching. Its grade (per 100, from 1). */
 int func_002F9480(int f, int k)
 {
-    return func_002F9390(f, k) / 100 + 1;
+    return (int)func_002F9390(f, k) / 100 + 1;
 }
 
-/* 0x002F94C0, 0x90 bytes. Sets force `f`'s policy (0-100). */
+/* 0x002F94C0, 0x90 bytes, matching. Sets force `f`'s policy (0-100). */
 void func_002F94C0(int f, u16 p)
 {
-    if (p < 0x65)
-        *(u16 *)(frc(f) + 0x10) = p;
+    if ((int)p < 0 || p > 100)
+        return;
+    *(u16 *)(frc(f) + 0x10) = p;
 }
 
 int func_002F9550(u32 f);
 
-/* 0x002F95C0, 0x5C bytes. Force `f`'s policy kind (0xFFFF without). */
-u16 func_002F95C0(int f)
+/* 0x002F95C0, 0x5C bytes, matching. Force `f`'s policy kind (0xFFFF without). */
+short func_002F95C0(int f)
 {
-    if ((short)func_002F9550(f) == 100)
-        return 0xFFFF;
-    return g_00414630[func_002F9550(f) & 0xFFFF][0];
+    if ((u16)func_002F9550(f) == 100)
+        return -1;
+    return g_00414630[(u16)func_002F9550(f)][0];
 }
 
+#pragma push
+#pragma opt_propagation on
 /* 0x002F9620, 0x6C bytes, matching. Whether some force in play follows policy `p`. */
 int func_002F9620(u32 p)
 {
@@ -219,6 +242,7 @@ int func_002F9620(u32 p)
     }
     return 0;
 }
+#pragma pop
 
 /* 0x002F9690, 0x9C bytes. The first free policy of kind `kind` (its number in `out`, 100 and
  * 9999 for none); returns its cost. */
@@ -254,20 +278,20 @@ int func_002F9730(int f, int k, short gold)
     return best;
 }
 
-/* 0x002F9820, 0x68 bytes. Force `f`'s policy kind's second value (0 without). */
-u16 func_002F9820(int f)
+/* 0x002F9820, 0x68 bytes, matching. Force `f`'s policy kind's second value (0 without). */
+short func_002F9820(int f)
 {
-    u32 p = func_002F9550(f) & 0xFFFF;
+    int p = func_002F9550(f) & 0xFFFF;
 
     if (p < 100 && g_00414630[p][0] < 0xF)
         return g_004145F0[g_00414630[p][0]][1];
     return 0;
 }
 
-/* 0x002F9890, 0x68 bytes. Its first value. */
-u16 func_002F9890(int f)
+/* 0x002F9890, 0x68 bytes, matching. Its first value. */
+short func_002F9890(int f)
 {
-    u32 p = func_002F9550(f) & 0xFFFF;
+    int p = func_002F9550(f) & 0xFFFF;
 
     if (p < 100 && g_00414630[p][0] < 0xF)
         return g_004145F0[g_00414630[p][0]][0];
@@ -277,12 +301,16 @@ u16 func_002F9890(int f)
 int func_002FA6B0(u32 f);
 void func_002FA610(int f, int g);
 
-/* 0x002F9B00, 0x184 bytes. Sets force `f`'s relation with force `g`: value `v` (at most 12)
+/* 0x002F9B00, 0x184 bytes, matching. Sets force `f`'s relation with force `g`: value `v` (at most 12)
  * and kind `kind` (at most 3; kind 0 has value 0); a force losing its relation with its
  * target drops it. Returns the value (0 when refused). */
 int func_002F9B00(int f, int g, int v, int kind)
 {
-    if (!is_force(f) || !is_force(g) || v > 0xC || kind > 3)
+    if (!is_force(f) || !is_force(g))
+        return 0;
+    if (v > 0xC)
+        return 0;
+    if (kind >= 4)
         return 0;
     if (kind == 0)
         v = 0;
@@ -343,10 +371,10 @@ void func_002F9F40(int f, int v)
     frc(f)[0x6F] = (u8)v;
 }
 
-/* 0x002FA1D0, 0x20 bytes. */
+/* 0x002FA1D0, 0x20 bytes, matching. */
 int func_002FA1D0(u32 k)
 {
-    return k < 2;
+    return k == 0 || k == 1;
 }
 
 /* 0x002FA1F0, 0x20 bytes, matching. */
@@ -449,11 +477,12 @@ int func_002F9550(u32 i)
     return *(u16 *)(frc(i) + 0x10);
 }
 
-/* 0x002F9900, 0x8C bytes. */
+/* 0x002F9900, 0x8C bytes, matching. */
 void func_002F9900(u32 i, int v)
 {
-    if (v >= 0 && v < 0x1B)
-        *(u8 *)(frc(i) + 0x12) = (u8)v;
+    if (v < 0 || v >= 0x1B)
+        return;
+    *(u8 *)(frc(i) + 0x12) = (u8)v;
 }
 
 /* 0x002F9990, 0x64 bytes, matching. */
@@ -462,11 +491,12 @@ int func_002F9990(u32 i)
     return *(u8 *)(frc(i) + 0x12);
 }
 
-/* 0x002F9A00, 0x8C bytes. */
+/* 0x002F9A00, 0x8C bytes, matching. */
 void func_002F9A00(u32 i, int v)
 {
-    if (v >= 0 && v < 0xB)
-        *(u8 *)(frc(i) + 0x13) = (u8)v;
+    if (v < 0 || v >= 0xB)
+        return;
+    *(u8 *)(frc(i) + 0x13) = (u8)v;
 }
 
 /* 0x002F9A90, 0x64 bytes, matching. */
@@ -475,11 +505,12 @@ int func_002F9A90(u32 i)
     return *(u8 *)(frc(i) + 0x13);
 }
 
-/* 0x002F9E10, 0x8C bytes. */
+/* 0x002F9E10, 0x8C bytes, matching. */
 void func_002F9E10(u32 i, int v)
 {
-    if (v >= 0 && v < 0x5)
-        *(u8 *)(frc(i) + 0x6E) = (u8)v;
+    if (v < 0 || v >= 0x5)
+        return;
+    *(u8 *)(frc(i) + 0x6E) = (u8)v;
 }
 
 /* 0x002F9EA0, 0x64 bytes, matching. */
@@ -494,11 +525,12 @@ int func_002FA060(u32 i)
     return *(u8 *)(frc(i) + 0x6F);
 }
 
-/* 0x002FA0D0, 0x8C bytes. */
+/* 0x002FA0D0, 0x8C bytes, matching. */
 void func_002FA0D0(u32 i, int v)
 {
-    if (v >= 0 && v < 0x8)
-        *(u8 *)(frc(i) + 0x70) = (u8)v;
+    if (v < 0 || v >= 0x8)
+        return;
+    *(u8 *)(frc(i) + 0x70) = (u8)v;
 }
 
 /* 0x002FA160, 0x64 bytes, matching. */
@@ -513,11 +545,12 @@ int func_002FA390(u32 i)
     return *(u8 *)(frc(i) + 0x71);
 }
 
-/* 0x002FA400, 0x8C bytes. */
+/* 0x002FA400, 0x8C bytes, matching. */
 void func_002FA400(u32 i, int v)
 {
-    if (v >= 0 && v < 0x3)
-        *(u8 *)(frc(i) + 0x72) = (u8)v;
+    if (v < 0 || v >= 0x3)
+        return;
+    *(u8 *)(frc(i) + 0x72) = (u8)v;
 }
 
 /* 0x002FA490, 0x64 bytes, matching. */
@@ -562,11 +595,12 @@ int func_002FA870(u32 i)
     return *(u8 *)(frc(i) + 0x76);
 }
 
-/* 0x002FA8E0, 0x8C bytes. */
+/* 0x002FA8E0, 0x8C bytes, matching. */
 void func_002FA8E0(u32 i, int v)
 {
-    if (v >= 0 && v < 0x6)
-        *(u8 *)(frc(i) + 0x77) = (u8)v;
+    if (v < 0 || v > 5)
+        return;
+    *(u8 *)(frc(i) + 0x77) = (u8)v;
 }
 
 /* 0x002FA970, 0x64 bytes, matching. */
@@ -619,17 +653,25 @@ void func_002FA220(int f, int v)
     frc(f)[0x71] = (u8)v;
 }
 
-/* 0x002FA500, 0xA0 bytes. Sets force `f`'s ally (+0x73: a force or none). */
+/* 0x002FA500, 0xA0 bytes, matching. Sets force `f`'s ally (+0x73: a force or none). */
 void func_002FA500(int f, int g)
 {
-    if (FORCE_OR_NONE(g))
+    int ok = is_force(g);
+
+    if (!ok)
+        ok = g == 0x19;
+    if (ok)
         frc(f)[0x73] = (u8)g;
 }
 
-/* 0x002FA610, 0xA0 bytes. Sets force `f`'s target (+0x74). */
+/* 0x002FA610, 0xA0 bytes, matching. Sets force `f`'s target (+0x74). */
 void func_002FA610(int f, int g)
 {
-    if (FORCE_OR_NONE(g))
+    int ok = is_force(g);
+
+    if (!ok)
+        ok = g == 0x19;
+    if (ok)
         frc(f)[0x74] = (u8)g;
 }
 
@@ -645,11 +687,10 @@ void func_002FAA50(int f, int k, u8 v)
     frc(f)[0x46 + k] = v;
 }
 
-/* 0x002FAB40, 0x80 bytes. Sets force `f`'s +0xC (at most 1000). */
+/* 0x002FAB40, 0x80 bytes, matching. Sets force `f`'s +0xC (at most 1000). */
 void func_002FAB40(int f, int v)
 {
-    if (v > 1000)
-        v = 1000;
+    v = v > 1000 ? 1000 : v;
     *(short *)(frc(f) + 0xC) = (short)v;
 }
 
@@ -688,11 +729,18 @@ int func_002FAD90(int f)
     return CLAMP0(v, 1000);
 }
 
-/* 0x002FAEA0, 0x8C bytes. Sets the relation of forces `f` and `g` both ways (kinds 2 and 3 are
+/* 0x002FAEA0, 0x8C bytes, matching. Sets the relation of forces `f` and `g` both ways (kinds 2 and 3 are
  * each other's mirror). */
 void func_002FAEA0(int f, int g, int v, int kind)
 {
-    int back = kind == 2 ? 3 : kind == 3 ? 2 : kind;
+    int back;
+
+    if (kind == 2)
+        back = 3;
+    else if (kind == 3)
+        back = 2;
+    else
+        back = kind;
 
     func_002F9B00(f, g, v, kind);
     func_002F9B00(g, f, v, back);
@@ -714,7 +762,7 @@ int func_002FAFA0(int f, int g)
     return func_002F9C90(f, g) != 0;
 }
 
-/* 0x002FAFC0, 0x7C bytes. Ends force `f`'s relations with every force in play. */
+/* 0x002FAFC0, 0x7C bytes, matching. Ends force `f`'s relations with every force in play. */
 void func_002FAFC0(int f)
 {
     int g;
@@ -729,12 +777,12 @@ void func_002FAFC0(int f)
  * given); returns how many. */
 int func_002FB040(int f, int *out)
 {
-    int g, n = 0;
+    int g, n = 0, *p = out;
 
     for (g = 0; g < func_0030AB90(); g++) {
         if (f != g && func_002F8CB0(g) != 0 && func_002F9C90(f, g) != 0) {
             if (out != 0)
-                *out++ = g;
+                *p++ = g;
             n++;
         }
     }
@@ -747,36 +795,36 @@ int func_002FB100(int f)
     return func_002FB040(f, 0);
 }
 
-/* 0x002FB120, 0x80 bytes. Whether force `f` has a relation of kind 2 with a force in play. */
+/* 0x002FB120, 0x80 bytes, matching. Whether force `f` has a relation of kind 2 with a force in play. */
 int func_002FB120(int f)
 {
     int g;
 
-    for (g = 0; g <= 0x18; g++) {
+    for (g = 0; g < 0x19; g++) {
         if (f != g && func_002F8CB0(g) != 0 && func_002F9C90(f, g) == 2)
             return 1;
     }
     return 0;
 }
 
-/* 0x002FB1A0, 0x80 bytes. That force (0x19 for none). */
+/* 0x002FB1A0, 0x80 bytes, matching. That force (0x19 for none). */
 int func_002FB1A0(int f)
 {
     int g;
 
-    for (g = 0; g <= 0x18; g++) {
+    for (g = 0; g < 0x19; g++) {
         if (f != g && func_002F8CB0(g) != 0 && func_002F9C90(f, g) == 2)
             return g;
     }
     return 0x19;
 }
 
-/* 0x002FB220, 0x80 bytes. Whether force `f` has a relation of kind 3. */
+/* 0x002FB220, 0x80 bytes, matching. Whether force `f` has a relation of kind 3. */
 int func_002FB220(int f)
 {
     int g;
 
-    for (g = 0; g <= 0x18; g++) {
+    for (g = 0; g < 0x19; g++) {
         if (f != g && func_002F8CB0(g) != 0 && func_002F9C90(f, g) == 3)
             return 1;
     }
@@ -789,17 +837,17 @@ int func_002FB2A0(int f)
     return f == func_00327D50();
 }
 
-/* 0x002FB2D0, 0x4C bytes. Force `f`'s leader's second force (0x19 without a leader). */
+/* 0x002FB2D0, 0x4C bytes, matching. Force `f`'s leader's second force (0x19 without a leader). */
 int func_002FB2D0(int f)
 {
     int l = func_002F8F20(f);
 
-    if (l < 0 || l > 0x19E)
-        return 0x19;
-    return func_002F5CC0(l);
+    if (is_officer(l))
+        return func_002F5CC0(l);
+    return 0x19;
 }
 
-/* 0x002FB320, 0x90 bytes. The forces of region `r` (into `out`); returns how many. */
+/* 0x002FB320, 0x90 bytes, matching. The forces of region `r` (into `out`); returns how many. */
 int func_002FB320(int r, int *out)
 {
     int f, n = 0;
@@ -813,7 +861,7 @@ int func_002FB320(int r, int *out)
     return n;
 }
 
-/* 0x002FB3B0, 0x7C bytes. How many forces region `r` has. */
+/* 0x002FB3B0, 0x7C bytes, matching. How many forces region `r` has. */
 int func_002FB3B0(int r)
 {
     int f, n = 0;
@@ -838,22 +886,28 @@ int func_002FB430(int f)
     return func_002F7D90(0, (int (*)(u32, int, int))func_002F8160, f, 0, 1, 0);
 }
 
+#pragma push
+#pragma opt_propagation on
 /* 0x002FB470, 0x90 bytes. Force `f`'s soldiers. */
 int func_002FB470(int f)
 {
-    int n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8160, f, 0, 1, 0), s = 0, k;
+    int n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8160, f, 0, 1, 0);
+    int k;
     u32 *l = func_002F7B10();
+    int s = 0;
 
     for (k = 0; k < n; k++)
         s += func_002F3770(l[k]);
     return s;
 }
+#pragma pop
 
-/* 0x002FB500, 0x9C bytes. Whether force `f` borders region `r` (through its leader's second
+/* 0x002FB500, 0x9C bytes, matching. Whether force `f` borders region `r` (through its leader's second
  * force's neighbours). */
 int func_002FB500(int f, int r)
 {
-    int yes = 0, g;
+    int g;
+    int yes = 0;
 
     func_0030B540(func_002FB2D0(f));
     for (g = 0; g < func_0030AB90(); g++) {
@@ -913,7 +967,7 @@ int func_002FB6F0(int f)
     return best;
 }
 
-/* 0x002FB7C0, 0xE4 bytes. Force `f` disappears from the others' targets and alliances. */
+/* 0x002FB7C0, 0xE4 bytes, matching. Force `f` disappears from the others' targets and alliances. */
 void func_002FB7C0(int f)
 {
     int g;
@@ -930,7 +984,7 @@ void func_002FB7C0(int f)
     }
 }
 
-/* 0x002FB8B0, 0x5C bytes. The first free force number (0x19 for none). */
+/* 0x002FB8B0, 0x5C bytes, matching. The first free force number (0x19 for none). */
 int func_002FB8B0(void)
 {
     int f;
@@ -942,37 +996,42 @@ int func_002FB8B0(void)
     return 0x19;
 }
 
+#pragma push
+#pragma opt_propagation on
 /* 0x002FB910, 0xB8 bytes. The highest number (from 0x18 down) no force in play has as its
  * +0x12 (0x19 for none). */
 int func_002FB910(void)
 {
     int k, f;
 
-    for (k = 0; k <= 0x18; k++) {
+    for (k = 0; k < 0x19; k++) {
+        int v = 0x18 - k;
+
         for (f = 0; f < 0x19; f++) {
-            if (func_002F8CB0(f) != 0 && 0x18 - k == func_002F9990(f))
+            if (func_002F8CB0(f) != 0 && v == func_002F9990(f))
                 break;
         }
         if (!is_force(f))
-            return 0x18 - k;
+            return v;
     }
     return 0x19;
 }
+#pragma pop
 
-/* 0x002FB9D0, 0x6C bytes. A region's size class by its number of forces (1-5). */
+/* 0x002FB9D0, 0x6C bytes, matching. A region's size class by its number of forces (1-5). */
 int func_002FB9D0(int r)
 {
-    int n = func_002FB3B0(r);
+    int n = func_002FB3B0(r), v = 5;
 
     if (n < 2)
-        return 1;
-    if (n < 4)
-        return 2;
-    if (n < 10)
-        return 3;
-    if (n < 0x10)
-        return 4;
-    return 5;
+        v = 1;
+    else if (n < 4)
+        v = 2;
+    else if (n < 10)
+        v = 3;
+    else if (n < 0x10)
+        v = 4;
+    return v;
 }
 
 /* 0x002FBA40, 0x78 bytes. Whether some force has func_0030C890 with `g`. */
@@ -981,7 +1040,9 @@ int func_002FBA40(int g)
     int f;
 
     for (f = 0; f < func_0030AB90(); f++) {
-        if (func_0030C890(f, g) != 0)
+        int ok = func_0030C890(f, g) != 0;
+
+        if (ok)
             return 1;
     }
     return 0;
@@ -1016,17 +1077,26 @@ int func_002FBAC0(int *out)
     return n;
 }
 
-/* 0x002FBC90, 0xC4 bytes. How many forces of region `r` have `kind` as their first trait. */
+#pragma push
+#pragma opt_propagation on
+/* 0x002FBC90, 0xC4 bytes, matching. How many forces of region `r` have `kind` as their first trait. */
 int func_002FBC90(int r, int kind)
 {
     int f, n = 0;
 
     for (f = 0; f < func_0030AB90(); f++) {
-        if (is_force(f) && r == func_0030AFF0(f) && kind == func_0030AC90(f, 1))
+        int ok = 0;
+
+        if (f < 0)
+            ;
+        else if (f < func_0030AB90())
+            ok = 1;
+        if (ok && r == func_0030AFF0(f) && kind == func_0030AC90(f, 1))
             n++;
     }
     return n;
 }
+#pragma pop
 
 /* 0x002FBD60, 0x1C bytes, matching. */
 int func_002FBD60(int r)
@@ -1112,32 +1182,50 @@ int func_002FBF00(int r)
     return func_002FBEE0(r) != 0;
 }
 
-/* 0x002FBF20, 0xD8 bytes. The forces of region `r` with first trait `kind` (into `out`);
+#pragma push
+#pragma opt_propagation on
+/* 0x002FBF20, 0xD8 bytes, matching. The forces of region `r` with first trait `kind` (into `out`);
  * returns how many. */
 int func_002FBF20(int r, int kind, int *out)
 {
     int f, n = 0;
 
     for (f = 0; f < func_0030AB90(); f++) {
-        if (is_force(f) && r == func_0030AFF0(f) && kind == func_0030AC90(f, 1)) {
+        int ok = 0;
+
+        if (f < 0)
+            ;
+        else if (f < func_0030AB90())
+            ok = 1;
+        if (ok && r == func_0030AFF0(f) && kind == func_0030AC90(f, 1)) {
             *out++ = f;
             n++;
         }
     }
     return n;
 }
+#pragma pop
 
-/* 0x002FC000, 0xBC bytes. Whether a force of region `r` has its +0x.. below its maximum. */
+#pragma push
+#pragma opt_propagation on
+/* 0x002FC000, 0xBC bytes, matching. Whether a force of region `r` has its +0x.. below its maximum. */
 int func_002FC000(int r)
 {
     int f;
 
     for (f = 0; f < func_0030AB90(); f++) {
-        if (is_force(f) && r == func_0030AFF0(f) && func_0030AD80(f) < func_0030AE80(f))
+        int ok = 0;
+
+        if (f < 0)
+            ;
+        else if (f < func_0030AB90())
+            ok = 1;
+        if (ok && r == func_0030AFF0(f) && func_0030AD80(f) < func_0030AE80(f))
             return 1;
     }
     return 0;
 }
+#pragma pop
 
 /* 0x002FC0C0, 0x158 bytes. The weakest force (by regions, officers, soldiers and strength)
  * force `g` has a relation with, other than `f` and `g` (0x19 for none). */

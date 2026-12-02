@@ -361,11 +361,14 @@ void func_00335D60(void)
     s[0] = 0;
 }
 
-/* 0x00335DA0, 0x40 bytes. Draw. */
+/* 0x00335DA0, 0x40 bytes, matching. Draw. */
 void func_00335DA0(void)
 {
-    if (PICK()->step == 1)
+    switch (PICK()->step) {
+    case 1:
         func_003354D0();
+        break;
+    }
 }
 
 /* 0x00335DE0, 0xB0 bytes. Update. */
@@ -437,11 +440,11 @@ int func_00335F20(int k)
     return v;
 }
 
-/* 0x00335FC0, 0x80 bytes. */
+/* 0x00335FC0, 0x80 bytes, matching. */
 void func_00335FC0(void)
 {
     int n = func_002F7D90(0, func_002F8160, func_00327D50(), 0, 1, 0);
-    int *l = (int *)func_002F7B10(), k;
+    int k, *l = (int *)func_002F7B10();
 
     for (k = 0; k < n; k++, l++)
         func_002F44C0(*l);
@@ -1018,7 +1021,7 @@ int func_00337D50(int k)
 }
 
 /* 0x00337DB0, 0x50 bytes. */
-int func_00337DB0(int k)
+static int func_00337DB0(int k)
 {
     int v = -1;
 
@@ -1039,7 +1042,7 @@ int func_00337DB0(int k)
     return v;
 }
 
-/* 0x00337E00, 0xC4 bytes. The battle kind menu. */
+/* 0x00337E00, 0xC4 bytes, matching. The battle kind menu. */
 int func_00337E00(void)
 {
     int *s = (int *)func_002FC2C0(), k;
@@ -1050,13 +1053,10 @@ int func_00337E00(void)
     k = func_00389050();
     func_003890B0(0);
     if (k == 1) {
-        int t;
-
         k = func_00389090();
         s[2] = k;
         s[0] = g_00448050[k];
-        t = func_00337D50(s[2]);
-        func_00376100(5, t, func_00337DB0(s[2]));
+        func_00376100(5, func_00337D50(s[2]), func_00337DB0(s[2]));
         if (s[2] == 4)
             func_0031DBE0();
     }

@@ -301,26 +301,25 @@ int func_001FF1B0(int param_1)
     return bVar2;
 }
 
-/* 0x00207190, 0x5C bytes. */
+/* 0x00207190, 0x5C bytes, matching. */
 int func_00207190(int param_1, int param_2)
 {
-    u8 auStack_10[8];
     u8 auStack_8[8];
-    int lVar1;
+    u8 auStack_10[8];
 
     func_00191200((float *)(auStack_8), (void *)PS2_PTR(param_1));
-    lVar1 = func_00206DF0((float *)(auStack_8), (float *)(auStack_10));
-    if (lVar1 != 0) {
-        func_001911A0((float *)PS2_PTR(param_2), (float *)(auStack_10));
+    if (func_00206DF0((float *)(auStack_8), (float *)(auStack_10)) == 0) {
+        return 0;
     }
-    return lVar1 != 0;
+    func_001911A0((float *)PS2_PTR(param_2), (float *)(auStack_10));
+    return 1;
 }
 
-/* 0x00207260, 0x5C bytes. */
+/* 0x00207260, 0x5C bytes, matching. */
 void func_00207260(u8 *param_1, u8 *param_2)
 {
     int lVar1;
-    int uStack_8;
+    unsigned long long uStack_8;
 
     lVar1 = func_00206DF0((float *)(param_2), (float *)(&uStack_8));
     if (lVar1 == 0) {
@@ -579,7 +578,7 @@ void func_002974A0(int param_1, int param_2, int param_3, int param_4, int param
     func_00295070(param_2, param_3, param_4, (float *)auStack_10, param_5, param_6, param_7, 1);
 }
 
-/* 0x0029A170, 0x48 bytes. */
+/* 0x0029A170, 0x48 bytes, matching. */
 int func_0029A170(u8 *param_1, int param_2)
 {
     int iVar1;
@@ -589,7 +588,7 @@ int func_0029A170(u8 *param_1, int param_2)
     uVar2 = 0;
     if (param_2 != 0) {
         do {
-            if (*(u8 *)(param_1 + uVar2) < 0x1F) {
+            if ((int)*(u8 *)(param_1 + uVar2) >= 0 && *(u8 *)(param_1 + uVar2) < 0x1F) {
                 iVar1 = iVar1 + 1;
             }
             uVar2 = uVar2 + 1;
@@ -598,7 +597,7 @@ int func_0029A170(u8 *param_1, int param_2)
     return iVar1;
 }
 
-/* 0x0029AB10, 0x48 bytes. */
+/* 0x0029AB10, 0x48 bytes, matching. */
 int func_0029AB10(u8 *param_1, int param_2)
 {
     int iVar1;
@@ -608,7 +607,7 @@ int func_0029AB10(u8 *param_1, int param_2)
     uVar2 = 0;
     if (param_2 != 0) {
         do {
-            if (*(u8 *)(param_1 + uVar2) < 10) {
+            if ((int)*(u8 *)(param_1 + uVar2) >= 0 && *(u8 *)(param_1 + uVar2) < 10) {
                 iVar1 = iVar1 + 1;
             }
             uVar2 = uVar2 + 1;
@@ -1103,13 +1102,15 @@ void func_002E0640(u8 *param_1, int param_2, int param_3)
     }
 }
 
-/* 0x002E14E0, 0x28 bytes. */
+extern u8 g_004428A0[];
+
+/* 0x002E14E0, 0x28 bytes, matching. */
 void func_002E14E0(int param_1, int param_2, int param_3)
 {
     u32 uStack_4;
 
     uStack_4 = param_3;
-    func_002456F0((u8 *)PS2_PTR(param_1), param_2, (u32 *)PS2_PTR(0x4428A0), PS2_ADDR(&uStack_4));
+    func_002456F0((u8 *)PS2_PTR(param_1), param_2, (u32 *)g_004428A0, PS2_ADDR(&uStack_4));
 }
 
 /* 0x00320F60, 0x178 bytes. */

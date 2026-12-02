@@ -827,10 +827,10 @@ void func_001EA860(u8 *param_1, int param_2, int param_3)
     }
 }
 
-/* 0x001EC380, 0x3C bytes. */
+/* 0x001EC380, 0x3C bytes, matching. */
 void func_001EC380(u8 *param_1)
 {
-    if (*(float *)(param_1 + 0x38) == 0.0f) {
+    if ((*(float *)(param_1 + 0x38) != 0.0f) == 0) {
         func_001EE9C0(param_1, 0);
     }
 }
@@ -2500,10 +2500,10 @@ void func_002CCDB0(int param_1, u8 *param_2)
               (long long)(int)((iVar3 + iVar2) * 0x10 | 8) | (long long)(int)((iVar4 + iVar1) * 0x10 | 8) << 0x10;
 }
 
-/* 0x002CDD40, 0x44 bytes. */
+/* 0x002CDD40, 0x44 bytes, matching. */
 void func_002CDD40(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7)
 {
-    func_001ABE40((u8 *)PS2_PTR(param_1), param_7, param_2, param_3, 0, param_4, param_5, 0x80, param_6, 0);
+    func_001ABE40((u8 *)PS2_PTR(param_1), (u8)param_7, param_2, param_3, 0, param_4, param_5, 0x80, param_6, 0);
 }
 
 /* 0x002CE0C0, 0x44 bytes, matching. */

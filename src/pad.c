@@ -53,6 +53,12 @@ typedef struct {
 extern Pad g_00500700[2];
 extern u8 g_00500500[2][0x100];           /* libpad's DMA buffers */
 
+/* The flag byte written as unsigned one-bit fields (LSB first). */
+typedef struct {
+    unsigned char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} UBits8;
+#define PAD_BITS(p) ((UBits8 *)&(p)->flags)
+
 #define PAD_READY(p) (((p)->flags & 1) ? ((p)->connected & 1) == 1 : 0)
 
 extern int g_0045D20C;                    /* a soft reset asked (see main.c) */
@@ -103,7 +109,7 @@ int func_00103090(int port)
 }
 
 /* 0x00103180, 0xDC bytes. Pressed and held: a button held 16 frames repeats every 4. */
-void func_00103180(Pad *p)
+static void func_00103180(Pad *p)
 {
     int i;
     u16 bit = 1;
@@ -128,7 +134,7 @@ void func_00103180(Pad *p)
 }
 
 /* 0x00103260, 0x38 bytes, matching. Drops pressure values below 0x20. */
-void func_00103260(Pad *p)
+static void func_00103260(Pad *p)
 {
     int i;
 
@@ -139,7 +145,7 @@ void func_00103260(Pad *p)
 
 /* 0x001032A0, 0x18C bytes. The sticks: centred inside a radius of 64 (VU0: a dot product), and
  * the left stick as the D-pad unless bit 4 is set. */
-void func_001032A0(Pad *p)
+static void func_001032A0(Pad *p)
 {
     float x, y;
 
@@ -167,7 +173,7 @@ void func_001032A0(Pad *p)
     }
 }
 
-/* 0x00103430, 0x4C bytes. Takes a frame's data. */
+/* 0x00103430, 0x4C bytes, matching. Takes a frame's data. */
 void func_00103430(Pad *p)
 {
     p->prev = p->now;
@@ -452,7 +458,7 @@ void func_00103E60(int port)
     if (p->flags & 1) {
         int state;
 
-        p->flags &= 0xFE;
+        PAD_BITS(p)->f0 = 0;
         do {
             do
                 state = func_001711C8(port, 0);
@@ -515,23 +521,23 @@ void func_001040D0(void)
         ;
 }
 
-/* 0x00104130, 0x74 bytes. The buttons read last (before the frame's processing). */
+/* 0x00104130, 0x74 bytes, matching. The buttons read last (before the frame's processing). */
 u32 func_00104130(int port)
 {
     Pad *p = &g_00500700[port];
 
-    if (PAD_READY(p))
-        return (p->raw[2] ^ 0xFF) << 8 | (p->raw[3] ^ 0xFF);
-    return 0;
+    if (!PAD_READY(p))
+        return 0;
+    return (u16)((p->raw[2] ^ 0xFF) << 8 | (p->raw[3] ^ 0xFF));
 }
 
-/* 0x001041B0, 0x9C bytes. The buttons released: down in the read before, up in the last one. */
+/* 0x001041B0, 0x9C bytes, matching. The buttons released: down in the read before, up in the last one. */
 u32 func_001041B0(int port)
 {
     Pad *p = &g_00500700[port];
 
-    if (PAD_READY(p))
-        return (((p->raw[2] ^ 0xFF) << 8 | (p->raw[3] ^ 0xFF)) ^ 0xFFFF) &
-               ((p->previous[2] ^ 0xFF) << 8 | (p->previous[3] ^ 0xFF));
-    return 0;
+    if (!PAD_READY(p))
+        return 0;
+    return (u16)(((u16)((p->raw[2] ^ 0xFF) << 8 | (p->raw[3] ^ 0xFF)) ^ 0xFFFF) &
+                 (u16)((p->previous[2] ^ 0xFF) << 8 | (p->previous[3] ^ 0xFF)));
 }

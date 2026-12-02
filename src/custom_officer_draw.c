@@ -18,7 +18,7 @@ typedef unsigned int u32;
 
 #include "sw2e_draw.h"
 
-extern int g_0045D0E0[];                 /* (small data) */
+extern int g_0045D0E0[2];                 /* (small data) */
 extern int g_0041CBA0[];
 extern int g_0041CBD0[0xD];
 extern int g_0056CCA4[4];
@@ -124,14 +124,14 @@ void func_003D4770(u8 *g)
     func_002C5AC0(1.0f, g, 0x80, 0x80, 0x40, 1);
 }
 
-/* 0x003D4C70, 0xA4 bytes. Draws the new save's header (name, face). */
+/* 0x003D4C70, 0xA4 bytes, matching. Draws the new save's header (name, face). */
 void func_003D4C70(int x, int y, int alpha)
 {
-    u8 *s = func_003766C0();
+    u8 *s = func_003766C0() + 0x404;
 
-    func_002C7310(x, y, 0, 0xEC, 0x48, alpha, 1);
-    func_003D3CD0((char *)s + 0x405, (char *)s + 0x40E, x + 0x11, y + 0x1D, 1, 0x14, 6);
-    func_003D3B50(x + 0xA4, y + 4, 1, 0x40, 0x40, s[0x432]);
+    func_002C7310(x, y, 0, 0xEC, 0x48, alpha & 0xFF, 1);
+    func_003D3CD0((char *)s + 1, (char *)s + 0xA, x + 0x11, y + 0x1D, 1, 0x14, 6);
+    func_003D3B50(x + 0xA4, y + 4, 1, 0x40, 0x40, s[0x2E]);
 }
 
 /* 0x003D58F0, 0x1CC bytes. Draws the ten slot buttons of the list page. */

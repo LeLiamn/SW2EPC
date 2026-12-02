@@ -36,7 +36,8 @@ extern u8 *g_0045D2C0;
 extern u8 g_00730570[2][0x240];          /* the players' cameras */
 extern u8 g_00730730[];
 extern int g_0073C790[];
-extern u8 g_0073C7A4;
+extern u8 g_0073C7A4[];
+extern float g_00730560[];               /* a colour (three floats) */
 extern u8 g_0073C79D[];
 extern u8 g_0073C460[];
 extern u8 *g_0073C7B0[0x34F];            /* the event file cache */
@@ -66,9 +67,11 @@ extern u8 *g_005BA6A0;
 #define ARG_NEXT(f) (*(PS2_LOADP(u8 *, (f)))++)
 #endif
 #define ARG(p, out) do {                                                \
-    u8 t_ = ARG_NEXT((p) + 0x10);                                       \
-    u8 s_ = ARG_NEXT((p) + 0x14);                                       \
-    *(u32 *)((p) + 0xC) = func_001D6BD0((unsigned int *)((out)), (unsigned int *)PS2_PTR(*(u32 *)((p) + 0xC)), t_, s_); \
+    u8 *t_ = PS2_LOADP(u8 *, (p) + 0x10), *s_;                          \
+    PS2_STOREP(u8 *, (p) + 0x10, t_ + 1);                               \
+    s_ = PS2_LOADP(u8 *, (p) + 0x14);                                   \
+    PS2_STOREP(u8 *, (p) + 0x14, s_ + 1);                               \
+    *(u32 *)((p) + 0xC) = func_001D6BD0((unsigned int *)((out)), (unsigned int *)PS2_PTR(*(u32 *)((p) + 0xC)), *t_, *s_); \
 } while (0)
 
 /* The player's draw flags for event models. */
@@ -149,11 +152,11 @@ void func_001D8490(u8 *p)
     }
 }
 
-/* 0x001D8940, 0x80 bytes. Draws `n` frames at once. */
+/* 0x001D8940, 0x80 bytes, matching. Draws `n` frames at once. */
 void func_001D8940(u8 *p)
 {
     u16 n;
-    u32 k;
+    u16 k;
 
     ARG(p, &n);
     for (k = 0; k < n; k++)
@@ -219,13 +222,13 @@ void func_001D8C50(u8 *p)
     SP_LIST = 0xB;
 }
 
-/* 0x001D8DD0, 0x5C bytes. */
+/* 0x001D8DD0, 0x5C bytes, matching. */
 void func_001D8DD0(u8 *p)
 {
-    u8 v[2];
+    u16 v;
 
-    ARG(p, v);
-    g_0073C7A4 = v[0];
+    ARG(p, &v);
+    g_0073C7A4[0] = v;
 }
 
 /* 0x001D8F90, 0x20C bytes. The letterbox (two black bands). */
@@ -394,7 +397,7 @@ void func_001D9A40(u8 *p)
     *(int *)(p + 0x3C) = 0;
 }
 
-/* 0x001D9AB0, 0x10C bytes. Sets a position and an angle (in degrees). */
+/* 0x001D9AB0, 0x10C bytes, matching. Sets a position and an angle (in degrees). */
 void func_001D9AB0(u8 *p)
 {
     ARG(p, p + 0x30);
@@ -446,20 +449,20 @@ void func_002E9840(u8 *p);
 #define EV_TEST(e, x) ((e)[0x50] == 0 ? *(x) & *(u32 *)((e) + 0x18) :                     \
                        (e)[0x50] == 1 ? *(x) == *(u32 *)((e) + 0x18) : 0)
 
-/* 0x001DA200, 0x140 bytes. Whether every condition of the command holds. */
+/* 0x001DA200, 0x140 bytes, matching. Whether every condition of the command holds. */
 void func_001DA200(u8 *p)
 {
-    u32 n = (PS2_LOADP(u8 *, (p + 8)))[6] / 3, k;
+    u8 n = (PS2_LOADP(u8 *, (p + 8)))[6] / 3, k;
     u8 r = 1;
 
-    for (k = 0; k < n; k = (k + 1) & 0xFF) {
+    for (k = 0; k < n; k++) {
         u16 a, c;
         u32 b;
 
         ARG(p, &a);
         ARG(p, &b);
         ARG(p, &c);
-        if (func_001D9C80(p, a, b, c) != 1) {
+        if ((u8)func_001D9C80(p, a, b, c) != 1) {
             r = 0;
             break;
         }
@@ -467,20 +470,20 @@ void func_001DA200(u8 *p)
     p[0x51] = r;
 }
 
-/* 0x001DA340, 0x140 bytes. Whether one of them holds. */
+/* 0x001DA340, 0x140 bytes, matching. Whether one of them holds. */
 void func_001DA340(u8 *p)
 {
-    u32 n = (PS2_LOADP(u8 *, (p + 8)))[6] / 3, k;
+    u8 n = (PS2_LOADP(u8 *, (p + 8)))[6] / 3, k;
     u8 r = 0;
 
-    for (k = 0; k < n; k = (k + 1) & 0xFF) {
+    for (k = 0; k < n; k++) {
         u16 a, c;
         u32 b;
 
         ARG(p, &a);
         ARG(p, &b);
         ARG(p, &c);
-        if (func_001D9C80(p, a, b, c) == 1) {
+        if ((u8)func_001D9C80(p, a, b, c) == 1) {
             r = 1;
             break;
         }
@@ -525,37 +528,35 @@ void func_001DADC0(u8 *e)
 /* 0x001DB0A0, 0xF8 bytes. Jumps after the first of the listed words that passes the test. */
 void func_001DB0A0(u8 *p, u32 *x)
 {
-    u8 i = 0;
-    u32 v;
+    u8 i;
 
-    if ((PS2_LOADP(u8 *, (p + 8)))[6] == 0)
-        return;
-    do {
+    for (i = 0; i < (PS2_LOADP(u8 *, (p + 8)))[6]; i++) {
         int off;
 
         ARG(p, &off);
         x = (u32 *)(PS2_LOADP(u8 *, (p + 4)) + off);
-        v = EV_TEST(p, x);
-    } while (v == 0 && (i = i + 1) < (PS2_LOADP(u8 *, (p + 8)))[6]);
+        if (EV_TEST(p, x) != 0)
+            break;
+    }
     if (i != (PS2_LOADP(u8 *, (p + 8)))[6])
         PS2_STOREP(u32 *, (p + 0x20), x + 1);
 }
 
-/* 0x001DB1E0, 0xD8 bytes. */
+/* 0x001DB1E0, 0xD8 bytes, matching. */
 void func_001DB1E0(u8 *p)
 {
-    u8 a[2];
+    u16 a;
     int off;
     u32 *x;
 
-    ARG(p, a);
+    ARG(p, &a);
     ARG(p, &off);
     x = (u32 *)(PS2_LOADP(u8 *, (p + 4)) + off);
     if (EV_TEST(p, x) != 0)
         PS2_STOREP(u32 *, (p + 0x24), x + 1);
 }
 
-/* 0x001DB520, 0x138 bytes. Plays officer `b`'s line `c` (and its voice). */
+/* 0x001DB520, 0x138 bytes, matching. Plays officer `b`'s line `c` (and its voice). */
 void func_001DB520(u8 *p)
 {
     u16 a, b, c;
@@ -567,7 +568,7 @@ void func_001DB520(u8 *p)
     func_0032FDD0(PS2_ADDR(func_001D9610(func_0032F7D0(func_0032F420(b)), c)), g_00730D10, (unsigned int *)(&r));
     func_002723B0(p, (r - 0xA6) & 0xFFFF, 1);
     PS2_STOREP(u8 *, (p + 0x20), g_00730D10);
-    if (r > 0x11CE && r < 0x151E)
+    if (!(r < 0x11CF) && r < 0x151E)
         func_001DF1C0((unsigned int *)(p), a, PS2_ADDR(func_001D9670(r)));
 }
 
@@ -902,14 +903,15 @@ void func_001DB2C0(u8 *e)
     *(u32 *)(e + 0x24) = 0;
 }
 
-/* 0x001D73A0, 0x80 bytes. Event command: light entry 0 at the colour of 0x00730560 with alpha
+/* 0x001D73A0, 0x80 bytes, matching. Event command: light entry 0 at the colour of 0x00730560 with alpha
  * `a` / 128. */
 void func_001D73A0(u8 *e)
 {
-    float a, *c = (float *)PS2_PTR(0x00730560);
+    float a;
 
     ARG(e, &a);
-    func_00218710(c[0], c[1], c[2], a / 128.0f);
+    a = a / 128.0f;
+    func_00218710(g_00730560[0], g_00730560[1], g_00730560[2], a);
 }
 
 /* 0x001D7180, 0x1B8 bytes. Event command: the player's event camera point (0x001D7740) set to

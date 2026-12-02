@@ -62,12 +62,14 @@ u8 *func_002C3DC0(u8 k)
     return 0;
 }
 
-/* 0x002C4220, 0x30 bytes. */
+/* 0x002C4220, 0x30 bytes, matching. */
 u8 func_002C4220(int a, u8 *p)
 {
     u8 *r = func_002C3DC0(*p);
 
-    return r == 0 ? 0 : r[1];
+    if (r == 0)
+        return 0;
+    return r[1];
 }
 
 /* 0x002C44F0, 0xC bytes, matching. */

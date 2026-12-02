@@ -371,7 +371,7 @@ void func_0022FF00(void)
 {
 }
 
-/* 0x0022FF30, 0x60 bytes. Whether main menu entry 0 (page 9) is offered: not in an Empire battle
+/* 0x0022FF30, 0x60 bytes, matching. Whether main menu entry 0 (page 9) is offered: not in an Empire battle
  * nor in battle types 0x10-0x12, and func_0036F320. */
 int func_0022FF30(void)
 {
@@ -380,9 +380,9 @@ int func_0022FF30(void)
     if (g_00669F6C == 1)
         return 0;
     type = func_00362570();
-    if (type < 0x10 || type > 0x12)
-        return func_0036F320(0);
-    return 0;
+    if (type >= 0x10 && type < 0x13)
+        return 0;
+    return func_0036F320(0);
 }
 
 /* 0x0022FF90, 0x80 bytes, matching. Whether entry 1 (page 10) is offered: not in battle types 6-0x12,
@@ -409,12 +409,12 @@ int func_00230010(void)
     return !(func_0036D310() != 0);
 }
 
-/* 0x00230050, 0x3C bytes. Whether page 12's line 3 is offered. */
+/* 0x00230050, 0x3C bytes, matching. Whether page 12's line 3 is offered. */
 int func_00230050(void)
 {
-    if (func_003F5560() < 0x47)
-        return func_003F5620() != 0;
-    return 0;
+    if (func_003F5560() >= 0x47)
+        return 0;
+    return func_003F5620() != 0;
 }
 
 /* 0x00230090, 0x14 bytes, matching. */
@@ -423,24 +423,25 @@ void func_00230090(void)
     P5_RECORDS_SET(g_005BC5A8);
 }
 
-/* 0x002300B0, 0xB0 bytes. Requests page `page`: 0x14 leaves for the battle, 0x15 quits (stops
+/* 0x002300B0, 0xB0 bytes, matching. Requests page `page`: 0x14 leaves for the battle, 0x15 quits (stops
  * the music); both fade out. */
 void func_002300B0(int page)
 {
     if (page == 0x14) {
-        g_0074B72C = 4;
         g_0074B728 = page;
+        g_0074B72C = 4;
         func_001B8F60(0, 6, 0x80);
     }
     if (page == 0x15) {
         func_001B8F60(0, 6, 8);
         if (func_0017DDA0() != 0)
             func_0017DF10();
+        g_0074B728 = page;
         g_0074B72C = 4;
     } else {
+        g_0074B728 = page;
         g_0074B72C = 2;
     }
-    g_0074B728 = page;
 }
 
 /* Starts a camera move to `t` over 15 frames (inlined). */
@@ -1190,7 +1191,7 @@ void func_00232B00(void)
     P3_MODE = 2;
 }
 
-/* 0x00232DD0, 0x80 bytes. Whether `unit` can be given orders: active, none of the blocking
+/* 0x00232DD0, 0x80 bytes, matching. Whether `unit` can be given orders: active, none of the blocking
  * states, not flagged 0x30, and of kind 0. */
 int func_00232DD0(u8 *unit)
 {
@@ -1201,8 +1202,12 @@ int func_00232DD0(u8 *unit)
     flags = *(u32 *)(unit + 0x80);
     if ((flags & 1) == 0)
         return 0;
-    if ((flags & 1) == 0 || (flags & 0x8C40002) != 0)
-        return 0;
+    {
+        int ok = (flags & 1) != 0 && !(flags & 0x8C40002);
+
+        if (!ok)
+            return 0;
+    }
     if ((flags & 0x30) != 0)
         return 0;
     return unit[0x79] == 0;
@@ -1693,7 +1698,10 @@ void func_00234B70(int player)
 void func_00234D70(void)
 {
     char text[256];
-    int second = g_0074B734 == 1;
+    int second = 1;
+
+    if (g_0074B734 != 1)
+        second = 0;
 
     func_001204B0(text, func_00372BC0(func_0035F0C0() == 0 ? 1 : 2));
     func_001AE9F0(1, text, 1);
@@ -1914,15 +1922,20 @@ void func_00235900(void)
     func_002300B0(0x10);
 }
 
-/* 0x00235920, 0x6C bytes. Page 17. */
+/* 0x00235920, 0x6C bytes, matching. Page 17. */
 void func_00235920(int player)
 {
-    if (g_0074B7CC == 2)
-        func_00235900();
-    else if (g_0074B7CC == 1)
-        func_002358D0();
-    else if (g_0074B7CC == 0)
+    switch (g_0074B7CC) {
+    case 0:
         func_00235880();
+        break;
+    case 1:
+        func_002358D0();
+        break;
+    case 2:
+        func_00235900();
+        break;
+    }
 }
 
 /* 0x00235990, 0x74 bytes. Page 18 set-up: asks "Exiting game. Proceed?" (the default answer
@@ -1930,7 +1943,10 @@ void func_00235920(int player)
 void func_00235990(void)
 {
     char text[256];
-    int second = g_0074B734 == 1;
+    int second = 1;
+
+    if (g_0074B734 != 1)
+        second = 0;
 
     func_001204B0(text, TEXT(0x0043C344));
     func_001AE9F0(1, text, 1);

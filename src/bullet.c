@@ -58,12 +58,12 @@ void func_001AC980(u8 *b, u8 *kind, float *pos, float *dir, u8 *unit)
     }
 }
 
-/* 0x001AD090, 0x54 bytes. Stops projectile `b`'s effect (when its kind has one). */
+/* 0x001AD090, 0x54 bytes, matching. Stops projectile `b`'s effect (when its kind has one). */
 void func_001AD090(u8 *b)
 {
     u8 *kind = PS2_LOADP(u8 *, (b + 0x70));
 
-    if (kind != 0 && (signed char)kind[0x45] != -1) {
+    if (kind != 0 && kind[0x45] != 0xFF) {
         func_0024F6B0(*(u32 *)(b + 0x98), *(u32 *)(b + 0x9C), *(u32 *)(b + 0xB8));
         *(u32 *)(b + 0x98) = 0;
         *(u32 *)(b + 0x9C) = 0;

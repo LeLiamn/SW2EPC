@@ -40,7 +40,7 @@ void func_001EC650(u8 *u)
         *(u32 *)(u + 0x80) |= 0x4000000;
 }
 
-/* 0x001ECEA0, 0x164 bytes. Unit u's strength value (`which` 1: its own kind record +8 and troop
+/* 0x001ECEA0, 0x164 bytes, matching. Unit u's strength value (`which` 1: its own kind record +8 and troop
  * value +4, 0: the second record +0xC and value +6): the record's +0xC for flags 0x1B0, else
  * half of 0x001ECC10's factor times the value (side 1 scaled by 0x003E7050). 1..1000. */
 int func_001ECEA0(u8 *u, int which)
@@ -55,7 +55,9 @@ int func_001ECEA0(u8 *u, int which)
     if ((*(u32 *)(u + 0x80) & 0x1B0) != 0) {
         n = *(short *)(r + 0xC);
     } else {
-        float h = func_001ECC10(u, 0) * 0.5f;
+        float h = func_001ECC10(u, 0);
+
+        h *= 0.5f;
 
         if (which != 0)
             n = (int)(h * (float)func_0034A450(u));
@@ -64,8 +66,7 @@ int func_001ECEA0(u8 *u, int which)
         if (u[0x79] == 1)
             n = (int)((float)n * func_003E7050());
     }
-    if (n < 2)
-        n = 1;
+    n = n > 1 ? n : 1;
     if (n > 1000)
         n = 1000;
     return n;

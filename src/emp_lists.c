@@ -39,8 +39,15 @@ extern u8 *g_0045D7E0;
 #endif
 extern u8 g_007BA600[], g_007BA870[];
 extern u8 g_007BA7D0[], g_007BA7F0[], g_007BA810[], g_007BA830[];
-extern float g_007BA7D8, g_007BA7F8, g_007BA818, g_007BA838;
-extern u8 g_007BA7DD, g_007BA7FD, g_007BA81D, g_007BA83D;
+extern float g_007BA7D8[], g_007BA7F8[], g_007BA818[], g_007BA838[];
+extern u8 g_007BA7DD[], g_007BA7FD[], g_007BA81D[], g_007BA83D[];
+
+/* Flag bytes the original tests as signed one-bit fields (LSB first). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} SBits8;
+
+#define SBIT(lv, n) (((SBits8 *)&(lv))->f##n)
 #ifdef SW2E_PC
 extern ps2ptr g_007BA840_a;
 #define g_007BA840 ((u8 *)PS2_PTR(g_007BA840_a))
@@ -245,38 +252,38 @@ u8 *func_00391CB0(void)
 void func_00391E60(void)
 {
     func_002ED190(0x20);
-    g_007BA838 = 1.0f;
-    g_007BA83D &= 0xFE;
+    g_007BA838[0] = 1.0f;
+    SBIT(g_007BA83D[0], 0) = 0;
 }
 
 /* 0x00391EB0, 0x48 bytes. */
 void func_00391EB0(void)
 {
     func_002ED190(0x21);
-    g_007BA818 = 1.0f;
-    g_007BA81D &= 0xFE;
+    g_007BA818[0] = 1.0f;
+    SBIT(g_007BA81D[0], 0) = 0;
 }
 
 /* 0x00391F00, 0x48 bytes. */
 void func_00391F00(void)
 {
     func_002ED190(0x2A);
-    g_007BA7F8 = 1.0f;
-    g_007BA7FD &= 0xFE;
+    g_007BA7F8[0] = 1.0f;
+    SBIT(g_007BA7FD[0], 0) = 0;
 }
 
 /* 0x00391F50, 0x48 bytes. */
 void func_00391F50(void)
 {
     func_002ED190(0x22);
-    g_007BA7D8 = 1.0f;
-    g_007BA7DD &= 0xFE;
+    g_007BA7D8[0] = 1.0f;
+    SBIT(g_007BA7DD[0], 0) = 0;
 }
 
-/* 0x00392340, 0x60 bytes. The list's arrows. */
+/* 0x00392340, 0x60 bytes, matching. The list's arrows. */
 void func_00392340(int on)
 {
-    if (func_00391250() != 0 && (g_007BA83D & 1) != 0 && on != 0)
+    if (func_00391250() != 0 && SBIT(g_007BA83D[0], 0) && on != 0)
         func_003BD640(0x1A, 0xAE, 0x40, 0);
 }
 
@@ -359,7 +366,7 @@ void func_00392570(int k)
                 func_002C8500(x, i * 0x18 + 0x5C, 0, 0xB8, 0x18, 0x80, 1);
         }
     }
-    if ((g_007BA83D & 1) != 0 && *(short *)(p + 0x146) < n)
+    if (SBIT(g_007BA83D[0], 0) && *(short *)(p + 0x146) < n)
         func_001A3460(200, 0x50, 0, 0x10, 0x102, 0x80, n, m, *(short *)(p + 0x14A), 1);
 }
 
@@ -401,7 +408,7 @@ void func_00392AF0(void)
         if (i == *(short *)(p + 0x14C))
             func_002C8500(x, *(short *)(p + 0x14C) * 0x18 + 0x7A, 0, 0xE8, 0x18, 0x80, 1);
     }
-    if ((g_007BA7DD & 1) != 0) {
+    if (SBIT(g_007BA7DD[0], 0)) {
         if (n > 9)
             func_001A3460(0xF8, 0x72, 0, 0x10, 0xE8, 0x80, n < 9 ? 9 : n, 9, *(short *)(p + 0x14E), 0);
         func_003BD640(0x28, 0xD0, 0x5C, 0);
@@ -431,7 +438,7 @@ void func_00392EB0(void)
     LW_WIN_SET(g_007BA7F0, func_002EE5D0());
     r = func_001AE550(LW_SPEED(g_007BA7F0), LW_WIN(g_007BA7F0), (short *)g_007BA7F0,
                       g_007BA7F0 + 0xC, 0);
-    g_007BA7FD = (g_007BA7FD & 0xFE) | (r & 1);
+    SBIT(g_007BA7FD[0], 0) = r;
     func_00392790(0);
     func_00392850();
 }
@@ -489,14 +496,14 @@ void func_00395330(void)
     func_00118850(p, 0x1CC);
     PS2_STOREP(u8 *, (p + 0x2C), func_001026D0(1, 0x84, 0, 1, 0, 0, g_00459AE0, 0x74D));
     func_003914C0();
-    g_007BA838 = 1.0f;
-    g_007BA83D &= 0xFE;
-    g_007BA818 = 1.0f;
-    g_007BA81D &= 0xFE;
-    g_007BA7F8 = 1.0f;
-    g_007BA7FD &= 0xFE;
-    g_007BA7D8 = 1.0f;
-    g_007BA7DD &= 0xFE;
+    g_007BA838[0] = 1.0f;
+    SBIT(g_007BA83D[0], 0) = 0;
+    g_007BA818[0] = 1.0f;
+    SBIT(g_007BA81D[0], 0) = 0;
+    g_007BA7F8[0] = 1.0f;
+    SBIT(g_007BA7FD[0], 0) = 0;
+    g_007BA7D8[0] = 1.0f;
+    SBIT(g_007BA7DD[0], 0) = 0;
 }
 
 /* 0x00395420, 0x38 bytes, matching. */

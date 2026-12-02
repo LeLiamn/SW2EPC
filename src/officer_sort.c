@@ -82,12 +82,16 @@ int func_003EF070(void)
     return func_003EE840();
 }
 
-/* 0x003EF0D0, 0x30 bytes. */
+/* 0x003EF0D0, 0x30 bytes, matching. */
 int func_003EF0D0(int v)
 {
-    if (v < 0x46)
-        return g_0045C870[v];
-    return 0xD8;
+    int r;
+
+    if (v >= 0x46)
+        r = 0xD8;
+    else
+        r = g_0045C870[v];
+    return r;
 }
 
 /* 0x003EF100, 0xC4 bytes, matching. Bubble-sorts `n` officers `list` (`cmp`: whether its first goes first). */

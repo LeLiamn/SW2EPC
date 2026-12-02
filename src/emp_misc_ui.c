@@ -449,14 +449,14 @@ void func_003DD660(int a, int b)
     func_00329450(a, b);
 }
 
-/* 0x003DD680, 0x5C bytes. The custom-officer slot of player `s` (4: none). */
+/* 0x003DD680, 0x5C bytes, matching. The custom-officer slot of player `s` (4: none). */
 int func_003DD680(int s)
 {
     int v = func_003294A0(s);
 
-    if (v < 0 || v > 3 || func_0019FBC0(v)[4] == 4)
-        v = 4;
-    return v;
+    if (v >= 0 && v <= 3 && func_0019FBC0(v)[4] != 4)
+        return v;
+    return 4;
 }
 
 /* 0x003DD6E0, 0x24 bytes, matching. */

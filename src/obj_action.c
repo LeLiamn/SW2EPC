@@ -238,15 +238,15 @@ void func_0027E6A0(u8 *u)
     }
 }
 
-/* 0x0027E6E0, 0x4C bytes. */
+/* 0x0027E6E0, 0x4C bytes, matching. */
 void func_0027E6E0(u8 *u, int f, int off)
 {
     if (off != 0)
-        func_0027E800(u, off);
-    else if (f == 0)
-        u[0x69] |= 0x40;
-    else
+        func_0027E800(u, f);
+    else if (f != 0)
         func_0027E800(u, 1);
+    else
+        u[0x69] |= 0x40;
 }
 
 /* Whether bit `k` of set `s` is on. */
@@ -283,15 +283,15 @@ void func_0027E800(u8 *u, int on)
         u[0x69] &= 0xBF;
 }
 
-/* 0x0027E8C0, 0xC8 bytes. Starts map object `k`'s action (argument `arg`). */
+/* 0x0027E8C0, 0xC8 bytes, matching. Starts map object `k`'s action (argument `arg`). */
 ObjAct *func_0027E8C0(int k, u8 arg)
 {
     u8 kind = g_0045D540[k * 3];
-    u32 j;
+    u8 j;
 
     if (func_0027E5F0(k) != 0)
         return 0;
-    for (j = 0; j < 0x32; j = (j + 1) & 0xFF) {
+    for (j = 0; j < 0x32; j++) {
         ObjAct *a = &g_007720C0[j];
 
         if (a->kind == 0x1F) {
@@ -306,14 +306,14 @@ ObjAct *func_0027E8C0(int k, u8 arg)
     return 0;
 }
 
-/* 0x0027E990, 0x80 bytes. Starts action `kind` for stage unit `u`. */
+/* 0x0027E990, 0x80 bytes, matching. Starts action `kind` for stage unit `u`. */
 ObjAct *func_0027E990(u8 kind, u8 *u, u8 arg)
 {
-    u32 j;
+    u8 j;
 
-    if ((char)u[0x6A] != -1)
+    if (u[0x6A] != 0xFF)
         return 0;
-    for (j = 0; j < 0x32; j = (j + 1) & 0xFF) {
+    for (j = 0; j < 0x32; j++) {
         ObjAct *a = &g_007720C0[j];
 
         if (a->kind == 0x1F) {
@@ -338,14 +338,16 @@ int func_0027EA10(int k)
     return OBJ_FN(t, can)(k);
 }
 
-/* 0x0027EA70, 0x94 bytes. Whether map object `k`'s kind applies to stage unit `u`. */
+/* 0x0027EA70, 0x94 bytes, matching. Whether map object `k`'s kind applies to stage unit `u`. */
 int func_0027EA70(u32 k, u8 *u, u32 flags)
 {
     u8 *o = g_0045D540 + (int)k * 3;
 
     if ((flags & 4) != 0 && k != (func_001FF100(*(u16 *)(u + 0x54), 10) & 0xFF))
         return 0;
-    return g_0043FE40[*o].apply != 0;
+    if (g_0043FE40[*o].apply == 0)
+        return 0;
+    return 1;
 }
 
 /* 0x0027EB10, 0x12C bytes. Applies map object `arg[0]`'s action (`arg[1]`) to stage unit `n`. */

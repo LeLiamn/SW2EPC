@@ -1091,48 +1091,11 @@ void func_001EC210(u8 *param_1)
 
 
 
-/* 0x001ED100, 0x54 bytes. */
-
+/* 0x001ED100, 0x54 bytes, matching. */
 int func_001ED100(int param_1, int param_2, int param_3)
-
 {
-
-    u32 uVar1;
-
-
-
-  
-
-  if (param_3 == 0) {
-
-    if (param_2 == 0) {
-
-      uVar1 = 0;
-
-    }
-
-    else {
-
-      uVar1 = func_001ED010((unsigned char *)PS2_PTR(param_1), (int *)PS2_PTR(param_2));
-
-    }
-
-  }
-
-  else if (param_2 == 0) {
-
-    uVar1 = func_001EE210(param_1);
-
-  }
-
-  else {
-
-    uVar1 = *(u32 *)PS2_PTR(param_2);
-
-  }
-
-  return uVar1;
-
+    return param_3 != 0 ? (param_2 == 0 ? func_001EE210(param_1) : *(u32 *)PS2_PTR(param_2))
+                        : (param_2 == 0 ? 0 : func_001ED010((unsigned char *)PS2_PTR(param_1), (int *)PS2_PTR(param_2)));
 }
 
 
@@ -2791,56 +2754,29 @@ void func_00288AA0(void)
 
 
 
-/* 0x0028FB40, 0x84 bytes. */
-
+/* 0x0028FB40, 0x84 bytes, matching. Frees the file at +0x20, then the eight at +0x1C down to +0x00 (when set). */
 void func_0028FB40(u8 *param_1)
-
 {
+    int j;
+    int i;
+    u8 *q;
+    int *e;
 
-    int iVar2;
-
-    int iVar3;
-
-    int * piVar1;
-
-
-
-  
-
-  func_00102EC0((unsigned char *)PS2_PTR(*(u32 *)(param_1 + 0x20)));
-
-  param_1 = param_1 + 0x10;
-
-  iVar3 = 1;
-
-  do {
-
-    iVar2 = 3;
-
-    piVar1 = (int *)(param_1 + 0xc);
-
+    func_00102EC0((unsigned char *)PS2_PTR(*(u32 *)(param_1 + 0x20)));
+    q = param_1 + 0x10;
+    j = 1;
     do {
-
-      if (*piVar1 != 0) {
-
-        func_00102EC0((unsigned char *)PS2_PTR(*piVar1));
-
-      }
-
-      iVar2 = iVar2 + -1;
-
-      piVar1 = piVar1 + -1;
-
-    } while (-1 < iVar2);
-
-    iVar3 = iVar3 + -1;
-
-    param_1 = param_1 + -0x10;
-
-  } while (-1 < iVar3);
-
-  return;
-
+        i = 3;
+        e = (int *)(q + 0xC);
+        do {
+            if (*e != 0)
+                func_00102EC0((unsigned char *)PS2_PTR(*e));
+            i--;
+            e--;
+        } while (i >= 0);
+        j--;
+        q -= 0x10;
+    } while (j >= 0);
 }
 
 
@@ -3610,16 +3546,13 @@ void func_002DC5C0(u8 *param_1)
 {
 
   u32 a = *(u32 *)(param_1 + 0x10);
-
   u32 *n = (u32 *)PS2_PTR(a);
 
+  func_00245E60(*(int *)(param_1 + 0x14), n[2], ((u8 *)n)[0xD]);
 
+  n[0] = *(u32 *)g_0045D610;
 
-  func_00245E60(*(u32 *)(param_1 + 0x14), n[2], ((u8 *)n)[0xD]);
-
-  n[0] = *(u32 *)PS2_PTR(0x0045D610);
-
-  *(u32 *)PS2_PTR(0x0045D610) = a;
+  *(u32 *)g_0045D610 = a;
 
 }
 
@@ -3627,7 +3560,7 @@ void func_002DC5C0(u8 *param_1)
 
 
 
-/* 0x002DF700, 0x44 bytes. */
+/* 0x002DF700, 0x44 bytes, matching. */
 
 int func_002DF700(int param_1, int param_2)
 
@@ -3643,9 +3576,9 @@ int func_002DF700(int param_1, int param_2)
 
 
 
-    n[1] = 0;
-
     g_0045D600 = n[0];
+
+    n[1] = 0;
 
     func_00118AC0(n + 2, (unsigned char *)PS2_PTR(param_2), 8);
 
@@ -5139,7 +5072,7 @@ void func_003EDD00(void)
 
 
 
-/* 0x003F0CE0, 0x1D4 bytes. */
+/* 0x003F0CE0, 0x1D4 bytes, matching. */
 
 void func_003F0CE0(int param_1, int param_2, u8 *param_3, int param_4, int param_5, int param_6, int param_7)
 
@@ -5169,7 +5102,7 @@ void func_003F0CE0(int param_1, int param_2, u8 *param_3, int param_4, int param
 
   iVar1 = (int)param_5;
 
-  if (*(int *)(param_7 * 4 + param_3 + 0x120) != 0) {
+  if (((int *)(param_3 + 0x120))[param_7] != 0) {
 
     func_002CE160(param_1,iVar2 + 8,iVar1 + 1,0x18,0x18,0x80,param_6);
 

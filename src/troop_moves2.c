@@ -84,23 +84,23 @@ static void tm_cell(u8 *c, float x, float y)
     c[1] = (u8)((int)y / 5000);
 }
 
-/* 0x0022CDA0, 0x8C bytes. Starts route `r` from `start` toward `goal`: plans it (0x22CD40) and takes
+/* 0x0022CDA0, 0x8C bytes, matching. Starts route `r` from `start` toward `goal`: plans it (0x22CD40) and takes
  * its first step (0x22CD70); on success sets the step speed? +0x24 (+0x20, else 1000) and the current
  * point +0x28 to `goal`. Returns 1, or 0 with the route cleared (+0x28 = 0). */
 int func_0022CDA0(u8 *r, unsigned long long *goal, int start)
 {
     u8 step[8];
 
-    if (func_0022CD40(PS2_ADDR(r), PS2_ADDR(goal), start) == 0 || func_0022CD70(r, step) == 0) {
-        *(u32 *)(r + 0x28) = 0;
-        return 0;
+    if (func_0022CD40(PS2_ADDR(r), PS2_ADDR(goal), start) != 0 && func_0022CD70(r, step) != 0) {
+        if (*(float *)(r + 0x20) == 0.0f)
+            *(float *)(r + 0x24) = 1000.0f;
+        else
+            *(float *)(r + 0x24) = *(float *)(r + 0x20);
+        *(unsigned long long *)(r + 0x28) = *goal;
+        return 1;
     }
-    if (*(float *)(r + 0x20) == 0.0f)
-        *(float *)(r + 0x24) = 1000.0f;
-    else
-        *(float *)(r + 0x24) = *(float *)(r + 0x20);
-    *(unsigned long long *)(r + 0x28) = *goal;
-    return 1;
+    *(u32 *)(r + 0x28) = 0;
+    return 0;
 }
 
 /* 0x0022CE30, 0x4AC bytes. Advances route `r` one step and writes the point to head for in `out`.

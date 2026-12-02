@@ -25,7 +25,7 @@ typedef unsigned long long u64;
 
 #define g_70000154 (*(int *)PS2_PTR(0x70000154))    /* (scratchpad) the vertical scale */
 
-extern u64 g_0068F0F0, g_0068F0F8;     /* the TEX0 values of the texture sets */
+extern u64 g_0068F0F0[], g_0068F0F8[];     /* the TEX0 values of the texture sets */
 
 /* A texture coordinate pair (texel centres). */
 #define GS_UV(u, v) ((u64)(long long)((u) << 4 | 8) | (u64)(long long)((v) << 4 | 8) << 16)
@@ -57,8 +57,8 @@ static inline void put_sprite(u8 *p, u64 tex, u64 rgba, int u0, int v0, int u1, 
     q[3] = tex;
     q[4] = rgba;
     q[5] = GS_UV(u0, v0);
-    q[6] = gs_xyz(x0, sy0, z);
     q[7] = GS_UV(u1, v1);
+    q[6] = gs_xyz(x0, sy0, z);
     q[8] = gs_xyz(x1, sy1, z);
 }
 
@@ -108,10 +108,10 @@ void func_001A2B40(u8 *p, int x, int y, int z, int unused, int h, int alpha, int
     int track = h - 0x24;
     int size = track * shown / total;
     int at = y + 0x10 + track * first / total;
-    u64 t1 = func_00106C90(g_0068F0F0, 0x3F25);
-    u64 t2 = func_00106C90(g_0068F0F0, 0x3F26);
-    u64 t3 = func_00106C90(g_0068F0F0, 0x3F27);
-    u64 t4 = func_00106C90(g_0068F0F0, 0x3F28);
+    u64 t1 = func_00106C90(g_0068F0F0[0], 0x3F25);
+    u64 t2 = func_00106C90(g_0068F0F0[0], 0x3F26);
+    u64 t3 = func_00106C90(g_0068F0F0[0], 0x3F27);
+    u64 t4 = func_00106C90(g_0068F0F0[0], 0x3F28);
     u64 c = GS_RGBA(alpha);
     int end = track + y + 0x12;
 
@@ -132,18 +132,18 @@ void func_001A2B40(u8 *p, int x, int y, int z, int unused, int h, int alpha, int
                scale_y(size + 4 + at), z);
 }
 
-/* 0x001A3460, 0x194 bytes. Draws that scroll bar on layer `layer` (as in the original, its
+/* 0x001A3460, 0x194 bytes, matching. Draws that scroll bar on layer `layer` (as in the original, its
  * last three packets are taken with the track's texture). */
 void func_001A3460(int x, int y, int z, int unused, int h, int alpha, int total, int shown,
                    int first, int layer)
 {
-    u64 t1 = func_00106C90(g_0068F0F0, 0x3F25);
-    u64 t2 = func_00106C90(g_0068F0F0, 0x3F26);
-    u64 t3 = func_00106C90(g_0068F0F0, 0x3F27);
+    u64 t1 = func_00106C90(g_0068F0F0[0], 0x3F25);
+    u64 t2 = func_00106C90(g_0068F0F0[0], 0x3F26);
+    u64 t3 = func_00106C90(g_0068F0F0[0], 0x3F27);
     u8 *p[8];
     int k;
 
-    func_00106C90(g_0068F0F0, 0x3F28);
+    func_00106C90(g_0068F0F0[0], 0x3F28);
     p[0] = func_00105860(t1, 0);
     p[1] = func_00105860(t2, 0);
     for (k = 2; k < 5; k++)
@@ -196,13 +196,13 @@ static inline void put_frame(u8 *p, u64 tex, int alpha, int u, int v, int x, int
  * (0xA8, 0x48). */
 void func_001A3600(u8 *p, int x, int y, int z, int w, int h, int alpha)
 {
-    put_frame(p, func_00106C90(g_0068F0F8, 0x3F5D), alpha, 0xA8, 0x48, x, y, z, w, h);
+    put_frame(p, func_00106C90(g_0068F0F8[0], 0x3F5D), alpha, 0xA8, 0x48, x, y, z, w, h);
 }
 
-/* 0x001A3C20, 0xF8 bytes. Draws it on layer `layer` (packets taken with texture 0x3EF4). */
+/* 0x001A3C20, 0xF8 bytes, matching. Draws it on layer `layer` (packets taken with texture 0x3EF4). */
 void func_001A3C20(int x, int y, int z, int w, int h, int alpha, int layer)
 {
-    u64 t = func_00106C90(g_0068F0F0, 0x3EF4);
+    u64 t = func_00106C90(g_0068F0F0[0], 0x3EF4);
     u8 *p[9];
     int k;
 
@@ -216,13 +216,13 @@ void func_001A3C20(int x, int y, int z, int w, int h, int alpha, int layer)
 /* 0x001A3D20, 0x614 bytes. A window with the frame of texture 0x3EF4 at (0x58, 0x74). */
 void func_001A3D20(u8 *p, int x, int y, int z, int w, int h, int alpha)
 {
-    put_frame(p, func_00106C90(g_0068F0F0, 0x3EF4), alpha, 0x58, 0x74, x, y, z, w, h);
+    put_frame(p, func_00106C90(g_0068F0F0[0], 0x3EF4), alpha, 0x58, 0x74, x, y, z, w, h);
 }
 
-/* 0x001A4340, 0xF8 bytes. Draws it on layer `layer`. */
+/* 0x001A4340, 0xF8 bytes, matching. Draws it on layer `layer`. */
 void func_001A4340(int x, int y, int z, int w, int h, int alpha, int layer)
 {
-    u64 t = func_00106C90(g_0068F0F0, 0x3EF4);
+    u64 t = func_00106C90(g_0068F0F0[0], 0x3EF4);
     u8 *p[9];
     int k;
 
@@ -285,7 +285,7 @@ void func_001A4440(u8 *p, int x, int y, int z, int w, int h, int style)
  * unless `flip`. */
 void func_001A4780(u8 *p, int x, int y, int z, int w, int h, int alpha, int flip)
 {
-    u64 t = func_00106C90(g_0068F0F0, 0x3F3E), c = GS_RGBA(alpha);
+    u64 t = func_00106C90(g_0068F0F0[0], 0x3F3E), c = GS_RGBA(alpha);
     int sy = scale_y(y), sy1 = scale_y(h) + sy;
     int a, b;
 
@@ -309,7 +309,7 @@ void func_001A4780(u8 *p, int x, int y, int z, int w, int h, int alpha, int flip
 void func_001A4C40(u8 *p, int x, int y, int z, int w, int h, int alpha, int flip, int alt)
 {
     int sy = scale_y(y), sy1 = scale_y(h) + sy;
-    u64 t = alt == 0 ? func_00106C90(g_0068F0F0, 0x3EF3) : func_00106C90(g_0068F0F0, 0x3F3F);
+    u64 t = alt == 0 ? func_00106C90(g_0068F0F0[0], 0x3EF3) : func_00106C90(g_0068F0F0[0], 0x3F3F);
     u64 c = GS_RGBA(alpha);
 
     if (flip == 0) {
@@ -346,185 +346,191 @@ void func_001A5060(u8 *p, int x, int y, int z, int w, int h, int alpha)
 static inline void fixed_sprite(u8 *p, int tex, int u0, int v0, int u1, int v1, int x, int y,
                                 int z, int alpha, int w, int h)
 {
-    put_sprite(p, func_00106C90(g_0068F0F0, tex), GS_RGBA(alpha), u0, v0, u1, v1, x, scale_y(y),
-               w + x, scale_y(h) + scale_y(y), z);
+    u64 *q = (u64 *)p;
+
+    q[3] = func_00106C90(g_0068F0F0[0], tex);
+    q[4] = GS_RGBA(alpha);
+    q[5] = GS_UV(u0, v0);
+    q[7] = GS_UV(u1, v1);
+    q[6] = gs_xyz(x, scale_y(y), z);
+    q[8] = gs_xyz(w + x, scale_y(h) + scale_y(y), z);
 }
 
-/* 0x001A53D0, 0x1F8 bytes. Sprite 0x3F03 (0xC8, 0x60)-(0xDC, 0x74) into packet `p`. */
+/* 0x001A53D0, 0x1F8 bytes, matching. Sprite 0x3F03 (0xC8, 0x60)-(0xDC, 0x74) into packet `p`. */
 void func_001A53D0(u8 *p, int x, int y, int z, int alpha, int w, int h)
 {
     fixed_sprite(p, 0x3F03, 0xC8, 0x60, 0xDC, 0x74, x, y, z, alpha, w, h);
 }
 
-/* 0x001A55D0, 0xBC bytes. Draws it on layer `layer`. */
+/* 0x001A55D0, 0xBC bytes, matching. Draws it on layer `layer`. */
 void func_001A55D0(int x, int y, int z, int alpha, int layer, int w, int h)
 {
-    u8 *p = func_00105860(func_00106C90(g_0068F0F0, 0x3F03), 0);
+    u8 *p = func_00105860(func_00106C90(g_0068F0F0[0], 0x3F03), 0);
 
     func_001A53D0(p, x, y, z, alpha, w, h);
     func_00105900(p, layer);
 }
 
-/* 0x001A5690, 0x1F8 bytes. Sprite 0x3F04 (0xDC, 0x60)-(0xF0, 0x74) into packet `p`. */
+/* 0x001A5690, 0x1F8 bytes, matching. Sprite 0x3F04 (0xDC, 0x60)-(0xF0, 0x74) into packet `p`. */
 void func_001A5690(u8 *p, int x, int y, int z, int alpha, int w, int h)
 {
     fixed_sprite(p, 0x3F04, 0xDC, 0x60, 0xF0, 0x74, x, y, z, alpha, w, h);
 }
 
-/* 0x001A5890, 0xBC bytes. Draws it on layer `layer`. */
+/* 0x001A5890, 0xBC bytes, matching. Draws it on layer `layer`. */
 void func_001A5890(int x, int y, int z, int alpha, int layer, int w, int h)
 {
-    u8 *p = func_00105860(func_00106C90(g_0068F0F0, 0x3F04), 0);
+    u8 *p = func_00105860(func_00106C90(g_0068F0F0[0], 0x3F04), 0);
 
     func_001A5690(p, x, y, z, alpha, w, h);
     func_00105900(p, layer);
 }
 
-/* 0x001A5950, 0x1F8 bytes. Sprite 0x3F05 (0xF0, 0x60)-(0x104, 0x74) into packet `p`. */
+/* 0x001A5950, 0x1F8 bytes, matching. Sprite 0x3F05 (0xF0, 0x60)-(0x104, 0x74) into packet `p`. */
 void func_001A5950(u8 *p, int x, int y, int z, int alpha, int w, int h)
 {
     fixed_sprite(p, 0x3F05, 0xF0, 0x60, 0x104, 0x74, x, y, z, alpha, w, h);
 }
 
-/* 0x001A5B50, 0xBC bytes. Draws it on layer `layer`. */
+/* 0x001A5B50, 0xBC bytes, matching. Draws it on layer `layer`. */
 void func_001A5B50(int x, int y, int z, int alpha, int layer, int w, int h)
 {
-    u8 *p = func_00105860(func_00106C90(g_0068F0F0, 0x3F05), 0);
+    u8 *p = func_00105860(func_00106C90(g_0068F0F0[0], 0x3F05), 0);
 
     func_001A5950(p, x, y, z, alpha, w, h);
     func_00105900(p, layer);
 }
 
-/* 0x001A5C10, 0x1F8 bytes. Sprite 0x3F06 (0x104, 0x60)-(0x118, 0x74) into packet `p`. */
+/* 0x001A5C10, 0x1F8 bytes, matching. Sprite 0x3F06 (0x104, 0x60)-(0x118, 0x74) into packet `p`. */
 void func_001A5C10(u8 *p, int x, int y, int z, int alpha, int w, int h)
 {
     fixed_sprite(p, 0x3F06, 0x104, 0x60, 0x118, 0x74, x, y, z, alpha, w, h);
 }
 
-/* 0x001A5E10, 0xBC bytes. Draws it on layer `layer`. */
+/* 0x001A5E10, 0xBC bytes, matching. Draws it on layer `layer`. */
 void func_001A5E10(int x, int y, int z, int alpha, int layer, int w, int h)
 {
-    u8 *p = func_00105860(func_00106C90(g_0068F0F0, 0x3F06), 0);
+    u8 *p = func_00105860(func_00106C90(g_0068F0F0[0], 0x3F06), 0);
 
     func_001A5C10(p, x, y, z, alpha, w, h);
     func_00105900(p, layer);
 }
 
-/* 0x001A5ED0, 0x1F8 bytes. Sprite 0x3F07 (0x118, 0x60)-(0x12C, 0x74) into packet `p`. */
+/* 0x001A5ED0, 0x1F8 bytes, matching. Sprite 0x3F07 (0x118, 0x60)-(0x12C, 0x74) into packet `p`. */
 void func_001A5ED0(u8 *p, int x, int y, int z, int alpha, int w, int h)
 {
     fixed_sprite(p, 0x3F07, 0x118, 0x60, 0x12C, 0x74, x, y, z, alpha, w, h);
 }
 
-/* 0x001A60D0, 0xBC bytes. Draws it on layer `layer`. */
+/* 0x001A60D0, 0xBC bytes, matching. Draws it on layer `layer`. */
 void func_001A60D0(int x, int y, int z, int alpha, int layer, int w, int h)
 {
-    u8 *p = func_00105860(func_00106C90(g_0068F0F0, 0x3F07), 0);
+    u8 *p = func_00105860(func_00106C90(g_0068F0F0[0], 0x3F07), 0);
 
     func_001A5ED0(p, x, y, z, alpha, w, h);
     func_00105900(p, layer);
 }
 
-/* 0x001A6190, 0x1F8 bytes. Sprite 0x3F07 (0x12C, 0x60)-(0x140, 0x74) into packet `p`. */
+/* 0x001A6190, 0x1F8 bytes, matching. Sprite 0x3F07 (0x12C, 0x60)-(0x140, 0x74) into packet `p`. */
 void func_001A6190(u8 *p, int x, int y, int z, int alpha, int w, int h)
 {
     fixed_sprite(p, 0x3F07, 0x12C, 0x60, 0x140, 0x74, x, y, z, alpha, w, h);
 }
 
-/* 0x001A6390, 0xBC bytes. Draws it on layer `layer`. */
+/* 0x001A6390, 0xBC bytes, matching. Draws it on layer `layer`. */
 void func_001A6390(int x, int y, int z, int alpha, int layer, int w, int h)
 {
-    u8 *p = func_00105860(func_00106C90(g_0068F0F0, 0x3F07), 0);
+    u8 *p = func_00105860(func_00106C90(g_0068F0F0[0], 0x3F07), 0);
 
     func_001A6190(p, x, y, z, alpha, w, h);
     func_00105900(p, layer);
 }
 
-/* 0x001A6450, 0x1F8 bytes. Sprite 0x3F07 (0x140, 0x60)-(0x154, 0x74) into packet `p`. */
+/* 0x001A6450, 0x1F8 bytes, matching. Sprite 0x3F07 (0x140, 0x60)-(0x154, 0x74) into packet `p`. */
 void func_001A6450(u8 *p, int x, int y, int z, int alpha, int w, int h)
 {
     fixed_sprite(p, 0x3F07, 0x140, 0x60, 0x154, 0x74, x, y, z, alpha, w, h);
 }
 
-/* 0x001A6650, 0xBC bytes. Draws it on layer `layer`. */
+/* 0x001A6650, 0xBC bytes, matching. Draws it on layer `layer`. */
 void func_001A6650(int x, int y, int z, int alpha, int layer, int w, int h)
 {
-    u8 *p = func_00105860(func_00106C90(g_0068F0F0, 0x3F07), 0);
+    u8 *p = func_00105860(func_00106C90(g_0068F0F0[0], 0x3F07), 0);
 
     func_001A6450(p, x, y, z, alpha, w, h);
     func_00105900(p, layer);
 }
 
-/* 0x001A6710, 0x1F8 bytes. Sprite 0x3F08 (0x154, 0x60)-(0x168, 0x74) into packet `p`. */
+/* 0x001A6710, 0x1F8 bytes, matching. Sprite 0x3F08 (0x154, 0x60)-(0x168, 0x74) into packet `p`. */
 void func_001A6710(u8 *p, int x, int y, int z, int alpha, int w, int h)
 {
     fixed_sprite(p, 0x3F08, 0x154, 0x60, 0x168, 0x74, x, y, z, alpha, w, h);
 }
 
-/* 0x001A6910, 0xBC bytes. Draws it on layer `layer`. */
+/* 0x001A6910, 0xBC bytes, matching. Draws it on layer `layer`. */
 void func_001A6910(int x, int y, int z, int alpha, int layer, int w, int h)
 {
-    u8 *p = func_00105860(func_00106C90(g_0068F0F0, 0x3F08), 0);
+    u8 *p = func_00105860(func_00106C90(g_0068F0F0[0], 0x3F08), 0);
 
     func_001A6710(p, x, y, z, alpha, w, h);
     func_00105900(p, layer);
 }
 
-/* 0x001A69D0, 0x1F8 bytes. Sprite 0x3F09 (0x168, 0x60)-(0x17C, 0x74) into packet `p`. */
+/* 0x001A69D0, 0x1F8 bytes, matching. Sprite 0x3F09 (0x168, 0x60)-(0x17C, 0x74) into packet `p`. */
 void func_001A69D0(u8 *p, int x, int y, int z, int alpha, int w, int h)
 {
     fixed_sprite(p, 0x3F09, 0x168, 0x60, 0x17C, 0x74, x, y, z, alpha, w, h);
 }
 
-/* 0x001A6BD0, 0xBC bytes. Draws it on layer `layer`. */
+/* 0x001A6BD0, 0xBC bytes, matching. Draws it on layer `layer`. */
 void func_001A6BD0(int x, int y, int z, int alpha, int layer, int w, int h)
 {
-    u8 *p = func_00105860(func_00106C90(g_0068F0F0, 0x3F09), 0);
+    u8 *p = func_00105860(func_00106C90(g_0068F0F0[0], 0x3F09), 0);
 
     func_001A69D0(p, x, y, z, alpha, w, h);
     func_00105900(p, layer);
 }
 
-/* 0x001A6C90, 0x1F8 bytes. Sprite 0x3EF9 (0x0, 0xA4)-(0x14, 0xB8) into packet `p`. */
+/* 0x001A6C90, 0x1F8 bytes, matching. Sprite 0x3EF9 (0x0, 0xA4)-(0x14, 0xB8) into packet `p`. */
 void func_001A6C90(u8 *p, int x, int y, int z, int alpha, int w, int h)
 {
     fixed_sprite(p, 0x3EF9, 0x0, 0xA4, 0x14, 0xB8, x, y, z, alpha, w, h);
 }
 
-/* 0x001A6E90, 0xBC bytes. Draws it on layer `layer`. */
+/* 0x001A6E90, 0xBC bytes, matching. Draws it on layer `layer`. */
 void func_001A6E90(int x, int y, int z, int alpha, int layer, int w, int h)
 {
-    u8 *p = func_00105860(func_00106C90(g_0068F0F0, 0x3EF9), 0);
+    u8 *p = func_00105860(func_00106C90(g_0068F0F0[0], 0x3EF9), 0);
 
     func_001A6C90(p, x, y, z, alpha, w, h);
     func_00105900(p, layer);
 }
 
-/* 0x001A6F50, 0x1F8 bytes. Sprite 0x3EFA (0x14, 0xA4)-(0x28, 0xB8) into packet `p`. */
+/* 0x001A6F50, 0x1F8 bytes, matching. Sprite 0x3EFA (0x14, 0xA4)-(0x28, 0xB8) into packet `p`. */
 void func_001A6F50(u8 *p, int x, int y, int z, int alpha, int w, int h)
 {
     fixed_sprite(p, 0x3EFA, 0x14, 0xA4, 0x28, 0xB8, x, y, z, alpha, w, h);
 }
 
-/* 0x001A7150, 0xBC bytes. Draws it on layer `layer`. */
+/* 0x001A7150, 0xBC bytes, matching. Draws it on layer `layer`. */
 void func_001A7150(int x, int y, int z, int alpha, int layer, int w, int h)
 {
-    u8 *p = func_00105860(func_00106C90(g_0068F0F0, 0x3EFA), 0);
+    u8 *p = func_00105860(func_00106C90(g_0068F0F0[0], 0x3EFA), 0);
 
     func_001A6F50(p, x, y, z, alpha, w, h);
     func_00105900(p, layer);
 }
 
-/* 0x001A7210, 0x1F8 bytes. Sprite 0x3EFB (0x28, 0xA4)-(0x50, 0xB8) into packet `p`. */
+/* 0x001A7210, 0x1F8 bytes, matching. Sprite 0x3EFB (0x28, 0xA4)-(0x50, 0xB8) into packet `p`. */
 void func_001A7210(u8 *p, int x, int y, int z, int alpha, int w, int h)
 {
     fixed_sprite(p, 0x3EFB, 0x28, 0xA4, 0x50, 0xB8, x, y, z, alpha, w, h);
 }
 
-/* 0x001A7410, 0xBC bytes. Draws it on layer `layer`. */
+/* 0x001A7410, 0xBC bytes, matching. Draws it on layer `layer`. */
 void func_001A7410(int x, int y, int z, int alpha, int layer, int w, int h)
 {
-    u8 *p = func_00105860(func_00106C90(g_0068F0F0, 0x3EFB), 0);
+    u8 *p = func_00105860(func_00106C90(g_0068F0F0[0], 0x3EFB), 0);
 
     func_001A7210(p, x, y, z, alpha, w, h);
     func_00105900(p, layer);
@@ -535,20 +541,24 @@ void func_001A7410(int x, int y, int z, int alpha, int layer, int w, int h)
 static inline void draw_sprite(int tex, int u0, int v0, int u1, int v1, int x, int y, int z,
                                int alpha, int layer, int w, int h)
 {
-    u8 *p = func_00105860(func_00106C90(g_0068F0F0, tex), 0);
+    u8 *p = func_00105860(func_00106C90(g_0068F0F0[0], tex), 0);
+    u64 *q = (u64 *)p;
 
-    put_sprite(p, *(u64 *)(p + 0x18), GS_RGBA(alpha), u0, v0, u1, v1, x, scale_y(y), w + x,
-               scale_y(h) + scale_y(y), z);
+    q[4] = GS_RGBA(alpha);
+    q[5] = GS_UV(u0, v0);
+    q[7] = GS_UV(u1, v1);
+    q[6] = gs_xyz(x, scale_y(y), z);
+    q[8] = gs_xyz(w + x, scale_y(h) + scale_y(y), z);
     func_00105900(p, layer);
 }
 
-/* 0x001A74D0, 0x20C bytes. Draws sprite 0x3EFC (0x50, 0xA4)-(0x78, 0xB8). */
+/* 0x001A74D0, 0x20C bytes, matching. Draws sprite 0x3EFC (0x50, 0xA4)-(0x78, 0xB8). */
 void func_001A74D0(int x, int y, int z, int alpha, int layer, int w, int h)
 {
     draw_sprite(0x3EFC, 0x50, 0xA4, 0x78, 0xB8, x, y, z, alpha, layer, w, h);
 }
 
-/* 0x001A76E0, 0x20C bytes. Draws sprite 0x3F43 (0x17C, 0x60)-(0x1A4, 0x74). */
+/* 0x001A76E0, 0x20C bytes, matching. Draws sprite 0x3F43 (0x17C, 0x60)-(0x1A4, 0x74). */
 void func_001A76E0(int x, int y, int z, int alpha, int layer, int w, int h)
 {
     draw_sprite(0x3F43, 0x17C, 0x60, 0x1A4, 0x74, x, y, z, alpha, layer, w, h);
@@ -570,12 +580,12 @@ void func_001A78F0(u8 *p, int x, int y, int z, int alpha, int w, int h)
     int sy = scale_y(y), sy1 = scale_y(h) + sy;
 
     w = (w <= 0xF0 ? 0xF0 : w) <= 0x200 ? (w <= 0xF0 ? 0xF0 : w) : 0x200;
-    *(u64 *)(p + 0x18) = func_00106C90(g_0068F0F0, 0x3EFD);
+    *(u64 *)(p + 0x18) = func_00106C90(g_0068F0F0[0], 0x3EFD);
     put_tvertex(p, 0, c, 0x78, 0xA4, gs_xyz(x + 0xD8, sy, z));
     put_tvertex(p, 1, c, 0x7C, 0xA4, gs_xyz(x + w, sy, z));
     put_tvertex(p, 2, c, 0x78, 0xB8, gs_xyz(x + 0xD8, sy1, z));
     put_tvertex(p, 3, c, 0x7C, 0xB8, gs_xyz(x + w, sy1, z));
-    *(u64 *)(p + 0x98) = func_00106C90(g_0068F0F0, 0x3EFD);
+    *(u64 *)(p + 0x98) = func_00106C90(g_0068F0F0[0], 0x3EFD);
     put_tvertex(p + 0x80, 0, 0x3F80000000808080ULL, 0x78, 0xA4, gs_xyz(x, sy, z));
     put_tvertex(p + 0x80, 1, c, 0x7C, 0xA4, gs_xyz(x + 0xD8, sy, z));
     put_tvertex(p + 0x80, 2, 0x3F80000000808080ULL, 0x78, 0xB8, gs_xyz(x, sy1, z));
@@ -585,8 +595,8 @@ void func_001A78F0(u8 *p, int x, int y, int z, int alpha, int w, int h)
 /* 0x001A7CD0, 0xF0 bytes. Draws that band on layer `layer`. */
 void func_001A7CD0(int x, int y, int z, int alpha, int layer, int w, int h)
 {
-    u8 *a = func_00105B40(func_00106C90(g_0068F0F0, 0x3EFD), 0);
-    u8 *b = func_00105B40(func_00106C90(g_0068F0F0, 0x3EFD), 0);
+    u8 *a = func_00105B40(func_00106C90(g_0068F0F0[0], 0x3EFD), 0);
+    u8 *b = func_00105B40(func_00106C90(g_0068F0F0[0], 0x3EFD), 0);
 
     func_001A78F0(a, x, y, z, alpha, w, h);
     func_00105BE0(a, layer);
@@ -617,11 +627,11 @@ static inline void put_gauge_frame(u8 *p, float size, int x, int sy, int z, cons
     u64 a = GS_RGBA(((const u8 *)c)[3]);
     int sy1 = (int)(size * 16.0f * 1.1666666f) + sy;
 
-    put_sprite(p, func_00106C90(g_0068F0F0, 0x3F23), a, 0xA8, 0xB0, 0xB0, 0xC0, x - 7, sy, x + 1,
+    put_sprite(p, func_00106C90(g_0068F0F0[0], 0x3F23), a, 0xA8, 0xB0, 0xB0, 0xC0, x - 7, sy, x + 1,
                sy1, z);
-    put_sprite(p + 0x50, func_00106C90(g_0068F0F0, 0x3F23), a, 0xB0, 0xB0, 0xB7, 0xC0, x + 1, sy,
+    put_sprite(p + 0x50, func_00106C90(g_0068F0F0[0], 0x3F23), a, 0xB0, 0xB0, 0xB7, 0xC0, x + 1, sy,
                w + x + 1, sy1, z);
-    put_sprite(p + 0xA0, func_00106C90(g_0068F0F0, 0x3F23), a, 0xB8, 0xB0, 0xC0, 0xC0, w + x + 1,
+    put_sprite(p + 0xA0, func_00106C90(g_0068F0F0[0], 0x3F23), a, 0xB8, 0xB0, 0xC0, 0xC0, w + x + 1,
                sy, x + 9 + w, sy1, z);
 }
 
@@ -633,9 +643,9 @@ void func_001A7ED0(float a, float b, float size, u8 *p, int x, int y, int z, con
     int sy = scale_y(y), sy1 = (int)(size * 8.0f * 1.1666666f) + sy;
 
     put_gauge_frame(p, size, x, sy, z, ca, w);
-    put_sprite(p + 0xF0, func_00106C90(g_0068F0F0, 0x3EF7), (u64)*cb | 0x3F80000000000000ULL,
+    put_sprite(p + 0xF0, func_00106C90(g_0068F0F0[0], 0x3EF7), (u64)*cb | 0x3F80000000000000ULL,
                0x78, 0x94, 0x7F, 0x9C, x, sy, (int)((float)w * b) + x, sy1, z);
-    put_sprite(p + 0x140, func_00106C90(g_0068F0F0, 0x3EF7), (u64)*ca | 0x3F80000000000000ULL,
+    put_sprite(p + 0x140, func_00106C90(g_0068F0F0[0], 0x3EF7), (u64)*ca | 0x3F80000000000000ULL,
                0x78, 0x94, 0x7F, 0x9C, x, sy, (int)((float)w * a) + x, sy1, z);
 }
 
@@ -647,7 +657,7 @@ void func_001A84A0(float a, float b, float size, int x, int y, int z, const u32 
     int k;
 
     for (k = 0; k < 5; k++)
-        p[k] = func_00105860(func_00106C90(g_0068F0F0, 0x3EFC), 0);
+        p[k] = func_00105860(func_00106C90(g_0068F0F0[0], 0x3EFC), 0);
     func_001A7ED0(a, b, size, p[0], x, y, z, ca, cb, w);
     for (k = 0; k < 5; k++)
         func_00105900(p[k], layer);
@@ -670,12 +680,12 @@ void func_001A8600(float a, float b, float c, float size, u8 *p, int x, int y, i
     int e = (int)((float)w * a) + x;
 
     put_gauge_frame(p, size, x, sy, z, ca, w);
-    put_sprite(p + 0xF0, func_00106C90(g_0068F0F0, 0x3EF7), (u64)*ca | 0x3F80000000000000ULL,
+    put_sprite(p + 0xF0, func_00106C90(g_0068F0F0[0], 0x3EF7), (u64)*ca | 0x3F80000000000000ULL,
                0x78, 0x94, 0x7F, 0x9C, x, sy, e, sy1, z);
-    put_sprite(p + 0x140, func_00106C90(g_0068F0F0, 0x3EF7),
+    put_sprite(p + 0x140, func_00106C90(g_0068F0F0[0], 0x3EF7),
                (u64)(cb[0] | cb[1] << 8 | cb[2] << 16 | (u32)ab << 24) | 0x3F80000000000000ULL,
                0x78, 0x94, 0x7F, 0x9C, e, sy, (int)((float)w * b) + e, sy1, z);
-    put_sprite(p + 0x190, func_00106C90(g_0068F0F0, 0x3EF7),
+    put_sprite(p + 0x190, func_00106C90(g_0068F0F0[0], 0x3EF7),
                (u64)(cc[0] | cc[1] << 8 | cc[2] << 16 | (u32)ac << 24) | 0x3F80000000000000ULL,
                0x78, 0x94, 0x7F, 0x9C, x, sy, (int)((float)w * c) + x, sy1, z);
 }
@@ -689,7 +699,7 @@ void func_001A8CF0(float a, float b, float c, float size, int x, int y, int z, c
     int k;
 
     for (k = 0; k < 6; k++)
-        p[k] = func_00105860(func_00106C90(g_0068F0F0, 0x3EFC), 0);
+        p[k] = func_00105860(func_00106C90(g_0068F0F0[0], 0x3EFC), 0);
     func_001A8600(a, b, c, size, p[0], x, y, z, ca, cb, cc, w, layer, ab, ac);
     for (k = 0; k < 5; k++)
         func_00105900(p[k], layer);

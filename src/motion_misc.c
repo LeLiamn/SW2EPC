@@ -88,7 +88,7 @@ void func_0017C230(u32 *s)
         s[0] = s[0] - 1;
 }
 
-/* 0x0017C320, 0xC0 bytes. Opens a motion pack (a count, then offsets): `out` gets the pack, the
+/* 0x0017C320, 0xC0 bytes, matching. Opens a motion pack (a count, then offsets): `out` gets the pack, the
  * count and one 0x20-byte motion state per motion (its root at time 0); flag 1 at +0xC. */
 int func_0017C320(u32 *pack, u32 *out)
 {
@@ -96,34 +96,38 @@ int func_0017C320(u32 *pack, u32 *out)
     u32 k;
 
     out[0] = (u32)PS2_ADDR(pack);
-    out[1] = pack[0];
-    st = func_00102D30(pack[0] << 5);
-    out[2] = (u32)PS2_ADDR(st);
+    out[1] = *pack++;
+    out[2] = (u32)PS2_ADDR(st = func_00102D30(out[1] << 5));
     for (k = 0; k < out[1]; k++) {
-        pack++;
         func_001477C0(st);
         func_001477E0((u32 *)PS2_PTR((out[0] + (*pack & ~3))), (u32 *)st);
         st += 0x20;
+        pack++;
     }
     BIT(out, 0xC, 0) = 1;
     return 1;
 }
 
-/* 0x0017C3E0, 0xC0 bytes. Frees weapon kind `k`'s motion data (the mounted set +0x68 and +4
+/* 0x0017C3E0, 0xC0 bytes, matching. Frees weapon kind `k`'s motion data (the mounted set +0x68 and +4
  * with flag 1 of +0x6C, +0x28 and +0x38 with theirs, +0x18, +0) and clears its record. */
 void func_0017C3E0(int k)
 {
     u8 *r = g_005B5060[k];
 
+    u8 *m;
+
     func_00102EC0(PTR(r, 0x18));
-    if (BIT(r, 0x6C, 0)) {
-        func_00102EC0(PTR(r, 0x68));
+    m = r + 0x60;
+    if (BIT(m, 0xC, 0)) {
+        func_00102EC0(PTR(m, 8));
         func_00102EC0(PTR(r, 4));
     }
-    if (BIT(r, 0x2C, 0))
-        func_00102EC0(PTR(r, 0x28));
-    if (BIT(r, 0x3C, 0))
-        func_00102EC0(PTR(r, 0x38));
+    m = r + 0x20;
+    if (BIT(m, 0xC, 0))
+        func_00102EC0(PTR(m, 8));
+    m = r + 0x30;
+    if (BIT(m, 0xC, 0))
+        func_00102EC0(PTR(m, 8));
     func_00102EC0(PTR(r, 0));
     func_001185E0(r, 0xD0, 0);
     func_0015FD70(r + 0x40);

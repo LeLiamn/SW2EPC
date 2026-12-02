@@ -47,7 +47,7 @@ int func_003A0280(int k);
 int func_003A02F0(int x);
 int func_003A0380(int a, int b);
 u16 func_003A0440(int a, int b);
-u16 func_003A0500(int a, int b);
+int func_003A0500(int a, int b);
 void func_003A0560(int k, int v);
 int func_003A05B0(int k);
 void func_003A05F0(int k, int v);
@@ -99,7 +99,7 @@ void func_003A11B0(int k, int v);
 u8 func_003A11F0(int k);
 void func_003A1230(int x, u8 v);
 u8 func_003A1260(int x);
-u8 func_003A12F0(int k);
+int func_003A12F0(int k);
 void func_003A1350(int k, int v);
 u8 func_003A13B0(int k);
 int func_003A1510(int k);
@@ -392,7 +392,7 @@ void func_003A04A0(int a, int b, int v)
 }
 
 /* 0x003A0500, 0x54 bytes, matching. */
-u16 func_003A0500(int a, int b)
+int func_003A0500(int a, int b)
 {
     if (a < 0 || a >= 0x1e)
         return 0;
@@ -811,7 +811,7 @@ void func_003A1290(int k, int v)
 }
 
 /* 0x003A12F0, 0x54 bytes, matching. */
-u8 func_003A12F0(int k)
+int func_003A12F0(int k)
 {
     if (k < 0 || k >= 0x1c)
         return 0;
@@ -1427,7 +1427,7 @@ void func_003A3760(void)
     }
 }
 
-/* 0x003A3920, 0x58 bytes. Keeps the best value. */
+/* 0x003A3920, 0x58 bytes, matching. Keeps the best value. */
 void func_003A3920(int a, int b, int v)
 {
     if (func_003A0500(a, b) < v)
@@ -1454,18 +1454,18 @@ void func_003A3C70(void)
         func_003A3980(list[k]);
 }
 
-/* 0x003A3E30, 0x78 bytes. */
+/* 0x003A3E30, 0x78 bytes, matching. */
 void func_003A3E30(void)
 {
     int k;
 
     for (k = 0; k < 0x1C; k++) {
+        int c = func_003A12F0(k);
         int v = func_00328A60(k);
 
-        if (func_003A12F0(k) < v) {
+        if (c < v)
             func_003A1290(k, v);
-            func_003A1350(k, func_00328B00(k));
-        }
+        func_003A1350(k, func_00328B00(k));
     }
 }
 

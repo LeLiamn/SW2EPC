@@ -32,7 +32,7 @@ extern u8 *g_0073C480;
 #endif
 extern int g_0073C790[];
 extern int g_0073C78C[];
-extern u8 g_0073C798;
+extern u8 g_0073C798[];
 extern u8 g_0073C79F[];
 extern u8 g_0073C79E[];
 extern u8 g_0073C79A[];
@@ -137,26 +137,30 @@ void func_0020ED30(void);
 u8 *func_0020EEC0(u8 *p);
 
 /* 0x0020DF00, 0x20 bytes, matching. The two models kept for the whole battle. */
-int func_0020DF00(int k)
+static int func_0020DF00(int k)
 {
     return k == 0x1C || k == 0x24;
 }
 
-/* 0x0020DF20, 0x4C bytes. */
+/* 0x0020DF20, 0x4C bytes, matching. */
 void func_0020DF20(u32 k, int on, u32 *bits)
 {
+    u32 b = k & 0x1F;
     u32 *w = bits + (k >> 5);
 
-    if (on == 0)
-        *w &= ~(1 << (k & 0x1F));
+    if (on != 0)
+        *w |= 1 << b;
     else
-        *w |= 1 << (k & 0x1F);
+        *w &= ~(1 << b);
 }
 
-/* 0x0020DF70, 0x24 bytes. */
+/* 0x0020DF70, 0x24 bytes, matching. */
 u32 func_0020DF70(u32 k, u32 *bits)
 {
-    return bits[k >> 5] & 1 << (k & 0x1F);
+    u32 b = k & 0x1F;
+    u32 *w = bits + (k >> 5);
+
+    return *w & 1 << b;
 }
 
 /* 0x0020DFA0, 0x1C bytes, matching. */
@@ -197,7 +201,7 @@ void func_0020E030(void)
     (*g_0073C790) = 0xB6;
 }
 
-/* 0x0020E080, 0x48 bytes. Frees the two battle-long models. */
+/* 0x0020E080, 0x48 bytes, matching. Frees the two battle-long models. */
 void func_0020E080(void)
 {
     int k;
@@ -208,28 +212,37 @@ void func_0020E080(void)
     }
 }
 
-/* 0x0020E140, 0x2C bytes. */
+/* 0x0020E140, 0x2C bytes, matching. */
 int func_0020E140(void)
 {
-    if ((*g_0073C78C) > 0x27 && (*g_0073C78C) < 0x45)
-        return 1;
-    return 0;
+    int r = 0;
+
+    if (*g_0073C78C >= 0x28 && *g_0073C78C < 0x45)
+        r = 1;
+    return r;
 }
 
-/* 0x0020E170, 0x2C bytes. */
+/* 0x0020E170, 0x2C bytes, matching. */
 int func_0020E170(void)
 {
-    if ((*g_0073C78C) > 0x44 && (*g_0073C78C) < 0x62)
-        return 1;
-    return 0;
+    int r = 0;
+
+    if (*g_0073C78C >= 0x45 && *g_0073C78C < 0x62)
+        r = 1;
+    return r;
 }
 
-/* 0x0020E1A0, 0x4C bytes. */
+/* 0x0020E1A0, 0x4C bytes, matching. */
 int func_0020E1A0(void)
 {
-    if ((*g_0073C78C) > 0x61 && (*g_0073C78C) < 0xB6 && g_0073C798 == 0)
-        return 1;
-    return 0;
+    int r = 0;
+    int a = 0;
+
+    if (*g_0073C78C >= 0x62 && *g_0073C78C < 0xB6)
+        a = 1;
+    if (a != 0 && g_0073C798[0] == 0)
+        r = 1;
+    return r;
 }
 
 /* 0x0020E1F0, 0x34 bytes, matching. */
@@ -242,15 +255,17 @@ int func_0020E1F0(void)
     return on;
 }
 
-/* 0x0020E440, 0x34 bytes. */
+/* 0x0020E440, 0x34 bytes, matching. */
 int func_0020E440(u32 v)
 {
-    v &= 0xFF;
-    if (v < 0x1C)
-        return v;
-    if (v < 0x40)
-        return v + 4;
-    return v;
+    int c = v & 0xFF;
+    u16 d = 0;
+
+    if (c < 0x1C)
+        d = 0;
+    else if (c < 0x40)
+        d = 4;
+    return c + d;
 }
 
 /* 0x0020E480, 0x24 bytes. */
@@ -319,17 +334,18 @@ void func_0020E960(int a, int b)
     }
 }
 
-/* 0x0020E9D0, 0x6C bytes. Frees model `k` unless kept. */
+/* 0x0020E9D0, 0x6C bytes, matching. Frees model `k` unless kept. */
 void func_0020E9D0(int k)
 {
-    if (g_0073C484[k] != 0 && func_0020DFE0(k) == 0) {
-        func_00102EC0(g_0073C484[k]);
+    if (g_0073C484[k] != 0) {
+        if (func_0020DFE0(k) == 0)
+            func_00102EC0(g_0073C484[k]);
         g_0073C484[k] = 0;
         func_0020DFC0(k, 0);
     }
 }
 
-/* 0x0020EA40, 0x5C bytes. Frees all but the battle-long models. */
+/* 0x0020EA40, 0x5C bytes, matching. Frees all but the battle-long models. */
 void func_0020EA40(void)
 {
     int k;
@@ -354,13 +370,12 @@ void func_0020EB40(void)
     func_0020DFA0(g_0073C774);
 }
 
-/* 0x0020EB60, 0x44 bytes. */
+/* 0x0020EB60, 0x44 bytes, matching. */
 void func_0020EB60(int k, int a, int on)
 {
-    if (on != 0) {
+    if (on != 0)
         func_0020EB10(k);
-        func_0020EAA0(k, a);
-    }
+    func_0020EAA0(k, a);
 }
 
 void func_0020EC20(void);
@@ -485,7 +500,10 @@ void func_0020FFB0(u8 *p)
 {
 }
 
-extern int g_0073DA20, g_0073DA28, g_0073DA2C, g_0073DCB0, g_0073DCB8, g_0073DCBC;
+extern u64 g_0073DA20[];                 /* each screen's minimap (0x290 bytes): 8 bytes first */
+extern int g_0073DA28[], g_0073DA2C[];
+typedef struct { u64 a; int b, c; } MapHead;   /* a minimap's first 16 bytes */
+extern MapHead g_0073DCB0[];             /* the second screen's minimap */
 #ifdef SW2E_PC
 extern ps2ptr g_0045D2F0_a;                   /* (small data) the stage map */
 #define g_0045D2F0 ((u8 *)PS2_PTR(g_0045D2F0_a))
@@ -501,36 +519,36 @@ void func_0020FA70(void);
 void func_00213B40(int k, int a);
 void func_00214E50(int k);
 
-/* 0x00210E50, 0x80 bytes. The minimap's scale by stage. */
+/* 0x00210E50, 0x80 bytes, matching. The minimap's scale by stage. */
 float func_00210E50(void)
 {
-    int v = func_003623B0();
-
-    if (v == 0x19 || v == 0x16 || v == 5)
-        return 0.7f;
-    if (v == 0)
+    switch (func_003623B0()) {
+    case 0:
         return 0.74f;
+    case 5:
+    case 0x16:
+    case 0x19:
+        return 0.7f;
+    }
     return 0.8f;
 }
 
-/* 0x00213F40, 0x4C bytes. Builds both screens' minimaps once. */
+/* 0x00213F40, 0x4C bytes, matching. Builds both screens' minimaps once. */
 void func_00213F40(int a)
 {
-    if (g_0073DA20 == 0) {
+    if (g_0073DA20[0] == 0) {
         func_0020FA70();
         func_00213B40(0, a);
         func_00213B40(1, a);
     }
 }
 
-/* 0x00214F40, 0x4C bytes. */
+/* 0x00214F40, 0x4C bytes, matching. */
 void func_00214F40(void)
 {
-    u32 f = *(u32 *)(g_00669D60 + 0x200);
-
-    if ((f & 0x200) == 0) {
+    if ((*(u32 *)(g_00669D60 + 0x200) & 0x200) == 0) {
         func_00214E50(0);
-        if ((f & 2) != 0)
+        if ((*(u32 *)(g_00669D60 + 0x200) & 2) != 0)
             func_00214E50(1);
     }
 }
@@ -538,12 +556,12 @@ void func_00214F40(void)
 /* 0x00214F90, 0x30 bytes. */
 void func_00214F90(void)
 {
-    g_0073DA20 = 0;
-    g_0073DA28 = 0;
-    g_0073DA2C = 0;
-    g_0073DCB0 = 0;
-    g_0073DCB8 = 0;
-    g_0073DCBC = 0;
+    g_0073DA20[0] = 0;
+    g_0073DA28[0] = 0;
+    g_0073DA2C[0] = 0;
+    g_0073DCB0[0].a = 0;
+    g_0073DCB0[0].b = 0;
+    g_0073DCB0[0].c = 0;
 }
 
 /* 0x00215450, 0xC bytes, matching. */

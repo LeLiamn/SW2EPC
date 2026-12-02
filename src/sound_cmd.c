@@ -63,7 +63,7 @@ int func_0010F5A8(u8 *to, u8 channel, u8 value);
 int func_001101B8(int port, u32 address, u8 channel, u8 slot, u32 size);
 void func_0010F840(int port, u8 channel, int value);
 void func_0010F798(int port, u8 channel, int value);
-u8 func_00113560(int port, int a);
+int func_00113560(int port, int a);
 void func_001136E0(int port);
 void func_00113760(int port, int a);
 void func_00113B88(int port, int voice, int a, int b, int c, u32 d, u32 e, int f);
@@ -111,8 +111,8 @@ void func_00117220(int port)
     SignalSema(g_0045D230);
 }
 
-/* 0x00117280, 0xE0 bytes. Queues command func_0010E018 (a sound with its settings?). */
-void func_00117280(u8 a, u8 b, u8 c, int d, int e, int f, int g)
+/* 0x00117280, 0xE0 bytes, matching. Queues command func_0010E018 (a sound with its settings?). */
+void func_00117280(int a, int b, u32 c, int d, int e, int f, int g)
 {
     int n;
 
@@ -124,8 +124,8 @@ void func_00117280(u8 a, u8 b, u8 c, int d, int e, int f, int g)
     SignalSema(g_0045D230);
 }
 
-/* 0x00117360, 0xB0 bytes. Queues command func_0010F1E8. */
-void func_00117360(u8 a, u8 b, u8 c, int d)
+/* 0x00117360, 0xB0 bytes, matching. Queues command func_0010F1E8. */
+void func_00117360(int a, int b, u32 c, int d)
 {
     int n;
 
@@ -137,8 +137,8 @@ void func_00117360(u8 a, u8 b, u8 c, int d)
     SignalSema(g_0045D230);
 }
 
-/* 0x00117410, 0xE0 bytes. Queues command func_0010DC40. */
-void func_00117410(u8 a, u8 b, u8 c, int d, int e, int f, int g)
+/* 0x00117410, 0xE0 bytes, matching. Queues command func_0010DC40. */
+void func_00117410(int a, int b, u32 c, int d, int e, int f, int g)
 {
     int n;
 
@@ -181,16 +181,17 @@ void func_00117620(int volume)
     func_001174F0(16, volume, 0);
 }
 
-/* 0x00117650, 0x124 bytes. Plays sound `slot` of channel `channel` from the bank, then sets the
+/* 0x00117650, 0x124 bytes, matching. Plays sound `slot` of channel `channel` from the bank, then sets the
  * channel's volume. */
 void func_00117650(u32 channel, u32 slot)
 {
     u32 *sound = SW2E_PGET(u32 *, g_00562E80[channel].sound[slot]);
 
     if (sound != 0 && func_001101B8(1, g_0045D270 + sound[1], channel, slot, sound[0]) >= 0) {
-        u32 volume = g_0045D224 * 0x7F / 0x3FFF;
+        u32 volume;
         int n;
 
+        volume = (u8)(g_0045D224 * 0x7F / 0x3FFF);
         WaitSema(g_0045D230);
         CMD_ROOM();
         n = func_0010F648(g_00562A80 + g_0045D274, channel, volume);
@@ -293,7 +294,7 @@ void func_00117AE0(int channel, int slot)
     }
 }
 
-/* 0x00117B20, 0x70 bytes. Gives a sound a free slot of a channel; the slot (15: none). */
+/* 0x00117B20, 0x70 bytes, matching. Gives a sound a free slot of a channel; the slot (15: none). */
 int func_00117B20(int channel, u32 *sound)
 {
     Channel *c = &g_00562E80[channel];
@@ -305,7 +306,7 @@ int func_00117B20(int channel, u32 *sound)
     for (i = 0; i < 15; i++) {
         if (SW2E_PGET(u32 *, c->sound[i]) == 0) {
             SW2E_PSET(c->sound[i], sound);
-            return i;
+            break;
         }
     }
     return i;
@@ -359,7 +360,7 @@ u16 func_00117C80(void)
     return g_0045D228;
 }
 
-/* 0x00117C90, 0x24 bytes. */
+/* 0x00117C90, 0x24 bytes, matching. */
 u8 func_00117C90(int a)
 {
     return func_00113560(1, a);

@@ -282,10 +282,10 @@ char *func_00372410(int k)
     return g_00448EE0[k];
 }
 
-/* 0x00372480, 0x34 bytes. */
+/* 0x00372480, 0x34 bytes, matching. */
 char *func_00372480(int k)
 {
-    if (k >= 3)
+    if (k > 2)
         return g_004484C0;
     return g_00448F40[k];
 }
@@ -617,14 +617,16 @@ int func_00374E10(void)
     return (*g_007B98B4);
 }
 
-/* 0x00375B90, 0x60 bytes. The message window's answer (5: none open). */
+/* 0x00375B90, 0x60 bytes, matching. The message window's answer (5: none open). */
 int func_00375B90(void)
 {
-    int v = g_007B99FC;
+    u8 *b = (u8 *)g_007B99F0;
+    int v;
 
-    if ((*g_007B99F0) == 0)
-        v = 5;
-    else if (v != 5 && v != 4)
+    if (g_007B99F0[0] == 0)
+        return 5;
+    v = *(int *)(b + 12);
+    if (v != 5 && v != 4)
         func_00374E20();
     return v;
 }
@@ -794,7 +796,9 @@ int func_00370970(int *list, int n, int f)
     return 0;
 }
 
-/* 0x00371030, 0x88 bytes. Gives every officer a random temper (and a random province when
+#pragma push
+#pragma opt_propagation off
+/* 0x00371030, 0x88 bytes, matching. Gives every officer a random temper (and a random province when
  * free). */
 void func_00371030(void)
 {
@@ -808,6 +812,7 @@ void func_00371030(void)
         }
     }
 }
+#pragma pop
 
 /* 0x003717A0, 0xAC bytes. The player force's officers (and the ruler's sworn pairs) start with
  * value 20. */
@@ -824,7 +829,7 @@ void func_003717A0(void)
     func_003712C0(r, 1, 0x16, 0x14);
 }
 
-/* 0x00373970, 0x98 bytes. */
+/* 0x00373970, 0x98 bytes, matching. */
 void func_00373970(int k, int a, int b)
 {
     int p;
@@ -832,23 +837,26 @@ void func_00373970(int k, int a, int b)
     if (k == 6) {
         p = 0;
     } else {
+        int ok;
+
         p = func_00327D60();
-        if (!is_force(p))
+        ok = p >= 0 && p < func_0030AB90();
+        if (!ok)
             p = 0;
     }
     func_003737E0(k, a, b, p);
 }
 
-/* 0x00372A30, 0xF8 bytes. The unification text `k` for ruler `o` (two versions by the ruler). */
+/* 0x00372A30, 0xF8 bytes, matching. The unification text `k` for ruler `o` (two versions by the ruler). */
 char *func_00372A30(int k, int o)
 {
     if (k >= 0x9D)
         return 0;
     if (o == 5 || o == 6 || o == 10 || o == 0xF || o == 0x15 || o == 0x17)
         return g_00456080[k];
-    if (o < 400 || o > 0x19E || o - 400 < 0 || func_0039E6C0(o - 400) != 1)
-        return g_00454E60[k];
-    return g_00456080[k];
+    if (o >= 400 && o <= 0x19E && o - 400 >= 0 && func_0039E6C0(o - 400) == 1)
+        return g_00456080[k];
+    return g_00454E60[k];
 }
 
 /* 0x003703A0, 0x11C bytes. Officers without a force (and not states 3 or 4) become free (state

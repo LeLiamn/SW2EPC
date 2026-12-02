@@ -80,11 +80,11 @@ u32 func_00143970(void)
     return bits >> 24;
 }
 
-/* 0x001439E0, 0x60 bytes. Starts receiving the decoded pixels at `to`. */
+/* 0x001439E0, 0x60 bytes, matching. Starts receiving the decoded pixels at `to`. */
 void func_001439E0(u32 to, u32 qwc)
 {
     REG_DMAC_3_MADR = to;
-    REG_DMAC_3_QWC = (qwc & 0x3FFFFF) << 6;
+    REG_DMAC_3_QWC = (qwc << 10) >> 4;
     func_00131EA0();
     REG_DMAC_ENABLEW = REG_DMAC_ENABLER | 0x10000;
     REG_DMAC_3_CHCR = 0x100;

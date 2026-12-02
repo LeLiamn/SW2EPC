@@ -602,18 +602,18 @@ void func_00251470(u8 *a, u32 *st)
         status_end(a, st);
 }
 
-/* 0x002514E0, 0x6C bytes. The head mark follows the head. */
+/* 0x002514E0, 0x6C bytes, matching. The head mark follows the head. */
 void func_002514E0(u8 *a, u32 *st)
 {
-    float *h = NODE_POS(a, 10);
+    u8 *h = (u8 *)func_0016A170(a, 10);
 
-    if (*(short *)(a + 0x176) == 0) {
+    if (*(u16 *)(a + 0x176) == 0) {
         if (st[0xC] != 0) {
             FX_STOP((u8 *)PS2_PTR(st[0xC]));
             st[0xC] = 0;
         }
     } else {
-        PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xC]) + 0xF0), h);
+        PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xC]) + 0xF0), (float *)(h + 0x30));
     }
 }
 
@@ -777,7 +777,14 @@ void func_00251B20(u8 *a, u32 *st)
 }
 
 extern u8 g_005B4D80[], g_005B4FC0[];    /* two screen-corner positions (by player) */
-extern u8 g_005755A8;
+extern u8 g_005755A8[];
+
+/* Flag bytes the original tests as signed one-bit fields (LSB first). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} SBits8;
+
+#define SBIT(lv, n) (((SBits8 *)&(lv))->f##n)
 
 /* Copies node `n`'s position into the record's first vector. */
 static float *copy_node(u8 *a, u32 *st, int n)
@@ -973,7 +980,7 @@ int func_00252400(u8 *a)
             func_001C8340(0x26, (unsigned char *)((float *)g_005B4FC0), 0, 0x2A4);
         else
             func_001C8340(0x26, (unsigned char *)((float *)g_005B4D80), 0, 0x264);
-        if ((g_005755A8 & 2) == 0)
+        if (!SBIT(g_005755A8[0], 1))
             func_00229050(2);
     }
     return 1;
@@ -1444,10 +1451,10 @@ void func_002538C0(u32 k, u8 v)
     }
 }
 
-/* 0x002539F0, 0x6C bytes. Actor `a` gets the level status (instead of the ring one). */
+/* 0x002539F0, 0x6C bytes, matching. Actor `a` gets the level status (instead of the ring one). */
 void func_002539F0(u8 *a)
 {
-    if ((a[0x19C] & 2) == 0 && (g_0076E700[a[0x14E]] & 2) == 0) {
+    if (!SBIT(a[0x19C], 1) && (g_0076E700[a[0x14E]] & 2) == 0) {
         func_00253690(0, a);
         func_00253300(1, a);
     }
@@ -1500,10 +1507,10 @@ void func_00253C70(u8 *a)
     }
 }
 
-/* 0x00253CB0, 0x6C bytes. Actor `a`'s musou status (kind `k`: 0-1, 2, 3). */
+/* 0x00253CB0, 0x6C bytes, matching. Actor `a`'s musou status (kind `k`: 0-1, 2, 3). */
 void func_00253CB0(u8 *a, u8 k)
 {
-    if (k < 2)
+    if (k < 2U)
         func_00253300(6, a);
     else if (k == 2)
         func_00253300(0x12, a);
@@ -1544,8 +1551,8 @@ u8 *func_00253E40(u8 *a, u8 k, u8 c)
     return e;
 }
 
-/* 0x00253EA0, 0x8C bytes. Actor `k` loses its spark of colour `c` (0xB, 0xD, 0xC). */
-void func_00253EA0(u32 k, char c)
+/* 0x00253EA0, 0x8C bytes, matching. Actor `k` loses its spark of colour `c` (0xB, 0xD, 0xC). */
+void func_00253EA0(u32 k, u8 c)
 {
     if (c == 0xB)
         g_00755CA0[k & 0xFF] &= 0xFE;
@@ -1571,17 +1578,17 @@ void func_00253F30(u8 *a)
 /* 0x00253FC0, 0x64 bytes. Shows the player 0 corner marker (effect 0xCF, once). */
 void func_00253FC0(void)
 {
-    if ((g_005755A8 & 2) == 0 && g_0045D520 == 0) {
+    if (!SBIT(g_005755A8[0], 1) && g_0045D520 == 0) {
         g_70000D60 = 0;
         g_0045D520 = (u32)PS2_ADDR(func_001C8340(0xCF, (unsigned char *)((float *)g_005B4D80), 0, 0x265));
         func_00229E20(2);
     }
 }
 
-/* 0x00254030, 0x50 bytes. Hides it. */
+/* 0x00254030, 0x50 bytes, matching. Hides it. */
 void func_00254030(void)
 {
-    if ((g_005755A8 & 2) == 0) {
+    if (!SBIT(g_005755A8[0], 1)) {
         if (g_0045D520 != 0) {
             *(u32 *)((u8 *)PS2_PTR(g_0045D520) + 0x34) |= 0x800;
             g_0045D520 = 0;

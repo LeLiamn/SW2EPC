@@ -135,12 +135,12 @@ u32 func_00185E00(u32 id, int free)
     return id;
 }
 
-/* 0x00185F30, 0x80 bytes. Marks command `a` done (flag 2) and applies its `a[5]` entries
+/* 0x00185F30, 0x80 bytes, matching. Marks command `a` done (flag 2) and applies its `a[5]` entries
  * (0x10 bytes each, from `c`) with `b[1]`. */
 void func_00185F30(u8 *a, u8 *b, u8 *c, int x)
 {
-    u8 n, v;
-    u32 i;
+    u8 n;
+    u32 v, i;
 
     a[0] |= 2;
     n = a[5];
@@ -1906,23 +1906,27 @@ void func_0018BDE0(void)
     }
 }
 
-/* 0x0018BE30, 0x64 bytes. Restores the timers; returns the end. */
+/* 0x0018BE30, 0x64 bytes, matching. Restores the timers; returns the end. */
 u8 *func_0018BE30(u8 *p)
 {
     u32 k;
 
-    for (k = 0; k < 0x18; k++, p += 8)
+    for (k = 0; k < 0x18; k++) {
         func_00118AC0(SC_TIMER(k), p, 8);
+        p += 8;
+    }
     return p;
 }
 
-/* 0x0018BEA0, 0x64 bytes. Saves the timers; returns the end. */
+/* 0x0018BEA0, 0x64 bytes, matching. Saves the timers; returns the end. */
 u8 *func_0018BEA0(u8 *p)
 {
     u32 k;
 
-    for (k = 0; k < 0x18; k++, p += 8)
+    for (k = 0; k < 0x18; k++) {
         func_00118AC0((unsigned int *)(p), (void *)SC_TIMER(k), 8);
+        p += 8;
+    }
     return p;
 }
 
@@ -1944,23 +1948,27 @@ void func_0018BF20(void)
     }
 }
 
-/* 0x0018BFA0, 0x64 bytes. Restores the 16 variables; returns the end. */
+/* 0x0018BFA0, 0x64 bytes, matching. Restores the 16 variables; returns the end. */
 u8 *func_0018BFA0(u8 *p)
 {
     u32 k;
 
-    for (k = 0; k < 0x10; k++, p += 4)
+    for (k = 0; k < 0x10; k++) {
         func_00118AC0((unsigned int *)(&SC_VAR(k)), p, 4);
+        p += 4;
+    }
     return p;
 }
 
-/* 0x0018C010, 0x64 bytes. Saves the 16 variables; returns the end. */
+/* 0x0018C010, 0x64 bytes, matching. Saves the 16 variables; returns the end. */
 u8 *func_0018C010(u8 *p)
 {
     u32 k;
 
-    for (k = 0; k < 0x10; k++, p += 4)
+    for (k = 0; k < 0x10; k++) {
         func_00118AC0((unsigned int *)(p), (unsigned char *)(&SC_VAR(k)), 4);
+        p += 4;
+    }
     return p;
 }
 

@@ -85,8 +85,8 @@ extern u32 g_0045D228;
 extern int g_0045D230;                   /* the sound semaphore */
 extern int g_0045D234;                   /* 1 once the sound is set up */
 extern int g_0045D238;                   /* 1 once the driver is started */
-extern short g_0045D23C;                 /* music fade-out: frames left */
-extern short g_0045D240;                 /* music fade-out: length (0 none) */
+extern u16 g_0045D23C;                   /* music fade-out: frames left */
+extern u16 g_0045D240;                   /* music fade-out: length (0 none) */
 extern Fade g_0045D248;                  /* master volume fade */
 extern Fade g_0045D250;                  /* music volume fade */
 extern u16 g_0045D258;                   /* the music is playing (and will be restarted?) */
@@ -119,7 +119,7 @@ void func_001153B0(void);
 void func_001155A0(int volume);
 void func_001155F0(int port);
 void func_00115270(void);
-void func_001154A0(u16 volume);
+void func_001154A0(int volume);
 
 /* 0x00114B20, 0x48 bytes, matching. A short busy wait (0x100000 turns). */
 void func_00114B20(void)
@@ -138,42 +138,41 @@ void func_00114B70(u16 volume)
     func_0010D860(1, &g_004013F0, 0, 2);
 }
 
-/* 0x00114BB0, 0x60 bytes. One step of a fade; the volume now (the target once over). */
+/* 0x00114BB0, 0x60 bytes, matching. One step of a fade; the volume now (the target once over). */
 u16 func_00114BB0(Fade *f)
 {
-    f->frame++;
-    if (f->frame >= f->frames) {
+    if (++f->frame >= f->frames) {
         f->frames = 0;
         return f->to;
     }
     return f->from + (f->to - f->from) * f->frame / f->frames;
 }
 
-/* 0x00114C10, 0x58 bytes. Sets the master volume, at once or over `frames`; the previous one. */
-u16 func_00114C10(u16 volume, u16 frames)
+/* 0x00114C10, 0x58 bytes, matching. Sets the master volume, at once or over `frames`; the previous one. */
+u16 func_00114C10(int volume, u16 frames)
 {
     u16 old = g_0045D21C;
+    u16 v = volume & 0x7FFF;
 
-    volume &= 0x7FFF;
     g_0045D248.frames = frames;
     g_0045D248.frame = 0;
     if (frames == 0) {
-        func_00114B70(volume);
-        g_0045D21C = volume;
+        func_00114B70(v);
+        g_0045D21C = v;
     } else {
-        g_0045D248.to = volume;
+        g_0045D248.to = v;
         g_0045D248.from = old;
     }
     return old;
 }
 
 /* 0x00114C70, 0x1C bytes, matching. The same at once. */
-void func_00114C70(u16 volume)
+void func_00114C70(int volume)
 {
     func_00114C10(volume, 0);
 }
 
-/* 0x00114C90, 0x9C bytes. Sets the reverb of core 1 (its depth by `kind`: 1 more, 0 less), then
+/* 0x00114C90, 0x9C bytes, matching. Sets the reverb of core 1 (its depth by `kind`: 1 more, 0 less), then
  * clears it on core 0? */
 void func_00114C90(int kind)
 {
@@ -183,15 +182,19 @@ void func_00114C90(int kind)
     r.delay = 0x1E;
     r.core = 0;
     r.feedback = 5;
-    if (kind == 1) {
-        r.depth_l = 0x9FF;
-        r.depth_r = 0x9FF;
-    } else if (kind == 0) {
+    switch (kind) {
+    case 0:
         r.depth_l = 0x4FF;
         r.depth_r = 0x4FF;
-    } else {
+        break;
+    case 1:
+        r.depth_l = 0x9FF;
+        r.depth_r = 0x9FF;
+        break;
+    default:
         r.depth_l = 0x27FF;
         r.depth_r = 0x27FF;
+        break;
     }
     func_0010DA50(1, &r);
     r.core = 1;
@@ -201,7 +204,7 @@ void func_00114C90(int kind)
     func_0010DA50(1, &r);
 }
 
-/* 0x00114D30, 0x78 bytes. Sets the output mode (1 or 0, as in the options: stereo / mono?); the
+/* 0x00114D30, 0x78 bytes, matching. Sets the output mode (1 or 0, as in the options: stereo / mono?); the
  * previous one. */
 u8 func_00114D30(int mode)
 {
@@ -210,14 +213,18 @@ u8 func_00114D30(int mode)
 
     g_0045D218 = mode;
     func_0010C3A0(1, mode == 0);
-    out = 1;
-    if (mode != 1) {
-        if (mode == 0)
-            out = 2;
-        else
-            out = 0;
+    switch (mode) {
+    case 0:
+        out = 2;
+        break;
+    case 1:
+        out = 1;
+        break;
+    default:
+        out = 0;
+        break;
     }
-    func_0010D5E0(1, out);
+    func_0010D5E0(1, (u8)out);
     return old;
 }
 
@@ -375,7 +382,7 @@ int func_001151C0(void)
         }
         func_00114C70(0);
         func_00114B20();
-        while (func_0011A920(2) == 0)
+        while (!func_0011A920(2))
             ;
         func_00116520();
         g_0045D238 = 1;
@@ -431,8 +438,8 @@ void func_001153B0(void)
     SignalSema(g_0045D230);
 }
 
-/* 0x001153F0, 0x3C bytes. Fades the music out over `frames` (0: stops it now). */
-void func_001153F0(short frames)
+/* 0x001153F0, 0x3C bytes, matching. Fades the music out over `frames` (0: stops it now). */
+void func_001153F0(u16 frames)
 {
     if (frames == 0)
         func_001153B0();
@@ -440,35 +447,35 @@ void func_001153F0(short frames)
     g_0045D240 = frames;
 }
 
-/* 0x00115430, 0x20 bytes. The frames left of the fade-out (0 when none). */
-short func_00115430(void)
+/* 0x00115430, 0x20 bytes, matching. The frames left of the fade-out (0 when none). */
+u16 func_00115430(void)
 {
-    if (g_0045D240 == 0)
-        return 0;
-    return g_0045D23C;
+    if ((u16)g_0045D240 != 0)
+        return g_0045D23C;
+    return 0;
 }
 
-/* 0x00115450, 0x48 bytes. Sets the music volume, at once or over `frames`. */
-void func_00115450(u16 volume, short frames)
+/* 0x00115450, 0x48 bytes, matching. Sets the music volume, at once or over `frames`. */
+void func_00115450(int volume, u16 frames)
 {
-    g_0045D250.frame = 0;
     g_0045D250.frames = frames;
+    g_0045D250.frame = 0;
     if (frames == 0) {
         g_0045D220 = volume & 0x7FFF;
         func_001155A0(g_0045D220);
     } else {
-        g_0045D250.to = volume & 0x7FFF;
         g_0045D250.from = g_0045D220;
+        g_0045D250.to = volume & 0x7FFF;
     }
 }
 
 /* 0x001154A0, 0x1C bytes, matching. The same at once. */
-void func_001154A0(u16 volume)
+void func_001154A0(int volume)
 {
     func_00115450(volume, 0);
 }
 
-/* 0x001154C0, 0x88 bytes. The music's state: 0x80 requested, 1 playing, 2 (status bit 4);
+/* 0x001154C0, 0x88 bytes, matching. The music's state: 0x80 requested, 1 playing, 2 (status bit 4);
  * `update` asks the driver first. */
 u32 func_001154C0(int update)
 {
@@ -478,7 +485,7 @@ u32 func_001154C0(int update)
         func_0010C4D0(1);
     WaitSema(g_0045D230);
     if (g_00560FE0.flags & 1)
-        state = 0x80;
+        state |= 0x80;
     SignalSema(g_0045D230);
     if (func_0010C538() & 1)
         state |= 1;
@@ -487,7 +494,7 @@ u32 func_001154C0(int update)
     return state;
 }
 
-/* 0x00115550, 0x50 bytes. Stops the music at once (fades ended, request dropped). */
+/* 0x00115550, 0x50 bytes, matching. Stops the music at once (fades ended, request dropped). */
 void func_00115550(void)
 {
     if (g_0045D250.frames != 0) {

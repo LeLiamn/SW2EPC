@@ -215,7 +215,7 @@ void func_002AEE00(u32 k, char s)
         *(int *)(a + 0x1C) = 3;
 }
 
-/* 0x002AF070, 0x78 bytes. Drops request `k`'s model (and its sound). */
+/* 0x002AF070, 0x78 bytes, matching. Drops request `k`'s model (and its sound). */
 void func_002AF070(u32 k)
 {
     u8 *a;
@@ -223,12 +223,11 @@ void func_002AF070(u32 k)
     if (k >= 0xFF)
         return;
     a = REQ(k);
-    if (*(int *)(a + 0x14) != 0) {
+    if (*(int *)(a + 0x14) != 0)
         *(int *)(a + 0x14) = 0;
-        if (*(int *)(a + 0x10) != 0x107) {
-            func_002A6770(*(int *)(a + 0x10), g_00441390[*(int *)(a + 0x18)]);
-            *(int *)(a + 0x10) = -1;
-        }
+    if (*(int *)(a + 0x10) != 0x107) {
+        func_002A6770(*(int *)(a + 0x10), g_00441390[*(int *)(a + 0x18)]);
+        *(int *)(a + 0x10) = -1;
     }
 }
 

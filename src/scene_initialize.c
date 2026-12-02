@@ -352,7 +352,7 @@ void func_00160020(int value)
     g_0045CC75 = value != 0;
 }
 
-/* 0x00160030, 0x1EC bytes. Starts the title menu entry `entry`: 0 scene 0x13, 1 scene 0x15
+/* 0x00160030, 0x1EC bytes, matching. Starts the title menu entry `entry`: 0 scene 0x13, 1 scene 0x15
  * (Empire set-up), 2 the treasures (0x0D, back here), 3 scene 0x14, 4 the options (0x0C, back
  * here), 5 the demo (2). Returns 0 for any other entry. */
 int func_00160030(u8 entry)
@@ -382,7 +382,7 @@ int func_00160030(u8 entry)
         g_0045D89C = 0x0D;
         g_0045D8A0 = g_0045D898;
         func_0017DF10();
-        return 1;
+        break;
     case 4:
         g_00669DB8_mode = 6;
         g_0045D89C = 0x0C;

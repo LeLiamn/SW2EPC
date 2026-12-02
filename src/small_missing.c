@@ -71,11 +71,16 @@ void func_0022F4B0(char *to, u16 text)
         func_0022F120(g_005BBF18, (u8 *)to, file + ((u32 *)(file + 4))[text], 0, 0);
 }
 
-/* 0x002454E0, 0x24 bytes. A unit hit by a fire attack: burning (flag 8), 500 frames. */
+/* A flag byte: the original writes its bits as signed one-bit fields (LSB first). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} Bits8;
+
+/* 0x002454E0, 0x24 bytes, matching. A unit hit by a fire attack: burning (flag 8), 500 frames. */
 void func_002454E0(u8 *u, u8 *hit)
 {
     (void)hit;
-    u[0x19E] = (u[0x19E] & ~8) | 8;
+    ((Bits8 *)(u + 0x19E))->f3 = 1;
     *(u16 *)(u + 0x15E) = 500;
 }
 

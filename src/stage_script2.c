@@ -68,13 +68,13 @@ void func_002BE050(u8 *a)
     func_002BC680(g_007994B0, (int *)a);
 }
 
-/* 0x002BE080, 0x60 bytes. Map object kind handler (apply, called through the kind table with
+/* 0x002BE080, 0x60 bytes, matching. Map object kind handler (apply, called through the kind table with
  * unit `u`): whether 0x002BC770 lets it through, then 0x002BC880. */
 int func_002BE080(u8 *u, int b)
 {
-    if (func_002BC770(u, b, 1, 5) == 0)
-        return 0;
-    return func_002BC880(PS2_ADDR(g_007994B0), PS2_ADDR(u), b);
+    if (func_002BC770(u, b, 1, 5) != 0)
+        return func_002BC880(PS2_ADDR(g_007994B0), PS2_ADDR(u), b);
+    return 0;
 }
 
 /* 0x002BE0E0, 0x24 bytes, matching. */
@@ -232,16 +232,16 @@ int func_002BCBF0(u8 *p, u8 *q)
     return 1;
 }
 
-/* 0x002BD730, 0x1C bytes. */
+/* 0x002BD730, 0x1C bytes, matching. */
 void func_002BD730(u8 *p, u8 *q, u32 v)
 {
-    p[*q * 0x30 + 0x11] = v;
+    ((u8 (*)[0x30])p)[*q][0x11] = v;
 }
 
-/* 0x002BD750, 0x1C bytes. */
+/* 0x002BD750, 0x1C bytes, matching. */
 u8 func_002BD750(u8 *p, u8 *q)
 {
-    return p[*q * 0x30 + 0x11];
+    return ((u8 (*)[0x30])p)[*q][0x11];
 }
 
 /* 0x002BD820, 0x34 bytes, matching. */

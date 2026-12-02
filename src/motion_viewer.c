@@ -41,11 +41,9 @@ void func_00182C30(void);
 void func_003E8770(void);
 void func_00279240(void);
 
-/* 0x003E8160, 0x1BC bytes. Officer kind `k`'s model. */
+/* 0x003E8160, 0x1BC bytes, matching. Officer kind `k`'s model. */
 int func_003E8160(int k)
 {
-    int r;
-
     if (k < 0x1C) {
         if (k == 0x1A)
             return 0x68;
@@ -63,31 +61,27 @@ int func_003E8160(int k)
         return 0x24;
     if (k == 0x23 || k == 0x24 || (u32)(k - 0x2B) < 2)
         return 0x28;
-    r = 0x25;
     if (k == 0x25)
-        r = 0x3A;
-    else if (k == 0x26)
-        r = 0x2F;
-    else if (k == 0x27)
-        r = 0x2C;
-    else if (k == 0x28)
-        r = 0x2D;
-    else if (k == 0x29 || k == 0x2A || k == 0x32)
-        r = 0x30;
-    else if (k != 0x2D) {
-        if (k == 0x2E)
-            r = 0x32;
-        else if (k == 0x2F)
-            r = 0x33;
-        else if (k == 0x30)
-            r = 0x34;
-        else {
-            r = 0x26;
-            if (k == 0x31)
-                r = 0x35;
-        }
-    }
-    return r;
+        return 0x3A;
+    if (k == 0x26)
+        return 0x2F;
+    if (k == 0x27)
+        return 0x2C;
+    if (k == 0x28)
+        return 0x2D;
+    if (k == 0x29 || k == 0x2A || k == 0x32)
+        return 0x30;
+    if (k == 0x2D)
+        return 0x25;
+    if (k == 0x2E)
+        return 0x32;
+    if (k == 0x2F)
+        return 0x33;
+    if (k == 0x30)
+        return 0x34;
+    if (k == 0x31)
+        return 0x35;
+    return 0x26;
 }
 
 /* 0x003E8320, 0x104 bytes. Rebuilds the officer on unit 1. */
@@ -110,43 +104,46 @@ void func_003E8320(int k, int w, u8 col, int c, int d)
     func_00165180(UNIT1, 1, w);
 }
 
-#define VIEW_ARGS(p) *(int *)((p) + 0x154), *(int *)((p) + 0x160), (p)[0x164], \
-                     *(int *)((p) + 0x15C), *(int *)((p) + 0x168)
+/* The officer shown (state +0x154; the colour is a byte the original reads from a word). */
+typedef struct {
+    int kind, set, model, weapon;
+    u32 colour;
+    int motion;
+} ViewSelW;
 
-/* 0x003E8430, 0x40 bytes. Changes the weapon. */
+/* 0x003E8430, 0x40 bytes, matching. Changes the weapon. */
 void func_003E8430(int w)
 {
-    u8 *p = func_00391250();
+    ViewSelW *v = (ViewSelW *)(func_00391250() + 0x154);
 
-    *(int *)(p + 0x160) = w;
-    func_003E8320(VIEW_ARGS(p));
+    v->weapon = w;
+    func_003E8320(v->kind, v->weapon, v->colour, v->model, v->motion);
 }
 
-/* 0x003E8470, 0x40 bytes. Changes the colour. */
-void func_003E8470(u8 c)
+/* 0x003E8470, 0x40 bytes, matching. Changes the colour. */
+void func_003E8470(int c)
 {
-    u8 *p = func_00391250();
+    ViewSelW *v = (ViewSelW *)(func_00391250() + 0x154);
 
-    p[0x164] = c;
-    func_003E8320(VIEW_ARGS(p));
+    *(u8 *)&v->colour = c;
+    func_003E8320(v->kind, v->weapon, c, v->model, v->motion);
 }
 
-/* 0x003E84B0, 0x6C bytes. Changes the motion set. */
+/* 0x003E84B0, 0x6C bytes, matching. Changes the motion set. */
 void func_003E84B0(int i)
 {
-    u8 *p = func_00391250();
+    ViewSelW *v = (ViewSelW *)(func_00391250() + 0x154);
 
-    *(int *)(p + 0x168) = func_003E7EC0(*(int *)(p + 0x154), *(int *)(p + 0x158), i);
-    func_003E8320(*(int *)(p + 0x154), *(int *)(p + 0x160), p[0x164], *(int *)(p + 0x15C),
-                  func_003E7EC0(*(int *)(p + 0x154), *(int *)(p + 0x158), i));
+    v->motion = func_003E7EC0(v->kind, v->set, i);
+    func_003E8320(v->kind, v->weapon, v->colour, v->model, func_003E7EC0(v->kind, v->set, i));
 }
 
-/* 0x003E8520, 0x34 bytes. */
+/* 0x003E8520, 0x34 bytes, matching. */
 void func_003E8520(void)
 {
-    u8 *p = func_00391250();
+    ViewSelW *v = (ViewSelW *)(func_00391250() + 0x154);
 
-    func_003E8320(VIEW_ARGS(p));
+    func_003E8320(v->kind, v->weapon, v->colour, v->model, v->motion);
 }
 
 /* 0x003E8560, 0x204 bytes. Sets the viewer up. */

@@ -68,6 +68,7 @@ extern u8 g_005BD742;
 extern u8 g_005BBF18[];                  /* the message window */
 extern char g_005BBF20[];                /* its text */
 extern u16 g_005BC3A8[0x40][4];          /* the message requests */
+extern u8 g_005BA690[];                  /* the scenario object (the requests at +0x1D18) */
 extern u32 g_005BA7BC;                   /* the last officer kind that spoke */
 extern u8 g_00669D60[];                  /* the settings */
 extern u8 g_00669FAE[];
@@ -101,7 +102,7 @@ static u8 *unit_pos(u8 *u)
 }
 
 /* Shows the announcement text (window mode 0, +0x134 `b`). */
-static void show_sys(u8 *box, u8 *w, int b)
+static inline void show_sys(u8 *box, u8 *w, int b)
 {
     W(w, 0x14C) = 0;
     W(w, 0x134) = b;
@@ -878,23 +879,25 @@ extern u8 *g_005BA7B8;
 #endif
 extern const char g_0043D478[];
 
-/* 0x0023EC30, 0x64 bytes. Loads the requests from a save image; its end. */
+/* 0x0023EC30, 0x64 bytes, matching. Loads the requests from a save image; its end. */
 u8 *func_0023EC30(u8 *p)
 {
     u32 k;
+    u8 *r = g_005BA690;
 
-    for (k = 0; k < 0x40; k++, p += 8)
-        func_00118AC0((unsigned int *)(g_005BC3A8[k]), p, 8);
+    for (k = 0; k < 0x40; k++, p += 8, r += 8)
+        func_00118AC0((unsigned int *)(r + 0x1D18), p, 8);
     return p;
 }
 
-/* 0x0023ECA0, 0x64 bytes. Saves them. */
+/* 0x0023ECA0, 0x64 bytes, matching. Saves them. */
 u8 *func_0023ECA0(u8 *p)
 {
     u32 k;
+    u8 *r = g_005BA690;
 
-    for (k = 0; k < 0x40; k++, p += 8)
-        func_00118AC0((unsigned int *)(p), (unsigned char *)(g_005BC3A8[k]), 8);
+    for (k = 0; k < 0x40; k++, p += 8, r += 8)
+        func_00118AC0((unsigned int *)(p), r + 0x1D18, 8);
     return p;
 }
 

@@ -58,13 +58,16 @@ void func_00320060(void)
         func_0037EB40((u8 *)func_0030D7D0(), func_003890A0() + 7, -1);
 }
 
-/* 0x003200B0, 0x64 bytes. Whether officer `o` fits the current force's limit. */
+/* 0x003200B0, 0x64 bytes, matching. Whether officer `o` fits the current force's limit. */
 int func_003200B0(int o)
 {
     int s = func_00327D50();
     int v = func_00313DB0(o, s);
+    int g = func_002F9190(s);
 
-    return v == -1 || v <= func_002F9190(s);
+    if (v != -1 && g < v)
+        return 0;
+    return 1;
 }
 
 /* 0x00320260, 0x4C bytes, matching. How many of the entries 7-10 are available. */
@@ -100,7 +103,7 @@ void func_003202B0(void)
     }
 }
 
-/* 0x003203A0, 0xA4 bytes. The first choice menu's step 0: an entry picked opens its page. */
+/* 0x003203A0, 0xA4 bytes, matching. The first choice menu's step 0: an entry picked opens its page. */
 void func_003203A0(void)
 {
     int *st = func_002FC2C0();
@@ -112,7 +115,7 @@ void func_003203A0(void)
 
         func_003890C0(1);
         i = func_00389090();
-        if (*(int *)(m + 0x1E0 + i * 4) != 0) {
+        if (((int *)(m + 0x1E0))[i] != 0) {
             *(int *)(m + 0x214) = 0;
             *(int *)(m + 0x210) = i + 7;
             *(int *)(m + 0x218) = i + 7;
@@ -126,19 +129,23 @@ void func_003203A0(void)
     }
 }
 
-/* 0x003206F0, 0x94 bytes. The first choice menu's update. */
+/* 0x003206F0, 0x94 bytes, matching. The first choice menu's update. */
 int func_003206F0(void)
 {
-    int v = MI(0x220);
-
-    if (v == 8)
-        func_0031FF20();
-    else if (v == 7)
-        func_0031FDD0(1);
-    else if (v == 1)
-        func_00320450();
-    else if (v == 0)
+    switch (MI(0x220)) {
+    case 0:
         func_003203A0();
+        break;
+    case 1:
+        func_00320450();
+        break;
+    case 7:
+        func_0031FDD0(1);
+        break;
+    case 8:
+        func_0031FF20();
+        break;
+    }
     return 5;
 }
 
@@ -190,19 +197,23 @@ void func_00320B00(void)
     func_0031DF40(1);
 }
 
-/* 0x00320E40, 0x94 bytes. The second choice menu's update. */
+/* 0x00320E40, 0x94 bytes, matching. The second choice menu's update. */
 int func_00320E40(void)
 {
-    int v = MI(0x220);
-
-    if (v == 8)
-        func_0031FF20();
-    else if (v == 7)
-        func_0031FDD0(2);
-    else if (v == 1)
-        func_00320B50();
-    else if (v == 0)
+    switch (MI(0x220)) {
+    case 0:
         func_00320B00();
+        break;
+    case 1:
+        func_00320B50();
+        break;
+    case 7:
+        func_0031FDD0(2);
+        break;
+    case 8:
+        func_0031FF20();
+        break;
+    }
     return 5;
 }
 
@@ -224,17 +235,21 @@ u8 *func_00320F00(void)
     return g_007B5C90;
 }
 
-/* 0x00320F10, 0x50 bytes. Raises func_00327E50's value to func_00309FB0's; whether it did. */
+/* 0x00320F10, 0x50 bytes, matching. Raises func_00327E50's value to func_00309FB0's; whether it did. */
 int func_00320F10(void)
 {
-    int a = func_00327E50(), b = func_00309FB0();
+    int r = 0, a = func_00327E50(), b = func_00309FB0();
 
-    if (a < b)
+    if (a < b) {
         func_00327E30(b);
-    return a < b;
+        r = 1;
+    }
+    return r;
 }
 
-/* 0x003210E0, 0x9C bytes. Clears every force's war state. */
+#pragma push
+#pragma opt_propagation off
+/* 0x003210E0, 0x9C bytes, matching. Clears every force's war state. */
 int func_003210E0(void)
 {
     int i;
@@ -250,14 +265,15 @@ int func_003210E0(void)
     }
     return 0;
 }
+#pragma pop
 
-/* 0x00321180, 0x80 bytes. Runs the end-of-turn steps (5 while busy, 0 when all are done). */
+/* 0x00321180, 0x80 bytes, matching. Runs the end-of-turn steps (5 while busy, 0 when all are done). */
 int func_00321180(void)
 {
-    u8 *s = func_00320F00();
     int r = 5;
+    u8 *s = func_00320F00();
 
-    if (g_00414CC0[*(int *)(s + 4)]() == 0 && ++*(int *)(s + 4) > 4) {
+    if (g_00414CC0[*(int *)(s + 4)]() == 0 && ++*(int *)(s + 4) >= 5) {
         *(int *)(s + 4) = 0;
         r = 0;
         *(int *)(s + 8) = 0;
@@ -265,7 +281,9 @@ int func_00321180(void)
     return r;
 }
 
-/* 0x00321200, 0x90 bytes. Raises every force's value to func_002FB9D0's. */
+#pragma push
+#pragma opt_propagation off
+/* 0x00321200, 0x90 bytes, matching. Raises every force's value to func_002FB9D0's. */
 int func_00321200(void)
 {
     int i;
@@ -280,6 +298,7 @@ int func_00321200(void)
     }
     return 0;
 }
+#pragma pop
 
 /* 0x00321290, 0x30 bytes, matching. */
 int func_00321290(void)
@@ -288,6 +307,8 @@ int func_00321290(void)
     return 0;
 }
 
+#pragma push
+#pragma opt_propagation off
 /* 0x003212C0, 0x1F0 bytes. Turn step 9, the season's income: each force's gold limit becomes
  * (its value 0x002F9820 + 100 + its provinces' (level x 5 / 10) x 10 + 50, doubled in the
  * second mode for provinces whose 0x0030B240 is 2) / 10; the player's figures go to notice 0
@@ -324,6 +345,7 @@ int func_003212C0(void)
     func_00376100(4, 4, -1);
     return 0;
 }
+#pragma pop
 
 /* 0x003214B0, 0x8 bytes, matching. Turn step 10: nothing. */
 int func_003214B0(void)
@@ -492,67 +514,68 @@ int func_003220B0(void)
     return 0;
 }
 
-/* 0x003220D0, 0x100 bytes. Notice 0x10 for the ruler's age 3, 7 or 11 years before the
+/* 0x003220D0, 0x100 bytes, matching. Notice 0x10 for the ruler's age 3, 7 or 11 years before the
  * scenario's end year. */
 int func_003220D0(void)
 {
-    int s = func_00327C00(), d;
-    u32 o;
+    int s = func_00327C00(), d, o, ok;
 
-    if (func_00327900() == 0)
-        d = s == 7 ? 0x6BC : s == 8 ? 0x68C : s == 9 ? 0x644 : 0x6E0;
-    else
+    if (func_00327900() != 0)
         d = 200;
+    else
+        d = s == 7 ? 0x6BC : s == 8 ? 0x68C : s == 9 ? 0x644 : 0x6E0;
     o = func_00327820();
-    if (o < 0x19F) {
-        d -= func_00327C70();
-        if (d == 0xB || d == 7 || d == 3)
-            func_0030E390(0x10, o, d + 1, -1, 0, 0);
-    }
+    ok = o >= 0 && o < 0x19F;
+    if (!ok)
+        return 0;
+    d -= func_00327C70();
+    if (d == 0xB || d == 7 || d == 3)
+        func_0030E390(0x10, o, d + 1, -1, 0, 0);
     return 0;
 }
 
-/* 0x003221D0, 0x58 bytes. The season (year modulo 4). */
+/* 0x003221D0, 0x58 bytes, matching. The season (year modulo 4). */
 int func_003221D0(void)
 {
-    if (func_003296F0() == 0x13)
-        func_003DA8B0(func_00327C70() % 4);
+    if (func_003296F0() != 0x13)
+        return 0;
+    func_003DA8B0((int)func_00327C70() % 4);
     return 0;
 }
 
-/* 0x00322230, 0x50 bytes. */
+/* 0x00322230, 0x50 bytes, matching. */
 int func_00322230(void)
 {
     int r = 5;
 
-    if (func_003296F0() == 0x13) {
-        if (func_003DAA60() != 0)
-            r = 0;
-    } else {
+    if (func_003296F0() != 0x13)
+        return 0;
+    if (func_003DAA60() != 0)
         r = 0;
-    }
     return r;
 }
 
-/* 0x00322280, 0x100 bytes. A new year: the date moves on and the yearly updates run. */
+/* 0x00322280, 0x100 bytes, matching. In season 0x13 a new year begins (the date moves on); the yearly updates run in any case. */
 int func_00322280(void)
 {
-    int s = func_003296F0();
+    int other = 0;
 
-    if (s == 0x13) {
+    if (func_003296F0() == 0x13) {
         int y;
 
         func_00327C50(func_00327C70() + 1);
         y = func_00327C70();
         func_0039F920(func_00327140(func_00327C00(), y), func_00327170(y));
-        func_003137C0();
-        func_003A7D90();
-        func_00329740();
-        func_003236F0(1);
-        if (func_00320F10() != 0)
-            func_0030E390(0xF, -1, -1, -1, 0, 0);
+    } else {
+        other = 1;
     }
-    if (func_00327C70() == 1 || s != 0x13)
+    func_003137C0();
+    func_003A7D90();
+    func_00329740();
+    func_003236F0(1);
+    if (func_00320F10() != 0)
+        func_0030E390(0xF, -1, -1, -1, 0, 0);
+    if (func_00327C70() == 1 || other)
         return 0xB;
     return func_0030DFA0();
 }
@@ -569,18 +592,19 @@ int func_00322390(void)
     return 0;
 }
 
-/* 0x003223A0, 0x3C bytes. Steps a (phase, force) counter over the 25 forces. */
+/* 0x003223A0, 0x3C bytes, matching. Steps a (phase, force) counter over the 25 forces. */
 int func_003223A0(int *p)
 {
-    int v = ++p[3];
-
-    if (v >= 0x19) {
+    if (++p[3] >= 0x19) {
         p[3] = 0;
         p[2]++;
+        return 0;
     }
-    return v < 0x19;
+    return 1;
 }
 
+#pragma push
+#pragma opt_propagation off
 /* 0x003225E0, 0x138 bytes. The officers' growth values for the player's force: `*a` by the
  * difficulty, `*b` by its size, `*c` its best officers' mean (6 at most); whether it has any. */
 int func_003225E0(int *a, int *b, int *c)
@@ -600,15 +624,30 @@ int func_003225E0(int *a, int *b, int *c)
     *c /= n;
     return 1;
 }
+#pragma pop
 
-/* 0x00322720, 0x5C bytes. */
+/* 0x00322720, 0x5C bytes, matching. */
 int func_00322720(int v)
 {
-    if (v == 4 || v == 3)
-        return 8;
-    if (v == 2)
-        return 6;
-    return 5;
+    int r;
+
+    switch (v) {
+    default:
+        r = 5;
+        break;
+    case 0:
+    case 1:
+        r = 5;
+        break;
+    case 2:
+        r = 6;
+        break;
+    case 3:
+    case 4:
+        r = 8;
+        break;
+    }
+    return r;
 }
 
 #pragma push
@@ -902,7 +941,9 @@ void func_003236F0(int all)
         func_00329030();
 }
 
-/* 0x00323730, 0x90 bytes. Whether a force passes func_00328DE0 (`k` 0) or func_00328FA0 (1). */
+#pragma push
+#pragma opt_propagation off
+/* 0x00323730, 0x90 bytes, matching. Whether a force passes func_00328DE0 (`k` 0) or func_00328FA0 (1). */
 int func_00323730(int k)
 {
     int i;
@@ -914,6 +955,7 @@ int func_00323730(int k)
     }
     return i < 0x19;
 }
+#pragma pop
 
 /* 0x003237C0, 0x74 bytes, matching. Whether an alliance's second force owns the player's force's
  * province. */
@@ -928,18 +970,17 @@ int func_003237C0(void)
     return 0;
 }
 
-/* 0x00323840, 0x84 bytes. Ends force `p`'s alliance. */
+/* 0x00323840, 0x84 bytes, matching. Ends force `p`'s alliance. */
 void func_00323840(int p)
 {
     int k, a, b;
 
     for (k = 0; k < 0xC; k++) {
-        if (func_00329160(k, &a, &b) != 0 && (a == p || b == p))
+        if (func_00329160(k, &a, &b) != 0 && (a == p || b == p)) {
+            func_00329090(k, 0x19, 0x19);
             break;
+        }
     }
-    if (k > 0xB)
-        return;
-    func_00329090(k, 0x19, 0x19);
 }
 
 /* 0x00323BD0, 0x8C bytes, matching. Force `p`'s ally (0x19: none). */
@@ -1024,7 +1065,8 @@ int func_003247E0(int f, int *list, int n)
 /* 0x003248A0, 0x68 bytes. The sum of func_002F3770 over officers `list`. */
 int func_003248A0(int *list, int n)
 {
-    int k, s = 0;
+    int s = 0;
+    int k;
 
     for (k = 0; k < n; k++)
         s += func_002F3770(*list++);
@@ -1404,15 +1446,18 @@ void func_00325C60(int o)
 }
 
 /* Notice 4 about after-battle officer `p[1]` once (then none). */
-static void turn_notice(int *p)
+static inline void turn_notice(int *p)
 {
-    if (p[1] >= 0 && p[1] < 0x19F) {
-        func_00325C60(p[1]);
+    int o = p[1];
+    int ok = o >= 0 && o < 0x19F;
+
+    if (ok) {
+        func_00325C60(o);
         p[1] = -1;
     }
 }
 
-/* 0x00325C90, 0xAC bytes. After-battle step 6: once the window answers (0x0039B980 is 1),
+/* 0x00325C90, 0xAC bytes, matching. After-battle step 6: once the window answers (0x0039B980 is 1),
  * step 7 / 8 (the force is the player's or not) with captured officers, else the notice and 9. */
 void func_00325C90(void)
 {
@@ -1421,13 +1466,14 @@ void func_00325C90(void)
     if (func_0039B980() != 1)
         return;
     p[0xC] = 0;
-    if (p[0x13] == 0) {
+    if (p[0x13] != 0) {
+        if (func_002FB2A0(p[2]) != 0)
+            func_00325360(7);
+        else
+            func_00325360(8);
+    } else {
         turn_notice(p);
         func_00325360(9);
-    } else if (func_002FB2A0(p[2]) == 0) {
-        func_00325360(8);
-    } else {
-        func_00325360(7);
     }
 }
 
@@ -1444,7 +1490,7 @@ void func_00325D60(void)
         func_00325360(9);
 }
 
-/* 0x00325D90, 0xF0 bytes. After-battle step 8: the captured officers settled (0x00324340);
+/* 0x00325D90, 0xF0 bytes, matching. After-battle step 8: the captured officers settled (0x00324340);
  * then step 0xB while lists +0x68 / +0x84 hold officers, message 0xC7 and step 4 when +0x30 is
  * set, else the notice and step 9. */
 void func_00325D90(void)
@@ -1477,9 +1523,10 @@ void func_00325E80(int o)
     func_00374EE0(PS2_ADDR((u8 *)buf));
 }
 
-/* 0x00325F10, 0x78 bytes. The beaten force falls when it has no province (or no officer) left. */
+/* 0x00325F10, 0x78 bytes, matching. The beaten force falls when it has no province (or no officer) left. */
 void func_00325F10(void)
 {
+    int *st = func_002FC2C0();
     int *p = AFTER();
 
     if (func_002FB3B0(p[3]) == 0 || func_002FB430(p[3]) == 0) {
@@ -1541,17 +1588,18 @@ int func_00326000(int force, int *n1, int *l1, int *n2, int *l2)
     return 0;
 }
 
-/* 0x003261C0, 0x1A8 bytes. The after-battle steps (state +0x6A8, step at +0): 0 start, 1-10
+/* 0x003261C0, 0x1A8 bytes, matching. The after-battle steps (state +0x6A8, step at +0): 0 start, 1-10
  * the steps, 0xB the officer messages (0x00326000) then 4 or 9, 0xC the end. Returns 5 while
  * running, 0 at the end. */
 int func_003261C0(void)
 {
-    int *p = AFTER(), r = 5;
+    int r = 5;
+    int *p = AFTER();
 
     switch (p[0]) {
     case 0:
         func_003253B0();
-        return 5;
+        break;
     case 1:
         func_003253F0();
         break;
@@ -1607,13 +1655,17 @@ void func_00326370(void)
     func_003AF220();
 }
 
-/* 0x00326390, 0x5C bytes. The after-battle steps' drawing. */
+/* 0x00326390, 0x5C bytes, matching. The after-battle steps' drawing. */
 void func_00326390(void)
 {
-    if (*AFTER() == 7)
-        func_00326370();
-    else if (*AFTER() == 6)
+    switch (*AFTER()) {
+    case 6:
         func_00325D40();
+        break;
+    case 7:
+        func_00326370();
+        break;
+    }
 }
 
 /* 0x00326490, 0xC bytes, matching. */
@@ -1831,17 +1883,23 @@ void func_00327090(void)
     func_0039B700();
 }
 
-/* 0x003270B0, 0x40 bytes. */
+/* 0x003270B0, 0x40 bytes, matching. */
 void func_003270B0(void)
 {
-    if (*AFTER2() == 6)
+    switch (*AFTER2()) {
+    case 6:
         func_00327090();
+        break;
+    }
 }
 
-/* 0x003270F0, 0x50 bytes. Whether save image `p` holds a game (an officer and a valid name). */
+/* 0x003270F0, 0x50 bytes, matching. Whether save image `p` holds a game (an officer and a valid name). */
 int func_003270F0(u8 *p)
 {
-    if (*(u16 *)(p + 0x1204) < 0x19F && func_00120A40(p + 0x125F) != 0)
+    int l = *(u16 *)(p + 0x1204);
+    int ok = l >= 0 && l < 0x19F;
+
+    if (ok && func_00120A40(p + 0x125F) != 0)
         return 1;
     return 0;
 }
@@ -1891,12 +1949,14 @@ u32 func_003276C0(void)
     return (*g_0068EFDC);
 }
 
-/* 0x003276D0, 0x34 bytes. Counts the play time up (to 0xCDFE5C4 at most). */
+/* 0x003276D0, 0x34 bytes, matching. Counts the play time up (to 0xCDFE5C4 at most). */
 void func_003276D0(void)
 {
-    (*g_0068EFDC)++;
-    if ((*g_0068EFDC) > 0xCDFE5C4)
-        (*g_0068EFDC) = 0xCDFE5C4;
+    u32 v = *g_0068EFDC + 1;
+
+    if (v > 0xCDFE5C4)
+        v = 0xCDFE5C4;
+    *g_0068EFDC = v;
 }
 
 /* The yearly officer step (0x00329A00-0x00329D1C; its state at FC2C0()[0x1A6]). */
@@ -1942,15 +2002,15 @@ void func_00329A80(void)
     }
 }
 
-/* 0x00329B60, 0x74 bytes. */
+/* 0x00329B60, 0x74 bytes, matching. */
 void func_00329B60(void)
 {
     int *p = STEP3();
 
     if (func_00305040(func_0032E760()) == 0) {
-        int v = p[1]++;
+        int v = ++p[1];
 
-        if (func_003280E0() <= v + 1) {
+        if (v >= (int)func_003280E0()) {
             func_003280C0(0);
             func_0039F960();
             p[0] = 4;
@@ -1968,27 +2028,35 @@ void func_00329BE0(void)
     st[0] = 0;
 }
 
-/* 0x00329C20, 0x48 bytes. */
+/* 0x00329C20, 0x48 bytes, matching. */
 void func_00329C20(void)
 {
-    if (*STEP3() == 1)
+    switch (*STEP3()) {
+    case 1:
         func_0032D3C0(PS2_ADDR(func_0030D7D0()));
+        break;
+    }
 }
 
-/* 0x00329C70, 0xB0 bytes. */
+/* 0x00329C70, 0xB0 bytes, matching. */
 int func_00329C70(void)
 {
-    int v = *STEP3();
-
-    if (v == 4)
-        func_00329BE0();
-    else if (v == 3)
-        func_00329B60();
-    else if (v == 2)
-        func_00329A80();
-    else if (v == 1)
-        func_00329A00();
-    else if (v == 0)
+    switch (*STEP3()) {
+    case 0:
         func_003298B0();
+        break;
+    case 1:
+        func_00329A00();
+        break;
+    case 2:
+        func_00329A80();
+        break;
+    case 3:
+        func_00329B60();
+        break;
+    case 4:
+        func_00329BE0();
+        break;
+    }
     return 5;
 }

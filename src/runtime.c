@@ -242,16 +242,16 @@ void func_001183D0(int n, SortRecord *r)
     }
 }
 
-/* 0x001185B0, 0x30 bytes. Clears `n` quadwords. */
+/* 0x001185B0, 0x30 bytes, matching. Clears `n` quadwords. */
 void func_001185B0(Vec4 *to, u32 n)
 {
     u32 i;
 
-    for (i = 0; i < n; i++)
+    for (i = 0; i < n; i++, to++)
 #ifdef SW2E_PC
-        to[i] = (Vec4){ 0 };
+        *to = (Vec4){ 0 };
 #else
-        __asm__ volatile("sq $0, 0(%0)" : : "r"(&to[i]) : "memory");
+        __asm__("sq $0, 0(%0)" : : "r"(to) : "memory");
 #endif
 }
 

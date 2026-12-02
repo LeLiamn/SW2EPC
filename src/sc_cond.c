@@ -39,6 +39,7 @@ static inline int on_field(u32 f)
     return (f & 1) && (f & 0x8C40002) == 0;
 }
 
+
 /* 0x00197510, 0x158 bytes. Whether officer record `o` stands in the area of cells a-b (in
  * 1000-unit cells, or with `big` in 5000-unit ones). */
 int func_00197510(u8 *o, u8 *a, u8 *b, int big)
@@ -95,19 +96,39 @@ int func_00197670(u8 *o, short *cmd, int big)
 
 /* 0x001977B0, 0xC4 bytes. Officer state `k` of record `o`: 3 beaten (flag 2), 2 away (4), 1
  * fled or captured (0x140000), 0 on the field and present. */
-u32 func_001977B0(u8 *o, short k)
+u32 func_001977B0(u8 *o, u16 k)
 {
-    u32 f = U32(o, 0x80);
+    u32 f, r;
+    int ok;
 
-    if (k == 3)
-        return f & 2;
-    if (k == 2)
-        return f & 4;
-    if (k == 1)
-        return f & 0x140000;
-    if (k == 0)
-        return on_field(f) && (f & 4) == 0;
-    return 0;
+    switch (k) {
+    case 0:
+        f = U32(o, 0x80);
+        r = 0;
+        ok = 0;
+        if (f & 1) {
+            if (!(u8)((f & 0x8C40002) != 0))
+                ok = 1;
+        }
+        if (ok) {
+            if (!(u8)((f & 4) != 0))
+                r = 1;
+        }
+        break;
+    case 1:
+        r = U32(o, 0x80) & 0x140000;
+        break;
+    case 2:
+        r = U32(o, 0x80) & 4;
+        break;
+    case 3:
+        r = U32(o, 0x80) & 2;
+        break;
+    default:
+        r = 0;
+        break;
+    }
+    return r;
 }
 
 /* 0x00197880, 0x1F0 bytes. Whether officers `i` and `j` (both on the field) meet: two
@@ -440,7 +461,8 @@ extern u8 *g_005BA7CC;
 #define g_005BA7CC_SET(v) (g_005BA7CC = (v))
 #endif
 extern u32 g_005BA7D4;                   /* the commands of the current part start here */
-extern int g_005BC260[0x10];             /* the scenario variables (scenario object +0x1BD0) */
+extern u8 g_005BA690[];                  /* the scenario object */
+#define SC_VAR(i) (*(int *)(g_005BA690 + (i) * 4 + 0x1BD0))   /* its 16 variables (0x005BC260) */
 extern u8 g_005BD740[8];                 /* scenario switches (+5: a count compared by 198AB0) */
 extern int g_00669F98[4];                /* (settings) +0: the stage reached, from 0 */
 extern u32 g_00669DE8[4];                /* (settings) +0: the scenario kind */
@@ -467,14 +489,17 @@ u32 func_00198850(u16 *cmd)
     return r;
 }
 
-/* 0x00198970, 0x64 bytes. Condition: item cmd[0]'s +3 is cmd[1] (3 for none). */
+/* 0x00198970, 0x64 bytes, matching. Condition: item cmd[0]'s +3 is cmd[1] (3 for none). */
 u32 func_00198970(u16 *cmd)
 {
     u8 *p = func_0018AC60(cmd[0]);
 
-    if (p == 0)
-        return cmd[1] == 3 ? 3 : 0;
-    return cmd[1] == p[3] ? 3 : 0;
+    if (p == 0) {
+        if (cmd[1] == 3)
+            return 3;
+    } else if (cmd[1] == p[3])
+        return 3;
+    return 0;
 }
 
 /* 0x001989E0, 0x74 bytes. Condition: command cmd[0] (of the current part unless `abs`) has
@@ -490,11 +515,11 @@ u32 func_001989E0(u16 *cmd, int abs)
     return cmd[1] == 1 ? 3 : 0;
 }
 
-/* 0x00198A60, 0x50 bytes. Condition: variable cmd[0] compares (operator cmd[2]) with
+/* 0x00198A60, 0x50 bytes, matching. Condition: variable cmd[0] compares (operator cmd[2]) with
  * cmd[1]. */
 u32 func_00198A60(u16 *cmd)
 {
-    return func_00197A70(cmd[2], g_005BC260[cmd[0]], cmd[1]) != 0 ? 3 : 0;
+    return func_00197A70(cmd[2], SC_VAR(cmd[0]), (short)cmd[1]) != 0 ? 3 : 0;
 }
 
 /* 0x00198AB0, 0x1DC bytes. Condition by kind cmd[0]: 0 switch 5 compares (operator cmd[2])
@@ -560,14 +585,14 @@ u32 func_00198C90(u16 *cmd)
     } else {
         v = PSET(cmd[2], 0x90);
     }
-    return func_00197A70(cmd[1], v, g_005BC260[cmd[0]]) != 0 ? 3 : 0;
+    return func_00197A70(cmd[1], v, SC_VAR(cmd[0])) != 0 ? 3 : 0;
 }
 
 /* 0x00198D50, 0x80 bytes. Condition: variable cmd[0] compares (operator cmd[2]) with cmd[3]
  * percent of variable cmd[1]. */
 u32 func_00198D50(u16 *cmd)
 {
-    return func_00197A70(cmd[2], g_005BC260[cmd[0]], g_005BC260[cmd[1]] * cmd[3] / 100) != 0
+    return func_00197A70(cmd[2], SC_VAR(cmd[0]), SC_VAR(cmd[1]) * cmd[3] / 100) != 0
                ? 3 : 0;
 }
 
@@ -587,7 +612,7 @@ u8 func_00198E60(u16 *cmd)
 {
     u8 r = 0;
 
-    if (func_00197A70(cmd[3], PSET(cmd[0], 0x8C) - g_005BC260[cmd[1]], cmd[2]) != 0)
+    if (func_00197A70(cmd[3], PSET(cmd[0], 0x8C) - SC_VAR(cmd[1]), cmd[2]) != 0)
         r = cmd[0] == 0 ? 1 : 2;
     return r;
 }
@@ -909,7 +934,7 @@ u32 func_00199B80(short *cmd)
         return 0;
     c[0] = cmd[0];
     c[1] = REC_OF(o);
-    c[2] = cmd[2];
+    c[2] = ((short *)cmd)[2];
     c[3] = cmd[3];
     c[4] = cmd[4];
     c[5] = cmd[5];
@@ -918,7 +943,7 @@ u32 func_00199B80(short *cmd)
     return func_001985B0(c, 1);
 }
 
-/* 0x00199C30, 0xC4 bytes. func_00198170 for the officers func_0034B130(cmd[0]) and
+/* 0x00199C30, 0xC4 bytes, matching. func_00198170 for the officers func_0034B130(cmd[0]) and
  * func_0034B130(cmd[1]). */
 u32 func_00199C30(u16 *cmd)
 {
@@ -929,7 +954,7 @@ u32 func_00199C30(u16 *cmd)
         return 0;
     c[0] = REC_OF(a);
     c[1] = REC_OF(b);
-    c[2] = cmd[2];
+    c[2] = ((short *)cmd)[2];
     c[3] = cmd[3];
     c[4] = cmd[4];
     c[5] = cmd[5];

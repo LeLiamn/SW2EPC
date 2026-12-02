@@ -473,7 +473,7 @@ int func_0018ECA0(u8 *g);
 /* The map's province entry at `cell` (0 outside the map). */
 static inline u8 *province_at(u8 *map, u8 *cell)
 {
-    if (cell == 0 || cell[0] > 0x1F || cell[1] > 0x1F)
+    if (cell == 0 || !((int)cell[0] >= 0 && (int)cell[0] < 0x20) || !((int)cell[1] >= 0 && (int)cell[1] < 0x20))
         return 0;
     return PS2_LOADP(u8 *, (PTR(map, 4) + (cell[0] + cell[1] * 0x20) * 4));
 }
@@ -1010,7 +1010,7 @@ out:
         func_00102340((void *)PS2_PTR(t));
 }
 
-/* 0x00190480, 0x60 bytes. Whether `cell` is on the map. */
+/* 0x00190480, 0x60 bytes, matching. Whether `cell` is on the map. */
 int func_00190480(u8 *cell)
 {
     return province_at(g_0045D2F0, cell) != 0;
@@ -1031,7 +1031,7 @@ int func_001904E0(int (*fn)(u16 *cell, void *a), void *a)
     return 1;
 }
 
-/* 0x00190590, 0x7C bytes. Whether the province at `cell` has one of `flags`. */
+/* 0x00190590, 0x7C bytes, matching. Whether the province at `cell` has one of `flags`. */
 int func_00190590(u8 *cell, u32 flags)
 {
     u8 *e = province_at(g_0045D2F0, cell);
@@ -1073,14 +1073,14 @@ void func_001906B0(u8 *a, u8 *b, u32 flags, int on)
     }
 }
 
-/* 0x001907E0, 0x7C bytes. Byte `k` of +0x14 of the province at `cell` (0 outside). */
+/* 0x001907E0, 0x7C bytes, matching. Byte `k` of +0x14 of the province at `cell` (0 outside). */
 u8 func_001907E0(u8 *cell, u32 k)
 {
     u8 *e = province_at(g_0045D2F0, cell);
 
     if (e == 0)
         return 0;
-    return U8(e, (k & 0xFF) + 0x14);
+    return U8(e + (k & 0xFF), 0x14);
 }
 
 /* 0x00190860, 0x130 bytes. Sets (`on`) or clears bits `mask` of byte `k` of +0x14 for the
@@ -1183,17 +1183,17 @@ u32 func_00190C30(void)
     return U32(g_0045D2F0, 0x60);
 }
 
-/* 0x00190C40, 0x88 bytes. Bit `k` of the file record's +0x24 of the province at `cell`. */
+/* 0x00190C40, 0x88 bytes, matching. Bit `k` of the file record's +0x24 of the province at `cell`. */
 int func_00190C40(u8 *cell, u32 k)
 {
     u8 *e = province_at(g_0045D2F0, cell);
 
     if (e == 0)
         return 0;
-    return (U32(PTR(e, 0), 0x24) & 1 << (k & 0x1F)) != 0;
+    return (U32(PTR(e, 0), 0x24) & 1 << k) != 0;
 }
 
-/* 0x00190CD0, 0x80 bytes. Whether that word has one of `mask`. */
+/* 0x00190CD0, 0x80 bytes, matching. Whether that word has one of `mask`. */
 int func_00190CD0(u8 *cell, u32 mask)
 {
     u8 *e = province_at(g_0045D2F0, cell);
@@ -1209,7 +1209,7 @@ u32 func_00190D50(void)
     return U8(g_0045D2F0, 0xF8);
 }
 
-/* 0x00190D60, 0x78 bytes. The map part of the province at `cell`. */
+/* 0x00190D60, 0x78 bytes, matching. The map part of the province at `cell`. */
 u8 func_00190D60(u8 *cell)
 {
     u8 *e = province_at(g_0045D2F0, cell);

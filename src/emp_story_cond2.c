@@ -457,20 +457,21 @@ int func_003D2FE0(void)
     return 0x12;
 }
 
-/* 0x003D31F0, 0x84 bytes. The event to play: the first story event whose condition holds, else a
+/* 0x003D31F0, 0x84 bytes, matching. The event to play: the first story event whose condition holds, else a
  * random one. */
 int func_003D31F0(void)
 {
     int k;
 
     for (k = 0; k < 10; k++) {
-        if (g_0041CB70[k]() != 0)
-            return k + 6;
+        if (!g_0041CB70[k]())
+            continue;
+        return k + 6;
     }
     k = func_003D2FE0();
-    if (k == -1)
-        k = -1;
-    return k;
+    if (k != -1)
+        return k;
+    return -1;
 }
 
 /* 0x003D3280, 0x34 bytes, matching. */
@@ -644,10 +645,14 @@ void func_003D37B0(int k, int x, int y, int w, int h, int alpha, int layer, int 
 
     if (p != 0) {
         col[3] = alpha;
-        col[0] = col[1] = col[2] = 0x80;
+        col[0] = 0x80;
+        col[1] = 0x80;
+        col[2] = 0x80;
         if (dark != 0) {
             col[3] = alpha;
-            col[0] = col[1] = col[2] = 0x30;
+            col[0] = 0x30;
+            col[1] = 0x30;
+            col[2] = 0x30;
         }
         func_001ABB00(PIC(p, 0), k + 5, k + 5, x, y, 0, w, h, 0, 0, w, h, (const u32 *)col, layer, 0);
     }

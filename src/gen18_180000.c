@@ -342,14 +342,14 @@ void func_002911C0(void)
     } while (iVar13 < 0xC);
 }
 
-/* 0x002DF670, 0x48 bytes. */
+/* 0x002DF670, 0x48 bytes, matching. */
 void func_002DF670(u8 *param_1)
 {
-    u8 * iVar1;
+    u8 *iVar1;
     u32 uVar2;
 
-    iVar1 = (u8 *)PS2_PTR(*(int *)(param_1 + 0x10));
     uVar2 = *(u32 *)(param_1 + 0x14);
+    iVar1 = (u8 *)PS2_PTR(*(int *)(param_1 + 0x10));
     func_002DCFA0(param_1);
     func_001FD4B0(*(float *)(iVar1 + 0x40), uVar2, *((u16 *)PS2_PTR(*(ps2ptr *)(iVar1 + 0x94))), PS2_ADDR(iVar1 + 0x50));
 }

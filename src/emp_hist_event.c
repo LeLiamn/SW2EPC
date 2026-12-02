@@ -200,12 +200,20 @@ int func_003E99C0(void)
     return 0;
 }
 
-/* 0x003E99F0, 0x58 bytes. */
+/* 0x003E99F0, 0x58 bytes, matching. */
 void func_003E99F0(void)
 {
     int *s = EV_STEP();
+    int t, n;
 
-    func_0030E140(func_0036B260() == 0 ? 0x7C : 0x7B, 4, -1, -1);
+    if (func_0036B260() != 0) {
+        t = 0x7B;
+        n = 4;
+    } else {
+        t = 0x7C;
+        n = 4;
+    }
+    func_0030E140(t, n, -1, -1);
     s[0] = 1;
 }
 
@@ -245,12 +253,20 @@ int func_003E9DC0(void)
     return 0;
 }
 
-/* 0x003E9DF0, 0x58 bytes. */
+/* 0x003E9DF0, 0x58 bytes, matching. */
 void func_003E9DF0(void)
 {
     int *s = EV_STEP();
+    int t, n;
 
-    func_0030E140(func_0036B260() == 0 ? 0x7A : 0x79, 8, -1, -1);
+    if (func_0036B260() != 0) {
+        t = 0x79;
+        n = 8;
+    } else {
+        t = 0x7A;
+        n = 8;
+    }
+    func_0030E140(t, n, -1, -1);
     s[0] = 1;
 }
 
@@ -296,12 +312,12 @@ void func_003EA010(void)
     g_007BFB48[2] = -1;
 }
 
-/* 0x003EA030, 0x50 bytes. Officer `o`'s force (0x19 when he is not in play). */
+/* 0x003EA030, 0x50 bytes, matching. Officer `o`'s force (0x19 when he is not in play). */
 int func_003EA030(int o)
 {
-    if (func_002F2840(o) == 0 || func_002F3E70(o) == 0)
-        return 0x19;
-    return func_002F4080(o);
+    if (func_002F2840(o) != 0 && func_002F3E70(o) != 0)
+        return func_002F4080(o);
+    return 0x19;
 }
 
 /* 0x003EA080, 0x1C bytes, matching. */
@@ -428,11 +444,14 @@ void func_003EB0C0(void)
     func_0036A560();
 }
 
-/* 0x003EB0E0, 0x38 bytes. */
+/* 0x003EB0E0, 0x38 bytes, matching. */
 void func_003EB0E0(void)
 {
-    if (g_007BFB48[0] == 1)
+    switch (g_007BFB48[0]) {
+    case 1:
         func_003EB0C0();
+        break;
+    }
 }
 
 /* 0x003EB120, 0x7C bytes. */
@@ -535,12 +554,20 @@ int func_003EBAA0(void)
     return event_run(func_003EB880, func_003EB940, func_003EB9D0);
 }
 
-/* 0x003EBD70, 0x58 bytes. */
+/* 0x003EBD70, 0x58 bytes, matching. */
 void func_003EBD70(void)
 {
     int *s = EV_STEP();
+    int t, n;
 
-    func_0030E140(func_0036B260() == 0 ? 0x16F : 0x16E, 3, -1, -1);
+    if (func_0036B260() != 0) {
+        t = 0x16E;
+        n = 3;
+    } else {
+        t = 0x16F;
+        n = 3;
+    }
+    func_0030E140(t, n, -1, -1);
     s[0] = 1;
 }
 
@@ -556,12 +583,22 @@ int func_003EC0B0(void)
     return event_run(func_003EBD70, func_003EBDD0, func_003EC000);
 }
 
-/* 0x003EC460, 0x5C bytes. */
+/* 0x003EC460, 0x5C bytes, matching. */
 void func_003EC460(void)
 {
     int *s = EV_STEP();
+    int t, n, k;
 
-    func_0030E140(func_0036B260() == 0 ? 0x86 : 0x85, 0xC, 2, -1);
+    if (func_0036B260() != 0) {
+        t = 0x85;
+        n = 0xC;
+        k = 2;
+    } else {
+        t = 0x86;
+        n = 0xC;
+        k = 2;
+    }
+    func_0030E140(t, n, k, -1);
     s[0] = 1;
 }
 
@@ -692,12 +729,20 @@ int func_003EE3A0(void)
     return event_run(func_003EE1E0, func_003EE250, func_003EE2E0);
 }
 
-/* 0x003EE420, 0x38 bytes. */
+/* 0x003EE420, 0x38 bytes, matching. */
 int func_003EE420(int a, int b)
 {
-    if (a == 0x1D)
-        return b == 3 ? 0x78 : b + 0x68;
-    return b + a * 4;
+    int r;
+
+    if (a == 0x1D) {
+        if (b == 3)
+            r = 0x78;
+        else
+            r = b + 0x68;
+    } else {
+        r = b + a * 4;
+    }
+    return r;
 }
 
 /* 0x003EE460, 0x38 bytes, matching. */

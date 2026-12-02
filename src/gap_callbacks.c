@@ -20,7 +20,8 @@ typedef unsigned int u32;
 #define UNIT_OFFICER(unit) ((u8 *)PS2_PTR(0x006A3A30 + *(short *)((unit) + 0x178) * 0xC0))
 
 /* Free list of 8-byte nodes (+0 next) used by the draw records (set up by func_00246750). */
-#define NODE_FREE (*(u32 *)PS2_PTR(0x0045D4E8))
+extern u32 g_0045D4E8;                   /* (small data) */
+#define NODE_FREE g_0045D4E8
 
 /* Float to unsigned int as the R5900 code converts it (values from 2^31 up go through a
  * subtraction and the top bit). */
@@ -72,12 +73,12 @@ int func_001C9060(int a, int b, int c, int *done)
     return 0;
 }
 
-/* 0x00229F60, 0x34 bytes. Sort comparator? Orders two records by the float at +8 (smaller
+/* 0x00229F60, 0x34 bytes, matching. Sort comparator? Orders two records by the float at +8 (smaller
  * first): -1, 1 or 0 when equal. Not referenced by address in the executable. */
 int func_00229F60(u8 *a, u8 *b)
 {
-    float fa = *(float *)(a + 8);
     float fb = *(float *)(b + 8);
+    float fa = *(float *)(a + 8);
 
     if (fa < fb)
         return -1;
@@ -88,18 +89,22 @@ int func_00229F60(u8 *a, u8 *b)
 
 /* ---- class table 0x0042A340 (methods taking the object and a value) ---------------------- */
 
-/* 0x0022D680, 0x4C bytes. Stores `v` at +0xC of the object's 20-byte record (table 0x0074A140,
+extern u8 g_0074A140[];                  /* 20-byte records */
+
+/* 0x0022D680, 0x4C bytes, matching. Stores `v` at +0xC of the object's 20-byte record (table 0x0074A140,
  * index at obj+8); a negative value stores 0 and answers 1 only for -4. */
 int func_0022D680(u8 *obj, int v)
 {
-    u8 *rec = (u8 *)PS2_PTR(0x0074A140 + *(int *)(obj + 8) * 20);
+    u8 *rec = g_0074A140 + *(int *)(obj + 8) * 20;
 
     if (v >= 0) {
         *(int *)(rec + 0xC) = v;
-        return 1;
+    } else {
+        *(int *)(rec + 0xC) = 0;
+        if (v != -4)
+            return 0;
     }
-    *(int *)(rec + 0xC) = 0;
-    return v == -4;
+    return 1;
 }
 
 /* 0x0022D6D0, 0xC bytes, matching. Accepts only 0. */
@@ -109,13 +114,15 @@ int func_0022D6D0(u8 *obj, int v)
     return v == 0;
 }
 
-/* 0x0022D770, 0x44 bytes. Stores a non-negative `v` at +8 of the object's 0x98-byte record
+extern u8 g_0074A0A0[];                  /* 0x98-byte records */
+
+/* 0x0022D770, 0x44 bytes, matching. Stores a non-negative `v` at +8 of the object's 0x98-byte record
  * (table 0x0074A0A0, index at obj+8); answers 0 for negative values. */
 int func_0022D770(u8 *obj, int v)
 {
     if (v < 0)
         return 0;
-    *(int *)PS2_PTR(0x0074A0A0 + *(int *)(obj + 8) * 0x98 + 8) = v;
+    *(int *)(g_0074A0A0 + *(int *)(obj + 8) * 0x98 + 8) = v;
     return 1;
 }
 
@@ -173,7 +180,7 @@ u32 func_00246380(u32 n, u8 *unit)
 
 /* ---- draw record helpers (record +0x10 node, +0x14 object); none is referenced by address -- */
 
-/* 0x00246790, 0x34 bytes. Takes a node from the free list (its +4 cleared); when there was
+/* 0x00246790, 0x34 bytes, matching. Takes a node from the free list (its +4 cleared); when there was
  * one, sets byte +0x68 of the record's object to 1. Answers the node (0: none). */
 u32 func_00246790(u8 *rec)
 {
@@ -182,22 +189,26 @@ u32 func_00246790(u8 *rec)
     if (node != 0) {
         NODE_FREE = *(u32 *)PS2_PTR(node);
         *(u32 *)PS2_PTR(node + 4) = 0;
-        *(u8 *)PS2_PTR(*(u32 *)(rec + 0x14) + 0x68) = 1;
     }
+    if (node != 0)
+        *(u8 *)PS2_PTR(*(u32 *)(rec + 0x14) + 0x68) = 1;
     return node;
 }
 
-/* 0x00246860, 0x34 bytes. Adds `dt` to the timer (float +4) of the record's node; 1 once it
+/* 0x00246860, 0x34 bytes, matching. Adds `dt` to the timer (float +4) of the record's node; 1 once it
  * reaches 0.2. */
 int func_00246860(u8 *rec, float dt)
 {
     float *t = (float *)PS2_PTR(*(u32 *)(rec + 0x10) + 4);
+    int r = 1;
 
     *t = *t + dt;
-    return *t < 0.2f ? 0 : 1;
+    if (*t < 0.2f)
+        r = 0;
+    return r;
 }
 
-/* 0x00246AD0, 0x20 bytes. Takes a node from the free list (its +4 cleared); answers it (0:
+/* 0x00246AD0, 0x20 bytes, matching. Takes a node from the free list (its +4 cleared); answers it (0:
  * none). */
 u32 func_00246AD0(u8 *rec)
 {
@@ -211,7 +222,7 @@ u32 func_00246AD0(u8 *rec)
     return node;
 }
 
-/* 0x00246AF0, 0x14 bytes. Gives the record's node back to the free list. */
+/* 0x00246AF0, 0x14 bytes, matching. Gives the record's node back to the free list. */
 void func_00246AF0(u8 *rec)
 {
     u32 node = *(u32 *)(rec + 0x10);
@@ -220,12 +231,15 @@ void func_00246AF0(u8 *rec)
     NODE_FREE = node;
 }
 
-/* 0x00246B10, 0x30 bytes. Adds `dt` to the timer (float +4) of the record's node; 1 once it
+/* 0x00246B10, 0x30 bytes, matching. Adds `dt` to the timer (float +4) of the record's node; 1 once it
  * reaches 1.0. */
 int func_00246B10(u8 *rec, float dt)
 {
     float *t = (float *)PS2_PTR(*(u32 *)(rec + 0x10) + 4);
+    int r = 1;
 
     *t = *t + dt;
-    return *t < 1.0f ? 0 : 1;
+    if (*t < 1.0f)
+        r = 0;
+    return r;
 }

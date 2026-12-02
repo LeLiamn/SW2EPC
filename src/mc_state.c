@@ -65,8 +65,10 @@ void func_0022DD70(int v)
     *(int *)(g_0074A000 + 4) = v;
 }
 
-/* 0x0022DE50, 0x24 bytes. Copies the save's description `d` for the card code (0x0074A014). */
+extern char g_0074A014[];      /* the card code's save description */
+
+/* 0x0022DE50, 0x24 bytes, matching. Copies the save's description `d` for the card code (0x0074A014). */
 void func_0022DE50(const void *d)
 {
-    func_00120928((char *)PS2_PTR(0x0074A014), (const char *)d);
+    func_00120928(g_0074A014, (const char *)d);
 }

@@ -41,8 +41,8 @@ void func_002401C0(u8 *a, FxSlots *s, int part);
 int func_00240420(u32 k);
 void func_00240450(u32 k, u8 *e);
 
-/* 0x0023EF50, 0x38 bytes. Turns colours 0x14 / 0x15 into 0x12 / 0x13. */
-void func_0023EF50(char *c)
+/* 0x0023EF50, 0x38 bytes, matching. Turns colours 0x14 / 0x15 into 0x12 / 0x13. */
+void func_0023EF50(u8 *c)
 {
     if (*c == 0x14)
         *c = 0x12;
@@ -69,8 +69,8 @@ void func_0023EF90(u8 *a, FxSlots *s, u32 bits, char c1, char c2)
         else if (c2 == 0x15)
             c2 = 0x14;
     }
-    func_0023EF50(&c1);
-    func_0023EF50(&c2);
+    func_0023EF50((u8 *)&c1);
+    func_0023EF50((u8 *)&c2);
     if (c1 == '.')
         c1 = 0x12;
     func_001C8BE0(5, PS2_ADDR(a + 0x40));

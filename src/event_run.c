@@ -196,13 +196,14 @@ void func_001D9350(u8 *p)
     func_00272B60(p);
 }
 
-/* 0x001D9610, 0x58 bytes. Entry `b` of block `a` of the event data. */
+/* 0x001D9610, 0x58 bytes, matching. Entry `b` of block `a` of the event data. */
 u8 *func_001D9610(int a, int b)
 {
     u8 *t = func_0020E8B0();
     int *p = (int *)(t + *(int *)(t + a * 4));
+    u8 *q = (u8 *)p + *p;
 
-    return (u8 *)p + *(int *)((u8 *)p + b * 4 + *p) + *p;
+    return q + *(int *)(q + b * 4);
 }
 
 /* 0x001D9750, 0x5C bytes, matching. Loads event file `k`. */
@@ -223,15 +224,19 @@ u8 *func_001D9670(int v)
     return g_0073C7B0[k];
 }
 
-/* 0x001D97B0, 0x5C bytes. Frees the cached event files. */
+extern u8 g_0073C460[];                  /* the event state (the file cache at +0x350) */
+
+/* 0x001D97B0, 0x5C bytes, matching. Frees the cached event files. */
 void func_001D97B0(void)
 {
     int k;
 
     for (k = 0; k < 0x34F; k++) {
-        if (g_0073C7B0[k] != 0) {
-            func_00102EC0(g_0073C7B0[k]);
-            g_0073C7B0[k] = 0;
+        u8 *e = g_0073C460 + k * 4;
+
+        if (PS2_LOADP(u8 *, e + 0x350) != 0) {
+            func_00102EC0(PS2_LOADP(u8 *, e + 0x350));
+            PS2_STOREP(u8 *, e + 0x350, 0);
         }
     }
 }
@@ -876,15 +881,17 @@ u8 *func_001D7870(short id)
     return 0;
 }
 
+extern float g_0045CDA4;                  /* (small data) the far value */
+extern u32 g_0045D3D0;                    /* (small data) the camera kept */
+extern float g_00730560[];                /* a colour */
+
 /* 0x001D76F0, 0x48 bytes. Back from an event scene: the camera kept (g_0045D3D0) is the current
  * one again, the far value 1000, light entry 0 from the colour at 0x00730560 (0x00218710). */
 void func_001D76F0(u8 *c)
 {
-    float *col = (float *)PS2_PTR(0x00730560);
-
-    *(float *)PS2_PTR(0x0045CDA4) = 1000.0f;
-    g_0045D2C0_SET((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D3D0)));
-    func_00218710(col[0], col[1], col[2], col[3]);
+    g_0045CDA4 = 1000.0f;
+    g_0045D2C0_SET((u8 *)PS2_PTR(g_0045D3D0));
+    func_00218710(g_00730560[0], g_00730560[1], g_00730560[2], g_00730560[3]);
 }
 
 /* 0x001D7760, 0x30 bytes, matching. The player's 16 spark slots from the event heap. */
@@ -1092,22 +1099,27 @@ u8 func_001DCEB0(int k)
     return g_005BA6A0[v * 0x2C + 6];
 }
 
-/* 0x001DF110, 0x58 bytes. */
+/* 0x001DF110, 0x58 bytes, matching. */
 int func_001DF110(u32 k, int j)
 {
-    k &= 0xFFFF;
-    if (k < 0x20 && g_00730E50[k] < 10)
-        return g_00730E50[k + j];
-    return 0;
+    int i = k & 0xFFFF;
+
+    if (i >= 0x20)
+        return 0;
+    if (g_00730E50[i] >= 10)
+        return 0;
+    return g_00730E50[i + j];
 }
 
-/* 0x001E2100, 0x50 bytes. Starts the player's event scene parts: the item slots (0x60 bytes,
+extern u8 *g_0045D3F8[2];                /* (small data) the players' item model lists */
+
+/* 0x001E2100, 0x50 bytes, matching. Starts the player's event scene parts: the item slots (0x60 bytes,
  * g_0045D3F8) and shake records (0x30, g_0045D3F0) from the event heap, then the effect pairs
  * (0x001DC330). */
 void func_001E2100(void)
 {
-    ((u32 *)PS2_PTR(0x0045D3F8))[g_0045D3E0] = PS2_ADDR(func_0020EC50(0x60));
-    ((u32 *)PS2_PTR(0x0045D3F0))[g_0045D3E0] = PS2_ADDR(func_0020EC50(0x30));
+    g_0045D3F8[g_0045D3E0] = func_0020EC50(0x60);
+    g_0045D3F0[g_0045D3E0] = func_0020EC50(0x30);
     func_001DC330();
 }
 

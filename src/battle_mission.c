@@ -202,10 +202,10 @@ int func_003F5800(int officer, int other)
     return func_0036D850(officer, other) != 0;
 }
 
-/* 0x003F58A0, 0xD0 bytes. Whether the leaders of two groups are linked. */
+/* 0x003F58A0, 0xD0 bytes, matching. Whether the leaders of two groups are linked. */
 int func_003F58A0(u8 **group, u8 **other)
 {
-    u16 a, b;
+    int a, b;
 
     if (group == 0 || other == 0)
         return 0;
@@ -216,18 +216,18 @@ int func_003F58A0(u8 **group, u8 **other)
     return func_003F5800(a, b);
 }
 
-/* 0x003F5970, 0xA8 bytes. Whether `group` is linked to an active group of side `side`. */
+/* 0x003F5970, 0xA8 bytes, matching. Whether `group` is linked to an active group of side `side`. */
 int func_003F5970(u8 **group, u32 side)
 {
     u32 i;
 
-    if (group != 0 && side < 2) {
-        for (i = 0; i < 0x10; i++) {
-            u8 **g = func_0033EF80(i);
+    if (group == 0 || side >= 2)
+        return 0;
+    for (i = 0; i < 0x10; i++) {
+        u8 **g = func_0033EF80(i);
 
-            if ((((int *)g)[0x19] & 1) != 0 && side == PS2_LOADP(u8 *, g)[0x79] && func_003F58A0(group, g) != 0)
-                return 1;
-        }
+        if ((((int *)g)[0x19] & 1) != 0 && side == PS2_LOADP(u8 *, g)[0x79] && func_003F58A0(group, g) != 0)
+            return 1;
     }
     return 0;
 }
@@ -316,13 +316,15 @@ int func_003F5DA0(void)
     return func_003F5D70(groups, 0x10);
 }
 
-/* 0x003F5DC0, 0x138 bytes. Whether a mission is offered: one time in four, both sides with 8
+/* 0x003F5DC0, 0x138 bytes, matching. Whether a mission is offered: one time in four, both sides with 8
  * groups or more, not in battle types 6-0x12, and a group that can take it. */
 int func_003F5DC0(void)
 {
     u32 side, type;
 
-    if (func_0036D300() != 0 || func_0032E7B0() != 0)
+    if (func_0036D300() != 0)
+        return 0;
+    if (func_0032E7B0() != 0)
         return 0;
     if (RANDOM() % 100 >= 0x19)
         return 0;
@@ -336,7 +338,9 @@ int func_003F5DC0(void)
     type = func_00362570();
     if ((type >= 0x10 && type <= 0x12) || (type >= 6 && type <= 0x0F))
         return 0;
-    return func_003F5DA0() != 0;
+    if (func_003F5DA0() == 0)
+        return 0;
+    return 1;
 }
 
 /* 0x003F5F00, 0x29C bytes. Chooses the mission's group: the best of a random score (0-49),
@@ -390,12 +394,12 @@ void func_003F5F00(void)
 
 /* The kinds' conditions (table 0x0041DAA0). */
 
-/* 0x003F61A0, 0x34 bytes. Kind 0: func_003519E0 at least 5 above func_003531F0. */
+/* 0x003F61A0, 0x34 bytes, matching. Kind 0: func_003519E0 at least 5 above func_003531F0. */
 int func_003F61A0(int group)
 {
-    u32 a = func_003531F0(0);
+    u32 a = func_003531F0(0) + 5;
 
-    return a + 5 <= func_003519E0();
+    return a <= func_003519E0();
 }
 
 /* 0x003F61E0, 0x28 bytes, matching. Kind 1: more than 5 enemy groups? */
@@ -404,12 +408,12 @@ int func_003F61E0(int group)
     return func_0033F7D0(1, 1) > 5;
 }
 
-/* 0x003F6210, 0x40 bytes. Kind 2: side 1 at least 1.5 times side 0 (func_0035F2D0). */
+/* 0x003F6210, 0x40 bytes, matching. Kind 2: side 1 at least 1.5 times side 0 (func_0035F2D0). */
 int func_003F6210(int group)
 {
-    u32 a = func_0035F2D0(0);
+    u32 a = ((u32)func_0035F2D0(0) * 3) >> 1;
 
-    return (a * 3) >> 1 <= func_0035F2D0(1);
+    return a <= func_0035F2D0(1);
 }
 
 /* 0x003F6250, 0x8 bytes, matching. Kind 3: always. */
@@ -571,21 +575,21 @@ int func_003F67B0(void)
     return func_003F5600() <= a;
 }
 
-/* 0x003F67F0, 0x98 bytes. Kind 5: the group is the target of one of func_003E2D90's units 1-3. */
+/* 0x003F67F0, 0x98 bytes, matching. Kind 5: the group is the target of one of func_003E2D90's units 1-3. */
 int func_003F67F0(void)
 {
     u32 i;
 
-    if (func_003E2D90(0, 0) != 0) {
-        for (i = 1; i < 4; i++) {
-            u8 **unit = (u8 **)PS2_PTR(func_003E2D90(0, i));
+    if (func_003E2D90(0, 0) == 0)
+        return 0;
+    for (i = 1; i < 4; i++) {
+        u8 **unit = (u8 **)PS2_PTR(func_003E2D90(0, i));
 
-            if (unit != 0) {
-                u8 **target = func_0033F1A0((unsigned char *)(unit));
+        if (unit != 0) {
+            u8 **target = func_0033F1A0((unsigned char *)(unit));
 
-                if (target != 0 && target == func_003F5570())
-                    return 1;
-            }
+            if (target != 0 && target == func_003F5570())
+                return 1;
         }
     }
     return 0;

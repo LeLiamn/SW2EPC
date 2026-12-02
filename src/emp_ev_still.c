@@ -111,13 +111,19 @@ int func_00329D90(void)
     return g_0045D6D8;
 }
 
-/* 0x0032A170, 0x58 bytes. */
+/* 0x0032A170, 0x58 bytes, matching. */
 int func_0032A170(int side, int x)
 {
-    return func_0032A040(SPEAKER(side), func_0032F420(x)) != 0;
+    int u = EV.left;
+
+    if (side != 0)
+        u = EV.right;
+    if (func_0032A040(u, func_0032F420((u16)x)) != 0)
+        return 1;
+    return 0;
 }
 
-/* 0x0032A1D0, 0x50 bytes. */
+/* 0x0032A1D0, 0x50 bytes, matching. */
 int func_0032A1D0(int side)
 {
     int a = EV.left, b = EV.right;
@@ -126,7 +132,9 @@ int func_0032A1D0(int side)
         a = EV.right;
         b = EV.left;
     }
-    return func_0032A040(a, b) != 0;
+    if (func_0032A040(a, b) != 0)
+        return 1;
+    return 0;
 }
 
 /* 0x0032A220, 0x38 bytes, matching. Text `k` of the event's second part. */
@@ -146,14 +154,18 @@ char *func_0032A260(int a, int b)
     return (char *)(t + *(int *)(t + b * 4));
 }
 
-/* 0x0032A2C0, 0x8C bytes. The voice number stored after text `s` (-1: none). */
+/* 0x0032A2C0, 0x8C bytes, matching. The voice number stored after text `s` (-1: none). */
 void func_0032A2C0(char *s, int *out)
 {
     *out = -1;
     if (func_00120A40(s) < 0x14A && func_00120A40(s) != 0) {
-        int *p = (int *)PS2_PTR(((u32)PS2_ADDR((s + func_00120A40(s) + 4)) & ~3u));
+        char *e = s + func_00120A40(s) + 1;
+        int *p = (int *)PS2_PTR(((u32)PS2_ADDR((e + 3)) & ~3u));
 
-        *out = p[0] == 0 ? p[1] : p[0];
+        if (p[0] == 0)
+            *out = p[1];
+        else
+            *out = p[0];
     }
 }
 
@@ -170,19 +182,19 @@ u16 *func_0032A350(u16 *c)
     return c + 0x10;
 }
 
-/* 0x0032A3D0, 0x98 bytes. Command: a speaker by role. */
+/* 0x0032A3D0, 0x98 bytes, matching. Command: a speaker by role. */
 u16 *func_0032A3D0(u16 *c)
 {
-    if (c[2] == 0) {
-        int v = func_0032F420(c[1]);
-
-        EV.left = v;
-        func_0032C940(c[3], v, 0, 1, 0);
-    } else {
+    if (c[2] != 0) {
         int v = func_0032F420(c[1]);
 
         EV.right = v;
         func_0032C940(c[3], v, 1, 1, 0);
+    } else {
+        int v = func_0032F420(c[1]);
+
+        EV.left = v;
+        func_0032C940(c[3], v, 0, 1, 0);
     }
     func_0032D270(func_0032F420(c[1]));
     return c + 0x10;
@@ -249,22 +261,25 @@ void func_0032A750(int f)
     func_003A80A0(1);
 }
 
-/* 0x0032AD20, 0x9C bytes. Command: a system message. */
+/* 0x0032AD20, 0x9C bytes, matching. Command: a system message. */
 u16 *func_0032AD20(u16 *c)
 {
     u8 *w = func_0032C9D0(), *x = func_0032C050();
 
-    if (g_0045D6E4 == 0) {
+    if (g_0045D6E4 != 0) {
+        func_00329D80(1);
+    } else {
+        int v;
+
         func_00390760(c[1]);
         *(int *)(w + 0xC2C4) = 2;
         *(int *)(x + 0x4EC8) = 2;
         *(int *)(x + 0x4ECC) = 2;
         func_00369880(0);
         func_0023AA10(0);
-        g_0045CFEC = c[1];
-        func_00329DA0(c[1]);
-    } else {
-        func_00329D80(1);
+        v = c[1];
+        g_0045CFEC = v;
+        func_00329DA0(v);
     }
     return c + 0x10;
 }
@@ -458,12 +473,12 @@ u16 *func_0032B270(u16 *c)
     return c + 0x10;
 }
 
-/* 0x0032B2C0, 0x78 bytes. Command: a voice of the speaker's own text. */
+/* 0x0032B2C0, 0x78 bytes, matching. Command: a voice of the speaker's own text. */
 u16 *func_0032B2C0(u16 *c)
 {
     int v;
 
-    func_0032A2C0(func_0032A260(func_0032F7D0(SPEAKER(c[2])), c[1]), &v);
+    func_0032A2C0(func_0032A260(func_0032F7D0(c[2] != 0 ? EV.right : EV.left), c[1]), &v);
     if (v != -1)
         func_00369890(v, c[6]);
     return c + 0x10;
@@ -531,14 +546,14 @@ void func_0032B730(int k)
     func_0032B0C0(k);
 }
 
-/* 0x0032B760, 0x44 bytes. Frees the event file. */
+/* 0x0032B760, 0x44 bytes, matching. Frees the event file. */
 void func_0032B760(void)
 {
     if (g_0045D6D0 != 0) {
         func_00102EC0(g_0045D6D0);
         g_0045D6D0_SET(0);
-        g_0045D6D4_SET(0);
     }
+    g_0045D6D4_SET(0);
     func_0032C8C0();
     func_0032CE80();
     func_0032CFC0();
@@ -595,18 +610,11 @@ void func_0032BBD0(void)
         e->unknown_2C[2] = 1;
 }
 
-/* 0x0032BFF0, 0x54 bytes. Step `t` of `n` from `a` to `b`. */
+/* 0x0032BFF0, 0x54 bytes, matching. Step `t` of `n` from `a` to `b`. */
 int func_0032BFF0(int a, int b, int t, int n)
 {
-    int over;
-
-    if (n < 2) {
-        n = 1;
-        over = t > 1;
-    } else {
-        over = n < t;
-    }
-    if (over)
+    n = n > 1 ? n : 1;
+    if (n < t)
         t = n;
     if (t < 0)
         t = 0;
@@ -643,11 +651,11 @@ extern u8 *g_0045D6F4;
 #define g_0045D6F4_a (*(ps2ptr *)&g_0045D6F4)
 #define g_0045D6F4_SET(v) (g_0045D6F4 = (v))
 #endif
-extern int g_007B5E38;
+extern int g_007B5E38[];
 extern int g_007B5E34[];
 extern int g_007B5E30[];
 extern int g_007B5E28[];
-extern u8 g_007B5E4A, g_007B5E4B;
+extern u8 g_007B5E4A[], g_007B5E4B[];
 
 void func_00120928(u8 *to, const u8 *from);
 void func_0032B640(void);
@@ -723,10 +731,10 @@ void func_0032C8F0(void)
         g_0045D6EC_SET(func_00102DB0(0x10, 0x4EF0));
 }
 
-/* 0x0032C920, 0x14 bytes. Portrait `k`'s state. */
+/* 0x0032C920, 0x14 bytes, matching. Portrait `k`'s state. */
 int func_0032C920(int k)
 {
-    return PI(g_0045D6EC, 0x4EC8, k);
+    return ((int *)(g_0045D6EC + 0x4EC8))[k];
 }
 
 /* 0x0032C9D0, 0x8 bytes, matching. */
@@ -1058,15 +1066,15 @@ void func_0032D900(void)
     (*g_007B5E34) = 0;
 }
 
-/* 0x0032D950, 0x68 bytes. Its third mode. */
+/* 0x0032D950, 0x68 bytes, matching. Its third mode. */
 void func_0032D950(void)
 {
     func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
     (*g_007B5E28) = 0;
     (*g_007B5E30) = 0;
     (*g_007B5E34) = 1;
-    g_007B5E38 = 1;
-    g_007B5E4A = 0;
-    g_007B5E4B = 0;
+    g_007B5E38[0] = 1;
+    g_007B5E4A[0] = 0;
+    g_007B5E4B[0] = 0;
     func_0028D5D0(0xC);
 }

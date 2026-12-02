@@ -264,14 +264,16 @@ void func_001F5260(void)
     func_001FDB70();
 }
 
-/* 0x001F52D0, 0x9C bytes. Shuts the first open gate. */
+/* 0x001F52D0, 0x9C bytes, matching. Shuts the first open gate. */
 int func_001F52D0(void)
 {
     u32 n = func_00196A10(), j;
     u8 *o = SPP(0x1D0);
 
     for (j = 0; j < n; j++, o += 0x70) {
-        if (o[0x68] > 0xC && (signed char)o[0x6B] == -0x71) {
+        int open = o[0x68] >= 0xD;
+
+        if (open && o[0x6B] == 0x8F) {
             if (func_00196D70(PS2_ADDR(o)) == 0)
                 return 0;
             o[0x69] &= 0xF8;
@@ -282,14 +284,16 @@ int func_001F52D0(void)
     return 0;
 }
 
-/* 0x001F5370, 0xA8 bytes. Gives the first open gate to unit `u`'s side. */
+/* 0x001F5370, 0xA8 bytes, matching. Gives the first open gate to unit `u`'s side. */
 int func_001F5370(u8 *u)
 {
     u32 n = func_00196A10(), j;
     u8 *o = SPP(0x1D0);
 
     for (j = 0; j < n; j++, o += 0x70) {
-        if (o[0x68] > 0xC && (signed char)o[0x6B] == -0x71) {
+        int open = o[0x68] >= 0xD;
+
+        if (open && o[0x6B] == 0x8F) {
             if (func_00196D70(PS2_ADDR(o)) == 0)
                 return 0;
             o[0x69] &= 0xF8;
@@ -300,14 +304,16 @@ int func_001F5370(u8 *u)
     return 0;
 }
 
-/* 0x001F5420, 0x8C bytes. Opens the first shut gate. */
+/* 0x001F5420, 0x8C bytes, matching. Opens the first shut gate. */
 int func_001F5420(u8 *u)
 {
     u32 n = func_00196A10(), j;
     u8 *o = SPP(0x1D0);
 
     for (j = 0; j < n; j++, o += 0x70) {
-        if (o[0x68] > 0xC && (signed char)o[0x6B] != -0x71) {
+        int open = o[0x68] >= 0xD;
+
+        if (open && o[0x6B] != 0x8F) {
             func_00196DC0(PS2_ADDR(o));
             o[0x69] |= 7;
             o[0x6B] = 0x8F;
@@ -324,7 +330,9 @@ int func_001F54B0(u8 *u)
     u8 *o = SPP(0x1D0);
 
     for (j = 0; j < n; j++, o += 0x70) {
-        if (o[0x68] > 0xC && (signed char)o[0x6B] != -0x71) {
+        int open = o[0x68] >= 0xD;
+
+        if (open && o[0x6B] != 0x8F) {
             if (u != 0 && *(int *)(u + 0x11C) != 0)
                 func_00247530(o, PS2_ADDR(u + 0x90), PS2_ADDR(u), 5);
             func_00196DC0(PS2_ADDR(o));
@@ -558,21 +566,21 @@ void func_001FDB70(void)
     pk_ad(v, 4);
 }
 
-/* 0x001FEE00, 0xBC bytes. Draws the stage's object layers the bank shows (0x001FEA10 per layer
+/* 0x001FEE00, 0xBC bytes, matching. Draws the stage's object layers the bank shows (0x001FEA10 per layer
  * 1-4; layer 0 too, through 0x001FE650, when it shows bits 0x41; in game mode 2 layer 0 only). */
 void func_001FEE00(int a)
 {
-    u32 l;
+    int l;
 
-    if ((*(u8 *)SPAD(0xB98 + SP32(0x88C)) & 0x41) != 0) {
+    if ((SPAD(SP32(0x88C))[0xB98] & 0x41) != 0) {
         if (*(int *)(g_00669D60 + 0x58) == 2) {
             func_001FEA10(0, a);
             return;
         }
         func_001FE650(a);
     }
-    for (l = 1; (int)l < 5; l++)
-        if ((1 << (l & 0x1F) & 0xFF & *(u8 *)SPAD(0xB98 + SP32(0x88C))) != 0)
+    for (l = 1; l < 5; l++)
+        if (((u8)(1 << l) & SPAD(SP32(0x88C))[0xB98]) != 0)
             func_001FEA10(l, a);
 }
 

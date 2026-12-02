@@ -49,7 +49,7 @@ extern struct {
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
 
-typedef struct { int v[100]; } Advantages;
+typedef struct { int v[10][10]; } Advantages;
 typedef struct { int v[10]; } PerFormation;
 typedef struct { int v[9]; } PerKind;
 
@@ -64,11 +64,12 @@ void func_003F7640(void);
 u32 func_003F6CA0(u32 side, u32 slot);
 u32 func_003F6E60(u32 side);
 
-/* 0x003F6BA0, 0x3C bytes. */
+/* 0x003F6BA0, 0x3C bytes, matching. */
 void func_003F6BA0(u32 side, u32 slot)
 {
-    if (side < 2 && slot < 6)
-        g_007BFEF0[side].slot = slot;
+    if (side >= 2 || slot >= 6)
+        return;
+    g_007BFEF0[side].slot = slot;
 }
 
 /* 0x003F6BE0, 0x30 bytes, matching. */
@@ -85,63 +86,60 @@ u32 func_003F6C10(u32 side)
     return func_003F6CA0(side, func_003F6BE0(side));
 }
 
-/* 0x003F6C40, 0x58 bytes. */
-void func_003F6C40(u32 side, u32 slot, u8 formation)
+/* 0x003F6C40, 0x58 bytes, matching. */
+void func_003F6C40(u32 side, u32 slot, int formation)
 {
-    if (side < 2 && slot < 6) {
-        u8 *f = &g_007BFEF0[side].formation[slot];
-
-        *f &= 0x80;
-        *f |= formation & 0x7F;
-    }
+    if (side >= 2 || slot >= 6)
+        return;
+    g_007BFEF0[side].formation[slot] &= 0x80;
+    g_007BFEF0[side].formation[slot] |= formation & 0x7F;
 }
 
-/* 0x003F6CA0, 0x44 bytes. */
+/* 0x003F6CA0, 0x44 bytes, matching. */
 u32 func_003F6CA0(u32 side, u32 slot)
 {
-    if (side < 2 && slot < 6)
-        return g_007BFEF0[side].formation[slot] & 0x7F;
-    return 10;
+    if (side >= 2 || slot >= 6)
+        return 10;
+    return g_007BFEF0[side].formation[slot] & 0x7F;
 }
 
-/* 0x003F6CF0, 0x74 bytes. */
+/* 0x003F6CF0, 0x74 bytes, matching. */
 void func_003F6CF0(u32 side, u32 slot, int used)
 {
-    if (side < 2 && slot < 6) {
-        if (used == 0)
-            g_007BFEF0[side].formation[slot] &= 0x7F;
-        else
-            g_007BFEF0[side].formation[slot] |= 0x80;
-    }
+    if (side >= 2 || slot >= 6)
+        return;
+    if (used != 0)
+        g_007BFEF0[side].formation[slot] |= 0x80;
+    else
+        g_007BFEF0[side].formation[slot] &= 0x7F;
 }
 
-/* 0x003F6D70, 0x48 bytes. */
+/* 0x003F6D70, 0x48 bytes, matching. */
 int func_003F6D70(u32 side, u32 slot)
 {
-    if (side < 2 && slot < 6)
-        return (g_007BFEF0[side].formation[slot] & 0x80) != 0;
-    return 0;
+    if (side >= 2 || slot >= 6)
+        return 0;
+    return (g_007BFEF0[side].formation[slot] & 0x80) != 0;
 }
 
 /* 0x003F6DC0, 0x28 bytes, matching. */
-void func_003F6DC0(u32 side, u8 points)
+void func_003F6DC0(u32 side, int points)
 {
     if (side < 2)
         g_007BFEF0[side].points = points;
 }
 
-/* 0x003F6DF0, 0x6C bytes. Adds to the points (kept within 0-180). */
+/* 0x003F6DF0, 0x6C bytes, matching. Adds to the points (kept within 0-180). */
 void func_003F6DF0(u32 side, int add)
 {
     if (side < 2) {
-        int p = func_003F6E60(side) + add;
-        int q = p;
+        int p = func_003F6E60(side);
 
-        if (p < 1)
-            q = 0;
+        p += add;
+        p = p > 0 ? p : 0;
         if (p > 0xB4)
-            q = 0xB4;
-        func_003F6DC0(side, q);
+            p = 0xB4;
+        func_003F6DC0(side, p);
     }
 }
 
@@ -153,38 +151,34 @@ u32 func_003F6E60(u32 side)
     return 0;
 }
 
-/* 0x003F6E90, 0x88 bytes. */
+/* 0x003F6E90, 0x88 bytes, matching. */
 void func_003F6E90(u32 side, u32 flag, int on)
 {
-    if (side < 2 && flag < 3) {
-        if (on == 0)
-            g_007BFEF0[side].flags &= ~(u8)(1 << flag);
-        else
-            g_007BFEF0[side].flags |= (u8)(1 << flag);
-    }
+    if (side >= 2 || flag >= 3)
+        return;
+    if (on != 0)
+        g_007BFEF0[side].flags |= (u8)(1 << flag);
+    else
+        g_007BFEF0[side].flags &= (u8)~(1 << flag);
 }
 
-/* 0x003F6F20, 0x4C bytes. */
+/* 0x003F6F20, 0x4C bytes, matching. */
 int func_003F6F20(u32 side, u32 flag)
 {
-    if (side < 2 && flag < 3)
-        return ((1 << flag) & g_007BFEF0[side].flags) != 0;
-    return 0;
+    if (side >= 2 || flag >= 3)
+        return 0;
+    return ((1 << flag) & g_007BFEF0[side].flags) != 0;
 }
 
-/* 0x003F6F70, 0x4C bytes. Sets the counter (at most 300). */
+/* 0x003F6F70, 0x4C bytes, matching. Sets the counter (at most 300). */
 void func_003F6F70(u32 side, u32 value)
 {
     if (side < 2) {
-        u32 v = value;
-        u16 c;
+        u32 v = value != 0 ? value : 0;
 
-        if (value == 0)
-            v = 0;
-        c = v;
-        if (value > 300)
-            c = 300;
-        g_007BFEF0[side].counter = c;
+        if (v > 300)
+            v = 300;
+        g_007BFEF0[side].counter = v;
     }
 }
 
@@ -215,14 +209,14 @@ void func_003F7060(void)
     func_00118AC0((unsigned int *)(g_007BFEF0), (unsigned char *)PS2_PTR(func_002EFB00(9) + 0xAE8), 0x20);
 }
 
-/* 0x003F7090, 0x78 bytes. The advantage of formation `a` over formation `b`. */
+/* 0x003F7090, 0x78 bytes, matching. The advantage of formation `a` over formation `b`. */
 int func_003F7090(u32 a, u32 b)
 {
     Advantages table = *(Advantages *)g_0041DAE0;
 
-    if (a < 10 && b < 10)
-        return table.v[a * 10 + b];
-    return 0;
+    if (a >= 10 || b >= 10)
+        return 0;
+    return table.v[a][b];
 }
 
 /* 0x003F7110, 0xA0 bytes, matching. A formation's cost. */
@@ -302,28 +296,29 @@ int func_003F7C00(u32 side);
 u32 func_003F7A50(u32 side);
 void func_003F7A00(u32 side);
 
-/* 0x003F74E0, 0x108 bytes. Changes to slot `slot` when the points pay for it; the side with the
+/* 0x003F74E0, 0x108 bytes, matching. Changes to slot `slot` when the points pay for it; the side with the
  * advantage then gets a bonus of 10 per point of it. */
 void func_003F74E0(u32 side, u32 slot)
 {
-    u8 formation;
+    u32 formation, cost;
+    int adv;
 
-    if (side < 2 && slot < 6 && (formation = func_003F6CA0(side, slot)) < 10) {
-        u32 cost = func_003F7110(formation);
-
-        if (cost <= func_003F6E60(side)) {
-            int adv;
-
-            func_003F6DF0(side, -(int)cost);
-            func_003F7490(side, slot, 1);
-            adv = func_003F7C00(0);
-            if (adv >= 1)
-                func_0033BE80(0, 0, adv * 10);
-            else if (adv < 0)
-                func_0033BE80(1, 0, adv * -10);
-            func_003F6E90(side, 1, 0);
-        }
-    }
+    if (side >= 2 || slot >= 6)
+        return;
+    formation = func_003F6CA0(side, slot);
+    if (formation >= 10)
+        return;
+    cost = func_003F7110(formation);
+    if (func_003F6E60(side) < cost)
+        return;
+    func_003F6DF0(side, -(int)cost);
+    func_003F7490(side, slot, 1);
+    adv = func_003F7C00(0);
+    if (adv >= 1)
+        func_0033BE80(0, 0, adv * 10);
+    else if (adv < 0)
+        func_0033BE80(1, 0, -adv * 10);
+    func_003F6E90(side, 1, 0);
 }
 
 /* 0x003F75F0, 0x44 bytes, matching. Changes to the last slot. */
@@ -365,38 +360,41 @@ int func_003F7750(u32 side)
     return 0;
 }
 
-/* 0x003F7780, 0x6C bytes. Whether `formation` is in use and has the advantage. */
+/* 0x003F7780, 0x6C bytes, matching. Whether `formation` is in use and has the advantage. */
 int func_003F7780(u32 side, u32 formation)
 {
-    if (side < 2 && formation < 10 && formation == func_003F6C10(side))
-        return func_003F7750(side) != 0;
-    return 0;
+    if (side >= 2 || formation >= 10)
+        return 0;
+    if (formation != func_003F6C10(side))
+        return 0;
+    return func_003F7750(side) != 0;
 }
 
-/* 0x003F77F0, 0xA8 bytes. Whether slot `slot` can be chosen now (a formation, not used, and
+/* 0x003F77F0, 0xA8 bytes, matching. Whether slot `slot` can be chosen now (a formation, not used, and
  * the points for it). */
 int func_003F77F0(u32 side, u32 slot)
 {
-    if (side < 2 && slot < 6) {
-        u8 formation = func_003F6CA0(side, slot);
+    u32 formation, points;
 
-        if (formation < 10) {
-            if (func_003F6D70(side, slot) == 0) {
-                u8 points = func_003F6E60(side);
-
-                return (u32)func_003F7110(formation) <= points;
-            }
-        }
-    }
-    return 0;
+    if (side >= 2 || slot >= 6)
+        return 0;
+    formation = func_003F6CA0(side, slot);
+    if (formation >= 10)
+        return 0;
+    if (func_003F6D70(side, slot) != 0)
+        return 0;
+    points = func_003F6E60(side);
+    return (u32)func_003F7110(formation) <= points;
 }
 
-/* 0x003F78A0, 0x78 bytes. Whether slot `slot` holds a formation not used yet. */
+/* 0x003F78A0, 0x78 bytes, matching. Whether slot `slot` holds a formation not used yet. */
 int func_003F78A0(u32 side, u32 slot)
 {
-    if (side < 2 && slot < 6 && func_003F6CA0(side, slot) < 10)
-        return func_003F6D70(side, slot) == 0;
-    return 0;
+    if (side >= 2 || slot >= 6)
+        return 0;
+    if (func_003F6CA0(side, slot) >= 10)
+        return 0;
+    return !func_003F6D70(side, slot);
 }
 
 /* 0x003F7920, 0x8C bytes, matching. The first change of the battle (flag 1): announced
@@ -429,14 +427,15 @@ void func_003F7A00(u32 side)
     }
 }
 
-/* 0x003F7A50, 0x84 bytes. How many slots hold a formation. */
+/* 0x003F7A50, 0x84 bytes, matching. How many slots hold a formation. */
 u32 func_003F7A50(u32 side)
 {
-    int n = 0;
+    int n;
     u32 slot;
 
     if (side >= 2)
         return 0;
+    n = 0;
     for (slot = 0; slot < 6; slot++) {
         func_003F6CA0(side, slot);
         if (func_003F6CA0(side, slot) < 10)
@@ -449,52 +448,54 @@ u32 func_003F7A50(u32 side)
  * used yet. */
 u8 func_003F7AE0(u32 side)
 {
-    int n = 0;
+    int n;
     u32 current, slot;
 
     if (side >= 2)
         return 0;
     current = func_003F6BE0(side);
+    n = 0;
     for (slot = 0; slot < 6; slot++)
         if (slot != current && func_003F78A0(side, slot) != 0)
             n++;
     return n + 1;
 }
 
-/* 0x003F7B70, 0x8C bytes. How many slots hold an unused formation other than 0. */
+/* 0x003F7B70, 0x8C bytes, matching. How many slots hold an unused formation other than 0. */
 int func_003F7B70(u32 side)
 {
-    int n = 0;
+    int n;
     u32 slot;
 
     if (side >= 2)
         return 0;
+    n = 0;
     for (slot = 0; slot < 6; slot++)
         if (func_003F78A0(side, slot) != 0 && func_003F6CA0(side, slot) != 0)
             n++;
     return n;
 }
 
-/* 0x003F7C00, 0x60 bytes. The side's advantage over the other side. */
+/* 0x003F7C00, 0x60 bytes, matching. The side's advantage over the other side. */
 int func_003F7C00(u32 side)
 {
     if (side < 2) {
-        u8 mine = func_003F6C10(side);
+        u32 mine = func_003F6C10(side);
 
         return func_003F7090(mine, func_003F6C10(func_0035D5A0(side)));
     }
     return 0;
 }
 
-/* 0x003F7C60, 0x8C bytes. When a count passes a multiple of 50 (from `before` to `now`), the
+/* 0x003F7C60, 0x8C bytes, matching. When a count passes a multiple of 50 (from `before` to `now`), the
  * player gets 30 points, and 150 more at each multiple of 1000. */
 void func_003F7C60(u32 now, u32 before)
 {
     u32 step = (before + 0x32) / 0x32 * 0x32;
 
-    if (before < step && step <= now) {
+    if (before < step && now >= step) {
         func_003F6DF0(0, 0x1E);
-        if ((int)step % 1000 == 0)
+        if (step % 1000 == 0)
             func_003F6DF0(0, 0x96);
     }
 }
@@ -550,7 +551,7 @@ void func_003F7E20(void)
         func_003F7D40();
 }
 
-/* 0x003F7E60, 0x1A0 bytes. A random slot of side `side` (its cost within func_00362CE0) whose
+/* 0x003F7E60, 0x1A0 bytes, matching. A random slot of side `side` (its cost within func_00362CE0) whose
  * formation is worse (mood 2), equal (1) or better (0) than `against`; formation 0 only when it
  * comes first. 6 when none. */
 u32 func_003F7E60(u32 side, u32 against, int mood)
@@ -563,25 +564,30 @@ u32 func_003F7E60(u32 side, u32 against, int mood)
     for (slot = 0; slot < 6; slot++) {
         u32 f = func_00362C10(side, slot);
 
-        if (f < 10 && (u32)func_003F71B0(f) <= budget) {
+        if (f < 10 && budget >= (u32)func_003F71B0(f)) {
             int ok = 0;
 
-            if (mood == 2)
-                ok = func_003F7090(f, against) < 0;
-            else if (mood == 1)
-                ok = func_003F7090(f, against) == 0;
-            else if (mood == 0)
+            switch (mood) {
+            case 0:
                 ok = func_003F7090(f, against) > 0;
+                break;
+            case 1:
+                ok = func_003F7090(f, against) == 0;
+                break;
+            case 2:
+                ok = func_003F7090(f, against) < 0;
+                break;
+            }
             if (ok && (f != 0 || n == 0))
                 slots[n++] = slot;
         }
     }
     if (n == 0)
         return 6;
-    return slots[n == 0 ? 0 : (int)RANDOM() % n];
+    return slots[n != 0 ? RANDOM() % n : 0];
 }
 
-/* 0x003F8000, 0xF4 bytes. The enemy's first formation against the player's: 30% worse (else
+/* 0x003F8000, 0xF4 bytes, matching. The enemy's first formation against the player's: 30% worse (else
  * equal), 50% equal, 20% better. */
 void func_003F8000(void)
 {
@@ -591,7 +597,7 @@ void func_003F8000(void)
 
     if (mood < 0x1E) {
         slot = func_003F7E60(1, player, 2);
-        if (slot > 5)
+        if (slot >= 6)
             slot = func_003F7E60(1, player, 1);
     } else if (mood < 0x50) {
         slot = func_003F7E60(1, player, 1);
@@ -602,7 +608,7 @@ void func_003F8000(void)
         func_00362C50(1, slot);
 }
 
-/* 0x003F8100, 0xD0 bytes. When the battle starts: each side takes its slot (the last one with
+/* 0x003F8100, 0xD0 bytes, matching. When the battle starts: each side takes its slot (the last one with
  * fewer than 3 groups) and pays for it. */
 void func_003F8100(void)
 {
@@ -611,7 +617,7 @@ void func_003F8100(void)
     func_003F8000();
     for (side = 0; side < 2; side++) {
         int slot = func_00362C80(side);
-        u8 formation;
+        u32 formation;
 
         if (func_0033F7D0(side, 1) < 3)
             slot = func_003F7A50(side) - 1;
@@ -625,7 +631,7 @@ void func_003F8100(void)
     func_0035D3A0();
 }
 
-/* 0x003F81D0, 0x84 bytes. After an Empire battle: the formations the player used
+/* 0x003F81D0, 0x84 bytes, matching. After an Empire battle: the formations the player used
  * (func_00328780 / func_003286E0). */
 void func_003F81D0(void)
 {
@@ -634,23 +640,25 @@ void func_003F81D0(void)
     if (func_0036D2E0() == 0)
         return;
     for (slot = 0; slot < 6; slot++) {
-        u8 f = func_003F6CA0(0, slot);
+        u32 f = func_003F6CA0(0, slot);
 
         if (f < 10 && func_003F6D70(0, slot) != 0)
             func_003286E0(func_00328780(f));
     }
 }
 
-/* 0x003F8260, 0x108 bytes. A free battle's set-up: without an Empire game and with fewer than 2
+/* 0x003F8260, 0x108 bytes, matching. A free battle's set-up: without an Empire game and with fewer than 2
  * player formations, the enemy only has formation 0; then both sides' slots from the battle's
  * settings, with no points. */
 void func_003F8260(void)
 {
     u32 side, slot;
 
-    if (g_00669D60.g_00669F6C == 1 || func_0032E7B0() != 0)
+    if (g_00669D60.g_00669F6C == 1)
         return;
-    if (func_0036D2E0() == 0 && func_00362D70(0) < 2) {
+    if (func_0032E7B0() != 0)
+        return;
+    if (func_0036D2E0() == 0 && (u32)func_00362D70(0) < 2) {
         func_00362BD0(1, 0, 0);
         for (slot = 1; slot < 6; slot++)
             func_00362BD0(1, slot, 10);
@@ -677,17 +685,17 @@ void func_003F8370(void)
             func_003F6DF0(side, 1);
 }
 
-/* 0x003F83D0, 0xA8 bytes. Every 50 frames, the counter of a side that has not changed yet; at
+/* 0x003F83D0, 0xA8 bytes, matching. Every 50 frames, the counter of a side that has not changed yet; at
  * 300 with a formation, a warning. */
 void func_003F83D0(void)
 {
     u32 side;
 
-    if (g_00669D60.g_00669F9C % 0x32 == 0) {
+    if ((int)g_00669D60.g_00669F9C % 0x32 == 0) {
         for (side = 0; side < 2; side++) {
             if (func_003F6FC0(side) < 300 && func_003F6F20(side, 1) == 0) {
                 func_003F6FF0(side);
-                if (func_003F6C10(side) != 0 && func_003F6FC0(side) > 299)
+                if (func_003F6C10(side) != 0 && func_003F6FC0(side) >= 300)
                     func_003F79B0(side);
             }
         }

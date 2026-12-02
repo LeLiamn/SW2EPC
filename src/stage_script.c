@@ -21,7 +21,8 @@ extern u8 g_00796000[], g_00795FC0[], g_00795FA0[], g_00795790[], g_007955E0[], 
 extern u8 g_007954A0[];
 extern float g_00795FF0, g_00795FF4, g_00795FF8, g_00795FFC;
 extern u8 g_004122D0[], g_004123A0[];
-extern u32 g_0045D5C8, g_0045D5C4, g_0045D5A4;
+extern u32 g_0045D5C8, g_0045D5A4;
+extern u8 g_0045D5C4;
 #ifdef SW2E_PC
 extern ps2ptr g_0045D5A8_a;                   /* (small data) the free list */
 #define g_0045D5A8 ((u8 *)PS2_PTR(g_0045D5A8_a))
@@ -71,18 +72,25 @@ void func_002C1450(int a, int b)
     func_001904E0(func_002C1480, r);
 }
 
-/* 0x002C14D0, 0x68 bytes. */
-int func_002C14D0(int a, u8 *b, char s)
+/* 0x002C14D0, 0x68 bytes, matching. */
+int func_002C14D0(int a, u8 *b, u8 s)
 {
-    u8 v;
+    int f;
 
-    if (s == 3 || s == 1)
-        v = 0;
-    else if (s == 2 || s == 0)
-        v = 1;
-    else
-        v = 0;
-    func_002C1690(a, b, v ^ 1);
+    switch (s) {
+    case 0:
+    case 2:
+        f = 1;
+        break;
+    case 1:
+    case 3:
+        f = 0;
+        break;
+    default:
+        f = 0;
+        break;
+    }
+    func_002C1690(a, b, (u8)!f);
     return 1;
 }
 
@@ -134,10 +142,10 @@ void func_002C1BE0(int a, u8 *b, u8 c)
     func_002BD730(g_004122D0, b, c);
 }
 
-/* 0x002C1C10, 0x68 bytes. Resets the parts of stage unit `*u`. */
+/* 0x002C1C10, 0x68 bytes, matching. Resets the parts of stage unit `*u`. */
 void func_002C1C10(u8 **u)
 {
-    u8 b = PS2_LOADP(u8 *, u)[0x5A];
+    u32 b = PS2_LOADP(u8 *, u)[0x5A];
     u8 *d = func_001FF140(*(u16 *)(PS2_LOADP(u8 *, u) + 0x54));
     u32 k;
 
@@ -145,7 +153,7 @@ void func_002C1C10(u8 **u)
         func_002AF120(b + k);
 }
 
-/* 0x002C1C80, 0xC bytes. */
+/* 0x002C1C80, 0xC bytes, matching. */
 void func_002C1C80(void)
 {
     g_0045D5C4 = 3;
@@ -180,16 +188,15 @@ int func_002C2080(u8 *u, char s)
     return 0;
 }
 
-/* 0x002C2130, 0x58 bytes. */
+/* 0x002C2130, 0x58 bytes, matching. */
 void func_002C2130(u8 *u)
 {
-    u8 *r = func_0027E5F0(func_001FF100(*(u16 *)(u + 0x54), 10));
+    u8 *r = func_0027E5F0((u8)func_001FF100(*(u16 *)(u + 0x54), 10));
 
-    if (r != 0) {
+    if (r != 0)
         r[0xB]--;
-        u[0x69] &= 0xF7;
-        u[0x67] = 0;
-    }
+    u[0x69] &= 0xF7;
+    u[0x67] = 0;
 }
 
 /* 0x002C2190, 0x24 bytes, matching. */
@@ -198,29 +205,36 @@ int func_002C2190(u32 k)
     return func_0027E5F0(k) == 0;
 }
 
-/* 0x002C21C0, 0x78 bytes. */
-int func_002C21C0(u32 a, int b, char s)
+/* 0x002C21C0, 0x78 bytes, matching. */
+int func_002C21C0(u32 a, int b, u8 s)
 {
     int f;
 
-    if (s == 3 || s == 1)
-        f = 0;
-    else if (s == 2 || s == 0)
+    switch (s) {
+    case 0:
+    case 2:
         f = 1;
-    else
+        break;
+    case 1:
+    case 3:
         f = 0;
-    if (f || func_002C2190(a) == 0)
-        return 1;
-    return 0;
+        break;
+    default:
+        f = 0;
+        break;
+    }
+    if (f == 0 && func_002C2190(a) != 0)
+        return 0;
+    return 1;
 }
 
-/* 0x002C22F0, 0x4C bytes. */
+/* 0x002C22F0, 0x4C bytes, matching. */
 int func_002C22F0(u8 *r)
 {
     if (r[0xB] == 0) {
-        char c = r[10];
+        u8 c = r[10];
 
-        if (c != -1 && c != 0)
+        if (c < 0xFF && c != 0)
             func_0027F160(c, 0);
         return 1;
     }
@@ -239,11 +253,11 @@ void func_002C2A10(void)
     func_002BC9B0(g_004123A0);
 }
 
-/* 0x002C2A30, 0x54 bytes. */
+/* 0x002C2A30, 0x54 bytes, matching. */
 void func_002C2A30(u8 *p, int n)
 {
     func_00118AC0((unsigned int *)(g_00795790), (u8 *)p, 0x10);
-    func_002BCAE0(g_004123A0, (unsigned char *)PS2_PTR((int)PS2_ADDR((p + 0x10))), n - 0x10);
+    func_002BCAE0(g_004123A0, p + 0x10, n - 0x10);
 }
 
 /* 0x002C2A90, 0x20 bytes, matching. */
@@ -258,12 +272,12 @@ void func_002C2AB0(u8 *a)
     func_002BCC00(g_004123A0, PS2_ADDR(a));
 }
 
-/* 0x002C2AE0, 0x60 bytes. */
+/* 0x002C2AE0, 0x60 bytes, matching. */
 int func_002C2AE0(u8 *a, int b)
 {
-    if (func_002BCFA0(g_004123A0, a, b) == 0)
-        return 0;
-    return func_002C3560(a, b);
+    if (func_002BCFA0(g_004123A0, a, b) != 0)
+        return func_002C3560(a, b);
+    return 0;
 }
 
 /* 0x002C3320, 0x6C bytes. */
@@ -308,16 +322,16 @@ void func_002C3D60(void)
     g_0045D5B4 = 0;
 }
 
-/* 0x002C3D90, 0x2C bytes. Takes an entry for `v` (0 when none is left). */
+/* 0x002C3D90, 0x2C bytes, matching. Takes an entry for `v` (0 when none is left). */
 u8 *func_002C3D90(u8 v)
 {
     u8 *p = g_0045D5A8;
 
     if (p == 0)
         return 0;
+    g_0045D5A8_SET(PS2_LOADP(u8 *, (p + 4)));
     p[0] = v;
     p[1] = 0;
-    g_0045D5A8_SET(PS2_LOADP(u8 *, (p + 4)));
     return p;
 }
 
@@ -331,26 +345,23 @@ void func_002C3E00(u8 *p)
     }
 }
 
-/* 0x002C42C0, 0x38 bytes. */
+/* 0x002C42C0, 0x38 bytes, matching. */
 void func_002C42C0(const u8 *src, u32 n)
 {
-    if (n > 0x3F)
-        n = 0x40;
+    n = n < 0x40 ? n : 0x40;
     func_00118AC0((unsigned int *)(g_007955A0), (u8 *)src, n);
 }
 
-/* 0x002C4300, 0x7C bytes. Runs the up to 8 effects listed for entry `*p`. */
-int func_002C4300(int a, u8 *p, int c)
+/* 0x002C4300, 0x7C bytes, matching. Runs the up to 8 effects listed for entry `*p`. */
+int func_002C4300(int a, u8 *p, char c)
 {
-    u8 b = *p;
+    u8 *l = &g_007955A0[*p * 8];
     u32 k;
 
     for (k = 0; k < 8; k++) {
-        char v = g_007955A0[b * 8 + k];
-
-        if (v == -1)
-            return 1;
-        func_0027F160(v, c);
+        if (l[k] == 0xFF)
+            break;
+        func_0027F160(l[k], c);
     }
     return 1;
 }

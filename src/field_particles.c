@@ -754,11 +754,13 @@ void func_00245570(u8 *pool)
     end_list(PS2_ADDR(pool) + 0x18);
 }
 
-/* 0x00247AF0, 0x24 bytes. Empties the battle objects: the pool back at 0x0074F700. */
+extern int g_0074F700[];                 /* the battle objects' pool */
+
+/* 0x00247AF0, 0x24 bytes, matching. Empties the battle objects: the pool back at 0x0074F700. */
 void func_00247AF0(void)
 {
-    g_0045D4E4 = 0x0074F700;
-    func_00245520((int *)PS2_PTR(0x0074F700));
+    g_0045D4E4 = PS2_ADDR(g_0074F700);
+    func_00245520(g_0074F700);
 }
 
 /* 0x00247250, 0x1B4 bytes. Steps the battle objects (both lists, by the scratchpad frame step),

@@ -392,6 +392,7 @@ u32 func_001F5A60(u8 *r, u8 *n, float *box, int grow)
 }
 
 extern u8 g_00732670[0xEA0];
+extern u8 g_005BBF18[];                  /* the battle message state */
 
 /* 0x001FF0D0, 0x24 bytes, matching. Clears the block at 0x732670 (0xEA0 bytes). */
 void func_001FF0D0(void)
@@ -399,7 +400,7 @@ void func_001FF0D0(void)
     func_00118850(g_00732670, 0xEA0);
 }
 
-/* 0x001FF120, 0x20 bytes. The halfword at +0xE of kind k's info record (its model). */
+/* 0x001FF120, 0x1C bytes, matching. The halfword at +0xE of kind k's info record (its model). */
 u32 func_001FF120(u32 k)
 {
     return *(u16 *)((u8 *)PS2_PTR(SP32(0x1C0)) + (k & 0xFFFF) * 0x10 + 0xE);

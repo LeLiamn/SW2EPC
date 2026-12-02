@@ -27,6 +27,10 @@ int func_0039E760(int edited);
 #define SW2E_OWN_PROTO_func_002F3C20   /* the original callers here see it this way */
 int func_002F3C20(void *);
 #endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00327E50   /* the original callers here see it this way */
+int func_00327E50(void);
+#endif
 #define SW2E_FILE_SCENE_TUTORIAL_C
 #define SW2E_OWN_PROTO_func_0030CCB0   /* declared here with the record types */
 #define SW2E_OWN_PROTO_func_0030CCC0
@@ -202,10 +206,12 @@ int func_003F2B90(void)
     return n;
 }
 
-/* 0x003F2BE0, 0x60 bytes. How many officers are moved: six per entry, at most func_00327E50. */
+/* 0x003F2BE0, 0x60 bytes, matching. How many officers are moved: six per entry, at most func_00327E50. */
 int func_003F2BE0(void)
 {
-    if (func_00327E50() < func_003F2B90() * 6)
+    int n = func_003F2B90() * 6;
+
+    if (func_00327E50() < n)
         return func_00327E50();
     return func_003F2B90() * 6;
 }

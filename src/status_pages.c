@@ -591,7 +591,9 @@ int func_002B9190(u8 *pack, u8 *s, u8 cursor, u8 choice, int open)
     return 0;
 }
 
-/* 0x002B9CC0, 0x0A8 bytes. Shows the button help of options page `page`: help text from table
+extern short g_00441800[];               /* help texts by options page */
+
+/* 0x002B9CC0, 0x0A8 bytes, matching. Shows the button help of options page `page`: help text from table
  * 0x441800 (0x4B..0x4E, -1 outside 0-13) and a second line by page (0x52-0x55, else -1); page 14
  * uses func_003762C0 instead. */
 void func_002B9CC0(int page)
@@ -600,10 +602,13 @@ void func_002B9CC0(int page)
     int second = -1;
 
     if (page >= 0 && (u32)page < 0xE)
-        first = *(short *)PS2_PTR(0x00441800 + page * 2);
+        first = g_00441800[page];
     switch (page) {
     case 5:
         second = 0x52;
+        break;
+    case 8:
+        second = 0x53;
         break;
     case 6:
     case 9:
@@ -612,9 +617,6 @@ void func_002B9CC0(int page)
         break;
     case 7:
         second = 0x55;
-        break;
-    case 8:
-        second = 0x53;
         break;
     case 14:
         func_003762C0();
