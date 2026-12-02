@@ -32,8 +32,8 @@ with a native PC port as the long-term goal.
 | Sound effects (1,610) | Bank split and decoded to WAV (17 minutes) |
 | Battlefield terrain (186) | Decoded from the game code (Stage.c); terrain exports to OBJ |
 | Effects, events, text, save icon... | Read by checked tools; **100% of the data bytes are classified** |
-| Decompilation | 66.9% of the code in C (172 files in `src/`, 29 of them generated from Ghidra's output and checked against the machine code), 2,591 functions matching the original byte for byte ([docs/code.md](docs/code.md), [docs/matching.md](docs/matching.md); what is left: [docs/inventory.md](docs/inventory.md)) |
-| PC port | Runs on the UPP runtime with the player's disc: opening movies, title screen, main menu, the Empire mode set-up screens (scenario, difficulty, forces) and the start of the first battle, a scripted event scene, then back to the Empire map. 2D screens are drawn; the 3D battle picture is not drawn yet (the VU1 programs still have to be rewritten in C) ([docs/pc_build.md](docs/pc_build.md), [docs/port.md](docs/port.md)) |
+| Decompilation | **100% of the code in C** (291 files in `src/`): the game's code, Sony's libraries (built for the PS2 only, the PC port replaces them), the start-up code, the data placed inside the code section and the VU1 microprograms. 2,891 functions match the original byte for byte (6.9% of the code) ([docs/code.md](docs/code.md), [docs/matching.md](docs/matching.md)) |
+| PC port | Runs on the UPP runtime with the player's disc: opening movies, title screen, main menu, the Empire mode (map, commands, turns) and battles. Battles draw in 3D through the launcher's VU1 emulation (still slow), with save states for testing. Most of the code joined the port without being run yet ([docs/playing.md](docs/playing.md), [docs/pc_build.md](docs/pc_build.md), [docs/port.md](docs/port.md)) |
 | Launcher (UPP) | Interface agreed (platform version 1). Its header `upp.h` lives only in the UPP repository, and the build always takes it from there. How to plug the port into the launcher's runtime: [docs/upp_integration.md](docs/upp_integration.md) |
 
 ## Decompilation
@@ -53,11 +53,17 @@ rewritten in C, one original source file at a time, in `src/`:
   reading, the memory allocator, controllers, GS packets and textures, sound and music streaming,
   the disc reader thread, movies, IPU pictures, text drawing and the first part of the 3D model
   code.
-- About 7% of the code is Sony's libraries, built with another compiler; it is left for later.
-  On the PC they are replaced rather than decompiled (CD, IOP, pads, sound, memory card).
+- About 7% of the code is Sony's libraries (kernel, SIF, CD, DMA, GS, IPU, MPEG, pads, memory
+  card, sound driver clients) and newlib, built with another compiler. They are decompiled too, in
+  files built for the PS2 only (`#define SW2E_PS2_ONLY`): on the PC they are replaced (CD, IOP,
+  pads, sound, memory card).
+- **VU1 microprograms:** the code section ends with a DMA list of 15 VU1 programs (ground, stage
+  models, shadows, particles, trails, weather...). `tools/vu_disasm.py` lists them, and
+  `src/vu1_*.c` describes each one in C, instruction pair by instruction pair, on the model in
+  `src/vu1_state.h`. That C documents the programs; the builds run the real microcode.
 - **Since then:** the battle core (units, camera, stages, effects, soldiers' AI, weather,
   collisions, 3D sound), the Empire mode (map, commands, turns, officers, events), the in-engine
-  event scenes and many interface screens. Every file uses the same
+  event scenes and every interface screen: the whole executable. Every file uses the same
   prototypes (`src/sw2e_protos.h`, from `tools/make_protos.py`), so each call is checked against
   the called function's definition.
 
@@ -79,15 +85,13 @@ sound, pads, disc access and saves.
   UPP's current header. `port/stub/` is a small stand-in runtime for building without a UPP build.
   [docs/upp_integration.md](docs/upp_integration.md) explains how to plug in the real one.
 - **Build:** `py tools/pc_build.py --upp <UPP repository> --disc "Iso/<image>.iso"` builds `build/pc/sw2epc.exe` (GCC or
-  Clang, 64-bit) and writes [docs/pc_build.md](docs/pc_build.md). Each function that is not
-  decompiled yet stops the program with its name, so a run shows the next piece to write.
+  Clang, 64-bit) and writes [docs/pc_build.md](docs/pc_build.md).
 - **Sony libraries:** replaced on the PC (CD and disc reading, IOP, pads, memory card, sound,
   IPU pictures; the MPEG-2 movies are decoded by UPP's media library).
-- **Today:** with a scripted controller (`--opt sw2e.input=...`), a run goes from the opening
-  movies through the menus and the Empire mode set-up to the first battle's event scene and back
-  to the Empire map. Each scene entered is logged. The 2D screens are drawn through UPP's GS
-  renderer; the battle's 3D picture needs the VU1 programs rewritten in C, which is the next big
-  step.
+- **Today:** with a scripted controller (`--opt sw2e.input=...`, scripts in `tools/pc_runs/`), a
+  run goes from the opening movies through the menus and the Empire mode to a battle. Each scene
+  entered is logged, and `--opt sw2e.save_state=` / `sw2e.load_state=` save and restore a running
+  game. How to play it from the launcher: [docs/playing.md](docs/playing.md).
 
 ## Related projects
 
@@ -127,6 +131,7 @@ sound, pads, disc access and saves.
 | `tools/mips_disasm.py` | Minimal MIPS (R5900) disassembler for quick looks |
 | `tools/fpu_disasm.py` | Decode the floating-point instructions the minimal disassembler leaves as words |
 | `tools/vu0_c.py` | Translate VU0 macro-mode code (vector maths) into C expressions |
+| `tools/vu_disasm.py` | List the VU1 microprograms of the executable (DMA list, VIF codes, instruction pairs) |
 | `tools/ptr_scan.py` | Find struct fields and arrays that hold pointers (they must stay 32-bit on the PC) |
 | `tools/ghidra_run.ps1`, `tools/ghidra/` | Run Ghidra headless scripts (decompile all, one function, or code only reached through tables) |
 | `tools/text.py` | Read the text tables (system messages, dialogue lines...) |
@@ -150,9 +155,9 @@ sound, pads, disc access and saves.
 - [docs/formats/](docs/formats/README.md): file formats
 - [docs/code.md](docs/code.md): the code, module by module
 - [docs/matching.md](docs/matching.md): compiler settings and how to write matching C
-- [docs/inventory.md](docs/inventory.md): what is left to decompile, and the plan
 - [docs/port.md](docs/port.md): the PC port's memory model and code conventions
 - [docs/pc_build.md](docs/pc_build.md): the latest PC build (generated)
+- [docs/playing.md](docs/playing.md): how to play the port from the launcher
 - [docs/launcher.md](docs/launcher.md): the interface agreed with the UPP launcher, and its history
 - [docs/upp_integration.md](docs/upp_integration.md): how to plug the port into the UPP runtime
 
