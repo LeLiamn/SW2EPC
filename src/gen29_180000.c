@@ -1390,7 +1390,7 @@ void func_0038FDD0(void)
   return;
 }
 
-/* 0x00391FA0, 0x38C bytes. */
+/* 0x00391FA0, 0x39C bytes. */
 void func_00391FA0(void)
 {
     int bVar1;

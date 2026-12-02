@@ -77,7 +77,7 @@ int func_00170B38(void);
 
 void func_00103510(Pad *p);
 
-/* 0x00103090, 0xEC bytes. The vibration: sends the motors' levels when they changed (0 when
+/* 0x00103090, 0xF0 bytes. The vibration: sends the motors' levels when they changed (0 when
  * refused), then counts their frames down. */
 int func_00103090(int port)
 {
@@ -315,7 +315,7 @@ void func_00103800(void)
 /* The pad's mode: digital (0x41), analog (0x73) or with pressure (0x79). */
 #define PAD_MODE(p) (((p)->flags & 1) ? (p)->raw[1] : 0)
 
-/* 0x001038D0, 0x49C bytes. Each frame, for each open pad: libpad's state, the set-up steps
+/* 0x001038D0, 0x4B8 bytes. Each frame, for each open pad: libpad's state, the set-up steps
  * (the analog mode locked, the pressure mode, the actuators), then the data read. */
 void func_001038D0(void)
 {

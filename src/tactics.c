@@ -109,7 +109,7 @@ void func_0036E080(void)
     func_00118850(g_0045D7B0, 2);
 }
 
-/* 0x0036E260, 0xAC bytes. Running tactics 0x19 act. */
+/* 0x0036E260, 0xB0 bytes. Running tactics 0x19 act. */
 void func_0036E260(void)
 {
     u32 s, k;
@@ -254,13 +254,13 @@ int func_0036F5E0(u32 s)
     return func_0036F520(s, 0x15) != 0;
 }
 
-/* 0x0036F600, 8 bytes, matching. */
+/* 0x0036F600, 0x8 bytes, matching. */
 int func_0036F600(int v)
 {
     return v - 0x3B;
 }
 
-/* 0x0036F610, 8 bytes, matching. */
+/* 0x0036F610, 0x8 bytes, matching. */
 int func_0036F610(int v)
 {
     return v + 0x3B;
@@ -520,7 +520,7 @@ void func_0036FAC0(u32 s, u32 k)
     func_0035CE30(s, k);
 }
 
-/* 0x0036FBD0, 8 bytes, matching. The weather state. */
+/* 0x0036FBD0, 0x8 bytes, matching. The weather state. */
 u8 *func_0036FBD0(void)
 {
     return g_0045D7B8;
@@ -618,7 +618,7 @@ void func_0036FEA0(void)
         func_0036FE10();
 }
 
-/* 0x0036FEE0, 8 bytes, matching. */
+/* 0x0036FEE0, 0x8 bytes, matching. */
 void func_0036FEE0(void)
 {
 }

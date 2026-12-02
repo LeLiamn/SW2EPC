@@ -188,7 +188,7 @@ int func_00122A30(char *p0, int exp, int fmtch);
  * mprec helpers (used by dtoa / strtod)
  * ------------------------------------------------------------------------------------------ */
 
-/* 0x0011FC18, 0x17C bytes. _d2b: splits the double d into a new big integer (mantissa bits, with
+/* 0x0011FC18, 0x184 bytes. _d2b: splits the double d into a new big integer (mantissa bits, with
  * the hidden bit for normal numbers), the binary exponent *e and the number of significant bits
  * *bits. */
 Bigint *func_0011FC18(Reent *ptr, double d, int *e, int *bits)
@@ -235,7 +235,7 @@ Bigint *func_0011FC18(Reent *ptr, double d, int *e, int *bits)
     return b;
 }
 
-/* 0x0011FDA0, 0xC8 bytes. ratio: a / b of two big integers as a double (exponents of both
+/* 0x0011FDA0, 0xCC bytes. ratio: a / b of two big integers as a double (exponents of both
  * mantissas brought together first). */
 double func_0011FDA0(Bigint *a, Bigint *b)
 {
@@ -349,7 +349,7 @@ int func_001200A0(double x)
     return (int)((0x7FF00000 - hx) >> 31);
 }
 
-/* 0x001200E0, 0x1D0 bytes. scalbn: x * 2^n by exponent arithmetic (fdlibm), with overflow to
+/* 0x001200E0, 0x1E4 bytes. scalbn: x * 2^n by exponent arithmetic (fdlibm), with overflow to
  * huge, underflow to tiny and subnormal results through 2^-54. */
 double func_001200E0(double x, int n)
 {
@@ -476,7 +476,7 @@ int func_001204B0(char *str, const char *fmt, ...)
     return ret;
 }
 
-/* 0x00120540, 0x60 bytes. __sread: reads from the stream's file; keeps the stream offset up to
+/* 0x00120540, 0x64 bytes. __sread: reads from the stream's file; keeps the stream offset up to
  * date, or marks it unknown on error. */
 int func_00120540(SFile *fp, char *buf, int n)
 {
@@ -500,7 +500,7 @@ int func_001205A8(SFile *fp, const char *buf, int n)
     return func_00122B10(fp->data, fp->file, buf, n);
 }
 
-/* 0x00120628, 0x60 bytes. __sseek: seeks the stream's file and records the new offset (or marks
+/* 0x00120628, 0x64 bytes. __sseek: seeks the stream's file and records the new offset (or marks
  * it unknown on error). */
 int func_00120628(SFile *fp, int offset, int whence)
 {
@@ -526,7 +526,7 @@ int func_00120690(SFile *fp)
  * strtoll, toupper
  * ------------------------------------------------------------------------------------------ */
 
-/* 0x00120E00, 0x230 bytes. _strtoll_r: converts nptr to a long long in base 0 (auto: 0x / 0 /
+/* 0x00120E00, 0x238 bytes. _strtoll_r: converts nptr to a long long in base 0 (auto: 0x / 0 /
  * decimal) or 2..36; saturates and sets ERANGE (34) on overflow; *endptr gets the end of the
  * digits (or nptr when there were none). */
 long long func_00120E00(Reent *ptr, const char *nptr, char **endptr, int base)
@@ -602,7 +602,7 @@ int func_00121068(int c)
  * vfprintf
  * ------------------------------------------------------------------------------------------ */
 
-/* 0x00121088, 0x44 bytes. __sprint: writes the pending pieces of uio to the stream with
+/* 0x00121088, 0x48 bytes. __sprint: writes the pending pieces of uio to the stream with
  * __sfvwrite and empties the list. */
 int func_00121088(SFile *fp, Uio *uio)
 {
@@ -726,7 +726,7 @@ static const char vf_zeroes[VF_PADSIZE] = {
      (flags & F_SHORTINT) ? (u64)(u16)VA_SLOT(ap, int) :                    \
      (u64)(u32)VA_SLOT(ap, int))
 
-/* 0x00121200, 0x1614 bytes. _vfprintf_r: the newlib printf engine. Parses the format (multibyte
+/* 0x00121200, 0x1670 bytes. _vfprintf_r: the newlib printf engine. Parses the format (multibyte
  * aware), converts d i o u x X p c s n e E f g G (with # - + space 0 width precision * h l ll q
  * L), builds up to 8 output pieces at a time and writes them with __sprint. Unbuffered file
  * streams go through __sbprintf. Returns the number of characters written, or -1 on a write
@@ -1162,7 +1162,7 @@ error:
     return (fp->flags & SF_ERR) ? -1 : ret;
 }
 
-/* 0x00122870, 0x1BC bytes. cvt: converts value with _dtoa_r (mode 3 for 'f', mode 2 with one
+/* 0x00122870, 0x1C0 bytes. cvt: converts value with _dtoa_r (mode 3 for 'f', mode 2 with one
  * more digit for 'e'/'E', mode 2 for 'g'/'G'), stores the sign in *sign and returns the digits;
  * pads trailing zeroes up to the precision unless 'g'/'G' without '#'. *length = digit count. */
 char *func_00122870(Reent *data, double value, int ndigits, int flags, char *sign, int *decpt,
@@ -1204,7 +1204,7 @@ char *func_00122870(Reent *data, double value, int ndigits, int flags, char *sig
     return digits;
 }
 
-/* 0x00122A30, 0xD4 bytes. exponent: writes the exponent part "e+05" / "E-123" (at least two
+/* 0x00122A30, 0xDC bytes. exponent: writes the exponent part "e+05" / "E-123" (at least two
  * digits) for the 'e'/'E' formats; returns its length. */
 int func_00122A30(char *p0, int exp, int fmtch)
 {

@@ -695,7 +695,7 @@ static u8 unit_kind(u8 *u)
     return *((u8 *)PS2_PTR(*(u32 *)(u + 0x110)) + 0x1C);
 }
 
-/* 0x00254C60, 0x6A0 bytes. Places duel camera `cam` for sequence `o` (units +0x38 and +0x3C):
+/* 0x00254C60, 0x6AC bytes. Places duel camera `cam` for sequence `o` (units +0x38 and +0x3C):
  * tries six places on a circle about the two units' middle (45-degree steps, its radius from the
  * view angle 0.9 x cam +0x224 and the units' distance, at least 260, or 380 when either is of
  * kind 0x0B / 0x14 or the second of kind 0x22), 65 above the ground, and keeps the best scored

@@ -93,7 +93,7 @@ static void cross3(float *out, const float *a, const float *b)
     out[3] = 0.0f;
 }
 
-/* 0x002E9840, 0x320 bytes. Steps rope `r` (Verlet): every point moves by its last move plus the
+/* 0x002E9840, 0x324 bytes. Steps rope `r` (Verlet): every point moves by its last move plus the
  * rope's push (+0x00), then +0x24 passes of the optional hook (+0x18, a code address) and the
  * length constraints (+0x20 rest length between neighbours). Sets +0x2C when the camera sees the
  * rope turn left (the angle from its first point to the camera is 0..pi past the angle to its
@@ -294,7 +294,7 @@ void func_002E9FA0(u8 *b, u8 *a, u8 *node, float *m)
     hermite_rope(b, m, (const float *)node, 0x00442E50, 150.0f);
 }
 
-/* 0x002EAB50, 0x594 bytes. Draws the links of the two players' units: for each of the 3 link
+/* 0x002EAB50, 0x598 bytes. Draws the links of the two players' units: for each of the 3 link
  * records of a player (0x7A0640 + p * 0xA80 + k * 0x380; +0 drawn?, +8 the other unit) whose
  * units are both shown and on screen (nodes 0x12 / 0x13 of both inside the clip volume of the
  * camera matrix +0x180), appends to the scratchpad packet a VU1 chain (set-up once: microcode

@@ -681,7 +681,7 @@ static void draw_line(const MenuLine *line, int i, int bright, int offered, int 
     func_00105900((unsigned char *)(p), arg);
 }
 
-/* 0x00281090, 0x534 bytes. Draws `n` lines of a menu with the cursor's bar on line `cursor`. */
+/* 0x00281090, 0x538 bytes. Draws `n` lines of a menu with the cursor's bar on line `cursor`. */
 void func_00281090(const MenuLine *lines, u8 n, u8 cursor, int arg)
 {
     int i;

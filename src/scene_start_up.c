@@ -1087,7 +1087,7 @@ void func_003673B0(void)
     func_00387D90();
 }
 
-/* 0x003673E0, 0x728 bytes. Phase 3: the options screen. Closing it with OK applies the
+/* 0x003673E0, 0x730 bytes. Phase 3: the options screen. Closing it with OK applies the
  * options, builds the officer lists and opens the entry list (phase 2); Back returns to phase 1.
  * In use: Up / Down pick an offered row (row 4 always, wrapping to OK / the first row on a
  * press), Left / Right a value the row offers, Start resets the values, OK on the OK row
@@ -1318,7 +1318,7 @@ int *func_00367C20(int generals)
 #define SLOT1_LOCKED() ((g_007B7070 == 5 && g_007B93B0[0] == g_007B93B0[1]) || \
                         (g_007B7070 == 4 && func_003A1A80() == 0))
 
-/* 0x00367CF0, 0xC84 bytes. Phases 4 and 5 with the list closed: Up / Down (wrapping) move among
+/* 0x00367CF0, 0xC8C bytes. Phases 4 and 5 with the list closed: Up / Down (wrapping) move among
  * the slots and OK (7); OK on a slot opens its list, OK on 7 checks and applies the choice;
  * Remove clears a slot; Cancel restores the choosable marks and goes back to phase 2. */
 void func_00367CF0(void)

@@ -251,13 +251,13 @@ void func_0039B890(void)
     }
 }
 
-/* 0x0039BA50, 8 bytes. */
+/* 0x0039BA50, 0x8 bytes. */
 u8 *func_0039BA50(void)
 {
     return g_0045D7E8;
 }
 
-/* 0x0039BA60, 8 bytes, matching. */
+/* 0x0039BA60, 0x8 bytes, matching. */
 void func_0039BA60(int *p)
 {
     *p = 0;
@@ -670,7 +670,7 @@ void func_003E7770(void)
     }
 }
 
-/* 0x003E79B0, 8 bytes, matching. */
+/* 0x003E79B0, 0x8 bytes, matching. */
 void func_003E79B0(void)
 {
 }
@@ -698,7 +698,7 @@ void func_003E79C0(void)
     g_007BFB3D &= 0xFE;
 }
 
-/* 0x003E7C00, 8 bytes, matching. */
+/* 0x003E7C00, 0x8 bytes, matching. */
 void func_003E7C00(void)
 {
 }

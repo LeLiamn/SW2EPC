@@ -542,7 +542,7 @@ void func_002D0540(int param_1, int param_2, int param_3, int param_4, int param
     }
 }
 
-/* 0x00324340, 0x370 bytes. */
+/* 0x00324340, 0x378 bytes. */
 void func_00324340(int param_1, int param_2, u32 *param_3, int param_4, u8 *param_5, int *param_6, u32 *param_7, u8 *param_8, int *param_9, u8 *param_10, int *param_11)
 {
     int bVar2;
@@ -701,7 +701,7 @@ void func_0032F8A0(void)
     }
 }
 
-/* 0x003315E0, 0x130 bytes. */
+/* 0x003315E0, 0x138 bytes. */
 void func_003315E0(int param_1)
 {
     unsigned long long uVar1;
@@ -756,7 +756,7 @@ switchD_00331618_default:
     ;
 }
 
-/* 0x00331720, 0x130 bytes. */
+/* 0x00331720, 0x138 bytes. */
 void func_00331720(int param_1)
 {
     unsigned long long uVar1;
@@ -810,7 +810,7 @@ switchD_0033175c_default:
     ;
 }
 
-/* 0x00331860, 0x130 bytes. */
+/* 0x00331860, 0x138 bytes. */
 void func_00331860(int param_1)
 {
     unsigned long long uVar1;
@@ -865,7 +865,7 @@ switchD_00331898_default:
     ;
 }
 
-/* 0x003319A0, 0x138 bytes. */
+/* 0x003319A0, 0x140 bytes. */
 void func_003319A0(int param_1)
 {
     unsigned long long uVar1;
@@ -919,7 +919,7 @@ switchD_003319dc_default:
     ;
 }
 
-/* 0x00391A10, 0xF0 bytes. */
+/* 0x00391A10, 0xF8 bytes. */
 void func_00391A10(void)
 {
     u8 * iVar1;
@@ -1037,7 +1037,7 @@ void func_003AF220(void)
     }
 }
 
-/* 0x003BC6B0, 0x9C bytes. */
+/* 0x003BC6B0, 0xA4 bytes. */
 void func_003BC6B0(int param_1, int param_2)
 {
     unsigned long long uVar1;

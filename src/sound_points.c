@@ -157,7 +157,7 @@ int func_002A71A0(u8 *obj, u8 *rec, int cur)
     return cur;
 }
 
-/* 0x002A6D50, 0x280 bytes. The ambient sounds of music object `obj` (+0x3C points, +0x40 ids,
+/* 0x002A6D50, 0x294 bytes. The ambient sounds of music object `obj` (+0x3C points, +0x40 ids,
  * +0x44 kinds, +0x48 count), on channels 0x8F..: an idle channel within its range of the
  * listener starts its sound (kind 0 always, 1-3 at chances of 1/300, 1/500, 1/1000, 4 never); a
  * playing one whose two fades are over is stopped. */
@@ -400,7 +400,7 @@ void func_00114490(u8 *v, u8 *l)
     }
 }
 
-/* 0x002A5880, 0x160 bytes. The 0x107 sound records' voices each frame: those playing at a
+/* 0x002A5880, 0x164 bytes. The 0x107 sound records' voices each frame: those playing at a
  * point take its position and are heard by the nearer listener (the second one when it has a
  * point and is at most as far). */
 void func_002A5880(void)

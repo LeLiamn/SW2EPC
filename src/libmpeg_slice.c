@@ -924,7 +924,7 @@ void func_0013A7D8(u32 addr, int size)
         func_00131EF0();
 }
 
-/* 0x0013A878, 0x19C bytes. Reads a slice header: byte-aligns, finds the next start code, checks
+/* 0x0013A878, 0x1A0 bytes. Reads a slice header: byte-aligns, finds the next start code, checks
  * slice_start_code (0x101..0x1AF), reads quantiser scale and extra slice information, the first
  * address increment; sets the macroblock index, DC reset and clears the vectors. 0 on success,
  * 1 on a bad increment, 2 on a bad start code. */

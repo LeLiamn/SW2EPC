@@ -210,7 +210,7 @@ int func_003F2BE0(void)
     return func_003F2B90() * 6;
 }
 
-/* 0x003F2C40, 0x198 bytes. Picks the officers moved: the player's officers sorted
+/* 0x003F2C40, 0x19C bytes. Picks the officers moved: the player's officers sorted
  * (func_002F8900), the best half in list_a, the next half (skipping func_002F3F20 ones) in
  * list_b. */
 void func_003F2C40(void)
@@ -617,7 +617,7 @@ void func_003F4240(int officer)
     func_002F5930(officer, 0);
 }
 
-/* 0x003F4380, 0x1A0 bytes. Resets the edited officers outside the player's entry, then every
+/* 0x003F4380, 0x1A8 bytes. Resets the edited officers outside the player's entry, then every
  * officer's state; counts the player's officers. */
 void func_003F4380(void)
 {

@@ -542,7 +542,7 @@ int func_002C3AD0(int k)
 
 extern u8 g_0045D5B8[2];                 /* (small data) per player: the light group shown */
 
-/* 0x002C37E0, 0x194 bytes. Shows the state of the stage units standing on area `id` (one of
+/* 0x002C37E0, 0x198 bytes. Shows the state of the stage units standing on area `id` (one of
  * their cells, 0x001948A0) whose light group (their info byte 7, none: 0x28) is player `a`'s or
  * player `b`'s: state 2 when it is `b`'s, else 3 (0x002C3560). */
 void func_002C37E0(int id, int a, int b)

@@ -145,7 +145,7 @@ void func_003D5080(int x, int y, int w, int h, int alpha)
     func_001A7DC0(EDIT_MSG(msg), 0x80, 1);
 }
 
-/* 0x003D54C0, 0x424 bytes. The two name boxes of the officer creation screen (sliding boxes at
+/* 0x003D54C0, 0x430 bytes. The two name boxes of the officer creation screen (sliding boxes at
  * +0x9E8, names at +0x405 / +0x40E, 8 characters each, empty places as dashes), the cursor box
  * and the bottom button line (box at +0xA10). */
 void func_003D54C0(void)
@@ -217,7 +217,7 @@ void func_003D54C0(void)
     }
 }
 
-/* 0x003D6510, 0x2D4 bytes. Button list of the officer creation screen's sub pages (sliding
+/* 0x003D6510, 0x2D8 bytes. Button list of the officer creation screen's sub pages (sliding
  * boxes at +0xAB0, selection +0x4C): 4 buttons from the (image, row) table 0x0041CDC0 or
  * 0x0041CDA0 depending on the page state +0x41C. */
 void func_003D6510(void)
@@ -439,7 +439,7 @@ void func_003DF5C0(int x, int y, int layer, u32 *from, u32 *to)
                       0x60, layer, 0x80, *(u8 *)PS2_PTR(0x00772674));
 }
 
-/* 0x003E1930, 0x49C bytes. Fills `out` (PS2 addresses) with up to 3 units near unit `u` within
+/* 0x003E1930, 0x4A0 bytes. Fills `out` (PS2 addresses) with up to 3 units near unit `u` within
  * distance `r`, from the 9-slot list 0x007BF6F0 (dead entries are removed from it): units with
  * byte +0x14E < 2 go first, the others sorted by distance. Returns how many were found. */
 u32 func_003E1930(float r, u8 *u, u32 *out)

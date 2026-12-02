@@ -339,7 +339,7 @@ void func_00259230(int *d)
     }
 }
 
-/* 0x0025A550, 0x33C bytes. Draws the split-screen duel views (state +0x24; state 5 by
+/* 0x0025A550, 0x340 bytes. Draws the split-screen duel views (state +0x24; state 5 by
  * 0x00257B20): unless the duel kind (+0) is in its closing step (kinds 2 / 4: step +0x28 is 5 or
  * 6; kind 3: state 5 or 6), the shadow colour, then the top half (0, 0)-(512, 224) and the bottom
  * half (0, 224)-(512, 448) drawn by 0x002576A0, each from one actor's camera and position

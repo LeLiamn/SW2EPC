@@ -119,7 +119,7 @@ static int status_pulse(u8 *u, float *amb)
     return 1;
 }
 
-/* 0x0027A210, 0xC5C bytes. A unit's model lights for this frame (and its four weapon slots'):
+/* 0x0027A210, 0xC60 bytes. A unit's model lights for this frame (and its four weapon slots'):
  * the stage's light (func_0027A0C0 by the unit's ground cell +0xED); the area light the unit
  * stands in (+0xD5, 0x78E010: lights the players by their distance, under 500); the fire or
  * blast light at 0x76F790 within its radius; the ambient of the ground cell (func_0027A1B0),

@@ -887,7 +887,7 @@ void func_002CA490(int param_1, int param_2, int param_3, int param_4, int param
     } while (iVar4 < 3);
 }
 
-/* 0x002D6D70, 0x200 bytes. */
+/* 0x002D6D70, 0x210 bytes. */
 void func_002D6D70(void)
 {
     u32 auStack_8[2];
@@ -1437,7 +1437,7 @@ void func_0032CFF0(void)
     func_0032C9E0();
 }
 
-/* 0x0032FF70, 0x150 bytes. */
+/* 0x0032FF70, 0x158 bytes. */
 void func_0032FF70(int param_1)
 {
     int aiStack_10[4];
@@ -1552,7 +1552,7 @@ int func_0036D9B0(int param_1, int param_2)
     return lVar2;
 }
 
-/* 0x00371850, 0x69C bytes. */
+/* 0x00371850, 0x6A8 bytes. */
 void func_00371850(void)
 {
     int aiStack_270[28];
@@ -1877,7 +1877,7 @@ int func_00374040(int param_1)
     return uVar1;
 }
 
-/* 0x0038AD60, 0x47C bytes. */
+/* 0x0038AD60, 0x480 bytes. */
 void func_0038AD60(u8 *param_1)
 {
     int aiStack_20[8];
@@ -2027,7 +2027,7 @@ int func_0038C6B0(int param_1)
     return 0;
 }
 
-/* 0x003A97C0, 0x1E4 bytes. */
+/* 0x003A97C0, 0x1E8 bytes. */
 void func_003A97C0(int *param_1, int param_2, int param_3)
 {
     int aiStack_70[27];
@@ -2649,7 +2649,7 @@ int func_003F17D0(void)
     return uStack_4;
 }
 
-/* 0x003F1900, 0x124 bytes. */
+/* 0x003F1900, 0x128 bytes. */
 int func_003F1900(u32 *param_1)
 {
     u32 auStack_20[8];

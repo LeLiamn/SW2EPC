@@ -283,7 +283,7 @@ void func_002E6410(float yaw, float *pos, int entry)
     vu0_rot_y((float (*)[4])PS2_PTR(0x007A0310), yaw);
 }
 
-/* 0x002E6A70, 0x3C4 bytes. Sets up 100 drops of kind `kind` in `d` (12 words each: head x, y, z,
+/* 0x002E6A70, 0x3C8 bytes. Sets up 100 drops of kind `kind` in `d` (12 words each: head x, y, z,
  * w; tail x, y, z, w; the last tail y; speed factor; int phase i % 10; int state -2): random x, z
  * in a `size` square, y 600 above the camera's eye, the tail moved a random number of steps along
  * one of the 8 directions; then the two VU1 packets `pk` (0x660 bytes each: VIF UNPACK of 101
@@ -395,7 +395,7 @@ static float wrap(float v, float lo, float hi, float span)
     return v;
 }
 
-/* 0x002E7570, 0x50C bytes. Moves the drops of each view by `dt`: the view's camera (0x73C480
+/* 0x002E7570, 0x524 bytes. Moves the drops of each view by `dt`: the view's camera (0x73C480
  * list with settings flag 0x100000, else 0x5B4BC0 + p * 0x240); whether it is sheltered (a ray
  * from its target to as far again, then the map flag 0x100 at the points: func_00190610); the
  * drops' tails fall along their direction, heads and tails kept in the square around the point

@@ -253,7 +253,7 @@ void func_003D8930(void)
     }
 }
 
-/* 0x003D8A70, 0x220 bytes. */
+/* 0x003D8A70, 0x224 bytes. */
 void func_003D8A70(void)
 {
     u8 *e = EDIT();

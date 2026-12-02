@@ -770,7 +770,7 @@ u32 func_003294A0(int s)
     return GS8(0x125D + s);
 }
 
-/* 0x00329590, 8 bytes, matching. */
+/* 0x00329590, 0x8 bytes, matching. */
 void func_00329590(void)
 {
 }
@@ -910,7 +910,7 @@ void func_00329880(u8 v)
     GS8(0x127D) = v;
 }
 
-/* 0x00329890, 8 bytes. */
+/* 0x00329890, 0x8 bytes. */
 u8 *func_00329890(void)
 {
     return g_0045D6C8;

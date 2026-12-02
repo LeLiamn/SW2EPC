@@ -703,7 +703,7 @@ int func_002FD7C0(int f, int kind, int *out)
     return n;
 }
 
-/* 0x002FD8B0, 0x13C bytes. Of forces `l` (`n`), the one with the most regions, then the
+/* 0x002FD8B0, 0x140 bytes. Of forces `l` (`n`), the one with the most regions, then the
  * lowest +0x75, then a named leader, then at random (0x19 for none). */
 int func_002FD8B0(int *l, int n)
 {
@@ -733,7 +733,7 @@ int func_002FD8B0(int *l, int n)
     return best;
 }
 
-/* 0x002FD9F0, 0x1A8 bytes. Of forces `l` (`n`), the one closest in size to force `f`, then the
+/* 0x002FD9F0, 0x1AC bytes. Of forces `l` (`n`), the one closest in size to force `f`, then the
  * larger, then the closest in +0x75, then the lower +0x75, then at random. */
 int func_002FD9F0(int f, int *l, int n)
 {
@@ -764,7 +764,7 @@ int func_002FD9F0(int f, int *l, int n)
     return best;
 }
 
-/* 0x002FDBA0, 0x104 bytes. Of forces `l` (`n`), the one with the fewest active officers, then
+/* 0x002FDBA0, 0x108 bytes. Of forces `l` (`n`), the one with the fewest active officers, then
  * the most regions, then at random. */
 int func_002FDBA0(int *l, int n)
 {
@@ -1320,7 +1320,7 @@ int func_002FF6C0(int f, int c)
     return 0;
 }
 
-/* 0x002FF710, 0x274 bytes. Officer `i`'s first ten commands it may give this turn, sorted by
+/* 0x002FF710, 0x278 bytes. Officer `i`'s first ten commands it may give this turn, sorted by
  * how much it wants them; the first one with a target goes into slot `k` of `out`. */
 void func_002FF710(int *out, u32 i, int k, int a, int b)
 {
@@ -1395,7 +1395,7 @@ int func_002FFA70(int r)
     return m;
 }
 
-/* 0x002FFB70, 0x1E8 bytes. Force `f`'s region that most needs troops (for command 0xF only
+/* 0x002FFB70, 0x1EC bytes. Force `f`'s region that most needs troops (for command 0xF only
  * those lacking two or more): the largest lack, then the most threatened, then its home, then
  * the largest, then at random; -1 for none. */
 int func_002FFB70(int f, int c)
@@ -1481,7 +1481,7 @@ int func_002FFE40(void)
     return ok[func_0030CB00(n)];
 }
 
-/* 0x002FFF00, 0x2B0 bytes. The same as func_002FF710 for commands 10-18. */
+/* 0x002FFF00, 0x2B8 bytes. The same as func_002FF710 for commands 10-18. */
 void func_002FFF00(int *out, u32 i, int k, int a, int b)
 {
     int f = func_002F4080(i), cmd[100], val[100], n = 0, c, j;
@@ -1663,7 +1663,7 @@ void func_002F87D0(u32 *l, int n, int (*less)(u32, u32, int, int), int a, int b)
 /* Whether officer `i` is named or created (not a generic one). */
 #define SPECIAL(i) ((int)(i) < 0x1C || (int)(i) > 399)
 
-/* 0x003006F0, 0x228 bytes. The officer of list `l` (`n`) force `f` would recruit: of the
+/* 0x003006F0, 0x22C bytes. The officer of list `l` (`n`) force `f` would recruit: of the
  * computer's or free officers (named ones when `named`, others when `other`, below level 19),
  * by a random rule (most soldiers, highest level or a special one), if func_00308980 allows;
  * -1 for none. */
@@ -1723,7 +1723,7 @@ int func_003009E0(int f, int named, int other)
     return func_003006F0(f, named, other, func_002F7B10(), n + m);
 }
 
-/* 0x00300A90, 0x2EC bytes. The same as func_002FF710 for the recruiting commands 0x1D-0x22
+/* 0x00300A90, 0x2F0 bytes. The same as func_002FF710 for the recruiting commands 0x1D-0x22
  * (the player's force only while it has room for officers or a neighbour lacks them). */
 void func_00300A90(int *out, u32 i, int k, int a, int b)
 {
@@ -1770,7 +1770,7 @@ void func_00300A90(int *out, u32 i, int k, int a, int b)
     }
 }
 
-/* 0x00300D80, 0x168 bytes. An officer of list `l` (`n`, below level 19) by a random rule (at
+/* 0x00300D80, 0x16C bytes. An officer of list `l` (`n`, below level 19) by a random rule (at
  * random, highest level or a special one); -1 for none. */
 int func_00300D80(u32 *l, int n)
 {
@@ -1875,7 +1875,7 @@ int func_00301040(int f, int c, u32 *l, int n, u32 *second)
     return first;
 }
 
-/* 0x00301290, 0x23C bytes. The same as func_002FF710 for commands 0x23-0x2A (training). */
+/* 0x00301290, 0x248 bytes. The same as func_002FF710 for commands 0x23-0x2A (training). */
 void func_00301290(int *out, u32 i, int k, int a, int b)
 {
     int f = func_002F4080(i), cmd[100], val[100], n = 0, c, j;
@@ -1957,7 +1957,7 @@ static inline int force_value(int g, int rule)
     return 0;
 }
 
-/* 0x00301630, 0x358 bytes. The force computer force `f` would ally with (diplomacy): only while
+/* 0x00301630, 0x35C bytes. The force computer force `f` would ally with (diplomacy): only while
  * it has no kind 2 relation and fewer than three, at least two other forces, most neighbours not
  * yet allied, from year 188 on scaled by the player's size, and two or more regions bordered;
  * then the best by a random rule among the free neighbours (not its plan's target, not the
@@ -2187,7 +2187,7 @@ static inline int may_plan(int player)
     return (u32)func_00327C70() <= lim;
 }
 
-/* 0x00302360, 0x2CC bytes. The same as func_002FF710 for the diplomacy commands 0x2B-0x33
+/* 0x00302360, 0x2D0 bytes. The same as func_002FF710 for the diplomacy commands 0x2B-0x33
  * (computer forces only in the early years; 0x2F not against a kind 3 relation with the player;
  * 0x2F wanted more at peace). */
 void func_00302360(int *out, u32 i, int k, int a, int b)
@@ -2414,7 +2414,7 @@ int func_00303070(int f)
     return func_00309780(f) != 0 ? 0 : -1;
 }
 
-/* 0x003030C0, 0x34C bytes. The enemy officer force `f` would recruit away (as func_00302630,
+/* 0x003030C0, 0x354 bytes. The enemy officer force `f` would recruit away (as func_00302630,
  * only in regions with an officer not tied to its leader; the player's force needs room; the
  * computer takes the first of each region's sorted list and has double chance). */
 int func_003030C0(int f)
@@ -2591,7 +2591,7 @@ int func_00303930(int c, u32 *l, int n)
     return best;
 }
 
-/* 0x00303AC0, 0x21C bytes. For commands 0x17-0x1A: 0 when enough officers of list `l` (`n`)
+/* 0x00303AC0, 0x228 bytes. For commands 0x17-0x1A: 0 when enough officers of list `l` (`n`)
  * lack soldiers (0x1A: six missing over 200 and at most 80% filled overall), else -1. */
 int func_00303AC0(int c, u32 *l, int n)
 {
@@ -2658,7 +2658,7 @@ int func_00303D90(u32 *l, int n)
     return k == n && m >= 6 ? 0 : -1;
 }
 
-/* 0x00303E60, 0x298 bytes. The same as func_002FF710 for the troop commands 0x14-0x1C (those
+/* 0x00303E60, 0x2A8 bytes. The same as func_002FF710 for the troop commands 0x14-0x1C (those
  * for soldiers wanted more when the officers are under 80% full). */
 void func_00303E60(int *out, u32 i, int k, int a, int b)
 {
@@ -2934,7 +2934,7 @@ int func_00305040(u32 i)
     return func_0030DFA0();
 }
 
-/* 0x003051B0, 0x2C4 bytes. Marks force `f`'s regions `r` (`n`) in `mark`: 0 at the front (a
+/* 0x003051B0, 0x2C8 bytes. Marks force `f`'s regions `r` (`n`) in `mark`: 0 at the front (a
  * neighbour it can attack, or from year 3 on the player's), 1 bordering another force, 2 next to
  * those, 3 deep inside (4 for regions not its own). */
 void func_003051B0(int f, int *r, int n, int *mark)
@@ -2986,7 +2986,7 @@ void func_003051B0(int f, int *r, int n, int *mark)
     }
 }
 
-/* 0x00305480, 0x1A0 bytes. Moves officer `i` to region `r`; when `r` already has three officers
+/* 0x00305480, 0x1A4 bytes. Moves officer `i` to region `r`; when `r` already has three officers
  * of role 2 or more, the one of them with the lowest func_002F33F0 (then the highest level)
  * goes to `i`'s old region. */
 void func_00305480(u32 i, int r)
@@ -3023,7 +3023,7 @@ void func_00305480(u32 i, int r)
     }
 }
 
-/* 0x00305630, 0x23C bytes. A computer force whose leader sits at the front moves its leader
+/* 0x00305630, 0x240 bytes. A computer force whose leader sits at the front moves its leader
  * back to a neighbouring second-line region (one of its wanted traits first, then the most
  * troops, then the largest). */
 void func_00305630(int f, int player, int *mark)
@@ -3195,7 +3195,7 @@ void func_00305B60(int f, int large, int *mark, int total, int have, u32 *out, i
     }
 }
 
-/* 0x00305ED0, 0x26C bytes. The index in `r` (`n`) of force `f`'s region that most lacks the
+/* 0x00305ED0, 0x270 bytes. The index in `r` (`n`) of force `f`'s region that most lacks the
  * officers it wants (the home first, then the front, then the fewest officers); `n` for none. */
 int func_00305ED0(int f, int large, int *r, int n, int *mark, int total, int have)
 {
@@ -3235,7 +3235,7 @@ int func_00305ED0(int f, int large, int *r, int n, int *mark, int total, int hav
     return idx;
 }
 
-/* 0x00306140, 0x3D8 bytes. Force `f`'s region with officers to spare, one of them needed in
+/* 0x00306140, 0x3DC bytes. Force `f`'s region with officers to spare, one of them needed in
  * group `l` (`m`): inside regions first, then (large forces) second-line ones, then the most
  * officers, then the most troops; 0x19 for none. */
 int func_00306140(int f, int large, int *r, int n, int *mark, int total, int have, u32 *l, int m)
@@ -3320,7 +3320,7 @@ int func_00306520(u32 *l, int n)
     return s / n;
 }
 
-/* 0x003065A0, 0x3CC bytes. Balances the roles in force `f`'s regions: when one role group's
+/* 0x003065A0, 0x3D0 bytes. Balances the roles in force `f`'s regions: when one role group's
  * officers have more than twice the other's soldiers, a generic officer changes role (then
  * again for regions with a lopsided count of officers). */
 void func_003065A0(int f)
@@ -3703,7 +3703,7 @@ void func_001204B0(char *out, const char *format, ...);   /* sprintf */
  * the player's tied forces involved, 6 force list. */
 #define CPU_ATTACK() ((int *)PS2_PTR(func_002FC2C0()[0x1AD]))
 
-/* 0x00307610, 0x34C bytes. The region force `f` would attack this turn among those near its
+/* 0x00307610, 0x354 bytes. The region force `f` would attack this turn among those near its
  * home not already in an event: an unowned one, its ally's or its envoy's first, then its plan
  * target, then the weakest; not the player's ally's regions, nor tied forces'. */
 int func_00307610(int f)
@@ -3766,7 +3766,7 @@ int func_00307610(int f)
     return best;
 }
 
-/* 0x00307970, 0x15C bytes. Force `f`'s region to attack region `t` from (bordering it, not in
+/* 0x00307970, 0x160 bytes. Force `f`'s region to attack region `t` from (bordering it, not in
  * an event): the highest func_0030C590, then func_0030C660. */
 int func_00307970(int f, int t)
 {
@@ -4159,7 +4159,7 @@ int func_00308B70(int v)
 int func_0030C280(int r, int home);
 void func_0030C920(int *l, int n);
 
-/* 0x00308F80, 0x19C bytes. The officer of list `l` (`n`, not busy; generic ones only unless
+/* 0x00308F80, 0x1A4 bytes. The officer of list `l` (`n`, not busy; generic ones only unless
  * `any`) with the lowest func_002F33F0, then func_002F34E0, then soldiers, then the highest
  * number. */
 u32 func_00308F80(u32 *l, int n, int any)
@@ -4552,7 +4552,7 @@ int func_00309FB0(void)
     return n;
 }
 
-/* 0x0030A030, 0x288 bytes. Force `f` is destroyed: its officers set free, its regions given to
+/* 0x0030A030, 0x28C bytes. Force `f` is destroyed: its officers set free, its regions given to
  * force `to` (when it still exists) or to a random neighbouring force (any force when none), its
  * leader cleared. */
 int func_0030A030(int f, int to)
@@ -4602,7 +4602,7 @@ static inline int officer_rank(u32 i)
     return (func_002F3DC0(i) == 3 ? 100000 : 0) + ((int)i < 0x2B ? 10000 : 0) + func_002F41E0(i) * 10;
 }
 
-/* 0x0030A2C0, 0x1A0 bytes. Sorts officers `l` (`n`) by rank, highest first (ties at random). */
+/* 0x0030A2C0, 0x1A8 bytes. Sorts officers `l` (`n`) by rank, highest first (ties at random). */
 void func_0030A2C0(u32 *l, int n)
 {
     int x, y;
@@ -5042,7 +5042,7 @@ static inline int in_list(int x, int *q, int n)
     return found;
 }
 
-/* 0x0030B640, 0x2AC bytes. Spreads from region `r` over its force's regions and those of forces
+/* 0x0030B640, 0x2B0 bytes. Spreads from region `r` over its force's regions and those of forces
  * at war with it (the original tests the same condition twice, leaving its other branch dead),
  * then marks the regions bordering the force. */
 void func_0030B640(int r)

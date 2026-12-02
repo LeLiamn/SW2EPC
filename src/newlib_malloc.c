@@ -239,7 +239,7 @@ int func_0011D608(u8 *reent, int fd, void *st)
     return ret;
 }
 
-/* 0x0011D668, 0x3CC bytes. __sfvwrite: writes the iovec list of uio into the stream, through its
+/* 0x0011D668, 0x3E0 bytes. __sfvwrite: writes the iovec list of uio into the stream, through its
  * buffer (fully, line or not buffered, or a string stream). Returns 0, or -1 with __SERR set. */
 int func_0011D668(SFile *fp, SUio *uio)
 {
@@ -377,7 +377,7 @@ int func_0011DA48(u8 *reent, int (*function)(SFile *fp))
     return ret;
 }
 
-/* 0x0011DAE0, 0x88 bytes. _setlocale_r: only the "C" (or "") locale exists. Records the request
+/* 0x0011DAE0, 0x8C bytes. _setlocale_r: only the "C" (or "") locale exists. Records the request
  * and returns "C", or 0 for any other locale name. */
 char *func_0011DAE0(u8 *reent, int category, const char *locale)
 {
@@ -421,7 +421,7 @@ int func_0011DBC8(u8 *reent, int fd, int off, int whence)
     return ret;
 }
 
-/* 0x0011DC28, 0x14C bytes. __smakebuf: gives the stream a BUFSIZ (0x400) buffer from malloc, or
+/* 0x0011DC28, 0x154 bytes. __smakebuf: gives the stream a BUFSIZ (0x400) buffer from malloc, or
  * its one-byte buffer when unbuffered or out of memory. Character devices that are ttys become
  * line buffered. */
 void func_0011DC28(SFile *fp)
@@ -480,7 +480,7 @@ void *func_0011DD80(u32 alignment, u32 bytes)
     return mem;
 }
 
-/* 0x0011DDE8, 0x1C0 bytes. _memalign_r: allocates bytes aligned on alignment (plain malloc up
+/* 0x0011DDE8, 0x1C8 bytes. _memalign_r: allocates bytes aligned on alignment (plain malloc up
  * to 16); over-allocates, frees the leading and trailing parts. */
 void *func_0011DDE8(u8 *reent, u32 alignment, u32 bytes)
 {
@@ -549,7 +549,7 @@ void func_0011E008(void *mem)
     func_0011EE78(IMPURE_PTR);
 }
 
-/* 0x0011E050, 0x248 bytes. malloc_extend_top: grows the heap with sbrk for a request of nb
+/* 0x0011E050, 0x258 bytes. malloc_extend_top: grows the heap with sbrk for a request of nb
  * bytes; aligns a non-contiguous new area, frees the old top into the bins, updates the memory
  * statistics. */
 void func_0011E050(u8 *reent, u32 nb)
@@ -641,7 +641,7 @@ static void link_last_remainder(MChunk *victim, u32 nb, int rem)
     r->bk = LAST_REMAINDER;
 }
 
-/* 0x0011E2A8, 0x6FC bytes. _malloc_r: dlmalloc allocation: exact small bin, large bin scan, last
+/* 0x0011E2A8, 0x728 bytes. _malloc_r: dlmalloc allocation: exact small bin, large bin scan, last
  * remainder, binblock scan of bigger bins, then the top chunk (extended with sbrk if needed). */
 void *func_0011E2A8(u8 *reent, u32 bytes)
 {
@@ -1259,7 +1259,7 @@ Bigint *func_0011F350(u8 *reent, Bigint *a, Bigint *b)
     return c;
 }
 
-/* 0x0011F560, 0xF8 bytes. __pow5mult: b * 5^k, with the powers 5^(4 * 2^i) cached in the
+/* 0x0011F560, 0xFC bytes. __pow5mult: b * 5^k, with the powers 5^(4 * 2^i) cached in the
  * reentrancy structure (_p5s, first 625). */
 Bigint *func_0011F560(u8 *reent, Bigint *b, int k)
 {

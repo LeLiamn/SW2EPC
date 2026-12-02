@@ -86,7 +86,7 @@ void func_003E9C00(void)
     func_003EAA50(7);
 }
 
-/* 0x003EA200, 0x104 bytes. Changes the levels of force `f`'s officers by `pct` percent. */
+/* 0x003EA200, 0x108 bytes. Changes the levels of force `f`'s officers by `pct` percent. */
 void func_003EA200(int f, int pct)
 {
     int n = func_002F7D90(0, func_002F8160, f, 0, 1, 0), k;
@@ -677,7 +677,7 @@ static int *free_three(int a)
     return l;
 }
 
-/* 0x003EC580, 0x130 bytes. */
+/* 0x003EC580, 0x134 bytes. */
 void func_003EC580(void)
 {
     int a = func_003EA0C0(), e = func_003EA140();
@@ -690,7 +690,7 @@ void func_003EC580(void)
     func_0030E390(3, -1, -1, -1, l, 1);
 }
 
-/* 0x003EC6C0, 0x12C bytes. */
+/* 0x003EC6C0, 0x134 bytes. */
 void func_003EC6C0(void)
 {
     int a = func_003EA0C0(), e = func_003EA140();
@@ -819,7 +819,7 @@ int func_003EEF60(void)
     return 0;
 }
 
-/* 0x003EF1D0, 0xA8 bytes. Copies a name, turning the font's accented letters into plain ones
+/* 0x003EF1D0, 0xB8 bytes. Copies a name, turning the font's accented letters into plain ones
  * (no terminator). */
 void func_003EF1D0(char *d, char *s)
 {

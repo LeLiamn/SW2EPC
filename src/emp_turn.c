@@ -377,7 +377,7 @@ void func_0039F920(int a, int b);
 void func_003236F0(int a);
 int func_003A3F20(void);
 
-/* 0x00321B10, 0x508 bytes. Turn step 14 (first mode only), new officers: each officer of the
+/* 0x00321B10, 0x514 bytes. Turn step 14 (first mode only), new officers: each officer of the
  * list func_002F87A0 whose debut month (0x002F2F40) has come joins a relative's side: a
  * relative of rank 1-2 (0x002F3BB0) by 0x002F77A0 first, else the first family list
  * (0x002F77F0) or the second (0x002F78C0), preferring one with 0x002F3DC0 3, then the lowest
@@ -675,7 +675,7 @@ void func_00323040(int f)
         func_002F9410(f, 2, 0x14);
 }
 
-/* 0x00322C70, 0x204 bytes. Officers join force `f`: for each of its provinces with fewer than 5
+/* 0x00322C70, 0x208 bytes. Officers join force `f`: for each of its provinces with fewer than 5
  * officers (0x0030C660), 1 in 5 times the first free officer of `list` (n) of rank 2 whose
  * province is not taken (0x0030C250) and who is free (0x002F3DC0), unless they refuse
  * (0x002F3F20) while the province has 3 or more (0x0030C6A0), joins (0x002F7300: 1 when they do
@@ -939,7 +939,7 @@ void func_00323840(int p)
     func_00329090(k, 0x19, 0x19);
 }
 
-/* 0x00323BD0, 0x88 bytes. Force `p`'s ally (0x19: none). */
+/* 0x00323BD0, 0x8C bytes. Force `p`'s ally (0x19: none). */
 int func_00323BD0(int p)
 {
     int r = 0x19, k, a, b;
@@ -1078,7 +1078,7 @@ static void turn_after(u32 *list, int n, int won, int other)
     }
 }
 
-/* 0x00324910, 0x7F0 bytes. A battle between the computer forces, settled without fighting:
+/* 0x00324910, 0x7FC bytes. A battle between the computer forces, settled without fighting:
  * province `from`'s force (officers `list`, n) attacks province `to` (its officers by
  * 0x003246C0). Strengths: the troops of each side, the defender's x (castle level + 10) / 10,
  * both x (force bonus x 5 + 10) / 10 when neither side is the player's, + the castle level x
@@ -1277,7 +1277,7 @@ int func_003256B0(int k, int x)
     return 0;
 }
 
-/* 0x00325710, 0x3EC bytes. After-battle step 3: the battle's officers. The officers of both
+/* 0x00325710, 0x3F4 bytes. After-battle step 3: the battle's officers. The officers of both
  * sides that fell in battle (0x0036B940) get 0x002F7410 (the last one is kept apart); the
  * player side's beaten officers that could be caught (0x003256B0, up to 6) go to the captured
  * list (+0x34, count +0x4C), the others of the battle's province to the fled list; then the
@@ -1858,7 +1858,7 @@ int func_00327170(int t)
     return (t - 1u) & 3;
 }
 
-/* 0x003273D0, 8 bytes, matching. */
+/* 0x003273D0, 0x8 bytes, matching. */
 void func_003273D0(void)
 {
 }

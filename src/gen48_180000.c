@@ -2172,7 +2172,7 @@ void func_0025CD50(int param_1)
 
 
 
-/* 0x00267D10, 0xBD8 bytes. */
+/* 0x00267D10, 0xBE0 bytes. */
 
 void func_00267D10(int param_1)
 
@@ -2704,7 +2704,7 @@ void func_00267D10(int param_1)
 
 
 
-/* 0x002688F0, 0xCF4 bytes. */
+/* 0x002688F0, 0xCF8 bytes. */
 
 void func_002688F0(int param_1)
 
@@ -4242,7 +4242,7 @@ void func_002EFB40(void)
 
 
 
-/* 0x00370A00, 0x628 bytes. */
+/* 0x00370A00, 0x630 bytes. */
 
 void func_00370A00(void)
 

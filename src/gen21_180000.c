@@ -1801,7 +1801,7 @@ void func_0026FBE0(float param_1, float param_2, float param_3, float param_4, i
   return;
 }
 
-/* 0x0026FC90, 0x264 bytes. */
+/* 0x0026FC90, 0x26C bytes. */
 void func_0026FC90(int param_1)
 {
     u8 * iVar1;

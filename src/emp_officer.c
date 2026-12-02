@@ -1560,7 +1560,7 @@ extern u32 g_007A2650[];                 /* officer lists */
 int func_002F2840(u32 i);
 int func_002F4A70(u32 i);
 
-/* 0x002F7900, 0x1C8 bytes. Whether officers `i` and `j` are in one of the nine groups (groups 2
+/* 0x002F7900, 0x1D0 bytes. Whether officers `i` and `j` are in one of the nine groups (groups 2
  * to 8 only once the story allows them; 5-8 only when every member has +0x97 at 7). */
 int func_002F7900(u32 i, u32 j)
 {
@@ -1682,7 +1682,7 @@ int func_002F7CE0(u32 i, u32 j)
 
 void func_002F87D0(u32 *l, int n, int (*less)(u32, u32, int, int), int a, int b);
 
-/* 0x002F7D90, 0x12C bytes. Lists into list `k` the living officers (rank not 3) that `keep`
+/* 0x002F7D90, 0x130 bytes. Lists into list `k` the living officers (rank not 3) that `keep`
  * accepts (all without it), sorted when `sort`. Returns how many. */
 int func_002F7D90(int k, int (*keep)(u32, int, int), int a, int b, int sort, int unused)
 {

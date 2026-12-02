@@ -262,7 +262,7 @@ void func_002AF120(u32 k)
     *(int *)(a + 0x1C) = 0;
 }
 
-/* 0x002AF1B0, 0x188 bytes. The frame's clean-up of slots and requests not refreshed. */
+/* 0x002AF1B0, 0x190 bytes. The frame's clean-up of slots and requests not refreshed. */
 void func_002AF1B0(void)
 {
     u32 n = g_0045D58C, k;
@@ -350,7 +350,7 @@ static u32 *oe_qw(u32 *p, const u32 *s)
     return p + 4;
 }
 
-/* 0x002AF470, 0x5A4 bytes. Draws the shown effect slots for view `v` (when any is shown,
+/* 0x002AF470, 0x5B0 bytes. Draws the shown effect slots for view `v` (when any is shown,
  * g_0045D588 / g_0045D584): the microcode and camera block (0x002AE090), GS set-up (the effects'
  * texture, fixed alpha 0x80, no depth writes), then each slot with a model (+0x50 four parts of
  * 0x140, or +0x54 five of 0x1A0) whose point (+0x40) is inside the camera's clip box (+0x180):

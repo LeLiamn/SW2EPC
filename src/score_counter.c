@@ -74,7 +74,7 @@ static int cnt_step(int value, int target)
     return value;
 }
 
-/* 0x002649C0, 0x1998 bytes. Updates counter `n`'s sprites in the current packet buffer: a header
+/* 0x002649C0, 0x19A4 bytes. Updates counter `n`'s sprites in the current packet buffer: a header
  * sprite (zooms in in state 0, grows in state 4), then one digit sprite per digit, which zoom in
  * (state 0), pop out with a ghost (states 2 and 3) or roll toward the target value (other states,
  * old digit fading out while the new one grows). Then counts the timer down and advances the

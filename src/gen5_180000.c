@@ -328,7 +328,7 @@ int func_003223E0(void)
     return uVar7;
 }
 
-/* 0x003239F0, 0x1D0 bytes. */
+/* 0x003239F0, 0x1D4 bytes. */
 void func_003239F0(u8 *param_1, int param_2)
 {
     int bVar1;

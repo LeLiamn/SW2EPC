@@ -603,7 +603,7 @@ typedef u8 *PicSlot;
 #endif
 extern char g_0045C3F0[];                /* this source file's name */
 
-/* 0x003D36C0, 8 bytes, matching. */
+/* 0x003D36C0, 0x8 bytes, matching. */
 PicSlot *func_003D36C0(void)
 {
     return g_0045D828;

@@ -2044,7 +2044,7 @@ int func_0022CD40(int param_1, int param_2, int param_3)
 
 
 
-/* 0x002481C0, 0x4D4 bytes. */
+/* 0x002481C0, 0x4D8 bytes. */
 
 void func_002481C0(u8 *param_1, int param_2, int param_3)
 
@@ -2420,7 +2420,7 @@ unsigned char * func_002CC130(unsigned long long *param_1, int param_2, int para
 
 
 
-/* 0x003BE110, 0x598 bytes. */
+/* 0x003BE110, 0x59C bytes. */
 
 void func_003BE110(void)
 

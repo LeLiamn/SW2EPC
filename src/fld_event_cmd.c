@@ -110,7 +110,7 @@ void func_00355FE0(void)
     g_007B6C21 = 0;
 }
 
-/* 0x00356050, 8 bytes, matching. */
+/* 0x00356050, 0x8 bytes, matching. */
 void func_00356050(void)
 {
 }
@@ -749,7 +749,7 @@ void func_00357770(void)
         c->kind = 0x31;
 }
 
-/* 0x003577D0, 8 bytes, matching. */
+/* 0x003577D0, 0x8 bytes, matching. */
 void func_003577D0(void)
 {
 }
@@ -837,7 +837,7 @@ int func_00357BA0(u8 **a, u8 **b)
     return func_0033B740(a) * 3 < func_0033B740(b);
 }
 
-/* 0x00357C20, 8 bytes, matching. */
+/* 0x00357C20, 0x8 bytes, matching. */
 void func_00357C20(void)
 {
 }
@@ -1182,7 +1182,7 @@ void func_00358F10(EvCmd *c)
     }
 }
 
-/* 0x00358FD0, 0x198 bytes. Command: side `a`'s hidden groups (6-7) set out for its main base
+/* 0x00358FD0, 0x19C bytes. Command: side `a`'s hidden groups (6-7) set out for its main base
  * when it has no reserve base. */
 void func_00358FD0(EvCmd *c)
 {
@@ -1517,32 +1517,32 @@ void func_0035A290(int won)
     func_00357110(won == 0 ? 0x48 : 0x47);
 }
 
-/* 0x0035A2C0, 8 bytes, matching. */
+/* 0x0035A2C0, 0x8 bytes, matching. */
 void func_0035A2C0(int won)
 {
 }
 
-/* 0x0035A2D0, 8 bytes, matching. */
+/* 0x0035A2D0, 0x8 bytes, matching. */
 void func_0035A2D0(int won)
 {
 }
 
-/* 0x0035A2E0, 8 bytes, matching. */
+/* 0x0035A2E0, 0x8 bytes, matching. */
 void func_0035A2E0(int won)
 {
 }
 
-/* 0x0035A2F0, 8 bytes, matching. */
+/* 0x0035A2F0, 0x8 bytes, matching. */
 void func_0035A2F0(int won)
 {
 }
 
-/* 0x0035A300, 8 bytes, matching. */
+/* 0x0035A300, 0x8 bytes, matching. */
 void func_0035A300(int won)
 {
 }
 
-/* 0x0035A310, 8 bytes, matching. */
+/* 0x0035A310, 0x8 bytes, matching. */
 void func_0035A310(int won)
 {
 }
@@ -2266,7 +2266,7 @@ static void timer_remove(u32 k)
     p[3] = 0;
 }
 
-/* 0x0035C5E0, 0x138 bytes. Cancels the waiting commands that `test` (with `a`, `b`) picks. */
+/* 0x0035C5E0, 0x144 bytes. Cancels the waiting commands that `test` (with `a`, `b`) picks. */
 void func_0035C5E0(int (*test)(EvCmd *, int, int), int a, int b)
 {
     u32 k = 0;
@@ -2340,7 +2340,7 @@ void func_0035C8C0(int a)
     func_0035C5E0((int (*)(EvCmd *, int, int))func_0035C830, a, 0);
 }
 
-/* 0x0035C8F0, 0xDC bytes. Removes the running timers (but the command ones). */
+/* 0x0035C8F0, 0xE0 bytes. Removes the running timers (but the command ones). */
 void func_0035C8F0(void)
 {
     u32 k = 0;

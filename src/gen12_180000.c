@@ -211,7 +211,7 @@ void func_00299F60(int param_1, int param_2, int param_3, int param_4, int param
     } while ((int)uVar4 < 5);
 }
 
-/* 0x002B4E80, 0x754 bytes. */
+/* 0x002B4E80, 0x758 bytes. */
 void func_002B4E80(u8 *param_1, int *param_2, u16 *param_3, int param_4, int param_5, int param_6, int param_7)
 {
     float fVar11;
@@ -740,7 +740,7 @@ void func_0037FB60(int param_1, int param_2, int param_3, int param_4, int param
     func_00382690(iVar3 + 0x40, iVar2 + 0x2A, 0, 0x40, 0x48, 1, uVar1);
 }
 
-/* 0x003876C0, 0x344 bytes. */
+/* 0x003876C0, 0x348 bytes. */
 void func_003876C0(int param_1, u32 *param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8)
 {
     int iVar3;

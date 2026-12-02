@@ -486,7 +486,7 @@ void func_003B24F0(void)
         func_001A7DC0((const char *)((u8 *)PS2_PTR(g_0043C5A8)), 0x80, 2);
 }
 
-/* 0x003B27E0, 0xC48 bytes. Sets the windows' moves for mode +0x98: 4 open, 2 / 1 turn one way or
+/* 0x003B27E0, 0xC88 bytes. Sets the windows' moves for mode +0x98: 4 open, 2 / 1 turn one way or
  * the other, 3 show. */
 void func_003B27E0(void)
 {

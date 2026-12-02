@@ -550,7 +550,7 @@ void func_003F7E20(void)
         func_003F7D40();
 }
 
-/* 0x003F7E60, 0x19C bytes. A random slot of side `side` (its cost within func_00362CE0) whose
+/* 0x003F7E60, 0x1A0 bytes. A random slot of side `side` (its cost within func_00362CE0) whose
  * formation is worse (mood 2), equal (1) or better (0) than `against`; formation 0 only when it
  * comes first. 6 when none. */
 u32 func_003F7E60(u32 side, u32 against, int mood)

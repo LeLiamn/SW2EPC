@@ -205,7 +205,7 @@ static void draw_marker(float base[4][4], float *pos, float angle, int list)
     func_001FCAA0(list, (int)PS2_ADDR(t));
 }
 
-/* 0x00292A90, 0xCB0 bytes. Draws the turning markers of the battle map (`grid`: three group
+/* 0x00292A90, 0xCB4 bytes. Draws the turning markers of the battle map (`grid`: three group
  * lists, counts at +0/+4/+8, PS2 addresses at +0x180 + list * 0x78): each shown group (not
  * flag 0x8000 at +0x84 nor 0x2000000 at +0x80, and 0x00291F10 gives 0) gets a marker at the
  * centre of its cell (bytes +0x46/+0x47, 1000 units per cell), turned by its +0x20 angle, in
@@ -280,7 +280,7 @@ void func_00292A90(u8 *grid)
     }
 }
 
-/* 0x00293F90, 0x534 bytes. Adds to the scratchpad packet (0x70000158) a gouraud triangle strip
+/* 0x00293F90, 0x538 bytes. Adds to the scratchpad packet (0x70000158) a gouraud triangle strip
  * ribbon arched from `from` to `to`: 9 steps x 2 edges (1600 wide), height following a parabola
  * peaking 6000 above the middle, turned along the line (pitch, then yaw), colours blended from
  * `col_from` to `col_to` (RGBA ints). A vertex whose last three points had one outside the clip

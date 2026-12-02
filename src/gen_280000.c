@@ -591,7 +591,7 @@ void func_00290710(int param_1)
     func_00120928(PS2_PTR(param_1), PS2_PTR(uVar1));
 }
 
-/* 0x00297620, 0x260 bytes. */
+/* 0x00297620, 0x268 bytes. */
 void func_00297620(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6)
 {
     int bVar1;
@@ -2660,7 +2660,7 @@ void func_002E6370(u32 *p)
     p[5] = 0;
 }
 
-/* 0x002E6390, 0x1C bytes. */
+/* 0x002E6390, 0x20 bytes. */
 void func_002E6390(void)
 {
     func_002E6370((u32 *)g_007A05A0);

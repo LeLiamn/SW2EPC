@@ -54,7 +54,7 @@ extern ps2ptr g_00400C20[4];              /* const char *: "cdrom0:LINKDATA.ANS;
 void *func_00102880(const char *path, void *dest, int read, u32 size, u32 offset, const char *file,
                     int line);
 
-/* 0x00102410, 0x1F4 bytes. Opens the containers: finds each one's first sector, reads its
+/* 0x00102410, 0x1F8 bytes. Opens the containers: finds each one's first sector, reads its
  * header and keeps it when its magic is right. */
 void func_00102410(void)
 {

@@ -69,7 +69,7 @@ static void mat_vec(float *out, const float *m, const float *v)
         out[i] = m[i] * v[0] + m[4 + i] * v[1] + m[8 + i] * v[2] + m[12 + i] * v[3];
 }
 
-/* 0x002EFC80, 0x40C bytes. Steps a flying marker record (8 records of 0x70 at 0x007A22C0):
+/* 0x002EFC80, 0x410 bytes. Steps a flying marker record (8 records of 0x70 at 0x007A22C0):
  * each of its 4 markers moves on a cubic Bezier curve from the start point (+0x60) through two
  * control points (tables 0x413F30/0x413F70, or per player 0x413FB0.. / 0x414030.. with settings
  * flag 2 of 0x00669F60) to its slot on the screen (0x0076F380 / 0x0076F360 halved), written at
@@ -158,7 +158,7 @@ void func_002EFC80(u8 *o)
         func_002EFC40((int)PS2_ADDR(o));
 }
 
-/* 0x002F00F0, 0x2AC bytes. Starts a flying marker set `k` (0-4?) for player `who`: takes a free
+/* 0x002F00F0, 0x2B4 bytes. Starts a flying marker set `k` (0-4?) for player `who`: takes a free
  * record (func_002EFBC0), plays the unit's sounds/effects (func_001C8780 x 9, table 0x413F10),
  * then for each of the 4 markers of the kind (table 0x413EC0, 0x18B = none) projects the unit's
  * node 10 to the screen (player 0 matrix 0x005B4CC0, player 1 0x005B4F00), moves it by
@@ -699,7 +699,7 @@ void func_003B4180(int alpha, int mode, int sel0, int sel1, int *p5, u16 *rect, 
         card_help(sel1 + 0x2D9, alpha);
 }
 
-/* 0x003BC150, 0x2F4 bytes. Picks the 4 strongest other officers of the player's clan
+/* 0x003BC150, 0x2F8 bytes. Picks the 4 strongest other officers of the player's clan
  * (func_002F4080 == func_00327D50, not the shown one (+0x724 of func_003B5E90), not of the last
  * rank func_00327C70() - 1), strongest first by func_002F34E0 (table 0x41C400 holds 0x19F =
  * none), and fills their 4 rows (0x20 bytes from +0x120 of func_00329850): portrait slot 9 + k

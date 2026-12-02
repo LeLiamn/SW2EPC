@@ -210,7 +210,7 @@ void func_0035ED90(void)
 /* Pad `n`'s ready test. */
 #define PAD_READY(n) ((g_00500700[n][0x64] & 1) ? (g_00500700[n][0x65] & 1) == 1 : 0)
 
-/* 0x0035EDB0, 0x254 bytes. The players' direction orders (stick or buttons, 4 = none) for their
+/* 0x0035EDB0, 0x264 bytes. The players' direction orders (stick or buttons, 4 = none) for their
  * groups. */
 void func_0035EDB0(void)
 {
@@ -259,7 +259,7 @@ void func_0035EDB0(void)
     }
 }
 
-/* 0x0035F020, 8 bytes, matching. */
+/* 0x0035F020, 0x8 bytes, matching. */
 void func_0035F020(void)
 {
 }
@@ -707,7 +707,7 @@ void func_0035FD60(void)
     func_0035F0E0((n >> 1) + 5);
 }
 
-/* 0x0035FE60, 8 bytes, matching. */
+/* 0x0035FE60, 0x8 bytes, matching. */
 void func_0035FE60(void)
 {
 }
@@ -775,7 +775,7 @@ void func_00360090(void)
     func_00360010();
 }
 
-/* 0x003600F0, 8 bytes, matching. */
+/* 0x003600F0, 0x8 bytes, matching. */
 void func_003600F0(void)
 {
 }
@@ -917,7 +917,7 @@ void func_003604E0(void)
     }
 }
 
-/* 0x003605D0, 8 bytes, matching. */
+/* 0x003605D0, 0x8 bytes, matching. */
 void func_003605D0(void)
 {
 }
@@ -1105,7 +1105,7 @@ int func_00360C00(void)
     return v;
 }
 
-/* 0x00360E80, 8 bytes, matching. */
+/* 0x00360E80, 0x8 bytes, matching. */
 void func_00360E80(void)
 {
     g_0045D76C = 0;
@@ -2056,7 +2056,7 @@ void func_00363560(void)
     func_003634B0();
 }
 
-/* 0x00363590, 8 bytes, matching. */
+/* 0x00363590, 0x8 bytes, matching. */
 void func_00363590(void)
 {
 }
@@ -2388,7 +2388,7 @@ void func_00364180(void)
     func_00364050();
 }
 
-/* 0x00364220, 0x10C bytes. The tactics (1-9) open to officer `x` into `out`. */
+/* 0x00364220, 0x110 bytes. The tactics (1-9) open to officer `x` into `out`. */
 int func_00364220(int x, u32 *out)
 {
     int t = PS2_ADDR(func_002F7B10()), c = 0;

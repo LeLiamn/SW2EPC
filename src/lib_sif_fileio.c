@@ -948,7 +948,7 @@ static void copy_bytes(u8 *dst, const u8 *src, int n)
         dst[i] = src[i];
 }
 
-/* 0x0012C730, 0x3B0 bytes. File I/O reply command handler (0x80000011): reads the reply record
+/* 0x0012C730, 0x3B4 bytes. File I/O reply command handler (0x80000011): reads the reply record
  * (sema, command, result pointer, result size), copies the result, finishes command-specific
  * data (read: unaligned head/tail bytes to both cached and uncached addresses; dread: the
  * 0x144-byte directory entry; getstat: 0x40 bytes; ioctl2/devctl-like 23/25/26: up to 0x400

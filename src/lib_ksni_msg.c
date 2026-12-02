@@ -392,7 +392,7 @@ int func_0010FA38(int mode, u32 *pair)
     return r;
 }
 
-/* 0x0010FAC8, 0xE4 bytes. Binds the 0x560ED0 client to server 0x4B534E49, retrying with a short
+/* 0x0010FAC8, 0xEC bytes. Binds the 0x560ED0 client to server 0x4B534E49, retrying with a short
  * busy wait until the server answers (a failed bind prints a message and hangs), then creates the
  * lock semaphore (max 1, initial 1) and flushes the data cache. Returns 0. */
 int func_0010FAC8(void)
@@ -757,7 +757,7 @@ int func_00110590(int mode, u8 port, u8 bank, u8 prog, u32 key, int a, int b, u3
     return r;
 }
 
-/* 0x00110710, 0x1BC bytes. Sends request 10: port, bank, program, key, four signed 14-bit
+/* 0x00110710, 0x1C0 bytes. Sends request 10: port, bank, program, key, four signed 14-bit
  * values a b c d, pitch word (10th argument, on the stack with d), two further words 0. */
 int func_00110710(int mode, u8 port, u8 bank, u8 prog, u32 key, int a, int b, int c, int d,
                   u32 pitch)
@@ -798,7 +798,7 @@ int func_00110710(int mode, u8 port, u8 bank, u8 prog, u32 key, int a, int b, in
     return r;
 }
 
-/* 0x001108D0, 0x1B4 bytes. Sends request 11 (RPC form of message kind 10): port, bank, program,
+/* 0x001108D0, 0x1B8 bytes. Sends request 11 (RPC form of message kind 10): port, bank, program,
  * key, four signed 14-bit values a b c d, pitch word. */
 int func_001108D0(int mode, u8 port, u8 bank, u8 prog, u32 key, int a, int b, int c, int d,
                   u32 pitch)

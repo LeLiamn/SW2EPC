@@ -201,7 +201,7 @@ u32 *func_002A81C0(float a, u32 *p, u8 *m, u32 k)
     return p;
 }
 
-/* 0x002A83C0, 0x1F8 bytes. Same as func_002A81C0 with a sixteenth instead of a third, and the
+/* 0x002A83C0, 0x1FC bytes. Same as func_002A81C0 with a sixteenth instead of a third, and the
  * other strip packet helpers (func_001CCBB0 / func_001CCBE0). */
 u32 *func_002A83C0(float a, u32 *p, u8 *m, u32 k)
 {
@@ -401,7 +401,7 @@ void func_002ABB40(int x, int y, int w, int h, int officer, int layer)
     }
 }
 
-/* 0x002AC7F0, 0x430 bytes. Draws the mount shop page: window, its title (by the selected
+/* 0x002AC7F0, 0x434 bytes. Draws the mount shop page: window, its title (by the selected
  * mount's kind) or "no mounts left", the `count` mount rows of `list` (12-byte records, +4 id;
  * 0x10 = a "back" row, below = mounts), then the selected mount's card or the empty card. `f` is
  * the shop pack, `f2` the portraits, `f3` another pack (PS2 addresses). */

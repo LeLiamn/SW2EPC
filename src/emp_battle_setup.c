@@ -48,7 +48,7 @@ int func_00369560(void)
     return g_0045D784 == 0;
 }
 
-/* 0x00369570, 8 bytes, matching. */
+/* 0x00369570, 0x8 bytes, matching. */
 int func_00369570(void)
 {
     return g_0045D798;
@@ -73,13 +73,13 @@ void func_003697F0(void)
     g_0045D790 = 0;
 }
 
-/* 0x00369810, 8 bytes, matching. */
+/* 0x00369810, 0x8 bytes, matching. */
 int func_00369810(void)
 {
     return g_0045D7A8;
 }
 
-/* 0x00369880, 8 bytes, matching. */
+/* 0x00369880, 0x8 bytes, matching. */
 void func_00369880(int v)
 {
     g_0045D7A0 = v;
@@ -533,7 +533,7 @@ int func_0036EFA0(u32 v)
     return 0x14 < v && v < 0x1F;
 }
 
-/* 0x0036F180, 0x34 bytes. */
+/* 0x0036F180, 0x54 bytes. */
 int func_0036F180(u32 v)
 {
     if (v < 0x1F)
@@ -1276,7 +1276,7 @@ int func_0036D850(int a, int b)
     return 0;
 }
 
-/* 0x0036AA60, 0x6B0 bytes. The line-up screen's input. Entries 0-7 are the officer slots
+/* 0x0036AA60, 0x6B8 bytes. The line-up screen's input. Entries 0-7 are the officer slots
  * (0x007B95FC), entry 8 starts the battle. Cross on entry 8 starts it when 0x00369C90 allows
  * (returns 1); cross on a slot opens the officer list (0x0036A5B0 for a normal battle, 0x0036A6C0
  * for an event one; refused with message 0x79); square empties a slot; triangle leaves (not in an

@@ -437,7 +437,7 @@ void func_002E0720(u8 *o)
     }
 }
 
-/* 0x002E0AB0, 0x410 bytes. Splinters (class 0x004428C0, parameters 0x0045CFA8) from the nodes of
+/* 0x002E0AB0, 0x414 bytes. Splinters (class 0x004428C0, parameters 0x0045CFA8) from the nodes of
  * the broken model of `o`, placed on unit model `u`'s node 0 matrix turned half a turn about Y
  * and then through u's matrix: each flies off in a random direction at 300 and spins about a
  * random axis by a random angle up to 2 pi. */

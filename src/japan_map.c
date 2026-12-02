@@ -171,7 +171,7 @@ float func_00136AB0(float x);            /* cosf */
                          - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16 \
      | 0xFFFE00000000ull)
 
-/* 0x003A64A0, 0x908 bytes. Draws an arrow on the map from point `from` to point `to`
+/* 0x003A64A0, 0xB38 bytes. Draws an arrow on the map from point `from` to point `to`
  * (0x003A6450): the head (picture 6, row `row` of 16-texel rows), the stretched shaft (picture 7)
  * and the tail (picture 8, 8 texels), turned along the line, with alpha `alpha`. */
 void func_003A64A0(int from, int to, int row, int alpha)
@@ -310,7 +310,7 @@ u8 func_003A89B0(int k)
     return g_0045A940[k + (M32(0x180) / 5) * 8];
 }
 
-/* 0x003A89F0, 0xD8 bytes. Writes province `p`'s 8 palette entries in the map texture's CLUT:
+/* 0x003A89F0, 0xDC bytes. Writes province `p`'s 8 palette entries in the map texture's CLUT:
  * its colour (table 0x0045A830 by the colour index +0x1E2) with the alpha steps of the current
  * blink frame (0x003A89B0), or alpha 0 for colour 0x1E. */
 void func_003A89F0(int p)

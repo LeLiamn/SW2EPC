@@ -148,7 +148,7 @@ short func_00391830(int o, int k)
     return s;
 }
 
-/* 0x00391910, 0xFC bytes. Keeps the lines the officer has. */
+/* 0x00391910, 0x100 bytes. Keeps the lines the officer has. */
 void func_00391910(void)
 {
     u8 *p = func_00391250();
@@ -333,7 +333,7 @@ u8 *func_002EE570(void);
 u8 *func_002EE580(void);
 u8 *func_002EE5D0(void);
 
-/* 0x00392570, 0x214 bytes. Draws the officer list (`k`: names or the other column). */
+/* 0x00392570, 0x218 bytes. Draws the officer list (`k`: names or the other column). */
 void func_00392570(int k)
 {
     u8 *p = func_00391250();
@@ -692,7 +692,7 @@ void func_003963D0(void)
     *(int *)(q + 0x34) = 5;
 }
 
-/* 0x00396410, 8 bytes, matching. */
+/* 0x00396410, 0x8 bytes, matching. */
 void func_00396410(void)
 {
 }
@@ -910,7 +910,7 @@ void func_00397830(void)
     LW_SPEED(d) = 1.0f;
 }
 
-/* 0x003978F0, 8 bytes, matching. */
+/* 0x003978F0, 0x8 bytes, matching. */
 void func_003978F0(void)
 {
 }
@@ -960,7 +960,7 @@ int func_00397AE0(float dt)
     return func_003955A0(dt);
 }
 
-/* 0x00397B00, 8 bytes, matching. */
+/* 0x00397B00, 0x8 bytes, matching. */
 int func_00397B00(int v)
 {
     return v;
@@ -1240,7 +1240,7 @@ int func_0039A630(void)
     return ar_slot_officer(AR32(8));
 }
 
-/* 0x003986E0, 0x38C bytes. Starts the officer arrangement for province `a` (and `b`): the
+/* 0x003986E0, 0x394 bytes. Starts the officer arrangement for province `a` (and `b`): the
  * provinces' officers by lists 0x002F80C0 and 0x002F8110 (three each; officers in `l` (n) are
  * sent away instead: 0x002F3CF0 4, province 0x19), the player's count (+0x18), the free
  * officers `l` (+0x1A4, six), window mode 0 when `a` is valid, the commands, the map. */

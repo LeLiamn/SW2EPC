@@ -534,7 +534,7 @@ int func_0011B758(const char *s)
     return (int)func_00121038(s, 0, 10);
 }
 
-/* 0x0011B780, 0x0B0 bytes. _calloc_r: allocates n * size bytes and clears the usable size of the
+/* 0x0011B780, 0xB4 bytes. _calloc_r: allocates n * size bytes and clears the usable size of the
    chunk (inline stores up to 36 bytes, memset above). */
 void *func_0011B780(void *reent, int n, int size)
 {
@@ -596,7 +596,7 @@ struct Bigint {
     u32 x[1];               /* 0x14 */
 };
 
-/* 0x0011B890, 0x228 bytes. quorem (dtoa.c): divides b by S in place (b becomes the remainder) and
+/* 0x0011B890, 0x22C bytes. quorem (dtoa.c): divides b by S in place (b becomes the remainder) and
    returns the quotient digit. As compiled, the trim after the first pass tests the top word of b
    read before the subtraction (the halfword stores were not seen as changing it). */
 int func_0011B890(Bigint *b, Bigint *S)
@@ -682,7 +682,7 @@ typedef union DtoaU {
 #define DTOA_TENS ((const double *)0x00422AA8)     /* 1e0 .. 1e22 */
 #define DTOA_BIGTENS ((const double *)0x00422B70)  /* 1e16, 1e32, 1e64, 1e128, 1e256 */
 
-/* 0x0011BAC0, 0x1218 bytes. _dtoa_r (newlib dtoa.c, David Gay's algorithm): converts d to its
+/* 0x0011BAC0, 0x1264 bytes. _dtoa_r (newlib dtoa.c, David Gay's algorithm): converts d to its
    shortest (mode 0/1) or ndigits-limited (modes 2-5) decimal digit string in a Bigint buffer
    kept in the reent structure; sets *decpt, *sign and *rve. "Infinity"/"NaN" give *decpt = 9999. */
 char *func_0011BAC0(u8 *reent, double d, int mode, int ndigits, int *decpt, int *sign, char **rve)
@@ -1202,7 +1202,7 @@ void func_0011CD38(int code)
     func_00100218(code);
 }
 
-/* 0x0011CDE8, 0x10C bytes. fflush: with fp == 0 flushes every stream (_fwalk); otherwise writes
+/* 0x0011CDE8, 0x114 bytes. fflush: with fp == 0 flushes every stream (_fwalk); otherwise writes
    out the pending output of a write stream (sets __SERR and returns -1 if a write fails). */
 int func_0011CDE8(void *file)
 {
@@ -1364,7 +1364,7 @@ static void chunk_unlink(u8 *p)
     MCHUNK(bk, 0x8) = (u32)fd;
 }
 
-/* 0x0011D1A0, 0x2E8 bytes. _free_r: returns a chunk to the heap, merging it with free neighbours
+/* 0x0011D1A0, 0x2F4 bytes. _free_r: returns a chunk to the heap, merging it with free neighbours
    (into the top chunk, trimming the heap when top reaches the trim threshold), keeping the last
    remainder, else linking it into its size bin. */
 void func_0011D1A0(void *reent, void *mem)

@@ -1831,7 +1831,7 @@ void func_00369FE0(void)
   return;
 }
 
-/* 0x0036C9A0, 0x4A4 bytes. */
+/* 0x0036C9A0, 0x4A8 bytes. */
 void func_0036C9A0(void)
 {
     u8 auStack_10[16];
@@ -2160,7 +2160,7 @@ void func_0037ED80(int param_1, int param_2, int param_3, int param_4, int *para
 
 /* MISSING ['0x7ba7f8'] */
 
-/* 0x003B34A0, 0x43C bytes. */
+/* 0x003B34A0, 0x444 bytes. */
 void func_003B34A0(int param_1)
 {
     u8 auStack_4[4];

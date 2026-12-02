@@ -111,7 +111,7 @@ void func_00102B80(void)
     g_005004A0.saved_free = g_005004A0.free;
 }
 
-/* 0x00102BD0, 0x154 bytes. Finds a free block of at least *need bytes from the cursor and takes
+/* 0x00102BD0, 0x15C bytes. Finds a free block of at least *need bytes from the cursor and takes
  * it (splitting off the rest: after it in heap 0, before it in heap 1). The block, or 0. */
 Block *func_00102BD0(u32 *need)
 {

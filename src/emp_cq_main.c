@@ -837,7 +837,7 @@ void func_0030E520(void)
     func_0037FB60(PS2_ADDR(g_0045D6B0), 0xA0, 0x60, n->a, n->b);
 }
 
-/* 0x0030E560, 8 bytes, matching. */
+/* 0x0030E560, 0x8 bytes, matching. */
 void func_0030E560(void)
 {
 }
@@ -882,7 +882,7 @@ void func_0030E630(void)
         func_0037FB60(PS2_ADDR(func_0030D7D0()), pos[0], pos[1], a, style);
 }
 
-/* 0x0030E700, 8 bytes, matching. */
+/* 0x0030E700, 0x8 bytes, matching. */
 void func_0030E700(void)
 {
 }
@@ -1750,7 +1750,7 @@ void func_00310E60(void)
     n->step = 1;
 }
 
-/* 0x00311010, 0xE0 bytes. Colours the map: the listed regions in their force's colour, the
+/* 0x00311010, 0xE4 bytes. Colours the map: the listed regions in their force's colour, the
  * others plain. */
 void func_00311010(void)
 {
@@ -1951,7 +1951,7 @@ static void stat_and_limit(u32 i, int s, int *v, int *lim)
     }
 }
 
-/* 0x003117C0, 0x454 bytes. Training command `c` (0x24-0x2A; 0x27 picks a row at random) for
+/* 0x003117C0, 0x470 bytes. Training command `c` (0x24-0x2A; 0x27 picks a row at random) for
  * officer `i` with `bonus`: one of the row's stats below its limit, raised by 1 + `bonus` +
  * chance (its helping skill) + the force's value / 300 + 0-1 (message 0x2C). 0 when none. */
 int func_003117C0(u32 i, int c, int bonus)
@@ -2307,7 +2307,7 @@ void func_003127F0(void)
     }
 }
 
-/* 0x00312980, 0x4EC bytes. Notice: officer `a` rebels in region `b` (events 0x2B and 0x2D,
+/* 0x00312980, 0x4F0 bytes. Notice: officer `a` rebels in region `b` (events 0x2B and 0x2D,
  * messages 0x4B and 0x4C); a new force rises with the listed officers, the region's other
  * officers flee to the player's home (message 0xC7). */
 void func_00312980(void)
@@ -3008,7 +3008,7 @@ int func_00314910(int v, int up)
     return !(m < v);
 }
 
-/* 0x00314960, 0x224 bytes. The commands available now (by their unlock rule: always, unlocked,
+/* 0x00314960, 0x238 bytes. The commands available now (by their unlock rule: always, unlocked,
  * a trait of the player's force, fame grades), into `out`; their count. */
 int func_00314960(int *out)
 {
@@ -4534,7 +4534,7 @@ int func_00319BE0(CmdRecord *p)
 extern u32 g_00414BA0[3];                /* by command: a horse kind wanted */
 extern int g_00414BB0[2][3];             /* by command: the skills it may teach the force */
 
-/* 0x00319C50, 0x110 bytes. Whether the stable has room for a horse of command `c`'s kind and
+/* 0x00319C50, 0x114 bytes. Whether the stable has room for a horse of command `c`'s kind and
  * has none of it yet; the first free slot into `out` (-1 for none). */
 int func_00319C50(int *out, int f, int c)
 {
@@ -4802,7 +4802,7 @@ int func_0031AB10(CmdRecord *p)
     return 0;
 }
 
-/* 0x0031AEA0, 0x8D0 bytes. Command result: inciting region `target`'s first officer to rebel
+/* 0x0031AEA0, 0x8F4 bytes. Command result: inciting region `target`'s first officer to rebel
  * (not when tied to its leader; by chance from its liking, values and service): the region's
  * other officers follow (when tied to it, or by chance) or stay; the rebels win (kind 7,
  * message 0x4C) when their soldiers beat the others' with the troops, else lose (message 0x4D);
@@ -5110,7 +5110,7 @@ void func_0031BF70(u32 i, int f)
     func_002F32F0(i, func_00327C70());
 }
 
-/* 0x0031C0A0, 0x368 bytes. Places officers `l` (`n`) in force `f`'s regions (at random) where
+/* 0x0031C0A0, 0x370 bytes. Places officers `l` (`n`) in force `f`'s regions (at random) where
  * their role has room (three per role), else in another role, else they are set free. */
 void func_0031C0A0(int f, u32 *l, int n)
 {
@@ -6059,7 +6059,7 @@ static void cmd_officers(int k, int n)
     func_0031DF40(3);
 }
 
-/* 0x0031ECE0, 0x5C0 bytes. Opens what the chosen command needs next, by the menu's target kind
+/* 0x0031ECE0, 0x79C bytes. Opens what the chosen command needs next, by the menu's target kind
  * (+0x224): 0 the region list (7); 6 / 8 officers (of the target region +0x228, or of the
  * force; window kinds 0xF / 5 / 10 / 0xE) or the regions to pick (state 5); 1 and 2 the region
  * windows for commands 0x2B-0x3A (state 4 / 5); 4 the officers a command may take (kinds 7-0xB,

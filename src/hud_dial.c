@@ -178,7 +178,7 @@ static void panel_sprite(u8 *b, u32 o, int clut, u64 uv0, u64 uv1, u32 x0, int y
     P64(o + 0x40) = (u64)(u32)(y1 / LINE_STEP + 0x8000) << 16 | 0xFFFE00000000ULL | x1;
 }
 
-/* 0x002622C0, 0x800 bytes. Builds the officer panel's packets in `b` (state at 0x007325A8
+/* 0x002622C0, 0x80C bytes. Builds the officer panel's packets in `b` (state at 0x007325A8
  * cleared; its portrait frame `face` set up by 0x001A9450 / 0x001AA2B0): frame, gauge parts,
  * tinted marks, then 16 + 10 name letters on the font page (corners cleared). */
 void func_002622C0(u8 *b, u8 *face)
@@ -236,7 +236,7 @@ void func_002622C0(u8 *b, u8 *face)
     }
 }
 
-/* 0x0024B790, 0x1A0 bytes. Builds a floating name tag's packets in `b`: a register header (a
+/* 0x0024B790, 0x1A4 bytes. Builds a floating name tag's packets in `b`: a register header (a
  * scissor-like value 0x00DF000001FF0000), a dark quad (four vertices, corners cleared), its frame
  * sprite and 16 letters on the font page. */
 void func_0024B790(u8 *b)

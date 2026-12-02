@@ -223,7 +223,7 @@ u32 func_00106F40(u8 *file)
     return *(u16 *)(func_00106F10(file) + 0x16);
 }
 
-/* 0x00106F60, 0x1D4 bytes. Loads all the CLUTs of a picture (header `picture`, CLUT data at
+/* 0x00106F60, 0x1DC bytes. Loads all the CLUTs of a picture (header `picture`, CLUT data at
  * `data`) from GS buffer `cbp` on, at once (8-bit: 16 x 16, 4 buffers apart; 4-bit: 8 x 2, 1
  * apart; 32-bit or 16-bit colours). The next buffer in *next; the CLUT part of TEX0 (0 when the
  * picture has no CLUT this code reads). */

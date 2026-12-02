@@ -457,7 +457,7 @@ static void inverse_rt(float *out, const float *m)
     out[15] = m[15];
 }
 
-/* 0x002DDD30, 0x87C bytes. Start function of class 0x00442910: the object hit at a[1] from a[0]
+/* 0x002DDD30, 0x880 bytes. Start function of class 0x00442910: the object hit at a[1] from a[0]
  * falls over away from the hit. Takes a record (free list 0x0045D604, next +0xBC); the hit side
  * (the box face nearest the hit in object space) gives the pivot edge on the ground and the
  * hinge axis (+0xB4); body parameters from 0x00442930. Parts in front of the object's centre
@@ -711,7 +711,7 @@ void func_002DEB50(u8 *o)
         F32(obj, i * 4) = saved[i];
 }
 
-/* 0x002DED90, 0x27C bytes. Bursts map object `obj`: a projectile of kind `k` (table at
+/* 0x002DED90, 0x280 bytes. Bursts map object `obj`: a projectile of kind `k` (table at
  * 0x0045D2FC + 0x10, 0x48 bytes each) from its position along (0, 0, 1)?, and every part flies
  * off as a piece from its place, outwards from the object's position at speed 1800 (none when
  * it sits on it), turned by the object's yaw. */

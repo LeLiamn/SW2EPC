@@ -73,7 +73,7 @@ void func_003D4D20(u8 *pack, int index, int x, int y, int z, int w, int h, int u
     func_00105900(prim, ctx);
 }
 
-/* 0x00285E50, 0x354 bytes. Post-battle background: the picture `back` over the whole screen,
+/* 0x00285E50, 0x360 bytes. Post-battle background: the picture `back` over the whole screen,
  * then the texture `scroll` as three bands (y 74-154, 154-234, 234-314) of two 512-pixel-wide
  * sprites scrolling left with `time` (period 0x1400 frames, 0.1 pixel per frame); the right copy
  * moves its left edge one sixteenth of a pixel left to hide the seam. Then the drawing mode is

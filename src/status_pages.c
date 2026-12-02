@@ -255,7 +255,7 @@ void func_002B6340(u8 *pack, int x, int y, int alpha, int n, int layer)
     func_001ABEA0(pack, 0x30, x + w, y, 0, 0xE8 - w, 0x18, w, 0, 0xE8 - w, 0x18, alpha, layer, 0);
 }
 
-/* 0x002B64D0, 0x550 bytes. The status page of officer (or weapon kind?) `id`: window
+/* 0x002B64D0, 0x554 bytes. The status page of officer (or weapon kind?) `id`: window
  * (func_002B5990), name and mark, level (experience table 0x428348, 20 steps) and experience
  * with a gauge (out of 99999), then the eight stats (current / base from func_003A0630.. /
  * func_002F5D30.., gauges out of 350 for the first two, 250 for the others; colour 6 when below
@@ -353,7 +353,7 @@ void func_002B64D0(u8 *pack, int x, int y, int z, int w, int h, int alpha, int l
         func_003B5300(i, x + 0x54, y + 0xE2, 0, layer);
 }
 
-/* 0x002B6A30, 0x548 bytes. The 28-entry strip page (window func_002B5C60): mode 0-2 draw the two
+/* 0x002B6A30, 0x54C bytes. The 28-entry strip page (window func_002B5C60): mode 0-2 draw the two
  * scroll arrows (images 0x32/0x33, the one of the scroll direction blinking with 0x794FC4; mode 3
  * none), the cursor frame on slot `sel` (blinking with 0x794FAC), then six slots starting at entry
  * (cur - sel) mod 28, each a frame (func_001A93A0) with the entry's icon (func_002C5C10), the

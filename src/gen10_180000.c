@@ -2795,7 +2795,7 @@ void func_003701E0(int param_1, int param_2, int param_3, int param_4)
 }
 /* MISSING ['0x4160e0', '0x4160e4', '0x4160e8', '0x4160ec'] */
 
-/* 0x00373050, 0x4D8 bytes. */
+/* 0x00373050, 0x4EC bytes. */
 void func_00373050(void)
 {
     int aiStack_70[28];
@@ -4211,7 +4211,7 @@ int func_003E4F40(void)
     return 0;
 }
 
-/* 0x003F0A00, 0x2D8 bytes. */
+/* 0x003F0A00, 0x2DC bytes. */
 int func_003F0A00(u8 *param_1)
 {
     int zb_50[4];
@@ -4560,7 +4560,7 @@ static void menu_path(float t, float *x, float *y)
        + MENU_PT(seg * 3 + 3, 1) * w3;
 }
 
-/* 0x002754A0, 0x1664 bytes. Draws the main menu's five entries (pictures 0x20-0x25, 0x24 left
+/* 0x002754A0, 0x167C bytes. Draws the main menu's five entries (pictures 0x20-0x25, 0x24 left
  * out): each entry's name (picture 0x26 beside it) at its place on the path (func_00274A20: path
  * position, alpha, scale), the selected one also big along the path, then the cursor glow and the
  * entry's caption, cross-faded with the previous one while the menu turns (state 1 or 2). The
@@ -4724,7 +4724,7 @@ void func_002C7310(int x, int y, int z, int w, int h, int alpha, int layer)
         func_00105900(s[i], layer);
 }
 
-/* 0x002ADA00, 0x3CC bytes. Sets the five distant-scenery strips up (0x1A0 bytes from 0x00793D70):
+/* 0x002ADA00, 0x3D4 bytes. Sets the five distant-scenery strips up (0x1A0 bytes from 0x00793D70):
  * a VIF / GIF header, a random grey (0.625-0.875) per strip, then eight vertices (0x30 apart):
  * colour, alpha by height row (stage kind 0x13 at +2 of the stage record: 0, 0x60, 0xC; else 0x46,
  * 0x46, 9), x +-300, depth from a random offset by row, ST by row and side. */
@@ -4781,7 +4781,7 @@ void func_002ADA00(void)
     }
 }
 
-/* 0x002ADDE0, 0x2A4 bytes. Sets four mist strips up (0x140 bytes from 0x00793870, 250 apart in
+/* 0x002ADDE0, 0x2A8 bytes. Sets four mist strips up (0x140 bytes from 0x00793870, 250 apart in
  * x from -460): header, six vertices of blue-grey (0x40, 0x4C, 0x60) with a faint random alpha
  * (stronger on 1 and 3), ST and corner positions. */
 void func_002ADDE0(void)

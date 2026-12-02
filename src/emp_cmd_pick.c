@@ -458,7 +458,7 @@ void func_00336040(u32 *l)
     }
 }
 
-/* 0x003360B0, 0x174 bytes. Force `f`'s best officer: the first 0x2B first, then by 0x002F3770 and
+/* 0x003360B0, 0x17C bytes. Force `f`'s best officer: the first 0x2B first, then by 0x002F3770 and
  * 0x002F34E0, ties at random. */
 u32 func_003360B0(int f)
 {
@@ -580,7 +580,7 @@ u32 func_00336560(int f, int x, u32 o)
     return best;
 }
 
-/* 0x003366C0, 0x2B8 bytes. The best of `n` officers from `l` not in `used` (9), with filters;
+/* 0x003366C0, 0x2BC bytes. The best of `n` officers from `l` not in `used` (9), with filters;
  * `want` wins at once. Ties by a key (none, player's, first 0x2B, 0x002F34E0, 0x002F4DD0). */
 u32 func_003366C0(int f, int must, int free, u32 *l, int n, u32 *used, u32 want)
 {

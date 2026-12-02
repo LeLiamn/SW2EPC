@@ -233,7 +233,7 @@ int func_00113810(int mode, u32 voice, int a, int b, int c, int d)
     return r;
 }
 
-/* 0x00113940, 0x244 bytes. sd_call: command 8 for a voice: checks the range against the voice's
+/* 0x00113940, 0x248 bytes. sd_call: command 8 for a voice: checks the range against the voice's
  * record (kind 1 or 2), optionally (now == 1) starts the data transfer first. */
 int func_00113940(int mode, u32 voice, int a, int b, int c, int d, int e, int f, u8 kind, u8 now)
 {
@@ -391,7 +391,7 @@ int func_00113EE8(int mode)
     }
 }
 
-/* 0x00113F40, 0x0E4 bytes. sd_call: binds the RPC client to the sound driver server (id
+/* 0x00113F40, 0xEC bytes. sd_call: binds the RPC client to the sound driver server (id
  * 0x4B534E4A), creates the lock semaphore. */
 int func_00113F40(void)
 {
@@ -927,7 +927,7 @@ int func_00119CC8(int mode)
     return result;
 }
 
-/* 0x00119FB0, 0x214 bytes. libcdvd: old sceCdDiskReady (through the S-command lock): returns the
+/* 0x00119FB0, 0x218 bytes. libcdvd: old sceCdDiskReady (through the S-command lock): returns the
  * drive state (2 ready, 6 not ready); on failure 6 (or -1 for mode 8). */
 int func_00119FB0(int mode)
 {

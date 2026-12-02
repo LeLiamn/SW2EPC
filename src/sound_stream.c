@@ -201,7 +201,7 @@ void func_00114C90(int kind)
     func_0010DA50(1, &r);
 }
 
-/* 0x00114D30, 0x74 bytes. Sets the output mode (1 or 0, as in the options: stereo / mono?); the
+/* 0x00114D30, 0x78 bytes. Sets the output mode (1 or 0, as in the options: stereo / mono?); the
  * previous one. */
 u8 func_00114D30(int mode)
 {

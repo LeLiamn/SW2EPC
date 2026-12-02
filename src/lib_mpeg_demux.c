@@ -442,7 +442,7 @@ static u32 get_gp(void)
     return g;
 }
 
-/* 0x00140F60, 0x12C bytes. sceMpegAddStrCallback?: registers a stream callback for stream kind
+/* 0x00140F60, 0x130 bytes. sceMpegAddStrCallback?: registers a stream callback for stream kind
  * `kind` (0-9, table 0x004052C0) and channel `ch`; replaces the entry with the same id (the
  * count is raised in both cases, as in the original). Returns the callback the id had, or 0. */
 u32 func_00140F60(u8 *mp, int kind, int ch, void *cb, void *data)
@@ -570,7 +570,7 @@ void func_00141308(u8 *sys, const char *fmt, int arg)
 #define MC_SEND        ((void *)0x0056B580)
 #define MC_RECV        ((int *)0x0056CAC0)      /* [0] result, [1] mcserv version, [2] mcman version */
 
-/* 0x00141348, 0x224 bytes. sceMcInit: creates the libmc semaphores, binds the mcserv RPC
+/* 0x00141348, 0x228 bytes. sceMcInit: creates the libmc semaphores, binds the mcserv RPC
  * server (0x80000400, 512 tries), calls its init function (0xFE) and checks the IOP module
  * versions. Returns the server's answer, -101 (semaphore), -91 (RPC), -120 / -121 (mcserv /
  * mcman too old). */

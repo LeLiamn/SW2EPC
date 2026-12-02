@@ -1600,7 +1600,7 @@ int func_0032D9C0(void)
 
 /* MISSING ['0x417468', '0x41746c', '0x417470'] */
 
-/* 0x00383BB0, 0x34 bytes. */
+/* 0x00383BB0, 0x54 bytes. */
 int func_00383BB0(int param_1)
 {
     switch (param_1) {
@@ -1686,7 +1686,7 @@ int func_0038ED70(void)
     return func_0038E730();
 }
 
-/* 0x0038E8F0, 0x34 bytes. */
+/* 0x0038E8F0, 0x44 bytes. */
 int func_0038E8F0(int param_1)
 {
     switch (param_1) {

@@ -433,7 +433,7 @@ int func_00331AE0(void)
     return r;
 }
 
-/* 0x00331CB0, 0x1B0 bytes. Picks new random provinces for the four rumour slots (50%). */
+/* 0x00331CB0, 0x1B8 bytes. Picks new random provinces for the four rumour slots (50%). */
 void func_00331CB0(void)
 {
     int k, i, p = 0;
@@ -520,7 +520,7 @@ static int merchant_gift(int o, int *stats, int *horses)
     return 1;
 }
 
-/* 0x00331E70, 0x78C bytes. The travelling merchant (event 0x41: answers 0x42/0x43). */
+/* 0x00331E70, 0x794 bytes. The travelling merchant (event 0x41: answers 0x42/0x43). */
 int func_00331E70(void)
 {
     int o = func_00327D50(), v;
@@ -623,7 +623,7 @@ int func_00331E70(void)
     return 5;
 }
 
-/* 0x00332610, 0x8A4 bytes. The rich merchant (event 0x3E: answers 0x3F/0x40). */
+/* 0x00332610, 0x8AC bytes. The rich merchant (event 0x3E: answers 0x3F/0x40). */
 int func_00332610(void)
 {
     int o = func_00327D50(), v;

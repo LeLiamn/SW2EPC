@@ -484,7 +484,7 @@ void func_00290CE0(int param_1, int param_2, int param_3, int param_4, int param
   return;
 }
 
-/* 0x002937E0, 0x7A8 bytes. */
+/* 0x002937E0, 0x7AC bytes. */
 void func_002937E0(int param_1, u32 *param_2)
 {
     int zb_3b0[4];

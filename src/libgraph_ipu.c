@@ -164,7 +164,7 @@ void func_001276D8(u32 chcr);
 
 /* ======================================================================= soft-float double */
 
-/* 0x001251A0, 0x13C bytes. __divdf3: soft-float double division (_fpdiv_parts inlined): NaNs
+/* 0x001251A0, 0x140 bytes. __divdf3: soft-float double division (_fpdiv_parts inlined): NaNs
  * pass through, inf/inf and 0/0 give the shared NaN, x/inf gives zero, x/0 gives infinity, else
  * a 61-step restoring division of the fractions without rounding. */
 u64 func_001251A0(u64 a, u64 b)
@@ -218,7 +218,7 @@ u64 func_001251A0(u64 a, u64 b)
     return func_00124A60(res);
 }
 
-/* 0x001252E0, 0x118 bytes. __fpcmp_parts_d: compares two unpacked doubles: -1, 0 or 1 (1 when
+/* 0x001252E0, 0x120 bytes. __fpcmp_parts_d: compares two unpacked doubles: -1, 0 or 1 (1 when
  * either is a NaN). Infinities and zeros by class and sign, then exponent, then fraction. */
 int func_001252E0(FpD *a, FpD *b)
 {
@@ -272,7 +272,7 @@ int func_00125400(u64 a, u64 b)
     return func_001252E0(&na, &nb);
 }
 
-/* 0x00125450, 0xB4 bytes. __floatsidf: 32-bit signed integer to double (INT_MIN directly as
+/* 0x00125450, 0xB8 bytes. __floatsidf: 32-bit signed integer to double (INT_MIN directly as
  * -2^31; else the magnitude normalised so the implicit 1 sits at bit 60). */
 u64 func_00125450(int v)
 {
@@ -358,7 +358,7 @@ float func_001255D8(u64 a)
     return func_001249F0(n.cls, n.sign, n.normal_exp, fraction);
 }
 
-/* 0x00125630, 0x9C bytes. __fixunsdfsi: double to 32-bit unsigned integer, truncated; NaN,
+/* 0x00125630, 0xA0 bytes. __fixunsdfsi: double to 32-bit unsigned integer, truncated; NaN,
  * zero, negative numbers and values below 1 give 0, +infinity and values >= 2^32 give
  * 0xFFFFFFFF. */
 u32 func_00125630(u64 a)

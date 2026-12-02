@@ -1179,7 +1179,7 @@ void func_002AA1C0(void)
 
 
 
-/* 0x0036E740, 0x178 bytes. */
+/* 0x0036E740, 0x17C bytes. */
 
 void func_0036E740(int param_1)
 

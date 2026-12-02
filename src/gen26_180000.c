@@ -885,7 +885,7 @@ void func_00399CD0(void)
   return;
 }
 
-/* 0x00398ED0, 0xDFC bytes. */
+/* 0x00398ED0, 0xE00 bytes. */
 void func_00398ED0(void)
 {
     u8 auStack_8[8];

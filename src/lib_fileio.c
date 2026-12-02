@@ -195,7 +195,7 @@ static int io_fd_index(IoFd *e)
     return ((u8 *)e - (u8 *)IO_FD_TABLE) >> 4;
 }
 
-/* 0x0012D7B0, 0x268 bytes. sceRead: reads size bytes of descriptor fd into buf (RPC 2). A no-wait
+/* 0x0012D7B0, 0x26C bytes. sceRead: reads size bytes of descriptor fd into buf (RPC 2). A no-wait
  * descriptor returns 0 at once; otherwise returns the IOP result (-9 bad descriptor, -11 RPC
  * failure). */
 int func_0012D7B0(int fd, void *buf, int size)
@@ -247,7 +247,7 @@ int func_0012D7B0(int fd, void *buf, int size)
     return result[0];
 }
 
-/* 0x0012DA20, 0x2BC bytes. sceWrite: writes size bytes of buf to descriptor fd (RPC 3). The bytes
+/* 0x0012DA20, 0x2C0 bytes. sceWrite: writes size bytes of buf to descriptor fd (RPC 3). The bytes
  * before the first 16-byte boundary of buf travel inside the request (+0x18 count, +0x1C data,
  * read uncached); the IOP DMAs the rest. Same results as sceRead. */
 int func_0012DA20(int fd, const void *buf, int size)

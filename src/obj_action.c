@@ -159,7 +159,7 @@ u8 func_0027E460(int k)
     return g_0045D544[k];
 }
 
-/* 0x0027E470, 0x17C bytes. Steps the running actions (frees those that end). */
+/* 0x0027E470, 0x180 bytes. Steps the running actions (frees those that end). */
 void func_0027E470(void)
 {
     ObjAct *a = g_007720C0;
@@ -526,13 +526,13 @@ void func_0027F250(int k, int v)
         OBJ_FN(t, event)(k, o + 2, v);
 }
 
-/* 0x0027F2B0, 8 bytes. */
+/* 0x0027F2B0, 0x8 bytes. */
 u32 func_0027F2B0(void)
 {
     return g_0045D550;
 }
 
-/* 0x0027F2C0, 0x168 bytes. Sets the objects for the battle start (or loads them when resuming). */
+/* 0x0027F2C0, 0x16C bytes. Sets the objects for the battle start (or loads them when resuming). */
 void func_0027F2C0(void)
 {
     if (g_00669F6C == 1) {
@@ -611,7 +611,7 @@ void func_0027F6D0(u32 *table)
     g_0045D540_SET((u8 *)(table + 1));
 }
 
-/* 0x0027F800, 0x178 bytes. Keeps the map's state for a save point: per stage unit its flag bits
+/* 0x0027F800, 0x17C bytes. Keeps the map's state for a save point: per stage unit its flag bits
  * 0, 1, 2, 3 and 6 (at 0x0076F8C0, g_0045D54C), per map object its kind's state byte (0 without
  * a getter; at 0x0076F7C0, g_0045D548); then the battle objects are emptied (0x00247AF0). */
 void func_0027F800(void)

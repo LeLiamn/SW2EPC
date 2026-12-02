@@ -439,7 +439,7 @@ float vu0_sin(float a);                  /* VU0 micro subroutine 0x00 */
 #define ITEM_SPIN ((const float *)PS2_PTR(0x00752F50)) /* the turn applied each frame */
 #define UNITS_AT(k) ((u8 *)PS2_PTR(0x00574DE0 + (k) * 0x630))
 
-/* 0x0024C240, 0x378 bytes. The items on the field: a player on foot or riding that comes within
+/* 0x0024C240, 0x37C bytes. The items on the field: a player on foot or riding that comes within
  * 160 of one, at most 300 below it, takes it (func_0024D380 with the item's kind +0x19D) and it
  * goes (func_0024C070); each item turns (its matrix +0x120 by the turn at 0x752F50), bobs 20 up
  * and down around its height +0x190 with its timer, fades in its last 750 (+0x19E) and goes when

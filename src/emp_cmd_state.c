@@ -53,13 +53,13 @@ short func_0032E790(void)
     return g_007B5E46;
 }
 
-/* 0x0032E7A0, 8 bytes, matching. */
+/* 0x0032E7A0, 0x8 bytes, matching. */
 void func_0032E7A0(int v)
 {
     g_0045D6FC = v;
 }
 
-/* 0x0032E7B0, 8 bytes, matching. */
+/* 0x0032E7B0, 0x8 bytes, matching. */
 int func_0032E7B0(void)
 {
     return g_0045D6FC;
@@ -123,7 +123,7 @@ void func_0032E910(u32 o)
     }
 }
 
-/* 0x0032E950, 8 bytes, matching. */
+/* 0x0032E950, 0x8 bytes, matching. */
 u32 func_0032E950(void)
 {
     return g_0045D004;
@@ -163,7 +163,7 @@ void func_0032EA80(int k)
         g_0045D01C = k;
 }
 
-/* 0x0032EAA0, 8 bytes, matching. */
+/* 0x0032EAA0, 0x8 bytes, matching. */
 int func_0032EAA0(void)
 {
     return g_0045D01C;
@@ -188,7 +188,7 @@ int func_0032EAE0(int f)
     return func_002F8CB0(f);
 }
 
-/* 0x0032EB00, 8 bytes, matching. */
+/* 0x0032EB00, 0x8 bytes, matching. */
 int func_0032EB00(void)
 {
     return 0;
@@ -450,7 +450,7 @@ int func_0032F2A0(int o)
     return func_0032F1D0(g_005BA6A0[o * 0x2C + 7]);
 }
 
-/* 0x0032F3D0, 0x34 bytes. */
+/* 0x0032F3D0, 0x4C bytes. */
 int func_0032F3D0(u32 k)
 {
     if (k < 0x18)
@@ -565,13 +565,13 @@ void func_0032F6C0(char *d, char *s)
     d[k] = 0;
 }
 
-/* 0x0032F770, 8 bytes, matching. */
+/* 0x0032F770, 0x8 bytes, matching. */
 void func_0032F770(int v)
 {
     g_0045D704 = v;
 }
 
-/* 0x0032F780, 8 bytes, matching. */
+/* 0x0032F780, 0x8 bytes, matching. */
 int func_0032F780(void)
 {
     return g_0045D704;
@@ -583,7 +583,7 @@ void func_0032F790(void)
     g_0045D700 = RANDOM() % 100;
 }
 
-/* 0x0032F950, 0x34 bytes. */
+/* 0x0032F950, 0x14C bytes. */
 int func_0032F950(u32 k)
 {
     if (k < 0x8D)
@@ -781,25 +781,25 @@ void func_0032FEB0(void)
     func_003C0770();
 }
 
-/* 0x0032FEF0, 8 bytes, matching. */
+/* 0x0032FEF0, 0x8 bytes, matching. */
 void func_0032FEF0(int v)
 {
     g_0045D720 = v;
 }
 
-/* 0x0032FF00, 8 bytes, matching. */
+/* 0x0032FF00, 0x8 bytes, matching. */
 int func_0032FF00(void)
 {
     return g_0045D720;
 }
 
-/* 0x0032FF10, 8 bytes, matching. */
+/* 0x0032FF10, 0x8 bytes, matching. */
 void func_0032FF10(int v)
 {
     g_0045D724 = v;
 }
 
-/* 0x0032FF20, 8 bytes, matching. */
+/* 0x0032FF20, 0x8 bytes, matching. */
 int func_0032FF20(void)
 {
     return g_0045D724;

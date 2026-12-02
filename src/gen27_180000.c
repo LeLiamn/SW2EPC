@@ -1384,7 +1384,7 @@ void func_0028A580(int param_1, int param_2, int param_3, int param_4, int param
   return;
 }
 
-/* 0x0028AD00, 0x4C0 bytes. */
+/* 0x0028AD00, 0x4C4 bytes. */
 void func_0028AD00(int param_1, int param_2, int param_3, int param_4)
 {
     int iStack_30;
@@ -1483,7 +1483,7 @@ void func_0028AD00(int param_1, int param_2, int param_3, int param_4)
   return;
 }
 
-/* 0x0028B1D0, 0x554 bytes. */
+/* 0x0028B1D0, 0x560 bytes. */
 void func_0028B1D0(int param_1, int param_2, int param_3, int param_4)
 {
     int iVar1;
@@ -1602,7 +1602,7 @@ void func_0028B1D0(int param_1, int param_2, int param_3, int param_4)
   } while( true );
 }
 
-/* 0x0028B730, 0xBD8 bytes. */
+/* 0x0028B730, 0xBE0 bytes. */
 void func_0028B730(int param_1, int param_2, int param_3, int param_4)
 {
     int iVar1;

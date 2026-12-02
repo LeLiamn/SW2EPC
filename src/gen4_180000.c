@@ -595,7 +595,7 @@ void func_002E63B0(u8 *param_1)
     *(u32 *)(param_1 + 0x22C) = 0x41B33333;
 }
 
-/* 0x002EB0F0, 0x114 bytes. */
+/* 0x002EB0F0, 0x118 bytes. */
 void func_002EB0F0(void)
 {
     int lVar2;

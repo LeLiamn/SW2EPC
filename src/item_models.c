@@ -212,7 +212,7 @@ u8 func_002AD700(int k)
     return g_00411F10[k];
 }
 
-/* 0x002AD760, 0x148 bytes. Takes actors for item `k`'s five parts. */
+/* 0x002AD760, 0x150 bytes. Takes actors for item `k`'s five parts. */
 void func_002AD760(int k, u8 **slots)
 {
     ps2ptr *out = (ps2ptr *)slots;   /* five PS2 addresses in the unit record */

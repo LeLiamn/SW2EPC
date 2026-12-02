@@ -299,7 +299,7 @@ int func_0010C420(int mode);
  * Video input buffer: time stamps
  * ------------------------------------------------------------------------------------------ */
 
-/* 0x00109C58, 0x164 bytes. Trims the time stamps covered by the new data range `ts` (oldest
+/* 0x00109C58, 0x168 bytes. Trims the time stamps covered by the new data range `ts` (oldest
  * first): each covered entry loses the overlapping bytes, an emptied one is cleared and the
  * count drops. Always returns 0. */
 int func_00109C58(ViBuf *vb, TimeStamp *ts)
@@ -818,7 +818,7 @@ void func_0010AC28(ImgQueue *q)
  * Picture upload
  * ------------------------------------------------------------------------------------------ */
 
-/* 0x0010AC48, 0xBC bytes. The upload rectangle in macroblocks of a w x h picture on the
+/* 0x0010AC48, 0xC0 bytes. The upload rectangle in macroblocks of a w x h picture on the
  * screen of the parameter block: hdr[0..1] picture size, hdr[2..3] blocks drawn, hdr[4..5]
  * first source block (picture larger than the screen), hdr[6..7] screen offset in pixels
  * (picture smaller: centred). */
@@ -985,7 +985,7 @@ int func_0010B158(void)
     return 0;
 }
 
-/* 0x0010B198, 0xC8 bytes. Adds a handler: takes a free node (id = its index + 1); inserted at
+/* 0x0010B198, 0xCC bytes. Adds a handler: takes a free node (id = its index + 1); inserted at
  * the head when `before` is 0, before the node with id `before`, or at the end when `before` is
  * -1. Returns the new id, or -1 (no free node, `before` not found). */
 int func_0010B198(int (*handler)(int), int before)
@@ -1077,7 +1077,7 @@ int func_0010B328(int mode)
     return 0;
 }
 
-/* 0x0010B380, 0xD8 bytes. Calls function `fno` of the 0x560D00 client (send 0x5608C0, size
+/* 0x0010B380, 0xDC bytes. Calls function `fno` of the 0x560D00 client (send 0x5608C0, size
  * bytes; answer 4 bytes at 0x560AC0; end callback 0x0010B2E8 when a copy is pending). Blocking
  * when mode & 3 == 1 (returns the answer), else returns 0; -99 when the call fails. */
 int func_0010B380(int mode, int fno, int size)
@@ -1153,7 +1153,7 @@ int func_0010B5B8(int mode)
     return 0;
 }
 
-/* 0x0010B610, 0xC8 bytes. Calls function `fno` of the 0x560D28 client (buffer 0x560CC0 both
+/* 0x0010B610, 0xCC bytes. Calls function `fno` of the 0x560D28 client (buffer 0x560CC0 both
  * ways, answer 4 bytes; non-waiting calls store the answer through end callback 0x0010B5A8).
  * Blocking when mode & 3 == 1: returns the answer (also kept in g_0045CC2C); else 0; -99 when
  * the call fails. */
@@ -1275,7 +1275,7 @@ int func_0010BA08(int mode)
     return 0;
 }
 
-/* 0x0010BA60, 0xE4 bytes. Calls function `fno` of the stream client (send 0x560D80, answer
+/* 0x0010BA60, 0xE8 bytes. Calls function `fno` of the stream client (send 0x560D80, answer
  * 0x20 bytes at 0x560E00, end callback 0x0010B9F0 sets the done flag; command 0x96 marks a
  * start as pending). Blocking when mode & 3 == 1: returns the first answer word; else 0; -99
  * when the call fails (done flag set). */
@@ -1301,7 +1301,7 @@ int func_0010BA60(int mode, int fno, int size)
     return 0;
 }
 
-/* 0x0010BB48, 0x1B8 bytes. Starts the stream clients (once): binds servers 0x4B534E47 and
+/* 0x0010BB48, 0x1BC bytes. Starts the stream clients (once): binds servers 0x4B534E47 and
  * 0x4B534E48 (retried until they answer), clears SIF registers 0x18 and 0x19, flushes the
  * cache, creates the two semaphores, sends command 0x90 with 20 bytes from `init`. Returns the
  * call result (0 when already bound, -99 when a bind fails). */

@@ -141,7 +141,7 @@ int func_00122B10(u8 *reent, int fd, void *buf, int cnt)
     return ret;
 }
 
-/* 0x00122B70, 0x108 bytes. __swsetup: makes a stream ready for writing (runs __sinit once, drops
+/* 0x00122B70, 0x10C bytes. __swsetup: makes a stream ready for writing (runs __sinit once, drops
  * read state and the ungetc buffer, allocates a buffer, sets the write space). Returns 0, or -1
  * when the stream cannot be written. */
 int func_00122B70(SFile *fp)
@@ -236,7 +236,7 @@ static u64 udivmod64(u64 n, u64 d, u64 *rem)
     return q;
 }
 
-/* 0x00122CF8, 0x680 bytes. __divdi3: signed 64-bit quotient (truncated toward zero): both
+/* 0x00122CF8, 0x694 bytes. __divdi3: signed 64-bit quotient (truncated toward zero): both
  * operands made positive, unsigned division, result negated when the signs differ. */
 s64 func_00122CF8(s64 a, s64 b)
 {
@@ -260,7 +260,7 @@ s64 func_00122CF8(s64 a, s64 b)
     return (s64)q;
 }
 
-/* 0x00123390, 0x680 bytes. __moddi3: signed 64-bit remainder (sign of the dividend). */
+/* 0x00123390, 0x690 bytes. __moddi3: signed 64-bit remainder (sign of the dividend). */
 s64 func_00123390(s64 a, s64 b)
 {
     int neg = 0;
@@ -282,13 +282,13 @@ s64 func_00123390(s64 a, s64 b)
     return (s64)r;
 }
 
-/* 0x00123A20, 0x56C bytes. __udivdi3: unsigned 64-bit quotient. */
+/* 0x00123A20, 0x57C bytes. __udivdi3: unsigned 64-bit quotient. */
 u64 func_00123A20(u64 a, u64 b)
 {
     return udivmod64(a, b, 0);
 }
 
-/* 0x00123FA0, 0x558 bytes. __umoddi3: unsigned 64-bit remainder. */
+/* 0x00123FA0, 0x568 bytes. __umoddi3: unsigned 64-bit remainder. */
 u64 func_00123FA0(u64 a, u64 b)
 {
     u64 r;
@@ -365,7 +365,7 @@ u64 func_00124698(u64 a)
     return v;
 }
 
-/* 0x001247B0, 0x124 bytes. __fixunssfdi: float to unsigned 64-bit integer (through a double,
+/* 0x001247B0, 0x128 bytes. __fixunssfdi: float to unsigned 64-bit integer (through a double,
  * same steps as __fixunsdfdi). */
 u64 func_001247B0(float f)
 {
@@ -425,7 +425,7 @@ float func_001248D8(FpF *src)
     return out.f;
 }
 
-/* 0x00124990, 0x58 bytes. unpack_f (single): splits float bits into sign, class (zero when the
+/* 0x00124990, 0x5C bytes. unpack_f (single): splits float bits into sign, class (zero when the
  * exponent field is 0, else number), unbiased exponent and fraction with the implicit 1 at bit
  * 30. */
 void func_00124990(u32 *src, FpF *dst)
@@ -467,7 +467,7 @@ u64 func_00124A20(float f)
     return func_001255A8(n.cls, n.sign, n.normal_exp, (u64)n.fraction << 30);
 }
 
-/* 0x00124A60, 0xD4 bytes. pack_d (double): builds double bits from an unpacked number. NaNs keep
+/* 0x00124A60, 0xD8 bytes. pack_d (double): builds double bits from an unpacked number. NaNs keep
  * their fraction with the quiet bit set; infinity and overflow give infinity; zero, a zero
  * fraction or an exponent below -1022 give zero (no denormals); the 8 guard bits are truncated. */
 u64 func_00124A60(FpD *src)
@@ -499,7 +499,7 @@ u64 func_00124A60(FpD *src)
     return (fraction & D_FRACMASK) | ((exp & 0x7FF) << 52) | ((u64)(s64)src->sign << 63);
 }
 
-/* 0x00124B38, 0xB0 bytes. unpack_d (double): splits double bits into sign, class, unbiased
+/* 0x00124B38, 0xBC bytes. unpack_d (double): splits double bits into sign, class, unbiased
  * exponent and fraction (implicit 1 at bit 60, 8 guard bits). A zero exponent field is zero
  * (denormals flushed); 0x7FF is infinity or a quiet / signalling NaN. */
 void func_00124B38(u64 *src, FpD *dst)
@@ -529,7 +529,7 @@ void func_00124B38(u64 *src, FpD *dst)
     dst->fraction = fraction;
 }
 
-/* 0x00124BF8, 0x250 bytes. _fpadd_parts: adds two unpacked doubles. Returns a, b, tmp (filled)
+/* 0x00124BF8, 0x25C bytes. _fpadd_parts: adds two unpacked doubles. Returns a, b, tmp (filled)
  * or the shared NaN (inf - inf). Exponents are aligned with sticky right shifts; the result is
  * normalised so the implicit 1 sits at bit 60. */
 FpD *func_00124BF8(FpD *a, FpD *b, FpD *tmp)
@@ -651,7 +651,7 @@ u64 func_00124EB0(u64 a, u64 b)
     return func_00124A60(func_00124BF8(&na, &nb, &tmp));
 }
 
-/* 0x00124F18, 0x278 bytes. __muldf3: soft-float double multiplication (_fpmul_parts inlined):
+/* 0x00124F18, 0x284 bytes. __muldf3: soft-float double multiplication (_fpmul_parts inlined):
  * special classes first (NaN, inf x 0 = NaN, inf, zero), then a 64 x 64 -> 128-bit fraction
  * product from four __muldi3 calls, normalised without rounding. */
 u64 func_00124F18(u64 a, u64 b)

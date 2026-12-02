@@ -47,7 +47,6 @@ extern int g_005BA6A0;                   /* (pointer) the officer table */
 
 void func_0034ED90(u8 *b, u8 *out);
 int func_0034EC80(int k);
-int func_0034AF30(u8 *u, int a, int b);
 
 /* 0x0034A430, 8 bytes, matching. */
 /* 0x0034A430, 0x8 bytes, matching. */
@@ -800,7 +799,7 @@ int func_0034C010(int l, u8 *b, int skip)
     return func_00365050((void *)PS2_PTR(l));
 }
 
-/* 0x0034C0D0, 0x198 bytes. Side `side`'s bases where one of its groups is (a kind 1 group's own
+/* 0x0034C0D0, 0x19C bytes. Side `side`'s bases where one of its groups is (a kind 1 group's own
  * base, or a flagged unit's func_0033CB60), into list `l`. */
 int func_0034C0D0(int l, int side)
 {
@@ -1078,7 +1077,7 @@ u32 func_0034CE40(int l, u32 n)
     return k;
 }
 
-/* 0x0034CF20, 0x11C bytes. Sends up to `n` groups of list `l`, at most `per` per base, to take
+/* 0x0034CF20, 0x120 bytes. Sends up to `n` groups of list `l`, at most `per` per base, to take
  * the bases of list `bl` side `side` wants most; how many. */
 u32 func_0034CF20(int l, u32 n, int bl, u32 per, int side)
 {
@@ -1098,7 +1097,7 @@ u32 func_0034CF20(int l, u32 n, int bl, u32 per, int side)
     return k;
 }
 
-/* 0x0034D040, 0x11C bytes. The same to hold the bases of list `bl`. */
+/* 0x0034D040, 0x120 bytes. The same to hold the bases of list `bl`. */
 u32 func_0034D040(int l, u32 n, int bl, u32 per, int side)
 {
     u32 k, c;
@@ -2690,7 +2689,7 @@ int func_00350090(u8 *b)
     return 0;
 }
 
-/* 0x00350130, 0x174 bytes. Who holds base `b` now: a side's base falls to the enemy standing
+/* 0x00350130, 0x178 bytes. Who holds base `b` now: a side's base falls to the enemy standing
  * alone on it (unless flag 1 keeps it); a neutral base goes to the side standing on it (one at
  * random when both). */
 u32 func_00350130(u8 *b)
@@ -2929,7 +2928,7 @@ u8 *func_00350A30(u8 *b, int side)
     return 0;
 }
 
-/* 0x00350AE0, 0x1E4 bytes. The linked base base `b`'s guard would move to (one of its side's or
+/* 0x00350AE0, 0x1F4 bytes. The linked base base `b`'s guard would move to (one of its side's or
  * flagged 2, with a free slot): the nearest to the enemy's main base, then the farthest from its
  * own. */
 u8 *func_00350AE0(u8 *b)
@@ -4178,7 +4177,7 @@ int func_00353A50(u8 *cell)
     return 3;
 }
 
-/* 0x00353AA0, 8 bytes, matching. The placement records' header. */
+/* 0x00353AA0, 0x8 bytes, matching. The placement records' header. */
 u8 *func_00353AA0(void)
 {
     return g_0045D764;
@@ -4251,7 +4250,7 @@ static void place_at(Spawn *r, u8 *b, u16 id, u16 hp, int side)
     r->aA = 0x17;
 }
 
-/* 0x00353C00, 0x32C bytes. Places the two sides' eight officers: at their set base, else the
+/* 0x00353C00, 0x330 bytes. Places the two sides' eight officers: at their set base, else the
  * leader at the main base and the others at one of their side's bases (with func_0036D310 the
  * front bases for kinds 0-1). */
 void func_00353C00(void)
@@ -4544,7 +4543,7 @@ void func_00354760(Spawn *r, u8 *lead, u8 *u, u32 n, u8 *g, int hidden, u32 act)
     r->f = n;
 }
 
-/* 0x00354990, 0x184 bytes. Places the two sides' officers (the players' with their flags). */
+/* 0x00354990, 0x188 bytes. Places the two sides' officers (the players' with their flags). */
 void func_00354990(void)
 {
     u32 s, k;
@@ -4907,7 +4906,7 @@ int func_003558F0(u8 *from, u32 d, int l)
     return func_00365050((void *)PS2_PTR(l));
 }
 
-/* 0x003559B0, 0x17C bytes. The nearest cell to `from` side `side` may place units on (into
+/* 0x003559B0, 0x180 bytes. The nearest cell to `from` side `side` may place units on (into
  * `out`, picked at random among the cells at the same distance). */
 int func_003559B0(u8 *from, u8 *out, int side)
 {
@@ -4980,7 +4979,7 @@ int func_00355D00(u8 *c)
     return func_00190590(c, 8) == 0;
 }
 
-/* 0x00355D60, 0x270 bytes. Moves object `o` to the open cell nearest to position `pos` (side
+/* 0x00355D60, 0x274 bytes. Moves object `o` to the open cell nearest to position `pos` (side
  * `side`), else to its side's default place. */
 void func_00355D60(float *pos, u8 *o, int side)
 {
@@ -5020,7 +5019,7 @@ void func_00355D60(float *pos, u8 *o, int side)
     func_001911A0((float *)(o), at);
 }
 
-/* 0x0034F730, 0x564 bytes. Gives the battle's bases to the sides: each side's headquarters base
+/* 0x0034F730, 0x568 bytes. Gives the battle's bases to the sides: each side's headquarters base
  * (func_0035F200, chosen when still 0x14 from the stage's or the default) goes to it (1 = main);
  * then, unless the attacker side holds nothing (func_00363A50(1)), the attacker gets up to its
  * share of the 0x5C0 bases (by troop ratio, a third at most; half in mode func_00363A50(0); one

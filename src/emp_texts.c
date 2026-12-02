@@ -523,7 +523,7 @@ int func_00372750(int k)
     return 0;
 }
 
-/* 0x003728D0, 0x34 bytes. */
+/* 0x003728D0, 0xC0 bytes. */
 int func_003728D0(u32 k, int v)
 {
     /* the jump table at 0x0044F060 is a switch: value v of one of six int tables */
@@ -846,7 +846,7 @@ char *func_00372A30(int k, int o)
     return g_00456080[k];
 }
 
-/* 0x003703A0, 0x118 bytes. Officers without a force (and not states 3 or 4) become free (state
+/* 0x003703A0, 0x11C bytes. Officers without a force (and not states 3 or 4) become free (state
  * 2), except unused custom officers (state 3). */
 void func_003703A0(void)
 {

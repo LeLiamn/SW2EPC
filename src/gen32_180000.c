@@ -2980,7 +2980,7 @@ int func_00240E70(u8 *param_1, int param_2, int param_3, int param_4)
 
 
 
-/* 0x002641B0, 0x684 bytes. */
+/* 0x002641B0, 0x68C bytes. */
 
 void func_002641B0(int param_1, int param_2)
 
@@ -4506,7 +4506,7 @@ void func_002D7230(float param_1, u8 *param_2, u8 *param_3)
 
 
 
-/* 0x002EA600, 0x34C bytes. */
+/* 0x002EA600, 0x350 bytes. */
 
 void func_002EA600(u8 *param_1, int param_2, int param_3, int param_4)
 

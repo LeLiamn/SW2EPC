@@ -1692,7 +1692,7 @@ void func_00398AA0(int param_1, int param_2, int param_3, int param_4)
     func_001ABE40((u8 *)PS2_PTR(uVar3), uVar6, param_1 + g_00459B60[param_3 * 2], uVar4, 0, 0x98, 0x14, uVar5, 1, 0);
 }
 
-/* 0x0039A880, 0x224 bytes. */
+/* 0x0039A880, 0x22C bytes. */
 void func_0039A880(int param_1)
 {
     int bVar2;
@@ -3497,7 +3497,7 @@ void func_003A6FE0(void)
     } while (iVar7 < 0xD);
 }
 
-/* 0x003A77C0, 0x110 bytes. */
+/* 0x003A77C0, 0x118 bytes. */
 void func_003A77C0(int param_1, int param_2)
 {
     int iVar2;
@@ -3858,7 +3858,7 @@ void func_003A91F0(void)
     func_003A9170();
 }
 
-/* 0x003A9510, 0xF8 bytes. */
+/* 0x003A9510, 0xFC bytes. */
 void func_003A9510(int *param_1, int param_2, int param_3)
 {
     int bVar4;
@@ -4184,7 +4184,7 @@ int func_003AB4F0(int param_1)
     return uVar3;
 }
 
-/* 0x003AB800, 0x2AC bytes. */
+/* 0x003AB800, 0x2B0 bytes. */
 void func_003AB800(void)
 {
     int iVar11;
@@ -4624,7 +4624,7 @@ int func_003ACA10(int param_1, int param_2)
     return iVar5;
 }
 
-/* 0x003ACC90, 0xAF8 bytes. */
+/* 0x003ACC90, 0xB00 bytes. */
 void func_003ACC90(void)
 {
     int iVar11;
@@ -5099,7 +5099,7 @@ void func_003AE2D0(void)
     }
 }
 
-/* 0x003AE420, 0x360 bytes. */
+/* 0x003AE420, 0x368 bytes. */
 void func_003AE420(void)
 {
     int iVar1;
@@ -6781,7 +6781,7 @@ int func_003CFF70(void)
     return bVar1;
 }
 
-/* 0x003D4600, 0x168 bytes. */
+/* 0x003D4600, 0x16C bytes. */
 void func_003D4600(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6)
 {
     int iVar1;
@@ -6840,7 +6840,7 @@ void func_003D4600(int param_1, int param_2, int param_3, int param_4, int param
     } while (iVar9 < 9);
 }
 
-/* 0x003D94D0, 0x1C8 bytes. */
+/* 0x003D94D0, 0x1D0 bytes. */
 void func_003D94D0(int param_1)
 {
     int iVar1;
@@ -7406,7 +7406,7 @@ int func_003F1A30(u32 *param_1)
     return uVar3;
 }
 
-/* 0x003F1B50, 0x1E8 bytes. A province state change at the turn's end (0x0030B240 kind 1: 1
+/* 0x003F1B50, 0x1EC bytes. A province state change at the turn's end (0x0030B240 kind 1: 1
  * pending, 2 starting): when one starts while others are pending, the starting ones get value
  * 3 and the pending ones 2 (0x0030B1B0), their list goes to notice 0xC, then 0x003F1810 and
  * 0x003F1900 unless *out is 1. Returns 1 when it happened. */
@@ -7651,7 +7651,7 @@ void func_00384A30(void)
     func_00383D80((u8 *)func_00365450() + 0x13C);
 }
 
-/* 0x00384A60, 0x3C0 bytes. Draws the start-up screen's four entries (state +4: picture per entry,
+/* 0x00384A60, 0x3C4 bytes. Draws the start-up screen's four entries (state +4: picture per entry,
  * -1 none), each from its sliding positions (+0xEC, +0x4C, +0x9C per entry, 0x14 apart): a frame
  * picture, a 0xE0 x 0x28 cut of the entries' strip, and a 0x50 x 0x20 cut of the marks strip
  * placed by func_00383AF0. While the state is 4 only the second entry shows. When entry 1's slide
@@ -7731,7 +7731,7 @@ int func_0038FA60(int k)
 
 char *func_00120D38(char *s, const char *delim, char **save);   /* strtok_r (libc) */
 
-/* 0x0038FBD0, 0x1DC bytes. Sets the list state up: the 30 slots of the list (+0x1C) hold the
+/* 0x0038FBD0, 0x1E0 bytes. Sets the list state up: the 30 slots of the list (+0x1C) hold the
  * entries 0-0x18 and, after them, those of 0x19-0x1D whose flag is set (count at +0x94); the four
  * shown (+4) start one before the current one (+0); then each entry's description (texts
  * 0x39B.. of the table at 0x0043C120) is cut into up to ten words (0x24 bytes each, from +0x15C,

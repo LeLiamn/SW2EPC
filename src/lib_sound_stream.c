@@ -248,7 +248,7 @@ static int take_area(u32 ch, u32 *a0, u32 *a1, u32 *a2, u32 *a3)
     return 0;
 }
 
-/* 0x00111A88, 0x458 bytes. Starts two stream channels together (RPC 0x12): ch0 with the
+/* 0x00111A88, 0x468 bytes. Starts two stream channels together (RPC 0x12): ch0 with the
    parameters at p0, ch1 with those at p1 (both checked like func_00111EF0, zero area words taken
    from the channel's last values). Returns the RPC result or an error. */
 int func_00111A88(int mode, u32 ch0, StreamStart *p0, u32 ch1, StreamStart *p1)
@@ -623,7 +623,7 @@ int func_00113228(u8 *buf)
     return 1;
 }
 
-/* 0x00113270, 0x16C bytes. Sends a raw command block (RPC 0xF): the buffer gets the size and a
+/* 0x00113270, 0x170 bytes. Sends a raw command block (RPC 0xF): the buffer gets the size and a
    copy of src, and the whole 0x200-byte answer is copied to dst. Returns the RPC result. */
 int func_00113270(int mode, u32 size, const void *src, void *dst)
 {

@@ -242,7 +242,7 @@ int func_003886D0(void)
     return func_003DC2D0(g_00417650[g_007B9E58]);
 }
 
-/* 0x00388710, 0x298 bytes. Draws the selection list: per entry (from y 0x58, 0x1A apart; +4
+/* 0x00388710, 0x29C bytes. Draws the selection list: per entry (from y 0x58, 0x1A apart; +4
  * after entry 4 in layout 0, +8 after entry 2 in layout 5, the last at 0x130 in layouts 0 and 3)
  * the cursor bar on the selected entry once the window stands (0x002C6040, or 0x002C65C0 while
  * +0x5C is set), then the entry (0x00388340, style +0 of the layout: 0 after entry 3 in layout
@@ -767,7 +767,7 @@ void func_0038F4B0(void)
     func_003A9AF0(0);
 }
 
-/* 0x0038F9D0, 0x84 bytes. */
+/* 0x0038F9D0, 0x88 bytes. */
 void func_0038F9D0(void)
 {
     int k;

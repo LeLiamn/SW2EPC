@@ -93,19 +93,19 @@ EvStill *func_00329D60(void)
     return &EV;
 }
 
-/* 0x00329D70, 8 bytes, matching. */
+/* 0x00329D70, 0x8 bytes, matching. */
 void func_00329D70(int v)
 {
     g_0045D6E4 = v;
 }
 
-/* 0x00329D80, 8 bytes, matching. */
+/* 0x00329D80, 0x8 bytes, matching. */
 void func_00329D80(int v)
 {
     g_0045D6D8 = v;
 }
 
-/* 0x00329D90, 8 bytes, matching. */
+/* 0x00329D90, 0x8 bytes, matching. */
 int func_00329D90(void)
 {
     return g_0045D6D8;
@@ -201,7 +201,7 @@ u16 *func_0032A470(u16 *c)
     return c + 0x10;
 }
 
-/* 0x0032A650, 0xF0 bytes. Copies the first line of `src` (`second`: the rest after "\n");
+/* 0x0032A650, 0xF4 bytes. Copies the first line of `src` (`second`: the rest after "\n");
  * whether the text had more lines (first line only). */
 int func_0032A650(char *dst, char *src, int second)
 {
@@ -653,7 +653,7 @@ void func_0032CEB0(void);
 #define PI(p, o, k) (*(int *)((p) + (o) + (k) * 4))
 #define TW(o) (*(int *)(g_0045D6F0 + (o)))
 
-/* 0x0032C050, 8 bytes, matching. */
+/* 0x0032C050, 0x8 bytes, matching. */
 u8 *func_0032C050(void)
 {
     return g_0045D6EC;
@@ -726,7 +726,7 @@ int func_0032C920(int k)
     return PI(g_0045D6EC, 0x4EC8, k);
 }
 
-/* 0x0032C9D0, 8 bytes, matching. */
+/* 0x0032C9D0, 0x8 bytes, matching. */
 u8 *func_0032C9D0(void)
 {
     return g_0045D6F0;
@@ -800,7 +800,7 @@ void func_0032CFC0(void)
  * else fade); +0x4EE0 the side speaking (the other one is darkened). */
 #define PORT(k, o) (*(int *)(g_0045D6EC + (k) * 4 + (o)))
 
-/* 0x0032C080, 0x744 bytes. Draws the two speakers of a still event: each portrait (frame
+/* 0x0032C080, 0x764 bytes. Draws the two speakers of a still event: each portrait (frame
  * 0x0032D180, 0xA0 x 0xA0 at y 0x48) slides, zooms or fades in or out over 8 steps
  * (0x0032BFF0), then its name plate (0x003D37B0) and its name (0x0032D270, centred, size 20). */
 void func_0032C080(void)

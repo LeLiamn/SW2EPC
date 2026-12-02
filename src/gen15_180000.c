@@ -208,7 +208,7 @@ void func_00274400(void)
     func_00278FC0(0x28, (short unsigned int *)(auStack_10), uStack_1, 0, 1);
 }
 
-/* 0x0028FE20, 0x564 bytes. */
+/* 0x0028FE20, 0x568 bytes. */
 void func_0028FE20(int param_1, int param_2, int param_3, int param_4, int param_5)
 {
     int aiStack_50[16];
@@ -565,7 +565,7 @@ void func_003819E0(int param_1, int param_2, int param_3, int param_4)
     func_003B5300(uVar2, param_3 + 0x54, param_4 + 200, 0, 1);
 }
 
-/* 0x003BD940, 0x54C bytes. */
+/* 0x003BD940, 0x550 bytes. */
 void func_003BD940(int param_1, int param_2, int param_3, int param_4, int param_5)
 {
     int aiStack_50[16];

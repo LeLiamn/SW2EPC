@@ -1852,7 +1852,7 @@ void func_00238AE0(u8 *param_1, int param_2)
 
 
 
-/* 0x00271CF0, 0x170 bytes. */
+/* 0x00271CF0, 0x174 bytes. */
 
 int func_00271CF0(u8 *param_1, int param_2)
 
@@ -2248,7 +2248,7 @@ int func_003A9B00(void)
 
 
 
-/* 0x003AD790, 0xB10 bytes. */
+/* 0x003AD790, 0xB34 bytes. */
 
 void func_003AD790(void)
 

@@ -1375,7 +1375,7 @@ void func_00132B00(u64 now)
     }
 }
 
-/* 0x00132C90, 0x80 bytes. Inserts an alarm into the list sorted by due time (after the ones
+/* 0x00132C90, 0x84 bytes. Inserts an alarm into the list sorted by due time (after the ones
  * due at the same time or earlier). */
 void func_00132C90(Alarm *a)
 {

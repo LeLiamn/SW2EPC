@@ -555,7 +555,7 @@ void func_002CB5B0(int param_1, int param_2, int param_3, int param_4, int param
 
 /* MISSING ['0x417468', '0x41746c', '0x417470'] */
 
-/* 0x00392FF0, 0x56C bytes. */
+/* 0x00392FF0, 0x570 bytes. */
 void func_00392FF0(int param_1)
 {
     int bVar1;
@@ -685,7 +685,7 @@ void func_00392FF0(int param_1)
 
 /* MISSING ['0x41c400', '0x41c404', '0x41c408', '0x41c40c'] */
 
-/* 0x003DA1B0, 0x594 bytes. */
+/* 0x003DA1B0, 0x598 bytes. */
 void func_003DA1B0(void)
 {
     int aiStack_20[8];

@@ -2361,7 +2361,7 @@ void func_0034E760(u8 *param_1)
 
 
 
-/* 0x0036C530, 0x468 bytes. */
+/* 0x0036C530, 0x470 bytes. */
 
 void func_0036C530(void)
 
@@ -3051,7 +3051,7 @@ void func_0038E020(void)
 
 
 
-/* 0x003ABC80, 0x588 bytes. */
+/* 0x003ABC80, 0x598 bytes. */
 
 void func_003ABC80(void)
 

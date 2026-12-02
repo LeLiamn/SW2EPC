@@ -687,7 +687,7 @@ u8 func_003E2EF0(int a);
 int func_003E5830(void);
 int func_003E6940(void);
 
-/* 0x003E0A50, 0x88 bytes. Marks force func_003E1790's provinces on the map. */
+/* 0x003E0A50, 0x8C bytes. Marks force func_003E1790's provinces on the map. */
 void func_003E0A50(void)
 {
     int f = func_003E1790(), p;
@@ -1414,7 +1414,7 @@ extern u8 g_0056CCC8[4];
 int func_001204B0(char *buf, const char *fmt, ...);
 void func_002C7310(int x, int y, int a, int w, int h, int b, int c);
 
-/* 0x003E3270, 0x1F0 bytes. Draws time `t` (in 50 Hz frames) as mm:ss:cc. */
+/* 0x003E3270, 0x1F8 bytes. Draws time `t` (in 50 Hz frames) as mm:ss:cc. */
 void func_003E3270(int x, int y, int a, int b, int c, u32 t)
 {
     char buf[16], *s = buf;

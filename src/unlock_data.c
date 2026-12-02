@@ -1152,7 +1152,7 @@ void func_003A3E30(void)
     }
 }
 
-/* 0x003A3EB0, 8 bytes, matching. */
+/* 0x003A3EB0, 0x8 bytes, matching. */
 void func_003A3EB0(void)
 {
 }
@@ -1205,12 +1205,12 @@ void func_003A4890(void)
     }
 }
 
-/* 0x003A4970, 8 bytes, matching. */
+/* 0x003A4970, 0x8 bytes, matching. */
 void func_003A4970(void)
 {
 }
 
-/* 0x003A4980, 8 bytes, matching. */
+/* 0x003A4980, 0x8 bytes, matching. */
 void func_003A4980(void)
 {
 }

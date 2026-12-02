@@ -483,7 +483,7 @@ void func_0024AF80(u32 colour, int value, int max, float *pos, u32 alpha)
     *(u64 *)(rec + 0xC0) = gs_xyz(q);
 }
 
-/* 0x0024C5C0, 0x4B0 bytes. Draw pass of the 16 item models (0x00753190, 0x1A0 bytes each, drawn
+/* 0x0024C5C0, 0x4BC bytes. Draw pass of the 16 item models (0x00753190, 0x1A0 bytes each, drawn
  * when +0x19F bit 0 is set): sets the light direction from the camera's look (+0x1C0 to +0x1D0,
  * at 0x004108D0, func_0014FB30), then for each item on screen (camera +0x140 clip) sends its
  * shadow colour (alpha from func_001BE7C0 of its depth and `far`), fades it beyond 7000 units

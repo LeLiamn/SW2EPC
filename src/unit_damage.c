@@ -456,7 +456,7 @@ static u64 icon_xyz(int x, int y)
            | 0xFFFD00000000ULL;
 }
 
-/* 0x0025AD70, 0x744 bytes. Fills player `p`'s panel at (x, y) in packet `buf`: the frame corners
+/* 0x0025AD70, 0x74C bytes. Fills player `p`'s panel at (x, y) in packet `buf`: the frame corners
  * and four slots (offsets at 0x0043F530) with alpha `alpha`; a slot whose state byte (0x00732570
  * + p * 0x1C, +0x14) is set also gets its icon (texture coordinates at 0x0043F550), pulsing
  * (period 25 frames for state 2, else 50). The slot centres are kept at 0x0076F380 / 0x0076F360.

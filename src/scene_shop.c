@@ -727,7 +727,7 @@ int func_002A4600(float dt)
     return 1;
 }
 
-/* 0x002A4940, 8 bytes, matching. Scene step: empty. */
+/* 0x002A4940, 0x8 bytes, matching. Scene step: empty. */
 void func_002A4940(void)
 {
 }
@@ -1845,7 +1845,7 @@ void func_002A01D0(int player)
             }
 }
 
-/* 0x002A0920, 0x218 bytes. Prices of `player`'s skill offers: level x 400 (x 500 for kind 3), or
+/* 0x002A0920, 0x21C bytes. Prices of `player`'s skill offers: level x 400 (x 500 for kind 3), or
  * 10000 for an ultimate; x 0.8 when the skill suits the officer's type, x 1.2 when it suits the
  * other type; x 0.8 again for the bargain. */
 void func_002A0920(int player)

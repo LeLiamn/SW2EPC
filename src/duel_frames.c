@@ -672,7 +672,7 @@ static u8 *half_pick(u8 *s, int side, u8 **view, int *cam)
     return SEQ_UNIT(s, 1);
 }
 
-/* 0x002577C0, 0x354 bytes. Draws duel kind 2 split screen (before phase 6, and not while the
+/* 0x002577C0, 0x358 bytes. Draws duel kind 2 split screen (before phase 6, and not while the
  * sequence's waiting phases 5-6 run: the second unit's for kinds 2 and 4, the lead's for kind 3):
  * the top half (flag 0x0045CE10) for the unit on side 0 and the bottom half (flag 0x0045CE14,
  * camera 0x005B4E00 for two players) for side 1, each by 0x002576A0; with a computer second unit

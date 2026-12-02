@@ -106,7 +106,7 @@ int func_003B0310(u8 *o)
     return func_0034A790(o);
 }
 
-/* 0x003B0470, 0x34 bytes. */
+/* 0x003B0470, 0x5CC bytes. */
 int func_003B0470(u32 k, int b)
 {
     /* the jump table at 0x0045B580 is a switch: whether officer b belongs to group k (ranges) */
@@ -297,7 +297,7 @@ void func_003B2390(u16 *out, int k)
     out[1] = g_0045B610[k][1];
 }
 
-/* 0x003B23C0, 0x34 bytes. */
+/* 0x003B23C0, 0x124 bytes. */
 int func_003B23C0(u32 k)
 {
     if (k < 0x1E)
@@ -530,7 +530,7 @@ void func_003B6CD0(void)
     p[0] = 1;
 }
 
-/* 0x003B9760, 8 bytes, matching. */
+/* 0x003B9760, 0x8 bytes, matching. */
 void func_003B9760(void)
 {
 }
@@ -898,7 +898,7 @@ u8 func_003BBEC0(u8 v)
     return v;
 }
 
-/* 0x003BBF30, 0x64 bytes. The previous one. */
+/* 0x003BBF30, 0x68 bytes. The previous one. */
 u32 func_003BBF30(u32 v)
 {
     int k;
@@ -1564,7 +1564,7 @@ char *func_003BAF40(u32 o, int k)
     return func_002F2890(o);
 }
 
-/* 0x003BB520, 0xCC bytes. Shows map snapshot `k`. */
+/* 0x003BB520, 0xD0 bytes. Shows map snapshot `k`. */
 void func_003BB520(int k)
 {
     int n = func_0030AB90(), p;
@@ -2022,7 +2022,7 @@ void func_003BEF00(u8 *c)
     w[3] = d[3];
 }
 
-/* 0x003BF080, 0x29C bytes. The banner's forces: per free node the air drag (against its
+/* 0x003BF080, 0x2A0 bytes. The banner's forces: per free node the air drag (against its
  * velocity, 0.01 x speed squared), the wind and its weight (mass x 19.6133); pinned nodes none;
  * then the 81 springs (stiffness x stretch and damping, both along the spring). */
 void func_003BF080(u8 *c)
@@ -2254,7 +2254,7 @@ int func_003BF9D0(void)
     return g_0045D0C8 != 0xC;
 }
 
-/* 0x003BF9E0, 0x1D0 bytes. Draws a banner model part (`part`: +0 its packet, +4 its
+/* 0x003BF9E0, 0x1D4 bytes. Draws a banner model part (`part`: +0 its packet, +4 its
  * quadword count, +0xE its texture) with the current banner's cloth: the part's texture
  * (0x001F48A0 on the scratchpad TEX0 list 0x760), its packet copied into the frame's packet
  * after a cnt tag, then its vertex positions (count in the packet's +4, low 14 bits; at

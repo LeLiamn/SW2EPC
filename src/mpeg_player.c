@@ -356,7 +356,7 @@ void func_001076F0(void)
     }
 }
 
-/* 0x00107728, 0x3F8 bytes. The read loop: fills the read ring from the stream (16 sectors at
+/* 0x00107728, 0x3FC bytes. The read loop: fills the read ring from the stream (16 sectors at
  * a time, restarting the CD stream after a read error), demultiplexes it, sends the sound to
  * the IOP, and starts the sound once both streams are primed and the first picture is ready
  * (waiting for the AC-3 output's buffer first). Ends when the data is used up or the decoder
@@ -467,7 +467,7 @@ void func_00107B48(u32 sectors)
     func_0010C978(sectors <= max ? sectors : max);
 }
 
-/* 0x00107B90, 0x890 bytes. Opens a movie: the sound outputs (unless bit 0 of `arg`), the work
+/* 0x00107B90, 0x8A8 bytes. Opens a movie: the sound outputs (unless bit 0 of `arg`), the work
  * area (picture buffers sized from the parameter block, read ring, decoder), the IOP stream
  * buffer, then the source: `size` != 0: a CD stream from sector `data`; else `data` is a name,
  * "cdrom0:\PATH" or a plain path is looked up on the disc, a name with another device ("host:")
@@ -646,7 +646,7 @@ int func_00107B90(u8 *data, u32 size, int field, int *arg)
     return W32(0x91208) > 0 ? 0 : -1;
 }
 
-/* 0x00108438, 0x1BC bytes. Closes the player: the thread, the vblank handler, the decoder, the
+/* 0x00108438, 0x1C4 bytes. Closes the player: the thread, the vblank handler, the decoder, the
  * sound streams, the disc or host stream, the IOP buffer, the work area, then the sound outputs
  * this movie opened. */
 void func_00108438(void)
@@ -844,7 +844,7 @@ int func_00108BA8(AudioStream *a)
     return 1;
 }
 
-/* 0x00108BB0, 0x54 bytes. Starts playing a sound stream on the IOP. */
+/* 0x00108BB0, 0x5C bytes. Starts playing a sound stream on the IOP. */
 void func_00108BB0(AudioStream *a)
 {
     if (a->iop == 0)
@@ -945,7 +945,7 @@ int func_00108E78(AudioStream *a)
     return !(a->sent < a->iop_size);
 }
 
-/* 0x00108EA0, 0x1A8 bytes. Sends what a sound stream holds to its IOP buffer (multiples of 16
+/* 0x00108EA0, 0x1AC bytes. Sends what a sound stream holds to its IOP buffer (multiples of 16
  * bytes, as far as the buffer goes), telling the IOP side when the buffer wraps (or for ADPCM
  * once the header's size is reached, for AC-3 each 0x700 bytes). The bytes sent. */
 int func_00108EA0(AudioStream *a)
@@ -1093,7 +1093,7 @@ int func_00109270(IpuIn *s)
     return 1;
 }
 
-/* 0x001093B0, 0xE8 bytes. The free part of the IPU input ring (one 4 KB gap kept) as one or
+/* 0x001093B0, 0xEC bytes. The free part of the IPU input ring (one 4 KB gap kept) as one or
  * two spans. */
 void func_001093B0(IpuIn *s, u8 **p1, int *n1, u8 **p2, int *n2)
 {
@@ -1126,7 +1126,7 @@ void func_001094A0(IpuIn *s, int n)
     SignalSema(s->sema);
 }
 
-/* 0x001094F0, 0x1F8 bytes. Feeds the IPU: stops the to-IPU channel, drops the chunks it has
+/* 0x001094F0, 0x1FC bytes. Feeds the IPU: stops the to-IPU channel, drops the chunks it has
  * taken, appends the newly completed chunks to the tag chain (the last one ends it) and
  * restarts the channel. 0 when the ring is paused, else 1. */
 int func_001094F0(IpuIn *s)
@@ -1194,7 +1194,7 @@ int func_001096F0(IpuIn *s)
     return 1;
 }
 
-/* 0x001097F8, 0x324 bytes. Resumes the IPU feed paused by func_001096F0: the to-IPU channel
+/* 0x001097F8, 0x328 bytes. Resumes the IPU feed paused by func_001096F0: the to-IPU channel
  * goes back by the quadwords that were in the IPU FIFO (wrapping to the end of the ring, or
  * re-linking the chunk it falls in), the from-IPU channel is restarted, the IPU bit pointer
  * restored (BCLR), then the to-IPU channel and IPU control; 1. */

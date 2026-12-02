@@ -1779,7 +1779,7 @@ void func_0032FC80(void)
     func_0032F640();
 }
 
-/* 0x0036BD10, 0x4E4 bytes. */
+/* 0x0036BD10, 0x4EC bytes. */
 void func_0036BD10(void)
 {
     int iVar10;

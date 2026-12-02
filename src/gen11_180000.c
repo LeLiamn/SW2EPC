@@ -4297,7 +4297,7 @@ int func_00372830(int param_1, int param_2)
     return PS2_ADDR(puVar1);
 }
 
-/* 0x00372E60, 0x184 bytes. */
+/* 0x00372E60, 0x188 bytes. */
 void func_00372E60(u32 *param_1, int param_2)
 {
     u8 abStack_40[64];
@@ -4833,7 +4833,7 @@ void func_003A5A80(void)
     func_001056C0((u8 *)PS2_PTR(uVar1), *(u32 *)g_007BAD38);
 }
 
-/* 0x003A8240, 0x15C bytes. */
+/* 0x003A8240, 0x160 bytes. */
 void func_003A8240(int param_1)
 {
     int cVar1;

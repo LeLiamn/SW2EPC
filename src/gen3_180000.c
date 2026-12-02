@@ -578,7 +578,7 @@ void func_00328EC0(int param_1, int param_2)
     }
 }
 
-/* 0x0032FAA0, 0x1DC bytes. */
+/* 0x0032FAA0, 0x1E0 bytes. */
 void func_0032FAA0(void)
 {
     u32 auStack_30[12];
@@ -1049,7 +1049,7 @@ int func_0039BDC0(void)
     return uVar7;
 }
 
-/* 0x003A2D20, 0x1A8 bytes. */
+/* 0x003A2D20, 0x1B0 bytes. */
 void func_003A2D20(void)
 {
     int iVar2;

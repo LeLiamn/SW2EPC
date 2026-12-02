@@ -4065,7 +4065,7 @@ void func_0039D9D0(int param_1, int param_2, int param_3, int param_4, int param
 
 
 
-/* 0x003B69A0, 0x320 bytes. */
+/* 0x003B69A0, 0x324 bytes. */
 
 void func_003B69A0(void)
 
@@ -4751,7 +4751,7 @@ LAB_003d7210:
 
 
 
-/* 0x003EBE60, 0x18C bytes. */
+/* 0x003EBE60, 0x194 bytes. */
 
 void func_003EBE60(void)
 
@@ -4879,7 +4879,7 @@ void func_003EBE60(void)
 
 
 
-/* 0x003ED480, 0x1F0 bytes. */
+/* 0x003ED480, 0x1F4 bytes. */
 
 void func_003ED480(void)
 

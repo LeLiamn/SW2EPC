@@ -229,7 +229,7 @@ LAB_0022a968:
     piVar4[3] = iVar3;
 }
 
-/* 0x002911C0, 0x484 bytes. */
+/* 0x002911C0, 0x488 bytes. */
 void func_002911C0(void)
 {
     int aiStack_30[12];
@@ -376,7 +376,7 @@ void func_003820C0(int param_1, int param_2, int param_3, int param_4, int param
     func_003B5CA0(uVar1, iVar2 + 0xA8, (int)param_3 + 8, 0, 0x80, 1);
 }
 
-/* 0x003853A0, 0x1118 bytes. */
+/* 0x003853A0, 0x1174 bytes. */
 void func_003853A0(void)
 {
     int zb_8[4];

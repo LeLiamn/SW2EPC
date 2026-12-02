@@ -135,7 +135,7 @@ int func_0010C538(void)
     return v;
 }
 
-/* 0x0010C570, 0xA4 bytes. Reads SIF register 0x19 as a size (bits 20+ times 0x800) and a
+/* 0x0010C570, 0xA8 bytes. Reads SIF register 0x19 as a size (bits 20+ times 0x800) and a
  * position (low 20 bits times 16), stores them when the pointers are given and returns the
  * position in percent of the size (0 when the size is 0). Stream buffer fill level? */
 u32 func_0010C570(u32 *size, u32 *pos)
@@ -442,7 +442,7 @@ int func_0010CF58(int a)
     return r;
 }
 
-/* 0x0010CFC8, 0x5C bytes. Takes a library semaphore: mode bit 0 set = wait (returns 0),
+/* 0x0010CFC8, 0x60 bytes. Takes a library semaphore: mode bit 0 set = wait (returns 0),
  * otherwise poll (0 when taken, -1 when busy). -10 before start-up or for a bad semaphore. */
 int func_0010CFC8(int sema, int mode)
 {

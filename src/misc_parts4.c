@@ -47,7 +47,7 @@ static void text_style_size_first(u32 w)
 
 #define END_FLAG_BIG (*(int *)PS2_PTR(0x0045D804))   /* (gp) set when a line 0x22-0x29 is listed */
 
-/* 0x003BB8E0, 0x5C8 bytes. Lists the chronology lines of kind `kind` (lines 0-0x2C of the line
+/* 0x003BB8E0, 0x5D4 bytes. Lists the chronology lines of kind `kind` (lines 0-0x2C of the line
  * table func_00329850, 0x20 bytes each: +0 set, +5 kind), at most 5, in pass order
  * (func_003BAE30) and sorted by func_003BB660; stores the count at state +0x74C and returns it.
  * Mode 2 draws the lines (box, date, text) fading in with the state's timer +0x748; another
@@ -168,7 +168,7 @@ int func_003BB8E0(u8 kind, int mode)
 #define MSG_TEXT(id) ((const u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0043C120 + (id) * 4)))
 #define ROW_LOWER_FLAG (*(int *)PS2_PTR(0x00799A44))   /* set while the lower half of a row is drawn */
 
-/* 0x003D5F60, 0x5A8 bytes. Draws the page window at (x, y); when the state's page +0x9A4 is not
+/* 0x003D5F60, 0x5B0 bytes. Draws the page window at (x, y); when the state's page +0x9A4 is not
  * 3 only the plain window (func_003D4080 with the caller's size). Page 3 draws four two-line rows
  * from the scroll position +0x68 (the cursor +0x64 highlighted), their texts from a pair table
  * picked by kind +0x424 (0x5D/0x54/0x49: 0x41CD40, 0x3E: 0x41CCE0), separators, and a scroll bar

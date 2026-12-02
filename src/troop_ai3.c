@@ -490,7 +490,7 @@ void func_002B18D0(u8 *o)
         func_002B1630(o, l);
 }
 
-/* 0x002B1BB0, 0x140 bytes. A leader turns toward its target; its group follows the angle (and
+/* 0x002B1BB0, 0x144 bytes. A leader turns toward its target; its group follows the angle (and
  * swaps sides when it has to turn far). */
 void func_002B1BB0(u8 *o)
 {

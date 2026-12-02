@@ -426,7 +426,7 @@ int func_00412490();
 
 /* MISSING ['0x5bc050', '0x5bc054', '0x692da0', '0x692da4'] */
 
-/* 0x0024A9B0, 0x23C bytes. */
+/* 0x0024A9B0, 0x244 bytes. */
 void func_0024A9B0(void)
 {
     int iVar2;

@@ -69,7 +69,7 @@ static u64 digit_uv1(int d)
            | (u64)(long long)(((d / 5) * 0x30 + 0x30) * 0x10 | 8) << 16;
 }
 
-/* 0x00266370, 0x198C bytes. Updates the KO counter of player `p` in the frame's packet: the
+/* 0x00266370, 0x1994 bytes. Updates the KO counter of player `p` in the frame's packet: the
  * header sprite (popping in at phase 0, pulsing at phase 4), then each digit of the shown count
  * (phase 0 zoom in, phase 2 grow and fade, phase 3 shrink, otherwise a digit that rolls to the
  * next value). When the timer runs out the phase moves on and the shown count steps 100, 10 or 1
@@ -342,7 +342,7 @@ void func_0027A080(float radius, u8 *pos, int kind, int value)
     src[9] = (u32)value;
 }
 
-/* 0x0027B350, 0x2B4 bytes. Picks a target for soldier `s` among the 118 officer records from a
+/* 0x0027B350, 0x2B8 bytes. Picks a target for soldier `s` among the 118 officer records from a
  * random start (0x6A3A30 + (k + 4) * 0xC0): active (+0xB8 bit 0, not bit 1), another side (unit
  * +0x79) and not down (unit +0x84 bit 1), within `dist2` (squared, x/z plane) of the command
  * position `cmd` (+0x14 -> +0x40), not blocked (0x190610) and fewer than 4 field cells away by

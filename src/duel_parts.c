@@ -394,7 +394,7 @@ int func_00259740(u8 *o)
 
 /* ---- flashing markers (0x0025B880) ---- */
 
-/* 0x0025B880, 0x5F8 bytes. Places the four markers of set `slot` around (x, y) in the sprite
+/* 0x0025B880, 0x5FC bytes. Places the four markers of set `slot` around (x, y) in the sprite
  * packet `pkt` (0xA0 bytes per marker): each marker's frame corners (+0x80 / +0x90), its centre
  * kept at 0x0076F380 / 0x0076F360; a marker turned on this frame (state byte +0x14 of the set at
  * 0x00732570, 1 slow or 2 fast) gets its icon (texture 0x3EE3+) and a grey level that pulses with
@@ -489,7 +489,7 @@ static void list_alpha(u64 value, int layer)
     func_00105230(p, layer);
 }
 
-/* 0x00298A00, 0x1188 bytes. Draws a list window at (x, y): its frame (with a scroll bar when
+/* 0x00298A00, 0x118C bytes. Draws a list window at (x, y): its frame (with a scroll bar when
  * `count` officers do not fit in the `shown` rows), the title of list kind `kind`, then one row
  * per shown officer of `list` (32-bit officer addresses; the window starts at `top - cursor`,
  * row `cursor` highlighted): row frame, a status icon, the officer's name. With `marker`, the

@@ -115,7 +115,7 @@ int WakeupThread(int thread);
 
 int func_00115C80(int poll);
 
-/* 0x001158A0, 0xF0 bytes. A disc path for libcdvd: "\\PATH;1", upper case, '/' as '\\', the
+/* 0x001158A0, 0xF4 bytes. A disc path for libcdvd: "\\PATH;1", upper case, '/' as '\\', the
  * leading "./" and '/' left out. */
 void func_001158A0(char *out, const char *path)
 {
@@ -414,7 +414,7 @@ int func_00116200(void)
     return 1;
 }
 
-/* 0x00116300, 0x214 bytes. The reader thread: sleeps until a list comes, reads it request by
+/* 0x00116300, 0x220 bytes. The reader thread: sleeps until a list comes, reads it request by
  * request (files found by their path once each), then resumes the music and signals the end. */
 void func_00116300(void *arg)
 {

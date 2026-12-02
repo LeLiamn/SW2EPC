@@ -1088,7 +1088,7 @@ int func_00129218(int s, u8 *buf, int len)
     return func_00128210(-6, p);
 }
 
-/* 0x00129250, 0x2C bytes. sceDeci2ExReqSend(s, dest) (call -7). */
+/* 0x00129250, 0x30 bytes. sceDeci2ExReqSend(s, dest) (call -7). */
 int func_00129250(int s, int dest)
 {
     u32 p[2];
@@ -1163,7 +1163,7 @@ void func_00129360(TtyQueue *q)
     }
 }
 
-/* 0x001293A0, 0x190 bytes. DECI2 event handler of the TTY socket: READ / READDONE (1, 2) receive
+/* 0x001293A0, 0x194 bytes. DECI2 event handler of the TTY socket: READ / READDONE (1, 2) receive
  * the packet (param = bytes waiting; 0 = packet complete, its text from offset 12 goes to the
  * input queue), WRITE (3) sends the next part of the output packet, WRITEDONE (4) ends the
  * write. */
@@ -1404,7 +1404,7 @@ int func_00129960(u64 bits)
     return (int)m;
 }
 
-/* 0x001299F0, 0x1D4 bytes. Prints a double for %e / %f the short way: sign, then the value scaled
+/* 0x001299F0, 0x1D8 bytes. Prints a double for %e / %f the short way: sign, then the value scaled
  * into [0.1, 1) as "0.<6 digits>" and the decimal exponent as "e+N" / "e-N". Returns the count
  * of characters output. */
 int func_001299F0(PutFn put, void *arg, int *remain, double d)
@@ -1463,7 +1463,7 @@ int func_001299F0(PutFn put, void *arg, int *remain, double d)
     (((flags) & PF_LONG) ? VA_SLOT(ap, s64) : \
      ((flags) & PF_SHORT) ? (s64)(short)VA_SLOT(ap, int) : (s64)VA_SLOT(ap, int))
 
-/* 0x00129BC8, 0x60C bytes. The libkernl printf engine: formats `fmt` through put(arg, &max, c)
+/* 0x00129BC8, 0xD14 bytes. The libkernl printf engine: formats `fmt` through put(arg, &max, c)
  * (flags - + 0 space #, width, .precision or .*, h / l sizes, conversions d i u o x X p c s e f;
  * %e and %f both go through func_001299F0). Ends with put(arg, &max, 0). Returns the sum of the
  * put results (the "(null)" text of a null %s and the final 0 are not counted). */

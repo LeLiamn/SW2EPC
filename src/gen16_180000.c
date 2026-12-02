@@ -178,7 +178,7 @@ void func_002445A0(u8 *param_1, u8 *param_2)
     }
 }
 
-/* 0x002A5130, 0x3B4 bytes. */
+/* 0x002A5130, 0x3BC bytes. */
 void func_002A5130(void)
 {
     int iVar1;

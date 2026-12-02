@@ -156,7 +156,7 @@ static int near_area(void)
     return func_002BBF60(a, b);
 }
 
-/* 0x002C1EF0, 0x180 bytes. Kind step (table 0x0043FE40 +0x18) of action `a` (+0 object, +4 time,
+/* 0x002C1EF0, 0x188 bytes. Kind step (table 0x0043FE40 +0x18) of action `a` (+0 object, +4 time,
  * +0xA random byte): each time an interval (from +8 to +0xC by the random byte / 255) passes and
  * the area is near, launches with chance +4 from the object (func_002C1CC0) or else into the area
  * (func_002C1DC0), then picks a new random byte. Returns 0 when the object has flag 8 at +0x69. */
@@ -658,7 +658,7 @@ void func_002CDB70(float t, int x, int y, int size, int layer, int col)
     func_002C4F40((float)(u32)size, buf, x, y, layer, 0, col);
 }
 
-/* 0x002CEF60, 0x400 bytes. A 4 x 10 grid of items (columns 0x78 apart, rows 0x14) for `who`
+/* 0x002CEF60, 0x404 bytes. A 4 x 10 grid of items (columns 0x78 apart, rows 0x14) for `who`
  * (item counts from func_002F47A0, or func_0036DBA0 when `alt`, or the bytes of `list` (PS2
  * address, low 7 bits) when given): the frame (func_002C7310), three headers (0x412710: x, y, id),
  * four labels (ids 0x13-0x16 at 0x4126F0 offsets), then each cell (func_002D3490 with the count,

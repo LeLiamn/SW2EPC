@@ -7518,6 +7518,28 @@ float func_002DF090(float);
 int func_002DF100(unsigned char *);
 #endif
 
+#ifndef SW2E_FILE_OBJ_CLASS_SLOTS_C
+unsigned int func_00246B70(unsigned char *, int);
+void func_00246BB0(unsigned char *);
+int func_00246BE0(float, unsigned char *);
+unsigned int func_00246C20(unsigned char *, int);
+void func_00246C40(unsigned char *);
+int func_002BEBC0(unsigned char *);
+void func_002DBCC0(unsigned char *);
+int func_002DC600(float, unsigned char *);
+void func_002DCE00(unsigned char *);
+void func_002DD8B0(unsigned char *);
+void func_002DE5B0(unsigned char *);
+unsigned int func_002DE980(unsigned char *, int);
+void func_002DE9D0(unsigned char *);
+unsigned int func_002DED50(unsigned char *, int);
+void func_002DED70(unsigned char *);
+void func_002DF220(unsigned char *);
+void func_002DF750(unsigned char *);
+int func_00341F90(unsigned char **);
+int func_0034AF30(unsigned char *, int, int);
+#endif
+
 #ifndef SW2E_FILE_OBJ_EFFECTS_C
 unsigned int *func_002AE090(unsigned int *);
 unsigned int *func_002AE150(unsigned int *);

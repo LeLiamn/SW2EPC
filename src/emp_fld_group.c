@@ -164,7 +164,7 @@ void func_003388F0(u8 **g)
         func_00338410(k)[7] = a + 1;
 }
 
-/* 0x00338960, 8 bytes, matching. */
+/* 0x00338960, 0x8 bytes, matching. */
 int func_00338960(void)
 {
     return 0x3C;
@@ -333,7 +333,7 @@ static short clamp0(int v, int m)
     return t < 1 ? 0 : t;
 }
 
-/* 0x00339020, 0x37C bytes. Gives the officers' groups their formation slots (10 slots, shared
+/* 0x00339020, 0x384 bytes. Gives the officers' groups their formation slots (10 slots, shared
  * by both sides: the second side takes the first side's slot of the same kind, else a free one,
  * else one of its own). */
 void func_00339020(void)
@@ -441,7 +441,7 @@ void func_00339470(void)
         func_003393B0();
 }
 
-/* 0x003394D0, 0x280 bytes. Resets the 16 group records (then the default one and the slots). */
+/* 0x003394D0, 0x284 bytes. Resets the 16 group records (then the default one and the slots). */
 void func_003394D0(void)
 {
     u32 k, j;
@@ -510,7 +510,7 @@ void func_00339760(void)
     }
 }
 
-/* 0x00339910, 8 bytes, matching. */
+/* 0x00339910, 0x8 bytes, matching. */
 void func_00339910(void)
 {
 }
@@ -663,7 +663,7 @@ void func_00339FC0(u8 **g)
     func_00338500(g, -d);
 }
 
-/* 0x0033A2B0, 0x3AC bytes. Tactics 4-6 heal group `g`'s 13 units a little now and then (their
+/* 0x0033A2B0, 0x3B0 bytes. Tactics 4-6 heal group `g`'s 13 units a little now and then (their
  * troops' soldiers for officer units). */
 void func_0033A2B0(u8 **g)
 {
@@ -709,7 +709,7 @@ void func_0033A2B0(u8 **g)
     }
 }
 
-/* 0x0033A660, 8 bytes, matching. */
+/* 0x0033A660, 0x8 bytes, matching. */
 void func_0033A660(u8 **g)
 {
 }
@@ -2023,7 +2023,7 @@ int func_0033E400(u8 **g, int a, int b)
     return 1;
 }
 
-/* 0x0033E460, 8 bytes, matching. */
+/* 0x0033E460, 0x8 bytes, matching. */
 int func_0033E460(void)
 {
     return 0x32;
@@ -2186,7 +2186,7 @@ void func_0033EDC0(u8 **g)
         func_0034A020(LEADER(g), val[func_0033ED10(best)]);
 }
 
-/* 0x0033EF10, 8 bytes, matching. The officer groups by index: groups 0-15. */
+/* 0x0033EF10, 0x8 bytes, matching. The officer groups by index: groups 0-15. */
 u32 func_0033EF10(u32 k)
 {
     return k;
@@ -2448,7 +2448,7 @@ u8 **func_0033F860(u32 side, u32 alive, int plain)
     return r;
 }
 
-/* 0x0033F9D0, 8 bytes, matching. */
+/* 0x0033F9D0, 0x8 bytes, matching. */
 int func_0033F9D0(u8 **g)
 {
     return g != 0;
@@ -2772,7 +2772,7 @@ int func_00340860(u8 **g)
     return first_choice(g, g_0045D038);
 }
 
-/* 0x003408F0, 8 bytes, matching. */
+/* 0x003408F0, 0x8 bytes, matching. */
 int func_003408F0(void)
 {
     return 0;
@@ -2841,7 +2841,7 @@ int func_00340BF0(u8 **g)
     return first_choice(g, g_0045D040);
 }
 
-/* 0x00340C80, 8 bytes, matching. */
+/* 0x00340C80, 0x8 bytes, matching. */
 int func_00340C80(void)
 {
     return 0;
@@ -4591,7 +4591,7 @@ void func_003475C0(u8 **g)
     func_003460B0(g);
 }
 
-/* 0x00347620, 8 bytes, matching. */
+/* 0x00347620, 0x8 bytes, matching. */
 void func_00347620(u8 **g)
 {
 }
@@ -5058,7 +5058,7 @@ void func_0033DAB0(u8 **g)
     *(u32 *)(l + 0x84) &= 0xFFFEFFFF;
 }
 
-/* 0x00345D60, 0x1E4 bytes. Second order 5 (move): units without a target (or one out of the
+/* 0x00345D60, 0x1E8 bytes. Second order 5 (move): units without a target (or one out of the
  * 0x170-0x183 records) take one of up to 10 enemy records at random. */
 void func_00345D60(u8 **g)
 {

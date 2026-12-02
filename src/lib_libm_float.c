@@ -106,7 +106,7 @@ typedef union {
 #define TWO8    256.0f
 #define TWON8   0.00390625f
 
-/* 0x00135520, 0x1C0 bytes. __ieee754_fmodf(x, y): x - n*y with the sign of x, by integer long
+/* 0x00135520, 0x1D0 bytes. __ieee754_fmodf(x, y): x - n*y with the sign of x, by integer long
    division of the mantissas; y with a zero exponent gives (x*y)/(x*y). */
 float func_00135520(float x, float y)
 {
@@ -177,7 +177,7 @@ float func_00135520(float x, float y)
     return fw_set(hx | sx);
 }
 
-/* 0x001356F0, 0x3A0 bytes. __ieee754_rem_pio2f(x, y): reduces x to y[0] + y[1] in [-pi/4, pi/4]
+/* 0x001356F0, 0x3B0 bytes. __ieee754_rem_pio2f(x, y): reduces x to y[0] + y[1] in [-pi/4, pi/4]
    and returns the quadrant count n; huge arguments go through __kernel_rem_pio2f. */
 int func_001356F0(float x, float *y)
 {
@@ -306,7 +306,7 @@ float func_00135AA0(float x, float y)
     return a - (hz - (z * r - x * y));
 }
 
-/* 0x00135BF0, 0x844 bytes. __kernel_rem_pio2f(x, y, e0, nx, prec, ipio2): Payne-Hanek reduction
+/* 0x00135BF0, 0x864 bytes. __kernel_rem_pio2f(x, y, e0, nx, prec, ipio2): Payne-Hanek reduction
    of a huge argument given as nx 8-bit pieces x[] scaled by 2^e0; writes the remainder in y[]
    (1, 2 or 3 floats by prec) and returns the quadrant (n & 7). */
 int func_00135BF0(float *x, float *y, int e0, int nx, int prec, const int *ipio2)
@@ -530,7 +530,7 @@ float func_00136458(float x, float y, int iy)
     return x - ((z * (0.5f * y - v * r) - y) - v * -0.166666657f);
 }
 
-/* 0x00136560, 0x27C bytes. __kernel_tanf(x, y, iy): tan(x + y) on [-pi/4, pi/4] (iy = 1) or
+/* 0x00136560, 0x284 bytes. __kernel_tanf(x, y, iy): tan(x + y) on [-pi/4, pi/4] (iy = 1) or
    -1/tan(x + y) (iy = -1). */
 float func_00136560(float x, float y, int iy)
 {
@@ -595,7 +595,7 @@ double func_001367E8(double x)
     return u.d;
 }
 
-/* 0x00136820, 0x280 bytes. atanf(x): arctangent by range reduction to one of five intervals
+/* 0x00136820, 0x28C bytes. atanf(x): arctangent by range reduction to one of five intervals
    (atanhi/atanlo offsets) and a degree-11 polynomial. */
 float func_00136820(float x)
 {
@@ -718,7 +718,7 @@ float func_00136BB0(float x)
     return x;
 }
 
-/* 0x00136C88, 0xDC bytes. sinf(x): small arguments go straight to the kernel, others are reduced
+/* 0x00136C88, 0xE8 bytes. sinf(x): small arguments go straight to the kernel, others are reduced
    by __ieee754_rem_pio2f and dispatched on the quadrant. */
 float func_00136C88(float x)
 {

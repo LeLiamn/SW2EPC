@@ -1305,7 +1305,7 @@ void func_00253300(u32 kind, u8 *a)
     }
 }
 
-/* 0x00253480, 0x1F8 bytes. Steps every actor's statuses (waiting ones end when not kept, start
+/* 0x00253480, 0x204 bytes. Steps every actor's statuses (waiting ones end when not kept, start
  * when their actor shows). */
 void func_00253480(void)
 {
@@ -1413,7 +1413,7 @@ void func_00253800(u8 *a)
     }
 }
 
-/* 0x002538C0, 0x118 bytes. Fades actor `k`'s gauge statuses to `v` / 128. */
+/* 0x002538C0, 0x128 bytes. Fades actor `k`'s gauge statuses to `v` / 128. */
 void func_002538C0(u32 k, u8 v)
 {
     u32 *st = g_00755DC0[k & 0xFF][0], j;

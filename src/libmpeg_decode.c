@@ -350,7 +350,7 @@ void func_0013AFE0(u8 *sys)
     func_0013B618(sys);
 }
 
-/* 0x0013B080, 0x140 bytes. picture_header(): temporal reference, coding type, MPEG-1 motion
+/* 0x0013B080, 0x144 bytes. picture_header(): temporal reference, coding type, MPEG-1 motion
  * codes, extra information bytes, extensions; then the absolute temporal reference (GOP base +
  * reference, +1024 when it wrapped) and the highest one seen. */
 void func_0013B080(u8 *sys)
@@ -493,7 +493,7 @@ void func_0013B608(u8 *sys)
     func_001412B0(sys, "_pictureTemporalScalableExtension is not supported");
 }
 
-/* 0x0013B618, 0x1C4 bytes. extension_and_user_data(): from the next start code, runs every
+/* 0x0013B618, 0x1CC bytes. extension_and_user_data(): from the next start code, runs every
  * extension (0x1B5, handler by its 4-bit id, ids above 10 as 0) and skips user data (0x1B2). */
 void func_0013B618(u8 *sys)
 {
@@ -550,7 +550,7 @@ void func_0013B820(u8 *sys, int n)
     func_00139620(sys, n);
 }
 
-/* 0x0013B828, 0x150 bytes. Reads headers up to the next picture: sequence headers and GOP
+/* 0x0013B828, 0x154 bytes. Reads headers up to the next picture: sequence headers and GOP
  * headers are parsed on the way; for a picture header asks the time stamp callback for its
  * PTS / DTS and returns the picture coding type. 0 at the sequence end code, -1 when aborted. */
 int func_0013B828(u8 *sys)
@@ -834,7 +834,7 @@ void func_0013C000(u8 *sys)
     func_00127670(0, 0);
 }
 
-/* 0x0013C0C8, 0x12C bytes (case bodies up to 0x0013C238). sceMpegGetPicture core: decodes
+/* 0x0013C0C8, 0x1B4 bytes (case bodies up to 0x0013C238). sceMpegGetPicture core: decodes
  * pictures (as the decode modes allow) until one is output; at the sequence end flushes the
  * last picture and marks the end. 1 = a picture (or the end), -1 = error or aborted. */
 int func_0013C0C8(SceMpeg *mp)

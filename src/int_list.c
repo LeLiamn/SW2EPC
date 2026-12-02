@@ -90,7 +90,7 @@ int func_00365030(IntList *l, int k)
     return SW2E_PGET(int *, l->data)[k];
 }
 
-/* 0x00365050, 8 bytes, matching. */
+/* 0x00365050, 0x8 bytes, matching. */
 int func_00365050(IntList *l)
 {
     return l->count;

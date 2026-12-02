@@ -42,7 +42,7 @@ u32 func_003C0060(void)
     return g_007BEAD4;
 }
 
-/* 0x003C0070, 8 bytes, matching. */
+/* 0x003C0070, 0x8 bytes, matching. */
 int *func_003C0070(void)
 {
     return g_0045D818;
@@ -225,7 +225,7 @@ int func_003C0610(void)
     return r;
 }
 
-/* 0x003C0720, 8 bytes, matching. */
+/* 0x003C0720, 0x8 bytes, matching. */
 int func_003C0720(void)
 {
     return g_0045D820;
@@ -667,7 +667,7 @@ int func_003C2090(int f, int b)
     return 0;
 }
 
-/* 0x003C2180, 0x190 bytes. How many regions the player's force may attack. */
+/* 0x003C2180, 0x194 bytes. How many regions the player's force may attack. */
 int func_003C2180(void)
 {
     int n = func_0030AB90(), f = func_00327D50(), own = func_002FB3B0(f), t[28], c = 0, k, j;
@@ -1155,7 +1155,7 @@ int func_003C3A20(void)
     return regions_event(0x16, 0x14);
 }
 
-/* 0x003C3AC0, 0x500 bytes. Event 0x17 (once, none of the four story slots taken by 0x0032EB40):
+/* 0x003C3AC0, 0x53C bytes. Event 0x17 (once, none of the four story slots taken by 0x0032EB40):
  * the four best officers of the player's lands (0x0032EB40), going by value 0x002F34E0 (above
  * 0x57E3; on a tie, officers 0x1C-0x18F give way to others), among those over 0x14 by 0x002F33F0,
  * above 4 by 0x002F42F0, in state 2 (0x002F3DC0) and kind 4 (0x00327B10), not the player himself.

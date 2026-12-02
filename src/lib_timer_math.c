@@ -910,7 +910,7 @@ static u64 scalbn_bits(u64 x, int n)
     return v.u;
 }
 
-/* 0x001340D0, 0xF10 bytes. __ieee754_pow (fdlibm): x ** y on soft-float doubles. Special cases
+/* 0x001340D0, 0xF4C bytes. __ieee754_pow (fdlibm): x ** y on soft-float doubles. Special cases
  * first (y = 0, NaNs, y = +-inf, +-1, 2, 0.5, x = 0 / inf / 1, x < 0 with non-integer y), then
  * log2(x) in two parts, times y, and 2 ** result with over/underflow checks. As in this fdlibm
  * build, the |y| > 2^31 path uses x - 1 (not |x| - 1). */
@@ -1306,7 +1306,7 @@ static u32 bits_of_float(float f)
 #define F_PI_O_2 0x3FC90FDA     /* pi / 2 (and pi/2 + tiny, pi/2 + 0.5 * pi_lo, folded) */
 #define F_PI_LO 0x34222168      /* 1.5099578832e-07 */
 
-/* 0x00135340, 0x1D4 bytes. __ieee754_atan2f (newlib, built without inf / NaN handling: exponent
+/* 0x00135340, 0x1E0 bytes. __ieee754_atan2f (newlib, built without inf / NaN handling: exponent
  * 0 counts as zero, there is no NaN or infinity case): the angle of (x, y) in -pi..pi. */
 float func_00135340(float y, float x)
 {

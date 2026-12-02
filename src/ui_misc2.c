@@ -161,7 +161,7 @@ u8 *func_002C4BB0(u8 *p)
     return p + 0x1108;
 }
 
-/* 0x002C4BF0, 8 bytes, matching. */
+/* 0x002C4BF0, 0x8 bytes, matching. */
 void func_002C4BF0(void)
 {
 }

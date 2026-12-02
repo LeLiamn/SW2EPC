@@ -2272,7 +2272,7 @@ void func_002CF370(int param_1, u8 *param_2, int param_3, int param_4, int param
 
 
 
-/* 0x0038DC80, 0x1CC bytes. */
+/* 0x0038DC80, 0x1D4 bytes. */
 
 unsigned int func_0038DC80(int param_1)
 

@@ -310,7 +310,7 @@ void func_00104860(u8 *packet)
     func_00105390(packet + 0x60);
 }
 
-/* 0x00104910, 0x148 bytes. Fills an upload packet with a TIM2 picture's pixels, to buffer
+/* 0x00104910, 0x14C bytes. Fills an upload packet with a TIM2 picture's pixels, to buffer
  * `dbp` of width `width` at (`x`, `y`). Its TEX0 value. */
 u64 func_00104910(u8 *packet, u8 *picture, int dbp, int width, int x, int y)
 {
@@ -753,7 +753,7 @@ static inline void layers_reset(void)
     LAYERS[i].next = 0;
 }
 
-/* 0x00105F90, 0x224 bytes. The end of the frame: the header, then a DMA tag per queued node
+/* 0x00105F90, 0x228 bytes. The end of the frame: the header, then a DMA tag per queued node
  * (sentinels skipped), the tail, and the chain started again. */
 void func_00105F90(void)
 {

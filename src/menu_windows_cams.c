@@ -243,7 +243,7 @@ void func_0029C930(u8 *p)
                   p[0x3A], p[0x39], p[0x3B], 0x80);
 }
 
-/* 0x0029D430, 0x78 bytes. The five setting slots of state `st` (slot k shows value
+/* 0x0029D430, 0x7C bytes. The five setting slots of state `st` (slot k shows value
  * st[0xD + st[3 + k]], or 10 when st[3 + k] is 9 or more) drawn by func_0029AE90 with cursor
  * st[1]. */
 void func_0029D430(int x, int y, int z, int w, u8 *st, int active)
@@ -458,7 +458,7 @@ void func_0029E3C0(u8 *cam, u8 kind)
     }
 }
 
-/* 0x0029EC70, 0x178 bytes. Per step `dt` of replay camera `cam`: when one of its weapon kind's
+/* 0x0029EC70, 0x17C bytes. Per step `dt` of replay camera `cam`: when one of its weapon kind's
  * view frames falls in [time +0x30, time + dt), the camera's place follows the unit again
  * (+0x94 the ground under +0x90, +0xA0 the unit's rotation), turned half a turn when the unit's
  * action (+0x210) has flag 0x4000 and its second action (+0x214) has not. */
@@ -578,7 +578,7 @@ void func_0029EE20(u8 *cam, u8 *a, u8 *b)
     }
 }
 
-/* 0x002A5D70, 0x15C bytes. Gives map sound point `e` 3D sound channel `idx` (0x8F-0xF2): the
+/* 0x002A5D70, 0x160 bytes. Gives map sound point `e` 3D sound channel `idx` (0x8F-0xF2): the
  * channel record (0x007732B0 + idx * 0x70) +0x190 the point, +0x194 cleared, and its distance
  * curve by sound kind `v` (0x600-0x606: 600-4000 / 7500; 0x403: 300-23000 / 25000, a = 1;
  * others 600-3000 / 5000), level 0.5. */

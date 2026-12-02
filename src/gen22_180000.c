@@ -2198,7 +2198,7 @@ void func_00262AD0(void)
   return;
 }
 
-/* 0x00263BD0, 0x5D0 bytes. */
+/* 0x00263BD0, 0x5D8 bytes. */
 void func_00263BD0(int param_1, int param_2)
 {
     int iStack_20;
@@ -2340,7 +2340,7 @@ void func_00263BD0(int param_1, int param_2)
   return;
 }
 
-/* 0x00270C90, 0x554 bytes. */
+/* 0x00270C90, 0x558 bytes. */
 void func_00270C90(int param_1, int param_2)
 {
     int bVar1;
@@ -3054,7 +3054,7 @@ void func_003298B0(void)
 
 /* MISSING ['0x45d730'] */
 
-/* 0x00343670, 0x29C bytes. */
+/* 0x00343670, 0x2A0 bytes. */
 int func_00343670(u8 **g)
 {
     int param_1 = PS2_ADDR(g);   /* called through the stance table with the group (as its siblings) */

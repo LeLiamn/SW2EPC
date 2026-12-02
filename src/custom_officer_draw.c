@@ -134,7 +134,7 @@ void func_003D4C70(int x, int y, int alpha)
     func_003D3B50(x + 0xA4, y + 4, 1, 0x40, 0x40, s[0x432]);
 }
 
-/* 0x003D58F0, 0x1C8 bytes. Draws the ten slot buttons of the list page. */
+/* 0x003D58F0, 0x1CC bytes. Draws the ten slot buttons of the list page. */
 void func_003D58F0(void)
 {
     u8 *s = func_003766C0();
@@ -155,7 +155,7 @@ void func_003D58F0(void)
         func_001A3460(0x58, 0x48, 0, 0x10, 0xF0, al, 0xD, 10, *(int *)(s + 0x34), 1);
 }
 
-/* 0x003D5AC0, 0x194 bytes. Draws the ten colour buttons, the chosen one framed. */
+/* 0x003D5AC0, 0x198 bytes. Draws the ten colour buttons, the chosen one framed. */
 void func_003D5AC0(int x, int y, int alpha)
 {
     u8 *s = func_003766C0();
@@ -314,7 +314,7 @@ void func_003D67F0(void)
         func_001A3460(0x70, 0x48, 0, 0x10, 0xF0, al, n, 10, *(int *)(s + 0x60), 1);
 }
 
-/* 0x003D6BA0, 0x128 bytes. A page of seven buttons. */
+/* 0x003D6BA0, 0x12C bytes. A page of seven buttons. */
 void func_003D6BA0(void)
 {
     u8 *s = func_003766C0();
@@ -332,7 +332,7 @@ void func_003D6BA0(void)
     }
 }
 
-/* 0x003D6CD0, 0x128 bytes. A page of four buttons. */
+/* 0x003D6CD0, 0x12C bytes. A page of four buttons. */
 void func_003D6CD0(void)
 {
     u8 *s = func_003766C0();
@@ -404,7 +404,7 @@ void func_003D7400(void)
     }
 }
 
-/* 0x003D7670, 0x228 bytes. The main menu page: ten entries (some greyed) and the end button. */
+/* 0x003D7670, 0x23C bytes. The main menu page: ten entries (some greyed) and the end button. */
 void func_003D7670(void)
 {
     u8 *s = func_003766C0();

@@ -57,7 +57,7 @@ static u64 dial_pos(int k)
     return (u64)(u32)z << 32 | (u32)x | (u64)(long long)y << 16;
 }
 
-/* 0x0025EE30, 0x1140 bytes. Updates the panel packets `b` of the officer record `o` (1-player
+/* 0x0025EE30, 0x1148 bytes. Updates the panel packets `b` of the officer record `o` (1-player
  * HUD): mount life bar (from the record at o+0xC), musou gauge blocks, musou bar, life bar with its
  * colour (red under 1/4, yellow under 1/2), the experience dial (filled by experience / the
  * experience needed for the next level), the flashing frame and the musou stock icons. */

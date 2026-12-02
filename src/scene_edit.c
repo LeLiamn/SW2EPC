@@ -573,7 +573,7 @@ void func_003772D0(u8 value) { func_00376820()[0x2E] = value; }             /* 0
 void func_003772F0(u8 value) { func_00376820()[0x2F] = value; }             /* 0x003772F0, 0x20 bytes. */
 void func_00377310(u8 value) { func_00376820()[0x30] = value; }             /* 0x00377310, 0x20 bytes. */
 
-/* 0x00377330, 0x30 bytes. The editor's models: bodies 0x1C-0x21, 0x33-0x38, 0x30. */
+/* 0x00377330, 0x44 bytes. The editor's models: bodies 0x1C-0x21, 0x33-0x38, 0x30. */
 int func_00377330(int i)
 {
     switch (i) {
@@ -1986,7 +1986,7 @@ int func_0037B280(void)
     return 1;
 }
 
-/* 0x0037BB60, 0x104 bytes. Loads the models and motions of the editor. */
+/* 0x0037BB60, 0x110 bytes. Loads the models and motions of the editor. */
 void func_0037BB60(void)
 {
     int i;
@@ -2423,7 +2423,7 @@ void func_0037CCA0(void)
     }
 }
 
-/* 0x0037CF40, 0x10C bytes. Frees the editor's models and motions. */
+/* 0x0037CF40, 0x114 bytes. Frees the editor's models and motions. */
 void func_0037CF40(void)
 {
     int i;

@@ -654,7 +654,7 @@ void func_00320B50(void)
     }
 }
 
-/* 0x003215F0, 0x1D0 bytes. */
+/* 0x003215F0, 0x1D4 bytes. */
 int func_003215F0(void)
 {
     int iVar3;
@@ -745,7 +745,7 @@ void func_00321A20(int param_1, int param_2, int param_3)
     }
 }
 
-/* 0x003228F0, 0x200 bytes. */
+/* 0x003228F0, 0x208 bytes. */
 void func_003228F0(int param_1, int param_2, int param_3, int param_4, int param_5, u32 *param_6)
 {
     int iVar10;
@@ -1835,7 +1835,7 @@ void func_00371520(void)
     func_003712C0(uVar1, 0x15B, 0xFF, 0x32);
 }
 
-/* 0x00371F00, 0x2F8 bytes. */
+/* 0x00371F00, 0x2FC bytes. */
 int func_00371F00(void)
 {
     int iVar1;

@@ -175,7 +175,7 @@ void func_003E0730(void)
     }
 }
 
-/* 0x003E0910, 0x134 bytes. The two choice buttons and the description box. */
+/* 0x003E0910, 0x138 bytes. The two choice buttons and the description box. */
 void func_003E0910(void)
 {
     u8 *p = func_0021A630();
@@ -197,7 +197,7 @@ void func_003E0910(void)
     func_002CFF20(*(int *)(p + 0x28), *(int *)(p + 0x2C), 0x114, 0x4E, 0xDC, 0xD6, 0, s, 0, 0);
 }
 
-/* 0x003E0AE0, 0x1A4 bytes. Lists the forces the force has relations with and marks the map. */
+/* 0x003E0AE0, 0x1A8 bytes. Lists the forces the force has relations with and marks the map. */
 void func_003E0AE0(void)
 {
     int k, n = 0, prov;

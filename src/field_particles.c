@@ -118,7 +118,7 @@ u8 *func_001D7740(int v)
     return g_00730540[v];
 }
 
-/* 0x002E8980, 0x53C bytes. Moves each view's particles by step `k`: they fall along their
+/* 0x002E8980, 0x544 bytes. Moves each view's particles by step `k`: they fall along their
  * direction around a point 1000 ahead of the eye (kept within 500 of it along x and z), restart
  * at the ground when 1000 below their start, and fade in with age (16 frames), out near the end
  * of their fall (50) and with the view's fade (120 frames in or out by 0x00190610's area flag 0x100
@@ -235,13 +235,13 @@ extern u32 g_0073E030[2][11], g_0073E090[2][5];
 extern u32 g_0073DFA0[10], g_0073DFD0[10];
 extern u8 g_00574DE0[][0x630];           /* the players' battle units */
 
-/* 0x002E6A50, 8 bytes, matching. */
+/* 0x002E6A50, 0x8 bytes, matching. */
 int func_002E6A50(void)
 {
     return g_0045CFBC;
 }
 
-/* 0x002E6A60, 8 bytes, matching. */
+/* 0x002E6A60, 0x8 bytes, matching. */
 void func_002E6A60(int v)
 {
     g_0045CFBC = v;
@@ -761,7 +761,7 @@ void func_00247AF0(void)
     func_00245520((int *)PS2_PTR(0x0074F700));
 }
 
-/* 0x00247250, 0x1A4 bytes. Steps the battle objects (both lists, by the scratchpad frame step),
+/* 0x00247250, 0x1B4 bytes. Steps the battle objects (both lists, by the scratchpad frame step),
  * then ages the slots. */
 void func_00247250(void)
 {
