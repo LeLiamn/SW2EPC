@@ -3,14 +3,14 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2940856
+    "non_matching": 2946680
   },
   "data": {
     "total": 2155890688,
     "done": 2155890688
   },
   "functions": {
-    "total": 11215,
+    "total": 11220,
     "matching": 2891
   },
   "layout": "treemap",
@@ -550,14 +550,14 @@
         },
         {
           "name": "BgManager.c",
-          "description": "Estimated range 0x3F6A18-0x4050A8; 178 function(s) decompiled",
+          "description": "Estimated range 0x3F6A18-0x4050A8; 183 function(s) decompiled",
           "code": {
             "total": 59024,
             "matching": 3024,
-            "non_matching": 50016
+            "non_matching": 55840
           },
           "decompiled_functions": {
-            "count": 178,
+            "count": 183,
             "matching": 35
           }
         },
