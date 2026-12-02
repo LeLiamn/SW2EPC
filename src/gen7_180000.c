@@ -39,7 +39,6 @@ extern int g_0045D810;   /* (small data) */
 extern u32 g_7000015C;   /* (scratchpad) */
 
 int func_001204B0();
-int func_00381CA0();
 
 /* 0x002D32B0, 0x1DC bytes. */
 void func_002D32B0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6)

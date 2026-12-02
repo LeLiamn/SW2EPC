@@ -969,7 +969,6 @@ void func_0029DF20(float angle, float m[4][4], float *axis);
 
 
 
-int func_002F0490();
 
 int func_00441F00();
 
@@ -1241,11 +1240,8 @@ void func_002705B0(int param_1);
 int func_002EC150(void);
 
 
-void func_002EFC80(u8 *param_1);
 
-void func_002F00F0(int param_1, int param_2);
 
-void func_002F04D0(u8 *param_1);
 
 
 

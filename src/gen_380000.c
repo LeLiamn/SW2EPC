@@ -23,7 +23,6 @@ typedef unsigned long long u64;
 #endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_0039AD50();
 #ifndef SW2E_PC
 int func_00389B40();
 #endif
@@ -98,7 +97,6 @@ int func_0011EB80();
 int func_001204B0();
 int func_00120928();
 int func_002F7D90();
-int func_0039EFB0();
 
 /* 0x003821E0, 0x12C bytes. */
 void func_003821E0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6)
@@ -1975,7 +1973,7 @@ int func_0039AFA0(void)
                 func_00397F40();
             }
             else {
-                func_0039AD50();
+                func_0039AD50(*(u32 *)g_007BA8B8);
                 *(u32 *)(g_007BA8B8 + 0xC) = -1;
                 *(u32 *)(g_007BA8B8 + 0x8) = 0xFFFFFFFF;
                 func_00397F40();

@@ -195,7 +195,6 @@ extern int g_0045D838;   /* (small data) */
 
 int func_001204B0();
 int func_001207E0();
-int func_003B4180();
 
 /* 0x001820F0, 0x244 bytes. */
 int func_001820F0(int *param_1)

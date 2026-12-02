@@ -634,7 +634,7 @@ void func_001FFAC0(float f, u8 *obj)
             continue;
         lit = (k > 3 && k < 8) || (k > 0xB && k < 0x10) || (k > 0x13 && k < 0x18);
         if (lit)
-            func_003BF990();        /* the original passes (obj, k) on to 0x003BF8F0 */
+            func_003BF990(PS2_ADDR(obj), k);
         kind = *(int *)(part + 0xC);
         if (kind == 3) {
             func_001FD4B0(f, PS2_ADDR(obj), id, PS2_ADDR(obj));

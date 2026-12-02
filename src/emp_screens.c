@@ -1751,7 +1751,6 @@ float sqrtf(float x);                    /* (VU0 vsqrt) */
 void func_0039F580(void);
 void func_003B2170(void);
 void func_003BF5F0(float dt, int k);
-int func_003BF8F0(void);
 
 /* 0x003BC890, 0x1EC bytes. The report's frame (pages last 210 frames more each, or until a
  * button). */
@@ -2237,9 +2236,9 @@ u8 *func_003BF8B0(void)
 }
 
 /* 0x003BF990, 0x24 bytes, matching. */
-void func_003BF990(void)
+void func_003BF990(int obj, int k)
 {
-    g_0045D0C8 = func_003BF8F0();
+    g_0045D0C8 = func_003BF8F0(obj, k);
     g_0045D808 = 0;
 }
 

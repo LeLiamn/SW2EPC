@@ -94,8 +94,6 @@ int func_00125450();
 int func_00125508();
 int func_001265F0();
 int func_00136DE8();
-int func_002EFA70();
-int func_002EFC80();
 
 /* 0x00285CD0, 0x74 bytes, matching. */
 int func_00285CD0(int param_1, int param_2)
@@ -2701,7 +2699,7 @@ int func_002EFB00(int param_1)
 /* 0x002EFB70, 0x3C bytes. */
 void func_002EFB70(int param_1)
 {
-    func_002EFA70(param_1, 0x443790);
+    func_002EFA70((u8 *)PS2_PTR(param_1), (u32 *)PS2_PTR(0x443790));
     *(u32 *)PS2_PTR(param_1) = 1;
     *(u8 *)(g_0076F615) = 1;
 }
@@ -2749,7 +2747,7 @@ void func_002F03B0(void)
     piVar1 = (int *)PS2_PTR(0x7A22C0);
     do {
         if (*piVar1 != 0) {
-            func_002EFC80(piVar1);
+            func_002EFC80((u8 *)piVar1);
         }
         uVar2 = uVar2 + 1;
         piVar1 = piVar1 + 0x1C;

@@ -44,7 +44,6 @@ extern u32 g_70000888;   /* (scratchpad) */
 int func_0011ED38();
 int func_001204B0();
 int func_002F7D90();
-int func_0038A010();
 
 /* 0x001FDC50, 0x138 bytes. */
 int func_001FDC50(u8 *param_1)

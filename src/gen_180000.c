@@ -162,7 +162,6 @@ extern u32 g_70000D60;   /* (scratchpad) */
 
 
 
-int func_002F00F0();
 
 
 

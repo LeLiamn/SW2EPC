@@ -409,19 +409,8 @@ int func_00136DE8();
 void *func_0014F810();
 int func_002486A0();
 int func_002F7D90();
-int func_0038A010();
-int func_003BCAE0();
 int func_00412020();
 int func_00412490();
-void func_002EFA70(u8 *param_1, u32 *param_2);
-void func_002F0490(int param_1);
-void func_003764B0(void);
-void func_003765C0(void);
-void func_00381CA0(int param_1, int param_2, int param_3, int param_4, int param_5);
-void func_00383A80();
-void func_0039EFB0(int param_1);
-void func_003B4180(int param_1, int param_2, int param_3, int param_4, int *param_5, u16 *param_6, u8 *param_7, int param_8);
-void func_003BC150(void);
 
 /* MISSING ['0x574e70', '0x574e78', '0x574e7c', '0x5754a0', '0x5754a8', '0x5754ac'] */
 

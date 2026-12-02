@@ -21,7 +21,6 @@ typedef unsigned long long u64;
 /* Callees not defined in src/ yet (arguments as the machine code reads them). */
 u8 *func_0014F810(u8 *m, u8 k);                  /* (model.c) a node's matrix for this frame */
 float func_002BB7E0(float *half, float *d);      /* squared distance of d outside a box of half sizes */
-void func_002F0490(u8 *o);
 void vu0_rot_y(float m[4][4], float yaw);        /* VU0 micro subroutine 0x70 */
 float sqrtf(float x);
 

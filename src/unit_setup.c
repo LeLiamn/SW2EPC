@@ -2249,7 +2249,6 @@ int func_0016AA60(Unit *u, Unit *v, u8 *hit, void *pos, short *damage, u8 alpha)
 extern u32 g_00669DE8[][0x12];           /* per player (0x48 bytes): +0 the officer's item list */
 extern u8 g_004282AF;                    /* the item effect's divisor */
 
-void func_002F00F0(u8 player, int kind);
 int func_0016C180(float amount, Unit *u);
 int func_0016D780(float a, float b, float *part, float *point, float *out);
 

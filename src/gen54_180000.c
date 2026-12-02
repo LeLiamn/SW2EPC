@@ -106,19 +106,15 @@ extern u8 g_007BBE80[0x18];
 
 #include "sw2e_protos.h"
 
-void func_00383A80(int param_1, int param_2, int p2, int p3, int p4, int p5, int p6);
 
 
 
 
-void func_002F0490(int param_1);
 
 
-void func_0039EFB0(int param_1);
 
 
 
-void func_003BC150(void);
 
 
 
@@ -142,7 +138,6 @@ void func_003BC150(void);
 
 
 
-void func_00381CA0(int param_1, int param_2, int param_3, int param_4, int param_5);
 
 
 
@@ -160,7 +155,6 @@ void func_00381CA0(int param_1, int param_2, int param_3, int param_4, int param
 
 
 
-void func_003765C0(void);
 
 
 
@@ -170,12 +164,10 @@ void func_003765C0(void);
 
 
 
-void func_002EFA70(u8 *param_1, u32 *param_2);
 
 
 
 
-void func_003B4180(int param_1, int param_2, int param_3, int param_4, int *param_5, u16 *param_6, u8 *param_7, int param_8);
 
 
 
@@ -186,7 +178,6 @@ void func_003B4180(int param_1, int param_2, int param_3, int param_4, int *para
 
 
 
-void func_003764B0(void);
 
 
 
@@ -947,7 +938,6 @@ void *func_0014F810();
 
 
 
-int func_002F00F0();
 
 int func_002F7D90();
 
@@ -980,13 +970,9 @@ int func_00259740(u8 *param_1);
 
 
 
-void func_002EF360(int p0, int p1);
 
-void func_0036FBE0(int param_1);
 
-void func_0039AD50(int param_1, int param_2);
 
-void func_003A53A0(int p0, int p1, int p2);
 
 
 
