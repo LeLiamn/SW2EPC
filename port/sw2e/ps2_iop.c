@@ -31,8 +31,7 @@ int func_00131510(const char *image) { (void)image; return 1; }   /* sceSifReboo
 int func_001314C0(void) { return 1; }                     /* sceSifSyncIop */
 void func_00130770(void) {}                               /* sceFsReset */
 void func_00130090(void) {}                               /* sceSifInitIopHeap */
-unsigned int func_00130118(unsigned int size) { (void)size; return 0x00100000; }  /* sceSifAllocIopHeap: an IOP address */
-int func_00130280(unsigned int iop_addr) { (void)iop_addr; return 0; }   /* sceSifFreeIopHeap */
+/* sceSifAllocIopHeap / sceSifFreeIopHeap: iop_mem.c */
 unsigned int func_001281A0(void *dma, int count) { (void)dma; (void)count; return 1; }  /* sceSifSetDma */
 int func_00130D78(unsigned int iop_addr, int a, int b) { (void)iop_addr; (void)a; (void)b; return 0; }  /* sceSifLoadModuleBuffer */
 
@@ -121,14 +120,7 @@ int func_0011A720(void) { return 0x0A; }                  /* sceCdStatus: paused
 int func_0011A7D0(void) { return 0; }                     /* sceCdGetError: none */
 int func_0011A868(void) { return 1; }                     /* sceCdBreak */
 
-/* sceCdReadIOPm(lsn, sectors, buffer, mode): a read into IOP memory, for the sound driver's
- * streams. There is no IOP memory on the PC: the sound streams will be read by the port's own
- * mixer, so nothing is read here. */
-int func_0011A5C8(unsigned int lsn, unsigned int sectors, void *buffer, void *mode)
-{
-    (void)lsn; (void)sectors; (void)buffer; (void)mode;
-    return 1;
-}
+/* sceCdReadIOPm (a read into IOP memory): iop_mem.c */
 
 /* sceDmaSync-like (0x0011B620): transfers end at once */
 void func_0011B620(int chan, int a, int b) { (void)chan; (void)a; (void)b; }
@@ -228,4 +220,9 @@ void func_00127750(void) {}                               /* sceIpuInit */
 /* save states (save_state.c): the open files */
 #include <stdio.h>
 void sw2e_st_raw(FILE *f, int save, void *p, size_t n);
-void sw2e_iop_state(FILE *f, int save) { sw2e_st_raw(f, save, g_files, sizeof(g_files)); }
+void sw2e_iop_mem_state(FILE *f, int save);
+void sw2e_iop_state(FILE *f, int save)
+{
+    sw2e_st_raw(f, save, g_files, sizeof(g_files));
+    sw2e_iop_mem_state(f, save);               /* the IOP memory (iop_mem.c) */
+}

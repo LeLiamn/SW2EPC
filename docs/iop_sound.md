@@ -1,9 +1,9 @@
 # The IOP sound driver (`KOEI_Sound_Driver`)
 
-**Status: studied, not ported yet.** This page describes what Koei's IOP sound driver does, so
-the PC port can do the same thing with the UPP runtime's `spu2_write` / `spu2_ram_write` calls.
-The music already plays on the PC through its own stream player (`port/sw2e/ps2_sound.c`).
-Sound effects and the spoken voices are still silent.
+**Status: ported (2026-12-02).** This page describes what Koei's IOP sound driver does. The PC
+port does the same thing with the UPP runtime's `spu2_write` / `spu2_ram_write` calls: see
+"The PC version" at the end. The music plays on the PC through its own stream player
+(`port/sw2e/ps2_sound.c`).
 
 ## Sources and conventions
 
@@ -564,9 +564,10 @@ voice (0-23), `c` the core.
   |---|---|---|---|---|---|---|---|---|
   | Register | VOLL | VOLR | PITCH | ADSR1 | ADSR2 | ENVX (read) | VOLXL | VOLXR |
 
-- **Core parameters** have entry 0x80 added:
+- **Core parameters** are the params 8 and up (the volumes have entry 0x80 added; the game
+  writes MMIX as plain 0x800 / 0x801):
 
-  | Entry | 0x880 | 0x980 | 0xA80 | 0xB80 | 0xC80 | 0xD80 | 0xE80 | 0xF80 | 0x1080 |
+  | Entry | 0x800 | 0x980 | 0xA80 | 0xB80 | 0xC80 | 0xD80 | 0xE80 | 0xF80 | 0x1080 |
   |---|---|---|---|---|---|---|---|---|---|
   | Register | MMIX | MVOLL | MVOLR | EVOLL | EVOLR | AVOLL | AVOLR | BVOLL | BVOLR |
   | Offset | c × 0x400 + 0x198 | 0x760 + c × 0x28 | +2 | +4 | +6 | +8 | +0xA | +0xC | +0xE |
@@ -757,3 +758,37 @@ The driver code is about 41 KB of R3000 code, most of it in the parts above.
   - in `func_0010E018` / `func_00117280`, "a sound with its settings" is the update command
     (kind 4);
   - the 0x47/0x48 "S-commands" are the driver's music-stream commands.
+
+## The PC version (2026-12-02)
+
+Files in `port/sw2e/`:
+
+| File | What it holds |
+|---|---|
+| `koei_snd.c` | KSNI: command stream, note on and voice allocation, key off / stop / updates, apply (volume curves, pitch), the 120 Hz tick on its own pthread, the driver mutex |
+| `koei_snd_stream.c` | KSNJ: the four voice-stream channels and their half-buffer refill, loop marks included |
+| `koei_snd_hd.c` | The `sdhd` queries, written from the HD format |
+| `koei_snd_sd.c` | The `libsd` subset over `spu2_*`; the reverb presets are read at run time from module 5 of the disc's `MODULES.BIN` (`.data` + 0x38 sizes, + 0x60 ten 0x44-byte records: mask word, 32 values in the PS1 order, addresses written × 4); a shadow of the sound RAM and of the registers for save states |
+| `iop_mem.c` | The IOP's 2 MB as a host buffer, `sceSifAllocIopHeap` / `sceSifFreeIopHeap` (first fit from 0x80000), `sceCdReadIOPm`, the KSNE loaders 0x12 (sectors into IOP memory) and 0x13 (bytes into sound RAM) |
+
+`ps2_sound.c` keeps the EE wrappers' checks and calls the driver directly. Save states (version 4)
+hold the IOP memory, the driver's tables and the SPU2 shadow; voices playing at the save are
+not restarted. States of version 3 are refused.
+
+**Found while porting:**
+- **BD sizes:** the bank row's [6] is in **bytes**. The EE shifts it left by 11 before the read,
+  so the read list's sector count equals the byte count, which KSNE 0x13 takes as bytes.
+- **MMIX** is entry 0x800 / 0x801 in the start-up batch (not 0x880).
+- **ENVX and the model's timing:** the UPP SPU2 model advances once per frame, so a voice just
+  keyed on still reads ENVX 0 at the next 8 ms tick. The PC driver does not take a zero ENVX as
+  "ended" until two frames after the key on (effects and streams).
+- **UPP SPU2 model (2026-12-02):** it brings core 0's output into core 1 with core 1's `BVOL`,
+  where the console uses `AVOL` (the game sets `AVOL` = 0x7FFF, `BVOL` = 0 on core 1). Until UPP
+  changes it, `koei_snd_sd.c` also writes core 1's `AVOL` into the model's `BVOL` while the game
+  leaves `BVOL` at 0. That is harmless after a fix: the port does not use the AutoDMA input.
+- **Not done:** command kinds 9 and 11 (relative update, pair update; the game never sends
+  them), the delay / feedback of reverb presets 7 and 8 (the game uses preset 2), KSNI 0x19,
+  0x1B, 0x1D-0x23 and KSNJ 3 (volume, written but not reachable), 5, 9, 12-18.
+- **Kept bugs of the original:** the core 1 free loop of the apply frees the core 0 voice of the
+  same number; a note on refused with -0x20 loses the pending key offs; the right side's negative
+  level uses (0x7F − pan) when pan < 0x40.

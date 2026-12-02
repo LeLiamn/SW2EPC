@@ -2643,6 +2643,27 @@ if (!upp_vu1_state_load(v, b, n)) ...    /* 0: not a block of this layout, the V
 Register the compiled code before loading (or again after): pairs that ran compiled stay
 compiled after a load only if the registered image still holds them.
 
+## This project: sound effects and voices through the SPU2 model; one question (2026-12-02, later)
+
+Koei's IOP sound driver is ported (`port/sw2e/koei_snd*.c`, `iop_mem.c`, docs/iop_sound.md): the
+banks go to sound RAM with `spu2_ram_write`, effects and spoken lines key on through `spu2_write`,
+the driver's 120 Hz tick runs on its own pthread. Checked with `debug.spu2_trace` and
+`upp-cli spu2-trace --wav`: menu sounds, battle effects and voice lines are audible.
+
+- **Question: core 0 into core 1.** In the model, core 0's output reaches core 1 scaled by core
+  1's `BVOL`; we read the console as using core 1's `AVOL` (0x760/0x762 + 0x28 for core 1?) for
+  that path. The game writes `AVOL` = 0x7FFF and `BVOL` = 0 on core 1, so everything on core 0
+  was silent. Until you confirm or change it, our libsd layer copies core 1's `AVOL` into `BVOL`
+  while the game leaves `BVOL` at 0 (harmless once fixed: the port does not use the AutoDMA input).
+  Please check which of the two the hardware uses.
+- **ENVX right after a key on:** the model's time moves once per game tick, so a voice keyed on
+  reads ENVX 0 at the driver's next tick. The PC driver now waits two frames before taking ENVX 0
+  as "the voice has ended". Nothing to change on your side unless the model can start the
+  envelope at the key on.
+- **Save states:** the port re-sends the sound RAM and the registers from its own shadow after a
+  load. A call to save and load the SPU2 model's state (voices mid-note, the reverb work area)
+  would make it exact, but it is not needed now.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2781,3 +2802,5 @@ compiled after a load only if the registered image still holds them.
   speed; asked: the speed of full-3D battles, and the VU1 / VIF1 registers for save states.
 - 2026-12-02: launcher side: full-3D battle at full speed (compiled VU1 code for all microcode:
   `--scan`, `upp_vu1_set_compiled_ranges`), VU1 save states (`upp_vu1_state_*`), UPP e0a8dc0.
+- 2026-12-02: this project: Koei's sound driver ported (effects and voice lines through spu2_*);
+  asked: AVOL or BVOL for core 0 into core 1.
