@@ -90,14 +90,16 @@ TEXT = None
 
 
 def padding_after(end):
-    """Bytes of nop padding from `end` to the next 16-byte boundary (0 if not all nops)."""
+    """Bytes of nop padding from `end` to the next 16-byte boundary, or to the next 8-byte one
+    (the Sony libraries align their functions to 8): 0 if not all nops."""
     if TEXT is None:
         return 0
     data, base = TEXT
-    pad = (-end) % 16
     off = end - base
-    if pad and 0 <= off and off + pad <= len(data) and data[off:off + pad] == bytes(pad):
-        return pad
+    for align in (16, 8):
+        pad = (-end) % align
+        if pad and 0 <= off and off + pad <= len(data) and data[off:off + pad] == bytes(pad):
+            return pad
     return 0
 
 
@@ -113,6 +115,23 @@ def decompiled_functions():
                 for addr, size, matching in FUNCTION_TAG.findall(text):
                     a, s = int(addr, 16), int(size, 0)
                     seen[a] = (s + padding_after(a + s), bool(matching))
+    if TEXT is not None:
+        # Wider alignment (32 or 64 bytes before some blocks): nop bytes up to the next tagged
+        # function belong to the function before them, and leading nops to the first one.
+        data, base = TEXT
+        starts = sorted(seen)
+        for k, a in enumerate(starts):
+            s, m = seen[a]
+            end = a + s
+            nxt = starts[k + 1] if k + 1 < len(starts) else base + len(data)
+            if end > nxt:                        # padding counted past the next object
+                seen[a] = (nxt - a, m)
+                end = nxt
+            if end < nxt and data[end - base:nxt - base] == bytes(nxt - end):
+                seen[a] = (nxt - a, m)
+        if starts and starts[0] > base and data[:starts[0] - base] == bytes(starts[0] - base):
+            s, m = seen[starts[0]]
+            seen[starts[0]] = (s + starts[0] - base, m)
     return seen
 
 
@@ -400,7 +419,7 @@ def build_report(image):
     global TEXT
     seg = next((s for s in elf["segments"] if s["type"] == 1 and s["filesz"]), None)
     if seg:                                      # (the sections have no names: use the segment)
-        TEXT = (elf["data"][seg["offset"]:seg["offset"] + seg["filesz"]], seg["vaddr"])
+        TEXT = (elf["data"][seg["offset"]:seg["offset"] + min(seg["filesz"], total)], seg["vaddr"])
 
     sizes = defaultdict(int)
     disc = open(image, "rb")

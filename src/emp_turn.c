@@ -623,7 +623,7 @@ void func_00322780(int *p)
     func_002F7C40((unsigned int *)(p + 0x2C), 0x173);
 }
 
-/* 0x00322E80, 0x1C4 bytes. In scenario mode 3, each province of force `f` holding fewer than 6
+/* 0x00322E80, 0x1C0 bytes. In scenario mode 3, each province of force `f` holding fewer than 6
  * officers has a 1 in 2 chance (0x0030CB50(0x32)) to take on the first free officer of `list`
  * (n), like 0x00322C70. */
 void func_00322E80(int f, int n, u32 *list)

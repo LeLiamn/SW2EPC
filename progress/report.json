@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2946680
+    "non_matching": 2947896
   },
   "data": {
     "total": 2155890688,
@@ -21,7 +21,7 @@
       "code": {
         "total": 9232,
         "matching": 3408,
-        "non_matching": 5816
+        "non_matching": 5824
       },
       "decompiled_functions": {
         "count": 54,
@@ -165,9 +165,9 @@
           "name": "StateEdit.c",
           "description": "Estimated range 0x36DE68-0x382E28; 369 function(s) decompiled",
           "code": {
-            "total": 86312,
+            "total": 86400,
             "matching": 7376,
-            "non_matching": 78936
+            "non_matching": 79024
           },
           "decompiled_functions": {
             "count": 369,
@@ -341,7 +341,7 @@
           "code": {
             "total": 69536,
             "matching": 8160,
-            "non_matching": 57940
+            "non_matching": 57936
           },
           "decompiled_functions": {
             "count": 377,
@@ -528,7 +528,7 @@
           "code": {
             "total": 76040,
             "matching": 1680,
-            "non_matching": 73424
+            "non_matching": 73456
           },
           "decompiled_functions": {
             "count": 199,
@@ -554,7 +554,7 @@
           "code": {
             "total": 59024,
             "matching": 3024,
-            "non_matching": 55840
+            "non_matching": 55880
           },
           "decompiled_functions": {
             "count": 183,
@@ -580,7 +580,7 @@
           "code": {
             "total": 55936,
             "matching": 1856,
-            "non_matching": 52128
+            "non_matching": 52176
           },
           "decompiled_functions": {
             "count": 127,
@@ -796,9 +796,9 @@
           "name": "MovieTelop.c",
           "description": "Estimated range 0x1E9208-0x1EF238; 75 function(s) decompiled",
           "code": {
-            "total": 24780,
+            "total": 24768,
             "matching": 400,
-            "non_matching": 24380
+            "non_matching": 24368
           },
           "decompiled_functions": {
             "count": 75,
@@ -853,9 +853,9 @@
           "name": "font.c",
           "description": "Estimated range 0x124CC8-0x154290; 834 function(s) decompiled",
           "code": {
-            "total": 196740,
+            "total": 197352,
             "matching": 3536,
-            "non_matching": 193204
+            "non_matching": 193816
           },
           "decompiled_functions": {
             "count": 834,
@@ -866,9 +866,9 @@
           "name": "file.c",
           "description": "Estimated range 0x102410-0x124CC8; 647 function(s) decompiled",
           "code": {
-            "total": 141496,
+            "total": 141896,
             "matching": 5584,
-            "non_matching": 135908
+            "non_matching": 136312
           },
           "decompiled_functions": {
             "count": 647,

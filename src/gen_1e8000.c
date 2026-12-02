@@ -74,7 +74,7 @@ extern int g_0045D40C;   /* (small data) the subtitle file */
 #define SUB_COUNT(u) (g_00731390[0x230 + (u)])
 #define SUB_GOES_ON(c) ((c) != '[' && (c) != ']' && (c) != 0 && (c) != '\n')
 
-/* 0x001E9960, 0x2C bytes. Frees the subtitle file. */
+/* 0x001E9960, 0x20 bytes. Frees the subtitle file. */
 void func_001E9960(void)
 {
     func_00102EC0((u8 *)PS2_PTR(g_0045D40C));

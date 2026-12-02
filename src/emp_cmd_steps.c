@@ -1163,7 +1163,7 @@ void func_0037EAA0(int a, int k, int x, int y, int z)
 
 extern u8 g_00459510[];                  /* the picture rows of commands 0x5A-0x65 */
 
-/* 0x0037EB60, 0x228 bytes. Draws command group `g`'s list at x `x` (from the command menu
+/* 0x0037EB60, 0x220 bytes. Draws command group `g`'s list at x `x` (from the command menu
  * +0x694: counts at +0x1E0, ten commands per group at +g * 0x28), entry `sel` highlighted:
  * a frame, then per command its name (0x003B5820) and its picture (row by 0x00313D50, or by
  * table 0x00459510 for commands 0x5A-0x62 and 0x65). */
