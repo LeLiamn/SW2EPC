@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2743324
+    "non_matching": 2763220
   },
   "data": {
     "total": 2155890688,
@@ -851,27 +851,27 @@
         },
         {
           "name": "font.c",
-          "description": "Estimated range 0x124CC8-0x154290; 148 function(s) decompiled",
+          "description": "Estimated range 0x124CC8-0x154290; 172 function(s) decompiled",
           "code": {
             "total": 193992,
             "matching": 3536,
-            "non_matching": 68768
+            "non_matching": 78716
           },
           "decompiled_functions": {
-            "count": 148,
+            "count": 172,
             "matching": 46
           }
         },
         {
           "name": "file.c",
-          "description": "Estimated range 0x102410-0x124CC8; 600 function(s) decompiled",
+          "description": "Estimated range 0x102410-0x124CC8; 635 function(s) decompiled",
           "code": {
             "total": 141496,
             "matching": 5584,
-            "non_matching": 124192
+            "non_matching": 134140
           },
           "decompiled_functions": {
-            "count": 600,
+            "count": 635,
             "matching": 88
           }
         },
