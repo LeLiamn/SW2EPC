@@ -7,7 +7,7 @@ see [port.md](port.md), [upp_integration.md](upp_integration.md) and [launcher.m
 
 | | |
 |---|---|
-| Source files compiled | 269 of 269 |
+| Source files compiled | 271 of 271 |
 | Port files compiled | 12 of 12 |
 | Functions defined twice | 0 |
 | Functions called but not decompiled yet | 3 |

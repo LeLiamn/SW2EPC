@@ -3,7 +3,7 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2802796
+    "non_matching": 2821680
   },
   "data": {
     "total": 2155890688,
@@ -851,14 +851,14 @@
         },
         {
           "name": "font.c",
-          "description": "Estimated range 0x124CC8-0x154290; 406 function(s) decompiled",
+          "description": "Estimated range 0x124CC8-0x154290; 460 function(s) decompiled",
           "code": {
             "total": 193992,
             "matching": 3536,
-            "non_matching": 118292
+            "non_matching": 137176
           },
           "decompiled_functions": {
-            "count": 406,
+            "count": 460,
             "matching": 46
           }
         },
