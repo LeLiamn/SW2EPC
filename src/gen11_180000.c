@@ -369,8 +369,8 @@ void func_001C4B10(u8 *param_1, u8 *param_2, int param_3, int param_4)
     u32 uVar6;
 
     uVar6 = *(u32 *)(param_2 + 4);
-    lVar2 = PS2_ADDR(func_001CB740());
-    puVar1 = (u32 *)lVar2;
+    puVar1 = (u32 *)func_001CB740();
+    lVar2 = PS2_ADDR(puVar1);
     if (lVar2 == 0) {
         return;
     }
@@ -394,7 +394,7 @@ void func_001C4B10(u8 *param_1, u8 *param_2, int param_3, int param_4)
         puVar1[3] = 0;
     }
     else {
-        puVar1[3] = (float)*(int *)(param_2 + 0x1C);
+        *(float *)(puVar1 + 3) = (float)*(int *)(param_2 + 0x1C);
     }
     iVar7 = *(int *)(param_2 + 0x10);
     if (iVar7 != 0) {

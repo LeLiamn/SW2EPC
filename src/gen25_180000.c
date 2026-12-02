@@ -1054,7 +1054,7 @@ void func_00237550(u8 *param_1)
   }
   else if ((cVar1 == '\0') && (lVar3 = func_00238930(param_1,&fStack_4), lVar3 != 0)) {
     uVar4 = PS2_ADDR(func_001F14E0(param_1));
-    pbVar2 = (u8 *)uVar4;
+    pbVar2 = (u8 *)PS2_PTR(uVar4);
     g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
     if ((g_7000015C >> 0x10) % 100 < (u32)(int)((float)*pbVar2 * fStack_4)) {
       func_002392D0(param_1,0);
@@ -1504,7 +1504,7 @@ void func_003BD7A0(void)
   
   iVar1 = func_00390940();
   uVar2 = PS2_ADDR(func_003BD6F0());
-  piVar4 = (int *)uVar2;
+  piVar4 = (int *)PS2_PTR(uVar2);
   uVar3 = func_001AE550(1.0f,piVar4 + 3,(short int *)(auStack_10),(unsigned char *)(&uStack_1),1);
   func_003B4180(1,*piVar4,piVar4[2],piVar4[1],piVar4 + 9,(u16 *)(auStack_10),(u8 *)PS2_PTR(uVar2),uVar3);
   if (*(int *)(iVar1 + 0x8e6c) == 5) {

@@ -1095,7 +1095,7 @@ void func_001C66C0(u8 *param_1)
 
   }
 
-  puVar3 = (u32 *)uVar4;
+  puVar3 = (u32 *)PS2_PTR(uVar4);
 
   if ((uVar6 & 0xc) == 0) {
 

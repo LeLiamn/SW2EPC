@@ -1610,7 +1610,7 @@ void func_001DE980(u8 *param_1)
 
   *(ps2ptr *)(param_1 + 0x14) = PS2_ADDR(puVar2 + 1);
 
-  piVar14 = (int *)lVar6;
+  piVar14 = (int *)PS2_PTR(lVar6);
 
   uVar4 = func_001D6BD0((unsigned int *)(piVar14 + 3),(unsigned int *)PS2_PTR(*(u32 *)(param_1 + 0xc)),*puVar1,*puVar2);
 

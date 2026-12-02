@@ -6,6 +6,8 @@ function is checked against its real parameters. The prototypes are grouped by d
 group behind a guard (SW2E_FILE_UNIT_C for unit.c) that the defining file sets before including the
 header, so its own definitions (which may use its local types) are not declared twice.
 
+Files that define SW2E_PS2_ONLY (Sony library code the PC port replaces) are left out.
+
 Usage: py tools/make_protos.py
 """
 import glob
@@ -59,6 +61,8 @@ def main():
     defs = {}
     for f in sorted(glob.glob(os.path.join(ROOT, 'src', '*.c'))):
         text = open(f, encoding='utf-8', errors='replace').read()
+        if re.search(r'^#define SW2E_PS2_ONLY\b', text, re.M):
+            continue                        # Sony library code built for the PS2 only (the port replaces it)
         for m in DEF.finditer(text):
             after = text[m.end():m.end() + 3].lstrip('\r\n')
             if not after.startswith('{'):
