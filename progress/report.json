@@ -3,28 +3,28 @@
   "code": {
     "total": 3166376,
     "matching": 218480,
-    "non_matching": 2902092
+    "non_matching": 2902692
   },
   "data": {
     "total": 2155890688,
     "done": 2155890688
   },
   "functions": {
-    "total": 11125,
+    "total": 11127,
     "matching": 2891
   },
   "layout": "treemap",
   "areas": [
     {
       "name": "(start-up and main loop)",
-      "description": "Runtime start-up, scene manager and main loop. Estimated range 0x100000-0x102410; 50 function(s) decompiled",
+      "description": "Runtime start-up, scene manager and main loop. Estimated range 0x100000-0x102410; 54 function(s) decompiled",
       "code": {
         "total": 9232,
         "matching": 3408,
-        "non_matching": 5216
+        "non_matching": 5816
       },
       "decompiled_functions": {
-        "count": 50,
+        "count": 54,
         "matching": 33
       }
     },
