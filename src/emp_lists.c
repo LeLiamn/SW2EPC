@@ -37,7 +37,7 @@ extern u8 *g_0045D7E0;
 #define g_0045D7E0_a (*(ps2ptr *)&g_0045D7E0)
 #define g_0045D7E0_SET(v) (g_0045D7E0 = (v))
 #endif
-extern u8 g_007BA600[];
+extern u8 g_007BA600[], g_007BA870[];
 extern u8 g_007BA7D0[], g_007BA7F0[], g_007BA810[], g_007BA830[];
 extern float g_007BA7D8, g_007BA7F8, g_007BA818, g_007BA838;
 extern u8 g_007BA7DD, g_007BA7FD, g_007BA81D, g_007BA83D;
@@ -208,10 +208,13 @@ void func_00391C30(void)
     func_00391A10();
 }
 
-/* 0x00391C60, 0x1C bytes. */
-int func_00391C60(u32 k)
+/* 0x00391C60, 0x1C bytes, matching. */
+int func_00391C60(int k)
 {
-    return k < 0x22;
+    int ok;
+
+    ok = k >= 0 && k < 0x22;
+    return ok;
 }
 
 /* 0x00391C80, 0xC bytes, matching. */
@@ -692,9 +695,10 @@ void func_003963D0(void)
     *(int *)(q + 0x34) = 5;
 }
 
-/* 0x00396410, 0x8 bytes, matching. */
-void func_00396410(void)
+/* 0x00396410, 0x8 bytes, matching. (Its caller passes the block at 0x007BA870.) */
+void func_00396410(u8 *p)
 {
+    (void)p;
 }
 
 /* 0x00396420, 0x5C bytes, matching. Draws the movie being played. */
@@ -712,7 +716,9 @@ void func_00396420(u32 *p)
 /* 0x00396480, 0xA4 bytes. Waits for the movie file (reloading it when its header is wrong). */
 void func_00396480(u32 *p)
 {
-    if ((p[0] & 0x10) != 0 || func_00102960(0) == 0)
+    if ((p[0] & 0x10) != 0)
+        return;
+    if (func_00102960(0) == 0)
         return;
     if (func_0011EAE8((u8 *)PS2_PTR(p[4]), g_0045D0B0, 4) == 0) {
         if (p[4] != 0) {
@@ -779,11 +785,11 @@ void func_003971B0(void)
     }
 }
 
-/* 0x00397230, 0x28 bytes. */
+/* 0x00397230, 0x28 bytes, matching. */
 void func_00397230(void)
 {
     func_00397160();
-    func_00396410();
+    func_00396410(g_007BA870);
 }
 
 /* 0x00397260, 0xC8 bytes. Closes the gallery (stopping the movie). */
@@ -829,15 +835,15 @@ void func_00397330(void)
     func_00395C90();
 }
 
-/* 0x003973E0, 0x48 bytes. The gallery's frame. */
+/* 0x003973E0, 0x48 bytes, matching. The gallery's frame. */
 int func_003973E0(void)
 {
     u8 *q = func_00397160();
 
-    if (q != 0) {
-        func_00396480((u32 *)q);
-        func_003967D0(PS2_ADDR((u32 *)q));
-    }
+    if (q == 0)
+        return 0;
+    func_00396480((u32 *)q);
+    func_003967D0(PS2_ADDR((u32 *)q));
     return 0;
 }
 

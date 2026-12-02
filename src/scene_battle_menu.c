@@ -400,13 +400,13 @@ int func_0022FF90(void)
     return 1;
 }
 
-/* 0x00230010, 0x3C bytes. Whether entry 3 (page 11) is offered: an Empire battle without
+/* 0x00230010, 0x3C bytes, matching. Whether entry 3 (page 11) is offered: an Empire battle without
  * func_0036D310. */
 int func_00230010(void)
 {
     if (func_0036D2E0() == 0)
         return 0;
-    return func_0036D310() == 0;
+    return !(func_0036D310() != 0);
 }
 
 /* 0x00230050, 0x3C bytes. Whether page 12's line 3 is offered. */
@@ -711,7 +711,11 @@ void func_00231040(void)
  * 2). */
 int func_00231100(void)
 {
-    if (g_006934B3 == 0 || s_0068F3E0.g_006934B4 == 1 || s_0068F3E0.g_006934B4 == 2)
+    if (g_006934B3 == 0)
+        return 0;
+    if (s_0068F3E0.g_006934B4 == 1)
+        return 0;
+    if (s_0068F3E0.g_006934B4 == 2)
         return 0;
     return 1;
 }
@@ -1720,12 +1724,12 @@ int func_00234ED0(int line)
     return g_0042A450[line];
 }
 
-/* 0x00234EF0, 0x2C bytes. Whether page 12 entry `entry` is offered (0x0B: func_00230050). */
+/* 0x00234EF0, 0x2C bytes, matching. Whether page 12 entry `entry` is offered (0x0B: func_00230050). */
 int func_00234EF0(int entry)
 {
-    if (entry == 0x0B)
-        return func_00230050();
-    return 1;
+    if (entry != 0x0B)
+        return 1;
+    return func_00230050();
 }
 
 /* 0x00234F20, 0x34 bytes, matching. Page 12 set-up. */
@@ -2035,7 +2039,9 @@ int func_00235FC0(float dt)
         }
         return 1;
     }
-    if (g_006934B3 == 1 || g_006934B3 == 8)
+    if (g_006934B3 == 1)
+        return 1;
+    if (g_006934B3 == 8)
         return 1;
     switch (g_0074B72C) {
     case 0:

@@ -156,49 +156,50 @@ int func_0023A410(void)
     return r;
 }
 
-/* 0x0023A480, 0x6C bytes. Plays voice `k`. */
+/* 0x0023A480, 0x6C bytes, matching. Plays voice `k`. */
 int func_0023A480(int k)
 {
     if (func_00102960(0) == 0)
         return 0;
-    if (k < 0xDF8) {
-        func_0023A180(k + 0x199, 0, 0);
-        g_0045D4C8 = func_001020C0();
-    }
+    if (k >= 0xDF8)
+        return 1;
+    func_0023A180(k + 0x199, 0, 0);
+    g_0045D4C8 = func_001020C0();
     return 1;
 }
 
-/* 0x0023A4F0, 0x64 bytes. Loads voice `k`. */
+/* 0x0023A4F0, 0x64 bytes, matching. Loads voice `k`. */
 int func_0023A4F0(int k)
 {
     if (func_00102960(0) == 0)
         return 0;
-    if (k < 0xDF8) {
-        func_0023AB00(k + 0x199, 0);
-        func_00102960(0);
-    }
+    if (!(k < 0xDF8))
+        return 1;
+    func_0023AB00(k + 0x199, 0);
+    func_00102960(0);
     return 1;
 }
 
-/* 0x0023A560, 0x60 bytes. */
+/* 0x0023A560, 0x60 bytes, matching. */
 int func_0023A560(int k)
 {
     if (func_00102960(0) == 0)
         return 0;
-    if (k < 7)
-        func_0023A180(k + 0x192, 0, 0);
+    if (!(k < 7))
+        return 1;
+    func_0023A180(k + 0x192, 0, 0);
     return 1;
 }
 
-/* 0x0023A5C0, 0x64 bytes. */
+/* 0x0023A5C0, 0x64 bytes, matching. */
 int func_0023A5C0(int k)
 {
     if (func_00102960(0) == 0)
         return 0;
-    if (k < 7) {
-        func_0023AB00(k + 0x192, 0);
-        func_00102960(0);
-    }
+    if (!(k < 7))
+        return 1;
+    func_0023AB00(k + 0x192, 0);
+    func_00102960(0);
     return 1;
 }
 
@@ -213,10 +214,10 @@ int func_0023A660(int k)
 {
     if (func_00102960(0) == 0)
         return 0;
-    if (k < 0x1E62) {
-        func_0023AA60(k, g_0074B7EC[g_0074B7F4], 0);
-        func_00102960(0);
-    }
+    if (!(k < 0x1E62))
+        return 1;
+    func_0023AA60(k, g_0074B7EC[g_0074B7F4], 0);
+    func_00102960(0);
     return 1;
 }
 
@@ -231,25 +232,26 @@ int func_0023A6D0(int k)
     return 1;
 }
 
-/* 0x0023A760, 0x64 bytes. */
+/* 0x0023A760, 0x64 bytes, matching. */
 int func_0023A760(int k)
 {
     if (func_00102960(0) == 0)
         return 0;
-    if (k < 0xF) {
-        func_0023AB00(k + 0x1E62, 0);
-        func_00102960(0);
-    }
+    if (!(k < 0xF))
+        return 1;
+    func_0023AB00(k + 0x1E62, 0);
+    func_00102960(0);
     return 1;
 }
 
-/* 0x0023A7D0, 0x60 bytes. */
+/* 0x0023A7D0, 0x60 bytes, matching. */
 int func_0023A7D0(int k)
 {
     if (func_00102960(0) == 0)
         return 0;
-    if (k < 0xF)
-        func_0023A180(k + 0x1E62, 0, 0);
+    if (!(k < 0xF))
+        return 1;
+    func_0023A180(k + 0x1E62, 0, 0);
     return 1;
 }
 
@@ -679,16 +681,28 @@ void func_0023BBE0(void)
 {
 }
 
-/* 0x0023BBF0, 0x28 bytes. Officer kind `k`'s voice bank. */
+/* 0x0023BBF0, 0x28 bytes, matching. Officer kind `k`'s voice bank. */
 int func_0023BBF0(int k)
 {
-    return (k < 0 || k > 0x32 ? 0xCB : k + 0x33) - 0x2A;
+    int v;
+
+    if (k < 0 || k >= 0x33)
+        v = 0xCB;
+    else
+        v = k + 0x33;
+    return v - 0x2A;
 }
 
-/* 0x0023BC20, 0x28 bytes. */
+/* 0x0023BC20, 0x28 bytes, matching. */
 int func_0023BC20(int k)
 {
-    return (k < 0 || k > 0x32 ? 0xCB : k + 0x33) - 0x33;
+    int v;
+
+    if (k < 0 || k >= 0x33)
+        v = 0xCB;
+    else
+        v = k + 0x33;
+    return v - 0x33;
 }
 
 /* 0x0023BC50, 0x2B4 bytes. Picks and loads each player's voice bank by their officer (settings
@@ -812,7 +826,7 @@ void func_0023BFA0(void)
     func_00114C90(0);
 }
 
-/* 0x0023BFF0, 0x5C bytes. Starts them. */
+/* 0x0023BFF0, 0x5C bytes, matching. Starts them. */
 void func_0023BFF0(void)
 {
     func_00114C90(0);
@@ -820,9 +834,10 @@ void func_0023BFF0(void)
     func_0023BF50();
     func_0023A3D0();
     func_0017DE50();
-    if (func_0032E7B0() == 0)
+    if (func_0032E7B0() == 0) {
         func_0035DAA0();
-    func_00114E30();
+        func_00114E30();
+    }
 }
 
 /* 0x0023C050, 0x7C bytes. The speaker set-up (3 mono .. 0 surround?). */

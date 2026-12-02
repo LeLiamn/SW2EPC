@@ -25,6 +25,7 @@ extern short g_007BF69E;
 extern u16 g_007BF6A0;
 extern u8 g_007BF6A4[];
 extern u8 g_007BF6C0[2][0x18];
+extern float g_007BF6D4[];               /* the float at +0x14 of g_007BF6C0's records */
 extern int g_007BF6F0[9];
 extern int g_007BF720[2][4];
 #ifdef SW2E_PC
@@ -356,18 +357,18 @@ void func_003DF490(void)
     func_003DF2E0();
 }
 
-/* 0x003DF4F0, 0x64 bytes. Draws them. */
+/* 0x003DF4F0, 0x64 bytes, matching. Draws them. */
 void func_003DF4F0(void)
 {
-    if (func_0036D300() != 0)
-        return;
-    func_003DE850();
-    func_003DEAD0();
-    func_003DECA0();
-    func_003DEE70();
-    func_003DF160();
-    func_003DF280();
-    func_003DEFB0();
+    if (func_0036D300() == 0) {
+        func_003DE850();
+        func_003DEAD0();
+        func_003DECA0();
+        func_003DEE70();
+        func_003DF160();
+        func_003DF280();
+        func_003DEFB0();
+    }
     func_003DF3E0();
 }
 
@@ -431,13 +432,15 @@ void func_003E1880(u8 *o)
     }
 }
 
-/* 0x003E18F0, 0x38 bytes. */
+/* 0x003E18F0, 0x38 bytes, matching. */
 void func_003E18F0(int p)
 {
     u32 k;
 
     for (k = 0; k < 9; k++) {
-        if (g_007BF6F0[k] == p)
+        int x = g_007BF6F0[k];
+
+        if (x == p)
             g_007BF6F0[k] = 0;
     }
 }
@@ -448,7 +451,7 @@ int func_003E1F60(int a, int b)
     return g_007BF720[a][b];
 }
 
-/* 0x003E1F80, 0x78 bytes. */
+/* 0x003E1F80, 0x78 bytes, matching. */
 int func_003E1F80(int v)
 {
     int a;
@@ -456,7 +459,9 @@ int func_003E1F80(int v)
 
     for (a = 0; a < 2; a++) {
         for (b = 0; b < 3; b++) {
-            if (func_003E1F60(a, b) == v)
+            int r = func_003E1F60(a, b);
+
+            if (r == v)
                 return 1;
         }
     }
@@ -533,14 +538,14 @@ u8 func_003E2EF0(int a)
     return g_007BF6C0[a][0x10];
 }
 
-/* 0x003E2F10, 0x5C bytes. */
+/* 0x003E2F10, 0x5C bytes, matching. */
 float func_003E2F10(int v)
 {
     int s = func_003E2E00(v);
 
-    if (s < 0 || s > 1)
+    if (s < 0 || s >= 2)
         return 1.0f;
-    return *(float *)(g_007BF6C0[s] + 0x14);
+    return g_007BF6D4[s * 6];
 }
 
 /* 0x003E30D0, 0x24 bytes, matching. */
@@ -742,7 +747,7 @@ void func_003E27A0(int a, int k)
     }
 }
 
-/* 0x003E2E00, 0x78 bytes. The marker list holding `v` (2: none). */
+/* 0x003E2E00, 0x78 bytes, matching. The marker list holding `v` (2: none). */
 int func_003E2E00(int v)
 {
     int a;
@@ -750,7 +755,9 @@ int func_003E2E00(int v)
 
     for (a = 0; a < 2; a++) {
         for (b = 0; b < 4; b++) {
-            if (func_003E2D90(a, b) == v)
+            int r = func_003E2D90(a, b);
+
+            if (r == v)
                 return a;
         }
     }
@@ -951,12 +958,12 @@ int func_003E58C0(void)
     return 0x4AF;
 }
 
-/* 0x003E5930, 0x3C bytes. The stage's music. */
+/* 0x003E5930, 0x3C bytes, matching. The stage's music. */
 int func_003E5930(void)
 {
-    if (func_0036D310() == 0)
-        return func_003E5830();
-    return func_003E58C0();
+    if (func_0036D310() != 0)
+        return func_003E58C0();
+    return func_003E5830();
 }
 
 /* 0x003E5D80, 0x60 bytes. Loads the battle message file. */
@@ -1654,19 +1661,19 @@ void func_003E5570(void)
     }
 }
 
-/* 0x003E5610, 0x80 bytes. */
+/* 0x003E5610, 0x80 bytes, matching. */
 void func_003E5610(void)
 {
-    if (func_0032E7B0() == 0) {
-        func_0035E010();
-        if (*(int *)(g_00669D60 + 0x20C) != 1) {
-            func_003554D0();
-            func_0035D0C0();
-            func_0035D0F0();
-            func_0035D120();
-        }
+    if (func_0032E7B0() != 0)
+        return;
+    func_0035E010();
+    if (*(int *)(g_00669D60 + 0x20C) != 1) {
+        func_003554D0();
+        func_0035D0C0();
+        func_0035D0F0();
+        func_0035D120();
+        func_003F8100();
     }
-    func_003F8100();
     func_003F6630();
     func_00254310();
     func_002582B0();

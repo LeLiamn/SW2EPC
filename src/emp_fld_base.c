@@ -1128,14 +1128,14 @@ u32 func_0034D040(int l, u32 n, int bl, u32 per, int side)
 
 /* 0x0034D160, 8 bytes, matching. */
 /* 0x0034D160, 0x8 bytes, matching. */
-u32 func_0034D160(void)
+static u32 func_0034D160(void)
 {
     return 1;
 }
 
 /* 0x0034D170, 8 bytes, matching. */
 /* 0x0034D170, 0x8 bytes, matching. */
-void func_0034D170(void)
+static void func_0034D170(void)
 {
 }
 
@@ -1648,7 +1648,7 @@ void func_0034E930(u8 *st)
     }
 }
 
-/* 0x0034EBA0, 0x3C bytes. A side's frame. */
+/* 0x0034EBA0, 0x3C bytes, matching. A side's frame. */
 void func_0034EBA0(u8 *st)
 {
     func_0034D170();
@@ -1934,7 +1934,7 @@ u8 func_0034F330(u8 *b, u8 m)
 }
 
 /* 0x0034F340, 0x14 bytes, matching. */
-void func_0034F340(u8 *b, u16 v)
+void func_0034F340(u8 *b, int v)
 {
     if (b != 0)
         *(u16 *)(b + 0x32) = v;
@@ -1974,7 +1974,7 @@ u8 *func_0034F3C0(u8 *b)
 }
 
 /* 0x0034F3D0, 0xC bytes, matching. */
-void func_0034F3D0(u8 *b, int k, u32 v)
+static void func_0034F3D0(u8 *b, int k, u32 v)
 {
     b[k + 0x3A] = v;
 }
@@ -2038,7 +2038,7 @@ void func_0034F520(u8 *map)
     }
 }
 
-/* 0x0034F5A0, 0xB4 bytes. Loads the bases' positions and links for the battlefield (LINKDATA
+/* 0x0034F5A0, 0xB4 bytes, matching. Loads the bases' positions and links for the battlefield (LINKDATA
  * entry 0x4AB, 0x78 bytes per field). */
 void func_0034F5A0(u8 *map)
 {
@@ -2049,8 +2049,8 @@ void func_0034F5A0(u8 *map)
         src = d + f * 0x78;
         for (k = 0; k < 0x14; k++, src += 6, map += 0x3C)
             func_0011EB80(map + 0x110, src, 6);
+        func_00102EC0(d); /* only freed here: the original keeps the file otherwise */
     }
-    func_00102EC0(d);
 }
 
 /* 0x0034F660, 0xCC bytes. Marks the bases in use (up to the first without links), clears the
@@ -2408,7 +2408,7 @@ int func_003498B0(u8 *u, u8 *v)
 
 /* 0x00349960, 0x118 bytes. The officers of unit `u` lose `pct`% of their soldiers (+0x82, at
  * least one when any, at most their +0x80); +0x84 keeps the highest. */
-void func_00349960(u8 *u, int pct)
+static void func_00349960(u8 *u, int pct)
 {
     u32 k;
 
@@ -2871,7 +2871,7 @@ int func_00350750(u8 *b)
     return (c + 0x3B) / c;
 }
 
-/* 0x00350820, 0x30 bytes. Restarts base `b`'s guard delay. */
+/* 0x00350820, 0x30 bytes, matching. Restarts base `b`'s guard delay. */
 void func_00350820(u8 *b)
 {
     func_0034F340(b, func_00350750(b));
@@ -3953,13 +3953,18 @@ u8 *func_00353280(u8 *u)
     return func_0034ECA0(c);
 }
 
-/* 0x00353330, 0x60 bytes. Map cell `cell`'s base data (+0x80). */
-u8 *func_00353330(u8 *cell)
+/* 0x00353330, 0x60 bytes, matching. Map cell `cell`'s base data (+0x80). */
+static u8 *func_00353330(u8 *cell)
 {
-    u8 *p = 0;
+    u8 *map = g_0045D2F0;
+    int x, y;
 
-    if (cell != 0 && cell[0] <= 0x1F && cell[1] <= 0x1F)
-        p = CELL_AT(g_0045D2F0, cell[0], cell[1]);
+    u8 *p;
+
+    if (cell == 0 || (x = cell[0]) < 0 || x >= 0x20 || (y = cell[1]) < 0 || y >= 0x20)
+        p = 0;
+    else
+        p = CELL_AT(map, x, y);
     return p + 0x80;
 }
 
@@ -3969,15 +3974,15 @@ u32 func_00353390(u8 *cell)
     return *func_00353330(cell);
 }
 
-/* 0x003533B0, 0x44 bytes. Its base `k` (0-3). */
-u8 func_003533B0(u8 *cell, u32 k)
+/* 0x003533B0, 0x44 bytes, matching. Its base `k` (0-3). */
+u32 func_003533B0(u8 *cell, u32 k)
 {
-    if (cell == 0 || k > 3)
+    if (cell == 0 || k >= 4)
         return 0;
     return func_00353330(cell)[k + 1];
 }
 
-/* 0x00353400, 0x24 bytes. */
+/* 0x00353400, 0x24 bytes, matching. */
 u8 *func_00353400(u8 *cell, u32 k)
 {
     return BASE(func_003533B0(cell, k));
@@ -4192,19 +4197,19 @@ int func_00353A50(u8 *cell)
 }
 
 /* 0x00353AA0, 0x8 bytes, matching. The placement records' header. */
-u8 *func_00353AA0(void)
+static u8 *func_00353AA0(void)
 {
     return g_0045D764;
 }
 
 /* 0x00353AB0, 0x14 bytes. Placement record `k`. */
-Spawn *func_00353AB0(int k)
+static Spawn *func_00353AB0(int k)
 {
     return (Spawn *)(g_0045D764 + 0x10 + k * 0x20);
 }
 
 /* 0x00353AD0, 0x80 bytes, matching. Clears placement record `r`. */
-void func_00353AD0(Spawn *r)
+static void func_00353AD0(Spawn *r)
 {
     if (r == 0)
         return;

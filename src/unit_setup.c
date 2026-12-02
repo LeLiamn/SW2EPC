@@ -2137,7 +2137,11 @@ void func_0016A8A0(Unit *u, Unit *v, u8 *hit, int counted, void *x)
     PTR_SET(u, 0x144, v);
     if (prev != 0 && (U32(prev, 0x1C) & 0x80000))
         func_00151D60(u);
-    if (v == 0 || (U32(hit, 0x2C) & 0x400) == 0 || BIT(u, 0x19C, 7))
+    if (v == 0)
+        return;
+    if ((U32(hit, 0x2C) & 0x400) == 0)
+        return;
+    if (BIT(u, 0x19C, 7))
         return;
     id = U16(PTR(v, 0x210), 0);
     if (0x86 < id && id < 0x8B && PTR(v, 0x280) == 0 && PTR(v, 0x284) == 0
@@ -2636,7 +2640,9 @@ void func_0016C0B0(Unit *u)
     float l;
     int k;
 
-    if (v == 0 || BIT(v, 0x19D, 1))
+    if (v == 0)
+        return;
+    if (BIT(v, 0x19D, 1))
         return;
     BIT(v, 0x19D, 1) = 1;
     for (k = 0; k < 4; k++)

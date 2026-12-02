@@ -2802,7 +2802,7 @@ void func_003A3860(int param_1, int param_2)
     }
 }
 
-/* 0x003A3980, 0x288 bytes. */
+/* 0x003A3980, 0x288 bytes, matching. */
 void func_003A3980(int param_1)
 {
     int iVar4;

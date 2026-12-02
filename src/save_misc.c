@@ -46,7 +46,8 @@ extern u8 *g_005BA6A0;
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
 extern u8 *g_0042DF00[];                 /* fixed items' names */
-extern u8 g_00428326[][2];               /* fixed items: (kind, level) */
+extern u8 g_00426620[];                  /* a table block; the fixed items' (kind, level) pairs
+                                          * at +0x1D06 */
 extern u8 g_0045C560[];
 extern short g_0045C568[];
 extern u32 g_7000015C;
@@ -60,14 +61,16 @@ void func_0036FDA0(u8 *p);
 #define CELL(c) ((c) == 0 || (c)[0] > 0x1F || (c)[1] > 0x1F ? (u8 *)0 :                    \
                  PS2_LOADP(u8 *, PS2_LOADP(u8 *, g_0045D2F0 + 4) + ((c)[0] + (c)[1] * 0x20) * 4))
 
-/* 0x003DC9E0, 0x4C bytes. */
+/* 0x003DC9E0, 0x4C bytes, matching. */
 void func_003DC9E0(int k)
 {
-    u8 *p = func_0021A630();
+    u8 *p = func_0021A630() + 0x111C;
 
-    if (k == 9) {
-        *(int *)(p + 0x1154) = 0;
+    switch (k) {
+    case 9:
+        *(int *)(p + 0x38) = 0;
         func_001B8F60(0, 6, 8);
+        break;
     }
 }
 
@@ -123,9 +126,9 @@ int func_003DD0C0(u8 *c, u8 *o)
         && ((*(u32 *)(o + 0x80) & 0x9B0) != 0 || (*(u32 *)(o + 0x84) & 4) != 0))
         return 1;
     r = CELL(c);
-    if (r[o[0x79] + 8] < 6)
-        return func_001F1770(c, o[0x79], (char)o[0x74] + 1) != 0;
-    return 0;
+    if (r[o[0x79] + 8] >= 6)
+        return 0;
+    return func_001F1770(c, o[0x79], (char)o[0x74] + 1) != 0;
 }
 
 /* 0x003DD1D0, 0xC0 bytes. */
@@ -136,9 +139,9 @@ int func_003DD1D0(u8 *c, u32 i)
     if (func_001F1B90(c) != 0)
         return 0;
     r = CELL(c) + (i & 0xFF);
-    if (r[8] < 6)
-        return r[0xC] < 0x1E;
-    return 0;
+    if (r[8] >= 6)
+        return 0;
+    return r[0xC] < 0x1E;
 }
 
 /* 0x003DD290, 0x68 bytes. */
@@ -180,21 +183,27 @@ u8 *func_003DD440(int k)
     return g_0045C560;
 }
 
-/* 0x003DD4F0, 0x54 bytes. Its level. */
+/* 0x003DD4F0, 0x54 bytes, matching. Its level. */
 u8 func_003DD4F0(int k)
 {
-    if (k < 0x10)
-        return g_00428326[k][1];
+    if (k < 0x10) {
+        u8 *p = g_00426620 + k * 2;
+
+        return p[0x1D07];
+    }
     if (k < 0x14)
         return func_0019FBC0(k - 0x10)[8];
     return 0;
 }
 
-/* 0x003DD550, 0x54 bytes. Its kind. */
+/* 0x003DD550, 0x54 bytes, matching. Its kind. */
 u8 func_003DD550(int k)
 {
-    if (k < 0x10)
-        return g_00428326[k][0];
+    if (k < 0x10) {
+        u8 *p = g_00426620 + k * 2;
+
+        return p[0x1D06];
+    }
     if (k < 0x14)
         return func_0019FBC0(k - 0x10)[6];
     return 0;
@@ -205,8 +214,11 @@ int func_003DD5B0(int k, int v)
 {
     if (k < 0x10) {
         if (k == 0xF) {
-            if (v == 2)
+            switch (v) {
+            case 2:
                 return 1;
+                break;
+            }
         } else if (k == 0xD && v == 3) {
             return 1;
         }

@@ -19,7 +19,7 @@ typedef unsigned long long u64;
 
 extern int g_0045D374, g_0045D378;       /* (small data) the scene kind, its argument */
 extern int g_0045D344, g_0045D34C, g_0045D354, g_0045D35C, g_0045D364, g_0045D370;
-extern int g_0072D100;
+extern int g_0072D0F0[16];               /* the lists switched on (see below) */
 extern u8 g_00408510[], g_00408530[], g_00408550[];
 
 #define SP_INT(a) (*(int *)PS2_PTR(a))
@@ -52,27 +52,29 @@ int func_001C8780(int a, int b, int c, u32 d)
     return r;                   /* undefined when b == 0, as in the original */
 }
 
-/* 0x001C87B0, 0x54 bytes. */
+/* 0x001C87B0, 0x54 bytes, matching. */
 int func_001C87B0(int a, int b, int c, u32 d)
 {
     int r;
 
-    if (b == 0)
-        return 0;
-    r = func_001C7060(a, b, 0, c, d, 0);
+    if (b != 0)
+        r = func_001C7060(a, b, 0, c, d, 0);
+    else
+        r = 0;
     if ((d & 1) == 0)
         r = 0;
     return r;
 }
 
-/* 0x001C8810, 0x5C bytes. */
+/* 0x001C8810, 0x5C bytes, matching. */
 int func_001C8810(int a, int b, int c, u32 d)
 {
     int r;
 
-    if (b == 0)
-        return 0;
-    r = func_001C7060(a, 0, b, c, d, 0);
+    if (b != 0)
+        r = func_001C7060(a, 0, b, c, d, 0);
+    else
+        r = 0;
     if ((d & 1) == 0)
         r = 0;
     return r;
@@ -102,10 +104,12 @@ void func_001C8E80(u8 *p)
         func_001C10A0(p);
 }
 
-/* 0x001C9260, 0x68 bytes. */
+/* 0x001C9260, 0x68 bytes, matching. */
 void func_001C9260(void)
 {
-    if (g_0045D374 != 4 && g_0045D374 != 1 && g_0045D374 != 3) {
+    int k = g_0045D374;
+
+    if (k != 4 && ((k != 1) & (k != 3))) {
         func_002EAB50();
         func_00208FF0();
         func_0020F690();
@@ -137,17 +141,17 @@ void func_001C92D0(int a)
 void func_001C9A40(void);
 void func_001C9A90(void);
 
-/* 0x001C9870, 0x54 bytes. Draws list 4 alone. */
+/* 0x001C9870, 0x54 bytes, matching. Draws list 4 alone. */
 void func_001C9870(int a)
 {
-    if (g_0072D100 == 0)
-        return;
-    g_0045D378 = a;
-    func_001C9070();
-    func_001C9A40();
-    SP_LIST = 4;
-    func_001CA620();
-    func_001C9A90();
+    if (g_0072D0F0[4] != 0) {
+        g_0045D378 = a;
+        func_001C9070();
+        func_001C9A40();
+        SP_LIST = 4;
+        func_001CA620();
+        func_001C9A90();
+    }
     SP_LIST = 0;
 }
 
@@ -335,10 +339,10 @@ typedef struct { u32 v[16]; } Mat16;
 #define TEMP_CAMERA_BEGIN() do {                                        \
     g_0045D340_SET(g_0045D2C0);                                            \
     func_00118AC0((unsigned int *)(g_006D3390), g_0045D2C0, 0x240);                       \
-    g_0045D2C0_SET(g_006D3390);                                            \
-    *(u32 *)(g_006D3390 + 0x224) = 0x3E860A92;                          \
-    *(u32 *)(g_006D3390 + 0x220) = 0;                                   \
-    func_0017AC50(g_0045D2C0);                                          \
+    g_0045D2C0_SET(g_006D3390);                                         \
+    *(u32 *)(g_0045D2C0 + 0x224) = 0x3E860A92;                          \
+    *(u32 *)(g_0045D2C0 + 0x220) = 0;                                   \
+    func_0017AC50(g_006D3390);                                          \
 } while (0)
 #define TEMP_CAMERA_END() do {                                          \
     g_0045D2C0_SET(g_0045D340);                                            \
@@ -865,13 +869,12 @@ void func_001C9D50(void)
 } while (0)
 
 #define DRAW_LIST3(a) do {                                              \
-    if (g_0072D0F0[3] != 0) {                                           \
+    if (g_0072D0F0[3] != 0)                                             \
         func_001C9AC0();                                                \
-        func_002AF470((a), g_00408550, g_00408530, g_006D35D0);         \
-    }                                                                   \
+    func_002AF470((a), g_00408550, g_00408530, g_006D35D0);             \
 } while (0)
 
-/* 0x001C9E20, 0x174 bytes. A frame's passes (first order). */
+/* 0x001C9E20, 0x174 bytes, matching. A frame's passes (first order). */
 void func_001C9E20(int a)
 {
     func_001C9A40();
@@ -888,7 +891,7 @@ void func_001C9E20(int a)
     func_001C9A90();
 }
 
-/* 0x001C9FA0, 0x1A4 bytes. */
+/* 0x001C9FA0, 0x1A4 bytes, matching. */
 void func_001C9FA0(int a)
 {
     func_001C9A40();
@@ -898,8 +901,8 @@ void func_001C9FA0(int a)
     if (g_0072D0F0[9] != 0) {
         SP_LIST = 9;
         func_001CA620();
-        func_002AF340(a, (float *)(g_006D35D0));
     }
+    func_002AF340(a, (float *)(g_006D35D0));
     func_0024FA00();
     func_002AF340(a, (float *)(g_006D35D0));
     DRAW_LIST5();
@@ -910,7 +913,7 @@ void func_001C9FA0(int a)
     func_001C9A90();
 }
 
-/* 0x001CA150, 0x194 bytes. */
+/* 0x001CA150, 0x194 bytes, matching. */
 void func_001CA150(int a)
 {
     func_001C9A40();
@@ -928,7 +931,7 @@ void func_001CA150(int a)
     func_001C9A90();
 }
 
-/* 0x001CA2F0, 0x118 bytes. */
+/* 0x001CA2F0, 0x118 bytes, matching. */
 void func_001CA2F0(int a)
 {
     func_001C9A40();
@@ -945,7 +948,7 @@ void func_001CA2F0(int a)
     func_001C9A90();
 }
 
-/* 0x001CA410, 0x108 bytes. */
+/* 0x001CA410, 0x108 bytes, matching. */
 void func_001CA410(int a)
 {
     func_001C9A40();
@@ -981,7 +984,7 @@ void func_001CA620(void)
     SP_PKT_SET(p);
 }
 
-/* 0x001CAF50, 0x98 bytes. Draws object `o` alone with its own camera. */
+/* 0x001CAF50, 0x98 bytes, matching. Draws object `o` alone with its own camera. */
 void func_001CAF50(u8 *o)
 {
     TEMP_CAMERA_BEGIN();

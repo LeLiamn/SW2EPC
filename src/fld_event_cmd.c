@@ -478,10 +478,10 @@ int func_00356E40(void)
     return 1;
 }
 
-/* 0x00356EF0, 0x10 bytes. Whether commands are queued. */
+/* 0x00356EF0, 0x10 bytes, matching. Whether commands are queued. */
 int func_00356EF0(void)
 {
-    return (*g_007B6C21) != 0;
+    return (*g_007B6C21) > 0;
 }
 
 /* 0x00356F00, 0x14 bytes, matching. Drops the queued commands. */
@@ -802,8 +802,8 @@ u8 **func_00357890(u8 **g)
     return best;
 }
 
-/* 0x003579E0, 0x1C0 bytes. Whether group `a` should give way to group `b` (by the officers'
- * relation, then their kinds, then their ranks). */
+/* 0x003579E0, 0x1C0 bytes, matching. Whether group `a` should give way to group `b` (when
+ * func_0036D2E0: by the officers' relation, then their kinds; then by their ranks). */
 int func_003579E0(u8 **a, u8 **b)
 {
     if (func_0036D2E0() != 0) {
@@ -817,15 +817,15 @@ int func_003579E0(u8 **a, u8 **b)
             if (r == 3)
                 return 0;
         }
+        if (func_0033B3B0(b) != 0)
+            return !(func_0033B3B0(a) != 0);
+        if (func_0033B440(b) != 0 || func_0033B4E0(b) != 0)
+            return !(func_0033B3B0(a) != 0 || func_0033B440(a) != 0 || func_0033B4E0(a) != 0);
+        if (func_0033B3B0(a) != 0)
+            return 0;
+        if (func_0033B440(a) != 0 || func_0033B4E0(a) != 0)
+            return func_0033B3B0(b);
     }
-    if (func_0033B3B0(b) != 0)
-        return func_0033B3B0(a) == 0;
-    if (func_0033B440(b) != 0 || func_0033B4E0(b) != 0)
-        return !(func_0033B3B0(a) != 0 || func_0033B440(a) != 0 || func_0033B4E0(a) != 0);
-    if (func_0033B3B0(a) != 0)
-        return 0;
-    if (func_0033B440(a) != 0 || func_0033B4E0(a) != 0)
-        return func_0033B3B0(b);
     if (func_0033B140(b) != 0)
         return 1;
     if (func_0033B140(a) != 0)
@@ -1186,16 +1186,17 @@ void func_00358F10(EvCmd *c)
     }
 }
 
-/* 0x00358FD0, 0x19C bytes. Command: side `a`'s hidden groups (6-7) set out for its main base
- * when it has no reserve base. */
+/* 0x00358FD0, 0x19C bytes, matching. Command: side `a`'s hidden groups (6-7) set out for its
+ * reserve base (func_0035F520 below 0x14), else for its main base. */
 void func_00358FD0(EvCmd *c)
 {
-    u32 s = c->a, k;
+    u32 s = c->a, k, b;
     u8 cell[4];
 
-    if (func_0035F520(s) <= 0x13)
-        return;
-    func_0034ED90((u8 *)PS2_PTR(func_0034EC80(func_0035F200(s))), cell);
+    b = func_0035F520(s);
+    if (b >= 0x14)
+        b = func_0035F200(s);
+    func_0034ED90((u8 *)PS2_PTR(func_0034EC80(b)), cell);
     for (k = 6; k < 8; k++) {
         u8 **g = func_0033EF80(s * 8 + k);
 

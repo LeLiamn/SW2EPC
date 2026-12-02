@@ -524,10 +524,10 @@ void func_0032B660(void)
     }
 }
 
-/* 0x0032B730, 0x30 bytes. Selects event `k` of the file. */
+/* 0x0032B730, 0x30 bytes, matching. Selects event `k` of the file. */
 void func_0032B730(int k)
 {
-    g_0045D6D4_SET(g_0045D6D0 + *(int *)(g_0045D6D0 + k * 8 - 0xD4));
+    g_0045D6D4_SET(g_0045D6D0 + ((int *)(g_0045D6D0 - 0xD4))[k * 2]);
     func_0032B0C0(k);
 }
 

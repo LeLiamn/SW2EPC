@@ -40,7 +40,7 @@ int func_0030C1C0(int f, int g);
 int func_0030AD80(int f);
 int func_002F7D90(int k, int (*keep)(u32, int, int), int a, int b, int sort, int p5);
 
-/* 0x002FC220, 0x8C bytes. The sum of func_0030AD80 over the forces func_0030C1C0 lists for
+/* 0x002FC220, 0x8C bytes, matching. The sum of func_0030AD80 over the forces func_0030C1C0 lists for
  * `g`. */
 int func_002FC220(int g)
 {
@@ -49,10 +49,11 @@ int func_002FC220(int g)
     while (f < func_0030AB90()) {
         int h = func_0030C1C0(f, g);
 
-        if (h >= func_0030AB90())
-            return s;
-        s += func_0030AD80(h);
-        f = h + 1;
+        if (h < func_0030AB90()) {
+            s += func_0030AD80(h);
+            f = h + 1;
+        } else
+            break;
     }
     return s;
 }
@@ -439,17 +440,18 @@ int func_002FCE40(int f)
     return s / 100 * 10;
 }
 
-/* 0x002FCF20, 0x8C bytes. The player's spendable gold this turn: its gold less the upkeep
+/* 0x002FCF20, 0x8C bytes, matching. The player's spendable gold this turn: its gold less the upkeep
  * and 500 (at least 0). */
 void func_002FCF20(void)
 {
     int f = func_00327D50(), g = func_002F9190(f), u = func_002FCE40(f);
-    int m = u < g ? g : u;
+    int v;
 
-    if (m - u - 500 < 1)
-        g_0045D688 = 0;
+    if ((u < g ? g : u) - u - 500 > 0)
+        v = (u < g ? g : u) - u - 500;
     else
-        g_0045D688 = (u < g ? g - u : 0) - 500;
+        v = 0;
+    g_0045D688 = v;
 }
 
 /* 0x002FCFB0, 0xC bytes, matching. Empties the two short lists. */
@@ -478,11 +480,13 @@ int func_002FD000(int i)
     return 0;
 }
 
-/* 0x002FD050, 0x8C bytes. Whether more than two officers of the first list share officer `i`'s
+/* 0x002FD050, 0x8C bytes, matching. Whether more than two officers of the first list share officer `i`'s
  * func_00313B30. */
 int func_002FD050(int i)
 {
-    int a = func_00313B30(i), n = 0, k;
+    int a = func_00313B30(i);
+    int k;
+    int n = 0;
 
     for (k = 0; k < g_0045D68C; k++) {
         if (a == func_00313B30(g_007A3AD0[k]))
@@ -530,9 +534,12 @@ void func_002FD180(int c, int a)
 int func_002FD1D0(int f, int c, int a)
 {
     if (func_002FB2A0(f) == 0) {
-        if (func_00327C40() < 2)
+        int x;
+
+        if ((int)func_00327C40() < 2)
             return 1;
-        return func_00313FC0(c, a, f) <= func_002F9190(f);
+        x = func_002F9190(f);
+        return func_00313FC0(c, a, f) <= x;
     }
     return g_0045D69C + func_00313FC0(c, a, f) <= g_0045D688;
 }
@@ -543,7 +550,7 @@ int func_002FD280(int f, int c)
 {
     if (func_002FB2A0(f) == 0)
         return 1;
-    if (g_0045D6A0 < 0x3B || g_0045D6A0 > 0x59 || c < 0x3B || c > 0x59)
+    if ((g_0045D6A0 >= 0x3B && g_0045D6A0 < 0x5A) == 0 || (c >= 0x3B && c < 0x5A) == 0)
         return 1;
     return func_00328570() < 4;
 }
@@ -564,13 +571,15 @@ int func_0030C6E0(int *out, int f, int n);
 /* Whether `f` is a force in play. */
 #define IS_FORCE(f) ((f) >= 0 && (f) < func_0030AB90())
 
-/* 0x002FD310, 0xA8 bytes. Whether the player may give command `c` after the one chosen (not
+/* 0x002FD310, 0xA8 bytes, matching. Whether the player may give command `c` after the one chosen (not
  * one of four forbidden pairs). */
 int func_002FD310(int f, int c)
 {
     int k;
 
-    if (func_002FB2A0(f) == 0 || g_0045D6A0 == 100)
+    if (func_002FB2A0(f) == 0)
+        return 1;
+    if (g_0045D6A0 == 100)
         return 1;
     for (k = 0; k < 4; k++) {
         if (g_0045D6A0 == g_00446500[k][0] && c == g_00446500[k][1])
@@ -589,20 +598,20 @@ int func_002FD3C0(int c)
     return 0;
 }
 
-/* 0x002FD430, 0x2C bytes. The count of commands 0x2B-0x2F (0 for others). */
+/* 0x002FD430, 0x2C bytes, matching. The count of commands 0x2B-0x2F (0 for others). */
 int func_002FD430(int c)
 {
-    if (c < 0x2B || c > 0x2F)
-        return 0;
-    return g_0045D698;
+    if (c >= 0x2B && c <= 0x2F)
+        return g_0045D698;
+    return 0;
 }
 
-/* 0x002FD460, 0x2C bytes. The count of commands 0x34-0x3A. */
+/* 0x002FD460, 0x2C bytes, matching. The count of commands 0x34-0x3A. */
 int func_002FD460(int c)
 {
-    if (c < 0x34 || c > 0x3A)
-        return 0;
-    return g_0045D694;
+    if (c >= 0x34 && c <= 0x3A)
+        return g_0045D694;
+    return 0;
 }
 
 /* 0x002FD490, 0x2C bytes, matching. Resets the turn's command bookkeeping. */
@@ -669,12 +678,10 @@ int func_002FD660(int f, int *out)
     return n;
 }
 
-/* 0x002FD6E0, 0x50 bytes. Whether force `f` can attack force `g` (no relation, a border). */
+/* 0x002FD6E0, 0x50 bytes, matching. Whether force `f` can attack force `g` (no relation, a border). */
 int func_002FD6E0(int f, int g)
 {
-    if (func_002FAFA0(f, g) != 0)
-        return 0;
-    return func_002FB500(f, g) != 0;
+    return !func_002FAFA0(f, g) && func_002FB500(f, g) != 0;
 }
 
 /* 0x002FD730, 0x90 bytes. The forces `f` can attack (into `out`); returns how many. */
@@ -938,7 +945,7 @@ int func_002FE2F0(int f)
     return s > 0x3B;
 }
 
-/* 0x002FE4A0, 0x164 bytes. A plan of kind 1 for force `f`: against the weaker of regions 3 and
+/* 0x002FE4A0, 0x164 bytes, matching. A plan of kind 1 for force `f`: against the weaker of regions 3 and
  * 4's forces (by size, +0x75, func_0030C9C0, then at random), or region 1. */
 int func_002FE4A0(int f)
 {
@@ -970,10 +977,10 @@ int func_002FE4A0(int f)
 
                 if (ca == 0 && cb != 0)
                     t = 3;
-                else if (ca == 0 || cb != 0)
-                    t = func_0030CB00(2) + 3;
-                else
+                else if (ca != 0 && cb == 0)
                     t = 4;
+                else
+                    t = func_0030CB00(2) + 3;
             }
         }
     }
@@ -1128,30 +1135,31 @@ void func_002FECA0(int f)
     }
 }
 
-/* 0x002FED40, 0x60 bytes. Plan 2 done once the trait is had. */
+/* 0x002FED40, 0x60 bytes, matching. Plan 2 done once the trait is had. */
 void func_002FED40(int f)
 {
     int t = func_002FA390(f);
 
-    if (t < 8 && func_0030C7F0(f, t) != 0)
-        func_002FA0D0(f, 3);
-    else
+    if (t >= 8)
         func_002FE6C0(f);
+    else if (func_0030C7F0(f, t) != 0)
+        func_002FA0D0(f, 3);
 }
 
-/* 0x002FEDA0, 0x98 bytes. Plan 1 kept while its target force can still be reached. */
+/* 0x002FEDA0, 0x98 bytes, matching. Plan 1 kept while its target force can still be reached. */
 void func_002FEDA0(int f)
 {
     int t = func_002FA390(f);
 
     if (func_002FE2F0(f) == 0)
         return;
-    if (t < 8 && func_002FDE80(f, t) != 0) {
+    if (t >= 8)
+        func_002FE6C0(f);
+    else if (func_002FDE80(f, t) != 0) {
         func_002FA0D0(f, 2);
         func_002FA220(f, t);
-    } else {
+    } else
         func_002FE6C0(f);
-    }
 }
 
 extern void (*g_004147C0[7])(int f);     /* the plan steppers by plan kind */
@@ -1297,14 +1305,15 @@ int func_002FF440(int f, int kind)
     return best;
 }
 
-/* 0x002FF590, 0xA8 bytes. 0 when force `f` (two regions or more) has three regions lacking,
+/* 0x002FF590, 0xA8 bytes, matching. 0 when force `f` (two regions or more) has three regions lacking,
  * else -1. */
 int func_002FF590(int f)
 {
-    int reg[28], n = func_002FB320(f, reg), m = 0, k;
+    int reg[28], n = func_002FB320(f, reg), k, m;
 
     if (n < 2)
         return -1;
+    m = 0;
     for (k = 0; k < n; k++) {
         if (func_0030AD80(reg[k]) < func_0030AE80(reg[k]))
             m++;
@@ -1453,14 +1462,15 @@ int func_002FFB70(int f, int c)
     return best;
 }
 
-/* 0x002FFD60, 0xA8 bytes. 0 when force `f` (two regions or more) has three regions short of
+/* 0x002FFD60, 0xA8 bytes, matching. 0 when force `f` (two regions or more) has three regions short of
  * troops, else -1. */
 int func_002FFD60(int f)
 {
-    int reg[28], n = func_002FB320(f, reg), m = 0, k;
+    int reg[28], n = func_002FB320(f, reg), k, m;
 
     if (n < 2)
         return -1;
+    m = 0;
     for (k = 0; k < n; k++) {
         if (func_0030B090(reg[k]) < func_0030ACE0(reg[k]))
             m++;
@@ -1474,11 +1484,13 @@ int func_002FFE10(void)
     return func_001A06D0() ? 0 : -1;
 }
 
-/* 0x002FFE40, 0xB8 bytes. A random horse of the stable below level 9 (-1 for none). */
+/* 0x002FFE40, 0xB8 bytes, matching. A random horse of the stable below level 9 (-1 for none). */
 int func_002FFE40(void)
 {
     u8 st[8];
-    int ok[6], n = 0, k;
+    int ok[6];
+    int k;
+    int n = 0;
 
     func_002CAD90(st);
     for (k = 0; k < st[4]; k++) {
@@ -1807,12 +1819,12 @@ int func_00300D80(u32 *l, int n)
     return best;
 }
 
-/* 0x00300EF0, 0x88 bytes. Order: special officers first, else at random. */
+/* 0x00300EF0, 0x88 bytes, matching. Order: special officers first, else at random. */
 int func_00300EF0(int i, int j)
 {
-    if (SPECIAL(i) && !SPECIAL(j))
+    if ((i < 0x1C || i >= 400) && !SPECIAL(j))
         return 1;
-    if (SPECIAL(j) && !SPECIAL(i))
+    if ((j < 0x1C || j >= 400) && !SPECIAL(i))
         return 0;
     return func_0030CB00(2);
 }
@@ -2811,7 +2823,7 @@ int func_003049F0(int a, int b, int c)
 }
 #pragma pop
 
-/* 0x00304A80, 0x1BC bytes. Officer `i`'s mood this turn (the row of command groups it tries):
+/* 0x00304A80, 0x1BC bytes, matching. Officer `i`'s mood this turn (the row of command groups it tries):
  * 4 for a waiting computer force short of officers, otherwise drawn by its kind's row. */
 int func_00304A80(u32 i)
 {
@@ -2827,16 +2839,16 @@ int func_00304A80(u32 i)
                 m = func_00304980(0x32, 0x28);
         } else {
             switch (func_002FF130(i)) {
-            case 0: case 5: m = func_00304980(0x55, 5); break;
             case 1: case 4: m = func_00304980(0x3C, 0x19); break;
+            case 0: case 5: m = func_00304980(0x55, 5); break;
             case 2: m = func_00304980(0x41, 10); break;
             case 3: m = func_00304980(0x46, 0xF); break;
             }
         }
     } else {
         switch (func_002FF130(i)) {
-        case 0: case 5: m = func_003049F0(0x28, 0x1E, 0x14); break;
         case 1: case 4: m = func_003049F0(10, 0x1E, 0x28); break;
+        case 0: case 5: m = func_003049F0(0x28, 0x1E, 0x14); break;
         case 2: m = func_003049F0(0x14, 10, 0x1E); break;
         case 3: m = func_003049F0(0x19, 0x19, 0x19); break;
         }
@@ -2844,10 +2856,11 @@ int func_00304A80(u32 i)
     return m;
 }
 
-/* 0x00304C40, 0x3C bytes. Whether force `f` is short of gold (its func_002FCE40 + 500 or less). */
+/* 0x00304C40, 0x3C bytes, matching. Whether force `f` is short of gold (its func_002FCE40 + 500 or less). */
 int func_00304C40(int f)
 {
-    return func_002F9190(f) <= func_002FCE40(f) + 500;
+    int x = func_002FCE40(f);
+    return func_002F9190(f) <= x + 500;
 }
 
 /* 0x00304C80, 0x15C bytes. Officer `i`'s command into slot `k` of `out`: the command groups of
@@ -3095,12 +3108,12 @@ static int func_00305870(int mark, int large)
     return 0;
 }
 
-/* 0x003058F0, 0x78 bytes. The same scaled by `have` / `total` officers, at most 6. */
+/* 0x003058F0, 0x78 bytes, matching. The same scaled by `have` / `total` officers, at most 6. */
 static int func_003058F0(int mark, int large, int total, int have)
 {
     int n = have * (func_00305870(mark, large) * 100 / total) / 100;
 
-    return n > 5 ? 6 : n;
+    return n < 6 ? n : 6;
 }
 
 /* 0x00305970, 0x14C bytes. Whether officer `i` is needed in its group `l` (`n`): fewer than
@@ -3461,14 +3474,15 @@ int func_00306C70(int *l, int n)
     return 1;
 }
 
-/* 0x00306CE0, 0xF0 bytes. With few forces left, late in the game or only small kinds left, the
+/* 0x00306CE0, 0xF0 bytes, matching. With few forces left, late in the game or only small kinds left, the
  * largest forces become kind 3 with no trait wanted. */
 void func_00306CE0(int *l, int n)
 {
-    int top = 0, k;
+    int top, k;
 
-    if (n >= 5 && (u32)func_00327C70() <= 0x95 && func_00306C70(l, n) == 0)
+    if (n > 4 && (u32)func_00327C70() <= 0x95 && func_00306C70(l, n) == 0)
         return;
+    top = 0;
     for (k = 0; k < n; k++) {
         int s = func_002FB3B0(l[k]);
 
@@ -3550,7 +3564,7 @@ void func_00307040(void)
         p[0] = 2;
 }
 
-/* 0x00307090, 0x88 bytes. Step 4: the force's officers move, then the next force (or the
+/* 0x00307090, 0x88 bytes, matching. Step 4: the force's officers move, then the next force (or the
  * end). */
 int func_00307090(void)
 {
@@ -3558,17 +3572,16 @@ int func_00307090(void)
 
     func_00306970(((int *)PS2_PTR(p[5]))[p[2]]);
     r = func_0030DFA0();
-    if (r == 0) {
-        if (++p[2] < p[4])
-            p[0] = 1;
-        else
-            p[0] = 5;
-        r = 5;
-    }
-    return r;
+    if (r != 0)
+        return r;
+    if (++p[2] >= p[4])
+        p[0] = 5;
+    else
+        p[0] = 1;
+    return 5;
 }
 
-/* 0x00307120, 0xAC bytes. Runs the computer turn; 0 once over. */
+/* 0x00307120, 0xAC bytes, matching. Runs the computer turn; 0 once over. */
 int func_00307120(void)
 {
     int r = 5;
@@ -3576,7 +3589,7 @@ int func_00307120(void)
     switch (CPU_TURN()[0]) {
     case 0:
         func_00306DD0();
-        return 5;
+        break;
     case 1:
         func_00306E30();
         break;
@@ -3981,14 +3994,17 @@ void func_003082D0(void)
     }
 }
 
-/* 0x003083C0, 0x5C bytes. Step 5: once the message is closed, step 6 or 8. */
+/* 0x003083C0, 0x5C bytes, matching. Step 5: once the message is closed, step 6 or 8. */
 void func_003083C0(void)
 {
     int *q = CPU_ATTACK();
 
     if (func_00375B90() == 1) {
         func_0030E4E0(0);
-        q[0] = q[5] == 0 ? 8 : 6;
+        if (q[5] != 0)
+            q[0] = 6;
+        else
+            q[0] = 8;
     }
 }
 
@@ -4026,7 +4042,7 @@ void func_003084A0(void)
         q[0] = 1;
 }
 
-/* 0x00308500, 0xEC bytes. Runs the computer attacks; 0 once over. */
+/* 0x00308500, 0xEC bytes, matching. Runs the computer attacks; 0 once over. */
 int func_00308500(void)
 {
     int r = 5;
@@ -4034,7 +4050,7 @@ int func_00308500(void)
     switch (CPU_ATTACK()[0]) {
     case 0:
         func_00307F00();
-        return 5;
+        break;
     case 1: func_00307F50(); break;
     case 2: func_00308470(); break;
     case 3: func_00308050(); break;
@@ -4258,10 +4274,10 @@ int func_00309730(int *st, int grp, int *out)
     return n;
 }
 
-/* 0x00309780, 0x48 bytes. Whether force `f`'s regions are split. */
+/* 0x00309780, 0x48 bytes, matching. Whether force `f`'s regions are split. */
 int func_00309780(int f)
 {
-    int st[28], l[28], n = func_002FB320(f, l);
+    int l[28], st[28], n = func_002FB320(f, l);
 
     if (n == 0)
         return 0;
@@ -4772,7 +4788,7 @@ void func_0030A870(int kind, u32 i, int r, u32 *l, int n, int show)
         func_002F92D0(g, k, 0);
     if (l != 0) {
         for (k = 0; k < n; k++, l++) {
-            if (*l < 0x19F)
+            if ((int)*l >= 0 && (int)*l < 0x19F)
                 func_002F7300(*l, g, r, func_002F3DC0(*l));
         }
     }
@@ -4843,10 +4859,10 @@ int func_0030AC50(int r)
     return REGION(r)->kind;
 }
 
-/* 0x0030AC90, 0x4C bytes. */
+/* 0x0030AC90, 0x4C bytes, matching. */
 int func_0030AC90(int r, int k)
 {
-    return REGION(r)->extra[k];
+    return *(k + 2 + (u8 *)REGION(r));
 }
 
 /* 0x0030ACE0, 0x38 bytes, matching. Region `r`'s troop capacity. */
@@ -4871,14 +4887,15 @@ int func_0030AD80(int r)
     return REGION(r)->wanted;
 }
 
-/* 0x0030ADC0, 0x80 bytes. Sets region `r`'s +0x12 value (0 to its most). */
+/* 0x0030ADC0, 0x80 bytes, matching. Sets region `r`'s +0x12 value (0 to its most). */
 void func_0030ADC0(int r, int v)
 {
-    if (func_0030AE80(r) < v)
-        v = func_0030AE80(r);
-    if (v < 1)
-        v = 0;
-    REGION(r)->wanted = v;
+    int m = func_0030AE80(r) < v ? func_0030AE80(r) : v;
+    Region *g;
+
+    m = m > 0 ? m : 0;
+    g = REGION(r);
+    g->wanted = m;
 }
 
 /* 0x0030AE80, 0x38 bytes, matching. */
@@ -4887,10 +4904,10 @@ int func_0030AE80(int r)
     return REGION(r)->most;
 }
 
-/* 0x0030AEC0, 0x60 bytes. Sets the owner of region record `g` (a force or 0x19). */
+/* 0x0030AEC0, 0x60 bytes, matching. Sets the owner of region record `g` (a force or 0x19). */
 void func_0030AEC0(Region *g, int f)
 {
-    if (IS_FORCE(f) || f == 0x19)
+    if ((IS_FORCE(f) || f == 0x19) != 0)
         g->owner = f;
 }
 
@@ -4900,16 +4917,12 @@ void func_0030AF20(int r, int f)
     func_0030AEC0(REGION(r), f);
 }
 
-/* 0x0030AF70, 0x7C bytes. The owner of region record `g` (0x19 for none). */
+/* 0x0030AF70, 0x7C bytes, matching. The owner of region record `g` (0x19 for none). */
 int func_0030AF70(Region *g)
 {
     int r = g - REGIONS;
 
-    if (r < 0)
-        return 0x19;
-    if (r < func_0030AB90())
-        return (u16)g->owner;
-    return 0x19;
+    return r >= 0 && r < func_0030AB90() ? (u16)g->owner : 0x19;
 }
 
 /* 0x0030AFF0, 0x38 bytes, matching. Region `r`'s force. */
@@ -4918,11 +4931,16 @@ int func_0030AFF0(int r)
     return func_0030AF70(REGION(r));
 }
 
-/* 0x0030B030, 0x60 bytes. Sets region `r`'s troops (0-5). */
+/* 0x0030B030, 0x60 bytes, matching. Sets region `r`'s troops (0-5). */
 void func_0030B030(int r, int v)
 {
-    if (v >= 0 && v < 6)
-        REGION(r)->troops = v;
+    if (v < 0 || v > 5)
+        return;
+    {
+        Region *g = REGION(r);
+
+        g->troops = v;
+    }
 }
 
 /* 0x0030B090, 0x38 bytes, matching. Region `r`'s troops. */
@@ -4931,26 +4949,26 @@ int func_0030B090(int r)
     return REGION(r)->troops;
 }
 
-/* 0x0030B0D0, 0x78 bytes. Adds `d` troops (up to the capacity). */
+/* 0x0030B0D0, 0x78 bytes, matching. Adds `d` troops (up to the capacity). */
 void func_0030B0D0(int r, int d)
 {
-    if (d + func_0030B090(r) < func_0030ACE0(r))
-        d = d + func_0030B090(r);
-    else
-        d = func_0030ACE0(r);
-    func_0030B030(r, d);
+    int c = func_0030ACE0(r);
+
+    func_0030B030(r, d + func_0030B090(r) < c ? d + func_0030B090(r) : func_0030ACE0(r));
 }
 
-/* 0x0030B150, 0x5C bytes. Takes `d` troops away (down to 0). */
+/* 0x0030B150, 0x5C bytes, matching. Takes `d` troops away (down to 0). */
 void func_0030B150(int r, int d)
 {
-    func_0030B030(r, d < func_0030B090(r) ? func_0030B090(r) - d : 0);
+    func_0030B030(r, (d < func_0030B090(r) ? func_0030B090(r) : d) - d);
 }
 
-/* 0x0030B1B0, 0x90 bytes. Sets 2-bit field `k` (0-4) of region `r`'s flags. */
+/* 0x0030B1B0, 0x90 bytes, matching. Sets 2-bit field `k` (0-4) of region `r`'s flags. */
 void func_0030B1B0(int r, int k, int v)
 {
-    if (k >= 0 && k < 5) {
+    if (k < 0 || k >= 5)
+        return;
+    {
         Region *g = REGION(r);
         u32 s = k << 1, f = g->flags & ~(3 << s);
 
@@ -4959,12 +4977,12 @@ void func_0030B1B0(int r, int k, int v)
     }
 }
 
-/* 0x0030B240, 0x6C bytes. 2-bit field `k` of region `r`'s flags (0 out of range). */
+/* 0x0030B240, 0x6C bytes, matching. 2-bit field `k` of region `r`'s flags (0 out of range). */
 int func_0030B240(int r, int k)
 {
-    if (k < 0 || k > 4)
+    if (k < 0 || k >= 5)
         return 0;
-    return REGION(r)->flags >> ((k & 0xF) << 1) & 3;
+    return REGION(r)->flags >> (k << 1) & 3;
 }
 
 /* 0x0030B2B0, 0x40 bytes, matching. Marks region `r`. */
@@ -5245,14 +5263,14 @@ int func_0030C020(int r)
     return any;
 }
 
-/* 0x0030C1C0, 0x84 bytes. The first region from `x` on owned by force `g` (the count when none). */
+/* 0x0030C1C0, 0x84 bytes, matching. The first region from `x` on owned by force `g` (the count when none). */
 int func_0030C1C0(int x, int g)
 {
     Region *p = REGION(x);
 
     for (; x < func_0030AB90(); x++, p++) {
         if (g == func_0030AF70(p))
-            return x;
+            break;
     }
     return x;
 }
@@ -5263,7 +5281,7 @@ int func_0030C250(int r)
     return func_002FB2A0(func_0030AFF0(r));
 }
 
-/* 0x0030C280, 0x98 bytes. Whether region `t` borders region `r`. */
+/* 0x0030C280, 0x98 bytes, matching. Whether region `t` borders region `r`. */
 int func_0030C280(int r, int t)
 {
     int k;
@@ -5271,13 +5289,13 @@ int func_0030C280(int r, int t)
     for (k = 0; k < 6; k++) {
         int n = func_0030AD20(r, k);
 
-        if (IS_FORCE(n) && n == t)
+        if (IS_FORCE(n) != 0 && n == t)
             return 1;
     }
     return 0;
 }
 
-/* 0x0030C320, 0x98 bytes. The same. */
+/* 0x0030C320, 0x98 bytes, matching. The same. */
 int func_0030C320(int r, int t)
 {
     int k;
@@ -5285,7 +5303,7 @@ int func_0030C320(int r, int t)
     for (k = 0; k < 6; k++) {
         int n = func_0030AD20(r, k);
 
-        if (IS_FORCE(n) && n == t)
+        if (IS_FORCE(n) != 0 && n == t)
             return 1;
     }
     return 0;
@@ -5303,7 +5321,7 @@ int func_0030C3C0(int t, int r)
     return 0;
 }
 
-/* 0x0030C440, 0xA0 bytes. Whether region `r` borders a region of force `f`. */
+/* 0x0030C440, 0xA0 bytes, matching. Whether region `r` borders a region of force `f`. */
 int func_0030C440(int r, int f)
 {
     int k;
@@ -5311,7 +5329,7 @@ int func_0030C440(int r, int f)
     for (k = 0; k < 6; k++) {
         int n = func_0030AD20(r, k);
 
-        if (IS_FORCE(n) && f == func_0030AFF0(n))
+        if (IS_FORCE(n) != 0 && f == func_0030AFF0(n))
             return 1;
     }
     return 0;
@@ -5436,7 +5454,7 @@ void func_0030C920(int *l, int n)
     }
 }
 
-/* 0x0030C9C0, 0x90 bytes. Whether region `r` is where its force's leader is. */
+/* 0x0030C9C0, 0x90 bytes, matching. Whether region `r` is where its force's leader is. */
 int func_0030C9C0(int r)
 {
     int g;
@@ -5444,7 +5462,7 @@ int func_0030C9C0(int r)
     if (r >= func_0030AB90())
         return 0;
     g = func_0030AFF0(r);
-    if (!IS_FORCE(g))
+    if (IS_FORCE(g) == 0)
         return 0;
     return r == func_002F5CC0(func_002F8F20(g));
 }
@@ -5467,13 +5485,14 @@ int func_0030CA50(void)
     return n;
 }
 
-/* 0x0030CB00, 0x48 bytes. A random number below `n` (the game's generator). */
+/* 0x0030CB00, 0x48 bytes, matching. A random number below `n` (the game's generator). */
 int func_0030CB00(int n)
 {
-    if (n == 0)
-        return 0;
-    g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-    return (int)(g_7000015C >> 0x10) % n;
+    if (n != 0) {
+        g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
+        return (g_7000015C >> 0x10 & 0xFFFF) % (u32)n;
+    }
+    return 0;
 }
 
 /* 0x0030CB50, 0x2C bytes, matching. True with `pct`% chance. */

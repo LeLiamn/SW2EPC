@@ -229,9 +229,9 @@ void func_001CF2A0(u8 *u, u8 *w, int k)
     *(u32 *)(w + 0x1DC) = *(u32 *)PS2_PTR(0x700000CC);
 }
 
-/* 0x001CF3E0, 0x48 bytes. Plays unit `u`'s voice `k`. */
+/* 0x001CF3E0, 0x48 bytes, matching. Plays unit `u`'s voice `k`. */
 void func_001CF3E0(u8 *u, int k)
 {
     if (u[0xD4] < 0x11)
-        func_002A6D20(u[0x14E], g_0040C790[u[0xD4]][k]);
+        func_002A6D20(u[0x14E], ((u16 (*)[2])g_0040C790)[u[0xD4]][k]);
 }

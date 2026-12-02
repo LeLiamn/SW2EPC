@@ -10,8 +10,8 @@
  */
 
 #ifndef SW2E_PC
-#define SW2E_OWN_PROTO_func_003294A0   /* the original callers here see it this way */
-unsigned char func_003294A0(int);
+#define SW2E_OWN_PROTO_func_002F57F0   /* the original callers here see it this way */
+int func_002F57F0(int);
 #endif
 #define SW2E_FILE_UNLOCK_DATA_C
 #include "sw2e_mem.h"
@@ -28,679 +28,305 @@ u8 *func_0039FB00(int o);
 u8 *func_0039FB40(int p);
 u8 *func_0039FB80(void);
 u8 *func_0039FBB0(int k);
-int func_0039FC30(int x);
+int func_0039FC30(int k);
 int func_0039FBF0(int k);
 void func_003A0220(int k, int on);
 void func_00120928(u8 *to, const u8 *from);
-void func_0039FF60(int o, int v);
+void func_0039FF60(int k, int on);
 
-/* 0x003A0320, 0x60 bytes. */
-void func_003A0320(int a, int b, int v)
+extern u32 g_00428348[0x14];             /* the rank thresholds */
+extern int g_0041BFB0[0x10];
+int func_0039FC70(int k);
+void func_0039FCA0(int k, int on);
+int func_0039FD80(int k);
+void func_0039FE00(int k, int on);
+int func_0039FEE0(int k);
+int func_003A0040(int k);
+int func_003A01A0(int k);
+int func_003A0280(int k);
+int func_003A02F0(int x);
+int func_003A0380(int a, int b);
+u16 func_003A0440(int a, int b);
+u16 func_003A0500(int a, int b);
+void func_003A0560(int k, int v);
+int func_003A05B0(int k);
+void func_003A05F0(int k, int v);
+u32 func_003A0630(int k);
+void func_003A0670(int k, int v);
+u32 func_003A06B0(int k);
+void func_003A06F0(int k, int v);
+u32 func_003A0730(int k);
+void func_003A0770(int k, int v);
+u32 func_003A07B0(int k);
+void func_003A07F0(int k, int v);
+u32 func_003A0830(int k);
+void func_003A0870(int k, int v);
+u32 func_003A08B0(int k);
+void func_003A08F0(int k, int v);
+u32 func_003A0930(int k);
+void func_003A0970(int k, int v);
+u32 func_003A09B0(int k);
+void func_003A09F0(int k, int v);
+u32 func_003A0A30(int k);
+void func_003A0A70(int k, int v);
+u8 func_003A0AB0(int k);
+void func_003A0AF0(u8 *r, int k, int v);
+void func_003A0B20(int o, int k, int v);
+u32 func_003A0BA0(int o, int k);
+void func_003A0C10(u8 *r, int k, int on);
+void func_003A0C50(int o, int k, int on);
+int func_003A0CB0(int o, int k);
+void func_003A0D10(int k, int v);
+u32 func_003A0D50(int k);
+void func_003A0D90(int k, int v);
+u32 func_003A0DD0(int k);
+void func_003A0E10(int k, int v);
+u8 func_003A0E50(int k);
+void func_003A0E90(int x, u8 v);
+u8 func_003A0EC0(int x);
+void func_003A0EF0(int k, int v);
+void func_003A0F30(int x, u8 v);
+u8 func_003A0F60(int x);
+void func_003A0F90(int k, int j, int v);
+u8 func_003A0FF0(int k, int j);
+void func_003A1040(int x, int j, u8 v);
+u8 func_003A1070(int x, int j);
+void func_003A10A0(int k, int j, int v);
+u8 func_003A1100(int k, int j);
+void func_003A1150(int x, int j, u8 v);
+u8 func_003A1180(int x, int j);
+void func_003A11B0(int k, int v);
+u8 func_003A11F0(int k);
+void func_003A1230(int x, u8 v);
+u8 func_003A1260(int x);
+u8 func_003A12F0(int k);
+void func_003A1350(int k, int v);
+u8 func_003A13B0(int k);
+int func_003A1510(int k);
+void func_003A15A0(int k, int on);
+int func_003A17A0(int k);
+int func_003A1930(int k);
+int func_003A1A80(void);
+int func_003A1AC0(void);
+int func_003A1B00(void);
+int func_003A1B40(void);
+int func_003A1C60(int k);
+void func_003A1CF0(int k, int on);
+int func_003A1DF0(int k);
+void func_003A1E80(int k, int on);
+void func_003A1F80(int k, int v);
+u32 func_003A1FC0(int k);
+void func_003A2000(int k, const u8 * s);
+u8 *func_003A2050(int k);
+void func_003A2090(int k, int v);
+u8 func_003A20D0(int k);
+void func_003A2110(int k, int v);
+u8 func_003A2150(int k);
+void func_003A2190(int k, int v);
+u8 func_003A21D0(int k);
+void func_003A2230(int k, u32 v);
+u32 func_003A2290(int k);
+void func_003A22E0(int k, int v);
+u8 func_003A2320(int k);
+void func_003A2360(int k, int v);
+u8 func_003A23A0(int k);
+void func_003A23E0(int k, int j, int v);
+u8 func_003A2450(int k, int j);
+void func_003A24C0(int k, int v);
+u8 func_003A2500(int k);
+void func_003A2540(int k, int v);
+u8 func_003A2580(int k);
+void func_003A25C0(int k, int v);
+u8 func_003A2600(int k);
+void func_003A2640(int k, int j, int on);
+int func_003A26E0(int k, int j);
+void func_003A2750(int k, int v);
+u8 func_003A27B0(int k);
+int func_003A28B0(int k);
+int func_003A2910(int a, int b);
+int func_003A2A00(void);
+int func_003A2A60(void);
+int func_003A2AC0(void);
+void func_003A3260(void);
+void func_003A3690(void);
+void func_003A3710(void);
+void func_003A3760(void);
+void func_003A3920(int a, int b, int v);
+void func_003A3C10(void);
+void func_003A3EB0(void);
+void func_003A3EC0(int k, int on);
+void func_003A47E0(int v);
+void func_003A4800(void);
+void func_003A4830(void);
+void func_003A4860(void);
+void func_003A4890(void);
+void func_003A4980(void);
+void func_003A4BA0(void);
+void func_003A4D10(int all);
+void func_003A4D70(void);
+void func_003A4E50(int o);
+void func_003A5290(int o);
+
+/* 0x0039FAB0, 0x4C bytes, matching. */
+u8 *func_0039FAB0(int a, int b)
 {
-    if (a >= 0 && a < 0x1E && b >= 0 && b < 2)
-        *(int *)(func_0039FAB0(a, b) + 0x4) = v;
+    return func_0019FBF0() + (b + a * 2) * 0xC + 0x54;
 }
 
-/* 0x003A0380, 0x54 bytes, matching. */
-int func_003A0380(int a, int b)
+/* 0x0039FB00, 0x38 bytes, matching. Officer `o`'s record (0x48 bytes). */
+u8 *func_0039FB00(int o)
 {
-    if (a < 0 || a >= 0x1e)
-        return -1;
-    if (b < 0 || b >= 2)
-        return -1;
-    return *(int *)(func_0039FAB0(a, b) + 0x4);
+    return func_0019FBF0() + o * 0x48 + 0x324;
 }
 
-/* 0x003A03E0, 0x5C bytes. */
-void func_003A03E0(int a, int b, u16 v)
+/* 0x0039FB40, 0x38 bytes, matching. Province entry `p` (0x14 bytes). */
+u8 *func_0039FB40(int p)
 {
-    if (a >= 0 && a < 0x1E && b >= 0 && b < 2)
-        *(u16 *)(func_0039FAB0(a, b) + 0x8) = v;
+    return func_0019FBF0() + p * 0x14 + 0x77DC;
 }
 
-/* 0x003A0440, 0x54 bytes, matching. */
-u16 func_003A0440(int a, int b)
+/* 0x0039FB80, 0x24 bytes, matching. */
+u8 *func_0039FB80(void)
 {
-    if (a < 0 || a >= 0x1e)
+    return func_0019FBF0() + 0x816E;
+}
+
+/* 0x0039FBB0, 0x38 bytes, matching. Save slot record `k` (0x21 bytes). */
+u8 *func_0039FBB0(int k)
+{
+    return func_0019FBF0() + k * 0x21 + 0x8197;
+}
+
+/* 0x0039FBF0, 0x34 bytes, matching. Entry -> province (0x74 is province 0x78). */
+int func_0039FBF0(int k)
+{
+    if (k < 0x74)
+        return k;
+    if (k == 0x74)
+        return 0x78;
+    return 0;
+}
+
+/* 0x0039FC30, 0x34 bytes, matching. Province -> entry. */
+int func_0039FC30(int k)
+{
+    if (k < 0x74)
+        return k;
+    if (k == 0x78)
+        return 0x74;
+    return 0;
+}
+
+/* 0x0039FC70, 0x2C bytes, matching. */
+int func_0039FC70(int k)
+{
+    if (k < 0x74 || k == 0x78)
+        return 1;
+    return 0;
+}
+
+/* 0x0039FCA0, 0xDC bytes, matching. Sets or clears bit `k` of the array at +0x0. */
+void func_0039FCA0(int k, int on)
+{
+    u8 m;
+
+    if (k < 0 || k >= 0xB)
+        return;
+    if (on != 0) {
+        m = 1 << (k % 8);
+        func_0019FBF0()[0x0 + k / 8] |= m;
+    } else {
+        m = ~(1 << (k % 8));
+        func_0019FBF0()[0x0 + k / 8] &= m;
+    }
+}
+
+/* 0x0039FD80, 0x80 bytes, matching. */
+int func_0039FD80(int k)
+{
+    if (k < 0 || k >= 0xB)
         return 0;
-    if (b < 0 || b >= 2)
+    return (func_0019FBF0()[0x0 + k / 8] & 1 << (k % 8)) != 0;
+}
+
+/* 0x0039FE00, 0xDC bytes, matching. Sets or clears bit `k` of the array at +0x2. */
+void func_0039FE00(int k, int on)
+{
+    u8 m;
+
+    if (k < 0 || k >= 0x1E)
+        return;
+    if (on != 0) {
+        m = 1 << (k % 8);
+        func_0019FBF0()[0x2 + k / 8] |= m;
+    } else {
+        m = ~(1 << (k % 8));
+        func_0019FBF0()[0x2 + k / 8] &= m;
+    }
+}
+
+/* 0x0039FEE0, 0x80 bytes, matching. */
+int func_0039FEE0(int k)
+{
+    if (k < 0 || k >= 0x1E)
         return 0;
-    return *(u16 *)(func_0039FAB0(a, b) + 0x8);
+    return (func_0019FBF0()[0x2 + k / 8] & 1 << (k % 8)) != 0;
 }
 
-/* 0x003A04A0, 0x5C bytes. */
-void func_003A04A0(int a, int b, u16 v)
+/* 0x0039FF60, 0xDC bytes, matching. Sets or clears bit `k` of the array at +0x6. */
+void func_0039FF60(int k, int on)
 {
-    if (a >= 0 && a < 0x1E && b >= 0 && b < 2)
-        *(u16 *)(func_0039FAB0(a, b) + 0xA) = v;
+    u8 m;
+
+    if (k < 0 || k >= 0x190)
+        return;
+    if (on != 0) {
+        m = 1 << (k % 8);
+        func_0019FBF0()[0x6 + k / 8] |= m;
+    } else {
+        m = ~(1 << (k % 8));
+        func_0019FBF0()[0x6 + k / 8] &= m;
+    }
 }
 
-/* 0x003A0500, 0x54 bytes, matching. */
-u16 func_003A0500(int a, int b)
-{
-    if (a < 0 || a >= 0x1e)
-        return 0;
-    if (b < 0 || b >= 2)
-        return 0;
-    return *(u16 *)(func_0039FAB0(a, b) + 0xA);
-}
-
-/* 0x003A0560, 0x44 bytes. */
-void func_003A0560(int k, int v)
-{
-    if (k >= 0 && k < 0x19F)
-        *(int *)(func_0039FB00(k) + 0x0) = v;
-}
-
-/* 0x003A05B0, 0x38 bytes, matching. */
-int func_003A05B0(int k)
-{
-    if (k < 0 || k >= 0x19f)
-        return 0;
-    return *(int *)(func_0039FB00(k) + 0x0);
-}
-
-/* 0x003A05F0, 0x40 bytes. */
-void func_003A05F0(int k, u16 v)
-{
-    if (k >= 0 && k < 0x19F)
-        *(u16 *)(func_0039FB00(k) + 0x6) = v;
-}
-
-/* 0x003A0630, 0x38 bytes, matching. */
-u32 func_003A0630(int k)
-{
-    if (k < 0 || k >= 0x19f)
-        return 0;
-    return *(u16 *)(func_0039FB00(k) + 0x6);
-}
-
-/* 0x003A0670, 0x40 bytes. */
-void func_003A0670(int k, u16 v)
-{
-    if (k >= 0 && k < 0x19F)
-        *(u16 *)(func_0039FB00(k) + 0x8) = v;
-}
-
-/* 0x003A06B0, 0x38 bytes, matching. */
-u32 func_003A06B0(int k)
-{
-    if (k < 0 || k >= 0x19f)
-        return 0;
-    return *(u16 *)(func_0039FB00(k) + 0x8);
-}
-
-/* 0x003A06F0, 0x40 bytes. */
-void func_003A06F0(int k, u8 v)
-{
-    if (k >= 0 && k < 0x19F)
-        *(u8 *)(func_0039FB00(k) + 0xA) = v;
-}
-
-/* 0x003A0730, 0x38 bytes, matching. */
-u32 func_003A0730(int k)
-{
-    if (k < 0 || k >= 0x19f)
-        return 0;
-    return *(u8 *)(func_0039FB00(k) + 0xA);
-}
-
-/* 0x003A0770, 0x40 bytes. */
-void func_003A0770(int k, u8 v)
-{
-    if (k >= 0 && k < 0x19F)
-        *(u8 *)(func_0039FB00(k) + 0xB) = v;
-}
-
-/* 0x003A07B0, 0x38 bytes, matching. */
-u32 func_003A07B0(int k)
-{
-    if (k < 0 || k >= 0x19f)
-        return 0;
-    return *(u8 *)(func_0039FB00(k) + 0xB);
-}
-
-/* 0x003A07F0, 0x40 bytes. */
-void func_003A07F0(int k, u8 v)
-{
-    if (k >= 0 && k < 0x19F)
-        *(u8 *)(func_0039FB00(k) + 0xC) = v;
-}
-
-/* 0x003A0830, 0x38 bytes, matching. */
-u32 func_003A0830(int k)
-{
-    if (k < 0 || k >= 0x19f)
-        return 0;
-    return *(u8 *)(func_0039FB00(k) + 0xC);
-}
-
-/* 0x003A0870, 0x40 bytes. */
-void func_003A0870(int k, u8 v)
-{
-    if (k >= 0 && k < 0x19F)
-        *(u8 *)(func_0039FB00(k) + 0xD) = v;
-}
-
-/* 0x003A08B0, 0x38 bytes, matching. */
-u32 func_003A08B0(int k)
-{
-    if (k < 0 || k >= 0x19f)
-        return 0;
-    return *(u8 *)(func_0039FB00(k) + 0xD);
-}
-
-/* 0x003A08F0, 0x40 bytes. */
-void func_003A08F0(int k, u8 v)
-{
-    if (k >= 0 && k < 0x19F)
-        *(u8 *)(func_0039FB00(k) + 0xE) = v;
-}
-
-/* 0x003A0930, 0x38 bytes, matching. */
-u32 func_003A0930(int k)
-{
-    if (k < 0 || k >= 0x19f)
-        return 0;
-    return *(u8 *)(func_0039FB00(k) + 0xE);
-}
-
-/* 0x003A0970, 0x40 bytes. */
-void func_003A0970(int k, u8 v)
-{
-    if (k >= 0 && k < 0x19F)
-        *(u8 *)(func_0039FB00(k) + 0xF) = v;
-}
-
-/* 0x003A09B0, 0x38 bytes, matching. */
-u32 func_003A09B0(int k)
-{
-    if (k < 0 || k >= 0x19f)
-        return 0;
-    return *(u8 *)(func_0039FB00(k) + 0xF);
-}
-
-/* 0x003A09F0, 0x40 bytes. */
-void func_003A09F0(int k, u8 v)
-{
-    if (k >= 0 && k < 0x19F)
-        *(u8 *)(func_0039FB00(k) + 0x10) = v;
-}
-
-/* 0x003A0A30, 0x38 bytes, matching. */
-u32 func_003A0A30(int k)
-{
-    if (k < 0 || k >= 0x19f)
-        return 0;
-    return *(u8 *)(func_0039FB00(k) + 0x10);
-}
-
-/* 0x003A0A70, 0x40 bytes. */
-void func_003A0A70(int k, u8 v)
-{
-    if (k >= 0 && k < 0x19F)
-        *(u8 *)(func_0039FB00(k) + 0x11) = v;
-}
-
-/* 0x003A0AB0, 0x38 bytes, matching. */
-u8 func_003A0AB0(int k)
-{
-    if (k < 0 || k >= 0x19f)
-        return 0;
-    return *(u8 *)(func_0039FB00(k) + 0x11);
-}
-
-/* 0x003A0D10, 0x40 bytes. */
-void func_003A0D10(int k, u8 v)
-{
-    if (k >= 0 && k < 0x19F)
-        *(u8 *)(func_0039FB00(k) + 0x47) = v;
-}
-
-/* 0x003A0D50, 0x38 bytes, matching. */
-u32 func_003A0D50(int k)
-{
-    if (k < 0 || k >= 0x19f)
-        return 0;
-    return *(u8 *)(func_0039FB00(k) + 0x47);
-}
-
-/* 0x003A0D90, 0x40 bytes. */
-void func_003A0D90(int k, u8 v)
-{
-    if (k >= 0 && k < 0x75)
-        *(u8 *)(func_0039FB40(k) + 0x0) = v;
-}
-
-/* 0x003A0DD0, 0x38 bytes, matching. */
-u8 func_003A0DD0(int k)
-{
-    if (k < 0 || k >= 0x75)
-        return 0x7F;
-    return *(u8 *)(func_0039FB40(k) + 0x0);
-}
-
-/* 0x003A0E10, 0x40 bytes. */
-void func_003A0E10(int k, u8 v)
-{
-    if (k >= 0 && k < 0x75)
-        *(u8 *)(func_0039FB40(k) + 0x1) = v;
-}
-
-/* 0x003A0E50, 0x38 bytes, matching. */
-u8 func_003A0E50(int k)
-{
-    if (k < 0 || k >= 0x75)
-        return 0;
-    return *(u8 *)(func_0039FB40(k) + 0x1);
-}
-
-/* 0x003A0EF0, 0x40 bytes. */
-void func_003A0EF0(int k, u8 v)
-{
-    if (k >= 0 && k < 0x75)
-        *(u8 *)(func_0039FB40(k) + 0x2) = v;
-}
-
-/* 0x003A11B0, 0x40 bytes. */
-void func_003A11B0(int k, u8 v)
-{
-    if (k >= 0 && k < 0x75)
-        *(u8 *)(func_0039FB40(k) + 0x13) = v;
-}
-
-/* 0x003A11F0, 0x38 bytes, matching. */
-u8 func_003A11F0(int k)
-{
-    if (k < 0 || k >= 0x75)
-        return 0;
-    return *(u8 *)(func_0039FB40(k) + 0x13);
-}
-
-/* 0x003A1F80, 0x40 bytes. */
-void func_003A1F80(int k, u8 v)
-{
-    if (k >= 0 && k < 0x4)
-        *(u8 *)(func_0039FBB0(k) + 0x0) = v;
-}
-
-/* 0x003A1FC0, 0x38 bytes, matching. */
-u32 func_003A1FC0(int k)
-{
-    if (k < 0 || k >= 0x4)
-        return 0;
-    return *(u8 *)(func_0039FBB0(k) + 0x0);
-}
-
-/* 0x003A2090, 0x40 bytes. */
-void func_003A2090(int k, u8 v)
-{
-    if (k >= 0 && k < 0x4)
-        *(u8 *)(func_0039FBB0(k) + 0x12) = v;
-}
-
-/* 0x003A20D0, 0x38 bytes, matching. */
-u8 func_003A20D0(int k)
-{
-    if (k < 0 || k >= 0x4)
-        return 0;
-    return *(u8 *)(func_0039FBB0(k) + 0x12);
-}
-
-/* 0x003A2110, 0x40 bytes. */
-void func_003A2110(int k, u8 v)
-{
-    if (k >= 0 && k < 0x4)
-        *(u8 *)(func_0039FBB0(k) + 0x13) = v;
-}
-
-/* 0x003A2150, 0x38 bytes, matching. */
-u8 func_003A2150(int k)
-{
-    if (k < 0 || k >= 0x4)
-        return 0;
-    return *(u8 *)(func_0039FBB0(k) + 0x13);
-}
-
-/* 0x003A2190, 0x40 bytes. */
-void func_003A2190(int k, u8 v)
-{
-    if (k >= 0 && k < 0x4)
-        *(u8 *)(func_0039FBB0(k) + 0x14) = v;
-}
-
-/* 0x003A21D0, 0x38 bytes, matching. */
-u8 func_003A21D0(int k)
-{
-    if (k < 0 || k >= 0x4)
-        return 0;
-    return *(u8 *)(func_0039FBB0(k) + 0x14);
-}
-
-/* 0x003A22E0, 0x40 bytes. */
-void func_003A22E0(int k, u8 v)
-{
-    if (k >= 0 && k < 0x4)
-        *(u8 *)(func_0039FBB0(k) + 0x16) = v;
-}
-
-/* 0x003A2320, 0x38 bytes, matching. */
-u8 func_003A2320(int k)
-{
-    if (k < 0 || k >= 0x4)
-        return 0;
-    return *(u8 *)(func_0039FBB0(k) + 0x16);
-}
-
-/* 0x003A2360, 0x40 bytes. */
-void func_003A2360(int k, u8 v)
-{
-    if (k >= 0 && k < 0x4)
-        *(u8 *)(func_0039FBB0(k) + 0x17) = v;
-}
-
-/* 0x003A23A0, 0x38 bytes, matching. */
-u8 func_003A23A0(int k)
-{
-    if (k < 0 || k >= 0x4)
-        return 0;
-    return *(u8 *)(func_0039FBB0(k) + 0x17);
-}
-
-/* 0x003A24C0, 0x40 bytes. */
-void func_003A24C0(int k, u8 v)
-{
-    if (k >= 0 && k < 0x4)
-        *(u8 *)(func_0039FBB0(k) + 0x1D) = v;
-}
-
-/* 0x003A2500, 0x38 bytes, matching. */
-u8 func_003A2500(int k)
-{
-    if (k < 0 || k >= 0x4)
-        return 0;
-    return *(u8 *)(func_0039FBB0(k) + 0x1D);
-}
-
-/* 0x003A2540, 0x40 bytes. */
-void func_003A2540(int k, u8 v)
-{
-    if (k >= 0 && k < 0x4)
-        *(u8 *)(func_0039FBB0(k) + 0x1E) = v;
-}
-
-/* 0x003A2580, 0x38 bytes, matching. */
-u8 func_003A2580(int k)
-{
-    if (k < 0 || k >= 0x4)
-        return 0;
-    return *(u8 *)(func_0039FBB0(k) + 0x1E);
-}
-
-/* 0x003A25C0, 0x40 bytes. */
-void func_003A25C0(int k, u8 v)
-{
-    if (k >= 0 && k < 0x4)
-        *(u8 *)(func_0039FBB0(k) + 0x1F) = v;
-}
-
-/* 0x003A2600, 0x38 bytes, matching. */
-u8 func_003A2600(int k)
-{
-    if (k < 0 || k >= 0x4)
-        return 0;
-    return *(u8 *)(func_0039FBB0(k) + 0x1F);
-}
-
-/* 0x003A0F90, 0x54 bytes. */
-void func_003A0F90(int k, int j, u8 v)
-{
-    if (k >= 0 && k < 0x75)
-        func_0039FB40(k)[j + 0x3] = v;
-}
-
-/* 0x003A0FF0, 0x4C bytes, matching. */
-u8 func_003A0FF0(int k, int j)
-{
-    if (k < 0 || k >= 0x75)
-        return 0;
-    return func_0039FB40(k)[j + 0x3];
-}
-
-/* 0x003A10A0, 0x54 bytes. */
-void func_003A10A0(int k, int j, u8 v)
-{
-    if (k >= 0 && k < 0x75)
-        func_0039FB40(k)[j + 0xB] = v;
-}
-
-/* 0x003A1100, 0x4C bytes, matching. */
-u8 func_003A1100(int k, int j)
-{
-    if (k < 0 || k >= 0x75)
-        return 0;
-    return func_0039FB40(k)[j + 0xB];
-}
-
-/* 0x003A1290, 0x58 bytes. */
-void func_003A1290(int k, u8 v)
-{
-    if (k >= 0 && k < 0x1C)
-        func_0019FBF0()[k + 0x8100] = v;
-}
-
-/* 0x003A12F0, 0x54 bytes, matching. */
-u8 func_003A12F0(int k)
-{
-    if (k < 0 || k >= 0x1c)
-        return 0;
-    return func_0019FBF0()[k + 0x8100];
-}
-
-/* 0x003A1350, 0x58 bytes. */
-void func_003A1350(int k, u8 v)
-{
-    if (k >= 0 && k < 0x1C)
-        func_0019FBF0()[k + 0x811C] = v;
-}
-
-/* 0x003A13B0, 0x54 bytes, matching. */
-u8 func_003A13B0(int k)
-{
-    if (k < 0 || k >= 0x1c)
-        return 0;
-    return func_0019FBF0()[k + 0x811C];
-}
-
-/* 0x003A2750, 0x58 bytes. */
-void func_003A2750(int k, u8 v)
-{
-    if (k >= 0 && k < 0x2)
-        func_0019FBF0()[k + 0x821B] = v;
-}
-
-/* 0x003A27B0, 0x54 bytes, matching. */
-u8 func_003A27B0(int k)
-{
-    if (k < 0 || k >= 0x2)
-        return 0;
-    return func_0019FBF0()[k + 0x821B];
-}
-
-/* 0x003A0040, 0x80 bytes. */
+/* 0x003A0040, 0x80 bytes, matching. */
 int func_003A0040(int k)
 {
     if (k < 0 || k >= 0x190)
         return 0;
-    return (1 << (k & 7) & func_0019FBF0()[0x6 + (k >> 3)]) != 0;
+    return (func_0019FBF0()[0x6 + k / 8] & 1 << (k % 8)) != 0;
 }
 
-/* 0x003A00C0, 0xDC bytes. Sets or clears bit `k` of the array at +0x38. */
+/* 0x003A00C0, 0xDC bytes, matching. Sets or clears bit `k` of the array at +0x38. */
 void func_003A00C0(int k, int on)
 {
-    u8 *b;
+    u8 m;
 
     if (k < 0 || k >= 0x64)
         return;
-    b = func_0019FBF0() + 0x38 + (k >> 3);
-    if (on == 0)
-        *b &= ~(1 << (k & 7));
-    else
-        *b |= 1 << (k & 7);
+    if (on != 0) {
+        m = 1 << (k % 8);
+        func_0019FBF0()[0x38 + k / 8] |= m;
+    } else {
+        m = ~(1 << (k % 8));
+        func_0019FBF0()[0x38 + k / 8] &= m;
+    }
 }
 
-/* 0x003A01A0, 0x80 bytes. */
+/* 0x003A01A0, 0x80 bytes, matching. */
 int func_003A01A0(int k)
 {
     if (k < 0 || k >= 0x64)
         return 0;
-    return (1 << (k & 7) & func_0019FBF0()[0x38 + (k >> 3)]) != 0;
+    return (func_0019FBF0()[0x38 + k / 8] & 1 << (k % 8)) != 0;
 }
 
-/* 0x003A1410, 0xF8 bytes. Sets or clears bit `k` of the array at +0x8138. */
-void func_003A1410(int k, int on)
-{
-    u8 *b;
-
-    if (k < 0 || k >= 0x10)
-        return;
-    b = func_0019FBF0() + 0x8138 + (k >> 3);
-    if (on == 0)
-        *b &= ~(1 << (k & 7));
-    else
-        *b |= 1 << (k & 7);
-}
-
-/* 0x003A1510, 0x88 bytes. */
-int func_003A1510(int k)
-{
-    if (k < 0 || k >= 0x10)
-        return 0;
-    return (1 << (k & 7) & func_0019FBF0()[0x8138 + (k >> 3)]) != 0;
-}
-
-/* 0x003A15A0, 0xF8 bytes. Sets or clears bit `k` of the array at +0x813A. */
-void func_003A15A0(int k, int on)
-{
-    u8 *b;
-
-    if (k < 0 || k >= 0x10)
-        return;
-    b = func_0019FBF0() + 0x813A + (k >> 3);
-    if (on == 0)
-        *b &= ~(1 << (k & 7));
-    else
-        *b |= 1 << (k & 7);
-}
-
-/* 0x003A16A0, 0xF8 bytes. Sets or clears bit `k` of the array at +0x813C. */
-void func_003A16A0(int k, int on)
-{
-    u8 *b;
-
-    if (k < 0 || k >= 0xC8)
-        return;
-    b = func_0019FBF0() + 0x813C + (k >> 3);
-    if (on == 0)
-        *b &= ~(1 << (k & 7));
-    else
-        *b |= 1 << (k & 7);
-}
-
-/* 0x003A17A0, 0x88 bytes. */
-int func_003A17A0(int k)
-{
-    if (k < 0 || k >= 0xC8)
-        return 0;
-    return (1 << (k & 7) & func_0019FBF0()[0x813C + (k >> 3)]) != 0;
-}
-
-/* 0x003A1830, 0xF8 bytes. Sets or clears bit `k` of the array at +0x8155. */
-void func_003A1830(int k, int on)
-{
-    u8 *b;
-
-    if (k < 0 || k >= 0xC8)
-        return;
-    b = func_0019FBF0() + 0x8155 + (k >> 3);
-    if (on == 0)
-        *b &= ~(1 << (k & 7));
-    else
-        *b |= 1 << (k & 7);
-}
-
-/* 0x003A1930, 0x88 bytes. */
-int func_003A1930(int k)
-{
-    if (k < 0 || k >= 0xC8)
-        return 0;
-    return (1 << (k & 7) & func_0019FBF0()[0x8155 + (k >> 3)]) != 0;
-}
-
-/* 0x003A1B60, 0xF8 bytes. Sets or clears bit `k` of the array at +0x816F. */
-void func_003A1B60(int k, int on)
-{
-    u8 *b;
-
-    if (k < 0 || k >= 0xE6)
-        return;
-    b = func_0019FBF0() + 0x816F + (k >> 3);
-    if (on == 0)
-        *b &= ~(1 << (k & 7));
-    else
-        *b |= 1 << (k & 7);
-}
-
-/* 0x003A1C60, 0x88 bytes. */
-int func_003A1C60(int k)
-{
-    if (k < 0 || k >= 0xE6)
-        return 0;
-    return (1 << (k & 7) & func_0019FBF0()[0x816F + (k >> 3)]) != 0;
-}
-
-/* 0x003A1CF0, 0xF8 bytes. Sets or clears bit `k` of the array at +0x818C. */
-void func_003A1CF0(int k, int on)
-{
-    u8 *b;
-
-    if (k < 0 || k >= 0x18)
-        return;
-    b = func_0019FBF0() + 0x818C + (k >> 3);
-    if (on == 0)
-        *b &= ~(1 << (k & 7));
-    else
-        *b |= 1 << (k & 7);
-}
-
-/* 0x003A1DF0, 0x88 bytes. */
-int func_003A1DF0(int k)
-{
-    if (k < 0 || k >= 0x18)
-        return 0;
-    return (1 << (k & 7) & func_0019FBF0()[0x818C + (k >> 3)]) != 0;
-}
-
-/* 0x003A1E80, 0xF8 bytes. Sets or clears bit `k` of the array at +0x818F. */
-void func_003A1E80(int k, int on)
-{
-    u8 *b;
-
-    if (k < 0 || k >= 0x3E)
-        return;
-    b = func_0019FBF0() + 0x818F + (k >> 3);
-    if (on == 0)
-        *b &= ~(1 << (k & 7));
-    else
-        *b |= 1 << (k & 7);
-}
-
-/* 0x003A0280, 0x40 bytes. Whether province entry `k` is unlocked. */
+/* 0x003A0280, 0x40 bytes, matching. Whether province entry `k` is unlocked. */
 int func_003A0280(int k)
 {
-    if (k < 0 || k > 0x74)
+    if (k < 0 || k >= 0x75)
         return 0;
-    return func_003A0DD0(k) != 0x7F;
+    return !(func_003A0DD0(k) == 0x7F);
 }
 
 /* 0x003A02C0, 0x24 bytes. */
@@ -715,23 +341,261 @@ int func_003A02F0(int x)
     return func_003A0280(func_0039FC30(x));
 }
 
-/* 0x003A0AF0, 0x24 bytes. */
-void func_003A0AF0(u8 *r, int k, u8 v)
+/* 0x003A0320, 0x60 bytes, matching. */
+void func_003A0320(int a, int b, int v)
+{
+    if (a < 0 || a >= 0x1E)
+        return;
+    if (b < 0 || b >= 2)
+        return;
+    *(int *)(func_0039FAB0(a, b) + 0x4) = v;
+}
+
+/* 0x003A0380, 0x54 bytes, matching. */
+int func_003A0380(int a, int b)
+{
+    if (a < 0 || a >= 0x1e)
+        return -1;
+    if (b < 0 || b >= 2)
+        return -1;
+    return *(int *)(func_0039FAB0(a, b) + 0x4);
+}
+
+/* 0x003A03E0, 0x5C bytes, matching. */
+void func_003A03E0(int a, int b, int v)
+{
+    if (a < 0 || a >= 0x1E)
+        return;
+    if (b < 0 || b >= 2)
+        return;
+    *(u16 *)(func_0039FAB0(a, b) + 0x8) = (u16)v;
+}
+
+/* 0x003A0440, 0x54 bytes, matching. */
+u16 func_003A0440(int a, int b)
+{
+    if (a < 0 || a >= 0x1e)
+        return 0;
+    if (b < 0 || b >= 2)
+        return 0;
+    return *(u16 *)(func_0039FAB0(a, b) + 0x8);
+}
+
+/* 0x003A04A0, 0x5C bytes, matching. */
+void func_003A04A0(int a, int b, int v)
+{
+    if (a < 0 || a >= 0x1E)
+        return;
+    if (b < 0 || b >= 2)
+        return;
+    *(u16 *)(func_0039FAB0(a, b) + 0xA) = (u16)v;
+}
+
+/* 0x003A0500, 0x54 bytes, matching. */
+u16 func_003A0500(int a, int b)
+{
+    if (a < 0 || a >= 0x1e)
+        return 0;
+    if (b < 0 || b >= 2)
+        return 0;
+    return *(u16 *)(func_0039FAB0(a, b) + 0xA);
+}
+
+/* 0x003A0560, 0x44 bytes, matching. */
+void func_003A0560(int k, int v)
+{
+    if (k < 0 || k >= 0x19F)
+        return;
+    *(int *)(func_0039FB00(k) + 0x0) = v;
+}
+
+/* 0x003A05B0, 0x38 bytes, matching. */
+int func_003A05B0(int k)
+{
+    if (k < 0 || k >= 0x19f)
+        return 0;
+    return *(int *)(func_0039FB00(k) + 0x0);
+}
+
+/* 0x003A05F0, 0x40 bytes, matching. */
+void func_003A05F0(int k, int v)
+{
+    if (k < 0 || k >= 0x19f)
+        return;
+    *(u16 *)(func_0039FB00(k) + 0x6) = (u16)v;
+}
+
+/* 0x003A0630, 0x38 bytes, matching. */
+u32 func_003A0630(int k)
+{
+    if (k < 0 || k >= 0x19f)
+        return 0;
+    return *(u16 *)(func_0039FB00(k) + 0x6);
+}
+
+/* 0x003A0670, 0x40 bytes, matching. */
+void func_003A0670(int k, int v)
+{
+    if (k < 0 || k >= 0x19F)
+        return;
+    *(u16 *)(func_0039FB00(k) + 0x8) = (u16)v;
+}
+
+/* 0x003A06B0, 0x38 bytes, matching. */
+u32 func_003A06B0(int k)
+{
+    if (k < 0 || k >= 0x19f)
+        return 0;
+    return *(u16 *)(func_0039FB00(k) + 0x8);
+}
+
+/* 0x003A06F0, 0x40 bytes, matching. */
+void func_003A06F0(int k, int v)
+{
+    if (k < 0 || k >= 0x19F)
+        return;
+    *(u8 *)(func_0039FB00(k) + 0xA) = (u8)v;
+}
+
+/* 0x003A0730, 0x38 bytes, matching. */
+u32 func_003A0730(int k)
+{
+    if (k < 0 || k >= 0x19f)
+        return 0;
+    return *(u8 *)(func_0039FB00(k) + 0xA);
+}
+
+/* 0x003A0770, 0x40 bytes, matching. */
+void func_003A0770(int k, int v)
+{
+    if (k < 0 || k >= 0x19F)
+        return;
+    *(u8 *)(func_0039FB00(k) + 0xB) = (u8)v;
+}
+
+/* 0x003A07B0, 0x38 bytes, matching. */
+u32 func_003A07B0(int k)
+{
+    if (k < 0 || k >= 0x19f)
+        return 0;
+    return *(u8 *)(func_0039FB00(k) + 0xB);
+}
+
+/* 0x003A07F0, 0x40 bytes, matching. */
+void func_003A07F0(int k, int v)
+{
+    if (k < 0 || k >= 0x19F)
+        return;
+    *(u8 *)(func_0039FB00(k) + 0xC) = (u8)v;
+}
+
+/* 0x003A0830, 0x38 bytes, matching. */
+u32 func_003A0830(int k)
+{
+    if (k < 0 || k >= 0x19f)
+        return 0;
+    return *(u8 *)(func_0039FB00(k) + 0xC);
+}
+
+/* 0x003A0870, 0x40 bytes, matching. */
+void func_003A0870(int k, int v)
+{
+    if (k < 0 || k >= 0x19F)
+        return;
+    *(u8 *)(func_0039FB00(k) + 0xD) = (u8)v;
+}
+
+/* 0x003A08B0, 0x38 bytes, matching. */
+u32 func_003A08B0(int k)
+{
+    if (k < 0 || k >= 0x19f)
+        return 0;
+    return *(u8 *)(func_0039FB00(k) + 0xD);
+}
+
+/* 0x003A08F0, 0x40 bytes, matching. */
+void func_003A08F0(int k, int v)
+{
+    if (k < 0 || k >= 0x19F)
+        return;
+    *(u8 *)(func_0039FB00(k) + 0xE) = (u8)v;
+}
+
+/* 0x003A0930, 0x38 bytes, matching. */
+u32 func_003A0930(int k)
+{
+    if (k < 0 || k >= 0x19f)
+        return 0;
+    return *(u8 *)(func_0039FB00(k) + 0xE);
+}
+
+/* 0x003A0970, 0x40 bytes, matching. */
+void func_003A0970(int k, int v)
+{
+    if (k < 0 || k >= 0x19F)
+        return;
+    *(u8 *)(func_0039FB00(k) + 0xF) = (u8)v;
+}
+
+/* 0x003A09B0, 0x38 bytes, matching. */
+u32 func_003A09B0(int k)
+{
+    if (k < 0 || k >= 0x19f)
+        return 0;
+    return *(u8 *)(func_0039FB00(k) + 0xF);
+}
+
+/* 0x003A09F0, 0x40 bytes, matching. */
+void func_003A09F0(int k, int v)
+{
+    if (k < 0 || k >= 0x19F)
+        return;
+    *(u8 *)(func_0039FB00(k) + 0x10) = (u8)v;
+}
+
+/* 0x003A0A30, 0x38 bytes, matching. */
+u32 func_003A0A30(int k)
+{
+    if (k < 0 || k >= 0x19f)
+        return 0;
+    return *(u8 *)(func_0039FB00(k) + 0x10);
+}
+
+/* 0x003A0A70, 0x40 bytes, matching. */
+void func_003A0A70(int k, int v)
+{
+    if (k < 0 || k >= 0x19F)
+        return;
+    *(u8 *)(func_0039FB00(k) + 0x11) = (u8)v;
+}
+
+/* 0x003A0AB0, 0x38 bytes, matching. */
+u8 func_003A0AB0(int k)
+{
+    if (k < 0 || k >= 0x19f)
+        return 0;
+    return *(u8 *)(func_0039FB00(k) + 0x11);
+}
+
+/* 0x003A0AF0, 0x24 bytes, matching. */
+void func_003A0AF0(u8 *r, int k, int v)
 {
     r[k + 0x12] &= 0x80;
     r[k + 0x12] |= v & 0x7F;
 }
 
-/* 0x003A0B20, 0x7C bytes. An officer's level `k` (0-4). */
+/* 0x003A0B20, 0x7C bytes, matching. An officer's level `k` (0-4). */
 void func_003A0B20(int o, int k, int v)
 {
+    int n = v;
+
     if (o < 0 || o >= 0x19F)
         return;
     if (v < 0)
-        v = 0;
-    else if (v > 4)
-        v = 4;
-    func_003A0AF0(func_0039FB00(o), k, v);
+        n = 0;
+    else if (v >= 5)
+        n = 4;
+    func_003A0AF0(func_0039FB00(o), k, n);
 }
 
 /* 0x003A0BA0, 0x70 bytes, matching. */
@@ -758,11 +622,12 @@ void func_003A0C10(u8 *r, int k, int on)
         r[k + 0x12] &= 0x7F;
 }
 
-/* 0x003A0C50, 0x5C bytes. */
+/* 0x003A0C50, 0x5C bytes, matching. */
 void func_003A0C50(int o, int k, int on)
 {
-    if (o >= 0 && o < 0x19F)
-        func_003A0C10(func_0039FB00(o), k, on);
+    if (o < 0 || o >= 0x19F)
+        return;
+    func_003A0C10(func_0039FB00(o), k, on);
 }
 
 /* 0x003A0CB0, 0x54 bytes, matching. */
@@ -771,6 +636,54 @@ int func_003A0CB0(int o, int k)
     if (o < 0 || o >= 0x19f)
         return 0;
     return (func_0039FB00(o)[k + 0x12] & 0x80) != 0;
+}
+
+/* 0x003A0D10, 0x40 bytes, matching. */
+void func_003A0D10(int k, int v)
+{
+    if (k < 0 || k >= 0x19F)
+        return;
+    *(u8 *)(func_0039FB00(k) + 0x47) = (u8)v;
+}
+
+/* 0x003A0D50, 0x38 bytes, matching. */
+u32 func_003A0D50(int k)
+{
+    if (k < 0 || k >= 0x19f)
+        return 0;
+    return *(u8 *)(func_0039FB00(k) + 0x47);
+}
+
+/* 0x003A0D90, 0x40 bytes, matching. */
+void func_003A0D90(int k, int v)
+{
+    if (k < 0 || k >= 0x75)
+        return;
+    *(u8 *)(func_0039FB40(k) + 0x0) = (u8)v;
+}
+
+/* 0x003A0DD0, 0x38 bytes, matching. */
+u32 func_003A0DD0(int k)
+{
+    if (k < 0 || k >= 0x75)
+        return 0x7F;
+    return *(u8 *)(func_0039FB40(k) + 0x0);
+}
+
+/* 0x003A0E10, 0x40 bytes, matching. */
+void func_003A0E10(int k, int v)
+{
+    if (k < 0 || k >= 0x75)
+        return;
+    *(u8 *)(func_0039FB40(k) + 0x1) = (u8)v;
+}
+
+/* 0x003A0E50, 0x38 bytes, matching. */
+u8 func_003A0E50(int k)
+{
+    if (k < 0 || k >= 0x75)
+        return 0;
+    return *(u8 *)(func_0039FB40(k) + 0x1);
 }
 
 /* 0x003A0E90, 0x24 bytes. */
@@ -785,16 +698,40 @@ u8 func_003A0EC0(int x)
     return func_003A0E50(func_0039FC30(x));
 }
 
+/* 0x003A0EF0, 0x40 bytes, matching. */
+void func_003A0EF0(int k, int v)
+{
+    if (k < 0 || k >= 0x75)
+        return;
+    *(u8 *)(func_0039FB40(k) + 0x2) = (u8)v;
+}
+
 /* 0x003A0F30, 0x24 bytes. */
 void func_003A0F30(int x, u8 v)
 {
     func_003A0EF0(func_0039FC30(x), v);
 }
 
-/* 0x003A0F60, 0x28 bytes. */
+/* 0x003A0F60, 0x28 bytes, matching. */
 u8 func_003A0F60(int x)
 {
     return func_002F5840(func_002F57F0(x));
+}
+
+/* 0x003A0F90, 0x54 bytes, matching. */
+void func_003A0F90(int k, int j, int v)
+{
+    if (k < 0 || k >= 0x75)
+        return;
+    func_0039FB40(k)[j + 0x3] = (u8)v;
+}
+
+/* 0x003A0FF0, 0x4C bytes, matching. */
+u8 func_003A0FF0(int k, int j)
+{
+    if (k < 0 || k >= 0x75)
+        return 0;
+    return func_0039FB40(k)[j + 0x3];
 }
 
 /* 0x003A1040, 0x24 bytes. */
@@ -809,6 +746,22 @@ u8 func_003A1070(int x, int j)
     return func_003A0FF0(func_0039FC30(x), j);
 }
 
+/* 0x003A10A0, 0x54 bytes, matching. */
+void func_003A10A0(int k, int j, int v)
+{
+    if (k < 0 || k >= 0x75)
+        return;
+    func_0039FB40(k)[j + 0xB] = (u8)v;
+}
+
+/* 0x003A1100, 0x4C bytes, matching. */
+u8 func_003A1100(int k, int j)
+{
+    if (k < 0 || k >= 0x75)
+        return 0;
+    return func_0039FB40(k)[j + 0xB];
+}
+
 /* 0x003A1150, 0x24 bytes. */
 void func_003A1150(int x, int j, u8 v)
 {
@@ -819,6 +772,22 @@ void func_003A1150(int x, int j, u8 v)
 u8 func_003A1180(int x, int j)
 {
     return func_003A1100(func_0039FC30(x), j);
+}
+
+/* 0x003A11B0, 0x40 bytes, matching. */
+void func_003A11B0(int k, int v)
+{
+    if (k < 0 || k >= 0x75)
+        return;
+    *(u8 *)(func_0039FB40(k) + 0x13) = (u8)v;
+}
+
+/* 0x003A11F0, 0x38 bytes, matching. */
+u8 func_003A11F0(int k)
+{
+    if (k < 0 || k >= 0x75)
+        return 0;
+    return *(u8 *)(func_0039FB40(k) + 0x13);
 }
 
 /* 0x003A1230, 0x24 bytes. */
@@ -833,6 +802,126 @@ u8 func_003A1260(int x)
     return func_003A11F0(func_0039FC30(x));
 }
 
+/* 0x003A1290, 0x58 bytes, matching. */
+void func_003A1290(int k, int v)
+{
+    if (k < 0 || k >= 0x1C)
+        return;
+    func_0019FBF0()[k + 0x8100] = (u8)v;
+}
+
+/* 0x003A12F0, 0x54 bytes, matching. */
+u8 func_003A12F0(int k)
+{
+    if (k < 0 || k >= 0x1c)
+        return 0;
+    return func_0019FBF0()[k + 0x8100];
+}
+
+/* 0x003A1350, 0x58 bytes, matching. */
+void func_003A1350(int k, int v)
+{
+    if (k < 0 || k >= 0x1C)
+        return;
+    func_0019FBF0()[k + 0x811C] = (u8)v;
+}
+
+/* 0x003A13B0, 0x54 bytes, matching. */
+u8 func_003A13B0(int k)
+{
+    if (k < 0 || k >= 0x1c)
+        return 0;
+    return func_0019FBF0()[k + 0x811C];
+}
+
+/* 0x003A1410, 0xF8 bytes, matching. Sets or clears bit `k` of the array at +0x8138. */
+void func_003A1410(int k, int on)
+{
+    u8 m;
+
+    if (k < 0 || k >= 0x10)
+        return;
+    if (on != 0) {
+        m = 1 << (k % 8);
+        func_0019FBF0()[0x8138 + k / 8] |= m;
+    } else {
+        m = ~(1 << (k % 8));
+        func_0019FBF0()[0x8138 + k / 8] &= m;
+    }
+}
+
+/* 0x003A1510, 0x88 bytes, matching. */
+int func_003A1510(int k)
+{
+    if (k < 0 || k >= 0x10)
+        return 0;
+    return (func_0019FBF0()[0x8138 + k / 8] & 1 << (k % 8)) != 0;
+}
+
+/* 0x003A15A0, 0xF8 bytes, matching. Sets or clears bit `k` of the array at +0x813A. */
+void func_003A15A0(int k, int on)
+{
+    u8 m;
+
+    if (k < 0 || k >= 0x10)
+        return;
+    if (on != 0) {
+        m = 1 << (k % 8);
+        func_0019FBF0()[0x813A + k / 8] |= m;
+    } else {
+        m = ~(1 << (k % 8));
+        func_0019FBF0()[0x813A + k / 8] &= m;
+    }
+}
+
+/* 0x003A16A0, 0xF8 bytes, matching. Sets or clears bit `k` of the array at +0x813C. */
+void func_003A16A0(int k, int on)
+{
+    u8 m;
+
+    if (k < 0 || k >= 0xC8)
+        return;
+    if (on != 0) {
+        m = 1 << (k % 8);
+        func_0019FBF0()[0x813C + k / 8] |= m;
+    } else {
+        m = ~(1 << (k % 8));
+        func_0019FBF0()[0x813C + k / 8] &= m;
+    }
+}
+
+/* 0x003A17A0, 0x88 bytes, matching. */
+int func_003A17A0(int k)
+{
+    if (k < 0 || k >= 0xC8)
+        return 0;
+    return (func_0019FBF0()[0x813C + k / 8] & 1 << (k % 8)) != 0;
+}
+
+/* 0x003A1830, 0xF8 bytes, matching. Sets or clears bit `k` of the array at +0x8155. */
+void func_003A1830(int k, int on)
+{
+    u8 m;
+
+    if (k < 0 || k >= 0xC8)
+        return;
+    if (on != 0) {
+        m = 1 << (k % 8);
+        func_0019FBF0()[0x8155 + k / 8] |= m;
+    } else {
+        m = ~(1 << (k % 8));
+        func_0019FBF0()[0x8155 + k / 8] &= m;
+    }
+}
+
+/* 0x003A1930, 0x88 bytes, matching. */
+int func_003A1930(int k)
+{
+    if (k < 0 || k >= 0xC8)
+        return 0;
+    return (func_0019FBF0()[0x8155 + k / 8] & 1 << (k % 8)) != 0;
+}
+
 /* 0x003A19C0, 0x60 bytes. The four gallery sections' flags. */
 void func_003A19C0(int b, int on)
 {
@@ -842,10 +931,10 @@ void func_003A19C0(int b, int on)
         *func_0039FB80() |= 1 << (b & 0x1F);
 }
 
-/* 0x003A1A20, 0x3C bytes. */
+/* 0x003A1A20, 0x3C bytes, matching. */
 int func_003A1A20(int b)
 {
-    return (1 << (b & 0x1F) & 0xFF & *func_0039FB80()) != 0;
+    return (*func_0039FB80() & (u8)(1 << b)) != 0;
 }
 
 /* 0x003A1A60, 0x20 bytes, matching. */
@@ -896,11 +985,92 @@ int func_003A1B40(void)
     return func_003A1A20(3);
 }
 
-/* 0x003A2000, 0x4C bytes. A save slot's name. */
-void func_003A2000(int k, const u8 *s)
+/* 0x003A1B60, 0xF8 bytes, matching. Sets or clears bit `k` of the array at +0x816F. */
+void func_003A1B60(int k, int on)
 {
-    if (k >= 0 && k < 4)
-        func_00120928(func_0039FBB0(k) + 1, s);
+    u8 m;
+
+    if (k < 0 || k >= 0xE6)
+        return;
+    if (on != 0) {
+        m = 1 << (k % 8);
+        func_0019FBF0()[0x816F + k / 8] |= m;
+    } else {
+        m = ~(1 << (k % 8));
+        func_0019FBF0()[0x816F + k / 8] &= m;
+    }
+}
+
+/* 0x003A1C60, 0x88 bytes, matching. */
+int func_003A1C60(int k)
+{
+    if (k < 0 || k >= 0xE6)
+        return 0;
+    return (func_0019FBF0()[0x816F + k / 8] & 1 << (k % 8)) != 0;
+}
+
+/* 0x003A1CF0, 0xF8 bytes, matching. Sets or clears bit `k` of the array at +0x818C. */
+void func_003A1CF0(int k, int on)
+{
+    u8 m;
+
+    if (k < 0 || k >= 0x18)
+        return;
+    if (on != 0) {
+        m = 1 << (k % 8);
+        func_0019FBF0()[0x818C + k / 8] |= m;
+    } else {
+        m = ~(1 << (k % 8));
+        func_0019FBF0()[0x818C + k / 8] &= m;
+    }
+}
+
+/* 0x003A1DF0, 0x88 bytes, matching. */
+int func_003A1DF0(int k)
+{
+    if (k < 0 || k >= 0x18)
+        return 0;
+    return (func_0019FBF0()[0x818C + k / 8] & 1 << (k % 8)) != 0;
+}
+
+/* 0x003A1E80, 0xF8 bytes, matching. Sets or clears bit `k` of the array at +0x818F. */
+void func_003A1E80(int k, int on)
+{
+    u8 m;
+
+    if (k < 0 || k >= 0x3E)
+        return;
+    if (on != 0) {
+        m = 1 << (k % 8);
+        func_0019FBF0()[0x818F + k / 8] |= m;
+    } else {
+        m = ~(1 << (k % 8));
+        func_0019FBF0()[0x818F + k / 8] &= m;
+    }
+}
+
+/* 0x003A1F80, 0x40 bytes, matching. */
+void func_003A1F80(int k, int v)
+{
+    if (k < 0 || k >= 0x4)
+        return;
+    *(u8 *)(func_0039FBB0(k) + 0x0) = (u8)v;
+}
+
+/* 0x003A1FC0, 0x38 bytes, matching. */
+u32 func_003A1FC0(int k)
+{
+    if (k < 0 || k >= 0x4)
+        return 0;
+    return *(u8 *)(func_0039FBB0(k) + 0x0);
+}
+
+/* 0x003A2000, 0x4C bytes, matching. A save slot's name. */
+void func_003A2000(int k, const u8 * s)
+{
+    if (k < 0 || k >= 4)
+        return;
+    func_00120928(func_0039FBB0(k) + 1, s);
 }
 
 /* 0x003A2050, 0x3C bytes, matching. */
@@ -911,13 +1081,61 @@ u8 *func_003A2050(int k)
     return func_0039FBB0(k) + 1;
 }
 
+/* 0x003A2090, 0x40 bytes, matching. */
+void func_003A2090(int k, int v)
+{
+    if (k < 0 || k >= 0x4)
+        return;
+    *(u8 *)(func_0039FBB0(k) + 0x12) = (u8)v;
+}
+
+/* 0x003A20D0, 0x38 bytes, matching. */
+u8 func_003A20D0(int k)
+{
+    if (k < 0 || k >= 0x4)
+        return 0;
+    return *(u8 *)(func_0039FBB0(k) + 0x12);
+}
+
+/* 0x003A2110, 0x40 bytes, matching. */
+void func_003A2110(int k, int v)
+{
+    if (k < 0 || k >= 0x4)
+        return;
+    *(u8 *)(func_0039FBB0(k) + 0x13) = (u8)v;
+}
+
+/* 0x003A2150, 0x38 bytes, matching. */
+u8 func_003A2150(int k)
+{
+    if (k < 0 || k >= 0x4)
+        return 0;
+    return *(u8 *)(func_0039FBB0(k) + 0x13);
+}
+
+/* 0x003A2190, 0x40 bytes, matching. */
+void func_003A2190(int k, int v)
+{
+    if (k < 0 || k >= 0x4)
+        return;
+    *(u8 *)(func_0039FBB0(k) + 0x14) = (u8)v;
+}
+
+/* 0x003A21D0, 0x38 bytes, matching. */
+u8 func_003A21D0(int k)
+{
+    if (k < 0 || k >= 0x4)
+        return 0;
+    return *(u8 *)(func_0039FBB0(k) + 0x14);
+}
+
 /* 0x003A2210, 0x20 bytes, matching. */
 u8 *func_003A2210(int k)
 {
     return func_0039FAB0(k, 0) + 1;
 }
 
-/* 0x003A2230, 0x60 bytes. A 24-bit value. */
+/* 0x003A2230, 0x60 bytes, matching. A 24-bit value. */
 void func_003A2230(int k, u32 v)
 {
     u8 *p;
@@ -926,8 +1144,8 @@ void func_003A2230(int k, u32 v)
         return;
     p = func_003A2210(k);
     p[0] = v;
-    p[1] = v >> 8;
-    p[2] = v >> 0x10;
+    p[1] = (int)(v & 0xFF00) >> 8;
+    p[2] = (int)(v & 0xFF0000) >> 0x10;
 }
 
 /* 0x003A2290, 0x50 bytes. */
@@ -935,17 +1153,52 @@ u32 func_003A2290(int k)
 {
     u8 *p;
 
-    if (k < 0 || k > 3)
+    if (k < 0 || k >= 4)
         return 0;
     p = func_003A2210(k);
-    return p[0] | p[1] << 8 | p[2] << 0x10;
+    return p[1] << 8 | p[0] | p[2] << 0x10;
 }
 
-/* 0x003A23E0, 0x70 bytes. */
-void func_003A23E0(int k, int j, u8 v)
+/* 0x003A22E0, 0x40 bytes, matching. */
+void func_003A22E0(int k, int v)
 {
-    if (k >= 0 && k < 4 && j >= 0 && j < 5)
-        func_0039FBB0(k)[j + 0x18] = v;
+    if (k < 0 || k >= 0x4)
+        return;
+    *(u8 *)(func_0039FBB0(k) + 0x16) = (u8)v;
+}
+
+/* 0x003A2320, 0x38 bytes, matching. */
+u8 func_003A2320(int k)
+{
+    if (k < 0 || k >= 0x4)
+        return 0;
+    return *(u8 *)(func_0039FBB0(k) + 0x16);
+}
+
+/* 0x003A2360, 0x40 bytes, matching. */
+void func_003A2360(int k, int v)
+{
+    if (k < 0 || k >= 0x4)
+        return;
+    *(u8 *)(func_0039FBB0(k) + 0x17) = (u8)v;
+}
+
+/* 0x003A23A0, 0x38 bytes, matching. */
+u8 func_003A23A0(int k)
+{
+    if (k < 0 || k >= 0x4)
+        return 0;
+    return *(u8 *)(func_0039FBB0(k) + 0x17);
+}
+
+/* 0x003A23E0, 0x70 bytes, matching. */
+void func_003A23E0(int k, int j, int v)
+{
+    if (k < 0 || k >= 4)
+        return;
+    if (j < 0 || j >= 5)
+        return;
+    func_0039FBB0(k)[j + 0x18] = (u8)v;
 }
 
 /* 0x003A2450, 0x68 bytes, matching. */
@@ -956,6 +1209,54 @@ u8 func_003A2450(int k, int j)
     if (j < 0 || j >= 5)
         return 0;
     return func_0039FBB0(k)[j + 0x18];
+}
+
+/* 0x003A24C0, 0x40 bytes, matching. */
+void func_003A24C0(int k, int v)
+{
+    if (k < 0 || k >= 0x4)
+        return;
+    *(u8 *)(func_0039FBB0(k) + 0x1D) = (u8)v;
+}
+
+/* 0x003A2500, 0x38 bytes, matching. */
+u8 func_003A2500(int k)
+{
+    if (k < 0 || k >= 0x4)
+        return 0;
+    return *(u8 *)(func_0039FBB0(k) + 0x1D);
+}
+
+/* 0x003A2540, 0x40 bytes, matching. */
+void func_003A2540(int k, int v)
+{
+    if (k < 0 || k >= 0x4)
+        return;
+    *(u8 *)(func_0039FBB0(k) + 0x1E) = (u8)v;
+}
+
+/* 0x003A2580, 0x38 bytes, matching. */
+u8 func_003A2580(int k)
+{
+    if (k < 0 || k >= 0x4)
+        return 0;
+    return *(u8 *)(func_0039FBB0(k) + 0x1E);
+}
+
+/* 0x003A25C0, 0x40 bytes, matching. */
+void func_003A25C0(int k, int v)
+{
+    if (k < 0 || k >= 0x4)
+        return;
+    *(u8 *)(func_0039FBB0(k) + 0x1F) = (u8)v;
+}
+
+/* 0x003A2600, 0x38 bytes, matching. */
+u8 func_003A2600(int k)
+{
+    if (k < 0 || k >= 0x4)
+        return 0;
+    return *(u8 *)(func_0039FBB0(k) + 0x1F);
 }
 
 /* 0x003A2640, 0x98 bytes. */
@@ -979,6 +1280,22 @@ int func_003A26E0(int k, int j)
     return (1 << (j & 0x1F) & func_0039FBB0(k)[0x20]) != 0;
 }
 
+/* 0x003A2750, 0x58 bytes, matching. */
+void func_003A2750(int k, int v)
+{
+    if (k < 0 || k >= 0x2)
+        return;
+    func_0019FBF0()[k + 0x821B] = (u8)v;
+}
+
+/* 0x003A27B0, 0x54 bytes, matching. */
+u8 func_003A27B0(int k)
+{
+    if (k < 0 || k >= 0x2)
+        return 0;
+    return func_0019FBF0()[k + 0x821B];
+}
+
 /* 0x003A2810, 0x98 bytes. */
 void func_003A2810(int k, int on)
 {
@@ -990,18 +1307,18 @@ void func_003A2810(int k, int on)
         func_0019FBF0()[0x821D] |= 1 << (k & 0x1F);
 }
 
-/* 0x003A28B0, 0x60 bytes. */
+/* 0x003A28B0, 0x60 bytes, matching. */
 int func_003A28B0(int k)
 {
     if (k < 0 || k > 0)
         return 0;
-    return (1 << (k & 0x1F) & 0xFF & func_0019FBF0()[0x821D]) != 0;
+    return (func_0019FBF0()[0x821D] & (u8)(1 << k)) != 0;
 }
 
-/* 0x003A2910, 0x28 bytes. */
+/* 0x003A2910, 0x28 bytes, matching. */
 int func_003A2910(int a, int b)
 {
-    return func_003A0380(a, b) != -1;
+    return !(func_003A0380(a, b) == -1);
 }
 
 /* 0x003A2A00, 0x58 bytes, matching. How many of the 400 entries are seen. */
@@ -1157,13 +1474,12 @@ void func_003A3EB0(void)
 {
 }
 
-/* 0x003A3EC0, 0x58 bytes. */
+/* 0x003A3EC0, 0x58 bytes, matching. */
 void func_003A3EC0(int k, int on)
 {
-    if (on != 0 && func_003A17A0(k) == 0) {
+    if (on != 0 && func_003A17A0(k) == 0)
         func_003A1830(k, on);
-        func_003A16A0(k, on);
-    }
+    func_003A16A0(k, on);
 }
 
 /* 0x003A47E0, 0x20 bytes, matching. */
@@ -1262,121 +1578,6 @@ void func_003A4D70(void)
     func_003A4970();
     func_003A2810(0, 1);
 }
-
-/* 0x0039FAB0, 0x4C bytes, matching. */
-u8 *func_0039FAB0(int a, int b)
-{
-    return func_0019FBF0() + (b + a * 2) * 0xC + 0x54;
-}
-
-/* 0x0039FB00, 0x38 bytes, matching. Officer `o`'s record (0x48 bytes). */
-u8 *func_0039FB00(int o)
-{
-    return func_0019FBF0() + o * 0x48 + 0x324;
-}
-
-/* 0x0039FB40, 0x38 bytes, matching. Province entry `p` (0x14 bytes). */
-u8 *func_0039FB40(int p)
-{
-    return func_0019FBF0() + p * 0x14 + 0x77DC;
-}
-
-/* 0x0039FB80, 0x24 bytes, matching. */
-u8 *func_0039FB80(void)
-{
-    return func_0019FBF0() + 0x816E;
-}
-
-/* 0x0039FBB0, 0x38 bytes, matching. Save slot record `k` (0x21 bytes). */
-u8 *func_0039FBB0(int k)
-{
-    return func_0019FBF0() + k * 0x21 + 0x8197;
-}
-
-/* 0x0039FBF0, 0x34 bytes. Entry -> province (0x74 is province 0x78). */
-int func_0039FBF0(int k)
-{
-    if (k > 0x73)
-        k = k == 0x74 ? 0x78 : 0;
-    return k;
-}
-
-/* 0x0039FC30, 0x34 bytes. Province -> entry. */
-int func_0039FC30(int k)
-{
-    if (k > 0x73)
-        k = k == 0x78 ? 0x74 : 0;
-    return k;
-}
-
-/* 0x0039FC70, 0x2C bytes, matching. */
-int func_0039FC70(int k)
-{
-    if (k < 0x74 || k == 0x78)
-        return 1;
-    return 0;
-}
-
-/* 0x0039FCA0, 0xDC bytes. Sets or clears bit `k` of the array at +0x0. */
-void func_0039FCA0(int k, int on)
-{
-    u8 *b;
-
-    if (k < 0 || k >= 0xB)
-        return;
-    b = func_0019FBF0() + 0x0 + (k >> 3);
-    if (on == 0)
-        *b &= ~(1 << (k & 7));
-    else
-        *b |= 1 << (k & 7);
-}
-
-/* 0x0039FD80, 0x80 bytes. */
-int func_0039FD80(int k)
-{
-    if (k < 0 || k >= 0xB)
-        return 0;
-    return (1 << (k & 7) & func_0019FBF0()[0x0 + (k >> 3)]) != 0;
-}
-
-/* 0x0039FE00, 0xDC bytes. Sets or clears bit `k` of the array at +0x2. */
-void func_0039FE00(int k, int on)
-{
-    u8 *b;
-
-    if (k < 0 || k >= 0x1E)
-        return;
-    b = func_0019FBF0() + 0x2 + (k >> 3);
-    if (on == 0)
-        *b &= ~(1 << (k & 7));
-    else
-        *b |= 1 << (k & 7);
-}
-
-/* 0x0039FEE0, 0x80 bytes. */
-int func_0039FEE0(int k)
-{
-    if (k < 0 || k >= 0x1E)
-        return 0;
-    return (1 << (k & 7) & func_0019FBF0()[0x2 + (k >> 3)]) != 0;
-}
-
-/* 0x0039FF60, 0xDC bytes. Sets or clears bit `k` of the array at +0x6. */
-void func_0039FF60(int k, int on)
-{
-    u8 *b;
-
-    if (k < 0 || k >= 0x190)
-        return;
-    b = func_0019FBF0() + 0x6 + (k >> 3);
-    if (on == 0)
-        *b &= ~(1 << (k & 7));
-    else
-        *b |= 1 << (k & 7);
-}
-
-extern u32 g_00428348[0x14];             /* the rank thresholds */
-extern int g_0041BFB0[0x10];
 
 /* 0x003A4E50, 0xA4 bytes. Sets officer `o`'s rank by his merit. */
 void func_003A4E50(int o)

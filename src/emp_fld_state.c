@@ -58,7 +58,7 @@ extern u32 g_7000015C;                   /* (scratchpad) the random seed */
 #define PLAYER_ON(p) (*(int *)(g_00669D60 + (p) * 0x48 + 0xA0))
 
 void func_0011EB80(void *to, const void *from, int n);
-u8 func_00362660(int s);
+u32 func_00362660(int s);
 int func_00363800(int s, u32 k);
 u32 func_00362260(int s, int k);
 int func_00362160(int s, int k);
@@ -83,7 +83,7 @@ u8 *func_0035E9C0(int k)
 }
 
 /* 0x0035E9E0, 0x18 bytes, matching. Of the second table (0x134 bytes). */
-u8 *func_0035E9E0(int k)
+static u8 *func_0035E9E0(int k)
 {
     return PS2_LOADP(u8 *, (g_0045D768 + 8)) + k * 0x134;
 }
@@ -130,31 +130,31 @@ int func_0035EAC0(int k)
     return *(int *)func_0035E9E0(k);
 }
 
-/* 0x0035EAE0, 0x30 bytes. */
+/* 0x0035EAE0, 0x30 bytes, matching. */
 int func_0035EAE0(int k, int a, int b)
 {
     return *(int *)(func_0035E9E0(k) + a * 0x20 + b * 4 + 0xC);
 }
 
-/* 0x0035EB10, 0x30 bytes. */
+/* 0x0035EB10, 0x30 bytes, matching. */
 int func_0035EB10(int k, int a, int b)
 {
     return *(int *)(func_0035E9E0(k) + a * 0x20 + b * 4 + 0x4C);
 }
 
-/* 0x0035EB40, 0x28 bytes. */
+/* 0x0035EB40, 0x28 bytes, matching. */
 int func_0035EB40(int k, int a)
 {
     return *(int *)(func_0035E9E0(k) + a * 4 + 0xCC);
 }
 
-/* 0x0035EB70, 0x28 bytes. */
+/* 0x0035EB70, 0x28 bytes, matching. */
 int func_0035EB70(int k, int a)
 {
     return *(int *)(func_0035E9E0(k) + a * 4 + 0xD4);
 }
 
-/* 0x0035EBA0, 0x30 bytes. */
+/* 0x0035EBA0, 0x30 bytes, matching. */
 int func_0035EBA0(int k, int a, int b)
 {
     return *(int *)(func_0035E9E0(k) + a * 8 + b * 4 + 0x124);
@@ -278,15 +278,15 @@ int func_0035F060(int p)
 }
 
 /* 0x0035F090, 0xC bytes, matching. */
-BattleState *func_0035F090(void)
+static BattleState *func_0035F090(void)
 {
     return &g_007B6FB0;
 }
 
-/* 0x0035F0A0, 0x20 bytes. */
-void func_0035F0A0(u8 v)
+/* 0x0035F0A0, 0x20 bytes, matching. */
+void func_0035F0A0(int v)
 {
-    func_0035F090()->side = v;
+    func_0035F090()->side = (u8)v;
 }
 
 /* 0x0035F0C0, 0x20 bytes, matching. The player's side. */
@@ -295,10 +295,10 @@ u32 func_0035F0C0(void)
     return func_0035F090()->side;
 }
 
-/* 0x0035F0E0, 0x20 bytes. */
-void func_0035F0E0(u8 v)
+/* 0x0035F0E0, 0x20 bytes, matching. */
+void func_0035F0E0(int v)
 {
-    func_0035F090()->level = v;
+    func_0035F090()->level = (u8)v;
 }
 
 /* 0x0035F100, 0x20 bytes, matching. */
@@ -318,12 +318,12 @@ void func_0035F120(u32 v)
 }
 
 /* 0x0035F170, 0x20 bytes, matching. */
-u16 func_0035F170(void)
+u32 func_0035F170(void)
 {
     return func_0035F090()->balance;
 }
 
-/* 0x0035F190, 0x38 bytes. Side `s`'s share of the balance. */
+/* 0x0035F190, 0x38 bytes, matching. Side `s`'s share of the balance. */
 int func_0035F190(int s)
 {
     if (s == 0)
@@ -331,26 +331,24 @@ int func_0035F190(int s)
     return 1000 - func_0035F170();
 }
 
-/* 0x0035F1D0, 0x28 bytes. */
-void func_0035F1D0(int s, u8 b)
+/* 0x0035F1D0, 0x28 bytes, matching. */
+void func_0035F1D0(int s, int b)
 {
-    func_0035F090()->main_base[s] = b;
+    func_0035F090()->main_base[s] = (u8)b;
 }
 
-/* 0x0035F200, 0x28 bytes. Side `s`'s main base. */
+/* 0x0035F200, 0x28 bytes, matching. Side `s`'s main base. */
 u32 func_0035F200(int s)
 {
     return func_0035F090()->main_base[s];
 }
 
-/* 0x0035F230, 0x44 bytes. */
+/* 0x0035F230, 0x44 bytes, matching. */
 void func_0035F230(u32 s, int v)
 {
     if (s >= 2)
         return;
-    if (v < 1)
-        v = 0;
-    func_0035F090()->count[s] = v;
+    func_0035F090()->count[s] = v > 0 ? v : 0;
 }
 
 /* 0x0035F280, 0x48 bytes, matching. */
@@ -360,52 +358,52 @@ void func_0035F280(u32 s, int d)
         func_0035F230(s, d + func_0035F2D0(s));
 }
 
-/* 0x0035F2D0, 0x38 bytes. */
+/* 0x0035F2D0, 0x38 bytes, matching. */
 int func_0035F2D0(u32 s)
 {
-    if (s >= 2)
-        return 0;
-    return func_0035F090()->count[s];
+    if (s < 2)
+        return func_0035F090()->count[s];
+    return 0;
 }
 
-/* 0x0035F310, 0x28 bytes. */
-void func_0035F310(int s, u8 v)
+/* 0x0035F310, 0x28 bytes, matching. */
+void func_0035F310(int s, int v)
 {
-    func_0035F090()->b10[s] = v;
+    func_0035F090()->b10[s] = (u8)v;
 }
 
-/* 0x0035F340, 0x28 bytes. */
+/* 0x0035F340, 0x28 bytes, matching. */
 u32 func_0035F340(int s)
 {
     return func_0035F090()->b10[s];
 }
 
-/* 0x0035F370, 0x2C bytes. */
-void func_0035F370(u8 f)
+/* 0x0035F370, 0x2C bytes, matching. */
+void func_0035F370(int f)
 {
-    func_0035F090()->flags |= f;
+    func_0035F090()->flags |= (u8)f;
 }
 
-/* 0x0035F3A0, 0x30 bytes. */
+/* 0x0035F3A0, 0x30 bytes, matching. */
 void func_0035F3A0(u8 f)
 {
     func_0035F090()->flags &= ~f;
 }
 
-/* 0x0035F3D0, 0x2C bytes. */
+/* 0x0035F3D0, 0x2C bytes, matching. */
 int func_0035F3D0(u8 f)
 {
     return (f & func_0035F090()->flags) != 0;
 }
 
-/* 0x0035F400, 0x20 bytes. */
-void func_0035F400(u8 v)
+/* 0x0035F400, 0x20 bytes, matching. */
+void func_0035F400(int v)
 {
-    func_0035F090()->kind = v;
+    func_0035F090()->kind = (u8)v;
 }
 
 /* 0x0035F420, 0x20 bytes, matching. The battle kind. */
-u8 func_0035F420(void)
+u32 func_0035F420(void)
 {
     return func_0035F090()->kind;
 }
@@ -420,26 +418,26 @@ int func_0035F440(void)
     return r;
 }
 
-/* 0x0035F480, 0x30 bytes. */
-void func_0035F480(u32 s, u8 v)
+/* 0x0035F480, 0x30 bytes, matching. */
+void func_0035F480(u32 s, int v)
 {
     if (s < 2)
-        func_0035F090()->b14[s] = v;
+        func_0035F090()->b14[s] = (u8)v;
 }
 
-/* 0x0035F4B0, 0x38 bytes. */
+/* 0x0035F4B0, 0x38 bytes, matching. */
 u32 func_0035F4B0(u32 s)
 {
-    if (s >= 2)
-        return 0xFF;
-    return func_0035F090()->b14[s];
+    if (s < 2)
+        return func_0035F090()->b14[s];
+    return 0xFF;
 }
 
-/* 0x0035F4F0, 0x30 bytes. */
-void func_0035F4F0(u32 s, u8 v)
+/* 0x0035F4F0, 0x30 bytes, matching. */
+void func_0035F4F0(u32 s, int v)
 {
     if (s < 2)
-        func_0035F090()->reserve_base[s] = v;
+        func_0035F090()->reserve_base[s] = (u8)v;
 }
 
 /* 0x0035F520, 0x38 bytes. Side `s`'s reserve base (0x14 for none). */
@@ -450,11 +448,11 @@ u32 func_0035F520(u32 s)
     return func_0035F090()->reserve_base[s];
 }
 
-/* 0x0035F560, 0x30 bytes. */
-void func_0035F560(u32 s, u8 v)
+/* 0x0035F560, 0x30 bytes, matching. */
+void func_0035F560(u32 s, int v)
 {
     if (s < 2)
-        func_0035F090()->reserve_wait[s] = v;
+        func_0035F090()->reserve_wait[s] = (u8)v;
 }
 
 /* 0x0035F590, 0x38 bytes. */
@@ -471,19 +469,19 @@ int func_0035F5D0(void)
     return RANDOM() % 5 + 3;
 }
 
-/* 0x0035F610, 0x28 bytes. */
-void func_0035F610(int s, u8 v)
+/* 0x0035F610, 0x28 bytes, matching. */
+void func_0035F610(int s, int v)
 {
-    func_0035F090()->b1A[s] = v;
+    func_0035F090()->b1A[s] = (u8)v;
 }
 
-/* 0x0035F640, 0x28 bytes. */
+/* 0x0035F640, 0x28 bytes, matching. */
 u32 func_0035F640(int s)
 {
     return func_0035F090()->b1A[s];
 }
 
-/* 0x0035F670, 0x40 bytes. */
+/* 0x0035F670, 0x40 bytes, matching. */
 void func_0035F670(int s, int k, u32 v)
 {
     if (v > 0xFF)
@@ -491,22 +489,22 @@ void func_0035F670(int s, int k, u32 v)
     func_0035F090()->tally[s][k] = v;
 }
 
-/* 0x0035F6B0, 0x34 bytes. */
-u8 func_0035F6B0(int s, int k)
+/* 0x0035F6B0, 0x34 bytes, matching. */
+u32 func_0035F6B0(int s, int k)
 {
     return func_0035F090()->tally[s][k];
 }
 
-/* 0x0035F6F0, 0x4C bytes. */
+/* 0x0035F6F0, 0x4C bytes, matching. */
 void func_0035F6F0(int s, int k)
 {
-    u8 v = func_0035F6B0(s, k);
+    u32 v = func_0035F6B0(s, k);
 
     if (v < 0xFF)
         func_0035F670(s, k, v + 1);
 }
 
-/* 0x0035F740, 0x38 bytes. */
+/* 0x0035F740, 0x38 bytes, matching. */
 void func_0035F740(int s, u32 v)
 {
     if (v > 0xFFFF)
@@ -514,28 +512,26 @@ void func_0035F740(int s, u32 v)
     func_0035F090()->score[s] = v;
 }
 
-/* 0x0035F780, 0x28 bytes. */
-u16 func_0035F780(int s)
+/* 0x0035F780, 0x28 bytes, matching. */
+u32 func_0035F780(int s)
 {
     return func_0035F090()->score[s];
 }
 
-/* 0x0035F7B0, 0x64 bytes. */
+/* 0x0035F7B0, 0x64 bytes, matching. */
 void func_0035F7B0(int s, int d)
 {
-    int v = func_0035F780(s) + d;
+    int v = func_0035F780(s);
 
-    if (v < 1)
-        v = 0;
-    if (v > 0xFFFF)
-        v = 0xFFFF;
-    func_0035F740(s, v);
+    v += d;
+    v = v > 0 ? v : 0;
+    func_0035F740(s, v > 0xFFFF ? 0xFFFF : v);
 }
 
-/* 0x0035F820, 0x20 bytes. */
-void func_0035F820(u8 v)
+/* 0x0035F820, 0x20 bytes, matching. */
+void func_0035F820(int v)
 {
-    func_0035F090()->b2A = v;
+    func_0035F090()->b2A = (u8)v;
 }
 
 /* 0x0035F840, 0x20 bytes, matching. */
@@ -544,13 +540,13 @@ u32 func_0035F840(void)
     return func_0035F090()->b2A;
 }
 
-/* 0x0035F860, 0x2C bytes. Saves the battle state into save image `p`. */
+/* 0x0035F860, 0x2C bytes, matching. Saves the battle state into save image `p`. */
 void func_0035F860(u8 *p)
 {
     func_0011EB80(p + 0x84, func_0035F090(), 0x2C);
 }
 
-/* 0x0035F890, 0x34 bytes. Loads it from the save image. */
+/* 0x0035F890, 0x34 bytes, matching. Loads it from the save image. */
 void func_0035F890(void)
 {
     u8 *p = (u8 *)PS2_PTR(func_002EFB00(9));
@@ -644,7 +640,7 @@ void func_0035FB70(void)
     }
 }
 
-/* 0x0035FC70, 0x58 bytes. A new battle's state. */
+/* 0x0035FC70, 0x58 bytes, matching. A new battle's state. */
 void func_0035FC70(void)
 {
     u32 k;
@@ -679,7 +675,7 @@ void func_0035FD10(void)
         func_0035FC70();
 }
 
-/* 0x0035FD60, 0xF8 bytes. The level: half the players' item 7 bonuses (+20 with their mounts)
+/* 0x0035FD60, 0xF8 bytes, matching. The level: half the players' item 7 bonuses (+20 with their mounts)
  * plus 5. */
 void func_0035FD60(void)
 {
@@ -763,16 +759,16 @@ void func_00360010(void)
     }
 }
 
-/* 0x00360090, 0x60 bytes. The battle state's set-up after loading. */
+/* 0x00360090, 0x60 bytes, matching. The battle state's set-up after loading. */
 void func_00360090(void)
 {
-    if (func_0032E7B0() != 0 || (*g_00669F6C) == 1)
-        return;
-    func_0035FD60();
-    func_0035FE60();
-    func_0035FE70();
-    func_0035FFC0();
-    func_00360010();
+    if (func_0032E7B0() == 0 && (*g_00669F6C) != 1) {
+        func_0035FD60();
+        func_0035FE60();
+        func_0035FE70();
+        func_0035FFC0();
+        func_00360010();
+    }
 }
 
 /* 0x003600F0, 0x8 bytes, matching. */
@@ -831,8 +827,8 @@ u32 func_003601B0(u32 s)
     return func_00365060((void *)PS2_PTR((int)PS2_ADDR(l)));
 }
 
-extern int g_00669F9C, g_00669FA0;       /* the battle's frame counter, its time limit */
-extern u32 g_00669DEC;
+extern int g_00669F9C[], g_00669FA0[];       /* the battle's frame counter, its time limit */
+extern u32 g_00669DEC[];
 extern int (*g_00415D10[4])(void);       /* the battle end checks */
 extern int (*g_0045D090[2])(void);       /* (small data) the battle comment checks */
 extern u8 g_0045D76C;                    /* (small data) their wait */
@@ -850,7 +846,7 @@ int func_00361F50(void);
  * event 8, are called off). */
 void func_00360300(void)
 {
-    int t = g_00669F9C / 3000;
+    int t = g_00669F9C[0] / 3000;
     u32 s;
 
     for (s = 0; s < 2; s++) {
@@ -875,7 +871,7 @@ void func_00360300(void)
 /* 0x00360400, 0xA4 bytes. Reserves arriving this count. */
 void func_00360400(void)
 {
-    int t = g_00669F9C / 3000;
+    int t = g_00669F9C[0] / 3000;
     u32 s;
 
     for (s = 0; s < 2; s++) {
@@ -900,7 +896,7 @@ int func_003604B0(u32 s)
  * go). */
 void func_003604E0(void)
 {
-    int t = g_00669F9C / 3000;
+    int t = g_00669F9C[0] / 3000;
     u32 s;
 
     for (s = 0; s < 2; s++) {
@@ -945,8 +941,8 @@ void func_003605E0(void)
 /* 0x00360700, 0xF0 bytes. The reserve and reinforcement checks, spread over the counts. */
 void func_00360700(void)
 {
-    if (g_00669F9C % 0x32 == 0x14) {
-        int k = (g_00669F9C / 0x32) % 0x3C;
+    if (g_00669F9C[0] % 0x32 == 0x14) {
+        int k = (g_00669F9C[0] / 0x32) % 0x3C;
 
         if (k == 3)
             func_003605D0();
@@ -956,7 +952,7 @@ void func_00360700(void)
             func_00360400();
         else if (k == 0)
             func_00360300();
-    } else if (g_00669F9C % 0x32 == 10) {
+    } else if (g_00669F9C[0] % 0x32 == 10) {
         func_003605E0();
     }
 }
@@ -1010,7 +1006,7 @@ int func_003608D0(void)
 /* 0x00360A00, 0x94 bytes. Battle end: time out. */
 int func_00360A00(void)
 {
-    if (g_00669F9C < g_00669FA0)
+    if (g_00669F9C[0] < g_00669FA0[0])
         return 0;
     if (func_0036D310() == 0) {
         if (func_0035F0C0() == 0)
@@ -1023,17 +1019,19 @@ int func_00360A00(void)
     return 1;
 }
 
-/* 0x00360AA0, 0x60 bytes. Battle end with func_0036D310: the count reached. */
+/* 0x00360AA0, 0x60 bytes, matching. Battle end with func_0036D310: the count reached. */
 int func_00360AA0(void)
 {
-    u32 v = g_00669DEC;
+    u32 v;
 
     if (func_0036D310() == 0)
         return 0;
-    if (v < func_00361F50())
-        return 0;
-    func_0035C9D0(3, 1);
-    return 1;
+    v = g_00669DEC[0];
+    if (v >= func_00361F50()) {
+        func_0035C9D0(3, 1);
+        return 1;
+    }
+    return 0;
 }
 
 /* 0x00360B00, 0x84 bytes. Runs the battle end checks (until one ends it). */
@@ -1052,19 +1050,19 @@ void func_00360B00(void)
     }
 }
 
-/* 0x00360B90, 0x70 bytes. With func_0036D310: the "one minute left" message (once). */
+/* 0x00360B90, 0x70 bytes, matching. With func_0036D310: the "one minute left" message (once). */
 void func_00360B90(void)
 {
     int left;
 
-    if (func_0036D310() == 0 || func_0035F3D0(2) != 0)
-        return;
-    left = g_00669FA0 - g_00669F9C;
-    if (left < 0)
-        left = 0;
-    if (left == 3000) {
-        func_0035D2A0();
-        func_0035F370(2);
+    if (func_0036D310() != 0 && func_0035F3D0(2) == 0) {
+        left = g_00669FA0[0] - g_00669F9C[0];
+        if (left < 0)
+            left = 0;
+        if (left == 3000) {
+            func_0035D2A0();
+            func_0035F370(2);
+        }
     }
 }
 
@@ -1187,7 +1185,7 @@ void func_00361240(void)
 
     t[0] = g_0045D090[0];
     t[1] = g_0045D090[1];
-    if (g_00669F9C % 0x32 != 0)
+    if (g_00669F9C[0] % 0x32 != 0)
         return;
     if (g_0045D76C != 0) {
         g_0045D76C--;
@@ -1261,10 +1259,10 @@ int func_00361540(u32 s)
     return n != 0;
 }
 
-/* 0x003615C0, 0x80 bytes. Side `s`'s share of both sides' counts (percent). */
+/* 0x003615C0, 0x80 bytes, matching. Side `s`'s share of both sides' counts (percent). */
 int func_003615C0(u32 s)
 {
-    int a, b;
+    u32 a, b;
 
     if (s >= 2)
         return 0;
@@ -1339,10 +1337,10 @@ int func_00361C30(int s)
     return n;
 }
 
-/* 0x00361CE0, 0x5C bytes. Side `s`'s count against its groups' strength (percent). */
+/* 0x00361CE0, 0x5C bytes, matching. Side `s`'s count against its groups' strength (percent). */
 int func_00361CE0(int s)
 {
-    int a = func_0035F2D0(s), b = func_00361C30(s);
+    u32 a = func_0035F2D0(s), b = func_00361C30(s);
 
     if (b == 0)
         return 0;
@@ -1449,7 +1447,7 @@ int func_00361F50(void)
     return t[func_00362570() - 0x10];
 }
 
-/* 0x00361FB0, 0x64 bytes. The "close to the goal" message when the count passes goal - 100. */
+/* 0x00361FB0, 0x64 bytes, matching. The "close to the goal" message when the count passes goal - 100. */
 void func_00361FB0(u32 now, u32 before)
 {
     u32 g;
@@ -1457,7 +1455,7 @@ void func_00361FB0(u32 now, u32 before)
     if (func_0036D310() == 0)
         return;
     g = func_00361F50() - 100;
-    if (before < g && g <= now)
+    if (before < g && !(now < g))
         func_0035D240();
 }
 
@@ -1469,24 +1467,24 @@ void func_00362020(u32 now, int before)
 }
 
 /* 0x003620A0, 0xC bytes, matching. */
-BattleSetup *func_003620A0(void)
+static BattleSetup *func_003620A0(void)
 {
     return &g_007B6FE0;
 }
 
-/* 0x003620B0, 0x30 bytes. */
-void func_003620B0(int s, int k, u16 v)
+/* 0x003620B0, 0x30 bytes, matching. */
+void func_003620B0(int s, int k, int v)
 {
-    func_003620A0()->officer[s][k] = v;
+    func_003620A0()->officer[s][k] = (u16)v;
 }
 
-/* 0x003620E0, 0x30 bytes. */
+/* 0x003620E0, 0x30 bytes, matching. */
 u32 func_003620E0(int s, int k)
 {
     return func_003620A0()->officer[s][k];
 }
 
-/* 0x00362110, 0x44 bytes. */
+/* 0x00362110, 0x44 bytes, matching. */
 void func_00362110(int s, int k, int x)
 {
     func_003620B0(s, k, func_00337A10(x));
@@ -1502,7 +1500,7 @@ int func_00362160(int s, int k)
     return func_002F27D0(v);
 }
 
-/* 0x003621B0, 0x3C bytes. */
+/* 0x003621B0, 0x3C bytes, matching. */
 void func_003621B0(int s, int k, u32 v)
 {
     if (v > 10000)
@@ -1510,13 +1508,13 @@ void func_003621B0(int s, int k, u32 v)
     func_003620A0()->life[s][k] = v;
 }
 
-/* 0x003621F0, 0x30 bytes. */
+/* 0x003621F0, 0x30 bytes, matching. */
 u32 func_003621F0(int s, int k)
 {
     return func_003620A0()->life[s][k];
 }
 
-/* 0x00362220, 0x3C bytes. */
+/* 0x00362220, 0x3C bytes, matching. */
 void func_00362220(int s, int k, u32 v)
 {
     if (v > 10000)
@@ -1524,7 +1522,7 @@ void func_00362220(int s, int k, u32 v)
     func_003620A0()->troops[s][k] = v;
 }
 
-/* 0x00362260, 0x30 bytes. */
+/* 0x00362260, 0x30 bytes, matching. */
 u32 func_00362260(int s, int k)
 {
     return func_003620A0()->troops[s][k];
@@ -1541,22 +1539,22 @@ int func_00362290(int s)
     return n;
 }
 
-/* 0x003622F0, 0x28 bytes. */
-void func_003622F0(int p, u8 v)
+/* 0x003622F0, 0x28 bytes, matching. */
+void func_003622F0(int p, int v)
 {
-    func_003620A0()->player_slot[p] = v;
+    func_003620A0()->player_slot[p] = (u8)v;
 }
 
-/* 0x00362320, 0x28 bytes. Player `p`'s slot. */
+/* 0x00362320, 0x28 bytes, matching. Player `p`'s slot. */
 u32 func_00362320(int p)
 {
     return func_003620A0()->player_slot[p];
 }
 
-/* 0x00362350, 0x20 bytes. */
-void func_00362350(u8 v)
+/* 0x00362350, 0x20 bytes, matching. */
+void func_00362350(int v)
 {
-    func_003620A0()->map = v;
+    func_003620A0()->map = (u8)v;
 }
 
 /* 0x00362370, 0x20 bytes, matching. */
@@ -1566,7 +1564,7 @@ u32 func_00362370(void)
 }
 
 /* 0x00362390, 0x1C bytes, matching. */
-void func_00362390(u8 v)
+void func_00362390(int v)
 {
     func_00362350(v);
 }
@@ -1629,10 +1627,10 @@ u32 func_00362490(void)
     return r;
 }
 
-/* 0x00362550, 0x20 bytes. */
-void func_00362550(u8 v)
+/* 0x00362550, 0x20 bytes, matching. */
+void func_00362550(int v)
 {
-    func_003620A0()->kind = v;
+    func_003620A0()->kind = (u8)v;
 }
 
 /* 0x00362570, 0x20 bytes, matching. The battle kind. */
@@ -1641,10 +1639,10 @@ u32 func_00362570(void)
     return func_003620A0()->kind;
 }
 
-/* 0x00362590, 0x20 bytes. */
-void func_00362590(u8 v)
+/* 0x00362590, 0x20 bytes, matching. */
+void func_00362590(int v)
 {
-    func_003620A0()->difficulty = v;
+    func_003620A0()->difficulty = (u8)v;
 }
 
 /* 0x003625B0, 0x20 bytes, matching. */
@@ -1653,31 +1651,31 @@ u32 func_003625B0(void)
     return func_003620A0()->difficulty;
 }
 
-/* 0x003625D0, 0x30 bytes. */
-void func_003625D0(int s, int k, u8 v)
+/* 0x003625D0, 0x30 bytes, matching. */
+void func_003625D0(int s, int k, int v)
 {
-    func_003620A0()->b65[s][k] = v;
+    func_003620A0()->b65[s][k] = (u8)v;
 }
 
-/* 0x00362600, 0x30 bytes. */
+/* 0x00362600, 0x30 bytes, matching. */
 u32 func_00362600(int s, int k)
 {
     return func_003620A0()->b65[s][k];
 }
 
-/* 0x00362630, 0x28 bytes. */
-void func_00362630(int s, u8 v)
+/* 0x00362630, 0x28 bytes, matching. */
+void func_00362630(int s, int v)
 {
-    func_003620A0()->b69[s] = v;
+    func_003620A0()->b69[s] = (u8)v;
 }
 
-/* 0x00362660, 0x28 bytes. */
-u8 func_00362660(int s)
+/* 0x00362660, 0x28 bytes, matching. */
+u32 func_00362660(int s)
 {
     return func_003620A0()->b69[s];
 }
 
-/* 0x00362690, 0x94 bytes. Which of the two sides' slots 6-7 are hidden. */
+/* 0x00362690, 0x94 bytes, matching. Which of the two sides' slots 6-7 are hidden. */
 void func_00362690(int a, int b, int c, int d)
 {
     func_003620A0()->hidden &= 0x80;
@@ -1725,7 +1723,7 @@ void func_00362840(u32 s, u32 k, int on)
         func_003620A0()->present[s] |= 1 << k;
 }
 
-/* 0x003628D0, 0x54 bytes. */
+/* 0x003628D0, 0x54 bytes, matching. */
 int func_003628D0(u32 s, u32 k)
 {
     if (s >= 2 || k >= 8)
@@ -1733,14 +1731,14 @@ int func_003628D0(u32 s, u32 k)
     return ((1 << k) & func_003620A0()->present[s]) != 0;
 }
 
-/* 0x00362930, 0x58 bytes. Side `s`'s first present slot (8 for none). */
+/* 0x00362930, 0x58 bytes, matching. Side `s`'s first present slot (8 for none). */
 u32 func_00362930(u32 s)
 {
     u32 k;
 
     for (k = 0; k < 8; k++) {
         if (func_003628D0(s, k) != 0)
-            return k;
+            break;
     }
     return k;
 }
@@ -1748,23 +1746,24 @@ u32 func_00362930(u32 s)
 /* 0x00362990, 0x44 bytes. */
 void func_00362990(u32 s, u32 v)
 {
-    if (s < 2 && v < 0x2FA)
-        func_003620A0()->name[s] = v;
+    if (s >= 2 || v >= 0x2FA)
+        return;
+    func_003620A0()->name[s] = v;
 }
 
-/* 0x003629E0, 0x38 bytes. */
+/* 0x003629E0, 0x38 bytes, matching. */
 u32 func_003629E0(u32 s)
 {
-    if (s >= 2)
-        return 0;
-    return func_003620A0()->name[s];
+    if (s < 2)
+        return func_003620A0()->name[s];
+    return 0;
 }
 
 /* 0x00362A20, 0xA8 bytes. Side `s`'s name (a custom one is two parts). */
 char *func_00362A20(u32 s)
 {
     char *buf = func_002F2880();
-    u16 v = func_003629E0(s);
+    u32 v = func_003629E0(s);
 
     func_0011ED38(buf, 0, 0x18);
     if (v < 0x2F9) {
@@ -1777,13 +1776,13 @@ char *func_00362A20(u32 s)
     return buf;
 }
 
-/* 0x00362AD0, 0x30 bytes. */
+/* 0x00362AD0, 0x30 bytes, matching. */
 void func_00362AD0(u32 k)
 {
     func_003620A0()->bits |= 1 << k;
 }
 
-/* 0x00362B00, 0x34 bytes. */
+/* 0x00362B00, 0x34 bytes, matching. */
 void func_00362B00(u32 k)
 {
     func_003620A0()->bits &= ~(1 << k);
@@ -1795,16 +1794,16 @@ void func_00362B40(void)
     func_003620A0()->bits = 0;
 }
 
-/* 0x00362B60, 0x30 bytes. */
+/* 0x00362B60, 0x30 bytes, matching. */
 int func_00362B60(u32 k)
 {
     return ((1 << k) & func_003620A0()->bits) != 0;
 }
 
-/* 0x00362B90, 0x20 bytes. */
-void func_00362B90(u8 v)
+/* 0x00362B90, 0x20 bytes, matching. */
+void func_00362B90(int v)
 {
-    func_003620A0()->b73 = v;
+    func_003620A0()->b73 = (u8)v;
 }
 
 /* 0x00362BB0, 0x20 bytes, matching. */
@@ -1813,37 +1812,37 @@ u32 func_00362BB0(void)
     return func_003620A0()->b73;
 }
 
-/* 0x00362BD0, 0x38 bytes. */
-void func_00362BD0(int s, int k, u8 v)
+/* 0x00362BD0, 0x38 bytes, matching. */
+void func_00362BD0(int s, int k, int v)
 {
-    func_003620A0()->b74[s][k] = v;
+    func_003620A0()->b74[s][k] = (u8)v;
 }
 
-/* 0x00362C10, 0x38 bytes. */
+/* 0x00362C10, 0x38 bytes, matching. */
 u32 func_00362C10(int s, int k)
 {
     return func_003620A0()->b74[s][k];
 }
 
-/* 0x00362C50, 0x28 bytes. */
-void func_00362C50(int s, u8 v)
+/* 0x00362C50, 0x28 bytes, matching. */
+void func_00362C50(int s, int v)
 {
-    func_003620A0()->b80[s] = v;
+    func_003620A0()->b80[s] = (u8)v;
 }
 
-/* 0x00362C80, 0x28 bytes. */
+/* 0x00362C80, 0x28 bytes, matching. */
 u32 func_00362C80(int s)
 {
     return func_003620A0()->b80[s];
 }
 
-/* 0x00362CB0, 0x28 bytes. */
-void func_00362CB0(int s, u8 v)
+/* 0x00362CB0, 0x28 bytes, matching. */
+void func_00362CB0(int s, int v)
 {
-    func_003620A0()->b82[s] = v;
+    func_003620A0()->b82[s] = (u8)v;
 }
 
-/* 0x00362CE0, 0x28 bytes. */
+/* 0x00362CE0, 0x28 bytes, matching. */
 u32 func_00362CE0(int s)
 {
     return func_003620A0()->b82[s];
@@ -1873,13 +1872,13 @@ int func_00362D70(int s)
     return n;
 }
 
-/* 0x00362DF0, 0x28 bytes. Saves the set-up. */
+/* 0x00362DF0, 0x28 bytes, matching. Saves the set-up. */
 void func_00362DF0(u8 *p)
 {
     func_0011EB80(p, func_003620A0(), 0x84);
 }
 
-/* 0x00362E20, 0x44 bytes. Loads it. */
+/* 0x00362E20, 0x44 bytes, matching. Loads it. */
 void func_00362E20(void)
 {
     u8 *p = (u8 *)PS2_PTR(func_002EFB00(9));
@@ -2023,7 +2022,7 @@ int func_00363310(void)
     return func_001E6670(d, (g_00669D60[0x51] & 0x1F) >> 4, m);
 }
 
-/* 0x00363460, 0x4C bytes. */
+/* 0x00363460, 0x4C bytes, matching. */
 void func_00363460(void)
 {
     int v = func_00363250();
@@ -2090,16 +2089,16 @@ u32 func_00363620(int s)
     return 2;
 }
 
-/* 0x00363690, 0x60 bytes. The player at side `s`'s slot `k` (2 for none). */
+/* 0x00363690, 0x60 bytes, matching. The player at side `s`'s slot `k` (2 for none). */
 u32 func_00363690(int s, int k)
 {
     u32 p;
 
-    if (s != 0)
-        return 2;
-    for (p = 0; p < 2; p++) {
-        if (k == func_00362320(p))
-            return p;
+    if (s == 0) {
+        for (p = 0; p < 2; p++) {
+            if (k == func_00362320(p))
+                return p;
+        }
     }
     return 2;
 }
@@ -2110,12 +2109,12 @@ int func_003636F0(int p)
     return func_00362320(p) != 8;
 }
 
-/* 0x00363720, 0x4C bytes. Player `p`'s officer (0x19F for none). */
+/* 0x00363720, 0x4C bytes, matching. Player `p`'s officer (0x19F for none). */
 int func_00363720(int p)
 {
-    if (func_003636F0(p) == 0)
-        return 0x19F;
-    return func_003620E0(0, func_00362320(p));
+    if (func_003636F0(p) != 0)
+        return func_003620E0(0, func_00362320(p));
+    return 0x19F;
 }
 
 /* 0x00363770, 0x5C bytes. Whether side `s`'s slot `k` has an officer. */
@@ -2341,13 +2340,13 @@ u32 func_00363EA0(int s);
 int func_002F7D90(int a, int (*f)(void), int x, int b, int c, int d);
 int func_00363E50(void);
 
-/* 0x00364020, 0x30 bytes. Side `s`'s tactic points from its rating. */
+/* 0x00364020, 0x30 bytes, matching. Side `s`'s tactic points from its rating. */
 void func_00364020(int s)
 {
     func_00362CB0(s, func_00363EA0(s));
 }
 
-/* 0x00364050, 0x28 bytes. Side 0 picks its last tactic. */
+/* 0x00364050, 0x28 bytes, matching. Side 0 picks its last tactic. */
 void func_00364050(void)
 {
     func_00362C50(0, func_00362D70(0) - 1);

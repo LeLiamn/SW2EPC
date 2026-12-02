@@ -474,7 +474,7 @@ int func_001AB430(float size, float h, u8 *p, u8 *rec, float *pos, int col, int 
 extern int g_0045D1C8;                   /* (small data) 1: textures at the second place */
 
 /* Image `k` of a pack `f` (+8 the unit, +0x10 the offsets). */
-#define PACK_IMAGE(f, k) ((f) + *(int *)((f) + 8) * *(int *)((f) + 0x10 + (k) * 8))
+#define PACK_IMAGE(f, k) ((f) + *(int *)((f) + 8) * ((int *)((f) + 0x10))[(k) * 2])
 
 /* 0x001AB4E0, 0x4B4 bytes. Draws TIM2 image `img` (with the palette of `pal`) on layer `layer`:
  * texels (u, v) `uw` x `vh` (-1: all) at (x, y) `w` x `h` (-1: its size), centred on (x, y)
@@ -556,15 +556,17 @@ void func_001ABAB0(u8 *img, u32 *w, u32 *h)
         *h = *(u16 *)(info + 0x16);
 }
 
-/* 0x001ABB00, 0x90 bytes. Image `i` of pack `f` with the palette of image `j`. */
+/* 0x001ABB00, 0x90 bytes, matching. Image `i` of pack `f` with the palette of image `j`. */
 void func_001ABB00(u8 *f, int i, int j, int x, int y, int z, int w, int h, int u, int v, int uw,
                    int vh, const u32 *rgba, int layer, int centred)
 {
-    func_001AB4E0(PACK_IMAGE(f, i), PACK_IMAGE(f, j), x, y, z, w, h, u, v, uw, vh, rgba, layer,
-                  centred);
+    u8 *t = f + 0x10;
+
+    func_001AB4E0(f + *(int *)(f + 8) * *(int *)(t + i * 8), f + *(int *)(f + 8) * *(int *)(t + j * 8),
+                  x, y, z, w, h, u, v, uw, vh, rgba, layer, centred);
 }
 
-/* 0x001ABB90, 0x150 bytes. Image `i` of pack `f` at point `pos`, scaled by (sx, sy). */
+/* 0x001ABB90, 0x150 bytes, matching. Image `i` of pack `f` at point `pos`, scaled by (sx, sy). */
 void func_001ABB90(float sx, float sy, u8 *f, int i, float *pos, int alpha, int layer,
                    int centred)
 {
@@ -575,7 +577,7 @@ void func_001ABB90(float sx, float sy, u8 *f, int i, float *pos, int alpha, int 
                   0, 0, -1, -1, alpha, layer, centred);
 }
 
-/* 0x001ABCE0, 0x154 bytes. The same with colour `rgba`. */
+/* 0x001ABCE0, 0x154 bytes, matching. The same with colour `rgba`. */
 void func_001ABCE0(float sx, float sy, u8 *f, int i, float *pos, const u32 *rgba, int layer,
                    int centred)
 {
@@ -586,14 +588,14 @@ void func_001ABCE0(float sx, float sy, u8 *f, int i, float *pos, const u32 *rgba
                   0, 0, -1, -1, rgba, layer, centred);
 }
 
-/* 0x001ABE40, 0x54 bytes. The whole image `i` of pack `f`. */
+/* 0x001ABE40, 0x54 bytes, matching. The whole image `i` of pack `f`. */
 void func_001ABE40(u8 *f, int i, int x, int y, int z, int w, int h, int alpha, int layer,
                    int centred)
 {
     func_001ABA70(PACK_IMAGE(f, i), x, y, z, w, h, alpha, layer, centred);
 }
 
-/* 0x001ABEA0, 0x74 bytes. Part of image `i` of pack `f`. */
+/* 0x001ABEA0, 0x74 bytes, matching. Part of image `i` of pack `f`. */
 void func_001ABEA0(u8 *f, int i, int x, int y, int z, int w, int h, int u, int v, int uw, int vh,
                    int alpha, int layer, int centred)
 {
@@ -611,7 +613,7 @@ void func_001ABF20(float sx, float sy, u8 *f, int i, int j, float *pos, int alph
                   0, 0, -1, -1, alpha, layer, centred);
 }
 
-/* 0x001AC0A0, 0x38 bytes. The size of image `i` of pack `f`. */
+/* 0x001AC0A0, 0x38 bytes, matching. The size of image `i` of pack `f`. */
 void func_001AC0A0(u8 *f, int i, u32 *w, u32 *h)
 {
     func_001ABAB0(PACK_IMAGE(f, i), w, h);

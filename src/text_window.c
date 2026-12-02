@@ -31,6 +31,13 @@ typedef struct {
 } TextWindow;
 
 extern TextWindow g_00693394[5];
+extern u8 g_0068F3E0[2][0x370];
+/* The text windows seen from the message block they follow (the original addresses them so). */
+typedef struct {
+    u8 before[0x3FB4];
+    TextWindow w[5];
+} TextWindowBlock;
+#define TWIN (((TextWindowBlock *)g_0068F3E0)->w)
 extern u8 g_00693390[4];                 /* window 2: its mode, kind, a time, a flag */
 extern u8 g_00693968[];
 extern float g_0056CCC4;
@@ -130,7 +137,7 @@ int func_001AE550(float k, Slide *s, short *out, u8 *alpha, int linear)
  * when it has no place; then the special windows' own layouts. */
 void func_001AE9F0(int k, const char *s, int wrap)
 {
-    TextWindow *w = &g_00693394[k];
+    TextWindow *w = &TWIN[k];
     int fit = w->w == -1;
 
     if (fit)
@@ -195,34 +202,34 @@ void func_001AE9F0(int k, const char *s, int wrap)
     }
 }
 
-/* 0x001AEDB0, 0x30 bytes. */
+/* 0x001AEDB0, 0x30 bytes, matching. */
 void func_001AEDB0(int k, int x, int y, int z)
 {
-    g_00693394[k].x = x;
-    g_00693394[k].y = y;
-    g_00693394[k].z = z;
+    TWIN[k].x = x;
+    TWIN[k].y = y;
+    TWIN[k].z = z;
 }
 
-/* 0x001AEDE0, 0x28 bytes. */
+/* 0x001AEDE0, 0x28 bytes, matching. */
 void func_001AEDE0(int k, int y)
 {
-    g_00693394[k].y = y;
+    TWIN[k].y = y;
 }
 
-/* 0x001AEE10, 0x2C bytes. */
+/* 0x001AEE10, 0x2C bytes, matching. */
 void func_001AEE10(int k, int w, int h)
 {
-    g_00693394[k].w = w;
-    g_00693394[k].h = h;
+    TWIN[k].w = w;
+    TWIN[k].h = h;
 }
 
-/* 0x001AEE40, 0x34 bytes. */
+/* 0x001AEE40, 0x34 bytes, matching. */
 void func_001AEE40(int k, u8 top, u8 bottom, u8 left, u8 right)
 {
-    g_00693394[k].pad[0] = top;
-    g_00693394[k].pad[1] = bottom;
-    g_00693394[k].pad[2] = left;
-    g_00693394[k].pad[3] = right;
+    TWIN[k].pad[0] = top;
+    TWIN[k].pad[1] = bottom;
+    TWIN[k].pad[2] = left;
+    TWIN[k].pad[3] = right;
 }
 
 /* Window `k`'s default margins, size and place. */
@@ -239,7 +246,7 @@ static inline void window_defaults(TextWindow *w)
 /* 0x001AEE80, 0x408 bytes. Resets window `k` (and the special windows' portraits). */
 void func_001AEE80(int k)
 {
-    TextWindow *w = &g_00693394[k];
+    TextWindow *w = &TWIN[k];
     int y;
 
     window_defaults(w);
@@ -298,7 +305,7 @@ void func_001AEE80(int k)
  * place). */
 void func_001AF290(int k)
 {
-    TextWindow *w = &g_00693394[k];
+    TextWindow *w = &TWIN[k];
 
     w->state = 0;
     w->b[0] = 0;
@@ -495,7 +502,7 @@ void func_001AFC50(int k)
  * its height from the player's record). */
 void func_001AFC70(int k, u32 mode)
 {
-    TextWindow *w = &g_00693394[k];
+    TextWindow *w = &TWIN[k];
 
     if (k == 4) {
         g_00693956 = 10;
@@ -517,7 +524,7 @@ void func_001AFC70(int k, u32 mode)
 /* 0x001AFE20, 0x94 bytes. Closes window `k`. */
 void func_001AFE20(int k)
 {
-    TextWindow *w = &g_00693394[k];
+    TextWindow *w = &TWIN[k];
 
     if (k == 4)
         g_00693956 = 5;
@@ -544,7 +551,7 @@ extern int g_0056CCBC;                   /* (font state) the depth */
 /* 0x001AFEC0, 0xF0 bytes. Shows window `k` again (state 2). */
 void func_001AFEC0(int k)
 {
-    TextWindow *w = &g_00693394[k];
+    TextWindow *w = &TWIN[k];
 
     if (k == 4)
         g_00693956 = g_00693957;
@@ -560,7 +567,7 @@ void func_001AFEC0(int k)
 /* 0x001AFFB0, 0x98 bytes. Starts closing window `k` (state 7). */
 void func_001AFFB0(int k)
 {
-    TextWindow *w = &g_00693394[k];
+    TextWindow *w = &TWIN[k];
 
     if (k == 4)
         g_00693956 = 5;
@@ -643,7 +650,7 @@ void func_001B0310(void)
     u32 k;
 
     for (k = 0; k < 5; k++) {
-        TextWindow *w = &g_00693394[k];
+        TextWindow *w = &TWIN[k];
         u32 press = pad_word(w->b[7], 0x4C);
         u8 s = w->state;
 
@@ -796,7 +803,7 @@ static inline u64 win_xyz(float x, float y, float z)
  * line by the window's timer (+0x122) while it closes (state 7). */
 void func_001B0EC0(Glyph *g)
 {
-    TextWindow *w = &g_00693394[*(int *)PS2_PTR((u32)g->pad)];
+    TextWindow *w = &TWIN[*(int *)PS2_PTR((u32)g->pad)];
     u32 u, v;
     u64 t = glyph_texels(g, &u, &v);
     u8 *p = func_00105B40(t, 0);
@@ -1297,8 +1304,11 @@ void func_001B5400(TextWindow *w, int k)
 
         for (i = 0; i < 4; i++) {
             v = v / 10;
-            if (v == 0)
+            switch (v) {
+            case 0:
                 break;
+                break;
+            }
             digits++;
         }
         left = digits * 0x10 + 0x24;
@@ -1434,13 +1444,15 @@ void func_001B7270(Glyph *g)
     func_00105BE0(p, g->layer);
 }
 
-/* 0x001B7CF0, 0x30 bytes. A side's text colour (1: 0xD, 0: 0xC, others 5). */
+/* 0x001B7CF0, 0x30 bytes, matching. A side's text colour (1: 0xD, 0: 0xC, others 5). */
 int func_001B7CF0(int side)
 {
-    if (side == 1)
-        return 0xD;
-    if (side == 0)
+    switch (side) {
+    case 0:
         return 0xC;
+    case 1:
+        return 0xD;
+    }
     return 5;
 }
 
@@ -1604,7 +1616,7 @@ void func_001B8980(void)
     int k;
 
     for (k = 0; k < 5; k++) {
-        TextWindow *w = &g_00693394[k];
+        TextWindow *w = &TWIN[k];
 
         if (w->state == 0 || (w->state & 0x80))
             continue;

@@ -63,8 +63,11 @@ void func_00238570(u8 *o)
         return;
     k = o[0x7C];
     if (k == 3) {
-        if (func_00239830(o) == 0)
+        switch (func_00239830(o)) {
+        case 0:
             func_00239780(o, 0);
+            break;
+        }
     } else if (k == 2) {
         func_00239780(o, 0);
     } else if (k == 1) {
@@ -144,8 +147,11 @@ void func_002398A0(u8 *o)
     char k = o[0x7C];
 
     if (k == 3) {
-        if (func_00239830(o) == 0)
+        switch (func_00239830(o)) {
+        case 0:
             func_00239780(o, 0);
+            break;
+        }
     } else if (k == 2) {
         func_00239780(o, 0);
     } else if (k == 1) {

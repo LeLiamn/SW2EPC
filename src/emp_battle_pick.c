@@ -489,28 +489,28 @@ void func_003EB650(void)
     func_003EAA50(9);
 }
 
-/* 0x003EB880, 0xB4 bytes. The battle's opening event (by side and result). */
+/* 0x003EB880, 0xB4 bytes, matching. The battle's opening event (by side and result). */
 void func_003EB880(void)
 {
     u32 *p = (u32 *)func_003EA000();
     int x, y, z;
 
-    if (func_0036B260() == 0) {
+    if (func_0036B260() != 0) {
         if (func_00327D50() == func_003EA100()) {
-            x = 0x82;
+            x = 0x81;
             y = 0x12;
             z = 5;
         } else {
-            x = 0x84;
+            x = 0x83;
             y = 0xE8;
             z = -1;
         }
     } else if (func_00327D50() == func_003EA100()) {
-        x = 0x81;
+        x = 0x82;
         y = 0x12;
         z = 5;
     } else {
-        x = 0x83;
+        x = 0x84;
         y = 0xE8;
         z = -1;
     }
@@ -523,7 +523,9 @@ void func_003EB9D0(void)
 {
     u32 *p = (u32 *)func_003EA000();
 
-    if (func_00375BF0() == 0 || func_00375B90() != 1)
+    if (func_00375BF0() == 0)
+        return;
+    if (func_00375B90() != 1)
         return;
     if (func_0036B260() == 0) {
         func_003EA310(func_003EA0C0());
@@ -589,7 +591,9 @@ void func_003EC000(void)
 {
     u32 *p = (u32 *)func_003EA000();
 
-    if (func_00375BF0() == 0 || func_00375B90() != 1)
+    if (func_00375BF0() == 0)
+        return;
+    if (func_00375B90() != 1)
         return;
     if (func_0036B260() == 0) {
         func_003EA310(func_003EA0C0());
@@ -710,7 +714,9 @@ void func_003EC800(void)
     u32 *p = (u32 *)func_003EA000();
     int a = func_003EA0C0(), e = func_003EA140();
 
-    if (func_00375BF0() == 0 || func_00375B90() != 1)
+    if (func_00375BF0() == 0)
+        return;
+    if (func_00375B90() != 1)
         return;
     if (func_0036B260() == 0) {
         if (a == func_002F4080(0xD))
@@ -761,7 +767,9 @@ void func_003EDE40(void)
 {
     u32 *p = (u32 *)func_003EA000();
 
-    if (func_00375BF0() == 0 || func_00375B90() != 1)
+    if (func_00375BF0() == 0)
+        return;
+    if (func_00375B90() != 1)
         return;
     if (func_0036B260() == 0) {
         func_003EA310(func_003EA160());

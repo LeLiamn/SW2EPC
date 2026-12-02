@@ -71,7 +71,7 @@ extern u8 *g_007A3BA0;
 #endif
 extern u8 g_007B4C40[500], g_007B4010[3000], g_007A4290[0xFCE4];
 extern int g_007A3BA8, g_007A3BAC, g_007A3BB0;
-extern int g_007B4E48, g_007B4E50;
+extern int g_007B4E48[], g_007B4E50;
 extern int g_007B4E4C[];      /* the turn's scene step (+4) */
 #ifdef SW2E_PC
 extern ps2ptr g_0045D6B0_a;   /* (small data) */
@@ -386,9 +386,11 @@ int func_0030D470(int side)
     int f = func_002F4080(func_003620E0(side, 0)), k;
 
     for (k = 0; k < 8; k++) {
-        u32 o = func_003620E0(side, k);
+        int o = func_003620E0(side, k), ok = o >= 0;
 
-        if (o < 0x19F && func_002F4080(o) == f && func_002F3E70(o) != 0)
+        if (ok)
+            ok = o < 0x19F;
+        if (ok && func_002F4080(o) == f && func_002F3E70(o) != 0)
             return 1;
     }
     return 0;
@@ -598,13 +600,17 @@ void func_0030DD10(int a)
     else
         func_002FC2D0();
     func_003236F0(a);
-    g_007B4E48 = 0;
+    g_007B4E48[0] = 0;
 }
 
-/* 0x0030DD70, 0x34 bytes. 8 when both sides have a leader, else 0. */
+/* 0x0030DD70, 0x34 bytes, matching. 8 when both sides have a leader, else 0. */
 int func_0030DD70(void)
 {
-    return func_0030D370() != 0 ? 8 : 0;
+    int v = 0;
+
+    if (func_0030D370() != 0)
+        v = 8;
+    return v;
 }
 
 /* 0x0030DDB0, 0x158 bytes. Next turn step: an ending (6 win, 7 time out, 10 loss) shows its
@@ -869,7 +875,7 @@ void func_0030E5F0(void)
         func_0032D3C0(PS2_ADDR(func_0030D7D0()));
 }
 
-/* 0x0030E630, 0xCC bytes. Draws notice picture `a` (style 4, 0xC with `b`) at position 3, in
+/* 0x0030E630, 0xCC bytes, matching. Draws notice picture `a` (style 4, 0xC with `b`) at position 3, in
  * steps 3 and 4. */
 void func_0030E630(void)
 {
@@ -877,10 +883,14 @@ void func_0030E630(void)
     int a = n->a, b = n->b, *pos = func_003DB900(3), style;
 
     style = b == 0 ? 4 : 0xC;
-    if (n->step == 4)
+    switch (n->step) {
+    case 3:
         func_0037FB60(PS2_ADDR(func_0030D7D0()), pos[0], pos[1], a, style);
-    else if (n->step == 3)
+        break;
+    case 4:
         func_0037FB60(PS2_ADDR(func_0030D7D0()), pos[0], pos[1], a, style);
+        break;
+    }
 }
 
 /* 0x0030E700, 0x8 bytes, matching. */
@@ -888,14 +898,17 @@ void func_0030E700(void)
 {
 }
 
-/* 0x0030E710, 0x7C bytes. Draws value `a` at position 2 in steps 0-2. */
+/* 0x0030E710, 0x7C bytes, matching. Draws value `a` at position 2 in steps 0-2. */
 void func_0030E710(void)
 {
     Notice *n = func_0030E2C0();
     int *pos = func_003DB900(2), s = n->step;
 
-    if (s == 2 || s == 1 || s == 0)
+    switch (s) {
+    case 0: case 1: case 2:
         func_00380E80(PS2_ADDR(func_0030D7D0()), n->a, pos[0], pos[1]);
+        break;
+    }
 }
 
 /* 0x0030E790, 0x84 bytes. Draws region `a` at position 0xE in steps 0-1, with a help line. */
@@ -910,14 +923,17 @@ void func_0030E790(void)
     }
 }
 
-/* 0x0030E820, 0x98 bytes. Draws officer `a`'s portrait at (0xB4, 0x4A) in steps 0-1. */
+/* 0x0030E820, 0x98 bytes, matching. Draws officer `a`'s portrait at (0xB4, 0x4A) in steps 0-1. */
 void func_0030E820(void)
 {
     Notice *n = func_0030E2C0();
     int *pos = func_003DB900(0xF);
 
-    if (n->step == 1 || n->step == 0)
+    switch (n->step) {
+    case 0: case 1:
         func_0037E480(PS2_ADDR(func_0030D7D0()), n->a, 0xB4, 0x4A, pos[4], func_00372580(n->a), 1, 1, 1);
+        break;
+    }
 }
 
 /* 0x0030E8C0, 0x34 bytes, matching. */
@@ -1293,12 +1309,14 @@ int func_0030F750(int step, u32 i, int quiet, int ask)
     return step;
 }
 
-/* 0x0030FBA0, 0x70 bytes. Notice: the listed officers die, last first. */
+/* 0x0030FBA0, 0x70 bytes, matching. Notice: the listed officers die, last first. */
 void func_0030FBA0(void)
 {
     Notice *n = func_0030E2C0();
 
-    n->phase = func_0030F750(n->phase, n->list[n->count - 1], 0, 1);
+    int i = n->count - 1;
+
+    n->phase = func_0030F750(n->phase, n->list[i], 0, 1);
     if (n->phase == 8) {
         n->phase = 0;
         if (--n->count < 1)
@@ -2649,7 +2667,7 @@ void func_003135B0(void)
     }
 }
 
-/* 0x003137C0, 0x108 bytes. The map music: by scenario (0-5), or by the player's leader's
+/* 0x003137C0, 0x108 bytes, matching. The map music: by scenario (0-5), or by the player's leader's
  * region kind (scenarios 6-10). */
 void func_003137C0(void)
 {
@@ -2657,7 +2675,7 @@ void func_003137C0(void)
     int kind = func_0030AC50(func_002F5CC0(func_00327820()));
 
     switch (s) {
-    case 0: break;
+    case 0: m = 0x33; break;
     case 1: m = 0x34; break;
     case 2: m = 0x35; break;
     case 3: m = 0x36; break;
@@ -2665,7 +2683,7 @@ void func_003137C0(void)
     case 5: m = 0x38; break;
     case 6: case 7: case 8: case 9: case 10:
         switch (kind) {
-        case 0: break;
+        case 0: m = 0x33; break;
         case 1: m = 0x34; break;
         case 2: case 3: m = 0x35; break;
         case 4: m = 0x36; break;
@@ -2723,74 +2741,110 @@ void func_00313AC0(int f, int k)
 
 /* 0x00313B30-0x00313D50. Command `c`'s record fields (0x65 and others past 100 have fixed
  * values). */
-/* 0x00313B30, 0x54 bytes. */
-int func_00313B30(u32 c)
+/* 0x00313B30, 0x54 bytes, matching. */
+int func_00313B30(int c)
 {
+    int ok;
+
     if (c == 0x65)
         return 0xF;
-    if (c < 100)
+    ok = c >= 0;
+    if (ok)
+        ok = c < 100;
+    if (ok)
         return g_00446AD0[c].unknown_10;
     return 0x12;
 }
 
-/* 0x00313B90, 0x54 bytes. */
-int func_00313B90(u32 c)
+/* 0x00313B90, 0x54 bytes, matching. */
+int func_00313B90(int c)
 {
+    int ok;
+
     if (c == 0x65)
         return 0x23;
-    if (c < 100)
+    ok = c >= 0;
+    if (ok)
+        ok = c < 100;
+    if (ok)
         return g_00446AD0[c].unknown_14;
     return 0x18;
 }
 
-/* 0x00313BF0, 0x40 bytes. */
-int func_00313BF0(u32 c)
+/* 0x00313BF0, 0x40 bytes, matching. */
+int func_00313BF0(int c)
 {
-    if (c < 100)
+    int ok = c >= 0;
+
+    if (ok)
+        ok = c < 100;
+    if (ok)
         return g_00446AD0[c].unknown_04;
     return 5;
 }
 
-/* 0x00313C30, 0x40 bytes. */
-int func_00313C30(u32 c)
+/* 0x00313C30, 0x40 bytes, matching. */
+int func_00313C30(int c)
 {
-    if (c < 100)
+    int ok = c >= 0;
+
+    if (ok)
+        ok = c < 100;
+    if (ok)
         return g_00446AD0[c].unknown_0C;
     return 0;
 }
 
-/* 0x00313C70, 0x40 bytes. */
-int func_00313C70(u32 c)
+/* 0x00313C70, 0x40 bytes, matching. */
+int func_00313C70(int c)
 {
-    if (c < 100)
+    int ok = c >= 0;
+
+    if (ok)
+        ok = c < 100;
+    if (ok)
         return g_00446AD0[c].unknown_18;
     return 0xF;
 }
 
-/* 0x00313CB0, 0x54 bytes. */
-int func_00313CB0(u32 c)
+/* 0x00313CB0, 0x54 bytes, matching. */
+int func_00313CB0(int c)
 {
+    int ok;
+
     if (c == 0x65)
         return 0xB;
-    if (c < 100)
+    ok = c >= 0;
+    if (ok)
+        ok = c < 100;
+    if (ok)
         return g_00446AD0[c].group;
     return 0xD;
 }
 
 /* 0x00313D10, 0x40 bytes. */
-short func_00313D10(u32 c)
+short func_00313D10(int c)
 {
-    if (c < 100)
-        return g_00446AD0[c].unknown_1E;
+    int ok = c >= 0;
+
+    if (ok)
+        ok = c < 100;
+    if (ok)
+        return (u16)g_00446AD0[c].unknown_1E;
     return 0;
 }
 
-/* 0x00313D50, 0x54 bytes. */
-int func_00313D50(u32 c)
+/* 0x00313D50, 0x54 bytes, matching. */
+int func_00313D50(int c)
 {
+    int ok;
+
     if (c == 0x65)
         return 0xB;
-    if (c < 100)
+    ok = c >= 0;
+    if (ok)
+        ok = c < 100;
+    if (ok)
         return g_00446AD0[c].unknown_08;
     return 0;
 }
@@ -2825,28 +2879,36 @@ int func_00313F20(int k)
     return g_00447608[k];
 }
 
-/* 0x00313F40, 0x38 bytes. Whether command `c` is 6, 8 or 0x1B. */
+/* 0x00313F40, 0x38 bytes, matching. Whether command `c` is 6, 8 or 0x1B. */
 int func_00313F40(int c)
 {
-    if ((u32)(c - 6) < 0x16 && ((1 << (c - 6)) & 0x200005) != 0)
-        return 1;
-    return 0;
+    int v = 0;
+    u32 k = c - 6;
+
+    if (k < 0x16 && ((1 << k) & 0x200005) != 0)
+        v = 1;
+    return v;
 }
 
-/* 0x00313F80, 0x38 bytes. Whether command `c` is 7, 9 or 0x1C. */
+/* 0x00313F80, 0x38 bytes, matching. Whether command `c` is 7, 9 or 0x1C. */
 int func_00313F80(int c)
 {
-    if ((u32)(c - 7) < 0x16 && ((1 << (c - 7)) & 0x200005) != 0)
-        return 1;
-    return 0;
+    int v = 0;
+    u32 k = c - 7;
+
+    if (k < 0x16 && ((1 << k) & 0x200005) != 0)
+        v = 1;
+    return v;
 }
 
-/* 0x00313FC0, 0x34 bytes. Command `c`'s cost for force `f` (0 instead of -1). */
+/* 0x00313FC0, 0x34 bytes, matching. Command `c`'s cost for force `f` (0 instead of -1). */
 int func_00313FC0(u32 c, int a, int f)
 {
     int v = func_00313DB0(c, f);
 
-    return v == -1 ? 0 : v;
+    if (v != -1)
+        return v;
+    return 0;
 }
 
 /* 0x00314000, 0x28 bytes, matching. The cost of command record `p` (+0 force, +4 command, +8 value). */
@@ -3254,13 +3316,13 @@ void func_00315510(CmdRecord *p, int f)
 }
 
 /* 0x003155A0, 0x20 bytes, matching. Result `k` of command record `p`. */
-CmdResult *func_003155A0(CmdRecord *p, int k)
+static CmdResult *func_003155A0(CmdRecord *p, int k)
 {
     return &p->res[k];
 }
 
 /* 0x003155C0, 0x120 bytes, matching. Marks regions `l` (`n`) of command record `p` as shown. */
-void func_003155C0(CmdRecord *p, int *l, int n)
+static void func_003155C0(CmdRecord *p, int *l, int n)
 {
     int k;
 
@@ -3269,7 +3331,7 @@ void func_003155C0(CmdRecord *p, int *l, int n)
         p->region[l[k]] = 1;
 }
 
-/* 0x003156E0, 0x98 bytes. Command result: 300 gold at the home region (message 0). */
+/* 0x003156E0, 0x98 bytes, matching. Command result: 300 gold at the home region (message 0). */
 int func_003156E0(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
@@ -3432,7 +3494,7 @@ int func_00315FD0(CmdRecord *p)
     return 0;
 }
 
-/* 0x003160B0, 0x74 bytes. Command result: 500 gold (message 4). */
+/* 0x003160B0, 0x74 bytes, matching. Command result: 500 gold (message 4). */
 int func_003160B0(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
@@ -3616,7 +3678,7 @@ int func_002F6E00(u32 i, int k);
 int func_002F6EF0(u32 i, int k);
 void func_002F87D0(u32 *l, int n, int (*less)(u32, u32, int, int), int a, int b);
 
-/* 0x00316F50, 0x94 bytes. Command result: region `target` gets kind 0xB value 1 (message 0xE). */
+/* 0x00316F50, 0x94 bytes, matching. Command result: region `target` gets kind 0xB value 1 (message 0xE). */
 int func_00316F50(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
@@ -3630,7 +3692,7 @@ int func_00316F50(CmdRecord *p)
     return 0;
 }
 
-/* 0x00316FF0, 0x94 bytes. The same with value 2 (message 0x10D). */
+/* 0x00316FF0, 0x94 bytes, matching. The same with value 2 (message 0x10D). */
 int func_00316FF0(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
@@ -3644,7 +3706,7 @@ int func_00316FF0(CmdRecord *p)
     return 0;
 }
 
-/* 0x00317090, 0x70 bytes. Command result: kind 0xC (message 0xF). */
+/* 0x00317090, 0x70 bytes, matching. Command result: kind 0xC (message 0xF). */
 int func_00317090(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
@@ -3919,7 +3981,7 @@ int func_00317D40(CmdRecord *p)
     return 0;
 }
 
-/* 0x00317E10, 0x70 bytes. Command result: kind 0xC (message 0x1E). */
+/* 0x00317E10, 0x70 bytes, matching. Command result: kind 0xC (message 0x1E). */
 int func_00317E10(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
@@ -4213,7 +4275,7 @@ void func_00318BA0(CmdRecord *p)
 }
 
 /* 0x00318CF0, 0x00318D40, 0x00318D90, 0x44 bytes each. The duel, at the home region. */
-/* 0x00318CF0, 0x44 bytes. */
+/* 0x00318CF0, 0x44 bytes, matching. */
 int func_00318CF0(CmdRecord *p)
 {
     int home;
@@ -4224,7 +4286,7 @@ int func_00318CF0(CmdRecord *p)
     return 0;
 }
 
-/* 0x00318D40, 0x44 bytes. */
+/* 0x00318D40, 0x44 bytes, matching. */
 int func_00318D40(CmdRecord *p)
 {
     int home;
@@ -4235,7 +4297,7 @@ int func_00318D40(CmdRecord *p)
     return 0;
 }
 
-/* 0x00318D90, 0x44 bytes. */
+/* 0x00318D90, 0x44 bytes, matching. */
 int func_00318D90(CmdRecord *p)
 {
     int home;
@@ -4246,7 +4308,7 @@ int func_00318D90(CmdRecord *p)
     return 0;
 }
 
-/* 0x00318DE0, 0x74 bytes. The same on a random stat (commands 0x24-0x26). */
+/* 0x00318DE0, 0x74 bytes, matching. The same on a random stat (commands 0x24-0x26). */
 int func_00318DE0(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
@@ -4423,7 +4485,7 @@ int func_003192A0(CmdRecord *p)
     return 0;
 }
 
-/* 0x00319750, 0xA4 bytes. Command result: kind 0xC about force `target` (message 0x43). */
+/* 0x00319750, 0xA4 bytes, matching. Command result: kind 0xC about force `target` (message 0x43). */
 int func_00319750(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
@@ -4517,14 +4579,14 @@ int func_00319800(CmdRecord *p)
     return 0;
 }
 
-/* 0x00319BE0, 0x70 bytes. Command result kind 0x14 for `target`, at the home region. */
+/* 0x00319BE0, 0x70 bytes, matching. Command result kind 0x14 for `target`, at the home region. */
 int func_00319BE0(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
-    int home;
+    int t = p->target, home;
 
     r->kind = 0x14;
-    r->v[0] = p->target;
+    r->v[0] = t;
     func_001204B0(r->text, g_00447840);
     home = func_002FB2D0(p->f);
     func_003155C0(p, &home, 1);
@@ -4949,7 +5011,7 @@ int func_00314000(int *p);
 void func_003BA520(int c);
 int func_0031C5C0(CmdRecord *p, int k);
 
-/* 0x0031B840, 0x70 bytes. Command result: kind 0xC (message 0x50). */
+/* 0x0031B840, 0x70 bytes, matching. Command result: kind 0xC (message 0x50). */
 int func_0031B840(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
@@ -5027,7 +5089,7 @@ int func_0031BA40(CmdRecord *p)
     return 0;
 }
 
-/* 0x0031BC30, 0x70 bytes. Command 99's result: kind 0xC (message 0x5B). */
+/* 0x0031BC30, 0x70 bytes, matching. Command 99's result: kind 0xC (message 0x5B). */
 int func_0031BC30(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
@@ -5039,14 +5101,19 @@ int func_0031BC30(CmdRecord *p)
     return 0;
 }
 
-/* 0x0031BCA0, 0xF0 bytes. The free commands' result: kind 0xC, message 0x5A (0x3B-0x59) or 0x132
+/* 0x0031BCA0, 0xF0 bytes, matching. The free commands' result: kind 0xC, message 0x5A (0x3B-0x59) or 0x132
  * (0x5A-0x62, 0x65) with the times used. */
 void func_0031BCA0(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
-    int home = func_002FB2D0(p->f), m = 0x5A, v = func_00328570(), c = p->cmd;
+    int home = func_002FB2D0(p->f), m = 0x5A, v = func_00328570(), c = p->cmd, ok;
 
-    if ((c > 0x59 && c < 99) || c == 0x65) {
+    ok = c >= 0x5A;
+    if (ok)
+        ok = c < 99;
+    if (!ok)
+        ok = c == 0x65;
+    if (ok) {
         m = 0x132;
         v = func_00328970();
     }
@@ -5667,30 +5734,35 @@ void func_0031DBE0(void)
     func_003882C0(on);
 }
 
-/* 0x0031DD00, 0x6C bytes. The help message of main menu entry `k`. */
+/* 0x0031DD00, 0x6C bytes, matching. The help message of main menu entry `k`. */
 int func_0031DD00(int k)
 {
+    int v = -1;
+
     switch (k) {
-    case 0: return 6;
-    case 1: return 7;
-    case 2: return 8;
-    case 3: return 0x12;
-    case 4: return 0x2B;
-    case 5: return 9;
-    case 6: return 10;
-    case 7: return 0xB;
+    case 0: v = 6; break;
+    case 1: v = 7; break;
+    case 2: v = 8; break;
+    case 3: v = 0x12; break;
+    case 4: v = 0x2B; break;
+    case 5: v = 9; break;
+    case 6: v = 10; break;
+    case 7: v = 0xB; break;
     }
-    return -1;
+    return v;
 }
 
-/* 0x0031DD70, 0x3C bytes. */
+/* 0x0031DD70, 0x3C bytes, matching. */
 int func_0031DD70(int k)
 {
+    int v = -1;
+
     switch (k) {
-    case 0: return 0x15A;
-    case 1: return 0x15A;
+    case 0: v = 0x15A; break;
+    case 1: v = 0x15A; break;
+    case 2: case 3: case 4: case 5: case 6: case 7: break;
     }
-    return -1;
+    return v;
 }
 
 /* 0x0031DDB0, 0x190 bytes. The turn's main menu: the chosen entry opens its page (with its own

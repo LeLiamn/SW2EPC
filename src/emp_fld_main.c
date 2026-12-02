@@ -91,10 +91,10 @@ int func_0035D560(int a, int b)
     return a == b;
 }
 
-/* 0x0035D570, 0x24 bytes. */
+/* 0x0035D570, 0x24 bytes, matching. */
 int func_0035D570(int a, int b)
 {
-    return func_0035D560(a, b) == 0;
+    return !(func_0035D560(a, b) != 0);
 }
 
 /* 0x0035D5A0, 0xC bytes, matching. The other side. */
@@ -258,12 +258,14 @@ u8 *func_0035DAF0(int a, int b)
     return func_00328B30(func_00328C80(a, b));
 }
 
-/* 0x0035DB20, 0x30 bytes. */
+/* 0x0035DB20, 0x30 bytes, matching. */
 u8 func_0035DB20(int a, int b)
 {
     u8 *p = func_0035DAF0(a, b);
 
-    return p == 0 ? 0x7F : *p;
+    if (p != 0)
+        return *p;
+    return 0x7F;
 }
 
 /* 0x0035DB50, 0x78 bytes. Picks one of the `n` entries of `t` by weight. */
@@ -315,10 +317,10 @@ u8 *func_0035DCD0(int p)
     return UNIT(func_0035DC70(p) & 0xFFFF);
 }
 
-/* 0x0035DD10, 0x48 bytes. Player `p`'s group. */
+/* 0x0035DD10, 0x48 bytes, matching. Player `p`'s group. */
 u8 **func_0035DD10(int p)
 {
-    return GROUP(func_0035DCB0(p) & 0xFFFF);
+    return (u8 **)(g_00693970 + (func_0035DCB0(p) & 0xFFFF) * 0x68 + 0xE3E8);
 }
 
 /* 0x0035DD60, 0xA0 bytes. Officer `x`'s portrait (by side). */
@@ -367,7 +369,13 @@ void func_0035DEE0(u32 k, int kind, int period)
     float xy[2];
     u32 v[4];
 
-    if (k >= 0x14 || kind != 0 || (b = (u8 *)PS2_PTR(func_0034EC80(k))) == 0 || func_0034EE50(b) == 0)
+    if (k >= 0x14)
+        return;
+    if (kind != 0)
+        return;
+    if ((b = (u8 *)PS2_PTR(func_0034EC80(k))) == 0)
+        return;
+    if (func_0034EE50(b) == 0)
         return;
     g_007B6D30[k].on = 1;
 #ifdef SW2E_PC
@@ -432,38 +440,55 @@ void func_0035E0E0(void)
     }
 }
 
-/* 0x0035E190, 0x38 bytes. Base `k` drops every 60 counts. */
+/* 0x0035E190, 0x38 bytes, matching. Base `k` drops every 60 counts. */
 void func_0035E190(u32 k)
 {
-    if (k < 0x14 && g_007B6D30[k].on != 0)
-        g_007B6D30[k].period = 0x3C;
+    if (k < 0x14) {
+        BaseDrop *b = &g_007B6D30[k];
+
+        if (b->on != 0)
+            b->period = 0x3C;
+    }
 }
 
-/* 0x0035E1D0, 0x34 bytes. Base `k` stops dropping. */
+/* 0x0035E1D0, 0x34 bytes, matching. Base `k` stops dropping. */
 void func_0035E1D0(u32 k)
 {
-    if (k < 0x14 && g_007B6D30[k].on != 0)
-        g_007B6D30[k].period = 0;
+    if (k < 0x14) {
+        BaseDrop *b = &g_007B6D30[k];
+
+        if (b->on != 0)
+            b->period = 0;
+    }
 }
 
-/* 0x0035E210, 0x7C bytes. Only side 0's bases drop. */
+/* 0x0035E210, 0x7C bytes, matching. Only side 0's bases drop. */
 void func_0035E210(u32 k)
 {
     u8 *b;
 
-    if (k < 0x14 && (b = (u8 *)PS2_PTR(func_0034EC80(k))) != 0 && func_0034EE50(b) != 0) {
-        if (func_0034EDB0(b) == 0)
-            func_0035E190(k);
-        else
-            func_0035E1D0(k);
-    }
+    if (k >= 0x14)
+        return;
+    b = (u8 *)PS2_PTR(func_0034EC80(k));
+    if (b == 0)
+        return;
+    if (func_0034EE50(b) == 0)
+        return;
+    if (func_0034EDB0(b) == 0)
+        func_0035E190(k);
+    else
+        func_0035E1D0(k);
 }
 
-/* 0x0035E290, 0x38 bytes. Base `k` drops on the next count. */
+/* 0x0035E290, 0x38 bytes, matching. Base `k` drops on the next count. */
 void func_0035E290(u32 k)
 {
-    if (k < 0x14 && g_007B6D30[k].on != 0)
-        g_007B6D30[k].timer = 1;
+    if (k < 0x14) {
+        BaseDrop *b = &g_007B6D30[k];
+
+        if (b->on != 0)
+            b->timer = 1;
+    }
 }
 
 /* 0x0035E2D0, 0x9C bytes. Whether base `k` may drop: not cut off, no enemy in its cell. */
@@ -471,7 +496,11 @@ int func_0035E2D0(u32 k)
 {
     u8 *b;
 
-    if (k >= 0x14 || (b = (u8 *)PS2_PTR(func_0034EC80(k))) == 0 || func_0034EE50(b) == 0)
+    if (k >= 0x14)
+        return 0;
+    if ((b = (u8 *)PS2_PTR(func_0034EC80(k))) == 0)
+        return 0;
+    if (func_0034EE50(b) == 0)
         return 0;
     if (func_0034EE80(b) != 0)
         return 0;

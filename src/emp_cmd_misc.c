@@ -7,6 +7,10 @@
  * with a question mark are hypotheses. Officers are 0-0x19E, forces 0-func_0030AB90().
  */
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00327E90   /* the original callers here see it this way */
+int func_00327E90(void);
+#endif
 #define SW2E_FILE_EMP_CMD_MISC_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -96,11 +100,14 @@ void func_003C0150(void)
     *p = 0;
 }
 
-/* 0x003C0190, 0x40 bytes. */
+/* 0x003C0190, 0x40 bytes, matching. */
 void func_003C0190(void)
 {
-    if (*PS2_LOADP(int *, (((u8 *)func_002FC2C0()) + 0x6BC)) == 1)
+    switch (*PS2_LOADP(int *, (((u8 *)func_002FC2C0()) + 0x6BC))) {
+    case 1:
         func_002DB700();
+        break;
+    }
 }
 
 /* 0x003C01D0, 0x78 bytes. */
@@ -117,11 +124,14 @@ int func_003C01D0(void)
     return 5;
 }
 
-/* 0x003C0250, 0x40 bytes. */
+/* 0x003C0250, 0x40 bytes, matching. */
 void func_003C0250(void)
 {
-    if (*PS2_LOADP(int *, (((u8 *)func_002FC2C0()) + 0x6BC)) == 1)
+    switch (*PS2_LOADP(int *, (((u8 *)func_002FC2C0()) + 0x6BC))) {
+    case 1:
         func_002DB700();
+        break;
+    }
 }
 
 /* 0x003C0290, 0x78 bytes. */
@@ -193,11 +203,14 @@ void func_003C0380(void)
     func_003C0080(g_0045D818);
 }
 
-/* 0x003C05D0, 0x34 bytes. */
+/* 0x003C05D0, 0x34 bytes, matching. */
 void func_003C05D0(void)
 {
-    if (g_0045D818[0] == 1)
+    switch (g_0045D818[0]) {
+    case 1:
         func_002DB700();
+        break;
+    }
 }
 
 /* 0x003C0610, 0x10C bytes. The leaving steps: fade, wait, then the next scene. */
@@ -363,7 +376,15 @@ int func_003C0D20(int skip)
     for (k = 0; k < 0x19F; k++) {
         if (k == me || k == skip || func_0032EB40(me, k, 0) == 0)
             continue;
-        if (k == a || k == b || k == c || k == d || k == e)
+        if (k == a)
+            return k;
+        if (k == b)
+            return k;
+        if (k == c)
+            return k;
+        if (k == d)
+            return k;
+        if (k == e)
             return k;
         if (func_003C0830(k) != 0) {
             int m = func_002F34E0(k);
@@ -390,23 +411,42 @@ int func_003C0D20(int skip)
 /* 0x003C0F40, 0x9C bytes. Whether regions `a` and `b` have the same owner. */
 int func_003C0F40(int a, int b)
 {
-    if (a < 0 || a >= func_0030AB90() || b < 0 || b >= func_0030AB90())
+    int ok;
+
+    ok = a >= 0 && a < func_0030AB90();
+    if (ok == 0)
         return 0;
-    return func_0030AFF0(a) == func_0030AFF0(b);
+    if (b < 0 || b >= func_0030AB90())
+        return 0;
+    if (func_0030AFF0(a) == func_0030AFF0(b))
+        return 1;
+    return 0;
 }
 
-/* 0x003C0FE0, 0x9C bytes. Whether force `f` is at war (relation 3) with region `r`'s owner. */
+/* 0x003C0FE0, 0x9C bytes, matching. Whether force `f` is at war (relation 3) with region `r`'s owner. */
 int func_003C0FE0(int f, int r)
 {
-    if (f < 0 || f >= func_0030AB90() || r < 0 || r >= func_0030AB90())
+    int ok;
+
+    ok = f >= 0 && f < func_0030AB90();
+    if (ok == 0)
+        return 0;
+    ok = r >= 0 && r < func_0030AB90();
+    if (ok == 0)
         return 0;
     return func_002F9C90(f, func_0030AFF0(r)) == 3;
 }
 
-/* 0x003C1080, 0xA0 bytes. Whether regions `a` and `b`'s owners are allied. */
+/* 0x003C1080, 0xA0 bytes, matching. Whether regions `a` and `b`'s owners are allied. */
 int func_003C1080(int a, int b)
 {
-    if (a < 0 || a >= func_0030AB90() || b < 0 || b >= func_0030AB90())
+    int ok;
+
+    ok = a >= 0 && a < func_0030AB90();
+    if (ok == 0)
+        return 0;
+    ok = b >= 0 && b < func_0030AB90();
+    if (ok == 0)
         return 0;
     return func_003C0C60(func_0030AFF0(a), func_0030AFF0(b));
 }
@@ -416,7 +456,11 @@ int func_003C1120(u32 o)
 {
     int me, f;
 
-    if (o >= 0x19F || func_002F3BB0(o) == 0 || func_002F3BB0(o) == 3)
+    if (o >= 0x19F)
+        return 0;
+    if (func_002F3BB0(o) == 0)
+        return 0;
+    if (func_002F3BB0(o) == 3)
         return 0;
     if (func_002F4080(o) >= 0x19)
         return 0;
@@ -530,7 +574,13 @@ int func_003C18A0(int a, int b)
 {
     int x = 0x19, y = 0x19, k;
 
-    if (a < 0 || a >= func_0030AB90() || b < 0 || b >= func_0030AB90())
+    if (a < 0)
+        return 0;
+    if (a >= func_0030AB90())
+        return 0;
+    if (b < 0)
+        return 0;
+    if (b >= func_0030AB90())
         return 0;
     for (k = 0; k < 0xC; k++) {
         if (func_00329160(k, &x, &y) != 0 && a == x && b == y)
@@ -584,8 +634,11 @@ int func_003C1B70(int r)
 {
     int *p = g_007BEBD0;
 
-    if (*p == 0x19)
+    switch (*p) {
+    case 0x19:
         return 0;
+        break;
+    }
     do {
         if (r == *p)
             return 1;
@@ -600,13 +653,30 @@ int func_003C1BC0(int f, int a, int b)
 {
     int t[28], n = 1, i = 0, k;
 
-    if (f < 0 || f >= func_0030AB90() || a < 0 || a >= func_0030AB90() || b < 0
-        || b >= func_0030AB90() || a == b)
+    if (f < 0)
+        return 0;
+    if (f >= func_0030AB90())
+        return 0;
+    if (a < 0)
+        return 0;
+    if (a >= func_0030AB90())
+        return 0;
+    if (b < 0)
+        return 0;
+    if (b >= func_0030AB90())
+        return 0;
+    if (a == b)
         return 0;
     {
         int o = func_0030AFF0(b);
 
-        if (f == o || func_003C0C60(f, o) != 0 || func_0030B240(a, 3) == 2 || func_0030B240(b, 3) == 2)
+        if (f == o)
+            return 0;
+        if (func_003C0C60(f, o) != 0)
+            return 0;
+        if (func_0030B240(a, 3) == 2)
+            return 0;
+        if (func_0030B240(b, 3) == 2)
             return 0;
     }
     for (k = 0; k < 0x19; k++)
@@ -643,13 +713,25 @@ int func_003C1ED0(int a, int b)
 
     func_003C19D0(f);
     reach = func_003C1B70(a) != 0 ? func_003C1BC0(f, a, b) : 0;
-    if (a < 0 || a >= func_0030AB90() || b < 0 || b >= func_0030AB90())
+    if (a < 0)
         return 0;
-    if (func_0030B240(a, 3) == 2 || func_0030B240(b, 3) == 2)
+    if (a >= func_0030AB90())
         return 0;
-    if (func_003C0F40(a, b) != 0 || func_003C1200(a, 0) == 0)
+    if (b < 0)
         return 0;
-    if (func_003C18A0(b, a) != 0 || func_003C1080(a, b) != 0)
+    if (b >= func_0030AB90())
+        return 0;
+    if (func_0030B240(a, 3) == 2)
+        return 0;
+    if (func_0030B240(b, 3) == 2)
+        return 0;
+    if (func_003C0F40(a, b) != 0)
+        return 0;
+    if (func_003C1200(a, 0) == 0)
+        return 0;
+    if (func_003C18A0(b, a) != 0)
+        return 0;
+    if (func_003C1080(a, b) != 0)
         return 0;
     if (func_002FA790(f) == 0 && func_0030C280(a, b) == 0 && reach == 0)
         return 0;
@@ -717,7 +799,11 @@ int func_003C23A0(void)
     u32 a = func_003620E0(0, 0), b = func_003620E0(1, 0);
     int me = func_00327820();
 
-    if (a >= 0x19F || b >= 0x19F || func_00329870() == 0)
+    if (a >= 0x19F)
+        return 0;
+    if (b >= 0x19F)
+        return 0;
+    if (func_00329870() == 0)
         return 0;
     if (func_0032EB40(me, a, 1) == 0 && func_0032EB40(me, b, 1) == 0)
         return 0;
@@ -730,7 +816,9 @@ int func_003C2490(int f)
     u32 a = func_003620E0(0, 0), b = func_003620E0(1, 0);
     int r = func_002F8F20(f);
 
-    if (a >= 0x19F || b >= 0x19F)
+    if (a >= 0x19F)
+        return 0;
+    if (b >= 0x19F)
         return 0;
     if (func_0032EB40(r, a, 1) == 0 && func_0032EB40(r, b, 1) == 0)
         return 0;
@@ -759,7 +847,11 @@ int func_003C25E0(u32 o)
 {
     int f = func_002F4080(o);
 
-    if (o >= 0x19F || func_0030D370() == 0 || func_003C2490(f) == 0)
+    if (o >= 0x19F)
+        return 0;
+    if (func_0030D370() == 0)
+        return 0;
+    if (func_003C2490(f) == 0)
         return 0;
     if (func_003635F0() == 0 && f == func_00327D50())
         return 1;
@@ -773,7 +865,11 @@ int func_003C26C0(u32 o)
 {
     int f = func_002F4080(o);
 
-    if (o >= 0x19F || func_0030D370() == 0 || func_003C2490(f) == 0)
+    if (o >= 0x19F)
+        return 0;
+    if (func_0030D370() == 0)
+        return 0;
+    if (func_003C2490(f) == 0)
         return 0;
     if (func_003635F0() == 1 && f == func_00327D50())
         return 1;
@@ -964,14 +1060,25 @@ int func_003C3060(u32 o)
     u32 c = func_003620E0(1, 0);
     int f, g;
 
-    if (o >= 0x19F || c >= 0x19F)
+    if (o >= 0x19F)
+        return 0;
+    if (c >= 0x19F)
         return 0;
     f = func_002F4080(c);
     g = func_002F4080(o);
-    if (f < 0 || f >= func_0030AB90() || g < 0 || g >= func_0030AB90())
+    if (f < 0)
         return 0;
-    if (func_0030D370() == 0)
+    if (f >= func_0030AB90())
         return 0;
+    if (g < 0)
+        return 0;
+    if (g >= func_0030AB90())
+        return 0;
+    switch (func_0030D370()) {
+    case 0:
+        return 0;
+        break;
+    }
     return f == g;
 }
 
@@ -1063,7 +1170,9 @@ u32 func_003C3580(void)
 {
     u32 o = func_0032EED0();
 
-    if (func_003C23A0() == 0 || o >= 0x19F)
+    if (func_003C23A0() == 0)
+        return 0x19F;
+    if (o >= 0x19F)
         return 0x19F;
     if (func_002F3E70(o) != 0)
         return 0x19F;
@@ -1113,7 +1222,9 @@ int func_003C3800(void)
     int best = -1, o = func_00337A10(0x29), me = func_00327820(), k;
 
     if (func_003C1850() == 0) {
-        if (func_00329540(0x14) != 0 || g_0045D834 == 0)
+        if (func_00329540(0x14) != 0)
+            return 0;
+        if (g_0045D834 == 0)
             return 0;
         if (func_002FB3B0(func_00327D50()) < 3)
             return 0;
@@ -1221,10 +1332,12 @@ int func_001438D0(double a, double b);
 int func_001438F0(double a, double b);
 int func_00143940(double a, double b);
 
-/* 0x003C4000, 0x50 bytes. Event 0x18 (once). */
+/* 0x003C4000, 0x50 bytes, matching. Event 0x18 (once). */
 int func_003C4000(void)
 {
-    if (func_003C1850() != 0 || func_00329540(0x18) != 0)
+    if (func_003C1850() != 0)
+        return 0;
+    if (func_00329540(0x18) != 0)
         return 0;
     func_003C0900();
     return 1;
@@ -1237,7 +1350,13 @@ int func_003C40E0(void)
     int a = func_003C28F0(0, 0), b = func_003C28F0(1, 0);
     u32 sa = func_0030D170(0), sb = func_0030D170(1), r = RANDOM();
 
-    if (a < 1 || b < 1 || func_003C23A0() == 0 || a >= b)
+    if (a < 1)
+        return 0;
+    if (b < 1)
+        return 0;
+    if (func_003C23A0() == 0)
+        return 0;
+    if (a >= b)
         return 0;
     if (func_00143920(func_00124F18(1.5, func_00125450(sa)), func_00125450(sb)) != 0)
         return 0;
@@ -1254,7 +1373,13 @@ int func_003C4240(void)
     int a = func_003C28F0(0, 0), b = func_003C28F0(1, 0);
     u32 sa = func_0030D170(0), sb = func_0030D170(1), r = RANDOM();
 
-    if (a < 1 || b < 1 || func_003C23A0() == 0 || b >= a)
+    if (a < 1)
+        return 0;
+    if (b < 1)
+        return 0;
+    if (func_003C23A0() == 0)
+        return 0;
+    if (b >= a)
         return 0;
     if (func_001438D0(func_00125450(sa), func_00124F18(1.2, func_00125450(sb))) != 0)
         return 0;
@@ -1270,7 +1395,11 @@ int func_003C43B0(void)
     int a = func_003C28F0(0, 0), b = func_003C28F0(1, 0);
     u32 sa = func_0030D170(0), sb = func_0030D170(1), r = RANDOM();
 
-    if (a < 1 || b < 1 || func_003C23A0() == 0)
+    if (a < 1)
+        return 0;
+    if (b < 1)
+        return 0;
+    if (func_003C23A0() == 0)
         return 0;
     if (a < b && func_001438F0(func_00124F18(1.5, func_00125450(sa)), func_00125450(sb)) != 0)
         return 0;
@@ -1302,20 +1431,24 @@ int func_003C45D0(void)
     return o < 0x19F;
 }
 
-/* 0x003C46D0, 0x6C bytes. Event 0x34 (once, after 0x78): late in the game and a low fame. */
+/* 0x003C46D0, 0x6C bytes, matching. Event 0x34 (once, after 0x78): late in the game and a low fame. */
 int func_003C46D0(void)
 {
-    if (func_00329540(0x34) != 0 || func_00329540(0x78) == 0)
+    if (func_00329540(0x34) != 0)
+        return 0;
+    if (func_00329540(0x78) == 0)
         return 0;
     if (func_00327C70() < 0x15)
         return 0;
     return func_00327E90() < -9;
 }
 
-/* 0x003C4740, 0x70 bytes. Event 0x35 (once, after 0x77): late in the game and a high fame. */
+/* 0x003C4740, 0x70 bytes, matching. Event 0x35 (once, after 0x77): late in the game and a high fame. */
 int func_003C4740(void)
 {
-    if (func_00329540(0x35) != 0 || func_00329540(0x77) == 0)
+    if (func_00329540(0x35) != 0)
+        return 0;
+    if (func_00329540(0x77) == 0)
         return 0;
     if (func_00327C70() < 0x15)
         return 0;
@@ -1342,10 +1475,14 @@ int func_003C47B0(void)
     return 1;
 }
 
-/* 0x003C48A0, 0x6C bytes. Event 0x3A (once) in mode 0xE. */
+/* 0x003C48A0, 0x6C bytes, matching. Event 0x3A (once) in mode 0xE. */
 int func_003C48A0(void)
 {
-    if (func_003C1850() != 0 || func_00329540(0x3A) != 0 || func_003C2360() == 0)
+    if (func_003C1850() != 0)
+        return 0;
+    if (func_00329540(0x3A) != 0)
+        return 0;
+    if (func_003C2360() == 0)
         return 0;
     return func_0030D150() == 0xE;
 }
@@ -1353,7 +1490,9 @@ int func_003C48A0(void)
 /* 0x003C4910, 0x78 bytes. */
 int func_003C4910(void)
 {
-    if (func_003C23A0() == 0 || func_0036B260() == 0)
+    if (func_003C23A0() == 0)
+        return 0;
+    if (func_0036B260() == 0)
         return 0;
     return RANDOM() % 100 < 0x1E;
 }
@@ -1365,38 +1504,50 @@ int func_003C4990(void)
     int me = func_00327820();
     u32 c = func_003620E0(0, 0);
 
-    if (c >= 0x19F || func_003C23A0() == 0 || func_0036B260() != 0)
+    if (c >= 0x19F)
         return 0;
-    if (func_0032EB40(me, c, 1) == 0 || RANDOM() % 100 >= 0x1E)
+    if (func_003C23A0() == 0)
+        return 0;
+    if (func_0036B260() != 0)
+        return 0;
+    if (func_0032EB40(me, c, 1) == 0)
+        return 0;
+    if (RANDOM() % 100 >= 0x1E)
         return 0;
     func_003C3170();
     return 1;
 }
 
-/* 0x003C4E30, 0x70 bytes. Event 0x77 (once, before 0x35): from turn 11 with a good fame. */
+/* 0x003C4E30, 0x70 bytes, matching. Event 0x77 (once, before 0x35): from turn 11 with a good fame. */
 int func_003C4E30(void)
 {
-    if (func_00329540(0x77) != 0 || func_00329540(0x35) != 0)
+    if (func_00329540(0x77) != 0)
+        return 0;
+    if (func_00329540(0x35) != 0)
         return 0;
     if (func_00327C70() < 0xB)
         return 0;
     return func_00327E90() > 4;
 }
 
-/* 0x003C4EA0, 0x6C bytes. Event 0x78 (once, before 0x34): from turn 11 with a bad fame. */
+/* 0x003C4EA0, 0x6C bytes, matching. Event 0x78 (once, before 0x34): from turn 11 with a bad fame. */
 int func_003C4EA0(void)
 {
-    if (func_00329540(0x78) != 0 || func_00329540(0x34) != 0)
+    if (func_00329540(0x78) != 0)
+        return 0;
+    if (func_00329540(0x34) != 0)
         return 0;
     if (func_00327C70() < 0xB)
         return 0;
     return func_00327E90() < -4;
 }
 
-/* 0x003C4FF0, 0x58 bytes. Event 0x87 (once) for officer 8 with no event officer. */
+/* 0x003C4FF0, 0x58 bytes, matching. Event 0x87 (once) for officer 8 with no event officer. */
 int func_003C4FF0(void)
 {
-    if (func_00329540(0x87) != 0 || func_00327820() != 8)
+    if (func_00329540(0x87) != 0)
+        return 0;
+    if (func_00327820() != 8)
         return 0;
     return func_0032E950() == 0;
 }
@@ -1411,12 +1562,18 @@ int func_003C5050(void)
     if (func_003C0790(c) == 0)
         return 0;
     f = func_002F4080(c);
-    if (f < 0 || f >= func_0030AB90())
+    if (f < 0)
+        return 0;
+    if (f >= func_0030AB90())
         return 0;
     n = func_002FB3B0(f);
-    if (func_00329540(0x88) != 0 || func_0032EC50(me, 0, x, 1) == 0)
+    if (func_00329540(0x88) != 0)
         return 0;
-    if (func_003C27A0(0, 0, x, 0x19F, 0x19F) != 2 || n < 3)
+    if (func_0032EC50(me, 0, x, 1) == 0)
+        return 0;
+    if (func_003C27A0(0, 0, x, 0x19F, 0x19F) != 2)
+        return 0;
+    if (n < 3)
         return 0;
     return func_0030D470(1) != 0;
 }
@@ -1437,34 +1594,46 @@ int func_003C5190(void)
     return duel_event(0x89, 1);
 }
 
-/* 0x003C5210, 0x9C bytes. Event 0x8A (once): from turn 31, officer 9 knows officer 0 (rank 20 or
+/* 0x003C5210, 0x9C bytes, matching. Event 0x8A (once): from turn 31, officer 9 knows officer 0 (rank 20 or
  * more). */
 int func_003C5210(void)
 {
-    if (func_00329540(0x8A) != 0 || func_00327C70() < 0x1F || func_00327820() != 9)
+    if (func_00329540(0x8A) != 0)
+        return 0;
+    if (func_00327C70() < 0x1F)
+        return 0;
+    if (func_00327820() != 9)
         return 0;
     if (func_0032EB40(func_00327820(), 0, 0) == 0)
         return 0;
     return func_002F33F0(0) > 0x13;
 }
 
-/* 0x003C52B0, 0xC4 bytes. Event 0x8B (once): from turn 16, the player knows officers 9 and 0 (both
+/* 0x003C52B0, 0xC4 bytes, matching. Event 0x8B (once): from turn 16, the player knows officers 9 and 0 (both
  * rank 10 or more). */
 int func_003C52B0(void)
 {
-    if (func_00329540(0x8B) != 0 || func_00327C70() < 0x10)
+    if (func_00329540(0x8B) != 0)
         return 0;
-    if (func_0032EB40(func_00327820(), 9, 1) == 0 || func_0032EB40(func_00327820(), 0, 0) == 0)
+    if (func_00327C70() < 0x10)
+        return 0;
+    if (func_0032EB40(func_00327820(), 9, 1) == 0)
+        return 0;
+    if (func_0032EB40(func_00327820(), 0, 0) == 0)
         return 0;
     if (func_002F33F0(0) < 10)
         return 0;
     return func_002F33F0(9) > 9;
 }
 
-/* 0x003C5380, 0xA0 bytes. Event 0x8C (once): officer 0x10 knows 0xB, and 0 faces 0xB. */
+/* 0x003C5380, 0xA0 bytes, matching. Event 0x8C (once): officer 0x10 knows 0xB, and 0 faces 0xB. */
 int func_003C5380(void)
 {
-    if (func_00329540(0x8C) != 0 || func_0032EB40(0x10, 0xB, 0) == 0 || func_003C23A0() == 0)
+    if (func_00329540(0x8C) != 0)
+        return 0;
+    if (func_0032EB40(0x10, 0xB, 0) == 0)
+        return 0;
+    if (func_003C23A0() == 0)
         return 0;
     if (func_002F4080(0) == func_002F4080(0xB))
         return 0;
@@ -1477,47 +1646,65 @@ int func_003C5420(void)
     return duel_event(0x8D, 0x11);
 }
 
-/* 0x003C54A0, 0xE0 bytes. Event 0x8E (once): officer 0x10 with officer 0 alone on side 0's
+/* 0x003C54A0, 0xE0 bytes, matching. Event 0x8E (once): officer 0x10 with officer 0 alone on side 0's
  * front, 0 being side 0's best. */
 int func_003C54A0(void)
 {
-    if (func_00329540(0x8E) != 0 || func_003C23A0() == 0)
+    if (func_00329540(0x8E) != 0)
         return 0;
-    if (func_0032EC50(func_00327820(), 0, 0x10, 1) == 0 || func_00327820() != 0x10)
+    if (func_003C23A0() == 0)
         return 0;
-    if (func_003C27A0(0, 0, 0x19F, 0x19F, 0x19F) != 1 || func_0036B260() == 0)
+    if (func_0032EC50(func_00327820(), 0, 0x10, 1) == 0)
+        return 0;
+    if (func_00327820() != 0x10)
+        return 0;
+    if (func_003C27A0(0, 0, 0x19F, 0x19F, 0x19F) != 1)
+        return 0;
+    if (func_0036B260() == 0)
         return 0;
     return func_003C2E90(0, 1) != 0;
 }
 
-/* 0x003C5580, 0x98 bytes. Event 0x8F (once, after 0x8E): 0 faces 0x19. */
+/* 0x003C5580, 0x98 bytes, matching. Event 0x8F (once, after 0x8E): 0 faces 0x19. */
 int func_003C5580(void)
 {
-    if (func_00329540(0x8F) != 0 || func_00329540(0x8E) == 0 || func_003C23A0() == 0)
+    if (func_00329540(0x8F) != 0)
+        return 0;
+    if (func_00329540(0x8E) == 0)
+        return 0;
+    if (func_003C23A0() == 0)
         return 0;
     if (func_002F4080(0) == func_002F4080(0x19))
         return 0;
     return func_003C2AE0(0, 0x19) != 0;
 }
 
-/* 0x003C5620, 0x8C bytes. Event 0x90 (once): the player is officer 0xAB, knows 0, and 0xD is in
+/* 0x003C5620, 0x8C bytes, matching. Event 0x90 (once): the player is officer 0xAB, knows 0, and 0xD is in
  * state 3. */
 int func_003C5620(void)
 {
-    if (func_00329540(0x90) != 0 || func_00337A10(0xAB) != func_00327820())
+    if (func_00329540(0x90) != 0)
+        return 0;
+    if (func_00337A10(0xAB) != func_00327820())
         return 0;
     if (func_0032EB40(func_00327820(), 0, 0) == 0)
         return 0;
     return func_002F3BB0(0xD) == 3;
 }
 
-/* 0x003C56B0, 0xB0 bytes. Event 0x91 (once): func_0032EE10 false for 0 and true for 0x10, and 0
+/* 0x003C56B0, 0xB0 bytes, matching. Event 0x91 (once): func_0032EE10 false for 0 and true for 0x10, and 0
  * faces 0x10. */
 int func_003C56B0(void)
 {
-    if (func_00329540(0x91) != 0 || func_0032EE10(0) != 0 || func_0032EE10(0x10) == 0)
+    if (func_00329540(0x91) != 0)
         return 0;
-    if (func_003C23A0() == 0 || func_002F4080(0) == func_002F4080(0x10))
+    if (func_0032EE10(0) != 0)
+        return 0;
+    if (func_0032EE10(0x10) == 0)
+        return 0;
+    if (func_003C23A0() == 0)
+        return 0;
+    if (func_002F4080(0) == func_002F4080(0x10))
         return 0;
     return func_003C2AE0(0, 0x10) != 0;
 }
@@ -1549,17 +1736,23 @@ int func_003C58B0(void)
     return bond_event(0x93, 0x1F, 1, 0x16, 0, 10);
 }
 
-/* 0x003C5980, 0xF0 bytes. Event 0x94 (once): from turn 11, officers 1 and 0x17 (rank 5) while
+/* 0x003C5980, 0xF0 bytes, matching. Event 0x94 (once): from turn 11, officers 1 and 0x17 (rank 5) while
  * officer 0xDD is in play. */
 int func_003C5980(void)
 {
     int st = func_002F3BB0(func_00337A10(0xDD));
 
-    if (func_00329540(0x94) != 0 || func_00327C70() < 0xB)
+    if (func_00329540(0x94) != 0)
         return 0;
-    if (func_0032EB40(func_00327820(), 1, 0) == 0 || func_0032EB40(func_00327820(), 0x17, 0) == 0)
+    if (func_00327C70() < 0xB)
         return 0;
-    if (st == 0 || func_002F33F0(1) < 5)
+    if (func_0032EB40(func_00327820(), 1, 0) == 0)
+        return 0;
+    if (func_0032EB40(func_00327820(), 0x17, 0) == 0)
+        return 0;
+    if (st == 0)
+        return 0;
+    if (func_002F33F0(1) < 5)
         return 0;
     return func_002F33F0(0x17) > 4;
 }
@@ -1584,30 +1777,40 @@ int func_003C5BC0(void)
     return bond_event(0x97, 0, 1, 9, 0, 5);
 }
 
-/* 0x003C5C70, 0x78 bytes. Event 0x98 (once): officers 1 and 0x14 together on side 0. */
+/* 0x003C5C70, 0x78 bytes, matching. Event 0x98 (once): officers 1 and 0x14 together on side 0. */
 int func_003C5C70(void)
 {
-    if (func_00329540(0x98) != 0 || func_0032EC50(func_00327820(), 1, 0x14, 1) == 0)
+    if (func_00329540(0x98) != 0)
+        return 0;
+    if (func_0032EC50(func_00327820(), 1, 0x14, 1) == 0)
         return 0;
     return func_003C27A0(0, 1, 0x14, 0x19F, 0x19F) == 2;
 }
 
-/* 0x003C5CF0, 0xA8 bytes. Event 0x99 (once): officers 1 and 4 together on side 0. */
+/* 0x003C5CF0, 0xA8 bytes, matching. Event 0x99 (once): officers 1 and 4 together on side 0. */
 int func_003C5CF0(void)
 {
-    if (func_00329540(0x99) != 0 || func_003C23A0() == 0)
+    if (func_00329540(0x99) != 0)
         return 0;
-    if (func_0032EC50(func_00327820(), 1, 4, 1) == 0 || func_003C27A0(0, 1, 4, 0x19F, 0x19F) != 2)
+    if (func_003C23A0() == 0)
+        return 0;
+    if (func_0032EC50(func_00327820(), 1, 4, 1) == 0)
+        return 0;
+    if (func_003C27A0(0, 1, 4, 0x19F, 0x19F) != 2)
         return 0;
     return func_0036B260() != 0;
 }
 
-/* 0x003C5DA0, 0xC0 bytes. Event 0x9A (once): officers 1 and 0x14 together on side 0. */
+/* 0x003C5DA0, 0xC0 bytes, matching. Event 0x9A (once): officers 1 and 0x14 together on side 0. */
 int func_003C5DA0(void)
 {
-    if (func_00329540(0x9A) != 0 || func_003C23A0() == 0)
+    if (func_00329540(0x9A) != 0)
         return 0;
-    if (func_0032EC50(func_00327820(), 1, 0x14, 1) == 0 || func_003C27A0(0, 1, 0x14, 0x19F, 0x19F) != 2)
+    if (func_003C23A0() == 0)
+        return 0;
+    if (func_0032EC50(func_00327820(), 1, 0x14, 1) == 0)
+        return 0;
+    if (func_003C27A0(0, 1, 0x14, 0x19F, 0x19F) != 2)
         return 0;
     if (func_0032EE10(0x14) != 0)
         return 0;
@@ -1635,20 +1838,28 @@ int func_003C5FE0(void)
 /* 0x003C60B0, 0xBC bytes. */
 int func_003C60B0(void)
 {
-    if (func_00329540(0x9E) != 0 || func_0032EB40(0x12, 5, 0) == 0 || func_00328270() != 1)
+    if (func_00329540(0x9E) != 0)
+        return 0;
+    if (func_0032EB40(0x12, 5, 0) == 0)
+        return 0;
+    if (func_00328270() != 1)
         return 0;
     return face(2, 5);
 }
 
-/* 0x003C6170, 0xD4 bytes. Event 0x9F (once): the player knows officers 2 and 10, in the same
+/* 0x003C6170, 0xD4 bytes, matching. Event 0x9F (once): the player knows officers 2 and 10, in the same
  * region, both of rank 10. */
 int func_003C6170(void)
 {
     if (func_00329540(0x9F) != 0)
         return 0;
-    if (func_0032EB40(func_00327820(), 2, 1) == 0 || func_0032EB40(func_00327820(), 10, 1) == 0)
+    if (func_0032EB40(func_00327820(), 2, 1) == 0)
         return 0;
-    if (func_002F5CC0(2) != func_002F5CC0(10) || func_002F33F0(2) < 10)
+    if (func_0032EB40(func_00327820(), 10, 1) == 0)
+        return 0;
+    if (func_002F5CC0(2) != func_002F5CC0(10))
+        return 0;
+    if (func_002F33F0(2) < 10)
         return 0;
     return func_002F33F0(10) > 9;
 }
@@ -1664,18 +1875,26 @@ int func_003C6250(void)
 /* 0x003C62D0, 0xC0 bytes. */
 int func_003C62D0(void)
 {
-    if (func_00329540(0xA1) != 0 || func_002F4080(0x12) != func_002F4080(5) || func_00328270() != 1)
+    if (func_00329540(0xA1) != 0)
+        return 0;
+    if (func_002F4080(0x12) != func_002F4080(5))
+        return 0;
+    if (func_00328270() != 1)
         return 0;
     return face(2, 0x12);
 }
 
-/* 0x003C6390, 0xC4 bytes. Event 0xA2 (once): from turn 11, officers 2 (known 1) and 0x14 (known
+/* 0x003C6390, 0xC4 bytes, matching. Event 0xA2 (once): from turn 11, officers 2 (known 1) and 0x14 (known
  * 0), both of rank 5. */
 int func_003C6390(void)
 {
-    if (func_00329540(0xA2) != 0 || func_00327C70() < 0xB)
+    if (func_00329540(0xA2) != 0)
         return 0;
-    if (func_0032EB40(func_00327820(), 2, 1) == 0 || func_0032EB40(func_00327820(), 0x14, 0) == 0)
+    if (func_00327C70() < 0xB)
+        return 0;
+    if (func_0032EB40(func_00327820(), 2, 1) == 0)
+        return 0;
+    if (func_0032EB40(func_00327820(), 0x14, 0) == 0)
         return 0;
     if (func_002F33F0(2) < 5)
         return 0;
@@ -1713,7 +1932,9 @@ int func_003C65A0(void)
 /* 0x003C6640, 0x98 bytes. */
 int func_003C6640(void)
 {
-    if (func_00329540(0xA6) != 0 || func_0032EE10(2) != 0)
+    if (func_00329540(0xA6) != 0)
+        return 0;
+    if (func_0032EE10(2) != 0)
         return 0;
     return face(2, 3);
 }
@@ -1721,7 +1942,11 @@ int func_003C6640(void)
 /* 0x003C66E0, 0xB0 bytes. */
 int func_003C66E0(void)
 {
-    if (func_00329540(0xA7) != 0 || func_0032EE10(2) != 0 || face(2, 0xD) == 0)
+    if (func_00329540(0xA7) != 0)
+        return 0;
+    if (func_0032EE10(2) != 0)
+        return 0;
+    if (face(2, 0xD) == 0)
         return 0;
     return func_00328230() != 0;
 }
@@ -1729,7 +1954,9 @@ int func_003C66E0(void)
 /* 0x003C6790, 0x98 bytes. */
 int func_003C6790(void)
 {
-    if (func_00329540(0xA8) != 0 || func_0032EE10(2) != 0)
+    if (func_00329540(0xA8) != 0)
+        return 0;
+    if (func_0032EE10(2) != 0)
         return 0;
     return face(2, 0xC);
 }
@@ -1737,8 +1964,15 @@ int func_003C6790(void)
 /* 0x003C6830, 0xB0 bytes. */
 int func_003C6830(void)
 {
-    if (func_00329540(0xA9) != 0 || func_0032EE10(2) != 0 || func_0032EE10(0x10) == 0)
+    if (func_00329540(0xA9) != 0)
         return 0;
+    if (func_0032EE10(2) != 0)
+        return 0;
+    switch (func_0032EE10(0x10)) {
+    case 0:
+        return 0;
+        break;
+    }
     return face(2, 0x10);
 }
 
@@ -1748,10 +1982,12 @@ int func_003C68E0(void)
     return bond_event(0xAA, 0x1F, 2, 0x15, 1, 5);
 }
 
-/* 0x003C69B0, 0x68 bytes. Event 0xAB (once): the player is officer 2 with officer 0xCE. */
+/* 0x003C69B0, 0x68 bytes, matching. Event 0xAB (once): the player is officer 2 with officer 0xCE. */
 int func_003C69B0(void)
 {
-    if (func_00329540(0xAB) != 0 || func_00327820() != 2)
+    if (func_00329540(0xAB) != 0)
+        return 0;
+    if (func_00327820() != 2)
         return 0;
     return func_00337A10(0xCE) == func_0032E950();
 }
@@ -1759,7 +1995,9 @@ int func_003C69B0(void)
 /* 0x003C6A20, 0x98 bytes. Event 0xAC (once, after 0x89). */
 int func_003C6A20(void)
 {
-    if (func_00329540(0xAC) != 0 || func_00329540(0x89) == 0)
+    if (func_00329540(0xAC) != 0)
+        return 0;
+    if (func_00329540(0x89) == 0)
         return 0;
     return face(1, 0);
 }
@@ -1775,7 +2013,11 @@ int func_003C6AC0(void)
 /* 0x003C6B40, 0xE0 bytes. */
 int func_003C6B40(void)
 {
-    if (func_00329540(0xAE) != 0 || func_00327C70() < 0x15 || func_00327820() != 2)
+    if (func_00329540(0xAE) != 0)
+        return 0;
+    if (func_00327C70() < 0x15)
+        return 0;
+    if (func_00327820() != 2)
         return 0;
     return bond_event(0xAE, 0x15, 3, 0xD, 0, 0xF);
 }
@@ -1789,7 +2031,11 @@ int func_003C6C20(void)
 /* 0x003C6D00, 0xE0 bytes. */
 int func_003C6D00(void)
 {
-    if (func_00329540(0xB0) != 0 || func_00327C70() < 0x1F || func_00327820() != 0xD)
+    if (func_00329540(0xB0) != 0)
+        return 0;
+    if (func_00327C70() < 0x1F)
+        return 0;
+    if (func_00327820() != 0xD)
         return 0;
     return bond_event(0xB0, 0x1F, 3, 0x17, 0, 0x14);
 }
@@ -1820,31 +2066,39 @@ int func_003C6EA0(void)
     return kind_event(0xB2, 0xD);
 }
 
-/* 0x003C6F60, 0xA8 bytes. Event 0xB3 (once): the player is officer 4 with officer 3, both values
+/* 0x003C6F60, 0xA8 bytes, matching. Event 0xB3 (once): the player is officer 4 with officer 3, both values
  * of func_002F7550 at 20 or more. */
 int func_003C6F60(void)
 {
     int a = func_002F7550(4), b = func_002F7550(3);
 
-    if (func_00329540(0xB3) != 0 || func_00327820() != 4 || func_0032E950() != 3)
+    if (func_00329540(0xB3) != 0)
+        return 0;
+    if (func_00327820() != 4)
+        return 0;
+    if (func_0032E950() != 3)
         return 0;
     if (a < 0x14)
         return 0;
     return b > 0x13;
 }
 
-/* 0x003C7010, 0x68 bytes. */
+/* 0x003C7010, 0x68 bytes, matching. */
 int func_003C7010(void)
 {
-    if (func_00329540(0xB4) != 0 || func_00327820() != 4)
+    if (func_00329540(0xB4) != 0)
+        return 0;
+    if (func_00327820() != 4)
         return 0;
     return func_00337A10(0x107) == func_0032E950();
 }
 
-/* 0x003C7080, 0x58 bytes. */
+/* 0x003C7080, 0x58 bytes, matching. */
 int func_003C7080(void)
 {
-    if (func_00329540(0xB5) != 0 || func_00327820() != 4)
+    if (func_00329540(0xB5) != 0)
+        return 0;
+    if (func_00327820() != 4)
         return 0;
     return func_0032E950() == 0x16;
 }
@@ -1882,7 +2136,9 @@ int func_003C72E0(void)
 /* 0x003C7360, 0x98 bytes. */
 int func_003C7360(void)
 {
-    if (func_00329540(0xBB) != 0 || func_0032EE10(2) != 0)
+    if (func_00329540(0xBB) != 0)
+        return 0;
+    if (func_0032EE10(2) != 0)
         return 0;
     return face(4, 2);
 }
@@ -1900,13 +2156,18 @@ int func_003C74D0(void)
 }
 
 #define KNOWS(o, how) (func_0032EB40(func_00327820(), (o), (how)) != 0)
+#define NOT_KNOWS(o, how) (func_0032EB40(func_00327820(), (o), (how)) == 0)
 
-/* 0x003C76C0, 0xE0 bytes. */
+/* 0x003C76C0, 0xE0 bytes, matching. */
 int func_003C76C0(void)
 {
-    if (func_00329540(0xBF) != 0 || func_00327C70() < 6)
+    if (func_00329540(0xBF) != 0)
         return 0;
-    if (!KNOWS(4, 1) || !KNOWS(func_00337A10(0x56), 0))
+    if (func_00327C70() < 6)
+        return 0;
+    if (!KNOWS(4, 1))
+        return 0;
+    if (!KNOWS(func_00337A10(0x56), 0))
         return 0;
     if (func_002F33F0(4) < 5)
         return 0;
@@ -1918,9 +2179,21 @@ int func_003C77A0(void)
 {
     int v;
 
-    if (func_00329540(0xC0) != 0 || func_00329540(0xEF) == 0 || func_00329540(0xF0) != 0)
+    if (func_00329540(0xC0) != 0)
         return 0;
-    if (!KNOWS(7, 0) || !KNOWS(5, 0) || !KNOWS(0xD, 0) || KNOWS(0x12, 1) || KNOWS(0x1B, 1))
+    if (func_00329540(0xEF) == 0)
+        return 0;
+    if (func_00329540(0xF0) != 0)
+        return 0;
+    if (!KNOWS(7, 0))
+        return 0;
+    if (!KNOWS(5, 0))
+        return 0;
+    if (!KNOWS(0xD, 0))
+        return 0;
+    if (KNOWS(0x12, 1))
+        return 0;
+    if (KNOWS(0x1B, 1))
         return 0;
     v = func_00328270();
     return v == 0 || func_00328270() == 2 || func_00328270() == 4;
@@ -1931,95 +2204,143 @@ int func_003C7910(void)
 {
     if (func_00329540(0xC1) != 0)
         return 0;
-    if (!KNOWS(0x13, 0) || !KNOWS(5, 1) || KNOWS(0x12, 1) || KNOWS(0x1B, 1))
+    if (!KNOWS(0x13, 0))
         return 0;
-    if (func_002F33F0(0x13) < 5 || func_002F33F0(5) < 5)
+    if (!KNOWS(5, 1))
+        return 0;
+    if (KNOWS(0x12, 1))
+        return 0;
+    if (KNOWS(0x1B, 1))
+        return 0;
+    if (func_002F33F0(0x13) < 5)
+        return 0;
+    if (func_002F33F0(5) < 5)
         return 0;
     return func_00328270() == 2 || func_00328270() == 4;
 }
 
-/* 0x003C7A50, 0xE4 bytes. */
+/* 0x003C7A50, 0xE4 bytes, matching. */
 int func_003C7A50(void)
 {
-    if (func_00329540(0xC2) != 0 || func_00327C70() < 0xB)
+    if (func_00329540(0xC2) != 0)
         return 0;
-    if (!KNOWS(0x12, 1) || !KNOWS(5, 0))
+    if (func_00327C70() < 0xB)
+        return 0;
+    if (NOT_KNOWS(0x12, 1))
+        return 0;
+    if (NOT_KNOWS(5, 0))
         return 0;
     if (func_00328270() != 0 && func_00328270() != 1)
         return 0;
-    return func_00327CC0() != 3;
+    if (func_00327CC0() == 3)
+        return 0;
+    return 1;
 }
 
-/* 0x003C7B40, 0x12C bytes. */
+/* 0x003C7B40, 0x12C bytes, matching. */
 int func_003C7B40(void)
 {
     if (func_00329540(0xC3) != 0)
         return 0;
-    if (!KNOWS(5, 0) || !KNOWS(0xC, 0) || KNOWS(0x12, 1))
+    if (!KNOWS(5, 0))
         return 0;
-    if (func_002F33F0(5) < 5 || func_002F33F0(0xC) < 5)
+    if (!KNOWS(0xC, 0))
+        return 0;
+    if (KNOWS(0x12, 1))
+        return 0;
+    if (func_002F33F0(5) < 5)
+        return 0;
+    if (func_002F33F0(0xC) < 5)
         return 0;
     if (func_00328270() != 0 && func_00328270() != 2 && func_00328270() != 4)
         return 0;
     return func_00327CC0() != 3;
 }
 
-/* 0x003C7C70, 0x8C bytes. */
+/* 0x003C7C70, 0x8C bytes, matching. */
 int func_003C7C70(void)
 {
-    if (func_00329540(0xC4) != 0 || func_00327C70() < 6 || !KNOWS(6, 0))
+    if (func_00329540(0xC4) != 0)
+        return 0;
+    if (func_00327C70() < 6)
+        return 0;
+    if (NOT_KNOWS(6, 0))
         return 0;
     return KNOWS(1, 0);
 }
 
-/* 0x003C7D00, 0x80 bytes. */
+/* 0x003C7D00, 0x80 bytes, matching. */
 int func_003C7D00(void)
 {
-    if (func_00329540(0xC5) != 0 || func_003C23A0() == 0 || func_002F4080(6) == func_002F4080(1))
+    if (func_00329540(0xC5) != 0)
+        return 0;
+    if (func_003C23A0() == 0)
+        return 0;
+    if (func_002F4080(6) == func_002F4080(1))
         return 0;
     return func_003C2AE0(1, 6) != 0;
 }
 
-/* 0x003C7D80, 0x64 bytes. */
+/* 0x003C7D80, 0x64 bytes, matching. */
 int func_003C7D80(void)
 {
-    if (func_00329540(0xC6) != 0 || func_00327820() != 0xD)
+    if (func_00329540(0xC6) != 0)
+        return 0;
+    if (func_00327820() != 0xD)
         return 0;
     return KNOWS(6, 0);
 }
 
-/* 0x003C7DF0, 0xE4 bytes. */
+/* 0x003C7DF0, 0xE4 bytes, matching. */
 int func_003C7DF0(void)
 {
-    if (func_00329540(199) != 0 || func_00327C70() < 0x10)
+    if (func_00329540(199) != 0)
         return 0;
-    if (!KNOWS(0x12, 1) || !KNOWS(6, 1) || KNOWS(5, 1))
+    if (func_00327C70() < 0x10)
+        return 0;
+    if (!KNOWS(0x12, 1))
+        return 0;
+    if (!KNOWS(6, 1))
+        return 0;
+    if (KNOWS(5, 1))
         return 0;
     if (func_002F3BB0(5) == 0)
         return 0;
     return func_00328270() != 0;
 }
 
-/* 0x003C7EE0, 0x8C bytes. */
+/* 0x003C7EE0, 0x8C bytes, matching. */
 int func_003C7EE0(void)
 {
-    if (func_00329540(200) != 0 || func_00327C70() < 0xB || !KNOWS(7, 0))
+    if (func_00329540(200) != 0)
+        return 0;
+    if (func_00327C70() < 0xB)
+        return 0;
+    if (NOT_KNOWS(7, 0))
         return 0;
     return KNOWS(0xC, 0);
 }
 
-/* 0x003C7F70, 0x8C bytes. */
+/* 0x003C7F70, 0x8C bytes, matching. */
 int func_003C7F70(void)
 {
-    if (func_00329540(0xC9) != 0 || func_00327C70() < 6 || !KNOWS(7, 1))
+    if (func_00329540(0xC9) != 0)
+        return 0;
+    if (func_00327C70() < 6)
+        return 0;
+    if (NOT_KNOWS(7, 1))
         return 0;
     return KNOWS(10, 0);
 }
 
-/* 0x003C8000, 0x8C bytes. */
+/* 0x003C8000, 0x8C bytes, matching. */
 int func_003C8000(void)
 {
-    if (func_00329540(0xCA) != 0 || func_00327C70() < 0x10 || !KNOWS(7, 1))
+    if (func_00329540(0xCA) != 0)
+        return 0;
+    if (func_00327C70() < 0x10)
+        return 0;
+    if (NOT_KNOWS(7, 1))
         return 0;
     return KNOWS(0x15, 0);
 }
@@ -2028,20 +2349,24 @@ int func_003C8000(void)
  * commanders. */
 int func_003C8090(void)
 {
-    if (func_00329540(0xCB) != 0 || face(8, 4) == 0)
+    if (func_00329540(0xCB) != 0)
+        return 0;
+    if (face(8, 4) == 0)
         return 0;
     if (func_003620E0(0, 0) != 4 && func_003620E0(1, 0) != 4)
         return 0;
     return func_003620E0(0, 0) == 8 || func_003620E0(1, 0) == 8;
 }
 
-/* 0x003C8190, 0xA4 bytes. Event 0xCC (once; mode 10 or after 0xCD): officers 8 and 4 together on
+/* 0x003C8190, 0xA4 bytes, matching. Event 0xCC (once; mode 10 or after 0xCD): officers 8 and 4 together on
  * side 0. */
 int func_003C8190(void)
 {
     if (func_00327C00() != 10 && func_00329540(0xCD) == 0)
         return 0;
-    if (func_00329540(0xCC) != 0 || func_0032EC50(func_00327820(), 8, 4, 1) == 0)
+    if (func_00329540(0xCC) != 0)
+        return 0;
+    if (func_0032EC50(func_00327820(), 8, 4, 1) == 0)
         return 0;
     return func_003C27A0(0, 8, 4, 0x19F, 0x19F) == 2;
 }
@@ -2062,23 +2387,33 @@ int func_003C8240(void)
     return pair_event(0xCD, 8, 4);
 }
 
-/* 0x003C82E0, 0xC8 bytes. */
+/* 0x003C82E0, 0xC8 bytes, matching. */
 int func_003C82E0(void)
 {
-    if (func_00329540(0xCE) != 0 || !KNOWS(8, 1) || func_0032EE10(0x10) == 0)
+    if (func_00329540(0xCE) != 0)
         return 0;
-    if (func_0032EB40(0x10, 0xE, 0) == 0 || func_002F4080(8) == func_002F4080(0xE))
+    if (!KNOWS(8, 1))
+        return 0;
+    if (func_0032EE10(0x10) == 0)
+        return 0;
+    if (func_0032EB40(0x10, 0xE, 0) == 0)
+        return 0;
+    if (func_002F4080(8) == func_002F4080(0xE))
         return 0;
     return func_003C2AE0(8, 0xE) != 0;
 }
 
-/* 0x003C83B0, 0x100 bytes. Event 0xCF (once): 8 faces 0x10, and either the player knows 8 or
+/* 0x003C83B0, 0x100 bytes, matching. Event 0xCF (once): 8 faces 0x10, and either the player knows 8 or
  * func_0036B260 (not both). */
 int func_003C83B0(void)
 {
-    if (func_00329540(0xCF) != 0 || func_003C2570() == 0)
+    if (func_00329540(0xCF) != 0)
         return 0;
-    if (func_002F4080(8) == func_002F4080(0x10) || func_003C2AE0(8, 0x10) == 0)
+    if (func_003C2570() == 0)
+        return 0;
+    if (func_002F4080(8) == func_002F4080(0x10))
+        return 0;
+    if (func_003C2AE0(8, 0x10) == 0)
         return 0;
     if (KNOWS(8, 1) && func_0036B260() != 0)
         return 0;
@@ -2087,26 +2422,32 @@ int func_003C83B0(void)
     return 1;
 }
 
-/* 0x003C84B0, 0x58 bytes. */
+/* 0x003C84B0, 0x58 bytes, matching. */
 int func_003C84B0(void)
 {
-    if (func_00329540(0xD0) != 0 || func_00327820() != 8)
+    if (func_00329540(0xD0) != 0)
+        return 0;
+    if (func_00327820() != 8)
         return 0;
     return func_0032E950() == 0x15;
 }
 
-/* 0x003C8510, 0x70 bytes. */
+/* 0x003C8510, 0x70 bytes, matching. */
 int func_003C8510(void)
 {
-    if (func_00329540(0xD1) != 0 || !KNOWS(8, 1))
+    if (func_00329540(0xD1) != 0)
+        return 0;
+    if (NOT_KNOWS(8, 1))
         return 0;
     return KNOWS(0x14, 0);
 }
 
-/* 0x003C8580, 0x68 bytes. */
+/* 0x003C8580, 0x68 bytes, matching. */
 int func_003C8580(void)
 {
-    if (func_00329540(0xD2) != 0 || func_00327820() != 8)
+    if (func_00329540(0xD2) != 0)
+        return 0;
+    if (func_00327820() != 8)
         return 0;
     return func_00337A10(0x7A) == func_0032E950();
 }
@@ -2114,8 +2455,11 @@ int func_003C8580(void)
 /* 0x003C85F0, 0x94 bytes. */
 int func_003C85F0(void)
 {
-    if (pair_event(0xD3, 9, 7) == 0)
+    switch (pair_event(0xD3, 9, 7)) {
+    case 0:
         return 0;
+        break;
+    }
     return func_00327820() == 9;
 }
 
@@ -2140,15 +2484,23 @@ int func_003C87E0(void)
 /* 0x003C8860, 0x98 bytes. */
 int func_003C8860(void)
 {
-    if (func_00329540(0xD7) != 0 || func_0032EE10(0x13) != 0)
+    if (func_00329540(0xD7) != 0)
+        return 0;
+    if (func_0032EE10(0x13) != 0)
         return 0;
     return face(10, 0x13);
 }
 
-/* 0x003C8900, 0xD4 bytes. */
+/* 0x003C8900, 0xD4 bytes, matching. */
 int func_003C8900(void)
 {
-    if (func_00329540(0xD8) != 0 || func_00327C70() < 0xB || !KNOWS(10, 1) || !KNOWS(0x12, 0))
+    if (func_00329540(0xD8) != 0)
+        return 0;
+    if (func_00327C70() < 0xB)
+        return 0;
+    if (!KNOWS(10, 1))
+        return 0;
+    if (!KNOWS(0x12, 0))
         return 0;
     if (func_002F4080(0x12) != func_002F4080(5))
         return 0;
@@ -2164,9 +2516,13 @@ int func_003C89E0(void)
 /* 0x003C8A60, 0xE0 bytes. */
 int func_003C8A60(void)
 {
-    if (func_00329540(0xDA) != 0 || func_0032EB40(2, 10, 0) == 0)
+    if (func_00329540(0xDA) != 0)
         return 0;
-    if (func_002F4080(0x12) != func_002F4080(5) || func_00328270() != 1)
+    if (func_0032EB40(2, 10, 0) == 0)
+        return 0;
+    if (func_002F4080(0x12) != func_002F4080(5))
+        return 0;
+    if (func_00328270() != 1)
         return 0;
     return face(10, 5);
 }
@@ -2218,7 +2574,9 @@ int func_003C8E00(void)
 /* 0x003C8E80, 0xA0 bytes. */
 int func_003C8E80(void)
 {
-    if (func_00329540(0xE1) != 0 || func_0032EB40(0x10, 0xB, 0) == 0)
+    if (func_00329540(0xE1) != 0)
+        return 0;
+    if (func_0032EB40(0x10, 0xB, 0) == 0)
         return 0;
     return face(0xB, 0x1A);
 }
@@ -2226,15 +2584,19 @@ int func_003C8E80(void)
 /* 0x003C8F20, 0x98 bytes. */
 int func_003C8F20(void)
 {
-    if (func_00329540(0xE2) != 0 || func_0032EB40(2, 0xC, 0) == 0)
+    if (func_00329540(0xE2) != 0)
+        return 0;
+    if (func_0032EB40(2, 0xC, 0) == 0)
         return 0;
     return pair_event(0xE2, 0xC, 2);
 }
 
-/* 0x003C8FC0, 0x94 bytes. */
+/* 0x003C8FC0, 0x94 bytes, matching. */
 int func_003C8FC0(void)
 {
-    if (func_00329540(0xE3) != 0 || func_00327820() != 2)
+    if (func_00329540(0xE3) != 0)
+        return 0;
+    if (func_00327820() != 2)
         return 0;
     if (func_0032EC50(func_00327820(), 0xC, 3, 0) == 0)
         return 0;
@@ -2270,9 +2632,13 @@ int func_003C91A0(void)
 /* 0x003C9240, 0x100 bytes. */
 int func_003C9240(void)
 {
-    if (func_00329540(0xE7) != 0 || func_0032EB40(2, 0xC, 0) == 0)
+    if (func_00329540(0xE7) != 0)
         return 0;
-    if (func_002F4080(5) == func_002F4080(0x12) || func_002F4080(5) == func_002F4080(0x1B))
+    if (func_0032EB40(2, 0xC, 0) == 0)
+        return 0;
+    if (func_002F4080(5) == func_002F4080(0x12))
+        return 0;
+    if (func_002F4080(5) == func_002F4080(0x1B))
         return 0;
     if (func_00328270() != 2 && func_00328270() != 4)
         return 0;
@@ -2282,9 +2648,15 @@ int func_003C9240(void)
 /* 0x003C9340, 0xE0 bytes. */
 int func_003C9340(void)
 {
-    if (func_00329540(0xE8) != 0 || func_0032EB40(2, 0xC, 0) == 0 || func_002F2840(5) == 0)
+    if (func_00329540(0xE8) != 0)
         return 0;
-    if (func_002F4080(5) != func_002F4080(0x12) || func_00328270() != 1)
+    if (func_0032EB40(2, 0xC, 0) == 0)
+        return 0;
+    if (func_002F2840(5) == 0)
+        return 0;
+    if (func_002F4080(5) != func_002F4080(0x12))
+        return 0;
+    if (func_00328270() != 1)
         return 0;
     return face2(0xC, 0x12);
 }
@@ -2295,48 +2667,74 @@ int func_003C9420(void)
     return pair_event(0xE9, 0xC, 9);
 }
 
-/* 0x003C94A0, 0x58 bytes. */
+/* 0x003C94A0, 0x58 bytes, matching. */
 int func_003C94A0(void)
 {
-    if (func_00329540(0xEA) != 0 || func_00327820() != 0x10)
+    if (func_00329540(0xEA) != 0)
+        return 0;
+    if (func_00327820() != 0x10)
         return 0;
     return func_0032E950() == 0xC;
 }
 
-/* 0x003C9500, 0xD0 bytes. */
+/* 0x003C9500, 0xD0 bytes, matching. */
 int func_003C9500(void)
 {
-    if (func_00329540(0xEB) != 0 || func_00327C70() < 0xB)
+    if (func_00329540(0xEB) != 0)
         return 0;
-    if (!KNOWS(0xC, 0) || !KNOWS(0x11, 1) || !KNOWS(0x13, 0))
+    if (func_00327C70() < 0xB)
         return 0;
-    return func_0032EE10(0xC) == 0;
+    if (NOT_KNOWS(0xC, 0))
+        return 0;
+    if (NOT_KNOWS(0x11, 1))
+        return 0;
+    if (NOT_KNOWS(0x13, 0))
+        return 0;
+    return !(func_0032EE10(0xC) != 0);
 }
 
-/* 0x003C95D0, 0xCC bytes. */
+/* 0x003C95D0, 0xCC bytes, matching. */
 int func_003C95D0(void)
 {
-    if (func_00329540(0xEC) != 0 || func_00329540(0xEB) == 0)
+    if (func_00329540(0xEC) != 0)
         return 0;
-    if (!KNOWS(0xC, 0) || !KNOWS(0x11, 1) || !KNOWS(0x13, 0))
+    if (func_00329540(0xEB) == 0)
         return 0;
-    return func_0032EE10(0xC) == 0;
+    if (NOT_KNOWS(0xC, 0))
+        return 0;
+    if (NOT_KNOWS(0x11, 1))
+        return 0;
+    if (NOT_KNOWS(0x13, 0))
+        return 0;
+    return !(func_0032EE10(0xC) != 0);
 }
 
-/* 0x003C96A0, 0xDC bytes. */
+/* 0x003C96A0, 0xDC bytes, matching. */
 int func_003C96A0(void)
 {
-    if (func_00329540(0xED) != 0 || func_00327C70() < 0x10 || func_003C2180() < 1)
+    if (func_00329540(0xED) != 0)
         return 0;
-    if (!KNOWS(0xC, 0) || !KNOWS(0x16, 0) || func_002F33F0(0xC) < 10)
+    if (func_00327C70() < 0x10)
+        return 0;
+    if (func_003C2180() < 1)
+        return 0;
+    if (!KNOWS(0xC, 0))
+        return 0;
+    if (!KNOWS(0x16, 0))
+        return 0;
+    if (func_002F33F0(0xC) < 10)
         return 0;
     return func_002F33F0(0x16) > 9;
 }
 
-/* 0x003C9780, 0x7C bytes. */
+/* 0x003C9780, 0x7C bytes, matching. */
 int func_003C9780(void)
 {
-    if (func_00329540(0xEE) != 0 || !KNOWS(0xD, 1) || func_002F33F0(0xD) < 1)
+    if (func_00329540(0xEE) != 0)
+        return 0;
+    if (!KNOWS(0xD, 1))
+        return 0;
+    if (func_002F33F0(0xD) < 1)
         return 0;
     return func_0032E950() == 7;
 }
@@ -2355,7 +2753,11 @@ static int trio_tail(void)
 /* 0x003C9800, 0x184 bytes. Event 0xEF (once, before 0xC0 and 0xF0, from turn 6). */
 int func_003C9800(void)
 {
-    if (func_00329540(0xEF) != 0 || func_00329540(0xC0) != 0 || func_00329540(0xF0) != 0)
+    if (func_00329540(0xEF) != 0)
+        return 0;
+    if (func_00329540(0xC0) != 0)
+        return 0;
+    if (func_00329540(0xF0) != 0)
         return 0;
     if (func_00327C70() < 6)
         return 0;
@@ -2365,7 +2767,11 @@ int func_003C9800(void)
 /* 0x003C9990, 0x168 bytes. Event 0xF0 (once, after 0xEF and 0xC0). */
 int func_003C9990(void)
 {
-    if (func_00329540(0xF0) != 0 || func_00329540(0xEF) == 0 || func_00329540(0xC0) == 0)
+    if (func_00329540(0xF0) != 0)
+        return 0;
+    if (func_00329540(0xEF) == 0)
+        return 0;
+    if (func_00329540(0xC0) == 0)
         return 0;
     return trio_tail();
 }
@@ -2375,28 +2781,40 @@ int func_003C9B00(void)
 {
     int v;
 
-    if (func_00329540(0xF1) != 0 || func_00327C70() < 0x10)
+    if (func_00329540(0xF1) != 0)
         return 0;
-    if (!KNOWS(0xD, 0) || !KNOWS(5, 1) || KNOWS(0x12, 1))
+    if (func_00327C70() < 0x10)
         return 0;
-    if (func_002F33F0(0xD) < 10 || func_002F33F0(5) < 5)
+    if (!KNOWS(0xD, 0))
+        return 0;
+    if (!KNOWS(5, 1))
+        return 0;
+    if (KNOWS(0x12, 1))
+        return 0;
+    if (func_002F33F0(0xD) < 10)
+        return 0;
+    if (func_002F33F0(5) < 5)
         return 0;
     v = func_00328270();
     return v == 0 || func_00328270() == 2 || func_00328270() == 4;
 }
 
-/* 0x003C9C40, 0x64 bytes. */
+/* 0x003C9C40, 0x64 bytes, matching. */
 int func_003C9C40(void)
 {
-    if (func_00329540(0xF2) != 0 || func_00327820() != 0xD)
+    if (func_00329540(0xF2) != 0)
+        return 0;
+    if (func_00327820() != 0xD)
         return 0;
     return KNOWS(9, 0);
 }
 
-/* 0x003C9CB0, 0x78 bytes. */
+/* 0x003C9CB0, 0x78 bytes, matching. */
 int func_003C9CB0(void)
 {
-    if (func_00329540(0xF3) != 0 || func_00327820() != 0xD)
+    if (func_00329540(0xF3) != 0)
+        return 0;
+    if (func_00327820() != 0xD)
         return 0;
     return KNOWS(func_00337A10(0x158), 0);
 }
@@ -2406,7 +2824,11 @@ int func_003C9D30(void)
 {
     int me = func_00327820(), f = func_00327D50();
 
-    if (func_003C1850() != 0 || func_00329540(0xF4) != 0 || me != 0xD)
+    if (func_003C1850() != 0)
+        return 0;
+    if (func_00329540(0xF4) != 0)
+        return 0;
+    if (me != 0xD)
         return 0;
     if (func_0032EB40(0xD, 0x10, 0) == 0)
         return 0;
@@ -2416,15 +2838,23 @@ int func_003C9D30(void)
 /* 0x003C9DE0, 0xFC bytes. */
 int func_003C9DE0(void)
 {
-    if (func_00329540(0xF5) != 0 || func_00327C70() < 0x1F || func_00327820() != 0xD)
+    if (func_00329540(0xF5) != 0)
+        return 0;
+    if (func_00327C70() < 0x1F)
+        return 0;
+    if (func_00327820() != 0xD)
         return 0;
     return bond_event(0xF5, 0x1F, 0x11, func_00337A10(0xBB), 0, 0xF);
 }
 
-/* 0x003C9EE0, 0x80 bytes. */
+/* 0x003C9EE0, 0x80 bytes, matching. */
 int func_003C9EE0(void)
 {
-    if (func_00329540(0xF6) != 0 || func_00327C70() < 0x15 || func_00327820() != 0xD)
+    if (func_00329540(0xF6) != 0)
+        return 0;
+    if (func_00327C70() < 0x15)
+        return 0;
+    if (func_00327820() != 0xD)
         return 0;
     return KNOWS(0x11, 0);
 }
@@ -2489,9 +2919,15 @@ int func_003CA230(void)
 {
     int v = func_002F7550(0x12), k;
 
-    if (func_00329540(0xFD) != 0 || func_00327820() != 0x12 || late_enough(v) == 0)
+    if (func_00329540(0xFD) != 0)
         return 0;
-    if (func_002F3BB0(5) == 0 || func_002F3BB0(0xD) == 0)
+    if (func_00327820() != 0x12)
+        return 0;
+    if (late_enough(v) == 0)
+        return 0;
+    if (func_002F3BB0(5) == 0)
+        return 0;
+    if (func_002F3BB0(0xD) == 0)
         return 0;
     k = func_00328270();
     return k == 1 || func_00328270() == 2 || func_00328270() == 4;
@@ -2502,9 +2938,17 @@ int func_003CA390(void)
 {
     int v = func_002F7550(5), k;
 
-    if (func_00329540(0xFE) != 0 || !KNOWS(5, 1) || late_enough(v) == 0)
+    if (func_00329540(0xFE) != 0)
         return 0;
-    if (func_002F3BB0(0x12) == 0 || KNOWS(0x12, 1) || func_002F3BB0(0xD) == 0)
+    if (!KNOWS(5, 1))
+        return 0;
+    if (late_enough(v) == 0)
+        return 0;
+    if (func_002F3BB0(0x12) == 0)
+        return 0;
+    if (KNOWS(0x12, 1))
+        return 0;
+    if (func_002F3BB0(0xD) == 0)
         return 0;
     k = func_00328270();
     return k == 2 || func_00328270() == 3 || func_00328270() == 4;
@@ -2522,10 +2966,12 @@ int func_003CA5B0(void)
     return func_00329540(0x100) == 0 && face(0xE, 1);
 }
 
-/* 0x003CA630, 0x70 bytes. */
+/* 0x003CA630, 0x70 bytes, matching. */
 int func_003CA630(void)
 {
-    if (func_00329540(0x101) != 0 || !KNOWS(0xE, 0))
+    if (func_00329540(0x101) != 0)
+        return 0;
+    if (NOT_KNOWS(0xE, 0))
         return 0;
     return KNOWS(4, 0);
 }
@@ -2589,10 +3035,14 @@ int func_003CA900(void)
     return func_002F33F0(0xE) > 0x13;
 }
 
-/* 0x003CA9A0, 0x8C bytes. */
+/* 0x003CA9A0, 0x8C bytes, matching. */
 int func_003CA9A0(void)
 {
-    if (func_00329540(0x106) != 0 || func_00327C70() < 0x10 || !KNOWS(0x12, 0))
+    if (func_00329540(0x106) != 0)
+        return 0;
+    if (func_00327C70() < 0x10)
+        return 0;
+    if (NOT_KNOWS(0x12, 0))
         return 0;
     return KNOWS(0xE, 0);
 }
@@ -2609,36 +3059,50 @@ int func_003CAAB0(void)
     return knows2(0x108, 0, 0xE, 0x1B, 0);
 }
 
-/* 0x003CAB20, 0xEC bytes. */
+/* 0x003CAB20, 0xEC bytes, matching. */
 int func_003CAB20(void)
 {
-    if (func_00329540(0x109) != 0 || !KNOWS(0xE, 0) || !KNOWS(func_00337A10(0x3A), 0))
+    if (func_00329540(0x109) != 0)
         return 0;
-    if (!KNOWS(func_00337A10(0x39), 0))
+    if (NOT_KNOWS(0xE, 0))
+        return 0;
+    if (NOT_KNOWS(func_00337A10(0x3A), 0))
+        return 0;
+    if (NOT_KNOWS(func_00337A10(0x39), 0))
         return 0;
     return KNOWS(func_00337A10(0x2A), 0);
 }
 
-/* 0x003CAC10, 0xB0 bytes. */
+/* 0x003CAC10, 0xB0 bytes, matching. */
 int func_003CAC10(void)
 {
-    if (func_00329540(0x10A) != 0 || !KNOWS(0xE, 0) || !KNOWS(func_00337A10(0x2A), 0))
+    if (func_00329540(0x10A) != 0)
+        return 0;
+    if (NOT_KNOWS(0xE, 0))
+        return 0;
+    if (NOT_KNOWS(func_00337A10(0x2A), 0))
         return 0;
     return func_002F41E0(func_00337A10(0x2A)) < func_002F41E0(0xE);
 }
 
-/* 0x003CACC0, 0x110 bytes. */
+/* 0x003CACC0, 0x110 bytes, matching. */
 int func_003CACC0(void)
 {
     int me = func_00327820();
 
-    if (func_00329540(0x10B) != 0 || func_00327C70() < 6)
+    if (func_00329540(0x10B) != 0)
         return 0;
-    if (func_0032EB40(me, func_00337A10(0x8C), 1) == 0 || func_0032EB40(me, 0xF, 0) == 0)
+    if (func_00327C70() < 6)
+        return 0;
+    if (func_0032EB40(me, func_00337A10(0x8C), 1) == 0)
+        return 0;
+    if (func_0032EB40(me, 0xF, 0) == 0)
         return 0;
     if (func_002F5CC0(func_00337A10(0x8C)) != func_002F5CC0(0xF))
         return 0;
-    if (func_002F3BB0(0xE) == 0 || func_002F3BB0(0xE) == 3)
+    if (func_002F3BB0(0xE) == 0)
+        return 0;
+    if (func_002F3BB0(0xE) == 3)
         return 0;
     return func_003282C0() == 0;
 }
@@ -2646,7 +3110,11 @@ int func_003CACC0(void)
 /* 0x003CADD0, 0xE4 bytes. */
 int func_003CADD0(void)
 {
-    if (func_00329540(0x10C) != 0 || func_003282C0() != 0 || func_002F2840(func_00337A10(0x8C)) == 0)
+    if (func_00329540(0x10C) != 0)
+        return 0;
+    if (func_003282C0() != 0)
+        return 0;
+    if (func_002F2840(func_00337A10(0x8C)) == 0)
         return 0;
     if (func_002F4080(func_00337A10(0x8C)) != func_002F4080(0))
         return 0;
@@ -2656,8 +3124,11 @@ int func_003CADD0(void)
 /* 0x003CAEC0, 0xB4 bytes. */
 int func_003CAEC0(void)
 {
-    if (knows2(0x10D, 6, 7, 0xF, 1) == 0)
+    switch (knows2(0x10D, 6, 7, 0xF, 1)) {
+    case 0:
         return 0;
+        break;
+    }
     return KNOWS(0xE, 1);
 }
 
@@ -2667,10 +3138,12 @@ int func_003CAF80(void)
     return func_00329540(0x10E) == 0 && face(0xF, 7);
 }
 
-/* 0x003CB000, 0x64 bytes. */
+/* 0x003CB000, 0x64 bytes, matching. */
 int func_003CB000(void)
 {
-    if (func_00329540(0x10F) != 0 || !KNOWS(0xE, 1))
+    if (func_00329540(0x10F) != 0)
+        return 0;
+    if (NOT_KNOWS(0xE, 1))
         return 0;
     return func_0032E950() == 0xF;
 }
@@ -2678,8 +3151,11 @@ int func_003CB000(void)
 /* 0x003CB070, 0xB4 bytes. */
 int func_003CB070(void)
 {
-    if (knows2(0x110, 0xB, 0xF, 0x17, 1) == 0)
+    switch (knows2(0x110, 0xB, 0xF, 0x17, 1)) {
+    case 0:
         return 0;
+        break;
+    }
     return KNOWS(0xD, 1);
 }
 
@@ -2689,10 +3165,16 @@ int func_003CB130(void)
     return knows2(0x111, 0x10, 0xF, 10, 1);
 }
 
-/* 0x003CB1C0, 0xC0 bytes. */
+/* 0x003CB1C0, 0xC0 bytes, matching. */
 int func_003CB1C0(void)
 {
-    if (func_00329540(0x112) != 0 || !KNOWS(0xF, 1) || !KNOWS(5, 0) || !KNOWS(10, 1))
+    if (func_00329540(0x112) != 0)
+        return 0;
+    if (NOT_KNOWS(0xF, 1))
+        return 0;
+    if (NOT_KNOWS(5, 0))
+        return 0;
+    if (NOT_KNOWS(10, 1))
         return 0;
     return KNOWS(6, 0);
 }
@@ -2700,7 +3182,11 @@ int func_003CB1C0(void)
 /* 0x003CB280, 0x120 bytes. */
 int func_003CB280(void)
 {
-    if (func_00327C00() == 10 || func_003C1850() != 0 || func_00329540(0x113) != 0)
+    if (func_00327C00() == 10)
+        return 0;
+    if (func_003C1850() != 0)
+        return 0;
+    if (func_00329540(0x113) != 0)
         return 0;
     if (func_00329680(10) == 0 && func_00329680(0xB) == 0 && func_0032EE10(2) != 0
         && func_00327C80() < 0x62E)
@@ -2710,10 +3196,12 @@ int func_003CB280(void)
     return face(0x10, 0x13);
 }
 
-/* 0x003CB3A0, 0x58 bytes. */
+/* 0x003CB3A0, 0x58 bytes, matching. */
 int func_003CB3A0(void)
 {
-    if (func_00329540(0x114) != 0 || func_00327820() != 0x10)
+    if (func_00329540(0x114) != 0)
+        return 0;
+    if (func_00327820() != 0x10)
         return 0;
     return func_0032E950() == 3;
 }
@@ -2739,15 +3227,23 @@ int func_003CB4F0(void)
 /* 0x003CB570, 0x90 bytes. */
 int func_003CB570(void)
 {
-    if (func_00329540(0x118) != 0 || func_0032EE10(0x10) == 0)
+    if (func_00329540(0x118) != 0)
+        return 0;
+    if (func_0032EE10(0x10) == 0)
         return 0;
     return pair_event(0x118, 0xE, 0x10);
 }
 
-/* 0x003CB600, 0xA8 bytes. */
+/* 0x003CB600, 0xA8 bytes, matching. */
 int func_003CB600(void)
 {
-    if (func_00329540(0x119) != 0 || func_00327820() != 0x10 || !KNOWS(0xF, 0) || !KNOWS(0xE, 0))
+    if (func_00329540(0x119) != 0)
+        return 0;
+    if (func_00327820() != 0x10)
+        return 0;
+    if (NOT_KNOWS(0xF, 0))
+        return 0;
+    if (NOT_KNOWS(0xE, 0))
         return 0;
     return func_003282C0() == 0;
 }
@@ -2758,10 +3254,12 @@ int func_003CB6B0(void)
     return with_event(0x11A, 0x10, 0x41);
 }
 
-/* 0x003CB720, 0x84 bytes. */
+/* 0x003CB720, 0x84 bytes, matching. */
 int func_003CB720(void)
 {
-    if (func_00329540(0x11B) != 0 || !KNOWS(0x10, 1))
+    if (func_00329540(0x11B) != 0)
+        return 0;
+    if (NOT_KNOWS(0x10, 1))
         return 0;
     return KNOWS(func_00337A10(0x158), 1);
 }
@@ -2795,7 +3293,11 @@ int func_003CB9B0(void)
 /* 0x003CBA40, 0xBC bytes. */
 int func_003CBA40(void)
 {
-    if (func_00329540(0x120) != 0 || func_0032EE10(0x16) != 0 || func_002F4080(4) != func_002F4080(0x16))
+    if (func_00329540(0x120) != 0)
+        return 0;
+    if (func_0032EE10(0x16) != 0)
+        return 0;
+    if (func_002F4080(4) != func_002F4080(0x16))
         return 0;
     return face(0x11, 4);
 }
@@ -2809,7 +3311,11 @@ int func_003CBB00(void)
 /* 0x003CBDF0, 0xB8 bytes. */
 int func_003CBDF0(void)
 {
-    if (func_00329540(0x123) != 0 || func_00327820() != 0x12 || !KNOWS(5, 0))
+    if (func_00329540(0x123) != 0)
+        return 0;
+    if (func_00327820() != 0x12)
+        return 0;
+    if (!KNOWS(5, 0))
         return 0;
     if (func_00328270() != 0 && func_00328270() != 1)
         return 0;
@@ -2819,9 +3325,13 @@ int func_003CBDF0(void)
 /* 0x003CBEB0, 0xEC bytes. */
 int func_003CBEB0(void)
 {
-    if (pair_event(0x124, 0x12, 5) == 0 || func_003C27A0(1, 2, 0x19F, 0x19F, 0x19F) != 1)
+    if (pair_event(0x124, 0x12, 5) == 0)
         return 0;
-    if (func_0032EE10(2) == 0 || func_0032EE10(0x12) == 0)
+    if (func_003C27A0(1, 2, 0x19F, 0x19F, 0x19F) != 1)
+        return 0;
+    if (func_0032EE10(2) == 0)
+        return 0;
+    if (func_0032EE10(0x12) == 0)
         return 0;
     return func_00328270() == 1;
 }
@@ -2842,7 +3352,11 @@ int func_003CBFA0(void)
 /* 0x003CC070, 0xA8 bytes. */
 int func_003CC070(void)
 {
-    if (func_00329540(0x126) != 0 || func_0032EE10(0x12) != 0 || func_0032EE10(0x10) != 0)
+    if (func_00329540(0x126) != 0)
+        return 0;
+    if (func_0032EE10(0x12) != 0)
+        return 0;
+    if (func_0032EE10(0x10) != 0)
         return 0;
     return pair_event(0x126, 0x12, 0x10);
 }
@@ -2850,7 +3364,11 @@ int func_003CC070(void)
 /* 0x003CC120, 0xD0 bytes. */
 int func_003CC120(void)
 {
-    if (func_00329540(0x127) != 0 || func_0032EB40(2, 10, 0) == 0 || func_002F3BB0(5) == 0)
+    if (func_00329540(0x127) != 0)
+        return 0;
+    if (func_0032EB40(2, 10, 0) == 0)
+        return 0;
+    if (func_002F3BB0(5) == 0)
         return 0;
     if (func_00328270() == 0)
         return 0;
@@ -2881,42 +3399,58 @@ int func_003CC370(void)
     return func_00329540(299) == 0 && face(0x12, 0x1B);
 }
 
-/* 0x003CC3F0, 0x7C bytes. */
+/* 0x003CC3F0, 0x7C bytes, matching. */
 int func_003CC3F0(void)
 {
-    if (func_00329540(300) != 0 || !KNOWS(0x11, 1) || func_002F33F0(0x11) < 1)
+    if (func_00329540(300) != 0)
+        return 0;
+    if (!KNOWS(0x11, 1))
+        return 0;
+    if (func_002F33F0(0x11) < 1)
         return 0;
     return func_0032E950() == 0x13;
 }
 
-/* 0x003CC470, 0xE0 bytes. */
+/* 0x003CC470, 0xE0 bytes, matching. */
 int func_003CC470(void)
 {
-    if (func_00329540(0x12D) != 0 || func_003C23A0() == 0)
+    if (func_00329540(0x12D) != 0)
+        return 0;
+    if (func_003C23A0() == 0)
         return 0;
     if (func_0032EC50(func_00327820(), 0x11, 0x13, 1) == 0)
         return 0;
-    if (func_003C27A0(0, 0x13, 0x19F, 0x19F, 0x19F) != 1 || func_00327820() != 0x11)
+    if (func_003C27A0(0, 0x13, 0x19F, 0x19F, 0x19F) != 1)
+        return 0;
+    if (func_00327820() != 0x11)
         return 0;
     if (func_0036B260() == 0)
         return 0;
     return func_003C2E90(0x13, 1) != 0;
 }
 
-/* 0x003CC550, 0xA8 bytes. */
+/* 0x003CC550, 0xA8 bytes, matching. */
 int func_003CC550(void)
 {
-    if (func_00329540(0x12E) != 0 || !KNOWS(0x11, 1) || !KNOWS(0x13, 0))
+    if (func_00329540(0x12E) != 0)
+        return 0;
+    if (!KNOWS(0x11, 1))
+        return 0;
+    if (!KNOWS(0x13, 0))
         return 0;
     if (func_002F33F0(0x11) < 5)
         return 0;
     return func_002F33F0(0x13) > 4;
 }
 
-/* 0x003CC600, 0xA8 bytes. */
+/* 0x003CC600, 0xA8 bytes, matching. */
 int func_003CC600(void)
 {
-    if (func_00329540(0x12F) != 0 || !KNOWS(8, 1) || !KNOWS(0x13, 0))
+    if (func_00329540(0x12F) != 0)
+        return 0;
+    if (!KNOWS(8, 1))
+        return 0;
+    if (!KNOWS(0x13, 0))
         return 0;
     if (func_002F33F0(8) < 5)
         return 0;
@@ -2935,24 +3469,32 @@ int func_003CC730(void)
     return func_00329540(0x131) == 0 && face(0x13, 4);
 }
 
-/* 0x003CC7B0, 0x70 bytes. */
+/* 0x003CC7B0, 0x70 bytes, matching. */
 int func_003CC7B0(void)
 {
-    if (func_00329540(0x132) != 0 || !KNOWS(0x13, 1))
+    if (func_00329540(0x132) != 0)
+        return 0;
+    if (NOT_KNOWS(0x13, 1))
         return 0;
     return KNOWS(0x14, 0);
 }
 
 extern int g_0041C460[3];
 
-/* 0x003CC820, 0xE0 bytes. */
+/* 0x003CC820, 0xE0 bytes, matching. */
 int func_003CC820(void)
 {
-    if (func_00329540(0x133) != 0 || func_003C23A0() == 0)
+    if (func_00329540(0x133) != 0)
         return 0;
-    if (func_0032EC50(func_00327820(), 0x13, 3, 1) == 0 || func_003C27A0(0, 0x13, 3, 0x19F, 0x19F) != 2)
+    if (func_003C23A0() == 0)
         return 0;
-    if (func_0036B260() == 0 || func_003C2E90(0x13, 0) == 0)
+    if (func_0032EC50(func_00327820(), 0x13, 3, 1) == 0)
+        return 0;
+    if (func_003C27A0(0, 0x13, 3, 0x19F, 0x19F) != 2)
+        return 0;
+    if (func_0036B260() == 0)
+        return 0;
+    if (func_003C2E90(0x13, 0) == 0)
         return 0;
     return func_003C2E90(3, 0) != 0;
 }
@@ -2976,7 +3518,11 @@ int func_003CC900(void)
 /* 0x003CC9D0, 0xFC bytes. */
 int func_003CC9D0(void)
 {
-    if (func_00329540(0x135) != 0 || func_00329540(0x134) == 0 || x14_alone() == 0)
+    if (func_00329540(0x135) != 0)
+        return 0;
+    if (func_00329540(0x134) == 0)
+        return 0;
+    if (x14_alone() == 0)
         return 0;
     return func_0036B260() == 0;
 }
@@ -2993,20 +3539,26 @@ int func_003CCB50(void)
     return knows2(0x137, 0, 5, 0x14, 1);
 }
 
-/* 0x003CCBC0, 0xA8 bytes. */
+/* 0x003CCBC0, 0xA8 bytes, matching. */
 int func_003CCBC0(void)
 {
-    if (func_00329540(0x138) != 0 || !KNOWS(0x14, 1) || !KNOWS(0xC, 0))
+    if (func_00329540(0x138) != 0)
+        return 0;
+    if (!KNOWS(0x14, 1))
+        return 0;
+    if (!KNOWS(0xC, 0))
         return 0;
     if (func_002F33F0(0x14) < 10)
         return 0;
     return func_002F33F0(0xC) > 9;
 }
 
-/* 0x003CCC70, 0x74 bytes. */
+/* 0x003CCC70, 0x74 bytes, matching. */
 int func_003CCC70(void)
 {
-    if (func_00329540(0x139) != 0 || !KNOWS(0x14, 1))
+    if (func_00329540(0x139) != 0)
+        return 0;
+    if (NOT_KNOWS(0x14, 1))
         return 0;
     return func_003C27A0(0, 0x14, 0x19F, 0x19F, 0x19F) == 1;
 }
@@ -3020,7 +3572,9 @@ int func_003CCCF0(void)
 /* 0x003CCD70, 0xA4 bytes. */
 int func_003CCD70(void)
 {
-    if (func_00329540(0x13B) != 0 || func_00329540(0x13C) != 0)
+    if (func_00329540(0x13B) != 0)
+        return 0;
+    if (func_00329540(0x13C) != 0)
         return 0;
     return knows2(0x13B, 0xB, 0x14, 0xF, 0);
 }
@@ -3028,10 +3582,15 @@ int func_003CCD70(void)
 /* 0x003CCE20, 0xCC bytes. */
 int func_003CCE20(void)
 {
-    if (func_00329540(0x13C) != 0 || func_00329540(0x13B) != 0)
+    if (func_00329540(0x13C) != 0)
         return 0;
-    if (knows2(0x13C, 0xB, 0x14, 0xF, 0) == 0)
+    if (func_00329540(0x13B) != 0)
         return 0;
+    switch (knows2(0x13C, 0xB, 0x14, 0xF, 0)) {
+    case 0:
+        return 0;
+        break;
+    }
     return KNOWS(0x15, 0);
 }
 
@@ -3056,7 +3615,9 @@ int func_003CCFF0(void)
     t[0] = g_0041C460[0];
     t[1] = g_0041C460[1];
     t[2] = g_0041C460[2];
-    if (func_00329540(0x13F) != 0 || func_003C27A0(0, 0x11, 0xD, 0x10, 0x19F) != 3)
+    if (func_00329540(0x13F) != 0)
+        return 0;
+    if (func_003C27A0(0, 0x11, 0xD, 0x10, 0x19F) != 3)
         return 0;
     if (func_003C27A0(1, 0x14, 0x19F, 0x19F, 0x19F) != 1)
         return 0;
@@ -3069,13 +3630,17 @@ int func_003CCFF0(void)
     return 1;
 }
 
-/* 0x003CD110, 0x138 bytes. Event 0x140 (once): 0x14 faces 0x12 as a commander, and either the
+/* 0x003CD110, 0x138 bytes, matching. Event 0x140 (once): 0x14 faces 0x12 as a commander, and either the
  * player knows 0x12 or func_0036B260 (not both). */
 int func_003CD110(void)
 {
-    if (func_00329540(0x140) != 0 || func_003C2570() == 0)
+    if (func_00329540(0x140) != 0)
         return 0;
-    if (func_002F4080(0x14) == func_002F4080(0x12) || func_003C2AE0(0x14, 0x12) == 0)
+    if (func_003C2570() == 0)
+        return 0;
+    if (func_002F4080(0x14) == func_002F4080(0x12))
+        return 0;
+    if (func_003C2AE0(0x14, 0x12) == 0)
         return 0;
     if (func_003620E0(0, 0) != 0x12 && func_003620E0(1, 0) != 0x12)
         return 0;
@@ -3086,10 +3651,12 @@ int func_003CD110(void)
     return 1;
 }
 
-/* 0x003CD250, 0x74 bytes. */
+/* 0x003CD250, 0x74 bytes, matching. */
 int func_003CD250(void)
 {
-    if (func_00329540(0x141) != 0 || !KNOWS(0x14, 1))
+    if (func_00329540(0x141) != 0)
+        return 0;
+    if (NOT_KNOWS(0x14, 1))
         return 0;
     return func_00337A10(0x157) == func_0032E950();
 }
@@ -3100,22 +3667,39 @@ int func_003CD2D0(void)
 {
     int r = func_002F5CC0(0x14);
 
-    if (r < 0 || r >= func_0030AB90() || func_00329540(0x142) != 0)
+    if (r < 0)
         return 0;
-    if (!KNOWS(func_00337A10(0x153), 1) || !KNOWS(func_00337A10(0x156), 1) || !KNOWS(0x14, 1)
-        || !KNOWS(func_00337A10(0x158), 1))
+    if (r >= func_0030AB90())
         return 0;
-    if (r != func_002F5CC0(func_00337A10(0x153)) || r != func_002F5CC0(func_00337A10(0x156)))
+    if (func_00329540(0x142) != 0)
+        return 0;
+    if (!KNOWS(func_00337A10(0x153), 1))
+        return 0;
+    if (!KNOWS(func_00337A10(0x156), 1))
+        return 0;
+    if (!KNOWS(0x14, 1))
+        return 0;
+    if (!KNOWS(func_00337A10(0x158), 1))
+        return 0;
+    if (r != func_002F5CC0(func_00337A10(0x153)))
+        return 0;
+    if (r != func_002F5CC0(func_00337A10(0x156)))
         return 0;
     return r == func_002F5CC0(func_00337A10(0x158));
 }
 
-/* 0x003CD460, 0xC4 bytes. */
+/* 0x003CD460, 0xC4 bytes, matching. */
 int func_003CD460(void)
 {
-    if (func_00329540(0x143) != 0 || !KNOWS(0x15, 1) || !KNOWS(0x11, 0))
+    if (func_00329540(0x143) != 0)
         return 0;
-    if ((u32)func_003C2FD0() < 6 || func_002F33F0(0x15) < 10)
+    if (!KNOWS(0x15, 1))
+        return 0;
+    if (!KNOWS(0x11, 0))
+        return 0;
+    if ((u32)func_003C2FD0() < 6)
+        return 0;
+    if (func_002F33F0(0x15) < 10)
         return 0;
     return func_002F33F0(0x11) > 9;
 }
@@ -3132,10 +3716,12 @@ int func_003CD5B0(void)
     return knows2(0x145, 0xB, 0, 0x16, 0);
 }
 
-/* 0x003CD640, 0x64 bytes. */
+/* 0x003CD640, 0x64 bytes, matching. */
 int func_003CD640(void)
 {
-    if (func_00329540(0x146) != 0 || func_00327820() != 4)
+    if (func_00329540(0x146) != 0)
+        return 0;
+    if (func_00327820() != 4)
         return 0;
     return KNOWS(0x16, 0);
 }
@@ -3155,7 +3741,11 @@ int func_003CD730(void)
 /* 0x003CD7C0, 0xE0 bytes. */
 int func_003CD7C0(void)
 {
-    if (func_00329540(0x149) != 0 || func_00327C70() < 0xB || func_00327820() != 8)
+    if (func_00329540(0x149) != 0)
+        return 0;
+    if (func_00327C70() < 0xB)
+        return 0;
+    if (func_00327820() != 8)
         return 0;
     return bond_event(0x149, 0xB, 9, 0x16, 0, 5);
 }
@@ -3184,12 +3774,20 @@ int func_003CDA50(void)
     return func_00329540(0x14D) == 0 && face(0x16, 0x11);
 }
 
-/* 0x003CDAD0, 0xEC bytes. */
+/* 0x003CDAD0, 0xEC bytes, matching. */
 int func_003CDAD0(void)
 {
-    if (func_00329540(0x14E) != 0 || !KNOWS(0x12, 0) || !KNOWS(0, 0) || !KNOWS(0x16, 0))
+    if (func_00329540(0x14E) != 0)
         return 0;
-    if (func_002F33F0(0x12) < 5 || func_002F33F0(0) < 5)
+    if (!KNOWS(0x12, 0))
+        return 0;
+    if (!KNOWS(0, 0))
+        return 0;
+    if (!KNOWS(0x16, 0))
+        return 0;
+    if (func_002F33F0(0x12) < 5)
+        return 0;
+    if (func_002F33F0(0) < 5)
         return 0;
     return func_002F33F0(0x16) > 4;
 }
@@ -3197,7 +3795,11 @@ int func_003CDAD0(void)
 /* 0x003CDBC0, 0xE0 bytes. */
 int func_003CDBC0(void)
 {
-    if (func_00329540(0x14F) != 0 || func_00327C70() < 0x15 || func_00327820() != 2)
+    if (func_00329540(0x14F) != 0)
+        return 0;
+    if (func_00327C70() < 0x15)
+        return 0;
+    if (func_00327820() != 2)
         return 0;
     return bond_event(0x14F, 0x15, 0x17, 0xD, 0, 0x14);
 }
@@ -3252,26 +3854,38 @@ int func_003CE030(void)
     return func_00329540(0x156) == 0 && face(0x17, 0xB);
 }
 
-/* 0x003CE0B0, 0x8C bytes. */
+/* 0x003CE0B0, 0x8C bytes, matching. */
 int func_003CE0B0(void)
 {
-    if (func_00329540(0x157) != 0 || func_00327C70() < 0x10 || !KNOWS(0x18, 1))
+    if (func_00329540(0x157) != 0)
+        return 0;
+    if (func_00327C70() < 0x10)
+        return 0;
+    if (NOT_KNOWS(0x18, 1))
         return 0;
     return KNOWS(5, 0);
 }
 
-/* 0x003CE140, 0x8C bytes. */
+/* 0x003CE140, 0x8C bytes, matching. */
 int func_003CE140(void)
 {
-    if (func_00329540(0x158) != 0 || func_00327C70() < 0xB || !KNOWS(0x18, 1))
+    if (func_00329540(0x158) != 0)
+        return 0;
+    if (func_00327C70() < 0xB)
+        return 0;
+    if (NOT_KNOWS(0x18, 1))
         return 0;
     return KNOWS(7, 0);
 }
 
-/* 0x003CE1D0, 0x8C bytes. */
+/* 0x003CE1D0, 0x8C bytes, matching. */
 int func_003CE1D0(void)
 {
-    if (func_00329540(0x159) != 0 || func_00327C70() < 0x15 || !KNOWS(1, 1))
+    if (func_00329540(0x159) != 0)
+        return 0;
+    if (func_00327C70() < 0x15)
+        return 0;
+    if (NOT_KNOWS(1, 1))
         return 0;
     return KNOWS(0x18, 0);
 }
@@ -3280,19 +3894,29 @@ int func_003CE1D0(void)
  * 0x166 on the other one. */
 int func_003CE260(void)
 {
-    if (func_00329540(0x15A) != 0 || func_0032EE10(func_00337A10(0x166)) == 0 || func_0032EE10(4) == 0)
+    if (func_00329540(0x15A) != 0)
         return 0;
-    if (func_003C25E0(4) == 0 || func_003C26C0(func_00337A10(0x166)) == 0)
+    if (func_0032EE10(func_00337A10(0x166)) == 0)
+        return 0;
+    if (func_0032EE10(4) == 0)
+        return 0;
+    if (func_003C25E0(4) == 0)
+        return 0;
+    if (func_003C26C0(func_00337A10(0x166)) == 0)
         return 0;
     return face(4, func_00337A10(0x166));
 }
 
-/* 0x003CE360, 0xCC bytes. */
+/* 0x003CE360, 0xCC bytes, matching. */
 int func_003CE360(void)
 {
-    if (func_00329540(0x15B) != 0 || func_00327C70() < 6 || func_00337A10(0x166) != func_00327820())
+    if (func_00329540(0x15B) != 0)
         return 0;
-    if (!KNOWS(func_00337A10(0x176), 0))
+    if (func_00327C70() < 6)
+        return 0;
+    if (func_00337A10(0x166) != func_00327820())
+        return 0;
+    if (NOT_KNOWS(func_00337A10(0x176), 0))
         return 0;
     return KNOWS(func_00337A10(0x173), 0);
 }

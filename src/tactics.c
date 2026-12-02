@@ -27,7 +27,7 @@ void func_0036FAC0(u32 s, u32 k);
 #define TAC() func_0036DCD0()
 
 /* 0x0036DCE0, 0x48 bytes. Sets side `s`'s tactic slot `k`. */
-void func_0036DCE0(u32 s, u32 k, u8 v)
+void func_0036DCE0(u32 s, u32 k, int v)
 {
     if (s < 2 && k < 2)
         TAC()[k + s * 2] = v;
@@ -149,14 +149,15 @@ int func_0036EFC0(int v)
     return 0;
 }
 
-/* 0x0036F1E0, 0xB0 bytes. How many of side `s`'s slots hold a tactic (`b`: not yet used). */
+/* 0x0036F1E0, 0xB0 bytes, matching. How many of side `s`'s slots hold a tactic (`b`: not yet used). */
 int func_0036F1E0(u32 s, int b)
 {
     u32 k;
-    int n = 0;
+    int n;
 
     if (s >= 2)
         return 0;
+    n = 0;
     for (k = 0; k < 2; k++) {
         func_0036DD30(s, k);
         if (func_0036DD30(s, k) < 0x1F && (b == 0 || func_0036DFA0(s, k) == 0))
@@ -207,14 +208,15 @@ int func_0036F390(u32 s, u32 t)
     return 0;
 }
 
-/* 0x0036F420, 0x90 bytes. */
+/* 0x0036F420, 0x90 bytes, matching. */
 int func_0036F420(u32 s, u32 t)
 {
     u32 k;
-    int n = 0;
+    int n;
 
     if (s >= 2 || t >= 0x1F)
         return 0;
+    n = 0;
     for (k = 0; k < 2; k++) {
         if (t == func_0036DD30(s, k))
             n++;
@@ -296,12 +298,12 @@ int func_0036F870(void)
     return func_0035DBD0(t, 9, 0x5A);
 }
 
-/* 0x0036F8C0, 0x3C bytes. */
+/* 0x0036F8C0, 0x3C bytes, matching. */
 int func_0036F8C0(void)
 {
-    if (func_0036D2E0() == 0)
-        return func_0036F870();
-    return func_0036F810();
+    if (func_0036D2E0() != 0)
+        return func_0036F810();
+    return func_0036F870();
 }
 
 extern u8 g_006A1D58[][0x68];            /* the groups */
@@ -333,7 +335,7 @@ void func_0036E170(void)
     }
 }
 
-/* 0x0036E430, 0x104 bytes. Side `s`'s gate groups get a tenth of their strength back (1000 at
+/* 0x0036E430, 0x104 bytes, matching. Side `s`'s gate groups get a tenth of their strength back (1000 at
  * least). */
 void func_0036E430(u32 s)
 {
@@ -346,7 +348,7 @@ void func_0036E430(u32 s)
             u8 *r = func_00338410(GROUP_INDEX(g));
 
             if (r[0x25] == 'G' && func_0033B1E0((unsigned char **)(g)) != 0) {
-                u32 v = *(u16 *)(func_00338410(GROUP_INDEX(g)) + 0x1C) / 10;
+                int v = *(u16 *)(func_00338410(GROUP_INDEX(g)) + 0x1C) / 10;
 
                 if (v < 1000)
                     v = 1000;
@@ -489,7 +491,7 @@ int func_0036F6A0(u32 t, u32 slot, u32 *cur, int mode)
     return 1;
 }
 
-/* 0x0036F900, 0x90 bytes. Gives the first side a random tactic in a free slot (0x1F: none). */
+/* 0x0036F900, 0x90 bytes, matching. Gives the first side a random tactic in a free slot (0x1F: none). */
 int func_0036F900(void)
 {
     u32 k;

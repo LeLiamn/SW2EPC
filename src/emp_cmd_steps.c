@@ -24,6 +24,8 @@ extern int g_00459650[0xB][4];
 extern u8 g_00459724[][0x18];            /* the selection list layouts (+0 count, +4 x, +6 y) */
 extern int g_00417650[];
 extern u8 g_007B9E58[];
+extern u8 g_00459598[], g_004595A8[];      /* page width steps */
+extern u8 g_007B9F40[];                  /* the turn's commands */
 extern u8 g_007B9E59, g_007B9E5A;
 extern u8 g_007B9E5C[];
 extern u8 g_007B9E5B[];        /* the selected entry, the bar style */
@@ -141,22 +143,22 @@ void func_00383D80(u8 *p)
     }
 }
 
-u8 func_0037DA70(int o);
+u32 func_0037DA70(int o);
 
-/* 0x00382620, 0x68 bytes. The picture of mark k (func_0037DA70): kept up to 0x21, 0x33-0x38 move
+/* 0x00382620, 0x68 bytes, matching. The picture of mark k (func_0037DA70): kept up to 0x21, 0x33-0x38 move
  * down by 0x11, 0x30 becomes 0x28, the others 0. */
 int func_00382620(int k)
 {
     int i = func_0037DA70(k);
 
-    if (i > 0x21) {
-        if (i >= 0x33 && i <= 0x38)
-            i = i - 0x11;
-        else if (i == 0x30)
-            i = 0x28;
-        else
-            i = 0;
-    }
+    if (i <= 0x21)
+        return i;
+    if (i >= 0x33 && i <= 0x38)
+        i = i - 0x11;
+    else if (i == 0x30)
+        i = 0x28;
+    else
+        i = 0;
     return i;
 }
 
@@ -166,16 +168,16 @@ void func_00383880(int pack, int i, int x, int y, int z, int w, int h, int layer
     func_001ABE40((u8 *)PS2_PTR(pack), i + 0xDB, x, y, z, w, h, alpha, layer, 0);
 }
 
-/* 0x00383AF0, 0x14 bytes. A width step of page `k` (bytes at 0x00459598). */
+/* 0x00383AF0, 0x14 bytes, matching. A width step of page `k` (bytes at 0x00459598). */
 int func_00383AF0(int k)
 {
-    return ((u8 *)PS2_PTR(0x00459598))[k];
+    return g_00459598[k];
 }
 
-/* 0x00383B10, 0x14 bytes. The number of text lines of page `k` (bytes at 0x004595A8). */
+/* 0x00383B10, 0x14 bytes, matching. The number of text lines of page `k` (bytes at 0x004595A8). */
 int func_00383B10(int k)
 {
-    return ((u8 *)PS2_PTR(0x004595A8))[k];
+    return g_004595A8[k];
 }
 
 /* 0x00383B30, 0x7C bytes. */
@@ -431,8 +433,11 @@ static void window_step(u8 *m, int k, int x, int y)
 int func_003896E0(u8 *m)
 {
     window_step(m, 4, 0x80, 0x40);
-    if (STEP(m) == 0)
+    switch (STEP(m)) {
+    case 0:
         func_0038B5C0();
+        break;
+    }
     return 0;
 }
 
@@ -462,8 +467,11 @@ int func_0038AA30(u8 *m)
 {
     if (STEP(m) != 2) {
         if (STEP(m) == 1) {
-            if (func_0030E1F0() == 2)
+            switch (func_0030E1F0()) {
+            case 2:
                 func_0030E100();
+                break;
+            }
         } else if (STEP(m) == 0) {
             func_0030E140(0x44, -1, -1, -1);
         }
@@ -1142,7 +1150,7 @@ extern u8 *g_005BA6A0;
 #endif
 
 /* 0x0037DA70, 0x40 bytes. Officer `o`'s look kind. */
-u8 func_0037DA70(int o)
+u32 func_0037DA70(int o)
 {
     return g_005BA6A0[func_002F27D0(o) * 0x2C + 6];
 }
@@ -1153,16 +1161,24 @@ int func_0037DAB0(int k)
     return g_004169D0[k];
 }
 
-/* 0x0037E950, 0x94 bytes. Draws command `k`'s label (0x65 uses text 0x7F). */
+/* 0x0037E950, 0x94 bytes, matching. Draws command `k`'s label (0x65 uses text 0x7F). */
 void func_0037E950(int a, int k, int x, int y, int z)
 {
-    func_0037E480(a, k, x, y, z, func_00372580(k == 0x65 ? 0x7F : k), 0, 0, 1);
+    int t = k;
+
+    if (k == 0x65)
+        t = 0x7F;
+    func_0037E480(a, k, x, y, z, func_00372580(t), 0, 0, 1);
 }
 
-/* 0x0037EAA0, 0x94 bytes. */
+/* 0x0037EAA0, 0x94 bytes, matching. */
 void func_0037EAA0(int a, int k, int x, int y, int z)
 {
-    func_0037E480(a, k, x, y, z, func_00372580(k == 0x65 ? 0x7F : k), 0, 0, 1);
+    int t = k;
+
+    if (k == 0x65)
+        t = 0x7F;
+    func_0037E480(a, k, x, y, z, func_00372580(t), 0, 0, 1);
 }
 
 extern u8 g_00459510[];                  /* the picture rows of commands 0x5A-0x65 */
@@ -1207,7 +1223,7 @@ void func_0037EB40(u8 *pic, int g, int sel)
 
 /* ---- The command runner (0x00389AC0-0x00389D84, 0x0038A330-0x0038A548, 0x0038C400-0x0038D02C) ---- */
 
-#define CMDS() ((u8 *)PS2_PTR(0x007B9F40))      /* the turn's commands (0x0038C6E0) */
+#define CMDS() ((u8 *)g_007B9F40)               /* the turn's commands (0x0038C6E0) */
 #define PHASE(m) (*(int *)((m) + 0x694))
 #define KIND(m) (*(int *)(ENTRY(m) + 0x7C))
 #define PAD1_PRESSED() ((*(u8 *)PS2_PTR(0x00500764) & 1) != 0 && (*(u8 *)PS2_PTR(0x00500765) & 1) == 1 \
@@ -1352,7 +1368,7 @@ int func_0038C5A0(u8 *m)
     return v == STEP(m);
 }
 
-/* 0x0038C6E0, 0xC bytes. The turn's commands. */
+/* 0x0038C6E0, 0xC bytes, matching. The turn's commands. */
 u8 *func_0038C6E0(void)
 {
     return CMDS();
@@ -1550,8 +1566,11 @@ int func_003893C0(u8 *m)
     int *e = (int *)(ENTRY(m) + 0x80);
 
     if (STEP(m) == 1) {
-        if (func_0030E1F0() == 2)
+        switch (func_0030E1F0()) {
+        case 2:
             func_0030E100();
+            break;
+        }
     } else if (STEP(m) == 0) {
         int k = e[1] == 0 ? 0x31 : e[2] == 0 ? 0x20 : 0x21;
 

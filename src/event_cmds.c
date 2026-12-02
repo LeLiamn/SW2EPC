@@ -940,7 +940,7 @@ void func_001D7180(u32 *e)
         *e &= ~0x20u;
 }
 
-/* 0x002723B0, 0xB0 bytes. The event scene's camera shot (+0x4C): set to `shot`, or (flag
+/* 0x002723B0, 0xB0 bytes, matching. The event scene's camera shot (+0x4C): set to `shot`, or (flag
  * 0x10, one army) when it is the current one, the next shot of the player's list (+0x24, next
  * +0x64 in the event state), started by 0x0023A2F0 (0x1478 when that fails). */
 void func_002723B0(u8 *p, int shot, int a)
@@ -953,7 +953,7 @@ void func_002723B0(u8 *p, int shot, int a)
         u8 *st = g_00730A20[g_0045D3E0];
         int n = (*(int *)(st + 0x64))++;
 
-        e[0x13] = *(u32 *)(st + 0x24 + n * 4);
+        e[0x13] = ((u32 *)(st + 0x24))[n];
         if (func_0023A2F0(shot & 0xFFFF, e[0x13], a) == 0)
             e[0x13] = 0x1478;
     }

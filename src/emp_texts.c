@@ -194,10 +194,12 @@ char *func_00373030(int k)
     return g_00458F40[k];
 }
 
-/* 0x003727D0, 0x1C bytes. */
+/* 0x003727D0, 0x1C bytes, matching. */
 char *func_003727D0(int k)
 {
-    return g_0044E3C0[k - 0x22];
+    int i = k - 0x22;
+
+    return g_0044E3C0[i];
 }
 
 /* 0x00372450, 0xC bytes, matching. */
@@ -283,9 +285,9 @@ char *func_00372410(int k)
 /* 0x00372480, 0x34 bytes. */
 char *func_00372480(int k)
 {
-    if (k < 3)
-        return g_00448F40[k];
-    return g_004484C0;
+    if (k >= 3)
+        return g_004484C0;
+    return g_00448F40[k];
 }
 
 /* 0x003724F0, 0x34 bytes, matching. */
@@ -296,12 +298,12 @@ char *func_003724F0(int k)
     return g_00449190[0];
 }
 
-/* 0x00372540, 0x34 bytes. */
+/* 0x00372540, 0x34 bytes, matching. */
 char *func_00372540(u32 k)
 {
-    if (k < 9)
-        return g_00449240[k];
-    return g_00449240[0];
+    if (k >= 9)
+        return g_00449240[0];
+    return g_00449240[k];
 }
 
 /* 0x003725A0, 0x4C bytes. */
@@ -312,76 +314,76 @@ char *func_003725A0(int k)
     return g_004484C8[0];
 }
 
-/* 0x003725F0, 0x34 bytes. */
+/* 0x003725F0, 0x34 bytes, matching. */
 char *func_003725F0(int k)
 {
-    if (k < 0x65)
-        return g_0044D750[k];
-    return g_004484C8[0];
+    if (k >= 0x65)
+        return g_004484C8[0];
+    return g_0044D750[k];
 }
 
-/* 0x00372680, 0x30 bytes. */
+/* 0x00372680, 0x30 bytes, matching. */
 char *func_00372680(int k)
 {
-    if (k < 0x3)
-        return g_0044D9F0[k];
-    return 0;
+    if (k >= 0x3)
+        return 0;
+    return g_0044D9F0[k];
 }
 
-/* 0x003726B0, 0x30 bytes. */
+/* 0x003726B0, 0x30 bytes, matching. */
 char *func_003726B0(int k)
 {
-    if (k < 0xA)
-        return g_0044DA20[k];
-    return 0;
+    if (k >= 0xA)
+        return 0;
+    return g_0044DA20[k];
 }
 
-/* 0x003726E0, 0x30 bytes. */
+/* 0x003726E0, 0x30 bytes, matching. */
 char *func_003726E0(int k)
 {
-    if (k < 0x2D)
-        return g_0044E100[k];
-    return 0;
+    if (k >= 0x2D)
+        return 0;
+    return g_0044E100[k];
 }
 
-/* 0x00372710, 0x30 bytes. */
+/* 0x00372710, 0x30 bytes, matching. */
 char *func_00372710(int k)
 {
-    if (k < 0x2)
-        return g_0044E1D8[k];
-    return 0;
+    if (k >= 0x2)
+        return 0;
+    return g_0044E1D8[k];
 }
 
-/* 0x00372780, 0x30 bytes. */
+/* 0x00372780, 0x30 bytes, matching. */
 char *func_00372780(int k)
 {
-    if (k < 0x5)
-        return g_004160F0[k];
-    return 0;
+    if (k >= 0x5)
+        return 0;
+    return g_004160F0[k];
 }
 
-/* 0x003728A0, 0x30 bytes. */
+/* 0x003728A0, 0x30 bytes, matching. */
 char *func_003728A0(int k)
 {
-    if (k < 0x6)
-        return g_00416190[k];
-    return 0;
+    if (k >= 0x6)
+        return 0;
+    return g_00416190[k];
 }
 
-/* 0x00372990, 0x30 bytes. */
+/* 0x00372990, 0x30 bytes, matching. */
 char *func_00372990(int k)
 {
-    if (k < 0x15C)
-        return g_004512D0[k];
-    return 0;
+    if (k >= 0x15C)
+        return 0;
+    return g_004512D0[k];
 }
 
-/* 0x003729C0, 0x30 bytes. */
+/* 0x003729C0, 0x30 bytes, matching. */
 char *func_003729C0(int k)
 {
-    if (k < 0x2)
-        return g_00451850[k];
-    return 0;
+    if (k >= 0x2)
+        return 0;
+    return g_00451850[k];
 }
 
 /* 0x003727F0, 0x38 bytes, matching. */
@@ -518,12 +520,12 @@ int func_00372230(void)
     return func_00372200();
 }
 
-/* 0x00372750, 0x2C bytes. */
+/* 0x00372750, 0x2C bytes, matching. */
 int func_00372750(int k)
 {
-    if (k < 2)
-        return g_0045D098[k];
-    return 0;
+    if (k >= 2)
+        return 0;
+    return g_0045D098[k];
 }
 
 /* 0x003728D0, 0xC0 bytes. */
@@ -537,10 +539,10 @@ int func_003728D0(u32 k, int v)
     return 0;
 }
 
-/* 0x00373640, 0x64 bytes. */
+/* 0x00373640, 0x64 bytes, matching. */
 int func_00373640(void)
 {
-    if (func_00327C00() > 5) {
+    if ((int)func_00327C00() >= 6) {
         switch ((*g_007B9980)) {
         case 0:
         case 1:
@@ -952,13 +954,13 @@ void func_00375F90(void)
     }
 }
 
-/* 0x00372270, 0x20 bytes. Region `k`'s name in one scenario (table 0x00448CD0). */
+/* 0x00372270, 0x18 bytes, matching. Region `k`'s name in one scenario (table 0x00448CD0). */
 char *func_00372270(int k)
 {
     return g_00448CD0[k];
 }
 
-/* 0x00372290, 0x30 bytes. Region `k`'s name in one scenario (table 0x00448D70, the empty text past 6). */
+/* 0x00372290, 0x34 bytes, matching. Region `k`'s name in one scenario (table 0x00448D70, the empty text past 6). */
 char *func_00372290(int k)
 {
     if (k >= 6)
@@ -966,7 +968,7 @@ char *func_00372290(int k)
     return g_00448D70[k];
 }
 
-/* 0x003722D0, 0x30 bytes. Region `k`'s name in one scenario (table 0x00448DC0, the empty text past 6). */
+/* 0x003722D0, 0x34 bytes, matching. Region `k`'s name in one scenario (table 0x00448DC0, the empty text past 6). */
 char *func_003722D0(int k)
 {
     if (k >= 6)
@@ -974,7 +976,7 @@ char *func_003722D0(int k)
     return g_00448DC0[k];
 }
 
-/* 0x00372310, 0x30 bytes. Region `k`'s name in one scenario (table 0x00448DE0, the empty text past 8). */
+/* 0x00372310, 0x34 bytes, matching. Region `k`'s name in one scenario (table 0x00448DE0, the empty text past 8). */
 char *func_00372310(int k)
 {
     if (k >= 8)
@@ -982,7 +984,7 @@ char *func_00372310(int k)
     return g_00448DE0[k];
 }
 
-/* 0x00372350, 0x30 bytes. Region `k`'s name in one scenario (table 0x00448E10, the empty text past 6). */
+/* 0x00372350, 0x34 bytes, matching. Region `k`'s name in one scenario (table 0x00448E10, the empty text past 6). */
 char *func_00372350(int k)
 {
     if (k >= 6)
@@ -990,7 +992,7 @@ char *func_00372350(int k)
     return g_00448E10[k];
 }
 
-/* 0x00372390, 0x30 bytes. Region `k`'s name in one scenario (table 0x00448E50, the empty text past 8). */
+/* 0x00372390, 0x34 bytes, matching. Region `k`'s name in one scenario (table 0x00448E50, the empty text past 8). */
 char *func_00372390(int k)
 {
     if (k >= 8)
@@ -998,7 +1000,7 @@ char *func_00372390(int k)
     return g_00448E50[k];
 }
 
-/* 0x003723D0, 0x30 bytes. Region `k`'s name in one scenario (table 0x00448E80, the empty text past 6). */
+/* 0x003723D0, 0x34 bytes, matching. Region `k`'s name in one scenario (table 0x00448E80, the empty text past 6). */
 char *func_003723D0(int k)
 {
     if (k >= 6)

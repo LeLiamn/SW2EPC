@@ -166,8 +166,11 @@ int func_00365270(IntList *l, int (*score)(int, int, int), int a, int b)
 /* 0x00365350, 0x7C bytes. That entry (0 when empty). */
 int func_00365350(IntList *l, int (*score)(int, int, int), int a, int b)
 {
-    if (func_003653D0(l) == 0)
+    switch (func_003653D0(l)) {
+    case 0:
         return 0;
+        break;
+    }
     return func_00365030(l, func_00365270(l, score, a, b));
 }
 

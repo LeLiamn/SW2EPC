@@ -44,10 +44,15 @@ int func_00120A40(const char *s);
 int func_002F59A0(u32 id);
 int func_002F5D30(u32 id);
 
-/* Record `i` (past 0x19E: 0x19F). */
-static inline u8 *ofc(u32 i)
+static inline int ofc_ok(int i)
 {
-    if (i > 0x19E)
+    return i >= 0 && i < 0x19F;
+}
+
+/* Record `i` (past 0x19E: 0x19F). */
+static inline u8 *ofc(int i)
+{
+    if (!ofc_ok(i))
         i = 0x19F;
     return func_0030CCB0() + i * 0x9C;
 }
@@ -56,12 +61,23 @@ static inline u8 *ofc(u32 i)
 #define OFC_NUM(p) (((p) - func_0030CCB0()) / 0x9C)
 
 /* Whether `i` is a created officer. */
-#define CREATED(i) ((int)(i) >= 400 && (int)(i) <= 0x19E)
+static inline int created(int i)
+{
+    int ok = i >= 400;
+
+    if (ok)
+        ok = i < 0x19F;
+    return ok;
+}
+#define CREATED(i) created(i)
+/* The same written as one expression (some functions). */
+#define CREATED_E(i) ((int)(i) >= 400 && (int)(i) <= 0x19E)
+
 
 /* Whether names show as the player's: with func_00328230, for records 0xD, 0x9F, 0xA2, 0xA3. */
 #define PLAYER_NAME(i) (func_00328230() != 0 && ((i) == 0xD || (i) == 0x9F || (u32)((i) - 0xA2) < 2))
 
-/* 0x002F2720, 0x60 bytes. Record `i`. */
+/* 0x002F2720, 0x60 bytes, matching. Record `i`. */
 u8 *func_002F2720(u32 i)
 {
     return ofc(i);
@@ -73,7 +89,7 @@ int func_002F2780(u8 *p)
     return OFC_NUM(p);
 }
 
-/* 0x002F27D0, 0x64 bytes. Record `i`'s officer table record. */
+/* 0x002F27D0, 0x64 bytes, matching. Record `i`'s officer table record. */
 u32 func_002F27D0(u32 i)
 {
     return *(u16 *)ofc(i);
@@ -158,15 +174,15 @@ u16 func_002F2C50(u32 i)
     return r[0];
 }
 
-/* 0x002F2DA0, 0x80 bytes. Officer `i`'s +0xA (a created officer's number itself). */
+/* 0x002F2DA0, 0x80 bytes, matching. Officer `i`'s +0xA (a created officer's number itself). */
 u32 func_002F2DA0(u32 i)
 {
-    if (CREATED(i))
+    if (created(i))
         return i;
     return *(u16 *)(ofc(i) + 0xA);
 }
 
-/* 0x002F2E20, 0x80 bytes. Officer `i`'s +0xC (0x19F for created officers). */
+/* 0x002F2E20, 0x80 bytes, matching. Officer `i`'s +0xC (0x19F for created officers). */
 u32 func_002F2E20(u32 i)
 {
     if (CREATED(i))
@@ -174,7 +190,7 @@ u32 func_002F2E20(u32 i)
     return *(u16 *)(ofc(i) + 0xC);
 }
 
-/* 0x002F2EA0, 0x98 bytes. Officer `i`'s kind (+0x12, or from a created officer's look). */
+/* 0x002F2EA0, 0x98 bytes, matching. Officer `i`'s kind (+0x12, or from a created officer's look). */
 u32 func_002F2EA0(u32 i)
 {
     if (CREATED(i))
@@ -182,7 +198,7 @@ u32 func_002F2EA0(u32 i)
     return ofc(i)[0x12];
 }
 
-/* 0x002F2F40, 0x94 bytes. Officer `i`'s +0xE (for created officers from the calendar). */
+/* 0x002F2F40, 0x94 bytes, matching. Officer `i`'s +0xE (for created officers from the calendar). */
 u32 func_002F2F40(u32 i)
 {
     if (CREATED(i))
@@ -190,7 +206,7 @@ u32 func_002F2F40(u32 i)
     return *(u16 *)(ofc(i) + 0xE);
 }
 
-/* 0x002F2FE0, 0x88 bytes. Officer `i`'s +0x10 (created: +0xE less 15). */
+/* 0x002F2FE0, 0x88 bytes, matching. Officer `i`'s +0x10 (created: +0xE less 15). */
 u32 func_002F2FE0(u32 i)
 {
     if (CREATED(i))
@@ -198,18 +214,18 @@ u32 func_002F2FE0(u32 i)
     return *(u16 *)(ofc(i) + 0x10);
 }
 
-/* 0x002F3070, 0x94 bytes. Officer `i`'s face (+0x42; created: its look mod 25). */
+/* 0x002F3070, 0x94 bytes, matching. Officer `i`'s face (+0x42; created: its look mod 25). */
 u32 func_002F3070(u32 i)
 {
     if (CREATED(i))
-        return func_0039E760(i - 400) % 0x19;
+        return (int)func_0039E760(i - 400) % 0x19;
     return *(u16 *)(ofc(i) + 0x42);
 }
 
-/* 0x002F3110, 0xD8 bytes. Officer `i`'s value `k` of three (+0x44). */
+/* 0x002F3110, 0xD8 bytes, matching. Officer `i`'s value `k` of three (+0x44). */
 u32 func_002F3110(u32 i, int k)
 {
-    if (k < 0 || k > 2)
+    if (k < 0 || k >= 3)
         return 0;
     if (CREATED(i))
         return g_004141D0[func_0039E7C0(i - 400)][k];
@@ -234,16 +250,16 @@ u8 func_002F31F0(u32 i)
     return 0;
 }
 
-/* 0x002F32F0, 0x8C bytes. Sets officer `i`'s +0x48 (below 0x10000). */
+/* 0x002F32F0, 0x8C bytes, matching. Sets officer `i`'s +0x48 (below 0x10000). */
 u32 func_002F32F0(u32 i, u32 v)
 {
-    if (v >= 0x10000)
+    if (v > 0xFFFF)
         return 0;
     *(short *)(ofc(i) + 0x48) = (short)v;
     return v;
 }
 
-/* 0x002F3380, 0x64 bytes. */
+/* 0x002F3380, 0x64 bytes, matching. */
 u32 func_002F3380(u32 i)
 {
     return *(u16 *)(ofc(i) + 0x48);
@@ -257,7 +273,7 @@ int func_002F33F0(u32 i)
     return v < func_00327C70() ? func_00327C70() - v : 0;
 }
 
-/* 0x002F3440, 0x98 bytes. Sets officer `i`'s experience (0-99999, else 0). */
+/* 0x002F3440, 0x98 bytes, matching. Sets officer `i`'s experience (0-99999, else 0). */
 int func_002F3440(u32 i, int e)
 {
     if (e < 0 || e > 99999)
@@ -266,7 +282,7 @@ int func_002F3440(u32 i, int e)
     return e;
 }
 
-/* 0x002F34E0, 0x64 bytes. */
+/* 0x002F34E0, 0x64 bytes, matching. */
 u32 func_002F34E0(u32 i)
 {
     return *(u32 *)(ofc(i) + 0x98);
@@ -280,14 +296,13 @@ void func_002F3550(u32 i, int n)
 
 int func_002F38C0(u8 *p);
 
-/* 0x002F35C0, 0x9C bytes. Sets record `p`'s soldiers (up to its level's). */
+/* 0x002F35C0, 0x9C bytes, matching. Sets record `p`'s soldiers (up to its level's). */
 int func_002F35C0(u8 *p, int n)
 {
-    if ((u32)OFC_NUM(p) < 0x19F && n >= 0 && n <= func_002F38C0(p)) {
-        *(short *)(p + 0x4A) = (short)n;
-        return n;
-    }
-    return 0;
+    if (!ofc_ok(OFC_NUM(p)) || n < 0 || func_002F38C0(p) < n)
+        return 0;
+    *(short *)(p + 0x4A) = (short)n;
+    return n;
 }
 
 int func_002F38F0(u32 i);
@@ -300,17 +315,17 @@ void func_002F3660(u32 i, int n)
     func_002F35C0(ofc(i), n);
 }
 
-/* 0x002F3700, 0x70 bytes. Record `p`'s soldiers. */
-u16 func_002F3700(u8 *p)
+/* 0x002F3700, 0x70 bytes, matching. Record `p`'s soldiers. */
+u32 func_002F3700(u8 *p)
 {
     int k = OFC_NUM(p);
 
-    if (k < 0 || k >= 0x19F)
-        return 0;
-    return *(u16 *)(p + 0x4A);
+    if (ofc_ok(k))
+        return *(u16 *)(p + 0x4A);
+    return 0;
 }
 
-/* 0x002F3770, 0x64 bytes. */
+/* 0x002F3770, 0x64 bytes, matching. */
 int func_002F3770(u32 i)
 {
     return func_002F3700(ofc(i));
@@ -326,27 +341,27 @@ void func_002F37E0(u32 i, int n)
     func_002F3660(i, n);
 }
 
-/* 0x002F3860, 0x5C bytes. Takes `n` soldiers from officer `i`. */
+/* 0x002F3860, 0x5C bytes, matching. Takes `n` soldiers from officer `i`. */
 void func_002F3860(u32 i, int n)
 {
-    func_002F3660(i, n < func_002F3770(i) ? func_002F3770(i) - n : 0);
+    func_002F3660(i, (n < func_002F3770(i) ? func_002F3770(i) : n) - n);
 }
 
-u8 func_002F41D0(u8 *p);
+u32 func_002F41D0(u8 *p);
 
-/* 0x002F38C0, 0x30 bytes. Record `p`'s soldiers for its level. */
+/* 0x002F38C0, 0x30 bytes, matching. Record `p`'s soldiers for its level. */
 int func_002F38C0(u8 *p)
 {
     return g_004463E0[func_002F41D0(p)];
 }
 
-/* 0x002F38F0, 0x64 bytes. */
+/* 0x002F38F0, 0x64 bytes, matching. */
 int func_002F38F0(u32 i)
 {
     return func_002F38C0(ofc(i));
 }
 
-/* 0x002F3960, 0x90 bytes. Sets officer `i`'s life (0-350, else 0). */
+/* 0x002F3960, 0x90 bytes, matching. Sets officer `i`'s life (0-350, else 0). */
 int func_002F3960(u32 i, int v)
 {
     if (v < 0 || v > 0x15E)
@@ -355,20 +370,19 @@ int func_002F3960(u32 i, int v)
     return v;
 }
 
-/* 0x002F39F0, 0x64 bytes. */
+/* 0x002F39F0, 0x64 bytes, matching. */
 int func_002F39F0(u32 i)
 {
     return *(u16 *)(ofc(i) + 0x4C);
 }
 
-/* 0x002F3A60, 0x8C bytes. Adds `n` to officer `i`'s life (up to its maximum, 350 with
+/* 0x002F3A60, 0x8C bytes, matching. Adds `n` to officer `i`'s life (up to its maximum, 350 with
  * func_002F59A0). */
 void func_002F3A60(u32 i, int n)
 {
-    int m = func_002F59A0(i) == 0 ? func_002F5D30(i) : 0x15E;
+    int m = func_002F59A0(i) != 0 ? 0x15E : func_002F5D30(i);
 
-    if (n + func_002F39F0(i) <= m)
-        m = n + func_002F39F0(i);
+    m = m < n + func_002F39F0(i) ? m : n + func_002F39F0(i);
     func_002F3960(i, m);
 }
 
@@ -379,26 +393,26 @@ void func_002F3AF0(u8 *p, int r)
         p[0x50] = (p[0x50] & 0x80) | (u8)r;
 }
 
-/* 0x002F3B30, 0x70 bytes. */
+/* 0x002F3B30, 0x70 bytes, matching. */
 void func_002F3B30(u32 i, int r)
 {
     func_002F3AF0(ofc(i), r);
 }
 
 /* 0x002F3BA0, 0xC bytes, matching. Record `p`'s rank. */
-u8 func_002F3BA0(u8 *p)
+u32 func_002F3BA0(u8 *p)
 {
     return p[0x50] & 0x7F;
 }
 
-/* 0x002F3BB0, 0x64 bytes. */
+/* 0x002F3BB0, 0x64 bytes, matching. */
 int func_002F3BB0(u32 i)
 {
     return func_002F3BA0(ofc(i));
 }
 
-/* 0x002F3C20, 0xC bytes. Record `p`'s bit 7. */
-u8 func_002F3C20(u8 *p)
+/* 0x002F3C20, 0xC bytes, matching. Record `p`'s bit 7. */
+u32 func_002F3C20(u8 *p)
 {
     return p[0x50] & 0x80;
 }
@@ -421,21 +435,21 @@ void func_002F3CF0(u32 i, int r)
 }
 
 /* 0x002F3DB0, 0x8 bytes, matching. */
-u8 func_002F3DB0(u8 *p)
+u32 func_002F3DB0(u8 *p)
 {
     return p[0x51];
 }
 
-/* 0x002F3DC0, 0x64 bytes. */
+/* 0x002F3DC0, 0x64 bytes, matching. */
 int func_002F3DC0(u32 i)
 {
     return func_002F3DB0(ofc(i));
 }
 
-/* 0x002F3E30, 0x34 bytes. Officer `i`'s side of the role (roles 0-1: 1, others 2). */
+/* 0x002F3E30, 0x34 bytes, matching. Officer `i`'s side of the role (roles 0-1: 1, others 2). */
 int func_002F3E30(u32 i)
 {
-    return func_002F3DC0(i) < 2 ? 1 : 2;
+    return func_002F3DC0(i) >= 2 ? 2 : 1;
 }
 
 /* 0x002F3E70, 0x44 bytes, matching. Whether officer `i`'s role is 3 or 5. */
@@ -478,17 +492,17 @@ void func_002F3F70(u32 i, int f)
         ofc(i)[0x52] = (u8)f;
 }
 
-/* 0x002F4010, 0x70 bytes. Record `p`'s force (0x19 for none). */
-u8 func_002F4010(u8 *p)
+/* 0x002F4010, 0x70 bytes, matching. Record `p`'s force (0x19 for none). */
+u32 func_002F4010(u8 *p)
 {
     int k = OFC_NUM(p);
 
-    if (k < 0 || k >= 0x19F)
-        return 0x19;
-    return p[0x52];
+    if (ofc_ok(k))
+        return p[0x52];
+    return 0x19;
 }
 
-/* 0x002F4080, 0x64 bytes. */
+/* 0x002F4080, 0x64 bytes, matching. */
 int func_002F4080(u32 i)
 {
     return func_002F4010(ofc(i));
@@ -509,12 +523,12 @@ void func_002F40F0(u32 i, int lv)
 }
 
 /* 0x002F41D0, 0x8 bytes, matching. */
-u8 func_002F41D0(u8 *p)
+u32 func_002F41D0(u8 *p)
 {
     return p[0x54];
 }
 
-/* 0x002F41E0, 0x64 bytes. */
+/* 0x002F41E0, 0x64 bytes, matching. */
 int func_002F41E0(u32 i)
 {
     return func_002F41D0(ofc(i));
@@ -652,7 +666,7 @@ int func_002F87A0(u32 i);
 int func_002F8900(u32 i, u32 j);
 /* END PROTOS */
 
-/* 0x002F4250, 0x90 bytes. */
+/* 0x002F4250, 0x90 bytes, matching. */
 int func_002F4250(u32 i, int v)
 {
     if (v < 0 || v > 0xFF)
@@ -667,7 +681,7 @@ int func_002F42E0(u8 *p)
     return *(u8 *)(p + 0x55);
 }
 
-/* 0x002F42F0, 0x64 bytes. */
+/* 0x002F42F0, 0x64 bytes, matching. */
 int func_002F42F0(u32 i)
 {
     return func_002F42E0(ofc(i));
@@ -679,7 +693,7 @@ void func_002F4360(u32 i, int n)
     func_002F4250(i, n + func_002F42F0(i) < 0xFF ? n + func_002F42F0(i) : 0xFF);
 }
 
-/* 0x002F43C0, 0x90 bytes. */
+/* 0x002F43C0, 0x90 bytes, matching. */
 int func_002F43C0(u32 i, int v)
 {
     if (v < 0 || v > 0x5)
@@ -688,7 +702,7 @@ int func_002F43C0(u32 i, int v)
     return v;
 }
 
-/* 0x002F4450, 0x64 bytes. */
+/* 0x002F4450, 0x64 bytes, matching. */
 int func_002F4450(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x56);
@@ -702,7 +716,7 @@ void func_002F44C0(u32 i)
     func_002F43C0(i, v < 0x5 ? v + 1 : 0x1);
 }
 
-/* 0x002F4510, 0x90 bytes. */
+/* 0x002F4510, 0x90 bytes, matching. */
 int func_002F4510(u32 i, int v)
 {
     if (v < 0 || v > 0x5)
@@ -711,7 +725,7 @@ int func_002F4510(u32 i, int v)
     return v;
 }
 
-/* 0x002F45A0, 0x64 bytes. */
+/* 0x002F45A0, 0x64 bytes, matching. */
 int func_002F45A0(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x57);
@@ -725,7 +739,7 @@ void func_002F4610(u32 i)
     func_002F4510(i, v < 0x5 ? v + 1 : 0x1);
 }
 
-/* 0x002F4660, 0x64 bytes. */
+/* 0x002F4660, 0x64 bytes, matching. */
 int func_002F4660(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x58);
@@ -747,7 +761,7 @@ void func_002F4760(u32 i, int n)
     func_002F46D0(i, n + func_002F4660(i));
 }
 
-/* 0x002F4A70, 0x64 bytes. */
+/* 0x002F4A70, 0x64 bytes, matching. */
 int func_002F4A70(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x97);
@@ -769,7 +783,7 @@ void func_002F4B70(u32 i, int n)
     func_002F4AE0(i, n + func_002F4A70(i));
 }
 
-/* 0x002F4BB0, 0x90 bytes. */
+/* 0x002F4BB0, 0x90 bytes, matching. */
 int func_002F4BB0(u32 i, int v)
 {
     if (v < 0 || v > 0x15E)
@@ -778,23 +792,22 @@ int func_002F4BB0(u32 i, int v)
     return v;
 }
 
-/* 0x002F4C40, 0x64 bytes. */
+/* 0x002F4C40, 0x64 bytes, matching. */
 int func_002F4C40(u32 i)
 {
     return *(u16 *)(ofc(i) + 0x4E);
 }
 
-/* 0x002F4CB0, 0x8C bytes. */
+/* 0x002F4CB0, 0x8C bytes, matching. */
 void func_002F4CB0(u32 i, int n)
 {
-    int m = func_002F59A0(i) == 0 ? func_002F5E80(i) : 0x15E;
+    int m = func_002F59A0(i) != 0 ? 0x15E : func_002F5E80(i);
 
-    if (n + func_002F4C40(i) <= m)
-        m = n + func_002F4C40(i);
+    m = m < n + func_002F4C40(i) ? m : n + func_002F4C40(i);
     func_002F4BB0(i, m);
 }
 
-/* 0x002F4D40, 0x90 bytes. */
+/* 0x002F4D40, 0x90 bytes, matching. */
 int func_002F4D40(u32 i, int v)
 {
     if (v < 0 || v > 0xFA)
@@ -803,23 +816,22 @@ int func_002F4D40(u32 i, int v)
     return v;
 }
 
-/* 0x002F4DD0, 0x64 bytes. */
+/* 0x002F4DD0, 0x64 bytes, matching. */
 int func_002F4DD0(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x59);
 }
 
-/* 0x002F4E40, 0x8C bytes. */
+/* 0x002F4E40, 0x8C bytes, matching. */
 void func_002F4E40(u32 i, int n)
 {
-    int m = func_002F59A0(i) == 0 ? func_002F5FD0(i) : 0xFA;
+    int m = func_002F59A0(i) != 0 ? 0xFA : func_002F5FD0(i);
 
-    if (n + func_002F4DD0(i) <= m)
-        m = n + func_002F4DD0(i);
+    m = m < n + func_002F4DD0(i) ? m : n + func_002F4DD0(i);
     func_002F4D40(i, m);
 }
 
-/* 0x002F4ED0, 0x90 bytes. */
+/* 0x002F4ED0, 0x90 bytes, matching. */
 int func_002F4ED0(u32 i, int v)
 {
     if (v < 0 || v > 0xFA)
@@ -828,23 +840,22 @@ int func_002F4ED0(u32 i, int v)
     return v;
 }
 
-/* 0x002F4F60, 0x64 bytes. */
+/* 0x002F4F60, 0x64 bytes, matching. */
 int func_002F4F60(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x5A);
 }
 
-/* 0x002F4FD0, 0x8C bytes. */
+/* 0x002F4FD0, 0x8C bytes, matching. */
 void func_002F4FD0(u32 i, int n)
 {
-    int m = func_002F59A0(i) == 0 ? func_002F6120(i) : 0xFA;
+    int m = func_002F59A0(i) != 0 ? 0xFA : func_002F6120(i);
 
-    if (n + func_002F4F60(i) <= m)
-        m = n + func_002F4F60(i);
+    m = m < n + func_002F4F60(i) ? m : n + func_002F4F60(i);
     func_002F4ED0(i, m);
 }
 
-/* 0x002F5060, 0x90 bytes. */
+/* 0x002F5060, 0x90 bytes, matching. */
 int func_002F5060(u32 i, int v)
 {
     if (v < 0 || v > 0xFA)
@@ -853,23 +864,22 @@ int func_002F5060(u32 i, int v)
     return v;
 }
 
-/* 0x002F50F0, 0x64 bytes. */
+/* 0x002F50F0, 0x64 bytes, matching. */
 int func_002F50F0(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x5B);
 }
 
-/* 0x002F5160, 0x8C bytes. */
+/* 0x002F5160, 0x8C bytes, matching. */
 void func_002F5160(u32 i, int n)
 {
-    int m = func_002F59A0(i) == 0 ? func_002F6270(i) : 0xFA;
+    int m = func_002F59A0(i) != 0 ? 0xFA : func_002F6270(i);
 
-    if (n + func_002F50F0(i) <= m)
-        m = n + func_002F50F0(i);
+    m = m < n + func_002F50F0(i) ? m : n + func_002F50F0(i);
     func_002F5060(i, m);
 }
 
-/* 0x002F51F0, 0x90 bytes. */
+/* 0x002F51F0, 0x90 bytes, matching. */
 int func_002F51F0(u32 i, int v)
 {
     if (v < 0 || v > 0xFA)
@@ -878,23 +888,22 @@ int func_002F51F0(u32 i, int v)
     return v;
 }
 
-/* 0x002F5280, 0x64 bytes. */
+/* 0x002F5280, 0x64 bytes, matching. */
 int func_002F5280(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x5C);
 }
 
-/* 0x002F52F0, 0x8C bytes. */
+/* 0x002F52F0, 0x8C bytes, matching. */
 void func_002F52F0(u32 i, int n)
 {
-    int m = func_002F59A0(i) == 0 ? func_002F63C0(i) : 0xFA;
+    int m = func_002F59A0(i) != 0 ? 0xFA : func_002F63C0(i);
 
-    if (n + func_002F5280(i) <= m)
-        m = n + func_002F5280(i);
+    m = m < n + func_002F5280(i) ? m : n + func_002F5280(i);
     func_002F51F0(i, m);
 }
 
-/* 0x002F5380, 0x90 bytes. */
+/* 0x002F5380, 0x90 bytes, matching. */
 int func_002F5380(u32 i, int v)
 {
     if (v < 0 || v > 0xFA)
@@ -903,23 +912,22 @@ int func_002F5380(u32 i, int v)
     return v;
 }
 
-/* 0x002F5410, 0x64 bytes. */
+/* 0x002F5410, 0x64 bytes, matching. */
 int func_002F5410(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x5D);
 }
 
-/* 0x002F5480, 0x8C bytes. */
+/* 0x002F5480, 0x8C bytes, matching. */
 void func_002F5480(u32 i, int n)
 {
-    int m = func_002F59A0(i) == 0 ? func_002F6510(i) : 0xFA;
+    int m = func_002F59A0(i) != 0 ? 0xFA : func_002F6510(i);
 
-    if (n + func_002F5410(i) <= m)
-        m = n + func_002F5410(i);
+    m = m < n + func_002F5410(i) ? m : n + func_002F5410(i);
     func_002F5380(i, m);
 }
 
-/* 0x002F5510, 0x90 bytes. */
+/* 0x002F5510, 0x90 bytes, matching. */
 int func_002F5510(u32 i, int v)
 {
     if (v < 0 || v > 0xFA)
@@ -928,19 +936,18 @@ int func_002F5510(u32 i, int v)
     return v;
 }
 
-/* 0x002F55A0, 0x64 bytes. */
+/* 0x002F55A0, 0x64 bytes, matching. */
 int func_002F55A0(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x5E);
 }
 
-/* 0x002F5610, 0x8C bytes. */
+/* 0x002F5610, 0x8C bytes, matching. */
 void func_002F5610(u32 i, int n)
 {
-    int m = func_002F59A0(i) == 0 ? func_002F6660(i) : 0xFA;
+    int m = func_002F59A0(i) != 0 ? 0xFA : func_002F6660(i);
 
-    if (n + func_002F55A0(i) <= m)
-        m = n + func_002F55A0(i);
+    m = m < n + func_002F55A0(i) ? m : n + func_002F55A0(i);
     func_002F5510(i, m);
 }
 
@@ -951,19 +958,19 @@ void func_002F56A0(u32 i, int v)
         *(u8 *)(ofc(i) + 0x94) = (u8)v;
 }
 
-/* 0x002F5730, 0x64 bytes. */
+/* 0x002F5730, 0x64 bytes, matching. */
 int func_002F5730(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x94);
 }
 
-/* 0x002F5930, 0x6C bytes. */
+/* 0x002F5930, 0x6C bytes, matching. */
 void func_002F5930(u32 i, int v)
 {
     *(u8 *)(ofc(i) + 0x95) = (u8)v;
 }
 
-/* 0x002F59A0, 0x64 bytes. */
+/* 0x002F59A0, 0x64 bytes, matching. */
 int func_002F59A0(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x95);
@@ -976,195 +983,195 @@ void func_002F5A10(u32 i, int v)
         *(u8 *)(ofc(i) + 0x96) = (u8)v;
 }
 
-/* 0x002F5AA0, 0x84 bytes. */
+/* 0x002F5AA0, 0x84 bytes, matching. */
 int func_002F5AA0(u32 i)
 {
-    if (CREATED(i))
+    if (CREATED_E(i))
         return func_0039E7A0(i - 400);
     return *(u8 *)(ofc(i) + 0x96);
 }
 
-/* 0x002F5BE0, 0x70 bytes. */
+/* 0x002F5BE0, 0x70 bytes, matching. */
 void func_002F5BE0(u32 i, int v)
 {
     func_002F5B30(ofc(i), v);
 }
 
-/* 0x002F5CC0, 0x64 bytes. */
+/* 0x002F5CC0, 0x64 bytes, matching. */
 int func_002F5CC0(u32 i)
 {
     return func_002F5C50(ofc(i));
 }
 
-/* 0x002F5D30, 0x64 bytes. */
+/* 0x002F5D30, 0x64 bytes, matching. */
 int func_002F5D30(u32 i)
 {
     return *(u16 *)(ofc(i) + 0x2);
 }
 
-/* 0x002F5DA0, 0x6C bytes. */
+/* 0x002F5DA0, 0x6C bytes, matching. */
 void func_002F5DA0(u32 i, int v)
 {
     *(short *)(ofc(i) + 0x2) = (short)v;
 }
 
-/* 0x002F5E10, 0x64 bytes. */
+/* 0x002F5E10, 0x64 bytes, matching. */
 int func_002F5E10(u32 i)
 {
     return *(u16 *)(ofc(i) + 0x4);
 }
 
-/* 0x002F5E80, 0x64 bytes. */
+/* 0x002F5E80, 0x64 bytes, matching. */
 int func_002F5E80(u32 i)
 {
     return *(u16 *)(ofc(i) + 0x6);
 }
 
-/* 0x002F5EF0, 0x6C bytes. */
+/* 0x002F5EF0, 0x6C bytes, matching. */
 void func_002F5EF0(u32 i, int v)
 {
     *(short *)(ofc(i) + 0x6) = (short)v;
 }
 
-/* 0x002F5F60, 0x64 bytes. */
+/* 0x002F5F60, 0x64 bytes, matching. */
 int func_002F5F60(u32 i)
 {
     return *(u16 *)(ofc(i) + 0x8);
 }
 
-/* 0x002F5FD0, 0x64 bytes. */
+/* 0x002F5FD0, 0x64 bytes, matching. */
 int func_002F5FD0(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x17);
 }
 
-/* 0x002F6040, 0x6C bytes. */
+/* 0x002F6040, 0x6C bytes, matching. */
 void func_002F6040(u32 i, int v)
 {
     *(u8 *)(ofc(i) + 0x17) = (u8)v;
 }
 
-/* 0x002F60B0, 0x64 bytes. */
+/* 0x002F60B0, 0x64 bytes, matching. */
 int func_002F60B0(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x18);
 }
 
-/* 0x002F6120, 0x64 bytes. */
+/* 0x002F6120, 0x64 bytes, matching. */
 int func_002F6120(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x19);
 }
 
-/* 0x002F6190, 0x6C bytes. */
+/* 0x002F6190, 0x6C bytes, matching. */
 void func_002F6190(u32 i, int v)
 {
     *(u8 *)(ofc(i) + 0x19) = (u8)v;
 }
 
-/* 0x002F6200, 0x64 bytes. */
+/* 0x002F6200, 0x64 bytes, matching. */
 int func_002F6200(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x1A);
 }
 
-/* 0x002F6270, 0x64 bytes. */
+/* 0x002F6270, 0x64 bytes, matching. */
 int func_002F6270(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x1B);
 }
 
-/* 0x002F62E0, 0x6C bytes. */
+/* 0x002F62E0, 0x6C bytes, matching. */
 void func_002F62E0(u32 i, int v)
 {
     *(u8 *)(ofc(i) + 0x1B) = (u8)v;
 }
 
-/* 0x002F6350, 0x64 bytes. */
+/* 0x002F6350, 0x64 bytes, matching. */
 int func_002F6350(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x1C);
 }
 
-/* 0x002F63C0, 0x64 bytes. */
+/* 0x002F63C0, 0x64 bytes, matching. */
 int func_002F63C0(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x1D);
 }
 
-/* 0x002F6430, 0x6C bytes. */
+/* 0x002F6430, 0x6C bytes, matching. */
 void func_002F6430(u32 i, int v)
 {
     *(u8 *)(ofc(i) + 0x1D) = (u8)v;
 }
 
-/* 0x002F64A0, 0x64 bytes. */
+/* 0x002F64A0, 0x64 bytes, matching. */
 int func_002F64A0(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x1E);
 }
 
-/* 0x002F6510, 0x64 bytes. */
+/* 0x002F6510, 0x64 bytes, matching. */
 int func_002F6510(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x1F);
 }
 
-/* 0x002F6580, 0x6C bytes. */
+/* 0x002F6580, 0x6C bytes, matching. */
 void func_002F6580(u32 i, int v)
 {
     *(u8 *)(ofc(i) + 0x1F) = (u8)v;
 }
 
-/* 0x002F65F0, 0x64 bytes. */
+/* 0x002F65F0, 0x64 bytes, matching. */
 int func_002F65F0(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x20);
 }
 
-/* 0x002F6660, 0x64 bytes. */
+/* 0x002F6660, 0x64 bytes, matching. */
 int func_002F6660(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x21);
 }
 
-/* 0x002F66D0, 0x6C bytes. */
+/* 0x002F66D0, 0x6C bytes, matching. */
 void func_002F66D0(u32 i, int v)
 {
     *(u8 *)(ofc(i) + 0x21) = (u8)v;
 }
 
-/* 0x002F6740, 0x64 bytes. */
+/* 0x002F6740, 0x64 bytes, matching. */
 int func_002F6740(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x22);
 }
 
-/* 0x002F6980, 0x64 bytes. */
+/* 0x002F6980, 0x64 bytes, matching. */
 int func_002F6980(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x16);
 }
 
-/* 0x002F69F0, 0x6C bytes. */
+/* 0x002F69F0, 0x6C bytes, matching. */
 void func_002F69F0(u32 i, int v)
 {
     *(u8 *)(ofc(i) + 0x16) = (u8)v;
 }
 
-/* 0x002F6A60, 0x64 bytes. */
+/* 0x002F6A60, 0x64 bytes, matching. */
 int func_002F6A60(u32 i)
 {
     return *(u8 *)(ofc(i) + 0x3F);
 }
 
-/* 0x002F6AD0, 0x6C bytes. */
+/* 0x002F6AD0, 0x6C bytes, matching. */
 void func_002F6AD0(u32 i, int v)
 {
     *(u8 *)(ofc(i) + 0x3F) = (u8)v;
 }
 
-/* 0x002F6B40, 0x64 bytes. */
+/* 0x002F6B40, 0x64 bytes, matching. */
 int func_002F6B40(u32 i)
 {
     return *(u16 *)(ofc(i) + 0x40);
@@ -1188,7 +1195,7 @@ extern u32 g_00428348[0x14];             /* the experience needed per level */
 extern int g_004144F0[];
 extern u32 g_00414510[0xE][2];           /* pairs of related groups */
 
-/* 0x002F47A0, 0x74 bytes. Officer `i`'s level of skill `k` (+0x5F + k, bits 0-6). */
+/* 0x002F47A0, 0x74 bytes, matching. Officer `i`'s level of skill `k` (+0x5F + k, bits 0-6). */
 int func_002F47A0(u32 i, int k)
 {
     return ofc(i)[0x5F + k] & 0x7F;
@@ -1202,7 +1209,7 @@ void func_002F4820(u32 i, int k, u8 lv)
     ofc(i)[0x5F + k] = (b & 0x80) | lv;
 }
 
-/* 0x002F4900, 0x74 bytes. Skill `k`'s bit 7 (learnt in battle?). */
+/* 0x002F4900, 0x74 bytes, matching. Skill `k`'s bit 7 (learnt in battle?). */
 int func_002F4900(u32 i, int k)
 {
     return ofc(i)[0x5F + k] & 0x80;
@@ -1261,7 +1268,7 @@ int func_002F5890(u32 i)
 /* 0x002F5B30, 0xB0 bytes. Sets record `p`'s second force (+0x53; a force or 0x19). */
 void func_002F5B30(u8 *p, int f)
 {
-    if ((u32)OFC_NUM(p) < 0x19F) {
+    if (ofc_ok(OFC_NUM(p))) {
         int ok = 0;
 
         if (f >= 0)
@@ -1273,17 +1280,17 @@ void func_002F5B30(u8 *p, int f)
     }
 }
 
-/* 0x002F5C50, 0x70 bytes. Record `p`'s second force (0x19 for none). */
+/* 0x002F5C50, 0x70 bytes, matching. Record `p`'s second force (0x19 for none). */
 int func_002F5C50(u8 *p)
 {
     int k = OFC_NUM(p);
 
-    if (k < 0 || k >= 0x19F)
-        return 0x19;
-    return p[0x53];
+    if (ofc_ok(k))
+        return p[0x53];
+    return 0x19;
 }
 
-/* 0x002F67B0, 0x98 bytes. Officer `i`'s +0x13 (created: from their look). */
+/* 0x002F67B0, 0x98 bytes, matching. Officer `i`'s +0x13 (created: from their look). */
 int func_002F67B0(u32 i)
 {
     if (CREATED(i))
@@ -1291,10 +1298,10 @@ int func_002F67B0(u32 i)
     return ofc(i)[0x13];
 }
 
-/* 0x002F6850, 0x84 bytes. Officer `i`'s +0x14 (created: their record's +0x2E). */
+/* 0x002F6850, 0x84 bytes, matching. Officer `i`'s +0x14 (created: their record's +0x2E). */
 int func_002F6850(u32 i)
 {
-    if (CREATED(i))
+    if (CREATED_E(i))
         return func_0019FBA0(i - 400)[0x2E];
     return ofc(i)[0x14];
 }
@@ -1317,28 +1324,28 @@ void func_002F6BB0(u32 i, u16 v)
 #define ARR_GET(name, off) int name(u32 i, int k) { return ofc(i)[(off) + k]; }
 #define ARR_SET(name, off) void name(u32 i, int k, u8 v) { ofc(i)[(off) + k] = v; }
 
-/* 0x002F6C20, 0x70 bytes. */
+/* 0x002F6C20, 0x70 bytes, matching. */
 ARR_GET(func_002F6C20, 0x23)
 
-/* 0x002F6C90, 0x7C bytes. */
+/* 0x002F6C90, 0x7C bytes, matching. */
 ARR_SET(func_002F6C90, 0x23)
 
-/* 0x002F6D10, 0x70 bytes. */
+/* 0x002F6D10, 0x70 bytes, matching. */
 ARR_GET(func_002F6D10, 0x27)
 
-/* 0x002F6D80, 0x7C bytes. */
+/* 0x002F6D80, 0x7C bytes, matching. */
 ARR_SET(func_002F6D80, 0x27)
 
-/* 0x002F6E00, 0x70 bytes. */
+/* 0x002F6E00, 0x70 bytes, matching. */
 ARR_GET(func_002F6E00, 0x2B)
 
-/* 0x002F6E70, 0x7C bytes. */
+/* 0x002F6E70, 0x7C bytes, matching. */
 ARR_SET(func_002F6E70, 0x2B)
 
-/* 0x002F6EF0, 0x70 bytes. */
+/* 0x002F6EF0, 0x70 bytes, matching. */
 ARR_GET(func_002F6EF0, 0x35)
 
-/* 0x002F6F60, 0x7C bytes. */
+/* 0x002F6F60, 0x7C bytes, matching. */
 ARR_SET(func_002F6F60, 0x35)
 
 /* 0x002F6FE0, 0x60 bytes, matching. Officer `i`'s kind's value `k` of three. */
@@ -1485,12 +1492,12 @@ int func_002F7550(u32 i)
     return 100;
 }
 
-/* 0x002F75C0, 0x44 bytes. Whether officer `i` is old enough to die (ages on, 100). */
+/* 0x002F75C0, 0x44 bytes, matching. Whether officer `i` is old enough to die (ages on, 100). */
 int func_002F75C0(u32 i)
 {
-    if (func_00327A60() == 0)
-        return 0;
-    return func_002F7550(i) > 99;
+    if (func_00327A60() != 0)
+        return func_002F7550(i) > 99;
+    return 0;
 }
 
 /* 0x002F7610, 0xA0 bytes, matching. Officer `i` dies (rank 3, no force; officers 0x12 and 0x1B move the

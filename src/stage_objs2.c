@@ -306,15 +306,15 @@ int func_002BDD10(int *b)
     return 1;
 }
 
-/* 0x002BE2C0, 0x84 bytes. Starts the object's sound at `pos`. */
+/* 0x002BE2C0, 0x84 bytes, matching. Starts the object's sound at `pos`. */
 void func_002BE2C0(u8 *a, float *pos)
 {
     u8 *q = func_002BBF40(a[0xB]);
 
     if (q != 0 && *(int *)(q + 4) == 0x107) {
-        int h = func_002A6910(*(u16 *)(q + 8), 1, q + 0x10);
+        int h;
 
-        *(int *)(q + 4) = h;
+        *(int *)(q + 4) = h = func_002A6910(*(u16 *)(q + 8), 1, q + 0x10);
         if (h != 0x107)
             func_002A5A60(h, pos[0], pos[1], pos[2], pos[3], pos[4]);
     }

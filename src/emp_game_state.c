@@ -37,18 +37,20 @@ extern u8 g_0045D6C8[];                  /* (small data) */
 void func_0011EB80(u8 *to, const u8 *from, int n);
 void func_0011ED38(u8 *p, int v, int n);
 
-/* 0x00327710, 0x34 bytes. */
+/* 0x00327710, 0x34 bytes, matching. */
 void func_00327710(int v)
 {
-    if (v >= 0 && v < 0x927C1)
-        GS16(0x1200) = v;
+    if (v < 0 || v > 0x927C0)
+        return;
+    GS16(0x1200) = v;
 }
 
-/* 0x00327750, 0x2C bytes. */
+/* 0x00327750, 0x2C bytes, matching. */
 void func_00327750(int v)
 {
-    if (v >= 0 && v < 0x19F)
-        GS16(0x1202) = v;
+    if (v < 0 || v >= 0x19F)
+        return;
+    GS16(0x1202) = v;
 }
 
 /* 0x00327780, 0x94 bytes. Sets the ruler (and copies his name; cleared for none). */
@@ -175,12 +177,12 @@ void func_00327A80(u32 o, int k)
         ((u16 *)GS(0x1212))[k] = o;
 }
 
-/* 0x00327AE0, 0x30 bytes. */
+/* 0x00327AE0, 0x30 bytes, matching. */
 u32 func_00327AE0(int k)
 {
-    if (k < 4)
-        return ((u16 *)GS(0x1212))[k];
-    return 0x19F;
+    if (k >= 4)
+        return 0x19F;
+    return ((u16 *)GS(0x1212))[k];
 }
 
 /* 0x00327B10, 0x58 bytes, matching. Officer `o`'s player slot (4: none). */
@@ -195,23 +197,30 @@ int func_00327B10(int o)
     return 4;
 }
 
-/* 0x00327B70, 0x60 bytes. Whether a player slot is used. */
+/* Whether `o` is an officer index (0-0x19E). */
+static inline int is_officer(int o)
+{
+    return o >= 0 && o < 0x19F;
+}
+
+/* 0x00327B70, 0x60 bytes, matching. Whether a player slot is used. */
 int func_00327B70(int f)
 {
     int k;
 
     for (k = 0; k < 4; k++) {
-        if (func_00327AE0(k) < 0x19F)
+        if (is_officer(func_00327AE0(k)))
             return 1;
     }
     return 0;
 }
 
-/* 0x00327BD0, 0x2C bytes. The scenario (0-10). */
+/* 0x00327BD0, 0x2C bytes, matching. The scenario (0-10). */
 void func_00327BD0(int v)
 {
-    if (v >= 0 && v < 0xB)
-        GS8(0x121A) = v;
+    if (v < 0 || v >= 0xB)
+        return;
+    GS8(0x121A) = v;
 }
 
 /* 0x00327C00, 0xC bytes, matching. */
@@ -220,11 +229,12 @@ u32 func_00327C00(void)
     return GS8(0x121A);
 }
 
-/* 0x00327C10, 0x2C bytes. The difficulty (0-4). */
+/* 0x00327C10, 0x2C bytes, matching. The difficulty (0-4). */
 void func_00327C10(int v)
 {
-    if (v >= 0 && v < 5)
-        GS8(0x121B) = v;
+    if (v < 0 || v >= 5)
+        return;
+    GS8(0x121B) = v;
 }
 
 /* 0x00327C40, 0xC bytes, matching. */
@@ -283,28 +293,35 @@ u32 func_00327D50(void)
     return GS8(0x121C);
 }
 
-/* 0x00327D60, 0x54 bytes. The province of the player force's ruler (0x19: none). */
+/* 0x00327D60, 0x54 bytes, matching. The province of the player force's ruler (0x19: none). */
 int func_00327D60(void)
 {
-    int o = func_002F8F20(func_00327D50());
+    int o = func_002F8F20(func_00327D50()), r;
 
-    if (o < 0 || o > 0x19E)
-        return 0x19;
-    return func_002F5CC0(o);
+    if (o >= 0) {
+        if (o >= 0x19F)
+            r = 0x19;
+        else
+            r = func_002F5CC0(o);
+    } else
+        r = 0x19;
+    return r;
 }
 
-/* 0x00327DC0, 0x2C bytes. */
+/* 0x00327DC0, 0x2C bytes, matching. */
 void func_00327DC0(int v)
 {
-    if (v >= 0 && v < 0x19)
-        GS8(0x121D) = v;
+    if (v < 0 || v > 0x18)
+        return;
+    GS8(0x121D) = v;
 }
 
-/* 0x00327DF0, 0x2C bytes. */
+/* 0x00327DF0, 0x2C bytes, matching. */
 void func_00327DF0(int v)
 {
-    if (v >= 0 && v < 4)
-        GS8(0x121E) = v;
+    if (v < 0 || v > 3)
+        return;
+    GS8(0x121E) = v;
 }
 
 /* 0x00327E20, 0xC bytes, matching. */
@@ -326,11 +343,12 @@ u32 func_00327E50(void)
     return GS8(0x121F);
 }
 
-/* 0x00327E60, 0x30 bytes. A value in -15..15. */
+/* 0x00327E60, 0x30 bytes, matching. A value in -15..15. */
 void func_00327E60(int v)
 {
-    if (v > -0x10 && v < 0x10)
-        GS8(0x1220) = v;
+    if (v < -0xF || v > 0xF)
+        return;
+    GS8(0x1220) = v;
 }
 
 /* 0x00327E90, 0xC bytes, matching. */
@@ -433,25 +451,25 @@ u32 func_00328230(void)
 /* 0x00328240, 0x2C bytes. */
 void func_00328240(char v)
 {
-    FLAGS2 = v << 1 | (FLAGS2 & 0x11);
+    FLAGS2 = (u8)v << 1 | (FLAGS2 & 0x11);
 }
 
-/* 0x00328270, 0x18 bytes. */
+/* 0x00328270, 0x18 bytes, matching. */
 u32 func_00328270(void)
 {
-    return FLAGS2 >> 1 & 7;
+    return (u8)((u32)FLAGS2 >> 1) & 7;
 }
 
-/* 0x00328290, 0x24 bytes. */
+/* 0x00328290, 0x24 bytes, matching. */
 void func_00328290(char v)
 {
-    FLAGS2 |= v << 4;
+    FLAGS2 |= (u8)v << 4;
 }
 
-/* 0x003282C0, 0x18 bytes. */
+/* 0x003282C0, 0x18 bytes, matching. */
 u32 func_003282C0(void)
 {
-    return FLAGS2 >> 4 & 1;
+    return (u8)((u32)FLAGS2 >> 4) & 1;
 }
 
 /* 0x003282E0, 0xC bytes, matching. */
@@ -460,28 +478,29 @@ void func_003282E0(void)
     FLAGS2 = 0;
 }
 
-/* 0x003282F0, 0x38 bytes. The first five items (100: empty). */
+/* 0x003282F0, 0x38 bytes, matching. The first five items (100: empty). */
 void func_003282F0(int v, int k)
 {
-    if (v < 0x65 && k < 5)
-        GS8(0x1234 + k) = v;
+    if (v >= 0x65 || k >= 5)
+        return;
+    GS(0x1234)[k] = v;
 }
 
-/* 0x00328330, 0x2C bytes. */
+/* 0x00328330, 0x2C bytes, matching. */
 u32 func_00328330(int k)
 {
-    if (k < 5)
-        return GS8(0x1234 + k);
-    return 100;
+    if (k >= 5)
+        return 100;
+    return GS(0x1234)[k];
 }
 
-/* 0x00328360, 0x6C bytes. Adds item `v` (in the first empty slot). */
+/* 0x00328360, 0x6C bytes, matching. Adds item `v` (in the first empty slot). */
 void func_00328360(int v)
 {
     int k;
 
     for (k = 0; k < 5; k++) {
-        if (func_00328330(k) > 99) {
+        if (!((int)func_00328330(k) < 100)) {
             func_003282F0(v, k);
             break;
         }
@@ -510,13 +529,13 @@ void func_00328440(int k)
     func_00328470();
 }
 
-/* 0x00328570, 0x58 bytes. How many slots hold an item. */
+/* 0x00328570, 0x58 bytes, matching. How many slots hold an item. */
 int func_00328570(void)
 {
     int k, n = 0;
 
     for (k = 0; k < 5; k++) {
-        if (func_00328330(k) < 100)
+        if ((int)func_00328330(k) < 100)
             n++;
     }
     return n;
@@ -528,11 +547,12 @@ int func_003285D0(int c)
     return func_00328570() == 5;
 }
 
-/* 0x00328600, 0x38 bytes. The five reward items (100: empty). */
+/* 0x00328600, 0x38 bytes, matching. The five reward items (100: empty). */
 void func_00328600(int v, int k)
 {
-    if (v < 0x65 && k < 5)
-        GS8(0x1278 + k) = v;
+    if (v >= 0x65 || k >= 5)
+        return;
+    GS(0x1278)[k] = v;
 }
 
 /* 0x00328640, 0x2C bytes. */
@@ -543,13 +563,13 @@ u32 func_00328640(int k)
     return 100;
 }
 
-/* 0x00328670, 0x6C bytes. */
+/* 0x00328670, 0x6C bytes, matching. */
 void func_00328670(int v)
 {
     int k;
 
     for (k = 0; k < 5; k++) {
-        if (func_00328640(k) > 99) {
+        if (!((int)func_00328640(k) < 100)) {
             func_00328600(v, k);
             break;
         }
@@ -600,13 +620,13 @@ int func_00328800(int v)
     return g_004479E0[v];
 }
 
-/* 0x00328970, 0x58 bytes. */
+/* 0x00328970, 0x58 bytes, matching. */
 int func_00328970(void)
 {
     int k, n = 0;
 
     for (k = 0; k < 5; k++) {
-        if (func_00328640(k) < 100)
+        if ((int)func_00328640(k) < 100)
             n++;
     }
     return n;
@@ -629,12 +649,12 @@ void func_00328A00(int k, int v)
     }
 }
 
-/* 0x00328A60, 0x34 bytes. */
+/* 0x00328A60, 0x34 bytes, matching. */
 int func_00328A60(int k)
 {
-    if (k < 0x1C)
-        return (GS8(0x1239 + k) & 0xF0) >> 4;
-    return 2;
+    if (k >= 0x1C)
+        return 2;
+    return (GS(0x1239)[k] & 0xF0) >> 4;
 }
 
 /* 0x00328AA0, 0x5C bytes. The low nibble. */
@@ -648,12 +668,12 @@ void func_00328AA0(int k, int v)
     }
 }
 
-/* 0x00328B00, 0x30 bytes. */
+/* 0x00328B00, 0x30 bytes, matching. */
 u32 func_00328B00(int k)
 {
-    if (k < 0x1C)
-        return GS8(0x1239 + k) & 0xF;
-    return 2;
+    if (k >= 0x1C)
+        return 2;
+    return GS(0x1239)[k] & 0xF;
 }
 
 /* 0x00328B30, 0x64 bytes. Entry `k` of 0x79 (its +0x12 refreshed). */
@@ -668,22 +688,25 @@ u8 *func_00328B30(int k)
     return r;
 }
 
-/* 0x00328BA0, 0x54 bytes. */
+/* 0x00328BA0, 0x54 bytes, matching. */
 void func_00328BA0(int k, int on)
 {
     if (k < 0x79) {
         u8 *p = func_00328B30(k);
 
-        *p = on == 0 ? 0x7F : k;
+        if (on != 0)
+            *p = k;
+        else
+            *p = 0x7F;
     }
 }
 
-/* 0x00328C00, 0x38 bytes. */
+/* 0x00328C00, 0x38 bytes, matching. */
 int func_00328C00(int k)
 {
-    if (k < 0x79)
-        return *(char *)func_00328B30(k) != 0x7F;
-    return 0;
+    if (k >= 0x79)
+        return 0;
+    return *func_00328B30(k) != 0x7F;
 }
 
 /* 0x00328C40, 0x38 bytes. */
@@ -736,7 +759,7 @@ int func_003293C0(void)
     int k, n = 0;
 
     for (k = 0; k < 10; k++) {
-        if (*(int *)GS(0x170 + k * 8) != -1)
+        if (*(int *)(g_0068DDE0 + k * 8 + 0x170) != -1)
             n++;
     }
     return n;
@@ -755,19 +778,20 @@ void func_00329400(void)
     }
 }
 
-/* 0x00329450, 0x48 bytes. */
+/* 0x00329450, 0x48 bytes, matching. */
 void func_00329450(int s, int v)
 {
-    if (s >= 0 && s < 2 && v >= 0 && v < 5)
-        GS8(0x125D + s) = v;
+    if (s < 0 || s > 1 || v < 0 || v > 4)
+        return;
+    GS(0x125D)[s] = v;
 }
 
-/* 0x003294A0, 0x34 bytes. */
+/* 0x003294A0, 0x34 bytes, matching. */
 u32 func_003294A0(int s)
 {
-    if (s < 0 || s > 1)
+    if (s < 0 || s >= 2)
         return 4;
-    return GS8(0x125D + s);
+    return GS(0x125D)[s];
 }
 
 /* 0x00329590, 0x8 bytes, matching. */
@@ -817,14 +841,14 @@ int func_003296C0(int k)
     return func_00329680(k) == 1;
 }
 
-/* 0x003296F0, 0x44 bytes. The running event (0x13: none). */
+/* 0x003296F0, 0x44 bytes, matching. The running event (0x13: none). */
 int func_003296F0(void)
 {
     int k;
 
     for (k = 6; k < 0x13; k++) {
         if (func_003296C0(k) != 0)
-            return k;
+            break;
     }
     return k;
 }
