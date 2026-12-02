@@ -433,6 +433,72 @@ static DWORD WINAPI sw2e_watchdog(LPVOID arg)
 }
 #endif
 
+/* Test runs: --opt "sw2e.poke=CADDR=CVALUE+PASSES:ADDR=VALUE;..." writes the 32-bit word at ADDR
+ * (hex PS2 address) once, after the word at CADDR has read CVALUE for PASSES passes of the main
+ * loop in a row. VALUE is a number, or @A-N: the word at A minus N (e.g. a battle's clock set to
+ * its limit minus 600 frames). Several pokes are separated by ';'. */
+static void sw2e_poke_pass(void)
+{
+    static int parsed;
+    static int count;
+    static struct {
+        unsigned long caddr, addr, from;
+        long cval, val, passes, run;
+        int done, relative;
+    } pk[8];
+    unsigned char *r = sw2e_ram;
+    int i;
+
+    if (!parsed) {
+        const char *s = sw2e_platform->option_string("sw2e.poke", "");
+        char *e;
+
+        parsed = 1;
+        while (s && *s && count < 8) {
+            pk[count].caddr = strtoul(s, &e, 16);
+            if (*e != '=')
+                break;
+            pk[count].cval = strtol(e + 1, &e, 0);
+            pk[count].passes = *e == '+' ? strtol(e + 1, &e, 0) : 0;
+            if (*e != ':')
+                break;
+            pk[count].addr = strtoul(e + 1, &e, 16);
+            if (*e != '=')
+                break;
+            if (e[1] == '@') {
+                pk[count].relative = 1;
+                pk[count].from = strtoul(e + 2, &e, 16);
+                pk[count].val = *e == '-' ? -strtol(e + 1, &e, 0) : *e == '+' ? strtol(e + 1, &e, 0) : 0;
+            } else {
+                pk[count].val = strtol(e + 1, &e, 0);
+            }
+            if (pk[count].caddr + 4 <= 0x02000000ul && pk[count].addr + 4 <= 0x02000000ul
+                && (!pk[count].relative || pk[count].from + 4 <= 0x02000000ul))
+                count++;
+            s = *e == ';' ? e + 1 : e;
+            if (*e != ';')
+                break;
+        }
+    }
+    for (i = 0; i < count; i++) {
+        long v;
+
+        if (pk[i].done)
+            continue;
+        if (*(const int *)(r + pk[i].caddr) != (int)pk[i].cval) {
+            pk[i].run = 0;
+            continue;
+        }
+        if (++pk[i].run < pk[i].passes)
+            continue;
+        v = pk[i].relative ? *(const int *)(r + pk[i].from) + pk[i].val : pk[i].val;
+        *(int *)(r + pk[i].addr) = (int)v;
+        pk[i].done = 1;
+        fprintf(stderr, "[poke] %lX = %ld at frame %llu\n", pk[i].addr, v,
+                (unsigned long long)sw2e_platform->frame_count());
+    }
+}
+
 void sw2e_trace_loop(void)
 {
     void sw2e_state_pass(void);
@@ -454,6 +520,7 @@ void sw2e_trace_loop(void)
 #endif
     }
     sw2e_passes++;
+    sw2e_poke_pass();
     if (every > 0 && sw2e_passes % every == 0) {
         const unsigned char *r = sw2e_ram;
 

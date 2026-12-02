@@ -720,12 +720,12 @@ void func_0029C9E0(int param_1, int param_2, int param_3, int param_4)
 }
 
 /* 0x0029CB90, 0x74 bytes. */
-void func_0029CB90(int param_1, int param_2, int param_3)
+void func_0029CB90(int param_1, int param_2, u8 *param_3)
 {
     u8 * pbVar1;
 
-    func_0029C930((u8 *)PS2_PTR(param_3));
-    pbVar1 = (u8 *)PS2_PTR(param_3);
+    func_0029C930(param_3);
+    pbVar1 = param_3;
     func_0029C9E0(param_1, *(u32 *)PS2_PTR(((u32)pbVar1[1] * 4 + (u32)*pbVar1 * 0x78 + param_2 + 0x180))
                               , 0, pbVar1[0x59]);
 }

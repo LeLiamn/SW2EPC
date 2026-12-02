@@ -340,9 +340,10 @@ void func_0029B4D0(int param_1, int param_2, int param_3, int param_4)
 }
 
 /* 0x0029CA20, 0x90 bytes. */
-void func_0029CA20(int param_1, u8 *param_2, u8 *param_3)
+void func_0029CA20(int param_1, int param_2_addr, u8 *param_3)
 {
     int bVar1;
+    u8 *param_2 = (u8 *)PS2_PTR(param_2_addr);   /* the table 0x411B40 passes a PS2 address */
 
     func_0029C800(param_1, param_2, param_3);
     bVar1 = *param_3;
