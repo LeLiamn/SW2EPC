@@ -838,7 +838,7 @@ int func_00108B70(AudioStream *a, int kind, u8 *buf, int size, u32 iop, int iop_
     return 1;
 }
 
-/* 0x00108BA8, 0x8 bytes. Releases a sound stream (nothing to do); 1. */
+/* 0x00108BA8, 0x8 bytes, matching. Releases a sound stream (nothing to do); 1. */
 int func_00108BA8(AudioStream *a)
 {
     return 1;

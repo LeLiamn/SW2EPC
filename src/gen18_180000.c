@@ -354,18 +354,17 @@ void func_002DF670(u8 *param_1)
     func_001FD4B0(*(float *)(iVar1 + 0x40), uVar2, *((u16 *)PS2_PTR(*(ps2ptr *)(iVar1 + 0x94))), PS2_ADDR(iVar1 + 0x50));
 }
 
-/* 0x003820C0, 0x120 bytes. */
+/* 0x003820C0, 0x120 bytes, matching. */
 void func_003820C0(int param_1, int param_2, int param_3, int param_4, int param_5)
 {
     int iVar2;
-    unsigned long long uVar1;
+    int uVar1;
 
     iVar2 = (int)param_2;
-    if (param_5 == 0) {
-        func_002C80A0(param_2, param_3, 0, 0xDA, 0x18, 0x80, 1);
-    }
-    else {
+    if (param_5 != 0) {
         func_002C8500(param_2, param_3, 0, 0xDA, 0x18, 0x80, 1);
+    } else {
+        func_002C80A0(param_2, param_3, 0, 0xDA, 0x18, 0x80, 1);
     }
     func_003B5820(param_4, iVar2 + 0x10, param_3, 0, 0x80, 1);
     func_00381CA0(param_1, iVar2 + 0x29, param_3, param_4, 0);

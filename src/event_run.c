@@ -55,7 +55,8 @@ extern u8 g_00730A20[2][0x174];
 extern u8 g_00730DA0[3][0x10];           /* the effect pairs */
 extern int g_00730E50[];
 extern u8 *g_0073C7B0[0x34F];            /* the event file cache */
-extern u8 g_0073C7A4, g_0073C7A5;
+extern u8 g_0073C7A4;
+extern u8 g_0073C7A5[];
 extern char g_00428EE8[];                /* the allocations' source name */
 #ifdef SW2E_PC
 extern ps2ptr g_005BA6A0_a;
@@ -351,10 +352,10 @@ void func_001DB8A0(u8 *e)
     g_0045D3E8_SET(func_0020EC50(0x100));
 }
 
-/* 0x001DB8C0, 0xC bytes. */
+/* 0x001DB8C0, 0xC bytes, matching. */
 void func_001DB8C0(void)
 {
-    g_0073C7A5 = 0;
+    (*g_0073C7A5) = 0;
 }
 
 /* 0x001DB8D0, 0x8 bytes, matching. */

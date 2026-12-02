@@ -376,7 +376,7 @@ int func_00130208(u32 iop_addr)
     return HEAP_RECV[0];
 }
 
-/* 0x00130280, 0x1C bytes. Same as func_00130208 (alias). */
+/* 0x00130280, 0x1C bytes, matching. Same as func_00130208 (alias). */
 int func_00130280(u32 iop_addr)
 {
     return func_00130208(iop_addr);
@@ -610,7 +610,7 @@ int func_00130D78(u32 iop_addr, int arg_len, const char *args)
     return func_001307A8(iop_addr, arg_len, args, &result);
 }
 
-/* 0x00130D98, 0x1C bytes. Same as func_001307A8 (alias). */
+/* 0x00130D98, 0x1C bytes, matching. Same as func_001307A8 (alias). */
 int func_00130D98(u32 iop_addr, int arg_len, const char *args, int *result)
 {
     return func_001307A8(iop_addr, arg_len, args, result);
@@ -650,7 +650,7 @@ int func_00130FE0(const char *path, int arg_len, const char *args)
     return func_00130DB8(path, arg_len, args, &result, 0);
 }
 
-/* 0x00131000, 0x1C bytes. func_00130DB8 call 0 with the module result (sceSifLoadStartModule?). */
+/* 0x00131000, 0x1C bytes, matching. func_00130DB8 call 0 with the module result (sceSifLoadStartModule?). */
 int func_00131000(const char *path, int arg_len, const char *args, int *result)
 {
     return func_00130DB8(path, arg_len, args, result, 0);
@@ -681,7 +681,7 @@ int func_00131020(const char *path, const char *section, int *data, int fno)
     return 0;
 }
 
-/* 0x00131128, 0x1C bytes. sceSifLoadElfPart: func_00131020 with call 1. */
+/* 0x00131128, 0x1C bytes, matching. sceSifLoadElfPart: func_00131020 with call 1. */
 int func_00131128(const char *path, const char *section, int *data)
 {
     return func_00131020(path, section, data, 1);
@@ -859,7 +859,7 @@ void func_00131770(void)
     KERNEL_ARGS = func_00131750(3);
 }
 
-/* 0x00131868, 0x30 bytes. SetTLBEntry for indexes 13-47 only; -1 for the others. */
+/* 0x00131868, 0x30 bytes, matching. SetTLBEntry for indexes 13-47 only; -1 for the others. */
 int func_00131868(int index, u32 mask, u32 hi, u32 lo0, u32 lo1)
 {
     if ((u32)(index - 13) >= 0x23)
@@ -867,7 +867,7 @@ int func_00131868(int index, u32 mask, u32 hi, u32 lo0, u32 lo1)
     return func_00131858(index, mask, hi, lo0, lo1);
 }
 
-/* 0x001318F8, 0x40 bytes. TLB set-up: the library's own (func_00131938) on a 32 MB machine,
+/* 0x001318F8, 0x40 bytes, matching. TLB set-up: the library's own (func_00131938) on a 32 MB machine,
  * the kernel's (syscall 0x82) otherwise. */
 int func_001318F8(void)
 {

@@ -60,9 +60,9 @@ extern u8 g_005BA694[0x10];
 extern u8 g_005BA6A0[0x4];
 extern u8 g_005BC028[0x4];
 extern u8 g_005BC03C[0x28];
-extern u8 g_005BC3A0[0x5];
+extern u8 g_005BC3A0[];
 extern u8 g_00669DB0[0x1];
-extern u8 g_00669DB2[0x2];
+extern u8 g_00669DB2[];
 extern u8 g_00669DB8[0x7C];
 extern u8 g_00669F60[0x4];
 extern u8 g_00669F84[0x14];
@@ -2524,7 +2524,7 @@ void func_002D6930(int param_1, int param_2, int param_3, int param_4, int param
     func_001ABE40((u8 *)PS2_PTR(*(u32 *)g_00799A6C), param_1, param_2, param_3, param_4, param_5, param_6, param_8, param_7, 0);
 }
 
-/* 0x002D6BF0, 0x34 bytes. */
+/* 0x002D6BF0, 0x34 bytes, matching. */
 void func_002D6BF0(void)
 {
     func_0017E110(*(u8 *)g_00669DB2);

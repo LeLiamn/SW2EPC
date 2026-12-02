@@ -922,11 +922,11 @@ void func_00272A70(u8 *param_1)
     func_0017DEA0((int)fVar4 & 0xFFFF);
 }
 
-/* 0x002D7FF0, 0x38 bytes. */
+/* 0x002D7FF0, 0x38 bytes, matching. */
 void func_002D7FF0(u8 *param_1)
 {
-    u8 * puVar1;
     u32 uVar2;
+    u8 * puVar1;
 
     puVar1 = ((u8 *)PS2_PTR(*(ps2ptr *)(param_1 + 0xC)));
     uVar2 = 0;

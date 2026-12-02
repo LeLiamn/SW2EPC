@@ -35,7 +35,7 @@ extern u8 g_00574DE0[0x10];
 extern u8 g_005BA6A0[0x4];
 extern u8 g_00669D60[0x10];
 extern u8 g_00669F60[0x4];
-extern u8 g_00669F6C[0x4];
+extern u8 g_00669F6C[];
 extern u8 g_00669FA4[0x4];
 extern u8 g_0068F0F0[0x18];
 extern u8 g_00732220[0x10];
@@ -1229,11 +1229,11 @@ int func_0021A400(int param_1, int param_2, int param_3)
     return uVar1;
 }
 
-/* 0x0021A440, 0x54 bytes. */
+/* 0x0021A440, 0x54 bytes, matching. */
 void func_0021A440(void)
 {
-    int iVar1;
     u32 uVar2;
+    int iVar1;
 
     uVar2 = 0;
     iVar1 = (int)PS2_ADDR(g_00740530);
@@ -1425,7 +1425,7 @@ int func_002292F0(int param_1)
     return uVar1;
 }
 
-/* 0x00229FC0, 0x38 bytes. */
+/* 0x00229FC0, 0x38 bytes, matching. */
 void func_00229FC0(int param_1, int param_2, int param_3)
 {
     u32 uVar1;
@@ -1879,10 +1879,10 @@ int func_00240E20(int param_1)
     return bVar1;
 }
 
-/* 0x002444B0, 0x84 bytes. */
+/* 0x002444B0, 0x84 bytes, matching. */
 void func_002444B0(int param_1)
 {
-    int iVar1;
+    u32 iVar1;
 
     iVar1 = *(u32 *)g_0045D2C8 + 1;
     if ((*(short *)PS2_PTR(((int)param_1 + 0x1CC)) != -1) && (iVar1 % 0xD == 0)) {
@@ -1902,22 +1902,20 @@ void func_00244570(int param_1, int param_2)
     *(u8 *)PS2_PTR((param_1 + 0x1BF)) = *(u8 *)PS2_PTR((param_2 + 0x19));
 }
 
-/* 0x00245360, 0x5C bytes. */
+/* 0x00245360, 0x5C bytes, matching. */
 void func_00245360(int param_1, int param_2)
 {
-    if ((*(u32 *)PS2_PTR((param_2 + 0x2C)) & 0x20) == 0) {
-        if ((*(u32 *)PS2_PTR((param_2 + 0x2C)) & 0x10) == 0) {
+    if ((*(u32 *)PS2_PTR((param_2 + 0x2C)) & 0x20) != 0) {
+        *(u8 *)PS2_PTR((param_1 + 0x187)) = 0x32;
+        *(u8 *)PS2_PTR((param_1 + 0x18A)) = 3;
+    } else {
+        if ((*(u32 *)PS2_PTR((param_2 + 0x2C)) & 0x10) != 0) {
+            *(u8 *)PS2_PTR((param_1 + 0x187)) = 0x4B;
+            *(u8 *)PS2_PTR((param_1 + 0x18A)) = 2;
+        } else {
             *(u8 *)PS2_PTR((param_1 + 0x187)) = 100;
             *(u8 *)PS2_PTR((param_1 + 0x18A)) = 1;
         }
-        else {
-            *(u8 *)PS2_PTR((param_1 + 0x187)) = 0x4B;
-            *(u8 *)PS2_PTR((param_1 + 0x18A)) = 2;
-        }
-    }
-    else {
-        *(u8 *)PS2_PTR((param_1 + 0x187)) = 0x32;
-        *(u8 *)PS2_PTR((param_1 + 0x18A)) = 3;
     }
 }
 
@@ -2902,7 +2900,7 @@ void func_0027F980(void)
 extern int g_0045D4E0;   /* (small data) */
 extern u8 g_0045D4D8[5];   /* (small data) */
 
-/* 0x00247A20, 0xC8 bytes. Clears the battle's effect state: the 0x400-byte block (copied from
+/* 0x00247A20, 0xC8 bytes, matching. Clears the battle's effect state: the 0x400-byte block (copied from
  * the saved battle when one is loaded), the 0x1000-byte block, then each effect list. */
 void func_00247A20(void)
 {

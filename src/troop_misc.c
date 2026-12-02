@@ -1273,7 +1273,7 @@ void func_001F2BF0(u8 *p)
     func_002098E0(PS2_ADDR(p));
 }
 
-/* 0x001F2C60, 0x80 bytes. */
+/* 0x001F2C60, 0x80 bytes, matching. */
 int func_001F2C60(u8 *u)
 {
     if (u == 0)
@@ -1283,9 +1283,9 @@ int func_001F2C60(u8 *u)
 
         if (w == 0)
             return 1;
-        if (w[0x14E] > 1)
+        if (w[0x14E] >= 2)
             return 0;
-    } else if (u[0x185] == 0x17 && u[0x14E] > 1) {
+    } else if (u[0x185] == 0x17 && u[0x14E] >= 2) {
         return 0;
     }
     return 1;

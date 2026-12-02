@@ -22,13 +22,13 @@ u32 func_0017E0B0(void)
     return *(u8 *)PS2_PTR(0x0045D2D0);
 }
 
-/* 0x001EA220, 0x8 bytes. Empty. */
+/* 0x001EA220, 0x8 bytes, matching. Empty. */
 void func_001EA220(int a)
 {
     (void)a;
 }
 
-/* 0x001EE3A0, 0x8 bytes. Empty. */
+/* 0x001EE3A0, 0x8 bytes, matching. Empty. */
 void func_001EE3A0(u8 *o)
 {
     (void)o;
@@ -42,13 +42,13 @@ void func_00229E20(int v)
     *(u32 *)PS2_PTR(0x0045D4A8) = 0;
 }
 
-/* 0x00256300, 0x8 bytes. Empty. */
+/* 0x00256300, 0x8 bytes, matching. Empty. */
 void func_00256300(int *d)
 {
     (void)d;
 }
 
-/* 0x002D6FA0, 0x8 bytes. Empty. */
+/* 0x002D6FA0, 0x8 bytes, matching. Empty. */
 void func_002D6FA0(u8 *who, u8 *pos, int a)
 {
     (void)who;
@@ -56,12 +56,12 @@ void func_002D6FA0(u8 *who, u8 *pos, int a)
     (void)a;
 }
 
-/* 0x002D6FB0, 0x8 bytes. Empty. */
+/* 0x002D6FB0, 0x8 bytes, matching. Empty. */
 void func_002D6FB0(void)
 {
 }
 
-/* 0x002DAE50, 0x8 bytes. Empty. */
+/* 0x002DAE50, 0x8 bytes, matching. Empty. */
 void func_002DAE50(void)
 {
 }
@@ -86,31 +86,31 @@ void func_002E52E0(int v)
     *(u32 *)PS2_PTR(0x0045CFB0) = v;
 }
 
-/* 0x002ED160, 0xC bytes. A getter. */
+/* 0x002ED160, 0xC bytes, matching. A getter. */
 int func_002ED160(void)
 {
     return *(u32 *)PS2_PTR(0x007A22B8);
 }
 
-/* 0x00389090, 0xC bytes. A getter. */
+/* 0x00389090, 0xC bytes, matching. A getter. */
 u32 func_00389090(void)
 {
     return *(u8 *)PS2_PTR(0x007B9E5A);
 }
 
-/* 0x003890A0, 0xC bytes. A getter. */
+/* 0x003890A0, 0xC bytes, matching. A getter. */
 u32 func_003890A0(void)
 {
     return *(u8 *)PS2_PTR(0x007B9E59);
 }
 
-/* 0x0038C7C0, 0xC bytes. A getter. */
+/* 0x0038C7C0, 0xC bytes, matching. A getter. */
 int func_0038C7C0(void)
 {
     return *(u32 *)PS2_PTR(0x007B9F40);
 }
 
-/* 0x0038D330, 0x8 bytes. Empty. */
+/* 0x0038D330, 0x8 bytes, matching. Empty. */
 void func_0038D330(void)
 {
 }
@@ -121,7 +121,7 @@ int func_0038F4A0(void)
     return *(u32 *)PS2_PTR(0x0045D7D4);
 }
 
-/* 0x003F11C0, 0xC bytes. Getter of the word at 0x7BFDDC. */
+/* 0x003F11C0, 0xC bytes, matching. Getter of the word at 0x7BFDDC. */
 int func_003F11C0(void)
 {
     return *(u32 *)PS2_PTR(0x007BFDDC);

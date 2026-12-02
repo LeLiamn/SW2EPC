@@ -237,7 +237,7 @@ void func_0035D9E0(void)
     }
 }
 
-/* 0x0035DAA0, 0x34 bytes. */
+/* 0x0035DAA0, 0x34 bytes, matching. */
 void func_0035DAA0(void)
 {
     int track = func_00362BB0();
@@ -387,7 +387,9 @@ void func_0035DEE0(u32 k, int kind, int period)
     g_007B6D30[k].pos[3] = v[3];
 }
 
-/* 0x0035E010, 0xB4 bytes. Sets up all bases' drops. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0035E010, 0xB4 bytes, matching. Sets up all bases' drops. */
 void func_0035E010(void)
 {
     u32 k;
@@ -404,6 +406,7 @@ void func_0035E010(void)
         }
     }
 }
+#pragma pop
 
 /* 0x0035E0D0, 0x8 bytes, matching. */
 void func_0035E0D0(void)

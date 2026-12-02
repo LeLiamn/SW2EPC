@@ -40,7 +40,7 @@ extern int g_0056CCA4[4];
 extern float g_0056CCC0, g_0056CCC4;
 extern u8 g_00500764, g_00500765;
 extern u16 g_0050074C, g_0050074E;
-extern ps2ptr g_0043C77C;
+extern ps2ptr g_0043C77C[];
 
 #define PAD1_PRESSED() ((g_00500764 & 1) == 0 || (g_00500765 & 1) != 1 ? 0 : g_0050074C)
 #define PAD1_REPEAT() ((g_00500764 & 1) == 0 || (g_00500765 & 1) != 1 ? 0 : g_0050074E)
@@ -370,11 +370,11 @@ void func_003B2010(void)
     g_007BAED0.flags &= 0xFE;
 }
 
-/* 0x003B20B0, 0x34 bytes. Draws the help line unless an event plays. */
+/* 0x003B20B0, 0x34 bytes, matching. Draws the help line unless an event plays. */
 void func_003B20B0(void)
 {
     if (g_0045D7F4 != 2)
-        func_001A7DC0((const char *)((u8 *)PS2_PTR(g_0043C77C)), 0x80, 2);
+        func_001A7DC0((const char *)((u8 *)PS2_PTR((*g_0043C77C))), 0x80, 2);
 }
 
 /* 0x003B21A0, 0x58 bytes. */
@@ -555,10 +555,10 @@ void func_003B39A0(int x, int y, int a, int w, int h, int k)
     }
 }
 
-/* 0x003B3D50, 0x78 bytes. Draws tab `k` (lit or not). */
+/* 0x003B3D50, 0x78 bytes, matching. Draws tab `k` (lit or not). */
 void func_003B3D50(int k, int x, int y, int a, int b, int lit)
 {
-    func_001ABEA0(BANK, lit == 0 ? 8 : 9, x, y, a, 0x48, 0x20, 0, k * 0x20, 0x48, 0x20, 0x80, b, 0);
+    func_001ABEA0(BANK, !lit ? 8 : 9, x, y, a, 0x48, 0x20, 0, k * 0x20, 0x48, 0x20, 0x80, b, 0);
 }
 
 /* 0x003B3DD0, 0x98 bytes, matching. Draws the five tabs, `cur` lit. */
@@ -714,7 +714,7 @@ void func_003B5E10(int k, int x, int y, int z, int p4, int p5)
 extern char g_0045B6E8[];                /* this source file's name */
 extern ps2ptr g_0043C31C;
 extern char g_006935DB, g_006935DC;
-extern u8 g_0056CCC8[4];
+extern u8 g_0056CCC8[];
 
 char *func_00120928(char *to, const char *from);
 void func_002D8060(int a);
@@ -943,16 +943,16 @@ void func_003B67F0(void)
         ST_INT(s, 0x754 + k * 4) = func_003294A0(k);
 }
 
-/* 0x003B6920, 0x80 bytes. Unlocks the ending's gallery item. */
+/* 0x003B6920, 0x80 bytes, matching. Unlocks the ending's gallery item. */
 void func_003B6920(void)
 {
-    if (func_003C1850() == 0) {
+    if (func_003C1850() != 0) {
+        func_0039FCA0(7, 1);
+    } else {
         if (func_00327C00() == 6)
             func_0039FCA0(8, 1);
         else if (func_00327C00() == 8)
             func_0039FCA0(9, 1);
-    } else {
-        func_0039FCA0(7, 1);
     }
 }
 
@@ -1005,7 +1005,7 @@ void func_003B6D10(void)
         func_0023A960(6);
 }
 
-/* 0x003B6E80, 0x9C bytes. Ends it: frees the files. */
+/* 0x003B6E80, 0x9C bytes, matching. Ends it: frees the files. */
 void func_003B6E80(void)
 {
     u8 *s = func_003B5E90();

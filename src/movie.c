@@ -370,17 +370,17 @@ void func_00116C70(int entry, int both)
     g_00400C78.i = 0x514;
 }
 
-/* 0x00116DB0, 0x68 bytes. Sets the sound driver up for a movie (`on`) or back for the game. */
+/* 0x00116DB0, 0x68 bytes, matching. Sets the sound driver up for a movie (`on`) or back for the game. */
 void func_00116DB0(int on)
 {
-    if (on == 0) {
-        func_0010BE98(1);
-        func_0010BDF0(1, 0x5010, 1, 0x86);
-    } else {
+    if (on != 0) {
         func_00115C80(0);
         func_00115550();
         func_0010BE98(1);
         func_0010BDF0(1, 0x5010, 1, 0x32);
+    } else {
+        func_0010BE98(1);
+        func_0010BDF0(1, 0x5010, 1, 0x86);
     }
 }
 

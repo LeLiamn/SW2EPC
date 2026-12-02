@@ -55,7 +55,7 @@ extern int g_0045D6D8, g_0045D6DC, g_0045D6E4;
 extern int g_0045CFEC;
 extern int g_0056CCA4[4];                /* the text colours */
 extern float g_0056CCC0, g_0056CCC4;     /* the text size */
-extern int g_0045D898;                   /* (small data) the scene */                   /* (small data) the last message */
+extern int g_0045D898[];
 extern u8 g_00447A10[];                  /* "" */
 extern char g_00447A20[];                /* "emp_ev_still.c" (the allocations' source name) */
 extern EvCmd g_00414D70[14], g_00414DB0[14];
@@ -157,15 +157,15 @@ void func_0032A2C0(char *s, int *out)
     }
 }
 
-/* 0x0032A350, 0x74 bytes. Command: a speaker by officer number. */
+/* 0x0032A350, 0x74 bytes, matching. Command: a speaker by officer number. */
 u16 *func_0032A350(u16 *c)
 {
-    if (c[2] == 0) {
-        EV.left = c[1];
-        func_0032C940(c[3], c[1], 0, 1, 0);
-    } else {
+    if (c[2] != 0) {
         EV.right = c[1];
         func_0032C940(c[3], c[1], 1, 1, 0);
+    } else {
+        EV.left = c[1];
+        func_0032C940(c[3], c[1], 0, 1, 0);
     }
     return c + 0x10;
 }
@@ -188,15 +188,15 @@ u16 *func_0032A3D0(u16 *c)
     return c + 0x10;
 }
 
-/* 0x0032A470, 0x74 bytes. Command: a speaker leaves. */
+/* 0x0032A470, 0x74 bytes, matching. Command: a speaker leaves. */
 u16 *func_0032A470(u16 *c)
 {
-    if (c[1] == 0) {
-        EV.left = 0x37F;
-        func_0032C940(c[2], 0x37F, 0, 0, 0);
-    } else {
+    if (c[1] != 0) {
         EV.right = 0x37F;
         func_0032C940(c[2], 0x37F, 1, 0, 0);
+    } else {
+        EV.left = 0x37F;
+        func_0032C940(c[2], 0x37F, 0, 0, 0);
     }
     return c + 0x10;
 }
@@ -288,17 +288,17 @@ u16 *func_0032ADC0(u16 *c)
     return c + 0x10;
 }
 
-/* 0x0032B020, 0x80 bytes. Command: a speaker by special portrait (0x253 + n). */
+/* 0x0032B020, 0x80 bytes, matching. Command: a speaker by special portrait (0x253 + n). */
 u16 *func_0032B020(u16 *c)
 {
     int v = c[1] + 0x253;
 
-    if (c[2] == 0) {
-        EV.left = v;
-        func_0032C940(c[3], v, 0, 1, 0);
-    } else {
+    if (c[2] != 0) {
         EV.right = v;
         func_0032C940(c[3], v, 1, 1, 0);
+    } else {
+        EV.left = v;
+        func_0032C940(c[3], v, 0, 1, 0);
     }
     func_00372540(c[1]);
     return c + 0x10;
@@ -403,12 +403,12 @@ u16 *func_0032B570(u16 *c)
     return c + 0x10;
 }
 
-/* 0x0032B0C0, 0xAC bytes. Resets the script (to the event's start). */
+/* 0x0032B0C0, 0xAC bytes, matching. Resets the script (to the event's start). */
 void func_0032B0C0(int arg)
 {
+    EV.arg = arg;
     EV.until = 0;
     EV.now = 0;
-    EV.arg = arg;
     SW2E_PSET(EV.start, func_00329D40());
     SW2E_PSET(EV.pc, SW2E_PGET(u16 *, EV.start));
     EV.left = 0x37F;
@@ -437,13 +437,13 @@ int func_0032B180(void)
     return func_0032B170() % 2;
 }
 
-/* 0x0032B1F0, 0x50 bytes. Command: a speaker by role, quietly. */
+/* 0x0032B1F0, 0x50 bytes, matching. Command: a speaker by role, quietly. */
 u16 *func_0032B1F0(u16 *c)
 {
-    if (c[2] == 0)
-        EV.left = func_0032F420(c[1]);
-    else
+    if (c[2] != 0)
         EV.right = func_0032F420(c[1]);
+    else
+        EV.left = func_0032F420(c[1]);
     return c + 0x10;
 }
 
@@ -469,17 +469,17 @@ u16 *func_0032B2C0(u16 *c)
     return c + 0x10;
 }
 
-/* 0x0032B340, 0xA8 bytes. Command: a voice picked by the speakers' standing. */
+/* 0x0032B340, 0xA8 bytes, matching. Command: a voice picked by the speakers' standing. */
 u16 *func_0032B340(u16 *c)
 {
     char *s = func_0032A220(c[1]);
     int v;
 
-    if (c[5] == 0) {
-        if (func_0032A1D0(c[2]) != 0)
+    if (c[5] != 0) {
+        if (func_0032A170(c[2], c[6]) != 0)
             s = func_0032A220(c[7]);
     } else {
-        if (func_0032A170(c[2], c[6]) != 0)
+        if (func_0032A1D0(c[2]) != 0)
             s = func_0032A220(c[7]);
     }
     func_0032A2C0(s, &v);
@@ -570,7 +570,7 @@ void func_0032BB30(void)
     func_0032B760();
 }
 
-/* 0x0032BB70, 0x54 bytes. The event's frame: the voice queue stops once all the script's voices
+/* 0x0032BB70, 0x54 bytes, matching. The event's frame: the voice queue stops once all the script's voices
  * were played, then it steps, and the portraits, text window and texts are stepped. */
 int func_0032BB70(void)
 {
@@ -643,7 +643,10 @@ extern u8 *g_0045D6F4;
 #define g_0045D6F4_a (*(ps2ptr *)&g_0045D6F4)
 #define g_0045D6F4_SET(v) (g_0045D6F4 = (v))
 #endif
-extern int g_007B5E28, g_007B5E30, g_007B5E34, g_007B5E38;
+extern int g_007B5E38;
+extern int g_007B5E34[];
+extern int g_007B5E30[];
+extern int g_007B5E28[];
 extern u8 g_007B5E4A, g_007B5E4B;
 
 void func_00120928(u8 *to, const u8 *from);
@@ -941,13 +944,13 @@ int func_0032D180(int s)
     return tab[b - 0x1C];
 }
 
-/* 0x0032D270, 0x74 bytes. Speaker `s`'s name: the special portraits' (0x00372540), else its
+/* 0x0032D270, 0x74 bytes, matching. Speaker `s`'s name: the special portraits' (0x00372540), else its
  * officer's (0x002F2970 in scene 0xD, else 0x002F2890). */
 char *func_0032D270(int s)
 {
     if (s >= 0x253 && s < 0x25C)
         return func_00372540(s - 0x253);
-    if (g_0045D898 == 0xD)
+    if ((*g_0045D898) == 0xD)
         return func_002F2970(func_00337A10(s));
     return func_002F2890(func_00337A10(s));
 }
@@ -1031,37 +1034,37 @@ void func_0032D150(void)
     func_0032CE80();
 }
 
-/* 0x0032D2F0, 0xC bytes. */
+/* 0x0032D2F0, 0xC bytes, matching. */
 void func_0032D2F0(int v)
 {
-    g_007B5E28 = v;
+    (*g_007B5E28) = v;
 }
 
-/* 0x0032D8B0, 0x48 bytes. The list's first mode (with a sound). */
+/* 0x0032D8B0, 0x48 bytes, matching. The list's first mode (with a sound). */
 void func_0032D8B0(void)
 {
     func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-    g_007B5E28 = 1;
-    g_007B5E30 = 0;
-    g_007B5E34 = 0;
+    (*g_007B5E28) = 1;
+    (*g_007B5E30) = 0;
+    (*g_007B5E34) = 0;
 }
 
-/* 0x0032D900, 0x48 bytes. Its second mode. */
+/* 0x0032D900, 0x48 bytes, matching. Its second mode. */
 void func_0032D900(void)
 {
     func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-    g_007B5E28 = 0;
-    g_007B5E30 = 1;
-    g_007B5E34 = 0;
+    (*g_007B5E28) = 0;
+    (*g_007B5E30) = 1;
+    (*g_007B5E34) = 0;
 }
 
 /* 0x0032D950, 0x68 bytes. Its third mode. */
 void func_0032D950(void)
 {
     func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-    g_007B5E28 = 0;
-    g_007B5E30 = 0;
-    g_007B5E34 = 1;
+    (*g_007B5E28) = 0;
+    (*g_007B5E30) = 0;
+    (*g_007B5E34) = 1;
     g_007B5E38 = 1;
     g_007B5E4A = 0;
     g_007B5E4B = 0;

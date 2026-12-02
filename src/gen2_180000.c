@@ -284,20 +284,19 @@ void func_001EEEE0(u8 *param_1, int param_2)
     *(short *)(param_1 + 0x52) = sVar4;
 }
 
-/* 0x001FF1B0, 0x4C bytes. */
+/* 0x001FF1B0, 0x4C bytes, matching. */
 int func_001FF1B0(int param_1)
 {
     int bVar2;
-    int cVar1;
+    u8 cVar1;
     int lVar3;
 
     lVar3 = func_001FF160(param_1);
-    if (lVar3 == 0) {
+    if (lVar3 != 0) {
+        bVar2 = true;
+    } else {
         cVar1 = func_001FF100(param_1, 10);
         bVar2 = cVar1 == '6';
-    }
-    else {
-        bVar2 = true;
     }
     return bVar2;
 }
@@ -418,13 +417,13 @@ void func_0022A120(int *param_1, int param_2)
     }
 }
 
-/* 0x0022B950, 0x54 bytes. */
+/* 0x0022B950, 0x54 bytes, matching. */
 void func_0022B950(u8 *param_1)
 {
     u32 uVar1;
 
     uVar1 = 0;
-    if (*(char *)(param_1 + 0x54) != 0) {
+    if (*(u8 *)(param_1 + 0x54) != 0) {
         do {
             func_0022BC70(param_1, uVar1);
             uVar1 = uVar1 + 1;
@@ -1838,7 +1837,7 @@ void func_00373540(void)
     }
 }
 
-/* 0x00374040, 0xAC bytes. */
+/* 0x00374040, 0xAC bytes, matching. */
 int func_00374040(int param_1)
 {
     u32 auStack_70[28];
@@ -1851,7 +1850,9 @@ int func_00374040(int param_1)
 
     uVar3 = func_00327D50();
     lVar4 = func_002FA790(uVar3);
-    if (lVar4 == 0) {
+    if (lVar4 != 0) {
+        uVar1 = 1;
+    } else {
         iVar2 = func_0030B8F0(param_1, uVar3, (int *)(auStack_70));
         iVar6 = 0;
         if (0 < iVar2) {
@@ -1866,9 +1867,6 @@ int func_00374040(int param_1)
             } while (iVar6 < iVar2);
         }
         uVar1 = 0;
-    }
-    else {
-        uVar1 = 1;
     }
     return uVar1;
 }
@@ -2458,7 +2456,7 @@ void func_003ED7F0(void)
     }
 }
 
-/* 0x003EE2E0, 0xC0 bytes. */
+/* 0x003EE2E0, 0xC0 bytes, matching. */
 void func_003EE2E0(void)
 {
     u32 auStack_70[28];
@@ -2475,10 +2473,7 @@ void func_003EE2E0(void)
     lVar4 = func_00375BF0();
     if ((lVar4 != 0) && (lVar4 = func_00375B90(), lVar4 == 1)) {
         lVar4 = func_0036B260();
-        if (lVar4 == 0) {
-            func_003EDD00();
-        }
-        else {
+        if (lVar4 != 0) {
             iVar6 = 0;
             if (0 < iVar2) {
                 puVar5 = auStack_70;
@@ -2488,6 +2483,8 @@ void func_003EE2E0(void)
                     puVar5 = puVar5 + 1;
                 } while (iVar6 < iVar2);
             }
+        } else {
+            func_003EDD00();
         }
         *puVar1 = 3;
     }

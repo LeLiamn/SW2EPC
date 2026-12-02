@@ -18,19 +18,21 @@ typedef unsigned int u32;
 
 extern int g_0045D784, g_0045D788, g_0045D78C, g_0045D790, g_0045D794, g_0045D798;
 extern int g_0045D7A0, g_0045D7A8, g_0045D7AC;   /* (small data) the voice queue */
-extern u32 g_007B95E0;                   /* the battle's kind */
-extern int g_007B95EC, g_007B95F0, g_007B95F4;
+extern u32 g_007B95E0[];
+extern int g_007B95EC;
+extern int g_007B95F4[];
+extern int g_007B95F0[];
 extern u32 g_007B9600;
-extern u32 g_007B9620;                   /* flags: 1 the second mode, 8, 0x10 */
-extern int g_007B9624;
+extern u32 g_007B9620[];
+extern int g_007B9624[];
 extern u8 g_007B9628[2][8][0x1C];        /* the two sides' officer slots */
-extern int g_007B97E8[8], g_007B9808[8], g_007B9830[2];
-extern u8 g_007B9838[4];
+extern int g_007B97E8[8], g_007B9808[8], g_007B9830[];
+extern u8 g_007B9838[];
 extern int g_007B983C[][8];
 extern u8 g_007B9880[];
 extern u8 g_006AA5F6, g_006AA5F7, g_006AA5F8, g_006AA5F9;
 extern u8 g_00669D60[];
-extern int g_00669F9C;
+extern int g_00669F9C[];
 extern int (*g_00448440[0x1F])(void);
 
 #define SLOT(s, k) g_007B9628[s][k]
@@ -96,16 +98,16 @@ void func_00369A50(void)
     func_003698F0();
 }
 
-/* 0x00369C30, 0x14 bytes. */
+/* 0x00369C30, 0x14 bytes, matching. */
 int func_00369C30(void)
 {
-    return 1 < g_007B95E0;
+    return 1 < (*g_007B95E0);
 }
 
 /* 0x00369C50, 0x34 bytes. Whether the battle is an event one (kinds 6-0x12). */
 int func_00369C50(void)
 {
-    if ((int)g_007B95E0 < 6 || (int)g_007B95E0 > 0x12)
+    if ((int)(*g_007B95E0) < 6 || (int)(*g_007B95E0) > 0x12)
         return 0;
     return 1;
 }
@@ -140,22 +142,22 @@ void func_0036AA20(void)
     func_003A7D90();
 }
 
-/* 0x0036B1E0, 0xC bytes. */
+/* 0x0036B1E0, 0xC bytes, matching. */
 int func_0036B1E0(void)
 {
-    return g_007B95F0;
+    return (*g_007B95F0);
 }
 
-/* 0x0036B1F0, 0xC bytes. */
+/* 0x0036B1F0, 0xC bytes, matching. */
 int func_0036B1F0(void)
 {
-    return g_007B95F4;
+    return (*g_007B95F4);
 }
 
-/* 0x0036B260, 0x14 bytes. Whether the battle runs in the second mode. */
+/* 0x0036B260, 0x14 bytes, matching. Whether the battle runs in the second mode. */
 int func_0036B260(void)
 {
-    return (g_007B9620 & 1) != 0;
+    return ((*g_007B9620) & 1) != 0;
 }
 
 /* 0x0036B200, 0x5C bytes. */
@@ -168,22 +170,22 @@ int func_0036B200(void)
     return 0;
 }
 
-/* 0x0036B2F0, 0x14 bytes. */
+/* 0x0036B2F0, 0x14 bytes, matching. */
 int func_0036B2F0(void)
 {
-    return (g_007B9620 & 8) != 0;
+    return ((*g_007B9620) & 8) != 0;
 }
 
-/* 0x0036B310, 0x14 bytes. */
+/* 0x0036B310, 0x14 bytes, matching. */
 int func_0036B310(void)
 {
-    return (g_007B9620 & 0x10) != 0;
+    return ((*g_007B9620) & 0x10) != 0;
 }
 
-/* 0x0036B330, 0xC bytes. */
+/* 0x0036B330, 0xC bytes, matching. */
 int func_0036B330(void)
 {
-    return g_007B9624;
+    return (*g_007B9624);
 }
 
 /* 0x0036B340, 0x54 bytes. Slot `k` of side `s`: its officer. */
@@ -262,7 +264,7 @@ int func_0036B8C0(u32 s)
     return 8;
 }
 
-/* 0x0036B980, 0x30 bytes. */
+/* 0x0036B980, 0x30 bytes, matching. */
 int func_0036B980(u32 s)
 {
     if (s < 2)
@@ -270,7 +272,7 @@ int func_0036B980(u32 s)
     return 0;
 }
 
-/* 0x0036B9B0, 0x14 bytes. */
+/* 0x0036B9B0, 0x14 bytes, matching. */
 u8 func_0036B9B0(int k)
 {
     return g_007B9838[k];
@@ -323,15 +325,15 @@ void func_0036D130(int a, int b, int v)
 /* 0x0036D150, 0x18 bytes. */
 void func_0036D150(int v)
 {
-    g_007B9620 = 0;
+    (*g_007B9620) = 0;
     if (v != 0)
-        g_007B9620 = 8;
+        (*g_007B9620) = 8;
 }
 
-/* 0x0036D170, 0xC bytes. */
+/* 0x0036D170, 0xC bytes, matching. */
 void func_0036D170(void)
 {
-    g_007B9620 = 0;
+    (*g_007B9620) = 0;
 }
 
 /* 0x0036D2E0, 0x14 bytes, matching. Whether this is an Empire battle. */
@@ -479,10 +481,10 @@ void func_0036E130(void)
         func_0036E080();
 }
 
-/* 0x0036E3C0, 0x40 bytes. Every 50 frames. */
+/* 0x0036E3C0, 0x40 bytes, matching. Every 50 frames. */
 void func_0036E3C0(void)
 {
-    if (g_00669F9C % 0x32 == 0) {
+    if ((*g_00669F9C) % 0x32 == 0) {
         func_0036E260();
         func_0036E310();
     }
@@ -710,7 +712,7 @@ int func_00369890(int v, int d)
 /* 0x00369C90, 0x6C bytes. Whether the battle's cost fits the player force's means. */
 int func_00369C90(void)
 {
-    int v = g_007B95F0;
+    int v = (*g_007B95F0);
 
     if (func_002F9060(func_00327D50()) * 10 < v)
         return 0;
@@ -730,7 +732,9 @@ void func_0036A9B0(void)
     }
 }
 
-/* 0x0036B170, 0x64 bytes. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0036B170, 0x64 bytes, matching. */
 void func_0036B170(int *out)
 {
     int k;
@@ -738,6 +742,7 @@ void func_0036B170(int *out)
     for (k = 0; k < 8; k++)
         out[k] = g_007B95FC[k];
 }
+#pragma pop
 
 /* 0x0036B280, 0x68 bytes. */
 int func_0036B280(int s)
@@ -750,7 +755,7 @@ int func_0036B280(int s)
         m = 4;
     else
         m = 2;
-    return (g_007B9620 & m) != 0;
+    return ((*g_007B9620) & m) != 0;
 }
 
 /* 0x0036B400, 0x9C bytes. Slot `k`'s soldiers lost. */
@@ -871,7 +876,7 @@ int func_0036D480(int s)
     return func_002F6850(o);
 }
 
-/* 0x0036D5A0, 0x74 bytes. Side `s`'s province count. */
+/* 0x0036D5A0, 0x74 bytes, matching. Side `s`'s province count. */
 int func_0036D5A0(u32 s)
 {
     int f;
@@ -879,12 +884,12 @@ int func_0036D5A0(u32 s)
     if (s >= 2)
         return 0;
     f = func_0036D500(s);
-    if (f < 0 || f > 0x18)
+    if (f < 0 || f >= 0x19)
         return s == 0 ? 10 : 4;
     return func_002FB3B0(f);
 }
 
-/* 0x0036D620, 0x78 bytes. */
+/* 0x0036D620, 0x78 bytes, matching. */
 int func_0036D620(int s)
 {
     int f;
@@ -894,7 +899,7 @@ int func_0036D620(int s)
     if (s == func_0035F0C0())
         return 0;
     f = func_00362490();
-    if (f < 0 || f > 0x18)
+    if (f < 0 || f >= 0x19)
         return 0;
     return func_0030B090(f);
 }
@@ -964,7 +969,9 @@ int func_0032D9C0(void);
 int func_00369C50(void);
 int func_0036AA60(void);
 
-/* 0x003698F0, 0x98 bytes. Clears the voice queue. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x003698F0, 0x98 bytes, matching. Clears the voice queue. */
 void func_003698F0(void)
 {
     int k;
@@ -981,6 +988,7 @@ void func_003698F0(void)
     func_00102960(1);
     func_003697F0();
 }
+#pragma pop
 
 /* 0x00369990, 0xB8 bytes. Drops queued voice `k`. */
 void func_00369990(int k)
@@ -1041,12 +1049,12 @@ void func_00369BB0(u32 a, u32 b)
 {
     int k;
 
-    g_007B95E0 = a;
+    (*g_007B95E0) = a;
     g_007B95E4 = b;
     g_007B95EC = 0;
     g_007B95E8 = 0;
-    g_007B95F0 = 0;
-    g_007B95F4 = 0;
+    (*g_007B95F0) = 0;
+    (*g_007B95F4) = 0;
     g_007B95F8 = 0;
     for (k = 0; k < 8; k++)
         g_007B95FC[k] = -1;
@@ -1093,14 +1101,14 @@ void func_0036A7A0(void)
 {
     int k;
 
-    g_007B95F0 = 0;
-    if (g_007B95E0 != 0)
+    (*g_007B95F0) = 0;
+    if ((*g_007B95E0) != 0)
         return;
     for (k = 0; k < 8; k++) {
         if ((u32)g_007B95FC[k] < 0x19F)
-            g_007B95F0 += func_002F3770(g_007B95FC[k]) / 100;
+            (*g_007B95F0) += func_002F3770(g_007B95FC[k]) / 100;
     }
-    g_007B95F0 *= 10;
+    (*g_007B95F0) *= 10;
 }
 
 /* 0x0036A870, 0x138 bytes. The officer list's answer (1 chosen, 0 cancelled). */
@@ -1120,7 +1128,7 @@ int func_0036A870(void)
             func_003A99B0(g_007B95E4, 1);
     }
     if (v < 2) {
-        if ((int)g_007B95E0 < 0 || (int)g_007B95E0 > 3) {
+        if ((int)(*g_007B95E0) < 0 || (int)(*g_007B95E0) > 3) {
             if (func_00369C50() != 0)
                 func_00376100(func_003760C0(), func_003760E0(), 0x159);
         } else {
@@ -1200,10 +1208,10 @@ int func_0036BA80(int *out, u32 s)
     return n;
 }
 
-/* 0x0036BC40, 0xC4 bytes. The battle's flags. */
+/* 0x0036BC40, 0xC4 bytes, matching. The battle's flags. */
 void func_0036BC40(void)
 {
-    u32 v = g_007B9620;
+    u32 v = (*g_007B9620);
 
     if (func_0036BB80(*(int *)(g_00669D60 + 0x210)) == 0)
         v |= 1;
@@ -1213,7 +1221,7 @@ void func_0036BC40(void)
         v |= 4;
     if (func_00362B60(0) != 0 && *(int *)(g_00669D60 + 0x58) == 1)
         v |= 0x10;
-    g_007B9620 = v;
+    (*g_007B9620) = v;
 }
 
 void func_0036C9A0(void);
@@ -1309,15 +1317,15 @@ int func_0036AA60(void)
             int k = ((int)g_007B95E8 >= 3 && (int)g_007B95E8 < 6) || g_007B95E8 == 7 ? 1 : 2;
 
             if (func_00369C50() != 0)
-                r = func_0036A6C0(g_007B95E0, (int *)(s + 0xC));
+                r = func_0036A6C0((*g_007B95E0), (int *)(s + 0xC));
             else
-                r = func_0036A5B0(g_007B95E0, k, (int *)(s + 0xC));
+                r = func_0036A5B0((*g_007B95E0), k, (int *)(s + 0xC));
         }
         if (r == 0) {
             func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
             func_0030E390(0xD, 0x79, -1, -1, 0, 0);
         } else {
-            if ((int)g_007B95E0 < 0 || (int)g_007B95E0 > 3) {
+            if ((int)(*g_007B95E0) < 0 || (int)(*g_007B95E0) > 3) {
                 if (func_00369C50() != 0)
                     func_00376100(func_003760C0(), func_003760E0(), 0x15A);
             } else {
@@ -1333,8 +1341,8 @@ int func_0036AA60(void)
         if (g_007B95E8 != 8 && (u32)g_007B95FC[g_007B95E8] < 0x19F) {
             g_007B95FC[g_007B95E8] = -1;
             func_0036A7A0();
-            if (g_007B95F4 != 0)
-                g_007B95F4 = 0;
+            if ((*g_007B95F4) != 0)
+                (*g_007B95F4) = 0;
             func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
         }
     } else if (pressed & 0x10) {
@@ -1358,9 +1366,9 @@ int func_0036AA60(void)
             g_007B95E8 = *(u8 *)PS2_PTR(t + g_007B95E8 * 2);
         }
     }
-    if ((pressed2 & 0x800) != 0 && func_00369D00() != 0 && g_007B95F4 == 0) {
+    if ((pressed2 & 0x800) != 0 && func_00369D00() != 0 && (*g_007B95F4) == 0) {
         func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-        g_007B95F4 = 1;
+        (*g_007B95F4) = 1;
     }
     return 2;
 }

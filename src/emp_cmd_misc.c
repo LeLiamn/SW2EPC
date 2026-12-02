@@ -19,7 +19,7 @@ extern u32 g_7000015C;                   /* (scratchpad) the random seed */
 
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
 
-extern u32 g_007BEAD4;
+extern u32 g_007BEAD4[];
 extern int g_0045D818[2];                /* (small data) a step and a value */
 extern int g_0045D81C;
 extern int g_0045D894, g_0045D898, g_0045D89C, g_0045D8A0;   /* (small data) scene history */
@@ -36,10 +36,10 @@ int func_003C1850(void);
 int func_003C0830(u32 o);
 int func_003C0C60(int f, int g);
 
-/* 0x003C0060, 0xC bytes. */
+/* 0x003C0060, 0xC bytes, matching. */
 u32 func_003C0060(void)
 {
-    return g_007BEAD4;
+    return (*g_007BEAD4);
 }
 
 /* 0x003C0070, 0x8 bytes, matching. */
@@ -539,7 +539,9 @@ int func_003C18A0(int a, int b)
     return 0;
 }
 
-/* 0x003C1990, 0x3C bytes. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x003C1990, 0x3C bytes, matching. */
 void func_003C1990(void)
 {
     int k;
@@ -547,6 +549,7 @@ void func_003C1990(void)
     for (k = 0; k < 0x19; k++)
         g_007BEBD0[k] = 0x19;
 }
+#pragma pop
 
 /* 0x003C19D0, 0x1A0 bytes. Force `f`'s regions linked to its ruler's region. */
 void func_003C19D0(int f)
@@ -864,7 +867,7 @@ int func_003C2AE0(int a, int b)
 
 extern int g_0045D0D0[4];                /* (small data) two best scores and officers */
 extern int g_0045D834;                   /* (small data) */
-extern int g_00669DB8;
+extern int g_00669DB8[];
 
 /* 0x003C2C60, 0x168 bytes. Whether side 0 has another officer (not the player's, `a` or `b`)
  * that is free (`free`: of no force and kind 0) or of side 1's commander's force. */
@@ -949,10 +952,10 @@ int func_003C2FD0(void)
     return n;
 }
 
-/* 0x003C3040, 0x14 bytes. */
+/* 0x003C3040, 0x14 bytes, matching. */
 int func_003C3040(void)
 {
-    return g_00669DB8 == 0;
+    return (*g_00669DB8) == 0;
 }
 
 /* 0x003C3060, 0x10C bytes. Whether officer `o` serves side 1's commander's force. */

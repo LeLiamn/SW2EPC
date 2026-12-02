@@ -192,7 +192,9 @@ int func_002BC770(u8 *o, u32 k, u32 s, u8 v)
     return 0;
 }
 
-/* 0x002BC9B0, 0x3C bytes. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x002BC9B0, 0x3C bytes, matching. */
 void func_002BC9B0(u8 *p)
 {
     int k;
@@ -203,6 +205,7 @@ void func_002BC9B0(u8 *p)
         p[0x21 + k * 0x30] = 0xFF;
     }
 }
+#pragma pop
 
 /* 0x002BC9F0, 0x78 bytes. Adds cell `c` to list `l` (21 at most) when it is in the area. */
 int func_002BC9F0(short *c, int *l)

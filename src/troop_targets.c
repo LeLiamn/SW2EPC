@@ -431,7 +431,7 @@ int func_0027E030(u8 *u, u8 *ctx)
     return 1;
 }
 
-/* 0x002861D0, 0x58 bytes. Draws icon `kind` (16-pixel cells of a 0x30 x 0x10 strip) of texture
+/* 0x002861D0, 0x58 bytes, matching. Draws icon `kind` (16-pixel cells of a 0x30 x 0x10 strip) of texture
  * `tex` / bank `bank` at (x, y) (func_002CC560). */
 void func_002861D0(int tex, u8 *bank, int x, int y, int layer, int kind)
 {

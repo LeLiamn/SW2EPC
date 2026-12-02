@@ -978,7 +978,7 @@ int func_00259740(u8 *param_1);
 
 
 
-/* 0x002456C0, 0x28 bytes. */
+/* 0x002456C0, 0x28 bytes, matching. */
 
 int func_002456C0(int param_1, int param_2, int param_3)
 

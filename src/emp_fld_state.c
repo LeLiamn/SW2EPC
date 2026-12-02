@@ -49,7 +49,7 @@ extern u8 *g_0045D768;
 extern int g_0045D088[2];                /* (small data) reserve base list sizes */
 extern u32 g_00415CF0[4], g_00415D00[3];
 extern u8 g_00669D60[];                  /* the settings */
-extern int g_00669F6C;
+extern int g_00669F6C[];
 extern u8 g_00500700[][0x88];            /* the pads */
 extern const char g_00448238[];
 extern u32 g_7000015C;                   /* (scratchpad) the random seed */
@@ -669,11 +669,11 @@ void func_0035FCF0(void)
     func_00360E80();
 }
 
-/* 0x0035FD10, 0x48 bytes. The battle state at battle start (loaded when resuming). */
+/* 0x0035FD10, 0x48 bytes, matching. The battle state at battle start (loaded when resuming). */
 void func_0035FD10(void)
 {
     func_0035FCF0();
-    if (g_00669F6C == 1)
+    if ((*g_00669F6C) == 1)
         func_0035FCD0();
     else
         func_0035FC70();
@@ -766,7 +766,7 @@ void func_00360010(void)
 /* 0x00360090, 0x60 bytes. The battle state's set-up after loading. */
 void func_00360090(void)
 {
-    if (func_0032E7B0() != 0 || g_00669F6C == 1)
+    if (func_0032E7B0() != 0 || (*g_00669F6C) == 1)
         return;
     func_0035FD60();
     func_0035FE60();
@@ -1530,11 +1530,11 @@ u32 func_00362260(int s, int k)
     return func_003620A0()->troops[s][k];
 }
 
-/* 0x00362290, 0x5C bytes. Side `s`'s troops. */
+/* 0x00362290, 0x5C bytes, matching. Side `s`'s troops. */
 int func_00362290(int s)
 {
-    int n = 0;
     u32 k;
+    int n = 0;
 
     for (k = 0; k < 8; k++)
         n += func_00362260(s, k);
@@ -1699,13 +1699,13 @@ int func_00362730(u32 s, u32 k)
     return ((1 << (k + s * 2 - 6)) & 0xFF & func_003620A0()->hidden) != 0;
 }
 
-/* 0x003627C0, 0x44 bytes. */
+/* 0x003627C0, 0x44 bytes, matching. */
 void func_003627C0(int on)
 {
-    if (on == 0)
-        func_003620A0()->hidden &= 0x7F;
-    else
+    if (on != 0)
         func_003620A0()->hidden |= 0x80;
+    else
+        func_003620A0()->hidden &= 0x7F;
 }
 
 /* 0x00362810, 0x28 bytes, matching. */
@@ -2066,7 +2066,7 @@ void func_003635A0(void)
 {
     if (func_0032E7B0() != 0)
         return;
-    if (g_00669F6C == 1)
+    if ((*g_00669F6C) == 1)
         func_00363590();
     else
         func_00363560();
@@ -2186,23 +2186,23 @@ int func_003639E0(int s, int v)
     return 0;
 }
 
-/* 0x00363A50, 0x64 bytes. Whether either side has. */
+/* 0x00363A50, 0x64 bytes, matching. Whether either side has. */
 int func_00363A50(int v)
 {
     u32 s;
 
     for (s = 0; s < 2; s++) {
-        if (func_003639E0(s, v) != 0)
+        if (func_003639E0(s, v))
             return 1;
     }
     return 0;
 }
 
-/* 0x00363AC0, 0x70 bytes. */
+/* 0x00363AC0, 0x70 bytes, matching. */
 int func_00363AC0(int s, int v)
 {
-    int n = 0;
     u32 k;
+    int n = 0;
 
     for (k = 0; k < 2; k++) {
         if (v == func_00362600(s, k))
@@ -2211,11 +2211,11 @@ int func_00363AC0(int s, int v)
     return n;
 }
 
-/* 0x00363B30, 0x5C bytes. */
+/* 0x00363B30, 0x5C bytes, matching. */
 int func_00363B30(int v)
 {
-    int n = 0;
     u32 s;
+    int n = 0;
 
     for (s = 0; s < 2; s++)
         n += func_00363AC0(s, v);

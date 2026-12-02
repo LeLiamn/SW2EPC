@@ -2469,7 +2469,7 @@ int func_0027FC60(u8 *param_1)
 
 
 
-/* 0x002863C0, 0x20 bytes. */
+/* 0x002863C0, 0x20 bytes, matching. */
 
 int func_002863C0(int param_1, int param_2)
 

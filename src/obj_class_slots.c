@@ -239,7 +239,7 @@ void func_002DF750(u8 *o)
     release_record(o, 0x0045D600, 0);
 }
 
-/* 0x00341F90, 0x8 bytes. Empire group choice of the second kind (table 0x0045D040, entry 4):
+/* 0x00341F90, 0x8 bytes, matching. Empire group choice of the second kind (table 0x0045D040, entry 4):
  * never chosen (0). */
 int func_00341F90(u8 **g)
 {

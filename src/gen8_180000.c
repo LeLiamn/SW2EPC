@@ -1034,18 +1034,17 @@ int func_002431F0(u8 *param_1, int param_2, int param_3)
     return param_2;
 }
 
-/* 0x002545C0, 0x4C bytes. */
+/* 0x002545C0, 0x4C bytes, matching. */
 float func_002545C0(u8 *param_1)
 {
     float fVar2;
     u8 * iVar1;
 
-    if (*(int *)(param_1 + 0x11C) == 0) {
-        fVar2 = 45.0f;
-    }
-    else {
+    if (*(int *)(param_1 + 0x11C) != 0) {
         iVar1 = func_0014F810(*(int *)(param_1 + 0x11C), 0xB);
         fVar2 = *(float *)(param_1 + 0x94) - *(float *)(iVar1 + 0x34);
+    } else {
+        fVar2 = 45.0f;
     }
     return fVar2;
 }

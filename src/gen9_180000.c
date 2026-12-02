@@ -17,7 +17,7 @@ typedef unsigned int u32;
 #include "sw2e_protos.h"
 
 extern u8 g_00669D81[0x1];
-extern u8 g_00669DB8[0x4];
+extern u8 g_00669DB8[];
 extern u8 g_0068F0F8[0x8];
 extern u8 g_0072D0F0[0x3C];
 extern u8 g_0072D0F8[0x2C];
@@ -270,7 +270,7 @@ void func_001C6FA0(void)
     }
 }
 
-/* 0x001F70A0, 0x118 bytes. */
+/* 0x001F70A0, 0x118 bytes, matching. */
 void func_001F70A0(int param_1, int param_2, int param_3)
 {
     u32 uVar1;

@@ -1216,7 +1216,7 @@ void func_0037E480(int c, int k, int x, int y, int a, char *t, int isnew, int ma
     }
 }
 
-/* 0x0037E920, 0x24 bytes. Item `k`'s card with the owned mark (0x0037E480). */
+/* 0x0037E920, 0x24 bytes, matching. Item `k`'s card with the owned mark (0x0037E480). */
 void func_0037E920(int c, int k, int x, int y, int a, char *t, int noedge)
 {
     func_0037E480(c, k, x, y, a, t, 0, 1, noedge);

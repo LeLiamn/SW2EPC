@@ -76,7 +76,7 @@ u8 *func_002C44F0(void)
     return g_007954C0;
 }
 
-/* 0x002C4500, 0x28 bytes. Takes a node from the free list and puts it at the head of the used
+/* 0x002C4500, 0x28 bytes, matching. Takes a node from the free list and puts it at the head of the used
  * list; returns it (0 when none). Nodes are 0x40 bytes: +0 the next node, +4 the model (PS2
  * addresses). */
 u8 *func_002C4500(void)

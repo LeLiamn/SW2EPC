@@ -1128,7 +1128,11 @@ extern u8 *g_005D25F0;
 #define g_005D25F0_a (*(ps2ptr *)&g_005D25F0)
 #define g_005D25F0_SET(v) (g_005D25F0 = (v))
 #endif
-extern u32 g_005D25F8, g_005D25FC, g_005D2600, g_005D2604, g_005D2608, g_005D260C;
+extern u32 g_005D25F8, g_005D25FC;
+extern u32 g_005D260C[];
+extern u32 g_005D2608[];
+extern u32 g_005D2604[];
+extern u32 g_005D2600[];
 extern u8 g_005D2610[2][0x280];          /* the light matrices per bank */
 extern u8 g_005D2B10[2][0x280];          /* the colour matrices per bank */
 extern u32 g_005D3010[4];
@@ -1296,52 +1300,52 @@ void func_00196980(void)
     }
 }
 
-/* 0x00196A10, 0xC bytes. */
+/* 0x00196A10, 0xC bytes, matching. */
 u32 func_00196A10(void)
 {
-    return g_005D2600;
+    return (*g_005D2600);
 }
 
 /* 0x00196A20, 0x18 bytes. */
 void func_00196A20(void)
 {
-    g_005D2600 = g_005D2600 + 1;
+    (*g_005D2600) = (*g_005D2600) + 1;
 }
 
-/* 0x00196A40, 0xC bytes. */
+/* 0x00196A40, 0xC bytes, matching. */
 u32 func_00196A40(void)
 {
-    return g_005D2604;
+    return (*g_005D2604);
 }
 
 /* 0x00196A50, 0x44 bytes. Counts one (+0x24, or +0x18 with the flag). */
 void func_00196A50(void)
 {
-    if (g_005D260C == 0)
-        g_005D2604 = g_005D2604 + 1;
+    if ((*g_005D260C) == 0)
+        (*g_005D2604) = (*g_005D2604) + 1;
     else
         g_005D25F8 = g_005D25F8 + 1;
 }
 
-/* 0x00196AA0, 0xC bytes. */
+/* 0x00196AA0, 0xC bytes, matching. */
 u32 func_00196AA0(void)
 {
-    return g_005D2608;
+    return (*g_005D2608);
 }
 
 /* 0x00196AB0, 0x44 bytes. Counts one (+0x28, or +0x1C with the flag); returns the count
  * before. */
 u32 func_00196AB0(void)
 {
-    if (g_005D260C == 0)
-        return g_005D2608++;
+    if ((*g_005D260C) == 0)
+        return (*g_005D2608)++;
     return g_005D25FC++;
 }
 
-/* 0x00196B00, 0xC bytes. The flag. */
+/* 0x00196B00, 0xC bytes, matching. The flag. */
 u32 func_00196B00(void)
 {
-    return g_005D260C;
+    return (*g_005D260C);
 }
 
 /* 0x00196B10, 0x134 bytes. Bank `bank`'s ten light matrices and colour matrices from the ten
@@ -1601,9 +1605,9 @@ void func_00197300(u32 *f)
         g_005D25FC = 5000;
         func_001F70A0(0x4B0, g_005D25F8, g_005D25FC);
     } else {
-        g_005D260C = 1;
+        (*g_005D260C) = 1;
         func_00196980();
-        g_005D260C = 0;
+        (*g_005D260C) = 0;
         func_001F70A0(g_005D25F4, g_005D25F8, g_005D25FC);
     }
 }

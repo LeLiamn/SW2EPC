@@ -454,7 +454,7 @@ void func_0010A150(VideoDec *vd, int ni, int np, int nb)
     func_0013CAA8(vd, ni, np, nb);
 }
 
-/* 0x0010A168, 0x20 bytes. videoDecSetStream?: passes its arguments on to 0x00140F60, returns 1. */
+/* 0x0010A168, 0x20 bytes, matching. videoDecSetStream?: passes its arguments on to 0x00140F60, returns 1. */
 int func_0010A168(VideoDec *vd, int type, int ch, void *cb, void *data)
 {
     func_00140F60(vd, type, ch, cb, data);
@@ -473,7 +473,7 @@ int func_0010A1A0(VideoDec *vd, int n)
     return func_001094A0(&vd->vibuf, n);
 }
 
-/* 0x0010A1B8, 0x8 bytes. Sets the decoder state to 0 (running). */
+/* 0x0010A1B8, 0x8 bytes, matching. Sets the decoder state to 0 (running). */
 void func_0010A1B8(VideoDec *vd)
 {
     vd->state = 0;
@@ -487,20 +487,20 @@ int func_0010A1C0(VideoDec *vd)
     return 1;
 }
 
-/* 0x0010A1F8, 0xC bytes. videoDecAbort?: state 1 (stop asked), returns 1. */
+/* 0x0010A1F8, 0xC bytes, matching. videoDecAbort?: state 1 (stop asked), returns 1. */
 int func_0010A1F8(VideoDec *vd)
 {
     vd->state = 1;
     return 1;
 }
 
-/* 0x0010A208, 0x8 bytes. The decoder state. */
+/* 0x0010A208, 0x8 bytes, matching. The decoder state. */
 int func_0010A208(VideoDec *vd)
 {
     return vd->state;
 }
 
-/* 0x0010A210, 0xC bytes. Sets the decoder state, returns the old one. */
+/* 0x0010A210, 0xC bytes, matching. Sets the decoder state, returns the old one. */
 int func_0010A210(VideoDec *vd, int state)
 {
     int old = vd->state;
@@ -762,7 +762,7 @@ void func_0010AA98(ImgQueue *q, void **bufs, ImgItem *items, int size)
     }
 }
 
-/* 0x0010AAD8, 0xC bytes. Empties the queue. */
+/* 0x0010AAD8, 0xC bytes, matching. Empties the queue. */
 void func_0010AAD8(ImgQueue *q)
 {
     q->count = 0;

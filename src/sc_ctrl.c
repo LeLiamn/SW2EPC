@@ -908,7 +908,7 @@ void func_00187A70(short *cmd, int player)
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))          /* (scratchpad) the random seed */
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
 
-extern u32 g_005BD73C;
+extern u32 g_005BD73C[];
 extern u8 g_00669D60[];                  /* the settings (per player 0x48 bytes from +0x88) */
 
 void func_0017DE50(void);
@@ -957,7 +957,7 @@ void func_00188D10(u16 *cmd)
     SC_VAR(cmd[0]) = *(short *)(g_00669D60 + cmd[1] * 0x48 + 0x8C);
 }
 
-/* 0x00188D50, 0x7C bytes. Command: plays music cmd[0] (not in battle state 0x4000000, nor
+/* 0x00188D50, 0x7C bytes, matching. Command: plays music cmd[0] (not in battle state 0x4000000, nor
  * while the music players are in state 0x16); kept as the scenario's music. */
 void func_00188D50(u16 *cmd)
 {
@@ -967,7 +967,7 @@ void func_00188D50(u16 *cmd)
         func_0017DE50();
         func_0017DE70(cmd[0]);
     }
-    g_005BD73C = cmd[0];
+    (*g_005BD73C) = cmd[0];
 }
 
 /* 0x00188DD0, 0xBC bytes. Command: marks an area (cells cmd[3]-cmd[4] to cmd[5]-cmd[6]) on the
@@ -1894,11 +1894,11 @@ void func_0018BDA0(void)
     func_0018BD50(g_005BC068[1]);
 }
 
-/* 0x0018BDE0, 0x50 bytes. Each frame, the 24 running timers (pairs at 0x005BC1A0) count up. */
+/* 0x0018BDE0, 0x50 bytes, matching. Each frame, the 24 running timers (pairs at 0x005BC1A0) count up. */
 void func_0018BDE0(void)
 {
-    u32 *t = g_005BC1A0[0];
     u32 k;
+    u32 *t = g_005BC1A0[0];
 
     for (k = 0; k < 0x18; k++, t += 2) {
         if (t[0] != 0 && t[1] != 0x7FFFFFFF)

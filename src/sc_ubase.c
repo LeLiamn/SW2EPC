@@ -842,7 +842,9 @@ int func_0019D480(int b, int p)
     return 1;
 }
 
-/* 0x0019DD20, 0x48 bytes. Clears the weapons found. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0019DD20, 0x48 bytes, matching. Clears the weapons found. */
 void func_0019DD20(void)
 {
     int k;
@@ -850,8 +852,11 @@ void func_0019DD20(void)
     for (k = 0; k < 8; k++)
         g_00669E78[k][0x14] = 2;
 }
+#pragma pop
 
-/* 0x0019DD70, 0x48 bytes. Clears the battle's learnt skills. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0019DD70, 0x48 bytes, matching. Clears the battle's learnt skills. */
 void func_0019DD70(void)
 {
     int k;
@@ -859,6 +864,7 @@ void func_0019DD70(void)
     for (k = 0; k < 8; k++)
         g_00669F20[k].who = 2;
 }
+#pragma pop
 
 /* 0x0019DDC0, 0x414 bytes. Sorts a record's eight (rank +2, value +10) pairs: lowest rank first,
  * then the largest value. */
@@ -1199,7 +1205,8 @@ extern u8 *g_0045D2F8;
 #define g_0045D2F8_a (*(ps2ptr *)&g_0045D2F8)
 #define g_0045D2F8_SET(v) (g_0045D2F8 = (v))
 #endif
-extern u32 g_005DF9A0, g_006725B0;
+extern u32 g_006725B0;
+extern u32 g_005DF9A0[];
 extern u8 g_0068DDE0[];
 
 void func_001A28F0(void);
@@ -1431,10 +1438,10 @@ int func_0019FB10(void)
     return 0;
 }
 
-/* 0x0019FB80, 0x10 bytes. */
+/* 0x0019FB80, 0x10 bytes, matching. */
 int func_0019FB80(void)
 {
-    return g_005DF9A0 != 0;
+    return (*g_005DF9A0) != 0;
 }
 
 /* 0x0019FB90, 0x10 bytes. */

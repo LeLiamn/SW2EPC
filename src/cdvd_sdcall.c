@@ -485,7 +485,7 @@ void func_001141E0(u8 *base, int offset, int shift, int bits, u32 value)
     *p = (u8)((*p & ~(mask << shift)) | ((value & mask) << shift));
 }
 
-/* 0x00114240, 0x60 bytes. Default values of a camera-like block at +0x40..+0x8C (up axis,
+/* 0x00114240, 0x60 bytes, matching. Default values of a camera-like block at +0x40..+0x8C (up axis,
  * direction (0, 0, -1), colour 1/1/1, 340.0)? */
 void func_00114240(u8 *p)
 {
@@ -513,7 +513,7 @@ void func_00114240(u8 *p)
     f[19] = 340.0f;
 }
 
-/* 0x00114410, 0x60 bytes. Default values of a 0x48-byte block (far value 1e9, two 0.7071
+/* 0x00114410, 0x60 bytes, matching. Default values of a 0x48-byte block (far value 1e9, two 0.7071
  * components). */
 void func_00114410(u8 *p)
 {
@@ -539,7 +539,7 @@ void func_00114410(u8 *p)
     f[15] = 1.0f;
 }
 
-/* 0x00114890, 0x3C bytes. Default values of an 11-word block (two 0x1000 ints, two 0.7071
+/* 0x00114890, 0x3C bytes, matching. Default values of an 11-word block (two 0x1000 ints, two 0.7071
  * floats). */
 void func_00114890(u8 *p)
 {
@@ -759,7 +759,7 @@ int func_001194A0(u8 *file, const char *name, int layer)
     return 0;
 }
 
-/* 0x001197A0, 0x1C bytes. libcdvd sceCdSearchFile: layer 0. */
+/* 0x001197A0, 0x1C bytes, matching. libcdvd sceCdSearchFile: layer 0. */
 int func_001197A0(u8 *file, const char *name)
 {
     return func_001194A0(file, name, 0);
@@ -1170,7 +1170,7 @@ int func_0011A920(int media)
     return r;
 }
 
-/* 0x0011A9F0, 0x24 bytes. libcdvd sceCdChgSys: not supported here; prints an error, returns 2. */
+/* 0x0011A9F0, 0x24 bytes, matching. libcdvd sceCdChgSys: not supported here; prints an error, returns 2. */
 int func_0011A9F0(void)
 {
     func_0012AAC8("sceCdChgSys: Illegal_function_call\n");

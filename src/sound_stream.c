@@ -234,15 +234,15 @@ void func_00114DC0(void)
     func_00115270();
 }
 
-/* 0x00114DF0, 0x40 bytes. Sends the queued commands and handles the music request. */
+/* 0x00114DF0, 0x40 bytes, matching. Sends the queued commands and handles the music request. */
 void func_00114DF0(int all)
 {
-    if (all == 0) {
-        func_00117220(0);
-        func_001155F0(0);
-    } else {
+    if (all != 0) {
         func_00117220(3);
         func_001155F0(3);
+    } else {
+        func_00117220(0);
+        func_001155F0(0);
     }
 }
 

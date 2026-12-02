@@ -177,7 +177,9 @@ void func_00103430(Pad *p)
     func_00103180(p);
 }
 
-/* 0x00103480, 0x8C bytes. Clears the buttons, sticks, counters and motors. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00103480, 0x8C bytes, matching. Clears the buttons, sticks, counters and motors. */
 void func_00103480(Pad *p)
 {
     int i;
@@ -199,6 +201,7 @@ void func_00103480(Pad *p)
     p->vib[1] = 0;
     p->vib_timer[1] = 0;
 }
+#pragma pop
 
 /* 0x00103510, 0x120 bytes. Resets a pad's state (its set-up starts again). */
 void func_00103510(Pad *p)

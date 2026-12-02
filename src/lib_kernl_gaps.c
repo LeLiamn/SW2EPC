@@ -567,11 +567,14 @@ int func_00132370(int num, u32 addr)
     return ksyscall(0x74, (u32)num, addr, 0, 0, 0);
 }
 
-/* 0x00132498, 0x8 bytes. Sets the TLB up again (jumps to func_001318F8). */
+#pragma push
+#pragma tailcall on
+/* 0x00132498, 0x8 bytes, matching. Sets the TLB up again (jumps to func_001318F8). */
 void func_00132498(void)
 {
     func_001318F8();
 }
+#pragma pop
 
 /* 0x001324A0, 0x70 bytes. ExecPS2 wrapper: copies the arguments to the kernel area (empty
  * name), sets the TLB up again and calls the kernel ExecPS2 with the copied argument list. */
@@ -610,7 +613,7 @@ int func_00132628(int num)
  * Timers
  * ------------------------------------------------------------------------------------------ */
 
-/* 0x00132778, 0x8 bytes. Empty function (no caller found). */
+/* 0x00132778, 0x8 bytes, matching. Empty function (no caller found). */
 void func_00132778(void)
 {
 }
@@ -671,11 +674,14 @@ int func_00133FD0(int index)
  * libmpeg: bit stream thunk and motion compensation copies
  * ------------------------------------------------------------------------------------------ */
 
-/* 0x001396F0, 0x8 bytes. Jump stub to the flushbits routine 0x139620 (skips `n` bits). */
+#pragma push
+#pragma tailcall on
+/* 0x001396F0, 0x8 bytes, matching. Jump stub to the flushbits routine 0x139620 (skips `n` bits). */
 void func_001396F0(u8 *mp, u32 n)
 {
     func_00139620(mp, n);
 }
+#pragma pop
 
 /* One motion compensation request (as in libmpeg_slice.c). */
 typedef struct McRef {
@@ -995,12 +1001,15 @@ u64 func_00141090(int kind, s64 ch)
  * libmc
  * ------------------------------------------------------------------------------------------ */
 
-/* 0x001415C8, 0xC bytes. RPC end callback of the asynchronous commands: signals the "done"
+#pragma push
+#pragma tailcall on
+/* 0x001415C8, 0xC bytes, matching. RPC end callback of the asynchronous commands: signals the "done"
  * semaphore. */
 void func_001415C8(void *param)
 {
     func_00127E10(MC_DONE);
 }
+#pragma pop
 
 /* 0x001415D8, 0xBC bytes. Starts memory card call 0x14 with `arg` in command word 5 (which
  * sceMc function is unknown); the result comes through sceMcSync. 0, or -100 (not bound),

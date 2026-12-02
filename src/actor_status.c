@@ -1255,7 +1255,9 @@ void func_00253170(u8 *a, u32 *st)
     }
 }
 
-/* 0x00253250, 0xB0 bytes. Clears all actors' statuses. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00253250, 0xB0 bytes, matching. Clears all actors' statuses. */
 void func_00253250(void)
 {
     u32 k, j, i;
@@ -1272,6 +1274,7 @@ void func_00253250(void)
     }
     g_0045D520 = 0;
 }
+#pragma pop
 
 /* 0x00253300, 0x180 bytes. Gives status `kind` to actor `a` (in a free record, unless it has it):
  * started now when in view, else waiting when its kind waits. */
@@ -1465,7 +1468,7 @@ void func_00253A60(u8 *a)
     }
 }
 
-/* 0x00253B50, 0x114 bytes. Actor `a`'s element ground status for element `e` (1-2: 10, 3-4: 9),
+/* 0x00253B50, 0x114 bytes, matching. Actor `a`'s element ground status for element `e` (1-2: 10, 3-4: 9),
  * room made first. */
 void func_00253B50(u8 *a, u32 e)
 {
@@ -1478,9 +1481,9 @@ void func_00253B50(u8 *a, u32 e)
         func_00253690(9, a);
     else if ((bits & 0x400) != 0)
         func_00253690(10, a);
-    if (g_00755D30[a[0x14E]] > 3)
+    if (g_00755D30[a[0x14E]] >= 4)
         func_00253790(a);
-    if (g_00755D30[a[0x14E]] > 3)
+    if (g_00755D30[a[0x14E]] >= 4)
         func_00253800(a);
     if ((e & 0xFF) - 1 < 2)
         func_00253300(10, a);

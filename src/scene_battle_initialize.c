@@ -620,20 +620,20 @@ void func_001D67D0(void)
     func_0023C0D0();
 }
 
-/* 0x001D6840, 0x98 bytes. Scene 0x07 draw: one view, or two split views with two armies. */
+/* 0x001D6840, 0x98 bytes, matching. Scene 0x07 draw: one view, or two split views with two armies. */
 void func_001D6840(void)
 {
-    if (g_0073C790 == 0xB6) {
-        g_0073C79D = 0;
-        g_0045D3E0 = 0;
-        func_001D9490((unsigned int *)(&g_00730480[0]), 0);
-    } else {
+    if (!(g_0073C790 == 0xB6)) {
         g_0073C79D = 0;
         g_0045D3E0 = 0;
         func_001D9490((unsigned int *)(&g_00730480[0]), 1);
         g_0073C79D = 1;
         g_0045D3E0 = 1;
         func_001D9490((unsigned int *)(&g_00730480[1]), 2);
+    } else {
+        g_0073C79D = 0;
+        g_0045D3E0 = 0;
+        func_001D9490((unsigned int *)(&g_00730480[0]), 0);
     }
     func_0017A530();
     func_003E7430();
@@ -1445,7 +1445,7 @@ void func_001D4C00(u8 *group)
     func_0033D920(group, 1, 0);
 }
 
-/* 0x001D4C20, 0x78 bytes. func_001EEBF0 (or func_001EEC50 when `alt`) on each soldier. */
+/* 0x001D4C20, 0x78 bytes, matching. func_001EEBF0 (or func_001EEC50 when `alt`) on each soldier. */
 void func_001D4C20(SoldierGroup *group, int alt)
 {
     u32 i;
@@ -1550,7 +1550,7 @@ void func_001D4F60(SoldierGroup *group, u32 value)
     }
 }
 
-/* 0x001D4FB0, 0xA4 bytes. Dissolves the group: its soldiers leave it (group 0x47 = none). */
+/* 0x001D4FB0, 0xA4 bytes, matching. Dissolves the group: its soldiers leave it (group 0x47 = none). */
 void func_001D4FB0(SoldierGroup *group)
 {
     u32 i, j;
@@ -1778,7 +1778,9 @@ void func_001D58C0(void)
     }
 }
 
-/* 0x001D5AC0, 0x80 bytes. Clears a group. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x001D5AC0, 0x80 bytes, matching. Clears a group. */
 void func_001D5AC0(SoldierGroup *group)
 {
     u32 i;
@@ -1791,6 +1793,7 @@ void func_001D5AC0(SoldierGroup *group)
     func_001D4BF0(group);
     group->flags = 0;
 }
+#pragma pop
 
 /* 0x001D5B40, 0x11C bytes. Loads the groups from `src` (saved with soldier indices, -1 = none):
  * copies them and turns the indices back into pointers. Returns `src` after the 0x47 groups. */

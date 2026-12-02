@@ -19,8 +19,8 @@ typedef unsigned int u32;
 extern u8 g_0040CCA0[0x2C];
 extern u8 g_005BD738[0x4];
 extern u8 g_00669D81[0x1];
-extern u8 g_00669F60[0x4];
-extern u8 g_00669F9C[0x4];
+extern u8 g_00669F60[];
+extern u8 g_00669F9C[];
 extern int g_0045D400;   /* (small data) */
 extern int g_0045D404;   /* (small data) */
 extern int g_0045D408;   /* (small data) */
@@ -74,7 +74,7 @@ extern int g_0045D40C;   /* (small data) the subtitle file */
 #define SUB_COUNT(u) (g_00731390[0x230 + (u)])
 #define SUB_GOES_ON(c) ((c) != '[' && (c) != ']' && (c) != 0 && (c) != '\n')
 
-/* 0x001E9960, 0x20 bytes. Frees the subtitle file. */
+/* 0x001E9960, 0x20 bytes, matching. Frees the subtitle file. */
 void func_001E9960(void)
 {
     func_00102EC0((u8 *)PS2_PTR(g_0045D40C));
@@ -200,7 +200,7 @@ void func_001EBA60(int param_1, int param_2)
     }
 }
 
-/* 0x001EBC20, 0x48 bytes. */
+/* 0x001EBC20, 0x48 bytes, matching. */
 void func_001EBC20(int param_1)
 {
     if ((*(u32 *)g_00669F60 & 0x14000008) == 0) {
@@ -443,24 +443,22 @@ void func_001EE750(int param_1, int param_2)
     }
 }
 
-/* 0x001EEB70, 0x80 bytes. */
+/* 0x001EEB70, 0x80 bytes, matching. */
 void func_001EEB70(int param_1)
 {
     int lVar1;
 
     if (((*(u32 *)PS2_PTR((param_1 + 0x80)) & 0x400000) != 0) &&
           (lVar1 = func_00215480(param_1 + 0x40), lVar1 != 0)) {
-        if (((*(u32 *)PS2_PTR((param_1 + 0x80)) & 0x40002) == 0) && ((*(u32 *)PS2_PTR((param_1 + 0x84)) & 0x400) == 0))
-        {
-            *(u8 *)PS2_PTR(((int)lVar1 + 1)) = *(u8 *)PS2_PTR((param_1 + 0x79));
-        }
-        else {
+        if (!(((*(u32 *)PS2_PTR((param_1 + 0x80)) & 0x40002) == 0) && ((*(u32 *)PS2_PTR((param_1 + 0x84)) & 0x400) == 0))) {
             *(u8 *)PS2_PTR(((int)lVar1 + 1)) = 0xFF;
+        } else {
+            *(u8 *)PS2_PTR(((int)lVar1 + 1)) = *(u8 *)PS2_PTR((param_1 + 0x79));
         }
     }
 }
 
-/* 0x001EEBF0, 0x60 bytes. */
+/* 0x001EEBF0, 0x60 bytes, matching. */
 void func_001EEBF0(int param_1)
 {
     int iVar1;

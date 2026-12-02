@@ -215,18 +215,18 @@ void func_003E9A50(void)
     event_message(0xD3, 0xD2);
 }
 
-/* 0x003E9AE0, 0x94 bytes. When the message closes, the force of officer 8 gains (or loses in the
+/* 0x003E9AE0, 0x94 bytes, matching. When the message closes, the force of officer 8 gains (or loses in the
  * other mode). */
 void func_003E9AE0(void)
 {
     int *s = EV_STEP();
 
     if (func_00375BF0() != 0 && func_00375B90() == 1) {
-        if (func_0036B260() == 0) {
+        if (func_0036B260() != 0) {
+            func_003EA330(func_003EA0A0());
+        } else {
             func_003EA310(func_003EA0A0());
             func_003EA1C0(func_003EA0A0());
-        } else {
-            func_003EA330(func_003EA0A0());
         }
         s[0] = 3;
     }
@@ -260,17 +260,17 @@ void func_003E9E50(void)
     event_message(0xD9, 0xD8);
 }
 
-/* 0x003E9EE0, 0x94 bytes. */
+/* 0x003E9EE0, 0x94 bytes, matching. */
 void func_003E9EE0(void)
 {
     int *s = EV_STEP();
 
     if (func_00375BF0() != 0 && func_00375B90() == 1) {
-        if (func_0036B260() == 0) {
+        if (func_0036B260() != 0) {
+            func_003EA330(func_003EA080());
+        } else {
             func_003EA310(func_003EA080());
             func_003EA1C0(func_003EA080());
-        } else {
-            func_003EA330(func_003EA080());
         }
         s[0] = 3;
     }
@@ -457,26 +457,26 @@ int func_003EB380(void)
     return 0;
 }
 
-/* 0x003EB3C0, 0xA8 bytes. */
+/* 0x003EB3C0, 0xA8 bytes, matching. */
 void func_003EB3C0(void)
 {
     int *s = EV_STEP();
     int m, a;
 
-    if (func_0036B260() == 0) {
-        if (func_00327D50() == func_003EA0C0()) {
-            m = 0x7E;
-            a = 2;
-        } else {
-            m = 0x80;
-            a = 0x10;
-        }
-    } else {
+    if (func_0036B260() != 0) {
         if (func_00327D50() == func_003EA0C0()) {
             m = 0x7D;
             a = 2;
         } else {
             m = 0x7F;
+            a = 0x10;
+        }
+    } else {
+        if (func_00327D50() == func_003EA0C0()) {
+            m = 0x7E;
+            a = 2;
+        } else {
+            m = 0x80;
             a = 0x10;
         }
     }
@@ -490,20 +490,20 @@ void func_003EB470(void)
     event_message(0xDF, 0xDE);
 }
 
-/* 0x003EB500, 0xC4 bytes. */
+/* 0x003EB500, 0xC4 bytes, matching. */
 void func_003EB500(void)
 {
     int *s = EV_STEP();
 
     if (func_00375BF0() != 0 && func_00375B90() == 1) {
-        if (func_0036B260() == 0) {
+        if (func_0036B260() != 0) {
+            func_003EA330(func_003EA100());
+            func_003EA330(func_003EA120());
+        } else {
             func_003EA310(func_003EA100());
             func_003EA1C0(func_003EA100());
             func_003EA310(func_003EA120());
             func_003EA1C0(func_003EA120());
-        } else {
-            func_003EA330(func_003EA100());
-            func_003EA330(func_003EA120());
         }
         s[0] = 3;
     }
@@ -587,16 +587,16 @@ int func_003ECC20(void)
     return release_all(func_003EA0E0());
 }
 
-/* 0x003ECC90, 0x64 bytes. */
+/* 0x003ECC90, 0x64 bytes, matching. */
 void func_003ECC90(void)
 {
     int *s = EV_STEP();
 
-    if (func_0036B260() == 0) {
-        func_0030E140(0x172, 0x11, 0x13, -1);
-    } else {
+    if (func_0036B260() != 0) {
         func_003303B0(0x1AB);
         func_003137C0();
+    } else {
+        func_0030E140(0x172, 0x11, 0x13, -1);
     }
     s[0] = 1;
 }
@@ -619,15 +619,15 @@ int func_003ED310(void)
     return release_all(func_003EA160());
 }
 
-/* 0x003ED380, 0x68 bytes. */
+/* 0x003ED380, 0x68 bytes, matching. */
 void func_003ED380(void)
 {
     int *s = EV_STEP();
 
-    if (func_0036B260() == 0)
-        func_0030E140(0x171, 0x10, 0xE, -1);
-    else
+    if (func_0036B260() != 0)
         func_0030E140(0x170, 0xE, 0x10, -1);
+    else
+        func_0030E140(0x171, 0x10, 0xE, -1);
     s[0] = 1;
 }
 
@@ -668,15 +668,15 @@ int func_003EE170(void)
     return release_all(func_003EA0E0());
 }
 
-/* 0x003EE1E0, 0x68 bytes. */
+/* 0x003EE1E0, 0x68 bytes, matching. */
 void func_003EE1E0(void)
 {
     int *s = EV_STEP();
 
-    if (func_0036B260() == 0)
-        func_0030E140(0x176, 0, 0x9F, -1);
-    else
+    if (func_0036B260() != 0)
         func_0030E140(0x175, 0x9F, 0, -1);
+    else
+        func_0030E140(0x176, 0, 0x9F, -1);
     s[0] = 1;
 }
 
@@ -700,12 +700,12 @@ int func_003EE420(int a, int b)
     return b + a * 4;
 }
 
-/* 0x003EE460, 0x38 bytes. */
+/* 0x003EE460, 0x38 bytes, matching. */
 int func_003EE460(int v)
 {
     if (v == 0x1A)
         v = 0x1D;
-    else if (v > 0x1A && v < 0x1E)
+    else if (v >= 0x1b && v < 0x1E)
         v--;
     return v;
 }

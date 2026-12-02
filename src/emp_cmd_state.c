@@ -26,8 +26,9 @@ extern int *g_007B5E4C;
 #define g_007B5E4C_a (*(ps2ptr *)&g_007B5E4C)
 #define g_007B5E4C_SET(v) (g_007B5E4C = (v))
 #endif
-extern short g_007B5E44, g_007B5E46;
-extern int g_007B5E24;
+extern short g_007B5E44;
+extern short g_007B5E46[];
+extern int g_007B5E24[];
 extern int g_007B5E50[5];
 extern int g_0045D6FC;                   /* (small data) */
 extern u32 g_0045D004;
@@ -41,16 +42,16 @@ int func_0032E760(void)
     return g_007B5E4C[g_007B5E44];
 }
 
-/* 0x0032E780, 0x10 bytes. */
+/* 0x0032E780, 0x10 bytes, matching. */
 void func_0032E780(void)
 {
-    g_007B5E24 = 1;
+    (*g_007B5E24) = 1;
 }
 
-/* 0x0032E790, 0xC bytes. */
+/* 0x0032E790, 0xC bytes, matching. */
 short func_0032E790(void)
 {
-    return g_007B5E46;
+    return (*g_007B5E46);
 }
 
 /* 0x0032E7A0, 0x8 bytes, matching. */
@@ -326,7 +327,7 @@ u8 *func_0032F040(int k)
     return g_0045D71C + k * 0x3C;
 }
 
-/* 0x0032F090, 0xAC bytes. The special stage of scenario kind `k` (0: none). */
+/* 0x0032F090, 0xAC bytes, matching. The special stage of scenario kind `k` (0: none). */
 int func_0032F090(int k)
 {
     switch (k) {
@@ -339,7 +340,7 @@ int func_0032F090(int k)
     case 0x12:
         return 10;
     case 0x14:
-        return func_003C1850() == 0 ? 0xB : 0xD;
+        return func_003C1850() != 0 ? 0xD : 0xB;
     case 0x15:
         return 0xC;
     case 0x16:

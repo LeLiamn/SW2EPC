@@ -38,7 +38,7 @@ extern int (*g_0045B580[0x1D])(void), (*g_0045B620[0x1E])(void);
 extern u16 g_0045B600[][2], g_0045B610[][2];
 extern int g_0045BBD0[0xC];
 extern u8 g_007BAF10[], g_007BB510[];
-extern int g_007BAF1C;
+extern int g_007BAF1C[];
 extern float g_007BAEF8, g_007BAED8;
 extern u8 g_007BAEFD, g_007BAEDD;
 
@@ -229,10 +229,10 @@ void func_003B20F0(void)
     }
 }
 
-/* 0x003B2140, 0x30 bytes. */
+/* 0x003B2140, 0x30 bytes, matching. */
 void func_003B2140(void)
 {
-    func_003B1490(g_007BAF10, g_007BAF1C);
+    func_003B1490(g_007BAF10, (*g_007BAF1C));
     func_003B0A40();
 }
 
@@ -453,7 +453,7 @@ void func_003B5620(int x, int y, int a, int p3)
     func_001ABE40(TEX, 0x27, x, y, a, 0x30, 0x10, 0x80, p3, 0);
 }
 
-/* 0x003B56E0, 0x68 bytes. Draws icon `k` (row of 0x18 x 0x14 pictures) of the screen textures,
+/* 0x003B56E0, 0x68 bytes, matching. Draws icon `k` (row of 0x18 x 0x14 pictures) of the screen textures,
  * lit (0x2B) or not (0x2A). */
 void func_003B56E0(int k, int lit, int x, int y, int z, int layer)
 {
@@ -496,7 +496,7 @@ void func_003B5CA0(int v, int x, int y, int z, int alpha, int layer)
     func_003B5B30(v, x, y, z, alpha, layer, 0);
 }
 
-/* 0x003B5CC0, 0x90 bytes. Draws value `v`'s stars (0x003B5CA0) and the horse badge 0x4A at
+/* 0x003B5CC0, 0x90 bytes, matching. Draws value `v`'s stars (0x003B5CA0) and the horse badge 0x4A at
  * x + 0x24 (screen textures). */
 void func_003B5CC0(int v, int x, int y, int z, int alpha, int layer)
 {
@@ -860,17 +860,17 @@ void func_003BAE90(void)
     func_001ABE40(PS2_LOADP(u8 *, (p + 8)), v, 0, 0, 0, 0x200, 0x48, 0x80, 2, 0);
 }
 
-/* 0x003BB5F0, 0x64 bytes. The next report page (closing after the fifth). */
+/* 0x003BB5F0, 0x64 bytes, matching. The next report page (closing after the fifth). */
 void func_003BB5F0(void)
 {
     u8 *p = func_003B5E90();
 
     p[0x763]++;
-    if (p[0x763] < 5) {
-        func_003BB520(p[0x763]);
-    } else {
+    if (!(p[0x763] < 5)) {
         func_001B8F60(0, 6, 1);
         *(int *)(p + 4) = 8;
+    } else {
+        func_003BB520(p[0x763]);
     }
 }
 
@@ -1816,7 +1816,7 @@ void func_003BD2A0(u8 *b)
     }
 }
 
-/* 0x003BD4A0, 0x98 bytes. Closes the Empire screens. */
+/* 0x003BD4A0, 0x98 bytes, matching. Closes the Empire screens. */
 void func_003BD4A0(void)
 {
     func_003BD3F0(g_007BC1A0);
@@ -1829,10 +1829,10 @@ void func_003BD4A0(void)
     func_00397230();
     func_003E4D80();
     if (func_003E9730() != 0) {
-        if (func_003E96E0() == 0)
-            func_003E9630();
-        else
+        if (func_003E96E0() != 0)
             func_003E9690();
+        else
+            func_003E9630();
     }
 }
 
@@ -1852,7 +1852,7 @@ void func_003BD710(void)
     w->frames = 10;
 }
 
-/* 0x003BD890, 0x6C bytes. Its argument back for 0-7 (a jump table of returns). */
+/* 0x003BD890, 0x6C bytes, matching. Its argument back for 0-7 (a jump table of returns). */
 int func_003BD890(int k)
 {
     switch (k) {
@@ -2196,7 +2196,9 @@ void func_003BF6F0(void)
     }
 }
 
-/* 0x003BF7E0, 0x3C bytes. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x003BF7E0, 0x3C bytes, matching. */
 void func_003BF7E0(void)
 {
     int k;
@@ -2204,6 +2206,7 @@ void func_003BF7E0(void)
     for (k = 0; k < 0xC; k++)
         g_007BC1E0[k][0xC] = 0;
 }
+#pragma pop
 
 /* 0x003BF820, 0x90 bytes. Drops the entries not kept this frame, then steps. */
 void func_003BF820(void)
@@ -2224,13 +2227,13 @@ void func_003BF820(void)
     func_003BF6F0();
 }
 
-/* 0x003BF8B0, 0x40 bytes. The next of two buffers. */
+/* 0x003BF8B0, 0x40 bytes, matching. The next of two buffers. */
 u8 *func_003BF8B0(void)
 {
     int v = g_0045D810;
 
     g_0045D810++;
-    if (g_0045D810 > 1)
+    if (g_0045D810 >= 2)
         g_0045D810 = 0;
     return g_007BC2B0[v];
 }

@@ -39,12 +39,12 @@ extern u8 *g_0043C578;
 #define g_0043C578_SET(v) (g_0043C578 = (v))
 #endif
 
-/* 0x003EE4A0, 0x3C bytes. */
+/* 0x003EE4A0, 0x3C bytes, matching. */
 int func_003EE4A0(void)
 {
     u8 *m = (u8 *)PS2_PTR(func_002FC2C0()[0x1AB]);
 
-    return g_007BFB60[func_003EE460(*(u16 *)(m + 0x1C))];
+    return g_007BFB60[func_003EE460(*(short *)(m + 0x1C))];
 }
 
 /* 0x003EEDD0, 0x70 bytes. The page's help line. */

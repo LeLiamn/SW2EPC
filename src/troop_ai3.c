@@ -90,15 +90,15 @@ int func_002B00D0(u8 *o)
     return 0;
 }
 
-/* 0x002B0180, 0x8C bytes. Attacks (combo or charge). */
+/* 0x002B0180, 0x8C bytes, matching. Attacks (combo or charge). */
 void func_002B0180(u8 *o, int b)
 {
     SET_STATE(o, 2);
     if (func_00239140(o, 1) == 0 && func_002B00D0(o) == 0) {
-        if (b == 0)
-            func_002AFF50(o, 8);
-        else
+        if (b != 0)
             func_002AFDD0(o);
+        else
+            func_002AFF50(o, 8);
     }
 }
 
@@ -361,15 +361,15 @@ void func_002B0EE0(u8 *o)
     }
 }
 
-/* 0x002B1040, 0x8C bytes. Attacks (combo or charge, kind B). */
+/* 0x002B1040, 0x8C bytes, matching. Attacks (combo or charge, kind B). */
 void func_002B1040(u8 *o, int b)
 {
     SET_STATE(o, 2);
     if (func_00239140(o, 1) == 0 && func_002B00D0(o) == 0) {
-        if (b == 0)
-            func_002AFF50(o, 6);
-        else
+        if (b != 0)
             func_002B0EE0(o);
+        else
+            func_002AFF50(o, 6);
     }
 }
 

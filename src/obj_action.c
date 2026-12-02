@@ -526,7 +526,7 @@ void func_0027F250(int k, int v)
         OBJ_FN(t, event)(k, o + 2, v);
 }
 
-/* 0x0027F2B0, 0x8 bytes. The current map object's time step (g_0045D550 holds float bits). */
+/* 0x0027F2B0, 0x8 bytes, matching. The current map object's time step (g_0045D550 holds float bits). */
 float func_0027F2B0(void)
 {
     return *(float *)&g_0045D550;

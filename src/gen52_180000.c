@@ -2028,7 +2028,7 @@ void func_00218E80(void)
 
 
 
-/* 0x0022CD40, 0x2C bytes. */
+/* 0x0022CD40, 0x2C bytes, matching. */
 
 int func_0022CD40(int param_1, int param_2, int param_3)
 

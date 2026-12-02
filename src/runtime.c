@@ -123,7 +123,7 @@ void func_00117FA0(void)
 #endif
 }
 
-/* 0x001181E0, 0x114 bytes. Sets VU0 up: its packet sent, the constants loaded, then in the
+/* 0x001181E0, 0x114 bytes, matching. Sets VU0 up: its packet sent, the constants loaded, then in the
  * scratchpad a unit matrix (0x00), that matrix turned by pi about X (0x40) and Y (0x80) and constant vectors
  * (0xC0-0x14C). */
 void func_001181E0(void)

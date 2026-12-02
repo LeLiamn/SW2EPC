@@ -158,7 +158,7 @@ int func_0020FD50(int param_1)
     return uVar2;
 }
 
-/* 0x00217BC0, 0x78 bytes. */
+/* 0x00217BC0, 0x78 bytes, matching. */
 void func_00217BC0(void)
 {
     int uVar1;
@@ -909,14 +909,14 @@ void func_003832B0(int param_1, int param_2, int param_3)
     func_003832E0(param_1, 0x10, 0x10, param_2, param_3);
 }
 
-/* 0x00389050, 0x34 bytes. */
+/* 0x00389050, 0x34 bytes, matching. */
 int func_00389050(void)
 {
     int lVar1;
     int uVar2;
 
     lVar1 = func_003886D0();
-    if (lVar1 == 0) {
+    if (!lVar1) {
         uVar2 = func_00388DA0();
     }
     else {
@@ -1143,7 +1143,7 @@ int func_003CE530(void)
     return uVar1;
 }
 
-/* 0x003CEB30, 0xB4 bytes. */
+/* 0x003CEB30, 0xB4 bytes, matching. */
 int func_003CEB30(void)
 {
     int bVar1;
@@ -1152,7 +1152,9 @@ int func_003CEB30(void)
     int uVar4;
 
     lVar2 = func_00329540(0x168);
-    if (lVar2 == 0) {
+    if (lVar2 != 0) {
+        bVar1 = false;
+    } else {
         uVar3 = func_00327C70();
         if (uVar3 < 0xB) {
             bVar1 = false;
@@ -1176,9 +1178,6 @@ int func_003CEB30(void)
                 }
             }
         }
-    }
-    else {
-        bVar1 = false;
     }
     return bVar1;
 }
@@ -1252,7 +1251,7 @@ int func_003CEDD0(void)
     return uVar1;
 }
 
-/* 0x003CEF30, 0x100 bytes. */
+/* 0x003CEF30, 0x100 bytes, matching. */
 int func_003CEF30(void)
 {
     int bVar1;
@@ -1263,7 +1262,9 @@ int func_003CEF30(void)
     int uVar6;
 
     lVar2 = func_00329540(0x16C);
-    if (lVar2 == 0) {
+    if (lVar2 != 0) {
+        bVar1 = false;
+    } else {
         uVar3 = func_00327C70();
         if (uVar3 < 6) {
             bVar1 = false;
@@ -1271,7 +1272,9 @@ int func_003CEF30(void)
         else {
             lVar2 = func_00337A10(0x169);
             lVar4 = func_00327820();
-            if (lVar2 == lVar4) {
+            if (!(lVar2 == lVar4)) {
+                bVar1 = false;
+            } else {
                 uVar5 = func_00327820();
                 uVar6 = func_00337A10(0x13B);
                 lVar2 = func_0032EB40(uVar5, uVar6, 0);
@@ -1293,13 +1296,7 @@ int func_003CEF30(void)
                     }
                 }
             }
-            else {
-                bVar1 = false;
-            }
         }
-    }
-    else {
-        bVar1 = false;
     }
     return bVar1;
 }

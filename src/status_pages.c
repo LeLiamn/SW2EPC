@@ -207,7 +207,7 @@ void func_002B3360(u8 *o, u8 *l)
     }
 }
 
-/* 0x002B4BA0, 0x38 bytes. Draws image 0x38 + `kind` of `pack` at its own size, not centred. */
+/* 0x002B4BA0, 0x38 bytes, matching. Draws image 0x38 + `kind` of `pack` at its own size, not centred. */
 void func_002B4BA0(int kind, u8 *pack, int x, int y, int z, int layer, int alpha)
 {
     func_001ABE40(pack, kind + 0x38, x, y, z, -1, -1, alpha & 0xFF, layer, 0);

@@ -83,7 +83,7 @@ extern u8 g_00669DB8[0x7C];
 
 extern u8 g_00669DE8[0x4C];
 
-extern u8 g_00669F60[0x4];
+extern u8 g_00669F60[];
 
 extern u8 g_00669F70[0x2C];
 
@@ -1613,7 +1613,7 @@ void func_001C5040(int param_1, int param_2)
 
 
 
-/* 0x001C51A0, 0x90 bytes. */
+/* 0x001C51A0, 0x90 bytes, matching. */
 
 void func_001C51A0(int param_1, int param_2)
 
@@ -1631,7 +1631,13 @@ void func_001C51A0(int param_1, int param_2)
 
     bVar3 = param_2 == *(int *)PS2_PTR((param_1 + 0x1C));
 
-    if ((bVar2) || (bVar3)) {
+    if (!((bVar2) || (bVar3))) {
+
+        *(u32 *)PS2_PTR((*(int *)PS2_PTR((param_2 + 0x260)) + 0x264)) = *(u32 *)PS2_PTR((param_2 + 0x264));
+
+        *(u32 *)PS2_PTR((*(int *)PS2_PTR((param_2 + 0x264)) + 0x260)) = *(u32 *)PS2_PTR((param_2 + 0x260));
+
+    } else {
 
         if ((bVar2) && (bVar3)) {
 
@@ -1660,14 +1666,6 @@ void func_001C51A0(int param_1, int param_2)
             *(u32 *)PS2_PTR((iVar1 + 0x264)) = 0;
 
         }
-
-    }
-
-    else {
-
-        *(u32 *)PS2_PTR((*(int *)PS2_PTR((param_2 + 0x260)) + 0x264)) = *(u32 *)PS2_PTR((param_2 + 0x264));
-
-        *(u32 *)PS2_PTR((*(int *)PS2_PTR((param_2 + 0x264)) + 0x260)) = *(u32 *)PS2_PTR((param_2 + 0x260));
 
     }
 
@@ -2413,7 +2411,7 @@ void func_001D1980(int param_1)
 
 
 
-/* 0x001D6B90, 0x38 bytes. */
+/* 0x001D6B90, 0x38 bytes, matching. */
 
 void func_001D6B90(void)
 
@@ -4103,7 +4101,7 @@ void func_001FC800(void)
 
 
 
-/* 0x001FCAA0, 0x38 bytes. */
+/* 0x001FCAA0, 0x38 bytes, matching. */
 
 void func_001FCAA0(int param_1, int param_2)
 
@@ -4121,7 +4119,7 @@ void func_001FCAA0(int param_1, int param_2)
 
 
 
-/* 0x001FCAE0, 0x30 bytes. */
+/* 0x001FCAE0, 0x30 bytes, matching. */
 
 void func_001FCAE0(void)
 
@@ -4241,13 +4239,13 @@ int func_001FF160(int param_1)
 
 
 
-/* 0x001FF200, 0x28 bytes. */
+/* 0x001FF200, 0x28 bytes, matching. */
 
 int func_001FF200(int param_1)
 
 {
 
-    int cVar1;
+    u8 cVar1;
 
 
 

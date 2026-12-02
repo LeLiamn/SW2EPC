@@ -483,7 +483,7 @@ void func_002C5C60(int x, int y, int w, int h, int k, int sx, int sy, int layer,
     func_00105230(g, layer + 1);
 }
 
-/* 0x002C98E0, 0x10C bytes. A framed box (texture 0x3F5C, three sprites filled by func_002C92A0)
+/* 0x002C98E0, 0x10C bytes, matching. A framed box (texture 0x3F5C, three sprites filled by func_002C92A0)
  * at (x, y, z) of size w x h with colour `rgb` (PS2 address of an RGB word) and the two alphas
  * a1 / a2, on layer `layer`. */
 void func_002C98E0(int x, int y, int z, int w, int h, int rgb, int a1, int a2, int layer)

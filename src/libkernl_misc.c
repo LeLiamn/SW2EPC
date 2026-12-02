@@ -462,13 +462,13 @@ int func_001284A0(void)
     return -1;
 }
 
-/* 0x001284C8, 0x8 bytes. System call stub: returns -1 (_close?). */
+/* 0x001284C8, 0x8 bytes, matching. System call stub: returns -1 (_close?). */
 int func_001284C8(int fd)
 {
     return -1;
 }
 
-/* 0x001284D8, 0x8 bytes. System call stub: returns -1 (_lseek?). */
+/* 0x001284D8, 0x8 bytes, matching. System call stub: returns -1 (_lseek?). */
 int func_001284D8(int fd, int off, int whence)
 {
     return -1;
@@ -505,7 +505,7 @@ u8 *func_001284E0(int incr)
     return old;
 }
 
-/* 0x00128590, 0x8 bytes. System call stub returning 1 (isatty?). */
+/* 0x00128590, 0x8 bytes, matching. System call stub returning 1 (isatty?). */
 int func_00128590(int fd)
 {
     return 1;
@@ -520,13 +520,13 @@ int func_00128598(int fd, u8 *st)
     return 0;
 }
 
-/* 0x001285B0, 0x8 bytes. System call stub returning 1 (_getpid?). */
+/* 0x001285B0, 0x8 bytes, matching. System call stub returning 1 (_getpid?). */
 int func_001285B0(void)
 {
     return 1;
 }
 
-/* 0x001285B8, 0x28 bytes. _kill?: sending a signal to process 1 (ourselves) exits with the
+/* 0x001285B8, 0x28 bytes, matching. _kill?: sending a signal to process 1 (ourselves) exits with the
  * signal number as status; returns 0. */
 int func_001285B8(int pid, int sig)
 {

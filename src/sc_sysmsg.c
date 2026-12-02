@@ -576,10 +576,10 @@ void func_0023D8D0(u8 *box, u8 *w, char *text, u16 *a)
     func_0022EF90(box, 0, 3);
 }
 
-/* 0x0023DB80, 0x54 bytes. Request 5: a map marker only (kind 6 / 7). */
+/* 0x0023DB80, 0x54 bytes, matching. Request 5: a map marker only (kind 6 / 7). */
 void func_0023DB80(u8 *box, u8 *w, u16 *a)
 {
-    W(w, 0x128) = a[1] == 0 ? 7 : 6;
+    W(w, 0x128) = !a[1] ? 7 : 6;
     W(w, 0x130) = a[0];
     *(float *)(w + 0x138) = -1.0f;
     *(float *)(w + 0x13C) = -1.0f;
@@ -820,13 +820,13 @@ int func_0023E840(u8 *t)
     return 1;
 }
 
-/* 0x0023EB00, 0x40 bytes. The first free request (0x40 for none). */
+/* 0x0023EB00, 0x40 bytes, matching. The first free request (0x40 for none). */
 u32 func_0023EB00(void)
 {
     u32 k;
 
     for (k = 0; k < 0x40; k++) {
-        if (g_005BC3A8[k][0] > 0x14)
+        if (g_005BC3A8[k][0] >= 0x15)
             return k;
     }
     return 0x40;
@@ -903,7 +903,9 @@ void func_0023ED10(void)
 {
 }
 
-/* 0x0023ED20, 0x48 bytes. Empties the requests. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0023ED20, 0x48 bytes, matching. Empties the requests. */
 void func_0023ED20(void)
 {
     u32 k;
@@ -911,6 +913,7 @@ void func_0023ED20(void)
     for (k = 0; k < 0x40; k++)
         g_005BC3A8[k][0] = 0x15;
 }
+#pragma pop
 
 /* 0x0023ED70, 0x20 bytes. Frees the battle text file. */
 void func_0023ED70(void)

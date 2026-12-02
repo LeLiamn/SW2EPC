@@ -28,7 +28,8 @@ extern u8 *g_007BEC40;
 #define g_007BEC40_a (*(ps2ptr *)&g_007BEC40)
 #define g_007BEC40_SET(v) (g_007BEC40 = (v))
 #endif
-extern int g_007BEC38, g_007BEC3C;
+extern int g_007BEC3C[];
+extern int g_007BEC38[];
 #ifdef SW2E_PC
 extern ps2ptr g_0045D830_a;                   /* (small data) */
 #define g_0045D830 ((u8 *)PS2_PTR(g_0045D830_a))
@@ -177,15 +178,15 @@ void func_003DA850(void)
 /* 0x003DA890, 0x18 bytes. */
 void func_003DA890(void)
 {
-    g_007BEC3C = 0;
-    g_007BEC38 = -1;
+    (*g_007BEC3C) = 0;
+    (*g_007BEC38) = -1;
 }
 
-/* 0x003DA8B0, 0x14 bytes. */
+/* 0x003DA8B0, 0x14 bytes, matching. */
 void func_003DA8B0(int v)
 {
-    g_007BEC38 = 0;
-    g_007BEC3C = v;
+    (*g_007BEC38) = 0;
+    (*g_007BEC3C) = v;
 }
 
 /* 0x003DB0B0, 0xC bytes, matching. */
@@ -245,10 +246,10 @@ int func_003DC2D0(int k)
     return *(int *)(g_007BEC50[k] + 0x54) != 2;
 }
 
-/* 0x003DCAB0, 0x44 bytes. The battle result of player `p`. */
+/* 0x003DCAB0, 0x44 bytes, matching. The battle result of player `p`. */
 u8 *func_003DCAB0(int p)
 {
-    if (p < 0 || p > 1)
+    if (p < 0 || p >= 2)
         return 0;
     return g_007BF540[p];
 }
@@ -585,24 +586,24 @@ void func_003DEAB0(void)
     func_003DE8C0(2);
 }
 
-/* 0x003DE850, 0x44 bytes. */
+/* 0x003DE850, 0x44 bytes, matching. */
 void func_003DE850(void)
 {
-    if (func_0035DAE0() == 0) {
-        func_003DE7F0();
-    } else {
+    if (func_0035DAE0() != 0) {
         func_003DE810();
         func_003DE830();
+    } else {
+        func_003DE7F0();
     }
 }
 
-/* 0x003DEAD0, 0x44 bytes. */
+/* 0x003DEAD0, 0x44 bytes, matching. */
 void func_003DEAD0(void)
 {
-    if (func_0035DAE0() == 0) {
-        func_003DEA70();
-    } else {
+    if (func_0035DAE0() != 0) {
         func_003DEA90();
         func_003DEAB0();
+    } else {
+        func_003DEA70();
     }
 }

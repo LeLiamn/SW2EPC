@@ -177,7 +177,9 @@ void func_0024E6D0(u8 *g)
     g_0045D504++;
 }
 
-/* 0x0024EA80, 0x108 bytes. Resets the pools. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0024EA80, 0x108 bytes, matching. Resets the pools. */
 void func_0024EA80(void)
 {
     u32 k;
@@ -203,6 +205,7 @@ void func_0024EA80(void)
     for (k = 0; k < 0x10; k++)
         g_00755020[k] = 0;
 }
+#pragma pop
 
 /* 0x0024F850, 0x4C bytes. Frees position slot `k`. */
 void func_0024F850(u32 k)
@@ -229,7 +232,7 @@ extern u8 *g_0045D4FC;
 #define g_0045D4FC_SET(v) (g_0045D4FC = (v))
 #endif
 extern u8 g_00669D60[];
-extern int g_00669F6C;
+extern int g_00669F6C[];
 
 void func_0024D3A0(int kind, u8 *u, int sound);
 
@@ -307,10 +310,10 @@ void func_0024BE90(void)
     g_0045D4FC_SET(0);
 }
 
-/* 0x0024BF20, 0x34 bytes. When resuming, drops the saved items again. */
+/* 0x0024BF20, 0x34 bytes, matching. When resuming, drops the saved items again. */
 void func_0024BF20(void)
 {
-    if (g_00669F6C != 0)
+    if ((*g_00669F6C) != 0)
         func_0024E550((u8 *)PS2_PTR(func_002EFB00(3)));
 }
 

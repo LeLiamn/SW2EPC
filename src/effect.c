@@ -273,7 +273,7 @@ void func_001C0B80(u8 *r)
     }
 }
 
-/* 0x001C0C50, 0x84 bytes. Steps runner `r`'s model parts (list +0x10). */
+/* 0x001C0C50, 0x84 bytes, matching. Steps runner `r`'s model parts (list +0x10). */
 void func_001C0C50(u8 *r)
 {
     float *p;

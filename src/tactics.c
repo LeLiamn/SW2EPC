@@ -234,7 +234,7 @@ u32 func_0036F4B0(u32 s, u32 t)
     return 2;
 }
 
-/* 0x0036F520, 0x98 bytes. Whether side `s`'s tactic `t` is running. */
+/* 0x0036F520, 0x98 bytes, matching. Whether side `s`'s tactic `t` is running. */
 int func_0036F520(u32 s, u32 t)
 {
     u32 k;
@@ -242,7 +242,7 @@ int func_0036F520(u32 s, u32 t)
     if (s >= 2 || t >= 0x1F)
         return 0;
     for (k = 0; k < 2; k++) {
-        if (t == func_0036DD30(s, k) && func_0036DE00(s, k) != 0)
+        if (t == func_0036DD30(s, k) && func_0036DE00(s, k))
             return 1;
     }
     return 0;

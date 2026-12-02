@@ -159,7 +159,7 @@ extern u8 g_00428B7A[0x4];
 extern u8 g_0042A290[0x58];
 extern u8 g_0042A2E0[0x400];
 extern u8 g_0042A2E4[0x4];
-extern u8 g_0042A340[0x4];
+extern u8 g_0042A340[];
 extern u8 g_0042D3E0[0x400];
 extern u8 g_0042DC10[0x400];
 extern u8 g_0042F6B0[0x400];
@@ -326,7 +326,7 @@ extern u8 g_0068F0F8[0x8];
 extern u8 g_00692DA0[0x11];
 extern u8 g_00693380[0x14];
 extern u8 g_00693388[0x4];
-extern u8 g_006934B9[0x1];
+extern u8 g_006934B9[];
 extern u8 g_00693703[0x4];
 extern u8 g_0069382B[0x1];
 extern u8 g_0069395E[0x1];
@@ -1648,12 +1648,12 @@ int func_0022A5E0(int *param_1, int param_2)
   return PS2_ADDR(puVar5);
 }
 
-/* 0x0022D910, 0xA8 bytes. */
+/* 0x0022D910, 0xA8 bytes, matching. */
 void func_0022D910(int param_1)
 {
     u8 auStack_4[4];
     int iVar1;
-    long long lVar2;
+    int lVar2;
     u32 * puVar3;
     u32 uStack_8;
 
@@ -1662,15 +1662,14 @@ void func_0022D910(int param_1)
   if (lVar2 == 1) {
     puVar3 = (u32 *)PS2_PTR(param_1);
     lVar2 = ((int (*)(u8 *, u32))PS2_FUNC(((u32 *)g_0042A340)[puVar3[1]]))((u8 *)puVar3, uStack_8);   /* the record, as the table's functions take it */
-    if (lVar2 == 0) {
+    if (lVar2 != 0) {
+      *puVar3 = 0xffffffff;
+    } else {
       if ((puVar3[1] == 0) && (iVar1 = puVar3[4], puVar3[4] = iVar1 + 1, iVar1 + 1 < 3)) {
         *puVar3 = 0;
         return;
       }
       *puVar3 = 2;
-    }
-    else {
-      *puVar3 = 0xffffffff;
     }
     puVar3[4] = 0;
   }
@@ -2113,16 +2112,16 @@ void func_00290390(int param_1, int param_2, int param_3, int param_4)
 
 /* MISSING ['0x411980', '0x411984', '0x411988', '0x41198c', '0x411990', '0x411994', '0x411998', '0x41199c', '0x4119a0', '0x4119a4'] */
 
-/* 0x0029D230, 0xD4 bytes. */
+/* 0x0029D230, 0xD4 bytes, matching. */
 void func_0029D230(int param_1, int param_2, int param_3, int param_4, int param_5)
 {
+    u32 uVar5;
     u32 auStack_20[6];
     u8 auStack_8[8];
-    u32 * puVar3;
     u8 * puVar4;
+    u32 * puVar3;
     int uVar1;
     u32 uVar2;
-    u32 uVar5;
 
   
   uVar5 = 0;
@@ -2236,7 +2235,7 @@ void func_002D6990(int param_1, int param_2, int param_3, int param_4, int param
   return;
 }
 
-/* 0x002D8280, 0x38 bytes. */
+/* 0x002D8280, 0x38 bytes, matching. */
 void func_002D8280(u8 *param_1)
 {
   if (*(int *)(param_1 + 0x78) != 5) {
@@ -2365,7 +2364,7 @@ void func_002E18C0(u8 *param_1, float *param_2, int param_3)
   return;
 }
 
-/* 0x002E67B0, 0x44 bytes. */
+/* 0x002E67B0, 0x44 bytes, matching. */
 void func_002E67B0(int p0, int p1)
 {
   if (((*(int *)(g_00669F60 + 0x3C)) < 0x5dc) && (((*(u32 *)(g_00669F60 + 0x0)) & 2) != 0)) {

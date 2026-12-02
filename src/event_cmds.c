@@ -35,8 +35,9 @@ extern u8 *g_0045D2C0;
 #endif
 extern u8 g_00730570[2][0x240];          /* the players' cameras */
 extern u8 g_00730730[];
-extern int g_0073C790;                   /* the event file */
-extern u8 g_0073C7A4, g_0073C79D;
+extern int g_0073C790[];
+extern u8 g_0073C7A4;
+extern u8 g_0073C79D[];
 extern u8 g_0073C460[];
 extern u8 *g_0073C7B0[0x34F];            /* the event file cache */
 extern u8 *g_0072C870[];                 /* the loaded model files */
@@ -137,7 +138,7 @@ void func_001D8490(u8 *p)
     u16 a;
     int b;
 
-    if (g_0073C790 != 0xB6)
+    if ((*g_0073C790) != 0xB6)
         return;
     ARG(p, &a);
     ARG(p, &b);
@@ -346,7 +347,7 @@ void func_001D9490(u32 *e, int k)
         func_002E5E10(b, 0);
         func_001D8EF0(PS2_ADDR(e), b);
     }
-    if (g_0073C790 == 0xB6 && (*e & 4) == 0)
+    if ((*g_0073C790) == 0xB6 && (*e & 4) == 0)
         func_001D8F90();
 }
 
@@ -383,10 +384,10 @@ void func_001D9850(u8 *p)
     }
 }
 
-/* 0x001D9A40, 0x68 bytes. */
+/* 0x001D9A40, 0x68 bytes, matching. */
 void func_001D9A40(u8 *p)
 {
-    if (func_00190B90((unsigned int *)(p + 0x30), g_0073C460 + g_0073C79D * 0x10) == 0)
+    if (func_00190B90((unsigned int *)(p + 0x30), g_0073C460 + (*g_0073C79D) * 0x10) == 0)
         func_00190C00((unsigned int *)(p + 0x30), 0);
     *(int *)(p + 0x2C) = 0;
     *(float *)(p + 0x34) = func_001F2B70(p + 0x30);
@@ -618,12 +619,12 @@ void func_001DC2B0(u32 *p)
     p[6] = (u32)PS2_CODE(func_001DC040);
 }
 
-/* 0x001DC330, 0x84 bytes. The three effect pairs of event file 0xB6. */
+/* 0x001DC330, 0x84 bytes, matching. The three effect pairs of event file 0xB6. */
 void func_001DC330(void)
 {
     int k;
 
-    if (g_0073C790 != 0xB6)
+    if ((*g_0073C790) != 0xB6)
         return;
     func_001DBCF0();
     for (k = 0; k < 3; k++) {
@@ -679,7 +680,7 @@ u32 func_001DCDE0(u32 v)
     if (v == 1000)
         return g_0045D3E0 == 0 ? 0x41 : 0x42;
     if (v == 0x3E9)
-        return g_0073C79B[g_0073C79D];
+        return g_0073C79B[(*g_0073C79D)];
     if (v == 0x3EA)
         return 0x43;
     if (v == 900)
@@ -725,7 +726,7 @@ void func_001DB2D0(u32 *e)
     if ((*e & 0x10) == 0)
         return;
     g_0073C794 = func_0019AE90(g_0073C794);
-    army = g_0042E260[g_00669D60[0x24E + g_0073C7A2[g_0073C79D]]];
+    army = g_0042E260[g_00669D60[0x24E + g_0073C7A2[(*g_0073C79D)]]];
     if (g_0073C7A5 == 0) {
         if (g_0073C794 == g_0073C796)
             func_001204B0(g_0045D3E8, g_00428F78, army, g_0042C730[g_0073C794]);
@@ -948,7 +949,7 @@ void func_002723B0(u8 *p, int shot, int a)
 
     if ((*e & 0x10) == 0) {
         e[0x13] = shot & 0xFFFF;
-    } else if (g_0073C790 == 0xB6 && e[0x13] == (u32)(shot & 0xFFFF)) {
+    } else if ((*g_0073C790) == 0xB6 && e[0x13] == (u32)(shot & 0xFFFF)) {
         u8 *st = g_00730A20[g_0045D3E0];
         int n = (*(int *)(st + 0x64))++;
 
@@ -1001,7 +1002,7 @@ void func_001DAEB0(u8 *e)
         }
     }
     func_002723B0(e, *(u16 *)c, shot_mode);
-    if (*(u16 *)(c + 2) != 0 && g_0073C790 == 0xB6)
+    if (*(u16 *)(c + 2) != 0 && (*g_0073C790) == 0xB6)
         func_001DF1C0((u32 *)e, id, PS2_ADDR(c + *(u16 *)(c + 2)));
     *(u32 *)(e + 0x20) = PS2_ADDR(c + 4);
 }

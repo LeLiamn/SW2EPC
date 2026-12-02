@@ -36,7 +36,7 @@ extern u8 g_0073C79A[0x4];
 extern u8 g_0076F62F[0x1];
 extern u8 g_00799A68[0x4];
 extern u8 g_007B4E60[0x10];
-extern u8 g_007BAE74[0x4];
+extern u8 g_007BAE74[];
 extern int g_0045D1C8;   /* (small data) */
 extern int g_0045D3E0;   /* (small data) */
 #define g_70000154 (*(int *)PS2_PTR(0x70000154))   /* (scratchpad) */
@@ -652,11 +652,11 @@ LAB_003245c0:
     }
 }
 
-/* 0x0032F8A0, 0xB0 bytes. */
+/* 0x0032F8A0, 0xB0 bytes, matching. */
 void func_0032F8A0(void)
 {
-    long long lVar1;
-    unsigned long long uVar2;
+    int lVar1;
+    u32 uVar2;
 
     uVar2 = 0;
     lVar1 = func_0032F780();
@@ -672,11 +672,10 @@ void func_0032F8A0(void)
             break;
         case 0x14:
             lVar1 = func_003C1850();
-            if (lVar1 == 0) {
-                uVar2 = 0x25;
-            }
-            else {
+            if (lVar1 != 0) {
                 uVar2 = 0x2A;
+            } else {
+                uVar2 = 0x25;
             }
             break;
         case 0x15:
@@ -1015,7 +1014,7 @@ LAB_0039c610:
     func_0039C490(param_1);
 }
 
-/* 0x003AF220, 0x7C bytes. */
+/* 0x003AF220, 0x7C bytes, matching. */
 void func_003AF220(void)
 {
     switch(*(u32 *)g_007BAE74) {

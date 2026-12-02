@@ -1680,7 +1680,7 @@ int func_0038E880(int k)
     return 0;
 }
 
-/* 0x0038ED70, 0x1C bytes. */
+/* 0x0038ED70, 0x1C bytes, matching. */
 int func_0038ED70(void)
 {
     return func_0038E730();

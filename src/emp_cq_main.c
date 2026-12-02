@@ -71,7 +71,8 @@ extern u8 *g_007A3BA0;
 #endif
 extern u8 g_007B4C40[500], g_007B4010[3000], g_007A4290[0xFCE4];
 extern int g_007A3BA8, g_007A3BAC, g_007A3BB0;
-extern int g_007B4E48, g_007B4E4C, g_007B4E50;      /* the turn's scene step (+4) */
+extern int g_007B4E48, g_007B4E50;
+extern int g_007B4E4C[];      /* the turn's scene step (+4) */
 #ifdef SW2E_PC
 extern ps2ptr g_0045D6B0_a;   /* (small data) */
 #define g_0045D6B0 ((void *)PS2_PTR(g_0045D6B0_a))
@@ -592,7 +593,7 @@ void func_0030DC10(int light)
 /* 0x0030DD10, 0x58 bytes. */
 void func_0030DD10(int a)
 {
-    if (g_007B4E4C == 0x15)
+    if ((*g_007B4E4C) == 0x15)
         func_002FC630();
     else
         func_002FC2D0();
@@ -621,15 +622,15 @@ void func_0030DDB0(void)
         else if (end == 10)
             func_003BA8F0(0x2B, func_00327820(), -1, -1, -1);
         func_003B6CD0();
-        g_007B4E4C = 0x1E;
+        (*g_007B4E4C) = 0x1E;
         return;
     }
-    func_0030E090(g_007B4E4C + 1);
-    if (g_007B4E4C > 0x1D) {
-        g_007B4E4C = 0;
+    func_0030E090((*g_007B4E4C) + 1);
+    if ((*g_007B4E4C) > 0x1D) {
+        (*g_007B4E4C) = 0;
         func_003A9170();
     }
-    if (g_007B4E4C == 0x10) {
+    if ((*g_007B4E4C) == 0x10) {
         func_0039F960();
         if (func_0023A760(0xC) != 0) {
             func_00102960(1);
@@ -673,12 +674,12 @@ int func_0030DFA0(void)
     return end;
 }
 
-/* 0x0030E090, 0x58 bytes. Sets the turn step (0-0x20); steps 0x10 and 0x15 set up their menus. */
+/* 0x0030E090, 0x58 bytes, matching. Sets the turn step (0-0x20); steps 0x10 and 0x15 set up their menus. */
 void func_0030E090(int s)
 {
     if (s >= 0x21)
         return;
-    g_007B4E4C = s;
+    (*g_007B4E4C) = s;
     if (s == 0x10)
         func_002FC560();
     if (s == 0x15)
@@ -702,15 +703,15 @@ void func_0030E100(void)
     g_007A4270[5] = 0;
 }
 
-/* 0x0030E140, 0xA4 bytes. Starts event command `c` (officer `i`, values `a` and `b`). */
+/* 0x0030E140, 0xA4 bytes, matching. Starts event command `c` (officer `i`, values `a` and `b`). */
 void func_0030E140(int c, u32 i, int a, int b)
 {
     g_007A4270[0] = c;
+    g_007A4270[1] = i;
     g_007A4270[2] = a;
     g_007A4270[3] = b;
     g_007A4270[4] = -1;
     g_007A4270[5] = 1;
-    g_007A4270[1] = i;
     func_0032E8A0(0, i);
     func_0032E8A0(1, a);
     func_0032E8A0(2, b);
@@ -1750,7 +1751,7 @@ void func_00310E60(void)
     n->step = 1;
 }
 
-/* 0x00311010, 0xE4 bytes. Colours the map: the listed regions in their force's colour, the
+/* 0x00311010, 0xE4 bytes, matching. Colours the map: the listed regions in their force's colour, the
  * others plain. */
 void func_00311010(void)
 {
@@ -2529,7 +2530,7 @@ void func_00313100(void)
     open_choice();
 }
 
-/* 0x00313230, 0x1F4 bytes. Runs the choice list: Up / Down move (wrapping on a press), OK picks
+/* 0x00313230, 0x1F4 bytes, matching. Runs the choice list: Up / Down move (wrapping on a press), OK picks
  * (returns the row), else -1. */
 int func_00313230(void)
 {
@@ -2554,14 +2555,14 @@ int func_00313230(void)
             n->b = 0;
         }
     } else if (held & 0x1000) {
-        if (n->b < 1) {
+        if (!(n->b < 1)) {
+            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            n->b--;
+        } else {
             if (pressed & 0x1000) {
                 func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
                 n->b = (cnt - 1) & 0xFF;
             }
-        } else {
-            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            n->b--;
         }
     }
     return -1;
@@ -2677,17 +2678,17 @@ void func_003137C0(void)
         func_0017E010(m);
 }
 
-/* 0x003138D0, 0x1B4 bytes. The map tutorials (5 while one shows): 0x14, then for the player's
+/* 0x003138D0, 0x1B4 bytes, matching. The map tutorials (5 while one shows): 0x14, then for the player's
  * force from year 2 on those of commands 0x31 (9), 0x32 / 0x33 (10), 0x30 (0xB), 2 (0xF) and
  * 0x11 (0x10). */
 int func_003138D0(void)
 {
     if (func_003F4D60(0x14) != 0)
         return 5;
-    if (func_00314030(0x31, func_00327D50()) != 0 && func_00327C70() > 1 && func_003F1070(9) != 0)
+    if (func_00314030(0x31, func_00327D50()) != 0 && func_00327C70() >= 2 && func_003F1070(9) != 0)
         return 5;
     if (func_00314030(0x32, func_00327D50()) != 0 || func_00314030(0x33, func_00327D50()) != 0) {
-        if (func_00327C70() > 1 && func_003F1070(10) != 0)
+        if (func_00327C70() >= 2 && func_003F1070(10) != 0)
             return 5;
     }
     if (func_00314030(0x30, func_00327D50()) != 0 && func_00327C70() >= 2 && func_003F1070(0xB) != 0)
@@ -5989,7 +5990,7 @@ void func_0031EA10(void)
     }
 }
 
-/* 0x0031EB20, 0xA0 bytes. The group menu: a group with commands opens its page (state 1);
+/* 0x0031EB20, 0xA0 bytes, matching. The group menu: a group with commands opens its page (state 1);
  * Back returns to the turn menu. */
 void func_0031EB20(void)
 {

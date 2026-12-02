@@ -1237,17 +1237,17 @@ void func_002A1760(void)
     }
 }
 
-/* 0x002A18D0, 0x5BC bytes. Mode 3 (screen 3, "Select  Mounts  Back  Buy"): the mounts for sale
+/* 0x002A18D0, 0x5BC bytes, matching. Mode 3 (screen 3, "Select  Mounts  Back  Buy"): the mounts for sale
  * (g_0077317C offers, cursor g_00773183). OK asks to confirm (or explains why not); "yes" buys,
  * or, when the player already has 4 mounts, opens the sell screen (mode 11). The third button
  * shows the player's mounts (mode 12). */
 void func_002A18D0(int player)
 {
+    int box = BOX_NONE;
     MountOffer *offers = g_MountOffers;
     int count;
     u8 *mount;
     int index;
-    int box = BOX_NONE;
     int held;
     int port;
     int answer;

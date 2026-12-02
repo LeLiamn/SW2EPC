@@ -428,18 +428,24 @@ void func_0013B308(u8 *sys)
         func_001412B0(sys, "load_chroma_non_intra_quantizer_matrix == 1");
 }
 
-/* 0x0013B3F0, 0xC bytes. sequence_scalable_extension(): not implemented (error). Reached only
+#pragma push
+#pragma tailcall on
+/* 0x0013B3F0, 0xC bytes, matching. sequence_scalable_extension(): not implemented (error). Reached only
  * through the extension table of func_0013B618. */
 void func_0013B3F0(u8 *sys)
 {
     func_001412B0(sys, "_sequenceScalableExtension() is not implemented");
 }
+#pragma pop
 
-/* 0x0013B400, 0xC bytes. Unknown / reserved extension ids (error). Extension table only. */
+#pragma push
+#pragma tailcall on
+/* 0x0013B400, 0xC bytes, matching. Unknown / reserved extension ids (error). Extension table only. */
 void func_0013B400(u8 *sys)
 {
     func_001412B0(sys, "Unknown Extension");
 }
+#pragma pop
 
 /* 0x0013B410, 0x1E4 bytes. picture_coding_extension(): f_codes, intra DC precision (IPU_CTRL
  * IDP), picture structure (the first one of a frame kept), field flags, q_scale_type /
@@ -479,19 +485,25 @@ void func_0013B410(u8 *sys)
     }
 }
 
-/* 0x0013B5F8, 0xC bytes. picture_spatial_scalable_extension(): not supported (error). Extension
+#pragma push
+#pragma tailcall on
+/* 0x0013B5F8, 0xC bytes, matching. picture_spatial_scalable_extension(): not supported (error). Extension
  * table only. */
 void func_0013B5F8(u8 *sys)
 {
     func_001412B0(sys, "_pictureSpatialScalableExtension is not supported");
 }
+#pragma pop
 
-/* 0x0013B608, 0xC bytes. picture_temporal_scalable_extension(): not supported (error).
+#pragma push
+#pragma tailcall on
+/* 0x0013B608, 0xC bytes, matching. picture_temporal_scalable_extension(): not supported (error).
  * Extension table only. */
 void func_0013B608(u8 *sys)
 {
     func_001412B0(sys, "_pictureTemporalScalableExtension is not supported");
 }
+#pragma pop
 
 /* 0x0013B618, 0x1CC bytes. extension_and_user_data(): from the next start code, runs every
  * extension (0x1B5, handler by its 4-bit id, ids above 10 as 0) and skips user data (0x1B2). */
@@ -544,11 +556,14 @@ void func_0013B7E8(u8 *sys)
         func_001391C0(sys);
 }
 
-/* 0x0013B820, 0x8 bytes. Jump stub to the flushbits routine 0x139620 (skips `n` bits). */
+#pragma push
+#pragma tailcall on
+/* 0x0013B820, 0x8 bytes, matching. Jump stub to the flushbits routine 0x139620 (skips `n` bits). */
 void func_0013B820(u8 *sys, int n)
 {
     func_00139620(sys, n);
 }
+#pragma pop
 
 /* 0x0013B828, 0x154 bytes. Reads headers up to the next picture: sequence headers and GOP
  * headers are parsed on the way; for a picture header asks the time stamp callback for its
@@ -587,11 +602,14 @@ int func_0013B828(u8 *sys)
     return -1;
 }
 
-/* 0x0013B980, 0x8 bytes. Skips 32 bits (a start code). */
+#pragma push
+#pragma tailcall on
+/* 0x0013B980, 0x8 bytes, matching. Skips 32 bits (a start code). */
 void func_0013B980(u8 *sys)
 {
     func_0013B820(sys, 32);
 }
+#pragma pop
 
 /* 0x0013B988, 0x50 bytes. Byte-aligns the IPU bit pointer. */
 void func_0013B988(u8 *sys)
@@ -1099,7 +1117,7 @@ int func_0013C870(void)
     return 1;
 }
 
-/* 0x0013C920, 0x8 bytes. sceMpegDelete: nothing to free; 1. */
+/* 0x0013C920, 0x8 bytes, matching. sceMpegDelete: nothing to free; 1. */
 int func_0013C920(SceMpeg *mp)
 {
     return 1;
@@ -1141,7 +1159,7 @@ int func_0013C9B0(SceMpeg *mp, void *buf, int mbcount)
     return func_0013C0C8(mp);
 }
 
-/* 0x0013C9F8, 0x10 bytes. Not called: sceMpegAbort? (aborts decoding); 1. */
+/* 0x0013C9F8, 0x10 bytes, matching. Not called: sceMpegAbort? (aborts decoding); 1. */
 int func_0013C9F8(SceMpeg *mp)
 {
     MS_ABORT(mp->sys) = 1;
@@ -1333,7 +1351,7 @@ int func_0013CD58(SceMpeg *mp)
     return 1;
 }
 
-/* 0x0013CD70, 0x10 bytes. Not called: sets the output buffer address; 1. */
+/* 0x0013CD70, 0x10 bytes, matching. Not called: sets the output buffer address; 1. */
 int func_0013CD70(SceMpeg *mp, u32 buf)
 {
     MS_OUT_BUF(mp->sys) = buf;
@@ -1352,19 +1370,19 @@ int func_0013CD90(SceMpeg *mp)
     return I32(mp->sys, 0x0E4);
 }
 
-/* 0x0013CDA0, 0xC bytes. Not called: the frame centre offsets of the last picture (6 ints). */
+/* 0x0013CDA0, 0xC bytes, matching. Not called: the frame centre offsets of the last picture (6 ints). */
 int *func_0013CDA0(SceMpeg *mp)
 {
     return (int *)(mp->sys + 0x0C8);
 }
 
-/* 0x0013CDB0, 0xC bytes. Not called: same as func_0013CDA0. */
+/* 0x0013CDB0, 0xC bytes, matching. Not called: same as func_0013CDA0. */
 int *func_0013CDB0(SceMpeg *mp)
 {
     return (int *)(mp->sys + 0x0C8);
 }
 
-/* 0x0013CDC0, 0x10 bytes. Not called: sets the +0xFC flag, returns its old value. */
+/* 0x0013CDC0, 0x10 bytes, matching. Not called: sets the +0xFC flag, returns its old value. */
 int func_0013CDC0(SceMpeg *mp, int v)
 {
     int old = MS_GOP_RESET(mp->sys);
@@ -1414,7 +1432,7 @@ int func_0013CDE8(u8 *sys)
     return r;
 }
 
-/* 0x0013CEB8, 0x14 bytes. Sets an allocator over `size` bytes at `base`. */
+/* 0x0013CEB8, 0x14 bytes, matching. Sets an allocator over `size` bytes at `base`. */
 void func_0013CEB8(MpegAlloc *a, u32 base, u32 size)
 {
     a->mark = base;

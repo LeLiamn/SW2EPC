@@ -426,7 +426,7 @@ packets:
     }
 }
 
-/* 0x00140F40, 0x20 bytes. sceMpegDemuxPss?: demultiplexes linear data (no ring: start 0,
+/* 0x00140F40, 0x20 bytes, matching. sceMpegDemuxPss?: demultiplexes linear data (no ring: start 0,
  * size -1). */
 u32 func_00140F40(u8 *mp, u8 *data, int size)
 {
@@ -488,11 +488,14 @@ u32 func_00140F60(u8 *mp, int kind, int ch, void *cb, void *data)
     return old;
 }
 
-/* 0x00141138, 0x10 bytes. Prints a libmpeg error message ("[MPEG ERROR]%s\n"). */
+#pragma push
+#pragma tailcall on
+/* 0x00141138, 0x10 bytes, matching. Prints a libmpeg error message ("[MPEG ERROR]%s\n"). */
 int func_00141138(const char *msg)
 {
     return func_0012AAC8("[MPEG ERROR]%s\n", msg);
 }
+#pragma pop
 
 /* 0x00141148, 0x0A0 bytes. Stops both IPU DMA channels (3 from IPU, 4 to IPU) with the DMA
  * suspended and interrupts off, clears their counts and resets the IPU. */

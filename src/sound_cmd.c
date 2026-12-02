@@ -324,7 +324,9 @@ void func_00117BA0(u32 size)
         g_0045D270 = func_00130118(size);
 }
 
-/* 0x00117BD0, 0xA0 bytes. Resets the channels: no sounds, settings 0, volume 0x7F. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00117BD0, 0xA0 bytes, matching. Resets the channels: no sounds, settings 0, volume 0x7F. */
 void func_00117BD0(void)
 {
     int i, j;
@@ -340,6 +342,7 @@ void func_00117BD0(void)
     }
     func_00117220(1);
 }
+#pragma pop
 
 /* 0x00117C70, 0xC bytes, matching. Sets the voices' volume; the previous one. */
 u32 func_00117C70(u16 volume)

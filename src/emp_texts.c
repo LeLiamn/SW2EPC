@@ -78,13 +78,16 @@ extern char *g_00458CC0[];
 extern char *g_00458CF8[];
 extern char *g_00458F40[];
 
-extern int g_00669F9C;
+extern int g_00669F9C[];
 extern int g_0045D098[2];                /* (small data) */
 extern int (*g_0044F060[6])(void);
-extern short g_007B9980;
-extern u8 g_007B9982;
-extern int g_007B98A4, g_007B98B4;
-extern int g_007B99F0, g_007B99F4, g_007B99F8, g_007B99FC;
+extern short g_007B9980[];
+extern u8 g_007B9982[];
+extern int g_007B98A4;
+extern int g_007B98B4[];
+extern int g_007B99F4, g_007B99FC;
+extern int g_007B99F8[];
+extern int g_007B99F0[];
 #ifdef SW2E_PC
 extern ps2ptr g_0045D7C0_a;                   /* (small data) the current menu */
 #define g_0045D7C0 ((u8 *)PS2_PTR(g_0045D7C0_a))
@@ -381,66 +384,66 @@ char *func_003729C0(int k)
     return 0;
 }
 
-/* 0x003727F0, 0x38 bytes. */
+/* 0x003727F0, 0x38 bytes, matching. */
 char *func_003727F0(int k)
 {
-    if (k < 0 || k > 9)
+    if (k < 0 || k >= 10)
         return 0;
     return g_0044E460[k];
 }
 
-/* 0x00372B40, 0x3C bytes. */
+/* 0x00372B40, 0x3C bytes, matching. */
 char *func_00372B40(int k)
 {
-    if (k < 0 || k > 6)
+    if (k < 0 || k >= 7)
         return g_004484C0;
     return g_004563F0[k];
 }
 
-/* 0x00372B80, 0x3C bytes. */
+/* 0x00372B80, 0x3C bytes, matching. */
 char *func_00372B80(int k)
 {
-    if (k < 0 || k > 4)
+    if (k < 0 || k >= 5)
         return g_004484C0;
     return g_00456420[k];
 }
 
-/* 0x00372BC0, 0x3C bytes. */
+/* 0x00372BC0, 0x3C bytes, matching. */
 char *func_00372BC0(int k)
 {
-    if (k < 0 || k > 4)
+    if (k < 0 || k >= 5)
         return g_004484C0;
     return g_00456540[k];
 }
 
-/* 0x00372C00, 0x3C bytes. */
+/* 0x00372C00, 0x3C bytes, matching. */
 char *func_00372C00(int k)
 {
-    if (k < 0 || k > 31)
+    if (k < 0 || k >= 32)
         return g_004484C0;
     return g_00456880[k];
 }
 
-/* 0x00372C40, 0x3C bytes. */
+/* 0x00372C40, 0x3C bytes, matching. */
 char *func_00372C40(int k)
 {
-    if (k < 0 || k > 1)
+    if (k < 0 || k >= 2)
         return g_004484C0;
     return g_00456930[k];
 }
 
-/* 0x00372CF0, 0x3C bytes. */
+/* 0x00372CF0, 0x3C bytes, matching. */
 char *func_00372CF0(int k)
 {
-    if (k < 0 || k > 11)
+    if (k < 0 || k >= 12)
         return g_004484C0;
     return g_00457E10[k];
 }
 
-/* 0x00372D30, 0x3C bytes. */
+/* 0x00372D30, 0x3C bytes, matching. */
 char *func_00372D30(int k)
 {
-    if (k < 0 || k > 9)
+    if (k < 0 || k >= 10)
         return g_004484C0;
     return g_00457EA0[k];
 }
@@ -453,12 +456,12 @@ char *func_00372D70(int k)
     return g_00457ED8[k];
 }
 
-/* 0x00370140, 0x70 bytes. Every 50 frames, both sides' counters go up (0xFF at most). */
+/* 0x00370140, 0x70 bytes, matching. Every 50 frames, both sides' counters go up (0xFF at most). */
 void func_00370140(void)
 {
     u32 s;
 
-    if (g_00669F9C % 0x32 != 0)
+    if ((*g_00669F9C) % 0x32 != 0)
         return;
     for (s = 0; s < 2; s++) {
         u32 v = func_0036FD70(s);
@@ -538,7 +541,7 @@ int func_003728D0(u32 k, int v)
 int func_00373640(void)
 {
     if (func_00327C00() > 5) {
-        switch (g_007B9980) {
+        switch ((*g_007B9980)) {
         case 0:
         case 1:
         case 2:
@@ -558,7 +561,7 @@ int func_003736B0(void)
 {
     if (func_00327C00() < 6)
         return 0;
-    return g_007B9980 == 10 || g_007B9980 == 0xC || g_007B9980 == 6;
+    return (*g_007B9980) == 10 || (*g_007B9980) == 0xC || (*g_007B9980) == 6;
 }
 
 /* 0x00373720, 0x68 bytes. */
@@ -566,13 +569,13 @@ int func_00373720(void)
 {
     if (func_00327C00() < 6)
         return 0;
-    return g_007B9980 == 9 || g_007B9980 == 8 || g_007B9980 == 5;
+    return (*g_007B9980) == 9 || (*g_007B9980) == 8 || (*g_007B9980) == 5;
 }
 
-/* 0x00373790, 0x10 bytes. */
+/* 0x00373790, 0x10 bytes, matching. */
 void func_00373790(int v)
 {
-    g_007B9982 = v != 0;
+    (*g_007B9982) = v != 0;
 }
 
 /* 0x003737A0, 0x40 bytes. */
@@ -589,10 +592,10 @@ int func_00373A10(void)
     return 1;
 }
 
-/* 0x00373F60, 0x44 bytes. */
+/* 0x00373F60, 0x44 bytes, matching. */
 void func_00373F60(void)
 {
-    if (g_007B9982 == 0) {
+    if ((*g_007B9982) == 0) {
         func_003A92D0();
         func_003A80A0(0);
         func_003A7D90();
@@ -600,16 +603,16 @@ void func_00373F60(void)
     }
 }
 
-/* 0x00374E00, 0xC bytes. */
+/* 0x00374E00, 0xC bytes, matching. */
 u32 func_00374E00(void)
 {
-    return g_007B9980;
+    return (*g_007B9980);
 }
 
-/* 0x00374E10, 0xC bytes. */
+/* 0x00374E10, 0xC bytes, matching. */
 int func_00374E10(void)
 {
-    return g_007B98B4;
+    return (*g_007B98B4);
 }
 
 /* 0x00375B90, 0x60 bytes. The message window's answer (5: none open). */
@@ -617,23 +620,23 @@ int func_00375B90(void)
 {
     int v = g_007B99FC;
 
-    if (g_007B99F0 == 0)
+    if ((*g_007B99F0) == 0)
         v = 5;
     else if (v != 5 && v != 4)
         func_00374E20();
     return v;
 }
 
-/* 0x00375BF0, 0x14 bytes. */
+/* 0x00375BF0, 0x14 bytes, matching. */
 int func_00375BF0(void)
 {
-    return g_007B99F0 == 1;
+    return (*g_007B99F0) == 1;
 }
 
-/* 0x00375C10, 0xC bytes. */
+/* 0x00375C10, 0xC bytes, matching. */
 int func_00375C10(void)
 {
-    return g_007B99F8;
+    return (*g_007B99F8);
 }
 
 /* 0x00375CF0, 0x34 bytes, matching. */
@@ -654,18 +657,18 @@ void func_00375D60(void)
     func_00375C20(0, 0, -1, 0, -1);
 }
 
-/* 0x003760C0, 0x20 bytes. */
+/* 0x003760C0, 0x20 bytes, matching. */
 int func_003760C0(void)
 {
-    if (g_0045D7C0 == 0)
+    if (!g_0045D7C0)
         return -1;
     return *(int *)(g_0045D7C0 + 0x24);
 }
 
-/* 0x003760E0, 0x20 bytes. */
+/* 0x003760E0, 0x20 bytes, matching. */
 int func_003760E0(void)
 {
-    if (g_0045D7C0 == 0)
+    if (!g_0045D7C0)
         return -1;
     return *(int *)(g_0045D7C0 + 0x28);
 }

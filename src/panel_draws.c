@@ -47,7 +47,7 @@ static void copy_pairs(int (*d)[2], u32 addr)
     }
 }
 
-/* 0x003D4500, 0xF4 bytes. Draws part (u, v, uw, vh) of image 0x2A of the creation screen's
+/* 0x003D4500, 0xF4 bytes, matching. Draws part (u, v, uw, vh) of image 0x2A of the creation screen's
  * sprite bank at (x, y, w, h) with normal blending, on layer `layer` + 1. */
 void func_003D4500(int x, int y, int w, int h, int u, int v, int uw, int vh, int layer, u8 alpha)
 {

@@ -20,14 +20,17 @@ typedef unsigned long long u64;
 
 #include "sw2e_draw.h"
 
-extern int g_007BAD38;                  /* the map layer? */
+extern int g_007BAD38[];
 
 extern u8 g_007BAC40[];                  /* the map state */
 extern u8 g_0045A830[];
 extern u8 g_0045B3F0[], g_0045A940[], g_0041BFF0[];
 extern int g_00459F80[][8];
-extern int g_007BAE7C, g_007BAE94[];
-extern int g_007BAE70, g_007BAE84, g_007BAEAC[];
+extern int g_007BAE94[];
+extern int g_007BAE7C[];
+extern int g_007BAEAC[];
+extern int g_007BAE84[];
+extern int g_007BAE70[];
 #ifdef SW2E_PC
 extern ps2ptr g_0043C55C_a;
 #define g_0043C55C ((u8 *)PS2_PTR(g_0043C55C_a))
@@ -129,23 +132,23 @@ u8 func_003A60F0(u32 v)
     return g_0045B3F0[v & 0xFF];
 }
 
-/* 0x003A61F0, 0x80 bytes. Draws force `f`'s flag. */
+/* 0x003A61F0, 0x80 bytes, matching. Draws force `f`'s flag. */
 void func_003A61F0(int x, int y, int f)
 {
     if (f < func_0030AB90())
-        func_001ABE40(MAP_TEX, f + 0xD, x, y, 0, 0x18, 0x18, 0x80, g_007BAD38, 0);
+        func_001ABE40(MAP_TEX, f + 0xD, x, y, 0, 0x18, 0x18, 0x80, (*g_007BAD38), 0);
 }
 
-/* 0x003A6270, 0x64 bytes. */
+/* 0x003A6270, 0x64 bytes, matching. */
 void func_003A6270(int x, int y, int k)
 {
-    func_001ABEA0(MAP_TEX, 5, x, y, 0, 0x18, 0x10, 0, k * 0x10, 0x18, 0x10, 0x80, g_007BAD38, 0);
+    func_001ABEA0(MAP_TEX, 5, x, y, 0, 0x18, 0x10, 0, k * 0x10, 0x18, 0x10, 0x80, (*g_007BAD38), 0);
 }
 
-/* 0x003A6380, 0x50 bytes. Draws the cursor. */
+/* 0x003A6380, 0x50 bytes, matching. Draws the cursor. */
 void func_003A6380(int x, int y)
 {
-    func_001ABE40(MAP_TEX, 4, x, y, 0, 0x20, 0x20, M32(0xFC), g_007BAD38, 0);
+    func_001ABE40(MAP_TEX, 4, x, y, 0, 0x20, 0x20, M32(0xFC), (*g_007BAD38), 0);
 }
 
 /* 0x003A63D0, 0x7C bytes. The TEX0 of the map file's picture `k` (uploaded on the map layer). */
@@ -155,8 +158,8 @@ u64 func_003A63D0(int k)
     u64 a;
 
     func_00106F10(tex);
-    a = func_00104AC0(tex, 0x1D00, g_007BAD38);
-    return func_00106C50(a, func_00104D00(tex, 0x3FFC, g_007BAD38));
+    a = func_00104AC0(tex, 0x1D00, (*g_007BAD38));
+    return func_00106C50(a, func_00104D00(tex, 0x3FFC, (*g_007BAD38)));
 }
 
 float sqrtf(float x);                    /* (VU0 vsqrt) */
@@ -215,7 +218,7 @@ void func_003A64A0(int from, int to, int row, int alpha)
     ((u64 *)q)[7] = rgba; ((u64 *)q)[8] = uv1; ((u64 *)q)[9] = ARROW_XYZ(r, t2);
     ((u64 *)q)[10] = rgba; ((u64 *)q)[11] = uv2; ((u64 *)q)[12] = ARROW_XYZ(l, t3);
     ((u64 *)q)[13] = rgba; ((u64 *)q)[14] = uv3; ((u64 *)q)[15] = ARROW_XYZ(r, t3);
-    func_00105BE0(q, g_007BAD38);
+    func_00105BE0(q, (*g_007BAD38));
 
     tex = func_003A63D0(7);                 /* the shaft */
     q = func_00105B40(tex, 0);
@@ -224,7 +227,7 @@ void func_003A64A0(int from, int to, int row, int alpha)
     ((u64 *)q)[7] = rgba; ((u64 *)q)[8] = uv1; ((u64 *)q)[9] = ARROW_XYZ(r, t1);
     ((u64 *)q)[10] = rgba; ((u64 *)q)[11] = uv2; ((u64 *)q)[12] = ARROW_XYZ(l, t2);
     ((u64 *)q)[13] = rgba; ((u64 *)q)[14] = uv3; ((u64 *)q)[15] = ARROW_XYZ(r, t2);
-    func_00105BE0(q, g_007BAD38);
+    func_00105BE0(q, (*g_007BAD38));
 
     tex = func_003A63D0(8);                 /* the tail */
     q = func_00105B40(tex, 0);
@@ -233,7 +236,7 @@ void func_003A64A0(int from, int to, int row, int alpha)
     ((u64 *)q)[7] = rgba; ((u64 *)q)[8] = 0x80108; ((u64 *)q)[9] = ARROW_XYZ(r, t0);
     ((u64 *)q)[10] = rgba; ((u64 *)q)[11] = 0x880008; ((u64 *)q)[12] = ARROW_XYZ(l, t1);
     ((u64 *)q)[13] = rgba; ((u64 *)q)[14] = 0x880108; ((u64 *)q)[15] = ARROW_XYZ(r, t1);
-    func_00105BE0(q, g_007BAD38);
+    func_00105BE0(q, (*g_007BAD38));
 }
 
 /* 0x003A7BF0, 0x14 bytes, matching. */
@@ -387,18 +390,18 @@ void func_003A9060(int v)
     M32(0x10C) = v;
 }
 
-/* 0x003A9070, 0x60 bytes. Zooms in or out. */
+/* 0x003A9070, 0x60 bytes, matching. Zooms in or out. */
 void func_003A9070(int on)
 {
-    if (on == 0) {
-        func_003A5BE0();
-        M32(0x1A0) = 0;
-        func_003A9010(M32(0x6C));
-    } else {
+    if (on != 0) {
         M32(0x1A0) = 1;
         func_003A5BA0();
         M32(0xFC) = 0x33;
         func_003A9010(1);
+    } else {
+        func_003A5BE0();
+        M32(0x1A0) = 0;
+        func_003A9010(M32(0x6C));
     }
 }
 
@@ -547,7 +550,7 @@ void func_003AEC60(void)
 {
     int *p = func_003DB900(0xD);
 
-    func_00380E80(PS2_ADDR(func_0030D7D0()), g_007BAE94[g_007BAE7C], p[0], p[1]);
+    func_00380E80(PS2_ADDR(func_0030D7D0()), g_007BAE94[(*g_007BAE7C)], p[0], p[1]);
     func_001A7DC0((const char *)(g_0043C5EC), 0x80, 1);
 }
 
@@ -560,14 +563,14 @@ void func_003AF1B0(void)
 /* 0x003AF1D0, 0x48 bytes. */
 void func_003AF1D0(void)
 {
-    func_002B7BA0(g_007BAE94[g_007BAE7C]);
+    func_002B7BA0(g_007BAE94[(*g_007BAE7C)]);
     func_001A7DC0((const char *)(g_0043C55C), 0x80, 1);
 }
 
-/* 0x003AF8D0, 0x44 bytes. */
+/* 0x003AF8D0, 0x44 bytes, matching. */
 void func_003AF8D0(void)
 {
-    func_003986E0(g_007BAE70, -1, g_007BAEAC, g_007BAE84);
+    func_003986E0((*g_007BAE70), -1, g_007BAEAC, (*g_007BAE84));
     func_003A9480(1);
     func_003AE8E0(6);
 }

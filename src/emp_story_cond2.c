@@ -407,10 +407,10 @@ extern EventFn g_0041CB70[10];           /* story event conditions 6..15 */
 extern u32 g_7000015C;                   /* (scratchpad) the random seed */
 
 
-/* 0x003D2F80, 0x60 bytes. Starts event `k`. */
+/* 0x003D2F80, 0x60 bytes, matching. Starts event `k`. */
 int func_003D2F80(int k)
 {
-    if (k < 0 || k > 0x1BD)
+    if (k < 0 || k >= 0x1be)
         return 0;
     func_0032F790();
     return g_0041C470[k]();

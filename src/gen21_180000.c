@@ -539,7 +539,7 @@ extern u8 g_0076F706[0x4];
 extern u8 g_0076F787[0x4];
 extern u8 g_0076F790[0x2C];
 extern u8 g_0076F8C0[0x4];
-extern u8 g_00772674[0x8];
+extern u8 g_00772674[];
 extern u8 g_007726B0[0x2A];
 extern u8 g_007726F8[0x4];
 extern u8 g_007726FA[0x4];
@@ -920,7 +920,7 @@ void func_001C27C0(u8 *param_1, u8 *param_2)
   return;
 }
 
-/* 0x001C5C70, 0xCC bytes. */
+/* 0x001C5C70, 0xCC bytes, matching. */
 void func_001C5C70(float param_1, u8 *param_2, u8 *param_3, int param_4)
 {
   param_1 = param_1 * *(float *)(param_3 + 0x2fc);
@@ -930,13 +930,12 @@ void func_001C5C70(float param_1, u8 *param_2, u8 *param_3, int param_4)
     *(u32 *)(param_2 + 0x28) = 0;
     *(u32 *)(param_2 + 0x2c) = 0xff;
   }
-  else if ((param_4 & 0x10a) == 0) {
-    *(int *)(param_2 + 0x2c) = (int)(param_1 * 128.0f);
-  }
-  else {
+  else if ((param_4 & 0x10a) != 0) {
     *(int *)(param_2 + 0x20) = (int)(*(float *)(param_3 + 0x2f0) * 128.0f);
     *(int *)(param_2 + 0x24) = (int)(*(float *)(param_3 + 0x2f4) * 128.0f);
     *(int *)(param_2 + 0x28) = (int)(*(float *)(param_3 + 0x2f8) * 128.0f);
+    *(int *)(param_2 + 0x2c) = (int)(param_1 * 128.0f);
+  } else {
     *(int *)(param_2 + 0x2c) = (int)(param_1 * 128.0f);
   }
   return;
@@ -1784,18 +1783,17 @@ void func_002698A0(int param_1)
   return;
 }
 
-/* 0x0026FBE0, 0xA8 bytes. */
+/* 0x0026FBE0, 0xA8 bytes, matching. */
 void func_0026FBE0(float param_1, float param_2, float param_3, float param_4, int param_5, int param_6)
 {
   if (param_5 != 0) {
     *(float *)PS2_PTR(param_5) = (512.0f - param_1 * param_3) * 0.5f;
   }
   if (param_6 != 0) {
-    if (((*(u32 *)(g_00669F60 + 0x0)) & 2) == 0) {
-      *(float *)PS2_PTR(param_6) = (384.0f - param_2 * param_4) * 0.5f;
-    }
-    else {
+    if (((*(u32 *)(g_00669F60 + 0x0)) & 2) != 0) {
       *(float *)PS2_PTR(param_6) = (192.0f - param_2 * param_4) * 0.5f;
+    } else {
+      *(float *)PS2_PTR(param_6) = (384.0f - param_2 * param_4) * 0.5f;
     }
   }
   return;
@@ -1968,7 +1966,7 @@ void func_002856D0(int param_1, int param_2, int param_3, int param_4, int param
   return;
 }
 
-/* 0x00287280, 0x28 bytes. */
+/* 0x00287280, 0x28 bytes, matching. */
 void func_00287280(void)
 {
   (*(u8 *)(g_00772674 + 0x0)) = 0x40;
@@ -2542,7 +2540,7 @@ void func_002D8950(u8 *s)
     SI(0x7C) = 0;
 }
 
-/* 0x002D7F80, 0xC bytes. Lets the player go on without a card (+0x58). */
+/* 0x002D7F80, 0xC bytes, matching. Lets the player go on without a card (+0x58). */
 void func_002D7F80(u8 *s)
 {
     SI(0x58) = 1;

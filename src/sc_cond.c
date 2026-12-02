@@ -265,7 +265,7 @@ u32 func_00197E40(u16 *cmd)
     return 0;
 }
 
-/* 0x00197E70, 0x104 bytes. Condition: officer cmd[0] (flag 0x400000) belongs (cmd[2] = 1) or not
+/* 0x00197E70, 0x104 bytes, matching. Condition: officer cmd[0] (flag 0x400000) belongs (cmd[2] = 1) or not
  * (0) to side cmd[1] (+0x79; never while its base has flag 8). */
 u32 func_00197E70(u16 *cmd)
 {
@@ -278,10 +278,10 @@ u32 func_00197E70(u16 *cmd)
     o = g_00693970[id];
     if ((U32(o, 0x80) & 0x400000) == 0)
         return 0;
-    if ((U32(BASE68(U32(o, 0x10)), 0x64) & 8) == 0)
-        in = cmd[1] == U8(o, 0x79);
-    else
+    if ((U32(BASE68(U32(o, 0x10)), 0x64) & 8) != 0)
         in = 0;
+    else
+        in = cmd[1] == U8(o, 0x79);
     if ((in && cmd[2] == 1) || (!in && cmd[2] == 0))
         return 3;
     return 0;
@@ -797,17 +797,17 @@ u32 func_00199760(u16 *cmd)
     return cmd[2] == 0 ? 3 : 0;
 }
 
-/* 0x00199850, 0x70 bytes. Condition: func_0034EDB0 of func_0034EC80(cmd[0]) is (cmd[2] = 1)
+/* 0x00199850, 0x70 bytes, matching. Condition: func_0034EDB0 of func_0034EC80(cmd[0]) is (cmd[2] = 1)
  * or is not cmd[1]. */
 u32 func_00199850(u16 *cmd)
 {
     u32 h = func_0034EC80(cmd[0]);
 
-    if (cmd[2] == 0) {
-        if (cmd[1] != func_0034EDB0((unsigned char *)PS2_PTR(h)))
+    if (cmd[2] != 0) {
+        if (cmd[1] == func_0034EDB0((unsigned char *)PS2_PTR(h)))
             return 3;
     } else {
-        if (cmd[1] == func_0034EDB0((unsigned char *)PS2_PTR(h)))
+        if (cmd[1] != func_0034EDB0((unsigned char *)PS2_PTR(h)))
             return 3;
     }
     return 0;

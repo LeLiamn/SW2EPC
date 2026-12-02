@@ -32,8 +32,9 @@ typedef struct {
 
 extern TextWindow g_00693394[5];
 extern u8 g_00693390[4];                 /* window 2: its mode, kind, a time, a flag */
-extern u8 g_00693968;                    /* 1: the half-screen layout */
-extern float g_0056CCC0, g_0056CCC4;     /* (font state) the character width and height */
+extern u8 g_00693968[];
+extern float g_0056CCC4;
+extern float g_0056CCC0[];     /* (font state) the character width and height */
 
 /* Window 2's list (0x006935E8...), window 3's (0x00692DA0...), window 4's (0x00693380...). */
 extern int g_006934BC, g_006934C8, g_006934CC;
@@ -137,15 +138,15 @@ void func_001AE9F0(int k, const char *s, int wrap)
     w->b[3] = func_00147070((const unsigned char *)(s));
     if (wrap == 0) {
         func_00120928(w->text, s);
-        g_0056CCC0 = 16.0f;
+        (*g_0056CCC0) = 16.0f;
         g_0056CCC4 = 16.0f;
         func_00146D80((const unsigned char *)(s), &w->tw, &w->th);
     } else {
-        g_0056CCC0 = 16.0f;
+        (*g_0056CCC0) = 16.0f;
         g_0056CCC4 = 16.0f;
         func_00147160((const unsigned char *)(s), (unsigned char *)(w->text), w->w - w->pad[2] - w->pad[3], &w->tw, &w->th);
     }
-    g_0056CCC0 = 16.0f;
+    (*g_0056CCC0) = 16.0f;
     g_0056CCC4 = 16.0f;
     if (fit)
         w->w = w->pad[3] + w->tw + w->pad[2];
@@ -154,7 +155,7 @@ void func_001AE9F0(int k, const char *s, int wrap)
         if (k == 1)
             g_006934CC = g_006934CC + 0x20;
         else if (k == 2)
-            g_006935E8 = (g_00693968 == 1 ? 0xCC : 0x120) - g_006935F4;
+            g_006935E8 = ((*g_00693968) == 1 ? 0xCC : 0x120) - g_006935F4;
     }
     if (w->x == -1)
         w->x = (0x200 - w->w) >> 1;
@@ -266,7 +267,7 @@ void func_001AEE80(int k)
         g_0069338C = 2;
         g_00693388 = 0x80B1;
         g_0069338A = 0x80B1;
-        y = g_00693968 == 1 ? 0xA4 : 0xE6;
+        y = (*g_00693968) == 1 ? 0xA4 : 0xE6;
         func_001A9450(g_00692DC0[0], 0xC, y, 0, 0x80, 0x32, 0x39, 0, 0);
         func_001A9450(g_00692DC0[1], 0xC, y, 0, 0x80, 0x32, 0x39, 0, 0);
         func_001A9450(g_00692DC0[2], 0x1C2, y, 0, 0x80, 0x32, 0x39, 1, 0);   /* (flip?) */
@@ -277,7 +278,7 @@ void func_001AEE80(int k)
         g_00692DA8 = 0x2F9;
         g_00692DAA = 0x2F9;
         g_00692DAC = 0xB1;
-        y = g_00693968 == 1 ? 0xA5 : 0x92;
+        y = (*g_00693968) == 1 ? 0xA5 : 0x92;
         func_001A9450(g_00692AC0[0], 0x224, y, 0, 0x20, 0x24, 0x80, 0, 0);
         func_001A9450(g_00692AC0[1], 0x224, y, 0, 0x20, 0x24, 0x80, 0, 0);
         g_00692DAD = 8;
@@ -501,7 +502,7 @@ void func_001AFC70(int k, u32 mode)
     } else if (k == 3) {
         func_0023AD10(0xC, 0, 0, 0x3FFF, 0x1000);
         g_0069382E = 0;
-        if (g_00693968 != 1)
+        if ((*g_00693968) != 1)
             g_00693710 = (g_0073DCA3[0] & 8) ? 0xAC
                                              : (int)((g_0073DC6C < 100.0f ? g_0073DC6C : 100.0f) + 52.0f);
     } else if (k == 2) {
@@ -1197,7 +1198,7 @@ void func_001B4D10(TextWindow *w, int k)
         a = 0x60;
     }
     x = 0x18 - (fw - 0xA4) / 2;
-    y = (g_00693968 == 1 ? 0xB4 : 0xF0) - (fh - 0x14) / 2;
+    y = ((*g_00693968) == 1 ? 0xB4 : 0xF0) - (fh - 0x14) / 2;
     if (two)
         y -= 0x14;
     *(u64 *)(p + 0x230) = (u64)(long long)a << 24 | 0x3F80000000808080ULL;
@@ -1208,7 +1209,7 @@ void func_001B4D10(TextWindow *w, int k)
                           | (u64)(long long)((scale_y(fh) + scale_y(y)) * 8 + 0x7900) << 16;
     if (w->state == 4 && st[2] < 0x14) {
         float f = (float)st[2] / 20.0f;
-        int d = (int)(f * 82.0f), x2 = 0x18 - d / 2, y2 = g_00693968 == 1 ? 0xB4 : 0xF0;
+        int d = (int)(f * 82.0f), x2 = 0x18 - d / 2, y2 = (*g_00693968) == 1 ? 0xB4 : 0xF0;
 
         if (two)
             y2 -= 0x14;
@@ -1325,7 +1326,7 @@ void func_001B5400(TextWindow *w, int k)
                     *(float *)(st + 0x2E4), x, y, w->z);
     else
         map_pointer(p + 0x20, g_0073DC60, 1, 0, 0, 0, 0, 0);
-    if (g_00693968 == 1) {
+    if ((*g_00693968) == 1) {
         if ((g_0073DF33[0] & 1) == 0 && (g_0073DF33[0] & 4) == 0)
             map_pointer(p + 0x80, g_0073DEF0, g_0073DF33[0], *(float *)(st + 0x2E0),
                         *(float *)(st + 0x2E4), x, y, w->z);
@@ -1460,14 +1461,14 @@ void func_001B7D20(TextWindow *w, int k)
 {
     u8 *st = window_state(k), *p = window_packets(k), *f;
     float pos[4], tw;
-    int n, bw, sy = g_00693968 == 1 ? 0xAA : 0xEC;
+    int n, bw, sy = (*g_00693968) == 1 ? 0xAA : 0xEC;
     u32 layer, c0;
 
     pos[2] = 0.0f;
     pos[3] = 0.0f;
     if ((*(u16 *)(st + 0x5C8) & 0x8000) == 0) {
         pos[0] = 74.0f;
-        pos[1] = g_00693968 == 1 ? 173.0f : 239.0f;
+        pos[1] = (*g_00693968) == 1 ? 173.0f : 239.0f;
         n = func_001AB1D0(16.0f, 16.0f, p + 0x140, *(u16 *)(st + 0x5C2), *(u16 *)(st + 0x5C0), pos,
                           func_001B7CF0(st[0x5CD]), 0x80, 1, &tw);
         clear_name(p, n);
@@ -1482,7 +1483,7 @@ void func_001B7D20(TextWindow *w, int k)
     }
     if ((*(u16 *)(st + 0x5CA) & 0x8000) == 0) {
         pos[0] = 438.0f - (float)func_0019AF10(16.0f, *(u16 *)(st + 0x5C6), *(u16 *)(st + 0x5C4));
-        pos[1] = g_00693968 == 1 ? 173.0f : 239.0f;
+        pos[1] = (*g_00693968) == 1 ? 173.0f : 239.0f;
         n = func_001AB1D0(16.0f, 16.0f, p + 0x640, *(u16 *)(st + 0x5C6), *(u16 *)(st + 0x5C4), pos,
                           func_001B7CF0(st[0x5CE]), 0x80, 1, &tw);
         clear_name(p + 0x500, n);
@@ -1506,7 +1507,7 @@ void func_001B7D20(TextWindow *w, int k)
     f = st + g_70000150 * 0x170;
     if ((*(u16 *)(st + 0x5C8) & 0x8000) == 0) {
         func_001A9B30(f, *(u16 *)(st + 0x5C8) & 0x7FFF, 1);
-        func_001A9CE0(f, 0xC, g_00693968 == 1 ? 0xA4 : 0xE6, 0, 0x32, 0x39, 0x80, 0, 1);
+        func_001A9CE0(f, 0xC, (*g_00693968) == 1 ? 0xA4 : 0xE6, 0, 0x32, 0x39, 0x80, 0, 1);
         func_001AA2C0(f, w->b[1]);
     } else {
         func_001AA2B0(f);
@@ -1514,7 +1515,7 @@ void func_001B7D20(TextWindow *w, int k)
     f = st + g_70000150 * 0x170 + 0x2E0;
     if ((*(u16 *)(st + 0x5CA) & 0x8000) == 0) {
         func_001A9B30(f, *(u16 *)(st + 0x5CA) & 0x7FFF, 1);
-        func_001A9CE0(f, 0x1C2, g_00693968 == 1 ? 0xA4 : 0xE6, 0, 0x32, 0x39, 0x80, 1, 1);
+        func_001A9CE0(f, 0x1C2, (*g_00693968) == 1 ? 0xA4 : 0xE6, 0, 0x32, 0x39, 0x80, 1, 1);
         func_001AA2C0(f, w->b[1]);
     } else {
         func_001AA2B0(f);
@@ -1563,15 +1564,15 @@ extern u32 g_00669F60[4];
 /* Draws text `s` at (x, y) with glyph drawer `draw`, its characters 4/5 as wide. */
 static inline void narrow_text(void (*draw)(Glyph *g), const char *s, int x, int y, int z, int a)
 {
-    float cw = g_0056CCC0;
+    float cw = (*g_0056CCC0);
     u32 layer = g_0056CCB8;
 
     g_0056CCB8 = 5;
     g_0056CCA0_SET(draw);
-    g_0056CCC0 = g_0056CCC0 * 512.0f / 640.0f;
+    (*g_0056CCC0) = (*g_0056CCC0) * 512.0f / 640.0f;
     func_00146270((const unsigned char *)(s), x, y, z, a);
     g_0056CCB8 = layer;
-    g_0056CCC0 = cw;
+    (*g_0056CCC0) = cw;
 }
 
 /* 0x001B8800, 0x90 bytes. Draws text `s` (y scaled), its characters 4/5 as wide. */
@@ -1586,14 +1587,14 @@ void func_001B8890(const char *s, int x, int y, int z, int a)
     narrow_text(func_001B0B50, s, x, y, z, a);
 }
 
-/* 0x001B8920, 0x60 bytes. The size of text `s` drawn that way. */
+/* 0x001B8920, 0x60 bytes, matching. The size of text `s` drawn that way. */
 void func_001B8920(const char *s, int *w, int *h)
 {
-    float cw = g_0056CCC0;
+    float cw = (*g_0056CCC0);
 
-    g_0056CCC0 = g_0056CCC0 * 512.0f / 640.0f;
+    (*g_0056CCC0) = (*g_0056CCC0) * 512.0f / 640.0f;
     func_00146D80((const unsigned char *)(s), w, h);
-    g_0056CCC0 = cw;
+    (*g_0056CCC0) = cw;
 }
 
 /* 0x001B8980, 0x16C bytes. Draws the five windows (window 2 by its kind: list, plate or titled
@@ -1663,12 +1664,12 @@ void func_001B8BF0(void)
  * players. */
 void func_001B8C20(int half)
 {
-    g_00693968 = half != 0;
+    (*g_00693968) = half != 0;
     func_001AEE40(3, 4, 4, 0x28, 0x10);
     func_001AEE10(3, 0xB2, 0x18);
-    func_001AEDB0(3, 0x200, g_00693968 == 1 ? 0xB4 : 0xA1, 0);
+    func_001AEDB0(3, 0x200, (*g_00693968) == 1 ? 0xB4 : 0xA1, 0);
     func_001AEE40(4, 6, 6, 0x10, 0xC);
-    func_001AEDB0(4, 0x3E, g_00693968 == 1 ? 0xC4 : 0x106, 0);
+    func_001AEDB0(4, 0x3E, (*g_00693968) == 1 ? 0xC4 : 0x106, 0);
 }
 
 /* 0x001B8D10, 0x28 bytes. Empties the menu. */
@@ -1784,10 +1785,10 @@ void func_001B9000(void)
     }
 }
 
-/* 0x001B9200, 0x30 bytes. Sets the windows, the menu and the fade up. */
+/* 0x001B9200, 0x30 bytes, matching. Sets the windows, the menu and the fade up. */
 void func_001B9200(void)
 {
-    g_00693968 = 0;
+    (*g_00693968) = 0;
     func_001B8AF0();
     func_001B8D10();
     func_001B8F30();

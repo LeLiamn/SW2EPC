@@ -29,13 +29,13 @@ int func_0039E650(int k)
     return g_00669FB4[k][0] != 0;
 }
 
-/* 0x0039E5F0, 0x54 bytes. Whether any custom officer exists. */
+/* 0x0039E5F0, 0x54 bytes, matching. Whether any custom officer exists. */
 int func_0039E5F0(void)
 {
     int k;
 
     for (k = 0; k < 0xF; k++) {
-        if (func_0039E650(k) != 0)
+        if (func_0039E650(k))
             return 1;
     }
     return 0;

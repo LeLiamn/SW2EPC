@@ -307,7 +307,9 @@ void func_001B9BE0(u8 *b, u8 *o, u8 *t, short max, short cur)
     *(float *)(b + 0x94) = speed_of(sp2);
 }
 
-/* 0x001BA3D0, 0xA4 bytes. Clears battle officer `b`'s skill values (the players' own get theirs
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x001BA3D0, 0xA4 bytes, matching. Clears battle officer `b`'s skill values (the players' own get theirs
  * back). */
 void func_001BA3D0(u8 *b)
 {
@@ -332,6 +334,7 @@ void func_001BA3D0(u8 *b)
     else if (U32(b, 0xB8) & 8)
         func_0019BD90(1);
 }
+#pragma pop
 
 #ifdef SW2E_PC
 extern ps2ptr g_005BA6A0_a;                   /* the officer table (0x2C bytes each) */

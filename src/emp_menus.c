@@ -19,10 +19,13 @@ typedef unsigned int u32;
 
 #include "sw2e_draw.h"
 
-extern int g_007BA8B8, g_007BA8BC, g_007BA8C4, g_007BA8CC, g_007BA8D0;
+extern int g_007BA8C4, g_007BA8CC;
+extern int g_007BA8BC[];
+extern int g_007BA8D0[];
+extern int g_007BA8B8[];
 extern int g_007BA8D4[];
 extern short g_007BAA54[6];
-extern int g_007BAA64;
+extern int g_007BAA64[];
 extern u8 g_007BAA70[], g_0045D7E8[];
 extern int g_00459B60[][2];
 #ifdef SW2E_PC
@@ -50,17 +53,17 @@ void func_00388710(void);
 
 #define MENU2() ((int *)PS2_PTR(func_002FC2C0()[0x1AB]))
 
-/* 0x00398630, 0x20 bytes. Whether the current entry is available. */
+/* 0x00398630, 0x20 bytes, matching. Whether the current entry is available. */
 int func_00398630(void)
 {
-    return g_007BA8D4[g_007BA8B8];
+    return g_007BA8D4[(*g_007BA8B8)];
 }
 
-/* 0x00398650, 0x44 bytes. */
+/* 0x00398650, 0x44 bytes, matching. */
 void func_00398650(int v)
 {
-    g_007BAA64 = v;
-    if (v == 1 && g_007BA8BC == 1)
+    (*g_007BAA64) = v;
+    if (v == 1 && (*g_007BA8BC) == 1)
         func_00376100(4, 9, 0x15C);
 }
 
@@ -115,10 +118,10 @@ int func_0039A110(void)
     return 1;
 }
 
-/* 0x0039A540, 0x30 bytes. */
+/* 0x0039A540, 0x30 bytes, matching. */
 int func_0039A540(void)
 {
-    if (g_007BA8B8 == 0 || g_007BA8B8 == 7)
+    if ((*g_007BA8B8) == 0 || (*g_007BA8B8) == 7)
         return 1;
     return 0;
 }
@@ -126,7 +129,7 @@ int func_0039A540(void)
 /* 0x0039A570, 0x34 bytes. */
 int func_0039A570(void)
 {
-    if (g_007BA8B8 < 0xE || g_007BA8B8 > 0x13)
+    if ((*g_007BA8B8) < 0xE || (*g_007BA8B8) > 0x13)
         return 0;
     return 1;
 }
@@ -134,7 +137,7 @@ int func_0039A570(void)
 /* 0x0039A5B0, 0x78 bytes. */
 int func_0039A5B0(void)
 {
-    int v = g_007BA8B8;
+    int v = (*g_007BA8B8);
 
     if ((v < 1 || v > 3) && (v < 8 || v > 10) && (v < 4 || v > 6) && (v < 0xB || v > 0xD))
         return 0;
@@ -153,11 +156,11 @@ int func_0039AF30(void)
     return -1;
 }
 
-/* 0x0039AF70, 0x30 bytes. */
+/* 0x0039AF70, 0x30 bytes, matching. */
 void func_0039AF70(void)
 {
     func_0039A880(1);
-    g_007BA8D0 = 1;
+    (*g_007BA8D0) = 1;
     func_00397B10(5);
 }
 
@@ -172,7 +175,7 @@ void func_0039B6B0(void)
 /* 0x0039B700, 0x74 bytes. The command menu's drawing. */
 void func_0039B700(void)
 {
-    switch (g_007BA8BC) {
+    switch ((*g_007BA8BC)) {
     case 1:
         func_00398A80();
         /* fall through */
@@ -235,9 +238,9 @@ void func_0039B820(void)
     g_007BA8CC++;
     if (g_007BA8CC > 5) {
         g_007BA8CC = 0;
-        if (g_007BA8BC == 6)
+        if ((*g_007BA8BC) == 6)
             func_00397B10(7);
-        else if (g_007BA8BC == 8)
+        else if ((*g_007BA8BC) == 8)
             func_00397B10(3);
     }
 }
@@ -413,20 +416,20 @@ int func_0039C960(int a, int b)
     return b + a * 4;
 }
 
-/* 0x0039C9A0, 0x38 bytes. */
+/* 0x0039C9A0, 0x38 bytes, matching. */
 int func_0039C9A0(int v)
 {
     if (v == 0x1A)
         v = 0x1D;
-    else if (v > 0x1A && v < 0x1E)
+    else if (v >= 0x1b && v < 0x1E)
         v--;
     return v;
 }
 
-/* 0x0039C9E0, 0x74 bytes. The first of the four entries not yet unlocked (4: none). */
+/* 0x0039C9E0, 0x74 bytes, matching. The first of the four entries not yet unlocked (4: none). */
 int func_0039C9E0(void)
 {
-    int a = func_0039C9A0(*(u16 *)((u8 *)MENU2() + 0x1C)), k;
+    int a = func_0039C9A0(*(short *)((u8 *)MENU2() + 0x1C)), k;
 
     for (k = 0; k < 4; k++) {
         if (func_00328C00(func_0039C960(a, k)) == 0)
@@ -444,7 +447,7 @@ void func_0039D060(void)
 /* The item menu's step (turn state +0x6AC points at it). */
 #define ITEM_STEP (*(int *)PS2_PTR(func_002FC2C0()[0x1AB]))
 
-/* 0x0039D4A0, 0xE8 bytes. Command page 7 (the item menu): its steps 0-9; 5. */
+/* 0x0039D4A0, 0xE8 bytes, matching. Command page 7 (the item menu): its steps 0-9; 5. */
 int func_0039D4A0(void)
 {
     switch (ITEM_STEP) {
@@ -462,7 +465,7 @@ int func_0039D4A0(void)
     return 5;
 }
 
-/* 0x0039D930, 0x18 bytes. Officer 0x1D is shown as 0x1A. */
+/* 0x0039D930, 0x18 bytes, matching. Officer 0x1D is shown as 0x1A. */
 int func_0039D930(int o)
 {
     if (o == 0x1D)
@@ -470,7 +473,7 @@ int func_0039D930(int o)
     return o;
 }
 
-/* 0x0039D950, 0x40 bytes. A giver's name: the three merchants (0x1A-0x1C), else the officer's. */
+/* 0x0039D950, 0x40 bytes, matching. A giver's name: the three merchants (0x1A-0x1C), else the officer's. */
 char *func_0039D950(int o)
 {
     if ((u32)(o - 0x1A) < 3)
@@ -478,7 +481,7 @@ char *func_0039D950(int o)
     return func_002F2890(func_0039D930(o));
 }
 
-/* 0x0039D990, 0x40 bytes. The same with the officer's other name (0x002F2970). */
+/* 0x0039D990, 0x40 bytes, matching. The same with the officer's other name (0x002F2970). */
 char *func_0039D990(int o)
 {
     if ((u32)(o - 0x1A) < 3)
@@ -705,7 +708,7 @@ void func_003E7C00(void)
 
 void func_0039DB70(void);
 
-/* 0x0039E380, 0xE4 bytes. The item menu's drawing by its step. */
+/* 0x0039E380, 0xE4 bytes, matching. The item menu's drawing by its step. */
 void func_0039E380(void)
 {
     switch (ITEM_STEP) {
@@ -722,13 +725,13 @@ void func_0039E380(void)
     }
 }
 
-/* 0x0039E470, 0x1C bytes. */
+/* 0x0039E470, 0x1C bytes, matching. */
 void func_0039E470(void)
 {
     func_0039E380();
 }
 
-/* 0x0039E500, 0xE8 bytes. Report page 7 (the item menu, step 0 0x0039E490); 5. */
+/* 0x0039E500, 0xE8 bytes, matching. Report page 7 (the item menu, step 0 0x0039E490); 5. */
 int func_0039E500(void)
 {
     switch (ITEM_STEP) {

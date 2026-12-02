@@ -208,12 +208,12 @@ u16 func_002F95C0(int f)
     return g_00414630[func_002F9550(f) & 0xFFFF][0];
 }
 
-/* 0x002F9620, 0x6C bytes. Whether some force in play follows policy `p`. */
+/* 0x002F9620, 0x6C bytes, matching. Whether some force in play follows policy `p`. */
 int func_002F9620(u32 p)
 {
     int f;
 
-    for (f = 0; f <= 0x18; f++) {
+    for (f = 0; f < 0x19; f++) {
         if (func_002F8CB0(f) != 0 && p == (func_002F9550(f) & 0xFFFF))
             return 1;
     }

@@ -2131,7 +2131,9 @@ void func_00225B10(void)
     func_002C5A30();
 }
 
-/* 0x00225ED0, 0x4C bytes. Page 10's list: all 31 entries empty (0x1F). */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00225ED0, 0x4C bytes, matching. Page 10's list: all 31 entries empty (0x1F). */
 void func_00225ED0(void)
 {
     u32 i;
@@ -2139,6 +2141,7 @@ void func_00225ED0(void)
     for (i = 0; i < 31; i++)
         g_00749530[0x642 + i] = 0x1F;
 }
+#pragma pop
 
 /* 0x00225F20, 0x90 bytes, matching. Page 10's list from the five officers' values (an Empire battle). */
 void func_00225F20(void)

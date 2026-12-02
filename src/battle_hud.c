@@ -20,7 +20,7 @@ typedef unsigned int u32;
 #include "sw2e_draw.h"
 
 extern u8 g_00669D60[];
-extern int g_007BF680;
+extern int g_007BF680[];
 extern short g_007BF69E;
 extern u16 g_007BF6A0;
 extern u8 g_007BF6A4[];
@@ -89,14 +89,14 @@ void func_003DEC80(void)
     func_003DEB40(2);
 }
 
-/* 0x003DECA0, 0x44 bytes. One screen, or the two halves. */
+/* 0x003DECA0, 0x44 bytes, matching. One screen, or the two halves. */
 void func_003DECA0(void)
 {
-    if (func_0035DAE0() == 0) {
-        func_003DEC40();
-    } else {
+    if (func_0035DAE0() != 0) {
         func_003DEC60();
         func_003DEC80();
+    } else {
+        func_003DEC40();
     }
 }
 
@@ -128,14 +128,14 @@ void func_003DEE50(void)
     func_003DED10(2);
 }
 
-/* 0x003DEE70, 0x44 bytes. One screen, or the two halves. */
+/* 0x003DEE70, 0x44 bytes, matching. One screen, or the two halves. */
 void func_003DEE70(void)
 {
-    if (func_0035DAE0() == 0) {
-        func_003DEE10();
-    } else {
+    if (func_0035DAE0() != 0) {
         func_003DEE30();
         func_003DEE50();
+    } else {
+        func_003DEE10();
     }
 }
 
@@ -183,18 +183,18 @@ void func_003DEF90(void)
     func_003DEEE0(0x188, 0x18);
 }
 
-/* 0x003DEFB0, 0x64 bytes. */
+/* 0x003DEFB0, 0x64 bytes, matching. */
 void func_003DEFB0(void)
 {
-    if (func_0036D310() == 0) {
-        if (func_0035DAE0() == 0) {
-            func_003DEF30();
-        } else {
+    if (func_0036D310() != 0) {
+        func_003DEF90();
+    } else {
+        if (func_0035DAE0() != 0) {
             func_003DEF50();
             func_003DEF70();
+        } else {
+            func_003DEF30();
         }
-    } else {
-        func_003DEF90();
     }
 }
 
@@ -235,14 +235,14 @@ void func_003DF110(void)
     func_003DF040(0x1DD, 0xD0, func_003F7750(1));
 }
 
-/* 0x003DF160, 0x44 bytes. One screen, or the two halves. */
+/* 0x003DF160, 0x44 bytes, matching. One screen, or the two halves. */
 void func_003DF160(void)
 {
-    if (func_0035DAE0() == 0) {
-        func_003DF070();
-    } else {
+    if (func_0035DAE0() != 0) {
         func_003DF0C0();
         func_003DF110();
+    } else {
+        func_003DF070();
     }
 }
 
@@ -280,14 +280,14 @@ void func_003DF260(void)
     func_003DF1D0(0x105, 0xD2);
 }
 
-/* 0x003DF280, 0x44 bytes. One screen, or the two halves. */
+/* 0x003DF280, 0x44 bytes, matching. One screen, or the two halves. */
 void func_003DF280(void)
 {
-    if (func_0035DAE0() == 0) {
-        func_003DF220();
-    } else {
+    if (func_0035DAE0() != 0) {
         func_003DF240();
         func_003DF260();
+    } else {
+        func_003DF220();
     }
 }
 
@@ -319,14 +319,14 @@ void func_003DF3C0(void)
     func_003DF2F0(2);
 }
 
-/* 0x003DF3E0, 0x44 bytes. One screen, or the two halves. */
+/* 0x003DF3E0, 0x44 bytes, matching. One screen, or the two halves. */
 void func_003DF3E0(void)
 {
-    if (func_0035DAE0() == 0) {
-        func_003DF380();
-    } else {
+    if (func_0035DAE0() != 0) {
         func_003DF3A0();
         func_003DF3C0();
+    } else {
+        func_003DF380();
     }
 }
 
@@ -377,20 +377,20 @@ void func_003DF560(void)
     func_003DEFB0();
 }
 
-/* 0x003DF580, 0x3C bytes. */
+/* 0x003DF580, 0x3C bytes, matching. */
 void func_003DF580(void)
 {
-    if (func_0036D310() == 0)
-        func_003DF4F0();
-    else
+    if (func_0036D310() != 0)
         func_003DF560();
+    else
+        func_003DF4F0();
 }
 
-/* 0x003E1260, 0x34 bytes. */
+/* 0x003E1260, 0x34 bytes, matching. */
 void func_003E1260(void)
 {
     func_003A80A0(0);
-    if (g_007BF680 == 0)
+    if ((*g_007BF680) == 0)
         func_003A7D90();
 }
 
@@ -812,16 +812,16 @@ void func_003E3CE0(int x, int y, int a, int b, int s, int sel)
         func_001ABEA0(g_0045D838, sel == 0 ? 0x21 : 0x22, x, y, a, 0x58, 0x20, 0, s * 0x20, 0x58, 0x20, 0x80, b, 0);
 }
 
-/* 0x003E3E30, 0x50 bytes. */
+/* 0x003E3E30, 0x50 bytes, matching. */
 void func_003E3E30(int x, int y, int a, int b, int sel)
 {
-    func_001ABE40(g_0045D838, sel == 0 ? 0x26 : 0x30, x, y, a, 0x10, 0xC, 0x80, b, 0);
+    func_001ABE40(g_0045D838, !sel ? 0x26 : 0x30, x, y, a, 0x10, 0xC, 0x80, b, 0);
 }
 
-/* 0x003E3E80, 0x50 bytes. */
+/* 0x003E3E80, 0x50 bytes, matching. */
 void func_003E3E80(int x, int y, int a, int b, int sel)
 {
-    func_001ABE40(g_0045D838, sel == 0 ? 0x31 : 0x32, x, y, a, 0x18, 0x10, 0x80, b, 0);
+    func_001ABE40(g_0045D838, !sel ? 0x31 : 0x32, x, y, a, 0x18, 0x10, 0x80, b, 0);
 }
 
 /* 0x003E4500, 0x40 bytes, matching. */

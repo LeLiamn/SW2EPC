@@ -445,10 +445,10 @@ int func_0027DC00(u8 *u, u8 *c)
     return 1;
 }
 
-/* 0x0027DC40, 0x48 bytes. Stage units of object 0x6E get flag 0x40. */
+/* 0x0027DC40, 0x48 bytes, matching. Stage units of object 0x6E get flag 0x40. */
 void func_0027DC40(u8 *u)
 {
-    if ((char)func_001FF100(*(u16 *)(u + 0x54), 10) == 'n')
+    if ((u8)func_001FF100(*(u16 *)(u + 0x54), 10) == 'n')
         u[0x69] |= 0x40;
 }
 

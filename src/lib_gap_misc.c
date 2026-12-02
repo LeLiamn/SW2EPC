@@ -265,7 +265,7 @@ double func_0011F9B0(double x)
 /* ---- EE kernel system call stubs (0x001279C0-0x0012825C): each loads the call number in
  * $v1 and runs `syscall`, passing a0-a3/t0-t3 through and returning the kernel's $v0. ---- */
 
-/* 0x001279C0, 0x10 bytes. RFU000_FullReset (syscall 0x0). */
+/* 0x001279C0, 0x10 bytes, matching. RFU000_FullReset (syscall 0x0). */
 void func_001279C0(void)
 {
     __asm__ volatile("addiu $3, $0, 0x0" : : : "$3");
@@ -284,7 +284,7 @@ int func_001279D0(int init_bits)
     return r;
 }
 
-/* 0x001279E0, 0x10 bytes. SetGsCrt (syscall 0x2). */
+/* 0x001279E0, 0x10 bytes, matching. SetGsCrt (syscall 0x2). */
 void func_001279E0(int inter, int omode, int ffmode)
 {
     (void)inter;
@@ -294,14 +294,14 @@ void func_001279E0(int inter, int omode, int ffmode)
     __asm__ volatile("syscall 0" : : : "$2", "memory");
 }
 
-/* 0x001279F0, 0x10 bytes. RFU003 (syscall 0x3). */
+/* 0x001279F0, 0x10 bytes, matching. RFU003 (syscall 0x3). */
 void func_001279F0(void)
 {
     __asm__ volatile("addiu $3, $0, 0x3" : : : "$3");
     __asm__ volatile("syscall 0" : : : "$2", "memory");
 }
 
-/* 0x00127A00, 0x10 bytes. Exit (syscall 0x4). */
+/* 0x00127A00, 0x10 bytes, matching. Exit (syscall 0x4). */
 void func_00127A00(int status)
 {
     (void)status;
@@ -309,14 +309,14 @@ void func_00127A00(int status)
     __asm__ volatile("syscall 0" : : : "$2", "memory");
 }
 
-/* 0x00127A10, 0x10 bytes. RFU005 (syscall 0x5). */
+/* 0x00127A10, 0x10 bytes, matching. RFU005 (syscall 0x5). */
 void func_00127A10(void)
 {
     __asm__ volatile("addiu $3, $0, 0x5" : : : "$3");
     __asm__ volatile("syscall 0" : : : "$2", "memory");
 }
 
-/* 0x00127A20, 0x10 bytes. LoadExecPS2 (syscall 0x6). */
+/* 0x00127A20, 0x10 bytes, matching. LoadExecPS2 (syscall 0x6). */
 void func_00127A20(const char *file, int argc, char **argv)
 {
     (void)file;
@@ -341,14 +341,14 @@ int func_00127A30(void *entry, void *gp, int argc, char **argv)
     return r;
 }
 
-/* 0x00127A40, 0x10 bytes. RFU008 (syscall 0x8). */
+/* 0x00127A40, 0x10 bytes, matching. RFU008 (syscall 0x8). */
 void func_00127A40(void)
 {
     __asm__ volatile("addiu $3, $0, 0x8" : : : "$3");
     __asm__ volatile("syscall 0" : : : "$2", "memory");
 }
 
-/* 0x00127A50, 0x10 bytes. RFU009 (syscall 0x9). */
+/* 0x00127A50, 0x10 bytes, matching. RFU009 (syscall 0x9). */
 void func_00127A50(void)
 {
     __asm__ volatile("addiu $3, $0, 0x9" : : : "$3");
@@ -700,14 +700,14 @@ int func_00127C00(int tid, void *arg)
     return r;
 }
 
-/* 0x00127C10, 0x10 bytes. ExitThread (syscall 0x23). */
+/* 0x00127C10, 0x10 bytes, matching. ExitThread (syscall 0x23). */
 void func_00127C10(void)
 {
     __asm__ volatile("addiu $3, $0, 0x23" : : : "$3");
     __asm__ volatile("syscall 0" : : : "$2", "memory");
 }
 
-/* 0x00127C20, 0x10 bytes. ExitDeleteThread (syscall 0x24). */
+/* 0x00127C20, 0x10 bytes, matching. ExitDeleteThread (syscall 0x24). */
 void func_00127C20(void)
 {
     __asm__ volatile("addiu $3, $0, 0x24" : : : "$3");
@@ -871,7 +871,7 @@ int func_00127CF0(int tid, void *status)
     return r;
 }
 
-/* 0x00127D00, 0x10 bytes. SleepThread (syscall 0x32). */
+/* 0x00127D00, 0x10 bytes, matching. SleepThread (syscall 0x32). */
 void func_00127D00(void)
 {
     __asm__ volatile("addiu $3, $0, 0x32" : : : "$3");
@@ -1157,7 +1157,7 @@ int func_00127E70(void)
     return r;
 }
 
-/* 0x00127E80, 0x10 bytes. SetOsdConfigParam (syscall 0x4A). */
+/* 0x00127E80, 0x10 bytes, matching. SetOsdConfigParam (syscall 0x4A). */
 void func_00127E80(u32 *param)
 {
     (void)param;
@@ -1165,7 +1165,7 @@ void func_00127E80(u32 *param)
     __asm__ volatile("syscall 0" : : : "$2", "memory");
 }
 
-/* 0x00127E90, 0x10 bytes. GetOsdConfigParam (syscall 0x4B). */
+/* 0x00127E90, 0x10 bytes, matching. GetOsdConfigParam (syscall 0x4B). */
 void func_00127E90(u32 *param)
 {
     (void)param;
@@ -1173,7 +1173,7 @@ void func_00127E90(u32 *param)
     __asm__ volatile("syscall 0" : : : "$2", "memory");
 }
 
-/* 0x00127EA0, 0x10 bytes. GetGsHParam (syscall 0x4C). */
+/* 0x00127EA0, 0x10 bytes, matching. GetGsHParam (syscall 0x4C). */
 void func_00127EA0(int *p0, int *p1, int *p2, int *p3)
 {
     (void)p0;
@@ -1184,7 +1184,7 @@ void func_00127EA0(int *p0, int *p1, int *p2, int *p3)
     __asm__ volatile("syscall 0" : : : "$2", "memory");
 }
 
-/* 0x00127EB0, 0x10 bytes. GetGsVParam (syscall 0x4D). */
+/* 0x00127EB0, 0x10 bytes, matching. GetGsVParam (syscall 0x4D). */
 void func_00127EB0(int *p0, int *p1, int *p2, int *p3)
 {
     (void)p0;
@@ -1195,7 +1195,7 @@ void func_00127EB0(int *p0, int *p1, int *p2, int *p3)
     __asm__ volatile("syscall 0" : : : "$2", "memory");
 }
 
-/* 0x00127EC0, 0x10 bytes. SetGsHParam (syscall 0x4E). */
+/* 0x00127EC0, 0x10 bytes, matching. SetGsHParam (syscall 0x4E). */
 void func_00127EC0(int p0, int p1, int p2, int p3)
 {
     (void)p0;
@@ -1206,7 +1206,7 @@ void func_00127EC0(int p0, int p1, int p2, int p3)
     __asm__ volatile("syscall 0" : : : "$2", "memory");
 }
 
-/* 0x00127ED0, 0x10 bytes. SetGsVParam (syscall 0x4F). */
+/* 0x00127ED0, 0x10 bytes, matching. SetGsVParam (syscall 0x4F). */
 void func_00127ED0(int p0, int p1, int p2, int p3)
 {
     (void)p0;
@@ -1453,7 +1453,7 @@ int func_00128010(int ch, int id)
     return r;
 }
 
-/* 0x00128020, 0x10 bytes. KSeg0 (syscall 0x60). */
+/* 0x00128020, 0x10 bytes, matching. KSeg0 (syscall 0x60). */
 void func_00128020(int on)
 {
     (void)on;
@@ -1497,7 +1497,7 @@ u32 func_00128050(int reg)
     return r;
 }
 
-/* 0x00128060, 0x10 bytes. FlushCache (syscall 0x64). */
+/* 0x00128060, 0x10 bytes, matching. FlushCache (syscall 0x64). */
 void func_00128060(int mode)
 {
     (void)mode;
@@ -1529,7 +1529,7 @@ u32 func_00128080(int reg)
     return r;
 }
 
-/* 0x00128090, 0x10 bytes. iFlushCache (syscall -0x68). */
+/* 0x00128090, 0x10 bytes, matching. iFlushCache (syscall -0x68). */
 void func_00128090(int mode)
 {
     (void)mode;
@@ -1549,14 +1549,14 @@ u32 func_001280A0(u32 config)
     return r;
 }
 
-/* 0x001280B0, 0x10 bytes. sceSifStopDma (syscall 0x6B). */
+/* 0x001280B0, 0x10 bytes, matching. sceSifStopDma (syscall 0x6B). */
 void func_001280B0(void)
 {
     __asm__ volatile("addiu $3, $0, 0x6B" : : : "$3");
     __asm__ volatile("syscall 0" : : : "$2", "memory");
 }
 
-/* 0x001280C0, 0x10 bytes. SetCPUTimerHandler (syscall 0x6C). */
+/* 0x001280C0, 0x10 bytes, matching. SetCPUTimerHandler (syscall 0x6C). */
 void func_001280C0(void *handler)
 {
     (void)handler;
@@ -1564,7 +1564,7 @@ void func_001280C0(void *handler)
     __asm__ volatile("syscall 0" : : : "$2", "memory");
 }
 
-/* 0x001280D0, 0x10 bytes. SetCPUTimer (syscall 0x6D). */
+/* 0x001280D0, 0x10 bytes, matching. SetCPUTimer (syscall 0x6D). */
 void func_001280D0(int compare)
 {
     (void)compare;
@@ -1572,7 +1572,7 @@ void func_001280D0(int compare)
     __asm__ volatile("syscall 0" : : : "$2", "memory");
 }
 
-/* 0x001280E0, 0x10 bytes. SetOsdConfigParam2 (syscall 0x6E). */
+/* 0x001280E0, 0x10 bytes, matching. SetOsdConfigParam2 (syscall 0x6E). */
 void func_001280E0(void *config, int size, int offset)
 {
     (void)config;
@@ -1582,7 +1582,7 @@ void func_001280E0(void *config, int size, int offset)
     __asm__ volatile("syscall 0" : : : "$2", "memory");
 }
 
-/* 0x001280F0, 0x10 bytes. GetOsdConfigParam2 (syscall 0x6F). */
+/* 0x001280F0, 0x10 bytes, matching. GetOsdConfigParam2 (syscall 0x6F). */
 void func_001280F0(void *config, int size, int offset)
 {
     (void)config;
@@ -1638,7 +1638,7 @@ u64 func_00128130(u64 imr)
     return r;
 }
 
-/* 0x00128140, 0x10 bytes. SetPgifHandler (syscall 0x72). */
+/* 0x00128140, 0x10 bytes, matching. SetPgifHandler (syscall 0x72). */
 void func_00128140(void *handler)
 {
     (void)handler;
@@ -1659,7 +1659,7 @@ int func_00128150(u32 *flag, u64 *value)
     return r;
 }
 
-/* 0x00128160, 0x10 bytes. SetSyscall (syscall 0x74). */
+/* 0x00128160, 0x10 bytes, matching. SetSyscall (syscall 0x74). */
 void func_00128160(int number, void *address)
 {
     (void)number;
@@ -1668,7 +1668,7 @@ void func_00128160(int number, void *address)
     __asm__ volatile("syscall 0" : : : "$2", "memory");
 }
 
-/* 0x00128170, 0x10 bytes. _print (kernel printf) (syscall 0x75). */
+/* 0x00128170, 0x10 bytes, matching. _print (kernel printf) (syscall 0x75). */
 void func_00128170(const char *fmt)
 {
     (void)fmt;
@@ -1737,7 +1737,7 @@ int func_001281C0(void)
     return r;
 }
 
-/* 0x001281D0, 0x10 bytes. isceSifSetDChain (syscall -0x78). */
+/* 0x001281D0, 0x10 bytes, matching. isceSifSetDChain (syscall -0x78). */
 void func_001281D0(void)
 {
     __asm__ volatile("addiu $3, $0, -0x78" : : : "$3");
@@ -1769,7 +1769,7 @@ u32 func_001281F0(u32 reg)
     return r;
 }
 
-/* 0x00128200, 0x10 bytes. ExecOSD (syscall 0x7B). */
+/* 0x00128200, 0x10 bytes, matching. ExecOSD (syscall 0x7B). */
 void func_00128200(int argc, char **argv)
 {
     (void)argc;
@@ -1791,7 +1791,7 @@ int func_00128210(int func, u32 *param)
     return r;
 }
 
-/* 0x00128220, 0x10 bytes. PSMode (syscall 0x7D). */
+/* 0x00128220, 0x10 bytes, matching. PSMode (syscall 0x7D). */
 void func_00128220(void)
 {
     __asm__ volatile("addiu $3, $0, 0x7D" : : : "$3");
@@ -1831,7 +1831,7 @@ int func_00128250(void)
     return r;
 }
 
-/* 0x001284D0, 0x8 bytes. System call stub: returns -1 (_fstat? / _isatty?; no caller). */
+/* 0x001284D0, 0x8 bytes, matching. System call stub: returns -1 (_fstat? / _isatty?; no caller). */
 int func_001284D0(int fd)
 {
     (void)fd;

@@ -480,7 +480,7 @@ int func_001258D8(void)
     return func_0011B758(buf + n - 9) > 20010800;
 }
 
-/* 0x00125978, 0x10 bytes. Kernel call 0x80 (probably _GetGsDxDyOffset): fills the display
+/* 0x00125978, 0x10 bytes, matching. Kernel call 0x80 (probably _GetGsDxDyOffset): fills the display
  * offsets of the given video mode for both circuits. The arguments stay in a0-t0. */
 void func_00125978(int omode, int *dx1, int *dy1, int *dx2, int *dy2)
 {

@@ -136,21 +136,21 @@ void func_002CFB80(int a, u8 *tex, int x, int y, int layer, u8 *item, int equipp
                       item[2 + i], item[0xA + i], 1, 1);
 }
 
-/* 0x002CFF20, 0x2C bytes. func_002CFF50 with `alt` 0. */
+/* 0x002CFF20, 0x2C bytes, matching. func_002CFF50 with `alt` 0. */
 void func_002CFF20(int a, int tex, int x, int y, int w, int h, int layer, u8 *item, int mark,
                    int skip)
 {
     func_002CFF50(a, tex, x, y, w, h, layer, item, mark, skip, 0);
 }
 
-/* 0x002CFF50, 0x38 bytes. func_002CFFD0 for the item record `item` (id -1). */
+/* 0x002CFF50, 0x38 bytes, matching. func_002CFFD0 for the item record `item` (id -1). */
 void func_002CFF50(int a, int tex, int x, int y, int w, int h, int layer, u8 *item, int mark,
                    int skip, int alt)
 {
     func_002CFFD0(a, tex, x, y, w, h, layer, item, mark, skip, alt, -1);
 }
 
-/* 0x002CFF90, 0x38 bytes. Passes everything on to func_002CFFD0. */
+/* 0x002CFF90, 0x38 bytes, matching. Passes everything on to func_002CFFD0. */
 void func_002CFF90(int a, int tex, int x, int y, int w, int h, int layer, u8 *item, int mark,
                    int skip, int alt, int id)
 {
@@ -258,20 +258,20 @@ void func_002D3490(int x, int y, int z, int w, int h, int grey, int alpha, int l
                   extra, 1);
 }
 
-/* 0x002D37C0, 0x2C bytes. func_002D3490 with `level` as a byte and `extra` 0. */
+/* 0x002D37C0, 0x2C bytes, matching. func_002D3490 with `level` as a byte and `extra` 0. */
 void func_002D37C0(int x, int y, int z, int w, int h, int grey, int alpha, int layer, int kind,
                    int level)
 {
     func_002D3490(x, y, z, w, h, grey, alpha, layer, kind, (u8)level, 0);
 }
 
-/* 0x002D5C90, 0x20 bytes. func_002D37F0 with its last two arguments 0, 0. */
+/* 0x002D5C90, 0x20 bytes, matching. func_002D37F0 with its last two arguments 0, 0. */
 void func_002D5C90(float scale, int x, int y, int a, int b, int c, int layer, int skill, int level)
 {
     func_002D37F0(scale, x, y, a, b, c, layer, skill, level, 0, 0);
 }
 
-/* 0x002D5CB0, 0x24 bytes. func_002D37F0 with its last two arguments 1, 0. */
+/* 0x002D5CB0, 0x24 bytes, matching. func_002D37F0 with its last two arguments 1, 0. */
 void func_002D5CB0(float scale, int x, int y, int a, int b, int c, int layer, int skill, int level)
 {
     func_002D37F0(scale, x, y, a, b, c, layer, skill, level, 1, 0);

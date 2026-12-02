@@ -41,7 +41,7 @@ static u32 at_least_one(float f, u32 n)
 
 /* ---- dead one-line callbacks ------------------------------------------------------------- */
 
-/* 0x00191230, 0x10 bytes. Callback that sets *done to 1 and answers 0 (no reference to it in
+/* 0x00191230, 0x10 bytes, matching. Callback that sets *done to 1 and answers 0 (no reference to it in
  * the executable: dead code?). */
 int func_00191230(int a, int b, int c, int *done)
 {
@@ -52,7 +52,7 @@ int func_00191230(int a, int b, int c, int *done)
     return 0;
 }
 
-/* 0x001BB750, 0x10 bytes. Same as func_00191230 (another copy; not referenced either). */
+/* 0x001BB750, 0x10 bytes, matching. Same as func_00191230 (another copy; not referenced either). */
 int func_001BB750(int a, int b, int c, int *done)
 {
     (void)a;
@@ -62,7 +62,7 @@ int func_001BB750(int a, int b, int c, int *done)
     return 0;
 }
 
-/* 0x001C9060, 0x10 bytes. Same as func_00191230 (another copy; not referenced either). */
+/* 0x001C9060, 0x10 bytes, matching. Same as func_00191230 (another copy; not referenced either). */
 int func_001C9060(int a, int b, int c, int *done)
 {
     (void)a;
@@ -102,7 +102,7 @@ int func_0022D680(u8 *obj, int v)
     return v == -4;
 }
 
-/* 0x0022D6D0, 0xC bytes. Accepts only 0. */
+/* 0x0022D6D0, 0xC bytes, matching. Accepts only 0. */
 int func_0022D6D0(u8 *obj, int v)
 {
     (void)obj;

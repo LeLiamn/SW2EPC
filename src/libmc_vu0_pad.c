@@ -877,25 +877,25 @@ void func_001436C8(float *to, const float *from)
 
 /* ---- libgcc double compares (soft float, doubles as 64-bit words) ------------------------ */
 
-/* 0x001438D0, 0x20 bytes. a < b. */
+/* 0x001438D0, 0x20 bytes, matching. a < b. */
 int func_001438D0(u64 a, u64 b)
 {
     return func_00125400(a, b) < 0;
 }
 
-/* 0x001438F0, 0x24 bytes. a <= b. */
+/* 0x001438F0, 0x24 bytes, matching. a <= b. */
 int func_001438F0(u64 a, u64 b)
 {
     return !(func_00125400(a, b) > 0);
 }
 
-/* 0x00143920, 0x20 bytes. a > b. */
+/* 0x00143920, 0x20 bytes, matching. a > b. */
 int func_00143920(u64 a, u64 b)
 {
     return func_00125400(a, b) > 0;
 }
 
-/* 0x00143940, 0x24 bytes. a >= b. */
+/* 0x00143940, 0x24 bytes, matching. a >= b. */
 int func_00143940(u64 a, u64 b)
 {
     return !(func_00125400(a, b) < 0);

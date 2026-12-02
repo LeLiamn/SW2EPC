@@ -148,12 +148,12 @@ int func_0034A660(u8 *a, u8 *b)
     return s[0] == *(short *)(a + 0x40);
 }
 
-/* 0x0034A6C0, 0x30 bytes. Whether units `a` and `b` share a position code. */
+/* 0x0034A6C0, 0x30 bytes, matching. Whether units `a` and `b` share a position code. */
 int func_0034A6C0(u8 *a, u8 *b)
 {
     if (a == 0 || b == 0)
         return 0;
-    return *(short *)(a + 0x40) == *(short *)(b + 0x40);
+    return *(u16 *)(a + 0x40) == *(u16 *)(b + 0x40);
 }
 
 /* 0x0034A6F0, 0x20 bytes, matching. func_0035D560 of the two units' +0x79 bytes. */
@@ -223,21 +223,30 @@ int func_0034A8D0(int i)
 {
     return i;
 }
-/* 0x0034A8E0, 0x18 bytes. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0034A8E0, 0x18 bytes, matching. */
 int func_0034A8E0(int s, int k)
 {
-    return k + s * 0x14 + 0x10;
+    return s * 0x14 + 0x10 + k;
 }
-/* 0x0034A900, 0x14 bytes. */
+#pragma pop
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0034A900, 0x14 bytes, matching. */
 int func_0034A900(int s, int k)
 {
-    return k + s * 5 + 0x3A;
+    return s * 5 + 0x3A + k;
 }
-/* 0x0034A920, 0x24 bytes. */
+#pragma pop
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0034A920, 0x24 bytes, matching. */
 int func_0034A920(int s, int k, int j)
 {
-    return j + (k + s * 0x14) * 5 + 0x8A;
+    return (k + s * 0x14) * 5 + 0x8A + j;
 }
+#pragma pop
 /* 0x0034A950, 0x18 bytes. */
 int func_0034A950(int s, int k, int j)
 {
@@ -301,10 +310,10 @@ u8 *func_0034AB90(int i)
     return UNIT(func_0034A9C0(i));
 }
 
-/* 0x0034ABD0, 0x64 bytes. A free escort unit of side `s` (0 for none). */
+/* 0x0034ABD0, 0x64 bytes, matching. A free escort unit of side `s` (0 for none). */
 u8 *func_0034ABD0(int s)
 {
-    int k;
+    u32 k;
 
     for (k = 0; k < 5; k++) {
         u8 *u = func_0034AA50(s, k);
@@ -315,11 +324,11 @@ u8 *func_0034ABD0(int s)
     return 0;
 }
 
-/* 0x0034AC40, 0xC4 bytes. A free sub-slot unit of side `s`'s slot `k` (side 1 may then take any
+/* 0x0034AC40, 0xC4 bytes, matching. A free sub-slot unit of side `s`'s slot `k` (side 1 may then take any
  * free escort, with func_0036D310). */
 u8 *func_0034AC40(int s, int k)
 {
-    int j;
+    u32 j;
 
     for (j = 0; j < 5; j++) {
         u8 *u = func_0034AA90(s, k, j);
@@ -331,17 +340,17 @@ u8 *func_0034AC40(int s, int k)
         for (j = 0; j < 0x10; j++) {
             u8 *u = func_0034ABD0(j);
 
-            if (u != 0)
+            if (u)
                 return u;
         }
     }
     return 0;
 }
 
-/* 0x0034AD10, 0x54 bytes. A free reserve unit (0 for none). */
+/* 0x0034AD10, 0x54 bytes, matching. A free reserve unit (0 for none). */
 u8 *func_0034AD10(void)
 {
-    int k;
+    u32 k;
 
     for (k = 0; k < 10; k++) {
         u8 *u = func_0034AB90(k);
@@ -450,7 +459,8 @@ int func_0034B160(int p)
 
 extern void (*g_004154E0[4])(u8 *g);     /* by side state: what its groups do */
 extern u8 g_00669F60;                    /* settings flags */
-extern int g_00669F9C, g_00669FA0;
+extern int g_00669FA0;
+extern int g_00669F9C[];
 extern int g_006AA624;
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
@@ -671,7 +681,7 @@ void func_0034B990(void)
 /* 0x0034B9A0, 0x60 bytes. Every 50 frames, for sides 0-1 (func_0034B990, empty). */
 void func_0034B9A0(void)
 {
-    if ((u32)(g_00669F9C % 0x32) < 2 && (u32)PS2_ADDR(SIDE_STATE(g_00669F9C % 0x32)) != 0)
+    if ((u32)((*g_00669F9C) % 0x32) < 2 && (u32)PS2_ADDR(SIDE_STATE((*g_00669F9C) % 0x32)) != 0)
         func_0034B990();
 }
 
@@ -1419,7 +1429,7 @@ u8 *func_0034DE70(u8 *st)
 /* 0x0034DFB0, 0xA4 bytes. A chance growing with the battle's elapsed time (1%, 3%, 5%, 10%). */
 int func_0034DFB0(void)
 {
-    u32 p = (g_00669F9C * 100) / g_00669FA0, pct;
+    u32 p = ((*g_00669F9C) * 100) / g_00669FA0, pct;
 
     if (p < 10)
         pct = 1;
@@ -1652,7 +1662,7 @@ void func_0034EBE0(void)
 {
     u32 k = g_006AA624;
 
-    if (g_00669F9C / 0x32 > 9) {
+    if ((*g_00669F9C) / 0x32 > 9) {
         if (k < 2)
             func_0034EBA0(SIDE_STATE(k));
         g_006AA624 = k < 0x31 ? k + 1 : 0;
@@ -1821,7 +1831,9 @@ void func_0034F030(u8 *b, u32 i)
     }
 }
 
-/* 0x0034F0C0, 0x34 bytes. Empties base `b`'s unit slots. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0034F0C0, 0x34 bytes, matching. Empties base `b`'s unit slots. */
 void func_0034F0C0(u8 *b)
 {
     u32 k;
@@ -1829,6 +1841,7 @@ void func_0034F0C0(u8 *b)
     for (k = 0; k < 0x14; k++)
         BASE_UNIT(b, k) = 0x1AD;
 }
+#pragma pop
 
 /* 0x0034F100, 0x40 bytes, matching. Empties every base's unit slots. */
 void func_0034F100(void)
@@ -2555,7 +2568,7 @@ void func_0034A250(u8 *u, u8 *cell, float *out)
     out[1] = (float)cell[1] * 5000.0f + 2500.0f;
 }
 
-extern int g_00669F6C;                   /* settings: 1 = load a saved battle */
+extern int g_00669F6C[];
 
 void func_00350820(u8 *b);
 void func_0034F730(u8 *map);
@@ -2605,10 +2618,10 @@ void func_0034FDD0(void)
     func_0034F480();
 }
 
-/* 0x0034FDF0, 0x48 bytes. The bases at a battle's start (loaded back from a save, or set up). */
+/* 0x0034FDF0, 0x48 bytes, matching. The bases at a battle's start (loaded back from a save, or set up). */
 void func_0034FDF0(u8 *map)
 {
-    if (g_00669F6C == 1)
+    if ((*g_00669F6C) == 1)
         func_0034FDD0();
     else
         func_0034FD80(map);
@@ -2755,7 +2768,7 @@ u8 *func_003502B0(u8 *b, u32 side)
 }
 
 extern int g_00415550[];                 /* by difficulty */
-extern u8 g_00669D81;                    /* settings: difficulty */
+extern u8 g_00669D81[];
 
 u8 *func_003519F0(u8 *b, int side);
 void func_00352060(u8 *b);
@@ -2764,11 +2777,11 @@ u32 func_00352930(u8 *a, u8 *b);
 void func_001EE3B0(u8 *u);
 u32 func_003527A0(u8 *b, int side);
 
-/* 0x00350410, 0x54 bytes. A flagged unit taking a base gives its side the difficulty's reward. */
+/* 0x00350410, 0x54 bytes, matching. A flagged unit taking a base gives its side the difficulty's reward. */
 void func_00350410(u8 *u)
 {
     if ((UNIT_FLAGS(u) & 0x30) != 0)
-        func_0019CD70(func_0034A1C0(u), g_00415550[g_00669D81], 0);
+        func_0019CD70(func_0034A1C0(u), g_00415550[(*g_00669D81)], 0);
 }
 
 /* 0x00350470, 0x1A0 bytes. Unit `u` takes base `b`: the base changes hands (new guard unit,
@@ -2885,13 +2898,13 @@ void func_003508B0(u8 *b)
         func_003519F0(b, func_0034EDB0(b));
 }
 
-/* 0x00350900, 0x44 bytes. */
+/* 0x00350900, 0x44 bytes, matching. */
 void func_00350900(u8 *b)
 {
-    if (func_0036D310() == 0)
-        func_00350850(b);
-    else
+    if (func_0036D310() != 0)
         func_003508B0(b);
+    else
+        func_00350850(b);
 }
 
 /* 0x00350950, 0xD4 bytes. Side `side`'s active guard unit standing on base `b` (0 for none). */
@@ -3016,7 +3029,7 @@ void func_00350EC0(u8 *b)
     int o;
     u8 *t;
 
-    if (g_00669F9C % 0x5DC >= 0x32)
+    if ((*g_00669F9C) % 0x5DC >= 0x32)
         return;
     o = func_0034EDB0(b);
     if (o == 3 || func_0034EE80(b) != 0)
@@ -3181,13 +3194,13 @@ void func_00351480(u8 *b)
     }
 }
 
-/* 0x00351660, 0x44 bytes. */
+/* 0x00351660, 0x44 bytes, matching. */
 void func_00351660(u8 *b)
 {
-    if (func_0036D310() == 0)
-        func_00351310(b);
-    else
+    if (func_0036D310() != 0)
         func_00351480(b);
+    else
+        func_00351310(b);
 }
 
 /* 0x003516B0, 0x18 bytes, matching. Resets the main base timers. */
@@ -3198,7 +3211,7 @@ void func_003516B0(void)
     g_0045D758 = 0x3C;
 }
 
-/* 0x003516D0, 0x98 bytes. Event: side 0's main base nearly empty with enemies on it (after 90
+/* 0x003516D0, 0x98 bytes, matching. Event: side 0's main base nearly empty with enemies on it (after 90
  * counts). */
 void func_003516D0(void)
 {
@@ -3208,13 +3221,13 @@ void func_003516D0(void)
         g_0045D760 = 0;
         return;
     }
-    if (++g_0045D760 > 0x59 && (u32)func_0034F140(m, 0) < 3 && func_0034F140(m, 1) != 0) {
+    if (++g_0045D760 >= 0x5a && (u32)func_0034F140(m, 0) < 3 && func_0034F140(m, 1) != 0) {
         func_0035D150();
         g_0045D760 = 0;
     }
 }
 
-/* 0x00351770, 0x80 bytes. Event: side 0's main base threatened by side 1 (after 90 counts). */
+/* 0x00351770, 0x80 bytes, matching. Event: side 0's main base threatened by side 1 (after 90 counts). */
 void func_00351770(void)
 {
     u8 *m = BASE(func_0035F200(0));
@@ -3223,18 +3236,18 @@ void func_00351770(void)
         g_0045D75C = 0;
         return;
     }
-    if (++g_0045D75C > 0x59 && func_00352240(m, 1) != 0) {
+    if (++g_0045D75C >= 0x5a && func_00352240(m, 1) != 0) {
         func_0035D190();
         g_0045D75C = 0;
     }
 }
 
-/* 0x003517F0, 0x74 bytes. Event: side 1's main base cut off from side 0 (after 60 counts). */
+/* 0x003517F0, 0x74 bytes, matching. Event: side 1's main base cut off from side 0 (after 60 counts). */
 void func_003517F0(void)
 {
     u8 *m = BASE(func_0035F200(1));
 
-    if (++g_0045D758 > 0x3B && func_00352BB0(m) != 0 && func_0034FFE0(m, 0) == 0) {
+    if (++g_0045D758 >= 0x3c && func_00352BB0(m) != 0 && func_0034FFE0(m, 0) == 0) {
         func_0035D1D0();
         g_0045D758 = 0;
     }
@@ -3267,10 +3280,10 @@ void func_00351910(u8 *b)
     func_00351660(b);
 }
 
-/* 0x00351960, 0x80 bytes. One base per count in turn (of 60), the main base events at 0. */
+/* 0x00351960, 0x80 bytes, matching. One base per count in turn (of 60), the main base events at 0. */
 void func_00351960(void)
 {
-    u32 k = g_00669F9C % 0x3C;
+    u32 k = (*g_00669F9C) % 0x3C;
 
     if (k < 0x14) {
         u8 *b = BASE(k);
@@ -3291,7 +3304,8 @@ u32 func_003519E0(void)
 }
 
 extern int g_006AA5B0[2], g_006AA5BC[2];   /* per side: the most units, the units */
-extern int g_005BD730, g_005BD738;
+extern int g_005BD738;
+extern int g_005BD730[];
 
 void func_00353850(int x0, int y0, int x1, int y1);
 
@@ -3331,7 +3345,7 @@ u8 *func_003519F0(u8 *b, int side)
         u32 f = UNIT_FLAGS(u);
 
         if (((f & 1) != 0 && (f & 0x8C40002) == 0) || (f & 0x40000) == 0)
-            g_005BD730 += u[0x74] + 1;
+            (*g_005BD730) += u[0x74] + 1;
     }
     return u;
 }
@@ -3608,20 +3622,20 @@ short *func_003525C0(short *code, int side, int v)
     return &g_0045D750.found;
 }
 
-/* 0x00352610, 0x34 bytes. The base nearest to `code`. */
+/* 0x00352610, 0x34 bytes, matching. The base nearest to `code`. */
 u8 *func_00352610(short *code, int v)
 {
     short *p = func_00352580(code, v);
 
-    return p != 0 ? func_0034ECA0((u8 *)p) : 0;
+    return p == 0 ? 0 : func_0034ECA0((u8 *)p);
 }
 
-/* 0x00352650, 0x34 bytes. Side `side`'s base nearest to `code`. */
+/* 0x00352650, 0x34 bytes, matching. Side `side`'s base nearest to `code`. */
 u8 *func_00352650(short *code, int side, int v)
 {
     short *p = func_003525C0(code, side, v);
 
-    return p != 0 ? func_0034ECA0((u8 *)p) : 0;
+    return p == 0 ? 0 : func_0034ECA0((u8 *)p);
 }
 
 /* 0x00352690, 0xEC bytes. Side `side`'s units in base `b`'s map cell (side 0 with the players
@@ -3743,13 +3757,13 @@ int func_00352B50(u8 *b, int p)
     return func_0033CB60(func_0035DD10(p), PS2_ADDR(b));
 }
 
-/* 0x00352BB0, 0x64 bytes. Whether a player is at base `b`. */
+/* 0x00352BB0, 0x64 bytes, matching. Whether a player is at base `b`. */
 int func_00352BB0(u8 *b)
 {
     int p;
 
     for (p = 0; p < 2; p++) {
-        if (func_00352B50(b, p) != 0)
+        if (func_00352B50(b, p))
             return 1;
     }
     return 0;
@@ -4155,7 +4169,7 @@ extern u8 *g_0045D764;
 #define g_0045D764_SET(v) (g_0045D764 = (v))
 #endif
 extern u8 *g_005BA7C4[2];                /* their header and first record */
-extern u32 g_006AA570;
+extern u32 g_006AA570[];
 
 /* 0x00353A10, 0x3C bytes, matching. Unit `u`'s cell front value from its side's view (0 when unused). */
 int func_00353A10(u8 *u)
@@ -4419,10 +4433,10 @@ void func_003543D0(void)
     }
 }
 
-/* 0x003544F0, 0x10 bytes. */
+/* 0x003544F0, 0x10 bytes, matching. */
 void func_003544F0(void)
 {
-    g_006AA570 = 0x1AC;
+    (*g_006AA570) = 0x1AC;
 }
 
 /* 0x00354500, 0x54 bytes, matching. Builds all placement records. */
@@ -4452,7 +4466,7 @@ void func_00354580(u8 *u)
         u32 f = UNIT_FLAGS(u);
 
         if (((f & 1) != 0 && (f & 0x8C40002) == 0) || (f & 0x40000) == 0)
-            g_005BD730 += u[0x74] + 1;
+            (*g_005BD730) += u[0x74] + 1;
     }
 }
 
@@ -4667,13 +4681,13 @@ void func_00354F40(void)
     func_00354E30(t, 7);
 }
 
-/* 0x00354FC0, 0x3C bytes. */
+/* 0x00354FC0, 0x3C bytes, matching. */
 void func_00354FC0(void)
 {
-    if (func_0036D310() == 0)
-        func_00354EF0();
-    else
+    if (func_0036D310() != 0)
         func_00354F40();
+    else
+        func_00354EF0();
 }
 
 /* 0x00355000, 0x124 bytes. Each side's main base troop (record 0x3A + side). */
@@ -4766,10 +4780,10 @@ void func_00355410(void)
     }
 }
 
-/* 0x00355490, 0x40 bytes. Places the units at the start of a battle. */
+/* 0x00355490, 0x40 bytes, matching. Places the units at the start of a battle. */
 void func_00355490(void)
 {
-    g_005BD730 = 0;
+    (*g_005BD730) = 0;
     func_00354C70();
     func_00354990();
     func_00354FC0();

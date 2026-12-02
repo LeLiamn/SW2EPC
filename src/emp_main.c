@@ -73,7 +73,9 @@ void func_002FC560(void);
 u32 func_002FCD60(void); void func_002FCD20(u32 *s);
 u32 func_00307230(void); void func_003071E0(u32 s);
 
-/* 0x002FC2D0, 0x1C4 bytes. Resets the turn: page 0, the choices cleared, each page's state
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x002FC2D0, 0x1C4 bytes, matching. Resets the turn: page 0, the choices cleared, each page's state
  * block found and reset, then the command list. */
 void func_002FC2D0(void)
 {
@@ -111,32 +113,35 @@ void func_002FC2D0(void)
     func_00320EE0((int *)PS2_PTR(g_007A33F4[11]));
     func_002FC560();
 }
+#pragma pop
 
-/* 0x002FC4A0, 0x54 bytes. Whether one of events 0x3B-0x59 is on. */
+/* 0x002FC4A0, 0x54 bytes, matching. Whether one of events 0x3B-0x59 is on. */
 int func_002FC4A0(void)
 {
     int k;
 
-    for (k = 0x3B; k < 0x5A; k++) {
-        if (func_00328190(k) != 0)
+    for (k = 0x3B; k <= 0x59; k++) {
+        if (func_00328190(k))
             return 1;
     }
     return 0;
 }
 
-/* 0x002FC500, 0x54 bytes. Whether one of events 0x5A-0x62 is on. */
+/* 0x002FC500, 0x54 bytes, matching. Whether one of events 0x5A-0x62 is on. */
 int func_002FC500(void)
 {
     int k;
 
-    for (k = 0x5A; k < 99; k++) {
-        if (func_00328190(k) != 0)
+    for (k = 0x5A; k <= 98; k++) {
+        if (func_00328190(k))
             return 1;
     }
     return 0;
 }
 
-/* 0x002FC560, 0xC8 bytes. The command menu: nine entries, only the first three and, by the
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x002FC560, 0xC8 bytes, matching. The command menu: nine entries, only the first three and, by the
  * events, entries 4 and 5 outside the first turn. */
 void func_002FC560(void)
 {
@@ -162,6 +167,7 @@ void func_002FC560(void)
     if (st[0x1B1] == 0)
         func_00376100(4, -1, -1);
 }
+#pragma pop
 
 void func_002FC660(void);
 
@@ -172,7 +178,9 @@ void func_002FC630(void)
     func_002FC660();
 }
 
-/* 0x002FC660, 0x90 bytes. The report menu: seven entries, three of them by what happened. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x002FC660, 0x90 bytes, matching. The report menu: seven entries, three of them by what happened. */
 void func_002FC660(void)
 {
     u32 on[7];
@@ -190,6 +198,7 @@ void func_002FC660(void)
     func_003882C0((int *)(on));
     func_00376100(5, -1, -1);
 }
+#pragma pop
 
 void func_0039E380(void);
 
@@ -251,7 +260,7 @@ int func_002FC800(void)
 
 int func_0039D4A0(void);
 
-/* 0x002FC860, 0x138 bytes. Steps the current command page; page 9 ends the turn (asking
+/* 0x002FC860, 0x138 bytes, matching. Steps the current command page; page 9 ends the turn (asking
  * first when commands are left). */
 int func_002FC860(void)
 {
@@ -268,11 +277,11 @@ int func_002FC860(void)
     case 7: r = func_0039D4A0(); break;
     case 8: r = func_003C01D0(); break;
     case 9:
-        if (func_003280E0() == 0) {
-            r = func_002FC7D0();
-        } else {
+        if (func_003280E0() != 0) {
             func_00375140(0x100, 200, 1, PS2_ADDR(func_00390760(0x111)));
             g_007A2D60[0] = 0xF;
+        } else {
+            r = func_002FC7D0();
         }
         break;
     case 0xF:
@@ -630,7 +639,7 @@ int func_002FD580(int f)
     return func_002FD4C0(f, tmp);
 }
 
-/* 0x002FD5A0, 0xBC bytes. Splits force `f`'s eight traits into those it has (`yes`, count in
+/* 0x002FD5A0, 0xBC bytes, matching. Splits force `f`'s eight traits into those it has (`yes`, count in
  * `ny`) and those it lacks (`no`, `nn`). */
 void func_002FD5A0(int f, int *yes, int *no, int *ny, int *nn)
 {
@@ -639,10 +648,10 @@ void func_002FD5A0(int f, int *yes, int *no, int *ny, int *nn)
     *nn = 0;
     *ny = 0;
     for (k = 0; k < 8; k++) {
-        if (func_0030C7F0(f, k) == 0)
-            no[(*nn)++] = k;
-        else
+        if (func_0030C7F0(f, k) != 0)
             yes[(*ny)++] = k;
+        else
+            no[(*nn)++] = k;
     }
 }
 
@@ -1459,10 +1468,10 @@ int func_002FFD60(int f)
     return m < 3 ? -1 : 0;
 }
 
-/* 0x002FFE10, 0x28 bytes. 0 when a stable slot is free, else -1. */
+/* 0x002FFE10, 0x28 bytes, matching. 0 when a stable slot is free, else -1. */
 int func_002FFE10(void)
 {
-    return func_001A06D0() != 0 ? 0 : -1;
+    return func_001A06D0() ? 0 : -1;
 }
 
 /* 0x002FFE40, 0xB8 bytes. A random horse of the stable below level 9 (-1 for none). */
@@ -2405,13 +2414,13 @@ int func_00302E30(int f)
     return IS_FORCE(best) ? best : -1;
 }
 
-/* 0x00303070, 0x48 bytes. 0 when officer `f` has no func_002FA790 link and func_00309780 allows, else
+/* 0x00303070, 0x48 bytes, matching. 0 when officer `f` has no func_002FA790 link and func_00309780 allows, else
  * -1. */
 int func_00303070(int f)
 {
     if (func_002FA790(f) != 0)
         return -1;
-    return func_00309780(f) != 0 ? 0 : -1;
+    return func_00309780(f) ? 0 : -1;
 }
 
 /* 0x003030C0, 0x354 bytes. The enemy officer force `f` would recruit away (as func_00302630,
@@ -2785,7 +2794,9 @@ int func_00304980(int a, int b)
     return 3;
 }
 
-/* 0x003049F0, 0x88 bytes. 0 with `a`% chance, 1 with `b`%, 2 with `c`%, else 3. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x003049F0, 0x88 bytes, matching. 0 with `a`% chance, 1 with `b`%, 2 with `c`%, else 3. */
 int func_003049F0(int a, int b, int c)
 {
     int r = func_0030CB00(100);
@@ -2794,10 +2805,11 @@ int func_003049F0(int a, int b, int c)
         return 0;
     if (r < a + b)
         return 1;
-    if (r < c + a + b)
+    if (r < a + b + c)
         return 2;
     return 3;
 }
+#pragma pop
 
 /* 0x00304A80, 0x1BC bytes. Officer `i`'s mood this turn (the row of command groups it tries):
  * 4 for a waiting computer force short of officers, otherwise drawn by its kind's row. */
@@ -3527,15 +3539,15 @@ int func_00306F80(void)
     return 5;
 }
 
-/* 0x00307040, 0x50 bytes. Step 3: the next command, or step 4. */
+/* 0x00307040, 0x50 bytes, matching. Step 3: the next command, or step 4. */
 void func_00307040(void)
 {
     int *p = CPU_TURN();
 
-    if (++p[1] < p[3])
-        p[0] = 2;
-    else
+    if (!(++p[1] < p[3]))
         p[0] = 4;
+    else
+        p[0] = 2;
 }
 
 /* 0x00307090, 0x88 bytes. Step 4: the force's officers move, then the next force (or the
@@ -4000,7 +4012,7 @@ void func_00308470(void)
     q[0] = 9;
 }
 
-/* 0x003084A0, 0x60 bytes. Step 8: the next force (step 1) or step 2. */
+/* 0x003084A0, 0x60 bytes, matching. Step 8: the next force (step 1) or step 2. */
 void func_003084A0(void)
 {
     int *q = CPU_ATTACK();
@@ -4008,10 +4020,10 @@ void func_003084A0(void)
     q[3] = -1;
     q[4] = 0;
     q[5] = 0;
-    if (++q[1] < q[2])
-        q[0] = 1;
-    else
+    if (!(++q[1] < q[2]))
         q[0] = 2;
+    else
+        q[0] = 1;
 }
 
 /* 0x00308500, 0xEC bytes. Runs the computer attacks; 0 once over. */
@@ -4709,7 +4721,9 @@ extern int g_00414AD0[][4];              /* per region kind: the traits that go 
 extern char g_004467F0[];                /* number format */
 extern char g_007A3B30[10][10];          /* ten number strings, used in turn */
 extern int g_0045D6AC;                   /* (small data) the next one */
-extern int g_007B4E48, g_007B4E4C, g_007B4E50;
+extern int g_007B4E4C[];
+extern int g_007B4E50[];
+extern int g_007B4E48[];
 
 void func_0030B030(int r, int v);
 void func_0011ED38(void *to, int value, int size);
@@ -4965,7 +4979,9 @@ int func_0030B2F0(int r)
     return REGION(r)->flags & 0x8000;
 }
 
-/* 0x0030B330, 0x78 bytes. Clears every region's mark. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0030B330, 0x78 bytes, matching. Clears every region's mark. */
 void func_0030B330(void)
 {
     Region *g = REGIONS;
@@ -4974,6 +4990,7 @@ void func_0030B330(void)
     for (k = 0; k < 0x19; k++, g++)
         g->flags &= 0xFFFF7FFF;
 }
+#pragma pop
 
 /* 0x0030B3B0, 0x84 bytes. The marked regions into `out`; their count. */
 int func_0030B3B0(int *out)
@@ -5474,22 +5491,22 @@ char *func_0030CB80(int v)
     return g_007A3B30[g_0045D6AC];
 }
 
-/* 0x0030CC00, 0x20 bytes. */
+/* 0x0030CC00, 0x20 bytes, matching. */
 void func_0030CC00(void)
 {
-    g_007B4E4C = 0;
-    g_007B4E48 = 0;
-    g_007B4E50 = 0x12;
+    (*g_007B4E4C) = 0;
+    (*g_007B4E48) = 0;
+    (*g_007B4E50) = 0x12;
 }
 
-/* 0x0030CC20, 0x5C bytes. */
+/* 0x0030CC20, 0x5C bytes, matching. */
 void func_0030CC20(int v)
 {
     func_001B8F60(0, 6, 8);
     if (func_0017DDA0() != 0)
         func_0017DF10();
-    g_007B4E48 = 2;
-    g_007B4E50 = v;
+    (*g_007B4E48) = 2;
+    (*g_007B4E50) = v;
 }
 
 /* 0x0030CC80, 0x2C bytes, matching. */

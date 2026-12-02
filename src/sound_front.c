@@ -46,7 +46,8 @@ extern int *g_0074B7D8;
 #endif
 extern int g_0074B7EC[2];                /* the two stream buffers */
 extern u32 g_0074B7F4;                   /* the one in use */
-extern int g_0074B7D4, g_0074B7E8;
+extern int g_0074B7D4[];
+extern int g_0074B7E8[];
 extern int g_0045D4C4, g_0045D4C8, g_0045D4CC;   /* (small data) */
 extern u8 g_00669D60[];                  /* settings: +0x53, +0x54 volumes */
 extern int g_00500474;
@@ -408,7 +409,7 @@ void func_0023AD60(int i)
     func_00117650(g_0040E9E0[i][7], g_0040E9E0[i][8]);
 }
 
-/* 0x0023ADA0, 0x8C bytes. Frees the battle's effects banks. */
+/* 0x0023ADA0, 0x8C bytes, matching. Frees the battle's effects banks. */
 void func_0023ADA0(void)
 {
     int k;
@@ -416,13 +417,13 @@ void func_0023ADA0(void)
     for (k = 0; k < 0xCB; k++) {
         int *e = g_0040E9E0[k];
 
-        if (e[7] > 3 && e[7] < 0xB && e[8] < 0xF) {
+        if (e[7] >= 4 && e[7] < 0xB && e[8] < 0xF) {
             func_00117AE0(e[7], e[8]);
             e[8] = 0xF;
         }
     }
-    g_0074B7E8 = 0;
-    g_0074B7D4 = 0;
+    (*g_0074B7E8) = 0;
+    (*g_0074B7D4) = 0;
 }
 
 /* ---- Effects banks loading (rows of g_0040E9E0: SPU address, IOP address, -, body offset,
@@ -486,9 +487,9 @@ void func_0023AE30(int k, int wait)
     u32 dst = 0;
 
     if (n != 0) {
-        e[1] = g_0074B7D4 + 0x2A800;
-        dst = g_0074B7D0 + g_0074B7D4;
-        g_0074B7D4 += e[4] * 0x800;
+        e[1] = (*g_0074B7D4) + 0x2A800;
+        dst = g_0074B7D0 + (*g_0074B7D4);
+        (*g_0074B7D4) += e[4] * 0x800;
     }
     func_001026D0(1, 0x568, (void *)PS2_PTR((e[0] | 2)), wait, e[6] << 0xB, e[5] << 0xB, g_0043D070, 0x327);
     if (n != 0)
@@ -508,9 +509,9 @@ void func_0023AF50(int k, int wait)
 
         e[8] = r;
         if (r < 0xF) {
-            e[0] = base + g_0074B7E8;
-            g_0074B7E8 += e[6];
-            if ((u32)(base + g_0074B7E8) < 0x1FE0BF)
+            e[0] = base + (*g_0074B7E8);
+            (*g_0074B7E8) += e[6];
+            if ((u32)(base + (*g_0074B7E8)) < 0x1FE0BF)
                 func_0023AE30(k, wait);
         }
     }

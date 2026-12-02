@@ -431,7 +431,7 @@ int func_0012E250(const char *path, int fno)
     return io_call_wait(fno, len + 0xD, sema, result);
 }
 
-/* 0x0012E400, 0x1C bytes. sceRemove: deletes a file. */
+/* 0x0012E400, 0x1C bytes, matching. sceRemove: deletes a file. */
 int func_0012E400(const char *path)
 {
     return func_0012E250(path, 6);
@@ -460,7 +460,7 @@ int func_0012E420(const char *path, int mode)
     return io_call_wait(7, len + 0x11, sema, result);
 }
 
-/* 0x0012E5D8, 0x1C bytes. sceRmdir: deletes a directory. */
+/* 0x0012E5D8, 0x1C bytes, matching. sceRmdir: deletes a directory. */
 int func_0012E5D8(const char *path)
 {
     return func_0012E250(path, 8);
@@ -516,7 +516,7 @@ int func_0012E878(void *driver)
     return io_call_wait(0xF, 0x10, sema, result);
 }
 
-/* 0x0012E9A8, 0x1C bytes. sceDeldrv: removes an IOP device driver by name. */
+/* 0x0012E9A8, 0x1C bytes, matching. sceDeldrv: removes an IOP device driver by name. */
 int func_0012E9A8(const char *name)
 {
     return func_0012E250(name, 0x10);
@@ -696,7 +696,7 @@ int func_0012F158(const char *oldpath, const char *newpath)
     return io_call_wait(0x11, 0x80C, sema, result);
 }
 
-/* 0x0012F360, 0x1C bytes. sceChdir: changes the IOP current directory. */
+/* 0x0012F360, 0x1C bytes, matching. sceChdir: changes the IOP current directory. */
 int func_0012F360(const char *path)
 {
     return func_0012E250(path, 0x12);
@@ -752,7 +752,7 @@ int func_0012F530(const char *fsname, const char *devname, int flag, const void 
     return io_call_wait(0x14, 0xC14, sema, result);
 }
 
-/* 0x0012F7B0, 0x1C bytes. sceUmount: unmounts a file system. */
+/* 0x0012F7B0, 0x1C bytes, matching. sceUmount: unmounts a file system. */
 int func_0012F7B0(const char *fsname)
 {
     return func_0012E250(fsname, 0x15);

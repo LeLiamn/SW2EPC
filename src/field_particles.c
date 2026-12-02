@@ -83,11 +83,11 @@ void func_002E84B0(float *p, u8 *pk)
     }
 }
 
-/* 0x002E8830, 0xB8 bytes. For each view (two with two players): its particles (0x1E00 bytes) and
+/* 0x002E8830, 0xB8 bytes, matching. For each view (two with two players): its particles (0x1E00 bytes) and
  * packets (0x2D00 bytes) allocated and set up, its counter cleared. */
 void func_002E8830(void)
 {
-    int n = (*(u32 *)(g_00669D60 + 0x200) & 2) == 0 ? 1 : 2, i;
+    int n = (*(u32 *)(g_00669D60 + 0x200) & 2) != 0 ? 2 : 1, i;
 
     for (i = 0; i < n; i++) {
         g_0045D658[i] = PS2_ADDR(func_00102DB0(0x10, 0x1E00));

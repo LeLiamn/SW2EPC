@@ -20,7 +20,7 @@ typedef unsigned long long u64;
 extern u8 g_00669D60[];
 extern u8 g_006A3A30[][0xC0];
 extern u8 g_00693970[];
-extern int g_006AA574;
+extern int g_006AA574[];
 #ifdef SW2E_PC
 extern ps2ptr g_005BA6A0_a;
 #define g_005BA6A0 ((u8 *)PS2_PTR(g_005BA6A0_a))
@@ -81,10 +81,10 @@ void func_00180E90(u8 *t)
     *(u32 *)(t + 0x84) |= 0x10;
 }
 
-/* 0x00180EC0, 0x40 bytes. Troop `t` follows leader `v`. */
+/* 0x00180EC0, 0x40 bytes, matching. Troop `t` follows leader `v`. */
 void func_00180EC0(u8 *t, int v)
 {
-    u64 *s = (*(u32 *)(t + 0x80) & 0x20000) == 0 ? (u64 *)(t + 0x28) : (u64 *)(t + 0x30);
+    u64 *s = (*(u32 *)(t + 0x80) & 0x20000) != 0 ? (u64 *)(t + 0x30) : (u64 *)(t + 0x28);
 
     *(u64 *)(t + 0x30) = *s;
     *(int *)(t + 0x14) = v;
@@ -96,12 +96,12 @@ void func_00182340(void)
 {
 }
 
-/* 0x00182350, 0x50 bytes. Clears the troop records. */
+/* 0x00182350, 0x50 bytes, matching. Clears the troop records. */
 void func_00182350(void)
 {
     func_00118850(g_00693970, 0xE3E8);
-    g_006AA574 = 0;
-    *(int *)PS2_PTR(0x70000160) = (GAME_FLAGS & 2) == 0 ? 0x50 : 0x3C;
+    (*g_006AA574) = 0;
+    *(int *)PS2_PTR(0x70000160) = !(GAME_FLAGS & 2) ? 0x50 : 0x3C;
 }
 
 /* 0x00182C20, 0x8 bytes, matching. */
@@ -109,11 +109,11 @@ void func_00182C20(void)
 {
 }
 
-/* 0x00182E30, 0x40 bytes. The battle is lost. */
+/* 0x00182E30, 0x40 bytes, matching. The battle is lost. */
 void func_00182E30(void)
 {
-    BATTLE_END = 3;
     GAME_FLAGS |= 0x4000000;
+    BATTLE_END = 3;
     func_001EE4A0(1);
 }
 
@@ -192,7 +192,9 @@ void func_001835F0(void)
     *(u32 *)g_005BC3A0 = 0;
 }
 
-/* 0x00183600, 0x64 bytes. Clears the script event records. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00183600, 0x64 bytes, matching. Clears the script event records. */
 void func_00183600(void)
 {
     u32 k;
@@ -202,6 +204,7 @@ void func_00183600(void)
         g_005BC2A0[k][3] = 0;
     }
 }
+#pragma pop
 
 /* 0x001839B0, 0x20 bytes, matching. Doubles `v` in two-army battles. */
 int func_001839B0(int v)
@@ -395,13 +398,13 @@ u8 *func_001828C0(void)
     return 0;
 }
 
-/* 0x00182960, 0x7C bytes. Frees battle officer `o`. */
+/* 0x00182960, 0x7C bytes, matching. Frees battle officer `o`. */
 void func_00182960(u8 *o)
 {
-    if ((OFF_FL(o) & 0x8000) == 0)
-        func_002A69D0((o - g_006A3A30[0]) / 0xC0);
-    else
+    if ((OFF_FL(o) & 0x8000) != 0)
         func_00204D20(o);
+    else
+        func_002A69D0((o - g_006A3A30[0]) / 0xC0);
     func_00166160(PS2_LOADP(u8 *, (o + 0x14)));
     *(u32 *)(o + 0xBC) = 0;
     OFF_FL(o) = 0;
@@ -451,7 +454,7 @@ void func_00183F00(u8 *t)
     func_002795A0(a[9]);
 }
 
-/* 0x00184270, 0x8C bytes. */
+/* 0x00184270, 0x8C bytes, matching. */
 void func_00184270(void)
 {
     u32 k;
@@ -460,7 +463,7 @@ void func_00184270(void)
         u8 *t = g_00693970 + k * 0x88;
         u32 f = *(u32 *)(t + 0x80);
 
-        if ((f & 1) != 0 && (f & 0x30) == 0 && (f & 0x180) == 0 && (k < 0x166 || k > 0x16F))
+        if ((f & 1) != 0 && (f & 0x30) == 0 && (f & 0x180) == 0 && (k < 0x166 || k >= 0x170))
             func_00183F00(t);
     }
 }

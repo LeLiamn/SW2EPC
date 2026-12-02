@@ -203,14 +203,14 @@ int func_00115AC0(const char *path)
     return size;
 }
 
-/* 0x00115B70, 0x50 bytes. Starts reading the list's `count` requests. */
+/* 0x00115B70, 0x50 bytes, matching. Starts reading the list's `count` requests. */
 int func_00115B70(int count)
 {
-    g_00561000.done = 0;
-    g_00561000.busy = 1;
-    g_00561000.cancel = 0;
-    g_00561000.reading = 0;
     g_00561000.count = count;
+    g_00561000.cancel = 0;
+    g_00561000.busy = 1;
+    g_00561000.done = 0;
+    g_00561000.reading = 0;
     WakeupThread(g_00561000.thread);
     return 1;
 }

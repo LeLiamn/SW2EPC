@@ -189,13 +189,13 @@ void func_003F57D0(void)
     g_0045D868.status = 5;
 }
 
-/* 0x003F5800, 0x9C bytes. Whether two officers are linked (in an Empire game: func_002F78C0
+/* 0x003F5800, 0x9C bytes, matching. Whether two officers are linked (in an Empire game: func_002F78C0
  * or func_0036D850). */
 int func_003F5800(int officer, int other)
 {
     if (func_0036D2E0() == 0)
         return 0;
-    if (officer < 0 || officer > 0x19E || other < 0 || other > 0x19E)
+    if (officer < 0 || officer > 0x19E || other < 0 || other >= 0x19f)
         return 0;
     if (func_002F78C0(officer, other) != 0)
         return 1;

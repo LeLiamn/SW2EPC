@@ -20,26 +20,26 @@ extern u8 g_00772674[], g_00772678[];
 extern u8 g_005BBF18[];                 /* battle text files: [0] system, [1] scenario */
 extern int g_0045D2F0;                  /* ($gp -0x7900) */
 
-/* 0x0017E060, 0x1C bytes. Plays a music track once. */
+/* 0x0017E060, 0x1C bytes, matching. Plays a music track once. */
 void func_0017E060(int track)
 {
     func_0017DF30(track, 1);
 }
 
-/* 0x0021A630, 0xC bytes. */
+/* 0x0021A630, 0xC bytes, matching. */
 u8 *func_0021A630(void)
 {
     return g_00747930;
 }
 
-/* 0x0022A000, 0xC bytes. */
+/* 0x0022A000, 0xC bytes, matching. */
 void func_0022A000(u32 *o, int v)
 {
     o[0] = v;
     o[2] = 0;
 }
 
-/* 0x0022A1F0, 0x10 bytes. */
+/* 0x0022A1F0, 0x10 bytes, matching. */
 void func_0022A1F0(u8 *o, int a, int b, int c)
 {
     *(int *)(o + 4) = a;
@@ -47,7 +47,7 @@ void func_0022A1F0(u8 *o, int a, int b, int c)
     *(int *)(o + 0xC) = c;
 }
 
-/* 0x0022CD70, 0x28 bytes. */
+/* 0x0022CD70, 0x28 bytes, matching. */
 int func_0022CD70(u8 *a, u8 *b)
 {
     return func_0022C690(g_0045D2F0, PS2_ADDR(a), (unsigned long long *)b);
@@ -79,14 +79,14 @@ void func_002454E0(u8 *u, u8 *hit)
     *(u16 *)(u + 0x15E) = 500;
 }
 
-/* 0x00245510, 0xC bytes. A unit hit by a stunning attack: 500 frames. */
+/* 0x00245510, 0xC bytes, matching. A unit hit by a stunning attack: 500 frames. */
 void func_00245510(u8 *u, u8 *hit)
 {
     (void)hit;
     *(u16 *)(u + 0x192) = 500;
 }
 
-/* 0x002872B0, 0x24 bytes. */
+/* 0x002872B0, 0x24 bytes, matching. */
 void func_002872B0(void)
 {
     g_00772674[0] = 0;
@@ -95,20 +95,20 @@ void func_002872B0(void)
     *(int *)g_00772678 = 0;
 }
 
-/* 0x0029D200, 0xC bytes. */
+/* 0x0029D200, 0xC bytes, matching. */
 u32 func_0029D200(u8 *state, u32 i)
 {
     return state[i + 0xD];
 }
 
-/* 0x002A85C0, 0x8 bytes. */
+/* 0x002A85C0, 0x8 bytes, matching. */
 int func_002A85C0(int officer)
 {
     (void)officer;
     return 0;
 }
 
-/* 0x002D6F80, 0x8 bytes. */
+/* 0x002D6F80, 0x8 bytes, matching. */
 int func_002D6F80(u16 a, u16 b)
 {
     (void)a;
@@ -116,7 +116,7 @@ int func_002D6F80(u16 a, u16 b)
     return 0;
 }
 
-/* 0x002D6F90, 0x8 bytes. */
+/* 0x002D6F90, 0x8 bytes, matching. */
 int func_002D6F90(u16 a, u8 *o, u8 *pos, int side, u32 f)
 {
     (void)a;
@@ -128,13 +128,13 @@ int func_002D6F90(u16 a, u8 *o, u8 *pos, int side, u32 f)
 }
 
 
-/* 0x00380E80, 0x24 bytes. Draws a picture at full strength. */
+/* 0x00380E80, 0x24 bytes, matching. Draws a picture at full strength. */
 void func_00380E80(int pic, int o, int x, int y)
 {
     func_00380EB0(1.0f, pic, o, x, y, 0);
 }
 
-/* 0x003AEF30, 0x104 bytes. A frame (0x003B5970) with two pictures and a number (0x002CD780)
+/* 0x003AEF30, 0x104 bytes, matching. A frame (0x003B5970) with two pictures and a number (0x002CD780)
  * between them: the battle phase's counter box. */
 void func_003AEF30(int n)
 {
@@ -144,7 +144,7 @@ void func_003AEF30(int n)
     func_001ABEA0(func_0030D7D0(), 7, 0x1E1, 0x32, 0, 0x80, 0x18, 0, 0xD8, 0x80, 0x18, 0x80, 1, 0);
 }
 
-/* 0x003EF930, 0x48 bytes. Draws digit `digit` (8 x 12 pixels from the font picture, row 0x151 of
+/* 0x003EF930, 0x48 bytes, matching. Draws digit `digit` (8 x 12 pixels from the font picture, row 0x151 of
  * `pic`). The height in t2 is passed through untouched from the callers in the original (they
  * leave 0xC there); written out here. */
 void func_003EF930(int pic, int digit, int x, int y, int z, int alpha)

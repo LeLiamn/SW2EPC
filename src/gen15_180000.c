@@ -28,7 +28,7 @@ extern u8 g_0076F5C4[0x18];
 
 extern u8 g_00400001[0x4];
 extern u8 g_00411470[0x40];
-extern u8 g_00411E70[0x4];
+extern u8 g_00411E70[];
 extern u8 g_0041C410[0x40];
 extern u8 g_0043FAB8[0x8];
 extern u8 g_0056CCA4[0x24];
@@ -165,11 +165,11 @@ void func_002696B0(int param_1)
     }
 }
 
-/* 0x00273D00, 0x4C bytes. */
+/* 0x00273D00, 0x4C bytes, matching. */
 void func_00273D00(void)
 {
     u8 auStack_10[15];
-    int uStack_1;
+    u8 uStack_1;
 
     func_001AE550(1.0f, g_0076F498, (short int *)(auStack_10), (u8 *)(&uStack_1), 0);
     func_00278FC0(0x29, (short unsigned int *)(auStack_10), uStack_1, 0, 1);
@@ -327,10 +327,10 @@ void func_0028FE20(int param_1, int param_2, int param_3, int param_4, int param
 }
 /* MISSING ['0x411470', '0x411474', '0x411478', '0x41147c', '0x411480', '0x411484', '0x411488', '0x41148c', '0x411490', '0x411494', '0x411498', '0x41149c', '0x4114a0', '0x4114a4', '0x4114a8', '0x4114ac'] */
 
-/* 0x0029B4D0, 0xC8 bytes. */
+/* 0x0029B4D0, 0xC8 bytes, matching. */
 void func_0029B4D0(int param_1, int param_2, int param_3, int param_4)
 {
-    unsigned long long uVar1;
+    int uVar1;
 
     func_003E3770(param_1, param_2, param_3, 0x98, 0xD8, param_4, 0x13, 0x80);
     func_003E3ED0(param_1 + 0xC, param_2 + 0xC, param_3, 0x80, 0x40, param_4, 0, 0x80);
@@ -373,7 +373,7 @@ void func_002A5080(u8 *param_1, u8 *param_2, int param_3)
     }
 }
 
-/* 0x002AA0C0, 0x88 bytes. */
+/* 0x002AA0C0, 0x88 bytes, matching. */
 void func_002AA0C0(int param_1, int param_2, int param_3)
 {
     int iVar2;

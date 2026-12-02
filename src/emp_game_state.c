@@ -91,10 +91,10 @@ void func_00327880(int v)
         FLAGS &= 0xFFFE;
 }
 
-/* 0x003278B0, 0x18 bytes. */
+/* 0x003278B0, 0x18 bytes, matching. */
 int func_003278B0(void)
 {
-    return (FLAGS & 1) == 0;
+    return !(FLAGS & 1);
 }
 
 /* 0x003278D0, 0x30 bytes. */
@@ -106,10 +106,10 @@ void func_003278D0(int v)
         FLAGS &= 0xFFFD;
 }
 
-/* 0x00327900, 0x18 bytes. */
+/* 0x00327900, 0x18 bytes, matching. */
 int func_00327900(void)
 {
-    return (FLAGS & 2) == 0;
+    return !(FLAGS & 2);
 }
 
 /* 0x00327920, 0x30 bytes. */
@@ -121,10 +121,10 @@ void func_00327920(int v)
         FLAGS &= 0xFFFB;
 }
 
-/* 0x00327950, 0x18 bytes. */
+/* 0x00327950, 0x18 bytes, matching. */
 int func_00327950(void)
 {
-    return (FLAGS & 4) == 0;
+    return !(FLAGS & 4);
 }
 
 /* 0x00327970, 0x38 bytes. A two-bit mode (0-2). */
@@ -162,10 +162,10 @@ void func_00327A30(int v)
         FLAGS &= 0xFFF7;
 }
 
-/* 0x00327A60, 0x18 bytes. */
+/* 0x00327A60, 0x18 bytes, matching. */
 int func_00327A60(void)
 {
-    return (FLAGS & 8) == 0;
+    return !(FLAGS & 8);
 }
 
 /* 0x00327A80, 0x5C bytes. The player officers (4 slots). */
@@ -415,13 +415,13 @@ u32 func_003280E0(void)
     return GS8(0x1226);
 }
 
-/* 0x003281F0, 0x3C bytes. */
+/* 0x003281F0, 0x3C bytes, matching. */
 void func_003281F0(int v)
 {
-    if (v == 0)
-        FLAGS2 &= 0xFE;
-    else
+    if (v != 0)
         FLAGS2 |= 1;
+    else
+        FLAGS2 &= 0xFE;
 }
 
 /* 0x00328230, 0x10 bytes, matching. */

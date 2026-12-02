@@ -425,7 +425,7 @@ extern u8 g_00732674[0x4];
 extern u8 g_00732CB8[0x4];
 extern u8 g_00732DC0[0x8];
 extern u8 g_00733408[0x4];
-extern u8 g_0073C790[0x4];
+extern u8 g_0073C790[];
 extern u8 g_0073D6C0[0x40];
 extern u8 g_0073D6F0[0x10];
 extern u8 g_0073DA10[0x18];
@@ -815,14 +815,13 @@ void func_00188740(u8 *param_1)
 
 /* MISSING ['0x730560', '0x730564', '0x730568'] */
 
-/* 0x001D7670, 0x78 bytes. */
+/* 0x001D7670, 0x78 bytes, matching. */
 void func_001D7670(int param_1)
 {
-  if ((*(u32 *)(g_0073C790 + 0x0)) == 0xb6) {
-    func_0017A920((unsigned char *)PS2_PTR(param_1));
-  }
-  else {
+  if (!((*(u32 *)(g_0073C790 + 0x0)) == 0xb6)) {
     func_0017AA80((u8 *)PS2_PTR(param_1),(*(int *)g_0045D3E0));
+  } else {
+    func_0017A920((unsigned char *)PS2_PTR(param_1));
   }
   g_0045D3D0 = (*(int *)g_0045D2C0);
   (*(int *)g_0045D2C0) = (int)param_1;

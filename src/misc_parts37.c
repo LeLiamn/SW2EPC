@@ -441,7 +441,7 @@ void func_00381CA0(int pack, int x, int y, int k, int b)
                   1, 0);
 }
 
-/* 0x00383A80, 0x2C bytes. Draws picture 0xD4 + k of pack `pack` (PS2 address) at (x, y) with
+/* 0x00383A80, 0x2C bytes, matching. Draws picture 0xD4 + k of pack `pack` (PS2 address) at (x, y) with
  * the given size/alpha arguments of func_001ABE40. */
 void func_00383A80(int pack, u32 k, int x, int y, int a4, int a5, int a6, int a8)
 {
@@ -614,7 +614,9 @@ void func_0039DB70(void)
     func_001A7DC0(SCREEN_TEXT(text), 0x80, 1);
 }
 
-/* 0x0039EFB0, 0x90 bytes. Opens the 7-entry window `k` (func_00388200(1, k)) with entry i
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0039EFB0, 0x90 bytes, matching. Opens the 7-entry window `k` (func_00388200(1, k)) with entry i
  * enabled when count i of the current menu (st[0x1A5] +0x1E0..) is positive. */
 void func_0039EFB0(int k)
 {
@@ -627,6 +629,7 @@ void func_0039EFB0(int k)
     func_00388200(1, k);
     func_003882C0(on);
 }
+#pragma pop
 
 /* 0x003A53A0, 0x30 bytes. Sets an edit entry's motion (func_003A0AF0(a, b, c)) and its second
  * value (func_003A0C10(a, b, d)). */

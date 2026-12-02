@@ -69,7 +69,8 @@ extern ObjFile g_006AAAE0[0xD6][4];      /* per object: its texture file, id, me
 #define OF(f, i) SW2E_PGET(u8 *, (f)[i])
 extern TexSlot g_006AA9B0[0x12], g_006AA630[0x38];
 extern int g_006AAAD0[4];                /* texture memory used (two banks), next CLUT */
-extern u16 g_006AAADC, g_006AAADE;
+extern u16 g_006AAADE;
+extern u16 g_006AAADC[];
 #ifdef SW2E_PC
 extern ps2ptr g_0045D300_a;                   /* the slots' colours (0xA0 each) */
 #define g_0045D300 ((u8 *)PS2_PTR(g_0045D300_a))
@@ -234,7 +235,7 @@ void func_001BC8C0(void)
     func_002AD4C0();
 }
 
-/* 0x001BCE60, 0x94 bytes. Frees every model, the kept ones too, and the colours. */
+/* 0x001BCE60, 0x94 bytes, matching. Frees every model, the kept ones too, and the colours. */
 void func_001BCE60(void)
 {
     int k;
@@ -242,11 +243,11 @@ void func_001BCE60(void)
     func_002AD610();
     func_001BCF00();
     for (k = 0; k < 0x40; k++) {
-        if (func_001BE8F0(k) != 0)
+        if (func_001BE8F0(k))
             func_001BD5D0(k);
     }
     for (k = 0; k < 0xD6; k++) {
-        if (func_001BE970(k) != 0)
+        if (func_001BE970(k))
             func_001BE0F0(k);
     }
     func_00102EC0(g_0045D300);
@@ -457,12 +458,12 @@ static inline u64 upload_object(int k, TexSlot *e, ObjectDesc *d, int *used, int
     int n;
 
     if (h < 0x40) {
-        if (g_006AAADC == 1) {
-            g_006AAADC = 0;
+        if ((*g_006AAADC) == 1) {
+            (*g_006AAADC) = 0;
             n = *(u16 *)(img + 0x24) * 0x60;
         } else {
             n = *(u16 *)(img + 0x24) * h / 2;
-            g_006AAADC++;
+            (*g_006AAADC)++;
         }
     } else {
         n = *(u16 *)(img + 0x24) * h;
@@ -536,7 +537,7 @@ int func_001BDDB0(int k, int h)
             if (h >= 0 && (h & 0xFFFF) != *(u16 *)(img + 0x26))
                 return 1;
             if (k == 0x2C)
-                g_006AAADC = 0;
+                (*g_006AAADC) = 0;
             t = upload_object(k, e, d, &g_006AAAD0[0], g_006AAAD0[0] + 0x202000, g_006AAAD0[2] + 0x248000);
         } else {
             t = e->tex;
@@ -548,13 +549,13 @@ int func_001BDDB0(int k, int h)
     return 1;
 }
 
-/* 0x001BE030, 0xC bytes. */
+/* 0x001BE030, 0xC bytes, matching. */
 void func_001BE030(void)
 {
-    g_006AAADC = 0;
+    (*g_006AAADC) = 0;
 }
 
-/* 0x001BE040, 0xAC bytes. Frees the object files of objects not kept. */
+/* 0x001BE040, 0xAC bytes, matching. Frees the object files of objects not kept. */
 void func_001BE040(void)
 {
     int k;
@@ -562,7 +563,7 @@ void func_001BE040(void)
     for (k = 0; k < 0xD6; k++) {
         ObjFile *f = g_006AAAE0[k];
 
-        if (func_001BE970(k) != 0)
+        if (func_001BE970(k))
             continue;
         if (f[0] != 0) {
             func_00103000(0);

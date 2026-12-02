@@ -62,7 +62,9 @@ u32 func_00328FA0(int p)
     return g_0068F039[p / 8] & 1 << (p % 8 & 0x1F);
 }
 
-/* 0x00329030, 0x58 bytes. Clears the province pairs (0x19: none). */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00329030, 0x58 bytes, matching. Clears the province pairs (0x19: none). */
 void func_00329030(void)
 {
     int k;
@@ -72,6 +74,7 @@ void func_00329030(void)
         g_0068DDE0[k][1] = 0x19;
     }
 }
+#pragma pop
 
 /* 0x00329090, 0xC8 bytes. Sets pair `k`. */
 void func_00329090(int k, int a, int b)

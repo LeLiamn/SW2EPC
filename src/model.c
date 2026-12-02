@@ -558,7 +558,7 @@ void func_001485A0(void *p)
     func_001185E0(p, 0x10, 0);
 }
 
-/* 0x001485C0, 0x98 bytes. Sets up a list of `n` 32-byte transforms (zero, w = 1.0), from the
+/* 0x001485C0, 0x98 bytes, matching. Sets up a list of `n` 32-byte transforms (zero, w = 1.0), from the
  * game's heap or (`other`) from func_0020EC50. */
 void func_001485C0(u8 *list, int n, int other)
 {
@@ -566,12 +566,12 @@ void func_001485C0(u8 *list, int n, int other)
     int i;
 
     list[0xC] = n;
-    if (other == 0) {
-        PS2_STOREP(void *, (list + 8), func_00102D30(n << 5));
-        list[0xF] = 0;
-    } else {
+    if (other != 0) {
         PS2_STOREP(void *, (list + 8), func_0020EC50(n << 5));
         list[0xF] = 1;
+    } else {
+        PS2_STOREP(void *, (list + 8), func_00102D30(n << 5));
+        list[0xF] = 0;
     }
     p = PS2_LOADP(u32 *, (list + 8));
     for (i = 0; i < list[0xC]; i++, p += 8) {
@@ -770,7 +770,9 @@ void func_00148AB0(Actor *a, u32 count)
     }
 }
 
-/* 0x00148B60, 0x650 bytes. Resets the translation of nodes `first` to `last` from the model.
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00148B60, 0x650 bytes, matching. Resets the translation of nodes `first` to `last` from the model.
  * When there is a second model and node list, the same is done a second time on the first list
  * (as in the original). The original loops are unrolled by 8. */
 void func_00148B60(Actor *a, int first, int last)
@@ -798,6 +800,7 @@ void func_00148B60(Actor *a, int first, int last)
         }
     }
 }
+#pragma pop
 
 /* Writes a unit matrix. */
 static inline void unit_matrix(float *m)
@@ -855,7 +858,7 @@ void func_001492A0(Actor *a, Model *m, u8 count, int n)
     a->d = 0;
 }
 
-/* 0x001493B0, 0x13C bytes. The same with a second model (`count2` nodes for it). */
+/* 0x001493B0, 0x13C bytes, matching. The same with a second model (`count2` nodes for it). */
 void func_001493B0(Actor *a, Model *m, Model *m2, u8 count, int count2, int n)
 {
     int f;
@@ -866,10 +869,10 @@ void func_001493B0(Actor *a, Model *m, Model *m2, u8 count, int count2, int n)
     func_00148700(a->packets[0]);
     SW2E_PSET(a->slots, (float **)(func_00102DB0(0x10, a->count << 4)));
     SW2E_PSET(a->nodes, (Node *)(func_00102DB0(0x10, a->count * 0x70)));
-    if (count2 == 0)
-        SW2E_PSET(a->nodes2, 0);
-    else
+    if (count2 != 0)
         SW2E_PSET(a->nodes2, (Node *)(func_00102DB0(0x10, count2 * 0x70)));
+    else
+        SW2E_PSET(a->nodes2, 0);
     for (f = 0; f < 2; f++) {
         SW2E_PSET(a->matrices[f], func_00102DB0(0x10, a->count * 0x40 + 0x20));
         func_001185E0(SW2E_PGET(u8 *, a->matrices[f]), a->count * 0x40 + 0x20, 0);

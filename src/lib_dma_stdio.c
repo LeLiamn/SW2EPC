@@ -420,7 +420,7 @@ void func_0011B5A0(DmaChan *chan, void *addr, u32 qwc)
     chan->chcr = (((chan->chcr & ~0xC) | 8) & ~1) | 0x100;
 }
 
-/* 0x0011B620, 0x38 bytes. sceDmaSync: mode 1 returns the busy bit; any other mode waits until the
+/* 0x0011B620, 0x38 bytes, matching. sceDmaSync: mode 1 returns the busy bit; any other mode waits until the
    channel is idle (the timeout argument is not used) and returns 0. */
 int func_0011B620(DmaChan *chan, int mode, int timeout)
 {
@@ -432,7 +432,7 @@ int func_0011B620(DmaChan *chan, int mode, int timeout)
     return 0;
 }
 
-/* 0x0011B658, 0x34 bytes. sceDmaWatch: mode 1 returns MADR < addr; any other mode waits until
+/* 0x0011B658, 0x34 bytes, matching. sceDmaWatch: mode 1 returns MADR < addr; any other mode waits until
    MADR reaches addr (with the timeout) and returns 0. */
 int func_0011B658(DmaChan *chan, u32 addr, int mode, int timeout)
 {
@@ -528,7 +528,7 @@ int func_0011B740(int v)
     return v;
 }
 
-/* 0x0011B758, 0x28 bytes. atoi: strtol(s, 0, 10) truncated to int. */
+/* 0x0011B758, 0x28 bytes, matching. atoi: strtol(s, 0, 10) truncated to int. */
 int func_0011B758(const char *s)
 {
     return (int)func_00121038(s, 0, 10);

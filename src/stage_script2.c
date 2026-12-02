@@ -21,7 +21,9 @@ extern u32 g_7000015C;                   /* (scratchpad) the random seed */
 extern u8 g_007993E0[], g_00799450[], g_00799480[], g_007994B0[];
 extern u8 g_00799520[0x20][0x20];        /* the effect slots */
 extern u8 g_007994E0[], g_007993A0[], g_00796040[];
-extern float g_007993C4, g_007993C8, g_007993CC;
+extern float g_007993C8[];
+extern float g_007993CC[];
+extern float g_007993C4[];
 #ifdef SW2E_PC
 extern ps2ptr g_0045D5E4_a;                   /* (small data) the free effect slots */
 #define g_0045D5E4 ((u8 *)PS2_PTR(g_0045D5E4_a))
@@ -255,12 +257,12 @@ void func_002BEFD0(const u8 *src)
     func_00118AC0((unsigned int *)(g_007993A0), (u8 *)src, 0x40);
 }
 
-/* 0x002BF000, 0x50 bytes. A rise then fall curve. */
+/* 0x002BF000, 0x50 bytes, matching. A rise then fall curve. */
 float func_002BF000(float f)
 {
-    if (f < g_007993C4 / g_007993CC)
-        return g_007993CC * f;
-    return g_007993C4 + 0.0f - g_007993C8 * (f - g_007993C4 / g_007993CC);
+    if (f < (*g_007993C4) / (*g_007993CC))
+        return (*g_007993CC) * f;
+    return (*g_007993C4) + 0.0f - (*g_007993C8) * (f - (*g_007993C4) / (*g_007993CC));
 }
 
 /* 0x002BF990, 0x4C bytes. Chains the four 0xC60-byte object slots. */

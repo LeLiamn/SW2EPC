@@ -278,12 +278,12 @@ int func_003F7310(int kind)
     return 10;
 }
 
-/* 0x003F73E0, 0xA8 bytes. */
+/* 0x003F73E0, 0xA8 bytes, matching. */
 int func_003F73E0(int formation)
 {
     PerFormation table = *(PerFormation *)g_0041DD30;
 
-    if (formation < 0 || formation > 9)
+    if (formation < 0 || formation >= 10)
         return 100;
     return table.v[formation];
 }

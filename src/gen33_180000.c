@@ -1484,7 +1484,7 @@ int func_00229800(u32 *param_1)
 
 /* MISSING ['0x5bc050', '0x5bc054', '0x692da0', '0x692da4'] */
 
-/* 0x00246B40, 0x30 bytes. */
+/* 0x00246B40, 0x30 bytes, matching. */
 void func_00246B40(u8 *param_1)
 {
   func_001FF450(1.0f - *(float *)PS2_PTR((*(int *)(param_1 + 0x10) + 4)),(unsigned char *)PS2_PTR(*(u32 *)(param_1 + 0x14)));

@@ -744,15 +744,15 @@ extern u8 *g_007BFDD0;
 #define g_007BFDD0_SET(v) (g_007BFDD0 = (v))
 #endif
 
-/* 0x003EDC00, 0x68 bytes. */
+/* 0x003EDC00, 0x68 bytes, matching. */
 void func_003EDC00(void)
 {
     u32 *p = (u32 *)func_003EA000();
 
-    if (func_0036B260() == 0)
-        func_0030E140(0x174, 0x10, -1, -1);
-    else
+    if (func_0036B260() != 0)
         func_0030E140(0x173, 0x10, -1, -1);
+    else
+        func_0030E140(0x174, 0x10, -1, -1);
     p[0] = 1;
 }
 

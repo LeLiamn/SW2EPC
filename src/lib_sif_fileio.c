@@ -1033,7 +1033,7 @@ void func_0012CAE8(void)
     FIO_SEMA = create_sema(1, "SceStdioFioSema");
 }
 
-/* 0x0012CB40, 0x2C bytes. Takes the file I/O lock (op = command number, unused). Returns 0. */
+/* 0x0012CB40, 0x2C bytes, matching. Takes the file I/O lock (op = command number, unused). Returns 0. */
 int func_0012CB40(int op)
 {
     (void)op;
@@ -1042,11 +1042,14 @@ int func_0012CB40(int op)
     return 0;
 }
 
-/* 0x0012CB70, 0xC bytes. Releases the file I/O lock. */
+#pragma push
+#pragma tailcall on
+/* 0x0012CB70, 0xC bytes, matching. Releases the file I/O lock. */
 void func_0012CB70(void)
 {
     func_00127E00(FIO_SEMA);
 }
+#pragma pop
 
 /* 0x0012CC20, 0x44 bytes. File I/O callback command handler (0x80000013): calls the registered
  * callback with its argument and gp. */

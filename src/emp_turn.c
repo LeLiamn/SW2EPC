@@ -611,7 +611,9 @@ int func_00322720(int v)
     return 5;
 }
 
-/* 0x00322780, 0xC8 bytes. Lists the 0x19F officers in order, then shuffles the first 0x2C and
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00322780, 0xC8 bytes, matching. Lists the 0x19F officers in order, then shuffles the first 0x2C and
  * the rest apart. */
 void func_00322780(int *p)
 {
@@ -622,6 +624,7 @@ void func_00322780(int *p)
     func_002F7C40((unsigned int *)(p), 0x2C);
     func_002F7C40((unsigned int *)(p + 0x2C), 0x173);
 }
+#pragma pop
 
 /* 0x00322E80, 0x1C0 bytes. In scenario mode 3, each province of force `f` holding fewer than 6
  * officers has a 1 in 2 chance (0x0030CB50(0x32)) to take on the first free officer of `list`
@@ -939,7 +942,7 @@ void func_00323840(int p)
     func_00329090(k, 0x19, 0x19);
 }
 
-/* 0x00323BD0, 0x8C bytes. Force `p`'s ally (0x19: none). */
+/* 0x00323BD0, 0x8C bytes, matching. Force `p`'s ally (0x19: none). */
 int func_00323BD0(int p)
 {
     int r = 0x19, k, a, b;
@@ -1168,18 +1171,18 @@ int func_00324910(int from, int to, u32 *list, int n, int *caught, int *ncaught,
     return res;
 }
 
-/* 0x00325110, 0x9C bytes. The forces of the battle's two sides (`a` the player's). */
+/* 0x00325110, 0x9C bytes, matching. The forces of the battle's two sides (`a` the player's). */
 void func_00325110(int *a, int *b)
 {
     int x = func_002F4080(func_00337A10(func_00362160(1, 0)));
     int y = func_002F4080(func_00337A10(func_00362160(0, 0)));
 
-    if (func_0036B260() == 0) {
-        *a = x;
-        *b = y;
-    } else {
+    if (func_0036B260() != 0) {
         *a = y;
         *b = x;
+    } else {
+        *a = x;
+        *b = y;
     }
 }
 
@@ -1255,7 +1258,8 @@ void func_003255C0(void)
 
 extern int g_007B5CB0[];                 /* the second after-battle step */
 extern int g_00414D40[];                 /* the scenarios' first years */
-extern u32 g_0068EFD8, g_0068EFDC;
+extern u32 g_0068EFDC[];
+extern u32 g_0068EFD8[];
 
 #define AFTER() ((int *)PS2_PTR(func_002FC2C0()[0x1AA]))
 #define AFTER2() ((int *)PS2_PTR(func_002FC2C0()[0x1AE]))
@@ -1365,7 +1369,7 @@ void func_00325B10(void)
         func_00325360(5);
 }
 
-/* 0x00325B40, 0xB0 bytes. A province for province `p`'s defeated (the first neighbour that
+/* 0x00325B40, 0xB0 bytes, matching. A province for province `p`'s defeated (the first neighbour that
  * passes func_0030C250, else one of the player's at random). */
 int func_00325B40(int p)
 {
@@ -1373,7 +1377,7 @@ int func_00325B40(int p)
 
     if (n != 0) {
         for (k = 0; k < n; k++) {
-            if (func_0030C250(list[k]) != 0)
+            if (func_0030C250(list[k]))
                 return list[k];
         }
     }
@@ -1863,36 +1867,36 @@ void func_003273D0(void)
 {
 }
 
-/* 0x00327690, 0xC bytes. */
+/* 0x00327690, 0xC bytes, matching. */
 void func_00327690(u32 v)
 {
-    g_0068EFD8 = v;
+    (*g_0068EFD8) = v;
 }
 
-/* 0x003276A0, 0xC bytes. */
+/* 0x003276A0, 0xC bytes, matching. */
 u32 func_003276A0(void)
 {
-    return g_0068EFD8;
+    return (*g_0068EFD8);
 }
 
-/* 0x003276B0, 0xC bytes. */
+/* 0x003276B0, 0xC bytes, matching. */
 void func_003276B0(u32 v)
 {
-    g_0068EFDC = v;
+    (*g_0068EFDC) = v;
 }
 
-/* 0x003276C0, 0xC bytes. */
+/* 0x003276C0, 0xC bytes, matching. */
 u32 func_003276C0(void)
 {
-    return g_0068EFDC;
+    return (*g_0068EFDC);
 }
 
 /* 0x003276D0, 0x34 bytes. Counts the play time up (to 0xCDFE5C4 at most). */
 void func_003276D0(void)
 {
-    g_0068EFDC++;
-    if (g_0068EFDC > 0xCDFE5C4)
-        g_0068EFDC = 0xCDFE5C4;
+    (*g_0068EFDC)++;
+    if ((*g_0068EFDC) > 0xCDFE5C4)
+        (*g_0068EFDC) = 0xCDFE5C4;
 }
 
 /* The yearly officer step (0x00329A00-0x00329D1C; its state at FC2C0()[0x1A6]). */

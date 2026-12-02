@@ -557,43 +557,43 @@ void func_002ECB80(int port)
 
 /* 0x002EE530-0x002EE600: the window animation records. */
 
-/* 0x002EE530, 0xC bytes. A window animation record. */
+/* 0x002EE530, 0xC bytes, matching. A window animation record. */
 u8 *func_002EE530(void) { return g_007A22A0; }
 
-/* 0x002EE540, 0xC bytes. A window animation record. */
+/* 0x002EE540, 0xC bytes, matching. A window animation record. */
 u8 *func_002EE540(void) { return g_007A219C; }
 
-/* 0x002EE550, 0xC bytes. A window animation record. */
+/* 0x002EE550, 0xC bytes, matching. A window animation record. */
 u8 *func_002EE550(void) { return g_007A21B0; }
 
-/* 0x002EE560, 0xC bytes. A window animation record. */
+/* 0x002EE560, 0xC bytes, matching. A window animation record. */
 u8 *func_002EE560(void) { return g_007A21C4; }
 
-/* 0x002EE570, 0xC bytes. A window animation record. */
+/* 0x002EE570, 0xC bytes, matching. A window animation record. */
 u8 *func_002EE570(void) { return g_007A21D8; }
 
-/* 0x002EE580, 0xC bytes. A window animation record. */
+/* 0x002EE580, 0xC bytes, matching. A window animation record. */
 u8 *func_002EE580(void) { return g_007A21EC; }
 
-/* 0x002EE590, 0xC bytes. A window animation record. */
+/* 0x002EE590, 0xC bytes, matching. A window animation record. */
 u8 *func_002EE590(void) { return g_007A2200; }
 
-/* 0x002EE5A0, 0xC bytes. A window animation record. */
+/* 0x002EE5A0, 0xC bytes, matching. A window animation record. */
 u8 *func_002EE5A0(void) { return g_007A2214; }
 
-/* 0x002EE5B0, 0xC bytes. A window animation record. */
+/* 0x002EE5B0, 0xC bytes, matching. A window animation record. */
 u8 *func_002EE5B0(void) { return g_007A2228; }
 
-/* 0x002EE5C0, 0xC bytes. A window animation record. */
+/* 0x002EE5C0, 0xC bytes, matching. A window animation record. */
 u8 *func_002EE5C0(void) { return g_007A223C; }
 
-/* 0x002EE5D0, 0xC bytes. A window animation record. */
+/* 0x002EE5D0, 0xC bytes, matching. A window animation record. */
 u8 *func_002EE5D0(void) { return g_007A228C; }
 
-/* 0x002EE5F0, 0xC bytes. A window animation record. */
+/* 0x002EE5F0, 0xC bytes, matching. A window animation record. */
 u8 *func_002EE5F0(void) { return g_007A2264; }
 
-/* 0x002EE600, 0xC bytes. A window animation record. */
+/* 0x002EE600, 0xC bytes, matching. A window animation record. */
 u8 *func_002EE600(void) { return g_007A2278; }
 
 /* The window step of the gallery pages below: result = 1 while the window record 0x7A2034 has
@@ -611,7 +611,7 @@ static void gallery_window_step(void)
     }
 }
 
-/* 0x002EF150, 0x24 bytes. Gallery mode 4: the page result = func_003EEF60(). The arguments the
+/* 0x002EF150, 0x24 bytes, matching. Gallery mode 4: the page result = func_003EEF60(). The arguments the
  * callers pass are not read. */
 void func_002EF150(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, u8 g, u8 h, u8 i)
 {

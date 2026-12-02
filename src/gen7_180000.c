@@ -20,7 +20,7 @@ extern u8 g_004124F0[0xC];
 extern u8 g_0043C120[0x400];
 extern u8 g_0043C55C[0x4];
 extern u8 g_0043C648[0x4];
-extern u8 g_0043C6D4[0x4];
+extern u8 g_0043C6D4[];
 extern u8 g_0043C7D8[0x4];
 extern u8 g_0043C808[0x4];
 extern u8 g_0043C828[0x4];
@@ -247,7 +247,7 @@ void func_0039E2F0(void)
     }
 }
 
-/* 0x003BD230, 0x60 bytes. */
+/* 0x003BD230, 0x60 bytes, matching. */
 void func_003BD230(void)
 {
     u8 * iVar1;

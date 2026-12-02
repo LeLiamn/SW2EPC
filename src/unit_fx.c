@@ -248,7 +248,9 @@ void func_00240300(FxSlots *s)
     }
 }
 
-/* 0x00240360, 0xB8 bytes. Resets all actors' effect slots. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00240360, 0xB8 bytes, matching. Resets all actors' effect slots. */
 void func_00240360(void)
 {
     u32 k, j;
@@ -268,6 +270,7 @@ void func_00240360(void)
     }
     func_00253250();
 }
+#pragma pop
 
 /* 0x00240420, 0x28 bytes, matching. Whether actor `k` has a free trail place. */
 int func_00240420(u32 k)

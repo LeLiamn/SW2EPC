@@ -30,8 +30,12 @@ extern u8 *g_0073C480;
 #define g_0073C480_a (*(ps2ptr *)&g_0073C480)
 #define g_0073C480_SET(v) (g_0073C480 = (v))
 #endif
-extern int g_0073C78C, g_0073C790;
-extern u8 g_0073C798, g_0073C79A, g_0073C79E, g_0073C79F;
+extern int g_0073C790[];
+extern int g_0073C78C[];
+extern u8 g_0073C798;
+extern u8 g_0073C79F[];
+extern u8 g_0073C79E[];
+extern u8 g_0073C79A[];
 #ifdef SW2E_PC
 extern ps2ptr g_0073C7AC_a;
 #define g_0073C7AC ((u8 *)PS2_PTR(g_0073C7AC_a))
@@ -172,25 +176,25 @@ void func_0020DFC0(u32 k, int on)
     func_0020DF20(k, on, g_0073C75C);
 }
 
-/* 0x0020DFE0, 0x48 bytes. Whether model `k` is loaded and kept. */
+/* 0x0020DFE0, 0x48 bytes, matching. Whether model `k` is loaded and kept. */
 u32 func_0020DFE0(int k)
 {
-    if (g_0073C484[k] == 0)
+    if (!g_0073C484[k])
         return 0;
     return func_0020DF70(k, g_0073C75C);
 }
 
 void func_0020EB40(void);
 
-/* 0x0020E030, 0x44 bytes. */
+/* 0x0020E030, 0x44 bytes, matching. */
 void func_0020E030(void)
 {
     func_0020EB40();
     func_0020DFA0(g_0073C75C);
-    g_0073C78C = 0xB6;
+    (*g_0073C78C) = 0xB6;
     g_0045D434 = 0;
     g_0045D430 = 0;
-    g_0073C790 = 0xB6;
+    (*g_0073C790) = 0xB6;
 }
 
 /* 0x0020E080, 0x48 bytes. Frees the two battle-long models. */
@@ -207,7 +211,7 @@ void func_0020E080(void)
 /* 0x0020E140, 0x2C bytes. */
 int func_0020E140(void)
 {
-    if (g_0073C78C > 0x27 && g_0073C78C < 0x45)
+    if ((*g_0073C78C) > 0x27 && (*g_0073C78C) < 0x45)
         return 1;
     return 0;
 }
@@ -215,7 +219,7 @@ int func_0020E140(void)
 /* 0x0020E170, 0x2C bytes. */
 int func_0020E170(void)
 {
-    if (g_0073C78C > 0x44 && g_0073C78C < 0x62)
+    if ((*g_0073C78C) > 0x44 && (*g_0073C78C) < 0x62)
         return 1;
     return 0;
 }
@@ -223,7 +227,7 @@ int func_0020E170(void)
 /* 0x0020E1A0, 0x4C bytes. */
 int func_0020E1A0(void)
 {
-    if (g_0073C78C > 0x61 && g_0073C78C < 0xB6 && g_0073C798 == 0)
+    if ((*g_0073C78C) > 0x61 && (*g_0073C78C) < 0xB6 && g_0073C798 == 0)
         return 1;
     return 0;
 }
@@ -284,17 +288,17 @@ void func_0020E540(void)
     func_0020E030();
 }
 
-/* 0x0020E570, 0x30 bytes. */
+/* 0x0020E570, 0x30 bytes, matching. */
 void func_0020E570(void)
 {
-    g_0073C79E = func_0020E480();
-    g_0073C79F = func_0020E4B0();
+    (*g_0073C79E) = func_0020E480();
+    (*g_0073C79F) = func_0020E4B0();
 }
 
-/* 0x0020E5A0, 0x20 bytes. */
+/* 0x0020E5A0, 0x20 bytes, matching. */
 void func_0020E5A0(u8 v)
 {
-    g_0073C79A = v;
+    (*g_0073C79A) = v;
     func_0020E570();
 }
 
@@ -441,16 +445,16 @@ void func_0020FCF0(u8 *q, int v)
     *(int *)func_0020FE60(g_0073DA1C, g_0073DA14[q[0] * 0x20 + q[1]]) = v;
 }
 
-/* 0x0020FE60, 0x4C bytes. The palette slot of index `v` (CSM1 order: 8-15 and 16-23 swapped). */
+/* 0x0020FE60, 0x4C bytes, matching. The palette slot of index `v` (CSM1 order: 8-15 and 16-23 swapped). */
 u8 *func_0020FE60(u8 *base, u32 v)
 {
     u32 u = v & 0x1F;
 
-    if (u < 8 || u > 0xF) {
+    if (!(u <= 7 || u > 0xF)) {
+        v += 8;
+    } else {
         if (u > 0xF && u < 0x18)
             v -= 8;
-    } else {
-        v += 8;
     }
     return base + v * 4;
 }
@@ -464,15 +468,15 @@ void func_0020FEB0(void)
     }
 }
 
-/* 0x0020FF60, 0x4C bytes. */
+/* 0x0020FF60, 0x4C bytes, matching. */
 void func_0020FF60(u8 *q)
 {
     int v;
 
-    if (func_00190480(q) == 0)
-        v = 0;
-    else
+    if (func_00190480(q) != 0)
         v = func_0020FD50(PS2_ADDR(q));
+    else
+        v = 0;
     func_0020FCF0(q, v);
 }
 

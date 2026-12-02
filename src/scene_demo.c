@@ -248,7 +248,9 @@ u32 func_001BF2C0(int side, int slot)
     return fixed.officer[side][slot];
 }
 
-/* 0x001BF340, 0x17C bytes. Shuffles the 30 stages of g_006D3350: a rotation by a random start,
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x001BF340, 0x17C bytes, matching. Shuffles the 30 stages of g_006D3350: a rotation by a random start,
  * then 100 random swaps. */
 void func_001BF340(void)
 {
@@ -268,6 +270,7 @@ void func_001BF340(void)
         }
     }
 }
+#pragma pop
 
 /* 0x001BF4C0, 0xC4 bytes. The demo's stage: random among g_00408490, or for the first 60 demos
  * the shuffled list read from both ends in turn. */

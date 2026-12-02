@@ -29,7 +29,8 @@ typedef struct {
 } EvCmd;
 
 extern EvCmd g_007B6B20[0x20];
-extern u8 g_007B6C20, g_007B6C21;
+extern u8 g_007B6C21[];
+extern u8 g_007B6C20[];
 extern u8 g_00693970[];                  /* the game state (unit records first, 0x88 bytes) */
 extern u8 g_006A1D58[][0x68];            /* the soldier groups */
 #ifdef SW2E_PC
@@ -98,7 +99,9 @@ EvCmd *func_00356060(u32 k);
 int func_00356EF0(void);
 int func_00356D50(EvCmd *c);
 
-/* 0x00355FE0, 0x68 bytes. Empties the queue. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00355FE0, 0x68 bytes, matching. Empties the queue. */
 void func_00355FE0(void)
 {
     EvCmd *c = func_00356060(0);
@@ -106,9 +109,10 @@ void func_00355FE0(void)
 
     for (k = 0; k < 0x20; k++, c++)
         c->kind = 0xB;
-    g_007B6C20 = 0;
-    g_007B6C21 = 0;
+    (*g_007B6C20) = 0;
+    (*g_007B6C21) = 0;
 }
+#pragma pop
 
 /* 0x00356050, 0x8 bytes, matching. */
 void func_00356050(void)
@@ -273,16 +277,16 @@ u8 func_003565C0(u32 k)
     return k < 0xC3 ? t[k] : 0;
 }
 
-/* 0x00356620, 0x6C bytes. Puts an article before name `s` ("A %s" when `cap`, else "a %s"). */
+/* 0x00356620, 0x6C bytes, matching. Puts an article before name `s` ("A %s" when `cap`, else "a %s"). */
 void func_00356620(char *s, int cap)
 {
     char buf[256];
 
-    if (cap == 0) {
-        func_001204B0(buf, g_004480F0, s);
+    if (cap != 0) {
+        func_001204B0(buf, g_004480E8, s);
         func_00120928(s, buf);
     } else {
-        func_001204B0(buf, g_004480E8, s);
+        func_001204B0(buf, g_004480F0, s);
         func_00120928(s, buf);
     }
 }
@@ -462,52 +466,52 @@ int func_00356E40(void)
 
     if (func_00356EF0() == 0)
         return 1;
-    c = func_00356060(g_007B6C20);
+    c = func_00356060((*g_007B6C20));
     if (c->kind < 0xB) {
         func_00356D50(c);
         c->kind = 0xB;
     }
-    if (++g_007B6C20 < g_007B6C21)
+    if (++(*g_007B6C20) < (*g_007B6C21))
         return 0;
-    g_007B6C20 = 0;
-    g_007B6C21 = 0;
+    (*g_007B6C20) = 0;
+    (*g_007B6C21) = 0;
     return 1;
 }
 
 /* 0x00356EF0, 0x10 bytes. Whether commands are queued. */
 int func_00356EF0(void)
 {
-    return g_007B6C21 != 0;
+    return (*g_007B6C21) != 0;
 }
 
-/* 0x00356F00, 0x14 bytes. Drops the queued commands. */
+/* 0x00356F00, 0x14 bytes, matching. Drops the queued commands. */
 void func_00356F00(void)
 {
-    g_007B6C20 = 0;
-    g_007B6C21 = 0;
+    (*g_007B6C20) = 0;
+    (*g_007B6C21) = 0;
 }
 
-/* 0x00356F20, 0x4C bytes. The first free slot (0x20 for none). */
+/* 0x00356F20, 0x4C bytes, matching. The first free slot (0x20 for none). */
 u32 func_00356F20(void)
 {
     EvCmd *c = func_00356060(0);
     u32 k;
 
     for (k = 0; k < 0x20; k++, c++) {
-        if (c->kind > 10)
+        if (c->kind >= 11)
             return k;
     }
     return 0x20;
 }
 
-/* 0x00356F70, 0x60 bytes. Queues command `c`. */
+/* 0x00356F70, 0x60 bytes, matching. Queues command `c`. */
 void func_00356F70(EvCmd *c)
 {
     u32 k = func_00356F20();
 
     if (k < 0x20) {
         func_00118AC0((unsigned int *)(func_00356060(k)), (unsigned char *)(c), 8);
-        g_007B6C21++;
+        (*g_007B6C21)++;
     }
 }
 
@@ -993,17 +997,17 @@ void func_003582B0(u8 **g, u8 **h)
     }
 }
 
-/* 0x00358390, 0xCC bytes. Another group of `g`'s side comments on its defeat (0x41 / 0x42). */
+/* 0x00358390, 0xCC bytes, matching. Another group of `g`'s side comments on its defeat (0x41 / 0x42). */
 void func_00358390(u8 **g)
 {
     u8 **h = func_00357890(g);
 
     if (h == 0)
         return;
-    if (func_003579E0(h, g) == 0)
-        func_00357420(0x42, GROUP_INDEX(h), 1, 2, 0);
-    else
+    if (func_003579E0(h, g) != 0)
         func_00357420(0x41, GROUP_INDEX(h), 1, 2, 0);
+    else
+        func_00357420(0x42, GROUP_INDEX(h), 1, 2, 0);
 }
 
 /* 0x00358460, 0x26C bytes. Command: group `a` defeated group `b`'s leader. */
@@ -1776,13 +1780,13 @@ void func_0035AE60(void)
     func_00357260(0x92, func_00361F50(), func_00361E90());
 }
 
-/* 0x0035AEA0, 0x3C bytes. */
+/* 0x0035AEA0, 0x3C bytes, matching. */
 void func_0035AEA0(void)
 {
-    if (func_0036D310() == 0)
-        func_0035ADB0();
-    else
+    if (func_0036D310() != 0)
         func_0035AE60();
+    else
+        func_0035ADB0();
 }
 
 /* 0x0035AEE0, 0x84 bytes. The player's opening line by side 0's strength. */
@@ -1866,14 +1870,14 @@ void func_0035B1D0(void)
 }
 
 /* 0x0035B210-0x0035B9D0: group comments (`g` the speaker, `h` the other group). */
-/* 0x0035B210, 0xFC bytes. */
+/* 0x0035B210, 0xFC bytes, matching. */
 void func_0035B210(u8 **g, u8 **h)
 {
     func_00357420(0x32, GROUP_INDEX(h), 0, 2, 0);
-    if (func_003579E0(g, h) == 0)
-        func_00357420(0x34, GROUP_INDEX(g), 0, 2, 0);
-    else
+    if (func_003579E0(g, h) != 0)
         func_00357420(0x33, GROUP_INDEX(g), 0, 2, 0);
+    else
+        func_00357420(0x34, GROUP_INDEX(g), 0, 2, 0);
 }
 
 /* 0x0035B310, 0x108 bytes. */
@@ -1944,22 +1948,22 @@ void func_0035B810(u8 **g, u8 **h)
     func_00357420(0x36, GROUP_INDEX(g), 1, 2, 0);
 }
 
-/* 0x0035B870, 0xAC bytes. */
+/* 0x0035B870, 0xAC bytes, matching. */
 void func_0035B870(u8 **g, u8 **h)
 {
-    if (func_003579E0(g, h) == 0)
-        func_00357420(0x3E, GROUP_INDEX(g), 1, 2, 0);
-    else
+    if (func_003579E0(g, h) != 0)
         func_00357420(0x3D, GROUP_INDEX(g), 1, 2, 0);
+    else
+        func_00357420(0x3E, GROUP_INDEX(g), 1, 2, 0);
 }
 
-/* 0x0035B920, 0xAC bytes. */
+/* 0x0035B920, 0xAC bytes, matching. */
 void func_0035B920(u8 **g, u8 **h)
 {
-    if (func_003579E0(g, h) == 0)
-        func_00357420(0x3C, GROUP_INDEX(g), 0, 2, 0);
-    else
+    if (func_003579E0(g, h) != 0)
         func_00357420(0x3B, GROUP_INDEX(g), 0, 2, 0);
+    else
+        func_00357420(0x3C, GROUP_INDEX(g), 0, 2, 0);
 }
 
 /* 0x0035B9D0, 0x54 bytes, matching. */
@@ -2227,14 +2231,14 @@ int func_0035C1C0(EvCmd *c)
     return 1;
 }
 
-/* 0x0035C510, 0x4C bytes. The second queue's first free slot (0x20 for none). */
+/* 0x0035C510, 0x4C bytes, matching. The second queue's first free slot (0x20 for none). */
 u32 func_0035C510(void)
 {
     EvCmd *c = func_003577E0(0);
     u32 k;
 
     for (k = 0; k < 0x20; k++, c++) {
-        if (c->kind > 0x30)
+        if (c->kind >= 0x31)
             return k;
     }
     return 0x20;

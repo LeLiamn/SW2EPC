@@ -966,7 +966,9 @@ int func_00397B00(int v)
     return v;
 }
 
-/* 0x00397E00, 0x44 bytes. Makes every command available. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00397E00, 0x44 bytes, matching. Makes every command available. */
 void func_00397E00(void)
 {
     int k;
@@ -974,6 +976,7 @@ void func_00397E00(void)
     for (k = 0; k < 0x15; k++)
         *(int *)(g_007BA8B0 + 0x24 + k * 4) = 1;
 }
+#pragma pop
 
 /* 0x00397E50, 0xA8 bytes. Whether the chosen province has a force to act on. */
 int func_00397E50(void)

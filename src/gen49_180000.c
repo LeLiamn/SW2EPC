@@ -1125,7 +1125,7 @@ void func_001EC5C0(u8 *param_1)
 
 
 
-/* 0x002AA1C0, 0x1C bytes. */
+/* 0x002AA1C0, 0x1C bytes, matching. */
 
 void func_002AA1C0(void)
 

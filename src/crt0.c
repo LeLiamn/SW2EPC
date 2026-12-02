@@ -95,11 +95,14 @@ void func_00100008(void)
     func_0011CD38(func_00102A20(*(int *)ARGS, (char **)(ARGS + 4)));
 }
 
-/* 0x00100218, 0x8 bytes. _exit: the kernel's Exit with the same code (a tail jump). */
+#pragma push
+#pragma tailcall on
+/* 0x00100218, 0x8 bytes, matching. _exit: the kernel's Exit with the same code (a tail jump). */
 void func_00100218(int code)
 {
     func_00132558(code);
 }
+#pragma pop
 
 /* 0x00100220, 0x18 bytes. The main thread's root function given to SetupThread: ExitThread
  * (syscall 0x23). */
@@ -108,7 +111,7 @@ void func_00100220(void)
     __asm__ volatile("addiu $3, $0, 0x23\n" "syscall 0\n");
 }
 
-/* 0x00100240, 0x14 bytes. Sets the scratchpad flag 0x70000174 to (v >= 0x107). */
+/* 0x00100240, 0x14 bytes, matching. Sets the scratchpad flag 0x70000174 to (v >= 0x107). */
 void func_00100240(u32 v)
 {
     *(u32 *)0x70000174 = (v < 0x107) ^ 1;

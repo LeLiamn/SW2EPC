@@ -23,8 +23,10 @@ extern char g_00459540[];
 extern int g_00459650[0xB][4];
 extern u8 g_00459724[][0x18];            /* the selection list layouts (+0 count, +4 x, +6 y) */
 extern int g_00417650[];
-extern u8 g_007B9E58;                    /* the selection list's layout */
-extern u8 g_007B9E59, g_007B9E5A, g_007B9E5B, g_007B9E5C;        /* the selected entry, the bar style */
+extern u8 g_007B9E58[];
+extern u8 g_007B9E59, g_007B9E5A;
+extern u8 g_007B9E5C[];
+extern u8 g_007B9E5B[];        /* the selected entry, the bar style */
 extern u8 g_007B9E5D[];                  /* its entries' availability */
 extern int g_0045D898;                   /* (small data) the scene */
 extern int g_007B9F30, g_007B9F34, g_007B9F38, g_007B9F3C;   /* the value animation: on, sound, frame, frames */
@@ -32,7 +34,7 @@ extern int g_007B9F30, g_007B9F34, g_007B9F38, g_007B9F3C;   /* the value animat
 #define STEP(m) (*(int *)((m) + 0x690))
 #define ENTRY(m) ((m) + *(int *)((m) + 0x68C) * 0x184)
 #define E32(m, o) (*(int *)(ENTRY(m) + (o)))
-#define LAYOUT_COUNT() (*(int *)g_00459724[g_007B9E58])
+#define LAYOUT_COUNT() (*(int *)g_00459724[(*g_007B9E58)])
 
 void func_0037FD50(int a, int x, int y, int o);
 void func_00381CA0(int a, int x, int y, int k, int b);
@@ -79,13 +81,13 @@ void func_00380990(int a, int o, int x, int y)
     }
 }
 
-/* 0x00381FF0, 0xC4 bytes. Draws an item row (`sel`: highlighted). */
+/* 0x00381FF0, 0xC4 bytes, matching. Draws an item row (`sel`: highlighted). */
 void func_00381FF0(int a, int x, int y, int item, int sel)
 {
-    if (sel == 0)
-        func_002C80A0(x, y, 0, 0x96, 0x18, 0x80, 1);
-    else
+    if (sel != 0)
         func_002C8500(x, y, 0, 0x96, 0x18, 0x80, 1);
+    else
+        func_002C80A0(x, y, 0, 0x96, 0x18, 0x80, 1);
     func_003B5820(item, x + 10, y, 0, 0x80, 1);
     func_00381CA0(a, x + 0x2C, y, item, 0);
 }
@@ -216,7 +218,7 @@ void func_00387A10(int k, int unused, u8 b)
 void func_00388140(int k)
 {
     int r[5];
-    u8 *l = g_00459724[g_007B9E58];
+    u8 *l = g_00459724[(*g_007B9E58)];
 
     r[1] = 0x58;
     r[0] = 0;
@@ -236,10 +238,10 @@ void func_003882C0(int *v)
         g_007B9E5D[j] = *v++;
 }
 
-/* 0x003886D0, 0x34 bytes. Whether the selection list's window is still moving (0x003DC2D0). */
+/* 0x003886D0, 0x34 bytes, matching. Whether the selection list's window is still moving (0x003DC2D0). */
 int func_003886D0(void)
 {
-    return func_003DC2D0(g_00417650[g_007B9E58]);
+    return func_003DC2D0(g_00417650[(*g_007B9E58)]);
 }
 
 /* 0x00388710, 0x29C bytes. Draws the selection list: per entry (from y 0x58, 0x1A apart; +4
@@ -249,30 +251,30 @@ int func_003886D0(void)
  * 3, 2 for entries 3 and 4 in layout 0; style 4's entry 2 only with 0x00327A60). */
 void func_00388710(void)
 {
-    u8 *l = g_00459724[g_007B9E58];
+    u8 *l = g_00459724[(*g_007B9E58)];
     int n = *(int *)l, k, y = 0x58;
     short lx = *(short *)(l + 4), ly = *(short *)(l + 6);
 
     for (k = 0; k < n; k++, y += 0x1A) {
         int r[8], x, yy = y, style;
 
-        func_003DC180(g_00417650[g_007B9E58], k, r);
+        func_003DC180(g_00417650[(*g_007B9E58)], k, r);
         x = r[0];
-        style = *(int *)(g_00459724[g_007B9E58] - 4);
-        if (g_007B9E58 == 0 && k >= 5)
+        style = *(int *)(g_00459724[(*g_007B9E58)] - 4);
+        if ((*g_007B9E58) == 0 && k >= 5)
             yy = y + 4;
-        if (g_007B9E58 == 5 && k >= 3)
+        if ((*g_007B9E58) == 5 && k >= 3)
             yy += 8;
-        if ((g_007B9E58 == 0 || g_007B9E58 == 3) && k == n - 1)
+        if (((*g_007B9E58) == 0 || (*g_007B9E58) == 3) && k == n - 1)
             yy = 0x130;
-        if (g_007B9E58 == 3 && k >= 4)
+        if ((*g_007B9E58) == 3 && k >= 4)
             style = 0;
-        if (g_007B9E58 == 0 && k == 3)
+        if ((*g_007B9E58) == 0 && k == 3)
             style = 2;
-        if (g_007B9E58 == 0 && k == 4)
+        if ((*g_007B9E58) == 0 && k == 4)
             style = 2;
         if (g_007B9E59 == k && func_003886D0() == 0) {
-            if (g_007B9E5C == 0)
+            if ((*g_007B9E5C) == 0)
                 func_002C6040(x - 0x3C, yy - 4, 0x100, 0x20, 1, 0x80);
             else
                 func_002C65C0(x - 0x3C, yy - 4, 0x100, 0x20, 1, 0);
@@ -322,7 +324,7 @@ int func_00388DA0(void)
         return 2;
     }
     if ((pressed & 0x10) != 0) {
-        if (g_007B9E5B == 0)
+        if ((*g_007B9E5B) == 0)
             func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
         return 0;
     }
@@ -346,16 +348,16 @@ int func_00388DA0(void)
     return 2;
 }
 
-/* 0x003890B0, 0x10 bytes. Sets the selection list's flag +0x03 (0x007B9E5B). */
+/* 0x003890B0, 0x10 bytes, matching. Sets the selection list's flag +0x03 (0x007B9E5B). */
 void func_003890B0(int v)
 {
-    g_007B9E5B = v != 0;
+    (*g_007B9E5B) = v != 0;
 }
 
-/* 0x003890C0, 0x10 bytes. Sets the cursor bar's style (0x007B9E5C). */
+/* 0x003890C0, 0x10 bytes, matching. Sets the cursor bar's style (0x007B9E5C). */
 void func_003890C0(int v)
 {
-    g_007B9E5C = v != 0;
+    (*g_007B9E5C) = v != 0;
 }
 
 /* 0x003891D0, 0xF0 bytes. */
@@ -619,7 +621,9 @@ extern u8 *g_0045D7D8;
 #endif
 extern char g_00459A10[];                /* the allocations' source name */
 extern u8 *g_0043C120[];                 /* message texts ("Checking the memory card ...") */
-extern short g_007BA830, g_007BA7F0, g_007BA7D0, g_007BA7D4;
+extern short g_007BA7D0, g_007BA7D4;
+extern short g_007BA7F0[];
+extern short g_007BA830[];
 #ifdef SW2E_PC
 extern ps2ptr g_007BA7E0_a;
 #define g_007BA7E0 ((u8 *)PS2_PTR(g_007BA7E0_a))
@@ -712,7 +716,7 @@ int func_0038C370(int v)
     return 0;
 }
 
-/* 0x0038C800, 0x68 bytes. Draws the current command's page. */
+/* 0x0038C800, 0x68 bytes, matching. Draws the current command's page. */
 void func_0038C800(void)
 {
     u8 *m = func_0038C6E0();
@@ -767,7 +771,7 @@ void func_0038F4B0(void)
     func_003A9AF0(0);
 }
 
-/* 0x0038F9D0, 0x88 bytes. */
+/* 0x0038F9D0, 0x88 bytes, matching. */
 void func_0038F9D0(void)
 {
     int k;
@@ -775,10 +779,10 @@ void func_0038F9D0(void)
     for (k = 0; k < 0x1E; k++) {
         if (k < 0x19)
             func_0038FA80(k, 1);
-        else if (func_0039FEE0(k) == 0)
-            func_0038FA80(k, 0);
-        else
+        else if (func_0039FEE0(k) != 0)
             func_0038FA80(k, 1);
+        else
+            func_0038FA80(k, 0);
     }
 }
 
@@ -838,12 +842,12 @@ void func_00391DA0(void)
     func_001A7DC0((const char *)(g_0043C120[k]), 0x80, 2);
 }
 
-/* 0x003923A0, 0x94 bytes. */
+/* 0x003923A0, 0x94 bytes, matching. */
 void func_003923A0(void)
 {
     u8 *s = func_00391250();
     char *t = func_00372780(*(int *)(s + 8));
-    int x = g_007BA830;
+    int x = (*g_007BA830);
 
     if (x > 0x10)
         x = 0x10;
@@ -851,19 +855,19 @@ void func_003923A0(void)
     func_002C4C50(20.0f, t, x + 0x1C, 0x3F, 0x80, 1, 0, 6);
 }
 
-/* 0x00392790, 0xB4 bytes. */
+/* 0x00392790, 0xB4 bytes, matching. */
 void func_00392790(int alt)
 {
     u8 *s = func_00391250();
     int o = *(int *)(s + 0x94);
     char *t;
 
-    func_002C7310(g_007BA7F0, 0x24, 0, 0xA8, 0x18, 0x80, 0);
-    if (alt == 0)
+    func_002C7310((*g_007BA7F0), 0x24, 0, 0xA8, 0x18, 0x80, 0);
+    if (!alt)
         t = func_002F2970(o);
     else
         t = func_003727B0(*(int *)(s + 0x94) - 0x1C);
-    func_002C4C50(20.0f, t, g_007BA7F0 + 8, 0x28, 0x98, 2, 0, 6);
+    func_002C4C50(20.0f, t, (*g_007BA7F0) + 8, 0x28, 0x98, 2, 0, 6);
 }
 
 /* 0x00392A10, 0xD8 bytes. */
@@ -1195,7 +1199,7 @@ static void cmd_list_draw(u8 *pic, int g, int sel, int x)
     }
 }
 
-/* 0x0037EB40, 0x1C bytes. The command list at x 0xA8. */
+/* 0x0037EB40, 0x1C bytes, matching. The command list at x 0xA8. */
 void func_0037EB40(u8 *pic, int g, int sel)
 {
     cmd_list_draw(pic, g, sel, 0xA8);
@@ -1209,7 +1213,7 @@ void func_0037EB40(u8 *pic, int g, int sel)
 #define PAD1_PRESSED() ((*(u8 *)PS2_PTR(0x00500764) & 1) != 0 && (*(u8 *)PS2_PTR(0x00500765) & 1) == 1 \
                         ? *(u16 *)PS2_PTR(0x0050074C) : 0)
 
-/* 0x00389AC0, 0x8 bytes. The lines of a command's report (always 5). */
+/* 0x00389AC0, 0x8 bytes, matching. The lines of a command's report (always 5). */
 int func_00389AC0(int k)
 {
     (void)k;

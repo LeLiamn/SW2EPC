@@ -700,11 +700,11 @@ void func_003DB860(void)
     }
 }
 
-/* 0x003DB900, 0x48 bytes. Box `id`'s current rectangle. */
+/* 0x003DB900, 0x48 bytes, matching. Box `id`'s current rectangle. */
 Box5 *func_003DB900(int id)
 {
-    SlideBox *b = g_0045D830;
     int k;
+    SlideBox *b = g_0045D830;
 
     for (k = 0; k < g_0045D834; k++, b++) {
         if (b->id == id)

@@ -20,9 +20,9 @@ typedef unsigned long long u64;
 #define true 1
 #define false 0
 
-extern u8 g_00424D20[0x4];
-extern u8 g_00424D90[0x4];
-extern u8 g_00424DD0[0x4];
+extern u8 g_00424D20[];
+extern u8 g_00424D90[];
+extern u8 g_00424DD0[];
 extern u8 g_0050074C[0x1A];
 extern u8 g_005B4A1C[0x4];
 extern int g_0045D2CC;   /* (small data) */
@@ -127,7 +127,7 @@ int func_0017D7B0(void)
     return 0;
 }
 
-/* 0x0017D860, 0x3C bytes. */
+/* 0x0017D860, 0x3C bytes, matching. */
 int func_0017D860(int param_1)
 {
     u8 * pbVar2;
@@ -372,7 +372,7 @@ void func_0017DF30(int k, int m)
     }
 }
 
-/* 0x0017DBC0, 0x3C bytes. */
+/* 0x0017DBC0, 0x3C bytes, matching. */
 int func_0017DBC0(int param_1)
 {
     u8 * pbVar2;
@@ -390,10 +390,10 @@ int func_0017DBC0(int param_1)
     return 0xFFFFFFFF;
 }
 
-/* 0x0017DCF0, 0x54 bytes. */
+/* 0x0017DCF0, 0x54 bytes, matching. */
 int func_0017DCF0(int param_1)
 {
-    long long lVar2;
+    int lVar2;
     int uVar1;
 
     if ((param_1 < 0) || (lVar2 = func_0017DCE0(), lVar2 <= param_1)) {
@@ -452,7 +452,7 @@ int func_0017DEA0(int param_1)
     return cVar2;
 }
 
-/* 0x0017E010, 0x28 bytes. */
+/* 0x0017E010, 0x28 bytes, matching. */
 void func_0017E010(int param_1)
 {
     func_0017DF30(param_1, *(u8 *)(g_00424D20 + param_1));
@@ -478,11 +478,11 @@ void func_0017E130(void)
     *(u8 *)&g_0045D2D0 = 0x69;
 }
 
-/* 0x0017E140, 0x58 bytes. */
+/* 0x0017E140, 0x58 bytes, matching. */
 void func_0017E140(u32 *param_1)
 {
-    int iVar1;
     u32 * puVar2;
+    int iVar1;
 
     param_1[1] = 0;
     iVar1 = 0;

@@ -665,7 +665,7 @@ void func_001EB2E0(u8 *o, float *p)
         *(u32 *)(o + 0x84) &= ~0x80u;
 }
 
-/* 0x001EC530, 0x88 bytes. Troop `o`'s order step by its order kind (+0x7B). */
+/* 0x001EC530, 0x88 bytes, matching. Troop `o`'s order step by its order kind (+0x7B). */
 void func_001EC530(u8 *o)
 {
     switch (o[0x7B]) {

@@ -11,7 +11,7 @@
  * in the tables at 0x00772320 (34 records) and 0x007725F8 (6). func_0027FE60(layer) sets up the
  * records of a page's windows; func_001AE550 steps one and gives its current position and
  * alpha. The drawers build GS sprite packets themselves (TEX0, RGBAQ, UV, XYZ2 pairs) for the
- * textures of g_0068F0F8 / g_0068F0F0, and use the font state at 0x0056CCA4 for text.
+ * textures of (*g_0068F0F8) / g_0068F0F0, and use the font state at 0x0056CCA4 for text.
  */
 
 #define SW2E_FILE_BATTLE_MENU_DRAW_C
@@ -51,9 +51,9 @@ extern u8 g_007725C8[4];                  /* a gauge (func_002C5AC0 / func_002C5
 extern float g_007725E0;                  /* page 5's marker angle */
 extern u32 g_007725E4;                    /* frames since the page opened (lines slide in) */
 extern int g_007725E8;                    /* the player of page 5 */
-extern int g_007725F4;                    /* a window is still moving */
+extern int g_007725F4[];
 extern WindowAnim g_007725F8[6];
-extern int g_00772D54;                    /* a page's window is still moving */
+extern int g_00772D54[];
 
 /* The game state (0x00669D60), the fields used here. */
 extern struct {
@@ -134,7 +134,8 @@ extern struct {
 #define BLEND_NORMAL 0x8000000044ULL
 #define BLEND_ADD    0x48ULL
 
-extern u64 g_0068F0F0, g_0068F0F8;     /* the TEX0 values of the texture sets */
+extern u64 g_0068F0F0;
+extern u64 g_0068F0F8[];     /* the TEX0 values of the texture sets */
 
 /* Icon rectangles (u, v, w, h) of the menu textures (0x00440450). */
 extern struct { int u, v, w, h; } g_00440450[];
@@ -634,7 +635,7 @@ void func_0027FE60(int layer)
 
 extern u8 g_00411350[], g_00411360[], g_00411370[];
 
-/* 0x00280F30, 0x158 bytes. The menu's background (texture 0x3F63) between func_00290F90 layers. */
+/* 0x00280F30, 0x158 bytes, matching. The menu's background (texture 0x3F63) between func_00290F90 layers. */
 void func_00280F30(void)
 {
     u64 *b, *p;
@@ -644,7 +645,7 @@ void func_00280F30(void)
     b[2] = BLEND_NORMAL;
     b[3] = 0x43;
     func_00105390((unsigned char *)(b));
-    SPRITE_BEGIN(p, g_0068F0F8, 0x3F63);
+    SPRITE_BEGIN(p, (*g_0068F0F8), 0x3F63);
     p[4] = GREY(0x80);
     p[5] = 0x0B081708;
     p[7] = 0x10F81CF8;
@@ -671,7 +672,7 @@ static void draw_line(const MenuLine *line, int i, int bright, int offered, int 
 
     if ((float)line->x <= x)
         x = (float)line->x;
-    SPRITE_BEGIN(p, g_0068F0F8, 0x3F60);
+    SPRITE_BEGIN(p, (*g_0068F0F8), 0x3F60);
     p[4] = GS_RGBAQ(grey, grey, grey, alpha);
     p[5] = GS_UV(g_00440450[icon].u, g_00440450[icon].v);
     p[7] = GS_UV(g_00440450[icon].u + g_00440450[icon].w - 1,
@@ -740,13 +741,13 @@ void func_00281D20(int page, int player)
     short pos[4];
     u8 alpha;
 
-    g_007725F4 = func_001AE550(1.0f, &g_00772320[0], pos, &alpha, 0) == 0;
+    (*g_007725F4) = func_001AE550(1.0f, &g_00772320[0], pos, &alpha, 0) == 0;
     if (page != 0 && (g_00669F60 & 2) != 0) {
         u64 *p;
         int u, v;
 
-        SPRITE_BEGIN(p, g_0068F0F8, g_00442030[player].tex + 0x3F53);
-        g_007725F4 = func_001AE550(1.0f, &g_00772320[12], pos, &alpha, 0) == 0 || g_007725F4 != 0;
+        SPRITE_BEGIN(p, (*g_0068F0F8), g_00442030[player].tex + 0x3F53);
+        (*g_007725F4) = func_001AE550(1.0f, &g_00772320[12], pos, &alpha, 0) == 0 || (*g_007725F4) != 0;
         u = g_00442030[player].x;
         v = g_00442030[player].y;
         p[4] = GREY(0x80);
@@ -782,7 +783,7 @@ void func_00282020(u8 *cursors, u8 *frame, u8 *grid, int *ready)
         func_00281090(lines, n, cursors[0], 0);
     else
         func_002815D0(lines, n, cursors, 0, ready);
-    g_007725F4 = func_001AE550(1.0f, &g_00772320[5], pos, &alpha, 0) == 0 || g_007725F4 != 0;
+    (*g_007725F4) = func_001AE550(1.0f, &g_00772320[5], pos, &alpha, 0) == 0 || (*g_007725F4) != 0;
     func_0028FBD0(pos[0], pos[1], 0, 0, alpha);
     func_001AE550(1.0f, &g_007725F8[0], pos, &alpha, 0);
     func_0028FE20(pos[0], pos[1], 0, 0, alpha);
@@ -889,7 +890,7 @@ void func_00282A80(int player)
     int r = func_001AE550(1.0f, &g_00772320[13], pos, &alpha, 0);
 
     func_002821F0(pos[0], pos[1], pos[2], pos[3], 0, player, r == 0);
-    g_007725F4 = r != 0;
+    (*g_007725F4) = r != 0;
 }
 
 /* Page 8's title rectangles (0x004405C8, 0x004405D4) and per-kind ones (0x00440550). */
@@ -934,7 +935,7 @@ void func_00282B00(int x, int y, int z, int arg, u8 alpha, int kind)
 
 /* One sprite of texture 0x3F7C (u 0xE0-0xFF, v 0x30-0x3F) at (x, y), 32 x 16 (inlined). */
 #define MARK_SPRITE(rgba) do {                                          \
-        SPRITE_BEGIN(p, g_0068F0F8, 0x3F7C);                            \
+        SPRITE_BEGIN(p, (*g_0068F0F8), 0x3F7C);                            \
         p[4] = GREY(alpha);                                             \
         p[5] = 0x03080E08;                                              \
         p[7] = 0x03F80FF8;                                              \
@@ -961,7 +962,7 @@ void func_00283280(int x, int y, int w, int h, u8 alpha, int arg)
 #define ITEM_SPRITE(tex, xy0, xy1, lit) do {                      \
         u32 g_;                                                         \
         SET_BLEND(BLEND_ADD, 0);                                        \
-        SPRITE_BEGIN(p, g_0068F0F8, (tex));                             \
+        SPRITE_BEGIN(p, (*g_0068F0F8), (tex));                             \
         p[4] = GREY(alpha);                                             \
         p[5] = 0x0C081008;                                              \
         p[7] = 0x0D3816F8;                                              \
@@ -984,11 +985,11 @@ void func_00283600(int player, int cursor)
     u64 *p;
 
     func_0029C140(officer, cursor, 1);
-    g_007725F4 = g_00772D54;
+    (*g_007725F4) = (*g_00772D54);
     r = func_001AE550(1.0f, &g_00772320[30], pos, &alpha, 0);
     alpha = func_002C5AE0(g_007725C8);
     func_00282B00(pos[0], pos[1], 0, 0, alpha, func_0027FE00(player));
-    g_007725F4 = g_00772D54 != 0 || r == 0;
+    (*g_007725F4) = (*g_00772D54) != 0 || r == 0;
     if (r == 0)
         return;
     if (func_0027FD90(player) != 0) {
@@ -1029,7 +1030,7 @@ void func_00283CC0(int player)
     level = (u8)func_002F41E0(officer) >> 1 < 7 ? (u8)func_002F41E0(officer) >> 1 : 6;
     type = func_0035DE00(officer);
     n = (func_003DCB00(player) / 2 & 0xFF) < 7 ? func_003DCB00(player) / 2 & 0xFF : 6;
-    g_00772D54 = 0;
+    (*g_00772D54) = 0;
     if (type == 2) {
         func_002D2A80(0, 0, g_0044043E[level], 0, 3, 0x80);
         func_0028B730(0, level, n, player);
@@ -1052,23 +1053,23 @@ void func_00283CC0(int player)
         func_002D67E0(i + 0x1A, g_00410DE0[kind][i].x, g_00410DE0[kind][i].y, 0, 0, 0x80);
     func_002D32B0(0, 0, 0x80, 0, officer, kind);
     func_002D15C0(0xE0, 0x38, 0, 0x80, 0, type);
-    g_007725F4 = 0;
+    (*g_007725F4) = 0;
 }
 
 void func_0029C690(u8 *map, u8 *frame, int a);
 
-/* 0x00283F70, 0x2C bytes. Page 2's drawer (the map). */
+/* 0x00283F70, 0x2C bytes, matching. Page 2's drawer (the map). */
 void func_00283F70(u8 *map, u8 *frame, int a)
 {
     func_0029C690(map, frame, a);
-    g_007725F4 = g_00772D54;
+    (*g_007725F4) = (*g_00772D54);
 }
 
-/* 0x00283FA0, 0x2C bytes. Page 3's drawer (the units). */
+/* 0x00283FA0, 0x2C bytes, matching. Page 3's drawer (the units). */
 void func_00283FA0(int player, u8 *grid, u8 *page)
 {
     func_0029CC10(player, PS2_ADDR(grid), page);
-    g_007725F4 = g_00772D54;
+    (*g_007725F4) = (*g_00772D54);
 }
 
 extern float g_004110A0[4][4];            /* the marker's matrix (3 rows, then a position) */
@@ -1169,7 +1170,7 @@ void func_00284950(u8 **records)
     u8 scroll = state[5] - cursor;
     int done = func_001AE550(1.0f, &g_00772320[27], pos, &alpha, 0) == 0;
 
-    g_007725F4 = done != 0 || g_007725F4 != 0;
+    (*g_007725F4) = done != 0 || (*g_007725F4) != 0;
     func_00283FD0(pos[0], pos[1], 0, pos[2], pos[3], 0, 0, records, 1, cursor, scroll, done);
 }
 
@@ -1207,8 +1208,8 @@ void func_00284B60(int player, u8 *grid, u8 *page)
     u8 alpha;
     u32 value;
 
-    g_00772D54 = 0;
-    g_00772D54 = func_001AE550(1.0f, &g_00772320[33], pos, &alpha, 0) == 0 || g_00772D54 != 0;
+    (*g_00772D54) = 0;
+    (*g_00772D54) = func_001AE550(1.0f, &g_00772320[33], pos, &alpha, 0) == 0 || (*g_00772D54) != 0;
     func_00284A80(pos[0], pos[1], 0, 0, page[0]);
     value = func_0036DD30(0, page[0]);
     if (value < 0x1F)
@@ -1244,8 +1245,8 @@ void func_00284D40(int player, u8 *grid, u8 *page)
     int diff;
     u8 entry, now;
 
-    g_00772D54 = 0;
-    g_00772D54 = func_001AE550(1.0f, &g_007725F8[4], pos, &alpha, 0) == 0 || g_00772D54 != 0;
+    (*g_00772D54) = 0;
+    (*g_00772D54) = func_001AE550(1.0f, &g_007725F8[4], pos, &alpha, 0) == 0 || (*g_00772D54) != 0;
     func_00284C40(pos[0], pos[1], 0, 0, page[0]);
     func_001AE550(1.0f, &g_007725F8[5], pos, &alpha, 0);
     func_0029B5A0(pos[0], pos[1], 0, 0, 0);
@@ -1376,9 +1377,9 @@ void func_00285590(void)
 
     int done;
 
-    g_00772D54 = 0;
+    (*g_00772D54) = 0;
     done = func_001AE550(1.0f, &g_007725F8[3], pos, &alpha, 0) == 0;
-    g_00772D54 = done != 0 || g_00772D54 != 0;
+    (*g_00772D54) = done != 0 || (*g_00772D54) != 0;
     func_00285020(pos[0], pos[1], pos[2], pos[3], alpha, 0, done);
 }
 

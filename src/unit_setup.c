@@ -2887,16 +2887,16 @@ int func_0016CBD0(int k)
     return k;
 }
 
-/* 0x0016CC80, 0x58 bytes. The same by arithmetic (0x85-0x87 and 0x89-0x8C minus 0x1D). */
+/* 0x0016CC80, 0x58 bytes, matching. The same by arithmetic (0x85-0x87 and 0x89-0x8C minus 0x1D). */
 int func_0016CC80(int k)
 {
-    if (k < 0x85 || k > 0x87) {
+    if (!(k < 0x85 || k > 0x87)) {
+        k = k - 0x1D;
+    } else {
         if (k == 0x88)
             k = 0x78;
-        else if (k > 0x88 && k < 0x8D)
+        else if (k >= 0x89 && k < 0x8D)
             k = k - 0x1D;
-    } else {
-        k = k - 0x1D;
     }
     return k;
 }

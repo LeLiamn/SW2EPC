@@ -618,15 +618,15 @@ extern u8 g_00799A68[0x4];
 
 extern u8 g_00799A70[0x7C];
 
-extern u8 g_00799A78[0x4];
+extern u8 g_00799A78[];
 
-extern u8 g_007A05B8[0x4];
+extern u8 g_007A05B8[];
 
 extern u8 g_007A0640[0x10];
 
 extern u8 g_007A219B[0x1];
 
-extern u8 g_007A22B8[0x8];
+extern u8 g_007A22B8[];
 
 extern u8 g_007A22BC[0x4];
 
@@ -1008,7 +1008,7 @@ void func_003D5F60(int param_1, int param_2, int param_3, int param_4, int param
 
 
 
-/* 0x0017E040, 0x1C bytes. */
+/* 0x0017E040, 0x1C bytes, matching. */
 
 void func_0017E040(int param_1)
 
@@ -1022,7 +1022,7 @@ void func_0017E040(int param_1)
 
 
 
-/* 0x0017E080, 0x1C bytes. */
+/* 0x0017E080, 0x1C bytes, matching. */
 
 void func_0017E080(int param_1)
 
@@ -1940,7 +1940,7 @@ int func_001EDB50(u8 *param_1)
 
 
 
-/* 0x001FCC90, 0x1C bytes. */
+/* 0x001FCC90, 0x1C bytes, matching. */
 
 void func_001FCC90(void)
 
@@ -2000,7 +2000,7 @@ int func_00215400(u16 *param_1, int param_2)
 
 
 
-/* 0x00229E30, 0x14 bytes. */
+/* 0x00229E30, 0x14 bytes, matching. */
 
 void func_00229E30(void)
 
@@ -2022,7 +2022,7 @@ void func_00229E30(void)
 
 
 
-/* 0x00244490, 0xC bytes. */
+/* 0x00244490, 0xC bytes, matching. */
 
 void func_00244490(u8 *param_1, u8 *param_2)
 
@@ -2036,7 +2036,7 @@ void func_00244490(u8 *param_1, u8 *param_2)
 
 
 
-/* 0x002444A0, 0xC bytes. */
+/* 0x002444A0, 0xC bytes, matching. */
 
 void func_002444A0(u8 *param_1, u8 *param_2)
 
@@ -3360,7 +3360,7 @@ void func_0027F6F0(void)
 
 
 
-/* 0x0028C310, 0x20 bytes. */
+/* 0x0028C310, 0x20 bytes, matching. */
 
 void func_0028C310(void)
 
@@ -3382,7 +3382,7 @@ void func_0028C310(void)
 
 
 
-/* 0x002966C0, 0x1C bytes. */
+/* 0x002966C0, 0x1C bytes, matching. */
 
 void func_002966C0(int p0, int p1, int p2, int p3, int p4, int p5, int p6)
 
@@ -3396,7 +3396,7 @@ void func_002966C0(int p0, int p1, int p2, int p3, int p4, int p5, int p6)
 
 
 
-/* 0x002989E0, 0x1C bytes. */
+/* 0x002989E0, 0x1C bytes, matching. */
 
 void func_002989E0(int p0, int p1, int p2, int p3)
 
@@ -3418,7 +3418,7 @@ void func_002989E0(int p0, int p1, int p2, int p3)
 
 
 
-/* 0x0029D1F0, 0xC bytes. */
+/* 0x0029D1F0, 0xC bytes, matching. */
 
 void func_0029D1F0(int param_1, u8 *param_2, int param_3)
 
@@ -3436,7 +3436,7 @@ void func_0029D1F0(int param_1, u8 *param_2, int param_3)
 
 
 
-/* 0x0029EDF0, 0x8 bytes. */
+/* 0x0029EDF0, 0x8 bytes, matching. */
 
 void func_0029EDF0(u8 *param_1)
 
@@ -3450,7 +3450,7 @@ void func_0029EDF0(u8 *param_1)
 
 
 
-/* 0x0029EE00, 0x20 bytes. */
+/* 0x0029EE00, 0x20 bytes, matching. */
 
 void func_0029EE00(u8 *param_1, int param_2)
 
@@ -3692,7 +3692,7 @@ void func_002C8AC0(int param_1, int param_2, int param_3, int param_4, int param
 
 
 
-/* 0x002D8030, 0x20 bytes. */
+/* 0x002D8030, 0x20 bytes, matching. */
 
 void func_002D8030(void)
 
@@ -3850,7 +3850,7 @@ int func_002DA090(void)
 
 
 
-/* 0x002DBA90, 0x10 bytes. */
+/* 0x002DBA90, 0x10 bytes, matching. */
 
 void func_002DBA90(void)
 
@@ -3864,7 +3864,7 @@ void func_002DBA90(void)
 
 
 
-/* 0x002DBAA0, 0x10 bytes. */
+/* 0x002DBAA0, 0x10 bytes, matching. */
 
 void func_002DBAA0(void)
 
@@ -3878,7 +3878,7 @@ void func_002DBAA0(void)
 
 
 
-/* 0x002DBAB0, 0x10 bytes. */
+/* 0x002DBAB0, 0x10 bytes, matching. */
 
 void func_002DBAB0(void)
 
@@ -3900,7 +3900,7 @@ void func_002DBAB0(void)
 
 
 
-/* 0x002E6260, 0x20 bytes. */
+/* 0x002E6260, 0x20 bytes, matching. */
 
 void func_002E6260(void)
 
@@ -3914,7 +3914,7 @@ void func_002E6260(void)
 
 
 
-/* 0x002E6790, 0x20 bytes. */
+/* 0x002E6790, 0x20 bytes, matching. */
 
 void func_002E6790(void)
 
@@ -3930,7 +3930,7 @@ void func_002E6790(void)
 
 
 
-/* 0x002ED170, 0x18 bytes. */
+/* 0x002ED170, 0x18 bytes, matching. */
 
 void func_002ED170(void)
 
@@ -4206,7 +4206,7 @@ LAB_002ef44c:
 
 
 
-/* 0x002EFB40, 0x24 bytes. */
+/* 0x002EFB40, 0x24 bytes, matching. */
 
 void func_002EFB40(void)
 
@@ -4690,7 +4690,7 @@ void func_00370A00(void)
 
 
 
-/* 0x0038F480, 0x1C bytes. */
+/* 0x0038F480, 0x1C bytes, matching. */
 
 void func_0038F480(void)
 

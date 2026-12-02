@@ -611,7 +611,7 @@ int func_00377380(int i)
     return i == 0x1D ? 0x21 : 0;
 }
 
-/* 0x003773F0, 0xA8 bytes. The motion set of a weapon. */
+/* 0x003773F0, 0xA8 bytes, matching. The motion set of a weapon. */
 int func_003773F0(int weapon)
 {
     int set = 0;
@@ -622,7 +622,7 @@ int func_003773F0(int weapon)
         set = 0x1A;
     else if ((weapon >= 0x49 && weapon <= 0x53) || weapon == 0x2A)
         set = 0x1B;
-    else if ((weapon > 0x53 && weapon < 0x68) || (u32)(weapon - 0x20) < 2)
+    else if ((weapon >= 0x54 && weapon <= 0x67) || (u32)(weapon - 0x20) < 2)
         set = 0x1C;
     return set;
 }

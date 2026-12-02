@@ -441,7 +441,8 @@ int func_00272E40(u8 *u)
 /* ---- Special weapon checks: whether player unit `u` holds special weapon kind `k` and is in
  * the state its extra attack needs (parts of 0x00272ED0-0x00274A1C). ---- */
 
-extern u8 g_0076F62F, g_0076F630, g_0076F614, g_0076F3D5;
+extern u8 g_0076F62F, g_0076F630, g_0076F614;
+extern u8 g_0076F3D5[];
 extern u32 g_7000015C;
 
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
@@ -622,8 +623,8 @@ u32 func_002744C0(void)
     return r;
 }
 
-/* 0x00274A10, 0x10 bytes. */
+/* 0x00274A10, 0x10 bytes, matching. */
 void func_00274A10(void)
 {
-    g_0076F3D5 = 0xC;
+    (*g_0076F3D5) = 0xC;
 }

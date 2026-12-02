@@ -74,13 +74,13 @@ void func_00238570(u8 *o)
     }
 }
 
-/* 0x00238630, 0x3C bytes. */
+/* 0x00238630, 0x3C bytes, matching. */
 void func_00238630(u8 *o, int k)
 {
-    if (k == 2)
-        func_00204BF0(o);
-    else
+    if (!(k == 2))
         FL_BC(o) &= ~0x100000;
+    else
+        func_00204BF0(o);
 }
 
 /* 0x00238670, 0x98 bytes. How many enemy officers on horseback attack `t`. */
