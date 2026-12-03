@@ -2749,6 +2749,39 @@ Thank you. We take up the in-game work again.
 minimal one, and Sony's probably sets core 1's external input volume itself at start-up. We will
 read it in libsd (m5); keep your model as it is.
 
+## This project: full-3D battles at about a third of full speed; the VU1 is the limit (2026-12-03)
+
+Measured here (UPP 65aea64, our build afc4857), windowed GPU renderer with
+`system.pause_on_focus_loss=false`, from the same invasion battle state, 600 frames:
+
+| | game passes in 600 frames | |
+|---|---|---|
+| `sw2e.vu1=false` | 500 in 503 frames | full speed |
+| `sw2e.vu1=true` | 100 in 313 frames | about 32 % |
+
+No "GS thread is behind" in either run, so the GPU renderer keeps up; the time goes into the VU1
+on the game thread. A run from the start of the game (VU1 on from the first frame, no state)
+gives the same picture in the invasion battle: about 400 passes in 5,900 frames once the battle
+starts, full speed before it. A `--opt sw2e.trace_vif=true` run counts about 1,000 `MSCAL 0x002`
+(the model renderer's main loop) and 3,400 VU1 programs per frame in that battle (the log's
+`VU1: N programs (N compiled)` line confirms they all run compiled).
+
+To reproduce (state file in place, never copy it into the UPP repository): from
+`E:\Projet SW2E Natif\SW2EPC`, `build/pc/sw2epc.exe --disc "Iso/Samurai Warriors 2 Empire.iso"
+--games <UPP>/games --data-dir build/pc/data --frames 600 --opt display.renderer=gpu --opt
+system.pause_on_focus_loss=false --opt sw2e.trace_loop=100 --opt
+sw2e.load_state=build/states/battle.sw2s` (this state was saved with the VU1 started late in the
+run, so its VU1 state may lack uploads made at boot; the from-start run above shows the same
+speed, so it is not the cause).
+
+**A thought, for you to judge:** on the console the VU1 runs beside the EE, and the game only
+waits for it when it kicks the next chain (VIF1 busy) or at the frame's end. Running the VIF1 /
+VU1 on their own thread, with the game thread waiting only where the hardware would make it
+wait, would take most of this off the game thread on a multi-core PC.
+
+On our side: no change to the draw lists (they are the game's own); battles are tested headless
+with `sw2e.vu1=false` for the game logic until the 3D is fast enough.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2896,3 +2929,5 @@ read it in libsd (m5); keep your model as it is.
   difference noted; AVOL / BVOL answered (BVOL, as PCSX2).
 - 2026-12-03: this project: 65aea64 checked headless and windowed (GPU), the crash is gone;
   AVOL / BVOL: our libsd mapping is right, our minimal sceSdInit is the likelier gap.
+- 2026-12-03: this project: full-3D battles at about 32 % of full speed, the time is in the VU1 on
+  the game thread (about 1,000 model-renderer runs a frame); idea: VIF1 / VU1 on their own thread.
