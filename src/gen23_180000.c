@@ -711,14 +711,14 @@ extern int g_0045D838;   /* (small data) */
 #define g_700001DC (*(int *)PS2_PTR(0x700001DC))   /* (scratchpad) */
 #define g_700001E0 (*(int *)PS2_PTR(0x700001E0))   /* (scratchpad) */
 #define g_70000708 (*(int *)PS2_PTR(0x70000708))   /* (scratchpad) */
-#define g_70000709 (*(int *)PS2_PTR(0x70000709))   /* (scratchpad) */
+#define g_70000709 (*(u8 *)PS2_PTR(0x70000709))   /* (scratchpad) */
 #define g_70000710 (*(int *)PS2_PTR(0x70000710))   /* (scratchpad) */
 #define g_70000714 (*(int *)PS2_PTR(0x70000714))   /* (scratchpad) */
 #define g_70000718 (*(int *)PS2_PTR(0x70000718))   /* (scratchpad) */
 #define g_7000071C (*(int *)PS2_PTR(0x7000071C))   /* (scratchpad) */
 #define g_700007F0 (*(int *)PS2_PTR(0x700007F0))   /* (scratchpad) */
 #define g_70000840 (*(int *)PS2_PTR(0x70000840))   /* (scratchpad) */
-#define g_70000841 (*(int *)PS2_PTR(0x70000841))   /* (scratchpad) */
+#define g_70000841 (*(u8 *)PS2_PTR(0x70000841))   /* (scratchpad) */
 #define g_7000084C (*(int *)PS2_PTR(0x7000084C))   /* (scratchpad) */
 #define g_70000878 (*(int *)PS2_PTR(0x70000878))   /* (scratchpad) */
 #define g_70000888 (*(int *)PS2_PTR(0x70000888))   /* (scratchpad) */
@@ -898,9 +898,9 @@ void func_0020DDF0(int param_1, int param_2)
       if ((*(u8 *)(iVar5 + 2) & 0x80) != 0) {
         for (puVar2 = ((u32 *)PS2_PTR(*(ps2ptr *)(iVar5 + 4))); puVar2 != (u32 *)0x0; puVar2 = (u32 *)PS2_PTR(puVar2[1])) {
           uVar4 = 1 << (*puVar2 & 7);
-          bVar1 = (&g_700001E0)[*puVar2 >> 3];
+          bVar1 = ((u8 *)&g_700001E0)[*puVar2 >> 3];
           if ((uVar4 & 0xff & (u32)bVar1) == 0) {
-            (&g_700001E0)[*puVar2 >> 3] = bVar1 | (u8)uVar4;
+            ((u8 *)&g_700001E0)[*puVar2 >> 3] = bVar1 | (u8)uVar4;
             ((void (*)(u8 *, int))PS2_FUNC(((ps2ptr *)g_0040D270)[param_2]))((u8 *)PS2_PTR(param_1), *puVar2);
           }
         }

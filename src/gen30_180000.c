@@ -670,53 +670,25 @@ void func_003D5F60(int param_1, int param_2, int param_3, int param_4, int param
 
 
 /* 0x0017DC50, 0x8C bytes. */
-
 int func_0017DC50(int param_1, int param_2)
-
 {
+    int i;
+    int v;
 
-    unsigned long long extraout_a0;
-
-    long long extraout_a2;
-
-    unsigned long long uVar1;
-
-
-
-  
-
-  uVar1 = func_0017DBC0(param_1);
-
-  if (((long long)uVar1 < 0) || (0x69 < uVar1)) {
-
-    uVar1 = extraout_a0;
-
+  i = func_0017DBC0(param_1);
+  if ((i < 0) || (0x69 < (u32)i)) {
+    return param_1;   /* a0 is left unchanged by 0x17DBC0 */
   }
-
-  else {
-
-    uVar1 = (unsigned long long)(u8)((g_00424DD0 + 0x0))[((int)uVar1 + 0x69 + (int)extraout_a2) % 0x69];
-
-    if ((0x1e < uVar1) && (uVar1 < 0x24)) {
-
-      if (extraout_a2 < 0) {
-
-        uVar1 = 0x1e;
-
-      }
-
-      if (0 < extraout_a2) {
-
-        uVar1 = 0x25;
-
-      }
-
+  v = (u8)(g_00424DD0 + 0x0)[(i + 0x69 + param_2) % 0x69];
+  if ((0x1e < v) && (v < 0x24)) {
+    if (param_2 < 0) {
+      v = 0x1e;
     }
-
+    if (0 < param_2) {
+      v = 0x25;
+    }
   }
-
-  return uVar1;
-
+  return v;
 }
 
 
@@ -813,7 +785,6 @@ void func_001DF5E0(u8 *param_1)
 
     int bVar4;
 
-    u8 * extraout_t3_lo;
 
     int iVar6;
 
@@ -961,7 +932,6 @@ void func_001DF5E0(u8 *param_1)
 
         func_001DF470((u32)uVar1,iVar9,uStack_6);
 
-        iVar7 = PS2_ADDR(extraout_t3_lo);
 
       }
 
@@ -1085,7 +1055,6 @@ int func_0022D600(u8 *param_1, int param_2)
 
 {
 
-    u8 * extraout_a2_lo;
 
     int iVar1;
 
@@ -1109,7 +1078,7 @@ int func_0022D600(u8 *param_1, int param_2)
 
     func_0022D5D0(iVar1);
 
-    func_0022D590(*(u32 *)(extraout_a2_lo + 8));
+    func_0022D590(*(u32 *)(param_1 + 8));   /* a2 = param_1, kept across 0x22D5D0 */
 
     *puVar2 = *puVar2 | 0x800;
 

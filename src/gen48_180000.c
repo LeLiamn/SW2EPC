@@ -4722,18 +4722,6 @@ void func_003B8E00(void)
 
     int cVar2;
 
-    unsigned long long extraout_a2;
-
-    unsigned long long extraout_a2_00;
-
-    unsigned long long extraout_a2_01;
-
-    unsigned long long extraout_a2_02;
-
-    unsigned long long extraout_a2_03;
-
-    unsigned long long extraout_a2_04;
-
     int iVar13;
 
     int iVar14;
@@ -4842,11 +4830,11 @@ void func_003B8E00(void)
 
   if (aiStack_10[0] != -1) {
 
-    func_003B8D70(uVar10,uVar9,0x1d);
+    uVar10 = func_003B8D70(uVar10,uVar9,0x1d);
 
     uVar3 = func_003B8090();
 
-    uVar10 = func_003B8D70(extraout_a2,aiStack_10[0],uVar3);
+    uVar10 = func_003B8D70(uVar10,aiStack_10[0],uVar3);
 
     uVar10 = func_003B8D70(uVar10,aiStack_10[0],0x23);
 
@@ -4856,7 +4844,7 @@ void func_003B8E00(void)
 
     uVar3 = func_003B8120();
 
-    uVar10 = func_003B8D70(extraout_a2_00,aiStack_10[1],uVar3);
+    uVar10 = func_003B8D70(uVar10,aiStack_10[1],uVar3);
 
     uVar3 = func_003B81B0(cVar2);
 
@@ -4868,7 +4856,7 @@ void func_003B8E00(void)
 
     uVar3 = func_003B8230();
 
-    uVar10 = func_003B8D70(extraout_a2_01,aiStack_10[2],uVar3);
+    uVar10 = func_003B8D70(uVar10,aiStack_10[2],uVar3);
 
     uVar3 = func_003B82C0();
 
@@ -4880,11 +4868,11 @@ void func_003B8E00(void)
 
     uVar3 = func_003B8350();
 
-    func_003B8D70(extraout_a2_02,aiStack_10[3],uVar3);
+    uVar10 = func_003B8D70(uVar10,aiStack_10[3],uVar3);
 
     uVar3 = func_003B83D0();
 
-    uVar10 = func_003B8D70(extraout_a2_03,aiStack_10[3],uVar3);
+    uVar10 = func_003B8D70(uVar10,aiStack_10[3],uVar3);
 
   }
 
@@ -5040,11 +5028,11 @@ LAB_003b9170:
 
     *(u32 *)(iVar4 + 0x744) = 1;
 
-    func_003B8D70(uVar10,uVar9,0x93);
+    uVar10 = func_003B8D70(uVar10,uVar9,0x93);
 
     uVar3 = func_003B87C0();
 
-    uVar10 = func_003B8D70(extraout_a2_04,uVar9,uVar3);
+    uVar10 = func_003B8D70(uVar10,uVar9,uVar3);
 
     uVar10 = func_003B8D70(uVar10,uVar9,0x9a);
 
@@ -5169,28 +5157,16 @@ LAB_003b9170:
 
 
 /* 0x003E4AD0, 0x5C bytes. */
-
 void func_003E4AD0(void)
-
 {
+    u8 *p;
+    int x;
 
-    int extraout_a1_lo;
-
-    long long lVar1;
-
-
-
-  
-
-  lVar1 = PS2_ADDR(func_003E46F0());
-
-  if (((lVar1 != 0) && (*(int *)PS2_PTR(((int)lVar1 + 4)) != 0)) && (lVar1 = func_003E46B0(), lVar1 != 0)) {
-
-    func_003BD640(extraout_a1_lo + 0x3a,extraout_a1_lo + 0xce,0x4a,0);
-
+  p = func_003E46F0();
+  x = *(short *)PS2_PTR(0x007BF760) - 8;   /* kept in a1 across 0x3E46B0 */
+  if (((p != 0) && (*(int *)(p + 4) != 0)) && (func_003E46B0() != 0)) {
+    func_003BD640(x + 0x3a,x + 0xce,0x4a,0);
   }
-
   return;
-
 }
 

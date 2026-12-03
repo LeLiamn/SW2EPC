@@ -187,9 +187,9 @@ extern int g_0045D838;   /* (small data) */
 #define g_700001E0 (*(int *)PS2_PTR(0x700001E0))   /* (scratchpad) */
 #define g_7000088C (*(int *)PS2_PTR(0x7000088C))   /* (scratchpad) */
 #define g_70000B90 (*(int *)PS2_PTR(0x70000B90))   /* (scratchpad) */
-#define g_70000B91 (*(int *)PS2_PTR(0x70000B91))   /* (scratchpad) */
-#define g_70000B92 (*(int *)PS2_PTR(0x70000B92))   /* (scratchpad) */
-#define g_70000B93 (*(int *)PS2_PTR(0x70000B93))   /* (scratchpad) */
+#define g_70000B91 (*(u8 *)PS2_PTR(0x70000B91))   /* (scratchpad) */
+#define g_70000B92 (*(u8 *)PS2_PTR(0x70000B92))   /* (scratchpad) */
+#define g_70000B93 (*(u8 *)PS2_PTR(0x70000B93))   /* (scratchpad) */
 #define g_70000BA0 (*(int *)PS2_PTR(0x70000BA0))   /* (scratchpad) */
 #define g_70000D60 (*(int *)PS2_PTR(0x70000D60))   /* (scratchpad) */
 
@@ -1360,7 +1360,7 @@ void func_001FE3E0(u32 *param_1, int param_2, int param_3)
         }
         uVar1 = *param_1;
         uVar4 = 1 << (uVar1 & 7);
-        pbVar5 = (u8 *)(&g_700001E0 + (uVar1 >> 3));
+        pbVar5 = (u8 *)((u8 *)&g_700001E0 + (uVar1 >> 3));
         if (((uVar4 & 0xFF & (u32)*pbVar5) == 0) &&
               (((param_3 != 0 ||
                   (cVar2 = func_001FF100(*(u16 *)PS2_PTR((g_700001D0 + uVar1 * 0x70 + 0x54)), 3), (cVar2 & 0xFF) == 0xFF))
@@ -1400,14 +1400,14 @@ void func_001FE650(int param_1)
     u32 uVar9;
 
     iVar2 = g_7000088C * 4;
-    pbVar13 = (u8 *)(&g_70000B90 + iVar2);
+    pbVar13 = (u8 *)((u8 *)&g_70000B90 + iVar2);
     uVar3 = PS2_ADDR(func_001912B0(0));
     uVar8 = (u32)*pbVar13;
-    uVar7 = (u32)(u8)(&g_70000B91)[iVar2];
-    uVar12 = (u32)(u8)(&g_70000B92)[iVar2];
-    bVar1 = (&g_70000B93)[iVar2];
+    uVar7 = (u32)(u8)((u8 *)&g_70000B91)[iVar2];
+    uVar12 = (u32)(u8)((u8 *)&g_70000B92)[iVar2];
+    bVar1 = ((u8 *)&g_70000B93)[iVar2];
     uVar10 = (u32)bVar1;
-    uVar9 = (u32)(u8)(&g_70000B92)[iVar2];
+    uVar9 = (u32)(u8)((u8 *)&g_70000B92)[iVar2];
     if (*(float *)PS2_PTR((g_0045D2C0 + 0x1E8)) < 0.0f) {
         if (*(float *)PS2_PTR((g_0045D2C0 + 0x1E0)) < 0.0f) {
             if (uVar7 < uVar10) {
@@ -1417,7 +1417,7 @@ void func_001FE650(int param_1)
                     if (uVar8 < uVar12) {
                         do {
                             if (((1 << (uVar9 - *pbVar13 & 0x1F) &
-                                      *(u32 *)(&g_70000BA0 + (uVar7 - (u8)(&g_70000B91)[iVar2]) * 4 + iVar11))
+                                      *(u32 *)((u8 *)&g_70000BA0 + (uVar7 - (u8)((u8 *)&g_70000B91)[iVar2]) * 4 + iVar11))
                                       != 0) && (lVar4 = func_001912E0((u8 *)PS2_PTR(uVar3), uVar9, uVar7), lVar4 != 0)) {
                                 uVar5 = func_00194590(uVar9, uVar7);
                                 func_001FE330((u32 *)PS2_PTR(uVar5), param_1);
@@ -1435,7 +1435,7 @@ void func_001FE650(int param_1)
             do {
                 while (uVar12 = uVar12 - 1, (int)uVar8 <= (int)uVar12) {
                     if (((1 << (uVar12 - *pbVar13 & 0x1F) &
-                              *(u32 *)(&g_70000BA0 + (uVar7 - (u8)(&g_70000B91)[iVar2]) * 4 + iVar11)) != 0)
+                              *(u32 *)((u8 *)&g_70000BA0 + (uVar7 - (u8)((u8 *)&g_70000B91)[iVar2]) * 4 + iVar11)) != 0)
                           && (lVar4 = func_001912E0((u8 *)PS2_PTR(uVar3), uVar12, uVar7), lVar4 != 0)) {
                         uVar5 = func_00194590(uVar12, uVar7);
                         func_001FE330((u32 *)PS2_PTR(uVar5), param_1);
@@ -1455,7 +1455,7 @@ void func_001FE650(int param_1)
                 if (uVar8 < uVar12) {
                     do {
                         if (((1 << (uVar10 - *pbVar13 & 0x1F) &
-                                  *(u32 *)(&g_70000BA0 + (iVar11 - (u32)(u8)(&g_70000B91)[iVar2]) * 4 + iVar6
+                                  *(u32 *)((u8 *)&g_70000BA0 + (iVar11 - (u32)(u8)((u8 *)&g_70000B91)[iVar2]) * 4 + iVar6
                                                     )) != 0) && (lVar4 = func_001912E0((u8 *)PS2_PTR(uVar3), uVar10, iVar11), lVar4 != 0)) {
                             uVar5 = func_00194590(uVar10, iVar11);
                             func_001FE330((u32 *)PS2_PTR(uVar5), param_1);
@@ -1475,7 +1475,7 @@ void func_001FE650(int param_1)
             do {
                 while (uVar10 = uVar10 - 1, (int)uVar8 <= (int)uVar10) {
                     if (((1 << (uVar10 - *pbVar13 & 0x1F) &
-                              *(u32 *)(&g_70000BA0 + (iVar11 - (u32)(u8)(&g_70000B91)[iVar2]) * 4 + iVar6))
+                              *(u32 *)((u8 *)&g_70000BA0 + (iVar11 - (u32)(u8)((u8 *)&g_70000B91)[iVar2]) * 4 + iVar6))
                               != 0) && (lVar4 = func_001912E0((u8 *)PS2_PTR(uVar3), uVar10, iVar11), lVar4 != 0)) {
                         uVar5 = func_00194590(uVar10, iVar11);
                         func_001FE330((u32 *)PS2_PTR(uVar5), param_1);
@@ -1506,14 +1506,14 @@ void func_001FEA10(int param_1, int param_2)
     u32 uVar9;
 
     iVar2 = g_7000088C * 4;
-    pbVar13 = (u8 *)(&g_70000B90 + iVar2);
+    pbVar13 = (u8 *)((u8 *)&g_70000B90 + iVar2);
     uVar3 = PS2_ADDR(func_001912B0(param_1));
     uVar11 = (u32)*pbVar13;
-    uVar7 = (u32)(u8)(&g_70000B91)[iVar2];
-    uVar12 = (u32)(u8)(&g_70000B92)[iVar2];
-    bVar1 = (&g_70000B93)[iVar2];
+    uVar7 = (u32)(u8)((u8 *)&g_70000B91)[iVar2];
+    uVar12 = (u32)(u8)((u8 *)&g_70000B92)[iVar2];
+    bVar1 = ((u8 *)&g_70000B93)[iVar2];
     uVar9 = (u32)bVar1;
-    uVar8 = (u32)(u8)(&g_70000B92)[iVar2];
+    uVar8 = (u32)(u8)((u8 *)&g_70000B92)[iVar2];
     if (*(float *)PS2_PTR((g_0045D2C0 + 0x1E8)) < 0.0f) {
         if (*(float *)PS2_PTR((g_0045D2C0 + 0x1E0)) < 0.0f) {
             if (uVar7 < uVar9) {
@@ -1523,7 +1523,7 @@ void func_001FEA10(int param_1, int param_2)
                     if (uVar11 < uVar12) {
                         do {
                             if (((1 << (uVar8 - *pbVar13 & 0x1F) &
-                                      *(u32 *)(&g_70000BA0 + (uVar7 - (u8)(&g_70000B91)[iVar2]) * 4 + iVar10))
+                                      *(u32 *)((u8 *)&g_70000BA0 + (uVar7 - (u8)((u8 *)&g_70000B91)[iVar2]) * 4 + iVar10))
                                       != 0) && (lVar4 = func_001912E0((u8 *)PS2_PTR(uVar3), uVar8, uVar7), lVar4 != 0)) {
                                 uVar5 = func_001945B0(param_1, uVar8, uVar7);
                                 func_001FE330((u32 *)PS2_PTR(uVar5), param_2);
@@ -1541,7 +1541,7 @@ void func_001FEA10(int param_1, int param_2)
             do {
                 while (uVar12 = uVar12 - 1, (int)uVar11 <= (int)uVar12) {
                     if (((1 << (uVar12 - *pbVar13 & 0x1F) &
-                              *(u32 *)(&g_70000BA0 + (uVar7 - (u8)(&g_70000B91)[iVar2]) * 4 + iVar10)) != 0)
+                              *(u32 *)((u8 *)&g_70000BA0 + (uVar7 - (u8)((u8 *)&g_70000B91)[iVar2]) * 4 + iVar10)) != 0)
                           && (lVar4 = func_001912E0((u8 *)PS2_PTR(uVar3), uVar12, uVar7), lVar4 != 0)) {
                         uVar5 = func_001945B0(param_1, uVar12, uVar7);
                         func_001FE330((u32 *)PS2_PTR(uVar5), param_2);
@@ -1561,7 +1561,7 @@ void func_001FEA10(int param_1, int param_2)
                 if (uVar11 < uVar12) {
                     do {
                         if (((1 << (uVar9 - *pbVar13 & 0x1F) &
-                                  *(u32 *)(&g_70000BA0 + (iVar10 - (u32)(u8)(&g_70000B91)[iVar2]) * 4 + iVar6
+                                  *(u32 *)((u8 *)&g_70000BA0 + (iVar10 - (u32)(u8)((u8 *)&g_70000B91)[iVar2]) * 4 + iVar6
                                                     )) != 0) && (lVar4 = func_001912E0((u8 *)PS2_PTR(uVar3), uVar9, iVar10), lVar4 != 0)) {
                             uVar5 = func_001945B0(param_1, uVar9, iVar10);
                             func_001FE330((u32 *)PS2_PTR(uVar5), param_2);
@@ -1581,7 +1581,7 @@ void func_001FEA10(int param_1, int param_2)
             do {
                 while (uVar9 = uVar9 - 1, (int)uVar11 <= (int)uVar9) {
                     if (((1 << (uVar9 - *pbVar13 & 0x1F) &
-                              *(u32 *)(&g_70000BA0 + (iVar10 - (u32)(u8)(&g_70000B91)[iVar2]) * 4 + iVar6))
+                              *(u32 *)((u8 *)&g_70000BA0 + (iVar10 - (u32)(u8)((u8 *)&g_70000B91)[iVar2]) * 4 + iVar6))
                               != 0) && (lVar4 = func_001912E0((u8 *)PS2_PTR(uVar3), uVar9, iVar10), lVar4 != 0)) {
                         uVar5 = func_001945B0(param_1, uVar9, iVar10);
                         func_001FE330((u32 *)PS2_PTR(uVar5), param_2);

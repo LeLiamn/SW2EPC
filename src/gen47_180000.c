@@ -1515,43 +1515,19 @@ void func_002E52F0(void)
 
 
 /* 0x002EB210, 0x5C bytes. */
-
 void func_002EB210(void)
-
 {
+    u32 i;
+    u32 j;
+    u8 *p;
 
-    int extraout_a0_lo;
-
-    int extraout_t0_lo;
-
-    int extraout_t1_lo;
-
-    int extraout_t2_lo;
-
-    u8 * iVar1;
-
-
-
-  
-
-  iVar1 = g_007A0640;
-
-  do {
-
-    do {
-
-      func_002EA950((unsigned int *)(iVar1));
-
-      iVar1 = (u8 *)PS2_PTR(extraout_a0_lo + 0x380);
-
-    } while (extraout_t1_lo + 1U < 3);
-
-    iVar1 = (u8 *)PS2_PTR(extraout_t0_lo + 0xa80);
-
-  } while (extraout_t2_lo + 1U < 2);
-
-  return;
-
+  for (j = 0; j < 2; j++) {
+    p = g_007A0640 + j * 0xa80;
+    for (i = 0; i < 3; i++) {
+      func_002EA950((unsigned int *)(p));
+      p = p + 0x380;
+    }
+  }
 }
 
 
@@ -1569,47 +1545,21 @@ int func_002EE5E0(void)
 
 
 /* 0x0033D3E0, 0x60 bytes. */
-
 int func_0033D3E0(int *param_1)
-
 {
-
-    unsigned long long extraout_a2;
-
     u8 * iVar1;
-
-    int iVar2;
-
+    u32 count;
     u32 uVar3;
 
-
-
-  
-
-  uVar3 = 0;
-
   iVar1 = (u8 *)PS2_PTR(*param_1);
-
-  iVar2 = 0;
-
-  do {
-
-    if (*param_1 != 0) {
-
-      iVar2 = iVar2 + 1;
-
+  count = 0;
+  for (uVar3 = 0; uVar3 < 0xd; uVar3++) {
+    if (param_1[uVar3] != 0) {
+      count = count + 1;
     }
-
-    uVar3 = uVar3 + 1;
-
-    param_1 = param_1 + 1;
-
-  } while (uVar3 < 0xd);
-
-  iVar1 = (u8 *)PS2_PTR(func_0033B030(*(u8 *)(iVar1 + 0x79)));
-
-  return (unsigned long long)(long long)(iVar1 + -1) <= extraout_a2;
-
+  }
+  /* a2 = the count, kept across 0x33B030 */
+  return count >= (u32)(func_0033B030(*(u8 *)(iVar1 + 0x79)) - 1);
 }
 
 

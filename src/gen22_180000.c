@@ -715,14 +715,14 @@ extern int g_0045D838;   /* (small data) */
 #define g_700001DC (*(int *)PS2_PTR(0x700001DC))   /* (scratchpad) */
 #define g_700001E0 (*(int *)PS2_PTR(0x700001E0))   /* (scratchpad) */
 #define g_70000708 (*(int *)PS2_PTR(0x70000708))   /* (scratchpad) */
-#define g_70000709 (*(int *)PS2_PTR(0x70000709))   /* (scratchpad) */
+#define g_70000709 (*(u8 *)PS2_PTR(0x70000709))   /* (scratchpad) */
 #define g_70000710 (*(int *)PS2_PTR(0x70000710))   /* (scratchpad) */
 #define g_70000714 (*(int *)PS2_PTR(0x70000714))   /* (scratchpad) */
 #define g_70000718 (*(int *)PS2_PTR(0x70000718))   /* (scratchpad) */
 #define g_7000071C (*(int *)PS2_PTR(0x7000071C))   /* (scratchpad) */
 #define g_700007F0 (*(int *)PS2_PTR(0x700007F0))   /* (scratchpad) */
 #define g_70000840 (*(int *)PS2_PTR(0x70000840))   /* (scratchpad) */
-#define g_70000841 (*(int *)PS2_PTR(0x70000841))   /* (scratchpad) */
+#define g_70000841 (*(u8 *)PS2_PTR(0x70000841))   /* (scratchpad) */
 #define g_7000084C (*(int *)PS2_PTR(0x7000084C))   /* (scratchpad) */
 #define g_70000878 (*(int *)PS2_PTR(0x70000878))   /* (scratchpad) */
 #define g_70000888 (*(int *)PS2_PTR(0x70000888))   /* (scratchpad) */
@@ -1341,9 +1341,9 @@ void func_002098E0(int param_1)
     do {
       uVar2 = *puVar9;
       uVar11 = 1 << (uVar2 & 7);
-      bVar1 = (&g_700001E0)[uVar2 >> 3];
+      bVar1 = ((u8 *)&g_700001E0)[uVar2 >> 3];
       if ((uVar11 & 0xff & (u32)bVar1) == 0) {
-        (&g_700001E0)[uVar2 >> 3] = bVar1 | (u8)uVar11;
+        ((u8 *)&g_700001E0)[uVar2 >> 3] = bVar1 | (u8)uVar11;
         iVar16 = g_700001D0 + uVar2 * 0x70;
         if ((*(u8 *)((u8 *)PS2_PTR(iVar16) + 100) & 3) == 0) {
           bVar13 = false;
@@ -1443,9 +1443,9 @@ float func_0020A2F0(int param_1)
       puVar7 = (u32 *)PS2_PTR(puVar7[1])) {
     uVar2 = *puVar7;
     uVar8 = 1 << (uVar2 & 7);
-    bVar1 = (&g_700001E0)[uVar2 >> 3];
+    bVar1 = ((u8 *)&g_700001E0)[uVar2 >> 3];
     if ((uVar8 & 0xff & (u32)bVar1) == 0) {
-      (&g_700001E0)[uVar2 >> 3] = bVar1 | (u8)uVar8;
+      ((u8 *)&g_700001E0)[uVar2 >> 3] = bVar1 | (u8)uVar8;
       iVar10 = g_700001D0 + uVar2 * 0x70;
       if ((*(u8 *)((u8 *)PS2_PTR(iVar10) + 100) & 0x40) == 0) {
         bVar3 = false;

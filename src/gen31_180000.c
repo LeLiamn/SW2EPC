@@ -683,7 +683,6 @@ void func_0021A4A0(void)
 
 {
 
-    long long extraout_a1;
 
     int iVar1;
 
@@ -747,7 +746,6 @@ void func_0021A4A0(void)
 
           lVar4 = func_00219B20((const float *)(iVar6 + 0x90));
 
-          lVar3 = extraout_a1;
 
         }
 

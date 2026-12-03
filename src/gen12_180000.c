@@ -152,7 +152,7 @@ void func_001FE540(int param_1)
     uVar3 = 0;
     iVar1 = g_7000088C * 0x70;
     do {
-        if ((1 << (uVar3 & 0x1F) & 0xffU & (u32)(u8)(&g_70000B98)[g_7000088C]) != 0) {
+        if ((1 << (uVar3 & 0x1F) & 0xffU & (u32)(u8)((u8 *)&g_70000B98)[g_7000088C]) != 0) {
             iVar4 = 0;
             puVar2 = (u32 *)PS2_PTR(g_700001DC);
             do {

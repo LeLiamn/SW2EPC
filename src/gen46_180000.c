@@ -896,7 +896,7 @@ extern int g_0045D620;   /* (small data) */
 
 #define g_70000708 (*(int *)PS2_PTR(0x70000708))   /* (scratchpad) */
 
-#define g_70000709 (*(int *)PS2_PTR(0x70000709))   /* (scratchpad) */
+#define g_70000709 (*(u8 *)PS2_PTR(0x70000709))   /* (scratchpad) */
 
 #define g_7000070C (*(int *)PS2_PTR(0x7000070C))   /* (scratchpad) */
 
@@ -1858,11 +1858,13 @@ int func_00271CF0(u8 *param_1, int param_2)
 
 {
 
-    vec4 auVar3;
+    float *pa;
 
-    vec4 auVar4;
+    float *pb;
 
-    u8 * extraout_a0_lo;
+    float *pd;
+
+    float dot;
 
     u8 * iVar1;
 
@@ -1881,39 +1883,17 @@ int func_00271CF0(u8 *param_1, int param_2)
     lVar2 = func_00271C40(150.0f,param_1,0);
 
     if (lVar2 == 0) {
-
-      VU_LQ(1, &(*(u8 *)PS2_PTR((*(int *)PS2_PTR((*(int *)(extraout_a0_lo + 8) + 0x14)) + 0x90)))); auVar3 = VF(1);
-
-      VU_LQ(2, &(*(u8 *)PS2_PTR((*(int *)(extraout_a0_lo + 0x14) + 0x90)))); auVar4 = VF(2);
-
-      VF(3).x = VF(1).x - VF(2).x; VF(3).y = VF(1).y - VF(2).y; VF(3).z = VF(1).z - VF(2).z; VF(3).w = VF(1).w - VF(2).w;
-
-      auVar3 = VF(3);
-
-      VU_LQ(1, &(*(u8 *)PS2_PTR((*(int *)(extraout_a0_lo + 0x14) + 0x70)))); auVar4 = VF(1);
-
-      VU_LQ(2, &(auVar3)); auVar3 = VF(2);
-
-      VF(2).x = VF(1).x * VF(2).x; VF(2).y = VF(1).y * VF(2).y; VF(2).z = VF(1).z * VF(2).z;
-
-      VF(2).x = VF(2).x + VF(2).y;
-
-      VF(2).x = VF(2).x + VF(2).z;
-
-      auVar3 = VF(2);
-
+      /* a0 = param_1 is kept across 0x271C40: facing test, dot(dir +0x70, other pos - own pos) */
+      pa = (float *)((u8 *)PS2_PTR(*(int *)((u8 *)PS2_PTR(*(int *)(param_1 + 8)) + 0x14)) + 0x90);
+      pb = (float *)((u8 *)PS2_PTR(*(int *)(param_1 + 0x14)) + 0x90);
+      pd = (float *)((u8 *)PS2_PTR(*(int *)(param_1 + 0x14)) + 0x70);
+      dot = pd[0] * (pa[0] - pb[0]) + pd[1] * (pa[1] - pb[1]) + pd[2] * (pa[2] - pb[2]);
       lVar2 = 1;
-
-      if (0.0f <= auVar3.x) {
-
+      if (0.0f <= dot) {
         lVar2 = 0;
-
       }
-
     }
-
   }
-
   else if (param_2 == 0x80004) {
 
     lVar2 = func_00271C40(150.0f,param_1,1);

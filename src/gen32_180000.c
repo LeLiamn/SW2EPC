@@ -1778,7 +1778,6 @@ int func_002054C0(int param_1, u8 *param_2, u8 *param_3, int param_4, int param_
 
     int bVar6;
 
-    unsigned long long extraout_t3;
 
     float fVar15;
 
@@ -1848,7 +1847,7 @@ int func_002054C0(int param_1, u8 *param_2, u8 *param_3, int param_4, int param_
 
           if (((*(u32 *)(iVar14 + 0xb8) & 0xc) == 0) &&
 
-             (lVar10 = func_00205480(param_2), param_8 = extraout_t3, lVar10 != 0)) {
+             (lVar10 = func_00205480(param_2), lVar10 != 0)) {
 
             return 0;
 
@@ -2378,7 +2377,6 @@ int func_00228580(int param_1, int param_2)
 
 {
 
-    u32 extraout_a2_lo;
 
     float fVar10;
 
@@ -2387,6 +2385,7 @@ int func_00228580(int param_1, int param_2)
     u8 * iVar1;
 
     int iVar2;
+    int iVar10;
 
     int iVar5;
 
@@ -2448,21 +2447,21 @@ int func_00228580(int param_1, int param_2)
 
     *(float *)(iVar8 + 0x14) = (float)((int)fVar10 + 1);
 
-    *(u32 *)(iVar8 + 0x34) = extraout_a2_lo;
+    *(u32 *)(iVar8 + 0x34) = param_1;   /* a2 = param_1, kept across 0x228460 */
 
     *(u32 *)(iVar8 + 0x38) = puVar9[0xc];
 
     *(ps2ptr *)(iVar8 + 0x30) = PS2_ADDR(puVar9);
 
-    iVar1 = (u8 *)PS2_PTR(func_00106980(0x100));
+    iVar10 = func_00106980(0x100);
 
     iVar2 = func_00106980(0x80);
 
-    *(unsigned long long *)(iVar8 + 0x50) = (long long)iVar1 << 0x1a | 0x11320U | (long long)iVar2 << 0x1e;
+    *(unsigned long long *)(iVar8 + 0x50) = (long long)iVar10 << 0x1a | 0x11320U | (long long)iVar2 << 0x1e;
 
     *(unsigned long long *)(iVar8 + 0x58) = 6;
 
-    iVar1 = (u8 *)PS2_PTR(func_00106980(0x100));
+    iVar10 = func_00106980(0x100);
 
     iVar2 = func_00106980(0x80);
 
@@ -2470,7 +2469,7 @@ int func_00228580(int param_1, int param_2)
 
     iVar5 = 0;
 
-    *(unsigned long long *)(iVar8 + 0xe0) = (long long)iVar1 << 0x1a | 0x11320U | (long long)iVar2 << 0x1e;
+    *(unsigned long long *)(iVar8 + 0xe0) = (long long)iVar10 << 0x1a | 0x11320U | (long long)iVar2 << 0x1e;
 
     *(unsigned long long *)(iVar8 + 0xe8) = 6;
 
@@ -4739,7 +4738,6 @@ void func_0033E470(void)
 
     int bVar11;
 
-    unsigned long long extraout_a1;
 
     u8 * iStack_20;
 
@@ -4851,7 +4849,7 @@ void func_0033E470(void)
 
                 uVar5 = func_0033B030(uVar17);
 
-                if ((extraout_a1 < uVar5) &&
+                if (((u32)iVar9 < uVar5) &&   /* a1 = the count above */
 
                    ((piVar15 == (int *)0x0 ||
 

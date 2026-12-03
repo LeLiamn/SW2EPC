@@ -491,7 +491,7 @@ void func_001CF430(float param_1, u8 *param_2, int param_3)
     if (0x3d < bVar1) {
       uVar9 = 0;
     }
-    bVar1 = *(u8 *)((u8 *)PS2_PTR(param_3) + uVar9 * 3 + 0x40c7e0);
+    bVar1 = *(u8 *)PS2_PTR(param_3 + uVar9 * 3 + 0x40c7e0);   /* (param_3: the column, 0-2) */
     if (bVar1 != 0xff) {
       if ((3.0f < *(float *)(iVar11 + 0x21c)) || (*(float *)(iVar11 + 0x21c) + param_1 <= 3.0f)) {
         bVar3 = false;
