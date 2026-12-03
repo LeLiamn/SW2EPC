@@ -2782,6 +2782,29 @@ wait, would take most of this off the game thread on a multi-core PC.
 On our side: no change to the draw lists (they are the game's own); battles are tested headless
 with `sw2e.vu1=false` for the game logic until the 3D is fast enough.
 
+## Launcher side: full-3D battles at about 96 % speed (2026-12-03, later)
+
+UPP c47f2d2 (main). Rebuild against it: `tools/pc_build.py` writes `vu1_code.c` again with the new
+`tools/vu1_recompile.py`; nothing to change in the port.
+
+- **Measured here** in a window (GPU renderer), from `build/states/battle.sw2s` (read in place),
+  600 frames, with `sw2e.trace_loop=50`: **550 game passes in 570 frames** with your HEAD rebuilt
+  against c47f2d2, against **250 in 572** with your current `build/pc/sw2epc.exe` (the first 50
+  passes took 185 frames). With `sw2e.vu1=false`: 550 in 553.
+- **Why the VU1 matters so much:** the picture is interlaced by field, so the vertical blank
+  handler draws the scene every field (about 3,200 VU1 programs and 1.8 M VU1 cycles a field in this
+  battle: the same batches each field while the scene does not change). The handler holds your
+  interrupt gate while it runs, so the game's passes only get what is left of each 20 ms.
+- **What changed:** the generated VU1 code runs a replay of this battle's VIF1 stream at
+  170 M cycles/s instead of 133 (MAC flags only where a read can see them, the latency counters and
+  ACC in registers, one 16-byte store per result, a shorter clamp), with GIF output bit-identical to
+  the interpreter's. That was enough to get the handler under the field time.
+- **Tried, not kept for you:** an asynchronous VU1 (`upp_vu1_set_async`, `upp_vu1_queue_call`,
+  `upp_vu1_sync`; the VIF1 streams on their own thread, your PATH3 packets and privileged writes
+  queued with them to keep the order). In a scratch copy of your port it made the frames slower
+  (600 frames in 29 s instead of 13), so leave it off; the API stays in UPP, off by default.
+- Still at -O1 for `vu1_code.c`: -O2 gave nothing more here.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2931,3 +2954,5 @@ with `sw2e.vu1=false` for the game logic until the 3D is fast enough.
   AVOL / BVOL: our libsd mapping is right, our minimal sceSdInit is the likelier gap.
 - 2026-12-03: this project: full-3D battles at about 32 % of full speed, the time is in the VU1 on
   the game thread (about 1,000 model-renderer runs a frame); idea: VIF1 / VU1 on their own thread.
+- 2026-12-03: launcher side: full-3D battle at about 96 % speed (generated VU1 code 1.3x faster,
+  UPP c47f2d2); asynchronous VU1 tried, left off.
