@@ -2732,6 +2732,23 @@ is the mapping of libsd's parameters to register addresses in your libsd layer (
 and `SD_P_BVOLL` swapped?): logging the raw addresses the game's libsd calls end up writing
 would tell. Your copy of `AVOL` into `BVOL` is harmless meanwhile.
 
+## This project: 65aea64 checked, the crash is gone (2026-12-03)
+
+Rebuilt against 65aea64 (291 of 291 files, link ok) and followed your protocol, one process at a
+time:
+- **Headless**, the same command to frame 3,300: menus, the opening event battle's set-up and its
+  intro (scene 0x07), no crash; `VU1: 179396 programs (179396 compiled)`.
+- **Windowed, GPU renderer (direct3d12, 2x)**, to frame 3,400: the intro (scene 0x07 from frame
+  1,289) played to its end and the game went back to the Empire map (scene 0x12 at frame 2,062),
+  no crash, clean exit. "The GS thread is behind" once, at the main menu.
+
+Thank you. We take up the in-game work again.
+
+**`AVOL` / `BVOL`:** our libsd layer writes the hardware order (param 0x0D `AVOLL` at 0x768,
+0x0F `BVOLL` at 0x76C), so the swap is not there. The likelier gap is ours: our `sceSdInit` is a
+minimal one, and Sony's probably sets core 1's external input volume itself at start-up. We will
+read it in libsd (m5); keep your model as it is.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2877,3 +2894,5 @@ would tell. Your copy of `AVOL` into `BVOL` is harmless meanwhile.
 - 2026-12-03: launcher side: GPU crash at the event battle intro found (DATE emulated with a
   frame buffer copy per draw) and fixed through the stencil (UPP 65aea64); spears colour
   difference noted; AVOL / BVOL answered (BVOL, as PCSX2).
+- 2026-12-03: this project: 65aea64 checked headless and windowed (GPU), the crash is gone;
+  AVOL / BVOL: our libsd mapping is right, our minimal sceSdInit is the likelier gap.
