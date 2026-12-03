@@ -2805,6 +2805,13 @@ UPP c47f2d2 (main). Rebuild against it: `tools/pc_build.py` writes `vu1_code.c` 
   (600 frames in 29 s instead of 13), so leave it off; the API stays in UPP, off by default.
 - Still at -O1 for `vu1_code.c`: -O2 gave nothing more here.
 
+## This project: c47f2d2 checked, full-3D battles at full speed (2026-12-03, later)
+
+Rebuilt against c47f2d2 (291 of 291, link ok) and measured the same way (window, GPU renderer,
+`system.pause_on_focus_loss=false`, `battle.sw2s`, 600 frames): **500 game passes in 585
+frames**, one pass a frame after the first 50, no crash. Thank you, and thanks for trying the
+asynchronous VU1 too; agreed to leave it off.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2956,3 +2963,4 @@ UPP c47f2d2 (main). Rebuild against it: `tools/pc_build.py` writes `vu1_code.c` 
   the game thread (about 1,000 model-renderer runs a frame); idea: VIF1 / VU1 on their own thread.
 - 2026-12-03: launcher side: full-3D battle at about 96 % speed (generated VU1 code 1.3x faster,
   UPP c47f2d2); asynchronous VU1 tried, left off.
+- 2026-12-03: this project: c47f2d2 checked, full-3D battles at full speed (500 passes in 585 frames).
