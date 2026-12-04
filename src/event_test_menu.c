@@ -33,17 +33,35 @@ typedef struct {
     SW2E_PFIELD(u8 *) anim;
 } Slide;
 
+/* One-bit views of a flag byte (the original writes some flags as signed bit-fields). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} SBits8;
+#define SBIT(lv, n) (((SBits8 *)&(lv))->f##n)
+
 extern Slide g_007BAEF0, g_007BAED0;
 extern u8 g_007BAF10[0x600];
 extern int g_0045D7F0, g_0045D7F4, g_0045D7F8;   /* (small data) */
 extern int g_0056CCA4[4];
-extern float g_0056CCC0, g_0056CCC4;
+extern float g_0056CCC0[], g_0056CCC4[];   /* the font size (width, height) */
 extern u8 g_00500764, g_00500765;
 extern u16 g_0050074C, g_0050074E;
 extern ps2ptr g_0043C77C[];
 
-#define PAD1_PRESSED() ((g_00500764 & 1) == 0 || (g_00500765 & 1) != 1 ? 0 : g_0050074C)
-#define PAD1_REPEAT() ((g_00500764 & 1) == 0 || (g_00500765 & 1) != 1 ? 0 : g_0050074E)
+/* 0x00500700: the controllers' state, 0x88 bytes per controller (see scene_config.c). */
+typedef struct {
+    u8 unknown_00[0x4C];
+    unsigned short pressed;
+    unsigned short held;
+    u8 unknown_50[0x14];
+    u8 ready;
+    u8 connected;
+    u8 unknown_66[0x22];
+} PadState;
+extern PadState g_00500700[2];
+#define pad1_ready() ((g_00500700[0].ready & 1) ? (g_00500700[0].connected & 1) == 1 : 0)
+#define PAD1_PRESSED() ((unsigned short)(pad1_ready() ? g_00500700[0].pressed : 0))
+#define PAD1_REPEAT() ((unsigned short)(pad1_ready() ? g_00500700[0].held : 0))
 #define FONT_COLOUR(c) (g_0056CCA4[0] = g_0056CCA4[1] = g_0056CCA4[2] = g_0056CCA4[3] = (c))
 
 #define ST_INT(s, o) (*(int *)((s) + (o)))
@@ -55,7 +73,7 @@ u8 *func_002EE5B0(void);
 u8 *func_002EE5C0(void);
 int func_002ED160(void);
 void func_002C7310(int x, int y, int a, int w, int h, int c, int d);
-void func_001265F0(int a, int b);
+int func_001265F0(int a, int b);
 
 /* 0x003B0340, 0x30 bytes, matching. */
 int func_003B0340(u8 *o)
@@ -87,7 +105,7 @@ void func_003B0A40(void)
     u8 *s = func_003B2000();
     int k;
 
-    for (k = 0; k < 0x1D; k++)
+    for (k = 0; k <= 0x1C; k++)
         ST_INT(s, 0x10 + k * 4) = k;
     ST_SHORT(s, 0x5FC) = 0x1D;
 }
@@ -101,7 +119,7 @@ void func_003B0AC0(int o)
     ST_SHORT(s, 0x5FE) = 0;
     for (k = 0; k < 0x15C; k++)
         ST_INT(s, 0x84 + k * 4) = 0;
-    for (k = 0x1B; k < 0x177; k++) {
+    for (k = 0x1B; k <= 0x176; k++) {
         if (func_003B0470(o, k) != 0) {
             ST_INT(s, 0x84 + ST_SHORT(s, 0x5FE) * 4) = k;
             ST_SHORT(s, 0x5FE)++;
@@ -112,7 +130,7 @@ void func_003B0AC0(int o)
 /* The x of line `i` of a sliding list (lines slide in one after another). */
 #define LINE_X(sl, i) ((sl).x - (sl).w * ((i) - (SW2E_PGET(u8 *, (sl).anim)[0x13] - 10)) / 10)
 
-/* 0x003B0C70, 0x124 bytes. Draws officer line `i`. */
+/* 0x003B0C70, 0x124 bytes, matching. Draws officer line `i`. */
 void func_003B0C70(int o, int i)
 {
     int x = LINE_X(g_007BAEF0, i * 2);
@@ -120,11 +138,11 @@ void func_003B0C70(int o, int i)
     if (x > 0x10)
         x = 0x10;
     FONT_COLOUR(6);
-    g_0056CCC0 = 20.0f;
-    g_0056CCC4 = 20.0f;
+    g_0056CCC0[0] = 20.0f;
+    g_0056CCC4[0] = 20.0f;
     func_00146B40((const unsigned char *)(func_003B0BD0(o)), x + 0x10, i * 0x18 + 0x5A, 0x98, 0x14, 2, 0);
-    g_0056CCC0 = 16.0f;
-    g_0056CCC4 = 16.0f;
+    g_0056CCC0[0] = 16.0f;
+    g_0056CCC4[0] = 16.0f;
     FONT_COLOUR(5);
 }
 
@@ -189,11 +207,11 @@ void func_003B10C0(void)
         if (k != 0) {
             func_002C80A0(x, y, 0, 0x118, 0x18, 0x80, 0);
             FONT_COLOUR(6);
-            g_0056CCC0 = 20.0f;
-            g_0056CCC4 = 20.0f;
+            g_0056CCC0[0] = 20.0f;
+            g_0056CCC4[0] = 20.0f;
             func_00146B40((const unsigned char *)(func_003B0C10(k)), x + 8, y + 2, 0x108, 0x14, 2, 0);
-            g_0056CCC0 = 16.0f;
-            g_0056CCC4 = 16.0f;
+            g_0056CCC0[0] = 16.0f;
+            g_0056CCC4[0] = 16.0f;
             FONT_COLOUR(5);
             if (i == ST_SHORT(s, 0x5F8))
                 func_002C8500(x, y, 0, 0x118, 0x18, 0x80, 1);
@@ -303,7 +321,7 @@ void func_003B14E0(void)
         func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
         ST_INT(s, 0) = ST_INT(s, 0x10 + (ST_SHORT(s, 0x5F6) + ST_SHORT(s, 0x5F4)) * 4);
         ST_INT(s, 4) = -1;
-        for (k = 0x1B; k < 0x177; k++) {
+        for (k = 0x1B; k <= 0x176; k++) {
             if (func_003B0470(ST_INT(s, 0), k) != 0) {
                 ST_INT(s, 4) = k;
                 break;
@@ -355,7 +373,7 @@ void func_003B1A90(void)
     }
 }
 
-/* 0x003B2010, 0x94 bytes. Opens the menu. */
+/* 0x003B2010, 0x94 bytes, matching. Opens the menu. */
 void func_003B2010(void)
 {
     g_0045D7F4 = 0;
@@ -364,10 +382,10 @@ void func_003B2010(void)
     func_0023A3D0();
     func_0032F670();
     func_0032F5A0();
+    SBIT(g_007BAEF0.flags, 0) = 0;
     g_007BAEF0.speed = 1.0f;
-    g_007BAEF0.flags &= 0xFE;
+    SBIT(g_007BAED0.flags, 0) = 0;
     g_007BAED0.speed = 1.0f;
-    g_007BAED0.flags &= 0xFE;
 }
 
 /* 0x003B20B0, 0x34 bytes, matching. Draws the help line unless an event plays. */
@@ -377,15 +395,17 @@ void func_003B20B0(void)
         func_001A7DC0((const char *)((u8 *)PS2_PTR((*g_0043C77C))), 0x80, 2);
 }
 
-/* 0x003B21A0, 0x58 bytes. */
+/* 0x003B21A0, 0x58 bytes, matching. */
 void func_003B21A0(void)
 {
     u8 *s = func_003B2000();
 
     if (ST_INT(s, 0xC) != 0) {
+        volatile int r;
+
         func_00102990();
         func_00102960(1);
-        func_001265F0(0, 1);
+        r = func_001265F0(0, 1);
         func_0032E870();
         ST_INT(func_003B2000(), 0xC) = 0;
     }
@@ -575,19 +595,23 @@ void func_003B3DD0(int alpha, int cur)
 
 #define BANK_SPR(k) (BANK + *(int *)(BANK + 8) * *(int *)(BANK + 0x10 + (k) * 8))
 
-/* 0x003B4FE0, 0x90 bytes. */
+/* 0x003B4FE0, 0x90 bytes, matching. */
 void func_003B4FE0(int k, int x, int y, int z, int p4)
 {
     int s;
 
-    if (k == 2)
-        s = 0x1E;
-    else if (k == 1)
-        s = 0x1D;
-    else if (k == 0)
+    s = x;
+    switch (k) {
+    case 0:
         s = 0x1C;
-    else
-        s = x;
+        break;
+    case 1:
+        s = 0x1D;
+        break;
+    case 2:
+        s = 0x1E;
+        break;
+    }
     func_001ABEA0(BANK, s, x, y, z, 0x14, 0x14, 0, 0, 0x14, 0x14, 0x80, p4, 0);
 }
 
@@ -604,21 +628,27 @@ void func_003B5070(int v, int x, int y, int z, int p4)
         func_001ABEA0(BANK, 0x1A, x, y, z, 0x14, 0x14, 0, 0, 0x14, 0x14, 0x80, p4, 0);
 }
 
-/* 0x003B5300, 0xB4 bytes. */
+/* 0x003B5300, 0xB4 bytes, matching. */
 void func_003B5300(int k, int x, int y, int z, int p4)
 {
     int s;
 
-    if (k == 3)
-        s = 0x14;
-    else if (k == 2)
-        s = 0x13;
-    else if (k == 1)
-        s = 0x12;
-    else if (k == 0)
+    switch (k) {
+    case 0:
         s = 0x11;
-    else
+        break;
+    case 1:
+        s = 0x12;
+        break;
+    case 2:
+        s = 0x13;
+        break;
+    case 3:
+        s = 0x14;
+        break;
+    default:
         return;
+    }
     func_001ABEA0(BANK, s, x, y, z, 0x14, 0x14, 0, 0, 0x14, 0x14, 0x80, p4, 0);
 }
 
@@ -671,14 +701,14 @@ void func_003B5B30(int v, int x, int y, int z, int alpha, int layer, int dim)
 {
     int r = v, d;
 
-    if (v > 99) {
+    if (v >= 100) {
         d = v / 100 - 1;
         if (v / 100 == 0)
             d = 9;
         func_003B5AA0(d, x, y, z, alpha, layer, dim);
         r = v % 100;
     }
-    if (v > 9) {
+    if (v >= 10) {
         d = r / 10 - 1;
         if (r / 10 == 0)
             d = 9;
@@ -703,19 +733,20 @@ void func_003B5D50(int k, int x, int y, int z, int alpha, int layer, int dim)
     func_001AB4E0(p, p, x, y, z, 0x20, 0x14, 0, 0, 0x20, 0x14, (const u32 *)c, layer, 0);
 }
 
-/* 0x003B5E10, 0x78 bytes. */
+/* 0x003B5E10, 0x78 bytes, matching. */
 void func_003B5E10(int k, int x, int y, int z, int p4, int p5)
 {
-    if (k >= 0 && k < 3)
-        func_001ABEA0(BANK, 0x54, x, y, z, 0x38, 0x10, 0, k * 0x10, 0x38, 0x10, p4, p5, 0);
+    if (!(k >= 0 && k < 3))
+        return;
+    func_001ABEA0(BANK, 0x54, x, y, z, 0x38, 0x10, 0, k * 0x10, 0x38, 0x10, p4, p5, 0);
 }
 
 /* ---- The Empire ending (state 0x003B5E90: +4 step, +0x20.. loaded files, +0x514 the cleared
  * player officers (8 x 0x24), +0x634 their marks, +0x654 count, +0x658 cursor, +0x760 timer). ---- */
 
 extern char g_0045B6E8[];                /* this source file's name */
-extern ps2ptr g_0043C31C;
-extern char g_006935DB;
+extern ps2ptr g_0043C31C[];
+extern char g_006935DB[];
 extern u8 g_006935DC[];
 extern u8 g_0056CCC8[];
 
@@ -746,7 +777,7 @@ void func_003B5EA0(void)
     func_001ABA70(ST_PTR(s, 0x20), 0, 0, 0, 0x200, 0x180, al, 2, 0);
 }
 
-/* 0x003B5F70, 0x104 bytes. Its step: loads it, counts down (start skips to the end). */
+/* 0x003B5F70, 0x104 bytes, matching. Its step: loads it, counts down (start skips to the end). */
 int func_003B5F70(void)
 {
     u8 *s = func_003B5E90();
@@ -875,7 +906,7 @@ void func_003B6260(void)
     }
 }
 
-/* 0x003B6620, 0x138 bytes. Asks whether to save the cleared data. */
+/* 0x003B6620, 0x138 bytes, matching. Asks whether to save the cleared data. */
 void func_003B6620(void)
 {
     u8 *s = func_003B5E90();
@@ -883,10 +914,10 @@ void func_003B6620(void)
 
     if (ST_INT(s, 0x71C) == 0) {
         g_0056CCC8[0] = g_0056CCC8[1] = g_0056CCC8[2] = g_0056CCC8[3] = 0x80;
-        func_001204B0(t, (char *)PS2_PTR(g_0043C31C));
+        func_001204B0(t, (char *)PS2_PTR(g_0043C31C[0]));
         func_001AE9F0(1, t, 1);
         func_001AFC50(1);
-        g_006935DB = 5;
+        g_006935DB[0] = 5;
         ST_INT(s, 0x71C) = 1;
     }
     if (g_006935DC[0] == 4) {
@@ -1055,7 +1086,7 @@ void func_003B6F20(void)
     func_001AFEC0(0);
 }
 
-extern ps2ptr g_0043C5F0;
+extern ps2ptr g_0043C5F0[];
 extern char g_0069395E;
 extern int g_0045D894, g_0045D898, g_0045D89C, g_0045D8A0;
 extern u8 g_00669FC7[][0x38];            /* custom officers' records (+0x267 in the settings) */
@@ -1065,36 +1096,43 @@ extern Bytes157 g_0041C180;
 int func_0017DDA0(void);
 void func_0017DF10(void);
 
-/* 0x003B7090, 0xC4 bytes. Draws the officer marking page. */
+/* 0x003B7090, 0xC4 bytes, matching. Draws the officer marking page. */
 void func_003B7090(void)
 {
     u8 *s = func_003B5E90();
-    int n = ST_INT(s, 0x654), cur = ST_INT(s, 0x658);
+    int on = ST_INT(s, 0x654) == ST_INT(s, 0x658);   /* the cursor is on "end" */
 
     g_0056CCC8[0] = g_0056CCC8[1] = g_0056CCC8[2] = g_0056CCC8[3] = 0x80;
     func_003F0EC0(PS2_ADDR(ST_PTR(s, 0x24)), PS2_ADDR(ST_PTR(s, 0x28)), s + 0x514);
     func_003B4720(0x10, 0x11C, 0, 1);
-    if (n == cur)
+    if (on)
         func_002C6040(-0x3C, 0x118, 0x100, 0x20, 0, 0x80);
     func_003838B0(PS2_ADDR(func_003725A0(0x38)), 0);
-    func_001A7DC0((const char *)((u8 *)PS2_PTR(g_0043C5F0)), 0x80, 1);
+    func_001A7DC0((const char *)((u8 *)PS2_PTR(g_0043C5F0[0])), 0x80, 1);
 }
 
-/* 0x003B7160, 0xB0 bytes. Draw. */
+/* 0x003B7160, 0xB0 bytes, matching. Draw. */
 void func_003B7160(void)
 {
     int k = ST_INT(func_003B5E90(), 4);
 
-    if (k == 0xF)
-        func_003B5EA0();
-    else if (k == 0xB)
-        func_003B7090();
-    else if (k == 9)
-        func_003BA160();
-    else if (k == 7)
-        func_003BC660();
-    else if (k == 0)
+    switch (k) {
+    case 0:
         func_003B6F20();
+        break;
+    case 7:
+        func_003BC660();
+        break;
+    case 9:
+        func_003BA160();
+        break;
+    case 0xB:
+        func_003B7090();
+        break;
+    case 0xF:
+        func_003B5EA0();
+        break;
+    }
     func_001B9000();
 }
 
@@ -1270,7 +1308,7 @@ int func_003B7350(void)
         func_0011ED38(func_00329850(), 0, 0x618);
         func_001B8F60(1, 6, 10);
         g_0045D894 = g_0045D898;
-        if (g_0045D89C > 0x17 && g_0045D8A0 > 0x17)
+        if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)
             g_0045D89C = s[0];
         if (g_0045D8A0 < 0x18 && g_0045D898 != g_0045D8A0) {
             g_0045D898 = g_0045D8A0;
@@ -1317,13 +1355,18 @@ int func_003B7AD0(void)
     int o = ST_INT(func_003B5E90(), 0x724);
     int k = func_002F68E0(o), custom = 0;
 
-    if (o > 399 && o < 0x19F && g_00669FC7[o - 400][0] == 1)
+    if (o >= 400 && o < 0x19F && g_00669FC7[o - 400][0] == 1)
         custom = 1;
     if (k == 3) {
         if (o == func_00337A10(6) || o == func_00337A10(0x1A) || o == func_00337A10(7) || custom)
             return 5;
-        if (o == func_00337A10(0xF) || o == func_00337A10(0xAB) || o == func_00337A10(0xAE)
-            || o == func_00337A10(0xAF))
+        if (o == func_00337A10(0xF))
+            return 8;
+        if (o == func_00337A10(0xAB))
+            return 8;
+        if (o == func_00337A10(0xAE))
+            return 8;
+        if (o == func_00337A10(0xAF))
             return 8;
         return 9;
     }
@@ -1390,15 +1433,15 @@ int func_003B7EB0(void)
     a = func_002FAD90(f);
     b = func_002FABC0(f);
     if (func_003B7AD0() == 6
-        || (b > 0x351 && func_003B7A30(0x16) && func_003B7A30(0x15) && func_003B7A30(0xF)))
+        || (b >= 0x352 && func_003B7A30(0x16) && func_003B7A30(0x15) && func_003B7A30(0xF)))
         return 0x16;
-    if (b > 0x351 && *(short *)(st + 8) >= 0x1E)
+    if (b >= 0x352 && *(short *)(st + 8) >= 0x1E)
         return 0x17;
-    if (a > 0x351 && *(short *)(st + 10) >= 0x1E)
+    if (a >= 0x352 && *(short *)(st + 10) >= 0x1E)
         return 0x18;
-    if (a > 0x351 && *(short *)(st + 0xC) >= 0x1E)
+    if (a >= 0x352 && *(short *)(st + 0xC) >= 0x1E)
         return 0x19;
-    if (b > 0x351 && *(short *)(st + 0xE) >= 0x1E)
+    if (b >= 0x352 && *(short *)(st + 0xE) >= 0x1E)
         return 0x1A;
     if (func_00327C00() < 6 || a < 0x352 || !func_003B7A30(0) || !func_003B7A30(4)
         || !func_003B7A30(7) || !func_003B7A30(0xE) || !func_003B7A30(0x12)

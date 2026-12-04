@@ -276,14 +276,16 @@ u8 *func_00186380(u8 *p)
     return p;
 }
 
-/* 0x00186480, 0x24 bytes. Whether bit 0 of `x` is clear. */
+/* 0x00186480, 0x24 bytes, matching. Whether bit 0 of `x` is clear. */
 int func_00186480(int x)
 {
     u8 b = x;
 
-    if (b & 1)
-        return 0;
-    return 1;
+    switch (b & 1) {
+    case 0:
+        return 1;
+    }
+    return 0;
 }
 
 /* The game state object at 0x00693970 holds the 0x88-byte officer records (+0), 0x68-byte
@@ -1136,7 +1138,7 @@ void func_001894A0(u16 *cmd)
 
 /* 0x001894E0, 0x108 bytes. Command: one of two rates (cmd[1]) of officer cmd[2]'s base, or of
  * the officer itself (+0x58 / +0x5C), becomes cmd[3] percent. */
-void func_001894E0(short *cmd)
+void func_001894E0(u16 *cmd)
 {
     u32 id = func_00185E00(cmd[2], 1);
     u8 *o;
@@ -1148,13 +1150,13 @@ void func_001894E0(short *cmd)
         u8 *b = BASE68(U32(o, 0x10));
 
         if (cmd[1] == 0)
-            func_001D51F0(b, cmd[3]);
+            func_001D51F0(b, (short)cmd[3]);
         else
-            func_001D51A0(b, cmd[3]);
+            func_001D51A0(b, (short)cmd[3]);
     } else if (cmd[1] == 0) {
-        *(float *)(o + 0x58) = (float)cmd[3] * 0.01f;
+        *(float *)(o + 0x58) = (float)(short)cmd[3] * 0.01f;
     } else {
-        *(float *)(o + 0x5C) = (float)cmd[3] * 0.01f;
+        *(float *)(o + 0x5C) = (float)(short)cmd[3] * 0.01f;
     }
 }
 
@@ -1380,27 +1382,36 @@ void func_00189DE0(u16 *cmd)
         func_0027F160(c, (char)cmd[1]);
 }
 
-/* 0x00189E40, 0x6C bytes. Command: variable cmd[0] += cmd[1] (cmd[2] = 1) or = cmd[1] (0). */
+/* 0x00189E40, 0x6C bytes, matching. Command: variable cmd[0] += cmd[1] (cmd[2] = 1) or = cmd[1] (0). */
 void func_00189E40(u16 *cmd)
 {
-    if (cmd[2] == 1)
-        SC_VAR(cmd[0]) = SC_VAR(cmd[0]) + (short)cmd[1];
-    else if (cmd[2] == 0)
+    switch (cmd[2]) {
+    case 0:
         SC_VAR(cmd[0]) = (short)cmd[1];
+        break;
+    case 1:
+        SC_VAR(cmd[0]) = SC_VAR(cmd[0]) + (short)cmd[1];
+        break;
+    }
 }
 
-/* 0x00189EB0, 0x5C bytes. Command: pair cmd[0] at 0x005BC1A0: its second word cleared (2), its
+/* 0x00189EB0, 0x5C bytes, matching. Command: pair cmd[0] at 0x005BC1A0: its second word cleared (2), its
  * first cleared (1) or set (0). */
 void func_00189EB0(u16 *cmd)
 {
-    u32 *p = g_005BC1A0[cmd[0]];
+    u32 *p = SC_TIMER(cmd[0]);
 
-    if (cmd[1] == 2)
-        p[1] = 0;
-    else if (cmd[1] == 1)
-        p[0] = 0;
-    else if (cmd[1] == 0)
+    switch (cmd[1]) {
+    case 0:
         p[0] = 1;
+        break;
+    case 1:
+        p[0] = 0;
+        break;
+    case 2:
+        p[1] = 0;
+        break;
+    }
 }
 
 /* 0x00189F10, 0x114 bytes. Command: func_00349AF0 (cmd[5]) for every officer of side cmd[0] on
@@ -1435,50 +1446,41 @@ void func_0018A030(u16 *cmd)
     }
 }
 
-/* The record index of the officer named by scenario officer `n` (func_0034B0D0), or -1. */
-static inline int named_index(u16 n)
-{
-    u8 *o = func_0034B0D0(n);
-
-    if (o == 0)
-        return -1;
-    return (o - REC88(0)) / 0x88;
-}
-
-/* 0x0018A130, 0x70 bytes. func_0018A030 for a named officer. */
+/* 0x0018A130, 0x70 bytes, matching. func_0018A030 for a named officer (scenario officer cmd[0], found by
+ * func_0034B0D0; the command copy is 16 bytes on the stack). */
 void func_0018A130(u16 *cmd)
 {
-    int i = named_index(cmd[0]);
-    u16 c[2];
+    u8 *o = func_0034B0D0(cmd[0]);
+    u16 c[8];
 
-    if (i >= 0) {
-        c[0] = (u16)i;
+    if (o != 0) {
+        c[0] = (o - REC88(0)) / 0x88;
         c[1] = cmd[1];
         func_0018A030(c);
     }
 }
 
-/* 0x0018A1A0, 0x7C bytes. func_00189760 for a named officer. */
+/* 0x0018A1A0, 0x7C bytes, matching. func_00189760 for a named officer. */
 void func_0018A1A0(u16 *cmd, int player)
 {
-    int i = named_index(cmd[0]);
-    u16 c[2];
+    u8 *o = func_0034B0D0(cmd[0]);
+    u16 c[8];
 
-    if (i >= 0) {
-        c[0] = (u16)i;
+    if (o != 0) {
+        c[0] = (o - REC88(0)) / 0x88;
         c[1] = cmd[1];
         func_00189760(c, player);
     }
 }
 
-/* 0x0018A220, 0x70 bytes. func_001893E0 for a named officer. */
+/* 0x0018A220, 0x70 bytes, matching. func_001893E0 for a named officer. */
 void func_0018A220(u16 *cmd)
 {
-    int i = named_index(cmd[0]);
-    u16 c[2];
+    u8 *o = func_0034B0D0(cmd[0]);
+    u16 c[8];
 
-    if (i >= 0) {
-        c[0] = (u16)i;
+    if (o != 0) {
+        c[0] = (o - REC88(0)) / 0x88;
         c[1] = cmd[1];
         func_001893E0(c);
     }
@@ -1529,7 +1531,7 @@ extern u8 *g_0073DCBC;
 #define g_0073DCBC_a (*(ps2ptr *)&g_0073DCBC)
 #define g_0073DCBC_SET(v) (g_0073DCBC = (v))
 #endif
-extern int g_00669F9C;                   /* the battle's frame counter */
+extern int g_00669F9C[];                 /* the battle's frame counter */
 
 #define OBJ(i) (g_005BA7E8 + (i) * 0x170)
 
@@ -1636,13 +1638,19 @@ int func_0018ABB0(u8 *m)
     return 0x10;
 }
 
-/* 0x0018AC20, 0x40 bytes. The objective being added (the next free record); 0 when full. */
-u8 *func_0018AC20(void)
+#pragma push
+#pragma opt_propagation off
+/* 0x0018AC20, 0x40 bytes, matching. The objective being added (the next free record); 0 when full. */
+static u8 *func_0018AC20(void)
 {
-    if (g_005BBEE8 < 0x10)
-        return OBJ(g_005BBEE8);
+    u8 *m = g_005BA7E8;
+    u32 n = U32(m, 0x1700);
+
+    if (n < 0x10)
+        return m + n * 0x170;
     return 0;
 }
+#pragma pop
 
 /* 0x0018AC60, 0x3C bytes, matching. The objective with id `id`; 0 for none. */
 u8 *func_0018AC60(u32 id)
@@ -1669,16 +1677,16 @@ void func_0018ACA0(u8 *c)
         U8(r, 0xC) += 1;
 }
 
-/* 0x0018AD30, 0x70 bytes. Adds officer `id` to the objective being added (not hidden ones,
+/* 0x0018AD30, 0x70 bytes, matching. Adds officer `id` to the objective being added (not hidden ones,
  * flag 0x4000). */
 void func_0018AD30(int id)
 {
     if ((U32(REC88(id), 0x84) & 0x4000) == 0) {
         u8 *r = func_0018AC20();
 
-        S32(r + U8(r, 0xD) * 4, 0x50) = id;
-        if (U8(r, 0xD) < 8)
-            U8(r, 0xD) += 1;
+        ((int *)(r + 0x50))[r[0xD]] = id;
+        if (r[0xD] < 8)
+            r[0xD]++;
     }
 }
 
@@ -1708,7 +1716,7 @@ void func_0018ADA0(u8 id, int won)
             func_0019B4E0(0, func_001839B0(v));
         }
     }
-    S32(r, 8) = g_00669F9C;
+    S32(r, 8) = g_00669F9C[0];
 }
 
 /* 0x0018AE70, 0x3C bytes, matching. Sets objective `id`'s text. */
@@ -1720,11 +1728,13 @@ void func_0018AE70(u8 id, char *text)
         func_00120928((char *)(r + 0x70), text);
 }
 
+#pragma push
+#pragma opt_propagation off
 /* 0x0018AEB0, 0x7C bytes. Adds objective `id` of kind `kind` with its text, and makes it the
  * current one. */
 void func_0018AEB0(u8 id, int kind, int e, char *text)
 {
-    u8 *r = func_0018AC20();
+    u8 *r = func_0018AC20(), *m;
     u32 n;
 
     if (r == 0)
@@ -1734,13 +1744,15 @@ void func_0018AEB0(u8 id, int kind, int e, char *text)
     r[2] = (u8)kind;
     r[0xE] = (u8)e;
     r[3] = 0;
-    S32(r, 4) = g_00669F9C;
+    S32(r, 4) = g_00669F9C[0];
     func_00120928((char *)(r + 0x70), text);
-    n = g_005BBEE8;
+    m = g_005BA7E8;
+    n = U32(m, 0x1700);
     if (n < 0x10)
-        g_005BBEE8 = n + 1;
-    func_0018AB50(g_005BA7E8, n);
+        *(u32 *)(m + 0x1700) = n + 1;
+    func_0018AB50(m, n);
 }
+#pragma pop
 
 /* Two officer lists shown in messages (0x005BC068 and 0x005BC104, 0x9C bytes): six ids, +0x18
  * a byte, +0x19 the list's number, +0x1C its text. */
@@ -1939,12 +1951,13 @@ void func_0018BF10(void)
 void func_0018BF20(void)
 {
     u32 k;
+    u32 *t = g_005BC1A0[1];
 
     g_005BC1A0[0][1] = 0;
     g_005BC1A0[0][0] = 1;
-    for (k = 1; k < 0x18; k++) {
-        g_005BC1A0[k][0] = 0;
-        g_005BC1A0[k][1] = 0;
+    for (k = 1; k < 0x18; k++, t += 2) {
+        t[0] = 0;
+        t[1] = 0;
     }
 }
 
@@ -2059,10 +2072,12 @@ int func_0018C320(u8 *a, u8 *b)
     return 4;
 }
 
-/* 0x0018C3F0, 0x24 bytes. The squared distance between two points. */
+/* 0x0018C3F0, 0x24 bytes, matching. The squared distance between two points. */
 float func_0018C3F0(float *a, float *b)
 {
-    return (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]);
+    float dx = a[0] - b[0], dy = a[1] - b[1];
+
+    return dx * dx + dy * dy;
 }
 
 /* 0x0018C420, 0x6C bytes, matching. The distance in cells between `a` and `b` (the larger of the two

@@ -83,7 +83,7 @@ int func_00246BE0(float dt, u8 *o)
     return F32(rec, 4) >= 0.5f;
 }
 
-/* 0x00246C20, 0x14 bytes. Class start (record 0x0043D4F0, no step): sets bit 0x02 of the map
+/* 0x00246C20, 0x14 bytes, matching. Class start (record 0x0043D4F0, no step): sets bit 0x02 of the map
  * object's flags. The original never writes v0: the caller (0x002456F0) has just loaded this
  * function's address into v0 for its jalr, so the "record" returned is that address (non-zero:
  * the start never fails; the release does not use it). */
@@ -91,7 +91,9 @@ u32 func_00246C20(u8 *o, int arg)
 {
     (void)arg;
     map_object(o)[0x69] |= 0x02;
-    return 0x00246C20;
+#ifdef SW2E_PC
+    return 0x00246C20;   /* the PS2 build leaves v0 as the caller loaded it */
+#endif
 }
 
 /* 0x00246C40, 0x14 bytes, matching. Class release (record 0x0043D4F0): clears bit 0x02 of the map object's
@@ -100,6 +102,8 @@ void func_00246C40(u8 *o)
 {
     map_object(o)[0x69] &= 0xFD;
 }
+
+extern u8 g_00799410[];                  /* the map's path records, 0x10 bytes each */
 
 /* 0x002BEBC0, 0x94 bytes. Step of map object kind 5 (kind record 0x0043FF30, +0x18), the one
  * moving along the map's path records (0x00799410, 0x10 bytes each, loaded by 0x002BEAE0).
@@ -113,26 +117,24 @@ int func_002BEBC0(u8 *a)
     float speed;
 
     switch (a[9]) {
-    case 3:
-    case 1:
-        forward = 0;
-        break;
-    case 2:
     case 0:
+    case 2:
         forward = 1;
+        break;
+    case 1:
+    case 3:
+        forward = 0;
         break;
     default:
         forward = 0;
         break;
     }
-    rec = (u8 *)PS2_PTR(0x00799410 + a[10] * 0x10);
+    rec = g_00799410 + a[10] * 0x10;
     if (forward != 0)
         speed = F32(rec, 8);
     else
         speed = F32(rec, 0xC);
-    if (fabsf(F32(a, 4) * speed) < fabsf(F32(rec, 4)))
-        return 0;
-    return 1;
+    return fabsf(F32(a, 4) * speed) >= fabsf(F32(rec, 4));
 }
 
 /* 0x002DBCC0, 0x14 bytes, matching. Class release (record 0x00442880, tumbling pieces): the piece record
@@ -142,7 +144,9 @@ void func_002DBCC0(u8 *o)
     release_record(o, &g_0045D614, 0);
 }
 
-/* 0x002DC600, 0x50 bytes. Class step (record 0x004428A0): adds `dt` to the record's time +4;
+extern u8 g_00412B50[];                  /* 0x50-byte entries */
+
+/* 0x002DC600, 0x50 bytes, matching. Class step (record 0x004428A0): adds `dt` to the record's time +4;
  * done (1) once it reaches the limit +0x58 of entry (record byte +0xD) - 1 of the 0x50-byte
  * table at 0x00412B50. */
 int func_002DC600(float dt, u8 *o)
@@ -152,9 +156,7 @@ int func_002DC600(float dt, u8 *o)
     float t = F32(rec, 4) + dt;
 
     F32(rec, 4) = t;
-    if (t < *(float *)PS2_PTR(0x00412B50 + k * 0x50 + 0x58))
-        return 0;
-    return 1;
+    return t >= *(float *)(g_00412B50 + k * 0x50 + 0x58);
 }
 
 /* 0x002DCE00, 0x14 bytes, matching. Class release (record 0x004428C0, thrown parts): the record goes back
@@ -208,14 +210,16 @@ void func_002DE9D0(u8 *o)
     release_record(o, &FREE_NODES, 0);
 }
 
-/* 0x002DED50, 0x14 bytes. Class start (record 0x00442960, no step): sets the map object's flag
+/* 0x002DED50, 0x14 bytes, matching. Class start (record 0x00442960, no step): sets the map object's flag
  * bits 0x07. Like 0x00246C20 the original leaves v0 as loaded by the caller (this function's
  * address), so the start never fails. */
 u32 func_002DED50(u8 *o, int arg)
 {
     (void)arg;
     map_object(o)[0x69] |= 0x07;
-    return 0x002DED50;
+#ifdef SW2E_PC
+    return 0x002DED50;   /* the PS2 build leaves v0 as the caller loaded it */
+#endif
 }
 
 /* 0x002DED70, 0x14 bytes, matching. Class release (record 0x00442960): clears the map object's flag bits

@@ -53,14 +53,26 @@ extern ps2ptr g_007BA840_a;
 #define g_007BA840 ((u8 *)PS2_PTR(g_007BA840_a))
 #define g_007BA840_SET(v) (g_007BA840_a = PS2_ADDR(v))
 #else
-extern u8 *g_007BA840;
+extern u8 *g_007BA840[];
+#define g_007BA840 (g_007BA840[0])
 #define g_007BA840_a (*(ps2ptr *)&g_007BA840)
 #define g_007BA840_SET(v) (g_007BA840 = (v))
 #endif
 extern u8 g_00418D80[][4];
 extern short g_00418B80[][0x2A];
 extern int g_0056CCA4[4];
-extern float g_0056CCC0, g_0056CCC4;
+#ifdef SW2E_PC
+extern float g_0056CCC0;
+#else
+extern float g_0056CCC0[];
+#define g_0056CCC0 (g_0056CCC0[0])
+#endif
+#ifdef SW2E_PC
+extern float g_0056CCC4;
+#else
+extern float g_0056CCC4[];
+#define g_0056CCC4 (g_0056CCC4[0])
+#endif
 
 #define FONT_COLOUR(c) (g_0056CCA4[0] = g_0056CCA4[1] = g_0056CCA4[2] = g_0056CCA4[3] = (c))
 #define FONT_SIZE(s) (g_0056CCC0 = (s), g_0056CCC4 = (s))
@@ -248,36 +260,36 @@ u8 *func_00391CB0(void)
     return g_007BA7D0;
 }
 
-/* 0x00391E60, 0x48 bytes. */
+/* 0x00391E60, 0x48 bytes, matching. */
 void func_00391E60(void)
 {
     func_002ED190(0x20);
-    g_007BA838[0] = 1.0f;
     SBIT(g_007BA83D[0], 0) = 0;
+    g_007BA838[0] = 1.0f;
 }
 
-/* 0x00391EB0, 0x48 bytes. */
+/* 0x00391EB0, 0x48 bytes, matching. */
 void func_00391EB0(void)
 {
     func_002ED190(0x21);
-    g_007BA818[0] = 1.0f;
     SBIT(g_007BA81D[0], 0) = 0;
+    g_007BA818[0] = 1.0f;
 }
 
-/* 0x00391F00, 0x48 bytes. */
+/* 0x00391F00, 0x48 bytes, matching. */
 void func_00391F00(void)
 {
     func_002ED190(0x2A);
-    g_007BA7F8[0] = 1.0f;
     SBIT(g_007BA7FD[0], 0) = 0;
+    g_007BA7F8[0] = 1.0f;
 }
 
-/* 0x00391F50, 0x48 bytes. */
+/* 0x00391F50, 0x48 bytes, matching. */
 void func_00391F50(void)
 {
     func_002ED190(0x22);
-    g_007BA7D8[0] = 1.0f;
     SBIT(g_007BA7DD[0], 0) = 0;
+    g_007BA7D8[0] = 1.0f;
 }
 
 /* 0x00392340, 0x60 bytes, matching. The list's arrows. */
@@ -287,7 +299,7 @@ void func_00392340(int on)
         func_003BD640(0x1A, 0xAE, 0x40, 0);
 }
 
-/* 0x00392440, 0x128 bytes. Draws officer `o`'s name on line `i` (sliding in). */
+/* 0x00392440, 0x128 bytes, matching. Draws officer `o`'s name on line `i` (sliding in). */
 void func_00392440(int o, int i)
 {
     int x = *(short *)g_007BA830 - *(short *)(g_007BA830 + 4) * (i * 2 - (g_007BA840[0x13] - 10)) / 10;
@@ -322,13 +334,14 @@ static int slide_x(u8 *b, int i)
 /* Steps list window `b` (`last`: the last line's frame count). */
 #define LW_STEP(b, w, last, rest) do {                                  \
     int r_;                                                             \
-    LW_WIN_SET(b, (w));                                                    \
-    r_ = func_001AE550(LW_SPEED(b), (w), (short *)(b), (b) + 0xC, 0);   \
-    LW_FLAGS(b) = (LW_FLAGS(b) & 0xFE) | (r_ & 1);                      \
-    if ((r_ & 1) != 0) {                                                \
+    u8 *w_ = (w);                                                       \
+    LW_WIN_SET(b, w_);                                                  \
+    r_ = func_001AE550(LW_SPEED(b), w_, (short *)(b), (b) + 0xC, 0);    \
+    SBIT(LW_FLAGS(b), 0) = r_;                                          \
+    if (SBIT(LW_FLAGS(b), 0) != 0) {                                    \
         int t_ = func_002ED160();                                       \
         if (t_ < (last)) {                                              \
-            LW_FLAGS(b) &= 0xFE;                                        \
+            SBIT(LW_FLAGS(b), 0) = 0;                                        \
             LW_WIN(b)[0x13] = t_;                                       \
         } else {                                                        \
             LW_WIN(b)[0x13] = (rest);                                   \
@@ -463,8 +476,30 @@ void func_00393560(void)
 typedef unsigned long long u64;
 
 extern char g_00459AE0[], g_00459B08[], g_00459B20[];
-extern short g_007BA850, g_007BA852;
-extern u8 g_007BA85C, g_007BA85D;
+#ifdef SW2E_PC
+extern short g_007BA850;
+#else
+extern short g_007BA850[];
+#define g_007BA850 (g_007BA850[0])
+#endif
+#ifdef SW2E_PC
+extern short g_007BA852;
+#else
+extern short g_007BA852[];
+#define g_007BA852 (g_007BA852[0])
+#endif
+#ifdef SW2E_PC
+extern u8 g_007BA85C;
+#else
+extern u8 g_007BA85C[];
+#define g_007BA85C (g_007BA85C[0])
+#endif
+#ifdef SW2E_PC
+extern u8 g_007BA85D;
+#else
+extern u8 g_007BA85D[];
+#define g_007BA85D (g_007BA85D[0])
+#endif
 #ifdef SW2E_PC
 extern ps2ptr g_0045D0B0_a;                   /* (small data) */
 #define g_0045D0B0 ((u8 *)PS2_PTR(g_0045D0B0_a))
@@ -498,12 +533,12 @@ void func_00395330(void)
     func_003914C0();
     g_007BA838[0] = 1.0f;
     SBIT(g_007BA83D[0], 0) = 0;
-    g_007BA818[0] = 1.0f;
     SBIT(g_007BA81D[0], 0) = 0;
-    g_007BA7F8[0] = 1.0f;
+    g_007BA818[0] = 1.0f;
     SBIT(g_007BA7FD[0], 0) = 0;
-    g_007BA7D8[0] = 1.0f;
+    g_007BA7F8[0] = 1.0f;
     SBIT(g_007BA7DD[0], 0) = 0;
+    g_007BA7D8[0] = 1.0f;
 }
 
 /* 0x00395420, 0x38 bytes, matching. */
@@ -517,38 +552,46 @@ void func_00395420(void)
     }
 }
 
-/* 0x00395460, 0xB0 bytes. Draws the lists screen by its step. */
+/* 0x00395460, 0xB0 bytes, matching. Draws the lists screen by its step. */
 void func_00395460(void)
 {
-    int s = *(int *)(func_00391250() + 4);
-
-    if (s == 4) {
-        func_00393560();
-        func_003E8940();
-    } else if (s == 2 || s == 3) {
-        func_00392FF0(0);
-        func_003E8940();
-    } else if (s == 1) {
+    switch (*(int *)(func_00391250() + 4)) {
+    case 0:
+        func_00392D80();
+        break;
+    case 1:
         func_003E8940();
         func_00392EB0();
-    } else if (s == 0) {
-        func_00392D80();
+        break;
+    case 3:
+    case 2:
+        func_00392FF0(0);
+        func_003E8940();
+        break;
+    case 4:
+        func_00393560();
+        func_003E8940();
+        break;
     }
 }
-
-/* 0x00395510, 0x88 bytes. */
+/* 0x00395510, 0x88 bytes, matching. */
 void func_00395510(void)
 {
-    int s = *(int *)(func_00391250() + 4);
-
-    if (s == 4)
+    switch (*(int *)(func_00391250() + 4)) {
+    case 0:
+        break;
+    case 1:
         func_003E95D0();
-    else if (s == 3 || s == 2)
+        break;
+    case 2:
+    case 3:
         func_003E95D0();
-    else if (s == 1)
+        break;
+    case 4:
         func_003E95D0();
+        break;
+    }
 }
-
 /* 0x003956B0, 0x128 bytes. The selected movie's picture. */
 int func_003956B0(void)
 {
@@ -720,23 +763,23 @@ void func_00396420(u32 *p)
     func_00143C90();
 }
 
-/* 0x00396480, 0xA4 bytes. Waits for the movie file (reloading it when its header is wrong). */
+/* 0x00396480, 0xA4 bytes, matching. Waits for the movie file (reloading it when its header is wrong). */
 void func_00396480(u32 *p)
 {
     if ((p[0] & 0x10) != 0)
         return;
     if (func_00102960(0) == 0)
         return;
-    if (func_0011EAE8((u8 *)PS2_PTR(p[4]), g_0045D0B0, 4) == 0) {
+    if (func_0011EAE8((u8 *)PS2_PTR(p[4]), g_0045D0B0, 4) != 0) {
+        func_00143DA0((void *)PS2_PTR(p[3]), (unsigned char *)PS2_PTR(p[4]), 0x1300);
+        p[0] |= 0x10;
+        func_001037F0(1);
+    } else {
         if (p[4] != 0) {
             func_00102EC0((u8 *)PS2_PTR(p[4]));
             p[4] = 0;
         }
         func_00395E20((u8 *)p, 1);
-    } else {
-        func_00143DA0((void *)PS2_PTR(p[3]), (unsigned char *)PS2_PTR(p[4]), 0x1300);
-        p[0] |= 0x10;
-        func_001037F0(1);
     }
 }
 
@@ -744,13 +787,19 @@ void func_00396480(u32 *p)
  * menu's checks (parts of 0x00397160-0x00397F3C). ---- */
 
 extern u8 g_007BA870[0x38];              /* the movie gallery */
+#ifdef SW2E_PC
 extern float g_007BA858;
+#else
+extern float g_007BA858[];
+#define g_007BA858 (g_007BA858[0])
+#endif
 #ifdef SW2E_PC
 extern ps2ptr g_007BA860_a;
 #define g_007BA860 ((u8 *)PS2_PTR(g_007BA860_a))
 #define g_007BA860_SET(v) (g_007BA860_a = PS2_ADDR(v))
 #else
-extern u8 *g_007BA860;
+extern u8 *g_007BA860[];
+#define g_007BA860 (g_007BA860[0])
 #define g_007BA860_a (*(ps2ptr *)&g_007BA860)
 #define g_007BA860_SET(v) (g_007BA860 = (v))
 #endif
@@ -777,7 +826,7 @@ void func_00397170(void)
     func_003963D0();
 }
 
-/* 0x003971B0, 0x80 bytes. Opens the gallery (once). */
+/* 0x003971B0, 0x80 bytes, matching. Opens the gallery (once), then resets the list window's speed and flag. */
 void func_003971B0(void)
 {
     u8 *q = func_00397160();
@@ -787,11 +836,10 @@ void func_003971B0(void)
         func_00102960(0);
         *(int *)(q + 0x18) = 1;
         func_001037F0(0);
-        g_007BA858 = 1.0f;
-        g_007BA85D &= 0xFE;
     }
+    SBIT(g_007BA85D, 0) = 0;
+    g_007BA858 = 1.0f;
 }
-
 /* 0x00397230, 0x28 bytes, matching. */
 void func_00397230(void)
 {
@@ -834,7 +882,7 @@ void func_00397330(void)
         return;
     g_007BA860_SET(func_002EE540());
     r = func_001AE550(g_007BA858, g_007BA860, &g_007BA850, &g_007BA85C, 0);
-    g_007BA85D = (g_007BA85D & 0xFE) | (r & 1);
+    SBIT(g_007BA85D, 0) = r;
     func_00396420((u32 *)q);
     func_003957E0();
     func_00395940();
@@ -868,7 +916,7 @@ void func_00397430(void)
     func_00392570(1);
 }
 
-/* 0x00397540, 0x11C bytes. */
+/* 0x00397540, 0x11C bytes, matching. */
 void func_00397540(void)
 {
     u8 *b = func_00391C90(), *c = func_00391CA0();
@@ -877,7 +925,7 @@ void func_00397540(void)
     LW_STEP(b, func_002EE570(), 0xC, 0xE);
     LW_WIN_SET(c, func_002EE5D0());
     r = func_001AE550(LW_SPEED(c), LW_WIN(c), (short *)c, c + 0xC, 0);
-    LW_FLAGS(c) = (LW_FLAGS(c) & 0xFE) | (r & 1);
+    SBIT(LW_FLAGS(c), 0) = r;
     func_00392790(1);
     func_00392850();
 }
@@ -907,19 +955,19 @@ void func_00397700(int o, int i)
     FONT_COLOUR(5);
 }
 
-/* 0x00397830, 0xB4 bytes. */
+/* 0x00397830, 0xB4 bytes, matching. */
 void func_00397830(void)
 {
     u8 *a = func_00391C80(), *b = func_00391C90(), *c = func_00391CA0(), *d = func_00391CB0();
 
     func_00397660();
-    LW_FLAGS(a) &= 0xFE;
+    SBIT(LW_FLAGS(a), 0) = 0;
     LW_SPEED(a) = 1.0f;
-    LW_FLAGS(b) &= 0xFE;
+    SBIT(LW_FLAGS(b), 0) = 0;
     LW_SPEED(b) = 1.0f;
-    LW_FLAGS(c) &= 0xFE;
+    SBIT(LW_FLAGS(c), 0) = 0;
     LW_SPEED(c) = 1.0f;
-    LW_FLAGS(d) &= 0xFE;
+    SBIT(LW_FLAGS(d), 0) = 0;
     LW_SPEED(d) = 1.0f;
 }
 
@@ -928,7 +976,7 @@ void func_003978F0(void)
 {
 }
 
-/* 0x00397900, 0x104 bytes. */
+/* 0x00397900, 0x104 bytes, matching. */
 void func_00397900(void)
 {
     u8 *p = func_00391250(), *b = func_00391CB0();
@@ -942,25 +990,28 @@ void func_00397900(void)
     func_00392AF0();
 }
 
-/* 0x00397A10, 0xB0 bytes. Draws the special officers screen by its step. */
+/* 0x00397A10, 0xB0 bytes, matching. Draws the special officers screen by its step. */
 void func_00397A10(void)
 {
-    int s = *(int *)(func_00391250() + 4);
-
-    if (s == 4) {
-        func_00397900();
-        func_003E8940();
-    } else if (s == 2 || s == 3) {
-        func_00392FF0(1);
-        func_003E8940();
-    } else if (s == 1) {
+    switch (*(int *)(func_00391250() + 4)) {
+    case 0:
+        func_00397430();
+        break;
+    case 1:
         func_003E8940();
         func_00397540();
-    } else if (s == 0) {
-        func_00397430();
+        break;
+    case 3:
+    case 2:
+        func_00392FF0(1);
+        func_003E8940();
+        break;
+    case 4:
+        func_00397900();
+        func_003E8940();
+        break;
     }
 }
-
 /* 0x00397AC0, 0x1C bytes, matching. */
 void func_00397AC0(void)
 {
@@ -991,24 +1042,35 @@ void func_00397E00(void)
 }
 #pragma pop
 
-/* 0x00397E50, 0xA8 bytes. Whether the chosen province has a force to act on. */
+/* A force number in range (the original keeps the test result in a register). */
+static inline int el_force_ok(int f)
+{
+    return f >= 0 && f < func_0030AB90();
+}
+
+/* Whether `v` is non-zero, as a value. */
+static inline int el_is_set(int v)
+{
+    return !!v;
+}
+
+/* 0x00397E50, 0xA8 bytes, matching. Whether the chosen province has a force to act on. */
 int func_00397E50(void)
 {
     int v = *(int *)g_007BA8B0, r = 0, k;
 
-    if (v >= 0 && v < func_0030AB90()) {
-        func_0030BBD0(v, 0);
-        for (k = 0; k < 0x19; k++) {
-            if (func_0030B2F0(k) != 0) {
-                r = 1;
-                break;
-            }
+    if (!el_force_ok(v))
+        return 0;
+    func_0030BBD0(v, 0);
+    for (k = 0; k < 0x19; k++) {
+        if (el_is_set(func_0030B2F0(k))) {
+            r = 1;
+            break;
         }
-        func_0030B330();
     }
+    func_0030B330();
     return r;
 }
-
 /* 0x00397F00, 0x40 bytes, matching. Whether a slot is in use. */
 int func_00397F00(void)
 {

@@ -401,18 +401,23 @@ void func_0020C4D0(u8 *q, u8 *u)
 
 /* ---------------------------------------------------------------------------------------- */
 
-/* 0x0020E740, 0x6C bytes. Runs func_0020E5C0(a, b, c), then asks for model file `model` with
+extern u32 g_0073C484[];                 /* the model files (PS2 addresses) */
+extern int g_0073C790[];                 /* the model file asked for */
+extern u8 g_0073C799[];                  /* its priority */
+
+/* 0x0020E740, 0x6C bytes, matching. Runs func_0020E5C0(a, b, c), then asks for model file `model` with
  * priority `v` (0x73C790 / 0x73C799) when its slot (0x73C484) is empty or holds a higher value. */
 void func_0020E740(int a, int b, int c, int model, u32 v)
 {
     u32 e;
 
     func_0020E5C0(a, b, c);
-    e = *(u32 *)PS2_PTR(0x0073C484 + model * 4);
+    e = g_0073C484[model];
     if (e == 0 || v < *(u32 *)PS2_PTR(e)) {
-        *(int *)PS2_PTR(0x0073C790) = model;
-        *(u8 *)PS2_PTR(0x0073C799) = (u8)v;
+        g_0073C790[0] = model;
+        g_0073C799[0] = (u8)v;
     }
+
 }
 
 /* 0x0020EFF0, 0x4C bytes. Runs down a timer (+0x20) by `step`, not below 0, and scales the

@@ -55,7 +55,7 @@ extern u8 g_00730A20[2][0x174];
 extern u8 g_00730DA0[3][0x10];           /* the effect pairs */
 extern int g_00730E50[];
 extern u8 *g_0073C7B0[0x34F];            /* the event file cache */
-extern u8 g_0073C7A4;
+extern u8 g_0073C7A4[];
 extern u8 g_0073C7A5[];
 extern char g_00428EE8[];                /* the allocations' source name */
 #ifdef SW2E_PC
@@ -81,7 +81,7 @@ void func_001DA940(u8 *p);
 void func_001DB8C0(void);
 void func_001DA980(u8 *p);
 void func_001D76F0(u8 *c);
-void func_001E2150(void);
+void func_001E2150(u8 *p);
 void func_001D9750(int k);
 void func_001DAEB0(u8 *p);
 void func_002E9B70(u8 *p);
@@ -115,8 +115,8 @@ void func_001D8E50(u8 *e)
     }
 }
 
-/* 0x001D8E90, 0x2C bytes, matching. */
-void func_001D8E90(void)
+/* 0x001D8E90, 0x2C bytes, matching. (`p` unused: its caller passes the event record.) */
+void func_001D8E90(u8 *p)
 {
     func_001D7BD0();
     func_001D7920();
@@ -137,7 +137,7 @@ void func_001D8EF0(int a, int b)
 }
 
 /* 0x001D8F10, 0x2C bytes, matching. Back to the kept scene kind. */
-void func_001D8F10(void)
+void func_001D8F10(u8 *p)
 {
     func_001C8870(0xB);
     func_001C8870(0xC);
@@ -168,16 +168,16 @@ void func_001D9280(u8 *p)
     func_001D91F0((unsigned int *)(p), 1);
 }
 
-/* 0x001D92E0, 0x6C bytes. Ends it. */
+/* 0x001D92E0, 0x6C bytes, matching. Ends it. */
 void func_001D92E0(u8 *p)
 {
     func_001DB8C0();
     func_00272C00(p);
-    func_001D8F10();
+    func_001D8F10(p);
     func_001DA980(p);
     func_001D76F0(g_00730570[g_0045D3E0]);
     func_001E3010(PS2_ADDR(p));
-    g_0073C7A4 = 0;
+    g_0073C7A4[0] = 0;
 }
 
 /* 0x001D9350, 0x5C bytes. */
@@ -191,8 +191,8 @@ void func_001D9350(u8 *p)
      * at that battle's tear-down: harmless reads of stale PS2 memory there, a crash here) */
     if ((*(u32 *)p & 1) != 0)
 #endif
-    func_001E2150();
-    func_001D8E90();
+    func_001E2150(p);
+    func_001D8E90(p);
     func_00272B60(p);
 }
 
@@ -634,7 +634,7 @@ void func_001E2360(float dt)
 /* 0x001E2150, 0x208 bytes. The event actors each frame: those on (flag 2) are posed (horses by
  * 0x001DFE70, the others by 0x001E01D0 at their own time) and, the first time (flag 0x80), lit
  * (kinds below 0x1C: 0x0014D560, 50); then 0x001DC3C0. */
-void func_001E2150(void)
+void func_001E2150(u8 *p)
 {
     u32 i;
 
@@ -858,13 +858,18 @@ int func_001E1900(void)
 /* 0x001D77B0, 0x40 bytes. A free spark slot; 0 for none. */
 u8 *func_001D77B0(void)
 {
+    u8 *p;
     int k;
 
+#ifdef SW2E_PC
     if (NO_SPARKS())
         return 0;
-    for (k = 0; k < 0x10; k++)
-        if (SPARK(k)[0x26] == 0)
-            return SPARK(k);
+#endif
+    p = SPARK(0);
+    for (k = 0; k < 0x10; k++, p += 0x30) {
+        if (p[0x26] == 0)
+            return p;
+    }
     return 0;
 }
 
@@ -885,12 +890,12 @@ extern float g_0045CDA4;                  /* (small data) the far value */
 extern u32 g_0045D3D0;                    /* (small data) the camera kept */
 extern float g_00730560[];                /* a colour */
 
-/* 0x001D76F0, 0x48 bytes. Back from an event scene: the camera kept (g_0045D3D0) is the current
+/* 0x001D76F0, 0x48 bytes, matching. Back from an event scene: the camera kept (g_0045D3D0) is the current
  * one again, the far value 1000, light entry 0 from the colour at 0x00730560 (0x00218710). */
 void func_001D76F0(u8 *c)
 {
-    g_0045CDA4 = 1000.0f;
     g_0045D2C0_SET((u8 *)PS2_PTR(g_0045D3D0));
+    g_0045CDA4 = 1000.0f;
     func_00218710(g_00730560[0], g_00730560[1], g_00730560[2], g_00730560[3]);
 }
 
@@ -1039,41 +1044,51 @@ void func_001DBC30(float f)
     *(float *)(p + 0x14) = *(float *)(p + 0x18) * f + *(float *)(p + 0x14) + 0.0f;
 }
 
-/* 0x001DBC60, 0x3C bytes. A free effect pair. */
+/* 0x001DBC60, 0x3C bytes, matching. A free effect pair. */
 u8 *func_001DBC60(void)
 {
+    u8 *p = g_00730DA0[0];
     int k;
 
-    for (k = 0; k < 3; k++) {
-        if (g_00730DA0[k][0xE] == 0)
-            return g_00730DA0[k];
+    for (k = 0; k < 3; k++, p += 0x10) {
+        if (p[0xE] == 0)
+            return p;
     }
     return 0;
 }
 
-/* 0x001DBCA0, 0x4C bytes. The effect pair with id `v`. */
-u8 *func_001DBCA0(short v)
+/* 0x001DBCA0, 0x4C bytes, matching. The effect pair with id `v`. */
+u8 *func_001DBCA0(u16 v)
 {
+    u8 *p;
     int k;
 
-    for (k = 0; k < 3; k++) {
-        if (g_00730DA0[k][0xE] != 0 && *(short *)(g_00730DA0[k] + 0xC) == v)
-            return g_00730DA0[k];
+    for (k = 0, p = g_00730DA0[0]; k < 3; k++, p += 0x10) {
+        if (p[0xE] != 0 && *(u16 *)(p + 0xC) == v)
+            return p;
     }
     return 0;
 }
 
-/* 0x001DBCF0, 0x54 bytes. */
+/* 0x001DBCF0, 0x54 bytes, matching. */
 void func_001DBCF0(void)
 {
-    int k;
+    u8 *p;
 
-    for (k = 0; k < 3; k++) {
-        *(int *)(g_00730DA0[k] + 8) = 0;
-        *(short *)(g_00730DA0[k] + 0xC) = 0;
-        g_00730DA0[k][0xE] = 0;
-        g_00730DA0[k][0xF] = 0;
-    }
+    *(int *)(g_00730DA0[0] + 8) = 0;
+    *(short *)(g_00730DA0[0] + 0xC) = 0;
+    g_00730DA0[0][0xE] = 0;
+    g_00730DA0[0][0xF] = 0;
+    p = g_00730DA0[1];
+    *(int *)(p + 8) = 0;
+    *(short *)(p + 0xC) = 0;
+    p[0xE] = 0;
+    p[0xF] = 0;
+    p = g_00730DA0[2];
+    *(int *)(p + 8) = 0;
+    *(short *)(p + 0xC) = 0;
+    p[0xE] = 0;
+    p[0xF] = 0;
 }
 
 /* 0x001DC430, 0x5C bytes, matching. */

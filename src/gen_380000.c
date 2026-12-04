@@ -16,15 +16,47 @@ typedef unsigned long long u64;
 
 #ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_00389B40   /* the original callers here see it this way */
+#define SW2E_OWN_PROTO_func_0035DB20
+#define SW2E_OWN_PROTO_func_003A0AB0
+#define SW2E_OWN_PROTO_func_003A13B0
+#define SW2E_OWN_PROTO_func_002F4820
 #endif
 #ifdef SW2E_PC
 #define SW2E_OWN_PROTO_func_00389490   /* (PC: called through table 0x00417670 with a pointer) */
 #define SW2E_OWN_PROTO_func_00389CD0
 #endif
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_003A0440
+#endif
 #include "sw2e_protos.h"
+extern u8 g_0042FDD0[];
+extern u8 g_0043C120[];
+extern u8 g_0043C780[];
+extern u8 g_0043C784[];
+extern u8 g_0050074E[];
+extern u8 g_00500764[];
+extern u8 g_00500765[];
+extern u8 g_007B98A4[];
+extern u8 g_007B98B0[];
+extern u8 g_007B98B4[];
+extern u8 g_007B9980[];
+extern u8 g_007BEADC[];
+extern u8 g_007BEB20[];
+extern u8 g_007BEB64[];
+extern char g_00459630[];
+extern char g_00459A28[];
+extern char g_00459A30[];
+extern char g_0045B3E0[];
+#ifndef SW2E_PC
+int func_003A0440(int, int);
+#endif
 #ifndef SW2E_PC
 int func_00389B40();
+int func_0035DB20(int, int);
+int func_003A0AB0(int);
+int func_003A13B0(int);
+void func_002F4820(unsigned int, int, int);
 #endif
 
 #include "sw2e_draw.h"
@@ -40,20 +72,20 @@ extern u8 g_007BC0F0[0x18];
 #define true 1
 #define false 0
 
-extern u8 g_00417650[0x4];
+extern u8 g_00417650[];
 extern u8 g_00418EF0[0x21];
-extern u8 g_0041C080[0x4];
+extern u8 g_0041C080[];
 extern u8 g_0041C0C0[];
 extern u8 g_0041C0E0[0x44];
-extern u8 g_00428138[0x4];
+extern u8 g_00428138[];
 extern u8 g_00459720[0xE];
-extern u8 g_00459B60[0x8];
+extern u8 g_00459B60[];
 extern u8 g_00459C10[0x10];
-extern u8 g_00459EF0[0x4];
+extern u8 g_00459EF0[];
 extern u8 g_0045A830[0x10B];
 extern u8 g_0045A894[0x20];
 extern u8 g_0045A8B0[0x8C];
-extern u8 g_0045AD90[0x4];
+extern u8 g_0045AD90[];
 extern u8 g_0045C5C0[0x38];
 extern u8 g_0045C5F8[0xC];
 extern u32 g_0045C9B0[];
@@ -68,12 +100,12 @@ extern u8 g_00459830[];
 extern u8 g_0045D7D0[4];
 extern u8 g_0045D7DC[0x8];
 extern u8 g_0050074C[0x1A];
-extern u8 g_005BA6A0[0x4];
+extern u8 g_005BA6A0[];
 extern u8 g_00669D60[0x10];
-extern u8 g_00669DB8[0x4];
+extern u8 g_00669DB8[];
 extern u8 g_00669DEC[0x4C];
-extern u8 g_00669F9C[0x8];
-extern u8 g_0068F0F8[0x8];
+extern u8 g_00669F9C[];
+extern u8 g_0068F0F8[];
 extern u8 g_00799A24[0x24];
 extern u8 g_007B9E58[0x10];
 extern u8 g_007B9F40[];
@@ -82,7 +114,7 @@ extern u8 g_007BA5E0[];
 extern u8 g_007BA8B0[0x10];
 extern u8 g_007BA8B8[0x10];
 extern u8 g_007BA8BC[0x18];
-extern u8 g_007BA8C4[0x4];
+extern u8 g_007BA8C4[];
 extern u8 g_007BAC20[0x1C];
 extern u8 g_007BAC24[0x18];
 extern u8 g_007BAC34[];
@@ -90,14 +122,14 @@ extern u8 g_007BAC38[];
 extern u8 g_007BAC40[0x10];
 extern u8 g_007BACB4[0x13C];
 extern u8 g_007BACC4[0x12C];
-extern u8 g_007BADC4[0x4];
+extern u8 g_007BADC4[];
 extern u8 g_007BADC8[0x28];
 extern u8 g_007BAE70[0x24];
 extern u8 g_007BAE74[];
 extern u8 g_007BAE78[];
 extern u8 g_007BAE7C[0x14];
 extern u8 g_007BAE94[];
-extern u8 g_007BAE88[0x4];
+extern u8 g_007BAE88[];
 extern u8 g_007BC120[0x10];
 extern u8 g_007BEAD0[0xC];
 extern u8 g_007BFDD8[0xC];
@@ -105,7 +137,11 @@ extern int g_0045D1C8;   /* (small data) */
 extern int g_0045D7D4;   /* (small data) */
 extern int g_0045D7D8;   /* (small data) */
 extern int g_0045D824;   /* (small data) */
+#ifdef SW2E_PC
 extern u32 g_7000015C;   /* (scratchpad) */
+#else
+#define g_7000015C (*(u32 *)0x7000015C)   /* (scratchpad) */
+#endif
 
 int func_0011EB80();
 int func_001204B0();
@@ -1227,7 +1263,7 @@ void func_003907B0(void)
     int iVar2;
     int iVar3;
 
-    *(u32 *)(g_0045D7DC + 0x4) = PS2_ADDR(func_001026D0(1, 0x80, 0, 1, 0, 0, (char *)PS2_PTR(0x459A30), 0x42));
+    *(u32 *)(g_0045D7DC + 0x4) = PS2_ADDR(func_001026D0(1, 0x80, 0, 1, 0, 0, (char *)g_00459A30, 0x42));
     func_00102960(1);
     iVar2 = 0;
     iVar1 = 0;
@@ -1998,7 +2034,13 @@ void func_0039BC20(u32 *param_1)
     param_1[3] = 0;
 }
 
-/* 0x0039C410, 0x74 bytes. */
+/* Whether `v` is non-zero, as a value (the original keeps it in a register). */
+static inline int is_set_0039C410(int v)
+{
+    return !!v;
+}
+
+/* 0x0039C410, 0x74 bytes, matching. */
 void func_0039C410(void)
 {
     u8 *p;
@@ -2007,7 +2049,7 @@ void func_0039C410(void)
     p = (u8 *)PS2_PTR(*(int *)PS2_PTR(PS2_ADDR(func_002FC2C0()) + 0x6AC) + 0x28);
     func_003F0A00(p);
     for (i = 0; i < *(int *)(p + 0x140); i++) {
-        if (*(int *)(p + 0x120 + i * 4) != 0) {
+        if (is_set_0039C410(*(int *)(p + 0x120 + i * 4))) {
             *(int *)(p + 0x140) = i;
             break;
         }
@@ -2673,14 +2715,14 @@ void func_003A32C0(void)
     } while (iVar3 < 0x19F);
 }
 
-/* 0x003A3860, 0xB8 bytes. */
+/* 0x003A3860, 0xB8 bytes, matching. */
 void func_003A3860(int param_1, int param_2)
 {
     int iVar1;
-    int iVar3;
-    int iVar4;
     int lVar2;
     u32 uVar5;
+    int iVar4;
+    int iVar3;
 
     iVar1 = func_003A0440(param_1, param_2);
     uVar5 = 0;
@@ -2803,7 +2845,7 @@ void func_003A3CE0(int param_1)
     func_003A11B0(uVar3, puVar2[0x13]);
 }
 
-/* 0x003A3DB0, 0x7C bytes. */
+/* 0x003A3DB0, 0x7C bytes, matching. */
 void func_003A3DB0(void)
 {
     int iVar4;
@@ -3020,7 +3062,7 @@ void func_003A5010(void)
     } while (iVar9 < 2);
 }
 
-/* 0x003A54A0, 0x1A4 bytes. */
+/* 0x003A54A0, 0x1A4 bytes, matching. */
 void func_003A54A0(int param_1)
 {
     int iVar2;
@@ -3317,7 +3359,7 @@ void func_003A5C40(int param_1)
         iVar1 = iVar1 + 5;
     } while (iVar3 < 0x19);
     func_003A9170();
-    *(u32 *)(g_007BACC4) = PS2_ADDR(func_001026D0(1, *(u32 *)(g_00459EF0 + param_1 * 4), 0, 1, 0, 0, (char *)PS2_PTR(0x45B3E0), 0x451));
+    *(u32 *)(g_007BACC4) = PS2_ADDR(func_001026D0(1, *(u32 *)(g_00459EF0 + param_1 * 4), 0, 1, 0, 0, (char *)g_0045B3E0, 0x451));
     func_00102960(1);
 }
 
@@ -5497,7 +5539,7 @@ void func_003BFC30(u32 *param_1, int param_2, int param_3)
 
     *(u32 *)(g_007BEAD0 + 0x8) = (u32)(param_3 != 0);
     *(u32 *)(g_007BEAD0) = 0;
-    puVar3 = (u32 *)PS2_PTR(0x7BEADC);
+    puVar3 = (u32 *)g_007BEADC;
     iVar1 = 0x11;
     puVar2 = param_1;
     *(u32 *)(g_007BEAD0 + 0x4) = param_2;
@@ -5508,7 +5550,7 @@ void func_003BFC30(u32 *param_1, int param_2, int param_3)
         puVar3 = puVar3 + 1;
     } while (0 < iVar1);
     puVar3 = param_1 + 0x11;
-    puVar2 = (u32 *)PS2_PTR(0x7BEB20);
+    puVar2 = (u32 *)g_007BEB20;
     iVar1 = 0x11;
     do {
         iVar1 = iVar1 + -1;
@@ -5517,7 +5559,7 @@ void func_003BFC30(u32 *param_1, int param_2, int param_3)
         puVar2 = puVar2 + 1;
     } while (0 < iVar1);
     param_1 = param_1 + 0x22;
-    puVar2 = (u32 *)PS2_PTR(0x7BEB64);
+    puVar2 = (u32 *)g_007BEB64;
     iVar1 = 0x11;
     do {
         iVar1 = iVar1 + -1;
@@ -5535,7 +5577,7 @@ void func_003BFCF0(u32 *param_1)
     u32 * puVar3;
 
     iVar1 = 0x11;
-    puVar2 = (u32 *)PS2_PTR(0x7BEADC);
+    puVar2 = (u32 *)g_007BEADC;
     puVar3 = param_1;
     do {
         iVar1 = iVar1 + -1;
@@ -5544,7 +5586,7 @@ void func_003BFCF0(u32 *param_1)
         puVar2 = puVar2 + 1;
     } while (0 < iVar1);
     puVar2 = param_1 + 0x11;
-    puVar3 = (u32 *)PS2_PTR(0x7BEB20);
+    puVar3 = (u32 *)g_007BEB20;
     iVar1 = 0x11;
     do {
         iVar1 = iVar1 + -1;
@@ -5553,7 +5595,7 @@ void func_003BFCF0(u32 *param_1)
         puVar3 = puVar3 + 1;
     } while (0 < iVar1);
     param_1 = param_1 + 0x22;
-    puVar3 = (u32 *)PS2_PTR(0x7BEB64);
+    puVar3 = (u32 *)g_007BEB64;
     iVar1 = 0x11;
     do {
         iVar1 = iVar1 + -1;
@@ -7010,21 +7052,20 @@ int func_003F15C0(u32 *param_1)
     return 1;
 }
 
-/* 0x003F1810, 0xEC bytes. */
+/* 0x003F1810, 0xEC bytes, matching. */
 void func_003F1810(void)
 {
     int i;
     int j;
-    u32 *list;
     int n;
+    u32 *list;
 
     for (i = 0; i < func_0030AB90(); i++) {
         if (func_0030B240(i, 1) == 2) {
             n = func_002F7D90(0, (int (*)())func_002F7EC0, i, 0, 0, 0);
             list = (u32 *)func_002F7B10();
             for (j = 0; j < n; j++) {
-                func_002F3660(*list, (func_002F3770(*list) << 3) / 10);
-                list++;
+                func_002F3660(list[j], (func_002F3770(list[j]) << 3) / 10);
             }
         }
     }
@@ -7218,9 +7259,19 @@ void func_00384E30(void)
  * table at 0x0043C120, from func_00383B30's first one, func_00383B10 lines for the current page),
  * 0x14 apart from y = +0x180, in a window y 0x28-0x70 whose edges fade the lines (top / bottom
  * alphas), 16-point glyphs, palette colour 6, at depth `layer`. */
-#define TS_SCALE_X (*(float *)PS2_PTR(0x0056CCC0))
-#define TS_SCALE_Y (*(float *)PS2_PTR(0x0056CCC4))
-#define TS_COLOUR(i) (((int *)PS2_PTR(0x0056CCA4))[i])
+extern int g_0056CCA4[];
+extern int g_0056CCA8[];
+extern int g_0056CCAC[];
+extern int g_0056CCB0[];
+extern float g_0056CCC0[];
+extern float g_0056CCC4[];
+#define TS_SCALE_X (g_0056CCC0[0])
+#define TS_SCALE_Y (g_0056CCC4[0])
+#define TS_COLOUR(i) (TS_COLOUR_##i[0])   /* four separate words in the original */
+#define TS_COLOUR_0 g_0056CCA4
+#define TS_COLOUR_1 g_0056CCA8
+#define TS_COLOUR_2 g_0056CCAC
+#define TS_COLOUR_3 g_0056CCB0
 #define TS_ALPHA ((u8 *)PS2_PTR(0x0056CCC8))
 #define TS_LINE_H (*(u8 *)PS2_PTR(0x0056CCCC))
 
@@ -7269,7 +7320,7 @@ void func_00384E60(int layer)
             TS_ALPHA[c] = c < 2 ? top : bottom;
         }
         /* the original passes a stale stack address as the 5th argument (unused by the drawer) */
-        func_001B8890((const char *)PS2_PTR(((u32 *)PS2_PTR(0x0043C120))[k]), 0x124, y, layer, 0);
+        func_001B8890((const char *)PS2_PTR(((u32 *)g_0043C120)[k]), 0x124, y, layer, 0);
         TS_ALPHA[2] = saved[2];
         TS_ALPHA[0] = saved[0];
         TS_ALPHA[1] = saved[1];
@@ -7400,10 +7451,10 @@ void func_0038FBD0(void)
     *(int *)(s + 0x98) = 3;
     func_003B27E0();
     for (i = 0; i < 0x1E; i++) {
-        func_00120928(lines[i], (const char *)PS2_PTR(((u32 *)PS2_PTR(0x0043C120))[0x39B + i]));
+        func_00120928(lines[i], (const char *)PS2_PTR(((u32 *)g_0043C120)[0x39B + i]));
         *(int *)(s + 0x2B8C + i * 4) = 0;
         from = lines[i];
-        for (k = 0; (w = func_00120D38(from, (const char *)PS2_PTR(0x00459A28), &save)) != 0 && k < 10; k++) {
+        for (k = 0; (w = func_00120D38(from, (const char *)g_00459A28, &save)) != 0 && k < 10; k++) {
             int c = (*(int *)(s + 0x2B8C + i * 4))++;
 
             func_00120928((char *)(s + i * 0x168 + c * 0x24 + 0x15C), w);
@@ -7616,7 +7667,7 @@ void func_00387D90(void)
             TS_COLOUR(3) = 6;
             TS_SCALE_X = 16.0f;
             TS_SCALE_Y = 16.0f;
-            func_00146B40((const unsigned char *)PS2_PTR(((u32 *)PS2_PTR(0x0042FDD0))[k]), 0x10, 0x12A, 0x1E0,
+            func_00146B40((const unsigned char *)PS2_PTR(((u32 *)g_0042FDD0)[k]), 0x10, 0x12A, 0x1E0,
                           0x10, 1, 0);
             TS_SCALE_X = 16.0f;
             TS_SCALE_Y = 16.0f;
@@ -7628,9 +7679,9 @@ void func_00387D90(void)
     }
     if (func_003F1160(0) == 0) {
         if (st[0x16] < 6)
-            func_001A7DC0((const char *)PS2_PTR(*(u32 *)PS2_PTR(0x0043C780)), 0x80, 1);
+            func_001A7DC0((const char *)PS2_PTR(*(u32 *)g_0043C780), 0x80, 1);
         else
-            func_001A7DC0((const char *)PS2_PTR(*(u32 *)PS2_PTR(0x0043C784)), 0x80, 1);
+            func_001A7DC0((const char *)PS2_PTR(*(u32 *)g_0043C784), 0x80, 1);
     }
 }
 
@@ -7641,14 +7692,14 @@ void func_00387D90(void)
  * map view (0x007B98B0), cross shows the officers, start (0x80) 3 with `can_start`, select (0x100)
  * 4 with `can_select`; the D-pad (held) moves the selection (0x007B9980) by direction. 2 while it
  * goes on. */
-#define PAD1_READY ((*(u8 *)PS2_PTR(0x00500764) & 1) != 0 && (*(u8 *)PS2_PTR(0x00500765) & 1) == 1)
-#define CLAN_STATE (*(int *)PS2_PTR(0x007B98B4))
-#define CLAN_SEL (*(short *)PS2_PTR(0x007B9980))
+#define PAD1_READY ((*(u8 *)g_00500764 & 1) != 0 && (*(u8 *)g_00500765 & 1) == 1)
+#define CLAN_STATE (*(int *)g_007B98B4)
+#define CLAN_SEL (*(short *)g_007B9980)
 
 int func_003748C0(int locked, int can_start, int can_select)
 {
-    u16 pressed = PAD1_READY ? *(u16 *)PS2_PTR(0x0050074C) : 0;
-    u16 held = PAD1_READY ? *(u16 *)PS2_PTR(0x0050074E) : 0;
+    u16 pressed = PAD1_READY ? *(u16 *)g_0050074C : 0;
+    u16 held = PAD1_READY ? *(u16 *)g_0050074E : 0;
     short s;
     int r, dir;
 
@@ -7697,7 +7748,7 @@ int func_003748C0(int locked, int can_start, int can_select)
             }
         } else {
             func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            *(int *)PS2_PTR(0x007B98B0) ^= 1;
+            *(int *)g_007B98B0 ^= 1;
         }
     } else {
         if (locked != 0) {
@@ -7743,9 +7794,9 @@ int func_003748C0(int locked, int can_start, int can_select)
  * it goes on. */
 int func_00374250(void)
 {
-    u16 pressed = PAD1_READY ? *(u16 *)PS2_PTR(0x0050074C) : 0;
-    u16 held = PAD1_READY ? *(u16 *)PS2_PTR(0x0050074E) : 0;
-    int mode = *(int *)PS2_PTR(0x007B98A4), r;
+    u16 pressed = PAD1_READY ? *(u16 *)g_0050074C : 0;
+    u16 held = PAD1_READY ? *(u16 *)g_0050074E : 0;
+    int mode = *(int *)g_007B98A4, r;
     short s;
 
     if (CLAN_STATE == 1) {
@@ -7782,7 +7833,7 @@ int func_00374250(void)
         }
         if (mode == 7 && (pressed & 0xC) != 0) {
             func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            *(int *)PS2_PTR(0x007B98B0) ^= 1;
+            *(int *)g_007B98B0 ^= 1;
         } else if (pressed & 0x20) {
             func_003A9480(1);
             func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
@@ -7796,7 +7847,7 @@ int func_00374250(void)
         }
         if ((pressed & 0xC) != 0) {
             func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            *(int *)PS2_PTR(0x007B98B0) ^= 1;
+            *(int *)g_007B98B0 ^= 1;
         } else if (pressed & 0x20) {
             func_003A9480(1);
             func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
@@ -7846,7 +7897,7 @@ int func_00374250(void)
     return 2;
 }
 
-/* 0x00386520, 0x3DC bytes. The chosen clan's card on the forces screen: a box, the lord's face
+/* 0x00386520, 0x3DC bytes, matching. The chosen clan's card on the forces screen: a box, the lord's face
  * and mark, his name, then the lines "provinces" (count with the format at 0x00459630), "officers"
  * (func_003B53C0), the clan colour (func_003B3D50) and, when `gold` is positive, the gold. */
 void func_00386520(int gold)
@@ -7876,7 +7927,7 @@ void func_00386520(int gold)
     TS_COLOUR(3) = 5;
     func_002CA490(0x78, 0xB3, 0, 0x110, 3, 0x80, 1);
     func_001ABEA0((u8 *)func_00365470(), 2, 0x88, 0xB8, 0, 0x58, 0x18, 0, 0x18, 0x58, 0x18, 0x80, 1, 0);
-    func_001204B0(text, (const char *)PS2_PTR(0x00459630), func_00327C80());
+    func_001204B0(text, (const char *)g_00459630, func_00327C80());
     func_002C4F40(16.0f, text, 0xE0, 0xBD, 1, 0, 6);
     func_003B53C0(0x116, 0xB5, 0, 0x80, 1, func_00327CC0());
     func_002CA490(0x78, 0xCF, 0, 0x110, 3, 0x80, 1);
@@ -7885,7 +7936,7 @@ void func_00386520(int gold)
     func_002CA490(0x78, 0xEB, 0, 0x110, 3, 0x80, 1);
     if (gold > 0) {
         func_001ABEA0((u8 *)func_00365470(), 2, 0x88, 0xF0, 0, 0x58, 0x18, 0, 0x48, 0x58, 0x18, 0x80, 1, 0);
-        func_001204B0(text, (const char *)PS2_PTR(0x00459630), gold);
+        func_001204B0(text, (const char *)g_00459630, gold);
         func_002C4F40(16.0f, text, 0xE0, 0xF5, 1, 0, 6);
     }
 }

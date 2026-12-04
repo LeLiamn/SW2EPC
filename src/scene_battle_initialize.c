@@ -1284,7 +1284,14 @@ void func_001D3C20(void)
         g_0045D2C0_SET(g_005B4BC0[p]);             \
     } while (0)
 
-/* 0x001D3CE0, 0x168 bytes. Draws the battle with two views (two armies). */
+/* The same, the camera set before the player number. */
+#define SELECT_PLAYER_CAM(p) do {               \
+        func_0017A400(p);                       \
+        g_0045D2C0_SET(g_005B4BC0[p]);             \
+        g_0045D470 = (p);                       \
+    } while (0)
+
+/* 0x001D3CE0, 0x168 bytes, matching. Draws the battle with two views (two armies). */
 void func_001D3CE0(void)
 {
     func_0022ECD0(0);
@@ -1294,7 +1301,7 @@ void func_001D3CE0(void)
     func_00195C60();
     func_00195CE0();
     func_001F5150();
-    SELECT_PLAYER(1);
+    SELECT_PLAYER_CAM(1);
     func_00191240(3);
     func_00195C60();
     func_00195CE0();
@@ -1302,7 +1309,7 @@ void func_001D3CE0(void)
     SELECT_PLAYER(0);
     func_00218E80();
     func_00179700(0);
-    SELECT_PLAYER(1);
+    SELECT_PLAYER_CAM(1);
     func_00218E80();
     func_00179700(1);
     SELECT_PLAYER(0);
@@ -1310,7 +1317,7 @@ void func_001D3CE0(void)
     func_001F5260();
     func_002E5E10(0, 1);
     func_001C92D0(0);
-    SELECT_PLAYER(1);
+    SELECT_PLAYER_CAM(1);
     func_00191240(3);
     func_001F5260();
     func_002E5E10(1, 1);
@@ -1318,7 +1325,7 @@ void func_001D3CE0(void)
     func_0017A530();
 }
 
-/* 0x001D3E50, 0x1B0 bytes. Draws the two views, each only when asked (`first`, `second`). */
+/* 0x001D3E50, 0x1B0 bytes, matching. Draws the two views, each only when asked (`first`, `second`). */
 void func_001D3E50(int first, int second)
 {
     if (first)
@@ -1333,7 +1340,7 @@ void func_001D3E50(int first, int second)
         func_001F5150();
     }
     if (second) {
-        SELECT_PLAYER(1);
+        SELECT_PLAYER_CAM(1);
         func_00191240(3);
         func_00195C60();
         func_00195CE0();
@@ -1355,7 +1362,7 @@ void func_001D3E50(int first, int second)
         func_001C92D0(0);
     }
     if (second) {
-        SELECT_PLAYER(1);
+        SELECT_PLAYER_CAM(1);
         func_00191240(3);
         func_001F5260();
         func_002E5E10(1, 1);
@@ -1498,8 +1505,8 @@ void func_001D4D90(float value, SoldierGroup *group)
 
     for (i = 0; i < 13; i++)
         if (SW2E_PGET(u8 *, group->members[i]) != 0) {
-            float v = value < 20.0f ? value : 20.0f;
-            *(float *)(SW2E_PGET(u8 *, group->members[i]) + 0x24) = v > 1.0f ? v : 1.0f;
+            float v = value > 20.0f ? 20.0f : value;
+            *(float *)(SW2E_PGET(u8 *, group->members[i]) + 0x24) = v < 1.0f ? 1.0f : v;
         }
 }
 

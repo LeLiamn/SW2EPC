@@ -498,9 +498,9 @@ extern u32 g_00669F9C;
 
 extern u32 g_00428348[];                  /* 20 thresholds (u32) */
 
-/* 0x0021A720, 0x9C bytes. Fills a 0x14-byte item record: the item, its kind, 8 pairs of values,
+/* 0x0021A720, 0x9C bytes, matching. Fills a 0x14-byte item record: the item, its kind, 8 pairs of values,
  * then two more values (func_003A0EC0 ... func_003A1260). */
-void func_0021A720(u8 *out, int item)
+void func_0021A720(u8 *out, u32 item)
 {
     int i;
 
@@ -979,18 +979,38 @@ void func_0021BFC0(int player)
 }
 
 extern int g_00748A60[11];                /* item screen: 0x00748A60-0x00748A88 */
+extern u8 g_00748A4C[];                    /* the object holding them (+0x14) */
+typedef struct {
+    u8 head[0x14];
+} ItemScrObj;
+#define ITEM_SCR_OBJ (*(ItemScrObj *)g_00748A4C)
 extern int g_00748AA4[9];                 /* 0x00748AA4-0x00748AC4 */
 extern int g_00748ADC[24];                /* 0x00748ADC-0x00748B38 */
 extern int g_00748CAC[];                         /* two words, not in $gp */
+extern u8 g_00748A8C[];               /* the object holding g_00748C90-g_00748C9C and these words (+0x204...) */
+typedef struct {
+    u8 head[0x220];
+    int w[2];                          /* g_00748CAC */
+} PostObj;
+#define POST_OBJ (*(PostObj *)g_00748A8C)
 #define g_00748CB0 (g_00748CAC[1])
 
-/* 0x0021C090, 0x38 bytes. Clears the item screen's values. */
+/* 0x0021C090, 0x38 bytes, matching. Clears the item screen's values. */
 void func_0021C090(void)
 {
-    int i;
+    u8 *b = ITEM_SCR_OBJ.head;
 
-    for (i = 0; i < 11; i++)
-        g_00748A60[i] = 0;
+    *(int *)(b + 0x14) = 0;
+    *(int *)(b + 0x18) = 0;
+    *(int *)(b + 0x1C) = 0;
+    *(int *)(b + 0x20) = 0;
+    *(int *)(b + 0x24) = 0;
+    *(int *)(b + 0x28) = 0;
+    *(int *)(b + 0x2C) = 0;
+    *(int *)(b + 0x30) = 0;
+    b[0x34] = 0;
+    *(int *)(b + 0x3C) = 0;
+    *(int *)(b + 0x38) = 0;
 }
 
 /* 0x0021C0D0, 0xFC bytes. Prepares the skill screen for the current player: its lists
@@ -1015,11 +1035,13 @@ void func_0021C0D0(void)
         g_00748ADC[i] = 8;                              /* 0x00748B30-0x00748B38 */
 }
 
-/* 0x0021C1D0, 0x14 bytes. */
+/* 0x0021C1D0, 0x14 bytes, matching. */
 void func_0021C1D0(void)
 {
-    g_00748CAC[0] = 0;
-    g_00748CB0 = 0;
+    int *p = POST_OBJ.w;
+
+    p[0] = 0;
+    p[1] = 0;
 }
 
 extern u8 g_00748CB4[];
@@ -1184,21 +1206,23 @@ void func_002205E0(int player)
     g_00748CA8 = 0;
 }
 
-/* 0x00220680, 0x28 bytes. */
+/* 0x00220680, 0x28 bytes, matching. */
 u8 *func_00220680(int player)
 {
-    return g_00748B80[player].item;
+    return g_00748A8C + player * 0x2C + 0x10C;
 }
 
 void func_002206F0(int player);
 
-/* 0x002206B0, 0x34 bytes. */
+/* 0x002206B0, 0x34 bytes, matching. */
 void func_002206B0(int player)
 {
-    g_00748C94 = 0;
-    g_00748C90 = 4;
-    g_00748C98 = 0;
-    g_00748C9C = 0;
+    u8 *b = POST_OBJ.head;
+
+    *(int *)(b + 0x208) = 0;
+    *(int *)(b + 0x204) = 4;
+    *(int *)(b + 0x20C) = 0;
+    *(int *)(b + 0x210) = 0;
     func_002206F0(player);
 }
 

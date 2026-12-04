@@ -77,18 +77,18 @@ void func_001A8F00(void)
     func_001A9030();
 }
 
-/* 0x001A8F30, 0xF8 bytes. Copies portrait `k` (variant `v`) from the portraits' file `f` (+0
+/* 0x001A8F30, 0xF8 bytes, matching. Copies portrait `k` (variant `v`) from the portraits' file `f` (+0
  * the file, +4 its table) to `dst` and records it. Returns the next free place. */
 u8 *func_001A8F30(u8 **f, u8 *dst, int k, int v)
 {
     int i;
 
-    if (k >= 0 && k <= 0x21)
+    if ((k >= 0 && k < 0x1C) || (k >= 0x1C && k < 0x22))
         i = v + k * 4;
-    else if (k >= 0x22 && k <= 0x32)
+    else if (k >= 0x22 && k < 0x33)
         i = k + 0x66;
-    else if (k >= 0x33 && k <= 0x38)
-        i = v + (k - 0x33) * 4 + 0x99;
+    else if (k >= 0x33 && k < 0x39)
+        i = v + ((k - 0x33) * 4 + 0x99);
     else
         return dst;
     func_00118AC0((unsigned int *)(dst), f[0] + *(int *)(f[0] + 8) * *(int *)(f[1] + i * 8) + 0x40, 0x1600);
@@ -261,10 +261,10 @@ void func_001AA2C0(u8 *f, int layer)
 int func_001AA320(float size, u8 *font, u32 c)
 {
     if (c <= 0x2D0) {
-        if (c < *(u32 *)(font + 0x14))
-            return (int)((float)(*(u16 *)(font + 0x24) * (PS2_LOADP(u8 *, (font + 0x18)))[c]
-                                 / *(u16 *)(font + 0x20)) * size / 20.0f);
-        return 0;
+        if (*(u32 *)(font + 0x14) <= c)
+            return 0;
+        return (int)(size * (float)(*(u16 *)(font + 0x24) * (PS2_LOADP(u8 *, (font + 0x18)))[c]
+                                    / *(u16 *)(font + 0x20)) / 20.0f);
     }
     return func_00146D00(size, (const unsigned char *)(func_0019B0C0(c)), (int)(size * 72.0f / 20.0f));
 }
@@ -460,7 +460,10 @@ int func_001AB3A0(float size, u8 *font, u8 *rec)
 {
     u32 t = func_0019AE90(func_003629E0(PS2_ADDR(rec)));
 
-    return func_001AA320(size, font, t) + (int)(size * 8.0f / 20.0f) + func_001AA320(size, font, 0x1DD);
+    int w = func_001AA320(size, font, t);
+
+    w += (int)(size * 8.0f / 20.0f);
+    return w + func_001AA320(size, font, 0x1DD);
 }
 
 /* 0x001AB430, 0xB0 bytes. Draws record `rec`'s title and character 0x1DD. */

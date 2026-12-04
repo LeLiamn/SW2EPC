@@ -396,7 +396,7 @@ void func_003E1260(void)
 }
 
 /* 0x003E1790, 0x1C bytes, matching. */
-signed char func_003E1790(void)
+int func_003E1790(void)
 {
     return g_007BF6A4[g_007BF69E[0]];
 }
@@ -414,7 +414,26 @@ void func_003E17C0(void)
     func_00118850((unsigned char *)(g_007BF6F0), 0x24);
 }
 
-int func_003E1800(u8 *o);
+/* 0x003E1800, 0x78 bytes, matching. Whether battle officer `o` is a first-side commander in play. */
+int func_003E1800(u8 *o)
+{
+    u32 f;
+    u8 *u;
+
+    if (o == 0)
+        return 0;
+    f = *(u32 *)(o + 0xB8);
+    if ((f & 1) == 0)
+        return 0;
+    if ((f & 2) != 0)
+        return 0;
+    if ((f & 0x200) == 0)
+        return 0;
+    u = PS2_LOADP(u8 *, (o + 0x10));
+    if (u == 0)
+        return 0;
+    return u[0x79] == 0;
+}
 
 /* 0x003E1880, 0x64 bytes. Puts battle officer `o` (when 0x003E1800 shows it) in the first free
  * one of the nine shown-officer slots (PS2 addresses). */
@@ -509,12 +528,12 @@ void func_003E2D30(int k)
     }
 }
 
-/* 0x003E2DC0, 0x40 bytes. */
+/* 0x003E2DC0, 0x40 bytes, matching. */
 int func_003E2DC0(int v)
 {
-    int ok = 0;
+    int ok = func_003E2E00(v) >= 0;
 
-    if (func_003E2E00(v) >= 0)
+    if (ok)
         ok = func_003E2E00(v) < 2;
     return ok;
 }
@@ -533,7 +552,7 @@ int func_003E2E80(int a)
 }
 
 /* 0x003E2EF0, 0x20 bytes, matching. */
-u8 func_003E2EF0(int a)
+u32 func_003E2EF0(int a)
 {
     return g_007BF6C0[a][0x10];
 }
@@ -656,7 +675,7 @@ extern u8 g_006A3A30[][0xC0];
 extern int g_0041D028[3], g_0041D038[3], g_0041D048[3], g_0041D350[4], g_0041D4E0[0x30];
 extern int g_0041D5A0[5], g_0041D5C0[5], g_0041D5E0[5], g_0041D600[5];
 extern u8 g_007BF780[];
-extern u8 g_007BF74D, g_007BF76D;
+extern u8 g_007BF74D[], g_007BF76D[];
 extern float g_007BF748, g_007BF768;
 extern char g_0045C610[], g_0045C628[];
 #ifdef SW2E_PC
@@ -688,38 +707,21 @@ extern u8 *g_005BBF1C;
 #endif
 
 int func_003E2200(int k);
-u8 func_003E2EF0(int a);
+u32 func_003E2EF0(int a);
 int func_003E5830(void);
 int func_003E6940(void);
 
-/* 0x003E0A50, 0x8C bytes. Marks force func_003E1790's provinces on the map. */
+/* 0x003E0A50, 0x8C bytes, matching. Marks force func_003E1790's provinces on the map. */
 void func_003E0A50(void)
 {
     int f = func_003E1790(), p;
 
-    for (p = 0; p < func_0030AB90(); p++)
-        func_003A80F0(p, f == func_0030AFF0(p));
-}
-
-/* 0x003E1800, 0x78 bytes, matching. Whether battle officer `o` is a first-side commander in play. */
-int func_003E1800(u8 *o)
-{
-    u32 f;
-    u8 *u;
-
-    if (o == 0)
-        return 0;
-    f = *(u32 *)(o + 0xB8);
-    if ((f & 1) == 0)
-        return 0;
-    if ((f & 2) != 0)
-        return 0;
-    if ((f & 0x200) == 0)
-        return 0;
-    u = PS2_LOADP(u8 *, (o + 0x10));
-    if (u == 0)
-        return 0;
-    return u[0x79] == 0;
+    for (p = 0; p < func_0030AB90(); p++) {
+        if (f == func_0030AFF0(p))
+            func_003A80F0(p, 1);
+        else
+            func_003A80F0(p, 0);
+    }
 }
 
 /* 0x003E2330, 0x5C bytes. */
@@ -730,7 +732,7 @@ int func_003E2330(int o)
     return func_003E2200(g_005BA6A0[func_002F27D0(o) * 0x2C + 6]);
 }
 
-/* 0x003E27A0, 0xC8 bytes. */
+/* 0x003E27A0, 0xC8 bytes, matching. */
 void func_003E27A0(int a, int k)
 {
     u32 j;
@@ -741,12 +743,17 @@ void func_003E27A0(int a, int k)
         int m = func_003E2D90(a, j);
 
         if (m != 0) {
-            if (k == 2)
-                func_0024D380(0xC, m);
-            else if (k == 1)
-                func_0024D380(9, m);
-            else if (k == 0)
+            switch (k) {
+            case 0:
                 func_0024D380(8, m);
+                break;
+            case 1:
+                func_0024D380(9, m);
+                break;
+            case 2:
+                func_0024D380(0xC, m);
+                break;
+            }
         }
     }
 }
@@ -768,24 +775,31 @@ int func_003E2E00(int v)
     return 2;
 }
 
-/* 0x003E2F70, 0x6C bytes. */
+/* Three ints copied as one block. */
+typedef struct {
+    int v[3];
+} Ints3;
+
+/* 0x003E2F70, 0x6C bytes, matching. */
 int func_003E2F70(int v)
 {
+    Ints3 t = *(Ints3 *)g_0041D038;
     int s = func_003E2E00(v);
 
-    if (s < 0 || s > 1)
+    if (s < 0 || s >= 2)
         return 0;
-    return g_0041D038[func_003E2EF0(s)];
+    return t.v[func_003E2EF0(s)];
 }
 
-/* 0x003E2FE0, 0x6C bytes. */
+/* 0x003E2FE0, 0x6C bytes, matching. */
 int func_003E2FE0(int v)
 {
+    Ints3 t = *(Ints3 *)g_0041D048;
     int s = func_003E2E00(v);
 
-    if (s < 0 || s > 1)
+    if (s < 0 || s >= 2)
         return 0;
-    return g_0041D048[func_003E2EF0(s)];
+    return t.v[func_003E2EF0(s)];
 }
 
 extern u8 g_00693970[];                  /* the game state */
@@ -855,10 +869,15 @@ void func_003E4610(int x, int y, int a, int b, int k)
         func_001ABE40(g_0045D840, t[k], x, y, a, 0x80, 0x18, 0x80, b, 0);
 }
 
-/* 0x003E46B0, 0x38 bytes. */
+/* 0x003E46B0, 0x38 bytes, matching. */
+/* One byte seen as 8 signed single-bit fields (LSB first). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} SBits8;
+
 int func_003E46B0(void)
 {
-    return (g_007BF76D & 1) != 0 && (g_007BF74D & 1) != 0;
+    return ((SBits8 *)g_007BF76D)->f0 != 0 && ((SBits8 *)g_007BF74D)->f0 != 0;
 }
 
 /* 0x003E46F0, 0xC bytes, matching. The gallery picture viewer. */
@@ -923,9 +942,9 @@ void func_003E4CD0(void)
     PS2_STOREP(u8 *, (p + 4), func_001026D0(1, 0x87, 0, 1, 0, 0, g_0045C610, 0x118));
     func_003E4700();
     g_007BF768 = 1.0f;
-    g_007BF76D &= 0xFE;
+    g_007BF76D[0] &= 0xFE;
     g_007BF748 = 1.0f;
-    g_007BF74D &= 0xFE;
+    g_007BF74D[0] &= 0xFE;
 }
 
 /* 0x003E4D80, 0x20 bytes, matching. */
@@ -955,17 +974,21 @@ void func_003E57D0(void)
     }
 }
 
-/* 0x003E58C0, 0x6C bytes. The stage's music (other modes). */
+/* 0x30 ints copied as one block. */
+typedef struct {
+    int v[0x30];
+} Ints48;
+
+/* 0x003E58C0, 0x6C bytes, matching. The stage's music (other modes). */
 int func_003E58C0(void)
 {
-    int t[0x30], k;
+    Ints48 t;
     u32 v;
 
-    for (k = 0; k < 0x30; k++)
-        t[k] = g_0041D4E0[k];
+    t = *(Ints48 *)g_0041D4E0;
     v = func_003623B0();
     if (v < 0x30)
-        return t[v];
+        return t.v[v];
     return 0x4AF;
 }
 
@@ -1102,10 +1125,17 @@ void func_003E68D0(void)
         SET_I(0x228) = 0x13;
 }
 
-/* 0x003E6BB0, 0x5C bytes. */
+/* Five ints copied as one block. */
+typedef struct {
+    int v[5];
+} Ints5;
+
+/* 0x003E6BB0, 0x5C bytes, matching. */
 int func_003E6BB0(void)
 {
-    return g_0041D5A0[g_00669D60[0x21]];
+    Ints5 t = *(Ints5 *)g_0041D5A0;
+
+    return t.v[g_00669D60[0x21]];
 }
 
 /* 0x003E6C10, 0x44 bytes, matching. */
@@ -1126,29 +1156,37 @@ void func_003E6C60(void)
     *(float *)(g_00669D60 + 0x22C) = (float)(SET_I(0x228) + 0x1A) * (float)(SET_I(0x228) + 0x1A) / 1000.0f;
 }
 
-/* 0x003E6CA0, 0x2C bytes. */
+/* 0x003E6CA0, 0x2C bytes, matching. */
 void func_003E6CA0(void)
 {
-    SET_I(0x230) = func_00183840();
-    SET_I(0x234) = SET_I(0x230);
+    float f = func_00183840();
+
+    *(float *)(g_00669D60 + 0x230) = f;
+    *(float *)(g_00669D60 + 0x234) = f;
 }
 
-/* 0x003E6CD0, 0x5C bytes. */
+/* 0x003E6CD0, 0x5C bytes, matching. */
 int func_003E6CD0(void)
 {
-    return g_0041D5C0[g_00669D60[0x21]];
+    Ints5 t = *(Ints5 *)g_0041D5C0;
+
+    return t.v[g_00669D60[0x21]];
 }
 
-/* 0x003E6D30, 0x5C bytes. */
+/* 0x003E6D30, 0x5C bytes, matching. */
 int func_003E6D30(void)
 {
-    return g_0041D5E0[g_00669D60[0x21]];
+    Ints5 t = *(Ints5 *)g_0041D5E0;
+
+    return t.v[g_00669D60[0x21]];
 }
 
-/* 0x003E6D90, 0x5C bytes. */
+/* 0x003E6D90, 0x5C bytes, matching. */
 int func_003E6D90(void)
 {
-    return g_0041D600[g_00669D60[0x21]];
+    Ints5 t = *(Ints5 *)g_0041D600;
+
+    return t.v[g_00669D60[0x21]];
 }
 
 /* HUD marks placed from position tables (parts of 0x003DE720-0x003DF37C). */
@@ -1479,8 +1517,9 @@ void func_003E3990(u8 *o, int x, int y, int p3, int p4)
     int v = func_00313CB0(PS2_ADDR(o));
     int row = func_0037E1B0(PS2_ADDR(o));
 
-    if (v > 6)
-        func_001ABEA0(g_0045D838, v + 0x34, x, y, 0, 0x60, 0x18, 0, row * 0x18, 0x60, 0x18, p4, p3, 0);
+    if (v < 7)
+        return;
+    func_001ABEA0(g_0045D838, v + 0x34, x, y, 0, 0x60, 0x18, 0, row * 0x18, 0x60, 0x18, p4, p3, 0);
 }
 
 /* 0x003E41A0, 0x7C bytes, matching. */
@@ -1636,11 +1675,11 @@ void func_003E4DA0(void)
 
         g_007BF770_SET(w);
         b = func_001AE550(g_007BF768, w, &g_007BF760, &g_007BF76C, 0);
-        g_007BF76D = (g_007BF76D & 0xFE) | (b & 1);
+        g_007BF76D[0] = (g_007BF76D[0] & 0xFE) | (b & 1);
         if ((b & 1) != 0) {
             k = func_002ED160();
             if (k < 0x14) {
-                g_007BF76D &= 0xFE;
+                g_007BF76D[0] &= 0xFE;
                 g_007BF770[0x13] = k;
             } else {
                 g_007BF770[0x13] = 0x16;
@@ -1652,7 +1691,7 @@ void func_003E4DA0(void)
     func_003E4B30();
     g_007BF750_SET(func_002EE5A0());
     b = func_001AE550(g_007BF748, g_007BF750, g_007BF740, &g_007BF74C, 0);
-    g_007BF74D = (g_007BF74D & 0xFE) | (b & 1);
+    g_007BF74D[0] = (g_007BF74D[0] & 0xFE) | (b & 1);
     k = *(short *)(p + 0xE) + *(short *)(p + 0xC);
     if (*(int *)p == 1)
         k += 0xE;
@@ -1722,21 +1761,23 @@ void func_003E5690(void)
         func_001902B0();
 }
 
-/* 0x003E5830, 0x90 bytes. The stage's music (Empire battles, by side). */
+/* 0x30 pairs of ints copied as one block. */
+typedef struct {
+    int v[0x30][2];
+} Ints96;
+
+/* 0x003E5830, 0x90 bytes, matching. The stage's music (Empire battles, by side). */
 int func_003E5830(void)
 {
-    int t[0x30][2], k;
+    Ints96 t;
     u32 a, b;
 
-    for (k = 0; k < 0x30; k++) {
-        t[k][0] = g_0041D360[k][0];
-        t[k][1] = g_0041D360[k][1];
-    }
+    t = *(Ints96 *)g_0041D360;
     a = func_003623B0();
     b = func_003635F0();
-    if (a < 0x30 && b < 2)
-        return t[a][b];
-    return 0x4AD;
+    if (a >= 0x30 || b >= 2)
+        return 0x4AD;
+    return t.v[a][b];
 }
 
 /* 0x003E5970, 0x3B0 bytes. Loads the stage's script file and indexes its events (each: flags,
@@ -1805,7 +1846,7 @@ extern float g_0041D620[6];
 extern int g_0041D640[6], g_0041D660[6], g_0041D680[];
 extern u8 *g_0045D848[2];                /* (small data) the horse model files */
 extern u8 *g_007BFB00[6];
-extern u32 g_007BF7D8;
+extern u32 g_007BF7D8[];
 #ifdef SW2E_PC
 extern ps2ptr g_0072C860_a;
 #define g_0072C860 ((u8 *)PS2_PTR(g_0072C860_a))
@@ -1992,7 +2033,7 @@ void func_003E7150(void)
     func_00102960(1);
 }
 
-/* 0x003E7260, 0xB0 bytes. */
+/* 0x003E7260, 0xB0 bytes, matching. */
 void func_003E7260(void)
 {
     int k;
@@ -2009,7 +2050,8 @@ void func_003E7260(void)
             g_007BFB00[k] = 0;
         }
     }
-    g_007BF7D8 |= 8;
+    if (g_007BF7A0 != 0)
+        g_007BF7D8[0] |= 8;
 }
 
 /* 0x003E7310, 0x120 bytes. Sets up the horse model for list `k`. */

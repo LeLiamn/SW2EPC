@@ -50,16 +50,27 @@ extern u8 g_00426620[];                  /* a table block; the fixed items' (kin
                                           * at +0x1D06 */
 extern u8 g_0045C560[];
 extern short g_0045C568[];
-extern u32 g_7000015C;
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) */
 
-#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
+#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, (g_7000015C >> 0x10) & 0xFFFF)
 
 u8 *func_0021A630(void);
 void func_0036FDA0(u8 *p);
 
+#define CELL(c) cell_rec(c)
+
 /* A map cell's record (0 outside the map). */
-#define CELL(c) ((c) == 0 || (c)[0] > 0x1F || (c)[1] > 0x1F ? (u8 *)0 :                    \
-                 PS2_LOADP(u8 *, PS2_LOADP(u8 *, g_0045D2F0 + 4) + ((c)[0] + (c)[1] * 0x20) * 4))
+static inline u8 *cell_rec(u8 *c)
+{
+    u8 *m = g_0045D2F0;
+    u8 *r;
+
+    if (c == 0 || c[0] < 0 || c[0] >= 0x20 || c[1] < 0 || c[1] >= 0x20)
+        r = 0;
+    else
+        r = PS2_LOADP(u8 *, PS2_LOADP(u8 *, m + 4) + (c[0] + c[1] * 0x20) * 4);
+    return r;
+}
 
 /* 0x003DC9E0, 0x4C bytes, matching. */
 void func_003DC9E0(int k)
@@ -131,7 +142,7 @@ int func_003DD0C0(u8 *c, u8 *o)
     return func_001F1770(c, o[0x79], (char)o[0x74] + 1) != 0;
 }
 
-/* 0x003DD1D0, 0xC0 bytes. */
+/* 0x003DD1D0, 0xC0 bytes, matching. */
 int func_003DD1D0(u8 *c, u32 i)
 {
     u8 *r;
@@ -144,20 +155,20 @@ int func_003DD1D0(u8 *c, u32 i)
     return r[0xC] < 0x1E;
 }
 
-/* 0x003DD290, 0x68 bytes. */
+/* 0x003DD290, 0x68 bytes, matching. */
 u32 func_003DD290(u8 *c, u32 i)
 {
     return CELL(c)[(i & 0xFF) + 8];
 }
 
-/* 0x003DD300, 0xB4 bytes. One of the eight directions where func_0018F7D0 allows a move, at
+/* 0x003DD300, 0xB4 bytes, matching. One of the eight directions where func_0018F7D0 allows a move, at
  * random (8: none). */
 int func_003DD300(int a)
 {
     int k, r = 8;
 
     for (k = 0; k < 8; k++) {
-        if (func_0018F7D0((unsigned char *)PS2_PTR(a), k, 0) != 0 && (r == 8 || (int)(RANDOM() % 100) < 0x32))
+        if (func_0018F7D0((unsigned char *)PS2_PTR(a), k, 0) != 0 && (r == 8 || RANDOM() % 100 < 0x32))
             r = k;
     }
     return r;
@@ -314,16 +325,17 @@ void func_003DDB20(void)
 
 extern u8 g_00772670[0xC];               /* a gauge (func_002C5AE0) */
 
-/* 0x003DF970, 0x138 bytes. Sets up the item property window `w` for item `item` (record `rec`):
+/* 0x003DF970, 0x138 bytes, matching. Sets up the item property window `w` for item `item` (record `rec`):
  * the properties it has, then (when fewer than two) the ones it may get. */
 void func_003DF970(int item, u8 *w, int a, int b, u8 *rec)
 {
     u32 k;
+    int ok;
 
     g_00772670[4] = 0;
     g_00772670[5] = 0;
     g_00772670[6] = 0;
-    g_00772670[8] = 0;
+    *(int *)(g_00772670 + 8) = 0;
     *(int *)(w + 0x30) = 0;
     *(int *)(w + 0x34) = 0;
     *(int *)(w + 0x38) = a;
@@ -331,14 +343,15 @@ void func_003DF970(int item, u8 *w, int a, int b, u8 *rec)
     *(int *)(w + 0x40) = b;
     *(int *)(w + 0x48) = 0;
     for (k = 0; (int)k < 4; k++) {
-        if ((rec[0xD] & 1 << (k & 0x1F)) != 0)
+        ok = (rec[0xD] & 1 << k) != 0;
+        if (ok)
             *(u32 *)(w + (*(int *)(w + 0x48))++ * 4 + 0x4C) = k;
     }
     *(int *)(w + 0x54) = 0;
     if (*(int *)(w + 0x48) < 2) {
         for (k = 0; (int)k < 4; k++) {
-            if ((1 << (k & 0x1F) & func_0019FBC0(item)[0xD]) != 0
-                && (*(int *)(w + 0x48) != 1 || *(u32 *)(w + 0x4C) != k))
+            ok = (1 << k & func_0019FBC0(item)[0xD]) != 0;
+            if (ok && (*(int *)(w + 0x48) != 1 || *(u32 *)(w + 0x4C) != k))
                 *(u32 *)(w + (*(int *)(w + 0x54))++ * 4 + 0x58) = k;
         }
     }

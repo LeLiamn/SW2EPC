@@ -20,17 +20,60 @@ int func_002F7D90(int k, int (*keep)(), int a, int b, int sort, int unused);   /
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
+extern u8 g_00417330[];
+extern u8 g_00417380[];
+extern u8 g_004173D0[];
+extern u8 g_00417420[];
+extern char g_00459540[];
+extern u8 g_0056CCCC[];
 
 #include "sw2e_draw.h"
 typedef unsigned long long u64;
 
+#ifdef SW2E_PC
 extern u32 g_7000015C;                   /* (scratchpad) the random seed */
-extern u8 g_00500764, g_00500765;
-extern u16 g_0050074C, g_0050074E;
+#else
+#define g_7000015C (*(u32 *)0x7000015C)                   /* (scratchpad) the random seed */
+#endif
+#ifdef SW2E_PC
+extern u8 g_00500764;
+#else
+extern u8 g_00500764[];
+#define g_00500764 (g_00500764[0])
+#endif
+#ifdef SW2E_PC
+extern u8 g_00500765;
+#else
+extern u8 g_00500765[];
+#define g_00500765 (g_00500765[0])
+#endif
+#ifdef SW2E_PC
+extern u16 g_0050074C;
+#else
+extern u16 g_0050074C[];
+#define g_0050074C (g_0050074C[0])
+#endif
+#ifdef SW2E_PC
+extern u16 g_0050074E;
+#else
+extern u16 g_0050074E[];
+#define g_0050074E (g_0050074E[0])
+#endif
 extern u32 g_0045D744;                   /* (small data) the highlighted record */
 extern char g_007B4E60[];
 extern int g_0056CCA4[4];
-extern float g_0056CCC0, g_0056CCC4;
+#ifdef SW2E_PC
+extern float g_0056CCC0;
+#else
+extern float g_0056CCC0[];
+#define g_0056CCC0 (g_0056CCC0[0])
+#endif
+#ifdef SW2E_PC
+extern float g_0056CCC4;
+#else
+extern float g_0056CCC4[];
+#define g_0056CCC4 (g_0056CCC4[0])
+#endif
 extern int g_007B5E70[];
 extern int g_007B5F00[9][3];
 extern int g_007B5F30[];
@@ -39,7 +82,8 @@ extern ps2ptr g_0043C560_a;
 #define g_0043C560 ((u8 *)PS2_PTR(g_0043C560_a))
 #define g_0043C560_SET(v) (g_0043C560_a = PS2_ADDR(v))
 #else
-extern u8 *g_0043C560;
+extern u8 *g_0043C560[];
+#define g_0043C560 (g_0043C560[0])
 #define g_0043C560_a (*(ps2ptr *)&g_0043C560)
 #define g_0043C560_SET(v) (g_0043C560 = (v))
 #endif
@@ -48,7 +92,8 @@ extern ps2ptr g_0043C578_a;
 #define g_0043C578 ((u8 *)PS2_PTR(g_0043C578_a))
 #define g_0043C578_SET(v) (g_0043C578_a = PS2_ADDR(v))
 #else
-extern u8 *g_0043C578;
+extern u8 *g_0043C578[];
+#define g_0043C578 (g_0043C578[0])
 #define g_0043C578_a (*(ps2ptr *)&g_0043C578)
 #define g_0043C578_SET(v) (g_0043C578 = (v))
 #endif
@@ -196,7 +241,7 @@ void func_003354D0(void)
     }
 }
 
-/* 0x003356D0, 0xF8 bytes. Step 0: fills the records with a fixed seed and opens the windows. */
+/* 0x003356D0, 0xF8 bytes, matching. Step 0: fills the records with a fixed seed and opens the windows. */
 void func_003356D0(void)
 {
     PickCmd *c = PICK();
@@ -371,24 +416,28 @@ void func_00335DA0(void)
     }
 }
 
-/* 0x00335DE0, 0xB0 bytes. Update. */
+/* 0x00335DE0, 0xB0 bytes, matching. Update. */
 int func_00335DE0(void)
 {
-    int s = PICK()->step;
-
-    if (s == 4)
-        func_00335D60();
-    else if (s == 3)
-        func_00335CA0();
-    else if (s == 2)
-        func_00335AA0();
-    else if (s == 1)
-        func_00335A10();
-    else if (s == 0)
+    switch (PICK()->step) {
+    case 0:
         func_003356D0();
+        break;
+    case 1:
+        func_00335A10();
+        break;
+    case 2:
+        func_00335AA0();
+        break;
+    case 3:
+        func_00335CA0();
+        break;
+    case 4:
+        func_00335D60();
+        break;
+    }
     return 5;
 }
-
 /* 0x00335E90, 0x4C bytes. Clears the four target slots (0x007B5F00-0x007B5F2C); the command
  * state that follows at 0x007B5F30 is left alone. */
 void func_00335E90(void)
@@ -417,29 +466,31 @@ void func_00335EF0(int *p)
     func_00335E90();
 }
 
-/* 0x00335F20, 0x98 bytes. */
+/* 0x00335F20, 0x98 bytes, matching. */
 int func_00335F20(int k)
 {
-    int v;
+    int v = -1;
 
-    if (k == 3)
-        return 5;
-    if (k == 2) {
-        v = 1;
+    switch (k) {
+    case 0:
+        v = 0;
         if (func_0030D560(1) != 0)
+            v = 2;
+        break;
+    case 1:
+        v = 4;
+        break;
+    case 2:
+        v = 1;
+        if (func_0030D560(v) != 0)
             v = 3;
-        return v;
+        break;
+    case 3:
+        v = 5;
+        break;
     }
-    if (k == 1)
-        return 4;
-    if (k != 0)
-        return -1;
-    v = 0;
-    if (func_0030D560(1) != 0)
-        v = 2;
     return v;
 }
-
 /* 0x00335FC0, 0x80 bytes, matching. */
 void func_00335FC0(void)
 {
@@ -450,14 +501,20 @@ void func_00335FC0(void)
         func_002F44C0(*l);
 }
 
-/* 0x00336040, 0x64 bytes. */
+/* An officer number (0x19F = none). */
+static inline int officer_ok(int k)
+{
+    return k >= 0 && k < 0x19F;
+}
+
+/* 0x00336040, 0x64 bytes, matching. */
 void func_00336040(u32 *l)
 {
     int k;
 
-    for (k = 0; k < 9; k++, l++) {
-        if (*l < 0x19F)
-            func_002F43C0(*l, 0);
+    for (k = 0; k < 9; k++) {
+        if (officer_ok(l[k]))
+            func_002F43C0(l[k], 0);
     }
 }
 
@@ -533,28 +590,40 @@ u32 func_00336230(int f, u32 skip)
     return best;
 }
 
-/* 0x003363A0, 0xAC bytes. The better of two officers. */
-u32 func_003363A0(u32 a, u32 b)
+/* 0x003363A0, 0xAC bytes, matching. The better of two officers (`b` when `a` is none, `a` when `b` is none). */
+u32 func_003363A0(int a, int b)
 {
-    if (a < 0x19F && b < 0x19F) {
-        if (func_002F3770(a) < func_002F3770(b))
+    int vb;
+
+    if (!officer_ok(a))
+        return b;
+    if (officer_ok(b)) {
+        vb = func_002F3770(b);
+        if (func_002F3770(a) < vb)
             return b;
         return a;
     }
-    return b;
+    return a;
+}
+/* A force number in range. */
+static inline int force_ok(int f)
+{
+    return f >= 0 && f < func_0030AB90();
 }
 
-/* 0x00336450, 0x108 bytes. The best officer among `f`'s allies (not `x`, not the player, at peace
+/* 0x00336450, 0x108 bytes, matching. The best officer among `f`'s allies (not `x`, not the player, at peace
  * with neither). */
 u32 func_00336450(int f, int x)
 {
-    int me = func_00327D50(), l[0x1C];
-    int n = func_002FB040(f, l), k;
+    int me = func_00327D50();
+    int l[0x1C];
+    int n = func_002FB040(f, l);
     u32 best = 0x19F;
+    int k;
 
     for (k = 0; k < n; k++) {
         if (x != l[k] && me != l[k]) {
-            if ((!(x >= 0 && x < func_0030AB90()) || func_002FAFA0(x, l[k]) == 0)
+            if ((!force_ok(x) || func_002FAFA0(x, l[k]) == 0)
                 && func_002FAFA0(me, l[k]) == 0)
                 best = func_003363A0(best, func_003360B0(l[k]));
         }
@@ -562,19 +631,23 @@ u32 func_00336450(int f, int x)
     return best;
 }
 
-/* 0x00336560, 0x160 bytes. The same with officer `o`'s province rule, skipping `o`. */
-u32 func_00336560(int f, int x, u32 o)
+/* 0x00336560, 0x160 bytes, matching. The same with officer `o`'s province rule, skipping `o`. */
+u32 func_00336560(int f, int x, int o)
 {
-    int me = func_00327D50(), l[0x1C];
-    int p = 0x19, n, k;
-    u32 best = 0x19F;
+    int me = func_00327D50();
+    int l[0x1C];
+    int n;
+    u32 best;
+    int k;
+    int p = 0x19;
 
-    if (o < 0x19F)
+    if (officer_ok(o))
         p = func_002F4080(o);
     n = func_002FB040(f, l);
+    best = 0x19F;
     for (k = 0; k < n; k++) {
         if (x != l[k] && me != l[k]) {
-            if ((!(x >= 0 && x < func_0030AB90()) || func_002FAFA0(x, l[k]) == 0)
+            if ((!force_ok(x) || func_002FAFA0(x, l[k]) == 0)
                 && func_002FAFA0(me, l[k]) == 0
                 && (func_002F8CB0(p) == 0 || p == l[k]))
                 best = func_003363A0(best, func_00336230(l[k], o));
@@ -629,23 +702,23 @@ u32 func_003366C0(int f, int must, int free, u32 *l, int n, u32 *used, u32 want)
     return best;
 }
 
-/* 0x00336980, 0x158 bytes. Sorts officers (up to the first none), best first (free ones +10000). */
+/* 0x00336980, 0x158 bytes, matching. Sorts officers (up to the first none), best first (free ones +10000). */
 void func_00336980(u32 *l, int n)
 {
     int k, i, v, w;
 
     for (k = 0; k < n; k++) {
-        u32 o = l[k];
+        int o = l[k];
 
-        if (o > 0x19E)
+        if (!officer_ok(o))
             return;
-        v = func_002F3770(o) + (func_002F3E70(o) == 0 ? 0 : 10000);
+        v = func_002F3770(o) + (func_002F3E70(o) != 0 ? 10000 : 0);
         for (i = k + 1; i < n; i++) {
-            u32 q = l[i];
+            int q = l[i];
 
-            if (q > 0x19E)
+            if (!officer_ok(q))
                 break;
-            w = func_002F3770(q) + (func_002F3E70(q) == 0 ? 0 : 10000);
+            w = func_002F3770(q) + (func_002F3E70(q) != 0 ? 10000 : 0);
             if (v < w) {
                 l[k] = q;
                 l[i] = o;
@@ -1020,7 +1093,7 @@ int func_00337D50(int k)
     return v;
 }
 
-/* 0x00337DB0, 0x50 bytes. */
+/* 0x00337DB0, 0x50 bytes, matching. */
 static int func_00337DB0(int k)
 {
     int v = -1;
@@ -1038,6 +1111,9 @@ static int func_00337DB0(int k)
     case 3:
         v = 0x15C;
         break;
+    case 4:
+    case 5:
+        return v;
     }
     return v;
 }
@@ -1063,37 +1139,43 @@ int func_00337E00(void)
     return 5;
 }
 
-/* 0x00337ED0, 0x5C bytes. Draw. */
+/* 0x00337ED0, 0x5C bytes, matching. Draw. */
 void func_00337ED0(void)
 {
-    if (BCMD()[0] == 2)
-        func_0036A560();
-    else if (BCMD()[0] == 1)
+    switch (BCMD()[0]) {
+    case 1:
         func_00373B60();
+        break;
+    case 2:
+        func_0036A560();
+        break;
+    }
 }
-
-/* 0x00337F30, 0xB8 bytes. Update. */
+/* 0x00337F30, 0xB8 bytes, matching. Update. */
 int func_00337F30(void)
 {
-    int r = 5, s = BCMD()[0];
+    int r = 5;
 
-    if (s == 4) {
-        func_00337A70();
-    } else if (s == 3) {
+    switch (BCMD()[0]) {
+    case 0:
+        func_003378A0();
+        break;
+    case 1:
+        func_003378E0();
+        break;
+    case 2:
+        func_003379A0();
+        break;
+    case 3:
         func_00337AB0();
         r = 0;
-    } else if (s == 2) {
-        func_003379A0();
-    } else if (s == 1) {
-        func_003378E0();
-    } else {
-        if (s != 0)
-            return 5;
-        func_003378A0();
+        break;
+    case 4:
+        func_00337A70();
+        break;
     }
     return r;
 }
-
 /* 0x00337FF0, 0x40 bytes, matching. Step 0 of the other battle command. */
 void func_00337FF0(void)
 {
@@ -1106,7 +1188,7 @@ void func_00337FF0(void)
 /* ---- Item cards (0x0037E230-0x0037E944) ---- */
 
 #define TXT_RGBA(i) (*(u8 *)PS2_PTR(0x0056CCC8 + (i)))   /* the text colour bytes */
-#define TXT_SPACING (*(u8 *)PS2_PTR(0x0056CCCC))         /* the text line spacing */
+#define TXT_SPACING (*(u8 *)g_0056CCCC)         /* the text line spacing */
 
 /* 0x0037E230, 0x248 bytes. Draws frame `k` of bank `c` as a 9-part box at (x, y, z) of size
  * w x h (corners from table 0x00417330, parts 0x00417380, texture places 0x004173D0 /
@@ -1124,26 +1206,26 @@ void func_0037E230(int c, int x, int y, int z, int w, int h, int layer, int k, i
     rgba[3] = alpha;
     rgba[1] = col;
     rgba[2] = col;
-    t = (int *)PS2_PTR(0x00417330);
+    t = (int *)g_00417330;
     for (i = 0; i < 9; i++) {
         pos[i][0] = t[i * 2];
         pos[i][1] = t[i * 2 + 1];
     }
     pos[2][0] = pos[5][0] = pos[8][0] = w - 8;
     pos[6][1] = pos[7][1] = pos[8][1] = h - 8;
-    t = (int *)PS2_PTR(0x00417380);
+    t = (int *)g_00417380;
     for (i = 0; i < 9; i++) {
         size[i][0] = t[i * 2];
         size[i][1] = t[i * 2 + 1];
     }
     size[1][0] = size[4][0] = size[7][0] = w - 0x18;
     size[3][1] = size[4][1] = size[5][1] = h - 0x18;
-    t = (int *)PS2_PTR(0x004173D0);
+    t = (int *)g_004173D0;
     for (i = 0; i < 9; i++) {
         uv[i][0] = t[i * 2];
         uv[i][1] = t[i * 2 + 1];
     }
-    t = (int *)PS2_PTR(0x00417420);
+    t = (int *)g_00417420;
     for (i = 0; i < 9; i++) {
         uv2[i][0] = t[i * 2];
         uv2[i][1] = t[i * 2 + 1];
@@ -1198,7 +1280,7 @@ void func_0037E480(int c, int k, int x, int y, int a, char *t, int isnew, int ma
     g_0056CCA4[3] = 5;
     TXT_SPACING = 0x14;
     if (func_00313DB0(k, func_00327D50()) != -1) {
-        func_001204B0(num, (const char *)PS2_PTR(0x00459540), func_00313DB0(k, func_00327D50()));
+        func_001204B0(num, (const char *)g_00459540, func_00313DB0(k, func_00327D50()));
         func_002CD780(func_00313DB0(k, func_00327D50()), 0, x + 0x8A, y + 0x3E, 0, 0xC, 0xC, a, 1);
     }
     if (horse) {

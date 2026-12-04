@@ -112,34 +112,44 @@ void func_002492C0(void)
     }
 }
 
-/* 0x00249390, 0x1C bytes. */
+/* 0x00249390, 0x1C bytes, matching. */
 void func_00249390(int k, u8 v)
 {
-    g_00732508.b54[k] = v;
-    g_00732508.b54[k + 2] = 10;
+    u8 *p = (u8 *)PS2_PTR(k + PS2_ADDR(&g_00732508));
+
+    p[0x54] = v;
+    p[0x56] = 10;
 }
 
-/* 0x00249AD0, 0x1C bytes. */
+/* 0x00249AD0, 0x1C bytes, matching. */
 void func_00249AD0(int k, u8 v)
 {
-    g_00732508.b54[k + 8] = v;
-    g_00732508.b54[k + 10] = 10;
+    u8 *p = (u8 *)PS2_PTR(k + PS2_ADDR(&g_00732508));
+
+    p[0x5C] = v;
+    p[0x5E] = 10;
 }
 
-/* 0x0024A270, 0x24 bytes. */
+/* 0x0024A270, 0x24 bytes, matching. */
 void func_0024A270(int k, u8 v)
 {
-    g_00732508.b54[k + 0xC] = v;
-    g_00732508.b54[k + 0xE] = 100;
-    g_00732508.busy = 1;
+    u8 *g = (u8 *)&g_00732508;
+    u8 *p = (u8 *)PS2_PTR(k + PS2_ADDR(g));
+
+    p[0x60] = v;
+    p[0x62] = 100;
+    g[0x52] = 1;
 }
 
-/* 0x0024A400, 0x24 bytes. */
+/* 0x0024A400, 0x24 bytes, matching. */
 void func_0024A400(int k, u8 v)
 {
-    g_00732508.b54[k + 0x10] = v;
-    g_00732508.b54[k + 0x12] = 100;
-    g_00732508.busy = 1;
+    u8 *g = (u8 *)&g_00732508;
+    u8 *p = (u8 *)PS2_PTR(k + PS2_ADDR(g));
+
+    p[0x64] = v;
+    p[0x66] = 100;
+    g[0x52] = 1;
 }
 
 extern u64 g_0068F0F0;                   /* the TEX0 value of a texture set */

@@ -155,6 +155,29 @@ What makes the compiler produce the game's exact code, learnt so far:
 - **A loop the game unrolls by 4 or 5 needs the unroller for that function**: wrap the function
   with `#pragma opt_unroll_loops on` / `off` (outside the function body).
 
+### Rules found in the 2026-12-04 pass (15.6 % -> 19.7 %)
+
+- `#pragma opt_propagation off` (in push / pop around the function) gives loops whose entry
+  test against a constant start is kept (`slt` before the first pass instead of `blez`), and keeps
+  `out++` pointer walks.
+- A float argument the original moves into `f12` in the call's delay slot, after the a-registers,
+  means the callee lists its float last: a per-file `SW2E_OWN_PROTO` with the real order and a
+  call macro with a PC form.
+- Objects the game reaches through one base register (`lui` + `addiu`, then offsets): a
+  struct-typed unsized extern array or a local base pointer; a plain `u8[]` symbol is folded
+  into each access.
+- Strings of 8 bytes or less reached with `lui` go through an extern symbol in the PS2 branch (a
+  C literal lands in `$gp` small data).
+- Packet writes through an inline `q = put_qword(q, lo, hi)`; table copies and 16-byte `lq`/`sq`
+  copies are struct assignments (16-aligned struct for `lq`/`sq`).
+- Step handlers are `switch (step)` with the cases in label order, empty cases written out; an
+  "empty then" on a test is a one-case nested switch; one exit through a result variable.
+- `x >= 1.0f` gives `c.lt` + `bc1t`, `1.0f <= x` gives `c.le`; `!(a <= b)` gives `c.ole` + `bc1f`.
+- Bitfields: MinGW lays mixed-width bitfields out the MS way; a struct like
+  `{ u16 a:12; u32 b:11; }` needs a `#ifdef SW2E_PC` form (`u32 a:12`).
+- Still unsolved: `min.s` / `max.s`, a read-modify-write of a non-gp global with a separate `lui`
+  per access, a value kept in a caller-saved register across a call into another file.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

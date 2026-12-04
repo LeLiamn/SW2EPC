@@ -16,7 +16,7 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
-extern u32 g_7000015C;                   /* (scratchpad) the random seed */
+#define SEED (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 extern u8 g_00669D60[];
 extern u8 g_004296E0[][0x48];            /* troop chance table */
 #ifdef SW2E_PC
@@ -29,7 +29,7 @@ extern u8 *g_00731628;
 #define g_00731628_SET(v) (g_00731628 = (v))
 #endif
 extern int g_007315E0[];                 /* the duel state (+0x38: its 4 actors) */
-extern u8 g_0073164C;
+extern u8 g_0073164C[];
 #ifdef SW2E_PC
 extern ps2ptr g_0045D410_a;                   /* (small data) the stage units' seen bits */
 #define g_0045D410 ((u8 *)PS2_PTR(g_0045D410_a))
@@ -41,7 +41,7 @@ extern u8 *g_0045D410;
 #endif
 extern int (*g_00429410[0x1D])(void);
 
-#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
+#define RANDOM() (SEED = SEED * 0x41C64E6D + 0x3039, (SEED >> 16) & 0xFFFF)
 #define SPAD_INT(a) (*(int *)PS2_PTR(a))
 #define SPAD_PTR(a) ((u8 *)PS2_PTR(*(ps2ptr *)PS2_PTR(a)))
 
@@ -55,67 +55,67 @@ u8 func_001F0520(u8 *u)
     return func_00348D20(u);
 }
 
-/* 0x001F0540, 0x28 bytes. The motion pack of player `p`'s side (0xF, 0x10). */
+/* 0x001F0540, 0x28 bytes, matching. The motion pack of player `p`'s side (0xF, 0x10). */
 u32 func_001F0540(u32 p)
 {
     if (p == 0)
         return 0xF;
     if (p == 1)
         return 0x10;
+#ifdef SW2E_PC
     return 0;                            /* (the original returns whatever v0 held) */
+#endif
 }
 
-/* 0x001F0570, 0x84 bytes. */
+/* 0x001F0570, 0x84 bytes, matching. */
 int func_001F0570(u32 k)
 {
-    if (k < 0x1D)
-        /* the jump table at 0x00429410: a switch */
-        switch (k) {
-        case 0:
-        case 19:
-            return 1;
-        case 1:
-        case 2:
-        case 20:
-            return 0;
-        case 3:
-        case 21:
-            return 2;
-        case 4:
-        case 22:
-            return 3;
-        case 5:
-        case 23:
-            return 4;
-        case 6:
-        case 16:
-        case 24:
-            return 5;
-        case 7:
-        case 17:
-        case 25:
-            return 6;
-        case 8:
-        case 9:
-        case 15:
-        case 26:
-            return 7;
-        case 10:
-        case 27:
-            return 9;
-        case 11:
-        case 12:
-        case 13:
-        case 14:
-        case 18:
-        case 28:
-            return 8;
-        }
-        return 0;   /* not reached */
+    /* the jump table at 0x00429410 */
+    switch (k) {
+    case 0:
+    case 19:
+        return 1;
+    case 1:
+    case 2:
+    case 20:
+        return 0;
+    case 3:
+    case 21:
+        return 2;
+    case 4:
+    case 22:
+        return 3;
+    case 5:
+    case 23:
+        return 4;
+    case 6:
+    case 16:
+    case 24:
+        return 5;
+    case 7:
+    case 17:
+    case 25:
+        return 6;
+    case 8:
+    case 9:
+    case 15:
+    case 26:
+        return 7;
+    case 10:
+    case 27:
+        return 9;
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+    case 18:
+    case 28:
+        return 8;
+    }
     return 8;
 }
 
-/* 0x001F0C50, 0x80 bytes. A chance by the flags `f` (2: 40%, 4: 20%, 8: 10%). */
+/* 0x001F0C50, 0x80 bytes, matching. A chance by the flags `f` (2: 40%, 4: 20%, 8: 10%). */
 int func_001F0C50(u32 f)
 {
     u32 v;
@@ -154,18 +154,20 @@ int func_001F1060(u8 k)
 
 int func_001F15E0(u8 *o);
 
-/* 0x001F1300, 0x58 bytes. */
+/* 0x001F1300, 0x58 bytes, matching. */
 int func_001F1300(u8 *o)
 {
-    int v = func_001F15E0(o), r = 2;
+    int v = func_001F15E0(o);
 
-    if (v != 2) {
-        if (v == 1)
-            r = -2;
-        else
-            r = 0;
+    switch (v) {
+    case 0:
+        return 0;
+    case 1:
+        return -2;
+    case 2:
+        return 2;
     }
-    return r;
+    return 0;
 }
 
 /* 0x001F1360, 0x10 bytes, matching. */
@@ -180,18 +182,17 @@ u8 *func_001F15B0(int a, int b)
     return g_004296E0[a] + b * 8;
 }
 
-/* 0x001F15E0, 0x58 bytes. A player troop's level (by the player it follows). */
+/* 0x001F15E0, 0x58 bytes, matching. A player troop's level (by the player it follows). */
 int func_001F15E0(u8 *o)
 {
     int v;
 
-    if ((*(u32 *)(o + 0xB8) & 4) == 0) {
-        if ((*(u32 *)(o + 0xB8) & 8) == 0)
-            return 0;
-        v = *(int *)(g_00669D60 + 0xD0);
-    } else {
+    if ((*(u32 *)(o + 0xB8) & 4) != 0)
         v = *(int *)(g_00669D60 + 0x88);
-    }
+    else if ((*(u32 *)(o + 0xB8) & 8) != 0)
+        v = *(int *)(g_00669D60 + 0xD0);
+    else
+        return 0;
     return func_002F67B0(v);
 }
 
@@ -220,11 +221,11 @@ void func_001F1E90(void)
     g_00731628_SET(0);
 }
 
-/* 0x001F27D0, 0x34 bytes. Marks duel actor `k`. */
+/* 0x001F27D0, 0x34 bytes, matching. Marks duel actor `k`. */
 void func_001F27D0(int k)
 {
     if (k < 4)
-        g_0073164C |= 1 << (k & 0x1F);
+        g_0073164C[0] |= 1 << k;
 }
 
 /* 0x001F2810, 0x68 bytes. Marks the duel slots of actor `p`. */
@@ -542,28 +543,32 @@ int func_001F45B0(float *a, float *b)
     return func_001F3FC0(145.0f, a, b, 3);
 }
 
-/* 0x001F4870, 0x28 bytes. */
+/* 0x001F4870, 0x28 bytes, matching. */
 u8 func_001F4870(u32 k)
 {
+    u8 *t = (u8 *)PS2_PTR(SPAD_INT(0x70000B50));
+
     if (k == 0)
         return 0xF;
-    return ((u8 *)PS2_PTR(SPAD_INT(0x70000B50)))[k + 1];
+    k--;
+    return t[k + 2];
 }
 
-/* 0x001F4FB0, 0x34 bytes. Marks bit `b` of stage unit `a`. */
+/* 0x001F4FB0, 0x34 bytes, matching. Marks bit `b` of stage unit `a`. */
 void func_001F4FB0(int a, int b)
 {
-    u32 v = a * 2 + b;
+    u32 v = (a << 1) + b;
 
     g_0045D410[v >> 3] |= 1 << (v & 7);
 }
 
-/* 0x001F4FF0, 0x30 bytes. */
+/* 0x001F4FF0, 0x30 bytes, matching. */
 u32 func_001F4FF0(int a, int b)
 {
-    u32 v = a * 2 + b;
+    u32 v = (a << 1) + b;
+    u8 *g = g_0045D410 + (v >> 3);
 
-    return g_0045D410[v >> 3] & 1 << (v & 7) & 0xFF;
+    return *g & (u8)(1 << (v & 7));
 }
 
 /* 0x001F5020, 0x40 bytes. Clears them. */
@@ -706,15 +711,17 @@ int func_001F2450(void)
     return 1;
 }
 
-/* 0x001F2A00, 0xC0 bytes. Whether the duel's side in play has state 5 or 6. */
+/* 0x001F2A00, 0xC4 bytes, matching. Whether the duel's side in play has state 5 or 6. */
 int func_001F2A00(void)
 {
-    if (g_007315E0[0] == 4)
-        return g_00731608 == 5 || g_00731608 == 6;
-    if (g_007315E0[0] == 3)
-        return g_00731604 == 5 || g_00731604 == 6;
-    if (g_007315E0[0] == 2)
-        return g_00731608 == 5 || g_00731608 == 6;
+    switch (g_007315E0[0]) {
+    case 2:
+        return g_007315E0[10] == 5 || g_007315E0[10] == 6;
+    case 3:
+        return g_007315E0[9] == 5 || g_007315E0[9] == 6;
+    case 4:
+        return g_007315E0[10] == 5 || g_007315E0[10] == 6;
+    }
     return 0;
 }
 
@@ -743,8 +750,17 @@ extern u8 g_00731730[], g_00731850[], g_00731970[], g_00731A90[], g_00731BB0[], 
 extern u8 g_00731DF0[], g_00731F10[], g_00732030[];
 
 #define GAME_FLAGS (*(u32 *)(g_00669D60 + 0x200))
-#define CELL(c) ((c) == 0 || (c)[0] > 0x1F || (c)[1] > 0x1F ? (u8 *)0 :                    \
-                 PS2_LOADP(u8 *, PS2_LOADP(u8 *, g_0045D2F0 + 4) + ((c)[0] + (c)[1] * 0x20) * 4))
+/* The map cell record of cell coordinates `c` (0 outside the 32 x 32 map). */
+static inline u8 *cell_of(u8 *c)
+{
+    u8 *m = g_0045D2F0;
+    int x, y;
+
+    if (c == 0 || (x = c[0]) < 0 || x >= 0x20 || (y = c[1]) < 0 || y >= 0x20)
+        return 0;
+    return PS2_LOADP(u8 *, PS2_LOADP(u8 *, m + 4) + (x + y * 0x20) * 4);
+}
+#define CELL(c) cell_of(c)
 #define ALIVE(t) ((*(u32 *)((t) + 0x80) & 1) != 0 && (*(u32 *)((t) + 0x80) & 0x8C40002) == 0)
 #define TROOP_INDEX(t) (((t) - g_00693970) / 0x88)
 #define DUEL(i) g_007315E0[i]
@@ -943,24 +959,30 @@ void func_001F1640(u8 *c, short *out)
     *out = *(short *)v;
 }
 
-/* 0x001F17D0, 0x94 bytes. Removes `n` soldiers of side slot `k` from cell `c`. */
+/* 0x001F17D0, 0x94 bytes, matching. Removes `n` soldiers of side slot `k` from cell `c`. */
 void func_001F17D0(u8 *c, u32 k, u8 n)
 {
     u8 *r = CELL(c);
 
     if (r != 0) {
-        r += k & 0xFF;
-        r[0xC] = r[0xC] < n ? 0 : r[0xC] - n;
+        int v, m = n & 0xFF;
+        u8 *e = r + (k & 0xFF);
+
+        v = e[0xC];
+        if (v >= m)
+            e[0xC] = v - m;
+        else
+            e[0xC] = 0;
     }
 }
 
-/* 0x001F1870, 0x98 bytes. Adds them. */
+/* 0x001F1870, 0x98 bytes, matching. Adds them. */
 void func_001F1870(u8 *c, u32 k, u32 n)
 {
     u8 *r = CELL(c);
 
     if (r != 0) {
-        u32 v;
+        int v;
 
         r += k & 0xFF;
         v = r[0xC] + (n & 0xFF);
@@ -968,7 +990,7 @@ void func_001F1870(u8 *c, u32 k, u32 n)
     }
 }
 
-/* 0x001F1910, 0x118 bytes. Troop `t` leaves its cell. */
+/* 0x001F1910, 0x118 bytes, matching. Troop `t` leaves its cell. */
 void func_001F1910(u8 *t)
 {
     u8 c[2], *r, *g;
@@ -976,18 +998,36 @@ void func_001F1910(u8 *t)
 
     if ((*(u32 *)(t + 0x80) & 0x1B0) != 0)
         return;
-    *(short *)c = *(short *)(t + 0x40);
+    *(u16 *)c = *(u16 *)(t + 0x40);
     r = CELL(c);
     if (r == 0)
         return;
     k = t[0x79];
     r += k;
-    if (r[8] != 0) {
+    if (r[8] > 0)
         r[8]--;
-        func_001F17D0(c, k, t[0x74] + 1);
-        if (func_0034A630(t) != 0 && (g = func_0034ECA0(c)) != 0)
-            func_0034F030(g, TROOP_INDEX(t));
-    }
+    func_001F17D0(c, k, t[0x74] + 1);
+    if (func_0034A630(t) == 0)
+        return;
+    g = func_0034ECA0(c);
+    if (g == 0)
+        return;
+    func_0034F030(g, TROOP_INDEX(t));
+}
+
+/* ALIVE() as the original computes it (a flag kept in a register). */
+static inline int alive_of(u8 *t)
+{
+    u32 f = *(u32 *)(t + 0x80);
+    int ok = 0;
+
+    if ((f & 1) == 0)
+        goto done;
+    if ((f & 0x8C40002) != 0)
+        goto done;
+    ok = 1;
+done:
+    return ok;
 }
 
 /* 0x001F1A30, 0x154 bytes. Troop `t` enters its cell. */
@@ -996,29 +1036,34 @@ void func_001F1A30(u8 *t)
     u8 c[2], *r, *g;
     u8 k;
 
-    if (!ALIVE(t) || (*(u32 *)(t + 0x80) & 0x1B0) != 0)
+    if (!alive_of(t))
         return;
-    *(short *)c = *(short *)(t + 0x40);
+    if ((*(u32 *)(t + 0x80) & 0x1B0) != 0)
+        return;
+    *(u16 *)c = *(u16 *)(t + 0x40);
     r = CELL(c);
     if (r == 0)
         return;
     k = t[0x79];
     r += k;
-    if (r[8] != 0xFF) {
+    if (r[8] < 0xFF)
         r[8]++;
-        func_001F1870(c, k, t[0x74] + 1);
-        if (func_0034A630(t) != 0 && (g = func_0034ECA0(c)) != 0)
-            func_0034EFA0(g, TROOP_INDEX(t));
-    }
+    func_001F1870(c, k, t[0x74] + 1);
+    if (func_0034A630(t) == 0)
+        return;
+    g = func_0034ECA0(c);
+    if (g == 0)
+        return;
+    func_0034EFA0(g, TROOP_INDEX(t));
 }
 
-/* 0x001F1B90, 0x64 bytes. Whether `c` is outside the map. */
+/* 0x001F1B90, 0x64 bytes, matching. Whether `c` is outside the map. */
 int func_001F1B90(u8 *c)
 {
     return CELL(c) == 0;
 }
 
-/* 0x001F1C00, 0x68 bytes. Side slot `k`'s troop count in cell `c`. */
+/* 0x001F1C00, 0x68 bytes, matching. Side slot `k`'s troop count in cell `c`. */
 u32 func_001F1C00(u8 *c, u32 k)
 {
     u8 *e = CELL(c);
@@ -1085,7 +1130,7 @@ void func_001F1EC0(u32 *actors, u32 n, int kind)
     }
     for (; j < 4; j++)
         DUEL(14 + j) = 0;
-    g_0073164C = 0;
+    g_0073164C[0] = 0;
     if (DUEL(0) == 0)
         func_002554B0((unsigned char *)(g_007315E0));
     else if (DUEL(0) == 1)
@@ -1105,8 +1150,17 @@ void func_001F1EC0(u32 *actors, u32 n, int kind)
 /* 0x001F20E0, 0x50 bytes. */
 void func_001F20E0(u32 a, int kind)
 {
-    u32 t = 0;
+    u32 t;
+    u8 *p = (u8 *)&t;
+    u32 n = 4;
 
+    if (p != 0) {
+        do {
+            *p = 0;
+            n--;
+            p++;
+        } while (n != 0);
+    }
     t = a;
     func_001F1EC0(&t, 1, kind);
 }
@@ -1192,7 +1246,7 @@ int func_001F2680(int a)
     if (DUEL(0) == 4 || DUEL(0) == 3) {
         if ((u32)DUEL(9) < 5) {
             for (j = 1; j < 4; j++) {
-                if (DUEL(14 + j) != 0 && DUEL(14 + j) == a && (g_0073164C & 1 << (j & 0x1F)) == 0)
+                if (DUEL(14 + j) != 0 && DUEL(14 + j) == a && (g_0073164C[0] & 1 << (j & 0x1F)) == 0)
                     return 1;
             }
         }

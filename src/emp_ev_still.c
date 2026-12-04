@@ -358,18 +358,19 @@ u16 *func_0032B240(u16 *c)
     return c + 0x10;
 }
 
-/* 0x0032B3F0, 0x12C bytes. Command: a voice of text `c[1]` by speaker `c[2]`, or text `c[7]`
+/* 0x0032B3F0, 0x12C bytes, matching. Command: a voice of text `c[1]` by speaker `c[2]`, or text `c[7]`
  * when the speakers' standing says so (0x0032A1D0, or 0x0032A170 with `c[6]` when `c[5]`). */
 u16 *func_0032B3F0(u16 *c)
 {
-    char *s = func_0032A260(func_0032F7D0(SPEAKER(c[2])), c[1]);
+    u32 id = c[1];
+    char *s = func_0032A260(func_0032F7D0(c[2] != 0 ? EV.right : EV.left), id);
     int v;
 
     if (c[5] != 0) {
         if (func_0032A170(c[2], c[6]) != 0)
-            s = func_0032A260(func_0032F7D0(SPEAKER(c[2])), c[7]);
+            s = func_0032A260(func_0032F7D0(c[2] != 0 ? EV.right : EV.left), c[7]);
     } else if (func_0032A1D0(c[2]) != 0) {
-        s = func_0032A260(func_0032F7D0(SPEAKER(c[2])), c[7]);
+        s = func_0032A260(func_0032F7D0(c[2] != 0 ? EV.right : EV.left), c[7]);
     }
     func_0032A2C0(s, &v);
     if (v != -1)
@@ -931,15 +932,22 @@ void func_0032C080(void)
     }
 }
 
-/* 0x0032D180, 0xE8 bytes. Speaker `s`'s portrait frame: s - 0x22A for the special portraits
+typedef struct { int v[29]; } Int29;
+#ifdef SW2E_PC
+#define PORTRAIT_KINDS (*(Int29 *)PS2_PTR(0x00414DF0))
+#else
+extern int g_00414DF0[];                 /* frames of the kinds 0x1C-0x38 */
+#define PORTRAIT_KINDS (*(Int29 *)g_00414DF0)
+#endif
+
+/* 0x0032D180, 0xE8 bytes, matching. Speaker `s`'s portrait frame: s - 0x22A for the special portraits
  * 0x253-0x25B, 0x23 for none, 0x00337A10 for the first 0x28, else by its record's kind
  * (+6 of the 0x2C-byte records at 0x005BA6A0: table 0x00414DF0 for kinds 0x1C-0x38, else 0x1C). */
 int func_0032D180(int s)
 {
-    int tab[29], k, b;
+    Int29 tab = PORTRAIT_KINDS;
+    int b;
 
-    for (k = 0; k < 29; k++)
-        tab[k] = ((int *)PS2_PTR(0x00414DF0))[k];
     if (s >= 0x253 && s < 0x25C)
         return s - 0x22A;
     if (s >= 0x37F || s < 0)
@@ -947,9 +955,9 @@ int func_0032D180(int s)
     if (s < 0x28)
         return func_00337A10(s);
     b = *(u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA6A0) + s * 0x2C + 6);
-    if (b < 0x1C || b >= 0x39)
-        return 0x1C;
-    return tab[b - 0x1C];
+    if (b >= 0x1C && b < 0x39)
+        return tab.v[b - 0x1C];
+    return 0x1C;
 }
 
 /* 0x0032D270, 0x74 bytes, matching. Speaker `s`'s name: the special portraits' (0x00372540), else its

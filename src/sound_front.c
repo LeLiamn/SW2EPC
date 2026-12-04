@@ -48,13 +48,25 @@ extern int *g_0074B7D8;
 #define g_0074B7D8_a (*(ps2ptr *)&g_0074B7D8)
 #define g_0074B7D8_SET(v) (g_0074B7D8 = (v))
 #endif
-extern int g_0074B7EC[2];                /* the two stream buffers */
-extern u32 g_0074B7F4;                   /* the one in use */
+extern int g_0074B7EC[];                 /* the two stream buffers */
+extern u32 g_0074B7F4[];                 /* the one in use */
+extern int g_0074B7D0[];                 /* [0] IOP memory cursor; the sound object starts here */
+typedef struct {
+    int iop;                             /* 0x00 IOP memory base (g_0074B7D0) */
+    int iop_used;                        /* 0x04 (g_0074B7D4) */
+    ps2ptr table;                        /* 0x08 the sound table (g_0074B7D8) */
+    int w0C[2];
+    int spu;                             /* 0x14 SPU memory base (g_0074B7E4) */
+    int spu_used;                        /* 0x18 (g_0074B7E8) */
+    int buf[2];                          /* 0x1C the two stream buffers (g_0074B7EC) */
+    u32 cur;                             /* 0x24 the one in use (g_0074B7F4) */
+} SoundObj;
+#define SND ((SoundObj *)g_0074B7D0)
 extern int g_0074B7D4[];
 extern int g_0074B7E8[];
 extern int g_0045D4C4, g_0045D4C8, g_0045D4CC;   /* (small data) */
 extern u8 g_00669D60[];                  /* settings: +0x53, +0x54 volumes */
-extern int g_00500474;
+extern int g_00500474[];
 #ifdef SW2E_PC
 extern ps2ptr g_00500478_a;
 #define g_00500478 ((u8 *)PS2_PTR(g_00500478_a))
@@ -86,23 +98,26 @@ void func_0023A170(int v)
     g_0045D4C4 = v;
 }
 
-/* 0x0023A180, 0xE0 bytes. Plays sound `k` on channel `ch` (some voices lower the music). */
+/* 0x0023A180, 0xE0 bytes, matching. Plays sound `k` on channel `ch` (some voices lower the music). */
 void func_0023A180(int k, int ch, int off)
 {
     int *e, v;
+    int *t = (int *)PS2_PTR(SND->table);  /* the sound table (g_0074B7D8) */
 
-    if (k >= *g_0074B7D8 || ch >= 4)
+    if (k >= *t)
         return;
 #ifdef SW2E_PC
-    e = (int *)PS2_PTR(PS2_ADDR(g_0074B7D8) + (u32)k * 20u + 8);    /* (32-bit wrap, as on the PS2) */
+    e = (int *)PS2_PTR(PS2_ADDR(t) + (u32)k * 20u + 8);    /* (32-bit wrap, as on the PS2) */
 #else
-    e = g_0074B7D8 + k * 5 + 2;
+    e = t + k * 5 + 2;
 #endif
-    if (k > 0x1E61 && k < 0x1E71) {
+    if (ch >= 4)
+        return;
+    if (k >= 0x1E62 && k < 0x1E71) {
         func_0023AB70(g_00669D60[0x53]);
         func_0023A170(1);
     }
-    v = g_00500474 == 0 ? 0 : *(int *)(g_00500478 + 0x348);
+    v = g_00500474[0] != 0 ? *(int *)((u8 *)PS2_PTR(g_00500474[1]) + 0x348) : 0;   /* [1] = g_00500478 */
     func_00117D00((unsigned int *)(e), ch, v, 0, off + func_00117DE0(), 0);
 }
 
@@ -121,30 +136,38 @@ void func_0023A290(int k)
     }
 }
 
-/* 0x0023A2F0, 0xDC bytes. Plays streamed sound `a` and preloads `b` in the other buffer. */
+/* 0x0023A2F0, 0xDC bytes, matching. Plays streamed sound `a` and preloads `b` in the other buffer. */
 int func_0023A2F0(int a, int b, int big)
 {
-    int lim = big == 0 ? 0xEC : 0x1478;
+    int lim = big != 0 ? 0x1478 : 0xEC;
+    SoundObj *o;
 
     if (func_00102960(0) == 0)
         return 0;
-    if (a < lim) {
-        func_0023A180(a + 0xA6, 0, g_0074B7EC[g_0074B7F4] - func_00117DE0());
-        g_0074B7F4 = g_0074B7F4 == 0;
-    }
+    o = SND;
+    if (a < lim)
+        func_0023A180(a + 0xA6, 0, o->buf[o->cur] - func_00117DE0());
+    o->cur = o->cur == 0;
     if (b < lim) {
-        func_0023AA60(b + 0xA6, g_0074B7EC[g_0074B7F4], 0);
+        func_0023AA60(b + 0xA6, o->buf[o->cur], 0);
         func_00102960(0);
     }
     return 1;
 }
 
-/* 0x0023A3D0, 0x40 bytes. */
+/* 0x0023A3D0, 0x40 bytes, matching. */
 void func_0023A3D0(void)
 {
+#ifdef SW2E_PC
     g_0074B7EC[0] = func_00117DE0();
     g_0074B7EC[1] = g_0074B7EC[0] + 0x28000;
-    g_0074B7F4 = 0;
+#else
+    u8 *v = (u8 *)func_00117DE0();        /* (an IOP address added as a pointer) */
+
+    g_0074B7EC[0] = (int)v;
+    g_0074B7EC[1] = (int)(v + 0x28000);
+#endif
+    g_0074B7F4[0] = 0;
 }
 
 /* 0x0023A410, 0x68 bytes, matching. Whether the voice still plays (stopped after 750 ticks). */
@@ -213,26 +236,32 @@ int func_0023A630(void)
     return func_00117C90(0) == 1;
 }
 
-/* 0x0023A660, 0x70 bytes. Loads sound `k` into the free stream buffer. */
+/* 0x0023A660, 0x70 bytes, matching. Loads sound `k` into the free stream buffer. */
 int func_0023A660(int k)
 {
+    SoundObj *o;
+
     if (func_00102960(0) == 0)
         return 0;
+    o = SND;
     if (k < 0x1E62) {
-        func_0023AA60(k, g_0074B7EC[g_0074B7F4], 0);
+        func_0023AA60(k, o->buf[o->cur], 0);
         func_00102960(0);
     }
     return 1;
 }
 
-/* 0x0023A6D0, 0x90 bytes. Plays it from there. */
+/* 0x0023A6D0, 0x90 bytes, matching. Plays it from there. */
 int func_0023A6D0(int k)
 {
+    SoundObj *o;
+
     if (func_00102960(0) == 0)
         return 0;
+    o = SND;
     if (k < 0x1E62)
-        func_0023A180(k, 0, g_0074B7EC[g_0074B7F4] - func_00117DE0());
-    g_0074B7F4 = g_0074B7F4 == 0;
+        func_0023A180(k, 0, o->buf[o->cur] - func_00117DE0());
+    o->cur = o->cur == 0;
     return 1;
 }
 
@@ -274,24 +303,22 @@ void func_0023A860(void)
     }
 }
 
-/* 0x0023A8B0, 0x4C bytes. */
+/* 0x0023A8B0, 0x4C bytes, matching. */
 int func_0023A8B0(int k)
 {
-    int r = func_00102960(0);
-
-    if (r != 0)
-        func_0023A180(k, 0, 0);
-    return r != 0;
+    if (func_00102960(0) == 0)
+        return 0;
+    func_0023A180(k, 0, 0);
+    return 1;
 }
 
-/* 0x0023A900, 0x54 bytes. */
+/* 0x0023A900, 0x54 bytes, matching. */
 int func_0023A900(int k, int a)
 {
-    int r = func_00102960(0);
-
-    if (r != 0)
-        func_0023AB00(k, a);
-    return r != 0;
+    if (func_00102960(0) == 0)
+        return 0;
+    func_0023AB00(k, a);
+    return 1;
 }
 
 /* 0x0023A960, 0x4C bytes, matching. */
@@ -301,14 +328,13 @@ void func_0023A960(int k)
         func_0023A180(k + 0x192, 0, 0);
 }
 
-/* 0x0023A9B0, 0x54 bytes. */
+/* 0x0023A9B0, 0x54 bytes, matching. */
 int func_0023A9B0(int k, int a)
 {
-    int r = func_00102960(0);
-
-    if (r != 0)
-        func_0023AB00(k + 0x192, a);
-    return r != 0;
+    if (func_00102960(0) == 0)
+        return 0;
+    func_0023AB00(k + 0x192, a);
+    return 1;
 }
 
 /* 0x0023AA10, 0x24 bytes, matching. Stops channel `ch`. */
@@ -324,13 +350,19 @@ void func_0023AA40(void)
     func_00117CC0();
 }
 
-/* 0x0023AA60, 0x9C bytes. Loads sound `k` to IOP address `dst` (0: the default buffer). */
+/* 0x0023AA60, 0x9C bytes, matching. Loads sound `k` to IOP address `dst` (0: the default buffer). */
 void func_0023AA60(int k, u32 dst, int a)
 {
-    int *t = g_0074B7D8;
+    int *t = (int *)PS2_PTR(SND->table);  /* the sound table (g_0074B7D8) */
+#ifndef SW2E_PC
+    int *e;
+#endif
 
     if (k >= *t)
         return;
+#ifndef SW2E_PC
+    e = t + k * 5 + 2;
+#endif
     if (dst == 0)
         dst = func_00117DE0();
 #ifdef SW2E_PC
@@ -343,8 +375,7 @@ void func_0023AA60(int k, u32 dst, int a)
                       *(int *)PS2_PTR(base + 12) << 0xB, g_0043D070, 0x284);
     }
 #else
-    func_001026D0(0, 0x69, (void *)PS2_PTR((dst | 0x80000001)), a, t[k * 5 + 4] << 0xB, t[k * 5 + 3] << 0xB,
-                  g_0043D070, 0x284);
+    func_001026D0(0, 0x69, (void *)PS2_PTR((dst | 0x80000001)), a, e[2] << 0xB, e[1] << 0xB, g_0043D070, 0x284);
 #endif
 }
 
@@ -354,10 +385,10 @@ void func_0023AB00(int k, int a)
     func_0023AA60(k, 0, a);
 }
 
-/* 0x0023AB20, 0x44 bytes. Loads the sound table. */
+/* 0x0023AB20, 0x44 bytes, matching. Loads the sound table. */
 void func_0023AB20(void)
 {
-    g_0074B7D8_SET(func_001026D0(1, 0x569, 0, 1, 0, 0, g_0043D070, 0x290));
+    SND->table = PS2_ADDR(func_001026D0(1, 0x569, 0, 1, 0, 0, g_0043D070, 0x290));   /* g_0074B7D8 */
 }
 
 /* 0x0023AB70, 0x48 bytes, matching. Sets the music volume (0-15). */
@@ -409,10 +440,12 @@ void func_0023AD10(u32 s, int a, int b, int c, int d)
     func_00117410(g[7], g[8], s & 0xFF, a, b, c, d);
 }
 
-/* 0x0023AD60, 0x38 bytes. */
+/* 0x0023AD60, 0x38 bytes, matching. */
 void func_0023AD60(int i)
 {
-    func_00117650(g_0040E9E0[i][7], g_0040E9E0[i][8]);
+    int *e = g_0040E9E0[i];
+
+    func_00117650(e[7], e[8]);
 }
 
 /* 0x0023ADA0, 0x8C bytes, matching. Frees the battle's effects banks. */
@@ -436,39 +469,29 @@ void func_0023ADA0(void)
  * body size, head offset, head size, group, slot 0xF none), the battle's stage banks and the
  * stage objects' sounds (parts of 0x0023AE30-0x0023BC48). ---- */
 
-extern int g_0074B7D0, g_0074B7E4;       /* IOP and SPU memory cursors */
-extern int g_0074B7F8, g_0074B800, g_0074B808, g_0074B810, g_0074B818, g_0074B820;
-extern int g_0074B824, g_0074B828, g_0074B82C, g_0074B830;   /* the stage's four banks */
-#ifdef SW2E_PC
-extern ps2ptr g_0074B834_a;
-#define g_0074B834 ((u8 *)PS2_PTR(g_0074B834_a))
-#define g_0074B834_SET(v) (g_0074B834_a = PS2_ADDR(v))
-#else
-extern u8 *g_0074B834;
-#define g_0074B834_a (*(ps2ptr *)&g_0074B834)
-#define g_0074B834_SET(v) (g_0074B834 = (v))
-#endif
-#ifdef SW2E_PC
-extern ps2ptr g_0074B838_a;
-#define g_0074B838 ((int *)PS2_PTR(g_0074B838_a))
-#define g_0074B838_SET(v) (g_0074B838_a = PS2_ADDR(v))
-#else
-extern int *g_0074B838;
-#define g_0074B838_a (*(ps2ptr *)&g_0074B838)
-#define g_0074B838_SET(v) (g_0074B838 = (v))
-#endif
-#ifdef SW2E_PC
-extern ps2ptr g_0074B83C_a;
-#define g_0074B83C ((u8 *)PS2_PTR(g_0074B83C_a))
-#define g_0074B83C_SET(v) (g_0074B83C_a = PS2_ADDR(v))
-#else
-extern u8 *g_0074B83C;
-#define g_0074B83C_a (*(ps2ptr *)&g_0074B83C)
-#define g_0074B83C_SET(v) (g_0074B83C = (v))
-#endif
-extern int g_0074B840, g_0074B844, g_0074B848, g_0074B84C, g_0074B850;
-extern int g_0074B854, g_0074B858, g_0074B85C, g_0074B860;
+extern int g_0074B7E4;                   /* SPU memory cursor */
+extern u8 g_0074B7F8[];                  /* the banks object (0x0074B7F8-0x0074B863) */
+typedef struct {
+    unsigned long long mask[5];          /* 0x00 bit masks (g_0074B7F8 ... g_0074B818) */
+    int w28;                             /* 0x28 (g_0074B820) */
+    int bank[4];                         /* 0x2C the stage's four banks (g_0074B824-g_0074B830) */
+    ps2ptr objs;                         /* 0x3C u8 *: the stage objects' sounds, 0x10 each */
+    ps2ptr ids;                          /* 0x40 int *: their sound ids */
+    ps2ptr kinds;                        /* 0x44 u8 *: their kinds */
+    int n;                               /* 0x48 their count (g_0074B840) */
+    int w4C[8];                          /* 0x4C (g_0074B844-g_0074B860) */
+} BankObj;
+#define BK ((BankObj *)g_0074B7F8)
+#define BK_SET_objs(v) (BK->objs = PS2_ADDR(v))
+#define BK_SET_ids(v) (BK->ids = PS2_ADDR(v))
+#define BK_SET_kinds(v) (BK->kinds = PS2_ADDR(v))
+#define BK_SETO(f, v) (o->f = PS2_ADDR(v))
 extern u8 g_006A3A30[][0xC0];
+extern u8 g_00574DE0[];                  /* the units, 0x630 bytes each */
+extern u8 g_00693970[];                  /* the game state */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} SBits8;
 #ifdef SW2E_PC
 extern ps2ptr g_005BD724_a;
 #define g_005BD724 ((u8 *)PS2_PTR(g_005BD724_a))
@@ -479,7 +502,7 @@ extern u8 *g_005BD724;
 #define g_005BD724_SET(v) (g_005BD724 = (v))
 #endif
 extern int g_0043D080[];
-extern u8 g_0043D0F0[];
+extern int g_0043D0F0[];
 
 #define GAME_FLAGS (*(u32 *)(g_00669D60 + 0x200))
 
@@ -489,13 +512,17 @@ void func_002A5D70(u32 idx, u8 *e, int v);
 /* 0x0023AE30, 0x11C bytes. Loads bank `k` (head to SPU memory, body to IOP memory). */
 void func_0023AE30(int k, int wait)
 {
-    int *e = g_0040E9E0[k], n = e[4];
     u32 dst = 0;
+    int *e = g_0040E9E0[k];
+    int n = e[4] != 0;
+    SoundObj *o = SND;
 
-    if (n != 0) {
-        e[1] = (*g_0074B7D4) + 0x2A800;
-        dst = g_0074B7D0 + (*g_0074B7D4);
-        (*g_0074B7D4) += e[4] * 0x800;
+    if (n) {
+        int u = o->iop_used;
+
+        e[1] = u + 0x2A800;
+        dst = o->iop + u;
+        o->iop_used = u + (e[4] << 0xB);
     }
     func_001026D0(1, 0x568, (void *)PS2_PTR((e[0] | 2)), wait, e[6] << 0xB, e[5] << 0xB, g_0043D070, 0x327);
     if (n != 0)
@@ -505,55 +532,72 @@ void func_0023AE30(int k, int wait)
         func_0023AD60(k);
 }
 
-/* 0x0023AF50, 0xC4 bytes. Opens bank `k` (once) and loads it while SPU memory lasts. */
+/* 0x0023AF50, 0xC4 bytes, matching. Opens bank `k` (once) and loads it while SPU memory lasts. */
 void func_0023AF50(int k, int wait)
 {
     int *e = g_0040E9E0[k];
 
     if (e[8] == 0xF) {
-        int r = func_00117B20(e[7], (unsigned int *)(e)), base = g_0074B7E4;
+        SoundObj *o = SND;
+        int r = func_00117B20(e[7], (unsigned int *)(e));
 
         e[8] = r;
         if (r < 0xF) {
-            e[0] = base + (*g_0074B7E8);
-            (*g_0074B7E8) += e[6];
-            if ((u32)(base + (*g_0074B7E8)) < 0x1FE0BF)
+            int base = o->spu, used = o->spu_used;
+
+            e[0] = base + used;
+            used += e[6];
+            o->spu_used = used;
+            if ((u32)(base + used) < 0x1FE0BF)
                 func_0023AE30(k, wait);
         }
     }
 }
 
-/* 0x0023B320, 0x9C bytes. */
+/* 0x0023B320, 0x9C bytes, matching. */
 void func_0023B320(void)
 {
     int k;
+    u8 *u = g_00574DE0;
 
-    for (k = 0; k < 0x8F; k++) {
-        u8 *u = (u8 *)PS2_PTR(0x574DE0) + k * 0x630;
-
-        if ((u[0x198] & 2) != 0) {
+    for (k = 0; k < 0x8F; k++, u += 0x630) {
+        if (((SBits8 *)(u + 0x198))->f1 != 0) {
             func_0016C9B0(u);
             if ((u32)(*(int *)(u + 0x118) - 0x3D) < 3)
-                func_00204D20(g_006A3A30[*(short *)(u + 0x178)]);
+                func_00204D20(g_00693970 + *(short *)(u + 0x178) * 0xC0 + 0x100C0);   /* officer record */
         }
     }
 }
 
-/* 0x0023B3C0, 0x168 bytes. Switches the stage's ambient banks on or off. */
+/* 0x0023B3C0, 0x168 bytes, matching. Switches the stage's ambient banks on or off. */
 void func_0023B3C0(int on, int all)
 {
-    int v = on == 0 ? 0 : g_00669D60[0x53] * 0x3FFF / 0xF;
+    int v = on != 0 ? g_00669D60[0x53] * 0x3FFF / 0xF : 0;
+    BankObj *o;
 
     if (all == 0)
         func_001174F0(g_0040E9E0[2][7], v, 0);
-    if (g_0074B824 != 0xCB)
-        func_001174F0(g_0040E9E0[g_0074B824][7], v, 0);
-    if (g_0074B828 != 0xCB)
-        func_001174F0(g_0040E9E0[g_0074B828][7], v, 0);
-    if (g_0074B82C != 0xCB)
-        func_001174F0(g_0040E9E0[g_0074B82C][7], v, 0);
-    if (g_0074B830 != 0xCB)
-        func_001174F0(g_0040E9E0[g_0074B830][7], v, 0);
+    o = BK;
+    if (o->bank[0] != 0xCB) {
+        int *e = g_0040E9E0[o->bank[0]];
+
+        func_001174F0(e[7], v, 0);
+    }
+    if (o->bank[1] != 0xCB) {
+        int *e = g_0040E9E0[o->bank[1]];
+
+        func_001174F0(e[7], v, 0);
+    }
+    if (o->bank[2] != 0xCB) {
+        int *e = g_0040E9E0[o->bank[2]];
+
+        func_001174F0(e[7], v, 0);
+    }
+    if (o->bank[3] != 0xCB) {
+        int *e = g_0040E9E0[o->bank[3]];
+
+        func_001174F0(e[7], v, 0);
+    }
 }
 
 /* 0x0023B530, 0x44 bytes, matching. Sets the effects volume (0-15). */
@@ -571,63 +615,91 @@ void func_0023B580(void)
     func_002A7970();
 }
 
-/* 0x0023B5C0, 0x2C bytes. */
+/* 0x0023B5C0, 0x2C bytes, matching. */
 void func_0023B5C0(void)
 {
-    g_0074B820 = 0;
-    g_0074B808 = g_0074B7F8;
-    g_0074B818 = g_0074B7F8;
-    g_0074B810 = g_0074B800;
-    g_0074B800 = 0;
-    g_0074B7F8 = 0;
+    BankObj *o = BK;
+
+    o->w28 = 0;
+    o->mask[2] = o->mask[0];
+    o->mask[4] = o->mask[0];
+    o->mask[3] = o->mask[1];
+    o->mask[1] = 0;
+    o->mask[0] = 0;
 }
 
-/* 0x0023B5F0, 0x60 bytes. */
+/* 0x0023B5F0, 0x60 bytes, matching. */
 void func_0023B5F0(void)
 {
-    if (g_0074B834 != 0)
-        func_00102EC0(g_0074B834);
-    if (g_0074B838 != 0)
-        func_00102EC0((unsigned char *)(g_0074B838));
-    if (g_0074B83C != 0)
-        func_00102EC0(g_0074B83C);
+    BankObj *o = BK;
+
+    if (o->objs != 0)
+        func_00102EC0((u8 *)PS2_PTR(o->objs));
+    if (o->ids != 0)
+        func_00102EC0((u8 *)PS2_PTR(o->ids));
+    if (o->kinds != 0)
+        func_00102EC0((u8 *)PS2_PTR(o->kinds));
 }
 
 /* 0x0023B650, 0x244 bytes. The stage objects' sounds (their kinds 0-4, banks from the stage's
  * four). */
 int func_0023B650(void)
 {
-    u8 *kinds = g_0074B83C, *e = g_0074B834;
-    int *out = g_0074B838;
-    u32 idx = 0x8F, n = func_002D6B50(), j;
+    BankObj *o = BK;
+    u8 *e = (u8 *)PS2_PTR(o->objs);
+    int *out = (int *)PS2_PTR(o->ids);
+    u8 *kinds = (u8 *)PS2_PTR(o->kinds);
+    unsigned long idx = 0x8F;
+    u32 n = func_002D6B50(), j;
 
     for (j = 0; j < n; j++, e += 0x10, out++, kinds++) {
-        int v, b;
+        int b;
 
-        if (idx > 0xF2)
+        if (idx >= 0xF3)
             return 0;
         func_002D6B60(j, PS2_ADDR(e), (unsigned int *)(out));
         func_002A5D70(idx, e, *out);
-        v = *out;
-        if (v == 0x60B)
-            *kinds = 4;
-        else if (v == 0x40F || v == 0x40D || v == 0x409 || v == 0x408 || v == 0x401 || v == 0x400)
-            *kinds = 3;
-        else if (v == 0x40C || v == 0x40B || v == 0x40A)
-            *kinds = 2;
-        else if (v == 0x407 || v == 0x405 || v == 0x404)
+        switch (*out) {
+        case 0x404:
+        case 0x405:
+        case 0x407:
             *kinds = 1;
-        else
+            break;
+        case 0x40A:
+        case 0x40B:
+        case 0x40C:
+            *kinds = 2;
+            break;
+        case 0x400:
+        case 0x401:
+        case 0x408:
+        case 0x409:
+        case 0x40D:
+        case 0x40F:
+            *kinds = 3;
+            break;
+        case 0x60B:
+            *kinds = 4;
+            break;
+        default:
             *kinds = 0;
+            break;
+        }
         b = *out >> 8;
-        if (b == 7)
-            b = g_0074B830;
-        else if (b == 6)
-            b = g_0074B82C;
-        else if (b == 5)
-            b = g_0074B828;
-        else if (b == 4)
-            b = g_0074B824;
+        switch (b) {
+        case 4:
+            b = o->bank[0];
+            break;
+        case 5:
+            b = o->bank[1];
+            break;
+        case 6:
+            b = o->bank[2];
+            break;
+        case 7:
+            b = o->bank[3];
+            break;
+        }
         idx++;
         *out = b * 0x100 + (*out & 0xFF);
     }
@@ -638,6 +710,7 @@ int func_0023B650(void)
 void func_0023B8A0(void)
 {
     u32 v, n;
+    BankObj *o = BK;
 
     if ((GAME_FLAGS & 4) != 0)
         v = 0x1C;
@@ -645,37 +718,37 @@ void func_0023B8A0(void)
         v = 0x1B;
     else
         v = *(u16 *)(g_005BD724 + 2);
-    g_0074B828 = v + 0x7E;
-    g_0074B830 = v + 0xB0;
-    g_0074B824 = g_0043D080[v];
-    g_0074B82C = g_0043D0F0[v];
-    if (g_0074B824 != 0xCB)
-        func_0023AF50(g_0074B824, 1);
-    func_0023AF50(g_0074B828, 1);
-    if (g_0074B82C != 0xCB)
-        func_0023AF50(g_0074B82C, 1);
-    func_0023AF50(g_0074B830, 1);
-    g_0074B850 = 0;
-    g_0074B848 = 0xFF;
-    g_0074B844 = 0xFF;
-    g_0074B84C = 0;
-    g_0074B858 = 0xFF;
-    g_0074B854 = 0xFF;
-    g_0074B860 = 0;
-    g_0074B85C = 0;
-    g_0074B834_SET(0);
-    g_0074B838_SET(0);
-    g_0074B83C_SET(0);
+    o->bank[0] = g_0043D080[v];
+    o->bank[1] = v + 0x7E;
+    o->bank[3] = v + 0xB0;
+    o->bank[2] = g_0043D0F0[v];
+    if (o->bank[0] != 0xCB)
+        func_0023AF50(o->bank[0], 1);
+    func_0023AF50(o->bank[1], 1);
+    if (o->bank[2] != 0xCB)
+        func_0023AF50(o->bank[2], 1);
+    func_0023AF50(o->bank[3], 1);
+    o->w4C[3] = 0;
+    o->w4C[1] = 0xFF;
+    o->w4C[0] = 0xFF;
+    o->w4C[2] = 0;
+    o->w4C[5] = 0xFF;
+    o->w4C[4] = 0xFF;
+    o->w4C[7] = 0;
+    o->w4C[6] = 0;
+    o->objs = 0;
+    o->ids = 0;
+    o->kinds = 0;
     if ((GAME_FLAGS & 4) != 0)
         return;
     n = func_002D6B50();
     if (n > 100)
         n = 100;
-    g_0074B840 = n;
+    o->n = n;
     if (n != 0) {
-        g_0074B834_SET(func_00102DB0(0x10, n << 4));
-        g_0074B838_SET((int *)(func_00102DB0(0x10, n << 2)));
-        g_0074B83C_SET(func_00102DB0(0x10, n));
+        BK_SETO(objs, func_00102DB0(0x10, n << 4));
+        BK_SETO(ids, (int *)(func_00102DB0(0x10, n << 2)));
+        BK_SETO(kinds, func_00102DB0(0x10, n));
         func_0023B650();
     }
 }
@@ -792,19 +865,21 @@ void func_0017DF10(void);
 void func_0017DE50(void);
 void func_002A7560(void);
 
-/* 0x0023BF10, 0x38 bytes. */
+/* 0x0023BF10, 0x38 bytes, matching. */
 void func_0023BF10(void)
 {
-    g_0074B810 = 0;
-    g_0074B808 = 0;
-    g_0074B800 = 0;
-    g_0074B7F8 = 0;
-    g_0074B818 = 0;
-    g_0074B820 = 0;
-    g_0074B830 = 0xCB;
-    g_0074B82C = 0xCB;
-    g_0074B828 = 0xCB;
-    g_0074B824 = 0xCB;
+    BankObj *o = BK;
+
+    o->mask[3] = 0;
+    o->mask[2] = 0;
+    o->mask[1] = 0;
+    o->mask[0] = 0;
+    o->mask[4] = 0;
+    o->w28 = 0;
+    o->bank[3] = 0xCB;
+    o->bank[2] = 0xCB;
+    o->bank[1] = 0xCB;
+    o->bank[0] = 0xCB;
 }
 
 /* 0x0023BF50, 0x44 bytes, matching. Loads the battle's banks. */
@@ -844,17 +919,23 @@ void func_0023BFF0(void)
     }
 }
 
-/* 0x0023C050, 0x7C bytes. The speaker set-up (3 mono .. 0 surround?). */
+/* 0x0023C050, 0x7C bytes, matching. The speaker set-up (3 mono .. 0 surround?). */
 void func_0023C050(int k)
 {
-    if (k == 3)
-        func_00114D30(0);
-    else if (k == 2)
-        func_00114D30(1);
-    else if (k == 1)
-        func_00114D30(2);
-    else if (k == 0)
+    switch (k) {
+    case 0:
         func_00114D30(3);
+        break;
+    case 1:
+        func_00114D30(2);
+        break;
+    case 2:
+        func_00114D30(1);
+        break;
+    case 3:
+        func_00114D30(0);
+        break;
+    }
 }
 
 /* 0x0023C0D0, 0x24 bytes, matching. */

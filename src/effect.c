@@ -38,6 +38,7 @@ extern u8 **g_0040BDC0[0x18B];           /* effects sharing another's (by number
 extern u32 g_0045D324;                   /* (small data) 1: no sharing */
 extern u32 g_0072D0F0[0xF];
 extern u8 g_0072D120[0xF][0x350];        /* the effect runners */
+extern u8 g_0072D130[];                  /* the same, from +0x10 (lists at +0x340) */
 extern u32 g_0045D2C0, g_0045D374, g_0045D330, g_0045D380;
 extern u8 *g_006D3370[5];
 extern u32 g_0072C750[4];
@@ -424,14 +425,17 @@ void func_001C1360(u8 *e);
 void func_001C1440(u8 *e);
 void func_001C1530(u8 *e);
 
-/* 0x001C1230, 0x128 bytes. Steps the effects of the current layer (its three kinds of runners,
+/* 0x001C1230, 0x128 bytes, matching. Steps the effects of the current layer (its three kinds of runners,
  * ending those that are done) and notes whether the layer has any. */
 void func_001C1230(void)
 {
-    u8 *l = g_0072D120[g_70000D60] - 0x30;
-    u8 *a = PS2_LOADP(u8 *, (l + 0x134)), *b = PS2_LOADP(u8 *, (l + 0x26C)), *c = PS2_LOADP(u8 *, (l + 0x37C));
+    u8 *l = g_0072D130 + g_70000D60 * 0x350;
+    u8 *a = PS2_LOADP(u8 *, (l + 0xF4)), *b = PS2_LOADP(u8 *, (l + 0x22C)), *c = PS2_LOADP(u8 *, (l + 0x33C));
 
-    g_0072D0F0[g_70000D60] = !(a == 0 && b == 0 && c == 0);
+    if (a != 0 || b != 0 || c != 0)
+        g_0072D0F0[g_70000D60] = 1;
+    else
+        g_0072D0F0[g_70000D60] = 0;
     for (; a != 0; a = PS2_LOADP(u8 *, (a + 0xF4))) {
         if (func_001C10A0(a) == 0)
             func_001C1360(a);
@@ -454,38 +458,38 @@ static inline void free_parts(u8 *e)
     func_001C4FF0(PS2_ADDR(e));
 }
 
-/* 0x001C1360, 0xDC bytes. Ends a world effect: its sound, its follow slot, out of the layer's
+/* 0x001C1360, 0xDC bytes, matching. Ends a world effect: its sound, its follow slot, out of the layer's
  * list, its parts freed, back to the free list. */
 void func_001C1360(u8 *e)
 {
-    u8 *l = g_0072D120[g_70000D60] - 0x30;
+    u8 *l = g_0072D130 + g_70000D60 * 0x350;
 
     if (W32(e, 0x100) < 0xFF)
         func_002AF070(W32(e, 0x100));
     if (W32(e, 0x108) < 5 && g_006D3370[W32(e, 0x108)] == e)
         g_006D3370[W32(e, 0x108)] = 0;
     PS2_STOREP(u8 *, (PS2_LOADP(u8 *, (e + 0xF0)) + 0xF4), PS2_LOADP(u8 *, (e + 0xF4)));
-    if (PS2_LOADP(u8 *, (l + 0x380)) == e)
-        PS2_STOREP(u8 *, (l + 0x380), PS2_LOADP(u8 *, (e + 0xF0)));
+    if (PS2_LOADP(u8 *, (l + 0x340)) == e)
+        PS2_STOREP(u8 *, (l + 0x340), PS2_LOADP(u8 *, (e + 0xF0)));
     if (PS2_LOADP(u8 *, (e + 0xF4)) != 0)
         PS2_STOREP(u8 *, (PS2_LOADP(u8 *, (e + 0xF4)) + 0xF0), PS2_LOADP(u8 *, (e + 0xF0)));
     free_parts(e);
     func_001CB3D0(e);
 }
 
-/* 0x001C1440, 0xEC bytes. Ends a unit effect: its two sounds, out of the list, its parts freed,
+/* 0x001C1440, 0xEC bytes, matching. Ends a unit effect: its two sounds, out of the list, its parts freed,
  * back to the free list (unless flag 0x8000000: only cleared). */
 void func_001C1440(u8 *e)
 {
-    u8 *l = g_0072D120[g_70000D60] - 0x30;
+    u8 *l = g_0072D130 + g_70000D60 * 0x350;
 
     if (*(int *)(e + 0x110) != 0x40)
         func_0024F850(*(int *)(e + 0x110));
     if (*(int *)(e + 0x114) != 0x40)
         func_0024F850(*(int *)(e + 0x114));
     PS2_STOREP(u8 *, (PS2_LOADP(u8 *, (e + 0x118)) + 0x11C), PS2_LOADP(u8 *, (e + 0x11C)));
-    if (PS2_LOADP(u8 *, (l + 0x384)) == e)
-        PS2_STOREP(u8 *, (l + 0x384), PS2_LOADP(u8 *, (e + 0x118)));
+    if (PS2_LOADP(u8 *, (l + 0x344)) == e)
+        PS2_STOREP(u8 *, (l + 0x344), PS2_LOADP(u8 *, (e + 0x118)));
     if (PS2_LOADP(u8 *, (e + 0x11C)) != 0)
         PS2_STOREP(u8 *, (PS2_LOADP(u8 *, (e + 0x11C)) + 0x118), PS2_LOADP(u8 *, (e + 0x118)));
     free_parts(e);
@@ -498,16 +502,16 @@ void func_001C1440(u8 *e)
     }
 }
 
-/* 0x001C1530, 0xB0 bytes. Ends a weapon effect: its trail, out of the list, freed. */
+/* 0x001C1530, 0xB0 bytes, matching. Ends a weapon effect: its trail, out of the list, freed. */
 void func_001C1530(u8 *e)
 {
-    u8 *l = g_0072D120[g_70000D60] - 0x30;
+    u8 *l = g_0072D130 + g_70000D60 * 0x350;
 
     if (*(u32 *)(e + 0xFC) != 0)
         func_002404F0((PS2_LOADP(u8 *, (e + 0xF0)))[0x14E], e);
     PS2_STOREP(u8 *, (PS2_LOADP(u8 *, (e + 0x108)) + 0x10C), PS2_LOADP(u8 *, (e + 0x10C)));
-    if (PS2_LOADP(u8 *, (l + 0x388)) == e)
-        PS2_STOREP(u8 *, (l + 0x388), PS2_LOADP(u8 *, (e + 0x108)));
+    if (PS2_LOADP(u8 *, (l + 0x348)) == e)
+        PS2_STOREP(u8 *, (l + 0x348), PS2_LOADP(u8 *, (e + 0x108)));
     if (PS2_LOADP(u8 *, (e + 0x10C)) != 0)
         PS2_STOREP(u8 *, (PS2_LOADP(u8 *, (e + 0x10C)) + 0x108), PS2_LOADP(u8 *, (e + 0x108)));
     free_parts(e);

@@ -186,8 +186,10 @@ int func_002F1BA0(void)
 {
     if (func_0032F780() != -1)
         return 0;
-    if (g_007B4E4C == 0x1E)
-        return *(int *)(func_003B5E90() + 4) == 0 ? 1 : 0;
+    if (g_007B4E4C != 0x1E)
+        return 1;
+    if (*(int *)(func_003B5E90() + 4) != 0)
+        return 0;
     return 1;
 }
 
@@ -507,8 +509,10 @@ u16 func_002F26D0(int i)
     return g_004463E0[i];
 }
 
-/* 0x002F26F0, 0x2C bytes. */
+/* 0x002F26F0, 0x2C bytes, matching. */
 void func_002F26F0(void)
 {
-    func_0030CCB0()[0xFD34] = 3;
+    u8 *p = func_0030CCB0() + 0xFCE4;
+
+    p[0x50] = 3;
 }

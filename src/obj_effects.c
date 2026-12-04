@@ -17,14 +17,19 @@
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
+extern u8 g_00424D00[];
 typedef unsigned long long u64;
 
 extern u8 g_0078E010[0xFF][0x40];        /* the requests */
 extern u8 g_00792070[0x40][0x60];        /* the drawn slots */
 extern u8 *g_00791FD0[0x28];             /* a model per kind */
-extern u32 g_0045D57C, g_0045D580;       /* (small data) the first free request, slot */
-extern int g_0045CEC8, g_0045CECC;       /* free counts */
-extern int g_0045D584, g_0045D588, g_0045D58C;
+extern u32 g_0045D57C;       /* (small data) the first free request, slot */
+extern u32 g_0045D580;
+extern int g_0045CEC8;       /* free counts */
+extern int g_0045CECC;
+extern int g_0045D584;
+extern int g_0045D588;
+extern int g_0045D58C;
 #ifdef SW2E_PC
 extern ps2ptr g_0045D2C0_a;                   /* the camera */
 #define g_0045D2C0 ((u8 *)PS2_PTR(g_0045D2C0_a))
@@ -415,7 +420,7 @@ void func_002AF470(int v, u8 *a, u8 *b, u8 *d)
         } else {
             p = oe_q(p, 0x10000003, 0, 0x11000000, 0x6C030013);
             p = oe_qw(p, (u32 *)b);
-            p = oe_qw(p, (u32 *)PS2_PTR(0x00424D00));
+            p = oe_qw(p, (u32 *)g_00424D00);
             p = oe_qw(p, (u32 *)a);
             for (k = 0; k < 5; k++) {
                 float r[4][4], o[4] = { 0.0f, -3000.0f, -500.0f, 0.0f }, w[4];

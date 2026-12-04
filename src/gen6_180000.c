@@ -36,6 +36,7 @@ extern u8 g_0073C79D[0x1];
 extern u8 g_0076F3AC[0x2C];
 extern u8 g_0076F634[0x4];
 extern u8 g_00799A74[0x4];
+extern u8 g_00799A70[];
 extern u8 g_007BA8B0[0x10];
 extern u8 g_007BA8C8[0x4];
 extern u8 g_007BAC0D[0x1];
@@ -477,11 +478,16 @@ int func_00242C40(u8 *param_1, u32 *param_2, int param_3)
     return sVar6;
 }
 
-/* 0x00244430, 0x58 bytes. */
+/* One-bit signed views of a flag byte. */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} SBits8g;
+
+/* 0x00244430, 0x58 bytes, matching. */
 void func_00244430(u8 *param_1)
 {
-    if ((u32)*(u16 *)(param_1 + 0x15E) % 0xD == 0) {
-        if ((long long)*(char *)(param_1 + 0x19D) << 0x39 < 0) {
+    if ((int)*(u16 *)(param_1 + 0x15E) % 0xD == 0) {
+        if (((SBits8g *)(param_1 + 0x19D))->f6 != 0) {
             func_00243F10(param_1, *(u8 *)(param_1 + 0x183));
         }
         else {
@@ -490,41 +496,22 @@ void func_00244430(u8 *param_1)
     }
 }
 
-/* 0x00244AC0, 0x120 bytes. */
+/* 0x00244AC0, 0x120 bytes, matching. */
 int func_00244AC0(u8 *param_1)
 {
-    int iVar1;
-    u32 uVar2;
-    u32 uVar3;
+    int a;
+    u8 k;
 
-    if ((long long)*(char *)(param_1 + 0x19C) << 0x38 < 0) {
-        uVar2 = 1;
-    }
-    else {
-        iVar1 = *(int *)(param_1 + 0x118);
-        if ((((iVar1 == 0x27) || (iVar1 == 0x28)) || (iVar1 == 0x2F)) || (iVar1 - 0x39U < 7)) {
-            uVar2 = 1;
-        }
-        else {
-            if (*(int *)(param_1 + 0x110) == 0) {
-                uVar3 = 0x6A;
-            }
-            else {
-                uVar3 = (u32)*(u8 *)PS2_PTR((*(int *)(param_1 + 0x110) + 0x1C));
-            }
-            if ((((uVar3 == 0x1C) || (uVar3 == 0x1D)) ||
-                    ((uVar3 == 0x22 || ((uVar3 == 0x23 || (uVar3 == 0x2E)))))) ||
-                  ((uVar3 == 0x2F ||
-                    (((((uVar3 == 0x1E || (uVar3 == 0x1F)) || (uVar3 == 0x2C)) ||
-                        ((uVar3 == 0x2D || (uVar3 == 0x33)))) || (uVar3 - 0x36 < 4)))))) {
-                uVar2 = 1;
-            }
-            else {
-                uVar2 = 0;
-            }
-        }
-    }
-    return uVar2;
+    if (((SBits8g *)(param_1 + 0x19C))->f7 != 0)
+        return 1;
+    a = *(int *)(param_1 + 0x118);
+    if (a == 0x27 || a == 0x28 || a == 0x2F || (u32)(a - 0x39) < 7)
+        return 1;
+    k = *(int *)(param_1 + 0x110) != 0 ? *(u8 *)PS2_PTR((*(int *)(param_1 + 0x110) + 0x1C)) : 0x6A;
+    if (k == 0x1C || k == 0x1D || k == 0x22 || k == 0x23 || k == 0x2E || k == 0x2F || k == 0x1E
+        || k == 0x1F || k == 0x2C || k == 0x2D || k == 0x33 || (u32)(k - 0x36) < 4)
+        return 1;
+    return 0;
 }
 
 /* 0x002CBE60, 0x58 bytes. */
@@ -581,72 +568,76 @@ void func_002D6560(u8 *param_1, int param_2, int param_3, int param_4, int param
                               0x10;
 }
 
-/* 0x002D8370, 0x64 bytes. */
+/* 0x002D8370, 0x64 bytes, matching. */
 int func_002D8370(void)
 {
-    long long lVar1;
+    int r = 1;
 
-    lVar1 = func_0022DD60();
-    if (lVar1 == -1) {
+    if (func_0022DD60() == -1) {
         func_0022DD70(0);
         func_0022DD50();
     }
     func_0022DCD0();
-    lVar1 = func_0022DD60();
-    return lVar1 != 2;
+    if (func_0022DD60() == 2)
+        r = 0;
+    return r;
 }
 
-/* 0x002DB680, 0x7C bytes. */
+/* 0x002DB680, 0x7C bytes, matching. */
 void func_002DB680(void)
 {
-    u8 auStack_d0[208];
-    u8 * iVar1;
-    long long lVar2;
+    u8 buf[208];
+    u8 *st = (u8 *)func_003C0070();
 
-    iVar1 = (u8 *)(func_003C0070());
-    lVar2 = func_002DAC30();
-    if (lVar2 == 2) {
+    switch (func_002DAC30()) {
+    case 0:
+        break;
+    case 1:
         g_0045D5FC = 4;
-    }
-    else if (lVar2 == 1) {
+        func_002DB3C0((u32 *)buf);
+        func_003BFCF0((u32 *)buf);
+        *(u32 *)(st + 4) = 1;
+        break;
+    case 2:
         g_0045D5FC = 4;
-        func_002DB3C0((u32 *)(auStack_d0));
-        func_003BFCF0((u32 *)(auStack_d0));
-        *(u32 *)(iVar1 + 4) = 1;
+        break;
     }
 }
 
-/* 0x002DB8A0, 0x5C bytes. */
+/* 0x002DB8A0, 0x5C bytes, matching. */
 void func_002DB8A0(void)
 {
-    long long lVar1;
+    u8 *b = g_00799A70;
+    int r = func_003BFDF0();
 
-    lVar1 = func_003BFDF0();
-    if (lVar1 == 1) {
-        *(u32 *)(g_00799A74) = func_003C0060();
+    if (r == 1) {
+        *(u32 *)(b + 4) = func_003C0060();   /* = g_00799A74 */
         g_0045D5F4 = 2;
-    }
-    else if (lVar1 == 0) {
+    } else if (r == 0) {
         g_0045D5F4 = 3;
     }
 }
 
-/* 0x002DB900, 0x8C bytes. */
+/* 0x002DB900, 0x8C bytes, matching. */
 void func_002DB900(void)
 {
-    u8 auStack_d0[208];
-    u8 * iVar1;
-    long long lVar2;
+    u8 buf[208];
+    u8 *st = (u8 *)func_003C0070();
 
-    iVar1 = (u8 *)(func_003C0070());
-    lVar2 = func_002DAC30();
-    if (lVar2 == 2) {
+    switch (func_002DAC30()) {
+    case 0:
+        break;
+    case 1:
         g_0045D5F4 = 3;
-    }
-    else if ((lVar2 == 1) && (g_0045D5F4 = 3, g_0045D5F0 == 7)) {
-        func_002DB3C0((u32 *)(auStack_d0));
-        func_003BFCF0((u32 *)(auStack_d0));
-        *(u32 *)(iVar1 + 4) = 1;
+        if (g_0045D5F0 == 7) {
+            func_002DB3C0((u32 *)buf);
+            func_003BFCF0((u32 *)buf);
+            *(u32 *)(st + 4) = 1;
+        }
+        break;
+    case 2:
+        g_0045D5F4 = 3;
+        break;
     }
 }
 
@@ -953,27 +944,16 @@ int func_0039F040(void)
 /* 0x003A48E0, 0x90 bytes. */
 void func_003A48E0(void)
 {
-    int iVar2;
-    long long lVar1;
+    int k;
 
-    iVar2 = 0;
-    do {
-        lVar1 = func_003A0A30(iVar2);
-        if (lVar1 == 0) {
+    for (k = 0; k < 0x1C; k++) {
+        if (func_003A0A30(k) == 0)
             return;
-        }
-        iVar2 = iVar2 + 1;
-    } while (iVar2 < 0x1C);
-    iVar2 = 0;
-    do {
-        func_003A1B60(iVar2, 1);
-        iVar2 = iVar2 + 1;
-    } while (iVar2 < 0xE6);
-    iVar2 = 0x38;
-    do {
-        func_003A3EC0(iVar2, 1);
-        iVar2 = iVar2 + 1;
-    } while (iVar2 < 0x8C);
+    }
+    for (k = 0; k < 0xE6; k++)
+        func_003A1B60(k, 1);
+    for (k = 0x38; k <= 0x8B; k++)
+        func_003A3EC0(k, 1);
 }
 
 /* 0x003AE8E0, 0x104 bytes. */

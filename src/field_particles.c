@@ -15,7 +15,7 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
-extern u32 g_7000015C;                   /* (scratchpad) the random seed */
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))                   /* (scratchpad) the random seed */
 extern u8 g_00669D60[];                  /* the settings */
 extern float g_005B4D84;                 /* the ground level the particles start from */
 extern u32 g_0045D650[2], g_0045D658[2], g_0045D660[2];   /* (small data) per view */
@@ -675,7 +675,7 @@ extern int g_0045D4E0;                   /* (small data) slots in use */
 
 #define W(a) (*(u32 *)PS2_PTR(a))
 
-/* 0x00246680, 0x90 bytes. Ages the five slots: one after 50 frames is free again. */
+/* 0x00246680, 0x90 bytes, matching. Ages the five slots: one after 50 frames is free again. */
 void func_00246680(void)
 {
     u32 i;
@@ -683,9 +683,12 @@ void func_00246680(void)
     for (i = 0; i < 5; i++) {
         u8 *s = &g_0045D4D8[i];
 
-        if (*s != 0xFF && 50.0f <= (float)++*s) {
-            *s = 0xFF;
-            g_0045D4E0--;
+        if (*s != 0xFF) {
+            (*s)++;
+            if (!((float)*s < 50.0f)) {
+                *s = 0xFF;
+                g_0045D4E0--;
+            }
         }
     }
 }
@@ -1019,42 +1022,42 @@ static void end_owned(u32 list, int owner, int id, int by_id)
     }
 }
 
-/* 0x002456F0, 0xE0 bytes. Starts a battle object of class `cls` for `owner` (id `id`): a free
+/* 0x002456F0, 0xE0 bytes, matching. Starts a battle object of class `cls` for `owner` (id `id`): a free
  * object, the class's start function (+0, with `arg`) gives its handle (+0x10; none: back to the
  * free list); it joins the end of the first active list for owners with flag 1 of +0x69 (scale
  * +0x1C 1.0), else the second. Returns the handle. */
 int func_002456F0(u8 *owner, int id, u32 *cls, int arg)
 {
     u32 o = W(g_0045D4E4), list;
-    int h;
+    int h = 0;
 
-    if (o == 0)
-        return 0;
-    W(g_0045D4E4) = W(o + 8);
-    W(o + 0xC) = PS2_ADDR(cls);
-    W(o + 0x14) = PS2_ADDR(owner);
-    W(o + 0x18) = id;
-    h = ((int (*)(u8 *, int))PS2_FUNC(cls[0]))((u8 *)PS2_PTR(o), arg);
-    if (h == 0) {
-        W(o + 8) = W(g_0045D4E4);
-        W(g_0045D4E4) = o;
-        return 0;
+    if (o != 0) {
+        W(g_0045D4E4) = W(o + 8);
+        W(o + 0xC) = PS2_ADDR(cls);
+        W(o + 0x14) = PS2_ADDR(owner);
+        W(o + 0x18) = id;
+        h = ((int (*)(u8 *, int))PS2_FUNC(cls[0]))((u8 *)PS2_PTR(o), arg);
+        if (h == 0) {
+            W(o + 8) = W(g_0045D4E4);
+            W(g_0045D4E4) = o;
+        } else {
+            W(o + 0x10) = h;
+            if (owner[0x69] & 1) {
+                W(o + 0x1C) = 0x3F800000;
+                list = g_0045D4E4 + 0x10;
+            } else {
+                list = g_0045D4E4 + 0x18;
+            }
+            if (W(list) == 0)
+                W(list) = o;
+            if (W(list + 4) != 0)
+                W(W(list + 4) + 8) = o;
+            W(o) = list;
+            W(o + 4) = W(list + 4);
+            W(o + 8) = 0;
+            W(list + 4) = o;
+        }
     }
-    W(o + 0x10) = h;
-    if ((owner[0x69] & 1) == 0) {
-        list = g_0045D4E4 + 0x18;
-    } else {
-        W(o + 0x1C) = 0x3F800000;
-        list = g_0045D4E4 + 0x10;
-    }
-    if (W(list) == 0)
-        W(list) = o;
-    if (W(list + 4) != 0)
-        W(W(list + 4) + 8) = o;
-    W(o) = list;
-    W(o + 4) = W(list + 4);
-    W(o + 8) = 0;
-    W(list + 4) = o;
     return h;
 }
 

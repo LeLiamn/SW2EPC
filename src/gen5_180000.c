@@ -15,17 +15,18 @@ typedef unsigned int u32;
 
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+extern u8 g_0074B868[];
 
 #define true 1
 #define false 0
 
-extern u8 g_0040C558[0x8];
+extern u8 g_0040C558[];
 extern u8 g_0045D898[0x4];
 extern u8 g_0050074C[0x1A];
 extern u8 g_00732220[0x10];
 extern u8 g_00732508[0x10];
 extern u8 g_0076F3AC[0x2C];
-extern u8 g_0076F634[0x4];
+extern u8 g_0076F634[];
 extern u8 g_007A0640[0x10];
 extern u8 g_007A1B40[0x30];
 extern u8 g_007BC2A0[0x10];
@@ -34,12 +35,36 @@ extern int g_0045D6A4;   /* (small data) */
 extern int g_0045D6A8;   /* (small data) */
 extern int g_0045D80C;   /* (small data) */
 extern int g_0045D810;   /* (small data) */
+#ifdef SW2E_PC
 extern u32 g_700000C0;   /* (scratchpad) */
+#else
+#define g_700000C0 (*(u32 *)0x700000C0)   /* (scratchpad) */
+#endif
+#ifdef SW2E_PC
 extern u32 g_700000C4;   /* (scratchpad) */
+#else
+#define g_700000C4 (*(u32 *)0x700000C4)   /* (scratchpad) */
+#endif
+#ifdef SW2E_PC
 extern u32 g_700000C8;   /* (scratchpad) */
+#else
+#define g_700000C8 (*(u32 *)0x700000C8)   /* (scratchpad) */
+#endif
+#ifdef SW2E_PC
 extern u32 g_700000CC;   /* (scratchpad) */
+#else
+#define g_700000CC (*(u32 *)0x700000CC)   /* (scratchpad) */
+#endif
+#ifdef SW2E_PC
 extern u32 g_7000015C;   /* (scratchpad) */
+#else
+#define g_7000015C (*(u32 *)0x7000015C)   /* (scratchpad) */
+#endif
+#ifdef SW2E_PC
 extern u32 g_70000888;   /* (scratchpad) */
+#else
+#define g_70000888 (*(u32 *)0x70000888)   /* (scratchpad) */
+#endif
 
 int func_0011ED38();
 int func_001204B0();
@@ -85,37 +110,22 @@ int func_001FDC50(u8 *param_1)
 /* 0x00203BA0, 0xD0 bytes. */
 int func_00203BA0(u8 *param_1)
 {
-    int iVar1;
-    u8 * iVar3;
-    int lVar2;
-
-    lVar2 = func_00206B80(param_1);
-    iVar3 = param_1;
-    if (lVar2 == 0) {
-        lVar2 = func_00206590(param_1);
-        if ((lVar2 == 0) && (lVar2 = func_00206950(param_1), lVar2 == 0)) {
-            if ((*(u32 *)(iVar3 + 0xB8) & 0x180) != 0) {
-                *(u8 *)PS2_PTR((*(int *)(iVar3 + 0x10) + 0x7A)) = 1;
-            }
-            *(u32 *)(iVar3 + 0xBC) = *(u32 *)(iVar3 + 0xBC) & 0xFFF8003F;
-            *(u8 *)(iVar3 + 0x7D) = 0;
-            return 0;
-        }
+    if (func_00206B80(param_1) != 0) {
+        if ((*(u32 *)PS2_PTR((*(int *)(param_1 + 8) + 0xB8)) & 0xC) == 0)
+            func_00206950(param_1);
     }
-    else if ((*(u32 *)PS2_PTR((*(int *)(iVar3 + 8) + 0xB8)) & 0xC) == 0) {
-        func_00206950(param_1);
-        iVar1 = *(int *)(iVar3 + 8);
-        goto LAB_00203c40;
+    else if (func_00206590(param_1) == 0 && func_00206950(param_1) == 0) {
+        if ((*(u32 *)(param_1 + 0xB8) & 0x180) != 0)
+            *(u8 *)PS2_PTR((*(int *)(param_1 + 0x10) + 0x7A)) = 1;
+        *(u32 *)(param_1 + 0xBC) = *(u32 *)(param_1 + 0xBC) & 0xFFF8003F;
+        *(u8 *)(param_1 + 0x7D) = 0;
+        return 0;
     }
-    iVar1 = *(int *)(iVar3 + 8);
-LAB_00203c40:
-    if (iVar1 != 0) {
-        func_002039F0(param_1, *(int *)(iVar3 + 0xC) != 0);
-    }
+    if (*(int *)(param_1 + 8) != 0)
+        func_002039F0(param_1, *(int *)(param_1 + 0xC) != 0);
     return 1;
 }
-
-/* 0x00240B30, 0xC4 bytes. */
+/* 0x00240B30, 0xC4 bytes, matching. */
 void func_00240B30(u8 *param_1)
 {
     u8 * iVar1;
@@ -128,15 +138,15 @@ void func_00240B30(u8 *param_1)
     iVar1 = (u8 *)PS2_PTR(*(int *)(iVar3 + 0x110));
     lVar5 = 0;
     if (*(int *)(iVar3 + 0x11C) != 0) {
-        if (0 < *(int *)PS2_PTR(((u32)*(u8 *)(iVar3 + 0x14E) * 0x70 + 0x74B868))) {
+        if (0 < *(int *)(g_0074B868 + (u32)*(u8 *)(iVar3 + 0x14E) * 0x70)) {
             lVar2 = func_0016C040(param_1);
-            if (lVar2 == 0) {
-                uVar4 = 0;
-            }
-            else {
+            if (lVar2 != 0) {
                 uVar4 = 0x200;
             }
-            if (*(char *)(iVar1 + 0x1C) == 2) {
+            else {
+                uVar4 = 0;
+            }
+            if (*(u8 *)(iVar1 + 0x1C) == 2) {
                 lVar5 = func_001C8780(0x1D, PS2_ADDR(param_1), 0x14, uVar4 | 0x10001);
             }
             if (lVar5 != 0) {

@@ -219,16 +219,20 @@ void func_002B08F0(u8 *o)
     func_00207930(o);
 }
 
-/* 0x002B0910, 0x6C bytes. */
+/* 0x002B0910, 0x6C bytes, matching. */
 int func_002B0910(u8 *o)
 {
+    u8 *t;
+    u8 ok;
+
     func_002B0320(o);
-    if (TARGET(o) == 0 || (FL_B8(TARGET(o)) & 0xC) == 0) {
-        if (func_00238DE0(o, 1) == 0)
-            func_00206080(o);
-        return 1;
-    }
-    return 0;
+    t = TARGET(o);
+    ok = t != 0;
+    if (ok && (FL_B8(t) & 0xC) != 0)
+        return 0;
+    if (func_00238DE0(o, 1) == 0)
+        func_00206080(o);
+    return 1;
 }
 
 /* 0x002B0980, 0x9C bytes. The behaviour step (kind A). */

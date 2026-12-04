@@ -82,22 +82,22 @@ void func_003A0D90(int k, int v);
 u32 func_003A0DD0(int k);
 void func_003A0E10(int k, int v);
 u8 func_003A0E50(int k);
-void func_003A0E90(int x, u8 v);
+void func_003A0E90(int x, int v);
 u8 func_003A0EC0(int x);
 void func_003A0EF0(int k, int v);
-void func_003A0F30(int x, u8 v);
+void func_003A0F30(int x, int v);
 u8 func_003A0F60(int x);
 void func_003A0F90(int k, int j, int v);
 u8 func_003A0FF0(int k, int j);
-void func_003A1040(int x, int j, u8 v);
+void func_003A1040(int x, int j, int v);
 u8 func_003A1070(int x, int j);
 void func_003A10A0(int k, int j, int v);
 u8 func_003A1100(int k, int j);
-void func_003A1150(int x, int j, u8 v);
+void func_003A1150(int x, int j, int v);
 u8 func_003A1180(int x, int j);
 void func_003A11B0(int k, int v);
 u8 func_003A11F0(int k);
-void func_003A1230(int x, u8 v);
+void func_003A1230(int x, int v);
 u8 func_003A1260(int x);
 int func_003A12F0(int k);
 void func_003A1350(int k, int v);
@@ -687,7 +687,7 @@ u8 func_003A0E50(int k)
 }
 
 /* 0x003A0E90, 0x24 bytes. */
-void func_003A0E90(int x, u8 v)
+void func_003A0E90(int x, int v)
 {
     func_003A0E10(func_0039FC30(x), v);
 }
@@ -707,7 +707,7 @@ void func_003A0EF0(int k, int v)
 }
 
 /* 0x003A0F30, 0x24 bytes. */
-void func_003A0F30(int x, u8 v)
+void func_003A0F30(int x, int v)
 {
     func_003A0EF0(func_0039FC30(x), v);
 }
@@ -735,7 +735,7 @@ u8 func_003A0FF0(int k, int j)
 }
 
 /* 0x003A1040, 0x24 bytes. */
-void func_003A1040(int x, int j, u8 v)
+void func_003A1040(int x, int j, int v)
 {
     func_003A0F90(func_0039FC30(x), j, v);
 }
@@ -763,7 +763,7 @@ u8 func_003A1100(int k, int j)
 }
 
 /* 0x003A1150, 0x24 bytes. */
-void func_003A1150(int x, int j, u8 v)
+void func_003A1150(int x, int j, int v)
 {
     func_003A10A0(func_0039FC30(x), j, v);
 }
@@ -791,7 +791,7 @@ u8 func_003A11F0(int k)
 }
 
 /* 0x003A1230, 0x24 bytes. */
-void func_003A1230(int x, u8 v)
+void func_003A1230(int x, int v)
 {
     func_003A11B0(func_0039FC30(x), v);
 }
@@ -922,13 +922,13 @@ int func_003A1930(int k)
     return (func_0019FBF0()[0x8155 + k / 8] & 1 << (k % 8)) != 0;
 }
 
-/* 0x003A19C0, 0x60 bytes. The four gallery sections' flags. */
+/* 0x003A19C0, 0x60 bytes, matching. The four gallery sections' flags. */
 void func_003A19C0(int b, int on)
 {
-    if (on == 0)
-        *func_0039FB80() &= ~(1 << (b & 0x1F));
+    if (on != 0)
+        *func_0039FB80() |= 1 << b;
     else
-        *func_0039FB80() |= 1 << (b & 0x1F);
+        *func_0039FB80() &= ~(1 << b);
 }
 
 /* 0x003A1A20, 0x3C bytes, matching. */
@@ -1156,7 +1156,10 @@ u32 func_003A2290(int k)
     if (k < 0 || k >= 4)
         return 0;
     p = func_003A2210(k);
-    return p[1] << 8 | p[0] | p[2] << 0x10;
+    {
+        u32 v = p[1] << 8 | p[0];
+        return v | p[2] << 0x10;
+    }
 }
 
 /* 0x003A22E0, 0x40 bytes, matching. */
@@ -1259,26 +1262,30 @@ u8 func_003A2600(int k)
     return *(u8 *)(func_0039FBB0(k) + 0x1F);
 }
 
-/* 0x003A2640, 0x98 bytes. */
+/* 0x003A2640, 0x98 bytes, matching. */
 void func_003A2640(int k, int j, int on)
 {
-    if (k < 0 || k >= 4 || j < 0 || j >= 4)
+    if (k < 0 || !(k < 4))
         return;
-    if (on == 0)
-        func_0039FBB0(k)[0x20] &= ~(1 << (j & 0x1F));
+    if (j < 0 || !(j < 4))
+        return;
+    if (on != 0)
+        func_0039FBB0(k)[0x20] |= 1 << j;
     else
-        func_0039FBB0(k)[0x20] |= 1 << (j & 0x1F);
+        func_0039FBB0(k)[0x20] &= ~(1 << j);
+
 }
 
-/* 0x003A26E0, 0x70 bytes. */
+/* 0x003A26E0, 0x70 bytes, matching. */
 int func_003A26E0(int k, int j)
 {
-    if (k < 0 || k > 3)
+    if (k < 0 || !(k < 4))
         return 0;
-    if (j < 0 || j > 3)
+    if (j < 0 || !(j < 4))
         return 0;
-    return (1 << (j & 0x1F) & func_0039FBB0(k)[0x20]) != 0;
+    return (1 << j & func_0039FBB0(k)[0x20]) != 0;
 }
+
 
 /* 0x003A2750, 0x58 bytes, matching. */
 void func_003A2750(int k, int v)
@@ -1296,15 +1303,16 @@ u8 func_003A27B0(int k)
     return func_0019FBF0()[k + 0x821B];
 }
 
-/* 0x003A2810, 0x98 bytes. */
+/* 0x003A2810, 0x98 bytes, matching. */
 void func_003A2810(int k, int on)
 {
     if (k < 0 || k >= 1)
         return;
-    if (on == 0)
-        func_0019FBF0()[0x821D] &= ~(1 << (k & 0x1F));
+    if (on != 0)
+        func_0019FBF0()[0x821D] |= 1 << k;
     else
-        func_0019FBF0()[0x821D] |= 1 << (k & 0x1F);
+        func_0019FBF0()[0x821D] &= ~(1 << k);
+
 }
 
 /* 0x003A28B0, 0x60 bytes, matching. */

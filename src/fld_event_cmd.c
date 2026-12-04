@@ -28,6 +28,11 @@ typedef struct {
     u16 a, b, c;
 } EvCmd;
 
+/* Two words copied as one block. */
+typedef struct { u32 v[2]; } U32x2;
+typedef struct { u32 v[3]; } U32x3;
+typedef struct { u32 v[4]; } U32x4;
+
 extern EvCmd g_007B6B20[0x20];
 extern u8 g_007B6C21[];
 extern u8 g_007B6C20[];
@@ -77,11 +82,11 @@ extern u32 g_005BC02C, g_005BC030, g_005BC034, g_005BC038, g_005BC03C, g_005BC04
 extern u32 g_005BC064;
 extern u8 g_005BC3A0[];
 extern u8 g_005BD740[8];                 /* scenario switches */
-extern u32 g_005BD728[2];                /* the camera target (x, z) */
+extern u32 g_005BD728[];                 /* the camera target (x, z) */
 extern void (*g_00415628[])(u16 a, u16 b);   /* the scenario calls */
 extern u8 g_00415640[0xC3];              /* the messages that also go to the log */
 extern u32 g_00415708[3];
-extern u32 g_0045D070, g_0045D074;       /* (small data) */
+extern short g_0045D070, g_0045D074;     /* (small data) */
 extern const char g_004480B8[], g_004480C0[], g_004480E8[], g_004480F0[];
 
 #define UNIT(i) (g_00693970 + (i) * 0x88)
@@ -141,27 +146,31 @@ u8 *func_003560D0(u8 *p)
     return p + 0x102;
 }
 
-/* 0x00356110, 0xC0 bytes. Command 1: the camera looks at unit `a` (in use). */
+/* 0x00356110, 0xC0 bytes, matching. Command 1: the camera looks at unit `a` (in use). */
 void func_00356110(EvCmd *c)
 {
     u8 *u = UNIT(c->a);
     u32 f = UNIT_FLAGS(u);
-    u32 t[2];
+    unsigned long long t;
+    int ok;
 
-    if ((f & 1) == 0 || (f & 0x8C40002) != 0)
+    if ((f & 1) == 0)
+        return;
+    ok = (f & 1) != 0;
+    if (ok)
+        ok = !(f & 0x8C40002);
+    if (!ok)
         return;
     if ((*(u32 *)(u + 0x84) & 0x8000) != 0) {
-        *(float *)&t[0] = -1.0f;
-        *(float *)&t[1] = -1.0f;
+        ((float *)&t)[0] = -1.0f;
+        ((float *)&t)[1] = -1.0f;
     } else {
-        u32 *p = (f & 0x20000) != 0 ? (u32 *)(u + 0x30) : (u32 *)(u + 0x28);
+        unsigned long long *p = (f & 0x20000) != 0 ? (unsigned long long *)(u + 0x30) : (unsigned long long *)(u + 0x28);
 
-        t[0] = p[0];
-        t[1] = p[1];
-        func_00183670(PS2_ADDR((float *)t));
+        t = *p;
+        func_00183670(PS2_ADDR((float *)&t));
     }
-    g_005BD728[0] = t[0];
-    g_005BD728[1] = t[1];
+    *(unsigned long long *)g_005BD728 = t;
 }
 
 /* 0x003561D0, 0xC0 bytes. Command 2: the camera looks at base `a`. */
@@ -232,19 +241,25 @@ void func_00356410(EvCmd *c)
     g_00415628[c->a](c->b, c->c);
 }
 
-/* 0x00356450, 0x164 bytes. A message subject of kind `kind` (0 unit, 1 group, 2 side, 3 name,
+/* 0x00356450, 0x164 bytes, matching. A message subject of kind `kind` (0 unit, 1 group, 2 side, 3 name,
  * 4 ..., 5 number) and id `id`: its text into `out`, its colour into `colour`. */
 void func_00356450(u32 kind, u16 id, u32 *colour, char *out)
 {
     switch (kind) {
-    case 0:
-        *colour = UNIT(id)[0x79];
-        func_003DD710(PS2_ADDR(out), UNIT(id));
+    case 0: {
+        u8 *u = UNIT(id);
+
+        *colour = u[0x79];
+        func_003DD710(PS2_ADDR(out), u);
         break;
-    case 1:
-        *colour = (PS2_LOADP(u8 *, g_006A1D58[id]))[0x79];
-        func_003DD730(PS2_ADDR(out), g_006A1D58[id]);
+    }
+    case 1: {
+        u8 *g = g_00693970 + id * 0x68 + 0xE3E8;
+
+        *colour = (PS2_LOADP(u8 *, g))[0x79];
+        func_003DD730(PS2_ADDR(out), g);
         break;
+    }
     case 2:
         *colour = id;
         func_00120928(out, func_00362A20(id));
@@ -268,15 +283,16 @@ void func_00356450(u32 kind, u16 id, u32 *colour, char *out)
     }
 }
 
-/* 0x003565C0, 0x54 bytes. Whether battle message `k` also goes to the log. */
-u8 func_003565C0(u32 k)
-{
-    u8 t[0xC3 + 1];
-    int i;
+/* 0x003565C0, 0x54 bytes, matching. Whether battle message `k` also goes to the log. */
+typedef struct {
+    u8 b[0xC3];
+} MsgLogTable;
 
-    for (i = 0; i < 0xC3; i++)
-        t[i] = g_00415640[i];
-    return k < 0xC3 ? t[k] : 0;
+u32 func_003565C0(u32 k)
+{
+    MsgLogTable t = *(MsgLogTable *)g_00415640;
+
+    return k < 0xC3 ? t.b[k] : 0;
 }
 
 /* 0x00356620, 0x6C bytes, matching. Puts an article before name `s` ("A %s" when `cap`, else "a %s"). */
@@ -297,14 +313,16 @@ void func_00356620(char *s, int cap)
  * get an article (the first one capitalised for message 0x1A). */
 void func_00356690(int k, char *a, char *b)
 {
-    char buf[272];
     int cap = 0;
+    char buf[272];
+    short y = g_0045D074;
+    short x = g_0045D070;
 
     if (k == 0x1A)
         cap = 1;
     else if (k != 0x1B && k != 0x1C)
         return;
-    func_0019B170(buf, g_0045D070, g_0045D074);
+    func_0019B170(buf, (u16)x, (u16)y);
     if (func_001207E0(a, buf) == 0)
         func_00356620(a, cap);
     if (func_001207E0(b, buf) == 0)
@@ -461,7 +479,7 @@ int func_00356D50(EvCmd *c)
     return 1;
 }
 
-/* 0x00356E40, 0xAC bytes. Runs the next queued command; whether the queue is done. */
+/* 0x00356E40, 0xAC bytes, matching. Runs the next queued command; whether the queue is done. */
 int func_00356E40(void)
 {
     EvCmd *c;
@@ -469,15 +487,16 @@ int func_00356E40(void)
     if (func_00356EF0() == 0)
         return 1;
     c = func_00356060((*g_007B6C20));
-    if (c->kind < 0xB) {
-        func_00356D50(c);
-        c->kind = 0xB;
+    if (c->kind >= 0xB)
+        return 1;
+    func_00356D50(c);
+    c->kind = 0xB;
+    (*g_007B6C20)++;
+    if ((*g_007B6C20) >= (*g_007B6C21)) {
+        (*g_007B6C21) = 0;
+        return 1;
     }
-    if (++(*g_007B6C20) < (*g_007B6C21))
-        return 0;
-    (*g_007B6C20) = 0;
-    (*g_007B6C21) = 0;
-    return 1;
+    return 0;
 }
 
 /* 0x00356EF0, 0x10 bytes, matching. Whether commands are queued. */
@@ -729,9 +748,10 @@ void func_00357650(int k, int g, int side, int e)
 /* 0x003576C0, 0xAC bytes. Formats battle message `k` with two subjects into `out`. */
 void func_003576C0(char *out, int k, u32 ka, u16 a, u32 kb, u16 b)
 {
-    char fmt[256], sa[32], sb[32];
-    u8 f[344];
     u32 ca, cb;
+    u8 f[344];
+    char sa[32], sb[32];
+    char fmt[256];
 
     func_00356450(ka, a, &ca, sa);
     func_00356450(kb, b, &cb, sb);
@@ -743,22 +763,25 @@ void func_003576C0(char *out, int k, u32 ka, u16 a, u32 kb, u16 b)
 
 extern EvCmd g_007B6C30[0x20];
 extern u8 g_00669D60[];                  /* the settings (+0x210: how the battle ended) */
-extern u32 g_7000015C;                   /* (scratchpad) the random seed */
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
 #define BATTLE_END (*(int *)(g_00669D60 + 0x210))
 
 EvCmd *func_003577E0(u32 k);
 
-/* 0x00357770, 0x58 bytes. Empties the second queue. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00357770, 0x58 bytes, matching. Empties the second queue. */
 void func_00357770(void)
 {
-    EvCmd *c = func_003577E0(0);
     u32 k;
+    EvCmd *c = func_003577E0(0);
 
     for (k = 0; k < 0x20; k++, c++)
         c->kind = 0x31;
 }
+#pragma pop
 
 /* 0x003577D0, 0x8 bytes, matching. */
 void func_003577D0(void)
@@ -787,25 +810,29 @@ u8 *func_00357850(u8 *p)
     return p + 0x100;
 }
 
-/* 0x00357890, 0x14C bytes. Another active group of `g`'s side that func_0033CC20 accepts (one at
+/* 0x00357890, 0x14C bytes, matching. Another active group of `g`'s side that func_0033CC20 accepts (one at
  * random among them), else 0. */
 u8 **func_00357890(u8 **g)
 {
     u8 side = PS2_LOADP(u8 *, g)[0x79];
-    u8 **best = 0;
     u32 k;
+    u8 **best = 0;
 
     for (k = 0; k < 0x10; k++) {
         u8 **h = func_0033EF80(k);
         u32 f;
+        int ok;
 
         if (h == g || (((u32 *)h)[0x19] & 1) == 0)
             continue;
         f = UNIT_FLAGS(PS2_LOADP(u8 *, h));
         if ((f & 0x30) != 0)
             continue;
-        if ((f & 1) != 0 && (f & 0x8C40002) == 0 && (f & 4) == 0 && side == PS2_LOADP(u8 *, h)[0x79]
-            && func_0033CC20(h, g) != 0 && (best == 0 || RANDOM() % 100 < 0x32))
+        ok = (f & 1) != 0 && !(f & 0x8C40002);
+        if (ok)
+            ok = !(f & 4);
+        if (ok && side == PS2_LOADP(u8 *, h)[0x79]
+            && func_0033CC20(h, g) != 0 && (best == 0 || (RANDOM() & 0xFFFF) % 100 < 0x32))
             best = h;
     }
     return best;
@@ -855,88 +882,94 @@ void func_00357C20(void)
 {
 }
 
-/* 0x00357C30, 0x5C bytes. The battle ends (message 0x75 when won, else 0x77). */
+/* 0x00357C30, 0x5C bytes, matching. The battle ends (message 0x75 when won, else 0x77). */
 void func_00357C30(int won)
 {
-    if (won == 0) {
-        func_00357110(0x77);
-        BATTLE_END = 3;
-    } else {
+    if (won != 0)
         func_00357110(0x75);
-        BATTLE_END = 0;
-    }
+    else
+        func_00357110(0x77);
+    BATTLE_END = won != 0 ? 0 : 3;
 }
 
-/* 0x00357C90, 0x94 bytes. The same with messages 0x73 / 0x74 (the player's group named). */
+/* 0x00357C90, 0x94 bytes, matching. The same with messages 0x73 / 0x74 (the player's group named). */
 void func_00357C90(int won)
 {
-    if (won == 0) {
+    if (won != 0) {
+        func_00357110(0x73);
+    } else {
         u8 **g = func_0033F110(0);
 
         func_00357170(0x74, ((u8 *)g - g_006A1D58[0]) / 0x68 & 0xFFFF);
-        BATTLE_END = 3;
-    } else {
-        func_00357110(0x73);
-        BATTLE_END = 0;
     }
+    BATTLE_END = won != 0 ? 0 : 3;
 }
 
-/* 0x00357D30, 0x94 bytes. The same (a second ending kind). */
+/* 0x00357D30, 0x94 bytes, matching. The same (a second ending kind). */
 void func_00357D30(int won)
 {
-    if (won == 0) {
+    if (won != 0) {
+        func_00357110(0x73);
+    } else {
         u8 **g = func_0033F110(0);
 
         func_00357170(0x74, ((u8 *)g - g_006A1D58[0]) / 0x68 & 0xFFFF);
-        BATTLE_END = 3;
-    } else {
-        func_00357110(0x73);
-        BATTLE_END = 0;
     }
+    BATTLE_END = won != 0 ? 0 : 3;
 }
 
-/* 0x00357DD0, 0x94 bytes. The same with messages 0x78 / 0x79 (ending 4). */
+/* 0x00357DD0, 0x94 bytes, matching. The same with messages 0x78 / 0x79 (ending 4). */
 void func_00357DD0(int won)
 {
-    if (won == 0) {
+    if (won != 0) {
+        func_00357110(0x78);
+    } else {
         u8 **g = func_0033F110(0);
 
         func_00357170(0x79, ((u8 *)g - g_006A1D58[0]) / 0x68 & 0xFFFF);
-        BATTLE_END = 4;
-    } else {
-        func_00357110(0x78);
-        BATTLE_END = 0;
+    }
+    BATTLE_END = won != 0 ? 0 : 4;
+}
+
+/* 0x00357E70, 0x88 bytes, matching. An ending command: kind `a` (0-3), result `b`. */
+void func_00357E70(EvCmd *c)
+{
+    int v = c->b;
+    int k = c->a;
+
+    switch (k) {
+    case 0:
+        func_00357C30(v);
+        break;
+    case 1:
+        func_00357C90(v);
+        break;
+    case 2:
+        func_00357D30(v);
+        break;
+    case 3:
+        func_00357DD0(v);
+        break;
     }
 }
 
-/* 0x00357E70, 0x88 bytes. An ending command: kind `a` (0-3), result `b`. */
-void func_00357E70(EvCmd *c)
-{
-    u16 v = c->b;
-    short k = c->a;
-
-    if (k == 3)
-        func_00357DD0(v);
-    else if (k == 2)
-        func_00357D30(v);
-    else if (k == 1)
-        func_00357C90(v);
-    else if (k == 0)
-        func_00357C30(v);
-}
-
-/* 0x00357F00, 0x118 bytes. Now and then (30% below 50, 10% below 100 of the player's strength)
+/* 0x00357F00, 0x118 bytes, matching. Now and then (30% below 50, 10% below 100 of the player's strength)
  * group `g`'s leader comments on meeting player `p` (lines 0x59 / 0x5A). */
 void func_00357F00(int p, u8 **g)
 {
+    u32 m = 0x5C;
+    u32 chance;
     u8 **pg = func_0035DD10(p);
-    u32 m = 0x5C, chance = 0, v = func_0033B740(pg);
+    u32 v;
+
+    chance = 0;
+    v = func_0033B740(pg);
 
     if (v < 0x32)
         chance = 0x1E;
     else if (v < 100)
         chance = 10;
-    if (RANDOM() % 100 < chance)
+    if ((RANDOM() & 0xFFFF) % 100 < chance)
         m = func_003579E0(g, pg) != 0 ? 0x59 : 0x5A;
     if (m < 0x5C)
         func_00357420(m, ((u8 *)g - g_006A1D58[0]) / 0x68, 0, 2, 0);
@@ -1086,8 +1119,8 @@ void func_003586D0(EvCmd *c)
         func_00358390(g);
 }
 
-/* 0x00358880, 0x88 bytes. Side `side`'s commander group when active, else 0. */
-u8 **func_00358880(u8 side)
+/* 0x00358880, 0x88 bytes, matching. Side `side`'s commander group when active, else 0. */
+u8 **func_00358880(int side)
 {
     u8 **g = func_0033F110(side);
 
@@ -1158,11 +1191,11 @@ void func_00358C40(EvCmd *c)
     }
 }
 
-/* 0x00358DB0, 0x5C bytes. Command: group `a` (`b`: 0x15 / 0x16). */
+/* 0x00358DB0, 0x5C bytes, matching. Command: group `a` (`b`: 0x15 / 0x16). */
 void func_00358DB0(EvCmd *c)
 {
     int ai = c->a;
-    u16 v = c->b;
+    int v = c->b;
 
     func_00357000(ai);
     if (v != 0)
@@ -1189,7 +1222,7 @@ u8 **func_00358E50(u32 side)
 
     if (side >= 2)
         return 0;
-    for (k = 6; k < 9; k++) {
+    for (k = 6; k <= 8; k++) {
         u8 **g = func_0033EF80(side * 8 + k);
 
         if ((((u32 *)g)[0x19] & 1) != 0 && (UNIT_FLAGS(PS2_LOADP(u8 *, g)) & 0x40000) != 0
@@ -1199,18 +1232,18 @@ u8 **func_00358E50(u32 side)
     return 0;
 }
 
-/* 0x00358F10, 0xB8 bytes. Command: side `a`'s reserve arrives at its base (0x21 / 0x22). */
+/* 0x00358F10, 0xB8 bytes, matching. Command: side `a`'s reserve arrives at its base (0x21 / 0x22). */
 void func_00358F10(EvCmd *c)
 {
-    int s = c->a;
+    u32 s = c->a;
     u32 b = func_0035F520(s);
     u8 **g = func_00358E50(s);
 
-    if (g != 0 && s < 2 && b < 0x14) {
-        func_00357070(b);
-        func_00357170(0x21, GROUP_INDEX(g) & 0xFFFF);
-        func_003571D0(0x22, (u16)s);
-    }
+    if (g == 0 || s >= 2 || b >= 0x14)
+        return;
+    func_00357070(b);
+    func_00357170(0x21, GROUP_INDEX(g) & 0xFFFF);
+    func_003571D0(0x22, (u16)s);
 }
 
 /* 0x00358FD0, 0x19C bytes, matching. Command: side `a`'s hidden groups (6-7) set out for its
@@ -1709,31 +1742,28 @@ void func_0035A620(EvCmd *c)
     }
 }
 
-/* 0x0035A760, 0xE4 bytes. Command: a guard of base `a` speaks (one of four lines). */
+/* 0x0035A760, 0xE4 bytes, matching. Command: a guard of base `a` speaks (one of four lines). */
 void func_0035A760(EvCmd *c)
 {
-    u32 t[4];
+    U32x4 t;
     u8 *b, *u;
     u32 o;
 
-    t[0] = g_00415780[0];
-    t[1] = g_00415780[1];
-    t[2] = g_00415780[2];
-    t[3] = g_00415780[3];
+    t = *(U32x4 *)g_00415780;
     b = (u8 *)PS2_PTR(func_0034EC80(c->a));
     o = func_0034EDB0(b);
     if (o < 2 && (u = (u8 *)PS2_PTR(func_00352850(b, o))) != 0)
-        func_003574E0(t[RANDOM() & 3], UNIT_INDEX(u), 2, 0);
+        func_003574E0(t.v[RANDOM() & 3], UNIT_INDEX(u), 2, 0);
 }
 
-/* 0x0035A850, 0xB4 bytes. Command: a guard of side `b`'s base `a` calls for help (line 4). */
+/* 0x0035A850, 0xB4 bytes, matching. Command: a guard of side `b`'s base `a` calls for help (line 4). */
 void func_0035A850(EvCmd *c)
 {
-    u16 k = c->a;
+    int k = c->a, w = c->b;
     u8 *b = (u8 *)PS2_PTR(func_0034EC80(k)), *u;
     u32 o = func_0034EDB0(b);
 
-    if (o < 2 && o == c->b && (u = (u8 *)PS2_PTR(func_00352850(b, o))) != 0) {
+    if (o < 2 && o == w && (u = (u8 *)PS2_PTR(func_00352850(b, o))) != 0) {
         func_00357070(k);
         func_003574E0(4, UNIT_INDEX(u), 2, 0);
     }
@@ -1861,16 +1891,16 @@ void func_0035AEA0(void)
         func_0035ADB0();
 }
 
-/* 0x0035AEE0, 0x84 bytes. The player's opening line by side 0's strength. */
+/* 0x0035AEE0, 0x84 bytes, matching. The player's opening line by side 0's strength. */
 void func_0035AEE0(void)
 {
     u32 v = func_003615C0(0);
     int m, how;
 
-    if (v >= 0x42) {
+    if (v > 0x41) {
         m = 0x1A;
         how = 1;
-    } else if (v >= 0x24) {
+    } else if (v > 0x23) {
         m = 0x1B;
         how = 0;
     } else {
@@ -1892,22 +1922,19 @@ extern u8 g_005BC2A0[0x40][4];           /* the timers (flags, ?, id, ?) */
 u32 func_003F55E0(void);
 u32 func_003F5600(void);
 
-/* 0x0035AF70, 0xF0 bytes. Side 0's first reserve announces itself (and, with event 0x14, a
- * second line). */
+/* 0x0035AF70, 0xF0 bytes, matching. Side 0's first reserve announces itself (when waiting); with event
+ * 0x14, a second line. */
 void func_0035AF70(void)
 {
     u8 **g = func_0033F020(0, 0);
 
-    if ((((u32 *)g)[0x19] & 1) == 0)
-        return;
-    func_00357650(2, GROUP_INDEX(g), 2, 0);
+    if ((((u32 *)g)[0x19] & 1) != 0)
+        func_00357650(2, GROUP_INDEX(g), 2, 0);
     if (func_0036F390(0, 0x14) != 0) {
-        u32 t[4];
+        U32x3 t;
 
-        t[0] = g_00415790[0];
-        t[1] = g_00415790[1];
-        t[2] = g_00415790[2];
-        func_00357570(3, t[RANDOM() % 3], 0, 0, 0);
+        t = *(U32x3 *)g_00415790;
+        func_00357570(3, t.v[(RANDOM() & 0xFFFF) % 3], 0, 0, 0);
     }
 }
 
@@ -2160,22 +2187,27 @@ void func_0035BD70(EvCmd *c)
     func_003F5610(won == 0 ? 4 : 3);
 }
 
-/* 0x0035BF00, 0x80 bytes. Command: a mission result `a` (1-3; messages 0x8E-0x90). */
+/* 0x0035BF00, 0x80 bytes, matching. Command: a mission result `a` (1-3; messages 0x8E-0x90). */
 void func_0035BF00(EvCmd *c)
 {
-    short v = c->a;
+    int v = c->a;
     u32 m;
 
     if (func_003F5650() == 0)
         return;
-    if (v == 3)
-        m = 0x8E;
-    else if (v == 2)
-        m = 0x8F;
-    else if (v == 1)
+    switch (v) {
+    case 1:
         m = 0x90;
-    else
+        break;
+    case 2:
+        m = 0x8F;
+        break;
+    case 3:
+        m = 0x8E;
+        break;
+    default:
         return;
+    }
     func_00357110(m);
 }
 
@@ -2199,7 +2231,7 @@ void func_0035BF80(void)
 void func_0035C000(EvCmd *c)
 {
     u16 k = c->b;
-    short s = c->a;
+    int s = c->a;
     u32 n = func_003F6CA0(s, k);
 
     if (n < 10) {
@@ -2233,9 +2265,6 @@ void func_0035C0B0(EvCmd *c)
         func_0035BF80();
     }
 }
-
-/* Two words copied as one block. */
-typedef struct { u32 v[2]; } U32x2;
 
 /* 0x0035C160, 0x60 bytes, matching. The same with a fixed message per side. */
 void func_0035C160(EvCmd *c)
@@ -2381,16 +2410,20 @@ void func_0035C760(int g)
     func_0035C5E0((int (*)(EvCmd *, int, int))func_0035C730, g, 0);
 }
 
-/* 0x0035C790, 0x6C bytes. Whether `c` is situation command 0x18 / 0x19 for group `g` (or
+/* 0x0035C790, 0x70 bytes, matching. Whether `c` is situation command 0x18 / 0x19 for group `g` (or
  * comment 0x1A by it). */
 int func_0035C790(EvCmd *c, int g)
 {
-    if (c->kind == 0x18)
-        return c->a == g;
-    if (c->kind == 0x19)
-        return c->a == g;
-    if (c->kind == 0x1A)
-        return c->b == g;
+    if (c->kind == 0x18) {
+        if (c->a == g)
+            return 1;
+    } else if (c->kind == 0x19) {
+        if (c->a == g)
+            return 1;
+    } else if (c->kind == 0x1A) {
+        if (c->b == g)
+            return 1;
+    }
     return 0;
 }
 
@@ -2438,9 +2471,9 @@ void func_0035C8F0(void)
     } while (k < 0x40);
 }
 
-/* 0x0035C9D0, 0x90 bytes. Ends the battle (`kind`, `won`) after the pending messages; with
+/* 0x0035C9D0, 0x90 bytes, matching. Ends the battle (`kind`, `won`) after the pending messages; with
  * settings flag 0x10, at once (ending 5). */
-void func_0035C9D0(u16 kind, int won)
+void func_0035C9D0(int kind, int won)
 {
     EvCmd c;
 
@@ -2454,7 +2487,7 @@ void func_0035C9D0(u16 kind, int won)
     c.a = kind;
     func_0035C8C0(kind);
     func_0035C8F0();
-    func_0035C560(&c, won == 0 ? 8 : 7);
+    func_0035C560(&c, (u8)(won != 0 ? 7 : 8));
 }
 
 /* 0x0035CA60-0x0035D438: queue second-queue command kind K (parameters a, b, c) after a

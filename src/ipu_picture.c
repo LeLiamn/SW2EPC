@@ -49,8 +49,8 @@ typedef struct {
 
 extern struct {
     ps2ptr queue[4];         /* 0x0056CC80 IpuPicture * */
-    int current;             /* 0x0056CC90 -1: idle */
-    int waiting;             /* 0x0056CC94 */
+    volatile int current;    /* 0x0056CC90 -1: idle */
+    volatile int waiting;    /* 0x0056CC94 */
     int handler;             /* 0x0056CC98 */
     u32 command;             /* 0x0056CC9C bits kept for the next IPU command */
 } g_0056CC80;
@@ -66,7 +66,7 @@ int RemoveDmacHandler(int channel, int id);
 
 void func_00143FF0(void);
 
-/* 0x00143970, 0x6C bytes. Reads the IPU's next bits (its top byte); the next command starts
+/* 0x00143970, 0x6C bytes, matching. Reads the IPU's next bits (its top byte); the next command starts
  * clean (8?). */
 u32 func_00143970(void)
 {
@@ -74,10 +74,10 @@ u32 func_00143970(void)
 
     REG_IPU_CMD = g_0056CC80.command | 0x40000000;
     func_00127670(0, 0);
-    bits = REG_IPU_CMD;
+    bits = REG_IPU_CMD >> 24 & 0xFF;
     func_00127670(0, 0);
     g_0056CC80.command = 8;
-    return bits >> 24;
+    return bits;
 }
 
 /* 0x001439E0, 0x60 bytes, matching. Starts receiving the decoded pixels at `to`. */
@@ -122,7 +122,7 @@ void func_00143AB0(IpuPicture *p)
     func_001439E0((u32)PS2_ADDR(PS2_PTR(p->pixels[g_70000150])), p->tiles);
 }
 
-/* 0x00143B50, 0x90 bytes. The handler at the end of a decode: starts the next one, or marks the
+/* 0x00143B50, 0x90 bytes, matching. The handler at the end of a decode: starts the next one, or marks the
  * IPU idle. */
 int func_00143B50(int arg)
 {

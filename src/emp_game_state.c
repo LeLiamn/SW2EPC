@@ -61,13 +61,23 @@ void func_00327750(int v)
     GS16(0x1202) = v;
 }
 
-/* 0x00327780, 0x94 bytes. Sets the ruler (and copies his name; cleared for none). */
-void func_00327780(u32 o)
+/* 0x00327780, 0x94 bytes, matching. Sets the ruler (and copies his name; cleared for none). */
+void func_00327780(int o)
 {
-    if (o >= 0x1A0)
+    int ok = o >= 0;
+
+    if (ok)
+        ok = o < 0x19F;
+    if (!ok)
+        ok = o == 0x19F;
+    if (!ok)
         return;
     GS16(0x1204) = o;
-    if (o < 0x19F)
+    ok = o >= 0;
+    if (ok)
+        ok = o < 0x19F;
+    if (ok)
+
         func_0011EB80(GS(0x125F), (const u8 *)(func_002F2890(o)), 0x19);
     else
         func_0011ED38(GS(0x125F), 0, 0x19);
@@ -389,20 +399,21 @@ void func_00327E60(int v)
 }
 
 /* 0x00327E90, 0xC bytes, matching. */
-char func_00327E90(void)
+int func_00327E90(void)
 {
-    return GS8(0x1220);
+    return *(signed char *)GS(0x1220);
 }
 
-/* 0x00327EA0, 0x54 bytes. Adds `d` to it (kept within -15..15). */
+/* 0x00327EA0, 0x54 bytes, matching. Adds `d` to it (kept within -15..15). */
 void func_00327EA0(int d)
 {
-    d += func_00327E90();
-    if (d < -0xF)
-        d = -0xF;
-    else if (d > 0xF)
-        d = 0xF;
-    func_00327E60(d);
+    int v = d + func_00327E90();
+
+    if (v < -0xF)
+        v = -0xF;
+    else if (v > 0xF)
+        v = 0xF;
+    func_00327E60(v);
 }
 
 /* 0x00327F00, 0x5C bytes, matching. */
@@ -781,7 +792,9 @@ int func_00328C80(int o, int b)
     return func_00328C40(func_002F5890(o), b);
 }
 
-/* 0x00328CB0, 0x50 bytes. */
+#pragma push
+#pragma opt_propagation off
+/* 0x00328CB0, 0x50 bytes, matching. */
 void func_00328CB0(void)
 {
     int i;
@@ -789,8 +802,11 @@ void func_00328CB0(void)
     for (i = 0; i < func_0030AB90(); i++)
         func_00328D00(i, 0);
 }
+#pragma pop
 
-/* 0x00328E70, 0x50 bytes. */
+#pragma push
+#pragma opt_propagation off
+/* 0x00328E70, 0x50 bytes, matching. */
 void func_00328E70(void)
 {
     int i;
@@ -798,6 +814,7 @@ void func_00328E70(void)
     for (i = 0; i < func_0030AB90(); i++)
         func_00328EC0(i, 0);
 }
+#pragma pop
 
 /* 0x00329370, 0x48 bytes, matching. The frames left of `who`'s timed record (0: none). */
 int func_00329370(int who)

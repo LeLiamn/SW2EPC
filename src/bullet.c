@@ -104,13 +104,19 @@ void func_001AE090(u8 *b)
     *(u32 *)(b + 0xB8) = 0;
 }
 
-/* 0x001AE1A0, 0x30 bytes. Lets projectile `b`'s model go. */
+/* A flag byte the original writes as signed one-bit fields (LSB first). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} Bits8;
+
+/* 0x001AE1A0, 0x30 bytes, matching. Lets projectile `b`'s model go. */
 void func_001AE1A0(u8 *b)
 {
     u8 *m = PS2_LOADP(u8 *, (b + 0xA0));
 
     if (m != 0) {
-        m[0x168] &= 0xFE;
+        ((Bits8 *)(m + 0x168))->f0 = 0;
+
         PS2_STOREP(u8 *, (b + 0xA0), 0);
     }
 }

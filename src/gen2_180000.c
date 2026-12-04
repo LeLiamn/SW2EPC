@@ -72,7 +72,7 @@ extern int g_0045D5F4;   /* (small data) */
 extern int g_0045D5F8;   /* (small data) */
 extern int g_0045D5FC;   /* (small data) */
 extern u32 g_700000C0;   /* (scratchpad) */
-extern u32 g_7000015C;   /* (scratchpad) */
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) */
 
 int func_0011ED38();
 int func_001204B0();
@@ -675,7 +675,7 @@ void func_0029B900(int param_1, int param_2, int param_3, int param_4, int *para
 void func_0029CAB0(int param_1, int param_2, u8 *param_3)
 {
     func_0029C9B0(param_1, param_2, PS2_ADDR(param_3));
-    func_0029C9E0(param_1, *(u32 *)PS2_PTR(((u32)param_3[1] * 4 + (u32)*param_3 * 0x78 + param_2 + 0x180)), 0,
+    func_0029C9E0(param_1, *(u32 *)PS2_PTR((param_2 + (u32)*param_3 * 0x78 + (u32)param_3[1] * 4 + 0x180)), 0,
                               param_3[0x59]);
 }
 

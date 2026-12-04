@@ -9,6 +9,22 @@
  */
 
 #define SW2E_FILE_EMP_FLD_STATE_C
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_001E6670   /* the original callers here see it this way */
+int func_001E6670(int, int, int);
+#endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0035CBC0   /* the original callers here see it this way */
+void func_0035CBC0(int);
+#endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0035CB90   /* the original callers here see it this way */
+void func_0035CB90(int);
+#endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0035CBF0   /* the original callers here see it this way */
+void func_0035CBF0(int);
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -754,16 +770,18 @@ void func_0035FFC0(void)
     }
 }
 
-/* 0x00360010, 0x74 bytes. Each side's +0x1A value: twice its event 7 count minus the other
+/* 0x00360010, 0x74 bytes, matching. Each side's +0x1A value: twice its event 7 count minus the other
  * side's event 6. */
 void func_00360010(void)
 {
     u32 s;
 
     for (s = 0; s < 2; s++) {
-        int a = func_0036F420(s, 7), b = func_0036F420(func_0035D5A0(s), 6);
+        int n = 0;
 
-        func_0035F610(s, a * 2 + b * -2);
+        n += func_0036F420(s, 7) * 2;
+        n -= func_0036F420(func_0035D5A0(s), 6) * 2;
+        func_0035F610(s, n);
     }
 }
 
@@ -850,7 +868,7 @@ extern u8 g_006A1D58[][0x68];
 u32 func_00361430(u32 s, u16 *out, u32 max);
 int func_00361F50(void);
 
-/* 0x00360300, 0xF8 bytes. Reserves due this count of 3000 frames get a base (or, with the enemy's
+/* 0x00360300, 0xF8 bytes, matching. Reserves due this count of 3000 frames get a base (or, with the enemy's
  * event 8, are called off). */
 void func_00360300(void)
 {
@@ -861,14 +879,14 @@ void func_00360300(void)
         if (t != func_0035F4B0(s) - 1)
             continue;
         func_0035F520(s);
-        if (func_0035F520(s) > 0x13) {
+        if (func_0035F520(s) >= 0x14) {
             u32 e = func_0035D5A0(s);
 
             if (func_0036F390(e, 8) != 0) {
                 func_0035CBF0(e);
                 func_0035F480(s, 0xFF);
                 func_0035F4F0(s, 0x14);
-                continue;
+                return;
             }
             func_0035F4F0(s, func_003601B0(s));
         }
@@ -876,7 +894,7 @@ void func_00360300(void)
     }
 }
 
-/* 0x00360400, 0xA4 bytes. Reserves arriving this count. */
+/* 0x00360400, 0xA4 bytes, matching. Reserves arriving this count. */
 void func_00360400(void)
 {
     int t = g_00669F9C[0] / 3000;
@@ -886,7 +904,7 @@ void func_00360400(void)
         if (t != func_0035F4B0(s))
             continue;
         func_0035F520(s);
-        if (func_0035F520(s) > 0x13)
+        if (func_0035F520(s) >= 0x14)
             func_0035F4F0(s, func_003601B0(s));
         func_0035CBC0(s);
     }
@@ -972,7 +990,7 @@ void func_00360700(void)
     }
 }
 
-/* 0x003607F0, 0xD4 bytes. Battle end: a side lost its main base. */
+/* 0x003607F0, 0xD4 bytes, matching. Battle end: a side lost its main base. */
 int func_003607F0(void)
 {
     u32 s;
@@ -983,7 +1001,10 @@ int func_003607F0(void)
         u8 *b = (u8 *)PS2_PTR(func_0034EC80(func_0035F200(s)));
 
         if ((s != 1 || func_0036D2E0() == 0 || func_0035F440() == 0) && s != (u32)func_0034EDB0(b)) {
-            func_0035C9D0(0, s == 0 ? 0 : 1);
+            if (s == 0)
+                func_0035C9D0(0, 0);
+            else
+                func_0035C9D0(0, 1);
             return 1;
         }
     }
@@ -1191,38 +1212,48 @@ int func_00361080(void)
     return 1;
 }
 
-/* 0x00361240, 0xCC bytes. Every 50 frames, the battle comment checks (then a wait of 120-179
+/* The two checks, copied as one 8-byte object. */
+typedef struct {
+    int (*f[2])(void);
+} CommentChecks;
+
+/* 0x00361240, 0xCC bytes, matching. Every 50 frames, the battle comment checks (then a wait of 120-179
  * counts). */
 void func_00361240(void)
 {
-    int (*t[2])(void);
+#ifdef SW2E_PC
+    CommentChecks t;
+#else
+    CommentChecks t = *(CommentChecks *)g_0045D090;
+#endif
     u32 k;
 
-    t[0] = g_0045D090[0];
-    t[1] = g_0045D090[1];
+#ifdef SW2E_PC
+    t.f[0] = g_0045D090[0];
+    t.f[1] = g_0045D090[1];
+#endif
     if (g_00669F9C[0] % 0x32 != 0)
         return;
-    if (g_0045D76C != 0) {
+    if (g_0045D76C > 0) {
         g_0045D76C--;
         return;
     }
     for (k = 0; k < 2; k++) {
-        if (t[k]() != 0)
+        if (t.f[k]() != 0)
             g_0045D76C = RANDOM() % 0x3C + 'x';
     }
 }
 
-/* 0x00361310, 0x114 bytes. The balance from the sides' counts; marks the groups at bases. */
+/* 0x00361310, 0x114 bytes, matching. The balance from the sides' counts; marks the groups at bases. */
 void func_00361310(void)
 {
     int a = func_0035F2D0(0), b = func_0035F2D0(1), v;
     u32 s, k;
 
-    v = a * 500 / (b < 2 ? a + 1 : a + b) + 200;
+    v = a * 500 / (a + (b > 1 ? b : 1)) + 200;
     if (v > 1000)
         v = 1000;
-    if (v < 2)
-        v = 1;
+    v = v > 1 ? v : 1;
     func_0035F120(v);
     for (s = 0; s < 2; s++) {
         for (k = 0; k < 0x14; k++) {
@@ -1401,7 +1432,7 @@ int func_00361E20(int s)
 typedef struct { int v[3]; } Int3;
 typedef struct { int v[5]; } Int5;
 
-/* 0x00361E90, 0xB4 bytes. With func_0036D310: the score to reach (by battle kind 0x10-0x12 and
+/* 0x00361E90, 0xB4 bytes, matching. With func_0036D310: the score to reach (by battle kind 0x10-0x12 and
  * difficulty). */
 int func_00361E90(void)
 {
@@ -1411,9 +1442,9 @@ int func_00361E90(void)
     if (func_0036D310() == 0)
         return 0;
     {
-        int i = func_00362570() - 0x10;
+        int i = func_00362570();
 
-        return a.v[i] + b.v[g_00669D60[0x21]];
+        return a.v[i - 0x10] + b.v[g_00669D60[0x21]];
     }
 }
 
@@ -1588,37 +1619,44 @@ u32 func_003623B0(void)
     return func_0035D780(func_00362370());
 }
 
-/* 0x003623E0, 0xA8 bytes. With func_0036D2E0: sets map `m` in the set of the current difficulty
+/* 0x003623E0, 0xA8 bytes, matching. With func_0036D2E0: sets map `m` in the set of the current difficulty
  * (6 and up: as is). */
 void func_003623E0(int m)
 {
     if (func_0036D2E0() == 0)
         return;
+    {
+    int v;
     switch (func_00327C00()) {
-    case 0: m += 0x1E; break;
-    case 1: m += 0x24; break;
-    case 2: m += 0x2A; break;
-    case 3: m += 0x32; break;
-    case 4: m += 0x38; break;
-    case 5: m += 0x40; break;
+    case 0: v = m + 0x1E; break;
+    case 1: v = m + 0x24; break;
+    case 2: v = m + 0x2A; break;
+    case 3: v = m + 0x32; break;
+    case 4: v = m + 0x38; break;
+    case 5: v = m + 0x40; break;
     case 6:
     case 7:
     case 8:
     case 9:
     case 10:
+        v = m;
         break;
     default:
         return;
     }
-    func_00362350(m);
+    func_00362350(v);
+    }
 }
 
-/* 0x00362490, 0xBC bytes. The map number within the difficulty's set (0x19 without
+/* 0x00362490, 0xBC bytes, matching. The map number within the difficulty's set (0x19 without
  * func_0036D2E0). */
 u32 func_00362490(void)
 {
-    u32 m, r = 0;
+    u32 m, r;
 
+#ifdef SW2E_PC
+    r = 0; /* the original returns an unset value for kinds above 10 */
+#endif
     if (func_0036D2E0() == 0)
         return 0x19;
     m = func_00362370();
@@ -1634,7 +1672,10 @@ u32 func_00362490(void)
     case 8:
     case 9:
     case 10:
-        r = m < 0x19 ? m : 0x19;
+        if (m < 0x19)
+            r = m;
+        else
+            r = 0x19;
         break;
     }
     return r;
@@ -1705,9 +1746,14 @@ void func_00362690(int a, int b, int c, int d)
 /* 0x00362730, 0x88 bytes. Whether side `s`'s slot `k` (6-7) is hidden. */
 int func_00362730(u32 s, u32 k)
 {
-    if (s >= 2 || k >= 8 || func_00362810() == 0)
+    u8 m;
+
+    if (!(s < 2 && k < 8))
         return 0;
-    return ((1 << (k + s * 2 - 6)) & 0xFF & func_003620A0()->hidden) != 0;
+    if (func_00362810() == 0)
+        return 0;
+    m = 1 << (k + s * 2 - 6);
+    return (m & func_003620A0()->hidden) != 0;
 }
 
 /* 0x003627C0, 0x44 bytes, matching. */
@@ -2016,7 +2062,7 @@ int func_00363250(void)
     return 0x69;
 }
 
-/* 0x00363310, 0x144 bytes. The music for the map (within its difficulty set). */
+/* 0x00363310, 0x144 bytes, matching. The music for the map (within its difficulty set). */
 int func_00363310(void)
 {
     u32 d = 10;
@@ -2104,8 +2150,13 @@ u32 func_00363620(int s)
 
     if (s == 0)
         return v;
-    if (s == 1)
-        return v == 0;
+    if (s == 1) {
+        switch (v) {
+        case 0:
+            return 1;
+        }
+        return 0;
+    }
     return 2;
 }
 
@@ -2399,7 +2450,7 @@ void func_00364080(void)
     func_00362C50(1, best);
 }
 
-/* 0x00364180, 0x9C bytes. Side 0's tactics from the player's five set ones. */
+/* 0x00364180, 0x9C bytes, matching. Side 0's tactics from the player's five set ones. */
 void func_00364180(void)
 {
     u32 k, n = 0;
@@ -2407,8 +2458,10 @@ void func_00364180(void)
     for (k = 0; k < 5; k++) {
         u32 v = func_003F7310(func_00328640(k));
 
-        if (v < 10)
-            func_00362BD0(0, n++, v);
+        if (v < 10) {
+            func_00362BD0(0, n, v);
+            n++;
+        }
     }
     if (n > 5)
         n = 5;

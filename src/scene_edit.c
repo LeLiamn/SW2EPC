@@ -370,10 +370,10 @@ u8 *func_00376810(void)
 }
 
 static u8 *func_00376820(void) { return g_0045D7C8 + 0x404; }  /* 0x00376820, 0xC bytes, matching. the record */
-u8 *func_00376830(void) { return g_0045D7C8 + 0x43C; }  /* 0x00376830, 0xC bytes, matching. its backup */
+static u8 *func_00376830(void) { return g_0045D7C8 + 0x43C; }  /* 0x00376830, 0xC bytes, matching. its backup */
 static u8 *func_00376840(void) { return g_0045D7C8 + 0x474; }  /* 0x00376840, 0xC bytes, matching. when opened */
 static u8 *func_00376850(void) { return g_0045D7C8 + 0x8E4; }  /* 0x00376850, 0xC bytes, matching. its extra data */
-u8 *func_00376860(void) { return g_0045D7C8 + 0x92C; }  /* 0x00376860, 0xC bytes, matching. */
+static u8 *func_00376860(void) { return g_0045D7C8 + 0x92C; }  /* 0x00376860, 0xC bytes, matching. */
 
 /* 0x00376870, 0x3C bytes, matching. The length of a name (at most `most`), -1 without an end. */
 int func_00376870(const char *name, int most)
@@ -470,12 +470,13 @@ void func_00376DE0(u8 *extra, u8 value)
  * weapons with variants). */
 void func_00376E00(u8 *extra, int weapon, int variant)
 {
+    int motion;
     int i;
 
     if (weapon == 0x3E || weapon == 0x49 || weapon == 0x54 || weapon == 0x5D)
         weapon += variant;
     for (i = 0; i < 4; i++) {
-        int motion = func_0039E880(weapon, i);
+        motion = func_0039E880(weapon, i);
 
         if (motion < 0x35)
             func_003A53A0(extra, motion, func_0039E8A0(weapon, i), 1);
@@ -573,9 +574,11 @@ void func_003772D0(u8 value) { func_00376820()[0x2E] = value; }             /* 0
 void func_003772F0(u8 value) { func_00376820()[0x2F] = value; }             /* 0x003772F0, 0x20 bytes, matching. */
 void func_00377310(u8 value) { func_00376820()[0x30] = value; }             /* 0x00377310, 0x20 bytes, matching. */
 
-/* 0x00377330, 0x44 bytes. The editor's models: bodies 0x1C-0x21, 0x33-0x38, 0x30. */
+/* 0x00377330, 0x44 bytes, matching. The editor's models: bodies 0x1C-0x21, 0x33-0x38, 0x30. */
 int func_00377330(int i)
 {
+    int v = 0;
+
     switch (i) {
     case 0:
     case 1:
@@ -583,32 +586,40 @@ int func_00377330(int i)
     case 3:
     case 4:
     case 5:
-        return i + 0x1C;
+        v = i + 0x1C;
+        break;
     case 6:
     case 7:
     case 8:
     case 9:
     case 10:
     case 11:
-        return i + 0x2D;
+        v = i + 0x2D;
+        break;
     case 12:
-        return 0x30;
+        v = 0x30;
+        break;
     }
-    return 0;
+    return v;
 }
 
-/* 0x00377380, 0x70 bytes. The editor's weapons: 0-0x19, then 0x26, 0x2A, 0x20, 0x21. */
+/* 0x00377380, 0x70 bytes, matching. The editor's weapons: 0-0x19, then 0x26, 0x2A, 0x20, 0x21. */
 int func_00377380(int i)
 {
+    int v = 0;
+
     if (i >= 0 && i <= 0x19)
-        return i;
-    if (i == 0x1A)
-        return 0x26;
-    if (i == 0x1B)
-        return 0x2A;
-    if (i == 0x1C)
-        return 0x20;
-    return i == 0x1D ? 0x21 : 0;
+        v = i;
+    else if (i == 0x1A)
+        v = 0x26;
+    else if (i == 0x1B)
+        v = 0x2A;
+    else if (i == 0x1C)
+        v = 0x20;
+    else if (i == 0x1D)
+        v = 0x21;
+    return v;
+
 }
 
 /* 0x003773F0, 0xA8 bytes, matching. The motion set of a weapon. */
@@ -697,66 +708,89 @@ int func_00377730(int i)
     return voices.v[i];
 }
 
-/* 0x00377780, 0x7C bytes. A cursor up over `n` lines (wrapping when `wrap`). */
+/* 0x00377780, 0x7C bytes, matching. A cursor up over `n` lines (wrapping when `wrap`). */
 int func_00377780(int *cursor, int n, int wrap)
 {
     if (*cursor == 0) {
-        if (wrap == 0)
-            return 0;
-        *cursor = n - 1;
+        if (wrap != 0) {
+            *cursor = n - 1;
+            SE(0);
+            return 1;
+        }
     } else {
         (*cursor)--;
+        SE(0);
+        return 1;
     }
-    SE(0);
-    return 1;
+    return 0;
 }
 
-/* 0x00377800, 0x7C bytes. A cursor down. */
+/* 0x00377800, 0x7C bytes, matching. A cursor down. */
 int func_00377800(int *cursor, int n, int wrap)
 {
     if (*cursor == n - 1) {
-        if (wrap == 0)
-            return 0;
-        *cursor = 0;
+        if (wrap != 0) {
+            *cursor = 0;
+            SE(0);
+            return 1;
+        }
     } else {
         (*cursor)++;
+        SE(0);
+        return 1;
     }
-    SE(0);
-    return 1;
+    return 0;
+
 }
 
-/* 0x00377880, 0xA4 bytes. A scrolled cursor up (`shown` lines of `n`). */
+/* 0x00377880, 0xA4 bytes, matching. A scrolled cursor up (`shown` lines of `n`). */
 int func_00377880(int *cursor, int *scroll, int shown, int n, int wrap)
 {
     if (*cursor == 0) {
-        if (wrap == 0)
-            return 0;
-        *scroll = n - shown;
-        *cursor = n - 1;
+        if (wrap != 0) {
+            *scroll = n - shown;
+            *cursor = n - 1;
+            SE(0);
+            return 1;
+        }
     } else {
         if (*cursor == *scroll && --*scroll < 0)
             *scroll = 0;
         (*cursor)--;
+        SE(0);
+        return 1;
     }
-    SE(0);
-    return 1;
+    return 0;
+
 }
 
-/* 0x00377930, 0xB0 bytes. A scrolled cursor down. */
+/* 0x00377930, 0xB0 bytes, matching. A scrolled cursor down. */
 int func_00377930(int *cursor, int *scroll, int shown, int n, int wrap)
 {
-    if (*cursor == n - 1) {
-        if (wrap == 0)
-            return 0;
-        *scroll = 0;
-        *cursor = 0;
+    int cur = *cursor;
+
+    if (cur == n - 1) {
+        if (wrap != 0) {
+            *scroll = 0;
+            *cursor = 0;
+            SE(0);
+            return 1;
+        }
     } else {
-        if (*cursor == *scroll + shown - 1 && ++*scroll > n - shown)
-            *scroll = n - shown;
+        int s = *scroll;
+
+        if (cur == s + shown - 1) {
+            *scroll = ++s;
+            if (n - shown < s)
+                *scroll = n - shown;
+        }
+
         (*cursor)++;
+        SE(0);
+        return 1;
     }
-    SE(0);
-    return 1;
+    return 0;
+
 }
 
 /* 0x003779E0, 0xBC bytes, matching. Stores the record in slot `slot` (the weapon with its variant). */
@@ -773,60 +807,65 @@ void func_003779E0(int slot)
     func_0011EB80(es + slot * 0x48 + 0x4AC, es + 0x8E4, 0x48);
 }
 
-/* 0x00377AA0, 0x118 bytes. A new officer: empty names, body 0x33, weapon 0x3E, voice 0x2B, a
+/* 0x00377AA0, 0x118 bytes, matching. A new officer: empty names, body 0x33, weapon 0x3E, voice 0x2B, a
  * random value. */
 void func_00377AA0(void)
 {
     u8 *es = func_003766C0();
     u8 *rec = func_00376820();
     u8 *extra = func_00376850();
+    u8 *r;
 
     rec[0] = 1;
-    func_00120928((char *)es + 0x405, g_004594C8);
-    func_00120928((char *)es + 0x40E, g_004594C8);
-    es[0x417] = 0;
-    *(int *)(es + 0x41C) = 0x33;
-    es[0x420] = 0;
-    *(int *)(es + 0x424) = 0x3E;
-    *(int *)(es + 0x428) = 0x2B;
-    es[0x42C] = (u8)(RANDOM() % 0x7F);
-    es[0x42D] = es[0x42C] % 5 + 1;
-    es[0x42E] = 0;
-    es[0x42F] = 0;
-    es[0x430] = 0;
-    es[0x431] = 0;
-    es[0x432] = 0;
-    es[0x433] = 0;
-    es[0x434] = 0;
-    func_00376DE0(extra, es[0x431]);
+    r = es + 0x404;
+    func_00120928((char *)r + 1, g_004594C8);
+    func_00120928((char *)r + 0xA, g_004594C8);
+    r[0x13] = 0;
+    *(int *)(r + 0x18) = 0x33;
+    r[0x1C] = 0;
+    *(int *)(r + 0x20) = 0x3E;
+    *(int *)(r + 0x24) = 0x2B;
+    r[0x28] = (u8)(RANDOM() % 0x7F);
+    r[0x29] = r[0x28] % 5 + 1;
+    r[0x2A] = 0;
+    r[0x2B] = 0;
+    r[0x2C] = 0;
+    r[0x2D] = 0;
+    r[0x2E] = 0;
+    r[0x2F] = 0;
+    r[0x30] = 0;
+    func_00376DE0(extra, r[0x2D]);
     *(u16 *)(extra + 4) = es[0xB94] + 400;
     es[0xB95] = 1;
+
 }
 
-/* 0x00377BC0, 0x150 bytes. Opens slot `slot`: the record (its weapon's variant split off), and
+/* 0x00377BC0, 0x150 bytes, matching. Opens slot `slot`: the record (its weapon's variant split off), and
  * a copy to see whether it changed. */
 void func_00377BC0(int slot)
 {
     u8 *es = func_003766C0();
+    u8 *rec;
     int w;
 
     func_0011EB80(es + 0x404, es + slot * 0x38 + 0xBC, 0x38);
     func_0011EB80(es + 0x8E4, es + slot * 0x48 + 0x4AC, 0x48);
-    w = *(int *)(g_0045D7C8 + 0x424);
+    rec = g_0045D7C8 + 0x404;            /* (accessor 0x00376820, inlined) */
+    w = *(int *)(rec + 0x20);
     if (w >= 0x3E && w <= 0x48) {
-        g_0045D7C8[0x42F] = w - 0x3E;
-        *(int *)(g_0045D7C8 + 0x424) = 0x3E;
+        rec[0x2B] = w - 0x3E;
+        *(int *)(rec + 0x20) = 0x3E;
     } else if (w >= 0x49 && w <= 0x53) {
-        g_0045D7C8[0x42F] = w - 0x49;
-        *(int *)(g_0045D7C8 + 0x424) = 0x49;
+        rec[0x2B] = w - 0x49;
+        *(int *)(rec + 0x20) = 0x49;
     } else if (w >= 0x54 && w <= 0x5C) {
-        g_0045D7C8[0x42F] = w - 0x54;
-        *(int *)(g_0045D7C8 + 0x424) = 0x54;
+        rec[0x2B] = w - 0x54;
+        *(int *)(rec + 0x20) = 0x54;
     } else if (w >= 0x5D && w <= 0x67) {
-        g_0045D7C8[0x42F] = w - 0x5D;
-        *(int *)(g_0045D7C8 + 0x424) = 0x5D;
+        rec[0x2B] = w - 0x5D;
+        *(int *)(rec + 0x20) = 0x5D;
     } else {
-        g_0045D7C8[0x42F] = 0;
+        rec[0x2B] = 0;
     }
     func_0011EB80(func_00376840(), func_00376820(), 0x38);
     es[0xB95] = 0;
@@ -1019,52 +1058,69 @@ int func_003782D0(int *col, int *row, int n, int wrap)
     return 1;
 }
 
-/* 0x003783D0, 0x90 bytes. Down a row. */
+/* 0x003783D0, 0x90 bytes, matching. Down a row. */
 int func_003783D0(int *col, int *row, int n, int wrap)
 {
-    if (*col + (*row + 1) * 0x0E < n) {
-        (*row)++;
+    if (*col + (*row + 1) * 0x0E >= n) {
+        if (wrap != 0) {
+            *row = 0;
+            SE(0);
+            return 1;
+        }
     } else {
-        if (wrap == 0)
-            return 0;
-        *row = 0;
+        (*row)++;
+        SE(0);
+        return 1;
     }
-    SE(0);
-    return 1;
+    return 0;
 }
 
-/* 0x00378460, 0xB4 bytes. Left. */
+/* 0x00378460, 0xB4 bytes, matching. Left. */
 int func_00378460(int *col, int *row, int n, int wrap)
 {
     if (*col == 0) {
-        int c = 0x0D, i;
+        int c, i;
 
-        if (wrap == 0)
-            return 0;
-        for (i = *row * 0x0E + 0x0D; i >= n; i--)
-            c--;
-        *col = c;
+        if (wrap != 0) {
+            i = *row * 0x0E + 0x0D;
+            c = 0x0D;
+            for (; i >= n; i--)
+                c--;
+
+            *col = c;
+            SE(0);
+            return 1;
+        }
     } else {
         (*col)--;
+        SE(0);
+        return 1;
     }
-    SE(0);
-    return 1;
+    return 0;
+
 }
 
-/* 0x00378520, 0x98 bytes. Right. */
+/* 0x00378520, 0x98 bytes, matching. Right. */
 int func_00378520(int *col, int *row, int n, int wrap)
 {
-    int c = *col + 1;
+    int r = *row * 0x0E;
+    int x = *col;
+    int c = x + 1;
+    int t = c + r;
 
-    if (*col == 0x0D || c + *row * 0x0E >= n) {
-        if (wrap == 0)
-            return 0;
-        *col = 0;
+    if (x == 0x0D || t >= n) {
+        if (wrap != 0) {
+            *col = 0;
+            SE(0);
+            return 1;
+        }
     } else {
         *col = c;
+        SE(0);
+        return 1;
     }
-    SE(0);
-    return 1;
+    return 0;
+
 }
 
 /* Page 9's colour grid (13 wide, 0x8E colours; 8 rows shown): +8 column, +0xC row, +0x10
@@ -2125,7 +2181,11 @@ void func_0037C0B0(void)
     func_00182C30();
     func_0017A920(g_005B4BC0[0]);
     g_0045D2C0_SET(g_005B4BC0[0]);
-    g_005B4BC0[0][0x230] = (g_005B4BC0[0][0x230] & 0xFE) | 1;
+    {
+        struct { signed char f0 : 1, f1 : 7; } *b = (void *)(g_005B4BC0[0] + 0x230);
+
+        b->f0 = 1;
+    }
     func_0037C020();
 }
 
@@ -2461,7 +2521,7 @@ void func_0037CF40(void)
         func_0016CFB0(motion_slot(i), 0);
 }
 
-/* 0x0037D060, 0xEC bytes. Scene 0x14 enter: allocates the editor's state and goes through the
+/* 0x0037D060, 0xEC bytes, matching. Scene 0x14 enter: allocates the editor's state and goes through the
  * loading screen (0x0F), back here. */
 void func_0037D060(void)
 {
@@ -2473,7 +2533,8 @@ void func_0037D060(void)
     func_00118850(g_0045D7CC, 0x780);
     func_0037CF40();
     func_002F15E0(0, 0);
-    g_0045D89C = 0x0F;                            /* to the loading screen, then back */
+    *(volatile int *)&g_0045D89C = 0x0F;          /* to the loading screen, then back */
+
     g_0045D8A0 = g_0045D898;
     if (g_0045D8A0 < 0x18 && g_0045D898 != g_0045D8A0) {
         g_0045D894 = g_0045D898;
@@ -2530,17 +2591,19 @@ void func_0037D250(void)
     func_003F8B80();
 }
 
-/* 0x0037D2C0, 0x90 bytes. Undoes the page's changes (pages other than 10-12, when changed). */
+/* 0x0037D2C0, 0x90 bytes, matching. Undoes the page's changes (pages other than 10-12, when changed). */
 void func_0037D2C0(void)
 {
     u8 *es = func_003766C0();
 
-    if ((u32)(ES_PAGE - 10) >= 3 && ES_DIRTY == 1) {
-        func_0011EB80(ES_RECORD, ES_BACKUP, 0x38);
-        if (ES_PAGE == 6)
-            func_0011EB80(es + 0x8E4, es + 0x92C, 0x48);
-        ES_DIRTY = 0;
-    }
+    if ((u32)(*(int *)(es + 0xB4) - 10) <= 2)
+        return;
+    if (es[0xB97] != 1)
+        return;
+    func_0011EB80(func_00376820(), func_00376830(), 0x38);
+    if (*(int *)(es + 0xB4) == 6)
+        func_0011EB80(func_00376850(), func_00376860(), 0x48);
+    es[0xB97] = 0;
 }
 
 /* 0x0037D350, 0x690 bytes. Scene 0x14 update: runs the page (phase 3), its transitions (in /

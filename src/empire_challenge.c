@@ -114,10 +114,12 @@ int func_003F8840(void)
     return 0;
 }
 
-/* 0x003F88A0, 0x24 bytes. Step 0. */
+/* 0x003F88A0, 0x24 bytes, matching. Step 0. */
 void func_003F88A0(void)
 {
-    *func_003EA000() = 1;
+    int *state = func_003EA000();
+
+    *state = 1;
 }
 
 /* 0x003F88D0, 0x104 bytes. Step 1: the reward (message 0x11E, half of func_00331010, a tenth of
@@ -161,19 +163,21 @@ void func_003F8A50(void)
     }
 }
 
-/* 0x003F8AB0, 0x80 bytes. The event's update after the battle (steps 0-3). */
+/* 0x003F8AB0, 0x80 bytes, matching. The event's update after the battle (steps 0-3). */
 int func_003F8AB0(void)
 {
-    int *state = func_003EA000();
-    int step = *state;
-
-    if (step != 3) {
-        if (step == 2)
-            func_003F8A50();
-        else if (step == 1)
-            func_003F88D0();
-        else if (step == 0)
-            func_003F88A0();
+    switch (*func_003EA000()) {
+    case 0:
+        func_003F88A0();
+        break;
+    case 1:
+        func_003F88D0();
+        break;
+    case 2:
+        func_003F8A50();
+        break;
+    case 3:
+        break;
     }
     return 5;
 }

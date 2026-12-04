@@ -297,20 +297,17 @@ void func_00145F50(int layer)
     }
 }
 
-/* 0x00145FB0, 0x3C bytes. A character's cell: from ' ' in a grid (0xFF past its end), or the
+/* 0x00145FB0, 0x3C bytes, matching. A character's cell: from ' ' in a grid (0xFF past its end), or the
  * table's entry (bit 31). */
 u32 func_00145FB0(Font *f, u32 c)
 {
-    if (f->cells == 0) {
-        c -= 0x20;
-        if (c >= f->count)
-            c = 0xFF;
-    } else {
-        c |= 0x80000000;
-    }
+    if (f->cells != 0)
+        return c | 0x80000000;
+    c -= 0x20;
+    if (c >= f->count)
+        return 0xFF;
     return c;
 }
-
 /* 0x00145FF0, 0x27C bytes. Draws a button icon (`code` = the letter after 0xF0, minus '@');
  * icons 8, 10 and 15 are twice as wide. */
 void func_00145FF0(Glyph *g)

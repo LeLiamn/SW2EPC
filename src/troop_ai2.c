@@ -133,12 +133,11 @@ int func_00239830(u8 *o)
 {
     u8 *t = TARGET(o);
 
-    if (t == 0 || (FL_B8(t) & 0xC) != 0) {
-        if (func_00238DE0(o, 0) == 0)
-            func_00206080(o);
-        return 1;
-    }
-    return 0;
+    if (!(t == 0) && (FL_B8(t) & 0xC) == 0)
+        return 0;
+    if (func_00238DE0(o, 0) == 0)
+        func_00206080(o);
+    return 1;
 }
 
 /* 0x002398A0, 0xA0 bytes. Another behaviour frame. */
@@ -168,6 +167,8 @@ void func_00239940(u8 *o)
     func_00204B60(o, 2);
 }
 
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16T;   /* a quadword (lq/sq copies) */
+
 /* 0x00239980, 0x54 bytes. */
 void func_00239980(u8 *o)
 {
@@ -176,9 +177,6 @@ void func_00239980(u8 *o)
     SET_STATE(o, 2);
     u = PS2_LOADP(u8 *, (o + 0x14));
     *(int *)(u + 0x13C) = 0;
-    *(u32 *)(u + 0x1D0) = *(u32 *)PS2_PTR(0x700000C0);
-    *(u32 *)(u + 0x1D4) = *(u32 *)PS2_PTR(0x700000C4);
-    *(u32 *)(u + 0x1D8) = *(u32 *)PS2_PTR(0x700000C8);
-    *(u32 *)(u + 0x1DC) = *(u32 *)PS2_PTR(0x700000CC);
+    *(Q16T *)(u + 0x1D0) = *(Q16T *)PS2_PTR(0x700000C0);   /* the zero vector (scratchpad) */
     func_00271A10(PS2_ADDR(o), 0x21);
 }

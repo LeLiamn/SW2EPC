@@ -20,6 +20,7 @@
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
+typedef unsigned long long u64;
 
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))          /* (scratchpad) the random seed */
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
@@ -62,14 +63,15 @@ int func_001B92B0(void)
     return n;
 }
 
-/* 0x001B92F0, 0x40 bytes. A free spare battle officer (0 for none). */
+/* 0x001B92F0, 0x40 bytes, matching. A free spare battle officer (0 for none). */
 u8 *func_001B92F0(void)
 {
+    u8 *p = g_006A95B0[0];
     u32 k;
 
-    for (k = 0; k < 0xF; k++) {
-        if ((U32(g_006A95B0[k], 0xB8) & 1) == 0)
-            return g_006A95B0[k];
+    for (k = 0; k < 0xF; k++, p += 0xC0) {
+        if ((U32(p, 0xB8) & 1) == 0)
+            return p;
     }
     return 0;
 }
@@ -705,11 +707,13 @@ void func_001BB6E0(float d, int smooth)
         if (d < g_7000016C) {
             float m = g_7000016C - 50.0f;
 
-            d = m < d ? d : m;
+            if (d < m)
+                d = m;
         } else if (g_7000016C < d) {
             float m = g_7000016C + 50.0f;
 
-            d = d < m ? d : m;
+            if (d > m)
+                d = m;
         }
     }
     g_7000016C = d;
@@ -813,19 +817,22 @@ void func_001BC540(void)
     }
 }
 
-/* 0x001BC650, 0x3C bytes. The slot whose +4 is `id` (0 for none). */
+/* 0x001BC650, 0x3C bytes, matching. The slot whose +4 is `id` (0 for none). */
 Slot *func_001BC650(u32 id)
 {
+    Slot *s = g_006AAAE0;
     int k;
 
-    for (k = 0; k < 0xD6; k++) {
-        if (g_006AAAE0[k].pad == id)
-            return &g_006AAAE0[k];
+    for (k = 0; k < 0xD6; k++, s++) {
+        if (s->pad == id)
+            return s;
     }
     return 0;
 }
 
-/* 0x001BC690, 0x74 bytes. Frees the 0x12 slots at 0x006AA9B0. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x001BC690, 0x74 bytes, matching. Frees the 0x12 slots at 0x006AA9B0. */
 void func_001BC690(void)
 {
     int k;
@@ -833,12 +840,14 @@ void func_001BC690(void)
     func_00118850(g_006AAAD0, 0x10);
     for (k = 0; k < 0x12; k++) {
         g_006AA9B0[k].id = 0xFFFF;
-        g_006AA9B0[k].a = 0;
-        g_006AA9B0[k].b = 0;
+        *(u64 *)&g_006AA9B0[k].a = 0;               /* a and b together */
     }
 }
+#pragma pop
 
-/* 0x001BC710, 0x84 bytes. Frees the 0x38 slots at 0x006AA630. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x001BC710, 0x84 bytes, matching. Frees the 0x38 slots at 0x006AA630. */
 void func_001BC710(void)
 {
     int k;
@@ -846,10 +855,10 @@ void func_001BC710(void)
     func_00118850(g_006AAAD0, 0x10);
     for (k = 0; k < 0x38; k++) {
         g_006AA630[k].id = 0xFFFF;
-        g_006AA630[k].a = 0;
-        g_006AA630[k].b = 0;
+        *(u64 *)&g_006AA630[k].a = 0;               /* a and b together */
     }
 }
+#pragma pop
 
 /* 0x001BC7A0, 0x88 bytes, matching. The slot of id `id` among the 0x12, else a free one (0 for none). */
 Slot *func_001BC7A0(u32 id)

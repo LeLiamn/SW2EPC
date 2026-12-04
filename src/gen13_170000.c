@@ -14,6 +14,14 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 typedef unsigned long long u64;
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00115430   /* the original callers here see it this way */
+int func_00115430(void);
+#define SW2E_OWN_PROTO_func_00115450   /* the original callers here see it this way */
+void func_00115450(int, int);
+#define SW2E_OWN_PROTO_func_001153F0   /* the original callers here see it this way */
+void func_001153F0(int);
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -106,18 +114,14 @@ void func_00178AC0(u8 *param_1)
     }
 }
 
-/* 0x0017D7B0, 0xA4 bytes. */
+/* 0x0017D7B0, 0xA4 bytes, matching. */
 int func_0017D7B0(void)
 {
     int uVar1;
 
     if (g_0045D2CC != 0) {
-        if ((*(u8 *)(g_0050074C + 0x18) & 1) == 0 || (*(u8 *)(g_0050074C + 0x19) & 1) != 1) {
-            uVar1 = 0;
-        }
-        else {
-            uVar1 = *(u16 *)g_0050074C;
-        }
+        uVar1 = (unsigned short)(((*(u8 *)(g_0050074C + 0x18) & 1) ? (*(u8 *)(g_0050074C + 0x19) & 1) == 1 : 0)
+            ? *(u16 *)g_0050074C : 0);
         if ((uVar1 & 0x800) != 0) {
             func_0023AD10(5, 0, 0x2CDC, 0x2CDC, 0x1000);
             func_00114E30();
@@ -161,56 +165,67 @@ int func_00116E20(u8 *data, int entry, int *entries, int timed, int (*stop)(void
                   void (*on_frame)(int frame), int no_audio);
 int func_001265F0(int a, int b);
 
-/* 0x0017D590, 0xCC bytes. The movie's packet header: a DMA "cnt" tag of 7 quadwords, then six A+D
+/* One GS quadword (packet writes go through put_qword, which the original inlines). */
+typedef struct {
+    u64 lo, hi;
+} Qword;
+
+static inline Qword *put_qword(Qword *q, u64 lo, u64 hi)
+{
+    q->lo = lo;
+    q->hi = hi;
+    return q + 1;
+}
+
+/* 0x0017D590, 0xCC bytes, matching. The movie's packet header: a DMA "cnt" tag of 7 quadwords, then six A+D
  * writes (TEXFLUSH, TEXA, TEX1, CLAMP?, ALPHA 0x44, TEST 0x4000D). The cursor after it. */
 u32 *func_0017D590(u32 *p)
 {
-    u64 *q = (u64 *)(p + 4);
+    Qword *q;
 
     p[0] = 0x10000007;
     p[1] = 0;
     p[2] = 0x13000000;
     p[3] = 0x51000007;
-    q[0] = 0x1000000000008006ULL;
-    q[1] = 0xE;
-    q[2] = 0;
-    q[3] = 0x3F;
-    q[4] = 0x8000008001ULL;
-    q[5] = 0x3B;
-    q[6] = 0x60;
-    q[7] = 0x14;
-    q[8] = 0;
-    q[9] = 8;
-    q[10] = 0x8000000044ULL;
-    q[11] = 0x42;
-    q[12] = 0x4000D;
-    q[13] = 0x47;
-    return p + 0x20;
+    q = (Qword *)p + 1;
+    q = put_qword(q, 0x1000000000008006ULL, 0xE);
+    q = put_qword(q, 0, 0x3F);
+    q = put_qword(q, 0x8000008001ULL, 0x3B);
+    q = put_qword(q, 0x60, 0x14);
+    q = put_qword(q, 0, 8);
+    q = put_qword(q, 0x8000000044ULL, 0x42);
+    q = put_qword(q, 0x4000D, 0x47);
+    return (u32 *)q;
 }
 
-/* 0x0017D660, 0x5C bytes. A DMA "cnt" tag of 2 quadwords: one A+D write (0x80 to TEXFLUSH?
+/* 0x0017D660, 0x5C bytes, matching. A DMA "cnt" tag of 2 quadwords: one A+D write (0x80 to TEXFLUSH?
  * register 0x3B). The cursor after it. */
+
 u32 *func_0017D660(u32 *p)
 {
-    u64 *q = (u64 *)(p + 4);
+    Qword *q;
 
     p[0] = 0x10000002;
     p[1] = 0;
     p[2] = 0x13000000;
     p[3] = 0x51000002;
-    q[0] = 0x1000000000008001ULL;
-    q[1] = 0xE;
-    q[2] = 0x80;
-    q[3] = 0x3B;
-    return p + 0xC;
+    q = (Qword *)p + 1;
+    q = put_qword(q, 0x1000000000008001ULL, 0xE);
+    q = put_qword(q, 0x80, 0x3B);
+    return (u32 *)q;
 }
 
 extern ps2ptr g_0045D1E4;                /* (small data) the VIF1 DMA channel */
-extern u32 g_00560810;                   /* the packet buffer's use (gs_packet.c) */
+extern u32 g_00560810[];                 /* the packet buffer's use (gs_packet.c) */
 void func_0011B380(u8 *chan, void *data);  /* sceDmaSend */
 void func_00128060(int a);               /* FlushCache */
 
-/* 0x0017D6C0, 0xF0 bytes. The movie's frame callback (frames from 1): the movie can be skipped
+/* The DMA channel control word (bit 6 = TTE), written as a bitfield by the original. */
+typedef struct {
+    u64 f0 : 6, f6 : 1, f7 : 57;
+} DmaChcrBits;
+
+/* 0x0017D6C0, 0xF0 bytes, matching. The movie's frame callback (frames from 1): the movie can be skipped
  * after one second; the subtitles for the frame (at 30 per second) are drawn into the packet, which
  * is closed with an "end" tag and sent on VIF1; the next packet is opened in the other buffer. */
 void func_0017D6C0(int frame)
@@ -221,29 +236,32 @@ void func_0017D6C0(int frame)
         g_0045D2CC = 1;
     func_001E9850((int)((u32)(frame * 6) / 5));
     p = func_0017D660((u32 *)PS2_PTR(g_0045D2DC));
-    g_0045D2DC = PS2_ADDR(p);
     p[0] = 0x70000000;
-    g_0045D2DC = PS2_ADDR(p + 2);
     p[1] = 0;
-    p[2] = 0;
-    p[3] = 0;
-    g_0045D2DC = PS2_ADDR(p + 4);
+    g_0045D2DC = PS2_ADDR(p + 2);
+    *(u32 *)PS2_PTR(g_0045D2DC) = 0;
+    g_0045D2DC = PS2_ADDR((u32 *)PS2_PTR(g_0045D2DC) + 1);
+    *(u32 *)PS2_PTR(g_0045D2DC) = 0;
+    g_0045D2DC = PS2_ADDR((u32 *)PS2_PTR(g_0045D2DC) + 1);
     func_00128060(0);
     func_001265F0(0, 0);
-    *(u8 *)PS2_PTR(g_0045D1E4) = (*(u8 *)PS2_PTR(g_0045D1E4) & 0xBF) | 0x40;
+    ((DmaChcrBits *)PS2_PTR(g_0045D1E4))->f6 = 1;
     func_0011B380((u8 *)PS2_PTR(g_0045D1E4), func_001014E0(g_0045D2E0));
-    g_00560810 = 0;
+    g_00560810[0] = 0;
     g_0045D2E0 ^= 1;
-    g_0045D2DC = PS2_ADDR(func_001014E0(g_0045D2E0));
-    g_0045D2DC = PS2_ADDR(func_0017D590(func_001014E0(g_0045D2E0)));
+    p = func_001014E0(g_0045D2E0);
+    g_0045D2DC = PS2_ADDR(p);
+    g_0045D2DC = PS2_ADDR(func_0017D590(p));
 }
 
-/* 0x0017D8A0, 0x3C bytes. Whether movie `k` has an entry (0-0x4E). */
+/* 0x0017D8A0, 0x3C bytes, matching. Whether movie `k` has an entry (0-0x4E). */
 int func_0017D8A0(int k)
 {
     k = func_0017D860(k);
 
-    return k >= 0 && k <= 0x4E;
+    if (k >= 0 && k < 0x4F)
+        return 1;
+    return 0;
 }
 
 /* 0x0017DF10, 0x1C bytes, matching. */
@@ -252,7 +270,7 @@ void func_0017DF10(void)
     func_0017DEA0(0xF);
 }
 
-/* 0x0017DD60, 0x20 bytes. Whether the music stream is still busy. */
+/* 0x0017DD60, 0x20 bytes, matching. Whether the music stream is still busy. */
 int func_0017DD60(void)
 {
     return func_00115430() != 0;
@@ -339,16 +357,16 @@ int func_0017D8E0(int k)
     return done;
 }
 
-extern u32 g_00500464, g_00500474, g_00500478;   /* the music container: first sector, header, index */
+extern u32 g_00500464[], g_00500474[], g_00500478[];   /* the music container: first sector, header, index */
 
 /* 0x0017DD50, 0x8 bytes, matching. The playing music's mode (1: once). */
-u8 func_0017DD50(void)
+static u8 func_0017DD50(void)
 {
     return *(u8 *)&g_0045D2D4;
 }
 
 /* 0x0017DE60, 0xC bytes, matching. Asks for music `k` in mode `m` once the current one is over. */
-void func_0017DE60(int k, int m)
+static void func_0017DE60(int k, int m)
 {
     *(u8 *)&g_0045D2D0 = (u8)k;
     *(u8 *)&g_0045D2D4 = (u8)m;
@@ -358,17 +376,18 @@ void func_0017DE60(int k, int m)
  * asks for it when a stream is still busy (unless it is the same music in the same mode). */
 void func_0017DF30(int k, int m)
 {
-    if (func_0017DDA0() == 0) {
-        u32 offset = g_00500474 == 0 ? 0 : ((u32 *)PS2_PTR(g_00500478))[k * 2];
-
-        func_00115320(g_00500464, offset, -((m & 0xFF) == 1));
-        *(u8 *)&g_0045D2D8 = (u8)k;
-        *(u8 *)&g_0045D2D4 = (u8)m;
-    } else if (k == func_0017E0A0()) {
-        if (func_0017DD50() != (m & 0xFF))
+    if (func_0017DDA0() != 0) {
+        if (k != func_0017E0A0())
+            func_0017DE60(k, m);
+        else if (func_0017DD50() != (u8)m)
             func_0017DE60(k, m);
     } else {
-        func_0017DE60(k, m);
+        int loop = -((m & 0xFF) == 1);
+        u32 offset = g_00500474[0] != 0 ? ((u32 *)PS2_PTR(g_00500478[0]))[k * 2] : 0;
+
+        func_00115320(g_00500464[0], offset, loop);
+        *(u8 *)&g_0045D2D8 = (u8)k;
+        *(u8 *)&g_0045D2D4 = (u8)m;
     }
 }
 
@@ -405,50 +424,40 @@ int func_0017DCF0(int param_1)
     return uVar1;
 }
 
-/* 0x0017DDE0, 0x68 bytes. */
+/* 0x0017DDE0, 0x68 bytes, matching. */
 void func_0017DDE0(void)
 {
-    long long lVar1;
-
-    if (g_0045D2D0 != 'i') {
-        lVar1 = func_0017DDA0();
-        if (lVar1 == 0) {
-            func_0017DF30(g_0045D2D0, g_0045D2D4);
-            g_0045D2D4 = 0;
-            g_0045D2D0 = 'i';
+    if (*(u8 *)&g_0045D2D0 != 'i') {
+        if (func_0017DDA0() == 0) {
+            func_0017DF30(*(u8 *)&g_0045D2D0, *(u8 *)&g_0045D2D4);
+            *(u8 *)&g_0045D2D4 = 0;
+            *(u8 *)&g_0045D2D0 = 'i';
         }
-        else {
-            lVar1 = func_0017DD60();
-            if (lVar1 == 0) {
-                func_0017DF10();
-            }
+        else if (func_0017DD60() == 0) {
+            func_0017DF10();
         }
     }
 }
 
-/* 0x0017DE70, 0x28 bytes. */
+/* 0x0017DE70, 0x28 bytes, matching. */
 void func_0017DE70(int param_1)
 {
     func_0017DE60(param_1, *(u8 *)(g_00424D20 + param_1));
 }
 
-/* 0x0017DEA0, 0x70 bytes. */
+/* 0x0017DEA0, 0x70 bytes, matching. */
 int func_0017DEA0(int param_1)
 {
-    int cVar2;
-    long long lVar1;
+    int cVar2 = *(u8 *)&g_0045D2D8;
 
-    cVar2 = g_0045D2D8;
-    lVar1 = func_0017DD80();
-    if ((lVar1 == 0) || (lVar1 = func_0017DD60(), lVar1 != 0)) {
-        if (cVar2 != 'i') {
+    if (func_0017DD80() == 0 || func_0017DD60() != 0) {
+        if (cVar2 != 'i')
             cVar2 = 'i';
-        }
     }
     else {
         func_001153F0(param_1);
     }
-    g_0045D2D8 = 0x69;
+    *(u8 *)&g_0045D2D8 = 0x69;
     return cVar2;
 }
 
@@ -458,13 +467,13 @@ void func_0017E010(int param_1)
     func_0017DF30(param_1, *(u8 *)(g_00424D20 + param_1));
 }
 
-/* 0x0017E0A0, 0x8 bytes. The music playing (its cue, 0x0045D2D8). */
+/* 0x0017E0A0, 0x8 bytes, matching. The music playing (its cue, 0x0045D2D8). */
 u32 func_0017E0A0(void)
 {
-    return *(u8 *)PS2_PTR(0x0045D2D8);
+    return *(u8 *)&g_0045D2D8;
 }
 
-/* 0x0017E0C0, 0x48 bytes. Sets the music volume from a settings value 0-15 (0x1F72 at 15), over
+/* 0x0017E0C0, 0x48 bytes, matching. Sets the music volume from a settings value 0-15 (0x1F72 at 15), over
  * `frames` frames. */
 void func_0017E0C0(u8 volume, int frames)
 {

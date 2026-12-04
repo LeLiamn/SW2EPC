@@ -142,10 +142,12 @@ void vu0_rotate(float out[4][4], float in[4][4], float angle);   /* stand-in for
 #define NEAR3(v, c) (((v) - (c) < 0.0f ? (c) - (v) : (v) - (c)) < 0.05235988f)
 #define CELL_MAX(v) ((v) < 249.0001f ? (v) : 249.0001f)
 
-/* 0x001FF100, 0x20 bytes. Byte `o` of kind k's 0x10-byte info record. */
+/* 0x001FF100, 0x20 bytes, matching. Byte `o` of kind k's 0x10-byte info record. */
 u32 func_001FF100(u32 k, int o)
 {
-    return *((u8 *)PS2_PTR(SP32(0x1C0)) + (k & 0xFFFF) * 0x10 + o);
+    u8 *p = (u8 *)PS2_PTR(SP32(0x1C0)) + (k & 0xFFFF) * 0x10;
+
+    return p[o];
 }
 
 /* 0x001F5900, 0x160 bytes. Snaps the object's angle to the nearest right angle within 3
@@ -471,11 +473,16 @@ void func_001F5570(u8 *r, int open)
     }
 }
 
-/* 0x0022FF10, 0x18 bytes. Clears three fields of the battle message state (0x005BBF18 +0x12C,
+/* 0x0022FF10, 0x18 bytes, matching. Clears three fields of the battle message state (0x005BBF18 +0x12C,
  * +0x12E, +0x144). */
 void func_0022FF10(void)
 {
+#ifdef SW2E_PC
     u8 *m = (u8 *)PS2_PTR(0x005BBF18);
+#else
+    extern struct { int w[0x60]; } g_005BBF18_obj[];
+    u8 *m = (u8 *)g_005BBF18_obj;
+#endif
 
     *(u16 *)(m + 0x12C) = 0;
     *(u16 *)(m + 0x12E) = 0;

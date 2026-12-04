@@ -102,6 +102,12 @@ extern u8 g_007BBC80[0x18];
 
 extern u8 g_007BBE80[0x18];
 
+extern u8 g_007732B0[0x10];
+
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0017E0C0   /* the original callers here see it this way */
+void func_0017E0C0(int, int);
+#endif
 #include "sw2e_mem.h"
 
 #include "sw2e_protos.h"
@@ -1036,7 +1042,7 @@ void func_0017E080(int param_1)
 
 
 
-/* 0x0017E110, 0x1C bytes. */
+/* 0x0017E110, 0x1C bytes, matching. */
 
 void func_0017E110(int param_1)
 
@@ -1958,40 +1964,15 @@ void func_001FCC90(void)
 
 
 
-/* 0x00215400, 0x44 bytes. */
-
+/* 0x00215400, 0x44 bytes, matching. The query block at 0x0045D440 (+0 cleared, +4 the 16-bit key from
+ * `param_1`) for func_00215660; its +6 on success, else 0. */
 int func_00215400(u16 *param_1, int param_2)
-
 {
-
-    int iVar1;
-
-    long long lVar2;
-
-
-
-  
-
-  g_0045D444 = *param_1;
-
+  *(u16 *)&g_0045D444 = *param_1;
   g_0045D440 = 0;
-
-  lVar2 = func_00215660(g_0045D2F0,(int)register0x000001c0 + -0x77b0,param_2);
-
-  if (lVar2 == 0) {
-
-    iVar1 = 0;
-
-  }
-
-  else {
-
-    iVar1 = (int)register0x000001c0 + -0x77aa;
-
-  }
-
-  return iVar1;
-
+  if (func_00215660(g_0045D2F0, PS2_ADDR(&g_0045D440), param_2) != 0)
+    return PS2_ADDR((u8 *)&g_0045D444 + 2);
+  return 0;
 }
 
 
@@ -2050,13 +2031,13 @@ void func_002444A0(u8 *param_1, u8 *param_2)
 
 
 
-/* 0x00244540, 0x24 bytes. */
+/* 0x00244540, 0x24 bytes, matching. */
 
 void func_00244540(u8 *param_1)
 
 {
 
-  *(u8 *)(param_1 + 0x19e) = *(u8 *)(param_1 + 0x19e) & 0xfe | 1;
+  ((struct { signed char f0 : 1, f1 : 7; } *)(param_1 + 0x19e))->f0 = 1;
 
   *(u16 *)(param_1 + 0x15e) = 500;
 
@@ -2154,13 +2135,13 @@ int func_00246610(void)
 
 
 
-/* 0x0025CD50, 0x24 bytes. */
+/* 0x0025CD50, 0x24 bytes, matching. */
 
 void func_0025CD50(int param_1)
 
 {
 
-  *(u8 *)PS2_PTR((param_1 * 0x1c + 0x732588)) = 0x32;
+  *(u8 *)(g_00732220 + param_1 * 0x1c + 0x368) = 0x32;
 
   return;
 
@@ -3468,13 +3449,13 @@ void func_0029EE00(u8 *param_1, int param_2)
 
 
 
-/* 0x002A69D0, 0x24 bytes. */
+/* 0x002A69D0, 0x24 bytes, matching. */
 
 void func_002A69D0(int param_1)
 
 {
 
-  *(u32 *)PS2_PTR((param_1 * 0x70 + 0x773454)) = 0xff;
+  *(u32 *)(g_007732B0 + param_1 * 0x70 + 0x1A4) = 0xff;
 
   return;
 

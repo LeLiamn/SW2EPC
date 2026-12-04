@@ -67,7 +67,7 @@ u8 *func_001EE150(u8 *o)
     return o;
 }
 
-/* 0x0036EB40, 0xC8 bytes. Now and then (3 in 100) a battle comment about the tactics of side `s`:
+/* 0x0036EB40, 0xC8 bytes, matching. Now and then (3 in 100) a battle comment about the tactics of side `s`:
  * one of the up to 20 candidates listed by func_00352FE0 picked at random, its text
  * (func_0034EC80) queued by func_0036E8D0. `k` is not read. */
 void func_0036EB40(u32 s, u32 k)
@@ -77,13 +77,17 @@ void func_0036EB40(u32 s, u32 k)
     int at;
 
     RANDOM_NEXT();
-    if ((*(u32 *)PS2_PTR(0x7000015C) >> 16) % 100 >= 3)
+    if ((*(u32 *)PS2_PTR(0x7000015C) >> 16 & 0xFFFF) % 100 >= 3)
         return;
     n = func_00352FE0(func_0035D5A0((int)s), list, 0x14);
     if (n == 0)
         return;
-    RANDOM_NEXT();
-    at = (int)(*(u32 *)PS2_PTR(0x7000015C) >> 16) % (int)n;
+    if (n != 0) {
+        RANDOM_NEXT();
+        at = (*(u32 *)PS2_PTR(0x7000015C) >> 16 & 0xFFFF) % n;
+    } else {
+        at = 0;
+    }
     func_0036E8D0(func_0034EC80((int)list[at]));
 }
 

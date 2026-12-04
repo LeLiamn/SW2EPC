@@ -19,7 +19,7 @@ typedef unsigned int u32;
 
 #include "sw2e_draw.h"
 
-extern int g_007BA8C4[], g_007BA8CC;
+extern int g_007BA8C4[], g_007BA8CC[];
 extern int g_007BA8BC[];
 extern int g_007BA8D0[];
 extern int g_007BA8B8[];
@@ -41,7 +41,19 @@ extern u8 *g_0043C5A8;
 extern u8 g_00500764, g_00500765;
 extern u16 g_0050074C;
 
-#define PAD1_PRESSED() ((g_00500764 & 1) == 0 || (g_00500765 & 1) != 1 ? 0 : g_0050074C)
+/* 0x00500700: the controllers' state, 0x88 bytes per controller (see scene_config.c). */
+typedef struct {
+    u8 unknown_00[0x4C];
+    unsigned short pressed;
+    unsigned short held;
+    u8 unknown_50[0x14];
+    u8 ready;
+    u8 connected;
+    u8 unknown_66[0x22];
+} PadState;
+extern PadState g_00500700[2];
+#define pad1_ready() ((g_00500700[0].ready & 1) ? (g_00500700[0].connected & 1) == 1 : 0)
+#define PAD1_PRESSED() ((unsigned short)(pad1_ready() ? g_00500700[0].pressed : 0))
 
 void func_00397B10(int k);
 int func_0039A630(void);
@@ -199,9 +211,9 @@ void func_0039B700(void)
 void func_0039B820(void);
 void func_0039B890(void);
 
-/* 0x0039B980, 0xC8 bytes. Steps the officer arrangement by its window mode (0x007BA8BC):
+/* 0x0039B980, 0xC8 bytes, matching. Steps the officer arrangement by its window mode (0x007BA8BC):
  * 0 opens it (map redrawn, mode 4), 1 / 3 / 2, 4, 5 return their step's answer, 6, 8, 7, 9
- * their steps; 2 while it runs. */
+ * their steps; 2 while it runs. Other modes return no value (as in the original). */
 int func_0039B980(void)
 {
     switch (*(int *)PS2_PTR(0x007BA8BC)) {
@@ -210,7 +222,7 @@ int func_0039B980(void)
         func_003A7B60();
         func_003A7FF0(1);
         func_00397B10(4);
-        break;
+        return 2;
     case 1:
         return func_0039ADA0();
     case 2:
@@ -222,23 +234,22 @@ int func_0039B980(void)
     case 6:
     case 8:
         func_0039B820();
-        break;
+        return 2;
     case 7:
         func_0039B890();
-        break;
+        return 2;
     case 9:
         func_0039B920();
-        break;
+        return 2;
     }
-    return 2;
 }
 
-/* 0x0039B820, 0x70 bytes. */
+/* 0x0039B820, 0x70 bytes, matching. */
 void func_0039B820(void)
 {
-    g_007BA8CC++;
-    if (g_007BA8CC > 5) {
-        g_007BA8CC = 0;
+    g_007BA8CC[0]++;
+    if (g_007BA8CC[0] > 5) {
+        g_007BA8CC[0] = 0;
         if ((*g_007BA8BC) == 6)
             func_00397B10(7);
         else if ((*g_007BA8BC) == 8)
@@ -246,7 +257,7 @@ void func_0039B820(void)
     }
 }
 
-/* 0x0039B890, 0x8C bytes. */
+/* 0x0039B890, 0x8C bytes, matching. */
 void func_0039B890(void)
 {
     if ((PAD1_PRESSED() & 0x10) != 0) {
@@ -366,17 +377,18 @@ void func_0039C630(void)
     }
 }
 
-/* 0x0039C690, 0xA4 bytes. A yes (0), no (1) or nothing (2) from the pad. */
+/* 0x0039C690, 0xA4 bytes, matching. A yes (0), no (1) or nothing (2) from the pad. */
 int func_0039C690(void)
 {
-    u16 v = PAD1_PRESSED();
+    int v = PAD1_PRESSED();
 
     if ((v & 0x40) != 0)
         return 1;
-    if ((v & 0x10) == 0)
-        return 2;
-    func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
-    return 0;
+    if ((v & 0x10) != 0) {
+        func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        return 0;
+    }
+    return 2;
 }
 
 /* 0x0039C740, 0x34 bytes, matching. */
@@ -418,12 +430,20 @@ void func_0039C820(void)
     box_step();
 }
 
-/* 0x0039C960, 0x38 bytes. */
+/* 0x0039C960, 0x38 bytes, matching. */
 int func_0039C960(int a, int b)
 {
-    if (a == 0x1D)
-        return b == 3 ? 0x78 : b + 0x68;
-    return b + a * 4;
+    int r;
+
+    if (a == 0x1D) {
+        if (b == 3)
+            r = 0x78;
+        else
+            r = b + 0x68;
+    } else {
+        r = b + a * 4;
+    }
+    return r;
 }
 
 /* 0x0039C9A0, 0x38 bytes, matching. */
@@ -552,12 +572,18 @@ void func_0039D740(void)
  * counts at +0x1E0, the counts' flags at +0x1FC, group +0x210, line +0x214, the group chosen
  * +0x218, its step +0x220) and a voice player (parts of 0x003E74B0-0x003E7C08). ---- */
 
-extern u8 g_007BFB3D;
+extern u8 g_007BFB3D[];
+
+/* A flag byte: the original tests its bits as signed one-bit fields (LSB first). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} MenuBits8;
+#define MBIT(lv, n) (((MenuBits8 *)&(lv))->f##n)
 extern float g_007BFB38;
 extern int g_0041D680[], g_0041D710[], g_0041D740[];
 extern u16 g_0050074E;
 
-#define PAD1_REPEAT() ((g_00500764 & 1) == 0 || (g_00500765 & 1) != 1 ? 0 : g_0050074E)
+#define PAD1_REPEAT() ((unsigned short)(pad1_ready() ? g_00500700[0].held : 0))
 #define MENU5() ((u8 *)PS2_PTR(func_002FC2C0()[0x1A5]))
 
 void func_00388200(int a, int k);
@@ -598,7 +624,7 @@ void func_003E75D0(int v)
     *(int *)(MENU5() + 0x220) = v;
 }
 
-/* 0x003E7600, 0xB4 bytes. Opens the group list on group `k` (or the next one with
+/* 0x003E7600, 0xB4 bytes, matching. Opens the group list on group `k` (or the next one with
  * officers). */
 void func_003E7600(int k)
 {
@@ -610,25 +636,23 @@ void func_003E7600(int k)
     t[1] = *(int *)(m + 0x200) > 0;
     t[2] = *(int *)(m + 0x204) > 0;
     t[3] = *(int *)(m + 0x208) > 0;
-    if (k < 4) {
-        for (i = k; i < 4; i++) {
-            if (t[i] != 0) {
-                r = i;
-                break;
-            }
-        }
+    for (i = k; i < 4; i++) {
+        if (!t[i])
+            continue;
+        r = i;
+        break;
     }
     func_00388200(2, r);
     func_003882C0((int *)(t));
 }
 
-/* 0x003E76C0, 0xA8 bytes. The group list's frame; whether it closed. */
+/* 0x003E76C0, 0xA8 bytes, matching. The group list's frame; whether it closed. */
 int func_003E76C0(void)
 {
     u8 *m = MENU5();
-    int v;
+    int r = 0, v;
 
-    if ((g_007BFB3D & 1) == 0)
+    if (!MBIT(g_007BFB3D[0], 0))
         return 0;
     v = func_00388DA0();
     if (v == 1) {
@@ -639,13 +663,11 @@ int func_003E76C0(void)
         *(int *)(m + 0x218) = s + 7;
         *(int *)(m + 0x21C) = -1;
         func_003E75D0(1);
-        return 0;
-    }
-    if (v == 0) {
+    } else if (v == 0) {
         func_003E75D0(9);
-        return 1;
+        r = 1;
     }
-    return 0;
+    return r;
 }
 
 /* 0x003E7770, 0x23C bytes. The officer list's frame (up/down, wrapping with the pad). */
@@ -653,7 +675,7 @@ void func_003E7770(void)
 {
     u8 *m = MENU5();
     int n = *(int *)(m + *(int *)(m + 0x210) * 4 + 0x1E0);
-    u16 a = PAD1_PRESSED(), b = PAD1_REPEAT();
+    int a = PAD1_PRESSED(), b = PAD1_REPEAT();
     int *line = (int *)(m + 0x214);
 
     if ((a & 0x10) != 0) {
@@ -708,7 +730,7 @@ void func_003E79C0(void)
     func_003E7600(0);
     func_003E75D0(0);
     g_007BFB38 = 1.0f;
-    g_007BFB3D &= 0xFE;
+    g_007BFB3D[0] &= 0xFE;
 }
 
 /* 0x003E7C00, 0x8 bytes, matching. */

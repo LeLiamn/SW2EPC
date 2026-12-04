@@ -108,7 +108,7 @@ extern u32 g_00562A60[8];                /* the last stream header */
 /* (small data) */
 extern u16 g_0045D220;                   /* music volume (sound_stream.c) */
 extern u16 g_0045D22C;                   /* the movie's volume */
-extern int g_0045D25C;                   /* pad reads left / vblanks */
+extern volatile int g_0045D25C;                /* pad reads left / vblanks */
 #ifdef SW2E_PC
 extern ps2ptr g_0045D260_a;    /* the caller's frame callback */
 #define g_0045D260 ((void (*)(int frame))PS2_FUNC(g_0045D260_a))
@@ -139,7 +139,13 @@ extern u8 *g_0045D268;
 extern int g_0045D26C;                   /* the movie has no audio track? */
 extern int g_0045D1E0;                   /* the GIF DMA channel */
 
+#ifdef SW2E_PC
 extern u8 _gp[];
+#define GP_ADDR _gp
+#else
+extern u8 _gp;                           /* reached from $gp itself */
+#define GP_ADDR (&_gp)
+#endif
 
 /* A thread's parameters (ee_thread_t). */
 typedef struct {
@@ -149,6 +155,8 @@ typedef struct {
     int stack_size;
     void *gp;
     int priority;
+    int current_priority;
+    u32 attr;
     int option;
 } ThreadParam;
 
@@ -278,20 +286,22 @@ void func_00116A00(u32 *header)
     }
 }
 
-/* 0x00116AC0, 0x54 bytes. The stop test: the caller's (the pads are read before its first
+/* 0x00116AC0, 0x54 bytes, matching. The stop test: the caller's (the pads are read before its first
  * call); 0 without one. */
 int func_00116AC0(void)
 {
-    if (g_0045D264 == 0)
-        return 0;
-    if (g_0045D25C == 0) {
-        func_001038D0();
-        g_0045D25C = 2;
+    if (g_0045D264 != 0) {
+        if (g_0045D25C == 0) {
+            func_001038D0();
+            g_0045D25C = 2;
+        }
+        return g_0045D264();
     }
-    return g_0045D264();
+    return 0;
+
 }
 
-/* 0x00116B20, 0x20 bytes. A handler counting g_0045D25C down. */
+/* 0x00116B20, 0x20 bytes, matching. A handler counting g_0045D25C down. */
 int func_00116B20(void)
 {
     if (g_0045D25C != 0)
@@ -313,7 +323,7 @@ void func_00116B40(void *arg)
     ExitThread();
 }
 
-/* 0x00116BB0, 0xB8 bytes. Plays movie `entry` (offset, size) of `data` in the player's thread
+/* 0x00116BB0, 0xB8 bytes, matching. Plays movie `entry` (offset, size) of `data` in the player's thread
  * and waits for it; the player's result. */
 int func_00116BB0(u8 *data, int *entry)
 {
@@ -330,7 +340,7 @@ int func_00116BB0(u8 *data, int *entry)
     t.priority = 2;
     t.stack = work;
     t.option = 0;
-    t.gp = _gp;
+    t.gp = GP_ADDR;
     thread = CreateThread(&t);
     func_00128F20(thread, work);
     SleepThread();
@@ -339,7 +349,7 @@ int func_00116BB0(u8 *data, int *entry)
     return *(int *)(work + 0x5010);
 }
 
-/* 0x00116C70, 0x134 bytes. Fills the player's parameters: 640 x 512, the callbacks. */
+/* 0x00116C70, 0x134 bytes, matching. Fills the player's parameters: 640 x 512, the callbacks. */
 void func_00116C70(int entry, int both)
 {
     g_00400C78.width = 0x280;
@@ -364,9 +374,7 @@ void func_00116C70(int entry, int both)
     g_00400C78.free = PS2_CODE(func_00102EC0);
     g_00400C78.g = 0;
     g_00400C78.entry = entry;
-    if (both == 0)
-        entry = -1;
-    g_00400C78.entry2 = entry;
+    g_00400C78.entry2 = both != 0 ? entry : -1;
     g_00400C78.i = 0x514;
 }
 
@@ -390,7 +398,7 @@ void func_00116DB0(int on)
 int func_00116E20(u8 *data, int entry, int *entries, int timed, int (*stop)(void),
                   void (*on_frame)(int frame), int no_audio)
 {
-    int ms = 0, r, handler, masked;
+    int ms, r, handler, masked;
 
     func_00116DB0(1);
     g_0045D26C = no_audio;
@@ -400,9 +408,9 @@ int func_00116E20(u8 *data, int entry, int *entries, int timed, int (*stop)(void
     if (g_0045D268 == 0) {
         r = -1;
     } else {
-        g_0045D25C = 0;
-        g_0045D260_SET(on_frame);
         g_0045D264_SET(stop);
+        g_0045D260_SET(on_frame);
+        g_0045D25C = 0;
         handler = func_0010B198(func_00116B20, 0);
         masked = func_00128928(2);
         func_00116C70(entry, timed);

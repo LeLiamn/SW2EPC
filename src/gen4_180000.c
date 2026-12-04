@@ -329,20 +329,22 @@ int func_0029FB30(u8 *param_1)
 /* 0x002A6040, 0x7C bytes. */
 void func_002A6040(void)
 {
-    u8 * iVar1;
     u32 uVar2;
+    u8 * iVar1;
 
     uVar2 = 0;
     iVar1 = g_007732B0;
     do {
+        u8 *q = iVar1 + 0x140;
+
         *(u32 *)(iVar1 + 400) = 0;
         *(u32 *)(iVar1 + 0x194) = 0;
-        func_00114410(iVar1 + 0x140);
-        *(u32 *)(iVar1 + 0x170) = 0x3F800000;
-        *(u32 *)(iVar1 + 0x160) = 0x44160000;
-        *(u32 *)(iVar1 + 0x164) = 0x453B8000;
+        func_00114410(q);
+        *(u32 *)(q + 0x30) = 0x3F800000;
+        *(u32 *)(q + 0x20) = 0x44160000;
+        *(u32 *)(q + 0x24) = 0x453B8000;
         uVar2 = uVar2 + 1;
-        *(u32 *)(iVar1 + 0x168) = 0x3F800000;
+        *(u32 *)(q + 0x28) = 0x3F800000;
         iVar1 = iVar1 + 0x70;
     } while (uVar2 < 0x107);
 }
@@ -350,8 +352,8 @@ void func_002A6040(void)
 /* 0x002A62D0, 0x70 bytes. */
 void func_002A62D0(void)
 {
-    u8 * iVar1;
     int iVar2;
+    u8 * iVar1;
 
     iVar2 = 0;
     iVar1 = g_007732B0;
@@ -774,7 +776,7 @@ LAB_00328540:
 
 /* MISSING ['0x45d730'] */
 
-/* 0x0036BB80, 0xC0 bytes. */
+/* 0x0036BB80, 0xC0 bytes, matching. */
 int func_0036BB80(int param_1)
 {
     int iVar3;
@@ -782,15 +784,16 @@ int func_0036BB80(int param_1)
     int uVar1;
 
     iVar3 = 2;
-    if (param_1 == 0) {
-LAB_0036bbc4:
-        iVar3 = 0;
-        goto LAB_0036bc18;
-    }
+    if (param_1 == 0)
+        goto LAB_0036bbc4;
     if (param_1 == 4) {
         uVar1 = func_00362570();
         lVar2 = func_0035D5B0(uVar1);
-        if (lVar2 == 1) goto LAB_0036bbc4;
+        if (lVar2 == 1) {
+LAB_0036bbc4:
+            iVar3 = 0;
+            goto LAB_0036bc18;
+        }
     }
     if (((param_1 != 1) && (param_1 != 2)) && (param_1 != 3)) {
         if (param_1 != 4) goto LAB_0036bc18;
@@ -875,27 +878,26 @@ void func_003752D0(void)
 /* 0x0038A550, 0x80 bytes. */
 int func_0038A550(u8 *param_1)
 {
-    int iVar2;
-    u32 uVar1;
-    int uVar3;
+    int k = 0x24;
+    u32 v;
+    u8 *q = param_1 + *(int *)(param_1 + 0x68C) * 0x184 + 0x80;
 
-    uVar3 = 0x24;
-    iVar2 = *(int *)(param_1 + 8);
-    param_1 = param_1 + *(int *)(param_1 + 0x68C) * 0x184;
-    if (iVar2 == 0x2A) {
-        uVar3 = 0x26;
+    switch (*(int *)(param_1 + 8)) {
+    default:
+        v = *(u32 *)(q + 0x38);
+        goto call;
+    case 0x28:
+        break;
+    case 0x29:
+        k = 0x25;
+        break;
+    case 0x2A:
+        k = 0x26;
+        break;
     }
-    else if (iVar2 == 0x29) {
-        uVar3 = 0x25;
-    }
-    else if (iVar2 != 0x28) {
-        uVar1 = *(u32 *)(param_1 + 0xB8);
-        goto LAB_0038a5b8;
-    }
-    uVar1 = *(u32 *)(param_1 + 0xB8);
-LAB_0038a5b8:
-    iVar2 = func_00389D60(uVar3, uVar1);
-    return iVar2 + 1;
+    v = *(u32 *)(q + 0x38);
+call:
+    return func_00389D60(k, v) + 1;
 }
 
 /* 0x0038B830, 0x178 bytes. */

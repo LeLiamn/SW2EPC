@@ -223,24 +223,26 @@ void func_0029C800(int a, u8 *base, u8 *st)
                   count < 11 ? count : 11, st[2], st[1], st[3], 0x80, st[4] == 0, 1);
 }
 
-/* 0x0029C8B0, 0x80 bytes. The officer list window of state `p` (+0xC kind, +0xD top, +0xE cursor,
+/* 0x0029C8B0, 0x80 bytes, matching. The officer list window of state `p` (+0xC kind, +0xD top, +0xE cursor,
  * +0xF page, +0x10 list, +0x34 count): no map marker. */
 void func_0029C8B0(u8 *p)
 {
     int count = p[0x34];
+    u8 *w = p + 0xC;
 
-    func_00298A00(0, 0x3C, 0, 0x98, 0, p[0xC], p + 0x10, count, count < 11 ? count : 11,
-                  p[0xE], p[0xD], p[0xF], 0x80, 1, 0);
+    func_00298A00(0, 0x3C, 0, 0x98, 0, w[0], w + 4, count, count < 11 ? count : 11,
+                  w[2], w[1], w[3], 0x80, 1, 0);
 }
 
-/* 0x0029C930, 0x74 bytes. Another list window (func_00299B90) of state `p` (+0x38 kind, +0x39
+/* 0x0029C930, 0x74 bytes, matching. Another list window (func_00299B90) of state `p` (+0x38 kind, +0x39
  * top, +0x3A cursor, +0x3B page, +0x3C list, +0x50 count). */
 void func_0029C930(u8 *p)
 {
     int count = p[0x50];
+    u8 *w = p + 0x38;
 
-    func_00299B90(0, 0x3C, 0, 0x98, 0, p[0x38], p + 0x3C, count, count < 11 ? count : 11,
-                  p[0x3A], p[0x39], p[0x3B], 0x80);
+    func_00299B90(0, 0x3C, 0, 0x98, 0, w[0], w + 4, count, count < 11 ? count : 11,
+                  w[2], w[1], w[3], 0x80);
 }
 
 /* 0x0029D430, 0x7C bytes. The five setting slots of state `st` (slot k shows value
@@ -249,12 +251,17 @@ void func_0029C930(u8 *p)
 void func_0029D430(int x, int y, int z, int w, u8 *st, int active)
 {
     u8 vals[5];
+    u8 *d = vals;
     u32 k;
 
     for (k = 0; k < 5; k++) {
-        u8 v = st[k + 3];
+        u32 v = st[k + 3];
 
-        vals[k] = v < 9 ? st[v + 0xD] : 10;
+        if (v < 9)
+            *d = st[v + 0xD];
+        else
+            *d = 10;
+        d++;
     }
     func_0029AE90(x, y, z, w, vals, 5, st[1], (int *)0, active);
 }
@@ -264,12 +271,14 @@ void func_0029D430(int x, int y, int z, int w, u8 *st, int active)
 void func_0029D4B0(int x, int y, int z, int w, u8 *st)
 {
     u8 vals[9];
+    u8 *d = vals;
     u32 k;
 
     for (k = 0; k < 9; k += 3) {
-        vals[k] = st[k + 0xD];
-        vals[k + 1] = st[k + 0xE];
-        vals[k + 2] = st[k + 0xF];
+        d[0] = st[k + 0xD];
+        d[1] = st[k + 0xE];
+        d[2] = st[k + 0xF];
+        d += 3;
     }
     func_0029ABA0(x, y, z, w, vals, 9, st[2], (int *)0, 1);
 }
@@ -614,14 +623,16 @@ void func_002A63E0(int k, u8 *v, int a, int b)
     *(u32 *)(p + 0x18) = b;
 }
 
-/* 0x002A6430, 0x38 bytes. The first of the four sound points whose +0x18 is 0 or less (4 when
+extern u8 g_0077BE70[];                 /* the four sound points (0x20 bytes each) */
+
+/* 0x002A6430, 0x38 bytes, matching. The first of the four sound points whose +0x18 is 0 or less (4 when
  * none). */
 int func_002A6430(void)
 {
     int i;
 
     for (i = 0; i < 4; i++)
-        if (*(int *)PS2_PTR(0x0077BE70 + i * 0x20 + 0x18) <= 0)
+        if (*(int *)(g_0077BE70 + i * 0x20 + 0x18) <= 0)
             break;
     return i;
 }

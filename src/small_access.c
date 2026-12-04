@@ -7,6 +7,17 @@
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
+extern int g_0045D2D0;   /* (small data) */
+extern int g_0045CFB0;   /* (small data) */
+extern int g_0045D7D4;   /* (small data) */
+extern int g_0045D5F8;   /* (small data) */
+extern int g_0045D5FC;   /* (small data) */
+extern int g_0045D5F0;   /* (small data) */
+extern int g_0045D5F4;   /* (small data) */
+extern int g_0045CDBC;   /* (small data) */
+extern int g_0045D4A4;   /* (small data) */
+extern int g_0045D4A8;   /* (small data) */
+
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -16,10 +27,10 @@ void func_00100230(void)
 {
 }
 
-/* 0x0017E0B0, 0x8 bytes. A getter. */
+/* 0x0017E0B0, 0x8 bytes, matching. A getter. */
 u32 func_0017E0B0(void)
 {
-    return *(u8 *)PS2_PTR(0x0045D2D0);
+    return *(u8 *)&g_0045D2D0;
 }
 
 /* 0x001EA220, 0x8 bytes, matching. Empty. */
@@ -34,12 +45,12 @@ void func_001EE3A0(u8 *o)
     (void)o;
 }
 
-/* 0x00229E20, 0x10 bytes. A setter. */
+/* 0x00229E20, 0x10 bytes, matching. A setter. */
 void func_00229E20(int v)
 {
-    *(u32 *)PS2_PTR(0x0045CDBC) = v;
-    *(u32 *)PS2_PTR(0x0045D4A4) = 0;
-    *(u32 *)PS2_PTR(0x0045D4A8) = 0;
+    g_0045CDBC = v;
+    g_0045D4A4 = 0;
+    g_0045D4A8 = 0;
 }
 
 /* 0x00256300, 0x8 bytes, matching. Empty. */
@@ -66,24 +77,24 @@ void func_002DAE50(void)
 {
 }
 
-/* 0x002DB570, 0xC bytes. A setter. */
+/* 0x002DB570, 0xC bytes, matching. A setter. */
 void func_002DB570(int v)
 {
-    *(u32 *)PS2_PTR(0x0045D5F8) = v;
-    *(u32 *)PS2_PTR(0x0045D5FC) = 0;
+    g_0045D5F8 = v;
+    g_0045D5FC = 0;
 }
 
-/* 0x002DB990, 0xC bytes. A setter. */
+/* 0x002DB990, 0xC bytes, matching. A setter. */
 void func_002DB990(int v)
 {
-    *(u32 *)PS2_PTR(0x0045D5F0) = v;
-    *(u32 *)PS2_PTR(0x0045D5F4) = 0;
+    g_0045D5F0 = v;
+    g_0045D5F4 = 0;
 }
 
-/* 0x002E52E0, 0x8 bytes. A setter. */
+/* 0x002E52E0, 0x8 bytes, matching. A setter. */
 void func_002E52E0(int v)
 {
-    *(u32 *)PS2_PTR(0x0045CFB0) = v;
+    g_0045CFB0 = v;
 }
 
 /* 0x002ED160, 0xC bytes, matching. A getter. */
@@ -115,10 +126,10 @@ void func_0038D330(void)
 {
 }
 
-/* 0x0038F4A0, 0x8 bytes. A getter. */
+/* 0x0038F4A0, 0x8 bytes, matching. A getter. */
 int func_0038F4A0(void)
 {
-    return *(u32 *)PS2_PTR(0x0045D7D4);
+    return g_0045D7D4;
 }
 
 /* 0x003F11C0, 0xC bytes, matching. Getter of the word at 0x7BFDDC. */

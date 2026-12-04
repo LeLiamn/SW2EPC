@@ -444,9 +444,9 @@ u32 func_003F7A50(u32 side)
     return n;
 }
 
-/* 0x003F7AE0, 0x90 bytes. How many lines page 10 shows: the formation in use and the others not
+/* 0x003F7AE0, 0x90 bytes, matching. How many lines page 10 shows: the formation in use and the others not
  * used yet. */
-u8 func_003F7AE0(u32 side)
+u32 func_003F7AE0(u32 side)
 {
     int n;
     u32 current, slot;

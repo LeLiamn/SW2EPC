@@ -12,7 +12,13 @@
 
 #define SW2E_FILE_EMP_STORY_COND2_C
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00327E90
+#endif
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+int func_00327E90(void);
+#endif
 
 int func_002F7D90(int k, int (*keep)(), int a, int b, int sort, int unused);   /* (emp_officer.c) */
 
@@ -24,11 +30,26 @@ typedef unsigned int u32;
 
 extern int g_0045D820;                   /* (small data) the variant */
 
-#define PROVINCE_OK(p) ((p) >= 0 && (p) < func_0030AB90())
+/* A force/province number in range (the original keeps the result in a register). */
+static inline int PROVINCE_OK(int p)
+{
+    return p >= 0 && p < func_0030AB90();
+}
 #define NEED(x) do { if (!(x)) return 0; } while (0)
-#define DATE_IN(a, b) (func_00327C80() >= (a) && func_00327C80() < (b))
+/* The date is in [a, b): two separate tests in the original (unsigned). */
+#define NEED_DATE(a, b) do {                                            \
+    NEED((u32)func_00327C80() >= (a));                                  \
+    if ((u32)func_00327C80() > (b) - 1)                                 \
+        return 0;                                                       \
+} while (0)
 
-/* 0x003D00D0, 0x1F0 bytes. Still 0x1BC (officer 0x1A). */
+/* Whether `v` is non-zero, as a value (kept in a register by the original). */
+static inline int is_set(int v)
+{
+    return !!v;
+}
+
+/* 0x003D00D0, 0x1F0 bytes, matching. Still 0x1BC (officer 0x1A). */
 int func_003D00D0(void)
 {
     int me = func_00327820(), f = func_00327D50();
@@ -68,7 +89,7 @@ static int pair_event(int k, int me, int other, int mine0, int other0, int mine1
     NEED(func_00327C00() != 3);
     NEED(func_00327C00() != 4);
     NEED(func_00327C00() != 5);
-    NEED(DATE_IN(0x619, 0x61E));
+    NEED_DATE(0x619, 0x61E);
     NEED(func_00327C70() >= 2);
     NEED(func_00327820() == me);
     NEED(func_002F3770(me) >= 1000);
@@ -104,7 +125,7 @@ int func_003D0610(void)
     return pair_event(7, 8, 4, 3, 0, 8, 5);
 }
 
-/* 0x003D0950, 0x160 bytes. Whether four provinces have their expected owners. */
+/* 0x003D0950, 0x160 bytes, matching. Whether four provinces have their expected owners. */
 int func_003D0950(int a, int b, int c, int d)
 {
     NEED(PROVINCE_OK(a));
@@ -115,7 +136,9 @@ int func_003D0950(int a, int b, int c, int d)
     NEED(a == func_0030AFF0(0xC));
     NEED(b == func_0030AFF0(10));
     NEED(d == func_0030AFF0(7));
-    return c == func_0030AFF0(0xD);
+    if (c == func_0030AFF0(0xD))
+        return 1;
+    return 0;
 }
 
 /* The common part of events 8 and 9 (officers 2, 0x10, 0x12 and the text record 0xF4's). */
@@ -136,7 +159,7 @@ static int trio_common(int o, int *a, int *b, int *c, int *d)
     NEED(func_003C3040() != 0);
     NEED(func_003C1850() == 0);
     NEED(func_00327C00() != 10);
-    NEED(DATE_IN(0x622, 0x627));
+    NEED_DATE(0x622, 0x627);
     NEED(func_00327C70() >= 2);
     return 1;
 }
@@ -221,7 +244,7 @@ int func_003D1020(void)
     return 1;
 }
 
-/* 0x003D1590, 0x338 bytes. Event 10 (as officer 3, officers 2, 0xD, 0x1B). */
+/* 0x003D1590, 0x338 bytes, matching. Event 10 (as officer 3, officers 2, 0xD, 0x1B). */
 int func_003D1590(void)
 {
     int a, b, c, d;
@@ -241,7 +264,7 @@ int func_003D1590(void)
     NEED(func_003C3040() != 0);
     NEED(func_003C1850() == 0);
     NEED(func_00327C00() != 10);
-    NEED(DATE_IN(0x62E, 0x633));
+    NEED_DATE(0x62E, 0x633);
     NEED(func_00327C70() >= 2);
     NEED(func_00327820() == 3);
     NEED(func_002F3770(3) >= 1000);
@@ -252,7 +275,7 @@ int func_003D1590(void)
     NEED(a == func_0030AFF0(0xE));
     NEED(func_003C0C60(a, b) != 0);
     NEED(func_003C0C60(a, c) == 0);
-    return func_003C0C60(a, d) == 0;
+    return !is_set(func_003C0C60(a, d));
 }
 
 /* The common start of events 0xC/0xD (officers 0x10, 0x11, text records 0xAB and 0xC1). */
@@ -269,7 +292,7 @@ static int quad_common(int o1, int o2, int *a, int *b, int *c, int *d)
     NEED(func_003C3040() != 0);
     NEED(func_003C1850() == 0);
     NEED(func_00327C00() != 10);
-    NEED(DATE_IN(0x640, 0x645));
+    NEED_DATE(0x640, 0x645);
     NEED(func_00327C70() >= 2);
     return 1;
 }
@@ -337,7 +360,7 @@ int func_003D24D0(void)
     return func_0032EB40(0x10, 0xF, 0) != 0;
 }
 
-/* 0x003D2970, 0x308 bytes. Event 0xE (officer 0x10 and the text record 0xAB's). */
+/* 0x003D2970, 0x308 bytes, matching. Event 0xE (officer 0x10 and the text record 0xAB's). */
 int func_003D2970(void)
 {
     int o = func_00337A10(0xAB), a, b;
@@ -352,7 +375,7 @@ int func_003D2970(void)
     NEED(func_003C3040() != 0);
     NEED(func_003C1850() == 0);
     NEED(func_00327C00() != 10);
-    NEED(DATE_IN(0x64F, 0x654));
+    NEED_DATE(0x64F, 0x654);
     NEED(func_00327C70() >= 2);
     NEED(func_00327820() == 0x10 || func_003C1120(0x10) != 0);
     NEED(func_0032EB40(o, 0, 0) != 0);
@@ -364,11 +387,12 @@ int func_003D2970(void)
     NEED(func_003C1460(2, b, 1000) >= 3);
     NEED(func_003C1460(1, b, 500) >= 3);
     NEED(b == func_0030AFF0(0xF));
-    NEED(func_002FB3B0(b) < 3);
-    return func_003C0C60(a, b) == 0;
+    if (func_002FB3B0(b) > 2)
+        return 0;
+    return !is_set(func_003C0C60(a, b));
 }
 
-/* 0x003D2C80, 0x2E8 bytes. Event 0xF (as the text record 0xAB's officer). */
+/* 0x003D2C80, 0x2E8 bytes, matching. Event 0xF (as the text record 0xAB's officer). */
 int func_003D2C80(void)
 {
     int o = func_00337A10(0xAB), a, b;
@@ -381,7 +405,7 @@ int func_003D2C80(void)
     NEED(func_003C3040() != 0);
     NEED(func_003C1850() == 0);
     NEED(func_00327C00() != 10);
-    NEED(DATE_IN(0x64F, 0x654));
+    NEED_DATE(0x64F, 0x654);
     NEED(func_00327C70() >= 2);
     NEED(o == func_00327820());
     NEED(func_0032EE10(0x10) != 0);
@@ -393,8 +417,10 @@ int func_003D2C80(void)
     NEED(func_003C16F0(2, b, 1000) >= 3);
     NEED(func_003C16F0(1, b, 500) >= 3);
     NEED(func_0030AFF0(0xF) == func_00327D50());
-    NEED(func_002FB3B0(a) < 3);
-    NEED(func_003C0C60(a, b) == 0);
+    if (func_002FB3B0(a) > 2)
+        return 0;
+    if (func_003C0C60(a, b) != 0)
+        return 0;
     return func_0032EB40(o, 0, 0) != 0;
 }
 
@@ -404,7 +430,11 @@ int func_003D2C80(void)
 typedef int (*EventFn)(void);
 extern EventFn g_0041C470[0x1BE];        /* event starters */
 extern EventFn g_0041CB70[10];           /* story event conditions 6..15 */
+#ifdef SW2E_PC
 extern u32 g_7000015C;                   /* (scratchpad) the random seed */
+#else
+#define g_7000015C (*(u32 *)0x7000015C)                   /* (scratchpad) the random seed */
+#endif
 
 
 /* 0x003D2F80, 0x60 bytes, matching. Starts event `k`. */
@@ -416,19 +446,25 @@ int func_003D2F80(int k)
     return g_0041C470[k]();
 }
 
-/* 0x003D2FE0, 0x210 bytes. The random event of the turn (0x10-0x12), -1 for none. */
+/* An officer number (0x19F = none). */
+static inline int officer_ok(int o)
+{
+    return o >= 0 && o < 0x19F;
+}
+
+/* 0x003D2FE0, 0x210 bytes, matching. The random event of the turn (0x10-0x12), -1 for none. */
 int func_003D2FE0(void)
 {
     int d = func_00327C80(), r;
-    u32 o = func_00327820();
+    int o = func_00327820();
     int s1, s2;
     u32 v;
 
-    if (o >= 0x19F)
+    if (!officer_ok(o))
         return -1;
     s1 = func_002F34E0(o);
     s2 = func_002F3770(o);
-    if (func_0030CA50() >= func_0030AB90())
+    if (func_0030AB90() <= func_0030CA50())
         return -1;
     if (func_00329370(1) >= 1)
         return -1;
@@ -440,16 +476,16 @@ int func_003D2FE0(void)
         return -1;
     if (func_00327E90() >= 1)
         return -1;
-    r = (s2 + d + s1) % 0xC;
-    if (func_00327E90() < -4) {
-        if (r != 0 && r != 6)
+    r = (d + s1 + s2) % 0xC;
+    if (func_00327E90() > -5) {
+        if (r != 0)
             return -1;
-    } else if (r != 0) {
+    } else if (r != 0 && r != 6) {
         return -1;
     }
     func_003292D0(1, 4);
     g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-    v = (g_7000015C >> 0x10) % 10;
+    v = (g_7000015C >> 0x10 & 0xFFFF) % 10;
     if (v < 7)
         return 0x10;
     if (v < 9)
@@ -637,8 +673,9 @@ void func_003D3770(void)
     }
 }
 
-/* 0x003D37B0, 0xF0 bytes. Draws picture `k` of the bank at size (w, h), darkened when `dark`. */
-void func_003D37B0(int k, int x, int y, int w, int h, int alpha, int layer, int dark)
+/* 0x003D37B0, 0xF0 bytes, matching. Draws picture `k` of the bank at size (w, h), darkened when `dark`. */
+void func_003D37B0(int k, int x, int y, int w, int h, u8 alpha, int layer, int dark)
+
 {
     PicSlot *p = func_003D36C0();
     u8 col[4];

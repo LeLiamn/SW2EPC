@@ -23,6 +23,10 @@ unsigned char *func_002EFB00(int);
 #define SW2E_OWN_PROTO_func_0033B7B0   /* the original callers here see it this way */
 unsigned int func_0033B7B0(unsigned char **);
 #endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0035D330   /* the original callers here see it this way */
+void func_0035D330(int);
+#endif
 #define SW2E_FILE_BATTLE_MISSION_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -42,7 +46,8 @@ extern struct {
 } g_0045D868;
 
 extern u8 g_006A1D58[][0x68];             /* the soldier groups (see scene_battle_initialize.c) */
-#define GROUP(i) ((u8 **)g_006A1D58[i])
+extern u8 g_00693970[];                  /* the game state (the groups at +0xE3E8) */
+#define GROUP(i) ((u8 **)(g_00693970 + 0xE3E8 + (i) * 0x68))
 #define GROUP_INDEX(g) (((u8 *)(g) - g_006A1D58[0]) / 0x68)
 
 /* The game state (0x00669D60), the fields used here. */
@@ -82,10 +87,10 @@ u32 func_003F5560(void)
     return g_0045D868.group;
 }
 
-/* 0x003F5570, 0x58 bytes. The mission's group (0 = none). */
+/* 0x003F5570, 0x58 bytes, matching. The mission's group (0 = none). */
 u8 **func_003F5570(void)
 {
-    u8 group = func_003F5560();
+    u32 group = func_003F5560();
 
     if (group < 0x47)
         return GROUP(group);
@@ -122,24 +127,26 @@ int func_003F5630(void)
     return func_003F5560() < 0x47;
 }
 
-/* 0x003F5650, 0x40 bytes. Whether it is running or over. */
+/* 0x003F5650, 0x40 bytes, matching. Whether it is running or over. */
 int func_003F5650(void)
 {
-    u8 status = func_003F5620();
-
-    if (status == 2 || status == 1)
+    switch (func_003F5620()) {
+    case 1:
+    case 2:
         return 1;
+    }
     return 0;
 }
 
-/* 0x003F5690, 0xD0 bytes. Builds the mission's text (message 0x96 + kind, with the target or
+/* 0x003F5690, 0xD0 bytes, matching. Builds the mission's text (message 0x96 + kind, with the target or
  * the group). */
 void func_003F5690(void)
 {
     func_00120928(g_007BFDF0, g_0045CAC8);
     if (func_003F5630() != 0) {
-        int colour = 6, value = 0;
-        u8 kind = func_003F55E0();
+        int colour = 6;
+        u16 value = 0;
+        u32 kind = func_003F55E0();
 
         if (kind < 8) {
             switch (kind) {
@@ -287,13 +294,18 @@ int func_003F5A20(u8 **group)
     return 0;
 }
 
-/* 0x003F5CE0, 0x6C bytes. Whether the group's leader is one of three officers (0xB5, 0xFF,
+/* 0x003F5CE0, 0x6C bytes, matching. Whether the group's leader is one of three officers (0xB5, 0xFF,
  * 0x16E). */
 int func_003F5CE0(u8 **group)
 {
     u16 leader = *((u16 *)func_00338410(GROUP_INDEX(group)));
+    int ok = leader == 0xFF;
 
-    return leader == 0xFF || leader == 0xB5 || leader == 0x16E;
+    if (!ok)
+        ok = leader == 0xB5;
+    if (!ok)
+        ok = leader == 0x16E;
+    return ok;
 }
 
 /* 0x003F5D50, 0x1C bytes, matching. */
@@ -428,47 +440,59 @@ int func_003F6260(int group)
     return 1;
 }
 
-/* 0x003F6270, 0x60 bytes. Kind 5: a player's group for which func_0033BA60 holds. */
+/* 0x003F6270, 0x60 bytes, matching. Kind 5: a player's group for which func_0033BA60 holds. */
 int func_003F6270(int group)
 {
-    if ((PS2_LOADP(u8 *, GROUP(group)))[0x79] == 0)
-        return func_0033BA60(GROUP(group)) != 0;
-    return 0;
+    if ((PS2_LOADP(u8 *, GROUP(group)))[0x79] != 0)
+        return 0;
+    return func_0033BA60(GROUP(group)) != 0;
 }
 
-/* 0x003F62D0, 0x3C bytes. Kind 6: an enemy group. */
+/* 0x003F62D0, 0x3C bytes, matching. Kind 6: an enemy group. */
 int func_003F62D0(int group)
 {
     return (PS2_LOADP(u8 *, GROUP(group)))[0x79] == 1;
 }
 
-/* 0x003F6310, 0x74 bytes. Kind 7: an enemy group, while side 0's main group has flag
+/* 0x003F6310, 0x74 bytes, matching. Kind 7: an enemy group, while side 0's main group has flag
  * 0x80000. */
 int func_003F6310(int group)
 {
-    if ((PS2_LOADP(u8 *, GROUP(group)))[0x79] == 1)
-        return (*(u32 *)(PS2_LOADP(u8 *, func_0035DD10(0)) + 0x80) & 0x80000) != 0;
-    return 0;
+    if ((PS2_LOADP(u8 *, GROUP(group)))[0x79] != 1)
+        return 0;
+    return (*(u32 *)(PS2_LOADP(u8 *, func_0035DD10(0)) + 0x80) & 0x80000) != 0;
+
 }
 
 /* 0x003F6390, 0x214 bytes. Chooses the mission's kind among those whose condition holds, its
  * time (5-7 minutes) and its target. */
 void func_003F6390(void)
 {
+#ifdef SW2E_PC
     int (*conditions[8])(int group);
+#else
+    struct CondTable { int (*f[8])(int group); } conditions = *(struct CondTable *)g_0041DAA0;
+#define conditions conditions.f
+#endif
     u32 kinds[8];
     u8 **group;
     int n = 0, target = 0;
     u32 i, kind, minutes;
 
+#ifdef SW2E_PC
     for (i = 0; i < 8; i++)
         conditions[i] = g_0041DAA0[i];
+#endif
     group = func_003F5570();
     if (group == 0)
         return;
     for (i = 0; i < 8; i++)
         if (conditions[i](GROUP_INDEX(group)) != 0)
             kinds[n++] = i;
+#ifndef SW2E_PC
+#undef conditions
+#endif
+
     if (n == 0)
         return;
     kind = kinds[n == 0 ? 0 : (int)RANDOM() % n];
@@ -610,16 +634,23 @@ int func_003F68C0(void)
     return func_0033CB60(group, func_0034EC80(func_0035F200(1)));
 }
 
-/* 0x003F6910, 0x8C bytes. Whether the mission's goal is reached. */
+/* 0x003F6910, 0x8C bytes, matching. Whether the mission's goal is reached. */
 int func_003F6910(void)
 {
+#ifdef SW2E_PC
     int (*goals[8])(void);
     int i;
 
     for (i = 0; i < 8; i++)
         goals[i] = g_0041DAC0[i];
     return goals[func_003F55E0()]();
+#else
+    struct GoalTable { int (*f[8])(void); } goals = *(struct GoalTable *)g_0041DAC0;
+
+    return goals.f[func_003F55E0()]();
+#endif
 }
+
 
 /* 0x003F69A0, 0x30 bytes, matching. The mission is won. */
 void func_003F69A0(void)
@@ -635,10 +666,11 @@ void func_003F69D0(void)
     func_003F5610(2);
 }
 
-/* 0x003F6A00, 0x84 bytes. At each of the last three minutes, a reminder (func_0035D330). */
+/* 0x003F6A00, 0x84 bytes, matching. At each of the last three minutes, a reminder (func_0035D330). */
 void func_003F6A00(void)
 {
-    int left = func_003F55F0() * 3000 - (int)g_00669D60.g_00669F9C;
+    int now = g_00669D60.g_00669F9C;
+    int left = func_003F55F0() * 3000 - now;
 
     if (left >= 0 && left % 3000 == 0 && left / 3000 > 0 && left / 3000 < 4)
         func_0035D330(left / 3000);
@@ -654,12 +686,14 @@ void func_003F6A90(void)
         u32 flags = *(u32 *)(PS2_LOADP(u8 *, group) + 0x80);
         int active = 0, alive = 0;
 
-        if ((flags & 1) != 0 && (flags & 0x8C40002) == 0)
+        if ((flags & 1) != 0 && !((flags & 0x8C40002) != 0))
             active = 1;
-        if (active && (flags & 4) == 0)
+        if (active && !((flags & 4) != 0))
             alive = 1;
         if (alive) {
-            if (g_00669D60.g_00669F9C < (u32)(func_003F55F0() * 3000)) {
+            u32 limit = func_003F55F0() * 3000;
+
+            if (g_00669D60.g_00669F9C < limit) {
                 func_003F6A00();
                 if (func_003F6910() != 0)
                     func_003F69A0();

@@ -605,11 +605,11 @@ void func_001DBB50(void)
     }
 }
 
-/* 0x001DC2B0, 0x7C bytes. Sets up a trail effect. */
+/* 0x001DC2B0, 0x7C bytes, matching. Sets up a trail effect. */
 void func_001DC2B0(u32 *p)
 {
     p[7] = 0x1C;
-    p[4] = (u32)PS2_ADDR(func_0020EC50(0x1C0));
+    p[4] = (u32)PS2_ADDR(func_0020EC50(p[7] << 4));
     p[5] = (u32)PS2_ADDR(func_0020EC50(p[7] << 4));
     p[0] = 0;
     ((float *)p)[1] = 0.98f;

@@ -62,7 +62,7 @@ static inline void put_sprite(u8 *p, u64 tex, u64 rgba, int u0, int v0, int u1, 
     q[8] = gs_xyz(x1, sy1, z);
 }
 
-/* 0x001A2970, 0x48 bytes. The number of digits of `n` (at most 11). */
+/* 0x001A2970, 0x48 bytes, matching. The number of digits of `n` (at most 11). */
 int func_001A2970(int n)
 {
     int d = 1, k;
@@ -70,18 +70,18 @@ int func_001A2970(int n)
     for (k = 0; k < 10; k++, d++) {
         n = n / 10;
         if (n == 0)
-            return d;
+            break;
     }
     return d;
 }
 
-/* 0x001A29C0, 0xC4 bytes. The texels of large digit `n % 10` (40 x 48, five per row from
+/* 0x001A29C0, 0xC4 bytes, matching. The texels of large digit `n % 10` (40 x 48, five per row from
  * (200, 0)) on the four corners of packet `p`. */
 void func_001A29C0(int n, u8 *p)
 {
     int d = n % 10;
-    int u0 = (d % 5) * 0x28 + 200, u1 = (d % 5) * 0x28 + 0xF0;
-    int v0 = d / 5 * 0x30, v1 = d / 5 * 0x30 + 0x30;
+    int u0 = (d % 5) * 0x28 + 200, u1 = u0 + 0x28;
+    int v0 = d / 5 * 0x30, v1 = v0 + 0x30;
 
     *(u64 *)(p + 0x28) = GS_UV(u0, v0);
     *(u64 *)(p + 0x38) = GS_UV(u1, v0);
@@ -89,14 +89,14 @@ void func_001A29C0(int n, u8 *p)
     *(u64 *)(p + 0x58) = GS_UV(u1, v1);
 }
 
-/* 0x001A2A90, 0xA8 bytes. The texels of small digit `n % 10` (16 x 16 from (0x168, 0xC0)). */
+/* 0x001A2A90, 0xA8 bytes, matching. The texels of small digit `n % 10` (16 x 16 from (0x168, 0xC0)). */
 void func_001A2A90(int n, u8 *p)
 {
     int d = n % 10;
-    int u = (d % 5) * 0x10, v = d / 5 * 0x10;
+    int u = (d % 5) * 0x10 + 0x168, v = d / 5 * 0x10 + 0xC0;
 
-    *(u64 *)(p + 0x28) = GS_UV(u + 0x168, v + 0xC0);
-    *(u64 *)(p + 0x38) = GS_UV(u + 0x178, v + 0xD0);
+    *(u64 *)(p + 0x28) = GS_UV(u, v);
+    *(u64 *)(p + 0x38) = GS_UV(u + 0x10, v + 0x10);
 }
 
 /* 0x001A2B40, 0x91C bytes. A vertical scroll bar of height `h` at (x, y) into eight packets
@@ -592,11 +592,13 @@ void func_001A78F0(u8 *p, int x, int y, int z, int alpha, int w, int h)
     put_tvertex(p + 0x80, 3, c, 0x7C, 0xB8, gs_xyz(x + 0xD8, sy1, z));
 }
 
-/* 0x001A7CD0, 0xF0 bytes. Draws that band on layer `layer`. */
+/* 0x001A7CD0, 0xF0 bytes, matching. Draws that band on layer `layer`. */
 void func_001A7CD0(int x, int y, int z, int alpha, int layer, int w, int h)
 {
-    u8 *a = func_00105B40(func_00106C90(g_0068F0F0[0], 0x3EFD), 0);
-    u8 *b = func_00105B40(func_00106C90(g_0068F0F0[0], 0x3EFD), 0);
+    u8 *b, *a;
+
+    a = func_00105B40(func_00106C90(g_0068F0F0[0], 0x3EFD), 0);
+    b = func_00105B40(func_00106C90(g_0068F0F0[0], 0x3EFD), 0);
 
     func_001A78F0(a, x, y, z, alpha, w, h);
     func_00105BE0(a, layer);
@@ -637,8 +639,8 @@ static inline void put_gauge_frame(u8 *p, float size, int x, int sy, int z, cons
 
 /* 0x001A7ED0, 0x5C4 bytes. A gauge into five packets from `p`: its frame, the second value
  * (`b` of the width, colour `cb`) and the first (`a`, colour `ca`) over it. */
-void func_001A7ED0(float a, float b, float size, u8 *p, int x, int y, int z, const u32 *ca,
-                   const u32 *cb, int w)
+void func_001A7ED0(u8 *p, int x, int y, int z, const u32 *ca, const u32 *cb, int w, float a,
+                   float b, float size)
 {
     int sy = scale_y(y), sy1 = (int)(size * 8.0f * 1.1666666f) + sy;
 
@@ -649,7 +651,7 @@ void func_001A7ED0(float a, float b, float size, u8 *p, int x, int y, int z, con
                0x78, 0x94, 0x7F, 0x9C, x, sy, (int)((float)w * a) + x, sy1, z);
 }
 
-/* 0x001A84A0, 0x124 bytes. Draws that gauge on layer `layer`. */
+/* 0x001A84A0, 0x124 bytes, matching. Draws that gauge on layer `layer`. */
 void func_001A84A0(float a, float b, float size, int x, int y, int z, const u32 *ca,
                    const u32 *cb, int w, int layer)
 {
@@ -658,7 +660,7 @@ void func_001A84A0(float a, float b, float size, int x, int y, int z, const u32 
 
     for (k = 0; k < 5; k++)
         p[k] = func_00105860(func_00106C90(g_0068F0F0[0], 0x3EFC), 0);
-    func_001A7ED0(a, b, size, p[0], x, y, z, ca, cb, w);
+    func_001A7ED0(p[0], x, y, z, ca, cb, w, a, b, size);
     for (k = 0; k < 5; k++)
         func_00105900(p[k], layer);
 }
@@ -673,8 +675,8 @@ void func_001A85D0(float a, float b, float size, int x, int y, int z, int ia, in
 /* 0x001A8600, 0x6E8 bytes. A three-value gauge into six packets from `p`: its frame, value `a`
  * (colour `ca`), value `b` after it (colour `cb` with alpha `ab`) and value `c` (colour `cc`
  * with alpha `ac`). */
-void func_001A8600(float a, float b, float c, float size, u8 *p, int x, int y, int z,
-                   const u32 *ca, const u8 *cb, const u8 *cc, int w, int unused, u8 ab, u8 ac)
+void func_001A8600(u8 *p, int x, int y, int z, const u32 *ca, const u8 *cb, const u8 *cc,
+                   int w, int unused, u8 ab, u8 ac, float a, float b, float c, float size)
 {
     int sy = scale_y(y), sy1 = (int)(size * 8.0f * 1.1666666f) + sy;
     int e = (int)((float)w * a) + x;
@@ -690,7 +692,7 @@ void func_001A8600(float a, float b, float c, float size, u8 *p, int x, int y, i
                0x78, 0x94, 0x7F, 0x9C, x, sy, (int)((float)w * c) + x, sy1, z);
 }
 
-/* 0x001A8CF0, 0x1B4 bytes. Draws that gauge on layer `layer`: five packets, then the sixth
+/* 0x001A8CF0, 0x1B4 bytes, matching. Draws that gauge on layer `layer`: five packets, then the sixth
  * between two alpha settings (GS register 0x43: 0x48, then back to 0x8000000044). */
 void func_001A8CF0(float a, float b, float c, float size, int x, int y, int z, const u32 *ca,
                    const u8 *cb, const u8 *cc, int w, u8 ab, u8 ac, int layer)
@@ -700,7 +702,7 @@ void func_001A8CF0(float a, float b, float c, float size, int x, int y, int z, c
 
     for (k = 0; k < 6; k++)
         p[k] = func_00105860(func_00106C90(g_0068F0F0[0], 0x3EFC), 0);
-    func_001A8600(a, b, c, size, p[0], x, y, z, ca, cb, cc, w, layer, ab, ac);
+    func_001A8600(p[0], x, y, z, ca, cb, cc, w, layer, ab, ac, a, b, c, size);
     for (k = 0; k < 5; k++)
         func_00105900(p[k], layer);
     r = func_001050F0();

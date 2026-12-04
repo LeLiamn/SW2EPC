@@ -283,8 +283,8 @@ void func_0030CF70(void)
     g_007A3BB0[0] = 0;
 }
 
-/* 0x0030CF90, 0x80 bytes. Sets side `side`'s slot `k` to officer `i` (weapon, soldiers, most). */
-void func_0030CF90(int side, int k, u32 i)
+/* 0x0030CF90, 0x80 bytes, matching. Sets side `side`'s slot `k` to officer `i` (weapon, soldiers, most). */
+void func_0030CF90(u32 side, u32 k, u32 i)
 {
     func_00362110(side, k, func_002F27D0(i));
     func_00362220(side, k, func_002F3770(i));
@@ -339,10 +339,11 @@ int func_0030D150(void)
     return func_00362490();
 }
 
-/* 0x0030D170, 0x5C bytes. The soldiers of side `side`'s six slots. */
-int func_0030D170(int side)
+/* 0x0030D170, 0x5C bytes, matching. The soldiers of side `side`'s six slots. */
+int func_0030D170(u32 side)
 {
-    int s = 0, k = 0;
+    int k = 0;
+    int s = 0;
 
     for (; k < 6; k++)
         s += func_00362260(side, k);
@@ -400,11 +401,12 @@ int func_0030D3F0(void)
 /* 0x0030D470, 0xB8 bytes. Whether side `side` has a busy officer of its leader's force. */
 int func_0030D470(int side)
 {
-    int f = func_002F4080(func_003620E0(side, 0)), k;
+    int k, o, ok;
+    int f = func_002F4080(func_003620E0(side, 0));
 
     for (k = 0; k < 8; k++) {
-        int o = func_003620E0(side, k), ok = o >= 0;
-
+        o = func_003620E0(side, k);
+        ok = o >= 0;
         if (ok)
             ok = o < 0x19F;
         if (ok && func_002F4080(o) == f && func_002F3E70(o) != 0)
@@ -610,14 +612,15 @@ void func_0030DC10(int light)
     func_0038C6F0();
 }
 
-/* 0x0030DD10, 0x58 bytes. */
+/* 0x0030DD10, 0x58 bytes, matching. */
 void func_0030DD10(int a)
 {
     if ((*g_007B4E4C) == 0x15)
         func_002FC630();
-    else
+    else {
         func_002FC2D0();
-    func_003236F0(a);
+        func_003236F0(a);
+    }
     g_007B4E48[0] = 0;
 }
 
@@ -669,10 +672,11 @@ void func_0030DDB0(void)
     }
 }
 
-/* 0x0030DF10, 0x88 bytes. Whether every region is the player's or at war with it. */
+/* 0x0030DF10, 0x88 bytes, matching. Whether every region is the player's or at war with it. */
 int func_0030DF10(void)
 {
-    int p = func_00327D50(), r;
+    int r;
+    int p = func_00327D50();
 
     for (r = 0; r < func_0030AB90(); r++) {
         int g = func_0030AFF0(r);
@@ -989,7 +993,11 @@ void func_0030E900(void)
 void func_0030EA60(void)
 {
     Notice *n = func_0030E2C0();
-    int cnt = n->count, pos[8], box, k, y;
+    int cnt = n->count;
+    int pos[8];
+    int box;
+    int y;
+    int k;
 
     func_003DC180(0x10, 0, pos);
     func_002C7310(pos[0], 0x58, 0, 0xA6, cnt * 0x18 + 0x10, 0x80, 1);
@@ -3143,10 +3151,11 @@ int func_00314960(int *out)
 int func_00314BA0(int v, u32 *l, int n)
 {
     int k, j;
+    u32 *p = l;
 
-    for (k = 0; k < n; k++, l++) {
+    for (k = 0; k < n; k++, p++) {
         for (j = 0; j < 3; j++) {
-            if (v == func_002F3110(*l, j))
+            if (v == func_002F3110(*p, j))
                 return 1;
         }
     }
@@ -3509,8 +3518,9 @@ int func_00315F30(CmdRecord *p)
  * the player's fame (100% below 3, 30% below 6, 10% below 9). */
 int func_00315FD0(CmdRecord *p)
 {
+    int reg[28];
+    int pct = 0;
     CmdResult *r = func_003155A0(p, 0);
-    int reg[28], pct = 0;
 
     if (func_002FB2A0(p->f) != 0) {
         int e = func_00327E90();
@@ -4250,7 +4260,8 @@ int func_003187F0(CmdRecord *p)
  * command `c`: half the stat plus 0-99 each; whether `i` wins. */
 int func_00318A90(u32 i, u32 j, int c, int *pa, int *pb)
 {
-    int si = 0, sj = 0;
+    int sj = 0;
+    int si = 0;
 
     switch (c) {
     case 0x24: case 0x28:

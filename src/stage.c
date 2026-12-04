@@ -16,10 +16,13 @@
 #define SW2E_FILE_STAGE_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+extern float g_00429990[];                /* the fog scale of each layer */
 
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
+extern u8 g_0040CFE0[];
+extern u8 g_005BF440[];
 
 #define SPAD(off) ((u8 *)PS2_PTR(0x70000000) + (off))
 #define SP32(off) (*(u32 *)SPAD(off))
@@ -64,7 +67,7 @@ int func_00193450(u32 layer, u8 *o)
 
     if (func_00191330(SPAD(0xB90) + b * 4, o + 0x1E) == 0)
         return 0;
-    return func_001912E0((u8 *)PS2_PTR(0x5BF440) + o[0x1C] * 0x1E90 + b * 0x98D0, o[0x1E], o[0x1F]) != 0;
+    return func_001912E0((u8 *)g_005BF440 + o[0x1C] * 0x1E90 + b * 0x98D0, o[0x1E], o[0x1F]) != 0;
 }
 
 /* 0x001934D0, 0xC bytes, matching. The number of height layers. */
@@ -168,11 +171,11 @@ void func_00193830(u32 bank)
     }
 }
 
-/* 0x00200110, 0x20 bytes. Layer `layer`'s fog scale (0x00429990) times view `v`'s fog
+/* 0x00200110, 0x20 bytes, matching. Layer `layer`'s fog scale (0x00429990) times view `v`'s fog
  * (+0x238). */
 float func_00200110(u32 layer, float *v)
 {
-    float f = ((float *)PS2_PTR(0x00429990))[layer];
+    float f = g_00429990[layer];
 
     return f * *(float *)((u8 *)v + 0x238);
 }
@@ -272,7 +275,8 @@ extern ps2ptr g_005BA694_a;                   /* the scenario table's entries (1
 #define g_005BA694 ((u8 *)PS2_PTR(g_005BA694_a))
 #define g_005BA694_SET(v) (g_005BA694_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA694;
+extern u8 *g_005BA694[];
+#define g_005BA694 (g_005BA694[0])
 #define g_005BA694_a (*(ps2ptr *)&g_005BA694)
 #define g_005BA694_SET(v) (g_005BA694 = (v))
 #endif
@@ -348,7 +352,7 @@ void func_00193EA0(void)
     else
         r = PTR4(g_0045D2F4) + 4 + *(unsigned short *)(g_005BA694 + SCENARIO() * 100 + 2) * 0x10;
     func_00118850(SPAD(0x870), 0x330);
-    func_00118850((u8 *)PS2_PTR(0x5BF440), 0x131A0);
+    func_00118850((u8 *)g_005BF440, 0x131A0);
     SPP_SET(0xB50, r);
     SPF(0x874) = 50.0f;
     SPF(0x878) = 0.02f;
@@ -934,14 +938,14 @@ void func_001930D0(u32 layer, float *m)
     cell[1] = (u8)(int)(*(float *)(v + 0x1C8) * 0.0019999999f);
     g = func_00193620((float *)(v + 0x1C0));
     if (g == -1) {
-        func_001185B0((u8 *)PS2_PTR(0x5BF440) + b * 0x98D0, 0x1E9);
+        func_001185B0((u8 *)g_005BF440 + b * 0x98D0, 0x1E9);
         for (i = 1; i < 5; i++)
-            func_001185E0((u8 *)PS2_PTR(0x5BF440) + b * 0x98D0 + i * 0x1E90, 0x1E90, 0xFF);
+            func_001185E0((u8 *)g_005BF440 + b * 0x98D0 + i * 0x1E90, 0x1E90, 0xFF);
         *on = 1;
         *on |= (u8)func_00192F50(b, -1, PS2_ADDR(cell));
     } else {
         for (i = 0; i < 5; i++) {
-            u8 *grid = (u8 *)PS2_PTR(0x5BF440) + b * 0x98D0 + i * 0x1E90;
+            u8 *grid = (u8 *)g_005BF440 + b * 0x98D0 + i * 0x1E90;
 
             if (g == i)
                 func_001185B0(grid, 0x1E9);
@@ -1116,7 +1120,8 @@ extern ps2ptr g_005D25E4_a;
 #define g_005D25E4 ((u16 *)PS2_PTR(g_005D25E4_a))
 #define g_005D25E4_SET(v) (g_005D25E4_a = PS2_ADDR(v))
 #else
-extern u16 *g_005D25E4;
+extern u16 *g_005D25E4[];
+#define g_005D25E4 (g_005D25E4[0])
 #define g_005D25E4_a (*(ps2ptr *)&g_005D25E4)
 #define g_005D25E4_SET(v) (g_005D25E4 = (v))
 #endif
@@ -1125,7 +1130,8 @@ extern ps2ptr g_005D25E8_a;
 #define g_005D25E8 ((u8 *)PS2_PTR(g_005D25E8_a))
 #define g_005D25E8_SET(v) (g_005D25E8_a = PS2_ADDR(v))
 #else
-extern u8 *g_005D25E8;
+extern u8 *g_005D25E8[];
+#define g_005D25E8 (g_005D25E8[0])
 #define g_005D25E8_a (*(ps2ptr *)&g_005D25E8)
 #define g_005D25E8_SET(v) (g_005D25E8 = (v))
 #endif
@@ -1134,7 +1140,8 @@ extern ps2ptr g_005D25EC_a;
 #define g_005D25EC ((u32 *)PS2_PTR(g_005D25EC_a))
 #define g_005D25EC_SET(v) (g_005D25EC_a = PS2_ADDR(v))
 #else
-extern u32 *g_005D25EC;
+extern u32 *g_005D25EC[];
+#define g_005D25EC (g_005D25EC[0])
 #define g_005D25EC_a (*(ps2ptr *)&g_005D25EC)
 #define g_005D25EC_SET(v) (g_005D25EC = (v))
 #endif
@@ -1143,11 +1150,17 @@ extern ps2ptr g_005D25F0_a;
 #define g_005D25F0 ((u8 *)PS2_PTR(g_005D25F0_a))
 #define g_005D25F0_SET(v) (g_005D25F0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005D25F0;
+extern u8 *g_005D25F0[];
+#define g_005D25F0 (g_005D25F0[0])
 #define g_005D25F0_a (*(ps2ptr *)&g_005D25F0)
 #define g_005D25F0_SET(v) (g_005D25F0 = (v))
 #endif
+#ifdef SW2E_PC
 extern u32 g_005D25F8;
+#else
+extern u32 g_005D25F8[];
+#define g_005D25F8 (g_005D25F8[0])
+#endif
 extern u32 g_005D25FC[];
 extern u32 g_005D260C[];
 extern u32 g_005D2608[];
@@ -1163,7 +1176,8 @@ extern ps2ptr g_005D30CC_a;
 #define g_005D30CC ((u8 *)PS2_PTR(g_005D30CC_a))
 #define g_005D30CC_SET(v) (g_005D30CC_a = PS2_ADDR(v))
 #else
-extern u8 *g_005D30CC;
+extern u8 *g_005D30CC[];
+#define g_005D30CC (g_005D30CC[0])
 #define g_005D30CC_a (*(ps2ptr *)&g_005D30CC)
 #define g_005D30CC_SET(v) (g_005D30CC = (v))
 #endif
@@ -1282,25 +1296,25 @@ void func_00196850(float *out, float *m, float *b)
     }
 }
 
-/* 0x00196900, 0x18 bytes. Object `i`'s id. */
+/* 0x00196900, 0x18 bytes, matching. Object `i`'s id. */
 u16 func_00196900(int i)
 {
     return g_005D25E4[i];
 }
 
-/* 0x00196920, 0x14 bytes. Object `i`'s point. */
+/* 0x00196920, 0x14 bytes, matching. Object `i`'s point. */
 u8 *func_00196920(int i)
 {
     return g_005D25E8 + i * 0x10;
 }
 
-/* 0x00196940, 0x18 bytes. Object `i`'s angle. */
+/* 0x00196940, 0x18 bytes, matching. Object `i`'s angle. */
 float func_00196940(int i)
 {
     return *(float *)&g_005D25EC[i];
 }
 
-/* 0x00196960, 0x14 bytes. Object `i`'s byte. */
+/* 0x00196960, 0x14 bytes, matching. Object `i`'s byte. */
 u8 func_00196960(int i)
 {
     return g_005D25F0[i];
@@ -1479,7 +1493,12 @@ void func_00196E80(void)
 
 extern u8 *g_005D3020[4];                /* four stage parts drawn */
 extern u8 *g_005D3030[0x20];             /* 32 animated stage parts */
+#ifdef SW2E_PC
 extern u32 g_005D25F4;
+#else
+extern u32 g_005D25F4[];
+#define g_005D25F4 (g_005D25F4[0])
+#endif
 extern void (*g_00412490[])(float k, u8 *m);   /* model updates by kind (+0x68) */
 extern u8 g_00574DE0[][0x630];           /* the units */
 
@@ -1580,7 +1599,13 @@ void func_00197080(u8 *p)
 #endif
 }
 
-/* 0x001970C0, 0x6C bytes. Animates the animated parts (those of state 0 in +0x69) up to the
+/* Whether part `p` is in state 0 (+0x69 low three bits). */
+static inline int part_idle(u8 *p)
+{
+    return !(p[0x69] & 7);
+}
+
+/* 0x001970C0, 0x6C bytes, matching. Animates the animated parts (those of state 0 in +0x69) up to the
  * first empty slot. */
 void func_001970C0(void)
 {
@@ -1599,7 +1624,7 @@ void func_001970C0(void)
 
         if (p == 0)
             return;
-        if ((p[0x69] & 7) == 0)
+        if (part_idle(p))
             func_0020FFB0(p + 0x40);
     }
 }
@@ -1643,7 +1668,7 @@ void func_001972F0(void)
 {
 }
 
-/* 0x00197300, 0x114 bytes. Opens the stage objects' file (its offsets made into addresses):
+/* 0x00197300, 0x114 bytes, matching. Opens the stage objects' file (its offsets made into addresses):
  * count, ids, points, words, bytes; places them (counting as the flag says) and sets up the
  * model pools (mode 2: fixed sizes). */
 void func_00197300(u32 *f)
@@ -1711,7 +1736,7 @@ void func_00195EF0(void)
 {
     int x, z, l;
 
-    if (*(int *)PS2_PTR(0x00669DB8) == 2) {
+    if (*(int *)g_00669DB8 == 2) {
         for (z = 0; z < (int)GRID_H; z++)
             for (x = 0; x < (int)GRID_W; x++) {
                 u8 *c = func_00194480(0, x, z);
@@ -2002,7 +2027,7 @@ void func_00200130(float *out)
         return;
     }
     n[2] = *(float *)(STG_CAM + 0x238) * *(float *)PS2_PTR(0x0045CDA4);
-    f[2] = *(float *)(STG_CAM + 0x238) * ((float *)PS2_PTR(0x00429990))[SP32(0x888)];
+    f[2] = *(float *)(STG_CAM + 0x238) * ((float *)g_00429990)[SP32(0x888)];
     for (c = 0; c < 4; c++) {
         tn[c] = m[c] * n[0] + m[4 + c] * n[1] + m[8 + c] * n[2] + m[12 + c] * n[3];
         tf[c] = m[c] * f[0] + m[4 + c] * f[1] + m[8 + c] * f[2] + m[12 + c] * f[3];
@@ -2024,7 +2049,7 @@ void func_00200AB0(void)
     int c;
 
     for (c = 0; c < 4; c++)
-        k[c] = ((float *)PS2_PTR(0x0040CFE0))[c];
+        k[c] = ((float *)g_0040CFE0)[c];
     func_00200130(a);
     a[1] = 0.0f + a[3] + a[1] * a[0];
     func_00200360(b);

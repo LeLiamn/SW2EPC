@@ -17,7 +17,7 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
-extern u32 g_7000015C;                   /* (scratchpad) the random seed */
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))                   /* (scratchpad) the random seed */
 extern u8 g_007993E0[], g_00799450[], g_00799480[], g_007994B0[];
 extern u8 g_00799520[0x20][0x20];        /* the effect slots */
 extern u8 g_007994E0[], g_007993A0[], g_00796040[];
@@ -44,9 +44,9 @@ extern u8 *g_0045D5D4;
 #endif
 extern u32 g_0045D5E0;
 extern u8 g_00412290[];
-extern int g_00412294;
+extern int g_00412294[];
 
-#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
+#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
 
 void func_002BC3B0(float f, u8 *t, u8 *a);  /* (f12 passes through) */
 
@@ -95,12 +95,12 @@ void func_002BE140(u8 *a)
     func_002BC680(g_00799480, (int *)a);
 }
 
-/* 0x002BE170, 0x60 bytes. */
+/* 0x002BE170, 0x60 bytes, matching. */
 int func_002BE170(u8 *a, int b)
 {
-    if (func_002BC770(a, b, 2, 6) == 0)
-        return 0;
-    return func_002BC880(PS2_ADDR(g_00799480), PS2_ADDR(a), b);
+    if (func_002BC770(a, b, 2, 6) != 0)
+        return func_002BC880(PS2_ADDR(g_00799480), PS2_ADDR(a), b);
+    return 0;
 }
 
 /* 0x002BE1D0, 0x24 bytes, matching. */
@@ -121,12 +121,12 @@ void func_002BE230(u8 *a)
     func_002BC680(g_00799450, (int *)a);
 }
 
-/* 0x002BE260, 0x60 bytes. */
+/* 0x002BE260, 0x60 bytes, matching. */
 int func_002BE260(u8 *a, int b)
 {
-    if (func_002BC770(a, b, 4, 7) == 0)
-        return 0;
-    return func_002BC880(PS2_ADDR(g_00799450), PS2_ADDR(a), b);
+    if (func_002BC770(a, b, 4, 7) != 0)
+        return func_002BC880(PS2_ADDR(g_00799450), PS2_ADDR(a), b);
+    return 0;
 }
 
 /* 0x002BEEE0, 0x24 bytes, matching. */
@@ -147,27 +147,28 @@ void func_002BEF40(u8 *a)
     func_002BC680(g_007993E0, (int *)a);
 }
 
-/* 0x002BEF70, 0x60 bytes. */
+/* 0x002BEF70, 0x60 bytes, matching. */
 int func_002BEF70(u8 *a, int b)
 {
-    if (func_002BC770(a, b, 11, 9) == 0)
-        return 0;
-    return func_002BC880(PS2_ADDR(g_007993E0), PS2_ADDR(a), b);
+    if (func_002BC770(a, b, 11, 9) != 0)
+        return func_002BC880(PS2_ADDR(g_007993E0), PS2_ADDR(a), b);
+    return 0;
 }
 
 /* 0x002B9D70, 0x44 bytes. */
 void func_002B9D70(int t)
 {
     func_00375C20(0, t, 0x4A, (int)PS2_ADDR(g_00412290), 7);
-    func_00376100(g_00412294, -1, -1);
+    func_00376100(g_00412294[0], -1, -1);
 }
 
-/* 0x002B9DC0, 0x80 bytes. A random value between `a` and `b`. */
+/* 0x002B9DC0, 0x80 bytes, matching. A random value between `a` and `b`. */
 float func_002B9DC0(float a, float b)
 {
     u32 r = RANDOM();
+    float d = b - a;
 
-    return a + (b - a) * (float)r / 65535.0f;
+    return a + d * (float)r / 65535.0f;
 }
 
 /* 0x002BAF70, 0x20 bytes, matching. */
@@ -178,13 +179,13 @@ void func_002BAF70(float f, u8 *p)
     *v = *(float *)(p + 0x120) * f + *v + 0.0f;
 }
 
-/* 0x002BBD00, 0x8C bytes. Counts the stage units passing `fn`. */
+/* 0x002BBD00, 0x8C bytes, matching. Counts the stage units passing `fn`. */
 int func_002BBD00(u8 *a, u32 fn, u32 b)
 {
-    u32 n = func_00196A10(), k;
     int c = 0;
+    u32 k = 0, n = func_00196A10();
 
-    for (k = 0; k < n; k++) {
+    for (; k < n; k++) {
         if (((int (*)(u32, u32))PS2_FUNC(fn))(k, b) != 0)
             c++;
     }
@@ -197,15 +198,24 @@ void func_002BBD90(int k)
     func_0027F160(k, 3);
 }
 
-/* 0x002BBE70, 0x40 bytes. Chains the free effect slots. */
+/* 0x002BBE70, 0x40 bytes, matching. Chains the free effect slots. */
 void func_002BBE70(void)
 {
-    int k;
+    u8 *p;
+    int n;
 
+#ifdef SW2E_PC
     g_0045D5E4_SET(g_00799520[0]);
-    for (k = 0; k < 0x1F; k++)
-        PS2_STOREP(u8 *, g_00799520[k], g_00799520[k + 1]);
-    PS2_STOREP(u8 *, g_00799520[0x1F], 0);
+    p = g_00799520[0];
+#else
+    p = g_0045D5E4 = g_00799520[0];
+#endif
+    n = 0x20;
+    while (--n != 0) {
+        PS2_STOREP(u8 *, p, p + 0x20);
+        p += 0x20;
+    }
+    PS2_STOREP(u8 *, p, 0);
 }
 
 /* 0x002BBF00, 0x34 bytes, matching. Gives slot `k` back. */
@@ -265,13 +275,20 @@ float func_002BF000(float f)
     return (*g_007993C4) + 0.0f - (*g_007993C8) * (f - (*g_007993C4) / (*g_007993CC));
 }
 
-/* 0x002BF990, 0x4C bytes. Chains the four 0xC60-byte object slots. */
+/* 0x002BF990, 0x4C bytes, matching. Chains the four 0xC60-byte object slots. */
 void func_002BF990(void)
 {
+    u8 *p;
+
     func_00118850(g_00796040, 0x3180);
+#ifdef SW2E_PC
     g_0045D5D4_SET(g_00796040);
-    PS2_STOREP(u8 *, g_00796040, g_00796040 + 0xC60);
-    *(int *)(g_00796040 + 0x2520) = 0;
-    PS2_STOREP(u8 *, (g_00796040 + 0xC60), g_00796040 + 0x18C0);
-    PS2_STOREP(u8 *, (g_00796040 + 0x18C0), g_00796040 + 0x2520);
+    p = g_00796040;
+#else
+    p = g_0045D5D4 = g_00796040;
+#endif
+    PS2_STOREP(u8 *, p, p + 0xC60);
+    *(int *)(p + 0x2520) = 0;
+    PS2_STOREP(u8 *, (p + 0xC60), p + 0x18C0);
+    PS2_STOREP(u8 *, (p + 0x18C0), p + 0x2520);
 }

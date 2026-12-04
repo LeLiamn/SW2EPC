@@ -28,6 +28,18 @@ extern u8 g_00408510[], g_00408530[], g_00408550[];
 #define SP_LIST SP_INT(0x70000D60)       /* (scratchpad) the list being drawn */
 #define SP_COUNT SP_INT(0x70000D64)
 
+/* One GS quadword (packet writes go through put_qword, which the original inlines). */
+typedef struct {
+    u64 lo, hi;
+} Qword;
+
+static inline Qword *put_qword(Qword *q, u64 lo, u64 hi)
+{
+    q->lo = lo;
+    q->hi = hi;
+    return q + 1;
+}
+
 void func_002EAB50(void);
 void func_0020F690(void);
 void func_0021A4A0(void);
@@ -158,15 +170,20 @@ void func_001C9870(int a)
 /* 0x001C99B0, 0x84 bytes. Writes the end-of-list packet. */
 u32 *func_001C99B0(u32 *p)
 {
+    Qword *q;
+
     p[0] = 0x10000002;
     p[1] = 0;
     p[2] = 0x13000000;
     p[3] = 0x51000002;
-    *(u64 *)(p + 4) = 0x1000000000008001ULL;
-    *(u64 *)(p + 6) = 0xE;
-    *(u64 *)(p + 8) = (u64)func_00100FE0() | 0x3A000000;
-    *(u64 *)(p + 10) = 0x4E;
-    return p + 0xC;
+    q = (Qword *)p + 1;
+    q[0].lo = 0x1000000000008001ULL;
+    q[0].hi = 0xE;
+    q[1].lo = (u64)(u32)func_00100FE0() | 0x3A000000;
+    q[1].hi = 0x4E;
+    q++;
+    q++;
+    return (u32 *)q;
 }
 
 /* 0x001C9A40, 0x48 bytes, matching. Writes the start-of-list packets. */
@@ -231,10 +248,12 @@ void func_001CB970(u8 *t, int a, int b, int c)
     func_001068F0(img + *(u16 *)(img + 0xC), a, 1, 0, 0, 0, b, c);
 }
 
-/* 0x001CC7C0, 0x50 bytes. A packet calling VU1 block `q` (numbered). */
+/* 0x001CC7C0, 0x50 bytes, matching. A packet calling VU1 block `q` (numbered). */
 u32 *func_001CC7C0(u32 *p, u8 *q)
 {
-    *(u32 *)(q + 0xC) = SP_COUNT * 0x12 | 0x6C128000;
+    u32 a = SP_COUNT * 0x12 | 0x8000;
+
+    *(u32 *)(q + 0xC) = a | 0x6C120000;
     p[0] = 0x30000013;
     p[1] = (u32)PS2_ADDR(q);
     p[2] = 0;
@@ -714,8 +733,9 @@ void func_001C9390(void)
 {
     int paused = BATTLE_PAUSED();
 
-    if (!paused && (GAME_FLAGS & 0x100000) == 0 && (g_0072D0F0[6] != 0 || g_0072D0F0[14] != 0)) {
-        SP_PKT_SET(func_001CCC00(SP_PKT));
+    if (!paused && (GAME_FLAGS & 0x100000) == 0) {
+        if (g_0072D0F0[6] != 0 || g_0072D0F0[14] != 0)
+            SP_PKT_SET(func_001CCC00(SP_PKT));
         if (g_0072D0F0[6] != 0) {
             SP_PKT_SET(func_001CC9C0(SP_PKT));
             SP_LIST = 6;
@@ -1196,6 +1216,7 @@ extern u8 g_003FCEB0[], g_003FFF70[], g_003FF550[], g_00400280[];
 extern u32 g_0040C770[4], g_0040C780[4];
 extern u32 g_007302E0[0x1C];
 extern u8 g_006A3A30[][0xC0];
+extern u8 g_00693970[];                 /* the game state: the officers at +0x100C0 */
 
 #define TEX_SIZE(k, n) ((int)(k) < (n) ? g_00426230[k] : 0x169)
 
@@ -1271,43 +1292,60 @@ void func_001CBCE0(void)
     func_00103000(1);
 }
 
-/* 0x001CC220, 0x188 bytes. Selects texture `k` (TEX0). */
+/* 0x001CC220, 0x188 bytes, matching. Selects texture `k` (TEX0). */
 u32 *func_001CC220(u32 *p, int k)
 {
     u8 b;
     u8 *t;
     long long v;
+    u64 s;
+    Qword *q;
 
-    if (k == g_0045CD8C)
-        return p;
-    b = g_00426070[k];
-    p[0] = 0x10000002;
-    p[1] = 0;
-    p[2] = 0x13000000;
-    p[3] = 0x51000002;
-    *(u64 *)(p + 4) = 0x1000000000008001ULL;
-    *(u64 *)(p + 6) = 0xE;
-    if (b == 0x11) {
-        *(u64 *)(p + 8) = g_0040C3F0[k];
-    } else {
-        t = 0;
-        if (b > 0xC && b < 0x11)
-            t = g_0072C82C[b];
-        v = func_00106F40(t) == 0x100 ? 8 : 7;
-        *(u64 *)(p + 8) = (u64)(v << 0x1E) | g_0040C3F0[k];
+    if (k != g_0045CD8C) {
+        b = g_00426070[k];
+        if (b != 0x11) {
+            t = 0;
+            if (b >= 0xD && b < 0x11)
+                t = g_0072C82C[b];
+            v = (int)func_00106F40(t);
+            s = (v == 0x100 ? 8LL : 7LL) << 0x1E;
+            p[0] = 0x10000002;
+            p[1] = 0;
+            p[2] = 0x13000000;
+            p[3] = 0x51000002;
+            q = (Qword *)p + 1;
+            q = put_qword(q, 0x1000000000008001ULL, 0xE);
+            q = put_qword(q, s | g_0040C3F0[k], 6);
+            p = (u32 *)q;
+        } else {
+            p[0] = 0x10000002;
+            p[1] = 0;
+            p[2] = 0x13000000;
+            p[3] = 0x51000002;
+            q = (Qword *)p + 1;
+            q = put_qword(q, 0x1000000000008001ULL, 0xE);
+            q = put_qword(q, g_0040C3F0[k], 6);
+            p = (u32 *)q;
+        }
+        g_0045CD8C = k;
     }
-    *(u64 *)(p + 10) = 6;
-    g_0045CD8C = k;
-    return p + 0xC;
+    return p;
 }
 
-/* 0x001CC3B0, 0x98 bytes. Selects the light set of flags `f` (bits 16-25). */
+static inline int bit_on(u32 m, u32 j)
+{
+    return (m & 1 << j) != 0;
+}
+
+/* 0x001CC3B0, 0x98 bytes, matching. Selects the light set of flags `f` (bits 16-25). */
 u32 *func_001CC3B0(u32 *p, u32 f)
 {
     u32 k = 10, j;
 
     for (j = 0; j < 10; j++) {
-        if ((f >> 0x10 & 0x3FF & 1 << (j & 0x1F)) != 0) {
+        int off = !bit_on(f >> 0x10 & 0x3FF, j);
+
+        if (!off) {
             k = j;
             break;
         }
@@ -1533,10 +1571,10 @@ u32 *func_001CCD20(u32 *p, int k, u32 f)
     return func_001CC220(p, k);
 }
 
-/* 0x001CCFA0, 0xBC bytes. Marks unit `u`'s officer as hit down. */
+/* 0x001CCFA0, 0xBC bytes, matching. Marks unit `u`'s officer as hit down. */
 void func_001CCFA0(u8 *u)
 {
-    u8 *o = g_006A3A30[*(short *)(u + 0x178)], *w;
+    u8 *o = g_00693970 + *(short *)(u + 0x178) * 0xC0 + 0x100C0, *w;
 
     *(u32 *)(o + 0xB8) |= 2;
     w = PS2_LOADP(u8 *, (o + 0x10));

@@ -145,7 +145,7 @@ int func_001265F0(int a, int b);
 void func_0011B3E8(int channel, void *data, u32 qwc);
 void func_001256D0(int a, int b, int c, int d);
 u8 *func_00125860(void);
-void func_00125E88(void *env, int a, u16 w, u16 h, int b, int c);
+void func_00125E88(void *env, short a, short w, short h, short b, short c);
 void func_00126558(int a);
 int func_00131EA0(void);
 void func_00131EF0(void);
@@ -243,12 +243,18 @@ void func_00100980(void)
     }
 }
 
-/* 0x00100A30, 0x70 bytes. Sends the queue, then whether the IOP is free (`wait` 0: blocking). */
+/* 0x00100A30, 0x70 bytes, matching. Sends the queue, then whether the IOP is free (`wait` 0: blocking). */
 int func_00100A30(int wait)
 {
+    int r = 1, block = r;
+
     if (g_0045D180 != 0)
         func_00100980();
-    return func_00115C80(wait == 0) != 1;
+    if (wait != 0)
+        block = 0;
+    if (func_00115C80(block) == 1)
+        r = 0;
+    return r;
 }
 
 /* 0x00100AA0, 0x1C bytes, matching. */
@@ -287,31 +293,31 @@ u32 func_00100B90(u32 a, u32 b, u32 c, u32 d)
     return d;
 }
 
-/* 0x00100C60, 0x94 bytes. Sends one request at once (waiting for the IOP). */
+/* 0x00100C60, 0x94 bytes, matching. Sends one request at once (waiting for the IOP). */
 u32 func_00100C60(u32 a, u32 b, u32 c, u32 d)
 {
     func_00115C80(0);
     if (d == 0)
         return 0;
-    g_0045D8D0.d = d;
     g_0045D8D0.a = a;
     g_0045D8D0.b = b;
     g_0045D8D0.c = c;
+    g_0045D8D0.d = d;
     func_00115BC0(&g_0045D8D0);
     func_00115C80(0);
     return d;
 }
 
-/* 0x00100D00, 0x9C bytes. The same, second kind. */
+/* 0x00100D00, 0x9C bytes, matching. The same, second kind. */
 u32 func_00100D00(u32 a, u32 b, u32 c, u32 d)
 {
     func_00115C80(0);
     if (d == 0)
         return 0;
     g_0045D8D0.a = a | 0x80000000;
-    g_0045D8D0.d = d;
     g_0045D8D0.b = b;
     g_0045D8D0.c = c;
+    g_0045D8D0.d = d;
     func_00115BC0(&g_0045D8D0);
     func_00115C80(0);
     return d;
@@ -335,17 +341,26 @@ void func_00100DA0(void)
     g_0045D8D0.a = 0xFFFFFFFF;
 }
 
-/* 0x00100E10, 0xB8 bytes. Applies the screen offset to both display environments (DISPLAY
+/* 0x00100E10, 0xB8 bytes, matching. Applies the screen offset to both display environments (DISPLAY
  * register: x in bits 0-11, y in bits 12-22). */
+typedef struct {
+#ifdef SW2E_PC
+    u32 dx : 12;                         /* (MS bitfield layout: one 32-bit unit for both) */
+#else
+    u16 dx : 12;
+#endif
+    u32 dy : 11;
+} DispXY;                                /* the low bits of a DISPLAY register */
+
 void func_00100E10(u8 *env)
 {
-    u16 x = (u16)(g_0045D1EC * 0xA00 / 0x200 + 0x290) & 0xFFF;
-    u32 y = ((u32)(g_0045D1E8 / 2 * 2 + 0x48) & 0x7FF) << 12;
+    int x = g_0045D1EC * 0xA00 / 0x200 + 0x290;
+    int y = g_0045D1E8 / 2 * 2 + 0x48;
 
-    *(u16 *)(env + 0x18) = (*(u16 *)(env + 0x18) & 0xF000) | x;
-    *(u32 *)(env + 0x18) = (*(u32 *)(env + 0x18) & 0xFF800FFF) | y;
-    *(u16 *)(env + 0x40) = (*(u16 *)(env + 0x40) & 0xF000) | x;
-    *(u32 *)(env + 0x40) = (*(u32 *)(env + 0x40) & 0xFF800FFF) | y;
+    ((DispXY *)(env + 0x18))->dx = x;
+    ((DispXY *)(env + 0x18))->dy = y;
+    ((DispXY *)(env + 0x40))->dx = x;
+    ((DispXY *)(env + 0x40))->dy = y;
     FlushCache(0);
 }
 
@@ -493,23 +508,23 @@ void func_00101500(u64 *p, int x, int h, u64 tex, u64 alpha, u64 test, u64 prim,
     p[16] = (u64)((x + 0x40) * 0x10 + 8) | (u64)(h * 0x10 + 8) << 16;
 }
 
-/* 0x001016A0, 0x94 bytes. A TEX0 word for a w x h buffer at `base`. */
+/* 0x001016A0, 0x94 bytes, matching. A TEX0 word for a w x h buffer at `base`. */
 u64 func_001016A0(int w, int h, int base)
 {
     int tw = func_00106980(w);
     int th = func_00106980(h);
     int bw = func_001069C0(0, w);
 
-    return (u64)th << 30 | (u64)tw << 26 | (u64)bw << 14 | (u64)(base << 5);
+    return (u64)th << 30 | ((u64)tw << 26 | ((u64)bw << 14 | (u64)(base << 5)));
 }
 
-/* 0x00101740, 0x84 bytes. A packet's header and its draw environment. */
-void func_00101740(u64 *p, u8 *env, u16 w, u16 h, u16 fbp)
+/* 0x00101740, 0x84 bytes, matching. A packet's header and its draw environment. */
+void func_00101740(u64 *p, u8 *env, u16 w, u16 h, int fbp)
 {
     p[0] = 0x1000000000008008ULL;
     p[1] = 0x0E;
     func_00125E88(env, 0, w, h, 0, 0x3A);
-    *(u16 *)env = (*(u16 *)env & 0xFE00) | (fbp & 0x1FF);
+    ((struct { u16 fbp : 9; u16 rest : 7; } *)env)->fbp = fbp;
 }
 
 /* 0x001017D0, 0x220 bytes. Prepares the clear packets: per buffer, eight strips drawn, eight

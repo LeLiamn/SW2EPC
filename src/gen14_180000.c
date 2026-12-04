@@ -13,6 +13,10 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0027F160   /* the original callers here see it this way */
+void func_0027F160(int, unsigned char);
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -47,7 +51,7 @@ extern u8 g_0076F3AC[0x2C];
 extern u8 g_0076F634[0x4];
 extern u8 g_007BC2A0[0x10];
 extern u8 g_007BC2B0[0x10];
-extern int g_0045CDA4;   /* (small data) */
+extern float g_0045CDA4;   /* (small data) the far value */
 extern int g_0045D3E0;   /* (small data) */
 extern int g_0045D80C;   /* (small data) */
 extern int g_0045D810;   /* (small data) */
@@ -78,11 +82,12 @@ void func_001D7040(u8 *param_1)
     *(u32 *)(param_1 + 0xC) = uVar4;
 }
 
-/* 0x001D70F0, 0x8C bytes. */
+/* 0x001D70F0, 0x8C bytes, matching. */
 void func_001D70F0(u8 *param_1)
 {
-    u8 auStack_2[2];
-    u8 auStack_4[2];
+    u8 auStack_2[2] __attribute__((aligned(2)));
+    u8 auStack_4[2] __attribute__((aligned(2)));
+
     u8 * puVar1;
     u8 * puVar2;
     u32 uVar3;
@@ -102,19 +107,19 @@ void func_001D70F0(u8 *param_1)
     func_0027F160(auStack_2[0], auStack_4[0]);
 }
 
-/* 0x001D7340, 0x58 bytes. */
+/* 0x001D7340, 0x58 bytes, matching. */
 void func_001D7340(u8 *param_1)
 {
     u8 * puVar1;
     u8 * puVar2;
-    u32 uStack_4;
+    float uStack_4;
     u32 uVar3;
 
     puVar1 = ((u8 *)PS2_PTR(*(ps2ptr *)(param_1 + 0x10)));
     *(ps2ptr *)(param_1 + 0x10) = PS2_ADDR(puVar1 + 1);
     puVar2 = ((u8 *)PS2_PTR(*(ps2ptr *)(param_1 + 0x14)));
     *(ps2ptr *)(param_1 + 0x14) = PS2_ADDR(puVar2 + 1);
-    uVar3 = func_001D6BD0(&uStack_4, (u32 *)PS2_PTR(*(u32 *)(param_1 + 0xC)), *puVar1, *puVar2);
+    uVar3 = func_001D6BD0((u32 *)&uStack_4, (u32 *)PS2_PTR(*(u32 *)(param_1 + 0xC)), *puVar1, *puVar2);
     *(u32 *)(param_1 + 0xC) = uVar3;
     g_0045CDA4 = uStack_4;
 }

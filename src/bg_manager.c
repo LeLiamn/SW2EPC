@@ -272,7 +272,7 @@ void func_003F93B0(void)
 /* 0x003F95E0, 0x40 bytes. The picker's update while it is visible. */
 int func_003F95E0(void)
 {
-    if (PICKER()->visible == 1)
-        return func_003F8E30();
-    return 0;
+    if (PICKER()->visible != 1)
+        return 0;
+    return func_003F8E30();
 }

@@ -16,7 +16,7 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
-extern u32 g_7000015C;                   /* (scratchpad) the random seed */
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))                   /* (scratchpad) the random seed */
 #ifdef SW2E_PC
 extern ps2ptr g_0043C560_a;      /* help texts */
 #define g_0043C560 ((u8 *)PS2_PTR(g_0043C560_a))
@@ -41,7 +41,7 @@ extern int (*g_00414CC0[5])(void);       /* the end-of-turn steps */
 float sqrtf(float x);
 int func_0039B980(void);
 
-#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
+#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, (g_7000015C >> 0x10) & 0xFFFF)
 
 #define MENU() ((u8 *)PS2_PTR(func_002FC2C0()[0x1A5]))
 #define MI(o) (*(int *)(MENU() + (o)))
@@ -315,7 +315,11 @@ int func_00321290(void)
  * and the screen changes (0x00376100). */
 int func_003212C0(void)
 {
-    int mode2 = func_00327CC0() == 2, f, a = 0, b = 0, c = 0;
+    int f;
+    int a = 0;
+    int b = 0;
+    int c = 0;
+    int mode2 = func_00327CC0() == 2;
 
     for (f = 0; f < func_0030AB90(); f++) {
         int base, sum = 0, p;
@@ -605,11 +609,13 @@ int func_003223A0(int *p)
 
 #pragma push
 #pragma opt_propagation off
-/* 0x003225E0, 0x138 bytes. The officers' growth values for the player's force: `*a` by the
+/* 0x003225E0, 0x138 bytes, matching. The officers' growth values for the player's force: `*a` by the
  * difficulty, `*b` by its size, `*c` its best officers' mean (6 at most); whether it has any. */
 int func_003225E0(int *a, int *b, int *c)
 {
-    int *list = (int *)func_002F7B10(), n, k;
+    int n;
+    int k;
+    int *list = (int *)func_002F7B10();
 
     *a = func_00322720(func_00327C40());
     *b = func_002FB3B0(func_00327D50()) / 5 + 1;
@@ -617,10 +623,14 @@ int func_003225E0(int *a, int *b, int *c)
     if (n == 0)
         return 0;
     func_002F87D0(list, n, func_002F8B20, -1, -1);
-    if (n > 5)
-        n = 6;
-    for (k = 0; k < n; k++)
-        *c += func_002F41E0(*list++);
+    n = n < 6 ? n : 6;
+    k = 0;
+    if (n > 0) {
+        do {
+            *c += func_002F41E0(*list);
+            list++;
+        } while (++k < n);
+    }
     *c /= n;
     return 1;
 }
@@ -751,18 +761,20 @@ void func_00322C70(int f, int n, u32 *list)
 void func_00322850(int *p)
 {
     int o;
+    int v;
+    int n;
+    int *s;
 
     for (o = 0; o < 0x19F; o++) {
-        int *q = p, n = 0, v;
-
+        s = p;
+        n = 0;
         for (v = 0; v < 0x14; v++) {
             if (v == func_002F41E0(o)) {
-                *q++ = o;
+                *p++ = o;
                 n++;
             }
         }
-        func_002F7C40((unsigned int *)(p), n);
-        p = q;
+        func_002F7C40((unsigned int *)(s), n);
     }
 }
 
@@ -897,7 +909,8 @@ int func_00323570(void)
 int func_003235A0(void)
 {
     int *p = (int *)func_00320F00();
-    int v = g_00414CE0[*p](), r = 5;
+    int r = 5;
+    int v = g_00414CE0[*p]();
 
     if (v == 0xB) {
         if (*p != 0x15)
@@ -1034,8 +1047,8 @@ int func_00324060(int a, int *list, int n)
  * end. */
 void func_003240D0(u32 *list, int n)
 {
-    u32 keep = 0x19F;
     int k;
+    u32 keep = 0x19F;
 
     for (k = 0; k < n - 1; k++) {
         if (keep > 0x19E && func_002F3E70(list[k]) != 0)
@@ -1062,14 +1075,22 @@ int func_003247E0(int f, int *list, int n)
     return 0;
 }
 
-/* 0x003248A0, 0x68 bytes. The sum of func_002F3770 over officers `list`. */
+/* 0x003248A0, 0x68 bytes, matching. The sum of func_002F3770 over officers `list`. */
 int func_003248A0(int *list, int n)
 {
-    int s = 0;
     int k;
+    int s;
+    int *p;
 
-    for (k = 0; k < n; k++)
-        s += func_002F3770(*list++);
+    s = 0;
+    k = 0;
+    if (n > 0) {
+        p = list;
+        do {
+            s += func_002F3770(*p);
+            p++;
+        } while (++k < n);
+    }
     return s;
 }
 
@@ -1275,7 +1296,9 @@ int func_00325500(void)
  * fewer than 5 are held) and reports them. */
 void func_003255C0(void)
 {
-    int n = 5 - func_00328970(), ids[2], k;
+    int ids[2];
+    int k;
+    int n = 5 - func_00328970();
 
     if (n < 0)
         n = 0;
@@ -1427,16 +1450,16 @@ int func_00325B40(int p)
     return list[func_0030CB00(n)];
 }
 
-/* 0x00325BF0, 0x68 bytes. */
+/* 0x00325BF0, 0x68 bytes, matching. */
 void func_00325BF0(void)
 {
     int *p = AFTER();
     int t = p[5];
 
-    if (func_0030C250(t) == 0) {
-        func_003986E0(func_00325B40(t), -1, p + 6, p[0xC]);
-        func_00325360(6);
-    }
+    if (func_0030C250(t) == 0)
+        t = func_00325B40(t);
+    func_003986E0(t, -1, p + 6, p[0xC]);
+    func_00325360(6);
 }
 
 /* 0x00325C60, 0x30 bytes, matching. Notice 4 about officer `o`. */
@@ -1798,16 +1821,16 @@ void func_00326850(void)
     }
 }
 
-/* 0x00326A20, 0x68 bytes. */
+/* 0x00326A20, 0x68 bytes, matching. */
 void func_00326A20(void)
 {
     int *p = AFTER2();
     int t = p[5];
 
-    if (func_0030C250(t) == 0) {
-        func_003986E0(func_00325B40(t), -1, p + 8, p[6]);
-        func_003264A0(6);
-    }
+    if (func_0030C250(t) == 0)
+        t = func_00325B40(t);
+    func_003986E0(t, -1, p + 8, p[6]);
+    func_003264A0(6);
 }
 
 /* 0x00326A90, 0x138 bytes. Second after-battle step 6: once the window answers, the notice and
@@ -1909,7 +1932,7 @@ int func_00327140(int s, int t)
 {
     if (t == 0)
         t = 1;
-    return g_00414D40[s] + ((t - 1u) >> 2);
+    return ((t - 1u) >> 2) + g_00414D40[s];
 }
 
 /* 0x00327170, 0x18 bytes, matching. The season of turn `t`. */

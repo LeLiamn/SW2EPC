@@ -1600,18 +1600,36 @@ int func_0032D9C0(void)
 
 /* MISSING ['0x417468', '0x41746c', '0x417470'] */
 
-/* 0x00383BB0, 0x54 bytes. */
+/* 0x00383BB0, 0x54 bytes, matching. */
 int func_00383BB0(int param_1)
 {
+    int r;
+
     switch (param_1) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+    case 10:
+        r = 0;
+        break;
     case 7:
-        return 1;
+        r = 1;
+        break;
     case 8:
-        return 2;
+        r = 2;
+        break;
     case 9:
-        return 3;
+        r = 3;
+        break;
+    default:
+        r = 0;
+        break;
     }
-    return 0;
+    return r;
 }
 
 /* 0x0038C420, 0x178 bytes. */
@@ -1664,20 +1682,25 @@ int func_0038C420(u8 *param_1)
   return lVar4;
 }
 
-/* 0x0038E880, 0x6C bytes. Its argument for 0-7 (a jump table of returns). */
+/* 0x0038E880, 0x6C bytes, matching. Its argument for 0-7 (a jump table of returns). */
 int func_0038E880(int k)
 {
+    int r;                                /* (unset past 7 in the original) */
+
+#ifdef SW2E_PC
+    r = 0;
+#endif
     switch (k) {
-    case 0: return 0;
-    case 1: return 1;
-    case 2: return 2;
-    case 3: return 3;
-    case 4: return 4;
-    case 5: return 5;
-    case 6: return 6;
-    case 7: return 7;
+    case 0: r = 0; break;
+    case 1: r = 1; break;
+    case 2: r = 2; break;
+    case 3: r = 3; break;
+    case 4: r = 4; break;
+    case 5: r = 5; break;
+    case 6: r = 6; break;
+    case 7: r = 7; break;
     }
-    return 0;
+    return r;
 }
 
 /* 0x0038ED70, 0x1C bytes, matching. */
@@ -1686,17 +1709,29 @@ int func_0038ED70(void)
     return func_0038E730();
 }
 
-/* 0x0038E8F0, 0x44 bytes. */
+/* 0x0038E8F0, 0x44 bytes, matching. */
 int func_0038E8F0(int param_1)
 {
+    int r;
+
     switch (param_1) {
+    case 0:
+    case 1:
+    case 2:
+    case 6:
+        r = 0;
+        break;
     case 3:
     case 4:
     case 5:
     case 7:
-        return 1;
+        r = 1;
+        break;
+    default:
+        r = 0;
+        break;
     }
-    return 0;
+    return r;
 }
 
 /* MISSING ['0x7ba7f8'] */

@@ -437,9 +437,9 @@ extern int g_0045D700, g_0045D704, g_0045D708, g_0045D70C;
 extern u32 g_0045D000, g_0045D008, g_0045D00C;
 extern int g_0045D020, g_0045D720, g_0045D724, g_0045D728, g_0045D72C, g_0045D730, g_0045D738;
 extern char g_00447B50[];
-extern u32 g_7000015C;
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 
-#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
+#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
 
 u32 func_00120A40(const char *s);
 
@@ -594,7 +594,7 @@ int func_0032F780(void)
     return g_0045D704;
 }
 
-/* 0x0032F790, 0x38 bytes. */
+/* 0x0032F790, 0x38 bytes, matching. */
 void func_0032F790(void)
 {
     g_0045D700 = RANDOM() % 100;

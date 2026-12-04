@@ -175,10 +175,12 @@ void func_002075A0(float yaw, u8 *r, float *out, int turn)
     }
 }
 
-/* 0x00207CC0, 0x20 bytes. Byte `k` of unit `i`'s info. */
+/* 0x00207CC0, 0x20 bytes, matching. Byte `k` of unit `i`'s info. */
 u8 func_00207CC0(u32 i, int k)
 {
-    return SU_INFO[(i & 0xFFFF) * 0x10 + k];
+    u8 *b = SU_INFO + (i & 0xFFFF) * 0x10;
+
+    return b[k];
 }
 
 /* 0x00207CE0, 0x1C bytes, matching. */
@@ -370,21 +372,21 @@ void func_0020AD40(u8 *q, u8 *box);
 void func_0020B110(u8 *q, u8 *box);
 
 /* The slope side of box `j` of part `p` of unit `u`. */
-#define BOX_SIDE(p, k, u) ((*(char *)((p) + 8) + (k) + *(char *)((u) + 0x5B)) & 3)
+#define BOX_SIDE(p, k, u) ((*(u8 *)((p) + 8) + ((k) + *(u8 *)((u) + 0x5B))) % 4)
 
-/* 0x0020A710, 0xD0 bytes. Actor `a` meets stage unit `u` (when it can break it). */
+/* 0x0020A710, 0xD0 bytes, matching. Actor `a` meets stage unit `u` (when it can break it). */
 int func_0020A710(u8 *a, u8 *u)
 {
-    u8 v;
+    int v;
 
     if ((u[0x65] & 0x80) == 0)
         return 0;
-    v = func_001FF100(*(u16 *)(u + 0x54), 0xC);
+    v = (u8)func_001FF100(*(u16 *)(u + 0x54), 0xC);
     if (v == 1)
         return 0;
-    if (v >= 2 && func_001FF100(*(u16 *)(u + 0x54), 0xD) >= 2)
+    if (v > 1 && (int)(u8)func_001FF100(*(u16 *)(u + 0x54), 0xD) > 1)
         return 0;
-    if ((char)func_001FF100(*(u16 *)(u + 0x54), 0xB) == 2)
+    if ((u8)func_001FF100(*(u16 *)(u + 0x54), 0xB) == 2)
         return 0;
     func_00247530(u, PS2_ADDR(a), 0, 1);
     return 1;
@@ -461,19 +463,20 @@ u8 *func_0020BA50(u8 *q, u8 *box, u16 *p)
     return box;
 }
 
-/* 0x0020BD00, 0xE0 bytes. Checks query `q` against stage unit `u`'s parts in place. */
+/* 0x0020BD00, 0xE0 bytes, matching. Checks query `q` against stage unit `u`'s parts in place. */
 void func_0020BD00(u8 *q, u8 *box, u8 *u)
 {
     u16 v = *(u16 *)(u + 0x54);
     u8 *d = func_001FF140(v), *p;
     u32 on = *(u32 *)(u + 0x5C), k;
 
-    if ((char)func_001FF100(v, 1) == 0)
+    if ((u8)func_001FF100(v, 1) == 0)
         return;
     p = d + 0x30;
-    for (k = 0; k < *(u16 *)(d + 4); k++) {
+    for (k = 0; k < *(u16 *)(d + 4);) {
         if ((on & 1 << k) != 0)
             box = (u8 *)PS2_PTR(func_0020BAC0(PS2_ADDR(q), PS2_ADDR(box), PS2_ADDR(u), PS2_ADDR(p)));
+        k++;
         p = func_001FF230(p);
     }
 }
@@ -485,7 +488,7 @@ void func_0020BDE0(u8 *q, u8 *box, u8 *u)
     u8 *d = func_001FF140(v), *p;
     u32 on = *(u32 *)(u + 0x5C), k;
 
-    if ((char)func_001FF100(v, 5) == 0)
+    if ((u8)func_001FF100(v, 5) == 0)
         return;
     p = d + 0x30;
     for (k = 0; k < *(u16 *)(d + 4); k++) {
@@ -572,7 +575,7 @@ float func_00209E00(float *p)
         if ((u[0x64] & 1) == 0)
             ok = 0;
         else if ((*(u32 *)(g_00669D60 + 0x200) & 0x100000) == 0
-                 || (char)func_001FF100(*(u16 *)(u + 0x54), 4) != 1)
+                 || (u8)func_001FF100(*(u16 *)(u + 0x54), 4) != 1)
             ok = (u[0x69] & 4) == 0;
         else
             ok = 0;

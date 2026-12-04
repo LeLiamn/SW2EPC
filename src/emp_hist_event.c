@@ -94,20 +94,18 @@ void func_003E9600(void)
     func_00182C20();
 }
 
-/* 0x003E9630, 0x58 bytes. */
+/* 0x003E9630, 0x58 bytes, matching. */
 int func_003E9630(void)
 {
-    int on;
-
     func_00391250();
-    on = func_003E96E0();
-    if (on == 0) {
+    if (func_003E96E0() == 0) {
         func_00102990();
         func_00279B20();
         func_00178460();
         func_00182C20();
+        return 0;
     }
-    return on != 0;
+    return 1;
 }
 
 /* 0x003E9690, 0x1C bytes, matching. */
@@ -165,30 +163,48 @@ void func_003E97D0(u8 v)
 }
 
 /* Step 1 of an event: when the notice is answered, shows message `a` (`b` in the other mode). */
-static void event_message(int a, int b)
+static inline void event_message(int a, int b)
 {
+    char *buf = g_007B4E60;
     int *s = EV_STEP();
 
     if (func_0030E1F0() == 2) {
         func_0030E100();
-        func_001204B0(g_007B4E60, PS2_PTR_PC(PS2_ADDR(func_00390760(func_0036B260() == 0 ? a : b))));
-        func_00374EE0(PS2_ADDR(g_007B4E60));
+        func_001204B0(buf, PS2_PTR_PC(PS2_ADDR(func_00390760(func_0036B260() != 0 ? b : a))));
+        func_00374EE0(PS2_ADDR(buf));
         s[0] = 2;
     }
 }
 
-/* Runs an event's steps 0-2 (3: done). */
-static int event_run(void (*s0)(void), void (*s1)(void), void (*s2)(void))
+/* The same, but the message is shown whatever the notice's answer (only func_0030E100 waits for
+ * it). */
+static inline void event_message_always(int a, int b)
 {
-    int v = *EV_STEP();
+    char *buf = g_007B4E60;
+    int *s = EV_STEP();
 
-    if (v != 3) {
-        if (v == 2)
-            s2();
-        else if (v == 1)
-            s1();
-        else if (v == 0)
-            s0();
+    if (func_0030E1F0() == 2)
+        func_0030E100();
+    func_001204B0(buf, PS2_PTR_PC(PS2_ADDR(func_00390760(func_0036B260() != 0 ? b : a))));
+    func_00374EE0(PS2_ADDR(buf));
+    s[0] = 2;
+}
+
+/* Runs an event's steps 0-2 (3: done). */
+static inline int event_run(void (*s0)(void), void (*s1)(void), void (*s2)(void))
+{
+    switch (*EV_STEP()) {
+    case 0:
+        s0();
+        break;
+    case 1:
+        s1();
+        break;
+    case 2:
+        s2();
+        break;
+    case 3:
+        break;
     }
     return 5;
 }
@@ -217,7 +233,7 @@ void func_003E99F0(void)
     s[0] = 1;
 }
 
-/* 0x003E9A50, 0x8C bytes. */
+/* 0x003E9A50, 0x8C bytes, matching. */
 void func_003E9A50(void)
 {
     event_message(0xD3, 0xD2);
@@ -240,7 +256,7 @@ void func_003E9AE0(void)
     }
 }
 
-/* 0x003E9B80, 0x80 bytes. */
+/* 0x003E9B80, 0x80 bytes, matching. */
 int func_003E9B80(void)
 {
     return event_run(func_003E99F0, func_003E9A50, func_003E9AE0);
@@ -270,7 +286,7 @@ void func_003E9DF0(void)
     s[0] = 1;
 }
 
-/* 0x003E9E50, 0x8C bytes. */
+/* 0x003E9E50, 0x8C bytes, matching. */
 void func_003E9E50(void)
 {
     event_message(0xD9, 0xD8);
@@ -292,7 +308,7 @@ void func_003E9EE0(void)
     }
 }
 
-/* 0x003E9F80, 0x80 bytes. */
+/* 0x003E9F80, 0x80 bytes, matching. */
 int func_003E9F80(void)
 {
     return event_run(func_003E9DF0, func_003E9E50, func_003E9EE0);
@@ -399,7 +415,9 @@ void func_003EA330(int f)
     func_003EA200(f, -0x1E);
 }
 
-/* 0x003EA350, 0x94 bytes. Whether officer `o` is in the battle. */
+#pragma push
+#pragma opt_propagation off
+/* 0x003EA350, 0x94 bytes, matching. Whether officer `o` is in the battle. */
 int func_003EA350(int o)
 {
     int s, k;
@@ -412,6 +430,7 @@ int func_003EA350(int o)
     }
     return 0;
 }
+#pragma pop
 
 /* 0x003EAEF0, 0x4C bytes, matching. */
 void func_003EAEF0(void)
@@ -425,16 +444,17 @@ void func_003EAEF0(void)
     g_007BFB48[0] = 1;
 }
 
-/* 0x003EAF40, 0x54 bytes. */
+/* 0x003EAF40, 0x54 bytes, matching. */
 void func_003EAF40(void)
 {
+    int *g = g_007BFB48;
     int buf[12];
 
     if (func_0036B120() == 1) {
-        g_007BFB48[0] = 2;
+        g[0] = 2;
         func_0036B170(buf);
-        g_007BFB48[2] = buf[0];
-        g_007BFB48[0] = 2;
+        g[2] = buf[0];
+        g[0] = 2;
     }
 }
 
@@ -454,18 +474,24 @@ void func_003EB0E0(void)
     }
 }
 
-/* 0x003EB120, 0x7C bytes. */
+/* 0x003EB120, 0x7C bytes, matching. */
 int func_003EB120(void)
 {
-    if (g_007BFB48[0] == 2) {
-        func_003EAFA0();
-        return 0;
-    }
-    if (g_007BFB48[0] == 1)
-        func_003EAF40();
-    else if (g_007BFB48[0] == 0)
+    int r = 5;
+
+    switch (g_007BFB48[0]) {
+    case 0:
         func_003EAEF0();
-    return 5;
+        break;
+    case 1:
+        func_003EAF40();
+        break;
+    case 2:
+        func_003EAFA0();
+        r = 0;
+        break;
+    }
+    return r;
 }
 
 /* 0x003EB380, 0x38 bytes, matching. */
@@ -503,7 +529,7 @@ void func_003EB3C0(void)
     s[0] = 1;
 }
 
-/* 0x003EB470, 0x8C bytes. */
+/* 0x003EB470, 0x8C bytes, matching. */
 void func_003EB470(void)
 {
     event_message(0xDF, 0xDE);
@@ -528,7 +554,7 @@ void func_003EB500(void)
     }
 }
 
-/* 0x003EB5D0, 0x80 bytes. */
+/* 0x003EB5D0, 0x80 bytes, matching. */
 int func_003EB5D0(void)
 {
     return event_run(func_003EB3C0, func_003EB470, func_003EB500);
@@ -542,13 +568,13 @@ int func_003EB840(void)
     return 0;
 }
 
-/* 0x003EB940, 0x8C bytes. */
+/* 0x003EB940, 0x8C bytes, matching. */
 void func_003EB940(void)
 {
     event_message(0xE5, 0xE4);
 }
 
-/* 0x003EBAA0, 0x80 bytes. */
+/* 0x003EBAA0, 0x80 bytes, matching. */
 int func_003EBAA0(void)
 {
     return event_run(func_003EB880, func_003EB940, func_003EB9D0);
@@ -571,13 +597,13 @@ void func_003EBD70(void)
     s[0] = 1;
 }
 
-/* 0x003EBDD0, 0x8C bytes. */
+/* 0x003EBDD0, 0x8C bytes, matching. */
 void func_003EBDD0(void)
 {
     event_message(0xEB, 0xEA);
 }
 
-/* 0x003EC0B0, 0x80 bytes. */
+/* 0x003EC0B0, 0x80 bytes, matching. */
 int func_003EC0B0(void)
 {
     return event_run(func_003EBD70, func_003EBDD0, func_003EC000);
@@ -602,14 +628,14 @@ void func_003EC460(void)
     s[0] = 1;
 }
 
-/* 0x003EC8F0, 0x80 bytes. */
+/* 0x003EC8F0, 0x80 bytes, matching. */
 int func_003EC8F0(void)
 {
     return event_run(func_003EC460, func_003EC4C0, func_003EC800);
 }
 
 /* Breaks off `f`'s officers listed by func_003EAB60. */
-static int release_all(int f)
+static inline int release_all(int f)
 {
     int list[28], n = func_003EAB60(f, list), k;
 
@@ -618,7 +644,7 @@ static int release_all(int f)
     return 0;
 }
 
-/* 0x003ECC20, 0x6C bytes. */
+/* 0x003ECC20, 0x6C bytes, matching. */
 int func_003ECC20(void)
 {
     return release_all(func_003EA0E0());
@@ -638,19 +664,19 @@ void func_003ECC90(void)
     s[0] = 1;
 }
 
-/* 0x003ECD00, 0x8C bytes. */
+/* 0x003ECD00, 0x8C bytes, matching. */
 void func_003ECD00(void)
 {
-    event_message(0xF9, 0xF8);
+    event_message_always(0xF9, 0xF8);
 }
 
-/* 0x003ECFC0, 0x80 bytes. */
+/* 0x003ECFC0, 0x80 bytes, matching. */
 int func_003ECFC0(void)
 {
     return event_run(func_003ECC90, func_003ECD00, func_003ECEB0);
 }
 
-/* 0x003ED310, 0x6C bytes. */
+/* 0x003ED310, 0x6C bytes, matching. */
 int func_003ED310(void)
 {
     return release_all(func_003EA160());
@@ -668,13 +694,13 @@ void func_003ED380(void)
     s[0] = 1;
 }
 
-/* 0x003ED3F0, 0x8C bytes. */
+/* 0x003ED3F0, 0x8C bytes, matching. */
 void func_003ED3F0(void)
 {
-    event_message(0xFF, 0xFE);
+    event_message_always(0xFF, 0xFE);
 }
 
-/* 0x003ED910, 0x80 bytes. */
+/* 0x003ED910, 0x80 bytes, matching. */
 int func_003ED910(void)
 {
     return event_run(func_003ED380, func_003ED3F0, func_003ED7F0);
@@ -687,19 +713,19 @@ int func_003EDBD0(void)
     return 0;
 }
 
-/* 0x003EDC70, 0x8C bytes. */
+/* 0x003EDC70, 0x8C bytes, matching. */
 void func_003EDC70(void)
 {
-    event_message(0x105, 0x104);
+    event_message_always(0x105, 0x104);
 }
 
-/* 0x003EDED0, 0x80 bytes. */
+/* 0x003EDED0, 0x80 bytes, matching. */
 int func_003EDED0(void)
 {
     return event_run(func_003EDC00, func_003EDC70, func_003EDE40);
 }
 
-/* 0x003EE170, 0x6C bytes. */
+/* 0x003EE170, 0x6C bytes, matching. */
 int func_003EE170(void)
 {
     return release_all(func_003EA0E0());
@@ -717,13 +743,13 @@ void func_003EE1E0(void)
     s[0] = 1;
 }
 
-/* 0x003EE250, 0x8C bytes. */
+/* 0x003EE250, 0x8C bytes, matching. */
 void func_003EE250(void)
 {
-    event_message(0x10B, 0x10A);
+    event_message_always(0x10B, 0x10A);
 }
 
-/* 0x003EE3A0, 0x80 bytes. */
+/* 0x003EE3A0, 0x80 bytes, matching. */
 int func_003EE3A0(void)
 {
     return event_run(func_003EE1E0, func_003EE250, func_003EE2E0);

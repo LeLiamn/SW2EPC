@@ -303,7 +303,7 @@ void func_001AEE80(int k)
 
 /* 0x001AF290, 0x18C bytes. Empties window `k` (windows 0 and 1 also lose their size and
  * place). */
-void func_001AF290(int k)
+static void func_001AF290(int k)
 {
     TextWindow *w = &TWIN[k];
 
@@ -1569,8 +1569,8 @@ extern MenuLine *g_00693960;
 #define g_00693960_SET(v) (g_00693960 = (v))
 #endif
 extern u8 g_00693964, g_00693965, g_00693966, g_00693967;   /* count, chosen, colours */
-extern u8 g_0069395C, g_0069395D, g_0069395F;               /* fade: mode, layer, speed */
-extern signed char g_0069395E;           /* fade: its alpha (also read by sc_ubase.c) */
+extern u8 g_0069395C[], g_0069395D[], g_0069395F[];               /* fade: mode, layer, speed */
+extern signed char g_0069395E[];           /* fade: its alpha (also read by sc_ubase.c) */
 extern u32 g_00669F60[4];
 
 /* Draws text `s` at (x, y) with glyph drawer `draw`, its characters 4/5 as wide. */
@@ -1656,7 +1656,7 @@ void func_001B8AF0(void)
     func_001B8C20(g_00669F60[0] & 2);
 }
 
-/* 0x001B8BB0, 0x34 bytes. Empties the five windows. */
+/* 0x001B8BB0, 0x34 bytes, matching. Empties the five windows. */
 void func_001B8BB0(void)
 {
     int k;
@@ -1737,31 +1737,31 @@ void func_001B8D70(void)
     }
 }
 
-/* 0x001B8F30, 0x2C bytes. Resets the screen fade (mode 1, layer 6). */
+/* 0x001B8F30, 0x2C bytes, matching. Resets the screen fade (mode 1, layer 6). */
 void func_001B8F30(void)
 {
-    g_0069395C = 1;
-    g_0069395D = 6;
-    g_0069395E = 0;
-    g_0069395F = 0;
+    g_0069395C[0] = 1;
+    g_0069395D[0] = 6;
+    g_0069395E[0] = 0;
+    g_0069395F[0] = 0;
 }
 
 /* 0x001B8F60, 0x98 bytes. Starts a fade (`mode` 0 / 2 in, 1 / 3 out, 4 cancels one running) on
  * layer `layer` at speed `speed`. Whether none was running. */
 int func_001B8F60(u8 mode, u8 layer, u8 speed)
 {
-    int busy = g_0069395E != 0 && g_0069395E != -1;
+    int busy = g_0069395E[0] != 0 && g_0069395E[0] != -1;
 
     if (busy) {
         if (mode == 4)
-            g_0069395E = 0;
+            g_0069395E[0] = 0;
         else
-            g_0069395C = mode;
+            g_0069395C[0] = mode;
     } else if (mode != 4) {
-        g_0069395C = mode;
+        g_0069395C[0] = mode;
     }
-    g_0069395D = layer;
-    g_0069395F = speed;
+    g_0069395D[0] = layer;
+    g_0069395F[0] = speed;
     return !busy;
 }
 
@@ -1771,29 +1771,29 @@ int func_001B8F60(u8 mode, u8 layer, u8 speed)
 void func_001B9000(void)
 {
     u64 blend = 0;
-    u8 a = (u8)g_0069395E;
+    u8 a = (u8)g_0069395E[0];
 
-    if (g_0069395C == 3 || g_0069395C == 1) {
-        a = (int)(a - g_0069395F) < 0 ? 0 : a - g_0069395F;
-        blend = (u64)a << 32 | (g_0069395C == 3 ? 0x68 : 0x62);
-    } else if (g_0069395C == 2 || g_0069395C == 0) {
-        a = a + g_0069395F < 0xFF ? a + g_0069395F : 0xFF;
-        blend = (u64)a << 32 | (g_0069395C == 2 ? 0x68 : 0x62);
+    if (g_0069395C[0] == 3 || g_0069395C[0] == 1) {
+        a = (int)(a - g_0069395F[0]) < 0 ? 0 : a - g_0069395F[0];
+        blend = (u64)a << 32 | (g_0069395C[0] == 3 ? 0x68 : 0x62);
+    } else if (g_0069395C[0] == 2 || g_0069395C[0] == 0) {
+        a = a + g_0069395F[0] < 0xFF ? a + g_0069395F[0] : 0xFF;
+        blend = (u64)a << 32 | (g_0069395C[0] == 2 ? 0x68 : 0x62);
     }
-    g_0069395E = (signed char)a;
+    g_0069395E[0] = (signed char)a;
     if (a != 0) {
         u8 *s = func_00105410(), *r0 = func_001050F0(), *r1 = func_001050F0();
 
         *(u64 *)(r0 + 0x10) = blend;
         *(u64 *)(r0 + 0x18) = 0x43;
-        func_00105230(r0, g_0069395D);
+        func_00105230(r0, g_0069395D[0]);
         *(u64 *)(s + 0x20) = 0xFFFF72007000ULL;
         *(u64 *)(s + 0x28) = 0xFFFF8E009000ULL;
         *(u64 *)(s + 0x18) = (u64)a << 24 | 0x3F80000000808080ULL;
-        func_001054B0(s, g_0069395D);
+        func_001054B0(s, g_0069395D[0]);
         *(u64 *)(r1 + 0x10) = 0x8000000044ULL;
         *(u64 *)(r1 + 0x18) = 0x43;
-        func_00105230(r0, g_0069395D);   /* (as in the original: the first register packet) */
+        func_00105230(r0, g_0069395D[0]);   /* (as in the original: the first register packet) */
     }
 }
 

@@ -251,12 +251,15 @@ u8 func_0036B6F0(int p)
     return func_0036B6C0(0, func_00362320(p));
 }
 
-/* 0x0036B820, 0x60 bytes. Whether slot `k` of side `s` has flags `m`. */
+/* 0x0036B820, 0x60 bytes, matching. Whether slot `k` of side `s` has flags `m`. */
 int func_0036B820(u32 s, u32 k, u8 m)
 {
+    u8 f;
+
     if (s >= 2 || !(k < 8))
         return 0;
-    return (*((u8 *)g_007B9620 + s * 0xE0 + k * 0x1C + 14) & m) != 0;
+    f = *((u8 *)g_007B9620 + s * 0xE0 + k * 0x1C + 14);
+    return (f & m) != 0;
 }
 
 /* 0x0036B880, 0x38 bytes, matching. */
@@ -330,13 +333,15 @@ int func_0036BA60(int k)
     return g_007B9808[k];
 }
 
-/* 0x0036CFC0, 0x3C bytes. */
+/* 0x0036CFC0, 0x3C bytes, matching. */
 void func_0036CFC0(void)
 {
-    g_007B9838[2] = g_006AA5F4[4];
-    g_007B9838[0] = g_006AA5F4[2];
-    g_007B9838[1] = g_006AA5F4[3];
-    g_007B9838[3] = g_006AA5F4[5];
+    u8 *s = ((struct { u8 pad[0x10]; u8 b[8]; } *)(g_006AA5F4 - 0x10))->b;
+
+    g_007B9838[0] = s[2];
+    g_007B9838[1] = s[3];
+    g_007B9838[2] = s[4];
+    g_007B9838[3] = s[5];
 }
 
 /* 0x0036D130, 0x20 bytes, matching. */
@@ -546,49 +551,47 @@ int func_0036EFA0(u32 v)
     return 0x14 < v && v < 0x1F;
 }
 
-/* 0x0036F180, 0x54 bytes. */
+/* 0x0036F180, 0x54 bytes, matching. */
 int func_0036F180(u32 v)
 {
-    if (v < 0x1F)
-        /* the jump table at 0x00448440: a switch */
-        switch (v) {
-        case 0:
-        case 1:
-        case 2:
-        case 3:
-        case 4:
-        case 5:
-            return 0;
-        case 6:
-        case 7:
-        case 8:
-        case 9:
-        case 10:
-        case 11:
-        case 12:
-            return 1;
-        case 13:
-        case 14:
-        case 15:
-        case 16:
-        case 17:
-        case 18:
-        case 19:
-        case 20:
-            return 2;
-        case 21:
-        case 22:
-        case 23:
-        case 24:
-        case 25:
-        case 26:
-        case 27:
-        case 28:
-        case 29:
-        case 30:
-            return 3;
-        }
-        return 0;   /* not reached */
+    /* the jump table at 0x00448440 */
+    switch (v) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        return 0;
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+        return 1;
+    case 13:
+    case 14:
+    case 15:
+    case 16:
+    case 17:
+    case 18:
+    case 19:
+    case 20:
+        return 2;
+    case 21:
+    case 22:
+    case 23:
+    case 24:
+    case 25:
+    case 26:
+    case 27:
+    case 28:
+    case 29:
+    case 30:
+        return 3;
+    }
     return 4;
 }
 
@@ -600,7 +603,7 @@ int func_0036F5C0(int s)
 
 /* The voice queue's player and more battle set-up checks (parts of 0x00369580-0x0036E730). */
 
-extern char g_0045D780;
+extern u8 g_0045D780;
 extern int g_0045D79C, g_0045D7A4;
 extern int g_007B9560[0x10][2];          /* the voice queue (voice, delay) */
 extern int g_007B95FC[8];                /* the battle's officers */
@@ -614,72 +617,81 @@ extern u8 *g_0045D2F0;
 #define g_0045D2F0_a (*(ps2ptr *)&g_0045D2F0)
 #define g_0045D2F0_SET(v) (g_0045D2F0 = (v))
 #endif
-extern u32 g_7000015C;
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))
 
-#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
+#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, (g_7000015C >> 0x10) & 0xFFFF)
 
 int func_0036B880(u32 s, u32 k);
 void func_0036D180(int o, u8 *p);
 extern u8 g_006A1D58[][0x68];
 
-/* 0x00369580, 0x94 bytes. The voice player's frame (a 50-frame pause between voices). */
+/* 0x00369580, 0x94 bytes, matching. The voice player's frame (a 50-frame pause between voices). */
 void func_00369580(void)
 {
     if (g_0045D790 >= 1) {
         g_0045D790--;
-        return;
-    }
-    if (g_0045D798 == 0)
-        return;
-    if (g_0045D794 == 0) {
-        g_0045D794 = 1;
-        return;
-    }
-    g_0045D780 = g_0045D780 == 0;
-    if (g_0045D780 == 0 && func_00102960(0) != 0) {
-        g_0045D794 = 0;
-        g_0045D798 = func_0023A630() != 0;
+    } else if (g_0045D798 != 0) {
+        if (g_0045D794 != 0) {
+            g_0045D780 = g_0045D780 == 0;
+            if (g_0045D780 == 0) {
+                if (func_00102960(0) != 0) {
+                    g_0045D794 = 0;
+                    if (func_0023A630() != 0)
+                        g_0045D798 = 1;
+                    else
+                        g_0045D798 = 0;
+                }
+            }
+        } else {
+            g_0045D794 = 1;
+        }
     }
 }
 
-/* 0x00369620, 0xB0 bytes. Steps the voice loading (1 load, 2 wait, 4 loaded, 5 ready). */
+/* 0x00369620, 0xB0 bytes, matching. Steps the voice loading (1 load, 2 wait, 4 loaded, 5 ready). */
 void func_00369620(void)
 {
-    if (g_0045D784 != 5) {
-        if (g_0045D784 == 4) {
-            if (func_00102960(0) != 0)
-                g_0045D784 = 5;
-        } else if (g_0045D784 == 2) {
-            if (func_0023A630() == 0)
-                g_0045D784 = 4;
-        } else if (g_0045D784 == 1 && func_00102960(0) != 0) {
+    switch (g_0045D784) {
+    case 0:
+        break;
+    case 1:
+        if (func_00102960(0) != 0)
             g_0045D784 = 2;
-        }
+        break;
+    case 2:
+        if (func_0023A630() == 0)
+            g_0045D784 = 4;
+        break;
+    case 4:
+        if (func_00102960(0) != 0)
+            g_0045D784 = 5;
+        break;
+    case 5:
+        break;
     }
     func_00369580();
 }
 
 void func_00369750(int v);
 
-/* 0x003696D0, 0x80 bytes. Plays voice `v` once it is ready; whether it started. */
+/* 0x003696D0, 0x80 bytes, matching. Plays voice `v` once it is ready; whether it started. */
 int func_003696D0(int v)
 {
     if (v == -1)
         return 1;
-    if (g_0045D788 == v) {
-        if (g_0045D784 == 5) {
-            func_0023A6D0(v);
-            g_0045D790 = 0x32;
-            g_0045D784 = 0;
-            g_0045D798 = 1;
-            g_0045D794 = 0;
-            g_0045D78C = g_0045D788;
-            return 1;
-        }
+    if (g_0045D788 != v) {
+        func_00369750(v);
         return 0;
     }
-    func_00369750(v);
-    return 0;
+    if (g_0045D784 != 5)
+        return 0;
+    func_0023A6D0(v);
+    g_0045D784 = 0;
+    g_0045D798 = 1;
+    g_0045D790 = 0x32;
+    g_0045D794 = 0;
+    g_0045D78C = g_0045D788;
+    return 1;
 }
 
 /* 0x00369750, 0x68 bytes, matching. Starts loading voice `v`. */
@@ -729,15 +741,19 @@ int func_00369C90(void)
     return officer_ok(g_007B95FC[0]);
 }
 
-/* 0x0036A9B0, 0x6C bytes. */
+/* 0x0036A9B0, 0x6C bytes, matching. */
 void func_0036A9B0(void)
 {
     int k;
 
     for (k = 0; k < 8; k++) {
+        int ok = 0;
         int o = *(int *)((u8 *)g_007B95E0 + 0x1C + k * 4);
 
-        if (officer_ok(o))
+        if (o >= 0)
+            if (o < 0x19F)
+                ok = 1;
+        if (ok)
             func_002F4760(o, 10);
     }
 }
@@ -785,21 +801,22 @@ int func_0036B400(u32 s, u32 k)
     return d < 0 ? 0 : d;
 }
 
-/* 0x0036B510, 0x6C bytes. */
-char func_0036B510(int x)
+/* 0x0036B510, 0x6C bytes, matching. */
+u32 func_0036B510(u32 x)
 {
     int k;
-    char n = 0;
+    u32 n = 0;
 
     for (k = 0; k < 8; k++)
-        n += func_0036B4D0(0, func_00362320(x), k);
+        n = (n + func_0036B4D0(0, func_00362320(x), k)) & 0xFF;
     return n;
 }
 
-/* 0x0036C4B0, 0x80 bytes. The slot of side `s`'s lord (8: none). */
-int func_0036C4B0(int s)
+/* 0x0036C4B0, 0x80 bytes, matching. The slot of side `s`'s lord (8: none). */
+int func_0036C4B0(u32 s)
 {
-    int l = func_002F8F20(func_002F4080(func_003620E0(s, 0))), k;
+    int k;
+    int l = func_002F8F20(func_002F4080(func_003620E0(s, 0)));
 
     for (k = 0; k < 8; k++) {
         if (l == func_003620E0(s, k))
@@ -811,7 +828,8 @@ int func_0036C4B0(int s)
 /* 0x0036CE50, 0x98 bytes. Both sides' soldier totals. */
 void func_0036CE50(void)
 {
-    u32 s, k;
+    u32 k;
+    u32 s;
 
     for (s = 0; s < 2; s++) {
         int n = 0;
@@ -965,12 +983,18 @@ int func_0036DB00(int o, int k)
 {
     int f;
 
-    if (func_0032E7B0() != 0 || k < 0 || k >= 0x35 || k >= 0x28)
+    if (func_0032E7B0() != 0)
         return 0;
-    f = func_002F4080(o);
-    if (f < 0 || f >= 0x19)
+    if (k < 0)
         return 0;
-    return func_0036D9B0(f, k);
+    if (k >= 0x35)
+        return 0;
+    if (k < 0x28) {
+        f = func_002F4080(o);
+        if (f >= 0 && f < 0x19)
+            return func_0036D9B0(f, k);
+    }
+    return 0;
 }
 
 /* 0x0036E680, 0xB4 bytes. One of the enemy's officer groups at random. */
@@ -1033,13 +1057,14 @@ void func_00369990(int k)
     }
 }
 
-/* 0x00369AB0, 0xFC bytes. The queue's frame: the voice started (-1: none). */
+/* 0x00369AB0, 0xFC bytes, matching. The queue's frame: the voice started (-1: none). */
 int func_00369AB0(void)
 {
     int *e, r;
+    int n;
 
     func_00369620();
-    if (g_0045D7AC <= g_0045D7A8)
+    if (!(g_0045D7A8 < g_0045D7AC))
         return -1;
     e = g_007B9560[g_0045D7A8];
     if (func_00369560() != 0) {
@@ -1056,14 +1081,15 @@ int func_00369AB0(void)
             r = g_0045D7A8;
             g_0045D7A4 = g_0045D7A8;
             func_00369820();
-            return r;
-        }
-        if (g_0045D79C < 0x96) {
-            g_0045D79C++;
         } else {
-            func_003697C0();
-            r = g_0045D7A8;
-            func_00369820();
+            n = g_0045D79C;
+            if (n >= 0x96) {
+                func_003697C0();
+                r = g_0045D7A8;
+                func_00369820();
+            } else {
+                g_0045D79C = n + 1;
+            }
         }
     }
     return r;
@@ -1106,7 +1132,10 @@ int func_0036A5B0(int a, int b, int *out)
 /* 0x0036A6C0, 0xD8 bytes. The force's officers not yet chosen. */
 int func_0036A6C0(int a, int *out)
 {
-    int f = func_00327D50(), n = 0, i, j;
+    int f = func_00327D50();
+    int n = 0;
+    int j;
+    int i;
     int *l = (int *)func_002F7B10();
     int c = func_002F7D90(0, func_002F82A0, f, -1, 1, 0);
 

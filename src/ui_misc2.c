@@ -57,8 +57,13 @@ extern u8 *g_005BA6A0;
 /* 0x002C3DC0, 0x3C bytes. The record of kind `k` (0: none). */
 u8 *func_002C3DC0(u8 k)
 {
-    if (g_0045D5B0[0] == k)
-        return g_0045D5B0;
+    int n = 1;
+    u8 *p = g_0045D5B0;
+
+    while (n--) {
+        if (*p == k)
+            return p;
+    }
     return 0;
 }
 
@@ -109,18 +114,23 @@ void func_002C4530(unsigned int *l)
     }
 }
 
-/* 0x002C4570, 0x48 bytes. */
+/* 0x002C4570, 0x48 bytes, matching. */
 void func_002C4570(void)
 {
-    int k;
+    u8 *p = g_00795060[0];
+    int n = 0x10;
 
     g_0045D5A0 = 0;
     g_0045D598 = 0;
     g_0045D594_SET((ps2ptr *)g_00795060[0]);
     g_0045D590_a = 0;
-    for (k = 0; k < 0xF; k++)
-        *(ps2ptr *)g_00795060[k] = PS2_ADDR(g_00795060[k + 1]);
-    *(ps2ptr *)g_00795060[0xF] = 0;
+    while (--n) {
+        u8 *q = p + 0x40;
+
+        *(ps2ptr *)p = PS2_ADDR(q);
+        p = q;
+    }
+    *(ps2ptr *)p = 0;
 }
 
 /* 0x002C45C0, 0x3C bytes, matching. */
@@ -136,18 +146,21 @@ void func_002C4600(const void *p)
     func_00118AC0((unsigned int *)(g_00795460), (u8 *)p, 0x40);
 }
 
-/* 0x002C4630, 0x7C bytes. */
-int func_002C4630(int o, u8 *a, u32 k)
+/* 0x002C4630, 0x7C bytes, matching. */
+int func_002C4630(int o, u8 *a, u8 k)
 {
     (void)a;
-    k &= 0xFF;
-    if (k == 1 || k == 3) {
+    switch (k) {
+    case 0:
+    case 2:
+        return func_0027E8C0(o, k) != 0;
+    case 3:
         func_002C45C0();
         func_0027E610(o);
+        /* fall through */
+    case 1:
         return 1;
     }
-    if (k == 2 || k == 0)
-        return func_0027E8C0(o, k) != 0;
     return 0;
 }
 
@@ -170,28 +183,35 @@ void func_002C4BF0(void)
 {
 }
 
-/* 0x002C4C00, 0x50 bytes. Clears it. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x002C4C00, 0x50 bytes. Clears it (the two counts after the 16 records, 0x005BD6A8 / AC). */
 void func_002C4C00(void)
 {
     u32 k;
 
-    g_005BD6A8 = 0;
-    g_005BD6AC = 0;
+    *(int *)(g_005BC5A8[0] + 0x1100) = 0;
+    *(int *)(g_005BC5A8[0] + 0x1104) = 0;
     for (k = 0; k < 0x10; k++)
         *(int *)g_005BC5A8[k] = -1;
 }
+#pragma pop
 
-/* 0x002C58E0, 0x50 bytes. Which of player `p`'s 16 pad slots holds button `v`. */
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
+/* 0x002C58E0, 0x50 bytes, matching. Which of player `p`'s 16 pad slots holds button `v`. */
 int func_002C58E0(int p, u32 v)
 {
     int k;
 
     for (k = 0; k < 0x10; k++) {
         if (v == g_00669D60[0x2C + p * 0x12 + k])
-            return k;
+            break;
     }
     return k;
 }
+#pragma pop
 
 /* The button icon drawers by pad slot (0x00412660: 0x001A6BD0...). */
 typedef void (*PadIconFn)(int, int, int, int, int, int, int);
@@ -204,18 +224,23 @@ void func_002C5930(int p, u32 v, int a, int b, int c, int d, int e, int f, int g
     ((PadIconFn)PS2_FUNC(g_00412660[func_002C58E0(p, v)]))(a, b, c, d, e, f, g);
 }
 
-/* 0x002C5980, 0x70 bytes. The button's icon text. */
+/* 0x002C5980, 0x70 bytes, matching. The button's icon text. */
 u8 *func_002C5980(int p, u32 v)
 {
-    int k = func_002C58E0(p, v), i = 6;
+    int k = func_002C58E0(p, v);
 
-    if (k == 6)
-        i = 5;
-    else if (k == 5)
-        i = 4;
-    else if (k != 4)
-        i = k;
-    return g_00412680[i];
+    switch (k) {
+    case 4:
+        k = 6;
+        break;
+    case 5:
+        k = 4;
+        break;
+    case 6:
+        k = 5;
+        break;
+    }
+    return g_00412680[k];
 }
 
 /* A gauge: speed, colour (r, g, b), step, value. */

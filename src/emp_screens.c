@@ -39,8 +39,21 @@ extern short g_0045B600[][2], g_0045B610[][2];
 extern int g_0045BBD0[0xC];
 extern u8 g_007BAF10[], g_007BB510[];
 extern int g_007BAF1C[];
-extern float g_007BAEF8, g_007BAED8;
-extern u8 g_007BAEFD, g_007BAEDD;
+
+/* A flag byte: the original writes its bits as signed one-bit fields (LSB first). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} Bits8;
+
+/* Two 0x20-byte records at 0x007BAED8: a float and a flag byte at +5. */
+typedef struct {
+    float f;
+    u8 b4;
+    Bits8 flags;
+    u8 pad[0x1A];
+} Rec7BAED8;
+
+extern Rec7BAED8 g_007BAED8[2];
 
 #define TEX g_0045D7FC
 #define TEX_SET(v) g_0045D7FC_SET(v)
@@ -195,20 +208,20 @@ char *func_003B0BD0(int k)
     return func_00372740(k);
 }
 
-/* 0x003B0DA0, 0x48 bytes. */
+/* 0x003B0DA0, 0x48 bytes, matching. */
 void func_003B0DA0(void)
 {
     func_002ED190(0x25);
-    g_007BAEF8 = 1.0f;
-    g_007BAEFD &= 0xFE;
+    g_007BAED8[1].flags.f0 = 0;
+    g_007BAED8[1].f = 1.0f;
 }
 
-/* 0x003B0DF0, 0x48 bytes. */
+/* 0x003B0DF0, 0x48 bytes, matching. */
 void func_003B0DF0(void)
 {
     func_002ED190(0x26);
-    g_007BAED8 = 1.0f;
-    g_007BAEDD &= 0xFE;
+    g_007BAED8[0].flags.f0 = 0;
+    g_007BAED8[0].f = 1.0f;
 }
 
 /* 0x003B1470, 0x1C bytes, matching. */
@@ -774,26 +787,32 @@ u8 func_003B87C0(void)
     return pick(g_0041C310, 6);
 }
 
-/* 0x003B8850, 0xAC bytes. Another player-force officer sharing the report officer's tie. */
-u32 func_003B8850(void)
-{
-    u32 r = *(u32 *)(func_003B5E90() + 0x724), o;
-    int f = func_00327D50();
-
-    for (o = 0; (int)o <= 0x19E; o++) {
-        if (f == func_002F4080(o) && r != o && func_002F2E20(o) == r)
-            return o;
-    }
-    return 0x19F;
-}
-
 /* Whether `o` is an officer index (0-0x19E). */
 static inline int is_officer(int o)
 {
     return o >= 0 && o < 0x19F;
 }
 
-/* 0x003B8900, 0xBC bytes. */
+#pragma push
+#pragma opt_propagation off
+/* 0x003B8850, 0xAC bytes, matching. Another player-force officer sharing the report officer's tie. */
+u32 func_003B8850(void)
+{
+    u32 r = *(u32 *)(func_003B5E90() + 0x724);
+    int f = func_00327D50();
+    int o;
+
+    for (o = 0; o < 0x19F; o++) {
+        if (is_officer(o) && f == func_002F4080(o) && r != o && func_002F2E20(o) == r)
+            return o;
+    }
+    return 0x19F;
+}
+#pragma pop
+
+#pragma push
+#pragma opt_propagation off
+/* 0x003B8900, 0xBC bytes, matching. */
 int func_003B8900(int f, int v)
 {
     u8 *p = func_003B5E90();
@@ -807,8 +826,11 @@ int func_003B8900(int f, int v)
     }
     return n;
 }
+#pragma pop
 
-/* 0x003B89C0, 0xB0 bytes. */
+#pragma push
+#pragma opt_propagation off
+/* 0x003B89C0, 0xB0 bytes, matching. */
 int func_003B89C0(int f)
 {
     int r = *(int *)(func_003B5E90() + 0x724), o;
@@ -820,6 +842,7 @@ int func_003B89C0(int f)
     }
     return n;
 }
+#pragma pop
 
 /* 0x003B8CD0, 0x98 bytes. */
 int func_003B8CD0(int v)
@@ -921,9 +944,9 @@ int func_003BB660(u32 a, u32 b)
     u8 *q = func_00329850();
     u32 *x = (u32 *)(q + (b & 0xFF) * 0x20), *y = (u32 *)(q + (a & 0xFF) * 0x20);
 
-    if (x[0] < y[0])
+    if (y[0] > x[0])
         return 1;
-    if (y[0] == x[0] && (u8)x[1] < (u8)y[1])
+    if (x[0] == y[0] && (u8)y[1] > (u8)x[1])
         return 1;
     return 0;
 }
@@ -1722,11 +1745,11 @@ void func_003BC450(void)
         func_0017E010(0x31);
 }
 
-/* 0x003BC5E0, 0x7C bytes. Closes it. */
+/* 0x003BC5E0, 0x7C bytes, matching. Closes it. */
 void func_003BC5E0(void)
 {
-    u8 *p = func_003B5E90();
     int k;
+    u8 *p = func_003B5E90();
 
     if (PS2_LOADP(u8 *, (p + 8)) != 0) {
         func_00102EC0(PS2_LOADP(u8 *, (p + 8)));

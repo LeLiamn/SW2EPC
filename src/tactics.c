@@ -141,17 +141,22 @@ void func_0036E080(void)
     func_00118850(g_0045D7B0, 2);
 }
 
-/* 0x0036E260, 0xB0 bytes. Running tactics 0x19 act. */
+/* 0x0036E260, 0xB0 bytes, matching. Running tactics 0x19 act. */
 void func_0036E260(void)
 {
     u32 s, k;
 
     for (s = 0; s < 2; s++) {
         for (k = 0; k < 2; k++) {
-            u8 v = func_0036DD30(s, k);
+            u32 v = func_0036DD30(s, k);
 
-            if (v < 0x1F && func_0036DE00(s, k) != 0 && v == 0x19)
-                func_0036EB40(s, k);
+            if (v < 0x1F && func_0036DE00(s, k) != 0) {
+                switch (v) {
+                case 0x19:
+                    func_0036EB40(s, k);
+                    break;
+                }
+            }
         }
     }
 }
@@ -172,12 +177,27 @@ void func_0036E310(void)
     }
 }
 
-/* 0x0036EFC0, 0xC8 bytes. */
+/* 0x0036EFC0, 0xC8 bytes, matching. */
 int func_0036EFC0(int v)
 {
-    if (v == 0x1E || v == 0x1D || v == 0x1C || v == 0x1B || v == 0x1A || v == 0x19 || v == 0x18
-        || v == 0x17 || v == 0x16 || v == 0x15 || v == 9 || v == 7 || v == 6 || v == 3 || v == 2)
+    switch (v) {
+    case 2:
+    case 3:
+    case 6:
+    case 7:
+    case 9:
+    case 0x15:
+    case 0x16:
+    case 0x17:
+    case 0x18:
+    case 0x19:
+    case 0x1A:
+    case 0x1B:
+    case 0x1C:
+    case 0x1D:
+    case 0x1E:
         return 1;
+    }
     return 0;
 }
 
@@ -300,14 +320,14 @@ int func_0036F610(int v)
     return v + 0x3B;
 }
 
-/* 0x0036F620, 0x7C bytes. */
+typedef struct { int v[5]; } T5;
+/* 0x0036F620, 0x7C bytes, matching. */
 int func_0036F620(void)
 {
-    int t[5], k;
+    T5 t;
 
-    for (k = 0; k < 5; k++)
-        t[k] = g_00415F30[k];
-    return *(int *)(g_00669D60 + 0x224) * 4 / 8 + t[g_00669D60[0x21]];
+    t = *(T5 *)g_00415F30;
+    return *(int *)(g_00669D60 + 0x224) * 4 / 8 + t.v[g_00669D60[0x21]];
 }
 
 /* 30 ints copied as one block. */
@@ -420,10 +440,10 @@ void func_0036E550(int side)
     }
 }
 
-/* 0x0036EA60, 0xC8 bytes. Tactic: turns enemy camps (its timer: 60 or 120 frames). */
+/* 0x0036EA60, 0xC8 bytes, matching. Tactic: turns enemy camps (its timer: 60 or 120 frames). */
 void func_0036EA60(u32 s, u32 k)
 {
-    u8 side = func_0035D5A0(s);
+    int side = func_0035D5A0(s);
     u32 i;
 
     for (i = 0; i < 0x14; i++) {
@@ -448,6 +468,26 @@ extern u8 g_0045D7B8[5];                 /* (small data) */
 
 void func_0036FD30(u32 k, u32 v);
 
+static inline int grp_flags_ok(u32 f)
+{
+    int r = 0;
+
+    if ((f & 1) && !(f & 0x8C40002))
+        r = 1;
+    return r;
+}
+
+static inline int grp_flags_alive(u32 f)
+{
+    int r = 0;
+
+    if (grp_flags_ok(f) && !(f & 4))
+        r = 1;
+    return r;
+}
+
+#define GROUP_ALIVE2(g) grp_flags_alive(*(u32 *)((u8 *)PS2_PTR((g)[0]) + 0x80))
+
 /* 0x0036EC10, 0x144 bytes. Side `s`'s gate groups get strong defence (1000) and morale 120. */
 void func_0036EC10(u32 s)
 {
@@ -456,7 +496,7 @@ void func_0036EC10(u32 s)
     for (k = 0; k < 0x10; k++) {
         int *g = (int *)(func_0033EF80(k));
 
-        if ((g[0x19] & 1) != 0 && GROUP_ALIVE(g) && s == ((u8 *)PS2_PTR(g[0]))[0x79]) {
+        if ((g[0x19] & 1) != 0 && GROUP_ALIVE2(g) && s == ((u8 *)PS2_PTR(g[0]))[0x79]) {
             int i = GROUP_INDEX(g);
 
             if (func_00338410(i)[0x25] == 'G') {
@@ -469,15 +509,15 @@ void func_0036EC10(u32 s)
 }
 
 /* 0x0036ED70, 0x12C bytes. The enemy's gate groups lose their defence. */
-void func_0036ED70(void)
+void func_0036ED70(u32 side)
 {
-    int s = func_0035D5A0(0);
+    int s = func_0035D5A0(side);
     u32 k;
 
     for (k = 0; k < 0x10; k++) {
         int *g = (int *)(func_0033EF80(k));
 
-        if ((g[0x19] & 1) != 0 && GROUP_ALIVE(g) && s == ((u8 *)PS2_PTR(g[0]))[0x79]) {
+        if ((g[0x19] & 1) != 0 && GROUP_ALIVE2(g) && s == ((u8 *)PS2_PTR(g[0]))[0x79]) {
             if (func_00338410(GROUP_INDEX(g))[0x25] == 'G') {
                 g[0x13] = 1;
                 func_00338410(GROUP_INDEX(g))[0x23] = 0;
@@ -486,14 +526,29 @@ void func_0036ED70(void)
     }
 }
 
-/* 0x0036F090, 0xE4 bytes. Whether tactic `k` can be used here. */
+/* 0x0036F090, 0xE4 bytes, matching. Whether tactic `k` can be used here. */
 int func_0036F090(int k)
 {
-    if (k == 0x1D)
-        return func_0036D2E0();
-    if (k == 0x1E || k == 0x17 || k == 0x15 || k == 0x14 || k == 0xC || k == 0xB || k == 10
-        || k == 9 || k == 8 || k == 5 || k == 4 || k == 3 || k == 2 || k == 1 || k == 0)
+    switch (k) {
+    case 0x0:
+    case 0x1:
+    case 0x2:
+    case 0x3:
+    case 0x4:
+    case 0x5:
+    case 0x8:
+    case 0x9:
+    case 0xA:
+    case 0xB:
+    case 0xC:
+    case 0x14:
+    case 0x15:
+    case 0x17:
+    case 0x1E:
         return 1;
+    case 0x1D:
+        return func_0036D2E0();
+    }
     return 0;
 }
 
@@ -583,11 +638,15 @@ u32 func_0036FC60(void)
     return func_0036FBD0()[0];
 }
 
-/* 0x0036FC90, 0x40 bytes. */
+/* 0x0036FC90, 0x40 bytes, matching. */
 int func_0036FC90(void)
 {
+    int r = 0;
+
     func_0036FC60();
-    return func_0036FC60() < 4;
+    if (func_0036FC60() < 4)
+        r = 1;
+    return r;
 }
 
 /* 0x0036FCD0, 0x28 bytes, matching. */

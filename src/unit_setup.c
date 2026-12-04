@@ -216,7 +216,12 @@ u8 *func_00164AE0(int s)
 }
 
 extern u8 g_006CDF60[][0x150];           /* per unit state: models (+0xA0, +0xD0, variant flag +0xD8) */
+#ifdef SW2E_PC
 extern u32 g_00669DB8;                   /* the game mode */
+#else
+extern u32 g_00669DB8[];                   /* the game mode */
+#define g_00669DB8 (g_00669DB8[0])
+#endif
 
 typedef u8 Actor;
 typedef u8 Model;
@@ -856,7 +861,8 @@ extern ps2ptr g_005B5040_a;                  /* (small data) the face motion: he
 #define g_005B5040 ((u32 *)PS2_PTR(g_005B5040_a))
 #define g_005B5040_SET(v) (g_005B5040_a = PS2_ADDR(v))
 #else
-extern u32 *g_005B5040;
+extern u32 *g_005B5040[];
+#define g_005B5040 (g_005B5040[0])
 #define g_005B5040_a (*(ps2ptr *)&g_005B5040)
 #define g_005B5040_SET(v) (g_005B5040 = (v))
 #endif
@@ -866,7 +872,8 @@ extern ps2ptr g_005BA688_a;                   /* (small data) the shared motions
 #define g_005BA688 ((u8 *)PS2_PTR(g_005BA688_a))
 #define g_005BA688_SET(v) (g_005BA688_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA688;
+extern u8 *g_005BA688[];
+#define g_005BA688 (g_005BA688[0])
 #define g_005BA688_a (*(ps2ptr *)&g_005BA688)
 #define g_005BA688_SET(v) (g_005BA688 = (v))
 #endif
@@ -1758,7 +1765,8 @@ extern ps2ptr g_005B4A00_a;      /* the two duelling units */
 #define g_005B4A00 ((u8 *)PS2_PTR(g_005B4A00_a))
 #define g_005B4A00_SET(v) (g_005B4A00_a = PS2_ADDR(v))
 #else
-extern u8 *g_005B4A00;
+extern u8 *g_005B4A00[];
+#define g_005B4A00 (g_005B4A00[0])
 #define g_005B4A00_a (*(ps2ptr *)&g_005B4A00)
 #define g_005B4A00_SET(v) (g_005B4A00 = (v))
 #endif
@@ -1767,7 +1775,8 @@ extern ps2ptr g_005B4A04_a;      /* the two duelling units */
 #define g_005B4A04 ((u8 *)PS2_PTR(g_005B4A04_a))
 #define g_005B4A04_SET(v) (g_005B4A04_a = PS2_ADDR(v))
 #else
-extern u8 *g_005B4A04;
+extern u8 *g_005B4A04[];
+#define g_005B4A04 (g_005B4A04[0])
 #define g_005B4A04_a (*(ps2ptr *)&g_005B4A04)
 #define g_005B4A04_SET(v) (g_005B4A04 = (v))
 #endif
@@ -2251,7 +2260,12 @@ int func_0016AA60(Unit *u, Unit *v, u8 *hit, void *pos, short *damage, u8 alpha)
 }
 
 extern u32 g_00669DE8[][0x12];           /* per player (0x48 bytes): +0 the officer's item list */
+#ifdef SW2E_PC
 extern u8 g_004282AF;                    /* the item effect's divisor */
+#else
+extern u8 g_004282AF[];                    /* the item effect's divisor */
+#define g_004282AF (g_004282AF[0])
+#endif
 
 int func_0016C180(float amount, Unit *u);
 int func_0016D780(float a, float b, float *part, float *point, float *out);
@@ -2398,7 +2412,12 @@ int func_0016B630(u8 *w, Unit *u, float *out)
     return r;
 }
 
+#ifdef SW2E_PC
 extern u32 g_00669F60;                   /* battle flags */
+#else
+extern u32 g_00669F60[];                   /* battle flags */
+#define g_00669F60 (g_00669F60[0])
+#endif
 
 
 /* `p` against the unit's body cylinder (radius +0x88, height +0x84 of the state description):
@@ -2659,7 +2678,12 @@ void func_0016C0B0(Unit *u)
     }
 }
 
+#ifdef SW2E_PC
 extern int g_00669F9C;                   /* the battle's frame counter */
+#else
+extern int g_00669F9C[];                   /* the battle's frame counter */
+#define g_00669F9C (g_00669F9C[0])
+#endif
 
 
 /* 0x0016C180, 0x2F0 bytes. Adds `amount` to the officer's musou gauge (+0x88, at most +0x86),

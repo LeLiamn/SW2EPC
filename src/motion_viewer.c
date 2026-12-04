@@ -424,16 +424,16 @@ void func_003E9250(u8 *u)
     }
 }
 
-/* 0x003E9380, 0xD8 bytes. Runs the current step of the motion list. */
+/* 0x003E9380, 0xD8 bytes, matching. Runs the current step of the motion list. */
 void func_003E9380(u8 *u)
 {
     u8 *p = func_00391250();
-    int m = *(int *)(p + *(int *)(p + 0x180) * 4 + 0x184);
+    int m = ((int *)(p + 0x184))[*(int *)(p + 0x180)];
 
     switch (m) {
     case 1:
         func_003E89D0(u);
-        /* fall through */
+        break;
     case 2:
         func_003E8AA0(u);
         break;

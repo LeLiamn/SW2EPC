@@ -31,7 +31,7 @@ extern u8 g_005BA6A0[0x4];
 extern u8 g_0076F3AC[0x2C];
 extern u8 g_0076F634[0x4];
 extern u8 g_007B98A4[0xDE];
-extern u8 g_007BA85D[0x1];
+extern u8 g_007BA85D[];
 extern u8 g_007BC2A0[0x10];
 extern u8 g_007BC2B0[0x10];
 extern int g_0045D80C;   /* (small data) */
@@ -158,14 +158,13 @@ void func_00373B60(void)
     }
 }
 
-/* 0x00395C90, 0x18C bytes. */
+/* 0x00395C90, 0x18C bytes, matching. */
 void func_00395C90(void)
 {
     u8 auStack_80[128];
     int iVar1;
-    unsigned long long uVar2;
 
-    if ((long long)(*(char *)g_007BA85D) << 0x3F < 0) {
+    if (((struct { signed char b0 : 1; } *)g_007BA85D)->b0 != 0) {
         func_002C7310(0xE8, 0x126, 0, 0x110, 0x2C, 0x80, 0);
         *(u32 *)(g_0056CCA4) = 6;
         *(u32 *)(g_0056CCA4 + 0x4) = 6;
@@ -173,8 +172,7 @@ void func_00395C90(void)
         *(u32 *)(g_0056CCA4 + 0xC) = 6;
         *(u32 *)(g_0056CCA4 + 0x1C) = 0x41A00000;
         *(u32 *)(g_0056CCA4 + 0x20) = 0x41A00000;
-        uVar2 = PS2_ADDR(func_00372A00());
-        func_00146270((u8 *)PS2_PTR(uVar2), 0xF0, 0x12A, 1, 0);
+        func_00146270((u8 *)func_00372A00(), 0xF0, 0x12A, 1, 0);
         *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
         *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
         *(u32 *)(g_0056CCA4) = 5;
@@ -182,7 +180,7 @@ void func_00395C90(void)
         *(u32 *)(g_0056CCA4 + 0x8) = 5;
         *(u32 *)(g_0056CCA4 + 0xC) = 5;
         iVar1 = func_003956B0();
-        func_001204B0(auStack_80, ((u8 *)PS2_PTR(((ps2ptr *)g_0043C120)[iVar1 + 0x2FF])));
+        func_001204B0(auStack_80, ((u8 *)PS2_PTR(*(ps2ptr *)(g_0043C120 + (iVar1 + 0x2FF) * 4))));
         *(u32 *)(g_0056CCA4) = 6;
         *(u32 *)(g_0056CCA4 + 0x4) = 6;
         *(u32 *)(g_0056CCA4 + 0x8) = 6;

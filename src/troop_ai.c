@@ -27,9 +27,10 @@ typedef unsigned int u32;
 extern u8 g_006A3A30[][0xC0];            /* the battle officers (0 and 1: the commanders) */
 extern u8 g_00753190[0x10][0x1A0];       /* the items */
 extern u8 g_00440418[];
-extern u32 g_7000015C;                   /* (scratchpad) the random seed */
+extern u8 g_00693970[];                  /* the game state (battle officers at +0x100C0) */
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 
-#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
+#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
 #define UNITS PS2_GETP(u8 *, 0x700001D0)       /* (scratchpad) the stage units (0x70 bytes each) */
 #define UNITS_SET(v) PS2_SETP(0x700001D0, v)
 #define g_700001E0 ((u8 *)PS2_PTR(0x700001E0))    /* (scratchpad) a unit bit set */
@@ -57,24 +58,29 @@ static inline void order2(u8 *s)
 /* The commander of soldier `s`'s side. */
 #define SIDE_CMD(s) (g_006A3A30[(*(u32 *)((s) + 0xB8) & 0x20) == 0])
 
-/* 0x0027B610, 0x9C bytes. Soldier `s` charges (alone or with others, by chance). */
+/* 0x0027B610, 0x9C bytes, matching. Soldier `s` charges (alone or with others, by chance). */
 void func_0027B610(u8 *s)
 {
     u8 *t = func_001F14E0(s);
 
+    int c;
+
     order2(s);
-    if (RANDOM() % 100 < t[1])
-        func_00204D00(s, 0);
+    c = t[1];
+    if (RANDOM() % 100 < c)
+        func_00204D00(s, 2);
     else
         func_00204D00(s, 1);
 }
 
-/* 0x0027B6B0, 0x7C bytes. */
+/* 0x0027B6B0, 0x7C bytes, matching. */
 void func_0027B6B0(u8 *s)
 {
     u8 *t = func_001F14E0(s);
 
-    if (RANDOM() % 100 < t[3])
+    int c = t[3];
+
+    if (RANDOM() % 100 < c)
         func_00236DD0(PS2_ADDR(s));
     else
         func_0027B730(s);
@@ -118,17 +124,21 @@ void func_0027B730(u8 *s)
         func_00206080(s);
 }
 
-/* 0x0027B970, 0x74 bytes. A soldier's choice by stance (target kind 1). */
+/* 0x0027B970, 0x74 bytes, matching. A soldier's choice by stance (target kind 1). */
 void func_0027B970(u8 *s)
 {
-    char st = s[0x7C];
-
-    if (st == 3 || st == 2)
-        func_00239780(s, 1);
-    else if (st == 1)
-        func_0027B730(s);
-    else if (st == 0)
+    switch (s[0x7C]) {
+    case 0:
         func_0027B6B0(s);
+        break;
+    case 1:
+        func_0027B730(s);
+        break;
+    case 2:
+    case 3:
+        func_00239780(s, 1);
+        break;
+    }
 }
 
 /* 0x0027B9F0, 0xF4 bytes. An archer's choice: shoot, volley, step back or wait. */
@@ -146,17 +156,21 @@ void func_0027B9F0(u8 *s)
         func_00206080(s);
 }
 
-/* 0x0027BAF0, 0x74 bytes. */
+/* 0x0027BAF0, 0x74 bytes, matching. */
 void func_0027BAF0(u8 *s)
 {
-    char st = s[0x7C];
-
-    if (st == 3 || st == 2)
-        func_00239780(s, 1);
-    else if (st == 1)
-        func_002396B0(PS2_ADDR(s), 1);
-    else if (st == 0)
+    switch (s[0x7C]) {
+    case 0:
         func_0027B9F0(s);
+        break;
+    case 1:
+        func_002396B0(PS2_ADDR(s), 1);
+        break;
+    case 2:
+    case 3:
+        func_00239780(s, 1);
+        break;
+    }
 }
 
 /* 0x0027BE70, 0x1C0 bytes. Whether soldier `s` goes for a healing item (its commander below half
@@ -216,69 +230,77 @@ void func_0027C460(u8 *s)
         func_00206080(s);
 }
 
-/* 0x0027C550, 0xB4 bytes. Its guard choice. */
+/* 0x0027C550, 0xB4 bytes, matching. Its guard choice. */
 void func_0027C550(u8 *s)
 {
     u8 *t = func_001F14E0(s);
 
-    if (RANDOM() % 100 < t[0])
+    int c = t[0];
+    int d;
+
+    if (RANDOM() % 100 < c)
         func_0027C420(s);
-    else if (RANDOM() % 100 < t[1])
+    else if (d = t[1], RANDOM() % 100 < d)
         func_0027C3E0(s);
     else
         func_00239830(s);
 }
 
-/* 0x0027C610, 0x74 bytes. */
+/* 0x0027C610, 0x74 bytes, matching. */
 void func_0027C610(u8 *s)
 {
-    char st = s[0x7C];
-
-    if (st == 3 || st == 2)
-        func_00239780(s, 1);
-    else if (st == 1)
-        func_0027C550(s);
-    else if (st == 0)
+    switch (s[0x7C]) {
+    case 0:
         func_0027C460(s);
+        break;
+    case 1:
+        func_0027C550(s);
+        break;
+    case 2:
+    case 3:
+        func_00239780(s, 1);
+        break;
+    }
 }
 
-/* 0x0027C910, 0xB0 bytes. Chance `c` raised when the soldier's life is below half (at most 50). */
+/* 0x0027C910, 0xB0 bytes, matching. Chance `c` raised when the soldier's life is below half (at most 50). */
 int func_0027C910(u8 *s, int c)
 {
     float life = (float)*(short *)(s + 0x82), most = (float)*(short *)(s + 0x80);
 
     if (life * 2.0f < most) {
-        c += (int)((float)c * (50.0f - life / most * 100.0f) * 0.02f);
-        if (c > 0x32)
-            c = 0x32;
+        c += (int)((float)c * (0.02f * (50.0f - life / most * 100.0f)));
+        c = c > 0x32 ? 0x32 : c;
     }
     return c;
 }
 
-/* 0x0027C9C0, 0x9C bytes. */
+/* 0x0027C9C0, 0x9C bytes, matching. */
 void func_0027C9C0(u8 *s)
 {
     u8 *t = func_001F14E0(s);
 
-    if (RANDOM() % 100 < t[4]) {
+    int c = t[4];
+
+    if (RANDOM() % 100 < c) {
         order2(s);
-        func_00271A10(PS2_ADDR(s), 0);
+        func_00271A10(PS2_ADDR(s), 2);
     } else {
         func_00238AE0(s, 0x28);
     }
 }
 
-/* 0x0027CA60, 0x88 bytes. An attack (`strong`: 0x1000001; else 1 or 2 at random). */
+/* 0x0027CA60, 0x88 bytes, matching. An attack (`strong`: 0x1000001; else 1 or 2 at random). */
 void func_0027CA60(u8 *s, int strong)
 {
     u32 f = 2;
 
     order2(s);
-    if (strong == 0) {
+    if (strong != 0) {
+        f = 0x1000001;
+    } else {
         if (RANDOM() % 100 < 0x32)
             f = 1;
-    } else {
-        f = 0x1000001;
     }
     func_00204B60(s, f);
 }
@@ -298,17 +320,19 @@ void func_0027CAF0(u8 *s)
         func_00206080(s);
 }
 
-/* 0x0027CC10, 0xD8 bytes. Its guard choice. */
+/* 0x0027CC10, 0xD8 bytes, matching. Its guard choice. */
 void func_0027CC10(u8 *s)
 {
     u8 *l = PS2_LOADP(u8 *, (s + 8)), *t;
+    int c;
 
     if (l == 0)
         return;
     t = func_001F14E0(s);
-    if (*(int *)(l + 0xC) == 0 && RANDOM() % 100 < t[6]) {
+    c = *(int *)(l + 0xC) != 0;
+    if (!c && (c = t[6], RANDOM() % 100 < c)) {
         order2(s);
-        func_00271A10(PS2_ADDR(s), 0);
+        func_00271A10(PS2_ADDR(s), 2);
     } else {
         func_00204BB0(s);
         *(u32 *)(s + 0xBC) &= 0xFFF8003F;
@@ -316,17 +340,21 @@ void func_0027CC10(u8 *s)
     }
 }
 
-/* 0x0027CCF0, 0x74 bytes. */
+/* 0x0027CCF0, 0x74 bytes, matching. */
 void func_0027CCF0(u8 *s)
 {
-    char st = s[0x7C];
-
-    if (st == 3 || st == 2)
-        func_00239780(s, 1);
-    else if (st == 1)
-        func_0027CC10(s);
-    else if (st == 0)
+    switch (s[0x7C]) {
+    case 0:
         func_0027CAF0(s);
+        break;
+    case 1:
+        func_0027CC10(s);
+        break;
+    case 2:
+    case 3:
+        func_00239780(s, 1);
+        break;
+    }
 }
 
 /* 0x0027D050, 0x14C bytes. Now and then a soldier drops a healing item (8 or 9) for its
@@ -366,17 +394,21 @@ void func_0027D1A0(u8 *s)
         func_00206080(s);
 }
 
-/* 0x0027D2C0, 0x74 bytes. */
+/* 0x0027D2C0, 0x74 bytes, matching. */
 void func_0027D2C0(u8 *s)
 {
-    char st = s[0x7C];
-
-    if (st == 3 || st == 2)
-        func_00239780(s, 1);
-    else if (st == 1)
-        func_002396B0(PS2_ADDR(s), 1);
-    else if (st == 0)
+    switch (s[0x7C]) {
+    case 0:
         func_0027D1A0(s);
+        break;
+    case 1:
+        func_002396B0(PS2_ADDR(s), 1);
+        break;
+    case 2:
+    case 3:
+        func_00239780(s, 1);
+        break;
+    }
 }
 
 /* 0x0027D6B0, 0x2B0 bytes. Stage unit `u` takes action `how` (0/2 open, 1/3 shut) of its map
@@ -486,21 +518,27 @@ void func_0027DDE0(void)
         func_0027DC40(UNITS + k * 0x70);
 }
 
-/* 0x0027DEA0, 0xF0 bytes. The gate objects' state `v` (0: both kinds, 1: the map, 2: the stage
+/* 0x0027DEA0, 0xF0 bytes, matching. The gate objects' state `v` (0: both kinds, 1: the map, 2: the stage
  * units of object 2). */
 void func_0027DEA0(int k, int v)
 {
-    if (k == 1 || k == 0)
+    switch (k) {
+    case 0:
+    case 1:
         func_00190060(v);
-    if (k == 2 || k == 0) {
+    }
+    switch (k) {
+    case 0:
+    case 2: {
         u32 n = func_00196A10(), j;
 
         for (j = 0; j < n; j++) {
             u8 *u = UNITS + j * 0x70;
 
-            if ((char)func_001FF100(*(u16 *)(u + 0x54), 10) == 2)
+            if ((u8)func_001FF100(*(u16 *)(u + 0x54), 10) == 2)
                 func_0027D6B0(u, g_00440418[v & 0xFF]);
         }
+    }
     }
 }
 
@@ -508,9 +546,12 @@ void func_0027DEA0(int k, int v)
 /* 0x0027AE70, 0x7C bytes. A healer soldier goes to its commander. */
 void func_0027AE70(u8 *s)
 {
-    u8 *c = SIDE_CMD(s);
+    int k = 1;
 
-    func_0027B350(func_001F1360(s, 1), s, c);
+    if ((*(u32 *)(s + 0xB8) & 0x20) != 0)
+        k = 0;
+
+    func_0027B350(func_001F1360(s, 1), s, g_00693970 + k * 0xC0 + 0x100C0);
 }
 
 /* 0x0027AEF0, 0x34 bytes, matching. Soldier `s` takes order `k`. */
@@ -570,17 +611,21 @@ void func_0027B1B0(u8 *s)
         func_00206080(s);
 }
 
-/* 0x0027B2D0, 0x74 bytes. */
+/* 0x0027B2D0, 0x74 bytes, matching. */
 void func_0027B2D0(u8 *s)
 {
-    char st = s[0x7C];
-
-    if (st == 3 || st == 2)
-        func_00239780(s, 1);
-    else if (st == 1)
-        func_002396B0(PS2_ADDR(s), 1);
-    else if (st == 0)
+    switch (s[0x7C]) {
+    case 0:
         func_0027B1B0(s);
+        break;
+    case 1:
+        func_002396B0(PS2_ADDR(s), 1);
+        break;
+    case 2:
+    case 3:
+        func_00239780(s, 1);
+        break;
+    }
 }
 
 /* The soldiers' basic orders (0x00204BB0-0x002054B8): soldiers here are battle officer records
@@ -766,12 +811,12 @@ int func_00205360(int a, int k, int p, u8 *o, u8 *t, int *down)
     return 1;
 }
 
-/* 0x00205480, 0x38 bytes. Whether soldier `s` is in a formation that holds. */
+/* 0x00205480, 0x38 bytes, matching. Whether soldier `s` is in a formation that holds. */
 int func_00205480(u8 *s)
 {
-    if ((*(u32 *)(s + 0xB8) & 0x80) == 0)
-        return 0;
-    return (*(u32 *)(PS2_LOADP(u8 *, (s + 0x10)) + 0x84) & 0x800) != 0;
+    if ((*(u32 *)(s + 0xB8) & 0x80) != 0 && (*(u32 *)(PS2_LOADP(u8 *, (s + 0x10)) + 0x84) & 0x800) != 0)
+        return 1;
+    return 0;
 }
 
 /* The soldiers' running orders (0x002018B0-0x00201F7C). */
@@ -780,11 +825,19 @@ int func_00271E70(u8 *s);
 void func_00237B70(u8 *s);
 void func_00201990(u8 *s);
 
+/* A 16-byte copy (the original's vector copy). */
+static inline void copy_qword(void *d, void *s)
+{
+    typedef struct { __int128 q; } Q;
+
+    *(Q *)d = *(Q *)s;
+}
+
 /* Soldier `s`'s actor forgets its move target. */
 static inline void stop_target(u8 *a)
 {
     *(u32 *)(a + 0x13C) = 0;
-    *(__int128 *)(a + 0x1D0) = *(__int128 *)PS2_PTR(0x700000C0);
+    copy_qword(a + 0x1D0, PS2_PTR(0x700000C0));
 }
 
 /* 0x002018B0, 0x60 bytes. Order 0x10000 (wait): ends with its timer. */
@@ -803,7 +856,7 @@ void func_00201910(u8 *s)
 {
     u8 *a = PS2_LOADP(u8 *, (s + 0x14));
 
-    if (*(short *)(s + 0x78) == 0 || func_00271E70(s) == 0) {
+    if (*(u16 *)(s + 0x78) == 0 || func_00271E70(s) == 0) {
         *(u32 *)(s + 0xBC) &= ~0x4000;
         *(u32 *)(s + 0x6C) = 0;
         *(int *)(s + 0x74) = -1;
@@ -883,27 +936,28 @@ void func_00201E30(u8 *s)
 {
     u32 f = *(u32 *)(s + 0xBC);
 
-    if ((f & 0x7FFC0) == 0) {
-        if (*(int *)(PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 0x14)) + 0x210)) + 0x14) == 0)
-            func_00206080(s);
-    } else if ((f & 0x200) != 0) {
-        func_00201990(s);
-    } else if ((f & 0x4000) != 0) {
-        func_00201910(s);
-    } else if ((f & 0x10000) != 0) {
-        func_002018B0(s);
-    } else if ((f & 0x40) != 0) {
-        func_00201D30(s);
-    } else if ((f & 0x80) != 0) {
-        func_00201CA0(s);
-    } else if ((f & 0x100) != 0) {
-        func_00201C30(s);
-    } else if ((f & 0x8000) != 0) {
-        func_00237B70(s);
-    } else if ((f & 0x20000) != 0) {
-        func_00201780(s);
-    } else if ((f & 0x40000) != 0) {
-        func_002015A0(s);
+    if ((f & 0x7FFC0) != 0) {
+        if ((f & 0x200) != 0) {
+            func_00201990(s);
+        } else if ((f & 0x4000) != 0) {
+            func_00201910(s);
+        } else if ((f & 0x10000) != 0) {
+            func_002018B0(s);
+        } else if ((f & 0x40) != 0) {
+            func_00201D30(s);
+        } else if ((f & 0x80) != 0) {
+            func_00201CA0(s);
+        } else if ((f & 0x100) != 0) {
+            func_00201C30(s);
+        } else if ((f & 0x8000) != 0) {
+            func_00237B70(s);
+        } else if ((f & 0x20000) != 0) {
+            func_00201780(s);
+        } else if ((f & 0x40000) != 0) {
+            func_002015A0(s);
+        }
+    } else if (*(int *)(PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 0x14)) + 0x210)) + 0x14) == 0) {
+        func_00206080(s);
     }
 }
 
@@ -995,43 +1049,54 @@ void func_00203600(u8 *s)
     }
 }
 
-/* 0x00203660, 0x88 bytes. Steps soldier `s`'s order 3-6. */
+/* 0x00203660, 0x88 bytes, matching. Steps soldier `s`'s order 3-6. */
 void func_00203660(u8 *s)
 {
-    char o = s[0x7D];
-
-    if (o == 6)
-        func_00202F60(s);
-    else if (o == 5)
-        func_002032F0(s);
-    else if (o == 4)
-        func_002034F0(s);
-    else if (o == 3)
+    switch (s[0x7D]) {
+    case 3:
         func_00203600(s);
+        break;
+    case 4:
+        func_002034F0(s);
+        break;
+    case 5:
+        func_002032F0(s);
+        break;
+    case 6:
+        func_00202F60(s);
+        break;
+    }
 }
 
-/* 0x002036F0, 0xD8 bytes. Soldier `s`'s timed boosts run out (+0xA4: attack 0x8000000, defence
+/* 0x002036F0, 0xD8 bytes, matching. Soldier `s`'s timed boosts run out (+0xA4: attack 0x8000000, defence
  * 0x10000000, 0x20000000). */
 void func_002036F0(u8 *s)
 {
+    u8 *b = s + 0x98;          /* the boosts: +0 attack, +4 defence, +0xC time, +0x11 */
     u32 f;
+    int on;
 
-    if (*(short *)(s + 0xA4) != 0)
-        (*(short *)(s + 0xA4))--;
+    if (*(u16 *)(b + 0xC) > 0)
+        (*(u16 *)(b + 0xC))--;
     f = *(u32 *)(s + 0xBC);
     if ((f & 0x8000000) != 0) {
-        if (*(short *)(s + 0xA4) == 0) {
-            *(float *)(s + 0x98) = 1.0f;
+        on = *(u16 *)(b + 0xC) > 0;
+        if (!on) {
+            *(float *)b = 1.0f;
             *(u32 *)(s + 0xBC) &= 0xF7FFFFFF;
         }
     } else if ((f & 0x10000000) != 0) {
-        if (*(short *)(s + 0xA4) == 0) {
-            *(float *)(s + 0x9C) = 1.0f;
+        on = *(u16 *)(b + 0xC) > 0;
+        if (!on) {
+            *(float *)(b + 4) = 1.0f;
             *(u32 *)(s + 0xBC) &= 0xEFFFFFFF;
         }
-    } else if ((f & 0x20000000) != 0 && *(short *)(s + 0xA4) == 0) {
-        s[0xA9] = 0;
-        *(u32 *)(s + 0xBC) &= 0xDFFFFFFF;
+    } else if ((f & 0x20000000) != 0) {
+        on = *(u16 *)(b + 0xC) > 0;
+        if (!on) {
+            b[0x11] = 0;
+            *(u32 *)(s + 0xBC) &= 0xDFFFFFFF;
+        }
     }
 }
 

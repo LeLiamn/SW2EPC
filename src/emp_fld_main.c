@@ -33,6 +33,9 @@ typedef struct {
     int weight;
 } Pick;
 
+typedef struct { Pick p[2]; } Picks2;   /* tables copied whole (struct assignment) */
+typedef struct { Pick p[3]; } Picks3;
+
 /* A ranged pick (`lo`-`hi`). */
 typedef struct {
     u32 id;
@@ -52,7 +55,7 @@ extern u8 *g_005BA6A0;
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
 extern u8 g_00669D60[];                  /* the settings */
-extern int g_00669F9C;                   /* the battle's frame counter */
+extern int g_00669F9C[];                 /* the battle's frame counter */
 extern u32 g_0076E700[];                 /* per model kind flags */
 #ifdef SW2E_PC
 extern ps2ptr g_0045D080_a;         /* (small data) the default drop */
@@ -64,11 +67,14 @@ extern int (*g_0045D080)(u32 k);
 #define g_0045D080_SET(f) (g_0045D080 = (f))
 #endif
 extern u32 g_00415850[48], g_00415910[48], g_004159D0[70], g_00415AF0[70], g_00415C10[28];
+
+typedef struct { u32 v[48]; } Words48;   /* copied whole (struct assignment) */
+typedef struct { u32 v[70]; } Words70;
 extern Pick g_00415C80[2], g_00415C90[3], g_00415CB0[3];
 extern u32 g_00415CD0[5];
-extern u32 g_7000015C;                   /* (scratchpad) the random seed */
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 
-#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
+#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
 #define UNIT(i) (g_00693970 + (i) * 0x88)
 #define GROUP(i) ((u8 **)g_006A1D58[i])
 #define GROUP_INDEX(g) (((u8 *)(g) - g_006A1D58[0]) / 0x68)
@@ -103,17 +109,31 @@ int func_0035D5A0(int side)
     return side == 0;
 }
 
-/* 0x0035D5B0, 0x30 bytes. */
+/* 0x0035D5B0, 0x30 bytes, matching. */
 int func_0035D5B0(int k)
 {
-    return func_0035D5E0(k) == 0;
+    switch (func_0035D5E0(k)) {
+    case 0:
+        return 1;
+    }
+    return 0;
 }
 
-/* 0x0035D5E0, 0x7C bytes. Whether `k` is one of 0-3, 6, 8, 10, 12, 14. */
+/* 0x0035D5E0, 0x7C bytes, matching. Whether `k` is one of 0-3, 6, 8, 10, 12, 14. */
 int func_0035D5E0(int k)
 {
-    if (k == 0xE || k == 0xC || k == 10 || k == 8 || k == 6 || k == 3 || k == 2 || k == 1 || k == 0)
+    switch (k) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 6:
+    case 8:
+    case 10:
+    case 0xC:
+    case 0xE:
         return 1;
+    }
     return 0;
 }
 
@@ -134,52 +154,40 @@ void func_0035D660(void)
     func_0035F030();
 }
 
-/* 0x0035D6E0, 0x48 bytes. */
+/* 0x0035D6E0, 0x48 bytes, matching. */
 u32 func_0035D6E0(int k)
 {
-    u32 t[48];
-    int i;
+    Words48 t = *(Words48 *)g_00415850;
 
-    for (i = 0; i < 48; i++)
-        t[i] = g_00415850[i];
-    return t[k];
+    return t.v[k];
 }
 
-/* 0x0035D730, 0x48 bytes. */
+/* 0x0035D730, 0x48 bytes, matching. */
 u32 func_0035D730(int k)
 {
-    u32 t[48];
-    int i;
+    Words48 t = *(Words48 *)g_00415910;
 
-    for (i = 0; i < 48; i++)
-        t[i] = g_00415910[i];
-    return t[k];
+    return t.v[k];
 }
 
-/* 0x0035D780, 0x64 bytes. */
+/* 0x0035D780, 0x64 bytes, matching. */
 u32 func_0035D780(int k)
 {
-    u32 t[72];
-    int i;
+    Words70 t = *(Words70 *)g_004159D0;
 
-    for (i = 0; i < 70; i++)
-        t[i] = g_004159D0[i];
-    if (k < 0 || k > 0x45)
+    if (k < 0 || k >= 0x46)
         return 0x1E;
-    return t[k];
+    return t.v[k];
 }
 
-/* 0x0035D7F0, 0x64 bytes. */
+/* 0x0035D7F0, 0x64 bytes, matching. */
 u32 func_0035D7F0(int k)
 {
-    u32 t[72];
-    int i;
+    Words70 t = *(Words70 *)g_00415AF0;
 
-    for (i = 0; i < 70; i++)
-        t[i] = g_00415AF0[i];
-    if (k < 0 || k > 0x45)
+    if (k < 0 || k >= 0x46)
         return 0x39;
-    return t[k];
+    return t.v[k];
 }
 
 /* 0x0035D860, 0x74 bytes, matching. Whether group `g` shows its marker. */
@@ -201,7 +209,7 @@ int func_0035D860(u8 **g)
 #define UNIT_MODEL(u) PS2_LOADP(u8 *, (g_00693970 + 0x100C0 + 0x14 + *(int *)((u) + 0x14) * 0xC0))
 #define UNIT_MODEL_SET(u, v) PS2_STOREP(u8 *, (g_00693970 + 0x100C0 + 0x14 + *(int *)((u) + 0x14) * 0xC0), v)
 
-/* 0x0035D8E0, 0xFC bytes. Shows or hides the markers of the 16 officers' groups. */
+/* 0x0035D8E0, 0xFC bytes, matching. Shows or hides the markers of the 16 officers' groups. */
 void func_0035D8E0(void)
 {
     u32 k;
@@ -214,10 +222,12 @@ void func_0035D8E0(void)
         m = UNIT_MODEL(u);
         if (*(int *)(m + 0x11C) == 0)
             continue;
-        if (func_0035D860(func_0033EF80(k)) == 0)
+        if (func_0035D860(func_0033EF80(k)) != 0) {
+            if ((g_0076E700[m[0x14E]] & 0x1000000) == 0)
+                func_00253300(0x18, m);
+        } else {
             func_00253690(0x18, m);
-        else if ((g_0076E700[m[0x14E]] & 0x1000000) == 0)
-            func_00253300(0x18, m);
+        }
     }
 }
 
@@ -268,28 +278,27 @@ u8 func_0035DB20(int a, int b)
     return 0x7F;
 }
 
-/* 0x0035DB50, 0x78 bytes. Picks one of the `n` entries of `t` by weight. */
+/* 0x0035DB50, 0x78 bytes, matching. Picks one of the `n` entries of `t` by weight. */
 u32 func_0035DB50(Pick *t, int n)
 {
-    int s = 0, k = 0;
-    u32 r = RANDOM();
+    int k, r = RANDOM() % 100, s = 0;
 
-    for (; k < n; k++) {
+    for (k = 0; k < n; k++) {
         s += t[k].weight;
-        if ((int)(r % 100) < s)
+        if (s > r)
             break;
     }
     return t[k].id;
 }
 
-/* 0x0035DBD0, 0x98 bytes. Picks the entry of `t` whose range holds a random number below
+/* 0x0035DBD0, 0x98 bytes, matching. Picks the entry of `t` whose range holds a random number below
  * `total`. */
 u32 func_0035DBD0(RangePick *t, int n, int total)
 {
-    int r = total == 0 ? 0 : (int)RANDOM() % total, k;
+    int r = total != 0 ? (int)(RANDOM() % (u32)total) : 0, k;
 
     for (k = 0; k < n; k++) {
-        if (t[k].lo <= r && r <= t[k].hi)
+        if (r >= t[k].lo && r <= t[k].hi)
             break;
     }
     return t[k].id;
@@ -421,21 +430,22 @@ void func_0035E0D0(void)
 {
 }
 
-/* 0x0035E0E0, 0xAC bytes. Every 50 frames, the drops whose time came (again after one count
+/* 0x0035E0E0, 0xAC bytes, matching. Every 50 frames, the drops whose time came (again after one count
  * when nothing dropped). */
 void func_0035E0E0(void)
 {
-    BaseDrop *d = g_007B6D30;
     u32 k;
+    BaseDrop *d;
 
-    if (g_00669F9C % 0x32 != 0)
+    if (g_00669F9C[0] % 0x32 != 0)
         return;
+    d = g_007B6D30;
     for (k = 0; k < 0x14; k++, d++) {
         if (d->on != 0 && d->period != 0 && --d->timer < 1) {
-            if (((DropFn)PS2_FUNC(d->drop))(k) == 0)
-                d->timer = 1;
-            else
+            if (((DropFn)PS2_FUNC(d->drop))(k) != 0)
                 d->timer = d->period;
+            else
+                d->timer = 1;
         }
     }
 }
@@ -508,56 +518,46 @@ int func_0035E2D0(u32 k)
     return !(func_00352780(b, func_0035D5A0(func_0034EDB0(b))) != 0);
 }
 
-/* 0x0035E370, 0x104 bytes. Drops one of the `n` items of `t` by weight at base `k` (one better
+/* 0x0035E370, 0x104 bytes, matching. Drops one of the `n` items of `t` by weight at base `k` (one better
  * with event 5 when `better`). */
 int func_0035E370(u32 k, Pick *t, u32 n, int better)
 {
-    u32 s = 0, i = 0, r = RANDOM();
+    u32 i, r = RANDOM() % 100, s = 0;
 
-    for (; i < n; i++) {
+    for (i = 0; i < n; i++) {
         s += t[i].weight;
-        if (r % 100 < s)
+        if (s > r)
             break;
     }
-    if (better != 0 && func_0036F390(0, 5) != 0) {
+    if (better != 0 && func_0036F390(0, 5) != 0)
         i++;
-        if (i > n - 1)
-            i = n - 1;
-    }
+    i = n - 1 < i ? n - 1 : i;
     func_0024D070(t[i].id, (unsigned int *)(&g_007B6D30[k]));
     return 1;
 }
 
-/* 0x0035E480, 0x54 bytes. */
+/* 0x0035E480, 0x54 bytes, matching. */
 int func_0035E480(u32 k)
 {
-    Pick t[2];
+    Picks2 t = *(Picks2 *)g_00415C80;
 
-    t[0] = g_00415C80[0];
-    t[1] = g_00415C80[1];
-    return func_0035E370(k, t, 2, 0);
+    return func_0035E370(k, t.p, 2, 0);
 }
 
-/* 0x0035E4E0, 0x6C bytes. */
+/* 0x0035E4E0, 0x6C bytes, matching. */
 int func_0035E4E0(u32 k)
 {
-    Pick t[3];
+    Picks3 t = *(Picks3 *)g_00415C90;
 
-    t[0] = g_00415C90[0];
-    t[1] = g_00415C90[1];
-    t[2] = g_00415C90[2];
-    return func_0035E370(k, t, 3, 0);
+    return func_0035E370(k, t.p, 3, 0);
 }
 
-/* 0x0035E550, 0x6C bytes. */
+/* 0x0035E550, 0x6C bytes, matching. */
 int func_0035E550(u32 k)
 {
-    Pick t[3];
+    Picks3 t = *(Picks3 *)g_00415CB0;
 
-    t[0] = g_00415CB0[0];
-    t[1] = g_00415CB0[1];
-    t[2] = g_00415CB0[2];
-    return func_0035E370(k, t, 3, 1);
+    return func_0035E370(k, t.p, 3, 1);
 }
 
 /* 0x0035E5C0, 0x334 bytes. Drops a healing item at base `k`, its size from the players' average
@@ -598,19 +598,22 @@ int func_0035E5C0(u32 k)
     return 1;
 }
 
-/* 0x0035E900, 0xC0 bytes. Base `k`'s drop: 5% one kind, 25% another, else a healing item. */
+/* 0x0035E900, 0xC0 bytes, matching. Base `k`'s drop: 5% one kind, 25% another, else a healing item. */
 int func_0035E900(u32 k)
 {
     u32 r;
+    int v;
 
     if (func_0035E2D0(k) == 0)
         return 0;
     r = RANDOM() % 100;
     if (r < 5)
-        return func_0035E480(k);
-    if (r < 5)
-        return func_0035E4E0(k);
-    if (r < 0x1E)
-        return func_0035E550(k);
-    return func_0035E5C0(k);
+        v = func_0035E480(k);
+    else if (r < 5)
+        v = func_0035E4E0(k);
+    else if (r < 0x1E)
+        v = func_0035E550(k);
+    else
+        v = func_0035E5C0(k);
+    return v;
 }

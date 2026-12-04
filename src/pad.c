@@ -62,7 +62,8 @@ typedef struct {
 #define PAD_READY(p) (((p)->flags & 1) ? ((p)->connected & 1) == 1 : 0)
 
 extern int g_0045D20C;                    /* a soft reset asked (see main.c) */
-extern int g_0045D210, g_0045D214;        /* (g_0045D214: the reset combination allowed) */
+extern int g_0045D210;        /* (g_0045D214: the reset combination allowed) */
+extern int g_0045D214;
 extern u8 g_0045D204;                     /* (small data) the ports to open (bit per port) */
 extern int g_0045D208;                    /* (small data) frames left of Start + Select */
 

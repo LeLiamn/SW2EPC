@@ -698,11 +698,16 @@ void func_0032F8A0(void)
     }
 }
 
-/* 0x003315E0, 0x138 bytes. */
+/* 0x003315E0, 0x138 bytes, matching. */
 void func_003315E0(int param_1)
 {
+#ifdef SW2E_PC
     unsigned long long uVar1;
     unsigned long long uVar2;
+#else
+    unsigned int uVar1;
+    unsigned int uVar2;
+#endif
     u8 * uVar3;
 
     uVar3 = g_007B4E60;
@@ -725,11 +730,11 @@ void func_003315E0(int param_1)
     case 0xB:
         uVar3 = func_00390760(0xEC);
         break;
-    case 0xC:
-        uVar3 = func_00390760(0xFA);
-        break;
     case 0xD:
         uVar3 = func_00390760(0xF4);
+        break;
+    case 0xC:
+        uVar3 = func_00390760(0xFA);
         break;
     case 0xE:
         uVar3 = func_00390760(0x100);
@@ -746,18 +751,21 @@ void func_003315E0(int param_1)
         func_001204B0(g_007B4E60, PS2_PTR(uVar1), uVar2);
         break;
     default:
-        goto switchD_00331618_default;
+        return;
     }
     func_00374EE0(PS2_ADDR(uVar3));
-switchD_00331618_default:
-    ;
 }
 
-/* 0x00331720, 0x138 bytes. */
+/* 0x00331720, 0x138 bytes, matching. */
 void func_00331720(int param_1)
 {
+#ifdef SW2E_PC
     unsigned long long uVar1;
     unsigned long long uVar2;
+#else
+    unsigned int uVar1;
+    unsigned int uVar2;
+#endif
     u8 * uVar3;
 
     uVar3 = g_007B4E60;
@@ -780,11 +788,11 @@ void func_00331720(int param_1)
     case 0xB:
         uVar3 = func_00390760(0xEE);
         break;
-    case 0xC:
-        uVar3 = func_00390760(0xFC);
-        break;
     case 0xD:
         uVar3 = func_00390760(0xF6);
+        break;
+    case 0xC:
+        uVar3 = func_00390760(0xFC);
         break;
     case 0xE:
         uVar3 = func_00390760(0x102);
@@ -800,18 +808,21 @@ void func_00331720(int param_1)
         func_001204B0(g_007B4E60, PS2_PTR(uVar1), uVar2);
         break;
     default:
-        goto switchD_0033175c_default;
+        return;
     }
     func_00374EE0(PS2_ADDR(uVar3));
-switchD_0033175c_default:
-    ;
 }
 
-/* 0x00331860, 0x138 bytes. */
+/* 0x00331860, 0x138 bytes, matching. */
 void func_00331860(int param_1)
 {
+#ifdef SW2E_PC
     unsigned long long uVar1;
     unsigned long long uVar2;
+#else
+    unsigned int uVar1;
+    unsigned int uVar2;
+#endif
     u8 * uVar3;
 
     uVar3 = g_007B4E60;
@@ -834,11 +845,11 @@ void func_00331860(int param_1)
     case 0xB:
         uVar3 = func_00390760(0xEF);
         break;
-    case 0xC:
-        uVar3 = func_00390760(0xFD);
-        break;
     case 0xD:
         uVar3 = func_00390760(0xF7);
+        break;
+    case 0xC:
+        uVar3 = func_00390760(0xFD);
         break;
     case 0xE:
         uVar3 = func_00390760(0x103);
@@ -855,18 +866,21 @@ void func_00331860(int param_1)
         func_001204B0(g_007B4E60, PS2_PTR(uVar1), uVar2);
         break;
     default:
-        goto switchD_00331898_default;
+        return;
     }
     func_00374EE0(PS2_ADDR(uVar3));
-switchD_00331898_default:
-    ;
 }
 
-/* 0x003319A0, 0x140 bytes. */
+/* 0x003319A0, 0x140 bytes, matching. */
 void func_003319A0(int param_1)
 {
+#ifdef SW2E_PC
     unsigned long long uVar1;
     unsigned long long uVar2;
+#else
+    unsigned int uVar1;
+    unsigned int uVar2;
+#endif
     u8 * uVar3;
 
     uVar3 = g_007B4E60;
@@ -889,11 +903,11 @@ void func_003319A0(int param_1)
     case 0xB:
         uVar3 = func_00390760(0xED);
         break;
-    case 0xC:
-        uVar3 = func_00390760(0xFB);
-        break;
     case 0xD:
         uVar3 = func_00390760(0xF5);
+        break;
+    case 0xC:
+        uVar3 = func_00390760(0xFB);
         break;
     case 0xE:
         uVar3 = func_00390760(0x101);
@@ -909,11 +923,9 @@ void func_003319A0(int param_1)
         func_001204B0(g_007B4E60, PS2_PTR(uVar1), uVar2);
         break;
     default:
-        goto switchD_003319dc_default;
+        return;
     }
     func_00375140(0x100, 200, 0, PS2_ADDR(uVar3));
-switchD_003319dc_default:
-    ;
 }
 
 /* 0x00391A10, 0xF8 bytes. */
@@ -965,11 +977,9 @@ void func_00391A10(void)
         *(u16 *)(iVar1 + 0x144) = 1;
         break;
     default:
-        goto switchD_00391a9c_default;
+        return;
     }
     func_00391910();
-switchD_00391a9c_default:
-    ;
 }
 
 /* 0x0039C540, 0xE8 bytes, matching. */

@@ -48,7 +48,7 @@ extern u8 **g_005BA7E0;
 #define g_005BA7E0_a (*(ps2ptr *)&g_005BA7E0)
 #define g_005BA7E0_SET(v) (g_005BA7E0 = (v))
 #endif
-extern u8 g_005BC3A0[4], g_005BC3A4[4];
+extern u8 g_005BC3A0[], g_005BC3A4[];
 extern u8 g_005BC2A0[0x40][4];
 
 #define GAME_FLAGS (*(u32 *)(g_00669D60 + 0x200))
@@ -135,14 +135,13 @@ void func_00182E70(void)
     }
 }
 
-/* 0x00182F00, 0x44 bytes. */
+/* 0x00182F00, 0x44 bytes, matching. */
 int func_00182F00(u8 *e)
 {
-    int r = func_0023E840(e);
-
-    if (r != 0)
-        e[0] &= 0xFC;
-    return r != 0;
+    if (func_0023E840(e) == 0)
+        return 0;
+    e[0] &= 0xFC;
+    return 1;
 }
 
 /* 0x00182F50, 0x98 bytes. Runs the next command of script event `e` (done after the last). */
@@ -168,28 +167,29 @@ void func_00182FF0(u8 *d, u8 *s)
 /* 0x00183010, 0x38 bytes. Queues script event `s` (queue `k`). */
 void func_00183010(u8 *s, int k)
 {
-    func_00182FF0(k == 0 ? g_005BC3A0 : g_005BC3A4, s);
+    func_00182FF0(k != 0 ? g_005BC3A4 : g_005BC3A0, s);
 }
 
-/* 0x001833C0, 0x48 bytes. */
+/* 0x001833C0, 0x48 bytes, matching. */
 void func_001833C0(int k)
 {
-    if (k == 0 || (u32)(BATTLE_END - 1) > 1)
+    if (k == 0 || (u32)(BATTLE_END - 1) > 1) {
         func_0022F510();
-    func_00183240();
-    func_00183130();
+        func_00183240();
+        func_00183130();
+    }
 }
 
-/* 0x001835E0, 0xC bytes. */
+/* 0x001835E0, 0xC bytes, matching. */
 void func_001835E0(void)
 {
-    *(u32 *)g_005BC3A4 = 0;
+    g_005BC3A4[0] = 0;
 }
 
-/* 0x001835F0, 0xC bytes. */
+/* 0x001835F0, 0xC bytes, matching. */
 void func_001835F0(void)
 {
-    *(u32 *)g_005BC3A0 = 0;
+    g_005BC3A0[0] = 0;
 }
 
 #pragma push
@@ -229,7 +229,7 @@ int func_001839D0(void)
 
 extern u8 g_006A1D58[][0x68];            /* the soldier groups */
 extern int g_005BD734;                   /* frames to the next strength step */
-extern int g_005BD738;                   /* the sides' shares are to be counted again */
+extern int g_005BD738[];                   /* the sides' shares are to be counted again */
 
 #define GRP_LEADER(g) PS2_LOADP(u8 *, (g))
 #define GRP_STRENGTH(g) (*(int *)((g) + 0x48))
@@ -240,7 +240,7 @@ extern int g_005BD738;                   /* the sides' shares are to be counted 
  * 0x1180) grow by 1 (1000 at most); then the sides' shares (settings +0x218, per thousand of all
  * the counted groups' strength) are counted again: fixed 100 / 450 / 450 with battle flag 4,
  * 200 / 800 with flag 8. */
-void func_00183A40(void)
+void func_00183A40(int unused)
 {
     int sums[3];
     int total, v;
@@ -263,10 +263,10 @@ void func_00183A40(void)
                 GRP_STRENGTH(g) = v < 2 ? 1 : v;
             }
         }
-        g_005BD738 = 1;
+        g_005BD738[0] = 1;
         g_005BD734 = 300;
     }
-    if (g_005BD738 == 0)
+    if (g_005BD738[0] == 0)
         return;
     sums[0] = 0;
     sums[1] = 0;
@@ -309,25 +309,23 @@ void func_00183A40(void)
             SIDE_SHARE(k) = v;
         }
     }                                    /* (the original also copies the shares into a dead local) */
-    g_005BD738 = 0;
+    g_005BD738[0] = 0;
 }
 
-/* 0x00183DE0, 0x84 bytes. The battle frame's script and end steps. */
+/* 0x00183DE0, 0x84 bytes, matching. The battle frame's script and end steps. */
 void func_00183DE0(void)
 {
-    if ((GAME_FLAGS & 0x4000000) == 0) {
-        if ((GAME_FLAGS & 0x10000000) == 0) {
-            func_00186050();
-            func_001833C0(0);
-            func_0018BDE0();
-            func_00183A40();
-        } else {
-            func_0018BDE0();
-        }
-    } else {
+    if ((GAME_FLAGS & 0x4000000) != 0) {
         func_001833C0(1);
-        func_0018AF30();
+    } else if ((GAME_FLAGS & 0x10000000) != 0) {
+        func_0018BDE0();
+    } else {
+        func_00186050();
+        func_001833C0(0);
+        func_0018BDE0();
+        func_00183A40(0);
     }
+    func_0018AF30();
 }
 
 /* 0x00183E70, 0x8C bytes. Keeps officer `o`'s models, motions and voices loaded. */
@@ -355,7 +353,7 @@ void func_001BB7F0(int a);
 
 #define OFF_FL(o) (*(u32 *)((o) + 0xB8))
 
-/* 0x001827F0, 0xC4 bytes. The battle officers' frame (the shown life follows the life). */
+/* 0x001827F0, 0xC4 bytes, matching. The battle officers' frame (the shown life follows the life). */
 void func_001827F0(void)
 {
     u32 k;
@@ -369,11 +367,14 @@ void func_001827F0(void)
         if ((OFF_FL(o) & 0x6000C) != 0)
             func_001823A0(o);
         f = OFF_FL(o);
-        if ((f & 0xC) == 0 || (f & 0x10) != 0) {
-            if ((f & 2) == 0)
-                func_002045E0(o);
-        } else if (*(short *)(o + 0x82) < *(short *)(o + 0x84)) {
-            *(short *)(o + 0x84) -= 1;
+        if ((f & 0xC) != 0 && (f & 0x10) == 0) {
+            short *l = (short *)(o + 0x80);
+            short v = l[2];
+
+            if (l[1] < v)
+                l[2] = v - 1;
+        } else if ((f & 2) == 0) {
+            func_002045E0(o);
         }
     }
 }
@@ -410,7 +411,7 @@ void func_00182960(u8 *o)
     OFF_FL(o) = 0;
 }
 
-/* 0x00182B40, 0xDC bytes. Saves the four players' officers into `p`; its end. */
+/* 0x00182B40, 0xDC bytes, matching. Saves the four players' officers into `p`; its end. */
 u8 *func_00182B40(u8 *p)
 {
     u32 k;
@@ -425,6 +426,8 @@ u8 *func_00182B40(u8 *p)
             func_00118AC0((unsigned int *)(p + 0x38), o + 0x98, 0x20);
             func_00118AC0((unsigned int *)(p + 0x58), o + 0xB8, 4);
             func_00118AC0((unsigned int *)(p + 0x5C), o + 0xBC, 4);
+            p += 0x60;
+        } else {
             p += 0x60;
         }
     }
@@ -506,7 +509,7 @@ void func_00185160(void)
     func_002D6FC0();
 }
 
-/* 0x00185300, 0x84 bytes. */
+/* 0x00185300, 0x84 bytes, matching. */
 void func_00185300(void)
 {
     if (*(int *)(g_00669D60 + 0x20C) == 1) {
@@ -517,8 +520,8 @@ void func_00185300(void)
         func_001835F0();
         func_001835E0();
         func_00184550();
-        g_005BD738 = 1;
-        func_00183A40();
+        g_005BD738[0] = 1;
+        func_00183A40(0);
     }
     func_003E5610();
     func_00184980();

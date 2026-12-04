@@ -46,7 +46,7 @@ static u32 fx_flags(u8 *a)
 /* Ends status `st` of actor `a`. */
 static void status_end(u8 *a, u32 *st)
 {
-    g_0076E700[a[0x14E]] &= ~(1 << (st[0] & 0x1F));
+    g_0076E700[a[0x14E]] &= ~(1 << st[0]);
     st[0] = 0x19;
     g_00755D30[a[0x14E]]--;
 }
@@ -83,7 +83,7 @@ void func_0024FA00(void)
     for (k = 0; k < 0x40; k++) {
         u8 *g = g_00755060[k];
 
-        if (g[0x1D] != 0 && *(u32 *)(g + 0x14) > 0x2F)
+        if (g[0x1D] != 0 && *(u32 *)(g + 0x14) >= 0x30)
             v = func_0024E790(v, g);
     }
     g_70000158 = v;
@@ -112,7 +112,7 @@ int func_0024FB50(u8 *a, u32 *st)
     u32 f;
 
     if (g_0045D344 < 3 || (a[0x19C] & 0x80) != 0) {
-        g_0076E700[a[0x14E]] &= ~(1 << (st[0] & 0x1F));
+        g_0076E700[a[0x14E]] &= ~(1 << st[0]);
         st[0] = 0x19;
         g_00755D30[a[0x14E]]--;
         return 0;
@@ -969,12 +969,12 @@ void func_00252340(u8 *a, u32 *st)
     ground_pair_step(a, st);
 }
 
-/* 0x00252400, 0xA8 bytes. Starts the target status: a marker in the partner player's corner. */
+/* 0x00252400, 0xA8 bytes, matching. Starts the target status: a marker in the partner player's corner. */
 int func_00252400(u8 *a)
 {
     u8 *o = PS2_LOADP(u8 *, (a + 0x28C));
 
-    if (o != 0 && (o[0x19C] & 2) == 0) {
+    if (o != 0 && !SBIT(o[0x19C], 1)) {
         g_70000D60 = 0;
         if (o[0x14E] == 1)
             func_001C8340(0x26, (unsigned char *)((float *)g_005B4FC0), 0, 0x2A4);
@@ -1240,7 +1240,7 @@ void func_002530A0(u32 *st, u8 *a)
     }
 }
 
-/* 0x00253170, 0xE0 bytes. Stops status `st`'s effects; it ends, or waits when its kind waits. */
+/* 0x00253170, 0xE0 bytes, matching. Stops status `st`'s effects; it ends, or waits when its kind waits. */
 void func_00253170(u8 *a, u32 *st)
 {
     u32 k;
@@ -1251,14 +1251,14 @@ void func_00253170(u8 *a, u32 *st)
             st[0xC + k] = 0;
         }
     }
-    if (g_00410A00[st[0]] == 0) {
-        g_0076E700[a[0x14E]] &= ~(1 << (st[0] & 0x1F));
-        g_0076E700[a[0x14E]] &= ~(1 << (st[0] & 0x1F));
+    if (g_00410A00[st[0]] != 0) {
+        st[0xA] = 1;
+    } else {
+        g_0076E700[a[0x14E]] &= ~(1 << st[0]);
+        g_0076E700[a[0x14E]] &= ~(1 << st[0]);
         st[0] = 0x19;
         g_00755D30[a[0x14E]]--;
         st[0xA] = 0;
-    } else {
-        st[0xA] = 1;
     }
 }
 
@@ -1310,7 +1310,7 @@ void func_00253300(u32 kind, u8 *a)
         func_00252A10(st, a);
     }
     if (st[0] != 0x19) {
-        g_0076E700[a[0x14E]] |= 1 << (kind & 0x1F);
+        g_0076E700[a[0x14E]] |= 1 << kind;
         g_70000D60 = 0;
     }
 }
@@ -1337,7 +1337,7 @@ void func_00253480(void)
                     u8 n = a[0x14E];
 
                     st[0] = 0x19;
-                    g_0076E700[n] &= ~(1 << (kind & 0x1F));
+                    g_0076E700[n] &= ~(1 << kind);
                     g_00755D30[n]--;
                     for (i = 0; i < 0x10; i++) {
                         u8 *e = (u8 *)PS2_PTR(st[0xC + i]);
@@ -1360,7 +1360,7 @@ void func_00253480(void)
     g_70000D60 = 0;
 }
 
-/* 0x00253690, 0xF8 bytes. Ends status `kind` of actor `a`. */
+/* 0x00253690, 0xF8 bytes, matching. Ends status `kind` of actor `a`. */
 void func_00253690(u32 kind, u8 *a)
 {
     u32 *st = g_00755DC0[a[0x14E]][0], k, i;
@@ -1375,12 +1375,12 @@ void func_00253690(u32 kind, u8 *a)
                     st[0xC + i] = 0;
                 }
             }
-            m = ~(1 << (st[0] & 0x1F));
+            m = ~(1 << st[0]);
+            g_0076E700[a[0x14E]] &= m;
             g_0076E700[a[0x14E]] &= m;
             st[0] = 0x19;
-            g_0076E700[a[0x14E]] &= m;
-            st[0xA] = 0;
             g_00755D30[a[0x14E]]--;
+            st[0xA] = 0;
         }
     }
 }
@@ -1405,20 +1405,20 @@ extern u8 g_006A3A30[][0xC0];            /* the battle officers */
 void func_00229E20(int a);
 void func_00229E30(void);
 
-/* 0x00253800, 0xB8 bytes. Drops all of actor `a`'s statuses (without stopping their effects). */
+/* 0x00253800, 0xB8 bytes, matching. Drops all of actor `a`'s statuses (without stopping their effects). */
 void func_00253800(u8 *a)
 {
     u32 *st = g_00755DC0[a[0x14E]][0], k;
 
     for (k = 0; k < 4; k++, st += 0x2C) {
         if (st[0] != 0x19) {
-            u32 m = ~(1 << (st[0] & 0x1F));
+            u32 m = ~(1 << st[0]);
 
             g_0076E700[a[0x14E]] &= m;
-            st[0] = 0x19;
             g_0076E700[a[0x14E]] &= m;
-            st[0xA] = 0;
+            st[0] = 0x19;
             g_00755D30[a[0x14E]]--;
+            st[0xA] = 0;
         }
     }
 }
@@ -1575,14 +1575,16 @@ void func_00253F30(u8 *a)
         func_00253690(0x16, a);
 }
 
-/* 0x00253FC0, 0x64 bytes. Shows the player 0 corner marker (effect 0xCF, once). */
+/* 0x00253FC0, 0x64 bytes, matching. Shows the player 0 corner marker (effect 0xCF, once). */
 void func_00253FC0(void)
 {
-    if (!SBIT(g_005755A8[0], 1) && g_0045D520 == 0) {
+    if (SBIT(g_005755A8[0], 1))
+        return;
+    if (g_0045D520 == 0) {
         g_70000D60 = 0;
         g_0045D520 = (u32)PS2_ADDR(func_001C8340(0xCF, (unsigned char *)((float *)g_005B4D80), 0, 0x265));
-        func_00229E20(2);
     }
+    func_00229E20(2);
 }
 
 /* 0x00254030, 0x50 bytes, matching. Hides it. */

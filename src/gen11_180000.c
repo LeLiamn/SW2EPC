@@ -23,45 +23,52 @@ extern u8 g_007BFB20[0x18];
 extern u8 g_007BFB3C[0x18];
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+extern u8 g_00411350[];
+extern u8 g_00411360[];
+extern u8 g_00411370[];
+extern u8 g_00731390[];
+extern u8 g_0073DA30[];
+extern u8 g_0073DCC0[];
+extern char g_0043D070[];
 
 #define true 1
 #define false 0
 
 extern u8 g_0040D630[0xC0];
-extern u8 g_0040E9E0[0x4];
+extern u8 g_0040E9E0[];
 extern u8 g_004114F0[0x48];
 extern u8 g_00411540[0x48];
-extern u8 g_004117B0[0x4];
+extern u8 g_004117B0[];
 extern u8 g_004118D0[0x7C];
-extern u8 g_00412040[0x4];
-extern u8 g_004120D0[0x4];
-extern u8 g_00412130[0x4];
+extern u8 g_00412040[];
+extern u8 g_004120D0[];
+extern u8 g_00412130[];
 extern u8 g_00412C60[];
-extern u8 g_00414F10[0x4];
-extern u8 g_00414F80[0x4];
-extern u8 g_004160A0[0x4];
+extern u8 g_00414F10[];
+extern u8 g_00414F80[];
+extern u8 g_004160A0[];
 extern u8 g_004174D0[0x104];
 extern u8 g_0041D920[0x120];
 extern u8 g_0042A390[];
 extern u8 g_0043C120[0x400];
-extern u8 g_0043C5EC[0x4];
-extern u8 g_0043C5F0[0x4];
+extern u8 g_0043C5EC[];
+extern u8 g_0043C5F0[];
 extern u8 g_0043C730[];
-extern u8 g_0043C780[0x4];
-extern u8 g_0043C784[0x4];
-extern u8 g_0043C7BC[0x4];
-extern u8 g_0043F530[0x4];
-extern u8 g_0043F540[0x4];
-extern u8 g_00441DD0[0x4];
+extern u8 g_0043C780[];
+extern u8 g_0043C784[];
+extern u8 g_0043C7BC[];
+extern u8 g_0043F530[];
+extern u8 g_0043F540[];
+extern u8 g_00441DD0[];
 extern u8 g_00442030[0xC];
-extern u8 g_00442300[0x8];
-extern u8 g_00447A10[0x4];
+extern u8 g_00442300[];
+extern u8 g_00447A10[];
 extern u8 g_0044E580[0x400];
 extern u8 g_0044E5D0[];
 extern u8 g_00458BA0[0x400];
 extern u8 g_004593A8[0x400];
 extern u8 g_0045A830[0x10B];
-extern u8 g_0045C998[0x4];
+extern u8 g_0045C998[];
 extern u8 g_0045CDB8[0x4];
 extern u8 g_0045D1C8[0x4];
 extern u8 g_0045D488[0x4];
@@ -70,55 +77,55 @@ extern u8 g_0045D610[0x4];
 extern u8 g_0045D7FC[0x4];
 extern u8 g_0050074C[0x1A];
 extern u8 g_0056CCA4[0x24];
-extern u8 g_0056CCC0[0x8];
-extern u8 g_00574F58[0x2];
-extern u8 g_00575588[0x2];
+extern u8 g_0056CCC0[];
+extern u8 g_00574F58[];
+extern u8 g_00575588[];
 extern u8 g_005BA690[0x10];
-extern u8 g_005BA6A0[0x4];
-extern u8 g_005BA7C8[0x4];
-extern u8 g_005BC3A0[0x5];
-extern u8 g_005BD740[0x4];
-extern u8 g_00669DB0[0x1];
-extern u8 g_00669DB3[0x1];
-extern u8 g_00669DB8[0x4];
-extern u8 g_00669F60[0x4];
-extern u8 g_00669F9C[0x8];
-extern u8 g_0068F0F0[0x8];
-extern u8 g_0068F0F8[0x8];
+extern u8 g_005BA6A0[];
+extern u8 g_005BA7C8[];
+extern u8 g_005BC3A0[];
+extern u8 g_005BD740[];
+extern u8 g_00669DB0[];
+extern u8 g_00669DB3[];
+extern u8 g_00669DB8[];
+extern u8 g_00669F60[];
+extern u8 g_00669F9C[];
+extern u8 g_0068F0F0[];
+extern u8 g_0068F0F8[];
 extern u8 g_00693970[0x10];
 extern u8 g_006A1CD0[0x10];
-extern u8 g_006A3A30[0x4];
-extern u8 g_006A3A34[0x4];
-extern u8 g_006A3A40[0x4];
-extern u8 g_006A3AB0[0x4];
-extern u8 g_006A3AB2[0x4];
-extern u8 g_006A3AB4[0x4];
-extern u8 g_006A3AE8[0x4];
-extern u8 g_006A3AEC[0x4];
+extern u8 g_006A3A30[];
+extern u8 g_006A3A34[];
+extern u8 g_006A3A40[];
+extern u8 g_006A3AB0[];
+extern u8 g_006A3AB2[];
+extern u8 g_006A3AB4[];
+extern u8 g_006A3AE8[];
+extern u8 g_006A3AEC[];
 extern u8 g_006A3D30[0x10];
-extern u8 g_006AA598[0x4];
-extern u8 g_006AA5D0[0x4];
-extern u8 g_0072D224[0x4];
-extern u8 g_0072D35C[0x4];
-extern u8 g_0072D46C[0x4];
-extern u8 g_0072D478[0x4];
+extern u8 g_006AA598[];
+extern u8 g_006AA5D0[];
+extern u8 g_0072D224[];
+extern u8 g_0072D35C[];
+extern u8 g_0072D46C[];
+extern u8 g_0072D478[];
 extern u8 g_00732220[0x10];
 extern u8 g_00732500[0xE8];
 extern u8 g_00732508[0x10];
-extern u8 g_0073253C[0x4];
-extern u8 g_00732546[0x4];
-extern u8 g_00732550[0x4];
-extern u8 g_0073255A[0x5];
+extern u8 g_0073253C[];
+extern u8 g_00732546[];
+extern u8 g_00732550[];
+extern u8 g_0073255A[];
 extern u8 g_007325B8[0x2C];
-extern u8 g_007325FC[0x4];
-extern u8 g_00732604[0x4];
-extern u8 g_00732608[0x4];
-extern u8 g_0073260D[0x4];
-extern u8 g_0073260E[0x4];
-extern u8 g_0073DCA0[0x4];
-extern u8 g_0073DCA3[0x1];
-extern u8 g_0073DF30[0x4];
-extern u8 g_0073DF33[0x1];
+extern u8 g_007325FC[];
+extern u8 g_00732604[];
+extern u8 g_00732608[];
+extern u8 g_0073260D[];
+extern u8 g_0073260E[];
+extern u8 g_0073DCA0[];
+extern u8 g_0073DCA3[];
+extern u8 g_0073DF30[];
+extern u8 g_0073DF33[];
 extern u8 g_0073E020[];
 extern u8 g_0073E0E0[];
 extern u8 g_0073E160[];
@@ -126,25 +133,25 @@ extern u8 g_007404B0[];
 extern u8 g_0074A008[];
 extern u8 g_0074B7D0[0x1C];
 extern u8 g_0076F3AC[0x2C];
-extern u8 g_0076F634[0x4];
-extern u8 g_00772D48[0x4];
+extern u8 g_0076F634[];
+extern u8 g_00772D48[];
 extern u8 g_0077C040[0x10];
 extern u8 g_007A05AC[];
 extern u8 g_007B5DE4[0x30];
-extern u8 g_007B9E58[0x1];
-extern u8 g_007B9E5D[0x4];
+extern u8 g_007B9E58[];
+extern u8 g_007B9E5D[];
 extern u8 g_007BA8B0[0x18];
 extern u8 g_007BAC00[0x14];
-extern u8 g_007BACC4[0x4];
-extern u8 g_007BAD38[0x4];
-extern u8 g_007BAE22[0x4];
+extern u8 g_007BACC4[];
+extern u8 g_007BAD38[];
+extern u8 g_007BAE22[];
 extern u8 g_007BAE74[0x1C];
 extern u8 g_007BC2A0[0x10];
 extern u8 g_007BC2B0[0x10];
 extern u8 g_007BEAD0[0x10];
 extern u8 g_007BEAD4[];
 extern u8 g_007BFB30[0x14];
-extern u8 g_007BFDCD[0x1];
+extern u8 g_007BFDCD[];
 extern u8 g_007BFDD8[0x9];
 extern int g_0045CDAC;   /* (small data) */
 extern int g_0045CED2;   /* (small data) */
@@ -283,7 +290,7 @@ void func_00183670(int param_1)
     int * piVar6;
 
     func_001F0960((float *)((u32 *)PS2_PTR(param_1)), (float *)(&iStack_4), (float *)(&iStack_8));
-    piVar6 = (int *)PS2_PTR(0x73DA30);
+    piVar6 = (int *)g_0073DA30;
     piVar4 = (int *)0;
     iVar2 = 200;
     iVar3 = 0;
@@ -318,7 +325,7 @@ void func_00183670(int param_1)
             }
         }
     }
-    piVar6 = (int *)PS2_PTR(0x73DCC0);
+    piVar6 = (int *)g_0073DCC0;
     piVar4 = (int *)0;
     iVar2 = 200;
     if ((*(u32 *)g_00669F60 & 2) != 0) {
@@ -876,7 +883,7 @@ void func_001EA090(void)
 
     bVar2 = false;
     iVar9 = 0;
-    piVar6 = (int *)PS2_PTR(0x731390);
+    piVar6 = (int *)g_00731390;
     pcVar4 = (char *)(cStack_110);
     piVar10 = piVar6;
     piVar5 = piVar6;
@@ -2032,7 +2039,7 @@ void func_0023B020(void)
 
     uVar2 = func_00117B90();
     *(u32 *)(g_0074B7D0) = (int)uVar2;
-    func_001026D0(1, 0x567, (void *)PS2_PTR(uVar2 | 3), 1, 0, 0, (char *)PS2_PTR(0x43D070), 0x35A);
+    func_001026D0(1, 0x567, (void *)PS2_PTR(uVar2 | 3), 1, 0, 0, (char *)g_0043D070, 0x35A);
     *(u32 *)(g_0074B7D0) = *(u32 *)(g_0074B7D0) + 0x2A800;
     *(u32 *)(g_0074B7D0 + 0x4) = 0;
     func_0023B530(*(u8 *)g_00669DB3);
@@ -2576,7 +2583,7 @@ void func_00291650(u8 *param_1, int param_2)
     unsigned long long uVar5;
     unsigned long long uVar6;
 
-    func_00290F90((int *)PS2_PTR(0x411350));
+    func_00290F90((int *)g_00411350);
     param_1 = param_1 + *(int *)(param_1 + 8) * *(int *)(param_1 + 0x78);
     iVar3 = func_00106F10(param_1);
     uVar5 = func_00104ED0(param_1, 0x1320, 0x3FFC);
@@ -2604,8 +2611,8 @@ void func_00291650(u8 *param_1, int param_2)
     *(unsigned long long *)(iVar3 + 0x40) = (long long)(0xC0 / g_70000154 + 0x8000) << 0x10 | 0xFFFE00007A60;
     func_001059B0((u8 *)PS2_PTR(uVar5));
     func_002911C0();
-    func_00290F90((int *)PS2_PTR(0x411360));
-    func_00290F90((int *)PS2_PTR(0x411370));
+    func_00290F90((int *)g_00411360);
+    func_00290F90((int *)g_00411370);
 }
 
 /* 0x002918B0, 0x220 bytes. */

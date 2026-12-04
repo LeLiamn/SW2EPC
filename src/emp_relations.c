@@ -161,7 +161,7 @@ void func_003E0730(void)
         }
     }
     step = *(int *)(p + 0x15E8);
-    if (step > 2 && step < 7)
+    if (step >= 3 && step < 7)
         func_00287A10(*(int *)(p + 0x15E0), *(int *)(sel + 0x208), *(int *)(sel + 0x20C), 0xEC,
                       0x20, 0);
     if (*(int *)(p + 0x1654) == 0 && *(int *)(p + 0x15E4) != 0

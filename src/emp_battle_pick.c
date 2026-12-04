@@ -100,16 +100,16 @@ void func_003EA200(int f, int pct)
     }
 }
 
-/* 0x003EA3F0, 0x38 bytes. Whether `v` is in the list. */
+/* 0x003EA3F0, 0x38 bytes, matching. The position of `v` in the list (`n` when it is not there). */
 int func_003EA3F0(int v, int *l, int n)
 {
     int k;
 
     for (k = 0; k < n; k++, l++) {
         if (v == *l)
-            return 1;
+            break;
     }
-    return 0;
+    return k;
 }
 
 /* 0x003EA430, 0x3C bytes, matching. */
@@ -191,7 +191,7 @@ void func_003EAA20(int s, int k, int f, int lv, int *a, int b)
     func_003EA430(s, k, f, lv, (int)PS2_CODE(func_003EA8B0), (int)PS2_ADDR(a), b);
 }
 
-/* 0x003EAA50, 0x110 bytes. Sets up special battle `k` (its stage and weather?). */
+/* 0x003EAA50, 0x110 bytes, matching. Sets up special battle `k` (its stage and weather?). */
 void func_003EAA50(int k)
 {
     int v = k;
@@ -222,16 +222,22 @@ void func_003EAA50(int k)
     case 0x12:
         switch (func_00327C00()) {
         case 0:
+            v = 3;
+            break;
         case 1:
-        case 5:
             v = 3;
             break;
         case 2:
-        case 4:
             v = 5;
             break;
         case 3:
             v = 0x37;
+            break;
+        case 4:
+            v = 5;
+            break;
+        case 5:
+            v = 3;
             break;
         default:
             v = 0x10;
@@ -246,12 +252,12 @@ void func_003EAA50(int k)
     func_00362590(func_00327C40());
 }
 
-/* 0x003EAB60, 0xA8 bytes. Force `f`'s provinces then `f`; their count. */
+/* 0x003EAB60, 0xA8 bytes, matching. Force `f`'s provinces then `f`; their count. */
 int func_003EAB60(int f, int *out)
 {
-    int n = 0, p;
+    int p = 0, n = 0;
 
-    for (p = 0; p < func_0030AB90(); p++) {
+    for (; p < func_0030AB90(); p++) {
         if (func_002FAFA0(f, p) != 0)
             out[n++] = p;
     }
@@ -308,7 +314,7 @@ int func_003EAC10(int k)
 /* ---- The special battles' turn step and set-ups (state 0x007BFB48, kind 0x007BFB4C), parts of
  * 0x003EAD10-0x003EBD6C. ---- */
 
-extern int g_007BFB48, g_007BFB4C;
+extern int g_007BFB48[];                 /* [0] the special battle step, [1] its kind (g_007BFB4C) */
 extern int g_0045D108, g_0045D10C, g_0045D110[2], g_0045D118, g_0045D11C;
 extern int g_0041D7F0[4];
 
@@ -324,11 +330,11 @@ int func_003EAD10(void)
 {
     int r = 5, f = func_00327D50();
 
-    if (g_007BFB48 == 0) {
+    if (g_007BFB48[0] == 0) {
         func_00376100(4, 5, -1);
-        g_007BFB4C = func_003296F0();
+        g_007BFB48[1] = func_003296F0();
     }
-    switch (g_007BFB4C) {
+    switch (g_007BFB48[1]) {
     case 6:
         r = func_003E9B80();
         break;
@@ -365,7 +371,7 @@ int func_003EAD10(void)
         r = func_003F8AB0();
         break;
     }
-    if (g_007BFB48 == 3) {
+    if (g_007BFB48[0] == 3) {
         int a = func_002FB9D0(f);
 
         if (func_002FA970(f) < a)
@@ -373,17 +379,19 @@ int func_003EAD10(void)
         func_003280C0(func_002FA970(f));
         func_00376100(4, -1, -1);
         r = 0;
-        func_003BC6B0(g_007BFB4C, func_0036B260());
+        func_003BC6B0(g_007BFB48[1], func_0036B260());
         func_003EA010();
         func_003A7D90();
     }
     return r;
 }
 
-/* 0x003EAFA0, 0x118 bytes. Sets the special battle up. */
+/* 0x003EAFA0, 0x118 bytes, matching. Sets the special battle up. */
 void func_003EAFA0(void)
 {
-    switch (g_007BFB4C) {
+    int *st = g_007BFB48;
+
+    switch (g_007BFB48[1]) {
     case 6:
         func_003E9800();
         break;
@@ -417,12 +425,12 @@ void func_003EAFA0(void)
     case 0x10:
     case 0x11:
     case 0x12:
-        func_003F8740((unsigned char *)PS2_PTR(g_007BFB4C - 0x10));
+        func_003F8740((unsigned char *)PS2_PTR(st[1] - 0x10));
         break;
     }
     func_003622F0(0, 0);
     func_003638D0();
-    g_007BFB48 = 0;
+    st[0] = 0;
 }
 
 /* 0x003EB1A0, 0x1DC bytes, matching. */
@@ -518,7 +526,7 @@ void func_003EB880(void)
     p[0] = 1;
 }
 
-/* 0x003EB9D0, 0xC4 bytes. The battle's result on the two forces. */
+/* 0x003EB9D0, 0xC4 bytes, matching. The battle's result on the two forces. */
 void func_003EB9D0(void)
 {
     u32 *p = (u32 *)func_003EA000();
@@ -527,14 +535,14 @@ void func_003EB9D0(void)
         return;
     if (func_00375B90() != 1)
         return;
-    if (func_0036B260() == 0) {
+    if (func_0036B260() != 0) {
+        func_003EA330(func_003EA0C0());
+        func_003EA330(func_003EA0E0());
+    } else {
         func_003EA310(func_003EA0C0());
         func_003EA1C0(func_003EA0C0());
         func_003EA310(func_003EA0E0());
         func_003EA1C0(func_003EA0E0());
-    } else {
-        func_003EA330(func_003EA0C0());
-        func_003EA330(func_003EA0E0());
     }
     p[0] = 3;
 }

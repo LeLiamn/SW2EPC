@@ -30,8 +30,8 @@ extern u8 g_007B9E59, g_007B9E5A;
 extern u8 g_007B9E5C[];
 extern u8 g_007B9E5B[];        /* the selected entry, the bar style */
 extern u8 g_007B9E5D[];                  /* its entries' availability */
-extern int g_0045D898;                   /* (small data) the scene */
-extern int g_007B9F30, g_007B9F34, g_007B9F38, g_007B9F3C;   /* the value animation: on, sound, frame, frames */
+extern int g_0045D898[];                 /* the scene (reached by lui/addiu here) */
+extern int g_007B9F30[], g_007B9F34[], g_007B9F38[], g_007B9F3C[];   /* the value animation: on, sound, frame, frames */
 
 #define STEP(m) (*(int *)((m) + 0x690))
 #define ENTRY(m) ((m) + *(int *)((m) + 0x68C) * 0x184)
@@ -46,41 +46,42 @@ int func_00382620(int k);
 int func_00330650(int k);
 void func_0038B5C0(void);
 
-/* 0x00380810, 0xBC bytes. Draws officer `o` with value func_0030B090 raised by `d` (at most
+/* 0x00380810, 0xBC bytes, matching. Draws officer `o` with value func_0030B090 raised by `d` (at most
  * func_0030ACE0), then puts it back. */
 void func_00380810(int a, int x, int y, int o, int d)
 {
     int v = func_0030B090(o);
+    int t = v + d;
 
-    d += v;
-    if (func_0030ACE0(o) < d)
-        d = func_0030ACE0(o);
-    func_0030B030(o, d);
+    func_0030B030(o, func_0030ACE0(o) < t ? func_0030ACE0(o) : t);
     func_0037FD50(a, x, y, o);
     func_0030B030(o, v);
+
 }
 
-/* 0x003808D0, 0xBC bytes. The same with func_0030AD80. */
+/* 0x003808D0, 0xBC bytes, matching. The same with func_0030AD80. */
 void func_003808D0(int a, int x, int y, int o, int d)
 {
     int v = func_0030AD80(o);
+    int t = v + d;
 
-    d += v;
-    if (func_0030AE80(o) < d)
-        d = func_0030AE80(o);
-    func_0030ADC0(o, d);
+    func_0030ADC0(o, func_0030AE80(o) < t ? func_0030AE80(o) : t);
+
     func_0037FD50(a, x, y, o);
     func_0030ADC0(o, v);
 }
 
-/* 0x00380990, 0xA4 bytes. Draws officer `o`'s gauge (func_002F3770 out of 10000). */
+/* 0x00380990, 0xA4 bytes, matching. Draws officer `o`'s gauge (func_002F3770 out of 10000). */
 void func_00380990(int a, int o, int x, int y)
 {
-    if (o >= 0 && o < 0x19F) {
-        float v = (float)func_002F3770(o) / 10000.0f;
+    int ok = 0;
+    float v = 0.0f;
 
-        func_001A85D0(v, 0, 1.0f, x, y, 0, 2, 0, 0x5C, 1);
-    }
+    if (o >= 0 && o < 0x19F)
+        ok = 1;
+    if (ok)
+        v = (float)func_002F3770(o) / 10000.0f;
+    func_001A85D0(v, 0, 1.0f, x, y, 0, 2, 0, 0x5C, 1);
 }
 
 /* 0x00381FF0, 0xC4 bytes, matching. Draws an item row (`sel`: highlighted). */
@@ -112,10 +113,10 @@ void func_00382590(u8 *t, int v)
     func_001ABEA0(t, 7, 0x1E2, 0x1D, 0, 0x80, 0x18, 0, 0xd8, 0x80, 0x18, 0x80, 1, 0);
 }
 
-/* 0x00382690, 0xD8 bytes. */
+/* 0x00382690, 0xD8 bytes, matching. */
 void func_00382690(int x, int y, int a, int w, int h, int b, int k)
 {
-    u8 *t = g_0045D898 == 0x13 ? func_00365480() : func_0030D7E0();
+    u8 *t = g_0045D898[0] == 0x13 ? func_00365480() : func_0030D7E0();
 
     if (t != 0)
         func_001ABE40(t, func_00382620(k), x, y, a, w, h, 0x80, b, 0);
@@ -180,32 +181,46 @@ int func_00383B10(int k)
     return g_004595A8[k];
 }
 
-/* 0x00383B30, 0x7C bytes. */
+/* 0x00383B30, 0x7C bytes, matching. */
 int func_00383B30(int k)
 {
+    int v = 0x395;
+
     switch (k) {
     case 0:
-        return 0x359;
+        v = 0x359;
+        break;
     case 1:
-        return 0x35E;
+        v = 0x35E;
+        break;
     case 2:
-        return 0x363;
+        v = 0x363;
+        break;
     case 3:
-        return 0x368;
+        v = 0x368;
+        break;
     case 4:
-        return 0x36D;
+        v = 0x36D;
+        break;
     case 5:
-        return 0x372;
+        v = 0x372;
+        break;
     case 6:
-        return 0x377;
+        v = 0x377;
+        break;
     case 7:
-        return 0x37F;
+        v = 0x37F;
+        break;
     case 8:
-        return 0x387;
+        v = 0x387;
+        break;
     case 9:
-        return 0x38E;
+        v = 0x38E;
+        break;
+    case 10:
+        break;
     }
-    return 0x395;
+    return v;
 }
 
 /* 0x00387A10, 0xAC bytes. */
@@ -362,166 +377,255 @@ void func_003890C0(int v)
     (*g_007B9E5C) = v != 0;
 }
 
-/* 0x003891D0, 0xF0 bytes. */
+/* 0x003891D0, 0xF0 bytes, matching. */
 int func_003891D0(u8 *m)
 {
-    int o = E32(m, 0x80);
+    int o = E32(m, 0x80), r[5], v;
 
-    if (STEP(m) == 2) {
-        func_003DB480(2, 2);
-    } else if (STEP(m) == 1) {
-        if (func_0030E1F0() == 2) {
-            int r[2];
-
-            func_0030E100();
-            r[0] = 0x80;
-            r[1] = 0x40;
-            func_003DB220(2, r);
-            func_003DB460(2, 2);
-        }
-    } else if (STEP(m) == 0) {
-        int v;
-
+    switch (STEP(m)) {
+    case 0:
         func_0032E910(o);
         v = func_00330650(6);
         if (v != -1)
             func_0030E140(v, o, -1, -1);
+        break;
+    case 1:
+        if (func_0030E1F0() == 2)
+            func_0030E100();
+        r[0] = 0x80;
+        r[1] = 0x40;
+#ifdef SW2E_PC
+        r[2] = r[3] = r[4] = 0;          /* (the original leaves them unset) */
+#endif
+        func_003DB220(2, r);
+        func_003DB460(2, 2);
+        break;
+    case 2:
+        func_003DB480(2, 2);
+        break;
     }
     return 0;
+
 }
 
-/* 0x003895B0, 0x8C bytes. */
+/* 0x003895B0, 0x8C bytes, matching. */
 int func_003895B0(u8 *m)
 {
-    if (STEP(m) == 1) {
-        if (func_0030E1F0() == 2)
-            func_0030E100();
-    } else if (STEP(m) == 0) {
-        func_0030E140(0x2B, E32(m, 0x88), -1, -1);
-    }
-    return 0;
-}
+    u8 *e = ENTRY(m) + 0x80;
 
-/* 0x00389640, 0x98 bytes. */
-int func_00389640(u8 *m)
-{
-    if (STEP(m) == 1) {
-        if (func_0030E1F0() == 2)
-            func_0030E100();
-    } else if (STEP(m) == 0 && E32(m, 0x84) != 0) {
-        func_0030E140(0x2D, E32(m, 0x88), -1, -1);
-    }
-    return 0;
-}
-
-/* A command's window step: closes window `k` at step 2, opens it at (`x`, `y`) at step 0. */
-static void window_step(u8 *m, int k, int x, int y)
-{
-    if (STEP(m) == 2) {
-        func_003DB480(k, 2);
-    } else if (STEP(m) != 1 && STEP(m) == 0) {
-        int r[2];
-
-        r[0] = x;
-        r[1] = y;
-        func_003DB220(k, r);
-        func_003DB460(k, 2);
-    }
-}
-
-/* 0x003896E0, 0x84 bytes. */
-int func_003896E0(u8 *m)
-{
-    window_step(m, 4, 0x80, 0x40);
     switch (STEP(m)) {
     case 0:
+        func_0030E140(0x2B, *(int *)(e + 8), -1, -1);
+        break;
+    case 1:
+        if (func_0030E1F0() == 2)
+            func_0030E100();
+        break;
+    }
+    return 0;
+
+}
+
+/* 0x00389640, 0x98 bytes, matching. */
+int func_00389640(u8 *m)
+{
+    u8 *e = ENTRY(m) + 0x80;
+
+    switch (STEP(m)) {
+    case 0:
+        if (*(int *)(e + 4) != 0)
+            func_0030E140(0x2D, *(int *)(e + 8), -1, -1);
+        break;
+    case 1:
+        if (func_0030E1F0() == 2)
+            func_0030E100();
+        break;
+    }
+    return 0;
+
+}
+
+/* A command's window step (written out in each step function): closes window `k` at step 2,
+ * opens it at (`x`, `y`) at step 0; the original sets only the first two words of the box. */
+#ifdef SW2E_PC
+#define UNSET_REST(r) ((r)[2] = (r)[3] = (r)[4] = 0)
+#else
+#define UNSET_REST(r) ((void)0)
+#endif
+
+/* 0x003896E0, 0x84 bytes, matching. */
+int func_003896E0(u8 *m)
+{
+    int r[5];
+
+    switch (STEP(m)) {
+    case 0:
+        r[0] = 0x80;
+        r[1] = 0x40;
+        UNSET_REST(r);
+        func_003DB220(4, r);
+        func_003DB460(4, 2);
         func_0038B5C0();
+        break;
+    case 1:
+        break;
+    case 2:
+        func_003DB480(4, 2);
         break;
     }
     return 0;
 }
 
-/* 0x003897F0, 0x7C bytes. */
+/* 0x003897F0, 0x7C bytes, matching. */
 int func_003897F0(u8 *m)
 {
-    window_step(m, 6, 0x80, 0x40);
+    int r[5];
+
+    switch (STEP(m)) {
+    case 0:
+        r[0] = 0x80;
+        r[1] = 0x40;
+        UNSET_REST(r);
+        func_003DB220(6, r);
+        func_003DB460(6, 2);
+        break;
+    case 1:
+        break;
+    case 2:
+        func_003DB480(6, 2);
+        break;
+    }
     return 0;
 }
 
-/* 0x00389870, 0x7C bytes. */
+/* 0x00389870, 0x7C bytes, matching. */
 int func_00389870(u8 *m)
 {
-    window_step(m, 7, 0x40, 0x50);
+    int r[5];
+
+    switch (STEP(m)) {
+    case 0:
+        r[0] = 0x40;
+        r[1] = 0x50;
+        UNSET_REST(r);
+        func_003DB220(7, r);
+        func_003DB460(7, 2);
+        break;
+    case 1:
+        break;
+    case 2:
+        func_003DB480(7, 2);
+        break;
+    }
     return 0;
 }
 
-/* 0x00389960, 0x7C bytes. */
+/* 0x00389960, 0x7C bytes, matching. */
 int func_00389960(u8 *m)
 {
-    window_step(m, 7, 0x40, 0x50);
+    int r[5];
+
+    switch (STEP(m)) {
+    case 0:
+        r[0] = 0x40;
+        r[1] = 0x50;
+        UNSET_REST(r);
+        func_003DB220(7, r);
+        func_003DB460(7, 2);
+        break;
+    case 1:
+        break;
+    case 2:
+        func_003DB480(7, 2);
+        break;
+    }
     return 0;
 }
 
-/* 0x0038AA30, 0x7C bytes. */
+/* 0x0038AA30, 0x7C bytes, matching. */
 int func_0038AA30(u8 *m)
 {
-    if (STEP(m) != 2) {
-        if (STEP(m) == 1) {
-            switch (func_0030E1F0()) {
-            case 2:
-                func_0030E100();
-                break;
-            }
-        } else if (STEP(m) == 0) {
-            func_0030E140(0x44, -1, -1, -1);
-        }
+    switch (STEP(m)) {
+    case 0:
+        func_0030E140(0x44, -1, -1, -1);
+        break;
+    case 1:
+        if (func_0030E1F0() == 2)
+            func_0030E100();
+        break;
+    case 2:
+        break;
     }
     return 0;
+
 }
 
-/* 0x0038AAB0, 0xB4 bytes. */
+/* 0x0038AAB0, 0xB4 bytes, matching. */
 int func_0038AAB0(u8 *m)
 {
-    if (STEP(m) == 2) {
-        func_003DB480(9, 2);
-    } else if (STEP(m) == 1) {
-        if (func_0030E1F0() == 2) {
-            int r[2];
+    int r[5];
 
-            func_0030E100();
-            r[0] = 0x93;
-            r[1] = 0x48;
-            func_003DB220(9, r);
-            func_003DB460(9, 2);
-        }
-    } else if (STEP(m) == 0) {
+    switch (STEP(m)) {
+
+    case 0:
         func_0030E140(0x45, -1, -1, -1);
+        break;
+    case 1:
+        if (func_0030E1F0() == 2)
+            func_0030E100();
+        r[0] = 0x93;
+        r[1] = 0x48;
+#ifdef SW2E_PC
+        r[2] = r[3] = r[4] = 0;          /* (the original leaves them unset) */
+#endif
+        func_003DB220(9, r);
+        func_003DB460(9, 2);
+        break;
+
+    case 2:
+        func_003DB480(9, 2);
+        break;
     }
     return 0;
+
 }
 
-/* 0x0038B1E0, 0xBC bytes. */
+/* 0x0038B1E0, 0xBC bytes, matching. */
 void func_0038B1E0(u8 *m)
 {
     int o = E32(m, 0x80);
     int *p = func_003DB900(2);
 
-    if (STEP(m) == 2)
+    switch (STEP(m)) {
+    case 0:
+        break;
+    case 1:
         func_00380E80(PS2_ADDR(func_0030D7D0()), o, p[0], p[1]);
-    else if (STEP(m) == 1)
+        break;
+    case 2:
         func_00380E80(PS2_ADDR(func_0030D7D0()), o, p[0], p[1]);
+        break;
+    }
 }
 
-/* 0x0038B2A0, 0xD0 bytes. */
+
+/* 0x0038B2A0, 0xD0 bytes, matching. */
 void func_0038B2A0(u8 *m)
 {
-    int o = E32(m, 0x80);
+    u8 *e = ENTRY(m) + 0x80;
+    int o = *(int *)e;
     int *p = func_003DB900(3);
 
-    if (STEP(m) == 2)
-        func_0037FB60(PS2_ADDR(func_0030D7D0()), p[0], p[1], o, E32(m, 0x84));
-    else if (STEP(m) == 1)
-        func_0037FB60(PS2_ADDR(func_0030D7D0()), p[0], p[1], o, E32(m, 0x84));
+    switch (STEP(m)) {
+    case 0:
+        break;
+    case 1:
+        func_0037FB60(PS2_ADDR(func_0030D7D0()), p[0], p[1], o, *(int *)(e + 4));
+        break;
+    case 2:
+        func_0037FB60(PS2_ADDR(func_0030D7D0()), p[0], p[1], o, *(int *)(e + 4));
+        break;
+    }
 }
 
 /* Command page drawers with nothing to draw (table 0x004176D0). */
@@ -559,55 +663,67 @@ void func_0038B3B0(u8 *m)
     int *e = (int *)(ENTRY(m) + 0x80), *p = (int *)func_003DB900(4);
     int *out = (int *)PS2_PTR(0x007B9E70);
 
-    g_007B9F3C = 0x1E;
+    g_007B9F3C[0] = 0x1E;
     if (STEP(m) == 0) {
-        g_007B9F38 = 0;
-        g_007B9F30 = 0;
+        g_007B9F38[0] = 0;
+        g_007B9F30[0] = 0;
         func_00381390(0.0f, PS2_ADDR(func_0030D7D0()), e[0], p[0], p[1], e[1], out);
     } else if (STEP(m) == 1) {
-        g_007B9F30 = 1;
-        g_007B9F38++;
-        func_00381390((float)g_007B9F38 / 30.0f, PS2_ADDR(func_0030D7D0()), e[0], p[0], p[1], e[1], out);
+        g_007B9F30[0] = 1;
+        g_007B9F38[0]++;
+        func_00381390((float)g_007B9F38[0] / 30.0f, PS2_ADDR(func_0030D7D0()), e[0], p[0], p[1], e[1], out);
     } else if (STEP(m) == 2) {
-        if (g_007B9F34 == 1) {
-            g_007B9F34 = 2;
+        if (g_007B9F34[0] == 1) {
+            g_007B9F34[0] = 2;
             func_0023AD10(7, 0, 0x2CDC, 0x2CDC, 0x1000);
         }
-        g_007B9F30 = 0;
-        g_007B9F38 = 0x1E;
+        g_007B9F30[0] = 0;
+        g_007B9F38[0] = 0x1E;
         func_00381390(1.0f, PS2_ADDR(func_0030D7D0()), e[0], p[0], p[1], e[1], out);
     }
 }
 
-/* 0x0038B780, 0xB0 bytes. */
+/* 0x0038B780, 0xB0 bytes, matching. */
 void func_0038B780(u8 *m)
 {
+    u8 *e = ENTRY(m) + 0x80;
     int *p = func_003DB900(5);
 
-    if (STEP(m) == 1)
-        func_00380E80(PS2_ADDR(func_0030D7D0()), E32(m, 0x80), p[0], p[1]);
-    else if (STEP(m) == 0)
-        func_00380E80(PS2_ADDR(func_0030D7D0()), E32(m, 0x80), p[0], p[1]);
+    switch (STEP(m)) {
+    case 0:
+        func_00380E80(PS2_ADDR(func_0030D7D0()), *(int *)e, p[0], p[1]);
+        break;
+    case 1:
+        func_00380E80(PS2_ADDR(func_0030D7D0()), *(int *)e, p[0], p[1]);
+        break;
+    }
 }
 
-/* 0x0038B9B0, 0xE8 bytes. */
+/* 0x0038B9B0, 0xE8 bytes, matching. */
 void func_0038B9B0(u8 *m)
 {
+    u8 *e = ENTRY(m) + 0x80;
     int *p = func_003DB900(7);
 
-    if (STEP(m) == 2)
-        func_00380810(PS2_ADDR(func_0030D7D0()), p[0], p[1], E32(m, 0x80), E32(m, 0x84));
-    else if (STEP(m) == 1)
-        func_00380810(PS2_ADDR(func_0030D7D0()), p[0], p[1], E32(m, 0x80), E32(m, 0x84));
-    else if (STEP(m) == 0)
-        func_0037FD50(PS2_ADDR(func_0030D7D0()), p[0], p[1], E32(m, 0x80));
+    switch (STEP(m)) {
+    case 0:
+        func_0037FD50(PS2_ADDR(func_0030D7D0()), p[0], p[1], *(int *)e);
+        break;
+    case 1:
+        func_00380810(PS2_ADDR(func_0030D7D0()), p[0], p[1], *(int *)e, *(int *)(e + 4));
+        break;
+    case 2:
+        func_00380810(PS2_ADDR(func_0030D7D0()), p[0], p[1], *(int *)e, *(int *)(e + 4));
+        break;
+    }
+
 }
 
 /* More command drawers, the officer list screen and the save screen texts (parts of
  * 0x0038BAA0-0x00392AE8). */
 
 extern u8 g_007B9EA0[], g_007B9ED0[];
-extern int g_007B9F3C;
+extern int g_007B9F3C[];
 extern void (*g_004176D0[0x16])(u8 *m);      /* page drawers (get the command state in a0) */
 #ifdef SW2E_PC
 extern ps2ptr g_0045D7D4_a;      /* (small data) the list screen textures */
@@ -648,17 +764,22 @@ int func_0038FB10(void);
 void func_003BCDD0(void);
 void func_002C7310(int x, int y, int a, int w, int h, int b, int c);
 
-/* 0x0038BAA0, 0xA4 bytes. */
+/* 0x0038BAA0, 0xA4 bytes, matching. */
 void func_0038BAA0(u8 *m)
 {
     int k = *(int *)(m + 8);
     u8 *p = (u8 *)func_003DB900(8);
 
-    if (STEP(m) == 1)
+    switch (STEP(m)) {
+    case 0:
         func_0037E9F0(PS2_ADDR(func_0030D7D0()), k, 0xB4, 0x4A, *(int *)(p + 0x10), 1);
-    else if (STEP(m) == 0)
+        break;
+    case 1:
         func_0037E9F0(PS2_ADDR(func_0030D7D0()), k, 0xB4, 0x4A, *(int *)(p + 0x10), 1);
+        break;
+    }
 }
+
 
 /* 0x0038BE00, 0x90 bytes, matching. */
 void func_0038BE00(int a, int b, int c)
@@ -691,16 +812,22 @@ void func_0038C230(u8 *m)
     (void)m;
 }
 
-/* 0x0038C240, 0x108 bytes. */
+/* 0x0038C240, 0x108 bytes, matching. */
 void func_0038C240(u8 *m)
 {
+    u8 *e = ENTRY(m) + 0x80;
     int *p = func_003DB900(9);
 
-    g_007B9F3C = 0x1E;
-    if (STEP(m) == 2)
-        func_003DFD80(E32(m, 0x84), PS2_ADDR(func_0030D7D0()), PS2_ADDR(func_0030D810()), p[0], p[1], 1, g_007B9EA0, g_007B9ED0);
-    else if (STEP(m) == 1)
-        func_003DFD80(E32(m, 0x84), PS2_ADDR(func_0030D7D0()), PS2_ADDR(func_0030D810()), p[0], p[1], 1, g_007B9EA0, g_007B9ED0);
+    g_007B9F3C[0] = 0x1E;
+    switch (STEP(m)) {
+    case 1:
+        func_003DFD80(*(int *)(e + 4), PS2_ADDR(func_0030D7D0()), PS2_ADDR(func_0030D810()), p[0], p[1], 1, g_007B9EA0, g_007B9ED0);
+        break;
+    case 2:
+        func_003DFD80(*(int *)(e + 4), PS2_ADDR(func_0030D7D0()), PS2_ADDR(func_0030D810()), p[0], p[1], 1, g_007B9EA0, g_007B9ED0);
+        break;
+    }
+
 }
 
 /* 0x0038C350, 0x8 bytes, matching. */
@@ -715,13 +842,27 @@ void func_0038C360(u8 *m)
     (void)m;
 }
 
-/* 0x0038C370, 0x8C bytes. */
+/* 0x0038C370, 0x8C bytes, matching. */
 int func_0038C370(int v)
 {
-    if (v == 0xF || v == 0x13 || v == 0x12 || v == 0x11 || v == 5 || v == 7 || v == 6 || v == 2
-        || v == 4 || v == 3)
-        return 1;
-    return 0;
+    int r = 0;
+
+    switch (v) {
+    case 3:
+    case 4:
+    case 2:
+    case 6:
+    case 7:
+    case 5:
+    case 0x11:
+    case 0x12:
+    case 0x13:
+    case 0xF:
+        r = 1;
+        break;
+    }
+    return r;
+
 }
 
 /* 0x0038C800, 0x68 bytes, matching. Draws the current command's page. */
@@ -734,10 +875,10 @@ void func_0038C800(void)
         g_004176D0[k](m);
 }
 
-/* 0x0038C870, 0x9C bytes. Shows the provinces flagged in `p` on the map. */
+/* 0x0038C870, 0x9C bytes, matching. Shows the provinces flagged in `p` on the map. */
 void func_0038C870(u8 *p)
 {
-    int list[28], n = 0, f;
+    int list[28], f, n = 0;
 
     for (f = 0; f < func_0030AB90(); f++) {
         if (*(int *)(p + 0x14 + f * 4) != 0)
@@ -747,20 +888,20 @@ void func_0038C870(u8 *p)
     func_003A9010(1);
 }
 
-/* 0x0038D180, 0xD4 bytes. */
+/* 0x0038D180, 0xD4 bytes, matching. */
 int func_0038D180(int a, int b)
 {
-    if (a == 2) {
-        if (func_003635F0() == 0)
-            return b == 0 ? 8 : 0xD;
-        return b == 0 ? 0xD : 8;
-    }
-    if (a == 1)
-        return 10;
-    if (a == 0) {
+    switch (a) {
+    case 0:
         if (func_003635F0() == 0)
             return b == 0 ? 0xD : 8;
         return b == 0 ? 8 : 0xD;
+    case 1:
+        return 10;
+    case 2:
+        if (func_003635F0() == 0)
+            return b == 0 ? 8 : 0xD;
+        return b == 0 ? 0xD : 8;
     }
     return 10;
 }
@@ -807,46 +948,66 @@ void func_003906F0(void)
         func_003BD230();
 }
 
-/* 0x00391CC0, 0xD8 bytes. The save screen's title and help. */
+/* 0x00391CC0, 0xD8 bytes, matching. The save screen's title and help. */
 void func_00391CC0(void)
 {
+    int b = -1, c = b;
     u8 *s = func_00391250();
-    int v = *(int *)(s + 0x94), a, b, c = -1, w;
+    int v = *(int *)(s + 0x94), a;
 
     if (v < 0x1C) {
         a = 5;
         b = 0xF;
-    } else if (v < 0x1B || v > 0x32) {
-        a = -1;
-        b = -1;
-    } else {
+    } else if (!(v < 0x1B) && v < 0x33) {
         a = 6;
         b = 0x10;
+    } else {
+        a = -1;
     }
-    w = *(int *)(s + 4);
-    if (w == 4)
-        c = 0x16;
-    else if (w == 3 || w == 2)
-        c = 0x15;
-    else if (w != 1 && w == 0)
+    switch (*(int *)(s + 4)) {
+    case 0:
         b = -1;
+        break;
+    case 1:
+        break;
+    case 2:
+    case 3:
+        c = 0x15;
+        break;
+    case 4:
+        c = 0x16;
+        break;
+    }
     func_00376100(a, b, c);
 }
 
-/* 0x00391DA0, 0xB8 bytes. The save screen's help line. */
+/* 0x00391DA0, 0xB8 bytes, matching. The save screen's help line. */
 void func_00391DA0(void)
 {
+    int k = 0x116;
     u8 *s = func_00391250();
-    int w = *(int *)(s + 4), k = 0x116;
 
-    if (w == 4)
-        k = 0x194;
-    else if (w == 3)
-        k = 0x193;
-    else if (w == 2)
+    switch (*(int *)(s + 4)) {
+
+    case 0:
+        switch (*(int *)(s + 0x34)) {
+        case 0:
+            k = 0x191;
+            break;
+        }
+        break;
+    case 1:
+        break;
+    case 2:
         k = 0x192;
-    else if (w != 1 && w == 0 && *(int *)(s + 0x34) == 0)
-        k = 0x191;
+        break;
+    case 3:
+        k = 0x193;
+        break;
+    case 4:
+        k = 0x194;
+        break;
+    }
     func_001A7DC0((const char *)(g_0043C120[k]), 0x80, 2);
 }
 
@@ -899,7 +1060,7 @@ extern float g_0056CCC0[2];              /* the text style: sizes */
 extern char g_00459590[], g_00459500[];
 extern u32 g_00459910, g_00459914;
 extern u8 g_00459870[][0x14];
-extern int g_007B9F30, g_007B9F34, g_007B9F38;
+extern int g_007B9F30[], g_007B9F34[], g_007B9F38[];
 
 void func_00120B78(char *to, const char *from, int n);
 void func_0037DDD0(int a, int b, int c, int d);
@@ -1002,10 +1163,11 @@ void func_00389E40(u8 *m, u8 *t, int k)
     }
 }
 
-/* 0x0038A8F0, 0x138 bytes. A command step (messages 0x36-0x39 by the item, window 1). */
+/* 0x0038A8F0, 0x138 bytes, matching. A command step (messages 0x36-0x39 by the item, window 1). */
 int func_0038A8F0(u8 *m)
 {
     int o = E32(m, 0x80), v = E32(m, 0x84), k = 0x36;
+    int r[5];
 
     if (v == 0x62)
         k = 0x38;
@@ -1013,22 +1175,28 @@ int func_0038A8F0(u8 *m)
         k = 0x39;
     else if (v == 99)
         k = 0x37;
-    if (STEP(m) == 2) {
-        func_003DB480(1, 2);
-    } else if (STEP(m) == 1) {
-        if (func_0030E1F0() == 2) {
-            int r[2];
-
+    switch (STEP(m)) {
+    case 0:
+        if (func_002FB2A0(o) != 0)
+            func_0030E140(k, func_002F8F20(o), -1, -1);
+        break;
+    case 1:
+        if (func_0030E1F0() == 2)
             func_0030E100();
-            r[0] = 0x40;
-            r[1] = 0x50;
-            func_003DB220(1, r);
-            func_003DB460(1, 2);
-        }
-    } else if (STEP(m) == 0 && func_002FB2A0(o) != 0) {
-        func_0030E140(k, func_002F8F20(o), -1, -1);
+        r[0] = 0x40;
+        r[1] = 0x50;
+#ifdef SW2E_PC
+        r[2] = r[3] = r[4] = 0;          /* (the original leaves them unset) */
+#endif
+        func_003DB220(1, r);
+        func_003DB460(1, 2);
+        break;
+    case 2:
+        func_003DB480(1, 2);
+        break;
     }
     return 0;
+
 }
 
 /* 0x0038AB80, 0x1E0 bytes. Draws a gold count moving into the force's purse over 30 frames. */
@@ -1038,23 +1206,23 @@ void func_0038AB80(u8 *m)
     int *e = (int *)(ENTRY(m) + 0x80);
     u8 *p = (u8 *)func_003DB900(0);
 
-    g_007B9F3C = 0x1E;
+    g_007B9F3C[0] = 0x1E;
     if (STEP(m) == 2) {
-        g_007B9F38 = 0x1E;
-        g_007B9F30 = 0;
+        g_007B9F38[0] = 0x1E;
+        g_007B9F30[0] = 0;
         func_0037DDD0(PS2_ADDR(func_0030D7D0()), *(int *)(p + 0x10), 0, e[0] / 10 + func_002F9060(f));
     } else if (STEP(m) == 1) {
         int v = e[0], t;
 
-        g_007B9F30 = 1;
-        g_007B9F38++;
-        t = v * g_007B9F38 / 0x1E;
+        g_007B9F30[0] = 1;
+        g_007B9F38[0]++;
+        t = v * g_007B9F38[0] / 0x1E;
         if (t <= v)
             v = t;
         func_0037DDD0(PS2_ADDR(func_0030D7D0()), *(int *)(p + 0x10), e[0] - v, v / 10 + func_002F9060(f));
     } else if (STEP(m) == 0) {
-        g_007B9F30 = 0;
-        g_007B9F38 = 0;
+        g_007B9F30[0] = 0;
+        g_007B9F38[0] = 0;
         func_0037DDD0(PS2_ADDR(func_0030D7D0()), *(int *)(p + 0x10), e[0], func_002F9060(f));
     }
 }
@@ -1062,54 +1230,81 @@ void func_0038AB80(u8 *m)
 /* Rising value drawers and the gallery lists (0x0038BB50, 0x0038BCA0, 0x0038C0F0, 0x0038DE60). */
 
 
-/* 0x0038BB50, 0x148 bytes. Draws an officer value rising by the command's gain over 10 frames. */
+/* 0x0038BB50, 0x148 bytes, matching. Draws an officer value rising by the command's gain over 10 frames. */
 void func_0038BB50(u8 *m)
 {
     int *e = (int *)(ENTRY(m) + 0x80);
     int *p = func_003DB900(7);
 
-    g_007B9F3C = 10;
-    if (STEP(m) == 2) {
-        g_007B9F38 = 10;
-        g_007B9F30 = 0;
-        func_003808D0(PS2_ADDR(func_0030D7D0()), p[0], p[1], e[0], e[1]);
-    } else if (STEP(m) == 1) {
-        g_007B9F30 = 1;
-        g_007B9F38++;
-        func_003808D0(PS2_ADDR(func_0030D7D0()), p[0], p[1], e[0], e[1] * g_007B9F38 / g_007B9F3C);
-    } else if (STEP(m) == 0) {
-        g_007B9F38 = 0;
-        g_007B9F30 = 0;
+    g_007B9F3C[0] = 10;
+    switch (STEP(m)) {
+    case 0:
+        g_007B9F38[0] = 0;
+        g_007B9F30[0] = 0;
         func_0037FD50(PS2_ADDR(func_0030D7D0()), p[0], p[1], e[0]);
+        break;
+    case 1:
+        g_007B9F30[0] = 1;
+        g_007B9F38[0]++;
+        func_003808D0(PS2_ADDR(func_0030D7D0()), p[0], p[1], e[0], e[1] * g_007B9F38[0] / g_007B9F3C[0]);
+        break;
+    case 2:
+        g_007B9F30[0] = 0;
+        g_007B9F38[0] = 10;
+        func_003808D0(PS2_ADDR(func_0030D7D0()), p[0], p[1], e[0], e[1]);
+        break;
     }
+
 }
 
-/* 0x0038BCA0, 0x154 bytes. */
+/* 0x0038BCA0, 0x154 bytes, matching. */
 void func_0038BCA0(u8 *m)
 {
+    u8 *e = ENTRY(m) + 0x80;
     int *p = func_003DB900(9);
 
-    g_007B9F3C = 0x1E;
-    if (STEP(m) == 2 || STEP(m) == 1 || STEP(m) == 0)
-        func_003DFD80(E32(m, 0x84), PS2_ADDR(func_0030D7D0()), PS2_ADDR(func_0030D810()), p[0], p[1], 1, g_007B9EA0, g_007B9ED0);
+    g_007B9F3C[0] = 0x1E;
+    switch (STEP(m)) {
+    case 0:
+        func_003DFD80(*(int *)(e + 4), PS2_ADDR(func_0030D7D0()), PS2_ADDR(func_0030D810()), p[0], p[1], 1, g_007B9EA0, g_007B9ED0);
+        break;
+    case 1:
+        func_003DFD80(*(int *)(e + 4), PS2_ADDR(func_0030D7D0()), PS2_ADDR(func_0030D810()), p[0], p[1], 1, g_007B9EA0, g_007B9ED0);
+        break;
+    case 2:
+        func_003DFD80(*(int *)(e + 4), PS2_ADDR(func_0030D7D0()), PS2_ADDR(func_0030D810()), p[0], p[1], 1, g_007B9EA0, g_007B9ED0);
+        break;
+    }
+
 }
 
-/* 0x0038C0F0, 0x13C bytes. Draws force `f`'s three values. */
+/* 0x0038C0F0, 0x13C bytes, matching. Draws force `f`'s three values. */
 void func_0038C0F0(u8 *m)
 {
     int f = E32(m, 0x80), v[8], j;
     int *p = func_003DB900(1);
 
-    if (f < 0 || f >= func_0030AB90())
+    int ok = f >= 0;
+
+    if (ok)
+        ok = f < func_0030AB90();
+    if (!ok)
         return;
     for (j = 0; j < 3; j++) {
         v[j] = func_002F9390(f, j);
         v[j + 3] = 0;
     }
-    if (STEP(m) == 2)
+    switch (STEP(m)) {
+    case 0:
+        break;
+    case 1:
         func_0037ED80(PS2_ADDR(func_0030D7D0()), p[0], p[1], f, v, 0, 0);
-    else if (STEP(m) == 1)
+        break;
+    case 2:
         func_0037ED80(PS2_ADDR(func_0030D7D0()), p[0], p[1], f, v, 0, 0);
+        break;
+    }
+
 }
 
 /* 0x0038DE60, 0x124 bytes. Builds the gallery's officer lists: the seen officers (then the
@@ -1246,13 +1441,26 @@ static int cmd_report(int k)
     return 0x24;
 }
 
-/* 0x00389AD0, 0x68 bytes. The steps of command `k`'s report: 7 x (its lines + 2) + 4. */
+/* 0x00389AD0, 0x68 bytes, matching. The steps of command `k`'s report: 7 x (its lines + 2) + 4. */
 int func_00389AD0(int k)
 {
-    return (func_00389AC0(cmd_report(k)) + 2) * 7 + 4;
+    int r = 0x24;
+
+    switch (k) {
+    case 0x28:
+        break;
+    case 0x29:
+        r = 0x25;
+        break;
+    case 0x2A:
+        r = 0x26;
+        break;
+    }
+    return (func_00389AC0(r) + 2) * 7 + 4;
+
 }
 
-/* 0x00389B40, 0x190 bytes. Report step `n` of command `k` (0x27: the kind at +0x18 of `v`;
+/* 0x00389B40, 0x190 bytes, matching. Report step `n` of command `k` (0x27: the kind at +0x18 of `v`;
  * entries 0x00389A50: event, value slot, choices): step 1 plays the report's music (7 for
  * 0x24, 8 for 0x25, else 6) and opens window 0xB; step 2 closes it; later steps start the
  * entry's event (plus a random choice) about value `v[slot]`. A pending event's answer is
@@ -1276,9 +1484,12 @@ void func_00389B40(int k, int n, u8 *v)
         }
         b[0] = 0x94;
         b[1] = 0x78;
-        b[2] = 0;
+#ifdef SW2E_PC
+        b[2] = 0;                        /* (the original leaves them unset) */
         b[3] = 0;
+#endif
         b[4] = 0x80;
+
         func_003DB220(0xB, b);
         func_003DB460(0xB, 5);
     } else if (n == 2) {
@@ -1303,9 +1514,20 @@ int func_00389D60(int k, int n)
  * (entry +0xB8). */
 int func_0038A330(u8 *m)
 {
-    int k = cmd_report(*(int *)(m + 8));
+    int k = 0x24;
 
+    switch (*(int *)(m + 8)) {
+    case 0x28:
+        break;
+    case 0x29:
+        k = 0x25;
+        break;
+    case 0x2A:
+        k = 0x26;
+        break;
+    }
     return STEP(m) == func_00389D60(k, E32(m, 0xB8)) + func_00389AC0(k);
+
 }
 
 /* 0x0038A470, 0xDC bytes. Whether the current command's step (from 4) is a report part's first
@@ -1316,7 +1538,18 @@ int func_0038A470(u8 *m)
 
     if (STEP(m) < 4)
         return 0;
-    k = cmd_report(*(int *)(m + 8));
+    k = 0x24;
+    switch (*(int *)(m + 8)) {
+    case 0x28:
+        break;
+    case 0x29:
+        k = 0x25;
+        break;
+    case 0x2A:
+        k = 0x26;
+        break;
+    }
+
     if (STEP(m) == func_00389D60(k, E32(m, 0xB8)) + 1)
         return 1;
     if (func_0038A330(m) != 0 && E32(m, 0xB8) == 6)
@@ -1324,10 +1557,18 @@ int func_0038A470(u8 *m)
     return 0;
 }
 
-/* 0x0038C400, 0x20 bytes. */
+/* 0x0038C400, 0x20 bytes, matching. */
 int func_0038C400(int k)
 {
-    return k == 0xF ? 1 : 0;
+    int v = 0;
+
+    switch (k) {
+    case 0xF:
+        v = 1;
+        break;
+    }
+    return v;
+
 }
 
 /* 0x0038C5A0, 0x110 bytes. Whether the current command is at its last step (2 for most kinds,
@@ -1436,7 +1677,7 @@ void func_0038C910(void)
         }
         k = *kind;
         if (k == 1 || k == 10 || k == 8 || k == 0 || k == 0xD) {
-            if (g_007B9F30 != 0 && g_007B9F3C < g_007B9F38) {
+            if (g_007B9F30[0] != 0 && g_007B9F3C[0] < g_007B9F38[0]) {
                 STEP(m)++;
             } else if (pad == 0x40) {
                 if (STEP(m) == 1) {
@@ -1447,7 +1688,7 @@ void func_0038C910(void)
                     cmd_sound(1);
                     PHASE(m) = 1;
                 }
-            } else if (g_007B9F38 % 2 == 1) {
+            } else if (g_007B9F38[0] % 2 == 1) {
                 cmd_sound(3);
             }
         } else if (k == 0xE) {
@@ -1517,93 +1758,138 @@ void func_0038C910(void)
 
 /* ---- More command steps (table 0x00417670) ---- */
 
-/* 0x00389150, 0x78 bytes. A command step: window 1 opens at (0x40, 0x50) in step 0, closes in
+/* 0x00389150, 0x78 bytes, matching. A command step: window 1 opens at (0x40, 0x50) in step 0, closes in
  * step 2. */
 int func_00389150(u8 *m)
 {
     int b[5];
 
-    if (STEP(m) == 2) {
-        func_003DB480(1, 2);
-    } else if (STEP(m) == 0) {
+    switch (STEP(m)) {
+    case 0:
         b[0] = 0x40;
         b[1] = 0x50;
-        b[2] = b[3] = b[4] = 0;
+#ifdef SW2E_PC
+        b[2] = b[3] = b[4] = 0;          /* (the original leaves them unset) */
+#endif
         func_003DB220(1, b);
+
         func_003DB460(1, 2);
+        break;
+    case 1:
+        break;
+    case 2:
+        func_003DB480(1, 2);
+        break;
     }
     return 0;
+
 }
 
-/* 0x003892C0, 0xFC bytes. A command step: in step 0 (for the player's force) notice 0x30 about
+/* 0x003892C0, 0xFC bytes, matching. A command step: in step 0 (for the player's force) notice 0x30 about
  * the entry's officer (0x0032E960); step 1 clears the answered notice and opens window 3 at
  * (0xA0, 0x60); step 2 closes it. */
 int func_003892C0(u8 *m)
 {
     int o = E32(m, 0x80), b[5];
+    int f = *(int *)(m + 4);
 
-    if (STEP(m) == 2) {
-        func_003DB480(3, 2);
-    } else if (STEP(m) == 1) {
+    switch (STEP(m)) {
+    case 0:
+        if (func_002FB2A0(f) != 0) {
+            func_0032E960(o);
+            func_0030E140(0x30, func_002F8F20(o), -1, -1);
+        }
+        break;
+    case 1:
         if (func_0030E1F0() == 2)
             func_0030E100();
         b[0] = 0xA0;
         b[1] = 0x60;
-        b[2] = b[3] = b[4] = 0;
+#ifdef SW2E_PC
+        b[2] = b[3] = b[4] = 0;          /* (the original leaves them unset) */
+#endif
         func_003DB220(3, b);
         func_003DB460(3, 2);
-    } else if (STEP(m) == 0 && func_002FB2A0(*(int *)(m + 4)) != 0) {
-        func_0032E960(o);
-        func_0030E140(0x30, func_002F8F20(o), -1, -1);
+        break;
+    case 2:
+        func_003DB480(3, 2);
+        break;
     }
     return 0;
+
 }
 
-/* 0x003893C0, 0xCC bytes. A command step: in step 0 notice 0x31 (+0x84 unset), 0x20 (+0x88
+/* 0x003893C0, 0xCC bytes, matching. A command step: in step 0 notice 0x31 (+0x84 unset), 0x20 (+0x88
  * unset) or 0x21 about the entry's officer's force; step 1 clears the answered notice. */
 int func_003893C0(u8 *m)
 {
     int *e = (int *)(ENTRY(m) + 0x80);
+    int o = e[0], k;
 
-    if (STEP(m) == 1) {
-        switch (func_0030E1F0()) {
-        case 2:
-            func_0030E100();
-            break;
+    switch (STEP(m)) {
+    case 0:
+        if (e[1] != 0) {
+            if (e[2] != 0)
+                k = 0x21;
+            else
+                k = 0x20;
+        } else {
+            k = 0x31;
         }
-    } else if (STEP(m) == 0) {
-        int k = e[1] == 0 ? 0x31 : e[2] == 0 ? 0x20 : 0x21;
-
-        func_0030E140(k, func_002F8F20(e[0]), -1, -1);
+        func_0030E140(k, func_002F8F20(o), -1, -1);
+        break;
+    case 1:
+        if (func_0030E1F0() == 2)
+            func_0030E100();
+        break;
     }
     return 0;
+
 }
 
-/* 0x003899E0, 0x70 bytes. A command step: window 9 opens at (0x93, 0x48) in step 0, closes in
+/* 0x003899E0, 0x70 bytes, matching. A command step: window 9 opens at (0x93, 0x48) in step 0, closes in
  * step 2. */
 int func_003899E0(u8 *m)
 {
     int b[5];
 
-    if (STEP(m) == 2) {
-        func_003DB480(9, 2);
-    } else if (STEP(m) == 0) {
+    switch (STEP(m)) {
+    case 0:
         b[0] = 0x93;
         b[1] = 0x48;
-        b[2] = b[3] = b[4] = 0;
+#ifdef SW2E_PC
+        b[2] = b[3] = b[4] = 0;          /* (the original leaves them unset) */
+#endif
         func_003DB220(9, b);
         func_003DB460(9, 2);
+        break;
+    case 2:
+        func_003DB480(9, 2);
+
+        break;
     }
     return 0;
+
 }
 
 /* 0x0038A3D0, 0x9C bytes. Whether the current command's step is one past the end of its
  * report part (entry +0xB8). */
 int func_0038A3D0(u8 *m)
 {
-    int k = cmd_report(*(int *)(m + 8));
+    int k = 0x24;
 
+    switch (*(int *)(m + 8)) {
+    case 0x28:
+        break;
+    case 0x29:
+        k = 0x25;
+        break;
+    case 0x2A:
+        k = 0x26;
+        break;
+    }
     return STEP(m) == func_00389D60(k, E32(m, 0xB8)) + func_00389AC0(k) + 1;
+
 }
 
 /* 0x0038AB70, 0x8 bytes, matching. A command step with nothing to do. */

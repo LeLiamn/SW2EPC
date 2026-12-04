@@ -13,6 +13,14 @@
  * created officers (two per slot), 0x2F1-0x2F8 the items' wearers; 0x2D2 stands for the player.
  */
 
+#ifndef SW2E_PC
+/* The original callers here pass the size last (same registers: a0, a1 then f12). */
+#define SW2E_OWN_PROTO_func_001AA320
+int func_001AA320(unsigned char *font, unsigned int c, float size);
+#define TEXT_WIDTH(size, font, c) func_001AA320(font, c, size)
+#else
+#define TEXT_WIDTH(size, font, c) func_001AA320(size, font, c)
+#endif
 #define SW2E_FILE_SC_UBASE_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -28,6 +36,7 @@ typedef unsigned int u32;
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))          /* (scratchpad) the random seed */
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
 
+extern u8 g_004053F0[];                  /* the names' font */
 #ifdef SW2E_PC
 extern ps2ptr g_005BA69C_a;                   /* the officer table's file */
 #define g_005BA69C ((u8 *)PS2_PTR(g_005BA69C_a))
@@ -196,11 +205,15 @@ static u32 func_0019AEF0(u32 t)
  * both and a gap). */
 int func_0019AF10(float size, u32 t, u32 n)
 {
+    u8 *f = g_004053F0;
     u32 a = func_0019AE90(t);
-    int w = func_001AA320(size, (u8 *)PS2_PTR(0x4053F0), a);
+    int w = TEXT_WIDTH(size, f, a);
 
-    if (a != n)
-        w = w + func_001AA320(size, (u8 *)PS2_PTR(0x4053F0), n) + (int)(size * 8.0f / 20.0f);
+    if (a != n) {
+        int x = TEXT_WIDTH(size, f, n);
+
+        w += x + (int)(size * 8.0f / 20.0f);
+    }
     return w + 1;
 }
 
@@ -315,7 +328,7 @@ short func_0019B410(u32 a, u32 kind)
     short sum = 0;
     int k;
 
-    for (k = 0; k < 20; k++)
+    for (k = 0; k <= 19; k++)
         rec[k] = s[k];
     for (k = 0; k < 8; k++) {
         if (kind == rec[2 + k])
@@ -811,7 +824,7 @@ int func_0019D480(int b, int p)
                 && func_002F47A0(id, k) < o->level)
                 return 0;
         }
-    } else if ((int)(o->level - func_002F47A0(id, o->skill)) > 2) {
+    } else if ((int)(o->level - func_002F47A0(id, o->skill)) >= 3) {
         return 0;
     }
 
@@ -948,11 +961,11 @@ void func_0019E1E0(int p)
         rank[k][0] = g_004069F0[k][0];
         rank[k][1] = g_004069F0[k][1];
     }
-    for (k = 0; k < 5; k++)
+    for (k = 0; k <= 4; k++)
         kind[k] = g_0045CCA0[k];
     for (k = 0; k < 8; k++)
         att[k] = g_0045CCA8[k];
-    for (k = 0; k < 4; k++)
+    for (k = 0; k <= 3; k++)
         na[k] = g_0045CCB0[k];
     for (slot = 0; slot < 8; slot++) {
         if (g_00669E78[slot][0x14] == 2)
@@ -983,14 +996,14 @@ void func_0019E1E0(int p)
     if ((int)w[0x12] < (int)n)
         n = w[0x12];
     same = 1;
-    for (k = 0; k < 8; k++) {
+    for (k = 0; k <= 7; k++) {
         if (k < (int)n) {
             u32 v;
 
             w[2 + k] = RANDOM() % 10;
             if (w[2 + k] != w[2 + (k - 1 < 0 ? 0 : k - 1)])
                 same = 0;
-            if (k > 2 && same)
+            if (k >= 3 && same)
                 w[2 + k] = (u8)(w[2 + k] + RANDOM() % 9 + 1) % 10;
             v = ((g_00669F88 + 0x12 == 0 ? 0 : (int)RANDOM() % (g_00669F88 + 0x12)) + g_00669F88
                  + 4) >> 1;
@@ -1456,16 +1469,18 @@ u32 func_0019FB00(void)
     return SET16(6);
 }
 
-/* 0x0019FB10, 0x68 bytes. Whether one of the three save slots holds a game. */
+/* 0x0019FB10, 0x68 bytes, matching. Whether one of the three save slots holds a game. */
 int func_0019FB10(void)
 {
-    int k;
+    int r = 0, k;
 
     for (k = 0; k < 3; k++) {
-        if (func_003270F0(func_001A1840(k)) != 0)
-            return 1;
+        if (!func_003270F0(func_001A1840(k)) == 0) {
+            r = 1;
+            break;
+        }
     }
-    return 0;
+    return r;
 }
 
 /* 0x0019FB80, 0x10 bytes, matching. */
@@ -1631,7 +1646,7 @@ void func_001A0020(u32 k)
     }
     for (i = 0; i < 16 * 5; i++)
         t5[0][i] = g_00406A90[0][i];
-    if ((k & 0xFF) > 0xE)
+    if ((k & 0xFF) >= 0xF)
         lv = 0xE;
     if ((int)k >= 0x10 || func_001A06D0() == 0)
         return;
@@ -1862,7 +1877,7 @@ void func_001A09F0(u32 id, int k, u32 kind, int temper)
         for (i = 0; i < 5; i++)
             func_0019FBC0(k)[i + 0xE] = (u8)g_00425BE0[func_0019FBC0(k)[8]][i];
     } else {
-        for (i = 0; i < 5; i++)
+        for (i = 0; i <= 4; i++)
             func_0019FBC0(k)[i + 0xE] = (u8)g_00425CB0[i];
     }
 }
@@ -2207,7 +2222,7 @@ void func_001A2590(void)
 }
 
 /* 0x001A25A0, 0x38 bytes. An empty loop of 0x69 turns (its body was removed). */
-void func_001A25A0(void)
+static void func_001A25A0(void)
 {
     int k;
 
@@ -2215,7 +2230,7 @@ void func_001A25A0(void)
     }
 }
 
-/* 0x001A25E0, 0x24 bytes. */
+/* 0x001A25E0, 0x24 bytes, matching. */
 void func_001A25E0(void)
 {
     g_00669D81[0] = 2;

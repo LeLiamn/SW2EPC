@@ -121,7 +121,7 @@ extern u8 g_006B2E80[0xB7][0x170], g_006AC940[0x10][0x170], g_006AE480[0x10][0x1
 void vu0_sincos(float a, float *s, float *c);    /* VU0 micro subroutine 0x20 */
 
 u16 func_001BE870(int k); u16 func_001BE890(int k); u32 func_001BE8B0(int k);
-u32 func_001BE8D0(int k); u16 func_001BE8F0(int k); u8 func_001BE910(int k);
+u32 func_001BE8D0(int k); u32 func_001BE8F0(int k); u8 func_001BE910(int k);
 u8 func_001BE930(int k); ObjectDesc *func_001BE950(int k); u16 func_001BE970(int k);
 int func_001BD180(int k, int alt, int a, int v);
 int func_001BD2C0(int k);
@@ -360,17 +360,19 @@ int func_001BD2C0(int k)
     return 1;
 }
 
-/* 0x001BD540, 0x84 bytes. Frees the loaded files of slots not set up nor kept. */
+/* 0x001BD540, 0x84 bytes, matching. Frees the loaded files of slots not set up nor kept. */
 void func_001BD540(void)
 {
     int k;
+
+    typedef struct { u32 file, set; u8 rest[0x148]; } Slot;
 
     for (k = 0; k < 0x40; k++) {
         u32 *s = (u32 *)g_006CDF50[k];
 
         if (func_001BE8F0(k) == 0 && s[1] == 0 && s[0] != 0) {
-            func_00102EC0((void *)PS2_PTR(s[0]));
-            s[0] = 0;
+            func_00102EC0((void *)PS2_PTR(((Slot *)g_006CDF50)[k].file));
+            ((Slot *)g_006CDF50)[k].file = 0;
         }
     }
 }
@@ -633,58 +635,65 @@ void func_001BE1A0(void)
 }
 
 /* The first free actor (bit 0 of +0x20C clear) or object (bit 0 of +0x168) of a pool. */
-#define FIRST_FREE(pool, n, off) \
-    do { int i_; for (i_ = 0; i_ < (n); i_++) if ((pool[i_][off] & 1) == 0) return pool[i_]; return 0; } while (0)
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} MmBits8;
 
-/* 0x001BE4F0, 0x44 bytes. */
+#define FIRST_FREE(pool, n, off) \
+    do { u8 *p_ = pool[0]; int i_; \
+         for (i_ = 0; i_ < (n); i_++, p_ += sizeof(pool[0])) \
+             if (!((MmBits8 *)(p_ + (off)))->f0) return p_; \
+         return 0; } while (0)
+
+/* 0x001BE4F0, 0x44 bytes, matching. */
 u8 *func_001BE4F0(void)
 {
     FIRST_FREE(g_006CC5D0, 0xC, 0x20C);
 }
 
-/* 0x001BE540, 0x44 bytes. */
+/* 0x001BE540, 0x44 bytes, matching. */
 u8 *func_001BE540(void)
 {
     FIRST_FREE(g_006C6630, 0x2D, 0x20C);
 }
 
-/* 0x001BE590, 0x44 bytes. */
+/* 0x001BE590, 0x44 bytes, matching. */
 u8 *func_001BE590(void)
 {
     FIRST_FREE(g_006AE040, 2, 0x20C);
 }
 
-/* 0x001BE5E0, 0x44 bytes. */
+/* 0x001BE5E0, 0x44 bytes, matching. */
 u8 *func_001BE5E0(void)
 {
     FIRST_FREE(g_006B2E80, 0xB7, 0x168);
 }
 
-/* 0x001BE630, 0x44 bytes. */
+/* 0x001BE630, 0x44 bytes, matching. */
 u8 *func_001BE630(void)
 {
     FIRST_FREE(g_006AFB80, 0x18, 0x20C);
 }
 
-/* 0x001BE680, 0x44 bytes. */
+/* 0x001BE680, 0x44 bytes, matching. */
 u8 *func_001BE680(void)
 {
     FIRST_FREE(g_006AC940, 0x10, 0x168);
 }
 
-/* 0x001BE6D0, 0x44 bytes. */
+/* 0x001BE6D0, 0x44 bytes, matching. */
 u8 *func_001BE6D0(void)
 {
     FIRST_FREE(g_006AB840, 8, 0x20C);
 }
 
-/* 0x001BE720, 0x44 bytes. */
+/* 0x001BE720, 0x44 bytes, matching. */
 u8 *func_001BE720(void)
 {
     FIRST_FREE(g_006AE480, 0x10, 0x168);
 }
 
-/* 0x001BE770, 0x44 bytes. */
+/* 0x001BE770, 0x44 bytes, matching. */
 u8 *func_001BE770(void)
 {
     FIRST_FREE(g_006C5DB0, 4, 0x20C);
@@ -726,7 +735,7 @@ u32 func_001BE8D0(int k)
 }
 
 /* 0x001BE8F0, 0x18 bytes, matching. */
-u16 func_001BE8F0(int k)
+u32 func_001BE8F0(int k)
 {
     return g_00406C50[k].kept;
 }

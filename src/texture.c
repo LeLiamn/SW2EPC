@@ -70,16 +70,18 @@ void func_001068F0(void *data, int dbp, int dbw, int psm, int x, int y, int w, i
     g_0045D1AC = 1;
 }
 
-/* 0x00106980, 0x38 bytes. log2 of `n` rounded up (at most 10: 1024). */
+/* 0x00106980, 0x38 bytes, matching. log2 of `n` rounded up (at most 10: 1024). */
 int func_00106980(int n)
 {
+    int size = 1;
     int i = 0;
-    int size;
 
-    for (size = 1; size < n; size <<= 1) {
-        if (++i >= 10)
+    do {
+        if (size >= n)
             break;
-    }
+        i++;
+        size <<= 1;
+    } while (i < 10);
     return i;
 }
 
@@ -177,30 +179,28 @@ u64 func_00106CD0(int tbp, int psm, int cbp, int cpsm, int w, int h)
                          | (u64)(long long)tbp | (u64)(long long)tbw << 14 | 0x400000000, clut);
 }
 
-/* 0x00106E00, 0x88 bytes. Whether a file is a TIM2 file this code reads: version 4, format 0,
+/* 0x00106E00, 0x88 bytes, matching. Whether a file is a TIM2 file this code reads: version 4, format 0,
  * one picture. */
 int func_00106E00(const u8 *file)
 {
-    if (file[0] == 'T' && file[1] == 'I' && file[2] == 'M' && file[3] == '2') {
-        if (file[4] == 4) {
-            if (file[5] == 0)
-                return *(const u16 *)(file + 6) == 1;
-            return 0;
-        }
+    if (file[0] != 'T' || file[1] != 'I' || file[2] != 'M' || file[3] != '2')
         return 0;
-    }
-    return 0;
+    if (file[4] != 4)
+        return 0;
+    if (file[5] != 0)
+        return 0;
+    return *(const u16 *)(file + 6) == 1;
 }
 
-/* 0x00106E90, 0x70 bytes. The GS pixel format of a TIM2 picture (its image type at +0x13). */
+/* 0x00106E90, 0x74 bytes, matching. The GS pixel format of a TIM2 picture (its image type at +0x13). */
 int func_00106E90(const u8 *picture)
 {
     switch (picture[0x13]) {
-    case 4: return 0x14;     /* 4-bit: PSMT4 */
-    case 5: return 0x13;     /* 8-bit: PSMT8 */
-    case 1: return 2;        /* 16-bit: PSMCT16 */
-    case 2: return 1;        /* 24-bit: PSMCT24 */
     case 3: return 0;        /* 32-bit: PSMCT32 */
+    case 2: return 1;        /* 24-bit: PSMCT24 */
+    case 1: return 2;        /* 16-bit: PSMCT16 */
+    case 5: return 0x13;     /* 8-bit: PSMT8 */
+    case 4: return 0x14;     /* 4-bit: PSMT4 */
     default: return 0;
     }
 }

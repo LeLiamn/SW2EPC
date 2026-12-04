@@ -457,7 +457,7 @@ void func_002CD480(int param_1, int param_2, int param_3, int param_4, int param
 
     iVar3 = (int)param_5;
     iVar1 = 1;
-    while (iVar3 = iVar3 / 10, 1.0f <= (float)iVar3) {
+    while (iVar3 = iVar3 / 10, (float)iVar3 >= 1.0f) {
         iVar1 = iVar1 + 1;
     }
     iVar3 = 0;

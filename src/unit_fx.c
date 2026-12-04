@@ -166,26 +166,29 @@ int func_00240000(int k, u8 *a, u8 c, FxSlots *s, int part, u32 bits, u32 bit, u
     return 1;
 }
 
-/* 0x00240120, 0x94 bytes. Starts aura `k` of colour `c` when bit `bit` turns on and no aura of
+/* 0x00240120, 0x94 bytes, matching. Starts aura `k` of colour `c` when bit `bit` turns on and no aura of
  * that kind and colour runs. */
 int func_00240120(int k, u8 *a, FxSlots *s, u32 bits, u32 bit, u32 c)
 {
+    int r = 0;
     int none = 1;
     u32 j;
+    u8 cc;
 
-    if ((bits & bit) == 0 || (s->shown & bit) != 0)
-        return 0;
-    for (j = 0; j < 4; j++) {
-        u8 *e = SW2E_PGET(u8 *, s->aura[j]);
+    if ((bits & bit) != 0 && (s->shown & bit) == 0) {
+        j = 0;
+        cc = c;
+        for (; j < 4; j++) {
+            u8 *e = SW2E_PGET(u8 *, s->aura[j]);
 
-        if (e != 0 && *(int *)(e + 0x10) == k && *(u32 *)(e + 0x4C) == (c & 0xFF))
-            none = 0;
+            if (e != 0 && *(int *)(e + 0x10) == k && *(u32 *)(e + 0x4C) == cc)
+                none = 0;
+        }
+        if (none && cc < 0x2E)
+            func_0021A400(k, PS2_ADDR(a), c);
+        r = 1;
     }
-    if (none && (c & 0xFF) < 0x2E) {
-        func_0021A400(k, PS2_ADDR(a), c);
-        return 1;
-    }
-    return 0;
+    return r;
 }
 
 /* 0x002401C0, 0xB8 bytes. Stops part `part`'s effect (kept as a fading trail when there is room). */
@@ -278,16 +281,16 @@ int func_00240420(u32 k)
     return g_0074B868[k & 0xFF].free_trails > 0;
 }
 
-/* 0x00240450, 0xA0 bytes. Keeps effect `e` as one of actor `k`'s trails (else ends it). */
+/* 0x00240450, 0xA0 bytes, matching. Keeps effect `e` as one of actor `k`'s trails (else ends it). */
 void func_00240450(u32 k, u8 *e)
 {
     FxSlots *s;
-    u32 j;
+    u8 j;
 
-    if ((k & 0xFF) >= 0x8F)
+    if ((u8)k >= 0x8F)
         return;
-    s = &g_0074B868[k & 0xFF];
-    for (j = 0; j < 8; j = (j + 1) & 0xFF) {
+    s = &g_0074B868[(u8)k];
+    for (j = 0; j < 8; j++) {
         if (SW2E_PGET(u8 *, s->trail[j]) == 0)
             break;
     }
@@ -299,37 +302,37 @@ void func_00240450(u32 k, u8 *e)
     }
 }
 
-/* 0x002404F0, 0xAC bytes. Drops trail `e` of actor `k`. */
+/* 0x002404F0, 0xAC bytes, matching. Drops trail `e` of actor `k`. */
 void func_002404F0(u32 k, u8 *e)
 {
     FxSlots *s;
-    u32 j;
+    u8 j;
 
-    if ((k & 0xFF) >= 0x8F)
+    if ((u8)k >= 0x8F)
         return;
-    s = &g_0074B868[k & 0xFF];
-    for (j = 0; j < 8; j = (j + 1) & 0xFF) {
+    s = &g_0074B868[(u8)k];
+    for (j = 0; j < 8; j++) {
         if (SW2E_PGET(u8 *, s->trail[j]) == e)
             break;
     }
     if (j < 8) {
         SW2E_PSET(s->trail[j], 0);
         s->free_trails++;
+        if (*(int *)(e + 0x24) == 0xF3)
+            func_00253EA0(k, e[0xF8]);
     }
-    if (*(int *)(e + 0x24) == 0xF3)
-        func_00253EA0(k, e[0xF8]);
 }
 
-/* 0x002405A0, 0xA0 bytes. Keeps aura `e` for actor `k` (else ends it). */
+/* 0x002405A0, 0xA0 bytes, matching. Keeps aura `e` for actor `k` (else ends it). */
 void func_002405A0(u32 k, u8 *e)
 {
     FxSlots *s;
-    u32 j;
+    u8 j;
 
-    if ((k & 0xFF) >= 0x8F)
+    if ((u8)k >= 0x8F)
         return;
-    s = &g_0074B868[k & 0xFF];
-    for (j = 0; j < 4; j = (j + 1) & 0xFF) {
+    s = &g_0074B868[(u8)k];
+    for (j = 0; j < 4; j++) {
         if (SW2E_PGET(u8 *, s->aura[j]) == 0)
             break;
     }
@@ -341,16 +344,16 @@ void func_002405A0(u32 k, u8 *e)
     }
 }
 
-/* 0x00240640, 0x88 bytes. Drops aura `e` of actor `k`. */
+/* 0x00240640, 0x88 bytes, matching. Drops aura `e` of actor `k`. */
 void func_00240640(u32 k, u8 *e)
 {
     FxSlots *s;
-    u32 j;
+    u8 j;
 
-    if ((k & 0xFF) >= 0x8F)
+    if ((u8)k >= 0x8F)
         return;
-    s = &g_0074B868[k & 0xFF];
-    for (j = 0; j < 4; j = (j + 1) & 0xFF) {
+    s = &g_0074B868[(u8)k];
+    for (j = 0; j < 4; j++) {
         if (SW2E_PGET(u8 *, s->aura[j]) == e)
             break;
     }

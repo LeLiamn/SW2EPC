@@ -214,14 +214,16 @@ void func_001F4DC0(void)
     func_00103000(h);
 }
 
-/* 0x001F50C0, 0x88 bytes. The first object of list `l` of kind 0x18 (its +0x5A; 0xFF none). */
+/* 0x001F50C0, 0x88 bytes, matching. The first object of list `l` of kind 0x18 (its +0x5A; 0xFF none). */
 u8 func_001F50C0(int *l)
 {
-    for (; l != 0; l = (int *)PS2_PTR(l[1])) {
-        u8 *o = SPP(0x1D0) + l[0] * 0x70;
-        char c = func_001FF100(*(short *)(o + 0x54), 7);
+    int *p;
 
-        if (c != 0 && c == 0x18)
+    for (p = l; p != 0; p = (int *)PS2_PTR(p[1])) {
+        u8 *o = SPP(0x1D0) + p[0] * 0x70;
+        u8 c = func_001FF100(*(u16 *)(o + 0x54), 7);
+
+        if (c != 0 && c - 1 == 0x17)
             return o[0x5A];
     }
     return 0xFF;
@@ -346,14 +348,15 @@ int func_001F54B0(u8 *u)
 
 void func_001F5570(u8 *o, int a);
 
-/* 0x001F5870, 0x90 bytes. */
+/* 0x001F5870, 0x90 bytes, matching. */
 void func_001F5870(void)
 {
-    u32 n = func_00196A10(), j;
+    u32 n = func_00196A10();
     u8 *o = SPP(0x1D0);
+    u32 j;
 
     for (j = 0; j < n; j++, o += 0x70) {
-        u8 c = func_001FF100(*(short *)(o + 0x54), 10);
+        u8 c = func_001FF100(*(u16 *)(o + 0x54), 10);
 
         if (c != 0 && func_0027F140(c) == 0)
             func_001F5570(o, o[0x69] & 8);

@@ -78,13 +78,13 @@ extern u8 g_00794FC4[0x18];
 
 
 
-extern u8 g_003FC870[0x4];
+extern u8 g_003FC870[];
 
-extern u8 g_003FCAF0[0x4];
+extern u8 g_003FCAF0[];
 
-extern u8 g_004066F0[0x4];
+extern u8 g_004066F0[];
 
-extern u8 g_0040DED0[0x4];
+extern u8 g_0040DED0[];
 
 extern u8 g_004106C0[0x400];
 
@@ -92,15 +92,15 @@ extern u8 g_004106E0[0x1A4];
 
 extern u8 g_00410AD0[0x60];
 
-extern u8 g_004110E0[0x4];
+extern u8 g_004110E0[];
 
-extern u8 g_004112D0[0x4];
+extern u8 g_004112D0[];
 
 extern u8 g_004118A0[0x30];
 
-extern u8 g_00411B60[0x4];
+extern u8 g_00411B60[];
 
-extern u8 g_00411FA0[0x4];
+extern u8 g_00411FA0[];
 
 extern u8 g_004120A0[0x20];
 
@@ -108,9 +108,9 @@ extern u8 g_004120C0[0xC];
 
 extern u8 g_004126E0[0x54];
 
-extern u8 g_00412738[0x6];
+extern u8 g_00412738[];
 
-extern u8 g_00412C60[0x4];
+extern u8 g_00412C60[];
 
 extern u8 g_0041C330[0x10];
 
@@ -118,111 +118,111 @@ extern u8 g_0041CCE0[0x64];
 
 extern u8 g_0041CDA0[0x40];
 
-extern u8 g_00424DD0[0x4];
+extern u8 g_00424DD0[];
 
-extern u8 g_00424EC0[0x4];
+extern u8 g_00424EC0[];
 
-extern u8 g_004251F0[0x1];
+extern u8 g_004251F0[];
 
 extern u8 g_00425E90[0x15];
 
-extern u8 g_00425E92[0x4];
+extern u8 g_00425E92[];
 
-extern u8 g_00425E93[0x4];
+extern u8 g_00425E93[];
 
-extern u8 g_00425EA2[0x4];
+extern u8 g_00425EA2[];
 
-extern u8 g_00425EA3[0x4];
+extern u8 g_00425EA3[];
 
 extern u8 g_004260E0[0x74];
 
 extern u8 g_0042610D[0x71];
 
-extern u8 g_00428138[0x4];
+extern u8 g_00428138[];
 
-extern u8 g_004281BD[0x4];
+extern u8 g_004281BD[];
 
 extern u8 g_004281BE[0x13C];
 
 extern u8 g_004282AF[0x41];
 
-extern u8 g_00428348[0x4];
+extern u8 g_00428348[];
 
 extern u8 g_00429AE4[0x30];
 
-extern u8 g_0042A290[0x4];
+extern u8 g_0042A290[];
 
 extern u8 g_0042DC10[0x400];
 
 extern u8 g_0043C120[0x400];
 
-extern u8 g_0043C124[0x4];
+extern u8 g_0043C124[];
 
-extern u8 g_0043C140[0x4];
+extern u8 g_0043C140[];
 
-extern u8 g_0043C144[0x4];
+extern u8 g_0043C144[];
 
-extern u8 g_0043C158[0x4];
+extern u8 g_0043C158[];
 
-extern u8 g_0043C15C[0x4];
+extern u8 g_0043C15C[];
 
-extern u8 g_0043C17C[0x4];
+extern u8 g_0043C17C[];
 
-extern u8 g_0043C180[0x4];
+extern u8 g_0043C180[];
 
-extern u8 g_0043C184[0x4];
+extern u8 g_0043C184[];
 
-extern u8 g_0043C1DC[0x4];
+extern u8 g_0043C1DC[];
 
-extern u8 g_0043C1F8[0x4];
+extern u8 g_0043C1F8[];
 
-extern u8 g_0043C1FC[0x4];
+extern u8 g_0043C1FC[];
 
-extern u8 g_0043C210[0x4];
+extern u8 g_0043C210[];
 
-extern u8 g_0043C214[0x4];
+extern u8 g_0043C214[];
 
-extern u8 g_0043C234[0x4];
+extern u8 g_0043C234[];
 
-extern u8 g_0043C238[0x4];
+extern u8 g_0043C238[];
 
-extern u8 g_0043C23C[0x4];
+extern u8 g_0043C23C[];
 
-extern u8 g_0043C41C[0x4];
+extern u8 g_0043C41C[];
 
-extern u8 g_0043C47C[0x4];
+extern u8 g_0043C47C[];
 
-extern u8 g_0043C524[0x4];
+extern u8 g_0043C524[];
 
-extern u8 g_0043C534[0x4];
+extern u8 g_0043C534[];
 
-extern u8 g_0043C5A8[0x4];
+extern u8 g_0043C5A8[];
 
-extern u8 g_0043C6DC[0x4];
+extern u8 g_0043C6DC[];
 
-extern u8 g_0043C73C[0x4];
+extern u8 g_0043C73C[];
 
-extern u8 g_0043CC90[0x4];
+extern u8 g_0043CC90[];
 
-extern u8 g_0043CC94[0x4];
+extern u8 g_0043CC94[];
 
-extern u8 g_0043CC98[0x4];
+extern u8 g_0043CC98[];
 
-extern u8 g_0043CC9C[0x4];
+extern u8 g_0043CC9C[];
 
 extern u8 g_0043FE2F[0x3D];
 
-extern u8 g_00440620[0x4];
+extern u8 g_00440620[];
 
-extern u8 g_00440627[0x4];
+extern u8 g_00440627[];
 
-extern u8 g_0044062E[0x4];
+extern u8 g_0044062E[];
 
-extern u8 g_00440820[0x4];
+extern u8 g_00440820[];
 
-extern u8 g_00440827[0x4];
+extern u8 g_00440827[];
 
-extern u8 g_0044082E[0x4];
+extern u8 g_0044082E[];
 
 extern u8 g_00440960[0x168];
 
@@ -230,21 +230,21 @@ extern u8 g_00440B70[0x28];
 
 extern u8 g_004416B0[0x12];
 
-extern u8 g_004416D0[0x6];
+extern u8 g_004416D0[];
 
 extern u8 g_00442030[0xC];
 
 extern u8 g_004421A4[0x400];
 
-extern u8 g_004421E0[0x4];
+extern u8 g_004421E0[];
 
 extern u8 g_004421F0[0x230];
 
-extern u8 g_00442E8C[0x4];
+extern u8 g_00442E8C[];
 
 extern u8 g_0045BC50[0x68];
 
-extern u8 g_0045C478[0x4];
+extern u8 g_0045C478[];
 
 extern u8 g_0045CC7C[0x4];
 
@@ -256,165 +256,165 @@ extern u8 g_0045D89C[0x8];
 
 extern u8 g_0050074C[0xA2];
 
-extern u8 g_00560810[0x4];
+extern u8 g_00560810[];
 
 extern u8 g_0056CCA4[0x29];
 
-extern u8 g_0056CCBC[0x4];
+extern u8 g_0056CCBC[];
 
-extern u8 g_0056CCC8[0x4];
+extern u8 g_0056CCC8[];
 
 extern u8 g_00574DE0[0x10];
 
 extern u8 g_00574E20[0x159];
 
-extern u8 g_00574F3A[0x4];
+extern u8 g_00574F3A[];
 
-extern u8 g_00574F78[0x4];
+extern u8 g_00574F78[];
 
 extern u8 g_005ADD80[0x10];
 
 extern u8 g_005B4D80[0x68];
 
-extern u8 g_005B5084[0x4];
+extern u8 g_005B5084[];
 
-extern u8 g_005B5088[0x4];
+extern u8 g_005B5088[];
 
-extern u8 g_005B5094[0x4];
+extern u8 g_005B5094[];
 
-extern u8 g_005B5098[0x4];
+extern u8 g_005B5098[];
 
-extern u8 g_005BA694[0x4];
+extern u8 g_005BA694[];
 
-extern u8 g_005BA6A0[0x4];
+extern u8 g_005BA6A0[];
 
-extern u8 g_005BA7BC[0x4];
+extern u8 g_005BA7BC[];
 
 extern u8 g_005BA7E8[0x10];
 
-extern u8 g_005BA7EB[0x4];
+extern u8 g_005BA7EB[];
 
-extern u8 g_005BA7F4[0x4];
+extern u8 g_005BA7F4[];
 
-extern u8 g_005BA7F5[0x4];
+extern u8 g_005BA7F5[];
 
-extern u8 g_005BBF0C[0x8];
+extern u8 g_005BBF0C[];
 
-extern u8 g_005BD740[0x1];
+extern u8 g_005BD740[];
 
-extern u8 g_005BD745[0x1];
+extern u8 g_005BD745[];
 
-extern u8 g_00669D81[0x1];
+extern u8 g_00669D81[];
 
-extern u8 g_00669DB0[0x1];
+extern u8 g_00669DB0[];
 
 extern u8 g_00669DB8[0x20];
 
 extern u8 g_00669DE8[0x4C];
 
-extern u8 g_00669E04[0x4];
+extern u8 g_00669E04[];
 
-extern u8 g_00669E24[0x4];
+extern u8 g_00669E24[];
 
 extern u8 g_00669F60[0x30];
 
-extern u8 g_00669F74[0x4];
+extern u8 g_00669F74[];
 
 extern u8 g_00669F98[0x1C];
 
-extern u8 g_0068F0F0[0x8];
+extern u8 g_0068F0F0[];
 
-extern u8 g_0068F0F8[0x8];
+extern u8 g_0068F0F8[];
 
 extern u8 g_00693970[0x10];
 
-extern u8 g_006939E9[0x4];
+extern u8 g_006939E9[];
 
-extern u8 g_006939F0[0x4];
+extern u8 g_006939F0[];
 
-extern u8 g_006A1D58[0x4];
+extern u8 g_006A1D58[];
 
-extern u8 g_006A1DAC[0x4];
+extern u8 g_006A1DAC[];
 
-extern u8 g_006A3AB2[0x4];
+extern u8 g_006A3AB2[];
 
-extern u8 g_006A3AB4[0x4];
+extern u8 g_006A3AB4[];
 
-extern u8 g_006A3AB6[0x4];
+extern u8 g_006A3AB6[];
 
-extern u8 g_006A3AB8[0x4];
+extern u8 g_006A3AB8[];
 
-extern u8 g_006A3AC8[0x4];
+extern u8 g_006A3AC8[];
 
-extern u8 g_006A3ACC[0x4];
+extern u8 g_006A3ACC[];
 
-extern u8 g_006A3AD4[0x4];
+extern u8 g_006A3AD4[];
 
-extern u8 g_006A3AD9[0x4];
+extern u8 g_006A3AD9[];
 
-extern u8 g_006A3AE8[0x4];
+extern u8 g_006A3AE8[];
 
-extern u8 g_006A3AEC[0x4];
+extern u8 g_006A3AEC[];
 
 extern u8 g_006A95B0[0x10];
 
-extern u8 g_006AA598[0x4];
+extern u8 g_006AA598[];
 
-extern u8 g_006AA5DC[0x4];
+extern u8 g_006AA5DC[];
 
-extern u8 g_00730DE0[0x4];
+extern u8 g_00730DE0[];
 
-extern u8 g_00730E10[0x4];
+extern u8 g_00730E10[];
 
-extern u8 g_00730E14[0x4];
+extern u8 g_00730E14[];
 
 extern u8 g_00732220[0x10];
 
-extern u8 g_007325F8[0x4];
+extern u8 g_007325F8[];
 
-extern u8 g_00732600[0x4];
+extern u8 g_00732600[];
 
-extern u8 g_0073260C[0x4];
+extern u8 g_0073260C[];
 
-extern u8 g_0073260E[0x4];
+extern u8 g_0073260E[];
 
-extern u8 g_0073260F[0x4];
+extern u8 g_0073260F[];
 
 extern u8 g_0073DA20[0x10];
 
-extern u8 g_0073DA28[0x8];
+extern u8 g_0073DA28[];
 
-extern u8 g_0073DB80[0x4];
+extern u8 g_0073DB80[];
 
-extern u8 g_0073DB84[0x4];
+extern u8 g_0073DB84[];
 
-extern u8 g_0073DB88[0x4];
+extern u8 g_0073DB88[];
 
-extern u8 g_0073DB8C[0x4];
+extern u8 g_0073DB8C[];
 
-extern u8 g_0073DB90[0x4];
+extern u8 g_0073DB90[];
 
-extern u8 g_0073DB94[0x4];
+extern u8 g_0073DB94[];
 
-extern u8 g_0073DB98[0x4];
+extern u8 g_0073DB98[];
 
 extern u8 g_0073DC64[0x40];
 
-extern u8 g_0073DCB8[0x8];
+extern u8 g_0073DCB8[];
 
-extern u8 g_0073DE10[0x4];
+extern u8 g_0073DE10[];
 
-extern u8 g_0073DE14[0x4];
+extern u8 g_0073DE14[];
 
-extern u8 g_0073DE18[0x4];
+extern u8 g_0073DE18[];
 
-extern u8 g_0073DE1C[0x4];
+extern u8 g_0073DE1C[];
 
-extern u8 g_0073DE20[0x4];
+extern u8 g_0073DE20[];
 
-extern u8 g_0073DE24[0x4];
+extern u8 g_0073DE24[];
 
-extern u8 g_0073DE28[0x4];
+extern u8 g_0073DE28[];
 
 extern u8 g_0073DEF4[0x40];
 
@@ -422,25 +422,25 @@ extern u8 g_00740530[0x10];
 
 extern u8 g_0076EC60[0x20];
 
-extern u8 g_0076F8C0[0x4];
+extern u8 g_0076F8C0[];
 
 extern u8 g_007729D0[0x30];
 
-extern u8 g_00772D4C[0x4];
+extern u8 g_00772D4C[];
 
-extern u8 g_00772D54[0x4];
+extern u8 g_00772D54[];
 
 extern u8 g_007802A0[0x10];
 
-extern u8 g_00780490[0x4];
+extern u8 g_00780490[];
 
 extern u8 g_007993C0[0x1C];
 
 extern u8 g_007993C4[0xD];
 
-extern u8 g_00799A44[0x4];
+extern u8 g_00799A44[];
 
-extern u8 g_00799A68[0x4];
+extern u8 g_00799A68[];
 
 extern u8 g_007B9620[0x10];
 
@@ -2554,7 +2554,7 @@ void func_0036C530(void)
 
             g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
 
-            if ((g_7000015C >> 0x10) % 10 < uVar7) {
+            if (((g_7000015C >> 0x10) & 0xFFFF) % 10 < uVar7) {
 
               iVar1 = iVar1 + 1;
 

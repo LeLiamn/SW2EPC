@@ -18,48 +18,63 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 extern u8 g_0068F007[], g_0068F035[], g_0068F039[];
+extern u8 g_00669D60[];                  /* the settings block (0x0068F007 = +0x252A7) */
 extern int g_0068DDE0[0xC][2];
 extern int g_0068DF50[10][2];
 extern u32 g_0068DE40[];
 
 #define PROVINCE_OK(p) ((p) >= 0 && (p) < func_0030AB90())
 
-/* 0x003280F0, 0xA0 bytes. Sets event flag `k`. */
+/* 0x003280F0, 0xA0 bytes, matching. Sets event flag `k`. */
 void func_003280F0(int k, int on)
 {
     u8 *b;
 
     if (k >= 100)
         return;
-    b = &g_0068F007[k / 8];
-    if (on == 0)
-        *b &= ~(1 << (k % 8 & 0x1F));
+    b = g_00669D60 + k / 8 + 0x252A7;    /* = &g_0068F007[k / 8] */
+    if (on != 0)
+        *b |= 1 << k % 8;
     else
-        *b |= 1 << (k % 8 & 0x1F);
+        *b &= ~(1 << k % 8);
 }
 
-/* 0x00328190, 0x5C bytes. */
+/* 0x00328190, 0x5C bytes, matching. */
 u32 func_00328190(int k)
 {
-    if (k < 100)
-        return g_0068F007[k / 8] & 1 << (k % 8 & 0x1F);
-    return 0;
+    int ok = k < 100;
+
+    if (ok == 0)
+        return 0;
+    return g_0068F007[k / 8] & 1 << k % 8;
 }
 
-/* 0x00328DE0, 0x8C bytes. */
+/* 0x00328DE0, 0x8C bytes, matching. */
 u32 func_00328DE0(int p)
 {
-    if (p < 0 || p >= func_0030AB90())
-        return 0;
-    return g_0068F035[p / 8] & 1 << (p % 8 & 0x1F);
+    u32 r;
+
+    if (p >= 0) {
+        if (p >= func_0030AB90())
+            return 0;
+        r = g_0068F035[p / 8] & 1 << p % 8;
+    } else
+        r = 0;
+    return r;
 }
 
-/* 0x00328FA0, 0x8C bytes. */
+/* 0x00328FA0, 0x8C bytes, matching. */
 u32 func_00328FA0(int p)
 {
-    if (p < 0 || p >= func_0030AB90())
-        return 0;
-    return g_0068F039[p / 8] & 1 << (p % 8 & 0x1F);
+    u32 r;
+
+    if (p >= 0) {
+        if (p >= func_0030AB90())
+            return 0;
+        r = g_0068F039[p / 8] & 1 << p % 8;
+    } else
+        r = 0;
+    return r;
 }
 
 #pragma push
@@ -79,14 +94,20 @@ void func_00329030(void)
 /* 0x00329090, 0xC8 bytes. Sets pair `k`. */
 void func_00329090(int k, int a, int b)
 {
+    int ok;
+
     if (k >= 0xC)
         return;
-    if (!PROVINCE_OK(a) && a != 0x19)
+    ok = PROVINCE_OK(a) || a == 0x19;
+    if (ok == 0)
         return;
-    if (!PROVINCE_OK(b) && b != 0x19)
-        return;
-    g_0068DDE0[k][0] = a;
-    g_0068DDE0[k][1] = b;
+    ok = PROVINCE_OK(b) || b == 0x19;
+    if (ok) {
+        int *r = g_0068DDE0[k];
+
+        r[0] = a;
+        r[1] = b;
+    }
 }
 
 /* 0x00329160, 0xB8 bytes. Gets it; whether both are provinces. */
@@ -137,15 +158,15 @@ void func_003292D0(int a, int v)
     }
 }
 
-/* 0x003294E0, 0x60 bytes. Marks `k` seen. */
+/* 0x003294E0, 0x60 bytes, matching. Marks `k` seen. */
 void func_003294E0(int k)
 {
-    g_0068DE40[k / 32] |= 1 << (k % 32 & 0x1F);
+    g_0068DE40[k / 32] |= 1 << k % 32;
     func_00329590();
 }
 
-/* 0x00329540, 0x4C bytes. */
+/* 0x00329540, 0x4C bytes, matching. */
 int func_00329540(int k)
 {
-    return (1 << (k % 32 & 0x1F) & g_0068DE40[k / 32]) != 0;
+    return (1 << k % 32 & g_0068DE40[k / 32]) != 0;
 }

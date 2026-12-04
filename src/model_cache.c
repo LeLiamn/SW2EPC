@@ -553,15 +553,18 @@ void func_00214F40(void)
     }
 }
 
-/* 0x00214F90, 0x30 bytes. */
+/* 0x00214F90, 0x30 bytes, matching. */
 void func_00214F90(void)
 {
     g_0073DA20[0] = 0;
     g_0073DA28[0] = 0;
     g_0073DA2C[0] = 0;
-    g_0073DCB0[0].a = 0;
-    g_0073DCB0[0].b = 0;
-    g_0073DCB0[0].c = 0;
+    {
+        u8 *m = (u8 *)g_0073DCB0;
+        *(u64 *)m = 0;
+        *(int *)(m + 8) = 0;
+        *(int *)(m + 12) = 0;
+    }
 }
 
 /* 0x00215450, 0xC bytes, matching. */

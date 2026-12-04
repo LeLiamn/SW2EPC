@@ -120,11 +120,13 @@ int func_00115C80(int poll);
 void func_001158A0(char *out, const char *path)
 {
     char name[96];
+    int n = 0;
+    int i;
     char *p = name;
-    int n = 0, i, started = 0;
+    int started = 0;
 
     for (i = 0; i < 0x5D; i++, path++) {
-        char c = *path;
+        u8 c = *path;
 
         if (c == '\0') {
             name[n] = '\0';
@@ -160,13 +162,13 @@ int func_001159A0(DiscFile *file, const char *path, int a)
     do {
         found = func_001194A0(file, name, a != 0);
         if (found != 0)
-            return found;
+            break;
         func_0011A1C8(0);
-        while (func_0011A720() == 0)
+        while (!func_0011A720())
             ;
         func_001199B0(0);
     } while (--tries != 0);
-    return 0;
+    return found;
 }
 
 /* 0x00115A50, 0x6C bytes, matching. The same, once the reader is idle, with the music paused. */
@@ -181,16 +183,24 @@ int func_00115A50(DiscFile *file, const char *path, int a)
     return found;
 }
 
-/* 0x00115AC0, 0xA8 bytes. A file's size by its path (through the C library), -1 when it
+/* 0x00115AC0, 0xA8 bytes, matching. A file's size by its path (through the C library), -1 when it
  * cannot be opened. */
 int func_00115AC0(const char *path)
 {
     char name[96];
-    int paused, fd, size;
+    int fd, size, paused;
 
     func_00115C80(0);
     paused = func_00115820();
+#ifdef SW2E_PC
     func_00120928(name, "cdrom0:");
+#else
+    {
+        extern char g_004224B8_s[];   /* "cdrom0:" */
+
+        func_00120928(name, g_004224B8_s);
+    }
+#endif
     func_001206B0(name, path);
     fd = func_0012D168(name, 1);
     if (fd < 0) {
@@ -215,19 +225,21 @@ int func_00115B70(int count)
     return 1;
 }
 
-/* 0x00115BC0, 0xB0 bytes. Hands a list of requests (ended by one with a -1) to the reader, when
+/* 0x00115BC0, 0xB0 bytes, matching. Hands a list of requests (ended by one with a -1) to the reader, when
  * it is idle; whether it took it. */
 int func_00115BC0(ReadRequest *r)
 {
     u32 n;
-    ReadRequest *to;
 
     if (func_00115C80(1) != 0)
         return 0;
-    for (n = 0, to = g_00561000.list; n < 0xFF; n++, r++, to++) {
+    for (n = 0; n < 0xFF; n++, r++) {
         if (r->source == (u32)-1 || r->offset == -1 || r->count == (u32)-1 || r->dest == (u32)-1)
             break;
-        *to = *r;
+        g_00561000.list[n].source = r->source;
+        g_00561000.list[n].offset = r->offset;
+        g_00561000.list[n].count = r->count;
+        g_00561000.list[n].dest = r->dest;
     }
     return func_00115B70(n);
 }
@@ -238,22 +250,25 @@ int func_00115C70(void)
     return g_00561000.host;
 }
 
-/* 0x00115C80, 0xB8 bytes. Whether the reader is busy; `poll` 0: waits until it is not. */
+/* 0x00115C80, 0xB8 bytes, matching. Whether the reader is busy; `poll` 0: waits until it is not. */
 int func_00115C80(int poll)
 {
     int busy = 0;
 
-    if ((poll & 1) == 0) {
+    if (poll & 1) {
+        if (PollSema(g_00561000.lock_sema) == -1)
+            return 1;
+    } else {
         WaitSema(g_00561000.lock_sema);
-    } else if (PollSema(g_00561000.lock_sema) == -1) {
-        return 1;
     }
     if (g_00561000.busy != 0) {
-        if ((poll & 1) == 0) {
+        if (poll & 1) {
+            if (PollSema(g_00561000.done_sema) == -1) {
+                busy = 1;
+                goto end;
+            }
+        } else {
             WaitSema(g_00561000.done_sema);
-        } else if (PollSema(g_00561000.done_sema) == -1) {
-            busy = 1;
-            goto end;
         }
         g_00561000.busy = 0;
     }
@@ -275,15 +290,17 @@ void func_00115D40(void)
 /* 0x00115DA0, 0x60 bytes. Sets the read mode (the default: no retry, normal speed). */
 void func_00115DA0(const u8 *mode)
 {
-    if (mode == 0) {
+    if (mode != 0) {
+        u8 a = mode[0], b = mode[1], c = mode[2], d = mode[3];
+
+        g_00561000.mode[0] = a;
+        g_00561000.mode[1] = b;
+        g_00561000.mode[2] = c;
+        g_00561000.mode[3] = d;
+    } else {
         g_00561000.mode[0] = 0;
         g_00561000.mode[1] = 1;
         g_00561000.mode[2] = 0;
-    } else {
-        g_00561000.mode[0] = mode[0];
-        g_00561000.mode[1] = mode[1];
-        g_00561000.mode[2] = mode[2];
-        g_00561000.mode[3] = mode[3];
     }
 }
 
@@ -355,15 +372,17 @@ int func_00116030(int fd, u32 source, int offset, u32 count, u32 dest)
     return func_00115EC0(source, offset, count, dest);
 }
 
-/* 0x00116090, 0x88 bytes. A read to the IOP's memory (destination bit 31). */
+/* 0x00116090, 0x88 bytes, matching. A read to the IOP's memory (destination bit 31). */
 int func_00116090(u32 source, int offset, u32 count, u32 dest)
 {
+    u32 d = dest & 0x7FFFFFFE;
     int r = 1;
 
     if (dest & 1) {
         if (source & 0x80000000) {
-            if (func_0010B6E0(1, source, offset, dest & 0x7FFFFFFE, count) < 0)
+            if (func_0010B6E0(1, source, offset, d, count) < 0)
                 r = -1;
+            return r;
         } else {
             return func_00115EC0(source, offset, count, dest);
         }
@@ -384,13 +403,15 @@ int func_00116120(u32 source, int offset, u32 dest, u32 count)
     return 1;
 }
 
-/* 0x00116180, 0x78 bytes. The same, once the queued sound commands are sent, until it is
+/* 0x00116180, 0x78 bytes, matching. The same, once the queued sound commands are sent, until it is
  * taken. */
 int func_00116180(u32 source, int offset, u32 count, u32 dest)
 {
+    u32 d = dest & ~2;
+
     func_001171B0();
     func_00117220(1);
-    while (func_00116120(source, offset, dest & ~2, count) == -1)
+    while (func_00116120(source, offset, d, count) == -1)
         ;
     return 1;
 }

@@ -221,16 +221,19 @@ void func_00208550(void)
         func_002083E0((float)(int)(i + 1) * 0.2f, (float *)PS2_PTR(0x00733510 + i * 0x10));
 }
 
-/* 0x0021A320, 0x88 bytes. Resets the four ribbon records (0x1D00 bytes from 0x00740530): index,
+extern int g_0045D490, g_0045CDAC;       /* (small data) */
+extern u8 g_00740530[];                  /* the four ribbon records */
+
+/* 0x0021A320, 0x88 bytes, matching. Resets the four ribbon records (0x1D00 bytes from 0x00740530): index,
  * and the headers of their two VIF strips (+0x4C0, +0x10E0); 0x0045D490 = 0, 0x0045CDAC = 4. */
 void func_0021A320(void)
 {
     u32 i;
 
-    *(int *)PS2_PTR(0x0045D490) = 0;
-    *(int *)PS2_PTR(0x0045CDAC) = 4;
+    g_0045D490 = 0;
+    g_0045CDAC = 4;
     for (i = 0; i < 4; i++) {
-        u32 *r = (u32 *)PS2_PTR(0x00740530 + i * 0x1D00);
+        u32 *r = (u32 *)(g_00740530 + i * 0x1D00);
 
         func_00118850((u8 *)r, 0x1D00);
         r[0] = i;

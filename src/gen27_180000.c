@@ -524,7 +524,7 @@ void func_0018A290(short *param_1, int param_2, int param_3)
       func_001894A0((short unsigned int *)(param_1 + 1));
     }
     else if (sVar1 == 0xe) {
-      func_001894E0(param_1 + 1);
+      func_001894E0((short unsigned int *)(param_1 + 1));
     }
     else if (sVar1 == 0xd) {
       func_001895F0((short unsigned int *)(param_1 + 1));

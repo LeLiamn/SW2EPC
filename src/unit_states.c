@@ -38,11 +38,20 @@ extern u8 *g_006AA5A0;
 #define g_006AA5A0_SET(v) (g_006AA5A0 = (v))
 #endif
 extern short g_0040C790[][2];
-extern u32 g_7000015C;
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 
-#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
+#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
 #define GAME_FLAGS (*(u32 *)(g_00669D60 + 0x200))
 #define OFF(u) g_006A3A30[*(short *)((u) + 0x178)]
+/* The same through the game state object (0x00693970 + 0x100C0), as some functions address it. */
+#define OFF_GS(u) (g_00693970 + *(short *)((u) + 0x178) * 0xC0 + 0x100C0)
+extern u8 g_00693970[];
+
+/* A flag byte: the original tests its bits as signed one-bit fields (LSB first). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} UsBits8;
+#define SBIT(lv, n) (((UsBits8 *)&(lv))->f##n)
 #define FL_B8(o) (*(u32 *)((o) + 0xB8))
 #define FL_BC(o) (*(u32 *)((o) + 0xBC))
 #define LIFE_MAX(o) (*(short *)((o) + 0x80))
@@ -63,6 +72,19 @@ extern u32 g_7000015C;
     } else {                                                            \
         u32 t_ = v_ * 0x32 / 0x3C;                                      \
         *(short *)((o) + 0x78) = (t_ & 0xFFFF) == 0 ? 1 : t_;           \
+    }                                                                   \
+} while (0)
+
+/* The same with signed values (some functions). */
+#define SET_TIMER_S(o, v) do {                                          \
+    int v_ = (v) & 0xFFFF;                                              \
+    if (v_ == 0) {                                                      \
+        *(short *)((o) + 0x78) = 0;                                     \
+    } else {                                                            \
+        int t_ = v_ * 0x32 / 0x3C & 0xFFFF;                             \
+        if (t_ <= 0)                                                    \
+            t_ = 1;                                                     \
+        *(short *)((o) + 0x78) = t_;                                    \
     }                                                                   \
 } while (0)
 
@@ -95,14 +117,14 @@ void func_001CE800(u8 *u)
     }
 }
 
-/* 0x001CE9A0, 0x80 bytes. */
+/* 0x001CE9A0, 0x80 bytes, matching. */
 void func_001CE9A0(u8 *u)
 {
     u8 *o;
 
-    if ((signed char)u[0x19C] < 0)
+    if (SBIT(u[0x19C], 7))
         return;
-    o = OFF(u);
+    o = OFF_GS(u);
     SET_STATE(o, 4);
     if (*(int *)(u + 0x11C) != 0)
         func_00253300(2, u);
@@ -120,16 +142,16 @@ void func_001CEA40(u8 *u)
     func_00253300(7, u);
 }
 
-/* 0x001CEA60, 0xCC bytes. */
+/* 0x001CEA60, 0xCC bytes, matching. */
 void func_001CEA60(u8 *u, u8 *v)
 {
-    u8 *o = OFF(u);
+    u8 *o = OFF_GS(u);
 
     SET_STATE(o, 5);
-    SET_TIMER(o, func_001F1280() * 3);
+    SET_TIMER_S(o, func_001F1280() * 3);
 }
 
-/* 0x001CEB30, 0x8C bytes. A random item drop (0x17: none; 0x10 rarest). */
+/* 0x001CEB30, 0x8C bytes, matching. A random item drop (0x17: none; 0x10 rarest). */
 int func_001CEB30(void)
 {
     u32 v = RANDOM() % 1000;

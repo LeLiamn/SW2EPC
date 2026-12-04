@@ -44,24 +44,28 @@ typedef struct {
     u32 unknown_14[11];
 } GroundQuery;
 
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16I;   /* a quadword (lq/sq copies) */
+
 /* 0x0024E3C0, 0x74 bytes. Drops item `kind` (value `v`) on the ground at `pos`. */
-void func_0024E3C0(u32 v, int kind, u32 *pos)
+void func_0024E3C0(float v, int kind, u32 *pos)
 {
-    u32 p[4];
-    GroundQuery q;
     u8 out[16];
+    struct {
+        SW2E_PFIELD(u32 *) pos;
+        u32 unknown_04[3];
+        float ground;
+        u32 unknown_14[7];
+    } q;                     /* a 0x30-byte ground query here */
+    Q16I p;
     u8 *it;
 
-    SW2E_PSET(q.pos, p);
-    p[0] = pos[0];
-    p[1] = pos[1];
-    p[2] = pos[2];
-    p[3] = pos[3];
+    SW2E_PSET(q.pos, p.w);
+    p = *(Q16I *)pos;
     func_001F2BF0((unsigned char *)(&q));
-    *(float *)&p[1] = q.ground - 50.0f;
-    it = func_0024CE50(q.ground, kind, p, (u32 *)out);
+    *(float *)&p.w[1] = q.ground - 50.0f;
+    it = func_0024CE50(q.ground, kind, p.w, (u32 *)out);
     if (it != 0)
-        *(u32 *)(it + 0x198) = v;
+        *(float *)(it + 0x198) = v;
 }
 
 /* 0x0024E440, 0x68 bytes. Clears the saved item drops. */
@@ -101,16 +105,17 @@ u8 *func_0024E4B0(u8 *p)
     return p + 0x200;
 }
 
-/* 0x0024E550, 0x64 bytes. Drops again the items of saved list `d`. */
+/* 0x0024E550, 0x64 bytes, matching. Drops again the items of saved list `d`. */
 void func_0024E550(u8 *d)
 {
     int k;
+    u8 *p = d;
 
-    for (k = 0; k < 0x10; k++, d += 0x20) {
-        int kind = *(int *)(d + 0x10);
+    for (k = 0; k < 0x10; k++, p += 0x20) {
+        int kind = *(int *)(p + 0x10);
 
         if (kind < 0x17 && kind >= 0)
-            func_0024E3C0(*(u32 *)(d + 0x14), kind, (u32 *)d);
+            func_0024E3C0(*(float *)(p + 0x14), kind, (u32 *)p);
     }
 }
 
@@ -238,9 +243,11 @@ extern int g_00669F6C[];
 
 void func_0024D3A0(int kind, u8 *u, int sound);
 
-/* 0x0024BC60, 0x38 bytes. Whether item kind `k` is one of 0x11-0x16. */
+/* 0x0024BC60, 0x38 bytes, matching. Whether item kind `k` is one of 0x11-0x16. */
 int func_0024BC60(int k)
 {
+    int v = 0;
+
     switch (k) {
     case 0x11:
     case 0x12:
@@ -248,9 +255,10 @@ int func_0024BC60(int k)
     case 0x14:
     case 0x15:
     case 0x16:
-        return 1;
+        v = 1;
+        break;
     }
-    return 0;
+    return v;
 }
 
 extern unsigned long long g_0045D4F0;    /* (small data) the item textures (func_00107440) */

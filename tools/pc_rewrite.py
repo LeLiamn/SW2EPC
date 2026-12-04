@@ -223,13 +223,44 @@ def rewrite_parr(res, parr, report, fname):
 FN_TYPEDEFS = set()
 
 
+def ps2_only_ranges(src):
+    """character ranges the PC build never compiles: the `#else` part of `#ifdef SW2E_PC` and the
+    first part of `#ifndef SW2E_PC` (declarations there are the PS2 forms, not to be rewritten)"""
+    ranges, stack, pos = [], [], 0
+    for line in src.splitlines(True):
+        t = line.strip()
+        if re.match(r'#\s*if', t):
+            kind = None
+            if re.match(r'#\s*ifdef\s+SW2E_PC\b', t):
+                kind = 'pc'
+            elif re.match(r'#\s*ifndef\s+SW2E_PC\b', t):
+                kind = 'ps2'
+            stack.append([kind, pos + len(line) if kind == 'ps2' else None])
+        elif re.match(r'#\s*else\b', t) and stack:
+            top = stack[-1]
+            if top[0] == 'pc':
+                top[0], top[1] = 'ps2', pos + len(line)
+            elif top[0] == 'ps2':
+                ranges.append((top[1], pos))
+                top[0], top[1] = 'pc', None
+        elif re.match(r'#\s*endif\b', t) and stack:
+            top = stack.pop()
+            if top[0] == 'ps2':
+                ranges.append((top[1], pos))
+        pos += len(line)
+    return ranges
+
+
 def rewrite(src, report, fname):
     out, last = [], 0
     parr = {}
     FN_TYPEDEFS.clear()
     for m in re.finditer(r'typedef[^;{]*\(\s*\*\s*(\w+)\s*\)\s*\([^;]*\)\s*;', src):
         FN_TYPEDEFS.add(m.group(1))
+    skip = ps2_only_ranges(src)
     for s, e in statements(src):
+        if any(a <= s < b for a, b in skip):
+            continue
         new = rewrite_decl(src[s:e], report, fname, parr)
         if new is None:
             continue

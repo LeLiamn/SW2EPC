@@ -798,19 +798,16 @@ void func_0037EB60(int param_1, int param_2, int param_3, int param_4);
 /* 0x00188740, 0x58 bytes. */
 void func_00188740(u8 *param_1)
 {
-    int sVar1;
-
-  
-  sVar1 = *(short *)(param_1 + 10);
-  if (sVar1 != 2) {
-    if (sVar1 == 1) {
-      func_00186850((short unsigned int *)(param_1));
+    switch (*(u16 *)(param_1 + 10)) {
+    case 0:
+        func_00186AD0((short unsigned int *)(param_1));
+        break;
+    case 1:
+        func_00186850((short unsigned int *)(param_1));
+        break;
+    case 2:
+        break;
     }
-    else if (sVar1 == 0) {
-      func_00186AD0((short unsigned int *)(param_1));
-    }
-  }
-  return;
 }
 
 /* MISSING ['0x730560', '0x730564', '0x730568'] */
@@ -833,26 +830,23 @@ void func_001D7670(int param_1)
 
 /* MISSING ['0x45d3e0'] */
 
-/* 0x001EC180, 0x84 bytes. */
+/* 0x001EC180, 0x84 bytes, matching. */
 void func_001EC180(u8 *param_1)
 {
-    int cVar1;
-
-  
-  cVar1 = *(char *)(param_1 + 0x7a);
-  if (cVar1 == '\x03') {
-    func_001EBA60(PS2_ADDR(param_1),0);
-  }
-  else if (cVar1 == '\x02') {
-    func_001EBC70(PS2_ADDR(param_1));
-  }
-  else if (cVar1 == '\x01') {
-    func_001EBEE0(PS2_ADDR(param_1),0);
-  }
-  else if (cVar1 == '\0') {
-    func_001EBFC0(param_1,0);
-  }
-  return;
+    switch (*(u8 *)(param_1 + 0x7a)) {
+    case 0:
+        func_001EBFC0(param_1, 0);
+        break;
+    case 1:
+        func_001EBEE0(PS2_ADDR(param_1), 0);
+        break;
+    case 2:
+        func_001EBC70(PS2_ADDR(param_1));
+        break;
+    case 3:
+        func_001EBA60(PS2_ADDR(param_1), 0);
+        break;
+    }
 }
 
 /* 0x001EE3B0, 0xF0 bytes. */
@@ -1337,13 +1331,12 @@ void func_00388200(int param_1, int param_2)
 /* 0x003A0220, 0x54 bytes. */
 void func_003A0220(int param_1, int param_2)
 {
-  if ((-1 < param_1) && (param_1 < 0x75)) {
-    if (param_2 != 0) {
-      func_0039FBF0(param_1);
-    }
-    func_003A0D90(param_1, 0x7f);
-  }
-  return;
+    if (param_1 < 0)
+        return;
+    if (!(param_1 < 0x75))
+        return;
+    /* (the original keeps param_1 in a0 across func_0039FBF0) */
+    func_003A0D90(param_1, param_2 != 0 ? func_0039FBF0(param_1) : 0x7F);
 }
 
 /* 0x003A2940, 0xC0 bytes. */

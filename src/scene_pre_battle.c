@@ -516,7 +516,8 @@ int func_002208C0(void)
  * byte below 0x7F). */
 int func_002208D0(u32 officer)
 {
-    int i, n = 0;
+    int n = 0;
+    int i;
 
     for (i = 0; i < 4; i++) {
         u8 rec[20];
@@ -1123,18 +1124,22 @@ void func_002226D0(u8 **group)
     g_00749B68 = 3;
 }
 
-/* 0x002228A0, 0x6C bytes. Whether `unit` can be given orders: active, none of the blocking
+/* 0x002228A0, 0x6C bytes, matching. Whether `unit` can be given orders: active, none of the blocking
  * states, and of kind 0. */
 int func_002228A0(u8 *unit)
 {
     u32 flags;
+    int ok;
 
     if (unit == 0)
         return 0;
     flags = *(u32 *)(unit + 0x80);
     if ((flags & 1) == 0)
         return 0;
-    if ((flags & 1) == 0 || (flags & 0x8C40002) != 0)
+    ok = (flags & 1) != 0;
+    if (ok)
+        ok = !((flags & 0x8C40002) != 0);
+    if (!ok)
         return 0;
     return unit[0x79] == 0;
 }
@@ -1262,12 +1267,12 @@ void func_00223100(void)
 /* 0x00223120, 0x100 bytes. Page 5 (the bodyguards' view): Cancel goes back to page 1. */
 void func_00223120(int player)
 {
-    unsigned short pressed = 0;
+    int pressed = 0;
 
     if (player == 0)
-        pressed = PAD_PRESSED_N(0);
+        pressed = (unsigned short)PAD_PRESSED_N(0);
     else if (player == 1)
-        pressed = PAD_PRESSED_N(1);
+        pressed = (unsigned short)PAD_PRESSED_N(1);
     if ((pressed & BTN_OK) == 0 && (pressed & BTN_CANCEL) != 0) {
         SE(2);
         func_00220970(1);
@@ -1599,7 +1604,10 @@ void func_002240A0(void)
 void func_00224290(int *before)
 {
     u32 i;
-    int had1 = 0, had0 = 0, has1 = 0, has0 = 0;
+    int has1 = 0;
+    int has0 = 0;
+    int had1 = 0;
+    int had0 = 0;
 
     for (i = 0; i < 2; i++) {
         if (before[i] == 1)
@@ -1792,13 +1800,15 @@ void func_00224D70(int pad)
     handlers[g_00749B6C[0]](pad);
 }
 
-/* 0x00224DD0, 0x1C bytes. */
+/* 0x00224DD0, 0x1C bytes, matching. */
 void func_00224DD0(void)
 {
-    g_00749B6C[0] = 0;
-    g_00749B6C[1] = 0;
-    g_00749B6C[2] = 0;
-    g_00749B6C[3] = 0;
+    u8 *p = ((struct { u8 pad[0x10]; u8 b[4]; } *)(g_00749B6C - 0x10))->b;
+
+    p[0] = 0;
+    p[1] = 0;
+    p[2] = 0;
+    p[3] = 0;
 }
 
 /* 0x00224DF0, 0x24 bytes, matching. Page 11: starts on side 0's formation. */
@@ -2165,8 +2175,8 @@ void func_00225F20(void)
 void func_00225FB0(void)
 {
     u8 n = 0;
-    u32 i;
     u8 *out = &g_00749530[0x642];
+    u32 i;
 
     for (i = 0; i < 31; i++) {
         u32 v = func_0036F610(i);
@@ -2223,7 +2233,10 @@ void func_00226100(void)
     g_00749BB4 = (u8)n;
 }
 
-/* 0x002261B0, 0x88 bytes. Pages 11 and 12 set-up. */
+/* 0x002261B0, 0x88 bytes, matching. Pages 11 and 12 set-up. */
+#pragma push
+#pragma opt_strength_reduction off
+#pragma opt_unroll_loops on
 void func_002261B0(void)
 {
     u32 i;
@@ -2232,11 +2245,12 @@ void func_002261B0(void)
     func_00118850((unsigned char *)(&s_00749B9E), 0x18);
     for (i = 0; i < 9; i++)
         g_00749BAB[i] = 10;
-    if (func_0036D2E0() == 0)
-        func_00226100();
-    else
+    if (func_0036D2E0() != 0)
         func_002260F0();
+    else
+        func_00226100();
 }
+#pragma pop
 
 /* Clears the menu's state (inlined in the original, twice). */
 #define CLEAR_MENU_STATE() do {                                                        \
@@ -2635,13 +2649,18 @@ void func_00227530(void)
         func_002EC0A0();
 }
 
-/* 0x00227560, 0x5C bytes. Scene 0x09 step. */
+/* 0x00227560, 0x5C bytes, matching. Scene 0x09 step. */
 void func_00227560(void)
 {
-    if (g_00669F6C == 1)
-        func_00236430();
-    else if (g_00669F6C == 2 || g_00669F6C == 0)
+    switch (g_00669F6C) {
+    case 0:
+    case 2:
         func_00227530();
+        break;
+    case 1:
+        func_00236430();
+        break;
+    }
 }
 
 /* 0x002275C0, 0xAF4 bytes. The menu's draw: background, a darkened band, the map (outside mode
@@ -2811,7 +2830,7 @@ void func_002275C0(void)
     }
 }
 
-/* 0x002280C0, 0x90 bytes. Scene 0x09 draw: the loading screen while it is open, else the menu
+/* 0x002280C0, 0x90 bytes, matching. Scene 0x09 draw: the loading screen while it is open, else the menu
  * (or scene 0x08's screens). */
 void func_002280C0(void)
 {
@@ -2821,10 +2840,15 @@ void func_002280C0(void)
         return;
     }
     func_003F11D0();
-    if (g_00669F6C == 1)
-        func_00236450();
-    else if (g_00669F6C == 2 || g_00669F6C == 0)
+    switch (g_00669F6C) {
+    case 0:
+    case 2:
         func_002275C0();
+        break;
+    case 1:
+        func_00236450();
+        break;
+    }
 }
 
 /* 0x00228150, 0x24 bytes, matching. Scene 0x09 on_reset: the battle ends as "reset" and its systems are

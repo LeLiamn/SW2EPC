@@ -72,7 +72,7 @@ extern const char g_00424BB8[];          /* "Weapon.c" */
 
 void func_0016D160(u8 *w);
 
-/* 0x0016CD30, 0x150 bytes. Loads the two weapon tables and clears the weapon objects and the
+/* 0x0016CD30, 0x150 bytes, matching. Loads the two weapon tables and clears the weapon objects and the
  * loaded flags. */
 void func_0016CD30(void)
 {
@@ -82,8 +82,12 @@ void func_0016CD30(void)
     g_0045D294_SET(func_001026D0(1, 0x56B, 0, 1, 0, 0, g_00424BB8, 0x61));
     g_0045D29C = func_00102680(1, 0x56C) / 0x30;
     g_0045D298_SET(func_001026D0(1, 0x56C, 0, 1, 0, 0, g_00424BB8, 0x68));
-    for (k = 0; k < 0xA0; k++)
-        func_0016D160(g_0056DC00[k]);
+    {
+        u8 *p = g_0056DC00[0];
+
+        for (k = 0; k < 0xA0; k++, p += 0xB0)
+            func_0016D160(p);
+    }
     for (k = 0; k < 0x8D; k++)
         g_00574A00[k] = 0;
 }
@@ -125,11 +129,12 @@ u8 *func_0016CF40(u32 k)
     return 0;
 }
 
-/* 0x0016CFB0, 0xA4 bytes. Whether all the slot motions of kind `k` are ready (func_001BD9B0). */
+/* 0x0016CFB0, 0xA4 bytes, matching. Whether all the slot motions of kind `k` are ready (func_001BD9B0). */
 int func_0016CFB0(int k, void *a)
 {
+    int s;
+    int i;
     u8 *r = func_0016CF30(k);
-    int s, i;
 
     for (s = 0; s < 2; s++, r += 8) {
         for (i = 0; i < 4; i++) {
@@ -495,18 +500,22 @@ void func_0016E910(u8 *slot)
     func_0016E2E0(slot);
 }
 
+/* A 16-byte vector copied as one quadword (lq/sq). */
+#ifdef SW2E_PC
+typedef struct { u32 w[4]; } Q16W;
+#else
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16W;
+#endif
+
 /* 0x0016EAB0, 0x68 bytes. Starts a part's trail (+0x68) on its edge: from the base to the base
  * plus the length (lengthened by `grow`) times the scale +0x64. */
 void func_0016EAB0(float grow, float *e)
 {
     u8 *t = PS2_LOADP(u8 *, &e[0x1A]);
     float *s = (float *)PS2_PTR(0x70000030), len;
-    int k;
 
-    for (k = 0; k < 4; k++) {
-        F32(t, 0x20 + k * 4) = s[k];
-        F32(t, 0x30 + k * 4) = s[k];
-    }
+    *(Q16W *)(t + 0x20) = *(Q16W *)s;
+    *(Q16W *)(t + 0x30) = *(Q16W *)s;
     len = e[4] < 0.0f ? e[4] - grow : e[4] + grow;
     F32(t, 0x20) = e[0] + len * e[0x19];
     F32(t, 0x30) = e[0];
@@ -517,14 +526,11 @@ void func_0016EB20(float grow, float *e)
 {
     u8 *t = PS2_LOADP(u8 *, &e[0x1A]);
     float *s = (float *)PS2_PTR(0x70000030), len;
-    int k;
 
     if (t == 0)
         return;
-    for (k = 0; k < 4; k++) {
-        F32(t, 0x20 + k * 4) = s[k];
-        F32(t, 0x30 + k * 4) = s[k];
-    }
+    *(Q16W *)(t + 0x20) = *(Q16W *)s;
+    *(Q16W *)(t + 0x30) = *(Q16W *)s;
     len = e[4] < 0.0f ? e[4] - grow : e[4] + grow;
     F32(t, 0x20) = e[0] + len;
     F32(t, 0x30) = e[0];

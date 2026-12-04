@@ -9,6 +9,18 @@
  * with a question mark are hypotheses.
  */
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_002BD750   /* the original callers here see it this way */
+unsigned int func_002BD750(unsigned char *p, unsigned char *q);
+#endif
+#ifndef SW2E_PC
+/* The original callers here pass the float last (same registers: a0 then f12). */
+#define SW2E_OWN_PROTO_func_001FF450
+void func_001FF450(unsigned char *u, float f);
+#define OBJ_FADE(f, u) func_001FF450(u, f)
+#else
+#define OBJ_FADE(f, u) func_001FF450(f, u)
+#endif
 #define SW2E_FILE_STAGE_SCRIPT_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -19,7 +31,7 @@ typedef unsigned int u32;
 
 extern u8 g_00796000[], g_00795FC0[], g_00795FA0[], g_00795790[], g_007955E0[], g_007955A0[];
 extern u8 g_007954A0[];
-extern float g_00795FF0, g_00795FF4, g_00795FF8, g_00795FFC;
+extern float g_00795FF0[], g_00795FF4[], g_00795FF8[], g_00795FFC[];
 extern u8 g_004122D0[], g_004123A0[];
 extern u32 g_0045D5C8, g_0045D5A4;
 extern u8 g_0045D5C4;
@@ -38,7 +50,6 @@ extern u8 g_0045D5B8[2];
 
 void func_001904E0(int (*fn)(u8 *u, int *r), int *r);
 int func_002BCC00(u8 *t, int a);
-void func_001FF450(float f, u8 *u);
 
 /* 0x002C03C0, 0x34 bytes, matching. */
 void func_002C03C0(int a)
@@ -124,13 +135,13 @@ int func_002C1A30(u8 *a, int b)
     return func_002BCFA0(g_004122D0, a, b);
 }
 
-/* 0x002C1B90, 0x20 bytes. */
-void func_002C1B90(void)
+/* 0x002C1B90, 0x20 bytes, matching. Passes its second and third arguments on. */
+void func_002C1B90(int a, u8 *b, unsigned int c)
 {
-    func_002BD730(g_004122D0, 0, 0);
+    func_002BD730(g_004122D0, b, c);
 }
 
-/* 0x002C1BB0, 0x24 bytes. */
+/* 0x002C1BB0, 0x24 bytes, matching. */
 u8 func_002C1BB0(int o, u8 *q)
 {
     return func_002BD750(g_004122D0, q);
@@ -171,20 +182,26 @@ int func_002C1E80(void)
 {
     float a[2], b[2];
 
-    a[0] = g_00795FF0 - 5000.0f;
-    b[0] = g_00795FF8 + 5000.0f;
-    b[1] = g_00795FFC + 5000.0f;
-    a[1] = g_00795FF4 - 5000.0f;
+    a[0] = g_00795FF0[0] - 5000.0f;
+    b[0] = g_00795FF8[0] + 5000.0f;
+    b[1] = g_00795FFC[0] + 5000.0f;
+    a[1] = g_00795FF4[0] - 5000.0f;
     return func_002BBF60(a, b);
 }
 
-/* 0x002C2080, 0x74 bytes. */
-int func_002C2080(u8 *u, char s)
+/* 0x002C2080, 0x74 bytes, matching. */
+int func_002C2080(u8 *u, u8 s)
 {
-    if (s == 1 || s == 3)
+    switch (s) {
+    case 0:
+    case 2:
+        if (func_0027E990(0x12, u, s) == 0)
+            break;
         return 1;
-    if (s == 2 || s == 0)
-        return func_0027E990(0x12, u, s) != 0;
+    case 3:
+    case 1:
+        return 1;
+    }
     return 0;
 }
 
@@ -280,7 +297,7 @@ int func_002C2AE0(u8 *a, int b)
     return 0;
 }
 
-/* 0x002C3320, 0x6C bytes. */
+/* 0x002C3320, 0x6C bytes, matching. */
 void func_002C3320(float f, u8 *u)
 {
     u8 *r = func_0027E660(u);
@@ -292,8 +309,8 @@ void func_002C3320(float f, u8 *u)
 
         if (v < 1.0f)
             f *= v;
-        func_001FF450(f, u);
     }
+    OBJ_FADE(f, u);
 }
 
 /* 0x002C3390, 0x28 bytes, matching. */
@@ -314,12 +331,12 @@ void func_002C3620(const u8 *src)
     func_00118AC0((unsigned int *)(g_0045D5B8), (u8 *)src, 2);
 }
 
-/* 0x002C3D60, 0x2C bytes. Resets the free list. */
+/* 0x002C3D60, 0x2C bytes, matching. Resets the free list. */
 void func_002C3D60(void)
 {
     func_00118850(g_0045D5B0, 8);
     g_0045D5A8_SET(g_0045D5B0);
-    g_0045D5B4 = 0;
+    *(int *)(g_0045D5A8 + 4) = 0;         /* = g_0045D5B4 */
 }
 
 /* 0x002C3D90, 0x2C bytes, matching. Takes an entry for `v` (0 when none is left). */

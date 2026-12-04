@@ -25,6 +25,7 @@ u32 func_002BBEB0(void);
 
 extern u8 g_005B4DF0[];                  /* the players' cameras' flags (0x240 apart) */
 extern u8 g_00799920[0x100];
+extern u8 g_00799520[];                 /* the effect slots (0x20 bytes each) */
 #ifdef SW2E_PC
 extern ps2ptr g_0045D5E8_a;                   /* (small data) the free list */
 #define g_0045D5E8 ((u8 *)PS2_PTR(g_0045D5E8_a))
@@ -58,7 +59,9 @@ float func_002BA6E0(u8 *o)
     if ((*(u32 *)(o + 0x12C) & 1) == 0) {
         float f = ((float (*)(u8 *))PS2_FUNC(*(u32 *)(PS2_LOADP(u8 *, (o + 0x11C)) + 4)))(o);
 
-        *(float *)(o + 0x128) = f < 1.0f ? 1.0f : f;
+        if (f < 1.0f)
+            f = 1.0f;
+        *(float *)(o + 0x128) = f;
         *(u32 *)(o + 0x12C) |= 1;
     }
     return *(float *)(o + 0x128);
@@ -207,7 +210,7 @@ void func_002BC9B0(u8 *p)
 }
 #pragma pop
 
-/* 0x002BC9F0, 0x78 bytes. Adds cell `c` to list `l` (21 at most) when it is in the area. */
+/* 0x002BC9F0, 0x78 bytes, matching. Adds cell `c` to list `l` (21 at most) when it is in the area. */
 int func_002BC9F0(short *c, int *l)
 {
     if (func_00190C40((unsigned char *)(c), (PS2_LOADP(u8 *, l))[0x13]) != 0) {
@@ -215,8 +218,8 @@ int func_002BC9F0(short *c, int *l)
 
         if (n == 0x15)
             return 0;
-        *(short *)((u8 *)l + n * 2 + 6) = *c;
-        *(short *)(l + 1) = n + 1;
+        ((u16 *)(l + 1))[n + 1] = *(u16 *)c;
+        (*(u16 *)(l + 1))++;
     }
     return 1;
 }
@@ -244,9 +247,9 @@ extern u8 g_00796040[][0xC60];
 extern u32 g_0045D5DC;
 extern int g_0045D5CC, g_0045D5D0;
 
-#define MAP_ID() (*(int *)(g_00669D60 + 0x58) == 2 ?                                        \
-                  *(u32 *)(g_00669D60 + 0x74 + *(int *)(g_00669D60 + 0x238) % 5 * 4) :      \
-                  *(u32 *)(g_00669D60 + 0x74))
+#define MAP_ID() (*(int *)(g_00669D60 + 0x58) != 2 ?                                        \
+                  *(u32 *)(g_00669D60 + 0x74) :                                              \
+                  *(u32 *)(g_00669D60 + 0x74 + *(int *)(g_00669D60 + 0x238) % 5 * 4))
 
 
 /* Whether the object moves forward (its direction byte). */
@@ -263,9 +266,10 @@ void func_002BCAE0(u8 *p, u8 *rec, u32 size)
     }
     for (k = 0; k < 4; k++, p += 0x30) {
         if (p[0x21] == k) {
-            float f = *(float *)(p + 0x3C) * 50.0f;
+            u8 *q = p + 0x10;
+            float f = *(float *)(q + 0x2C) * 50.0f;
 
-            *(float *)(p + 0x14) = f * 0.5f * f;
+            *(float *)(q + 4) = f * 0.5f * f;
         }
     }
 }
@@ -410,11 +414,11 @@ void func_002BFAB0(float dt, u8 *o)
     }
 }
 
-/* 0x002BFCC0, 0x6C bytes. */
-int func_002BFCC0(int k, u8 *data, u32 how)
+/* 0x002BFCC0, 0x6C bytes, matching. */
+int func_002BFCC0(int k, u8 *data, u8 how)
 {
     (void)data;
-    switch (how & 0xFF) {
+    switch (how) {
     case 0:
     case 2:
         func_0027E610(k);
@@ -423,7 +427,7 @@ int func_002BFCC0(int k, u8 *data, u32 how)
         return 1;
     case 1:
     case 3:
-        return func_0027E8C0(k, how & 0xFF) != 0;
+        return func_0027E8C0(k, how) != 0;
     }
     return 0;
 }
@@ -449,16 +453,18 @@ extern u8 *g_0045D5A0;
 
 int func_002C33C0(u8 *o, int a);
 
-/* 0x002C1540, 0xB4 bytes. */
+/* 0x002C1540, 0xB4 bytes, matching. */
 int func_002C1540(u8 *o, int a)
 {
-    short id = *(short *)(o + 0x54);
-    char k = func_001FF100(id, 10);
+    u16 id = *(u16 *)(o + 0x54);
+    int k = (u8)func_001FF100(id, 10);
     u8 t = func_001FF100(id, 2);
 
-    if (g_00441EB0[t] == 0 && (func_0027F0C0(k) == 0 || func_0027F140(k) != 10))
-        return func_002C33C0(o, a);
-    return 0;
+    if (g_00441EB0[t] != 0)
+        return 0;
+    if (func_0027F0C0(k) != 0 && func_0027F140(k) == 10)
+        return 0;
+    return func_002C33C0(o, a);
 }
 
 /* 0x002C2240, 0xA4 bytes. */
@@ -537,9 +543,11 @@ int func_002C3AD0(int k)
     if (l == 0)
         return 3;
     for (; *l < 0x1E; l++) {
-        char c = *l < 10 ? g_0073E020[*l] : 0;
+        u8 c = 0;
 
-        if (c == 0)
+        if (*l < 10)
+            c = g_0073E020[*l];
+        if (!c)
             return 3;
     }
     return 2;
@@ -705,7 +713,7 @@ typedef struct {
     int count;          /* +0xC units for which fn said yes */
 } EachCtx;
 
-extern int g_0045D5C8;   /* (small data) the number of province flags */
+extern u32 g_0045D5C8;   /* (small data) the number of province flags */
 
 int func_001904E0(int (*fn)(u16 *cell, void *a), void *a);
 
@@ -748,7 +756,7 @@ int func_002C12C0(u16 *cell, EachCtx *c)
     return 1;
 }
 
-/* 0x002C1260, 0x60 bytes. Calls fn for each unit in the provinces of the object's flag. */
+/* 0x002C1260, 0x54 bytes, matching. Calls fn for each unit in the provinces of the object's flag. */
 int func_002C1260(u8 *data, u32 fn, u32 arg)
 {
     EachCtx c;
@@ -772,7 +780,7 @@ int func_002C1880(u16 *cell, EachCtx *c)
     return 1;
 }
 
-/* 0x002C1830, 0x50 bytes. Calls fn for each unit in the provinces with bit data[0]. */
+/* 0x002C1830, 0x48 bytes, matching. Calls fn for each unit in the provinces with bit data[0]. */
 int func_002C1830(u8 *data, u32 fn, u32 arg)
 {
     EachCtx c;
@@ -954,7 +962,7 @@ int func_002BC030(float r, float *pos)
     return i != 2;
 }
 
-/* 0x002BBEB0, 0x4C bytes. Takes a free effect slot (0x20 bytes at 0x00799520; +4 its sound
+/* 0x002BBEB0, 0x4C bytes, matching. Takes a free effect slot (0x20 bytes at 0x00799520; +4 its sound
  * channel, set to none): its index, 0xFF when none is left. */
 u32 func_002BBEB0(void)
 {
@@ -963,9 +971,9 @@ u32 func_002BBEB0(void)
 
     if (e == 0)
         return 0xFF;
-    *(u32 *)(e + 4) = 0x107;
-    k = ((u32)(e - (u8 *)PS2_PTR(0x00799520)) >> 5) & 0xFF;
     g_0045D5E4_SET(PS2_LOADP(u8 *, e));
+    *(u32 *)(e + 4) = 0x107;
+    k = (u8)((e - g_00799520) / 0x20);
     return k;
 }
 

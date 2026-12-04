@@ -29,27 +29,34 @@ extern u8 *g_0045D530[2], *g_0045D538[2];
 
 void func_002A5B10(u32 h);
 
-/* 0x00271210, 0x64 bytes. Unit `u`'s musou gauge maximum. */
-u32 func_00271210(u8 *u)
+extern u8 g_00693970[];                  /* the game state object */
+
+/* The officer's gauge fields (+0x80 of its 0xC0-byte record), reached from the game state. */
+#define OFF80(u) (g_00693970 + 0x10140 + *(short *)((u) + 0x178) * 0xC0)
+
+/* 0x00271210, 0x64 bytes, matching. Unit `u`'s musou gauge maximum. */
+int func_00271210(u8 *u)
 {
+    u8 *o = OFF80(u);
+
     if (u[0x14E] < 2)
         return *(short *)(g_00669D60 + 0xC4 + u[0x14E] * 0x48);
-    return *(short *)(OFF(u) + 0x86);
+    return *(short *)(o + 6);
 }
 
-/* 0x00271280, 0x80 bytes. How many times full it is. */
+/* 0x00271280, 0x80 bytes, matching. How many times full it is. */
 int func_00271280(u8 *u)
 {
-    u8 *o = OFF(u);
-    short m;
+    u8 *o = OFF80(u);
+    int m;
 
     if (u[0x14E] < 2)
         m = *(short *)(g_00669D60 + 0xC4 + u[0x14E] * 0x48);
     else
-        m = *(short *)(o + 0x86);
+        m = *(short *)(o + 6);
     if (m < 1)
         return 0;
-    return *(short *)(o + 0x88) / m;
+    return *(short *)(o + 8) / m;
 }
 
 /* 0x002711F0, 0x20 bytes, matching. */
@@ -58,12 +65,12 @@ int func_002711F0(u8 *u)
     return func_00271280(u) > 0;
 }
 
-/* 0x00271300, 0x58 bytes. Whether the gauge is full. */
+/* 0x00271300, 0x58 bytes, matching. Whether the gauge is full. */
 int func_00271300(u8 *u)
 {
-    short v = *(short *)(OFF(u) + 0x88);
+    short v = *(short *)(OFF80(u) + 8);
 
-    return func_00271210(u) <= v;
+    return (int)func_00271210(u) <= v;
 }
 
 /* 0x00271360, 0x18 bytes, matching. A speed factor (returned as a float). */
@@ -82,14 +89,18 @@ float func_00271380(int k)
  * 50). */
 int func_002713A0(u8 *u)
 {
-    u8 *o = OFF(u);
+    u8 *o = g_00693970 + 0x100C0 + *(short *)(u + 0x178) * 0xC0;
 
-    if (o[0xB0] < 2) {
-        int q = *(short *)(o + 0x80) / 4, lim = q < 0x32 ? q : 0x32;
+    if (o[0xB0] > 1)
+        return 1;
+    {
+        short *g = (short *)(o + 0x80);
+        int q = g[0] / 4, lim = q < 0x32 ? q : 0x32;
 
-        return *(short *)(o + 0x82) < lim;
+        if (g[1] < lim)
+            return 1;
+        return 0;
     }
-    return 1;
 }
 
 /* 0x00271440, 0x100 bytes. The unit's idle motion by its state. */
@@ -106,17 +117,23 @@ u16 func_00271440(u8 *u)
     return low == 0 ? t[3] : t[4];
 }
 
-/* 0x00271540, 0x74 bytes. */
+/* A flag byte: the original tests its bits as signed one-bit fields (LSB first). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} Bits8;
+
+#define SBIT(lv, n) (((Bits8 *)&(lv))->f##n)
+
+/* 0x00271540, 0x74 bytes, matching. */
 int func_00271540(u8 *u)
 {
-    int b = (u[0x19F] & 2) != 0;
+    int b = SBIT(u[0x19F], 1);
 
-    if ((KIND_FLAGS(u, 0x18) & 0x8000000) == 0) {
-        if ((u[0x19D] & 0x20) != 0)
-            return 0xDE;
-        return b ? 0xDB : 0xC6;
-    }
-    return b ? 0xC4 : 0xC2;
+    if ((KIND_FLAGS(u, 0x18) & 0x8000000) != 0)
+        return b ? 0xC4 : 0xC2;
+    if (SBIT(u[0x19D], 5))
+        return 0xDE;
+    return b ? 0xDB : 0xC6;
 }
 
 /* 0x002715C0, 0x48 bytes, matching. */
@@ -138,13 +155,16 @@ void func_00272110(void)
 u8 *func_00272160(void)
 {
     u8 *r = g_0045D538[g_0045D3E0];
+    u8 *res = 0;
     int i;
 
     for (i = 0; i < 0x10; i++, r += 0x20) {
-        if (r[0x1C] == 0)
-            return r;
+        if (r[0x1C] == 0) {
+            res = r;
+            break;
+        }
     }
-    return 0;
+    return res;
 }
 
 /* 0x002721A0, 0x50 bytes. The slot playing sound `k` (0: none). */
@@ -254,10 +274,14 @@ extern void (*g_00410CE0[9])(u8 *p);
 #define ARG_NEXT(f) (*(PS2_LOADP(u8 *, (f)))++)
 #endif
 #define ARG(p, out) do {                                                \
-    u8 t_ = ARG_NEXT((p) + 0x10);                                       \
-    u8 s_ = ARG_NEXT((p) + 0x14);                                       \
-    *(u32 *)((p) + 0xC) = func_001D6BD0((void *)(out), (unsigned int *)PS2_PTR(*(u32 *)((p) + 0xC)), t_, s_); \
+    u8 *t_ = PS2_LOADP(u8 *, (p) + 0x10), *s_;                          \
+    PS2_STOREP(u8 *, (p) + 0x10, t_ + 1);                               \
+    s_ = PS2_LOADP(u8 *, (p) + 0x14);                                   \
+    PS2_STOREP(u8 *, (p) + 0x14, s_ + 1);                               \
+    *(u32 *)((p) + 0xC) = func_001D6BD0((void *)(out), (unsigned int *)PS2_PTR(*(u32 *)((p) + 0xC)), *t_, *s_);\
 } while (0)
+
+extern int g_00410B70[];                 /* the event sound ids (by command argument) */
 
 #define LISTENER() g_0045D530[g_0045D3E0]
 
@@ -275,33 +299,33 @@ void func_002727F0(void)
     func_0023B3C0(0, 1);
 }
 
-/* 0x00272810, 0x88 bytes. Lets sound `k` play on (100 seconds). */
+/* 0x00272810, 0x88 bytes, matching. Lets sound `k` play on (100 seconds). */
 void func_00272810(u8 *p)
 {
     u16 k;
     u8 *r;
 
     ARG(p, &k);
-    r = func_002721A0(k);
+    r = func_002721A0(func_002A64C0(g_00410B70[k]));
     if (r != 0)
         *(float *)(r + 0x10) = 6000.0f;
 }
 
-/* 0x002728A0, 0x8C bytes. Stops sound `k`. */
+/* 0x002728A0, 0x8C bytes, matching. Stops sound `k`. */
 void func_002728A0(u8 *p)
 {
     u16 k;
     u8 *r;
 
     ARG(p, &k);
-    r = func_002721A0(k);
+    r = func_002721A0(func_002A64C0(g_00410B70[k]));
     if (r != 0) {
         func_002A5B10(*(u32 *)(r + 0x14));
         r[0x1C] = 0;
     }
 }
 
-/* 0x00272930, 0xB0 bytes. Plays effect `s`. */
+/* 0x00272930, 0xB0 bytes, matching. Plays effect `s`. */
 void func_00272930(u8 *p)
 {
     u16 s;
@@ -310,7 +334,8 @@ void func_00272930(u8 *p)
     ARG(p, &s);
     r = func_00272160();
     if (r != 0) {
-        *(int *)(r + 0x18) = func_002A64C0(s);
+        *(int *)(r + 0x18) = g_00410B70[s];
+        *(int *)(r + 0x18) = func_002A64C0(*(int *)(r + 0x18));
         *(int *)(r + 0x14) = 0x107;
         r[0x1C] = 1;
         *(float *)(r + 0x10) = 60.0f;
@@ -318,14 +343,14 @@ void func_00272930(u8 *p)
     }
 }
 
-/* 0x002729E0, 0x90 bytes. Stops effect `k`. */
+/* 0x002729E0, 0x90 bytes, matching. Stops effect `k`. */
 void func_002729E0(u8 *p)
 {
     u16 k;
     u8 *r;
 
     ARG(p, &k);
-    r = func_002721A0(k);
+    r = func_002721A0(func_002A64C0(g_00410B70[k]));
     if (r != 0) {
         func_0023ACC0(*(u32 *)(r + 0x18), *(int *)(r + 0x14));
         r[0x1C] = 0;

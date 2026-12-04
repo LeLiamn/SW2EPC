@@ -79,11 +79,13 @@ void func_00117EB0(void)
     }
 }
 
-/* 0x00117F10, 0x78 bytes. Runs the constructors from `start` to `end`, then func_00117F90. */
+/* 0x00117F10, 0x78 bytes, matching. Runs the constructors from `start` to `end`, then func_00117F90. */
 int func_00117F10(void (**start)(void), void (**end)(void), int a, int b)
 {
-    for (; start < end; start++)
-        (*start)();
+    void (**p)(void) = start;
+
+    for (; p < end; p++)
+        (*p)();
     return func_00117F90(a, b);
 }
 
@@ -172,7 +174,7 @@ void func_001181E0(void)
     SCRATCH_F(0x14C) = 1.0f;
 }
 
-/* 0x00118300, 0xC8 bytes. Insertion sort of `n` records by key. */
+/* 0x00118300, 0xC8 bytes, matching. Insertion sort of `n` records by key. */
 void func_00118300(int n, SortRecord *r)
 {
     int i, j;
@@ -180,13 +182,13 @@ void func_00118300(int n, SortRecord *r)
     for (i = 1; i < n; i++) {
         SortRecord x = r[i];
 
-        for (j = i - 1; j >= 0 && x.key < r[j].key; j--)
+        for (j = i - 1; j >= 0 && !(r[j].key <= x.key); j--)
             r[j + 1] = r[j];
         r[j + 1] = x;
     }
 }
 
-/* 0x001183D0, 0x1DC bytes. Quicksort of `n` records by key (the middle record as pivot, the
+/* 0x001183D0, 0x1DC bytes, matching. Quicksort of `n` records by key (the middle record as pivot, the
  * larger part kept on a stack of bounds); runs of 10 or fewer are left for the insertion sort,
  * which ends the work over the whole array. */
 void func_001183D0(int n, SortRecord *r)
@@ -198,10 +200,8 @@ void func_001183D0(int n, SortRecord *r)
         int i, j;
 
         if (hi - lo < 11) {
-            if (sp == 0) {
-                func_00118300(n, r);
-                return;
-            }
+            if (sp == 0)
+                break;
             sp--;
             lo = g_005632D0[sp];
             hi = g_00563290[sp];
@@ -224,7 +224,7 @@ void func_001183D0(int n, SortRecord *r)
             i++;
             j--;
         }
-        if (hi - j < i - lo) {
+        if (i - lo > hi - j) {
             if (i - lo > 10) {
                 g_005632D0[sp] = lo;
                 g_00563290[sp] = i - 1;
@@ -240,6 +240,7 @@ void func_001183D0(int n, SortRecord *r)
             hi = i - 1;
         }
     }
+    func_00118300(n, r);
 }
 
 /* 0x001185B0, 0x30 bytes, matching. Clears `n` quadwords. */

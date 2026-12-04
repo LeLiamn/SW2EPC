@@ -1034,13 +1034,13 @@ int func_002FB9D0(int r)
     return v;
 }
 
-/* 0x002FBA40, 0x78 bytes. Whether some force has func_0030C890 with `g`. */
+/* 0x002FBA40, 0x78 bytes, matching. Whether some force has func_0030C890 with `g`. */
 int func_002FBA40(int g)
 {
     int f;
 
     for (f = 0; f < func_0030AB90(); f++) {
-        int ok = func_0030C890(f, g) != 0;
+        int ok = func_0030C890(f, g);
 
         if (ok)
             return 1;

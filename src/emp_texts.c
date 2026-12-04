@@ -8,6 +8,10 @@
  * with a question mark are hypotheses.
  */
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00327C00   /* the original callers here see it this way */
+int func_00327C00(void);
+#endif
 #define SW2E_FILE_EMP_TEXTS_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -83,7 +87,7 @@ extern int g_0045D098[2];                /* (small data) */
 extern int (*g_0044F060[6])(void);
 extern short g_007B9980[];
 extern u8 g_007B9982[];
-extern int g_007B98A4;
+extern int g_007B98A4[];
 extern int g_007B98B4[];
 extern int g_007B99F4, g_007B99FC;
 extern int g_007B99F8[];
@@ -306,12 +310,14 @@ char *func_00372540(u32 k)
     return g_00449240[k];
 }
 
-/* 0x003725A0, 0x4C bytes. */
+/* 0x003725A0, 0x4C bytes, matching. */
 char *func_003725A0(int k)
 {
-    if (k < 100 && k != -1)
-        return g_0044C980[k];
-    return g_004484C8[0];
+    if (k >= 100)
+        return g_004484C8[0];
+    if (k == -1)
+        return g_004484C8[0];
+    return g_0044C980[k];
 }
 
 /* 0x003725F0, 0x34 bytes, matching. */
@@ -488,14 +494,18 @@ void func_003710C0(void)
     func_00371030();
 }
 
-/* 0x00371230, 0x88 bytes. Raises officer `o`'s value to `v`. */
+/* 0x00371230, 0x88 bytes, matching. Raises officer `o`'s value to `v`. */
 void func_00371230(u32 o, int v)
 {
-    if (o < 0x19F && func_002F2840(o) != 0) {
-        if (v < func_002F4660(o))
-            v = func_002F4660(o);
-        func_002F46D0(o, v);
-    }
+    int ok = (int)o >= 0;
+
+    if (ok)
+        ok = (int)o < 0x19F;
+    if (!ok)
+        return;
+    if (func_002F2840(o) == 0)
+        return;
+    func_002F46D0(o, v < func_002F4660(o) ? func_002F4660(o) : v);
 }
 
 /* 0x003712C0, 0x50 bytes, matching. */
@@ -558,20 +568,32 @@ int func_00373640(void)
     return 0;
 }
 
-/* 0x003736B0, 0x68 bytes. */
+/* 0x003736B0, 0x68 bytes, matching. */
 int func_003736B0(void)
 {
-    if (func_00327C00() < 6)
-        return 0;
-    return (*g_007B9980) == 10 || (*g_007B9980) == 0xC || (*g_007B9980) == 6;
+    if (func_00327C00() >= 6) {
+        switch (*g_007B9980) {
+        case 6:
+        case 0xC:
+        case 10:
+            return 1;
+        }
+    }
+    return 0;
 }
 
-/* 0x00373720, 0x68 bytes. */
+/* 0x00373720, 0x68 bytes, matching. */
 int func_00373720(void)
 {
-    if (func_00327C00() < 6)
-        return 0;
-    return (*g_007B9980) == 9 || (*g_007B9980) == 8 || (*g_007B9980) == 5;
+    if (func_00327C00() >= 6) {
+        switch (*g_007B9980) {
+        case 5:
+        case 8:
+        case 9:
+            return 1;
+        }
+    }
+    return 0;
 }
 
 /* 0x00373790, 0x10 bytes, matching. */
@@ -580,18 +602,26 @@ void func_00373790(int v)
     (*g_007B9982) = v != 0;
 }
 
-/* 0x003737A0, 0x40 bytes. */
+/* 0x003737A0, 0x40 bytes, matching. */
 int func_003737A0(void)
 {
-    return g_007B98A4 == 0x11 || g_007B98A4 == 0xF || g_007B98A4 == 0xD;
+    if (g_007B98A4[0] == 0x11)
+        return 1;
+    if (g_007B98A4[0] == 0xF)
+        return 1;
+    return g_007B98A4[0] == 0xD;
 }
 
-/* 0x00373A10, 0x60 bytes. */
+/* 0x00373A10, 0x60 bytes, matching. */
 int func_00373A10(void)
 {
-    if (g_007B98A4 < 0x13 || g_007B98A4 > 0x19)
-        return g_007B98A4 == 6 || g_007B98A4 == 8 || g_007B98A4 == 9;
-    return 1;
+    if (g_007B98A4[0] >= 0x13 && g_007B98A4[0] <= 0x19)
+        return 1;
+    if (g_007B98A4[0] == 6)
+        return 1;
+    if (g_007B98A4[0] == 8)
+        return 1;
+    return g_007B98A4[0] == 9;
 }
 
 /* 0x00373F60, 0x44 bytes, matching. */
@@ -686,15 +716,6 @@ void func_003762C0(void)
     }
 }
 
-/* 0x00376450, 0x34 bytes. */
-void func_00376450(void)
-{
-    if (g_0045D7C0 != 0) {
-        func_00376370(g_0045D7C0 + 0x3C);
-        func_00376370(g_0045D7C0 + 0x4C);
-    }
-}
-
 /* 0x00376490, 0x14 bytes, matching. */
 void func_00376490(int a, int b)
 {
@@ -707,9 +728,13 @@ void func_00376490(int a, int b)
 extern char *g_00456080[], *g_00454E60[];
 
 /* Whether `f` is a force. */
-static int is_force(int f)
+static inline int is_force(int f)
 {
-    return f >= 0 && f < func_0030AB90();
+    int ok = f >= 0;
+
+    if (ok)
+        ok = f < func_0030AB90();
+    return ok;
 }
 
 /* 0x00370020, 0x114 bytes. Sends the pending battle request (kinds 0-3) and marks it sent. */
@@ -742,8 +767,15 @@ int func_003704C0(int *out)
     int p, n = 0;
 
     for (p = 0; p < func_0030AB90(); p++) {
-        if (!is_force(func_0030AFF0(p)))
-            out[n++] = p;
+        int f = func_0030AFF0(p);
+        int ok = f >= 0;
+
+        if (ok)
+            ok = f < func_0030AB90();
+        if (!ok) {
+            *out++ = p;
+            n++;
+        }
     }
     return n;
 }
@@ -769,31 +801,36 @@ int func_003707A0(int *list, int n)
     return func_0030CB00(n);
 }
 
-/* 0x003708B0, 0xB4 bytes. The first force of officers `list` passing func_0030C440 (else one at
+/* 0x003708B0, 0xB4 bytes, matching. The first force of officers `list` passing func_0030C440 (else one at
  * random). */
 int func_003708B0(int a, int *list, int n)
 {
-    int i;
+    int f, i;
 
     for (i = 0; i < n; i++) {
-        int f = func_002F4080(list[i]);
+        int off;
 
-        if (func_0030C440(a, f) != 0)
+        f = func_002F4080(list[i]);
+        off = !(func_0030C440(a, f) != 0);
+        if (!off)
             return f;
     }
     return func_002F4080(list[func_0030CB00(n)]);
 }
 
-/* 0x00370970, 0x84 bytes. Whether an officer of `list` serves force `f`. */
+/* 0x00370970, 0x84 bytes, matching. Whether an officer of `list` serves force `f`. */
 int func_00370970(int *list, int n, int f)
 {
     int i;
+    int r = 0;
 
     for (i = 0; i < n; i++) {
-        if (f == func_002F4080(list[i]))
-            return 1;
+        if (f == func_002F4080(list[i])) {
+            r = 1;
+            break;
+        }
     }
-    return 0;
+    return r;
 }
 
 #pragma push
@@ -814,11 +851,11 @@ void func_00371030(void)
 }
 #pragma pop
 
-/* 0x003717A0, 0xAC bytes. The player force's officers (and the ruler's sworn pairs) start with
+/* 0x003717A0, 0xAC bytes, matching. The player force's officers (and the ruler's sworn pairs) start with
  * value 20. */
 void func_003717A0(void)
 {
-    int r = func_00327820(), o;
+    int o, r = func_00327820();
 
     for (o = 0; o < 0x19F; o++) {
         if (func_002F4080(o) == func_00327D50())
@@ -909,6 +946,15 @@ void func_00376370(u8 *p)
         b[0] = -0x160;
     } else if (s == 0) {
         b[0] = 0;
+    }
+}
+
+/* 0x00376450, 0x34 bytes. */
+void func_00376450(void)
+{
+    if (g_0045D7C0 != 0) {
+        func_00376370(g_0045D7C0 + 0x3C);
+        func_00376370(g_0045D7C0 + 0x4C);
     }
 }
 

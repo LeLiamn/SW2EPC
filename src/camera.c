@@ -71,25 +71,32 @@ void func_00164440(float a, float b, int *cam);
 
 /* 0x00161490, 0x8C bytes. The point a camera looks at on a unit (its centre; on foot while
  * running, at its feet); 0 for a rider whose mount is not set up. */
+/* A 16-byte vector copied as one quadword. */
+#ifdef SW2E_PC
+typedef struct { u32 w[4]; } Q16C;
+#else
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16C;
+#endif
+
 int func_00161490(float *out, Unit *u)
 {
     float h = F32(PTR(u, 0x114), 0x80);
     u32 f;
     Unit *m;
 
-    out[0] = F32(u, 0x90);
-    out[1] = F32(u, 0x94);
-    out[2] = F32(u, 0x98);
-    out[3] = F32(u, 0x9C);
+    *(Q16C *)out = *(Q16C *)(u + 0x90);
     f = U32(ACT(u), 0x18);
-    if ((f & 0x8000000) == 0) {
-        if (f & 0x80)
-            out[1] = F32(u, 0x44) - h;
-        return 1;
+    if (f & 0x8000000) {
+        m = PTR(u, 0x288);
+        if (m != 0 && PTR(m, 0x11C) != 0 && ((Bits8 *)(m + 0x198))->f1)
+            return 1;
+        return 0;
     }
-    m = PTR(u, 0x288);
-    return m != 0 && PTR(m, 0x11C) != 0 && (U8(m, 0x198) & 2);
+    if (f & 0x80)
+        out[1] = F32(u, 0x44) - h;
+    return 1;
 }
+
 
 /* 0x00161520, 0xE0 bytes. A unit's forward direction: from its yaw, or (with a model) its root
  * node's, flattened. */
@@ -249,21 +256,21 @@ int func_00161790(float scale, Unit *u, int *cam, float *eye, float *target, int
     return hit;
 }
 
-/* 0x00161D90, 0x80 bytes. The camera's distance (the setting on foot or mounted), eased from
+/* 0x00161D90, 0x80 bytes, matching. The camera's distance (the setting on foot or mounted), eased from
  * `cur` by at most 1 a frame unless `at_once`. */
 float func_00161D90(float cur, Unit *u, int at_once)
 {
-    float d = (U32(ACT(u), 0x18) & 0x8000000) == 0 ? g_0045CE60 : g_0045CE70;
+    float d = (U32(ACT(u), 0x18) & 0x8000000) != 0 ? g_0045CE70 : g_0045CE60;
+    float t;
 
-    if (at_once == 0) {
-        d = d - cur;
-        if (d < -1.0f)
-            d = -1.0f;
-        else if (1.0f < d)
-            d = 1.0f;
-        d = cur + d;
-    }
-    return d;
+    if (at_once != 0)
+        return d;
+    t = d - cur;
+    if (t < -1.0f)
+        t = -1.0f;
+    else if (t > 1.0f)
+        t = 1.0f;
+    return cur + t;
 }
 
 /* 0x00161E10, 0x314 bytes. Starts a camera on unit `u` (and its mount): the unit (and mount)

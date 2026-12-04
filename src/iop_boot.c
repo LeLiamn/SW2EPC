@@ -53,6 +53,11 @@ extern SifDma g_00560820;
 
 extern ps2ptr g_0045D1E4;                /* (small data) the VIF1 DMA channel */
 extern ps2ptr g_0045D1E0;                /* (small data) the GIF DMA channel */
+typedef struct {
+    u8 low : 6;
+    u8 tte : 1;                          /* tag transfer */
+    u8 high : 1;
+} ChanFlags;                              /* the first byte of a DMA channel set-up */
 #define VIF1_CHAN ((u8 *)PS2_PTR(g_0045D1E4))
 #define GIF_CHAN ((u8 *)PS2_PTR(g_0045D1E0))
 
@@ -78,16 +83,16 @@ void FlushCache(int a);
 int GetThreadId(void);
 int ChangeThreadPriority(int thread, int priority);
 
-/* 0x00106420, 0x70 bytes. Resets the GS path and the DMA; tag transfer on for VIF1, off for
+/* 0x00106420, 0x70 bytes, matching. Resets the GS path and the DMA; tag transfer on for VIF1, off for
  * the GIF. */
 void func_00106420(void)
 {
     func_00125870();
     func_0011B078(1);
     g_0045D1E4 = PS2_ADDR(func_0011B050(1));
-    *VIF1_CHAN = (*VIF1_CHAN & ~0x40) | 0x40;
+    ((ChanFlags *)VIF1_CHAN)->tte = 1;
     g_0045D1E0 = PS2_ADDR(func_0011B050(2));
-    *GIF_CHAN = *GIF_CHAN & ~0x40;
+    ((ChanFlags *)GIF_CHAN)->tte = 0;
 }
 
 /* 0x00106490, 0x198 bytes. Loads the IOP modules from MODULES.BIN (a module that fails to start
@@ -130,22 +135,22 @@ void func_00106490(void)
     func_00102EC0(buffer);
 }
 
-/* 0x00106630, 0xD0 bytes. Reboots the IOP with the disc's IOPRP300.IMG and sets the drive to
+/* 0x00106630, 0xD0 bytes, matching. Reboots the IOP with the disc's IOPRP300.IMG and sets the drive to
  * DVD. */
 void func_00106630(void)
 {
     func_0012B3A0(0);
-    while (func_00119CC8(0) == 0)
+    while (!func_00119CC8(0))
         ;
-    while (func_00131510("cdrom0:\\MODULES\\IOPRP300.IMG;1") == 0)
+    while (!func_00131510("cdrom0:\\MODULES\\IOPRP300.IMG;1"))
         ;
-    while (func_001314C0() == 0)
+    while (!func_001314C0())
         ;
     func_0012B3A0(0);
     func_00130770();
-    while (func_00119CC8(0) == 0)
+    while (!func_00119CC8(0))
         ;
-    while (func_0011A920(2) == 0)
+    while (!func_0011A920(2))
         ;
     func_0012CF00();
 }

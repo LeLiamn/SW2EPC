@@ -14,6 +14,10 @@
  * textures of (*g_0068F0F8) / g_0068F0F0, and use the font state at 0x0056CCA4 for text.
  */
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_002F47A0   /* the original callers here see it this way */
+unsigned char func_002F47A0(unsigned int, int);
+#endif
 #define SW2E_FILE_BATTLE_MENU_DRAW_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -49,7 +53,7 @@ typedef struct {
 extern WindowAnim g_00772320[34];
 extern u8 g_007725C8[4];                  /* a gauge (func_002C5AC0 / func_002C5AE0) */
 extern float g_007725E0;                  /* page 5's marker angle */
-extern u32 g_007725E4;                    /* frames since the page opened (lines slide in) */
+extern u32 g_007725E4[];                 /* frames since the page opened (lines slide in) */
 extern int g_007725E8;                    /* the player of page 5 */
 extern int g_007725F4[];
 extern WindowAnim g_007725F8[6];
@@ -74,7 +78,7 @@ extern struct {
 #define g_00669F60 (g_00669D60.g_00669F60)
 #define g_00669F6C (g_00669D60.g_00669F6C)
 #define g_00669F9C (g_00669D60.g_00669F9C)
-#define PLAYER_OFFICER(p) (*(u32 *)((u8 *)&g_00669D60.g_00669DE8 + (p) * 0x48))
+#define PLAYER_OFFICER(p) (*(u32 *)((u8 *)&g_00669D60 + (p) * 0x48 + 0x88))
 
 extern u8 g_0073DCA3[];                   /* player records, 0x290 bytes (+0: bit 2 a flag) */
 #define FOLLOW_OFF(player) UBIT(g_0073DCA3[(player) * 0x290], 2)
@@ -159,7 +163,7 @@ int func_0027FD20(int player, int i)
     return level < func_002F47A0(officer, i);
 }
 
-/* 0x0027FD90, 0x68 bytes. The same for the officer's own item (func_002F6A60). */
+/* 0x0027FD90, 0x68 bytes, matching. The same for the officer's own item (func_002F6A60). */
 int func_0027FD90(int player)
 {
     u32 officer = PLAYER_OFFICER(player);
@@ -172,16 +176,15 @@ int func_0027FD90(int player)
  * (byte 1, and not 2). */
 int func_0027FE00(u32 side)
 {
+    struct Entry8 { int a, b; } e;
     int n = 0, i;
-    u8 *e = g_00669F24;
+    u8 *p = (u8 *)&g_00669D60;
 
     for (i = 0; i < 8; i++) {
-        u32 word = *(u32 *)e;
-        u8 owner = (u8)(word >> 8);
-
-        if (owner == side && e[1] != 2)
+        e = *(struct Entry8 *)(p + 0x1C0);
+        if (((u8 *)&e)[5] == side && p[0x1C5] != 2)
             n++;
-        e += 8;
+        p += 8;
     }
     return n;
 }
@@ -191,7 +194,7 @@ int func_0027FE00(u32 side)
  * close (func_0028D5D0). */
 void func_0027FE60(int layer)
 {
-    g_007725E4 = 0;
+    g_007725E4[0] = 0;
     if (layer == 0x1a) {
         g_007725F8[4].x0 = -0xB0;
         g_007725F8[4].y0 = 0x4E;
@@ -667,7 +670,7 @@ static void draw_line(const MenuLine *line, int i, int bright, int offered, int 
     u64 *p;
     u32 grey = (u32)((bright ? 1.0f : 0.675f) * 128.0f) & 0xFF;
     u32 alpha = offered ? 0x80 : 0x50;
-    float x = ((float)line->x + 160.0f) / 10.0f * (float)(g_007725E4 - i * 2) - 160.0f;
+    float x = ((float)line->x + 160.0f) / 10.0f * (float)(g_007725E4[0] - i * 2) - 160.0f;
     int icon = line->icon;
 
     if ((float)line->x <= x)
@@ -741,13 +744,13 @@ void func_00281D20(int page, int player)
     short pos[4];
     u8 alpha;
 
-    (*g_007725F4) = func_001AE550(1.0f, &g_00772320[0], pos, &alpha, 0) == 0;
+    (*g_007725F4) = !func_001AE550(1.0f, &g_00772320[0], pos, &alpha, 0);
     if (page != 0 && (g_00669F60 & 2) != 0) {
         u64 *p;
         int u, v;
 
         SPRITE_BEGIN(p, (*g_0068F0F8), g_00442030[player].tex + 0x3F53);
-        (*g_007725F4) = func_001AE550(1.0f, &g_00772320[12], pos, &alpha, 0) == 0 || (*g_007725F4) != 0;
+        (*g_007725F4) = !func_001AE550(1.0f, &g_00772320[12], pos, &alpha, 0) || (*g_007725F4) != 0;
         u = g_00442030[player].x;
         v = g_00442030[player].y;
         p[4] = GREY(0x80);
@@ -774,16 +777,16 @@ void func_00282020(u8 *cursors, u8 *frame, u8 *grid, int *ready)
         count = 8;
         lines = g_00410E90;
     }
-    n = (g_007725E4 >> 1) + 1;
+    n = (g_007725E4[0] >> 1) + 1;
     if (n >= (count & 0xFF))
         n = count & 0xFF;
-    if (g_007725E4 < (count & 0xFF) * 2 + 10)
-        g_007725E4++;
+    if (g_007725E4[0] < (count & 0xFF) * 2 + 10)
+        g_007725E4[0]++;
     if ((g_00669F60 & 2) == 0)
         func_00281090(lines, n, cursors[0], 0);
     else
         func_002815D0(lines, n, cursors, 0, ready);
-    (*g_007725F4) = func_001AE550(1.0f, &g_00772320[5], pos, &alpha, 0) == 0 || (*g_007725F4) != 0;
+    (*g_007725F4) = !func_001AE550(1.0f, &g_00772320[5], pos, &alpha, 0) || (*g_007725F4) != 0;
     func_0028FBD0(pos[0], pos[1], 0, 0, alpha);
     func_001AE550(1.0f, &g_007725F8[0], pos, &alpha, 0);
     func_0028FE20(pos[0], pos[1], 0, 0, alpha);
@@ -882,15 +885,16 @@ void func_002821F0(int x, int y, int w, int h, int a, int player, int hidden)
                       0, i, 0, 0x60, a);
 }
 
-/* 0x00282A80, 0x78 bytes. Page 1's drawer. */
+/* 0x00282A80, 0x78 bytes, matching. Page 1's drawer. */
 void func_00282A80(int player)
 {
     short pos[4];
     u8 alpha;
-    int r = func_001AE550(1.0f, &g_00772320[13], pos, &alpha, 0);
+    int done = !func_001AE550(1.0f, &g_00772320[13], pos, &alpha, 0);
 
-    func_002821F0(pos[0], pos[1], pos[2], pos[3], 0, player, r == 0);
-    (*g_007725F4) = r != 0;
+    func_002821F0(pos[0], pos[1], pos[2], pos[3], 0, player, done);
+    (*g_007725F4) = !done;
+
 }
 
 /* Page 8's title rectangles (0x004405C8, 0x004405D4) and per-kind ones (0x00440550). */
@@ -1168,29 +1172,30 @@ void func_00284950(u8 **records)
     u8 alpha;
     u8 cursor = state[4];
     u8 scroll = state[5] - cursor;
-    int done = func_001AE550(1.0f, &g_00772320[27], pos, &alpha, 0) == 0;
+    int done = !func_001AE550(1.0f, &g_00772320[27], pos, &alpha, 0);
 
     (*g_007725F4) = done != 0 || (*g_007725F4) != 0;
     func_00283FD0(pos[0], pos[1], 0, pos[2], pos[3], 0, 0, records, 1, cursor, scroll, done);
 }
 
-/* 0x00284A10, 0x6C bytes. Page 7's drawer: two lines. */
+/* 0x00284A10, 0x6C bytes, matching. Page 7's drawer: two lines. */
 void func_00284A10(u8 cursor)
 {
-    u32 n = (g_007725E4 >> 1) + 1;
+    u32 n = (g_007725E4[0] >> 1) + 1;
+    u8 c;
 
-    if (n > 1)
-        n = 2;
-    if (g_007725E4 < 0x0E)
-        g_007725E4++;
-    func_00281090(g_00410EF0, n & 0xFF, cursor, 0);
+    n = n < 2 ? n : 2;
+    c = n;
+    if (g_007725E4[0] < 0x0E)
+        g_007725E4[0]++;
+    func_00281090(g_00410EF0, c, cursor, 0);
 }
 
 
 /* 0x00284A80, 0xDC bytes. Page 9's list: two values and whether each can be used. */
-void func_00284A80(int x, int y, int a, int b, u8 cursor)
+void func_00284A80(int x, int y, int a, int b, int cursor)
 {
-    u32 values[2];
+    u8 values[2];
     int offered[2];
     u32 i;
 
@@ -1198,10 +1203,10 @@ void func_00284A80(int x, int y, int a, int b, u8 cursor)
         values[i] = func_0036DD30(0, i);
         offered[i] = func_0036F290(0, i);
     }
-    func_0029A1C0(x, y, a, b, (unsigned char *)(values), 2, cursor, PS2_ADDR(offered), 0, 0, 1);
+    func_0029A1C0(x, y, a, b, values, 2, cursor, PS2_ADDR(offered), 0, 0, 1);
 }
 
-/* 0x00284B60, 0xD4 bytes. Page 9's drawer: the list and the chosen value. */
+/* 0x00284B60, 0xD4 bytes, matching. Page 9's drawer: the list and the chosen value. */
 void func_00284B60(int player, u8 *grid, u8 *page)
 {
     short pos[4];
@@ -1209,11 +1214,11 @@ void func_00284B60(int player, u8 *grid, u8 *page)
     u32 value;
 
     (*g_00772D54) = 0;
-    (*g_00772D54) = func_001AE550(1.0f, &g_00772320[33], pos, &alpha, 0) == 0 || (*g_00772D54) != 0;
+    (*g_00772D54) = !func_001AE550(1.0f, &g_00772320[33], pos, &alpha, 0) || (*g_00772D54) != 0;
     func_00284A80(pos[0], pos[1], 0, 0, page[0]);
     value = func_0036DD30(0, page[0]);
     if (value < 0x1F)
-        func_0029A8F0(0x154, 0x68, 0, 0, value, func_0036F290(0, page[0]) == 0);
+        func_0029A8F0(0x154, 0x68, 0, 0, value, !func_0036F290(0, page[0]));
 }
 
 
@@ -1246,7 +1251,7 @@ void func_00284D40(int player, u8 *grid, u8 *page)
     u8 entry, now;
 
     (*g_00772D54) = 0;
-    (*g_00772D54) = func_001AE550(1.0f, &g_007725F8[4], pos, &alpha, 0) == 0 || (*g_00772D54) != 0;
+    (*g_00772D54) = !func_001AE550(1.0f, &g_007725F8[4], pos, &alpha, 0) || (*g_00772D54) != 0;
     func_00284C40(pos[0], pos[1], 0, 0, page[0]);
     func_001AE550(1.0f, &g_007725F8[5], pos, &alpha, 0);
     func_0029B5A0(pos[0], pos[1], 0, 0, 0);
@@ -1270,14 +1275,14 @@ void func_002966C0(int a, int b, int x, int y, int c, int player, int d);
 /* 0x00284F00, 0xF4 bytes. Page 12's drawer: four lines and two windows. */
 void func_00284F00(int player, u8 cursor)
 {
-    u32 n = (g_007725E4 >> 1) + 1;
+    u32 n = (g_007725E4[0] >> 1) + 1;
     short pos[4];
     u8 alpha;
 
     if (n > 3)
         n = 4;
-    if (g_007725E4 < 0x12)
-        g_007725E4++;
+    if (g_007725E4[0] < 0x12)
+        g_007725E4[0]++;
     func_00281090(g_00410F10, n & 0xFF, cursor, 0);
     func_001AE550(1.0f, &g_00772320[13], pos, &alpha, 0);
     func_002989E0(player, pos[0], pos[1], 0);
@@ -1369,7 +1374,7 @@ void func_00285020(int x, int y, int w, int h, u8 alpha, int a, int hidden)
         func_003E3270(x + 0x18, y + 0x9C, 0, 0x80, a, limit * 3000 - g_00669F9C);
 }
 
-/* 0x00285590, 0x80 bytes. Page 15's drawer. */
+/* 0x00285590, 0x80 bytes, matching. Page 15's drawer. */
 void func_00285590(void)
 {
     short pos[4];
@@ -1378,22 +1383,24 @@ void func_00285590(void)
     int done;
 
     (*g_00772D54) = 0;
-    done = func_001AE550(1.0f, &g_007725F8[3], pos, &alpha, 0) == 0;
+    done = !func_001AE550(1.0f, &g_007725F8[3], pos, &alpha, 0);
     (*g_00772D54) = done != 0 || (*g_00772D54) != 0;
     func_00285020(pos[0], pos[1], pos[2], pos[3], alpha, 0, done);
 }
 
-/* 0x00285610, 0x6C bytes. Page 16's drawer: two lines. */
+/* 0x00285610, 0x6C bytes, matching. Page 16's drawer: two lines. */
 void func_00285610(u8 cursor)
 {
-    u32 n = (g_007725E4 >> 1) + 1;
+    u32 n = (g_007725E4[0] >> 1) + 1;
+    u8 c;
 
-    if (n > 1)
-        n = 2;
-    if (g_007725E4 < 0x0E)
-        g_007725E4++;
-    func_00281090(g_00410EF0, n & 0xFF, cursor, 0);
+    n = n < 2 ? n : 2;
+    c = n;
+    if (g_007725E4[0] < 0x0E)
+        g_007725E4[0]++;
+    func_00281090(g_00410EF0, c, cursor, 0);
 }
+
 
 /* 0x00285680, 0x1C bytes, matching. Page 17's drawer. */
 void func_00285680(void)

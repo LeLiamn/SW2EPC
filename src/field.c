@@ -123,7 +123,7 @@ void func_0018C730(void)
     g_0045D2F0_SET(0);
 }
 
-/* 0x0018C7B0, 0xBC bytes. Splits a pack (a count, then offsets) of `size` bytes into a table of
+/* 0x0018C7B0, 0xBC bytes, matching. Splits a pack (a count, then offsets) of `size` bytes into a table of
  * (address, size) pairs (*out); returns the count. */
 u32 func_0018C7B0(u32 **out, u32 *pack, int size)
 {
@@ -133,8 +133,10 @@ u32 func_0018C7B0(u32 **out, u32 *pack, int size)
     for (i = 0; i < pack[0]; i++) {
         t[i * 2] = (u32)PS2_ADDR(pack) + pack[1 + i];
         if (i != 0) {
-            t[i * 2 - 1] = t[i * 2] - t[i * 2 - 2];
-            size = size - (t[i * 2] - t[i * 2 - 2]);
+            u32 d = t[i * 2] - t[i * 2 - 2];
+
+            t[i * 2 - 1] = d;
+            size = size - d;
         }
     }
     if (i != 0)
@@ -601,7 +603,7 @@ int func_0018ED40(u8 *g)
     return r;
 }
 
-/* 0x0018EF10, 0xB0 bytes. Cuts the province at `cell` off (0x2000000), or (`back`) puts it
+/* 0x0018EF10, 0xB0 bytes, matching. Cuts the province at `cell` off (0x2000000), or (`back`) puts it
  * back to its file state. */
 void func_0018EF10(u8 *cell, int back)
 {
@@ -609,10 +611,15 @@ void func_0018EF10(u8 *cell, int back)
 
     if (e == 0)
         return;
-    if (back == 0)
+    switch (!(back != 0)) {
+    default:
         U32(e, 0x10) |= 0x2000000;
-    else
-        U32(e, 0x10) = (U32(e, 0x10) & ~0x2000000) | U32(PTR(e, 0), 0);
+        break;
+    case 0:
+        U32(e, 0x10) &= ~0x2000000;
+        U32(e, 0x10) |= U32(PTR(e, 0), 0);
+        break;
+    }
 }
 
 /* 0x0018EFC0, 0xC0 bytes. Blocks the province at `cell` (0x1000000); for a town (0x40) the gates
@@ -622,8 +629,8 @@ void func_0018EFC0(u8 *cell)
     u8 *e = province_at(g_0045D2F0, cell);
 
     if (e != 0 && (U32(e, 0x10) & 0x1000000) == 0) {
-        U32(e, 0x10) |= 0x1000000;
-        if (U32(e, 0x10) & 0x40) {
+        *(u32 *)(e + 0x10) |= 0x1000000;
+        if (((u32 *)(e + 0x10))[0] & 0x40) {
             func_0018E870();
             func_0027DC90(cell);
         }
@@ -766,14 +773,18 @@ u32 func_0018F6F0(u16 *from, u16 *to, u32 side)
     return func_0018F650(g_0045D2F0, &q);
 }
 
-/* 0x0018F730, 0x94 bytes. Whether the province at `cell` has link `dir` for side `side`. */
+/* 0x0018F730, 0x94 bytes, matching. Whether the province at `cell` has link `dir` for side `side`. */
 int func_0018F730(u8 *map, u8 *cell, int dir, int side)
 {
     u8 *e = province_at(map, cell);
 
     if (e == 0)
         return 0;
+#ifdef SW2E_PC
     return (g_004251F0[side] & U8(e, dir + 0x18)) != 0;
+#else
+    return (g_004251F0[side] & *(u8 *)(dir + 0x18 + (u32)e)) != 0;
+#endif
 }
 
 /* 0x0018F7D0, 0x2C bytes, matching. The same on the current map. */
@@ -782,14 +793,18 @@ int func_0018F7D0(u8 *cell, int dir, int side)
     return func_0018F730(g_0045D2F0, cell, dir, side);
 }
 
-/* 0x0018F800, 0x84 bytes. Whether the province at `cell` has link `dir` at all (bit 0). */
+/* 0x0018F800, 0x84 bytes, matching. Whether the province at `cell` has link `dir` at all (bit 0). */
 int func_0018F800(u8 *cell, int dir)
 {
     u8 *e = province_at(g_0045D2F0, cell);
 
     if (e == 0)
         return 0;
+#ifdef SW2E_PC
     return (U8(e, dir + 0x18) & 1) != 0;
+#else
+    return (*(u8 *)(dir + 0x18 + (u32)e) & 1) != 0;
+#endif
 }
 
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))          /* (scratchpad) the random seed */
@@ -1164,17 +1179,18 @@ int func_00190B90(u32 *out, void *a)
     return 1;
 }
 
+/* A 16-byte entry copied as one quadword. */
+#ifdef SW2E_PC
+typedef struct { u32 w[4]; } Q16F;
+#else
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16F;
+#endif
+
 /* 0x00190C00, 0x30 bytes. Entry `i` of table +0x64. */
 void func_00190C00(u32 *out, u32 i)
 {
-    if (i < U32(g_0045D2F0, 0x60)) {
-        u32 *e = (u32 *)(PTR(g_0045D2F0, 0x64) + i * 0x10);
-
-        out[0] = e[0];
-        out[1] = e[1];
-        out[2] = e[2];
-        out[3] = e[3];
-    }
+    if (i < U32(g_0045D2F0, 0x60))
+        *(Q16F *)out = *(Q16F *)(PTR(g_0045D2F0, 0x64) + i * 0x10);
 }
 
 /* 0x00190C30, 0xC bytes, matching. The size of table +0x64. */
@@ -1280,14 +1296,14 @@ void func_00190FD0(u8 *map, float *out, float *p)
 /* 0x00191110, 0x8C bytes. A 3D point back to a map point (x, z), adding its part's offset. */
 void func_00191110(u8 *map, float *out, float *p)
 {
-    if (U8(map, 0xF8) < 2) {
-        out[0] = p[0];
-        out[1] = p[2];
-    } else {
+    if (U8(map, 0xF8) > 1) {
         u8 *part = map + (func_00193570(p) & 0xFF) * 0x10;
 
-        out[0] = p[0] + *(float *)(part + 0x78);
+        out[0] = *(float *)(part + 0x78) + p[0];
         out[1] = p[2] + *(float *)(part + 0x7C);
+    } else {
+        out[0] = p[0];
+        out[1] = p[2];
     }
 }
 
@@ -1331,18 +1347,21 @@ u8 *func_00191260(int i, u8 r, u8 g, u8 b, u8 a)
     return c;
 }
 
-/* 0x001912B0, 0x2C bytes. Bit grid `i` of the current bank (0x1E90 bytes each). */
+extern u8 g_005BF440[];                  /* the bit grids (two banks of 0x98D0 bytes) */
+
+/* 0x001912B0, 0x2C bytes, matching. Bit grid `i` of the current bank (0x1E90 bytes each). */
 u8 *func_001912B0(int i)
 {
-    return (u8 *)PS2_PTR(0x5BF440) + i * 0x1E90 + g_7000088C * 0x98D0;
+    return g_005BF440 + g_7000088C * 0x98D0 + i * 0x1E90;
 }
 
-/* 0x001912E0, 0x44 bytes. Whether cell (x, z) of a 250-wide bit grid is clear. */
+/* 0x001912E0, 0x44 bytes, matching. Whether cell (x, z) of a 250-wide bit grid is clear. */
 int func_001912E0(u8 *grid, int x, int z)
 {
     u32 k = x + z * 0xFA;
+    u8 *b = grid + ((int)k >> 3);
 
-    return ((grid[(int)k >> 3] & (u8)(1 << (k & 7))) != 0) ^ 1;
+    return ((*b & (u8)(1 << (k & 7))) != 0) ^ 1;
 }
 
 /* 0x00191330, 0x78 bytes. Whether cell `c` is in rectangle `r` (x0, z0, x1, z1; the ends
@@ -1510,24 +1529,22 @@ int func_0022CC10(u8 *map, u8 *out, u8 *in, int arg)
     return 1;
 }
 
-/* 0x0022CC70, 0xC8 bytes. Link `arg` of the province in cell `in` (byte +0xA + arg of its
+/* 0x0022CC70, 0xC4 bytes, matching. Link `arg` of the province in cell `in` (byte +0xA + arg of its
  * record; 0xFF none): the linked province's cell. 0 when there is none. */
 int func_0022CC70(u8 *map, u8 *out, u8 *in, int arg)
 {
-    u32 e, link, p;
+    u8 *e = province_at(map, in), *p;
+    u32 link;
 
-    if (in == 0 || in[0] >= 0x20 || in[1] >= 0x20)
-        return 0;
-    e = ((u32 *)PS2_PTR(U32(map, 4)))[in[0] + in[1] * 0x20];
     if (e == 0)
         return 0;
-    link = *(u8 *)PS2_PTR(*(u32 *)PS2_PTR(e) + arg + 10);
+    link = PTR(e, 0)[arg + 10];
     if (link == 0xFF)
         return 0;
-    p = U32(map, 0x50) + link * 0x88;
+    p = PTR(map, 0x50) + link * 0x88;
     if (p == 0)
         return 0;
-    *(u16 *)out = *(u16 *)PS2_PTR(*(u32 *)PS2_PTR(p) + 4);
+    *(u16 *)out = *(u16 *)(PTR(p, 0) + 4);
     return 1;
 }
 

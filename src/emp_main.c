@@ -544,20 +544,21 @@ void func_002FD180(int c, int a)
     g_0045D69C = func_00313FC0(c, a, func_00327D50());
 }
 
-/* 0x002FD1D0, 0xB0 bytes. Whether force `f` can pay for command `c` (`a`): the computer's
+/* 0x002FD1D0, 0xB0 bytes, matching. Whether force `f` can pay for command `c` (`a`): the computer's
  * forces on the first two turns always, else from its gold; the player within this turn's
  * budget. */
 int func_002FD1D0(int f, int c, int a)
 {
+    int r;
+
     if (func_002FB2A0(f) == 0) {
         int x;
 
-        if ((int)func_00327C40() < 2)
-            return 1;
-        x = func_002F9190(f);
-        return func_00313FC0(c, a, f) <= x;
+        r = (int)func_00327C40() < 2 ? 1 : (x = func_002F9190(f), func_00313FC0(c, a, f) <= x);
+    } else {
+        r = g_0045D69C + func_00313FC0(c, a, f) <= g_0045D688;
     }
-    return g_0045D69C + func_00313FC0(c, a, f) <= g_0045D688;
+    return r;
 }
 
 /* Whether `c` is one of the commands 0x3B-0x59. */
@@ -1635,11 +1636,17 @@ void func_002FFF00(int *out, u32 i, int k, int a, int b)
     }
 }
 
-/* 0x003001C0, 0xB0 bytes. Whether one of the forces bordering the player's home has five
+#pragma push
+#pragma opt_propagation off
+/* 0x003001C0, 0xB0 bytes, matching. Whether one of the forces bordering the player's home has five
  * active officers or fewer. */
 int func_003001C0(void)
 {
-    int g, r = 0;
+    int g, r;
+
+#ifdef SW2E_PC
+    r = 0;   /* (the original leaves it unset: it returns what the caller had in s0) */
+#endif
 
     func_0030BBD0(func_002FB2D0(func_00327D50()), 1);
     for (g = 0; g < 0x19; g++) {
@@ -1652,8 +1659,11 @@ int func_003001C0(void)
     func_0030B330();
     return r;
 }
+#pragma pop
 
-/* 0x00300270, 0x150 bytes. Whether force `f`'s neighbours lack officers of role 2 or more
+#pragma push
+#pragma opt_propagation off
+/* 0x00300270, 0x150 bytes, matching. Whether force `f`'s neighbours lack officers of role 2 or more
  * (`a`, the first in `fa`) or of role 0-1 (`b`, the first in `fb`). */
 void func_00300270(int f, int *a, int *fa, int *b, int *fb)
 {
@@ -1682,6 +1692,7 @@ void func_00300270(int f, int *a, int *fa, int *b, int *fb)
     }
     func_0030B330();
 }
+#pragma pop
 
 /* 0x003003C0, 0x1A0 bytes. How many officers the player's force may still take (its limit less
  * its officers), and the neighbours short of officers of each kind with how many each needs. */
@@ -2439,13 +2450,13 @@ int func_00302B10(int r)
     return 0;
 }
 
-/* 0x00302C50, 0x1D4 bytes. The region of an attackable neighbour (not its home, with an
+/* 0x00302C50, 0x1D4 bytes, matching. The region of an attackable neighbour (not its home, with an
  * officer not tied to its leader) force `f` would stir up, those it can reach first; by chance
  * (60% for the player). -1 for none. */
 int func_00302C50(int f)
 {
     int l[28], reg[28], player = func_002FB2A0(f), best = 0x19, n, m, x, y, pct;
-    u32 top = 0;
+    int top = 0;
 
     n = func_002FD730(f, l);
     for (x = 0; x < n; x++) {
@@ -2456,21 +2467,28 @@ int func_00302C50(int f)
         home = func_002FB2D0(l[x]);
         m = func_002FB320(l[x], reg);
         for (y = 0; y < m; y++) {
-            u32 v;
+            int v;
 
             if (home == reg[y] || func_00302B10(reg[y]) == 0)
                 continue;
             v = func_0030C440(reg[y], f) != 0 ? 10 : 0;
-            if (!IS_FORCE(best) || top < v || (v == top && func_0030CB50(0x32) != 0)) {
+            if (!IS_FORCE(best) || v > top || (v == top && func_0030CB50(0x32) != 0)) {
                 best = reg[y];
                 top = v;
             }
         }
     }
-    pct = player != 0 ? 0x3C : 100;
-    if (!IS_FORCE(best))
-        return -1;
-    return func_0030CB50(pct) != 0 ? best : -1;
+    pct = 0x3C;
+    if (player == 0)
+        pct = 100;
+    if (best < 0)
+        goto none;
+    if (best >= func_0030AB90())
+        best = -1;
+    else if (func_0030CB50(pct) == 0)
+none:
+        best = -1;
+    return best;
 }
 
 /* 0x00302E30, 0x238 bytes. The attackable neighbour force `f` would attack (no ally, three
@@ -3988,15 +4006,15 @@ int func_00307C50(int f)
     return 1;
 }
 
-/* 0x00307E00, 0x100 bytes. Raids on the player's regions by forces other than its ally are
+/* 0x00307E00, 0x100 bytes, matching. Raids on the player's regions by forces other than its ally are
  * cancelled by chance (by difficulty). */
 void func_00307E00(void)
 {
-    int reg[28], p = func_00327D50(), pct = g_004149D0[func_00327C40()], n, k;
+    int reg[28], p = func_00327D50(), pct = g_004149D0[func_00327C40()], n, e, k;
 
     n = func_002FB320(p, reg);
     for (k = 0; k < n; k++) {
-        int e = func_00323BD0(reg[k]);
+        e = func_00323BD0(reg[k]);
 
         if (IS_FORCE(e) && func_0030AFF0(e) != func_002FA6B0(p) && func_0030CB50(pct) == 0)
             func_00323840(e);
@@ -4185,7 +4203,9 @@ void func_003085F0(void)
 {
 }
 
-/* 0x00308600, 0xBC bytes. Officer `i` stops being anyone's envoy (forces, the event slots, the
+#pragma push
+#pragma opt_propagation off
+/* 0x00308600, 0xBC bytes, matching. Officer `i` stops being anyone's envoy (forces, the event slots, the
  * player's). */
 void func_00308600(u32 i)
 {
@@ -4201,6 +4221,7 @@ void func_00308600(u32 i)
     if (func_00327870() == (int)i)
         func_00327830(0x19F);
 }
+#pragma pop
 
 /* Whether officers `i` and `j` are tied (func_002F77A0, func_002F78C0 or func_002F7900). */
 #define TIED(i, j) (func_002F77A0(i, j) != 0 || func_002F78C0(i, j) != 0 || func_002F7900(i, j) != 0)
@@ -4378,17 +4399,24 @@ void func_00309540(int *st, int *l, int n)
     st[1] = grp;
 }
 
-/* 0x00309730, 0x48 bytes. The regions of group `grp` of `st` into `out`; their count. */
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
+/* 0x00309730, 0x48 bytes, matching. The regions of group `grp` of `st` into `out`; their count. */
 int func_00309730(int *st, int grp, int *out)
 {
     int n, r;
 
     for (r = 0, n = 0; r < 0x19; r++) {
-        if (st[r + 2] == grp)
-            out[n++] = r;
+        if ((st + 2)[r] == grp) {
+            *out = r;
+            n++;
+            out++;
+        }
     }
     return n;
 }
+#pragma pop
 
 /* 0x00309780, 0x48 bytes, matching. Whether force `f`'s regions are split. */
 int func_00309780(int f)
@@ -4990,14 +5018,12 @@ int func_0030ACE0(int r)
     return REGION(r)->cap;
 }
 
-/* 0x0030AD20, 0x58 bytes. Region `r`'s neighbour `k` (0x19 past six). */
+/* 0x0030AD20, 0x58 bytes, matching. Region `r`'s neighbour `k` (0x19 past six). */
 int func_0030AD20(int r, int k)
 {
-    Region *g = REGIONS;
+    Region *q = &REGIONS[r];
 
-    if (k < 6)
-        return g[r].next[k];
-    return 0x19;
+    return k >= 6 ? 0x19 : q->next[k];
 }
 
 /* 0x0030AD80, 0x38 bytes, matching. */
@@ -5132,7 +5158,7 @@ void func_0030B330(void)
 /* 0x0030B3B0, 0x84 bytes. The marked regions into `out`; their count. */
 int func_0030B3B0(int *out)
 {
-    int n = 0, r;
+    int r, n = 0;
 
     for (r = 0; r < func_0030AB90(); r++) {
         if (func_0030B2F0(r) != 0) {
@@ -5501,10 +5527,12 @@ int func_0030C6A0(int r)
     return func_002F7D90(0, (int (*)(u32, int, int))func_002F80C0, r, 0, 1, 0);
 }
 
+#pragma push
+#pragma opt_propagation off
 /* 0x0030C6E0, 0xB8 bytes. The regions of kind `a` or `b` (into `out` when given); their count. */
 int func_0030C6E0(int *out, int a, int b)
 {
-    int n = 0, r, *p = out;
+    int r, n = 0, *p = out;
 
     for (r = 0; r < func_0030AB90(); r++) {
         int k = func_0030AC50(r);
@@ -5517,6 +5545,7 @@ int func_0030C6E0(int *out, int a, int b)
     }
     return n;
 }
+#pragma pop
 
 /* 0x0030C7A0, 0x44 bytes, matching. Whether trait `x` goes with trait `t`. */
 int func_0030C7A0(int t, int x)

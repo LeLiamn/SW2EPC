@@ -9,6 +9,10 @@
  */
 
 #define SW2E_FILE_ROPE_MISC_C
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_002B7C30   /* the original callers here see it this way */
+int func_002B7C30(unsigned char *, int, int, unsigned char, unsigned char, int);
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -634,14 +638,14 @@ void func_002EF200(u32 a, u32 b, int c, void *d, u32 e, u8 f, u8 g, u8 h)
     gallery_window_step();
 }
 
-/* 0x002EF300, 0x24 bytes. Gallery mode 6: the page result = the record page of `id`
+/* 0x002EF300, 0x24 bytes, matching. Gallery mode 6: the page result = the record page of `id`
  * (func_002B7C30 with its alternative text). */
 void func_002EF300(u32 pack, void *a1, u32 mode, u8 sel, u8 id)
 {
     *(u32 *)(g_007A2034 + 0x288) = func_002B7C30((u8 *)PS2_PTR(pack), (int)PS2_ADDR(a1), mode, sel, id, 1);
 }
 
-/* 0x002EF330, 0x24 bytes. Gallery mode 11: the page result = the skill page (func_002B7200). */
+/* 0x002EF330, 0x24 bytes, matching. Gallery mode 11: the page result = the skill page (func_002B7200). */
 void func_002EF330(u32 pack, void *a1, u32 mode, u8 sel, u8 cursor, u8 cur)
 {
     *(u32 *)(g_007A2034 + 0x288) = func_002B7200((u8 *)PS2_PTR(pack), (int)PS2_ADDR(a1), mode, sel, cursor, cur);

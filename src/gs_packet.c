@@ -136,6 +136,15 @@ static inline void queue(u32 addr, u32 qwc, int layer)
     l->before = PS2_ADDR(n);
 }
 
+/* Writes one word at the chain's cursor. */
+static inline void push_word(u32 v)
+{
+    u32 *c = g_70000158;
+
+    g_70000158_SET(c + 1);
+    *c = v;
+}
+
 /* Writes a "ref" DMA tag for `qwc` quadwords at `addr` into the chain. */
 static inline void send(u32 addr, u32 qwc)
 {
@@ -143,9 +152,10 @@ static inline void send(u32 addr, u32 qwc)
 
     d[0] = 0x30000000 | qwc;
     d[1] = addr;
-    d[2] = 0x13000000;
-    d[3] = 0x51000000 | qwc;
-    g_70000158_SET(d + 4);
+    g_70000158_SET(d + 2);
+    /* then the two VIF codes one word at a time */
+    push_word(0x13000000);
+    push_word(0x51000000 | qwc);
 }
 
 /* 0x00104250, 0x88 bytes, matching. Takes `size` bytes (rounded up to 16) from the frame's buffer. */
@@ -155,7 +165,15 @@ u8 *func_00104250(int size)
     return scratch_take(size);
 }
 
-/* 0x001042E0, 0x5C bytes. The tail of a chain: a DMA "cnt" tag of 2 quadwords, then one GS
+/* Writes two 64-bit words at `q`; the cursor after them. */
+static inline u64 *put2(u64 *q, u64 a, u64 b)
+{
+    q[0] = a;
+    q[1] = b;
+    return q + 2;
+}
+
+/* 0x001042E0, 0x5C bytes, matching. The tail of a chain: a DMA "cnt" tag of 2 quadwords, then one GS
  * register write (TEXA = 0x80). The cursor after it. */
 static u32 *func_001042E0(u32 *d)
 {
@@ -166,12 +184,8 @@ static u32 *func_001042E0(u32 *d)
     d[2] = 0x13000000;
     d[3] = 0x51000002;
     q = (u64 *)(d + 4);
-    q[0] = 0x1000000000008001;
-    q[1] = 0xE;
-    q += 2;
-    q[0] = 0x80;
-    q[1] = 0x3B;
-    q += 2;
+    q = put2(q, 0x1000000000008001, 0xE);
+    q = put2(q, 0x80, 0x3B);
     return (u32 *)q;
 }
 
@@ -203,7 +217,7 @@ static u32 *func_00104340(u32 *d)
     return d + 0x20;
 }
 
-/* 0x00104410, 0x5C bytes. The tail after a packet sent at once (the same as func_001042E0). */
+/* 0x00104410, 0x5C bytes, matching. The tail after a packet sent at once (the same as func_001042E0). */
 static u32 *func_00104410(u32 *d)
 {
     u64 *q;
@@ -213,16 +227,12 @@ static u32 *func_00104410(u32 *d)
     d[2] = 0x13000000;
     d[3] = 0x51000002;
     q = (u64 *)(d + 4);
-    q[0] = 0x1000000000008001;
-    q[1] = 0xE;
-    q += 2;
-    q[0] = 0x80;
-    q[1] = 0x3B;
-    q += 2;
+    q = put2(q, 0x1000000000008001, 0xE);
+    q = put2(q, 0x80, 0x3B);
     return (u32 *)q;
 }
 
-/* 0x00104470, 0xA4 bytes. The header before a packet sent at once: four of the frame header's
+/* 0x00104470, 0xA4 bytes, matching. The header before a packet sent at once: four of the frame header's
  * register writes. */
 static u32 *func_00104470(u32 *d)
 {
@@ -233,17 +243,12 @@ static u32 *func_00104470(u32 *d)
     d[2] = 0x13000000;
     d[3] = 0x51000005;
     q = (u64 *)(d + 4);
-    q[0] = 0x1000000000008004;
-    q[1] = 0xE;
-    q[2] = 0;
-    q[3] = 0x3F;
-    q[4] = 0x8000008001;
-    q[5] = 0x3B;
-    q[6] = 0x60;
-    q[7] = 0x15;
-    q[8] = 0x8000000044;
-    q[9] = 0x43;
-    return d + 0x18;
+    q = put2(q, 0x1000000000008004, 0xE);
+    q = put2(q, 0, 0x3F);
+    q = put2(q, 0x8000008001, 0x3B);
+    q = put2(q, 0x60, 0x15);
+    q = put2(q, 0x8000000044, 0x43);
+    return (u32 *)q;
 }
 
 void func_001050B0(u8 *packet);
@@ -379,21 +384,26 @@ u64 func_00104B30(u8 *picture, int dbp)
     return tex0;
 }
 
-/* 0x00104B90, 0x108 bytes. Fills an upload packet with CLUT `index` of a TIM2 picture
+/* 0x00104B90, 0x108 bytes, matching. Fills an upload packet with CLUT `index` of a TIM2 picture
  * (16 x 16 colours for 8-bit pictures, 8 x 2 for 4-bit), to buffer `cbp`. The CLUT part of TEX0
  * (CBP, CLD = 1). */
 u64 func_00104B90(u8 *packet, u8 *picture, int index, int cbp)
 {
     u8 *h = func_00106F10(picture);
     u8 *cluts = h + *(u16 *)(h + 0xC) + *(u32 *)(h + 8);
-    int w, ht, size;
+    int size;
+    int w;
+    int ht;
 
-    if (h[0x13] == 5) {
-        w = 16;
-        ht = 16;
-    } else if (h[0x13] == 4) {
+    switch (h[0x13]) {
+    case 4:
         w = 8;
         ht = 2;
+        break;
+    case 5:
+        w = 16;
+        ht = 16;
+        break;
     }
     /* other formats: w and ht are not set (as in the original) */
     size = w * ht * 4;
@@ -598,18 +608,21 @@ void func_00105770(u8 *packet)
     g_70000158_SET(func_00104410(g_70000158));
 }
 
-/* 0x001057F0, 0x68 bytes. A textured sprite (0x50 bytes, eight values) with texture `tex0`:
+/* 0x001057F0, 0x68 bytes, matching. A textured sprite (0x50 bytes, eight values) with texture `tex0`:
  * `mode` 1 with ST coordinates, 0 with UV ones; other modes leave the registers unset. */
 void func_001057F0(u8 *packet, u64 tex0, int mode)
 {
-    u64 regs, prim;
+    u64 prim, regs;
 
-    if (mode == 1) {
-        prim = 0x256;
-        regs = 0xF52D2170;
-    } else if (mode == 0) {
+    switch (mode) {
+    case 0:
         prim = 0x356;
         regs = 0xF53D3170;
+        break;
+    case 1:
+        prim = 0x256;
+        regs = 0xF52D2170;
+        break;
     }
     ((u64 *)packet)[0] = 0x8400000000008001;
     ((u64 *)packet)[1] = regs;
@@ -640,17 +653,20 @@ void func_001059B0(u8 *packet)
     g_70000158_SET(func_00104410(g_70000158));
 }
 
-/* 0x00105A30, 0x78 bytes. A textured sprite with a colour per corner (0x70 bytes, twelve values). */
+/* 0x00105A30, 0x78 bytes, matching. A textured sprite with a colour per corner (0x70 bytes, twelve values). */
 void func_00105A30(u8 *packet, u64 tex0, int mode)
 {
-    u64 regs, prim;
+    u64 prim, regs;
 
-    if (mode == 1) {
-        regs = 0xF5252D2D2170;
-        prim = 0x254;
-    } else if (mode == 0) {
+    switch (mode) {
+    case 0:
         regs = 0xF5353D3D3170;
         prim = 0x354;
+        break;
+    case 1:
+        regs = 0xF5252D2D2170;
+        prim = 0x254;
+        break;
     }
     ((u64 *)packet)[0] = 0xC400000000008001;
     ((u64 *)packet)[1] = regs;
@@ -658,17 +674,20 @@ void func_00105A30(u8 *packet, u64 tex0, int mode)
     ((u64 *)packet)[3] = tex0;
 }
 
-/* 0x00105AB0, 0x88 bytes. A textured quad (0x80 bytes, fourteen values). */
+/* 0x00105AB0, 0x88 bytes, matching. A textured quad (0x80 bytes, fourteen values). */
 void func_00105AB0(u8 *packet, u64 tex0, int mode)
 {
-    u64 regs, prim;
+    u64 prim, regs;
 
-    if (mode == 1) {
-        regs = 0x521521D21D2170;
-        prim = 0x25C;
-    } else if (mode == 0) {
+    switch (mode) {
+    case 0:
         regs = 0x531531D31D3170;
         prim = 0x35C;
+        break;
+    case 1:
+        regs = 0x521521D21D2170;
+        prim = 0x25C;
+        break;
     }
     ((u64 *)packet)[0] = 0xE400000000008001;
     ((u64 *)packet)[1] = regs;

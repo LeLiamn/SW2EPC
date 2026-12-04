@@ -150,7 +150,7 @@ int func_003303B0(int k)
     return 1;
 }
 
-/* 0x00330440, 0x210 bytes. First-time explanations for screen `s`. */
+/* 0x00330440, 0x210 bytes, matching. First-time explanations for screen `s`. */
 int func_00330440(int s)
 {
     int v = func_00337A10(0xF4);
@@ -215,6 +215,10 @@ int func_00330440(int s)
             func_0032E8A0(0, 0);
             func_003301A0(0x1A);
         }
+        break;
+    case 0x10:
+    case 0x11:
+    case 0x12:
         break;
     }
     if (func_0032F780() == -1) {
@@ -1110,12 +1114,12 @@ void func_00334670(int k)
     func_003A4E20();
 }
 
-/* 0x003346A0, 0x44 bytes. */
+/* 0x003346A0, 0x44 bytes, matching. */
 int func_003346A0(void)
 {
-    if (func_003C1850() == 0)
-        return func_002FB3B0(func_00327D50()) > 2;
-    return 0;
+    if (func_003C1850() != 0)
+        return 0;
+    return func_002FB3B0(func_00327D50()) > 2;
 }
 
 /* 0x003346F0, 0x2C bytes, matching. */
@@ -1124,12 +1128,12 @@ int func_003346F0(void)
     return func_002FB3B0(func_00327D50()) > 1;
 }
 
-/* 0x00334A50, 0x40 bytes. */
+/* 0x00334A50, 0x40 bytes, matching. */
 int func_00334A50(void)
 {
-    if (func_003346A0() == 0 && func_003346F0() == 0)
-        return 0;
-    return 1;
+    if (func_003346A0() != 0 || func_003346F0() != 0)
+        return 1;
+    return 0;
 }
 
 typedef struct { int v[6]; } Ints6;

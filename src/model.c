@@ -273,43 +273,51 @@ u32 func_00147BF0(u8 **f)
     return *(u32 *)(XP(f, 1) + 0xC);
 }
 
-/* 0x00147C00, 0x50 bytes. One of three counts of the header (0-2); other values return
- * nothing defined (0 here). */
+/* 0x00147C00, 0x50 bytes, matching. One of three counts of the header (0-2); other values return
+ * nothing defined (as in the original). */
 u32 func_00147C00(u8 **f, int which)
 {
-    if (which == 2)
-        return *(u16 *)(XP(f, 1) + 0x14);
-    if (which == 1)
-        return *(u16 *)(XP(f, 1) + 0x12);
-    if (which == 0)
+    switch (which) {
+    case 0:
         return *(u16 *)(XP(f, 1) + 0x10);
-    return 0;
+    case 1:
+        return *(u16 *)(XP(f, 1) + 0x12);
+    case 2:
+        return *(u16 *)(XP(f, 1) + 0x14);
+    }
 }
 
-/* 0x00147C50, 0x74 bytes. Where list `which` starts (records of 3 bytes after the data). */
+/* 0x00147C50, 0x74 bytes, matching. Where list `which` starts (records of 3 bytes after the data). */
 u8 *func_00147C50(u8 **f, int which)
 {
     u8 *p = 0;
 
-    if (which == 2)
-        p = XP(f, 2) + (*(u16 *)(XP(f, 1) + 0x10) + *(u16 *)(XP(f, 1) + 0x12)) * 3;
-    else if (which == 1)
-        p = XP(f, 2) + *(u16 *)(XP(f, 1) + 0x10) * 3;
-    else if (which == 0)
+    switch (which) {
+    case 0:
         p = XP(f, 2);
+        break;
+    case 1:
+        p = XP(f, 2) + *(u16 *)(XP(f, 1) + 0x10) * 3;
+        break;
+    case 2:
+        p = XP(f, 2) + (*(u16 *)(XP(f, 1) + 0x10) + *(u16 *)(XP(f, 1) + 0x12)) * 3;
+        break;
+    }
     return p;
 }
 
-/* 0x00147CD0, 0x50 bytes. One of three bytes of the header (0-2; 0 for others here). */
+/* 0x00147CD0, 0x50 bytes, matching. One of three bytes of the header (0-2; nothing defined for others,
+ * as in the original). */
 u8 func_00147CD0(u8 **f, int which)
 {
-    if (which == 2)
-        return XP(f, 1)[0x1E];
-    if (which == 1)
-        return XP(f, 1)[0x1D];
-    if (which == 0)
+    switch (which) {
+    case 0:
         return XP(f, 1)[0x1C];
-    return 0;
+    case 1:
+        return XP(f, 1)[0x1D];
+    case 2:
+        return XP(f, 1)[0x1E];
+    }
 }
 
 /* 0x00147D20, 0xC bytes, matching. */
@@ -466,20 +474,22 @@ void func_00148150(Model *m)
     }
 }
 
-/* 0x001482F0, 0x78 bytes. Sets a model up from its file, for texture `tex0`. */
+/* 0x001482F0, 0x78 bytes, matching. Sets a model up from its file, for texture `tex0`. */
 void func_001482F0(u32 *file, Model *m, u64 tex0)
 {
-    u32 *h;
+    u32 *h, *f, *p;
 
     SW2E_PSET(m->file, file);
     m->tex0 = tex0;
-    h = (u32 *)((u8 *)file + (file[1] & ~3));
+    f = SW2E_PGET(u32 *, m->file);
+    h = (u32 *)((u8 *)f + (f[1] & ~3));
+    p = h + 1;
     m->a = h[0] >> 16;
     m->node_count = h[0];
-    SW2E_PSET(m->parents, (int *)(h + 1));
-    SW2E_PSET(m->nodes_trs, h + 1 + m->node_count * 2);
+    SW2E_PSET(m->parents, (int *)p);
+    SW2E_PSET(m->nodes_trs, (u32 *)((int *)p + m->node_count) + m->node_count);
     func_00148150(m);
-    file[3] = 1;
+    f[3] = 1;
 }
 
 /* 0x00148370, 0x40 bytes, matching. Frees a model and its file. */
@@ -909,14 +919,15 @@ void func_001494F0(Actor *a)
     a->b = keep;
 }
 
-/* 0x00149590, 0x8C bytes. Sets the lights of both packets: directions `dir`, colours `colour`,
+/* 0x00149590, 0x8C bytes, matching. Sets the lights of both packets: directions `dir`, colours `colour`,
  * ambient `ambient`. */
 void func_00149590(Actor *a, u8 *dir, u8 *colour, void *ambient)
 {
-    u8 *p = (u8 *)a;
     int i;
 
-    for (i = 0; i < 2; i++, p += 0xD0) {
+    for (i = 0; i < 2; i++) {
+        u8 *p = (u8 *)a + i * 0xD0;
+
         func_00143268(p + 0x40, dir, dir + 0x10, dir + 0x20);
         func_00143328(p + 0x80, colour, colour + 0x10, colour + 0x20, ambient);
     }
@@ -1692,10 +1703,12 @@ void func_0014F4B0(Actor *a, const float *light, const float *normal, const floa
     func_001484E0(m);
 }
 
-/* 0x0014F810, 0x34 bytes. A node's matrix for this frame. */
+/* 0x0014F810, 0x34 bytes, matching. A node's matrix for this frame. */
 float (*func_0014F810(Actor *a, u32 node))[4]
 {
-    return NODE_WORLD(&SW2E_PGET(Node *, a->e)[node & 0xFF], g_70000150);
+    Node *e = &SW2E_PGET(Node *, a->e)[node & 0xFF];
+
+    return NODE_WORLD(e, g_70000150);
 }
 
 /* 0x0014F850, 0x54 bytes. Clears a simple object (0x170 bytes) with a unit matrix at +0x120. */

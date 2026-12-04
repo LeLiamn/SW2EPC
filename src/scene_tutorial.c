@@ -1177,14 +1177,14 @@ int func_003F5410(void)
     return func_003F5120(0);
 }
 
-/* 0x003F5430, 0x88 bytes. Creates the window and its two page buffers (the size of LINKDATA
+/* 0x003F5430, 0x88 bytes, matching. Creates the window and its two page buffers (the size of LINKDATA
  * entry 0x91, rounded up to 0x800). */
 void func_003F5430(void)
 {
     g_0045D864_SET((TutorialWindow *)(func_00102DB0(0x10, 0x2C)));
     func_00118850((unsigned char *)(g_0045D864), 0x2C);
-    SW2E_PSET(g_0045D864->page[0], func_00102DB0(0x40, (func_00102680(1, 0x91) + 0x7FF) & ~0x7FF));
-    SW2E_PSET(g_0045D864->page[1], func_00102DB0(0x40, (func_00102680(1, 0x91) + 0x7FF) & ~0x7FF));
+    SW2E_PSET(g_0045D864->page[0], func_00102DB0(0x40, (func_00102680(1, 0x91) + 0x7FF) / 0x800 * 0x800));
+    SW2E_PSET(g_0045D864->page[1], func_00102DB0(0x40, (func_00102680(1, 0x91) + 0x7FF) / 0x800 * 0x800));
     func_003F4A00(0);
 }
 

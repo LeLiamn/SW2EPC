@@ -181,7 +181,15 @@ void func_00396160(u32 pic)
     d = (u32 *)PS2_PTR(g_70000158);
     d[0] = 0x30000005;             /* DMA REF, 5 quadwords */
     d[1] = PS2_ADDR(prim);
+    {
+        u32 *q = d + 2;
+
+        g_70000158 = PS2_ADDR(q);
+        g_70000158 = PS2_ADDR(q + 1);
+    }
     d[2] = 0x13000000;             /* VIF FLUSHA */
-    d[3] = 0x51000005;             /* VIF DIRECTHL 5 */
-    g_70000158 += 0x10;
+    d = (u32 *)PS2_PTR(g_70000158);
+    g_70000158 = PS2_ADDR(d + 1);
+    d[0] = 0x51000005;             /* VIF DIRECTHL 5 */
+
 }

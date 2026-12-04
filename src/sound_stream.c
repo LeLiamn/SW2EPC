@@ -416,15 +416,15 @@ void func_001152A0(void)
     SignalSema(g_0045D230);
 }
 
-/* 0x00115320, 0x90 bytes. Requests the music stream (a, b, c), at the music volume. */
+/* 0x00115320, 0x90 bytes, matching. Requests the music stream (a, b, c), at the music volume. */
 void func_00115320(int a, int b, int c)
 {
     WaitSema(g_0045D230);
     g_0045D240 = 0;
     g_00560FE0.flags = (g_00560FE0.flags & ~0x36) | 1;
-    g_00560FE0.start = 0;
     g_00560FE0.a = a;
     g_00560FE0.b = b;
+    g_00560FE0.start = 0;
     g_00560FE0.c = c;
     SignalSema(g_0045D230);
     func_001154A0(g_0045D220);

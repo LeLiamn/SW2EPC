@@ -923,7 +923,7 @@ void func_002DCF00(u8 *param_1)
   
   iVar1 = (u8 *)PS2_PTR(*(int *)(param_1 + 0x10));
   fVar2 = 1.0f - *(float *)(iVar1 + 8) / *(float *)PS2_PTR((*(int *)(iVar1 + 0xc) + 4));
-  if (0.0f < fVar2) {
+  if (!(fVar2 <= 0.0f)) {
     func_002BB490(iVar1 + 0x10,auStack_40);
     func_001FD4B0(fVar2 * fVar2 * 0.8f,*(u32 *)(param_1 + 0x14),*(u16 *)(iVar1 + 4),
                  PS2_ADDR(auStack_40));

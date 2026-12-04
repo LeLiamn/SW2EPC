@@ -1607,7 +1607,7 @@ int func_003AB200(int param_1, int param_2)
     g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
     v = lvl * 6 + ((g_7000015C >> 0x10) & 0xffff) % 6 + 0x15;
     lo = v < 0x16 ? 0x15 : v;
-    if (lo >= 0x33) {
+    if (lo > 0x32) {
       v = 0x32;
     }
     else if (v < 0x16) {
@@ -1619,7 +1619,7 @@ int func_003AB200(int param_1, int param_2)
     g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
     v = lvl * 4 + ((g_7000015C >> 0x10) & 3) + 1;
     lo = v < 2 ? 1 : v;
-    if (lo >= 0x15) {
+    if (lo > 0x14) {
       v = 0x14;
     }
     else if (v < 2) {
@@ -1940,7 +1940,7 @@ LAB_003d9ad8:
         iVar4 = iVar4 + 5;
         piVar6[0x15] = (piVar1 + piVar1[5] * 0x19f)[iVar10 + 0x2a];
         piVar6 = piVar6 + 5;
-      } while (iVar4 < 10);
+      } while (iVar4 <= 9);
     }
   }
   return;

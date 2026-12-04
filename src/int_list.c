@@ -76,14 +76,11 @@ void func_00364FA0(IntList *l, int k)
     l->count--;
 }
 
-/* 0x00364FF0, 0x3C bytes. Sets entry `k` (growing the count to it). */
+/* 0x00364FF0, 0x3C bytes, matching. Sets entry `k` (growing the count to it). */
 void func_00364FF0(IntList *l, int k, int v)
 {
     SW2E_PGET(int *, l->data)[k] = v;
-    if (k + 1 < l->count)
-        l->count = l->count;
-    else
-        l->count = k + 1;
+    l->count = k + 1 < l->count ? l->count : k + 1;
 }
 
 /* 0x00365030, 0x14 bytes, matching. */

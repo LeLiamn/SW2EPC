@@ -185,28 +185,29 @@ u8 *func_00102D30(u32 size)
     return (u8 *)PS2_PTR(b->data);
 }
 
-/* 0x00102DB0, 0xB4 bytes. Allocates `size` bytes aligned to `align`. */
+/* 0x00102DB0, 0xB4 bytes, matching. Allocates `size` bytes aligned to `align`. */
 u8 *func_00102DB0(int align, u32 size)
 {
-    u32 need;
     Block *b;
-    u8 *data;
-    int pad;
+    u32 pad;
+    u32 data;
 
     if (size == 0)
         return 0;
-    need = (size + align + 0x2E) & ~0xF;
-    if (g_005004A0.free < need)
+    size = (size + (align - 1) + 0x2F) & ~0xF;
+    if (g_005004A0.free < size)
         return 0;
-    b = func_00102BD0(&need);
+    b = func_00102BD0(&size);
     if (b == 0)
         return 0;
-    g_005004A0.free -= need;
-    data = (u8 *)PS2_PTR(b->data);
-    pad = (int)(PS2_ADDR(data) % align);
-    data += pad != 0 ? align - pad : 0;
-    b->data = PS2_ADDR(data);
-    return data;
+    g_005004A0.free -= size;
+    data = b->data;
+    pad = data % align;
+    if (pad != 0)
+        pad = align - pad;
+    data += pad;
+    b->data = data;
+    return (u8 *)PS2_PTR(data);
 }
 
 /* 0x00102E70, 0x50 bytes, matching. Merges a block with its next one when that one is free. */

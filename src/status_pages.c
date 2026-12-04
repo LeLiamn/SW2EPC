@@ -241,7 +241,7 @@ void func_002B6120(u8 *pack, int image, int x, int y, int w, int h, int icon, in
     *(int *)PS2_PTR(0x0056CCB0) = 5;
 }
 
-/* 0x002B6340, 0x104 bytes. A 0xE8-wide bar filled to step `n` (1-16, 14 pixels a step): image
+/* 0x002B6340, 0x104 bytes, matching. A 0xE8-wide bar filled to step `n` (1-16, 14 pixels a step): image
  * 0x31 up to the fill, image 0x30 for the rest. */
 void func_002B6340(u8 *pack, int x, int y, int alpha, int n, int layer)
 {
@@ -249,8 +249,14 @@ void func_002B6340(u8 *pack, int x, int y, int alpha, int n, int layer)
 
     if (n < 0x10)
         w = (n - 1) * 0xE + 0x12;
+#ifdef SW2E_PC
     else
         w = 0xE8;   /* only 16 is used; the original leaves w unset above 16 */
+#else
+    else if (n == 0x10)
+        w = 0xE8;   /* only 16 is used; w stays unset above 16 */
+#endif
+
     func_001ABEA0(pack, 0x31, x, y, 0, w, 0x18, 0, 0, w, 0x18, alpha, layer, 0);
     func_001ABEA0(pack, 0x30, x + w, y, 0, 0xE8 - w, 0x18, w, 0, 0xE8 - w, 0x18, alpha, layer, 0);
 }
@@ -468,17 +474,17 @@ int func_002B6F80(u8 *pack, u8 *pack2, int a2, int mode, int sel, int cur)
     return 0;
 }
 
-/* 0x002B7200, 0x120 bytes. The skill page of kind `kind` (0-28): the 53 skill bytes
+/* 0x002B7200, 0x120 bytes, matching. The skill page of kind `kind` (0-28): the 53 skill bytes
  * (func_003A0BA0, bit 7 when func_003A0CB0 says learnt?), the strip (func_002B6A30) and the skill
  * windows (func_0029C2D0). Returns 0. */
-int func_002B7200(u8 *pack, int a1, int mode, int sel, int cursor, int cur)
+int func_002B7200(u8 *pack, int a1, int mode, u8 sel, u8 cursor, u8 cur)
 {
     u8 skills[0x40];
-    int kind = cur & 0xFF;
+    int kind;
     int i;
 
-    if (kind >= 0x1C)
-        kind = 0x1C;
+    kind = cur < 0x1C ? cur : 0x1C;
+
     for (i = 0; i < 0x35; i++) {
         skills[i] = (u8)func_003A0BA0(kind, i);
         if (func_003A0CB0(kind, i) != 0)
@@ -574,7 +580,8 @@ int func_002B8BC0(u8 *pack, u8 *s, int cursor)
 /* 0x002B9190, 0x1D0 bytes. Options page 10: the frame, the list box and the eight settings rows
  * (words s[0..7]; row `cursor` highlighted), plus the choice window (func_002B9040 with `choice`)
  * when `open` is 1. Returns 0. */
-int func_002B9190(u8 *pack, u8 *s, u8 cursor, u8 choice, int open)
+int func_002B9190(u8 *pack, u8 *s, u8 cursor, int choice, int open)
+
 {
     int i;
 

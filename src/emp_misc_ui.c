@@ -18,6 +18,7 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 extern u8 g_007BEC50[][0x58];            /* the windows */
+extern u8 g_007BECA4[];                 /* = g_007BEC50[0] + 0x54 */
 extern u8 g_007BF540[2][0x9C];           /* the players' battle results */
 #ifdef SW2E_PC
 extern ps2ptr g_007BEC40_a;
@@ -175,11 +176,11 @@ void func_003DA850(void)
     }
 }
 
-/* 0x003DA890, 0x18 bytes. */
+/* 0x003DA890, 0x18 bytes, matching. */
 void func_003DA890(void)
 {
-    (*g_007BEC3C) = 0;
     (*g_007BEC38) = -1;
+    (*g_007BEC3C) = 0;
 }
 
 /* 0x003DA8B0, 0x14 bytes, matching. */
@@ -196,14 +197,14 @@ void func_003DB0B0(void)
     g_0045D834 = 0;
 }
 
-/* 0x003DB1B0, 0x30 bytes. */
+/* 0x003DB1B0, 0x30 bytes, matching. */
 void func_003DB1B0(void)
 {
     if (g_0045D830 != 0) {
         func_00102EC0(g_0045D830);
         g_0045D830_SET(0);
-        g_0045D834 = 0;
     }
+    g_0045D834 = 0;
 }
 
 /* 0x003DB460, 0x20 bytes, matching. */
@@ -221,7 +222,7 @@ void func_003DB480(int a, int b)
 /* 0x003DBB50, 0x38 bytes. */
 void func_003DBB50(int k, int a, int b, int c)
 {
-    func_003DB9F0(g_007BEC50[k], a, b, c);
+    func_003DB9F0(g_007BEC50[0] + k * 0x58, a, b, c);
 }
 
 /* 0x003DC030, 0x8 bytes, matching. */
@@ -240,14 +241,14 @@ void func_003DC0E0(int k, int a, int b)
     func_003DBB50(k, 1, a, b);
 }
 
-/* 0x003DC2D0, 0x30 bytes. Whether window `k` is busy (not closed). */
+/* 0x003DC2D0, 0x30 bytes, matching. Whether window `k` is busy (not closed). */
 int func_003DC2D0(int k)
 {
-    return *(int *)(g_007BEC50[k] + 0x54) != 2;
+    return *(int *)(g_007BECA4 + k * 0x58) != 2; /* window state, +0x54 */
 }
 
 /* 0x003DCAB0, 0x44 bytes, matching. The battle result of player `p`. */
-u8 *func_003DCAB0(int p)
+static u8 *func_003DCAB0(int p)
 {
     if (p < 0 || p >= 2)
         return 0;
@@ -354,7 +355,7 @@ u32 func_003DCD30(int p)
     return *(u8 *)(r + 0x5E);
 }
 
-/* 0x003DCB30, 0x38 bytes. */
+/* 0x003DCB30, 0x38 bytes, matching. */
 u32 func_003DCB30(int p, int k)
 {
     u8 *r = func_003DCAB0(p);

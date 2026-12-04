@@ -230,8 +230,8 @@ void func_002AD760(int k, u8 **slots)
 /* 0x002AD8B0, 0x6C bytes. Gives them back. */
 void func_002AD8B0(u8 **slots)
 {
-    ps2ptr *l = (ps2ptr *)slots;   /* PS2 addresses */
     int j;
+    ps2ptr *l = (ps2ptr *)slots;   /* PS2 addresses */
 
     for (j = 0; j < 5; j++, l++) {
         if (*l != 0) {
@@ -256,11 +256,11 @@ void func_002AD960(u8 *p)
     func_002AD920(PS2_LOADP(u8 *, (p + 0x130)), func_002AD700(p[0x180]));
 }
 
-/* 0x002AD9A0, 0x54 bytes. Draws them. */
+/* 0x002AD9A0, 0x54 bytes, matching. Draws them. */
 void func_002AD9A0(u8 **slots)
 {
-    ps2ptr *l = (ps2ptr *)slots;   /* PS2 addresses */
     int j;
+    ps2ptr *l = (ps2ptr *)slots;   /* PS2 addresses */
 
     for (j = 0; j < 5; j++, l++) {
         if (*l != 0)
