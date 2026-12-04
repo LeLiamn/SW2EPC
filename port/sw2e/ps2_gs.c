@@ -143,6 +143,49 @@ static u64 g_gs_qwords, g_gs_sends;
 void sw2e_state_gs_packets(const void *data, size_t qwords);
 void sw2e_state_gs_priv(unsigned int reg, unsigned long long value);
 
+/* Option sw2e.gs_profile (testing aid): every 2 s of wall time, logs how much goes to the GS:
+ * sends, quadwords, IMAGE quadwords (texture uploads), the biggest send. */
+static int g_gs_profile = -1;
+static u64 g_pf_t0, g_pf_sends, g_pf_qw, g_pf_img, g_pf_max, g_pf_bigimg;
+
+static void gs_profile(const void *data, size_t qwords)
+{
+    const u64 *q = (const u64 *)data;
+    size_t i = 0;
+    u64 now = P->ticks_us();
+
+    g_pf_sends++;
+    g_pf_qw += qwords;
+    if (qwords > g_pf_max)
+        g_pf_max = qwords;
+    while (i < qwords) {
+        u64 tag = q[i * 2 + 1] , lo = q[i * 2];
+        u64 nloop = lo & 0x7FFF, flg = (lo >> 58) & 3, nreg = lo >> 60;
+        (void)tag;
+        if (nreg == 0)
+            nreg = 16;
+        i++;
+        if (flg == 0)
+            i += nloop * nreg;
+        else if (flg == 1)
+            i += (nloop * nreg + 1) / 2;
+        else {
+            i += nloop;
+            g_pf_img += nloop;
+            if (nloop >= 4096)
+                g_pf_bigimg++;
+        }
+    }
+    if (g_pf_t0 == 0)
+        g_pf_t0 = now;
+    if (now - g_pf_t0 >= 2000000) {
+        P->log(2, "[gsprof] 2 s: %llu sends, %llu qw (%llu IMAGE, %llu uploads >= 64 KB), biggest send %llu qw",
+               g_pf_sends, g_pf_qw, g_pf_img, g_pf_bigimg, g_pf_max);
+        g_pf_t0 = now;
+        g_pf_sends = g_pf_qw = g_pf_img = g_pf_max = g_pf_bigimg = 0;
+    }
+}
+
 static void gs_send(const void *data, size_t qwords)
 {
     if (qwords == 0)
@@ -152,6 +195,10 @@ static void gs_send(const void *data, size_t qwords)
         P->log(2, "GS: first packets to the runtime (%u quadwords)%s", (unsigned)qwords,
                has_gs() ? "" : "; this runtime has no gs_packets, nothing is drawn");
     g_gs_qwords += qwords;
+    if (g_gs_profile < 0)
+        g_gs_profile = P->option_bool("sw2e.gs_profile", 0);
+    if (g_gs_profile)
+        gs_profile(data, qwords);
     if (has_gs())
         P->gs_packets(data, qwords);
 }

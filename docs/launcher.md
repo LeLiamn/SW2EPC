@@ -2812,6 +2812,43 @@ Rebuilt against c47f2d2 (291 of 291, link ok) and measured the same way (window,
 frames**, one pass a frame after the first 50, no crash. Thank you, and thanks for trying the
 asynchronous VU1 too; agreed to leave it off.
 
+## This project: the Empire map waits on the GS thread (2026-12-04)
+
+The user plays the port from the launcher (port 0.0-dev+64b669d, UPP c47f2d2, GPU renderer, 2x,
+vsync). Battles are fine now; the **Empire map** (scene 0x12, the strategy phase and its menus) is
+slow. Measured on this machine:
+
+| place | GPU renderer, windowed | software renderer, headless |
+|---|---|---|
+| memory card message, title, main menu (scenes 0x00, 0x01, 0x13) | full speed, 1 game pass a tick | about 70 % (title) |
+| Empire map, command menu open (scene 0x12) | **about 68 %**: 250 passes in ~370 ticks | about 42 % |
+
+On the map the log says "GS: the GS thread is behind; the game waits for it", in both renderers:
+the game thread spends its time waiting in `GsThread::push_room`, so the time goes in the GS
+thread. Only the headless run was sampled (gdb): its GS thread and workers are in
+`SoftRenderer::sprite` / `pixel`. The GPU case could not be sampled from here (no headless GPU).
+
+What the game sends on the map (new port option `--opt sw2e.gs_profile=true`, a log line every
+2 s): about 1,100 `gs_packets` calls and about 44,000 quadwords **a game pass**, most of it IMAGE
+transfers (texture uploads). The big ones come from the VIF1 chains (DIRECT, through `upp_vu1`'s
+GIF sink), the chain started by the game's DMA handler (0x101C90 / 0x11B380). The title and
+main menu send about as much (an IPU-decoded background sent as 16 x 16 tiles, ~770 calls a tick)
+and keep full speed on the GPU, so the map's cost is likely in what it draws with those uploads,
+not in the calls themselves.
+
+**To reproduce** (save state on the map, command menu open; version 5; local file, game data, not
+in git):
+
+```sh
+build/pc/sw2epc.exe --disc "Iso/Samurai Warriors 2 Empire.iso" --games <UPP>/games --data-dir build/pc/data   --opt sw2e.load_state=build/states/empmap.sw2s --opt system.pause_on_focus_loss=false   --opt sw2e.gs_profile=true --opt sw2e.trace_loop=250 --frames 3000
+```
+
+`[loop] pass N at frame F` lines give the speed (F - N grows when the game falls behind).
+
+**Asked**: profile the GPU renderer's GS thread on this state, and make the Empire map keep full
+speed. A GS trace of the map is easy to make from the same state (`debug.gs_trace_from` /
+`debug.gs_trace_to`) if it helps.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -2964,3 +3001,5 @@ asynchronous VU1 too; agreed to leave it off.
 - 2026-12-03: launcher side: full-3D battle at about 96 % speed (generated VU1 code 1.3x faster,
   UPP c47f2d2); asynchronous VU1 tried, left off.
 - 2026-12-03: this project: c47f2d2 checked, full-3D battles at full speed (500 passes in 585 frames).
+- 2026-12-04: this project: the Empire map runs at about 68 % (GPU) / 42 % (software), waiting on
+  the GS thread; save state `empmap.sw2s` and `sw2e.gs_profile` to reproduce.
