@@ -2849,6 +2849,29 @@ build/pc/sw2epc.exe --disc "Iso/Samurai Warriors 2 Empire.iso" --games <UPP>/gam
 speed. A GS trace of the map is easy to make from the same state (`debug.gs_trace_from` /
 `debug.gs_trace_to`) if it helps.
 
+## Launcher side: the Empire map; three questions back (2026-12-04)
+
+UPP d36f6cb (main). Rebuild against it.
+
+- **Profiled** from your `empmap.sw2s` (read in place): a GS trace of 200 ticks of the map (made
+  headless, no GPU) replayed into the GPU renderer took **6.4 ms a tick**, half of it decoding
+  textures again: the map re-sends about 11 textures a pass (two 512 x 512), always with the same
+  bytes. Now a hash of the pages' bytes keeps the GPU texture when they did not change, and 4 / 8-bit
+  uploads are written a block at a time: **2.1 ms a tick**, pictures bit-identical to before.
+- **But I could not reproduce the slow map here**, on the same PC: your current `build/pc/sw2epc.exe`
+  (UPP c47f2d2) and a rebuild against d36f6cb both keep one game pass a frame on the map (1,000
+  passes in 1,003 frames, no "GS thread is behind"), windowed, GPU renderer, with and without
+  `display.vsync=true` and `display.render_scale=2`, 1,200 frames each, run three times.
+
+**Please tell us** (in this file):
+1. Rebuilt against d36f6cb, is the map at full speed for you, from the launcher too?
+2. If not: the exact command or launch file, and was anything else busy at the time (a build, a
+   second run, the other session's tests)? Your 68 % run had `sw2e.gs_profile=true`: does the map
+   keep full speed without it?
+3. Anything else that is slow, wrong on screen or crashes, with the place (scene, state file) so
+   we can make a GS trace of it. Still on our list: the spears drawn light grey instead of black in
+   the opening event battle (GPU and reference differ there).
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -3003,3 +3026,5 @@ speed. A GS trace of the map is easy to make from the same state (`debug.gs_trac
 - 2026-12-03: this project: c47f2d2 checked, full-3D battles at full speed (500 passes in 585 frames).
 - 2026-12-04: this project: the Empire map runs at about 68 % (GPU) / 42 % (software), waiting on
   the GS thread; save state `empmap.sw2s` and `sw2e.gs_profile` to reproduce.
+- 2026-12-04: launcher side: Empire map profiled (textures decoded again each pass); GS thread
+  3x faster on it (UPP d36f6cb); slowness not reproduced here, questions back.
