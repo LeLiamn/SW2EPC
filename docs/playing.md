@@ -1,7 +1,8 @@
 # Playing the work-in-progress PC port
 
-The port is far from finished: about three quarters of the game's code is decompiled, and the
-3D (drawn by the PS2's VU1) is not done yet. What there is can be played to see how far it goes.
+The port is a work in progress: all of the game's code is decompiled (non-matching for most of
+it), the 3D and the sound run, but many paths of the game have never been tried on the PC and
+some will crash or hang. What there is can be played to see how far it goes.
 
 ## What you need
 
@@ -27,17 +28,20 @@ To start it without the launcher:
 build/pc/sw2epc.exe --disc "Iso/Samurai Warriors 2 Empire.iso" --games /e/UPP/UnifiedPortProject/games --data-dir build/pc/data
 ```
 
-## Testing it (2026-12-01)
+## Testing it (2026-12-04)
 
-1. Build and install as above (`pc_build.py`, then `pc_release.py --install`).
-2. Start the launcher (`build/release/bin/UnifiedPortProject.exe`), open Samurai Warriors 2:
-   Empires, and in its options set **Renderer** (`display.renderer`) to **software**: the GPU
-   renderer crashes after a minute or so for now (reported to UPP in launcher.md); the software
-   one is slower but holds. Tick "Skip the opening logos and movie" to go to the title at once.
+1. Build and install as above (`pc_build.py`, then `pc_release.py --install`). The installed
+   version shows in `ports/sw2e/upp-port.json` (`0.0-dev+<commit>`).
+2. Start the launcher (`build/release/bin/UnifiedPortProject.exe`) and open Samurai Warriors 2:
+   Empires. The GPU renderer (the default) works since UPP 65aea64; the software one is not
+   needed any more. Tick "Skip the opening logos and movie" to go to the title at once.
 3. Press **PLAY**. Or from a terminal: `build/release/bin/upp-cli.exe launch sw2e`.
 4. If something goes wrong, the log is `build/release/bin/user/data/sw2e/log.txt` (the
    launcher's user folder); it names the functions skipped ("not decompiled yet, skipped") and
    any crash with its stack.
+
+Scripted or unattended windowed runs need `--opt system.pause_on_focus_loss=false`, or the game
+pauses as soon as its window loses the focus.
 
 ## Save states (testing aid, 2026-12-01)
 
@@ -51,7 +55,7 @@ and a later run starts from it in a few seconds (`port/sw2e/save_state.c`):
 - `--opt sw2e.load_state=build/states/NAME.sw2s` starts the run there.
 
 ```sh
-build/pc/sw2epc.exe --disc "Iso/Samurai Warriors 2 Empire.iso" --games /e/UPP/UnifiedPortProject/games --data-dir build/pc/data --opt display.renderer=software --opt sw2e.load_state=build/states/battle.sw2s
+build/pc/sw2epc.exe --disc "Iso/Samurai Warriors 2 Empire.iso" --games /e/UPP/UnifiedPortProject/games --data-dir build/pc/data --opt sw2e.load_state=build/states/battle.sw2s
 ```
 
 States survive rebuilds of the port (game functions are kept as their PS2 addresses), so a fix can
@@ -76,18 +80,18 @@ W A S D = left stick.
 | `sw2e.skip_movies` | false | skip the movies (also the launcher's `qol.skip_intro_movies`) |
 | `sw2e.missing` | `skip` | a function not decompiled yet is logged once and skipped (returns 0); `stop` stops there (for testing) |
 | `sw2e.music` | true | plays the music (LINKDATA.ANS) through upp_media's stream player |
-| `sw2e.vu1` | true | runs the VIF1 / VU1 (the 3D) on upp_vu; battles run at about 60 % of full speed with it for now (`false`: no 3D, full speed) |
+| `sw2e.vu1` | true | runs the VIF1 / VU1 (the 3D) on upp_vu (`false`: no 3D) |
 | `sw2e.save_state` | (none) | file for save states (see above) |
 | `sw2e.load_state` | (none) | starts from this save state |
 
-## What works, what does not (2026-12-02)
+## What works, what does not (2026-12-04)
 
 - Works: the opening movies, the title, the main menu, Empire mode set-up, the strategy map and
   its menus, turns (Proceed), the battle phase menu (Invade, the fief, the line-up), the battle
-  preparation screen, battles (an invasion battle ran for 19,000 frames, over five minutes, without
-  a crash); the 3D of battles (ground, buildings, characters) at about 60 % of full speed; the
-  music.
+  preparation screen, battles with their 3D (ground, buildings, characters) at full speed (UPP
+  c47f2d2), the end of a battle and the after-battle screens, the music, sound effects (Koei's
+  IOP sound driver ported).
 - On the PC a picture whose bank is not loaded is not drawn (instead of crashing).
-- Not yet: full speed in 3D battles, sound effects and voices,
-  saving (the memory card reads as absent: play without saving), many functions that are skipped
-  (`sw2e.missing=skip`): what they do is simply missing, and some may make the game crash or hang.
+- Not yet: saving (the memory card reads as absent: play without saving); paths never run on the
+  PC (other game modes, many events, rare menus) may crash or hang: one crash is known in a mode
+  other than Empire (0x1F50C0, not looked at yet). Send the log when it happens.
