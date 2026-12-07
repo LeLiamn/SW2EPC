@@ -813,30 +813,24 @@ void func_0022F120(u8 *param_1, u8 *param_2, u8 *param_3, int param_4, int param
 
 /* MISSING ['0x5bc050', '0x5bc054', '0x692da0', '0x692da4'] */
 
-/* 0x00237200, 0x9C bytes. */
+/* 0x00237200, 0x9C bytes, matching. */
 void func_00237200(u8 *param_1)
 {
-    int cVar1;
-    long long lVar2;
-
-  
-  cVar1 = *(char *)(param_1 + 0x7c);
-  if (cVar1 == '\x03') {
-    lVar2 = func_00239830(param_1);
-    if (lVar2 == 0) {
-      func_002371C0(PS2_ADDR(param_1));
+    switch (param_1[0x7C]) {
+    case 0:
+        func_00236FC0(PS2_ADDR(param_1));
+        break;
+    case 1:
+        func_00237040(param_1);
+        break;
+    case 2:
+        func_002371C0(PS2_ADDR(param_1));
+        break;
+    case 3:
+        if (func_00239830(param_1) == 0)
+            func_002371C0(PS2_ADDR(param_1));
+        break;
     }
-  }
-  else if (cVar1 == '\x02') {
-    func_002371C0(PS2_ADDR(param_1));
-  }
-  else if (cVar1 == '\x01') {
-    func_00237040(param_1);
-  }
-  else if (cVar1 == '\0') {
-    func_00236FC0(PS2_ADDR(param_1));
-  }
-  return;
 }
 
 /* MISSING ['0x5b4d80', '0x5b4d84', '0x5b4d88', '0x5b4d90', '0x5b4d94', '0x5b4d98', '0x5b4de0', '0x5b4de4', '0x76ec60', '0x76ec64', '0x76ec68', '0x76ec6c', '0x76ec70', '0x76ec74', '0x76ec78', '0x76ec7c'] */
@@ -1422,10 +1416,9 @@ void func_002ABFD0(int param_1, u8 *param_2, int param_3)
 
 /* MISSING ['0x45d610'] */
 
-/* 0x002DCD80, 0x74 bytes. */
+/* 0x002DCD80, 0x74 bytes, matching. */
 int func_002DCD80(int param_1, u32 *param_2)
 {
-    long long lVar3;
     u32 * puVar4;
     int uVar1;
     u32 uVar2;
@@ -1435,8 +1428,7 @@ int func_002DCD80(int param_1, u32 *param_2)
   if (g_0045D60C != 0) {
     uVar2 = *param_2;
     uVar1 = *(u16 *)PS2_PTR(param_2[1]);
-    lVar3 = PS2_ADDR(func_00207DC0(uVar1));
-    if (lVar3 == 0) {
+    if (func_00207DC0(uVar1) == 0) {
       puVar4 = (u32 *)0x0;
     }
     else {

@@ -1439,7 +1439,7 @@ void func_0034D930(u8 *st)
     }
 }
 
-/* 0x0034DA20, 0x17C bytes. The other active groups holding (state 2, kind 3) the same base as
+/* 0x0034DA20, 0x17C bytes, matching. The other active groups holding (state 2, kind 3) the same base as
  * group `g`, into list `l`; their count. */
 int func_0034DA20(int l, u8 *g)
 {
@@ -1453,8 +1453,11 @@ int func_0034DA20(int l, u8 *g)
 
         if (h == 0 || (*(int *)(h + 0x64) & 1) == 0 || !unit_active2(UNIT_FLAGS(GROUP_UNIT(h))) || h == g)
             continue;
-        if (GROUP_INFO(h)[8] == 2 && func_0033C4E0((unsigned char **)(h)) == b && GROUP_INFO(h)[5] == 3)
-            func_00364E40((void *)PS2_PTR(l), GROUP_INDEX(h));
+        if (GROUP_INFO(h)[8] == 2) {
+            int c = func_0033C4E0((unsigned char **)(h));
+            if (c == b && GROUP_INFO(h)[5] == 3)
+                func_00364E40((void *)PS2_PTR(l), GROUP_INDEX(h));
+        }
     }
     return func_00365050((void *)PS2_PTR(l));
 }

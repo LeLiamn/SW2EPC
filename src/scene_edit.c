@@ -1022,7 +1022,9 @@ static int func_00377F10(int col, int row, const u8 *grid)
 int func_00377FE0(int col, int *row, int rows, const u8 *grid, int wrap)
 {
     if (col != 0) {
-        int r = *row, k, c = col - 1;
+        int k;
+        int r = *row;
+        int c = col - 1;
 
         for (k = 0; k < rows; k++) {
             r = (r + (rows - 1)) % rows;

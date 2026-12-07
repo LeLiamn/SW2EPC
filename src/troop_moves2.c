@@ -27,7 +27,7 @@ int func_00237800(u8 *s);
 #define TM_SETTINGS_FLAGS (*(u32 *)PS2_PTR(0x00669F60))
 
 /* Next LCG value, as a 0..99 roll. */
-static u32 tm_roll100(void)
+static inline u32 tm_roll100(void)
 {
     TM_SEED = TM_SEED * 0x41C64E6D + 0x3039;
     return (TM_SEED >> 16 & 0xFFFF) % 100;
@@ -231,11 +231,11 @@ int func_00237800(u8 *s)
     if (func_00238930(s, &k) == 0)
         return 1;
     ch = func_001F14E0(s);
-    if (tm_roll100() < (u32)(int)((float)ch[0] * k)) {
+    if ((u32)(int)((float)(int)ch[0] * k) > tm_roll100()) {
         func_002377C0(PS2_ADDR(s));
         return 1;
     }
-    if (tm_roll100() < (u32)(int)((float)ch[1] * k)) {
+    if ((u32)(int)((float)(int)ch[1] * k) > tm_roll100()) {
         func_002377C0(PS2_ADDR(s));
         return 1;
     }

@@ -401,7 +401,7 @@ void func_0039C740(void)
 }
 
 /* Waits for the message box: closed goes back to the menu. */
-static void box_step(void)
+static inline void box_step(void)
 {
     int *m = MENU2();
     int v;
@@ -419,13 +419,13 @@ static void box_step(void)
     }
 }
 
-/* 0x0039C780, 0x94 bytes. */
+/* 0x0039C780, 0x94 bytes, matching. */
 void func_0039C780(void)
 {
     box_step();
 }
 
-/* 0x0039C820, 0x94 bytes. */
+/* 0x0039C820, 0x94 bytes, matching. */
 void func_0039C820(void)
 {
     box_step();

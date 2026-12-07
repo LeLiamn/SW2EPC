@@ -2211,43 +2211,22 @@ int func_001D1540(void)
 
 
 /* 0x001D1980, 0xB8 bytes. */
-
 void func_001D1980(int param_1)
-
 {
-
     int iVar2;
-
-    int iVar3;
-
     int uVar1;
 
-
-
     iVar2 = g_0045D2FC + 0x4030;
-
     uVar1 = PS2_ADDR(func_00177ED0());
-
-    iVar3 = (int)param_1;
-
-    func_001ACA70((u8 *)PS2_PTR(uVar1), (u8 *)PS2_PTR(iVar2), (float *)PS2_PTR(iVar3 + 0x90), (float *)PS2_PTR(iVar3 + 0x70), (u8 *)PS2_PTR(param_1));
-
-    if (*(u8 *)PS2_PTR((iVar3 + 0x14E)) < 2) {
-
-        func_002F00F0(*(u8 *)PS2_PTR((iVar3 + 0x14E)), 4);
-
+    func_001ACA70((u8 *)PS2_PTR(uVar1), (u8 *)PS2_PTR(iVar2), (float *)PS2_PTR(param_1 + 0x90), (float *)PS2_PTR(param_1 + 0x70), (u8 *)PS2_PTR(param_1));
+    if (*(u8 *)PS2_PTR((param_1 + 0x14E)) < 2) {
+        func_002F00F0(*(u8 *)PS2_PTR((param_1 + 0x14E)), 4);
     }
-
-    if ((*(u8 *)PS2_PTR((iVar3 + 0x14E)) < 2) &&
-
-          (iVar2 = PS2_ADDR(g_00693970 + *(short *)PS2_PTR((iVar3 + 0x178)) * 0xC0 + 0x10140),
-
+    if ((*(u8 *)PS2_PTR((param_1 + 0x14E)) < 2) &&
+          (iVar2 = PS2_ADDR(g_00693970 + *(short *)PS2_PTR((param_1 + 0x178)) * 0xC0 + 0x10140),
           *(short *)PS2_PTR((iVar2 + 6)) > *(short *)PS2_PTR((iVar2 + 8)))) {
-
-        func_002A6D20(*(u8 *)PS2_PTR((iVar3 + 0x14E)), 0x23B);
-
+        func_002A6D20(*(u8 *)PS2_PTR((param_1 + 0x14E)), 0x23B);
     }
-
 }
 
 

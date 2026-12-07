@@ -260,17 +260,19 @@ void func_003F2DE0(void)
 {
     int list[28];
     int n = func_002FB320(func_00327D50(), list);
-    int a = 0, b = 0, c = 0, d = 0, i, ra, rb;
-    int *p = list;
+    int i;
+    int a = 0;
+    int b = 0;
+    int c = 0;
+    int d = 0;
 
     for (i = 0; i < n; i++) {
-        int e = *p;
+        int e = list[i];
 
         a += func_0030AD80(e);
         b += func_0030AE80(e);
         c += func_0030B090(e);
         d += func_0030ACE0(e);
-        p++;
     }
     if (b < 1)
         b = 1;
@@ -278,18 +280,12 @@ void func_003F2DE0(void)
     if (d < 1)
         d = 1;
     c = c * 100 / d;
-    ra = a;
-    if (a > 99)
-        ra = 100;
-    if (a < 0x32)
-        ra = 0x32;
-    rb = c;
-    if (c > 99)
-        rb = 100;
-    if (c < 0x32)
-        rb = 0x32;
-    g_0045D860->ratio_a = ra;
-    g_0045D860->ratio_b = rb;
+    a = a < 100 ? a : 100;
+    a = a < 0x32 ? 0x32 : a;
+    c = c < 100 ? c : 100;
+    c = c < 0x32 ? 0x32 : c;
+    g_0045D860->ratio_a = a;
+    g_0045D860->ratio_b = c;
 }
 
 /* 0x003F2F60, 0x4D4 bytes. Keeps the copies. */
@@ -320,7 +316,13 @@ void func_003F3440(void)
     func_00327BD0(g_0045D860->kind);
 }
 
-/* 0x003F3470, 0x21C bytes. Empties entry `entry`: its officers leave (func_002F7410), each of
+/* An entry number in range (0 to func_0030AB90() - 1). */
+static inline int entry_ok_3F3470(int e)
+{
+    return !(e < 0) && e < func_0030AB90();
+}
+
+/* 0x003F3470, 0x21C bytes, matching. Empties entry `entry`: its officers leave (func_002F7410), each of
  * its places goes to a random neighbouring entry that func_002F8CB0 accepts (else any). */
 void func_003F3470(int entry)
 {
@@ -331,39 +333,29 @@ void func_003F3470(int entry)
     n = func_002F7D90(0, func_002F8160, entry, 0, 0, 0);
     p = (int *)(func_002F7B10());
     for (i = 0; i < n; i++)
-        func_002F7410(*p++);
+        func_002F7410(p[i]);
     func_002FAFC0(entry);
     func_002FB7C0(entry);
     n = func_002FB320(entry, list);
-    p = list;
     for (i = 0; i < n; i++) {
-        int *q = places, *o = others;
-
-        m = func_0030C4E0(*p, places);
+        m = func_0030C4E0(list[i], places);
         k = 0;
         for (j = 0; j < m; j++) {
-            int game = func_0030AFF0(*q);
+            int game = func_0030AFF0(places[j]);
 
-            if (ENTRY_VALID(game) && func_002F8CB0(game) != 0 && game != entry) {
-                *o++ = game;
-                k++;
-            }
-            q++;
+            if (entry_ok_3F3470(game) && func_002F8CB0(game) != 0 && game != entry)
+                others[k++] = game;
         }
         if (k == 0)
             k = func_002FB5A0(entry, others);
         if (k == 0) {
-            o = others;
             for (j = 0; j < 25; j++) {
-                if (func_002F8CB0(j) != 0 && j != entry) {
-                    *o++ = j;
-                    k++;
-                }
+                if (func_002F8CB0(j) != 0 && j != entry)
+                    others[k++] = j;
             }
         }
-        func_0030AF20(*p, others[func_0030CB00(k)]);
-        func_00323840(*p);
-        p++;
+        func_0030AF20(list[i], others[func_0030CB00(k)]);
+        func_00323840(list[i]);
     }
     func_002F8D20(entry);
     func_002F8E80(entry, 0x19F);
@@ -531,7 +523,13 @@ void func_003F3B40(void)
     }
 }
 
-/* 0x003F3E90, 0x154 bytes. Resets the game's counters and clears the officers set aside
+/* An officer id in range (0 to 0x19E). */
+static inline int officer_ok_3F3E90(int id)
+{
+    return !(id < 0) && id < 0x19F;
+}
+
+/* 0x003F3E90, 0x154 bytes, matching. Resets the game's counters and clears the officers set aside
  * (func_00327870, func_00327AE0) who are not in the player's entry. */
 void func_003F3E90(void)
 {
@@ -547,25 +545,30 @@ void func_003F3E90(void)
     func_00328050(func_0030CB00(0x19));
     for (i = 0; i < 10; i++)
         func_003292D0(i, 0);
-    if (func_00327870() < 0x19F && func_002F4080(func_00327870()) != func_00327D50())
+    if (officer_ok_3F3E90(func_00327870()) && func_002F4080(func_00327870()) != func_00327D50())
         func_00327830(0x19F);
     for (i = 0; i < 4; i++)
-        if (func_00327AE0(i) < 0x19F && func_002F4080(func_00327AE0(i)) != func_00327D50())
+        if (officer_ok_3F3E90(func_00327AE0(i)) && func_002F4080(func_00327AE0(i)) != func_00327D50())
             func_00327A80(0x19F, i);
 }
 
-/* 0x003F3FF0, 0x158 bytes. Gives the player's entry back its copied values. */
+/* 0x003F3FF0, 0x158 bytes, matching. Gives the player's entry back its copied values. */
 void func_003F3FF0(void)
 {
     u8 *saved = (u8 *)&g_0045D85C[g_0045D860->entry];
     int entry = func_00327D50();
-    u8 group = saved[0x12];
-    int other = func_002FB910();
     int i;
+    u32 group = saved[0x12];
+    int other = func_002FB910();
 
-    for (i = 0; i < 25; i++)
-        if (func_002F8CB0(i) != 0 && func_002F9990(i) == group)
+    for (i = 0; i < 25; i++) {
+        u32 g;
+        if (func_002F8CB0(i) == 0)
+            continue;
+        g = func_002F9990(i);
+        if (g == group)
             func_002F9900(i, other);
+    }
     func_002F9900(entry, group);
     func_002F9A00(entry, saved[0x13]);
     func_002F94C0(entry, *(u16 *)(saved + 0x10));

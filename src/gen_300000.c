@@ -14,7 +14,14 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+#define func_002F31F0 func_002F31F0_u8   /* the original callers here do not mask its byte result */
+#endif
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+#undef func_002F31F0
+unsigned int func_002F31F0(unsigned int);
+#endif
 
 #ifndef SW2E_PC
 extern u8 g_007B9990[];   /* default record of func_00375C20 */
@@ -1137,13 +1144,14 @@ void func_00327190(int param_1, u8 *param_2)
     }
 }
 
-/* 0x0032A040, 0x124 bytes. */
+/* 0x0032A040, 0x124 bytes, matching. */
 int func_0032A040(int param_1, int param_2)
 {
     int lVar2;
     int lVar3;
     int lVar4;
     int uVar1;
+    int r;
 
     uVar1 = func_00337A10(param_1);
     lVar2 = func_002F3DC0(uVar1);
@@ -1151,27 +1159,27 @@ int func_0032A040(int param_1, int param_2)
     lVar3 = func_002F3DC0(uVar1);
     uVar1 = func_00337A10(param_1);
     lVar4 = func_002F31F0(uVar1);
-    if ((0x27 < param_1) && (param_1 < 0x1A4)) {
-        if (lVar4 == 2) {
-            return 1;
-        }
-        if (lVar4 == 1) {
+    if (!(param_1 < 0x28) && param_1 < 0x1A4) {
+        switch (lVar4) {
+        case 0:
+            break;
+        case 1:
             return 0;
+        case 2:
+            return 1;
         }
     }
     if (lVar2 < 3) {
-        if (2 < lVar3) {
+        if (lVar3 >= 3)
             return 1;
-        }
     }
     else if (lVar2 == lVar3) {
         uVar1 = func_00337A10(param_1);
         lVar2 = func_002F7550(uVar1);
         uVar1 = func_00337A10(param_2);
         lVar3 = func_002F7550(uVar1);
-        if (lVar2 < lVar3) {
+        if (lVar2 < lVar3)
             return 1;
-        }
     }
     return 0;
 }

@@ -97,10 +97,11 @@ u32 *func_002AE150(u32 *p)
     return p + 4;
 }
 
-/* 0x002AE170, 0x80 bytes. Takes a drawn slot (0x40: none). */
-u8 func_002AE170(void)
+/* 0x002AE170, 0x80 bytes, matching. Takes a drawn slot (0x40: none). */
+u32 func_002AE170(void)
 {
-    u8 r = 0x40, *b;
+    int r = 0x40;
+    u8 *b;
 
     if (g_0045D580 < 0x40) {
         b = SLOT(g_0045D580);

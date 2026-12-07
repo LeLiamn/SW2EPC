@@ -36,6 +36,11 @@ extern u32 g_0041D7D0[8];
 #define SP_BUF (*(int *)PS2_PTR(0x70000150))
 #define WAIT(p) (*(short *)((p) + 0x1C4))
 #define VFLAGS(p) ((p)[0x1C8])
+/* The same byte seen as signed one-bit fields (LSB first), as the original tests and sets it. */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} VBits;
+#define VBIT(p) ((VBits *)((p) + 0x1C8))
 
 void func_00182C30(void);
 void func_003E8770(void);
@@ -242,12 +247,13 @@ void func_003E8820(int k)
 }
 
 /* The two motions' lengths (-1: none). */
-#define MOTION_LEN(u, o) (PS2_LOADP(u8 *, ((u) + (o))) == 0 ? (u32)-1 : *(u16 *)(PS2_LOADP(u8 *, ((u) + (o))) + 2))
+#define MOTION_LEN(u, o) (PS2_LOADP(u8 *, ((u) + (o))) != 0 ? *(u16 *)(PS2_LOADP(u8 *, ((u) + (o))) + 2) : (u32)-1)
 
 /* Whether unit `u`'s motion is over (first kind of wait). */
-static int motion_over_a(u8 *p, u8 *u)
+static inline int motion_over_a(u8 *p, u8 *u)
 {
-    u32 a = MOTION_LEN(u, 0x210), b = MOTION_LEN(u, 0x214);
+    u8 *m = u + 0x1E0;
+    u32 a = MOTION_LEN(m, 0x30), b = MOTION_LEN(m, 0x34);
 
     if (b + 1 < 2) {
         WAIT(p) = 0;
@@ -265,12 +271,13 @@ static int motion_over_a(u8 *p, u8 *u)
 }
 
 /* The same, clearing the step's flag. */
-static int motion_over_b(u8 *p, u8 *u)
+static inline int motion_over_b(u8 *p, u8 *u)
 {
-    u32 a = MOTION_LEN(u, 0x210), b = MOTION_LEN(u, 0x214);
+    u8 *m = u + 0x1E0;
+    u32 a = MOTION_LEN(m, 0x30), b = MOTION_LEN(m, 0x34);
 
     if (b + 1 < 2) {
-        VFLAGS(p) &= 0xFE;
+        VBIT(p)->f0 = 0;
         return 1;
     }
     if (a == 0) {
@@ -278,14 +285,14 @@ static int motion_over_b(u8 *p, u8 *u)
             WAIT(p)++;
             return 0;
         }
-        VFLAGS(p) &= 0xFE;
+        VBIT(p)->f0 = 0;
         WAIT(p) = 0;
         return 1;
     }
     return 1;
 }
 
-/* 0x003E89D0, 0xCC bytes. */
+/* 0x003E89D0, 0xCC bytes, matching. */
 void func_003E89D0(u8 *u)
 {
     u8 *p = func_00391250();
@@ -296,7 +303,7 @@ void func_003E89D0(u8 *u)
     }
 }
 
-/* 0x003E8AA0, 0xD8 bytes. */
+/* 0x003E8AA0, 0xD8 bytes, matching. */
 void func_003E8AA0(u8 *u)
 {
     u8 *p = func_00391250();
@@ -308,7 +315,7 @@ void func_003E8AA0(u8 *u)
     }
 }
 
-/* 0x003E8B80, 0xD8 bytes. */
+/* 0x003E8B80, 0xD8 bytes, matching. */
 void func_003E8B80(u8 *u)
 {
     u8 *p = func_00391250();
@@ -320,26 +327,36 @@ void func_003E8B80(u8 *u)
     }
 }
 
-/* 0x003E8C60, 0x198 bytes. An attack string `k` (to its last motion, then back). */
+/* 0x003E8C60, 0x198 bytes, matching. An attack string `k` (to its last motion, then back). */
 void func_003E8C60(u8 *u, int k)
 {
     u8 *p = func_00391250();
+    u32 a0, a1;
+    u8 *q = u + 0x1E0;
     u16 *m = PS2_LOADP(u16 *, (u + 0x210));
-    u32 a0 = m == 0 ? (u32)-1 : m[0], a1 = m == 0 ? (u32)-1 : m[1];
-    u32 b = MOTION_LEN(u, 0x214);
+    u32 b;
     int done;
+
+    if (m != 0) {
+        a1 = m[1];
+        a0 = m[0];
+    } else {
+        a1 = (u32)-1;
+        a0 = a1;
+    }
+    b = MOTION_LEN(q, 0x34);
 
     if (b + 1 < 2) {
         done = 1;
-        VFLAGS(p) &= 0xFE;
+        VBIT(p)->f0 = 0;
     } else if (a1 == 0) {
         if (WAIT(p) < 100) {
             done = 0;
-            VFLAGS(p) &= 0xFD;
+            VBIT(p)->f1 = 0;
             WAIT(p)++;
         } else {
             done = 1;
-            VFLAGS(p) &= 0xFE;
+            VBIT(p)->f0 = 0;
             WAIT(p) = 0;
         }
     } else {
@@ -347,9 +364,9 @@ void func_003E8C60(u8 *u, int k)
     }
     if (!done)
         return;
-    if ((VFLAGS(p) & 2) == 0 && a0 == g_0041D7D0[k])
-        VFLAGS(p) = (VFLAGS(p) & 0xFD) | 2;
-    if ((VFLAGS(p) & 2) != 0) {
+    if (!VBIT(p)->f1 && a0 == g_0041D7D0[k])
+        VBIT(p)->f1 = 1;
+    if (VBIT(p)->f1) {
         func_001508F0(u, 2);
         WAIT(p) = 0;
     } else {
@@ -358,7 +375,7 @@ void func_003E8C60(u8 *u, int k)
     }
 }
 
-/* 0x003E8E00, 0x1E0 bytes. A jump (alternating two landings). */
+/* 0x003E8E00, 0x1E0 bytes, matching. A jump (alternating two landings). */
 void func_003E8E00(u8 *u)
 {
     u8 *p = func_00391250();
@@ -367,24 +384,29 @@ void func_003E8E00(u8 *u)
     if (!motion_over_b(p, u))
         return;
     func_00150910(u, 0x100000);
-    ok = (u[0x27C] & 2) != 0 && !(0.0f < *(float *)(u + 0x224));
-    if (ok && (VFLAGS(p) & 1) == 0) {
-        VFLAGS(p) = (VFLAGS(p) & 0xFE) | 1;
-        if ((p[0x1C7] & 1) == 0) {
-            func_001508F0(u, 1);
-            WAIT(p) = 0;
-        } else {
-            func_001508F0(u, 2);
-            WAIT(p) = 0;
-        }
-        p[0x1C7]++;
-    } else {
+    ok = ((VBits *)(u + 0x27C))->f1;
+    if (!ok) {
         func_001508F0(u, 0x20);
-        VFLAGS(p) &= 0xFE;
+        VBIT(p)->f0 = 0;
+        return;
     }
+    ok = ok ? *(float *)(u + 0x224) <= 0.0f : 0;
+    if (!ok)
+        return;
+    if (VBIT(p)->f0)
+        return;
+    VBIT(p)->f0 = 1;
+    if (p[0x1C7] % 2 == 0) {
+        func_001508F0(u, 1);
+        WAIT(p) = 0;
+    } else {
+        func_001508F0(u, 2);
+        WAIT(p) = 0;
+    }
+    p[0x1C7]++;
 }
 
-/* 0x003E8FE0, 0x138 bytes. */
+/* 0x003E8FE0, 0x138 bytes, matching. */
 void func_003E8FE0(u8 *u)
 {
     u8 *p = func_00391250();
@@ -392,33 +414,45 @@ void func_003E8FE0(u8 *u)
     if (!motion_over_b(p, u))
         return;
     *(int *)(u + 0x13C) = 0x4000000;
-    if ((VFLAGS(p) & 1) == 0 && func_00240E20(PS2_ADDR(u)) != 0) {
-        VFLAGS(p) = (VFLAGS(p) & 0xFE) | 1;
+    if (!VBIT(p)->f0 && func_00240E20(PS2_ADDR(u)) != 0) {
+        VBIT(p)->f0 = 1;
         func_001508F0(u, 1);
     }
 }
 
-/* 0x003E9120, 0x128 bytes. */
+/* 0x003E9120, 0x128 bytes, matching. */
 void func_003E9120(u8 *u)
 {
     u8 *p = func_00391250();
     short o = *(short *)(u + 0x178);
+#ifdef SW2E_PC
+    u8 *r = g_006A3A30[o] + 0xB0 - 0x18;
+#else
+    extern u8 g_00693970[];   /* the game state (officers at +0x100C0) */
+    u8 *r = g_00693970 + o * 0xC0 + 0x10158;
+#endif
 
     if (motion_over_b(p, u)) {
-        g_006A3A30[o][0xB0] = 1;
+        r[0x18] = 1;
         func_001508F0(u, 5);
         WAIT(p) = 0;
     }
 }
 
-/* 0x003E9250, 0x128 bytes. */
+/* 0x003E9250, 0x128 bytes, matching. */
 void func_003E9250(u8 *u)
 {
     u8 *p = func_00391250();
     short o = *(short *)(u + 0x178);
+#ifdef SW2E_PC
+    u8 *r = g_006A3A30[o] + 0xB0 - 0x18;
+#else
+    extern u8 g_00693970[];   /* the game state (officers at +0x100C0) */
+    u8 *r = g_00693970 + o * 0xC0 + 0x10158;
+#endif
 
     if (motion_over_b(p, u)) {
-        g_006A3A30[o][0xB0] = 3;
+        r[0x18] = 3;
         func_001508F0(u, 5);
         WAIT(p) = 0;
     }

@@ -45,21 +45,23 @@ void func_001E97D0(void)
     }
 }
 
-/* 0x001E9850, 0x8C bytes. The movie subtitles at `frame` (30 per second), by the mode set when
+/* 0x001E9850, 0x84 bytes, matching. The movie subtitles at `frame` (30 per second), by the mode set when
  * the movie started (func_001E96F0; 0 = none, as for the opening movies). */
 void func_001E9850(int frame)
 {
-    if (g_0045D400 != 0) {
-        if (g_0045D400 == 2) {
-            func_001EA230(frame);
-        }
-        else if (g_0045D400 == 1) {
-            func_001E9D30(frame);
-        }
-        else if (g_0045D400 == 3) {
-            func_001E9D30(frame);
-            func_001EA230(frame);
-        }
+    switch (g_0045D400) {
+    case 3:
+        func_001E9D30(frame);
+        func_001EA230(frame);
+        break;
+    case 1:
+        func_001E9D30(frame);
+        break;
+    case 2:
+        func_001EA230(frame);
+        break;
+    case 0:
+        break;
     }
 }
 
@@ -496,82 +498,33 @@ void func_001EEC50(int param_1)
     }
 }
 
-/* 0x001EECE0, 0x100 bytes. */
+/* Clamps to 1..1000. */
+#define LIMIT_1000(x) ((((x) > 1000 ? 1000 : (x)) > 1) ? ((x) > 1000 ? 1000 : (x)) : 1)
+
+/* 0x001EECE0, 0x100 bytes, matching. */
 void func_001EECE0(int param_1, int param_2)
 {
-    int iVar2;
-    int iVar4;
-    int sVar1;
-    int sVar3;
+    int v;
+    short s;
 
     if ((*(u32 *)PS2_PTR((param_1 + 0x80)) & 0x20000) != 0) {
         func_001B9A40((u8 *)PS2_PTR(param_1));
     }
-    iVar4 = (int)*(short *)PS2_PTR((param_1 + 0x56)) + (*(short *)PS2_PTR((param_1 + 0x56)) * param_2) / 100;
-    iVar2 = iVar4;
-    if (1000 < iVar4) {
-        iVar2 = 1000;
-    }
-    if (iVar2 < 2) {
-        sVar3 = 1;
-    }
-    else {
-        if (1000 < iVar4) {
-            iVar4 = 1000;
-        }
-        sVar3 = (short)iVar4;
-    }
-    sVar1 = sVar3;
-    if (1000 < sVar3) {
-        sVar1 = 1000;
-    }
-    if (sVar1 < 2) {
-        *(u16 *)PS2_PTR((param_1 + 0x56)) = 1;
-    }
-    else {
-        if (1000 < sVar3) {
-            sVar3 = 1000;
-        }
-        *(short *)PS2_PTR((param_1 + 0x56)) = sVar3;
-    }
+    v = *(short *)PS2_PTR((param_1 + 0x56)) + (*(short *)PS2_PTR((param_1 + 0x56)) * param_2) / 100;
+    s = LIMIT_1000(v);
+    *(short *)PS2_PTR((param_1 + 0x56)) = LIMIT_1000(s);
 }
 
-/* 0x001EEDE0, 0x100 bytes. */
+/* 0x001EEDE0, 0x100 bytes, matching. */
 void func_001EEDE0(int param_1, int param_2)
 {
-    int iVar2;
-    int iVar4;
-    int sVar1;
-    int sVar3;
+    int v;
+    short s;
 
     if ((*(u32 *)PS2_PTR((param_1 + 0x80)) & 0x20000) != 0) {
         func_001B9A40((u8 *)PS2_PTR(param_1));
     }
-    iVar4 = (int)*(short *)PS2_PTR((param_1 + 0x54)) + (*(short *)PS2_PTR((param_1 + 0x54)) * param_2) / 100;
-    iVar2 = iVar4;
-    if (1000 < iVar4) {
-        iVar2 = 1000;
-    }
-    if (iVar2 < 2) {
-        sVar3 = 1;
-    }
-    else {
-        if (1000 < iVar4) {
-            iVar4 = 1000;
-        }
-        sVar3 = (short)iVar4;
-    }
-    sVar1 = sVar3;
-    if (1000 < sVar3) {
-        sVar1 = 1000;
-    }
-    if (sVar1 < 2) {
-        *(u16 *)PS2_PTR((param_1 + 0x54)) = 1;
-    }
-    else {
-        if (1000 < sVar3) {
-            sVar3 = 1000;
-        }
-        *(short *)PS2_PTR((param_1 + 0x54)) = sVar3;
-    }
+    v = *(short *)PS2_PTR((param_1 + 0x54)) + (*(short *)PS2_PTR((param_1 + 0x54)) * param_2) / 100;
+    s = LIMIT_1000(v);
+    *(short *)PS2_PTR((param_1 + 0x54)) = LIMIT_1000(s);
 }

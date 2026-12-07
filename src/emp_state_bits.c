@@ -117,10 +117,13 @@ void func_00329090(int k, int a, int b)
 /* 0x00329160, 0xB8 bytes. Gets it; whether both are provinces. */
 int func_00329160(int k, int *a, int *b)
 {
+    int *r;
+
     if (k >= 0xC)
         return 0;
-    *a = g_0068DDE0[k][0];
-    *b = g_0068DDE0[k][1];
+    r = g_0068DDE0[k];
+    *a = r[0];
+    *b = r[1];
     return PROVINCE_OK(*a) && PROVINCE_OK(*b);
 }
 

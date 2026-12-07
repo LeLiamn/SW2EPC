@@ -176,17 +176,18 @@ void func_00164990(Unit *u)
 
 #pragma push
 #pragma opt_unroll_loops on
-/* 0x001649C0, 0xC0 bytes. Turns off the four motion slots (flag 2) and the ten records
+/* 0x001649C0, 0xC0 bytes, matching. Turns off the four motion slots (flag 2) and the ten records
  * (flag 1). */
 void func_001649C0(Unit *u)
 {
     int i;
-    u8 *r = u + 0x450;
+    u8 *r;
 
     BIT(u, 0x2DC, 1) = 0;
     BIT(u, 0x34C, 1) = 0;
     BIT(u, 0x3BC, 1) = 0;
     BIT(u, 0x42C, 1) = 0;
+    r = u + 0x450;
     for (i = 0; i < 10; i++) {
         BIT(r, 0x24, 0) = 0;
         r += 0x30;

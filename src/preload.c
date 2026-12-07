@@ -22,6 +22,14 @@ extern u8 g_0076F690[0x6A];              /* motion packs to keep (bit 7 forced) 
 extern u8 g_0076F6FA[0x8D];              /* weapons to keep */
 extern u8 g_0076F787[4];                 /* items to keep */
 extern u8 g_0076F790[0x30];
+/* The four keep lists above as one object (the game reaches them through one base). */
+typedef struct {
+    u8 units[0x40];
+    u8 motions[0x6A];
+    u8 weapons[0x8D];
+    u8 items[4];
+} KeepLists;
+extern KeepLists g_0076F650_k[];
 extern u8 g_0043FDB0[][0x10];
 extern u16 g_0045CE30[3];                /* (small data) the weapon model kinds */
 
@@ -44,13 +52,14 @@ void func_00279240(void)
     func_001BC540();
 }
 
-/* 0x00279380, 0xC8 bytes. Keeps unit `k` loaded (`how` 0: kept, 1: kept and forced). */
+/* 0x00279380, 0xC8 bytes, matching. Keeps unit `k` loaded (`how` 0: kept, 1: kept and forced). */
 int func_00279380(u32 k, int how)
 {
+    KeepLists *kl = g_0076F650_k;
     int i;
 
     for (i = 0; i < 0x40; i++) {
-        u8 *p = &g_0076F650[i];
+        u8 *p = &kl->units[i];
 
         if (k == (*p & 0x3F)) {
             if (how < 2) {
@@ -62,7 +71,7 @@ int func_00279380(u32 k, int how)
         }
     }
     for (i = 0; i < 0x40; i++) {
-        u8 *p = &g_0076F650[i];
+        u8 *p = &kl->units[i];
 
         if (*p == 0xFF) {
             *p = k;
@@ -77,72 +86,91 @@ int func_00279380(u32 k, int how)
     return 0;
 }
 
-/* 0x00279450, 0x148 bytes. Keeps motion pack `k` loaded (officer kinds folded into their
+/* Officer kinds folded into the motion pack of their group. */
+static inline int motion_group(int k)
+{
+    if (k <= 0x19)
+        return k;
+    if (k >= 0x3E && k < 0x49)
+        return 0x26;
+    if (k >= 0x49 && k < 0x54)
+        return 0x2A;
+    if (k >= 0x54 && k < 0x5D)
+        return 0x20;
+    if (k >= 0x5D && k < 0x68)
+        return 0x21;
+    return k;
+}
+
+/* 0x00279450, 0x148 bytes, matching. Keeps motion pack `k` loaded (officer kinds folded into their
  * groups; `forced` marks it). */
 int func_00279450(int k, int forced)
 {
+    KeepLists *kl = g_0076F650_k;
     int i;
 
-    if (forced == 0 && k > 0x19) {
-        if (k >= 0x3E && k <= 0x48)
-            k = 0x26;
-        else if (k >= 0x49 && k <= 0x53)
-            k = 0x2A;
-        else if (k >= 0x54 && k <= 0x5C)
-            k = 0x20;
-        else if (k > 0x5C && k < 0x68)
-            k = 0x21;
-    }
+    if (forced == 0)
+        k = motion_group(k);
     if (k == 0x2D)
         forced = 1;
     for (i = 0; i < 0x6A; i++) {
-        if (k == (g_0076F690[i] & 0x7F)) {
+        u8 *p = &kl->motions[i];
+
+        if (k == (*p & 0x7F)) {
             if (forced != 0)
-                g_0076F690[i] |= 0x80;
+                *p |= 0x80;
             return 1;
         }
     }
     for (i = 0; i < 0x6A; i++) {
-        if ((char)g_0076F690[i] == -1) {
-            g_0076F690[i] = k;
+        u8 *p = &kl->motions[i];
+
+        if (*p == 0xFF) {
+            *p = k;
             if (forced != 0)
-                g_0076F690[i] |= 0x80;
+                *p |= 0x80;
             return 1;
         }
     }
     return 0;
 }
 
-/* 0x002795A0, 0x78 bytes. Keeps weapon `k` loaded. */
+/* 0x002795A0, 0x78 bytes, matching. Keeps weapon `k` loaded. */
 int func_002795A0(u32 k)
 {
+    KeepLists *kl = g_0076F650_k;
     int i;
 
     for (i = 0; i < 0x8D; i++) {
-        if (k == g_0076F6FA[i])
+        if (k == kl->weapons[i])
             return 1;
     }
     for (i = 0; i < 0x8D; i++) {
-        if ((char)g_0076F6FA[i] == -1) {
-            g_0076F6FA[i] = k;
+        u8 *p = &kl->weapons[i];
+
+        if (*p == 0xFF) {
+            *p = k;
             return 1;
         }
     }
     return 0;
 }
 
-/* 0x00279620, 0x78 bytes. Keeps item `k` loaded. */
+/* 0x00279620, 0x78 bytes, matching. Keeps item `k` loaded. */
 int func_00279620(u32 k)
 {
+    KeepLists *kl = g_0076F650_k;
     int i;
 
     for (i = 0; i < 4; i++) {
-        if (k == g_0076F787[i])
+        if (k == kl->items[i])
             return 1;
     }
     for (i = 0; i < 4; i++) {
-        if ((char)g_0076F787[i] == -1) {
-            g_0076F787[i] = k;
+        u8 *p = &kl->items[i];
+
+        if (*p == 0xFF) {
+            *p = k;
             return 1;
         }
     }
@@ -329,28 +357,34 @@ void func_00279E30(u8 *src, u8 *out)
     unpack(src, out, 13);
 }
 
-/* 0x00279F20, 0x84 bytes. Unpacks packed file `src` (window kind at +0). */
-void func_00279F20(int *src, u8 *out)
+/* 0x00279F20, 0x84 bytes, matching. Unpacks packed file `src` (window kind at +0). The original never sets
+ * a result: its caller func_00279FB0 returns the v0 left by the block allocation (`out`), so the
+ * PC build returns `out`. */
+u8 *func_00279F20(int *src, u8 *out)
 {
-    int k = *src;
-
-    if (k == 3)
-        func_00279E30((u8 *)src, out);
-    else if (k == 2)
-        func_00279D40((u8 *)src, out);
-    else if (k == 1)
-        func_00279C50((u8 *)src, out);
-    else if (k == 0)
+    switch (*src) {
+    case 0:
         func_00279B60((u8 *)src, out);
+        break;
+    case 1:
+        func_00279C50((u8 *)src, out);
+        break;
+    case 2:
+        func_00279D40((u8 *)src, out);
+        break;
+    case 3:
+        func_00279E30((u8 *)src, out);
+        break;
+    }
+#ifdef SW2E_PC
+    return out;
+#endif
 }
 
-/* 0x00279FB0, 0x38 bytes. Unpacks it into a new block (size at +4); the block. */
+/* 0x00279FB0, 0x38 bytes, matching. Unpacks it into a new block (size at +4); the block. */
 u8 *func_00279FB0(int *src)
 {
-    u8 *out = func_00102DB0(0x10, src[1]);
-
-    func_00279F20(src, out);
-    return out;
+    return func_00279F20(src, func_00102DB0(0x10, *(u32 *)((u8 *)src + 4)));
 }
 
 /* 0x00279FF0, 0x14 bytes, matching. */

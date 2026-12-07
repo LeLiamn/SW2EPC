@@ -110,15 +110,15 @@ void func_003D8280(void)
     func_002C5A30();
 }
 
-/* 0x003D8300, 0xBC bytes. The ten list lines slide in from the left, one after the other. */
+/* 0x003D8300, 0xBC bytes, matching. The ten list lines slide in from the left, one after the other. */
 void func_003D8300(void)
 {
     u8 *e = EDIT();
     int k;
 
-    for (k = 0; k < 10; k++) {
-        WindowAnim *w = WIN(e, 0xAB0) + k;
-        short x = -0xF8 - (short)(k * 0x100 / 10), y = 0x48 + k * 0x18;
+    for (k = 0; k < 10; k++, e += sizeof(WindowAnim)) {
+        WindowAnim *w = WIN(e, 0xAB0);
+        short x = -0xF8 - k * 0x100 / 10, y = 0x48 + k * 0x18;
 
         WIN_SET(w, x, y, 0, 0, 0);
         WIN_TO(w, 8, y, 0, 0, 0x80, k + 10);
@@ -284,12 +284,12 @@ void func_003D8A70(void)
 /* 0x003D8CA0, 0xE8 bytes. Eleven lines (the last one lower) slide in. */
 void func_003D8CA0(void)
 {
-    u8 *e = EDIT();
+    u8 *e = EDIT(), *p;
     int k;
 
     FRAMES(e) = 0xC;
-    for (k = 0; k < 11; k++) {
-        WindowAnim *w = WIN(e, 0xAB0) + k;
+    for (k = 0, p = e; k < 11; k++, p += sizeof(WindowAnim)) {
+        WindowAnim *w = WIN(p, 0xAB0);
         short y = k == 10 ? 0x148 : 0x37 + k * 0x1A, x = -0x78 - k * 0x40;
 
         WIN_SET(w, x, y, 0, 0, 0);
@@ -415,7 +415,12 @@ void func_003D9360(void)
 
 typedef unsigned long long u64;
 
+#ifdef SW2E_PC
 extern int g_007BEC38;                   /* frames shown (-1: none) */
+#else
+extern int g_007BEC38[];
+#define g_007BEC38 (g_007BEC38[0])
+#endif
 extern int g_007BEC3C;                   /* its kind (1 and 3: additive) */
 #ifdef SW2E_PC
 extern ps2ptr g_007BEC40_a;                   /* its textures */
@@ -427,8 +432,16 @@ extern u8 *g_007BEC40[];
 #define g_007BEC40_a (*(ps2ptr *)&g_007BEC40)
 #define g_007BEC40_SET(v) (g_007BEC40 = (v))
 #endif
+#ifdef SW2E_PC
 extern u8 g_00500764, g_00500765;
 extern u16 g_0050074C;
+#else
+extern u8 g_00500764[], g_00500765[];      /* pad 1 (lui, not gp) */
+extern u16 g_0050074C[];
+#define g_00500764 (g_00500764[0])
+#define g_00500765 (g_00500765[0])
+#define g_0050074C (g_0050074C[0])
+#endif
 
 /* 0x003DA8D0, 0x188 bytes. Draws it (fading in over 12 frames, out after 32). */
 void func_003DA8D0(void)
@@ -460,22 +473,23 @@ void func_003DA8D0(void)
     func_00105230((unsigned char *)(p), 4);
 }
 
-/* 0x003DAA60, 0xC4 bytes. Its frame: whether it is over (one second or the cancel button). */
+/* 0x003DAA60, 0xC4 bytes, matching. Its frame: whether it is over (one second or the cancel button). */
 int func_003DAA60(void)
 {
-    u16 v = (g_00500764 & 1) == 0 || (g_00500765 & 1) != 1 ? 0 : g_0050074C;
+    int v = (u16)(((g_00500764 & 1) ? (g_00500765 & 1) == 1 : 0) ? g_0050074C : 0);
 
     if (g_007BEC38 == -1)
         return 1;
-    if ((v & 0x40) == 0) {
-        g_007BEC38++;
-        if (g_007BEC38 < 0x3C)
-            return 0;
+    if ((v & 0x40) != 0) {
         func_003DA890();
         return 1;
     }
-    func_003DA890();
-    return 1;
+    g_007BEC38++;
+    if (g_007BEC38 >= 0x3C) {
+        func_003DA890();
+        return 1;
+    }
+    return 0;
 }
 
 /* 0x003DAC30, 0x6C bytes, matching. */

@@ -12,6 +12,8 @@
 #ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_002F57F0   /* the original callers here see it this way */
 int func_002F57F0(int);
+#define SW2E_OWN_PROTO_func_002F5840   /* 0x3A0F60 sees an int result */
+int func_002F5840(int);
 #endif
 #define SW2E_FILE_UNLOCK_DATA_C
 #include "sw2e_mem.h"

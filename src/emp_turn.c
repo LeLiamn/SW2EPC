@@ -361,7 +361,7 @@ int func_003214B0(void)
     return 0;
 }
 
-/* 0x003214C0, 0x128 bytes. Unless event 0x32, picks one of the 6 neighbours of
+/* 0x003214C0, 0x128 bytes, matching. Unless event 0x32, picks one of the 6 neighbours of
  * func_00327F60's province at random (not 0x19). */
 int func_003214C0(void)
 {
@@ -376,12 +376,12 @@ int func_003214C0(void)
         if (func_0030AD20(f, j) < func_0030AB90())
             n++;
     }
-    if (n != 0) {
-        int v = func_0030AD20(f, (int)RANDOM() % n);
-
-        if (v != 0x19)
-            func_00327F00(v);
-    }
+    if (n == 0)
+        return 0;
+    n = func_0030AD20(f, n != 0 ? RANDOM() % n : 0);
+    if (n == 0x19)
+        return 0;
+    func_00327F00(n);
     return 0;
 }
 
@@ -1037,44 +1037,69 @@ u8 *func_00323F00(void)
     return g_007B5D40;
 }
 
-/* 0x00324060, 0x70 bytes. */
+#pragma push
+#pragma opt_propagation off
+/* 0x00324060, 0x70 bytes, matching. */
 int func_00324060(int a, int *list, int n)
 {
+    int r;
     int k;
 
+    r = 0;
     func_0032EA30(a);
-    for (k = 0; k < n; k++)
-        func_0032E9E0(*list++);
+    k = 0;
+    if (n > 0) {
+        do {
+            func_0032E9E0(*list);
+            if (r != 0)
+                break;
+            list++;
+        } while (++k < n);
+    }
     return 0;
 }
+#pragma pop
 
-/* 0x003240D0, 0xF0 bytes. Moves the first officer of `list` that passes func_002F3E70 to its
+/* Whether `v` is an officer (0-0x19E). */
+static inline int turn_ofc_ok(int v)
+{
+    return v >= 0 && v < 0x19F;
+}
+
+/* 0x003240D0, 0xF0 bytes, matching. Moves the first officer of `list` that passes func_002F3E70 to its
  * end. */
 void func_003240D0(u32 *list, int n)
 {
     int k;
-    u32 keep = 0x19F;
+    int keep = 0x19F;
 
     for (k = 0; k < n - 1; k++) {
-        if (keep > 0x19E && func_002F3E70(list[k]) != 0)
+        if (!turn_ofc_ok(keep) && func_002F3E70(list[k]) != 0)
             keep = list[k];
-        if (keep < 0x19F)
+        if (turn_ofc_ok(keep))
             list[k] = list[k + 1];
     }
-    if (keep < 0x19F)
+    if (turn_ofc_ok(keep))
         list[n - 1] = keep;
 }
 
-/* 0x003247E0, 0xBC bytes. Whether force `f` has func_002FAFA0 with the owner of one of the
+/* Whether `p` is a force (0 to func_0030AB90). */
+static inline int turn_force_ok(int p)
+{
+    return p >= 0 && p < func_0030AB90();
+}
+
+/* 0x003247E0, 0xBC bytes, matching. Whether force `f` has func_002FAFA0 with the owner of one of the
  * provinces `list`. */
 int func_003247E0(int f, int *list, int n)
 {
+    int p;
     int k;
 
     for (k = 0; k < n; k++) {
-        int p = func_0030AFF0(*list++);
+        p = func_0030AFF0(list[k]);
 
-        if (p >= 0 && p < func_0030AB90() && f != p && func_002FAFA0(f, p) != 0)
+        if (turn_force_ok(p) && f != p && func_002FAFA0(f, p) != 0)
             return 1;
     }
     return 0;
@@ -1307,12 +1332,10 @@ void func_003255C0(void)
 
     if (n < 0)
         n = 0;
-    if (func_0036B260() == 0) {
-        if (n > 0)
-            n = 1;
-    } else if (n > 1) {
-        n = 2;
-    }
+    if (func_0036B260() != 0)
+        n = n < 2 ? n : 2;
+    else
+        n = n <= 0 ? n : 1;
     if (n == 0)
         return;
     for (k = 0; k < n; k++) {

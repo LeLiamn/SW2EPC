@@ -10,6 +10,10 @@
  * with a question mark are hypotheses.
  */
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0027DEA0   /* the original callers here see it this way */
+void func_0027DEA0(int, unsigned char);
+#endif
 #define SW2E_FILE_OBJ_ACTION_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -249,12 +253,28 @@ void func_0027E6E0(u8 *u, int f, int off)
         u[0x69] |= 0x40;
 }
 
-/* Whether bit `k` of set `s` is on. */
-static int bit_on(u8 *s, u32 k)
+/* Whether bit `k` (a byte; 0 = none) of set `s` is on. */
+static inline int bit_on(u8 *s, u8 k)
 {
-    if ((k & 0xFF) == 0)
+    int b = k;
+    u32 v;
+
+    if (b == 0)
         return 0;
-    return (1 << (k & 7) & s[(int)(k & 0xFF) >> 3]) != 0;
+    v = s[b / 8];
+    return (v & 1 << (b % 8)) != 0;
+}
+
+/* The same test, with the byte index taken unsigned. */
+static inline int bit_on_u(u8 *s, u8 k)
+{
+    u32 b = k;
+    u32 v;
+
+    if (b == 0)
+        return 0;
+    v = s[b / 8];
+    return (v & 1 << ((int)b % 8)) != 0;
 }
 
 /* 0x0027E730, 0xD0 bytes. Stage unit `u`'s object flags (by its object's bit). */
@@ -264,10 +284,10 @@ void func_0027E730(u8 *u, int off)
 
     if (bit_on(g_0045D55C, k))
         func_0027E6E0(u, u[0x69] & 2, off);
-    else if (off == 0)
-        u[0x69] |= 0x46;
-    else
+    else if (off != 0)
         u[0x69] &= 0xB9;
+    else
+        u[0x69] |= 0x46;
 }
 
 /* 0x0027E800, 0xB8 bytes. */
@@ -275,12 +295,15 @@ void func_0027E800(u8 *u, int on)
 {
     u32 k = func_001FF100(*(u16 *)(u + 0x54), 10);
 
-    if (!bit_on(g_0045D558, k))
-        on = on == 0;
-    if (on == 0)
-        u[0x69] |= 0x40;
-    else
+    switch (bit_on_u(g_0045D558, k)) {
+    case 0:
+        on = (on != 0) ^ 1;
+        break;
+    }
+    if (on != 0)
         u[0x69] &= 0xBF;
+    else
+        u[0x69] |= 0x40;
 }
 
 /* 0x0027E8C0, 0xC8 bytes, matching. Starts map object `k`'s action (argument `arg`). */
@@ -405,22 +428,27 @@ int func_0027EC40(int n, u32 a)
     return 0;
 }
 
-/* 0x0027ED90, 0x70 bytes. The three side gates (`how` 0-3, else 4). */
-int func_0027ED90(int k, char how)
+/* 0x0027ED90, 0x70 bytes, matching. The three side gates (`how` 0-3, else 4). */
+int func_0027ED90(int k, u8 how)
 {
-    int v;
-
-    if (how == 3)
-        v = 3;
-    else if (how == 2)
-        v = 2;
-    else if (how == 1)
-        v = 1;
-    else if (how == 0)
-        v = 0;
-    else
-        v = 4;
-    func_0027DEA0(k, v);
+    switch (how) {
+    default:
+        how = 4;
+        break;
+    case 0:
+        how = 0;
+        break;
+    case 1:
+        how = 1;
+        break;
+    case 2:
+        how = 2;
+        break;
+    case 3:
+        how = 3;
+        break;
+    }
+    func_0027DEA0(k, how);
     return 0;
 }
 

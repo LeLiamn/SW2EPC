@@ -47,7 +47,8 @@ extern ps2ptr g_00563280_a;           /* the destructor chain */
 #define g_00563280 ((Destructor *)PS2_PTR(g_00563280_a))
 #define g_00563280_SET(v) (g_00563280_a = PS2_ADDR(v))
 #else
-extern Destructor *g_00563280;
+extern Destructor *g_00563280[];
+#define g_00563280 (g_00563280[0])
 #define g_00563280_a (*(ps2ptr *)&g_00563280)
 #define g_00563280_SET(v) (g_00563280 = (v))
 #endif
@@ -68,16 +69,19 @@ void func_0011EB80(void *to, const void *from, u32 size);  /* memcpy */
 
 int func_00117F90(int a, int b);
 
-/* 0x00117EB0, 0x54 bytes. Runs the destructor chain. */
+/* 0x00117EB0, 0x54 bytes, matching. Runs the destructor chain. */
+#pragma push
+#pragma no_branch_likely off
 void func_00117EB0(void)
 {
-    while (g_00563280 != 0) {
-        Destructor *d = g_00563280;
+    Destructor *d;
 
+    while ((d = g_00563280) != 0) {
         g_00563280_SET(d->next);
         d->run(d->object, -1);
     }
 }
+#pragma pop
 
 /* 0x00117F10, 0x78 bytes, matching. Runs the constructors from `start` to `end`, then func_00117F90. */
 int func_00117F10(void (**start)(void), void (**end)(void), int a, int b)

@@ -40,7 +40,7 @@ extern int g_007B9F30[], g_007B9F34[], g_007B9F38[], g_007B9F3C[];   /* the valu
 
 void func_0037FD50(int a, int x, int y, int o);
 void func_00381CA0(int a, int x, int y, int k, int b);
-void func_001204B0(char *buf, char *fmt, int v);
+void func_001204B0(char *buf, char *fmt, ...);
 void func_002CD780(int v, int a, int x, int y, int b, int w, int h, int c, int p8);
 int func_00382620(int k);
 int func_00330650(int k);
@@ -753,7 +753,8 @@ extern ps2ptr g_007BA7E0_a;
 #define g_007BA7E0 ((u8 *)PS2_PTR(g_007BA7E0_a))
 #define g_007BA7E0_SET(v) (g_007BA7E0_a = PS2_ADDR(v))
 #else
-extern u8 *g_007BA7E0;
+extern u8 *g_007BA7E0[];
+#define g_007BA7E0 (g_007BA7E0[0])
 #define g_007BA7E0_a (*(ps2ptr *)&g_007BA7E0)
 #define g_007BA7E0_SET(v) (g_007BA7E0 = (v))
 #endif
@@ -1055,8 +1056,8 @@ void func_00392A10(void)
 /* Item rows, gauges and two more command steps (0x00381DF0, 0x00382410, 0x00383050,
  * 0x00389E40, 0x0038A8F0, 0x0038AB80). */
 
-extern int g_0056CCA4[4];                /* the text style: colours */
-extern float g_0056CCC0[2];              /* the text style: sizes */
+extern int g_0056CCA4[];                 /* the text style: colours */
+extern float g_0056CCC0[];               /* the text style: sizes */
 extern char g_00459590[], g_00459500[];
 extern u32 g_00459910, g_00459914;
 extern u8 g_00459870[][0x14];
@@ -1065,7 +1066,7 @@ extern int g_007B9F30[], g_007B9F34[], g_007B9F38[];
 void func_00120B78(char *to, const char *from, int n);
 void func_0037DDD0(int a, int b, int c, int d);
 
-static void text_style(int col, float size)
+static inline void text_style(int col, float size)
 {
     g_0056CCA4[0] = col;
     g_0056CCA4[1] = col;
@@ -1075,16 +1076,27 @@ static void text_style(int col, float size)
     g_0056CCC0[1] = size;
 }
 
-/* 0x00381DF0, 0x1F8 bytes. Draws an item row with its target's name (items 0x2D, 0x34, 0x37). */
+/* The same, the sizes written first. */
+static inline void text_style_sizes_first(int col, float size)
+{
+    g_0056CCC0[0] = size;
+    g_0056CCC0[1] = size;
+    g_0056CCA4[0] = col;
+    g_0056CCA4[1] = col;
+    g_0056CCA4[2] = col;
+    g_0056CCA4[3] = col;
+}
+
+/* 0x00381DF0, 0x1F8 bytes, matching. Draws an item row with its target's name (items 0x2D, 0x34, 0x37). */
 void func_00381DF0(int a, int x, int y, int item, int sel, int w)
 {
     u8 *m = (u8 *)PS2_PTR(func_002FC2C0()[0x1AB]);
     char buf[64];
 
-    if (sel == 0)
-        func_002C80A0(x, y, 0, 0x118, 0x18, 0x80, 1);
-    else
+    if (sel != 0)
         func_002C8500(x, y, 0, 0x118, 0x18, 0x80, 1);
+    else
+        func_002C80A0(x, y, 0, 0x118, 0x18, 0x80, 1);
     func_003B5820(item, x + 10, y, 0, 0x80, 1);
     func_00381CA0(a, x + 0x2C, y, item, w);
     buf[0] = 0;
@@ -1096,7 +1108,7 @@ void func_00381DF0(int a, int x, int y, int item, int sel, int w)
         func_00120B78(buf, func_002F8DE0(*(int *)(m + 0x18)), 0x40);
     text_style(6, 16.0f);
     func_00146B40((const unsigned char *)(buf), x + 0x90, y + 4, 0x7A, 0x10, 1, 0);
-    text_style(5, 16.0f);
+    text_style_sizes_first(5, 16.0f);
 }
 
 /* 0x00382410, 0x180 bytes. Draws window 1's rank stars (`n` of 5 lit). */
@@ -1123,23 +1135,23 @@ void func_00382410(u8 *t, int n)
     func_00105230(p, 1);
 }
 
-/* 0x00383050, 0x1E4 bytes. Draws a value box (`v` -1: the empty text). */
+/* 0x00383050, 0x1E4 bytes, matching. Draws a value box (`v` -1: the empty text). */
 void func_00383050(u8 *t, int x, int y, int a, int b, int v)
 {
     char buf[16];
 
     func_003B5970(x, y, a, 0xD0, 0x14, 0x80, b);
     func_001ABEA0(t, 7, x + 0x18, y - 2, a, 0x80, 0x18, 0, 0x30, 0x80, 0x18, 0x80, 1, 0);
-    if (v == -1) {
-        func_001204B0(buf, g_00459590, 0);
-        text_style(5, 12.0f);
-        func_00146270((const unsigned char *)(buf), x + 0xA1, y + 4, 1, 0);
-        text_style(5, 16.0f);
-    } else {
+    if (v != -1) {
         func_001204B0(buf, g_00459500, v);
         func_002CD780(v, 0, x + 0xA1, y + 4, 0, 0xC, 0xC, 0x80, 1);
-        func_001ABEA0(t, 7, x + 0xA0, y - 2, a, 0x80, 0x18, 0, 0xd8, 0x80, 0x18, 0x80, 1, 0);
+    } else {
+        func_001204B0(buf, g_00459590);
+        text_style(5, 12.0f);
+        func_00146270((const unsigned char *)(buf), x + 0xA1, y + 4, 1, 0);
+        text_style_sizes_first(5, 16.0f);
     }
+    func_001ABEA0(t, 7, x + 0xA0, y - 2, a, 0x80, 0x18, 0, 0xd8, 0x80, 0x18, 0x80, 1, 0);
 }
 
 /* 0x00389E40, 0x150 bytes. Colours the map texture's palette: all provinces (`k` -1), or the
@@ -1339,15 +1351,18 @@ extern ps2ptr g_005BA6A0_a;
 #define g_005BA6A0 ((u8 *)PS2_PTR(g_005BA6A0_a))
 #define g_005BA6A0_SET(v) (g_005BA6A0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6A0;
+extern u8 *g_005BA6A0[];
+#define g_005BA6A0 (g_005BA6A0[0])
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
 
-/* 0x0037DA70, 0x40 bytes. Officer `o`'s look kind. */
+/* 0x0037DA70, 0x40 bytes, matching. Officer `o`'s look kind. */
 u32 func_0037DA70(int o)
 {
-    return g_005BA6A0[func_002F27D0(o) * 0x2C + 6];
+    int k = func_002F27D0(o);
+
+    return ((u8 (*)[0x2C])g_005BA6A0)[k][6];
 }
 
 /* 0x0037DAB0, 0x18 bytes, matching. */

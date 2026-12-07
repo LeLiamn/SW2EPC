@@ -25,6 +25,10 @@ void func_0035CB90(int);
 #define SW2E_OWN_PROTO_func_0035CBF0   /* the original callers here see it this way */
 void func_0035CBF0(int);
 #endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0035CC50   /* the original callers here see it this way */
+void func_0035CC50(int);
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -918,7 +922,7 @@ int func_003604B0(u32 s)
     return func_00361430(s, c, 3) != 0;
 }
 
-/* 0x003604E0, 0xE8 bytes. Reinforcements due this count (put off by 1-3 when there is nowhere to
+/* 0x003604E0, 0xE8 bytes, matching. Reinforcements due this count (put off by 1-3 when there is nowhere to
  * go). */
 void func_003604E0(void)
 {
@@ -928,13 +932,14 @@ void func_003604E0(void)
     for (s = 0; s < 2; s++) {
         if (t != func_0035F590(s))
             continue;
-        if (func_003604B0(s) == 0) {
-            u32 r = RANDOM();
-
-            func_0035F560(s, func_0035F590(s) + r % 3 + 1);
-        } else {
+        if (func_003604B0(s) != 0) {
             func_0035CC50(s);
             func_0035F560(s, 0xFF);
+        } else {
+            u32 r = RANDOM() % 3;
+            u32 v = func_0035F590(s);
+
+            func_0035F560(s, v + r + 1);
         }
     }
 }
@@ -1039,7 +1044,7 @@ int func_003608D0(void)
     }
 }
 
-/* 0x00360A00, 0x94 bytes. Battle end: time out. */
+/* 0x00360A00, 0x94 bytes, matching. Battle end: time out. */
 int func_00360A00(void)
 {
     int t = !(g_00669FA0[0] > g_00669F9C[0]);
@@ -1048,12 +1053,11 @@ int func_00360A00(void)
         return 0;
     if (func_0036D310() != 0) {
         func_0035C9D0(3, 0);
-        return 1;
-    }
-    if (func_0035F0C0() == 0)
+    } else if (func_0035F0C0() == 0) {
         func_0035C9D0(3, 0);
-    else
+    } else {
         func_0035C9D0(3, 1);
+    }
     return 1;
 }
 
@@ -1072,9 +1076,10 @@ int func_00360AA0(void)
     return 0;
 }
 
-/* 0x00360B00, 0x84 bytes. Runs the battle end checks (until one ends it). */
+/* 0x00360B00, 0x84 bytes, matching. Runs the battle end checks (until one ends it). */
 void func_00360B00(void)
 {
+#ifdef SW2E_PC
     int (*t[4])(void);
     u32 k;
 
@@ -1082,9 +1087,14 @@ void func_00360B00(void)
     t[1] = g_00415D10[1];
     t[2] = g_00415D10[2];
     t[3] = g_00415D10[3];
+#else
+    /* (a copy of the table at 0x00415D10) */
+    int (*t[4])(void) = { func_003607F0, func_003608D0, func_00360A00, func_00360AA0 };
+    u32 k;
+#endif
     for (k = 0; k < 4; k++) {
         if (t[k]() != 0)
-            return;
+            break;
     }
 }
 
@@ -1268,13 +1278,17 @@ void func_00361310(void)
     }
 }
 
-/* 0x00361430, 0x10C bytes. Up to `max` contested cells on the enemy's front (fewer than three of
+/* 0x00361430, 0x10C bytes, matching. Up to `max` contested cells on the enemy's front (fewer than three of
  * side `s`'s units there) into `out`. */
 u32 func_00361430(u32 s, u16 *out, u32 max)
 {
-    int e = func_0035D5A0(s), x, y;
-    u32 n = 0;
+    u32 n;
+    int x;
+    int y;
+    int e;
 
+    e = func_0035D5A0(s);
+    n = 0;
     for (y = 0; y < 0x19; y++) {
         for (x = 0; x < 0x19; x++) {
             u8 c[2];
@@ -1909,14 +1923,14 @@ u32 func_00362CE0(int s)
     return func_003620A0()->b82[s];
 }
 
-/* 0x00362D10, 0x60 bytes. */
+/* 0x00362D10, 0x60 bytes, matching. */
 int func_00362D10(int s, int k)
 {
     u32 v = func_00362C10(s, k);
 
     if (v >= 10)
         return 0;
-    return func_003F71B0(v) <= func_00362CE0(s);
+    return func_00362CE0(s) >= func_003F71B0(v);
 }
 
 /* 0x00362D70, 0x74 bytes, matching. */
@@ -2440,7 +2454,7 @@ void func_00364050(void)
     func_00362C50(0, func_00362D70(0) - 1);
 }
 
-/* 0x00364080, 0xF4 bytes. Side 1 picks one of the tactics it can afford at random (else its
+/* 0x00364080, 0xF4 bytes, matching. Side 1 picks one of the tactics it can afford at random (else its
  * last). */
 void func_00364080(void)
 {
@@ -2449,10 +2463,10 @@ void func_00364080(void)
     for (k = 0; k < 6; k++) {
         u32 v = func_00362C10(1, k);
 
-        if (v < 10 && func_003F71B0(v) <= func_00362CE0(1) && (best > 5 || RANDOM() % 100 < 0x32))
+        if (v < 10 && func_00362CE0(1) >= func_003F71B0(v) && (best > 5 || RANDOM() % 100 < 0x32))
             best = k;
     }
-    if (best > 5)
+    if (best >= 6)
         best = func_00362D70(1) - 1;
     func_00362C50(1, best);
 }
@@ -2477,23 +2491,30 @@ void func_00364180(void)
     func_00364050();
 }
 
-/* 0x00364220, 0x110 bytes. The tactics (1-9) open to officer `x` into `out`. */
+/* 0x00364220, 0x110 bytes, matching. The tactics (1-9) open to officer `x` into `out`. */
 int func_00364220(int x, u32 *out)
 {
-    int t = PS2_ADDR(func_002F7B10()), c = 0;
-    int n = func_002F7D90(0, (int (*)(void))(func_002F8160), x, 0, 1, 0);
+    int c;
     u32 k;
+    int n;
+    int t;
+
+    t = PS2_ADDR(func_002F7B10());
+    n = func_002F7D90(0, (int (*)(void))(func_002F8160), x, 0, 1, 0);
 
     if (n < 1)
         return 0;
+    c = 0;
     for (k = 0; k < 10; k++) {
         int ok;
 
         if (k == 0)
             continue;
-        ok = 1;
-        if (func_003F7270(k) != 1)
-            ok = func_00314BA0(func_003F73E0(k), (unsigned int *)PS2_PTR(t), n) != 0;
+        ok = 0;
+        if (func_003F7270(k) == 1)
+            ok = 1;
+        else if (func_00314BA0(func_003F73E0(k), (unsigned int *)PS2_PTR(t), n) != 0)
+            ok = 1;
         if (ok) {
             *out++ = k;
             c++;
@@ -2621,17 +2642,14 @@ void func_00364C30(void)
     func_00364050();
 }
 
-/* 0x00364C90, 0x164 bytes. Side 1's random tactics (3-5 by the difficulty's chances). */
+/* 0x00364C90, 0x164 bytes, matching. Side 1's random tactics (3-5 by the difficulty's chances: 20 to 100
+ * by difficulty, a copy of the table at 0x00415E60). */
 void func_00364C90(void)
 {
-    u32 t[5], n = 3, k;
+    u32 t[5] = { 20, 40, 60, 80, 100 };
+    u32 n = 3, k;
     int d;
 
-    t[0] = g_00415E60[0];
-    t[1] = g_00415E60[1];
-    t[2] = g_00415E60[2];
-    t[3] = g_00415E60[3];
-    t[4] = g_00415E60[4];
     d = func_003625B0();
     for (k = 3; k < 5; k++) {
         if (RANDOM() % 100 < t[d])

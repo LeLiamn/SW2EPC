@@ -1356,48 +1356,60 @@ int func_002FF230(int c, u32 i)
     return v;
 }
 
-/* 0x002FF330, 0x110 bytes. Sorts commands `c` by their values `v` (`n`), highest first, ties at
+/* 0x002FF330, 0x110 bytes, matching. Sorts commands `c` by their values `v` (`n`), highest first, ties at
  * random. */
 void func_002FF330(int *c, int *v, int n)
 {
-    int x, y;
+    int a;
+    int b;
+    int x;
+    int y;
+    int t;
 
     for (x = 0; x < n; x++) {
-        int a = v[x];
+        a = v[x];
 
         for (y = x + 1; y < n; y++) {
-            if (a < v[y] || (a == v[y] && func_0030CB50(0x32) != 0)) {
-                int t = c[x];
+            b = v[y];
+
+            if (a < b || (a == b && func_0030CB50(0x32) != 0)) {
+                t = c[x];
 
                 c[x] = c[y];
                 c[y] = t;
-                a = v[y];
+                a = b;
             }
         }
     }
 }
 
-/* 0x002FF440, 0x150 bytes. Force `f`'s region that lacks the most (more than its power / 200 +
+/* 0x002FF440, 0x150 bytes, matching. Force `f`'s region that lacks the most (more than its power / 200 +
  * 5 for kind 4); -1 for none. */
 int func_002FF440(int f, int kind)
 {
-    int reg[28], n = func_002FB320(f, reg), best = 0x19, most = 0, k;
+    int reg[28];
+    int n;
+    int d;
+    int best;
+    int k;
+    int most;
 
+    n = func_002FB320(f, reg);
+    best = 0x19;
+    most = 0;
     for (k = 0; k < n; k++) {
-        int have = func_0030AD80(reg[k]);
-
-        if (have != func_0030AE80(reg[k])) {
-            int lack = func_0030AE80(reg[k]) - have;
-
-            if (kind != 4 || func_002FAD90(f) / 200 + 5 < lack) {
-                if (!IS_FORCE(best) || most < lack) {
+        d = func_0030AD80(reg[k]);    /* what it has, then what it lacks */
+        if (d != func_0030AE80(reg[k])) {
+            d = func_0030AE80(reg[k]) - d;
+            if (kind != 4 || func_002FAD90(f) / 200 + 5 < d) {
+                if (!IS_FORCE(best) || most < d) {
                     best = reg[k];
-                    most = lack;
+                    most = d;
                 }
             }
         }
     }
-    if (!IS_FORCE(best))
+    if (best < 0 || best >= func_0030AB90())
         best = -1;
     return best;
 }
@@ -1508,17 +1520,23 @@ int func_0030C4E0(int r, int *out);
 void func_0030BBD0(int f, int a);
 void func_0030B440(int f);
 
-/* 0x002FFA70, 0xF8 bytes. How many of region `r`'s neighbours its force can attack. */
+/* 0x002FFA70, 0xF8 bytes, matching. How many of region `r`'s neighbours its force can attack. */
 int func_002FFA70(int r)
 {
-    int m, f = func_0030AFF0(r), l[8], n, k;
+    int n;
+    int l[8];
+    int g;
+    int f;
+    int k;
+    int m;
 
+    f = func_0030AFF0(r);
     if (!IS_FORCE(f))
         return 0;
     m = 0;
     n = func_0030C4E0(r, l);
     for (k = 0; k < n; k++) {
-        int g = func_0030AFF0(l[k]);
+        g = func_0030AFF0(l[k]);
 
         if (IS_FORCE(g) && func_002FD6E0(f, g) != 0)
             m++;
@@ -3284,28 +3302,31 @@ static int func_003058F0(int mark, int large, int total, int have)
  * fewer than three others or generic ones. */
 int func_00305970(u32 i, u32 *l, int n)
 {
-    int k2 = 0, oth = 0, named = 0, gen = 0, k;
+    int k2 = 0;
+    int oth = 0;
+    int named = 0;
+    int gen = 0;
+    int k;
+    u32 *p;
 
-    for (k = 0; k < n; k++, l++) {
-        if (func_002F3E30(*l) == 2)
+    for (k = 0, p = l; k < n; k++, p++) {
+        if (func_002F3E30(*p) == 2)
             k2++;
         else
             oth++;
-        if (func_002F3F20(*l) == 0)
-            gen++;
-        else
+        if (func_002F3F20(*p) != 0)
             named++;
+        else
+            gen++;
     }
-    if (gen > 2)
+    if (gen >= 3)
         named += gen - 3;
-    if (named < k2)
-        k2 = named;
-    if (k2 < 3)
+    named = named < k2 ? named : k2;
+    if (named < 3)
         return 1;
     if (func_002F3F20(i) == 0) {
-        if (gen < oth)
-            oth = gen;
-        if (oth < 3)
+        gen = gen < oth ? gen : oth;
+        if (gen < 3)
             return 1;
     }
     return 0;
@@ -3720,24 +3741,27 @@ void func_00306E30(void)
     p[0] = 2;
 }
 
-/* 0x00306F80, 0xBC bytes. Step 2: the force's leader gives a command (step 3 once it is
+/* 0x00306F80, 0xBC bytes, matching. Step 2: the force's leader gives a command (step 3 once it is
  * done). */
 int func_00306F80(void)
 {
     int *p = CPU_TURN(), g = ((int *)PS2_PTR(p[5]))[p[2]];
     int ok = 0;
+    int r;
 
     if (g < 0)
         ;
     else if (g < func_0030AB90())
         ok = 1;
     if (!ok)
-        p[0] = 5;
+        r = p[0] = 5;
     else if (func_002F8CB0(g) == 0)
-        p[0] = 5;
-    else if (func_00305040(func_002F8F20(g)) == 0)
+        r = p[0] = 5;
+    else if ((r = func_00305040(func_002F8F20(g))) == 0) {
         p[0] = 3;
-    return 5;
+        r = 5;
+    }
+    return r;
 }
 
 /* 0x00307040, 0x50 bytes, matching. Step 3: the next command, or step 4. */
@@ -4733,16 +4757,20 @@ int func_00309B50(u32 i, int r)
     return func_00309AC0(i, r);
 }
 
-/* 0x00309C30, 0x358 bytes. Officer `i` joins force `f`, in region `r` if possible: given a role
+/* 0x00309C30, 0x358 bytes, matching. Officer `i` joins force `f`, in region `r` if possible: given a role
  * (2 named, 1 generic) and a region (its home when it had none); the player's full force sends it
  * to a region of its own with the message; else region `r`, its own region, the force's home, any
  * of its regions, or it is set free. */
-int func_00309C30(u32 i, int f, int r)
+int func_00309C30(u32 v, int f, int r)
 {
-    u32 v = i;
-    int l[28], role, cur, n, k, home;
+    int l[28];
+    int role;
+    int cur;
+    int k;
+    int n;
+    int home;
 
-    role = func_002F3F20(v) == 0 ? 1 : 2;
+    role = func_002F3F20(v) != 0 ? 2 : 1;
     func_002F3CF0(v, role);
     cur = func_002F5CC0(v);
     if (!IS_FORCE(cur)) {
@@ -4751,7 +4779,7 @@ int func_00309C30(u32 i, int f, int r)
         if (IS_FORCE(h))
             func_002F5BE0(v, h);
     }
-    if (func_002FB2A0(f) != 0 && func_00327E50() <= func_002FB430(f)) {
+    if (func_002FB2A0(f) != 0 && (int)func_00327E50() <= (int)func_002FB430(f)) {
         if (!IS_FORCE(r) || f != func_0030AFF0(r)) {
             r = func_002F5CC0(v);
             if (!IS_FORCE(r) || f != func_0030AFF0(r))
@@ -4764,12 +4792,12 @@ int func_00309C30(u32 i, int f, int r)
     }
     if (IS_FORCE(r) && func_00309130(v, f, r, 1) != 0)
         return 0;
-    cur = func_002F5CC0(v);
-    if (IS_FORCE(cur)) {
-        if (func_00309130(v, f, cur, 1) != 0)
+    r = func_002F5CC0(v);
+    if (IS_FORCE(r)) {
+        if (func_00309130(v, f, r, 1) != 0)
             return 0;
-        if (func_002FB2A0(f) != 0 && func_0030AFF0(cur) == f)
-            return func_00309B50(v, cur);
+        if (func_002FB2A0(f) != 0 && func_0030AFF0(r) == f)
+            return func_00309B50(v, r);
     }
     home = func_002FB2D0(f);
     if (func_00309130(v, f, home, 1) != 0)
@@ -4779,7 +4807,8 @@ int func_00309C30(u32 i, int f, int r)
     n = func_002FB320(f, l);
     func_0030C920(l, n);
     for (k = 0; k < n; k++) {
-        if (func_00309130(v, f, l[k], 1) != 0)
+        r = l[k];
+        if (func_00309130(v, f, r, 1) != 0)
             break;
     }
     if (k == n)
@@ -4809,6 +4838,7 @@ int func_00309FB0(void)
 int func_0030A030(int f, int to)
 {
     int reg[28], nb[28], cand[28], n, k, j, m, c;
+    volatile int done = 0;
     u32 *o = func_002F7B10();
 
     n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8160, f, 0, 1, 0);
@@ -4841,7 +4871,7 @@ int func_0030A030(int f, int to)
         func_00323840(reg[k]);
     }
     func_002F8D20(f);
-    if (func_002FB2A0(f) == 0)
+    if (done == 0 && func_002FB2A0(f) == 0)
         func_002F8E80(f, 0x19F);
     func_003A7D90();
     return 0;
@@ -5387,22 +5417,31 @@ int func_0030B8F0(int r, int f, int *out)
     return n;
 }
 
-/* 0x0030BBD0, 0x1D8 bytes. Marks the regions of region `r`'s force connected to `r` (through
+/* 0x0030BBD0, 0x1D8 bytes, matching. Marks the regions of region `r`'s force connected to `r` (through
  * its own regions and those of forces at war with it); `r` itself when `self`. */
 void func_0030BBD0(int r, int self)
 {
-    int q[28], g, head = 0, cnt = 1, k;
+    int q[28];
+    int k;
+    int cnt;
+    int n;
+    int cur;
+    int g;
+    int o;
+    int head;
 
     func_0030B330();
     g = func_0030AFF0(r);
     q[0] = r;
+    head = 0;
     if (self != 0)
         func_0030B2B0(r);
+    cnt = 1;
     do {
-        int cur = q[head++];
+        cur = q[head++];
 
         for (k = 0; k < 6; k++) {
-            int n = func_0030AD20(cur, k), o;
+            n = func_0030AD20(cur, k);
 
             if (!IS_FORCE(n))
                 continue;

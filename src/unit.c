@@ -14,6 +14,10 @@
  * +0x280 / +0x288 linked units (rider, mount?).
  */
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_001BE930   /* the original callers here see it this way */
+int func_001BE930(int);
+#endif
 #define SW2E_FILE_UNIT_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -104,63 +108,85 @@ void func_00150930(Unit *u)
     }
 }
 
+static inline void unit_clear_effects2(u8 *m, u8 *desc)
+{
+    func_001185E0(m, 0xB0, 0);
+    S16(m, 0x78) = -1;
+    S16(m, 0x80) = -1;
+    S16(m, 0x82) = -1;
+    S16(m, 0x84) = -1;
+    S16(m, 0x86) = -1;
+    S16(m, 0x88) = -1;
+    S16(m, 0x8A) = -1;
+    U8(m, 0x94) = 0xFF;
+    U8(m, 0x95) = 0xFF;
+    F32(m, 0x54) = 1.0f;
+    U16(m, 0x98) = 0xFFFF;
+    if (desc != 0)
+        PTR_SET(m, 0x30, PTR(desc, 8));
+}
+
 /* Clears a unit's effect slots and the state that goes with them. */
 static inline void unit_clear_effects(Unit *u)
 {
     u8 *desc = PTR(u, 0x110);
+    u8 *m = (u8 *)u + 0x1E0;
 
-    func_001185E0(u + 0x1E0, 0xB0, 0);
-    S16(u, 0x258) = -1;
-    S16(u, 0x260) = -1;
-    S16(u, 0x262) = -1;
-    S16(u, 0x264) = -1;
-    S16(u, 0x266) = -1;
-    S16(u, 0x268) = -1;
-    S16(u, 0x26A) = -1;
-    U8(u, 0x274) = 0xFF;
-    U8(u, 0x275) = 0xFF;
-    F32(u, 0x234) = 1.0f;
-    S16(u, 0x278) = -1;
+    func_001185E0(m, 0xB0, 0);
+    S16(m, 0x78) = -1;
+    S16(m, 0x80) = -1;
+    S16(m, 0x82) = -1;
+    S16(m, 0x84) = -1;
+    S16(m, 0x86) = -1;
+    S16(m, 0x88) = -1;
+    S16(m, 0x8A) = -1;
+    U8(m, 0x94) = 0xFF;
+    U8(m, 0x95) = 0xFF;
+    F32(m, 0x54) = 1.0f;
+    U16(m, 0x98) = 0xFFFF;
     if (desc != 0)
-        PTR_SET(u, 0x210, PTR(desc, 8));
+        PTR_SET(m, 0x30, PTR(desc, 8));
 }
 
-/* 0x00150A10, 0x104 bytes. Ends a unit's effects (+0x258, +0x260-0x26A), then clears them. */
+/* 0x00150A10, 0x104 bytes, matching. Ends a unit's effects (+0x258, +0x260-0x26A), then clears them. */
 void func_00150A10(Unit *u)
 {
     int i;
+    u8 *m = (u8 *)u + 0x1E0;
+    u8 *desc = PTR(u, 0x110);
 
     if (S16(u, 0x258) != -1)
         func_001AE090(g_005ADD80[S16(u, 0x258)]);
     for (i = 0; i < 6; i++) {
-        if (S16(u, 0x260 + i * 2) != -1)
-            func_001AE090(g_005ADD80[S16(u, 0x260 + i * 2)]);
+        if (S16(m + i * 2, 0x80) != -1)
+            func_001AE090(g_005ADD80[S16(m + i * 2, 0x80)]);
     }
-    unit_clear_effects(u);
+    unit_clear_effects2(m, desc);
 }
 
-/* 0x00150B20, 0x84 bytes. Clears them without ending them. */
+/* 0x00150B20, 0x84 bytes, matching. Clears them without ending them. */
 void func_00150B20(Unit *u)
 {
     unit_clear_effects(u);
 }
 
-/* 0x00150BB0, 0x98 bytes. Unlinks a unit (+0x270 both ways), its rider (+0x280) and what it
+/* 0x00150BB0, 0x98 bytes, matching. Unlinks a unit (+0x270 both ways), its rider (+0x280) and what it
  * carries (+0x288), ending their effects. */
 void func_00150BB0(Unit *u)
 {
     Unit *v = PTR(u, 0x270);
+    u8 *m = (u8 *)u + 0x1E0;
 
     if (v != 0) {
-        PTR_SET(u, 0x270, 0);
+        PTR_SET(m, 0x90, 0);
         PTR_SET(v, 0x270, 0);
     }
-    v = PTR(u, 0x280);
+    v = PTR(m, 0xA0);
     if (v != 0) {
         func_0016BD30(u);
         func_00150A10(v);
     }
-    if (PTR(u, 0x288) != 0) {
+    if (PTR(m, 0xA8) != 0) {
         v = func_0016BE40(u);
         func_001CF2A0(u, v, 0);
         func_00150A10(v);
@@ -353,7 +379,7 @@ void func_001512F0(Unit *u)
 extern u8 g_00693970[];                 /* the game state: the officers at +0x100C0 */
 extern u8 g_006A3A30[][0xC0];            /* the officers (+0x86 maximum, +0x88 current: life?) */
 extern u32 g_0076E700[];
-extern u32 g_00669DB8;                   /* the game mode (4: ?) */
+extern u32 g_00669DB8[];                 /* the game mode (4: ?) */
 extern u32 g_00669F60[];                 /* battle flags */
 extern int g_0045D2C8;                   /* (small data) */
 extern float g_0045CC7C;                 /* (small data) */
@@ -362,6 +388,7 @@ extern short g_0045CC60[4];              /* (small data) four more */
 extern u16 g_004063E8[5];                /* 101, 103, 105, 107, 44 */
 extern short g_004063F8[];
 extern u8 g_0072CEE8[][0x120];
+extern u8 g_006CDF50[];                  /* the unit set-up records (0x150 bytes each) */
 extern u8 g_005B49E0[][0xF0];
 
 void func_0029E3C0(u8 *a, u8 b);
@@ -384,7 +411,7 @@ void func_001514C0(Unit *u)
     u8 p;
 
     BIT(u, 0x19C, 6) = 0;
-    if (g_00669DB8 != 4) {
+    if (g_00669DB8[0] != 4) {
         u8 lv = (u8)(S16(rec, 0x88) / func_00271210(u));
 
         U8(u, 0x182) = lv;
@@ -441,7 +468,7 @@ void func_001514C0(Unit *u)
             func_001C8950(1);
         } else if ((g_00669F60[0] & 0x14000002) == 0 && func_002713A0(u) != 0
                    && BIT(u, 0x19E, 2) == 0) {
-            if (g_00669DB8 == 4) {
+            if (g_00669DB8[0] == 4) {
                 func_001D0E60(PS2_ADDR(u));
             } else if (PLAYER(u) < 2) {
                 g_00669F60[0] |= 0x800000;
@@ -449,7 +476,7 @@ void func_001514C0(Unit *u)
                 g_0045D2C8 = 0;
                 func_001C8950(1);
             }
-        } else if (g_00669DB8 != 4) {
+        } else if (g_00669DB8[0] != 4) {
             func_001D0E60(PS2_ADDR(u));
             if (PLAYER(u) < 2)
                 func_001512F0(u);
@@ -470,7 +497,7 @@ void func_001514C0(Unit *u)
             func_001512F0(u);
     }
     p = PLAYER(u);
-    if (p < 2 && (g_00669F60[0] & 8) == 0 && g_00669DB8 != 4) {
+    if (p < 2 && (g_00669F60[0] & 8) == 0 && g_00669DB8[0] != 4) {
         float f = func_00271380(U8(u, 0x182));
 
         if (f < g_0045CC7C)
@@ -478,43 +505,54 @@ void func_001514C0(Unit *u)
     }
 }
 
-/* 0x00151A90, 0x1D0 bytes. A unit gets up again (?): the end of the defeat state, and the
+/* 0x00151A90, 0x1D0 bytes, matching. A unit gets up again (?): the end of the defeat state, and the
  * battle's reaction (or, with `quiet`, a flag for the player's aura). */
 void func_00151A90(Unit *u, int quiet)
 {
+    struct {
+        u8 pad0[0x118];
+        int id;              /* +0x118 */
+        int on;              /* +0x11C */
+        u8 pad120[0x2E];
+        u8 player;           /* +0x14E */
+        u8 pad14F[0x65];
+        u32 aura;            /* +0x1B4 */
+    } *w = (void *)u;
+
     func_001D0F20(PS2_ADDR(u));
-    if (PLAYER(u) < 2 && func_001BE930(S32(u, 0x118)) != 0 && S32(u, 0x11C) != 0)
-        S32(u, 0x1B4) = S32(u, 0x118) * 0x150 + 0x6CE090;
-    if (g_00669DB8 != 4) {
+    if (w->player < 2 && func_001BE930(w->id) != 0 && w->on != 0)
+        w->aura = PS2_ADDR(g_006CDF50 + w->id * 0x150 + 0x140);
+    if (g_00669DB8[0] != 4) {
         func_00271870();
+        if (quiet != 0)
+            *(u32 *)(g_0072CEB0[w->player] + 0x38) |= 8;
         if (quiet == 0) {
             if ((BIT(u, 0x19F, 1) || BIT(u, 0x19D, 5)) && BIT(u, 0x19E, 2) == 0
-                && PLAYER(u) < 2 && (U32(ACT(u), 0x18) & 0x8000000) == 0
+                && w->player < 2 && (U32(ACT(u), 0x18) & 0x8000000) == 0
                 && (g_00669F60[0] & 0x14080002) == 0) {
                 g_00669F60[0] |= 0x2000000;
                 func_001F20E0(PS2_ADDR(u), 1);
                 g_0045D2C8 = 0;
                 func_001C8950(1);
             }
-        } else {
-            *(u32 *)(g_0072CEE8[PLAYER(u)]) |= 8;
         }
-        if (PLAYER(u) < 2)
+        if (w->player < 2)
             g_0045CC7C = 1.0f;
         BIT(u, 0x19C, 6) = 0;
-        if (PLAYER(u) < 2)
-            func_003E2D30(PLAYER(u));
+        if (w->player < 2)
+            func_003E2D30(w->player);
     }
 }
 
-/* 0x00151C60, 0x84 bytes. Starts the action the AI chose (when it exists and is not the current
+/* 0x00151C60, 0x84 bytes, matching. Starts the action the AI chose (when it exists and is not the current
  * one). */
 int func_00151C60(Unit *u)
 {
-    u32 a = func_00271540(u) & 0xFFFF;
+    u8 *m = (u8 *)u + 0x1E0;
+    u16 a = func_00271540(u);
     u8 *d = DESC(u);
 
-    if (a < U32(PTR(d, 4), 8) && S16(PTR(d, 8), a * 0x20 + 2) != -1 && a != U16(ACT(u), 0))
+    if (a < U32(PTR(d, 4), 8) && U16(PTR(d, 8) + a * 0x20, 2) != 0xFFFF && a != U16(PTR(m, 0x30), 0))
         func_00156AF0(u, a);
     return 1;
 }
@@ -551,23 +589,33 @@ int func_00151D60(Unit *u)
     return 1;
 }
 
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) UQ16;   /* a quadword (lq/sq copies) */
+
 /* 0x00151DE0, 0xC4 bytes. A fall at speed 14 or more in the air: action 0x30 / 0x31, moving
  * along `v`, speed divided by 16. */
 int func_00151DE0(Unit *u, const u32 *v)
 {
     u32 f = U32(ACT(u), 0x18);
+    struct {
+        u8 pad0[0x10];
+        UQ16 move;           /* +0x10 */
+        u8 pad20[0x24];
+        float fall;          /* +0x44 */
+        u8 pad48[4];
+        float speed;         /* +0x4C */
+    } *m = (void *)((u8 *)u + 0x1E0);
 
     if ((f & 0x20) == 0 || (f & 0x800) == 0)
         return 0;
-    if (F32(u, 0x22C) < 14.0f)
+    if (m->speed < 14.0f)
         return 0;
-    func_00156AF0(u, (f & 0x1000000) == 0 ? 0x30 : 0x31);
-    U32(u, 0x1F0) = v[0];
-    U32(u, 0x1F4) = v[1];
-    U32(u, 0x1F8) = v[2];
-    U32(u, 0x1FC) = v[3];
-    F32(u, 0x22C) = F32(u, 0x22C) / 16.0f;
-    F32(u, 0x224) = 0.0f;
+    if (f & 0x1000000)
+        func_00156AF0(u, 0x31);
+    else
+        func_00156AF0(u, 0x30);
+    m->move = *(const UQ16 *)v;
+    m->speed = m->speed / 16.0f;
+    m->fall = 0.0f;
     return 1;
 }
 
@@ -797,7 +845,7 @@ int func_00152840(Unit *u, Unit *v, u8 *hit)
     u32 fu, fv;
     float d[4];
 
-    if (g_00669DB8 == 4)
+    if (g_00669DB8[0] == 4)
         return 0;
     if (v == 0 || hit == 0)
         return 0;
@@ -1133,7 +1181,7 @@ static inline void unit_flinch(Unit *u, u8 *hit, float *dir, int back, short dam
     unit_push(u, hit, dir);
     a = S16(hit, 0xC);
     b = a + back;
-    if (g_00669DB8 != 4 && U8(OFFICER(u), 0xAB) != 0) {
+    if (g_00669DB8[0] != 4 && U8(OFFICER(u), 0xAB) != 0) {
         if (b == 0x22)
             b = 0x13;
         else if (b == 0x23)
@@ -1217,7 +1265,7 @@ void func_00153C40(Unit *u, u8 *hit, float *dir, u16 base)
         F32(u, 0x1F0 + i * 4) = dir[i] * -1.0f;
     F32(u, 0x22C) = (float)(s8)hit[10];
     b = S16(hit, 0xE) + (base & 0xFF);
-    if (g_00669DB8 != 4 && U8(OFFICER(u), 0xAB) != 0) {
+    if (g_00669DB8[0] != 4 && U8(OFFICER(u), 0xAB) != 0) {
         if (b == 0x22)
             b = 0x13;
         else if (b == 0x23)
@@ -1464,7 +1512,7 @@ int func_00155310(float dt, float speed, Unit *u)
  * close by) in the special state (+0xE8). */
 static inline void unit_jump_speed(Unit *u)
 {
-    if (g_00669DB8 == 4) {
+    if (g_00669DB8[0] == 4) {
         F32(u, 0x224) = 14.0f;
     } else {
         u8 *rec = OFFICER(u);
@@ -1495,7 +1543,7 @@ int func_00155360(float dt, float g, Unit *u)
     } else if (S32(u, 0x118) == 0x3C && S16(ACT(u), 0) == 0xF && (U32(u, 0x13C) & 0x10000)) {
         unit_jump_speed(u);
     }
-    if (g_00669DB8 == 4) {
+    if (g_00669DB8[0] == 4) {
         saved = F32(u, 0x44);
         F32(u, 0x44) = (float)S16(u, 0x25A);
     }
@@ -1508,10 +1556,10 @@ int func_00155360(float dt, float g, Unit *u)
     } else {
         fast = 0;
     }
-    if (g_00669DB8 != 4)
+    if (g_00669DB8[0] != 4)
         ground = F32(u, 0xE0);
     landing = F32(u, 0x224) < -0.0001f && !(F32(u, 0x44) <= ground + 0.0001f);
-    if (g_00669DB8 == 4) {
+    if (g_00669DB8[0] == 4) {
         S16(u, 0x25A) = (short)(int)F32(u, 0x44);
         F32(u, 0x44) = saved;
     }
@@ -1521,7 +1569,7 @@ int func_00155360(float dt, float g, Unit *u)
         int hard = 0;
         u32 f = U32(ACT(u), 0x18);
 
-        if (g_00669DB8 != 4)
+        if (g_00669DB8[0] != 4)
             F32(u, 0x44) = ground;
         if ((U32(ACT(u), 0x18) & 0x40) == 0) {
             hard = 1;
@@ -1789,7 +1837,7 @@ void func_00156070(Unit *u)
     F32(a, 0x214) = len;
     F32(a, 0x210) = len;
     U8(a, 0x21D) = (U32(PTR(u, 0x214), 0x18) & 0x40000000) != 0;
-    if (g_00669DB8 == 4)
+    if (g_00669DB8[0] == 4)
         U8(a, 0x21D) = 0;
     U8(a, 0x21E) = (U32(ACT(u), 0x18) & 0x8000000) != 0;
     save_pose(a);
@@ -1870,7 +1918,7 @@ void func_00156720(Unit *u)
         }
     }
     if (hit != 0 && (s8)U8(u, 0x19C) >= 0) {
-        if ((U32(hit, 0x2C) & 0x1000000) && g_00669DB8 != 4)
+        if ((U32(hit, 0x2C) & 0x1000000) && g_00669DB8[0] != 4)
             func_002A6D20(PLAYER(u), 0x239);
         if (PLAYER(u) < 2) {
             if (U32(hit, 0x2C) & 0x40000000) {
@@ -1962,10 +2010,10 @@ void func_00156AF0(Unit *u, u16 id)
         BIT(u, 0x27C, 1) = 1;
         for (i = 0; i < 4; i++)
             U32(u, 0x200 + i * 4) = U32(u, 0x1D0 + i * 4);
-        if (g_00669DB8 != 4)
+        if (g_00669DB8[0] != 4)
             F32(u, 0x44) = F32(u, 0xE0) < y ? F32(u, 0xE0) : y;
     }
-    if (g_00669DB8 != 4) {
+    if (g_00669DB8[0] != 4) {
         short a = S16(ACT(u), 0);
         int turned = 0;
 
@@ -2795,7 +2843,7 @@ static inline void attack_effects(Unit *u, u8 *hit, float t, float dt, int force
     int fire = force;
 
     func_00159650(t, u, hit);
-    if (g_00669DB8 != 4 && (hit[0x16] != 0xFF || hit[0x17] != 0xFF)) {
+    if (g_00669DB8[0] != 4 && (hit[0x16] != 0xFF || hit[0x17] != 0xFF)) {
         float a = (float)hit[0x16];
 
         if (hit[0x16] == hit[0x17])
@@ -2946,7 +2994,7 @@ int func_0015ABD0(float dt, Unit *u)
     u8 kind;
     char c;
 
-    if (g_00669DB8 == 4 || g_00669DB8 == 2)
+    if (g_00669DB8[0] == 4 || g_00669DB8[0] == 2)
         return 1;
     if (S16(u, 0x278) != -1) {
         int i;
@@ -3493,7 +3541,7 @@ void func_0015C2A0(float dt, Unit *u)
     if (U32(act, 0x1C) & 2) {
         float s;
 
-        if (g_00669DB8 == 4) {
+        if (g_00669DB8[0] == 4) {
             s = 14.0f;
         } else if ((U8(u, 0xE8) & 3) >> 1 == 1) {
             float x = F32(u, 0xF0), z = F32(u, 0xF8);
@@ -3545,7 +3593,7 @@ void func_0015C2A0(float dt, Unit *u)
                     else
                         move_along(u, spd, dt, &F32(u, 0x1D0));
                 }
-            } else if (g_00669DB8 != 4) {
+            } else if (g_00669DB8[0] != 4) {
                 func_00155310(dt, run_speed(u) + 3.0f, u);
             }
         }
@@ -3787,50 +3835,69 @@ int func_0015E890(int *out, int k)
     return 1;
 }
 
-/* 0x0015E8F0, 0x134 bytes. The reaction kind of situation `k` (0-13; some at random); -1 for
+/* 0x0015E8F0, 0x138 bytes, matching. The reaction kind of situation `k` (0-13; some at random); -1 for
  * none. */
 int func_0015E8F0(u32 k)
 {
     u32 r;
+    int v;
 
     switch (k) {
     case 0:
     case 1:
         r = (RANDOM() & 0xFFFF) % 100;
         if (r < 0x19)
-            return -1;
-        if (r < 0x32)
-            return 1;
-        return 0;
+            v = -1;
+        else if (r < 0x32)
+            v = 1;
+        else
+            v = 0;
+        break;
     case 2:
         r = (RANDOM() & 0xFFFF) % 100;
         if (r < 0x32)
-            return 1;
-        return 0;
+            v = 1;
+        else
+            v = 0;
+        break;
     case 3:
-        return 2;
+        v = 2;
+        break;
     case 4:
-        return 3;
+        v = 3;
+        break;
     case 5:
-        return 1;
+        v = 1;
+        break;
     case 6:
-        return 4;
+        v = 4;
+        break;
     case 7:
-        return 5;
+        v = 5;
+        break;
     case 8:
-        return 6;
+        v = 6;
+        break;
     case 9:
-        return 7;
+        v = 7;
+        break;
     case 10:
-        return 8;
+        v = 8;
+        break;
     case 11:
-        return 9;
+        v = 9;
+        break;
     case 12:
-        return 10;
+        v = 10;
+        break;
     case 13:
-        return 11;
+        v = 11;
+        break;
+    default:
+        v = -1;
+        break;
     }
-    return -1;
+    return v;
 }
 
 extern u8 g_00669FB1, g_00669FB2;        /* the players' "hit" voice switches? */
@@ -3845,7 +3912,7 @@ void func_0015EA30(Unit *u, Unit *v, u8 *hit, short damage, int charged, int spe
 {
     int said = 0;
 
-    if (g_00669DB8 == 4)
+    if (g_00669DB8[0] == 4)
         return;
     if (v != 0) {
         if ((PLAYER(u) < 2 && g_00669FB1 != 0) || (PLAYER(v) < 2 && g_00669FB2 != 0))
@@ -4065,14 +4132,14 @@ void func_0015EE10(float dt, float dt2, Unit *u)
                 F32(u, 0x1E0 + i * 4) = F32(u, 0x1E0 + i * 4) / len * 5.0f;
         }
     }
-    if (g_00669DB8 == 4)
+    if (g_00669DB8[0] == 4)
         func_003E9380(u);
     func_0015BEA0(s, u);
     if ((s8)U8(u, 0x19C) >= 0
         && (PTR(u, 0x11C) == 0 || F32(PTR(u, 0x11C), 0x214) <= 0.0f)) {
         u8 *a = ACT(u), *h = PTR(a, 0x14);
 
-        if (g_00669DB8 != 4) {
+        if (g_00669DB8[0] != 4) {
             int m;
 
             if (a[0xD] != 0xFF && AT_FRAME(a[0xD], F32(u, 0x21C), s)) {

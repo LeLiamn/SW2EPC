@@ -76,10 +76,15 @@ void func_0032D0E0(void);
 char *func_0032D270(int s);
 int func_0032D180(int s);
 
-/* 0x00329D20, 0x14 bytes. The current event's part `k`. */
+/* 0x00329D20, 0x14 bytes, matching. The current event's part `k`. */
 u8 *func_00329D20(int k)
 {
+#ifdef SW2E_PC
     return PS2_LOADP(u8 *, (g_0045D6D4 + k * 8 + 4));
+#else
+    struct { int a; u8 *p; } *t = (void *)g_0045D6D4;
+    return t[k].p;
+#endif
 }
 
 /* 0x00329D40, 0x20 bytes, matching. Its script. */

@@ -624,7 +624,7 @@ int func_002F4900(u32 i, int k);
 void func_002F4980(u32 i, int k, int on);
 int func_002F57A0(u32 w);
 int func_002F57F0(u8 w);
-int func_002F5840(int g);
+u8 func_002F5840(int g);
 int func_002F5890(u32 i);
 void func_002F5B30(u8 *p, int f);
 int func_002F5C50(u8 *p);
@@ -1269,10 +1269,10 @@ int func_002F57F0(u8 w)
     return 0;
 }
 
-/* 0x002F5840, 0x50 bytes. The number of attributes a weapon grade allows. */
-int func_002F5840(int g)
+/* 0x002F5840, 0x50 bytes, matching. The number of attributes a weapon grade allows. */
+u8 func_002F5840(int g)
 {
-    int r = 8;
+    u8 r = 8;
 
     switch (g) {
     case 0:

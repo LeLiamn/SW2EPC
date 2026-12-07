@@ -1233,7 +1233,7 @@ u32 func_00190D50(void)
 }
 
 /* 0x00190D60, 0x78 bytes, matching. The map part of the province at `cell`. */
-u8 func_00190D60(u8 *cell)
+u32 func_00190D60(u8 *cell)
 {
     u8 *e = province_at(g_0045D2F0, cell);
 
@@ -1242,7 +1242,7 @@ u8 func_00190D60(u8 *cell)
     return U8(PTR(e, 0), 9);
 }
 
-/* 0x00190DE0, 0x68 bytes. `cell` in its part's own cells. */
+/* 0x00190DE0, 0x68 bytes, matching. `cell` in its part's own cells. */
 void func_00190DE0(char *out, u8 *cell)
 {
     u8 *m = g_0045D2F0;

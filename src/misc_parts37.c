@@ -394,7 +394,7 @@ void func_0036FBE0(int kind, u32 k, u32 h)
 
 extern u32 g_0045D7C0;                    /* (small data) the current menu window */
 
-/* 0x003764B0, 0x104 bytes. Draws the current menu window (0x0045D7C0: +0 pack, +4 texture,
+/* 0x003764B0, 0x104 bytes, matching. Draws the current menu window (0x0045D7C0: +0 pack, +4 texture,
  * +8 picture, +0x3C/+0x40 position): its frame, its title, and while the parts are enabled
  * (+0x24, +0x28, +0x2C not negative; +0x44 != 4) its cursor (func_003E4300) and arrows
  * (func_003E43C0). */
@@ -406,11 +406,11 @@ void func_003764B0(void)
     if (a == 0)
         return;
     w = (u32 *)PS2_PTR(a);
-    func_001ABE40((u8 *)PS2_PTR(w[0]), w[2], w[15], w[16], 0, -1, -1, 0x80, 2, 0);
+    func_001ABE40((u8 *)PS2_PTR(((int *)w)[0]), ((int *)w)[2], ((int *)w)[15], ((int *)w)[16], 0, -1, -1, 0x80, 2, 0);
     w = (u32 *)PS2_PTR(g_0045D7C0);
     if ((int)w[9] < 0)
         return;
-    func_002CBEC0(w[1], w[15] + 0x10, w[16] + 0x10, 0, -1, -1, 2, 0x80);
+    func_002CBEC0(((int *)w)[1], ((int *)w)[15] + 0x10, ((int *)w)[16] + 0x10, 0, -1, -1, 2, 0x80);
     w = (u32 *)PS2_PTR(g_0045D7C0);
     if ((int)w[10] < 0 || w[17] == 4)
         return;
@@ -421,7 +421,7 @@ void func_003764B0(void)
     func_003E43C0(w[19] + 0x10, w[20] + 0x34, 0, 2, w[11]);
 }
 
-/* 0x003765C0, 0xF4 bytes. Same window drawn with the other set of parts (func_003E4500,
+/* 0x003765C0, 0xF4 bytes, matching. Same window drawn with the other set of parts (func_003E4500,
  * func_003E4540, func_003E4610). */
 void func_003765C0(void)
 {
@@ -431,7 +431,7 @@ void func_003765C0(void)
     if (a == 0)
         return;
     w = (u32 *)PS2_PTR(a);
-    func_001ABE40((u8 *)PS2_PTR(w[0]), w[2], w[15], w[16], 0, -1, -1, 0x80, 2, 0);
+    func_001ABE40((u8 *)PS2_PTR(((int *)w)[0]), ((int *)w)[2], ((int *)w)[15], ((int *)w)[16], 0, -1, -1, 0x80, 2, 0);
     w = (u32 *)PS2_PTR(g_0045D7C0);
     if ((int)w[9] < 0)
         return;
@@ -781,7 +781,7 @@ void func_003BC150(void)
     u32 clan;
     int id;
     u32 k;
-    u8 level;
+    u32 level;
     u8 *row;
     u32 *p;
 

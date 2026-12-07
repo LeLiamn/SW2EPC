@@ -863,15 +863,16 @@ void func_003E4500(int x, int y, int a, int p3)
     func_001ABE40(g_0045D840, 0xC, x, y, a, 0x60, 0x28, 0x80, p3, 0);
 }
 
-/* 0x003E4610, 0x94 bytes. */
+typedef struct { int v[4]; } I4_003E4610;
+
+/* 0x003E4610, 0x94 bytes, matching. */
 void func_003E4610(int x, int y, int a, int b, int k)
 {
-    int t[4], j;
+    I4_003E4610 t = *(I4_003E4610 *)g_0041D350;
 
-    for (j = 0; j < 4; j++)
-        t[j] = g_0041D350[j];
-    if (k >= 0 && k < 4)
-        func_001ABE40(g_0045D840, t[k], x, y, a, 0x80, 0x18, 0x80, b, 0);
+    if (k < 0 || !(k < 4))
+        return;
+    func_001ABE40(g_0045D840, t.v[k], x, y, a, 0x80, 0x18, 0x80, b, 0);
 }
 
 /* 0x003E46B0, 0x38 bytes, matching. */
@@ -938,7 +939,7 @@ void func_003E47D0(int k, int x, int y, int big)
     func_001ABE40(PS2_LOADP(u8 *, (p + 4)), t, x, y, 0, w, h, 0x80, 2, 0);
 }
 
-/* 0x003E4CD0, 0xAC bytes. */
+/* 0x003E4CD0, 0xAC bytes, matching. */
 void func_003E4CD0(void)
 {
     u8 *p = func_003E46F0();
@@ -946,10 +947,10 @@ void func_003E4CD0(void)
     func_00118850(p, 0x14);
     PS2_STOREP(u8 *, (p + 4), func_001026D0(1, 0x87, 0, 1, 0, 0, g_0045C610, 0x118));
     func_003E4700();
-    g_007BF768[0] = 1.0f;
     ((SBits8 *)g_007BF76D)->f0 = 0;
-    g_007BF748[0] = 1.0f;
+    g_007BF768[0] = 1.0f;
     ((SBits8 *)g_007BF74D)->f0 = 0;
+    g_007BF748[0] = 1.0f;
 }
 
 /* 0x003E4D80, 0x20 bytes, matching. */
@@ -1132,12 +1133,25 @@ void func_003E68A0(void)
 
 #define SET_I(o) (*(int *)(g_00669D60 + (o)))
 
-/* 0x003E68D0, 0x6C bytes. The battle's enemy level (by difficulty and turn level, 19 at most). */
+/* 0x003E68D0, 0x6C bytes, matching. The battle's enemy level (by difficulty and turn level, 19 at most). */
 void func_003E68D0(void)
 {
-    SET_I(0x228) = (int)(((float)g_00669D60[0x21] * 6.0f + (float)SET_I(0x224) * 2.0f) * 0.6f);
-    if (SET_I(0x228) > 0x13)
-        SET_I(0x228) = 0x13;
+#ifdef SW2E_PC
+    int v = (int)(((float)(int)g_00669D60[0x21] * 6.0f + (float)SET_I(0x224) * 2.0f) * 0.6f);
+
+    if (v > 0x13)
+        v = 0x13;
+    SET_I(0x228) = v;
+#else
+    extern u8 g_00669D81[];    /* settings +0x21: the difficulty */
+    extern int g_00669F84[];   /* settings +0x224: the turn level */
+    extern int g_00669F88[];   /* settings +0x228: the enemy level */
+    int v = (int)(((float)(int)g_00669D81[0] * 6.0f + (float)g_00669F84[0] * 2.0f) * 0.6f);
+
+    if (v > 0x13)
+        v = 0x13;
+    g_00669F88[0] = v;
+#endif
 }
 
 /* Five ints copied as one block. */
@@ -1209,21 +1223,29 @@ int func_003E6D90(void)
 typedef struct { int v[6]; } Pos3;
 typedef struct { int v[12]; } Pos6;
 
-extern Pos3 g_0041CF40, g_0041CFF0;
+extern int g_0041CF40[6], g_0041CFF0[6];
 extern Pos6 g_0041CF60, g_0041CF90, g_0041CFC0;
 extern int g_0045D0E8[2];                /* (small data) */
-extern u8 g_006AA5F4;
+extern u8 g_006AA5F4[];
 
 void func_003E3520(int x, int y, int a, int b, int c, int d, u32 k, int v);
 
 /* 0x003DE720, 0xD0 bytes. */
 void func_003DE720(int p)
 {
-    Pos3 t = g_0041CF40;
-    u8 *g = func_0034ECA0(func_0035DCD0(p == 2) + 0x40);
+    Pos3 t = *(Pos3 *)g_0041CF40;
+    u8 *g;
     u32 v;
+    int s;
 
-    if (g != 0 && (v = func_0034EDB0(g)) < 2)
+    s = 0;
+    if (p == 2)
+        s = 1;
+    g = func_0034ECA0(func_0035DCD0(s) + 0x40);
+    if (g == 0)
+        return;
+    v = func_0034EDB0(g);
+    if (v < 2)
         func_003E3180(t.v[p * 2], t.v[p * 2 + 1], 0, 0x80, 2, v);
 }
 
@@ -1273,13 +1295,13 @@ void func_003DED10(int p)
         func_003B4F50(j, func_0035F340(j), t.v[p * 4 + j * 2], t.v[p * 4 + j * 2 + 1], 0, 2);
 }
 
-/* 0x003DF2F0, 0x8C bytes. */
+/* 0x003DF2F0, 0x8C bytes, matching. */
 void func_003DF2F0(int p)
 {
-    Pos3 t = g_0041CFF0;
+    Pos3 t = *(Pos3 *)g_0041CFF0;
 
-    if (g_006AA5F4 < 4)
-        func_003E3220(t.v[p * 2], t.v[p * 2 + 1], 0, 0x80, 2, g_006AA5F4);
+    if ((u32)g_006AA5F4[0] < 4)
+        func_003E3220(t.v[p * 2], t.v[p * 2 + 1], 0, 0x80, 2, g_006AA5F4[0]);
 }
 
 /* Combination attacks: the units near each player (0x007BF720) and the linked groups of up to
@@ -1341,63 +1363,199 @@ int func_003E2130(u8 *u, u8 *w)
     return 1;
 }
 
-/* 0x003E2200, 0x12C bytes. Unit kind `k`'s portrait. */
+/* 0x003E2200, 0x12C bytes, matching. Unit kind `k`'s portrait. */
 int func_003E2200(int k)
 {
-    if (k >= 0 && k <= 0x19)
-        return g_00425F30[k];
-    if (k == 0x38)
-        return 0x18A;
-    if (k == 0x37)
-        return 0x189;
-    if (k == 0x36)
-        return 0x188;
-    if (k == 0x30 || k == 0x21 || k == 0x1E || k == 0x35)
-        return 0x187;
-    if (k == 0x20 || k == 0x1D || k == 0x34)
-        return 0x186;
-    if (k == 0x1F || k == 0x1C || k == 0x33)
-        return 0x185;
-    if (k == 0x1B)
-        return 0x184;
-    if (k == 0x1A)
-        return 0x183;
-    return 0x169;
+    int v;
+
+    if (k >= 0 && k < 0x1A) {
+        v = g_00425F30[k];
+    } else {
+        switch (k) {
+        case 0x1A:
+            v = 0x183;
+            break;
+        case 0x1B:
+            v = 0x184;
+            break;
+        case 0x33:
+        case 0x1C:
+        case 0x1F:
+            v = 0x185;
+            break;
+        case 0x34:
+        case 0x1D:
+        case 0x20:
+            v = 0x186;
+            break;
+        case 0x35:
+        case 0x1E:
+        case 0x21:
+        case 0x30:
+            v = 0x187;
+            break;
+        case 0x36:
+            v = 0x188;
+            break;
+        case 0x37:
+            v = 0x189;
+            break;
+        case 0x38:
+            v = 0x18A;
+            break;
+        default:
+            v = 0x169;
+            break;
+        }
+    }
+    return v;
 }
 
-/* 0x003E23E0, 0x12C bytes. */
-u8 func_003E23E0(u8 *u)
+/* 0x003E23E0, 0x12C bytes, matching. */
+u32 func_003E23E0(u8 *u)
 {
     int k = *(int *)(u + 0x118);
+    int v;
 
-    if (k >= 0 && k <= 0x19)
-        return g_00425FA0[k];
-    if (k == 0x38 || k == 0x37 || k == 0x36 || k == 0x30 || k == 0x21 || k == 0x1E || k == 0x35
-        || k == 0x20 || k == 0x1D || k == 0x34 || k == 0x1F || k == 0x1C || k == 0x33 || k == 0x1B)
-        return 1;
-    return 0;
+    if (k >= 0 && k < 0x1A) {
+        v = g_00425FA0[k];
+    } else {
+        switch (k) {
+        case 0x1A:
+            v = 0;
+            break;
+        case 0x1B:
+            v = 1;
+            break;
+        case 0x33:
+        case 0x1C:
+        case 0x1F:
+            v = 1;
+            break;
+        case 0x34:
+        case 0x1D:
+        case 0x20:
+            v = 1;
+            break;
+        case 0x35:
+        case 0x1E:
+        case 0x21:
+        case 0x30:
+            v = 1;
+            break;
+        case 0x36:
+            v = 1;
+            break;
+        case 0x37:
+            v = 1;
+            break;
+        case 0x38:
+            v = 1;
+            break;
+        default:
+            v = 0;
+            break;
+        }
+    }
+    return v;
 }
 
-/* 0x003E2510, 0x12C bytes. */
-u8 func_003E2510(u8 *u)
+/* 0x003E2510, 0x12C bytes, matching. */
+u32 func_003E2510(u8 *u)
 {
     int k = *(int *)(u + 0x118);
+    int v;
 
-    if (k >= 0 && k <= 0x19)
-        return g_00425FC0[k];
-    if (k == 0x38 || k == 0x37 || k == 0x36 || k == 0x1A)
-        return 1;
-    return 0;
+    if (k >= 0 && k < 0x1A) {
+        v = g_00425FC0[k];
+    } else {
+        switch (k) {
+        case 0x1A:
+            v = 1;
+            break;
+        case 0x1B:
+            v = 0;
+            break;
+        case 0x33:
+        case 0x1C:
+        case 0x1F:
+            v = 0;
+            break;
+        case 0x34:
+        case 0x1D:
+        case 0x20:
+            v = 0;
+            break;
+        case 0x35:
+        case 0x1E:
+        case 0x21:
+        case 0x30:
+            v = 0;
+            break;
+        case 0x36:
+            v = 1;
+            break;
+        case 0x37:
+            v = 1;
+            break;
+        case 0x38:
+            v = 1;
+            break;
+        default:
+            v = 0;
+            break;
+        }
+    }
+    return v;
 }
 
-/* 0x003E2640, 0x12C bytes. */
+/* 0x003E2640, 0x12C bytes, matching. */
 u8 func_003E2640(u8 *u)
 {
     int k = *(int *)(u + 0x118);
+    u8 v;
 
-    if (k >= 0 && k <= 0x19)
-        return g_00425FE0[k];
-    return 0;
+    if (k >= 0 && k < 0x1A) {
+        v = g_00425FE0[k];
+    } else {
+        switch (k) {
+        case 0x1A:
+            v = 0;
+            break;
+        case 0x1B:
+            v = 0;
+            break;
+        case 0x33:
+        case 0x1C:
+        case 0x1F:
+            v = 0;
+            break;
+        case 0x34:
+        case 0x1D:
+        case 0x20:
+            v = 0;
+            break;
+        case 0x35:
+        case 0x1E:
+        case 0x21:
+        case 0x30:
+            v = 0;
+            break;
+        case 0x36:
+            v = 0;
+            break;
+        case 0x37:
+            v = 0;
+            break;
+        case 0x38:
+            v = 0;
+            break;
+        default:
+            v = 0;
+            break;
+        }
+    }
+    return v;
 }
 
 /* 0x003E2870, 0x2BC bytes. Player `p`'s combination bonus (0.1 more for each kind of link). */
@@ -1555,37 +1713,40 @@ void func_003E41A0(int x, int y, int a, int b, int k)
     func_001ABEA0(g_0045D838, 0x39, x, y, a, 0x78, 0x10, 0, k * 0x10, 0x78, 0xf, 0x80, b, 0);
 }
 
-/* 0x003E4300, 0xB8 bytes. */
+typedef struct { int v[7]; } I7_003E4300;
+
+/* 0x003E4300, 0xB8 bytes, matching. */
 void func_003E4300(int x, int y, int a, int b, int k)
 {
-    int t[7], j;
+    I7_003E4300 t = *(I7_003E4300 *)g_0041D2F0;
 
-    for (j = 0; j < 7; j++)
-        t[j] = g_0041D2F0[j];
-    if (k >= 0 && k < 7)
-        func_001ABE40(g_0045D83C, t[k], x, y, a, 0xA8, 0x20, 0x80, b, 0);
+    if (k < 0 || !(k < 7))
+        return;
+    func_001ABE40(g_0045D83C, t.v[k], x, y, a, 0xA8, 0x20, 0x80, b, 0);
 }
 
-/* 0x003E43C0, 0xB8 bytes. */
+typedef struct { int v[7]; } I7_003E43C0;
+
+/* 0x003E43C0, 0xB8 bytes, matching. */
 void func_003E43C0(int x, int y, int a, int b, int k)
 {
-    int t[7], j;
+    I7_003E43C0 t = *(I7_003E43C0 *)g_0041D310;
 
-    for (j = 0; j < 7; j++)
-        t[j] = g_0041D310[j];
-    if (k >= 0 && k < 4)
-        func_001ABE40(g_0045D83C, t[k], x, y, a, 0x80, 0x18, 0x80, b, 0);
+    if (k < 0 || !(k < 4))
+        return;
+    func_001ABE40(g_0045D83C, t.v[k], x, y, a, 0x80, 0x18, 0x80, b, 0);
 }
 
-/* 0x003E4540, 0xC4 bytes. */
+typedef struct { int v[8]; } I8_003E4540;
+
+/* 0x003E4540, 0xC4 bytes, matching. */
 void func_003E4540(int x, int y, int a, int b, int k)
 {
-    int t[8], j;
+    I8_003E4540 t = *(I8_003E4540 *)g_0041D330;
 
-    for (j = 0; j < 8; j++)
-        t[j] = g_0041D330[j];
-    if (k >= 0 && k < 8)
-        func_001ABE40(g_0045D840, t[k], x, y, a, 0xA8, 0x20, 0x80, b, 0);
+    if (k < 0 || !(k < 8))
+        return;
+    func_001ABE40(g_0045D840, t.v[k], x, y, a, 0xA8, 0x20, 0x80, b, 0);
 }
 
 /* 0x003E48A0, 0x230 bytes. Draws the gallery list (six lines sliding in). */
@@ -1762,22 +1923,25 @@ void func_003E5610(void)
 
 #pragma push
 #pragma opt_strength_reduction off
-/* 0x003E5690, 0x134 bytes. Closes every cell's open sides (two fixed on stage 0xC). */
+#pragma opt_propagation off
+/* 0x003E5690, 0x134 bytes, matching. Closes every cell's open sides (two fixed on stage 0xC). */
 void func_003E5690(void)
 {
     u8 c[2];
     int x, y, s;
 
-    for (y = 0; y < 0x20; y++) {
-        for (x = 0; x < 0x20; x++) {
+    y = 0;
+    do {
+        x = 0;
+        do {
             c[0] = x;
             c[1] = y;
             for (s = 0; s < 4; s++) {
                 if (func_0018F800(c, s * 2) != 0)
                     func_0018F890(c, s * 2, 2);
             }
-        }
-    }
+        } while (++x < 0x20);
+    } while (++y < 0x20);
     if (func_003623B0() == 0xC) {
         c[0] = 10;
         c[1] = 4;
@@ -1839,14 +2003,24 @@ void func_003E5970(void)
     }
 }
 
-/* 0x003E5D20, 0x54 bytes. */
+/* 0x003E5D20, 0x54 bytes, matching. */
 void func_003E5D20(void)
 {
+#ifdef SW2E_PC
     if (g_005BA7DC != 0)
         func_00102EC0((u8 *)g_005BA7DC);
     if (g_005BA7E0 != 0)
         func_00102EC0((u8 *)g_005BA7E0);
     func_00102EC0((u8 *)g_005BA7CC);
+#else
+    u8 **t = (u8 **)&g_005BA7CC_a;      /* the script file and its two tables */
+
+    if (t[4] != 0)
+        func_00102EC0(t[4]);
+    if (t[5] != 0)
+        func_00102EC0(t[5]);
+    func_00102EC0(t[0]);
+#endif
 }
 
 /* 0x003E5E00, 0xC4 bytes. The battle's time limit (in 50 Hz frames). */
@@ -2003,37 +2177,42 @@ float func_003E6DF0(u8 *o)
     return v == 1 ? 0.5f : 1.0f;
 }
 
+typedef struct { float v[6]; } F6_003E6EC0;   /* a table copied as one block */
+
+#pragma push
+#pragma opt_propagation off
 /* 0x003E6EC0, 0xCC bytes. */
 float func_003E6EC0(u8 *o)
 {
-    float t[6];
-    int k;
+    F6_003E6EC0 t = *(F6_003E6EC0 *)g_0041D620;
+    float h = 0.125f;
     u32 s;
 
-    for (k = 0; k < 6; k++)
-        t[k] = g_0041D620[k];
     if (o == 0 || (*(u32 *)(o + 0xB8) & 1) == 0)
-        return 0.125f;
+        return h;
     s = func_003B0430(o);
-    if (s < 2)
-        return t[func_0036D620(s)] * 0.125f;
-    return 0.125f;
+    if (!(s < 2))
+        return h;
+    return h * t.v[func_0036D620(s)];
 }
+#pragma pop
 
-/* 0x003E6F90, 0xBC bytes. */
+typedef struct { int v[6]; } I6_003E6F90;   /* a table copied as one block */
+
+/* 0x003E6F90, 0xBC bytes, matching. */
 int func_003E6F90(u8 *o)
 {
-    int t[6], k;
+    I6_003E6F90 t = *(I6_003E6F90 *)g_0041D640;
     u32 s;
 
-    for (k = 0; k < 6; k++)
-        t[k] = g_0041D640[k];
     if (o == 0 || (*(u32 *)(o + 0xB8) & 1) == 0)
         return 0;
     s = func_003B0430(o);
-    if (s < 2 && s == 1)
-        return t[func_0036D620(1)];
-    return 0;
+    if (!(s < 2))
+        return 0;
+    if (s != 1)
+        return 0;
+    return t.v[func_0036D620(s)];
 }
 
 /* 0x003E7050, 0xFC bytes, matching. The second side's strength against the first's (0.7 to 2). */
@@ -2050,17 +2229,18 @@ float func_003E7050(void)
     return f > 2.0f ? 2.0f : f;
 }
 
-/* 0x003E7150, 0x110 bytes. Loads the horse models. */
+typedef struct { int v[6]; } I6_003E7150;   /* a table copied as one block */
+
+/* 0x003E7150, 0x110 bytes, matching. Loads the horse models. */
 void func_003E7150(void)
 {
-    int t[6], k;
+    I6_003E7150 t = *(I6_003E7150 *)g_0041D660;
+    int k;
 
-    for (k = 0; k < 6; k++)
-        t[k] = g_0041D660[k];
     for (k = 0; k < 2; k++)
         g_0045D848[k] = func_001026D0(1, k + 0x8DB, 0, 1, 0, 0, g_0045C6E0, 0x19);
     for (k = 0; k < 6; k++)
-        g_007BFB00[k] = func_001026D0(1, t[k], 0, 1, 0, 0, g_0045C6E0, 0x1E);
+        g_007BFB00[k] = func_001026D0(1, t.v[k], 0, 1, 0, 0, g_0045C6E0, 0x1E);
     func_00102960(1);
 }
 
@@ -2180,8 +2360,15 @@ void func_002EBD80(float distance, u8 *v, const void *direction)
     *(float *)(v + 0x28) = vu0_angle(sqrtf(x * x + z * z), h);
 }
 
+#ifdef SW2E_PC
 extern u32 g_007A1BA8;                   /* the camera move's frames */
 extern int g_007A1C28;                   /* move at the given speed (no turn time) */
+#else
+extern u32 g_007A1BA8[];                 /* not small data in the original */
+extern int g_007A1C28[];
+#define g_007A1BA8 (g_007A1BA8[0])
+#define g_007A1C28 (g_007A1C28[0])
+#endif
 
 /* The pitch of view direction `d` at `distance` from the scratchpad point (see 0x002EBD80). */
 static float view_pitch(const float *d, float distance)
@@ -2234,22 +2421,28 @@ void func_002EC0A0(void)
     func_0017AC50(g_007A1C30);
 }
 
+float fabsf(float x);
+#ifdef SW2E_PC
 extern u32 g_007A1BF8, g_007A1C00;       /* view 0x007A1BC0 +0x38 / +0x40: the move's frames */
+#else
+extern u32 g_007A1BF8[], g_007A1C00[];
+#define g_007A1BF8 (g_007A1BF8[0])
+#define g_007A1C00 (g_007A1C00[0])
+#endif
 
-/* 0x002EC0C0, 0x8C bytes. Chooses how view `v` moves: a turn of a quarter at most (+0x30, in
+/* 0x002EC0C0, 0x8C bytes, matching. Chooses how view `v` moves: a turn of a quarter at most (+0x30, in
  * double precision against pi / 4) takes the turn's frames (g_007A1C28 cleared), else mode `m`;
  * the move's frames follow. */
 void func_002EC0C0(u8 *v, int m)
 {
-    float a = *(float *)(v + 0x30);
-
-    if ((double)(a < 0.0f ? -a : a) <= 0.7853981852531433) {
+    if ((double)fabsf(*(float *)(v + 0x30)) <= 0.7853981852531433) {
         g_007A1C28 = 0;
         g_007A1BF8 = g_007A1C00;
+        g_007A1BA8 = g_007A1BF8;
     } else {
         g_007A1C28 = m;
+        g_007A1BA8 = g_007A1BF8;
     }
-    g_007A1BA8 = g_007A1BF8;
 }
 
 /* 0x003E7470, 0x40 bytes, matching. */

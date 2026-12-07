@@ -713,14 +713,19 @@ void func_00357490(int k, int o, int s, int side, int e)
     func_00356F70(&c);
 }
 
-/* 0x003574E0, 0x84 bytes. The same by unit `i`'s officer. */
+/* 0x003574E0, 0x84 bytes, matching. The same by unit `i`'s officer. */
 void func_003574E0(int k, int i, int side, int e)
 {
-    u8 s = UNIT(i)[0x79];
+    u8 *u = UNIT(i);
+    u32 s = u[0x79];
 
-    if (side == 2)
-        side = s != 0;
-    func_00357490(k, (PS2_LOADP(u8 *, (UNIT(i) + 8)) - g_005BA6A0) / 0x2C, s, side, e);
+    if (side == 2) {
+        if (s == 0)
+            side = 0;
+        else
+            side = 1;
+    }
+    func_00357490(k, (PS2_LOADP(u8 *, (u + 8)) - g_005BA6A0) / 0x2C, s, side, e);
 }
 
 /* 0x00357570, 0x44 bytes, matching. Queues line `k` of table 0x005BA7B8 by officer `o`. */
@@ -735,14 +740,19 @@ void func_00357570(int k, int o, int s, int side, int e)
     func_00356F70(&c);
 }
 
-/* 0x003575C0, 0x84 bytes. The same by unit `i`'s officer. */
+/* 0x003575C0, 0x84 bytes, matching. The same by unit `i`'s officer. */
 void func_003575C0(int k, int i, int side, int e)
 {
-    u8 s = UNIT(i)[0x79];
+    u8 *u = UNIT(i);
+    u32 s = u[0x79];
 
-    if (side == 2)
-        side = s != 0;
-    func_00357570(k, (PS2_LOADP(u8 *, (UNIT(i) + 8)) - g_005BA6A0) / 0x2C, s, side, e);
+    if (side == 2) {
+        if (s == 0)
+            side = 0;
+        else
+            side = 1;
+    }
+    func_00357570(k, (PS2_LOADP(u8 *, (u + 8)) - g_005BA6A0) / 0x2C, s, side, e);
 }
 
 /* 0x00357650, 0x68 bytes, matching. The same by group `g`'s leader. */
@@ -1030,35 +1040,36 @@ void func_00358020(int p, u8 **g)
         func_00357420(m, pg, 0, 2, 0);
 }
 
-/* 0x003581E0, 0xC8 bytes. Command: player `a` meets group `b` (when active). */
+/* 0x003581E0, 0xC8 bytes, matching. Command: player `a` meets group `b` (when active). */
 void func_003581E0(EvCmd *c)
 {
-    u8 **g = GROUP(c->b), *u = PS2_LOADP(u8 *, g);
+    u32 b = c->b, a = c->a;
+    u8 **g = GROUP(b), *u = PS2_LOADP(u8 *, g);
 
     if (!UNIT_ACTIVE(u))
         return;
     if (u[0x79] == 0)
-        func_00357F00(c->a, g);
+        func_00357F00(a, g);
     else
-        func_00358020(c->a, g);
+        func_00358020(a, g);
 }
 
-/* 0x003582B0, 0xD4 bytes. The message after group `g` beat group `h` (0x1D / 0x1E, or 0x1F
+/* 0x003582B0, 0xD4 bytes, matching. The message after group `g` beat group `h` (0x1D / 0x1E, or 0x1F
  * naming both). */
 void func_003582B0(u8 **g, u8 **h)
 {
-    u32 hi = GROUP_INDEX(h);
+    u32 gi = GROUP_INDEX(g), hi = GROUP_INDEX(h);
 
-    if (func_0033B050(h) != 0)
+    if (func_0033B050(g) != 0) {
+        func_003571A0(0x1F, gi & 0xFFFF, hi & 0xFFFF);
         return;
-    if (func_0033B090(g) != 0) {
-        if (PS2_LOADP(u8 *, g)[0x79] == 0)
-            func_00357170(0x1D, hi & 0xFFFF);
-        else
-            func_00357170(0x1E, hi & 0xFFFF);
-    } else {
-        func_003571A0(0x1F, GROUP_INDEX(g) & 0xFFFF, hi & 0xFFFF);
     }
+    if (func_0033B090(g) == 0)
+        return;
+    if (PS2_LOADP(u8 *, g)[0x79] == 0)
+        func_00357170(0x1D, hi & 0xFFFF);
+    else
+        func_00357170(0x1E, hi & 0xFFFF);
 }
 
 /* 0x00358390, 0xCC bytes, matching. Another group of `g`'s side comments on its defeat (0x41 / 0x42). */
@@ -2162,11 +2173,12 @@ void func_0035BBD0(EvCmd *c)
     func_003570A0(2, 1, 0);
 }
 
-/* 0x0035BD70, 0x190 bytes. Command: group `a` changes sides (`b` won, else its side's view). */
+/* 0x0035BD70, 0x190 bytes, matching. Command: group `a` changes sides (`b` won, else its side's view). */
 void func_0035BD70(EvCmd *c)
 {
-    u16 i = c->a, won = c->b;
-    u8 *u, side;
+    u32 i = c->a, won = c->b;
+    u8 *u;
+    u32 side;
 
     if (i >= 0x47)
         return;
@@ -2182,16 +2194,16 @@ void func_0035BD70(EvCmd *c)
         func_003591F0(&d);
     }
     if (side == 1) {
-        if (won == 0)
-            func_00357340(0x8B, 2, i);
+        if (won != 0)
+            func_00357340(0x8A, 1, (u16)i);
         else
-            func_00357340(0x8A, 1, i);
-    } else if (won == 0) {
-        func_00357340(0x8D, 2, i);
+            func_00357340(0x8B, 2, (u16)i);
+    } else if (won != 0) {
+        func_00357340(0x8C, 1, (u16)i);
     } else {
-        func_00357340(0x8C, 1, i);
+        func_00357340(0x8D, 2, (u16)i);
     }
-    func_003F5610(won == 0 ? 4 : 3);
+    func_003F5610(won != 0 ? 3 : 4);
 }
 
 /* 0x0035BF00, 0x80 bytes, matching. Command: a mission result `a` (1-3; messages 0x8E-0x90). */
@@ -2254,21 +2266,21 @@ void func_0035C090(void)
     func_0035BF80();
 }
 
-/* 0x0035C0B0, 0xA8 bytes. Command: side `a` loses a point. */
+/* 0x0035C0B0, 0xA8 bytes, matching. Command: side `a` loses a point. */
 void func_0035C0B0(EvCmd *c)
 {
-    u32 t[20];
-    u16 s = c->a;
+    typedef struct { U32x2 r[10]; } Pairs10;
+    Pairs10 t;                            /* a copy of the table (10 pairs) */
+    u16 s;
     u32 n;
-    int k;
 
-    for (k = 0; k < 20; k++)
-        t[k] = g_00415800[k];
+    t = *(Pairs10 *)g_00415800;
+    s = c->a;
     n = func_003F6C10(s);
     if (n < 10) {
         func_003F75F0(s);
-        if (t[n * 2 + s] < 0xC3)
-            func_00357110(t[n * 2 + s]);
+        if (t.r[n].v[s] < 0xC3)
+            func_00357110(t.r[n].v[s]);
         func_0035BF80();
     }
 }

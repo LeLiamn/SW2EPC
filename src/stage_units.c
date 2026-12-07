@@ -235,7 +235,7 @@ u8 *func_00207DC0(u32 i)
 
 /* 0x00207DF0, 0x94 bytes, matching. Moves model `m`'s box by its offset (+0x90, scaled by 100, y and z
  * negated). */
-void func_00207DF0(u8 *m)
+static void func_00207DF0(u8 *m)
 {
     float *b = (float *)(m + 0x50), *o = (float *)(m + 0x90);
 
@@ -252,7 +252,7 @@ void func_00207E90(void)
 {
     u32 k;
 
-    for (k = 0; k < SU_COUNT; k++) {
+    for (k = 0; k < SU_COUNT; k = (u16)(k + 1)) {
         u8 *m;
 
         if ((m = func_00207CE0(k)) != 0) {
@@ -268,7 +268,7 @@ void func_00207E90(void)
             func_001FEEC0(m, 1, k);
         }
     }
-    for (k = 0; k < 0xF; k++) {
+    for (k = 0; k < 0xF; k = (u16)(k + 1)) {
         u8 *m = func_00207D40(k);
 
         if (m != 0) {
@@ -335,11 +335,11 @@ void func_002080E0(void)
     }
 }
 
-/* 0x00208140, 0x12C bytes. Sets up the stage units from file `f` (its offsets made into
+/* 0x00208140, 0x12C bytes, matching. Sets up the stage units from file `f` (its offsets made into
  * pointers) with info table `info`. */
 void func_00208140(u8 *info, u32 *f)
 {
-    u32 *a, *b, *c, k;
+    u32 *a, *b, *c, *pa, *pb, *pc, k;
     int size;
 
     func_00118850((void *)PS2_PTR(0x70000180), 0x40);
@@ -347,15 +347,18 @@ void func_00208140(u8 *info, u32 *f)
         f[k + 1] += (u32)PS2_ADDR(f);
     a = (u32 *)PS2_PTR(f[1]);
     func_00208070(a);
+    pa = a + 1;
     b = (u32 *)PS2_PTR(f[2]);
     func_00208070(b);
+    pb = b + 1;
     c = (u32 *)PS2_PTR(f[3]);
     func_00208070(c);
+    pc = c + 1;
     size = *(int *)(g_00669D60 + 0x58) == 2 ? 2000 : a[0] << 2;
     SU_INFO_SET(info);
-    PS2_SETP(0x70000184, a + 1);
-    PS2_SETP(0x70000188, b + 1);
-    PS2_SETP(0x7000018C, c + 1);
+    PS2_SETP(0x70000184, pa);
+    PS2_SETP(0x70000188, pb);
+    PS2_SETP(0x7000018C, pc);
     PS2_SETP(0x70000190, func_00102D30(size));
     PS2_SETP(0x70000194, func_00102D30(size));
     SU_COUNT = a[0];

@@ -156,66 +156,66 @@ int func_001BEBB0(void)
     return g_0045D320 < 60;
 }
 
-/* 0x001BEBC0, 0xDC bytes. An officer for `slot` from a force's pools: its own officers for
+/* 0x001BEBC0, 0xDC bytes, matching. An officer for `slot` from a force's pools: its own officers for
  * slots 0-2 and 6, generic ones for slots 3-5 and 7. */
 u32 func_001BEBC0(const u32 *own, int own_count, const u32 *generic, int generic_count, int slot)
 {
     int i;
 
-    if (slot < 3 || slot == 6) {
-        i = own_count == 0 ? 0 : (int)random16() % own_count;
+    if (2 >= slot || slot == 6) {
+        i = own_count != 0 ? random16() % own_count : 0;
         return own[i];
     }
-    if (slot < 6 || slot == 7) {
-        i = generic_count == 0 ? 0 : (int)random16() % generic_count;
+    if (5 >= slot || slot == 7) {
+        i = generic_count != 0 ? random16() % generic_count : 0;
         return generic[i];
     }
     return 0;
 }
 
-/* 0x001BECA0, 0x104 bytes. Force pool 0. */
+/* 0x001BECA0, 0x104 bytes, matching. Force pool 0. */
 int func_001BECA0(int slot)
 {
-    Pool7 own = g_004082B0;
-    Pool11 generic = g_004082D0;
+    u32 own[7] = { 2, 3, 0xA, 0xC, 0x1B, 1, 5 };
+    u32 generic[11] = { 0xCC, 0xCA, 0xC2, 0x2B, 0x65, 0xD1, 0xC8, 0xC7, 0x159, 0xC4, 0xD4 };
 
-    return func_001BEBC0(own.v, 7, generic.v, 11, slot);
+    return func_001BEBC0(own, 7, generic, 11, slot);
 }
 
-/* 0x001BEDB0, 0xEC bytes. Force pool 1. */
+/* 0x001BEDB0, 0xEC bytes, matching. Force pool 1. */
 int func_001BEDB0(int slot)
 {
-    Pool5 own = g_00408300;
-    Pool11 generic = g_00408320;
+    u32 own[5] = { 0xD, 0x17, 0x11, 0x13, 7 };
+    u32 generic[11] = { 0xCB, 0x94, 0xCD, 0x91, 0xA6, 0x90, 0x9F, 0xAF, 0x96, 0xAD, 0x95 };
 
-    return func_001BEBC0(own.v, 5, generic.v, 11, slot);
+    return func_001BEBC0(own, 5, generic, 11, slot);
 }
 
-/* 0x001BEEA0, 0xE0 bytes. Force pool 2. */
+/* 0x001BEEA0, 0xE0 bytes, matching. Force pool 2. */
 int func_001BEEA0(int slot)
 {
-    Pool4 own = g_00408350;
-    Pool11 generic = g_00408360;
+    u32 own[4] = { 0x10, 0xB, 0xE, 0xF };
+    u32 generic[11] = { 0x2D, 0x2E, 0x1E, 0x35, 0x5B, 0x40, 0x5F, 0x135, 0x44, 0x4E, 0x5E };
 
-    return func_001BEBC0(own.v, 4, generic.v, 11, slot);
+    return func_001BEBC0(own, 4, generic, 11, slot);
 }
 
-/* 0x001BEF80, 0xF8 bytes. Force pool 3. */
+/* 0x001BEF80, 0xF8 bytes, matching. Force pool 3. */
 int func_001BEF80(int slot)
 {
-    Pool6 own = g_00408390;
-    Pool11 generic = g_004083B0;
+    u32 own[6] = { 9, 0x18, 8, 0, 4, 0x16 };
+    u32 generic[11] = { 0x15A, 0x11C, 0x118, 0xFB, 0xFC, 0x82, 0x6E, 0x185, 0xF2, 0x114, 0x183 };
 
-    return func_001BEBC0(own.v, 6, generic.v, 11, slot);
+    return func_001BEBC0(own, 6, generic, 11, slot);
 }
 
-/* 0x001BF080, 0xF8 bytes. Force pool 4. */
+/* 0x001BF080, 0xF8 bytes, matching. Force pool 4. */
 int func_001BF080(int slot)
 {
-    Pool6 own = g_004083E0;
-    Pool11 generic = g_00408400;
+    u32 own[6] = { 0x12, 6, 0x14, 0x15, 0x19, 0x1A };
+    u32 generic[11] = { 0xE8, 0x141, 0x9D, 0x15D, 0x18F, 0x15E, 0x14B, 0x12F, 0x81, 0x18B, 0x18E };
 
-    return func_001BEBC0(own.v, 6, generic.v, 11, slot);
+    return func_001BEBC0(own, 6, generic, 11, slot);
 }
 
 /* 0x001BF180, 0xAC bytes, matching. Force pool 5: any of the 28 unique officers (slots 0-2 and 6), or any
@@ -229,24 +229,26 @@ int func_001BF180(int slot)
     return 0;
 }
 
-/* 0x001BF230, 0x88 bytes. An officer for `slot` from force pool `force` (0-5, else 0). */
+/* 0x001BF230, 0x88 bytes, matching. An officer for `slot` from force pool `force` (0-5, else 0). */
 int func_001BF230(int force, int slot)
 {
-    PoolTable table = g_00408430;
+    PoolPick table[6] = { func_001BECA0, func_001BEDB0, func_001BEEA0, func_001BEF80, func_001BF080,
+                          func_001BF180 };
 
     if (force < 0 || force >= 6)
         force = 0;
-    return table.pick[force](slot);
+    return table[force](slot);
 }
 
-/* 0x001BF2C0, 0x80 bytes. The officer of `slot` on `side` in the fixed pairing (0 out of range). */
+/* 0x001BF2C0, 0x80 bytes, matching. The officer of `slot` on `side` in the fixed pairing (0 out of range). */
 u32 func_001BF2C0(int side, int slot)
 {
-    FixedSides fixed = g_00408450;
+    u32 fixed[2][8] = { { 0x16, 9, 0x18, 0x1C, 0x20, 0x2B, 0xD, 0x24 },
+                        { 0x14, 3, 0xE, 0x30, 0x145, 0x130, 6, 0x131 } };
 
-    if (side < 0 || side > 1 || slot < 0 || slot > 7)
+    if (side < 0 || side > 1 || slot < 0 || slot >= 8)
         return 0;
-    return fixed.officer[side][slot];
+    return fixed[side][slot];
 }
 
 #pragma push
@@ -273,19 +275,21 @@ void func_001BF340(void)
 }
 #pragma pop
 
-/* 0x001BF4C0, 0xC4 bytes. The demo's stage: random among g_00408490, or for the first 60 demos
+/* 0x001BF4C0, 0xC4 bytes, matching. The demo's stage: random among g_00408490, or for the first 60 demos
  * the shuffled list read from both ends in turn. */
 u32 func_001BF4C0(void)
 {
-    StageList list = g_00408490;
+    u32 list[24] = { 0, 2, 3, 5, 6, 7, 9, 0xA, 0xB, 0xD, 0xE, 0xF, 0x10, 0x12, 0x13, 0x14, 0x15, 0x16,
+                     0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C };
     u32 i;
 
-    if (func_001BEBB0() == 0)
-        return list.stage[random16() % 24];
-    i = g_0045D320 >> 1;
-    if ((g_0045D320 & 1) == 1)
-        i = 29 - i;
-    return g_006D3350[i];
+    if (func_001BEBB0() != 0) {
+        i = g_0045D320 >> 1;
+        if ((g_0045D320 & 1) == 1)
+            i = 29 - i;
+        return g_006D3350[i];
+    }
+    return list[random16() % 24];
 }
 
 /* 0x001BF590, 0x50 bytes, matching. Stages 3, 6, 0x0D, 0x14 and 0x1C use the fixed pairing. */

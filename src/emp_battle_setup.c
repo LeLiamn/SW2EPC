@@ -222,7 +222,7 @@ u32 func_0036B340(u32 s, u32 k)
 }
 
 /* 0x0036B3A0, 0x54 bytes, matching. */
-u16 func_0036B3A0(u32 s, u32 k)
+u32 func_0036B3A0(u32 s, u32 k)
 {
     if (s >= 2 || !(k < 8))
         return 0;
@@ -794,15 +794,14 @@ int func_0036B280(int s)
     return ((*g_007B9620) & m) != 0;
 }
 
-/* 0x0036B400, 0x9C bytes. Slot `k`'s soldiers lost. */
+/* 0x0036B400, 0x9C bytes, matching. Slot `k`'s soldiers lost. */
 int func_0036B400(u32 s, u32 k)
 {
-    int d;
-
     if (s >= 2 || k >= 8)
         return 0;
-    d = func_0036B3A0(s, k) - func_0036B340(s, k);
-    return d < 0 ? 0 : d;
+    if ((int)(func_0036B3A0(s, k) - func_0036B340(s, k)) < 0)
+        return 0;
+    return func_0036B3A0(s, k) - func_0036B340(s, k);
 }
 
 /* 0x0036B510, 0x6C bytes, matching. */
@@ -1121,20 +1120,26 @@ void func_00369BB0(u32 a, u32 b)
 }
 #pragma pop
 
-/* 0x0036A5B0, 0x108 bytes. The force's officers able to join (kind `b`), not yet chosen. */
+/* 0x0036A5B0, 0x108 bytes, matching. The force's officers able to join (kind `b`), not yet chosen. */
 int func_0036A5B0(int a, int b, int *out)
 {
-    int f = func_00327D50(), n = 0, i, j;
+    int f = func_00327D50();
+    int i;
+    int j;
+    int v;
+    int n = 0;
+    int *sel = g_007B95FC;
     int *l = (int *)func_002F7B10();
     int c = func_00323CD0(a, f, g_007B95E4[0], l);
 
     for (i = 0; i < c; i++, l++) {
+        v = *l;
         for (j = 0; j < 8; j++) {
-            if (*l == g_007B95FC[j])
+            if (v == sel[j])
                 break;
         }
-        if (j == 8 && b == func_002F3E30(*l))
-            out[n++] = *l;
+        if (j == 8 && b == func_002F3E30(v))
+            out[n++] = v;
     }
     return n;
 }
@@ -1222,21 +1227,21 @@ int func_0036B120(void)
 }
 
 /* 0x0036B580, 0x140 bytes. Side `s`'s count over its slots (and the other side's leader). */
-char func_0036B580(int s)
+u8 func_0036B580(int s)
 {
-    char c = 0;
+    u32 c = 0;
     int i, j, o;
 
     for (i = 0; i < 8; i++) {
         for (j = 0; j < 9; j++) {
             if (func_00362160(s, i) != 0x252 && func_0036B940(s, i) == 0)
-                c += func_0036B4D0(s, i, j);
+                c = (c + func_0036B4D0(s, i, j)) & 0xFF;
         }
     }
-    o = func_0036B8C0(s == 0);
-    if (o < 8 && func_0036B940(s == 0, o) != 0) {
+    o = func_0036B8C0(s != 0 ? 0 : 1);
+    if (o < 8 && func_0036B940(s != 0 ? 0 : 1, o) != 0) {
         for (j = 0; j < 9; j++)
-            c += func_0036B4D0(s == 0, o, j);
+            c = (c + func_0036B4D0(s != 0 ? 0 : 1, o, j)) & 0xFF;
     }
     return c;
 }

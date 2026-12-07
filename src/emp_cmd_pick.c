@@ -374,7 +374,7 @@ void func_00335AA0(void)
     c->step = 4;
 }
 
-/* 0x00335CA0, 0xBC bytes. Step 3: applies the chosen record's two effects, then ends. */
+/* 0x00335CA0, 0xBC bytes, matching. Step 3: applies the chosen record's two effects, then ends. */
 void func_00335CA0(void)
 {
     PickCmd *c = PICK();
@@ -382,11 +382,11 @@ void func_00335CA0(void)
     int e[0x1A4], *q;                  /* a command record (0x690 bytes) */
 
     if (c->count < 2) {
+        q = r + r[0x1D] * 7;
         func_00315510(e, func_00327D50());
-        q = r + r[0x1D] * 7 + c->count;
-        e[1] = q[1];
-        e[2] = q[3];
-        e[3] = q[5];
+        e[1] = q[c->count + 1];
+        e[2] = q[c->count + 3];
+        e[3] = q[c->count + 5];
         func_0031BD90(e, c->count);
         c->count++;
     } else {

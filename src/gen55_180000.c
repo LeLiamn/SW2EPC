@@ -1046,46 +1046,24 @@ void func_001D1B50(u8 *param_1)
 
 
 
-/* 0x001EC210, 0x84 bytes. */
+/* 0x001EC210, 0x84 bytes, matching. */
 
 void func_001EC210(u8 *param_1)
-
 {
-
-    int cVar1;
-
-
-
-  
-
-  cVar1 = *(char *)(param_1 + 0x7a);
-
-  if (cVar1 == '\x03') {
-
-    func_001EBC20(PS2_ADDR(param_1));
-
-  }
-
-  else if (cVar1 == '\x02') {
-
-    func_001EBD10(PS2_ADDR(param_1));
-
-  }
-
-  else if (cVar1 == '\x01') {
-
-    func_001EBEE0(PS2_ADDR(param_1), 1);
-
-  }
-
-  else if (cVar1 == '\0') {
-
-    func_001EBFC0(param_1, 1);
-
-  }
-
-  return;
-
+    switch (*(u8 *)(param_1 + 0x7a)) {
+    case 0:
+        func_001EBFC0(param_1, 1);
+        break;
+    case 1:
+        func_001EBEE0(PS2_ADDR(param_1), 1);
+        break;
+    case 2:
+        func_001EBD10(PS2_ADDR(param_1));
+        break;
+    case 3:
+        func_001EBC20(PS2_ADDR(param_1));
+        break;
+    }
 }
 
 
@@ -3495,36 +3473,20 @@ int func_002DF700(int param_1, int param_2)
 
 
 
-/* 0x002DF770, 0x4C bytes. */
+/* 0x002DF770, 0x4C bytes, matching. */
 
 int func_002DF770(float param_1, u8 *param_2)
-
 {
+    u8 *o;
 
-    int bVar2;
-
-    u8 * iVar1;
-
-
-
-  
-
-  iVar1 = (u8 *)PS2_PTR(*(int *)(param_2 + 0x10));
-
-  param_1 = *(float *)(iVar1 + 4) + param_1;
-
-  *(float *)(iVar1 + 4) = param_1;
-
-  bVar2 = *(float *)(iVar1 + 8) <= param_1;
-
-  if (bVar2) {
-
-    ((void (*)(u32))PS2_FUNC(*(u32 *)(iVar1 + 0xc)))(*(u32 *)(param_2 + 0x14));
-
-  }
-
-  return bVar2;
-
+    o = (u8 *)PS2_PTR(*(int *)(param_2 + 0x10));
+    *(float *)(o + 4) += param_1;
+    param_1 = *(float *)(o + 4);
+    if (!(param_1 < *(float *)(o + 8))) {
+        ((void (*)(u32))PS2_FUNC(*(u32 *)(o + 0xc)))(*(u32 *)(param_2 + 0x14));
+        return 1;
+    }
+    return 0;
 }
 
 
@@ -3599,67 +3561,39 @@ void func_002E6070(int param_1, int param_2, int param_3, int param_4)
 
 
 
-/* 0x002E74E0, 0x90 bytes. */
+extern u32 g_0045D630[2];   /* (small data) per view: drops (PS2 addresses) */
+extern u32 g_0045D640[2];   /* (small data) per view: drop packets (PS2 addresses) */
+extern int g_0045D628[2];   /* (small data) per view: sheltered */
+
+/* 0x002E74E0, 0x90 bytes, matching. */
 
 void func_002E74E0(void)
-
 {
+    int k;
+    u32 *a;
+    u32 *b;
+    int *s;
 
-    int iVar4;
-
-    int * piVar2;
-
-    int * piVar3;
-
-    u32 * puVar1;
-
-
-
-  
-
-  iVar4 = 0;
-
-  piVar3 = (int *)((int)register0x000001c0 + -0x75c0);
-
-  piVar2 = (int *)((int)register0x000001c0 + -0x75b0);
-
-  puVar1 = (u32 *)((int)register0x000001c0 + -0x75c8);
-
-  do {
-
-    if (*piVar3 != 0) {
-
-      func_00102EC0((unsigned char *)PS2_PTR(*piVar3));
-
-      *piVar3 = 0;
-
-    }
-
-    if (*piVar2 != 0) {
-
-      func_00102EC0((unsigned char *)PS2_PTR(*piVar2));
-
-      *piVar2 = 0;
-
-    }
-
-    iVar4 = iVar4 + 1;
-
-    *puVar1 = 0;
-
-    piVar3 = piVar3 + 1;
-
-    piVar2 = piVar2 + 1;
-
-    puVar1 = puVar1 + 1;
-
-  } while (iVar4 < 2);
-
-  return;
-
+    k = 0;
+    a = g_0045D630;
+    b = g_0045D640;
+    s = g_0045D628;
+    do {
+        if (*a != 0) {
+            func_00102EC0((unsigned char *)PS2_PTR(*a));
+            *a = 0;
+        }
+        if (*b != 0) {
+            func_00102EC0((unsigned char *)PS2_PTR(*b));
+            *b = 0;
+        }
+        k++;
+        *s = 0;
+        a++;
+        b++;
+        s++;
+    } while (k < 2);
 }
-
-
 
 /* 0x0037DDD0, 0x1B4 bytes. */
 

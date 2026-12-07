@@ -278,17 +278,28 @@ u32 func_00197D90(u16 *cmd)
 /* 0x00197DB0, 0x84 bytes. Condition: the game mode is cmd[0] (0-3). */
 u32 func_00197DB0(short *cmd)
 {
-    short k = cmd[0];
+    u32 v = 0;
+    u32 m = g_00669DB8[0];
 
-    if (k == 2)
-        return g_00669DB8[0] == 2 ? 3 : 0;
-    if (k == 3)
-        return g_00669DB8[0] == 3 ? 3 : 0;
-    if (k == 1)
-        return g_00669DB8[0] == 1 ? 3 : 0;
-    if (k == 0 && g_00669DB8[0] == 0)
-        return 3;
-    return 0;
+    switch ((u16)cmd[0]) {
+    case 0:
+        if (m == 0)
+            v = 3;
+        break;
+    case 1:
+        if (m == 1)
+            v = 3;
+        break;
+    case 3:
+        if (m == 3)
+            v = 3;
+        break;
+    case 2:
+        if (m == 2)
+            v = 3;
+        break;
+    }
+    return v;
 }
 
 /* 0x00197E40, 0x28 bytes, matching. Condition: the scenario value is cmd[0]. */
@@ -648,7 +659,7 @@ u32 func_00198DD0(u16 *cmd)
 
 /* 0x00198E60, 0x90 bytes. Condition: player cmd[0]'s +0x8C less variable cmd[1] compares
  * (operator cmd[3]) with cmd[2]; met for that player alone. */
-u8 func_00198E60(u16 *cmd)
+u32 func_00198E60(u16 *cmd)
 {
     u8 r = 0;
 
@@ -1028,57 +1039,53 @@ u8 func_00199D00(u8 *c, u32 code)
     }
 }
 
-/* 0x00199DA0, 0x150 bytes. Conditions 0x13-0x22. */
+/* 0x00199DA0, 0x150 bytes, matching. Conditions 0x13-0x22. */
 u8 func_00199DA0(u8 *c, u32 code)
 {
-    u16 *a = (u16 *)(c + 2);
-
     switch (code) {
-    case 0x13: return func_00198A60(a);
-    case 0x14: return func_001989E0(a, 0);
-    case 0x15: return func_001989E0(a, 1);
-    case 0x16: return func_00198970(a);
-    case 0x17: return func_00198850(a);
-    case 0x18: return func_001987A0(a);
-    case 0x19: return func_001985B0((short *)a, 1);
-    case 0x1A: return func_00198490(a);
-    case 0x1B: return func_001985B0((short *)a, 0);
-    case 0x1C: return func_00198170(a);
-    case 0x1D: return func_00197F80(a);
-    case 0x1E: return func_00197E70(a);
-    case 0x1F: return func_00199A30(a);
-    case 0x20: return func_00199AF0(a);
-    case 0x21: return func_00199B80((u16 *)a);
-    case 0x22: return func_00199C30(a);
+    case 0x13: return func_00198A60((u16 *)(c + 2));
+    case 0x14: return func_001989E0((u16 *)(c + 2), 0);
+    case 0x15: return func_001989E0((u16 *)(c + 2), 1);
+    case 0x16: return func_00198970((u16 *)(c + 2));
+    case 0x17: return func_00198850((u16 *)(c + 2));
+    case 0x18: return func_001987A0((u16 *)(c + 2));
+    case 0x19: return func_001985B0((short *)(c + 2), 1);
+    case 0x1A: return func_00198490((u16 *)(c + 2));
+    case 0x1B: return func_001985B0((short *)(c + 2), 0);
+    case 0x1C: return func_00198170((u16 *)(c + 2));
+    case 0x1D: return func_00197F80((u16 *)(c + 2));
+    case 0x1E: return func_00197E70((u16 *)(c + 2));
+    case 0x1F: return func_00199A30((u16 *)(c + 2));
+    case 0x20: return func_00199AF0((u16 *)(c + 2));
+    case 0x21: return func_00199B80((u16 *)(c + 2));
+    case 0x22: return func_00199C30((u16 *)(c + 2));
     default: return 0;
     }
 }
 
-/* 0x00199EF0, 0x16C bytes. Conditions 0x00-0x12. */
+/* 0x00199EF0, 0x16C bytes, matching. Conditions 0x00-0x12. */
 u8 func_00199EF0(u8 *c, u32 code)
 {
-    u16 *a = (u16 *)(c + 2);
-
     switch (code) {
-    case 0: return func_00199640(a);
-    case 1: return func_00199560(a);
-    case 2: return func_001994C0(a);
-    case 3: return func_00199450(a);
-    case 4: return func_00199350(a);
-    case 5: return func_00199220(a);
-    case 6: return func_00199120(a);
-    case 7: return func_001990A0(a);
-    case 8: return func_00198EF0(a);
-    case 9: return func_00198E60(a);
-    case 10: return func_00198DD0(a);
-    case 11: return func_00198D50(a);
-    case 12: return func_00198C90(a);
-    case 13: return func_00198AB0((short *)a);
-    case 14: return func_001996B0(a);
-    case 15: return func_00199760(a);
-    case 16: return func_00199850(a);
-    case 17: return func_001998C0(a);
-    case 18: return func_001999B0(a);
+    case 0: return func_00199640((u16 *)(c + 2));
+    case 1: return func_00199560((u16 *)(c + 2));
+    case 2: return func_001994C0((u16 *)(c + 2));
+    case 3: return func_00199450((u16 *)(c + 2));
+    case 4: return func_00199350((u16 *)(c + 2));
+    case 5: return func_00199220((u16 *)(c + 2));
+    case 6: return func_00199120((u16 *)(c + 2));
+    case 7: return func_001990A0((u16 *)(c + 2));
+    case 8: return func_00198EF0((u16 *)(c + 2));
+    case 9: return func_00198E60((u16 *)(c + 2));
+    case 10: return func_00198DD0((u16 *)(c + 2));
+    case 11: return func_00198D50((u16 *)(c + 2));
+    case 12: return func_00198C90((u16 *)(c + 2));
+    case 13: return func_00198AB0((short *)(c + 2));
+    case 14: return func_001996B0((u16 *)(c + 2));
+    case 15: return func_00199760((u16 *)(c + 2));
+    case 16: return func_00199850((u16 *)(c + 2));
+    case 17: return func_001998C0((u16 *)(c + 2));
+    case 18: return func_001999B0((u16 *)(c + 2));
     }
     return 0;
 }
@@ -1210,40 +1217,94 @@ int func_0019A4F0(u8 *c, int mode)
     return used;
 }
 
-/* 0x0019A5A0, 0x108 bytes. Maps an old condition code to the current one (4, 8 and 16 to 0; the
+/* 0x0019A5A0, 0x104 bytes, matching. Maps an old condition code to the current one (4, 8 and 16 to 0; the
  * others shift down; above 0x1C unchanged). */
 u32 func_0019A5A0(u32 code)
 {
     switch (code) {
-    case 0: return 0;
-    case 1: return 1;
-    case 2: return 2;
-    case 3: return 3;
-    case 5: return 4;
-    case 6: return 5;
-    case 7: return 6;
-    case 9: return 7;
-    case 10: return 8;
-    case 11: return 9;
-    case 12: return 10;
-    case 13: return 11;
-    case 14: return 12;
-    case 15: return 13;
-    case 17: return 14;
-    case 18: return 15;
-    case 19: return 16;
-    case 20: return 17;
-    case 21: return 18;
-    case 22: return 19;
-    case 23: return 20;
-    case 24: return 21;
-    case 25: return 22;
-    case 26: return 23;
-    case 27: return 24;
-    case 28: return 25;
+    case 0:
+        code = 0;
+        break;
+    case 1:
+        code = 1;
+        break;
+    case 2:
+        code = 2;
+        break;
+    case 3:
+        code = 3;
+        break;
+    case 5:
+        code = 4;
+        break;
+    case 6:
+        code = 5;
+        break;
+    case 7:
+        code = 6;
+        break;
+    case 9:
+        code = 7;
+        break;
+    case 10:
+        code = 8;
+        break;
+    case 11:
+        code = 9;
+        break;
+    case 12:
+        code = 10;
+        break;
+    case 13:
+        code = 11;
+        break;
+    case 14:
+        code = 12;
+        break;
+    case 15:
+        code = 13;
+        break;
+    case 17:
+        code = 14;
+        break;
+    case 18:
+        code = 15;
+        break;
+    case 19:
+        code = 16;
+        break;
+    case 20:
+        code = 17;
+        break;
+    case 21:
+        code = 18;
+        break;
+    case 22:
+        code = 19;
+        break;
+    case 23:
+        code = 20;
+        break;
+    case 24:
+        code = 21;
+        break;
+    case 25:
+        code = 22;
+        break;
+    case 26:
+        code = 23;
+        break;
+    case 27:
+        code = 24;
+        break;
+    case 28:
+        code = 25;
+        break;
     case 4:
     case 8:
-    case 16: return 0;
+    case 16:
+        code = 0;
+        break;
     }
     return code;
 }

@@ -102,6 +102,10 @@ extern u8 g_007BBC80[0x18];
 
 extern u8 g_007BBE80[0x18];
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_001907E0   /* the original callers here see it this way */
+int func_001907E0(unsigned char *, unsigned int);
+#endif
 #include "sw2e_mem.h"
 
 #include "sw2e_protos.h"
@@ -1013,46 +1017,20 @@ void func_003D5F60(int param_1, int param_2, int param_3, int param_4, int param
 
 
 
-/* 0x001EC5C0, 0x60 bytes. */
-
+/* 0x001EC5C0, 0x60 bytes, matching. */
 void func_001EC5C0(u8 *param_1)
-
 {
-
     u16 auStack_4[2];
+    int r;
 
-    u8 * iVar2;
-
-    long long lVar1;
-
-
-
-  
-
-  func_001EC530(param_1);
-
-  func_001EC210(param_1);
-
-  iVar2 = param_1;
-
-  auStack_4[0] = *(u16 *)(iVar2 + 0x40);
-
-  lVar1 = func_001907E0((unsigned char *)(auStack_4),*(u8 *)(iVar2 + 0x79));
-
-  if (lVar1 == 0) {
-
-    *(u32 *)(iVar2 + 0x68) = 0;
-
-  }
-
-  else {
-
-    func_001EAC00(PS2_ADDR(param_1), lVar1);
-
-  }
-
-  return;
-
+    func_001EC530(param_1);
+    func_001EC210(param_1);
+    auStack_4[0] = *(u16 *)(param_1 + 0x40);
+    r = func_001907E0((unsigned char *)(auStack_4), *(u8 *)(param_1 + 0x79));
+    if (r != 0)
+        func_001EAC00(PS2_ADDR(param_1), r);
+    else
+        *(u32 *)(param_1 + 0x68) = 0;
 }
 
 

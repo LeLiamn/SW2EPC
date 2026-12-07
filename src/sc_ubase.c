@@ -42,7 +42,8 @@ extern ps2ptr g_005BA69C_a;                   /* the officer table's file */
 #define g_005BA69C ((u8 *)PS2_PTR(g_005BA69C_a))
 #define g_005BA69C_SET(v) (g_005BA69C_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA69C;
+extern u8 *g_005BA69C[];
+#define g_005BA69C (g_005BA69C[0])
 #define g_005BA69C_a (*(ps2ptr *)&g_005BA69C)
 #define g_005BA69C_SET(v) (g_005BA69C = (v))
 #endif
@@ -51,7 +52,8 @@ extern ps2ptr g_005BA6A0_a;                   /* the officer table (0x2C bytes e
 #define g_005BA6A0 ((u8 *)PS2_PTR(g_005BA6A0_a))
 #define g_005BA6A0_SET(v) (g_005BA6A0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6A0;
+extern u8 *g_005BA6A0[];
+#define g_005BA6A0 (g_005BA6A0[0])
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
@@ -60,7 +62,8 @@ extern ps2ptr g_005BA7C4_a;                  /* +0: the number of 0x20-byte unit
 #define g_005BA7C4 ((u32 *)PS2_PTR(g_005BA7C4_a))
 #define g_005BA7C4_SET(v) (g_005BA7C4_a = PS2_ADDR(v))
 #else
-extern u32 *g_005BA7C4;
+extern u32 *g_005BA7C4[];
+#define g_005BA7C4 (g_005BA7C4[0])
 #define g_005BA7C4_a (*(ps2ptr *)&g_005BA7C4)
 #define g_005BA7C4_SET(v) (g_005BA7C4 = (v))
 #endif
@@ -69,7 +72,8 @@ extern ps2ptr g_005BA7C8_a;                   /* the unit records */
 #define g_005BA7C8 ((u8 *)PS2_PTR(g_005BA7C8_a))
 #define g_005BA7C8_SET(v) (g_005BA7C8_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA7C8;
+extern u8 *g_005BA7C8[];
+#define g_005BA7C8 (g_005BA7C8[0])
 #define g_005BA7C8_a (*(ps2ptr *)&g_005BA7C8)
 #define g_005BA7C8_SET(v) (g_005BA7C8 = (v))
 #endif
@@ -89,13 +93,13 @@ void func_001204B0(char *to, const char *format, ...);
 void vu0_sincos(float a, float *s, float *c);    /* VU0 micro subroutine 0x20 */
 u8 *func_0019FBC0(int item);
 
-/* 0x0019A7B0, 0x50 bytes. Loads the officer table (LINKDATA entry 0x33). */
+/* 0x0019A7B0, 0x50 bytes, matching. Loads the officer table (LINKDATA entry 0x33). */
 void func_0019A7B0(void)
 {
     u8 *f = func_001026D0(1, 0x33, 0, 1, 0, 0, g_00425688, 0xF5);
 
-    *(u32 *)PS2_PTR(0x005BA69C) = PS2_ADDR(f);
-    *(u32 *)PS2_PTR(0x005BA6A0) = PS2_ADDR(f + 4);
+    g_005BA69C_SET(f);
+    g_005BA6A0_SET(f + 4);
 }
 
 /* A map coordinate in 100ths, kept within 0-0x63F. */
@@ -159,22 +163,34 @@ int func_0019A800(u8 *u, int k, int x, int z)
     return 0;
 }
 
-/* 0x0019AD90, 0x80 bytes. Loads the unit records from `p`; returns the end. */
+/* 0x0019AD90, 0x80 bytes, matching. Loads the unit records from `p`; returns the end. */
 u8 *func_0019AD90(u8 *p)
 {
+#ifdef SW2E_PC
     u32 n = *g_005BA7C4, k;
     u8 *r = g_005BA7C8;
+#else
+    u32 **b = (u32 **)&g_005BA7C4;
+    u32 n = *b[0], k;
+    u8 *r = (u8 *)b[1];
+#endif
 
     for (k = 0; k < n; k++, p += 0x20, r += 0x20)
         func_00118AC0((unsigned int *)(r), (u8 *)p, 0x20);
     return p;
 }
 
-/* 0x0019AE10, 0x80 bytes. Saves them to `p`; returns the end. */
+/* 0x0019AE10, 0x80 bytes, matching. Saves them to `p`; returns the end. */
 u8 *func_0019AE10(u8 *p)
 {
+#ifdef SW2E_PC
     u32 n = *g_005BA7C4, k;
     u8 *r = g_005BA7C8;
+#else
+    u32 **b = (u32 **)&g_005BA7C4;
+    u32 n = *b[0], k;
+    u8 *r = (u8 *)b[1];
+#endif
 
     for (k = 0; k < n; k++, p += 0x20, r += 0x20)
         func_00118AC0((unsigned int *)(p), r, 0x20);
@@ -205,15 +221,16 @@ out:
     return t;
 }
 
-/* 0x0019AF10, 0xB4 bytes. Width at size `size` of name `n` with title `t` (when they differ,
+/* 0x0019AF10, 0xB4 bytes, matching. Width at size `size` of name `n` with title `t` (when they differ,
  * both and a gap). */
 int func_0019AF10(float size, u32 t, u32 n)
 {
     u8 *f = g_004053F0;
-    u32 a = func_0019AE90(t);
-    int w = TEXT_WIDTH(size, f, a);
+    int w;
 
-    if (a != n) {
+    t = func_0019AE90(t);
+    w = TEXT_WIDTH(size, f, t);
+    if (t != n) {
         int x = TEXT_WIDTH(size, f, n);
 
         w += x + (int)(size * 8.0f / 20.0f);
@@ -221,25 +238,30 @@ int func_0019AF10(float size, u32 t, u32 n)
     return w + 1;
 }
 
-/* 0x0019AFD0, 0xE8 bytes. Officer `id`'s name ("" for created officers and horses when
+/* 0x0019AFD0, 0xE8 bytes, matching. Officer `id`'s name ("" for created officers and horses when
  * `blank`). */
 const char *func_0019AFD0(u32 id, int blank)
 {
     if (id < 0x2D3)
         return g_0042C730[id];
     if (id < 0x2F1) {
-        if (blank != 0)
-            return g_00425740;
-        if (((id - 0x2D3) & 1) == 0)
-            return (const char *)func_0039E680((id - 0x2D3) >> 1);
-        return (const char *)func_0039E6A0((id - 0x2D3) >> 1);
+        u32 k = id - 0x2D3;
+        int even = (k & 1) == 0;
+        u32 i = k >> 1;
+
+        if (blank == 0) {
+            if (even)
+                return (const char *)func_0039E680(i);
+            return (const char *)func_0039E6A0(i);
+        }
+        return g_00425740;
     }
     if (id < 0x2F9) {
         u8 *h = func_0019FBC0(((int)id - 0x2F1) / 2);
 
-        if (blank != 0)
-            return g_00425740;
-        return (const char *)(h + 0x13);
+        if (blank == 0)
+            return (const char *)(h + 0x13);
+        return g_00425740;
     }
     return g_00425740;
 }
@@ -1419,7 +1441,7 @@ void func_0019F750(u8 *p)
     g_00669D81[0] = h[9];
 }
 
-/* 0x0019F850, 0xC4 bytes. Writes the 12-byte save header (a count, the stage reached, the mode,
+/* 0x0019F850, 0xC4 bytes, matching. Writes the 12-byte save header (a count, the stage reached, the mode,
  * +0x5C, the stage, the scenario value, both players' officers); returns the end. */
 u8 *func_0019F850(u8 *p)
 {
@@ -1429,10 +1451,15 @@ u8 *func_0019F850(u8 *p)
     *(u16 *)(h + 4) = (u16)SET32(0x238);
     h[6] = (u8)g_00669DB8[0];
     h[7] = (u8)SET32(0x5C);
-    if (g_00669DB8[0] == 2)
-        h[8] = (u8)SET32(0x60 + SET32(0x238) % 5 * 4);
-    else
-        h[8] = (u8)SET32(0x60);
+    {
+        u32 v;
+
+        if (g_00669DB8[0] == 2)
+            v = ((u32 *)(g_00669D60 + 0x60))[(int)SET32(0x238) % 5];
+        else
+            v = SET32(0x60);
+        h[8] = (u8)v;
+    }
     h[9] = g_00669D81[0];
     h[10] = (u8)PSET(0, 0x88);
     h[11] = (u8)PSET(1, 0x88);
@@ -2253,14 +2280,20 @@ void func_001A2590(void)
 {
 }
 
-/* 0x001A25A0, 0x38 bytes. An empty loop of 0x69 turns (its body was removed). */
+/* 0x001A25A0, 0x38 bytes, matching. An empty loop of 0x69 turns (its body was removed). */
+#pragma push
+#pragma optimization_level 1
 static void func_001A25A0(void)
 {
-    int k;
+    int k = 0;
 
-    for (k = 0; k < 0x69; k++) {
+    if (k < 0x69) {
+        do {
+            k++;
+        } while (k < 0x69);
     }
 }
+#pragma pop
 
 /* 0x001A25E0, 0x24 bytes, matching. */
 void func_001A25E0(void)

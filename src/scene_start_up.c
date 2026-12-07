@@ -684,7 +684,7 @@ void func_00366160(int entry, int offered)
         menu->offered[entry] = 0;
 }
 
-/* 0x003661B0, 0x148 bytes. Sets up the main menu: the entries offered, the cursor on entry 6,
+/* 0x003661B0, 0x148 bytes, matching. Sets up the main menu: the entries offered, the cursor on entry 6,
  * the four shown around it. */
 #pragma opt_unroll_loops on
 void func_003661B0(void)
@@ -711,7 +711,7 @@ void func_003661B0(void)
     }
     menu->count = n;
     for (i = 0; i < 4; i++)
-        menu->shown[i] = menu->entries[func_003654A0(menu->index + (i - 1))];
+        menu->shown[i] = menu->entries[func_003654A0((int)menu->index + (i - 1))];
     menu->turn = 3;
     func_003853A0();
     menu->unknown_17B = 0;

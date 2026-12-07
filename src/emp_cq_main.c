@@ -44,6 +44,12 @@ static inline int is_officer(int o)
 }
 
 #define IS_FORCE(f) ((f) >= 0 && (f) < func_0030AB90())
+
+/* The same as a function (the original keeps the result in a register). */
+static inline int is_force(int f)
+{
+    return f >= 0 && f < func_0030AB90();
+}
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 
 /* A notice to the player (0x007A3BC0, returned by func_0030E2C0). */
@@ -235,8 +241,10 @@ void func_0030CD60(void)
     func_0030CCE0();
 }
 
-/* 0x0030CD80, 0x104 bytes. Loads the game state from `data` (scenario or save), then resets the
+/* 0x0030CD80, 0x104 bytes, matching. Loads the game state from `data` (scenario or save), then resets the
  * officers' per-kind values and the edited officers. */
+#pragma push
+#pragma opt_propagation off
 void func_0030CD80(u8 *data)
 {
     int i, k;
@@ -256,6 +264,7 @@ void func_0030CD80(u8 *data)
             func_0039EB40(i - 400);
     }
 }
+#pragma pop
 
 /* 0x0030CE90, 0x60 bytes, matching. Loads scenario `k`'s state (LINKDATA entry 0xA0 + `k`). */
 void func_0030CE90(int k)
@@ -382,14 +391,9 @@ void func_0030D2B0(void)
 {
     int w, side;
 
-    switch (func_00362570()) {
-    case 0: case 1: case 2: case 3:
+    w = 0;
+    if ((u32)func_00362570() < 4)
         w = 1;
-        break;
-    default:
-        w = 0;
-        break;
-    }
     for (side = 0; side < 2; side++) {
         int b = func_0030D530(side);
         int t = func_0030B090(func_0030D150());
@@ -449,7 +453,9 @@ int func_0030D560(int side)
     return func_0030D470(side);
 }
 
-/* 0x0030D580, 0x128 bytes. Loads the battle results from `p`: region flags, officers' records,
+#pragma push
+#pragma opt_propagation off
+/* 0x0030D580, 0x128 bytes, matching. Loads the battle results from `p`: region flags, officers' records,
  * the force table, then clamps soldiers to their most. */
 void func_0030D580(u8 *p)
 {
@@ -458,16 +464,20 @@ void func_0030D580(u8 *p)
 
     for (k = 0; k < 0x19; k++, p += 8, g += 0x14)
         func_0011EB80(g + 0xC, p, 8);
+    g = func_0030CCB0();
     for (k = 0; k < 0x19F; k++, p += 0x54, g += 0x9C)
         func_0011EB80(g + 0x48, p, 0x54);
     func_0011EB80(func_0030CCC0(), p, 3000);
     for (k = 0; k < 0x19F; k++) {
-        if (func_002F2840(k) != 0 && func_002F38F0(k) < func_002F3770(k))
+        if (func_002F2840(k) != 0 && func_002F3770(k) > func_002F38F0(k))
             func_002F3660(k, func_002F38F0(k));
     }
 }
+#pragma pop
 
-/* 0x0030D6B0, 0x114 bytes. Saves the same into `p`, then the player's counts. */
+#pragma push
+#pragma opt_propagation off
+/* 0x0030D6B0, 0x114 bytes, matching. Saves the same into `p`, then the player's counts. */
 void func_0030D6B0(u8 *p)
 {
     u8 *g = func_0030CCD0();
@@ -475,6 +485,7 @@ void func_0030D6B0(u8 *p)
 
     for (k = 0; k < 0x19; k++, p += 8, g += 0x14)
         func_0011EB80(p, g + 0xC, 8);
+    g = func_0030CCB0();
     for (k = 0; k < 0x19F; k++, p += 0x54, g += 0x9C)
         func_0011EB80(p, g + 0x48, 0x54);
     func_0011EB80(p, func_0030CCC0(), 3000);
@@ -483,6 +494,7 @@ void func_0030D6B0(u8 *p)
     func_00327DC0(func_002FB3B0(f));
     func_00327710(func_002F9060(f));
 }
+#pragma pop
 
 /* 0x0030D7D0-0x0030D810, 8 bytes each. The loaded picture files. */
 /* 0x0030D7D0, 0x8 bytes, matching. */
@@ -1026,9 +1038,9 @@ void func_0030EA60(void)
     Notice *n = func_0030E2C0();
     int cnt = n->count;
     int pos[8];
+    int k;
     int box;
     int y;
-    int k;
 
     func_003DC180(0x10, 0, pos);
     func_002C7310(pos[0], 0x58, 0, 0xA6, cnt * 0x18 + 0x10, 0x80, 1);
@@ -1935,29 +1947,46 @@ extern char *g_0045CFE8;
 
 int func_002FBE80(int f);
 
-/* 0x00311260, 0x118 bytes. Notice: the command's help message (0xAB for commands 0x3B-0x59,
+/* Whether `a` is within `lo`..`hi` - 1. */
+static inline int in_span(int a, int lo, int hi)
+{
+    return a >= lo && a < hi;
+}
+
+/* 0x00311260, 0x118 bytes, matching. Notice: the command's help message (0xAB for commands 0x3B-0x59,
  * 0x12F for 0x5A-0x62 and 0x65, else 0xAA) in the window. */
 void func_00311260(void)
 {
     Notice *n = func_0030E2C0();
     int pos[5], a, m;
 
-    if (n->step == 1) {
-        if (CLOSED_OK()) {
-            func_003DB480(0xF, 5);
-            func_0030E4E0(0);
-        }
-    } else if (n->step == 0) {
+    switch (n->step) {
+    case 0:
         a = n->a;
-        if (a < 0x3B || a > 0x59)
-            m = ((a < 0x5A || a > 0x62) && a != 0x65) ? 0xAA : 0x12F;
-        else
+        if (in_span(a, 0x3B, 0x5A))
             m = 0xAB;
+        else {
+            int ok = in_span(a, 0x5A, 0x63);
+
+            if (!ok)
+                ok = a == 0x65;
+            if (ok)
+                m = 0x12F;
+            else
+                m = 0xAA;
+        }
         func_00374EE0(PS2_ADDR(func_00390760(m)));
         pos[4] = 0x80;
         func_003DB220(0xF, pos);
         func_003DB460(0xF, 5);
         n->step++;
+        break;
+    case 1:
+        if (CLOSED_OK()) {
+            func_003DB480(0xF, 5);
+            func_0030E4E0(0);
+        }
+        break;
     }
 }
 
@@ -2299,22 +2328,31 @@ void func_00312090(void)
     }
 }
 
-/* 0x00312400, 0x190 bytes. Notice: force `b`'s leader event (command 0x2B), then its regions on
+/* 0x00312400, 0x190 bytes, matching. Notice: force `b`'s leader event (command 0x2B), then its regions on
  * the map with message 0x5E. */
 void func_00312400(void)
 {
+    int lead;
+    char *msg = g_007B4E60;
     Notice *n = func_0030E2C0();
     int f = n->b, reg[28];
-    u32 lead;
 
-    if (!IS_FORCE(f))
+    if (!is_force(f))
         return;
     lead = func_002F8F20(f);
-    if (lead >= 0x19F)
+    if (!is_officer(lead))
         return;
     switch (n->step) {
-    case 3:
-        func_0030E4E0(0);
+    case 0:
+        func_0030E140(0x2B, lead, -1, -1);
+        n->step++;
+        break;
+    case 1:
+        func_0030E100();
+        func_003A9510(reg, func_002FB320(f, reg), 0);
+        func_001204B0(msg, (const char *)(func_00390760(0x5E)), func_002F2A30(lead));
+        func_00374EE0(PS2_ADDR(msg));
+        n->step++;
         break;
     case 2:
         if (CLOSED_OK()) {
@@ -2322,16 +2360,8 @@ void func_00312400(void)
             n->step++;
         }
         break;
-    case 1:
-        func_0030E100();
-        func_003A9510(reg, func_002FB320(f, reg), 0);
-        func_001204B0(g_007B4E60, (const char *)(func_00390760(0x5E)), func_002F2A30(lead));
-        SHOW();
-        n->step++;
-        break;
-    case 0:
-        func_0030E140(0x2B, lead, -1, -1);
-        n->step++;
+    case 3:
+        func_0030E4E0(0);
         break;
     }
 }
@@ -2601,7 +2631,7 @@ void func_00312E70(void)
 }
 
 /* Opens the two windows of a choice list. */
-static void open_choice(void)
+static inline void open_choice(void)
 {
     int pos[5];
 
@@ -2621,16 +2651,19 @@ static void open_choice(void)
     func_003DC0E0(0x11, 2, 1);
 }
 
-/* 0x00312FD0, 0x12C bytes. The choice list of func_00328330's values (up to five), then `a`. */
+/* 0x00312FD0, 0x12C bytes, matching. The choice list of func_00328330's values (up to five), then `a`. */
 void func_00312FD0(void)
 {
     Notice *n = func_0030E2C0();
     int cnt = 0, k;
 
     for (k = 0; k < 5; k++) {
-        u32 v = func_00328330(k);
+        int v = func_00328330(k);
+        int ok = v >= 0;
 
-        if (v < 100)
+        if (ok)
+            ok = v < 100;
+        if (ok)
             n->list[cnt++] = v;
     }
     n->list[cnt] = n->a;
@@ -2639,16 +2672,19 @@ void func_00312FD0(void)
     open_choice();
 }
 
-/* 0x00313100, 0x12C bytes. The same with func_00328640's values. */
+/* 0x00313100, 0x12C bytes, matching. The same with func_00328640's values. */
 void func_00313100(void)
 {
     Notice *n = func_0030E2C0();
     int cnt = 0, k;
 
     for (k = 0; k < 5; k++) {
-        u32 v = func_00328640(k);
+        int v = func_00328640(k);
+        int ok = v >= 0;
 
-        if (v < 100)
+        if (ok)
+            ok = v < 100;
+        if (ok)
             n->list[cnt++] = v;
     }
     n->list[cnt] = n->a;
@@ -2958,27 +2994,49 @@ int func_00313D50(int c)
     return 0;
 }
 
-/* 0x00313DB0, 0x168 bytes. Command `c`'s cost for force `f` (-1 for 0x65): commands 0x48-0x4E
+/* Whether `c` is a command (0-99). */
+static inline int in_100(int c)
+{
+    return c >= 0 && c < 100;
+}
+
+/* 0x00313DB0, 0x168 bytes, matching. Command `c`'s cost for force `f` (-1 for 0x65): commands 0x48-0x4E
  * cost half with the matching trait (5, 2, 4, else 3). */
 int func_00313DB0(u32 c, int f)
 {
-    int v, t;
+    int v, ok;
 
     if (c == 0x65)
         return -1;
-    if (c >= 100)
+    ok = (int)c >= 0;
+    if (ok)
+        ok = (int)c < 100;
+    if (!ok)
         return 0;
     v = g_00446AD0[c].cost;
-    if (func_002F8CB0(f) == 0 || c - 0x48 >= 7)
-        return v;
-    switch (c) {
-    case 0x48: t = 5; break;
-    case 0x49: t = 2; break;
-    case 0x4A: t = 4; break;
-    default: t = 3; break;
+    if (func_002F8CB0(f) != 0) {
+        switch (c) {
+        case 0x48:
+            if (func_002FBC90(f, 5) != 0)
+                v = v / 2;
+            break;
+        case 0x49:
+            if (func_002FBC90(f, 2) != 0)
+                v = v / 2;
+            break;
+        case 0x4A:
+            if (func_002FBC90(f, 4) != 0)
+                v = v / 2;
+            break;
+        case 0x4B:
+        case 0x4C:
+        case 0x4D:
+        case 0x4E:
+            if (func_002FBC90(f, 3) != 0)
+                v = v / 2;
+            break;
+        }
     }
-    if (func_002FBC90(f, t) != 0)
-        v = v / 2;
     return v;
 }
 
@@ -3995,13 +4053,14 @@ int func_00317540(CmdRecord *p)
 }
 
 /* Command result: officer `target` gets `v` soldiers (kind 10, message `m`). */
-static int give_soldiers(CmdRecord *p, int m, int v)
+static inline int give_soldiers(CmdRecord *p, int m, int v)
 {
     CmdResult *r = func_003155A0(p, 0);
-    u32 i = p->target;
+    u32 i;
     int reg;
 
     r->kind = 10;
+    i = p->target;
     r->v[0] = i;
     r->v[1] = v;
     func_001204B0(r->text, (const char *)(func_00390760(m)), func_002F2890(i));
@@ -4010,26 +4069,37 @@ static int give_soldiers(CmdRecord *p, int m, int v)
     return 0;
 }
 
-/* 0x003178C0, 0xA0 bytes. 1000 soldiers (message 0x16). */
+/* 0x003178C0, 0xA0 bytes, matching. 1000 soldiers (message 0x16). */
 int func_003178C0(CmdRecord *p)
 {
     return give_soldiers(p, 0x16, 1000);
 }
 
-/* 0x00317960, 0xA0 bytes. 2000 soldiers (message 0x17). */
+/* 0x00317960, 0xA0 bytes, matching. 2000 soldiers (message 0x17). */
 int func_00317960(CmdRecord *p)
 {
     return give_soldiers(p, 0x17, 2000);
 }
 
-/* 0x00317A00, 0xA4 bytes. Back to its most (message 0x18). */
+/* 0x00317A00, 0xA4 bytes, matching. Back to its most (message 0x18). */
 int func_00317A00(CmdRecord *p)
 {
-    return give_soldiers(p, 0x18, func_002F38F0(p->target));
+    CmdResult *r = func_003155A0(p, 0);
+    u32 i;
+    int reg;
+
+    r->kind = 10;
+    i = p->target;
+    r->v[0] = i;
+    r->v[1] = func_002F38F0(i);
+    func_001204B0(r->text, (const char *)(func_00390760(0x18)), func_002F2890(i));
+    reg = func_002F5CC0(i);
+    func_003155C0(p, &reg, 1);
+    return 0;
 }
 
 /* Command result: every officer gets `v` soldiers (kind 0xC, message `m`). */
-static int all_soldiers(CmdRecord *p, int m, int v)
+static inline int all_soldiers(CmdRecord *p, int m, int v)
 {
     CmdResult *r = func_003155A0(p, 0);
     int reg[28];
@@ -4041,19 +4111,19 @@ static int all_soldiers(CmdRecord *p, int m, int v)
     return 0;
 }
 
-/* 0x00317AB0, 0x78 bytes. 500 soldiers each (message 0x19). */
+/* 0x00317AB0, 0x78 bytes, matching. 500 soldiers each (message 0x19). */
 int func_00317AB0(CmdRecord *p)
 {
     return all_soldiers(p, 0x19, 500);
 }
 
-/* 0x00317B30, 0x78 bytes. 1000 each (message 0x1A). */
+/* 0x00317B30, 0x78 bytes, matching. 1000 each (message 0x1A). */
 int func_00317B30(CmdRecord *p)
 {
     return all_soldiers(p, 0x1A, 1000);
 }
 
-/* 0x00317BB0, 0x78 bytes. 2000 each (message 0x1B). */
+/* 0x00317BB0, 0x78 bytes, matching. 2000 each (message 0x1B). */
 int func_00317BB0(CmdRecord *p)
 {
     return all_soldiers(p, 0x1B, 2000);
@@ -4509,7 +4579,7 @@ int func_00319010(CmdRecord *p)
 }
 
 /* A tie with force `target` (kind 3, tie `k`, message `m`), both homes shown. */
-static int tie_result(CmdRecord *p, int k, int m)
+static inline int tie_result(CmdRecord *p, int k, int m)
 {
     CmdResult *r = func_003155A0(p, 0);
     int g = p->target, homes[2];
@@ -4518,20 +4588,20 @@ static int tie_result(CmdRecord *p, int k, int m)
     r->v[0] = g;
     r->v[1] = k;
     r->v[2] = 1;
-    func_001204B0(r->text, (const char *)(func_00390760(m)), func_002F8DB0(func_002FB2A0(p->f) == 0 ? p->f : g));
+    func_001204B0(r->text, (const char *)(func_00390760(m)), func_002F8DB0(func_002FB2A0(p->f) != 0 ? g : p->f));
     homes[0] = func_002FB2D0(p->f);
     homes[1] = func_002FB2D0(g);
     func_003155C0(p, homes, 2);
     return 0;
 }
 
-/* 0x00319060, 0xD0 bytes. Command result: an alliance (tie 4, message 0x3C). */
+/* 0x00319060, 0xD0 bytes, matching. Command result: an alliance (tie 4, message 0x3C). */
 int func_00319060(CmdRecord *p)
 {
     return tie_result(p, 4, 0x3C);
 }
 
-/* 0x00319130, 0xD0 bytes. Command result: a truce (tie 0xC, message 0x3D). */
+/* 0x00319130, 0xD0 bytes, matching. Command result: a truce (tie 0xC, message 0x3D). */
 int func_00319130(CmdRecord *p)
 {
     return tie_result(p, 0xC, 0x3D);
@@ -4912,18 +4982,19 @@ int func_0031A740(CmdRecord *p)
 }
 
 /* Whether officer `i` would flee (100% - its loyalty grade * 10): -1, else 0. */
-static int flees(u32 i)
+static inline int flees(u32 i)
 {
-    int pct = func_002F4A70(i) * -10 + 100;
+    int esc = 0;
+    int pct = 100 - func_002F4A70(i) * 10;
 
-    if (pct > 100)
-        pct = 100;
-    if (pct < 1)
-        pct = 0;
-    return func_0030CB50(pct) != 0 ? -1 : 0;
+    pct = pct > 100 ? 100 : pct;
+    pct = pct > 0 ? pct : 0;
+    if (func_0030CB50(pct) != 0)
+        esc = -1;
+    return esc;
 }
 
-/* 0x0031A9B0, 0x154 bytes. Command result: winning officer `target` over (kind 5, message 0x46),
+/* 0x0031A9B0, 0x154 bytes, matching. Command result: winning officer `target` over (kind 5, message 0x46),
  * or failing (kind 0x15, message 0x47; it may flee). */
 int func_0031A9B0(CmdRecord *p)
 {
@@ -4931,7 +5002,12 @@ int func_0031A9B0(CmdRecord *p)
     u32 i = p->target;
     int at;
 
-    if (func_00308F50(i, p->f) == 0) {
+    if (func_00308F50(i, p->f) != 0) {
+        r->kind = 5;
+        r->v[0] = i;
+        func_001204B0(r->text, (const char *)(func_00390760(0x46)), func_002F2890(i));
+        r->v[0x1E] = 1;
+    } else {
         int esc = flees(i);
 
         r->kind = 0x15;
@@ -4939,11 +5015,6 @@ int func_0031A9B0(CmdRecord *p)
         r->v[2] = esc;
         func_001204B0(r->text, (const char *)(func_00390760(0x47)), func_002F2890(i));
         r->v[0x1E] = 2;
-    } else {
-        r->kind = 5;
-        r->v[0] = i;
-        func_001204B0(r->text, (const char *)(func_00390760(0x46)), func_002F2890(i));
-        r->v[0x1E] = 1;
     }
     at = func_002F5CC0(i);
     func_003155C0(p, &at, 1);
@@ -5162,7 +5233,7 @@ int func_0031B840(CmdRecord *p)
     return 0;
 }
 
-/* 0x0031B8B0, 0x190 bytes. Command result: winning officer `target` over (kind 5, message 0x51,
+/* 0x0031B8B0, 0x190 bytes, matching. Command result: winning officer `target` over (kind 5, message 0x51,
  * 0x52 for the player), or failing (kind 0x15, message 0x53; it may flee). */
 int func_0031B8B0(CmdRecord *p)
 {
@@ -5170,7 +5241,15 @@ int func_0031B8B0(CmdRecord *p)
     u32 i = p->target;
     int at;
 
-    if (func_00308F50(i, p->f) == 0) {
+    if (func_00308F50(i, p->f) != 0) {
+        r->kind = 5;
+        r->v[0] = i;
+        if (func_002FB2A0(p->f) != 0)
+            func_001204B0(r->text, (const char *)(func_00390760(0x52)), func_002F2890(i));
+        else
+            func_001204B0(r->text, (const char *)(func_00390760(0x51)), func_002F2890(i));
+        r->v[0x1E] = 1;
+    } else {
         int esc = flees(i);
 
         r->kind = 0x15;
@@ -5178,11 +5257,6 @@ int func_0031B8B0(CmdRecord *p)
         r->v[2] = esc;
         func_001204B0(r->text, (const char *)(func_00390760(0x53)), func_002F2890(i));
         r->v[0x1E] = 2;
-    } else {
-        r->kind = 5;
-        r->v[0] = i;
-        func_001204B0(r->text, (const char *)(func_00390760(func_002FB2A0(p->f) == 0 ? 0x51 : 0x52)), func_002F2890(i));
-        r->v[0x1E] = 1;
     }
     at = func_002F5CC0(i);
     func_003155C0(p, &at, 1);
@@ -5262,58 +5336,70 @@ void func_0031BCA0(CmdRecord *p)
     func_003155C0(p, &home, 1);
 }
 
-/* 0x0031BD90, 0x1D8 bytes. Runs command record `p` (the player's always, the computer's only
- * below difficulty 2): pays a tenth of its cost, builds its results (with the
- * command's own random seed) and applies them (the player's through the result screen). */
+/* 0x0031BD90, 0x1D8 bytes, matching. Runs command record `p`: pays a tenth of its cost (the
+ * player's always, the computer's only below difficulty 2), builds its results (with the
+ * command's own random seed) and applies them (the player's through the result screen, then
+ * func_003BA520). */
 int func_0031BD90(CmdRecord *p, int a)
 {
+    int r = 0, ok;
     u32 seed = g_7000015C;
-    int c = p->cmd, r = 0;
+    int c = p->cmd;
 
-    if ((u32)c >= 100)
+    if (!in_100(c))
         return 0;
-    if (func_002FB2A0(p->f) == 0 && func_00327C40() >= 2)
-        return 0;
-    func_002F9130(p->f, func_00314000((int *)p) / 10);
+    if (func_002FB2A0(p->f) != 0 || (int)func_00327C40() < 2)
+        func_002F9130(p->f, func_00314000((int *)p) / 10);
     g_7000015C = func_003276A0() | 1;
-    if ((c < 0x3B || c > 0x59) && (c < 0x5A || c > 0x62) && c != 0x65) {
-        if (c == 99)
-            func_0031BC30(p);
-        else
-            r = g_00414BD0[p->cmd](p);
-    } else {
+    if (in_span(c, 0x3B, 0x5A))
+        goto other;
+    ok = in_span(c, 0x5A, 0x63);
+    if (!ok)
+        ok = c == 0x65;
+    if (ok)
+other:
         func_0031BCA0(p);
-    }
+    else if (in_span(c, 0x63, 0x64))
+        func_0031BC30(p);
+    else
+        r = g_00414BD0[p->cmd](p);
     if (r == 0) {
-        if (func_002FB2A0(p->f) == 0)
-            r = func_0031C5C0(p, a);
-        else
+        if (func_002FB2A0(p->f) != 0) {
             r = func_0038C6B0(PS2_ADDR(p));
+            func_003BA520(c);
+        } else
+            r = func_0031C5C0(p, a);
     }
-    func_003BA520(c);
     g_7000015C = seed | 1;
     return r;
 }
 
-/* 0x0031BF70, 0x130 bytes. An officer without a role, away from force `f`, moves to one of its
- * region's neighbours owned by `f`; its service date is set. */
+/* 0x0031BF70, 0x130 bytes, matching. An officer without a role, away from force `f`, moves to one
+ * of its region's neighbours owned by `f` (when there is one); its service date is then set. */
 void func_0031BF70(u32 i, int f)
 {
-    int l[8], n = 0, k, reg;
+    int l[8];
+    int reg;
+    int x;
+    int k;
+    int n;
 
-    if (func_002F2840(i) == 0 || func_002F3DC0(i) != 0)
+    if (func_002F2840(i) == 0)
+        return;
+    if (func_002F3DC0(i) != 0)
         return;
     reg = func_002F5CC0(i);
-    if (f != func_0030AFF0(reg)) {
-        for (k = 0; k < 6; k++) {
-            int x = func_0030AD20(reg, k);
-
-            if (IS_FORCE(x) && f == func_0030AFF0(x))
-                l[n++] = x;
-        }
-        if (n != 0)
-            func_002F5BE0(i, l[func_0030CB00(n)]);
+    if (f == func_0030AFF0(reg))
+        return;
+    n = 0;
+    for (k = 0; k < 6; k++) {
+        x = func_0030AD20(reg, k);
+        if (is_force(x) && f == func_0030AFF0(x))
+            l[n++] = x;
     }
+    if (n == 0)
+        return;
+    func_002F5BE0(i, l[func_0030CB00(n)]);
     func_002F32F0(i, func_00327C70());
 }
 

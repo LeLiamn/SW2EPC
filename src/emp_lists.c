@@ -9,6 +9,18 @@
  * with a question mark are hypotheses.
  */
 
+#ifndef SW2E_PC
+/* The original callers here pass the float last (same registers: a0-a3 then f12). */
+#define SW2E_OWN_PROTO_func_001AE550
+int func_001AE550(void *w, short *pos, unsigned char *alpha, int z, float speed);
+#define WIN_ANIM(f, w, p, a, z) func_001AE550(w, p, a, z, f)
+#define SW2E_OWN_PROTO_func_002C4F40
+void func_002C4F40(char *s, int x, int y, int a, int b, int c, float size);
+#define TEXT_AT(f, s, x, y, a, b, c) func_002C4F40(s, x, y, a, b, c, f)
+#else
+#define WIN_ANIM(f, w, p, a, z) func_001AE550(f, w, p, a, z)
+#define TEXT_AT(f, s, x, y, a, b, c) func_002C4F40(f, s, x, y, a, b, c)
+#endif
 #define SW2E_FILE_EMP_LISTS_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -151,31 +163,34 @@ int func_00391700(int o, int k)
     return 1;
 }
 
-/* 0x00391830, 0xD8 bytes. Line `k`'s index among officer `o`'s lines (-1: none). */
+/* 0x00391830, 0xD8 bytes, matching. Line `k`'s index among officer `o`'s lines (-1: none). */
 short func_00391830(int o, int k)
 {
-    short s = -1;
+    short s;
 
     func_00391250();
+    s = -1;
     if (func_00391700(o, k) != 0) {
         s = k;
         if (k > 0xD)
             s -= 3 - g_00418D80[o][1];
         if (k > 0x19)
-            s -= g_00418D80[o][2] * -3 + 0xC;
+            s -= 0xC - g_00418D80[o][2] * 3;
     }
     return s;
 }
 
-/* 0x00391910, 0x100 bytes. Keeps the lines the officer has. */
+/* 0x00391910, 0x100 bytes, matching. Keeps the lines the officer has. */
 void func_00391910(void)
 {
     u8 *p = func_00391250();
-    short n = *(short *)(p + 0x144), i;
+    short n = *(short *)(p + 0x144);
+    int v;
     int j = 0;
+    short i;
 
     for (i = 0; i < n; i++) {
-        short v = g_00418B80[*(int *)(p + 0xC)][i];
+        v = g_00418B80[*(int *)(p + 0xC)][i];
 
         if (*(int *)(p + 0xC) == 0) {
             *(short *)(p + 0x9C + j * 2) = i;
@@ -190,26 +205,27 @@ void func_00391910(void)
     *(short *)(p + 0x144) = j;
 }
 
-/* 0x00391B10, 0x11C bytes. The portraits of officer kind `k` (up to four). */
+/* 0x00391B10, 0x11C bytes, matching. The portraits of officer kind `k` (up to four). */
 void func_00391B10(int k)
 {
+    int n = 0;
+    int i;
+    int v;
     u8 *p = func_00391250();
-    int n = 0, i;
 
     for (i = 0; i < 4; i++) {
-        int v;
 
-        if (k < 0x1C || k > 0x21)
-            v = func_00328C80(k, i);
-        else
+        if (k >= 0x1C && k <= 0x21)
             v = func_003E7EC0(k, func_003E7FA0(k), i);
+        else
+            v = func_00328C80(k, i);
         if (v != 0x7F && (i < 1 || func_003A02F0(v) != 0)) {
             *(int *)(p + 0x14 + n * 4) = v;
             n++;
         }
     }
     *(int *)(p + 0x28) = n;
-    if (k > 0x21 && k < 0x33) {
+    if (k >= 0x22 && k < 0x33) {
         *(int *)(p + 0x14) = func_00391260(k);
         *(int *)(p + 0x28) = 1;
     }
@@ -324,7 +340,7 @@ void func_00392440(int o, int i)
 #define LW_WIN(b) PS2_LOADP(u8 *, ((b) + 0x10))
 #define LW_WIN_SET(b, v) PS2_STOREP(u8 *, ((b) + 0x10), v)
 
-static int slide_x(u8 *b, int i)
+static inline int slide_x(u8 *b, int i)
 {
     int x = LW_X(b) - LW_D(b) * (i * 2 - (LW_WIN(b)[0x13] - 10)) / 10;
 
@@ -336,7 +352,7 @@ static int slide_x(u8 *b, int i)
     int r_;                                                             \
     u8 *w_ = (w);                                                       \
     LW_WIN_SET(b, w_);                                                  \
-    r_ = func_001AE550(LW_SPEED(b), w_, (short *)(b), (b) + 0xC, 0);    \
+    r_ = WIN_ANIM(LW_SPEED(b), w_, (short *)(b), (b) + 0xC, 0);    \
     SBIT(LW_FLAGS(b), 0) = r_;                                          \
     if (SBIT(LW_FLAGS(b), 0) != 0) {                                    \
         int t_ = func_002ED160();                                       \
@@ -383,7 +399,7 @@ void func_00392570(int k)
         func_001A3460(200, 0x50, 0, 0x10, 0x102, 0x80, n, m, *(short *)(p + 0x14A), 1);
 }
 
-/* 0x00392850, 0x1B4 bytes. Draws the two choices. */
+/* 0x00392850, 0x1B4 bytes, matching. Draws the two choices. */
 void func_00392850(void)
 {
     int *p = (int *)func_00391250(), sel = p[0], i;
@@ -394,7 +410,7 @@ void func_00392850(void)
         func_002C80A0(x, y, 0, 0x78, 0x18, 0x80, 0);
         FONT_COLOUR(6);
         FONT_SIZE(20.0f);
-        func_00146B40((const unsigned char *)PS2_PTR(func_00372750(i)), x + 0x10, y + 2, 0x58, 0x14, 2, 0);
+        func_00146B40((const unsigned char *)PS2_PTR(func_00372750(i)), x + 0x10, i * 0x18 + 0x5A, 0x58, 0x14, 2, 0);
         FONT_SIZE(16.0f);
         FONT_COLOUR(5);
         if (sel == i)
@@ -428,35 +444,33 @@ void func_00392AF0(void)
     }
 }
 
-/* 0x00392D80, 0x12C bytes. The officer list window's frame. */
+/* 0x00392D80, 0x12C bytes, matching. The officer list window's frame. */
 void func_00392D80(void)
 {
     u8 *p = func_00391250();
-    short n = *(short *)(p + 0x144);
-
-    if (*(short *)(p + 0x146) < n)
-        n = *(short *)(p + 0x146);
+    int n = (short)(*(short *)(p + 0x146) < *(short *)(p + 0x144) ? *(short *)(p + 0x146)
+                                                                   : *(short *)(p + 0x144));
     LW_STEP(g_007BA830, func_002EE560(), (n - 1) * 2 + 10, n * 2 + 10);
     func_00392340(1);
     func_003923A0();
     func_00392570(0);
 }
 
-/* 0x00392EB0, 0x140 bytes. The choices window's frame. */
+/* 0x00392EB0, 0x140 bytes, matching. The choices window's frame. */
 void func_00392EB0(void)
 {
     int r;
 
     LW_STEP(g_007BA810, func_002EE570(), 0xC, 0xE);
     LW_WIN_SET(g_007BA7F0, func_002EE5D0());
-    r = func_001AE550(LW_SPEED(g_007BA7F0), LW_WIN(g_007BA7F0), (short *)g_007BA7F0,
+    r = WIN_ANIM(LW_SPEED(g_007BA7F0), LW_WIN(g_007BA7F0), (short *)g_007BA7F0,
                       g_007BA7F0 + 0xC, 0);
     SBIT(g_007BA7FD[0], 0) = r;
     func_00392790(0);
     func_00392850();
 }
 
-/* 0x00393560, 0x11C bytes. The lines window's frame. */
+/* 0x00393560, 0x11C bytes, matching. The lines window's frame. */
 void func_00393560(void)
 {
     u8 *p = func_00391250();
@@ -509,7 +523,7 @@ extern u8 *g_0045D0B0;
 #define g_0045D0B0_a (*(ps2ptr *)&g_0045D0B0)
 #define g_0045D0B0_SET(v) (g_0045D0B0 = (v))
 #endif
-extern u8 g_0056CCC8[4];
+extern u8 g_0056CCC8[];
 
 #define SP_PKT PS2_GETP(u32 *, 0x70000158)
 #define SP_PKT_SET(v) PS2_SETP(0x70000158, v)
@@ -523,7 +537,7 @@ void func_0011EB80(void *to, const void *from, int n);
 int func_0011EAE8(const void *a, const void *b, int n);
 void func_00396160(u32 a);
 
-/* 0x00395330, 0xEC bytes. Opens the lists screen. */
+/* 0x00395330, 0xEC bytes, matching. Opens the lists screen. */
 void func_00395330(void)
 {
     u8 *p = func_00391250();
@@ -531,8 +545,8 @@ void func_00395330(void)
     func_00118850(p, 0x1CC);
     PS2_STOREP(u8 *, (p + 0x2C), func_001026D0(1, 0x84, 0, 1, 0, 0, g_00459AE0, 0x74D));
     func_003914C0();
-    g_007BA838[0] = 1.0f;
     SBIT(g_007BA83D[0], 0) = 0;
+    g_007BA838[0] = 1.0f;
     SBIT(g_007BA81D[0], 0) = 0;
     g_007BA818[0] = 1.0f;
     SBIT(g_007BA7FD[0], 0) = 0;
@@ -592,11 +606,11 @@ void func_00395510(void)
         break;
     }
 }
-/* 0x003956B0, 0x128 bytes. The selected movie's picture. */
+/* 0x003956B0, 0x128 bytes, matching.The selected movie's picture. */
 int func_003956B0(void)
 {
     int *q = (int *)func_00397160();
-    int v = q[0x28 / 4] + q[0x2C / 4] * 5 + q[0x24 / 4] * 0x32;
+    int v = q[0x28 / 4] + (q[0x2C / 4] * 5 + q[0x24 / 4] * 0x32);
 
     if (v >= 0 && v <= 0x37)
         return v % 0x1C;
@@ -642,32 +656,36 @@ void func_003957E0(void)
     }
 }
 
-/* 0x00395940, 0x178 bytes. Draws the grid's numbers (dim: locked, plain: not seen). */
+/* 0x00395940, 0x178 bytes, matching. Draws the grid's numbers (dim: locked, plain: not seen). */
 void func_00395940(void)
 {
     u8 *q = func_00397160();
     char buf[4];
-    int r, c;
+    int c;
+    int r;
 
     if (q == 0)
         return;
     for (r = 0; r < 10; r++) {
         for (c = 0; c < 5; c++) {
-            int k = c + r * 5 + *(int *)(q + 0x24) * 0x32, col;
-            u8 a = g_007BA85C;
+            int k = c + (r * 5 + *(int *)(q + 0x24) * 0x32), col;
+            u32 a;
 
             func_001204B0(buf, g_00459B08, k + 1);
+            a = g_007BA85C;
             if (func_003A17A0(k) == 0) {
                 col = 6;
-                a >>= 1;
+                a = (u8)((a & 0xFF) >> 1);
+            } else if (func_003A1930(k) != 0) {
+                col = 1;
             } else {
-                col = func_003A1930(k) == 0 ? 6 : 1;
+                col = 6;
             }
             g_0056CCC8[0] = a;
             g_0056CCC8[1] = a;
             g_0056CCC8[2] = a;
             g_0056CCC8[3] = a;
-            func_002C4F40(12.0f, buf, g_007BA850 + c * 0x28 + 2, g_007BA852 + r * 0x18 + 8, 2, 0,
+            TEXT_AT(12.0f, buf, g_007BA850 + c * 0x28 + 2, g_007BA852 + r * 0x18 + 8, 2, 0,
                           col);
         }
     }
@@ -806,7 +824,7 @@ extern u8 *g_007BA860[];
 extern u8 g_007BA8B0[];                  /* the command menu */
 int func_002F7D90(int k, int (*keep)(), int a, int b, int sort, int unused);
 
-void func_001265F0(int a, int b);
+int func_001265F0(int a, int b);
 u8 *func_002EE540(void);
 void func_00395AC0(void);
 
@@ -847,32 +865,38 @@ void func_00397230(void)
     func_00396410(g_007BA870);
 }
 
-/* 0x00397260, 0xC8 bytes. Closes the gallery (stopping the movie). */
+/* 0x00397260, 0xC8 bytes, matching. Closes the gallery (stopping the movie). */
 void func_00397260(void)
 {
     u32 *q = (u32 *)func_00397160();
-    int k;
+    volatile int r;     /* the original keeps the result on the stack, unused */
 
     if (q[6] == 0)
         return;
     func_00102990();
     func_00102960(1);
-    func_001265F0(0, 1);
+    r = func_001265F0(0, 1);
     if ((q[0] & 0x10) != 0) {
         func_00143D60((void *)PS2_PTR(q[3]));
         q[0] &= ~0x10;
     }
-    for (k = 3; k < 6; k++) {
-        if (q[k] != 0) {
-            func_00102EC0((u8 *)PS2_PTR(q[k]));
-            q[k] = 0;
-        }
+    if (q[3] != 0) {
+        func_00102EC0((u8 *)PS2_PTR(q[3]));
+        q[3] = 0;
+    }
+    if (q[4] != 0) {
+        func_00102EC0((u8 *)PS2_PTR(q[4]));
+        q[4] = 0;
+    }
+    if (q[5] != 0) {
+        func_00102EC0((u8 *)PS2_PTR(q[5]));
+        q[5] = 0;
     }
     q[6] = 0;
     func_001037F0(1);
 }
 
-/* 0x00397330, 0xB0 bytes. Draws the gallery. */
+/* 0x00397330, 0xB0 bytes, matching. Draws the gallery. */
 void func_00397330(void)
 {
     u8 *q = func_00397160();
@@ -881,7 +905,7 @@ void func_00397330(void)
     if (q == 0)
         return;
     g_007BA860_SET(func_002EE540());
-    r = func_001AE550(g_007BA858, g_007BA860, &g_007BA850, &g_007BA85C, 0);
+    r = WIN_ANIM(g_007BA858, g_007BA860, &g_007BA850, &g_007BA85C, 0);
     SBIT(g_007BA85D, 0) = r;
     func_00396420((u32 *)q);
     func_003957E0();
@@ -902,15 +926,13 @@ int func_003973E0(void)
     return 0;
 }
 
-/* 0x00397430, 0x10C bytes. The special officers list window's frame. */
+/* 0x00397430, 0x10C bytes, matching. The special officers list window's frame. */
 void func_00397430(void)
 {
     u8 *p = func_00391250();
-    short n = *(short *)(p + 0x144);
+    int n = (short)(*(short *)(p + 0x146) < *(short *)(p + 0x144) ? *(short *)(p + 0x146)
+                                                                   : *(short *)(p + 0x144));
     u8 *b = func_00391C80();
-
-    if (*(short *)(p + 0x146) < n)
-        n = *(short *)(p + 0x146);
     LW_STEP(b, func_002EE560(), (n - 1) * 2 + 10, n * 2 + 10);
     func_00392340(0);
     func_00392570(1);
@@ -924,25 +946,28 @@ void func_00397540(void)
 
     LW_STEP(b, func_002EE570(), 0xC, 0xE);
     LW_WIN_SET(c, func_002EE5D0());
-    r = func_001AE550(LW_SPEED(c), LW_WIN(c), (short *)c, c + 0xC, 0);
+    r = WIN_ANIM(LW_SPEED(c), LW_WIN(c), (short *)c, c + 0xC, 0);
     SBIT(LW_FLAGS(c), 0) = r;
     func_00392790(1);
     func_00392850();
 }
 
-/* 0x00397660, 0x94 bytes. The special officers (0x1C-0x32). */
+/* 0x00397660, 0x94 bytes, matching. The special officers (0x1C-0x32). */
+#pragma push
+#pragma opt_unroll_loops on
 void func_00397660(void)
 {
-    u8 *p = func_00391250();
+    int *p = (int *)func_00391250();
     int k;
 
     for (k = 0; k < 0x17; k++)
-        *(int *)(p + 0x38 + k * 4) = k + 0x1C;
-    *(short *)(p + 0x144) = 0x17;
-    *(short *)(p + 0x146) = 10;
+        p[k + 0xE] = k + 0x1C;
+    *(short *)((u8 *)p + 0x144) = 0x17;
+    *(short *)((u8 *)p + 0x146) = 10;
 }
+#pragma pop
 
-/* 0x00397700, 0x12C bytes. Draws special officer `o`'s name on line `i`. */
+/* 0x00397700, 0x12C bytes, matching. Draws special officer `o`'s name on line `i`. */
 void func_00397700(int o, int i)
 {
     int x = slide_x(func_00391C80(), i);

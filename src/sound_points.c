@@ -18,9 +18,9 @@ typedef unsigned int u32;
 
 extern u8 g_007732B0[];                  /* the two listener records (0xA0 bytes) */
 #define LISTENER(k) (((u8 (*)[0xA0])g_007732B0)[k])
-extern u32 g_7000015C;                   /* (scratchpad) the random seed */
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 
-#define RAND16() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
+#define RAND16() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, (g_7000015C >> 0x10) & 0xFFFF)
 #define SOUND_REC(h) ((u8 *)PS2_PTR(0x007732B0) + (h) * 0x70)
 #define POINT_SOUNDS (*(int *)PS2_PTR(0x0077BEF0))   /* point channels in use */
 
@@ -36,36 +36,38 @@ void func_00114470(u8 *v, float near, float far, float a, float b)
 
 void func_002A5B10(u32 h);
 
-/* 0x002A5A60, 0xB0 bytes. Sets channel h's distance curve (near, far, a, b), level `vol` and a
+/* 0x002A5A60, 0xB0 bytes, matching. Sets channel h's distance curve (near, far, a, b), level `vol` and a
  * random pitch offset (-50..49). */
 void func_002A5A60(u32 h, float a, float near, float far, float b, float vol)
 {
     if (h < 0x107) {
-        u8 *r = SOUND_REC(h);
+        u8 *r = g_007732B0 + h * 0x70;
+        u8 *c = r + 0x140;
 
         *(int *)(r + 0x198) = RAND16() % 100 - 0x32;
         *(u32 *)(r + 0x1A0) = 0;
         *(u32 *)(r + 0x19C) = 0;
         *(u32 *)(r + 0x1A4) = 0xFF;
-        func_00114470(r + 0x140, near, far, a, b);
-        *(float *)(r + 0x168) = vol;
+        func_00114470(c, near, far, a, b);
+        *(float *)(c + 0x28) = vol;
     }
 }
 
-/* 0x002A5B10, 0xCC bytes. Frees point channel h (0xF3-0x106): curve back to the default, its
+/* 0x002A5B10, 0xCC bytes, matching. Frees point channel h (0xF3-0x106): curve back to the default, its
  * point cleared, one channel fewer in use. */
 void func_002A5B10(u32 h)
 {
-    if (h >= 0xF3 && h < 0x107) {
-        u8 *r;
+    u8 *g, *c;
 
-        func_002A5A60(h, 100.0f, 600.0f, 3000.0f, 3600.0f, 1.0f);
-        r = SOUND_REC(h);
-        if (*(u32 *)(r + 0x190) != 0) {
-            *(u32 *)(r + 0x190) = 0;
-            if (POINT_SOUNDS > 0)
-                POINT_SOUNDS--;
-        }
+    if (h < 0xF3 || !(h < 0x107))
+        return;
+    func_002A5A60(h, 100.0f, 600.0f, 3000.0f, 3600.0f, 1.0f);
+    g = g_007732B0;
+    c = g + h * 0x70 + 0x140;
+    if (*(u32 *)(c + 0x50) != 0) {
+        *(u32 *)(c + 0x50) = 0;
+        if (POINT_SOUNDS > 0)
+            *(int *)(g + 0x8C40) -= 1;
     }
 }
 
@@ -99,13 +101,15 @@ void func_002A62B0(int k, u32 pos)
     *(u32 *)(LISTENER(k) + 0x90) = pos;
 }
 
-/* 0x002A5FD0, 0x6C bytes. Makes channel `h` (below 0x8F, a unit's voice) follow point `pos` (an
+/* 0x002A5FD0, 0x6C bytes, matching. Makes channel `h` (below 0x8F, a unit's voice) follow point `pos` (an
  * address), with the unit voices' distance curve. */
 void func_002A5FD0(u32 h, u32 pos)
 {
     if (h < 0x8F) {
-        *(u32 *)(SOUND_REC(h) + 0x190) = pos;
-        *(u32 *)(SOUND_REC(h) + 0x194) = 0;
+        u8 *r = g_007732B0 + h * 0x70;
+
+        *(u32 *)(r + 0x190) = pos;
+        *(u32 *)(r + 0x194) = 0;
         func_002A5A60(h, 270.0f, 600.0f, 2000.0f, 2250.0f, 1.0f);
     }
 }

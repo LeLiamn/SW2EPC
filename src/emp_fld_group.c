@@ -184,19 +184,24 @@ void func_003388F0(u8 **g)
         func_00338410(k)[7] = a + 1;
 }
 
-/* 0x00338960, 0x8 bytes, matching. */
-int func_00338960(void)
+/* 0x00338960, 0x8 bytes, matching. The timer's start value (group `g` unused; one caller
+ * passes none). */
+int func_00338960(u8 **g)
 {
     return 0x3C;
 }
 
-/* 0x00338970, 0x84 bytes. Counts its timer down (back to 60 after 0). */
+/* 0x00338970, 0x84 bytes, matching. Counts its timer down (back to 60 after 0). */
 void func_00338970(u8 **g)
 {
     u32 k = GI(g);
     u8 *r = func_00338410(k);
-    char v = r[10] == 0 ? func_00338960() : r[10] - 1;
+    int v;
 
+    if (r[10] != 0)
+        v = r[10] - 1;
+    else
+        v = func_00338960(g);
     func_00338410(k)[10] = v;
 }
 
@@ -507,7 +512,7 @@ void func_003394D0(void)
         func_00338410(k)[7] = 0;
         func_00338410(k)[8] = 4;
         func_00338410(k)[9] = 0xFF;
-        n = func_00338960();
+        n = func_00338960(0);
         func_00338410(k)[10] = n == 0 ? 0 : RANDOM() %  n;
         for (j = 0; j < 5; j++)
             func_00338410(k)[j + 0xB] = 0;
@@ -1719,23 +1724,30 @@ int func_0033CEA0(u8 **g, u8 a)
 int func_0033CED0(u8 **g)
 {
     int s;
-    u32 k;
+    u8 **h;
     u32 j;
+    u32 k;
+    u8 *u;
 
     if (g == 0 || (GFLAGS(g) & 1) == 0)
         return 0;
     s = func_0035D5A0(LEADER(g)[0x79]);
     for (j = 0; j < 2; j++) {
-        u8 **h = func_0033F070(s, j);
+        h = func_0033F070(s, j);
 
         if ((GFLAGS(h) & 1) == 0 || !unit_alive(UNIT_FLAGS(LEADER(h))))
             continue;
         for (k = 0; k < 0xD; k++) {
-            u8 *u = PS2_LOADP(u8 *, (u8 *)(h) + (k) * 4);
+            u = PS2_LOADP(u8 *, (u8 *)(h) + (k) * 4);
 
-            if (u != 0 && (UNIT_FLAGS(u) & 1) && ((UNIT_FLAGS(u) & 1) ? 1 : 0)
-                && ((UNIT_FLAGS(u) & 0x8C40002) ? 0 : 1) && func_0033CD20(g, u) != 0)
-                return 1;
+            if (u != 0 && (UNIT_FLAGS(u) & 1)) {
+                int ok = (UNIT_FLAGS(u) & 1) ? 1 : 0;
+
+                if (ok)
+                    ok = (UNIT_FLAGS(u) & 0x8C40002) ? 0 : 1;
+                if (ok && func_0033CD20(g, u) != 0)
+                    return 1;
+            }
         }
     }
     return 0;
@@ -2408,7 +2420,7 @@ int func_00347820(u8 **g, u32 i);
 int func_00347860(u8 **g, u32 i);
 void func_0036FBE0(int kind, u32 k, u32 h);
 
-/* 0x0033F240, 0x10C bytes. Lists the groups `from`-`to` in use that pass `fn` (none: all) into
+/* 0x0033F240, 0x10C bytes, matching. Lists the groups `from`-`to` in use that pass `fn` (none: all) into
  * `out`, `max` at most; their count. */
 u32 func_0033F240(u32 *out, u32 max, GroupTest fn, u32 a, u32 b, u32 from, u32 to)
 {
@@ -2421,7 +2433,7 @@ u32 func_0033F240(u32 *out, u32 max, GroupTest fn, u32 a, u32 b, u32 from, u32 t
             break;
         g = GROUP_GS(i);
         if ((GFLAGS(g) & 1) != 0 && (fn == 0 || fn(g, a, b) != 0)) {
-            *out++ = i;
+            out[n] = i;
             n++;
         }
     }
@@ -3324,28 +3336,32 @@ int func_00341860(u8 **g)
     return 1;
 }
 
-/* 0x00341A20, 0x1AC bytes. Lists the live enemy officer groups that hold a place of their own
+/* 0x00341A20, 0x1AC bytes, matching. Lists the live enemy officer groups that hold a place of their own
  * without a link (`max` at most). */
 u32 func_00341A20(u8 **g, u8 ***out, u32 max)
 {
-    u32 n = 0, k;
-    char side;
+    u32 n, k;
+    u8 side;
 
     if (g == 0 || out == 0)
         return 0;
+    n = 0;
     side = LEADER(g)[0x79];
-    for (k = 0; k < 0x10 && n < max; k++) {
-        u8 **h = func_0033EF80(k);
+    for (k = 0; k < 0x10; k++) {
+        u8 **h;
         u32 f;
 
+        if (n >= max)
+            break;
+        h = func_0033EF80(k);
         if ((GFLAGS(h) & 1) == 0)
             continue;
         f = UNIT_FLAGS(LEADER(h));
-        if (!unit_alive(f) || (f & 0x30) != 0 || side == (char)LEADER(h)[0x79])
+        if (!unit_alive(f) || (f & 0x30) != 0 || side == LEADER(h)[0x79])
             continue;
-        if (INFO(h)[0x2A] >= 0x47 && INFO(h)[5] == 1
+        if ((u32)INFO(h)[0x2A] >= 0x47 && INFO(h)[5] == 1
             && func_0033CB60(h, func_0033C160(h)) != 0) {
-            *out++ = h;
+            out[n] = h;
             n++;
         }
     }
@@ -3436,11 +3452,24 @@ extern int (*g_00415300[7])(u8 **g);     /* order choosers */
 extern int (*g_00415320[5])(u8 **g);     /* idle-group choosers */
 extern int (*g_00415340[7])(u8 **g);     /* order changers */
 
-/* 0x00341FA0, 0x70 bytes. */
+/* 0x00341FA0, 0x70 bytes, matching. */
 void func_00341FA0(u8 **g)
 {
+#ifdef SW2E_PC
     if (g != 0 && g_0045D050 != 0)
         g_0045D050(g);
+#else
+    Fn1 fn;
+    u32 k;
+
+    fn = *(Fn1 *)&g_0045D050;
+    if (g != 0) {
+        for (k = 0; k < 1; k++) {
+            if (fn.f[k] != 0 && fn.f[k](g) != 0)
+                return;
+        }
+    }
+#endif
 }
 
 /* 0x00342010, 0x6C bytes, matching. Whether the place of group `g`'s stance is an enemy one. */
@@ -4514,12 +4543,26 @@ void func_003456F0(u8 **g)
         func_003387C0(g, 0xC, 0xFF);
 }
 
-/* 0x003457B0, 0x80 bytes. */
+/* 0x003457B0, 0x80 bytes, matching. */
 int func_003457B0(u8 **g)
 {
+#ifdef SW2E_PC
     if (g == 0)
         return 0;
     return g_0045D058(g) != 0;
+#else
+    Fn1 fn;
+    u32 k;
+
+    fn = *(Fn1 *)&g_0045D058;
+    if (g == 0)
+        return 0;
+    for (k = 0; k < 1; k++) {
+        if (!(fn.f[k](g) != 0) == 0)
+            return 1;
+    }
+    return 0;
+#endif
 }
 
 /* 0x00345830, 0xC8 bytes, matching. Reports a new second order 6 or 7 of a first-side group. */
@@ -4980,13 +5023,13 @@ void func_00347A00(void)
             p[3] = 5;
             *(u8 *)(p + 4) = 7;
             p[5] = 10;
-            p[6] = *(u16 *)(d + 0x5472);
+            p[6] = *(short *)(d + 0x5472);
             p[7] = 5;
             p[8] = 5;
-            p[9] = *(u16 *)(d + 0x5478);
-            p[10] = *(u16 *)(d + 0x547A);
-            p[0xB] = *(u16 *)(d + 0x547C);
-            p[0xC] = *(u16 *)(d + 0x547E);
+            p[9] = *(short *)(d + 0x5478);
+            p[10] = *(short *)(d + 0x547A);
+            p[0xB] = *(short *)(d + 0x547C);
+            p[0xC] = *(short *)(d + 0x547E);
             p[0xD] = 5;
             p[0xE] = 5;
         }

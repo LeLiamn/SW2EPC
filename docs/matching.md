@@ -222,6 +222,22 @@ What makes the compiler produce the game's exact code, learnt so far:
 - Values read from bytes that the original never masks go into `u32` locals; clamps as
   `v = -100 < v ? v : -100;`; strided tables as `((T (*)[N])base)[i][j]`.
 
+### Rules found in the 2026-12-08 pass (23.4 % -> 25.3 %)
+
+- Locals: move every declaration to the top, merge locals that share one register in the
+  original (often a parameter reused as a temporary), then try declaration orders. Stack arrays:
+  the first declared gets the highest address.
+- A callee whose result the original callers do not mask: declare it with an `int` / `u32`
+  result for that file through `SW2E_OWN_PROTO_func_X` (PS2 branch); a changed return type in
+  the definition can break callers in other files (check the full compare).
+- Command fields read once and kept: a `u32` local at the top (a `u16` local adds `andi`).
+- A 0/1 value the original sets by branches with the "1" block last: `if (x == 0) v = 0; else
+  v = 1;` (`x != 0` comes out reversed).
+- Code after an if/else that both branches reach: check whether a call the C has in one branch
+  is shared in the original (several real bugs were of this kind).
+- `lq a2` / `sq a2` 16-byte copies are Sony's inline-asm `sceVu0CopyVector`: not reachable in C.
+- Confirm every match with `m.sh`: the aligned diff does not show register-only differences.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

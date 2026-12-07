@@ -47,7 +47,14 @@ extern u8 *g_00732210[];
 #define g_00732210_a (*(ps2ptr *)&g_00732210)
 #define g_00732210_SET(v) (g_00732210 = (v))
 #endif
+#ifdef SW2E_PC
 extern u32 g_00732214, g_00732218, g_0073221C;   /* GS memory cursors */
+#else   /* reached with lui in the original (not small data) */
+extern u32 g_00732214[], g_00732218[], g_0073221C[];
+#define g_00732214 (g_00732214[0])
+#define g_00732218 (g_00732218[0])
+#define g_0073221C (g_0073221C[0])
+#endif
 #ifdef SW2E_PC
 extern ps2ptr g_005BA694_a;                   /* the scenario table's entries (100 bytes each) */
 #define g_005BA694 ((u8 *)PS2_PTR(g_005BA694_a))
@@ -71,21 +78,23 @@ void func_002477B0(void);
 void func_001FBED0(void);
 void func_001FDB70(void);
 
-/* 0x001F44E0, 0xA0 bytes. Moves the view's focus to player 1 (or 2), and to the duel. */
+/* 0x001F44E0, 0xA0 bytes, matching. Moves the view's focus to player 1 (or 2), and to the duel. */
+extern u8 g_00574DE0[][0x630];           /* the units */
+
 void func_001F44E0(int k)
 {
     u8 *u, *b;
 
-    if ((GAME_FLAGS & 0x100000) != 0 || k == 4)
-        return;
-    u = (u8 *)PS2_PTR(func_001F2AF0());
-    if (u == 0) {
-        b = k == 3 ? (u8 *)PS2_PTR(0x575410) : (u8 *)PS2_PTR(0x574DE0);
-    } else {
-        func_001F4280(u + 0x90, g_0045D2C0 + 0x1C0);
-        b = (u8 *)PS2_PTR(0x574DE0);
+    if ((GAME_FLAGS & 0x100000) == 0 && k != 4) {
+        u = (u8 *)PS2_PTR(func_001F2AF0());
+        if (u != 0) {
+            func_001F4280(u + 0x90, g_0045D2C0 + 0x1C0);
+            b = g_00574DE0[0];
+        } else {
+            b = k == 3 ? g_00574DE0[1] : g_00574DE0[0];
+        }
+        func_001F4280(b + 0x90, g_0045D2C0 + 0x1C0);
     }
-    func_001F4280(b + 0x90, g_0045D2C0 + 0x1C0);
 }
 
 /* 0x001F48A0, 0xA0 bytes. A GS packet setting TEX0 and CLAMP (`v`: TEX0, CLAMP). */
@@ -119,7 +128,7 @@ void func_001F4940(void)
     }
 }
 
-/* 0x001F4B10, 0x74 bytes. Starts a texture set of `n` entries (file `f`). */
+/* 0x001F4B10, 0x74 bytes, matching. Starts a texture set of `n` entries (file `f`). */
 void func_001F4B10(u8 *f, int n)
 {
     g_00732214 = 0x1920;
@@ -127,11 +136,11 @@ void func_001F4B10(u8 *f, int n)
     g_00732218 = 0x3ECC;
     SP32(0x768) = 0;
     if (n != 0) {
-        SP32(0x764) = n;
         g_00732210_SET(f);
-        SPP_SET(0x760, func_00102D30(SP32(0x764) << 4));
-        func_00118850(SPP(0x760), SP32(0x764) << 4);
+        SP32(0x764) = n;
+        SPP_SET(0x760, func_00102D30(n << 4));
     }
+    func_00118850(SPP(0x760), SP32(0x764) << 4);
 }
 
 /* 0x001F4B90, 0x128 bytes. Replaces the last two textures of set `f` by the two sides' lord
@@ -167,15 +176,15 @@ void func_001F4CC0(u8 *f)
 {
     u32 k;
 
-    if (f == 0) {
-        func_001F4B10(0, 0);
-        f = g_00732210 + *(int *)(g_00732210 + 4);
-    } else {
+    if (f != 0) {
         func_001F4B90(f);
+    } else {
+        func_001F4B10(0, 0);
+        f = *(int *)(g_00732210 + 4) + g_00732210;
     }
     for (k = 0; k < SP32(0x764); k++) {
-        int *e = (int *)(f + *(int *)(f + k * 4 + 4));
-        u8 *out = SPP(0x760) + k * 0x10;
+        int *e = (int *)(*(int *)(f + k * 4 + 4) + f);
+        u8 *out = k * 0x10 + SPP(0x760);
 
         func_001F49A0((long long unsigned int *)(out), (u8 *)e + e[1], 0);
         if (e[0] == 2)

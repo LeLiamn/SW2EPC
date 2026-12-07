@@ -161,14 +161,24 @@ void func_001A9140(void)
     }
 }
 
-/* 0x001A9350, 0x48 bytes. Frees the portraits. */
+/* 0x001A9350, 0x48 bytes, matching. Frees the portraits. */
 void func_001A9350(void)
 {
+#ifndef SW2E_PC
+    u8 *b = (u8 *)g_0068F10C - 0x1C;      /* one object: the list at +0x1C, the buffer at +0x2E0 */
+
+    if (g_0068F3D0 != 0) {
+        func_00102EC0(*(u8 **)(b + 0x2E0));
+        *(u8 **)(b + 0x2E0) = 0;
+    }
+    func_00118850(b + 0x1C, 0x2C4);
+#else
     if (g_0068F3D0 != 0) {
         func_00102EC0(g_0068F3D0);
         g_0068F3D0_SET(0);
     }
     func_00118850((unsigned char *)(g_0068F10C), 0x2C4);
+#endif
 }
 
 /* 0x001A93A0, 0xAC bytes, matching. A new portrait object. */
@@ -321,7 +331,7 @@ static inline u64 st_pair(float s, float t)
 /* 0x001AA400, 0x5A4 bytes. Glyph `c` of the names' font at size `size` (height `h`) at point
  * `pos` into packet `p` (colour `col`, alpha `a`; `flat` for screen coordinates, else GS ones
  * with narrower glyphs at half height). Returns its width. */
-float func_001AA400(float size, float h, u8 *p, u32 c, float *pos, int col, int a, int flat)
+static float func_001AA400(float size, float h, u8 *p, u32 c, float *pos, int col, int a, int flat)
 {
     Font *f = &g_004053F0;
     float w = 0.0f, x1, y1;
@@ -362,7 +372,7 @@ float func_001AA400(float size, float h, u8 *p, u32 c, float *pos, int col, int 
 /* 0x001AA9B0, 0x7D4 bytes. Officer `id`'s name (0x2F9: func_003724C0's text) in the text font,
  * one packet per glyph from `p` (shrunk to fit size x 72 / 20); two-byte characters are drawn
  * as '@'. The width goes to `out` (when given). Returns the number of glyphs. */
-int func_001AA9B0(float size, float h, u8 *p, u32 id, float *pos, int col, int a, int flat,
+static int func_001AA9B0(float size, float h, u8 *p, u32 id, float *pos, int col, int a, int flat,
                   float *out)
 {
     Font *f = &g_004053C0;
@@ -637,8 +647,17 @@ typedef struct {
 } Layout;
 
 extern Layout g_0068F070[4];             /* the top, bottom and two side windows' layouts */
+#ifdef SW2E_PC
 extern u64 g_0068F0F0, g_0068F0F8, g_0068F100;   /* the TEX0 values of the texture sets */
 extern u32 g_0068F108;
+#else
+extern u64 g_0068F0F0[], g_0068F0F8[], g_0068F100[];   /* (lui, not gp) */
+extern u32 g_0068F108[];
+#define g_0068F0F0 (g_0068F0F0[0])
+#define g_0068F0F8 (g_0068F0F8[0])
+#define g_0068F100 (g_0068F100[0])
+#define g_0068F108 (g_0068F108[0])
+#endif
 extern u8 g_00574DE0[][0x630];           /* the units */
 
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))          /* (scratchpad) the random seed */
@@ -695,18 +714,17 @@ void func_001AC2A0(u32 id)
     func_00102EC0(f);
 }
 
-/* 0x001AC3A0, 0x118 bytes. Loads the interface textures (LINKDATA entry 7: the two main sets and
+/* 0x001AC3A0, 0x118 bytes, matching. Loads the interface textures (LINKDATA entry 7: the two main sets and
  * two plates, the second replacing the first) and the portraits. */
 void func_001AC3A0(void)
 {
     u8 *f = func_001026D0(1, 7, 0, 1, 0, 0, g_00425D40, 0xC89);
+    int *o = (int *)(f + 0x10);           /* the images' offsets (in units of +8) */
 
-    g_0068F0F0 = func_00107440(f + *(int *)(f + 8) * *(int *)(f + 0x10), 0x3560, 0x3EE3);
-    g_0068F0F8 = func_00107440(f + *(int *)(f + 8) * *(int *)(f + 0x18), 0x3660, 0x3F53);
-    g_0068F100 = func_00107420(f + *(int *)(f + 8) * *(int *)(f + 0x20), 0, 0x4C, 0x80, 0x80,
-                               0x3860, 0x3F97);
-    g_0068F100 = func_00107420(f + *(int *)(f + 8) * *(int *)(f + 0x28), 0, 0x4C, 0x80, 0x80,
-                               0x3860, 0x3F9B);
+    g_0068F0F0 = func_00107440(f + *(int *)(f + 8) * o[0], 0x3560, 0x3EE3);
+    g_0068F0F8 = func_00107440(f + *(int *)(f + 8) * o[2], 0x3660, 0x3F53);
+    g_0068F100 = func_00107420(f + *(int *)(f + 8) * o[4], 0, 0x4C, 0x80, 0x80, 0x3860, 0x3F97);
+    g_0068F100 = func_00107420(f + *(int *)(f + 8) * o[6], 0, 0x4C, 0x80, 0x80, 0x3860, 0x3F9B);
     func_00102EC0(f);
     g_0068F108 = 0;
     func_001A8F00();

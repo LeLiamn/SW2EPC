@@ -460,11 +460,17 @@ void func_0020F190(void)
 
 u8 *func_0020FE60(u8 *base, u32 v);
 
-/* 0x0020FCF0, 0x54 bytes. Sets map cell `q`'s colour. */
+/* 0x0020FCF0, 0x54 bytes, matching. Sets map cell `q`'s colour. */
+#pragma push
+#pragma opt_propagation off
 void func_0020FCF0(u8 *q, int v)
 {
-    *(int *)func_0020FE60(g_0073DA1C, g_0073DA14[q[0] * 0x20 + q[1]]) = v;
+    u8 *b = g_0073DA1C;
+    u8 *t = g_0073DA14 + q[0] * 0x20;
+
+    *(int *)func_0020FE60(b, t[q[1]]) = v;
 }
+#pragma pop
 
 /* 0x0020FE60, 0x4C bytes, matching. The palette slot of index `v` (CSM1 order: 8-15 and 16-23 swapped). */
 u8 *func_0020FE60(u8 *base, u32 v)

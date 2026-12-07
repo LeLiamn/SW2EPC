@@ -83,17 +83,24 @@ static inline void qcopy(void *d, void *s)
     *(Q16A *)d = *(Q16A *)s;
 }
 
+/* Flag bytes the original tests as signed one-bit fields (LSB first). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} SBits8;
+
+#define SBIT(lv, n) (((SBits8 *)&(lv))->f##n)
+
 /* Stops effect `e`. */
 #define FX_STOP(e) (*(u32 *)((e) + 0x38) |= 8)
 
-/* 0x0024FA00, 0x7C bytes. Draws the item glows above the ground ones. */
+/* 0x0024FA00, 0x7C bytes, matching. Draws the item glows above the ground ones. */
 void func_0024FA00(void)
 {
-    u32 v = g_70000158, k;
+    u32 v = g_70000158;
+    u8 *g = g_00755060[0];
+    u32 k;
 
-    for (k = 0; k < 0x40; k++) {
-        u8 *g = g_00755060[k];
-
+    for (k = 0; k < 0x40; k++, g += 0x20) {
         if (g[0x1D] != 0 && *(u32 *)(g + 0x14) >= 0x30)
             v = func_0024E790(v, g);
     }
@@ -103,10 +110,11 @@ void func_0024FA00(void)
 /* 0x0024FA80, 0xCC bytes. Draws the glows on actors. */
 u32 func_0024FA80(u32 v)
 {
+    u8 *g = g_00755060[0];
     u32 k;
 
-    for (k = 0; k < 0x40; k++) {
-        u8 *g = g_00755060[k], *m;
+    for (k = 0; k < 0x40; k++, g += 0x20) {
+        u8 *m;
 
         if (g[0x1D] != 0 && *(u32 *)(g + 0x14) < 0x30 && (m = PS2_LOADP(u8 *, (g_00755020[g[0x1F]] + 0x18))) != 0) {
             u32 c = PS2_ADDR(func_001CCD20((unsigned int *)PS2_PTR(v), *(u32 *)(m + 0x27C), *(u32 *)(m + 0x270)));
@@ -117,27 +125,31 @@ u32 func_0024FA80(u32 v)
     return v;
 }
 
-/* 0x0024FB50, 0x15C bytes. Starts the ring status (hand sparks and a ground ring). */
+/* 0x0024FB50, 0x15C bytes, matching. Starts the ring status (hand sparks and a ground ring). */
 int func_0024FB50(u8 *a, u32 *st)
 {
     u32 f;
 
-    if (g_0045D344 < 3 || (a[0x19C] & 0x80) != 0) {
-        g_0076E700[a[0x14E]] &= ~(1 << st[0]);
-        st[0] = 0x19;
-        g_00755D30[a[0x14E]]--;
-        return 0;
+    if (g_0045D344 >= 3 && !SBIT(a[0x19C], 7)) {
+        f = fx_flags(a);
+        g_70000D60 = 0;
+        {
+            float *p = NODE_POS(a, 7);
+
+            func_001C7F30(0xF, p, 0, f | 8);
+        }
+        func_001C7F30(0xF, NODE_POS(a, 6), 0, f | 8);
+        st[2] = 0;
+        st[7] = 0;
+        *(float *)&st[8] = 0.2f;
+        st[0xE] = (u32)PS2_ADDR(func_001C8340(0x10, (unsigned char *)((float *)(a + 0x40)), 0, f));
+        func_0021A3B0(4, PS2_ADDR(a + 0x40));
+        return 1;
     }
-    f = fx_flags(a);
-    g_70000D60 = 0;
-    func_001C7F30(0xF, NODE_POS(a, 7), 0, f | 8);
-    func_001C7F30(0xF, NODE_POS(a, 6), 0, f | 8);
-    st[2] = 0;
-    st[7] = 0;
-    *(float *)&st[8] = 0.2f;
-    st[0xE] = (u32)PS2_ADDR(func_001C8340(0x10, (unsigned char *)((float *)(a + 0x40)), 0, f));
-    func_0021A3B0(4, PS2_ADDR(a + 0x40));
-    return 1;
+    g_0076E700[a[0x14E]] &= ~(1 << (int)st[0]);
+    st[0] = 0x19;
+    g_00755D30[a[0x14E]]--;
+    return 0;
 }
 
 /* 0x0024FCB0, 0x224 bytes. The ring status: sparks run along the body's node chains. */
@@ -187,38 +199,39 @@ void func_0024FF00(u8 *a, u32 *st)
     func_00250190(a, st, v);
 }
 
-/* 0x0024FF60, 0x1B4 bytes. Starts the level status (level 1-3: 14 body glows). */
+/* 0x0024FF60, 0x1B4 bytes, matching. Starts the level status (level 1-3: 14 body glows). */
 int func_0024FF60(u8 *a, u32 *st, int level)
 {
     u32 f, k1, k2, k3, k;
 
-    if (g_0045D344 < 0xE) {
-        st[0xA] = 1;
-        return 0;
+    if (g_0045D344 >= 0xE) {
+        st[4] = level;
+        g_70000D60 = 0;
+        f = fx_flags(a);
+        if (level == 3) {
+            k1 = 0x18;
+            k2 = 0x19;
+            k3 = 0x1A;
+        } else if (level == 2) {
+            k1 = 0x15;
+            k2 = 0x16;
+            k3 = 0x17;
+        } else {
+            k1 = 0x12;
+            k2 = 0x13;
+            k3 = 0x14;
+        }
+        f |= 1;
+        for (k = 0; k < 9; k++)
+            st[0xC + k] = (u32)PS2_ADDR(func_001C8340(k1, (void *)NODE_POS(a, g_00410A60[k]), 0, f));
+        for (k = 9; k < 0xD; k++)
+            st[0xC + k] = (u32)PS2_ADDR(func_001C8340(k2, (void *)NODE_POS(a, g_00410A60[k]), 0, f));
+        for (k = 0xD; k < 0xE; k++)
+            st[0xC + k] = (u32)PS2_ADDR(func_001C8340(k3, (void *)NODE_POS(a, g_00410A60[k]), 0, f));
+        return 1;
     }
-    st[4] = level;
-    g_70000D60 = 0;
-    f = fx_flags(a);
-    if (level == 3) {
-        k1 = 0x18;
-        k2 = 0x19;
-        k3 = 0x1A;
-    } else if (level == 2) {
-        k1 = 0x15;
-        k2 = 0x16;
-        k3 = 0x17;
-    } else {
-        k1 = 0x12;
-        k2 = 0x13;
-        k3 = 0x14;
-    }
-    f |= 1;
-    for (k = 0; k < 9; k++)
-        st[0xC + k] = (u32)PS2_ADDR(func_001C8340(k1, (void *)NODE_POS(a, g_00410A60[k]), 0, f));
-    for (k = 9; k < 0xD; k++)
-        st[0xC + k] = (u32)PS2_ADDR(func_001C8340(k2, (void *)NODE_POS(a, g_00410A60[k]), 0, f));
-    st[0x19] = (u32)PS2_ADDR(func_001C8340(k3, (void *)NODE_POS(a, g_00410A60[0xD]), 0, f));
-    return 1;
+    st[0xA] = 1;
+    return 0;
 }
 
 /* 0x00250120, 0x64 bytes, matching. The level status ends at level 0. */
@@ -233,12 +246,12 @@ static inline void stop_glows(u32 *st)
 {
     u32 k;
 
-    for (k = 0; k < 0xE; k++) {
-        u8 *e = (u8 *)PS2_PTR(st[0xC + k]);
+    for (k = 0; k < 0xE; k++, st++) {
+        u8 *e = (u8 *)PS2_PTR(st[0xC]);
 
         if (e != 0) {
             FX_STOP(e);
-            st[0xC + k] = 0;
+            st[0xC] = 0;
         }
     }
 }
@@ -251,22 +264,20 @@ void func_00250190(u8 *a, u32 *st, int level)
 
     if (level < 1) {
         stop_glows(st);
-        return;
-    }
-    if (level == (int)st[4] || (a[0x19C] & 2) != 0) {
+    } else if (level != st[4] && !SBIT(a[0x19C], 1)) {
+        stop_glows(st);
+        if (func_0024FEE0(a, st, level) == 0)
+            st[0xA] = 1;
+    } else {
         for (k = 0; k < 0xE; k++) {
-            if (st[0xC + k] == 0) {
+            if (st[0xC + k] != 0) {
+                PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xC + k]) + 0xF0), NODE_POS(a, g_00410A60[k]));
+            } else {
                 stop_glows(st);
                 st[0xA] = 1;
-            } else {
-                PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xC + k]) + 0xF0), NODE_POS(a, g_00410A60[k]));
             }
         }
-        return;
     }
-    stop_glows(st);
-    if (func_0024FEE0(a, st, level) == 0)
-        st[0xA] = 1;
 }
 
 int func_00250350(u8 *a, u32 *st);
@@ -384,61 +395,66 @@ void func_00250730(u8 *a, u32 *st)
     midpoint((float *)(st + 0x1C), r, l);
 }
 
-/* 0x00250870, 0x1E4 bytes. Starts the weapon status (by weapon kind 0xB / 0x18 / 0x17: effects
+/* 0x00250870, 0x1E4 bytes, matching. Starts the weapon status (by weapon kind 0xB / 0x18 / 0x17: effects
  * 0x28-0x2A on 11 nodes). */
 int func_00250870(u8 *a, u32 *st)
 {
     int w;
-    u32 k, f, j;
+    int k;
+    u32 f, j;
 
-    if (g_0045D344 < 0xB || (a[0x19C] & 0x80) != 0) {
+    if (g_0045D344 >= 0xB && !SBIT(a[0x19C], 7)) {
+        w = *(int *)(a + 0x118);
+        if (w == 0xB)
+            k = 0x28;
+        else if (w == 0x18)
+            k = 0x29;
+        else if (w == 0x17)
+            k = 0x2A;
+        else
+            k = 0x18B;
+        if (k < 0x18B) {
+            f = fx_flags(a);
+            for (j = 0; j < 0xB; j++) {
+                u8 *p = (u8 *)func_0016A170(a, g_00410A70[j]);
+
+                g_70000D60 = 0;
+                st[0xC + j] = (u32)PS2_ADDR(func_001C8340(k, p + 0x30, 0, f | 8));
+            }
+            return 1;
+        }
         status_end(a, st);
         return 0;
     }
-    w = *(int *)(a + 0x118);
-    if (w == 0xB)
-        k = 0x28;
-    else if (w == 0x18)
-        k = 0x29;
-    else if (w == 0x17)
-        k = 0x2A;
-    else
-        k = 0x18B;
-    if (k >= 0x18B) {
-        status_end(a, st);
-        return 0;
-    }
-    f = fx_flags(a);
-    for (j = 0; j < 0xB; j++) {
-        float *p = NODE_POS(a, g_00410A70[j]);
-
-        g_70000D60 = 0;
-        st[0xC + j] = (u32)PS2_ADDR(func_001C8340(k, (unsigned char *)(p), 0, f | 8));
-    }
-    return 1;
+    status_end(a, st);
+    return 0;
 }
 
-/* 0x00250A60, 0x164 bytes. The weapon status: its effects follow the nodes (all end with the
+/* 0x00250A60, 0x164 bytes, matching. The weapon status: its effects follow the nodes (all end with the
  * first). */
+#pragma push
+#pragma opt_unroll_loops on
 void func_00250A60(u8 *a, u32 *st)
 {
     u8 *e = (u8 *)PS2_PTR(st[0xC]);
-    int over = 0;
+    int over;
     u32 k;
 
-    if (1.0f <= *(float *)(e + 0x28))
-        over = (*(u32 *)(e + 0x34) & 1) == 0;
+    over = *(float *)(e + 0x28) >= 1.0f;
+    if (over)
+        over = !((*(u32 *)(e + 0x34) & 1) != 0);
     if (over || (*(u32 *)(e + 0x38) & 0xC) != 0) {
         status_end(a, st);
         for (k = 0; k < 0xB; k++)
             st[0xC + k] = 0;
-        return;
-    }
-    for (k = 0; k < 0xB; k++) {
-        if (st[0xC + k] != 0)
-            PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xC + k]) + 0xF0), NODE_POS(a, g_00410A70[k]));
+    } else {
+        for (k = 0; k < 0xB; k++) {
+            if (st[0xC + k] != 0)
+                PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xC + k]) + 0xF0), NODE_POS(a, g_00410A70[k]));
+        }
     }
 }
+#pragma pop
 
 int func_00250C10(u8 *a, u32 *st);
 void func_00250D00(u8 *a, u32 *st);
@@ -455,44 +471,44 @@ void func_00250BF0(u8 *a, u32 *st)
     func_00250D00(a, st);
 }
 
-/* 0x00250C10, 0xEC bytes. Starts the musou status (a ground effect and one by weapon kind). */
+/* 0x00250C10, 0xEC bytes, matching. Starts the musou status (a ground effect and one by weapon kind). */
 int func_00250C10(u8 *a, u32 *st)
 {
-    float *p = NODE_POS(a, 0);
+    u8 *p = (u8 *)func_0016A170(a, 0);
     int w;
     u32 k;
 
-    if (g_0045D344 < 2) {
-        st[0xA] = 1;
-        return 0;
+    if (g_0045D344 >= 2) {
+        w = *(int *)(a + 0x118);
+        if (w == 0xB)
+            k = 0x2C;
+        else if (w == 0x18)
+            k = 0x2D;
+        else
+            k = 0x2E;
+        if ((SETTINGS_FLAGS & 2) == 0) {
+            g_70000D60 = 3;
+            st[0xC] = (u32)PS2_ADDR(func_001C8340(0x2B, p + 0x30, 0, 0x209));
+        }
+        g_70000D60 = 0;
+        st[0xD] = (u32)PS2_ADDR(func_001C8340(k, p + 0x30, 0, 0x209));
+        return 1;
     }
-    w = *(int *)(a + 0x118);
-    if (w == 0xB)
-        k = 0x2C;
-    else if (w == 0x18)
-        k = 0x2D;
-    else
-        k = 0x2E;
-    if ((SETTINGS_FLAGS & 2) == 0) {
-        g_70000D60 = 3;
-        st[0xC] = (u32)PS2_ADDR(func_001C8340(0x2B, (unsigned char *)(p), 0, 0x209));
-    }
-    g_70000D60 = 0;
-    st[0xD] = (u32)PS2_ADDR(func_001C8340(k, (unsigned char *)(p), 0, 0x209));
-    return 1;
+    st[0xA] = 1;
+    return 0;
 }
 
-/* 0x00250D00, 0xB8 bytes. The musou status follows the root and fades with the gauge. */
+/* 0x00250D00, 0xB8 bytes, matching. The musou status follows the root and fades with the gauge. */
 void func_00250D00(u8 *a, u32 *st)
 {
-    float *p = NODE_POS(a, 0);
+    u8 *p = (u8 *)func_0016A170(a, 0);
 
     if ((SETTINGS_FLAGS & 2) == 0 && st[0xC] != 0) {
-        PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xC]) + 0xF0), p);
+        PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xC]) + 0xF0), (float *)(p + 0x30));
         *(float *)((u8 *)PS2_PTR(st[0xC]) + 0x2C) = (float)(int)a[0x14D] / 128.0f;
     }
     if (st[0xD] != 0) {
-        PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xD]) + 0xF0), p);
+        PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xD]) + 0xF0), (float *)(p + 0x30));
         *(float *)((u8 *)PS2_PTR(st[0xD]) + 0x2C) = (float)(int)a[0x14D] / 128.0f;
     }
 }
@@ -545,25 +561,23 @@ int func_00250E30(u8 *a, u32 *st)
     return 1;
 }
 
-/* 0x00251000, 0xF0 bytes. The link status ends when the link breaks or the partner goes. */
+/* 0x00251000, 0xF0 bytes, matching. The link status ends when the link breaks or the partner goes. */
 void func_00251000(u8 *a, u32 *st)
 {
-    int linked = (a[0x27C] & 4) != 0;
+    int linked = SBIT(a[0x27C], 2);
     u32 k;
 
-    if (linked || st[0xC] != 0 || st[0xD] != 0) {
-        if (st[0xB] != 0 && linked && *(int *)((u8 *)PS2_PTR(st[0xB]) + 0x11C) == 0) {
-            for (k = 0; k < 2; k++) {
-                if (st[0xC + k] != 0) {
-                    FX_STOP((u8 *)PS2_PTR(st[0xC + k]));
-                    st[0xC + k] = 0;
-                }
-            }
-            st[0xA] = 1;
-        }
-    } else {
+    if (!linked && st[0xC] == 0 && st[0xD] == 0) {
         status_end(a, st);
         st[0xB] = 0;
+    } else if (st[0xB] != 0 && linked && *(int *)((u8 *)PS2_PTR(st[0xB]) + 0x11C) == 0) {
+        for (k = 0; k < 2; k++) {
+            if (st[0xC + k] != 0) {
+                FX_STOP((u8 *)PS2_PTR(st[0xC + k]));
+                st[0xC + k] = 0;
+            }
+        }
+        st[0xA] = 1;
     }
 }
 
@@ -584,20 +598,20 @@ void func_00251390(u8 *a, u32 *st)
     func_002514E0(a, st);
 }
 
-/* 0x002513D0, 0x9C bytes. Starts the head mark status (effect 0x37). */
+/* 0x002513D0, 0x9C bytes, matching. Starts the head mark status (effect 0x37). */
 int func_002513D0(u8 *a, u32 *st)
 {
-    float *h = NODE_POS(a, 10);
+    u8 *h = (u8 *)func_0016A170(a, 10);
     u32 f;
 
-    if (g_0045D344 == 0) {
-        st[0xA] = 1;
-        return 0;
+    if (g_0045D344 != 0) {
+        f = fx_flags(a);
+        g_70000D60 = 0;
+        st[0xC] = (u32)PS2_ADDR(func_001C8340(0x37, h + 0x30, 0, f | 1));
+        return 1;
     }
-    f = fx_flags(a);
-    g_70000D60 = 0;
-    st[0xC] = (u32)PS2_ADDR(func_001C8340(0x37, (unsigned char *)(h), 0, f | 1));
-    return 1;
+    st[0xA] = 1;
+    return 0;
 }
 
 /* 0x00251470, 0x68 bytes, matching. The head mark ends with its timer (+0x176). */
@@ -637,67 +651,70 @@ void func_00251570(u8 *a, u32 *st)
     func_00251680(a, st);
 }
 
-/* 0x00251590, 0xF0 bytes. Starts a two-part ground status (effects `k1` and `k2`). */
+/* 0x00251590, 0xF0 bytes, matching. Starts a two-part ground status (effects `k1` and `k2`). */
 int func_00251590(u8 *a, u32 *st, int k1, int k2)
 {
-    float *p = NODE_POS(a, 0);
+    u8 *p = (u8 *)func_0016A170(a, 0);
     u32 f;
 
-    if (g_0045D344 < 2) {
-        st[0xA] = 1;
-        return 0;
+    if (g_0045D344 >= 2) {
+        f = fx_flags(a);
+        if ((SETTINGS_FLAGS & 2) == 0) {
+            g_70000D60 = 3;
+            st[0xC] = (u32)PS2_ADDR(func_001C8340(k1, p + 0x30, 0, f | 9));
+        }
+        g_70000D60 = 0;
+        st[0xD] = (u32)PS2_ADDR(func_001C8340(k2, p + 0x30, 0, f | 9));
+        return 1;
     }
-    f = fx_flags(a);
-    if ((SETTINGS_FLAGS & 2) == 0) {
-        g_70000D60 = 3;
-        st[0xC] = (u32)PS2_ADDR(func_001C8340(k1, (unsigned char *)(p), 0, f | 9));
-    }
-    g_70000D60 = 0;
-    st[0xD] = (u32)PS2_ADDR(func_001C8340(k2, (unsigned char *)(p), 0, f | 9));
-    return 1;
+    st[0xA] = 1;
+    return 0;
 }
 
-/* 0x00251680, 0xA8 bytes. It follows the root and fades with the gauge. */
+/* 0x00251680, 0xA8 bytes, matching. It follows the root and fades with the gauge. */
 void func_00251680(u8 *a, u32 *st)
 {
-    float *p = NODE_POS(a, 0);
+    u8 *p = (u8 *)func_0016A170(a, 0);
 
     if ((SETTINGS_FLAGS & 2) == 0) {
         *(float *)((u8 *)PS2_PTR(st[0xC]) + 0x2C) = (float)(int)a[0x14D] / 128.0f;
-        PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xC]) + 0xF0), p);
+        PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xC]) + 0xF0), (float *)(p + 0x30));
     }
     *(float *)((u8 *)PS2_PTR(st[0xD]) + 0x2C) = (float)(int)a[0x14D] / 128.0f;
-    PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xD]) + 0xF0), p);
+    PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xD]) + 0xF0), (float *)(p + 0x30));
 }
 
-/* 0x00251730, 0x124 bytes. Starts effect `k` on seven body nodes. */
+/* 0x00251730, 0x124 bytes, matching. Starts effect `k` on seven body nodes. */
 int func_00251730(u8 *a, u32 *st, int k)
 {
-    u32 j;
+    u32 j, f;
 
-    if (g_0045D344 < 7) {
-        status_end(a, st);
-        return 0;
-    }
-    func_0016C040(a);
-    for (j = 0; j < 7; j++) {
-        float *p = NODE_POS(a, g_0045CDE8[j]);
+    if (g_0045D344 >= 7) {
+        f = fx_flags(a);
+        for (j = 0; j < 7; j++) {
+            u8 *p = (u8 *)func_0016A170(a, g_0045CDE8[j]);
 
-        g_70000D60 = 0;
-        st[0xC + j] = (u32)PS2_ADDR(func_001C8340(k, (unsigned char *)(p), 0, 0x208));
+            g_70000D60 = 0;
+            st[0xC + j] = (u32)PS2_ADDR(func_001C8340(k, p + 0x30, 0, f | 0x208));
+        }
+        return 1;
     }
-    return 1;
+    status_end(a, st);
+    return 0;
 }
 
-/* 0x00251860, 0x134 bytes. The seven effects follow their nodes (all end with the first). */
+/* 0x00251860, 0x134 bytes, matching. The seven effects follow their nodes (all end with the first). */
+#pragma push
+#pragma opt_unroll_loops on
 void func_00251860(u8 *a, u32 *st)
 {
     u8 *e = (u8 *)PS2_PTR(st[0xC]);
-    int over = 0;
+    int over;
     u32 k;
 
-    if (1.0f <= *(float *)(e + 0x28))
-        over = (*(u32 *)(e + 0x34) & 1) == 0;
+    over = *(float *)(e + 0x28) >= 1.0f;
+    if (over)
+        over = !((*(u32 *)(e + 0x34) & 1) != 0);
     if (over || (*(u32 *)(e + 0x38) & 0xC) != 0) {
         for (k = 0; k < 7; k++)
             st[0xC + k] = 0;
@@ -707,6 +724,7 @@ void func_00251860(u8 *a, u32 *st)
     for (k = 0; k < 7; k++)
         PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xC + k]) + 0xF0), NODE_POS(a, g_0045CDE8[k]));
 }
+#pragma pop
 
 int func_00251A00(u8 *a, u32 *st, int k);
 void func_00251AB0(u8 *a, u32 *st);
@@ -725,21 +743,21 @@ void func_002519C0(u8 *a, u32 *st)
     func_00251B20(a, st);
 }
 
-/* 0x00251A00, 0xAC bytes. Starts a timed root status (effect `k`). */
+/* 0x00251A00, 0xAC bytes, matching. Starts a timed root status (effect `k`). */
 int func_00251A00(u8 *a, u32 *st, int k)
 {
-    float *p = NODE_POS(a, 0);
+    u8 *p = (u8 *)func_0016A170(a, 0);
     u32 f;
 
-    if (g_0045D344 == 0) {
-        st[0xA] = 1;
-        return 0;
+    if (g_0045D344 != 0) {
+        f = fx_flags(a);
+        st[1] = k;
+        g_70000D60 = 0;
+        st[0xC] = (u32)PS2_ADDR(func_001C8340(k, p + 0x30, 0, f | 1));
+        return 1;
     }
-    f = fx_flags(a);
-    st[1] = k;
-    g_70000D60 = 0;
-    st[0xC] = (u32)PS2_ADDR(func_001C8340(k, (unsigned char *)(p), 0, f | 1));
-    return 1;
+    st[0xA] = 1;
+    return 0;
 }
 
 /* 0x00251AB0, 0x68 bytes, matching. It ends with its timer (+0x15C). */
@@ -783,13 +801,6 @@ void func_00251B20(u8 *a, u32 *st)
 
 extern u8 g_005B4D80[], g_005B4FC0[];    /* two screen-corner positions (by player) */
 extern u8 g_005755A8[];
-
-/* Flag bytes the original tests as signed one-bit fields (LSB first). */
-typedef struct {
-    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
-} SBits8;
-
-#define SBIT(lv, n) (((SBits8 *)&(lv))->f##n)
 
 
 /* Copies node `n`'s position into the record's first vector. */
@@ -989,11 +1000,15 @@ int func_00252400(u8 *a)
     return 1;
 }
 
-/* 0x002524B0, 0xF0 bytes. The target status ends with the partner. */
+/* 0x002524B0, 0xF0 bytes, matching. The target status ends with the partner. */
 void func_002524B0(u8 *a, u32 *st)
 {
-    if (PS2_LOADP(u8 *, (a + 0x28C)) == 0 || func_00240DB0(PS2_ADDR(a)) == 0)
+    if (PS2_LOADP(u8 *, (a + 0x28C)) != 0) {
+        if (func_00240DB0(PS2_ADDR(a)) == 0)
+            status_end(a, st);
+    } else {
         status_end(a, st);
+    }
 }
 
 int func_00252600(u8 *a, u32 *st, int k);
@@ -1115,22 +1130,48 @@ extern u8 g_00410A20[0x19];              /* the statuses' view distance kinds */
 extern u32 g_0045D520;                   /* (small data) */
 extern u8 g_00574DE0[][0x630];           /* the actors */
 
-/* 0x00252A10, 0x2DC bytes. Starts status record `st` of actor `a`. */
+/* 0x00252A10, 0x2DC bytes, matching. Starts status record `st` of actor `a`. */
 void func_00252A10(u32 *st, u8 *a)
 {
+    int k;
+
     switch (st[0]) {
-    case 0: func_0024FB50(a, st); break;
-    case 1: func_0024FEE0(a, st, func_00271280(a)); break;
     case 2: func_00250310(a, st); break;
+    case 1: func_0024FEE0(a, st, func_00271280(a)); break;
+    case 7: func_00250DC0(a, st); break;
+    case 0: func_0024FB50(a, st); break;
     case 3:
-        func_002505E0(a, st, a[0x182] == 1 ? 0x14C : a[0x182] == 2 ? 0x150 : 0x148);
+        switch (a[0x182]) {
+        case 2:
+            k = 0x150;
+            break;
+        case 1:
+            k = 0x14C;
+            break;
+        default:
+            k = 0x148;
+            break;
+        }
+        func_002505E0(a, st, k);
         break;
     case 4:
-        func_002505E0(a, st, a[0x182] == 1 ? 0x15A : a[0x182] == 2 ? 0x15F : 0x155);
+        switch (a[0x182]) {
+        case 2:
+            k = 0x15F;
+            break;
+        case 1:
+            k = 0x15A;
+            break;
+        default:
+            k = 0x155;
+            break;
+        }
+        func_002505E0(a, st, k);
         break;
     case 5: func_00250870(a, st); break;
     case 6: func_00250BD0(a, st); break;
-    case 7: func_00250DC0(a, st); break;
+    case 0x11: func_002520A0(a, st); break;
+    case 0x12: func_00252250(a, st); break;
     case 8: func_00251370(a, st); break;
     case 9: func_00251550(a, st, 0x21, 0x22); break;
     case 10: func_00251550(a, st, 0x23, 0x24); break;
@@ -1140,8 +1181,6 @@ void func_00252A10(u32 *st, u8 *a)
     case 0xE: func_002519A0(a, st, 0x4C); break;
     case 0xF: func_00251C20(a, st, 0x4F); break;
     case 0x10: func_00251C20(a, st, 0x51); break;
-    case 0x11: func_002520A0(a, st); break;
-    case 0x12: func_00252250(a, st); break;
     case 0x13: func_00252400(a); break;
     case 0x14: func_002525A0(a, st, 0xCC); break;
     case 0x15: func_002525A0(a, st, 0xCB); break;
@@ -1153,7 +1192,7 @@ void func_00252A10(u32 *st, u8 *a)
 
 void func_00252F00(u32 *st, u8 *a);
 
-/* 0x00252CF0, 0x210 bytes. Restarts a waiting status once its actor shows (then steps it). */
+/* 0x00252CF0, 0x210 bytes, matching. Restarts a waiting status once its actor shows (then steps it). */
 void func_00252CF0(u32 *st, u8 *a)
 {
     int ok;
@@ -1161,17 +1200,17 @@ void func_00252CF0(u32 *st, u8 *a)
     switch (st[0]) {
     case 1: ok = func_0024FF60(a, st, func_00271280(a)); break;
     case 2: ok = func_00250350(a, st); break;
-    case 6: ok = func_00250C10(a, st); break;
-    case 7: ok = func_00250E30(a, st); break;
     case 8: ok = func_002513D0(a, st); break;
-    case 9: ok = func_00251590(a, st, 0x21, 0x22); break;
-    case 10: ok = func_00251590(a, st, 0x23, 0x24); break;
     case 0xD: ok = func_00251A00(a, st, 0x4B); break;
     case 0xE: ok = func_00251A00(a, st, 0x4C); break;
     case 0xF: ok = func_00251C80(a, st, 0x4F); break;
     case 0x10: ok = func_00251C80(a, st, 0x51); break;
+    case 7: ok = func_00250E30(a, st); break;
+    case 6: ok = func_00250C10(a, st); break;
     case 0x11: ok = func_002520E0(a, st); break;
     case 0x12: ok = func_00252290(a, st); break;
+    case 9: ok = func_00251590(a, st, 0x21, 0x22); break;
+    case 10: ok = func_00251590(a, st, 0x23, 0x24); break;
     case 0x14: ok = func_00252600(a, st, 0xCC); break;
     case 0x15: ok = func_00252600(a, st, 0xCB); break;
     case 0x16: ok = func_00252600(a, st, 0x9D); break;
@@ -1217,23 +1256,15 @@ void func_00252F00(u32 *st, u8 *a)
     }
 }
 
-/* 0x002530A0, 0xD0 bytes. The end checks of a waiting status whose actor is out of view. */
+/* 0x002530A0, 0xD0 bytes, matching. The end checks of a waiting status whose actor is out of view. */
 void func_002530A0(u32 *st, u8 *a)
 {
     switch (st[0]) {
     case 1:
         func_00250120(a, st, func_00271280(a));
-        /* falls through */
+        break;
     case 7:
         func_00251000(a, st);
-        break;
-    case 0xD:
-    case 0xE:
-        func_00251AB0(a, st);
-        break;
-    case 0xF:
-    case 0x10:
-        func_00251D90(a, st);
         break;
     case 0x14:
     case 0x15:
@@ -1243,11 +1274,35 @@ void func_002530A0(u32 *st, u8 *a)
     case 0x17:
         func_002528D0(a, st);
         break;
+    case 0xD:
+    case 0xE:
+        func_00251AB0(a, st);
+        break;
+    case 0xF:
+    case 0x10:
+        func_00251D90(a, st);
+        break;
+    case 0:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+    case 8:
+    case 9:
+    case 0xA:
+    case 0xB:
+    case 0xC:
+    case 0x11:
+    case 0x12:
+    case 0x13:
+    case 0x18:
+        break;
     }
 }
 
 /* 0x00253170, 0xE0 bytes, matching. Stops status `st`'s effects; it ends, or waits when its kind waits. */
-void func_00253170(u8 *a, u32 *st)
+static void func_00253170(u8 *a, u32 *st)
 {
     u32 k;
 
@@ -1301,66 +1356,76 @@ void func_00253300(u32 kind, u8 *a)
         if (st[0] == kind)
             k = 4;
     }
-    if (k >= 4)
-        return;
-    if (*(int *)(a + 0x11C) == 0 || func_001C8BE0(g_00410A20[kind], PS2_ADDR(a + 0x40)) == 0) {
-        if (g_00410A00[kind] == 0)
-            return;
-        st[0] = kind;
-        st[0xA] = 1;
-        g_00755D30[a[0x14E]]++;
-    } else {
-        st[0] = kind;
-        st[0xA] = 0;
-        g_00755D30[a[0x14E]]++;
-        func_00252A10(st, a);
+    if (k < 4) {
+        int seen = func_001C8BE0(g_00410A20[kind], PS2_ADDR(a + 0x40));
+
+        if (*(int *)(a + 0x11C) != 0 && seen != 0) {
+            st[0] = kind;
+            st[0xA] = 0;
+            g_00755D30[a[0x14E]]++;
+            func_00252A10(st, a);
+        } else if (g_00410A00[kind] != 0) {
+            st[0] = kind;
+            st[0xA] = 1;
+            g_00755D30[a[0x14E]]++;
+        }
+        if (st[0] != 0x19)
+            g_0076E700[a[0x14E]] |= 1 << kind;
     }
-    if (st[0] != 0x19) {
-        g_0076E700[a[0x14E]] |= 1 << kind;
-        g_70000D60 = 0;
-    }
+    g_70000D60 = 0;
 }
 
 /* 0x00253480, 0x204 bytes. Steps every actor's statuses (waiting ones end when not kept, start
  * when their actor shows). */
 void func_00253480(void)
 {
+    u32 *st = g_00755DC0[0][0];
+    u32 *bits = g_0076E700;
+    u8 *a = g_00574DE0[0];
     u32 k, j;
 
-    for (k = 0; k < 0x8F; k++) {
-        u8 *a = g_00574DE0[k];
-
-        if (g_0076E700[k] == 0)
-            continue;
-        for (j = 0; j < 4; j++) {
-            u32 *st = g_00755DC0[k][j];
-
+    for (k = 0; k < 0x8F; k++, bits++, a += 0x630) {
+        if (*bits != 0) {
+        for (j = 0; j < 4; j++, st += 0x2C) {
             if (st[0] == 0x19)
                 continue;
-            if (*(int *)(a + 0x11C) == 0 || st[0xA] != 0) {
-                if (st[0xA] == 0) {
-                    u32 kind = st[0], i;
-                    u8 n = a[0x14E];
-
-                    st[0] = 0x19;
-                    g_0076E700[n] &= ~(1 << kind);
-                    g_00755D30[n]--;
-                    for (i = 0; i < 0x10; i++) {
-                        u8 *e = (u8 *)PS2_PTR(st[0xC + i]);
-
-                        if (e != 0 && !(1.0f <= *(float *)(e + 0x28) && (*(u32 *)(e + 0x34) & 1) == 0)) {
-                            FX_STOP(e);
-                            st[0xC + i] = 0;
-                        }
-                    }
-                } else if (*(int *)(a + 0x11C) == 0) {
+            if (*(int *)(a + 0x11C) != 0 && st[0xA] == 0) {
+                func_00252F00(st, a);
+            } else if (st[0xA] != 0) {
+                if (*(int *)(a + 0x11C) != 0) {
+                    if (func_001C8BE0(g_00410A20[st[0]], PS2_ADDR(a) + 0x40) != 0)
+                        func_00252CF0(st, a);
+                } else {
                     func_002530A0(st, a);
-                } else if (func_001C8BE0(g_00410A20[st[0]], PS2_ADDR(a + 0x40)) != 0) {
-                    func_00252CF0(st, a);
                 }
             } else {
-                func_00252F00(st, a);
+                u32 kind = st[0], i;
+                u8 n = a[0x14E];
+                u32 *s;
+
+                st[0] = 0x19;
+                g_0076E700[n] &= ~(1 << kind);
+                g_00755D30[n]--;
+                for (i = 0, s = st; i < 0x10; i++, s++) {
+                    u8 *e = (u8 *)PS2_PTR(s[0xC]);
+                    int over;
+
+#ifdef SW2E_PC
+                    if (e == 0)                  /* the original reads through a null pointer */
+                        continue;
+#endif
+                    over = *(float *)(e + 0x28) >= 1.0f;
+                    if (over)
+                        over = !((*(u32 *)(e + 0x34) & 1) != 0);
+                    if (!over) {
+                        FX_STOP(e);
+                        s[0xC] = 0;
+                    }
+                }
             }
+        }
+        } else {
+            st += 4 * 0x2C;
         }
     }
     g_70000D60 = 0;
@@ -1391,7 +1456,7 @@ void func_00253690(u32 kind, u8 *a)
     }
 }
 
-/* 0x00253790, 0x6C bytes. Stops all of actor `a`'s statuses. */
+/* 0x00253790, 0x6C bytes, matching. Stops all of actor `a`'s statuses. */
 void func_00253790(u8 *a)
 {
     u32 *st = g_00755DC0[a[0x14E]][0], k;
@@ -1407,6 +1472,7 @@ extern u32 g_7000015C;                   /* (scratchpad) the random seed */
 
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
 extern u8 g_006A3A30[][0xC0];            /* the battle officers */
+extern u8 g_00693970[];                  /* the game state: the battle officers at +0x100C0 */
 
 void func_00229E20(int a);
 void func_00229E30(void);
@@ -1429,18 +1495,28 @@ void func_00253800(u8 *a)
     }
 }
 
-/* 0x002538C0, 0x128 bytes. Fades actor `k`'s gauge statuses to `v` / 128. */
+/* 0x002538C0, 0x128 bytes, matching. Fades actor `k`'s gauge statuses to `v` / 128. */
 void func_002538C0(u32 k, u8 v)
 {
+    float f = (float)(int)v / 128.0f;
     u32 *st = g_00755DC0[k & 0xFF][0], j;
-    float f = (float)v / 128.0f;
 
     for (j = 0; j < 4; j++, st += 0x2C) {
         switch (st[0]) {
         case 6:
+            if (st[0xC] != 0)
+                *(float *)((u8 *)PS2_PTR(st[0xC]) + 0x2C) = f;
+            if (st[0xD] != 0)
+                *(float *)((u8 *)PS2_PTR(st[0xD]) + 0x2C) = f;
+            break;
+        case 0x11:
+            if (st[0xC] != 0)
+                *(float *)((u8 *)PS2_PTR(st[0xC]) + 0x2C) = f;
+            if (st[0xD] != 0)
+                *(float *)((u8 *)PS2_PTR(st[0xD]) + 0x2C) = f;
+            break;
         case 9:
         case 10:
-        case 0x11:
             if (st[0xC] != 0)
                 *(float *)((u8 *)PS2_PTR(st[0xC]) + 0x2C) = f;
             if (st[0xD] != 0)
@@ -1448,10 +1524,18 @@ void func_002538C0(u32 k, u8 v)
             break;
         case 0xD:
         case 0xE:
+            if (st[0xC] != 0)
+                *(float *)((u8 *)PS2_PTR(st[0xC]) + 0x2C) = f;
+            break;
         case 0xF:
         case 0x10:
             if (st[0xC] != 0)
                 *(float *)((u8 *)PS2_PTR(st[0xC]) + 0x2C) = f;
+            break;
+        case 7:
+        case 8:
+        case 0xB:
+        case 0xC:
             break;
         }
     }
@@ -1466,15 +1550,15 @@ void func_002539F0(u8 *a)
     }
 }
 
-/* 0x00253A60, 0xE8 bytes. The same for a generic officer whose life fell to func_00271210. */
+/* 0x00253A60, 0xE8 bytes, matching. The same for a generic officer whose life fell to func_00271210. */
 void func_00253A60(u8 *a)
 {
-    if (*(int *)(a + 0x11C) != 0 && *(int *)(a + 0x118) < 0x1C && (a[0x19C] & 2) == 0) {
-        short life = *(short *)(g_006A3A30[*(short *)(a + 0x178)] + 0x88);
-        u8 n = a[0x14E];
+    if (*(int *)(a + 0x11C) != 0 && *(int *)(a + 0x118) < 0x1C && !SBIT(a[0x19C], 1)) {
+        u32 n = a[0x14E];
+        short life = *(short *)(g_00693970 + *(short *)(a + 0x178) * 0xC0 + 0x100C0 + 0x88);
         short v = func_00271210(a);
 
-        if ((g_0076E700[n] & 2) == 0 && v <= life) {
+        if ((g_0076E700[(u8)n] & 2) == 0 && !(life < v)) {
             func_00253690(0, a);
             func_00253300(1, a);
         }

@@ -2981,7 +2981,7 @@ int func_002D6AE0(int param_1, int param_2)
         q = 0;
     else
         q = (int *)PS2_PTR(*(ps2ptr *)PS2_PTR((*(int *)PS2_PTR((t + 4)) + (a + b * 0x20) * 4)));
-    return *(u16 *)PS2_PTR((param_2 * 2 + *q + 0x20));
+    return *(u16 *)PS2_PTR((u32)(param_2 * 2) + (u32)*q + 0x20);
 }
 
 /* MISSING ['0x45d610'] */

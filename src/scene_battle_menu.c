@@ -726,7 +726,7 @@ void func_00231040(void)
 #pragma opt_propagation off
 #define box_answer(b) (((u8 *)&s_0068F3E0)[(b) * 0x128 + 0x40D4])
 
-/* 0x00231100, 0x78 bytes. Whether message box 0 holds the menu (open, and its answer not 1 or
+/* 0x00231100, 0x78 bytes, matching. Whether message box 0 holds the menu (open, and its answer not 1 or
  * 2). */
 int func_00231100(void)
 {
@@ -736,7 +736,7 @@ int func_00231100(void)
     if (g_006934B3 == 0)
         goto no;
     box = 0;
-    a = box == 5 ? 1 : ((u8 *)&s_0068F3E0)[box * 0x128 + 0x40D4];
+    a = box == 5 ? box : ((u8 *)&s_0068F3E0)[box * 0x128 + 0x40D4];
     switch (a) {
     case 2:
     case 1:
@@ -1039,9 +1039,14 @@ void func_00232150(int player)
     func_002ECB80(port);
 }
 
-/* 0x00232230, 0x5C bytes. Moves the camera's target to `pos` (from the default target). */
+/* 0x00232230, 0x5C bytes, matching. Moves the camera's target to `pos` (from the default target). */
+#ifndef SW2E_PC
+typedef struct { float f[4]; } __attribute__((aligned(16))) Vec4Q;   /* moved with lq / sq */
+#endif
+
 void func_00232230(u8 *pos)
 {
+#ifdef SW2E_PC
     float target[4];
 
     func_001911A0(target, (float *)(pos));
@@ -1055,6 +1060,15 @@ void func_00232230(u8 *pos)
     g_007A1B80[1] = target[1];
     g_007A1B80[2] = target[2];
     g_007A1B80[3] = target[3];
+#else
+    Vec4Q target;
+
+    func_001911A0(target.f, (float *)(pos));
+    g_007A1BA4 = 0;
+    *(Vec4Q *)g_007A1B70 = *(Vec4Q *)s_007A1B70.g_007A1E00;
+    g_007A1BA8 = 0x0F;
+    *(Vec4Q *)g_007A1B80 = target;
+#endif
     g_0074B750 = 1;
 }
 
@@ -1070,15 +1084,15 @@ void func_002322D0(u8 **group)
     func_00232230(func_0033B700(group));
 }
 
-/* 0x00232300, 0x7C bytes. The camera on a target's map cell (5000 units a cell). */
+/* 0x00232300, 0x7C bytes, matching. The camera on a target's map cell (5000 units a cell). */
 void func_00232300(u32 target)
 {
     float pos[2];
     u8 cell[4];
 
     func_0034ED90((unsigned char *)PS2_PTR(target), cell);
-    pos[0] = (float)cell[0] * 5000.0f + 2500.0f;
-    pos[1] = (float)cell[1] * 5000.0f + 2500.0f;
+    pos[0] = (float)(int)cell[0] * 5000.0f + 2500.0f;
+    pos[1] = (float)(int)cell[1] * 5000.0f + 2500.0f;
     func_00232230((u8 *)pos);
 }
 
@@ -1116,9 +1130,10 @@ void func_00232380(u8 **group)
     }
 }
 
-/* 0x002324C0, 0x78 bytes. Page 3: back to choosing a unit (from the first one when `reset`). */
+/* 0x002324C0, 0x78 bytes, matching. Page 3: back to choosing a unit (from the first one when `reset`). */
 void func_002324C0(int reset)
 {
+#ifdef SW2E_PC
     if (reset != 0) {
         P3_SIDE = 0;
         P3_CURSOR = 0;
@@ -1129,6 +1144,21 @@ void func_002324C0(int reset)
     if (UNIT_COUNT(0) > 0)
         func_00232290(UNIT(P3_SIDE, P3_CURSOR));
     P3_MODE = 0;
+#else
+    u8 *units = g_0074B420;              /* the unit lists (counts, then 2 x 30 units at +0x180) */
+    u8 *p3 = g_0074B760;
+
+    if (reset != 0) {
+        p3[0] = 0;
+        p3[1] = 0;
+        p3[2] = 0;
+        p3[3] = 0;
+    }
+    p3[4] = 0;
+    if (*(int *)units > 0)
+        func_00232290(((u8 *(*)[30])(units + 0x180))[p3[0]][p3[1]]);
+    p3[0x58] = 0;
+#endif
 }
 
 /* 0x00232540, 0x48 bytes, matching. Page 3: the orders of `group` (the first one when `reset`). */
@@ -1767,22 +1797,22 @@ void func_00234B70(int player)
     }
 }
 
-/* 0x00234D70, 0x94 bytes. Page 11 set-up: asks message 1 or 2 (func_0035F0C0) in box 1. */
+/* 0x00234D70, 0x94 bytes, matching. Page 11 set-up: asks message 1 or 2 (func_0035F0C0) in box 1. */
+#pragma push
+#pragma opt_propagation off
 void func_00234D70(void)
 {
     char text[256];
     int second = 1;
 
-    if (g_0074B734 == 1)
-        ;
-    else
-        second = 0;
+    second = g_0074B734 == 1 ? second : 0;
 
     func_001204B0(text, func_00372BC0(func_0035F0C0() == 0 ? 1 : 2));
     func_001AE9F0(1, text, 1);
     func_001AFC70(1, second);
     g_0074B730 = 2;
 }
+#pragma pop
 
 /* 0x00234E10, 0xB4 bytes, matching. Page 11: yes (4) applies func_0035CCB0 and goes back to the battle,
  * 5 or a closed box back to the main menu. */
@@ -2015,21 +2045,22 @@ void func_00235920(int player)
     }
 }
 
-/* 0x00235990, 0x74 bytes. Page 18 set-up: asks "Exiting game. Proceed?" (the default answer
+/* 0x00235990, 0x74 bytes, matching. Page 18 set-up: asks "Exiting game. Proceed?" (the default answer
  * follows the player). */
+#pragma push
+#pragma opt_propagation off
 void func_00235990(void)
 {
     char text[256];
     int second = 1;
 
-    if (g_0074B734 != 1)
-        second = 0;
-
+    second = g_0074B734 == 1 ? second : 0;
     func_001204B0(text, TEXT(0x0043C344));
     func_001AE9F0(1, text, 1);
     func_001AFC70(1, second);
     g_0074B730 = 2;
 }
+#pragma pop
 
 /* 0x00235A10, 0x54 bytes, matching. Page 18: back to page 16 once the box is closed, page 21 on yes. */
 void func_00235A10(int player)

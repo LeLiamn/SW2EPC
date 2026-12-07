@@ -476,20 +476,26 @@ extern char g_00447B50[];
 
 u32 func_00120A40(const char *s);
 
-/* 0x0032F1D0, 0xC4 bytes. A weapon kind's model group. */
+/* Officer kinds folded into their group's kind. */
+static inline int kind_fold(int k)
+{
+    if (k <= 0x19)
+        return k;
+    if (k >= 0x3E && k < 0x49)
+        return 0x26;
+    if (k >= 0x49 && k < 0x54)
+        return 0x2A;
+    if (k >= 0x54 && k < 0x5D)
+        return 0x20;
+    if (k >= 0x5D && k < 0x68)
+        return 0x21;
+    return k;
+}
+
+/* 0x0032F1D0, 0xC4 bytes, matching. A weapon kind's model group. */
 int func_0032F1D0(int k)
 {
-    switch (k < 0x1A) {
-    case 0:
-        if (k >= 0x3E && k < 0x49)
-            k = 0x26;
-        else if (k >= 0x49 && k < 0x54)
-            k = 0x2A;
-        else if (k >= 0x54 && k < 0x5D)
-            k = 0x20;
-        else if (k >= 0x5D && k < 0x68)
-            k = 0x21;
-    }
+    k = kind_fold(k);
     switch (k) {
     default:
         return k;
@@ -563,7 +569,7 @@ void func_0032F530(void)
     g_0045D708 = 0;
 }
 
-/* 0x0032F5A0, 0xA0 bytes. */
+/* 0x0032F5A0, 0xA0 bytes, matching. */
 void func_0032F5A0(void)
 {
     g_0045D718_SET((int *)(func_00102DB0(0x10, 0x18)));
@@ -578,10 +584,10 @@ void func_0032F5A0(void)
     g_0045D008 = 0x19F;
     g_007B5E50[4] = 0;
     g_0045D00C = 0x19F;
-    g_0045D01C = 5;
     g_0045D010 = 0x19;
     g_0045D014 = 0x19;
     g_0045D018 = 0x19;
+    g_0045D01C = 5;
     g_0045D70C = 0;
     g_0045D708 = 0;
 }

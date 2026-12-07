@@ -33,7 +33,7 @@ int func_003EA660(int a, int b, int *list, int n);
 int func_003EA8B0(int a, int b, int *list, int n);
 
 /* The seven officer slots of side `s` from force `f`. */
-static void side_slots(int s, int f)
+static inline void side_slots(int s, int f)
 {
     func_003EA820(s, 2, f, 1000);
     func_003EA820(s, 3, f, 500);
@@ -42,7 +42,7 @@ static void side_slots(int s, int f)
     func_003EA820(s, 6, f, 1000);
 }
 
-/* 0x003E9800, 0x1BC bytes. */
+/* 0x003E9800, 0x1BC bytes, matching. */
 void func_003E9800(void)
 {
     u8 *p = (u8 *)(func_003EA000());
@@ -64,11 +64,11 @@ void func_003E9800(void)
     func_003EAA50(6);
 }
 
-/* 0x003E9C00, 0x1BC bytes. The same with the forces swapped (the last slot from the first). */
+/* 0x003E9C00, 0x1BC bytes, matching. The same with the forces swapped (the last slot from the first). */
 void func_003E9C00(void)
 {
     u8 *p = (u8 *)(func_003EA000());
-    int a, b;
+    int b, a;
 
     func_00327D50();
     a = func_003EA0A0();
@@ -86,17 +86,17 @@ void func_003E9C00(void)
     func_003EAA50(7);
 }
 
-/* 0x003EA200, 0x108 bytes. Changes the levels of force `f`'s officers by `pct` percent. */
+/* 0x003EA200, 0x108 bytes, matching. Changes the levels of force `f`'s officers by `pct` percent. */
 void func_003EA200(int f, int pct)
 {
     int n = func_002F7D90(0, func_002F8160, f, 0, 1, 0), k;
     u32 *l = func_002F7B10();
 
     for (k = 0; k < n; k++, l++) {
-        if (pct < 0)
-            func_002F3860(*l, func_002F3770(*l) * func_0011B740(pct) / 100);
-        else
+        if (pct >= 0)
             func_002F37E0(*l, pct * func_002F3770(*l) / 100);
+        else
+            func_002F3860(*l, func_002F3770(*l) * func_0011B740(pct) / 100);
     }
 }
 
@@ -652,30 +652,38 @@ int func_003EC400(void)
     return 0;
 }
 
-/* 0x003EC4C0, 0xB4 bytes. The battle's closing message. */
+/* 0x003EC4C0, 0xB4 bytes, matching. The battle's closing message. */
 void func_003EC4C0(void)
 {
+    u8 *buf = g_007B4E60;
     u32 *p = (u32 *)func_003EA000();
     int a = func_003EA0C0(), t;
 
     if (func_0030E1F0() != 2)
         return;
     func_0030E100();
-    if (func_0036B260() == 0)
-        t = a == func_002F4080(0xD) ? 0x10E : 0xF1;
-    else
+    if (func_0036B260() != 0)
         t = 0xF0;
-    func_001204B0(g_007B4E60, func_00390760(t));
-    func_00374EE0(PS2_ADDR(g_007B4E60));
+    else
+        t = a != func_002F4080(0xD) ? 0xF1 : 0x10E;
+    func_001204B0(buf, func_00390760(t));
+    func_00374EE0(PS2_ADDR(buf));
     p[0] = 2;
 }
 
-/* Frees officers 10, 12 and 0xC2 of the force. */
-static int *free_three(int a)
+/* 0x003EC580, 0x134 bytes, matching. Frees officers 10, 12 and 0xC2 of the force. */
+void func_003EC580(void)
 {
-    int n = func_002F7D90(0, func_002F8160, a, 0, 0, 0), k;
-    int *l = (int *)func_002F7B10();
+    int n;
+    int k;
+    int *l;
+    int a;
+    int e;
 
+    a = func_003EA0C0();
+    e = func_003EA140();
+    n = func_002F7D90(0, func_002F8160, a, 0, 0, 0);
+    l = (int *)func_002F7B10();
     for (k = 0; k < n; k++) {
         int o = l[k];
 
@@ -686,15 +694,6 @@ static int *free_three(int a)
         else if (o == 0xC2)
             func_002F7610(o);
     }
-    return l;
-}
-
-/* 0x003EC580, 0x134 bytes. */
-void func_003EC580(void)
-{
-    int a = func_003EA0C0(), e = func_003EA140();
-    int *l = free_three(a);
-
     func_002FAF30(a, e);
     func_003EA310(e);
     func_003EA1C0(e);
@@ -702,12 +701,29 @@ void func_003EC580(void)
     func_0030E390(3, -1, -1, -1, l, 1);
 }
 
-/* 0x003EC6C0, 0x134 bytes. */
+/* 0x003EC6C0, 0x134 bytes, matching. Frees officers 10, 12 and 0xC2 of the force. */
 void func_003EC6C0(void)
 {
-    int a = func_003EA0C0(), e = func_003EA140();
-    int *l = free_three(a);
+    int a;
+    int n;
+    int k;
+    int *l;
+    int e;
 
+    a = func_003EA0C0();
+    e = func_003EA140();
+    n = func_002F7D90(0, func_002F8160, a, 0, 0, 0);
+    l = (int *)func_002F7B10();
+    for (k = 0; k < n; k++) {
+        int o = l[k];
+
+        if (o == 10)
+            func_002F7610(o);
+        else if (o == 0xC)
+            func_002F7610(o);
+        else if (o == 0xC2)
+            func_002F7610(o);
+    }
     func_003EA310(e);
     func_003EA1C0(e);
     func_003EC130(0xD);
@@ -716,7 +732,7 @@ void func_003EC6C0(void)
     func_0030E390(3, -1, -1, -1, l, 1);
 }
 
-/* 0x003EC800, 0xE4 bytes. */
+/* 0x003EC800, 0xE4 bytes, matching. */
 void func_003EC800(void)
 {
     u32 *p = (u32 *)func_003EA000();
@@ -726,15 +742,19 @@ void func_003EC800(void)
         return;
     if (func_00375B90() != 1)
         return;
-    if (func_0036B260() == 0) {
-        if (a == func_002F4080(0xD))
-            func_003EC6C0();
-        else
-            func_003EC580();
-    } else if (e >= 0 && e < func_0030AB90()) {
-        func_003EA330(e);
-        func_002FAF30(a, e);
-    }
+    if (func_0036B260() != 0) {
+        int ok = e >= 0;
+
+        if (ok)
+            ok = e < func_0030AB90();
+        if (ok) {
+            func_003EA330(e);
+            func_002FAF30(a, e);
+        }
+    } else if (a != func_002F4080(0xD))
+        func_003EC580();
+    else
+        func_003EC6C0();
     p[0] = 3;
 }
 
@@ -839,18 +859,24 @@ int func_003EEF60(void)
  * (no terminator). */
 void func_003EF1D0(char *d, char *s)
 {
-    for (; *s != 0; s++, d++) {
-        char c = *s;
-
-        if (c == '~')
-            *d = 'u';
-        else if (c == '}')
-            *d = 'U';
-        else if (c == '|')
-            *d = 'o';
-        else if (c == '{')
-            *d = 'O';
-        else
-            *d = c;
+    while (*(u8 *)s != 0) {
+        switch (*(u8 *)s) {
+        case '{':
+            *d++ = 'O';
+            break;
+        case '|':
+            *d++ = 'o';
+            break;
+        case '}':
+            *d++ = 'U';
+            break;
+        case '~':
+            *d++ = 'u';
+            break;
+        default:
+            *d++ = *s;
+            break;
+        }
+        s++;
     }
 }

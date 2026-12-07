@@ -63,8 +63,8 @@ void func_0024E3C0(float v, int kind, u32 *pos)
     Q16I p;
     u8 *it;
 
-    SW2E_PSET(q.pos, p.w);
     p = *(Q16I *)pos;
+    SW2E_PSET(q.pos, p.w);
     func_001F2BF0((unsigned char *)(&q));
     *(float *)&p.w[1] = q.ground - 50.0f;
     it = func_0024CE50(q.ground, kind, p.w, (u32 *)out);

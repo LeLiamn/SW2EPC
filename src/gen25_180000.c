@@ -299,7 +299,7 @@ extern u8 g_005B4FC0[0x68];
 extern u8 g_005B5030[0x1];
 extern u8 g_005BA690[0x10];
 extern u8 g_005BA694[0x4];
-extern u8 g_005BA6A0[0x4];
+extern u8 g_005BA6A0[];
 extern u8 g_005BA6A4[0x4];
 extern u8 g_005BA7C4[0x8];
 extern u8 g_005BBF18[0x4];
@@ -796,7 +796,7 @@ void func_0037EB60(int param_1, int param_2, int param_3, int param_4);
 
 /* MISSING ['0x406940', '0x406944', '0x406948', '0x40694c', '0x406950', '0x406954', '0x406958', '0x40695c', '0x406960', '0x406964', '0x406968'] */
 
-/* 0x00188740, 0x58 bytes. */
+/* 0x00188740, 0x58 bytes, matching. */
 void func_00188740(u8 *param_1)
 {
     switch (*(u16 *)(param_1 + 10)) {
@@ -808,6 +808,8 @@ void func_00188740(u8 *param_1)
         break;
     case 2:
         break;
+    default:
+        return;
     }
 }
 
@@ -997,30 +999,24 @@ void func_00236FC0(int p0)
   return;
 }
 
-/* 0x00237410, 0xA0 bytes. */
+/* 0x00237410, 0xA0 bytes, matching. */
 void func_00237410(u8 *param_1)
 {
-    int cVar1;
-    long long lVar2;
-
-  
-  cVar1 = *(char *)(param_1 + 0x7c);
-  if (cVar1 == '\x03') {
-    lVar2 = func_00239830(param_1);
-    if (lVar2 == 0) {
-      func_00239780(param_1,0);
+    switch (param_1[0x7C]) {
+    case 0:
+        func_002372A0(PS2_ADDR(param_1));
+        break;
+    case 1:
+        func_0027C550(param_1);
+        break;
+    case 2:
+        func_00239780(param_1,0);
+        break;
+    case 3:
+        if (func_00239830(param_1) == 0)
+            func_00239780(param_1,0);
+        break;
     }
-  }
-  else if (cVar1 == '\x02') {
-    func_00239780(param_1,0);
-  }
-  else if (cVar1 == '\x01') {
-    func_0027C550(param_1);
-  }
-  else if (cVar1 == '\0') {
-    func_002372A0(PS2_ADDR(param_1));
-  }
-  return;
 }
 
 /* 0x00237550, 0x1E8 bytes. */
@@ -1075,30 +1071,24 @@ void func_00237550(u8 *param_1)
   return;
 }
 
-/* 0x0023A0C0, 0xA0 bytes. */
+/* 0x0023A0C0, 0xA0 bytes, matching. */
 void func_0023A0C0(u8 *param_1)
 {
-    int cVar1;
-    long long lVar2;
-
-  
-  cVar1 = *(char *)(param_1 + 0x7c);
-  if (cVar1 == '\x03') {
-    lVar2 = func_00239830(param_1);
-    if (lVar2 == 0) {
-      func_00239780(param_1,0);
+    switch (param_1[0x7C]) {
+    case 0:
+        func_00239F50(PS2_ADDR(param_1));
+        break;
+    case 1:
+        func_0027CC10(param_1);
+        break;
+    case 2:
+        func_00239780(param_1,0);
+        break;
+    case 3:
+        if (func_00239830(param_1) == 0)
+            func_00239780(param_1,0);
+        break;
     }
-  }
-  else if (cVar1 == '\x02') {
-    func_00239780(param_1,0);
-  }
-  else if (cVar1 == '\x01') {
-    func_0027CC10(param_1);
-  }
-  else if (cVar1 == '\0') {
-    func_00239F50(PS2_ADDR(param_1));
-  }
-  return;
 }
 
 /* MISSING ['0x5b4d80', '0x5b4d84', '0x5b4d88', '0x5b4d90', '0x5b4d94', '0x5b4d98', '0x5b4de0', '0x5b4de4', '0x76ec60', '0x76ec64', '0x76ec68', '0x76ec6c', '0x76ec70', '0x76ec74', '0x76ec78', '0x76ec7c'] */
@@ -1232,55 +1222,46 @@ void func_002D7C60(int param_1, u8 *param_2, int param_3)
   return;
 }
 
-/* 0x002D7E30, 0xAC bytes. */
+/* 0x002D7E30, 0xAC bytes, matching. */
 void func_002D7E30(u8 *param_1)
 {
-    int iVar1;
-
-  
-  if ((*(u32 *)(param_1 + 0xbc) & 0x400000) != 0) {
-    iVar1 = (*(int *)(param_1 + 0x68) - (*(u32 *)(g_005BA6A0 + 0x0))) / 0x2c;
-    if (iVar1 == 0x23b) {
-      func_002D73D0(param_1);
+    if ((*(u32 *)(param_1 + 0xbc) & 0x400000) != 0) {
+        switch ((*(int *)(param_1 + 0x68) - *(int *)g_005BA6A0) / 0x2c) {
+        case 0x239:
+            func_002D7970(param_1);
+            break;
+        case 0x23A:
+            func_002D75C0(param_1);
+            break;
+        case 0x23B:
+            func_002D73D0(param_1);
+            break;
+        }
     }
-    else if (iVar1 == 0x23a) {
-      func_002D75C0(param_1);
-    }
-    else if (iVar1 == 0x239) {
-      func_002D7970(param_1);
-    }
-  }
-  return;
 }
 
 /* MISSING ['0x45d610'] */
 
 /* MISSING ['0x45d610'] */
 
-/* 0x002E1820, 0x9C bytes. */
+/* 0x002E1820, 0x9C bytes, matching. */
 void func_002E1820(u8 *param_1)
 {
-    int cVar1;
-    long long lVar2;
-
-  
-  cVar1 = *(char *)(param_1 + 0x7c);
-  if (cVar1 == '\x03') {
-    lVar2 = func_00239830(param_1);
-    if (lVar2 == 0) {
-      func_002E1700(param_1);
+    switch (param_1[0x7C]) {
+    case 0:
+        func_002E15A0(PS2_ADDR(param_1));
+        break;
+    case 1:
+        func_002E16A0(PS2_ADDR(param_1));
+        break;
+    case 2:
+        func_002E1700(param_1);
+        break;
+    case 3:
+        if (func_00239830(param_1) == 0)
+            func_002E1700(param_1);
+        break;
     }
-  }
-  else if (cVar1 == '\x02') {
-    func_002E1700(param_1);
-  }
-  else if (cVar1 == '\x01') {
-    func_002E16A0(PS2_ADDR(param_1));
-  }
-  else if (cVar1 == '\0') {
-    func_002E15A0(PS2_ADDR(param_1));
-  }
-  return;
 }
 
 /* MISSING ['0x7a1c10', '0x7a1c14', '0x7a1c18', '0x7a1c1c', '0x7a1e30', '0x7a1e34'] */
