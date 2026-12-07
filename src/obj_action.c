@@ -534,6 +534,8 @@ float func_0027F2B0(void)
     return *(float *)&g_0045D550;
 }
 
+#pragma push
+#pragma opt_propagation off
 /* 0x0027F2C0, 0x16C bytes. Sets the objects for the battle start (or loads them when resuming). */
 void func_0027F2C0(void)
 {
@@ -558,6 +560,7 @@ void func_0027F2C0(void)
         func_0027F980();
     func_001F5870();
 }
+#pragma pop
 
 /* 0x0027F430, 0x24 bytes, matching. Frees the objects. */
 void func_0027F430(void)

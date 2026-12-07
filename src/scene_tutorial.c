@@ -193,7 +193,7 @@ void func_003F2B20(void)
 }
 
 /* 0x003F2B90, 0x50 bytes, matching. How many entries the list holds. */
-int func_003F2B90(void)
+static int func_003F2B90(void)
 {
     int n = 0, i;
     int *list = SETUP_LIST();
@@ -369,16 +369,15 @@ void func_003F3470(int entry)
     func_002F8E80(entry, 0x19F);
 }
 
-/* 0x003F3690, 0x70 bytes. Whether `officer`'s entry is in the list. */
+/* 0x003F3690, 0x70 bytes, matching. Whether `officer`'s entry is in the list. */
 int func_003F3690(int officer)
 {
     int entry = func_002F5CC0(officer);
     int n = func_003F2B90();
     int i;
-    int *list;
 
-    for (i = 0, list = SETUP_LIST(); i < n; i++, list++)
-        if (entry == *list)
+    for (i = 0; i < n; i++)
+        if (entry == SETUP_LIST()[i])
             return 1;
     return 0;
 }
@@ -432,7 +431,7 @@ void func_003F3840(void)
         m = func_002F7D90(0, func_002F7EC0, entry, 0, 0, 0);
         officers = (int *)(func_002F7B10());
         for (j = 0; j < m; j++)
-            func_002F7410(*officers++);
+            func_002F7410(officers[j]);
         func_0030AF20(entry, 0x19);
     }
 }
@@ -446,7 +445,9 @@ void func_003F3970(int officer)
     func_002F4510(officer, 0);
 }
 
-/* 0x003F39C0, 0x84 bytes. Clears `officer` from the entries where func_002F9260 names it. */
+/* 0x003F39C0, 0x84 bytes, matching. Clears `officer` from the entries where func_002F9260 names it. */
+#pragma push
+#pragma opt_propagation off
 void func_003F39C0(int officer)
 {
     int i;
@@ -455,6 +456,7 @@ void func_003F39C0(int officer)
         if (func_002F8CB0(i) != 0 && officer == func_002F9260(i))
             func_002F91C0(i, 0x19F);
 }
+#pragma pop
 
 /* 0x003F3A50, 0xEC bytes, matching. Puts an officer in entry `entry` (see func_00365A80 in
  * scene_start_up.c) and resets its state. */
@@ -577,9 +579,9 @@ void func_003F3FF0(void)
 void func_003F4150(void)
 {
     int list[28];
+    int *p = list;
     int n = func_002FB320(func_00327D50(), list);
     int i;
-    int *p = list;
 
     for (i = 0; i < n; i++) {
         int e = *p;
@@ -830,25 +832,25 @@ extern int g_0041DA40[16];
 void func_003F4A00(int mode);
 
 /* 0x003F4840, 0x8 bytes, matching. */
-TutorialWindow *func_003F4840(void)
+static TutorialWindow *func_003F4840(void)
 {
     return g_0045D864;
 }
 
-/* 0x003F4850, 0x54 bytes. The LINKDATA entry of a tutorial's page (-1 = none). The original
+/* 0x003F4850, 0x54 bytes, matching. The LINKDATA entry of a tutorial's page (-1 = none). The original
  * copies a 16-entry table (0x0041DA40) but reads 72 words below it, outside the copy (on the
  * stack below its own frame); kept as it is. */
-int func_003F4850(int tutorial, u8 page)
-{
-    int table[16];
-    int i;
+typedef struct { int v[16]; } PageTable;
 
-    for (i = 0; i < 16; i++)
-        table[i] = g_0041DA40[i];
-    return table[tutorial * 4 + page - 72];
+static int func_003F4850(int tutorial, u8 page)
+{
+    PageTable table;
+
+    table = *(PageTable *)g_0041DA40;
+    return (table.v + tutorial * 4)[page - 72];
 }
 
-/* 0x003F48B0, 0x48 bytes. How many pages a tutorial has (at most 4). */
+/* 0x003F48B0, 0x48 bytes, matching. How many pages a tutorial has (at most 4). */
 int func_003F48B0(int tutorial)
 {
     int i;
@@ -859,7 +861,7 @@ int func_003F48B0(int tutorial)
     return 4;
 }
 
-/* 0x003F4900, 0x78 bytes. Starts loading page `page` into the next buffer. */
+/* 0x003F4900, 0x78 bytes, matching. Starts loading page `page` into the next buffer. */
 void func_003F4900(int tutorial, u8 page)
 {
     TutorialWindow *w = func_003F4840();
@@ -990,24 +992,30 @@ void func_003F4A00(int mode)
     }
 }
 
-/* 0x003F4CB0, 0x68 bytes. Whether the window is shown (modes 1-5). */
+/* 0x003F4CB0, 0x68 bytes, matching. Whether the window is shown (modes 1-5). */
 int func_003F4CB0(void)
 {
     TutorialWindow *w = func_003F4840();
+    int r;
 
     if (w == 0)
         return 0;
+#ifdef SW2E_PC
+    r = 0;                                        /* (the original returns an unset register) */
+#endif
     switch (w->mode) {
     case 0:
-        return 0;
+        r = 0;
+        break;
     case 1:
     case 2:
     case 3:
     case 4:
     case 5:
-        return 1;
+        r = 1;
+        break;
     }
-    return 0;                                     /* (the original returns an unset register) */
+    return r;
 }
 
 /* 0x003F4D20, 0x1C bytes, matching. Marks a tutorial as seen. */
@@ -1058,10 +1066,12 @@ int func_003F4E70(void)
     return w->loaded[w->loading] == 1;
 }
 
-/* 0x003F4EA0, 0x2C bytes. Whether buffer `i` is loaded. */
-int func_003F4EA0(u8 i)
+/* 0x003F4EA0, 0x2C bytes, matching. Whether buffer `i` is loaded. */
+int func_003F4EA0(u32 i)
 {
-    return func_003F4840()->loaded[i] == 2;
+    TutorialWindow *w = func_003F4840();
+
+    return w->loaded[i] == 2;
 }
 
 /* 0x003F4ED0, 0x2C bytes, matching. */

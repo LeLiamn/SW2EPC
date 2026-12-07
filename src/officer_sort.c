@@ -68,18 +68,21 @@ void func_003EEF50(void)
 {
 }
 
-/* 0x003EF070, 0x60 bytes. */
+/* 0x003EF070, 0x60 bytes, matching. */
 int func_003EF070(void)
 {
     int v = *(int *)((u8 *)PS2_PTR(func_002FC2C0()[0x1AB]) + 4);
+    int r = 0;
 
-    if (v == 1) {
+    switch (v) {
+    case 0:
+        r = func_003EE840();
+        break;
+    case 1:
         func_003EEAE0();
-        return 0;
+        break;
     }
-    if (v != 0)
-        return 0;
-    return func_003EE840();
+    return r;
 }
 
 /* 0x003EF0D0, 0x30 bytes, matching. */

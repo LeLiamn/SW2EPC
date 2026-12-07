@@ -262,7 +262,7 @@ u32 *func_001CC7C0(u32 *p, u8 *q)
     return p + 4;
 }
 
-/* 0x001CC810, 0x70 bytes. Closes a VU1 batch: its block count, strength `f` and fog `c`,
+/* 0x001CC810, 0x70 bytes, matching. Closes a VU1 batch: its block count, strength `f` and fog `c`,
  * then a kick (MSCNT). */
 u32 *func_001CC810(float f, u32 *p, u32 c)
 {
@@ -271,15 +271,19 @@ u32 *func_001CC810(float f, u32 *p, u32 c)
     p[2] = 0x11000000;
     p[3] = 0x6C010018;
     p[4] = SP_COUNT;
-    *(float *)(p + 5) = f;
+    p[5] = *(u32 *)&f;
     p[6] = 0;
     p[7] = c;
     SP_COUNT = 0;
-    p[8] = 0x10000000;
-    p[9] = 0;
-    p[10] = 0;
-    p[11] = 0x17000000;
-    return p + 0xC;
+    {
+        u32 *q = p + 8;
+
+        q[0] = 0x10000000;
+        q[1] = 0;
+        q[2] = 0;
+        q[3] = 0x17000000;
+        return q + 4;
+    }
 }
 
 /* 0x001CC970, 0x2C bytes, matching. */
@@ -635,25 +639,36 @@ void func_001C8870(int l)
     SP_LIST = keep;
 }
 
-/* 0x001C8950, 0xA4 bytes. Hides every object of list `l`. */
+/* 0x001C8950, 0xA4 bytes, matching. Hides every object of list `l`. */
 void func_001C8950(int l)
 {
-    u8 *o;
+    u8 *o, *b;
+    int s = SP_LIST;
 
-    for (o = HEAD(l, 0xF4); o != 0; o = NEXT(o, 0xF4))
+    SP_LIST = l;
+    b = LIST(l);
+    for (o = PS2_LOADP(u8 *, b + 0xF4); o != 0; o = NEXT(o, 0xF4))
         FL34(o) |= 0x800;
-    for (o = HEAD(l, 0x22C); o != 0; o = NEXT(o, 0x11C))
+    for (o = PS2_LOADP(u8 *, b + 0x22C); o != 0; o = NEXT(o, 0x11C))
         FL34(o) |= 0x800;
-    for (o = HEAD(l, 0x33C); o != 0; o = NEXT(o, 0x10C))
+    for (o = PS2_LOADP(u8 *, b + 0x33C); o != 0; o = NEXT(o, 0x10C))
         FL34(o) |= 0x800;
+    SP_LIST = s;
 }
 
-/* 0x001C8A00, 0x130 bytes. Draws the frame by scene kind, then steps the fade. */
+/* 0x001C8A00, 0x130 bytes, matching. Draws the frame by scene kind, then steps the fade. */
 void func_001C8A00(void)
 {
-    int kind = g_0045D374, flag = 0, h;
+    int kind = g_0045D374, h;
+    int flag[2];                 /* (flag[0] is cleared too but never used) */
 
-    h = func_00102360(0x16E68, (void *)PS2_PTR(0x1C9060), &flag);
+    flag[1] = 0;
+    flag[0] = 0;
+#ifdef SW2E_PC
+    h = func_00102360(0x16E68, (void *)PS2_PTR(0x1C9060), &flag[1]);
+#else
+    h = func_00102360(0x16E68, (void *)func_001C9060, &flag[1]);
+#endif
     if (kind == 0)
         func_001C0610();
     else if (kind == 1)
@@ -665,11 +680,11 @@ void func_001C8A00(void)
     else if (kind == 4)
         func_001C0940();
     func_00102340((void *)PS2_PTR(h));
-    if (1.0f <= g_0045D330)
+    if (g_0045D330 >= 1.0f)
         g_0045D37C = 0;
     else
         g_0045D330 += 0.04f;
-    if (flag != 0) {
+    if (flag[1] != 0) {
         g_0045D330 = 0.0f;
         g_0045D37C = 1;
     }
@@ -696,30 +711,41 @@ int func_001C8BE0(int k, int x)
     return 1;
 }
 
-/* 0x001C8ED0, 0x184 bytes. Drops the objects belonging to side `s`. */
+/* 0x001C8ED0, 0x188 bytes, matching. Drops the objects belonging to side `s`. */
 void func_001C8ED0(u8 s)
 {
-    u8 *o, *u;
-    int v;
+    u8 *o, *u, *b;
 
-    for (o = HEAD(1, 0xF4); o != 0; o = NEXT(o, 0xF4)) {
+    b = LIST(1);
+    for (o = PS2_LOADP(u8 *, b + 0xF4); o != 0; o = NEXT(o, 0xF4)) {
         if (*(u32 *)(o + 0x104) == s)
             FL38(o) |= 0x10;
     }
     for (o = HEAD(0, 0x33C); o != 0; o = NEXT(o, 0x10C)) {
         u = PS2_LOADP(u8 *, (o + 0xF0));
         if (u != 0 && u[0x14E] == s) {
-            v = *(int *)(o + 0x24);
-            if (v == 0x42 || v == 0x41 || v == 0x40 || v == 0x3F || v == 0x3E || v == 0x3D
-                || v == 0x3C || v == 0x3B || v == 0x20 || v == 0x1D) {
-                if (u[0x14E] > 1)
+            switch (*(int *)(o + 0x24)) {
+            case 0x1D:
+            case 0x20:
+            case 0x3B:
+            case 0x3C:
+            case 0x3D:
+            case 0x3E:
+            case 0x3F:
+            case 0x40:
+            case 0x41:
+            case 0x42:
+                if (u[0x14E] >= 2)
                     FL38(o) |= 0x10;
-            } else {
+                break;
+            default:
                 FL38(o) |= 0x10;
+                break;
             }
         }
     }
-    for (o = HEAD(3, 0x33C); o != 0; o = NEXT(o, 0x10C)) {
+    b = LIST(3);
+    for (o = PS2_LOADP(u8 *, b + 0x33C); o != 0; o = NEXT(o, 0x10C)) {
         u = PS2_LOADP(u8 *, (o + 0xF0));
         if (u != 0 && u[0x14E] == s)
             FL38(o) |= 0x10;
@@ -773,22 +799,24 @@ void func_001C94D0(int a)
     }
 }
 
-/* 0x001C98D0, 0xD8 bytes. Packets for object `o`'s meshes (matrix, then each mesh). */
+/* 0x001C98D0, 0xD8 bytes, matching. Packets for object `o`'s meshes (matrix, then each mesh). */
 u32 *func_001C98D0(u32 *p, u8 *o)
 {
     u8 *m;
 
-    if ((FL38(o) & 0xC) != 0)
-        return p;
-    for (m = PS2_LOADP(u8 *, (o + 0x18)); m != 0; m = NEXT(m, 0x264)) {
-        p[0] = 0x30000005;
-        p[1] = (u32)PS2_ADDR((o + SP_BUF * 0x50 + 0x50));
-        p[2] = 0;
-        p[3] = 0;
-        p = func_001CCD20(p + 4, *(int *)(m + 0x27C), *(u32 *)(m + 0x270));
-        p = func_001CCD20(p, *(int *)(m + 0x27C), *(u32 *)(m + 0x270));
-        p = func_001CCA90(p, m + SP_BUF * 0x130);
-        p = func_001CCAC0(p);
+    if ((FL38(o) & 0xC) == 0) {
+        for (m = PS2_LOADP(u8 *, (o + 0x18)); m != 0; m = NEXT(m, 0x264)) {
+            int b = SP_BUF;
+
+            p[0] = 0x30000005;
+            p[1] = (u32)PS2_ADDR((o + b * 0x50 + 0x50));
+            p[2] = 0;
+            p[3] = 0;
+            p = func_001CCD20(p + 4, *(int *)(m + 0x27C), *(u32 *)(m + 0x270));
+            p = func_001CCD20(p, *(int *)(m + 0x27C), *(u32 *)(m + 0x270));
+            p = func_001CCA90(p, m + SP_BUF * 0x130);
+            p = func_001CCAC0(p);
+        }
     }
     return p;
 }
@@ -816,23 +844,26 @@ void func_001C9AC0(void)
     SP_PKT_SET(func_001CCCD0(p));
 }
 
-/* 0x001C9BB0, 0xF8 bytes. Draws list 13. */
+/* 0x001C9BB0, 0xF8 bytes, matching. Draws list 13. */
 void func_001C9BB0(void)
 {
     u32 *p;
     u8 *o, *m;
+    u8 *l = LIST(13);
 
+    p = SP_PKT;
     SP_LIST = 0xD;
-    if (HEAD(13, 0x22C) == 0)
-        return;
-    p = func_001CC880(SP_PKT, g_00408530, g_00408510, g_00408550);
-    for (o = HEAD(13, 0x22C); o != 0; o = NEXT(o, 0x11C)) {
-        if ((FL34(o) & 0x20000000) == 0 && (m = PS2_LOADP(u8 *, (o + 0x18))) != 0) {
-            p = func_001CCD20(p, *(int *)(m + 0x27C), *(u32 *)(m + 0x270));
-            p = func_002A81C0(*(float *)(o + 0x2C), p, m + SP_BUF * 0x130, *(int *)(m + 0x2A4));
+    if (PS2_LOADP(u8 *, l + 0x22C) != 0) {
+        p = func_001CC880(p, g_00408530, g_00408510, g_00408550);
+        for (o = PS2_LOADP(u8 *, l + 0x22C); o != 0; o = NEXT(o, 0x11C)) {
+            if ((FL34(o) & 0x20000000) == 0 && (m = PS2_LOADP(u8 *, (o + 0x18))) != 0) {
+                p = func_001CCD20(p, *(int *)(m + 0x27C), *(u32 *)(m + 0x270));
+                p = func_002A81C0(*(float *)(o + 0x2C), p, m + SP_BUF * 0x130, *(int *)(m + 0x2A4));
+            }
         }
+        p = (u32 *)PS2_PTR(func_0024FA80(PS2_ADDR(p)));
     }
-    SP_PKT_SET((u32 *)PS2_PTR(func_0024FA80(PS2_ADDR(p))));
+    SP_PKT_SET(p);
 }
 
 /* 0x001C9CB0, 0x9C bytes. */
@@ -848,17 +879,18 @@ void func_001C9CB0(void)
     SP_PKT_SET(p);
 }
 
-/* 0x001C9D50, 0xC4 bytes. Draws list 14. */
+/* 0x001C9D50, 0xC4 bytes, matching. Draws list 14. */
 void func_001C9D50(void)
 {
     u32 *p, *q;
     u8 *o, *m;
+    u8 *l = LIST(14);
 
-    SP_LIST = 0xE;
     p = SP_PKT;
-    if (HEAD(14, 0x22C) != 0) {
+    SP_LIST = 0xE;
+    if (PS2_LOADP(u8 *, l + 0x22C) != 0) {
         p = func_001CCAE0(p);
-        for (o = HEAD(14, 0x22C); o != 0; o = NEXT(o, 0x11C)) {
+        for (o = PS2_LOADP(u8 *, l + 0x22C); o != 0; o = NEXT(o, 0x11C)) {
             m = PS2_LOADP(u8 *, (o + 0x18));
             if (m != 0) {
                 q = func_001CCD20(p, *(int *)(m + 0x27C), *(u32 *)(m + 0x270));
@@ -1093,57 +1125,55 @@ void func_001CAFF0(void)
 }
 
 /* Takes a free record from a pool (from the cursor on, wrapping). */
-#define POOL_TAKE(pool, size, used, utype, index, last, cursor, left, min) do {     \
-    u8 *p_;                                                                         \
-    if ((u32)(left) < (min))                                                        \
-        return 0;                                                                   \
-    p_ = (pool) + (cursor) * (size);                                                \
-    while (*(utype *)(p_ + (used)) != 0) {                                          \
-        if (*(u32 *)(p_ + (index)) < (last))                                        \
-            p_ += (size);                                                           \
-        else                                                                        \
-            p_ = (pool);                                                            \
-    }                                                                               \
-    *(utype *)(p_ + (used)) = 1;                                                    \
-    if (*(u32 *)(p_ + (index)) < (last))                                            \
-        (cursor) = *(u32 *)(p_ + (index)) + 1;                                      \
-    else                                                                            \
-        (cursor) = 0;                                                               \
-    (left)--;                                                                       \
-    return p_;                                                                      \
+#define POOL_TAKE(pool, size, used, utype, index, last, cursor, left, min) do {       \
+    u8 *p_;                                                                           \
+    if ((u32)(left) > (min) - 1) {                                                    \
+        p_ = (pool) + (cursor) * (size);                                              \
+        while (*(utype *)(p_ + (used)) != 0) {                                        \
+            if (*(u32 *)(p_ + (index)) >= (last))                                     \
+                p_ = (pool);                                                          \
+            else                                                                      \
+                p_ += (size);                                                         \
+        }                                                                             \
+        *(utype *)(p_ + (used)) = 1;                                                  \
+        (cursor) = *(u32 *)(p_ + (index)) >= (last) ? 0 : *(u32 *)(p_ + (index)) + 1; \
+        (left)--;                                                                     \
+        return p_;                                                                    \
+    }                                                                                 \
+    return 0;                                                                         \
 } while (0)
 
-/* 0x001CB320, 0xAC bytes. */
+/* 0x001CB320, 0xAC bytes, matching. */
 u8 *func_001CB320(void)
 {
     POOL_TAKE(g_00728250, 0x110, 0xF8, int, 0xFC, 0x3F, g_0045D36C, g_0045D370, 6);
 }
 
-/* 0x001CB3F0, 0xA8 bytes. */
+/* 0x001CB3F0, 0xAC bytes, matching. */
 u8 *func_001CB3F0(void)
 {
     POOL_TAKE(g_00724C50, 0x120, 0xFC, int, 0x100, 0x2F, g_0045D368, g_0045D344, 1);
 }
 
-/* 0x001CB4C0, 0xA8 bytes. */
+/* 0x001CB4C0, 0xAC bytes, matching. */
 u8 *func_001CB4C0(void)
 {
-    POOL_TAKE(g_00722A50, 0x110, 0x104, char, 0x100, 0x1F, g_0045D360, g_0045D364, 1);
+    POOL_TAKE(g_00722A50, 0x110, 0x104, u8, 0x100, 0x1F, g_0045D360, g_0045D364, 1);
 }
 
-/* 0x001CB590, 0xAC bytes. */
+/* 0x001CB590, 0xAC bytes, matching. */
 u8 *func_001CB590(void)
 {
     POOL_TAKE(g_0070DA50, 0x380, 0x18, int, 0x1C, 0x5F, g_0045D358, g_0045D35C, 6);
 }
 
-/* 0x001CB660, 0xB4 bytes. */
+/* 0x001CB660, 0xB4 bytes, matching. */
 u8 *func_001CB660(void)
 {
     POOL_TAKE(g_006D4DE0, 0x390, 0x1C, int, 0x20, 0xFE, g_0045D350, g_0045D354, 0x15);
 }
 
-/* 0x001CB740, 0xA8 bytes. */
+/* 0x001CB740, 0xAC bytes, matching. */
 u8 *func_001CB740(void)
 {
     POOL_TAKE(g_006D35E0, 0x30, 0x20, int, 0x24, 0x7F, g_0045D348, g_0045D34C, 1);
@@ -1293,7 +1323,7 @@ void func_001CBCE0(void)
 }
 
 /* 0x001CC220, 0x188 bytes, matching. Selects texture `k` (TEX0). */
-u32 *func_001CC220(u32 *p, int k)
+static u32 *func_001CC220(u32 *p, int k)
 {
     u8 b;
     u8 *t;
@@ -1338,7 +1368,7 @@ static inline int bit_on(u32 m, u32 j)
 }
 
 /* 0x001CC3B0, 0x98 bytes, matching. Selects the light set of flags `f` (bits 16-25). */
-u32 *func_001CC3B0(u32 *p, u32 f)
+static u32 *func_001CC3B0(u32 *p, u32 f)
 {
     u32 k = 10, j;
 
@@ -1361,16 +1391,24 @@ u32 *func_001CC3B0(u32 *p, u32 f)
     return p;
 }
 
-/* 0x001CC450, 0xA4 bytes. Switches fog (flag 0x10). */
-u32 *func_001CC450(u32 *p, u32 f)
+/* 0x001CC450, 0xA4 bytes, matching. Switches fog (flag 0x10). */
+static u32 *func_001CC450(u32 *p, u32 f)
 {
     f &= 0x10;
     if ((f != 0 && g_0045CD90 == 0) || (f == 0 && g_0045CD90 != 0)) {
-        p[0] = 0x30000002;
-        p[1] = f == 0 ? (u32)PS2_ADDR(g_00426580) : (u32)PS2_ADDR(g_00426560);
-        p[2] = 0x13000000;
-        p[3] = 0x51000002;
-        p += 4;
+        if (f != 0) {
+            p[0] = 0x30000002;
+            p[1] = (u32)PS2_ADDR(g_00426560);
+            p[2] = 0x13000000;
+            p[3] = 0x51000002;
+            p += 4;
+        } else {
+            p[0] = 0x30000002;
+            p[1] = (u32)PS2_ADDR(g_00426580);
+            p[2] = 0x13000000;
+            p[3] = 0x51000002;
+            p += 4;
+        }
         g_0045CD90 = f;
     }
     return p;
@@ -1563,7 +1601,7 @@ u32 *func_001CCCD0(u32 *p)
     return p + 4;
 }
 
-/* 0x001CCD20, 0x3C bytes. A mesh's state: lights, fog, texture. */
+/* 0x001CCD20, 0x3C bytes, matching. A mesh's state: lights, fog, texture. */
 u32 *func_001CCD20(u32 *p, int k, u32 f)
 {
     p = func_001CC3B0(p, f);

@@ -228,7 +228,7 @@ void func_001F27D0(int k)
         g_0073164C[0] |= 1 << k;
 }
 
-/* 0x001F2810, 0x68 bytes. Marks the duel slots of actor `p`. */
+/* 0x001F2810, 0x68 bytes, matching. Marks the duel slots of actor `p`. */
 void func_001F2810(int p)
 {
     int k;
@@ -236,7 +236,9 @@ void func_001F2810(int p)
     if (p == 0)
         return;
     for (k = 0; k < 4; k++) {
-        if (g_007315E0[0xE + k] == p)
+        int *s = &g_007315E0[0xE + k];
+
+        if (*s == p)
             func_001F27D0(k);
     }
 }
@@ -680,22 +682,32 @@ void func_001F11E0(u8 k, float *out)
     }
 }
 
-/* 0x001F1280, 0x74 bytes. By the difficulty. */
+/* 0x001F1280, 0x74 bytes, matching. By the difficulty. */
 int func_001F1280(void)
 {
-    char d = g_00669D60[0x21];
+    int v;
 
-    if (d == 4)
-        return 7;
-    if (d == 3)
-        return 9;
-    if (d == 2)
-        return 0xC;
-    if (d == 1)
-        return 0x14;
-    if (d == 0)
-        return 0x1E;
-    return 0xC;
+    switch (g_00669D60[0x21]) {
+    case 0:
+        v = 0x1E;
+        break;
+    case 1:
+        v = 0x14;
+        break;
+    case 2:
+        v = 0xC;
+        break;
+    case 3:
+        v = 9;
+        break;
+    case 4:
+        v = 7;
+        break;
+    default:
+        v = 0xC;
+        break;
+    }
+    return v;
 }
 
 /* 0x001F2450, 0x6C bytes. */
@@ -778,18 +790,36 @@ int func_001F29E0(void);
 int func_001F24C0(void);
 void func_002E3D90(u8 *p);
 
+/* ALIVE() as the original computes it (a flag kept in a register). */
+static inline int alive_of(u8 *t)
+{
+    u32 f = *(u32 *)(t + 0x80);
+    int ok = 0;
+
+    if ((f & 1) == 0)
+        goto done;
+    if (!(f & 0x8C40002) == 0)
+        goto done;
+    ok = 1;
+done:
+    return ok;
+}
+
 /* 0x001F02F0, 0xE4 bytes. Whether troop `t` can attack its target. */
 int func_001F02F0(u8 *t)
 {
     u8 *e;
-    short c;
+    u16 c;
 
-    if ((*(u32 *)(t + 0x84) & 1) != 0 || (e = PS2_LOADP(u8 *, (t + 0x18))) == 0)
-        return 0;
-    if (ALIVE(e) && (*(u32 *)(e + 0x84) & 2) == 0 && e[0x7A] != 3 && t[0x79] != e[0x79]) {
-        c = *(short *)(e + 0x40);
-        if (func_001F1B90((u8 *)&c) == 0 && func_003498B0(t, e) != 0)
-            return 1;
+    if ((*(u32 *)(t + 0x84) & 1) == 0) {
+        e = PS2_LOADP(u8 *, (t + 0x18));
+        if (e != 0) {
+            if (alive_of(e) && (*(u32 *)(e + 0x84) & 2) == 0 && e[0x7A] != 3 && t[0x79] != e[0x79]) {
+                c = *(u16 *)(e + 0x40);
+                if (func_001F1B90((u8 *)&c) == 0 && func_003498B0(t, e) != 0)
+                    return 1;
+            }
+        }
     }
     return 0;
 }
@@ -1015,22 +1045,7 @@ void func_001F1910(u8 *t)
     func_0034F030(g, TROOP_INDEX(t));
 }
 
-/* ALIVE() as the original computes it (a flag kept in a register). */
-static inline int alive_of(u8 *t)
-{
-    u32 f = *(u32 *)(t + 0x80);
-    int ok = 0;
-
-    if ((f & 1) == 0)
-        goto done;
-    if ((f & 0x8C40002) != 0)
-        goto done;
-    ok = 1;
-done:
-    return ok;
-}
-
-/* 0x001F1A30, 0x154 bytes. Troop `t` enters its cell. */
+/* 0x001F1A30, 0x154 bytes, matching. Troop `t` enters its cell. */
 void func_001F1A30(u8 *t)
 {
     u8 c[2], *r, *g;
@@ -1048,7 +1063,7 @@ void func_001F1A30(u8 *t)
     r += k;
     if (r[8] < 0xFF)
         r[8]++;
-    func_001F1870(c, k, t[0x74] + 1);
+    func_001F1870(c, k, (u8)(t[0x74] + 1));
     if (func_0034A630(t) == 0)
         return;
     g = func_0034ECA0(c);

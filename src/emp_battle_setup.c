@@ -278,16 +278,18 @@ int func_0036B940(u32 s, u32 k)
     return func_0036B820(s, k, 8);
 }
 
-/* 0x0036B8C0, 0x74 bytes. Side `s`'s first slot with flag 8 (8: none). */
+/* 0x0036B8C0, 0x74 bytes, matching. Side `s`'s first slot with flag 8 (8: none). */
 int func_0036B8C0(u32 s)
 {
-    int k;
+    int k, r = 8;
 
     for (k = 0; k < 8; k++) {
-        if (func_0036B940(s, k) != 0)
-            return k;
+        if (!func_0036B940(s, k))
+            continue;
+        r = k;
+        break;
     }
-    return 8;
+    return r;
 }
 
 /* 0x0036B980, 0x30 bytes, matching. */
@@ -825,11 +827,11 @@ int func_0036C4B0(u32 s)
     return 8;
 }
 
-/* 0x0036CE50, 0x98 bytes. Both sides' soldier totals. */
+/* 0x0036CE50, 0x98 bytes, matching. Both sides' soldier totals. */
 void func_0036CE50(void)
 {
-    u32 k;
     u32 s;
+    u32 k;
 
     for (s = 0; s < 2; s++) {
         int n = 0;
@@ -838,7 +840,7 @@ void func_0036CE50(void)
             if (func_0036B880(s, k) != 0)
                 n += func_0036B340(s, k);
         }
-        g_007B9828[s] = n;
+        *(int *)((u8 *)g_007B9620 + 0x208 + s * 4) = n;
     }
 }
 
@@ -880,32 +882,33 @@ void func_0036D230(int v)
     }
 }
 
-/* 0x0036D400, 0x7C bytes. Whether officer `o` is a player officer (Empire battles). */
+/* 0x0036D400, 0x7C bytes, matching. Whether officer `o` is a player officer (Empire battles). */
 int func_0036D400(int o)
 {
-    int k;
+    int k, r = 0;
 
     if (func_0036D2E0() == 0)
         return 0;
     for (k = 0; k < 4; k++) {
-        if (o == func_00327AE0(k))
-            return 1;
+        if (o != func_00327AE0(k))
+            continue;
+        r = 1;
+        break;
     }
-    return 0;
+    return r;
 }
 
-/* 0x0036D480, 0x80 bytes. Side `s`'s lord's colour. */
+/* 0x0036D480, 0x80 bytes, matching. Side `s`'s lord's colour. */
 int func_0036D480(int s)
 {
     int o = func_003620E0(s, 0), f;
 
-    if (func_0036D2E0() == 0)
-        return 0;
-    f = func_002F4080(o);
-    if (f < 0 || f >= 0x19)
-        return 0;
-    o = func_002F8F20(f);
-    if (o < 0 || o > 0x19E)
+    if (func_0036D2E0() != 0) {
+        f = func_002F4080(o);
+        if (f >= 0 && f < 0x19)
+            o = func_002F8F20(f);
+    }
+    if (!(o >= 0 && o < 0x19F))
         return 0;
     return func_002F6850(o);
 }
@@ -978,16 +981,14 @@ int func_0036D970(int a, int b, int c, int d)
     return r;
 }
 
-/* 0x0036DB00, 0x9C bytes. */
+/* 0x0036DB00, 0x9C bytes, matching. */
 int func_0036DB00(int o, int k)
 {
     int f;
 
     if (func_0032E7B0() != 0)
         return 0;
-    if (k < 0)
-        return 0;
-    if (k >= 0x35)
+    if (!(k >= 0 && k < 0x35))
         return 0;
     if (k < 0x28) {
         f = func_002F4080(o);
@@ -997,20 +998,22 @@ int func_0036DB00(int o, int k)
     return 0;
 }
 
-/* 0x0036E680, 0xB4 bytes. One of the enemy's officer groups at random. */
+/* 0x0036E680, 0xB4 bytes, matching. One of the enemy's officer groups at random. */
+extern u8 g_00693970[];                  /* the game state */
+
 u8 **func_0036E680(u32 s)
 {
     u32 list[16], n = func_0033F430(func_0035D5A0(s), 1, list, 0x10);
 
     if (n == 0)
         return 0;
-    return (u8 **)g_006A1D58[list[(int)RANDOM() % (int)n]];
+    return (u8 **)(g_00693970 + list[n != 0 ? RANDOM() % n : 0] * 0x68 + 0xE3E8);
 }
 
 /* The voice queue's set-up and frame, the battle set-up's officer choices and counts (parts of
  * 0x003698F0-0x0036BD04). */
 
-extern u32 g_007B95E4, g_007B95E8, g_007B95F8;
+extern u32 g_007B95E4[], g_007B95E8[], g_007B95F8[];   /* not small data in the original */
 
 void func_003697F0(void);
 int func_002F7D90(int a, int (*fn)(), int b, int c, int d, int e);
@@ -1039,21 +1042,23 @@ void func_003698F0(void)
 }
 #pragma pop
 
-/* 0x00369990, 0xB8 bytes. Drops queued voice `k`. */
+/* 0x00369990, 0xB8 bytes, matching. Drops queued voice `k`. */
 void func_00369990(int k)
 {
+    int *q = g_007B9560[k];
+
     func_00102960(1);
-    if (func_00369570() == 0 || g_0045D7A4 != k) {
-        if (func_00369560() == 0 && g_0045D7A8 == k) {
-            func_003697C0();
-            func_00369820();
-        } else {
-            g_007B9560[k][0] = -1;
-            if (g_0045D7A8 == k)
-                func_00369820();
-        }
-    } else {
+    if (func_00369570() != 0 && g_0045D7A4 == k) {
         func_0023AA40();
+        return;
+    }
+    if (func_00369560() == 0 && g_0045D7A8 == k) {
+        func_003697C0();
+        func_00369820();
+    } else {
+        q[0] = -1;
+        if (g_0045D7A8 == k)
+            func_00369820();
     }
 }
 
@@ -1095,28 +1100,31 @@ int func_00369AB0(void)
     return r;
 }
 
-/* 0x00369BB0, 0x80 bytes. Starts a battle set-up of kind `a` for force `b`. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00369BB0, 0x80 bytes, matching. Starts a battle set-up of kind `a` for force `b`. */
 void func_00369BB0(u32 a, u32 b)
 {
     int k;
 
     (*g_007B95E0) = a;
-    g_007B95E4 = b;
+    g_007B95E4[0] = b;
     g_007B95EC[0] = 0;
-    g_007B95E8 = 0;
+    g_007B95E8[0] = 0;
     (*g_007B95F0) = 0;
     (*g_007B95F4) = 0;
-    g_007B95F8 = 0;
+    g_007B95F8[0] = 0;
     for (k = 0; k < 8; k++)
         g_007B95FC[k] = -1;
 }
+#pragma pop
 
 /* 0x0036A5B0, 0x108 bytes. The force's officers able to join (kind `b`), not yet chosen. */
 int func_0036A5B0(int a, int b, int *out)
 {
     int f = func_00327D50(), n = 0, i, j;
     int *l = (int *)func_002F7B10();
-    int c = func_00323CD0(a, f, g_007B95E4, l);
+    int c = func_00323CD0(a, f, g_007B95E4[0], l);
 
     for (i = 0; i < c; i++, l++) {
         for (j = 0; j < 8; j++) {
@@ -1129,19 +1137,20 @@ int func_0036A5B0(int a, int b, int *out)
     return n;
 }
 
-/* 0x0036A6C0, 0xD8 bytes. The force's officers not yet chosen. */
+/* 0x0036A6C0, 0xD8 bytes, matching. The force's officers not yet chosen. */
 int func_0036A6C0(int a, int *out)
 {
     int f = func_00327D50();
     int n = 0;
-    int j;
+    int *sel = g_007B95FC;
     int i;
+    int j;
     int *l = (int *)func_002F7B10();
     int c = func_002F7D90(0, func_002F82A0, f, -1, 1, 0);
 
     for (i = 0; i < c; i++, l++) {
         for (j = 0; j < 8; j++) {
-            if (*l == g_007B95FC[j])
+            if (*l == sel[j])
                 break;
         }
         if (j == 8)
@@ -1173,15 +1182,15 @@ int func_0036A870(void)
     u32 v = func_0032D9C0();
 
     if (v == 1) {
-        g_007B95FC[g_007B95E8] = func_0032E760();
+        g_007B95FC[g_007B95E8[0]] = func_0032E760();
         g_007B95EC[0] = 0;
         if (func_00369C50() == 0)
-            func_003A99B0(g_007B95E4, 1);
+            func_003A99B0(g_007B95E4[0], 1);
         func_0036A7A0();
     } else if (v == 0) {
         g_007B95EC[0] = 0;
         if (func_00369C50() == 0)
-            func_003A99B0(g_007B95E4, 1);
+            func_003A99B0(g_007B95E4[0], 1);
     }
     if (v < 2) {
         if ((int)(*g_007B95E0) < 0 || (int)(*g_007B95E0) > 3) {
@@ -1311,6 +1320,8 @@ void func_0036D000(void)
     func_0036CFC0();
 }
 
+#pragma push
+#pragma opt_unroll_loops on
 /* 0x0036D180, 0xA4 bytes. An unlock record for officer `o` (0x7F: none yet). */
 void func_0036D180(int o, u8 *p)
 {
@@ -1327,6 +1338,7 @@ void func_0036D180(int o, u8 *p)
     if (func_002F57F0(o) != 0)
         p[0] = 0x7F;
 }
+#pragma pop
 
 /* 0x0036D850, 0x118 bytes, matching. Whether the pair (`a`, `b`) is one of the special duels. */
 int func_0036D850(int a, int b)
@@ -1363,7 +1375,7 @@ int func_0036AA60(void)
     int r;
 
     if (pressed & 0x40) {
-        if (g_007B95E8 == 8) {
+        if (g_007B95E8[0] == 8) {
             if (func_00369C90() != 0) {
                 func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
                 func_0036A9B0();
@@ -1374,7 +1386,7 @@ int func_0036AA60(void)
             return 2;
         }
         {
-            int k = ((int)g_007B95E8 >= 3 && (int)g_007B95E8 < 6) || g_007B95E8 == 7 ? 1 : 2;
+            int k = ((int)g_007B95E8[0] >= 3 && (int)g_007B95E8[0] < 6) || g_007B95E8[0] == 7 ? 1 : 2;
 
             if (func_00369C50() != 0)
                 r = func_0036A6C0((*g_007B95E0), (int *)(s + 0xC));
@@ -1398,8 +1410,8 @@ int func_0036AA60(void)
         return 2;
     }
     if (pressed & 0x80) {
-        if (g_007B95E8 != 8 && (u32)g_007B95FC[g_007B95E8] < 0x19F) {
-            g_007B95FC[g_007B95E8] = -1;
+        if (g_007B95E8[0] != 8 && (u32)g_007B95FC[g_007B95E8[0]] < 0x19F) {
+            g_007B95FC[g_007B95E8[0]] = -1;
             func_0036A7A0();
             if ((*g_007B95F4) != 0)
                 (*g_007B95F4) = 0;
@@ -1414,16 +1426,16 @@ int func_0036AA60(void)
     } else if (held & 0x1000) {
         u32 t = func_00369C30() == 0 ? 0x00448410 : 0x00448422;
 
-        if (g_007B95E8 != 0 || (pressed & 0x1000) != 0) {
+        if (g_007B95E8[0] != 0 || (pressed & 0x1000) != 0) {
             func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            g_007B95E8 = *(u8 *)PS2_PTR(t + g_007B95E8 * 2);
+            g_007B95E8[0] = *(u8 *)PS2_PTR(t + g_007B95E8[0] * 2);
         }
     } else if (held & 0x4000) {
         u32 t = func_00369C30() == 0 ? 0x00448411 : 0x00448423;
 
-        if (g_007B95E8 != 8 || (pressed & 0x4000) != 0) {
+        if (g_007B95E8[0] != 8 || (pressed & 0x4000) != 0) {
             func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            g_007B95E8 = *(u8 *)PS2_PTR(t + g_007B95E8 * 2);
+            g_007B95E8[0] = *(u8 *)PS2_PTR(t + g_007B95E8[0] * 2);
         }
     }
     if ((pressed2 & 0x800) != 0 && func_00369D00() != 0 && (*g_007B95F4) == 0) {

@@ -124,14 +124,13 @@ u32 func_00185E00(u32 id, int free)
         return 0x1AD;
     f = U32(g_00693970[id], 0x80);
     ok = 0;
-    if ((f & 1) && (((f & 0x8C40002) != 0) ^ 1))
-        ok = 1;
-    if (ok) {
-        if (free != 0 && (f & 0x30))
-            id = 0x1AD;
-    } else {
-        id = 0x1AD;
-    }
+    if (f & 1)
+        if ((f & 0x8C40002) ? 0 : 1)
+            ok = 1;
+    if (!ok)
+        return 0x1AD;
+    if (free != 0 && (f & 0x30))
+        return 0x1AD;
     return id;
 }
 
@@ -186,7 +185,7 @@ extern ScCommands g_005BA7CC;
 
 #define SC_CMD(i) (SCC_DATA(&g_005BA7CC) + *(u32 *)(SCC_DATA(&g_005BA7CC) + (i) * 4 + 0xC))
 
-/* 0x00186050, 0x134 bytes. Each frame (unless func_0032E7B0), the commands not yet met or done
+/* 0x00186050, 0x134 bytes, matching. Each frame (unless func_0032E7B0), the commands not yet met or done
  * and not of the second kind (+2) are tested; met ones run their entries (+3), or ask
  * func_00183410 first and are cleared if refused. */
 void func_00186050(void)
@@ -196,20 +195,20 @@ void func_00186050(void)
 
     if (func_0032E7B0() != 0)
         return;
-    t = &g_005BA7CC;
+    t = (void *)&g_005BA7CC;
     n = t->count;
     for (i = 0; i < n; i++) {
         u8 *c = SCC_DATA(t) + *(u32 *)(SCC_DATA(t) + i * 4 + 0xC);
 
-        if ((c[0] & 3) == 0 && c[2] == 0) {
+        if ((c[0] & 3) == 0 && !(c[2] ? 1 : 0)) {
             u8 *cond = SCC_COND(t, i);
 
             if (func_00185FB0(c, cond, 1) != 0) {
-                if (c[3] == 0) {
+                if (c[3] ? 1 : 0) {
+                    func_00185F30(c, cond, SCC_ENTRY(t, i), 0);
+                } else {
                     if (func_00183410(0, i, cond[1], c[1], 0) == 0)
                         c[0] &= ~3;
-                } else {
-                    func_00185F30(c, cond, SCC_ENTRY(t, i), 0);
                 }
             }
         }
@@ -752,24 +751,29 @@ static inline u8 *sc_officer(u32 id, int player)
     return REC88(id);
 }
 
-/* 0x001874E0, 0x10C bytes. Command: a speech bubble (text cmd[0] + 1) over officer cmd[1]
+/* 0x001874E0, 0x10C bytes, matching. Command: a speech bubble (text cmd[0] + 1) over officer cmd[1]
  * (unless the display flag 0x20 of the settings is set, for cmd[2] other than 1). */
 void func_001874E0(u16 *cmd, int player)
 {
     u32 id;
     u8 *o;
 
-    if ((g_00669DB0[0] & 0x20) && cmd[2] != 1)
+    if (((struct { u8 f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1; } *)g_00669DB0)->f5
+        && cmd[2] != 1)
         return;
     id = func_00185ED0(cmd[1]);
-    if (func_00185EC0(id) == 0) {
+    if (func_00185EC0(id) != 0) {
+        o = REC88(func_0035DC70(func_00186480(player)) & 0xFFFF);
+    } else {
         o = REC88(id);
         if ((U32(o, 0x80) & 1) == 0)
             return;
-    } else {
-        o = REC88(func_0035DC70(func_00186480(player)) & 0xFFFF);
     }
-    func_002D6FA0(PTR(o, 8), (U32(o, 0x80) & 0x20000) ? o + 0x30 : o + 0x28, cmd[0] + 1);
+    {
+        u8 *p = PTR(o, 8);
+
+        func_002D6FA0(p, (U32(o, 0x80) & 0x20000) ? o + 0x30 : o + 0x28, cmd[0] + 1);
+    }
     g_005BC3A0[0] |= 0x10;
 }
 
@@ -915,17 +919,17 @@ extern u8 g_00669D60[];                  /* the settings (per player 0x48 bytes 
 
 void func_0017DE50(void);
 
-/* 0x00188C00, 0x7C bytes. Command: variable cmd[3] = cmd[0] + or x (cmd[2] 0 / 1) cmd[1]. */
+/* 0x00188C00, 0x7C bytes, matching. Command: variable cmd[3] = cmd[0] + or x (cmd[2] 0 / 1) cmd[1]. */
 void func_00188C00(u16 *cmd)
 {
-    int b = SC_VAR(cmd[1]), a = SC_VAR(cmd[0]), r;
+    int a = SC_VAR(cmd[0]), b = SC_VAR(cmd[1]), r;
 
     switch (cmd[2]) {
-    case 1:
-        r = a * b;
-        break;
     case 0:
         r = a + b;
+        break;
+    case 1:
+        r = a * b;
         break;
     default:
         return;
@@ -933,23 +937,23 @@ void func_00188C00(u16 *cmd)
     SC_VAR(cmd[3]) = r;
 }
 
-/* 0x00188C80, 0x8C bytes. Command: variable cmd[0] = a random number between cmd[1] and cmd[2]. */
+/* 0x00188C80, 0x8C bytes, matching. Command: variable cmd[0] = a random number between cmd[1] and cmd[2]. */
 void func_00188C80(u16 *cmd)
 {
     short a = cmd[1], b = cmd[2];
     int lo, n;
 
-    if (a < b) {
-        n = b - a;
-        lo = a;
-    } else {
-        n = a - b;
+    if (b <= a) {
+        n = a - b + 1;
         lo = b;
+    } else {
+        n = b - a + 1;
+        lo = a;
     }
-    if (n + 1 == 0)
-        n = 0;
+    if (n != 0)
+        n = (RANDOM() & 0xFFFF) % n;
     else
-        n = (int)RANDOM() % (n + 1);
+        n = 0;
     SC_VAR(cmd[0]) = lo + n;
 }
 
@@ -1083,7 +1087,7 @@ void func_00189210(u16 *cmd)
         return;
     o = REC88(id);
     f = U32(o, 0x80);
-    if ((f & 1) && (f & 2) == 0 && (f & 4) == 0 && (f & 0x30) == 0) {
+    if ((f & 1) && (f & 2) == 0 && ((f & 4) ? 0 : 1) && (f & 0x30) == 0) {
         if (cmd[3] == 0 && U32(o, 0x10) < 0x47)
             func_001D4D20(BASE68(U32(o, 0x10)), cmd[1], cmd[2] == 1);
         else
@@ -1126,12 +1130,12 @@ void func_001893E0(u16 *cmd)
     }
 }
 
-/* 0x001894A0, 0x38 bytes. Command: command cmd[0] (from the first of this group, +8) may be
+/* 0x001894A0, 0x38 bytes, matching. Command: command cmd[0] (from the first of this group, +8) may be
  * met again. */
 void func_001894A0(u16 *cmd)
 {
-    u8 *c = SCC_DATA(&g_005BA7CC)
-            + *(u32 *)(SCC_DATA(&g_005BA7CC) + (cmd[0] + g_005BA7CC.pad[0]) * 4 + 0xC);
+    ScCommands *t = (void *)&g_005BA7CC;
+    u8 *c = SCC_DATA(t) + *(u32 *)(SCC_DATA(t) + (cmd[0] + t->pad[0]) * 4 + 0xC);
 
     c[0] &= ~3;
 }
@@ -1176,16 +1180,17 @@ void func_00189620(u16 *cmd, int player)
 {
     u32 id = func_00185ED0(cmd[0]);
 
-    if (func_00185EC0(id) == 0) {
+    if (func_00185EC0(id) != 0) {
+        id = func_0035DC70(func_00186480(player)) & 0xFFFF;
+    } else {
         u32 f = U32(REC88(id), 0x80);
         int ok = 0;
 
-        if ((f & 1) && ((f & 0x8C40002) != 0) ^ 1)
-            ok = 1;
+        if (f & 1)
+            if ((f & 0x8C40002) ? 0 : 1)
+                ok = 1;
         if (!ok)
             return;
-    } else {
-        id = func_0035DC70(func_00186480(player)) & 0xFFFF;
     }
     func_0018AD30(id);
 }
@@ -1286,30 +1291,37 @@ void func_001898C0(short *cmd, int fine)
     }
 }
 
-/* 0x00189A60, 0x16C bytes. Command: officer cmd[1] (free) or its base targets officer cmd[2]
+/* 0x00189A60, 0x16C bytes, matching. Command: officer cmd[1] (free) or its base targets officer cmd[2]
  * (on the field; one that is away targets func_001EE150's). */
 void func_00189A60(short *cmd, int player)
 {
-    u32 id = func_00185E00(cmd[1], 1), t;
-    u8 *o, *target;
+    u8 *target;
+    u8 *o;
+    u32 t;
+    u32 id = func_00185E00((u16)cmd[1], 1);
 
     if (id >= 0x1AD)
         return;
     o = REC88(id);
-    t = func_00185ED0(cmd[2]);
-    if (func_00185EC0(t) == 0) {
+    t = func_00185ED0((u16)cmd[2]);
+    if (func_00185EC0(t) != 0) {
+        target = func_0035DCD0(func_00186480(player));
+    } else {
+        u8 *r = REC88(t);
         u32 f;
+        int ok = 0;
 
-        target = REC88(t);
-        f = U32(target, 0x80);
-        if (!on_field(f))
+        target = r;
+        f = U32(r, 0x80);
+        if (f & 1)
+            if ((f & 0x8C40002) ? 0 : 1)
+                ok = 1;
+        if (!ok)
             return;
         if (f & 0x30)
             target = func_001EE150(target);
-    } else {
-        target = func_0035DCD0(func_00186480(player));
     }
-    if (cmd[0] == 0 && U32(o, 0x10) < 0x47) {
+    if ((u16)cmd[0] == 0 && U32(o, 0x10) < 0x47) {
         func_001D4F60(BASE68(U32(o, 0x10)), PS2_ADDR(target));
     } else {
         PTR_SET(o, 0x1C, target);
@@ -1348,13 +1360,16 @@ void func_00189D00(u16 *cmd)
     func_0033BE80(cmd[0], (short)cmd[1], 0);
 }
 
-/* 0x00189D30, 0xA4 bytes. Command (unless func_0032E7B0): an effect on cell (cmd[0], cmd[1])
+/* 0x00189D30, 0xA4 bytes, matching. Command (unless func_0032E7B0): an effect on cell (cmd[0], cmd[1])
  * for 2 x cmd[2] frames: kinds 0-3 (func_0018F890), 4 / 5 (func_0018FC00 off / on). */
 void func_00189D30(u16 *cmd)
 {
     u8 c[2];
-    u16 k;
+    int k;
     int n;
+#ifndef SW2E_PC
+    int func_0018F890(unsigned char *, int, unsigned char);   /* seen here with a byte kind */
+#endif
 
     if (func_0032E7B0() != 0)
         return;
@@ -1362,12 +1377,18 @@ void func_00189D30(u16 *cmd)
     n = cmd[2] << 1;
     c[0] = (u8)cmd[0];
     c[1] = (u8)cmd[1];
-    if (k < 4)
-        func_0018F890(c, n, (u8)k);
-    else if (k == 5)
-        func_0018FC00(c, n, 1);
-    else if (k == 4)
-        func_0018FC00(c, n, 0);
+    if (k < 4) {
+        func_0018F890(c, n, k);
+    } else {
+        switch (k) {
+        case 4:
+            func_0018FC00(c, n, 0);
+            break;
+        case 5:
+            func_0018FC00(c, n, 1);
+            break;
+        }
+    }
 }
 
 /* 0x00189DE0, 0x58 bytes. Command: func_0027F160 for the slot of entry cmd[0] (in the scenario
@@ -1690,7 +1711,7 @@ void func_0018AD30(int id)
     }
 }
 
-/* 0x0018ADA0, 0xCC bytes. Ends objective `id` (1 won, 2 lost); a won one gives the players a
+/* 0x0018ADA0, 0xCC bytes, matching. Ends objective `id` (1 won, 2 lost); a won one gives the players a
  * reward by its kind (200, 500, 2000), unless battle flag 4. */
 void func_0018ADA0(u8 id, int won)
 {
@@ -1698,23 +1719,29 @@ void func_0018ADA0(u8 id, int won)
 
     if (r == 0)
         return;
-    if (won == 0) {
-        r[3] = 2;
-    } else {
+    if (won != 0) {
         r[3] = 1;
         if ((g_00669F60[0] & 4) == 0) {
             u32 v;
 
-            if (r[2] == 2)
-                v = 2000;
-            else if (r[2] == 1)
-                v = 500;
-            else if (r[2] == 0)
-                v = 200;
-            else
+            switch (r[2]) {
+            default:
                 v = 0;
+                break;
+            case 0:
+                v = 200;
+                break;
+            case 1:
+                v = 500;
+                break;
+            case 2:
+                v = 2000;
+                break;
+            }
             func_0019B4E0(0, func_001839B0(v));
         }
+    } else {
+        r[3] = 2;
     }
     S32(r, 8) = g_00669F9C[0];
 }
@@ -1899,11 +1926,13 @@ void func_0018BD50(u8 *l)
     func_00120928((char *)(l + 0x1C), g_00424EB0);
 }
 
-/* 0x0018BDA0, 0x34 bytes. Empties both officer lists. */
+/* 0x0018BDA0, 0x34 bytes, matching. Empties both officer lists. */
 void func_0018BDA0(void)
 {
-    func_0018BD50(g_005BC068[0]);
-    func_0018BD50(g_005BC068[1]);
+    struct { u8 b[0x9C]; } *l = (void *)g_005BC068;
+
+    func_0018BD50(l[0].b);
+    func_0018BD50(l[1].b);
 }
 
 /* 0x0018BDE0, 0x50 bytes, matching. Each frame, the 24 running timers (pairs at 0x005BC1A0) count up. */
@@ -1947,14 +1976,15 @@ void func_0018BF10(void)
 {
 }
 
-/* 0x0018BF20, 0x78 bytes. Resets the timers (the first one running). */
+/* 0x0018BF20, 0x78 bytes, matching. Resets the timers (the first one running). */
 void func_0018BF20(void)
 {
     u32 k;
+    struct { u32 w[2]; } *f = (void *)g_005BC1A0;
     u32 *t = g_005BC1A0[1];
 
-    g_005BC1A0[0][1] = 0;
-    g_005BC1A0[0][0] = 1;
+    f->w[1] = 0;
+    f->w[0] = 1;
     for (k = 1; k < 0x18; k++, t += 2) {
         t[0] = 0;
         t[1] = 0;

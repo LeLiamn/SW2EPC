@@ -261,11 +261,14 @@ void func_003E0D40(void)
     }
 }
 
-/* 0x003E0E70, 0xC0 bytes. A relation's mark (1, 2, 3). */
+/* 0x003E0E70, 0xC0 bytes, matching. A relation's mark (1, 2, 3). */
 void func_003E0E70(int k, int x, int y, int a, int b, int p5)
 {
-    int s = 0;
+    int s;
 
+#ifdef SW2E_PC
+    s = 0;                               /* the original leaves it unset for other kinds */
+#endif
     if (k == 1)
         s = 0x12A;
     else if (k == 2)

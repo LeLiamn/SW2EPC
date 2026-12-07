@@ -50,14 +50,15 @@ static inline float speed_of(float f)
     return f > 1.0f ? f : 1.0f;
 }
 
-/* 0x001B92B0, 0x40 bytes. The number of free spare battle officers. */
+/* 0x001B92B0, 0x40 bytes, matching. The number of free spare battle officers. */
 int func_001B92B0(void)
 {
     int n = 0;
     u32 k;
+    u8 *p = (u8 *)g_006A95B0;
 
-    for (k = 0; k < 0xF; k++) {
-        if ((U32(g_006A95B0[k], 0xB8) & 1) == 0)
+    for (k = 0; k < 0xF; k++, p += 0xC0) {
+        if ((U32(p, 0xB8) & 1) == 0)
             n++;
     }
     return n;

@@ -435,6 +435,8 @@ int func_003E1800(u8 *o)
     return u[0x79] == 0;
 }
 
+#pragma push
+#pragma opt_strength_reduction off
 /* 0x003E1880, 0x64 bytes. Puts battle officer `o` (when 0x003E1800 shows it) in the first free
  * one of the nine shown-officer slots (PS2 addresses). */
 void func_003E1880(u8 *o)
@@ -450,6 +452,7 @@ void func_003E1880(u8 *o)
         }
     }
 }
+#pragma pop
 
 /* 0x003E18F0, 0x38 bytes, matching. */
 void func_003E18F0(int p)
@@ -676,7 +679,7 @@ extern int g_0041D028[3], g_0041D038[3], g_0041D048[3], g_0041D350[4], g_0041D4E
 extern int g_0041D5A0[5], g_0041D5C0[5], g_0041D5E0[5], g_0041D600[5];
 extern u8 g_007BF780[];
 extern u8 g_007BF74D[], g_007BF76D[];
-extern float g_007BF748, g_007BF768;
+extern float g_007BF748[], g_007BF768[];   /* not small data in the original */
 extern char g_0045C610[], g_0045C628[];
 #ifdef SW2E_PC
 extern ps2ptr g_0045D844_a;                  /* (small data) */
@@ -941,10 +944,10 @@ void func_003E4CD0(void)
     func_00118850(p, 0x14);
     PS2_STOREP(u8 *, (p + 4), func_001026D0(1, 0x87, 0, 1, 0, 0, g_0045C610, 0x118));
     func_003E4700();
-    g_007BF768 = 1.0f;
-    g_007BF76D[0] &= 0xFE;
-    g_007BF748 = 1.0f;
-    g_007BF74D[0] &= 0xFE;
+    g_007BF768[0] = 1.0f;
+    ((SBits8 *)g_007BF76D)->f0 = 0;
+    g_007BF748[0] = 1.0f;
+    ((SBits8 *)g_007BF74D)->f0 = 0;
 }
 
 /* 0x003E4D80, 0x20 bytes, matching. */
@@ -1279,7 +1282,7 @@ u32 func_003E1930(float r, u8 *u, u32 *out);
 void func_003E27A0(int a, int k);
 
 #define UNIT_OFF(u) g_006A3A30[*(short *)((u) + 0x178)]
-#define LINKABLE(u) ((*(u32 *)(PS2_LOADP(u8 *, ((u) + 0x210)) + 0x18) & 0x8000000) == 0)
+#define LINKABLE(u) (!(*(u32 *)(PS2_LOADP(u8 *, ((u) + 0x210)) + 0x18) & 0x8000000))
 #define COMBO_FLAG(u) ((*(u32 *)(PS2_LOADP(u8 *, ((u) + 0x210)) + 0x18) & 0x400000) != 0)
 
 /* 0x003E1DD0, 0x18C bytes. Finds the units near each player (up to three, within 300). */
@@ -1302,23 +1305,25 @@ void func_003E1DD0(void)
     }
 }
 
-/* 0x003E2020, 0x110 bytes. Whether units `u` and `w` can link. */
+/* 0x003E2020, 0x110 bytes, matching. Whether units `u` and `w` can link. */
 int func_003E2020(u8 *u, u8 *w)
 {
     return w != 0 && *(int *)(u + 0x11C) != 0 && *(int *)(w + 0x11C) != 0 && func_00271300(u) != 0
-        && (u[0x19C] & 2) == 0 && (w[0x19C] & 2) == 0 && LINKABLE(u) && LINKABLE(w)
+        && !((SBits8 *)(u + 0x19C))->f1 && !((SBits8 *)(w + 0x19C))->f1 && LINKABLE(u) && LINKABLE(w)
         && COMBO_FLAG(u) && COMBO_FLAG(w);
 }
 
-/* 0x003E2130, 0xC8 bytes. */
+/* 0x003E2130, 0xC8 bytes, matching. */
 int func_003E2130(u8 *u, u8 *w)
 {
     u8 **g;
+    u8 *pw;
 
     if (func_003E2020(u, w) == 0)
         return 0;
-    func_003B0340(UNIT_OFF(u));
-    g = (u8 **)PS2_PTR(func_003B0340(UNIT_OFF(w)));
+    pw = g_00693970 + *(short *)((w) + 0x178) * 0xC0 + 0x100C0;
+    func_003B0340(g_00693970 + *(short *)((u) + 0x178) * 0xC0 + 0x100C0);
+    g = (u8 **)PS2_PTR(func_003B0340(pw));
     if ((*(u32 *)(PS2_LOADP(u8 *, g) + 0x80) & 0x30) == 0 && func_0033BA60(g) == 0)
         return 0;
     return 1;
@@ -1674,7 +1679,7 @@ void func_003E4DA0(void)
         u8 *w = func_002EE590();
 
         g_007BF770_SET(w);
-        b = func_001AE550(g_007BF768, w, &g_007BF760, &g_007BF76C, 0);
+        b = func_001AE550(g_007BF768[0], w, &g_007BF760, &g_007BF76C, 0);
         g_007BF76D[0] = (g_007BF76D[0] & 0xFE) | (b & 1);
         if ((b & 1) != 0) {
             k = func_002ED160();
@@ -1690,7 +1695,7 @@ void func_003E4DA0(void)
     func_003E48A0();
     func_003E4B30();
     g_007BF750_SET(func_002EE5A0());
-    b = func_001AE550(g_007BF748, g_007BF750, g_007BF740, &g_007BF74C, 0);
+    b = func_001AE550(g_007BF748[0], g_007BF750, g_007BF740, &g_007BF74C, 0);
     g_007BF74D[0] = (g_007BF74D[0] & 0xFE) | (b & 1);
     k = *(short *)(p + 0xE) + *(short *)(p + 0xC);
     if (*(int *)p == 1)
@@ -1733,6 +1738,8 @@ void func_003E5610(void)
     func_002582B0();
 }
 
+#pragma push
+#pragma opt_strength_reduction off
 /* 0x003E5690, 0x134 bytes. Closes every cell's open sides (two fixed on stage 0xC). */
 void func_003E5690(void)
 {
@@ -1760,6 +1767,7 @@ void func_003E5690(void)
     while (func_001902A0() != 0)
         func_001902B0();
 }
+#pragma pop
 
 /* 0x30 pairs of ints copied as one block. */
 typedef struct {
@@ -2007,16 +2015,15 @@ int func_003E6F90(u8 *o)
 /* 0x003E7050, 0xFC bytes. The second side's strength against the first's (0.7 to 2). */
 float func_003E7050(void)
 {
-    u32 a = func_0035F2D0(0), b;
+    u32 a, b;
     float f;
 
-    if (a < 2)
-        a = 1;
+    a = func_0035F2D0(0);
+    a = a > 1 ? a : 1;
     b = func_0035F2D0(1);
     f = (float)b / (float)a;
-    if (f <= 0.7f)
-        f = 0.7f;
-    return f <= 2.0f ? f : 2.0f;
+    f = f > 0.7f ? f : 0.7f;
+    return 2.0f <= f ? 2.0f : f;
 }
 
 /* 0x003E7150, 0x110 bytes. Loads the horse models. */

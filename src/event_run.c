@@ -241,12 +241,14 @@ void func_001D97B0(void)
     }
 }
 
-/* 0x001D9810, 0x38 bytes. */
+/* 0x001D9810, 0x38 bytes, matching. */
 void func_001D9810(u8 *p)
 {
     u8 *q = CMD(p);
 
-    func_001D6BD0((unsigned int *)(p + 0x48), (unsigned int *)(q + q[q[6] + 7] + 7), q[7], q[q[6] + 7]);
+    u8 *r = q + q[6];
+
+    func_001D6BD0((unsigned int *)(p + 0x48), (unsigned int *)(q + r[7] + 7), q[7], r[7]);
 }
 
 /* 0x001DA7E0, 0x6C bytes, matching. */

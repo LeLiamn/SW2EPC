@@ -270,13 +270,16 @@ void func_0022E5D0(void)
     func_001C9870(0);
 }
 
-/* 0x0022EF00, 0x8C bytes. Frees the slot files still loaded (heap 1 in game mode 3, else 0),
+/* 0x0022EF00, 0x8C bytes, matching. Frees the slot files still loaded (heap 1 in game mode 3, else 0),
  * then heap 1 in use again. */
 void func_0022EF00(void)
 {
     u32 k;
 
-    func_00103000(GAME_MODE == 3 ? 1 : 0);
+    if (GAME_MODE == 3)
+        func_00103000(1);
+    else
+        func_00103000(0);
     for (k = 0; k < 2; k++) {
         if (g_0045D4B0[k] != 0) {
             func_00102EC0((u8 *)PS2_PTR(g_0045D4B0[k]));

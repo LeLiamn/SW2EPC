@@ -255,7 +255,7 @@ int func_003F7270(u32 formation)
     return 4;
 }
 
-/* 0x003F7310, 0xCC bytes. A value for kinds 0x5A-0x62 and 0x65. The original indexes its 9-entry
+/* 0x003F7310, 0xCC bytes, matching. A value for kinds 0x5A-0x62 and 0x65. The original indexes its 9-entry
  * copy with `kind - 0x5A`, so 0x65 reads past it (on the stack); kept as it is. */
 int func_003F7310(int kind)
 {
@@ -263,7 +263,7 @@ int func_003F7310(int kind)
     int ok = 1;
     int in_range = 0;
 
-    if (kind > 0x59 && kind < 99)
+    if (!(kind < 0x5A) && kind < 99)
         in_range = 1;
     if (!in_range && kind != 0x65)
         ok = 0;

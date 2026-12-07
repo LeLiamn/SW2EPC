@@ -82,7 +82,7 @@ void func_0017C4A0(void)
     }
 }
 
-/* 0x0017C5C0, 0x74 bytes. Frees all the motion data. */
+/* 0x0017C5C0, 0x74 bytes, matching. Frees all the motion data. */
 void func_0017C5C0(void)
 {
     int k;
@@ -93,7 +93,7 @@ void func_0017C5C0(void)
             func_0017C3E0(k);
     }
     {
-        MotionPack *p = &g_005BA680;
+        MotionPack *p = (void *)&g_005BA680;
 
         func_00102EC0((unsigned char *)(SW2E_PGET(u32 *, p->pack)));
         func_00102EC0(SW2E_PGET(u8 *, p->states));

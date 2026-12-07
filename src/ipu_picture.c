@@ -142,7 +142,7 @@ int func_00143B50(int arg)
     return arg;
 }
 
-/* 0x00143BE0, 0xA8 bytes. Decodes a picture now, or after the ones under way. */
+/* 0x00143BE0, 0xA8 bytes, matching. Decodes a picture now, or after the ones under way. */
 void func_00143BE0(IpuPicture *p)
 {
     int enabled = func_00131EA0();
@@ -151,7 +151,7 @@ void func_00143BE0(IpuPicture *p)
         g_0056CC80.current = 0;
         func_00143AB0(p);
     } else {
-        g_0056CC80.queue[g_0056CC80.current + g_0056CC80.waiting + 1] = PS2_ADDR(p);
+        g_0056CC80.queue[(u32)(g_0056CC80.current + g_0056CC80.waiting + 1)] = PS2_ADDR(p);
         g_0056CC80.waiting++;
     }
     if (enabled != 0)
@@ -190,19 +190,22 @@ void func_00143D60(IpuPicture *p)
     func_00102EC0((u8 *)PS2_PTR(p->packets[1]));
 }
 
-/* 0x00143DA0, 0x1A4 bytes. Sets a picture up for a pack's header: its buffers and, per frame,
+/* 0x00143DA0, 0x1A4 bytes, matching. Sets a picture up for a pack's header: its buffers and, per frame,
  * one upload packet per tile to GS buffer `dbp`. */
 void func_00143DA0(IpuPicture *p, u8 *header, int dbp)
 {
-    u32 w = *(u16 *)(header + 8) >> 4;
-    u32 h = *(u16 *)(header + 0xA) >> 4;
+    u32 w, h;
     int f;
 
     p->header = PS2_ADDR(header);
+    w = (u32)*(u16 *)(header + 8) >> 4;
+    h = (u32)*(u16 *)(header + 0xA) >> 4;
     p->tiles = w * h;
     for (f = 0; f < 2; f++) {
-        u8 *packet, *pixels;
-        int x, y;
+        int x;
+        int y;
+        u8 *packet;
+        u8 *pixels;
 
         p->pixels[f] = PS2_ADDR(func_00102DB0(0x40, p->tiles << 10));
         p->packets[f] = PS2_ADDR(func_00102DB0(0x40, p->tiles * 0x90));

@@ -121,12 +121,10 @@ static inline void queue(u32 addr, u32 qwc, int layer)
     int i;
 
     n->next = 0;
-    i = layer + 1;
     n->addr = addr;
     n->qwc = qwc;
-    if (i > 9)
-        i = 9;
-    l = &LAYERS[i];
+    i = layer + 1;
+    l = &LAYERS[i > 9 ? 9 : i];
     {
         Node *b = NODE(l->before);
 
@@ -481,10 +479,10 @@ u64 func_00104F20(u8 *pack, int index, int dbp, int cbp, int layer)
                          layer);
 }
 
-/* 0x00104F60, 0xB4 bytes. Queues `size` bytes at `data` in layer `layer`. */
+/* 0x00104F60, 0xB4 bytes, matching. Queues `size` bytes at `data` in layer `layer`. */
 void func_00104F60(u8 *data, int size, int layer)
 {
-    queue((u32)PS2_ADDR(data), (size + 0xF) >> 4, layer);
+    queue((u32)PS2_ADDR(data), (u32)(size + 0xF) >> 4, layer);
 }
 
 /* 0x00105020, 0x88 bytes. Sends `size` bytes at `data` at once, with the header and tail. */
@@ -527,13 +525,13 @@ u8 *func_00105190(void)
     return p;
 }
 
-/* 0x00105230, 0xB0 bytes. Queues a packet of one register write. */
+/* 0x00105230, 0xB0 bytes, matching. Queues a packet of one register write. */
 void func_00105230(u8 *packet, int layer)
 {
     queue((u32)PS2_ADDR(packet), 2, layer);
 }
 
-/* 0x001052E0, 0xB0 bytes. Queues a packet of four register writes. */
+/* 0x001052E0, 0xB0 bytes, matching. Queues a packet of four register writes. */
 void func_001052E0(u8 *packet, int layer)
 {
     queue((u32)PS2_ADDR(packet), 5, layer);
@@ -563,7 +561,7 @@ u8 *func_00105410(void)
     return p;
 }
 
-/* 0x001054B0, 0xB0 bytes. Queues a flat sprite. */
+/* 0x001054B0, 0xB0 bytes, matching. Queues a flat sprite. */
 void func_001054B0(u8 *packet, int layer)
 {
     queue((u32)PS2_ADDR(packet), 3, layer);
@@ -594,7 +592,7 @@ u8 *func_00105620(void)
     return p;
 }
 
-/* 0x001056C0, 0xB0 bytes. Queues it. */
+/* 0x001056C0, 0xB0 bytes, matching. Queues it. */
 void func_001056C0(u8 *packet, int layer)
 {
     queue((u32)PS2_ADDR(packet), 6, layer);
@@ -639,7 +637,7 @@ u8 *func_00105860(u64 tex0, int mode)
     return p;
 }
 
-/* 0x00105900, 0xB0 bytes. Queues it. */
+/* 0x00105900, 0xB0 bytes, matching. Queues it. */
 void func_00105900(u8 *packet, int layer)
 {
     queue((u32)PS2_ADDR(packet), 5, layer);
@@ -704,7 +702,7 @@ u8 *func_00105B40(u64 tex0, int mode)
     return p;
 }
 
-/* 0x00105BE0, 0xB0 bytes. Queues it. */
+/* 0x00105BE0, 0xB0 bytes, matching. Queues it. */
 void func_00105BE0(u8 *packet, int layer)
 {
     queue((u32)PS2_ADDR(packet), 8, layer);

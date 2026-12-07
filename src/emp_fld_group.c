@@ -18,6 +18,8 @@
 #ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_003DCEE0   /* the original callers here see a full word */
 unsigned int func_003DCEE0(unsigned char *, unsigned char *);
+#define SW2E_OWN_PROTO_func_003DCE30   /* the same */
+unsigned int func_003DCE30(unsigned char **, unsigned char **);
 #endif
 #ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_00353920   /* the original callers here see it this way */
@@ -101,11 +103,10 @@ int func_00338500(u8 **g, int d)
     u16 old = *(u16 *)(func_00338410(k) + 0x1A);
     int v = old + d;
 
-    if (v < 1)
-        v = 0;
+    v = v > 0 ? v : 0;
     if ((int)*(u16 *)(func_00338410(k) + 0x1C) < v)
         v = *(u16 *)(func_00338410(k) + 0x1C);
-    *(short *)(func_00338410(k) + 0x1A) = v;
+    *(u16 *)(func_00338410(k) + 0x1A) = v;
     func_0035F280(LEADER(g)[0x79], v - old);
     return v - old;
 }
@@ -323,7 +324,7 @@ void func_00338F80(void)
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 extern u8 g_0045D030[8];                 /* (small data) the default slot of each side */
 extern int g_00669F9C[];
-extern u32 g_00669F60;
+extern u32 g_00669F60[];
 extern int g_006AA5F0[];
 
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, (g_7000015C >> 0x10) & 0xFFFF)
@@ -370,6 +371,9 @@ static int clamp1000(int v)
 {
     return v < 2 ? 1 : v > 1000 ? 1000 : v;
 }
+
+/* The same as an expression (the original expands it; `v` is evaluated several times). */
+#define CLAMP1000(v) (((v) > 1000 ? 1000 : (v)) > 1 ? ((v) > 1000 ? 1000 : (v)) : 1)
 
 /* `v` kept within 0-`m`. */
 static short clamp0(int v, int m)
@@ -606,12 +610,12 @@ void func_00339920(u8 **g)
                 v = (int)((float)v * 4.0f);
             if (func_003F7780(side, 9) != 0)
                 v = (int)((float)v * 6.0f);
-            if ((g_00669F60 & 0xC) == 0)
+            if ((g_00669F60[0] & 0xC) == 0)
                 base = GSTRENGTH(g);
             else
                 base = LEADER(g)[0x79] == 0 ? 350 : 650;
-            GSTRENGTH(g) = clamp1000(v + base);
-            if ((g_00669F60 & 0xC) == 0)
+            GSTRENGTH(g) = CLAMP1000(v + base);
+            if ((g_00669F60[0] & 0xC) == 0)
                 base = GSTRENGTH(g);
             else
                 base = LEADER(g)[0x79] == 0 ? 350 : 650;
@@ -622,12 +626,12 @@ void func_00339920(u8 **g)
         } else {
             func_00338A00(g);
             if (func_00338410(k)[0x23] == 0)
-                GSTRENGTH(g) = clamp1000(army);
+                GSTRENGTH(g) = CLAMP1000(army);
             else
                 GSTRENGTH(g) = 1000;
         }
     } else {
-        GSTRENGTH(g) = clamp1000(army);
+        GSTRENGTH(g) = CLAMP1000(army);
     }
 }
 
@@ -764,8 +768,8 @@ static void func_0033A660(u8 **g)
 {
 }
 
-/* 0x0033A670, 0x198 bytes. Counts group `g`'s link timer down; at 0 ends a link of kind 3 (the
- * linked group, when still active, is freed too). */
+/* 0x0033A670, 0x198 bytes, matching. Counts group `g`'s link timer down; at 0 ends its link (for a link of
+ * kind 3 the linked group, when still active, is freed too). */
 void func_0033A670(u8 **g)
 {
     u32 k = GI(g);
@@ -773,10 +777,10 @@ void func_0033A670(u8 **g)
     if (func_00338410(k)[0x28] == 0)
         return;
     func_00338B20(g);
-    if (func_00338410(k)[0x28] != 0 || func_00338410(k)[0x27] != 3)
+    if (func_00338410(k)[0x28] != 0)
         return;
-    {
-        u8 **h = GROUP(func_00338410(k)[0x29]);
+    if (func_00338410(k)[0x27] == 3) {
+        u8 **h = GROUP_GS(func_00338410(k)[0x29]);
 
         if (h != 0 && (GFLAGS(h) & 1) != 0 && unit_alive(UNIT_FLAGS(LEADER(h))))
             INFO(h)[0x2A] = 0x47;
@@ -812,24 +816,28 @@ void func_0033A810(u8 **g)
     }
 }
 
-/* 0x0033AA60, 0x154 bytes. Group `g`'s meeting timer (+0x2C): a first-side kind 2 leader that
+/* 0x0033AA60, 0x154 bytes, matching. Group `g`'s meeting timer (+0x2C): a first-side kind 2 leader that
  * meets another group starts it (and tells func_0035CB60); then it counts up to 0xFE. */
 void func_0033AA60(u8 **g)
 {
+    u8 **h;
     u8 *l = LEADER(g);
     u32 k = GI(g);
 
-    if ((char)func_00338410(k)[0x2C] == -1) {
-        u8 **h;
+    if (func_00338410(k)[0x2C] == 0xFF) {
+#ifndef SW2E_PC
+        void func_0035CB60(int, int);   /* seen here with full words */
+#endif
 
-        if (l[0x7A] == 2 && PS2_LOADP(u8 *, (l + 0x18)) != 0
-            && (h = (u8 **)(func_0034A740(PS2_LOADP(u8 *, (l + 0x18))))) != 0
-            && func_0033B050(g) != 0 && func_0033B050(h) != 0 && l[0x79] == 0) {
-            func_0035CB60(k, GI(h));
-            func_00338410(k)[0x2C] = 0;
+        if (l[0x7A] == 2 && PS2_LOADP(u8 *, (l + 0x18)) != 0) {
+            h = (u8 **)(func_0034A740(PS2_LOADP(u8 *, (l + 0x18))));
+            if (h != 0 && func_0033B050(g) != 0 && func_0033B050(h) != 0 && l[0x79] == 0) {
+                func_0035CB60(k, GI(h));
+                func_00338410(k)[0x2C] = 0;
+            }
         }
     } else if (l[0x7A] == 2) {
-        u8 v = func_00338410(k)[0x2C];
+        u32 v = func_00338410(k)[0x2C];
 
         if (v < 0xFE)
             func_00338410(k)[0x2C] = v + 1;
@@ -877,29 +885,30 @@ void func_0033ADA0(u8 **g)
     func_003388F0(g);
 }
 
-/* 0x0033ADC0, 0x158 bytes. When func_0036D310, a second-side group turns all its units to face
+/* 0x0033ADC0, 0x158 bytes, matching. When func_0036D310, a second-side group turns all its units to face
  * player 0 (their target). */
 void func_0033ADC0(u8 **g)
 {
-    u8 *t;
+    u8 *t, *p;
     u32 k;
 
-    if (g == 0 || func_0036D310() == 0)
-        return;
-    if (!unit_alive(UNIT_FLAGS(LEADER(g))) || LEADER(g)[0x79] == 0)
-        return;
-    t = func_0035DCD0(0);
-    if (t == 0)
-        return;
-    for (k = 0; k < 0xD; k++) {
-        u8 *u = PS2_LOADP(u8 *, (u8 *)(g) + (k) * 4);
+    if (g != 0 && func_0036D310() != 0 && unit_alive(UNIT_FLAGS(LEADER(g))) && LEADER(g)[0x79] != 0
+        && (t = func_0035DCD0(0)) != 0) {
+        p = (u8 *)g;
+        for (k = 0; k < 0xD; k++, p += 4) {
+            u8 *u = PS2_LOADP(u8 *, p);
 
-        if (u != 0 && unit_on_field(UNIT_FLAGS(u)) && u[0x7A] != 3) {
-            *(short *)(u + 0x44) = *(short *)(t + 0x40);
-            *(unsigned long long *)(u + 0x38) = 0;
-            *(u32 *)(u + 0x84) |= 0x10;
-            PS2_STOREP(u8 *, (u + 0x1C), t);
-            *(u32 *)(u + 0x84) |= 0x10;
+            if (u != 0 && unit_on_field(UNIT_FLAGS(u)) && u[0x7A] != 3) {
+                struct { u32 a, b; } z;
+
+                *(u16 *)(u + 0x44) = *(u16 *)(t + 0x40);
+                z.a = 0;
+                z.b = 0;
+                *(unsigned long long *)(u + 0x38) = *(unsigned long long *)&z;
+                *(u32 *)(u + 0x84) |= 0x10;
+                PS2_STOREP(u8 *, (u + 0x1C), t);
+                *(u32 *)(u + 0x84) |= 0x10;
+            }
         }
     }
 }
@@ -967,12 +976,17 @@ int func_0033B090(u8 **g)
     return UNIT_FLAGS(LEADER(g)) & 0x8000000;
 }
 
-/* 0x0033B0B0, 0x90 bytes. Whether `g` is an officer group in play with soldiers left. */
+/* 0x0033B0B0, 0x90 bytes, matching. Whether `g` is an officer group in play with soldiers left. */
 int func_0033B0B0(u8 **g)
 {
+    int r;
+
     if (func_0033B050(g) == 0)
         return 0;
-    return func_0033B1E0(g) != 0 && *(short *)(INFO(g) + 0x1A) != 0;
+    r = 0;
+    if (func_0033B1E0(g) != 0 && *(u16 *)(INFO(g) + 0x1A) != 0)
+        r = r + 1 > 1 ? 1 : 1;   /* = 1 (this shape keeps `r` in a register, as the original) */
+    return r;
 }
 
 /* 0x0033B140, 0x10 bytes, matching. */
@@ -1295,16 +1309,19 @@ int func_0033BD60(u8 **g)
     return func_0036F390(0, 10) != 0;
 }
 
-/* 0x0033BDC0, 0xB4 bytes. Sets group `g`'s army strength to its base plus `d` (1-1000). */
+/* 0x0033BDC0, 0xB4 bytes, matching. Sets group `g`'s army strength to its base plus `d` (1-1000). */
 void func_0033BDC0(u8 **g, int d)
 {
     int base;
 
-    if ((g_00669F60 & 0xC) == 0)
-        base = GSTRENGTH(g);
-    else
+    if ((g_00669F60[0] & 0xC) != 0)
         base = LEADER(g)[0x79] == 0 ? 350 : 650;
-    GSTRENGTH(g) = clamp1000(base + d);
+    else
+        base = GSTRENGTH(g);
+    base += d;
+    base = base > 1 ? base : 1;
+    base = base > 1000 ? 1000 : base;
+    GSTRENGTH(g) = CLAMP1000(base);
 }
 
 /* 0x0033BE80, 0x150 bytes. Changes the army strength of all side `side`'s groups in play (by
@@ -1325,7 +1342,7 @@ void func_0033BE80(u32 side, int pct, int d)
         if (pct != 0) {
             int base;
 
-            if ((g_00669F60 & 0xC) == 0)
+            if ((g_00669F60[0] & 0xC) == 0)
                 base = GSTRENGTH(g);
             else
                 base = l[0x79] == 0 ? 350 : 650;
@@ -1701,8 +1718,9 @@ int func_0033CEA0(u8 **g, u8 a)
  * cell. */
 int func_0033CED0(u8 **g)
 {
-    u8 s;
-    u32 j, k;
+    int s;
+    u32 k;
+    u32 j;
 
     if (g == 0 || (GFLAGS(g) & 1) == 0)
         return 0;
@@ -1715,7 +1733,8 @@ int func_0033CED0(u8 **g)
         for (k = 0; k < 0xD; k++) {
             u8 *u = PS2_LOADP(u8 *, (u8 *)(h) + (k) * 4);
 
-            if (u != 0 && unit_on_field(UNIT_FLAGS(u)) && func_0033CD20(g, u) != 0)
+            if (u != 0 && (UNIT_FLAGS(u) & 1) && ((UNIT_FLAGS(u) & 1) ? 1 : 0)
+                && ((UNIT_FLAGS(u) & 0x8C40002) ? 0 : 1) && func_0033CD20(g, u) != 0)
                 return 1;
         }
     }
@@ -1783,11 +1802,11 @@ u8 *func_0033D270(u8 **g, int a)
     return func_00352650((short int *)(func_0033B730(g)), a, func_0033BFE0(g));
 }
 
-/* 0x0033D2C0, 0x11C bytes. Whether group `g` (its side holding its own base) should stay back:
+/* 0x0033D2C0, 0x11C bytes, matching. Whether group `g` (its side holding its own base) should stay back:
  * it stands on the enemy's front, or is weak (under 31% life). */
 int func_0033D2C0(u8 **g)
 {
-    u8 side; int e;
+    int side; int e;
     u8 pos[4];
 #ifndef SW2E_PC
     int func_0034EDB0(unsigned char *);   /* seen here as a full int */
@@ -1796,7 +1815,8 @@ int func_0033D2C0(u8 **g)
 #endif
 
     side = LEADER(g)[0x79];
-    if (side != func_0034EDB0((unsigned char *)PS2_PTR(func_0034EC80(func_0035F200(side)))))
+    e = func_0034EDB0((unsigned char *)PS2_PTR(func_0034EC80(func_0035F200(side))));
+    if (e != (u8)side)
         return 0;
     e = func_0035D5A0(LEADER(g)[0x79]);
     if (func_0033CEA0(g, e) != 0) {
@@ -1944,10 +1964,12 @@ void func_0033D920(u8 *u, int count, int fall)
     *(int *)(u + 0x10) = 0x47;
 }
 
-/* 0x0033DA00, 0xAC bytes. Group `g` (re)enters: its side's army strength, its musou level. */
+/* 0x0033DA00, 0xAC bytes, matching. Group `g` (re)enters: its side's army strength, its musou level. */
 void func_0033DA00(u8 **g)
 {
-    GSTRENGTH(g) = clamp1000(func_0035F190(LEADER(g)[0x79]));
+    int v = func_0035F190(LEADER(g)[0x79]);
+
+    GSTRENGTH(g) = (v > 1000 ? 1000 : v) > 1 ? (v > 1000 ? 1000 : v) : 1;
     func_0033EDC0(g);
     func_0034BAE0((unsigned char *)(g));
     func_003F7D00(GI(g));
@@ -2132,12 +2154,14 @@ void func_0033E850(u8 **g, u8 **h)
     func_003385E0(h, s, a);
 }
 
-/* 0x0033E970, 0x110 bytes. A level 1-4 from the two func_0036D5A0 counts. */
+/* 0x0033E970, 0x110 bytes, matching. A level 1-4 from the two func_0036D5A0 counts. */
 int func_0033E970(void)
 {
     int a = func_0036D5A0(0), b = func_0036D5A0(1);
-    u32 n = 1 < b;
+    int n = 0;
 
+    if (b >= 2)
+        n++;
     if (b >= 3)
         n++;
     if (b >= 4)
@@ -2391,15 +2415,16 @@ void func_0036FBE0(int kind, u32 k, u32 h);
  * `out`, `max` at most; their count. */
 u32 func_0033F240(u32 *out, u32 max, GroupTest fn, u32 a, u32 b, u32 from, u32 to)
 {
-    u32 n = 0;
+    u32 i, n = 0;
 
-    for (; from < to; from++) {
-        u8 **g = GROUP(from);
+    for (i = from; i < to; i++) {
+        u8 **g;
 
         if (n >= max)
-            return n;
+            break;
+        g = GROUP_GS(i);
         if ((GFLAGS(g) & 1) != 0 && (fn == 0 || fn(g, a, b) != 0)) {
-            *out++ = from;
+            *out++ = i;
             n++;
         }
     }
@@ -2555,19 +2580,23 @@ int func_0033F9E0(u8 **g, u32 i)
     return !func_0033CB20(g, c);
 }
 
-/* 0x0033FA70, 0x124 bytes. Whether group `i` is a live enemy officer group of group `g`. */
+/* 0x0033FA70, 0x124 bytes, matching. Whether group `i` is a live enemy officer group of group `g`. */
 int func_0033FA70(u8 **g, u32 i)
 {
     u8 **h;
 
     if (g == 0 || i >= 0x47)
         return 0;
-    h = GROUP(i);
-    if (h == 0 || (GFLAGS(h) & 1) == 0 || !unit_alive(UNIT_FLAGS(LEADER(h))))
+    h = GROUP_GS(i);
+    if (h == 0)
+        return 0;
+    if ((GFLAGS(h) & 1) == 0)
+        return 0;
+    if (!unit_alive(UNIT_FLAGS(LEADER(h))))
         return 0;
     if (func_0033B050(h) == 0)
         return 0;
-    return func_0033CAF0(g, h) == 0;
+    return !func_0033CAF0(g, h);
 }
 
 /* 0x0033FBA0, 0x84 bytes, matching. Whether place `i` is held by group `g`'s side. */
@@ -2585,17 +2614,23 @@ int func_0033FBA0(u8 **g, u32 i)
     return func_0033CB20(g, c) != 0;
 }
 
-/* 0x0033FC30, 0x130 bytes. Whether group `i` is another live friendly officer group. */
+/* 0x0033FC30, 0x130 bytes, matching. Whether group `i` is another live friendly officer group. */
 int func_0033FC30(u8 **g, u32 i)
 {
     u8 **h;
 
     if (g == 0 || i >= 0x47)
         return 0;
-    h = GROUP(i);
-    if (h == 0 || (GFLAGS(h) & 1) == 0 || !unit_alive(UNIT_FLAGS(LEADER(h))))
+    h = GROUP_GS(i);
+    if (h == 0)
         return 0;
-    if (func_0033B050(h) == 0 || g == h)
+    if ((GFLAGS(h) & 1) == 0)
+        return 0;
+    if (!unit_alive(UNIT_FLAGS(LEADER(h))))
+        return 0;
+    if (func_0033B050(h) == 0)
+        return 0;
+    if (g == h)
         return 0;
     return func_0033CAF0(g, h) != 0;
 }
@@ -2729,13 +2764,16 @@ int func_00340230(u8 **g, u32 i)
     return func_0033FF50(g, i) != 0;
 }
 
-/* 0x00340270, 0xE8 bytes. An enemy place group `g` may attack while its side holds its own main
+/* 0x00340270, 0xE8 bytes, matching. An enemy place group `g` may attack while its side holds its own main
  * base (else only that base). */
 int func_00340270(u8 **g, u32 i)
 {
     int c;
-    u8 side;
     u32 b;
+    int side;
+#ifndef SW2E_PC
+    int func_0034EDB0(unsigned char *);   /* seen here as a full int */
+#endif
 
     if (g == 0 || i >= 0x14)
         return 0;
@@ -2763,7 +2801,7 @@ int func_00340360(u8 **g, u32 i)
     return func_0033FA70(g, i) != 0;
 }
 
-/* 0x003403A0, 0x1A4 bytes. A friendly place group `g` should stay at (or come back to). */
+/* 0x003403A0, 0x1A4 bytes, matching. A friendly place group `g` should stay at (or come back to). */
 int func_003403A0(u8 **g, u32 i)
 {
     int c;
@@ -2783,16 +2821,17 @@ int func_003403A0(u8 **g, u32 i)
         return 1;
     if (func_0034EE80((unsigned char *)PS2_PTR(c)) != 0)
         return 0;
-    e = func_0035D5A0(func_0034EDB0((unsigned char *)PS2_PTR(c)));
+    e = func_0035D5A0((u8)func_0034EDB0((unsigned char *)PS2_PTR(c)));
     if (func_00352690((unsigned char *)PS2_PTR(c), e) != 0)
         return 1;
     if (func_0033CA20(c, e) != 0)
         return 1;
-    if (func_003521B0((unsigned char *)PS2_PTR(c), e) == 0)
-        return 0;
-    if (INFO(g)[4] < 0x3C)
-        return 1;
-    return RANDOM() %  100 < 0x5A;
+    if (func_003521B0((unsigned char *)PS2_PTR(c), e) != 0) {
+        if ((u32)INFO(g)[4] < 0x3C)
+            return 1;
+        return RANDOM() %  100 < 0x5A;
+    }
+    return 0;
 }
 
 /* 0x00340550, 0x38 bytes, matching. */
@@ -2803,14 +2842,16 @@ int func_00340550(u8 **g, u32 i)
     return func_0033FC30(g, i) != 0;
 }
 
-/* 0x00340590, 0x180 bytes. A place for group `g` to attack (a main one half the time, else any
+/* 0x00340590, 0x180 bytes, matching. A place for group `g` to attack (a main one half the time, else any
  * at random). */
 int func_00340590(u8 **g)
 {
-    u32 list[20], n = 0, main = 0x14, i;
+    u32 list[20], i, main, n;
 
     if (g == 0)
         return 0;
+    n = 0;
+    main = 0x14;
     for (i = 0; i < 0x14; i++) {
         int c = func_0034EC80(i);
 
@@ -2820,19 +2861,27 @@ int func_00340590(u8 **g)
                 main = i;
         }
     }
-    if (n == 0)
-        return 0;
-    if (main == 0x14 || RANDOM() %  100 > 0x31)
+    if (n != 0) {
+        if (main != 0x14 && RANDOM() %  100 < 0x32)
+            return func_0034EC80(main);
         return func_0034EC80(list[n != 0 ? RANDOM() % n : 0]);
-    return func_0034EC80(main);
+    }
+    return 0;
 }
 
-/* 0x00340710, 0x148 bytes. The place group `g` attacks next: its current one, else the
+/* 0x00340710, 0x148 bytes, matching. The place group `g` attacks next: its current one, else the
  * neighbour nearest the enemy's main base. */
 int func_00340710(u8 **g)
 {
-    int c, best, home;
-    u32 min, n, j;
+    u32 min;
+    u32 j;
+    int home;
+    int c;
+    int cc;
+    u32 i;
+    u32 d;
+    u32 n;
+    int best;
 
     if (g == 0)
         return 0;
@@ -2846,15 +2895,15 @@ int func_00340710(u8 **g)
     home = func_0034EC80(func_0035F200(func_0035D5A0(LEADER(g)[0x79])));
     n = func_0034EEF0((unsigned char *)PS2_PTR(c));
     for (j = 0; j < n; j++) {
-        u32 i = func_0034EF50((unsigned char *)PS2_PTR(c), j);
-        int cc = func_0034EC80(i);
+        i = func_0034EF50((unsigned char *)PS2_PTR(c), j);
+        cc = func_0034EC80(i);
 
         if (func_00340010(g, i) != 0) {
-            u32 d = func_00352B00((unsigned char *)PS2_PTR(cc), home);
+            d = func_00352B00((unsigned char *)PS2_PTR(cc), home);
 
             if (d < min) {
-                min = d;
                 best = cc;
+                min = d;
             }
         }
     }
@@ -2896,13 +2945,15 @@ int func_003408F0(void)
     return 0;
 }
 
-/* 0x00340900, 0x1A0 bytes. A place for group `g` to defend (where fewer than 2 groups go). */
+/* 0x00340900, 0x1A0 bytes, matching. A place for group `g` to defend (where fewer than 2 groups go). */
 int func_00340900(u8 **g)
 {
-    u32 list[20], n = 0, main = 0x14, i;
+    u32 list[20], i, main, n;
 
     if (g == 0)
         return 0;
+    n = 0;
+    main = 0x14;
     for (i = 0; i < 0x14; i++) {
         int c = func_0034EC80(i);
 
@@ -2913,18 +2964,26 @@ int func_00340900(u8 **g)
                 main = i;
         }
     }
-    if (n == 0)
-        return 0;
-    if (main == 0x14 || RANDOM() %  100 > 0x31)
+    if (n != 0) {
+        if (main != 0x14 && RANDOM() %  100 < 0x32)
+            return func_0034EC80(main);
         return func_0034EC80(list[n != 0 ? RANDOM() % n : 0]);
-    return func_0034EC80(main);
+    }
+    return 0;
 }
 
-/* 0x00340AA0, 0x148 bytes. The place group `g` defends next. */
+/* 0x00340AA0, 0x148 bytes, matching. The place group `g` defends next. */
 int func_00340AA0(u8 **g)
 {
-    int c, best, home;
-    u32 min, n, j;
+    u32 min;
+    u32 j;
+    int home;
+    int c;
+    int cc;
+    u32 i;
+    u32 d;
+    u32 n;
+    int best;
 
     if (g == 0)
         return 0;
@@ -2938,15 +2997,15 @@ int func_00340AA0(u8 **g)
     home = func_0034EC80(func_0035F200(func_0035D5A0(LEADER(g)[0x79])));
     n = func_0034EEF0((unsigned char *)PS2_PTR(c));
     for (j = 0; j < n; j++) {
-        u32 i = func_0034EF50((unsigned char *)PS2_PTR(c), j);
-        int cc = func_0034EC80(i);
+        i = func_0034EF50((unsigned char *)PS2_PTR(c), j);
+        cc = func_0034EC80(i);
 
         if (func_003400B0(g, i) != 0) {
-            u32 d = func_00352B00((unsigned char *)PS2_PTR(cc), home);
+            d = func_00352B00((unsigned char *)PS2_PTR(cc), home);
 
             if (d < min) {
-                min = d;
                 best = cc;
+                min = d;
             }
         }
     }
@@ -2984,18 +3043,22 @@ int func_00340C90(u8 **g)
     return func_0034EC80(list[n != 0 ? RANDOM() % n : 0]);
 }
 
-/* 0x00340DA0, 0x158 bytes. The same next to the place group `g` is going to. */
+/* 0x00340DA0, 0x158 bytes, matching. The same next to the place group `g` is going to. */
 int func_00340DA0(u8 **g)
 {
-    int c, r;
-    u32 n, j;
+    u32 n;
+    u32 j;
+    int c;
+    int r;
+    u32 a;
 
     if (g == 0)
         return 0;
     c = func_0033D230(g);
     if (c == 0)
         return 0;
-    if (func_0033CB60(g, c) == 0 && func_003401B0(g, func_0034ED40((unsigned char *)PS2_PTR(c))) != 0)
+    a = func_0034ED40((unsigned char *)PS2_PTR(c));
+    if (func_0033CB60(g, c) == 0 && func_003401B0(g, a) != 0)
         return c;
     r = 0;
     n = func_0034EEF0((unsigned char *)PS2_PTR(c));
@@ -3128,49 +3191,56 @@ int func_00341270(u8 **g)
     return best;
 }
 
-/* 0x00341400, 0xE4 bytes. Whether group `g` may make a battle request (+0x23 set, +0x2B bit 7
+/* 0x00341400, 0xE4 bytes, matching. Whether group `g` may make a battle request (+0x23 set, +0x2B bit 7
  * clear, its second order not 6-9 or 0xC). */
 int func_00341400(u8 **g)
 {
     u32 k;
-    char o;
 
     if (g == 0)
         return 0;
     k = GI(g);
     if (func_00338410(k)[0x23] == 0)
         return 0;
-    if ((func_00338410(k)[0x2B] & 0x80) != 0)
+    if ((func_00338410(k)[0x2B] & 0x80) ? 1 : 0)
         return 0;
-    o = func_00338410(k)[5];
-    if (o == 0xC || o == 9 || o == 8 || o == 7 || o == 6)
+    switch (func_00338410(k)[5]) {
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 0xC:
         return 0;
+    }
     return 1;
 }
 
-/* 0x003414F0, 0x18C bytes. Request 0 (once, +0x2B bit 0): reached its place or near the group it
+/* 0x003414F0, 0x18C bytes, matching. Request 0 (once, +0x2B bit 0): reached its place or near the group it
  * goes after. */
 int func_003414F0(u8 **g)
 {
     u32 k;
-    u8 *r;
 
     if (g == 0)
         return 0;
     k = GI(g);
-    if ((func_00338410(k)[0x2B] & 1) != 0 || func_00341400(g) == 0)
+    if ((func_00338410(k)[0x2B] & 1) ? 1 : 0)
+        return 0;
+    if (func_00341400(g) == 0)
         return 0;
     if (RANDOM() %  100 >= 0x3C)
         return 0;
-    r = func_00338410(k);
-    if (r[2] == 2) {
-        if (func_003DCE30(g, func_0033C3A0(g)) > 1)
-            return 0;
-    } else {
-        if (r[2] != 1)
-            return 0;
+    switch (func_00338410(k)[2]) {
+    case 1:
         if (func_0033CB60(g, func_0033C320(g)) == 0)
             return 0;
+        break;
+    case 2:
+        if (func_003DCE30(g, func_0033C3A0(g)) > 1)
+            return 0;
+        break;
+    default:
+        return 0;
     }
     if (LEADER(g)[0x7A] != 2)
         return 0;
@@ -3178,35 +3248,37 @@ int func_003414F0(u8 **g)
     return 1;
 }
 
-/* 0x00341680, 0x1DC bytes. Request 1 (+0x2B bit 1): the same for orders 3-5. */
+/* 0x00341680, 0x1DC bytes, matching. Request 1 (+0x2B bit 1): the same for orders 3-5. */
 int func_00341680(u8 **g)
 {
     u32 k;
-    char o;
 
     if (g == 0)
         return 0;
     k = GI(g);
-    if ((func_00338410(k)[0x2B] & 2) != 0)
+    if ((func_00338410(k)[0x2B] & 2) ? 1 : 0)
         return 0;
     if (func_00341400(g) == 0)
         return 0;
     if (RANDOM() %  100 >= 0x3C)
         return 0;
-    o = func_00338410(k)[2];
-    if (o == 5) {
+    switch (func_00338410(k)[2]) {
+    case 3:
+        if (func_0033CB60(g, func_0033C320(g)) == 0)
+            return 0;
+        break;
+    case 4:
+        if (func_003DCE30(g, func_0033C3A0(g)) > 1)
+            return 0;
+        break;
+    case 5:
         if (func_00338410(k)[5] != 5)
             return 0;
         if (func_0033CB60(g, func_0033C160(g)) == 0)
             return 0;
-    } else if (o == 4) {
-        if (func_003DCE30(g, func_0033C3A0(g)) > 1)
-            return 0;
-    } else {
-        if (o != 3)
-            return 0;
-        if (func_0033CB60(g, func_0033C320(g)) == 0)
-            return 0;
+        break;
+    default:
+        return 0;
     }
     if (LEADER(g)[0x7A] != 2)
         return 0;
@@ -3214,33 +3286,40 @@ int func_00341680(u8 **g)
     return 1;
 }
 
-/* 0x00341860, 0x1C0 bytes. Request 2 (+0x2B bit 2): still 3 and more from where it goes. */
+/* 0x00341860, 0x1C0 bytes, matching. Request 2 (+0x2B bit 2): still 3 and more from where it goes. */
 int func_00341860(u8 **g)
 {
     u32 k;
-    char o;
     u8 pos[4];
+#ifndef SW2E_PC
+    unsigned int func_003DCDF0(unsigned char **, unsigned char *);   /* seen here as a full word */
+#endif
 
     if (g == 0)
         return 0;
     k = GI(g);
-    if ((func_00338410(k)[0x2B] & 4) != 0)
+    if ((func_00338410(k)[0x2B] & 4) ? 1 : 0)
         return 0;
     if (func_00341400(g) == 0)
         return 0;
     if (RANDOM() %  100 >= 0x3C)
         return 0;
-    o = func_00338410(k)[2];
-    if (o == 5) {
+    switch (func_00338410(k)[2]) {
+    case 1:
+    case 3:
+    case 2:
+    case 4:
+        if (func_0033C450(g, pos) == 0)
+            return 0;
+        break;
+    case 5:
         if (func_00338410(k)[5] != 5)
             return 0;
         if (func_0033C290(g, pos) == 0)
             return 0;
-    } else {
-        if (o != 4 && o != 2 && o != 3 && o != 1)
-            return 0;
-        if (func_0033C450(g, pos) == 0)
-            return 0;
+        break;
+    default:
+        return 0;
     }
     if (func_003DCDF0(g, pos) < 3)
         return 0;
@@ -3443,19 +3522,21 @@ int func_003422F0(u8 **g)
     return 1;
 }
 
-/* 0x00342350, 0xF0 bytes. The second side's lead group chases the player its side's record
+/* 0x00342350, 0xF0 bytes, matching. The second side's lead group chases the player its side's record
  * names. */
 int func_00342350(u8 **g)
 {
-    u8 side;
+    int side;
     int p;
 
-    if (g == 0 || GI(g) != func_0035F840())
+    if (g == 0)
+        return 0;
+    if (GI(g) != func_0035F840())
         return 0;
     side = LEADER(g)[0x79];
-    if (side == 0)
+    if ((side ? 0 : 1) == 1)
         return 0;
-    p = func_0034B720(g_006AA5F4[side]);
+    p = func_0034B720(g_00693970 + side * 0x10 + 0x16C84);
     if (p < 0 || p >= 2)
         return 0;
     func_003386D0(g, 2, func_0035DCB0(p));
@@ -3613,13 +3694,14 @@ int func_003429A0(u8 **g)
     return 1;
 }
 
-/* 0x00342AB0, 0x1B0 bytes. Defends a threatened friendly place near its own (2 away at most,
+/* 0x00342AB0, 0x1B0 bytes, matching. Defends a threatened friendly place near its own (2 away at most,
  * fewer than 2 groups there). */
 int func_00342AB0(u8 **g)
 {
-    u32 list[20], n = 0, i;
+    u32 list[20], n, i;
     int c;
-    u8 side, e;
+    int side;
+    int e;
 
     if (g == 0)
         return 0;
@@ -3629,6 +3711,7 @@ int func_00342AB0(u8 **g)
     func_0034ED40((unsigned char *)PS2_PTR(c));
     side = LEADER(g)[0x79];
     e = func_0035D5A0(side);
+    n = 0;
     for (i = 0; i < 0x14; i++) {
         int cc = func_0034EC80(i);
 
@@ -3639,7 +3722,7 @@ int func_00342AB0(u8 **g)
     }
     if (n == 0)
         return 0;
-    func_003386D0(g, 3, list[RANDOM() % n]);
+    func_003386D0(g, 3, list[n != 0 ? RANDOM() % n : 0]);
     return 1;
 }
 
@@ -3778,13 +3861,15 @@ void func_003430E0(u8 **g)
     }
 }
 
-/* 0x003431C0, 0x194 bytes. A group without a stance defends its side's threatened main base. */
+/* 0x003431C0, 0x194 bytes, matching. A group without a stance defends its side's threatened main base. */
 int func_003431C0(u8 **g)
 {
-    u32 side;
-    u32 b, k;
-    int c, n;
     int e;
+    int n;
+    u32 b;
+    int c;
+    u32 side;
+    u32 k;
 
     if (g == 0)
         return 0;
@@ -3861,12 +3946,12 @@ int func_00343A60(u8 **g)
 }
 
 /* The odds of giving up an order by its age. */
-static u32 give_up_odds(u8 age)
+static inline u32 give_up_odds(u32 age)
 {
     return age < 0x3C ? 0 : age < 0x78 ? 10 : 0x1E;
 }
 
-/* 0x00343BB0, 0x130 bytes. A group chasing another (without the matching stance) gives up now
+/* 0x00343BB0, 0x130 bytes, matching. A group chasing another (without the matching stance) gives up now
  * and then. */
 int func_00343BB0(u8 **g)
 {
@@ -3879,14 +3964,13 @@ int func_00343BB0(u8 **g)
         return 0;
     if (func_00338410(k)[8] == 1)
         return 0;
-    if (RANDOM() % 100 < give_up_odds(func_00338410(k)[4])) {
-        func_003386D0(g, 6, 0xFF);
-        return 1;
-    }
-    return 0;
+    if (!(RANDOM() % 100 < give_up_odds(func_00338410(k)[4])))
+        return 0;
+    func_003386D0(g, 6, 0xFF);
+    return 1;
 }
 
-/* 0x00343CE0, 0x1B4 bytes. A group going after another gives up now and then (surely when the
+/* 0x00343CE0, 0x1B4 bytes, matching. A group going after another gives up now and then (surely when the
  * other is a strong officer's), unless its side's plan names that group. */
 int func_00343CE0(u8 **g)
 {
@@ -3900,8 +3984,12 @@ int func_00343CE0(u8 **g)
     if (func_00338410(k)[2] != 4)
         return 0;
     r = func_0033B860(g);
-    if (r != 0 && r[0] == 2 && r[1] == func_00338410(k)[3])
-        return 0;
+    if (r != 0 && r[0] == 2) {
+        u8 t = func_00338410(k)[3];
+
+        if (r[1] == t)
+            return 0;
+    }
     if (func_00338410(k)[8] == 3)
         return 0;
     p = give_up_odds(func_00338410(k)[4]);
@@ -4063,8 +4151,8 @@ int func_00344410(u8 **g)
 /* 0x003444F0, 0x108 bytes. Reports a new order of a first-side group (orders 1-5). */
 void func_003444F0(u8 **g, u32 old)
 {
+    u32 v;
     u32 k;
-    u8 v;
 
     if (g == 0)
         return;
@@ -4437,18 +4525,24 @@ int func_003457B0(u8 **g)
     return g_0045D058(g) != 0;
 }
 
-/* 0x00345830, 0xC8 bytes. Reports a new second order 6 or 7 of a first-side group. */
+/* 0x00345830, 0xC8 bytes, matching. Reports a new second order 6 or 7 of a first-side group. */
 void func_00345830(u8 **g, u32 old)
 {
+    u32 v;
     u32 k;
-    u8 v;
 
     if (g == 0)
         return;
     k = GI(g);
     v = func_00338410(k)[5];
-    if (v != old && LEADER(g)[0x79] == 0 && func_003457B0(g) == 0 && (v == 6 || v == 7))
-        func_0035CEA0(k, v);
+    if (v != old && LEADER(g)[0x79] == 0 && func_003457B0(g) == 0) {
+        switch (v) {
+        case 7:
+        case 6:
+            func_0035CEA0(k, v);
+            break;
+        }
+    }
 }
 
 /* 0x00345900, 0x84 bytes, matching. Group `g`'s second order update. */
@@ -4615,7 +4709,7 @@ extern int g_006AA5F0[];
 
 void func_003460B0(u8 **g);
 
-/* 0x00346E90, 0x148 bytes. Comment 4 (3 in 10): a group defends a place the enemy attacks. */
+/* 0x00346E90, 0x148 bytes, matching. Comment 4 (3 in 10): a group defends a place the enemy attacks. */
 int func_00346E90(u8 **g)
 {
     u32 k;
@@ -4629,8 +4723,12 @@ int func_00346E90(u8 **g)
         return 0;
     if (func_00338410(k)[2] != 3)
         return 0;
-    if (func_0033F830(1, func_00338410(k)[3], func_0035D5A0(LEADER(g)[0x79])) == 0)
-        return 0;
+    {
+        int side = LEADER(g)[0x79];
+        int a = func_00338410(k)[3];
+        if (func_0033F830(1, a, func_0035D5A0((u8)side)) == 0)
+            return 0;
+    }
     if (!(RANDOM() % 100 < 0x1E))
         return 0;
     func_0035CEE0(4, k, 0x47);
@@ -4678,7 +4776,7 @@ int func_003470D0(u8 **g)
     return 1;
 }
 
-/* 0x00347230, 0x19C bytes. Comment 10: a player stands with a group attacking a place that 3
+/* 0x00347230, 0x19C bytes, matching. Comment 10: a player stands with a group attacking a place that 3
  * and more groups attack. */
 int func_00347230(u8 **g)
 {
@@ -4699,8 +4797,12 @@ int func_00347230(u8 **g)
     h = func_0035DD10(p);
     if (func_00360C00() < 0x1E)
         return 0;
-    if (func_0033F810(1, func_00338410(k)[3], LEADER(g)[0x79]) < 3)
-        return 0;
+    {
+        int side = LEADER(g)[0x79];
+        int a = func_00338410(k)[3];
+        if (func_0033F810(1, a, (u8)side) < 3)
+            return 0;
+    }
     if (!(RANDOM() % 100 < 0x1E))
         return 0;
     func_0035CEE0(10, k, GI(h));
@@ -4994,12 +5096,15 @@ void func_003460B0(u8 **g)
     }
 }
 
-/* 0x00346280, 0x2F0 bytes. Comment 0: a group defending a place that fewer than 2 groups defend
+/* Whether two place values are the same (inlined: keeps the original compare order). */
+static inline int same_place(int a, int b) { return a == b; }
+
+/* 0x00346280, 0x2F0 bytes, matching. Comment 0: a group defending a place that fewer than 2 groups defend
  * asks a friendly group going there for help. */
 int func_00346280(u8 **g)
 {
     u32 list[16], n, j, k;
-    u8 **r = 0;
+    u8 **r;
     int c;
 
     if (g == 0)
@@ -5011,15 +5116,20 @@ int func_00346280(u8 **g)
         return 0;
     if (func_00338410(k)[2] != 3)
         return 0;
-    if (func_0033F810(3, func_00338410(k)[3], LEADER(g)[0x79]) > 1)
-        return 0;
+    {
+        int side = LEADER(g)[0x79];
+        int a = func_00338410(k)[3];
+        if (func_0033F810(3, a, (u8)side) > 1)
+            return 0;
+    }
+    r = 0;
     c = func_0033C320(g);
     n = func_0033F430(LEADER(g)[0x79], 1, list, 0x10);
     for (j = 0; j < n; j++) {
-        u8 **h = GROUP(list[j]);
+        u8 **h = GROUP_GS(list[j]);
 
         if (h != g && func_0033B6E0(h) == 0 && (UNIT_FLAGS(LEADER(h)) & 0x30) == 0
-            && func_0033D230(h) == c && (INFO(h)[2] != 3 || func_0033C320(h) != c)
+            && same_place(func_0033D230(h), c) && (INFO(h)[2] != 3 || !same_place(func_0033C320(h), c))
             && (r == 0 || RANDOM() %  100 < 0x32))
             r = h;
     }
@@ -5033,12 +5143,12 @@ int func_00346280(u8 **g)
 
 /* Comments 1-3 and the chase choice (0x00343360, 0x00346570-0x00346E8C). */
 
-/* 0x00346570, 0x30C bytes. Comment 1: another plain group attacks the same place along with
+/* 0x00346570, 0x30C bytes, matching. Comment 1: another plain group attacks the same place along with
  * group `g` (both orders fresh). */
 int func_00346570(u8 **g)
 {
     u32 list[16], n, j, k;
-    u8 **r = 0;
+    u8 **r;
     int c;
 
     if (g == 0)
@@ -5050,17 +5160,18 @@ int func_00346570(u8 **g)
         return 0;
     if (func_00338410(k)[2] != 1)
         return 0;
+    r = 0;
     c = func_0033C320(g);
     n = func_0033F430(LEADER(g)[0x79], 1, list, 0x10);
     for (j = 0; j < n; j++) {
-        u8 **h = GROUP(list[j]);
+        u8 **h = GROUP_GS(list[j]);
         u8 *hr;
 
         if (h == g || func_0033B6E0(h) != 0 || (UNIT_FLAGS(LEADER(h)) & 0x30) != 0)
             continue;
         hr = INFO(h);
-        if (hr[2] == 1 && func_0033C320(h) == c && INFO(h)[4] < 0xB && INFO(h)[5] == 1
-            && func_0033C160(h) == c && INFO(h)[7] < 0xB
+        if (hr[2] == 1 && same_place(func_0033C320(h), c) && (u32)INFO(h)[4] < 0xB && INFO(h)[5] == 1
+            && same_place(func_0033C160(h), c) && (u32)INFO(h)[7] < 0xB
             && (r == 0 || RANDOM() %  100 < 0x32))
             r = h;
     }
@@ -5072,12 +5183,12 @@ int func_00346570(u8 **g)
     return 1;
 }
 
-/* 0x00346880, 0x2E8 bytes. Comment 2: group `g` attacks or chases toward a place a friendly
+/* 0x00346880, 0x2E8 bytes, matching. Comment 2: group `g` attacks or chases toward a place a friendly
  * group stands on and defends. */
 int func_00346880(u8 **g)
 {
     u32 list[16], n, j, k;
-    u8 **r = 0;
+    u8 **r;
     int c;
 
     if (g == 0)
@@ -5092,12 +5203,13 @@ int func_00346880(u8 **g)
     c = func_0033D230(g);
     if (c == 0)
         return 0;
+    r = 0;
     n = func_0033F430(LEADER(g)[0x79], 1, list, 0x10);
     for (j = 0; j < n; j++) {
-        u8 **h = GROUP(list[j]);
+        u8 **h = GROUP_GS(list[j]);
 
         if (h != g && func_0033B6E0(h) == 0 && (UNIT_FLAGS(LEADER(h)) & 0x30) == 0
-            && func_0033CB60(h, c) != 0 && INFO(h)[2] == 3 && func_0033C320(h) == c
+            && func_0033CB60(h, c) != 0 && INFO(h)[2] == 3 && same_place(func_0033C320(h), c)
             && (r == 0 || RANDOM() %  100 < 0x32))
             r = h;
     }

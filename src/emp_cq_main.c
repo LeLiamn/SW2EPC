@@ -297,7 +297,7 @@ void func_0030D010(int side, u32 *l, int n)
     int k;
 
     for (k = 0; k < n; k++, l++) {
-        if (*l < 0x19F)
+        if (is_officer(*l))
             func_0030CF90(side, k, *l);
     }
 }
@@ -368,34 +368,48 @@ int func_0030D1D0(int att, int bonus, int troops, int soldiers)
     return mul > 9 ? 10 : mul;
 }
 
+#pragma push
+#pragma opt_propagation off
 /* 0x0030D2B0, 0xBC bytes. Sets both sides' strengths. */
 void func_0030D2B0(void)
 {
-    u32 v = func_00362570();
-    int side;
+    int w, side;
 
+    switch (func_00362570()) {
+    case 0: case 1: case 2: case 3:
+        w = 1;
+        break;
+    default:
+        w = 0;
+        break;
+    }
     for (side = 0; side < 2; side++) {
         int b = func_0030D530(side);
         int t = func_0030B090(func_0030D150());
 
-        func_00362630(side, func_0030D1D0((v < 4) == side, b, t, func_0030D170(side)));
+        func_00362630(side, func_0030D1D0(w == side, b, t, func_0030D170(side)));
     }
 }
+#pragma pop
 
-/* 0x0030D370, 0x78 bytes. Whether both sides have a leader. */
+/* 0x0030D370, 0x78 bytes, matching. Whether both sides have a leader. */
 int func_0030D370(void)
 {
-    if (func_003620E0(0, 0) < 0x19F && func_003620E0(1, 0) < 0x19F)
-        return 1;
-    return 0;
+    int r = 0;
+
+    if (is_officer(func_003620E0(0, 0)) && is_officer(func_003620E0(1, 0)))
+        r = 1;
+    return r;
 }
 
-/* 0x0030D3F0, 0x7C bytes. Whether only side 0 has a leader. */
+/* 0x0030D3F0, 0x7C bytes, matching. Whether only side 0 has a leader. */
 int func_0030D3F0(void)
 {
-    if (func_003620E0(0, 0) < 0x19F && func_003620E0(1, 0) > 0x19E)
-        return 1;
-    return 0;
+    int r = 0;
+
+    if (is_officer(func_003620E0(0, 0)) && (is_officer(func_003620E0(1, 0)) ^ 1))
+        r = 1;
+    return r;
 }
 
 /* 0x0030D470, 0xB8 bytes. Whether side `side` has a busy officer of its leader's force. */
@@ -687,26 +701,33 @@ int func_0030DF10(void)
     return 1;
 }
 
-/* 0x0030DFA0, 0xE8 bytes. The game's end: 10 the player has no region left, 6 it holds them all
+/* 0x0030DFA0, 0xE8 bytes, matching. The game's end: 10 the player has no region left, 6 it holds them all
  * (or all others are at war with it), 7 time is up (2000 turns, or 200 with func_00327900). */
+#pragma push
+#pragma opt_propagation off
 int func_0030DFA0(void)
 {
     int end = 0, p = func_00327D50(), n = func_002FB3B0(p);
 
-    if (n == 0)
-        end = 10;
-    else if (n == func_0030AB90())
-        end = 6;
-    else if (func_0030DF10() != 0)
+    if (n == 0) {
+        if (end == 0)
+            end = 10;
+    } else if (n == func_0030AB90()) {
+        if (end == 0)
+            end = 6;
+    } else if (func_0030DF10() != 0)
         end = 6;
     if (end == 0) {
         u32 t = func_00327140(func_00327C00(), func_00327C70());
 
-        if (t > 2000 || (func_00327900() != 0 && func_00327C70() > 200))
-            end = 7;
+        if (t > 2000 || (func_00327900() != 0 && func_00327C70() > 200)) {
+            if (end == 0)
+                end = 7;
+        }
     }
     return end;
 }
+#pragma pop
 
 /* 0x0030E090, 0x58 bytes, matching. Sets the turn step (0-0x20); steps 0x10 and 0x15 set up their menus. */
 void func_0030E090(int s)
@@ -945,9 +966,12 @@ void func_0030E790(void)
     Notice *n = func_0030E2C0();
     int *pos = func_003DB900(0xE);
 
-    if (n->step == 1 || n->step == 0) {
+    switch (n->step) {
+    case 0:
+    case 1:
         func_003D38A0(n->a, pos[0], pos[1], 0, pos[2], pos[3], pos[4], 1);
         func_001A7DC0(g_0043C5EC, 0x80, 1);
+        break;
     }
 }
 
@@ -1027,18 +1051,24 @@ void func_0030EBB0(void)
     func_003838B0(PS2_ADDR(func_003725A0(0x61)), 1);
 }
 
-/* 0x0030ED50, 0x70 bytes. In step 1, the officer list (full rows for commands 0x3B-0x59, else
+/* 0x0030ED50, 0x70 bytes, matching. In step 1, the officer list (full rows for commands 0x3B-0x59, else
  * compact). */
 void func_0030ED50(void)
 {
     Notice *n = func_0030E2C0();
 
+    int a = n->a;
+
     switch (n->step) {
     case 1:
         {
-            int a = n->a;
+            int ok = 0;
 
-            if (a >= 0x3B && a < 0x5A)
+            if (a < 0x3B)
+                ;
+            else if (a < 0x5A)
+                ok = 1;
+            if (ok)
                 func_0030EA60();
             else
                 func_0030EBB0();
@@ -1149,20 +1179,25 @@ void func_0030F1B0(int f)
     func_00374EE0(PS2_ADDR(text));
 }
 
-/* 0x0030F240, 0xA0 bytes. Notice: force `a` is destroyed (by `b`) once its message closes. */
+/* 0x0030F240, 0xA0 bytes, matching. Notice: force `a` is destroyed (by `b`) once its message closes. */
 void func_0030F240(void)
 {
     Notice *n = func_0030E2C0();
 
-    if (n->step == 1) {
+    switch (n->step) {
+    case 0:
+        if (func_0039B980() != 2) {
+            func_0030F1B0(n->a);
+            n->step++;
+        }
+        break;
+    case 1:
         if (func_00375B90() == 1) {
             func_0030E4E0(0);
             func_0030A030(n->a, n->b);
             n->step++;
         }
-    } else if (n->step == 0 && func_0039B980() != 2) {
-        func_0030F1B0(n->a);
-        n->step++;
+        break;
     }
 }
 
@@ -1379,14 +1414,19 @@ void func_0030FC60(void)
 {
     Notice *n = func_0030E2C0();
 
-    if (n->step == 1) {
+    switch (n->step) {
+    case 0:
+        if (func_0030E1F0() == 0) {
+            func_0030E140(n->b, n->a, -1, -1);
+            n->step++;
+        }
+        break;
+    case 1:
         if (func_0030E1F0() == 2) {
             func_0030E100();
             func_0030E4E0(0);
         }
-    } else if (n->step == 0 && func_0030E1F0() == 0) {
-        func_0030E140(n->b, n->a, -1, -1);
-        n->step++;
+        break;
     }
 }
 
@@ -1845,22 +1885,26 @@ void func_00311100(void)
     }
 }
 
-/* 0x00311170, 0xF0 bytes. The season notice. */
+/* 0x00311170, 0xF0 bytes, matching. The season notice. */
 void func_00311170(void)
 {
     int s = func_0030E2C0()->step;
 
-    if (s == 2) {
+    switch (s) {
+    case 0:
+        func_00310E60();
+        break;
+    case 1:
+        func_00311100();
+        break;
+    case 2:
         if (pad1_pressed() & 0x40) {
             func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
             func_003A80A0(0);
             func_003A7D90();
             func_0030E4E0(0);
         }
-    } else if (s == 1) {
-        func_00311100();
-    } else if (s == 0) {
-        func_00310E60();
+        break;
     }
 }
 
@@ -1961,19 +2005,30 @@ void func_00311490(void)
     }
 }
 
-/* 0x00311670, 0x98 bytes. Runs event command `c` (0x28-0x2A become their success / failure
- * forms). */
+/* 0x00311670, 0x98 bytes, matching. Runs the success / failure form of event command `c` (0x28-0x2A only;
+ * other commands do nothing). */
 void func_00311670(int c, int ok)
 {
-    if (c > 0x27 && c < 0x2B) {
-        if (c == 0x2A)
-            c = ok == 0 ? 0x62 : 0x61;
-        else if (c == 0x29)
-            c = ok == 0 ? 0x73 : 0x72;
-        else if (c == 0x28)
-            c = ok == 0 ? 0x6A : 0x69;
-    }
-    func_0030E140(c, -1, -1, -1);
+    if (c < 0x28 || c > 0x2A)
+        return;
+        switch (c) {
+        case 0x28:
+            c = 0x69;
+            if (!ok)
+                c = 0x6A;
+            break;
+        case 0x29:
+            c = 0x72;
+            if (!ok)
+                c = 0x73;
+            break;
+        case 0x2A:
+            c = 0x61;
+            if (!ok)
+                c = 0x62;
+            break;
+        }
+        func_0030E140(c, -1, -1, -1);
 }
 
 /* 0x00311710, 0xB0 bytes, matching. Raises officer `i`'s stat `s` (0-7) by `v`. */
@@ -3147,15 +3202,14 @@ int func_00314960(int *out)
     return n;
 }
 
-/* 0x00314BA0, 0x9C bytes. Whether one of officers `l` (`n`) has `v` among its three values. */
+/* 0x00314BA0, 0x9C bytes, matching. Whether one of officers `l` (`n`) has `v` among its three values. */
 int func_00314BA0(int v, u32 *l, int n)
 {
     int k, j;
-    u32 *p = l;
 
-    for (k = 0; k < n; k++, p++) {
+    for (k = 0; k < n; k++) {
         for (j = 0; j < 3; j++) {
-            if (v == func_002F3110(*p, j))
+            if (v == func_002F3110(l[k], j))
                 return 1;
         }
     }
@@ -3270,14 +3324,28 @@ int func_00314C40(int c, u32 i, u32 *a, int b)
     return ok ? func_00314030(c, f) : 0;
 }
 
-/* 0x003151E0, 0xC8 bytes. Whether command `c` is one of the free commands needing no officer
+/* 0x003151E0, 0xC8 bytes, matching. Whether command `c` is one of the free commands needing no officer
  * (0x3B-0x40, 0x43-0x47, 0x4F, 0x50, 0x52, 0x59). */
 int func_003151E0(int c)
 {
-    if (c == 0x59 || c == 0x52 || c == 0x50 || c == 0x4F || c == 0x47 || c == 0x46 || c == 0x45
-        || c == 0x44 || c == 0x43 || c == 0x40 || c == 0x3F || c == 0x3E || c == 0x3D || c == 0x3C
-        || c == 0x3B)
+    switch (c) {
+    case 0x3B:
+    case 0x3C:
+    case 0x3D:
+    case 0x3E:
+    case 0x3F:
+    case 0x40:
+    case 0x43:
+    case 0x44:
+    case 0x45:
+    case 0x46:
+    case 0x47:
+    case 0x4F:
+    case 0x50:
+    case 0x52:
+    case 0x59:
         return 1;
+    }
     return 0;
 }
 
@@ -3514,16 +3582,16 @@ int func_00315F30(CmdRecord *p)
     return 0;
 }
 
-/* 0x00315FD0, 0xE0 bytes. Command result: kind 0xC (message 0x58), with a success by chance from
+/* 0x00315FD0, 0xE0 bytes, matching. Command result: kind 0xC (message 0x58), with a success by chance from
  * the player's fame (100% below 3, 30% below 6, 10% below 9). */
 int func_00315FD0(CmdRecord *p)
 {
     int reg[28];
-    int pct = 0;
     CmdResult *r = func_003155A0(p, 0);
 
     if (func_002FB2A0(p->f) != 0) {
         int e = func_00327E90();
+        int pct = 0;
 
         if (e < 3)
             pct = 100;
@@ -3531,10 +3599,10 @@ int func_00315FD0(CmdRecord *p)
             pct = 0x1E;
         else if (e < 9)
             pct = 10;
+        r->v[0xE] = 0;
+        if (pct != 0 && func_0030CB50(pct) != 0)
+            r->v[0xE] = 1;
     }
-    r->v[0xE] = 0;
-    if (pct != 0 && func_0030CB50(pct) != 0)
-        r->v[0xE] = 1;
     r->kind = 0xC;
     func_00120928(r->text, (const char *)(func_00390760(0x58)));
     func_003155C0(p, reg, func_002FB320(p->f, reg));
@@ -4002,25 +4070,25 @@ int func_00317C30(CmdRecord *p)
     return 0;
 }
 
-/* 0x00317D40, 0xCC bytes. Command result: kind 0xC (message 0x1D), a success by chance from the
+/* 0x00317D40, 0xCC bytes, matching. Command result: kind 0xC (message 0x1D), a success by chance from the
  * player's fame (100%, 30% at 9, 5% above). */
 int func_00317D40(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
-    int reg[28], pct = 0;
+    int reg[28];
 
     if (func_002FB2A0(p->f) != 0) {
         int e = func_00327E90();
+        int pct = 100;
 
-        pct = 100;
         if (e == 9)
             pct = 0x1E;
-        else if (e > 9)
+        else if (e >= 10)
             pct = 5;
+        r->v[0xE] = 0;
+        if (pct != 0 && func_0030CB50(pct) != 0)
+            r->v[0xE] = 1;
     }
-    r->v[0xE] = 0;
-    if (pct != 0 && func_0030CB50(pct) != 0)
-        r->v[0xE] = 1;
     r->kind = 0xC;
     func_001204B0(r->text, (const char *)(func_00390760(0x1D)));
     func_003155C0(p, reg, func_002FB320(p->f, reg));
@@ -4145,13 +4213,13 @@ int func_003181C0(CmdRecord *p)
     return persuade(p, func_00308B40, 0x22, 0x23);
 }
 
-/* 0x003183A0, 0x1C0 bytes. Command result: an officer joins at once (kind 2, message 0x72; the
+/* 0x003183A0, 0x1C0 bytes, matching. Command result: an officer joins at once (kind 2, message 0x72; the
  * list of five joined, most recent first), or none (kind 0x15, message 0x25). */
 int func_003183A0(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
     int reg[27], k, empty = 1, at;
-    u32 i;
+    int i;
     char a[32], b[32];
 
     for (k = 0; k < 5; k++) {
@@ -4168,11 +4236,14 @@ int func_003183A0(CmdRecord *p)
         r->v[4] = 0x19F;
     }
     i = p->target;
-    if (i < 0x19F) {
+    if (is_officer(i)) {
+        int first;
+
         r->kind = 2;
+        first = r->v[0];
         for (k = 0; k < 5; k++) {
-            if ((u32)r->v[k] < 0x19F && (u32)r->v[k] == i) {
-                r->v[k] = r->v[0];
+            if (is_officer(r->v[k]) && r->v[k] == i) {
+                r->v[k] = first;
                 break;
             }
         }
@@ -4256,13 +4327,16 @@ int func_003187F0(CmdRecord *p)
     return 0;
 }
 
-/* 0x00318A90, 0x108 bytes. A duel roll between officers `i` and `j` on the stat of training
+/* 0x00318A90, 0x108 bytes, matching. A duel roll between officers `i` and `j` on the stat of training
  * command `c`: half the stat plus 0-99 each; whether `i` wins. */
 int func_00318A90(u32 i, u32 j, int c, int *pa, int *pb)
 {
-    int sj = 0;
-    int si = 0;
+    int sj;
+    int si;
 
+#ifdef SW2E_PC
+    si = sj = 0;   /* the original leaves both unset for other commands */
+#endif
     switch (c) {
     case 0x24: case 0x28:
         si = func_002F5410(i);
@@ -4277,9 +4351,11 @@ int func_00318A90(u32 i, u32 j, int c, int *pa, int *pb)
         sj = func_002F4DD0(j);
         break;
     }
-    *pa = si / 2 + func_0030CB00(100);
-    *pb = sj / 2 + func_0030CB00(100);
-    return *pb <= *pa;
+    si = si / 2 + func_0030CB00(100);
+    sj = sj / 2 + func_0030CB00(100);
+    *pa = si;
+    *pb = sj;
+    return si >= sj;
 }
 
 /* 0x00318BA0, 0x148 bytes. Command result: a duel between officers `d` and `target` (kind 0xF,
@@ -4691,32 +4767,37 @@ int func_00319D70(int *skill, int *lv, int f, int c)
     return found;
 }
 
-/* 0x00319EA0, 0x19C bytes. Whether command `c` brings force `f` a horse or a skill as well
+/* 0x00319EA0, 0x19C bytes, matching. Whether command `c` brings force `f` a horse or a skill as well
  * (below the value limits, by chance from its size and fame). */
 int func_00319EA0(int f, int c)
 {
-    int h, s, l, fame, r, v, pct;
+    int s, l, h, fame, r, v, pct;
 
-    if (func_002FABC0(f) >= 1000 || func_002FAAD0(f) >= 1000)
+    if (func_002FABC0(f) >= 1000)
+        return 0;
+    if (func_002FAAD0(f) >= 1000)
         return 0;
     if (func_00319C50(&h, f, c) == 0 && func_00319D70(&s, &l, f, c) == 0)
         return 0;
-    fame = func_002FB2A0(f) == 0 ? 0 : func_0011B740(func_00327E90());
+    if (func_002FB2A0(f) != 0)
+        fame = func_0011B740(func_00327E90());
+    else
+        fame = 0;
     r = func_002FB3B0(f);
     v = func_002FABC0(f);
     pct = r + fame * 3 + 10;
     if (pct < 0xB)
         pct = 0xB;
-    if (pct > 0x4E)
-        pct = 0x4F;
+    pct = pct < 0x4F ? pct : 0x4F;
     if (c == 0x33) {
-        pct = v / 100 + r + fame * 2 + 10;
+        pct = v / 100 + (r + fame * 2) + 10;
         if (pct < 0xB)
             pct = 0xB;
-        if (pct > 0x49)
-            pct = 0x4A;
+        pct = pct < 0x4A ? pct : 0x4A;
     }
-    return func_0030CB50(pct) != 0;
+    if (func_0030CB50(pct) == 0)
+        return 0;
+    return 1;
 }
 
 /* 0x0031A040, 0x490 bytes. Command result: a market (gold, message 6) or by chance a good trade
@@ -5654,22 +5735,25 @@ u8 *func_0031D6C0(void)
 }
 
 /* Whether command `c` is a free one (0x5A-0x62, 0x65) or none (100). */
-#define FREE_OR_NONE(c) (((c) > 0x59 && (c) < 99) || (c) == 0x65 || (c) == 100)
+static inline int free_cmd_or_65(int c)
+{
+    return (c > 0x59 && c < 99) || c == 0x65;
+}
+
+#define FREE_OR_NONE(c) (free_cmd_or_65(c) || (c) == 100)
 
 /* 0x0031D6D0, 0x160 bytes. Sorts the free commands of `l` (`n`) by their rank. */
 void func_0031D6D0(int *l, int n)
 {
-    int k, j;
+    int k, j, a, b;
 
     for (k = 0; k < n; k++) {
         if (!FREE_OR_NONE(l[k]))
             continue;
         {
-            int a = func_003287B0(l[k]);
+            a = func_003287B0(l[k]);
 
             for (j = k + 1; j < n; j++) {
-                int b;
-
                 if (!FREE_OR_NONE(l[j]))
                     continue;
                 b = func_003287B0(l[j]);
@@ -5756,7 +5840,7 @@ void func_0031DB50(void)
     func_003882C0(on);
 }
 
-/* 0x0031DBE0, 0x118 bytes. Opens menu page 4 (nine entries, some only when their data exist,
+/* 0x0031DBE0, 0x118 bytes, matching. Opens menu page 4 (nine entries, some only when their data exist,
  * entry 8 while a force has func_002FB100, entry 4 with a free stable slot). */
 void func_0031DBE0(void)
 {
@@ -5773,7 +5857,13 @@ void func_0031DBE0(void)
         on[7] = 0;
     on[8] = 0;
     for (k = 0; k < 0x19; k++) {
-        if (IS_FORCE(k) && func_002F8CB0(k) != 0 && func_002FB100(k) != 0)
+        int ok = 0;
+
+        if (k < 0)
+            ;
+        else if (k < func_0030AB90())
+            ok = 1;
+        if (ok && func_002F8CB0(k) != 0 && func_002FB100(k) != 0)
             on[8] = 1;
     }
     if (func_001A0700() == 0)
@@ -6050,23 +6140,27 @@ int func_0031DFE0(int c, int f)
     return func_002FBDC0(f) == 0 ? 0x42 : -1;
 }
 
-/* 0x0031E870, 0x124 bytes. Draws the command page: the list (cursor on `index`), the command's
+#pragma push
+#pragma opt_propagation off
+/* 0x0031E870, 0x124 bytes, matching. Draws the command page: the list (cursor on `index`), the command's
  * picture (greyed when not allowed), its cost and the reason it is not allowed. */
 void func_0031E870(void)
 {
     CmdMenu *m = CMD_MENU();
     int why = func_0031DFE0(func_0031D690(m), func_00327D50()), cost;
+    int grey = why <= -1;
 
     func_00388710();
     func_0037EB40(func_0030D7D0(), func_003890A0(), m->index);
-    func_0037E9F0(PS2_ADDR(func_0030D7D0()), func_0031D690(m), 0x154, 0x68, 0x80, why < 0);
+    func_0037E9F0(PS2_ADDR(func_0030D7D0()), func_0031D690(m), 0x154, 0x68, 0x80, grey);
     cost = func_00313DB0(func_0031D690(m), func_00327D50());
     if (cost < 0)
         cost = 0;
     func_00383050(func_0030D7D0(), 0x141, 0x34, 0, 1, cost);
-    if (why >= 0)
+    if (why > -1)
         func_003838B0(PS2_ADDR(func_003725A0(why)), 1);
 }
+#pragma pop
 
 /* 0x0031E9A0, 0x64 bytes. Draws the list window (message 0x3C). */
 void func_0031E9A0(void)
@@ -6135,24 +6229,27 @@ void func_0031EB20(void)
     }
 }
 
-/* 0x0031EBC0, 0x9C bytes. Whether the menu's +0x224 flags hold a single one of bits 0-2 (or
+/* 0x0031EBC0, 0x9C bytes, matching. Whether the menu's +0x224 flags hold a single one of bits 0-2 (or
  * none, without bit 3). */
 int func_0031EBC0(void)
 {
     u32 v = CMD_MENU()->unknown_224;
 
-    if (v & 1)
-        return v == 1;
-    if (v & 2)
-        return v == 2;
-    if (v & 4)
-        return v == 4;
-    if (v & 8)
+    if (v & 1) {
+        if ((v ^ 1) != 0)
+            return 0;
+    } else if (v & 2) {
+        if ((v ^ 2) != 0)
+            return 0;
+    } else if (v & 4) {
+        if ((v ^ 4) != 0)
+            return 0;
+    } else if (v & 8)
         return 0;
     return 1;
 }
 
-/* 0x0031EC60, 0x74 bytes. Resets the list window (its count cut at its last flagged row). */
+/* 0x0031EC60, 0x74 bytes, matching. Resets the list window (its count cut at its last flagged row). */
 void func_0031EC60(void)
 {
     ListWindow *w = &g_007B5900;
@@ -6160,12 +6257,12 @@ void func_0031EC60(void)
 
     func_003F0A00((unsigned char *)(w));
     for (k = 0; k < g_007B5900.count; k++) {
-        if (w->flag[k] != 0) {
-            g_007B5900.count = k;
-            g_007B5900.sel = 0;
-        }
+        if (!w->flag[k])
+            continue;
+        w->count = k;
+        break;
     }
-    g_007B5900.sel = 0;
+    w->sel = 0;
 }
 
 #define KEEP(fn) ((int (*)(u32, int, int))(fn))

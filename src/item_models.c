@@ -122,13 +122,13 @@ int func_002ABA70(int o, int k)
     return r;
 }
 
-/* 0x002AAC50, 0xE4 bytes. A button (lit when `sel`) with its mark in the middle. */
+/* 0x002AAC50, 0xE4 bytes, matching. A button (lit when `sel`) with its mark in the middle. */
 void func_002AAC50(u8 *t, int x, int y, int w, int h, int sel, int p6)
 {
     if (sel == 1)
-        func_002C8500(x, y, 0, w, h, 0x80, 0);
+        func_002C8500(x, y, 0, w, h, 0x80, p6);
     else
-        func_002C80A0(x, y, 0, w, h, 0x80, 0);
+        func_002C80A0(x, y, 0, w, h, 0x80, p6);
     func_001ABE40(t, 0x14, x + w / 2, y + h / 2, 0, -1, -1, 0x80, p6, 1);
 }
 

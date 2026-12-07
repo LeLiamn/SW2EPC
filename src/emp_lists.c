@@ -613,11 +613,11 @@ int func_003956B0(void)
     return 0x58;
 }
 
-/* 0x003957E0, 0x160 bytes. Draws the grid's cells (the cursor's glows). */
+/* 0x003957E0, 0x160 bytes, matching. Draws the grid's cells (the cursor's glows). */
 void func_003957E0(void)
 {
     u8 *q = func_00397160();
-    int r, c;
+    int c, r;
 
     if (q == 0)
         return;
@@ -633,7 +633,7 @@ void func_003957E0(void)
 
                 func_002C5AE0(g);
                 b = g[4];
-                if ((g_007BA85D & 1) == 0)
+                if (SBIT(g_007BA85D, 0) == 0)
                     b = a;
                 func_001ABE40(PS2_LOADP(u8 *, (q + 0x14)), 1, g_007BA850 + c * 0x28, g_007BA852 + r * 0x18,
                               0, 0x28, 0x18, b, 1, 0);

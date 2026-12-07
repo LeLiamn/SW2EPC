@@ -472,7 +472,7 @@ static inline int grp_flags_ok(u32 f)
 {
     int r = 0;
 
-    if ((f & 1) && !(f & 0x8C40002))
+    if ((f & 1) && (!((f & 0x8C40002) ? 1 : 0)) != 0)
         r = 1;
     return r;
 }
@@ -481,14 +481,14 @@ static inline int grp_flags_alive(u32 f)
 {
     int r = 0;
 
-    if (grp_flags_ok(f) && !(f & 4))
+    if (grp_flags_ok(f) && (!((f & 4) ? 1 : 0)) != 0)
         r = 1;
     return r;
 }
 
 #define GROUP_ALIVE2(g) grp_flags_alive(*(u32 *)((u8 *)PS2_PTR((g)[0]) + 0x80))
 
-/* 0x0036EC10, 0x144 bytes. Side `s`'s gate groups get strong defence (1000) and morale 120. */
+/* 0x0036EC10, 0x144 bytes, matching. Side `s`'s gate groups get strong defence (1000) and morale 120. */
 void func_0036EC10(u32 s)
 {
     u32 k;
@@ -501,14 +501,14 @@ void func_0036EC10(u32 s)
 
             if (func_00338410(i)[0x25] == 'G') {
                 g[0x13] = 1000;
-                if (func_00338410(i)[0x23] < 0x78)
+                if ((u32)func_00338410(i)[0x23] < 0x78)
                     func_00338410(i)[0x23] = 0x78;
             }
         }
     }
 }
 
-/* 0x0036ED70, 0x12C bytes. The enemy's gate groups lose their defence. */
+/* 0x0036ED70, 0x12C bytes, matching. The enemy's gate groups lose their defence. */
 void func_0036ED70(u32 side)
 {
     int s = func_0035D5A0(side);
@@ -552,15 +552,15 @@ int func_0036F090(int k)
     return 0;
 }
 
-/* 0x0036F6A0, 0x164 bytes. Whether tactic `t` fits slot `slot` next to the others (`mode`: the
+/* 0x0036F6A0, 0x164 bytes, matching. Whether tactic `t` fits slot `slot` next to the others (`mode`: the
  * battle's kind). */
 int func_0036F6A0(u32 t, u32 slot, u32 *cur, int mode)
 {
     u32 i;
 
-    if (t > 0xC && t < 0x14) {
+    if (t >= 0xD && t < 0x14) {
         for (i = 0; i < 2; i++) {
-            if (i != slot && cur[i] > 0xC && cur[i] < 0x14)
+            if (i != slot && cur[i] >= 0xD && cur[i] < 0x14)
                 return 0;
         }
     }
@@ -578,8 +578,11 @@ int func_0036F6A0(u32 t, u32 slot, u32 *cur, int mode)
         return 0;
     if (func_0036EFC0(t) == 0) {
         for (i = 0; i < 2; i++) {
-            if (i != slot && cur[i] == t)
-                return 0;
+            if (i != slot) {
+                u32 c = cur[i];
+                if (c == t)
+                    return 0;
+            }
         }
     }
     return 1;

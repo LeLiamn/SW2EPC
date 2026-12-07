@@ -126,20 +126,22 @@ int func_003DCF20(u8 *c, u8 i, u32 n)
     return 1;
 }
 
-/* 0x003DD0C0, 0x108 bytes. Whether unit `o` may enter cell `c`. */
+/* 0x003DD0C0, 0x108 bytes, matching. Whether unit `o` may enter cell `c`. */
 int func_003DD0C0(u8 *c, u8 *o)
 {
     u8 *r;
+    u8 side;
 
     if (func_001F1B90(c) != 0)
         return 0;
     if ((*(u32 *)(o + 0x84) & 8) == 0
         && ((*(u32 *)(o + 0x80) & 0x9B0) != 0 || (*(u32 *)(o + 0x84) & 4) != 0))
         return 1;
+    side = o[0x79];
     r = CELL(c);
-    if (r[o[0x79] + 8] >= 6)
+    if (r[side + 8] >= 6)
         return 0;
-    return func_001F1770(c, o[0x79], (char)o[0x74] + 1) != 0;
+    return func_001F1770(c, side, (u8)(o[0x74] + 1)) != 0;
 }
 
 /* 0x003DD1D0, 0xC0 bytes, matching. */
@@ -220,23 +222,27 @@ u8 func_003DD550(int k)
     return 0;
 }
 
-/* 0x003DD5B0, 0xAC bytes. Whether item `k` has property `v`. */
+/* 0x003DD5B0, 0xAC bytes, matching. Whether item `k` has property `v`. */
 int func_003DD5B0(int k, int v)
 {
     if (k < 0x10) {
-        if (k == 0xF) {
-            switch (v) {
-            case 2:
+        switch (k) {
+        case 0xD:
+            if (v == 3)
                 return 1;
-                break;
-            }
-        } else if (k == 0xD && v == 3) {
-            return 1;
+            break;
+        case 0xF:
+            if (v == 2)
+                return 1;
+            break;
+        default:
+            goto zero;
         }
+zero:
         return 0;
     }
     if (k < 0x14)
-        return (1 << (v & 0x1F) & func_0019FBC0(k - 0x10)[0xD]) != 0;
+        return (1 << v & func_0019FBC0(k - 0x10)[0xD]) != 0;
     return 0;
 }
 

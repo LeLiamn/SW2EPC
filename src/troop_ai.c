@@ -931,7 +931,7 @@ void func_00201D30(u8 *s)
     }
 }
 
-/* 0x00201E30, 0x150 bytes. Steps soldier `s`'s running order (or waits without a target). */
+/* 0x00201E30, 0x150 bytes, matching. Steps soldier `s`'s running order (or waits without a target). */
 void func_00201E30(u8 *s)
 {
     u32 f = *(u32 *)(s + 0xBC);
@@ -956,9 +956,10 @@ void func_00201E30(u8 *s)
         } else if ((f & 0x40000) != 0) {
             func_002015A0(s);
         }
-    } else if (*(int *)(PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 0x14)) + 0x210)) + 0x14) == 0) {
-        func_00206080(s);
+        return;
     }
+    if (*(int *)(PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 0x14)) + 0x210)) + 0x14) == 0)
+        func_00206080(s);
 }
 
 /* More soldier steps (0x00202B00-0x00203FFC). */

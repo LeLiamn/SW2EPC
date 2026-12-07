@@ -35,7 +35,7 @@ extern u8 *g_0045D7FC;
 #endif
 extern char g_0045B6D8[];                /* the allocations' source name */
 extern int (*g_0045B580[0x1D])(void), (*g_0045B620[0x1E])(void);
-extern short g_0045B600[][2], g_0045B610[][2];
+extern const short g_0045B600[][2], g_0045B610[][2];
 extern int g_0045BBD0[0xC];
 extern u8 g_007BAF10[], g_007BB510[];
 extern int g_007BAF1C[];
@@ -90,15 +90,15 @@ yes:
     return (g_0045D7EC[s] & 1 << k) != 0;
 }
 
-/* 0x003AFB50, 0x78 bytes. */
+/* 0x003AFB50, 0x78 bytes, matching. */
 void func_003AFB50(u32 s, u32 k, int on)
 {
     if (s >= 2 || k >= 5)
         return;
-    if (on == 0)
-        g_0045D7EC[s] &= ~(1 << (k & 0x1F));
+    if (on != 0)
+        g_0045D7EC[s] |= 1 << k;
     else
-        g_0045D7EC[s] |= 1 << (k & 0x1F);
+        g_0045D7EC[s] &= ~(1 << k);
 }
 
 /* 0x003AFD40, 0x28 bytes, matching. */
@@ -310,14 +310,14 @@ u8 *func_003B2340(void)
     return func_00390940();
 }
 
-/* 0x003B2360, 0x30 bytes. */
+/* 0x003B2360, 0x30 bytes, matching. */
 void func_003B2360(u16 *out, int k)
 {
     out[0] = g_0045B600[k][0];
     out[1] = g_0045B600[k][1];
 }
 
-/* 0x003B2390, 0x30 bytes. */
+/* 0x003B2390, 0x30 bytes, matching. */
 void func_003B2390(u16 *out, int k)
 {
     out[0] = g_0045B610[k][0];
@@ -685,7 +685,7 @@ char *func_003B0C10(int k)
 /* Turn report messages, officer counts, report pages and the battle screen glue (parts of
  * 0x003B8090-0x003BD890). */
 
-extern u32 g_7000015C;
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 extern u8 g_00669D60[];
 extern int g_0041C220[5], g_0041C240[5], g_0041C260[6], g_0041C280[0x17], g_0041C2E0[3];
 extern int g_0041C2F0[6], g_0041C310[6], g_0041C340[0x2D];
@@ -745,22 +745,23 @@ u8 func_003B8230(void)
     return pick(g_0041C260, 6);
 }
 
-/* 0x003B82C0, 0x88 bytes. */
+/* 0x003B82C0, 0x88 bytes, matching. */
 int func_003B82C0(void)
 {
-    char c = func_003B7CF0();
-
-    if (c == 0x11)
-        return 0x37;
-    if (c == 0x10)
-        return 0x36;
-    if (c == 0xF)
-        return 0x35;
-    if (c == 0xE)
-        return 0x34;
-    if (c == 0xD)
+    switch ((u8)func_003B7CF0()) {
+    default:
+        return 0x38;
+    case 0xD:
         return 0x33;
-    return 0x38;
+    case 0xE:
+        return 0x34;
+    case 0xF:
+        return 0x35;
+    case 0x10:
+        return 0x36;
+    case 0x11:
+        return 0x37;
+    }
 }
 
 /* 0x003B8350, 0x74 bytes. */
@@ -844,19 +845,32 @@ int func_003B89C0(int f)
 }
 #pragma pop
 
-/* 0x003B8CD0, 0x98 bytes. */
+/* 0x003B8CD0, 0x98 bytes, matching. */
 int func_003B8CD0(int v)
 {
-    char d = g_00669D60[0x21];
     int k;
 
     func_003B5E90();
-    if (d == 4)
-        k = 0x14;
-    else if (d == 3 || d == 2)
-        k = 0x12;
-    else
+    switch (g_00669D60[0x21]) {
+    default:
         k = 0x10;
+        break;
+    case 0:
+        k = 0x10;
+        break;
+    case 1:
+        k = 0x10;
+        break;
+    case 2:
+        k = 0x12;
+        break;
+    case 3:
+        k = 0x12;
+        break;
+    case 4:
+        k = 0x14;
+        break;
+    }
     return v / k;
 }
 
@@ -964,16 +978,20 @@ u8 func_003BBEC0(u8 k)
     }
 }
 
-/* 0x003BBF30, 0x68 bytes. The previous one. */
-u32 func_003BBF30(u32 v)
+/* 0x003BBF30, 0x68 bytes, matching. The previous one. */
+u8 func_003BBF30(u32 v)
 {
+    u8 b = v;
     int k;
 
-    for (k = (int)(v & 0xFF) - 1; k >= 0; k--) {
-        if (func_003BB8E0(k & 0xFF, 0) > 0)
-            return k & 0xFF;
+    if (b == 0)
+        return 0xFF;
+    for (k = b - 1; ; k--) {
+        if (k < 0)
+            return 0xFF;
+        if (func_003BB8E0(k, 0) > 0)
+            return k;
     }
-    return 0xFF;
 }
 
 /* 0x003BC660, 0x48 bytes, matching. */
@@ -1207,14 +1225,12 @@ char *func_003B9770(int kind)
 }
 void func_002C7310(int x, int y, int a, int w, int h, int b, int c);
 
-/* 0x003B8440, 0xF0 bytes. */
+/* 0x003B8440, 0xF0 bytes, matching. */
 int func_003B8440(void)
 {
     int g = func_002FABC0(func_00327D50());
 
-    switch (func_003B7EB0()) {
-    case 0x16:
-        return g == 1000 ? 0x69 : 0x6A;
+    switch ((u8)func_003B7EB0()) {
     case 0x17:
         return 0x66;
     case 0x18:
@@ -1223,26 +1239,26 @@ int func_003B8440(void)
     case 0x1A:
     case 0x1B:
         return 0x68;
-    default: {
-        u32 r = RAND16() % 3;
-
-        if (r == 1)
-            return 0x6C;
-        if (r == 0)
+    case 0x16:
+        return g == 1000 ? 0x69 : 0x6A;
+    default:
+        switch ((RAND16() & 0xFFFF) % 3) {
+        default:
+            return 0x6D;
+        case 0:
             return 0x6B;
-        return 0x6D;
-    }
+        case 1:
+            return 0x6C;
+        }
     }
 }
 
-/* 0x003B85C0, 0xF0 bytes. */
+/* 0x003B85C0, 0xF0 bytes, matching. */
 int func_003B85C0(void)
 {
     int g = func_002FABC0(func_00327D50());
 
-    switch (func_003B7EB0()) {
-    case 0x16:
-        return g == 1000 ? 0x80 : 0x7E;
+    switch ((u8)func_003B7EB0()) {
     case 0x17:
         return 0x7C;
     case 0x18:
@@ -1251,26 +1267,26 @@ int func_003B85C0(void)
     case 0x1A:
     case 0x1B:
         return 0x7E;
-    default: {
-        u32 r = RAND16() % 3;
-
-        if (r == 1)
-            return 0x81;
-        if (r == 0)
+    case 0x16:
+        return g == 1000 ? 0x80 : 0x7E;
+    default:
+        switch ((RAND16() & 0xFFFF) % 3) {
+        default:
+            return 0x82;
+        case 0:
             return 0x7F;
-        return 0x82;
-    }
+        case 1:
+            return 0x81;
+        }
     }
 }
 
-/* 0x003B86B0, 0x104 bytes. */
+/* 0x003B86B0, 0x104 bytes, matching. */
 int func_003B86B0(void)
 {
     int g = func_002FABC0(func_00327D50());
 
-    switch (func_003B7EB0()) {
-    case 0x16:
-        return g == 1000 ? 0x8B : 0x8C;
+    switch ((u8)func_003B7EB0()) {
     case 0x17:
         return 0x88;
     case 0x18:
@@ -1279,10 +1295,12 @@ int func_003B86B0(void)
     case 0x1A:
     case 0x1B:
         return 0x8A;
+    case 0x16:
+        return g == 1000 ? 0x8B : 0x8C;
     default:
         if (func_0032EB40(func_00327820(), func_00337A10(7), 1) != 0)
             return 0x8D;
-        return (RAND16() & 1) == 0 ? 0x8F : 0x8E;
+        return (RAND16() & 1) != 0 ? 0x8E : 0x8F;
     }
 }
 
@@ -1343,23 +1361,26 @@ void func_003B9630(void)
     func_001B8F60(1, 6, 1);
 }
 
-/* 0x003B9E00, 0xD0 bytes. Draws the line's picture. */
+/* 0x003B9E00, 0xD0 bytes, matching. Draws the line's picture. */
 void func_003B9E00(void)
 {
     u8 *p = func_003B5E90();
-    u8 l = p[0x762], *e = p + l * 8;
-    u32 v = e[0x31];
+    u8 l = p[0x762];
+    u32 v = p[l * 8 + 0x31];
     u8 a = p[0x764];
-    int s;
 
     if (v == 0xFF)
         return;
-    s = *(int *)(p + 0x73C);
-    if (s == 2 || s == 3) {
+    switch (*(int *)(p + 0x73C)) {
+    case 1:
+        if (l > 0 && v == p[l * 8 + 0x29])
+            a = 0x80;
+        break;
+    case 3:
+    case 2:
         if (l < 0x9C && v == p[l * 8 + 0x39])
             a = 0x80;
-    } else if (s == 1 && l != 0 && v == e[0x29]) {
-        a = 0x80;
+        break;
     }
     func_001ABE40(PS2_LOADP(u8 *, (p + 8)), v + 5, 0x118, 0xE0, 0, 0xD8, 0x90, a, 0, 0);
 }
@@ -1368,15 +1389,20 @@ void func_003B9E00(void)
 void func_003B9ED0(void)
 {
     u8 *p = func_003B5E90();
-    u8 l = p[0x762], *e = p + l * 8;
-    int s = *(int *)(p + 0x73C), o = *(int *)(e + 0x2C), k;
+    u8 l = p[0x762];
+    int o = *(int *)(p + l * 8 + 0x2C), k;
     u8 a = p[0x764];
 
-    if (s == 2 || s == 3) {
-        if (l < 0x9C && o == *(int *)(p + l * 8 + 0x34))
+    switch (*(int *)(p + 0x73C)) {
+    case 1:
+        if (l > 0 && o == *(int *)(p + l * 8 + 0x24))
             a = 0x80;
-    } else if (s == 1 && l != 0 && o == *(int *)(e + 0x24)) {
-        a = 0x80;
+        break;
+    case 3:
+    case 2:
+        if (l < 0x9C && o == *(int *)&p[l * 8 + 0x34])
+            a = 0x80;
+        break;
     }
     if (o != -1) {
         k = func_0032D180(o);
@@ -1635,7 +1661,7 @@ char *func_003BAF40(u32 o, int k)
     return func_002F2890(o);
 }
 
-/* 0x003BB520, 0xD0 bytes. Shows map snapshot `k`. */
+/* 0x003BB520, 0xD0 bytes, matching. Shows map snapshot `k`. */
 void func_003BB520(int k)
 {
     int n = func_0030AB90(), p;
@@ -1643,8 +1669,12 @@ void func_003BB520(int k)
 
     func_002F4080(func_00327820());
     func_003A7C10();
-    for (p = 0; p < n; p++)
-        func_003A9A30(p, (*(u64 *)(q + k * 0x18 + 0x5B0) >> (p * 2) & 3) != 0);
+    for (p = 0; p < n; p++) {
+        if ((long long)(*(u64 *)(q + k * 0x18 + 0x5B0) >> (p * 2) & 3) > 0)
+            func_003A9A30(p, 1);
+        else
+            func_003A9A30(p, 0);
+    }
 }
 
 /* 0x003BB6F0, 0xBC bytes. Splits a report line into its 5-byte head and its text; the box's

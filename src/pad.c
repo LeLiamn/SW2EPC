@@ -84,14 +84,14 @@ int func_00170B38(void);
 
 void func_00103510(Pad *p);
 
-/* 0x00103090, 0xF0 bytes. The vibration: sends the motors' levels when they changed (0 when
+/* 0x00103090, 0xF0 bytes, matching. The vibration: sends the motors' levels when they changed (0 when
  * refused), then counts their frames down. */
 int func_00103090(int port)
 {
     Pad *p = &g_00500700[port];
     int i;
 
-    if ((p->flags & 7) >> 2 == 1) {
+    if (PAD_BITS(p)->f2 == 1) {
         u16 value = p->vib[0] + p->vib[1] * 2;
 
         if (p->vib_sent != value) {
@@ -101,10 +101,12 @@ int func_00103090(int port)
         }
     }
     for (i = 0; i < 2; i++) {
-        if (p->vib_timer[i] < 1)
+        if (*(short *)((u8 *)p + i * 2 + 0x50) > 0) {      /* p->vib_timer[i], signed */
+            if (--*(short *)((u8 *)p + i * 2 + 0x50) == 0)
+                p->vib[i] = 0;
+        } else {
             p->vib[i] = 0;
-        else if (--p->vib_timer[i] == 0)
-            p->vib[i] = 0;
+        }
     }
     return 1;
 }
@@ -295,17 +297,15 @@ int func_001037F0(int allowed)
     return old;
 }
 
-/* 0x00103800, 0xC8 bytes. Start + Select held 10 frames on a pad asks for a soft reset. */
+/* 0x00103800, 0xC8 bytes, matching. Start + Select held 10 frames on a pad asks for a soft reset. */
 void func_00103800(void)
 {
     g_0045D20C = 0;
-    if (g_0045D214 == 0) {
-        g_0045D208 = 10;
-    } else {
-        int found = 0, i;
-        Pad *p = g_00500700;
+    if (g_0045D214 != 0) {
+        int i, found = 0;
+        Pad *p;
 
-        for (i = 0; i < 2; i++, p++) {
+        for (i = 0, p = g_00500700; i < 2; i++, p++) {
             u16 now = PAD_READY(p) ? p->now : 0;
 
             if ((now & 0x900) == 0x900) {
@@ -319,6 +319,8 @@ void func_00103800(void)
         } else {
             g_0045D208 = 10;
         }
+    } else {
+        g_0045D208 = 10;
     }
 }
 
@@ -469,7 +471,10 @@ void func_00103E60(int port)
     }
 }
 
-/* 0x00103F30, 0x68 bytes. Closes both ports. */
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
+/* 0x00103F30, 0x68 bytes, matching. Closes both ports. */
 void func_00103F30(void)
 {
     int port;
@@ -478,8 +483,13 @@ void func_00103F30(void)
         if (g_00500700[port].flags & 1)
             func_00103E60(port);
 }
+#pragma pop
 
-/* 0x00103FA0, 0x88 bytes. Opens the ports asked for. */
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
+#pragma opt_common_subs off
+/* 0x00103FA0, 0x88 bytes, matching. Opens the ports asked for. */
 void func_00103FA0(void)
 {
     u32 port;
@@ -488,6 +498,7 @@ void func_00103FA0(void)
         if ((g_0045D204 & (1 << port)) != 0 && (g_00500700[port].flags & 1) == 0)
             func_00103D90(port);
 }
+#pragma pop
 
 /* 0x00104030, 0x8 bytes, matching. */
 int func_00104030(void)
@@ -495,7 +506,10 @@ int func_00104030(void)
     return 0;
 }
 
-/* 0x00104040, 0x90 bytes. Starts libpad and clears both pads; both ports to open. */
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
+/* 0x00104040, 0x90 bytes, matching. Starts libpad and clears both pads; both ports to open. */
 void func_00104040(void)
 {
     int i;
@@ -510,6 +524,7 @@ void func_00104040(void)
         func_00118850((unsigned char *)(&g_00500700[i]), 0x88);
     g_0045D204 = 3;
 }
+#pragma pop
 
 /* 0x001040D0, 0x60 bytes, matching. Closes the ports and stops libpad. */
 void func_001040D0(void)

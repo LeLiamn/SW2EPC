@@ -572,12 +572,12 @@ int func_002B8BC0(u8 *pack, u8 *s, int cursor)
         func_002B6120(pack, 0x43, 0xD, 0xC6 + i * 0x1A, 0x96, 0x1C, i, *(int *)(s + i * 4), 2, 0,
                       alpha);
     for (i = 0; i < 6; i++)
-        func_002B6120(pack, 0x43, 0x15A, 0xA8 + i * 0x1A + (i % 3 == 2), 0x96, 0x1C, i + 2,
+        func_002B6120(pack, 0x43, 0x15A, 0xA8 + i * 0x1A - -(i % 3 == 2), 0x96, 0x1C, i + 2,
                       *(int *)(s + 8 + i * 4), 2, 0, alpha);
     return 0;
 }
 
-/* 0x002B9190, 0x1D0 bytes. Options page 10: the frame, the list box and the eight settings rows
+/* 0x002B9190, 0x1D0 bytes, matching. Options page 10: the frame, the list box and the eight settings rows
  * (words s[0..7]; row `cursor` highlighted), plus the choice window (func_002B9040 with `choice`)
  * when `open` is 1. Returns 0. */
 int func_002B9190(u8 *pack, u8 *s, u8 cursor, int choice, int open)
@@ -591,7 +591,7 @@ int func_002B9190(u8 *pack, u8 *s, u8 cursor, int choice, int open)
         func_002B6120(pack, 0x43, 0xD, 0xC6 + i * 0x1A, 0x96, 0x1C, i, *(int *)(s + i * 4), 2,
                       i == cursor, 0x80);
     for (i = 0; i < 6; i++)
-        func_002B6120(pack, 0x43, 0x15A, 0xA8 + i * 0x1A + (i % 3 == 2), 0x96, 0x1C, i + 2,
+        func_002B6120(pack, 0x43, 0x15A, 0xA8 + i * 0x1A - -(i % 3 == 2), 0x96, 0x1C, i + 2,
                       *(int *)(s + 8 + i * 4), 2, i + 2 == cursor, 0x80);
     if (open == 1)
         func_002B9040(PS2_ADDR(pack), 0xB0, 0x5B, 0, 0xA0, 0xC8, 0x80, 2, choice);

@@ -312,18 +312,12 @@ void func_00255E00(int param_1)
 }
 /* MISSING ['0x5b4d80', '0x5b4d84', '0x5b4d88', '0x5b4d90', '0x5b4d94', '0x5b4d98', '0x5b4de0', '0x5b4de4', '0x76ec60', '0x76ec64', '0x76ec68', '0x76ec6c', '0x76ec70', '0x76ec74', '0x76ec78', '0x76ec7c'] */
 
-/* 0x0029FB30, 0x34 bytes. */
-int func_0029FB30(u8 *param_1)
+/* 0x0029FB30, 0x34 bytes, matching. Returns a float (1.0 or 0.0). */
+float func_0029FB30(u8 *param_1)
 {
-    u32 uVar1;
-
-    if ((int)((u32)*(u16 *)(param_1 + 0x174) - (u32)*(u16 *)(param_1 + 0x172)) < 10) {
-        uVar1 = 0x3F800000;
-    }
-    else {
-        uVar1 = 0;
-    }
-    return uVar1;
+    if ((int)((u32)*(u16 *)(param_1 + 0x174) - (u32)*(u16 *)(param_1 + 0x172)) < 10)
+        return 1.0f;
+    return 0.0f;
 }
 
 /* 0x002A6040, 0x7C bytes. */

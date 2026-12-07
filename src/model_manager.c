@@ -60,6 +60,13 @@ extern ColourDesc g_00407DB0[];
 extern float g_00406740[10][4];          /* ten directions (none, then eight by 45 degrees) */
 extern u8 g_006CDF50[0x40][0x150];
 extern u8 g_006C3590[0xD6][0x30];
+#ifndef SW2E_PC
+extern u8 g_006C3598[];           /* (g_006C3590 + 8, as one function addresses it) */
+extern u8 g_006CDF54[];           /* (g_006CDF50 + 4, the same) */
+#define SLOT_FILE_AT(o) (g_006CDF54 + (o))
+#else
+#define SLOT_FILE_AT(o) (g_006CDF50[0] + 4 + (o))
+#endif
 #ifdef SW2E_PC
 typedef ps2ptr ObjFile;                  /* (a PS2 address) */
 #else
@@ -377,12 +384,18 @@ void func_001BD540(void)
     }
 }
 
-/* 0x001BD5D0, 0x100 bytes. Frees slot `k`'s parts and file. */
+/* 0x001BD5D0, 0x100 bytes, matching. Frees slot `k`'s parts and file. */
 int func_001BD5D0(int k)
 {
-    u8 *s = g_006CDF50[k];
+    u8 *s;
+    int o = k * 0x150;
 
-    if (*(u32 *)(s + 4) != 0 && func_001BD150(k) == 0) {
+    if (*(u32 *)SLOT_FILE_AT(o) == 0)
+        return 1;
+    if (func_001BD150(k) != 0)
+        return 1;
+    s = g_006CDF50[0] + o;
+    {
         if (*(u32 *)(s + 0x10) != 0)
             func_00147D20((unsigned int *)(s + 0x10));
         if (*(u32 *)(s + 0xB8) != 0)
@@ -583,10 +596,14 @@ void func_001BE040(void)
     func_001BC540();
 }
 
-/* 0x001BE0F0, 0xAC bytes. Frees object `k`'s mesh and its texture slot. */
+/* 0x001BE0F0, 0xAC bytes, matching. Frees object `k`'s mesh and its texture slot. */
 void func_001BE0F0(int k)
 {
+#ifdef SW2E_PC
     if (*(u32 *)(g_006C3590[k] + 8) != 0) {
+#else
+    if ((*(u32 *)(g_006C3598 + k * 0x30) ? 1 : 0) != 0) {
+#endif
         ObjectDesc *d = func_001BE950(k);
 
         if (d->tex != 0xFFFF) {

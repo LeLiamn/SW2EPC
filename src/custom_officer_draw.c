@@ -8,6 +8,9 @@
  * with a question mark are hypotheses.
  */
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00375C20   /* the original call here passes pointers */
+#endif
 #define SW2E_FILE_CUSTOM_OFFICER_DRAW_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -17,6 +20,10 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 #include "sw2e_draw.h"
+
+#ifndef SW2E_PC
+void func_00375C20(int, u8 *, int, int *, int);
+#endif
 
 extern int g_0045D0E0[2];                 /* (small data) */
 extern int g_0041CBA0[];
@@ -38,10 +45,14 @@ void func_003D3B50(int x, int y, int a, int b, int c, int k)
         func_001ABEA0(func_00376810(), k + 0x7A, x, y, 0, b, c, 0, 0, 0x40, 0x40, 0x80, a, 0);
 }
 
-/* 0x003D3C10, 0x44 bytes. */
+/* 0x003D3C10, 0x44 bytes, matching. */
 void func_003D3C10(void)
 {
+#ifdef SW2E_PC
     func_00375C20(0, PS2_ADDR(func_00376810()), 0, PS2_ADDR(g_0045D0E0), 1);
+#else
+    func_00375C20(0, func_00376810(), 0, g_0045D0E0, 1);
+#endif
     func_00376100(1, 2, -1);
 }
 

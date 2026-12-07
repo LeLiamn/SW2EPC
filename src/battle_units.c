@@ -404,13 +404,13 @@ void func_0017A530(void)
     g_70000158_SET((u32 *)(q + 6));
 }
 
-/* 0x0017A640, 0x78 bytes. Takes every unit's model away (end of a battle). */
+/* 0x0017A640, 0x78 bytes, matching. Takes every unit's model away (end of a battle). */
 void func_0017A640(void)
 {
-    u8 *u = g_00574DE0[0];
+    u8 *u;
     int k;
 
-    for (k = 0; k < 0x8F; k++, u += 0x630) {
+    for (k = 0, u = g_00574DE0[0]; k < 0x8F; k++, u += 0x630) {
         if (BIT(u, 0x198, 1) && PTR(u, 0x11C) != 0)
             func_00165560(u);
     }

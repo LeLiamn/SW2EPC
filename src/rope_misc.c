@@ -602,7 +602,7 @@ u8 *func_002EE600(void) { return g_007A2278; }
 
 /* The window step of the gallery pages below: result = 1 while the window record 0x7A2034 has
  * been opened fewer than 30 times (counting), else 0. */
-static void gallery_window_step(void)
+static inline void gallery_window_step(void)
 {
     u8 alpha;
 
@@ -622,7 +622,7 @@ void func_002EF150(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, u8 g, u8 h, u8 i)
     *(u32 *)(g_007A2034 + 0x288) = func_003EEF60();
 }
 
-/* 0x002EF180, 0x78 bytes. Gallery mode 12: func_00397330, then the gallery window step. The
+/* 0x002EF180, 0x78 bytes, matching. Gallery mode 12: func_00397330, then the gallery window step. The
  * argument the caller passes is not read. */
 void func_002EF180(u32 a)
 {
@@ -630,7 +630,7 @@ void func_002EF180(u32 a)
     gallery_window_step();
 }
 
-/* 0x002EF200, 0x78 bytes. Gallery mode 13: func_003E4DA0, then the gallery window step. The
+/* 0x002EF200, 0x78 bytes, matching. Gallery mode 13: func_003E4DA0, then the gallery window step. The
  * arguments the caller passes are not read. */
 void func_002EF200(u32 a, u32 b, int c, void *d, u32 e, u8 f, u8 g, u8 h)
 {

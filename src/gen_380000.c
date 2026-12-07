@@ -20,6 +20,7 @@ typedef unsigned long long u64;
 #define SW2E_OWN_PROTO_func_003A0AB0
 #define SW2E_OWN_PROTO_func_003A13B0
 #define SW2E_OWN_PROTO_func_002F4820
+#define SW2E_OWN_PROTO_func_002F57F0   /* func_003A3CE0 passes its int unmasked */
 #endif
 #ifdef SW2E_PC
 #define SW2E_OWN_PROTO_func_00389490   /* (PC: called through table 0x00417670 with a pointer) */
@@ -57,6 +58,7 @@ int func_0035DB20(int, int);
 int func_003A0AB0(int);
 int func_003A13B0(int);
 void func_002F4820(unsigned int, int, int);
+int func_002F57F0(int);
 #endif
 
 #include "sw2e_draw.h"
@@ -1230,7 +1232,7 @@ int func_0038FAC0(int param_1)
 
     iVar1 = func_0038FB10();
     if (param_1 < 0) {
-        param_1 = param_1 + *(int *)PS2_PTR((iVar1 + 0x94));
+        param_1 = *(int *)PS2_PTR((iVar1 + 0x94)) + param_1;
     }
     else if (param_1 >= *(int *)PS2_PTR((iVar1 + 0x94))) {
         param_1 = param_1 - *(int *)PS2_PTR((iVar1 + 0x94));
@@ -2819,13 +2821,13 @@ void func_003A3980(int param_1)
     }
 }
 
-/* 0x003A3CE0, 0xC8 bytes. */
+/* 0x003A3CE0, 0xC8 bytes, matching. */
 void func_003A3CE0(int param_1)
 {
-    int iVar5;
     u8 * puVar2;
     int uVar1;
     int uVar3;
+    int iVar5;
     int uVar4;
 
     uVar3 = func_0039FBF0(param_1);
@@ -2842,7 +2844,7 @@ void func_003A3CE0(int param_1)
         iVar5 = iVar5 + 1;
     } while (iVar5 < 8);
     func_003A0F30(uVar3, puVar2[0x12]);
-    func_003A11B0(uVar3, puVar2[0x13]);
+    func_003A11B0(uVar3, ((signed char *)puVar2)[0x13]);
 }
 
 /* 0x003A3DB0, 0x7C bytes, matching. */
@@ -7205,7 +7207,9 @@ int func_003F1F10(u32 *param_1)
     return 1;
 }
 
-/* 0x003F2780, 0x90 bytes. */
+#pragma push
+#pragma opt_propagation off
+/* 0x003F2780, 0x90 bytes, matching. */
 int func_003F2780(u32 *param_1)
 {
     int iVar4;
@@ -7215,13 +7219,14 @@ int func_003F2780(u32 *param_1)
     *param_1 = 0;
     uVar3 = 0;
     for (; iVar4 < func_0030AB90(); iVar4++) {
-        if (func_0030B240(iVar4, 4) - 2U < 2) {
+        if ((u32)(func_0030B240(iVar4, 4) - 2) < 2) {
             func_0030B1B0(iVar4, 4, 0);
             uVar3 = 1;
         }
     }
     return uVar3;
 }
+#pragma pop
 
 /* 0x003F2950, 0xAC bytes, matching. */
 int func_003F2950(u32 *param_1)

@@ -124,14 +124,14 @@ void func_003D8300(void)
     }
 }
 
-/* 0x003D83C0, 0x94 bytes. They slide out. */
+/* 0x003D83C0, 0x94 bytes, matching. They slide out. */
 void func_003D83C0(void)
 {
     u8 *e = EDIT();
     int k;
 
-    for (k = 0; k < 10; k++) {
-        WindowAnim *w = WIN(e, 0xAB0) + k;
+    for (k = 0; k < 10; k++, e += sizeof(WindowAnim)) {
+        WindowAnim *w = WIN(e, 0xAB0);
         short y = 0x48 + k * 0x18;
 
         WIN_SET(w, 8, y, 0, 0, 0x80);
@@ -350,7 +350,7 @@ void func_003D9080(void)
         WIN_TO(WIN(e, 0xA4C) + k, 0x200, (k == 1 || k == 0 ? -1 : 0) + 0xB4 + k * 0x22, 0, 0, 0, 5);
 }
 
-/* 0x003D9140, 0x104 bytes. */
+/* 0x003D9140, 0x104 bytes, matching. */
 void func_003D9140(void)
 {
     u8 *e = EDIT();
@@ -361,11 +361,22 @@ void func_003D9140(void)
     WIN_TO(WIN(e, 0x9FC), -0xC4, 0x72, 0, 0, 0, 5);
     WIN_TO(WIN(e, 0xA10), -0xC4, 0xA4, 0, 0, 0, 5);
     WIN_TO(WIN(e, 0x9C0), 0x2D8, 0x8A, 0xD8, 0x48, 0, 5);
-    for (k = 0; k < 4; k++)
-        WIN_TO(WIN(e, 0xA4C) + k, 0x200, (k == 0 ? -1 : 0) + 0xD6 + k * 0x22, 0, 0, 0, 5);
+    for (k = 0; k < 4; k++, e += sizeof(WindowAnim)) {
+        int d;
+
+        switch (k) {
+        case 0:
+            d = -1;
+            break;
+        default:
+            d = 0;
+            break;
+        }
+        WIN_TO(WIN(e, 0xA4C), 0x200, d + (0xD6 + k * 0x22), 0, 0, 0, 5);
+    }
 }
 
-/* 0x003D9250, 0x108 bytes. */
+/* 0x003D9250, 0x108 bytes, matching. */
 void func_003D9250(void)
 {
     u8 *e = EDIT();
@@ -373,11 +384,10 @@ void func_003D9250(void)
 
     FRAMES(e) = 5;
     for (k = 0; k < 11; k++) {
-        WindowAnim *w = WIN(e, 0xAB0) + k;
         short y = k == 10 ? 0x148 : 0x37 + k * 0x1A;
 
-        WIN_SET(w, 0x10, y, 0, 0, 0x80);
-        WIN_TO(w, -0xC4, y, 0, 0, 0, 5);
+        WIN_SET(WIN(e + k * 0x14, 0xAB0), 0x10, y, 0, 0, 0x80);
+        WIN_TO(WIN(e + k * 0x14, 0xAB0), -0xC4, y, 0, 0, 0, 5);
     }
     v = *(int *)(e + 0xB0);
     if (v == 0 || v == 3 || (u32)(v - 8) < 2)
@@ -466,20 +476,29 @@ int func_003DAA60(void)
     return 1;
 }
 
-/* 0x003DAC30, 0x6C bytes. */
+/* 0x003DAC30, 0x6C bytes, matching. */
 int func_003DAC30(int k)
 {
-    if (k == 4)
-        return 6;
-    if (k == 3)
-        return 4;
-    if (k == 2)
-        return 5;
-    if (k == 1)
-        return 7;
-    if (k == 0)
-        return 9;
-    return 0;
+    int r = 0;
+
+    switch (k) {
+    case 0:
+        r = 9;
+        break;
+    case 1:
+        r = 7;
+        break;
+    case 2:
+        r = 5;
+        break;
+    case 3:
+        r = 4;
+        break;
+    case 4:
+        r = 6;
+        break;
+    }
+    return r;
 }
 
 /* ---- Sliding boxes, first kind: a pool of 0x4C-byte records (gp 0x0045D830). ---- */
@@ -509,7 +528,7 @@ extern int g_0045D834;
 extern Box5 g_0045C4C0;
 
 /* 0x003DB0C0, 0x54 bytes, matching. */
-void func_003DB0C0(SlideBox *b)
+static void func_003DB0C0(SlideBox *b)
 {
     b->to.x = 0; b->to.y = 0; b->to.w = 0; b->to.h = 0; b->to.a = 0;
     b->from.x = 0; b->from.y = 0; b->from.w = 0; b->from.h = 0; b->from.a = 0;
@@ -520,10 +539,11 @@ void func_003DB0C0(SlideBox *b)
     b->state = 0;
 }
 
-/* 0x003DB120, 0x88 bytes. Makes a pool of `n` boxes. */
+/* 0x003DB120, 0x88 bytes, matching. Makes a pool of `n` boxes. */
 void func_003DB120(int n)
 {
     int k;
+    SlideBox *b;
 
     if (g_0045D830 != 0) {
         func_00102EC0((unsigned char *)(g_0045D830));
@@ -531,8 +551,9 @@ void func_003DB120(int n)
     }
     g_0045D834 = n;
     g_0045D830_SET((SlideBox *)(func_00102DB0(0x10, n * 0x4C)));
-    for (k = 0; k < n; k++)
-        func_003DB0C0(&g_0045D830[k]);
+    b = g_0045D830;
+    for (k = 0; k < n; k++, b++)
+        func_003DB0C0(b);
 }
 
 /* 0x003DB1E0, 0x3C bytes, matching. */
@@ -545,11 +566,11 @@ void func_003DB1E0(SlideBox *b, int id, Box5 *to)
     b->state = 0;
 }
 
-/* 0x003DB220, 0x84 bytes. Sets box `id` (or takes a free one). */
+/* 0x003DB220, 0x84 bytes, matching. Sets box `id` (or takes a free one). */
 void func_003DB220(int id, Box5 *to)
 {
-    SlideBox *f = 0, *b;
     int k;
+    SlideBox *f = 0, *b;
 
     if (g_0045D830 == 0)
         return;
@@ -567,23 +588,8 @@ void func_003DB220(int id, Box5 *to)
     }
 }
 
-/* Where a box comes from (the original writes x for the vertical kinds too). */
-#define BOX_FROM(b, kind) do {                                          \
-    (b)->from = (b)->to;                                                \
-    if ((kind) == 5)                                                    \
-        (b)->from.a = 0;                                                \
-    else if ((kind) == 4)                                               \
-        (b)->from.x = 0x1C0;                                            \
-    else if ((kind) == 3)                                               \
-        (b)->from.x = -(b)->to.h;                                       \
-    else if ((kind) == 2)                                               \
-        (b)->from.x = 0x200;                                            \
-    else if ((kind) == 1)                                               \
-        (b)->from.x = -(b)->to.w;                                       \
-} while (0)
-
-/* 0x003DB2B0, 0x144 bytes. Opens (`open`) or closes a box. */
-void func_003DB2B0(SlideBox *b, int open, int kind)
+/* 0x003DB2B0, 0x144 bytes, matching. Opens (`open`) or closes a box. */
+static void func_003DB2B0(SlideBox *b, int open, int kind)
 {
     if (open != 0) {
         if (b->state == 1)
@@ -596,69 +602,106 @@ void func_003DB2B0(SlideBox *b, int open, int kind)
     }
     b->t = 0;
     b->kind = kind;
-    BOX_FROM(b, kind);
+    b->from = b->to;              /* where the box comes from (x for the vertical kinds too) */
+    switch (kind) {
+    case 1:
+        b->from.x = -b->to.w;
+        break;
+    case 2:
+        b->from.x = 0x200;
+        break;
+    case 3:
+        b->from.x = -b->to.h;
+        break;
+    case 4:
+        b->from.x = 0x1C0;
+        break;
+    case 5:
+        b->from.a = 0;
+        break;
+    }
     if (open != 0)
         b->cur = b->from;
     else
         b->cur = b->to;
 }
 
-/* 0x003DB400, 0x5C bytes. */
+/* 0x003DB400, 0x5C bytes, matching. */
 void func_003DB400(int id, int open, int kind)
 {
-    SlideBox *b;
     int k;
+    SlideBox *b;
 
     if (g_0045D830 == 0)
         return;
     for (k = 0, b = g_0045D830; k < g_0045D834; k++, b++) {
-        if (b->id == id)
+        if (b->id == id) {
             func_003DB2B0(b, open, kind);
+            return;
+        }
     }
 }
 
-/* 0x003DB4A0, 0x264 bytes. An opening box's frame (5 frames). */
-void func_003DB4A0(SlideBox *b)
+/* 0x003DB4A0, 0x264 bytes, matching. An opening box's frame (5 frames). */
+static void func_003DB4A0(SlideBox *b)
 {
-    int v;
+    Box5 *f = &b->from;
+    Box5 *c = &b->cur;
+    int f0, e, v;
 
     switch (b->kind) {
     case 0:
         b->t = 5;
         break;
     case 1:
-        v = b->from.x + b->t * (b->to.x - b->from.x) / 5;
-        b->cur.x = v < b->to.x ? v : b->to.x;
+        f0 = f->x;
+        e = b->to.x;
+        v = f0 + b->t * (e - f0) / 5;
+        c->x = v < e ? v : e;
         break;
     case 2:
-        v = b->from.x + b->t * (b->to.x - b->from.x) / 5;
-        b->cur.x = v < b->to.x ? b->to.x : v;
+        f0 = f->x;
+        e = b->to.x;
+        v = f0 + b->t * (e - f0) / 5;
+        c->x = v < e ? e : v;
         break;
     case 3:
-        v = b->from.y + b->t * (b->to.y - b->from.y) / 5;
-        b->cur.y = v < b->to.y ? v : b->to.y;
+        f0 = f->y;
+        e = b->to.y;
+        v = f0 + b->t * (e - f0) / 5;
+        c->y = v < e ? v : e;
         break;
     case 4:
-        v = b->from.y + b->t * (b->to.y - b->from.y) / 5;
-        b->cur.y = v < b->to.y ? b->to.y : v;
+        f0 = f->y;
+        e = b->to.y;
+        v = f0 + b->t * (e - f0) / 5;
+        c->y = v < e ? e : v;
         break;
     case 5:
-        v = b->from.a + b->t * (b->to.a - b->from.a) / 5;
-        b->cur.a = v < b->to.a ? v : b->to.a;
+        f0 = f->a;
+        e = b->to.a;
+        v = f0 + b->t * (e - f0) / 5;
+        c->a = v < e ? v : e;
         break;
     }
     b->t++;
     if (b->t > 5) {
         b->t = 0;
         b->state = 2;
-        b->cur = b->to;
+        c->x = b->to.x;
+        c->y = b->to.y;
+        c->w = b->to.w;
+        c->h = b->to.h;
+        c->a = b->to.a;
     }
 }
 
-/* 0x003DB710, 0x14C bytes. A closing box's frame (freed at the end). */
-void func_003DB710(SlideBox *b)
+/* 0x003DB710, 0x14C bytes, matching. A closing box's frame (freed at the end). */
+static void func_003DB710(SlideBox *b)
 {
-    int v;
+    Box5 *f = &b->from;
+    Box5 *c = &b->cur;
+    int e, f0, v;
 
     switch (b->kind) {
     case 0:
@@ -666,15 +709,19 @@ void func_003DB710(SlideBox *b)
         break;
     case 1:
     case 2:
-        b->cur.x = b->to.x - b->t * (b->to.x - b->from.x) / 5;
+        e = b->to.x;
+        c->x = e - b->t * (e - f->x) / 5;
         break;
     case 3:
     case 4:
-        b->cur.y = b->to.y - b->t * (b->to.y - b->from.y) / 5;
+        e = b->to.y;
+        c->y = e - b->t * (e - f->y) / 5;
         break;
     case 5:
-        v = b->to.a - b->t * (b->to.a - b->from.a) / 5;
-        b->cur.a = v < b->from.a ? b->from.a : v;
+        f0 = f->a;
+        e = b->to.a;
+        v = e - b->t * (e - f0) / 5;
+        c->a = v < f0 ? f0 : v;
         break;
     }
     b->t++;
@@ -682,20 +729,23 @@ void func_003DB710(SlideBox *b)
         func_003DB0C0(b);
 }
 
-/* 0x003DB860, 0x94 bytes. Steps every box. */
+/* 0x003DB860, 0x94 bytes, matching. Steps every box. */
 void func_003DB860(void)
 {
-    SlideBox *b = g_0045D830;
     int k;
+    SlideBox *b = g_0045D830;
 
     if (b == 0)
         return;
-    for (k = 0; k < g_0045D834; k++, b++) {
-        if (b->id != -1) {
+    for (k = 0; k < g_0045D834; k++) {
+        if (b->id == -1) {
+            b++;
+        } else {
             if (b->state == 1)
                 func_003DB4A0(b);
             if (b->state == 3)
                 func_003DB710(b);
+            b++;
         }
     }
 }
@@ -730,7 +780,7 @@ typedef struct {
 extern LineBox g_007BEC50[0x1A];
 
 /* 0x003DB950, 0x60 bytes, matching. */
-void func_003DB950(LineBox *b)
+static void func_003DB950(LineBox *b)
 {
     b->to.x = 0; b->to.y = 0; b->to.w = 0; b->to.h = 0; b->to.a = 0;
     b->from.x = 0; b->from.y = 0; b->from.w = 0; b->from.h = 0; b->from.a = 0;
@@ -745,7 +795,7 @@ void func_003DB950(LineBox *b)
 }
 
 /* 0x003DB9B0, 0x3C bytes, matching. */
-void func_003DB9B0(LineBox *b, int id, Box5 *to)
+static void func_003DB9B0(LineBox *b, int id, Box5 *to)
 {
     b->to = *to;
     b->id = id;
@@ -754,7 +804,7 @@ void func_003DB9B0(LineBox *b, int id, Box5 *to)
     b->state = 0;
 }
 
-/* 0x003DB9F0, 0x160 bytes. Opens (`open`) or closes a box of `n` lines. */
+/* 0x003DB9F0, 0x160 bytes, matching. Opens (`open`) or closes a box of `n` lines. */
 void func_003DB9F0(LineBox *b, int open, int kind, int n)
 {
     if (open != 0) {
@@ -771,39 +821,75 @@ void func_003DB9F0(LineBox *b, int open, int kind, int n)
     b->step = 10;
     b->end = (n - 1) * 2 + 10;
     b->kind = kind;
-    BOX_FROM(b, kind);
+    b->from = b->to;              /* where the box comes from (x for the vertical kinds too) */
+    switch (kind) {
+    case 1:
+        b->from.x = -b->to.w;
+        break;
+    case 2:
+        b->from.x = 0x200;
+        break;
+    case 3:
+        b->from.x = -b->to.h;
+        break;
+    case 4:
+        b->from.x = 0x1C0;
+        break;
+    case 5:
+        b->from.a = 0;
+        break;
+    }
     if (open != 0)
         b->cur = b->from;
     else
         b->cur = b->to;
 }
 
-/* 0x003DBB90, 0x1B0 bytes. Box `b` opening at frame `t` of `d`, into `out`. */
-void func_003DBB90(Box5 *out, LineBox *b, int t, int d)
+/* 0x003DBB90, 0x1B0 bytes, matching. Box `b` opening at frame `t` of `d`, into `out`. */
+static void func_003DBB90(Box5 *out, LineBox *b, int t, int d)
 {
-    int v;
+    Box5 *f = &b->from;
+    int f0, e, v;
 
-    if (b->kind == 5) {
-        v = b->from.a + t * (b->to.a - b->from.a) / d;
-        out->a = v < b->to.a ? v : b->to.a;
-    } else if (b->kind == 4) {
-        v = b->from.y + t * (b->to.y - b->from.y) / d;
-        out->y = v < b->to.y ? b->to.y : v;
-    } else if (b->kind == 3) {
-        v = b->from.y + t * (b->to.y - b->from.y) / d;
-        out->y = v < b->to.y ? v : b->to.y;
-    } else if (b->kind == 2) {
-        v = b->from.x + t * (b->to.x - b->from.x) / d;
-        out->x = v < b->to.x ? b->to.x : v;
-    } else if (b->kind == 1) {
-        v = b->from.x + t * (b->to.x - b->from.x) / d;
-        out->x = v < b->to.x ? v : b->to.x;
+    switch (b->kind) {
+    case 1:
+        f0 = f->x;
+        e = b->to.x;
+        v = f0 + t * (e - f0) / d;
+        out->x = v < e ? v : e;
+        break;
+    case 2:
+        f0 = f->x;
+        e = b->to.x;
+        v = f0 + t * (e - f0) / d;
+        out->x = v < e ? e : v;
+        break;
+    case 3:
+        f0 = f->y;
+        e = b->to.y;
+        v = f0 + t * (e - f0) / d;
+        out->y = v < e ? v : e;
+        break;
+    case 4:
+        f0 = f->y;
+        e = b->to.y;
+        v = f0 + t * (e - f0) / d;
+        out->y = v < e ? e : v;
+        break;
+    case 5:
+        f0 = f->a;
+        e = b->to.a;
+        v = f0 + t * (e - f0) / d;
+        out->a = v < e ? v : e;
+        break;
     }
 }
 
-/* 0x003DBD40, 0xB0 bytes. */
-void func_003DBD40(LineBox *b)
+/* 0x003DBD40, 0xB0 bytes, matching. */
+static void func_003DBD40(LineBox *b)
 {
+    Box5 *c = &b->cur;
+
     switch (b->kind) {
     case 0:
         b->t = b->end;
@@ -813,43 +899,61 @@ void func_003DBD40(LineBox *b)
     case 3:
     case 4:
     case 5:
-        func_003DBB90(&b->cur, b, b->t, b->step);
+        func_003DBB90(c, b, b->t, b->step);
         break;
     }
     b->t++;
     if (b->t > b->end) {
         b->t = 0;
         b->state = 2;
-        b->cur = b->to;
+        c->x = b->to.x;
+        c->y = b->to.y;
+        c->w = b->to.w;
+        c->h = b->to.h;
+        c->a = b->to.a;
     }
 }
 
-/* 0x003DBDF0, 0x1B0 bytes. Closing. */
-void func_003DBDF0(Box5 *out, LineBox *b, int t, int d)
+/* 0x003DBDF0, 0x1B0 bytes, matching. Closing. */
+static void func_003DBDF0(Box5 *out, LineBox *b, int t, int d)
 {
-    int v;
+    Box5 *f = &b->from;
+    int e, v;
 
-    if (b->kind == 5) {
-        v = b->to.a - t * (b->to.a - b->from.a) / d;
-        out->a = v < b->from.a ? b->from.a : v;
-    } else if (b->kind == 4) {
-        v = b->to.y - t * (b->to.y - b->from.y) / d;
-        out->y = v < b->to.y ? v : b->to.y;
-    } else if (b->kind == 3) {
-        v = b->to.y - t * (b->to.y - b->from.y) / d;
-        out->y = v < b->to.y ? b->to.y : v;
-    } else if (b->kind == 2) {
-        v = b->to.x - t * (b->to.x - b->from.x) / d;
-        out->x = v < b->to.x ? v : b->to.x;
-    } else if (b->kind == 1) {
-        v = b->to.x - t * (b->to.x - b->from.x) / d;
-        out->x = v < b->to.x ? b->to.x : v;
+    switch (b->kind) {
+    case 1:
+        e = b->to.x;
+        v = e - t * (e - f->x) / d;
+        out->x = v < e ? e : v;
+        break;
+    case 2:
+        e = b->to.x;
+        v = e - t * (e - f->x) / d;
+        out->x = v < e ? v : e;
+        break;
+    case 3:
+        e = b->to.y;
+        v = e - t * (e - f->y) / d;
+        out->y = v < e ? e : v;
+        break;
+    case 4:
+        e = b->to.y;
+        v = e - t * (e - f->y) / d;
+        out->y = v < e ? v : e;
+        break;
+    case 5:
+        e = f->a;
+        v = b->to.a - t * (b->to.a - e) / d;
+        out->a = v < e ? e : v;
+        break;
     }
 }
 
-/* 0x003DBFA0, 0x84 bytes. */
-void func_003DBFA0(LineBox *b)
+/* 0x003DBFA0, 0x84 bytes, matching. */
+static void func_003DBFA0(LineBox *b)
 {
+    Box5 *c = &b->cur;
+
     switch (b->kind) {
     case 0:
         b->t = b->end;
@@ -859,7 +963,7 @@ void func_003DBFA0(LineBox *b)
     case 3:
     case 4:
     case 5:
-        func_003DBDF0(&b->cur, b, b->t, b->step);
+        func_003DBDF0(c, b, b->t, b->step);
         break;
     }
     b->t++;
@@ -867,7 +971,7 @@ void func_003DBFA0(LineBox *b)
         func_003DB950(b);
 }
 
-/* 0x003DC040, 0x40 bytes. */
+/* 0x003DC040, 0x40 bytes, matching. */
 void func_003DC040(void)
 {
     int k;
@@ -876,20 +980,20 @@ void func_003DC040(void)
         func_003DB950(&g_007BEC50[k]);
 }
 
-/* 0x003DC090, 0x48 bytes. */
+/* 0x003DC090, 0x48 bytes, matching. */
 void func_003DC090(int k, Box5 *to)
 {
     func_003DB950(&g_007BEC50[k]);
     func_003DB9B0(&g_007BEC50[k], k, to);
 }
 
-/* 0x003DC110, 0x64 bytes. */
+/* 0x003DC110, 0x64 bytes, matching. */
 void func_003DC110(void)
 {
-    LineBox *b = g_007BEC50;
     int k;
+    LineBox *b;
 
-    for (k = 0; k < 0x1A; k++, b++) {
+    for (k = 0, b = g_007BEC50; k < 0x1A; k++, b++) {
         if (b->state == 1)
             func_003DBD40(b);
         if (b->state == 3)

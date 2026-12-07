@@ -770,9 +770,9 @@ void func_00166160(Unit *u)
     U16(u, 0x1CC) = 0xFFFF;
     U16(u, 0x1CE) = 0xFFFF;
     U32(u, 0x19C) = 0;
-    if (S32(u, 0x128) != -1) {
-        func_002A5B10(S32(u, 0x128));
-        S32(u, 0x128) = -1;
+    if (*(int *)(u + 0x128) != -1) {
+        func_002A5B10(*(int *)(u + 0x128));
+        *(int *)(u + 0x128) = -1;
     }
     func_001649C0(u);
 }
@@ -1408,23 +1408,23 @@ void func_00209190(float *a, float *b, u8 player, int c);
  * cleared) or off: a trail still drawing (+0xA) is only told to stop (+0x10). */
 void func_00168400(float f, int player, u8 *part, int on)
 {
-    u8 *t = PTR(part, 0x68);
+    u8 *t = PS2_LOADP(u8 *, (part + 0x68));
 
     if (on && t == 0) {
         func_0016F8E0(f, (float *)(part), player);
-        BIT(part, 0x60, 2) = 0;
+        (((Bits8 *)(part + 0x60))->f2) = 0;
     } else if (!on) {
         if (t != 0) {
-            if (U8(t, 10) != 0) {
-                U32(t, 0x10) = 0;
+            if (*(u8 *)(t + 10) > 0) {
+                *(u32 *)(t + 0x10) = 0;
             } else {
                 func_002088C0(t);
-                PTR_SET(part, 0x68, 0);
+                PS2_STOREP(u8 *, (part + 0x68), 0);
             }
         }
-    } else if (t != 0 && U32(t, 0x10) == 0) {
+    } else if (t != 0 && *(u32 *)(t + 0x10) == 0) {
         func_002088C0(t);
-        PTR_SET(part, 0x68, 0);
+        PS2_STOREP(u8 *, (part + 0x68), 0);
     }
 }
 
@@ -1479,7 +1479,7 @@ int func_001684C0(float f, int player, u8 *w, int on, int second, int link, u16 
     return done;
 }
 
-/* 0x00168730, 0x90 bytes. Starts a trail for a unit's slot (+0x28) between the two points of
+/* 0x00168730, 0x90 bytes, matching. Starts a trail for a unit's slot (+0x28) between the two points of
  * `c` (func_00209190). Whether it started. */
 int func_00168730(Unit *u, u8 *slot, int c)
 {
@@ -1490,11 +1490,11 @@ int func_00168730(Unit *u, u8 *slot, int c)
         return 0;
     if (slot == 0)
         return 0;
-    func_00209190(a, b, U8(u, 0x14E), c);
+    func_00209190(a, b, *(u8 *)(u + 0x14E), c);
     t = func_002087A0();
     PTR_SET(slot, 0x28, t);
     if (t != 0) {
-        func_00208820(t, (unsigned int *)(a), (unsigned int *)(b), U8(u, 0x14E));
+        func_00208820(t, (unsigned int *)(a), (unsigned int *)(b), *(u8 *)(u + 0x14E));
         return 1;
     }
     return 0;
@@ -2112,16 +2112,16 @@ void func_0016A6E0(Unit *u, u8 *hit, void *a, short n)
     }
 }
 
-/* 0x0016A820, 0x74 bytes. Lowers +0x168 by 5 x `n`; at 0 it ends (+0x18B cleared). */
+/* 0x0016A820, 0x74 bytes, matching. Lowers +0x168 by 5 x `n`; at 0 it ends (+0x18B cleared). */
 void func_0016A820(Unit *u, short n)
 {
-    if ((float)(int)(short)(n * 5) < F32(u, 0x168))
-        F32(u, 0x168) = F32(u, 0x168) - (float)(int)(short)(n * 5);
+    if (!(*(float *)(u + 0x168) <= (float)(int)(short)(n * 5)))
+        *(float *)(u + 0x168) = *(float *)(u + 0x168) - (float)(int)(short)(n * 5);
     else
-        F32(u, 0x168) = 0.0f;
-    if (F32(u, 0x168) <= 0.0001f) {
-        F32(u, 0x168) = 0.0f;
-        U8(u, 0x18B) = 0;
+        *(float *)(u + 0x168) = 0.0f;
+    if (*(float *)(u + 0x168) <= 0.0001f) {
+        *(float *)(u + 0x168) = 0.0f;
+        *(u8 *)(u + 0x18B) = 0;
     }
 }
 
@@ -2625,10 +2625,10 @@ void func_0016BFD0(Unit *u, u8 *x)
 {
     int k;
 
-    if (U16(x, 0x94) == S16(u, 0x258))
-        S16(u, 0x258) = -1;
+    if (*(u16 *)(x + 0x94) == *(short *)(u + 0x258))
+        *(short *)(u + 0x258) = -1;
     for (k = 0; k < 6; k++) {
-        if (U16(x, 0x94) == S16(u, 0x260 + k * 2))
+        if (*(u16 *)(x + 0x94) == S16(u, 0x260 + k * 2))
             S16(u, 0x260 + k * 2) = -1;
     }
 }
@@ -2836,12 +2836,12 @@ u8 *func_0016C980(int p, int k)
     return g_0056CCE0[p][k];
 }
 
-/* 0x0016C9B0, 0x4C bytes. Stops the unit's sound (+0x128) and plays sound 0x23E. */
+/* 0x0016C9B0, 0x4C bytes, matching. Stops the unit's sound (+0x128) and plays sound 0x23E. */
 void func_0016C9B0(Unit *u)
 {
-    if (S32(u, 0x128) != -1) {
-        func_002A5B10(S32(u, 0x128));
-        S32(u, 0x128) = -1;
+    if (*(int *)(u + 0x128) != -1) {
+        func_002A5B10(*(int *)(u + 0x128));
+        *(int *)(u + 0x128) = -1;
     }
     func_002A6770(U8(u, 0x14E), 0x23E);
 }

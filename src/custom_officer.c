@@ -132,7 +132,9 @@ u32 func_0039E800(int k)
     return *(u8 *)(CUSTOM(k) + 0x30);
 }
 
-/* 0x0039E820, 0x58 bytes. Clears them all. */
+#pragma push
+#pragma opt_strength_reduction off
+/* 0x0039E820, 0x58 bytes, matching. Clears them all. */
 void func_0039E820(void)
 {
     u32 k;
@@ -140,6 +142,7 @@ void func_0039E820(void)
     for (k = 0; k < 0xF; k++)
         func_0011ED38(CUSTOM(k), 0, 0x38);
 }
+#pragma pop
 
 /* 0x0039E880, 0x20 bytes, matching. */
 u32 func_0039E880(int a, int b)

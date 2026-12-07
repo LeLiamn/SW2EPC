@@ -34,15 +34,27 @@ extern u8 g_005B5060[][0xD0];            /* the weapon kinds' records (motions a
 
 void func_0017BE10(float *v);            /* a new random velocity? */
 
-/* 0x0017C0D0, 0x4C bytes. Clears a shake. */
+/* 0x0017C0D0, 0x4C bytes, matching. Clears a shake (stores written out, as the original). */
 void func_0017C0D0(u32 *s)
 {
-    int k;
-
     s[0] = 0;
     s[1] = 0;
-    for (k = 4; k < 0x14; k++)
-        s[k] = 0;
+    s[4] = 0;
+    s[5] = 0;
+    s[6] = 0;
+    s[7] = 0;
+    s[8] = 0;
+    s[9] = 0;
+    s[10] = 0;
+    s[11] = 0;
+    s[12] = 0;
+    s[13] = 0;
+    s[14] = 0;
+    s[15] = 0;
+    s[16] = 0;
+    s[17] = 0;
+    s[18] = 0;
+    s[19] = 0;
 }
 
 /* 0x0017C120, 0x50 bytes. Starts a shake of `n` frames: new velocities, offsets at 0. */

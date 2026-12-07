@@ -28,9 +28,17 @@ typedef unsigned int u32;
 
 
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_001FD9A0   /* the original callers here see it this way */
+void func_001FD9A0(int zwrite, int b);
+#endif
 #include "sw2e_mem.h"
-
 #include "sw2e_protos.h"
+#ifdef SW2E_PC
+#define CALL_001FD9A0(z) func_001FD9A0(z)
+#else   /* the original passes the value in a1 too */
+#define CALL_001FD9A0(z) func_001FD9A0(z, z)
+#endif
 
 
 
@@ -705,76 +713,35 @@ void func_00184DD0(void)
 
 
 
-/* 0x00185390, 0x128 bytes. */
+/* 0x00185390, 0x128 bytes, matching. */
 
 void func_00185390(void)
-
 {
+    int stage, v;
 
-    int iVar1;
-
-    int iVar2;
-
-
-
-    if (*(u32 *)g_00669DB8 == 2) {
-
-        iVar1 = *(int *)PS2_PTR(((*(u32 *)g_00669F98 % 5) * 4 + 0x669DC0));
-
-    }
-
-    else {
-
-        iVar1 = *(u32 *)(g_00669DB8 + 0x8);
-
-    }
-
+    if (*(int *)g_00669DB8 == 2)
+        stage = ((int *)(g_00669DB8 + 8))[*(int *)g_00669F98 % 5];
+    else
+        stage = *(int *)(g_00669DB8 + 8);
     func_00354500();
-
     func_003E5970();
-
     func_003E5D80();
-
-    if (*(u32 *)g_00669DB8 == 2) {
-
-        iVar2 = 0x54;
-
-    }
-
-    else {
-
-        iVar2 = iVar1;
-
-        if (*(u32 *)g_00669DB8 == 3) {
-
-            iVar2 = 0x55;
-
-        }
-
-    }
-
-    *(u32 *)(g_005BD724) = *(u32 *)(g_005BA694) + iVar2 * 100;
-
+    v = stage;
+    if (*(int *)g_00669DB8 == 2)
+        v = 0x54;
+    else if (*(int *)g_00669DB8 == 3)
+        v = 0x55;
+    *(u32 *)(g_005BD724) = *(u32 *)(g_005BA694) + v * 100;
     func_0022FF10();
-
     func_001BC2C0();
-
     func_00184DD0();
-
     func_00347AC0();
-
     func_003E5570();
-
     func_001BB7F0(1);
-
     func_003E55F0();
-
-    iVar2 = *(u32 *)g_00669DB8;
-
-    func_00184300(*(u32 *)g_00669DB8);
-
-    func_002D7080(iVar2, iVar1);
-
+    v = *(int *)g_00669DB8;
+    func_00184300(v);
+    func_002D7080(v, stage);
 }
 
 
@@ -3920,7 +3887,7 @@ void func_001FCAE0(void)
 
 
 
-/* 0x001FCC50, 0x40 bytes. */
+/* 0x001FCC50, 0x40 bytes, matching. */
 
 void func_001FCC50(void)
 
@@ -3928,7 +3895,7 @@ void func_001FCC50(void)
 
     g_70000768 = 0;
 
-    func_001FD9A0(1);
+    CALL_001FD9A0(1);
 
     func_001FD5F0(1);
 
@@ -4016,57 +3983,45 @@ int func_001FF200(int param_1)
 
 
 
-/* 0x001FF260, 0x30 bytes. */
+/* 0x001FF260, 0x30 bytes, matching. */
 
 int func_001FF260(u16 *param_1, int param_2)
-
 {
+    u32 v = param_2 & 0xFF;
 
-    if (param_2 == 3) {
-
-        param_2 = func_00207CC0(*param_1, 1);
-
-    }
-
-    return param_2;
-
+    if (v == 3)
+        v = func_00207CC0(*param_1, 1);
+    return v;
 }
 
 
 
-/* 0x001FF290, 0x30 bytes. */
+/* 0x001FF290, 0x30 bytes, matching. */
 
 int func_001FF290(u16 *param_1, int param_2)
-
 {
+    u32 v = param_2 & 0xFF;
 
-    if (param_2 == 3) {
-
-        param_2 = func_00207CC0(*param_1, 0);
-
-    }
-
-    return param_2;
-
+    if (v == 3)
+        v = func_00207CC0(*param_1, 0);
+    return v;
 }
 
 
 
-/* 0x001FF2C0, 0x48 bytes. */
+/* 0x001FF2C0, 0x48 bytes, matching. */
 
 int func_001FF2C0(u16 *param_1, int param_2)
 
 {
 
-    if (param_2 == 6) {
+    u32 v = param_2 & 0xFF;
 
+    if (v == 6) {
         func_00207CC0(*param_1, 1);
-
-        param_2 = func_00207CC0(*param_1, 3);
-
+        v = func_00207CC0(*param_1, 3);
     }
-
-    return param_2;
+    return v;
 
 }
 

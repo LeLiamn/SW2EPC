@@ -352,12 +352,12 @@ extern struct {
     u8 g_00749BB8;           /* music track */
     u8 g_00749BB9;           /* track playing */
     u8 g_00749BBA;           /* playing */
-} s_00749BB6;
-#define g_00749BB6 (s_00749BB6.g_00749BB6)
-#define g_00749BB7 (s_00749BB6.g_00749BB7)
-#define g_00749BB8 (s_00749BB6.g_00749BB8)
-#define g_00749BB9 (s_00749BB6.g_00749BB9)
-#define g_00749BBA (s_00749BB6.g_00749BBA)
+} s_00749BB6[];             /* not small data in the original */
+#define g_00749BB6 (s_00749BB6[0].g_00749BB6)
+#define g_00749BB7 (s_00749BB6[0].g_00749BB7)
+#define g_00749BB8 (s_00749BB6[0].g_00749BB8)
+#define g_00749BB9 (s_00749BB6[0].g_00749BB9)
+#define g_00749BBA (s_00749BB6[0].g_00749BBA)
 extern const char g_00429EA0[];           /* "StatePreBattle.c" */
 
 /* Tables of the battle types (0x00442EA0-0x00443640). */
@@ -487,7 +487,7 @@ int func_00220780(void)
     return g_00749B91 > 0;
 }
 
-/* 0x002207F0, 0xC4 bytes. Non-zero when page 11 / 12 is offered: not in battle types 6-0x12,
+/* 0x002207F0, 0xC4 bytes, matching. Non-zero when page 11 / 12 is offered: not in battle types 6-0x12,
  * with values (or 2 formations in an Empire battle), and func_0033F7D0 at least 3. */
 int func_002207F0(void)
 {
@@ -497,13 +497,15 @@ int func_002207F0(void)
         return 0;
     if (type >= 0x10 && type <= 0x12)
         return 0;
-    if (func_0036D2E0() == 0) {
-        if (g_00749BB4 == 0)
+    if (func_0036D2E0() != 0) {
+        if ((u32)func_00362D70(0) < 2)
             return 0;
-    } else if (func_00362D70(0) < 2) {
+    } else if (g_00749BB4 == 0) {
         return 0;
     }
-    return func_0033F7D0(0, 1) < 3 ? 0 : 1;
+    if ((u32)func_0033F7D0(0, 1) < 3)
+        return 0;
+    return 1;
 }
 
 /* 0x002208C0, 0x10 bytes, matching. */
@@ -514,19 +516,17 @@ int func_002208C0(void)
 
 /* 0x002208D0, 0x9C bytes. How many of `officer`'s four records (func_0035DEC0) are set (first
  * byte below 0x7F). */
+typedef struct { char b[20]; } Rec20;
+
 int func_002208D0(u32 officer)
 {
     int n = 0;
     int i;
 
     for (i = 0; i < 4; i++) {
-        u8 rec[20];
-        u8 *src = func_0035DEC0(officer, i);
-        int k;
+        Rec20 rec = *(Rec20 *)func_0035DEC0(officer, i);
 
-        for (k = 0; k < 20; k++)
-            rec[k] = src[k];
-        if (rec[0] < 0x7F)
+        if ((u8)rec.b[0] < 0x7F)
             n++;
     }
     return n;
@@ -755,16 +755,17 @@ void func_002209E0(void)
     func_00376100(0, func_00290C10(g_00749A14), func_00290C90(g_00749A10));
 }
 
-/* 0x00221710, 0xFC bytes. Player `player` is ready: with one army (or both ready) on to the
+/* 0x00221710, 0xFC bytes, matching. Player `player` is ready: with one army (or both ready) on to the
  * battle (page 14, scene 4). */
 void func_00221710(int player)
 {
-    if ((g_00669F60 & 2) == 0) {
-        LEAVE_IF_NONE(4);
-        func_00220970(0x0E);
-    } else if (PLAYER_READY((player + 1) % 2) == 0) {
-        if (PLAYER_READY(player) == 0)
+    if ((g_00669F60 & 2) != 0) {
+        if (PLAYER_READY((player + 1) % 2) != 0) {
+            LEAVE_IF_NONE(4);
+            func_00220970(0x0E);
+        } else if (PLAYER_READY(player) == 0) {
             PLAYER_READY(player) = 1;
+        }
     } else {
         LEAVE_IF_NONE(4);
         func_00220970(0x0E);
@@ -795,20 +796,21 @@ int func_00221840(u32 what)
     return 1;
 }
 
-/* 0x00221890, 0xB8 bytes. Moves both players' main menu cursors to an offered entry. */
+/* 0x00221890, 0xB8 bytes, matching. Moves both players' main menu cursors to an offered entry. */
 void func_00221890(void)
 {
     int count = func_00221810();
+    int i;
     int p;
 
     if (count <= 0)
         return;
     for (p = 0; p < 2; p++) {
-        u32 i = PLAYER_CURSOR(p);
+        i = g_00749530[0x5BC + p];
 
-        while (func_00221840(func_00221820(i)) == 0)
+        while (!func_00221840(func_00221820(i)))
             i = (i + 1) % count;
-        PLAYER_CURSOR(p) = (u8)i;
+        g_00749530[0x5BC + p] = (u8)i;
     }
 }
 
@@ -1026,17 +1028,23 @@ extern const char *g_0043CA14[2];         /* "... uses this mount" per player? *
 
 void func_001204B0(char *out, const char *format, ...);
 
-/* 0x00222450, 0xDC bytes. Page 2 (the map): Cancel goes back. */
+/* The pads as records (the ready flags +0x64 / +0x65 read through the record). */
+typedef struct { u8 pad0[0x64]; u8 r64; u8 r65; u8 pad1[0x22]; } PadRec;
+#define PAD_READY_R(p) ((((PadRec *)g_00500700_bytes)[p].r64 & 1) ? (((PadRec *)g_00500700_bytes)[p].r65 & 1) == 1 : 0)
+extern u8 g_0050074C[];   /* the pads' pressed buttons (+0x4C), 0x88 apart */
+#define PAD_PRESSED_R(p) ((unsigned short)(PAD_READY_R(p) ? *(unsigned short *)(g_0050074C + (p) * 0x88) : 0))
+
+/* 0x00222450, 0xDC bytes, matching. Page 2 (the map): Cancel goes back. */
 void func_00222450(int player)
 {
-    int port = 0;
+    int port;
     unsigned short pressed;
 
     if (player == 0)
         port = 0;
     else if (player == 1)
         port = 1;
-    pressed = PAD_PRESSED_N(port);
+    pressed = PAD_PRESSED_R(port);
     if ((pressed & BTN_OK) == 0 && (pressed & BTN_CANCEL) != 0) {
         SE(2);
         func_00220970(0);
@@ -1245,15 +1253,23 @@ void func_00222D90(int pad)
     }
 }
 
-/* 0x00223090, 0x68 bytes. Page 3: runs the handler of its mode. */
+#ifndef SW2E_PC
+typedef struct { void (*f[4])(int pad); } Handlers4;
+#endif
+
+/* 0x00223090, 0x68 bytes, matching. Page 3: runs the handler of its mode. */
 void func_00223090(int pad)
 {
     void (*handlers[4])(int pad);
 
+#ifdef SW2E_PC
     handlers[0] = g_0040DF30[0];
     handlers[1] = g_0040DF30[1];
     handlers[2] = g_0040DF30[2];
     handlers[3] = g_0040DF30[3];
+#else
+    *(Handlers4 *)handlers = *(Handlers4 *)g_0040DF30;   /* copied whole */
+#endif
     if (handlers[(u8)g_00749B68] != 0)
         handlers[(u8)g_00749B68](pad);
 }
@@ -1599,28 +1615,37 @@ void func_002240A0(void)
     func_0028EFC0((int *)(g_007496F0));
 }
 
-/* 0x00224290, 0x100 bytes. When the slots' values changed kind (0 or 1) from `before`, rebuilds
+/* 0x00224290, 0x100 bytes, matching. When the slots' values changed kind (0 or 1) from `before`, rebuilds
  * the map state. */
 void func_00224290(int *before)
 {
     u32 i;
-    int has1 = 0;
-    int has0 = 0;
-    int had1 = 0;
     int had0 = 0;
+    int has0;
+    int had1 = 0;
+    int has1;
 
     for (i = 0; i < 2; i++) {
-        if (before[i] == 1)
-            had1 = 1;
-        else if (before[i] == 0)
+        switch (before[i]) {
+        case 0:
             had0 = 1;
+            break;
+        case 1:
+            had1 = 1;
+            break;
+        }
     }
+    has0 = 0;
+    has1 = 0;
     for (i = 0; i < 2; i++) {
-        int v = func_00362600(0, i);
-        if (v == 1)
-            has1 = 1;
-        else if (v == 0)
+        switch (func_00362600(0, i)) {
+        case 0:
             has0 = 1;
+            break;
+        case 1:
+            has1 = 1;
+            break;
+        }
     }
     if (had0 != has0 || had1 != has1)
         func_002240A0();
@@ -1708,35 +1733,27 @@ void func_00224650(int *cursor, int *scroll, int count, int shown)
     *scroll = s;
 }
 
-/* 0x00224770, 0xF4 bytes. A list's page up: to the start, or one page back. */
+/* 0x00224770, 0xF4 bytes, matching. A list's page up: to the start, or one page back. */
 void func_00224770(int *cursor, int *scroll, int count, int shown)
 {
     int c = *cursor, s = *scroll;
 
-    if (shown < count) {
-        if (c != 0 || s != 0) {
+    if (count <= shown) {
+        if (s > 0) {
             SE(0);
-            c -= shown;
-            if (c < 0) {
-                c = 0;
-                s = 0;
-            } else {
-                int lower;
-
-                if (c < 1) {
-                    c = 0;
-                    lower = s > 0;
-                } else {
-                    lower = c < s;
-                }
-                if (lower)
-                    s = c;
-            }
+            s = 0;
+            c = 0;
         }
-    } else if (s > 0) {
+    } else if (c != 0 || s != 0) {
         SE(0);
-        c = 0;
-        s = 0;
+        c -= shown;
+        if (c < 0) {
+            c = 0;
+            s = 0;
+        } else {
+            c = c > 0 ? c : 0;
+            s = c < s ? c : s;
+        }
     }
     *cursor = c;
     *scroll = s;
@@ -1789,14 +1806,22 @@ void func_00224B00(int pad)
     page10_values(pad, g_00749B91, 0);
 }
 
-/* 0x00224D70, 0x54 bytes. Page 10: runs the handler of its mode (g_00749B6C[0], 0-2). */
+#ifndef SW2E_PC
+typedef struct { void (*f[3])(int pad); } Handlers3;
+#endif
+
+/* 0x00224D70, 0x54 bytes, matching. Page 10: runs the handler of its mode (g_00749B6C[0], 0-2). */
 void func_00224D70(int pad)
 {
     void (*handlers[3])(int pad);
 
+#ifdef SW2E_PC
     handlers[0] = g_0040DF40[0];
     handlers[1] = g_0040DF40[1];
     handlers[2] = g_0040DF40[2];
+#else
+    *(Handlers3 *)handlers = *(Handlers3 *)g_0040DF40;   /* copied whole */
+#endif
     handlers[g_00749B6C[0]](pad);
 }
 
@@ -1869,20 +1894,21 @@ void func_00224FD0(int reset)
     page[0] = 1;
 }
 
-/* 0x00224FF0, 0x108 bytes. Page 12 done: writes the chosen values to side 0's slots, in order
+/* 0x00224FF0, 0x108 bytes, matching. Page 12 done: writes the chosen values to side 0's slots, in order
  * of value, then the end marker (at most 5). */
 void func_00224FF0(void)
 {
-    u32 slot, value, i;
+    u8 *page = (u8 *)&s_00749B9E;
+    u32 slot, i, value;
 
-    if (func_0029D220(&g_00749B9E) == 0)
+    if (func_0029D220(page) == 0)
         return;
     for (slot = 0; slot < 6; slot++)
         func_00362BD0(0, slot, 10);
     slot = 0;
     for (value = 1; value < 10; value++)
         for (i = 0; i < 5; i++)
-            if (g_00749BA1[i] < g_00749BB4 && value == func_0029D200(&g_00749B9E, g_00749BA1[i])) {
+            if ((u32)page[i + 3] < page[0x16] && value == func_0029D200(page, page[i + 3])) {
                 func_00362BD0(0, slot, value);
                 slot++;
             }
@@ -1984,16 +2010,24 @@ void func_002254B0(int pad)
     handlers.f[g_00749B9E](pad);
 }
 
-/* 0x002254F0, 0x70 bytes. Page 13, the music: starts the current track. */
+/* The music setting: bits 1-3 of g_00669DB0. */
+typedef struct { u8 b0 : 1; u8 music : 3; u8 rest : 4; } MusicBits;
+#define MUSIC_SETTING (((MusicBits *)&g_00669DB0)->music)
+
+/* 0x002254F0, 0x70 bytes, matching. Page 13, the music: starts the current track. */
 void func_002254F0(void)
 {
-    g_00749BB6 = 0;
-    g_00749BB7 = ((g_00669DB0 & 0xF) >> 1) == 1;
-    g_00749BB8 = func_00362BB0();
-    g_00749BB9 = func_00362BB0();
-    g_00749BBA = 1;
+    u8 *m = (u8 *)s_00749BB6;
+
+    m[0] = 0;
+    m[1] = 0;
+    if (MUSIC_SETTING == 1)
+        m[1] = 1;
+    m[2] = func_00362BB0();
+    m[3] = func_00362BB0();
+    m[4] = 1;
     func_0017DE50();
-    func_0017E060(g_00749BB8);
+    func_0017E060(m[2]);
 }
 
 /* 0x00225560, 0x140 bytes. Page 13, the on / off line: Left / Right switch it. */
@@ -2059,11 +2093,19 @@ void func_002256A0(int pad)
     g_00749BB8 = track;
 }
 
-/* 0x002258E0, 0x64 bytes. Page 13 done: keeps the track and the on / off setting. */
+/* 0x002258E0, 0x64 bytes, matching. Page 13 done: keeps the track and the on / off setting. */
 void func_002258E0(void)
 {
-    func_00362B90(g_00749BB8);
-    g_00669DB0 = (g_00669DB0 & 0xF1) | ((g_00749BB7 == 1) << 1);
+    u8 *m = (u8 *)s_00749BB6;
+
+    func_00362B90(m[2]);
+    {
+        int on = 0;
+
+        if (m[1] == 1)
+            on = 1;
+        MUSIC_SETTING = on;
+    }
 }
 
 /* 0x00225950, 0x1BC bytes. Page 13 (three lines: on / off, track, OK): the extra button stops the
@@ -2171,24 +2213,28 @@ void func_00225F20(void)
         g_00749B91 = 0;
 }
 
-/* 0x00225FB0, 0xD0 bytes. Page 10's list: the entries allowed (func_003A01A0), except 8 and 0x1D. */
+/* 0x00225FB0, 0xD0 bytes, matching. Page 10's list: the entries allowed (func_003A01A0), except 8 and 0x1D. */
 void func_00225FB0(void)
 {
-    u8 n = 0;
-    u8 *out = &g_00749530[0x642];
+    int n = 0;
     u32 i;
+    u8 *out = g_00749530;
 
     for (i = 0; i < 31; i++) {
         u32 v = func_0036F610(i);
         int ok = 0;
 
-        if (func_00362B60(0) != 0 && ((ok = func_003A01A0(v)), i == 8 || i == 0x1D))
-            ok = 0;
-        if (ok == 0) {
-            *out = 0x1F;
-        } else {
-            *out++ = (u8)i;
+        if (func_00362B60(0) != 0) {
+            ok = func_003A01A0(v);
+            if (i == 8 || i == 0x1D)
+                ok = 0;
+        }
+        if (ok != 0) {
+            out[0x642] = (u8)i;
             n++;
+            out++;
+        } else {
+            out[0x642] = 0x1F;
         }
     }
     g_00749B91 = n;
@@ -2212,25 +2258,26 @@ void func_002260F0(void)
 {
 }
 
-/* 0x00226100, 0xA4 bytes. Page 12's values: those allowed among 1-9. */
+/* 0x00226100, 0xA4 bytes, matching. Page 12's values: those allowed among 1-9. */
 void func_00226100(void)
 {
-    int n = 0;
+    u8 *page = (u8 *)&s_00749B9E;
     u32 v;
+    int n = 0;
 
-    g_00749BA1[0] = 0xFF;
-    g_00749BA1[1] = 0xFF;
-    g_00749BA1[2] = 0xFF;
-    g_00749BA1[3] = 0xFF;
-    g_00749BA1[4] = 0xFF;
+    page[3] = 0xFF;
+    page[4] = 0xFF;
+    page[5] = 0xFF;
+    page[6] = 0xFF;
+    page[7] = 0xFF;
     if (func_00362B60(0) != 0) {
         for (v = 1; v < 10; v++)
             if (func_003A01A0(func_003F73E0(v)) != 0) {
-                func_0029D1F0(PS2_ADDR(&g_00749B9E), (unsigned char *)PS2_PTR(n), v);
+                func_0029D1F0(PS2_ADDR(page), (unsigned char *)PS2_PTR(n), v);
                 n++;
             }
     }
-    g_00749BB4 = (u8)n;
+    page[0x16] = (u8)n;
 }
 
 /* 0x002261B0, 0x88 bytes, matching. Pages 11 and 12 set-up. */
@@ -2255,12 +2302,12 @@ void func_002261B0(void)
 /* Clears the menu's state (inlined in the original, twice). */
 #define CLEAR_MENU_STATE() do {                                                        \
         g_0069395E = 0;                                                                \
-        g_00749A1C = 0;                                                                \
         g_0069395C = 1;                                                                \
+        g_00749A1C = 0;                                                                \
         g_00749A14 = 0;                                                                \
         g_00749A10 = 0;                                                                \
-        g_00749AF9 = 0;                                                                \
         g_00749A18 = 0;                                                                \
+        g_00749AF9 = 0;                                                                \
         g_00749AEF = 0;                                                                \
         g_00749AEE = 0;                                                                \
         g_00749AF1 = 0;                                                                \
@@ -2277,7 +2324,7 @@ void func_002261B0(void)
         g_00749B08 = 0;                                                                \
     } while (0)
 
-/* 0x00226240, 0x140 bytes. Resets the menu (the build-up path). */
+/* 0x00226240, 0x140 bytes, matching. Resets the menu (the build-up path). */
 void func_00226240(void)
 {
     CLEAR_MENU_STATE();
@@ -2293,7 +2340,7 @@ void func_00226240(void)
         func_002CAC30(g_00749A28[1], g_00669E30);
 }
 
-/* 0x00226380, 0x1E8 bytes. Resets the menu and loads its data (LINKDATA 0x36, and 0x37 outside
+/* 0x00226380, 0x1E8 bytes, matching. Resets the menu and loads its data (LINKDATA 0x36, and 0x37 outside
  * mode 2). */
 void func_00226380(void)
 {
@@ -2432,13 +2479,18 @@ void func_00226C10(void)
     func_00103000(1);
 }
 
-/* 0x00226D00, 0x88 bytes. Scene 0x09 leave. */
+/* 0x00226D00, 0x88 bytes, matching. Scene 0x09 leave. */
 void func_00226D00(void)
 {
-    if (g_00669F6C == 1)
-        func_00235F70();
-    else if (g_00669F6C == 2 || g_00669F6C == 0)
+    switch (g_00669F6C) {
+    case 0:
+    case 2:
         func_00226C10();
+        break;
+    case 1:
+        func_00235F70();
+        break;
+    }
     if (g_00669F6C == 1 && g_0045D898 == 1)
         func_002F1660();
 }

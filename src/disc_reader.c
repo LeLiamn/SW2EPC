@@ -150,15 +150,16 @@ void func_001158A0(char *out, const char *path)
     func_001204B0(out, "\\%s;1", name);
 }
 
-/* 0x001159A0, 0xA8 bytes. Finds a file on the disc (5 tries, waiting for the drive between
+/* 0x001159A0, 0xA8 bytes, matching. Finds a file on the disc (5 tries, waiting for the drive between
  * them); 0 when not found. */
 int func_001159A0(DiscFile *file, const char *path, int a)
 {
     char name[96];
-    int tries = 5;
+    int tries;
     int found;
 
     func_001158A0(name, path);
+    tries = 5;
     do {
         found = func_001194A0(file, name, a != 0);
         if (found != 0)
@@ -291,7 +292,10 @@ void func_00115D40(void)
 void func_00115DA0(const u8 *mode)
 {
     if (mode != 0) {
-        u8 a = mode[0], b = mode[1], c = mode[2], d = mode[3];
+        u8 a = mode[0];
+        u8 d = mode[3];
+        u8 b = mode[1];
+        u8 c = mode[2];
 
         g_00561000.mode[0] = a;
         g_00561000.mode[1] = b;

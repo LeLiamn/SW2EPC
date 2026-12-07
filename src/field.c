@@ -276,20 +276,20 @@ void func_0018CAB0(u8 *map, u32 *d, u32 size)
     func_003535B0(map);
 }
 
-/* 0x0018CDA0, 0x60 bytes. Frees a map's tables and file. */
+/* 0x0018CDA0, 0x60 bytes, matching. Frees a map's tables and file. */
 void func_0018CDA0(u8 *map)
 {
     func_0018D140(map);
-    func_00102EC0(PTR(map, 8));
-    PTR_SET(map, 8, 0);
-    func_00102EC0(PTR(map, 0xF4));
-    PTR_SET(map, 0xF4, 0);
-    func_00102EC0(PTR(map, 4));
-    PTR_SET(map, 4, 0);
-    func_00102EC0(PTR(map, 0x50));
-    PTR_SET(map, 0x50, 0);
-    func_00102EC0(PTR(map, 0));
-    PTR_SET(map, 0, 0);
+    func_00102EC0(PS2_LOADP(u8 *, (map + 8)));
+    PS2_STOREP(u8 *, (map + 8), 0);
+    func_00102EC0(PS2_LOADP(u8 *, (map + 0xF4)));
+    PS2_STOREP(u8 *, (map + 0xF4), 0);
+    func_00102EC0(PS2_LOADP(u8 *, (map + 4)));
+    PS2_STOREP(u8 *, (map + 4), 0);
+    func_00102EC0(PS2_LOADP(u8 *, (map + 0x50)));
+    PS2_STOREP(u8 *, (map + 0x50), 0);
+    func_00102EC0(PS2_LOADP(u8 *, (map + 0)));
+    PS2_STOREP(u8 *, (map + 0), 0);
 }
 
 /* 0x0018CE00, 0x204 bytes. Saves the map's provinces: the named ones' owners (+0x17 from the
@@ -340,13 +340,13 @@ void func_0018D100(u8 *map)
     func_0018D460(map);
 }
 
-/* 0x0018D140, 0x38 bytes. Frees them. */
+/* 0x0018D140, 0x38 bytes, matching. Frees them. */
 void func_0018D140(u8 *map)
 {
-    func_00102EC0(PTR(map, 0x100));
-    PTR_SET(map, 0x100, 0);
-    func_00102EC0(PTR(map, 0x104));
-    PTR_SET(map, 0x104, 0);
+    func_00102EC0(PS2_LOADP(u8 *, (map + 0x100)));
+    PS2_STOREP(u8 *, (map + 0x100), 0);
+    func_00102EC0(PS2_LOADP(u8 *, (map + 0x104)));
+    PS2_STOREP(u8 *, (map + 0x104), 0);
 }
 
 void func_0018DA60(u8 *map, u8 *e, int side);
@@ -1031,16 +1031,17 @@ int func_00190480(u8 *cell)
     return province_at(g_0045D2F0, cell) != 0;
 }
 
-/* 0x001904E0, 0xA4 bytes. Whether `fn` holds for every province's cell. */
+/* 0x001904E0, 0xA4 bytes, matching. Whether `fn` holds for every province's cell. */
 int func_001904E0(int (*fn)(u16 *cell, void *a), void *a)
 {
     u8 *m = g_0045D2F0;
     u32 i;
 
-    for (i = 0; i < U8(m, 0x54); i++) {
-        u16 c = U16(PTR(PTR(m, 0x50) + i * 0x88, 0), 4);
+    for (i = 0; i < *(u8 *)(m + 0x54); i++) {
+        u16 c[2];
 
-        if (fn(&c, a) == 0)
+        c[0] = U16(PTR(PS2_LOADP(u8 *, (m + 0x50)) + i * 0x88, 0), 4);
+        if (fn(c, a) == 0)
             return 0;
     }
     return 1;
@@ -1240,8 +1241,8 @@ void func_00190DE0(char *out, u8 *cell)
 {
     u8 *p = g_0045D2F0 + func_00190D60(cell) * 0x10;
 
-    out[0] = cell[0] - (char)U8(p, 0x74);
-    out[1] = cell[1] - (char)U8(p, 0x75);
+    out[0] = cell[0] - (char)*(u8 *)(p + 0x74);
+    out[1] = cell[1] - (char)*(u8 *)(p + 0x75);
 }
 
 /* The map part of a point (by its 5000-unit cell). */
@@ -1293,14 +1294,16 @@ void func_00190FD0(u8 *map, float *out, float *p)
     }
 }
 
-/* 0x00191110, 0x8C bytes. A 3D point back to a map point (x, z), adding its part's offset. */
+/* 0x00191110, 0x8C bytes, matching. A 3D point back to a map point (x, z), adding its part's offset. */
 void func_00191110(u8 *map, float *out, float *p)
 {
     if (U8(map, 0xF8) > 1) {
         u8 *part = map + (func_00193570(p) & 0xFF) * 0x10;
 
-        out[0] = *(float *)(part + 0x78) + p[0];
-        out[1] = p[2] + *(float *)(part + 0x7C);
+        float *q = (float *)(part + 0x78);
+
+        out[0] = p[0] + q[0];
+        out[1] = p[2] + q[1];
     } else {
         out[0] = p[0];
         out[1] = p[2];
@@ -1364,17 +1367,17 @@ int func_001912E0(u8 *grid, int x, int z)
     return ((*b & (u8)(1 << (k & 7))) != 0) ^ 1;
 }
 
-/* 0x00191330, 0x78 bytes. Whether cell `c` is in rectangle `r` (x0, z0, x1, z1; the ends
+/* 0x00191330, 0x78 bytes, matching. Whether cell `c` is in rectangle `r` (x0, z0, x1, z1; the ends
  * excluded). */
 int func_00191330(u8 *r, u8 *c)
 {
-    int in = 0, a = 0, b = 0;
+    int in = 0, b = 0, a = 0;
 
-    if (c[0] < r[2] && c[1] < r[3])
+    if (c[0] < r[2] && r[3] > c[1])
         a = 1;
-    if (a && r[0] <= c[0])
+    if (a && !(c[0] < r[0]))
         b = 1;
-    if (b && r[1] <= c[1])
+    if (b && !(c[1] < r[1]))
         in = 1;
     return in;
 }

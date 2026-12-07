@@ -187,7 +187,7 @@ extern u8 g_0045D2C0[0x4];
 extern u8 g_0045D4A0[0x4];
 extern u8 g_0045D610[0x4];
 extern u8 g_0045D7FC[0x4];
-extern u8 g_0045D898[0x4];
+extern u8 g_0045D898[];
 extern u8 g_0050074C[0xA2];
 extern u8 g_0056CCA0[0x10];
 extern u8 g_0056CCA4[0x29];
@@ -468,26 +468,26 @@ int func_00412490();
 
 /* MISSING ['0x417468', '0x41746c', '0x417470'] */
 
-/* 0x00383360, 0x26C bytes. */
+/* 0x00383360, 0x26C bytes, matching. */
 void func_00383360(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8)
 {
     int bVar1;
     int iVar3;
     int iVar4;
-    unsigned long long uVar2;
+    u32 uVar2;
 
   
-  if (param_8 == 0) {
-    func_002C80A0(param_2,param_3,param_4,0xc0,0x12,0x80,param_5);
+  if (param_8 != 0) {
+    func_002C8500(param_2,param_3,param_4,0xc0,0x12,0x80,param_5);
   }
   else {
-    func_002C8500(param_2,param_3,param_4,0xc0,0x12,0x80,param_5);
+    func_002C80A0(param_2,param_3,param_4,0xc0,0x12,0x80,param_5);
   }
   iVar4 = (int)param_2;
   iVar3 = (int)param_3;
   func_001ABEA0((unsigned char *)PS2_PTR(param_1),0x51,iVar4 + 0x10,iVar3 + -3,param_4,0x28,0x18,0, (param_6 + 2) * 0x18, 0x28, 0x18, 0x80, param_5, 0);
   bVar1 = false;
-  if ((-1 < param_7) && (param_7 < 0x19f)) {
+  if (!(param_7 < 0) && (param_7 < 0x19f)) {
     bVar1 = true;
   }
   if (bVar1) {

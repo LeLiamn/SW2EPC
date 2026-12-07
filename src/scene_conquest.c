@@ -180,7 +180,7 @@ void func_002F1A50(void)
     func_003F8BB0();
 }
 
-/* 0x002F1BA0, 0x6C bytes. Non-zero when the map is drawn: no officer chosen (func_0032F780 =
+/* 0x002F1BA0, 0x6C bytes, matching. Non-zero when the map is drawn: no officer chosen (func_0032F780 =
  * -1), and on screen 0x1E only while func_003B5E90's record is not busy. */
 int func_002F1BA0(void)
 {
@@ -188,9 +188,11 @@ int func_002F1BA0(void)
         return 0;
     if (g_007B4E4C != 0x1E)
         return 1;
-    if (*(int *)(func_003B5E90() + 4) != 0)
-        return 0;
-    return 1;
+    switch (*(int *)(func_003B5E90() + 4)) {
+    case 0:
+        return 1;
+    }
+    return 0;
 }
 
 /* 0x002F1C10, 0x1E4 bytes. Scene 0x12 draw: the background, the map, then whatever is on top:

@@ -387,12 +387,14 @@ void func_002F3A60(u32 i, int n)
     func_002F3960(i, m);
 }
 
-/* 0x002F3AF0, 0x38 bytes. Sets record `p`'s rank (0-3, keeping bit 7). */
+/* 0x002F3AF0, 0x38 bytes, matching. Sets record `p`'s rank (0-3, keeping bit 7). */
 void func_002F3AF0(u8 *p, int r)
 {
+    int v = p[0x50];
+
     if (r < 0 || r >= 4)
         return;
-    p[0x50] = (p[0x50] & 0x80) | (u8)r;
+    p[0x50] = (u8)(v & 0x80) | (u8)r;
 }
 
 /* 0x002F3B30, 0x70 bytes, matching. */
@@ -475,11 +477,21 @@ int func_002F3EF0(u32 i)
     return func_002F3E30(i) == 1;
 }
 
-/* 0x002F3F20, 0x48 bytes. Whether officer `i` is a named one (below 0x1C), a created one or of
+/* 0x002F3F20, 0x48 bytes, matching. Whether officer `i` is a named one (below 0x1C), a created one or of
  * role 3 / 5. */
 int func_002F3F20(u32 i)
 {
-    return (int)i < 0x1C || CREATED(i) || func_002F3E70(i) != 0;
+    int ok = (int)i < 0x1C;
+
+    if (!ok) {
+        ok = (int)i >= 400;
+        if (ok)
+            ok = (int)i < 0x19F;
+        ok = ok != 0;
+    }
+    if (!ok)
+        ok = func_002F3E70(i) != 0;
+    return ok;
 }
 
 /* 0x002F3F70, 0xA0 bytes, matching. Sets officer `i`'s force (below func_0030AB90, or 0x19 none). */

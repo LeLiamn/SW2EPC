@@ -13,8 +13,17 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_002E8830   /* the original callers here see it this way */
+void func_002E8830(int unused);
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#ifdef SW2E_PC
+#define CALL_002E8830(v) func_002E8830()
+#else   /* the original passes a value it does not use */
+#define CALL_002E8830(v) func_002E8830(v)
+#endif
 
 #include "sw2e_draw.h"
 
@@ -227,14 +236,16 @@ void func_002885A0(void)
     func_0028C330(0x12E, 0x44);
 }
 
-/* 0x002885E0, 0x7C bytes. */
+/* 0x002885E0, 0x7C bytes, matching. */
 void func_002885E0(int param_1)
 {
     int iVar1, n = 1;
 
     *(u32 *)(g_007729B0) = 1;
     iVar1 = *(int *)PS2_PTR((param_1 + 0x80)) / 0x1E + 1;
-    if (iVar1 > 0)
+    if (iVar1 <= 0)
+        n = 1;
+    else
         n = iVar1;
     func_002CD920((unsigned int *)(g_00772940), 0, *(int *)PS2_PTR((param_1 + 0x80)), n);
     *(u32 *)(g_007729B0 + 0x4C) = 1;
@@ -272,13 +283,13 @@ void func_0028A420(int param_1, int param_2, u32 *param_3, int param_4)
     }
 }
 
-/* 0x0028A510, 0x68 bytes. */
+/* 0x0028A510, 0x68 bytes, matching. */
 void func_0028A510(void)
 {
     func_002C5A90(g_00772688);
     func_002C5AC0(1.0f, g_00772688, 0x40, 0x40, 0, 0);
-    *(u32 *)(g_0077268C + 0x4) = 1;
     *(u8 *)(g_0077268C) = *(u8 *)(g_0077268C + 0x2);
+    *(u32 *)(g_0077268C + 0x4) = 1;
     *(u32 *)(g_0077268C + 0x8) = 0;
 }
 
@@ -2511,7 +2522,7 @@ void func_002E3CD0(int param_1, int param_2)
     }
 }
 
-/* 0x002E5C80, 0x98 bytes. */
+/* 0x002E5C80, 0x98 bytes, matching. */
 void func_002E5C80(int param_1)
 {
     u8 *e;
@@ -2521,7 +2532,7 @@ void func_002E5C80(int param_1)
     g_0045CFB4 = (int)param_1;
     e = g_00413960 + g_0045CFB4 * 4;
     if (e[2] != 1) {
-        func_002E8830();
+        CALL_002E8830(e[2]);
     }
     if (e[1] != 2) {
         func_002E6E40(e[1]);

@@ -474,7 +474,7 @@ void func_001EEBF0(int param_1)
     }
 }
 
-/* 0x001EEC50, 0x88 bytes. */
+/* 0x001EEC50, 0x88 bytes, matching. */
 void func_001EEC50(int param_1)
 {
     int iVar1;
@@ -485,7 +485,7 @@ void func_001EEC50(int param_1)
     }
     func_001F1910((u8 *)PS2_PTR(param_1));
     *(u32 *)PS2_PTR((iVar1 + 0x80)) = *(u32 *)PS2_PTR((iVar1 + 0x80)) | 0x40000;
-    if (*(int *)PS2_PTR((iVar1 + 0x18)) != 0) {
+    if ((*(int *)PS2_PTR((iVar1 + 0x18)) ? 1 : 0) != 0) {
         func_001ED160(param_1, *(int *)PS2_PTR((iVar1 + 0x18)), 0);
     }
     if ((*(u32 *)PS2_PTR((iVar1 + 0x80)) & 0x400000) != 0) {

@@ -421,16 +421,16 @@ void func_00194100(void)
 
 
 
-/* 0x00194130, 0x84 bytes. Loads the stage table (LINKDATA entry 0x34), its offsets made into
+/* 0x00194130, 0x84 bytes, matching. Loads the stage table (LINKDATA entry 0x34), its offsets made into
  * addresses. */
 void func_00194130(void)
 {
-    u32 *t = func_001026D0(1, 0x34, 0, 1, 0, 0, g_004253D0, 0x591), k;
+    u32 k;
 
-    g_0045D2F4_SET((u8 *)t);
-    for (k = 0; k < t[0]; k++)
-        t[1 + k] = t[1 + k] + (u32)PS2_ADDR(t);
-    func_0027F6D0((u32 *)PS2_PTR(t[2]));
+    g_0045D2F4_SET((u8 *)func_001026D0(1, 0x34, 0, 1, 0, 0, g_004253D0, 0x591));
+    for (k = 0; k < ((u32 *)g_0045D2F4)[0]; k++)
+        ((u32 *)g_0045D2F4)[1 + k] += (u32)PS2_ADDR(g_0045D2F4);
+    func_0027F6D0((u32 *)PS2_PTR(((u32 *)g_0045D2F4)[2]));
 }
 
 /* 0x001941C0, 0xA0 bytes, matching. The terrain kind of ground type `t` (0x15-0x26; others are kept). */
@@ -508,13 +508,11 @@ int func_001942E0(int x, int z)
     return x >= 0 && z >= 0 && x < GRID_W && z < GRID_H;
 }
 
-/* 0x00194330, 0x80 bytes. Cell (x, z) kept on the grid. */
+/* 0x00194330, 0x80 bytes, matching. Cell (x, z) kept on the grid. */
 void func_00194330(u8 *out, int x, int z)
 {
-    if (x < 1)
-        x = 0;
-    if (z < 1)
-        z = 0;
+    x = x > 0 ? x : 0;
+    z = z > 0 ? z : 0;
     out[0] = (int)(GRID_W - 1) < x ? GRID_W - 1 : x;
     out[1] = (int)(GRID_H - 1) < z ? GRID_H - 1 : z;
 }

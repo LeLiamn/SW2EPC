@@ -128,12 +128,12 @@ void func_00239780(u8 *o, int k)
         func_00206080(o);
 }
 
-/* 0x00239830, 0x64 bytes. Whether the officer has lost its target. */
+/* 0x00239830, 0x64 bytes, matching. Whether the officer has lost its target. */
 int func_00239830(u8 *o)
 {
     u8 *t = TARGET(o);
 
-    if (!(t == 0) && (FL_B8(t) & 0xC) == 0)
+    if ((t ? 1 : 0) && (FL_B8(t) & 0xC) == 0)
         return 0;
     if (func_00238DE0(o, 0) == 0)
         func_00206080(o);

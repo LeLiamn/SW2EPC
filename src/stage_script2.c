@@ -9,6 +9,9 @@
  * with a question mark are hypotheses.
  */
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00375C20   /* the original call here passes a pointer */
+#endif
 #define SW2E_FILE_STAGE_SCRIPT2_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -44,6 +47,9 @@ extern u8 *g_0045D5D4;
 #endif
 extern u32 g_0045D5E0;
 extern u8 g_00412290[];
+#ifndef SW2E_PC
+void func_00375C20(int, int, int, u8 *, int);
+#endif
 extern int g_00412294[];
 
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
@@ -155,10 +161,14 @@ int func_002BEF70(u8 *a, int b)
     return 0;
 }
 
-/* 0x002B9D70, 0x44 bytes. */
+/* 0x002B9D70, 0x44 bytes, matching. */
 void func_002B9D70(int t)
 {
+#ifdef SW2E_PC
     func_00375C20(0, t, 0x4A, (int)PS2_ADDR(g_00412290), 7);
+#else
+    func_00375C20(0, t, 0x4A, g_00412290, 7);
+#endif
     func_00376100(g_00412294[0], -1, -1);
 }
 

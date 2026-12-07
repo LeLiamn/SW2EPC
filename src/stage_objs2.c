@@ -335,14 +335,30 @@ void func_002BE350(u8 *a)
     }
 }
 
-/* 0x002BE3A0, 0x78 bytes. */
+/* 0x002BE3A0, 0x78 bytes, matching. */
+static inline int kind_ok_2BE3A0(u8 c)
+{
+    int r;
+
+    switch (c) {
+    case 0:
+    case 2:
+        r = 1;
+        break;
+    case 1:
+    case 3:
+        r = 0;
+        break;
+    default:
+        r = 0;
+        break;
+    }
+    return r;
+}
+
 int func_002BE3A0(int k, int a, char c)
 {
-    if (func_0027E5F0(k) != 0)
-        return 1;
-    if (c == 3 || c == 1)
-        return 0;
-    return c == 2 || c == 0;
+    return func_0027E5F0(k) != 0 || kind_ok_2BE3A0(c);
 }
 
 /* 0x002BE420, 0xC8 bytes. */

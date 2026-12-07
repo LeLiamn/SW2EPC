@@ -123,7 +123,7 @@ int func_0017D8E0(int cue);
 /* 0x001BEAB0, 0x2C bytes. Puts back bit 4 of g_00669DB0 as it was before the demo. */
 void func_001BEAB0(void)
 {
-    g_00669DB0 = (g_00669DB0 & 0xEF) | ((g_0045CCBF != 0) << 4);
+    ((struct { u8 a : 4; u8 b : 1; } *)&g_00669DB0)->b = g_0045CCBF != 0;
 }
 
 /* 0x001BEAE0, 0x4C bytes, matching. Loads the demo picture (LINKDATA entry 8) if not loaded. */

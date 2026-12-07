@@ -155,6 +155,25 @@ What makes the compiler produce the game's exact code, learnt so far:
 - **A loop the game unrolls by 4 or 5 needs the unroller for that function**: wrap the function
   with `#pragma opt_unroll_loops on` / `off` (outside the function body).
 
+### Rules found in the 2026-12-07 pass (19.7 % -> 21.7 %)
+
+- Range tests: `!(x < N) && x < M` keeps the tested value in a register where `x >= N` / `-1 < x`
+  give `slt`/`xori`; `x >= N` gives `slti v0`, `N-1 < x` gives `at`.
+- Booleans kept as values: `(x ? 1 : 0) != 0` (`sltu` + `beq`), `(!(x ? 1 : 0)) != 0`
+  (`sltu`/`xori`/`beq`), `(v ^ 1) != 0`; a range flag in a register as
+  `ok = 0; if (x < lo) ; else if (x < hi) ok = 1;`.
+- `#pragma opt_loop_invariants off` stops hoisting addresses the original recomputes each pass;
+  `opt_strength_reduction off` (sometimes with `opt_propagation off` / `opt_common_subs off`) gives
+  plain array indexing; `for (g = n = 0; ...)` keeps a loop entry test.
+- Casting an object's address through `(void *)` into a local (`ScCommands *t = (void *)&g_X;`)
+  keeps its base in a register; `*(T *)(u + off)` instead of a `(u8 *)` cast macro on an operand
+  that is already `u8 *`.
+- Stack locals are laid out in declaration order (first at the highest address): reorder
+  declarations and use the real array sizes.
+- Declaring a table `const` lets loads move ahead of stores; making same-file callees `static`
+  (matched first) lets callers keep t-registers across the call.
+- First-found loops: `if (!f) continue; r = k; break;` then `return r;`.
+
 ### Rules found in the 2026-12-04 pass (15.6 % -> 19.7 %)
 
 - `#pragma opt_propagation off` (in push / pop around the function) gives loops whose entry

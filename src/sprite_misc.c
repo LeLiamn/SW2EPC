@@ -140,7 +140,7 @@ void func_00285E50(u32 back, u32 scroll, u32 c, int d, int time)
     func_002CB500(0x0041127C);
 }
 
-/* 0x00396160, 0x268 bytes. Draws the IPU picture `pic` (a PS2 address of an IpuPicture, see
+/* 0x00396160, 0x268 bytes, matching. Draws the IPU picture `pic` (a PS2 address of an IpuPicture, see
  * ipu_picture.c) of the movie being played: the current movie record (+0x30 picture index, +0x20
  * size in percent) gives a sprite centred on (480, 224) - (pct * 480 / 100, pct * 224 / 100) of
  * size 512 x 448 x pct / 100; the sprite's packet is added to the DMA chain as a REF tag followed
@@ -171,7 +171,7 @@ void func_00396160(u32 pic)
                             | SX((y * 0x10 - 0xE00) / g_70000154 + 0x8000) << 16
                             | 0xFFFF00000000ULL;
     *(u64 *)(prim + 0x40) = SX(((pct << 9) / 100 + x) * 0x10 + 0x7000)
-                            | SX((((pct * 0x1C0) / 100 + y) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 16
+                            | SX((((pct * 0x1C0) / 100 + (0xE0 - (pct * 0xE0) / 100)) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 16
                             | 0xFFFF00000000ULL;
     *(u64 *)(prim + 0x20) = 0x3F80000080808080ULL;
     *(u64 *)(prim + 0x28) = 0x80008;

@@ -120,7 +120,7 @@ void func_0037E480(int c, int k, int x, int y, int a, char *t, int isnew, int ma
 void func_0037E920(int c, int k, int x, int y, int a, char *t, int noedge);
 
 /* 0x00335000, 0x50 bytes, matching. Clears the records. */
-void func_00335000(int *r)
+static void func_00335000(int *r)
 {
     int k;
 
@@ -143,7 +143,7 @@ int *func_00335050(void)
     return &g_007B5E70[0x1E];
 }
 
-/* 0x00335060, 0x30 bytes. */
+/* 0x00335060, 0x30 bytes, matching. */
 void func_00335060(PickCmd *c)
 {
     c->step = 0;

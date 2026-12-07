@@ -20,14 +20,14 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 extern u8 g_006A3A30[][0xC0];
-extern u32 g_7000015C;
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 extern u32 g_70000D60;                   /* (scratchpad) */
 extern u32 g_700000C0[4];                /* (scratchpad) a zero vector */
 extern u32 g_00669F60;                   /* settings flags */
 extern u8 g_00669D81;                    /* the difficulty */
 extern int g_00441660[][4];
 
-#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
+#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
 #define FL_B8(o) (*(u32 *)((o) + 0xB8))
 #define FL_BC(o) (*(u32 *)((o) + 0xBC))
 #define TARGET(o) PS2_LOADP(u8 *, ((o) + 8))
@@ -40,14 +40,22 @@ extern int g_00441660[][4];
 #define SET_STATE(o, s) do { FL_BC(o) &= 0xFFF8003F; (o)[0x7D] = (s); } while (0)
 /* The officer leading `o`'s troop (itself when it is a leader). */
 #define LEADER(o) ((FL_B8(o) & 0x180) == 0 ? g_006A3A30[*(int *)(PS2_LOADP(u8 *, ((o) + 0x10)) + 0x14)] : (o))
+/* The same as the group steps write it (officer records from the game state object). */
+extern u8 g_00693970[];
+#define LEADER2(o) ((FL_B8(o) & 0x180) != 0 ? (o) : \
+    g_00693970 + *(int *)(PS2_LOADP(u8 *, ((o) + 0x10)) + 0x14) * 0xC0 + 0x100C0)
+
+/* A 16-byte vector copied as one quadword. */
+#ifdef SW2E_PC
+typedef struct { u32 w[4]; } Q16T;
+#else
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16T;
+#endif
 
 /* Stops the unit's move. */
 #define STOP_MOVE(u) do {                                               \
     *(int *)((u) + 0x13C) = 0;                                          \
-    ((u32 *)((u) + 0x1D0))[0] = g_700000C0[0];                          \
-    ((u32 *)((u) + 0x1D0))[1] = g_700000C0[1];                          \
-    ((u32 *)((u) + 0x1D0))[2] = g_700000C0[2];                          \
-    ((u32 *)((u) + 0x1D0))[3] = g_700000C0[3];                          \
+    *(Q16T *)((u) + 0x1D0) = *(Q16T *)g_700000C0;                       \
 } while (0)
 
 /* A timer of `n` frames at 50 per 60. */
@@ -55,8 +63,8 @@ extern int g_00441660[][4];
     if ((n) == 0) {                                                     \
         S16(o, 0x78) = 0;                                               \
     } else {                                                            \
-        u32 t_ = (u32)((n) * 0x32) / 0x3C;                              \
-        S16(o, 0x78) = t_ == 0 ? 1 : t_;                                \
+        u16 t_ = (int)((n) * 0x32) / 0x3C;                              \
+        S16(o, 0x78) = t_ <= 0 ? 1 : t_;                                \
     }                                                                   \
 } while (0)
 
@@ -235,20 +243,23 @@ int func_002B0910(u8 *o)
     return 1;
 }
 
-/* 0x002B0980, 0x9C bytes. The behaviour step (kind A). */
+/* 0x002B0980, 0x9C bytes, matching. The behaviour step (kind A). */
 void func_002B0980(u8 *o)
 {
-    char b = o[0x7C];
-
-    if (b == 3) {
+    switch (o[0x7C]) {
+    case 0:
+        func_002B0670(o);
+        break;
+    case 1:
+        func_002396B0(PS2_ADDR(o), 1);
+        break;
+    case 2:
+        func_002B08F0(o);
+        break;
+    case 3:
         if (func_002B0910(o) == 0)
             func_002B08F0(o);
-    } else if (b == 2) {
-        func_002B08F0(o);
-    } else if (b == 1) {
-        func_002396B0(PS2_ADDR(o), 1);
-    } else if (b == 0) {
-        func_002B0670(o);
+        break;
     }
 }
 
@@ -315,20 +326,23 @@ void func_002B0AC0(u8 *o)
         func_00206080(o);
 }
 
-/* 0x002B0E40, 0x9C bytes. The behaviour step (kind B). */
+/* 0x002B0E40, 0x9C bytes, matching. The behaviour step (kind B). */
 void func_002B0E40(u8 *o)
 {
-    char b = o[0x7C];
-
-    if (b == 3) {
+    switch (o[0x7C]) {
+    case 0:
+        func_002B0AC0(o);
+        break;
+    case 1:
+        func_002396B0(PS2_ADDR(o), 1);
+        break;
+    case 2:
+        func_002B08F0(o);
+        break;
+    case 3:
         if (func_002B0910(o) == 0)
             func_002B08F0(o);
-    } else if (b == 2) {
-        func_002B08F0(o);
-    } else if (b == 1) {
-        func_002396B0(PS2_ADDR(o), 1);
-    } else if (b == 0) {
-        func_002B0AC0(o);
+        break;
     }
 }
 
@@ -417,20 +431,23 @@ void func_002B10D0(u8 *o)
         func_00206080(o);
 }
 
-/* 0x002B1350, 0x9C bytes. The behaviour step (kind C). */
+/* 0x002B1350, 0x9C bytes, matching. The behaviour step (kind C). */
 void func_002B1350(u8 *o)
 {
-    char b = o[0x7C];
-
-    if (b == 3) {
+    switch (o[0x7C]) {
+    case 0:
+        func_002B10D0(o);
+        break;
+    case 1:
+        func_002396B0(PS2_ADDR(o), 1);
+        break;
+    case 2:
+        func_002B08F0(o);
+        break;
+    case 3:
         if (func_002B0910(o) == 0)
             func_002B08F0(o);
-    } else if (b == 2) {
-        func_002B08F0(o);
-    } else if (b == 1) {
-        func_002396B0(PS2_ADDR(o), 1);
-    } else if (b == 0) {
-        func_002B10D0(o);
+        break;
     }
 }
 
@@ -479,19 +496,23 @@ void func_002B1630(u8 *o, u8 *l)
     }
 }
 
-/* 0x002B18D0, 0xD0 bytes. A group member's step. */
+/* 0x002B18D0, 0xD0 bytes, matching. A group member's step. */
 void func_002B18D0(u8 *o)
 {
-    u8 *l = LEADER(o);
-    char b;
+    u8 *l = LEADER2(o);
 
     if (!(FL_BC(o) & 0x10000))
         SET_STATE(o, 0);
-    b = l[0x7C];
-    if (b == 3 || b == 2)
-        func_002B3BF0(o);
-    else if (b == 1 || b == 0)
+    switch (l[0x7C]) {
+    case 0:
+    case 1:
         func_002B1630(o, l);
+        break;
+    case 2:
+    case 3:
+        func_002B3BF0(o);
+        break;
+    }
 }
 
 /* 0x002B1BB0, 0x144 bytes. A leader turns toward its target; its group follows the angle (and
@@ -593,7 +614,7 @@ void func_002B3820(u8 *o)
         FL_BC(o) &= 0xFFDEFFFF;
         return;
     }
-    l = LEADER(o);
+    l = LEADER2(o);
     if (!(FL_BC(o) & 0x10000)) {
         SET_STATE(o, 0);
         b = l[0x7C];
@@ -606,10 +627,10 @@ void func_002B3820(u8 *o)
     }
 }
 
-/* 0x002B3B00, 0xE8 bytes. Waits a random time (1-20), then moves on. */
+/* 0x002B3B00, 0xE8 bytes, matching. Waits a random time (1-20), then moves on. */
 void func_002B3B00(u8 *o)
 {
-    int t;
+    u8 t;
 
     if (!(FL_BC(o) & 0x200000)) {
         FL_BC(o) |= 0x200000;
@@ -630,16 +651,20 @@ void func_002B3BF0(u8 *o)
     FL_BC(o) &= 0xFFDEFFFF;
 }
 
-/* 0x002B3C30, 0xC0 bytes. A group member's step (waiting kind). */
+/* 0x002B3C30, 0xC0 bytes, matching. A group member's step (waiting kind). */
 void func_002B3C30(u8 *o)
 {
-    u8 *l = LEADER(o);
-    char b;
+    u8 *l = LEADER2(o);
 
     SET_STATE(o, 0);
-    b = l[0x7C];
-    if (b == 3 || b == 2)
-        func_002B3BF0(o);
-    else if (b == 1 || b == 0)
+    switch (l[0x7C]) {
+    case 0:
+    case 1:
         func_002B3B00(o);
+        break;
+    case 2:
+    case 3:
+        func_002B3BF0(o);
+        break;
+    }
 }

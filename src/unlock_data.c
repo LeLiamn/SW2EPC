@@ -1148,7 +1148,7 @@ void func_003A2230(int k, u32 v)
     p[2] = (int)(v & 0xFF0000) >> 0x10;
 }
 
-/* 0x003A2290, 0x50 bytes. */
+/* 0x003A2290, 0x50 bytes, matching. */
 u32 func_003A2290(int k)
 {
     u8 *p;
@@ -1157,7 +1157,9 @@ u32 func_003A2290(int k)
         return 0;
     p = func_003A2210(k);
     {
-        u32 v = p[1] << 8 | p[0];
+        u32 v = p[0];
+
+        v |= p[1] << 8;
         return v | p[2] << 0x10;
     }
 }
@@ -1599,15 +1601,16 @@ void func_003A4E50(int o)
     func_002F40F0(o, (int)k > 0x12 ? 0x13 : k & 0xFF);
 }
 
+typedef struct { int v[16]; } Int16s;
+
 /* 0x003A5290, 0x90 bytes. Marks the special pages of officer `o`. */
 void func_003A5290(int o)
 {
-    int t[16], k;
+    Int16s t = *(Int16s *)g_0041BFB0;
+    int k;
 
-    for (k = 0; k < 16; k++)
-        t[k] = g_0041BFB0[k];
     for (k = 0; k < 0x10; k++) {
-        if (o == t[k])
+        if (o == t.v[k])
             func_003A1410(k, 1);
     }
 }

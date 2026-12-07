@@ -196,9 +196,11 @@ u32 func_0019AE90(u32 t)
 /* 0x0019AEF0, 0x20 bytes. The same, always 0x17. */
 static u32 func_0019AEF0(u32 t)
 {
-    if (t != 0x2D2)
-        return t;
-    return 0x17;
+    switch (t) {
+    case 0x2D2:
+        return 0x17;
+    }
+    return t;
 }
 
 /* 0x0019AF10, 0xB4 bytes. Width at size `size` of name `n` with title `t` (when they differ,

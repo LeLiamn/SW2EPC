@@ -354,28 +354,30 @@ void func_0036FBE0(int kind, u32 k, u32 h)
     func_0036FBD0()[2] = (u8)h;
 }
 
+extern u32 g_0045D7C0;                    /* (small data) the current menu window */
+
 /* 0x003764B0, 0x104 bytes. Draws the current menu window (0x0045D7C0: +0 pack, +4 texture,
  * +8 picture, +0x3C/+0x40 position): its frame, its title, and while the parts are enabled
  * (+0x24, +0x28, +0x2C not negative; +0x44 != 4) its cursor (func_003E4300) and arrows
  * (func_003E43C0). */
 void func_003764B0(void)
 {
-    u32 a = U32(0x0045D7C0);
+    u32 a = g_0045D7C0;
     u32 *w;
 
     if (a == 0)
         return;
     w = (u32 *)PS2_PTR(a);
     func_001ABE40((u8 *)PS2_PTR(w[0]), w[2], w[15], w[16], 0, -1, -1, 0x80, 2, 0);
-    w = (u32 *)PS2_PTR(U32(0x0045D7C0));
+    w = (u32 *)PS2_PTR(g_0045D7C0);
     if ((int)w[9] < 0)
         return;
     func_002CBEC0(w[1], w[15] + 0x10, w[16] + 0x10, 0, -1, -1, 2, 0x80);
-    w = (u32 *)PS2_PTR(U32(0x0045D7C0));
+    w = (u32 *)PS2_PTR(g_0045D7C0);
     if ((int)w[10] < 0 || w[17] == 4)
         return;
     func_003E4300(w[15] + w[4], w[16] + 0x10, 0, 2, w[13]);
-    w = (u32 *)PS2_PTR(U32(0x0045D7C0));
+    w = (u32 *)PS2_PTR(g_0045D7C0);
     if ((int)w[11] < 0)
         return;
     func_003E43C0(w[19] + 0x10, w[20] + 0x34, 0, 2, w[11]);
@@ -385,22 +387,22 @@ void func_003764B0(void)
  * func_003E4540, func_003E4610). */
 void func_003765C0(void)
 {
-    u32 a = U32(0x0045D7C0);
+    u32 a = g_0045D7C0;
     u32 *w;
 
     if (a == 0)
         return;
     w = (u32 *)PS2_PTR(a);
     func_001ABE40((u8 *)PS2_PTR(w[0]), w[2], w[15], w[16], 0, -1, -1, 0x80, 2, 0);
-    w = (u32 *)PS2_PTR(U32(0x0045D7C0));
+    w = (u32 *)PS2_PTR(g_0045D7C0);
     if ((int)w[9] < 0)
         return;
     func_003E4500(w[15] + 0x10, w[16] + 0x10, 0, 2);
-    w = (u32 *)PS2_PTR(U32(0x0045D7C0));
+    w = (u32 *)PS2_PTR(g_0045D7C0);
     if ((int)w[10] < 0 || w[17] == 4)
         return;
     func_003E4540(w[15] + w[4], w[16] + 0x10, 0, 2, w[13]);
-    w = (u32 *)PS2_PTR(U32(0x0045D7C0));
+    w = (u32 *)PS2_PTR(g_0045D7C0);
     if ((int)w[11] < 0)
         return;
     func_003E4610(w[19] + 0x10, w[20] + 0x34, 0, 2, w[11]);

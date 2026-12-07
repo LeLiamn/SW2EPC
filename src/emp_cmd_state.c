@@ -136,23 +136,23 @@ u32 func_0032E950(void)
     return g_0045D004;
 }
 
-/* 0x0032E960, 0x78 bytes. Chooses province `p` (and its lord). */
-void func_0032E960(int p)
-{
-    if (p >= 0 && p < func_0030AB90()) {
-        u32 o;
-
-        g_0045D010 = p;
-        o = func_002F8F20(p);
-        if (o < 0x19F)
-            func_0032E8A0(0, o);
-    }
-}
-
 /* Whether `p` is a valid force index (inlined). */
 static inline int force_valid(int p)
 {
     return p >= 0 && p < func_0030AB90();
+}
+
+/* 0x0032E960, 0x78 bytes, matching. Chooses province `p` (and its lord). */
+void func_0032E960(int p)
+{
+    if (force_valid(p)) {
+        int o;
+
+        g_0045D010 = p;
+        o = func_002F8F20(p);
+        if (officer_valid(o))
+            func_0032E8A0(0, o);
+    }
 }
 
 /* 0x0032E9E0, 0x48 bytes, matching. */
@@ -213,37 +213,63 @@ int func_0032EB10(void)
     return func_00327C00() != 10;
 }
 
-/* 0x0032EB40, 0x108 bytes. Whether officers `a` and `b` serve the same force (`c`: `a` may be
+/* 0x0032EB40, 0x108 bytes, matching. Whether officers `a` and `b` serve the same force (`c`: `a` may be
  * `b`). */
-int func_0032EB40(u32 a, u32 b, int c)
+int func_0032EB40(int a, int b, int c)
 {
-    if (a >= 0x19F || b >= 0x19F)
+    if (!officer_valid(a))
         return 0;
-    if (func_002F2840(a) == 0 || func_002F2840(b) == 0)
+    if (!officer_valid(b))
+        return 0;
+    if (func_002F2840(a) == 0)
+        return 0;
+    if (func_002F2840(b) == 0)
         return 0;
     if (func_002F3DC0(a) != 3)
         return 0;
     if (c == 0 && a == b)
         return 0;
-    return func_002F4080(a) == func_002F4080(b);
+    if (func_002F4080(a) != func_002F4080(b))
+        return 0;
+    return 1;
 }
 
 /* 0x0032EC50, 0xDC bytes. Whether `a` serves with both `b` and `c`. */
-int func_0032EC50(u32 a, u32 b, int c, int d)
+/* The same test written with a result variable (inlined). */
+static inline int officer_valid2(int o)
 {
-    if (a >= 0x19F || b >= 0x19F || c < 0 || c >= 0x19F)
-        return 0;
-    return func_0032EB40(a, b, d) != 0 && func_0032EB40(a, c, d) != 0;
+    int r;
+
+    if (o >= 0 && o < 0x19F)
+        r = 1;
+    else
+        r = 0;
+    return r;
 }
 
-/* 0x0032ED30, 0xD8 bytes. Whether `a` serves with exactly one of `b` and `c`. */
-int func_0032ED30(u32 a, u32 b, u32 c, int d)
+int func_0032EC50(int a, int b, int c, int d)
 {
-    if (a >= 0x19F)
+    if (!officer_valid(a))
         return 0;
-    if (func_0032EB40(a, b, d) == 0 || func_0032EB40(a, c, d) != 0)
-        return func_0032EB40(a, b, d) == 0 && func_0032EB40(a, c, d) != 0;
+    if (!officer_valid(b))
+        return 0;
+    if (!officer_valid2(c))
+        return 0;
+    if (func_0032EB40(a, b, d) == 0 || func_0032EB40(a, c, d) == 0)
+        return 0;
     return 1;
+}
+
+/* 0x0032ED30, 0xD8 bytes, matching. Whether `a` serves with exactly one of `b` and `c`. */
+int func_0032ED30(int a, int b, int c, int d)
+{
+    if (!officer_valid(a))
+        return 0;
+    if (func_0032EB40(a, b, d) != 0 && func_0032EB40(a, c, d) == 0)
+        return 1;
+    if (func_0032EB40(a, b, d) == 0 && func_0032EB40(a, c, d) != 0)
+        return 1;
+    return 0;
 }
 
 extern u8 g_00669D60[];
@@ -447,20 +473,23 @@ u32 func_00120A40(const char *s);
 int func_0032F1D0(int k)
 {
     if (k > 0x19) {
-        if (k >= 0x3E && k <= 0x48)
+        if (k >= 0x3E && k < 0x49)
             k = 0x26;
-        else if (k >= 0x49 && k <= 0x53)
+        else if (k >= 0x49 && k < 0x54)
             k = 0x2A;
-        else if (k >= 0x54 && k <= 0x5C)
+        else if (k >= 0x54 && k < 0x5D)
             k = 0x20;
-        else if (k > 0x5C && k < 0x68)
+        else if (k >= 0x5D && k < 0x68)
             k = 0x21;
-        if (k == 0x69)
-            k = 0x2A;
-        else if (k == 0x68)
-            k = 0x26;
     }
-    return k;
+    switch (k) {
+    default:
+        return k;
+    case 0x68:
+        return 0x26;
+    case 0x69:
+        return 0x2A;
+    }
 }
 
 /* 0x0032F2A0, 0x3C bytes. Officer `o`'s one. */

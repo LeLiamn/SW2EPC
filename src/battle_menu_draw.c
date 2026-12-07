@@ -172,15 +172,15 @@ int func_0027FD90(int player)
     return level < func_002F47A0(officer, func_002F6A60(officer));
 }
 
-/* 0x0027FE00, 0x60 bytes. How many of the eight entries at 0x00669F24 belong to side `side`
+/* 0x0027FE00, 0x60 bytes, matching. How many of the eight entries at 0x00669F24 belong to side `side`
  * (byte 1, and not 2). */
 int func_0027FE00(u32 side)
 {
     struct Entry8 { int a, b; } e;
     int n = 0, i;
-    u8 *p = (u8 *)&g_00669D60;
+    u8 *p;
 
-    for (i = 0; i < 8; i++) {
+    for (i = 0, p = (u8 *)&g_00669D60; i < 8; i++) {
         e = *(struct Entry8 *)(p + 0x1C0);
         if (((u8 *)&e)[5] == side && p[0x1C5] != 2)
             n++;

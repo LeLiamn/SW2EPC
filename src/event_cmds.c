@@ -135,7 +135,7 @@ void func_001D83D0(u8 *p)
     }
 }
 
-/* 0x001D8490, 0xF4 bytes. Registers a model embedded in event file 0xB6. */
+/* 0x001D8490, 0xF4 bytes, matching. Registers a model embedded in event file 0xB6. */
 void func_001D8490(u8 *p)
 {
     u16 a;
@@ -146,8 +146,11 @@ void func_001D8490(u8 *p)
     ARG(p, &a);
     ARG(p, &b);
     a = g_0040C940[a];
-    if (g_0072C870[a] == 0 && a < 0x18B) {
-        g_0072C870[a] = PS2_LOADP(u8 *, (p + 4)) + b + 4;
+    if (g_0072C870[a] == 0) {
+        u8 *m = PS2_LOADP(u8 *, (p + 4)) + b + 4;
+
+        if (a < 0x18B)
+            g_0072C870[a] = m;
         func_001C8CF0(a);
     }
 }
@@ -292,7 +295,7 @@ void func_001D91F0(u32 *e, int x)
     func_00272C80((unsigned char *)(e));
 }
 
-/* 0x001D93B0, 0xD8 bytes. The event scene's time; whether it goes on. */
+/* 0x001D93B0, 0xD8 bytes, matching. The event scene's time; whether it goes on. */
 int func_001D93B0(u32 *e, float *dt)
 {
     float *f = (float *)e;
@@ -301,15 +304,27 @@ int func_001D93B0(u32 *e, float *dt)
         return 0;
     g_0045D2C0_SET(g_00730570[g_0045D3E0]);
     func_001D7470(*dt, e);
+#ifdef SW2E_PC
     func_001E2360(*dt);
+#else
+    {
+        void func_001E2360(float, u32 *);   /* the original passes `e` on too */
+
+        func_001E2360(*dt, e);
+    }
+#endif
     func_001D8EC0(*dt, (unsigned char *)(e));
     func_00272C60(*dt, (unsigned char *)(e));
-    if (f[0x10] < 0.0f)
-        f[0x10] = 0.0f;
-    else
-        f[0x10] += *dt;
+    {
+        float d = *dt;
+
+        if (f[0x10] < 0.0f)
+            f[0x10] = 0.0f;
+        else
+            f[0x10] = f[0x10] + d;
+    }
     func_001DADC0((u8 *)e);
-    return f[0x10] <= f[0x12];
+    return !(f[0x12] < f[0x10]);
 }
 
 /* 0x001D9490, 0x178 bytes. Draws the event scene (`k`: 0 full screen, 1 or 2 a player's half). */
@@ -491,7 +506,7 @@ void func_001DA340(u8 *p)
     p[0x51] = r;
 }
 
-/* 0x001DAD50, 0x68 bytes. Starts event file `f`. */
+/* 0x001DAD50, 0x68 bytes, matching. Starts event file `f`. */
 void func_001DAD50(u32 *e, u8 *f)
 {
     u8 *c;
@@ -503,8 +518,10 @@ void func_001DAD50(u32 *e, u8 *f)
     ((float *)e)[0x12] = 0.5f;
     e[0] |= 1;
     c = (u8 *)PS2_PTR(e[2]);
-    e[3] = (u32)PS2_ADDR((c + c[c[6] + 7] + 7));
+    e[3] = e[2] + ((u8 *)PS2_PTR(e[2] + c[6]))[7] + 7;
+    c = (u8 *)PS2_PTR(e[2]);
     e[4] = (u32)PS2_ADDR((c + 7));
+    c = (u8 *)PS2_PTR(e[2]);
     e[5] = (u32)PS2_ADDR((c + c[6] + 8));
 }
 
@@ -572,19 +589,17 @@ void func_001DB520(u8 *p)
         func_001DF1C0((unsigned int *)(p), a, PS2_ADDR(func_001D9670(r)));
 }
 
-/* 0x001DBA70, 0x58 bytes. The player's item model shown for `k` (0: none). */
+/* 0x001DBA70, 0x58 bytes, matching. The player's item model shown for `k` (0: none). */
 u8 *func_001DBA70(short k)
 {
     u8 *r = g_0045D3F8[g_0045D3E0];
-    int i = 0;
+    int i;
 
-    while (r[0x17] == 0 || *(short *)(r + 0x14) != k) {
-        i++;
-        r += 0x18;
-        if (i > 3)
-            return 0;
+    for (i = 0; i < 4; i++, r += 0x18) {
+        if (r[0x17] != 0 && *(u16 *)(r + 0x14) == (u16)k)
+            return r;
     }
-    return r;
+    return 0;
 }
 
 /* 0x001DBB50, 0x70 bytes, matching. */
@@ -655,21 +670,19 @@ void func_001DC3C0(void)
     }
 }
 
-/* 0x001DC650, 0x88 bytes. Clears a list of `p[0]` 16-byte records. */
+/* 0x001DC650, 0x88 bytes, matching. Clears a list of `p[0]` 16-byte records. */
 void func_001DC650(u32 *p)
 {
     u32 k;
 
     for (k = 0; k < p[0]; k++) {
-        u8 *q = (u8 *)PS2_PTR(p[1]) + k * 0x10;
-
-        *(u32 *)q = 0;
-        *(u32 *)(q + 8) = 0;
-        *(u32 *)(q + 4) = 0;
-        q[0xC] = 0;
-        q[0xD] = 0x2E;
-        q[0xE] = 0xFF;
-        q[0xF] = 0;
+        *(u32 *)((u8 *)PS2_PTR(p[1]) + k * 0x10) = 0;
+        *(u32 *)((u8 *)PS2_PTR(p[1]) + k * 0x10 + 8) = 0;
+        *(u32 *)((u8 *)PS2_PTR(p[1]) + k * 0x10 + 4) = 0;
+        ((u8 *)PS2_PTR(p[1]) + k * 0x10)[0xC] = 0;
+        ((u8 *)PS2_PTR(p[1]) + k * 0x10)[0xD] = 0x2E;
+        ((u8 *)PS2_PTR(p[1]) + k * 0x10)[0xE] = 0xFF;
+        ((u8 *)PS2_PTR(p[1]) + k * 0x10)[0xF] = 0;
     }
 }
 
@@ -677,18 +690,27 @@ void func_001DC650(u32 *p)
  * officers and the force's members. */
 u32 func_001DCDE0(u32 v)
 {
-    v &= 0xFFFF;
-    if (v == 1000)
-        return g_0045D3E0 == 0 ? 0x41 : 0x42;
-    if (v == 0x3E9)
+    int w = (u16)v;
+    int ok;
+#ifndef SW2E_PC
+    int func_0032F420(int);   /* seen here with a full word */
+#endif
+
+    if (w == 1000) {
+        if (g_0045D3E0 == 0)
+            return 0x41;
+        return 0x42;
+    }
+    if (w == 0x3E9)
         return g_0073C79B[(*g_0073C79D)];
-    if (v == 0x3EA)
+    if (w == 0x3EA)
         return 0x43;
-    if (v == 900)
+    if (w == 900)
         return func_0020E310(func_0032F420(0));
-    if (v > 0x3B5 && v < 0x3BB)
-        return func_0020E310(func_0032F420(v - 0x3B5));
-    return v;
+    ok = w < 0x3B6;
+    if (!ok && w < 0x3BB)
+        return func_0020E310(func_0032F420(w - 0x3B5));
+    return w;
 }
 
 extern u16 g_0073C794, g_0073C796;       /* the scene's two forces */

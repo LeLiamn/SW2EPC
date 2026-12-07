@@ -198,15 +198,15 @@ extern u8 g_0043C524[0x4];
 extern u8 g_0043C534[0x4];
 extern u8 g_0043C578[0x4];
 extern u8 g_0043C5A8[0x4];
-extern u8 g_0043C5EC[0x4];
-extern u8 g_0043C5F0[0x4];
+extern u8 g_0043C5EC[];
+extern u8 g_0043C5F0[];
 extern u8 g_0043C6DC[0x4];
 extern u8 g_0043C6E0[0x4];
 extern u8 g_0043C780[0x4];
 extern u8 g_0043C784[0x4];
 extern u8 g_0043C78C[0x4];
 extern u8 g_0043C790[0x4];
-extern u8 g_0043C7BC[0x4];
+extern u8 g_0043C7BC[];
 extern u8 g_0043C7C8[0x4];
 extern u8 g_0043C7E8[0x4];
 extern u8 g_0043C82C[0x4];
@@ -615,6 +615,7 @@ extern u8 g_007BACC4[0x12C];
 extern u8 g_007BADC8[0x28];
 extern u8 g_007BAE22[0x4];
 extern u8 g_007BAE74[0x1C];
+extern u8 g_007BAE94[];
 extern u8 g_007BC2A0[0x10];
 extern u8 g_007BC2B0[0x10];
 extern int g_0045CDA4;   /* (small data) */
@@ -1343,10 +1344,10 @@ void func_003A0220(int param_1, int param_2)
 void func_003A2940(int param_1, int param_2)
 {
     int iVar4;
-    long long lVar2;
+    int lVar2;
     u8 * puVar5;
     int uVar1;
-    unsigned long long uVar3;
+    u32 uVar3;
 
   
   lVar2 = func_0039FC70(param_1);
@@ -1373,19 +1374,19 @@ void func_003A2940(int param_1, int param_2)
   return;
 }
 
-/* 0x003AF040, 0x16C bytes. */
+/* 0x003AF040, 0x16C bytes, matching. */
 void func_003AF040(void)
 {
     u8 auStack_60[96];
-    long long lVar4;
+    int lVar4;
     u32 * puVar2;
     u32 uVar1;
-    unsigned long long uVar3;
-    unsigned long long uVar5;
+    u32 uVar3;
+    u32 uVar5;
 
   
   puVar2 = (u32 *)func_003DB900(0xd);
-  uVar1 = *(u32 *)PS2_PTR(((*(u32 *)(g_007BAE74 + 0x8)) * 4 + 0x7bae94));
+  uVar1 = *(u32 *)(g_007BAE94 + (*(u32 *)(g_007BAE74 + 0x8)) * 4);
   uVar3 = PS2_ADDR(func_0030D7D0());
   func_00380E80(uVar3,uVar1,*puVar2,puVar2[1]);
   func_00388710();

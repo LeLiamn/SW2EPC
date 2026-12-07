@@ -372,7 +372,7 @@ static void func_0017DE60(int k, int m)
     *(u8 *)&g_0045D2D4 = (u8)m;
 }
 
-/* 0x0017DF30, 0xD4 bytes. Plays music `k` of LINKDATA.ANS (mode `m`, 1: once, else looped), or
+/* 0x0017DF30, 0xD4 bytes, matching. Plays music `k` of LINKDATA.ANS (mode `m`, 1: once, else looped), or
  * asks for it when a stream is still busy (unless it is the same music in the same mode). */
 void func_0017DF30(int k, int m)
 {
@@ -382,10 +382,11 @@ void func_0017DF30(int k, int m)
         else if (func_0017DD50() != (u8)m)
             func_0017DE60(k, m);
     } else {
+        u32 h = g_00500464[0];
         int loop = -((m & 0xFF) == 1);
         u32 offset = g_00500474[0] != 0 ? ((u32 *)PS2_PTR(g_00500478[0]))[k * 2] : 0;
 
-        func_00115320(g_00500464[0], offset, loop);
+        func_00115320(h, offset, loop);
         *(u8 *)&g_0045D2D8 = (u8)k;
         *(u8 *)&g_0045D2D4 = (u8)m;
     }

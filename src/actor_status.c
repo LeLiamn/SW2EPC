@@ -44,9 +44,9 @@ static u32 fx_flags(u8 *a)
 }
 
 /* Ends status `st` of actor `a`. */
-static void status_end(u8 *a, u32 *st)
+static inline void status_end(u8 *a, u32 *st)
 {
-    g_0076E700[a[0x14E]] &= ~(1 << st[0]);
+    g_0076E700[a[0x14E]] &= ~(1 << (int)st[0]);
     st[0] = 0x19;
     g_00755D30[a[0x14E]]--;
 }
@@ -210,7 +210,7 @@ int func_0024FF60(u8 *a, u32 *st, int level)
     return 1;
 }
 
-/* 0x00250120, 0x64 bytes. The level status ends at level 0. */
+/* 0x00250120, 0x64 bytes, matching. The level status ends at level 0. */
 void func_00250120(u8 *a, u32 *st, int level)
 {
     if (level < 1)
@@ -595,10 +595,10 @@ int func_002513D0(u8 *a, u32 *st)
     return 1;
 }
 
-/* 0x00251470, 0x68 bytes. The head mark ends with its timer (+0x176). */
+/* 0x00251470, 0x68 bytes, matching. The head mark ends with its timer (+0x176). */
 void func_00251470(u8 *a, u32 *st)
 {
-    if (*(short *)(a + 0x176) == 0)
+    if (*(u16 *)(a + 0x176) == 0)
         status_end(a, st);
 }
 
@@ -737,10 +737,10 @@ int func_00251A00(u8 *a, u32 *st, int k)
     return 1;
 }
 
-/* 0x00251AB0, 0x68 bytes. It ends with its timer (+0x15C). */
+/* 0x00251AB0, 0x68 bytes, matching. It ends with its timer (+0x15C). */
 void func_00251AB0(u8 *a, u32 *st)
 {
-    if (*(short *)(a + 0x15C) == 0)
+    if (*(u16 *)(a + 0x15C) == 0)
         status_end(a, st);
 }
 
@@ -837,10 +837,10 @@ int func_00251C80(u8 *a, u32 *st, int k)
     return 1;
 }
 
-/* 0x00251D90, 0x68 bytes. The charge ends with its timer (+0x172). */
+/* 0x00251D90, 0x68 bytes, matching. The charge ends with its timer (+0x172). */
 void func_00251D90(u8 *a, u32 *st)
 {
-    if (*(short *)(a + 0x172) == 0)
+    if (*(u16 *)(a + 0x172) == 0)
         status_end(a, st);
 }
 

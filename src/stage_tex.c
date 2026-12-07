@@ -325,7 +325,7 @@ int func_001F5420(u8 *u)
     return 0;
 }
 
-/* 0x001F54B0, 0xC0 bytes. Opens it, by unit `u` (an effect at the gate). */
+/* 0x001F54B0, 0xC0 bytes, matching. Opens it, by unit `u` (an effect at the gate). */
 int func_001F54B0(u8 *u)
 {
     u32 n = func_00196A10(), j;
@@ -335,8 +335,15 @@ int func_001F54B0(u8 *u)
         int open = o[0x68] >= 0xD;
 
         if (open && o[0x6B] != 0x8F) {
-            if (u != 0 && *(int *)(u + 0x11C) != 0)
+            if (u != 0 && *(int *)(u + 0x11C) != 0) {
+#ifdef SW2E_PC
                 func_00247530(o, PS2_ADDR(u + 0x90), PS2_ADDR(u), 5);
+#else
+                void func_00247530(u8 *, u8 *, u8 *, int);   /* seen here with pointers */
+
+                func_00247530(o, u + 0x90, u, 5);
+#endif
+            }
             func_00196DC0(PS2_ADDR(o));
             o[0x69] |= 7;
             o[0x6B] = 0x8F;

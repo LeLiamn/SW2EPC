@@ -85,6 +85,8 @@ float func_00271380(int k)
     return g_00410B40[k];
 }
 
+#pragma push
+#pragma opt_propagation off
 /* 0x002713A0, 0x94 bytes. Whether the unit's officer is at low life (under a quarter, at most
  * 50). */
 int func_002713A0(u8 *u)
@@ -102,6 +104,7 @@ int func_002713A0(u8 *u)
         return 0;
     }
 }
+#pragma pop
 
 /* 0x00271440, 0x100 bytes. The unit's idle motion by its state. */
 u16 func_00271440(u8 *u)
@@ -151,35 +154,36 @@ void func_00272110(void)
     g_0045D530[g_0045D3E0] = func_0020EC50(0x20);
 }
 
-/* 0x00272160, 0x40 bytes. A free slot (0: none). */
+/* 0x00272160, 0x40 bytes, matching. A free slot (0: none). */
 u8 *func_00272160(void)
 {
-    u8 *r = g_0045D538[g_0045D3E0];
-    u8 *res = 0;
+    u8 *res;
     int i;
+    u8 *r = g_0045D538[g_0045D3E0];
 
     for (i = 0; i < 0x10; i++, r += 0x20) {
-        if (r[0x1C] == 0) {
-            res = r;
+        res = r;
+        if (r[0x1C] == 0)
             break;
-        }
+        res = 0;
     }
     return res;
 }
 
-/* 0x002721A0, 0x50 bytes. The slot playing sound `k` (0: none). */
+/* 0x002721A0, 0x50 bytes, matching. The slot playing sound `k` (0: none). */
 u8 *func_002721A0(int k)
 {
+    u8 *res;
+    int i;
     u8 *r = g_0045D538[g_0045D3E0];
-    int i = 0;
 
-    while (r[0x1C] == 0 || *(int *)(r + 0x18) != k) {
-        i++;
-        r += 0x20;
-        if (i > 0xF)
-            return 0;
+    for (i = 0; i < 0x10; i++, r += 0x20) {
+        res = r;
+        if (r[0x1C] != 0 && *(int *)(r + 0x18) == k)
+            break;
+        res = 0;
     }
-    return r;
+    return res;
 }
 
 /* 0x002721F0, 0x68 bytes, matching. Starts sound `s` in slot `r` (for 60 frames; a failed start (0x107)
@@ -239,7 +243,7 @@ void func_002722C0(float dt)
     }
 }
 
-/* 0x00272310, 0x94 bytes. Stops every slot's sound. */
+/* 0x00272310, 0x94 bytes, matching. Stops every slot's sound. */
 void func_00272310(void)
 {
     int i;
@@ -254,10 +258,10 @@ void func_00272310(void)
         if (r[0x1C] != 0) {
             u32 h = *(u32 *)(r + 0x14);
 
-            if (h < 0xF3 || h > 0x106)
-                func_0023ACC0(*(u32 *)(r + 0x18), 0);
-            else
+            if (h >= 0xF3 && h <= 0x106)
                 func_002A5B10(h);
+            else
+                func_0023ACC0(*(u32 *)(r + 0x18), h);
         }
     }
 }
@@ -463,9 +467,13 @@ int func_00272D50(u8 *u)
 /* 0x00272E40, 0x90 bytes. */
 int func_00272E40(u8 *u)
 {
-    if (u[0x14E] >= 2 || OFF(u)[0xB2] >= 0x35)
+    int p = u[0x14E];
+
+    if (p >= 2)
         return 0;
-    return func_002F6A60(*(u32 *)(g_00669D60 + 0x88 + u[0x14E] * 0x48)) == 0x29;
+    if ((g_00693970 + *(short *)(u + 0x178) * 0xC0 + 0x10000)[0x172] >= 0x35)
+        return 0;
+    return func_002F6A60(*(u32 *)(g_00669D60 + p * 0x48 + 0x88)) == 0x29;
 }
 
 /* ---- Special weapon checks: whether player unit `u` holds special weapon kind `k` and is in

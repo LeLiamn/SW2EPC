@@ -83,22 +83,27 @@ int func_003B0340(u8 *o)
     return PS2_ADDR(func_0034A740((u8 *)PS2_PTR(*(int *)(o + 0x10))));
 }
 
-/* 0x003B0370, 0xBC bytes. Whether unit `u` stands in the map cell of `o` (5000-unit cells). */
+/* 0x003B0370, 0xBC bytes, matching. Whether unit `u` stands in the map cell of `o` (5000-unit cells). */
 int func_003B0370(u8 *o, int u)
 {
-    short cell[2];
-    float pos[3];
-    u8 c[2];
+    u16 cell[2];
+    float pos[2];
+    union {
+        u8 b[2];
+        u16 h;
+    } c;
 
     if (o == 0 || u == 0)
         return 0;
     func_0034ED90((unsigned char *)PS2_PTR(u), (unsigned char *)(cell));
     func_00191200(pos, (void *)PS2_PTR(*(int *)(o + 0x14) + 0x40));
-    c[0] = (char)((int)pos[0] / 5000);
-    c[1] = (char)((int)pos[1] / 5000);
-    return cell[0] == (short)(c[0] | c[1] << 8);
+    c.b[0] = (int)pos[0] / 5000;
+    c.b[1] = (int)pos[1] / 5000;
+    return cell[0] == c.h;
 }
 
+#pragma push
+#pragma opt_unroll_loops on
 /* 0x003B0A40, 0x7C bytes. The officer list: 0..0x1C. */
 void func_003B0A40(void)
 {
@@ -106,9 +111,10 @@ void func_003B0A40(void)
     int k;
 
     for (k = 0; k <= 0x1C; k++)
-        ST_INT(s, 0x10 + k * 4) = k;
+        ((int *)s)[k + 4] = k;
     ST_SHORT(s, 0x5FC) = 0x1D;
 }
+#pragma pop
 
 /* 0x003B0AC0, 0xD0 bytes. The event list of officer `o`. */
 void func_003B0AC0(int o)
@@ -674,25 +680,30 @@ void func_003B5820(int k, int x, int y, int z, int a, int b)
     func_001ABE40(BANK, func_00313B30(k) + 0x2F, x, y, z, 0x20, 0x18, a, b, 0);
 }
 
-/* 0x003B5970, 0x124 bytes. A frame of width `w` (at least 0x20). */
+/* 0x003B5970, 0x124 bytes, matching. A frame of width `w` (at least 0x20). */
 void func_003B5970(int x, int y, int z, int w, int p4, int p5, int p6)
 {
+    int m;
+
     if (w < 0x20)
         w = 0x20;
+    m = w - 0x20;
     func_001ABEA0(BANK, 0x49, x, y, z, 0x10, 0x18, 0, 0, 0x10, 0x18, p5, p6, 0);
-    func_001ABEA0(BANK, 0x49, x + 0x10, y, z, w - 0x20, 0x18, 0x10, 0, 8, 0x18, p5, p6, 0);
-    func_001ABEA0(BANK, 0x49, x + 0x10 + w - 0x20, y, z, 0x10, 0x18, 0x18, 0, 0x10, 0x18, p5, p6, 0);
+    func_001ABEA0(BANK, 0x49, x + 0x10, y, z, m, 0x18, 0x10, 0, 8, 0x18, p5, p6, 0);
+    func_001ABEA0(BANK, 0x49, x + 0x10 + m, y, z, 0x10, 0x18, 0x18, 0, 0x10, 0x18, p5, p6, 0);
 }
 
-/* 0x003B5AA0, 0x8C bytes. Digit sprite `d` (0..9 = 1..9, 0), dimmed when `dim`. */
+/* 0x003B5AA0, 0x8C bytes, matching. Digit sprite `d` (0..9 = 1..9, 0), dimmed when `dim`. */
 void func_003B5AA0(int d, int x, int y, int z, int alpha, int layer, int dim)
 {
+    int g = dim != 0 ? 0x40 : 0x80;
     u8 *p = BANK_SPR(0x4A);
     u8 c[4];
-    int g = dim != 0 ? 0x40 : 0x80;
 
     c[3] = alpha;
-    c[0] = c[1] = c[2] = g;
+    c[0] = g;
+    c[1] = g;
+    c[2] = g;
     func_001AB4E0(p, p, x, y, z, 0x10, 0x10, d << 4, 0, 0x10, 0x10, (const u32 *)c, layer, 0);
 }
 
@@ -721,15 +732,17 @@ void func_003B5B30(int v, int x, int y, int z, int alpha, int layer, int dim)
     func_003B5AA0(d, x + 0x18, y, z, alpha, layer, dim);
 }
 
-/* 0x003B5D50, 0x98 bytes. Mark `k`, dimmed when `dim`. */
+/* 0x003B5D50, 0x98 bytes, matching. Mark `k`, dimmed when `dim`. */
 void func_003B5D50(int k, int x, int y, int z, int alpha, int layer, int dim)
 {
-    u8 *p = BANK_SPR(0x4B + k);
-    u8 c[4];
     int g = dim != 0 ? 0x60 : 0x80;
+    u8 *p = BANK + *(int *)(BANK + 8) * ((int *)(BANK + 0x268))[k * 2];
+    u8 c[4];
 
     c[3] = alpha;
-    c[0] = c[1] = c[2] = g;
+    c[0] = g;
+    c[1] = g;
+    c[2] = g;
     func_001AB4E0(p, p, x, y, z, 0x20, 0x14, 0, 0, 0x20, 0x14, (const u32 *)c, layer, 0);
 }
 
@@ -756,7 +769,7 @@ void func_003F0800(u8 *p);
 void func_0011ED38(void *p, int v, int n);
 void func_003B69A0(void);
 int func_001204B0(char *to, const char *f, ...);
-extern u32 g_7000015C;
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 
 /* 0x003B5EA0, 0xCC bytes, matching. Draws the ending picture, fading out over the last 160 frames. */
 void func_003B5EA0(void)
@@ -991,7 +1004,7 @@ void func_003B6920(void)
     }
 }
 
-/* 0x003B6D10, 0x168 bytes. Starts the ending. */
+/* 0x003B6D10, 0x168 bytes, matching. Starts the ending. */
 void func_003B6D10(void)
 {
     int *s = (int *)func_003B5E90();
@@ -1006,7 +1019,7 @@ void func_003B6D10(void)
     *(u8 *)(s + 0x1D9) = 0;
     s[0x1D0] = -1;
     g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-    ((u8 *)s)[0x765] = (g_7000015C >> 0x10) % 3;
+    ((u8 *)s)[0x765] = (g_7000015C >> 0x10 & 0xFFFF) % 3;
     s[0] = 1;
     s[0x1C8] = 0;
     s[0x1D4] = 0;
@@ -1091,7 +1104,7 @@ extern char g_0069395E;
 extern int g_0045D894, g_0045D898, g_0045D89C, g_0045D8A0;
 extern u8 g_00669FC7[][0x38];            /* custom officers' records (+0x267 in the settings) */
 typedef struct { u8 v[0x9D]; } Bytes157;
-extern Bytes157 g_0041C180;
+extern u8 g_0041C180[];
 
 int func_0017DDA0(void);
 void func_0017DF10(void);
@@ -1325,14 +1338,16 @@ int func_003B7350(void)
     return r;
 }
 
-/* 0x003B79D0, 0x58 bytes. */
+/* 0x003B79D0, 0x58 bytes, matching. */
 u8 func_003B79D0(u32 k)
 {
-    Bytes157 t = g_0041C180;
+    Bytes157 t = *(Bytes157 *)g_0041C180;
 
-    if ((k & 0xFF) < 0x9D)
-        return t.v[k & 0xFF];
-    return 0;
+    int i = k & 0xFF;
+
+    if (i >= 0x9D)
+        return 0;
+    return t.v[i];
 }
 
 /* 0x003B7A30, 0x94 bytes, matching. */
@@ -1350,7 +1365,7 @@ int func_003B7A30(int p)
 }
 
 /* 0x003B7AD0, 0x21C bytes. The ending's picture set by the player's officer and his kind. */
-int func_003B7AD0(void)
+u8 func_003B7AD0(void)
 {
     int o = ST_INT(func_003B5E90(), 0x724);
     int k = func_002F68E0(o), custom = 0;
@@ -1392,13 +1407,15 @@ int func_003B7AD0(void)
     return 0;
 }
 
-/* 0x003B7CF0, 0x1B4 bytes. The ending's title (0xD-0x15) by the player's posts and kin. */
+/* 0x003B7CF0, 0x1B4 bytes, matching. The ending's title (0xD-0x15) by the player's posts and kin. */
 int func_003B7CF0(void)
 {
+    int p[3];
+    int k;
     int o = ST_INT(func_003B5E90(), 0x724);
-    int f = func_00327D50(), kin = func_0030AAD0(func_002F5890(o));
+    int f = func_00327D50();
+    int kin = func_0030AAD0(func_002F5890(o));
     u8 *st = func_00329860();
-    int p[3], k;
 
     for (k = 0; k < 3; k++)
         p[k] = func_002F9390(f, k);
@@ -1416,12 +1433,12 @@ int func_003B7CF0(void)
         return 0x12;
     if (*(short *)(st + 4) >= 0x1E)
         return 0x13;
-    if (p[0] < 400 || p[1] < 400 || p[2] < 400)
-        return 0x15;
-    return 0x14;
+    if (p[0] >= 400 && p[1] >= 400 && p[2] >= 400)
+        return 0x14;
+    return 0x15;
 }
 
-/* 0x003B7EB0, 0x1E0 bytes. The ending's comment (0x16-0x1C) by the force's stats. */
+/* 0x003B7EB0, 0x1E0 bytes, matching. The ending's comment (0x16-0x1C) by the force's stats. */
 int func_003B7EB0(void)
 {
     int f, a, b;
@@ -1443,9 +1460,9 @@ int func_003B7EB0(void)
         return 0x19;
     if (b >= 0x352 && *(short *)(st + 0xE) >= 0x1E)
         return 0x1A;
-    if (func_00327C00() < 6 || a < 0x352 || !func_003B7A30(0) || !func_003B7A30(4)
-        || !func_003B7A30(7) || !func_003B7A30(0xE) || !func_003B7A30(0x12)
-        || !func_003B7A30(0x14) || !func_003B7A30(0x18))
-        return 0x1C;
-    return 0x1B;
+    if ((int)func_00327C00() >= 6 && a >= 0x352 && func_003B7A30(0) && func_003B7A30(4)
+        && func_003B7A30(7) && func_003B7A30(0xE) && func_003B7A30(0x12)
+        && func_003B7A30(0x14) && func_003B7A30(0x18))
+        return 0x1B;
+    return 0x1C;
 }

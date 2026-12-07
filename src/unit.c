@@ -523,13 +523,14 @@ int func_00151C60(Unit *u)
  * table of 0x30-byte records: +0x26 the action, +2 the next). */
 int func_00151CF0(Unit *u)
 {
-    short a = S16(ACT(u), 0);
-    u8 *r = PTR(DESC(u), 0xC);
-    int n = S32(PTR(DESC(u), 4), 0xC), i;
+    u8 *d = DESC(u);
+    u32 a = U16(ACT(u), 0);
+    u8 *r = PTR(d, 0xC);
+    int n = S32(PTR(d, 4), 0xC), i;
 
     for (i = 0; i < n; i++, r += 0x30) {
-        if (S16(r, 0x26) == a) {
-            a = S16(r, 2);
+        if (U16(r, 0x26) == a) {
+            a = U16(r, 2);
             break;
         }
     }
@@ -537,19 +538,17 @@ int func_00151CF0(Unit *u)
     return 1;
 }
 
-/* 0x00151D60, 0x7C bytes. Starts action 100 (guard?) when the current action allows it. */
+/* 0x00151D60, 0x7C bytes, matching. Starts action 100 (guard?) when the current action allows it. */
 int func_00151D60(Unit *u)
 {
-    if ((U32(ACT(u), 0x18) & 0x8000020) == 0) {
-        u8 *e = PTR(ACT(u), 0x14);
-        u32 f = e == 0 ? 0 : U32(e, 0x2C) & 0x400;
+    u8 *e;
 
-        if (f == 0 && BIT(u, 0x19C, 1) == 0) {
-            func_00156AF0(u, 100);
-            return 1;
-        }
-    }
-    return 0;
+    if ((U32(ACT(u), 0x18) & 0x8000020) != 0
+        || (e = PTR(ACT(u), 0x14), (e != 0 ? U32(e, 0x2C) & 0x400 : 0) != 0)
+        || BIT(u, 0x19C, 1) != 0)
+        return 0;
+    func_00156AF0(u, 100);
+    return 1;
 }
 
 /* 0x00151DE0, 0xC4 bytes. A fall at speed 14 or more in the air: action 0x30 / 0x31, moving
@@ -1694,13 +1693,17 @@ void func_00155E50(Unit *u)
 /* 0x00155EF0, 0x80 bytes. Speeds up by `dt` (at most 12) while a direction is held. */
 void func_00155EF0(float dt, Unit *u)
 {
+    float *m = (float *)((u8 *)u + 0x1E0);
     u32 f = U32(u, 0x13C);
 
     if ((f & 0x4000000) || (f & 0x8000000) || (f & 0x10000000) || (f & 0x20000000)) {
-        float s = F32(u, 0x228) + dt;
+        float s = m[0x12] + dt;
 
-        F32(u, 0x228) = s;
-        F32(u, 0x228) = 12.0f < s ? 12.0f : s;
+        m[0x12] = s;
+        if (!(s <= 12.0f))
+            m[0x12] = 12.0f;
+        else
+            m[0x12] = s;
     }
 }
 
@@ -2495,24 +2498,28 @@ void func_001589B0(Unit *u, u8 kind, u8 slot)
     }
 }
 
+extern u8 g_00669D60[];                  /* the settings */
 extern u32 g_00669DE8[][0x12];           /* per player (0x48 bytes): +0 a level */
 
 
 /* A player's bodyguard `slot` (units 0x89 + player * 3 + slot), or 0. */
 #define BODYGUARD(p, slot) g_00574DE0[(slot) + (p) * 3 + 0x89]
 
-/* 0x00158CD0, 0xB8 bytes. Dismisses the player's bodyguards of kind `kind` (4: all). */
+#pragma push
+#pragma opt_loop_invariants off
+/* 0x00158CD0, 0xB8 bytes, matching. Dismisses the player's bodyguards of kind `kind` (4: all). */
 void func_00158CD0(Unit *u, u32 kind)
 {
     int i;
 
     for (i = 0; i < 3; i++) {
-        Unit *e = BODYGUARD(PLAYER(u), i);
+        Unit *e = g_00574DE0[i + (PLAYER(u) * 3 + 0x89)];
 
         if (e != 0 && BIT(e, 0x198, 1) && (kind == 4 || kind == U8(e, 0x15A)))
             func_00166160(e);
     }
 }
+#pragma pop
 
 /* 0x00158D90, 0x70 bytes, matching. The number of the player's bodyguards present. */
 int func_00158D90(Unit *u)
@@ -2688,11 +2695,11 @@ void func_00158FB0(float dt, Unit *e)
     }
 }
 
-/* 0x001595B0, 0x94 bytes. Gives musou (?) for a hit: 30 to 60 by the player's level. */
+/* 0x001595B0, 0x94 bytes, matching. Gives musou (?) for a hit: 30 to 60 by the player's level. */
 void func_001595B0(Unit *u)
 {
     if (BIT(u, 0x19C, 1) == 0) {
-        u8 b = func_002F41E0(g_00669DE8[PLAYER(u)][0]);
+        int b = (u8)func_002F41E0(*(u32 *)(g_00669D60 + PLAYER(u) * 0x48 + 0x88));
 
         func_0016C180(((float)b / 49.0f + 1.0f) * 30.0f, u);
     }
@@ -4120,12 +4127,17 @@ void func_0015FB50(Unit *u, u16 id)
     func_00156AF0(u, id);
 }
 
-/* 0x0015FB70, 0x54 bytes. Ends the struggle the unit is in (as the holder, or held: both
+/* 0x0015FB70, 0x54 bytes, matching. Ends the struggle the unit is in (as the holder, or held: both
  * knocked out). */
 void func_0015FB70(Unit *u)
 {
-    Unit *h = PTR(u, 0x280) != 0 ? u : PTR(u, 0x284);
+    Unit *h = 0;
+    u8 *s = (u8 *)u + 0x1E0;
 
+    if (PTR(u, 0x280) != 0)
+        h = u;
+    else if (PTR(s, 0xA4) != 0)
+        h = (Unit *)PTR(s, 0xA4);
     if (h != 0)
         func_00157B60(h, 3, 3);
 }

@@ -1042,7 +1042,9 @@ int func_003608D0(void)
 /* 0x00360A00, 0x94 bytes. Battle end: time out. */
 int func_00360A00(void)
 {
-    if (!(g_00669F9C[0] >= g_00669FA0[0]))
+    int t = !(g_00669F9C[0] < g_00669FA0[0]);
+
+    if (t == 0)
         return 0;
     if (func_0036D310() != 0) {
         func_0035C9D0(3, 0);
@@ -2099,7 +2101,7 @@ void func_00363460(void)
         func_00362B90(v);
 }
 
-/* 0x003634B0, 0xA4 bytes. */
+/* 0x003634B0, 0xA4 bytes, matching. */
 void func_003634B0(void)
 {
     u32 s, k;
@@ -2108,7 +2110,11 @@ void func_003634B0(void)
         for (k = 0; k < 2; k++) {
             int v = func_0035EBA0(func_00362570(), s, k);
 
-            if (v >= 0x3B && v < 0x5A)
+            int ok = 0;
+
+            if (!(v < 0x3B) && v < 0x5A)
+                ok = 1;
+            if (ok)
                 func_003625D0(s, k, func_0036F600(v));
         }
     }

@@ -913,7 +913,7 @@ void func_002AC330(int param_1, int param_2, int param_3, int *param_4, u8 *para
 
 /* MISSING ['0x45d610'] */
 
-/* 0x002DCF00, 0x94 bytes. */
+/* 0x002DCF00, 0x94 bytes, matching. */
 void func_002DCF00(u8 *param_1)
 {
     u8 auStack_40[64];
@@ -925,7 +925,7 @@ void func_002DCF00(u8 *param_1)
   fVar2 = 1.0f - *(float *)(iVar1 + 8) / *(float *)PS2_PTR((*(int *)(iVar1 + 0xc) + 4));
   if (!(fVar2 <= 0.0f)) {
     func_002BB490(iVar1 + 0x10,auStack_40);
-    func_001FD4B0(fVar2 * fVar2 * 0.8f,*(u32 *)(param_1 + 0x14),*(u16 *)(iVar1 + 4),
+    func_001FD4B0(fVar2 * fVar2 * 0.8f,*(int *)(param_1 + 0x14),*(u16 *)(iVar1 + 4),
                  PS2_ADDR(auStack_40));
   }
   return;

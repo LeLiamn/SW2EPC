@@ -710,15 +710,21 @@ void func_0034B980(void)
 
 /* 0x0034B990, 8 bytes, matching. */
 /* 0x0034B990, 0x8 bytes, matching. */
-void func_0034B990(void)
+void func_0034B990(u8 *s)
 {
 }
 
-/* 0x0034B9A0, 0x60 bytes. Every 50 frames, for sides 0-1 (func_0034B990, empty). */
+/* 0x0034B9A0, 0x60 bytes, matching. Every 50 frames, for sides 0-1 (func_0034B990, empty). */
 void func_0034B9A0(void)
 {
-    if ((u32)((*g_00669F9C) % 0x32) < 2 && (u32)PS2_ADDR(SIDE_STATE((*g_00669F9C) % 0x32)) != 0)
-        func_0034B990();
+    int k = *g_00669F9C % 0x32;
+
+    if ((u32)k < 2) {
+        u8 *s = SIDE_STATE(k);
+
+        if (s != 0)
+            func_0034B990(s);
+    }
 }
 
 /* 0x0034BA00, 0xA8 bytes, matching. Marks group `g`'s side state (kind 1 groups, or when `force`). */
@@ -732,7 +738,7 @@ void func_0034BA00(u8 *g, int force)
 }
 
 /* 0x0034BAB0, 0x2C bytes, matching. Marks both side states. */
-void func_0034BAB0(void)
+void func_0034BAB0(u8 *b)
 {
     SIDE_STATE(0)[8] |= 1;
     SIDE_STATE(1)[8] |= 1;
@@ -1211,10 +1217,13 @@ void func_0034D280(u8 *st)
     func_0034CE40((int)PS2_ADDR(list), func_00365050((void *)PS2_PTR((int)PS2_ADDR(list))));
 #else
     u8 list[16], buf[64];
+    int s;
 
     func_003653F0(list, (int *)buf, 0x10);
-    func_0034BD20((int)list, func_0034B160((int)st));
-    func_0034CE40((int)list, func_00365050(list));
+    s = func_0034B160((int)st);
+    func_0034BD20((int)list, s);
+    s = func_00365050(list);
+    func_0034CE40((int)list, s);
 #endif
 }
 
@@ -2040,7 +2049,7 @@ void func_0034F3A0(u8 *b, int v)
 }
 
 /* 0x0034F3B0, 0x8 bytes, matching. */
-short func_0034F3B0(u8 *b)
+int func_0034F3B0(u8 *b)
 {
     return *(short *)(b + 0x34);
 }
@@ -2193,7 +2202,7 @@ u32 func_00348930(u32 k)
 
 u32 func_00348BA0(u8 *u);
 
-/* 0x003489E0, 0xF8 bytes. Unit `u`'s next action: its event action by chance (func_003E6D30%),
+/* 0x003489E0, 0xF8 bytes, matching. Unit `u`'s next action: its event action by chance (func_003E6D30%),
  * else a random one (changed by event 0x14); event action 0x1D becomes 0x1E half the time. */
 u32 func_003489E0(u8 *u, int x)
 {
@@ -2201,7 +2210,7 @@ u32 func_003489E0(u8 *u, int x)
 
     if (m <= 0x24 && RANDOM() % 100 < p) {
         if (m == 0x1D && RANDOM() % 100 < 0x32)
-            m = 0x1E;
+            return 0x1E;
         return m;
     }
     m = func_00348890(u, x);
@@ -2901,12 +2910,12 @@ void func_00350410(u8 *u)
         func_0019CD70(func_0034A1C0(u), g_00415550[(*g_00669D81)], 0);
 }
 
-/* 0x00350470, 0x1A0 bytes. Unit `u` takes base `b`: the base changes hands (new guard unit,
+/* 0x00350470, 0x1A0 bytes, matching. Unit `u` takes base `b`: the base changes hands (new guard unit,
  * delay, events and messages), the taking group's count of bases grows. */
 void func_00350470(u8 *b, u8 *u)
 {
     int old = func_0034EDB0(b);
-    char s = u[0x79];
+    int s = u[0x79];
     u8 *g = func_0034A740(u);
 
     func_0034EE00(b, s);
@@ -2921,7 +2930,7 @@ void func_00350470(u8 *b, u8 *u)
     if (func_0033B050((unsigned char **)(g)) != 0) {
         u32 v = GROUP_INFO(g)[0x19];
 
-        if (v != 0xFF) {
+        if (v < 0xFF) {
             v++;
             if (v > 0xFF)
                 v = 0xFF;
@@ -2929,7 +2938,7 @@ void func_00350470(u8 *b, u8 *u)
         }
     }
     func_00350410(u);
-    func_0034BAB0();
+    func_0034BAB0(b);
     func_003F7CF0(func_0034ED40(b), old);
     func_0035CAF0(func_0034ED40(b), old, s, (u - g_00693970) / 0x88);
 }
@@ -4244,29 +4253,29 @@ void func_003535D0(void)
 /* 0x00353760, 0xE8 bytes. Cell `cell`'s front value: the average of its bases' (-100 to 100). */
 void func_00353760(u8 *cell)
 {
-    int s = 0, v;
+    int s, v;
     u32 n, k;
 
-    if (cell == 0 || func_00190480(cell) == 0)
-        return;
-    n = func_00353390(cell);
-    for (k = 0; k < n; k++) {
-        u8 *b = func_00353400(cell, k);
+    if (cell != 0 && func_00190480(cell) != 0) {
+        n = func_00353390(cell);
+        s = 0;
+        for (k = 0; k < n; k++) {
+            u8 *b = func_00353400(cell, k);
 
-        if (b != 0)
-            s += (short)func_0034F3B0(b);
-    }
-    if (n == 0) {
-        v = 0;
-    } else {
-        v = s / (int)n;
+            if (b != 0)
+                s += func_0034F3B0(b);
+        }
+        if (n != 0)
+            v = s / (int)n;
+        else
+            v = 0;
         if (v < -99)
             v = -100;
-        else if (v > 100)
+        if (v > 100)
             v = 100;
+        func_00353430(cell, v);
+        func_0020FF60(cell);
     }
-    func_00353430(cell, v);
-    func_0020FF60(cell);
 }
 
 /* 0x00353850, 0xA0 bytes, matching. Updates the front values of the cells in a rectangle. */
@@ -4374,12 +4383,14 @@ static u8 *func_00353AA0(void)
     return g_0045D764;
 }
 
-/* 0x00353AB0, 0x14 bytes. Placement record `k`. */
+/* 0x00353AB0, 0x14 bytes, matching. Placement record `k`. */
 static Spawn *func_00353AB0(int k)
 {
-    u8 *p = g_0045D764 + 0x10;
-
-    return (Spawn *)(p + k * 0x20);
+#ifdef SW2E_PC
+    return (Spawn *)(g_0045D764 + 0x10) + k;
+#else
+    return (Spawn *)((int)g_0045D764 + 0x10 + k * 0x20);
+#endif
 }
 
 /* 0x00353AD0, 0x80 bytes, matching. Clears placement record `r`. */
@@ -4430,7 +4441,7 @@ void func_00353B70(void)
 }
 
 /* Fills placement record `r` at base `b`'s centre. */
-static void place_at(Spawn *r, u8 *b, u16 id, u16 hp, int side)
+static inline void place_at(Spawn *r, u8 *b, u16 id, u16 hp, int side)
 {
     float xy[2];
 
@@ -4493,7 +4504,7 @@ void func_00353C00(void)
     }
 }
 
-/* 0x00353F30, 0x144 bytes. Places two guard records per side at each base. */
+/* 0x00353F30, 0x144 bytes, matching. Places two guard records per side at each base. */
 void func_00353F30(void)
 {
     u32 k, s;

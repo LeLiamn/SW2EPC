@@ -214,15 +214,16 @@ int func_001839B0(int v)
     return v;
 }
 
-/* 0x001839D0, 0x68 bytes. The sum of the battle's counted values. */
+/* 0x001839D0, 0x6C bytes, matching. The sum of the battle's counted values. */
 int func_001839D0(void)
 {
     int s = 0;
     u32 k;
+    u32 n = *(u32 *)(g_00669D60 + 0x214);
 
     for (k = 0; k < 3; k++) {
         if (g_00669D60[0x248 + k] == 0)
-            s += k < *(u32 *)(g_00669D60 + 0x214) ? *(int *)(g_00669D60 + 0x218 + k * 4) : 0;
+            s += k >= n ? 0 : *(int *)(g_00669D60 + 0x218 + k * 4);
     }
     return s;
 }
@@ -527,7 +528,9 @@ void func_00185300(void)
     func_00184980();
 }
 
-/* 0x00184300, 0x10C bytes. Chooses what stays loaded for the battle (`how` 3: 0x00183FF0
+#pragma push
+#pragma opt_propagation off
+/* 0x00184300, 0x10C bytes, matching. Chooses what stays loaded for the battle (`how` 3: 0x00183FF0
  * alone): the keep lists cleared, both players' officers (the second's with its flags 0x30),
  * the troops (2: 0x00184100, else 0x00184270 or the Empire's 0x0032FC80), the players' motion
  * packs, then the list is applied. */
@@ -535,6 +538,7 @@ void func_00184300(int how)
 {
     u8 *u;
     u32 k;
+    int f = 2;
 
     if (how == 3) {
         func_00183FF0();
@@ -542,7 +546,7 @@ void func_00184300(int how)
     }
     func_00279240();
     u = func_0035DCD0(0);
-    func_00279450(((u8 *)PS2_PTR(*(u32 *)(u + 8)))[7], 2);
+    func_00279450(((u8 *)PS2_PTR(*(u32 *)(u + 8)))[7], f);
     if ((GAME_FLAGS & 2) != 0) {
         u = func_0035DCD0(1);
         func_00279450(((u8 *)PS2_PTR(*(u32 *)(u + 8)))[7], *(u32 *)(u + 0x80) & 0x30);
@@ -553,7 +557,11 @@ void func_00184300(int how)
         func_0032FC80();
     else
         func_00184270();
-    for (k = 0; k < 2; k++)
+    k = 0;
+    do {
         func_00279620(func_001F0540(k));
+        k++;
+    } while (k < 2);
     func_002798B0(GAME_FLAGS & 2);
 }
+#pragma pop

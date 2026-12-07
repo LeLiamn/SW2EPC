@@ -399,7 +399,7 @@ u8 *func_0020B530(u8 *q, u8 *box, u8 *u, u16 *p)
     u8 *kinds = func_00207DA0(*p);
 
     for (k = 0; k < n; k++, box += 0x20)
-        func_002E18C0(q, (float *)(box), BOX_SIDE((u8 *)p, (char)kinds[k], u));
+        func_002E18C0(q, (float *)(box), ((u8)p[4] + (kinds[k] + u[0x5B])) % 4);
     return box;
 }
 
