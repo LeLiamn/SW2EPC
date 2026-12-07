@@ -71,14 +71,16 @@ int func_003300D0(void)
     return 5;
 }
 
-/* 0x00330160, 0x40 bytes. Waits for the message box to close. */
+/* 0x00330160, 0x40 bytes, matching. Waits for the message box to close. */
 int func_00330160(void)
 {
+    int r = 5;
+
     if (func_00375B90() == 1) {
         func_0032F770(-1);
-        return 0;
+        r = 0;
     }
-    return 5;
+    return r;
 }
 
 /* 0x003301A0, 0x14C bytes. Starts scene `k` (< 0x1B). */

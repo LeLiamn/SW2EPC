@@ -15,6 +15,10 @@
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} EfBits8;
+
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -55,25 +59,35 @@ void func_001C3490(u8 *run, u8 *part, u32 k, u8 *shared);
 
 /* 0x001C0250, 0xEC bytes. Opens the effect pack: its offsets made into addresses; "EFB" entries
  * become effects (and are set up), the others take the effect they share. */
+#pragma push
+#pragma opt_strength_reduction off
+static inline void set_effect(int k, u8 *e)
+{
+    if (k < 0x18B)
+        g_0072C870[k] = e;
+}
+
 void func_001C0250(void)
 {
-    u32 *e, k;
+    u32 k, *e;
 
     if (g_0045D398 == 0)
         return;
     e = (u32 *)(g_0045D398 + 4);
     for (k = 0; k < 0x18B; k++, e += 2) {
-        *e = *e + (u32)PS2_ADDR(g_0045D398);
+        *e = PS2_ADDR(g_0045D398 + *e);
         if (g_0072C870[k] != 0)
             continue;
-        if (*(u32 *)PS2_PTR(*e) == 0x00424645) {              /* "EFB" */
-            g_0072C870[k] = (u8 *)PS2_PTR(*e);
+        if (*(u32 *)PS2_PTR(*e) != 0x00424645) {              /* "EFB" */
+            if (g_0045D324 == 0 && g_0040BDC0[k] != 0)
+                set_effect(k, g_0072C870[*(u32 *)g_0040BDC0[k]]);
+        } else {
+            set_effect(k, (u8 *)PS2_PTR(*e));
             func_001C8CF0(k);
-        } else if (g_0045D324 == 0 && g_0040BDC0[k] != 0) {
-            g_0072C870[k] = g_0072C870[*(u32 *)g_0040BDC0[k]];
         }
     }
 }
+#pragma pop
 
 /* 0x001C0340, 0x238 bytes. Resets the effects: the 15 runners (their three part lists empty),
  * the effect layers and lights. */
@@ -136,72 +150,135 @@ void func_001C05E0(void)
     func_002290E0();
 }
 
-/* Draws the effects of the given layers in order. */
-static inline void draw_layers(const u8 *l, int n)
-{
-    int k;
-
-    for (k = 0; k < n; k++) {
-        g_70000D60 = l[k];
-        func_001C1230();
-    }
-}
-
-/* 0x001C0610, 0xCC bytes. Draws the effects (layers 2, 0, 1, 13, 6, 10, 5, 14, 4, 3). */
+/* 0x001C0610, 0xCC bytes, matching. Draws the effects (layers 2, 0, 1, 13, 6, 10, 5, 14, 4, 3). */
 void func_001C0610(void)
 {
-    static const u8 l[] = {2, 0, 1, 0xD, 6, 10, 5, 0xE, 4, 3};
-
     func_002F03B0();
     g_0045D380 = 0;
-    draw_layers(l, sizeof(l));
+    g_70000D60 = 2;
+    func_001C1230();
+    g_70000D60 = 0;
+    func_001C1230();
+    g_70000D60 = 1;
+    func_001C1230();
+    g_70000D60 = 0xD;
+    func_001C1230();
+    g_70000D60 = 6;
+    func_001C1230();
+    g_70000D60 = 10;
+    func_001C1230();
+    g_70000D60 = 5;
+    func_001C1230();
+    g_70000D60 = 0xE;
+    func_001C1230();
+    g_70000D60 = 4;
+    func_001C1230();
+    g_70000D60 = 3;
+    func_001C1230();
     func_0024F8A0();
     func_001C05E0();
 }
 
-/* 0x001C06E0, 0xB8 bytes. Draws the later layers (5, 9, 4, 3, 6, 10, 14, 7, 8). */
+/* 0x001C06E0, 0xB8 bytes, matching. Draws the later layers (5, 9, 4, 3, 6, 10, 14, 7, 8). */
 void func_001C06E0(void)
 {
-    static const u8 l[] = {5, 9, 4, 3, 6, 10, 0xE, 7, 8};
-
     func_002F03B0();
     g_0045D380 = 0;
-    draw_layers(l, sizeof(l));
+    g_70000D60 = 5;
+    func_001C1230();
+    g_70000D60 = 9;
+    func_001C1230();
+    g_70000D60 = 4;
+    func_001C1230();
+    g_70000D60 = 3;
+    func_001C1230();
+    g_70000D60 = 6;
+    func_001C1230();
+    g_70000D60 = 10;
+    func_001C1230();
+    g_70000D60 = 0xE;
+    func_001C1230();
+    g_70000D60 = 7;
+    func_001C1230();
+    g_70000D60 = 8;
+    func_001C1230();
     func_0024F8A0();
 }
 
-/* 0x001C07A0, 0x104 bytes. Draws layers 2, 0, 1, 13, 3 in the first pass, then 5, 9, 4, 6, 10,
+/* 0x001C07A0, 0x104 bytes, matching. Draws layers 2, 0, 1, 13, 3 in the first pass, then 5, 9, 4, 6, 10,
  * 14, 7, 8. */
 void func_001C07A0(void)
 {
-    static const u8 a[] = {2, 0, 1, 0xD, 3}, b[] = {5, 9, 4, 6, 10, 0xE, 7, 8};
-
     func_002F03B0();
     g_0045D380 = 1;
-    draw_layers(a, sizeof(a));
+    g_70000D60 = 2;
+    func_001C1230();
+    g_70000D60 = 0;
+    func_001C1230();
+    g_70000D60 = 1;
+    func_001C1230();
+    g_70000D60 = 0xD;
+    func_001C1230();
+    g_70000D60 = 3;
+    func_001C1230();
     g_0045D380 = 0;
-    draw_layers(b, sizeof(b));
+    g_70000D60 = 5;
+    func_001C1230();
+    g_70000D60 = 9;
+    func_001C1230();
+    g_70000D60 = 4;
+    func_001C1230();
+    g_70000D60 = 6;
+    func_001C1230();
+    g_70000D60 = 10;
+    func_001C1230();
+    g_70000D60 = 0xE;
+    func_001C1230();
+    g_70000D60 = 7;
+    func_001C1230();
+    g_70000D60 = 8;
+    func_001C1230();
     func_001C05E0();
     func_0024F8A0();
 }
 
-/* 0x001C08B0, 0x90 bytes. Draws layers 9, 4, 6, 10, 14, 7, 8. */
+/* 0x001C08B0, 0x90 bytes, matching. Draws layers 9, 4, 6, 10, 14, 7, 8. */
 void func_001C08B0(void)
 {
-    static const u8 l[] = {9, 4, 6, 10, 0xE, 7, 8};
-
     g_0045D380 = 0;
-    draw_layers(l, sizeof(l));
+    g_70000D60 = 9;
+    func_001C1230();
+    g_70000D60 = 4;
+    func_001C1230();
+    g_70000D60 = 6;
+    func_001C1230();
+    g_70000D60 = 10;
+    func_001C1230();
+    g_70000D60 = 0xE;
+    func_001C1230();
+    g_70000D60 = 7;
+    func_001C1230();
+    g_70000D60 = 8;
+    func_001C1230();
     func_0024F8A0();
 }
 
-/* 0x001C0940, 0x80 bytes. Draws layers 2, 4, 10, 11, 12, 3. */
+/* 0x001C0940, 0x80 bytes, matching. Draws layers 2, 4, 10, 11, 12, 3. */
 void func_001C0940(void)
 {
-    static const u8 l[] = {2, 4, 10, 0xB, 0xC, 3};
-
     g_0045D380 = 0;
-    draw_layers(l, sizeof(l));
+    g_70000D60 = 2;
+    func_001C1230();
+    g_70000D60 = 4;
+    func_001C1230();
+    g_70000D60 = 10;
+    func_001C1230();
+    g_70000D60 = 0xB;
+    func_001C1230();
+    g_70000D60 = 0xC;
+    func_001C1230();
+    g_70000D60 = 3;
+    func_001C1230();
     func_001C05E0();
 }
 
@@ -256,18 +333,20 @@ void func_001C46F0(u8 *r, float *p);
 #define F32(o, off) (*(float *)((u8 *)(o) + (off)))
 #define W32(o, off) (*(u32 *)((u8 *)(o) + (off)))
 
-/* 0x001C0B80, 0xC4 bytes. Steps runner `r`'s sprite parts (list +0): ended ones (past time 1)
+/* 0x001C0B80, 0xC4 bytes, matching. Steps runner `r`'s sprite parts (list +0): ended ones (past time 1)
  * are finished once (bit 0 of +0x2CC), the others drawn into this frame's list. */
 void func_001C0B80(u8 *r)
 {
     float *p;
 
     for (p = PS2_LOADP(float *, r); p != 0; p = PS2_LOADP(float *, (p + 5))) {
+        u8 *q = (u8 *)p + 0x20;
+
         if (*p > 1.0f) {
-            if (((u8 *)p)[0x2CC] & 1)
+            if (((EfBits8 *)(q + 0x2AC))->f0)
                 func_001C39A0(PS2_ADDR(r), PS2_ADDR(p));
             else
-                ((u8 *)p)[0x2CC] |= 1;
+                ((EfBits8 *)(q + 0x2AC))->f0 = 1;
         } else {
             func_001C3890(p, (int *)r + g_70000150 * 0x14 + 0x18);
         }
@@ -287,17 +366,19 @@ void func_001C0C50(u8 *r)
     }
 }
 
-/* 0x001C0CE0, 0xAC bytes. Steps runner `r`'s strip parts (list +8). */
+/* 0x001C0CE0, 0xAC bytes, matching. Steps runner `r`'s strip parts (list +8). */
 void func_001C0CE0(u8 *r)
 {
     float *p;
 
     for (p = PS2_LOADP(float *, (r + 8)); p != 0; p = PS2_LOADP(float *, (p + 6))) {
+        u8 *q = (u8 *)p + 0x30;
+
         if (*p > 1.0f) {
-            if (((u8 *)p)[0x2DC] & 1)
+            if (((EfBits8 *)(q + 0x2AC))->f0)
                 func_001C4A00(r, PS2_ADDR(p));
             else
-                ((u8 *)p)[0x2DC] |= 1;
+                ((EfBits8 *)(q + 0x2AC))->f0 = 1;
         } else {
             func_001C46F0(r, p);
         }

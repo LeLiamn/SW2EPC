@@ -121,12 +121,14 @@ void func_003D3F80(int x, int y, int a, int b, int k, int big)
     }
 }
 
-/* 0x003D43D0, 0x12C bytes. A horizontal bar of width `w` (two caps and a middle). */
+/* 0x003D43D0, 0x12C bytes, matching. A horizontal bar of width `w` (two caps and a middle). */
 void func_003D43D0(int x, int y, int a, int w, int p4, int p5)
 {
+    int m = w - 8;
+
     func_001ABEA0(func_00376810(), 0x2C, x, y, a, 4, 4, 0, 0, 4, 4, p4, p5, 0);
-    func_001ABEA0(func_00376810(), 0x2C, x + 4, y, a, w - 8, 4, 4, 0, 8, 4, p4, p5, 0);
-    func_001ABEA0(func_00376810(), 0x2C, x + 4 + w - 8, y, a, 4, 4, 0xC, 0, 4, 4, p4, p5, 0);
+    func_001ABEA0(func_00376810(), 0x2C, x + 4, y, a, m, 4, 4, 0, 8, 4, p4, p5, 0);
+    func_001ABEA0(func_00376810(), 0x2C, x + 4 + m, y, a, 4, 4, 0xC, 0, 4, 4, p4, p5, 0);
 }
 
 /* 0x003D4770, 0x30 bytes, matching. */
@@ -171,14 +173,17 @@ void func_003D5AC0(int x, int y, int alpha)
 {
     u8 *s = func_003766C0();
     int k;
+    u8 *t = s + 0x30;
 
     for (k = 0; k < 10; k++, x += 0x1A) {
-        if (*(int *)(s + 0x38) == k && *(int *)(s + 0x9A4) == 3) {
-            func_001ABEA0(func_00376810(), k + 0x10, x + 1, y + 1, 0, 0x18, 0x18, 0, 0, 0x18, 0x18, alpha & 0xFF, 1, 0);
-            func_003D4600(x - 6, y - 5, 0x26, 0x24, 1, PS2_ADDR(s + 0x974));
+        int c = k + 0x10;
+
+        if (*(int *)(t + 8) == k && *(int *)(s + 0x9A4) == 3) {
+            func_001ABEA0(func_00376810(), c, x + 1, y + 1, 0, 0x18, 0x18, 0, 0, 0x18, 0x18, alpha & 0xFF, 1, 0);
+            func_003D4600(x - 6, y - 5, 0x26, 0x24, 1, PS2_ADDR(t + 0x944));
         } else {
             func_001ABEA0(func_00376810(), 0x1A, x, y, 0, 0x18, 0x18, 0, 0, 0x18, 0x18, alpha & 0xFF, 1, 0);
-            func_001ABEA0(func_00376810(), k + 0x10, x, y, 0, 0x18, 0x18, 0, 0, 0x18, 0x18, alpha & 0xFF, 1, 0);
+            func_001ABEA0(func_00376810(), c, x, y, 0, 0x18, 0x18, 0, 0, 0x18, 0x18, alpha & 0xFF, 1, 0);
         }
     }
 }
@@ -201,7 +206,8 @@ extern ps2ptr g_0043C524_a;
 #define g_0043C524 ((char *)PS2_PTR(g_0043C524_a))
 #define g_0043C524_SET(v) (g_0043C524_a = PS2_ADDR(v))
 #else
-extern char *g_0043C524;
+extern char *g_0043C524[];
+#define g_0043C524 (g_0043C524[0])
 #define g_0043C524_a (*(ps2ptr *)&g_0043C524)
 #define g_0043C524_SET(v) (g_0043C524 = (v))
 #endif
@@ -210,7 +216,8 @@ extern ps2ptr g_0043C534_a;
 #define g_0043C534 ((char *)PS2_PTR(g_0043C534_a))
 #define g_0043C534_SET(v) (g_0043C534_a = PS2_ADDR(v))
 #else
-extern char *g_0043C534;
+extern char *g_0043C534[];
+#define g_0043C534 (g_0043C534[0])
 #define g_0043C534_a (*(ps2ptr *)&g_0043C534)
 #define g_0043C534_SET(v) (g_0043C534 = (v))
 #endif
@@ -219,7 +226,8 @@ extern ps2ptr g_0043C738_a;
 #define g_0043C738 ((u8 *)PS2_PTR(g_0043C738_a))
 #define g_0043C738_SET(v) (g_0043C738_a = PS2_ADDR(v))
 #else
-extern u8 *g_0043C738;
+extern u8 *g_0043C738[];
+#define g_0043C738 (g_0043C738[0])
 #define g_0043C738_a (*(ps2ptr *)&g_0043C738)
 #define g_0043C738_SET(v) (g_0043C738 = (v))
 #endif
@@ -228,7 +236,8 @@ extern ps2ptr g_0043C750_a;
 #define g_0043C750 ((u8 *)PS2_PTR(g_0043C750_a))
 #define g_0043C750_SET(v) (g_0043C750_a = PS2_ADDR(v))
 #else
-extern u8 *g_0043C750;
+extern u8 *g_0043C750[];
+#define g_0043C750 (g_0043C750[0])
 #define g_0043C750_a (*(ps2ptr *)&g_0043C750)
 #define g_0043C750_SET(v) (g_0043C750 = (v))
 #endif
@@ -237,7 +246,8 @@ extern ps2ptr g_0043C754_a;
 #define g_0043C754 ((u8 *)PS2_PTR(g_0043C754_a))
 #define g_0043C754_SET(v) (g_0043C754_a = PS2_ADDR(v))
 #else
-extern u8 *g_0043C754;
+extern u8 *g_0043C754[];
+#define g_0043C754 (g_0043C754[0])
 #define g_0043C754_a (*(ps2ptr *)&g_0043C754)
 #define g_0043C754_SET(v) (g_0043C754 = (v))
 #endif
@@ -246,7 +256,8 @@ extern ps2ptr g_0043C758_a;
 #define g_0043C758 ((u8 *)PS2_PTR(g_0043C758_a))
 #define g_0043C758_SET(v) (g_0043C758_a = PS2_ADDR(v))
 #else
-extern u8 *g_0043C758;
+extern u8 *g_0043C758[];
+#define g_0043C758 (g_0043C758[0])
 #define g_0043C758_a (*(ps2ptr *)&g_0043C758)
 #define g_0043C758_SET(v) (g_0043C758 = (v))
 #endif
@@ -451,16 +462,16 @@ void func_003D7670(void)
     }
 }
 
-/* 0x003D78B0, 0x154 bytes. A save slot button (with its colour mark when used). */
-void func_003D78B0(int x, int y, int alpha, int k, int lit, int used, int col)
+/* 0x003D78B0, 0x154 bytes, matching. A save slot button (with its colour mark when used). */
+void func_003D78B0(int x, int y, u8 alpha, int k, int lit, int used, int col)
 {
-    if (lit == 0)
-        func_002C80A0(x, y, 0, 0x78, 0x18, alpha, 1);
-    else
+    if (lit != 0)
         func_002C8500(x, y, 0, 0x78, 0x18, alpha, 1);
-    func_001ABEA0(func_00376810(), 0x21, x + 0x10, y, 0, 0x40, 0x18, 0, k * 0x18, 0x40, 0x18, alpha & 0xFF, 1, 0);
+    else
+        func_002C80A0(x, y, 0, 0x78, 0x18, alpha, 1);
+    func_001ABEA0(func_00376810(), 0x21, x + 0x10, y, 0, 0x40, 0x18, 0, k * 0x18, 0x40, 0x18, alpha, 1, 0);
     if (used != 0) {
-        func_001ABEA0(func_00376810(), 0x25, x + 0x51, y, 0, 0x18, 0x18, 0, 0, 0x18, 0x18, alpha & 0xFF, 1, 0);
+        func_001ABEA0(func_00376810(), 0x25, x + 0x51, y, 0, 0x18, 0x18, 0, 0, 0x18, 0x18, alpha, 1, 0);
         func_003B3970(x + 0x51, y, 1, col);
     }
 }
@@ -500,7 +511,7 @@ void func_003D7B10(void)
 }
 
 /* The officer card (box +0x9AC) under a page. */
-static void card(u8 *s)
+static inline void card(u8 *s)
 {
     short xy[4];
     u8 al;
@@ -521,7 +532,7 @@ void func_003D7BE0(void)
     func_003D5080(xy[0], xy[1], xy[2], xy[3], al);
 }
 
-/* 0x003D7C40, 0x98 bytes. Draws the list page with the colour buttons. */
+/* 0x003D7C40, 0x98 bytes, matching. Draws the list page with the colour buttons. */
 void func_003D7C40(void)
 {
     u8 *s = func_003766C0();
@@ -531,11 +542,12 @@ void func_003D7C40(void)
     func_003D58F0();
     func_001AE550(1.0f, (int *)(s + 0xA24), xy, &al, 0);
     func_003D5AC0(xy[0], xy[1], al);
-    card(s);
+    func_001AE550(1.0f, (int *)(s + 0x9AC), xy, &al, 0);   /* the card, sharing the locals */
+    func_003D47A0(0xF, xy[0], xy[1], al);
     func_001A7DC0((const char *)(g_0043C750), 0x80, 1);
 }
 
-/* 0x003D7CE0, 0x6C bytes. Draws the weapon page. */
+/* 0x003D7CE0, 0x6C bytes, matching. Draws the weapon page. */
 void func_003D7CE0(void)
 {
     u8 *s = func_003766C0();
@@ -545,7 +557,7 @@ void func_003D7CE0(void)
     func_001A7DC0((const char *)(g_0043C738), 0x80, 1);
 }
 
-/* 0x003D7D50, 0x64 bytes. */
+/* 0x003D7D50, 0x64 bytes, matching. */
 void func_003D7D50(void)
 {
     u8 *s = func_003766C0();
@@ -557,7 +569,7 @@ void func_003D7D50(void)
     func_001A7DC0((const char *)(g_0043C738), 0x80, 1);
 }
 
-/* 0x003D7DC0, 0x6C bytes. */
+/* 0x003D7DC0, 0x6C bytes, matching. */
 void func_003D7DC0(void)
 {
     u8 *s = func_003766C0();
@@ -567,7 +579,7 @@ void func_003D7DC0(void)
     func_001A7DC0((const char *)(g_0043C754), 0x80, 1);
 }
 
-/* 0x003D7E30, 0x74 bytes. Draws the skill page. */
+/* 0x003D7E30, 0x74 bytes, matching. Draws the skill page. */
 void func_003D7E30(void)
 {
     u8 *s = func_003766C0();
@@ -578,7 +590,7 @@ void func_003D7E30(void)
     func_001A7DC0((const char *)(g_0043C738), 0x80, 1);
 }
 
-/* 0x003D7EB0, 0x6C bytes. */
+/* 0x003D7EB0, 0x6C bytes, matching. */
 void func_003D7EB0(void)
 {
     u8 *s = func_003766C0();
@@ -588,7 +600,7 @@ void func_003D7EB0(void)
     func_001A7DC0((const char *)(g_0043C738), 0x80, 1);
 }
 
-/* 0x003D7F20, 0x6C bytes. */
+/* 0x003D7F20, 0x6C bytes, matching. */
 void func_003D7F20(void)
 {
     u8 *s = func_003766C0();
@@ -598,7 +610,7 @@ void func_003D7F20(void)
     func_001A7DC0((const char *)(g_0043C738), 0x80, 1);
 }
 
-/* 0x003D7F90, 0x68 bytes. Draws the face page. */
+/* 0x003D7F90, 0x68 bytes, matching. Draws the face page. */
 void func_003D7F90(void)
 {
     u8 *s = func_003766C0();

@@ -38,7 +38,7 @@ extern u8 g_00669D60[];
 u32 func_0024E790(u32 v, u8 *g);
 
 /* The effect flags of actor `a` (0x200 when it is in view?). */
-static u32 fx_flags(u8 *a)
+static inline u32 fx_flags(u8 *a)
 {
     return func_0016C040(a) != 0 ? 0x200 : 0;
 }
@@ -52,7 +52,7 @@ static inline void status_end(u8 *a, u32 *st)
 }
 
 /* `out` = halfway between `p` and `q`. */
-static void midpoint(float *out, const float *p, const float *q)
+static inline void midpoint(float *out, const float *p, const float *q)
 {
     int k;
 
@@ -61,7 +61,7 @@ static void midpoint(float *out, const float *p, const float *q)
 }
 
 /* `out` = `p` + (`q` - `p`) * `t`. */
-static void lerp4(float *out, const float *p, const float *q, float t)
+static inline void lerp4(float *out, const float *p, const float *q, float t)
 {
     int k;
 
@@ -71,6 +71,17 @@ static void lerp4(float *out, const float *p, const float *q, float t)
 
 /* Node `n`'s position of actor `a`. */
 #define NODE_POS(a, n) ((float *)(((u8 *)func_0016A170((a), (n))) + 0x30))
+
+#ifdef SW2E_PC
+typedef struct { u32 w[4]; } Q16A;
+#else
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16A;   /* a quadword (lq/sq copies) */
+#endif
+
+static inline void qcopy(void *d, void *s)
+{
+    *(Q16A *)d = *(Q16A *)s;
+}
 
 /* Stops effect `e`. */
 #define FX_STOP(e) (*(u32 *)((e) + 0x38) |= 8)
@@ -218,7 +229,7 @@ void func_00250120(u8 *a, u32 *st, int level)
 }
 
 /* Stops the level status's 14 glows. */
-static void stop_glows(u32 *st)
+static inline void stop_glows(u32 *st)
 {
     u32 k;
 
@@ -276,7 +287,7 @@ void func_00250330(u8 *a, u32 *st)
 }
 
 /* Starts a head halo `k` turned toward the camera. */
-static int halo_start(u8 *a, u32 *st, int k)
+static inline int halo_start(u8 *a, u32 *st, int k)
 {
     float *h = NODE_POS(a, 10), *p = (float *)((u8 *)st + 0x70), *d = (float *)((u8 *)st + 0x90);
     u32 f;
@@ -310,10 +321,7 @@ void func_00250410(u8 *a, u32 *st)
 {
     float *h = NODE_POS(a, 10), *p = (float *)((u8 *)st + 0x70);
 
-    p[0] = h[0];
-    p[1] = h[1];
-    p[2] = h[2];
-    p[3] = h[3];
+    qcopy(p, h);
     *(float *)((u8 *)st + 0x94) += 0.0418879f;
 }
 
@@ -340,10 +348,7 @@ void func_00250570(u8 *a, u32 *st)
 {
     float *h = NODE_POS(a, 10), *p = (float *)((u8 *)st + 0x70);
 
-    p[0] = h[0];
-    p[1] = h[1];
-    p[2] = h[2];
-    p[3] = h[3];
+    qcopy(p, h);
     p[1] += g_0045CDE4;
     *(float *)((u8 *)st + 0x94) += 0.0418879f;
 }
@@ -484,11 +489,11 @@ void func_00250D00(u8 *a, u32 *st)
 
     if ((SETTINGS_FLAGS & 2) == 0 && st[0xC] != 0) {
         PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xC]) + 0xF0), p);
-        *(float *)((u8 *)PS2_PTR(st[0xC]) + 0x2C) = (float)a[0x14D] / 128.0f;
+        *(float *)((u8 *)PS2_PTR(st[0xC]) + 0x2C) = (float)(int)a[0x14D] / 128.0f;
     }
     if (st[0xD] != 0) {
         PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xD]) + 0xF0), p);
-        *(float *)((u8 *)PS2_PTR(st[0xD]) + 0x2C) = (float)a[0x14D] / 128.0f;
+        *(float *)((u8 *)PS2_PTR(st[0xD]) + 0x2C) = (float)(int)a[0x14D] / 128.0f;
     }
 }
 
@@ -658,10 +663,10 @@ void func_00251680(u8 *a, u32 *st)
     float *p = NODE_POS(a, 0);
 
     if ((SETTINGS_FLAGS & 2) == 0) {
-        *(float *)((u8 *)PS2_PTR(st[0xC]) + 0x2C) = (float)a[0x14D] / 128.0f;
+        *(float *)((u8 *)PS2_PTR(st[0xC]) + 0x2C) = (float)(int)a[0x14D] / 128.0f;
         PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xC]) + 0xF0), p);
     }
-    *(float *)((u8 *)PS2_PTR(st[0xD]) + 0x2C) = (float)a[0x14D] / 128.0f;
+    *(float *)((u8 *)PS2_PTR(st[0xD]) + 0x2C) = (float)(int)a[0x14D] / 128.0f;
     PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xD]) + 0xF0), p);
 }
 
@@ -772,7 +777,7 @@ void func_00251B20(u8 *a, u32 *st)
         func_002519A0(a, st, st[1]);
     } else {
         PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xC]) + 0xF0), p);
-        *(float *)((u8 *)PS2_PTR(st[0xC]) + 0x2C) = (float)a[0x14D] / 128.0f;
+        *(float *)((u8 *)PS2_PTR(st[0xC]) + 0x2C) = (float)(int)a[0x14D] / 128.0f;
     }
 }
 
@@ -786,15 +791,13 @@ typedef struct {
 
 #define SBIT(lv, n) (((SBits8 *)&(lv))->f##n)
 
-/* Copies node `n`'s position into the record's first vector. */
-static float *copy_node(u8 *a, u32 *st, int n)
-{
-    float *p = NODE_POS(a, n), *q = (float *)(st + 0x1C);
 
-    q[0] = p[0];
-    q[1] = p[1];
-    q[2] = p[2];
-    q[3] = p[3];
+/* Copies node `n`'s position into the record's first vector. */
+static inline float *copy_node(u8 *a, u32 *st, int n)
+{
+    float *q = (float *)(st + 0x1C);
+
+    qcopy(q, NODE_POS(a, n));
     return q;
 }
 
@@ -879,7 +882,7 @@ void func_00251E00(u8 *a, u32 *st)
     } else {
         midpoint((float *)(st + 0x1C), NODE_POS(a, 7), NODE_POS(a, 6));
         if (st[0xC] != 0)
-            *(float *)((u8 *)PS2_PTR(st[0xC]) + 0x2C) = (float)a[0x14D] / 128.0f;
+            *(float *)((u8 *)PS2_PTR(st[0xC]) + 0x2C) = (float)(int)a[0x14D] / 128.0f;
     }
 }
 
@@ -901,45 +904,45 @@ void func_002520C0(u8 *a, u32 *st)
 }
 
 /* A ground status pair (effects `k1`, `k2` at the root). */
-static int ground_pair(u8 *a, u32 *st, int k1, int k2)
+static inline int ground_pair(u8 *a, u32 *st, int k1, int k2)
 {
-    float *p = NODE_POS(a, 0);
+    u8 *n = (u8 *)func_0016A170(a, 0);
 
-    if (g_0045D344 < 2) {
-        st[0xA] = 1;
-        return 0;
+    if (g_0045D344 >= 2) {
+        if ((SETTINGS_FLAGS & 2) == 0) {
+            g_70000D60 = 3;
+            st[0xC] = (u32)PS2_ADDR(func_001C8340(k1, n + 0x30, 0, 0x209));
+        }
+        g_70000D60 = 0;
+        st[0xD] = (u32)PS2_ADDR(func_001C8340(k2, n + 0x30, 0, 0x209));
+        return 1;
     }
-    if ((SETTINGS_FLAGS & 2) == 0) {
-        g_70000D60 = 3;
-        st[0xC] = (u32)PS2_ADDR(func_001C8340(k1, (unsigned char *)(p), 0, 0x209));
-    }
-    g_70000D60 = 0;
-    st[0xD] = (u32)PS2_ADDR(func_001C8340(k2, (unsigned char *)(p), 0, 0x209));
-    return 1;
+    st[0xA] = 1;
+    return 0;
 }
 
 /* It follows the root and fades with the gauge. */
-static void ground_pair_step(u8 *a, u32 *st)
+static inline void ground_pair_step(u8 *a, u32 *st)
 {
-    float *p = NODE_POS(a, 0);
+    u8 *n = (u8 *)func_0016A170(a, 0);
 
     if ((SETTINGS_FLAGS & 2) == 0 && st[0xC] != 0) {
-        PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xC]) + 0xF0), p);
-        *(float *)((u8 *)PS2_PTR(st[0xC]) + 0x2C) = (float)a[0x14D] / 128.0f;
+        PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xC]) + 0xF0), (float *)(n + 0x30));
+        *(float *)((u8 *)PS2_PTR(st[0xC]) + 0x2C) = (float)(int)a[0x14D] / 128.0f;
     }
     if (st[0xD] != 0) {
-        PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xD]) + 0xF0), p);
-        *(float *)((u8 *)PS2_PTR(st[0xD]) + 0x2C) = (float)a[0x14D] / 128.0f;
+        PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xD]) + 0xF0), (float *)(n + 0x30));
+        *(float *)((u8 *)PS2_PTR(st[0xD]) + 0x2C) = (float)(int)a[0x14D] / 128.0f;
     }
 }
 
-/* 0x002520E0, 0xB0 bytes. */
+/* 0x002520E0, 0xB0 bytes, matching. */
 int func_002520E0(u8 *a, u32 *st)
 {
     return ground_pair(a, st, 0x43, 0x44);
 }
 
-/* 0x00252190, 0xB8 bytes. */
+/* 0x00252190, 0xB8 bytes, matching. */
 void func_00252190(u8 *a, u32 *st)
 {
     ground_pair_step(a, st);
@@ -957,13 +960,13 @@ void func_00252270(u8 *a, u32 *st)
     func_00252340(a, st);
 }
 
-/* 0x00252290, 0xB0 bytes. */
+/* 0x00252290, 0xB0 bytes, matching. */
 int func_00252290(u8 *a, u32 *st)
 {
     return ground_pair(a, st, 0x39, 0x3A);
 }
 
-/* 0x00252340, 0xB8 bytes. */
+/* 0x00252340, 0xB8 bytes, matching. */
 void func_00252340(u8 *a, u32 *st)
 {
     ground_pair_step(a, st);
@@ -1027,10 +1030,13 @@ int func_00252600(u8 *a, u32 *st, int k)
     return 1;
 }
 
-/* 0x002526C0, 0x7C bytes. It ends when +0x157 and +0x194 are both clear. */
+/* 0x002526C0, 0x7C bytes, matching. It ends when +0x157 and +0x194 are both clear. */
 void func_002526C0(u8 *a, u32 *st)
 {
-    if (a[0x157] == 0 && *(short *)(a + 0x194) == 0)
+    int v = a[0x157] ? 1 : 0;
+    if (v == 0)
+        v = *(u16 *)(a + 0x194) ? 1 : 0;
+    if (v == 0)
         status_end(a, st);
 }
 
@@ -1077,10 +1083,10 @@ int func_00252810(u8 *a, u32 *st)
     return 1;
 }
 
-/* 0x002528D0, 0x70 bytes. It ends with bit 3 of +0x19D. */
+/* 0x002528D0, 0x70 bytes, matching. It ends with bit 3 of +0x19D. */
 void func_002528D0(u8 *a, u32 *st)
 {
-    if ((a[0x19D] & 8) == 0)
+    if (!SBIT(a[0x19D], 3))
         status_end(a, st);
 }
 

@@ -39,7 +39,8 @@ extern u8 g_0074A150[0x4];
 extern u8 g_0076F3AC[0x2C];
 extern u8 g_0076F3D4[0x1];
 extern u8 g_0076F634[0x4];
-extern u8 g_0077BEF4[0x4];
+extern u8 g_0077BEF4[];
+extern u8 g_007732B0[];   /* the object holding 0x0077BEF4 (+0x8C44) */
 extern u8 g_007BC2A0[0x10];
 extern u8 g_007BC2B0[0x10];
 extern int g_0045CEBB;   /* (small data) */
@@ -339,7 +340,7 @@ void func_0029B4D0(int param_1, int param_2, int param_3, int param_4)
     func_002C4C50(16.0f, (char *)PS2_PTR(uVar1), param_1 + 0xB, param_2 + 0x54, 0x54, param_4, 0, 6);
 }
 
-/* 0x0029CA20, 0x90 bytes. */
+/* 0x0029CA20, 0x90 bytes, matching. */
 void func_0029CA20(int param_1, int param_2_addr, u8 *param_3)
 {
     int bVar1;
@@ -348,28 +349,29 @@ void func_0029CA20(int param_1, int param_2_addr, u8 *param_3)
     func_0029C800(param_1, param_2, param_3);
     bVar1 = *param_3;
     if ((int)(u32)param_3[1] < *(int *)(param_2 + (u32)bVar1 * 4)) {
-        func_0029C9E0(param_1, *(u32 *)
-                                                    ((u32)param_3[1] * 4 + ((u32)bVar1 * 0x10 - (u32)bVar1) * 8 + param_2 +
-                                                    0x180), param_3[4] == 1, param_3[0x59]);
+        func_0029C9E0(param_1, ((u32 (*)[30])(param_2 + 0x180))[bVar1][param_3[1]], param_3[4] == 1, param_3[0x59]);
     }
 }
 
-/* 0x002A5080, 0xB0 bytes. */
+/* 0x002A5080, 0xB0 bytes, matching. */
 void func_002A5080(u8 *param_1, u8 *param_2, int param_3)
 {
     if (*(int *)(param_2 + 0x30) == *(int *)(param_1 + 100)) {
         *(u32 *)(param_1 + 100) = 0xFF;
     }
     func_0023ACC0(*(u32 *)(param_2 + 0x30), param_3);
-    if (0xF2 < *(u32 *)(param_2 + 0x2C)) {
+    if (*(u32 *)(param_2 + 0x2C) >= 0xF3) {
         func_002A5B10(*(u32 *)(param_2 + 0x2C));
     }
     *(u32 *)(param_2 + 0x2C) = 0x107;
     if (0 < *(int *)(param_1 + 0x54)) {
         *(int *)(param_1 + 0x54) = *(int *)(param_1 + 0x54) + -1;
     }
-    if (0 < *(u32 *)g_0077BEF4) {
-        *(u32 *)(g_0077BEF4) = *(u32 *)(g_0077BEF4) + -1;
+    {
+        u8 *b = (void *)g_007732B0;
+
+        if (*(int *)g_0077BEF4 > 0)
+            (*(int *)(b + 0x8C44))--;
     }
 }
 

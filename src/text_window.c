@@ -38,31 +38,151 @@ typedef struct {
     TextWindow w[5];
 } TextWindowBlock;
 #define TWIN (((TextWindowBlock *)g_0068F3E0)->w)
-extern u8 g_00693390[4];                 /* window 2: its mode, kind, a time, a flag */
+extern u8 g_00693390[];                  /* window 2 (4 bytes): its mode, kind, a time, a flag */
 extern u8 g_00693968[];
+#ifdef SW2E_PC
 extern float g_0056CCC4;
+#else
+extern float g_0056CCC4[];
+#define g_0056CCC4 (g_0056CCC4[0])
+#endif
 extern float g_0056CCC0[];     /* (font state) the character width and height */
 
 /* Window 2's list (0x006935E8...), window 3's (0x00692DA0...), window 4's (0x00693380...). */
+#ifdef SW2E_PC
 extern int g_006934BC, g_006934C8, g_006934CC;
+#else
+extern int g_006934BC[], g_006934C8[], g_006934CC[];
+#define g_006934BC (g_006934BC[0])
+#define g_006934C8 (g_006934C8[0])
+#define g_006934CC (g_006934CC[0])
+#endif
+#ifdef SW2E_PC
 extern int g_006935E8, g_006935F0, g_006935F4, g_006935F8, g_006935FC;
+#else
+extern int g_006935E8[], g_006935F0[], g_006935F4[], g_006935F8[], g_006935FC[];
+#define g_006935E8 (g_006935E8[0])
+#define g_006935F0 (g_006935F0[0])
+#define g_006935F4 (g_006935F4[0])
+#define g_006935F8 (g_006935F8[0])
+#define g_006935FC (g_006935FC[0])
+#endif
+#ifdef SW2E_PC
 extern u8 g_006936FF, g_00693700, g_00693701, g_00693706, g_00693708;
+#else
+extern u8 g_006936FF[], g_00693700[], g_00693701[], g_00693706[], g_00693708[];
+#define g_006936FF (g_006936FF[0])
+#define g_00693700 (g_00693700[0])
+#define g_00693701 (g_00693701[0])
+#define g_00693706 (g_00693706[0])
+#define g_00693708 (g_00693708[0])
+#endif
+#ifdef SW2E_PC
 extern int g_00693834, g_00693840, g_00693844, g_00693848, g_0069384C;
+#else
+extern int g_00693834[], g_00693840[], g_00693844[], g_00693848[], g_0069384C[];
+#define g_00693834 (g_00693834[0])
+#define g_00693840 (g_00693840[0])
+#define g_00693844 (g_00693844[0])
+#define g_00693848 (g_00693848[0])
+#define g_0069384C (g_0069384C[0])
+#endif
+#ifdef SW2E_PC
 extern u8 g_0069382E, g_0069394F, g_00693950, g_00693951, g_00693952, g_00693956, g_00693958;
+#else
+extern u8 g_0069382E[], g_0069394F[], g_00693950[], g_00693951[], g_00693952[], g_00693956[], g_00693958[];
+#define g_0069382E (g_0069382E[0])
+#define g_0069394F (g_0069394F[0])
+#define g_00693950 (g_00693950[0])
+#define g_00693951 (g_00693951[0])
+#define g_00693952 (g_00693952[0])
+#define g_00693956 (g_00693956[0])
+#define g_00693958 (g_00693958[0])
+#endif
+#ifdef SW2E_PC
 extern u8 g_0069338C;
+#else
+extern u8 g_0069338C[];
+#define g_0069338C (g_0069338C[0])
+#endif
 extern u16 g_00693380[4], g_00693388, g_0069338A;
+#ifdef SW2E_PC
 extern u32 g_00692DA0, g_00692DA4;
+#else
+extern u32 g_00692DA0[], g_00692DA4[];
+#define g_00692DA0 (g_00692DA0[0])
+#define g_00692DA4 (g_00692DA4[0])
+#endif
+#ifdef SW2E_PC
 extern u16 g_00692DA8, g_00692DAA;
+#else
+extern u16 g_00692DA8[], g_00692DAA[];
+#define g_00692DA8 (g_00692DA8[0])
+#define g_00692DAA (g_00692DAA[0])
+#endif
+#ifdef SW2E_PC
 extern u8 g_00692DAC, g_00692DAD, g_00692DAE, g_00692DAF, g_00692DB0;
+#else
+extern u8 g_00692DAC[], g_00692DAD[], g_00692DAE[], g_00692DAF[], g_00692DB0[];
+#define g_00692DAC (g_00692DAC[0])
+#define g_00692DAD (g_00692DAD[0])
+#define g_00692DAE (g_00692DAE[0])
+#define g_00692DAF (g_00692DAF[0])
+#define g_00692DB0 (g_00692DB0[0])
+#endif
 extern u8 g_00692AC0[2][0x170], g_00692DC0[4][0x170];   /* portrait objects */
+#ifdef SW2E_PC
 extern u32 g_0068F6E0, g_0068F6F0, g_0068F730, g_0068F740;
+#else
+extern u32 g_0068F6E0[], g_0068F6F0[], g_0068F730[], g_0068F740[];
+#define g_0068F6E0 (g_0068F6E0[0])
+#define g_0068F6F0 (g_0068F6F0[0])
+#define g_0068F730 (g_0068F730[0])
+#define g_0068F740 (g_0068F740[0])
+#endif
+#ifdef SW2E_PC
 extern u32 g_0068FA50, g_0068FA60, g_0068FAA0, g_0068FAB0;
+#else
+extern u32 g_0068FA50[], g_0068FA60[], g_0068FAA0[], g_0068FAB0[];
+#define g_0068FA50 (g_0068FA50[0])
+#define g_0068FA60 (g_0068FA60[0])
+#define g_0068FAA0 (g_0068FAA0[0])
+#define g_0068FAB0 (g_0068FAB0[0])
+#endif
 extern u8 g_0073DCA3[];
+#ifdef SW2E_PC
 extern float g_0073DC6C;
+#else
+extern float g_0073DC6C[];
+#define g_0073DC6C (g_0073DC6C[0])
+#endif
+#ifdef SW2E_PC
 extern int g_00693710;
+#else
+extern int g_00693710[];
+#define g_00693710 (g_00693710[0])
+#endif
+#ifdef SW2E_PC
 extern u64 g_0068F0F0, g_0068F100;     /* TEX0 values of texture sets */
+#else
+extern u64 g_0068F0F0[], g_0068F100[];
+#define g_0068F0F0 (g_0068F0F0[0])
+#define g_0068F100 (g_0068F100[0])
+#endif
+#ifdef SW2E_PC
 extern u64 g_004053F0, g_004053F8;       /* the names' font pages */
+#else
+extern u64 g_004053F0[], g_004053F8[];
+#define g_004053F0 (g_004053F0[0])
+#define g_004053F8 (g_004053F8[0])
+#endif
+#ifdef SW2E_PC
 extern u16 g_00405418, g_0040541A;
+#else
+extern u16 g_00405418[], g_0040541A[];
+#define g_00405418 (g_00405418[0])
+#define g_0040541A (g_0040541A[0])
+#endif
 
 void func_00120928(char *to, const char *from);
 
@@ -351,12 +471,12 @@ static void func_001AF290(int k)
     }
 }
 
-/* 0x001AF420, 0xA8 bytes. A window's packets: nine frame parts (texture 0x3EF4) and two arrows
+/* 0x001AF420, 0xA8 bytes, matching. A window's packets: nine frame parts (texture 0x3EF4) and two arrows
  * (0x3F39, at +0x2D0 and +0x320). */
 void func_001AF420(u8 *p)
 {
-    u64 t = func_00106C90(g_0068F0F0, 0x3EF4);
     int k;
+    u64 t = func_00106C90(g_0068F0F0, 0x3EF4);
 
     for (k = 0; k < 9; k++)
         func_001057F0(p + k * 0x50, t, 0);
@@ -521,19 +641,26 @@ void func_001AFC70(int k, u32 mode)
     w->b[7] = mode;
 }
 
-/* 0x001AFE20, 0x94 bytes. Closes window `k`. */
+/* 0x001AFE20, 0x94 bytes, matching. Closes window `k`. */
 void func_001AFE20(int k)
 {
     TextWindow *w = &TWIN[k];
 
-    if (k == 4)
-        g_00693956 = 5;
-    else if (k == 3)
-        g_0069382E = 0;
-    else if (k == 2)
-        g_00693706 = 10;
-    else if (k == 1 || k == 0)
+    switch (k) {   /* b[2]: windows 2-4's own modes are this byte too */
+    case 0:
+    case 1:
         w->b[2] = 1;
+        break;
+    case 2:
+        w->b[2] = 10;
+        break;
+    case 3:
+        w->b[2] = 0;
+        break;
+    case 4:
+        w->b[2] = 5;
+        break;
+    }
     w->state = 8;
 }
 
@@ -543,40 +670,87 @@ static inline int scale_y(int y)
     return y * 0x280 / 0x1E0 * 0x1C0 / 0x200;
 }
 
+#ifdef SW2E_PC
 extern u8 g_00693957;
+#else
+extern u8 g_00693957[];
+#define g_00693957 (g_00693957[0])
+#endif
 extern u8 g_00500700[][0x88];            /* the pads (+0x4C pressed, +0x4E held, +0x64/+0x65 ready) */
 extern int g_0045D1C8;                   /* (small data) 1: half-line drawing */
+#ifdef SW2E_PC
 extern int g_0056CCBC;                   /* (font state) the depth */
+#else
+extern int g_0056CCBC[];
+#define g_0056CCBC (g_0056CCBC[0])
+#endif
 
-/* 0x001AFEC0, 0xF0 bytes. Shows window `k` again (state 2). */
+/* The extra record of window `k` (2: 0x00693390, 3 / 4: the portrait objects); none for the
+ * others. */
+static inline u8 *win_extra(int k)
+{
+    u8 *p = 0;
+
+    switch (k) {
+    case 3:
+        p = g_00692AC0[0];
+        break;
+    case 2:
+        p = g_00693390;
+        break;
+    case 4:
+        p = g_00692DC0[0];
+        break;
+    }
+    return p;
+}
+
+/* 0x001AFEC0, 0xF0 bytes, matching. Shows window `k` again (state 2). */
 void func_001AFEC0(int k)
 {
     TextWindow *w = &TWIN[k];
 
-    if (k == 4)
-        g_00693956 = g_00693957;
-    else if (k == 3)
-        g_0069382E = 10;
-    else if (k == 2)
-        g_00693706 = g_00693390[1] == 0 ? 10 : 0x14;
-    else if (k == 1 || k == 0)
+    switch (k) {   /* b[2]: windows 2-4's own modes are this byte too */
+    case 0:
+    case 1:
         w->b[2] = w->b[3];
+        break;
+    case 2:
+        if (win_extra(k)[1] == 0)
+            w->b[2] = 10;
+        else
+            w->b[2] = 0x14;
+        break;
+    case 3:
+        w->b[2] = 10;
+        break;
+    case 4:
+        w->b[2] = w->b[3];
+        break;
+    }
     w->state = 2;
 }
 
-/* 0x001AFFB0, 0x98 bytes. Starts closing window `k` (state 7). */
+/* 0x001AFFB0, 0x98 bytes, matching. Starts closing window `k` (state 7). */
 void func_001AFFB0(int k)
 {
     TextWindow *w = &TWIN[k];
 
-    if (k == 4)
-        g_00693956 = 5;
-    else if (k == 3)
-        g_0069382E = 5;
-    else if (k == 2)
-        g_00693706 = 5;
-    else if (k == 1 || k == 0)
+    switch (k) {   /* b[2]: windows 2-4's own modes are this byte too */
+    case 0:
+    case 1:
         w->b[2] = 1;
+        break;
+    case 2:
+        w->b[2] = 5;
+        break;
+    case 3:
+        w->b[2] = 5;
+        break;
+    case 4:
+        w->b[2] = 5;
+        break;
+    }
     w->state = 7;
 }
 
@@ -843,11 +1017,21 @@ extern ps2ptr g_0056CCA0_a;     /* (font state) the glyph drawer */
 #define g_0056CCA0 ((void (*)(Glyph *g))PS2_FUNC(g_0056CCA0_a))
 #define g_0056CCA0_SET(f) (g_0056CCA0_a = PS2_CODE(f))
 #else
-extern void (*g_0056CCA0)(Glyph *g);
+extern void (*g_0056CCA0[])(Glyph *g);
+#define g_0056CCA0 (g_0056CCA0[0])
 #define g_0056CCA0_a (*(ps2ptr *)&g_0056CCA0)
 #define g_0056CCA0_SET(f) (g_0056CCA0 = (f))
 #endif
+#ifdef SW2E_PC
 extern u32 g_0056CCA4, g_0056CCA8, g_0056CCAC, g_0056CCB0, g_0056CCB8;   /* colours, layer */
+#else
+extern u32 g_0056CCA4[], g_0056CCA8[], g_0056CCAC[], g_0056CCB0[], g_0056CCB8[];
+#define g_0056CCA4 (g_0056CCA4[0])
+#define g_0056CCA8 (g_0056CCA8[0])
+#define g_0056CCAC (g_0056CCAC[0])
+#define g_0056CCB0 (g_0056CCB0[0])
+#define g_0056CCB8 (g_0056CCB8[0])
+#endif
 extern u8 g_0068F3E0[2][0x370], g_0068FAC0[2][0x7F0], g_00690AA0[2][0x3E0], g_00691260[2][0xC30];
 
 /* A yes / no arrow (texture `tex`, texels (u0, v0)-(u1, v1)) at (x0, y)-(x1, y + 32). */
@@ -1559,16 +1743,30 @@ typedef struct {
     u8 pad[3];
 } MenuLine;
 
+/* The menu (0x00693960): its lines, count, chosen line and colours, reached from one base. */
+typedef struct {
+    SW2E_PFIELD(MenuLine *) lines;
+    u8 count, chosen, col_normal, col_chosen;
+    u8 pad[8];
+} MenuState;
+
 #ifdef SW2E_PC
 extern ps2ptr g_00693960_a;             /* the menu's lines */
 #define g_00693960 ((MenuLine *)PS2_PTR(g_00693960_a))
 #define g_00693960_SET(v) (g_00693960_a = PS2_ADDR(v))
+extern u8 g_00693964, g_00693965, g_00693966, g_00693967;   /* count, chosen, colours */
+#define MENU_STATE ((MenuState *)PS2_PTR(0x00693960))
 #else
-extern MenuLine *g_00693960;
+extern MenuState g_00693960_m[];
+#define MENU_STATE ((MenuState *)(void *)g_00693960_m)
+#define g_00693960 (g_00693960_m[0].lines)
 #define g_00693960_a (*(ps2ptr *)&g_00693960)
 #define g_00693960_SET(v) (g_00693960 = (v))
+#define g_00693964 (g_00693960_m[0].count)
+#define g_00693965 (g_00693960_m[0].chosen)
+#define g_00693966 (g_00693960_m[0].col_normal)
+#define g_00693967 (g_00693960_m[0].col_chosen)
 #endif
-extern u8 g_00693964, g_00693965, g_00693966, g_00693967;   /* count, chosen, colours */
 extern u8 g_0069395C[], g_0069395D[], g_0069395F[];               /* fade: mode, layer, speed */
 extern signed char g_0069395E[];           /* fade: its alpha (also read by sc_ubase.c) */
 extern u32 g_00669F60[4];
@@ -1582,18 +1780,18 @@ static inline void narrow_text(void (*draw)(Glyph *g), const char *s, int x, int
     g_0056CCB8 = 5;
     g_0056CCA0_SET(draw);
     (*g_0056CCC0) = (*g_0056CCC0) * 512.0f / 640.0f;
-    func_00146270((const unsigned char *)(s), x, y, z, a);
+    func_00146270((const unsigned char *)(s), x, y, z, 0);   /* the original passes 0, not `a` */
     g_0056CCB8 = layer;
     (*g_0056CCC0) = cw;
 }
 
-/* 0x001B8800, 0x90 bytes. Draws text `s` (y scaled), its characters 4/5 as wide. */
+/* 0x001B8800, 0x90 bytes, matching. Draws text `s` (y scaled), its characters 4/5 as wide. */
 void func_001B8800(const char *s, int x, int y, int z, int a)
 {
     narrow_text(func_001B06B0, s, x, y, z, a);
 }
 
-/* 0x001B8890, 0x90 bytes. The same with y as given. */
+/* 0x001B8890, 0x90 bytes, matching. The same with y as given. */
 void func_001B8890(const char *s, int x, int y, int z, int a)
 {
     narrow_text(func_001B0B50, s, x, y, z, a);
@@ -1672,36 +1870,46 @@ void func_001B8BF0(void)
     func_001B8AF0();
 }
 
-/* 0x001B8C20, 0xE8 bytes. The portrait windows' margins, sizes and places for one or two
+/* 0x001B8C20, 0xE8 bytes, matching. The portrait windows' margins, sizes and places for one or two
  * players. */
 void func_001B8C20(int half)
 {
     (*g_00693968) = half != 0;
     func_001AEE40(3, 4, 4, 0x28, 0x10);
     func_001AEE10(3, 0xB2, 0x18);
-    func_001AEDB0(3, 0x200, (*g_00693968) == 1 ? 0xB4 : 0xA1, 0);
+    if ((*g_00693968) == 1)
+        func_001AEDB0(3, 0x200, 0xB4, 0);
+    else
+        func_001AEDB0(3, 0x200, 0xA1, 0);
     func_001AEE40(4, 6, 6, 0x10, 0xC);
-    func_001AEDB0(4, 0x3E, (*g_00693968) == 1 ? 0xC4 : 0x106, 0);
+    if ((*g_00693968) == 1)
+        func_001AEDB0(4, 0x3E, 0xC4, 0);
+    else
+        func_001AEDB0(4, 0x3E, 0x106, 0);
 }
 
-/* 0x001B8D10, 0x28 bytes. Empties the menu. */
+/* 0x001B8D10, 0x28 bytes, matching. Empties the menu. */
 void func_001B8D10(void)
 {
-    g_00693966 = 5;
-    g_00693960_SET(0);
-    g_00693967 = 1;
-    g_00693964 = 0;
-    g_00693965 = 0;
+    MenuState *m = MENU_STATE;
+
+    m->col_normal = 5;
+    SW2E_PSET(m->lines, 0);
+    m->col_chosen = 1;
+    m->count = 0;
+    m->chosen = 0;
 }
 
-/* 0x001B8D40, 0x28 bytes. The same. */
+/* 0x001B8D40, 0x28 bytes, matching. The same. */
 void func_001B8D40(void)
 {
-    g_00693966 = 5;
-    g_00693960_SET(0);
-    g_00693967 = 1;
-    g_00693964 = 0;
-    g_00693965 = 0;
+    MenuState *m = MENU_STATE;
+
+    m->col_normal = 5;
+    SW2E_PSET(m->lines, 0);
+    m->col_chosen = 1;
+    m->count = 0;
+    m->chosen = 0;
 }
 
 /* 0x001B8D70, 0x1BC bytes. Draws the menu's lines, the chosen one in its own colour (texts) or
@@ -1746,22 +1954,39 @@ void func_001B8F30(void)
     g_0069395F[0] = 0;
 }
 
+/* The screen fade (0x0069395C): mode, layer, alpha (-1 / 0: not running), speed. */
+typedef struct {
+    u8 mode, layer, alpha, speed;
+} Fade;
+
+static inline int fade_running(u8 a)
+{
+    if (a == 0)
+        return 0;
+    if (a == 0xFF)
+        return 0;
+    return 1;
+}
+
 /* 0x001B8F60, 0x98 bytes. Starts a fade (`mode` 0 / 2 in, 1 / 3 out, 4 cancels one running) on
  * layer `layer` at speed `speed`. Whether none was running. */
 int func_001B8F60(u8 mode, u8 layer, u8 speed)
 {
-    int busy = g_0069395E[0] != 0 && g_0069395E[0] != -1;
+    Fade *f = (void *)g_0069395C;
+    int busy = fade_running((u8)g_0069395E[0]);
 
     if (busy) {
-        if (mode == 4)
-            g_0069395E[0] = 0;
-        else
-            g_0069395C[0] = mode;
-    } else if (mode != 4) {
-        g_0069395C[0] = mode;
+        if (mode == 4) {
+            f->speed = speed;
+            f->layer = layer;
+            f->alpha = 0;
+            return !busy;
+        }
     }
-    g_0069395D[0] = layer;
-    g_0069395F[0] = speed;
+    if (mode != 4)
+        f->mode = mode;
+    f->speed = speed;
+    f->layer = layer;
     return !busy;
 }
 

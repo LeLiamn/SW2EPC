@@ -68,7 +68,7 @@ extern Request g_0045D8F0[];
 extern int g_0045D180;                    /* (small data) the queue's length */
 
 /* (small data) the display and frame state. */
-extern u32 g_0045D184;                    /* the line counter at the last handler */
+extern volatile u32 g_0045D184;                 /* the line counter at the last handler */
 extern int g_0045D188;                    /* the last vblank flipped */
 extern int g_0045D18C;                    /* the vblank handler's id */
 extern u32 g_0045D190;                    /* a line count before the first callback */
@@ -615,12 +615,12 @@ void func_00101A80(void)
     func_001265F0(0, 0);
 }
 
-/* 0x00101C20, 0x70 bytes. The DMA handler: the line counter (modulo 263) and a callback past
+/* 0x00101C20, 0x70 bytes, matching. The DMA handler: the line counter (modulo 263) and a callback past
  * g_0045D190 lines. */
 int func_00101C20(int cause)
 {
     g_0045D184 = REG_RCNT1_COUNT % 0x107;
-    if (g_0045D190 < g_0045D184 && g_0045D198 != 0)
+    if (g_0045D184 > g_0045D190 && g_0045D198 != 0)
         g_0045D198(g_0045D184);
 #ifdef SW2E_PC
     sw2e_intr_enable();

@@ -1175,7 +1175,7 @@ void func_0029D9F0(float k, float stiff, float damp, float rest, u8 *out, u8 *cu
  * (stiff * (rest - distance) + damp * (the velocity `want - cur` times `k`, along it)). */
 float func_0029DB50(float target, float cur, float want, float k, float stiff, float damp, float rest)
 {
-    float d = target - cur, ad = d < 0.0f ? -d : d;
+    float d = target - cur, ad = fabsf(d);
 
     if (!(0.0001f <= ad))
         return cur;

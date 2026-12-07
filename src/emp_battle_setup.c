@@ -11,6 +11,8 @@
 #ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_00327E90   /* the original callers here see it this way */
 int func_00327E90(void);
+#define SW2E_OWN_PROTO_func_002F57F0   /* func_0036D180 passes its int unmasked once */
+int func_002F57F0(int w);
 #endif
 #define SW2E_FILE_EMP_BATTLE_SETUP_C
 #include "sw2e_mem.h"
@@ -1193,11 +1195,11 @@ int func_0036A870(void)
             func_003A99B0(g_007B95E4[0], 1);
     }
     if (v < 2) {
-        if ((int)(*g_007B95E0) < 0 || (int)(*g_007B95E0) > 3) {
+        if ((int)(*g_007B95E0) >= 0 && (int)(*g_007B95E0) <= 3) {
+            func_00376100(func_003760C0(), func_003760E0(), 0x159);
+        } else {
             if (func_00369C50() != 0)
                 func_00376100(func_003760C0(), func_003760E0(), 0x159);
-        } else {
-            func_00376100(func_003760C0(), func_003760E0(), 0x159);
         }
     }
     return 2;
@@ -1322,7 +1324,7 @@ void func_0036D000(void)
 
 #pragma push
 #pragma opt_unroll_loops on
-/* 0x0036D180, 0xA4 bytes. An unlock record for officer `o` (0x7F: none yet). */
+/* 0x0036D180, 0xA4 bytes, matching. An unlock record for officer `o` (0x7F: none yet). */
 void func_0036D180(int o, u8 *p)
 {
     int k;
@@ -1335,7 +1337,7 @@ void func_0036D180(int o, u8 *p)
     }
     p[0x12] = func_002F5840(func_002F57F0(o));
     p[0x13] = 0;
-    if (func_002F57F0(o) != 0)
+    if (func_002F57F0((u8)o) != 0)
         p[0] = 0x7F;
 }
 #pragma pop

@@ -1975,30 +1975,30 @@ void func_0033DA00(u8 **g)
     func_003F7D00(GI(g));
 }
 
-/* 0x0033DCA0, 0x118 bytes. Places group `g`'s leader in the middle of cell `pos` (5000 units a
+/* 0x0033DCA0, 0x118 bytes, matching. Places group `g`'s leader in the middle of cell `pos` (5000 units a
  * cell). */
 void func_0033DCA0(u8 **g, u8 *pos)
 {
     u8 *l = LEADER(g);
-    float x, z;
+    u16 c[2];
+    struct { float x, z; } __attribute__((aligned(8))) p;
 
     func_0033DAB0(g);
     func_001F1910(l);
-    x = (float)pos[0] * 5000.0f + 2500.0f;
-    z = (float)pos[1] * 5000.0f + 2500.0f;
-    *(float *)(l + 0x28) = x;
-    *(float *)(l + 0x2C) = z;
-    *(float *)(l + 0x30) = x;
-    *(float *)(l + 0x34) = z;
+    p.x = (float)(int)pos[0] * 5000.0f + 2500.0f;
+    p.z = (float)(int)pos[1] * 5000.0f + 2500.0f;
+    ((u8 *)c)[0] = (int)p.x / 1000;
+    *(__typeof__(p) *)(l + 0x28) = p;
+    *(__typeof__(p) *)(l + 0x30) = p;
     *(u16 *)(l + 0x40) = *(u16 *)pos;
-    l[0x46] = (int)x / 1000;
-    l[0x47] = (int)z / 1000;
+    ((u8 *)c)[1] = (int)p.z / 1000;
+    *(u16 *)(l + 0x46) = c[0];
     *(int *)(l + 0x20) = 0;
     func_001F1A30(l);
     func_0033DA00(g);
 }
 
-/* 0x0033DDC0, 0x148 bytes. Places all group `g`'s units on cell `pos` (at a free spot each). */
+/* 0x0033DDC0, 0x148 bytes, matching. Places all group `g`'s units on cell `pos` (at a free spot each). */
 void func_0033DDC0(u8 **g, u8 *pos)
 {
     u32 k;
@@ -2007,19 +2007,16 @@ void func_0033DDC0(u8 **g, u8 *pos)
         u8 *u = PS2_LOADP(u8 *, (u8 *)(g) + (k) * 4);
 
         if (u != 0) {
-            u8 c[2];
-            float x, z;
+            struct { float x, z; } __attribute__((aligned(8))) p;
+            int c;
 
-            func_001F1640(pos, (short int *)(c));
-            x = (float)c[0] * 1000.0f + 500.0f;
-            z = (float)c[1] * 1000.0f + 500.0f;
-            *(float *)(u + 0x28) = x;
-            *(float *)(u + 0x2C) = z;
-            *(float *)(u + 0x30) = x;
-            *(float *)(u + 0x34) = z;
+            func_001F1640(pos, (short *)&c);
+            p.x = (float)(int)((u8 *)&c)[0] * 1000.0f + 500.0f;
+            p.z = (float)(int)((u8 *)&c)[1] * 1000.0f + 500.0f;
+            *(__typeof__(p) *)(u + 0x28) = p;
+            *(__typeof__(p) *)(u + 0x30) = p;
             *(u16 *)(u + 0x40) = *(u16 *)pos;
-            u[0x46] = c[0];
-            u[0x47] = c[1];
+            *(u16 *)(u + 0x46) = *(u16 *)&c;   /* the cell's two bytes */
             *(int *)(u + 0x20) = 0;
         }
     }
@@ -4701,7 +4698,8 @@ extern ps2ptr g_005BA6A0_a;                   /* the battle set-up data */
 #define g_005BA6A0 ((u8 *)PS2_PTR(g_005BA6A0_a))
 #define g_005BA6A0_SET(v) (g_005BA6A0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6A0;
+extern u8 *g_005BA6A0[];
+#define g_005BA6A0 (g_005BA6A0[0])
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
@@ -4995,7 +4993,7 @@ void func_00347A00(void)
     }
 }
 
-/* 0x00347E70, 0xA8 bytes. Copies player `p`'s troop values from the set-up into the first
+/* 0x00347E70, 0xA8 bytes, matching. Copies player `p`'s troop values from the set-up into the first
  * side's current kind. */
 void func_00347E70(int p)
 {
@@ -5400,7 +5398,9 @@ void func_00345D60(u8 **g)
 #ifdef SW2E_PC
 extern ps2ptr g_005BA6A0_a;              /* the troop kind records (0x2C bytes) */
 #else
-extern u8 *g_005BA6A0;
+#undef g_005BA6A0
+extern u8 *g_005BA6A0[];
+#define g_005BA6A0 (g_005BA6A0[0])
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #endif
 extern float g_00424EC0[8];              /* the angle of each direction */
@@ -5536,8 +5536,8 @@ void func_00347F20(u8 *rec, u8 *u, u32 act, u32 flags)
     ((u8 *)&cell5)[1] = (u8)((int)pos[1] / 5000);
     if ((UNIT_FLAGS(u) & 0x10000000) != 0) {
         func_001F1640((u8 *)&cell5, (short *)&cell1);
-        pos[0] = (float)((u8 *)&cell1)[0] * 1000.0f + 500.0f;
-        pos[1] = (float)((u8 *)&cell1)[1] * 1000.0f + 500.0f;
+        pos[0] = (float)(int)((u8 *)&cell1)[0] * 1000.0f + 500.0f;
+        pos[1] = (float)(int)((u8 *)&cell1)[1] * 1000.0f + 500.0f;
     }
     *(float *)(u + 0x28) = pos[0];
     *(float *)(u + 0x2C) = pos[1];

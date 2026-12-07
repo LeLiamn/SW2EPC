@@ -47,15 +47,19 @@ int func_003EE4A0(void)
     return g_007BFB60[func_003EE460(*(short *)(m + 0x1C))];
 }
 
-/* 0x003EEDD0, 0x70 bytes. The page's help line. */
+/* 0x003EEDD0, 0x70 bytes, matching. The page's help line. */
 void func_003EEDD0(void)
 {
     int v = *(int *)((u8 *)PS2_PTR(func_002FC2C0()[0x1AB]) + 4);
 
-    if (v == 1)
-        func_001A7DC0((const char *)(g_0043C648), 0x80, 2);
-    else if (v == 0)
-        func_001A7DC0((const char *)(g_0043C578), 0x80, 2);
+    switch (v) {
+    case 0:
+        func_001A7DC0((const char *)PS2_PTR(*(u32 *)PS2_PTR(0x0043C578)), 0x80, 2);
+        break;
+    case 1:
+        func_001A7DC0((const char *)PS2_PTR(*(u32 *)PS2_PTR(0x0043C648)), 0x80, 2);
+        break;
+    }
 }
 
 /* 0x003EEE40, 0x8 bytes, matching. */

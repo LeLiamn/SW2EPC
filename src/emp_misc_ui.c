@@ -25,7 +25,8 @@ extern ps2ptr g_007BEC40_a;
 #define g_007BEC40 ((u8 *)PS2_PTR(g_007BEC40_a))
 #define g_007BEC40_SET(v) (g_007BEC40_a = PS2_ADDR(v))
 #else
-extern u8 *g_007BEC40;
+extern u8 *g_007BEC40[];
+#define g_007BEC40 (g_007BEC40[0])
 #define g_007BEC40_a (*(ps2ptr *)&g_007BEC40)
 #define g_007BEC40_SET(v) (g_007BEC40 = (v))
 #endif
@@ -159,7 +160,7 @@ int func_003D9E90(void)
     return on;
 }
 
-/* 0x003DA7F0, 0x54 bytes. */
+/* 0x003DA7F0, 0x54 bytes, matching. */
 void func_003DA7F0(void)
 {
     func_003DA890();
@@ -167,7 +168,7 @@ void func_003DA7F0(void)
     func_00102960(1);
 }
 
-/* 0x003DA850, 0x34 bytes. */
+/* 0x003DA850, 0x34 bytes, matching. */
 void func_003DA850(void)
 {
     if (g_007BEC40 != 0) {

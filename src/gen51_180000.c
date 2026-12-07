@@ -1347,9 +1347,9 @@ void func_001EB630(u8 *param_1)
 
   else if (*(char *)(iVar6 + 0x48) != '\0') {
 
-    fVar7 = (float)*(u8 *)(iVar6 + 0x48) * 1000.0f + 500.0f;
+    fVar7 = (float)(int)*(u8 *)(iVar6 + 0x48) * 1000.0f + 500.0f;
 
-    fVar8 = (float)*(u8 *)(iVar6 + 0x49) * 1000.0f + 500.0f;
+    fVar8 = (float)(int)*(u8 *)(iVar6 + 0x49) * 1000.0f + 500.0f;
 
     uStack_8 = CONCAT11((char)((int)fVar8 / 5000),(char)((int)fVar7 / 5000));
 

@@ -19,6 +19,8 @@ int func_0030AB20(int w);
 int func_00327E90(void);
 #define SW2E_OWN_PROTO_func_00327B70   /* it reads no argument */
 int func_00327B70(void);
+#define SW2E_OWN_PROTO_func_003821E0   /* the original callers here pass the list as a pointer */
+void func_003821E0(int, int, int, int, void *, int);
 #define SLOT_USED() func_00327B70()
 #else
 #define SLOT_USED() func_00327B70(0)
@@ -64,7 +66,8 @@ extern ps2ptr g_007A3B98_a;   /* the three game state blocks */
 #define g_007A3B98 ((u8 *)PS2_PTR(g_007A3B98_a))
 #define g_007A3B98_SET(v) (g_007A3B98_a = PS2_ADDR(v))
 #else
-extern u8 *g_007A3B98;
+extern u8 *g_007A3B98[];   /* not small data: reached with lui */
+#define g_007A3B98 (g_007A3B98[0])
 #define g_007A3B98_a (*(ps2ptr *)&g_007A3B98)
 #define g_007A3B98_SET(v) (g_007A3B98 = (v))
 #endif
@@ -73,7 +76,8 @@ extern ps2ptr g_007A3B9C_a;   /* the three game state blocks */
 #define g_007A3B9C ((u8 *)PS2_PTR(g_007A3B9C_a))
 #define g_007A3B9C_SET(v) (g_007A3B9C_a = PS2_ADDR(v))
 #else
-extern u8 *g_007A3B9C;
+extern u8 *g_007A3B9C[];   /* not small data: reached with lui */
+#define g_007A3B9C (g_007A3B9C[0])
 #define g_007A3B9C_a (*(ps2ptr *)&g_007A3B9C)
 #define g_007A3B9C_SET(v) (g_007A3B9C = (v))
 #endif
@@ -82,7 +86,8 @@ extern ps2ptr g_007A3BA0_a;   /* the three game state blocks */
 #define g_007A3BA0 ((u8 *)PS2_PTR(g_007A3BA0_a))
 #define g_007A3BA0_SET(v) (g_007A3BA0_a = PS2_ADDR(v))
 #else
-extern u8 *g_007A3BA0;
+extern u8 *g_007A3BA0[];   /* not small data: reached with lui */
+#define g_007A3BA0 (g_007A3BA0[0])
 #define g_007A3BA0_a (*(ps2ptr *)&g_007A3BA0)
 #define g_007A3BA0_SET(v) (g_007A3BA0 = (v))
 #endif
@@ -159,7 +164,8 @@ extern ps2ptr g_0043C5EC_a;   /* help lines */
 #define g_0043C5EC ((const char *)PS2_PTR(g_0043C5EC_a))
 #define g_0043C5EC_SET(v) (g_0043C5EC_a = PS2_ADDR(v))
 #else
-extern const char *g_0043C5EC;
+extern const char *g_0043C5EC[];
+#define g_0043C5EC (g_0043C5EC[0])
 #define g_0043C5EC_a (*(ps2ptr *)&g_0043C5EC)
 #define g_0043C5EC_SET(v) (g_0043C5EC = (v))
 #endif
@@ -168,7 +174,8 @@ extern ps2ptr g_0043C5F0_a;   /* help lines */
 #define g_0043C5F0 ((const char *)PS2_PTR(g_0043C5F0_a))
 #define g_0043C5F0_SET(v) (g_0043C5F0_a = PS2_ADDR(v))
 #else
-extern const char *g_0043C5F0;
+extern const char *g_0043C5F0[];
+#define g_0043C5F0 (g_0043C5F0[0])
 #define g_0043C5F0_a (*(ps2ptr *)&g_0043C5F0)
 #define g_0043C5F0_SET(v) (g_0043C5F0 = (v))
 #endif
@@ -193,25 +200,25 @@ void func_0030DB70(void);
 void func_0030EA60(void);
 void func_0030EBB0(void);
 
-/* 0x0030CCB0, 0xC bytes. The officer table. */
+/* 0x0030CCB0, 0xC bytes, matching. The officer table. */
 u8 *func_0030CCB0(void)
 {
     return g_007A3BA0;
 }
 
-/* 0x0030CCC0, 0xC bytes. The force table. */
+/* 0x0030CCC0, 0xC bytes, matching. The force table. */
 u8 *func_0030CCC0(void)
 {
     return g_007A3B9C;
 }
 
-/* 0x0030CCD0, 0xC bytes. The region table. */
+/* 0x0030CCD0, 0xC bytes, matching. The region table. */
 u8 *func_0030CCD0(void)
 {
     return g_007A3B98;
 }
 
-/* 0x0030CCE0, 0x78 bytes. Clears the three game state blocks (regions, forces, officers). */
+/* 0x0030CCE0, 0x78 bytes, matching. Clears the three game state blocks (regions, forces, officers). */
 void func_0030CCE0(void)
 {
     g_007A3B98_SET(g_007B4C40);
@@ -960,7 +967,7 @@ void func_0030E710(void)
     }
 }
 
-/* 0x0030E790, 0x84 bytes. Draws region `a` at position 0xE in steps 0-1, with a help line. */
+/* 0x0030E790, 0x84 bytes, matching. Draws region `a` at position 0xE in steps 0-1; the help line always. */
 void func_0030E790(void)
 {
     Notice *n = func_0030E2C0();
@@ -970,9 +977,9 @@ void func_0030E790(void)
     case 0:
     case 1:
         func_003D38A0(n->a, pos[0], pos[1], 0, pos[2], pos[3], pos[4], 1);
-        func_001A7DC0(g_0043C5EC, 0x80, 1);
         break;
     }
+    func_001A7DC0(g_0043C5EC, 0x80, 1);
 }
 
 /* 0x0030E820, 0x98 bytes, matching. Draws officer `a`'s portrait at (0xB4, 0x4A) in steps 0-1. */
@@ -1034,7 +1041,7 @@ void func_0030EA60(void)
     func_003838B0(PS2_ADDR(func_003725A0(0x60)), 1);
 }
 
-/* 0x0030EBB0, 0x19C bytes. The same as a compact list (officer numbers as bytes). */
+/* 0x0030EBB0, 0x19C bytes, matching. The same as a compact list (officer numbers as bytes). */
 void func_0030EBB0(void)
 {
     Notice *n = func_0030E2C0();
@@ -1044,7 +1051,11 @@ void func_0030EBB0(void)
     for (k = 0; k < cnt; k++)
         l[k] = n->list[k];
     func_003DC180(0x10, 0, pos);
+#ifdef SW2E_PC
     func_003821E0(PS2_ADDR(func_0030D7D0()), n->b, pos[0], 0x50, PS2_ADDR(l), cnt);
+#else
+    func_003821E0(PS2_ADDR(func_0030D7D0()), n->b, pos[0], 0x50, l, cnt);
+#endif
     func_003DC180(0x11, 0, pos);
     func_0037E950(PS2_ADDR(func_0030D7D0()), n->list[n->b], pos[0], 0x68, 0x80);
     func_001A7DC0(g_0043C5F0, 0x80, 1);
@@ -1102,31 +1113,31 @@ void func_001204B0(char *out, const char *format, ...);   /* sprintf */
 void func_00120928(char *to, const char *from);          /* strcpy */
 int func_0032D9C0(void);
 
-/* 0x0030EDC0, 0x228 bytes. Draws the notice by its kind. */
+/* 0x0030EDC0, 0x228 bytes, matching. Draws the notice by its kind. */
 void func_0030EDC0(void)
 {
     switch (func_0030E2C0()->kind) {
-    case 0x1D: func_0030E560(); break;
-    case 0x1C: func_0030E520(); break;
-    case 0x1B: func_0030E510(); break;
-    case 0x1A: func_0030E500(); break;
-    case 0x19: func_0030E4F0(); break;
-    case 0x18: func_0030ED50(); break;
-    case 0x17: func_0030E900(); break;
-    case 0x16: func_0030E8C0(); break;
-    case 0xE: func_0030E820(); break;
-    case 0xC: func_0030E790(); break;
-    case 8: func_0030E710(); break;
-    case 7: func_0030E700(); break;
-    case 6: func_0030E630(); break;
-    case 4: func_0030E5F0(); break;
-    case 3: func_0030E5B0(); break;
-    case 2: func_0030E590(); break;
-    case 1: func_0030E570(); break;
     case 0:
         func_0037DAD0(g_0045D6B0);
         func_001A7DC0(g_0043C5EC, 0x80, 2);
         break;
+    case 1: func_0030E570(); break;
+    case 2: func_0030E590(); break;
+    case 3: func_0030E5B0(); break;
+    case 4: func_0030E5F0(); break;
+    case 6: func_0030E630(); break;
+    case 7: func_0030E700(); break;
+    case 8: func_0030E710(); break;
+    case 0xC: func_0030E790(); break;
+    case 0xE: func_0030E820(); break;
+    case 0x16: func_0030E8C0(); break;
+    case 0x17: func_0030E900(); break;
+    case 0x18: func_0030ED50(); break;
+    case 0x19: func_0030E4F0(); break;
+    case 0x1A: func_0030E500(); break;
+    case 0x1B: func_0030E510(); break;
+    case 0x1C: func_0030E520(); break;
+    case 0x1D: func_0030E560(); break;
     }
 }
 
@@ -5963,7 +5974,8 @@ extern ps2ptr g_0043C578_a;
 #define g_0043C578 ((const char *)PS2_PTR(g_0043C578_a))
 #define g_0043C578_SET(v) (g_0043C578_a = PS2_ADDR(v))
 #else
-extern const char *g_0043C578;
+extern const char *g_0043C578[];
+#define g_0043C578 (g_0043C578[0])
 #define g_0043C578_a (*(ps2ptr *)&g_0043C578)
 #define g_0043C578_SET(v) (g_0043C578 = (v))
 #endif
@@ -5972,7 +5984,8 @@ extern ps2ptr g_0043C730_a;
 #define g_0043C730 ((const char *)PS2_PTR(g_0043C730_a))
 #define g_0043C730_SET(v) (g_0043C730_a = PS2_ADDR(v))
 #else
-extern const char *g_0043C730;
+extern const char *g_0043C730[];
+#define g_0043C730 (g_0043C730[0])
 #define g_0043C730_a (*(ps2ptr *)&g_0043C730)
 #define g_0043C730_SET(v) (g_0043C730 = (v))
 #endif
@@ -5981,7 +5994,8 @@ extern ps2ptr g_0043C560_a;
 #define g_0043C560 ((const char *)PS2_PTR(g_0043C560_a))
 #define g_0043C560_SET(v) (g_0043C560_a = PS2_ADDR(v))
 #else
-extern const char *g_0043C560;
+extern const char *g_0043C560[];
+#define g_0043C560 (g_0043C560[0])
 #define g_0043C560_a (*(ps2ptr *)&g_0043C560)
 #define g_0043C560_SET(v) (g_0043C560 = (v))
 #endif
@@ -6162,7 +6176,7 @@ void func_0031E870(void)
 }
 #pragma pop
 
-/* 0x0031E9A0, 0x64 bytes. Draws the list window (message 0x3C). */
+/* 0x0031E9A0, 0x64 bytes, matching. Draws the list window (message 0x3C). */
 void func_0031E9A0(void)
 {
     func_003F0EC0(PS2_ADDR(func_0030D800()), PS2_ADDR(func_0030D810()), (unsigned char *)(&g_007B5900));
@@ -6170,7 +6184,7 @@ void func_0031E9A0(void)
     func_001A7DC0(g_0043C578, 0x80, 1);
 }
 
-/* 0x0031EA10, 0x110 bytes. Draws the command menu by its state. */
+/* 0x0031EA10, 0x110 bytes, matching. Draws the command menu by its state. */
 void func_0031EA10(void)
 {
     CmdMenu *m = CMD_MENU();

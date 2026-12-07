@@ -22,11 +22,17 @@ extern ps2ptr g_007B5E4C_a;
 #define g_007B5E4C ((int *)PS2_PTR(g_007B5E4C_a))
 #define g_007B5E4C_SET(v) (g_007B5E4C_a = PS2_ADDR(v))
 #else
-extern int *g_007B5E4C;
+extern int *g_007B5E4C[];               /* (reached with lui) */
+#define g_007B5E4C (g_007B5E4C[0])
 #define g_007B5E4C_a (*(ps2ptr *)&g_007B5E4C)
 #define g_007B5E4C_SET(v) (g_007B5E4C = (v))
 #endif
+#ifdef SW2E_PC
 extern short g_007B5E44;
+#else
+extern short g_007B5E44[];
+#define g_007B5E44 (g_007B5E44[0])
+#endif
 extern short g_007B5E46[];
 extern int g_007B5E24[];
 extern int g_007B5E50[5];
@@ -36,7 +42,7 @@ extern int g_0045D010, g_0045D014, g_0045D018, g_0045D01C;
 
 void func_0032F770(int a);
 
-/* 0x0032E760, 0x20 bytes. The officer under the list's cursor. */
+/* 0x0032E760, 0x20 bytes, matching. The officer under the list's cursor. */
 int func_0032E760(void)
 {
     return g_007B5E4C[g_007B5E44];
@@ -234,16 +240,16 @@ int func_0032EB40(int a, int b, int c)
     return 1;
 }
 
-/* 0x0032EC50, 0xDC bytes. Whether `a` serves with both `b` and `c`. */
+/* 0x0032EC50, 0xDC bytes, matching. Whether `a` serves with both `b` and `c`. */
 /* The same test written with a result variable (inlined). */
 static inline int officer_valid2(int o)
 {
-    int r;
+    int r = 0;
 
-    if (o >= 0 && o < 0x19F)
+    if (o < 0)
+        ;
+    else if (o < 0x19F)
         r = 1;
-    else
-        r = 0;
     return r;
 }
 
@@ -436,7 +442,8 @@ extern ps2ptr g_005BA6A0_a;
 #define g_005BA6A0 ((u8 *)PS2_PTR(g_005BA6A0_a))
 #define g_005BA6A0_SET(v) (g_005BA6A0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6A0;
+extern u8 *g_005BA6A0[];                /* (reached with lui) */
+#define g_005BA6A0 (g_005BA6A0[0])
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
@@ -472,7 +479,8 @@ u32 func_00120A40(const char *s);
 /* 0x0032F1D0, 0xC4 bytes. A weapon kind's model group. */
 int func_0032F1D0(int k)
 {
-    if (k > 0x19) {
+    switch (k < 0x1A) {
+    case 0:
         if (k >= 0x3E && k < 0x49)
             k = 0x26;
         else if (k >= 0x49 && k < 0x54)
@@ -492,10 +500,12 @@ int func_0032F1D0(int k)
     }
 }
 
-/* 0x0032F2A0, 0x3C bytes. Officer `o`'s one. */
+/* 0x0032F2A0, 0x3C bytes, matching. Officer `o`'s one. */
 int func_0032F2A0(int o)
 {
-    return func_0032F1D0(g_005BA6A0[o * 0x2C + 7]);
+    u8 *r = o * 0x2C + g_005BA6A0;
+
+    return func_0032F1D0(r[7]);
 }
 
 /* 0x0032F3D0, 0x4C bytes, matching. */
@@ -592,19 +602,28 @@ void func_0032F670(void)
     func_00102960(1);
 }
 
-/* 0x0032F6C0, 0xA4 bytes. Copies a text, dropping the "\n" escapes. */
+/* 0x0032F6C0, 0xA4 bytes, matching. Copies a text, dropping the "\n" escapes (the original tests
+ * the backslash twice). */
 void func_0032F6C0(char *d, char *s)
 {
-    u32 n = func_00120A40(s), k = 0;
+    u32 n, k;
+    int nl;
 
+    n = func_00120A40(s);
+    k = 0;
     if (n != 0) {
         do {
-            int nl = *s == '\\' && s[1] == 'n';
+            u8 *p = (u8 *)s;
 
-            if (nl)
-                s++;
+            nl = 0;
+            if (*p == 0x5C) {
+                if (*p++ == 0x5C && *p == 'n') {
+                    nl = 1;
+                    s = (char *)p;
+                }
+            }
             if (!nl)
-                d[k++] = *s;
+                d[k++] = *(u8 *)s;
             s++;
         } while (k < n);
     }

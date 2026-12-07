@@ -706,7 +706,7 @@ int func_0023B650(void)
     return 1;
 }
 
-/* 0x0023B8A0, 0x178 bytes. Loads the stage's banks and its objects' sounds. */
+/* 0x0023B8A0, 0x178 bytes, matching. Loads the stage's banks and its objects' sounds. */
 void func_0023B8A0(void)
 {
     u32 v, n;
@@ -717,7 +717,7 @@ void func_0023B8A0(void)
     else if ((GAME_FLAGS & 8) != 0)
         v = 0x1B;
     else
-        v = *(u16 *)(g_005BD724 + 2);
+        v = *(u16 *)((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BD724)) + 2);
     o->bank[0] = g_0043D080[v];
     o->bank[1] = v + 0x7E;
     o->bank[3] = v + 0xB0;

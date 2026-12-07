@@ -96,15 +96,17 @@ void func_00102410(void)
     }
 }
 
-/* 0x00102610, 0x6C bytes. Closes them. */
+/* 0x00102610, 0x6C bytes, matching. Closes them. */
 void func_00102610(void)
 {
     int i;
 
     for (i = 0; i < 4; i++) {
+        Container *c = &g_00500460.container[i];
+
         g_00500460.start[i] = 0;
-        if (g_00500460.container[i].header != 0)
-            func_00102EC0((unsigned char *)C_HEADER(&g_00500460.container[i]));
+        if (c->header != 0)
+            func_00102EC0((unsigned char *)C_HEADER(c));
     }
 }
 

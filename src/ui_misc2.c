@@ -49,13 +49,14 @@ extern ps2ptr g_005BA6A0_a;
 #define g_005BA6A0 ((u8 *)PS2_PTR(g_005BA6A0_a))
 #define g_005BA6A0_SET(v) (g_005BA6A0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6A0;
+extern u8 *g_005BA6A0[];
+#define g_005BA6A0 (g_005BA6A0[0])
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
 
-/* 0x002C3DC0, 0x3C bytes. The record of kind `k` (0: none). */
-u8 *func_002C3DC0(u8 k)
+/* 0x002C3DC0, 0x3C bytes, matching. The record of kind `k` (0: none). */
+u8 *func_002C3DC0(int k)
 {
     int n = 1;
     u8 *p = g_0045D5B0;
@@ -185,15 +186,16 @@ void func_002C4BF0(void)
 
 #pragma push
 #pragma opt_unroll_loops on
-/* 0x002C4C00, 0x50 bytes. Clears it (the two counts after the 16 records, 0x005BD6A8 / AC). */
+/* 0x002C4C00, 0x50 bytes, matching. Clears it (the two counts after the 16 records, 0x005BD6A8 / AC). */
 void func_002C4C00(void)
 {
     u32 k;
+    u8 *b = (void *)g_005BC5A8;
 
-    *(int *)(g_005BC5A8[0] + 0x1100) = 0;
-    *(int *)(g_005BC5A8[0] + 0x1104) = 0;
+    *(int *)(b + 0x1100) = 0;
+    *(int *)(b + 0x1104) = 0;
     for (k = 0; k < 0x10; k++)
-        *(int *)g_005BC5A8[k] = -1;
+        *(int *)(b + k * 0x110) = -1;
 }
 #pragma pop
 
@@ -201,7 +203,7 @@ void func_002C4C00(void)
 #pragma opt_propagation off
 #pragma opt_strength_reduction off
 /* 0x002C58E0, 0x50 bytes, matching. Which of player `p`'s 16 pad slots holds button `v`. */
-int func_002C58E0(int p, u32 v)
+static int func_002C58E0(int p, u32 v)
 {
     int k;
 
@@ -217,11 +219,13 @@ int func_002C58E0(int p, u32 v)
 typedef void (*PadIconFn)(int, int, int, int, int, int, int);
 extern u32 g_00412660[];
 
-/* 0x002C5930, 0x50 bytes. Draws the icon of the pad button that port `p` maps to `v`, by its
+/* 0x002C5930, 0x50 bytes, matching. Draws the icon of the pad button that port `p` maps to `v`, by its
  * slot's drawer, with the seven drawing values. */
 void func_002C5930(int p, u32 v, int a, int b, int c, int d, int e, int f, int g)
 {
-    ((PadIconFn)PS2_FUNC(g_00412660[func_002C58E0(p, v)]))(a, b, c, d, e, f, g);
+    int k = func_002C58E0(p, v);
+
+    ((PadIconFn)PS2_FUNC(g_00412660[k]))(a, b, c, d, e, f, g);
 }
 
 /* 0x002C5980, 0x70 bytes, matching. The button's icon text. */
@@ -259,16 +263,20 @@ void func_002C59F0(void)
     GAUGE_SET(g_00799A20, 1.0f, 0x40, 0x40, 0, 0);
 }
 
-/* 0x002C5A30, 0x2C bytes. */
+/* 0x002C5A30, 0x2C bytes, matching. */
 void func_002C5A30(void)
 {
-    GAUGE_SET(g_00799A38, 1.0f, 0x40, 0x40, 0, 0);
+    u8 *g = (void *)g_00799A38;
+
+    GAUGE_SET(g, 1.0f, 0x40, 0x40, 0, 0);
 }
 
-/* 0x002C5A60, 0x2C bytes. */
+/* 0x002C5A60, 0x2C bytes, matching. */
 void func_002C5A60(void)
 {
-    GAUGE_SET(g_00799A50, 1.0f, 0x40, 0x40, 0, 0);
+    u8 *g = (void *)g_00799A50;
+
+    GAUGE_SET(g, 1.0f, 0x40, 0x40, 0, 0);
 }
 
 /* 0x002C5A90, 0x28 bytes, matching. */
@@ -283,10 +291,11 @@ void func_002C5AC0(float f, u8 *g, int a, int b, int c, int d)
     GAUGE_SET(g, f, a, b, c, d);
 }
 
-/* 0x002C5C10, 0x50 bytes. Officer `o`'s face. */
+/* 0x002C5C10, 0x50 bytes, matching. Officer `o`'s face. */
 u32 func_002C5C10(int o)
 {
-    return g_005BA6A0[func_002F27D0(o) * 0x2C + 6];
+    /* the original also clears bit 15 (no effect on a byte) */
+    return (u8)(((u8 (*)[0x2C])g_005BA6A0)[func_002F27D0(o)][6] & 0xFFFF7FFF);
 }
 
 /* ---- Text drawing with a style (colours 0x0056CCA4, sizes 0x0056CCC0/C4, flags 0x0056CCCF),

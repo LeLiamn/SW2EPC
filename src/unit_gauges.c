@@ -87,7 +87,7 @@ float func_00271380(int k)
 
 #pragma push
 #pragma opt_propagation off
-/* 0x002713A0, 0x94 bytes. Whether the unit's officer is at low life (under a quarter, at most
+/* 0x002713A0, 0x94 bytes, matching. Whether the unit's officer is at low life (under a quarter, at most
  * 50). */
 int func_002713A0(u8 *u)
 {
@@ -99,7 +99,8 @@ int func_002713A0(u8 *u)
         short *g = (short *)(o + 0x80);
         int q = g[0] / 4, lim = q < 0x32 ? q : 0x32;
 
-        if (g[1] < lim)
+        int r = g[1] < lim;
+        if (r)
             return 1;
         return 0;
     }
@@ -392,6 +393,8 @@ void func_00272B60(u8 *p)
     func_00272260();
 }
 
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) UgQ16;   /* a quadword (lq/sq copies) */
+
 /* 0x00272C00, 0x5C bytes. Ends the event scene's sounds (the listener's place back). */
 void func_00272C00(u8 *p)
 {
@@ -406,10 +409,7 @@ void func_00272C00(u8 *p)
     t = (u32 *)PS2_PTR(l[4]);
 
     if (t != 0) {
-        t[0] = l[0];
-        t[1] = l[1];
-        t[2] = l[2];
-        t[3] = l[3];
+        *(UgQ16 *)t = *(UgQ16 *)l;
         l[4] = 0;
     }
     func_00272310();
@@ -464,14 +464,16 @@ int func_00272D50(u8 *u)
     return 0;
 }
 
-/* 0x00272E40, 0x90 bytes. */
+/* 0x00272E40, 0x90 bytes, matching. */
 int func_00272E40(u8 *u)
 {
     int p = u[0x14E];
+    u8 *o;
 
     if (p >= 2)
         return 0;
-    if ((g_00693970 + *(short *)(u + 0x178) * 0xC0 + 0x10000)[0x172] >= 0x35)
+    o = g_00693970 + 0x100C0 + *(short *)(u + 0x178) * 0xC0;
+    if (o[0xB2] >= 0x35)
         return 0;
     return func_002F6A60(*(u32 *)(g_00669D60 + p * 0x48 + 0x88)) == 0x29;
 }

@@ -1964,8 +1964,8 @@ void func_00287280(void)
 /* 0x002874C0, 0x128 bytes. */
 void func_002874C0(int param_1, int param_2, int *param_3, int *param_4)
 {
-    int iVar5;
     int * piVar3;
+    int iVar5;
     int * piVar4;
     u32 uVar1;
     u32 uVar2;
@@ -2046,8 +2046,8 @@ void func_0028F860(u8 *param_1)
 /* 0x002A7A50, 0x9C bytes. */
 void func_002A7A50(void)
 {
-    u8 * iVar1;
     int iVar2;
+    u8 * iVar1;
 
   
   iVar2 = 0;
@@ -2089,8 +2089,8 @@ void func_002A7A50(void)
 void func_002B6000(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10)
 {
     int aiStack_10[4];
-    u8 * iVar1;
     int iVar4;
+    u8 * iVar1;
     int * piVar3;
     unsigned long long uVar2;
 
@@ -3050,8 +3050,8 @@ int func_002E6510(float param_1)
 /* 0x002E65D0, 0x1B8 bytes. */
 void func_002E65D0(void)
 {
-    int iVar1;
     int iVar2;
+    int iVar1;
     int iVar3;
     int iVar4;
 
@@ -3843,10 +3843,10 @@ int func_003AC7E0(void)
 float func_003AFE50(u8 *param_1)
 {
     float fVar5;
-    float fVar6;
-    int iVar1;
     u8 * iVar4;
     long long lVar2;
+    int iVar1;
+    float fVar6;
     long long lVar3;
 
   
@@ -3878,10 +3878,10 @@ float func_003AFF70(u8 *param_1)
 {
     float fVar5;
     float fVar6;
-    int iVar1;
-    u8 * iVar4;
     long long lVar2;
+    int iVar1;
     long long lVar3;
+    u8 * iVar4;
 
   
   iVar4 = param_1;

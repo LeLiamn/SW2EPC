@@ -22,7 +22,8 @@ extern ps2ptr g_0043C560_a;      /* help texts */
 #define g_0043C560 ((u8 *)PS2_PTR(g_0043C560_a))
 #define g_0043C560_SET(v) (g_0043C560_a = PS2_ADDR(v))
 #else
-extern u8 *g_0043C560;
+extern u8 *g_0043C560[];
+#define g_0043C560 (g_0043C560[0])
 #define g_0043C560_a (*(ps2ptr *)&g_0043C560)
 #define g_0043C560_SET(v) (g_0043C560 = (v))
 #endif
@@ -31,7 +32,8 @@ extern ps2ptr g_0043C730_a;      /* help texts */
 #define g_0043C730 ((u8 *)PS2_PTR(g_0043C730_a))
 #define g_0043C730_SET(v) (g_0043C730_a = PS2_ADDR(v))
 #else
-extern u8 *g_0043C730;
+extern u8 *g_0043C730[];
+#define g_0043C730 (g_0043C730[0])
 #define g_0043C730_a (*(ps2ptr *)&g_0043C730)
 #define g_0043C730_SET(v) (g_0043C730 = (v))
 #endif
@@ -149,17 +151,19 @@ int func_003206F0(void)
     return 5;
 }
 
-/* 0x003209D0, 0x84 bytes. Draws the second choice menu. */
+/* 0x003209D0, 0x84 bytes, matching. Draws the second choice menu. */
 void func_003209D0(void)
 {
     u8 *m = MENU();
 
-    if (*(int *)(m + 0x220) == 1) {
+    switch (*(int *)(m + 0x220)) {
+    case 1:
         func_00320790();
         if (*(int *)(m + 0x20C) == 1)
             func_001A7DC0((const char *)(g_0043C560), 0x80, 2);
         else
             func_001A7DC0((const char *)(g_0043C730), 0x80, 2);
+        break;
     }
 }
 
@@ -388,7 +392,8 @@ extern ps2ptr g_0043CE80_a;                   /* "New artwork has been added ...
 #define g_0043CE80 ((u8 *)PS2_PTR(g_0043CE80_a))
 #define g_0043CE80_SET(v) (g_0043CE80_a = PS2_ADDR(v))
 #else
-extern u8 *g_0043CE80;
+extern u8 *g_0043CE80[];
+#define g_0043CE80 (g_0043CE80[0])
 #define g_0043CE80_a (*(ps2ptr *)&g_0043CE80)
 #define g_0043CE80_SET(v) (g_0043CE80 = (v))
 #endif
@@ -872,19 +877,19 @@ void func_00323410(void)
     }
 }
 
-/* 0x003234A0, 0xC4 bytes. Tells the player when new artwork was added to the gallery. */
+/* 0x003234A0, 0xC4 bytes, matching. Tells the player when new artwork was added to the gallery. */
 int func_003234A0(void)
 {
-    u8 *s = func_00320F00();
     int r = 5;
+    u8 *s = func_00320F00();
 
     if (*(int *)(s + 8) == 0) {
-        if (func_003A3F20() == 0) {
-            *(int *)(s + 8) = 2;
-        } else {
+        if (func_003A3F20() != 0) {
             func_00374EE0(PS2_ADDR(g_0043CE80));
             func_0023AD10(9, 0, 0x2CDC, 0x2CDC, 0x1000);
             *(int *)(s + 8) += 1;
+        } else {
+            *(int *)(s + 8) = 2;
         }
     } else if (*(int *)(s + 8) == 1) {
         if (func_00375B90() == 1)

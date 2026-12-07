@@ -306,16 +306,17 @@ void func_00207FA0(u32 *t)
     }
 }
 
-/* 0x00208070, 0x68 bytes. Turns a size table into pointers (the records follow it). */
-void func_00208070(u32 *t)
+/* 0x00208070, 0x68 bytes, matching. Turns a size table into pointers (the records follow it). */
+static void func_00208070(u32 *t)
 {
     u32 n = t[0], off = 0, k;
+    u32 base = ((u32)PS2_ADDR(t + 1) + n * 4 + 0xF) & 0xFFFFFFF0;
 
     for (k = 0; k < t[0]; k++) {
         u32 s = t[k + 1];
 
         if (s != 0) {
-            t[k + 1] = (((u32)PS2_ADDR(t) + n * 4 + 0x13) & 0xFFFFFFF0) + off;
+            t[k + 1] = base + off;
             off += s;
         }
     }
@@ -338,7 +339,7 @@ void func_002080E0(void)
  * pointers) with info table `info`. */
 void func_00208140(u8 *info, u32 *f)
 {
-    u32 *a, k;
+    u32 *a, *b, *c, k;
     int size;
 
     func_00118850((void *)PS2_PTR(0x70000180), 0x40);
@@ -346,13 +347,15 @@ void func_00208140(u8 *info, u32 *f)
         f[k + 1] += (u32)PS2_ADDR(f);
     a = (u32 *)PS2_PTR(f[1]);
     func_00208070(a);
-    func_00208070((u32 *)PS2_PTR(f[2]));
-    func_00208070((u32 *)PS2_PTR(f[3]));
+    b = (u32 *)PS2_PTR(f[2]);
+    func_00208070(b);
+    c = (u32 *)PS2_PTR(f[3]);
+    func_00208070(c);
     size = *(int *)(g_00669D60 + 0x58) == 2 ? 2000 : a[0] << 2;
     SU_INFO_SET(info);
     PS2_SETP(0x70000184, a + 1);
-    *(ps2ptr *)PS2_PTR(0x70000188) = f[2] + 4;
-    *(ps2ptr *)PS2_PTR(0x7000018C) = f[3] + 4;
+    PS2_SETP(0x70000188, b + 1);
+    PS2_SETP(0x7000018C, c + 1);
     PS2_SETP(0x70000190, func_00102D30(size));
     PS2_SETP(0x70000194, func_00102D30(size));
     SU_COUNT = a[0];
@@ -403,15 +406,16 @@ u8 *func_0020B530(u8 *q, u8 *box, u8 *u, u16 *p)
     return box;
 }
 
-/* 0x0020B7A0, 0xEC bytes. The same with the slope or flat checks of another kind. */
+/* 0x0020B7A0, 0xEC bytes, matching. The same with the slope or flat checks of another kind. */
 u8 *func_0020B7A0(u8 *q, u8 *box, u8 *u, u16 *p)
 {
     u32 n = func_00207D80(*p), k;
     u8 *kinds = func_00207DA0(*p);
 
     for (k = 0; k < n; k++, box += 0x20) {
-        if (kinds[k] < 4)
-            func_0020A970(q, box, BOX_SIDE((u8 *)p, kinds[k], u));
+        int kd = kinds[k];
+        if (kd < 4)
+            func_0020A970(q, box, ((u8)p[4] + (kd + u[0x5B])) % 4);
         else
             func_0020B110(q, box);
     }
@@ -438,15 +442,16 @@ u8 *func_0020B8F0(u8 *q, u8 *box, u16 *p)
     return box;
 }
 
-/* 0x0020B960, 0xEC bytes. */
+/* 0x0020B960, 0xEC bytes, matching. */
 u8 *func_0020B960(u8 *q, u8 *box, u8 *u, u16 *p)
 {
     u32 n = func_00207D80(*p), k;
     u8 *kinds = func_00207DA0(*p);
 
     for (k = 0; k < n; k++, box += 0x20) {
-        if (kinds[k] < 4)
-            func_0020AB00(q, box, BOX_SIDE((u8 *)p, kinds[k], u));
+        int kd = kinds[k];
+        if (kd < 4)
+            func_0020AB00(q, box, ((u8)p[4] + (kd + u[0x5B])) % 4);
         else
             func_0020B2B0(q, box);
     }
@@ -497,8 +502,9 @@ void func_0020BDE0(u8 *q, u8 *box, u8 *u)
             u8 *kinds = func_00207DA0(*(u16 *)p);
 
             for (j = 0; j < n; j++, box += 0x20) {
-                if (kinds[j] < 4)
-                    func_0020AB00(q, box, BOX_SIDE(p, kinds[j], u));
+                int kd = kinds[j];
+                if (kd < 4)
+                    func_0020AB00(q, box, BOX_SIDE(p, kd, u));
                 else
                     func_0020AD40(q, box);
             }

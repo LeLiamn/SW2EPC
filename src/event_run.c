@@ -325,7 +325,7 @@ extern char g_00428F80[];                /* the source file name (for the loader
 /* 0x001DB8E0, 0x110 bytes. For a player officer past the first 0x1C (settings +0x88; its
  * record by 0x002F27D0): loads one of the three voice files of its kind (LINKDATA 0xCBE + kind *
  * 3; the kind byte +5 of its kind record, or +0x24 of a custom officer 400-0x19E; past 0x21 the
- * kind is 9 lower) into g_0045D3E4. */
+ * kind is 9 lower) into ((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D3E4))). */
 void func_001DB8E0(void)
 {
     int o = *(int *)(g_00669D60 + 0x88);
@@ -336,12 +336,12 @@ void func_001DB8E0(void)
     if (o >= 400 && o < 0x19F)
         kind = func_0019FBA0(k - 0x1A4)[0x24];
     else
-        kind = (g_005BA6A0 + k * 0x2C)[5];
+        kind = (((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA6A0))) + k * 0x2C)[5];
     if (kind >= 0x22)
         kind = (kind - 9) & 0xFF;
     g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-    g_0045D3E4_SET(func_001026D0(1, (g_7000015C >> 0x10) % 3 + kind * 3 + 0xCBE, 0, 1, 0, 0,
-                                 g_00428F80, 0x17C));
+    (*(u32 *)PS2_PTR(0x0045D3E4) = PS2_ADDR(func_001026D0(1, (g_7000015C >> 0x10) % 3 + kind * 3 + 0xCBE, 0, 1, 0, 0,
+                                 g_00428F80, 0x17C)));
 }
 
 /* 0x001DB660, 0x4C bytes, matching. */
@@ -1018,7 +1018,7 @@ void func_001D7BD0(void)
         q = 1.0f / p[3];
         for (c = 0; c < 4; c++)
             p[c] = p[c] * q;
-        t.w = (u32)func_001E1970(i);
+        t.f = func_001E1970(i);
         now = (int)t.f == 0;
         if ((u32)(*(int *)(g_00669D60 + 0x244) - 2) < 2) {
             if (func_00190610(p, 0x100) != 0)
@@ -1106,14 +1106,14 @@ void func_001DC430(void)
     }
 }
 
-/* 0x001DCEB0, 0x58 bytes. The current speaker's look kind (0x40 for the narrator). */
+/* 0x001DCEB0, 0x58 bytes, matching. The current speaker's look kind (0x40 for the narrator). */
 u8 func_001DCEB0(int k)
 {
     u32 v = func_0020E230(k) & 0xFFFF;
 
     if (v == 0x252)
         return 0x40;
-    return g_005BA6A0[v * 0x2C + 6];
+    return ((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA6A0)))[v * 0x2C + 6];
 }
 
 /* 0x001DF110, 0x58 bytes, matching. */

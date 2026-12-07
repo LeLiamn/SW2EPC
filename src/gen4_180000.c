@@ -320,7 +320,7 @@ float func_0029FB30(u8 *param_1)
     return 0.0f;
 }
 
-/* 0x002A6040, 0x7C bytes. */
+/* 0x002A6040, 0x7C bytes, matching. */
 void func_002A6040(void)
 {
     u32 uVar2;
@@ -337,13 +337,13 @@ void func_002A6040(void)
         *(u32 *)(q + 0x30) = 0x3F800000;
         *(u32 *)(q + 0x20) = 0x44160000;
         *(u32 *)(q + 0x24) = 0x453B8000;
-        uVar2 = uVar2 + 1;
         *(u32 *)(q + 0x28) = 0x3F800000;
         iVar1 = iVar1 + 0x70;
+        uVar2 = uVar2 + 1;
     } while (uVar2 < 0x107);
 }
 
-/* 0x002A62D0, 0x70 bytes. */
+/* 0x002A62D0, 0x70 bytes, matching. */
 void func_002A62D0(void)
 {
     int iVar2;
@@ -355,13 +355,13 @@ void func_002A62D0(void)
         *(u32 *)(iVar1 + 0x90) = 0;
         func_00114240(iVar1);
         *(u32 *)(iVar1 + 0x50) = 0;
-        iVar2 = iVar2 + 1;
         *(u32 *)(iVar1 + 0x54) = 0;
         *(u32 *)(iVar1 + 0x58) = 0x3F800000;
         *(u32 *)(iVar1 + 0x60) = 0;
         *(u32 *)(iVar1 + 100) = 0xBF800000;
         *(u32 *)(iVar1 + 0x68) = 0;
         *(u32 *)(iVar1 + 0x84) = 0x3F800000;
+        iVar2 = iVar2 + 1;
         iVar1 = iVar1 + 0xA0;
     } while (iVar2 < 2);
 }

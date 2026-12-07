@@ -104,15 +104,15 @@ int func_003B0370(u8 *o, int u)
 
 #pragma push
 #pragma opt_unroll_loops on
-/* 0x003B0A40, 0x7C bytes. The officer list: 0..0x1C. */
+/* 0x003B0A40, 0x7C bytes, matching. The officer list: 0..0x1C. */
 void func_003B0A40(void)
 {
-    u8 *s = func_003B2000();
+    int *s = (int *)func_003B2000();
     int k;
 
     for (k = 0; k <= 0x1C; k++)
-        ((int *)s)[k + 4] = k;
-    ST_SHORT(s, 0x5FC) = 0x1D;
+        s[k + 4] = k;
+    ST_SHORT((u8 *)s, 0x5FC) = 0x1D;
 }
 #pragma pop
 

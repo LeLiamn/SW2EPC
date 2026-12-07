@@ -3446,19 +3446,17 @@ int func_002DC510(u8 *param_1, u32 *param_2)
 
 
 
-/* 0x002DC5C0, 0x3C bytes. */
+/* 0x002DC5C0, 0x3C bytes, matching. */
 
 void func_002DC5C0(u8 *param_1)
 
 {
 
   u32 a = *(u32 *)(param_1 + 0x10);
-  u32 *n = (u32 *)PS2_PTR(a);
+  u8 *n = (u8 *)PS2_PTR(a);
 
-  func_00245E60(*(int *)(param_1 + 0x14), n[2], ((u8 *)n)[0xD]);
-
-  n[0] = *(u32 *)g_0045D610;
-
+  func_00245E60(*(int *)(param_1 + 0x14), *(int *)(n + 8), n[0xD]);
+  *(u32 *)n = *(u32 *)g_0045D610;
   *(u32 *)g_0045D610 = a;
 
 }

@@ -31,6 +31,7 @@ typedef struct {
 } EvStill;
 
 typedef u16 *(*EvCmd)(u16 *c);
+typedef struct { EvCmd f[14]; } EvCmds;   /* (copied as one block) */
 
 extern EvStill g_007B5DD0;
 #ifdef SW2E_PC
@@ -213,31 +214,38 @@ u16 *func_0032A470(u16 *c)
     return c + 0x10;
 }
 
-/* 0x0032A650, 0xF4 bytes. Copies the first line of `src` (`second`: the rest after "\n");
+/* 0x0032A650, 0xF4 bytes, matching. Copies the first line of `src` (`second`: the rest after "\n");
  * whether the text had more lines (first line only). */
 int func_0032A650(char *dst, char *src, int second)
 {
-    u32 n = func_00120A40(src), o = 0;
-    int seen = 0;
+    u32 n, o;
+    int nl, seen;
+
+    n = func_00120A40(src);
+    seen = 0;
+    o = 0;
 
     if (n != 0) {
         do {
-            int nl = 0;
+            u8 *p = (u8 *)src;
 
-            if (src[0] == '\\' && src[1] == 'n') {
-                if (second == 0) {
-                    dst[o] = 0;
-                    return 1;
+            nl = 0;
+            if (*p++ == 0x5C) {
+                if (*p == 'n') {
+                    if (second == 0) {
+                        dst[o] = 0;
+                        return 1;
+                    }
+                    seen = 1;
+                    nl = 1;
+                    src = (char *)p;
                 }
-                seen = 1;
-                nl = 1;
-                src++;
             }
             if (!nl) {
                 if (second == 0)
-                    dst[o++] = *src;
-                else if (seen)
-                    dst[o++] = *src;
+                    dst[o++] = *(u8 *)src;
+                else if (seen == 1)
+                    dst[o++] = *(u8 *)src;
             }
             src++;
         } while (o < n);
@@ -284,7 +292,7 @@ u16 *func_0032AD20(u16 *c)
     return c + 0x10;
 }
 
-/* 0x0032ADC0, 0x9C bytes. Command: a message window. */
+/* 0x0032ADC0, 0x9C bytes, matching. Command: a message window. */
 u16 *func_0032ADC0(u16 *c)
 {
     u8 *x = func_0032C050(), *w = func_0032C9D0();
@@ -292,14 +300,14 @@ u16 *func_0032ADC0(u16 *c)
     *(int *)(w + 0xC2C4) = 2;
     *(int *)(x + 0x4EC8) = 2;
     *(int *)(x + 0x4ECC) = 2;
-    if (g_0045D6E4 == 0) {
-        func_00369880(0);
-        func_0023AA10(0);
-        func_001AE9F0(1, (const char *)(func_00390760(c[1])), 1);
-        g_0045D6DC = 1;
-    } else {
+    if (g_0045D6E4 != 0) {
         func_00329D80(1);
+        return c + 0x10;
     }
+    func_00369880(0);
+    func_0023AA10(0);
+    func_001AE9F0(1, (const char *)(func_00390760(c[1])), 1);
+    g_0045D6DC = 1;
     return c + 0x10;
 }
 
@@ -504,16 +512,25 @@ u16 *func_0032B340(u16 *c)
     return c + 0x10;
 }
 
-/* 0x0032B5B0, 0x88 bytes. Runs the whole script at once, then resets it. */
+/* 0x0032B5B0, 0x88 bytes, matching. Runs the whole script at once, then resets it. */
 void func_0032B5B0(void)
 {
     EvCmd fn[14];
+#ifdef SW2E_PC
     int k;
 
     for (k = 0; k < 14; k++)
         fn[k] = g_00414D70[k];
-    while (*SW2E_PGET(u16 *, EV.pc) != 0xFFFF)
-        SW2E_PSET(EV.pc, fn[*SW2E_PGET(u16 *, EV.pc)](SW2E_PGET(u16 *, EV.pc)));
+#else
+    *(EvCmds *)fn = *(EvCmds *)g_00414D70;
+#endif
+    for (;;) {
+        u16 *c = SW2E_PGET(u16 *, EV.pc);
+
+        if (*c == 0xFFFF)
+            break;
+        SW2E_PSET(EV.pc, fn[*c](c));
+    }
     func_0032B0C0(EV.arg);
 }
 
@@ -523,20 +540,26 @@ void func_0032B640(void)
     func_0032B0C0(EV.arg);
 }
 
-/* 0x0032B660, 0xC4 bytes. Runs the script up to the current step (run state 2 at its end). */
+/* 0x0032B660, 0xC4 bytes, matching. Runs the script up to the current step (run state 2 at its end). */
 void func_0032B660(void)
 {
     EvCmd fn[14];
+#ifdef SW2E_PC
     int k;
 
     for (k = 0; k < 14; k++)
         fn[k] = g_00414DB0[k];
-    while (EV.until <= EV.now) {
-        if (*SW2E_PGET(u16 *, EV.pc) == 0xFFFF) {
+#else
+    *(EvCmds *)fn = *(EvCmds *)g_00414DB0;
+#endif
+    while (EV.now >= EV.until) {
+        u16 *c = SW2E_PGET(u16 *, EV.pc);
+
+        if (*c == 0xFFFF) {
             EV.unknown_2C[2] = 2;
             break;
         }
-        SW2E_PSET(EV.pc, fn[*SW2E_PGET(u16 *, EV.pc)](SW2E_PGET(u16 *, EV.pc)));
+        SW2E_PSET(EV.pc, fn[*c](c));
     }
 }
 
@@ -678,25 +701,24 @@ void func_0032C060(int v)
         *(int *)(g_0045D6EC + 0x4EE0) = v;
 }
 
-/* 0x0032C7F0, 0x94 bytes. Steps the two portraits' open and close. */
+/* 0x0032C7F0, 0x98 bytes, matching. Steps the two portraits' open and close. */
 void func_0032C7F0(void)
 {
     int k;
+    u8 *p = g_0045D6EC;
 
-    if (g_0045D6EC == 0)
+    if (p == 0)
         return;
-    for (k = 0; k < 2; k++) {
-        u8 *p = g_0045D6EC;
-
-        if (PI(p, 0x4EC8, k) == 3)
+    for (k = 0; k < 2; k++, p += 4) {
+        if (PI(p, 0x4EC8, 0) == 3)
             continue;
-        PI(p, 0x4EC0, k)++;
-        if (PI(p, 0x4EC8, k) == 0) {
-            if (PI(p, 0x4EC0, k) > 7)
-                PI(p, 0x4EC8, k) = 1;
-        } else if (PI(p, 0x4EC8, k) == 2 && PI(p, 0x4EC0, k) > 7) {
-            PI(p, 0x4EC8, k) = 3;
-            PI(p, 0x4ED0, k) = 0x37F;
+        PI(p, 0x4EC0, 0)++;
+        if (PI(p, 0x4EC8, 0) == 0) {
+            if (PI(p, 0x4EC0, 0) >= 8)
+                PI(p, 0x4EC8, 0) = 1;
+        } else if (PI(p, 0x4EC8, 0) == 2 && PI(p, 0x4EC0, 0) >= 8) {
+            PI(p, 0x4EC8, 0) = 3;
+            PI(p, 0x4ED0, 0) = 0x37F;
         }
     }
 }
@@ -744,30 +766,39 @@ u8 *func_0032C9D0(void)
     return g_0045D6F0;
 }
 
-/* 0x0032CD60, 0xB0 bytes. Steps the text window's open and close. */
+/* 0x0032CD60, 0xB0 bytes, matching. Steps the text window's open and close. */
 void func_0032CD60(void)
 {
-    if (TW(0xC2C4) == 3)
+    u8 *w = g_0045D6F0;
+#define W(o) (*(int *)(w + (o)))
+
+    if (W(0xC2C4) == 3)
         return;
-    TW(0xC2C0)++;
-    if (TW(0xC2C4) == 0) {
-        if (TW(0xC2C0) > 7)
-            TW(0xC2C4) = 1;
-    } else if (TW(0xC2C4) == 2 && TW(0xC2C0) > 7) {
-        TW(0xC2C4) = 3;
+    W(0xC2C0)++;
+    if (W(0xC2C4) == 0) {
+        if (W(0xC2C0) >= 8)
+            W(0xC2C4) = 1;
+    } else if (W(0xC2C4) == 2 && W(0xC2C0) >= 8) {
+        W(0xC2C4) = 3;
     }
+#undef W
 }
 
-/* 0x0032CE10, 0x70 bytes. Resets the text window (closed). */
+/* 0x0032CE10, 0x70 bytes, matching. Resets the text window (closed). */
 void func_0032CE10(void)
 {
+    u8 *w;
+#define W(o) (*(int *)(w + (o)))
+
     func_0032CEB0();
-    TW(0xC2C0) = 0;
-    TW(0xC2C4) = 3;
-    TW(0xC2C8) = 0x37F;
-    g_0045D6F0[0xC2CC] = 0;
-    TW(0xC418) = 0;
-    TW(0xC41C) = 0;
+    w = g_0045D6F0;
+    W(0xC2C0) = 0;
+    W(0xC2C4) = 3;
+    W(0xC2C8) = 0x37F;
+    w[0xC2CC] = 0;
+    W(0xC418) = 0;
+    W(0xC41C) = 0;
+#undef W
 }
 
 /* 0x0032CE80, 0x2C bytes, matching. */

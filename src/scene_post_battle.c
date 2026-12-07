@@ -637,7 +637,8 @@ extern ps2ptr g_0043C31C_a;            /* "Saving here will update your per..." 
 #define g_0043C31C ((const char *)PS2_PTR(g_0043C31C_a))
 #define g_0043C31C_SET(v) (g_0043C31C_a = PS2_ADDR(v))
 #else
-extern const char *g_0043C31C;
+extern const char *g_0043C31C[];
+#define g_0043C31C (g_0043C31C[0])
 #define g_0043C31C_a (*(ps2ptr *)&g_0043C31C)
 #define g_0043C31C_SET(v) (g_0043C31C = (v))
 #endif
@@ -1329,7 +1330,8 @@ extern ps2ptr g_004563A0_a;            /* "This weapon's data will be saved..." 
 #define g_004563A0 ((const char *)PS2_PTR(g_004563A0_a))
 #define g_004563A0_SET(v) (g_004563A0_a = PS2_ADDR(v))
 #else
-extern const char *g_004563A0;
+extern const char *g_004563A0[];
+#define g_004563A0 (g_004563A0[0])
 #define g_004563A0_a (*(ps2ptr *)&g_004563A0)
 #define g_004563A0_SET(v) (g_004563A0 = (v))
 #endif
@@ -1382,7 +1384,8 @@ extern ps2ptr g_005BD724_a;
 #define g_005BD724 ((u8 *)PS2_PTR(g_005BD724_a))
 #define g_005BD724_SET(v) (g_005BD724_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BD724;
+extern u8 *g_005BD724[];
+#define g_005BD724 (g_005BD724[0])
 #define g_005BD724_a (*(ps2ptr *)&g_005BD724)
 #define g_005BD724_SET(v) (g_005BD724 = (v))
 #endif
@@ -1391,7 +1394,8 @@ extern ps2ptr g_0043C5EC_a;
 #define g_0043C5EC ((const char *)PS2_PTR(g_0043C5EC_a))
 #define g_0043C5EC_SET(v) (g_0043C5EC_a = PS2_ADDR(v))
 #else
-extern const char *g_0043C5EC;
+extern const char *g_0043C5EC[];
+#define g_0043C5EC (g_0043C5EC[0])
 #define g_0043C5EC_a (*(ps2ptr *)&g_0043C5EC)
 #define g_0043C5EC_SET(v) (g_0043C5EC = (v))
 #endif
@@ -1400,7 +1404,8 @@ extern ps2ptr g_0043C610_a;
 #define g_0043C610 ((const char *)PS2_PTR(g_0043C610_a))
 #define g_0043C610_SET(v) (g_0043C610_a = PS2_ADDR(v))
 #else
-extern const char *g_0043C610;
+extern const char *g_0043C610[];
+#define g_0043C610 (g_0043C610[0])
 #define g_0043C610_a (*(ps2ptr *)&g_0043C610)
 #define g_0043C610_SET(v) (g_0043C610 = (v))
 #endif
@@ -1409,7 +1414,8 @@ extern ps2ptr g_0043C6E4_a;
 #define g_0043C6E4 ((const char *)PS2_PTR(g_0043C6E4_a))
 #define g_0043C6E4_SET(v) (g_0043C6E4_a = PS2_ADDR(v))
 #else
-extern const char *g_0043C6E4;
+extern const char *g_0043C6E4[];
+#define g_0043C6E4 (g_0043C6E4[0])
 #define g_0043C6E4_a (*(ps2ptr *)&g_0043C6E4)
 #define g_0043C6E4_SET(v) (g_0043C6E4 = (v))
 #endif
@@ -1418,7 +1424,8 @@ extern ps2ptr g_0043C6E8_a;
 #define g_0043C6E8 ((const char *)PS2_PTR(g_0043C6E8_a))
 #define g_0043C6E8_SET(v) (g_0043C6E8_a = PS2_ADDR(v))
 #else
-extern const char *g_0043C6E8;
+extern const char *g_0043C6E8[];
+#define g_0043C6E8 (g_0043C6E8[0])
 #define g_0043C6E8_a (*(ps2ptr *)&g_0043C6E8)
 #define g_0043C6E8_SET(v) (g_0043C6E8 = (v))
 #endif
@@ -1427,7 +1434,8 @@ extern ps2ptr g_0043C804_a;
 #define g_0043C804 ((const char *)PS2_PTR(g_0043C804_a))
 #define g_0043C804_SET(v) (g_0043C804_a = PS2_ADDR(v))
 #else
-extern const char *g_0043C804;
+extern const char *g_0043C804[];
+#define g_0043C804 (g_0043C804[0])
 #define g_0043C804_a (*(ps2ptr *)&g_0043C804)
 #define g_0043C804_SET(v) (g_0043C804 = (v))
 #endif
@@ -1436,7 +1444,8 @@ extern ps2ptr g_00456368_a;            /* "Please select the weapon whose d..." 
 #define g_00456368 ((const char *)PS2_PTR(g_00456368_a))
 #define g_00456368_SET(v) (g_00456368_a = PS2_ADDR(v))
 #else
-extern const char *g_00456368;
+extern const char *g_00456368[];
+#define g_00456368 (g_00456368[0])
 #define g_00456368_a (*(ps2ptr *)&g_00456368)
 #define g_00456368_SET(v) (g_00456368 = (v))
 #endif
@@ -1538,7 +1547,8 @@ extern ps2ptr g_00456318_a;            /* "... %s ... %s" (item earned) */
 #define g_00456318 ((const char *)PS2_PTR(g_00456318_a))
 #define g_00456318_SET(v) (g_00456318_a = PS2_ADDR(v))
 #else
-extern const char *g_00456318;
+extern const char *g_00456318[];
+#define g_00456318 (g_00456318[0])
 #define g_00456318_a (*(ps2ptr *)&g_00456318)
 #define g_00456318_SET(v) (g_00456318 = (v))
 #endif
@@ -1793,7 +1803,8 @@ extern ps2ptr g_0044D990_a;            /* "Your army has earned no experience...
 #define g_0044D990 ((const char *)PS2_PTR(g_0044D990_a))
 #define g_0044D990_SET(v) (g_0044D990_a = PS2_ADDR(v))
 #else
-extern const char *g_0044D990;
+extern const char *g_0044D990[];
+#define g_0044D990 (g_0044D990[0])
 #define g_0044D990_a (*(ps2ptr *)&g_0044D990)
 #define g_0044D990_SET(v) (g_0044D990 = (v))
 #endif

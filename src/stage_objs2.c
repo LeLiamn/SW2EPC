@@ -39,10 +39,21 @@ extern u8 *g_0045D5E8;
 void func_002C7310(int x, int y, int a, int w, int h, int b, int c);
 void func_002A5B10(u32 h);
 
-/* 0x002B8790, 0x248 bytes. Draws a map screen's frame and corners. */
+/* A point of a drawn line (func_002CC9B0): position and colour. */
+typedef struct {
+    int x, y, z;
+    u8 rgba[4];
+} LinePoint;
+
+/* 0x002B8790, 0x248 bytes. Draws a map screen's frame, a line across it (func_002CC9B0) and
+ * its corners. */
 int func_002B8790(u8 *t)
 {
+    LinePoint a = { 0, 0xBF, 0, { 0xFF, 0xFF, 0xFF, 0x80 } };     /* (template at 0x004121D0) */
+    LinePoint b = { 0x200, 0xBF, 0, { 0xFF, 0xFF, 0xFF, 0x80 } }; /* (template at 0x004121E0) */
+
     func_001ABE40(t, 0x35, 0x58, 0x48, 0, 0x150, 0x90, 0x80, 2, 0);
+    func_002CC9B0((int *)&a, (int *)&b, 2);
     func_002C7310(0x58, 0xF2, 0, 0x150, 0x5C, 0x80, 2);
     func_001ABE40(t, 0x2A, 0x60, 0xF4, 0, 0x140, 0x54, 0x80, 2, 0);
     func_001ABE40(t, 0x37, 0xB, 0xB, 0, 0x40, 0x40, 0x80, 2, 0);
@@ -255,7 +266,7 @@ extern int g_0045D5CC, g_0045D5D0;
 /* Whether the object moves forward (its direction byte). */
 #define FORWARD(b) (((u8 *)(b))[9] == 2 || ((u8 *)(b))[9] == 0)
 
-/* 0x002BCAE0, 0x108 bytes. Loads the map's switch records into `p` (falling heights). */
+/* 0x002BCAE0, 0x108 bytes, matching. Loads the map's switch records into `p` (falling heights). */
 void func_002BCAE0(u8 *p, u8 *rec, u32 size)
 {
     u32 n, k;
@@ -265,8 +276,9 @@ void func_002BCAE0(u8 *p, u8 *rec, u32 size)
             func_00118AC0((unsigned int *)(p + rec[1] * 0x30 + 0x20), rec, 0x20);
     }
     for (k = 0; k < 4; k++, p += 0x30) {
+        u8 *q = p + 0x10;
+
         if (p[0x21] == k) {
-            u8 *q = p + 0x10;
             float f = *(float *)(q + 0x2C) * 50.0f;
 
             *(float *)(q + 4) = f * 0.5f * f;

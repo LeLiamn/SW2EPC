@@ -826,6 +826,11 @@ extern u8 *g_0045D2C0;
 #define FP_PACKET (*(u32 *)PS2_PTR(0x70000158))      /* (scratchpad) the frame's packet */
 #define FP_PLAYER (*(u32 *)PS2_PTR(0x70000150))      /* (scratchpad) the player drawn */
 
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) FpQuad;   /* a quadword (lq / sq) */
+#ifndef SW2E_PC
+extern u8 g_003FF920[];                   /* the particles' VU1 microcode chain */
+#endif
+
 /* Puts the quadword (a, b, c, d) into the frame's packet. */
 static void fp_q(u32 a, u32 b, u32 c, u32 d)
 {
@@ -871,7 +876,21 @@ void func_002E8ED0(int v)
 /* 0x002E8F70, 0x48 bytes. A DMA call to the particles' VU1 microcode chain 0x003FF920. */
 void func_002E8F70(void)
 {
-    fp_q(0x50000000, 0x003FF920, 0x13000000, 0);
+    u32 *w = (u32 *)PS2_PTR(FP_PACKET);
+
+    w[0] = 0x50000000;
+#ifdef SW2E_PC
+    w[1] = 0x003FF920;
+#else
+    w[1] = (u32)g_003FF920;
+#endif
+    FP_PACKET = PS2_ADDR(w + 2);
+    w = (u32 *)PS2_PTR(FP_PACKET);
+    FP_PACKET = PS2_ADDR(w + 1);
+    *w = 0x13000000;
+    w = (u32 *)PS2_PTR(FP_PACKET);
+    FP_PACKET = PS2_ADDR(w + 1);
+    *w = 0;
 }
 
 /* 0x002E8FC0, 0x130 bytes. The particles' VU1 constants (10 quadwords to address 0): the
@@ -902,8 +921,20 @@ void func_002E90F0(const float *a, const float *b, const float *c)
 /* 0x002E91C0, 0x60 bytes. One quadword to VU1 address 0xA. */
 void func_002E91C0(const u32 *p)
 {
-    fp_q(0x10000001, 0, 0x13000000, 0x6C01000A);
-    fp_qw(p, 1);
+    u32 *w = (u32 *)PS2_PTR(FP_PACKET);
+
+    w[0] = 0x10000001;
+    w[1] = 0;
+    FP_PACKET = PS2_ADDR(w + 2);
+    w = (u32 *)PS2_PTR(FP_PACKET);
+    FP_PACKET = PS2_ADDR(w + 1);
+    *w = 0x13000000;
+    w = (u32 *)PS2_PTR(FP_PACKET);
+    FP_PACKET = PS2_ADDR(w + 1);
+    *w = 0x6C01000A;
+    w = (u32 *)PS2_PTR(FP_PACKET);
+    FP_PACKET = PS2_ADDR(w + 4);
+    *(FpQuad *)w = *(const FpQuad *)p;
 }
 
 /* 0x002E9220, 0x2C8 bytes. The 120 particle packets of the player drawn (in `pk`, 0x30 bytes
@@ -1075,51 +1106,53 @@ void func_00245960(int owner, int id)
     end_owned(g_0045D4E4 + 0x18, owner, id, 1);
 }
 
-/* Calls the class function at `at` (+0x10 / +0x14) of every object of both active lists. */
-static void call_all(u32 at)
-{
-    u32 l, o;
+/* Calls the class function at `at` (+0x10 / +0x14) of every object of list `l` (+0x10 / +0x18). */
+#define CALL_LIST(l, at)                                                            \
+    for (o = W(g_0045D4E4 + (l)); o != 0; o = W(o + 8))                             \
+        if (W(W(o + 0xC) + (at)) != 0)                                              \
+            ((void (*)(u8 *))PS2_FUNC(W(W(o + 0xC) + (at))))((u8 *)PS2_PTR(o))
 
-    for (l = 0x10; l <= 0x18; l += 8)
-        for (o = W(g_0045D4E4 + l); o != 0; o = W(o + 8))
-            if (W(W(o + 0xC) + at) != 0)
-                ((void (*)(u8 *))PS2_FUNC(W(W(o + 0xC) + at)))((u8 *)PS2_PTR(o));
-}
+/* Draws the second list's objects of `owner` whose id test `ID_TEST` holds: value `v` at +0x1C,
+ * then the class draw function (+0xC). */
+#define DRAW_OWNED(ID_TEST)                                                          \
+    for (o = W(g_0045D4E4 + 0x18); o != 0; o = W(o + 8)) {                          \
+        if ((int)W(o + 0x14) == owner && W(o + 0x18) ID_TEST &&                     \
+            W(W(o + 0xC) + 0xC) != 0) {                                             \
+            *(float *)PS2_PTR(o + 0x1C) = v;                                        \
+            ((void (*)(u8 *))PS2_FUNC(W(((u32 *)PS2_PTR(o))[3] + 0xC)))((u8 *)PS2_PTR(o)); \
+        }                                                                           \
+    }
 
-/* 0x00247410, 0x90 bytes. The battle objects' class function +0x10. */
+/* 0x00247410, 0x90 bytes, matching. The battle objects' class function +0x10. */
 void func_00247410(void)
-{
-    call_all(0x10);
-}
-
-/* 0x002474A0, 0x90 bytes. The battle objects' class function +0x14. */
-void func_002474A0(void)
-{
-    call_all(0x14);
-}
-
-/* Draws the second list's objects of `owner` whose id is (`with_id`) or is not zero: value `v`
- * (a float, passed in f12) at +0x1C, then the class draw function (+0xC). */
-static void draw_owned(float v, int owner, int with_id)
 {
     u32 o;
 
-    for (o = W(g_0045D4E4 + 0x18); o != 0; o = W(o + 8)) {
-        if ((int)W(o + 0x14) == owner && ((W(o + 0x18) != 0) == with_id) && W(W(o + 0xC) + 0xC) != 0) {
-            *(float *)PS2_PTR(o + 0x1C) = v;
-            ((void (*)(u8 *))PS2_FUNC(W(W(o + 0xC) + 0xC)))((u8 *)PS2_PTR(o));
-        }
-    }
+    CALL_LIST(0x10, 0x10);
+    CALL_LIST(0x18, 0x10);
 }
 
-/* 0x00247850, 0x90 bytes. Draws `owner`'s objects of id 0 with value `v`. */
+/* 0x002474A0, 0x90 bytes, matching. The battle objects' class function +0x14. */
+void func_002474A0(void)
+{
+    u32 o;
+
+    CALL_LIST(0x10, 0x14);
+    CALL_LIST(0x18, 0x14);
+}
+
+/* 0x00247850, 0x90 bytes, matching. Draws `owner`'s objects of id 0 with value `v`. */
 void func_00247850(float v, int owner)
 {
-    draw_owned(v, owner, 0);
+    u32 o;
+
+    DRAW_OWNED(== 0)
 }
 
-/* 0x002478E0, 0x90 bytes. Draws `owner`'s objects of a non-zero id with value `v`. */
+/* 0x002478E0, 0x90 bytes, matching. Draws `owner`'s objects of a non-zero id with value `v`. */
 void func_002478E0(float v, int owner)
 {
-    draw_owned(v, owner, 1);
+    u32 o;
+
+    DRAW_OWNED(!= 0)
 }

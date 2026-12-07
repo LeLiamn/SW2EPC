@@ -481,7 +481,8 @@ extern ps2ptr g_005BA7CC_a;                   /* the scenario's commands */
 #define g_005BA7CC ((u8 *)PS2_PTR(g_005BA7CC_a))
 #define g_005BA7CC_SET(v) (g_005BA7CC_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA7CC;
+extern u8 *g_005BA7CC[];
+#define g_005BA7CC (g_005BA7CC[0])
 #define g_005BA7CC_a (*(ps2ptr *)&g_005BA7CC)
 #define g_005BA7CC_SET(v) (g_005BA7CC = (v))
 #endif
@@ -527,17 +528,30 @@ u32 func_00198970(u16 *cmd)
     return 0;
 }
 
-/* 0x001989E0, 0x74 bytes. Condition: command cmd[0] (of the current part unless `abs`) has
+/* 0x001989E0, 0x74 bytes, matching. Condition: command cmd[0] (of the current part unless `abs`) has
  * (cmd[1] = 1) or has not (0) flag 2 (done). */
 u32 func_001989E0(u16 *cmd, int abs)
 {
     u32 i = cmd[0];
+    u8 *c;
+#ifdef SW2E_PC
 
     if (abs == 0)
         i = i + g_005BA7D4;
-    if ((g_005BA7CC[*(u32 *)(g_005BA7CC + i * 4 + 0xC)] & 2) == 0)
-        return cmd[1] == 0 ? 3 : 0;
-    return cmd[1] == 1 ? 3 : 0;
+    c = g_005BA7CC;
+#else
+    u8 **t = (void *)&g_005BA7CC;   /* the commands and the part start, one object */
+
+    if (abs == 0)
+        i = i + *(u32 *)(t + 2);
+    c = t[0];
+#endif
+    if (c[*(u32 *)(c + i * 4 + 0xC)] & 2) {
+        if (cmd[1] == 1)
+            return 3;
+    } else if (cmd[1] == 0)
+        return 3;
+    return 0;
 }
 
 /* 0x00198A60, 0x50 bytes, matching. Condition: variable cmd[0] compares (operator cmd[2]) with
@@ -714,7 +728,8 @@ extern ps2ptr g_005BD724_a;
 #define g_005BD724 ((u8 *)PS2_PTR(g_005BD724_a))
 #define g_005BD724_SET(v) (g_005BD724_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BD724;
+extern u8 *g_005BD724[];
+#define g_005BD724 (g_005BD724[0])
 #define g_005BD724_a (*(ps2ptr *)&g_005BD724)
 #define g_005BD724_SET(v) (g_005BD724 = (v))
 #endif
@@ -773,7 +788,7 @@ u32 func_00199350(u16 *cmd)
     return 0;
 }
 
-/* 0x00199450, 0x70 bytes. Condition: func_0027EA10 of byte cmd[0] of the table at
+/* 0x00199450, 0x70 bytes, matching. Condition: func_0027EA10 of byte cmd[0] of the table at
  * g_005BD724 + 0x2C is (cmd[1]) true. */
 u32 func_00199450(u16 *cmd)
 {
@@ -944,7 +959,8 @@ extern ps2ptr g_005BA6A0_a;                   /* the officer table (0x2C bytes e
 #define g_005BA6A0 ((u8 *)PS2_PTR(g_005BA6A0_a))
 #define g_005BA6A0_SET(v) (g_005BA6A0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6A0;
+extern u8 *g_005BA6A0[];
+#define g_005BA6A0 (g_005BA6A0[0])
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
@@ -953,7 +969,8 @@ extern ps2ptr g_005BA69C_a;                   /* the scenario file */
 #define g_005BA69C ((u8 *)PS2_PTR(g_005BA69C_a))
 #define g_005BA69C_SET(v) (g_005BA69C_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA69C;
+extern u8 *g_005BA69C[];
+#define g_005BA69C (g_005BA69C[0])
 #define g_005BA69C_a (*(ps2ptr *)&g_005BA69C)
 #define g_005BA69C_SET(v) (g_005BA69C = (v))
 #endif
@@ -1231,7 +1248,7 @@ u32 func_0019A5A0(u32 code)
     return code;
 }
 
-/* 0x0019A6B0, 0x68 bytes. Loads officers 0x24E-0x251 of the officer table from `p`; returns the end. */
+/* 0x0019A6B0, 0x68 bytes, matching. Loads officers 0x24E-0x251 of the officer table from `p`; returns the end. */
 u8 *func_0019A6B0(u8 *p)
 {
     u32 k;
@@ -1242,7 +1259,7 @@ u8 *func_0019A6B0(u8 *p)
     return p;
 }
 
-/* 0x0019A720, 0x68 bytes. Saves them to `p`; returns the end. */
+/* 0x0019A720, 0x68 bytes, matching. Saves them to `p`; returns the end. */
 u8 *func_0019A720(u8 *p)
 {
     u32 k;
@@ -1253,7 +1270,7 @@ u8 *func_0019A720(u8 *p)
     return p;
 }
 
-/* 0x0019A790, 0x20 bytes. Frees the scenario file. */
+/* 0x0019A790, 0x20 bytes, matching. Frees the scenario file. */
 void func_0019A790(void)
 {
     func_00102EC0(g_005BA69C);

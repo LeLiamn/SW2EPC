@@ -509,11 +509,11 @@ void func_0038BE90(int param_1)
 /* 0x0038BEC0, 0x10C bytes. */
 void func_0038BEC0(int param_1)
 {
-    int iVar1;
-    int iVar4;
-    u32 * puVar2;
     int uVar3;
+    int iVar4;
     int uVar5;
+    int iVar1;
+    u32 * puVar2;
 
     iVar1 = *(int *)PS2_PTR((param_1 + 0x68C));
     puVar2 = (u32 *)func_003DB900(0xB);
@@ -1261,8 +1261,8 @@ void func_0038FB30(void)
 /* 0x003907B0, 0x184 bytes. */
 void func_003907B0(void)
 {
-    int iVar1;
     int iVar2;
+    int iVar1;
     int iVar3;
 
     *(u32 *)(g_0045D7DC + 0x4) = PS2_ADDR(func_001026D0(1, 0x80, 0, 1, 0, 0, (char *)g_00459A30, 0x42));
@@ -1296,9 +1296,9 @@ void func_003907B0(void)
 /* 0x00391390, 0x128 bytes. */
 void func_00391390(int param_1)
 {
-    int iVar3;
     int iVar4;
     u32 * puVar1;
+    int iVar3;
     u32 * puVar2;
 
     puVar1 = (u32 *)func_00391250();
@@ -1651,10 +1651,10 @@ void func_00398AA0(int param_1, int param_2, int param_3, int param_4)
 {
     int bVar1;
     int lVar2;
-    int uVar3;
     int uVar4;
     int uVar5;
     int uVar6;
+    int uVar3;
 
     uVar6 = 0x5B;
     uVar5 = 0x80;
@@ -2091,11 +2091,11 @@ void func_0039C8C0(void)
 /* 0x0039CE50, 0x204 bytes. */
 void func_0039CE50(void)
 {
-    int bVar1;
-    int iVar3;
     int lVar2;
     int uVar4;
+    int bVar1;
     int uVar5;
+    int iVar3;
 
     iVar3 = PS2_ADDR(func_002FC2C0());
     iVar3 = *(int *)PS2_PTR((iVar3 + 0x6AC));
@@ -2158,10 +2158,10 @@ void func_0039D080(void)
 void func_0039D130(void)
 {
     int iVar1;
-    int iVar2;
-    int lVar3;
-    int uVar4;
     int uVar5;
+    int uVar4;
+    int lVar3;
+    int iVar2;
 
     iVar2 = PS2_ADDR(func_002FC2C0());
     iVar2 = *(int *)PS2_PTR((iVar2 + 0x6AC));
@@ -2512,11 +2512,11 @@ void func_0039FA40(u32 *param_1, u32 *param_2)
     *(Words2 *)param_1 = t;
 }
 
-/* 0x003A2BA0, 0x180 bytes. */
+/* 0x003A2BA0, 0x180 bytes, matching. */
 void func_003A2BA0(void)
 {
-    int iVar2;
     int iVar3;
+    int iVar2;
     int uVar1;
 
     func_0030CE90(10);
@@ -2675,11 +2675,11 @@ void func_003A3020(void)
     } while (iVar2 < 2);
 }
 
-/* 0x003A32C0, 0x160 bytes. */
+/* 0x003A32C0, 0x160 bytes, matching. */
 void func_003A32C0(void)
 {
-    int iVar2;
     int iVar3;
+    int iVar2;
     int uVar1;
 
     func_0030CE90(10);
@@ -2993,11 +2993,11 @@ void func_003A5010(void)
     int iVar5;
     int iVar9;
     int lVar6;
-    u32 * puVar3;
-    int uVar1;
-    u32 uVar2;
     int uVar7;
     u32 uVar8;
+    u32 * puVar3;
+    u32 uVar2;
+    int uVar1;
 
     iVar9 = 0;
     do {
@@ -3294,9 +3294,9 @@ void func_003A5650(int param_1)
 /* 0x003A5C40, 0x1D8 bytes. */
 void func_003A5C40(int param_1)
 {
-    int iVar1;
-    int iVar2;
     int iVar3;
+    int iVar2;
+    int iVar1;
 
     *(u32 *)(g_007BACC4 + 0x6C) = 0;
     *(u32 *)(g_007BACC4 + 0x70) = 0;
@@ -3371,11 +3371,11 @@ void func_003A6110(int param_1, int param_2)
     int bVar1;
     int iVar3;
     int iVar4;
-    u8 * pbVar6;
     u32 * puVar7;
-    int uVar2;
-    u32 uVar5;
     u32 uVar8;
+    u8 * pbVar6;
+    u32 uVar5;
+    int uVar2;
 
     iVar4 = PS2_ADDR(func_00106F10((u8 *)PS2_PTR(*(u32 *)g_007BACC4 +
                                               *(int *)PS2_PTR(((*(u32 *)(g_007BACC4)) + 8)) * *(int *)PS2_PTR((param_1 * 8 + (*(u32 *)(g_007BACC4)) + 0x78)))));
@@ -3403,9 +3403,9 @@ void func_003A6FE0(void)
     int bVar3;
     int iVar1;
     int iVar2;
-    int iVar4;
-    int iVar6;
     int iVar7;
+    int iVar6;
+    int iVar4;
     u32 uVar5;
 
     iVar7 = 0;
@@ -3439,8 +3439,8 @@ void func_003A77C0(int param_1, int param_2)
 {
     int iVar2;
     int iVar7;
-    u8 * pbVar5;
     u32 * puVar6;
+    u8 * pbVar5;
     int uVar1;
     u32 uVar3;
     u32 uVar4;
@@ -3523,11 +3523,11 @@ void func_003A7C70(void)
     int bVar1;
     int iVar3;
     int iVar7;
+    int lVar5;
     int iVar8;
     int lVar4;
-    int lVar5;
-    int uVar2;
     int uVar6;
+    int uVar2;
 
     iVar7 = 0;
     iVar8 = (int)PS2_ADDR(g_007BAC40);
@@ -3575,11 +3575,11 @@ void func_003A7ED0(void)
     int bVar1;
     int iVar3;
     int iVar7;
-    int iVar8;
     int lVar4;
-    int lVar5;
     int uVar2;
+    int iVar8;
     int uVar6;
+    int lVar5;
 
     iVar7 = 0;
     iVar8 = (int)PS2_ADDR(g_007BAC40);
@@ -3625,9 +3625,9 @@ void func_003A7ED0(void)
 int func_003A83A0(int param_1, int param_2)
 {
     int iVar2;
-    u32 uVar1;
     u32 uVar3;
     u32 uVar4;
+    u32 uVar1;
 
     uVar1 = *(u32 *)((g_0045A894 + 0x1C) + param_2 * 4);
     iVar2 = *(int *)PS2_PTR((param_1 * 4 + 0x7BAD5C));
@@ -4416,11 +4416,11 @@ int func_003AC510(int param_1, int param_2)
 int func_003AC650(int param_1, int param_2)
 {
     int iVar1;
+    int lVar4;
     int iVar5;
     int iVar6;
-    int lVar3;
-    int lVar4;
     u32 uVar2;
+    int lVar3;
 
     lVar3 = func_0036B8C0(0);
     iVar1 = func_003625B0();
@@ -4993,11 +4993,11 @@ void func_003AE2D0(void)
     int iVar6;
     int iVar7;
     int iVar8;
-    int iVar9;
-    int * piVar2;
     u32 uVar3;
-    int uVar4;
     int uVar5;
+    int iVar9;
+    int uVar4;
+    int * piVar2;
 
     iVar1 = PS2_ADDR(func_0021A630());
     iVar9 = 0;
@@ -5242,9 +5242,9 @@ void func_003AE9F0(int param_1, u32 *param_2, int param_3)
 int func_003AF2A0(int param_1)
 {
     int iVar1;
-    int iVar3;
     int iVar6;
     int lVar5;
+    int iVar3;
     int * piVar2;
     int uVar4;
 
@@ -5574,9 +5574,9 @@ void func_003BFC30(u32 *param_1, int param_2, int param_3)
 /* 0x003BFCF0, 0x8C bytes. */
 void func_003BFCF0(u32 *param_1)
 {
-    int iVar1;
-    u32 * puVar2;
     u32 * puVar3;
+    u32 * puVar2;
+    int iVar1;
 
     iVar1 = 0x11;
     puVar2 = (u32 *)g_007BEADC;
@@ -6546,8 +6546,8 @@ void func_003D4600(int param_1, int param_2, int param_3, int param_4, int param
     int iVar4;
     int iVar7;
     int iVar8;
-    int iVar9;
     int uVar5;
+    int iVar9;
     int uVar6;
 
     param_6 = func_002C5AE0((u8 *)PS2_PTR(param_6)) & 0xFF;
@@ -6664,12 +6664,12 @@ void func_003D94D0(int param_1)
 /* 0x003D9ED0, 0x134 bytes. */
 void func_003D9ED0(int param_1, int param_2)
 {
-    int bVar2;
     int iVar3;
+    int bVar2;
+    int uVar5;
+    int uVar1;
     int iVar4;
     int lVar6;
-    int uVar1;
-    int uVar5;
 
     iVar3 = PS2_ADDR(func_003D9450());
     iVar3 = *(int *)PS2_PTR((*(int *)PS2_PTR((iVar3 + 0x40)) * 4 + *(int *)PS2_PTR((iVar3 + 0x14)) * 0x67C + iVar3 + 0x98));
@@ -6855,10 +6855,10 @@ void func_003ED680(void)
     int iVar10;
     int iVar4;
     int lVar5;
-    int lVar6;
+    int uVar7;
     int * piVar3;
     int * piVar9;
-    int uVar7;
+    int lVar6;
     int uVar8;
 
     lVar5 = func_002F4080(0);
@@ -7133,7 +7133,10 @@ int func_003F1A30(u32 *param_1)
  * 0x003F1900 unless *out is 1. Returns 1 when it happened. */
 int func_003F1B50(u32 *out)
 {
-    int list[28], n = 0, p, found = 0;
+    int list[28];
+    int n = 0;
+    int found = 0;
+    int p;
 
     func_00320F00();
     *out = 0;

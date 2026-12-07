@@ -107,7 +107,7 @@ int func_001FDC50(u8 *param_1)
     return (*(u8 *)(param_1 + 0x69) & 1) == 0;
 }
 
-/* 0x00203BA0, 0xD0 bytes. */
+/* 0x00203BA0, 0xD0 bytes, matching. */
 int func_00203BA0(u8 *param_1)
 {
     if (func_00206B80(param_1) != 0) {
@@ -121,7 +121,7 @@ int func_00203BA0(u8 *param_1)
         *(u8 *)(param_1 + 0x7D) = 0;
         return 0;
     }
-    if (*(int *)(param_1 + 8) != 0)
+    if ((*(int *)(param_1 + 8) ? 1 : 0) != 0)
         func_002039F0(param_1, *(int *)(param_1 + 0xC) != 0);
     return 1;
 }

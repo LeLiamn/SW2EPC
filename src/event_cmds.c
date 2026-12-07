@@ -423,17 +423,25 @@ void func_001D9AB0(u8 *p)
     *(int *)(p + 0x3C) = 0;
 }
 
-/* 0x001D9BC0, 0xBC bytes. Officer `o`'s event motion set. */
+/* 0x001D9BC0, 0xBC bytes, matching. Officer `o`'s event motion set. */
+typedef struct {
+    int w[0x22];
+} MotionSets;
+
 int func_001D9BC0(int o)
 {
-    int t[0x22], k;
-    u8 b = g_005BA6A0[o * 0x2C + 6];
+    MotionSets t;
+    int b = ((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA6A0)))[o * 0x2C + 6];
 
-    for (k = 0; k < 0x22; k++)
-        t[k] = g_0040CAA0[k];
+    t = *(MotionSets *)g_0040CAA0;
     if (b < 0x22)
-        return t[b];
+        return t.w[b];
     switch (b) {
+    case 0x30:
+    case 0x33:
+    case 0x34:
+    case 0x35:
+        return 0;
     case 0x36:
     case 0x37:
     case 0x38:
@@ -542,7 +550,20 @@ void func_001DADC0(u8 *e)
     }
 }
 
-/* 0x001DB0A0, 0xF8 bytes. Jumps after the first of the listed words that passes the test. */
+static inline int ev_test(u8 *e, u32 *x)
+{
+    int r;
+
+    if (e[0x50] == 0)
+        r = *x & *(u32 *)(e + 0x18);
+    else if (e[0x50] == 1)
+        r = *x == *(u32 *)(e + 0x18);
+    else
+        r = 0;
+    return r;
+}
+
+/* 0x001DB0A0, 0xF8 bytes, matching. Jumps after the first of the listed words that passes the test. */
 void func_001DB0A0(u8 *p, u32 *x)
 {
     u8 i;
@@ -552,7 +573,7 @@ void func_001DB0A0(u8 *p, u32 *x)
 
         ARG(p, &off);
         x = (u32 *)(PS2_LOADP(u8 *, (p + 4)) + off);
-        if (EV_TEST(p, x) != 0)
+        if (ev_test(p, x) != 0)
             break;
     }
     if (i != (PS2_LOADP(u8 *, (p + 8)))[6])
@@ -686,7 +707,7 @@ void func_001DC650(u32 *p)
     }
 }
 
-/* 0x001DCDE0, 0xC4 bytes. An event's actor id: special values for the player, the scene's
+/* 0x001DCDE0, 0xC4 bytes, matching. An event's actor id: special values for the player, the scene's
  * officers and the force's members. */
 u32 func_001DCDE0(u32 v)
 {
@@ -698,18 +719,20 @@ u32 func_001DCDE0(u32 v)
 
     if (w == 1000) {
         if (g_0045D3E0 == 0)
-            return 0x41;
-        return 0x42;
+            w = 0x41;
+        else
+            w = 0x42;
+    } else if (w == 0x3E9)
+        w = g_0073C79B[(*g_0073C79D)];
+    else if (w == 0x3EA)
+        w = 0x43;
+    else if (w == 900)
+        w = func_0020E310(func_0032F420(0));
+    else {
+        ok = w < 0x3B6;
+        if (!ok && w < 0x3BB)
+            w = func_0020E310(func_0032F420(w - 0x3B5));
     }
-    if (w == 0x3E9)
-        return g_0073C79B[(*g_0073C79D)];
-    if (w == 0x3EA)
-        return 0x43;
-    if (w == 900)
-        return func_0020E310(func_0032F420(0));
-    ok = w < 0x3B6;
-    if (!ok && w < 0x3BB)
-        return func_0020E310(func_0032F420(w - 0x3B5));
     return w;
 }
 

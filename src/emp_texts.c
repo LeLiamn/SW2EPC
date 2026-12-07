@@ -761,17 +761,17 @@ void func_00370020(void)
     func_0036FC20();
 }
 
-/* 0x003704C0, 0xA8 bytes. Lists the provinces without an owner; their count. */
+#pragma push
+#pragma opt_propagation off
+/* 0x003704C0, 0xA8 bytes, matching. Lists the provinces without an owner; their count. */
 int func_003704C0(int *out)
 {
     int p, n = 0;
 
     for (p = 0; p < func_0030AB90(); p++) {
         int f = func_0030AFF0(p);
-        int ok = f >= 0;
+        int ok = f >= 0 && f < func_0030AB90();
 
-        if (ok)
-            ok = f < func_0030AB90();
         if (!ok) {
             *out++ = p;
             n++;
@@ -779,6 +779,7 @@ int func_003704C0(int *out)
     }
     return n;
 }
+#pragma pop
 
 /* 0x003707A0, 0x104 bytes. The first of provinces `list` with no free neighbour (else one at
  * random). */
@@ -921,31 +922,36 @@ void func_003703A0(void)
 void func_00376370(u8 *p)
 {
     int *b = (int *)p;
-    int s = b[2];
 
-    if (s == 4) {
-        b[0] = b[0] - 0x46;
-        if (b[0] < -0x15F) {
-            b[0] = -0x160;
-            b[2] = 2;
-        }
-    } else if (s == 3) {
-        b[0] = b[0] - 0x46;
-        if (b[0] < -0x15F) {
-            b[0] = -0x160;
-            b[2] = 1;
-        }
-    } else if (s == 2) {
+    switch (b[2]) {
+    case 0:
+        b[0] = 0;
+        break;
+    case 1:
+        b[0] = -0x160;
+        break;
+    case 2:
         func_003762F0();
         b[0] = b[0] + 0x46;
         if (b[0] >= 0) {
             b[0] = 0;
             b[2] = 0;
         }
-    } else if (s == 1) {
-        b[0] = -0x160;
-    } else if (s == 0) {
-        b[0] = 0;
+        break;
+    case 3:
+        b[0] = b[0] - 0x46;
+        if (b[0] < -0x15F) {
+            b[0] = -0x160;
+            b[2] = 1;
+        }
+        break;
+    case 4:
+        b[0] = b[0] - 0x46;
+        if (b[0] < -0x15F) {
+            b[0] = -0x160;
+            b[2] = 2;
+        }
+        break;
     }
 }
 

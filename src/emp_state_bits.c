@@ -23,7 +23,11 @@ extern int g_0068DDE0[0xC][2];
 extern int g_0068DF50[10][2];
 extern u32 g_0068DE40[];
 
-#define PROVINCE_OK(p) ((p) >= 0 && (p) < func_0030AB90())
+static inline int province_ok(int p)
+{
+    return p >= 0 && p < func_0030AB90();
+}
+#define PROVINCE_OK(p) province_ok(p)
 
 /* 0x003280F0, 0xA0 bytes, matching. Sets event flag `k`. */
 void func_003280F0(int k, int on)
@@ -120,15 +124,13 @@ int func_00329160(int k, int *a, int *b)
     return PROVINCE_OK(*a) && PROVINCE_OK(*b);
 }
 
-/* 0x00329220, 0xA4 bytes. The number of pairs in use. */
+/* 0x00329220, 0xA4 bytes, matching. The number of pairs in use. */
 int func_00329220(void)
 {
     int k;
 
     for (k = 0; k < 0xC; k++) {
-        if (!PROVINCE_OK(g_0068DDE0[k][0]))
-            return k;
-        if (!PROVINCE_OK(g_0068DDE0[k][1]))
+        if (!PROVINCE_OK(g_0068DDE0[k][0]) || !PROVINCE_OK(g_0068DDE0[k][1]))
             return k;
     }
     return 0xC;

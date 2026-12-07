@@ -34,7 +34,8 @@ extern ps2ptr g_0043C5A8_a;
 #define g_0043C5A8 ((u8 *)PS2_PTR(g_0043C5A8_a))
 #define g_0043C5A8_SET(v) (g_0043C5A8_a = PS2_ADDR(v))
 #else
-extern u8 *g_0043C5A8;
+extern u8 *g_0043C5A8[];
+#define g_0043C5A8 (g_0043C5A8[0])
 #define g_0043C5A8_a (*(ps2ptr *)&g_0043C5A8)
 #define g_0043C5A8_SET(v) (g_0043C5A8 = (v))
 #endif
@@ -519,7 +520,7 @@ char *func_0039D990(int o)
     return func_002F2970(func_0039D930(o));
 }
 
-/* 0x0039D590, 0x30 bytes. */
+/* 0x0039D590, 0x30 bytes, matching. */
 void func_0039D590(void)
 {
     func_00388710();

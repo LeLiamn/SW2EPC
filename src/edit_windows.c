@@ -33,7 +33,8 @@ extern ps2ptr g_0043C738_a;
 #define g_0043C738 ((u8 *)PS2_PTR(g_0043C738_a))
 #define g_0043C738_SET(v) (g_0043C738_a = PS2_ADDR(v))
 #else
-extern u8 *g_0043C738;
+extern u8 *g_0043C738[];
+#define g_0043C738 (g_0043C738[0])
 #define g_0043C738_a (*(ps2ptr *)&g_0043C738)
 #define g_0043C738_SET(v) (g_0043C738 = (v))
 #endif
@@ -57,11 +58,11 @@ extern u8 *g_0043C738;
     (w)->alpha1 = (a); (w)->frames = (f);                               \
 } while (0)
 
-/* 0x003D8030, 0x6C bytes. Draws the help window. */
+/* 0x003D8030, 0x6C bytes, matching. Draws the help window. */
 void func_003D8030(void)
 {
     u8 *e = EDIT();
-    short pos[2];
+    short pos[4];                 /* func_001AE550 writes 4 shorts */
     u8 alpha;
 
     func_003D7670();
@@ -75,7 +76,7 @@ void func_003D8030(void)
 void func_003D80A0(void)
 {
     u8 *e = EDIT();
-    short pos[2];
+    short pos[4];                 /* func_001AE550 writes 4 shorts */
     u8 alpha;
     int t;
 
@@ -421,7 +422,8 @@ extern ps2ptr g_007BEC40_a;                   /* its textures */
 #define g_007BEC40 ((u8 *)PS2_PTR(g_007BEC40_a))
 #define g_007BEC40_SET(v) (g_007BEC40_a = PS2_ADDR(v))
 #else
-extern u8 *g_007BEC40;
+extern u8 *g_007BEC40[];
+#define g_007BEC40 (g_007BEC40[0])
 #define g_007BEC40_a (*(ps2ptr *)&g_007BEC40)
 #define g_007BEC40_SET(v) (g_007BEC40 = (v))
 #endif

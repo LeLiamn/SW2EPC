@@ -18,6 +18,10 @@
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} IgBits8;
+
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -82,23 +86,21 @@ void func_0024E440(void)
 /* 0x0024E4B0, 0x9C bytes. Saves the items lying around into save image `p`; its end. */
 u8 *func_0024E4B0(u8 *p)
 {
-    int k, n = 0;
-    u32 *d = (u32 *)g_00752F90;
+    int k;
+    u8 *it;
+    u8 *d;
 
     func_0024E440();
+    it = g_00753190[0];
+    d = g_00752F90[0];
     for (k = 0; k < 0x10; k++) {
-        u8 *it = g_00753190[k];
-
-        if ((it[0x19F] & 1) != 0) {
-            d[4] = it[0x19D];
-            d[5] = *(u32 *)(it + 0x198);
-            d[0] = *(u32 *)(it + 0x170);
-            d[1] = *(u32 *)(it + 0x174);
-            d[2] = *(u32 *)(it + 0x178);
-            d[3] = *(u32 *)(it + 0x17C);
-            n++;
-            d += 8;
+        if (((IgBits8 *)(it + 0x19F))->f0) {
+            *(u32 *)(d + 0x10) = it[0x19D];
+            *(float *)(d + 0x14) = *(float *)(it + 0x198);
+            *(Q16I *)d = *(Q16I *)(it + 0x170);
         }
+        it += 0x1A0;
+        d += 0x20;
     }
     func_0011EB80(p, g_00752F90, 0x200);
     func_0024E440();
@@ -329,10 +331,6 @@ void func_0024BF20(void)
         func_0024E550((u8 *)PS2_PTR(func_002EFB00(3)));
 }
 
-typedef struct {
-    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
-} IgBits8;
-
 /* 0x0024C070, 0x54 bytes, matching. Removes item `k` (`it`). */
 void func_0024C070(u8 *it, int k)
 {
@@ -344,7 +342,7 @@ void func_0024C070(u8 *it, int k)
     g_00754FE0[k] = 0;
 }
 
-/* 0x0024C0D0, 0x168 bytes. Removes the items lying on base `b`'s centre. */
+/* 0x0024C0D0, 0x168 bytes, matching. Removes the items lying on base `b`'s centre. */
 void func_0024C0D0(u8 *b)
 {
     int k;
@@ -354,9 +352,9 @@ void func_0024C0D0(u8 *b)
     for (k = 0; k < 0x10; k++) {
         u8 *it = g_00753190[k];
 
-        if ((it[0x19F] & 1) != 0) {
+        if (((IgBits8 *)(it + 0x19F))->f0) {
             float xy[2];
-            u8 c[2], s[2];
+            u8 s[2], c[2];
 
             func_00191200(xy, it + 0x170);
             c[0] = (int)xy[0] / 5000;

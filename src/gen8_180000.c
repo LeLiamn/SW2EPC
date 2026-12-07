@@ -13,6 +13,7 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
+extern u8 g_0073DA20[];   /* the players' 0x290-byte blocks */
 extern u8 g_007B9E74[0x18];
 extern u8 g_007B9E84[0x18];
 #include "sw2e_mem.h"
@@ -740,39 +741,38 @@ void func_00212790(int param_1, int param_2, int param_3)
               (long long)(int)((uVar3 * 0x30 + 0x30) * 0x10 | 8) << 0x10;
 }
 
-/* 0x00212910, 0x94 bytes. */
+/* 0x00212910, 0x94 bytes, matching. Clears player `param_1`'s two lists (12 and 8 records of 0x1C bytes)
+ * in its 0x290-byte block at 0x0073DA20. */
 void func_00212910(int param_1)
 {
-    int iVar1;
-    int iVar2;
-    int iVar3;
+    u8 *b = g_0073DA20 + param_1 * 0x290;
+    u8 *p = b;
+    int i;
 
-    iVar2 = 0;
-    iVar3 = param_1 * 0x290 + 0x73DA20;
-    iVar1 = iVar3;
+    i = 0;
     do {
-        *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x10) = 0;
-        iVar2 = iVar2 + 1;
-        *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x14) = 0;
-        *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x18) = 0;
-        *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x1C) = 0;
-        *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x20) = 0xBF800000;
-        *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x24) = 0xBF800000;
-        *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x28) = 0;
-        iVar1 = iVar1 + 0x1C;
-    } while (iVar2 < 0xC);
-    iVar1 = 0;
+        *(u32 *)(p + 0x10) = 0;
+        i++;
+        *(u32 *)(p + 0x14) = 0;
+        *(u32 *)(p + 0x18) = 0;
+        *(u32 *)(p + 0x1C) = 0;
+        *(u32 *)(p + 0x20) = 0xBF800000;
+        *(u32 *)(p + 0x24) = 0xBF800000;
+        *(u32 *)(p + 0x28) = 0;
+        p += 0x1C;
+    } while (i < 0xC);
+    i = 0;
     do {
-        *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x160) = 0;
-        iVar1 = iVar1 + 1;
-        *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x164) = 0;
-        *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x168) = 0;
-        *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x16C) = 0;
-        *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x170) = 0xBF800000;
-        *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x174) = 0xBF800000;
-        *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x178) = 0;
-        iVar3 = iVar3 + 0x1C;
-    } while (iVar1 < 8);
+        *(u32 *)(b + 0x160) = 0;
+        i++;
+        *(u32 *)(b + 0x164) = 0;
+        *(u32 *)(b + 0x168) = 0;
+        *(u32 *)(b + 0x16C) = 0;
+        *(u32 *)(b + 0x170) = 0xBF800000;
+        *(u32 *)(b + 0x174) = 0xBF800000;
+        *(u32 *)(b + 0x178) = 0;
+        b += 0x1C;
+    } while (i < 8);
 }
 
 /* 0x00237040, 0x17C bytes. */

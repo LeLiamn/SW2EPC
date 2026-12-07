@@ -452,7 +452,8 @@ extern ps2ptr g_0043C3EC_a;            /* "You do not have any mounts." */
 #define g_0043C3EC ((const char *)PS2_PTR(g_0043C3EC_a))
 #define g_0043C3EC_SET(v) (g_0043C3EC_a = PS2_ADDR(v))
 #else
-extern const char *g_0043C3EC;
+extern const char *g_0043C3EC[];  /* (reached with lui) */
+#define g_0043C3EC (g_0043C3EC[0])
 #define g_0043C3EC_a (*(ps2ptr *)&g_0043C3EC)
 #define g_0043C3EC_SET(v) (g_0043C3EC = (v))
 #endif
@@ -1283,11 +1284,14 @@ void func_00223100(void)
 /* 0x00223120, 0x100 bytes. Page 5 (the bodyguards' view): Cancel goes back to page 1. */
 void func_00223120(int player)
 {
-    int pressed = 0;
+    int pressed;
 
+#ifdef SW2E_PC
+    pressed = 0;   /* left unset by the original for players other than 0 and 1 */
+#endif
     if (player == 0)
         pressed = (unsigned short)PAD_PRESSED_N(0);
-    else if (player == 1)
+    if (player == 1)
         pressed = (unsigned short)PAD_PRESSED_N(1);
     if ((pressed & BTN_OK) == 0 && (pressed & BTN_CANCEL) != 0) {
         SE(2);

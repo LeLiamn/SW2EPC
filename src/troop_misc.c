@@ -24,7 +24,8 @@ extern ps2ptr g_00731628_a;
 #define g_00731628 ((u8 *)PS2_PTR(g_00731628_a))
 #define g_00731628_SET(v) (g_00731628_a = PS2_ADDR(v))
 #else
-extern u8 *g_00731628;
+extern u8 *g_00731628[];
+#define g_00731628 (g_00731628[0])
 #define g_00731628_a (*(ps2ptr *)&g_00731628)
 #define g_00731628_SET(v) (g_00731628 = (v))
 #endif
@@ -214,7 +215,7 @@ int func_001F17B0(u8 *c, u32 i)
     return func_003DD1D0(c, i);
 }
 
-/* 0x001F1E90, 0x28 bytes. */
+/* 0x001F1E90, 0x28 bytes, matching. */
 void func_001F1E90(void)
 {
     func_00102EC0(g_00731628);
@@ -594,61 +595,74 @@ void func_001F5090(int a, int b, int v)
 }
 
 extern int g_00731604, g_00731608;
-extern u8 g_0073164D;
+extern u8 g_0073164D[];
 
-/* 0x001F0FC0, 0x90 bytes. A troop's level: its record's for plain troops, else by the
+/* 0x001F0FC0, 0x94 bytes, matching. A troop's level: its record's for plain troops, else by the
  * difficulty. */
 u8 func_001F0FC0(u8 *o)
 {
-    char d;
-
-    if ((*(u32 *)(o + 0x80) & 0x30) == 0)
-        return (PS2_LOADP(u8 *, (o + 8)))[0x1F];
-    d = g_00669D60[0x21];
-    if (d == 4)
-        return 3;
-    if (d == 3)
-        return 4;
-    if (d == 2)
+    if ((*(u32 *)(o + 0x80) & 0x30) != 0) {
+        switch (g_00669D60[0x21]) {
+        case 0:
+            return 7;
+        case 1:
+            return 7;
+        case 2:
+            return 5;
+        case 3:
+            return 4;
+        case 4:
+            return 3;
+        }
         return 5;
-    if (d == 1)
-        return 7;
-    if (d == 0)
-        return 7;
-    return 5;
+    }
+    return (PS2_LOADP(u8 *, (o + 8)))[0x1F];
 }
 
-/* 0x001F10D0, 0x70 bytes. */
+/* 0x001F10D0, 0x70 bytes, matching. */
 int func_001F10D0(char k)
-{
-    if (k == 4)
-        return 200;
-    if (k == 3)
-        return 400;
-    if (k == 2)
-        return 300;
-    if (k == 1)
-        return 200;
-    if (k == 0)
-        return 0;
-    return 200;
-}
-
-/* 0x001F1140, 0x94 bytes. */
-int func_001F1140(char k, int b)
 {
     int r;
 
-    if (k == 4)
-        return b == 0 ? 2 : 4;
-    if (k == 3)
-        return 6;
-    if (k == 2)
-        return 5;
-    r = 1;
-    if (k == 1)
-        r = b == 0 ? 1 : 4;
+    switch ((u8)k) {
+    case 0:
+        r = 0;
+        break;
+    case 1:
+        r = 200;
+        break;
+    case 2:
+        r = 300;
+        break;
+    case 3:
+        r = 400;
+        break;
+    case 4:
+        r = 200;
+        break;
+    default:
+        r = 200;
+        break;
+    }
     return r;
+}
+
+/* 0x001F1140, 0x94 bytes, matching. */
+int func_001F1140(char k, int b)
+{
+    switch ((u8)k) {
+    case 0:
+        return 1;
+    case 1:
+        return b != 0 ? 4 : 1;
+    case 2:
+        return 5;
+    case 3:
+        return 6;
+    case 4:
+        return b != 0 ? 4 : 2;
+    }
+    return 1;
 }
 
 /* 0x001F11E0, 0x9C bytes, matching. */
@@ -710,17 +724,26 @@ int func_001F1280(void)
     return v;
 }
 
-/* 0x001F2450, 0x6C bytes. */
+/* 0x001F2450, 0x6C bytes, matching. */
 int func_001F2450(void)
 {
+    int r = 1;
     u32 f = *(u32 *)(g_00669D60 + 0x200);
     int on = 0;
 
-    if ((f & 0x800000) != 0 && g_0073164D != 0)
+    if ((f & 0x800000) == 0)
+        ;
+    else if (g_0073164D[0] != 0)
         on = 1;
-    if (!on && ((f & 0x2000000) == 0 || g_0073164D == 0))
-        return 0;
-    return 1;
+    if (!on) {
+        int ok = (f & 0x2000000) != 0;
+
+        if (ok)
+            ok = g_0073164D[0] != 0;
+        if (!ok)
+            r = 0;
+    }
+    return r;
 }
 
 /* 0x001F2A00, 0xC4 bytes, matching. Whether the duel's side in play has state 5 or 6. */
@@ -757,7 +780,7 @@ extern u8 g_00429488[], g_00429490[], g_004294A0[], g_004294B0[], g_004294D0[], 
 extern u8 g_00429520[], g_00429530[], g_00429540[], g_00429550[];
 extern u8 g_004298D8[];
 extern u8 g_005B4DF0;
-extern u8 g_0073164D;
+extern u8 g_0073164D[];
 extern u8 g_00731730[], g_00731850[], g_00731970[], g_00731A90[], g_00731BB0[], g_00731CD0[];
 extern u8 g_00731DF0[], g_00731F10[], g_00732030[];
 
@@ -805,18 +828,18 @@ done:
     return ok;
 }
 
-/* 0x001F02F0, 0xE4 bytes. Whether troop `t` can attack its target. */
+/* 0x001F02F0, 0xE4 bytes, matching. Whether troop `t` can attack its target. */
 int func_001F02F0(u8 *t)
 {
     u8 *e;
-    u16 c;
+    u16 c[2];
 
     if ((*(u32 *)(t + 0x84) & 1) == 0) {
         e = PS2_LOADP(u8 *, (t + 0x18));
-        if (e != 0) {
+        if ((e ? 1 : 0) != 0) {
             if (alive_of(e) && (*(u32 *)(e + 0x84) & 2) == 0 && e[0x7A] != 3 && t[0x79] != e[0x79]) {
-                c = *(u16 *)(e + 0x40);
-                if (func_001F1B90((u8 *)&c) == 0 && func_003498B0(t, e) != 0)
+                c[0] = *(u16 *)(e + 0x40);
+                if (func_001F1B90((u8 *)c) == 0 && func_003498B0(t, e) != 0)
                     return 1;
             }
         }
@@ -913,17 +936,13 @@ int func_001F0600(u8 *pos, u8 *out)
     return cnt != 0;
 }
 
-/* 0x001F1370, 0x100 bytes. Troop `t`'s three view distances. */
+/* 0x001F1370, 0x100 bytes, matching. Troop `t`'s three view distances. */
 void func_001F1370(u8 *t, int k, u32 *out)
 {
-    u8 *s;
+    float *s;
+    float *o = (float *)out;
 
-    if ((*(u32 *)(t + 0xB8) & 0x2000) == 0) {
-        if (k == 0)
-            s = g_004295A0[(PS2_LOADP(u8 *, (t + 0x68)))[0x1C]];
-        else
-            s = g_00429678;
-    } else {
+    if ((*(u32 *)(t + 0xB8) & 0x2000) != 0) {
         u32 f = *(u32 *)(PS2_LOADP(u8 *, (t + 0x68)) + 0x28);
         int i;
 
@@ -941,11 +960,15 @@ void func_001F1370(u8 *t, int k, u32 *out)
             i = 5;
         else
             i = 0;
-        s = g_00429690[i];
+        s = (float *)g_00429690[i];
+    } else if (k != 0) {
+        s = (float *)g_00429678;
+    } else {
+        s = (float *)g_004295A0[(PS2_LOADP(u8 *, (t + 0x68)))[0x1C]];
     }
-    out[0] = ((u32 *)s)[0];
-    out[1] = ((u32 *)s)[1];
-    out[2] = ((u32 *)s)[2];
+    o[0] = s[0];
+    o[1] = s[1];
+    o[2] = s[2];
 }
 
 /* 0x001F1470, 0x70 bytes, matching. Their squares (`add`: 300 farther). */
@@ -961,14 +984,20 @@ void func_001F1470(u8 *t, int k, int add, float *out)
     }
 }
 
+extern u8 g_0043E740[][20][15], g_00441890[][20][15];   /* troop chance tables (by kind, level) */
+
+/* A troop's chance table column: 4 for officers' troops, else its kind. */
+static inline u8 chance_kind(u8 *t)
+{
+    return (*(int *)(t + 0xC) != 0 ? 1 : 0) != 0 ? 4 : t[0x7A];
+}
+
 /* 0x001F14E0, 0xC8 bytes. Troop `t`'s chance row. */
 u8 *func_001F14E0(u8 *t)
 {
-    u32 s = *(int *)(t + 0xC) == 0 ? t[0x7A] : 4;
-
-    if ((*(u32 *)(t + 0xB8) & 0x10) == 0 || (GAME_FLAGS & 8) == 0)
-        return (u8 *)PS2_PTR(0x43E740) + t[0x7B] * 0xF + s * 300;
-    return (u8 *)PS2_PTR(0x441890) + t[0x7B] * 0xF + s * 300;
+    if ((*(u32 *)(t + 0xB8) & 0x10) != 0 && (GAME_FLAGS & 8) != 0)
+        return g_00441890[chance_kind(t)][t[0x7B]];
+    return g_0043E740[chance_kind(t)][t[0x7B]];
 }
 
 /* 0x001F1640, 0x128 bytes. A free cell of the 5x5 block `c`, from a random one. */
@@ -1102,7 +1131,7 @@ u32 func_001F1C00(u8 *c, u32 k)
     func_001CB810(g_00731BB0, 0x30);                                    \
 } while (0)
 
-/* 0x001F1C70, 0xE0 bytes. Loads the duel's file. */
+/* 0x001F1C70, 0xE0 bytes, matching. Loads the duel's file. */
 void func_001F1C70(void)
 {
     g_00731628_SET(func_001026D0(1, 0xC07, 0, 1, 0, 0, (const char *)(g_004298D8), 0xC));
@@ -1180,7 +1209,7 @@ void func_001F20E0(u32 a, int kind)
     func_001F1EC0(&t, 1, kind);
 }
 
-/* 0x001F2130, 0x108 bytes. Ends the duel. */
+/* 0x001F2130, 0x108 bytes, matching. Ends the duel. */
 void func_001F2130(void)
 {
     if (DUEL(0) == 0)
@@ -1193,14 +1222,18 @@ void func_001F2130(void)
         func_00258A40(PS2_ADDR(g_007315E0));
     else if (DUEL(0) == 4)
         func_00259670(PS2_ADDR(g_007315E0));
-    g_0073164D = 0;
+    g_0073164D[0] = 0;
     DUEL(9) = 0;
     DUEL(10) = 0;
     DUEL(11) = 0;
     DUEL(12) = 0;
     DUEL(0) = 5;
     GAME_FLAGS &= ~0x200;
+#ifdef SW2E_PC
     func_001023B0((void (*)(void))PS2_FUNC(0x1C9390));
+#else
+    func_001023B0(func_001C9390);
+#endif
 }
 
 /* 0x001F2240, 0x160 bytes. The duel's frame; whether it goes on. */

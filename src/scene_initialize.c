@@ -54,10 +54,10 @@ extern struct {
     } while (0)
 
 /* Controller 1 (see scene_shop.c). */
-extern u8 g_00500764, g_00500765;
-extern unsigned short g_0050074C;
-#define pad1_ready() ((g_00500764 & 1) ? (g_00500765 & 1) == 1 : 0)
-#define pad1_pressed() ((unsigned short)(pad1_ready() ? g_0050074C : 0))
+extern u8 g_00500764[], g_00500765[];
+extern unsigned short g_0050074C[];
+#define pad1_ready() ((g_00500764[0] & 1) ? (g_00500765[0] & 1) == 1 : 0)
+#define pad1_pressed() ((unsigned short)(pad1_ready() ? g_0050074C[0] : 0))
 #define BTN_START 0x800
 
 /* The message boxes' object (0x0068F3E0, see scene_shop.c), up to the bytes used here. */
@@ -115,13 +115,13 @@ void func_00160FA0(void)
     func_001B8F60(1, 6, 2);
 }
 
-/* 0x00161030, 0x140 bytes. Counts the picture's frames down; after the first 50, Start skips
+/* 0x00161030, 0x140 bytes, matching. Counts the picture's frames down; after the first 50, Start skips
  * it (returns 0 at once). When the count reaches 0, starts the fade-out; returns 0 once done. */
 int func_00161030(void)
 {
     int open;
 
-    g_0045D280 = g_0045D280 != 0 ? g_0045D280 - 1 : 0;
+    g_0045D280 -= g_0045D280 <= 0 ? g_0045D280 : 1;
     if (g_0045D280 < 100) {
         if (pad1_pressed() & BTN_START) {
             func_0023AD10(5, 0, 0x2CDC, 0x2CDC, 0x1000);
@@ -477,17 +477,22 @@ void func_001603D0(void)
     }
 }
 
-/* 0x00160510, 0x94 bytes. Scene 0x01 enter_alt (coming back over another scene). */
+/* 0x00160510, 0x94 bytes, matching. Scene 0x01 enter_alt (coming back over another scene). */
 void func_00160510(void)
 {
     func_00101400(0);
     func_0023AD10(0x302, 2, 0x2CDC, 0x2CDC, 0x1000);
     func_0017E010(0x30);
-    if (g_0045D894 != 0 && (g_0045D894 == 0x0D || g_0045D894 == 0x0C)) {
-        func_001B8F60(1, 6, 8);
-        func_001B8BF0();
-        g_0045CC74 = 3;
-        func_00278150(4);
+    if (g_0045D894 != 0) {
+        switch (g_0045D894) {
+        case 0x0C:
+        case 0x0D:
+            func_001B8F60(1, 6, 8);
+            func_001B8BF0();
+            g_0045CC74 = 3;
+            func_00278150(4);
+            break;
+        }
     }
 }
 

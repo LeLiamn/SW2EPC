@@ -26,7 +26,8 @@ extern ps2ptr g_0073C480_a;
 #define g_0073C480 ((u8 *)PS2_PTR(g_0073C480_a))
 #define g_0073C480_SET(v) (g_0073C480_a = PS2_ADDR(v))
 #else
-extern u8 *g_0073C480;
+extern u8 *g_0073C480[];
+#define g_0073C480 (g_0073C480[0])
 #define g_0073C480_a (*(ps2ptr *)&g_0073C480)
 #define g_0073C480_SET(v) (g_0073C480 = (v))
 #endif
@@ -41,7 +42,8 @@ extern ps2ptr g_0073C7AC_a;
 #define g_0073C7AC ((u8 *)PS2_PTR(g_0073C7AC_a))
 #define g_0073C7AC_SET(v) (g_0073C7AC_a = PS2_ADDR(v))
 #else
-extern u8 *g_0073C7AC;
+extern u8 *g_0073C7AC[];
+#define g_0073C7AC (g_0073C7AC[0])
 #define g_0073C7AC_a (*(ps2ptr *)&g_0073C7AC)
 #define g_0073C7AC_SET(v) (g_0073C7AC = (v))
 #endif
@@ -51,7 +53,8 @@ extern ps2ptr g_005BA6A0_a;
 #define g_005BA6A0 ((u8 *)PS2_PTR(g_005BA6A0_a))
 #define g_005BA6A0_SET(v) (g_005BA6A0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6A0;
+extern u8 *g_005BA6A0[];
+#define g_005BA6A0 (g_005BA6A0[0])
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
@@ -106,7 +109,8 @@ extern ps2ptr g_0073DA10_a;
 #define g_0073DA10 ((u8 *)PS2_PTR(g_0073DA10_a))
 #define g_0073DA10_SET(v) (g_0073DA10_a = PS2_ADDR(v))
 #else
-extern u8 *g_0073DA10;
+extern u8 *g_0073DA10[];
+#define g_0073DA10 (g_0073DA10[0])
 #define g_0073DA10_a (*(ps2ptr *)&g_0073DA10)
 #define g_0073DA10_SET(v) (g_0073DA10 = (v))
 #endif
@@ -115,7 +119,8 @@ extern ps2ptr g_0073DA14_a;
 #define g_0073DA14 ((u8 *)PS2_PTR(g_0073DA14_a))
 #define g_0073DA14_SET(v) (g_0073DA14_a = PS2_ADDR(v))
 #else
-extern u8 *g_0073DA14;
+extern u8 *g_0073DA14[];
+#define g_0073DA14 (g_0073DA14[0])
 #define g_0073DA14_a (*(ps2ptr *)&g_0073DA14)
 #define g_0073DA14_SET(v) (g_0073DA14 = (v))
 #endif
@@ -124,7 +129,8 @@ extern ps2ptr g_0073DA1C_a;
 #define g_0073DA1C ((u8 *)PS2_PTR(g_0073DA1C_a))
 #define g_0073DA1C_SET(v) (g_0073DA1C_a = PS2_ADDR(v))
 #else
-extern u8 *g_0073DA1C;
+extern u8 *g_0073DA1C[];
+#define g_0073DA1C (g_0073DA1C[0])
 #define g_0073DA1C_a (*(ps2ptr *)&g_0073DA1C)
 #define g_0073DA1C_SET(v) (g_0073DA1C = (v))
 #endif
@@ -268,19 +274,19 @@ int func_0020E440(u32 v)
     return c + d;
 }
 
-/* 0x0020E480, 0x24 bytes. */
+/* 0x0020E480, 0x24 bytes, matching. */
 int func_0020E480(void)
 {
     return func_0020E440(g_005BA6A0[0x656E]);
 }
 
-/* 0x0020E4B0, 0x24 bytes. */
+/* 0x0020E4B0, 0x24 bytes, matching. */
 int func_0020E4B0(void)
 {
     return func_0020E440(g_005BA6A0[0x659A]);
 }
 
-/* 0x0020E4E0, 0x3C bytes. */
+/* 0x0020E4E0, 0x3C bytes, matching. */
 void func_0020E4E0(void)
 {
     func_00118850(g_0073C460, 0x10A0);
@@ -317,7 +323,7 @@ void func_0020E5A0(u8 v)
     func_0020E570();
 }
 
-/* 0x0020E8B0, 0xC bytes. */
+/* 0x0020E8B0, 0xC bytes, matching. */
 u8 *func_0020E8B0(void)
 {
     return g_0073C7AC;
@@ -474,13 +480,12 @@ u8 *func_0020FE60(u8 *base, u32 v)
     return base + v * 4;
 }
 
-/* 0x0020FEB0, 0x3C bytes. */
+/* 0x0020FEB0, 0x3C bytes, matching. */
 void func_0020FEB0(void)
 {
-    if (g_0073DA10 != 0) {
+    if (g_0073DA10 != 0)
         func_00102EC0(g_0073DA10);
-        func_00118850((unsigned char *)(&g_0073DA10_a), 0x10);
-    }
+    func_00118850((unsigned char *)(&g_0073DA10_a), 0x10);   /* cleared in any case */
 }
 
 /* 0x0020FF60, 0x4C bytes, matching. */

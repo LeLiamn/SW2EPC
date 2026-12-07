@@ -50,7 +50,8 @@ extern ps2ptr g_005BA6A0_a;                   /* the officer table (0x2C bytes e
 #define g_005BA6A0 ((u8 *)PS2_PTR(g_005BA6A0_a))
 #define g_005BA6A0_SET(v) (g_005BA6A0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6A0;
+extern u8 *g_005BA6A0[];
+#define g_005BA6A0 (g_005BA6A0[0])
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
@@ -340,26 +341,29 @@ int func_0035DD60(int x, int side)
     if (v < 0x1C)
         return side + v * 2;
     if (v < 400)
-        return side + g_005BA6A0[func_002F27D0(v) * 0x2C + 6] * 2;
-    if (side == 0)
-        return func_0039E7E0(v - 400);
-    return func_0039E800(v - 400);
+        return side + ((u8 (*)[0x2C])g_005BA6A0)[func_002F27D0(v)][6] * 2;
+    {
+        int a = v - 400;
+
+        if (side == 0)
+            return func_0039E7E0(a);
+        return func_0039E800(a);
+    }
 }
 
-/* 0x0035DE00, 0xC0 bytes. Officer `v`'s weapon kind. */
+typedef struct { u32 v[28]; } Kinds;   /* a copy of the weapon kind table */
+
+/* 0x0035DE00, 0xC0 bytes, matching. Officer `v`'s weapon kind. */
 u32 func_0035DE00(int v)
 {
-    u32 t[28];
-    int i;
-    u8 k;
+    Kinds t = *(Kinds *)g_00415C10;
+    u32 k;
 
-    for (i = 0; i < 28; i++)
-        t[i] = g_00415C10[i];
     if (v < 0x1C)
-        return t[v];
-    k = g_005BA6A0[func_002F27D0(v) * 0x2C + 7];
+        return t.v[v];
+    k = ((u8 (*)[0x2C])g_005BA6A0)[func_002F27D0(v)][7];
     if (k < 0x1A)
-        return t[k];
+        return t.v[k];
     if (k == 0x3E)
         return 2;
     return 0;

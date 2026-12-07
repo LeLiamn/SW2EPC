@@ -26,7 +26,8 @@ extern ps2ptr g_005BA6A0_a;
 #define g_005BA6A0 ((u8 *)PS2_PTR(g_005BA6A0_a))
 #define g_005BA6A0_SET(v) (g_005BA6A0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6A0;
+extern u8 *g_005BA6A0[];
+#define g_005BA6A0 (g_005BA6A0[0])
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
@@ -35,7 +36,8 @@ extern ps2ptr g_005BA7CC_a;                  /* the stage's script file */
 #define g_005BA7CC ((u32 *)PS2_PTR(g_005BA7CC_a))
 #define g_005BA7CC_SET(v) (g_005BA7CC_a = PS2_ADDR(v))
 #else
-extern u32 *g_005BA7CC;
+extern u32 *g_005BA7CC[];
+#define g_005BA7CC (g_005BA7CC[0])
 #define g_005BA7CC_a (*(ps2ptr *)&g_005BA7CC)
 #define g_005BA7CC_SET(v) (g_005BA7CC = (v))
 #endif
@@ -44,7 +46,8 @@ extern ps2ptr g_005BA7E0_a;
 #define g_005BA7E0 ((u8 **)PS2_PTR(g_005BA7E0_a))
 #define g_005BA7E0_SET(v) (g_005BA7E0_a = PS2_ADDR(v))
 #else
-extern u8 **g_005BA7E0;
+extern u8 **g_005BA7E0[];
+#define g_005BA7E0 (g_005BA7E0[0])
 #define g_005BA7E0_a (*(ps2ptr *)&g_005BA7E0)
 #define g_005BA7E0_SET(v) (g_005BA7E0 = (v))
 #endif
@@ -329,7 +332,7 @@ void func_00183DE0(void)
     func_0018AF30();
 }
 
-/* 0x00183E70, 0x8C bytes. Keeps officer `o`'s models, motions and voices loaded. */
+/* 0x00183E70, 0x8C bytes, matching. Keeps officer `o`'s models, motions and voices loaded. */
 void func_00183E70(u8 *o)
 {
     u8 *r = g_005BA6A0 + *(u16 *)(o + 0x20) * 0x2C;

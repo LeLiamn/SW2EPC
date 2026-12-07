@@ -35,7 +35,8 @@ extern ps2ptr g_0068F3D0_a;                   /* the portraits' buffer */
 #define g_0068F3D0 ((u8 *)PS2_PTR(g_0068F3D0_a))
 #define g_0068F3D0_SET(v) (g_0068F3D0_a = PS2_ADDR(v))
 #else
-extern u8 *g_0068F3D0;
+extern u8 *g_0068F3D0[];
+#define g_0068F3D0 (g_0068F3D0[0])
 #define g_0068F3D0_a (*(ps2ptr *)&g_0068F3D0)
 #define g_0068F3D0_SET(v) (g_0068F3D0 = (v))
 #endif
@@ -45,7 +46,8 @@ extern ps2ptr g_005BA6A0_a;                   /* the officer table (0x2C bytes e
 #define g_005BA6A0 ((u8 *)PS2_PTR(g_005BA6A0_a))
 #define g_005BA6A0_SET(v) (g_005BA6A0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6A0;
+extern u8 *g_005BA6A0[];
+#define g_005BA6A0 (g_005BA6A0[0])
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
@@ -70,7 +72,7 @@ static inline int scale_y(int y)
     return y * 0x280 / 0x1E0 * 0x1C0 / 0x200;
 }
 
-/* 0x001A8F00, 0x30 bytes. Takes the portraits' buffer and loads the main portraits. */
+/* 0x001A8F00, 0x30 bytes, matching. Takes the portraits' buffer and loads the main portraits. */
 void func_001A8F00(void)
 {
     g_0068F3D0_SET(func_00102DB0(0x10, 0x70A40));
@@ -96,7 +98,7 @@ u8 *func_001A8F30(u8 **f, u8 *dst, int k, int v)
     return dst + 0x1600;
 }
 
-/* 0x001A9030, 0x104 bytes. Loads the first variant of portraits 0-0x21, 0x30 and 0x33-0x38. */
+/* 0x001A9030, 0x104 bytes, matching. Loads the first variant of portraits 0-0x21, 0x30 and 0x33-0x38. */
 void func_001A9030(void)
 {
     u8 *f[2], *p;
@@ -256,15 +258,20 @@ void func_001AA2C0(u8 *f, int layer)
     }
 }
 
-/* 0x001AA320, 0xD8 bytes. The width at size `size` of character `c` of font `font` (+0x14 its
+/* 0x001AA320, 0xD8 bytes, matching. The width at size `size` of character `c` of font `font` (+0x14 its
  * count, +0x18 its widths, +0x20 / +0x24 the scale), or above 0x2D0 of officer name `c`. */
 int func_001AA320(float size, u8 *font, u32 c)
 {
     if (c <= 0x2D0) {
         if (*(u32 *)(font + 0x14) <= c)
             return 0;
-        return (int)(size * (float)(*(u16 *)(font + 0x24) * (PS2_LOADP(u8 *, (font + 0x18)))[c]
-                                    / *(u16 *)(font + 0x20)) / 20.0f);
+        {
+            float w = (float)(*(u16 *)(font + 0x24) * (PS2_LOADP(u8 *, (font + 0x18)))[c]
+                              / *(u16 *)(font + 0x20));
+            return (int)(w * size / 20.0f);
+        }
+
+
     }
     return func_00146D00(size, (const unsigned char *)(func_0019B0C0(c)), (int)(size * 72.0f / 20.0f));
 }

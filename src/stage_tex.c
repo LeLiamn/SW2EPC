@@ -42,7 +42,8 @@ extern ps2ptr g_00732210_a;                   /* the stage's texture file */
 #define g_00732210 ((u8 *)PS2_PTR(g_00732210_a))
 #define g_00732210_SET(v) (g_00732210_a = PS2_ADDR(v))
 #else
-extern u8 *g_00732210;
+extern u8 *g_00732210[];
+#define g_00732210 (g_00732210[0])
 #define g_00732210_a (*(ps2ptr *)&g_00732210)
 #define g_00732210_SET(v) (g_00732210 = (v))
 #endif
@@ -52,7 +53,8 @@ extern ps2ptr g_005BA694_a;                   /* the scenario table's entries (1
 #define g_005BA694 ((u8 *)PS2_PTR(g_005BA694_a))
 #define g_005BA694_SET(v) (g_005BA694_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA694;
+extern u8 *g_005BA694[];
+#define g_005BA694 (g_005BA694[0])
 #define g_005BA694_a (*(ps2ptr *)&g_005BA694)
 #define g_005BA694_SET(v) (g_005BA694 = (v))
 #endif
@@ -104,7 +106,7 @@ void func_001F48A0(u64 *v)
     SP_PKT_SET(p + 16);
 }
 
-/* 0x001F4940, 0x54 bytes. Frees the stage's texture set. */
+/* 0x001F4940, 0x54 bytes, matching. Frees the stage's texture set. */
 void func_001F4940(void)
 {
     if (SPP(0x760) != 0) {

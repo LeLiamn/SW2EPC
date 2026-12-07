@@ -1486,47 +1486,43 @@ LAB_00392010:
   return;
 }
 
-/* 0x0039C490, 0xA4 bytes. */
+/* 0x0039C490, 0xA4 bytes, matching. */
 void func_0039C490(int param_1)
 {
-    unsigned long long uVar1;
-    unsigned long long unaff_s0;
+    int v;   /* left unset for other values, as in the original */
 
-  
-  switch(param_1) {
-  case 0:
-    unaff_s0 = 0xffffffffffffffff;
-    break;
-  case 1:
-    unaff_s0 = 0x15d;
-    break;
-  case 2:
-    unaff_s0 = 0x15e;
-    break;
-  case 3:
-    unaff_s0 = 0x15f;
-    break;
-  case 4:
-    unaff_s0 = 0x160;
-    break;
-  case 5:
-    unaff_s0 = 0x16c;
-    break;
-  case 6:
-    unaff_s0 = 0x161;
-    break;
-  case 7:
-    unaff_s0 = 0x162;
-    break;
-  case 8:
-    unaff_s0 = 0x16e;
-    break;
-  case 9:
-    unaff_s0 = 0x163;
-  }
-  uVar1 = func_003760C0();
-  func_00376100(uVar1,10,unaff_s0);
-  return;
+    switch (param_1) {
+    case 0:
+        v = -1;
+        break;
+    case 1:
+        v = 0x15d;
+        break;
+    case 2:
+        v = 0x15e;
+        break;
+    case 3:
+        v = 0x15f;
+        break;
+    case 4:
+        v = 0x160;
+        break;
+    case 6:
+        v = 0x161;
+        break;
+    case 7:
+        v = 0x162;
+        break;
+    case 8:
+        v = 0x16e;
+        break;
+    case 9:
+        v = 0x163;
+        break;
+    case 5:
+        v = 0x16c;
+    }
+    func_00376100(func_003760C0(), 10, v);
 }
 
 /* 0x003A53D0, 0xCC bytes. Clears the 0x48-byte record `p` and fills it from entry `k`

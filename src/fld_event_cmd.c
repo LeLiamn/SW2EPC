@@ -43,7 +43,8 @@ extern ps2ptr g_005BA6A0_a;                   /* the officer table (0x2C bytes e
 #define g_005BA6A0 ((u8 *)PS2_PTR(g_005BA6A0_a))
 #define g_005BA6A0_SET(v) (g_005BA6A0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6A0;
+extern u8 *g_005BA6A0[];
+#define g_005BA6A0 (g_005BA6A0[0])
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
@@ -52,7 +53,8 @@ extern ps2ptr g_005BA6BC_a;                   /* the battle message texts */
 #define g_005BA6BC ((u8 *)PS2_PTR(g_005BA6BC_a))
 #define g_005BA6BC_SET(v) (g_005BA6BC_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6BC;
+extern u8 *g_005BA6BC[];
+#define g_005BA6BC (g_005BA6BC[0])
 #define g_005BA6BC_a (*(ps2ptr *)&g_005BA6BC)
 #define g_005BA6BC_SET(v) (g_005BA6BC = (v))
 #endif
@@ -62,7 +64,8 @@ extern ps2ptr g_005BA7B4_a;      /* two more text tables */
 #define g_005BA7B4 ((u8 *)PS2_PTR(g_005BA7B4_a))
 #define g_005BA7B4_SET(v) (g_005BA7B4_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA7B4;
+extern u8 *g_005BA7B4[];
+#define g_005BA7B4 (g_005BA7B4[0])
 #define g_005BA7B4_a (*(ps2ptr *)&g_005BA7B4)
 #define g_005BA7B4_SET(v) (g_005BA7B4 = (v))
 #endif
@@ -71,7 +74,8 @@ extern ps2ptr g_005BA7B8_a;      /* two more text tables */
 #define g_005BA7B8 ((u8 *)PS2_PTR(g_005BA7B8_a))
 #define g_005BA7B8_SET(v) (g_005BA7B8_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA7B8;
+extern u8 *g_005BA7B8[];
+#define g_005BA7B8 (g_005BA7B8[0])
 #define g_005BA7B8_a (*(ps2ptr *)&g_005BA7B8)
 #define g_005BA7B8_SET(v) (g_005BA7B8 = (v))
 #endif
@@ -92,7 +96,7 @@ extern const char g_004480B8[], g_004480C0[], g_004480E8[], g_004480F0[];
 #define UNIT(i) (g_00693970 + (i) * 0x88)
 #define UNIT_INDEX(u) (((u8 *)(u) - g_00693970) / 0x88)
 #define UNIT_FLAGS(u) (*(u32 *)((u) + 0x80))
-#define TEXT(t, k) ((char *)(t) + *(int *)((t) + (k) * 4 + 4))
+#define TEXT(t, k) ((char *)(t) + ((int *)((t) + 4))[k])
 
 void func_0036F9D0(u32 a, u32 b, u32 c);
 void func_0036FAE0(u32 a, u32 b);
@@ -173,48 +177,50 @@ void func_00356110(EvCmd *c)
     *(unsigned long long *)g_005BD728 = t;
 }
 
-/* 0x003561D0, 0xC0 bytes. Command 2: the camera looks at base `a`. */
+/* 0x003561D0, 0xC0 bytes, matching. Command 2: the camera looks at base `a`. */
 void func_003561D0(EvCmd *c)
 {
-    if (c->a < 0x14) {
+    if ((u32)c->a < 0x14) {
         u8 *b = (u8 *)PS2_PTR(func_0034EC80(c->a));
 
         if (func_0034EE50(b) != 0) {
             u8 xy[2];
-            float t[2];
+            struct { float x, y; } __attribute__((aligned(8))) t;
+            int x, y;
 
             func_0034ED90(b, xy);
-            t[0] = (float)xy[0] * 5000.0f + 2500.0f;
-            t[1] = (float)xy[1] * 5000.0f + 2500.0f;
-            func_00183670(PS2_ADDR(t));
-            g_005BD728[0] = *(u32 *)&t[0];
-            g_005BD728[1] = *(u32 *)&t[1];
+            x = xy[0];
+            y = xy[1];
+            t.x = (float)x * 5000.0f + 2500.0f;
+            t.y = (float)y * 5000.0f + 2500.0f;
+            func_00183670(PS2_ADDR(&t));
+            *(__typeof__(t) *)g_005BD728 = t;
         }
     }
 }
 
-/* 0x00356290, 0x74 bytes. Command 3: the camera looks at sub-cell (`a`, `b`). */
+/* 0x00356290, 0x74 bytes, matching. Command 3: the camera looks at sub-cell (`a`, `b`). */
 void func_00356290(EvCmd *c)
 {
-    float t[2];
+    struct { float x, y; } __attribute__((aligned(8))) t;
+    int a = (u8)c->a, b = (u8)c->b;
 
-    t[0] = (float)(u8)c->a * 1000.0f + 500.0f;
-    t[1] = (float)(u8)c->b * 1000.0f + 500.0f;
-    func_00183670(PS2_ADDR(t));
-    g_005BD728[0] = *(u32 *)&t[0];
-    g_005BD728[1] = *(u32 *)&t[1];
+    t.x = (float)a * 1000.0f + 500.0f;
+    t.y = (float)b * 1000.0f + 500.0f;
+    func_00183670(PS2_ADDR(&t));
+    *(__typeof__(t) *)g_005BD728 = t;
 }
 
-/* 0x00356310, 0x7C bytes. Command 4: the camera looks at cell (`a`, `b`). */
+/* 0x00356310, 0x7C bytes, matching. Command 4: the camera looks at cell (`a`, `b`). */
 void func_00356310(EvCmd *c)
 {
-    float t[2];
+    struct { float x, y; } __attribute__((aligned(8))) t;
+    int a = (u8)c->a, b = (u8)c->b;
 
-    t[0] = (float)(u8)c->a * 5000.0f + 2500.0f;
-    t[1] = (float)(u8)c->b * 5000.0f + 2500.0f;
-    func_00183670(PS2_ADDR(t));
-    g_005BD728[0] = *(u32 *)&t[0];
-    g_005BD728[1] = *(u32 *)&t[1];
+    t.x = (float)a * 5000.0f + 2500.0f;
+    t.y = (float)b * 5000.0f + 2500.0f;
+    func_00183670(PS2_ADDR(&t));
+    *(__typeof__(t) *)g_005BD728 = t;
 }
 
 /* 0x00356390, 0x30 bytes, matching. */
@@ -745,7 +751,7 @@ void func_00357650(int k, int g, int side, int e)
     func_003575C0(k, UNIT_INDEX(PS2_LOADP(u8 *, g_00693970 + g * 0x68 + 0xE3E8)), side, e);
 }
 
-/* 0x003576C0, 0xAC bytes. Formats battle message `k` with two subjects into `out`. */
+/* 0x003576C0, 0xAC bytes, matching. Formats battle message `k` with two subjects into `out`. */
 void func_003576C0(char *out, int k, u32 ka, u16 a, u32 kb, u16 b)
 {
     u32 ca, cb;
@@ -755,7 +761,7 @@ void func_003576C0(char *out, int k, u32 ka, u16 a, u32 kb, u16 b)
 
     func_00356450(ka, a, &ca, sa);
     func_00356450(kb, b, &cb, sb);
-    func_0022F120(f, (unsigned char *)(fmt), (u8 *)TEXT(g_005BA6BC, k), ca, cb);
+    func_0022F120(f, (unsigned char *)(fmt), g_005BA6BC + ((int *)(g_005BA6BC + 4))[k], ca, cb);
     func_001204B0(out, fmt, sa, sb);
 }
 
@@ -1914,6 +1920,7 @@ extern void (*g_004157A0[13])(u8 **g, u8 **h);   /* the group comments */
 extern u32 g_004157E0[8], g_00415800[20];
 extern u32 g_0045D078[2];                /* (small data) */
 extern u8 g_005BC2A0[0x40][4];           /* the timers (flags, ?, id, ?) */
+extern u8 g_005BA690[];                   /* the scenario object (its timers at +0x1C10 = 0x005BC2A0) */
 
 #define SETTINGS_FLAGS (*(u32 *)(g_00669D60 + 0x200))
 #define SETTINGS_B2 (g_00669D60[0x252])
@@ -2456,18 +2463,31 @@ void func_0035C8C0(int a)
 /* 0x0035C8F0, 0xE0 bytes. Removes the running timers (but the command ones). */
 void func_0035C8F0(void)
 {
+    u8 *s = g_005BA690;
     u32 k = 0;
 
     do {
-        u8 *p = g_005BC2A0[k];
-        int del = (p[0] & 1) != 0;
+        u8 *p = s + 0x1C10;
+        int del = 1;
 
-        if ((p[0] & 2) != 0 && p[2] > 0x31)
+        if (!(p[0] & 1))
             del = 0;
-        if (del)
-            timer_remove(k);
-        else
+        if ((p[0] & 2) != 0 && p[2] >= 0x32)
+            del = 0;
+        if (del) {   /* the timer removal, inlined */
+            u32 j;
+
+            *p &= 0xFC;
+            for (j = k; j < 0x3F; j++) {
+                func_00118AC0((unsigned int *)(p), p + 4, 4);
+                p += 4;
+            }
+            p[0] = 0;
+            p[3] = 0;
+        } else {
+            s += 4;
             k++;
+        }
     } while (k < 0x40);
 }
 

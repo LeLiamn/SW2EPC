@@ -32,7 +32,8 @@ extern ps2ptr g_0043C5F0_a;           /* a caption */
 #define g_0043C5F0 ((const char *)PS2_PTR(g_0043C5F0_a))
 #define g_0043C5F0_SET(v) (g_0043C5F0_a = PS2_ADDR(v))
 #else
-extern const char *g_0043C5F0;
+extern const char *g_0043C5F0[];
+#define g_0043C5F0 (g_0043C5F0[0])
 #define g_0043C5F0_a (*(ps2ptr *)&g_0043C5F0)
 #define g_0043C5F0_SET(v) (g_0043C5F0 = (v))
 #endif
@@ -207,7 +208,7 @@ void func_002FC660(void)
 
 void func_0039E380(void);
 
-/* 0x002FC6F0, 0xE0 bytes. Draws the current command page (page 0 also the caption). */
+/* 0x002FC6F0, 0xE0 bytes, matching. Draws the current command page (page 0 also the caption). */
 void func_002FC6F0(void)
 {
     switch (g_007A2D60[0]) {
@@ -833,13 +834,14 @@ int func_002FD9F0(int f, int *l, int n)
     return best;
 }
 
-/* 0x002FDBA0, 0x108 bytes. Of forces `l` (`n`), the one with the fewest active officers, then
+/* 0x002FDBA0, 0x108 bytes, matching. Of forces `l` (`n`), the one with the fewest active officers, then
  * the most regions, then at random. */
 int func_002FDBA0(int *list, int n)
 {
     int best = 0x19, k, low = 0, m, *l;
 
-    for (k = 0, l = list; k < n; k++, l++) {
+    for (k = 0; k < n; k++) {
+        l = &list[k];
         m = func_002FB430(*l);
         if (!IS_FORCE(best) || m < low) {
             best = *l;
@@ -1059,14 +1061,14 @@ int func_002FE4A0(int f)
     return 1;
 }
 
-/* 0x002FE610, 0xB0 bytes. A plan of kind 2 for force `f`: the first trait of its home's region
+/* 0x002FE610, 0xB0 bytes, matching. A plan of kind 2 for force `f`: the first trait of its home's region
  * kind it lacks (4 when it has them all). */
 int func_002FE610(int f)
 {
-    int *w = g_00446520[func_0030AC50(func_002FB2D0(f))], t = 4, k;
+    int k, t = 4, h = func_0030AC50(func_002FB2D0(f));
 
     for (k = 0; k < 4; k++) {
-        t = w[k];
+        t = g_00446520[h][k];
         if (t == 8) {
             t = 4;
             break;
@@ -1474,17 +1476,29 @@ void func_002FF710(int *out, u32 i, int k, int a, int b)
 
 #pragma push
 #pragma opt_strength_reduction off
-/* 0x002FF990, 0xE0 bytes. 0 when force `f` may raise its value for command 10-12 (below grade
+/* 0x002FF990, 0xE0 bytes, matching. 0 when force `f` may raise its value for command 10-12 (below grade
  * 5 and one of officers `l` (`n`) has the weapon group of that value), else -1. */
 int func_002FF990(int f, int c, u32 *l, int n)
 {
-    int v = c == 10 ? 0 : c == 11 ? 1 : c == 12 ? 2 : 3, k;
+    int v = 3, k;
 
-    if (v != 3 && func_002F9480(f, v) < 5) {
-        for (k = 0; k < n; k++) {
-            if (v == func_0030AAD0(func_002F5890(l[k])))
+    if (c == 10)
+        v = 0;
+    else if (c == 11)
+        v = 1;
+    else if (c == 12)
+        v = 2;
+    if (v == 3)
+        return -1;
+    if (func_002F9480(f, v) >= 5)
+        return -1;
+    k = 0;
+    if (n > 0) {
+        do {
+            if (v == func_0030AAD0(func_002F5890(*l)))
                 return 0;
-        }
+            l++;
+        } while (++k < n);
     }
     return -1;
 }
@@ -1836,25 +1850,25 @@ int func_003006F0(int f, int named, int other, u32 *l, int n)
     return -1;
 }
 
-/* 0x00300920, 0xBC bytes. The officer force `f` would recruit among the free officers of its
+/* 0x00300920, 0xBC bytes, matching. The officer force `f` would recruit among the free officers of its
  * region and its neighbours. */
 int func_00300920(int f, int named, int other)
 {
-    int n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8630, f, 0, 0, 0), m;
+    int n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8630, f, 0, 0, 0);
 
     func_0030B540(func_002FB2D0(f));
-    m = func_002F7D90(n, (int (*)(u32, int, int))func_002F8480, 0, 0, 1, 0);
+    n += func_002F7D90(n, (int (*)(u32, int, int))func_002F8480, 0, 0, 1, 0);
     func_0030B330();
-    return func_003006F0(f, named, other, func_002F7B10(), n + m);
+    return func_003006F0(f, named, other, func_002F7B10(), n);
 }
 
-/* 0x003009E0, 0xA4 bytes. The same among all free officers and the other forces' officers. */
+/* 0x003009E0, 0xA4 bytes, matching. The same among all free officers and the other forces' officers. */
 int func_003009E0(int f, int named, int other)
 {
     int n = func_002F7D90(0, (int (*)(u32, int, int))func_002F85E0, 0, 0, 0, 0);
-    int m = func_002F7D90(n, (int (*)(u32, int, int))func_002F8430, f, 0, 0, 0);
 
-    return func_003006F0(f, named, other, func_002F7B10(), n + m);
+    n += func_002F7D90(n, (int (*)(u32, int, int))func_002F8430, f, 0, 0, 0);
+    return func_003006F0(f, named, other, func_002F7B10(), n);
 }
 
 /* 0x00300A90, 0x2F0 bytes. The same as func_002FF710 for the recruiting commands 0x1D-0x22
@@ -3141,13 +3155,24 @@ void func_003051B0(int f, int *r, int n, int *mark)
     }
 }
 
-/* 0x00305480, 0x1A4 bytes. Moves officer `i` to region `r`; when `r` already has three officers
+/* Whether `i` is an officer (the original's inlined range test, kept in a register). */
+static inline int officer_ok(int i)
+{
+    int ok = i >= 0;
+
+    if (ok)
+        ok = i < 0x19F;
+    return ok;
+}
+
+/* 0x00305480, 0x1A4 bytes, matching. Moves officer `i` to region `r`; when `r` already has three officers
  * of role 2 or more, the one of them with the lowest func_002F33F0 (then the highest level)
  * goes to `i`'s old region. */
 void func_00305480(u32 i, int r)
 {
-    int old, n, top = 0, k;
-    u32 best, *o;
+    int old, n, best, k;
+    int top;
+    u32 *o;
 
     func_002F4080(i);
     func_002F7B10();
@@ -3159,10 +3184,11 @@ void func_00305480(u32 i, int r)
         return;
     }
     best = 0x19F;
+    top = 0;
     for (k = 0; k < n; k++, o++) {
         int v = func_002F33F0(*o);
 
-        if (best >= 0x19F || v < top) {
+        if (!officer_ok(best) || v < top) {
             best = *o;
             top = v;
         } else if (v == top) {
@@ -3172,7 +3198,7 @@ void func_00305480(u32 i, int r)
                 best = *o;
         }
     }
-    if (best < 0x19F) {
+    if (officer_ok(best)) {
         func_002F5BE0(i, r);
         func_002F5BE0(best, old);
     }
@@ -3223,19 +3249,26 @@ void func_00305630(int f, int player, int *mark)
         func_00305480(func_002F8F20(f), best);
 }
 
-/* 0x00305870, 0x78 bytes. The officers wanted in a region marked `mark` (0 front, 1 border,
+/* 0x00305870, 0x78 bytes, matching. The officers wanted in a region marked `mark` (0 front, 1 border,
  * 2 second line, 3 inside); `large` for a large force. */
 static int func_00305870(int mark, int large)
 {
-    if (mark == 3)
-        return 0;
-    if (mark == 2)
-        return large == 0 ? 4 : 2;
-    if (mark == 1)
-        return 4;
-    if (mark == 0)
-        return large == 0 ? 4 : 6;
-    return 0;
+    int r = 0;
+
+    switch (mark) {
+    case 0:
+        r = large != 0 ? 6 : 4;
+        break;
+    case 1:
+        r = 4;
+        break;
+    case 2:
+        r = large != 0 ? 2 : 4;
+        break;
+    case 3:
+        break;
+    }
+    return r;
 }
 
 /* 0x003058F0, 0x78 bytes, matching. The same scaled by `have` / `total` officers, at most 6. */
@@ -3692,8 +3725,15 @@ void func_00306E30(void)
 int func_00306F80(void)
 {
     int *p = CPU_TURN(), g = ((int *)PS2_PTR(p[5]))[p[2]];
+    int ok = 0;
 
-    if (!IS_FORCE(g) || func_002F8CB0(g) == 0)
+    if (g < 0)
+        ;
+    else if (g < func_0030AB90())
+        ok = 1;
+    if (!ok)
+        p[0] = 5;
+    else if (func_002F8CB0(g) == 0)
         p[0] = 5;
     else if (func_00305040(func_002F8F20(g)) == 0)
         p[0] = 3;
@@ -5211,10 +5251,12 @@ int func_0030B3B0(int *out)
 }
 #pragma pop
 
-/* 0x0030B440, 0xF4 bytes. Marks the regions of region `r`'s force and their neighbours. */
+#pragma push
+#pragma opt_propagation off
+/* 0x0030B440, 0xF4 bytes, matching. Marks the regions of region `r`'s force and their neighbours. */
 void func_0030B440(int r)
 {
-    int g, x, k;
+    int g, k, x, n;
 
     func_0030B330();
     g = func_0030AFF0(r);
@@ -5223,21 +5265,22 @@ void func_0030B440(int r)
         if (x >= func_0030AB90())
             return;
         func_0030B2B0(x);
-        for (k = 0; k < 6; k++) {
-            int n = func_0030AD20(x, k);
-
+        k = 0;
+        do {
+            n = func_0030AD20(x, k);
             if (IS_FORCE(n))
                 func_0030B2B0(n);
-        }
+        } while (++k < 6);
     }
 }
+#pragma pop
 
 #pragma push
 #pragma opt_propagation off
-/* 0x0030B540, 0xFC bytes. Marks the regions bordering region `r`'s force. */
+/* 0x0030B540, 0xFC bytes, matching. Marks the regions bordering region `r`'s force. */
 void func_0030B540(int r)
 {
-    int g, x, k;
+    int g, k, x, n;
 
     func_0030B330();
     g = func_0030AFF0(r);
@@ -5245,12 +5288,12 @@ void func_0030B540(int r)
         x = func_0030C1C0(x, g);
         if (x >= func_0030AB90())
             return;
-        for (k = 0; k < 6; k++) {
-            int n = func_0030AD20(x, k);
-
+        k = 0;
+        do {
+            n = func_0030AD20(x, k);
             if (IS_FORCE(n) && g != func_0030AFF0(n))
                 func_0030B2B0(n);
-        }
+        } while (++k < 6);
     }
 }
 #pragma pop
@@ -5374,23 +5417,31 @@ void func_0030BBD0(int r, int self)
     } while (head != cnt);
 }
 
-/* 0x0030BDB0, 0x124 bytes. Marks the regions of the forces bordering region `r`'s force without a
+#pragma push
+#pragma opt_propagation off
+/* 0x0030BDB0, 0x124 bytes, matching. Marks the regions of the forces bordering region `r`'s force without a
  * tie to it; whether any. */
 int func_0030BDB0(int r)
 {
-    int l[28], n, x, g, k, o, any;
+    int l[28], n, x, g, k, o, any = 0;
 
     func_0030B330();
     g = func_0030AFF0(r);
     n = func_002FB5A0(g, l);
-    for (x = any = 0; x < func_0030AB90(); x++) {
+    for (x = 0; x < func_0030AB90(); x++) {
         o = func_0030AFF0(x);
 
         if (!is_force(o))
             continue;
-        for (k = 0; k < n; k++) {
-            if (o == l[k])
-                break;
+        k = 0;
+        if (n > 0) {
+            int *p = l;
+
+            do {
+                if (o == *p)
+                    break;
+                p++;
+            } while (++k < n);
         }
         if (k < n && func_002FAFA0(g, o) == 0) {
             func_0030B2B0(x);
@@ -5399,6 +5450,7 @@ int func_0030BDB0(int r)
     }
     return any;
 }
+#pragma pop
 
 /* 0x0030BEE0, 0x140 bytes. Marks the other forces' regions with officers that are not a home;
  * whether any. */

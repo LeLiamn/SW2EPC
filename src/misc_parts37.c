@@ -321,11 +321,32 @@ void func_00320120(void)
         func_003838B0((int)PS2_ADDR(func_003725A0(who)), 1);
 }
 
-/* 0x0036F9D0, 0xE4 bytes. Runs the start handler of side s / slot k's tactic (func_0036DD30)
+#ifndef SW2E_PC
+typedef void (*TacticFn)(u32, u32);
+#define TACTIC_FN(f) ((TacticFn)(f))
+#endif
+
+/* 0x0036F9D0, 0xE4 bytes, matching. Runs the start handler of side s / slot k's tactic (func_0036DD30)
  * when it is one of 0x15-0x1E (table 0x416040), then func_003AFD90. The third argument the
  * original callers pass is not read. */
 void func_0036F9D0(u32 s, u32 k, u32 unused)
 {
+#ifndef SW2E_PC
+    /* (the original's local table, initialised from its template at 0x00416040) */
+    TacticFn fn[10] = {
+        TACTIC_FN(func_0036E400), TACTIC_FN(func_0036E430), TACTIC_FN(func_0036E550),
+        TACTIC_FN(func_0036E740), TACTIC_FN(func_0036EA60), TACTIC_FN(func_0036EC10),
+        TACTIC_FN(func_0036ED70), TACTIC_FN(func_0036EEB0), TACTIC_FN(func_0036EEE0),
+        TACTIC_FN(func_0036EF70)
+    };
+    u32 t = func_0036DD30(s, k);
+
+    (void)unused;
+    if (func_0036EFA0(t) != 0) {
+        fn[t - 0x15](s, k);
+        func_003AFD90();
+    }
+#else
     u32 t = func_0036DD30(s, k);
 
     (void)unused;
@@ -333,17 +354,34 @@ void func_0036F9D0(u32 s, u32 k, u32 unused)
         ((void (*)(u32, u32))PS2_FUNC(U32(0x00416040 + (t - 0x15) * 4)))(s, k);
         func_003AFD90();
     }
+#endif
 }
 
-/* 0x0036FAE0, 0xE4 bytes. Same for the end handlers of the tactics (table 0x416070). */
+/* 0x0036FAE0, 0xE4 bytes, matching. Same for the end handlers of the tactics (table 0x416070). */
 void func_0036FAE0(u32 s, u32 k)
 {
+#ifndef SW2E_PC
+    /* (the original's local table, initialised from its template at 0x00416070) */
+    TacticFn fn[10] = {
+        TACTIC_FN(func_0036E420), TACTIC_FN(func_0036E540), TACTIC_FN(func_0036E670),
+        TACTIC_FN(func_0036E8C0), TACTIC_FN(func_0036EB30), TACTIC_FN(func_0036ED60),
+        TACTIC_FN(func_0036EEA0), TACTIC_FN(func_0036EED0), TACTIC_FN(func_0036EF20),
+        TACTIC_FN(func_0036EF90)
+    };
+    u32 t = func_0036DD30(s, k);
+
+    if (func_0036EFA0(t) != 0) {
+        fn[t - 0x15](s, k);
+        func_003AFD90();
+    }
+#else
     u32 t = func_0036DD30(s, k);
 
     if (func_0036EFA0(t) != 0) {
         ((void (*)(u32, u32))PS2_FUNC(U32(0x00416070 + (t - 0x15) * 4)))(s, k);
         func_003AFD90();
     }
+#endif
 }
 
 /* 0x0036FBE0, 0x38 bytes. Stores three bytes in the record func_0036FBD0 returns. */
@@ -408,40 +446,55 @@ void func_003765C0(void)
     func_003E4610(w[19] + 0x10, w[20] + 0x34, 0, 2, w[11]);
 }
 
-/* 0x00381CA0, 0x144 bytes. Draws the icon of item `k` from pack `pack` (PS2 address): the item
+typedef struct {
+    int n[14];
+} ItemGroupSizes;
+
+#ifndef SW2E_PC
+extern ItemGroupSizes g_00417480[];      /* the item groups' sizes */
+#endif
+extern int g_004593A8[];                 /* the special items' cells */
+
+/* 0x00381CA0, 0x144 bytes, matching. Draws the icon of item `k` from pack `pack` (PS2 address): the item
  * groups (sizes at 0x417480, 13 groups) give the picture 0x1E + group and the cell inside it;
  * cell 8 of an item with `b` set uses picture 0x2B cell 0; items 90-98 and 101 use picture
  * 0x29 with their cell from table 0x004593A8. Cells are 24 pixels wide. */
 void func_00381CA0(int pack, int x, int y, int k, int b)
 {
-    int sizes[14];
-    int pic = x, cell = k, i;
+    ItemGroupSizes sizes;
+    int pic = x, i, item;
     int special, in_range;
 
-    for (i = 0; i < 14; i++)
-        sizes[i] = W32(0x00417480 + i * 4);
+#ifdef SW2E_PC
+    sizes = *(ItemGroupSizes *)PS2_PTR(0x00417480);
+#else
+    sizes = g_00417480[0];
+#endif
+    item = k;
     for (i = 0; i < 13; i++) {
-        if (cell < sizes[i]) {
+        if (k < sizes.n[i]) {
             pic = i + 0x1E;
             break;
         }
-        cell -= sizes[i];
+        k -= sizes.n[i];
     }
-    if (b != 0 && cell == 8) {
+    if (b != 0 && k == 8) {
         pic = 0x2B;
-        cell = 0;
+        k = 0;
     }
     special = 1;
     in_range = 0;
-    if (k >= 0x5A && k < 0x63)
+    if (item < 0x5A)
+        ;
+    else if (item < 0x63)
         in_range = 1;
-    if (in_range == 0 && k != 0x65)
+    if (in_range == 0 && item != 0x65)
         special = 0;
     if (special != 0) {
-        cell = W32(0x004593A8 + k * 4);
+        k = g_004593A8[item];
         pic = 0x29;
     }
-    func_001ABEA0((u8 *)PS2_PTR(pack), pic, x, y, 0, 0x60, 0x18, 0, cell * 24 + 2, 0x60, 0x16, 0x80,
+    func_001ABEA0((u8 *)PS2_PTR(pack), pic, x, y, 0, 0x60, 0x18, 0, k * 24 + 2, 0x60, 0x16, 0x80,
                   1, 0);
 }
 
@@ -713,31 +766,37 @@ void func_003B4180(int alpha, int mode, int sel0, int sel1, int *p5, u16 *rect, 
  * (func_003BA8F0), value (func_00327140), byte func_00327170, the level from the 4 limits at
  * +0x5A0 (stride 0x18; kept from the previous row when none applies, at most 4) and a mark
  * (+0x127) when slot 9 + k shows item 8 (func_003BAB40 / func_003BB660). */
+/* Whether `v` is an officer id (0-0x19E). */
+static inline int officer_ok(int v)
+{
+    return v >= 0 && v < 0x19F;
+}
+
 void func_003BC150(void)
 {
     u8 *a = func_003B5E90();
     u8 *b = func_00329850();
     u32 shown = *(u32 *)(a + 0x724);
-    u32 best[4];
+    u32 best[4] = { 0x19F, 0x19F, 0x19F, 0x19F };   /* (template at 0x0041C400) */
     u32 clan;
     int id;
-    u32 k, level = 0;
+    u32 k;
+    u8 level;
     u8 *row;
+    u32 *p;
 
-    for (k = 0; k < 4; k++)
-        best[k] = U32(0x0041C400 + k * 4);
     clan = func_00327D50();
-    for (id = 0; id < 0x19F; id++) {
+    for (id = level = 0; id < 0x19F; id++) {
         if ((u32)func_002F4080((u32)id) != clan || shown == (u32)id)
             continue;
         if ((u32)func_002F33F0((u32)id) == func_00327C70() - 1)
             continue;
-        for (k = 0; k < 4; k++) {
-            if (best[k] == 0x19F) {
+        for (k = 0, p = best; k < 4; k++, p++) {
+            if (*p == 0x19F) {
                 best[k] = (u32)id;
                 break;
             }
-            if ((int)func_002F34E0(best[k]) < (int)func_002F34E0((u32)id)) {
+            if ((int)func_002F34E0(*p) < (int)func_002F34E0((u32)id)) {
                 if (k == 0) {
                     best[3] = best[2];
                     best[2] = best[1];
@@ -753,27 +812,33 @@ void func_003BC150(void)
             }
         }
     }
-    for (k = 0, row = b; k < 4; k++, row += 0x20) {
-        u32 who, value, j;
-        int v = (int)best[k];
+    for (k = 0, p = best, row = b; k < 4; k++, p++, row += 0x20) {
+        u32 who, value;
+        u8 j;
         int extra;
 
-        if (!(v >= 0 && v < 0x19F))
+        if (!officer_ok(*(int *)p))
             continue;
-        func_003BA8F0((int)k + 9, v, -1, -1, -1);
-        who = func_002F3380((u32)v);
+        func_003BA8F0((int)k + 9, (int)*p, -1, -1, -1);
+        who = func_002F3380(*p);
         value = (u32)func_00327140((int)func_00327C00(), (int)who);
         extra = func_00327170((int)who);
-        for (j = 0; j < 4; j++) {
-            u32 lim = *(u32 *)(b + j * 0x18 + 0x5A0);
+        for (j = 0; j < 5; j++) {
+            u32 lim;
 
+            if (j >= 4)
+                break;
+            lim = *(u32 *)(b + j * 0x18 + 0x5A0);
+            if (lim == 0)
+                continue;
             if (lim != 0) {
+                if (value >= lim)
+                    level = j;
                 if (value < lim)
                     break;
-                level = j;
             }
         }
-        if ((level & 0xFF) >= 5)
+        if ((u8)level >= 5)
             level = 4;
         row[0x125] = (u8)level;
         *(u32 *)(row + 0x120) = value;

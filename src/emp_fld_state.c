@@ -1042,7 +1042,7 @@ int func_003608D0(void)
 /* 0x00360A00, 0x94 bytes. Battle end: time out. */
 int func_00360A00(void)
 {
-    int t = !(g_00669F9C[0] < g_00669FA0[0]);
+    int t = !(g_00669FA0[0] > g_00669F9C[0]);
 
     if (t == 0)
         return 0;
@@ -1745,17 +1745,18 @@ void func_00362690(int a, int b, int c, int d)
         func_003620A0()->hidden |= 8;
 }
 
-/* 0x00362730, 0x88 bytes. Whether side `s`'s slot `k` (6-7) is hidden. */
+/* 0x00362730, 0x88 bytes, matching. Whether side `s`'s slot `k` (6-7) is hidden. */
 int func_00362730(u32 s, u32 k)
 {
-    u8 m;
+    u32 m;
 
     if (!(s < 2 && k < 8))
         return 0;
     if (func_00362810() == 0)
         return 0;
-    m = 1 << (k + s * 2 - 6);
-    return (m & func_003620A0()->hidden) != 0;
+    m = (u8)(1 << (k + s * 2 - 6));
+    m &= func_003620A0()->hidden;
+    return m != 0;
 }
 
 /* 0x003627C0, 0x44 bytes, matching. */

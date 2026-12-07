@@ -90,7 +90,8 @@ extern ps2ptr g_005BA6A0_a;                    /* base records, 0x2C bytes (see 
 #define g_005BA6A0 ((u8 *)PS2_PTR(g_005BA6A0_a))
 #define g_005BA6A0_SET(v) (g_005BA6A0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6A0;
+extern u8 *g_005BA6A0[];
+#define g_005BA6A0 (g_005BA6A0[0])
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
@@ -120,10 +121,10 @@ extern StageList g_00408490;              /* stages a random demo can use */
 
 int func_0017D8E0(int cue);
 
-/* 0x001BEAB0, 0x2C bytes. Puts back bit 4 of g_00669DB0 as it was before the demo. */
+/* 0x001BEAB0, 0x2C bytes, matching. Puts back bit 4 of g_00669DB0 as it was before the demo. */
 void func_001BEAB0(void)
 {
-    ((struct { u8 a : 4; u8 b : 1; } *)&g_00669DB0)->b = g_0045CCBF != 0;
+    ((struct { u8 a : 4; u8 b : 1; } *)&g_00669DB0)->b = g_0045CCBF ? 1 : 0;
 }
 
 /* 0x001BEAE0, 0x4C bytes, matching. Loads the demo picture (LINKDATA entry 8) if not loaded. */
@@ -217,13 +218,13 @@ int func_001BF080(int slot)
     return func_001BEBC0(own.v, 6, generic.v, 11, slot);
 }
 
-/* 0x001BF180, 0xB0 bytes. Force pool 5: any of the 28 unique officers (slots 0-2 and 6), or any
+/* 0x001BF180, 0xAC bytes, matching. Force pool 5: any of the 28 unique officers (slots 0-2 and 6), or any
  * generic one (0x1C-0x18F). */
 int func_001BF180(int slot)
 {
-    if (slot < 3 || slot == 6)
+    if (2 >= slot || slot == 6)
         return random16() % 0x1C;
-    if (slot < 6 || slot == 7)
+    if (5 >= slot || slot == 7)
         return random16() % 0x174 + 0x1C;
     return 0;
 }

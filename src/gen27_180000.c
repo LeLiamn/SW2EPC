@@ -1929,64 +1929,48 @@ void func_00295C70(int param_1, int param_2, int param_3, int param_4)
   return;
 }
 
-/* 0x002966E0, 0x244 bytes. */
+/* 0x002966E0, 0x244 bytes, matching. */
 void func_002966E0(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9)
 {
-    u8 auStack_120[256];
-    u32 auStack_20[6];
-    u32 auStack_8[2];
-    int iVar3;
-    u32 * puVar1;
-    u32 * puVar2;
+    u32 ids[2] = { 0x12, 0x11 };               /* (template at 0x0045CE38) */
+    u32 pos[4] = { 0x30, 0x100, 0x30, 0x12C }; /* (template at 0x00411890) */
+    u8 text[256];
+    int i;
+    u32 *p, *q;
 
-  
-  auStack_20[0] = (*(u32 *)(g_00411890 + 0x0));
-  auStack_8[0] = g_0045CE38;
-  auStack_20[1] = (*(u32 *)(g_00411890 + 0x4));
-  auStack_20[2] = (*(u32 *)(g_00411890 + 0x8));
-  auStack_8[1] = g_0045CE3C;
-  auStack_20[3] = (*(u32 *)(g_00411890 + 0xC));
-  func_002C7310(param_2,param_3,param_4,param_5,param_6,param_8, param_7);
-  if (param_9 == 0) {
-    iVar3 = 0;
-    puVar2 = auStack_20;
-    puVar1 = auStack_8;
-    do {
-      func_002D67E0(*puVar1,*puVar2,puVar2[1],0,param_7,0x80);
-      iVar3 = iVar3 + 1;
-      puVar2 = puVar2 + 2;
-      puVar1 = puVar1 + 1;
-    } while (iVar3 < 2);
-    func_00147160((const unsigned char *)PS2_PTR(*(u32 *)(param_1 + 0x1b0)),auStack_120,0x140,0,0);
+    func_002C7310(param_2, param_3, param_4, param_5, param_6, (u8)param_8, param_7);
+    if (param_9 != 0)
+        return;
+    for (i = 0, p = pos, q = ids; i < 2; i++, p += 2, q++)
+        func_002D67E0(*q, p[0], p[1], 0, param_7, 0x80);
+    func_00147160((const unsigned char *)PS2_PTR(*(u32 *)(param_1 + 0x1b0)), text, 0x140, 0, 0);
     (*(u32 *)(g_0056CCA4 + 0x0)) = 6;
     (*(u32 *)(g_0056CCA4 + 0x4)) = 6;
     (*(u32 *)(g_0056CCA4 + 0x8)) = 6;
     (*(u32 *)(g_0056CCA4 + 0xC)) = 6;
     (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000;
     (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000;
-    func_00146270(auStack_120,(int)param_2 + 0x70,(int)param_3 + 8,param_7,0);
+    func_00146270(text, param_2 + 0x70, param_3 + 8, param_7, 0);
     (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000;
     (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000;
     (*(u32 *)(g_0056CCA4 + 0x0)) = 5;
     (*(u32 *)(g_0056CCA4 + 0x4)) = 5;
     (*(u32 *)(g_0056CCA4 + 0x8)) = 5;
     (*(u32 *)(g_0056CCA4 + 0xC)) = 5;
-    func_00147160((const unsigned char *)PS2_PTR(*(u32 *)(param_1 + 0x1b4)),auStack_120,0x140,0,0);
+    func_00147160((const unsigned char *)PS2_PTR(*(u32 *)(param_1 + 0x1b4)), text, 0x140, 0, 0);
     (*(u32 *)(g_0056CCA4 + 0x0)) = 6;
     (*(u32 *)(g_0056CCA4 + 0x4)) = 6;
     (*(u32 *)(g_0056CCA4 + 0x8)) = 6;
     (*(u32 *)(g_0056CCA4 + 0xC)) = 6;
     (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000;
     (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000;
-    func_00146270(auStack_120,(int)param_2 + 0x70,(int)param_3 + 0x34,param_7,0);
+    func_00146270(text, param_2 + 0x70, param_3 + 0x34, param_7, 0);
     (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000;
     (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000;
     (*(u32 *)(g_0056CCA4 + 0x0)) = 5;
     (*(u32 *)(g_0056CCA4 + 0x4)) = 5;
     (*(u32 *)(g_0056CCA4 + 0x8)) = 5;
     (*(u32 *)(g_0056CCA4 + 0xC)) = 5;
-  }
-  return;
 }
 /* MISSING ['0x411890', '0x411894', '0x411898', '0x41189c'] */
 

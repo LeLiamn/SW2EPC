@@ -648,34 +648,35 @@ void func_002A9D10(u8 *param_1, int param_2, int param_3, int param_4, int param
 
 /* MISSING ['0x7ba7f8'] */
 
-/* 0x003A3420, 0x94 bytes. */
+/* 0x003A3420, 0x94 bytes, matching. */
 void func_003A3420(int param_1)
 {
-    unsigned long long uVar1;
-    unsigned long long uVar2;
+    u32 k;
 
-  
-  if (param_1 != 0) {
-    uVar1 = func_00327C00();
-    uVar2 = func_00327D50();
-    func_002F8F20(uVar2);
-    switch(uVar1) {
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-      func_0039FCA0(7,1);
-      return;
-    case 6:
-      func_0039FCA0(8,1);
-      break;
-    case 8:
-      func_0039FCA0(9,1);
+    if (param_1 != 0) {
+        k = func_00327C00();
+        func_002F8F20(func_00327D50());
+        switch (k) {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+            func_0039FCA0(7, 1);
+            break;
+        case 6:
+            func_0039FCA0(8, 1);
+            break;
+        case 8:
+            func_0039FCA0(9, 1);
+            break;
+        case 7:
+        case 9:
+        case 10:
+            break;
+        }
     }
-  }
-  return;
 }
 
 /* 0x003B00A0, 0x264 bytes. */

@@ -36,7 +36,8 @@ extern ps2ptr g_0043C55C_a;
 #define g_0043C55C ((u8 *)PS2_PTR(g_0043C55C_a))
 #define g_0043C55C_SET(v) (g_0043C55C_a = PS2_ADDR(v))
 #else
-extern u8 *g_0043C55C;
+extern u8 *g_0043C55C[];
+#define g_0043C55C (g_0043C55C[0])
 #define g_0043C55C_a (*(ps2ptr *)&g_0043C55C)
 #define g_0043C55C_SET(v) (g_0043C55C = (v))
 #endif
@@ -45,7 +46,8 @@ extern ps2ptr g_0043C5EC_a;
 #define g_0043C5EC ((u8 *)PS2_PTR(g_0043C5EC_a))
 #define g_0043C5EC_SET(v) (g_0043C5EC_a = PS2_ADDR(v))
 #else
-extern u8 *g_0043C5EC;
+extern u8 *g_0043C5EC[];
+#define g_0043C5EC (g_0043C5EC[0])
 #define g_0043C5EC_a (*(ps2ptr *)&g_0043C5EC)
 #define g_0043C5EC_SET(v) (g_0043C5EC = (v))
 #endif
@@ -552,7 +554,7 @@ int func_003AE820(void)
     return func_00327A60();
 }
 
-/* 0x003AEC60, 0x6C bytes. */
+/* 0x003AEC60, 0x6C bytes, matching. */
 void func_003AEC60(void)
 {
     int *p = func_003DB900(0xD);
@@ -567,7 +569,7 @@ void func_003AF1B0(void)
     func_0039B700();
 }
 
-/* 0x003AF1D0, 0x48 bytes. */
+/* 0x003AF1D0, 0x48 bytes, matching. */
 void func_003AF1D0(void)
 {
     func_002B7BA0(g_007BAE94[(*g_007BAE7C)]);

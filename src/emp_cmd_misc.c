@@ -534,8 +534,9 @@ done:
     return ok;
 }
 
-/* Officers of region `r`'s owner placed in `r`, of rank kind `kind`, with at least `v`. */
-static inline int count_officers(int r, int v, int kind)
+/* 0x003C1200, 0x124 bytes, matching. Officers of region `r`'s owner placed in `r`, of rank kind 2,
+   with at least `v`. */
+int func_003C1200(int r, int v)
 {
     int n = 0, f, k;
     int ok;
@@ -546,22 +547,28 @@ static inline int count_officers(int r, int v, int kind)
     f = func_0030AFF0(r);
     for (k = 0; k < 0x19F; k++) {
         if (officer_ok2(k) && func_002F3BB0(k) != 0 && func_002F3BB0(k) != 3 && f == func_002F4080(k)
-            && r == func_002F5CC0(k) && func_002F3E30(k) == kind && func_002F3770(k) >= v)
+            && r == func_002F5CC0(k) && func_002F3E30(k) == 2 && func_002F3770(k) >= v)
             n++;
     }
     return n;
 }
 
-/* 0x003C1200, 0x124 bytes. */
-int func_003C1200(int r, int v)
-{
-    return count_officers(r, v, 2);
-}
-
-/* 0x003C1330, 0x124 bytes. */
+/* 0x003C1330, 0x124 bytes, matching. The same for rank kind 1. */
 int func_003C1330(int r, int v)
 {
-    return count_officers(r, v, 1);
+    int n = 0, f, k;
+    int ok;
+
+    ok = r >= 0 && r < func_0030AB90();
+    if (ok == 0)
+        return 0;
+    f = func_0030AFF0(r);
+    for (k = 0; k < 0x19F; k++) {
+        if (officer_ok2(k) && func_002F3BB0(k) != 0 && func_002F3BB0(k) != 3 && f == func_002F4080(k)
+            && r == func_002F5CC0(k) && func_002F3E30(k) == 1 && func_002F3770(k) >= v)
+            n++;
+    }
+    return n;
 }
 
 extern int g_007BEBD0[0x19];             /* a force's connected regions (0x19 ends the list) */
@@ -884,10 +891,10 @@ int func_003C2490(int f)
     return 0;
 }
 
-/* 0x003C2570, 0x6C bytes. */
+/* 0x003C2570, 0x6C bytes, matching. */
 int func_003C2570(void)
 {
-    u8 k = func_00362570();
+    u32 k = func_00362570();
 
     if (func_00329870() == 0)
         return 0;
@@ -896,9 +903,12 @@ int func_003C2570(void)
     case 2:
     case 4:
         return 1;
-    default:
-        return 0;
+    case 1:
+    case 3:
+    case 5:
+        break;
     }
+    return 0;
 }
 
 /* 0x003C25E0, 0xDC bytes, matching. Whether officer `o`'s force fights on the player's side. */
@@ -1179,10 +1189,9 @@ void func_003C31C0(void)
     case 2:
     case 4:
     default:
-        p = t;
         for (k = 0; k < 8; k++)
             t[k] = 0x19F;
-        for (k = 0; k < 8; k++) {
+        for (k = 0, p = t; k < 8; k++) {
             x = func_003620E0(0, k);
             if (officer_ok(x) && func_0032EB40(func_00327820(), x, 1) != 0)
                 *p++ = x;

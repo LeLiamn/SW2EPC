@@ -344,7 +344,8 @@ extern ps2ptr g_005BA6A0_a;                   /* the officer table (0x2C bytes e
 #define g_005BA6A0 ((u8 *)PS2_PTR(g_005BA6A0_a))
 #define g_005BA6A0_SET(v) (g_005BA6A0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6A0;
+extern u8 *g_005BA6A0[];
+#define g_005BA6A0 (g_005BA6A0[0])
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
@@ -353,7 +354,8 @@ extern ps2ptr g_005BA7C8_a;                   /* the unit records (0x20 bytes ea
 #define g_005BA7C8 ((u8 *)PS2_PTR(g_005BA7C8_a))
 #define g_005BA7C8_SET(v) (g_005BA7C8_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA7C8;
+extern u8 *g_005BA7C8[];
+#define g_005BA7C8 (g_005BA7C8[0])
 #define g_005BA7C8_a (*(ps2ptr *)&g_005BA7C8)
 #define g_005BA7C8_SET(v) (g_005BA7C8 = (v))
 #endif

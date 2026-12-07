@@ -670,7 +670,8 @@ extern ps2ptr g_005BA6A0_a;
 #define g_005BA6A0 ((u8 *)PS2_PTR(g_005BA6A0_a))
 #define g_005BA6A0_SET(v) (g_005BA6A0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6A0;
+extern u8 *g_005BA6A0[];
+#define g_005BA6A0 (g_005BA6A0[0])
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
@@ -695,7 +696,8 @@ extern ps2ptr g_005BBF18_a;
 #define g_005BBF18 ((u8 *)PS2_PTR(g_005BBF18_a))
 #define g_005BBF18_SET(v) (g_005BBF18_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BBF18;
+extern u8 *g_005BBF18[];
+#define g_005BBF18 (g_005BBF18[0])
 #define g_005BBF18_a (*(ps2ptr *)&g_005BBF18)
 #define g_005BBF18_SET(v) (g_005BBF18 = (v))
 #endif
@@ -704,7 +706,7 @@ extern ps2ptr g_005BBF1C_a;
 #define g_005BBF1C ((u8 *)PS2_PTR(g_005BBF1C_a))
 #define g_005BBF1C_SET(v) (g_005BBF1C_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BBF1C;
+#define g_005BBF1C (((u8 **)&g_005BBF18)[1])   /* the second of a pair */
 #define g_005BBF1C_a (*(ps2ptr *)&g_005BBF1C)
 #define g_005BBF1C_SET(v) (g_005BBF1C = (v))
 #endif
@@ -727,12 +729,12 @@ void func_003E0A50(void)
     }
 }
 
-/* 0x003E2330, 0x5C bytes. */
+/* 0x003E2330, 0x5C bytes, matching. */
 int func_003E2330(int o)
 {
     if (o < 0 || o >= 0x19F)
         return 0x169;
-    return func_003E2200(g_005BA6A0[func_002F27D0(o) * 0x2C + 6]);
+    return func_003E2200(((u8 (*)[0x2C])g_005BA6A0)[func_002F27D0(o)][6]);
 }
 
 /* 0x003E27A0, 0xC8 bytes, matching. */
@@ -1003,12 +1005,22 @@ int func_003E5930(void)
     return func_003E5830();
 }
 
-/* 0x003E5D80, 0x60 bytes. Loads the battle message file. */
+/* 0x003E5D80, 0x60 bytes, matching. Loads the battle message file. */
 void func_003E5D80(void)
 {
-    g_0045D844_SET((int *)func_001026D0(1, 0x4AC, 0, 1, 0, 0, g_0045C628, 0x15C));
-    g_005BBF18_SET((u8 *)g_0045D844 + g_0045D844[0]);
-    g_005BBF1C_SET((u8 *)g_0045D844 + g_0045D844[1]);
+    int *f = (int *)func_001026D0(1, 0x4AC, 0, 1, 0, 0, g_0045C628, 0x15C);
+
+#ifdef SW2E_PC
+    g_0045D844_SET(f);
+    g_005BBF18_SET((u8 *)f + f[0]);
+    g_005BBF1C_SET((u8 *)f + f[1]);
+#else
+    u8 **t = (void *)&g_005BBF18;
+
+    t[0] = (u8 *)f + f[0];
+    t[1] = (u8 *)f + f[1];
+    g_0045D844_SET(f);
+#endif
 }
 
 /* 0x003E5DE0, 0x20 bytes, matching. */
@@ -1469,7 +1481,8 @@ extern ps2ptr g_007BF770_a;
 #define g_007BF770 ((u8 *)PS2_PTR(g_007BF770_a))
 #define g_007BF770_SET(v) (g_007BF770_a = PS2_ADDR(v))
 #else
-extern u8 *g_007BF770;
+extern u8 *g_007BF770[];
+#define g_007BF770 (g_007BF770[0])
 #define g_007BF770_a (*(ps2ptr *)&g_007BF770)
 #define g_007BF770_SET(v) (g_007BF770 = (v))
 #endif
@@ -1478,21 +1491,22 @@ extern u8 g_0056CCC8[4];
 int func_001204B0(char *buf, const char *fmt, ...);
 void func_002C7310(int x, int y, int a, int w, int h, int b, int c);
 
-/* 0x003E3270, 0x1F8 bytes. Draws time `t` (in 50 Hz frames) as mm:ss:cc. */
+/* 0x003E3270, 0x1F8 bytes, matching. Draws time `t` (in 50 Hz frames) as mm:ss:cc. */
 void func_003E3270(int x, int y, int a, int b, int c, u32 t)
 {
-    char buf[16], *s = buf;
+    char buf[16], *s;
     int i;
 
     func_001204B0(buf, g_0045C5B0, (int)(t / 0x32 / 0x3C), t / 0x32 % 0x3C,
-                  (u32)((int)t % 0x32 * 100) / 0x32);
+                  t % 0x32 * 100 / 0x32);
+    s = buf;
     for (i = 0; i < 8; i++, x += 0xC) {
         if (i == 2) {
             func_001ABEA0(g_0045D838, 1, x, y, a, 0xC, 0xC, 0, 0, 0xc, 0xb, b, c, 0);
         } else if (i == 5) {
             func_001ABEA0(g_0045D838, 1, x, y, a, 0xC, 0xC, 0xC, 0, 0xc, 0xb, b, c, 0);
         } else {
-            int d = *s++ - '0';
+            int d = (u8)*s++ - '0';
 
             if (d >= 0 && d < 10)
                 func_001ABEA0(g_0045D838, 0, x, y, a, 0xC, 0xC, d * 0xC, 0, 0xc, 0xc, b, c, 0);
@@ -1505,10 +1519,16 @@ void func_003E3470(int x, int y, int a, int w, int h, u8 r, u8 g, u8 b, u8 alpha
 {
     u8 c[4];
 
-    c[0] = 0;
-    c[1] = 0;
-    c[2] = 0;
-    c[3] = 0;
+    {
+        u8 *q = c;
+        int n = 4;
+
+        if (q != 0) {
+            do {
+                *q++ = 0;
+            } while (--n != 0);
+        }
+    }
     c[3] = alpha;
     c[0] = r;
     c[1] = g;
@@ -1624,7 +1644,8 @@ extern ps2ptr g_007BF750_a;
 #define g_007BF750 ((u8 *)PS2_PTR(g_007BF750_a))
 #define g_007BF750_SET(v) (g_007BF750_a = PS2_ADDR(v))
 #else
-extern u8 *g_007BF750;
+extern u8 *g_007BF750[];
+#define g_007BF750 (g_007BF750[0])
 #define g_007BF750_a (*(ps2ptr *)&g_007BF750)
 #define g_007BF750_SET(v) (g_007BF750 = (v))
 #endif
@@ -1634,7 +1655,8 @@ extern ps2ptr g_005BA7CC_a;                  /* the stage's script file */
 #define g_005BA7CC ((u32 *)PS2_PTR(g_005BA7CC_a))
 #define g_005BA7CC_SET(v) (g_005BA7CC_a = PS2_ADDR(v))
 #else
-extern u32 *g_005BA7CC;
+extern u32 *g_005BA7CC[];
+#define g_005BA7CC (g_005BA7CC[0])
 #define g_005BA7CC_a (*(ps2ptr *)&g_005BA7CC)
 #define g_005BA7CC_SET(v) (g_005BA7CC = (v))
 #endif
@@ -1748,9 +1770,9 @@ void func_003E5690(void)
 
     for (y = 0; y < 0x20; y++) {
         for (x = 0; x < 0x20; x++) {
+            c[0] = x;
+            c[1] = y;
             for (s = 0; s < 4; s++) {
-                c[0] = x;
-                c[1] = y;
                 if (func_0018F800(c, s * 2) != 0)
                     func_0018F890(c, s * 2, 2);
             }
@@ -1860,7 +1882,8 @@ extern ps2ptr g_0072C860_a;
 #define g_0072C860 ((u8 *)PS2_PTR(g_0072C860_a))
 #define g_0072C860_SET(v) (g_0072C860_a = PS2_ADDR(v))
 #else
-extern u8 *g_0072C860;
+extern u8 *g_0072C860[];
+#define g_0072C860 (g_0072C860[0])
 #define g_0072C860_a (*(ps2ptr *)&g_0072C860)
 #define g_0072C860_SET(v) (g_0072C860 = (v))
 #endif
@@ -1869,7 +1892,8 @@ extern ps2ptr g_0072C868_a;
 #define g_0072C868 ((u8 *)PS2_PTR(g_0072C868_a))
 #define g_0072C868_SET(v) (g_0072C868_a = PS2_ADDR(v))
 #else
-extern u8 *g_0072C868;
+extern u8 *g_0072C868[];
+#define g_0072C868 (g_0072C868[0])
 #define g_0072C868_a (*(ps2ptr *)&g_0072C868)
 #define g_0072C868_SET(v) (g_0072C868 = (v))
 #endif
@@ -2012,7 +2036,7 @@ int func_003E6F90(u8 *o)
     return 0;
 }
 
-/* 0x003E7050, 0xFC bytes. The second side's strength against the first's (0.7 to 2). */
+/* 0x003E7050, 0xFC bytes, matching. The second side's strength against the first's (0.7 to 2). */
 float func_003E7050(void)
 {
     u32 a, b;
@@ -2023,7 +2047,7 @@ float func_003E7050(void)
     b = func_0035F2D0(1);
     f = (float)b / (float)a;
     f = f > 0.7f ? f : 0.7f;
-    return 2.0f <= f ? 2.0f : f;
+    return f > 2.0f ? 2.0f : f;
 }
 
 /* 0x003E7150, 0x110 bytes. Loads the horse models. */

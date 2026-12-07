@@ -1603,13 +1603,13 @@ void func_003A4E50(int o)
 
 typedef struct { int v[16]; } Int16s;
 
-/* 0x003A5290, 0x90 bytes. Marks the special pages of officer `o`. */
+/* 0x003A5290, 0x90 bytes, matching. Marks the special pages of officer `o`. */
 void func_003A5290(int o)
 {
     Int16s t = *(Int16s *)g_0041BFB0;
     int k;
 
-    for (k = 0; k < 0x10; k++) {
+    for (k = 0; k <= 0xF; k++) {
         if (o == t.v[k])
             func_003A1410(k, 1);
     }

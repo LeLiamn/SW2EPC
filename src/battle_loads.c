@@ -24,12 +24,14 @@ extern char g_0042A398[];                /* the source file name (for the loader
 #define GAME_MODE (*(int *)(g_00669D60 + 0x58))
 #define STAGE (*(int *)(g_00669D60 + 0x60))
 
-/* 0x0022DEC0, 0x154 bytes. Loads slot `k`'s file: slot 1 entry 0x8F9 in modes 5 / 6 of
+/* 0x0022DEC0, 0x154 bytes, matching. Loads slot `k`'s file: slot 1 entry 0x8F9 in modes 5 / 6 of
  * g_0045D464 (else none); in game mode 3 entry 0x8F8; else its first entry + `stage`. */
 void func_0022DEC0(u32 k, int stage)
 {
+    int m = g_0045D464;
+
     if (k == 1) {
-        if (g_0045D464 == 5)
+        if (m == 5)
             g_0045D4B0[k] = PS2_ADDR(func_001026D0(1, 0x8F9, 0, 0, 0, 0, g_0042A398, 0x12B));
         else if (g_0045D464 == 6)
             g_0045D4B0[k] = PS2_ADDR(func_001026D0(1, 0x8F9, 0, 0, 0, 0, g_0042A398, 0x12F));
@@ -43,16 +45,16 @@ void func_0022DEC0(u32 k, int stage)
     }
 }
 
-/* 0x0022E150, 0x128 bytes. Loads both slots' files for the stage (scenario record 0x54 in game
+/* 0x0022E150, 0x128 bytes, matching. Loads both slots' files for the stage (scenario record 0x54 in game
  * mode 2, 0x55 in mode 3, else the stage's; its +2 halfword), not in game mode 2. */
 void func_0022E150(void)
 {
     int s;
-    u16 stage;
+    int stage;
     u32 k;
 
-    if (GAME_MODE == 2)
-        s = *(int *)(g_00669D60 + 0x60 + *(int *)(g_00669D60 + 0x238) % 5 * 4);
+    if (((int *)g_00669D60)[0x16] == 2)
+        s = ((int *)(g_00669D60 + 0x60))[*(int *)(g_00669D60 + 0x238) % 5];
     else
         s = STAGE;
     if (GAME_MODE == 2)

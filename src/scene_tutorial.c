@@ -413,18 +413,22 @@ void func_003F3790(void)
     }
 }
 
-/* 0x003F3840, 0x128 bytes. Empties the entries of the list (whose ruler's entry is in it) and
+/* 0x003F3840, 0x128 bytes, matching. Empties the entries of the list (whose ruler's entry is in it) and
  * sends their officers away. */
 void func_003F3840(void)
 {
     int n = func_003F2B90();
-    int i, j;
+    int entry;
+    int i;
+    int j;
 
     for (i = 0; i < n; i++) {
-        int entry = SETUP_LIST()[i];
-        int game = func_0030AFF0(entry);
+        int game;
         int m;
         int *officers;
+
+        entry = SETUP_LIST()[i];
+        game = func_0030AFF0(entry);
 
         if (func_003F3690(func_002F8F20(game)) != 0)
             func_003F3470(game);
@@ -579,10 +583,11 @@ void func_003F3FF0(void)
 void func_003F4150(void)
 {
     int list[28];
-    int *p = list;
+    int *p;
     int n = func_002FB320(func_00327D50(), list);
     int i;
 
+    p = list;
     for (i = 0; i < n; i++) {
         int e = *p;
 

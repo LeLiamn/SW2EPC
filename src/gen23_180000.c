@@ -1166,9 +1166,15 @@ void func_00290770(int param_1, int param_2, int param_3, int param_4)
 
 /* MISSING ['0x411980', '0x411984', '0x411988', '0x41198c', '0x411990', '0x411994', '0x411998', '0x41199c', '0x4119a0', '0x4119a4'] */
 
-/* 0x0029CC10, 0x5C bytes. */
+/* 0x0029CC10, 0x5C bytes, matching. */
 void func_0029CC10(int param_1, int param_2, u8 *param_3)
 {
+#ifndef SW2E_PC
+    /* (the original's local table, initialised from its template at 0x00411B40) */
+    void (*t[4])(int, int, u8 *) = { func_0029CA20, func_0029CAB0, func_0029CB20, func_0029CB90 };
+
+    t[*(u8 *)(param_3 + 0x58)](param_1, param_2, param_3);
+#else
     ps2ptr apuStack_10[4];
 
   
@@ -1177,7 +1183,7 @@ void func_0029CC10(int param_1, int param_2, u8 *param_3)
   apuStack_10[2] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_00411B48)));
   apuStack_10[3] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_00411B4C)));
   ((void (*)(int, int, u8 *))PS2_FUNC(apuStack_10[*(u8 *)(param_3 + 0x58)]))(param_1, param_2, param_3);   /* (a0-a2 passed on) */
-  return;
+#endif
 }
 
 /* MISSING ['0x411b50', '0x411b54', '0x411b58'] */
@@ -1736,15 +1742,26 @@ int func_0038E8F0(int param_1)
 
 /* MISSING ['0x7ba7f8'] */
 
-/* 0x003AFD90, 0xB4 bytes. For both sides, stores (0x003AFB50) the five values given by the
+/* 0x003AFD90, 0xB4 bytes, matching. For both sides, stores (0x003AFB50) the five values given by the
  * functions whose code addresses are at 0x0041C140. */
 void func_003AFD90(void)
 {
     u32 s, k;
+#ifndef SW2E_PC
+    /* (the original's local table, initialised from its template at 0x0041C140) */
+    int (*t[5])(u32) = {
+        (int (*)(u32))func_003AFBD0, (int (*)(u32))func_003AFC50, (int (*)(u32))func_003AFCD0,
+        func_003AFD40, (int (*)(u32))func_003AFD70
+    };
 
     for (s = 0; s < 2; s++)
         for (k = 0; k < 5; k++)
+            func_003AFB50(s, k, t[k](s));
+#else
+    for (s = 0; s < 2; s++)
+        for (k = 0; k < 5; k++)
             func_003AFB50(s, k, ((int (*)(u32))PS2_FUNC(*(u32 *)(g_0041C140 + k * 4)))(s));
+#endif
 }
 
 /* MISSING ['0x45d7fc'] */

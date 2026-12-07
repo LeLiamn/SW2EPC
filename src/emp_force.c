@@ -101,11 +101,17 @@ int func_002F8CB0(int f)
     return is_officer(func_002F8F20(f));
 }
 
-/* 0x002F8D20, 0x8C bytes. Force `f` loses its leader. */
+/* 0x002F8D20, 0x8C bytes, matching. Force `f` loses its leader. */
 void func_002F8D20(int f)
 {
-    if (is_force(f))
-        *(u16 *)frc(f) = 0x19F;
+    if (is_force(f)) {
+        u8 *b;
+
+        if (!is_force(f))
+            f = 0x19;
+        b = func_0030CCC0();
+        *(u16 *)(b + f * 0x78) = 0x19F;
+    }
 }
 
 /* 0x002F8DB0, 0x24 bytes, matching. Writes force `f`'s leader's title. */
@@ -722,11 +728,15 @@ int func_002FABC0(int f)
 int func_002FAD90(int f)
 {
     int base = func_002FAD20(f);
-    int v = (func_002F9390(f, 2) + func_002F9390(f, 0) + func_002F9390(f, 1)) * 7 / 10;
+    int v = func_002F9390(f, 0);
 
-    v = CLAMP0(v, 0x348);
+    v += func_002F9390(f, 1);
+    v = (int)(func_002F9390(f, 2) + v) * 7 / 10;
+    v = v > 0x348 ? 0x348 : v;
+    v = v > 0 ? v : 0;
     v = base + v + (func_002FBD80(f) + func_002FBDA0(f)) * 0x28;
-    return CLAMP0(v, 1000);
+    v = v > 1000 ? 1000 : v;
+    return v > 0 ? v : 0;
 }
 
 /* 0x002FAEA0, 0x8C bytes, matching. Sets the relation of forces `f` and `g` both ways (kinds 2 and 3 are
@@ -950,19 +960,30 @@ int func_002FB6D0(int f)
     return func_002FB5A0(f, 0);
 }
 
-/* 0x002FB6F0, 0xCC bytes. Force `f`'s most experienced active officer (0x19F for none). */
+/* 0x002FB6F0, 0xCC bytes, matching. Force `f`'s most experienced active officer (0x19F for none). */
 int func_002FB6F0(int f)
 {
-    u32 *l = func_002F7B10(), best = 0x19F;
-    int n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8160, f, 0, 1, 0), e = 0, k;
+    int n;
+    int best;
+    int e;
+    int k;
+    u32 *l;
+    int x;
 
-    for (k = 0; k < n; k++) {
-        int x = func_002F34E0(l[k]);
-
-        if (e < x || best > 0x19E) {
-            best = l[k];
-            e = x;
-        }
+    l = func_002F7B10();
+    n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8160, f, 0, 1, 0);
+    best = 0x19F;
+    e = 0;
+    k = 0;
+    if (n > 0) {
+        do {
+            x = func_002F34E0(*l);
+            if (e < x || !is_officer(best)) {
+                best = *l;
+                e = x;
+            }
+            l++;
+        } while (++k < n);
     }
     return best;
 }
@@ -996,27 +1017,24 @@ int func_002FB8B0(void)
     return 0x19;
 }
 
-#pragma push
-#pragma opt_propagation on
-/* 0x002FB910, 0xB8 bytes. The highest number (from 0x18 down) no force in play has as its
+/* 0x002FB910, 0xB8 bytes, matching. The highest number (from 0x18 down) no force in play has as its
  * +0x12 (0x19 for none). */
 int func_002FB910(void)
 {
-    int k, f;
+    int k, v, f;
 
-    for (k = 0; k < 0x19; k++) {
-        int v = 0x18 - k;
-
+    k = 0;
+    do {
+        v = 0x18 - k;
         for (f = 0; f < 0x19; f++) {
             if (func_002F8CB0(f) != 0 && v == func_002F9990(f))
                 break;
         }
         if (!is_force(f))
             return v;
-    }
+    } while (++k < 0x19);
     return 0x19;
 }
-#pragma pop
 
 /* 0x002FB9D0, 0x6C bytes, matching. A region's size class by its number of forces (1-5). */
 int func_002FB9D0(int r)

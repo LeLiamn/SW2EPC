@@ -41,7 +41,7 @@ extern u8 g_00669F98[0x4];
 extern u8 g_0068F0F8[0x8];
 extern u8 g_00732214[0xC];
 extern u8 g_007325A8[0x10];
-extern u8 g_00752940[0x4];
+extern u8 g_00752940[];
 extern u8 g_0076E9C0[0x10];
 extern u8 g_007991C0[0x10];
 extern u8 g_0079934C[0x4];
@@ -180,26 +180,21 @@ void func_00217BC0(void)
     }
 }
 
-/* 0x00245FC0, 0x5C bytes. */
+/* 0x00245FC0, 0x5C bytes, matching. */
 int func_00245FC0(u8 *param_1, int param_2)
 {
-    int bVar1;
-    u16 * puVar2;
+    u16 *q;
 
-    if (*(u16 *)(param_1 + 0x58) == 0xFFFF) {
-        puVar2 = (u16 *)0;
+    if (*(u16 *)(param_1 + 0x58) == 0xFFFF)
+        q = (u16 *)0;
+    else
+        q = (u16 *)PS2_PTR((*(u32 *)g_00752940 + (u32)*(u16 *)(param_1 + 0x58) * 2));
+    if ((u32)param_2 < *q) {
+        *q = *q - (u16)param_2;
+        return 0;
     }
-    else {
-        puVar2 = (u16 *)PS2_PTR((*(u32 *)g_00752940 + (u32)*(u16 *)(param_1 + 0x58) * 2));
-    }
-    bVar1 = *puVar2 <= param_2;
-    if (bVar1) {
-        *puVar2 = 0;
-    }
-    else {
-        *puVar2 = *puVar2 - (short)param_2;
-    }
-    return bVar1;
+    *q = 0;
+    return 1;
 }
 
 /* 0x00254210, 0x100 bytes. */
@@ -1105,44 +1100,21 @@ void func_003A2D20(void)
 
 /* MISSING ['0x41c160', '0x41c164', '0x41c168', '0x41c16c', '0x41c170', '0x41c174', '0x41c178', '0x41c17c'] */
 
-/* 0x003CE530, 0xBC bytes. */
+/* 0x003CE530, 0xBC bytes, matching. */
 int func_003CE530(void)
 {
     int lVar2;
-    int lVar4;
-    u32 uVar1;
-    u32 uVar3;
-    int uVar5;
 
-    lVar2 = func_00329540(0x15D);
-    if (lVar2 == 0) {
-        uVar3 = func_00327C70();
-        if (uVar3 < 0xB) {
-            uVar1 = 0;
-        }
-        else {
-            lVar2 = func_00337A10(0x176);
-            lVar4 = func_00327820();
-            if (lVar2 == lVar4) {
-                uVar5 = func_00327820();
-                lVar2 = func_0032EB40(uVar5, 8, 0);
-                if ((lVar2 == 0) &&
-                      ((lVar2 = func_0032EE10(8), lVar2 == 0 || (lVar2 = func_003C1120(8), lVar2 == 0)))) {
-                    uVar1 = 0;
-                }
-                else {
-                    uVar1 = 1;
-                }
-            }
-            else {
-                uVar1 = 0;
-            }
-        }
-    }
-    else {
-        uVar1 = 0;
-    }
-    return uVar1;
+    if (func_00329540(0x15D) != 0)
+        return 0;
+    if ((u32)func_00327C70() < 0xB)
+        return 0;
+    lVar2 = func_00337A10(0x176);
+    if (lVar2 != func_00327820())
+        return 0;
+    if (func_0032EB40(func_00327820(), 8, 0) == 0 && (func_0032EE10(8) == 0 || func_003C1120(8) == 0))
+        return 0;
+    return 1;
 }
 
 /* 0x003CEB30, 0xB4 bytes, matching. */
@@ -1184,73 +1156,33 @@ int func_003CEB30(void)
     return bVar1;
 }
 
-/* 0x003CEDD0, 0x154 bytes. */
+/* 0x003CEDD0, 0x154 bytes, matching. */
 int func_003CEDD0(void)
 {
-    int lVar3;
-    int lVar5;
-    u32 uVar1;
     int uVar2;
-    u32 uVar4;
+    int lVar3;
 
     uVar2 = func_00327820();
-    lVar3 = func_00329540(0x16B);
-    if (lVar3 == 0) {
-        uVar4 = func_00327C70();
-        if ((uVar4 < 6) && (lVar3 = func_00329540(0x16A), lVar3 == 0)) {
-            uVar1 = 0;
-        }
-        else {
-            lVar3 = func_0032EB40(uVar2, 0x1B, 1);
-            if (lVar3 == 0) {
-                uVar1 = 0;
-            }
-            else {
-                lVar3 = func_0032EB40(uVar2, 5, 0);
-                if (lVar3 == 0) {
-                    uVar1 = 0;
-                }
-                else {
-                    lVar3 = func_002F5CC0(0x1B);
-                    lVar5 = func_002F5CC0(5);
-                    if (lVar3 == lVar5) {
-                        lVar3 = func_002F3BB0(0x12);
-                        if (lVar3 == 0) {
-                            uVar1 = 0;
-                        }
-                        else {
-                            lVar3 = func_0032EB40(uVar2, 0x12, 0);
-                            if (lVar3 == 0) {
-                                lVar3 = func_003C1120(0x12);
-                                if (lVar3 == 0) {
-                                    lVar3 = func_00328270();
-                                    if ((lVar3 == 0) || (lVar3 = func_00328270(), lVar3 == 2)) {
-                                        uVar1 = 1;
-                                    }
-                                    else {
-                                        uVar1 = 0;
-                                    }
-                                }
-                                else {
-                                    uVar1 = 0;
-                                }
-                            }
-                            else {
-                                uVar1 = 0;
-                            }
-                        }
-                    }
-                    else {
-                        uVar1 = 0;
-                    }
-                }
-            }
-        }
-    }
-    else {
-        uVar1 = 0;
-    }
-    return uVar1;
+    if (func_00329540(0x16B) != 0)
+        return 0;
+    if (func_00327C70() < 6 && func_00329540(0x16A) == 0)
+        return 0;
+    if (func_0032EB40(uVar2, 0x1B, 1) == 0)
+        return 0;
+    if (func_0032EB40(uVar2, 5, 0) == 0)
+        return 0;
+    lVar3 = func_002F5CC0(0x1B);
+    if (lVar3 != func_002F5CC0(5))
+        return 0;
+    if (func_002F3BB0(0x12) == 0)
+        return 0;
+    if (func_0032EB40(uVar2, 0x12, 0) != 0)
+        return 0;
+    if (func_003C1120(0x12) != 0)
+        return 0;
+    if (func_00328270() != 0 && func_00328270() != 2)
+        return 0;
+    return 1;
 }
 
 /* 0x003CEF30, 0x100 bytes, matching. */
@@ -1303,47 +1235,27 @@ int func_003CEF30(void)
     return bVar1;
 }
 
-/* 0x003CF500, 0xE0 bytes. */
+/* 0x003CF500, 0xE0 bytes, matching. */
 int func_003CF500(void)
 {
-    int bVar1;
-    int lVar4;
     int uVar2;
     int uVar3;
+    int ok;
 
     uVar2 = func_00327820();
     uVar3 = func_003620E0(0, 0);
-    if (uVar3 < 0x19F) {
-        lVar4 = func_00329540(0x186);
-        if (lVar4 == 0) {
-            lVar4 = func_003C26C0(uVar2);
-            if (lVar4 == 0) {
-                bVar1 = false;
-            }
-            else {
-                lVar4 = func_003C27A0(0, 0x12, 5, 0x19F, 0x19F);
-                if (lVar4 == 2) {
-                    if (uVar3 == 0x12) {
-                        lVar4 = func_00328270();
-                        bVar1 = lVar4 == 1;
-                    }
-                    else {
-                        bVar1 = false;
-                    }
-                }
-                else {
-                    bVar1 = false;
-                }
-            }
-        }
-        else {
-            bVar1 = false;
-        }
-    }
-    else {
-        bVar1 = false;
-    }
-    return bVar1;
+    ok = uVar3 >= 0 && uVar3 < 0x19F;
+    if (ok == 0)
+        return 0;
+    if (func_00329540(0x186) != 0)
+        return 0;
+    if (func_003C26C0(uVar2) == 0)
+        return 0;
+    if (func_003C27A0(0, 0x12, 5, 0x19F, 0x19F) != 2)
+        return 0;
+    if (uVar3 != 0x12)
+        return 0;
+    return func_00328270() == 1;
 }
 
 /* 0x003D18D0, 0x788 bytes. */

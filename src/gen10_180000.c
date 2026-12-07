@@ -4366,14 +4366,14 @@ int func_003F0A00(u8 *param_1)
     return *(u32 *)(param_1 + 0x140);
 }
 
-/* 0x003F0EC0, 0x100 bytes. */
+/* 0x003F0EC0, 0x100 bytes, matching. */
 void func_003F0EC0(int param_1, int param_2, u8 *param_3)
 {
+    int iVar4;
     u32 auStack_20[8];
+    int iVar3;
     int iVar1;
     u8 * iVar2;
-    int iVar3;
-    int iVar4;
 
     iVar2 = param_3;
     iVar1 = *(int *)(iVar2 + 0x140);

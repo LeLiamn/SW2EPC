@@ -1431,20 +1431,21 @@ void func_00155140(Unit *u, Unit *v, u8 *hit, const float *target)
 }
 
 /* 0x00155260, 0xAC bytes. Thrown along `v` (the hit's speed +8, lift +9, reaction +0x10). */
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16U;   /* a quadword (lq/sq copies) */
+
 void func_00155260(Unit *u, u8 *hit, const u32 *v)
 {
-    int i;
+    float *m = (float *)((u8 *)u + 0x1E0);
+    Q16U *d = (Q16U *)&m[4];
 
     BIT(u, 0x27C, 0) = 1;
-    for (i = 0; i < 4; i++)
-        U32(u, 0x1F0 + i * 4) = v[i];
-    F32(u, 0x22C) = (float)(s8)hit[8];
-    for (i = 0; i < 4; i++)
-        U32(u, 0x1D0 + i * 4) = U32(u, 0x1F0 + i * 4);
+    *d = *(const Q16U *)v;
+    m[0x13] = (float)(s8)hit[8];
+    *(Q16U *)((u8 *)u + 0x1D0) = *d;
     func_00156AF0(u, S16(hit, 0x10));
-    if (hit[9] != 0) {
+    if ((s8)hit[9] != 0) {
         F32(u, 0x224) = (float)(s8)hit[9];
-        BIT(u, 0x27C, 1) = 1;
+        ((Bits8 *)(u + 0x27C))->f1 = 1;
     }
 }
 
@@ -3795,15 +3796,17 @@ int func_0015E8F0(u32 k)
     switch (k) {
     case 0:
     case 1:
-        r = RANDOM() % 100;
+        r = (RANDOM() & 0xFFFF) % 100;
         if (r < 0x19)
             return -1;
         if (r < 0x32)
             return 1;
         return 0;
     case 2:
-        r = RANDOM() % 100;
-        return r < 0x32 ? 1 : 0;
+        r = (RANDOM() & 0xFFFF) % 100;
+        if (r < 0x32)
+            return 1;
+        return 0;
     case 3:
         return 2;
     case 4:

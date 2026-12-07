@@ -92,8 +92,10 @@ u8 *func_0019FBC0(int item);
 /* 0x0019A7B0, 0x50 bytes. Loads the officer table (LINKDATA entry 0x33). */
 void func_0019A7B0(void)
 {
-    g_005BA69C_SET(func_001026D0(1, 0x33, 0, 1, 0, 0, g_00425688, 0xF5));
-    g_005BA6A0_SET(g_005BA69C + 4);
+    u8 *f = func_001026D0(1, 0x33, 0, 1, 0, 0, g_00425688, 0xF5);
+
+    *(u32 *)PS2_PTR(0x005BA69C) = PS2_ADDR(f);
+    *(u32 *)PS2_PTR(0x005BA6A0) = PS2_ADDR(f + 4);
 }
 
 /* A map coordinate in 100ths, kept within 0-0x63F. */
@@ -193,13 +195,13 @@ u32 func_0019AE90(u32 t)
     return t;
 }
 
-/* 0x0019AEF0, 0x20 bytes. The same, always 0x17. */
+/* 0x0019AEF0, 0x20 bytes, matching. The same, always 0x17. */
 static u32 func_0019AEF0(u32 t)
 {
-    switch (t) {
-    case 0x2D2:
-        return 0x17;
-    }
+    if (t != 0x2D2)
+        goto out;
+    return 0x17;
+out:
     return t;
 }
 
@@ -287,18 +289,18 @@ char *func_0019B240(char *out, u32 t)
     return out;
 }
 
-/* 0x0019B280, 0x58 bytes. Officer `id`'s name and title (from its table record). */
+/* 0x0019B280, 0x58 bytes, matching. Officer `id`'s name and title (from its table record). */
 char *func_0019B280(char *out, u32 id)
 {
-    u16 *r = (u16 *)(g_005BA6A0 + func_002F27D0(id) * 0x2C);
+    u16 *r = (u16 *)((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA6A0)) + func_002F27D0(id) * 0x2C);
 
     return func_0019B170(out, r[0], r[1]);
 }
 
-/* 0x0019B2E0, 0x58 bytes. The same with the player's title as 0x17. */
+/* 0x0019B2E0, 0x58 bytes, matching. The same with the player's title as 0x17. */
 void func_0019B2E0(char *out, u32 id)
 {
-    u16 *r = (u16 *)(g_005BA6A0 + func_002F27D0(id) * 0x2C);
+    u16 *r = (u16 *)((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA6A0)) + func_002F27D0(id) * 0x2C);
 
     func_0019B200(out, r[0], r[1]);
 }
@@ -664,44 +666,52 @@ int func_0019CD70(int p, u32 exp, int quiet)
     return 0;
 }
 
-/* 0x0019D1E0, 0x17C bytes. When player `p`'s battle officer `b` (life at 80% or more; not in
+/* 0x0019D1E0, 0x17C bytes, matching. When player `p`'s battle officer `b` (life at 80% or more; not in
  * modes 4 / 8 / 0x10) has a table record with a skill (one of three at +0x22 / +0x25) the
  * player lacks, it becomes the officer being studied (+0xBC; counters +0xC0 / +0xC2 reset). */
+extern u8 g_00693970[];                  /* the game state (officers at +0x100C0) */
+
 void func_0019D1E0(int p, int b)
 {
-    u8 *o = g_006A3A30[b], *r;
+    u8 *o = g_00693970 + b * 0xC0 + 0x100C0, *r;
     int i, k;
+    short *l = (short *)(o + 0x80);
 
     if (g_00669F60[0] & 0x1C)
         return;
-    if ((*(short *)(o + 0x80) * 0x50) / 100 > *(short *)(o + 0x84))
+    if ((l[0] * 0x50) / 100 > l[2])
         return;
     r = PS2_LOADP(u8 *, (o + 0x68));
-    i = (r - g_005BA6A0) / 0x2C;
+    i = (r - ((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA6A0)))) / 0x2C;
     if (i == (int)PSET(p, 0xBC))
         return;
     for (k = 0; k < 3; k++) {
         u32 lv = r[k + 0x25];
+        int s = r[k + 0x22];
 
-        if (lv != 0 && r[k + 0x22] < 0x28 && func_002F47A0(PSET(p, 0x88), r[k + 0x22]) < (int)lv)
+        if (lv != 0 && s < 0x28 && func_002F47A0(PSET(p, 0x88), s) < (int)lv)
             break;
     }
     if (k < 3) {
         PSET(p, 0xBC) = i;
-        U16(g_00669D60, p * 0x48 + 0xC0) = 0;
-        U16(g_00669D60, p * 0x48 + 0xC2) = 0;
+        *(u16 *)(g_00669D60 + p * 0x48 + 0xC0) = 0;
+        *(u16 *)(g_00669D60 + p * 0x48 + 0xC2) = 0;
     }
 }
 
-/* 0x0019D360, 0xA8 bytes. Adds `n` to player `p`'s study points while officer `b` is the one
+/* 0x0019D360, 0xA8 bytes, matching. Adds `n` to player `p`'s study points while officer `b` is the one
  * studied. */
 void func_0019D360(int p, int b, short n)
 {
+    u8 *s;
+
     if (g_00669F60[0] & 0x1C)
         return;
-    if ((int)PSET(p, 0xBC) != -1
-        && (int)PSET(p, 0xBC) == (PS2_LOADP(u8 *, (g_006A3A30[b] + 0x68)) - g_005BA6A0) / 0x2C)
-        U16(g_00669D60, p * 0x48 + 0xC2) += n;
+    s = g_00669D60 + p * 0x48;
+    if (*(int *)(s + 0xBC) != -1
+        && *(int *)(s + 0xBC) == (PS2_LOADP(u8 *, (g_00693970 + b * 0xC0 + 0x100C0 + 0x68))
+                                   - (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA6A0))) / 0x2C)
+        *(u16 *)(s + 0xC2) += n;
 }
 
 /* 0x0019D410, 0x6C bytes, matching. Counts player `p`'s study time; after 9000 frames it stops. */
@@ -1068,30 +1078,51 @@ void func_0019E820(void)
  * 100 skill 0x1F gives back life; then the counters and the 300-mark notice. */
 void func_0019EBA0(int p, u32 n)
 {
-    u32 v = n + PSET(p, 0x8C), before;
+    u8 *s = g_00669D60 + p * 0x48;
+    int v;
+    int before;
+    unsigned long long t = (unsigned long long)n + *(u32 *)(s + 0x8C);
 
-    if (v > 9999)
-        v = 9999;
-    PSET(p, 0x8C) = v;
-    if ((int)v % 100 == 0) {
-        u32 id = PSET(p, 0x88);
-        u8 k = g_004282B7;
+    if (t >= 10000)
+        t = 9999;
+    v = (int)t;
+    *(u32 *)(s + 0x8C) = v;
+    if ((u32)v % 100 == 0) {
+        u32 id = *(u32 *)(s + 0x88);
 
         if (func_0036DC80(id, 0x1F) != 0) {
-            u8 *b = g_006A3A30[p != 0];
-            short m = *(short *)(b + 0x80), l = m;
+            int q;
+            u8 k;
+            short *b;
+            short m, l;
 
-            if (*(short *)(b + 0x82) + func_0036DBA0(id, 0x1F) * k < m)
-                l = *(short *)(b + 0x82) + (short)func_0036DBA0(id, 0x1F) * k;
-            l = (l > m ? m : l) < 1 ? 0 : l > m ? m : l;
-            *(short *)(b + 0x82) = l;
-            if (*(short *)(b + 0x84) < l)
-                *(short *)(b + 0x84) = l;
+            switch (p) {
+            case 0:
+                q = 0;
+                break;
+            default:
+                q = 1;
+                break;
+            }
+            k = *(u8 *)PS2_PTR(0x004282B7);
+            b = (short *)(g_00693970 + q * 0xC0 + 0x100C0 + 0x80);
+            {
+                int x = func_0036DBA0(id, 0x1F) * k;
+
+                l = b[0];
+                if ((u32)(b[1] + x) < (u32)l)
+                    l = b[1] + func_0036DBA0(id, 0x1F) * k;
+            }
+            m = b[0];
+            l = (short)(m < l ? m : l) > 0 ? (m < l ? m : l) : 0;
+            b[1] = l;
+            if (b[2] < l)
+                b[2] = l;
         }
     }
     func_002695F0(p);
     before = v - n;
-    if (before < 300 && v >= 300)
+    if ((u32)before < 300 && (u32)v >= 300)
         func_00361640();
     func_00361FB0(v, before);
     func_003F7C60(v, before);
@@ -1575,19 +1606,15 @@ void func_0011ED38(void *p, int c, u32 n);
 int func_001A0670(void);
 int func_001A06D0(void);
 
-/* 0x0019FDD0, 0x208 bytes. Horse `k`'s unit record in the officer table (0x1B3 + k): its ids
- * (0x2F1 + 2k, 0x2F2 + 2k), fixed values and those from the horse (+6 kind, +8, +10, +12). */
+/* 0x0019FDD0, 0x208 bytes, matching. Horse `k`'s unit record in the officer table (0x1B3 + k): its ids
+ * (0x2F1 + 2k, 0x2F2 + 2k), fixed values and those from the horse (+6 kind, +8, +10, +11, +12). */
 void func_0019FDD0(int k)
 {
-    u32 a[6], b[6];
-    short *r = (short *)(g_005BA6A0 + (k + 0x1B3) * 0x2C);
-    u8 kind;
-    int i;
+    u32 a[6] = { 2, 2, 2, 3, 1, 1 };               /* (template at 0x00406A00) */
+    u32 b[6] = { 0x82, 0x82, 0x82, 0x8C, 0x64, 0x64 }; /* (template at 0x00406A20) */
+    short *r = (short *)((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA6A0)) + (k + 0x1B3) * 0x2C);
+    int kind;
 
-    for (i = 0; i < 6; i++) {
-        a[i] = g_00406A00[i];
-        b[i] = g_00406A20[i];
-    }
     kind = func_0019FBC0(k)[6];
     r[0] = k * 2 + 0x2F1;
     r[1] = k * 2 + 0x2F2;
@@ -1600,12 +1627,16 @@ void func_0019FDD0(int k)
     ((u8 *)r)[10] = 0;
     r[6] = func_0019FBC0(k)[10];
     r[7] = 0x50;
-    r[8] = 0;
+    r[8] = func_0019FBC0(k)[11] / 10;
     r[9] = 0x19;
     r[10] = (short)a[kind];
     r[11] = func_0019FBC0(k)[12];
     r[12] = (short)b[kind];
-    r[13] = 4 - (func_0019FBC0(k)[8] >> 1);
+    {
+        int v = func_0019FBC0(k)[8];
+
+        r[13] = 4 - v / 2;
+    }
     ((u8 *)r)[0x1C] = 0;
     ((u8 *)r)[0x1D] = 0;
     ((u8 *)r)[0x1E] = 0;
@@ -1617,8 +1648,7 @@ void func_0019FDD0(int k)
     ((u8 *)r)[0x26] = 0;
     ((u8 *)r)[0x24] = 0xFF;
     ((u8 *)r)[0x27] = 0;
-    r[0x14] = 0;
-    r[0x15] = 0;
+    *(u32 *)(r + 0x14) = 0;
 }
 
 /* 0x0019FFE0, 0x3C bytes, matching. The four horses' unit records. */

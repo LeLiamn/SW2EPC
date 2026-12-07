@@ -268,18 +268,13 @@ void func_001169C0(void)
     func_00116610();
 }
 
-/* 0x00116A00, 0xB4 bytes. Keeps a stream header (8 words); unless its second word is 0x1C, its
+typedef struct { float f[8]; } MovieHeader;   /* copied as floats (lwc1 / swc1) */
+
+/* 0x00116A00, 0xB4 bytes, matching. Keeps a stream header (8 words); unless its second word is 0x1C, its
  * last word becomes 0x18, or 0 when g_0045D26C is set. */
 void func_00116A00(u32 *header)
 {
-    g_00562A60[0] = header[0];
-    g_00562A60[1] = header[1];
-    g_00562A60[2] = header[2];
-    g_00562A60[3] = header[3];
-    g_00562A60[4] = header[4];
-    g_00562A60[5] = header[5];
-    g_00562A60[6] = header[6];
-    g_00562A60[7] = header[7];
+    *(MovieHeader *)g_00562A60 = *(MovieHeader *)header;
     if (header[1] != 0x1C) {
         header[7] = g_0045D26C != 0 ? 0 : 0x18;
         g_00562A60[7] = g_0045D26C != 0 ? 0 : 0x18;
@@ -325,7 +320,7 @@ void func_00116B40(void *arg)
 
 /* 0x00116BB0, 0xB8 bytes, matching. Plays movie `entry` (offset, size) of `data` in the player's thread
  * and waits for it; the player's result. */
-int func_00116BB0(u8 *data, int *entry)
+static int func_00116BB0(u8 *data, int *entry)
 {
     u8 *work = g_0045D268;
     ThreadParam t;
@@ -350,7 +345,7 @@ int func_00116BB0(u8 *data, int *entry)
 }
 
 /* 0x00116C70, 0x134 bytes, matching. Fills the player's parameters: 640 x 512, the callbacks. */
-void func_00116C70(int entry, int both)
+static void func_00116C70(int entry, int both)
 {
     g_00400C78.width = 0x280;
     g_00400C78.height = 0x200;
@@ -392,7 +387,7 @@ void func_00116DB0(int on)
     }
 }
 
-/* 0x00116E20, 0x180 bytes. Plays a movie: `data` with its entry table `entries`, `stop` /
+/* 0x00116E20, 0x180 bytes, matching. Plays a movie: `data` with its entry table `entries`, `stop` /
  * `on_frame` the caller's callbacks. When `timed`, waits afterwards as many frames as the
  * player's time (ms). The player's result, -1 without memory. */
 int func_00116E20(u8 *data, int entry, int *entries, int timed, int (*stop)(void),

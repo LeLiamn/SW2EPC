@@ -14,6 +14,7 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 extern u8 g_00772A74[0x18];
+extern u32 g_0045C9A0[];              /* a value per kind (func_003F1900) */
 extern u8 g_00772D1C[0x18];
 extern u8 g_00772D30[0x18];
 extern u8 g_00772D5C[0x18];
@@ -1497,7 +1498,7 @@ void func_0032FF70(int param_1)
 
 /* MISSING ['0x45d73c'] */
 
-/* 0x0036D9B0, 0x148 bytes. */
+/* 0x0036D9B0, 0x148 bytes, matching. */
 int func_0036D9B0(int param_1, int param_2)
 {
     u32 auStack_70[28];
@@ -1508,10 +1509,9 @@ int func_0036D9B0(int param_1, int param_2)
     int lVar5;
     u32 * puVar4;
 
-    if ((param_2 < 0) || (0x34 < param_2)) {
-        lVar2 = 0;
-    }
-    else {
+    if (param_2 < 0 || param_2 >= 0x35)
+        return 0;
+    {
         lVar5 = 0;
         iVar1 = func_002FB320(param_1, (int *)(auStack_70));
         iVar6 = 0;
@@ -1544,14 +1544,9 @@ int func_0036D9B0(int param_1, int param_2)
         if (param_2 == 0x27) {
             lVar2 = 1;
         }
-        if (lVar3 < lVar5) {
-            lVar3 = lVar5;
-        }
-        if (lVar3 <= lVar2) {
-            lVar2 = lVar3;
-        }
+        lVar5 = lVar3 < lVar5 ? lVar5 : lVar3;
+        return lVar2 < lVar5 ? lVar2 : lVar5;
     }
-    return lVar2;
 }
 
 /* 0x00371850, 0x6A8 bytes. */
@@ -2317,99 +2312,64 @@ int func_003E12A0(void)
     return uVar3;
 }
 
-/* 0x003ECD90, 0x118 bytes. */
+/* 0x003ECD90, 0x118 bytes, matching. */
 void func_003ECD90(void)
 {
-    int aiStack_70[28];
-    int bVar1;
-    int iVar2;
-    int iVar7;
-    int iVar8;
-    int lVar3;
-    int lVar4;
-    int * piVar6;
-    int uVar5;
+    int list[28];
+    int x;
+    int k;
+    int pick;
+    int f;
+    int n;
+    int ok;
 
-    lVar3 = func_002F4080(0);
-    lVar4 = func_00327D50();
-    if (lVar3 != lVar4) {
-        uVar5 = func_003EA160();
-        iVar2 = func_002FB320(uVar5, aiStack_70);
-        iVar7 = 0x19;
-        iVar8 = 0;
-        if (0 < iVar2) {
-            piVar6 = aiStack_70;
-            do {
-                lVar4 = func_0030C6A0(*piVar6);
-                if (lVar4 < 3) {
-                    iVar7 = aiStack_70[iVar8];
-                    break;
-                }
-                iVar8 = iVar8 + 1;
-                piVar6 = piVar6 + 1;
-            } while (iVar8 < iVar2);
-        }
-        if (iVar7 != 0x19) {
-            bVar1 = false;
-            if (-1 < lVar3) {
-                lVar4 = func_0030AB90();
-                bVar1 = lVar3 < lVar4;
-            }
-            if ((bVar1) && (lVar3 = func_002F8CB0(lVar3), lVar3 != 0)) {
-                func_002F7410(0);
-            }
-            func_002F7300(0, uVar5, iVar7, 2);
-        }
+    f = func_002F4080(0);
+    if (f == func_00327D50())
+        return;
+    x = func_003EA160();
+    n = func_002FB320(x, list);
+    pick = 0x19;
+    for (k = 0; k < n; k++) {
+        if (func_0030C6A0(list[k]) >= 3)
+            continue;
+        pick = list[k];
+        break;
     }
+    if (pick == 0x19)
+        return;
+    ok = f >= 0 && f < func_0030AB90();
+    if (ok && func_002F8CB0(f) != 0)
+        func_002F7410(0);
+    func_002F7300(0, x, pick, 2);
 }
 
-/* 0x003ECEB0, 0x10C bytes. */
+/* 0x003ECEB0, 0x10C bytes, matching. */
 void func_003ECEB0(void)
 {
-    u32 auStack_70[28];
-    int iVar2;
-    int iVar8;
-    int lVar6;
-    u32 * puVar1;
-    u32 * puVar7;
-    int uVar3;
-    int uVar4;
-    int uVar5;
+    u32 list[28];
+    u32 *state;
+    int x;
+    int y;
+    int n;
+    int k;
 
-    puVar1 = (u32 *)func_003EA000();
-    uVar3 = func_003EA160();
-    uVar4 = func_003EA180();
-    uVar5 = func_003EA0E0();
-    iVar2 = func_003EAB60(uVar5, (int *)(auStack_70));
-    lVar6 = func_00375BF0();
-    if ((lVar6 != 0) && (lVar6 = func_00375B90(), lVar6 == 1)) {
-        func_002FAF30(uVar3, uVar4);
-        lVar6 = func_0036B260();
-        if (lVar6 == 0) {
+    state = (u32 *)func_003EA000();
+    x = func_003EA160();
+    y = func_003EA180();
+    n = func_003EAB60(func_003EA0E0(), (int *)list);
+    if (func_00375BF0() != 0 && func_00375B90() == 1) {
+        func_002FAF30(x, y);
+        if (func_0036B260() != 0) {
+            for (k = 0; k < n; k++)
+                func_003EA330(list[k]);
+        } else {
             func_003ECD90();
-            iVar8 = 0;
-            if (0 < iVar2) {
-                puVar7 = auStack_70;
-                do {
-                    func_003EA310(*puVar7);
-                    func_003EA1C0(*puVar7);
-                    iVar8 = iVar8 + 1;
-                    puVar7 = puVar7 + 1;
-                } while (iVar8 < iVar2);
+            for (k = 0; k < n; k++) {
+                func_003EA310(list[k]);
+                func_003EA1C0(list[k]);
             }
         }
-        else {
-            iVar8 = 0;
-            if (0 < iVar2) {
-                puVar7 = auStack_70;
-                do {
-                    func_003EA330(*puVar7);
-                    iVar8 = iVar8 + 1;
-                    puVar7 = puVar7 + 1;
-                } while (iVar8 < iVar2);
-            }
-        }
-        *puVar1 = 3;
+        *state = 3;
     }
 }
 
@@ -2581,58 +2541,28 @@ int func_003EF400(int param_1, int param_2)
     return bVar1;
 }
 
-/* 0x003F16C0, 0x110 bytes. */
+/* 0x003F16C0, 0x110 bytes, matching. */
 int func_003F16C0(u32 *param_1)
 {
-    int aiStack_70[28];
-    int iVar1;
-    int iVar4;
-    int iVar6;
-    int lVar3;
-    int * piVar5;
-    u32 uVar2;
+    int list[28];
+    int n, k;
 
     func_00320F00();
     *param_1 = 0;
-    lVar3 = func_00327CC0();
-    if (lVar3 == 2) {
-        iVar4 = 0;
-        iVar6 = 0;
-        lVar3 = func_0030AB90();
-        if (0 < lVar3) {
-            piVar5 = aiStack_70;
-            do {
-                iVar6 = iVar6 + 1;
-                *piVar5 = 0x19;
-                piVar5 = piVar5 + 1;
-                iVar1 = func_0030AB90();
-            } while (iVar6 < iVar1);
+    if (func_00327CC0() != 2)
+        return 0;
+    n = 0;
+    for (k = 0; k < func_0030AB90(); k++)
+        list[k] = 0x19;
+    for (k = 0; k < func_0030AB90(); k++) {
+        if (func_0030B240(k, 0) == 1) {
+            func_0030B1B0(k, 0, 2);
+            list[n++] = k;
         }
-        iVar6 = 0;
-        lVar3 = func_0030AB90();
-        if (0 < lVar3) {
-            piVar5 = aiStack_70;
-            do {
-                lVar3 = func_0030B240(iVar6, 0);
-                if (lVar3 == 1) {
-                    func_0030B1B0(iVar6, 0, 2);
-                    *piVar5 = iVar6;
-                    iVar4 = iVar4 + 1;
-                    piVar5 = piVar5 + 1;
-                }
-                iVar6 = iVar6 + 1;
-                iVar1 = func_0030AB90();
-            } while (iVar6 < iVar1);
-        }
-        if (0 < iVar4) {
-            func_0030E390(0xC, 0, 0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF, aiStack_70, iVar4);
-        }
-        uVar2 = 1;
     }
-    else {
-        uVar2 = 0;
-    }
-    return uVar2;
+    if (n > 0)
+        func_0030E390(0xC, 0, 0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF, list, n);
+    return 1;
 }
 
 /* 0x003F17D0, 0x34 bytes, matching. */
@@ -2649,54 +2579,28 @@ int func_003F17D0(void)
     return uStack_4;
 }
 
-/* 0x003F1900, 0x128 bytes. */
+/* 0x003F1900, 0x128 bytes, matching. */
 int func_003F1900(u32 *param_1)
 {
-    u32 auStack_20[8];
-    int iVar1;
-    int iVar2;
-    int iVar6;
-    int iVar7;
-    int lVar4;
-    u32 * puVar5;
-    u32 uVar3;
+    u32 list[8];
+    int k, j, n;
 
     *param_1 = 0;
-    lVar4 = func_00327CC0();
-    if (lVar4 == 3) {
-        uVar3 = 0;
-    }
-    else {
-        iVar7 = 0;
-        lVar4 = func_0030AB90();
-        if (0 < lVar4) {
-            do {
-                lVar4 = func_0030B240(iVar7, 1);
-                if (lVar4 == 2) {
-                    iVar1 = func_0030C4E0(iVar7, (int *)(auStack_20));
-                    func_0030C920((int *)(auStack_20), iVar1);
-                    iVar6 = 0;
-                    if (0 < iVar1) {
-                        puVar5 = auStack_20;
-                        do {
-                            iVar2 = func_0030B240(*puVar5, 1);
-                            lVar4 = func_0030CB50(*(u32 *)PS2_PTR((iVar2 * 4 + 0x45C9A0)));
-                            if (lVar4 != 0) {
-                                func_0030B1B0(auStack_20[iVar6], 1, 1);
-                                break;
-                            }
-                            iVar6 = iVar6 + 1;
-                            puVar5 = puVar5 + 1;
-                        } while (iVar6 < iVar1);
-                    }
-                }
-                iVar7 = iVar7 + 1;
-                iVar1 = func_0030AB90();
-            } while (iVar7 < iVar1);
+    if (func_00327CC0() == 3)
+        return 0;
+    for (k = 0; k < func_0030AB90(); k++) {
+        if (func_0030B240(k, 1) != 2)
+            continue;
+        n = func_0030C4E0(k, (int *)list);
+        func_0030C920((int *)list, n);
+        for (j = 0; j < n; j++) {
+            if (!func_0030CB50(g_0045C9A0[func_0030B240(list[j], 1)]))
+                continue;
+            func_0030B1B0(list[j], 1, 1);
+            break;
         }
-        uVar3 = 1;
     }
-    return uVar3;
+    return 1;
 }
 
 /* 0x003F2090, 0x164 bytes. */
@@ -2953,56 +2857,28 @@ int func_003F2440(u32 *param_1)
 /* 0x003F2610, 0x124 bytes. */
 int func_003F2610(u32 *param_1)
 {
-    int aiStack_70[28];
-    int bVar1;
-    int iVar2;
-    int iVar5;
-    int iVar7;
-    int lVar4;
-    int * piVar6;
-    u32 uVar3;
-
-    bVar1 = false;
+    int list[28];
+    int k;
+    int found = 0;
+    int n;
+    int j;
     func_00320F00();
     *param_1 = 0;
-    lVar4 = func_00327CC0();
-    if (lVar4 == 3) {
-        iVar5 = 0;
-        iVar7 = 0;
-        lVar4 = func_0030AB90();
-        if (0 < lVar4) {
-            piVar6 = aiStack_70;
-            do {
-                lVar4 = func_0030B240(iVar7, 3);
-                if (lVar4 == 1) {
-                    *piVar6 = iVar7;
-                    piVar6 = piVar6 + 1;
-                    iVar5 = iVar5 + 1;
-                    bVar1 = true;
-                }
-                iVar7 = iVar7 + 1;
-                iVar2 = func_0030AB90();
-            } while (iVar7 < iVar2);
-        }
-        if (bVar1) {
-            iVar7 = 0;
-            if (0 < iVar5) {
-                do {
-                    func_0030B1B0(aiStack_70[iVar7], 3, 2);
-                    iVar7 = iVar7 + 1;
-                } while (iVar7 < iVar5);
-            }
-            func_0030E390(0xC, 3, 0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF, aiStack_70, iVar5);
-            uVar3 = 1;
-        }
-        else {
-            uVar3 = 0;
+    if (func_00327CC0() != 3)
+        return 0;
+    for (k = n = 0; k < func_0030AB90(); k++) {
+        if (func_0030B240(k, 3) == 1) {
+            list[n] = k;
+            found = 1;
+            n++;
         }
     }
-    else {
-        uVar3 = 0;
-    }
-    return uVar3;
+    if (!found)
+        return 0;
+    for (j = 0; j < n;)
+        func_0030B1B0(list[j++], 3, 2);
+    func_0030E390(0xC, 3, 0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF, list, n);
+    return 1;
 }
 
 /* 0x003F2740, 0x34 bytes, matching. */
@@ -3019,64 +2895,32 @@ int func_003F2740(void)
     return uStack_4;
 }
 
-/* 0x003F2810, 0x134 bytes. */
+/* 0x003F2810, 0x134 bytes, matching. */
 int func_003F2810(u32 *param_1)
 {
-    int aiStack_70[28];
-    int bVar1;
-    int iVar2;
-    int iVar5;
-    int iVar7;
-    int lVar4;
-    int * piVar6;
-    u32 uVar3;
+    int list[28];
+    int k;
+    int found = 0;
+    int n;
+    int j;
 
-    bVar1 = false;
     func_00320F00();
     *param_1 = 0;
-    iVar7 = 0;
-    iVar5 = 0;
-    lVar4 = func_0030AB90();
-    if (0 < lVar4) {
-        piVar6 = aiStack_70;
-        do {
-            lVar4 = func_0030B240(iVar7, 4);
-            if (lVar4 == 1) {
-                *piVar6 = iVar7;
-                piVar6 = piVar6 + 1;
-                iVar5 = iVar5 + 1;
-                bVar1 = true;
-            }
-            iVar7 = iVar7 + 1;
-            iVar2 = func_0030AB90();
-        } while (iVar7 < iVar2);
-    }
-    if (bVar1) {
-        iVar7 = 0;
-        if (0 < iVar5) {
-            piVar6 = aiStack_70;
-            do {
-                func_0030B1B0(*piVar6, 4, 2);
-                iVar2 = func_0030B090(*piVar6);
-                if (iVar2 + -2 < 1) {
-                    iVar2 = 0;
-                }
-                else {
-                    iVar2 = func_0030B090(*piVar6);
-                    iVar2 = iVar2 + -2;
-                }
-                func_0030B030(*piVar6, iVar2);
-                iVar7 = iVar7 + 1;
-                piVar6 = piVar6 + 1;
-            } while (iVar7 < iVar5);
+    for (k = n = 0; k < func_0030AB90(); k++) {
+        if (func_0030B240(k, 4) == 1) {
+            list[n] = k;
+            found = 1;
+            n++;
         }
-        func_0030E390(0xC, 4, 0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF, aiStack_70, iVar5);
-        uVar3 = 1;
     }
-    else {
-        uVar3 = 0;
+    if (!found)
+        return 0;
+    for (j = 0; j < n; j++) {
+        func_0030B1B0(list[j], 4, 2);
+        func_0030B030(list[j], func_0030B090(list[j]) - 2 > 0 ? func_0030B090(list[j]) - 2 : 0);
     }
-    return uVar3;
+    func_0030E390(0xC, 4, 0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF, list, n);
+    return 1;
 }
 
 /* 0x003F2A00, 0x44 bytes, matching. */

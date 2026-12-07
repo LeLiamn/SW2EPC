@@ -17,6 +17,10 @@
 #ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_002F47A0   /* the original callers here see it this way */
 unsigned char func_002F47A0(unsigned int, int);
+#define SW2E_OWN_PROTO_func_0029A1C0   /* the original callers here see it this way */
+void func_0029A1C0(int, int, int, int, unsigned char *, int, int, int *, int, int, int);
+#define SW2E_OWN_PROTO_func_00234B50   /* the original callers here see it this way */
+unsigned int func_00234B50(int);
 #endif
 #define SW2E_FILE_BATTLE_MENU_DRAW_C
 #include "sw2e_mem.h"
@@ -762,11 +766,13 @@ void func_00281D20(int page, int player)
     }
 }
 
-/* 0x00282020, 0x1CC bytes. Page 0: the main menu's lines (sliding in), then its windows. */
+/* 0x00282020, 0x1CC bytes, matching. Page 0: the main menu's lines (sliding in), then its windows. */
 void func_00282020(u8 *cursors, u8 *frame, u8 *grid, int *ready)
 {
     const MenuLine *lines;
-    u32 count, n;
+    unsigned short count;
+    u32 n;
+    u8 c, k;
     short pos[4];
     u8 alpha;
 
@@ -777,15 +783,16 @@ void func_00282020(u8 *cursors, u8 *frame, u8 *grid, int *ready)
         count = 8;
         lines = g_00410E90;
     }
+    c = count;
     n = (g_007725E4[0] >> 1) + 1;
-    if (n >= (count & 0xFF))
-        n = count & 0xFF;
-    if (g_007725E4[0] < (count & 0xFF) * 2 + 10)
+    n = n < c ? n : c;
+    k = n;
+    if (g_007725E4[0] < c * 2 + 10)
         g_007725E4[0]++;
-    if ((g_00669F60 & 2) == 0)
-        func_00281090(lines, n, cursors[0], 0);
+    if (g_00669F60 & 2)
+        func_002815D0(lines, k, cursors, 0, ready);
     else
-        func_002815D0(lines, n, cursors, 0, ready);
+        func_00281090(lines, k, cursors[0], 0);
     (*g_007725F4) = !func_001AE550(1.0f, &g_00772320[5], pos, &alpha, 0) || (*g_007725F4) != 0;
     func_0028FBD0(pos[0], pos[1], 0, 0, alpha);
     func_001AE550(1.0f, &g_007725F8[0], pos, &alpha, 0);
@@ -1164,14 +1171,14 @@ void func_00283FD0(int x, int y, int z, int w, int h, int blend, int a, u8 **rec
     }
 }
 
-/* 0x00284950, 0xC0 bytes. Page 5's drawer. */
+/* 0x00284950, 0xC0 bytes, matching. Page 5's drawer. */
 void func_00284950(u8 **records)
 {
     u8 *state = (u8 *)records;
     short pos[4];
     u8 alpha;
     u8 cursor = state[4];
-    u8 scroll = state[5] - cursor;
+    int scroll = (u8)(state[5] - cursor);
     int done = !func_001AE550(1.0f, &g_00772320[27], pos, &alpha, 0);
 
     (*g_007725F4) = done != 0 || (*g_007725F4) != 0;
@@ -1192,7 +1199,7 @@ void func_00284A10(u8 cursor)
 }
 
 
-/* 0x00284A80, 0xDC bytes. Page 9's list: two values and whether each can be used. */
+/* 0x00284A80, 0xDC bytes, matching. Page 9's list: two values and whether each can be used. */
 void func_00284A80(int x, int y, int a, int b, int cursor)
 {
     u8 values[2];
@@ -1203,7 +1210,11 @@ void func_00284A80(int x, int y, int a, int b, int cursor)
         values[i] = func_0036DD30(0, i);
         offered[i] = func_0036F290(0, i);
     }
+#ifdef SW2E_PC
     func_0029A1C0(x, y, a, b, values, 2, cursor, PS2_ADDR(offered), 0, 0, 1);
+#else
+    func_0029A1C0(x, y, a, b, values, 2, cursor, offered, 0, 0, 1);
+#endif
 }
 
 /* 0x00284B60, 0xD4 bytes, matching. Page 9's drawer: the list and the chosen value. */
@@ -1222,15 +1233,16 @@ void func_00284B60(int player, u8 *grid, u8 *page)
 }
 
 
-/* 0x00284C40, 0xF8 bytes. Page 10's list: its entries' values and whether each can be used. */
-void func_00284C40(int x, int y, int a, int b, u8 cursor)
+/* 0x00284C40, 0xF8 bytes, matching. Page 10's list: its entries' values and whether each can be used. */
+void func_00284C40(int x, int y, int a, int b, int cursor)
 {
-    u32 values[6];
+    u8 values[6];
     int offered[6];
+    u32 entry;
     u32 i;
 
     for (i = 0; i < 6; i++) {
-        u8 entry = func_00234B50(i);
+        entry = func_00234B50(i);
 
         if (entry > 5)
             break;
@@ -1272,18 +1284,19 @@ void func_00284EF0(void)
 void func_002989E0(int player, int x, int y, int a);
 void func_002966C0(int a, int b, int x, int y, int c, int player, int d);
 
-/* 0x00284F00, 0xF4 bytes. Page 12's drawer: four lines and two windows. */
+/* 0x00284F00, 0xF4 bytes, matching. Page 12's drawer: four lines and two windows. */
 void func_00284F00(int player, u8 cursor)
 {
     u32 n = (g_007725E4[0] >> 1) + 1;
     short pos[4];
     u8 alpha;
+    u8 c;
 
-    if (n > 3)
-        n = 4;
+    n = n < 4 ? n : 4;
+    c = n;
     if (g_007725E4[0] < 0x12)
         g_007725E4[0]++;
-    func_00281090(g_00410F10, n & 0xFF, cursor, 0);
+    func_00281090(g_00410F10, c, cursor, 0);
     func_001AE550(1.0f, &g_00772320[13], pos, &alpha, 0);
     func_002989E0(player, pos[0], pos[1], 0);
     func_001AE550(1.0f, &g_00772320[14], pos, &alpha, 0);

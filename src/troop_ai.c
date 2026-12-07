@@ -16,6 +16,14 @@
 #define SW2E_OWN_PROTO_func_001F0520   /* the original callers here see it this way */
 unsigned int func_001F0520(unsigned char *);
 #endif
+#ifndef SW2E_PC
+/* The original callers here pass the float last (same registers: a0, a1 then f12). */
+#define SW2E_OWN_PROTO_func_0027B350
+int func_0027B350(unsigned char *s, unsigned char *cmd, float lim);
+#define GO_TO(f, s, c) func_0027B350(s, c, f)
+#else
+#define GO_TO(f, s, c) func_0027B350(f, s, c)
+#endif
 #define SW2E_FILE_TROOP_AI_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -543,15 +551,19 @@ void func_0027DEA0(int k, int v)
 }
 
 
-/* 0x0027AE70, 0x7C bytes. A healer soldier goes to its commander. */
+/* 0x0027AE70, 0x7C bytes, matching. A healer soldier goes to its commander. */
 void func_0027AE70(u8 *s)
 {
-    int k = 1;
+    int k;
 
-    if ((*(u32 *)(s + 0xB8) & 0x20) != 0)
+    switch (*(u32 *)(s + 0xB8) & 0x20) {
+    case 0:
+        k = 1;
+        break;
+    default:
         k = 0;
-
-    func_0027B350(func_001F1360(s, 1), s, g_00693970 + k * 0xC0 + 0x100C0);
+    }
+    GO_TO(func_001F1360(s, 1), s, g_00693970 + k * 0xC0 + 0x100C0);
 }
 
 /* 0x0027AEF0, 0x34 bytes, matching. Soldier `s` takes order `k`. */
@@ -637,7 +649,8 @@ extern ps2ptr g_005BA6A0_a;                   /* the officer table (0x2C bytes e
 #define g_005BA6A0 ((u8 *)PS2_PTR(g_005BA6A0_a))
 #define g_005BA6A0_SET(v) (g_005BA6A0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6A0;
+extern u8 *g_005BA6A0[];  /* (reached with lui) */
+#define g_005BA6A0 (g_005BA6A0[0])
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif

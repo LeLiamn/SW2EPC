@@ -12,6 +12,10 @@
 
 #define SW2E_FILE_SCENE_TREASURES_C
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00375C20   /* the original callers here see it this way */
+void func_00375C20(int, int, int, void *, int);
+#endif
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -754,7 +758,7 @@ void func_001E8AB0(IdList *list)
     list->count++;
 }
 
-/* 0x001E8B30, 0x298 bytes. Scene enter. */
+/* 0x001E8B30, 0x298 bytes, matching. Scene enter. */
 void func_001E8B30(void)
 {
     char *res = (char *)func_003BD290();
@@ -798,7 +802,11 @@ void func_001E8B30(void)
     g_0073135D = 0;
     g_0073135E = 0;
     func_001037F0(1);
+#ifdef SW2E_PC
     func_00375C20(0, *(int *)(res + 0x30), 0x17, PS2_ADDR(g_0040CC40), 0x0B);
+#else
+    func_00375C20(0, *(int *)(res + 0x30), 0x17, g_0040CC40, 0x0B);
+#endif
     func_00376100(4, -1, -1);
     func_0030CE90(10);
     func_001B8F60(1, 6, 8);

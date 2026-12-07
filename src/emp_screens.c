@@ -699,21 +699,28 @@ void func_003BD2A0(u8 *p);
 void func_003BA8F0(int a, int b, int c, int d, int e);
 void func_0039F330(void);
 
-static u8 pick(int *t, int n)
-{
-    return t[RAND16() % n];
-}
+/* The pick tables are copied to the stack first (struct copies). */
+typedef struct { int v[3]; } PickTab3;
+typedef struct { int v[5]; } PickTab5;
+typedef struct { int v[6]; } PickTab6;
+typedef struct { int v[0x17]; } PickTab23;
+#define PICK(T, tab, n)                          \
+    {                                            \
+        T t = *(T *)(tab);                       \
+                                                 \
+        return t.v[(RAND16() & 0xFFFF) % (n)];   \
+    }
 
-/* 0x003B8090, 0x84 bytes. */
+/* 0x003B8090, 0x84 bytes, matching. */
 u8 func_003B8090(void)
 {
-    return pick(g_0041C220, 5);
+    PICK(PickTab5, g_0041C220, 5)
 }
 
-/* 0x003B8120, 0x84 bytes. */
+/* 0x003B8120, 0x84 bytes, matching. */
 u8 func_003B8120(void)
 {
-    return pick(g_0041C240, 5);
+    PICK(PickTab5, g_0041C240, 5)
 }
 
 /* 0x003B81B0, 0x80 bytes, matching. */
@@ -739,10 +746,10 @@ int func_003B81B0(u8 k)
     }
 }
 
-/* 0x003B8230, 0x90 bytes. */
+/* 0x003B8230, 0x90 bytes, matching. */
 u8 func_003B8230(void)
 {
-    return pick(g_0041C260, 6);
+    PICK(PickTab6, g_0041C260, 6)
 }
 
 /* 0x003B82C0, 0x88 bytes, matching. */
@@ -764,28 +771,28 @@ int func_003B82C0(void)
     }
 }
 
-/* 0x003B8350, 0x74 bytes. */
+/* 0x003B8350, 0x74 bytes, matching. */
 u8 func_003B8350(void)
 {
-    return pick(g_0041C280, 0x17);
+    PICK(PickTab23, g_0041C280, 0x17)
 }
 
-/* 0x003B83D0, 0x6C bytes. */
+/* 0x003B83D0, 0x6C bytes, matching. */
 u8 func_003B83D0(void)
 {
-    return pick(g_0041C2E0, 3);
+    PICK(PickTab3, g_0041C2E0, 3)
 }
 
-/* 0x003B8530, 0x90 bytes. */
+/* 0x003B8530, 0x90 bytes, matching. */
 u8 func_003B8530(void)
 {
-    return pick(g_0041C2F0, 6);
+    PICK(PickTab6, g_0041C2F0, 6)
 }
 
-/* 0x003B87C0, 0x90 bytes. */
+/* 0x003B87C0, 0x90 bytes, matching. */
 u8 func_003B87C0(void)
 {
-    return pick(g_0041C310, 6);
+    PICK(PickTab6, g_0041C310, 6)
 }
 
 /* Whether `o` is an officer index (0-0x19E). */
@@ -952,18 +959,20 @@ void func_003BB5F0(void)
     }
 }
 
-/* 0x003BB660, 0x8C bytes. */
+/* 0x003BB660, 0x8C bytes, matching. Whether record `a` ranks above record `b` (0x20-byte records
+ * of func_00329850: the word +0, then the byte +4). */
+#define RANK_REC(i) (q + ((i) & 0xFF) * 0x20)
 int func_003BB660(u32 a, u32 b)
 {
     u8 *q = func_00329850();
-    u32 *x = (u32 *)(q + (b & 0xFF) * 0x20), *y = (u32 *)(q + (a & 0xFF) * 0x20);
 
-    if (y[0] > x[0])
+    if (*(u32 *)RANK_REC(a) > *(u32 *)RANK_REC(b))
         return 1;
-    if (x[0] == y[0] && (u8)y[1] > (u8)x[1])
+    if (*(u32 *)RANK_REC(a) == *(u32 *)RANK_REC(b) && RANK_REC(a)[4] > RANK_REC(b)[4])
         return 1;
     return 0;
 }
+#undef RANK_REC
 
 /* 0x003BBEC0, 0x68 bytes, matching. The next page with something to show (0xFF: none). */
 u8 func_003BBEC0(u8 k)
@@ -1075,13 +1084,13 @@ void func_003BD600(void)
     }
 }
 
-/* 0x003BD640, 0xAC bytes. Draws a pair of arrows. */
+/* 0x003BD640, 0xAC bytes, matching. Draws a pair of arrows. */
 void func_003BD640(int x1, int x2, int y, int k)
 {
-    u8 *t = PS2_LOADP(u8 *, (func_003BD290() + 0x30));
+    u8 *o = func_003BD290();
 
-    func_001ABE40(t, k, x1, y, 0, 0x10, 0x10, 0x80, 2, 0);
-    func_001ABE40(t, k + 2, x2, y, 0, 0x10, 0x10, 0x80, 2, 0);
+    func_001ABE40(PS2_LOADP(u8 *, (o + 0x30)), k, x1, y, 0, 0x10, 0x10, 0x80, 2, 0);
+    func_001ABE40(PS2_LOADP(u8 *, (o + 0x30)), k + 2, x2, y, 0, 0x10, 0x10, 0x80, 2, 0);
 }
 
 /* 0x003BD6F0, 0x20 bytes, matching. */
@@ -1677,20 +1686,25 @@ void func_003BB520(int k)
     }
 }
 
-/* 0x003BB6F0, 0xBC bytes. Splits a report line into its 5-byte head and its text; the box's
+/* 0x003BB6F0, 0xBC bytes, matching. Splits a report line into its 5-byte head and its text; the box's
  * height. */
 int func_003BB6F0(char *s, u8 **a, u8 **b)
 {
     u8 tmp[4];
-    int h = 0;
+    int h;
+    u8 *head = g_007B4E60, *text;
 
-    func_0011EB80(g_007B4E60, s, 5);
+#ifdef SW2E_PC
+    h = 0;   /* the original leaves it unset for a line without text */
+#endif
+    func_0011EB80(head, s, 5);
+    text = g_007B4E6A;
     g_007B4E60[5] = 0;
-    func_00120928((char *)g_007B4E6A, g_0045BA88);
+    func_00120928((char *)text, g_0045BA88);
     if (func_00120A40(s) > 6)
-        func_00147160((const unsigned char *)(s + 6), g_007B4E6A, 0x160, (int *)(tmp), &h);
-    *a = g_007B4E60;
-    *b = g_007B4E6A;
+        func_00147160((const unsigned char *)(s + 6), text, 0x160, (int *)(tmp), &h);
+    *a = head;
+    *b = text;
     return h + 0x10;
 }
 
@@ -1886,7 +1900,9 @@ int func_003BC890(void)
     return 0;
 }
 
-/* 0x003BD2A0, 0x14C bytes. Sets up the Empire screens' state (which menus have content). */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x003BD2A0, 0x14C bytes, matching. Sets up the Empire screens' state (which menus have content). */
 void func_003BD2A0(u8 *b)
 {
     int *p = (int *)b, k;
@@ -1906,17 +1922,20 @@ void func_003BD2A0(u8 *b)
     }
     p[7] = 0;
     for (k = 0; k < 0x3A; k++) {
-        if (func_003A01A0(k) != 0) {
-            p[7] = 1;
-            break;
-        }
+        if (!func_003A01A0(k))
+            continue;
+        p[7] = 1;
+        break;
     }
     p[8] = 0;
     for (k = 0x3B; k < 0x59; k++) {
-        if (func_003A01A0(k) != 0)
-            p[8] = 1;
+        if (!func_003A01A0(k))
+            continue;
+        p[8] = 1;
+        break;
     }
 }
+#pragma pop
 
 /* 0x003BD4A0, 0x98 bytes, matching. Closes the Empire screens. */
 void func_003BD4A0(void)
@@ -2354,7 +2373,7 @@ void func_003BF9C0(void)
 }
 
 /* 0x003BF9D0, 0x10 bytes, matching. */
-int func_003BF9D0(void)
+static int func_003BF9D0(void)
 {
     return g_0045D0C8 != 0xC;
 }
@@ -2398,7 +2417,7 @@ void func_003BF9E0(u8 *part)
     g_0045D808++;
 }
 
-/* 0x003BFBC0, 0x64 bytes. Draws model part `part` (index `i`) as a banner cloth (0x003BF9E0)
+/* 0x003BFBC0, 0x64 bytes, matching. Draws model part `part` (index `i`) as a banner cloth (0x003BF9E0)
  * when a banner is on (0x003BF9D0) and the part is 4, 5 or 6; returns whether it did. */
 int func_003BFBC0(u8 *part, int i)
 {

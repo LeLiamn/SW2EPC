@@ -197,6 +197,31 @@ What makes the compiler produce the game's exact code, learnt so far:
 - Still unsolved: `min.s` / `max.s`, a read-modify-write of a non-gp global with a separate `lui`
   per access, a value kept in a caller-saved register across a call into another file.
 
+### Rules found in the 2026-12-07 evening pass
+
+- Pointer globals with a `#ifdef SW2E_PC` block (`_a` / `_SET` macros) that the original reaches
+  with `lui` (outside the `$gp` range 0x45CBF0-0x46CBF0): change only the PS2 branch to
+  `extern T *g_X[]; #define g_X (g_X[0])` (`#undef g_X` before a second declaration in the same
+  file). The `_a` / `_SET` macros keep working. Read-only uses can also go through
+  `(T)PS2_PTR(*(u32 *)PS2_PTR(0xADDR))`.
+- Two pointer globals stored as one object: `u8 **t = (void *)&g_X; t[0] = ...; t[1] = ...;` in
+  the PS2 branch ONLY. On the PC the globals are 4-byte PS2 addresses: storing native pointers
+  through `t` overwrites the next ones (this broke the Empire map once).
+- A static helper the original inlines: `static inline`.
+- Byte to float: `(float)u8` takes MWCC's unsigned path; the game converts through `int`:
+  `(float)(int)b`.
+- (x, z) float pairs copied with `ld` / `sd`: a local `struct { float x, z; }
+  __attribute__((aligned(8)))` and a struct assignment.
+- Local arrays copied from a template in .data (`lui` + `lw` pairs to the stack) are initialised
+  locals; with code addresses, an array of function pointers in the PS2 branch, the PC form
+  under `#else`. Table copies of N words are struct assignments.
+- One exit through a parameter (`param = ...; return param;`) when every branch ends in the same
+  s-register; `n += f()` instead of a second local.
+- Loops under `opt_propagation off`: no entry test = `k = 0; do { ... } while (++k < N);`, a
+  `blez` entry test = `if (n > 0) do { ... } while (++k < n);`.
+- Values read from bytes that the original never masks go into `u32` locals; clamps as
+  `v = -100 < v ? v : -100;`; strided tables as `((T (*)[N])base)[i][j]`.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

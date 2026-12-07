@@ -170,23 +170,28 @@ int func_0017C7D0(u32 k)
     return 1;
 }
 
-/* 0x0017C970, 0xA4 bytes. Frees the motion files of the kinds not in use. */
+#pragma push
+#pragma opt_common_subs off
+/* 0x0017C970, 0xA4 bytes, matching. Frees the motion files of the kinds not in use. */
 void func_0017C970(void)
 {
     int k;
-    u8 *r = g_005B5060[0];
+    u8 *r, *q;
+    u8 *m;
 
-    for (k = 0; k < 0x6A; k++, r += 0xD0) {
+    for (k = 0, q = r = g_005B5060[0]; k < 0x6A; k++, r += 0xD0, q += 0xD0) {
         if (func_001BEA10(k) == 0 && !BIT(r, 0x50, 0) && PTR(r, 0) != 0) {
-            func_00102EC0(PTR(r, 0));
-            PTR_SET(r, 0, 0);
-            if (PTR(r, 4) != 0) {
-                func_00102EC0(PTR(r, 4));
-                PTR_SET(r, 4, 0);
+            func_00102EC0(PTR(q, 0));
+            PTR_SET(q, 0, 0);
+            m = PTR(q, 4);
+            if (m != 0) {
+                func_00102EC0(m);
+                PTR_SET(q, 4, 0);
             }
         }
     }
 }
+#pragma pop
 
 /* 0x0017CA20, 0x28 bytes, matching. Whether kind `k` has a mounted motion file. */
 int func_0017CA20(int k)

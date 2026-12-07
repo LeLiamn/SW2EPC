@@ -110,6 +110,35 @@ extern struct {
         g_00799A3C = g_00799A3E;                \
     } while (0)
 
+/* The same flags seen from 0x00799A38 (the page set-ups reach them through one base). */
+typedef struct {
+    u8 pad_0[4];
+    u8 shown;                                   /* 0x00799A3C */
+    u8 pad_1;
+    u8 first;                                   /* 0x00799A3E */
+    u8 pad_2;
+    int on;                                     /* 0x00799A40 */
+    int alt;                                    /* 0x00799A44 */
+} ListFlags;
+#ifdef SW2E_PC
+#define LIST ((ListFlags *)((u8 *)&s_00799A24 + 0x14))
+#else
+extern ListFlags g_00799A38[];
+#define LIST g_00799A38
+#endif
+#define LIST_START_B() do {                     \
+        ListFlags *l_ = (void *)LIST;           \
+        l_->on = 1;                             \
+        l_->alt = 0;                            \
+        l_->shown = l_->first;                  \
+    } while (0)
+#define LIST_START_ALT_B() do {                 \
+        ListFlags *l_ = (void *)LIST;           \
+        l_->alt = 1;                            \
+        l_->on = 0;                             \
+        l_->shown = l_->first;                  \
+    } while (0)
+
 /* The model view (0x007B9E40): position and size words, colour bytes. */
 extern struct {
     u16 g_007B9E40, g_007B9E42, g_007B9E44, g_007B9E46;
@@ -253,7 +282,8 @@ extern ps2ptr g_0045C478_a;            /* the name grid: 17 characters a row, '@
 #define g_0045C478 ((const char *)PS2_PTR(g_0045C478_a))
 #define g_0045C478_SET(v) (g_0045C478_a = PS2_ADDR(v))
 #else
-extern const char *g_0045C478;
+extern const char *g_0045C478[];
+#define g_0045C478 (g_0045C478[0])
 #define g_0045C478_a (*(ps2ptr *)&g_0045C478)
 #define g_0045C478_SET(v) (g_0045C478 = (v))
 #endif
@@ -344,7 +374,7 @@ u8 *func_00376730(void) { return g_0045D7C8 + 0x64; }   /* 0x00376730, 0xC bytes
 u8 *func_00376740(void) { return g_0045D7C8 + 0x6C; }   /* 0x00376740, 0xC bytes, matching. page 7 */
 u8 *func_00376750(void) { return g_0045D7C8 + 0x74; }   /* 0x00376750, 0xC bytes, matching. page 6 */
 u8 *func_00376760(void) { return g_0045D7C8 + 0x7C; }   /* 0x00376760, 0xC bytes, matching. page 8 */
-u8 *func_00376770(void) { return g_0045D7C8 + 0x84; }   /* 0x00376770, 0xC bytes, matching. page 9 */
+static u8 *func_00376770(void) { return g_0045D7C8 + 0x84; }   /* 0x00376770, 0xC bytes, matching. page 9 */
 u8 *func_00376780(void) { return g_0045D7C8 + 0x9C; }   /* 0x00376780, 0xC bytes, matching. page 10 */
 u8 *func_00376790(void) { return g_0045D7C8 + 0xA4; }   /* 0x00376790, 0xC bytes, matching. page 11 */
 
@@ -466,20 +496,22 @@ void func_00376DE0(u8 *extra, u8 value)
     func_003A53D0(extra, value);
 }
 
-/* 0x00376E00, 0xBC bytes. Sets the four motions of a weapon (with the variant of the four
+/* 0x00376E00, 0xBC bytes, matching. Sets the four motions of a weapon (with the variant of the four
  * weapons with variants). */
 void func_00376E00(u8 *extra, int weapon, int variant)
 {
     int motion;
     int i;
+    int w;
 
     if (weapon == 0x3E || weapon == 0x49 || weapon == 0x54 || weapon == 0x5D)
         weapon += variant;
+    w = weapon;
     for (i = 0; i < 4; i++) {
-        motion = func_0039E880(weapon, i);
+        motion = func_0039E880(w, i);
 
         if (motion < 0x35)
-            func_003A53A0(extra, motion, func_0039E8A0(weapon, i), 1);
+            func_003A53A0(extra, motion, func_0039E8A0(w, i), 1);
     }
 }
 
@@ -945,33 +977,63 @@ int func_00377E70(int slot)
 
 /* 0x00377F10, 0xC4 bytes. Whether a cell of the name grid holds no character (a lead byte, '@'
  * or 0). */
-int func_00377F10(int col, int row, const u8 *grid)
+static int func_00377F10(int col, int row, const u8 *grid)
 {
-    u8 c = grid[col + row * 0x11];
+    int r = 1;
+    int d = 1;
+    int a = 1;
+    int b = 1;
+    int lead;
+    int c = grid[col + row * 0x11];
 
-    if ((c >= 0x80 && c < 0xA0) || (c >= 0xE0 && c <= 0xEF) || (c >= 0xFA && c <= 0xFC) ||
-        c == 0x40 || c == 0)
-        return 1;
-    return 0;
+    lead = 0;
+    if (c < 0x80)
+        ;
+    else if (c < 0xA0)
+        lead = 1;
+    if (!lead) {
+        int in = !(c < 0xE0);
+
+        if (in)
+            in = c < 0xF0;
+        if (!in)
+            d = 0;
+    }
+    if (!d) {
+        int in = !(c < 0xFA);
+
+        if (in)
+            in = c < 0xFD;
+        if (!in)
+            b = 0;
+    }
+    if (!b) {
+        if (c != 0x40)
+            a = 0;
+    }
+    if (!a) {
+        if (c != 0)
+            r = 0;
+    }
+    return r;
 }
 
 /* 0x00377FE0, 0xB4 bytes. The name grid's cursor up (column `col` - 1), skipping empty cells. */
 int func_00377FE0(int col, int *row, int rows, const u8 *grid, int wrap)
 {
-    int r, k;
+    if (col != 0) {
+        int r = *row, k, c = col - 1;
 
-    if (col == 0)
-        return 0;
-    r = *row;
-    for (k = 0; k < rows; k++) {
-        r = (r + rows - 1) % rows;
-        if (func_00377F10(col - 1, r, grid) == 0)
-            break;
-    }
-    if (r != *row && (wrap != 0 || r < *row)) {
-        *row = r;
-        SE(0);
-        return 1;
+        for (k = 0; k < rows; k++) {
+            r = (r + (rows - 1)) % rows;
+            if (func_00377F10(c, r, grid) == 0)
+                break;
+        }
+        if (r != *row && (wrap != 0 || r < *row)) {
+            *row = r;
+            SE(0);
+            return 1;
+        }
     }
     return 0;
 }
@@ -979,20 +1041,19 @@ int func_00377FE0(int col, int *row, int rows, const u8 *grid, int wrap)
 /* 0x003780A0, 0xAC bytes. The name grid's cursor down. */
 int func_003780A0(int col, int *row, int rows, const u8 *grid, int wrap)
 {
-    int r, k;
+    if (col != 0) {
+        int r = *row, k, c = col - 1;
 
-    if (col == 0)
-        return 0;
-    r = *row;
-    for (k = 0; k < rows; k++) {
-        r = (r + 1) % rows;
-        if (func_00377F10(col - 1, r, grid) == 0)
-            break;
-    }
-    if (r != *row && (wrap != 0 || *row < r)) {
-        *row = r;
-        SE(0);
-        return 1;
+        for (k = 0; k < rows; k++) {
+            r = (r + 1) % rows;
+            if (func_00377F10(c, r, grid) == 0)
+                break;
+        }
+        if (r != *row && (wrap != 0 || *row < r)) {
+            *row = r;
+            SE(0);
+            return 1;
+        }
     }
     return 0;
 }
@@ -1129,34 +1190,61 @@ int func_00378520(int *col, int *row, int n, int wrap)
 #define P9_ROW(s)    (*(int *)((s) + 0x0C))
 #define P9_SCROLL(s) (*(int *)((s) + 0x10))
 
-/* 0x003785C0, 0xE4 bytes. Page 9: up a row. */
+/* 0x003785C0, 0xE4 bytes, matching. Page 9: up a row. */
 int func_003785C0(int wrap)
 {
     u8 *s = func_00376770();
-    int row = P9_ROW(s), scroll = P9_SCROLL(s);
+    int col = P9_COL(s);
+    int row = P9_ROW(s);
+    int scroll = P9_SCROLL(s);
+    int i = col + (row - 1) * 0x0D;
 
-    if (row == 0 || P9_COL(s) + (row - 1) * 0x0D < 0) {
-        if (wrap == 0)
-            return 0;
-        P9_ROW(s) = P9_COL(s) + 0x82 < 0x8E ? 10 : 9;
-        P9_SCROLL(s) = 7;
+    if (row == 0 || i < 0) {
+        if (wrap != 0) {
+            P9_ROW(s) = col + 0x82 >= 0x8E ? 9 : 10;
+            P9_SCROLL(s) = 7;
+            SE(0);
+            return 1;
+        }
     } else {
         if (row == scroll && --scroll < 0)
             scroll = 0;
         P9_ROW(s) = row - 1;
         P9_SCROLL(s) = scroll;
+        SE(0);
+        return 1;
     }
-    SE(0);
-    return 1;
+    return 0;
 }
 
 /* 0x003786B0, 0x134 bytes. Page 9: down a row (the last rows only scroll). */
 int func_003786B0(int wrap)
 {
     u8 *s = func_00376770();
-    int row = P9_ROW(s), scroll = P9_SCROLL(s);
+    int col = P9_COL(s);
+    int row = P9_ROW(s);
+    int scroll = P9_SCROLL(s);
+    int i = col + (row + 1) * 0x0D;
 
-    if (P9_COL(s) + (row + 1) * 0x0D < 0x8E) {
+    if (i >= 0x8E) {
+        if (wrap != 0) {
+            if (scroll < 7) {
+                P9_SCROLL(s) = 7;
+                SE(0);
+            } else {
+                P9_ROW(s) = 0;
+                P9_SCROLL(s) = 0;
+                SE(0);
+            }
+            return 1;
+        } else {
+            if (scroll < 7) {
+                P9_SCROLL(s) = 7;
+                SE(0);
+                return 1;
+            }
+        }
+    } else {
         if (row == scroll + 3 && ++scroll > 7)
             scroll = 7;
         P9_ROW(s) = row + 1;
@@ -1164,60 +1252,53 @@ int func_003786B0(int wrap)
         SE(0);
         return 1;
     }
-    if (wrap == 0) {
-        if (scroll < 7) {
-            P9_SCROLL(s) = 7;
-            SE(0);
-            return 1;
-        }
-        return 0;
-    }
-    if (scroll < 7) {
-        P9_SCROLL(s) = 7;
-        SE(0);
-    } else {
-        P9_ROW(s) = 0;
-        P9_SCROLL(s) = 0;
-        SE(0);
-    }
-    return 1;
+    return 0;
 }
 
-/* 0x003787F0, 0xBC bytes. Page 9: left. */
+/* 0x003787F0, 0xBC bytes, matching. Page 9: left. */
 int func_003787F0(int wrap)
 {
     u8 *s = func_00376770();
+    int col = P9_COL(s), row = P9_ROW(s);
 
-    if (P9_COL(s) == 0) {
-        int c = 0x0C, i;
+    if (col == 0) {
+        if (wrap != 0) {
+            int c;
 
-        if (wrap == 0)
-            return 0;
-        for (i = P9_ROW(s) * 0x0D + 0x0C; i > 0x8D; i--)
-            c--;
-        P9_COL(s) = c;
+            wrap = row * 0x0D + 0x0C;
+            for (c = 0x0C; wrap >= 0x8E; wrap--)
+                c--;
+            P9_COL(s) = c;
+            SE(0);
+            return 1;
+        }
     } else {
-        P9_COL(s)--;
+        P9_COL(s) = col - 1;
+        SE(0);
+        return 1;
     }
-    SE(0);
-    return 1;
+    return 0;
 }
 
-/* 0x003788B0, 0xA4 bytes. Page 9: right. */
+/* 0x003788B0, 0xA4 bytes, matching. Page 9: right. */
 int func_003788B0(int wrap)
 {
     u8 *s = func_00376770();
-    int c = P9_COL(s) + 1;
+    int row = P9_ROW(s), col = P9_COL(s);
+    int i = (col + 1) + row * 0x0D;
 
-    if (P9_COL(s) == 0x0C || c + P9_ROW(s) * 0x0D > 0x8D) {
-        if (wrap == 0)
-            return 0;
-        P9_COL(s) = 0;
+    if (col == 0x0C || i >= 0x8E) {
+        if (wrap != 0) {
+            P9_COL(s) = 0;
+            SE(0);
+            return 1;
+        }
     } else {
-        P9_COL(s) = c;
+        P9_COL(s) = col + 1;
+        SE(0);
+        return 1;
     }
-    SE(0);
-    return 1;
+    return 0;
 }
 
 /* 0x00378960, 0x50 bytes, matching. Whether both names are set. */
@@ -1922,7 +2003,7 @@ int func_0037B280(void)
             func_002D8160();
             *(int *)(es + 0xB90) = 1;
             *(int *)(es + 0xB0) = 0x0C;
-            LIST_START();
+            LIST_START_B();
             return 0;
         }
         if (r == 2) {
@@ -1937,13 +2018,13 @@ int func_0037B280(void)
             }
             *(int *)(es + 0xB90) = 1;
             func_001037F0(0);
-            LIST_START();
+            LIST_START_B();
         }
         return 1;
     }
     if (box == 0) {
         if (answer == 1)
-            LIST_START();
+            LIST_START_B();
         return 1;
     }
     if (box == 1) {
@@ -1983,12 +2064,12 @@ int func_0037B280(void)
             if (answer == 4) {
                 *(int *)(es + 0xB0) = 0x0C;
                 func_001AFE20(1);
-                LIST_START();
+                LIST_START_B();
                 return 0;
             }
             if (answer == 5) {
                 func_001AFE20(1);
-                LIST_START();
+                LIST_START_B();
             }
             return 1;
         }
@@ -1998,12 +2079,12 @@ int func_0037B280(void)
                 es[0xB96] = 1;
                 s[2] = 1;
                 func_001AFE20(1);
-                LIST_START();
+                LIST_START_B();
                 return 0;
             }
             if (answer == 5) {
                 func_001AFE20(1);
-                LIST_START();
+                LIST_START_B();
             }
             return 1;
         }
@@ -2028,7 +2109,7 @@ int func_0037B280(void)
                 if (func_00377E70(cursor) == 0) {
                     *(int *)(es + 0xB8C) = 0x2D0;
                     ASK(0, TEXT_IN_USE);
-                    LIST_START_ALT();
+                    LIST_START_ALT_B();
                     return 1;
                 }
                 func_00377BC0(cursor);
@@ -2043,7 +2124,7 @@ int func_0037B280(void)
             if (es[0xB96] == 1) {
                 *(int *)(es + 0xB8C) = 0x2CD;
                 ASK(1, TEXT_SAVE);
-                LIST_START_ALT();
+                LIST_START_ALT_B();
                 return 1;
             }
             *(int *)(es + 0xB0) = 0x0C;
@@ -2057,7 +2138,7 @@ int func_0037B280(void)
                 *(int *)(es + 0xB8C) = 0x2CF;
                 ASK(1, TEXT_DELETE);
             }
-            LIST_START_ALT();
+            LIST_START_ALT_B();
         }
         s[0] = cursor;
         s[1] = scroll;
@@ -2171,7 +2252,7 @@ void func_0037C020(void)
     func_003774E0(0);
 }
 
-/* 0x0037C0B0, 0x78 bytes. Prepares the model and the view. */
+/* 0x0037C0B0, 0x78 bytes, matching. Prepares the model and the view. */
 void func_0037C0B0(void)
 {
     func_0019F550();
@@ -2180,12 +2261,12 @@ void func_0037C0B0(void)
     func_0037BF00();
     func_00182C30();
     func_0017A920(g_005B4BC0[0]);
-    g_0045D2C0_SET(g_005B4BC0[0]);
     {
         struct { signed char f0 : 1, f1 : 7; } *b = (void *)(g_005B4BC0[0] + 0x230);
 
         b->f0 = 1;
     }
+    g_0045D2C0_SET(g_005B4BC0[0]);
     func_0037C020();
 }
 
@@ -2233,7 +2314,7 @@ void func_0037C1A0(void)
         *(int *)(es + 0x34) = func_0037C160(0x0D, 10, found);
         *(int *)(es + 0x38) = ES_RECORD[0x1C];
     }
-    LIST_START();
+    LIST_START_B();
     func_003D4770(func_003766C0() + 0x974);
 }
 
@@ -2268,7 +2349,7 @@ void func_0037C280(void)
         *(int *)(es + 0x40) = found;
         *(int *)(es + 0x44) = func_0037C160(count, 10, found);
     }
-    LIST_START();
+    LIST_START_B();
 }
 
 /* 0x0037C480, 0x11C bytes. Page 3 set-up: the cursor on choice +0x2B (9 or 11 entries by body
@@ -2277,7 +2358,7 @@ void func_0037C480(void)
 {
     u8 *es = func_003766C0();
     int body = *(int *)(ES_RECORD + 0x18);
-    int value = ES_RECORD[0x2B];
+    int value = func_00376820()[0x2B];
     int count = 0;
 
     if (body == 0x30 || body == 0x21 || body == 0x20 || body == 0x1F || body == 0x1E ||
@@ -2287,7 +2368,7 @@ void func_0037C480(void)
         count = 0x0B;
     *(int *)(es + 0x64) = value;
     *(int *)(es + 0x68) = func_0037C160(count, 4, value);
-    LIST_START();
+    LIST_START_B();
 }
 
 /* 0x0037C5A0, 0x1AC bytes. Page 4 set-up: the cursor on choice +0x24 (two lists of 4 by body
@@ -2314,7 +2395,7 @@ void func_0037C5A0(void)
     found = list ? find_in(list, count, *(int *)(ES_RECORD + 0x24)) : -1;
     if (found >= 0)
         *(int *)(es + 0x4C) = found;
-    LIST_START();
+    LIST_START_B();
 }
 
 /* 0x0037C750, 0x288 bytes. Page 5 set-up: the cursor on choice +0x2A (lists by weapon). */
@@ -2350,34 +2431,34 @@ void func_0037C750(void)
         *(int *)(es + 0x5C) = found;
         *(int *)(es + 0x60) = func_0037C160(count, 10, found);
     }
-    LIST_START();
+    LIST_START_B();
 }
 
-/* 0x0037C9E0, 0x48 bytes. Page 6 set-up: the cursor on choice +0x2D. */
+/* 0x0037C9E0, 0x48 bytes, matching. Page 6 set-up: the cursor on choice +0x2D. */
 void func_0037C9E0(void)
 {
     u8 *es = func_003766C0();
 
-    *(int *)(es + 0x74) = ES_RECORD[0x2D];
-    LIST_START();
+    *(int *)(es + 0x74) = func_00376820()[0x2D];
+    LIST_START_B();
 }
 
-/* 0x0037CA30, 0x48 bytes. Page 7 set-up: the cursor on choice +0x2C. */
+/* 0x0037CA30, 0x48 bytes, matching. Page 7 set-up: the cursor on choice +0x2C. */
 void func_0037CA30(void)
 {
     u8 *es = func_003766C0();
 
-    *(int *)(es + 0x6C) = ES_RECORD[0x2C];
-    LIST_START();
+    *(int *)(es + 0x6C) = func_00376820()[0x2C];
+    LIST_START_B();
 }
 
-/* 0x0037CA80, 0x54 bytes. Page 8 set-up: the cursor on choice +0x2E. */
+/* 0x0037CA80, 0x54 bytes, matching. Page 8 set-up: the cursor on choice +0x2E. */
 void func_0037CA80(void)
 {
     u8 *es = func_003766C0();
 
-    *(int *)(es + 0x7C) = ES_RECORD[0x2E];
-    LIST_START();
+    *(int *)(es + 0x7C) = func_00376820()[0x2E];
+    LIST_START_B();
     func_003D4770(func_003766C0() + 0x974);
 }
 
@@ -2387,7 +2468,9 @@ u8 func_0037CAE0(const u8 *text)
     return func_00120A40(text);
 }
 
-/* 0x0037CB00, 0x10C bytes. Page 0 set-up (the name): clears the input state and reads the two
+#pragma push
+#pragma opt_strength_reduction off
+/* 0x0037CB00, 0x10C bytes, matching. Page 0 set-up (the name): clears the input state and reads the two
  * name parts' lengths (at most 7). */
 void func_0037CB00(void)
 {
@@ -2405,23 +2488,29 @@ void func_0037CB00(void)
     ((u8 *)p)[0x20] = 0;
     ((u8 *)p)[0x21] = 0;
     for (i = 0; i < 2; i++) {
-        u8 len = func_0037CAE0(ES_RECORD + (i == 1 ? 1 : 10));
-        if (len > 7)
-            len = 7;
-        ((u8 *)p)[0x22 + i] = len;
+        u8 *t;
+        int len;
+        if (i == 1)
+            t = func_00376820() + 1;
+        else
+            t = func_00376820() + 10;
+        len = func_0037CAE0(t);
+        ((u8 *)p)[0x22 + i] = len > 7 ? 7 : len;
     }
-    LIST_START_ALT();
+    LIST_START_ALT_B();
     func_003D4770(func_003766C0() + 0x974);
     func_003D4770(func_003766C0() + 0x98C);
-    ES(0x990, u8) = ES(0x992, u8);
-    ES(0x994, int) = 0;
-    ES(0x998, int) = 1;
+    p = (u32 *)func_003766C0();
+    ((u8 *)p)[0x990] = ((u8 *)p)[0x992];
+    p[0x994 / 4] = 0;
+    p[0x998 / 4] = 1;
 }
+#pragma pop
 
-/* 0x0037CC10, 0x8C bytes. Page 9 set-up. */
+/* 0x0037CC10, 0x8C bytes, matching. Page 9 set-up. */
 void func_0037CC10(void)
 {
-    u32 *p = (u32 *)(func_003766C0() + 0x84);    /* (accessor 0x00376770) */
+    u32 *p = (u32 *)func_00376770();
 
     p[0] = 0;
     p[1] = 0;
@@ -2430,12 +2519,13 @@ void func_0037CC10(void)
     p[4] = 0;
     ((u8 *)p)[0x14] = 0;
     ((u8 *)p)[0x15] = 0;
-    LIST_START_ALT();
+    LIST_START_ALT_B();
     func_003D4770(func_003766C0() + 0x974);
     func_003D4770(func_003766C0() + 0x98C);
-    ES(0x990, u8) = ES(0x992, u8);
-    ES(0x994, int) = 0;
-    ES(0x998, int) = 1;
+    p = (u32 *)func_003766C0();
+    ((u8 *)p)[0x990] = ((u8 *)p)[0x992];
+    p[0x994 / 4] = 0;
+    p[0x998 / 4] = 1;
 }
 
 /* 0x0037CCA0, 0x294 bytes. Opens the page asked for: keeps a copy of the record (to undo the

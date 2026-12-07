@@ -288,19 +288,13 @@ void func_00115D40(void)
     }
 }
 
-/* 0x00115DA0, 0x60 bytes. Sets the read mode (the default: no retry, normal speed). */
+/* 0x00115DA0, 0x60 bytes, matching. Sets the read mode (the default: no retry, normal speed). */
 void func_00115DA0(const u8 *mode)
 {
     if (mode != 0) {
-        u8 a = mode[0];
-        u8 d = mode[3];
-        u8 b = mode[1];
-        u8 c = mode[2];
+        typedef struct { u8 m[4]; } Mode4;
 
-        g_00561000.mode[0] = a;
-        g_00561000.mode[1] = b;
-        g_00561000.mode[2] = c;
-        g_00561000.mode[3] = d;
+        *(Mode4 *)g_00561000.mode = *(const Mode4 *)mode;
     } else {
         g_00561000.mode[0] = 0;
         g_00561000.mode[1] = 1;

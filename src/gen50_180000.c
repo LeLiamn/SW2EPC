@@ -1066,40 +1066,14 @@ void func_001EB970(u8 *param_1)
 
 
 
-/* 0x002153C0, 0x40 bytes. */
-
+/* 0x002153C0, 0x40 bytes, matching. */
 int func_002153C0(u16 *param_1)
-
 {
-
-    int iVar1;
-
-    long long lVar2;
-
-
-
-  
-
-  g_0045D43C = *param_1;
-
-  g_0045D438 = 0;
-
-  lVar2 = func_00215550(g_0045D2F0,(int)register0x000001c0 + -0x77b8);
-
-  if (lVar2 == 0) {
-
-    iVar1 = 0;
-
-  }
-
-  else {
-
-    iVar1 = (int)register0x000001c0 + -0x77b2;
-
-  }
-
-  return iVar1;
-
+    *(u16 *)&g_0045D43C = *param_1;
+    g_0045D438 = 0;
+    if (func_00215550(g_0045D2F0, PS2_ADDR(&g_0045D438)) != 0)
+        return PS2_ADDR((u8 *)&g_0045D438 + 6);
+    return 0;
 }
 
 

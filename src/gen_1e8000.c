@@ -176,6 +176,8 @@ void func_001EAC00(int param_1, int param_2)
     }
 }
 
+#pragma push
+#pragma opt_common_subs off
 /* 0x001EBA60, 0xD8 bytes. */
 void func_001EBA60(int param_1, int param_2)
 {
@@ -201,6 +203,7 @@ void func_001EBA60(int param_1, int param_2)
             *(u32 *)PS2_PTR((iVar1 + 0x84)) = *(u32 *)PS2_PTR((iVar1 + 0x84)) | 0x10;
     }
 }
+#pragma pop
 
 /* 0x001EBC20, 0x48 bytes, matching. */
 void func_001EBC20(int param_1)

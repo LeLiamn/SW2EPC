@@ -730,11 +730,12 @@ void func_00231040(void)
  * 2). */
 int func_00231100(void)
 {
-    int box = 0;
-    u8 a;
+    int box;
+    int a;
 
     if (g_006934B3 == 0)
         goto no;
+    box = 0;
     a = box == 5 ? 1 : ((u8 *)&s_0068F3E0)[box * 0x128 + 0x40D4];
     switch (a) {
     case 2:
@@ -1130,18 +1131,25 @@ void func_002324C0(int reset)
     P3_MODE = 0;
 }
 
-/* 0x00232540, 0x48 bytes. Page 3: the orders of `group` (the first one when `reset`). */
+/* 0x00232540, 0x48 bytes, matching. Page 3: the orders of `group` (the first one when `reset`). */
 void func_00232540(u8 **group, int reset)
 {
+    u8 *pg;
+
     if (group == 0)
         return;
-    if (reset != 0) {
-        P3_ORDER = 0;
-        P3_OSCROLL = 0;
+    pg = (void *)g_0074B760;
+    {
+        u8 *o = pg + 8;
+
+        if (reset != 0) {
+            o[0] = 0;              /* P3_ORDER */
+            o[1] = 0;              /* P3_OSCROLL */
+        }
     }
-    P3_GROUP = group;
+    *(u8 ***)(pg + 0x54) = group;      /* P3_GROUP */
     func_002322D0(group);
-    P3_MODE = 1;
+    pg[0x58] = 1;              /* P3_MODE */
 }
 
 /* Fills page 3's target list from `n` targets (inlined twice). */

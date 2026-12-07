@@ -271,15 +271,10 @@ void func_0029D430(int x, int y, int z, int w, u8 *st, int active)
 void func_0029D4B0(int x, int y, int z, int w, u8 *st)
 {
     u8 vals[9];
-    u8 *d = vals;
     u32 k;
 
-    for (k = 0; k < 9; k += 3) {
-        d[0] = st[k + 0xD];
-        d[1] = st[k + 0xE];
-        d[2] = st[k + 0xF];
-        d += 3;
-    }
+    for (k = 0; k < 9; k++)
+        vals[k] = st[k + 0xD];
     func_0029ABA0(x, y, z, w, vals, 9, st[2], (int *)0, 1);
 }
 

@@ -17,6 +17,10 @@ int func_002F57F0(int k);
 #define SW2E_OWN_PROTO_func_001BEA50   /* the original callers here see it this way */
 int func_001BEA50(unsigned char);
 #endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00103630   /* the original callers here see it this way */
+void func_00103630(int, int, int, int);
+#endif
 #define SW2E_FILE_UNIT_SETUP_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -170,26 +174,25 @@ void func_00164990(Unit *u)
     func_00164680(u);
 }
 
+#pragma push
+#pragma opt_unroll_loops on
 /* 0x001649C0, 0xC0 bytes. Turns off the four motion slots (flag 2) and the ten records
  * (flag 1). */
 void func_001649C0(Unit *u)
 {
-    u8 *r = u + 0x450;
     int i;
+    u8 *r = u + 0x450;
 
     BIT(u, 0x2DC, 1) = 0;
     BIT(u, 0x34C, 1) = 0;
     BIT(u, 0x3BC, 1) = 0;
     BIT(u, 0x42C, 1) = 0;
-    for (i = 0; i < 10; i += 5) {
+    for (i = 0; i < 10; i++) {
         BIT(r, 0x24, 0) = 0;
-        BIT(r, 0x54, 0) = 0;
-        BIT(r, 0x84, 0) = 0;
-        BIT(r, 0xB4, 0) = 0;
-        BIT(r, 0xE4, 0) = 0;
-        r += 0xF0;
+        r += 0x30;
     }
 }
+#pragma pop
 
 /* 0x00164A80, 0x54 bytes, matching. The model actor for state `s`: mounted (0x3C), 0x3D-0x3F,
  * or on foot. */
@@ -2162,7 +2165,7 @@ extern u8 g_00669E2A[][0x48];            /* per player settings: +0 the pad port
 
 int func_001D1170(Unit *u, Unit *v, u8 *hit, float *dir);
 Unit *func_0016BE40(Unit *u);
-void func_0016CB60(Unit *u, u8 port, int motor, int power, int frames);
+void func_0016CB60(Unit *u, int port, int motor, int power, int frames);
 
 /* 0x0016AA60, 0x574 bytes. `u` takes `hit` from `v` (or from the point `pos` without one):
  * clashes (func_00152840: 1 a clash, 2-4 one or both knocked back), counters (func_001D1170),
@@ -2260,6 +2263,7 @@ int func_0016AA60(Unit *u, Unit *v, u8 *hit, void *pos, short *damage, u8 alpha)
 }
 
 extern u32 g_00669DE8[][0x12];           /* per player (0x48 bytes): +0 the officer's item list */
+extern u8 g_00669D60[];                  /* the settings */
 #ifdef SW2E_PC
 extern u8 g_004282AF;                    /* the item effect's divisor */
 #else
@@ -2351,15 +2355,15 @@ void func_0016B230(Unit *u, u8 alpha)
     U8(u, 0x14C) = alpha;
 }
 
-/* 0x0016B4A0, 0xA4 bytes. A player's unit (not held) gains musou: 21 + the item level / 49. */
+/* 0x0016B4A0, 0xA4 bytes, matching. A player's unit (not held) gains musou: 21 + the item level / 49. */
 void func_0016B4A0(Unit *u)
 {
     u8 p = U8(u, 0x14E);
 
     if (p < 2 && BIT(u, 0x19C, 1) == 0) {
-        u8 b = func_002F41E0(g_00669DE8[p][0]);
+        u8 b = func_002F41E0(*(u32 *)(g_00669D60 + p * 0x48 + 0x88));
 
-        func_0016C180((float)b / 49.0f + 1.0f + 20.0f, u);
+        func_0016C180((float)(int)b / 49.0f + 1.0f + 20.0f, u);
     }
 }
 
@@ -2391,20 +2395,21 @@ int func_0016B550(Unit *u, u8 *part, float *out)
     return r;
 }
 
-/* 0x0016B630, 0xE8 bytes. Whether a drawn part of weapon `w` (+0x50 / +0x54, +0x58 / +0x5C)
+/* 0x0016B630, 0xE8 bytes, matching. Whether a drawn part of weapon `w` (+0x50 / +0x54, +0x58 / +0x5C)
  * touches unit `u`. */
 int func_0016B630(u8 *w, Unit *u, float *out)
 {
     int r = 0, i;
+    u8 *q = w;
 
-    for (i = 0; i < 2; i++) {
-        u8 *p = PTR(w, 0x50 + i * 4);
+    for (i = 0; i < 2; i++, q += 4) {
+        u8 *p = PTR(q, 0x50);
 
         if (p != 0 && BIT(p, 0x60, 1))
             r |= func_0016B550(u, p, out);
     }
-    for (i = 0; i < 2; i++) {
-        u8 *p = PTR(w, 0x58 + i * 4);
+    for (i = 0; i < 2; i++, w += 4) {
+        u8 *p = PTR(w, 0x58);
 
         if (p != 0 && BIT(p, 0x60, 1))
             r |= func_0016B550(u, p, out);
@@ -2529,18 +2534,16 @@ int func_0016B9B0(Unit *u, Unit *v, u8 *hit, u8 alpha)
 
 /* 0x0016BD30, 0x48 bytes. Lets go of the unit held (+0x280): its kept positions set to where
  * the holder is, the links cleared. */
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) UQuad;   /* a quadword (lq / sq) */
 void func_0016BD30(Unit *u)
 {
-    u8 *g = PTR(u, 0x280);
-    int k;
+    u8 *h = u + 0x1E0;
+    u8 *g;
 
-    for (k = 0; k < 4; k++)
-        F32(g, 0xB0 + k * 4) = F32(u, 0x90 + k * 4);
-    g = PTR(u, 0x280);
-    for (k = 0; k < 4; k++)
-        F32(g, 0xA0 + k * 4) = F32(u, 0x40 + k * 4);
-    g = PTR(u, 0x280);
-    PTR_SET(u, 0x280, 0);
+    *(UQuad *)(PTR(u, 0x280) + 0xB0) = *(UQuad *)(u + 0x90);
+    *(UQuad *)(PTR(h, 0xA0) + 0xA0) = *(UQuad *)(u + 0x40);
+    g = PTR(h, 0xA0);
+    PTR_SET(h, 0xA0, 0);
     PTR_SET(g, 0x284, 0);
     U8(g, 0x275) = 0xFF;
     U8(g, 0x276) = 0xFF;
@@ -2624,12 +2627,13 @@ float func_0016BF10(Unit *u)
 void func_0016BFD0(Unit *u, u8 *x)
 {
     int k;
+    u8 *t = u + 0x1E0;
 
-    if (*(u16 *)(x + 0x94) == *(short *)(u + 0x258))
-        *(short *)(u + 0x258) = -1;
-    for (k = 0; k < 6; k++) {
-        if (*(u16 *)(x + 0x94) == S16(u, 0x260 + k * 2))
-            S16(u, 0x260 + k * 2) = -1;
+    if (*(u16 *)(x + 0x94) == S16(t, 0x78))
+        S16(t, 0x78) = -1;
+    for (k = 0; k < 6; k++, t += 2) {
+        if (*(u16 *)(x + 0x94) == S16(t, 0x80))
+            S16(t, 0x80) = -1;
     }
 }
 
@@ -2791,16 +2795,18 @@ void func_0016C620(Unit *u)
     }
 }
 
-/* 0x0016C7A0, 0x64 bytes. Clears the 30 records (0x40 bytes) of player `p`'s list at
+extern u8 g_0056CCE0[][0x1E][0x40];      /* the players' lists of 30 records */
+
+/* 0x0016C7A0, 0x64 bytes, matching. Clears the 30 records (0x40 bytes) of player `p`'s list at
  * 0x56CCE0 (+0x2C: none). */
 void func_0016C7A0(int p)
 {
-    u8 *r = (u8 *)PS2_PTR(0x56CCE0) + p * 0x780;
     int k;
+    u8 *r = g_0056CCE0[p][0];
 
     for (k = 0; k < 0x1E; k++) {
         func_00118850(r, 0x40);
-        S16(r, 0x2C) = -1;
+        *(u16 *)(r + 0x2C) = 0xFFFF;
         r += 0x40;
     }
 }
@@ -2887,11 +2893,11 @@ int func_0016CB20(Unit *u)
     return func_001BEA50(PTR(u, 0x110) != 0 ? U8(PTR(u, 0x110), 0x1C) : 0x6A);
 }
 
-/* 0x0016CB60, 0x70 bytes. Vibrates a pad, unless vibration is off (battle flag 0x10) or flag
+/* 0x0016CB60, 0x70 bytes, matching. Vibrates a pad, unless vibration is off (battle flag 0x10) or flag
  * 0x10 is set on the officer numbered like the player (as in the original). */
-void func_0016CB60(Unit *u, u8 port, int motor, int power, int frames)
+void func_0016CB60(Unit *u, int port, int motor, int power, int frames)
 {
-    if ((g_00669F60 & 0x10) == 0 && (U32(g_006A3A30[U8(u, 0x14E)], 0xB8) & 0x10) == 0)
+    if ((g_00669F60 & 0x10) == 0 && (U32(g_00693970 + U8(u, 0x14E) * 0xC0, 0x100C0 + 0xB8) & 0x10) == 0)
         func_00103630(port, motor, power, frames);
 }
 

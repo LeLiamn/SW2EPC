@@ -55,7 +55,8 @@ extern ps2ptr g_005BA694_a;                   /* the scenario table's entries (1
 #define g_005BA694 ((u8 *)PS2_PTR(g_005BA694_a))
 #define g_005BA694_SET(v) (g_005BA694_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA694;
+extern u8 *g_005BA694[];  /* (reached with lui) */
+#define g_005BA694 (g_005BA694[0])
 #define g_005BA694_a (*(ps2ptr *)&g_005BA694)
 #define g_005BA694_SET(v) (g_005BA694 = (v))
 #endif
@@ -563,11 +564,16 @@ int func_0018EC60(u8 *g)
     return func_0018ED40(g);
 }
 
-/* 0x0018ECA0, 0x98 bytes. Whether a door's province is blocked. */
+/* 0x0018ECA0, 0x98 bytes, matching. Whether a door's province is blocked. */
 int func_0018ECA0(u8 *g)
 {
-    u8 *e = province_at(g_0045D2F0, g + 8);
+    u8 *m = g_0045D2F0;
+    u8 c[2];
+    u8 *e;
 
+    c[0] = g[8];
+    c[1] = g[9];
+    e = province_at(m, c);
     if (e == 0)
         return 0;
     return (U32(e, 0x10) & 0x1000000) != 0;
@@ -1239,7 +1245,8 @@ u8 func_00190D60(u8 *cell)
 /* 0x00190DE0, 0x68 bytes. `cell` in its part's own cells. */
 void func_00190DE0(char *out, u8 *cell)
 {
-    u8 *p = g_0045D2F0 + func_00190D60(cell) * 0x10;
+    u8 *m = g_0045D2F0;
+    u8 *p = m + func_00190D60(cell) * 0x10;
 
     out[0] = cell[0] - (char)*(u8 *)(p + 0x74);
     out[1] = cell[1] - (char)*(u8 *)(p + 0x75);
@@ -1341,13 +1348,13 @@ void func_00191240(u32 k)
 /* 0x00191260, 0x44 bytes. Sets colour `i` of the scratchpad table at 0x70000B90. */
 u8 *func_00191260(int i, u8 r, u8 g, u8 b, u8 a)
 {
-    u8 *c = (u8 *)PS2_PTR(0x70000B90) + i * 4;
+    u8 (*t)[4] = (u8 (*)[4])PS2_PTR(0x70000B90);
 
-    c[0] = r;
-    c[1] = g;
-    c[2] = b;
-    c[3] = a;
-    return c;
+    t[i][0] = r;
+    t[i][1] = g;
+    t[i][2] = b;
+    t[i][3] = a;
+    return t[i];
 }
 
 extern u8 g_005BF440[];                  /* the bit grids (two banks of 0x98D0 bytes) */

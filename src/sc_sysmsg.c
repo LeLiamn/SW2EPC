@@ -30,7 +30,8 @@ extern ps2ptr g_005BA6A0_a;                   /* the officer table (0x2C bytes e
 #define g_005BA6A0 ((u8 *)PS2_PTR(g_005BA6A0_a))
 #define g_005BA6A0_SET(v) (g_005BA6A0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6A0;
+extern u8 *g_005BA6A0[];
+#define g_005BA6A0 (g_005BA6A0[0])
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
@@ -39,7 +40,8 @@ extern ps2ptr g_005BA6BC_a;   /* message text tables */
 #define g_005BA6BC ((u8 *)PS2_PTR(g_005BA6BC_a))
 #define g_005BA6BC_SET(v) (g_005BA6BC_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6BC;
+extern u8 *g_005BA6BC[];
+#define g_005BA6BC (g_005BA6BC[0])
 #define g_005BA6BC_a (*(ps2ptr *)&g_005BA6BC)
 #define g_005BA6BC_SET(v) (g_005BA6BC = (v))
 #endif
@@ -48,7 +50,8 @@ extern ps2ptr g_005BA6C0_a;   /* message text tables */
 #define g_005BA6C0 ((u8 *)PS2_PTR(g_005BA6C0_a))
 #define g_005BA6C0_SET(v) (g_005BA6C0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6C0;
+extern u8 *g_005BA6C0[];
+#define g_005BA6C0 (g_005BA6C0[0])
 #define g_005BA6C0_a (*(ps2ptr *)&g_005BA6C0)
 #define g_005BA6C0_SET(v) (g_005BA6C0 = (v))
 #endif
@@ -57,7 +60,8 @@ extern ps2ptr g_005BA7B0_a;   /* message text tables */
 #define g_005BA7B0 ((u8 *)PS2_PTR(g_005BA7B0_a))
 #define g_005BA7B0_SET(v) (g_005BA7B0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA7B0;
+extern u8 *g_005BA7B0[];
+#define g_005BA7B0 (g_005BA7B0[0])
 #define g_005BA7B0_a (*(ps2ptr *)&g_005BA7B0)
 #define g_005BA7B0_SET(v) (g_005BA7B0 = (v))
 #endif
@@ -84,7 +88,7 @@ extern u32 g_7000015C;                   /* (scratchpad) the random seed */
 #define UNIT(i) (g_00693970 + (i) * 0x88)
 #define UNIT_FLAGS(u) (*(u32 *)((u) + 0x80))
 #define UNIT_ACTIVE(u) ((UNIT_FLAGS(u) & 1) != 0 && (UNIT_FLAGS(u) & 0x8C40002) == 0)
-#define TEXT(t, k) ((char *)(t) + *(int *)((t) + (k) * 4 + 4))
+#define TEXT(t, k) ((char *)(t) + ((int *)((t) + 4))[k])
 #define W(w, off) (*(int *)((w) + (off)))
 #define SETTINGS_FLAGS (*(u32 *)(g_00669D60 + 0x200))
 
@@ -256,7 +260,7 @@ void func_0023C770(u8 *box, u8 *w, char *text)
     show_sys(box, w, 1);
 }
 
-/* 0x0023C820, 0x6C bytes. Request 0x11: announcement 0x12. */
+/* 0x0023C820, 0x6C bytes, matching. Request 0x11: announcement 0x12. */
 void func_0023C820(u8 *box, u8 *w, char *text)
 {
     func_0022F120(w, (unsigned char *)(text), (u8 *)TEXT(g_005BA6BC, 0x12), 0, 0);
@@ -616,8 +620,8 @@ void func_0023DBE0(u8 *box, u8 *w, char *text, u16 *a)
         u8 c[4];
 
         func_00215520(b, (short unsigned int *)(c));
-        at[0] = (float)c[0] * 5000.0f + 2500.0f;
-        at[1] = (float)c[1] * 5000.0f + 2500.0f;
+        at[0] = (float)(int)c[0] * 5000.0f + 2500.0f;
+        at[1] = (float)(int)c[1] * 5000.0f + 2500.0f;
     }
     *(float *)(w + 0x138) = at[0];
     *(float *)(w + 0x13C) = at[1];
@@ -855,7 +859,8 @@ extern ps2ptr g_005BA6B8_a;                   /* the battle text file */
 #define g_005BA6B8 ((u8 *)PS2_PTR(g_005BA6B8_a))
 #define g_005BA6B8_SET(v) (g_005BA6B8_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6B8;
+extern u8 *g_005BA6B8[];
+#define g_005BA6B8 (g_005BA6B8[0])
 #define g_005BA6B8_a (*(ps2ptr *)&g_005BA6B8)
 #define g_005BA6B8_SET(v) (g_005BA6B8 = (v))
 #endif
@@ -864,7 +869,8 @@ extern ps2ptr g_005BA7B4_a;
 #define g_005BA7B4 ((u8 *)PS2_PTR(g_005BA7B4_a))
 #define g_005BA7B4_SET(v) (g_005BA7B4_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA7B4;
+extern u8 *g_005BA7B4[];
+#define g_005BA7B4 (g_005BA7B4[0])
 #define g_005BA7B4_a (*(ps2ptr *)&g_005BA7B4)
 #define g_005BA7B4_SET(v) (g_005BA7B4 = (v))
 #endif
@@ -873,7 +879,8 @@ extern ps2ptr g_005BA7B8_a;
 #define g_005BA7B8 ((u8 *)PS2_PTR(g_005BA7B8_a))
 #define g_005BA7B8_SET(v) (g_005BA7B8_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA7B8;
+extern u8 *g_005BA7B8[];
+#define g_005BA7B8 (g_005BA7B8[0])
 #define g_005BA7B8_a (*(ps2ptr *)&g_005BA7B8)
 #define g_005BA7B8_SET(v) (g_005BA7B8 = (v))
 #endif
@@ -918,7 +925,7 @@ void func_0023ED20(void)
 }
 #pragma pop
 
-/* 0x0023ED70, 0x20 bytes. Frees the battle text file. */
+/* 0x0023ED70, 0x20 bytes, matching. Frees the battle text file. */
 void func_0023ED70(void)
 {
     func_00102EC0(g_005BA6B8);

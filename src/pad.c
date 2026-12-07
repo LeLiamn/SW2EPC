@@ -212,16 +212,18 @@ void func_00103480(Pad *p)
 }
 #pragma pop
 
+#pragma push
+#pragma opt_unroll_loops on
 /* 0x00103510, 0x120 bytes. Resets a pad's state (its set-up starts again). */
 void func_00103510(Pad *p)
 {
     int i;
 
-    p->flags &= 0xFD;
-    p->flags &= 0xDF;
-    p->flags = (p->flags & 0xF7) | 8;
-    p->flags &= 0xBF;
-    p->flags &= 0x7F;
+    PAD_BITS(p)->f1 = 0;
+    PAD_BITS(p)->f5 = 0;
+    PAD_BITS(p)->f3 = 1;
+    PAD_BITS(p)->f6 = 0;
+    PAD_BITS(p)->f7 = 0;
     p->state = 0;
     p->phase = 4;
     for (i = 0; i < 0x20; i++)
@@ -244,48 +246,55 @@ void func_00103510(Pad *p)
     p->unknown_58[3] = 0;
     func_00103480(p);
 }
+#pragma pop
 
-/* 0x00103630, 0x7C bytes. Starts motor `motor` (0 on / off, 1 a level) for `frames`. */
+/* 0x00103630, 0x7C bytes, matching. Starts motor `motor` (0 on / off, 1 a level) for `frames`. */
 void func_00103630(int port, int motor, int level, u16 frames)
 {
     Pad *p = &g_00500700[port];
 
     if (p->flags & 1) {
         p->vib_timer[motor] = frames;
-        if (level < 1)
-            p->vib[motor] = 0;
-        else if (motor == 1)
-            p->vib[1] = level;
-        else if (motor == 0)
-            p->vib[0] = 1;
-    }
-}
-
-/* 0x001036B0, 0xB4 bytes. Vibration on (`off` 0) or off. */
-void func_001036B0(int port, int off)
-{
-    u8 *flags = &g_00500700[port].flags;
-    u8 f = *flags;
-
-    if (f & 1) {
-        if (off == 0) {
-            if ((f & 7) >> 2 != 1)
-                *flags = f & 0x7F;
-            *flags = (*flags & 0xFB) | 4;
+        if (level > 0) {
+            switch (motor) {
+            case 0:
+                p->vib[motor] = 1;
+                break;
+            case 1:
+                p->vib[motor] = level;
+                break;
+            }
         } else {
-            *flags = f & 0x7F;
-            *flags &= 0xFB;
+            p->vib[motor] = 0;
         }
     }
 }
 
-/* 0x00103770, 0x78 bytes. The left stick as the D-pad: on when `on` is 0 (bit 4). */
+/* 0x001036B0, 0xB4 bytes, matching. Vibration on (`off` 0) or off. */
+void func_001036B0(int port, int off)
+{
+    Pad *p = &g_00500700[port];
+    u8 *fl = &p->flags;
+
+    if (*fl & 1) {
+        if (off == 0) {
+            if (((UBits8 *)fl)->f2 != 1)
+                ((UBits8 *)fl)->f7 = 0;
+            ((UBits8 *)fl)->f2 = 1;
+        } else {
+            ((UBits8 *)fl)->f7 = 0;
+            ((UBits8 *)fl)->f2 = 0;
+        }
+    }
+}
+
+/* 0x00103770, 0x78 bytes, matching. The left stick as the D-pad: on when `on` is 0 (bit 4). */
 void func_00103770(int port, int on)
 {
     if (on == 0)
-        g_00500700[port].flags = (g_00500700[port].flags & 0xEF) | 0x10;
+        PAD_BITS(&g_00500700[port])->f4 = 1;
     else
-        g_00500700[port].flags &= 0xEF;
+        PAD_BITS(&g_00500700[port])->f4 = 0;
 }
 
 /* 0x001037F0, 0xC bytes, matching. Allows the reset combination; the previous setting. */
@@ -453,15 +462,16 @@ void func_00103D90(int port)
     }
 }
 
-/* 0x00103E60, 0xC4 bytes. Closes port `port` (once libpad is idle). */
+/* 0x00103E60, 0xC4 bytes, matching. Closes port `port` (once libpad is idle). */
 void func_00103E60(int port)
 {
     Pad *p = &g_00500700[port];
+    u8 *fl = &p->flags;
 
-    if (p->flags & 1) {
+    if (*fl & 1) {
         int state;
 
-        PAD_BITS(p)->f0 = 0;
+        ((UBits8 *)fl)->f0 = 0;
         do {
             do
                 state = func_001711C8(port, 0);

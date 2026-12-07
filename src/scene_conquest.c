@@ -160,7 +160,7 @@ void func_002F1A20(void)
     g_0045D680_SET(0);
 }
 
-/* 0x002F1A50, 0x14C bytes. Draws the background: the next frame every other frame, as one
+/* 0x002F1A50, 0x14C bytes, matching. Draws the background: the next frame every other frame, as one
  * sprite over the screen. */
 void func_002F1A50(void)
 {
@@ -169,7 +169,11 @@ void func_002F1A50(void)
 
     if ((func_001020C0() & 1) == 0)
         g_0045D684 = (g_0045D684 + 1) % *(u32 *)(anim + 0xC);
-    func_00143CC0(g_0045D680, g_0045D684);
+    {
+        u32 f = g_0045D684;
+
+        func_00143CC0(g_0045D680, f);
+    }
     packet = func_00105860(func_00106CD0(0x1D00, 0, 0, 0, *(u16 *)(anim + 8), *(u16 *)(anim + 0xA)), 0);
     *(u64 *)(packet + 0x30) = (u64)(-0xE00 / g_70000154 + 0x8000) << 16 | 0xFFFE00007000ULL;
     *(u64 *)(packet + 0x40) = (u64)(0x12A0 / g_70000154 + 0x8000) << 16 | 0xFFFE00009000ULL;
@@ -217,7 +221,7 @@ void func_002F1C10(void)
     }
     if (func_0038C7C0() != 0) {
         func_0038C800();
-        func_001A7DC0(g_0043C5EC, 0x80, 2);
+        func_001A7DC0(((const char *)PS2_PTR(*(u32 *)PS2_PTR(0x0043C5EC))), 0x80, 2);
         return;
     }
     func_003F4F40();

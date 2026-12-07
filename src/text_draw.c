@@ -277,11 +277,13 @@ void func_001458A0(Glyph *g)
     func_00105900(p, g->layer + 1);
 }
 
-/* 0x00145F10, 0x34 bytes. Style 5: the callback. */
+/* 0x00145F10, 0x34 bytes, matching. Style 5: the callback. */
 void func_00145F10(Glyph *g)
 {
+    ps2ptr *c = &g_0056CCA0.custom;
+
     if (g_0056CCA0.custom != 0)
-        ((void (*)(Glyph *))PS2_FUNC(g_0056CCA0.custom))(g);
+        ((void (*)(Glyph *))PS2_FUNC(*c))(g);
 }
 
 /* 0x00145F50, 0x58 bytes, matching. Before a string: the alpha blending (ALPHA_2 = 0x44), except for
@@ -595,31 +597,34 @@ next:
     return x;
 }
 
-/* 0x00147070, 0xEC bytes. The number of characters drawn by a string (icons included). */
+/* 0x00147070, 0xF0 bytes, matching. The number of characters drawn by a string (icons included). */
 int func_00147070(const u8 *text)
 {
     int n = 0;
     u8 c = *text;
 
     while (c != 0) {
-        if (c != ']') {
-            if (c == '[') {
-                text += 2;
-            } else if (c != '\t' && c != '\n') {
-                if (c < 0x20 || c > 0x7E) {
-                    if (!IS_LEAD(c)) {
-                        if (c == 0xF0) {
-                            n++;
-                            text++;
-                        }
-                    } else {
-                        n++;
-                        text++;
-                    }
-                } else {
-                    n++;
-                }
+        switch (c) {
+        case '\n':
+            break;
+        case '\t':
+            break;
+        case '[':
+            text += 2;
+            break;
+        case ']':
+            break;
+        default:
+            if (c >= 0x20 && c <= 0x7E) {
+                n++;
+            } else if (IS_LEAD(c)) {
+                n++;
+                text++;
+            } else if (c == 0xF0) {
+                n++;
+                text++;
             }
+            break;
         }
         text++;
         c = *text;

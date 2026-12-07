@@ -47,6 +47,16 @@ extern int g_00441430[0x28], g_004414D0[0x28], g_00441390[0x28], g_004412F0[0x28
 #define SP_PKT_SET(v) PS2_SETP(0x70000158, v)
 #define REQ(k) g_0078E010[k]
 #define SLOT(k) g_00792070[k]
+
+/* Slot `k` (none past the 0x40 slots). */
+static inline u8 *slot_at(u32 k)
+{
+    u8 *b = 0;
+
+    if (k < 0x40)
+        b = SLOT(k);
+    return b;
+}
 #define FL38(o) (*(u32 *)((o) + 0x38))
 
 void func_002ADA00(void);
@@ -98,18 +108,21 @@ u8 func_002AE170(void)
         b[0x5B] = 2;
         g_0045CECC--;
         r = b[0x59];
-        while (g_0045D580 < 0x40 && b[0x5A] != 0) {
-            g_0045D580++;
-            b += 0x60;
+        if (g_0045D580 < 0x40) {
+            do {
+                if (b[0x5A] == 0)
+                    break;
+                b += 0x60;
+            } while (++g_0045D580 < 0x40);
         }
     }
     return r;
 }
 
-/* 0x002AE1F0, 0xB0 bytes. Frees slot `k`. */
+/* 0x002AE1F0, 0xB0 bytes, matching. Frees slot `k`. */
 void func_002AE1F0(u32 k)
 {
-    u8 *b = (k & 0xFF) < 0x40 ? SLOT(k & 0xFF) : 0;
+    u8 *b = slot_at(k & 0xFF);
 
     if (b == 0)
         return;
@@ -125,7 +138,7 @@ void func_002AE1F0(u32 k)
     }
     *(short *)(b + 0x5C) = 0xFF;
     b[0x5B] = 3;
-    if (b[0x59] <= g_0045D580)
+    if (!(g_0045D580 < b[0x59]))
         g_0045D580 = b[0x59];
     g_0045CECC++;
 }
@@ -202,7 +215,7 @@ u32 func_002AED00(float f, int kind, u32 *pos, int b)
     return r;
 }
 
-/* 0x002AEE00, 0x8C bytes. Sets request `k`'s state from `s`. */
+/* 0x002AEE00, 0x8C bytes, matching. Sets request `k`'s state from `s`. */
 void func_002AEE00(u32 k, char s)
 {
     u8 *a;
@@ -210,14 +223,20 @@ void func_002AEE00(u32 k, char s)
     if (k >= 0xFF)
         return;
     a = REQ(k);
-    if (s == 3)
-        *(int *)(a + 0x1C) = 0;
-    else if (s == 2)
-        *(int *)(a + 0x1C) = g_004414D0[*(int *)(a + 0x18)];
-    else if (s == 1)
-        *(int *)(a + 0x1C) = 0;
-    else if (s == 0)
+    switch ((u8)s) {
+    case 0:
         *(int *)(a + 0x1C) = 3;
+        break;
+    case 1:
+        *(int *)(a + 0x1C) = 0;
+        break;
+    case 2:
+        *(int *)(a + 0x1C) = g_004414D0[*(int *)(a + 0x18)];
+        break;
+    case 3:
+        *(int *)(a + 0x1C) = 0;
+        break;
+    }
 }
 
 /* 0x002AF070, 0x78 bytes, matching. Drops request `k`'s model (and its sound). */
@@ -244,7 +263,7 @@ int func_002AF0F0(int k)
     return 0xEC;
 }
 
-/* 0x002AF120, 0x88 bytes. Hides request `k`. */
+/* 0x002AF120, 0x88 bytes, matching. Hides request `k`. */
 void func_002AF120(u32 k)
 {
     u8 *a;
@@ -255,7 +274,7 @@ void func_002AF120(u32 k)
     a = REQ(k);
     s = a[0xD];
     if (s < 0x40) {
-        SLOT(s)[0x5B] = 1;
+        slot_at(s)[0x5B] = 1;
         a[0xD] = 0x40;
     } else {
         u8 *o = PS2_LOADP(u8 *, (a + 0x14));
@@ -306,18 +325,18 @@ void func_002AF1B0(void)
     }
 }
 
-/* 0x002AF340, 0x130 bytes. Draws the shown slots for camera `cam`, dropping unused models. */
+/* 0x002AF340, 0x130 bytes, matching. Draws the shown slots for camera `cam`, dropping unused models. */
 void func_002AF340(int cam, float *c)
 {
     u32 *pk = SP_PKT;
     u64 used = 0;
     u32 k;
+    u8 *b = SLOT(0);
 
-    for (k = 0; k < 0x40; k++) {
-        u8 *b = SLOT(k);
+    for (k = 0; k < 0x40; k++, b += sizeof(g_00792070[0])) {
 
         if (b[0x5A] != 0 && b[0x5B] == 2 && b[0x58] < 0x28) {
-            pk = func_002AE2A0(*(float *)(REQ(*(u16 *)(b + 0x5C)) + 0x28 + cam * 4), pk, b, c);
+            pk = func_002AE2A0(*(float *)((u8 *)g_0078E010 + cam * 4 + *(u16 *)(b + 0x5C) * 0x40 + 0x28), pk, b, c);
             used |= 1ULL << b[0x58];
         }
     }

@@ -123,7 +123,7 @@ void func_003E0500(int o, int a, int b, int x, int y)
     u8 c;
 
     func_002C7310(x, y, 0, 0x9C, 0x44, 0x80, 0);
-    r = g_005BA6A0 + func_002F27D0(o) * 0x2C;
+    r = ((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA6A0))) + func_002F27D0(o) * 0x2C;
     c = r[6];
     h = func_001A93A0(x + 3, y - 0x1E, 0, 0x28, 0x2D, 0x80, 0, 0);
     func_001A9B30(h, c, 0);

@@ -41,7 +41,8 @@ extern ps2ptr g_005BA6A0_a;
 #define g_005BA6A0 ((u8 *)PS2_PTR(g_005BA6A0_a))
 #define g_005BA6A0_SET(v) (g_005BA6A0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6A0;
+extern u8 *g_005BA6A0[];
+#define g_005BA6A0 (g_005BA6A0[0])
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
@@ -176,7 +177,7 @@ int func_003DD300(int a)
     return r;
 }
 
-/* 0x003DD3C0, 0x74 bytes. Item `k`'s text record. */
+/* 0x003DD3C0, 0x74 bytes, matching. Item `k`'s text record. */
 u8 *func_003DD3C0(int k)
 {
     if (k < 0x10)

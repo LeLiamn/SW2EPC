@@ -1338,10 +1338,10 @@ u32 func_00196A10(void)
     return (*g_005D2600);
 }
 
-/* 0x00196A20, 0x18 bytes. */
-void func_00196A20(void)
+/* 0x00196A20, 0x18 bytes, matching. */
+u32 func_00196A20(void)
 {
-    (*g_005D2600) = (*g_005D2600) + 1;
+    return (*g_005D2600)++;
 }
 
 /* 0x00196A40, 0xC bytes, matching. */
@@ -1350,13 +1350,12 @@ u32 func_00196A40(void)
     return (*g_005D2604);
 }
 
-/* 0x00196A50, 0x44 bytes. Counts one (+0x24, or +0x18 with the flag). */
-void func_00196A50(void)
+/* 0x00196A50, 0x44 bytes, matching. Counts one (+0x24, or +0x18 with the flag). */
+u32 func_00196A50(void)
 {
-    if ((*g_005D260C) == 0)
-        (*g_005D2604) = (*g_005D2604) + 1;
-    else
-        g_005D25F8 = g_005D25F8 + 1;
+    if (!(*g_005D260C))
+        return (*g_005D2604)++;
+    return g_005D25F8++;
 }
 
 /* 0x00196AA0, 0xC bytes, matching. */

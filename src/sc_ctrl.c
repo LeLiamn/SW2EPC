@@ -12,6 +12,10 @@
  */
 
 #define SW2E_FILE_SC_CTRL_C
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0027F160   /* the original callers here see it this way */
+void func_0027F160(int, unsigned char);
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -654,8 +658,8 @@ void func_001871D0(short *cmd, int any)
     o = REC88(id);
     if ((U32(o, 0x80) & 1) == 0 || (any == 0 && (U32(o, 0x80) & 0x30)))
         return;
-    pos[0] = (float)*(u8 *)&cmd[2] * 1000.0f + 500.0f;
-    pos[1] = (float)*(u8 *)&cmd[3] * 1000.0f + 500.0f;
+    pos[0] = (float)(int)*(u8 *)&cmd[2] * 1000.0f + 500.0f;
+    pos[1] = (float)(int)*(u8 *)&cmd[3] * 1000.0f + 500.0f;
     yaw = g_00424EE0[(u16)cmd[4]];
     func_001864B0(yaw, o, pos, 0);
     if (cmd[0] != 0 || U32(o, 0x10) >= 0x47)
@@ -716,17 +720,25 @@ extern ps2ptr g_005BD724_a;
 #define g_005BD724 ((u8 *)PS2_PTR(g_005BD724_a))
 #define g_005BD724_SET(v) (g_005BD724_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BD724;
+extern u8 *g_005BD724[];
+#define g_005BD724 (g_005BD724[0])
 #define g_005BD724_a (*(ps2ptr *)&g_005BD724)
 #define g_005BD724_SET(v) (g_005BD724 = (v))
 #endif
+#ifdef SW2E_PC
 extern u32 g_005BD728, g_005BD72C;
+#else
+extern u32 g_005BD728[], g_005BD72C[];
+#define g_005BD728 (g_005BD728[0])
+#define g_005BD72C (g_005BD72C[0])
+#endif
 #ifdef SW2E_PC
 extern ps2ptr g_005BA6A0_a;                   /* officer table (0x2C bytes each, +6 a portrait?) */
 #define g_005BA6A0 ((u8 *)PS2_PTR(g_005BA6A0_a))
 #define g_005BA6A0_SET(v) (g_005BA6A0_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA6A0;
+extern u8 *g_005BA6A0[];
+#define g_005BA6A0 (g_005BA6A0[0])
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
@@ -1075,7 +1087,7 @@ void func_00189150(short *cmd)
         func_001EF190(o, cmd[2], cmd[3] == 1, cmd[4] == 1);
 }
 
-/* 0x00189210, 0x104 bytes. Command: officer cmd[0] (on the field, not beaten nor away) gets
+/* 0x00189210, 0x104 bytes, matching. Command: officer cmd[0] (on the field, not beaten nor away) gets
  * cmd[1] (on with cmd[2]) for its base (cmd[3] = 0) or itself. */
 void func_00189210(u16 *cmd)
 {
@@ -1087,11 +1099,17 @@ void func_00189210(u16 *cmd)
         return;
     o = REC88(id);
     f = U32(o, 0x80);
-    if ((f & 1) && (f & 2) == 0 && ((f & 4) ? 0 : 1) && (f & 0x30) == 0) {
+    if ((f & 1) && (f & 2) == 0) {
+        if (f & 4)
+            return;
+    } else
+        return;
+    if ((f & 0x30) == 0) {
         if (cmd[3] == 0 && U32(o, 0x10) < 0x47)
             func_001D4D20(BASE68(U32(o, 0x10)), cmd[1], cmd[2] == 1);
         else
             func_001EC900(o, cmd[1], cmd[2] == 1);
+        return;
     }
 }
 
@@ -1140,7 +1158,7 @@ void func_001894A0(u16 *cmd)
     c[0] &= ~3;
 }
 
-/* 0x001894E0, 0x108 bytes. Command: one of two rates (cmd[1]) of officer cmd[2]'s base, or of
+/* 0x001894E0, 0x108 bytes, matching. Command: one of two rates (cmd[1]) of officer cmd[2]'s base, or of
  * the officer itself (+0x58 / +0x5C), becomes cmd[3] percent. */
 void func_001894E0(u16 *cmd)
 {
@@ -1157,6 +1175,7 @@ void func_001894E0(u16 *cmd)
             func_001D51F0(b, (short)cmd[3]);
         else
             func_001D51A0(b, (short)cmd[3]);
+        return;
     } else if (cmd[1] == 0) {
         *(float *)(o + 0x58) = (float)(short)cmd[3] * 0.01f;
     } else {
@@ -1195,17 +1214,18 @@ void func_00189620(u16 *cmd, int player)
     func_0018AD30(id);
 }
 
-/* 0x001896E0, 0x74 bytes. Command: the point of cell (cmd[0], cmd[2] bytes) for
+/* 0x001896E0, 0x74 bytes, matching. Command: the point of cell (cmd[0], cmd[2] bytes) for
  * func_00183670, kept at 0x005BD728. */
 void func_001896E0(u8 *cmd)
 {
-    float p[2];
+    struct { float x, y; } __attribute__((aligned(8))) p;
 
-    p[0] = (float)cmd[0] * 1000.0f + 500.0f;
-    p[1] = (float)cmd[2] * 1000.0f + 500.0f;
-    func_00183670(PS2_ADDR(p));
-    ((float *)&g_005BD728)[0] = p[0];
-    ((float *)&g_005BD728)[1] = p[1];
+    int a = cmd[0], b = cmd[2];
+
+    p.x = (float)a * 1000.0f + 500.0f;
+    p.y = (float)b * 1000.0f + 500.0f;
+    func_00183670(PS2_ADDR(&p));
+    *(__typeof__(p) *)&g_005BD728 = p;
 }
 
 extern u32 g_005BC1A0[][2];              /* scenario timers (the scenario object's +0x1B10) */
@@ -1261,33 +1281,32 @@ void func_00189760(u16 *cmd, int player)
  * (cmd[2], cmd[3]: a map cell, or with `fine` a 1000-unit cell). */
 void func_001898C0(short *cmd, int fine)
 {
-    u32 id = func_00185E00(cmd[1], 1);
-    u8 *o, c[2], d[2];
-    float pos[2];
+    u32 id = func_00185E00(((u16 *)cmd)[1], 1);
+    u16 d[2], c[2];
+    struct { float x, z; } __attribute__((aligned(8))) pos;
+    u8 *o;
 
     if (id >= 0x1AD)
         return;
     o = REC88(id);
-    if (fine == 0) {
-        c[0] = (u8)cmd[2];
-        c[1] = (u8)cmd[3];
-        func_001F1640(c, (short int *)(d));
+    if (fine != 0) {
+        ((u8 *)d)[0] = ((u16 *)cmd)[2];
+        ((u8 *)d)[1] = ((u16 *)cmd)[3];
+        ((u8 *)c)[0] = (int)((u8 *)d)[0] / 5;
+        ((u8 *)c)[1] = (int)((u8 *)d)[1] / 5;
     } else {
-        d[0] = (u8)cmd[2];
-        d[1] = (u8)cmd[3];
-        c[0] = d[0] / 5;
-        c[1] = d[1] / 5;
+        ((u8 *)c)[0] = ((u16 *)cmd)[2];
+        ((u8 *)c)[1] = ((u16 *)cmd)[3];
+        func_001F1640((u8 *)c, (short int *)d);
     }
-    pos[0] = (float)d[0] * 1000.0f + 500.0f;
-    pos[1] = (float)d[1] * 1000.0f + 500.0f;
-    if (cmd[0] == 0 && U32(o, 0x10) < 0x47) {
-        func_001D4F00(BASE68(U32(o, 0x10)), (const long long unsigned int *)(pos), (const short unsigned int *)(c));
+    pos.x = (float)(int)((u8 *)d)[0] * 1000.0f + 500.0f;
+    pos.z = (float)(int)((u8 *)d)[1] * 1000.0f + 500.0f;
+    if (((u16 *)cmd)[0] == 0 && U32(o, 0x10) < 0x47) {
+        func_001D4F00(BASE68(U32(o, 0x10)), (const long long unsigned int *)&pos, (const short unsigned int *)c);
     } else {
-        *(float *)(o + 0x38) = pos[0];
-        *(float *)(o + 0x3C) = pos[1];
+        *(__typeof__(pos) *)(o + 0x38) = pos;
         U32(o, 0x84) |= 0x10;
-        U8(o, 0x44) = c[0];
-        U8(o, 0x45) = c[1];
+        *(u16 *)(o + 0x44) = c[0];
     }
 }
 
@@ -1391,16 +1410,17 @@ void func_00189D30(u16 *cmd)
     }
 }
 
-/* 0x00189DE0, 0x58 bytes. Command: func_0027F160 for the slot of entry cmd[0] (in the scenario
+/* 0x00189DE0, 0x58 bytes, matching. Command: func_0027F160 for the slot of entry cmd[0] (in the scenario
  * header +0x2C) with cmd[1]; func_0032E7B0 when there is none. */
 void func_00189DE0(u16 *cmd)
 {
-    char c = *(char *)(g_005BD724 + 0x2C + cmd[0]);
+    u8 c = (g_005BD724 + cmd[0])[0x2C];
 
-    if (c == -1)
-        func_0032E7B0();
-    else
-        func_0027F160(c, (char)cmd[1]);
+    if (c == 0xFF) {
+        if (func_0032E7B0() == 0)
+            return;
+    } else
+        func_0027F160(c, (u8)cmd[1]);
 }
 
 /* 0x00189E40, 0x6C bytes, matching. Command: variable cmd[0] += cmd[1] (cmd[2] = 1) or = cmd[1] (0). */
@@ -1521,7 +1541,8 @@ extern ps2ptr g_0073DA28_a;      /* player 1's marker sprites */
 #define g_0073DA28 ((u8 *)PS2_PTR(g_0073DA28_a))
 #define g_0073DA28_SET(v) (g_0073DA28_a = PS2_ADDR(v))
 #else
-extern u8 *g_0073DA28;
+extern u8 *g_0073DA28[];
+#define g_0073DA28 (g_0073DA28[0])
 #define g_0073DA28_a (*(ps2ptr *)&g_0073DA28)
 #define g_0073DA28_SET(v) (g_0073DA28 = (v))
 #endif
@@ -1530,7 +1551,8 @@ extern ps2ptr g_0073DA2C_a;      /* player 1's marker sprites */
 #define g_0073DA2C ((u8 *)PS2_PTR(g_0073DA2C_a))
 #define g_0073DA2C_SET(v) (g_0073DA2C_a = PS2_ADDR(v))
 #else
-extern u8 *g_0073DA2C;
+extern u8 *g_0073DA2C[];
+#define g_0073DA2C (g_0073DA2C[0])
 #define g_0073DA2C_a (*(ps2ptr *)&g_0073DA2C)
 #define g_0073DA2C_SET(v) (g_0073DA2C = (v))
 #endif
@@ -1539,7 +1561,8 @@ extern ps2ptr g_0073DCB8_a;      /* player 2's marker sprites */
 #define g_0073DCB8 ((u8 *)PS2_PTR(g_0073DCB8_a))
 #define g_0073DCB8_SET(v) (g_0073DCB8_a = PS2_ADDR(v))
 #else
-extern u8 *g_0073DCB8;
+extern u8 *g_0073DCB8[];
+#define g_0073DCB8 (g_0073DCB8[0])
 #define g_0073DCB8_a (*(ps2ptr *)&g_0073DCB8)
 #define g_0073DCB8_SET(v) (g_0073DCB8 = (v))
 #endif
@@ -1548,7 +1571,8 @@ extern ps2ptr g_0073DCBC_a;      /* player 2's marker sprites */
 #define g_0073DCBC ((u8 *)PS2_PTR(g_0073DCBC_a))
 #define g_0073DCBC_SET(v) (g_0073DCBC_a = PS2_ADDR(v))
 #else
-extern u8 *g_0073DCBC;
+extern u8 *g_0073DCBC[];
+#define g_0073DCBC (g_0073DCBC[0])
 #define g_0073DCBC_a (*(ps2ptr *)&g_0073DCBC)
 #define g_0073DCBC_SET(v) (g_0073DCBC = (v))
 #endif
@@ -1644,20 +1668,24 @@ void func_0018AB50(u8 *m, int i)
     func_0018AA10(m, m + i * 0x170);
 }
 
-/* 0x0018ABB0, 0x64 bytes. The next objective after the current one that is not finished
+#pragma push
+#pragma opt_strength_reduction off
+/* 0x0018ABB0, 0x64 bytes, matching. The next objective after the current one that is not finished
  * (+3); 0x10 for none. */
 int func_0018ABB0(u8 *m)
 {
+    u32 c = U32(m, 0x1724);
     u32 n = U32(m, 0x1700), k;
 
     for (k = 1; k <= n; k++) {
-        int i = (int)(S32(m, 0x1724) + k) % (int)n;
+        int i = (c + k) % n;
 
         if (U8(m + i * 0x170, 3) == 0)
             return i;
     }
     return 0x10;
 }
+#pragma pop
 
 #pragma push
 #pragma opt_propagation off
@@ -1686,16 +1714,16 @@ u8 *func_0018AC60(u32 id)
     return 0;
 }
 
-/* 0x0018ACA0, 0x90 bytes. Adds cell `c` as a point of the objective being added. */
+/* 0x0018ACA0, 0x90 bytes, matching. Adds cell `c` as a point of the objective being added. */
 void func_0018ACA0(u8 *c)
 {
     u8 *r = func_0018AC20();
-    float *p = (float *)(r + U8(r, 0xC) * 8 + 0x10);
+    u8 *p = r + U8(r, 0xC) * 8;
 
-    p[0] = (float)c[0] * 1000.0f + 500.0f;
-    p[1] = (float)c[1] * 1000.0f + 500.0f;
-    if (U8(r, 0xC) < 8)
-        U8(r, 0xC) += 1;
+    *(float *)(p + 0x10) = (float)(int)c[0] * 1000.0f + 500.0f;
+    *(float *)(p + 0x14) = (float)(int)c[1] * 1000.0f + 500.0f;
+    if (r[0xC] < 8)
+        r[0xC]++;
 }
 
 /* 0x0018AD30, 0x70 bytes, matching. Adds officer `id` to the objective being added (not hidden ones,
@@ -1834,11 +1862,11 @@ void func_0018B8A0(void)
     }
 }
 
-/* 0x0018BA00, 0x114 bytes. The `i`-th officer of list `l` (*id) and its point for
+/* 0x0018BA00, 0x114 bytes, matching. The `i`-th officer of list `l` (*id) and its point for
  * func_001911A0 (for officer kind 0x215 the centre of its 5000-unit cell). */
 void func_0018BA00(u8 *l, u32 i, int *id, void *x)
 {
-    float p[2];
+    struct { float x, y; } __attribute__((aligned(8))) p;
     u8 *o;
 
     if (i >= U8(l, 0x18))
@@ -1846,15 +1874,12 @@ void func_0018BA00(u8 *l, u32 i, int *id, void *x)
     *id = S32(l, i * 4);
     o = REC88(*id);
     if ((PTR(o, 8) - g_005BA6A0) / 0x2C == 0x215) {
-        p[0] = (float)U8(o, 0x40) * 5000.0f + 2500.0f;
-        p[1] = (float)U8(o, 0x41) * 5000.0f + 2500.0f;
+        p.x = (float)(int)U8(o, 0x40) * 5000.0f + 2500.0f;
+        p.y = (float)(int)U8(o, 0x41) * 5000.0f + 2500.0f;
     } else {
-        float *q = (U32(o, 0x80) & 0x20000) ? (float *)(o + 0x30) : (float *)(o + 0x28);
-
-        p[0] = q[0];
-        p[1] = q[1];
+        p = *(__typeof__(p) *)((U32(o, 0x80) & 0x20000) ? o + 0x30 : o + 0x28);
     }
-    func_001911A0(x, p);
+    func_001911A0(x, (float *)&p);
 }
 
 /* 0x0018BB20, 0x198 bytes. Fills officer list `k` (0-0xF the first, 0x10-0x1F the second)
