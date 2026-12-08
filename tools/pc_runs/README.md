@@ -8,6 +8,7 @@ the same runs.
 | `input_40k.txt` | `sw2e.input` | frame-timed presses: through the memory card message, Start at the title, then a cross every 200 frames up to frame 40,000 (Empire mode, first scenario, the opening event battle, then the strategy phase) |
 | `rules_end_turn.txt` | `sw2e.input_on` | strategy phase: takes the "end of turn" entry every turn; in the battle phase answers YES to "your territory is threatened, proceed anyway?" (screen 21, step 14). Undefended, the player ends up losing every region: the scenario ends (screen 30), the game goes back to the title and the frame-timed crosses start a new game |
 | `rules_invade.txt` | `sw2e.input_on` | strategy phase: Proceed, then in the battle phase Invade, the one fief allowed (region 2 in this run), a general for slot 0, the battle started; Start in scene 0x09's menu. Reaches the invasion's scene 0x09 at about frame 8,100 |
+| `rules_fight.txt` | `sw2e.input_on` (put first) | battle (scene 0x05): moves and attacks in a loop (square / triangle strings, musou, orders with R1 / L1); use with `--opt sw2e.input_stick=1` so the scripted directions also push the left stick (the player then turns as well as moves). For a first battle of a new game, scene 0x09 shows a tutorial window: use `45D898=9:cross,triangle,start` instead of `rules_invade`'s Start-only rule |
 | `rules_decree.txt` | `sw2e.input_on` | strategy phase: takes the "Decree" entry every turn (moves the cursor down to entry 2) |
 
 A rule is `ADDR=VALUE[&ADDR=VALUE...]:BUTTON,BUTTON...` (see `port/sw2e/ps2_pad.c`); while a rule

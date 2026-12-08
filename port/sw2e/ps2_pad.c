@@ -196,6 +196,17 @@ static void read_pad(int port, upp_pad *p)
             p->lx = p->ly = p->rx = p->ry = 0x80;
         }
         p->buttons |= held;
+        if (P->option_number("sw2e.input_stick", 0) != 0) {
+            /* scripted directions also push the left stick (the battle moves with the stick) */
+            if (held & UPP_BTN_UP)
+                p->ly = 0x00;
+            else if (held & UPP_BTN_DOWN)
+                p->ly = 0xFF;
+            if (held & UPP_BTN_LEFT)
+                p->lx = 0x00;
+            else if (held & UPP_BTN_RIGHT)
+                p->lx = 0xFF;
+        }
     }
 }
 

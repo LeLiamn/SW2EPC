@@ -1,0 +1,1 @@
+45D898=5:up+square,up+square,up+square,up+triangle,up,up,right+square,square,square,triangle,circle,circle,circle,up,up,up,left+square,square,triangle,down+square,square,square,square,triangle,r1+square,up,up,l1,up,up,square
