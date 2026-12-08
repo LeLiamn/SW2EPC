@@ -896,6 +896,9 @@ void func_0011B3E8(unsigned int c, void *data, unsigned int qwc)
 }
 
 /* sceDmaSend(channel, chain): source chain mode; TTE as set in the channel's CHCR (bit 6) */
+/* (debugging, --opt sw2e.trace_vif=true) VU1 programs started per caller of the VIF1 chain send */
+static struct { void *ra; u64 calls, programs; } g_vif_callers[64];
+
 void func_0011B380(unsigned char *channel, unsigned int *chain)
 {
     unsigned int c = chan_addr(channel);
@@ -903,8 +906,29 @@ void func_0011B380(unsigned char *channel, unsigned int *chain)
 
     if (c == 0x1000A000u)
         walk_chain(PS2_ADDR(chain), 0, tte);
-    else if (c == 0x10009000u)
+    else if (c == 0x10009000u) {
+        static int trace = -1;
+        upp_vu1_stats s0, s1;
+
+        if (trace < 0)
+            trace = P->option_bool("sw2e.trace_vif", 0);
+        if (trace && vu1())
+            upp_vu1_get_stats(vu1(), &s0);
         walk_chain(PS2_ADDR(chain), 1, tte);
+        if (trace && vu1()) {
+            void *ra = __builtin_return_address(0);
+            int k;
+
+            upp_vu1_get_stats(vu1(), &s1);
+            for (k = 0; k < 64; k++)
+                if (g_vif_callers[k].ra == ra || g_vif_callers[k].ra == 0) {
+                    g_vif_callers[k].ra = ra;
+                    g_vif_callers[k].calls++;
+                    g_vif_callers[k].programs += s1.programs - s0.programs;
+                    break;
+                }
+        }
+    }
     /* VIF0 (VU0 microcode uploads): nothing to send */
 }
 
@@ -933,6 +957,10 @@ void sw2e_gs_stats(void)
                g_gifdbg[k].prim);
     for (k = 0; k < g_gifdbg_n; k++)
         P->log(2, "VU1 out: TBP 0x%04X: TEX0 %016llX", g_gifdbg[k].tbp, (unsigned long long)g_dbg_tex0_of[k]);
+    for (k = 0; k < 64 && g_vif_callers[k].ra; k++)
+        P->log(2, "VU1: caller +0x%llX (from func_0011B380): %llu sends, %llu programs",
+               (unsigned long long)((char *)g_vif_callers[k].ra - (char *)(void *)func_0011B380),
+               (unsigned long long)g_vif_callers[k].calls, (unsigned long long)g_vif_callers[k].programs);
     for (k = 0; k < 0x800; k++)
         if (g_mscal[k])
             P->log(2, "VU1: MSCAL 0x%03X x %llu", k, (unsigned long long)g_mscal[k]);
