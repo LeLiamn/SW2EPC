@@ -110,6 +110,34 @@ void sw2e_intr_enable(void)
 {
 }
 
+/* system.c's vertical blank handler re-sends the last frame's DMA chain while the game builds the
+ * next one (field rendering: the other field gets the same picture). The PS2 game runs at 30
+ * frames a second, so that is one re-send per frame. On the PC a slow frame spans many ticks, and
+ * every re-send runs the emulated VU1 again (thousands of programs) for the same picture: the
+ * frame gets slower still. Option sw2e.field_resends = re-sends allowed per game frame (default
+ * 1, the PS2's rate at full speed; -1 = every tick, as the hardware). */
+extern const upp_platform *sw2e_platform;
+static volatile int g_resends;
+
+void sw2e_frame_flipped(void)
+{
+    g_resends = 0;
+}
+
+int sw2e_field_resend(void)
+{
+    static int limit = -2;
+
+    if (limit == -2)
+        limit = (int)sw2e_platform->option_number("sw2e.field_resends", 1);
+    if (limit < 0)
+        return 1;
+    if (g_resends >= limit)
+        return 0;
+    g_resends++;
+    return 1;
+}
+
 /* ---- Sony's VU0 library (libvu0), row-vector matrices of 4 x 4 floats ---- */
 
 /* sceVu0UnitMatrix(m) */

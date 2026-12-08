@@ -81,6 +81,7 @@ W A S D = left stick.
 | `sw2e.missing` | `skip` | a function not decompiled yet is logged once and skipped (returns 0); `stop` stops there (for testing) |
 | `sw2e.music` | true | plays the music (LINKDATA.ANS) through upp_media's stream player |
 | `sw2e.vu1` | true | runs the VIF1 / VU1 (the 3D) on upp_vu (`false`: no 3D) |
+| `sw2e.field_resends` | 1 | how many times per game frame the vertical blank handler may re-send the last frame (field rendering). 1 = the PS2 rate at full speed; `-1` = every tick as on the hardware, which makes slow 3D frames slower still (each re-send runs the emulated VU1 again) |
 | `sw2e.save_state` | (none) | file for save states (see above) |
 | `sw2e.load_state` | (none) | starts from this save state |
 

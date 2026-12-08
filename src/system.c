@@ -762,6 +762,9 @@ void func_001020E0(void)
     WaitSema(g_0045D1B0);
     g_0045D1A8 = 1;
     func_00101C90(1, 0);
+#ifdef SW2E_PC
+    sw2e_frame_flipped();
+#endif
     func_0023A860();
 }
 
@@ -774,6 +777,9 @@ int func_00102150(int cause)
     if (cause == 2) {
         g_0045D1F0 = (u32)((REG_GS_CSR & 0x2000) >> 13);
         if (g_0045D1A8 != 0 && g_0045D1AC != 0) {
+#ifdef SW2E_PC
+            if (sw2e_field_resend())
+#endif
             func_00101C90(0, 1);
             g_0045D188 = 1;
         } else {
