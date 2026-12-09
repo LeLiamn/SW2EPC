@@ -10,6 +10,7 @@ the same runs.
 | `rules_invade.txt` | `sw2e.input_on` | strategy phase: Proceed, then in the battle phase Invade, the one fief allowed (region 2 in this run), a general for slot 0, the battle started; Start in scene 0x09's menu. Reaches the invasion's scene 0x09 at about frame 8,100 |
 | `rules_fight.txt` | `sw2e.input_on` (put first) | battle (scene 0x05): moves and attacks in a loop (square / triangle strings, musou, orders with R1 / L1); use with `--opt sw2e.input_stick=1` so the scripted directions also push the left stick (the player then turns as well as moves). For a first battle of a new game, scene 0x09 shows a tutorial window: use `45D898=9:cross,triangle,start` instead of `rules_invade`'s Start-only rule |
 | `rules_free.txt` | `sw2e.input_on` (after `rules_fight.txt`) | Free Mode set-up (scene 0x15): crosses through the stage screens (modes 2-5 of the work object +0x8E6C), in the officer list (mode 8) takes the highlighted officer, on each side's line-up (modes 6 / 7) opens slot 0 while it is empty (`0x7B6FE0` / `0x7B6FF0` = 0x19F) then goes up to slot 8 and starts. The work object was at `0x01ABD900` in these runs (pointer at `0x0045D7E4`): check it if the rules do nothing. Main menu: `700:cross,1000:start,1900:down,2000:cross` with a save on the card |
+| `rules_new_officer.txt` | `sw2e.input_on` | main menu to New Officer by the menu cursor (byte `0x0076F3D7`: 0 Empire, 1 Free, 2 Archives, 3 New Officer), then in scene 0x14 a loop that types a letter, goes down to ENTER and back: it walks through the name, appearance and musou symbol screens. Start with `700:cross,1000:start,1900:down` |
 | `rules_decree.txt` | `sw2e.input_on` | strategy phase: takes the "Decree" entry every turn (moves the cursor down to entry 2); with no order left (`0x0068F006`, byte = 0: entries 0-4 are off) ends the turn instead; answers YES to the threat question like `rules_end_turn` |
 
 A rule is `ADDR=VALUE[&ADDR=VALUE...]:BUTTON,BUTTON...` (see `port/sw2e/ps2_pad.c`); while a rule
@@ -39,3 +40,12 @@ sw2epc.exe --disc <image> --games <UPP>/games --data-dir <dir> --headless --fram
 `sw2e.vu1=false` keeps these long headless runs at full speed (the 3D is on by default since
 2026-12-02). Add `--opt sw2e.trace_words=0x7B4E4C,0x7A2D60,0x7B5C90 --opt sw2e.trace_loop=2000` to log the
 screen, its step and the date every 2,000 frames.
+
+## Finding stack overflows
+
+`SW2E_CFLAGS="-fstack-protector-all" py tools/pc_build.py ...` builds the game sources with stack
+canaries; run under gdb with `break __stack_chk_fail`: the function whose canary broke is in the
+backtrace. When nothing in that function writes there, put a hardware watchpoint on the canary
+(`watch -l *(long long*)($rbp-8)`) while the function is live: the writer is usually a stack buffer
+that Ghidra gave too small a size, or a PC pointer to a C local kept after the function returned.
+

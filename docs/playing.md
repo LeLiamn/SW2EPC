@@ -100,4 +100,5 @@ W A S D = left stick.
   the game back. A file is stored when the game closes it (each file replaced on its own).
 - Not yet: paths never run on the
   PC (many events, rare menus) may crash or hang. Send the log when it happens. Checked
-  headless: Free Mode (stage, officers, battle) and the title's idle demo battle.
+  headless: Free Mode (stage, officers, battle), the title's idle demo battle, Archives (officer model
+  viewer) and New Officer (name, appearance, musou symbol).

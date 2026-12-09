@@ -705,7 +705,13 @@ void func_00178CC0(void)
             cut = 1;
     }
     for (k = 0; k < 0x8F; k++) {
-        float old, now, pos[4];
+        float old, now;
+#ifdef SW2E_PC
+        static float pos[4];    /* the unit keeps its address (+0xD0) after this function: a stack
+                                   buffer would leave it pointing into later stack frames */
+#else
+        float pos[4];
+#endif
         int fall;
 
         u = g_00574DE0[k];

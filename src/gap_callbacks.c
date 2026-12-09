@@ -196,8 +196,8 @@ u32 func_00246790(u8 *rec)
 }
 
 /* 0x00246860, 0x34 bytes, matching. Adds `dt` to the timer (float +4) of the record's node; 1 once it
- * reaches 0.2. */
-int func_00246860(u8 *rec, float dt)
+ * reaches 0.2. Called as a class step (dt, object), so dt comes first. */
+int func_00246860(float dt, u8 *rec)
 {
     float *t = (float *)PS2_PTR(*(u32 *)(rec + 0x10) + 4);
     int r = 1;
@@ -232,8 +232,8 @@ void func_00246AF0(u8 *rec)
 }
 
 /* 0x00246B10, 0x30 bytes, matching. Adds `dt` to the timer (float +4) of the record's node; 1 once it
- * reaches 1.0. */
-int func_00246B10(u8 *rec, float dt)
+ * reaches 1.0. Called as a class step (dt, object), so dt comes first. */
+int func_00246B10(float dt, u8 *rec)
 {
     float *t = (float *)PS2_PTR(*(u32 *)(rec + 0x10) + 4);
     int r = 1;

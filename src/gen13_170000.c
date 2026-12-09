@@ -42,7 +42,11 @@ extern int g_0045D2D8;   /* (small data) */
 /* 0x00178AC0, 0x1F4 bytes. */
 void func_00178AC0(u8 *param_1)
 {
+#ifdef SW2E_PC
+    static int zb_10[4];        /* its address stays in the unit (+0xD0), see func_00178CC0 */
+#else
     int zb_10[4];
+#endif
     int bVar2;
     float fVar4;
     float fVar5;

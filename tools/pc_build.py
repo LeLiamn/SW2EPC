@@ -134,6 +134,7 @@ def main():
         os.remove(o)
     flags = ['-m64', '-DSW2E_PC', '-std=gnu99', '-w', '-O0', '-g', '-fno-strict-aliasing', '-fwrapv', '-fcommon',
              '-Wno-error=incompatible-pointer-types']
+    flags += os.environ.get('SW2E_CFLAGS', '').split()     # extra flags for the game sources (debugging)
     failed = {}
     objs = []
     srcs = sorted(glob.glob(os.path.join(B, 'src', '*.c')))

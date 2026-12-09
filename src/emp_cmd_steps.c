@@ -1114,7 +1114,7 @@ void func_00381DF0(int a, int x, int y, int item, int sel, int w)
 /* 0x00382410, 0x180 bytes. Draws window 1's rank stars (`n` of 5 lit). */
 void func_00382410(u8 *t, int n)
 {
-    int r[2], j;
+    int r[5], j;                         /* func_003DC180 fills 5 ints */
     u8 *p;
 
     func_003DC180(1, 0, r);

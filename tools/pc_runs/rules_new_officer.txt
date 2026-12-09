@@ -1,0 +1,1 @@
+45D898=1&76F3D7.b=3:cross;45D898=1&76F3D7.b=2:down;45D898=1&76F3D7.b=1:down;45D898=20:cross,down,down,down,down,down,left,cross,up,up,up,up,up,right

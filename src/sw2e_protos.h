@@ -5028,10 +5028,10 @@ unsigned int func_00246120(unsigned int, unsigned char *);
 unsigned int func_00246260(unsigned int, unsigned char *);
 unsigned int func_00246380(unsigned int, unsigned char *);
 unsigned int func_00246790(unsigned char *);
-int func_00246860(unsigned char *, float);
+int func_00246860(float, unsigned char *);
 unsigned int func_00246AD0(unsigned char *);
 void func_00246AF0(unsigned char *);
-int func_00246B10(unsigned char *, float);
+int func_00246B10(float, unsigned char *);
 #endif
 
 #ifndef SW2E_FILE_GEN10_180000_C

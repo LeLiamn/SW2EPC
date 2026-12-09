@@ -2345,7 +2345,7 @@ void func_001A26C0(int p)
  * each, applied) and the screen offset. */
 void func_001A2760(void)
 {
-    u8 x, y;
+    int x, y;                            /* func_00100F90 writes two words */
 
     func_001A26C0(0);
     func_001A26C0(1);
@@ -2359,9 +2359,9 @@ void func_001A2760(void)
     SET8(0x54) = 0xF;
     func_0023AB70(0xf);
     SET8(0x51) &= 0xEF;
-    func_00100F90((int *)(&x), (int *)(&y));
-    SET8(0x55) = x;
-    SET8(0x56) = y;
+    func_00100F90(&x, &y);
+    SET8(0x55) = (u8)x;
+    SET8(0x56) = (u8)y;
 }
 
 /* 0x001A28F0, 0x44 bytes, matching. The default options block (0x50 bytes at +8, its first word

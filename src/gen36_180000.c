@@ -592,7 +592,7 @@ void func_002072C0(u8 *param_1, int p1)
 /* 0x0022C690, 0x2B4 bytes. */
 int func_0022C690(int param_1, int param_2, unsigned long long *param_3)
 {
-    int zb_c00[4];
+    int zb_c00[0xC00 / 4];               /* the route work area (0xBD8 bytes used, as in 0x0022C370) */
     int zb_30[4];
     int zb_20[4];
     int zb_18[4];

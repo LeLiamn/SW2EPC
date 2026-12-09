@@ -188,7 +188,7 @@ void func_00335090(int *r)
 /* 0x00335300, 0x1C4 bytes. Draws record `i`: frame, portrait, name and the two kind icons. */
 void func_00335300(int c, int o, int k1, int k2, int i, int sel)
 {
-    int box[4], k, x;
+    int box[5], k, x;                    /* func_003DC180 fills 5 ints */
     int y = i * 0x3C;
 
     func_003DC180(2, i, box);
@@ -212,7 +212,7 @@ void func_00335300(int c, int o, int k1, int k2, int i, int sel)
 void func_003354D0(void)
 {
     int *r = SW2E_PGET(int *, PICK()->recs), *s = 0, *p;
-    int box[4], k, a, b;
+    int box[5], k, a, b;                 /* func_003DC180 fills 5 ints */
 
     func_003DC180(3, 0, box);
     for (k = 0, p = r; k < REC_COUNT(r); k++, p += 7) {
