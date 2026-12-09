@@ -850,48 +850,25 @@ void func_00182C30(void)
   return;
 }
 
-/* 0x00183FF0, 0x110 bytes. */
+/* 0x00183FF0, 0x110 bytes. Keeps every officer of the table from 0x28 on loaded, then the 11
+ * listed at 0x00406940 (copied to the stack first; Ghidra had split that array). */
 void func_00183FF0(void)
 {
-    int aiStack_30[4];
-    int iVar1;
-    int * piVar3;
-    u32 uStack_10;
-    u32 uStack_14;
-    u32 uStack_18;
-    u32 uStack_1c;
-    u32 uStack_20;
-    u32 uStack_8;
-    u32 uStack_c;
-    u32 uVar2;
+    int ids[11];
+    u32 k;
+    int off;
 
-  
-  uVar2 = 0x28;
-  iVar1 = 0x6e0;
-  aiStack_30[0] = (*(u32 *)(g_00406940 + 0x0));
-  aiStack_30[1] = (*(u32 *)(g_00406940 + 0x4));
-  aiStack_30[2] = (*(u32 *)(g_00406940 + 0x8));
-  aiStack_30[3] = (*(u32 *)(g_00406940 + 0xC));
-  uStack_20 = (*(u32 *)(g_00406940 + 0x10));
-  uStack_1c = (*(u32 *)(g_00406940 + 0x14));
-  uStack_18 = (*(u32 *)(g_00406940 + 0x18));
-  uStack_14 = (*(u32 *)(g_00406940 + 0x1C));
-  uStack_10 = (*(u32 *)(g_00406940 + 0x20));
-  uStack_c = (*(u32 *)(g_00406940 + 0x24));
-  uStack_8 = (*(u32 *)(g_00406940 + 0x28));
-  do {
-    func_00183E70((unsigned char *)PS2_PTR((*(u32 *)(g_005BA6A0 + 0x0)) + iVar1));
-    uVar2 = uVar2 + 1;
-    iVar1 = iVar1 + 0x2c;
-  } while (uVar2 < 0x1a4);
-  uVar2 = 0;
-  piVar3 = aiStack_30;
-  do {
-    func_00183E70((unsigned char *)PS2_PTR((*(u32 *)(g_005BA6A0 + 0x0)) + *piVar3 * 0x2c));
-    uVar2 = uVar2 + 1;
-    piVar3 = piVar3 + 1;
-  } while (uVar2 < 0xb);
-  return;
+    for (k = 0; k < 11; k++)
+        ids[k] = *(u32 *)(g_00406940 + k * 4);
+    k = 0x28;
+    off = 0x6e0;
+    do {
+        func_00183E70((unsigned char *)PS2_PTR((*(u32 *)(g_005BA6A0 + 0x0)) + off));
+        k = k + 1;
+        off = off + 0x2c;
+    } while (k < 0x1a4);
+    for (k = 0; k < 11; k++)
+        func_00183E70((unsigned char *)PS2_PTR((*(u32 *)(g_005BA6A0 + 0x0)) + ids[k] * 0x2c));
 }
 /* MISSING ['0x406940', '0x406944', '0x406948', '0x40694c', '0x406950', '0x406954', '0x406958', '0x40695c', '0x406960', '0x406964', '0x406968'] */
 

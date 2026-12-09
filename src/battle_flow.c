@@ -438,14 +438,15 @@ u8 *func_00182B40(u8 *p)
     return p;
 }
 
-/* 0x00183F00, 0xF0 bytes. Keeps troop `t`'s two officers loaded (by its kind). */
+/* 0x00183F00, 0xF0 bytes. Keeps troop `t`'s two officers loaded (by its kind), unless the troop
+ * has flag 0x400 and func_00362F40 marks it. */
 void func_00183F00(u8 *t)
 {
     u32 i = (t - g_00693970) / 0x88, f = *(u32 *)(t + 0x80);
     int kind = 2;
     u8 *a, *b;
 
-    if ((f & 0x400) == 0 || func_00362F40(i >> 3, i & 7) == 0)
+    if ((f & 0x400) != 0 && func_00362F40(i >> 3, i & 7) != 0)
         return;
     a = PS2_LOADP(u8 *, (t + 0xC));
     b = PS2_LOADP(u8 *, (t + 8));

@@ -205,32 +205,18 @@ float func_00183840(void)
 /* 0x00184100, 0x168 bytes. */
 void func_00184100(void)
 {
-    int aiStack_30[4];
+    int aiStack_30[10];                  /* the 10 ids listed at 0x00406970 (Ghidra split it) */
     int iVar1;
     u8 * iVar3;
     int iVar6;
     int * piVar2;
     u16 * puVar4;
-    u32 uStack_10;
-    u32 uStack_14;
-    u32 uStack_18;
-    u32 uStack_1c;
-    u32 uStack_20;
-    u32 uStack_c;
     u32 uVar5;
 
     iVar6 = 0;
     iVar3 = g_005BA690;
-    aiStack_30[0] = *(u32 *)g_00406970;
-    aiStack_30[1] = *(u32 *)(g_00406970 + 0x4);
-    aiStack_30[2] = *(u32 *)(g_00406970 + 0x8);
-    aiStack_30[3] = *(u32 *)(g_00406970 + 0xC);
-    uStack_20 = *(u32 *)(g_00406970 + 0x10);
-    uStack_1c = *(u32 *)(g_00406970 + 0x14);
-    uStack_18 = *(u32 *)(g_00406970 + 0x18);
-    uStack_14 = *(u32 *)(g_00406970 + 0x1C);
-    uStack_10 = *(u32 *)(g_00406970 + 0x20);
-    uStack_c = *(u32 *)(g_00406970 + 0x24);
+    for (uVar5 = 0; uVar5 < 10; uVar5++)
+        aiStack_30[uVar5] = *(u32 *)(g_00406970 + uVar5 * 4);
     do {
         uVar5 = 0;
         piVar2 = (int *)PS2_PTR((*(int *)(iVar3 + 0x14) + *(int *)PS2_PTR((*(int *)(iVar3 + 0x14) + 4))));

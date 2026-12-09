@@ -236,10 +236,10 @@ void func_002798B0(int a)
     for (i = 0; i < 0x40; i++) {
         u8 *p = &g_0076F650[i];
 
-        if (*p != 0xFF && func_0032E7B0() != 0) {
+        if (*p != 0xFF) {
             u32 c = 0;
 
-            if (*p < 0x1C)
+            if (func_0032E7B0() != 0 && *p < 0x1C)    /* Empire mode: the officer's costume */
                 c = func_00328B00(*p);
             func_001BD180(*p, a, 0, c);
         }
