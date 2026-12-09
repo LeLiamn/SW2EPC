@@ -55,8 +55,17 @@ static const char *str_arg(unsigned long long v)
 {
     unsigned int low = (unsigned int)v;
 
+    void *sw2e_foreign_ptr(unsigned int a);
+    extern unsigned char *sw2e_spr;
+
     if (v >> 32 == 0 && low < 0x02000000u)
         return low ? (const char *)(sw2e_ram + low) : "(null)";
+    /* PC data the game holds as a PS2 address (sw2e_mem.h's foreign window, e.g. a stack
+     * buffer passed through PS2_ADDR), and the scratchpad */
+    if (v >> 32 == 0 && (low & 0xF0000000u) == 0x50000000u)
+        return (const char *)sw2e_foreign_ptr(low);
+    if (v >> 32 == 0 && (low & 0xFFFFC000u) == 0x70000000u)
+        return (const char *)(sw2e_spr + (low & 0x3FFF));
     return (const char *)v;
 }
 

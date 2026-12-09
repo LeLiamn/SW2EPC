@@ -171,8 +171,12 @@ static void sw2e_shutdown(void)
 {
 }
 
-/* PC data the game keeps as a PS2 address (src/sw2e_mem.h): each pointer seen gets a 64 KB
- * window, so offsets the game adds to the address still land in the same data. */
+/* PC data the game keeps as a PS2 address (src/sw2e_mem.h): each 64 KB page of PC memory the
+ * game sees gets a 64 KB window. Windows start on page boundaries, so two pointers into one PC
+ * object always get PS2 addresses as far apart as they are (the game subtracts them). Pages next
+ * to each other get windows next to each other whenever possible (windows are handed out in
+ * blocks of 8, the first one in the middle of its block, with the pages before and after
+ * reserved), so an object across a page boundary stays in one piece as well. */
 #define PS2_FOREIGN_BASE 0x50000000u     /* as in src/sw2e_mem.h */
 #define FOREIGN_MAX 4096
 static const unsigned char *g_foreign[FOREIGN_MAX];
@@ -225,7 +229,7 @@ void *sw2e_foreign_ptr(unsigned int a)
 {
     unsigned int i = (a - PS2_FOREIGN_BASE) >> 16;
 
-    if (i >= (unsigned int)g_foreign_count) {
+    if (i >= (unsigned int)g_foreign_count || g_foreign[i] == 0) {
 #if defined(_WIN32) && defined(_M_X64)
         /* likely return addresses (for addr2line): who read the bad address */
         const unsigned long long *sp = (const unsigned long long *)__builtin_frame_address(0);
@@ -246,24 +250,65 @@ void *sw2e_foreign_ptr(unsigned int a)
     return (void *)(g_foreign[i] + (a & 0xFFFF));
 }
 
-unsigned int sw2e_foreign_addr(const void *p)
+static int foreign_find(const unsigned char *page)
 {
-    const unsigned char *q = (const unsigned char *)p;
     int i;
 
     for (i = 0; i < g_foreign_count; i++)
-        if (q >= g_foreign[i] && q < g_foreign[i] + 0x10000)
-            return PS2_FOREIGN_BASE + ((unsigned int)i << 16) + (unsigned int)(q - g_foreign[i]);
-    if (g_foreign_count == FOREIGN_MAX)
-        sw2e_platform->fatal("too many PC pointers stored as PS2 addresses");
-    g_foreign[g_foreign_count] = q;
+        if (g_foreign[i] == page)
+            return i;
+    return -1;
+}
+
+static void foreign_set(int i, const unsigned char *page)
+{
+    g_foreign[i] = page;
+    if (i >= g_foreign_count)
+        g_foreign_count = i + 1;
     if (sw2e_platform->option_bool("sw2e.trace_foreign", 0)) {
         void sw2e_log_stack(const char *what);
 
-        sw2e_platform->log(2, "[foreign] %d = %p", g_foreign_count, (const void *)q);
+        sw2e_platform->log(2, "[foreign] %d = %p", i, (const void *)page);
         sw2e_log_stack("foreign");
     }
-    return PS2_FOREIGN_BASE + ((unsigned int)g_foreign_count++ << 16);
+}
+
+/* the window of PC page `page` (64 KB aligned), made if needed */
+static int foreign_window(const unsigned char *page)
+{
+    const unsigned char *below = page - 0x10000, *above = page + 0x10000;
+    int i = foreign_find(page), k;
+
+    if (i >= 0)
+        return i;
+    k = foreign_find(below);                     /* right after the page below */
+    if (k >= 0 && (k + 1) % 8 != 0 && k + 1 < FOREIGN_MAX && g_foreign[k + 1] == 0) {
+        foreign_set(k + 1, page);
+        return k + 1;
+    }
+    k = foreign_find(above);                     /* right before the page above */
+    if (k > 0 && k % 8 != 0 && g_foreign[k - 1] == 0) {
+        foreign_set(k - 1, page);
+        return k - 1;
+    }
+    i = ((g_foreign_count + 7) & ~7) + 3;        /* a new block */
+    if (i + 1 >= FOREIGN_MAX)
+        sw2e_platform->fatal("too many PC pointers stored as PS2 addresses");
+    foreign_set(i, page);
+    if (foreign_find(below) < 0)
+        foreign_set(i - 1, below);
+    if (foreign_find(above) < 0)
+        foreign_set(i + 1, above);
+    return i;
+}
+
+unsigned int sw2e_foreign_addr(const void *p)
+{
+    const unsigned char *q = (const unsigned char *)p;
+    const unsigned char *page = (const unsigned char *)((uintptr_t)q & ~(uintptr_t)0xFFFF);
+    int i = foreign_window(page);
+
+    return PS2_FOREIGN_BASE + ((unsigned int)i << 16) + (unsigned int)(q - page);
 }
 
 /* save states (save_state.c): the PC pointers stored as PS2 addresses, as offsets in the

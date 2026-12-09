@@ -90,7 +90,7 @@ void func_002E3B50(u8 *p, u8 *c)
         p[0x18] = (p[0x18] & 0xFD) | 2;
     }
     if ((c[0xE] & 0x40) != 0)
-        p[5] = func_001F50C0((int *)c);
+        p[5] = func_001F50C0((int *)PS2_PTR(*(u32 *)c));   /* the corner's +0: its object list */
     p[0x18] = (p[0x18] & 0xFB) | (c[0xC] >> 7) << 2;
 }
 

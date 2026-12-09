@@ -815,6 +815,20 @@ static void vif_stream(const unsigned int *w, size_t n)
  * kept under a lock, as the one VIF1 of the console would see the transfers one after the other. */
 static atomic_flag g_vif_lock = ATOMIC_FLAG_INIT;
 
+/* A REF tag whose data is at PS2 address 0: the console reads the start of RAM (PS2_PTR(0) is
+ * a null pointer here). Logged once, with who sent it. */
+extern unsigned char *sw2e_ram;
+static void ref_zero(unsigned int addr, unsigned int qwc)
+{
+    void sw2e_log_stack(const char *what);
+    static int said;
+
+    if (said++ < 4) {
+        P->log(1, "DMA chain: REF tag at 0x%08X reads %u quadwords at address 0", addr, qwc);
+        sw2e_log_stack("dma");
+    }
+}
+
 static void walk_chain(unsigned int addr, int to_vif, int tte)
 {
     unsigned int *buf = 0;
@@ -849,7 +863,9 @@ static void walk_chain(unsigned int addr, int to_vif, int tte)
         }
         switch (id) {
         case 0: case 3: case 4:                               /* REFE, REF, REFS: data at ADDR */
-            PUT((const unsigned int *)PS2_PTR(a), qwc * 4);
+            if (a == 0)
+                ref_zero(addr, qwc);
+            PUT(a ? (const unsigned int *)PS2_PTR(a) : (const unsigned int *)(void *)sw2e_ram, qwc * 4);
             next = addr + 16;
             break;
         default:                                              /* CNT, NEXT, CALL, RET, END: data follows */

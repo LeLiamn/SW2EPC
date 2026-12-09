@@ -3813,11 +3813,10 @@ void func_002EF390(int param_1, int param_2, int param_3, int param_4)
 
 {
 
-    int zb_40[4];
+    int zb_40[12];                       /* the 0x24-byte record at sp+0xC0 (name at +0x13) */
 
     int zb_10[4];
 
-    u8 auStack_2d[29];
 
 
 
@@ -3867,7 +3866,7 @@ void func_002EF390(int param_1, int param_2, int param_3, int param_4)
 
   }
 
-  lVar3 = func_001AE550(1.0f,g_007A2188,(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&(*(int *)((u8 *)zb_10 + 0xf))),0);
+  lVar3 = func_001AE550(1.0f,g_007A2188,(short int *)(((void *)((u8 *)zb_10 + 0))),((u8 *)zb_10 + 0xf),0);
 
   bVar1 = 0;
 
@@ -3917,7 +3916,7 @@ LAB_002ef44c:
 
     }
 
-    func_002C80A0(iVar9,iVar6,0,0xb4,0x18,(*(int *)((u8 *)zb_10 + 0xf)),0);
+    func_002C80A0(iVar9,iVar6,0,0xb4,0x18,(*(u8 *)((u8 *)zb_10 + 0xf)),0);
 
     lVar3 = func_003A1FC0(uVar10);
 
@@ -3961,7 +3960,7 @@ LAB_002ef44c:
 
     if (uVar10 == param_4) {
 
-      func_002C8500(iVar9,iVar6,0,0xb4,0x18,(*(int *)((u8 *)zb_10 + 0xf)),0);
+      func_002C8500(iVar9,iVar6,0,0xb4,0x18,(*(u8 *)((u8 *)zb_10 + 0xf)),0);
 
     }
 
@@ -3979,7 +3978,7 @@ LAB_002ef44c:
 
   if (lVar3 == 4) {
 
-    lVar3 = func_001AE550(1.0f,g_007A2174,(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&(*(int *)((u8 *)zb_10 + 0xf))),0);
+    lVar3 = func_001AE550(1.0f,g_007A2174,(short int *)(((void *)((u8 *)zb_10 + 0))),((u8 *)zb_10 + 0xf),0);
 
     (*(u32 *)(g_007A22BC + 0x0)) = (u32)(lVar3 == 0 || (*(u32 *)(g_007A22BC + 0x0)) != 0);
 
@@ -3989,7 +3988,7 @@ LAB_002ef44c:
 
   else {
 
-    lVar3 = func_001AE550(1.0f,g_007A2174,(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&(*(int *)((u8 *)zb_10 + 0xf))),0);
+    lVar3 = func_001AE550(1.0f,g_007A2174,(short int *)(((void *)((u8 *)zb_10 + 0))),((u8 *)zb_10 + 0xf),0);
 
     (*(u32 *)(g_007A22BC + 0x0)) = (u32)(lVar3 == 0 || (*(u32 *)(g_007A22BC + 0x0)) != 0);
 
@@ -4015,7 +4014,7 @@ LAB_002ef44c:
 
     uVar4 = PS2_ADDR(func_003A2050(param_4));
 
-    func_00120928((char *)(auStack_2d),(const char *)PS2_PTR(uVar4));
+    func_00120928((char *)zb_40 + 0x13,(const char *)PS2_PTR(uVar4));
 
     (*(u8 *)((u8 *)zb_40 + 0xd)) = 0;
 

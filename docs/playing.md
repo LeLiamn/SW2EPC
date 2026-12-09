@@ -99,5 +99,5 @@ W A S D = left stick.
   game data, saving from the strategy phase's SAVE entry, and after a restart Load Game brings
   the game back. A file is stored when the game closes it (each file replaced on its own).
 - Not yet: paths never run on the
-  PC (other game modes, many events, rare menus) may crash or hang: one crash is known in a mode
-  other than Empire (0x1F50C0, not looked at yet). Send the log when it happens.
+  PC (many events, rare menus) may crash or hang. Send the log when it happens. Checked
+  headless: Free Mode (stage, officers, battle) and the title's idle demo battle.
