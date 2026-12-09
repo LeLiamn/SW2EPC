@@ -418,11 +418,10 @@ int func_00412490();
 int func_001829E0(int param_1)
 {
     u8 auStack_10[16];
-    u8 auStack_20[4];
+    u8 auStack_20[16];                   /* sp+0x50: 16 bytes copied, word +4 read back */
     int bVar3;
     u8 * iVar2;
     u8 * iVar4;
-    u32 uStack_1c;
     u32 uVar1;
     u32 uVar5;
 
@@ -445,9 +444,9 @@ int func_001829E0(int param_1)
       if (bVar3) {
         iVar2 = (u8 *)PS2_PTR(*(int *)(iVar4 + 0x14));
         func_001660C0(iVar2,(float *)(auStack_10));
-        *(u32 *)(iVar2 + 0x238) = uStack_1c;
+        *(u32 *)(iVar2 + 0x238) = *(u32 *)(auStack_20 + 4);
         *(u8 *)(iVar2 + 0x27c) = *(u8 *)(iVar2 + 0x27c) & 0xfe;
-        *(u32 *)(iVar2 + 0x54) = uStack_1c;
+        *(u32 *)(iVar2 + 0x54) = *(u32 *)(auStack_20 + 4);
       }
       *(u32 *)(iVar4 + 0xbc) = *(u32 *)(iVar4 + 0xbc) & 0xfffffffd;
     }

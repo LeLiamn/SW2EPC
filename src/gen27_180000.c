@@ -3099,9 +3099,8 @@ void func_002D2160(int param_1, int param_2, int param_3, int param_4, int param
 /* 0x002D8DA0, 0x140 bytes. */
 void func_002D8DA0(u8 *param_1)
 {
-    u8 auStack_100[19];
+    u8 auStack_100[128];                 /* the save folder's name (sp+0x30) */
     u8 auStack_80[128];
-    int bStack_ed;
     int iVar1;
     u8 * puVar2;
     unsigned long long uVar3;
@@ -3126,8 +3125,8 @@ void func_002D8DA0(u8 *param_1)
       uVar3 = func_0022DBE0(*(int *)(param_1 + 0x5c) + -1);
       func_00120928(auStack_100,PS2_PTR(uVar3));
       func_001204B0(auStack_80,PS2_PTR(0x442778),auStack_100,auStack_100);
-      *(u32 *)(param_1 + 0x60) = bStack_ed - 0x30;
-      *(u32 *)((bStack_ed - 0x30) * 4 + param_1 + 0x20) = 1;
+      *(u32 *)(param_1 + 0x60) = auStack_100[19] - 0x30;
+      *(u32 *)((auStack_100[19] - 0x30) * 4 + param_1 + 0x20) = 1;
       func_0022DE00(1,(const char *)(auStack_80));
       uVar3 = 1;
     }

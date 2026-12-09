@@ -4269,8 +4269,7 @@ int func_003E4F40(void)
 int func_003F0A00(u8 *param_1)
 {
     int zb_50[4];
-    int zb_30[4];
-    u8 auStack_1d[29];
+    int zb_30[12];                       /* the 0x24-byte record at sp+0xA0 (name at +0x13) */
     int bVar1;
     int iVar10;
     u8 * iVar11;
@@ -4315,7 +4314,7 @@ int func_003F0A00(u8 *param_1)
                 (*(u8 *)((u8 *)zb_30 + 0xb)) = func_003A2580(iVar9);
                 (*(u8 *)((u8 *)zb_30 + 0xc)) = func_003A2600(iVar9);
                 uVar3 = PS2_ADDR(func_003A2050(iVar9));
-                func_00120928(auStack_1d, PS2_PTR(uVar3));
+                func_00120928((u8 *)zb_30 + 0x13, PS2_PTR(uVar3));
                 (*(u8 *)((u8 *)zb_30 + 0xd)) = 0;
                 uVar5 = 0;
                 do {

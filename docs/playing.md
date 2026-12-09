@@ -82,6 +82,7 @@ W A S D = left stick.
 | `sw2e.music` | true | plays the music (LINKDATA.ANS) through upp_media's stream player |
 | `sw2e.vu1` | true | runs the VIF1 / VU1 (the 3D) on upp_vu (`false`: no 3D) |
 | `sw2e.field_resends` | 1 | how many times per game frame the vertical blank handler may re-send the last frame (field rendering). 1 = the PS2 rate at full speed; `-1` = every tick as on the hardware, which makes slow 3D frames slower still (each re-send runs the emulated VU1 again) |
+| `sw2e.memcard` | true | the memory card in slot 1 (the save folders); `false`: no card, as in the scripted test runs |
 | `sw2e.save_state` | (none) | file for save states (see above) |
 | `sw2e.load_state` | (none) | starts from this save state |
 
@@ -93,6 +94,10 @@ W A S D = left stick.
   c47f2d2), the end of a battle and the after-battle screens, the music, sound effects (Koei's
   IOP sound driver ported).
 - On the PC a picture whose bank is not loaded is not drawn (instead of crashing).
-- Not yet: saving (the memory card reads as absent: play without saving); paths never run on the
+- Saving: the memory card in slot 1 is the launcher's save folders (one folder per PS2 save
+  folder, here `BESLES-54624-------0` in `<data dir>/saves`). Checked: the start-up creates the
+  game data, saving from the strategy phase's SAVE entry, and after a restart Load Game brings
+  the game back. A file is stored when the game closes it (each file replaced on its own).
+- Not yet: paths never run on the
   PC (other game modes, many events, rare menus) may crash or hang: one crash is known in a mode
   other than Empire (0x1F50C0, not looked at yet). Send the log when it happens.
