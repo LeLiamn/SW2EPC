@@ -22,6 +22,9 @@
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 #include "sw2e_pc.h"
+#ifdef SW2E_PC
+void sw2e_bad_model(unsigned int m, unsigned int parts, unsigned int count, void *caller); /* (port) */
+#endif
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -539,8 +542,19 @@ void func_00148420(Model *m, u8 *info)
 /* 0x00148460, 0x80 bytes. Sends a model's parts. */
 void func_00148460(Model *m)
 {
-    ModelPart *part = SW2E_PGET(ModelPart *, m->parts);
+    ModelPart *part;
     u32 i;
+
+#ifdef SW2E_PC
+    /* A rare battle-start crash (1 run in 5, Kanto invasion) read 0x50000002 (a VIF DIRECT word)
+     * as this part list: the model was not a live one. The PS2 would send garbage for a frame;
+     * here it would be fatal, so the port logs it and the model is skipped. */
+    if ((u32)m->parts >= 0x02000000) {
+        sw2e_bad_model(PS2_ADDR(m), (u32)m->parts, m->count, __builtin_return_address(0));
+        return;
+    }
+#endif
+    part = SW2E_PGET(ModelPart *, m->parts);
 
     for (i = 0; i < m->count; i++, part++) {
         if (part->qwc != 0)

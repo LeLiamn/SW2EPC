@@ -355,6 +355,31 @@ void sw2e_heap_freed(unsigned int data, void *caller)
     g_free_n++;
 }
 
+/* A model whose part list is not a RAM address (model.c 0x148460): logged (first 8 times) with its
+ * 0x30 bytes and the caller (exe offset, for addr2line); the model is not drawn. */
+void sw2e_bad_model(unsigned int m, unsigned int parts, unsigned int count, void *caller)
+{
+    static int logged;
+    const unsigned int *w = (const unsigned int *)(sw2e_ram + (m & 0x1FFFFFC));
+    int k;
+
+    if (logged++ >= 8)
+        return;
+    fprintf(stderr, "[model] 0x%08X: part list 0x%08X, count %u: not a live model, skipped", m, parts, count);
+#ifdef _WIN32
+    fprintf(stderr, " (called from exe offset 0x%llx)",
+            (unsigned long long)((char *)caller - (char *)GetModuleHandleA(NULL) + 0x140000000ULL));
+#else
+    (void)caller;
+#endif
+    fprintf(stderr, "\n[model] words:");
+    if (m < 0x02000000)
+        for (k = 0; k < 12; k++)
+            fprintf(stderr, " %08X", w[k]);
+    fprintf(stderr, "\n");
+    fflush(stderr);
+}
+
 /* A free of PS2 address `data` that heap `which` does not hold (heap.c): which heap holds it, if
  * any, and the caller (exe offset, for addr2line). The block is left alone. */
 void sw2e_heap_miss(unsigned int data, int which, void *caller)
