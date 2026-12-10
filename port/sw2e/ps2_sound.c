@@ -182,7 +182,7 @@ int func_0010C170(int port)                                                     
 }
 int func_0010C4D0(int port) { (void)port; return 0; }                           /* stream status update */
 unsigned int func_0010C538(void) { return stream_playing ? 1u : 0u; }           /* stream status: bit 0 playing */
-void func_0010C420(void) {}
+void func_0010C420(int port) { (void)port; }                                  /* stream pause */
 void func_0010C478(int port) { (void)port; }
 int func_0010C2F8(int port, int volume, int a, int b) { (void)port; (void)volume; (void)a; (void)b; return 0; }   /* volume */
 void func_0010BD90(int port) { (void)port; }

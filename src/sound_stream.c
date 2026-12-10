@@ -98,7 +98,7 @@ void func_0010D5E0(int core, int mode);
 int func_0010C170(int port);
 int func_0010C4D0(int port);
 u32 func_0010C538(void);
-void func_0010C420(void);
+void func_0010C420(int port);
 void func_0010C478(int port);
 int func_0010C2F8(int port, int volume, int a, int b);
 void func_0010BD90(int port);
@@ -564,12 +564,12 @@ void func_00115810(u16 playing)
     g_0045D258 = playing;
 }
 
-/* 0x00115820, 0x40 bytes. Pauses the music while the disc is read (when it plays and is not
+/* 0x00115820, 0x40 bytes, matching. Pauses the music while the disc is read (when it plays and is not
  * paused); whether it did. */
 int func_00115820(void)
 {
     if ((func_0010C4D0(1) & 0x41) == 1) {
-        func_0010C420();
+        func_0010C420(1);
         return 1;
     }
     return 0;

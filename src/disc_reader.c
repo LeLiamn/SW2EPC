@@ -108,13 +108,8 @@ int func_0010B7B8(int port, u32 source, int offset, u32 dest, u32 count);
 int func_0010C4D0(int port);
 u32 func_0010C538(void);
 u32 func_0010C570(int a, int b);
-#ifdef SW2E_PC
-void func_0010C420(void);
-#define resume_stream(port) func_0010C420()
-#else
 void func_0010C420(int port);
 #define resume_stream(port) func_0010C420(port)
-#endif
 void func_0010C478(int port);
 void func_00131EA0(void);                                  /* DI? */
 void func_00131EF0(void);                                  /* EI? */
