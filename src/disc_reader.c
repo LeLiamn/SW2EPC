@@ -63,6 +63,8 @@ typedef struct {
     int stack_size;
     void *gp;
     int priority;
+    int current_priority;
+    u32 attr;
     int option;
 } ThreadParam;
 
@@ -76,7 +78,13 @@ typedef struct {
     u32 option;
 } SemaParam;
 
+#ifdef SW2E_PC
 extern u8 _gp[];
+#define GP_ADDR _gp
+#else
+extern u8 _gp;                                             /* reached from $gp itself */
+#define GP_ADDR (&_gp)
+#endif
 
 int func_00121068(int c);                                  /* toupper */
 int func_001204B0(char *out, const char *format, ...);     /* sprintf */
@@ -100,7 +108,13 @@ int func_0010B7B8(int port, u32 source, int offset, u32 dest, u32 count);
 int func_0010C4D0(int port);
 u32 func_0010C538(void);
 u32 func_0010C570(int a, int b);
+#ifdef SW2E_PC
 void func_0010C420(void);
+#define resume_stream(port) func_0010C420()
+#else
+void func_0010C420(int port);
+#define resume_stream(port) func_0010C420(port)
+#endif
 void func_0010C478(int port);
 void func_00131EA0(void);                                  /* DI? */
 void func_00131EF0(void);                                  /* EI? */
@@ -115,21 +129,22 @@ int WakeupThread(int thread);
 
 int func_00115C80(int poll);
 
-/* 0x001158A0, 0xF4 bytes. A disc path for libcdvd: "\\PATH;1", upper case, '/' as '\\', the
+/* 0x001158A0, 0xF4 bytes, matching. A disc path for libcdvd: "\\PATH;1", upper case, '/' as '\\', the
  * leading "./" and '/' left out. */
 void func_001158A0(char *out, const char *path)
 {
     char name[96];
-    int n = 0;
     int i;
-    char *p = name;
+    int n = 0;
+    const char *s = path;
     int started = 0;
+    char *p = name;
 
-    for (i = 0; i < 0x5D; i++, path++) {
-        u8 c = *path;
+    for (i = 0; i < 0x5D; i++, s++) {
+        u8 c = *s;
 
-        if (c == '\0') {
-            name[n] = '\0';
+        if (!c) {
+            name[n] = c;
             break;
         }
         if (c == '/') {
@@ -147,7 +162,15 @@ void func_001158A0(char *out, const char *path)
         p++;
         n++;
     }
+#ifdef SW2E_PC
     func_001204B0(out, "\\%s;1", name);
+#else
+    {
+        extern char g_004224B0_s[];   /* "\\%s;1" */
+
+        func_001204B0(out, g_004224B0_s, name);
+    }
+#endif
 }
 
 /* 0x001159A0, 0xA8 bytes, matching. Finds a file on the disc (5 tries, waiting for the drive between
@@ -414,7 +437,7 @@ int func_00116180(u32 source, int offset, u32 count, u32 dest)
     return 1;
 }
 
-/* 0x00116200, 0xF8 bytes. Before a chunk: lets the music stream fill its buffer (from below
+/* 0x00116200, 0xF8 bytes, matching. Before a chunk: lets the music stream fill its buffer (from below
  * 0x32 to 0x5F) when it plays, then pauses it. 0 when cancelled. */
 int func_00116200(void)
 {
@@ -430,7 +453,7 @@ int func_00116200(void)
         }
     }
     if ((func_0010C538() & 0x41) == 1)
-        func_0010C420();
+        resume_stream(1);
     return 1;
 }
 
@@ -498,7 +521,7 @@ void func_00116300(void *arg)
     }
 }
 
-/* 0x00116520, 0xE8 bytes. Creates the reader's semaphores and thread, and starts it. */
+/* 0x00116520, 0xE8 bytes, matching. Creates the reader's semaphores and thread, and starts it. */
 void func_00116520(void)
 {
     SemaParam s;
@@ -525,7 +548,7 @@ void func_00116520(void)
     t.stack = g_00561000.stack;
     t.stack_size = 0x800;
     t.priority = 5;
-    t.gp = _gp;
+    t.gp = GP_ADDR;
     g_00561000.thread = CreateThread(&t);
     func_00128F20(g_00561000.thread, &g_00561000);
 }

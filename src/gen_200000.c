@@ -36,6 +36,10 @@ extern u8 g_0074A140[];
 typedef struct {
     signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
 } Bits8;
+/* The same, read as unsigned one-bit fields. */
+typedef struct {
+    u8 f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} UBits8;
 
 #define true 1
 #define false 0
@@ -79,9 +83,15 @@ extern u8 g_00752940[0xC];
 extern u8 g_00752944[];
 extern u8 g_0075294C[];
 extern u8 g_0076F3A0[0x10];
+#ifndef SW2E_PC
+extern struct { u32 w[4]; } g_0076F3A0_s[];   /* the same object, reached through one base */
+extern struct { u32 w[5]; } g_0076F3D0_s[];   /* (g_0076F3D4 - 4, reached through one base) */
+extern struct { u32 w[5]; } g_0074A000_s[];   /* (g_0074A000, reached through one base) */
+#endif
 extern u8 g_0076F3AC[];
 extern u8 g_0076F3B8[0xB];
 extern u8 g_0076F3D4[0x10];
+extern u8 g_0073DA20_v[][0x290];         /* the players' draw lists (0x0073DA20) */
 extern u8 g_0076F588[0x14];
 extern int g_0045CDAC;   /* (small data) */
 extern int g_0045CDB8;   /* (small data) */
@@ -760,45 +770,41 @@ int func_0020E310(int param_1)
     }
     return (u16)(param_1 - off);
 }
-/* 0x0020E7B0, 0xFC bytes. */
+/* Entry `i` of model file `f` (a PS2 address): the offset list after its first word. */
+#ifdef SW2E_PC
+#define FILE_ENTRY_0020E7B0(f, i) (*(int *)PS2_PTR((f) + (i) * 4 + 4))
+#else
+#define FILE_ENTRY_0020E7B0(f, i) (*(int *)((u8 *)((i) * 4) + (f) + 4))
+#endif
+
+/* 0x0020E7B0, 0xFC bytes, matching. */
+#ifdef SW2E_PC
+#define MODEL_FILE_0020E7B0(k) (*(u32 *)PS2_MEM(0x0073C484 + (k) * 4))
+#else
+extern u32 g_0073C484[];       /* the model files (PS2 addresses) */
+#define MODEL_FILE_0020E7B0(k) g_0073C484[k]
+#endif
 int func_0020E7B0(void)
 {
-    int iVar1;
-    int lVar2;
+    int f = 0;
 
-    iVar1 = 0;
-    lVar2 = func_0032E7B0();
-    if (lVar2 == 0) {
-        if (g_0045D3E0 == 0) {
-            if (*(int *)g_0073C78C < 0xB6) {
-                iVar1 = *(int *)PS2_PTR((*(u32 *)g_0073C78C * 4 + 0x73C484));
-            }
-            if (iVar1 == 0) {
-                iVar1 = 0;
-            }
-            else {
-                iVar1 = iVar1 + *(int *)PS2_PTR(((u32)(*(u8 *)(g_0073C78C + 0xC)) * 4 + iVar1 + 4));
-            }
-        }
-        else if (g_0045D3E0 == 1) {
-            if (*(int *)(g_0073C78C + 0x4) < 0xB6) {
-                iVar1 = *(int *)PS2_PTR((*(u32 *)(g_0073C78C + 0x4) * 4 + 0x73C484));
-            }
-            if (iVar1 == 0) {
-                iVar1 = 0;
-            }
-            else {
-                iVar1 = iVar1 + *(int *)PS2_PTR(((u32)(*(u8 *)(g_0073C78C + 0xD)) * 4 + iVar1 + 4));
-            }
-        }
-        else {
-            iVar1 = 0;
-        }
+    if (func_0032E7B0() != 0)
+        return *(u32 *)(g_0073C78C + 0x1C);
+    if (g_0045D3E0 == 0) {
+        if (*(int *)g_0073C78C < 0xB6)
+            f = MODEL_FILE_0020E7B0(*(int *)g_0073C78C);
+        if (f == 0)
+            return 0;
+        return f + FILE_ENTRY_0020E7B0(f, g_0073C78C[0xC]);
     }
-    else {
-        iVar1 = *(u32 *)(g_0073C78C + 0x1C);
+    else if (g_0045D3E0 == 1) {
+        if (*(int *)(g_0073C78C + 0x4) < 0xB6)
+            f = MODEL_FILE_0020E7B0(*(int *)(g_0073C78C + 0x4));
+        if (f == 0)
+            return 0;
+        return f + FILE_ENTRY_0020E7B0(f, g_0073C78C[0xD]);
     }
-    return iVar1;
+    return 0;
 }
 
 /* 0x0020EDA0, 0xA4 bytes, matching. */
@@ -835,15 +841,13 @@ void func_0020EE50(void)
     g_0045D42C = g_0045D424;
 }
 
-/* 0x0020FEF0, 0x6C bytes. */
+/* 0x0020FEF0, 0x6C bytes, matching. */
 void func_0020FEF0(int param_1)
 {
-    int iVar1;
-    unsigned long long uVar2;
+    u8 *v = g_0073DA20_v[param_1];
+    u8 *buf = (u8 *)PS2_PTR(((u32 *)(v + 8))[g_70000150]);
 
-    iVar1 = *(int *)PS2_PTR((g_70000150 * 4 + param_1 * 0x290 + 0x73DA28));
-    uVar2 = func_00104E70((u8 *)PS2_PTR(*(u32 *)g_0073DA18), 0x1320, 0x3FFC, 1);
-    *(unsigned long long *)PS2_PTR((iVar1 + 0x1848)) = uVar2;
+    *(unsigned long long *)(buf + 0x1848) = func_00104E70((u8 *)PS2_PTR(*(u32 *)g_0073DA18), 0x1320, 0x3FFC, 1);
 }
 
 /* 0x002128B0, 0x58 bytes. */
@@ -970,34 +974,35 @@ void func_00213F90(void)
  * (0x00104F60) unless bit 2 of +0x283 holds it. */
 void func_00214E50(int p)
 {
-    u8 *v = (u8 *)PS2_PTR(0x0073DA20 + p * 0x290);
-    u8 *buf = (u8 *)PS2_PTR(*(u32 *)(v + 8 + g_70000150 * 4));
+    u8 *v = g_0073DA20_v[p];
+    u8 *buf = (u8 *)PS2_PTR(((u32 *)(v + 8))[g_70000150]);
     int k;
 
     func_0020FEF0(p);
-    for (k = *(int *)(v + 0x268); k < *(int *)(v + 0x26C + g_70000150 * 4); k++) {
+    for (k = *(int *)(v + 0x268); k < *(int *)(v + g_70000150 * 4 + 0x26C); k++) {
         *(unsigned long long *)(buf + k * 0x50 + 0x2320) = 0;
         *(unsigned long long *)(buf + k * 0x50 + 0x2330) = 0;
     }
-    *(int *)(v + 0x26C + g_70000150 * 4) = *(int *)(v + 0x268);
-    if ((v[0x283] & 4) == 0)
+    ((int *)(v + 0x26C))[g_70000150] = *(int *)(v + 0x268);
+    if (((UBits8 *)(v + 0x283))->f2 == 0)
         func_00104F60(buf, 0xC220, 1);
 }
 
-/* 0x00215480, 0x98 bytes. */
+/* 0x00215480, 0x98 bytes, matching. */
 int func_00215480(int param_1)
 {
     int bVar1;
     int bVar2;
     int iVar4;
     int * piVar3;
+    int t = g_0045D2F0;
 
-    if (((param_1 == 0) || (bVar1 = *(u8 *)PS2_PTR(param_1), 0x1F < bVar1)) ||
-          (bVar2 = ((u8 *)PS2_PTR(param_1))[1], 0x1F < bVar2)) {
+    if (param_1 == 0 || (bVar1 = *(u8 *)PS2_PTR(param_1)) < 0 || 0x1F < bVar1 ||
+          (bVar2 = ((u8 *)PS2_PTR(param_1))[1]) < 0 || bVar2 >= 0x20) {
         piVar3 = (int *)0;
     }
     else {
-        piVar3 = PS2_LOADP(int *, PS2_PTR((*(int *)PS2_PTR((g_0045D2F0 + 4)) + ((u32)bVar1 + (u32)bVar2 * 0x20) * 4)));
+        piVar3 = PS2_LOADP(int *, PS2_PTR((*(int *)PS2_PTR((t + 4)) + ((u32)bVar1 + (u32)bVar2 * 0x20) * 4)));
     }
     if (piVar3 == (int *)0) {
         iVar4 = 0;
@@ -1006,7 +1011,7 @@ int func_00215480(int param_1)
         iVar4 = 0;
     }
     else {
-        iVar4 = g_0045D2F0 + (u32)*(u8 *)PS2_PTR((*piVar3 + 8)) * 4 + 0x10;
+        iVar4 = t + (u32)*(u8 *)PS2_PTR((*piVar3 + 8)) * 4 + 0x10;
     }
     return iVar4;
 }
@@ -1079,19 +1084,15 @@ int func_00215660(int param_1, int param_2, int param_3)
     return pbVar4 != (u8 *)0;
 }
 
-/* 0x00216D60, 0x84 bytes. */
+/* 0x00216D60, 0x84 bytes, matching. */
 void func_00216D60(void)
 {
-    u32 * puVar1;
     u32 uVar2;
+    u32 * puVar1;
 
     if (*(int *)g_0045D460 != 0) {
         func_00103000(1);
-        if (*(u32 *)g_0073DF80 == 0) {
-            func_00102EC0((u8 *)PS2_PTR(*(int *)g_0045D460));
-            *(int *)g_0045D460 = 0;
-        }
-        else {
+        if (*(u32 *)g_0073DF80 != 0) {
             uVar2 = 0;
             puVar1 = (u32 *)g_0073DF80;
             do {
@@ -1102,6 +1103,10 @@ void func_00216D60(void)
             } while (uVar2 < 6);
             *(int *)g_0045D460 = 0;
         }
+        else {
+            func_00102EC0((u8 *)PS2_PTR(*(int *)g_0045D460));
+            *(int *)g_0045D460 = 0;
+        }
     }
 }
 
@@ -1109,13 +1114,15 @@ void func_00216D60(void)
 void func_00217E80(int param_1)
 {
     int lVar1;
-    u32 * puVar2;
     u32 uVar3;
+    u32 * puVar2;
 
+    g_0045D488 = param_1;
+    lVar1 = *(int *)PS2_PTR(param_1 * 0x70 + *(int *)g_0045D460 + 0xA0);
+    *(u32 *)(g_00669FA4) = lVar1;
+    g_0045D48C = lVar1;
     uVar3 = 0;
     puVar2 = (u32 *)g_00740430;
-    g_0045D48C = *(int *)(param_1 * 0x70 + g_0045D460 + 0xA0);
-    *(u32 *)(g_00669FA4) = g_0045D48C;
     do {
         *puVar2 = 1;
         uVar3 = uVar3 + 5;
@@ -1125,7 +1132,6 @@ void func_00217E80(int param_1)
         puVar2[4] = 1;
         puVar2 = puVar2 + 5;
     } while (uVar3 < 10);
-    g_0045D488 = param_1;
     func_00215790();
     if (g_0045D48C - 2U < 2) {
         func_002E6A60(1);
@@ -1556,9 +1562,10 @@ int func_0022DCA0(void)
     return *(u32 *)(g_0074A140 + *(u32 *)g_0074A008 * 0x14);
 }
 
-/* 0x0022DCD0, 0x7C bytes. */
+/* 0x0022DCD0, 0x7C bytes, matching. */
 int func_0022DCD0(void)
 {
+#ifdef SW2E_PC
     u32 uVar1;
 
     if (*(u32 *)g_0074A000 == 1) {
@@ -1572,6 +1579,25 @@ int func_0022DCD0(void)
         uVar1 = 0;
     }
     return uVar1;
+#else
+    u32 *s = (u32 *)g_0074A000_s;
+    u32 v;
+    u32 r;
+
+    switch (g_0074A000_s[0].w[0]) {
+    case 0:
+        func_0022D9C0(s);
+        break;
+    case 1:
+        func_0022D910((int)s);
+        break;
+    }
+    v = *s;
+    r = 1;
+    if (v != 2 && v != -1)
+        r = 0;
+    return r;
+#endif
 }
 
 /* 0x0022DD80, 0x34 bytes, matching. */
@@ -1905,18 +1931,14 @@ int func_00240DB0(int param_1)
 /* 0x00240E20, 0x44 bytes. */
 int func_00240E20(int param_1)
 {
-    int bVar1;
+    int ok = *(int *)PS2_PTR((param_1 + 0x118)) < 0x3C;
 
-    if (*(int *)PS2_PTR((param_1 + 0x118)) < 0x3C) {
-        bVar1 = false;
-        if (*PS2_LOADP(short *, PS2_PTR((param_1 + 0x210))) == 5) {
-            bVar1 = 2 < *(int *)PS2_PTR((param_1 + 0x220));
-        }
-    }
-    else {
-        bVar1 = false;
-    }
-    return bVar1;
+    if (!ok)
+        return 0;
+    ok = *(u16 *)PS2_PTR(*(int *)PS2_PTR(param_1 + 0x210)) == 5;
+    if (ok)
+        ok = !(*(int *)PS2_PTR(param_1 + 0x1E0 + 0x40) < 3);
+    return ok;
 }
 
 /* 0x002444B0, 0x84 bytes, matching. */
@@ -2152,7 +2174,7 @@ int func_00245F90(int param_1)
     return *puVar1;
 }
 
-/* 0x00246470, 0x100 bytes. */
+/* 0x00246470, 0x100 bytes, matching. */
 void func_00246470(int param_1, int param_2)
 {
     int iVar2;
@@ -2168,20 +2190,17 @@ void func_00246470(int param_1, int param_2)
         iVar4 = (uVar1 & 0xFF) - 1;
     }
     iVar2 = PS2_ADDR(func_001FF140(param_1));
-    if (*(short *)PS2_PTR((iVar2 + 2)) == 0) {
-        if ((*(u32 *)g_00669F60 & 0x100000) == 0) {
-            g_70000D60 = 0;
-        }
-        else {
-            g_70000D60 = 0xB;
-        }
+    if (*(u16 *)PS2_PTR((iVar2 + 2)) == 0) {
+        g_70000D60 = (*(u32 *)g_00669F60 & 0x100000) != 0 ? 0xB : 0;
         if ((iVar4 < 0x28) && (lVar3 = func_002AF0F0(iVar4), lVar3 != 0x18B)) {
             func_001C7FC0(lVar3, param_2, 0, 0);
-            if (lVar3 == 0xB) {
-                func_00229050(0x1D);
-            }
-            else if (lVar3 == 10) {
+            switch (lVar3) {
+            case 10:
                 func_00229050(0x1C);
+                break;
+            case 11:
+                func_00229050(0x1D);
+                break;
             }
         }
     }
@@ -2820,9 +2839,10 @@ int func_002782D0(int param_1)
     }
     return 0;
 }
-/* 0x002786B0, 0xA4 bytes. */
+/* 0x002786B0, 0xA4 bytes, matching. */
 void func_002786B0(void)
 {
+#ifdef SW2E_PC
     func_00278CF0();
     if (*(u8 *)g_0076F3D4 != 0) {
         func_00273D00();
@@ -2836,22 +2856,51 @@ void func_002786B0(void)
     if (((*(u8 *)(g_0076F3D4 + 0x3) < 2) && (*(u32 *)(g_0076F3D4 + 0xC) != 0)) && (0xC < *(u8 *)g_0076F3D4)) {
         func_00274550();
     }
+#else
+    u8 *s = (u8 *)g_0076F3D0_s;
+
+    func_00278CF0();
+    if (*(u8 *)g_0076F3D4 != 0) {
+        func_00273D00();
+    }
+    func_00273D50();
+    if (s[4] >= 5) {
+        func_002743E0();
+        func_002754A0();
+        func_00274400();
+    }
+    if (s[7] < 2 && *(u32 *)(s + 0x10) != 0 && s[4] >= 0xD) {
+        func_00274550();
+    }
+#endif
 }
 
-/* 0x00278760, 0x78 bytes. */
+/* 0x00278760, 0x78 bytes, matching. */
 void func_00278760(void)
 {
+#ifdef SW2E_PC
     func_0023AF50(3, 1);
     if (*(u32 *)(g_0076F3A0 + 0x8) == 0) {
         func_00101400(0);
         *(u32 *)(g_0076F3A0 + 0x8) = PS2_ADDR(func_001026D0(1, 4, 0, 1, 0, 0, (char *)g_0043FD98, 0x6D3));
         *(u32 *)(g_0076F3A0) = 0;
     }
+#else
+    u8 *s = (u8 *)g_0076F3A0_s;
+
+    func_0023AF50(3, 1);
+    if (g_0076F3A0_s[0].w[2] == 0) {
+        func_00101400(0);
+        *(u32 *)(s + 0x8) = PS2_ADDR(func_001026D0(1, 4, 0, 1, 0, 0, (char *)g_0043FD98, 0x6D3));
+        *(u32 *)s = 0;
+    }
+#endif
 }
 
-/* 0x00278870, 0x78 bytes. */
+/* 0x00278870, 0x78 bytes, matching. */
 void func_00278870(void)
 {
+#ifdef SW2E_PC
     if (*(u32 *)(g_0076F3A0 + 0xC) == 0) {
         func_00103000(0);
         *(u32 *)(g_0076F3A0 + 0xC) = PS2_ADDR(func_001026D0(1, 5, 0, 0, 0, 0, (char *)g_0043FD98, 0x6F8));
@@ -2859,6 +2908,17 @@ void func_00278870(void)
         func_00102960(0);
         *(u32 *)(g_0076F3A0) = 0;
     }
+#else
+    u8 *s = (u8 *)g_0076F3A0_s;
+
+    if (g_0076F3A0_s[0].w[3] == 0) {
+        func_00103000(0);
+        *(u32 *)(s + 0xC) = PS2_ADDR(func_001026D0(1, 5, 0, 0, 0, 0, (char *)g_0043FD98, 0x6F8));
+        func_00103000(1);
+        func_00102960(0);
+        *(u32 *)s = 0;
+    }
+#endif
 }
 
 /* 0x0027F980, 0x2D8 bytes. */

@@ -65,7 +65,12 @@ extern struct {
     u8 g_0069395E;           /* message box 1 open when neither 0 nor 0xFF */
 } s_0068F3E0;
 #define g_0069395E (s_0068F3E0.g_0069395E)
-#define box1_open() (g_0069395E != 0 && g_0069395E != 0xFF)
+static inline int box1_open(void)
+{
+    if (g_0069395E == 0 || g_0069395E == 0xFF)
+        return 0;
+    return 1;
+}
 
 /* The Empire turn's state (0x007B4E48). */
 extern struct {
@@ -258,21 +263,15 @@ void func_002F1E00(void)
 /* 0x002F1E10, 0xC4 bytes. Leaves for g_007B4E50 when nothing else is requested. */
 void func_002F1E10(void)
 {
-    g_0045D894 = g_0045D898;
-    if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)
-        g_0045D89C = g_007B4E50;
-    if (g_0045D8A0 < 0x18 && g_0045D898 != g_0045D8A0) {
-        g_0045D898 = g_0045D8A0;
-        g_0045D89C = 0x18;
-    } else {
-        g_0045D898 = g_0045D89C;
-        g_0045D89C = g_0045D8A0;
-    }
+    LEAVE_IF_NONE(g_007B4E50);
+    GO_TO_NEXT_SCENE();
     g_007B4E50 = 0x12;
     g_007B4E48 = 0;
 }
 
-/* 0x002F1EE0, 0x638 bytes. Scene 0x12 update. Waits for func_003A8DC0; when leaving (phase 2)
+#pragma push
+#pragma opt_propagation off
+/* 0x002F1EE0, 0x638 bytes, matching. Scene 0x12 update. Waits for func_003A8DC0; when leaving (phase 2)
  * waits for the music and box 1, then leaves. Otherwise runs, in order, the screens that may be
  * open on top (each returns 2 when done), then the current Empire screen's handler (0-0x1F);
  * screen 0x1F starts a battle (scene 9). Returns 0 while something above still runs. */
@@ -291,7 +290,7 @@ int func_002F1EE0(void)
     if (func_0030E1F0() != 0) {
         func_0030E240();
         if (func_0030E1F0() != 2)
-            return 0;
+            return result;
     }
     func_00375B00();
     func_003DB860();
@@ -299,23 +298,25 @@ int func_002F1EE0(void)
     if (func_0030E4D0() != 0) {
         func_003135B0();
         if (func_0030E4D0() != 2)
-            return 0;
+            return result;
     }
     if (func_0038C7C0() != 0) {
         func_0038C910();
         if (func_0038C7C0() == 1)
-            return 0;
+            return result;
     }
     if (func_003F5410() != 0)
         return 0;
     {
         int r = func_003F13E0();
         if (r != 0) {
-            if (r != 2)
-                return 0;
-            if (g_007B4E4C != 0x0F) {
-                if (func_003F11C0() == 4 && func_00323730(1) != 0)
-                    func_003F1070(5);
+            if (r == 2) {
+                if (g_007B4E4C != 0x0F) {
+                    if (func_003F11C0() == 4 && func_00323730(1) != 0)
+                        func_003F1070(5);
+                    return 0;
+                }
+            } else {
                 return 0;
             }
         }
@@ -394,11 +395,11 @@ int func_002F1EE0(void)
         break;
     case 21:
         func_003630C0();
-        if (func_003296F0() == 0x13) {
+        if (func_003296F0() != 0x13) {
+            result = func_003EB120();
+        } else {
             func_00327DF0(1);
             result = func_002FCB50();
-        } else {
-            result = func_003EB120();
         }
         break;
     case 22:
@@ -420,10 +421,10 @@ int func_002F1EE0(void)
         break;
     case 24:
         if (func_0030D370() != 0 && func_0030D3F0() == 0) {
-            if (func_003296F0() == 0x13)
-                result = func_003261C0();
-            else
+            if (func_003296F0() != 0x13)
                 result = func_003EAD10();
+            else
+                result = func_003261C0();
         }
         break;
     case 25:
@@ -455,6 +456,7 @@ int func_002F1EE0(void)
         func_0030DDB0();
     return 1;
 }
+#pragma pop
 
 /* 0x002F2520, 0x5C bytes, matching. Scene 0x12 leave. */
 void func_002F2520(void)

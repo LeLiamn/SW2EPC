@@ -811,12 +811,14 @@ void func_001D0B20(u8 *param_1)
         return;
     if (*(u8 *)(param_1 + 0x181) != 0)
         return;
-    if (*(u32 *)(param_1 + 0x118) - 0x3DU < 3)
+    if (*(u32 *)(param_1 + 0x118) - 0x3DU <= 2)
         return;
     if (((Bits8_001D0B20 *)(param_1 + 0x19C))->f7)
         return;
     switch (*(u8 *)(param_1 + 0xD4)) {
     case 5:
+        kind = 0xE2;
+        break;
     case 0xB:
         kind = 0xE2;
         break;
@@ -1779,43 +1781,38 @@ int func_0020FA20(int param_1)
     return t.v[param_1];
 }
 
-/* 0x00218070, 0x7C bytes. */
+/* 0x00218070, 0x7C bytes, matching. */
 void func_00218070(int param_1)
 {
-    int iVar1;
-
     func_00218670(param_1, *(u32 *)g_0045D488, 3, 1);
-    iVar1 = (int)param_1 * 4;
-    *(u32 *)(g_0073E0E0 + iVar1) = 0;
-    *(u32 *)(g_0073E160 + iVar1) = 0x3F800000;
-    *(u32 *)(g_007404B0 + iVar1) = 0;
-    *(u8 *)(g_0073E020 + param_1) = 1;
+    ((u32 *)g_0073E160)[param_1] = 0x3F800000;
+    ((u32 *)g_0073E0E0)[param_1] = 0;
+    ((u32 *)g_007404B0)[param_1] = 0;
+    g_0073E020[param_1] = 1;
 }
 /* MISSING ['0x45d488'] */
 
 /* 0x00218F30, 0x80 bytes. */
+extern u8 g_00740530[];                  /* records of 0x1D00 bytes */
+
 int func_00218F30(void)
 {
-    int iVar1;
-    u8 * iVar2;
+    int r = 0;
+    u8 *p;
 
-    iVar1 = 0;
-    if (g_0045D490 < 4) {
-        iVar1 = g_0045D490 * 0x1D00 + 0x740530;
-        g_0045CDAC = g_0045CDAC + -1;
-        *(u32 *)PS2_PTR((g_0045D490 * 0x1D00 + 0x74053C)) = 1;
-        if (g_0045D490 < 4) {
-            iVar2 = (u8 *)PS2_PTR(iVar1);
-            do {
-                if (*(int *)(iVar2 + 0xC) == 0) {
-                    return iVar1;
-                }
-                g_0045D490 = g_0045D490 + 1;
-                iVar2 = iVar2 + 0x1D00;
-            } while (g_0045D490 < 4);
+    if ((u32)g_0045D490 < 4) {
+        p = &g_00740530[g_0045D490 * 0x1D00];
+        r = PS2_ADDR(p);
+        g_0045CDAC--;
+        *(u32 *)(p + 0xC) = 1;
+        while ((u32)g_0045D490 < 4) {
+            if (*(int *)(p + 0xC) == 0)
+                return r;
+            g_0045D490++;
+            p += 0x1D00;
         }
     }
-    return iVar1;
+    return r;
 }
 
 extern u8 g_00749D40[][0x160];   /* two records of 0x160 bytes */

@@ -1082,30 +1082,47 @@ void func_00195DC0(u8 *p, u32 n)
     }
 }
 
-/* 0x00195E30, 0xBC bytes. The draw slot of layer `k` (2-5: 1-4, with `alt` 5-8; 0 / 9 for the
+/* 0x00195E30, 0xC0 bytes, matching. The draw slot of layer `k` (2-5: 1-4, with `alt` 5-8; 0 / 9 for the
  * others). */
 int func_00195E30(int k, int alt)
 {
-    if (alt == 0) {
-        if (k == 5)
-            return 4;
-        if (k == 4)
-            return 3;
-        if (k == 3)
-            return 2;
-        if (k == 2)
-            return 1;
-        return 0;
+    int r = 0;
+
+    if (alt != 0) {
+        switch (k) {
+        case 2:
+            r = 5;
+            break;
+        case 3:
+            r = 6;
+            break;
+        case 4:
+            r = 7;
+            break;
+        case 5:
+            r = 8;
+            break;
+        default:
+            r = 9;
+            break;
+        }
+    } else {
+        switch (k) {
+        case 2:
+            r = 1;
+            break;
+        case 3:
+            r = 2;
+            break;
+        case 4:
+            r = 3;
+            break;
+        case 5:
+            r = 4;
+            break;
+        }
     }
-    if (k == 5)
-        return 8;
-    if (k == 4)
-        return 7;
-    if (k == 3)
-        return 6;
-    if (k == 2)
-        return 5;
-    return 9;
+    return r;
 }
 
 /* The stage's objects (0x005D25E0): +0 their count, +4 their ids (u16), +8 their points (16

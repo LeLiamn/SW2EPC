@@ -676,22 +676,24 @@ void func_003F6A00(void)
         func_0035D330(left / 3000);
 }
 
-/* 0x003F6A90, 0x110 bytes. While the mission runs: while the group is active and the time
+/* 0x003F6A90, 0x110 bytes, matching. While the mission runs: while the group is active and the time
  * lasts, won once its goal is reached; lost when the time is over; when the group is gone, won
  * for a player's group (?) and lost for an enemy one. */
 void func_003F6A90(void)
 {
     if (func_003F5620() == 1) {
         u8 **group = func_003F5570();
+        int alive = 0, active = 0;
         u32 flags = *(u32 *)(PS2_LOADP(u8 *, group) + 0x80);
-        int active = 0, alive = 0;
 
-        if ((flags & 1) != 0 && !((flags & 0x8C40002) != 0))
+        if ((flags & 1) != 0 && (((flags & 0x8C40002) != 0) ^ 1))
             active = 1;
-        if (active && !((flags & 4) != 0))
+        if (active && (((flags & 4) != 0) ^ 1))
             alive = 1;
         if (alive) {
-            u32 limit = func_003F55F0() * 3000;
+            u32 limit = func_003F55F0();
+
+            limit *= 3000;
 
             if (g_00669D60.g_00669F9C < limit) {
                 func_003F6A00();

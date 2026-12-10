@@ -76,24 +76,29 @@ Heap *func_00102A80(void)
 void func_00102AE0(u8 *base, u32 size)
 {
     Block *start = (Block *)base;
-    Block *end = (Block *)(base + ((size - 0x10) & ~0xF));
+    Block *end;
+    Heap *h;
+    u32 free;
 
-    g_005004A0.heap[1].last = PS2_ADDR(end);
     g_005004A0.heap[0].first = PS2_ADDR(start);
+    end = (Block *)(base + ((size - 0x10) & ~0xF));
+    h = &g_005004A0.heap[1];
+    free = size - 0x20 - (size & 0xF);
     end->prev = 0;
     start->prev = 0;
-    g_005004A0.free = size - 0x20 - (size & 0xF);
     end->next = 0;
     start->next = 0;
     end->data = 0;
     start->data = 0;
-    end->size = g_005004A0.free;
-    start->size = g_005004A0.free;
-    g_005004A0.size = size;
+    end->size = free;
+    start->size = free;
     g_005004A0.heap[0].last = PS2_ADDR(start);
     g_005004A0.heap[0].cursor = PS2_ADDR(start);
-    g_005004A0.heap[1].cursor = PS2_ADDR(end);
-    g_005004A0.heap[1].first = PS2_ADDR(end);
+    g_005004A0.size = size;
+    g_005004A0.free = free;
+    h->last = PS2_ADDR(end);
+    h->cursor = PS2_ADDR(end);
+    h->first = PS2_ADDR(end);
 }
 
 /* 0x00102B60, 0x14 bytes, matching. */

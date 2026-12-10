@@ -444,12 +444,13 @@ void func_001038D0(void)
     func_00103800();
 }
 
-/* 0x00103D90, 0xD0 bytes. Opens port `port`. */
+/* 0x00103D90, 0xD0 bytes, matching. Opens port `port`. */
 void func_00103D90(int port)
 {
     Pad *p = &g_00500700[port];
+    u8 *fl = &p->flags;
 
-    if ((p->flags & 1) == 0) {
+    if ((*fl & 1) == 0) {
         func_00118850((unsigned char *)(p), 0x88);
         SW2E_PSET(p->buffer, g_00500500[port]);
         while (func_00170D00(port, 0, SW2E_PGET(u8 *, p->buffer)) != 1)
@@ -458,7 +459,7 @@ void func_00103D90(int port)
         p->vib_sent = 0;
         func_001036B0(port, 0);
         func_00103770(port, 0);
-        p->flags = (p->flags & 0xFE) | 1;
+        ((UBits8 *)fl)->f0 = 1;
     }
 }
 

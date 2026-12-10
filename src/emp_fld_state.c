@@ -869,6 +869,16 @@ extern u8 g_006A1D58[][0x68];
 #define UNIT_ACTIVE(u) ((UNIT_FLAGS(u) & 1) != 0 && (UNIT_FLAGS(u) & 0x8C40002) == 0 \
                         && (UNIT_FLAGS(u) & 4) == 0)
 
+static inline int unit_alive_ok(u8 *u)
+{
+    return (UNIT_FLAGS(u) & 1) != 0 && (!((UNIT_FLAGS(u) & 0x8C40002) ? 1 : 0)) != 0;
+}
+
+static inline int unit_active_ok(u8 *u)
+{
+    return unit_alive_ok(u) && (!((UNIT_FLAGS(u) & 4) ? 1 : 0)) != 0;
+}
+
 u32 func_00361430(u32 s, u16 *out, u32 max);
 int func_00361F50(void);
 
@@ -1016,7 +1026,7 @@ int func_003607F0(void)
     return 0;
 }
 
-/* 0x003608D0, 0x12C bytes. Battle end: side 1's commander fell (the ending by battle kind). */
+/* 0x003608D0, 0x12C bytes, matching. Battle end: side 1's commander fell (the ending by battle kind). */
 int func_003608D0(void)
 {
     u8 **g;
@@ -1024,12 +1034,11 @@ int func_003608D0(void)
     if (func_0036D310() != 0)
         return 0;
     g = func_0033F110(1);
-    if (func_0033B1E0(g) == 0 || UNIT_ACTIVE(PS2_LOADP(u8 *, g)))
+    if (func_0033B1E0(g) == 0)
+        return 0;
+    if (unit_active_ok(PS2_LOADP(u8 *, g)))
         return 0;
     switch (func_00362570()) {
-    case 0:
-    case 1:
-        return 0;
     case 2:
     case 3:
         func_0035C9D0(2, 1);
@@ -1041,6 +1050,9 @@ int func_003608D0(void)
     default:
         func_0035C9D0(2, 1);
         return 1;
+    case 0:
+    case 1:
+        return 0;
     }
 }
 
@@ -1202,20 +1214,25 @@ int func_00360F60(u8 **g)
     return func_0033F7F0(b, func_0035D5A0(PS2_LOADP(u8 *, g)[0x79])) > 2;
 }
 
-/* 0x00361080, 0x1C0 bytes. Now and then (30%) such a group comments on the player (comment 0xB). */
+/* 0x00361080, 0x1C0 bytes, matching. Now and then (30%) such a group comments on the player (comment 0xB). */
+extern u8 g_00693970[];
+
 int func_00361080(void)
 {
     int list[16];
+    u32 k;
     u8 **best = 0, **h;
-    u32 n = func_0033F430(0, 1, (unsigned int *)(list), 0x10), k;
+    u32 n = func_0033F430(0, 1, (unsigned int *)(list), 0x10);
 
     for (k = 0; k < n; k++) {
-        u8 **g = (u8 **)g_006A1D58[list[k]];
+        u8 **g = (u8 **)((u8 *)g_00693970 + list[k] * 0x68 + 0xE3E8);
 
         if (func_00360F60(g) != 0 && (best == 0 || RANDOM() % 100 < 0x32))
             best = g;
     }
-    if (best == 0 || RANDOM() % 100 >= 0x1E)
+    if (best == 0)
+        return 0;
+    if (RANDOM() % 100 >= 0x1E)
         return 0;
     h = func_0035DD10(func_0033D150(best));
     if (h == 0)

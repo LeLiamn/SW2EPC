@@ -47,17 +47,16 @@ extern u8 g_00669D60[];
 #define SCREEN (*(int *)PS2_PTR(0x70000150))      /* (scratchpad) the screen being drawn */
 
 
-/* 0x00248120, 0xA0 bytes. A gauge's fade (0-0x80) at step `v` of 100 from `start`. */
+/* 0x00248120, 0xA0 bytes, matching. A gauge's fade (0-0x80) at step `v` of 100 from `start`. */
 int func_00248120(int v, int start)
 {
     if (v < start)
         return 0;
-    if (v < 0x56) {
-        if (start + 0xF < v)
-            return 0x80;
-        return (v - start) * 0x80 / 0xF;
-    }
-    return (100 - v) * 0x80 / 0xF;
+    if (0x55 < v)
+        return (100 - v) * 0x80 / 0xF;
+    if (start + 0xF < v)
+        return 0x80;
+    return (v - start) * 0x80 / 0xF;
 }
 
 /* 0x002490A0, 0x218 bytes. Updates gauge `k` (`how`: which screens): cleared once when it has no
@@ -91,24 +90,25 @@ void func_002490A0(int k, int how)
     }
 }
 
-/* 0x002492C0, 0xD0 bytes. Updates all the gauges (in two-player mode, five per player's camera). */
+/* 0x002492C0, 0xD0 bytes, matching. Updates all the gauges (in two-player mode, five per player's camera). */
 void func_002492C0(void)
 {
     int k;
+    Gauges *g = (void *)&g_00732508;
 
-    g_00732508.b53 = 0;
-    if (g_00732508.busy == 1)
+    g->b53 = 0;
+    if (g->busy == 1)
         return;
-    if ((*(u32 *)(g_00669D60 + 0x200) & 2) == 0) {
-        for (k = 0; k < 10; k++)
-            func_002490A0(k, 2);
-    } else {
+    if (*(u32 *)(g_00669D60 + 0x200) & 2) {
         g_0045D2C0_SET(g_005B4BC0);
         for (k = 0; k < 5; k++)
             func_002490A0(k, 0);
         g_0045D2C0_SET(g_005B4E00);
         for (k = 5; k < 10; k++)
             func_002490A0(k, 1);
+    } else {
+        for (k = 0; k < 10; k++)
+            func_002490A0(k, 2);
     }
 }
 
@@ -154,6 +154,7 @@ void func_0024A400(int k, u8 v)
 
 extern u64 g_0068F0F0;                   /* the TEX0 value of a texture set */
 extern u8 g_006A3A30[][0xC0];            /* the battle officers */
+extern u8 g_00693970[];                   /* the game state (battle officers at +0x100C0) */
 
 void func_0024B330(int a, int k);
 
@@ -180,15 +181,18 @@ void func_00249670(int k, u8 v, int alt)
     }
 }
 
-/* 0x0024BA10, 0x94 bytes. Draws the markers of the battle officers in play. */
+/* 0x0024BA10, 0x94 bytes, matching. Draws the markers of the battle officers in play. */
+#pragma push
+#pragma opt_strength_reduction off
 void func_0024BA10(int a)
 {
     int k;
 
     for (k = 0; k < 0x8F; k++) {
-        u32 f = *(u32 *)(g_006A3A30[k] + 0xB8);
+        u32 f = *(u32 *)(g_00693970 + k * 0xC0 + 0x100C0 + 0xB8);
 
         if ((f & 0xC) == 0 && (f & 1) != 0 && (f & 0x8400) == 0)
             func_0024B330(a, k);
     }
 }
+#pragma pop

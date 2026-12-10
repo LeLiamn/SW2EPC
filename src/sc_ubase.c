@@ -327,20 +327,21 @@ void func_0019B2E0(char *out, u32 id)
     func_0019B200(out, r[0], r[1]);
 }
 
-/* 0x0019B340, 0xC8 bytes. The name of officer `id`'s troop kind (0 outside 0-0x19; the 6th
- * name for kind 0x13 lists). */
+/* 0x0019B340, 0xC8 bytes, matching. The name of officer `id`'s troop kind (0 outside 0-0x19):
+ * entry kind * 6 + level / 10 (func_002F41E0), or the 6th name for level 0x13. */
 const char *func_0019B340(int id)
 {
-    u32 k, i;
+    u8 i, t;
 
-    if (id < 0 || id > 0x19)
-        k = 0;
+    if (id >= 0 && id <= 0x19)
+        id = func_0019A5A0(func_002F27D0(id));
     else
-        k = func_0019A5A0(func_002F27D0(id));
-    if (func_002F41E0(k) == 0x13)
-        i = k * 6 + 5;
+        id = 0;
+    t = func_002F41E0(id);
+    if (t == 0x13)
+        i = id * 6 + 5;
     else
-        i = k * 6;
+        i = id * 6 + t / 10;
     return g_0042EE20[i & 0xFF];
 }
 
@@ -1480,7 +1481,7 @@ void func_0019F940(u8 *p)
 }
 
 /* 0x0019F950, 0x8 bytes, matching. Nothing. */
-void func_0019F950(void)
+void func_0019F950(u8 *img)
 {
 }
 
@@ -2030,7 +2031,11 @@ u8 *func_001A1950(void)
  * `k`), with its settings copy in use meanwhile. */
 void func_001A1960(int op, u8 *img, int k)
 {
-    func_001A1E00(img, (u32)(op - 6) > 3);
+    int f = 1;
+
+    if ((u32)(op - 6) < 4)
+        f = 0;
+    func_001A1E00(img, f);
     func_0019F940(img + 0x46A8);
     if (op == 4) {
         func_003A4D70();
@@ -2049,7 +2054,7 @@ void func_001A1960(int op, u8 *img, int k)
     } else if (op == 9) {
         func_003A4C50(0);
     } else if (op == 2) {
-        func_0019F950();
+        func_0019F950(img);
         func_003A4BA0();
     }
     func_0019F940(0);

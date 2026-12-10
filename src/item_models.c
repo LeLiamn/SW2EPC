@@ -173,14 +173,20 @@ void func_002AD610(void)
         func_0014F950(g_007804A0[k]);
 }
 
-/* 0x002AD690, 0x64 bytes. Frees every actor. */
+/* An actor's flag byte: the original writes bit 0 as a signed one-bit field. */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} Bits8_002AD690;
+
+/* 0x002AD690, 0x64 bytes, matching. Frees every actor. */
 void func_002AD690(void)
 {
+    u8 *a = g_007804A0[0];
     int k;
 
-    for (k = 0; k < 0x96; k++) {
-        g_007804A0[k][0x168] &= 0xFE;
-        func_0014FCA0(g_007804A0[k], 0);
+    for (k = 0; k < 0x96; k++, a += 0x170) {
+        ((Bits8_002AD690 *)(a + 0x168))->f0 = 0;
+        func_0014FCA0(a, 0);
     }
 }
 

@@ -83,41 +83,44 @@ void func_003D3CD0(char *b, char *a, int x, int y, int al, int size, int col)
     FONT_COLOUR(5);
 }
 
-/* 0x003D3E40, 0x140 bytes. A stat `v` as a gauge fraction (kinds 0/1 out of 350, 2/3 out of 250);
+/* 0x003D3E40, 0x140 bytes, matching. A stat `v` as a gauge fraction (kinds 0/1 out of 350, 2/3 out of 250);
  * -1 for an unknown kind. */
 float func_003D3E40(int v, int kind)
 {
-    if (kind == 3) {
-        if (v < 0 || v > 0xFA)
-            v = 0;
-        return (float)v / 250.0f;
-    }
-    if (kind == 2) {
-        if (v < 0 || v > 0xFA)
-            v = 0;
-        return (float)v / 250.0f;
-    }
-    if (kind == 1) {
+    switch (kind) {
+    case 0:
         if (v < 0 || v > 0x15E)
             v = 0;
         return (float)v / 350.0f;
-    }
-    if (kind == 0) {
+    case 1:
         if (v < 0 || v > 0x15E)
             v = 0;
         return (float)v / 350.0f;
+    case 2:
+        if (v < 0 || v > 0xFA)
+            v = 0;
+        return (float)v / 250.0f;
+    case 3:
+        if (v < 0 || v > 0xFA)
+            v = 0;
+        return (float)v / 250.0f;
     }
     return -1.0f;
 }
 
-/* 0x003D3F80, 0xFC bytes. Draws icon `k` (0..0x8D), small or large. */
+/* 0x003D3F80, 0xFC bytes, matching. Draws icon `k` (0..0x8D), small or large. */
 void func_003D3F80(int x, int y, int a, int b, int k, int big)
 {
     if (k >= 0 && k < 0x8E) {
-        if (big == 0)
-            func_001ABEA0(func_00376810(), k + 0xBD, x, y, 0, 0x20, 0x20, 0, 0, 0x20, 0x20, a, b, 0);
-        else
-            func_001ABEA0(func_00376810(), k + 0x14B, x, y, 0, 0x40, 0x40, 0, 0, 0x40, 0x40, a, b, 0);
+        int i;
+
+        if (big != 0) {
+            i = k + 0x14B;
+            func_001ABEA0(func_00376810(), i, x, y, 0, 0x40, 0x40, 0, 0, 0x40, 0x40, (u8)a, b, 0);
+        } else {
+            i = k + 0xBD;
+            func_001ABEA0(func_00376810(), i, x, y, 0, 0x20, 0x20, 0, 0, 0x20, 0x20, (u8)a, b, 0);
+        }
     }
 }
 
@@ -476,37 +479,38 @@ void func_003D78B0(int x, int y, u8 alpha, int k, int lit, int used, int col)
     }
 }
 
-/* 0x003D7A10, 0xF4 bytes. The slot list page. */
+/* 0x003D7A10, 0xF4 bytes, matching. The slot list page. */
 void func_003D7A10(void)
 {
     u8 *s = func_003766C0();
+    int *sel = (int *)(s + 0xA4);           /* +0 the chosen slot, +4 the first one shown */
     int k, i;
     short xy[4];
     u8 al;
 
     for (k = 0; k < 10; k++) {
         func_001AE550(1.0f, (int *)(s + 0xAB0 + k * 0x14), xy, &al, 0);
-        i = k + *(int *)(s + 0xA8);
-        func_003D78B0(xy[0], xy[1], al, i, *(int *)(s + 0xA4) == i, s[i * 0x38 + 0xBC],
-                      s[i * 0x38 + 0xEA]);
+        i = k + sel[1];
+        func_003D78B0(xy[0], xy[1], al, i, sel[0] == i, s[i * 0x38 + 0xBC], s[i * 0x38 + 0xEA]);
     }
     if (*(int *)(s + 0x9A4) == 3)
-        func_001A3460(0x80, 0x48, 0, 0x10, 0xF0, al, 0xF, 10, *(int *)(s + 0xA8), 1);
+        func_001A3460(0x80, 0x48, 0, 0x10, 0xF0, al, 0xF, 10, sel[1], 1);
 }
 
-/* 0x003D7B10, 0xC8 bytes. The help line of the chosen skill (two name the pad button). */
+/* 0x003D7B10, 0xC8 bytes, matching. The help line of the chosen skill (two name the pad button). */
 void func_003D7B10(void)
 {
     u8 *s = func_003766C0();
     u8 k = s[0x42E];
+    int i = k + 0x101;                      /* the help lines (k 0: 0x0043C524, 4: 0x0043C534) */
     char t[0x40];
 
     if (k == 0)
-        func_001204B0(t, g_0043C524, func_002C5980(0, 0));
+        func_001204B0(t, g_0043C120[i], func_002C5980(0, 0));
     else if (k == 4)
-        func_001204B0(t, g_0043C534, func_002C5980(0, 1));
+        func_001204B0(t, g_0043C120[i], func_002C5980(0, 1));
     else
-        func_001204B0(t, g_0043C120[k + 0x101]);
+        func_001204B0(t, g_0043C120[i]);
     func_003838B0(PS2_ADDR(t), 1);
 }
 

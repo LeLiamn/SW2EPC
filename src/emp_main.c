@@ -1998,13 +1998,23 @@ int func_00300FE0(u32 i, u32 j)
     return func_0030CB00(2);
 }
 
+/* Whether `i` is an officer (the original's inlined range test, kept in a register). */
+static inline int officer_in_range(int i)
+{
+    int ok = i >= 0;
+
+    if (ok)
+        ok = i < 0x19F;
+    return ok;
+}
+
 /* 0x00301040, 0x248 bytes. For the training commands 0x24-0x2A: the pair of officers of list
  * `l` (`n`, two or more) to train, sorted by a random rule, when force `f` has twice the cost
  * and the trained value is below 1000; the first is returned (-1 when not) and the second goes
  * into `second`. */
 int func_00301040(int f, int c, u32 *l, int n, u32 *second)
 {
-    int rule = func_0030CB00(3), first;
+    int rule = func_0030CB00(3), first, ok;
 
     if (n < 2)
         return -1;
@@ -2012,19 +2022,19 @@ int func_00301040(int f, int c, u32 *l, int n, u32 *second)
         return -1;
     switch (c) {
     case 0x24: case 0x28:
-        if (func_003297D0() >= 1000)
+        if ((int)func_003297D0() >= 1000)
             return -1;
         break;
     case 0x25: case 0x29:
-        if (func_00329810() >= 1000)
+        if ((int)func_00329810() >= 1000)
             return -1;
         break;
     case 0x26: case 0x2A:
-        if (func_00329790() > 999)
+        if ((int)func_00329790() >= 1000)
             return -1;
         break;
     case 0x27:
-        if (func_003297D0() > 999 && func_00329810() > 999 && func_00329790() > 999)
+        if ((int)func_003297D0() >= 1000 && (int)func_00329810() >= 1000 && (int)func_00329790() >= 1000)
             return -1;
         break;
     }
@@ -2036,9 +2046,14 @@ int func_00301040(int f, int c, u32 *l, int n, u32 *second)
         func_002F87D0(l, n, (int (*)(u32, u32, int, int))func_00300FE0, 0, 0);
     first = l[0];
     *second = l[1];
-    if (first < 0 || first >= 0x19F || *second > 0x19E)
-        return -1;
-    return first;
+    ok = 0;
+    if (first < 0)
+        ;
+    else if (first < 0x19F)
+        ok = 1;
+    if (ok && officer_in_range(*second))
+        return first;
+    return -1;
 }
 
 /* 0x00301290, 0x248 bytes. The same as func_002FF710 for commands 0x23-0x2A (training). */
@@ -3028,6 +3043,16 @@ int func_00304C40(int f)
 /* 0x00304C80, 0x15C bytes. Officer `i`'s command into slot `k` of `out`: the command groups of
  * its mood (mood 2 when short of gold) in order until one gives a command (below 100);
  * clamped to 99. */
+/* Whether a command value is set (0-99; the original's inlined test, kept in a register). */
+static inline int command_set(int v)
+{
+    int ok = !(v < 0);
+
+    if (ok)
+        ok = v < 100;
+    return ok;
+}
+
 void func_00304C80(int *out, u32 i, int k, int a, int b)
 {
     int f = func_002F4080(i), m = 2, j;
@@ -3036,17 +3061,18 @@ void func_00304C80(int *out, u32 i, int k, int a, int b)
         m = func_00304A80(i);
     if (m < 5) {
         int *g = g_004148E0[m];
+        int *p = &out[k + 1];
 
         for (j = 0; j < 12; j++, g++) {
             if (*g != -1) {
                 g_004148B0[*g](out, i, k, a, b);
-                if ((u32)out[k + 1] < 100)
+                if (command_set(*p))
                     break;
             }
         }
+        if (!command_set(*p))
+            *p = 99;
     }
-    if ((u32)out[k + 1] > 99)
-        out[k + 1] = 99;
 }
 
 extern u32 g_007A3430[];                 /* copy of the officer list for the command choice */
@@ -3297,7 +3323,7 @@ static int func_003058F0(int mark, int large, int total, int have)
     return n < 6 ? n : 6;
 }
 
-/* 0x00305970, 0x14C bytes. Whether officer `i` is needed in its group `l` (`n`): fewer than
+/* 0x00305970, 0x14C bytes, matching. Whether officer `i` is needed in its group `l` (`n`): fewer than
  * three of kind 2 or named ones (counting generic ones past three), or for a generic officer
  * fewer than three others or generic ones. */
 int func_00305970(u32 i, u32 *l, int n)
@@ -3307,14 +3333,13 @@ int func_00305970(u32 i, u32 *l, int n)
     int named = 0;
     int gen = 0;
     int k;
-    u32 *p;
 
-    for (k = 0, p = l; k < n; k++, p++) {
-        if (func_002F3E30(*p) == 2)
+    for (k = 0; k < n; k++) {
+        if (func_002F3E30(l[k]) == 2)
             k2++;
         else
             oth++;
-        if (func_002F3F20(*p) != 0)
+        if (func_002F3F20(l[k]) != 0)
             named++;
         else
             gen++;
@@ -4040,31 +4065,31 @@ int func_00307970(int f, int t)
     return best;
 }
 
-/* 0x00307AD0, 0x17C bytes. Whether force `f` may attack region `to` from region `from`: not a
- * tied force's; strong enough unless it is its ally's or its envoy's region; two officers of
+/* 0x00307AD0, 0x17C bytes, matching. Whether force `f` may attack region `to` from region `from`:
+ * always when `to` holds no force; never a tied force's; for its ally's or its envoy's region
+ * only `from` must not be empty (func_0030C660); otherwise strong enough and two officers of
  * role 2 or more in `from`. */
 int func_00307AD0(int f, int from, int to)
 {
     int g = func_0030AFF0(to), env = func_002F9260(f), er = 0x19;
 
-    if ((u32)env < 0x19F)
+    if (IS_OFFICER(env))
         er = func_002F5CC0(env);
     if (IS_FORCE(g)) {
         if (func_002FAFA0(f, g) != 0)
             return 0;
-        g = func_002FA6B0(g);
+        if (f == func_002FA6B0(g) || er == to) {
+            if (func_0030C660(from) == 0)
+                return 0;
+        } else {
+            if (func_0030C660(from) + 1 < func_0030C660(to))
+                return 0;
+            if (func_0030C590(from) < func_0030C590(to))
+                return 0;
+            if (func_002F7D90(0, (int (*)(u32, int, int))func_002F80C0, from, 0, 1, 0) < 2)
+                return 0;
+        }
     }
-    if (f == g || er == to) {
-        if (func_0030C660(from) == 0)
-            return 0;
-    } else {
-        if (func_0030C660(from) + 1 < func_0030C660(to))
-            return 0;
-        if (func_0030C590(from) < func_0030C590(to))
-            return 0;
-    }
-    if (func_002F7D90(0, (int (*)(u32, int, int))func_002F80C0, from, 0, 1, 0) < 2)
-        return 0;
     return 1;
 }
 

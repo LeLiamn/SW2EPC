@@ -156,22 +156,23 @@ u32 func_00102860(const char *path)
     return func_00115AC0(path);
 }
 
-/* 0x00102880, 0xD8 bytes. Reads a file by its path into `dest` (allocated when 0), at once when
+/* 0x00102880, 0xD8 bytes, matching. Reads a file by its path into `dest` (allocated when 0), at once when
  * `read`; the end of its last sector is cleared. */
 void *func_00102880(const char *path, void *dest, int read, u32 size, u32 offset, const char *file,
                     int line)
 {
-    u32 bytes = size, sectors;
+    u32 len = size;
 
     if (size == 0)
-        bytes = func_00102860(path);
-    sectors = (bytes + 0x7FF) >> 11;
+        size = func_00102860(path);
+    size = (size + 0x7FF) >> 11;           /* sectors */
+    offset = (offset + 0x7FF) >> 11;       /* first sector */
     if (dest == 0)
-        dest = func_00102DB0(0x40, sectors * 0x800);
+        dest = func_00102DB0(0x40, ((size << 11) + 0x7FF) & ~0x7FF);
     if (read != 0) {
-        func_00100D00(PS2_ADDR(path), (offset + 0x7FF) >> 11, sectors, PS2_ADDR(dest));
-        if ((size & 0x7FF) != 0)
-            func_00118850((u8 *)dest + size, 0x800 - (size & 0x7FF));
+        func_00100D00(PS2_ADDR(path), offset, size, PS2_ADDR(dest));
+        if ((len & 0x7FF) != 0)
+            func_00118850((u8 *)dest + len, 0x800 - (len & 0x7FF));
     }
     return dest;
 }

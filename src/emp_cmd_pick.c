@@ -208,19 +208,32 @@ void func_00335300(int c, int o, int k1, int k2, int i, int sel)
         func_003B5820(k == 1 ? k2 : k1, box[0] + x, y + 0x73, 0, 0x80, 1);
 }
 
-/* 0x003354D0, 0x1F8 bytes. Draws the records and the highlighted one's two texts and cost. */
+/* 0x003354D0, 0x1F8 bytes, matching. Draws the records and the highlighted one's two texts and cost. */
 void func_003354D0(void)
 {
-    int *r = SW2E_PGET(int *, PICK()->recs), *s = 0, *p;
-    int box[5], k, a, b;                 /* func_003DC180 fills 5 ints */
+    int box[5];                          /* func_003DC180 fills 5 ints */
+    int *r = SW2E_PGET(int *, PICK()->recs);
+    int k;
+    int *s = 0;
+    int sel;
+    int *p;
+    int a;
+    int b;
 
     func_003DC180(3, 0, box);
-    for (k = 0, p = r; k < REC_COUNT(r); k++, p += 7) {
-        int sel = k == (int)g_0045D744;
-
-        if (sel)
-            s = p;
-        func_00335300(PS2_ADDR(func_0030D7D0()), p[0], p[1], p[2], k, sel);
+    k = 0;
+    if (k < REC_COUNT(r)) {
+        p = r;
+        do {
+            sel = 0;
+            if (k == (int)g_0045D744) {
+                s = p;
+                sel = 1;
+            }
+            func_00335300(PS2_ADDR(func_0030D7D0()), p[0], p[1], p[2], k, sel);
+            k++;
+            p += 7;
+        } while (k < REC_COUNT(r));
     }
     if (s != 0) {
         func_00334A90(g_007B4E60, s[1], s[3], s[5]);
@@ -331,32 +344,43 @@ void func_00335A10(void)
     }
 }
 
+/* Whether `o` is an officer index (the original's inlined test, kept in a register). */
+static inline int officer_v(int o)
+{
+    int ok = o >= 0;
+
+    if (ok)
+        ok = o < 0x19F;
+    return ok;
+}
+
 /* 0x00335AA0, 0x1FC bytes. Step 2: the chosen officer gets the post, the others are released. */
 void func_00335AA0(void)
 {
     PickCmd *c = PICK();
-    int *r = SW2E_PGET(int *, c->recs), *p;
     u32 k;
-    int o, buf[28];                    /* (a province list: up to 28) */
+    int *r = SW2E_PGET(int *, c->recs), *p;
+    int o, x, buf[28];                    /* (a province list: up to 28) */
 
     if (REC_CHOSEN(r) < REC_COUNT(r)) {
         if (func_0030E1F0() == 0) {
-            for (k = 0, p = r; (int)k < REC_COUNT(r); k++, p += 7) {
-                if ((u32)p[0] < 0x19F) {
+            for (p = r, k = 0; (int)k < REC_COUNT(r); k++, p += 7) {
+                x = p[0];
+                if (officer_v(x)) {
                     if (k == (u32)REC_CHOSEN(r)) {
-                        func_002F4360(p[0], 1);
-                        func_002F4510(p[0], 0);
-                        func_002F4760(p[0], 0x14);
+                        func_002F4360(x, 1);
+                        func_002F4510(x, 0);
+                        func_002F4760(x, 0x14);
                     } else {
-                        func_002F4610(p[0]);
+                        func_002F4610(x);
                     }
                 }
             }
             o = r[REC_CHOSEN(r) * 7];
-            if (func_0030CB50(0x46) == 0)
-                func_0030E140(0x1B, o, func_002F8F20(func_00327D50()), -1);
-            else
+            if (func_0030CB50(0x46) != 0)
                 func_0030E140(0x1C, o, func_002F8F20(func_00327D50()), -1);
+            else
+                func_0030E140(0x1B, o, func_002F8F20(func_00327D50()), -1);
             return;
         }
         if (func_0030E1F0() == 2) {
@@ -366,9 +390,10 @@ void func_00335AA0(void)
             return;
         }
     } else {
-        for (k = 0, p = r; (int)k < REC_COUNT(r); k++, p += 7) {
-            if ((u32)p[0] < 0x19F)
-                func_002F4610(p[0]);
+        for (p = r, k = 0; (int)k < REC_COUNT(r); k++, p += 7) {
+            x = p[0];
+            if (officer_v(x))
+                func_002F4610(x);
         }
     }
     c->step = 4;

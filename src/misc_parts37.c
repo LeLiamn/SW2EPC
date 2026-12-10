@@ -593,8 +593,8 @@ int func_0038A010(u8 *m, u32 *kind, u32 *left, int *pair)
  * func_0039A880). */
 void func_0039AD50(int slot)
 {
-    u16 *a = (u16 *)PS2_PTR(func_0039AAB0(W32(0x007BA8C4)));
     u16 *b = (u16 *)PS2_PTR(func_0039AAB0(slot));
+    u16 *a = (u16 *)PS2_PTR(func_0039AAB0(W32(0x007BA8C4)));
     u16 v = *b;
 
     *b = *a;

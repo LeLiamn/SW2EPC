@@ -748,21 +748,34 @@ no:
 }
 #pragma pop
 
-/* 0x00231180, 0x9C bytes. In an Empire game outside an Empire battle, starts help 0x17 or 7
+/* The gauge at 0x007725C8 (inside s_007723F0). */
+typedef struct {
+    u8 unknown_0[4];
+    u8 value, high, low, unknown_7;
+    int step;                /* 0x007725D0 */
+    int on;                  /* 0x007725D4 */
+} Gauge_007725C8;
+#define GAUGE_007725C8 ((Gauge_007725C8 *)&s_007723F0.unknown_1d8[0])
+
+/* 0x00231180, 0x9C bytes, matching. In an Empire game outside an Empire battle, starts help 0x17 or 7
  * when func_003F1070 accepts it. */
 int func_00231180(void)
 {
     if (func_0036D2E0() != 0 && g_00669F6C != 1) {
         if (func_003F1070(0x17) != 0) {
-            g_007725CC = g_007725CE;
-            g_007725D0 = 0;
-            g_007725D4 = 1;
+            Gauge_007725C8 *g = GAUGE_007725C8;
+
+            g->value = g->low;
+            g->step = 0;
+            g->on = 1;
             return 1;
         }
         if (func_003F1070(7) != 0) {
-            g_007725CC = g_007725CE;
-            g_007725D0 = 0;
-            g_007725D4 = 1;
+            Gauge_007725C8 *g = GAUGE_007725C8;
+
+            g->value = g->low;
+            g->step = 0;
+            g->on = 1;
             return 1;
         }
     }

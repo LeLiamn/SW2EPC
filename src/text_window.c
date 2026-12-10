@@ -1961,32 +1961,34 @@ typedef struct {
 
 static inline int fade_running(u8 a)
 {
-    if (a == 0)
-        return 0;
-    if (a == 0xFF)
+    if (a == 0 || a == 0xFF)
         return 0;
     return 1;
 }
 
-/* 0x001B8F60, 0x98 bytes. Starts a fade (`mode` 0 / 2 in, 1 / 3 out, 4 cancels one running) on
+/* 0x001B8F60, 0x98 bytes, matching. Starts a fade (`mode` 0 / 2 in, 1 / 3 out, 4 cancels one running) on
  * layer `layer` at speed `speed`. Whether none was running. */
 int func_001B8F60(u8 mode, u8 layer, u8 speed)
 {
     Fade *f = (void *)g_0069395C;
-    int busy = fade_running((u8)g_0069395E[0]);
+    int busy = 1;
 
-    if (busy) {
-        if (mode == 4) {
-            f->speed = speed;
-            f->layer = layer;
-            f->alpha = 0;
-            return !busy;
-        }
+    if (!fade_running((u8)g_0069395E[0])) {
+        busy = 0;
+        if (mode != 4)
+            f->mode = mode;
+        f->speed = speed;
+        f->layer = layer;
+    } else if (mode == 4) {
+        f->speed = speed;
+        f->layer = layer;
+        f->alpha = 0;
+    } else {
+        if (mode != 4)
+            f->mode = mode;
+        f->speed = speed;
+        f->layer = layer;
     }
-    if (mode != 4)
-        f->mode = mode;
-    f->speed = speed;
-    f->layer = layer;
     return !busy;
 }
 

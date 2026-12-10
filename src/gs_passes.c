@@ -173,6 +173,13 @@ void func_002E5B00(int prim, u32 alpha, int x0, int y0, int x1, int y1, int u0, 
     SP_PKT_SET(p);
 }
 
+#ifndef SW2E_PC
+extern u8 g_003FF220[];                   /* the microprogram */
+#define MPG_003FF220 ((u32)g_003FF220)
+#else
+#define MPG_003FF220 0x003FF220
+#endif
+
 /* 0x002E7BA0, 0x48 bytes. Appends a VIF MSCAL of the microprogram at 0x3FF220 (DMA call?) and a
  * FLUSHA. */
 void func_002E7BA0(void)
@@ -180,10 +187,14 @@ void func_002E7BA0(void)
     u32 *p = SP_PKT;
 
     p[0] = 0x50000000;
-    p[1] = 0x003FF220;
-    p[2] = 0x13000000;
-    p[3] = 0;
-    SP_PKT_SET(p + 4);
+    p[1] = MPG_003FF220;
+    SP_PKT_SET(p + 2);
+    p = SP_PKT;
+    SP_PKT_SET(p + 1);
+    *p = 0x13000000;
+    p = SP_PKT;
+    SP_PKT_SET(p + 1);
+    *p = 0;
 }
 
 /* 0x002E7BF0, 0x10C bytes. Uploads the glow constants to VU1: the eight vectors at 0x7A05C0, then

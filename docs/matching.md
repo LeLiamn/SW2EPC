@@ -238,6 +238,28 @@ What makes the compiler produce the game's exact code, learnt so far:
 - `lq a2` / `sq a2` 16-byte copies are Sony's inline-asm `sceVu0CopyVector`: not reachable in C.
 - Confirm every match with `m.sh`: the aligned diff does not show register-only differences.
 
+### Rules found in the 2026-12-10 pass (25.3 % -> 26.8 %)
+
+- Commutative operands the original evaluates "the wrong way round" (`and mask, v` with the
+  byte loaded first, `addu` order): `#pragma opt_propagation off` around the function plus locals
+  in evaluation order (`v = s[k / 8]; m = 1 << (k % 8); return (m & v) != 0;`).
+- `!(x != 0)` kept in a register (`sltu` + `xori`): `((x) != 0) ^ 1`; "any chooser returns
+  non-zero" loops: `if (!f() == 0)`.
+- A `break` out of a loop leaves a `nop` at the loop exit; a `return` inside the loop does not.
+- Function tables copied to the stack with `lwc1`/`swc1` pairs are struct copies (`typedef struct
+  { u32 f[N]; } FnN;`, `fn = *(FnN *)g_X`).
+- `k = 0; if (0 < n) { init; do { ... } while (k < n); }` gives the original's loop preheader.
+- A local stored with the same value in both branches of an if/else is one store after it.
+- `(u32)1 << k`; passing `(int)x` to a `u8` parameter drops the mask; a reload the original has
+  after a call: `*(int *)PS2_PTR(0xADDR)` instead of a struct member kept in a register.
+- Helpers whose callers keep a-registers across the call must be `static` in the caller's file:
+  moving the helpers into that file (with their macros) is fine when every caller is there.
+- Writes through the scratchpad packet pointer (`u32 **c = (u32 **)0x70000158`) in a PS2-only
+  branch reproduce the original's reloads of the chain pointer (gs_packet.c).
+- Windows x64 passes parameters by position: functions called through tables keep the table's
+  order (`(float dt, u8 *obj)`); a PS2-only `SW2E_OWN_PROTO` may give MWCC another order.
+- Never shrink a stack array below the original frame's size to match (callees fill it).
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

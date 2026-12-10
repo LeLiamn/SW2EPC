@@ -2804,34 +2804,18 @@ void func_002A5790(void)
   return;
 }
 
-/* 0x002A5D00, 0x68 bytes. */
+/* 0x002A5D00, 0x68 bytes, matching. Clears the first word of records 0x8F-0xF2 (0x70 bytes each, from
+ * 0x00773440). */
+#pragma push
+#pragma opt_unroll_loops on
 void func_002A5D00(void)
 {
-    u8 * iVar1;
-    u32 uVar2;
+    u32 k;
 
-  
-  uVar2 = 0x8f;
-  iVar1 = g_00777140;
-  do {
-    *(u32 *)(iVar1 + 400) = 0;
-    uVar2 = uVar2 + 8;
-    *(u32 *)(iVar1 + 0x200) = 0;
-    *(u32 *)(iVar1 + 0x270) = 0;
-    *(u32 *)(iVar1 + 0x2e0) = 0;
-    *(u32 *)(iVar1 + 0x350) = 0;
-    *(u32 *)(iVar1 + 0x3c0) = 0;
-    *(u32 *)(iVar1 + 0x430) = 0;
-    *(u32 *)(iVar1 + 0x4a0) = 0;
-    iVar1 = iVar1 + 0x380;
-  } while (uVar2 < 0xeb);
-  iVar1 = (u8 *)PS2_PTR(uVar2 * 0x70);
-  *(u32 *)(iVar1 + 0x773440) = 0;
-  *(u32 *)(iVar1 + 0x7734b0) = 0;
-  *(u32 *)(iVar1 + 0x773520) = 0;
-  *(u32 *)(iVar1 + 0x773590) = 0;
-  return;
+    for (k = 0x8F; k < 0xF3; k++)
+        *(u32 *)(g_007732B0 + 0x190 + k * 0x70) = 0;
 }
+#pragma pop
 
 /* 0x002A5ED0, 0xF4 bytes. */
 void func_002A5ED0(void)
@@ -2946,7 +2930,7 @@ LAB_002d6a98:
   return uVar4;
 }
 
-/* 0x002D6AE0, 0x6C bytes. */
+/* 0x002D6AE0, 0x6C bytes, matching. */
 int func_002D6AE0(int param_1, int param_2)
 {
     int t = g_0045D2F0;
@@ -2958,7 +2942,7 @@ int func_002D6AE0(int param_1, int param_2)
         q = 0;
     else
         q = (int *)PS2_PTR(*(ps2ptr *)PS2_PTR((*(int *)PS2_PTR((t + 4)) + (a + b * 0x20) * 4)));
-    return *(u16 *)PS2_PTR((u32)(param_2 * 2) + (u32)*q + 0x20);
+    return ((u16 *)((u8 *)PS2_PTR((u32)*q) + 0x20))[param_2];
 }
 
 /* MISSING ['0x45d610'] */

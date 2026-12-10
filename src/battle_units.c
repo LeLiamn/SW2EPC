@@ -173,26 +173,28 @@ Unit *func_001748B0(float r, float h, Unit *u, u32 kind)
     return 0;
 }
 
-/* 0x00177ED0, 0xA8 bytes. Takes the next effect record not locked (flag 4 of +0x8C), in turn;
+/* 0x00177ED0, 0xA8 bytes, matching. Takes the next effect record not locked (flag 4 of +0x8C), in turn;
  * one still playing (flag 1) is stopped first. */
 u8 *func_00177ED0(void)
 {
     u8 *r;
+    u32 k;
 
     for (;;) {
-        r = g_005ADD80[g_0045D2BC];
-        if (!BIT(r, 0x8C, 2))
-            break;
-        g_0045D2BC = g_0045D2BC + 1;
-        if (g_0045D2BC > 0x3F)
+        k = g_0045D2BC;
+        r = g_005ADD80[k];
+        if (!BIT(r, 0x8C, 2)) {
+            if (BIT(r, 0x8C, 0))
+                func_001AE090(r);
+            g_0045D2BC = g_0045D2BC + 1;
+            if (g_0045D2BC >= 0x40)
+                g_0045D2BC = 0;
+            return r;
+        }
+        g_0045D2BC = k + 1;
+        if (g_0045D2BC >= 0x40)
             g_0045D2BC = 0;
     }
-    if (BIT(r, 0x8C, 0))
-        func_001AE090(r);
-    g_0045D2BC = g_0045D2BC + 1;
-    if (g_0045D2BC > 0x3F)
-        g_0045D2BC = 0;
-    return r;
 }
 
 extern u8 g_005B4BC0[2][0x240];          /* the two players' cursors (bit 0 of +0x230: on) */

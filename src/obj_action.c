@@ -258,11 +258,13 @@ static inline int bit_on(u8 *s, u8 k)
 {
     int b = k;
     u32 v;
+    u32 m;
 
     if (b == 0)
         return 0;
     v = s[b / 8];
-    return (v & 1 << (b % 8)) != 0;
+    m = 1 << (b % 8);
+    return (m & v) != 0;
 }
 
 /* The same test, with the byte index taken unsigned. */
@@ -270,14 +272,18 @@ static inline int bit_on_u(u8 *s, u8 k)
 {
     u32 b = k;
     u32 v;
+    u32 m;
 
     if (b == 0)
         return 0;
     v = s[b / 8];
-    return (v & 1 << ((int)b % 8)) != 0;
+    m = 1 << ((int)b % 8);
+    return (m & v) != 0;
 }
 
-/* 0x0027E730, 0xD0 bytes. Stage unit `u`'s object flags (by its object's bit). */
+#pragma push
+#pragma opt_propagation off
+/* 0x0027E730, 0xD0 bytes, matching. Stage unit `u`'s object flags (by its object's bit). */
 void func_0027E730(u8 *u, int off)
 {
     u32 k = func_001FF100(*(u16 *)(u + 0x54), 10);
@@ -290,7 +296,7 @@ void func_0027E730(u8 *u, int off)
         u[0x69] |= 0x46;
 }
 
-/* 0x0027E800, 0xB8 bytes. */
+/* 0x0027E800, 0xB8 bytes, matching. */
 void func_0027E800(u8 *u, int on)
 {
     u32 k = func_001FF100(*(u16 *)(u + 0x54), 10);
@@ -305,6 +311,7 @@ void func_0027E800(u8 *u, int on)
     else
         u[0x69] |= 0x40;
 }
+#pragma pop
 
 /* 0x0027E8C0, 0xC8 bytes, matching. Starts map object `k`'s action (argument `arg`). */
 ObjAct *func_0027E8C0(int k, u8 arg)
@@ -501,13 +508,22 @@ void func_0027EFE0(int k, int how)
         OBJ_FN(t, after)(k, o + 2, how);
 }
 
-/* 0x0027F0C0, 0x54 bytes. Whether map object `k`'s bit is set. */
+#pragma push
+#pragma opt_propagation off
+/* 0x0027F0C0, 0x54 bytes, matching. Whether map object `k`'s bit is set. */
 int func_0027F0C0(int k)
 {
+    u8 *s = g_0045D55C;
+    u32 v;
+    u32 m;
+
     if (k == 0)
         return 0;
-    return (1 << (k % 8 & 0x1F) & g_0045D55C[k / 8]) != 0;
+    v = s[k / 8];
+    m = 1 << (k % 8);
+    return (m & v) != 0;
 }
+#pragma pop
 
 /* 0x0027F120, 0x18 bytes, matching. Map object `k`'s data. */
 u8 *func_0027F120(int k)

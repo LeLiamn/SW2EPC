@@ -304,18 +304,16 @@ void func_00287360(int param_1, int param_2, int param_3, int param_4, int param
     func_002CD2C0(1, 0, param_3 + iVar2 * (iVar1 + 2), param_4, param_5, param_6, param_7, param_8, param_9);
 }
 
-/* 0x002B5870, 0x120 bytes. */
+/* 0x002B5870, 0x120 bytes, matching. */
 void func_002B5870(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9)
 {
     int aiStack_10[4];
     u8 * iVar1;
+    unsigned long long uVar2;
     int iVar4;
     int * piVar3;
-    unsigned long long uVar2;
 
-    uVar2 = (u32)(func_00104E70(param_1 + *(int *)(param_1 + 8) *
-                                                                  *(int *)(((u32)param_2 & 0xFF) * 8 + param_1 + 0x10),0x1D00,0x3FFC
-                                              , param_9));
+    uVar2 = func_00104E70(param_1 + *(int *)(param_1 + 8) * ((int *)(param_1 + 0x10))[((u32)param_2 & 0xFF) * 2], 0x1D00, 0x3FFC, param_9);
     iVar4 = 0;
     piVar3 = aiStack_10;
     do {
@@ -326,13 +324,18 @@ void func_002B5870(u8 *param_1, int param_2, int param_3, int param_4, int param
         piVar3 = piVar3 + 1;
     } while (iVar4 < 3);
     func_002B55E0((unsigned char *)PS2_PTR(aiStack_10[0]), param_2, param_3, param_4, param_5, param_6, param_7, param_8);
-    iVar4 = 0;
-    piVar3 = aiStack_10;
-    do {
-        func_00105900((unsigned char *)PS2_PTR(*piVar3), param_9);
-        iVar4 = iVar4 + 1;
-        piVar3 = piVar3 + 1;
-    } while (iVar4 < 3);
+    {
+        int *q;
+        int j;
+
+        j = 0;
+        q = aiStack_10;
+        do {
+            func_00105900((unsigned char *)PS2_PTR(*q), param_9);
+            j = j + 1;
+            q = q + 1;
+        } while (j < 3);
+    }
 }
 
 /* 0x002CC190, 0x3C8 bytes. */
@@ -928,34 +931,19 @@ void func_003319A0(int param_1)
     func_00375140(0x100, 200, 0, PS2_ADDR(uVar3));
 }
 
-/* 0x00391A10, 0xF8 bytes. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00391A10, 0xF8 bytes, matching. */
 void func_00391A10(void)
 {
     u8 * iVar1;
-    u8 * iVar2;
     int iVar3;
 
     iVar1 = func_00391250();
-    iVar3 = 0;
-    iVar2 = iVar1;
-    do {
-        *(u16 *)(iVar2 + 0x9C) = 0xFFFF;
-        iVar3 = iVar3 + 7;
-        *(u16 *)(iVar2 + 0xF0) = 0xFFFF;
-        *(u16 *)(iVar2 + 0x9E) = 0xFFFF;
-        *(u16 *)(iVar2 + 0xF2) = 0xFFFF;
-        *(u16 *)(iVar2 + 0xA0) = 0xFFFF;
-        *(u16 *)(iVar2 + 0xF4) = 0xFFFF;
-        *(u16 *)(iVar2 + 0xA2) = 0xFFFF;
-        *(u16 *)(iVar2 + 0xF6) = 0xFFFF;
-        *(u16 *)(iVar2 + 0xA4) = 0xFFFF;
-        *(u16 *)(iVar2 + 0xF8) = 0xFFFF;
-        *(u16 *)(iVar2 + 0xA6) = 0xFFFF;
-        *(u16 *)(iVar2 + 0xFA) = 0xFFFF;
-        *(u16 *)(iVar2 + 0xA8) = 0xFFFF;
-        *(u16 *)(iVar2 + 0xFC) = 0xFFFF;
-        iVar2 = iVar2 + 0xE;
-    } while (iVar3 < 0x2A);
+    for (iVar3 = 0; iVar3 < 0x2A; iVar3++) {
+        *(short *)(iVar1 + iVar3 * 2 + 0x9C) = -1;
+        *(short *)(iVar1 + iVar3 * 2 + 0xF0) = -1;
+    }
     *(u16 *)(iVar1 + 0x144) = 0;
     switch(*(u32 *)(iVar1 + 0xC)) {
     case 0:
@@ -981,6 +969,7 @@ void func_00391A10(void)
     }
     func_00391910();
 }
+#pragma pop
 
 /* 0x0039C540, 0xE8 bytes, matching. */
 void func_0039C540(int param_1)
@@ -1044,40 +1033,40 @@ void func_003AF220(void)
     }
 }
 
-/* 0x003BC6B0, 0xA4 bytes. */
+/* 0x003BC6B0, 0xA4 bytes, matching. */
 void func_003BC6B0(int param_1, int param_2)
 {
-    unsigned long long uVar1;
+    int k;
+    int on = param_2 != 0;
 
-    switch(param_1) {
+    switch (param_1) {
     case 6:
     case 7:
-        uVar1 = 0x19;
+        k = 0x19;
         break;
     case 8:
     case 9:
-        uVar1 = 0x1A;
+        k = 0x1A;
         break;
     case 10:
     case 0xB:
-        uVar1 = 0x1B;
+        k = 0x1B;
         break;
     case 0xC:
     case 0xD:
-        uVar1 = 0x1C;
+        k = 0x1C;
         break;
     case 0xE:
     case 0xF:
-        uVar1 = 0x1D;
+        k = 0x1D;
         break;
     case 0x10:
     case 0x11:
     case 0x12:
-        func_003BA8F0(3, 0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF);
+        func_003BA8F0(3, -1, -1, -1, -1);
+        return;
     default:
-        goto switchD_003bc6dc_default;
+        return;
     }
-    func_003BA8F0(uVar1, param_1 + -6, param_2 != 0, 0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF);
-switchD_003bc6dc_default:
-    ;
+    func_003BA8F0(k, param_1 - 6, on, -1, -1);
 }

@@ -1239,9 +1239,14 @@ int func_002F4900(u32 i, int k)
 /* 0x002F4980, 0xE4 bytes. Sets or clears skill `k`'s bit 7. */
 void func_002F4980(u32 i, int k, int on)
 {
-    u8 b = ofc(i)[0x5F + k];
+    int b = ofc(i)[0x5F + k];
+    int v;
 
-    ofc(i)[0x5F + k] = on == 0 ? b & 0x7F : b | 0x80;
+    if (on != 0)
+        v = (u8)(b | 0x80);
+    else
+        v = b & 0x7F;
+    ofc(i)[0x5F + k] = v;
 }
 
 /* 0x002F57A0, 0x4C bytes, matching. A weapon's group (below 0x74: weapon / 4; 0x74-0x77: 0x1E; 0x78:

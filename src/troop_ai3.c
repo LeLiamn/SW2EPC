@@ -84,13 +84,16 @@ void func_002B1040(u8 *o, int a);
 
 #define CHANCE(v) (RANDOM() % 100 < (u32)(v))
 
-/* 0x002B00D0, 0xAC bytes. A counter attack (action 0x19) when the unit can and the dice say so. */
+/* 0x002B00D0, 0xAC bytes, matching. A counter attack (action 0x19) when the unit can and the dice say so. */
 int func_002B00D0(u8 *o)
 {
-    if ((*(u32 *)(PS2_LOADP(u8 *, (UNIT(o) + 0x210)) + 0x18) & 8) && *(int *)(TARGET(o) + 0xC) == 0) {
+    if ((*(u32 *)(PS2_LOADP(u8 *, (UNIT(o) + 0x210)) + 0x18) & 8) && (*(int *)(TARGET(o) + 0xC) ? 1 : 0) == 0) {
         u8 *c = func_001F14E0(o);
+        u32 v = c[7];
 
-        if (CHANCE(c[7] >> 1)) {
+        v >>= 1;
+
+        if (RANDOM() % 100 < v) {
             func_00271A10(PS2_ADDR(o), 0x19);
             return 1;
         }

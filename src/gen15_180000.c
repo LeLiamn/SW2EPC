@@ -20,6 +20,14 @@ extern u8 g_0076F498[0x18];
 extern u8 g_0076F59C[0x18];
 extern u8 g_0076F5B0[0x18];
 extern u8 g_0076F5C4[0x18];
+#ifndef SW2E_PC
+/* The original callers here pass the float last (same registers: a0-a3 then f12). */
+#define SW2E_OWN_PROTO_func_002C4F40
+void func_002C4F40(char *s, int x, int y, int a, int b, int c, float size);
+#define TEXT_AT(f, s, x, y, a, b, c) func_002C4F40(s, x, y, a, b, c, f)
+#else
+#define TEXT_AT(f, s, x, y, a, b, c) func_002C4F40(f, s, x, y, a, b, c)
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -34,6 +42,8 @@ extern u8 g_0043FAB8[0x8];
 extern u8 g_0056CCA4[0x24];
 extern u8 g_00669F60[0x4];
 extern u8 g_0068F0F8[0x8];
+extern u8 g_0074A140[];
+extern char g_00459570[];                 /* "%d"-like format used by func_003819E0 */
 extern u8 g_0074A144[0x4];
 extern u8 g_0074A150[0x4];
 extern u8 g_0076F3AC[0x2C];
@@ -111,41 +121,34 @@ void func_002287F0(int param_1)
     }
 }
 
-/* 0x0022D7C0, 0x14C bytes. */
+/* 0x0022D7C0, 0x14C bytes, matching. */
 int func_0022D7C0(u8 *param_1, int param_2)
 {
-    int iVar1;
-    u32 * puVar2;
+    u32 *r = (u32 *)(g_0074A140 + *(int *)(param_1 + 8) * 0x14);
 
-    iVar1 = *(int *)(param_1 + 8) * 0x14;
-    puVar2 = (u32 *)PS2_PTR((iVar1 + 0x74A140));
     if (param_2 == 0) {
-        *puVar2 = *puVar2 | 2;
-    }
-    else {
+        r[0] |= 2;
+    } else {
         func_0022D590(*(int *)(param_1 + 8));
-        *puVar2 = 0;
-        *(u32 *)(g_0074A150 + iVar1) = 0;
-        if (*(int *)(g_0074A144 + iVar1) == 1) {
-            *puVar2 = (u32)PS2_ADDR((g_00400001));
+        r[0] = 0;
+        r[4] = 0;
+        if (r[1] == 1) {
+            r[0] = 0x400001;
             return 0;
         }
-        if (*(int *)(g_0074A144 + iVar1) == 3) {
-            *puVar2 = 0x800001;
+        if (r[1] == 3) {
+            r[0] = 0x800001;
             return 0;
         }
         if (param_2 != -1) {
-            if (param_2 == -2) {
-                *puVar2 = 0x401;
-            }
-            else if (((((param_2 < -0x13) || (-0xB < param_2)) && ((param_2 < -0x31 || (-0x28 < param_2)))
-                                ) && ((param_2 < -0x3B || (-0x32 < param_2)))) &&
-                            ((param_2 < -0x4F || (-0x46 < param_2)))) {
-                *puVar2 = 0x40000001;
-            }
+            if (param_2 == -2)
+                r[0] = 0x401;
+            else if ((param_2 < -0x13 || param_2 > -0xB) && (param_2 < -0x31 || param_2 > -0x28) &&
+                     (param_2 < -0x3B || param_2 > -0x32) && (param_2 < -0x4F || param_2 > -0x46))
+                r[0] = 0x40000001;
             return 0;
         }
-        *puVar2 = 1;
+        r[0] = 1;
     }
     return 1;
 }
@@ -195,11 +198,11 @@ void func_00273D50(void)
     }
 }
 
-/* 0x00274400, 0xBC bytes. */
+/* 0x00274400, 0xBC bytes, matching. */
 void func_00274400(void)
 {
+    u8 uStack_1;
     u8 auStack_10[15];
-    int uStack_1;
 
     func_001AE550(1.0f, g_0076F5C4, (short int *)(auStack_10), (u8 *)(&uStack_1), 0);
     func_00278FC0(0x27, (short unsigned int *)(auStack_10), uStack_1, 0, 1);
@@ -313,7 +316,7 @@ void func_0028FE20(int param_1, int param_2, int param_3, int param_4, int param
                 func_002C5020(16.0f, (char *)(auStack_10), iVar11 + *piVar7, iVar10 + piVar7[1], param_4, 0, 6);
             }
             else {
-                func_002C4F40(16.0f, (char *)(auStack_10), iVar11 + *piVar7, iVar10 + piVar7[1], param_4, 0, 6);
+                TEXT_AT(16.0f, (char *)(auStack_10), iVar11 + *piVar7, iVar10 + piVar7[1], param_4, 0, 6);
             }
             func_003E3520(iVar11 + *piVar12, iVar10 + piVar12[1], 0, 0x3C, 4, param_4, uVar9, uVar2);
             uVar2 = func_0035F340(uVar9);
@@ -487,7 +490,7 @@ void func_00380EB0(float param_1, int param_2, int param_3, int param_4, int par
     }
     uVar5 = func_002F38F0(param_3);
     func_001204B0(auStack_10, PS2_PTR(0x459568), iVar7, uVar5);
-    func_002C4F40(14.0f, (char *)(auStack_10), param_4 + 0x54, param_5 + 0x61, 1, 0, 6);
+    TEXT_AT(14.0f, (char *)(auStack_10), param_4 + 0x54, param_5 + 0x61, 1, 0, 6);
     iVar3 = func_002F38F0(param_3);
     iVar4 = func_002F38F0(param_3);
     func_001A85D0((float)iVar2 / (float)iVar3, (float)iVar7 / (float)iVar4, 1.0f, param_4 + 0x54,
@@ -496,22 +499,22 @@ void func_00380EB0(float param_1, int param_2, int param_3, int param_4, int par
     func_001A85D0((float)iVar7 / 350.0f, 0, 1.0f, param_4 + 0x54, param_5 + 0x84, 0, 6, 0, 0x5C, 1);
     uVar5 = func_002F39F0(param_3);
     func_001204B0(auStack_10, PS2_PTR(0x459570), uVar5);
-    func_002C4F40(14.0f, (char *)(auStack_10), param_4 + 0xB8, param_5 + 0x81, 1, 0, 6);
+    TEXT_AT(14.0f, (char *)(auStack_10), param_4 + 0xB8, param_5 + 0x81, 1, 0, 6);
     iVar7 = func_002F4C40(param_3);
     func_001A85D0((float)iVar7 / 350.0f, 0, 1.0f, param_4 + 0x54, param_5 + 0x96, 0, 7, 0, 0x5C, 1);
     uVar5 = func_002F4C40(param_3);
     func_001204B0(auStack_10, PS2_PTR(0x459570), uVar5);
-    func_002C4F40(14.0f, (char *)(auStack_10), param_4 + 0xB8, param_5 + 0x93, 1, 0, 6);
+    TEXT_AT(14.0f, (char *)(auStack_10), param_4 + 0xB8, param_5 + 0x93, 1, 0, 6);
     iVar7 = func_002F4DD0(param_3);
     func_001A85D0((float)iVar7 / 250.0f, 0, 1.0f, param_4 + 0x54, param_5 + 0xA8, 0, 8, 0, 0x5C, 1);
     uVar5 = func_002F4DD0(param_3);
     func_001204B0(auStack_10, PS2_PTR(0x459570), uVar5);
-    func_002C4F40(14.0f, (char *)(auStack_10), param_4 + 0xB8, param_5 + 0xA5, 1, 0, 6);
+    TEXT_AT(14.0f, (char *)(auStack_10), param_4 + 0xB8, param_5 + 0xA5, 1, 0, 6);
     iVar7 = func_002F4F60(param_3);
     func_001A85D0((float)iVar7 / 250.0f, 0, 1.0f, param_4 + 0x54, param_5 + 0xBA, 0, 9, 0, 0x5C, 1);
     uVar5 = func_002F4F60(param_3);
     func_001204B0(auStack_10, PS2_PTR(0x459570), uVar5);
-    func_002C4F40(14.0f, (char *)(auStack_10), param_4 + 0xB8, param_5 + 0xB7, 1, 0, 6);
+    TEXT_AT(14.0f, (char *)(auStack_10), param_4 + 0xB8, param_5 + 0xB7, 1, 0, 6);
     bVar1 = false;
     if ((399 < param_3) && (param_3 < 0x19F)) {
         bVar1 = true;
@@ -536,32 +539,32 @@ void func_00380EB0(float param_1, int param_2, int param_3, int param_4, int par
     }
 }
 
-/* 0x003819E0, 0x2B8 bytes. */
+/* 0x003819E0, 0x2B8 bytes, matching. */
 void func_003819E0(int param_1, int param_2, int param_3, int param_4)
 {
     u8 auStack_20[32];
     int iVar1;
-    unsigned long long uVar2;
+    int uVar2;
 
     func_00380A40(param_1, param_2, param_3, param_4, 1, 0, 0);
     uVar2 = func_002F39F0(param_2);
-    func_001204B0(auStack_20, PS2_PTR(0x459570), uVar2);
-    func_002C4F40(14.0f, (char *)(auStack_20), param_3 + 0xB8, param_4 + 0x81, 1, 0, 6);
+    func_001204B0(auStack_20, g_00459570, uVar2);
+    TEXT_AT(14.0f, (char *)(auStack_20), param_3 + 0xB8, param_4 + 0x81, 1, 0, 6);
     iVar1 = func_002F39F0(param_2);
     func_001A85D0((float)iVar1 / 350.0f, 0, 1.0f, param_3 + 0x54, param_4 + 0x84, 0, 6, 0, 0x5C, 1);
     uVar2 = func_002F4C40(param_2);
-    func_001204B0(auStack_20, PS2_PTR(0x459570), uVar2);
-    func_002C4F40(14.0f, (char *)(auStack_20), param_3 + 0xB8, param_4 + 0x93, 1, 0, 6);
+    func_001204B0(auStack_20, g_00459570, uVar2);
+    TEXT_AT(14.0f, (char *)(auStack_20), param_3 + 0xB8, param_4 + 0x93, 1, 0, 6);
     iVar1 = func_002F4C40(param_2);
     func_001A85D0((float)iVar1 / 350.0f, 0, 1.0f, param_3 + 0x54, param_4 + 0x96, 0, 7, 0, 0x5C, 1);
     uVar2 = func_002F4DD0(param_2);
-    func_001204B0(auStack_20, PS2_PTR(0x459570), uVar2);
-    func_002C4F40(14.0f, (char *)(auStack_20), param_3 + 0xB8, param_4 + 0xA5, 1, 0, 6);
+    func_001204B0(auStack_20, g_00459570, uVar2);
+    TEXT_AT(14.0f, (char *)(auStack_20), param_3 + 0xB8, param_4 + 0xA5, 1, 0, 6);
     iVar1 = func_002F4DD0(param_2);
     func_001A85D0((float)iVar1 / 250.0f, 0, 1.0f, param_3 + 0x54, param_4 + 0xA8, 0, 8, 0, 0x5C, 1);
     uVar2 = func_002F4F60(param_2);
-    func_001204B0(auStack_20, PS2_PTR(0x459570), uVar2);
-    func_002C4F40(14.0f, (char *)(auStack_20), param_3 + 0xB8, param_4 + 0xB7, 1, 0, 6);
+    func_001204B0(auStack_20, g_00459570, uVar2);
+    TEXT_AT(14.0f, (char *)(auStack_20), param_3 + 0xB8, param_4 + 0xB7, 1, 0, 6);
     iVar1 = func_002F4F60(param_2);
     func_001A85D0((float)iVar1 / 250.0f, 0, 1.0f, param_3 + 0x54, param_4 + 0xBA, 0, 9, 0, 0x5C, 1);
     uVar2 = func_002F5AA0(param_2);
@@ -665,7 +668,7 @@ void func_003BD940(int param_1, int param_2, int param_3, int param_4, int param
             func_002C5020(16.0f, (char *)(auStack_10), param_1 + *piVar6, param_2 + piVar6[1], param_4, 0, 6);
         }
         else {
-            func_002C4F40(16.0f, (char *)(auStack_10), param_1 + *piVar6, param_2 + piVar6[1], param_4, 0, 6);
+            TEXT_AT(16.0f, (char *)(auStack_10), param_1 + *piVar6, param_2 + piVar6[1], param_4, 0, 6);
         }
         func_003E3520(param_1 + *piVar9, param_2 + piVar9[1], 0, 0x3C, 4, param_4, uVar8, uVar1);
         uVar1 = func_00362660(uVar8);
@@ -730,30 +733,29 @@ void func_003EF980(int param_1, int param_2, int param_3, int param_4, int param
     } while (iVar3 < 5);
 }
 
-/* 0x003EFB90, 0x11C bytes. */
+/* 0x003EFB90, 0x11C bytes, matching. */
 void func_003EFB90(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6)
 {
-    int bVar1;
-    int iVar3;
-    int uVar2;
+    int shown;
+    int d;
+    int k;
+    int x;
 
-    uVar2 = 100;
-    bVar1 = false;
-    iVar3 = 0;
+    x = param_3;
+    d = 100;
+    shown = 0;
+    k = 0;
     do {
-        if (((int)uVar2 <= param_2) || (bVar1)) {
-            func_003EF930(param_1, param_2 / (int)uVar2, param_3, param_4, param_5, param_6);
-            bVar1 = true;
+        if (d <= param_2 || shown) {
+            func_003EF930(param_1, param_2 / d, x, param_4, param_5, param_6);
+            shown = 1;
         }
-        param_2 = param_2 % (int)uVar2;
-        uVar2 = (int)uVar2 / 10 + ((int)uVar2 >> 0x1F);
-        if (uVar2 < 2) {
-            uVar2 = 1;
-        }
-        if ((iVar3 == 1) && (param_2 == 0)) {
-            bVar1 = true;
-        }
-        iVar3 = iVar3 + 1;
-        param_3 = param_3 + 8;
-    } while (iVar3 < 3);
+        param_2 = param_2 % d;
+        d = d / 10;
+        d = 1 < d ? d : 1;
+        if (k == 1 && param_2 == 0)
+            shown = 1;
+        k = k + 1;
+        x = x + 8;
+    } while (k < 3);
 }

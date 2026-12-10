@@ -301,9 +301,20 @@ u32 func_002C5C10(int o)
 /* ---- Text drawing with a style (colours 0x0056CCA4, sizes 0x0056CCC0/C4, flags 0x0056CCCF),
  * centred or right aligned, and the gauges' pulse (parts of 0x002C4C50-0x002C5C04). ---- */
 
+#ifdef SW2E_PC
 extern int g_0056CCA4[4], g_0056CCB4, g_0056CCB8;
 extern float g_0056CCC0, g_0056CCC4;
 extern u8 g_0056CCCF;
+#else
+extern int g_0056CCA4[4], g_0056CCB4[], g_0056CCB8[];   /* (outside $gp: reached with lui) */
+extern float g_0056CCC0[], g_0056CCC4[];
+extern u8 g_0056CCCF[];
+#define g_0056CCB4 (g_0056CCB4[0])
+#define g_0056CCB8 (g_0056CCB8[0])
+#define g_0056CCC0 (g_0056CCC0[0])
+#define g_0056CCC4 (g_0056CCC4[0])
+#define g_0056CCCF (g_0056CCCF[0])
+#endif
 
 #define FONT_COLOUR(c) (g_0056CCA4[0] = g_0056CCA4[1] = g_0056CCA4[2] = g_0056CCA4[3] = (c))
 #define FONT_RESET() do {                                               \
@@ -312,17 +323,20 @@ extern u8 g_0056CCCF;
     FONT_COLOUR(5);                                                     \
 } while (0)
 
-/* 0x002C4C50, 0x110 bytes. Text centred in width `w`. */
+/* 0x002C4C50, 0x110 bytes, matching. Text centred in width `w`. */
 void func_002C4C50(float s, char *t, int x, int y, int w, int a, int b, int col)
 {
+    int d;
+
     FONT_COLOUR(col);
     g_0056CCC0 = s;
     g_0056CCC4 = s;
-    func_00146B40((const unsigned char *)(t), x + (w - func_00146D00(s, (const unsigned char *)(t), w)) / 2, y, w, (int)s, a, b);
+    d = func_00146D00(s, (const unsigned char *)(t), w);
+    func_00146B40((const unsigned char *)(t), x + (w - d) / 2, y, w, (int)s, a, b);
     FONT_RESET();
 }
 
-/* 0x002C4D60, 0xDC bytes. Text ending at `x`. */
+/* 0x002C4D60, 0xDC bytes, matching. Text ending at `x`. */
 void func_002C4D60(float s, char *t, int x, int y, int a, int b, int col)
 {
     FONT_COLOUR(col);
@@ -332,7 +346,7 @@ void func_002C4D60(float s, char *t, int x, int y, int a, int b, int col)
     FONT_RESET();
 }
 
-/* 0x002C4E40, 0xFC bytes. Text ending at `x` in width `w`. */
+/* 0x002C4E40, 0xFC bytes, matching. Text ending at `x` in width `w`. */
 void func_002C4E40(float s, char *t, int x, int y, int w, int a, int b, int col)
 {
     FONT_COLOUR(col);
@@ -374,7 +388,7 @@ void func_002C5020(float s, char *t, int x, int y, int a, int b, int col)
     FONT_COLOUR(5);
 }
 
-/* 0x002C5160, 0xC0 bytes. Outlined text. */
+/* 0x002C5160, 0xC0 bytes, matching. Outlined text. */
 void func_002C5160(float s, char *t, int x, int y, int w, int h, int a, int b)
 {
     g_0056CCB8 = 3;
@@ -382,7 +396,7 @@ void func_002C5160(float s, char *t, int x, int y, int w, int h, int a, int b)
     FONT_COLOUR(0x17);
     g_0056CCC0 = s;
     g_0056CCC4 = s;
-    func_00146B40((const unsigned char *)(t), x, y, w, 0x16, h, a);
+    func_00146B40((const unsigned char *)(t), x, y, w, (int)s, h, a);
     g_0056CCC0 = 16.0f;
     g_0056CCC4 = 16.0f;
     g_0056CCB4 = 5;
@@ -390,26 +404,26 @@ void func_002C5160(float s, char *t, int x, int y, int w, int h, int a, int b)
     g_0056CCB8 = 1;
 }
 
-/* 0x002C5AE0, 0x124 bytes. Steps gauge `g`'s pulse between its two values (30 steps). */
+/* 0x002C5AE0, 0x124 bytes, matching. Steps gauge `g`'s pulse between its two values (30 steps). */
 u32 func_002C5AE0(u8 *g)
 {
     u8 lo = g[6], hi = g[5];
-    u32 step = (u32)((float)(int)(hi - lo) / 30.0f) & 0xFF;
+    u8 step = (float)(int)(hi - lo) / 30.0f;
 
-    if (*(int *)(g + 0xC) == 0) {
-        if (*(int *)(g + 8) == 1) {
-            u32 v = g[4] + step;
+    if (*(int *)(g + 0xC) != 0)
+        return g[4];
+    if (*(int *)(g + 8) == 1) {
+        int v = g[4] + step;
 
-            g[4] = hi < v ? hi : v;
-            if (g[5] <= g[4])
-                *(int *)(g + 8) = 0;
-        } else {
-            int v = g[4] - step;
+        g[4] = hi < v ? hi : v;
+        if (g[4] >= g[5])
+            *(int *)(g + 8) = 0;
+    } else {
+        int v = g[4] - step;
 
-            g[4] = lo < v ? v : lo;
-            if (g[4] <= g[6])
-                *(int *)(g + 8) = 1;
-        }
+        g[4] = lo < v ? v : lo;
+        if (g[4] <= g[6])
+            *(int *)(g + 8) = 1;
     }
     return g[4];
 }

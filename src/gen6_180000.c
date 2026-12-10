@@ -26,7 +26,12 @@ extern u8 g_004479E0[0x4];
 extern u8 g_00459B60[0x8];
 extern u8 g_0045D898[0x4];
 extern u8 g_0056CCA4[0x24];
-extern u8 g_00669DB8[0x4];
+extern u8 g_00669DB8[];
+
+/* One-bit signed views of a flag byte. */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} SBits8g;
 extern u8 g_00669F60[0x4];
 extern u8 g_0068F0F8[0x8];
 extern u8 g_00693703[0x1];
@@ -283,64 +288,41 @@ void func_0020BF50(int param_1, int param_2, u8 *param_3)
     }
 }
 
-/* 0x00240A60, 0xC8 bytes. */
+/* 0x00240A60, 0xC8 bytes, matching. */
 void func_00240A60(u8 *param_1, int param_2)
 {
-    if ((long long)*(char *)(param_1 + 0x19C) << 0x3E < 0) {
-        *(u8 *)(param_1 + 0x184) = 1;
-    }
-    else if ((param_2 & 0x1F00000) == 0) {
-        *(u8 *)(param_1 + 0x184) = 0;
-    }
-    else if ((param_2 & 0x100000) == 0) {
-        if ((param_2 & 0x400000) == 0) {
-            if ((param_2 & 0x200000) == 0) {
-                if ((param_2 & 0x800000) == 0) {
-                    if ((param_2 & 0x1000000) != 0) {
-                        *(u8 *)(param_1 + 0x184) = 6;
-                    }
-                }
-                else {
-                    *(u8 *)(param_1 + 0x184) = 5;
-                }
-            }
-            else {
-                *(u8 *)(param_1 + 0x184) = 4;
-            }
-        }
-        else {
-            *(u8 *)(param_1 + 0x184) = 3;
-        }
-    }
-    else {
-        *(u8 *)(param_1 + 0x184) = 2;
+    if (((SBits8g *)(param_1 + 0x19C))->f1 != 0) {
+        param_1[0x184] = 1;
+    } else if (param_2 & 0x1F00000) {
+        if (param_2 & 0x100000)
+            param_1[0x184] = 2;
+        else if (param_2 & 0x400000)
+            param_1[0x184] = 3;
+        else if (param_2 & 0x200000)
+            param_1[0x184] = 4;
+        else if (param_2 & 0x800000)
+            param_1[0x184] = 5;
+        else if (param_2 & 0x1000000)
+            param_1[0x184] = 6;
+    } else {
+        param_1[0x184] = 0;
     }
 }
 
-/* 0x00240C00, 0xA0 bytes. */
+/* 0x00240C00, 0xA0 bytes, matching. */
 int func_00240C00(u8 *param_1)
 {
-    long long lVar2;
-    u32 uVar1;
+    u8 *u = param_1 + 0x1E0;
 
-    if ((long long)*(char *)(param_1 + 0x19C) << 0x38 < 0) {
-        uVar1 = 0;
-    }
-    else if ((*(u32 *)(param_1 + 0x13C) & 4) == 0) {
-        uVar1 = 0;
-    }
-    else if ((*(u32 *)g_00669DB8 == 4) || (lVar2 = func_002711F0(param_1), lVar2 != 0)) {
-        if ((*(u32 *)PS2_PTR((*(int *)(param_1 + 0x210) + 0x18)) & 0x400000) == 0) {
-            uVar1 = 0;
-        }
-        else {
-            uVar1 = 1;
-        }
-    }
-    else {
-        uVar1 = 0;
-    }
-    return uVar1;
+    if (((SBits8g *)(param_1 + 0x19C))->f7 != 0)
+        return 0;
+    if ((*(u32 *)(param_1 + 0x13C) & 4) == 0)
+        return 0;
+    if (*(u32 *)g_00669DB8 != 4 && func_002711F0(param_1) == 0)
+        return 0;
+    if (*(u32 *)((u8 *)PS2_PTR(*(int *)(u + 0x30)) + 0x18) & 0x400000)
+        return 1;
+    return 0;
 }
 
 /* 0x00242C40, 0x5AC bytes. */
@@ -479,11 +461,6 @@ int func_00242C40(u8 *param_1, u32 *param_2, int param_3)
     return sVar6;
 }
 
-/* One-bit signed views of a flag byte. */
-typedef struct {
-    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
-} SBits8g;
-
 /* 0x00244430, 0x58 bytes, matching. */
 void func_00244430(u8 *param_1)
 {
@@ -515,19 +492,19 @@ int func_00244AC0(u8 *param_1)
     return 0;
 }
 
-/* 0x002CBE60, 0x58 bytes. */
+/* 0x002CBE60, 0x58 bytes, matching. Sets the RGBAQ words (Q = 1.0) of a quad's two top and two bottom
+ * vertices: colour (r, g, b), alpha a0 on top and a1 at the bottom. */
 void func_002CBE60(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6)
 {
-    unsigned long long uVar1;
-    unsigned long long uVar2;
+    unsigned long long c, t, b;
 
-    uVar2 = (param_4 & 0xFF) << 0x10 | param_2 & 0xFF | (param_3 & 0xFF) << 8;
-    uVar1 = (unsigned long long)(param_5 & 0xFF) << 0x18 | uVar2 | 0x3F80000000000000;
-    uVar2 = (unsigned long long)(param_6 & 0xFF) << 0x18 | uVar2 | 0x3F80000000000000;
-    *(unsigned long long *)(param_1 + 0x20) = uVar1;
-    *(unsigned long long *)(param_1 + 0x38) = uVar1;
-    *(unsigned long long *)(param_1 + 0x50) = uVar2;
-    *(unsigned long long *)(param_1 + 0x68) = uVar2;
+    c = (unsigned long long)(u8)param_4 << 16 | ((unsigned long long)(u8)param_2 | (unsigned long long)(u8)param_3 << 8);
+    t = (unsigned long long)(u8)param_5 << 24 | c | (unsigned long long)0x3F800000 << 32;
+    b = (unsigned long long)(u8)param_6 << 24 | c | (unsigned long long)0x3F800000 << 32;
+    *(unsigned long long *)(param_1 + 0x20) = t;
+    *(unsigned long long *)(param_1 + 0x38) = t;
+    *(unsigned long long *)(param_1 + 0x50) = b;
+    *(unsigned long long *)(param_1 + 0x68) = b;
 }
 
 /* 0x002D6560, 0x27C bytes. */
@@ -642,21 +619,19 @@ void func_002DB900(void)
     }
 }
 
-/* 0x002E5F80, 0xE8 bytes. */
+/* 0x002E5F80, 0xE8 bytes. A scissor packet: XYZ words of the corners (x, y) and (x + w, y + h)
+ * in GS units (offset 0x7000 / 0x7900) at depth z. */
 void func_002E5F80(int param_1, int param_2, int param_3, int param_4, int param_5)
 {
-    unsigned long long uVar1;
-    unsigned long long uVar2;
+    u8 *p = func_00105E10();
+    long long z;
 
-    uVar1 = PS2_ADDR(func_00105E10());
-    func_00105EB0((u8 *)PS2_PTR(uVar1), param_5);
-    uVar2 = (long long)(int)param_5 << 0x20;
-    *(unsigned long long *)PS2_PTR(((int)uVar1 + 0x40)) =
-              uVar2 | (long long)(param_1 * 0x10 + 0x7000) | (long long)(param_2 * 0x10 + 0x7900) << 0x10;
-    *(unsigned long long *)PS2_PTR(((int)uVar1 + 0x48)) =
-              uVar2 | (long long)((param_1 + param_3) * 0x10 + 0x7000) |
-                              (long long)((param_2 + param_4) * 0x10 + 0x7900) << 0x10;
-    func_00105F70((u8 *)PS2_PTR(uVar1));
+    func_00105EB0(p, param_5);
+    z = (long long)param_5 << 32;
+    *(unsigned long long *)(p + 0x40) = z | ((long long)(param_2 * 0x10 + 0x7900) << 16 | (long long)(param_1 * 0x10 + 0x7000));
+    *(unsigned long long *)(p + 0x48) = z | ((long long)((param_2 + param_4) * 0x10 + 0x7900) << 16 |
+                                             (long long)((param_1 + param_3) * 0x10 + 0x7000));
+    func_00105F70(p);
 }
 
 /* 0x003253F0, 0x108 bytes. */
@@ -1025,62 +1000,60 @@ int func_003AEAE0(void)
     return 2;
 }
 
-/* 0x003AF5B0, 0xB8 bytes. */
+/* 0x003AF5B0, 0xB8 bytes, matching. */
 int func_003AF5B0(void)
 {
-    long long lVar1;
+    int v = func_00375B90();
 
-    lVar1 = func_00375B90();
-    if (*(u32 *)(g_007BAE74 + 0x4) == 2) {
-        if (lVar1 == 2) {
+    switch (*(u32 *)(g_007BAE74 + 0x4)) {
+    case 0:
+        if (v == 1)
+            *(u32 *)(g_007BAE74) = 2;
+        else if (v == 2)
             func_003AE8E0(4);
-        }
-        else if (lVar1 == 3) {
+        else if (v == 3)
             *(u32 *)(g_007BAE74) = 2;
-        }
-    }
-    else if (*(u32 *)(g_007BAE74 + 0x4) == 0) {
-        if (lVar1 == 1) {
-            *(u32 *)(g_007BAE74) = 2;
-        }
-        else if (lVar1 == 2) {
+        break;
+    case 2:
+        if (v == 2)
             func_003AE8E0(4);
-        }
-        else if (lVar1 == 3) {
+        else if (v == 3)
             *(u32 *)(g_007BAE74) = 2;
-        }
+        break;
     }
     return 2;
+}
+
+/* An officer id (0-0x19E). */
+static inline int officer_ok(int v)
+{
+    return v >= 0 && v < 0x19F;
 }
 
 /* 0x003EC130, 0xE8 bytes. */
 void func_003EC130(int param_1)
 {
-    u32 auStack_20[8];
-    int iVar1;
-    int iVar5;
-    int iVar6;
-    u32 * puVar2;
-    u32 * puVar4;
-    unsigned long long uVar3;
+    u32 list[8];
+    int k, n, i, c;
+    int *p;
+    u32 *q;
 
-    uVar3 = func_002F5CC0(param_1);
-    iVar6 = 0;
-    iVar1 = func_002F7D90(0, PS2_FUNC(0x2F7F80), uVar3, 0, 0, 0);
-    puVar2 = (u32 *)func_002F7B10();
-    iVar5 = 0;
-    if (0 < iVar1) {
-        puVar4 = auStack_20;
-        do {
-            if ((*puVar2 < 0x19F) && (param_1 != *puVar2)) {
-                *puVar4 = *puVar2;
-                iVar6 = iVar6 + 1;
-                puVar4 = puVar4 + 1;
-            }
-            iVar5 = iVar5 + 1;
-            puVar2 = puVar2 + 1;
-        } while (iVar5 < iVar1);
+    k = func_002F5CC0(param_1);
+    c = 0;
+#ifdef SW2E_PC
+    n = func_002F7D90(0, PS2_FUNC(0x2F7F80), k, 0, 0, 0);
+#else
+    n = func_002F7D90(0, func_002F7F80, k, 0, 0, 0);
+#endif
+    p = (int *)func_002F7B10();
+    for (i = 0, q = list; i < n; i++) {
+        if (officer_ok(*p) && param_1 != *p) {
+            *q = *p;
+            c++;
+            q++;
+        }
+        p++;
     }
-    func_0030A870(1, param_1, uVar3, auStack_20, iVar6, 1);
+    func_0030A870(1, param_1, k, list, c, 1);
     func_002F4080(param_1);
 }

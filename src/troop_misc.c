@@ -574,12 +574,12 @@ u32 func_001F4FF0(int a, int b)
     return *g & (u8)(1 << (v & 7));
 }
 
-/* 0x001F5020, 0x40 bytes. Clears them. */
+/* 0x001F5020, 0x40 bytes, matching. Clears them. */
 void func_001F5020(void)
 {
     int n = func_00196A10();
 
-    func_001185B0(g_0045D410, ((n * 2 + 7u) >> 3) + 0xF >> 4);
+    func_001185B0(g_0045D410, (u32)((int)(((n * 2 + 7u) >> 3) + 0xF >> 4) << 4) >> 4);
 }
 
 /* 0x001F5060, 0x30 bytes, matching. */
@@ -986,18 +986,21 @@ void func_001F1470(u8 *t, int k, int add, float *out)
 
 extern u8 g_0043E740[][20][15], g_00441890[][20][15];   /* troop chance tables (by kind, level) */
 
-/* A troop's chance table column: 4 for officers' troops, else its kind. */
-static inline u8 chance_kind(u8 *t)
-{
-    return (*(int *)(t + 0xC) != 0 ? 1 : 0) != 0 ? 4 : t[0x7A];
-}
-
-/* 0x001F14E0, 0xC8 bytes. Troop `t`'s chance row. */
+/* 0x001F14E0, 0xC8 bytes, matching. Troop `t`'s chance row (column 4 for officers' troops, else its kind). */
 u8 *func_001F14E0(u8 *t)
 {
-    if ((*(u32 *)(t + 0xB8) & 0x10) != 0 && (GAME_FLAGS & 8) != 0)
-        return g_00441890[chance_kind(t)][t[0x7B]];
-    return g_0043E740[chance_kind(t)][t[0x7B]];
+    u32 r, k;
+
+    if ((*(u32 *)(t + 0xB8) & 0x10) != 0 && (GAME_FLAGS & 8) != 0) {
+        k = (*(int *)(t + 0xC) != 0 ? 1 : 0);
+        r = t[0x7B];
+        k = (u8)(k != 0 ? 4 : t[0x7A]);
+        return g_00441890[k][r];
+    }
+    k = (*(int *)(t + 0xC) != 0 ? 1 : 0);
+    r = t[0x7B];
+    k = (u8)(k != 0 ? 4 : t[0x7A]);
+    return g_0043E740[k][r];
 }
 
 /* 0x001F1640, 0x128 bytes. A free cell of the 5x5 block `c`, from a random one. */

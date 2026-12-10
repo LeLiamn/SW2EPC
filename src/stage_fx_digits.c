@@ -31,6 +31,7 @@ float sqrtf(float x);
 #define SPAD_D60 (*(int *)PS2_PTR(0x70000D60))        /* (scratchpad) a draw mode? */
 #define SCREEN_SCALE (*(int *)PS2_PTR(0x70000154))    /* (scratchpad) the screen's vertical scale */
 #define SETTINGS_FLAGS (*(u32 *)PS2_PTR(0x00669F60))  /* settings flags (0x100000: effects on?) */
+#ifdef SW2E_PC
 #define G_0045D2FC (*(u32 *)PS2_PTR(0x0045D2FC))      /* (small data) PS2 address of a 0x48-byte record table */
 #define G_0045D5C4 (*(u8 *)PS2_PTR(0x0045D5C4))       /* (small data) */
 #define G_0045D5BC (*(u32 *)PS2_PTR(0x0045D5BC))      /* (small data) number of launched effects */
@@ -39,6 +40,24 @@ float sqrtf(float x);
 #define G_0045D598 (*(float *)PS2_PTR(0x0045D598))    /* (small data) time of the next particle */
 #define G_0045D5A0 (*(u32 *)PS2_PTR(0x0045D5A0))      /* (small data) the particle source object */
 #define G_0045CF50 (*(u32 *)PS2_PTR(0x0045CF50))      /* (small data) the digit font record */
+#else
+extern int g_0045D2FC;
+#define G_0045D2FC g_0045D2FC
+extern u8 g_0045D5C4;
+#define G_0045D5C4 g_0045D5C4
+extern u32 g_0045D5BC;
+#define G_0045D5BC g_0045D5BC
+extern int g_0045D5C0;
+#define G_0045D5C0 g_0045D5C0
+extern u32 g_0045D590;
+#define G_0045D590 g_0045D590
+extern float g_0045D598;
+#define G_0045D598 g_0045D598
+extern u32 g_0045D5A0;
+#define G_0045D5A0 g_0045D5A0
+extern u32 g_0045CF50;
+#define G_0045CF50 g_0045CF50
+#endif
 #define G_0068F0F8 (*(u64 *)PS2_PTR(0x0068F0F8))      /* TEX0 base of the menu textures */
 
 /* The scripted object set-up copied by func_002C1C90 (0x40 bytes at 0x00795FC0): +0 record of
@@ -46,6 +65,13 @@ float sqrtf(float x);
  * interval range, +0x10/+0x20 the first launcher's start and target (object space), +0x30 the
  * area (x0, z0, x1, z1) of the second. */
 #define SC ((u8 *)PS2_PTR(0x00795FC0))
+/* The same set-up as a symbol (some functions reach it with lui per access). */
+#ifdef SW2E_PC
+#define SCA SC
+#else
+extern u8 g_00795FC0[];
+#define SCA g_00795FC0
+#endif
 
 /* The frame's time step. */
 static float frame_step(void)
@@ -124,14 +150,15 @@ void func_002C1CC0(u8 *m)
  * falling from the scratchpad vector at 0x70000020. */
 void func_002C1DC0(void)
 {
-    float xz[2], at[4];
-    u8 *rec;
+    float xz[2];
+    float at[4];
     u8 *p;
+    u8 *rec;
 
-    xz[0] = func_002B9DC0(F32(SC, 0x30), F32(SC, 0x38));
-    xz[1] = func_002B9DC0(F32(SC, 0x34), F32(SC, 0x3C));
+    xz[0] = func_002B9DC0(F32(SCA, 0x30), F32(SCA, 0x38));
+    xz[1] = func_002B9DC0(F32(SCA, 0x34), F32(SCA, 0x3C));
     func_001911A0(at, xz);
-    rec = (u8 *)PS2_PTR(SC[1] * 0x48 + G_0045D2FC + 0x10);
+    rec = (u8 *)PS2_PTR(SCA[1] * 0x48 + (int)G_0045D2FC + 0x10);
     p = func_00177ED0();
     if (p != 0) {
         func_001ACA70(p, rec, at, (float *)PS2_PTR(0x70000020), 0);
@@ -139,7 +166,7 @@ void func_002C1DC0(void)
     }
 }
 
-/* 0x002C1EF0, 0x188 bytes. Kind step (table 0x0043FE40 +0x18) of action `a` (+0 object, +4 time,
+/* 0x002C1EF0, 0x188 bytes, matching. Kind step (table 0x0043FE40 +0x18) of action `a` (+0 object, +4 time,
  * +0xA random byte): each time an interval (from +8 to +0xC by the random byte / 255) passes and
  * the area is near, launches with chance +4 from the object (func_002C1CC0) or else into the area
  * (func_002C1DC0), then picks a new random byte. Returns 0 when the object has flag 8 at +0x69. */
@@ -166,8 +193,8 @@ int func_002C1EF0(u8 *a)
         prev -= interval;
         now -= interval;
     }
-    F32(a, 4) = now;
-    return (((u8 *)PS2_PTR(W32(a, 0)))[0x69] & 8) == 0;
+    *(float *)(a + 4) = now;
+    return !(((u8 *)PS2_PTR(W32(a, 0)))[0x69] & 8);
 }
 
 /* 0x002C25B0, 0x1FC bytes. Kind step (table 0x0043FE40 +0x18): moves the free pieces of
@@ -499,12 +526,14 @@ void func_002C98E0(int x, int y, int z, int w, int h, int rgb, int a1, int a2, i
         func_00105BE0(spr[i], layer);
 }
 
-/* 0x002CA730, 0x360 bytes. Officer `officer`'s stat `stat` as a gauge ratio: 0-7 the stats
+/* 0x002CA730, 0x35C bytes, matching. Officer `officer`'s stat `stat` as a gauge ratio: 0-7 the stats
  * (func_001A2070 .. func_001A24F0) over 460, 460, 400, 350, 350, 350, 350, 350; 8 the
  * experience? (func_002F34E0) over 99999; -1.0 for others. */
 float func_002CA730(u32 officer, int stat)
 {
     switch ((u32)stat) {
+    case 8:
+        return (float)func_002F34E0(officer) / 99999.0f;
     case 0:
         return (float)(u32)(int)func_001A2070(officer) / 460.0f;
     case 1:
@@ -521,19 +550,23 @@ float func_002CA730(u32 officer, int stat)
         return (float)(u32)(int)func_001A2450(officer) / 350.0f;
     case 7:
         return (float)(u32)(int)func_001A24F0(officer) / 350.0f;
-    case 8:
-        return (float)func_002F34E0(officer) / 99999.0f;
     }
     return -1.0f;
 }
 
-/* 0x002CAA90, 0x1A0 bytes. Whether officer `officer`'s value `k` (func_002CA640) has reached
+/* 0x002CAA90, 0x1A0 bytes, matching. Whether officer `officer`'s value `k` (func_002CA640) has reached
  * its limit: 0-7 the limits func_002F5D30 .. func_002F6660, 8 at least 99999, 9 at least 20. */
 int func_002CAA90(u32 officer, int k)
 {
     u32 v;
 
     switch ((u32)k) {
+    case 8:
+        v = func_002CA640(officer & 0xFF, k & 0xFF);
+        return !(v < 99999);
+    case 9:
+        v = func_002CA640(officer & 0xFF, k & 0xFF);
+        return !(v < 20);
     case 0:
         v = func_002CA640(officer & 0xFF, k & 0xFF);
         return !(v < (u32)func_002F5D30(officer));
@@ -558,12 +591,6 @@ int func_002CAA90(u32 officer, int k)
     case 7:
         v = func_002CA640(officer & 0xFF, k & 0xFF);
         return !(v < (u32)func_002F6660(officer));
-    case 8:
-        v = func_002CA640(officer & 0xFF, k & 0xFF);
-        return !(v < 99999);
-    case 9:
-        v = func_002CA640(officer & 0xFF, k & 0xFF);
-        return !(v < 20);
     }
     return 0;
 }

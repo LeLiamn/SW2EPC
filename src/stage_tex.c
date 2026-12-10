@@ -66,10 +66,14 @@ extern u8 *g_005BA694[];
 #define g_005BA694_SET(v) (g_005BA694 = (v))
 #endif
 extern u8 g_004298E8[];
-extern float g_0045D468[];               /* (small data) */
+extern float g_0045D468[1];               /* (small data) */
 
 void func_001F4280(u8 *pos, u8 *cam);
+#ifdef SW2E_PC
 void func_001FD9A0(int zwrite);
+#else   /* unprototyped: some original calls pass a1 too */
+void func_001FD9A0();
+#endif
 void func_001FD5F0(int a);
 void func_001FD7C0(void);
 void func_001FD8F0(void);
@@ -240,40 +244,56 @@ u8 func_001F50C0(int *l)
     return 0xFF;
 }
 
+static inline int fog_full(float f)
+{
+    int r = 1;
+
+    if (f < 1.0f)
+        r = 0;
+    return r;
+}
+
 /* 0x001F5150, 0x108 bytes. The stage's frame set-up. */
 void func_001F5150(void)
 {
     u32 k = SP32(0x888);
     int a = 0;
 
-    if ((0xC >> (k & 0x1F) & 1) == 0 && g_0045D468[SP32(0x88C)] < 1.0f)
+    if ((!((0xC >> k & 1) ? 1 : 0)) != 0 && (!(fog_full(g_0045D468[SP32(0x88C)]) ? 1 : 0)) != 0)
         a = 1;
     func_003BF7E0();
     func_001F44E0(k);
     func_001185B0(SPAD(0x1E0), 0x50);
     SP32(0x768) = 0;
+#ifdef SW2E_PC
     func_001FD9A0(1);
+#else   /* the original passes `a` in a1 too */
+    func_001FD9A0(1, a);
+#endif
     func_001FD5F0(a);
     func_001FE540(a);
     func_001FD7C0();
     func_001FEE00(a);
     func_00196EA0();
-    if ((0xD >> (k & 0x1F) & 1) == 0)
+    if ((0xD >> k & 1) == 0)
         func_002477B0();
     func_001FDB70();
 }
 
-/* 0x001F5260, 0x6C bytes. */
+/* 0x001F5260, 0x6C bytes, matching. */
 void func_001F5260(void)
 {
     SP32(0x768) = 0;
+#ifdef SW2E_PC
     func_001FD9A0(0);
+#else   /* the original passes 0 in a1 too */
+    func_001FD9A0(0, 0);
+#endif
     func_001FD5F0(1);
     func_001FD8F0();
-    if ((0xD >> (SP32(0x888) & 0x1F) & 1) != 0) {
+    if ((0xD >> SP32(0x888) & 1) != 0)
         func_002477B0();
-        func_001FBED0();
-    }
+    func_001FBED0();
     func_001FDB70();
 }
 
@@ -421,26 +441,27 @@ u8 func_001F5BC0(u8 *o, u8 *e)
     return b;
 }
 
-/* 0x001F5D90, 0x118 bytes. */
+/* 0x001F5D90, 0x118 bytes, matching. */
 u8 func_001F5D90(u8 *o, u8 *e)
 {
-    short id = *(short *)(o + 0x54);
-    char c2 = func_001FF260((short unsigned int *)(e), func_001FF100(id, 1));
-    char c3 = func_001FF290((short unsigned int *)(e), func_001FF100(id, 0));
-    char c4 = func_001FF2C0((short unsigned int *)(e), func_001FF100(id, 2));
-    char c5 = func_001FF100(id, 6);
-    char c6 = func_001FF100(id, 4);
+    u16 id = *(u16 *)(o + 0x54);
+    u8 c2 = func_001FF260((short unsigned int *)(e), func_001FF100(id, 1));
+    u8 c3 = func_001FF290((short unsigned int *)(e), func_001FF100(id, 0));
+    u8 c4 = func_001FF2C0((short unsigned int *)(e), func_001FF100(id, 2));
+    u8 c5 = func_001FF100(id, 6);
+    u8 c6 = func_001FF100(id, 4);
     u8 b = 0;
 
-    if (c6 != 2) {
-        if (c3 == 1) {
-            b = c2 != 2;
-            if (c4 == 1)
-                b |= 0x40;
-        }
-        if (c5 != 0xF)
-            b |= 2;
+    if (c6 == 2)
+        return 0;
+    if (c3 == 1) {
+        if (c2 != 2)
+            b |= 1;
+        if (c4 == 1)
+            b |= 0x40;
     }
+    if (c5 != 0xF)
+        b |= 2;
     return b;
 }
 

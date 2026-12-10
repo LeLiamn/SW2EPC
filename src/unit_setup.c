@@ -461,11 +461,11 @@ extern float g_00406510[4][4], g_00406550[4][4], g_00406590[4][4];  /* states 0x
 
 void func_0016BD30(Unit *u);
 
-/* 0x00165560, 0x17C bytes. Takes a unit's model away: the actor, the partner (+0x270), the
+/* 0x00165560, 0x17C bytes, matching. Takes a unit's model away: the actor, the partner (+0x270), the
  * grab (+0x280), the slots, the weapon model, the records and the horse. */
 void func_00165560(Unit *u)
 {
-    u8 *a = PTR(u, 0x11C), *v;
+    u8 *a = PTR(u, 0x11C), *v, *t;
     int k;
 
     PTR_SET(a, 0x1FC, 0);
@@ -473,12 +473,13 @@ void func_00165560(Unit *u)
     BIT(PTR(u, 0x11C), 0x20C, 0) = 0;
     PTR_SET(PTR(u, 0x11C), 0x1E8, 0);
     PTR_SET(u, 0x11C, 0);
+    t = u + 0x1E0;                        /* +0x90 = the partner (+0x270), +0xA0 = the grab */
     v = PTR(u, 0x270);
     if (v != 0) {
-        PTR_SET(u, 0x270, 0);
+        PTR_SET(t, 0x90, 0);
         PTR_SET(v, 0x270, 0);
     }
-    v = PTR(u, 0x280);
+    v = PTR(t, 0xA0);
     if (v != 0) {
         func_0016BD30(u);
         func_00150A10(v);
@@ -492,8 +493,8 @@ void func_00165560(Unit *u)
     PTR_SET(u, 0x130, 0);
     if (PTR(u, 0x134) != 0) {
         func_0014FCA0(PTR(u, 0x134), 0);
-        BIT(PTR(u, 0x134), 0x168, 0) = 0;
-        PTR_SET(u, 0x134, 0);
+        BIT(PTR(u + 0x130, 4), 0x168, 0) = 0;
+        PTR_SET(u + 0x130, 4, 0);
     }
     func_001649C0(u);
     func_002AD8B0((unsigned char **)(u + 0x1A0));

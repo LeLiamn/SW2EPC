@@ -14,6 +14,10 @@
  */
 
 #ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0035CA60   /* the original callers here see it this way */
+void func_0035CA60(int, int);
+#endif
+#ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_001EE9C0   /* the original callers here see it this way */
 void func_001EE9C0(void *, int);
 #endif
@@ -914,16 +918,18 @@ void func_001D28E0(void)
 }
 
 /* Message box flags of three objects of 0x0068F3E0 (bit 7: hidden during the battle?). */
-extern u8 g_00693703, g_0069382B, g_00693953;
+extern u8 g_00693703[], g_0069382B[], g_00693953[];
 
-/* 0x001D2A90, 0xC4 bytes. Scene 0x05 enter. */
+/* 0x001D2A90, 0xC4 bytes, matching. Scene 0x05 enter. */
 void func_001D2A90(void)
 {
     s_00730350.phase = 0;
-    g_00669F60 = (g_00669F60 & 0xFFF9FFFF) | 0x10000;
-    g_00693703 &= 0x7F;
-    g_0069382B &= 0x7F;
-    g_00693953 &= 0x7F;
+    g_00669F60 |= 0x10000;
+    g_00669F60 &= ~0x20000;
+    g_00669F60 &= ~0x40000;
+    g_00693703[0] &= 0x7F;
+    g_0069382B[0] &= 0x7F;
+    g_00693953[0] &= 0x7F;
     g_0045CC80 = 8;
     if (g_0045D894 == 8)
         func_001B8F60(1, 6, 0x80);
@@ -936,9 +942,9 @@ void func_001D2A90(void)
  * scene 0x10 (the title skips its animation when the demo was cut short, ending 5). */
 void func_001D2B60(void)
 {
-    g_00693703 |= 0x80;
-    g_0069382B |= 0x80;
-    g_00693953 |= 0x80;
+    g_00693703[0] |= 0x80;
+    g_0069382B[0] |= 0x80;
+    g_00693953[0] |= 0x80;
     if ((g_00669F60 & 0x10) == 0) {
         g_00669F60 &= 0xFFFEFFFF;
         func_001D2CD0();
@@ -1729,28 +1735,39 @@ void func_001D5470(SoldierGroup *group, u8 *officer)
     }
 }
 
-/* 0x001D5730, 0x184 bytes. Lets an idle group's leader pick a target (func_0033D0B0 /
+/* 0x001D5730, 0x184 bytes, matching. Lets an idle group's leader pick a target (func_0033D0B0 /
  * func_0033CC20) and start it (func_0035CA60), once. */
+/* A unit's flags +0x80: alive (bit 0) and not in states 0x8C40002 (the original's inlined
+ * tests, results kept in registers). */
+static inline int unit_alive_ok(u8 *u)
+{
+    return (*(u32 *)(u + 0x80) & 1) != 0 && (!((*(u32 *)(u + 0x80) & 0x8C40002) ? 1 : 0)) != 0;
+}
+
+/* The same and not in state 4. */
+static inline int unit_active_ok(u8 *u)
+{
+    return unit_alive_ok(u) && (!((*(u32 *)(u + 0x80) & 4) ? 1 : 0)) != 0;
+}
+
 void func_001D5730(SoldierGroup *group)
 {
     u8 *leader;
-    u32 flags;
-    int target, active = 0, idle = 0;
+    int target;
 
     if (group == 0 || (group->flags & 1) == 0)
         return;
-    leader = SW2E_PGET(u8 *, group->members[0]);
-    flags = *(u32 *)(leader + 0x80);
-    if ((flags & 1) != 0 && (flags & 0x8C40002) == 0)
-        active = 1;
-    if (active && (flags & 4) == 0)
-        idle = 1;
-    if (idle && func_0033B050((unsigned char **)(group)) != 0 && (*(u32 *)(leader + 0x84) & 0x10000) == 0 &&
-        (target = PS2_ADDR(func_0033D0B0((unsigned char **)(group)))) != 0 && func_0033CC20((unsigned char **)(group), (unsigned char **)PS2_PTR(target)) != 0 &&
-        (SW2E_PGET(u8 *, group->members[0])[0x79] != 1 ||
-         (leader[0x7A] == 2 && *(int *)(leader + 0x18) != 0 && PS2_ADDR(func_0034A740((u8 *)PS2_PTR(*(int *)(leader + 0x18)))) == target))) {
-        func_0035CA60(func_0033B890((unsigned char **)PS2_PTR(target)), group - g_006A1D58);
-        *(u32 *)(leader + 0x84) |= 0x10000;
+    if (unit_active_ok(SW2E_PGET(u8 *, group->members[0])) && func_0033B050((unsigned char **)(group)) != 0) {
+        leader = SW2E_PGET(u8 *, group->members[0]);
+        if ((*(u32 *)(leader + 0x84) & 0x10000) != 0)
+            return;
+        target = PS2_ADDR(func_0033D0B0((unsigned char **)(group)));
+        if (target != 0 && func_0033CC20((unsigned char **)(group), (unsigned char **)PS2_PTR(target)) != 0 &&
+            (SW2E_PGET(u8 *, group->members[0])[0x79] != 1 ||
+             (leader[0x7A] == 2 && *(int *)(leader + 0x18) != 0 && (u8 *)func_0034A740((u8 *)PS2_PTR(*(int *)(leader + 0x18))) == (u8 *)PS2_PTR(target)))) {
+            func_0035CA60(func_0033B890((unsigned char **)PS2_PTR(target)), group - g_006A1D58);
+            *(u32 *)(leader + 0x84) |= 0x10000;
+        }
     }
 }
 
@@ -1814,43 +1831,43 @@ void func_001D5AC0(SoldierGroup *group)
 }
 #pragma pop
 
-/* 0x001D5B40, 0x11C bytes. Loads the groups from `src` (saved with soldier indices, -1 = none):
+/* 0x001D5B40, 0x11C bytes, matching. Loads the groups from `src` (saved with soldier indices, -1 = none):
  * copies them and turns the indices back into pointers. Returns `src` after the 0x47 groups. */
 u8 *func_001D5B40(u8 *src)
 {
     u32 i, j;
 
-    for (i = 0; i < 0x47; i++, src += 0x68) {
-        SoldierGroup *g = &g_006A1D58[i];
+    for (i = 0; i < 0x47; src += 0x68, i++) {
+        SoldierGroup *g = (SoldierGroup *)(g_00693970 + i * 0x68 + 0xE3E8);
 
         func_00118AC0((unsigned int *)(g), src, 0x68);
         if (g->flags & 1) {
             for (j = 0; j < 13; j++) {
                 int k = *(int *)&g->members[j];
-                SW2E_PSET(g->members[j], k == -1 ? 0 : g_00693970 + k * 0x88);
+                SW2E_PSET(g->members[j], k != -1 ? g_00693970 + k * 0x88 : 0);
             }
             for (j = 0; j < 5; j++) {
                 int k = *(int *)&g->leaders[j];
-                SW2E_PSET(g->leaders[j], k == -1 ? 0 : g_00693970 + k * 0x88);
+                SW2E_PSET(g->leaders[j], k != -1 ? g_00693970 + k * 0x88 : 0);
             }
         }
     }
     return src;
 }
 
-/* 0x001D5C60, 0x140 bytes. Saves the groups to `dst`, soldier pointers as indices (-1 = none).
+/* 0x001D5C60, 0x140 bytes, matching. Saves the groups to `dst`, soldier pointers as indices (-1 = none).
  * Returns `dst` after the 0x47 groups. */
 SoldierGroup *func_001D5C60(SoldierGroup *dst)
 {
     u32 i, j;
 
-    for (i = 0; i < 0x47; i++, dst++) {
-        func_00118AC0((unsigned int *)(dst), (unsigned char *)(&g_006A1D58[i]), 0x68);
+    for (i = 0; i < 0x47; dst++, i++) {
+        func_00118AC0((unsigned int *)(dst), (unsigned char *)(g_00693970 + i * 0x68 + 0xE3E8), 0x68);
         if (dst->flags & 1) {
             for (j = 0; j < 13; j++)
-                *(int *)&dst->members[j] = SW2E_PGET(u8 *, dst->members[j]) == 0 ? -1 : (int)SOLDIER_INDEX(SW2E_PGET(u8 *, dst->members[j]));
+                *(int *)&dst->members[j] = SW2E_PGET(u8 *, dst->members[j]) != 0 ? (int)SOLDIER_INDEX(SW2E_PGET(u8 *, dst->members[j])) : -1;
             for (j = 0; j < 5; j++)
-                *(int *)&dst->leaders[j] = SW2E_PGET(u8 *, dst->leaders[j]) == 0 ? -1 : (int)SOLDIER_INDEX(SW2E_PGET(u8 *, dst->leaders[j]));
+                *(int *)&dst->leaders[j] = SW2E_PGET(u8 *, dst->leaders[j]) != 0 ? (int)SOLDIER_INDEX(SW2E_PGET(u8 *, dst->leaders[j])) : -1;
         }
     }
     return dst;

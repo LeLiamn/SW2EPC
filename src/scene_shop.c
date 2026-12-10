@@ -32,6 +32,10 @@ void func_0019FD50(unsigned int, void *);
 #ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_002AC330   /* the original callers here see it this way */
 #endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00375C20   /* the original callers here see it this way */
+void func_00375C20(int, int, int, unsigned char *, int);
+#endif
 #define SW2E_FILE_SCENE_SHOP_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -569,10 +573,14 @@ void func_0029FE50(void)
     g_00773148 = g_0077314C;
 }
 
-/* 0x002A41D0, 0x40 bytes. Places the shop's layout layers. */
+/* 0x002A41D0, 0x40 bytes, matching. Places the shop's layout layers. */
 void func_002A41D0(void)
 {
+#ifdef SW2E_PC
     func_00375C20(0, g_00773168, 2, PS2_ADDR(g_0045CEA8), 1);
+#else
+    func_00375C20(0, g_00773168, 2, g_0045CEA8, 1);
+#endif
     func_00376100(3, 4, -1);
 }
 

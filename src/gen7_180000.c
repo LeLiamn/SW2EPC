@@ -18,8 +18,8 @@ typedef unsigned int u32;
 
 extern u8 g_004124F0[0xC];
 extern u8 g_0043C120[0x400];
-extern u8 g_0043C55C[0x4];
-extern u8 g_0043C648[0x4];
+extern u8 g_0043C55C[];
+extern u8 g_0043C648[];
 extern u8 g_0043C6D4[];
 extern u8 g_0043C7D8[0x4];
 extern u8 g_0043C808[0x4];
@@ -197,47 +197,45 @@ void func_00395C90(void)
     }
 }
 
-/* 0x0039DF30, 0xE4 bytes. */
+/* 0x0039DF30, 0xE4 bytes, matching. */
 void func_0039DF30(void)
 {
-    int aiStack_20[8];
-    int bVar1;
-    u8 * iVar2;
-    int iVar4;
-    int iVar5;
-    unsigned long long uVar3;
+    int box[8];
+    u8 *e;
+    int n;
+    int k;
+    int x;
+    int y;
 
-    iVar2 = (u8 *)(func_002FC2C0());
-    iVar2 = (u8 *)PS2_PTR(*(int *)(iVar2 + 0x6AC));
-    bVar1 = *(u8 *)(iVar2 + 0x26);
-    func_003DC180(0xF, 0, aiStack_20);
-    func_002C7310(aiStack_20[0], 0x58, 0, 0x128, (u32)bVar1 * 0x18 + 0x10, 0x80, 1);
-    iVar5 = 0;
-    if (bVar1 != 0) {
-        iVar4 = 0x60;
+    e = (u8 *)PS2_PTR(*(int *)((u8 *)func_002FC2C0() + 0x6AC));
+    n = e[0x26];
+    func_003DC180(0xF, 0, box);
+    func_002C7310(box[0], 0x58, 0, 0x128, n * 0x18 + 0x10, 0x80, 1);
+    x = box[0] + 8;
+    k = 0;
+    if (0 < n) {
+        y = 0x60;
         do {
-            uVar3 = PS2_ADDR(func_0030D7D0());
-            func_00381DF0(uVar3, aiStack_20[0] + 8, iVar4, *(u8 *)(iVar2 + iVar5 + 0x20), 0, 1);
-            iVar5 = iVar5 + 1;
-            iVar4 = iVar4 + 0x18;
-        } while (iVar5 < (int)(u32)bVar1);
+            func_00381DF0(PS2_ADDR(func_0030D7D0()), x, y, e[k + 0x20], 0, 1);
+            k++;
+            y += 0x18;
+        } while (k < n);
     }
     func_001A7DC0((char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C55C))), 0x80, 1);
 }
 
-/* 0x0039E2F0, 0x8C bytes. */
+/* 0x0039E2F0, 0x8C bytes, matching. */
 void func_0039E2F0(void)
 {
-    u8 * iVar1;
-    unsigned long long uVar2;
-    unsigned long long uVar3;
+    u8 *q;
+    u32 a;
+    u32 b;
 
-    iVar1 = (u8 *)(func_002FC2C0());
-    iVar1 = (u8 *)PS2_PTR(*(int *)(iVar1 + 0x6AC));
-    uVar2 = PS2_ADDR(func_0030D800());
-    uVar3 = PS2_ADDR(func_0030D810());
-    func_003F0EC0(uVar2, uVar3, iVar1 + 0x28);
-    if (*(int *)(iVar1 + 0x168) < 2) {
+    q = (u8 *)PS2_PTR(*(int *)((u8 *)func_002FC2C0() + 0x6AC)) + 0x28;
+    a = PS2_ADDR(func_0030D800());
+    b = PS2_ADDR(func_0030D810());
+    func_003F0EC0(a, b, q);
+    if (*(int *)(q + 0x140) < 2) {
         func_001A7DC0((char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C55C))), 0x80, 1);
     }
     else {

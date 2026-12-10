@@ -679,7 +679,7 @@ void func_001BB4F0(u8 *o, u8 *b)
     func_003E1880(b);
 }
 
-/* 0x001BB5C0, 0x114 bytes. Puts record `o` into the first free of the 13 places of base `base`
+/* 0x001BB5C0, 0x114 bytes, matching. Puts record `o` into the first free of the 13 places of base `base`
  * (a base's commander, flags 0x1800, also sets its strength from `t`, 500 without, within
  * 1-1000). */
 void func_001BB5C0(u8 *t, u8 *o, int *base)
@@ -687,11 +687,11 @@ void func_001BB5C0(u8 *t, u8 *o, int *base)
     u32 k;
 
     if (U32(o, 0x80) & 0x1800) {
-        u32 v;
+        int v;
 
         func_001D5AC0(base);
         v = t == 0 ? 500 : *(u16 *)(t + 6);
-        base[0x12] = v > 1000 ? 1000 : v < 2 ? 1 : v;
+        base[0x12] = (v > 1000 ? 1000 : v) > 1 ? (v > 1000 ? 1000 : v) : 1;
         base[0x19] |= 1;
     }
     for (k = 0; k < 0xD; k++) {

@@ -2270,132 +2270,65 @@ void func_002CF370(int param_1, u8 *param_2, int param_3, int param_4, int param
 
 
 
-/* 0x0038DC80, 0x1D4 bytes. */
+/* 0x0038DC80, 0x1D4 bytes, matching. */
 
 unsigned int func_0038DC80(int param_1)
-
 {
+    int found;
+    u32 i;
+    u32 j;
+    int id;
 
-    int bVar1;
-
-    long long lVar3;
-
-    u32 uVar2;
-
-    u32 uVar4;
-
-    u32 uVar5;
-
-    u32 uVar6;
-
-
-
-  
-
-  uVar4 = 0;
-
-  g_7000015C = g_7000015C | 1;
-
-  switch(param_1) {
-
-  case 0:
-
-  case 1:
-
-  case 2:
-
-  case 6:
-
-    do {
-
-      bVar1 = false;
-
-      uVar6 = 0;
-
-      g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-
-      uVar4 = (g_7000015C >> 0x10) % 0x1c;
-
-      do {
-
-        uVar5 = 0;
-
+    id = 0;
+    g_7000015C = g_7000015C | 1;
+    switch (param_1) {
+    case 0:
+    case 1:
+    case 2:
+    case 6:
         do {
-
-          uVar2 = func_003620E0(uVar6,uVar5);
-
-          if (uVar4 == uVar2) {
-
-            bVar1 = true;
-
-            break;
-
-          }
-
-          uVar5 = uVar5 + 1;
-
-        } while (uVar5 < 8);
-
-      } while ((!bVar1) && (uVar6 = uVar6 + 1, uVar6 < 2));
-
-    } while (bVar1);
-
-    break;
-
-  case 3:
-
-  case 4:
-
-  case 5:
-
-  case 7:
-
-    do {
-
-      do {
-
+            found = 0;
+            i = 0;
+            g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
+            id = (g_7000015C >> 0x10 & 0xFFFF) % 0x1C;
+            do {
+                j = 0;
+                do {
+                    if (id == func_003620E0(i, j)) {
+                        found = 1;
+                        break;
+                    }
+                    j = j + 1;
+                } while (j < 8);
+            } while (!found && (i = i + 1, i < 2));
+        } while (found);
+        break;
+    case 3:
+    case 4:
+    case 5:
+    case 7:
         do {
-
-          g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-
-          uVar4 = (g_7000015C >> 0x10) % 0x19f;
-
-          bVar1 = false;
-
-        } while (uVar4 < 0x1c);
-
-      } while (((399 < uVar4) && (uVar4 < 0x19f)) || (lVar3 = func_002F3BB0(uVar4), lVar3 == 4));
-
-      uVar6 = 0;
-
-      do {
-
-        uVar5 = 0;
-
-        do {
-
-          uVar2 = func_003620E0(uVar6,uVar5);
-
-          if (uVar4 == uVar2) {
-
-            bVar1 = true;
-
-            break;
-
-          }
-
-          uVar5 = uVar5 + 1;
-
-        } while (uVar5 < 8);
-
-      } while ((!bVar1) && (uVar6 = uVar6 + 1, uVar6 < 2));
-
-    } while (bVar1);
-
-  }
-
-  return func_002F27D0(uVar4);
-
+            do {
+                do {
+                    g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
+                    id = (g_7000015C >> 0x10 & 0xFFFF) % 0x19F;
+                    found = 0;
+                } while (id < 0x1C);
+            } while ((id >= 0x190 && id < 0x19F) || func_002F3BB0(id) == 4);
+            i = 0;
+            do {
+                j = 0;
+                do {
+                    if (id == func_003620E0(i, j)) {
+                        found = 1;
+                        break;
+                    }
+                    j = j + 1;
+                } while (j < 8);
+            } while (!found && (i = i + 1, i < 2));
+        } while (found);
+    }
+    return func_002F27D0(id);
 }
 
 

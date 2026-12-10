@@ -151,8 +151,9 @@ int func_0016CFB0(int k, void *a)
  * the officer editor); marks the kind loaded. Whether all loaded. */
 int func_0016D060(int k, void *a, void *b)
 {
+    int i;
     u8 *r = func_0016CF30(k);
-    int s, i;
+    int s;
 
     for (s = 0; s < 2; s++, r += 8) {
         for (i = 0; i < 4; i++) {

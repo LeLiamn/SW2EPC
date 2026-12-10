@@ -626,7 +626,7 @@ void func_00187030(u16 *cmd)
     }
 }
 
-/* 0x00187160, 0x68 bytes. Command: by cmd[2], func_00186780, func_001869F0 or func_00186C80. */
+/* 0x00187160, 0x68 bytes, matching. Command: by cmd[2], func_00186780, func_001869F0 or func_00186C80. */
 void func_00187160(u16 *cmd)
 {
     switch (cmd[2]) {
@@ -639,6 +639,8 @@ void func_00187160(u16 *cmd)
     case 2:
         func_00186780(cmd);
         break;
+    default:
+        return;
     }
 }
 
@@ -1071,20 +1073,24 @@ void func_00189080(short *cmd)
     }
 }
 
-/* 0x00189150, 0xB8 bytes. Command: value cmd[2] for officer cmd[1]'s base (func_001D4CA0) or
+/* 0x00189150, 0xB8 bytes, matching. Command: value cmd[2] for officer cmd[1]'s base (func_001D4CA0) or
  * the officer (func_001EF190, with cmd[3] and cmd[4]). */
 void func_00189150(short *cmd)
 {
-    u32 id = func_00185E00(cmd[1], 1);
+    u16 *c = (u16 *)cmd;
+    u32 id = func_00185E00(c[1], 1);
     u8 *o;
+    int a, b;
 
     if (id >= 0x1AD)
         return;
     o = REC88(id);
-    if (cmd[0] == 0 && U32(o, 0x10) < 0x47)
-        func_001D4CA0(BASE68(U32(o, 0x10)), cmd[2], cmd[3] == 1, cmd[4] == 1);
+    a = c[3] == 1;
+    b = c[4] == 1;
+    if (c[0] == 0 && U32(o, 0x10) < 0x47)
+        func_001D4CA0(BASE68(U32(o, 0x10)), cmd[2], a, b);
     else
-        func_001EF190(o, cmd[2], cmd[3] == 1, cmd[4] == 1);
+        func_001EF190(o, cmd[2], a, b);
 }
 
 /* 0x00189210, 0x104 bytes, matching. Command: officer cmd[0] (on the field, not beaten nor away) gets

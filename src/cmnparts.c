@@ -693,19 +693,21 @@ void func_001AC0E0(void)
     set_layout(&g_0068F070[3], 0xD0, 0x170, 0xD0, 0x148, 0x130, 0x38);
 }
 
-/* 0x001AC2A0, 0xFC bytes. Uploads officer `id`'s large portrait (LINKDATA entry 9 + portrait,
+/* 0x001AC2A0, 0xFC bytes, matching. Uploads officer `id`'s large portrait (LINKDATA entry 9 + portrait,
  * 0x2B for 0x22-0x32, entry - 7 for 0x33-0x38). */
 void func_001AC2A0(u32 id)
 {
-    u8 k = g_005BA6A0[func_002F27D0(id) * 0x2C + 6];
+    u32 k = ((u8 (*)[0x2C])g_005BA6A0)[func_002F27D0(id)][6];
     int e;
     u8 *f;
 
-    if (k <= 0x21)
+    if (k < 0x1C)
         e = k + 9;
-    else if (k <= 0x32)
+    else if (k >= 0x1C && k < 0x22)
+        e = k + 9;
+    else if (k >= 0x22 && k < 0x33)
         e = 0x2B;
-    else if (k <= 0x38)
+    else if (k >= 0x33 && k < 0x39)
         e = k - 7;
     else
         e = 9;

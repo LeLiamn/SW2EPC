@@ -55,7 +55,7 @@ extern u8 g_00799A70[0x7C];
 extern u8 g_00799A80[0x6C];
 extern u8 g_007B9890[0x10];
 extern u8 g_007B98B0[0xD2];
-extern u8 g_007B9980[0x2];
+extern u8 g_007B9980[];
 extern u8 g_007B9E58[0x1];
 extern u8 g_007B9F30[0x10];
 extern u8 g_007BACC4[0x78];
@@ -153,9 +153,12 @@ void func_001EB860(u8 *param_1)
 {
     u16 b[1];
     u16 a[1];
+    u16 x, y;
 
-    a[0] = *(u16 *)(param_1 + 0x42);
-    if (*(u16 *)(param_1 + 0x40) == a[0]) {
+    x = *(u16 *)(param_1 + 0x40);
+    y = *(u16 *)(param_1 + 0x42);
+    a[0] = y;
+    if (x == y) {
         *(u8 *)(param_1 + 0x48) = 0;
         *(u8 *)(param_1 + 0x49) = 0;
     }
@@ -1804,15 +1807,15 @@ void func_00371850(void)
     func_003717A0();
 }
 
-/* 0x00373540, 0xF8 bytes. */
+/* 0x00373540, 0xF8 bytes, matching. */
 void func_00373540(void)
 {
     int iVar1;
-    u8 * iVar3;
     int iVar6;
     int lVar2;
     int lVar4;
     int uVar5;
+    u8 * iVar3;
 
     uVar5 = 1;
     func_003A7C10();
@@ -2860,8 +2863,7 @@ int func_003F2610(u32 *param_1)
     *param_1 = 0;
     if (func_00327CC0() != 3)
         return 0;
-    p = list;
-    for (k = n = 0; k < func_0030AB90(); k++) {
+    for (k = n = 0, p = list; k < func_0030AB90(); k++) {
         if (func_0030B240(k, 3) == 1) {
             *p++ = k;
             found = 1;

@@ -1344,7 +1344,7 @@ void func_00253250(void)
 }
 #pragma pop
 
-/* 0x00253300, 0x180 bytes. Gives status `kind` to actor `a` (in a free record, unless it has it):
+/* 0x00253300, 0x180 bytes, matching. Gives status `kind` to actor `a` (in a free record, unless it has it):
  * started now when in view, else waiting when its kind waits. */
 void func_00253300(u32 kind, u8 *a)
 {
@@ -1370,7 +1370,7 @@ void func_00253300(u32 kind, u8 *a)
             g_00755D30[a[0x14E]]++;
         }
         if (st[0] != 0x19)
-            g_0076E700[a[0x14E]] |= 1 << kind;
+            g_0076E700[a[0x14E]] |= (u32)1 << kind;
     }
     g_70000D60 = 0;
 }

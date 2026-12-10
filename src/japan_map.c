@@ -662,15 +662,18 @@ void func_003A7E10(void)
 }
 
 /* 0x003A9170, 0x78 bytes. Clears the alliance lines. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_003A9170(void)
 {
     int k;
 
     for (k = 0; k < 13; k++) {
-        M32(0x88 + k * 8) = -1;
-        M32(0x8C + k * 8) = -1;
+        ((int *)(g_007BAC40 + 0x88))[k * 2] = -1;
+        ((int *)(g_007BAC40 + 0x8C))[k * 2] = -1;
     }
 }
+#pragma pop
 
 /* 0x003A92D0, 0xC4 bytes. Sets them back from the kept ones. */
 void func_003A92D0(void)

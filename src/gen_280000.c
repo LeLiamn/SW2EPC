@@ -724,26 +724,27 @@ int func_0029AB60(int param_1)
     return uVar1;
 }
 
-/* 0x0029BDC0, 0xFC bytes. */
+/* 0x0029BDC0, 0xFC bytes, matching. */
 void func_0029BDC0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9)
 {
     int iVar1;
+    int q;
 
-    func_002C7310(param_1, param_2, param_3, param_4, param_5, param_7 & 0xFF, param_7);
-    if (param_9 == 0) {
-        func_002C99F0(param_1 + 0x18, param_2 + 0x20 + (param_8 & 0xFF) * 0x14, param_3, 0x60, 0x10, 0x80,
-                                  param_6);
-        func_002D6930(0x30, param_1 + 0x20, param_2 + 0xC, 0, 0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF, param_6,
-                                  0x80);
-        param_2 = param_2 + 0x20;
-        iVar1 = 0;
-        do {
-            func_002D6930(iVar1 + 0x25, param_1 + 0x20, param_2, 0, 0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF,
-                                      param_6, 0x80);
-            iVar1 = iVar1 + 1;
-            param_2 = param_2 + 0x14;
-        } while (iVar1 < 0xB);
-    }
+    func_002C7310(param_1, param_2, param_3, param_4, param_5, param_7 & 0xFF, param_6);
+    if (param_9 != 0)
+        return;
+    func_002C99F0(param_1 + 0x18, param_2 + 0x20 + (param_8 & 0xFF) * 0x14, param_3, 0x60, 0x10, 0x80,
+                              param_6);
+    func_002D6930(0x30, param_1 + 0x20, param_2 + 0xC, 0, 0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF, param_6,
+                              0x80);
+    q = param_2 + 0x20;
+    iVar1 = 0;
+    do {
+        func_002D6930(iVar1 + 0x25, param_1 + 0x20, q, 0, 0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF,
+                                  param_6, 0x80);
+        iVar1 = iVar1 + 1;
+        q = q + 0x14;
+    } while (iVar1 < 0xB);
 }
 
 /* 0x0029C9B0, 0x2C bytes, matching. */

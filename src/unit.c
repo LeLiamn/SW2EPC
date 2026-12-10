@@ -1217,23 +1217,26 @@ static inline void unit_flinch(Unit *u, u8 *hit, float *dir, int back, short dam
     }
 }
 
-/* 0x00153990, 0x114 bytes. Whether `v`'s charged attack (+0x17E = 2, level +0x17F) stuns `u`:
+/* 0x00153990, 0x114 bytes, matching. Whether `v`'s charged attack (+0x17E = 2, level +0x17F) stuns `u`:
  * a chance of level x 33% (x 16% against officers with special flags). */
 int func_00153990(Unit *u, Unit *v, u8 *rec)
 {
+    u8 *act = ACT(u);
     u32 chance;
 
     if (v == 0)
         return 0;
     if (U8(v, 0x17E) != 2)
         return 0;
-    if (U32(ACT(u), 0x18) & 0x8040020)
+    if (U32(act, 0x18) & 0x8040020)
         return 0;
-    if ((U32(rec, 0xB8) & 0x26C) == 0)
-        chance = U8(v, 0x17F) * 100 / 3;
-    else
+    if (U32(rec, 0xB8) & 0x26C)
         chance = U8(v, 0x17F) * 100 / 6;
-    return RANDOM() % 100 < chance;
+    else
+        chance = U8(v, 0x17F) * 100 / 3;
+    if (((RANDOM() & 0xFFFF) % 100) < chance)
+        return 1;
+    return 0;
 }
 
 /* 0x00153AB0, 0x78 bytes. Only pushed back (while stunned). */
@@ -1739,7 +1742,7 @@ void func_00155E50(Unit *u)
         U32(u, 0xA0 + i * 4) = U32(v, 0x40 + i * 4);
 }
 
-/* 0x00155EF0, 0x80 bytes. Speeds up by `dt` (at most 12) while a direction is held. */
+/* 0x00155EF0, 0x80 bytes, matching. Speeds up by `dt` (at most 12) while a direction is held. */
 void func_00155EF0(float dt, Unit *u)
 {
     float *m = (float *)((u8 *)u + 0x1E0);
@@ -1749,10 +1752,7 @@ void func_00155EF0(float dt, Unit *u)
         float s = m[0x12] + dt;
 
         m[0x12] = s;
-        if (!(s <= 12.0f))
-            m[0x12] = 12.0f;
-        else
-            m[0x12] = s;
+        m[0x12] = (s > 12.0f) ? 12.0f : s;
     }
 }
 

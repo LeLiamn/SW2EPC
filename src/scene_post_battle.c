@@ -51,9 +51,9 @@ typedef struct {
 extern struct {
     u8 unknown_0[0x58];
     int g_00669DB8;              /* +0x058 (0 for the Empire game?) */
-    u8 unknown_5c[0x8C];
+    u8 unknown_5c[0x2C];
     PlayerRecord players[2];     /* +0x088 0x00669DE8, 0x00669E30 */
-    u8 unknown_178[0x88];
+    u8 unknown_118[0xE8];
     u32 g_00669F60;              /* +0x200 bit 1: two players */
     u8 unknown_204[0xC];
     u32 g_00669F70;              /* +0x210 how the battle ended? (0, 1-4, 5-7) */
@@ -237,7 +237,7 @@ extern struct {
 extern OfficerResult g_00747F5C[2][8];
 extern u8 g_00748938[], g_0074898A[];
 extern ShownOfficer g_00748DC8[];
-extern int g_00748FA4[2];                        /* officer of each player (0x19F = none) */
+extern int g_00748FA4[];                         /* officer of each player (0x19F = none), two words */
 extern int g_00749180[];                         /* per player, added up for the gold */
 extern int g_007494D8[2];
 extern int g_00749520[];                         /* per player (2), not in $gp */
@@ -601,15 +601,16 @@ typedef struct {
     u8 pad[2];
 } SkillEntry;
 
-/* 0x0021AC60, 0xAC bytes. Gives `player`'s officer the skills of the list `list` (except skills
+/* 0x0021AC60, 0xAC bytes, matching. Gives `player`'s officer the skills of the list `list` (except skills
  * 0x28-0x34). */
 void func_0021AC60(int player, SkillEntry *list)
 {
     int i;
+    u8 *l = (u8 *)list;
 
-    for (i = 0; i < ((u8 *)list)[0x148]; i++)
-        if (list[i].skill < 0x28 || list[i].skill > 0x34)
-            func_002F4820(g_00669D60.players[player].data_0, list[i].skill, list[i].level);
+    for (i = 0; i < l[0x148]; i++)
+        if (list[i].skill < 0x28 || list[i].skill >= 0x35)
+            func_002F4820(g_00669D60.players[player].data_0, list[i].skill, (int)list[i].level);
 }
 
 /* A skill on a player's list (8 bytes); each player has 0x14C bytes of them at 0x00747B60, the
@@ -677,12 +678,22 @@ void func_0021B270(int item)
  * is not owned yet, the force has at least 4 of its kind and items are allowed (g_00748F94). */
 int func_0021B380(void)
 {
-    int player = g_00749528 != 0;
-    u8 *rec = &g_00748938[player * 0x52];
-    int kind = func_002F57A0(rec[rec[0x51] * 0x14]);
+    int player;
+    u8 *rec;
+    int kind;
     int item;
+    int n;
+    int officer;
 
-    if (g_00748FA4[player] == 0x1A) {
+    if (g_00749528 != 0)
+        player = 1;
+    else
+        player = 0;
+    rec = (u8 *)&s_00747930 + player * 0x52 + 0x1008;      /* g_00748938 */
+    kind = func_002F57A0(rec[rec[0x51] * 0x14]);
+
+    officer = g_00748FA4[player];
+    if (officer == 0x1A) {
         kind = 0x1D;
         item = 0x78;
     } else {
@@ -690,12 +701,13 @@ int func_0021B380(void)
     }
     if (g_00748F84 != 0)
         return 0;
-    if (func_002F59A0(0) == 0 && (func_003278B0() == 0 || func_003A02F0(item) == 0) &&
+    if (func_002F59A0(officer) == 0 && (func_003278B0() == 0 || func_003A02F0(item) == 0) &&
         g_00669D60.players[player].value_4 < 500)
         return 0;
     if (func_00328C00(item) != 0)
         return 0;
-    if (func_002F9480(func_00327D50(), func_0030AAD0(kind)) < 4)
+    n = func_00327D50();
+    if (func_002F9480(n, func_0030AAD0(kind)) < 4)
         return 0;
     if (g_00748F94 == 0)
         return 0;
@@ -703,12 +715,15 @@ int func_0021B380(void)
     return 1;
 }
 
-/* 0x0021B530, 0x110 bytes. Non-zero when the item offered to the current player differs from the
+extern u8 g_00748A8C[];               /* the object holding g_00748C90-g_00748C9C and the words at +0x204... */
+
+/* 0x0021B530, 0x110 bytes, matching. Non-zero when the item offered to the current player differs from the
  * one it replaces (kind, values or the last byte). */
 int func_0021B530(void)
 {
-    u8 *a = &g_00748C30[g_0074794C * 0x14];
-    u8 *b = &g_00748C58[g_0074794C * 0x14];
+    u8 *r = &g_00748A8C[g_0074794C * 0x14];
+    u8 *a = r + 0x1A4;                     /* g_00748C30 */
+    u8 *b = r + 0x1CC;                     /* g_00748C58 */
     int i;
 
     if (func_003A02F0(a[0]) == 0)
@@ -718,7 +733,7 @@ int func_0021B530(void)
     for (i = 0; i < func_002F5840(func_002F57F0(a[0])); i++)
         if (a[i + 2] != b[i + 2] || a[i + 10] != b[i + 10])
             return 1;
-    return a[0x13] != b[0x13];
+    return (signed char)a[0x13] != (signed char)b[0x13];
 }
 
 /* 0x0021B640, 0x20 bytes, matching. */
@@ -988,7 +1003,6 @@ typedef struct {
 extern int g_00748AA4[9];                 /* 0x00748AA4-0x00748AC4 */
 extern int g_00748ADC[24];                /* 0x00748ADC-0x00748B38 */
 extern int g_00748CAC[];                         /* two words, not in $gp */
-extern u8 g_00748A8C[];               /* the object holding g_00748C90-g_00748C9C and these words (+0x204...) */
 typedef struct {
     u8 head[0x220];
     int w[2];                          /* g_00748CAC */
@@ -1046,16 +1060,18 @@ void func_0021C1D0(void)
 }
 
 extern u8 g_00748CB4[];
-extern int g_00749438[2], g_007494D0[2];
+extern int g_00749438[], g_007494D0[];      /* two words each */
 extern u8 g_00749440[];                   /* 0x24 bytes per player */
 
-/* 0x0021C1F0, 0x84 bytes. */
+/* 0x0021C1F0, 0x84 bytes, matching. */
 void func_0021C1F0(void)
 {
     int player = g_0074794C;
+    int t = func_003294A0(player);
+    int p2 = *(int *)PS2_PTR(0x0074794C);       /* g_0074794C again */
 
-    func_003DF970(func_003294A0(g_0074794C), g_00748CB4, g_00749438[g_0074794C],
-                  g_007494D0[g_0074794C], &g_00749440[player * 0x24]);
+    func_003DF970(t, g_00748CB4, g_00749438[p2], g_007494D0[p2],
+                  (u8 *)&s_00747930 + 0x1B10 + player * 0x24);      /* g_00749440 */
 }
 
 /* 0x0021C280, 0x104 bytes. Keeps the item chosen on the item screen (g_00748CB0: 0 keep the new

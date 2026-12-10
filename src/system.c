@@ -364,20 +364,14 @@ void func_00100E10(u8 *env)
     FlushCache(0);
 }
 
-/* 0x00100ED0, 0xC0 bytes. Sets the screen offset (each kept within -24..24). */
+/* 0x00100ED0, 0xC0 bytes, matching. Sets the screen offset (each kept within -24..24). */
 void func_00100ED0(int *x, int *y)
 {
     int v = *x;
 
-    if ((v < 0x19 ? v : 0x18) < -0x17)
-        *x = -0x18;
-    else
-        *x = v > 0x18 ? 0x18 : v;
+    *x = (v > 0x18 ? 0x18 : v) > -0x18 ? (v > 0x18 ? 0x18 : v) : -0x18;
     v = *y;
-    if ((v < 0x19 ? v : 0x18) < -0x17)
-        *y = -0x18;
-    else
-        *y = v > 0x18 ? 0x18 : v;
+    *y = (v > 0x18 ? 0x18 : v) > -0x18 ? (v > 0x18 ? 0x18 : v) : -0x18;
     g_0045D1EC = *x;
     g_0045D1E8 = *y;
     func_00100E10(g_00500130);

@@ -1656,15 +1656,33 @@ void func_003BAD20(void)
     }
 }
 
-/* 0x003BAF40, 0x118 bytes. Officer `o`'s name for the report (some with a title). */
+/* Whether `o` is an officer index (the original's inlined test, kept in a register). */
+static inline int is_officer_v(int o)
+{
+    int ok = o >= 0;
+
+    if (ok)
+        ok = o < 0x19F;
+    return ok;
+}
+
+/* 0x003BAF40, 0x118 bytes, matching. Officer `o`'s name for the report (some with a title). */
 char *func_003BAF40(u32 o, int k)
 {
     int c = func_002F27D0(o);
 
-    if (o >= 0x19F)
+    if (!is_officer_v(o))
         return g_0045BA88;
-    if (c == 0xAF || c == 0xAE || c == 0xAB || c == 0xF) {
-        func_001204B0(g_007BC080, g_0045BA90, func_002F2BB0(o), func_0019B0C0(k == 0 ? 0x18 : 0x17));
+    switch (c) {
+    case 0xF:
+    case 0xAB:
+    case 0xAE:
+    case 0xAF:
+        if (k != 0) {
+            func_001204B0(g_007BC080, g_0045BA90, func_002F2BB0(o), func_0019B0C0(0x17));
+            return g_007BC080;
+        }
+        func_001204B0(g_007BC080, g_0045BA90, func_002F2BB0(o), func_0019B0C0(0x18));
         return g_007BC080;
     }
     return func_002F2890(o);

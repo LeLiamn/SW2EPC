@@ -2189,11 +2189,12 @@ float func_003E6EC0(u8 *o)
     u32 s;
 
     if (o == 0 || (*(u32 *)(o + 0xB8) & 1) == 0)
-        return h;
+        return 0.125f;
     s = func_003B0430(o);
-    if (!(s < 2))
-        return h;
-    return h * t.v[func_0036D620(s)];
+    if (s >= 2)
+        return 0.125f;
+    h = t.v[func_0036D620(s)] * h;
+    return h;
 }
 #pragma pop
 

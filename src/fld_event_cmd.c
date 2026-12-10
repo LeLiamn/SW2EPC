@@ -2246,11 +2246,13 @@ void func_0035BF80(void)
     func_00357230(m, a & 0xFFFF, b & 0xFFFF);
 }
 
-/* 0x0035C000, 0x88 bytes. Command: side `a` scores `b` (messages 0xAA-0xBD). */
+#pragma push
+#pragma opt_common_subs off
+/* 0x0035C000, 0x88 bytes, matching. Command: side `a` scores `b` (messages 0xAA-0xBD). */
 void func_0035C000(EvCmd *c)
 {
-    u16 k = c->b;
     int s = c->a;
+    u32 k = c->b;
     u32 n = func_003F6CA0(s, k);
 
     if (n < 10) {
@@ -2259,6 +2261,7 @@ void func_0035C000(EvCmd *c)
         func_0035BF80();
     }
 }
+#pragma pop
 
 /* 0x0035C090, 0x1C bytes, matching. */
 void func_0035C090(void)

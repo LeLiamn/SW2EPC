@@ -787,14 +787,19 @@ void func_002FAFC0(int f)
  * given); returns how many. */
 int func_002FB040(int f, int *out)
 {
-    int g, n = 0, *p = out;
+    int g, n, *p;
 
-    for (g = 0; g < func_0030AB90(); g++) {
-        if (f != g && func_002F8CB0(g) != 0 && func_002F9C90(f, g) != 0) {
-            if (out != 0)
-                *p++ = g;
-            n++;
-        }
+    n = 0;
+    g = 0;
+    if (g < func_0030AB90()) {
+        p = out;
+        do {
+            if (f != g && func_002F8CB0(g) != 0 && func_002F9C90(f, g) != 0) {
+                if (out != 0)
+                    *p++ = g;
+                n++;
+            }
+        } while (++g < func_0030AB90());
     }
     return n;
 }

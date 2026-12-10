@@ -20,6 +20,7 @@ float sqrtf(float x);
 void vu0_rot_y(float m[4][4], float yaw);        /* VU0 micro subroutine 0x70 */
 float vu0_angle(float x, float z);               /* VU0 micro subroutine 0x30 (atan2 x, z) */
 u8 *func_0014F810(u8 *m, u8 k);                  /* (model.c) a node's matrix for this frame */
+u8 *func_001D78D0(u16 k);                        /* (event_run.c) a spark slot for id `k` */
 
 #define PI_F 3.1415927f
 #define TWO_PI_F 6.2831855f
@@ -381,47 +382,6 @@ void func_001D1610(u8 *u, int p)
     *(u32 *)(g + 8) = 0x006A3A30 + p * 0xC0;
 }
 
-/* 0x001D77F0, 0x7C bytes. A spark slot for a new effect: a free one, else the first slot in
- * use in state 3, freed and reused; 0 for none. */
-u8 *func_001D77F0(void)
-{
-    u8 *s;
-    int k;
-
-    s = func_001D77B0();
-    if (s != 0)
-        return s;
-#ifdef SW2E_PC
-    if (*(u32 *)PS2_PTR(0x0045D3D8 + PLAYER_NO * 4) == 0)   /* (no slots: the original reads low
-                                                             * PS2 memory; the PC stops) */
-        return 0;
-#endif
-    s = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D3D8 + PLAYER_NO * 4));
-    for (k = 0; k < 0x10; k++, s += 0x30) {
-        if (s[0x26] != 0 && s[0x27] == 3) {
-            func_001D7790(s);
-            return s;
-        }
-    }
-    return 0;
-}
-
-/* 0x001D78D0, 0x4C bytes. The spark slot with id `k` (an existing one, else a new one):
- * id +0x24, in use +0x26, time +0x20 = 10000. */
-u8 *func_001D78D0(u16 k)
-{
-    u8 *s = func_001D7870((short)k);
-
-    if (s == 0)
-        s = func_001D77F0();
-    if (s != 0) {
-        *(u16 *)(s + 0x24) = k;
-        s[0x26] = 1;
-        *(float *)(s + 0x20) = 10000.0f;
-    }
-    return s;
-}
-
 /* 0x001D7D90, 0x3A8 bytes. Event command: spark object `e` gets event model `b` (flags of
  * entry `c`) placed at (x, y, z) turned by three angles in degrees, in the event's frame (its
  * angle +0x2C, origin +0x30), drawn in list 0xB. */
@@ -505,7 +465,7 @@ void func_001D8590(u8 *p)
 
 /* 0x001DBAD0, 0x74 bytes. The player's item model record with id `k` (0x18 bytes, four of
  * them): the existing one, else a free one taken (+0x17 in use, +0x14 id); 0 for none. */
-u8 *func_001DBAD0(short k)
+u8 *func_001DBAD0(u16 k)
 {
     u8 *r = func_001DBA70(k);
     int i;
@@ -525,7 +485,7 @@ u8 *func_001DBAD0(short k)
 
 /* 0x001DBBC0, 0x34 bytes. Item model record `k` shows item `item` (+0x16): actors taken for
  * its five parts (func_002AD760). */
-void func_001DBBC0(short k, int item)
+void func_001DBBC0(u16 k, int item)
 {
     u8 *r = func_001DBAD0(k);
 

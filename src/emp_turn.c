@@ -85,23 +85,26 @@ int func_00320260(void)
     return n;
 }
 
-/* 0x003202B0, 0xEC bytes. Draws the first choice menu and its help line. */
+/* 0x003202B0, 0xEC bytes, matching. Draws the first choice menu and its help line. */
 void func_003202B0(void)
 {
     u8 *m = MENU();
 
-    if (*(int *)(m + 0x220) == 1) {
-        func_00320120();
-        if (*(int *)(m + 0x1E0 + *(int *)(m + 0x218) * 4) == 1)
-            func_001A7DC0((const char *)(g_0043C560), 0x80, 2);
-        else
-            func_001A7DC0((const char *)(g_0043C730), 0x80, 2);
-    } else if (*(int *)(m + 0x220) == 0) {
+    switch (*(int *)(m + 0x220)) {
+    case 0:
         func_00320060();
         if (func_00320260() == 1)
             func_001A7DC0((const char *)(g_0043C560), 0x80, 2);
         else
             func_001A7DC0((const char *)(g_0043C730), 0x80, 2);
+        break;
+    case 1:
+        func_00320120();
+        if (((int *)(m + 0x1E0))[*(int *)(m + 0x218)] == 1)
+            func_001A7DC0((const char *)(g_0043C560), 0x80, 2);
+        else
+            func_001A7DC0((const char *)(g_0043C730), 0x80, 2);
+        break;
     }
 }
 
@@ -710,19 +713,24 @@ void func_00322E80(int f, int n, u32 *list)
     }
 }
 
-/* 0x00323040, 0x104 bytes. In scenario modes 0 and 2, 1 in 30 times force `f` gains 20 in one
+/* 0x00323040, 0x104 bytes, matching. In scenario modes 0 and 2, 1 in 30 times force `f` gains 20 in one
  * of its values or all three (0x002F9410: kinds 0, 1, 2 by a draw of 4). */
 void func_00323040(int f)
 {
-    int m = func_00327CC0(), bits;
+    int bits;
 
-    if ((m != 0 && func_00327CC0() != 2) || func_0030CB50(0x1E) == 0)
+#ifdef SW2E_PC
+    bits = 1;                /* (the draw is 0-3; the original leaves other values unset) */
+#endif
+    if (func_00327CC0() != 0 && func_00327CC0() != 2)
+        return;
+    if (func_0030CB50(0x1E) == 0)
         return;
     switch (func_0030CB00(4)) {
-    case 3: bits = 7; break;
-    case 2: bits = 4; break;
+    case 0: bits = 1; break;
     case 1: bits = 2; break;
-    default: bits = 1; break;
+    case 2: bits = 4; break;
+    case 3: bits = 7; break;
     }
     if (bits & 1)
         func_002F9410(f, 0, 0x14);
@@ -809,58 +817,76 @@ void func_00322B00(int n, int *list)
     }
 }
 
-/* 0x00323150, 0x11C bytes. The player's force ends a truce (state 2) with a smaller force once
+/* 0x00323150, 0x11C bytes, matching. The player's force ends a truce (state 2) with a smaller force once
  * it has 4 and more provinces. */
 int func_00323150(void)
 {
-    int f = func_00327D50(), i;
+    int i, n;
+    int f = func_00327D50();
+    int g = 0x19;
 
     if (func_002FB120(f) == 0)
         return 0;
     for (i = 0; i < 0x19; i++) {
-        if (f != i && func_002F8CB0(i) != 0 && func_002F9C90(f, i) == 2)
+        if (f != i && func_002F8CB0(i) != 0 && func_002F9C90(f, i) == 2) {
+            g = i;
             break;
+        }
     }
-    if (i == 0x19)
+    if (g == 0x19)
         return 0;
-    if (func_002FB3B0(i) <= func_002FB3B0(f) && func_002FB3B0(f) > 3) {
-        func_002FAF30(f, i);
-        func_0030E390(0x12, f, i, 0, 0, 0);
-    }
+    n = func_002FB3B0(f);
+    if (n < func_002FB3B0(g))
+        return 0;
+    if (n < 4)
+        return 0;
+    func_002FAF30(f, g);
+    func_0030E390(0x12, f, g, 0, 0, 0);
     return 0;
 }
 
-/* 0x00323270, 0x194 bytes. Each force keeps 3 officers of each list at most (the last ones that
+static inline int ok_00323270(int v) { return v >= 0 && v < 0x19F; }
+
+#pragma push
+#pragma opt_propagation off
+/* 0x00323270, 0x194 bytes, matching. Each force keeps 3 officers of each list at most (the last ones that
  * pass func_002F3E70 are let go). */
 void func_00323270(void)
 {
     int *list = (int *)func_002F7B10();
     int f;
+    int j;
+    int k;
+    int n;
+    int i;
 
     for (f = 0; f < func_0030AB90(); f++) {
-        int j;
-
-        for (j = 0; j < 2; j++) {
-            int n = j == 0 ? func_002F7D90(0, func_002F80C0, f, 0, 1, 0)
-                           : func_002F7D90(0, func_002F8110, f, 0, 0, 0);
-
-            while (n > 3) {
-                int k, i = n;
-
-                for (k = 0; k < n; k++) {
-                    i = n - k - 1;
-                    if ((u32)list[i] < 0x19F && func_002F3E70(list[i]) == 0)
-                        break;
+        j = 0;
+        do {
+            if (j == 0)
+                n = func_002F7D90(0, func_002F80C0, f, 0, 1, 0);
+            else
+                n = func_002F7D90(0, func_002F8110, f, 0, 0, 0);
+            if (n > 3)
+                while (n > 3) {
+                    i = n;
+                    k = 0;
+                    if (n > 0)
+                        do {
+                            i = n - k - 1;
+                            if (ok_00323270(list[i]) && func_002F3E70(list[i]) == 0)
+                                break;
+                        } while (++k < n);
+                    if (i < n) {
+                        func_002F7410(list[i]);
+                        n--;
+                        list[i] = 0x19F;
+                    }
                 }
-                if (i < n) {
-                    func_002F7410(list[i]);
-                    n--;
-                    list[i] = 0x19F;
-                }
-            }
-        }
+        } while (++j < 2);
     }
 }
+#pragma pop
 
 /* 0x00323410, 0x84 bytes, matching. Officers serving a force away from their province's owner leave. */
 void func_00323410(void)
@@ -909,7 +935,7 @@ int func_00323570(void)
     return 0;
 }
 
-/* 0x003235A0, 0xDC bytes. Runs the turn's 0x17 steps (0xB skips to step 0x15; 6, 7 and 10 end
+/* 0x003235A0, 0xDC bytes, matching. Runs the turn's 0x17 steps (0xB skips to step 0x15; 6, 7 and 10 end
  * the turn at once). */
 int func_003235A0(void)
 {
@@ -918,16 +944,17 @@ int func_003235A0(void)
     int v = g_00414CE0[*p]();
 
     if (v == 0xB) {
-        if (*p != 0x15)
+        if (v == 0) {        /* (never true: the original keeps this test) */
+            *p = 0;
+            r = 0;
+        } else if (*p != 0x15)
             *p = 0x15;
     } else {
-        r = v;
-        if (v != 6 && v != 7 && v != 10) {
-            r = 5;
-            if (v == 0 && ++*p > 0x16) {
-                *p = 0;
-                r = 0;
-            }
+        if (v == 6 || v == 7 || v == 10)
+            return v;
+        if (v == 0 && ++*p >= 0x17) {
+            *p = 0;
+            r = 0;
         }
     }
     return r;
@@ -1342,7 +1369,11 @@ void func_003255C0(void)
         ids[k] = func_00325500();
         func_00328670(ids[k]);
     }
+#ifdef SW2E_PC
     func_0030E390(0x17, 0, -1, -1, (int *)PS2_PTR((int)PS2_ADDR(ids)), n);
+#else
+    func_0030E390(0x17, 0, -1, -1, ids, n);
+#endif
     func_00325360(3);
 }
 
@@ -1955,13 +1986,21 @@ int func_003270F0(u8 *p)
     return 0;
 }
 
-/* 0x00327140, 0x30 bytes. The year of turn `t` in scenario `s` (4 turns a year). */
+#pragma push
+#pragma opt_propagation off
+/* 0x00327140, 0x30 bytes, matching. The year of turn `t` in scenario `s` (4 turns a year). */
 int func_00327140(int s, int t)
 {
+    u32 y;
+    int x;
+
     if (t == 0)
         t = 1;
-    return ((t - 1u) >> 2) + g_00414D40[s];
+    y = (t - 1u) >> 2;
+    x = g_00414D40[s];
+    return x + y;
 }
+#pragma pop
 
 /* 0x00327170, 0x18 bytes, matching. The season of turn `t`. */
 int func_00327170(int t)

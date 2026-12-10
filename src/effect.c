@@ -57,7 +57,7 @@ void func_001023B0(void (*f)(void));
 void func_001C1230(void);
 void func_001C3490(u8 *run, u8 *part, u32 k, u8 *shared);
 
-/* 0x001C0250, 0xEC bytes. Opens the effect pack: its offsets made into addresses; "EFB" entries
+/* 0x001C0250, 0xEC bytes, matching. Opens the effect pack: its offsets made into addresses; "EFB" entries
  * become effects (and are set up), the others take the effect they share. */
 #pragma push
 #pragma opt_strength_reduction off
@@ -75,7 +75,11 @@ void func_001C0250(void)
         return;
     e = (u32 *)(g_0045D398 + 4);
     for (k = 0; k < 0x18B; k++, e += 2) {
+#ifdef SW2E_PC
         *e = PS2_ADDR(g_0045D398 + *e);
+#else
+        *e = PS2_ADDR(g_0045D398_a + (u8 *)*e);
+#endif
         if (g_0072C870[k] != 0)
             continue;
         if (*(u32 *)PS2_PTR(*e) != 0x00424645) {              /* "EFB" */

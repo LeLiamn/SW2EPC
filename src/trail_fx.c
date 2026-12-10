@@ -46,19 +46,24 @@ u32 *func_00208530(u32 *p)
     return p + 4;
 }
 
-/* 0x002087A0, 0x80 bytes. Takes a free trail (0 for none). */
+/* 0x002087A0, 0x80 bytes, matching. Takes a free trail (0 for none). */
 u8 *func_002087A0(void)
 {
     u8 *t = 0;
+    u8 *p;
 
     if (g_0045D414 < 6) {
         t = g_007335E0[g_0045D414];
+        *(int *)(t + 0xC) = 1;
         g_0045CD98--;
-        *(int *)(g_007335E0[g_0045D414] + 0xC) = 1;
-        while (g_0045D414 < 6) {
-            if (*(int *)(g_007335E0[g_0045D414] + 0xC) == 0)
-                return t;
-            g_0045D414++;
+        if (g_0045D414 < 6) {
+            p = t;
+            do {
+                if (*(int *)(p + 0xC) == 0)
+                    break;
+                g_0045D414++;
+                p += 0x17C0;
+            } while (g_0045D414 < 6);
         }
     }
     return t;
@@ -88,23 +93,27 @@ void func_00208820(u8 *t, u32 *a, u32 *b, u8 k)
     g_00574DE0[k][0x19E] = (g_00574DE0[k][0x19E] & 0xDF) | 0x20;
 }
 
-/* 0x002088C0, 0xB4 bytes. Frees trail `t` (its actor loses its trail flag with its last one). */
+/* A flag byte as the original writes it: signed one-bit fields (LSB first). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} TrailBits8;
+
+/* 0x002088C0, 0xB4 bytes, matching. Frees trail `t` (its actor loses its trail flag with its last one). */
 void func_002088C0(u8 *t)
 {
-    u8 k;
+    u8 *c;
 
     if (t == 0)
         return;
     *(int *)(t + 0xC) = 0;
-    if (t[8] <= g_0045D414)
+    if (!(g_0045D414 < t[8]))
         g_0045D414 = t[8];
     g_0045CD98++;
-    k = t[0x1C];
-    if (g_00733550[k] != 0) {
-        g_00733550[k]--;
-        if (g_00733550[t[0x1C]] == 0)
-            g_00574DE0[t[0x1C]][0x19E] &= 0xDF;
-    }
+    c = &g_00733550[t[0x1C]];
+    if (*c > 0)
+        (*c)--;
+    if (g_00733550[t[0x1C]] == 0)
+        ((TrailBits8 *)&g_00574DE0[t[0x1C]][0x19E])->f5 = 0;
 }
 
 extern u32 g_0040D020[];

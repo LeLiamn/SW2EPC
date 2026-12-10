@@ -765,7 +765,7 @@ extern int g_0045D838;   /* (small data) */
 #define g_70000D60 (*(int *)PS2_PTR(0x70000D60))   /* (scratchpad) */
 #define g_70000D64 (*(int *)PS2_PTR(0x70000D64))   /* (scratchpad) */
 #define g_70000D68 (*(int *)PS2_PTR(0x70000D68))   /* (scratchpad) */
-#define g_70000D6C (*(int *)PS2_PTR(0x70000D6C))   /* (scratchpad) */
+#define g_70000D6C (*(float *)PS2_PTR(0x70000D6C)) /* (scratchpad) the effects' time scale */
 
 int func_00114890();
 int func_0011B758();
@@ -869,14 +869,14 @@ void func_00187CE0(u16 *param_1)
   return;
 }
 
-/* 0x001C2740, 0x78 bytes. */
+/* 0x001C2740, 0x78 bytes, matching. */
 void func_001C2740(u8 *param_1, u8 *param_2)
 {
   if (g_70000D68 != 0)
     *(float *)(param_1 + 0x298) = 0.0f + *(float *)(param_1 + 0x298) + *(float *)(param_2 + 0x24) * g_70000D6C;
   else
     *(float *)(param_1 + 0x298) = *(float *)(param_1 + 0x298) + *(float *)(param_2 + 0x24);
-  if ((float)(*(int *)(param_2 + 8) * *(int *)(param_2 + 4) - 1) < *(float *)(param_1 + 0x298))
+  if (!(*(float *)(param_1 + 0x298) <= (float)(*(int *)(param_2 + 8) * *(int *)(param_2 + 4) - 1)))
     *(u32 *)(param_1 + 0x298) = 0;
   return;
 }
@@ -1105,9 +1105,21 @@ void func_00200360(float *param_1)
     float fVar1;
 
   
+#ifdef SW2E_PC
   fVar1 = *(float *)((g_004299B0 + 0x18) + g_70000888 * 4) * *(float *)PS2_PTR(((*(u32 *)(g_0045D2C0 + 0x0)) + 0x238));
   *param_1 = 1.0f / ((fVar1 + 0.0f) -
                    *(float *)PS2_PTR(((*(u32 *)(g_0045D2C0 + 0x0)) + 0x238)) * *(float *)((g_004299B0 + 0x0) + g_70000888 * 4));
+#else
+  extern float g_004299C8[];               /* 0x004299B0 + 0x18 */
+  float w;
+  float a;
+  int k = g_70000888;
+
+  w = *(float *)PS2_PTR(*(u32 *)g_0045D2C0 + 0x238);
+  a = g_004299C8[k];
+  fVar1 = a * w;
+  *param_1 = 1.0f / ((fVar1 + 0.0f) - w * ((float *)g_004299B0)[k]);
+#endif
   param_1[1] = 0.0f;
   param_1[2] = 1.0f;
   param_1[3] = fVar1;
@@ -1246,7 +1258,7 @@ void func_0020EFB0(float param_1, float *param_2, float *param_3)
   return;
 }
 
-/* 0x0020F040, 0xE8 bytes. */
+/* 0x0020F040, 0xE8 bytes, matching. */
 void func_0020F040(float *param_1, u8 *param_2, int param_3, int param_4)
 {
     float fVar2;
@@ -1258,11 +1270,13 @@ void func_0020F040(float *param_1, u8 *param_2, int param_3, int param_4)
     *(float *)(iVar1 + 0x200) = *param_1 + 2048.0f;
     if (param_3 == 0) {
       fVar2 = (float)func_00100FD0();
-      *(float *)(iVar1 + 0x204) = param_1[1] + (2048.0f - fVar2 * 0.25f);
+      fVar2 = 2048.0f - fVar2 * 0.25f;
+      *(float *)(iVar1 + 0x204) = param_1[1] + fVar2;
     }
     else {
       fVar2 = (float)func_00100FD0();
-      *(float *)(iVar1 + 0x204) = param_1[1] + fVar2 * 0.25f + 2048.0f;
+      fVar2 = fVar2 * 0.25f + 2048.0f;
+      *(float *)(iVar1 + 0x204) = param_1[1] + fVar2;
     }
   }
   else {
@@ -2085,37 +2099,38 @@ void func_002A7A50(void)
 
 /* MISSING ['0x411ef0', '0x411ef4', '0x411ef8', '0x411efc', '0x411f00', '0x411f04'] */
 
-/* 0x002B6000, 0x11C bytes. */
+/* 0x002B6000, 0x11C bytes, matching. */
 void func_002B6000(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10)
 {
     int aiStack_10[4];
-    int iVar4;
     u8 * iVar1;
-    int * piVar3;
     unsigned long long uVar2;
+    int iVar4;
+    int * piVar3;
 
-  
-  uVar2 = (u32)(func_00104E70(param_1 + *(int *)(param_1 + 8) *
-                                 *(int *)((param_2 + (u32)param_10) * 8 + param_1 + 0x10),0x1d00,
-                       0x3ffc,param_9));
-  iVar4 = 0;
-  piVar3 = aiStack_10;
-  do {
-    iVar1 = func_00105860(uVar2,0);
-    *piVar3 = PS2_ADDR(iVar1);
-    iVar4 = iVar4 + 1;
-    *(unsigned long long *)(iVar1 + 0x18) = uVar2;
-    piVar3 = piVar3 + 1;
-  } while (iVar4 < 3);
-  func_002B5D70((unsigned char *)PS2_PTR(aiStack_10[0]),param_3,param_4,param_5,param_6,param_7,param_8);
-  iVar4 = 0;
-  piVar3 = aiStack_10;
-  do {
-    func_00105900((unsigned char *)PS2_PTR(*piVar3),param_9);
-    iVar4 = iVar4 + 1;
-    piVar3 = piVar3 + 1;
-  } while (iVar4 < 3);
-  return;
+    uVar2 = func_00104E70(param_1 + *(int *)(param_1 + 8) * ((int *)(param_1 + 0x10))[(param_2 + (u8)param_10) * 2], 0x1D00, 0x3FFC, param_9);
+    iVar4 = 0;
+    piVar3 = aiStack_10;
+    do {
+        iVar1 = func_00105860(uVar2, 0);
+        *piVar3 = PS2_ADDR(iVar1);
+        iVar4 = iVar4 + 1;
+        *(unsigned long long *)(iVar1 + 0x18) = uVar2;
+        piVar3 = piVar3 + 1;
+    } while (iVar4 < 3);
+    func_002B5D70((unsigned char *)PS2_PTR(aiStack_10[0]), param_3, param_4, param_5, param_6, param_7, param_8);
+    {
+        int *q;
+        int j;
+
+        j = 0;
+        q = aiStack_10;
+        do {
+            func_00105900((unsigned char *)PS2_PTR(*q), param_9);
+            j = j + 1;
+            q = q + 1;
+        } while (j < 3);
+    }
 }
 
 /* 0x002B9040, 0x144 bytes. */
@@ -2391,13 +2406,19 @@ void func_002DA2C0(void)
 
 /* The message texts: two tables of string addresses (0x0043C130 and 0x0043C1E8, the second for
  * the other game data kind, g_0045D5EC), the same entry order in both. */
-#define SV_TEXT(k) ((const char *)PS2_PTR(*(u32 *)PS2_PTR((*(int *)g_0045D5EC == 0 ? 0x43C130 : 0x43C1E8) + (k) * 4)))
+#define SV_TEXT(k) ((const char *)PS2_PTR(*(int *)g_0045D5EC != 0 \
+    ? ((u32 *)PS2_PTR(0x43C1E8))[k] : ((u32 *)PS2_PTR(0x43C130))[k]))
 enum {
     T_LOADED = 0, T_SAVED_DATA = 1, T_UNABLE_LOAD = 7, T_NO_SAVE = 9, T_SAVED_DATA2 = 15,
     T_NO_CARD = 16, T_NO_CARD2 = 17, T_INSERT = 23, T_NO_CARD3 = 27, T_BEGIN = 40
 };
 #define SV_FMT1 ((const char *)PS2_PTR(0x4426B0))   /* "%s" */
+#ifdef SW2E_PC
 #define SV_FMT2 ((const char *)PS2_PTR(0x4427C8))   /* "%s\n%s" */
+#else
+extern char g_004427C8[];                        /* "%s\n%s" */
+#define SV_FMT2 ((const char *)g_004427C8)
+#endif
 extern u8 g_0076F615[];
 
 #define SI(o) (*(int *)(s + (o)))
@@ -2433,7 +2454,7 @@ enum { T_UNABLE_SAVE = 24, T_FREE_SPACE = 25 };    /* "You are currently unable 
 char *func_001206B0(char *to, const char *from);   /* strcat */
 
 /* Asks to go on (a message with a choice); the save manager waits for the answer. */
-static void sv_wait_answer(u8 *s)
+static inline void sv_wait_answer(u8 *s)
 {
     func_002D82C0(PS2_ADDR(s), 1);
     SI(0x14) = 0x16;
@@ -2443,24 +2464,31 @@ static void sv_wait_answer(u8 *s)
     SI(0x70) = 4;
 }
 
-/* 0x002D94F0, 0x98 bytes. The card's data is of another kind: begin the game anyway? */
+/* 0x002D94F0, 0x98 bytes, matching. The card's data is of another kind: begin the game anyway? */
 void func_002D94F0(u8 *s)
 {
-    func_001204B0((char *)PS2_PTR(SI(0x24)), SV_FMT2, SV_TEXT(T_SAVED_DATA2), SV_TEXT(T_BEGIN));
+    const char *a = SV_TEXT(T_SAVED_DATA2);
+    const char *b = SV_TEXT(T_BEGIN);
+
+    func_001204B0((char *)PS2_PTR(SI(0x24)), SV_FMT2, a, b);
     sv_wait_answer(s);
 }
 
-/* 0x002D9590, 0xB0 bytes. Not enough free space: begin the game anyway? */
+/* 0x002D9590, 0xB0 bytes, matching. Not enough free space: begin the game anyway? */
 void func_002D9590(u8 *s)
 {
-    func_001204B0((char *)PS2_PTR(SI(0x24)), SV_TEXT(T_FREE_SPACE), SV_TEXT(T_NO_CARD3), SV_NEED_KB, SV_TEXT(T_BEGIN));
+    const char *a = SV_TEXT(T_FREE_SPACE);
+    const char *b = SV_TEXT(T_NO_CARD3);
+    const char *c = SV_TEXT(T_BEGIN);
+
+    func_001204B0((char *)PS2_PTR(SI(0x24)), a, b, SV_NEED_KB, c);
     sv_wait_answer(s);
 }
 
 /* Message `k` of the save manager's table (0x0043C120: "Checking the memory card...", ...); the
  * first 0x2E have a second wording for the other data kind (g_0045D5EC). */
-#define SV_MSG(k) ((const char *)PS2_PTR(*(u32 *)PS2_PTR(0x43C120 + \
-    ((k) + ((k) < 0x2E && *(int *)g_0045D5EC != 0 ? 0x2E : 0)) * 4)))
+#define SV_MSG(k) ((const char *)PS2_PTR((k) < 0x2E && *(int *)g_0045D5EC != 0 \
+    ? ((u32 *)PS2_PTR(0x43C120))[(k) + 0x2E] : ((u32 *)PS2_PTR(0x43C120))[k]))
 #define M_CARD_CHANGED 1                         /* "The memory card ... was changed" (?) */
 #define M_BEGIN 0x2C                             /* "Begin game?" */
 
@@ -2554,11 +2582,15 @@ void func_002D81D0(u8 *s)
     }
 }
 
-/* 0x002D8F60, 0xB0 bytes. Not enough free space: begin the game anyway? (a message with a
+/* 0x002D8F60, 0xB0 bytes, matching. Not enough free space: begin the game anyway? (a message with a
  * choice; the save manager then waits). */
 void func_002D8F60(u8 *s)
 {
-    func_001204B0((char *)PS2_PTR(SI(0x24)), SV_MSG(0x1D), SV_MSG(0x1E), SV_NEED_KB, SV_MSG(0x2C));
+    const char *a = SV_MSG(0x1D);
+    const char *b = SV_MSG(0x1E);
+    const char *c = SV_MSG(0x2C);
+
+    func_001204B0((char *)PS2_PTR(SI(0x24)), a, b, SV_NEED_KB, c);
     func_002D82C0(PS2_ADDR(s), 1);
     SI(0x14) = 0x16;
     SI(0x18) = 0x3B9;
@@ -3026,24 +3058,20 @@ float func_002DBAF0(float param_1, float param_2)
 
 /* MISSING ['0x45d610'] */
 
-/* 0x002E6510, 0x54 bytes. */
+/* 0x002E6510, 0x54 bytes, matching. */
 int func_002E6510(float param_1)
 {
-    u32 uVar1;
+    float *s = (float *)g_007A05A0;
+    int r;
 
-  
-  if ((*(u32 *)(g_007A05A0 + 0xC)) == 0) {
-    uVar1 = 0;
-  }
-  else {
-    (*(float *)(g_007A05A0 + 0x0)) = (*(float *)(g_007A05A0 + 0x0)) + param_1;
-    uVar1 = 1;
-    (*(float *)(g_007A05A0 + 0x4)) = (*(float *)(g_007A05A0 + 0x4)) + param_1;
-    if (200.0f <= (*(float *)(g_007A05A0 + 0x0))) {
-      uVar1 = 0;
+    if (*(u32 *)(g_007A05A0 + 0xC) == 0) {
+        r = 0;
+    } else {
+        s[0] = s[0] + param_1;
+        s[1] = s[1] + param_1;
+        r = s[0] < 200.0f ? 1 : 0;
     }
-  }
-  return uVar1;
+    return r;
 }
 /* MISSING ['0x7a05a0', '0x7a05a4'] */
 

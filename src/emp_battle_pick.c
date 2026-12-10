@@ -855,11 +855,11 @@ int func_003EEF60(void)
     return 0;
 }
 
-/* 0x003EF1D0, 0xB8 bytes. Copies a name, turning the font's accented letters into plain ones
+/* 0x003EF1D0, 0xB8 bytes, matching. Copies a name, turning the font's accented letters into plain ones
  * (no terminator). */
 void func_003EF1D0(char *d, char *s)
 {
-    while (*(u8 *)s != 0) {
+    while ((u8)*s != 0) {
         switch (*(u8 *)s) {
         case '{':
             *d++ = 'O';
@@ -874,7 +874,7 @@ void func_003EF1D0(char *d, char *s)
             *d++ = 'u';
             break;
         default:
-            *d++ = *s;
+            *d++ = *(u8 *)s;
             break;
         }
         s++;

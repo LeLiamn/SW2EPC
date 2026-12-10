@@ -51,6 +51,7 @@ extern u8 *g_0045D2C0;
 #define g_0045D2C0_SET(v) (g_0045D2C0 = (v))
 #endif
 extern u8 g_00730570[2][0x240];          /* the players' cameras */
+extern u8 g_006CDF50[][0x150];           /* the unit set-up records */
 extern u8 g_00730A20[2][0x174];
 extern u8 g_00730DA0[3][0x10];           /* the effect pairs */
 extern int g_00730E50[];
@@ -857,11 +858,12 @@ int func_001E1900(void)
     return *(int *)(g_00730DE0[g_0045D3E0] + 0x34);
 }
 
-/* 0x001D77B0, 0x40 bytes. A free spark slot; 0 for none. */
-u8 *func_001D77B0(void)
+/* 0x001D77B0, 0x40 bytes, matching. A free spark slot; 0 for none. */
+static u8 *func_001D77B0(void)
 {
-    u8 *p;
     int k;
+    u8 *p;
+    u8 *r;
 
 #ifdef SW2E_PC
     if (NO_SPARKS())
@@ -869,23 +871,33 @@ u8 *func_001D77B0(void)
 #endif
     p = SPARK(0);
     for (k = 0; k < 0x10; k++, p += 0x30) {
+        r = p;
         if (p[0x26] == 0)
-            return p;
+            break;
+        r = 0;
     }
-    return 0;
+    return r;
 }
 
-/* 0x001D7870, 0x58 bytes. The spark slot in use with id `id`; 0 for none. */
-u8 *func_001D7870(short id)
+/* 0x001D7870, 0x58 bytes, matching. The spark slot in use with id `id`; 0 for none. */
+static u8 *func_001D7870(u16 id)
 {
     int k;
+    u8 *p;
+    u8 *r;
 
+#ifdef SW2E_PC
     if (NO_SPARKS())
         return 0;
-    for (k = 0; k < 0x10; k++)
-        if (SPARK(k)[0x26] != 0 && *(short *)(SPARK(k) + 0x24) == id)
-            return SPARK(k);
-    return 0;
+#endif
+    p = SPARK(0);
+    for (k = 0; k < 0x10; k++, p += 0x30) {
+        r = p;
+        if (p[0x26] != 0 && *(u16 *)(p + 0x24) == (u16)id)
+            break;
+        r = 0;
+    }
+    return r;
 }
 
 extern float g_0045CDA4;                  /* (small data) the far value */
@@ -908,7 +920,7 @@ void func_001D7760(void)
 }
 
 /* 0x001D7790, 0x1C bytes, matching. Frees spark slot `s`. */
-void func_001D7790(u8 *s)
+static void func_001D7790(u8 *s)
 {
     s[0x26] = 0;
     s[0x27] = 0;
@@ -918,14 +930,90 @@ void func_001D7790(u8 *s)
     *(u32 *)(s + 0x20) = 0;
 }
 
-/* 0x001D7920, 0xA4 bytes. Frees the spark slots in use with no effect left or whose time is
+/* 0x001D77F0, 0x7C bytes, matching. A spark slot for a new effect: a free one, else the first slot in
+ * use in state 3, freed and reused; 0 for none. */
+static u8 *func_001D77F0(void)
+{
+    u8 *s;
+    u8 *r;
+    int k;
+
+    r = func_001D77B0();
+    if (r == 0) {
+#ifdef SW2E_PC
+        if (NO_SPARKS())   /* (no slots: the original reads low PS2 memory; the PC stops) */
+            return 0;
+#endif
+        s = SPARK(0);
+        for (k = 0; k < 0x10; k++, s += 0x30) {
+            r = s;
+            if (s[0x26] != 0 && s[0x27] == 3) {
+                func_001D7790(s);
+                break;
+            }
+            r = 0;
+        }
+    }
+    return r;
+}
+
+/* 0x001D78D0, 0x4C bytes, matching. The spark slot with id `k` (an existing one, else a new one):
+ * id +0x24, in use +0x26, time +0x20 = 10000. */
+u8 *func_001D78D0(u16 k)
+{
+    u8 *s = func_001D7870(k);
+
+    if (s == 0)
+        s = func_001D77F0();
+    if (s != 0) {
+        *(u16 *)(s + 0x24) = k;
+        s[0x26] = 1;
+        *(float *)(s + 0x20) = 10000.0f;
+    }
+    return s;
+}
+
+/* An event command's next argument into `out` (as event_cmds.c's ARG). */
+#define EV_ARG(p, out) do {                                                 u8 *t_ = PS2_LOADP(u8 *, (p) + 0x10), *s_;                              PS2_STOREP(u8 *, (p) + 0x10, t_ + 1);                                   s_ = PS2_LOADP(u8 *, (p) + 0x14);                                       PS2_STOREP(u8 *, (p) + 0x14, s_ + 1);                                   *(u32 *)((p) + 0xC) = func_001D6BD0((unsigned int *)((out)), (unsigned int *)PS2_PTR(*(u32 *)((p) + 0xC)), *t_, *s_); } while (0)
+#define EV_FL38(o) (*(u32 *)((o) + 0x38))
+
+/* 0x001D83D0, 0xB4 bytes, matching. Drops event object `a`'s models. */
+void func_001D83D0(u8 *p)
+{
+    u16 a;
+    u8 *o, *m;
+
+    EV_ARG(p, &a);
+    o = func_001D7870(a);
+    if (o == 0)
+        return;
+    m = PS2_LOADP(u8 *, (o + 0x14));
+    if (m != 0) {
+        EV_FL38(m) |= 8;
+        PS2_STOREP(u8 *, (o + 0x14), 0);
+    }
+    m = PS2_LOADP(u8 *, (o + 0x18));
+    if (m != 0) {
+        EV_FL38(m) |= 8;
+        PS2_STOREP(u8 *, (o + 0x18), 0);
+    }
+    m = PS2_LOADP(u8 *, (o + 0x1C));
+    if (m != 0) {
+        EV_FL38(m) |= 8;
+        PS2_STOREP(u8 *, (o + 0x1C), 0);
+    }
+}
+
+/* 0x001D7920, 0xA4 bytes, matching. Frees the spark slots in use with no effect left or whose time is
  * over. */
 void func_001D7920(void)
 {
     int k;
 
+#ifdef SW2E_PC
     if (NO_SPARKS())
         return;
+#endif
     for (k = 0; k < 0x10; k++) {
         u8 *s = SPARK(k);
 
@@ -970,19 +1058,19 @@ void func_001D79D0(float dt, u8 *e)
     }
 }
 
-/* 0x001D7AE0, 0xE4 bytes. Maybe starts a spark of colour `c` (0xB, 0xD, 0xC) and kind `k` on
+/* 0x001D7AE0, 0xE4 bytes, matching. Maybe starts a spark of colour `c` (0xB, 0xD, 0xC) and kind `k` on
  * event actor `i` (`a`): always when `now`, else at a 1 in 100 chance, unless one with its id
  * (i + 10 c + 1000) runs: 0x00253E40 into a free slot (time 72). */
 void func_001D7AE0(int i, u8 *a, u8 k, u8 c, int now)
 {
-    u16 id = (u16)((i & 0xFFFF) + c * 10 + 1000);
+    u16 id = (u16)((i & 0xFFFF) + (c * 10 + 1000));
     u8 *s;
 
     *(int *)PS2_PTR(0x70000D60) = 0xB;
-    g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-    if ((g_7000015C >> 0x10 & 0xFFFF) % 100 != 0 && now == 0)
+    (*(u32 *)PS2_PTR(0x7000015C)) = (*(u32 *)PS2_PTR(0x7000015C)) * 0x41C64E6D + 0x3039;
+    if (((*(u32 *)PS2_PTR(0x7000015C)) >> 0x10 & 0xFFFF) % 100 != 0 && now == 0)
         return;
-    if (func_001D7870((short)id) != 0)
+    if (func_001D7870(id) != 0)
         return;
     s = func_001D77B0();
     if (s == 0)
@@ -1437,18 +1525,19 @@ void func_001E10D0(int i, const float *light, const float *normal, const float *
     }
 }
 
-/* 0x001E1380, 0xF4 bytes. Puts event horse `i` in the frame: the effect pair of id `i`
+/* 0x001E1380, 0xF4 bytes, matching. Puts event horse `i` in the frame: the effect pair of id `i`
  * (0x001DBA70) gives its colour (+0x16, 0x002AD700) to its kind's model (0x002AD920), its actor
  * (0x0014F0C0), then the pair's 5 objects (0x0014F970). */
-void func_001E1380(int i)
+void func_001E1380(u16 i)
 {
-    u8 *r = func_001DBA70((short)i);
+    u8 *r = func_001DBA70(i);
     int k;
+    int c;
 
     if (r == 0)
         return;
-    i &= 0xFFFF;
-    func_002AD920((u8 *)PS2_PTR(0x006CDF60 + *(u16 *)EVA(0x18, i, 2) * 0x150), func_002AD700(r[0x16]));
+    c = func_002AD700(r[0x16]);
+    func_002AD920(g_006CDF50[*(u16 *)EVA(0x18, i, 2)] + 0x10, c);
     func_0014F0C0((u8 *)PS2_PTR(*(u32 *)EVA(0, i, 4)));
     for (k = 0; k < 5; k++, r += 4) {
         if (*(u32 *)r != 0)

@@ -81,37 +81,28 @@ void func_001E95F0(int *param_1, int param_2, int param_3, int param_4, int para
     *(u8 *)(g_0056CCC0 + 0xB) = 0x80;
 }
 
-/* 0x001EE4A0, 0xC8 bytes. */
+/* 0x001EE4A0, 0xC8 bytes, matching. */
 void func_001EE4A0(int param_1)
 {
-    int bVar2;
-    u8 * iVar3;
-    u32 uVar1;
-    u32 uVar4;
+    u32 k;
+    u8 *o;
+    u32 f;
+    int ok;
 
-    uVar4 = 0;
-    iVar3 = g_00693970;
-    do {
-        uVar1 = *(u32 *)(iVar3 + 0x80);
-        bVar2 = false;
-        if (((uVar1 & 1) != 0) && ((uVar1 & 0x8C40002) == 0)) {
-            bVar2 = true;
+    for (k = 0, o = g_00693970; k < 0x1AD; k++, o += 0x88) {
+        f = *(u32 *)(o + 0x80);
+        ok = 0;
+        if ((f & 1) != 0 && (!((f & 0x8C40002) != 0 ? 1 : 0)) != 0)
+            ok = 1;
+        if (ok && (f & 0x30) == 0) {
+            if (param_1 != 0) {
+                if (*(u8 *)(o + 0x79) != 0)
+                    continue;
+            } else if (*(u8 *)(o + 0x79) == 0)
+                continue;
+            func_001EE570(PS2_ADDR(o));
         }
-        if ((bVar2) && ((uVar1 & 0x30) == 0)) {
-            if (param_1 == 0) {
-                if (*(char *)(iVar3 + 0x79) != 0) goto LAB_001ee538;
-            }
-            else if (*(char *)(iVar3 + 0x79) == 0) {
-LAB_001ee538:
-                func_001EE570(PS2_ADDR(iVar3));
-            }
-        }
-        uVar4 = uVar4 + 1;
-        iVar3 = iVar3 + 0x88;
-        if (0x1AC < uVar4) {
-            return;
-        }
-    } while( true );
+    }
 }
 
 /* 0x001F0960, 0x2E4 bytes. */
@@ -299,16 +290,16 @@ void func_00255D00(u8 *param_1)
 void func_00255E00(int param_1)
 {
     g_0045D374 = 0;
-    *(u32 *)(g_005B4D80) = *(u32 *)(g_0076EC60);
-    *(u32 *)(g_005B4D80 + 0x4) = *(u32 *)(g_0076EC60 + 0x4);
+    *(float *)(g_005B4D80) = *(float *)(g_0076EC60);
+    *(float *)(g_005B4D80 + 0x4) = *(float *)(g_0076EC60 + 0x4);
     *(u32 *)(g_005B4D80 + 0xC) = 0x3F800000;
-    *(u32 *)(g_005B4D80 + 0x8) = *(u32 *)(g_0076EC60 + 0x8);
-    *(u32 *)(g_005B4D80 + 0x10) = *(u32 *)(g_0076EC60 + 0xC);
-    *(u32 *)(g_005B4D80 + 0x14) = *(u32 *)(g_0076EC60 + 0x10);
+    *(float *)(g_005B4D80 + 0x8) = *(float *)(g_0076EC60 + 0x8);
+    *(float *)(g_005B4D80 + 0x10) = *(float *)(g_0076EC60 + 0xC);
+    *(float *)(g_005B4D80 + 0x14) = *(float *)(g_0076EC60 + 0x10);
     *(u32 *)(g_005B4D80 + 0x1C) = 0x3F800000;
-    *(u32 *)(g_005B4D80 + 0x18) = *(u32 *)(g_0076EC60 + 0x14);
-    *(u32 *)(g_005B4D80 + 0x64) = *(u32 *)(g_0076EC60 + 0x18);
-    *(u32 *)(g_005B4D80 + 0x60) = *(u32 *)(g_0076EC60 + 0x1C);
+    *(float *)(g_005B4D80 + 0x18) = *(float *)(g_0076EC60 + 0x14);
+    *(float *)(g_005B4D80 + 0x64) = *(float *)(g_0076EC60 + 0x18);
+    *(float *)(g_005B4D80 + 0x60) = *(float *)(g_0076EC60 + 0x1C);
 }
 /* MISSING ['0x5b4d80', '0x5b4d84', '0x5b4d88', '0x5b4d90', '0x5b4d94', '0x5b4d98', '0x5b4de0', '0x5b4de4', '0x76ec60', '0x76ec64', '0x76ec68', '0x76ec6c', '0x76ec70', '0x76ec74', '0x76ec78', '0x76ec7c'] */
 

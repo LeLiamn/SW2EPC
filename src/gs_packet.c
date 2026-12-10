@@ -147,13 +147,23 @@ static inline void push_word(u32 v)
 static inline void send(u32 addr, u32 qwc)
 {
     u32 *d = g_70000158;
+#ifndef SW2E_PC
+    u32 **c = (u32 **)0x70000158;       /* the cursor itself */
 
+    d[0] = 0x30000000 | qwc;
+    d[1] = addr;
+    *c = d + 2;
+    /* then the two VIF codes one word at a time */
+    *(*c)++ = 0x13000000;
+    *(*c)++ = 0x51000000 | qwc;
+#else
     d[0] = 0x30000000 | qwc;
     d[1] = addr;
     g_70000158_SET(d + 2);
     /* then the two VIF codes one word at a time */
     push_word(0x13000000);
     push_word(0x51000000 | qwc);
+#endif
 }
 
 /* 0x00104250, 0x88 bytes, matching. Takes `size` bytes (rounded up to 16) from the frame's buffer. */
@@ -310,13 +320,26 @@ void func_001046E0(u8 *packet, int layer)
     func_00105230(packet + 0x60, layer);
 }
 
-/* 0x00104860, 0xA8 bytes. Sends an upload packet at once. */
+/* 0x00104860, 0xA8 bytes, matching. Sends an upload packet at once. */
 void func_00104860(u8 *packet)
 {
     u32 *d;
     u32 addr;
 
     send((u32)PS2_ADDR(packet), 6);
+#ifndef SW2E_PC
+    {
+        u32 **c = (u32 **)0x70000158;
+
+        addr = *(u32 *)(packet + 0x80);
+        d = *c;
+        d[0] = 0x30000000 | *(u32 *)(packet + 0x84);
+        d[1] = addr;
+        *c = d + 2;
+        *(*c)++ = 0;
+        *(*c)++ = 0x51000000 | *(u32 *)(packet + 0x84);
+    }
+#else
     d = g_70000158;
     addr = *(u32 *)(packet + 0x80);
     d[0] = *(u32 *)(packet + 0x84) | 0x30000000;
@@ -324,6 +347,7 @@ void func_00104860(u8 *packet)
     d[2] = 0;
     d[3] = *(u32 *)(packet + 0x84) | 0x51000000;
     g_70000158_SET(d + 4);
+#endif
     func_00105390(packet + 0x60);
 }
 
@@ -429,16 +453,25 @@ u64 func_00104D00(u8 *picture, int cbp, int layer)
 {
     u8 *h = func_00106F10(picture);
     u8 *data = h + *(u16 *)(h + 0xC) + *(u32 *)(h + 8);
-    int w, ht, step, count, size, i, at;
+    int w;
+    int at;
+    int ht;
+    int count;
+    int step;
+    int i;
+    int size;
 
-    if (h[0x13] == 5) {
-        w = 16;
-        step = 4;
-        ht = 16;
-    } else if (h[0x13] == 4) {
+    switch (h[0x13]) {
+    case 4:
         step = 1;
         w = 8;
         ht = 2;
+        break;
+    case 5:
+        w = 16;
+        step = 4;
+        ht = 16;
+        break;
     }
     /* other formats: not set (as in the original) */
     count = *(u16 *)(h + 0xE) / (w * ht);
@@ -485,7 +518,7 @@ void func_00104F60(u8 *data, int size, int layer)
     queue((u32)PS2_ADDR(data), (u32)(size + 0xF) >> 4, layer);
 }
 
-/* 0x00105020, 0x88 bytes. Sends `size` bytes at `data` at once, with the header and tail. */
+/* 0x00105020, 0x88 bytes, matching. Sends `size` bytes at `data` at once, with the header and tail. */
 void func_00105020(u8 *data, u32 size)
 {
     g_70000158_SET(func_00104470(g_70000158));
@@ -537,7 +570,7 @@ void func_001052E0(u8 *packet, int layer)
     queue((u32)PS2_ADDR(packet), 5, layer);
 }
 
-/* 0x00105390, 0x4C bytes. Sends a packet of one register write at once (no header). */
+/* 0x00105390, 0x4C bytes, matching. Sends a packet of one register write at once (no header). */
 void func_00105390(u8 *packet)
 {
     send((u32)PS2_ADDR(packet), 2);
@@ -567,7 +600,7 @@ void func_001054B0(u8 *packet, int layer)
     queue((u32)PS2_ADDR(packet), 3, layer);
 }
 
-/* 0x00105560, 0x7C bytes. Sends a flat sprite at once. */
+/* 0x00105560, 0x7C bytes, matching. Sends a flat sprite at once. */
 void func_00105560(u8 *packet)
 {
     g_70000158_SET(func_00104470(g_70000158));
@@ -598,7 +631,7 @@ void func_001056C0(u8 *packet, int layer)
     queue((u32)PS2_ADDR(packet), 6, layer);
 }
 
-/* 0x00105770, 0x7C bytes. Sends it at once. */
+/* 0x00105770, 0x7C bytes, matching. Sends it at once. */
 void func_00105770(u8 *packet)
 {
     g_70000158_SET(func_00104470(g_70000158));
@@ -643,7 +676,7 @@ void func_00105900(u8 *packet, int layer)
     queue((u32)PS2_ADDR(packet), 5, layer);
 }
 
-/* 0x001059B0, 0x7C bytes. Sends it at once. */
+/* 0x001059B0, 0x7C bytes, matching. Sends it at once. */
 void func_001059B0(u8 *packet)
 {
     g_70000158_SET(func_00104470(g_70000158));
@@ -708,7 +741,7 @@ void func_00105BE0(u8 *packet, int layer)
     queue((u32)PS2_ADDR(packet), 8, layer);
 }
 
-/* 0x00105C90, 0x7C bytes. Sends it at once. */
+/* 0x00105C90, 0x7C bytes, matching. Sends it at once. */
 void func_00105C90(u8 *packet)
 {
     g_70000158_SET(func_00104470(g_70000158));

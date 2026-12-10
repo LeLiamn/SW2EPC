@@ -247,10 +247,10 @@ static void func_00207DF0(u8 *m)
     b[6] = o[2] * -100.0f + b[6] + 0.0f;
 }
 
-/* 0x00207E90, 0x104 bytes. Places every unit's models (and the 15 extra ones). */
+/* 0x00207E90, 0x104 bytes, matching. Places every unit's models (and the 15 extra ones). */
 void func_00207E90(void)
 {
-    u32 k;
+    int k;
 
     for (k = 0; k < SU_COUNT; k = (u16)(k + 1)) {
         u8 *m;
@@ -269,7 +269,7 @@ void func_00207E90(void)
         }
     }
     for (k = 0; k < 0xF; k = (u16)(k + 1)) {
-        u8 *m = func_00207D40(k);
+        u8 *m = func_00207D40((u16)k);
 
         if (m != 0) {
             func_00207DF0(m);
@@ -405,7 +405,7 @@ u8 *func_0020B530(u8 *q, u8 *box, u8 *u, u16 *p)
     u8 *kinds = func_00207DA0(*p);
 
     for (k = 0; k < n; k++, box += 0x20)
-        func_002E18C0(q, (float *)(box), ((u8)p[4] + (kinds[k] + u[0x5B])) % 4);
+        func_002E18C0(q, (float *)(box), (u[0x5B] + (u8)p[4] + kinds[k]) % 4);
     return box;
 }
 

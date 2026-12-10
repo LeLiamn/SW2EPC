@@ -8,6 +8,10 @@
  * with a question mark are hypotheses.
  */
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00229A40   /* the original callers here see it this way */
+unsigned int *func_00229A40(unsigned int *, unsigned int);
+#endif
 #define SW2E_FILE_DRAW_LISTS_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -388,7 +392,9 @@ u32 *func_001CCAE0(u32 *p);
 u32 *func_001CCCD0(u32 *p);
 u32 *func_001CC880(u32 *p, u8 *a, u8 *b, u8 *c);
 u32 *func_00229340(u32 *p, int a, int b);
+#ifdef SW2E_PC
 u32 *func_00229A40(u32 *p);
+#endif
 u32 *func_001CA720(u32 *p, u8 *o, int a);
 void func_002AF470(int a, u8 *b, u8 *c, u8 *d);
 void func_001C9AC0(void);
@@ -754,12 +760,13 @@ void func_001C8ED0(u8 s)
 
 #define BATTLE_PAUSED() ((GAME_FLAGS & 0x20000) != 0 || (GAME_FLAGS & 0x40000) != 0)
 
-/* 0x001C9390, 0x140 bytes. Draws lists 6, 14 and 10. */
+/* 0x001C9390, 0x140 bytes, matching. Draws lists 6, 14 and 10. */
 void func_001C9390(void)
 {
     int paused = BATTLE_PAUSED();
+    u32 hide = GAME_FLAGS & 0x100000;
 
-    if (!paused && (GAME_FLAGS & 0x100000) == 0) {
+    if (!paused && hide == 0) {
         if (g_0072D0F0[6] != 0 || g_0072D0F0[14] != 0)
             SP_PKT_SET(func_001CCC00(SP_PKT));
         if (g_0072D0F0[6] != 0) {
@@ -781,22 +788,23 @@ void func_001C9390(void)
     SP_LIST = 0;
 }
 
-/* 0x001C94D0, 0xE4 bytes. Draws list 7 with its own camera. */
+/* 0x001C94D0, 0xE4 bytes, matching. Draws list 7 with its own camera. */
 void func_001C94D0(int a)
 {
     int paused = BATTLE_PAUSED();
+    u32 hide = GAME_FLAGS & 0x100000;
 
-    if (!paused && (GAME_FLAGS & 0x100000) == 0 && g_0072D0F0[7] != 0) {
-        SP_LIST = 7;
+    if (!paused && hide == 0 && g_0072D0F0[7] != 0) {
         g_0045D378 = a;
+        SP_LIST = 7;
         TEMP_CAMERA_BEGIN();
         func_001C9070();
         func_001C9A40();
         func_001CA620();
         func_001C9A90();
         TEMP_CAMERA_END();
-        SP_LIST = 0;
     }
+    SP_LIST = 0;
 }
 
 /* 0x001C98D0, 0xD8 bytes, matching. Packets for object `o`'s meshes (matrix, then each mesh). */
@@ -821,25 +829,35 @@ u32 *func_001C98D0(u32 *p, u8 *o)
     return p;
 }
 
-/* 0x001C9AC0, 0xE4 bytes. Draws list 3 (the shadowed objects?). */
+/* The original passes the object's word +0x24 on as a second argument 0x00229A40 never reads. */
+#ifdef SW2E_PC
+#define CALL_00229A40(p, o) func_00229A40(p)
+#else
+#define CALL_00229A40(p, o) func_00229A40(p, *(u32 *)((o) + 0x24))
+#endif
+
+/* 0x001C9AC0, 0xE4 bytes, matching. Draws list 3 (the shadowed objects?). */
 void func_001C9AC0(void)
 {
     u32 *p;
+    u8 *l;
     u8 *o;
 
+    p = SP_PKT;
+    l = LIST(3);
     SP_LIST = 3;
-    p = func_00229340(SP_PKT, 2, 0x6F);
-    for (o = HEAD(3, 0x22C); o != 0; o = NEXT(o, 0x11C)) {
+    p = func_00229340(p, 2, 0x6F);
+    for (o = PS2_LOADP(u8 *, l + 0x22C); o != 0; o = NEXT(o, 0x11C)) {
         p = (u32 *)PS2_PTR(func_00229800(p));
         p = func_001CCCD0(p);
         p = func_001CA720(p, o, 0);
-        p = func_00229A40(p);
+        p = CALL_00229A40(p, o);
     }
-    for (o = HEAD(3, 0x33C); o != 0; o = NEXT(o, 0x10C)) {
+    for (o = PS2_LOADP(u8 *, l + 0x33C); o != 0; o = NEXT(o, 0x10C)) {
         p = (u32 *)PS2_PTR(func_00229800(p));
         p = func_001CCCD0(p);
         p = func_001CA720(p, o, 0);
-        p = func_00229A40(p);
+        p = CALL_00229A40(p, o);
     }
     SP_PKT_SET(func_001CCCD0(p));
 }
@@ -866,15 +884,16 @@ void func_001C9BB0(void)
     SP_PKT_SET(p);
 }
 
-/* 0x001C9CB0, 0x9C bytes. */
+/* 0x001C9CB0, 0x9C bytes, matching. */
 void func_001C9CB0(void)
 {
     u32 *p = SP_PKT;
+    u8 *l = LIST(SP_LIST);
     u8 *o;
 
-    for (o = HEAD(SP_LIST, 0xF4); o != 0; o = NEXT(o, 0xF4))
+    for (o = PS2_LOADP(u8 *, l + 0xF4); o != 0; o = NEXT(o, 0xF4))
         p = func_001C98D0(p, o);
-    for (o = HEAD(SP_LIST, 0x22C); o != 0; o = NEXT(o, 0x11C))
+    for (o = PS2_LOADP(u8 *, l + 0x22C); o != 0; o = NEXT(o, 0x11C))
         p = func_001C98D0(p, o);
     SP_PKT_SET(p);
 }
@@ -1568,23 +1587,25 @@ u32 *func_001CCBE0(u32 *p)
 /* 0x001CCC00, 0xD0 bytes. Starts the 3D packets (resets the cached state). */
 u32 *func_001CCC00(u32 *p)
 {
+    Qword *q;
+
     p[0] = 0x30000007;
     p[1] = (u32)PS2_ADDR(g_00426380);
     p[2] = 0x11000000;
     p[3] = 0x50000007;
-    p[4] = 0x10000002;
-    p[5] = 0;
-    p[6] = 0x11000000;
-    p[7] = 0x50000002;
-    *(u64 *)(p + 8) = 0x1000000000008001ULL;
-    *(u64 *)(p + 10) = 0xE;
-    *(u64 *)(p + 0xC) = ((u64)func_00100FE0() & 0xFFFFFFFF) | 0x13A000000ULL;
-    *(u64 *)(p + 0xE) = 0x4E;
+    q = (Qword *)(p + 4);
+    ((u32 *)q)[0] = 0x10000002;
+    ((u32 *)q)[1] = 0;
+    ((u32 *)q)[2] = 0x11000000;
+    ((u32 *)q)[3] = 0x50000002;
+    q++;
+    q = put_qword(q, 0x1000000000008001ULL, 0xE);
+    q = put_qword(q, (u64)(u32)func_00100FE0() | 0x13A000000ULL, 0x4E);
     g_0045CD90 = 1;
     g_0045CD8C = 0x6F;
     g_0045CD88 = 0;
     g_0045CD94 = 0x1E;
-    return p + 0x10;
+    return (u32 *)q;
 }
 
 /* 0x001CCCD0, 0x50 bytes, matching. */

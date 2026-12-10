@@ -115,26 +115,6 @@ void func_001D8170(u8 *p)
     }
 }
 
-/* 0x001D83D0, 0xB4 bytes. Drops event object `a`'s models. */
-void func_001D83D0(u8 *p)
-{
-    u16 a;
-    u8 *o, *m;
-    int k;
-
-    ARG(p, &a);
-    o = func_001D7870(a);
-    if (o == 0)
-        return;
-    for (k = 0; k < 3; k++) {
-        m = PS2_LOADP(u8 *, (o + 0x14 + k * 4));
-        if (m != 0) {
-            FL38(m) |= 8;
-            PS2_STOREP(u8 *, (o + 0x14 + k * 4), 0);
-        }
-    }
-}
-
 /* 0x001D8490, 0xF4 bytes, matching. Registers a model embedded in event file 0xB6. */
 void func_001D8490(u8 *p)
 {
@@ -327,15 +307,18 @@ int func_001D93B0(u32 *e, float *dt)
     return !(f[0x12] < f[0x10]);
 }
 
-/* 0x001D9490, 0x178 bytes. Draws the event scene (`k`: 0 full screen, 1 or 2 a player's half). */
+/* 0x001D9490, 0x178 bytes, matching. Draws the event scene (`k`: 0 full screen, 1 or 2 a player's half). */
 void func_001D9490(u32 *e, int k)
 {
-    int a = 0, b = 0;
+    int b, a;
 
+#ifdef SW2E_PC
+    a = b = 0;   /* (left unset by the original when k is not 1 or 2) */
+#endif
     g_0045D2C0_SET(g_00730570[g_0045D3E0]);
     if (k == 1) {
-        a = 2;
         b = 0;
+        a = 2;
     } else if (k == 2) {
         a = 3;
         b = 1;
@@ -611,7 +594,7 @@ void func_001DB520(u8 *p)
 }
 
 /* 0x001DBA70, 0x58 bytes, matching. The player's item model shown for `k` (0: none). */
-u8 *func_001DBA70(short k)
+u8 *func_001DBA70(u16 k)
 {
     u8 *r = g_0045D3F8[g_0045D3E0];
     int i;

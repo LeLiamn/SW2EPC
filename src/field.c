@@ -1286,17 +1286,23 @@ void func_00190E50(u8 *map, float *out, float *p)
 /* 0x00190FD0, 0x13C bytes. The same at height 0. */
 void func_00190FD0(u8 *map, float *out, float *p)
 {
-    if (U8(map, 0xF8) < 2) {
-        out[0] = p[0];
-        out[1] = 0.0f;
-        out[2] = p[1];
-        out[3] = 1.0f;
-    } else {
-        u8 *part = part_of(map, p);
+    if (1 < U8(map, 0xF8)) {
+        u8 c[2], *e, k;
+        u8 *part;
 
+        c[0] = (u8)((int)p[0] / 5000);
+        c[1] = (u8)((int)p[1] / 5000);
+        e = province_at(map, c);
+        k = e == 0 ? 0 : U8(PTR(e, 0), 9);
+        part = map + k * 0x10;
         out[0] = p[0] - *(float *)(part + 0x78);
         out[1] = 0.0f;
         out[2] = p[1] - *(float *)(part + 0x7C);
+        out[3] = 1.0f;
+    } else {
+        out[0] = p[0];
+        out[1] = 0.0f;
+        out[2] = p[1];
         out[3] = 1.0f;
     }
 }

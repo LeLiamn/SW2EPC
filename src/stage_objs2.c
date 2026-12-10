@@ -11,6 +11,18 @@
 
 #define SW2E_FILE_STAGE_OBJS2_C
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+/* The original callers here pass the float last (same registers: a0-a2 then f12). */
+#define SW2E_OWN_PROTO_func_001FD4B0
+void func_001FD4B0(unsigned char *o, unsigned int id, unsigned char *p, float f);
+#define OBJ_MOVE(f, o, id, p) func_001FD4B0(o, id, p, f)
+#else
+#define OBJ_MOVE(f, o, id, p) func_001FD4B0(f, PS2_ADDR(o), id, PS2_ADDR(p))
+#endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0027E990   /* the original callers here see it this way */
+void *func_0027E990(unsigned int kind, unsigned char *u, unsigned int arg);
+#endif
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -179,28 +191,27 @@ int func_002BC680(u8 *a, int *b)
     return 1;
 }
 
-/* 0x002BC770, 0x108 bytes. Sets object `o` moving (`k`: 3 stop, 2 go, 1/0 along a path). */
+/* 0x002BC770, 0x108 bytes, matching. Sets object `o` moving (`k`: 3 stop, 2 go, 1/0 along a path). */
 int func_002BC770(u8 *o, u32 k, u32 s, u8 v)
 {
     u8 *r = func_0027E660(o), *q;
 
-    if (r != 0 && r[8] == s && (signed char)r[10] != -1 && (q = func_002BBF40(r[10])) != 0) {
+    if (r != 0 && r[8] == s && r[10] != 0xFF && (q = func_002BBF40(r[10])) != 0) {
         func_002A5B10(*(u32 *)(q + 4));
         func_002BBF00(r[10]);
     }
     func_0027E6A0(o);
-    k &= 0xFF;
-    if (k == 3) {
-        o[0x68] = 0;
-        return 1;
-    }
-    if (k == 2) {
-        o[0x68] = v;
-        return 1;
-    }
-    if (k == 1 || k == 0) {
+    switch ((u8)k) {
+    case 0:
+    case 1:
         func_0027E990(s, o, k);
         o[0x68] = v;
+        return 1;
+    case 2:
+        o[0x68] = v;
+        return 1;
+    case 3:
+        o[0x68] = 0;
         return 1;
     }
     return 0;
@@ -373,10 +384,11 @@ int func_002BE3A0(int k, int a, char c)
     return func_0027E5F0(k) != 0 || kind_ok_2BE3A0(c);
 }
 
-/* 0x002BE420, 0xC8 bytes. */
+/* 0x002BE420, 0xC8 bytes, matching. */
 int func_002BE420(int k, int a, char c)
 {
     u8 *r = func_0027E5F0(k);
+    int ok;
 
     if (r != 0 && r[10] == 0) {
         func_002BE350(r);
@@ -384,7 +396,20 @@ int func_002BE420(int k, int a, char c)
         func_0027E610(k);
         r = 0;
     }
-    if (c == 2 || c == 0)
+    switch ((u8)c) {
+    case 0:
+    case 2:
+        ok = 1;
+        break;
+    case 1:
+    case 3:
+        ok = 0;
+        break;
+    default:
+        ok = 0;
+        break;
+    }
+    if (ok)
         return r != 0;
     return r == 0;
 }
@@ -407,37 +432,48 @@ void func_002BEAE0(int *rec, u32 size)
     }
 }
 
-/* 0x002BEE30, 0xA4 bytes. */
-int func_002BEE30(int o, u8 *v, u32 k)
+/* 0x002BEE30, 0xA4 bytes, matching. */
+int func_002BEE30(int o, u8 *v, u8 k)
 {
     u8 *r;
 
     func_0027E610(o);
-    k &= 0xFF;
-    if (k == 3 || k == 2)
-        return 1;
-    if (k == 1 || k == 0) {
+    switch ((u8)k) {
+    case 0:
+    case 1:
         r = func_0027E8C0(o, k);
-        if (r == 0)
-            return 0;
-        r[10] = *v;
+        if (r != 0) {
+            r[10] = *v;
+            return 1;
+        }
+        break;
+    case 2:
+    case 3:
         return 1;
     }
     return 0;
 }
 
-/* 0x002BFAB0, 0xDC bytes. Moves the object's parts along their paths. */
+/* 0x002BFAB0, 0xDC bytes, matching. Moves the object's parts along their paths. */
 void func_002BFAB0(float dt, u8 *o)
 {
-    u8 *r = func_0027E660(o), *s = g_00796040[r[10]];
-    u8 *b = func_001FF140(func_001FF120(*(short *)(o + 0x54)));
-    float f = *(float *)(r + 4);
-    short *m = (short *)(b + 0x30);
-    u16 n = *(u16 *)(b + 4), j;
+    u8 *r, *s, *b;
+    float f;
+    u32 n;
+    u32 j;
+    u16 *m;
 
-    for (j = 0; j < n; j++) {
-        func_001FD4B0(dt * (1.0f - f), PS2_ADDR(o), *m, PS2_ADDR(s + 0x60));
-        m = (short *)func_001FF230((u8 *)m);
+    r = func_0027E660(o);
+    s = g_00796040[r[10]];
+    b = func_001FF140((u16)func_001FF120(*(u16 *)(o + 0x54)));
+    f = 1.0f - *(float *)(r + 4);
+    j = 0;
+    m = (u16 *)(b + 0x30);
+    n = *(u16 *)(b + 4);
+
+    for (; j < n; j++) {
+        OBJ_MOVE(dt * f, o, *m, s + 0x60);
+        m = (u16 *)func_001FF230((u8 *)m);
         s += 0x60;
     }
 }
@@ -495,14 +531,28 @@ int func_002C1540(u8 *o, int a)
     return func_002C33C0(o, a);
 }
 
-/* 0x002C2240, 0xA4 bytes. */
+/* 0x002C2240, 0xA4 bytes, matching. */
 int func_002C2240(int k, int a, char c)
 {
     u8 *r = func_0027E5F0(k);
+    int ok;
 
     if (r == 0)
         return 0;
-    if (!(c == 2 || c == 0) || r[0xB] == 0)
+    switch ((u8)c) {
+    case 0:
+    case 2:
+        ok = 1;
+        break;
+    case 1:
+    case 3:
+        ok = 0;
+        break;
+    default:
+        ok = 0;
+        break;
+    }
+    if (ok == 0 || r[0xB] == 0)
         func_0027E610(k);
     return 1;
 }
@@ -564,7 +614,7 @@ int func_002C3560(u8 *o, u32 k)
 }
 
 /* 0x002C3AD0, 0x8C bytes. Whether all the switches of group `k` are on (2) or not (3). */
-int func_002C3AD0(int k)
+static int func_002C3AD0(int k)
 {
     int *l = g_00412470[k];
 
@@ -608,19 +658,26 @@ void func_002C37E0(int id, int a, int b)
     }
 }
 
-/* 0x002C3B60, 0xA0 bytes. Map object kind handler (state): the switch group `*data`'s state
+/* 0x002C3B60, 0xA0 bytes, matching. Map object kind handler (state): the switch group `*data`'s state
  * (0x002C3AD0); in event battles a group all on (or 0/2) also shows on the stage units. */
 int func_002C3B60(int k, u8 *data)
 {
     u8 id = data[0], s = (u8)func_002C3AD0(id);
     int on;
 
-    if (s == 3 || s == 1)
-        on = 0;
-    else if (s == 2 || s == 0)
+    switch (s) {
+    case 0:
+    case 2:
         on = 1;
-    else
+        break;
+    case 1:
+    case 3:
         on = 0;
+        break;
+    default:
+        on = 0;
+        break;
+    }
     if (on && (*(u32 *)(g_00669D60 + 0x200) & 0x100000) != 0)
         func_002C37E0(id, 0, 1);
     return s;
