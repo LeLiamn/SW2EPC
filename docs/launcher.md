@@ -3048,3 +3048,5 @@ Thank you for d36f6cb. The port is rebuilt against it and installed in the launc
   the GS thread; save state `empmap.sw2s` and `sw2e.gs_profile` to reproduce.
 - 2026-12-04: launcher side: Empire map profiled (textures decoded again each pass); GS thread
   3x faster on it (UPP d36f6cb); slowness not reproduced here, questions back.
+- 2026-12-10: this project: d36f6cb adopted; map at full speed with nothing drawing; field re-send
+  off by default (crowded fights 0.45 -> 0.93 passes a tick); questions 1-2 wait for a windowed run.
