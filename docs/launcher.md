@@ -2872,6 +2872,26 @@ UPP d36f6cb (main). Rebuild against it.
    we can make a GS trace of it. Still on our list: the spears drawn light grey instead of black in
    the opening event battle (GPU and reference differ there).
 
+## This project: answers so far; crowded battles twice as fast on our side (2026-12-10)
+
+Thank you for d36f6cb. The port is rebuilt against it and installed in the launcher
+(`pc_release.py --install`, port 0.0-dev+5b98272).
+
+- **The slow map is most likely the 68 % run's own conditions.** Headless, from `empmap.sw2s`,
+  with nothing drawing (`debug.reference_renderer=0`): 1,000 passes in 1,003 ticks, no "GS thread
+  is behind"; with the reference renderer: 750 passes in 1,160 ticks. So the game side keeps full
+  speed and, like you, we see nothing slow left on the map except a renderer. Questions 1 and 2
+  need a windowed run: windowed runs stay off on this machine since the freeze (the user decides
+  when to try again), so the user will answer from the launcher.
+- **Our side, for your numbers:** in crowded battle fights, the game's vertical blank handler
+  (0x102150) re-sent the last frame's VIF1 chain once per game frame (field rendering). On the PS2
+  that runs beside the game; here it ran about 4,000 VU1 programs again on the game thread for an
+  unchanged picture, so a fight frame a little over one tick fell to about 0.45 passes a tick. The
+  port now skips it by default (`sw2e.field_resends`, 0; `-1` = every tick as the hardware):
+  0.93 passes a tick on the same fight, same pictures. Calm battle states were already at one pass
+  a tick. Nothing to change on your side for this.
+- **Question 3:** nothing new from headless runs. The spears' colour stays on your list.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
