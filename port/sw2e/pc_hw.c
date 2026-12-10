@@ -111,11 +111,13 @@ void sw2e_intr_enable(void)
 }
 
 /* system.c's vertical blank handler re-sends the last frame's DMA chain while the game builds the
- * next one (field rendering: the other field gets the same picture). The PS2 game runs at 30
- * frames a second, so that is one re-send per frame. On the PC a slow frame spans many ticks, and
- * every re-send runs the emulated VU1 again (thousands of programs) for the same picture: the
- * frame gets slower still. Option sw2e.field_resends = re-sends allowed per game frame (default
- * 1, the PS2's rate at full speed; -1 = every tick, as the hardware). */
+ * next one (field rendering: the other field's buffer gets the same picture). On the PS2 the
+ * re-send runs on the DMA and VU1 beside the game, nearly free. On the PC it runs the emulated
+ * VU1 again (thousands of programs) on the game's own time for a picture that does not change: a
+ * battle frame that takes a little more than one tick then drops under 30 frames a second
+ * (measured on a crowded fight: 0.45 game passes a tick with one re-send, 0.93 without, same
+ * picture). Option sw2e.field_resends = re-sends allowed per game frame (default 0; -1 = every
+ * tick, as the hardware). */
 extern const upp_platform *sw2e_platform;
 static volatile int g_resends;
 
@@ -129,7 +131,7 @@ int sw2e_field_resend(void)
     static int limit = -2;
 
     if (limit == -2)
-        limit = (int)sw2e_platform->option_number("sw2e.field_resends", 1);
+        limit = (int)sw2e_platform->option_number("sw2e.field_resends", 0);
     if (limit < 0)
         return 1;
     if (g_resends >= limit)
