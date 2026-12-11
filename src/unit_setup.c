@@ -234,17 +234,17 @@ typedef u8 Model;
  * kind (+0x158): per slot a motion and a node (-1: none); the set's two modes (+0x13, +0x15)
  * decide the three flags passed for each slot. A slot's object follows the unit's actor. Whether
  * all of them started. In the original, a mode outside its cases keeps the flags of the slot
- * before (undefined for the first). */
+ * before (undefined for the first). The kind byte is unsigned (0xFF = none). */
 int func_00164B40(Unit *u, int set)
 {
     u8 *r = func_0016CF30(U8(u, 0x158));
-    char *p = (char *)(r + set * 8 + 3);
+    u8 *p = r + set * 8 + 3;
     u8 *s = u;
     u32 k = 0;
     int a = 0, b = 0, c = 0;
 
     for (;;) {
-        if (p[0] != -1) {
+        if (p[0] != 0xFF) {
             switch (r[set + 0x13]) {
             case 0:
                 a = 1;
