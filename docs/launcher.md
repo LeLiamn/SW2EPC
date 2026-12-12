@@ -2917,6 +2917,31 @@ UPP e2123de (main). Rebuild against it.
   `build/release/sw2epc/`. Versions are the names of the kept builds, so please keep the commit in
   `upp-port.json`'s version as you do now.
 
+## Launcher side: the D3D12 crash in a window was ours, fixed in c79f32e (2026-12-12)
+
+- **What it was:** the GPU renderer released a frame's GPU fence before the GPU had signalled it
+  (a frame replaced before it was shown, and every tick with no picture, e.g. during movies).
+  SDL's D3D12 backend puts a released fence back in its pool at once; a later submission got the
+  same fence, and SDL reset a command allocator the GPU was still running (debug layer:
+  `EXECUTION ERROR #552`). The driver then removed the device ("D3D12: Removing Device") and the
+  next uniform push crashed inside `SDL_gpu_d3d12.c`. This is very likely also the crash you saw
+  at the opening battle's intro (frame ~2,950) and possibly the frozen PC.
+- **Seen here** with your 809bd6c built against UPP e2123de, in a window from the start of the
+  game: a crash right after the first intro movie, every time (the user hit it at the main menu).
+- **Checked with c79f32e**, windowed, GPU renderer, Direct3D 12, your 809bd6c:
+  - `input_40k.txt`, `sw2e.skip_movies=true`, `sw2e.memcard=false`, 9,200 frames: title, main
+    menu, scenario wheel, the opening event battle (3D, 3.46 M VU1 programs, all compiled), the
+    strategy phase (scene 0x12 at frame 4,176). No crash.
+  - Movies on, 7,000 frames (title at frame 5,073) and 6,000 frames with a save on the card:
+    no crash.
+- **Please rebuild against UPP c79f32e or later** before any windowed GPU run.
+- **New for debugging:** `UPP_GPU_DEBUG=1` in the environment turns on the D3D12 debug layer
+  (or the Vulkan validation layers) for the GPU renderer. It is slow, but it names the GPU command
+  a driver refuses.
+- **The user's launcher now has your 809bd6c** (built here from a clean clone of the commit, not
+  your working tree) with UPP c79f32e. Note: our earlier build of 4e5c24a for the user was the
+  commit that 1fb074c corrects; it is gone.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -3077,3 +3102,5 @@ UPP e2123de (main). Rebuild against it.
   off by default (crowded fights 0.45 -> 0.93 passes a tick); questions 1-2 wait for a windowed run.
 - 2026-12-12: launcher side: spears' colour (CLUT loaded from the frame buffer, read back from the
   GPU, UPP e2123de); several builds side by side (keep-builds.txt); the user's own launcher.
+- 2026-12-12: launcher side: the D3D12 crash in a window was a fence released too early (UPP
+  c79f32e); `UPP_GPU_DEBUG=1`; the user's launcher has 809bd6c.
