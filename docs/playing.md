@@ -50,7 +50,8 @@ and a later run starts from it in a few seconds (`port/sw2e/save_state.c`):
 
 - `--opt sw2e.save_state=build/states/NAME.sw2s` records what is needed and saves when
   **Select + L1 + R1** are pressed on pad 1 (keyboard: Backspace + Q + E), as often as wanted
-  (each save replaces the file); `sw2e.save_frame=F` or `sw2e.save_scene=N` (after
+  (each save replaces the file); `sw2e.save_frame=F`, `sw2e.save_scene=N` or
+  `sw2e.save_word=ADDR=VALUE` (a game word holding a value; all three after
   `sw2e.save_delay` passes, default 300) save once by themselves.
 - `--opt sw2e.load_state=build/states/NAME.sw2s` starts the run there.
 

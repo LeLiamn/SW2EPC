@@ -16,9 +16,12 @@ the same runs.
 | `rules_new_officer.txt` | `sw2e.input_on` | main menu to New Officer by the menu cursor (byte `0x0076F3D7`: 0 Empire, 1 Free, 2 Archives, 3 New Officer), then in scene 0x14 a loop that types a letter, goes down to ENTER and back: it walks through the name, appearance and musou symbol screens. Start with `700:cross,1000:start,1900:down` |
 | `rules_archives.txt` | `sw2e.input_on` | main menu to Archives (scene 0x0D), then opens the Archives entry whose index is in the third rule (`0x0073135A`, byte: 0 Officers, 1 Troops, 2 Gallery, 3 Weapons, 4 Growth, 5 Move Lists, 6 Mount Stats, 7 Policies, 8 Tactics, 9 Formations; the file has 1) again and again: in any open page (`0x00731334` = 1-14) a few presses, then back out. Start with `700:cross,1000:start,1900:down`. For the Gallery's Artwork / Events sub-pages change the in-page string to `cross,...` / `down,down,cross,...` |
 | `rules_decree.txt` | `sw2e.input_on` | strategy phase: takes the "Decree" entry every turn (moves the cursor down to entry 2); with no order left (`0x0068F006`, byte = 0: entries 0-4 are off) ends the turn instead; answers YES to the threat question like `rules_end_turn` |
+| `rules_joint.txt` | `sw2e.input_on` | battle phase: JOINT ATTACK (menu entry 2, page 12) when an allied force has asked for help (`0x0068F035`, one bit per force), PROCEED (entry 6) otherwise; then the fief, a general and on through scene 0x09 like `rules_defend`, with `rules_fight`'s moves in the battle. Help windows (`0x7BFDD8` > 24) are closed with cross. Changing entry 2 / page 12 / word `0x68F034` to 3 / 13 / `0x68F038` gives HELP ALLY |
+| `poke_allies.txt` | `sw2e.poke` | at the turn's command menu, makes force 0 (the player in `empmap.sw2s`) allied (relation kind 1, bytes +0x2D + g of its force record, table `0x7B4010`, 0x78 bytes each) with forces 1-24, so that the computer forces' attacks ask the player for help. Run 2026-12-13 from `empmap.sw2s` with `input_40k.txt` + `rules_joint.txt`: an ally asked during turn 1's computer attacks, turn 2's JOINT ATTACK battle ran 12,000 frames. HELP ALLY requests (an attacked ally) did not come in five runs |
 
-A rule is `ADDR=VALUE[&ADDR=VALUE...]:BUTTON,BUTTON...` (see `port/sw2e/ps2_pad.c`); while a rule
-matches it replaces the frame-timed script. The words the rules look at:
+A rule is `ADDR=VALUE[&ADDR=VALUE...]:BUTTON,BUTTON...` (see `port/sw2e/ps2_pad.c`; `ADDR>VALUE`,
+`ADDR<VALUE` and `ADDR!VALUE` compare instead; an unknown button name such as `none` presses
+nothing); while a rule matches it replaces the frame-timed script. The words the rules look at:
 
 - `0x7B4E4C`: the current Empire screen (16 = the turn's command menu, 21 = the after-battle /
   results screens);
@@ -29,6 +32,7 @@ matches it replaces the frame-timed script. The words the rules look at:
   `0x7B98B8 + 4 x k`: 1 when fief k may be invaded; `0x7B95E8`: the line-up entry (8 = start);
   `0x7B95EC`: the officer list is open; `0x7B95FC`: the general's slot (-1 = empty);
   `0x45D898`: the current scene; `0x749A10`: scene 0x09's menu page;
+- `0x7BFDD8`: frames since a help window opened (0 = none open; the game takes cross from 25 on);
 - `0x7B9A04`: the yes / no choice of the question box (1 = no, the default). The box flips it
   while left or right is held, so the rule presses left until it reads 0, then cross.
 

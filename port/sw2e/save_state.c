@@ -11,7 +11,9 @@
  *
  *   --opt sw2e.save_state=PATH   records, and saves to PATH at the first pass where
  *        sw2e.save_frame=F  (the runtime's frame F or later), or
- *        sw2e.save_scene=N  (scene N has run sw2e.save_delay passes, default 300)
+ *        sw2e.save_scene=N  (scene N has run sw2e.save_delay passes, default 300), or
+ *        sw2e.save_word=ADDR=VALUE  (the 32-bit word at hex PS2 address ADDR has held the
+ *                     decimal VALUE for sw2e.save_delay passes in a row)
  *        and the disc reader is idle; and any time Select + L1 + R1 are pressed on pad 1
  *        (keyboard: Backspace + Q + E), overwriting PATH.
  *   --opt sw2e.load_state=PATH   loads PATH before the loop's first pass.
@@ -515,6 +517,20 @@ void sw2e_state_pass(void)
         if ((frame >= 0 && P->frame_count() >= (uint64_t)frame)
             || (want >= 0 && scene == (unsigned)want && scene_passes >= delay))
             due = 2;
+        {
+            static int word_passes;
+            const char *w = P->option_string("sw2e.save_word", "");
+            char *e;
+            unsigned long a = strtoul(w, &e, 16);
+
+            if (w[0] && *e == '=' && a + 4 <= 0x02000000ul
+                && *(const int *)(sw2e_ram + a) == (int)strtol(e + 1, NULL, 10)) {
+                if (++word_passes >= delay)
+                    due = 2;
+            } else {
+                word_passes = 0;
+            }
+        }
     }
     if (g_pending)
         due = due ? due : g_pending;
