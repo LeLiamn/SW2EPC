@@ -326,8 +326,8 @@ void func_00179320(void)
 }
 /* MISSING ['0x574e20', '0x574e24', '0x574e28', '0x574e2c', '0x574e70', '0x574e74', '0x574e78', '0x574e7c', '0x574e80', '0x574e84', '0x574e88', '0x574e8c', '0x574e90', '0x574e94', '0x574e98', '0x574e9c'] */
 
-/* 0x0017E240, 0x114 bytes. */
-int func_0017E240(int param_1, u32 *param_2, int param_3, int param_4, int param_5)
+/* 0x0017E240, 0x114 bytes. The first parameter is a float (f12). */
+int func_0017E240(float param_1, u32 *param_2, int param_3, int param_4, int param_5)
 {
     int iStack_4;
     int iVar5;
@@ -350,7 +350,7 @@ int func_0017E240(int param_1, u32 *param_2, int param_3, int param_4, int param
         param_2[1] = (u32)PS2_ADDR(puVar8);
         param_2[uVar1 * 0xc + 10] = 0;
         param_2[uVar1 * 0xc + 9] = param_4;
-        param_2[uVar1 * 0xc + 8] = param_1;
+        *(float *)&param_2[uVar1 * 0xc + 8] = param_1;
         uVar2 = puVar4[1];
         uVar6 = puVar4[2];
         uVar7 = puVar4[3];
@@ -365,7 +365,7 @@ int func_0017E240(int param_1, u32 *param_2, int param_3, int param_4, int param
         param_2[uVar1 * 0xc + 10] = uVar2;
         *(ps2ptr *)PS2_PTR((iStack_4 * 4 + uVar2 + 0x20)) = PS2_ADDR(puVar8);
         param_2[uVar1 * 0xc + 9] = param_4;
-        param_2[uVar1 * 0xc + 8] = param_1;
+        *(float *)&param_2[uVar1 * 0xc + 8] = param_1;
         uVar2 = puVar4[1];
         uVar6 = puVar4[2];
         uVar7 = puVar4[3];

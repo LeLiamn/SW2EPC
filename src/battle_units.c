@@ -1218,9 +1218,9 @@ void func_001784E0(float dt)
         if (!BIT(u, 0x198, 1) || BIT(u, 0x19C, 7))
             continue;
         if (g_0045D2A0 == 0)
-            func_0017E240(S32(PTR(u, 0x114), 0x88), (u32 *)g_005B0D80, PS2_ADDR(u + 0x40), PS2_ADDR(u), 0);
+            func_0017E240(F32(PTR(u, 0x114), 0x88), (u32 *)g_005B0D80, PS2_ADDR(u + 0x40), PS2_ADDR(u), 0);
         if (S32(u, 0x11C) != 0)
-            func_0017E240(S32(PTR(u, 0x114), 0x88), (u32 *)g_005B2BB0, PS2_ADDR(u + 0x40), PS2_ADDR(u),
+            func_0017E240(F32(PTR(u, 0x114), 0x88), (u32 *)g_005B2BB0, PS2_ADDR(u + 0x40), PS2_ADDR(u),
                           (u32)(S32(u, 0x118) - 0x3D) < 3);
     }
     if (SETTING_VIEW != 4 && SETTING_VIEW != 2) {

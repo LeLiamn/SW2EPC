@@ -270,16 +270,16 @@ int func_00150E10(Unit *u)
 }
 
 /* 0x00150FD0, 0x1E8 bytes. Places a unit beside `other`: on its left or right (`side` 0x55:
- * left; -1: the side it already is on), 100 units aside, 2.3 up, 11.9 ahead, facing as it does.
+ * left; 0xFFFF: the side it already is on), 100 units aside, 2.3 up, 11.9 ahead, facing as it does.
  * Whether it went left (?). */
-int func_00150FD0(Unit *u, Unit *other, short side)
+int func_00150FD0(Unit *u, Unit *other, u16 side)
 {
     float d[4], m[4][4], off[4], v[4];
     int left, i, k;
 
     for (i = 0; i < 4; i++)
         d[i] = F32(u, 0x40 + i * 4) - F32(other, 0x40 + i * 4);
-    if (side == -1) {
+    if (side == 0xFFFF) {
         float a = vu0_angle(d[0], d[2]) - F32(other, 0x54);
 
         if (PI < a)
@@ -318,7 +318,7 @@ int func_001511C0(Unit *u, Unit *other, u8 kind)
     PTR_SET(u, 0x288, other);
     U8(u, 0x274) = kind;
     PTR_SET(other, 0x28C, u);
-    action = func_00150FD0(u, other, -1) == 0 ? 0x56 : 0x55;
+    action = func_00150FD0(u, other, 0xFFFF) == 0 ? 0x56 : 0x55;
     func_001CF000(u, other);
     U8(other, 0x154) = U8(u, 0x154);
     if (U8(u, 0x14E) < 2) {
