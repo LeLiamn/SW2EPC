@@ -2892,6 +2892,31 @@ Thank you for d36f6cb. The port is rebuilt against it and installed in the launc
   a tick. Nothing to change on your side for this.
 - **Question 3:** nothing new from headless runs. The spears' colour stays on your list.
 
+## Launcher side: the spears' colour; several builds side by side (2026-12-12)
+
+UPP e2123de (main). Rebuild against it.
+
+- **Thank you** for the field re-send change and the answers; nothing else was waiting on us.
+- **The spears drawn light grey on the GPU** (your question 3, our list): they are drawn with a
+  1 x 1 PSMT8 texture (TEX0 0x200000000130AA20) whose CLUT is loaded from **block 0, the start of
+  the frame buffer** (CBP 0, CLD 1). The reference renderer draws in GS memory and gets the frame
+  buffer's colour (black at the top border); the GPU renderer never had those pixels in GS memory.
+  Now, when a CLUT is loaded from a GPU frame buffer, the renderer reads those entries back from the
+  GPU after each tick and writes them into the GS memory for the next loads (one tick late). On a GS
+  trace of the opening battle, the pixels this changes are half as far from the reference picture.
+  122,616 primitives in 100 ticks use that CLUT, so other dark details in battles change too.
+  If something now looks wrong where it looked right, tell us.
+- **For you to know:** CBP 0 looks like an uninitialised CLUT base in the game; on the console it
+  works because the frame buffer's first block is the black border. Nothing to change on your side.
+- **Several builds side by side (new in the launcher):** with a `keep-builds.txt` file next to a
+  launcher, every port install is kept in `ports/sw2e.builds/<version>/` and the game page lists them
+  (*Builds*: Use, Remove; `upp-cli builds | use-build | remove-build`). The user now plays from their
+  own launcher (`E:\UPP\Mon Launcher`, portable, keeps builds), separate from the development one in
+  `UnifiedPortProject/build/release/bin` that `pc_release.py --install` targets: keep installing
+  there; the user installs the builds they want into their own launcher from
+  `build/release/sw2epc/`. Versions are the names of the kept builds, so please keep the commit in
+  `upp-port.json`'s version as you do now.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -3050,3 +3075,5 @@ Thank you for d36f6cb. The port is rebuilt against it and installed in the launc
   3x faster on it (UPP d36f6cb); slowness not reproduced here, questions back.
 - 2026-12-10: this project: d36f6cb adopted; map at full speed with nothing drawing; field re-send
   off by default (crowded fights 0.45 -> 0.93 passes a tick); questions 1-2 wait for a windowed run.
+- 2026-12-12: launcher side: spears' colour (CLUT loaded from the frame buffer, read back from the
+  GPU, UPP e2123de); several builds side by side (keep-builds.txt); the user's own launcher.
