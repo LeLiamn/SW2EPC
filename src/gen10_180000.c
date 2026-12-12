@@ -2843,7 +2843,7 @@ void func_00373050(void)
             }
         }
         if (-1 < lVar7) {
-            func_003239F0((u8 *)(aiStack_70), 3);
+            func_003239F0((u8 *)(aiStack_70), (int)lVar7);   /* the mode: 1 defend, 2 help, 3 joint */
         }
     }
     iVar11 = 0;
