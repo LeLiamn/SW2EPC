@@ -185,7 +185,7 @@ void func_00273D50(void)
     u8 auStack_10[15];
     u8 auStack_18[8];
     u8 auStack_20[8];
-    int uStack_1;
+    u8 uStack_1;                       /* (sp+0x3F) count byte written by func_001AE550 */
 
     if (*(char *)g_0076F3D4 == 0) {
         func_001AE550(1.0f, g_0076F434, (short int *)(auStack_10), (u8 *)(&uStack_1), 1);

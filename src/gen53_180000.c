@@ -1877,7 +1877,7 @@ void func_0029D6F0(u8 *param_1)
 
     long long lVar5;
 
-    int uStack_1;
+    u8 uStack_1;
 
     u32 uVar6;
 

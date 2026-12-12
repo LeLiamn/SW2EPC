@@ -1075,13 +1075,13 @@ void func_001887A0(u16 *param_1)
 
     if (iVar4 == 0xe) {
 
-      func_0027E220(0,param_1[1]);
+      func_0027E220(0,(short)param_1[1]);
 
     }
 
     else if (((iVar4 == 0x10) || (iVar4 == 6)) || ((iVar4 == 3 || (iVar4 == 0x14)))) {
 
-      func_0027E220(1,param_1[1]);
+      func_0027E220(1,(short)param_1[1]);
 
     }
 
@@ -1103,21 +1103,21 @@ void func_001887A0(u16 *param_1)
 
     if (iVar4 == 0xc) {
 
-      sVar1 = param_1[1];
+      sVar1 = (short)param_1[1];
 
       if ((0 < sVar1) && (sVar1 < 5)) {
 
-        func_0027F250(*(u8 *)((u8 *)PS2_PTR(sVar1) + (*(u32 *)(g_005BD724 + 0x0)) + 0x2c),param_1[2]);
+        func_0027F250(*(u8 *)((u8 *)PS2_PTR(sVar1) + (*(u32 *)(g_005BD724 + 0x0)) + 0x2c),(short)param_1[2]);
 
       }
 
     }
 
-    else if ((((iVar4 == 0x10) || (iVar4 == 0x14)) && (sVar1 = param_1[1], 0 < sVar1)) &&
+    else if ((((iVar4 == 0x10) || (iVar4 == 0x14)) && (sVar1 = (short)param_1[1], 0 < sVar1)) &&
 
             (sVar1 < 3)) {
 
-      func_0027F250(*(u8 *)((u8 *)PS2_PTR(sVar1) + (*(u32 *)(g_005BD724 + 0x0)) + 0x2c),param_1[2]);
+      func_0027F250(*(u8 *)((u8 *)PS2_PTR(sVar1) + (*(u32 *)(g_005BD724 + 0x0)) + 0x2c),(short)param_1[2]);
 
     }
 

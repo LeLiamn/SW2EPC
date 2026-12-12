@@ -1156,7 +1156,7 @@ void func_00286CA0(int param_1, int param_2, int param_3)
     u8 auStack_10[15];
     int bVar1;
     int iVar3;
-    int uStack_1;
+    u8 uStack_1;
     unsigned long long uVar2;
 
   

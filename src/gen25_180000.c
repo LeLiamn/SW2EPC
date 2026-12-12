@@ -1467,7 +1467,7 @@ void func_003BD7A0(void)
     u8 auStack_10[15];
     u8 * iVar1;
     int * piVar4;
-    int uStack_1;
+    u8 uStack_1;
     unsigned long long uVar2;
     unsigned long long uVar3;
 

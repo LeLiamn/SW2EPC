@@ -3423,26 +3423,26 @@ void func_0038F740(void)
   func_003A7360();
   func_00375F90();
   if ((2 < *(int *)(iVar1 + 0x8e6c)) && (*(int *)(iVar1 + 0x8e6c) < 6)) {
-    func_001AE550(1.0f,piVar2 + 0x2c,(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&(*(int *)((u8 *)zb_10 + 0xf))),0);
+    func_001AE550(1.0f,piVar2 + 0x2c,(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&(*(u8 *)((u8 *)zb_10 + 0xf))),0);
     (*(u32 *)((u8 *)zb_20 + 0x8)) = 0;
     (*(u32 *)((u8 *)zb_20 + 0xc)) = 0;
     (*(float *)((u8 *)zb_20 + 0)) = (float)(int)(*(short *)((u8 *)zb_10 + 0));
     (*(float *)((u8 *)zb_20 + 4)) = (float)(int)(*(short *)((u8 *)zb_10 + 2));
     func_001ABB90(1.0f,1.0f,(unsigned char *)PS2_PTR(*(u32 *)(iVar1 + 0x8ebc)),piVar2[2] + 0xe,((void *)((u8 *)zb_20 + 0)),
-                 (*(int *)((u8 *)zb_10 + 0xf)),3,0);
-    func_001AE550(1.0f,piVar2 + 0x40,(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&(*(int *)((u8 *)zb_10 + 0xf))),0);
+                 (*(u8 *)((u8 *)zb_10 + 0xf)),3,0);
+    func_001AE550(1.0f,piVar2 + 0x40,(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&(*(u8 *)((u8 *)zb_10 + 0xf))),0);
     uVar3 = func_003B23C0(piVar2[2]);
     func_001ABE40((unsigned char *)PS2_PTR(*(u32 *)(iVar1 + 0x8ebc)),uVar3,(*(short *)((u8 *)zb_10 + 0)),(*(short *)((u8 *)zb_10 + 2)),0,(*(u16 *)((u8 *)zb_10 + 4)),(*(u32 *)((u8 *)zb_10 + 6)),
-                 (*(int *)((u8 *)zb_10 + 0xf)), 0, 0);
+                 (*(u8 *)((u8 *)zb_10 + 0xf)), 0, 0);
   }
   if ((3 < *(int *)(iVar1 + 0x8e6c)) && (*(int *)(iVar1 + 0x8e6c) < 6)) {
-    func_001AE550(1.0f,piVar2 + 0x4f,(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&(*(int *)((u8 *)zb_10 + 0xf))),0);
+    func_001AE550(1.0f,piVar2 + 0x4f,(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&(*(u8 *)((u8 *)zb_10 + 0xf))),0);
     (*(u32 *)((u8 *)zb_20 + 0x8)) = 0;
     (*(u32 *)((u8 *)zb_20 + 0xc)) = 0;
     (*(float *)((u8 *)zb_20 + 0)) = (float)(int)(*(short *)((u8 *)zb_10 + 0));
     (*(float *)((u8 *)zb_20 + 4)) = (float)(int)(*(short *)((u8 *)zb_10 + 2));
     func_001ABB90(1.0f,1.0f,(unsigned char *)PS2_PTR(*(u32 *)(iVar1 + 0x8ebc)),piVar2[0x54] + piVar2[5],
-                 ((void *)((u8 *)zb_20 + 0)),(*(int *)((u8 *)zb_10 + 0xf)),3,0);
+                 ((void *)((u8 *)zb_20 + 0)),(*(u8 *)((u8 *)zb_10 + 0xf)),3,0);
   }
   return;
 }

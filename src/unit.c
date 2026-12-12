@@ -659,7 +659,7 @@ int func_00151EB0(Unit *u, u8 *hit, u32 base, float *dir)
         unit_face_hit(u, dir);
         F32(u, 0x22C) = (float)(s8)hit[8];
         func_00156AF0(u, (a + (base & 0xFF)) & 0xFFFF);
-        if (hit[9] != 0 && (U32(act, 0x18) & 0x20)) {
+        if ((s8)hit[9] != 0 && (U32(act, 0x18) & 0x20)) {
             F32(u, 0x224) = (float)(s8)hit[9];
             BIT(u, 0x27C, 1) = 1;
         }
@@ -680,7 +680,7 @@ int func_00152190(Unit *u, u8 *act, u8 *hit)
     F32(u, 0x22C) = 0.0f;
     func_00156AF0(u, (U32(act, 0x18) & 0x1000000) == 0 ? 0x76 : 0x77);
     S16(u, 0x190) = 0x1E;
-    if (hit[0x14] != 0) {
+    if ((s8)hit[0x14] != 0) {
         F32(u, 0x224) = (float)(s8)hit[0x14];
         BIT(u, 0x27C, 1) = 1;
     }
@@ -1093,7 +1093,7 @@ static inline void unit_knock(Unit *u, u8 *hit, u8 *act, float *dir)
         BIT(u, 0x27C, 1) = 1;
     } else {
         F32(u, 0x22C) = (float)(s8)hit[10];
-        if (hit[0xB] != 0) {
+        if ((s8)hit[0xB] != 0) {
             F32(u, 0x224) = (float)(s8)hit[0xB];
             BIT(u, 0x27C, 1) = 1;
         }
@@ -1203,7 +1203,7 @@ static inline void unit_flinch(Unit *u, u8 *hit, float *dir, int back, short dam
         }
     }
     func_00156AF0(u, b);
-    if (hit[9] != 0 && (U32(ACT(u), 0x18) & 0x20)) {
+    if ((s8)hit[9] != 0 && (U32(ACT(u), 0x18) & 0x20)) {
         F32(u, 0x224) = (float)(s8)hit[9];
         BIT(u, 0x27C, 1) = 1;
     }
@@ -1275,7 +1275,7 @@ void func_00153C40(Unit *u, u8 *hit, float *dir, u16 base)
             b = 0x14;
     }
     func_00156AF0(u, b);
-    if (hit[0xB] != 0) {
+    if ((s8)hit[0xB] != 0) {
         F32(u, 0x224) = (float)(s8)hit[0xB];
         BIT(u, 0x27C, 1) = 1;
     }

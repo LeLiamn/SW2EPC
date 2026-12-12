@@ -237,7 +237,7 @@ void func_002B4E80(u8 *param_1, int *param_2, u16 *param_3, int param_4, int par
         *(u32 *)(g_00795054) = *(u32 *)(g_00795054) + 1;
     }
     if ((param_7 == 1) && ((int)(param_5 & 0xFF) < (int)param_4)) {
-        func_002C6040(*param_3, param_2[(param_5 & 0xFF) * 3 + 1], param_3[2], 0x1C, param_6, 0x80);
+        func_002C6040(*(short *)param_3, param_2[(param_5 & 0xFF) * 3 + 1], ((short *)param_3)[2], 0x1C, param_6, 0x80);
     }
     uVar8 = 0;
     if (((uVar1 & 0xFF) != 0) && ((uVar1 & 0xFF) != 0)) {
@@ -487,7 +487,7 @@ void func_002D2A80(int param_1, int param_2, int param_3, int param_4, int param
 /* 0x002EE610, 0x548 bytes. */
 void func_002EE610(int param_1, int param_2)
 {
-    int bStack_1;
+    u8 bStack_1;
     int bVar1;
     float fVar19;
     float fVar5;
@@ -602,7 +602,7 @@ void func_002EE610(int param_1, int param_2)
 /* 0x002EEB60, 0x520 bytes. */
 void func_002EEB60(int param_1, int param_2)
 {
-    int bStack_1;
+    u8 bStack_1;
     int bVar1;
     float fVar18;
     float fVar5;

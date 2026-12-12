@@ -824,13 +824,13 @@ void func_003A7360(void)
             int sel;
 
             func_003A6060(&x, &y, i);
-            if (M8(0x1B0 + i) != 'C')
+            if ((signed char)M8(0x1B0 + i) != 'C')
                 func_003A61F0(x, y, i);
-            func_003B3970(x, y, M32(0xF8), M8(0x1B0 + i));
-            if (M32(0x198) != 0 && M8(0x1B0 + i) != 'C')
-                func_003A6270(x, y - 0x10, M8(0x1C9 + i));
+            func_003B3970(x, y, M32(0xF8), (signed char)M8(0x1B0 + i));
+            if (M32(0x198) != 0 && (signed char)M8(0x1B0 + i) != 'C')
+                func_003A6270(x, y - 0x10, (signed char)M8(0x1C9 + i));
             sel = M32(0x10C) >= 0 && M32(0x10C) < func_0030AB90();
-            if (sel && M32(0x10C) == i && M8(0x1B0 + i) != 'C')
+            if (sel && M32(0x10C) == i && (signed char)M8(0x1B0 + i) != 'C')
                 func_003A6380(x - 4, y - 4);
             n = func_0030AB90();
         }

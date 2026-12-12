@@ -487,7 +487,7 @@ int func_002B7EC0(u8 *param_1, u8 *param_2, int param_3)
     puVar5 = puVar5 + 1;
   } while (0 < iVar4);
   func_002B4E80(param_1,(int *)(auStack_50),(short unsigned int *)(((void *)((u8 *)zb_10 + 0))),5,param_3,2,1);
-  func_001AE550(1.0f,g_00794E30,0,(unsigned char *)(&(*(int *)((u8 *)zb_10 + 0xf))),0);
+  func_001AE550(1.0f,g_00794E30,0,(unsigned char *)(&(*(u8 *)((u8 *)zb_10 + 0xf))),0);
   uVar2 = func_00104E70(param_1 + *(int *)(param_1 + 8) * *(int *)(param_1 + 0x168),0x1d00,0x3ffc,2);
   uVar9 = 0;
   iVar10 = 0x178;
@@ -501,7 +501,7 @@ int func_002B7EC0(u8 *param_1, u8 *param_2, int param_3)
       uVar3 = PS2_ADDR(func_00105860(uVar2,0));
       iVar1 = (u8 *)PS2_PTR((int)uVar3);
       *(unsigned long long *)(iVar1 + 0x18) = uVar2;
-      *(unsigned long long *)(iVar1 + 0x20) = (long long)(int)(u32)(*(int *)((u8 *)zb_10 + 0xf)) << 0x18 | 0x3f80000000808080;
+      *(unsigned long long *)(iVar1 + 0x20) = (long long)(int)(u32)(*(u8 *)((u8 *)zb_10 + 0xf)) << 0x18 | 0x3f80000000808080;
       *(unsigned long long *)(iVar1 + 0x28) = (long long)(int)(iVar10 << 4 | 8) << 0x10 | 8;
       *(unsigned long long *)(iVar1 + 0x38) = (long long)(int)(iVar11 << 4 | 8) << 0x10 | 0x808;
       *(unsigned long long *)(iVar1 + 0x30) =
@@ -516,7 +516,7 @@ int func_002B7EC0(u8 *param_1, u8 *param_2, int param_3)
       uVar3 = PS2_ADDR(func_00105860(uVar2,0));
       iVar1 = (u8 *)PS2_PTR((int)uVar3);
       *(unsigned long long *)(iVar1 + 0x18) = uVar2;
-      *(unsigned long long *)(iVar1 + 0x20) = (long long)(int)(u32)(*(int *)((u8 *)zb_10 + 0xf)) << 0x18 | 0x3f80000000808080;
+      *(unsigned long long *)(iVar1 + 0x20) = (long long)(int)(u32)(*(u8 *)((u8 *)zb_10 + 0xf)) << 0x18 | 0x3f80000000808080;
       *(unsigned long long *)(iVar1 + 0x28) = (long long)(int)(iVar7 << 4 | 8) << 0x10 | 8;
       *(unsigned long long *)(iVar1 + 0x38) = (long long)(int)((iVar7 + 0x24) * 0x10 | 8) << 0x10 | 0x608;
       *(unsigned long long *)(iVar1 + 0x30) =
@@ -531,7 +531,7 @@ int func_002B7EC0(u8 *param_1, u8 *param_2, int param_3)
       uVar3 = PS2_ADDR(func_00105860(uVar2,0));
       iVar1 = (u8 *)PS2_PTR((int)uVar3);
       *(unsigned long long *)(iVar1 + 0x18) = uVar2;
-      *(unsigned long long *)(iVar1 + 0x20) = (long long)(int)(u32)(*(int *)((u8 *)zb_10 + 0xf)) << 0x18 | 0x3f80000000808080;
+      *(unsigned long long *)(iVar1 + 0x20) = (long long)(int)(u32)(*(u8 *)((u8 *)zb_10 + 0xf)) << 0x18 | 0x3f80000000808080;
       *(unsigned long long *)(iVar1 + 0x28) = (long long)(int)(iVar7 << 4 | 8) << 0x10 | 8;
       *(unsigned long long *)(iVar1 + 0x38) = (long long)(int)((iVar7 + 0x24) * 0x10 | 8) << 0x10 | 0x608;
       *(unsigned long long *)(iVar1 + 0x30) =
@@ -563,7 +563,7 @@ int func_002B7EC0(u8 *param_1, u8 *param_2, int param_3)
       uVar3 = PS2_ADDR(func_00105860(uVar2,0));
       iVar1 = (u8 *)PS2_PTR((int)uVar3);
       *(unsigned long long *)(iVar1 + 0x18) = uVar2;
-      *(unsigned long long *)(iVar1 + 0x20) = (long long)(int)(u32)(*(int *)((u8 *)zb_10 + 0xf)) << 0x18 | 0x3f80000000808080;
+      *(unsigned long long *)(iVar1 + 0x20) = (long long)(int)(u32)(*(u8 *)((u8 *)zb_10 + 0xf)) << 0x18 | 0x3f80000000808080;
       *(unsigned long long *)(iVar1 + 0x28) = (long long)(int)(iVar10 << 4 | 8) << 0x10 | 8;
       *(unsigned long long *)(iVar1 + 0x38) = (long long)(int)(iVar11 << 4 | 8) << 0x10 | 0x808;
       *(unsigned long long *)(iVar1 + 0x30) =
@@ -578,7 +578,7 @@ int func_002B7EC0(u8 *param_1, u8 *param_2, int param_3)
       uVar3 = PS2_ADDR(func_00105860(uVar2,0));
       iVar1 = (u8 *)PS2_PTR((int)uVar3);
       *(unsigned long long *)(iVar1 + 0x18) = uVar2;
-      *(unsigned long long *)(iVar1 + 0x20) = (long long)(int)(u32)(*(int *)((u8 *)zb_10 + 0xf)) << 0x18 | 0x3f80000000808080;
+      *(unsigned long long *)(iVar1 + 0x20) = (long long)(int)(u32)(*(u8 *)((u8 *)zb_10 + 0xf)) << 0x18 | 0x3f80000000808080;
       *(unsigned long long *)(iVar1 + 0x28) = (long long)(int)(iVar7 << 4 | 8) << 0x10 | 8;
       *(unsigned long long *)(iVar1 + 0x38) = (long long)(int)((iVar7 + 0x24) * 0x10 | 8) << 0x10 | 0x608;
       *(unsigned long long *)(iVar1 + 0x30) =
@@ -593,7 +593,7 @@ int func_002B7EC0(u8 *param_1, u8 *param_2, int param_3)
       uVar3 = PS2_ADDR(func_00105860(uVar2,0));
       iVar1 = (u8 *)PS2_PTR((int)uVar3);
       *(unsigned long long *)(iVar1 + 0x18) = uVar2;
-      *(unsigned long long *)(iVar1 + 0x20) = (long long)(int)(u32)(*(int *)((u8 *)zb_10 + 0xf)) << 0x18 | 0x3f80000000808080;
+      *(unsigned long long *)(iVar1 + 0x20) = (long long)(int)(u32)(*(u8 *)((u8 *)zb_10 + 0xf)) << 0x18 | 0x3f80000000808080;
       *(unsigned long long *)(iVar1 + 0x28) = (long long)(int)(iVar7 << 4 | 8) << 0x10 | 8;
       *(unsigned long long *)(iVar1 + 0x38) = (long long)(int)((iVar7 + 0x24) * 0x10 | 8) << 0x10 | 0x608;
       *(unsigned long long *)(iVar1 + 0x30) =
@@ -615,7 +615,7 @@ int func_002B7EC0(u8 *param_1, u8 *param_2, int param_3)
   iVar7 = 0;
   iVar4 = 0x79;
   do {
-    func_002B5870(param_1,1,8,iVar4,0,0x1f0,8,(*(int *)((u8 *)zb_10 + 0xf)), 2);
+    func_002B5870(param_1,1,8,iVar4,0,0x1f0,8,(*(u8 *)((u8 *)zb_10 + 0xf)), 2);
     iVar7 = iVar7 + 1;
     iVar4 = iVar4 + 0x20;
   } while (iVar7 < 4);
@@ -628,7 +628,7 @@ int func_002B9360(u8 *param_1, u8 *param_2, int param_3)
     int zb_18[4];
     u32 auStack_100[24];
     u8 auStack_a0[136];
-    int bStack_1;
+    u8 bStack_1;
     int iVar1;
     u8 * iVar11;
     int iVar2;
