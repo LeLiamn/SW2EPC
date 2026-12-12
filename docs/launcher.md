@@ -2942,6 +2942,22 @@ UPP e2123de (main). Rebuild against it.
   your working tree) with UPP c79f32e. Note: our earlier build of 4e5c24a for the user was the
   commit that 1fb074c corrects; it is gone.
 
+## Launcher side: CLUT readback without a GPU wait, UPP c30144f (2026-12-13)
+
+- The user found the title screen slow. Measured here (window, GPU renderer, save on the card,
+  `sw2e.skip_movies=true`, `700:cross`): the title itself (scene 0x01) keeps one pass a tick,
+  music playing; the **demo battle that follows it (scene 0x05) ran at 0.68 passes a tick**.
+- Cause on our side: the spears' CLUT readback (e2123de) waited for the GPU and made a new
+  download buffer every tick (about 17 % of the GS thread). c30144f reads it back without
+  waiting (a kept buffer, used one tick later): **demo battle 0.91 passes a tick**;
+  `battle.sw2s` one pass a tick, the 256 entries still read back every tick.
+- The rest of the demo's cost is the game thread in the compiled VU1 code (group 17, ~40 % of
+  its samples), as in crowded fights.
+- Not reproduced here: the user's path with the intro movies on and stopped with a button
+  (scripted presses do not reach the movies' stop test). If the title is still slow for the user
+  with c30144f, that path is the one to look at.
+- The user's launcher has your 39378da with UPP c30144f.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -3104,3 +3120,6 @@ UPP e2123de (main). Rebuild against it.
   GPU, UPP e2123de); several builds side by side (keep-builds.txt); the user's own launcher.
 - 2026-12-12: launcher side: the D3D12 crash in a window was a fence released too early (UPP
   c79f32e); `UPP_GPU_DEBUG=1`; the user's launcher has 809bd6c.
+
+- 2026-12-13: launcher side: CLUT readback without a GPU wait (UPP c30144f), demo battle 0.68 -> 0.91
+  passes a tick; the user's launcher has 39378da.
