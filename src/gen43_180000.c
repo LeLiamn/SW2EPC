@@ -625,7 +625,7 @@ void func_00392FF0(int param_1)
     }
     else {
       iVar4 = 1;
-      uVar3 = PS2_ADDR(func_003727D0(5));
+      uVar3 = PS2_ADDR(func_003727D0(*(int *)(iVar2 + 0x94)));
       (*(u32 *)(g_0056CCA4 + 0x0)) = 6;
       (*(u32 *)(g_0056CCA4 + 0x4)) = 6;
       (*(u32 *)(g_0056CCA4 + 0x8)) = 6;

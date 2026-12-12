@@ -2636,7 +2636,7 @@ void func_0029B5A0(int param_1, int param_2, int param_3, int param_4, int param
     unsigned long long uVar4;
 
   
-  func_002C7310(param_1, param_2, param_3, 0x148, 0x10C, 0x80, 1);   /* t1 / t2 are stale registers of the callers (after func_001AE550): alpha 0x80, layer 1 assumed */
+  func_002C7310(param_1, param_2, param_3, 0x148, 0x10C, 0x80, param_4);
   uVar2 = PS2_ADDR(func_00362A20(0));
   func_002C4E40(20.0f,(char *)PS2_PTR(uVar2),param_1 + 0x9c,param_2 + 8,0x88,param_4,0,3);
   (*(u32 *)(g_0056CCA4 + 0x0)) = 1;

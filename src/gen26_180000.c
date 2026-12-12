@@ -1199,7 +1199,7 @@ void func_00398ED0(void)
     func_002C6040(iVar2 + -0x3c,iVar3 + (*(u32 *)(g_00459B40 + 0xC4)) + -4,0x100,0x20,1,0x80);
   }
   else {
-    func_00398D60(iVar2,iVar3, 0x100);
+    func_00398D60(iVar2,iVar3, (*(u32 *)(g_007BA8B0 + 0x8)));
   }
   func_003B4740(iVar2 + 8,iVar3 + 0xe0,0,1,(*(u32 *)(g_007BA8B0 + 0x8)) == 0x14,(*(u32 *)(g_007BA8B0 + 0x74)) == 0);
   func_003B5970(iVar2 + 0x158,iVar3 + -0x14,0,0xb0,0x14,0x80,1);

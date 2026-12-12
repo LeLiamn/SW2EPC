@@ -292,12 +292,11 @@ int func_00331250(int ph)
         case 5:
             if (func_0032F780() == 0x1BC)
                 return func_00330160();
-            if (func_0032EAC0() == 1) {
-                func_003292D0(0, 0);
-                if (func_00329370(0) > 0) {
-                    func_00331210();
-                    return 0;
-                }
+            if (func_0032EAC0() == 1)
+                func_003292D0(0, 1);
+            if (func_00329370(0) > 0) {
+                func_00331210();
+                return 0;
             }
             break;
         case 1:
@@ -401,7 +400,7 @@ int func_00331AE0(void)
         func_003752D0();
         if (func_00375B90() == 1) {
             g_0045D728 = 0;
-            func_003295F0(g_0045D020, 0);
+            func_003295F0(g_0045D020, 1);
             r = 0;
             g_0045D020 = -1;
         }

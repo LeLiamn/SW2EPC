@@ -790,7 +790,7 @@ void func_003228F0(int param_1, int param_2, int param_3, int param_4, int param
             else {
                 iVar4 = iVar9 + 10;
             }
-            if ((iVar4 != 0) && (lVar6 = func_0030CB50(0), lVar6 != 0)) {
+            if ((iVar4 != 0) && (lVar6 = func_0030CB50(iVar4), lVar6 != 0)) {
                 uVar8 = param_4 + 1;
                 if (0x13 < (int)uVar8) {
                     uVar8 = 0x13;

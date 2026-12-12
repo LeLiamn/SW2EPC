@@ -198,7 +198,7 @@ void func_00299F60(int param_1, int param_2, int param_3, int param_4, int param
         *(u32 *)(g_0056CCA4 + 0xC) = 6;
         *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
         *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
-        uVar1 = PS2_ADDR(func_003DD7B0(0));
+        uVar1 = PS2_ADDR(func_003DD7B0(uVar4));
         func_00146B40((u8 *)PS2_PTR(uVar1), param_1 + 0x2E, iVar2 + 3, 0x7A, 0x10, param_4, 0);
         *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
         uVar4 = uVar4 + 1;

@@ -496,7 +496,7 @@ void func_00230160(void)
     g_007725F4 = 1;
     switch (g_0074B728) {
     case 0:                                       /* the main menu */
-        func_0027FE60(0);                         /* no value in the original: a0 still holds the camera */
+        func_0027FE60(1);
         s_007A1B70.g_007A1C28 = 0;
         g_007A1C1C = g_00443630[BATTLE_TYPE()].b;
         g_007A1C18 = g_00443630[BATTLE_TYPE()].a;

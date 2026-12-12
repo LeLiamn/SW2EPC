@@ -3619,7 +3619,7 @@ int func_002DA090(void)
 
       else if ((*(u32 *)(g_00799A70 + 0x6C)) == 0) {
 
-        func_002D83E0(g_00799A70, 0);
+        func_002D83E0(g_00799A70, 1);
 
       }
 
@@ -4266,7 +4266,7 @@ void func_00370A00(void)
 
             else if (cVar13 == '\x01') {
 
-              func_002F9E10(lVar11, 0xff);
+              func_002F9E10(lVar11, 2);
 
               uVar9 = func_0030AC50(unaff_s4_lo);
 

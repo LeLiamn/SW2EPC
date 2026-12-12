@@ -1674,7 +1674,7 @@ void func_001823A0(u8 *param_1)
 
            (((unsigned long long)(*(u8 *)(g_00669DB0 + 0x0)) & 0xf) >> 1 == 0)) {
 
-          func_00210ED0(1, 1);
+          func_00210ED0(uVar2, 1);
 
         }
 

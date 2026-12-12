@@ -2187,7 +2187,7 @@ int func_0016AA60(Unit *u, Unit *v, u8 *hit, void *pos, short *damage, u8 alpha)
     r = func_00152840(u, v, hit);
     if (r == 1) {
         if (BIT(u, 0x19C, 1)) {
-            func_00151A90(u, 0);      /* a1 is left over from the call before in the original */
+            func_00151A90(u, 1);
             BIT(u, 0x19C, 1) = 0;
         }
         func_00152EE0(u, v);

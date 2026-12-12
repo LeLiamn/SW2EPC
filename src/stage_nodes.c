@@ -288,7 +288,7 @@ void func_001F6CA0(float angle, u16 id, float *pos, u32 ground)
 
     p[0] = pos[0]; p[1] = pos[1]; p[2] = pos[2]; p[3] = pos[3];
     if ((ground & 0xFF) != 0)
-        p[1] += func_001934E0(0);
+        p[1] += func_001934E0(ground & 0xFF);
     vu0_rotate(m, SCR_MATRIX, angle);
     m[3][0] += p[0];
     m[3][1] += p[1];

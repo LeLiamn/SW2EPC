@@ -1063,7 +1063,7 @@ void func_00337AB0(void)
         func_00329880(1);
         to = t;
     } else if (kind == 0) {
-        func_00329880(0);
+        func_00329880(1);
         to = t;
         from = 0x19;
     }

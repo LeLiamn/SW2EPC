@@ -193,8 +193,7 @@ void func_003388F0(u8 **g)
         func_00338410(k)[7] = a + 1;
 }
 
-/* 0x00338960, 0x8 bytes, matching. The timer's start value (group `g` unused; one caller
- * passes none). */
+/* 0x00338960, 0x8 bytes, matching. The timer's start value (group `g` unused). */
 int func_00338960(u8 **g)
 {
     return 0x3C;
@@ -525,7 +524,7 @@ void func_003394D0(void)
         func_00338410(k)[7] = 0;
         func_00338410(k)[8] = 4;
         func_00338410(k)[9] = 0xFF;
-        n = func_00338960(0);
+        n = func_00338960(GROUP(k));
         func_00338410(k)[10] = n == 0 ? 0 : RANDOM() %  n;
         for (j = 0; j < 5; j++)
             func_00338410(k)[j + 0xB] = 0;

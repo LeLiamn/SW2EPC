@@ -5437,13 +5437,15 @@ void func_0031C0A0(int f, u32 *l, int n)
         if (done)
             continue;
         for (j = 0; j < nr; j++) {
-            int nrole = role;
+            int nrole;
 
-            if (role == 1 || func_002F3F20(i) == 0)
-                nrole = role == 1 ? 2 : 1;
+            if (role != 1 && func_002F3F20(i) != 0)
+                continue;
+            nrole = role == 1 ? 2 : 1;
+            role = nrole;
             if (nrole == 1) {
                 if (func_002F7D90(0, (int (*)(u32, int, int))func_002F8110, reg[j], 0, 0, 0) < 3) {
-                    func_002F3CF0(i, 1);
+                    func_002F3CF0(i, nrole);
                     func_002F5BE0(i, reg[j]);
                     done = 1;
                     break;
@@ -5454,7 +5456,6 @@ void func_0031C0A0(int f, u32 *l, int n)
                 done = 1;
                 break;
             }
-            role = nrole;
         }
         if (!done)
             func_002F7410(i);

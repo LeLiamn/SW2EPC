@@ -3299,7 +3299,7 @@ void func_00373A70(void)
     lVar2 = 0x15;
   }
   if (-1 < lVar2) {
-    uVar1 = PS2_ADDR(func_003725A0(0x20));
+    uVar1 = PS2_ADDR(func_003725A0((int)lVar2));
     func_003838B0(uVar1,1);
   }
   return;
