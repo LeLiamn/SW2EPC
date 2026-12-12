@@ -1245,8 +1245,8 @@ void func_001784E0(float dt)
             u8 kind = unit_kind(u);
             int duel = kind == 0x2C || kind == 0x1F || kind == 0x2D || kind == 0x1E;
 
-            if (duel && ((U32(u, 0x13C) & 0x783F) != 0 || S16(PTR(u, 0x210), 0) == 0x4E
-                         || S16(PTR(u, 0x210), 0) == 0x4F)) {
+            if (duel && ((U32(u, 0x13C) & 0x783F) != 0 || U16(PTR(u, 0x210), 0) == 0x4E
+                         || U16(PTR(u, 0x210), 0) == 0x4F)) {
                 unit_full_frame(u, dt, 1.0f);
             } else if (g_0045D2A0 == 0 && g_0045D2C8 % 0xC == k % 0xC) {
                 func_0015EE10(dt, 12.0f, u);

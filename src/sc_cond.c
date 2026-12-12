@@ -441,7 +441,7 @@ u32 func_00198490(u16 *cmd)
  * garrison is (cmd[6]) in the area of func_00197670. */
 u32 func_001985B0(short *cmd, int big)
 {
-    u32 id = func_00185ED0(cmd[1]), r = 0;
+    u32 id = func_00185ED0((u16)cmd[1]), r = 0;
     int k;
 
     if (func_00185EC0(id) == 0) {
@@ -1120,22 +1120,22 @@ void func_0019A100(u8 *c)
         return;
     r = c[1];
     switch (code) {
-    case 0x13: if (*(short *)(c + 8) != 0) r = func_00198A60(a); break;
-    case 0x14: if (*(short *)(c + 6) != 0) r = func_001989E0(a, 0); break;
-    case 0x15: if (*(short *)(c + 6) != 0) r = func_001989E0(a, 1); break;
-    case 0x16: if (*(short *)(c + 6) != 0) r = func_00198970(a); break;
-    case 0x17: if (*(short *)(c + 10) != 0) r = func_00198850(a); break;
-    case 0x18: if (*(short *)(c + 8) != 0) r = func_001987A0(a); break;
-    case 0x19: if (*(short *)(c + 0x10) != 0) r = func_001985B0((short *)a, 1); break;
-    case 0x1A: if (*(short *)(c + 0xE) != 0) r = func_00198490(a); break;
-    case 0x1B: if (*(short *)(c + 0x10) != 0) r = func_001985B0((short *)a, 0); break;
-    case 0x1C: if (*(short *)(c + 0xC) != 0) r = func_00198170(a); break;
-    case 0x1D: if (*(short *)(c + 8) != 0) r = func_00197F80(a); break;
-    case 0x1E: if (*(short *)(c + 8) != 0) r = func_00197E70(a); break;
-    case 0x1F: if (*(short *)(c + 10) != 0) r = func_00199A30(a); break;
-    case 0x20: if (*(short *)(c + 8) != 0) r = func_00199AF0(a); break;
-    case 0x21: if (*(short *)(c + 0x10) != 0) r = func_00199B80((u16 *)a); break;
-    case 0x22: if (*(short *)(c + 0xC) != 0) r = func_00199C30(a); break;
+    case 0x13: if (*(u16 *)(c + 8) != 0) r = func_00198A60(a); break;
+    case 0x14: if (*(u16 *)(c + 6) != 0) r = func_001989E0(a, 0); break;
+    case 0x15: if (*(u16 *)(c + 6) != 0) r = func_001989E0(a, 1); break;
+    case 0x16: if (*(u16 *)(c + 6) != 0) r = func_00198970(a); break;
+    case 0x17: if (*(u16 *)(c + 10) != 0) r = func_00198850(a); break;
+    case 0x18: if (*(u16 *)(c + 8) != 0) r = func_001987A0(a); break;
+    case 0x19: if (*(u16 *)(c + 0x10) != 0) r = func_001985B0((short *)a, 1); break;
+    case 0x1A: if (*(u16 *)(c + 0xE) != 0) r = func_00198490(a); break;
+    case 0x1B: if (*(u16 *)(c + 0x10) != 0) r = func_001985B0((short *)a, 0); break;
+    case 0x1C: if (*(u16 *)(c + 0xC) != 0) r = func_00198170(a); break;
+    case 0x1D: if (*(u16 *)(c + 8) != 0) r = func_00197F80(a); break;
+    case 0x1E: if (*(u16 *)(c + 8) != 0) r = func_00197E70(a); break;
+    case 0x1F: if (*(u16 *)(c + 10) != 0) r = func_00199A30(a); break;
+    case 0x20: if (*(u16 *)(c + 8) != 0) r = func_00199AF0(a); break;
+    case 0x21: if (*(u16 *)(c + 0x10) != 0) r = func_00199B80((u16 *)a); break;
+    case 0x22: if (*(u16 *)(c + 0xC) != 0) r = func_00199C30(a); break;
     default: r = 0; break;
     }
     c[1] = r;

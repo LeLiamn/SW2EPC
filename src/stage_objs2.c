@@ -144,7 +144,7 @@ int func_002BC2B0(u8 *a, int *b)
     if (a[3] == 0) {
         d = *(float *)(a + 4);
     } else {
-        u8 *r = func_001FF140(*(short *)PS2_PTR((b[0] + 0x54)));
+        u8 *r = func_001FF140(*(u16 *)PS2_PTR((b[0] + 0x54)));
 
         d = *(float *)(r + 0x24) - *(float *)(r + 0x14);
     }
@@ -301,7 +301,7 @@ void func_002BCAE0(u8 *p, u8 *rec, u32 size)
 int func_002BDC40(int *b)
 {
     int fwd = FORWARD(b);
-    u8 *r = func_0027F120(func_001FF100(*(short *)PS2_PTR((b[0] + 0x54)), 10));
+    u8 *r = func_0027F120(func_001FF100(*(u16 *)PS2_PTR((b[0] + 0x54)), 10));
 
     return *(float *)(g_007994E0[r[0]] + 4)
         <= (float)b[1] * *(float *)(g_007994E0[r[0]] + 8 + !fwd * 4);
@@ -317,7 +317,7 @@ int func_002BDD10(int *b)
     if (func_002BDC40(b) == 0)
         return 0;
     o = (u8 *)PS2_PTR(b[0]);
-    r = func_0027F120(func_001FF100(*(short *)(o + 0x54), 10));
+    r = func_0027F120(func_001FF100(*(u16 *)(o + 0x54), 10));
     n = r[0];
     if (FORWARD(b)) {
         i = 1;
@@ -599,7 +599,7 @@ void func_002C2E50(u8 *u)
 /* 0x002C3560, 0xB8 bytes. Sets the state of object `o`'s effects. */
 int func_002C3560(u8 *o, u32 k)
 {
-    u8 *b = func_001FF140(*(short *)(o + 0x54));
+    u8 *b = func_001FF140(*(u16 *)(o + 0x54));
     u8 s = o[0x5A];
     u32 j;
 
@@ -764,7 +764,7 @@ int func_002C3E20(char *kind, u32 fn, u32 a)
     int c = 0;
 
     for (k = 0; k < n; k++, o += 0x70) {
-        if (func_001FF100(*(short *)(o + 0x54), 10) == *kind && ((int (*)(u32, u32))PS2_FUNC(fn))(k, a) != 0)
+        if (func_001FF100(*(u16 *)(o + 0x54), 10) == *kind && ((int (*)(u32, u32))PS2_FUNC(fn))(k, a) != 0)
             c++;
     }
     return c;
@@ -779,7 +779,7 @@ int func_002C49D0(u8 *o, char c)
 
     if (r[0x11] != g_004123A5)
         r = 0;
-    v = func_001FF100(*(short *)(o + 0x54), 7) & 0xFF;
+    v = func_001FF100(*(u16 *)(o + 0x54), 7) & 0xFF;
     v = v == 0 ? 0x28 : v - 1;
     if (r == 0 || v != r[0x14])
         return 0;

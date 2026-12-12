@@ -10308,7 +10308,7 @@ int func_00151D60(void *);
 int func_00151DE0(void *, const unsigned int *);
 int func_00151EB0(void *, unsigned char *, unsigned int, float *);
 int func_00152190(void *, unsigned char *, unsigned char *);
-void func_00152250(void *, short *, unsigned char *, int, unsigned short);
+void func_00152250(void *, unsigned short *, unsigned char *, int, unsigned short);
 void func_001523C0(void *);
 int func_00152410(void *, int);
 int func_001524D0(void *, void *, unsigned char *);
@@ -10382,8 +10382,8 @@ void func_0025AD70(int, unsigned char *, int, int, int);
 
 #ifndef SW2E_FILE_UNIT_FX_C
 void func_0023EF50(unsigned char *);
-void func_0023EF90(unsigned char *, void *, unsigned int, char, char);
-void func_0023F2C0(unsigned char *, void *, unsigned int, char *);
+void func_0023EF90(unsigned char *, void *, unsigned int, unsigned char, unsigned char);
+void func_0023F2C0(unsigned char *, void *, unsigned int, unsigned char *);
 int func_00240000(int, unsigned char *, unsigned char, void *, int, unsigned int, unsigned int, unsigned int, int);
 int func_00240120(int, unsigned char *, void *, unsigned int, unsigned int, unsigned int);
 void func_002401C0(unsigned char *, void *, int);

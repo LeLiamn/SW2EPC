@@ -2095,7 +2095,7 @@ int func_002054C0(int param_1, u8 *param_2, u8 *param_3, int param_4, int param_
 
               if (0.0001f < *(float *)(iVar4 + 0x168)) {
 
-                bVar6 = *(char *)(iVar4 + 0x18b) != '\0';
+                bVar6 = *(u8 *)(iVar4 + 0x18b) != 0;
 
               }
 
@@ -2551,11 +2551,11 @@ int func_0022D2E0(int param_1, int param_2)
 
     u8 auStack_10[12];
 
-    u8 auStack_30[10];
+    u32 auStack_30w[8];   /* one 0x20-byte route record: +10 cleared, +0x14 read */
+    u8 *auStack_30 = (u8 *)auStack_30w;
 
     float fVar6;
 
-    int iStack_1c;
 
     int iVar1;
 
@@ -2565,7 +2565,6 @@ int func_0022D2E0(int param_1, int param_2)
 
     unsigned long long * puVar4;
 
-    int uStack_26;
 
     int uStack_4;
 
@@ -2649,7 +2648,7 @@ int func_0022D2E0(int param_1, int param_2)
 
         uStack_4 = CONCAT11((char)((int)pfVar5[1] / 5000),(char)((int)*pfVar5 / 5000));
 
-        if (uStack_4 == *(short *)(puVar4 + 1)) {
+        if (uStack_4 == *(u16 *)(puVar4 + 1)) {
 
           if (*(int *)(puVar4 + 2) == 0) {
 
@@ -2659,9 +2658,9 @@ int func_0022D2E0(int param_1, int param_2)
 
           }
 
-          else if (*(short *)PS2_PTR((*(int *)(puVar4 + 2) + 8)) == uStack_4) {
+          else if (*(u16 *)PS2_PTR((*(int *)(puVar4 + 2) + 8)) == uStack_4) {
 
-            uStack_26 = 0;
+            auStack_30[10] = 0;
 
             lVar3 = func_0022CD40(PS2_ADDR(auStack_30),PS2_ADDR(puVar4 + 5),param_2);
 
@@ -2671,7 +2670,7 @@ int func_0022D2E0(int param_1, int param_2)
 
             }
 
-            else if (iStack_1c == iVar1) {
+            else if (*(int *)(auStack_30 + 0x14) == iVar1) {
 
               uVar2 = 1;
 
@@ -4823,7 +4822,7 @@ void func_0033E470(void)
 
               }
 
-              if (((bVar11) && (*(char *)((u8 *)PS2_PTR(iVar9) + 0x7a) != '\x03')) &&
+              if (((bVar11) && (*(u8 *)((u8 *)PS2_PTR(iVar9) + 0x7a) != 3)) &&
 
                  (lVar4 = PS2_ADDR(func_0034ABD0(uVar14)), lVar4 != 0)) {
 

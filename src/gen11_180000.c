@@ -1655,8 +1655,8 @@ void func_002045E0(u8 *param_1)
     iVar8 = param_1;
     iVar2 = (u8 *)PS2_PTR(*(int *)(iVar8 + 0x14));
     bVar1 = *(u8 *)(iVar8 + 0x7D);
-    if (*(short *)(iVar8 + 0x78) != 0) {
-        *(short *)(iVar8 + 0x78) = *(short *)(iVar8 + 0x78) + -1;
+    if (*(u16 *)(iVar8 + 0x78) != 0) {
+        *(u16 *)(iVar8 + 0x78) = *(u16 *)(iVar8 + 0x78) + -1;
     }
     if ((*(u32 *)(iVar8 + 0xB8) & 0xC) == 0) {
         func_002036F0(param_1);

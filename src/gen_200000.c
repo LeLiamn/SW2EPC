@@ -1726,7 +1726,7 @@ void func_00237DE0(int param_1)
 
     lVar2 = func_00237D00((u8 *)PS2_PTR(param_1));
     if (lVar2 != 0) {
-        cVar1 = *(char *)PS2_PTR(((int)param_1 + 0x7C));
+        cVar1 = *(u8 *)PS2_PTR(((int)param_1 + 0x7C));
         if (cVar1 == 3) {
             lVar2 = func_00239830((u8 *)PS2_PTR(param_1));
             if (lVar2 == 0) {
@@ -2059,7 +2059,7 @@ int func_00245B00(int param_1)
     int uVar8;
     u32 uVar9;
 
-    sVar1 = *(short *)PS2_PTR((param_1 + 0x54));
+    sVar1 = *(u16 *)PS2_PTR((param_1 + 0x54));
     uVar4 = func_001FF100(sVar1, 0xB);
     uVar4 = *(u32 *)(g_00412C60 + (uVar4 & 0xFF) * 4);
     if ((uVar4 & 0x100) == 0) {
@@ -2068,7 +2068,7 @@ int func_00245B00(int param_1)
             sVar2 = func_001FF120(sVar1);
         }
         uVar7 = 0xFFFF;
-        if ((sVar2 != -1) && (*(int *)(g_00752940 + 0x8) < 0x200)) {
+        if (((sVar2 & 0xFFFF) != 0xFFFF) && (*(u32 *)(g_00752940 + 0x8) < 0x200)) {
             puVar11 = (u16 *)PS2_PTR((*(u32 *)g_00752940 + *(u32 *)(g_00752940 + 0x8) * 2));
             if (*(u32 *)g_00669F6C == 1) {
                 if ((uVar4 & 0x4000) != 0) {

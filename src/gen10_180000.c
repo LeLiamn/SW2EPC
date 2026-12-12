@@ -859,13 +859,13 @@ float func_001ECC10(u8 *param_1, int param_2)
     lVar2 = func_0036D2E0();
     if (lVar2 != 0) {
         if ((param_2 != 2) && (param_2 != 1)) {
-            cVar1 = *(char *)(param_1 + 0x79);
+            cVar1 = *(u8 *)(param_1 + 0x79);
             goto LAB_001ecd88;
         }
         iVar3 = func_0036D6D0();
         fVar7 = fVar7 * (((float)(iVar3 + -1) / 23.0f) / 3.0f + 1.0f);
     }
-    cVar1 = *(char *)(param_1 + 0x79);
+    cVar1 = *(u8 *)(param_1 + 0x79);
 LAB_001ecd88:
     if (((cVar1 == 1) &&
             (((*(u32 *)(param_1 + 0x80) & 0x400) != 0 || ((*(u32 *)(param_1 + 0x80) & 0x10000000) != 0))
@@ -1680,12 +1680,12 @@ int func_00238F50(u8 *param_1)
 int func_00243C50(u8 *param_1)
 {
     u8 * iVar4;
-    int sVar1;
-    int sVar3;
+    u16 sVar1;
+    u16 sVar3;
     u32 uVar2;
 
     iVar4 = param_1;
-    sVar3 = *PS2_LOADP(short *, (iVar4 + 0x210));
+    sVar3 = *PS2_LOADP(u16 *, (iVar4 + 0x210));
     if ((1 < *(u8 *)(iVar4 + 0x14E)) && (-1 < (long long)*(char *)(iVar4 + 0x19E) << 0x3D)) {
         if ((*(u32 *)(iVar4 + 0x13C) & 0x8000) != 0) {
             sVar3 = func_002431F0(param_1, sVar3, 0xFFFFFFFFFFFFFFFF);
@@ -1700,7 +1700,7 @@ int func_00243C50(u8 *param_1)
             sVar3 = func_002431F0(param_1, sVar3, 2);
         }
     }
-    sVar1 = *PS2_LOADP(short *, (iVar4 + 0x210));
+    sVar1 = *PS2_LOADP(u16 *, (iVar4 + 0x210));
     if ((sVar3 == sVar1) &&
           ((((sVar1 == 4 || (sVar1 == 3)) || (sVar1 == 2)) || ((sVar1 == 1 || (sVar1 == 0)))))) {
         uVar2 = *(u32 *)(iVar4 + 0x13C);

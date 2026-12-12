@@ -1249,7 +1249,7 @@ void func_001EB630(u8 *param_1)
 
 {
 
-    short asStack_4[2];
+    u16 asStack_4[2];
 
     int bVar3;
 
@@ -1277,11 +1277,11 @@ void func_001EB630(u8 *param_1)
 
   iVar6 = param_1;
 
-  asStack_4[0] = *(short *)(iVar6 + 0x40);
+  asStack_4[0] = *(u16 *)(iVar6 + 0x40);
 
   bVar3 = true;
 
-  if (asStack_4[0] == *(short *)(iVar6 + 0x44)) {
+  if (asStack_4[0] == *(u16 *)(iVar6 + 0x44)) {
 
     iVar1 = *(int *)(iVar6 + 0x18);
 
@@ -1345,7 +1345,7 @@ void func_001EB630(u8 *param_1)
 
   }
 
-  else if (*(char *)(iVar6 + 0x48) != '\0') {
+  else if (*(u8 *)(iVar6 + 0x48) != 0) {
 
     fVar7 = (float)(int)*(u8 *)(iVar6 + 0x48) * 1000.0f + 500.0f;
 
@@ -1732,7 +1732,7 @@ void func_00239E60(u8 *param_1)
 
   *(u32 *)(iVar3 + 0x90) = (int)fVar4 * (u32)(1.0f < fVar4) | (u32)(1.0f >= fVar4) * 0x3f800000;
 
-  cVar1 = *(char *)(iVar3 + 0x7c);
+  cVar1 = *(u8 *)(iVar3 + 0x7c);
 
   if (cVar1 == '\x03') {
 

@@ -1057,7 +1057,7 @@ void func_001DCF10(int param_1, int param_2, int param_3)
   iVar12 = iVar11 + (param_3 & 0xff) * 8;
   iVar6 = (u8 *)PS2_PTR(iVar12 + 6);
   do {
-    if (*(char *)(iVar6 + 3) != -1) break;
+    if (*(u8 *)(iVar6 + 3) != 0xFF) break;
     iVar8 = iVar8 + -1;
     iVar6 = iVar6 + -2;
   } while (-1 < iVar8);
@@ -2168,7 +2168,7 @@ void func_00262AD0(void)
       }
     }
     func_001A4C40((unsigned char *)PS2_PTR(iVar9),0x37,0x2b,0,iVar7 + (int)fStack_4 + 0x2c,0x18,0x80, 1, 1);
-    (*(short *)(g_007325A8 + 0x0)) = (*(short *)(g_007325A8 + 0x0)) + -1;
+    (*(u16 *)(g_007325A8 + 0x0)) = (*(u16 *)(g_007325A8 + 0x0)) + -1;
   }
   return;
 }

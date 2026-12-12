@@ -49,7 +49,7 @@ u32 *func_00208470(u32 *p)
  * that officer's record (0x693970 + i * 0x88), else `o`. */
 u8 *func_001EE150(u8 *o)
 {
-    short *s = (short *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA7C8));
+    u16 *s = (u16 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA7C8));
     int n = *(int *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA7C4));
     u32 i;
 

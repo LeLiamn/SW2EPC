@@ -128,7 +128,7 @@ void func_003E0500(int o, int a, int b, int x, int y)
     h = func_001A93A0(x + 3, y - 0x1E, 0, 0x28, 0x2D, 0x80, 0, 0);
     func_001A9B30(h, c, 0);
     func_001AA2C0(h, 0);
-    func_0019B170(buf, ((short *)r)[0], ((short *)r)[1]);
+    func_0019B170(buf, ((u16 *)r)[0], ((u16 *)r)[1]);
     FONT_COLOUR(6);
     FONT_SIZE(16.0f);
     func_00146B40((const unsigned char *)(buf), x + 0x10, y + 0xD, 0x7A, 0x10, 0, 0);

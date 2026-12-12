@@ -1680,7 +1680,7 @@ void func_001DE980(u8 *param_1)
 
       *(u8 *)(((u8 *)piVar14 + 0xf)) = 0;
 
-      func_001E01D0(0,(short)piVar14[3]);
+      func_001E01D0(0,*(u16 *)(piVar14 + 3));
 
       func_001E01D0(0,*(u16 *)PS2_PTR((piVar14[2] + 0x14)));
 

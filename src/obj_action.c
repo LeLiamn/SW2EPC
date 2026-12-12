@@ -391,10 +391,10 @@ int func_0027EB10(int n, u32 a)
     if (func_0027EA70(arg[0], u, t->flags) == 0)
         return 0;
     f = t->flags;
-    if (OBJ_FN(t, apply)(u, (char)arg[1]) == 0)
+    if (OBJ_FN(t, apply)(u, (u8)arg[1]) == 0)
         return 0;
     if ((f & 1) != 0) {
-        char c = (char)arg[1];
+        u8 c = (u8)arg[1];
         int open;
 
         if (c == 3 || c == 1)
@@ -415,12 +415,12 @@ int func_0027EC40(int n, u32 a)
     int *arg = (int *)PS2_PTR(a);
     u8 *u = UNITS + n * 0x70;
     ObjKind *t = OBJ_KIND(arg[0]);
-    char c;
+    u8 c;
     int on, open;
 
     if (func_0027EA70(arg[0], u, t->flags) == 0)
         return 0;
-    c = (char)arg[1];
+    c = (u8)arg[1];
     on = (g_0045D54C[n] & 8) != 0;
     if (c == 3 || c == 1)
         open = 0;

@@ -157,9 +157,9 @@ int func_0016D060(int k, void *a, void *b)
 
     for (s = 0; s < 2; s++, r += 8) {
         for (i = 0; i < 4; i++) {
-            char m = r[3 + i * 2];
+            u8 m = r[3 + i * 2];
 
-            if (m != -1) {
+            if (m != 0xFF) {
                 if (g_0045D898 == 0x14) {
                     if (func_001BDDB0(m, PS2_ADDR(a)) == 0)
                         return 0;

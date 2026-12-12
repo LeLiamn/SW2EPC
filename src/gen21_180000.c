@@ -2040,7 +2040,7 @@ void func_0028F860(u8 *param_1)
     bVar1 = *(u8 *)(iVar2 + iVar3 * 100 + uVar4 + 0x3a);
     if ((bVar1 < 0x38) && ((bVar1 != 4 || ((*(char *)(g_00669FB3 + 0x0)) == '\0')))) {
       *(u8 *)(param_1 + (u32)*(u8 *)(param_1 + 8)) = bVar1;
-      *(char *)(param_1 + 8) = *(char *)(param_1 + 8) + '\x01';
+      *(u8 *)(param_1 + 8) = *(u8 *)(param_1 + 8) + 1;
     }
     uVar4 = uVar4 + 1;
   } while (uVar4 < 8);

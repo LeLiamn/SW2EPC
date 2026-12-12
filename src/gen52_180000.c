@@ -1756,9 +1756,9 @@ int func_001EDE10(u8 *param_1, int param_2)
 
   iVar7 = 1;
 
-  piVar6 = (int *)0x6a1d58;
+  piVar6 = (int *)PS2_PTR(0x6a1d58);
 
-  cVar1 = *(char *)(param_1 + 0x79);
+  cVar1 = *(u8 *)(param_1 + 0x79);
 
   do {
 
@@ -1778,7 +1778,7 @@ int func_001EDE10(u8 *param_1, int param_2)
 
       if (bVar3) {
 
-        if (cVar1 != *(char *)((u8 *)PS2_PTR(iVar5) + 0x79)) {
+        if (cVar1 != *(u8 *)((u8 *)PS2_PTR(iVar5) + 0x79)) {
 
           if (((*(u32 *)((u8 *)PS2_PTR(iVar5) + 0x84) & 2) == 0) && (*(char *)((u8 *)PS2_PTR(iVar5) + 0x7a) != '\x03')) {
 
@@ -1802,7 +1802,7 @@ int func_001EDE10(u8 *param_1, int param_2)
 
               }
 
-              else if (*(char *)((u8 *)PS2_PTR(iVar5) + 0x79) == '\0') {
+              else if (*(u8 *)((u8 *)PS2_PTR(iVar5) + 0x79) == '\0') {
 
                 iVar5 = 0x15e;
 
@@ -1816,7 +1816,7 @@ int func_001EDE10(u8 *param_1, int param_2)
 
               if (iVar7 < iVar5) {
 
-                lVar4 = func_003498B0(param_1, (unsigned char *)PS2_PTR(*(int *)PS2_PTR(0x6A1D58)));
+                lVar4 = func_003498B0(param_1, (unsigned char *)PS2_PTR(*piVar6));
 
                 if (lVar4 != 0) {
 
@@ -1884,9 +1884,9 @@ int func_001EDFB0(u8 *param_1, int param_2)
 
   iVar7 = 1000;
 
-  piVar6 = (int *)0x6a1d58;
+  piVar6 = (int *)PS2_PTR(0x6a1d58);
 
-  cVar1 = *(char *)(param_1 + 0x79);
+  cVar1 = *(u8 *)(param_1 + 0x79);
 
   do {
 
@@ -1906,7 +1906,7 @@ int func_001EDFB0(u8 *param_1, int param_2)
 
       if (bVar3) {
 
-        if (cVar1 != *(char *)((u8 *)PS2_PTR(iVar5) + 0x79)) {
+        if (cVar1 != *(u8 *)((u8 *)PS2_PTR(iVar5) + 0x79)) {
 
           if (((*(u32 *)((u8 *)PS2_PTR(iVar5) + 0x84) & 2) == 0) && (*(char *)((u8 *)PS2_PTR(iVar5) + 0x7a) != '\x03')) {
 
@@ -1930,7 +1930,7 @@ int func_001EDFB0(u8 *param_1, int param_2)
 
               }
 
-              else if (*(char *)((u8 *)PS2_PTR(iVar5) + 0x79) == '\0') {
+              else if (*(u8 *)((u8 *)PS2_PTR(iVar5) + 0x79) == '\0') {
 
                 iVar5 = 0x15e;
 
@@ -1944,7 +1944,7 @@ int func_001EDFB0(u8 *param_1, int param_2)
 
               if (iVar5 < iVar7) {
 
-                lVar4 = func_003498B0(param_1, (unsigned char *)PS2_PTR(*(int *)PS2_PTR(0x6A1D58)));
+                lVar4 = func_003498B0(param_1, (unsigned char *)PS2_PTR(*piVar6));
 
                 if (lVar4 != 0) {
 

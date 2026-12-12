@@ -1383,7 +1383,7 @@ void func_00359670(EvCmd *c)
 /* 0x003596E0, 0x134 bytes. Command: group `a`'s side gets order `b` (0-3; lines 0x1E-0x21). */
 void func_003596E0(EvCmd *c)
 {
-    short v = c->b;
+    u16 v = c->b;
     u32 i = c->a;
     u8 **g = GROUP(i), *st;
     u32 m = 0x5C;
@@ -1478,7 +1478,7 @@ void func_00359A90(EvCmd *c)
 void func_00359B30(EvCmd *c)
 {
     u16 ai = c->a, bi = c->b;
-    short how = c->c;
+    u16 how = c->c;
     u8 **h = GROUP(bi);
 
     if (func_00359820(GROUP(ai), h) == 0 || func_00338410(bi)[0x2A] <= 0x46)
@@ -1694,7 +1694,7 @@ void func_0035A380(int won)
 void func_0035A3B0(EvCmd *c)
 {
     void (*t[10])(int);
-    short o = c->b;
+    u16 o = c->b;
     u16 s = c->a;
     u32 k;
 
@@ -1710,7 +1710,7 @@ void func_0035A3B0(EvCmd *c)
 void func_0035A4B0(EvCmd *c)
 {
     u16 i = c->a;
-    short v = c->b;
+    u16 v = c->b;
     u32 msg = 0xC3, m = 0x5C;
 
     if (!UNIT_ACTIVE_X(PS2_LOADP(u8 *, (u8 **)g_006A1D58[i])))

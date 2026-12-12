@@ -52,7 +52,7 @@ void func_0023EF50(u8 *c)
 
 /* 0x0023EF90, 0x32C bytes. Actor `a`'s weapon effects for bits `bits` (0-4) in colours `c1`,
  * `c2` (swapped by weapon kind). */
-void func_0023EF90(u8 *a, FxSlots *s, u32 bits, char c1, char c2)
+void func_0023EF90(u8 *a, FxSlots *s, u32 bits, u8 c1, u8 c2)
 {
     u8 *m = PS2_LOADP(u8 *, (a + 0x110));
     u32 f = func_0016C040(a) != 0 ? 0x200 : 0;
@@ -88,7 +88,7 @@ void func_0023EF90(u8 *a, FxSlots *s, u32 bits, char c1, char c2)
 
 /* 0x0023F2C0, 0x468 bytes. Actor `a`'s aura effects for bits `bits` (0x100000-0x1000000) in the
  * two element colours `c`. */
-void func_0023F2C0(u8 *a, FxSlots *s, u32 bits, char *c)
+void func_0023F2C0(u8 *a, FxSlots *s, u32 bits, u8 *c)
 {
     u8 *m = PS2_LOADP(u8 *, (a + 0x110));
     u32 f[2], k;
@@ -392,7 +392,7 @@ void func_00240790(u32 k, u32 bits)
 {
     u8 *a, *wp;
     FxSlots *s;
-    char c[2];
+    u8 c[2];
     u32 last;
 
     k &= 0xFF;
@@ -411,7 +411,7 @@ void func_00240790(u32 k, u32 bits)
 
         while (j < 0xC && n < 2) {
             if ((*(u16 *)(wp + 0x12) & 1 << j) != 0)
-                c[n++] = (char)g_00410670[j];
+                c[n++] = (u8)g_00410670[j];
             j++;
         }
         for (; n < 2; n++)

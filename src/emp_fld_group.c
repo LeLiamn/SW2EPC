@@ -1578,8 +1578,8 @@ int func_0033C610(u8 **g, u8 *out)
 int func_0033C6A0(u8 **g)
 {
     u32 k = GI(g);
-    char s = func_00338410(k)[8];
-    char want;
+    u8 s = func_00338410(k)[8];
+    u8 want;
 
     if (s == 4)
         return func_00338410(k)[2] == 6;
@@ -1930,7 +1930,7 @@ void func_0033D750(u8 **g)
 {
     u8 *l = LEADER(g);
     u32 k;
-    char c;
+    u8 c;
     u8 *r = 0;
     u8 **h = 0;
 
@@ -1940,7 +1940,7 @@ void func_0033D750(u8 **g)
         return;
     k = GI(g);
     c = func_00338410(k)[0x24];
-    if (c != -1)
+    if (c < 0xFF)
         func_00338410(k)[0x24] = c + 1;
     func_003386D0(g, 6, 0xFF);
     func_003387C0(g, 0xC, 0xFF);
@@ -5363,7 +5363,7 @@ int func_00346B70(u8 **g)
 {
     u32 list[16], n, j, k;
     u8 **r = 0;
-    char o, t, o2, t2;
+    u8 o, t, o2, t2;
 
     if (g == 0)
         return 0;
@@ -5386,9 +5386,9 @@ int func_00346B70(u8 **g)
         if (h == g || func_0033B6E0(h) != 0 || (UNIT_FLAGS(LEADER(h)) & 0x30) != 0)
             continue;
         i = GI(h);
-        if (o == (char)func_00338410(i)[2] && t == (char)func_00338410(i)[3]
-            && func_00338410(i)[4] < 0xB && o2 == (char)func_00338410(i)[5]
-            && t2 == (char)func_00338410(i)[6] && func_00338410(i)[7] < 0xB
+        if (o == func_00338410(i)[2] && t == func_00338410(i)[3]
+            && func_00338410(i)[4] < 0xB && o2 == func_00338410(i)[5]
+            && t2 == func_00338410(i)[6] && func_00338410(i)[7] < 0xB
             && (r == 0 || RANDOM() %  100 < 0x32))
             r = h;
     }

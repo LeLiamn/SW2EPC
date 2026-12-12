@@ -109,7 +109,7 @@ int func_003DCF20(u8 *c, u8 i, u32 n)
     if (i == 0) {
         for (k = 0; k < 2; k++) {
             if (*(int *)(g_00669D60 + 0xA0 + k * 0x48) != 0
-                && *(short *)c == *((short *)func_0033B730(func_0035DD10(k)))) {
+                && *(u16 *)c == *((u16 *)func_0033B730(func_0035DD10(k)))) {
                 lim = 10;
                 break;
             }

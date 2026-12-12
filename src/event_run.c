@@ -780,14 +780,14 @@ void func_001E1A20(u32 *e, int full)
     j = 0;
     for (i = 0; (int)i < (int)EVW(0x34); i = (i + 1) & 0xFFFF) {
         u32 bit = 1u << (i & 0x1F);
-        short id;
+        u16 id;
         u16 kind = 0x40;
 
         if ((bit & *(u32 *)(st + 0xF0)) == 0)
             continue;
         if ((bit & *(u32 *)(st + 0x68)) != 0)
             links[j++] = EVW(0x30) + i * 8;
-        id = *(short *)(st + 0xF4 + i * 2);
+        id = *(u16 *)(st + 0xF4 + i * 2);
         func_001DEFB0(i, id);
         if (id == 0x3BA || id == 0x3B9 || id == 0x3B8 || id == 0x3B7 || id == 0x3B6 || id == 900) {
             who = func_001DCC10(id) & 0xFFFF;

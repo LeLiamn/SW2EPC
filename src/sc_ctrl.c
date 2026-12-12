@@ -543,7 +543,7 @@ void func_00186E20(u16 *cmd)
  * cmd[1]'s base (cmd[0] = 0) or the officer itself. */
 void func_00186EC0(short *cmd)
 {
-    u32 id = func_00185ED0(cmd[1]);
+    u32 id = func_00185ED0((u16)cmd[1]);
 
     if (func_00185EC0(id) == 0) {
         u8 *o = REC88(id);
@@ -552,18 +552,18 @@ void func_00186EC0(short *cmd)
             if (cmd[0] == 0 && U32(o, 0x10) < 0x47) {
                 u8 *b = BASE68(U32(o, 0x10));
 
-                if (cmd[2] == 2)
+                if ((u16)cmd[2] == 2)
                     func_001D4DE0(b, cmd[3]);
-                else if (cmd[2] == 1)
+                else if ((u16)cmd[2] == 1)
                     func_001D4E40(b, cmd[3]);
-                else if (cmd[2] == 0)
+                else if ((u16)cmd[2] == 0)
                     func_001D4EA0(b, cmd[3]);
             } else {
-                if (cmd[2] == 2)
+                if ((u16)cmd[2] == 2)
                     func_001EECE0(PS2_ADDR(o), cmd[3]);
-                else if (cmd[2] == 1)
+                else if ((u16)cmd[2] == 1)
                     func_001EEDE0(PS2_ADDR(o), cmd[3]);
-                else if (cmd[2] == 0)
+                else if ((u16)cmd[2] == 0)
                     func_001EEEE0(o, cmd[3]);
             }
         }
@@ -650,7 +650,7 @@ void func_00187160(u16 *cmd)
  * none. */
 void func_001871D0(short *cmd, int any)
 {
-    u32 id = func_00185ED0(cmd[1]);
+    u32 id = func_00185ED0((u16)cmd[1]);
     float pos[2], yaw, x, z;
     u8 *o, *b;
     u32 k;
@@ -846,7 +846,7 @@ void func_001877E0(u8 *cmd)
 
     if (*(short *)(cmd + 0xA) == 1 && U8(g_005BD724, 5) != 0
         && (g_00669DE8[0][0] == 0xD || g_00669DE8[1][0] == 0xD))
-        *(short *)(cmd + 6) += 1;
+        *(u16 *)(cmd + 6) += 1;
     if (*(short *)(cmd + 2) == 3) {
         func_0022F4B0(t, *(u16 *)(cmd + 6));
         func_0018AE70(cmd[0], t);
@@ -895,13 +895,13 @@ void func_00187A70(short *cmd, int player)
 {
     char t[0x100], name[0x100];
     u16 *r;
-    short k = cmd[0];
+    u16 k = cmd[0];
 
     if (cmd[4] == 1 && U8(g_005BD724, 5) != 0
         && (g_00669DE8[0][0] == 0xD || g_00669DE8[1][0] == 0xD))
         k = k + 1;
     func_0022F4B0(t, k);
-    r = (u16 *)PTR(sc_officer(cmd[1], player), 8);
+    r = (u16 *)PTR(sc_officer((u16)cmd[1], player), 8);
     if (r == 0)
         return;
     func_0019B170(name, r[0], r[1]);
@@ -1057,7 +1057,7 @@ void func_0018AD30(int id);
  * (func_001D4D90), else the officer's +0x24 becomes cmd[2] kept between 1 and 20. */
 void func_00189080(short *cmd)
 {
-    u32 id = func_00185E00(cmd[1], 1);
+    u32 id = func_00185E00((u16)cmd[1], 1);
     u8 *o;
 
     if (id >= 0x1AD)

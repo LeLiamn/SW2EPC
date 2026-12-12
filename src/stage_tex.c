@@ -404,7 +404,7 @@ void func_001F5870(void)
 /* 0x001F5BC0, 0x1CC bytes. Stage object `o`'s state flags against entry `e`. */
 u8 func_001F5BC0(u8 *o, u8 *e)
 {
-    short id = *(short *)(o + 0x54);
+    u16 id = *(u16 *)(o + 0x54);
     char c2 = func_001FF260((short unsigned int *)(e), func_001FF100(id, 1));
     char c3 = func_001FF290((short unsigned int *)(e), func_001FF100(id, 0));
     char c4 = func_001FF2C0((short unsigned int *)(e), func_001FF100(id, 2));
@@ -436,7 +436,7 @@ u8 func_001F5BC0(u8 *o, u8 *e)
         b |= 0x10;
     if (c5 != 0)
         b |= 0x20;
-    if (*(short *)(o + 0x58) != -1)
+    if (*(u16 *)(o + 0x58) != 0xFFFF)
         b |= 0x80;
     return b;
 }
@@ -1080,7 +1080,7 @@ void func_001FD4B0(float f, u32 o, u32 id, u32 m)
 {
     u8 *ob = (u8 *)PS2_PTR(o), *md;
     u32 light = ob[0x61];
-    signed char side = (signed char)ob[0x62];
+    u32 side = ob[0x62];
 
     if ((ob[0x69] & 0x20) == 0) {
         md = func_00207CE0(id);

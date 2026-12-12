@@ -1640,7 +1640,7 @@ int func_0021F680(void)
             if (box != 0) {
                 u8 *base = &g_005BA6A0_bases[func_00362160(0, func_00362320(player)) * 0x2C];
                 func_001204B0(text, g_00456318,
-                              func_0019B170(name, ((short *)base)[0], ((short *)base)[1]),
+                              func_0019B170(name, ((u16 *)base)[0], ((u16 *)base)[1]),
                               g_0042DC10[item]);
                 func_001B8BF0();
                 func_001AEDE0(0, 300);

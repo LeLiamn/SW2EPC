@@ -383,8 +383,8 @@ extern u32 g_00669DB8[];                 /* the game mode (4: ?) */
 extern u32 g_00669F60[];                 /* battle flags */
 extern int g_0045D2C8;                   /* (small data) */
 extern float g_0045CC7C;                 /* (small data) */
-extern short g_0045CC58[4];              /* (small data) four reactions */
-extern short g_0045CC60[4];              /* (small data) four more */
+extern u16 g_0045CC58[4];                /* (small data) four reactions */
+extern u16 g_0045CC60[4];                /* (small data) four more */
 extern u16 g_004063E8[5];                /* 101, 103, 105, 107, 44 */
 extern short g_004063F8[];
 extern u8 g_0072CEE8[][0x120];
@@ -691,7 +691,7 @@ void func_001523C0(Unit *u);
 
 /* 0x00152250, 0x170 bytes. Reacts to a hit by the current action's kind (`act` flags +0x18):
  * in the air, knocked down, lifted, or one of four reactions (not the one under way). */
-void func_00152250(Unit *u, short *act, u8 *hit, int other, u16 base)
+void func_00152250(Unit *u, u16 *act, u8 *hit, int other, u16 base)
 {
     u32 f = *(u32 *)(act + 0xC);
 
@@ -1176,10 +1176,10 @@ static inline void unit_push(Unit *u, u8 *hit, float *dir)
  * officers with flag +0xAB, some varied at random), the lift (+9) and the hit stop by damage. */
 static inline void unit_flinch(Unit *u, u8 *hit, float *dir, int back, short damage)
 {
-    short a, b;
+    u16 a, b;
 
     unit_push(u, hit, dir);
-    a = S16(hit, 0xC);
+    a = U16(hit, 0xC);
     b = a + back;
     if (g_00669DB8[0] != 4 && U8(OFFICER(u), 0xAB) != 0) {
         if (b == 0x22)
@@ -1260,14 +1260,14 @@ void func_00153B30(Unit *u, Unit *v, u8 *hit, float *dir)
  * speed +0xA, lift +0xB. */
 void func_00153C40(Unit *u, u8 *hit, float *dir, u16 base)
 {
-    short b;
+    u16 b;
     int i;
 
     flat_normalise(dir);
     for (i = 0; i < 4; i++)
         F32(u, 0x1F0 + i * 4) = dir[i] * -1.0f;
     F32(u, 0x22C) = (float)(s8)hit[10];
-    b = S16(hit, 0xE) + (base & 0xFF);
+    b = U16(hit, 0xE) + (base & 0xFF);
     if (g_00669DB8[0] != 4 && U8(OFFICER(u), 0xAB) != 0) {
         if (b == 0x22)
             b = 0x13;
@@ -1361,7 +1361,7 @@ int func_00153E50(Unit *u, Unit *v, u8 *hit, int unused, float *dir, short damag
             if ((af & 0x60) == 0 && broke) {
                 func_00151D60(u);
             } else if (BIT(u, 0x19C, 5)) {
-                func_00152250(u, (short *)act, hit, U32(rec, 0xB8) & 2, back);
+                func_00152250(u, (u16 *)act, hit, U32(rec, 0xB8) & 2, back);
             } else if ((U32(rec, 0xB8) & 2) == 0) {
                 if (quiet == 0) {
                     if ((af & 0x20) == 0) {
@@ -1454,14 +1454,14 @@ void func_001D0970(Unit *u);
  * (+0x1D0), and the hold (+0x280 / +0x284, the hit's two bytes for the held one). */
 void func_00155140(Unit *u, Unit *v, u8 *hit, const float *target)
 {
-    short a = S16(ACT(u), 0);
+    u16 a = U16(ACT(u), 0);
     u8 *r = PTR(DESC(u), 0xC);
     int n = S32(PTR(DESC(u), 4), 0xC), i;
     float d[4], len;
 
     for (i = 0; i < n; i++, r += 0x30) {
-        if (S16(r, 0x26) == a) {
-            a = S16(r, 2);
+        if (U16(r, 0x26) == a) {
+            a = U16(r, 2);
             break;
         }
     }
@@ -3465,7 +3465,7 @@ static inline void move_along(Unit *u, float speed, float dt, float *dir)
 void func_0015C2A0(float dt, Unit *u)
 {
     u8 *act = ACT(u), *hit = PTR(act, 0x14);
-    short aid = S16(act, 0);
+    u16 aid = U16(act, 0);
     u32 f;
     u8 c;
 
@@ -4089,9 +4089,9 @@ void func_0015EE10(float dt, float dt2, Unit *u)
         }
         if (U8(u, 0x187) != 0 && --U8(u, 0x187) == 0)
             U8(u, 0x18A) = 0;
-        if (S16(u, 0x192) != 0)
-            S16(u, 0x192) -= 1;
-        if (S16(u, 0x194) != 0 && --S16(u, 0x194) == 0)
+        if (U16(u, 0x192) != 0)
+            U16(u, 0x192) -= 1;
+        if (U16(u, 0x194) != 0 && --U16(u, 0x194) == 0)
             U8(u, 0x157) = 0;
         if (S16(u, 0x1CC) != -1 || S16(u, 0x1CE) != -1) {
             func_002444B0(PS2_ADDR(u));

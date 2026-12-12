@@ -529,7 +529,7 @@ static inline void gates_update(int doors_too)
         u8 *g = PTR(m, 0x10C) + k * 0xC;
         int r, t;
 
-        if ((char)U8(g, 0xB) != -1 || U8(g, 8) >= 0x20 || U8(g, 9) >= 0x20)
+        if (U8(g, 0xB) != 0xFF || U8(g, 8) >= 0x20 || U8(g, 9) >= 0x20)
             continue;
         if (!doors_too && (U8(g, 10) & 0x40))
             continue;

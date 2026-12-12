@@ -741,8 +741,8 @@ void func_0024D3A0(int kind, u8 *u, int sound)
         }
         break;
     case 0x15:
-        if (*(signed char *)PS2_PTR(0x005BD745) != -1)
-            *(signed char *)PS2_PTR(0x005BD745) += 1;
+        if (*(u8 *)PS2_PTR(0x005BD745) < 0xFF)
+            *(u8 *)PS2_PTR(0x005BD745) += 1;
         break;
     case 0x16:
         if (side != 2) {

@@ -915,7 +915,7 @@ void func_001F5EB0(u8 *param_1, int param_2)
       *(u8 *)(iVar6 + 0x65) = *(u8 *)(iVar6 + 0x65) | 0x10;
     }
   }
-  else if ((*(char *)(iVar6 + 0x5b) == '\x04') || (param_2 == 0)) {
+  else if ((*(u8 *)(iVar6 + 0x5b) == 4) || (param_2 == 0)) {
     *(u8 *)(iVar6 + 0x66) = 5;
   }
   else if ((cVar3 == '\0') || (uVar5 = func_0027F140(cVar3 & 0xFF), 1 < uVar5)) {
@@ -1025,7 +1025,7 @@ void func_00237550(u8 *param_1)
     unsigned long long uVar4;
 
   
-  cVar1 = *(char *)(param_1 + 0x7c);
+  cVar1 = *(u8 *)(param_1 + 0x7c);
   if (cVar1 == '\x03') {
     lVar3 = func_00239830(param_1);
     if (lVar3 == 0) {

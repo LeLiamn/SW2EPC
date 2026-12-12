@@ -823,7 +823,7 @@ void func_00166510(float dt, Unit *u)
     else
         U16(u, 0x176) = 0;
     if (BIT(u, 0x19C, 2)) {
-        if (S16(u, 0x12C) != 0) {
+        if (U16(u, 0x12C) != 0) {
             short s = S16(u, 0x12C) - n;
 
             S16(u, 0x12C) = s < 1 ? 0 : s;

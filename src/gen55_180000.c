@@ -2962,7 +2962,7 @@ void func_0029A610(int param_1, int param_2, int param_3, int param_4, int param
 
     long long lVar6;
 
-    char * pcVar7;
+    unsigned char * pcVar7;
 
     u32 uVar11;
 
@@ -2976,7 +2976,7 @@ void func_0029A610(int param_1, int param_2, int param_3, int param_4, int param
 
   
 
-  pcVar7 = (char *)PS2_PTR(param_5);
+  pcVar7 = (unsigned char *)PS2_PTR(param_5);
 
   cVar1 = *pcVar7;
 

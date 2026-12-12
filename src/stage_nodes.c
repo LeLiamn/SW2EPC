@@ -368,8 +368,8 @@ u32 func_001F5A60(u8 *r, u8 *n, float *box, int grow)
         u32 i = func_00196AA0();
         float *b = (float *)PS2_PTR(SP32(0x1D4)) + i * 8;
 
-        if (*(short *)(r + 0x56) == -1)
-            *(short *)(r + 0x56) = (short)i;
+        if (*(u16 *)(r + 0x56) == 0xFFFF)
+            *(u16 *)(r + 0x56) = (u16)i;
         if (n == 0) {
             func_00196850(b, (float *)r, box);
         } else {
