@@ -85,24 +85,32 @@ int func_00106980(int n)
     return i;
 }
 
-/* 0x001069C0, 0xE0 bytes. The buffer width (in 64 pixels) for a texture `width` pixels wide:
+/* 0x001069C0, 0xE0 bytes, matching. The buffer width (in 64 pixels) for a texture `width` pixels wide:
  * 4-bit and 8-bit textures round up to 128 pixels, others to 64. */
 int func_001069C0(int psm, int width)
 {
     int w;
 
-    if (psm == 0x14)
+    switch (psm) {
+    case 0:
+        w = (width + 0x3F) / 64 * 64;
+        break;
+    case 1:
+        w = (width + 0x3F) / 64 * 64;
+        break;
+    case 2:
+        w = (width + 0x3F) / 64 * 64;
+        break;
+    case 0x13:
         w = (width + 0x7F) / 128 * 128;
-    else if (psm == 0x13)
+        break;
+    case 0x14:
         w = (width + 0x7F) / 128 * 128;
-    else if (psm == 2)
-        w = (width + 0x3F) / 64 * 64;
-    else if (psm == 1)
-        w = (width + 0x3F) / 64 * 64;
-    else if (psm == 0)
-        w = (width + 0x3F) / 64 * 64;
-    else
+        break;
+    default:
         w = 0;
+        break;
+    }
     return w / 64;
 }
 
@@ -153,30 +161,34 @@ u64 func_00106C50(u64 tex, u64 clut)
     return (tex & 0x1FFFFFFFFF) | (clut & 0xFFFFFFE000000000);
 }
 
-/* 0x00106C90, 0x38 bytes. Sets the CLUT base of a TEX0 value. */
+/* 0x00106C90, 0x38 bytes, matching. Sets the CLUT base of a TEX0 value. */
 u64 func_00106C90(u64 tex, int cbp)
 {
-    return (tex & 0xFFF8001FFFFFFFFF) | ((u64)(long long)cbp & 0x3FFF) << 37;
+    union { u64 v; struct { u64 lo : 37; u64 cbp : 14; u64 hi : 13; } b; } t;
+    t.v = tex;
+    t.b.cbp = cbp;
+    return t.v;
 }
 
-/* 0x00106CD0, 0x124 bytes. The TEX0 value for a texture already in the GS memory: base `tbp`,
+/* 0x00106CD0, 0x124 bytes, matching. The TEX0 value for a texture already in the GS memory: base `tbp`,
  * format `psm`, `w` x `h` pixels, CLUT at `cbp` (none when negative) of format `cpsm`. */
 u64 func_00106CD0(int tbp, int psm, int cbp, int cpsm, int w, int h)
 {
     int tw = func_00106980(w);
     int th = func_00106980(h);
     int tbw;
-    u64 fmt, clut;
+    u64 tex, clut;
 
     func_00106AA0(psm, &w, &h);
     tbw = func_001069C0(psm, w);
-    fmt = (u64)(long long)psm << 20;
+    tex = (u64)(long long)tbp | (u64)(long long)tbw << 14 | (u64)(long long)psm << 20
+        | (u64)(long long)tw << 26 | (u64)(long long)th << 30 | (u64)1 << 34;
     if (cbp < 0)
         clut = 0;
     else
-        clut = (u64)(long long)cpsm << 51 | fmt | (u64)(long long)cbp << 37 | 0x2000000000000000;
-    return func_00106C50((u64)(long long)th << 30 | (u64)(long long)tw << 26 | fmt
-                         | (u64)(long long)tbp | (u64)(long long)tbw << 14 | 0x400000000, clut);
+        clut = (u64)(long long)psm << 20 | (u64)(long long)cbp << 37 | (u64)(long long)cpsm << 51
+             | (u64)1 << 61;
+    return func_00106C50(tex, clut);
 }
 
 /* 0x00106E00, 0x88 bytes, matching. Whether a file is a TIM2 file this code reads: version 4, format 0,
@@ -268,7 +280,7 @@ u64 func_00106F60(u8 *data, u8 *picture, int cbp, int *next)
            | 0x2000000000000000;
 }
 
-/* 0x00107140, 0x154 bytes. Loads a picture's pixels (`data`, header `picture`) into GS buffer
+/* 0x00107140, 0x154 bytes, matching. Loads a picture's pixels (`data`, header `picture`) into GS buffer
  * `tbp` at (`x`, `y`), at once, for a texture of `w` x `h`; the next free block in *next. The
  * texture part of TEX0. */
 u64 func_00107140(u8 *data, u8 *picture, int x, int y, int w, int h, int tbp, int *next)
@@ -282,11 +294,11 @@ u64 func_00107140(u8 *data, u8 *picture, int x, int y, int w, int h, int tbp, in
     func_001068F0(data, tbp, tbw, psm, x, y, *(u16 *)(picture + 0x14), *(u16 *)(picture + 0x16));
     if (next != 0)
         *next = tbp + blocks;
-    return (u64)(long long)th << 30 | (u64)(long long)tw << 26 | (u64)(long long)psm << 20
-           | (u64)(long long)tbp | (u64)(long long)tbw << 14 | 0x400000000;
+    return (u64)(long long)tbp | (u64)(long long)tbw << 14 | (u64)(long long)psm << 20
+           | (u64)(long long)tw << 26 | (u64)(long long)th << 30 | (u64)1 << 34;
 }
 
-/* 0x001072A0, 0x138 bytes. Loads a TIM2 file: its pixels to `tbp` (when below 0x4000 and the
+/* 0x001072A0, 0x138 bytes, matching. Loads a TIM2 file: its pixels to `tbp` (when below 0x4000 and the
  * picture has no mipmaps; the texture's size is the picture's when `w` or `h` is 0), its CLUTs to
  * `cbp` (when below 0x4000). The next free buffers in *next_tbp / *next_cbp; the TEX0 value
  * (0 for a file this code does not read). */
@@ -300,16 +312,20 @@ u64 func_001072A0(u8 *file, int x, int y, int w, int h, int tbp, int cbp, int *n
         return 0;
     picture = file + 0x10;
     tex = 0;
-    if (tbp < 0x4000 && file[0x21] == 1) {
-        if (w == 0 || h == 0) {
-            w = *(u16 *)(file + 0x24);
-            h = *(u16 *)(file + 0x26);
+    if (tbp < 0x4000) {
+        u8 *pixels = picture + *(u16 *)(picture + 0xC);
+
+        if (picture[0x11] == 1) {
+            if (w == 0 || h == 0) {
+                w = *(u16 *)(picture + 0x14);
+                h = *(u16 *)(picture + 0x16);
+            }
+            tex = func_00107140(pixels, picture, x, y, w, h, tbp, next_tbp);
         }
-        tex = func_00107140(picture + *(u16 *)(file + 0x1C), picture, x, y, w, h, tbp, next_tbp);
     }
     clut = 0;
-    if (cbp < 0x4000 && (file[0x22] & 0x3F) != 0)
-        clut = func_00106F60(picture + *(u16 *)(file + 0x1C) + *(int *)(file + 0x18), picture, cbp,
+    if (cbp < 0x4000 && (picture[0x12] & 0x3F) != 0)
+        clut = func_00106F60(picture + *(u16 *)(picture + 0xC) + *(int *)(picture + 8), picture, cbp,
                              next_cbp);
     return func_00106C50(tex, clut);
 }
@@ -333,25 +349,35 @@ u64 func_00107440(u8 *file, int tbp, int cbp)
     return func_001072A0(file, 0, 0, 0, 0, tbp, cbp, 0, 0);
 }
 
-/* 0x00107480, 0xF8 bytes. The TEX0 value of a TIM2 file already loaded at `tbp` / `cbp`
+/* 0x00107480, 0xF8 bytes, matching. The TEX0 value of a TIM2 file already loaded at `tbp` / `cbp`
  * (no CLUT when `cbp` is 0x4000 or more or the picture has none). */
 u64 func_00107480(u8 *file, int tbp, int cbp)
 {
-    int psm, cpsm;
+    int psm, cpsm, n;
+    u8 *picture;
 
-    if (func_00106E00(file) == 0 || file[0x21] != 1 || tbp > 0x3FFF)
+    if (func_00106E00(file) == 0)
         return 0;
-    psm = func_00106E90(file + 0x10);
-    if ((file[0x22] & 0x3F) == 0 || cbp > 0x3FFF) {
-        cpsm = -1;
-        cbp = -1;
-    } else if ((file[0x22] & 0x3F) == 3) {
-        cpsm = 0;
-    } else if ((file[0x22] & 0x3F) == 1) {
-        cpsm = 2;
-    } else {
-        cpsm = -1;
-        cbp = -1;
+    picture = file + 0x10;
+    if (file[0x21] == 1 && tbp < 0x4000) {
+        psm = func_00106E90(picture);
+        n = picture[0x12] & 0x3F;
+        if (n != 0 && cbp < 0x4000) {
+            switch (n) {
+            case 1:
+                cpsm = 2;
+                break;
+            case 3:
+                cpsm = 0;
+                break;
+            default:
+                cbp = cpsm = -1;
+                break;
+            }
+        } else {
+            cbp = cpsm = -1;
+        }
+        return func_00106CD0(tbp, psm, cbp, cpsm, *(u16 *)(picture + 0x14), *(u16 *)(picture + 0x16));
     }
-    return func_00106CD0(tbp, psm, cbp, cpsm, *(u16 *)(file + 0x24), *(u16 *)(file + 0x26));
+    return 0;
 }

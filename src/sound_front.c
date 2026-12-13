@@ -509,19 +509,20 @@ extern int g_0043D0F0[];
 u32 func_002D6B50(void);
 void func_002A5D70(u32 idx, u8 *e, int v);
 
-/* 0x0023AE30, 0x11C bytes. Loads bank `k` (head to SPU memory, body to IOP memory). */
+/* 0x0023AE30, 0x11C bytes, matching. Loads bank `k` (head to SPU memory, body to IOP memory). */
 void func_0023AE30(int k, int wait)
 {
-    u32 dst = 0;
+    SoundObj *o = SND;
+    u32 dst;
     int *e = g_0040E9E0[k];
     int n = e[4] != 0;
-    SoundObj *o = SND;
 
     if (n) {
         int u = o->iop_used;
+        u32 b = o->iop;
 
         e[1] = u + 0x2A800;
-        dst = o->iop + u;
+        dst = b + u;
         o->iop_used = u + (e[4] << 0xB);
     }
     func_001026D0(1, 0x568, (void *)PS2_PTR((e[0] | 2)), wait, e[6] << 0xB, e[5] << 0xB, g_0043D070, 0x327);

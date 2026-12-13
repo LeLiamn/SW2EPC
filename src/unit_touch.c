@@ -43,7 +43,9 @@ extern int g_0040669C[4];                /* +0: a setting in 0x4123-0x1046B (or 
  * accepted. */
 int func_00171FA8(int v)
 {
-    if (0xC348 < (u32)(v - 0x4123)) {
+    u32 bad = 0xC348 < (u32)(v - 0x4123);
+
+    if (bad != 0) {
         if (v != 0)
             return 0;
     }

@@ -425,9 +425,9 @@ u32 func_002F3C20(u8 *p)
 /* 0x002F3C30, 0xB8 bytes. Sets officer `i`'s bit 7. */
 void func_002F3C30(u32 i)
 {
-    u8 b = ofc(i)[0x50];
+    u32 b = ofc(i)[0x50] | 0x80;
 
-    ofc(i)[0x50] = b | 0x80;
+    ofc(i)[0x50] = b;
 }
 
 int func_002F3F20(u32 i);

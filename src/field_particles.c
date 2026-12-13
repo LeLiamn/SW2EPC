@@ -873,17 +873,14 @@ void func_002E8ED0(int v)
     }
 }
 
-/* 0x002E8F70, 0x48 bytes. A DMA call to the particles' VU1 microcode chain 0x003FF920. */
+/* 0x002E8F70, 0x48 bytes, matching. A DMA call to the particles' VU1 microcode chain 0x003FF920. */
 void func_002E8F70(void)
 {
+#ifdef SW2E_PC
     u32 *w = (u32 *)PS2_PTR(FP_PACKET);
 
     w[0] = 0x50000000;
-#ifdef SW2E_PC
     w[1] = 0x003FF920;
-#else
-    w[1] = (u32)g_003FF920;
-#endif
     FP_PACKET = PS2_ADDR(w + 2);
     w = (u32 *)PS2_PTR(FP_PACKET);
     FP_PACKET = PS2_ADDR(w + 1);
@@ -891,6 +888,16 @@ void func_002E8F70(void)
     w = (u32 *)PS2_PTR(FP_PACKET);
     FP_PACKET = PS2_ADDR(w + 1);
     *w = 0;
+#else
+    u32 **c = (u32 **)0x70000158;
+    u32 *w = *c;
+
+    w[0] = 0x50000000;
+    w[1] = (u32)g_003FF920;
+    *c = w + 2;
+    *(*c)++ = 0x13000000;
+    *(*c)++ = 0;
+#endif
 }
 
 /* 0x002E8FC0, 0x130 bytes. The particles' VU1 constants (10 quadwords to address 0): the

@@ -116,22 +116,27 @@ void func_003B0A40(void)
 }
 #pragma pop
 
-/* 0x003B0AC0, 0xD0 bytes. The event list of officer `o`. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x003B0AC0, 0xD0 bytes, matching. The event list of officer `o`. */
 void func_003B0AC0(int o)
 {
     u8 *s = func_003B2000();
     int k;
+    int *p;
 
     ST_SHORT(s, 0x5FE) = 0;
+    p = (int *)s;
     for (k = 0; k < 0x15C; k++)
-        ST_INT(s, 0x84 + k * 4) = 0;
+        p[0x21 + k] = 0;
     for (k = 0x1B; k <= 0x176; k++) {
         if (func_003B0470(o, k) != 0) {
-            ST_INT(s, 0x84 + ST_SHORT(s, 0x5FE) * 4) = k;
+            *(int *)(s + ST_SHORT(s, 0x5FE) * 4 + 0x84) = k;
             ST_SHORT(s, 0x5FE)++;
         }
     }
 }
+#pragma pop
 
 /* The x of line `i` of a sliding list (lines slide in one after another). */
 #define LINE_X(sl, i) ((sl).x - (sl).w * ((i) - (SW2E_PGET(u8 *, (sl).anim)[0x13] - 10)) / 10)
@@ -621,14 +626,14 @@ void func_003B4FE0(int k, int x, int y, int z, int p4)
     func_001ABEA0(BANK, s, x, y, z, 0x14, 0x14, 0, 0, 0x14, 0x14, 0x80, p4, 0);
 }
 
-/* 0x003B5070, 0x16C bytes. A level mark by value (< 20, < 50, < 80, more). */
+/* 0x003B5070, 0x16C bytes, matching. A level mark by value (< 20, < 50, < 80, more). */
 void func_003B5070(int v, int x, int y, int z, int p4)
 {
     if (v < 0x14)
         func_001ABEA0(BANK, 0x17, x, y, z, 0x14, 0x14, 0, 0, 0x14, 0x14, 0x80, p4, 0);
-    else if (v < 0x32)
+    else if (v >= 0x14 && v < 0x32)
         func_001ABEA0(BANK, 0x18, x, y, z, 0x14, 0x14, 0, 0, 0x14, 0x14, 0x80, p4, 0);
-    else if (v < 0x50)
+    else if (v >= 0x32 && v < 0x50)
         func_001ABEA0(BANK, 0x19, x, y, z, 0x14, 0x14, 0, 0, 0x14, 0x14, 0x80, p4, 0);
     else
         func_001ABEA0(BANK, 0x1A, x, y, z, 0x14, 0x14, 0, 0, 0x14, 0x14, 0x80, p4, 0);
@@ -707,27 +712,29 @@ void func_003B5AA0(int d, int x, int y, int z, int alpha, int layer, int dim)
     func_001AB4E0(p, p, x, y, z, 0x10, 0x10, d << 4, 0, 0x10, 0x10, (const u32 *)c, layer, 0);
 }
 
-/* 0x003B5B30, 0x168 bytes. A number up to 999. */
+/* 0x003B5B30, 0x168 bytes, matching. A number up to 999. */
 void func_003B5B30(int v, int x, int y, int z, int alpha, int layer, int dim)
 {
-    int r = v, d;
+    int w = v, d, q;
 
     if (v >= 100) {
-        d = v / 100 - 1;
-        if (v / 100 == 0)
+        q = v / 100;
+        d = q - 1;
+        if (q == 0)
             d = 9;
         func_003B5AA0(d, x, y, z, alpha, layer, dim);
-        r = v % 100;
+        v -= q * 100;
     }
-    if (v >= 10) {
-        d = r / 10 - 1;
-        if (r / 10 == 0)
+    if (w >= 10) {
+        q = v / 10;
+        d = q - 1;
+        if (q == 0)
             d = 9;
         func_003B5AA0(d, x + 0xC, y, z, alpha, layer, dim);
-        r = r % 10;
+        v -= q * 10;
     }
-    d = r - 1;
-    if (r == 0)
+    d = v - 1;
+    if (v == 0)
         d = 9;
     func_003B5AA0(d, x + 0x18, y, z, alpha, layer, dim);
 }
@@ -856,12 +863,14 @@ int func_003B6210(void)
     return n;
 }
 
-/* 0x003B6260, 0x3BC bytes. Marking the officers to keep (up to 4; the last line is OK). */
+/* 0x003B6260, 0x3BC bytes, matching. Marking the officers to keep (up to 4; the last line is OK). */
 void func_003B6260(void)
 {
     u8 *s = func_003B5E90();
-    int n = 0, k, mv;
+    int n, k, mv;
+    u8 *p;
 
+    n = 0;
     if (ST_INT(s, 0x750) < 1)
         ST_INT(s, 4) = 0xC;
     if (PAD1_REPEAT() & 0x1000) {
@@ -885,35 +894,33 @@ void func_003B6260(void)
         }
         if (mv) {
             func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            if (ST_INT(s, 0x654) < ++ST_INT(s, 0x658))
+            if (++ST_INT(s, 0x658) > ST_INT(s, 0x654))
                 ST_INT(s, 0x658) = 0;
         }
     } else if (PAD1_PRESSED() & 0x40) {
         if (ST_INT(s, 0x654) == ST_INT(s, 0x658)) {
             func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
             func_003B6080();
-            for (k = 0; k < 8; k++) {
-                if (ST_INT(s, 0x634 + k * 4) != 0)
+            for (k = 0, p = s; k < 8; k++, p += 4) {
+                if (*(int *)(p + 0x634) != 0)
                     n++;
             }
             for (k = 0; k < 2; k++) {
-                if (func_003294A0(k) != 4 && n <= func_003294A0(k))
+                if (func_003294A0(k) != 4 && n <= (int)func_003294A0(k))
                     func_00329450(k, 4);
             }
             ST_INT(s, 4) = 0xC;
         } else {
-            int *m = (int *)(s + 0x634 + ST_INT(s, 0x658) * 4);
+            int *m = &((int *)(s + 0x634))[ST_INT(s, 0x658)];
 
-            if (*m == 0) {
-                if (func_003B6210() < 4) {
-                    func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    *(int *)(s + 0x634 + ST_INT(s, 0x658) * 4) = 1;
-                } else {
-                    func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
-                }
-            } else {
+            if (*m != 0) {
                 *m = 0;
                 func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            } else if (func_003B6210() < 4) {
+                func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                ((int *)(s + 0x634))[ST_INT(s, 0x658)] = 1;
+            } else {
+                func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
             }
         }
     }
@@ -973,7 +980,9 @@ void func_003B6760(void)
     }
 }
 
-/* 0x003B67F0, 0x130 bytes. Loads the screen's files and keeps a copy of the player slots. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x003B67F0, 0x130 bytes, matching. Loads the screen's files and keeps a copy of the player slots. */
 void func_003B67F0(void)
 {
     u8 *s = func_003B5E90();
@@ -987,9 +996,10 @@ void func_003B67F0(void)
     func_003F0800(s + 0x514);
     for (k = 0; k < 8; k++)
         ST_INT(s, 0x6EC + k * 4) = ST_INT(s, 0x634 + k * 4);
-    for (k = 0; k < 2; k++)
-        ST_INT(s, 0x754 + k * 4) = func_003294A0(k);
+    for (k = 0; k < 2; k++, s += 4)
+        ST_INT(s, 0x754) = func_003294A0(k);
 }
+#pragma pop
 
 /* 0x003B6920, 0x80 bytes, matching. Unlocks the ending's gallery item. */
 void func_003B6920(void)
@@ -1075,24 +1085,28 @@ void func_003B6E80(void)
     g_0056CCC8[0] = g_0056CCC8[1] = g_0056CCC8[2] = g_0056CCC8[3] = 0x80;
 }
 
-/* 0x003B6F20, 0x164 bytes. The ending's message (by how the game was won). */
+/* 0x003B6F20, 0x164 bytes, matching. The ending's message (by how the game was won). */
 void func_003B6F20(void)
 {
     int o = func_00327820(), k = func_0030DFA0();
     char t[0x100];
 
-    if (k == 10) {
-        func_001204B0(t, (const char *)(func_00390760(0x7D)), func_002F2890(o));
-    } else if (k == 7) {
-        func_001204B0(t, (const char *)(func_00390760(0x7E)), func_002F2890(o));
-    } else {
-        if (k != 6)
-            return;
-        if (func_003C1850() == 0)
-            func_001204B0(t, (const char *)(func_00390760(0x7B)), func_002F2890(o));
-        else
+    switch (k) {
+    case 6:
+        if (func_003C1850() != 0)
             func_001204B0(t, (const char *)(func_00390760(0x7C)), func_002F2890(o),
                           func_00372410(func_00327C00()));
+        else
+            func_001204B0(t, (const char *)(func_00390760(0x7B)), func_002F2890(o));
+        break;
+    case 7:
+        func_001204B0(t, (const char *)(func_00390760(0x7E)), func_002F2890(o));
+        break;
+    case 10:
+        func_001204B0(t, (const char *)(func_00390760(0x7D)), func_002F2890(o));
+        break;
+    default:
+        return;
     }
     func_001AEDB0(0, -1, 0x116, 0);
     func_001AE9F0(0, t, 1);

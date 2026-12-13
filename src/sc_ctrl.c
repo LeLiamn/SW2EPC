@@ -219,36 +219,38 @@ void func_00186050(void)
     }
 }
 
-/* 0x00186190, 0xEC bytes. Runs the commands of the second kind (+2) whose conditions are met
+/* 0x00186190, 0xEC bytes, matching. Runs the commands of the second kind (+2) whose conditions are met
  * (func_0027DEA0 when there are none). */
 void func_00186190(void)
 {
-    u32 n = g_005BA7CC.count, i;
+    ScCommands *t = (void *)&g_005BA7CC;
+    u32 n = t->count, i;
 
     if (n == 0) {
         func_0027DEA0(0, 2);
         return;
     }
     for (i = 0; i < n; i++) {
-        u8 *c = SC_CMD(i);
+        u8 *c = SCC_DATA(t) + *(u32 *)(SCC_DATA(t) + i * 4 + 0xC);
 
-        if (c[2] != 0) {
-            u8 *cond = SCC_COND(&g_005BA7CC, i);
+        if (c[2] ? 1 : 0) {
+            u8 *cond = SCC_COND(t, i);
 
             if (func_00185FB0(c, cond, 0) != 0)
-                func_00185F30(c, cond, SCC_ENTRY(&g_005BA7CC, i), 1);
+                func_00185F30(c, cond, SCC_ENTRY(t, i), 1);
         }
     }
 }
 
-/* 0x00186280, 0xF8 bytes. Restores the commands' states from a save (`p`); returns the end. */
+/* 0x00186280, 0xF8 bytes, matching. Restores the commands' states from a save (`p`); returns the end. */
 u8 *func_00186280(u8 *p)
 {
-    u32 n = g_005BA7CC.count, i, j;
+    ScCommands *t = (void *)&g_005BA7CC;
+    u32 n = t->count, i, j;
 
     for (i = 0; i < n; i++) {
-        u8 *cond = SCC_COND(&g_005BA7CC, i);
-        u8 *c = SC_CMD(i);
+        u8 *cond = SCC_COND(t, i);
+        u8 *c = SCC_DATA(t) + *(u32 *)(SCC_DATA(t) + i * 4 + 0xC);
         u32 m = c[4];
 
         c[0] = *p++;
@@ -260,14 +262,15 @@ u8 *func_00186280(u8 *p)
     return p;
 }
 
-/* 0x00186380, 0xF8 bytes. Saves the commands' states into `p`; returns the end. */
+/* 0x00186380, 0xF8 bytes, matching. Saves the commands' states into `p`; returns the end. */
 u8 *func_00186380(u8 *p)
 {
-    u32 n = g_005BA7CC.count, i, j;
+    ScCommands *t = (void *)&g_005BA7CC;
+    u32 n = t->count, i, j;
 
     for (i = 0; i < n; i++) {
-        u8 *cond = SCC_COND(&g_005BA7CC, i);
-        u8 *c = SC_CMD(i);
+        u8 *cond = SCC_COND(t, i);
+        u8 *c = SCC_DATA(t) + *(u32 *)(SCC_DATA(t) + i * 4 + 0xC);
         u32 m = c[4];
 
         *p++ = c[0];
@@ -539,7 +542,7 @@ void func_00186E20(u16 *cmd)
         g_00669D70[(int)k >> 3] |= 1 << (k & 7);
 }
 
-/* 0x00186EC0, 0x154 bytes. Command: changes value cmd[2] (0, 1, 2) by cmd[3] for officer
+/* 0x00186EC0, 0x154 bytes, matching. Command: changes value cmd[2] (0, 1, 2) by cmd[3] for officer
  * cmd[1]'s base (cmd[0] = 0) or the officer itself. */
 void func_00186EC0(short *cmd)
 {
@@ -549,22 +552,33 @@ void func_00186EC0(short *cmd)
         u8 *o = REC88(id);
 
         if ((U32(o, 0x80) & 0x30) == 0) {
-            if (cmd[0] == 0 && U32(o, 0x10) < 0x47) {
+            if ((u16)cmd[0] == 0 && U32(o, 0x10) < 0x47) {
                 u8 *b = BASE68(U32(o, 0x10));
 
-                if ((u16)cmd[2] == 2)
-                    func_001D4DE0(b, cmd[3]);
-                else if ((u16)cmd[2] == 1)
-                    func_001D4E40(b, cmd[3]);
-                else if ((u16)cmd[2] == 0)
+                switch ((u16)cmd[2]) {
+                case 0:
                     func_001D4EA0(b, cmd[3]);
+                    break;
+                case 1:
+                    func_001D4E40(b, cmd[3]);
+                    break;
+                case 2:
+                    func_001D4DE0(b, cmd[3]);
+                    break;
+                }
+                return;
             } else {
-                if ((u16)cmd[2] == 2)
-                    func_001EECE0(PS2_ADDR(o), cmd[3]);
-                else if ((u16)cmd[2] == 1)
-                    func_001EEDE0(PS2_ADDR(o), cmd[3]);
-                else if ((u16)cmd[2] == 0)
+                switch ((u16)cmd[2]) {
+                case 0:
                     func_001EEEE0(o, cmd[3]);
+                    break;
+                case 1:
+                    func_001EEDE0(PS2_ADDR(o), cmd[3]);
+                    break;
+                case 2:
+                    func_001EECE0(PS2_ADDR(o), cmd[3]);
+                    break;
+                }
             }
         }
     }
@@ -575,7 +589,7 @@ void func_00187020(void)
 {
 }
 
-extern u8 g_005BD740[8];                 /* scenario switches 0, 5, 9 (+0, +1, +2), 4 (+4) */
+extern u8 g_005BD740[];                  /* scenario switches 0, 5, 9 (+0, +1, +2), 4 (+4) */
 extern u8 g_00669FA9[0x10];              /* in the settings: switches 2, 3 (+0, +1), 6-8 (+8-+0xA) */
 extern u8 g_0073DCA3[], g_0073DF33[];    /* the two players' records (bit 2: no camera follow) */
 extern u32 g_00669F60[4];                /* +0: the battle flags */
@@ -583,45 +597,50 @@ extern float g_00424EE0[];               /* the eight facing angles */
 
 void func_001EE3B0(u8 *o);
 
-/* 0x00187030, 0x12C bytes. Command: sets scenario switch cmd[0] to (cmd[1] == 1); switch 1 is
+/* A flag byte written as one-bit fields (LSB first). */
+typedef struct {
+    u8 b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1;
+} ScBits;
+
+/* 0x00187030, 0x12C bytes, matching. Command: sets scenario switch cmd[0] to (cmd[1] == 1); switch 1 is
  * the players' camera follow (not with battle flag 0x10). */
 void func_00187030(u16 *cmd)
 {
-    u8 on = cmd[1] == 1;
+    int on = cmd[1] == 1;
 
     switch (cmd[0]) {
     case 0:
-        g_005BD740[0] = on;
+        g_005BD740[0] = on != 0;
         break;
     case 1:
         if ((g_00669F60[0] & 0x10) == 0) {
-            g_0073DCA3[0] = (g_0073DCA3[0] & ~4) | on << 2;
-            g_0073DF33[0] = (g_0073DF33[0] & ~4) | on << 2;
+            ((ScBits *)g_0073DCA3)->b2 = (((on != 0) ^ 1) != 0) ^ 1;
+            ((ScBits *)g_0073DF33)->b2 = (((on != 0) ^ 1) != 0) ^ 1;
         }
         break;
     case 2:
-        g_00669FA9[0] = on;
+        g_00669FA9[0] = on != 0;
         break;
     case 3:
-        g_00669FA9[1] = on;
+        g_00669FA9[1] = on != 0;
         break;
     case 4:
-        g_005BD740[4] = on;
+        g_005BD740[4] = on != 0;
         break;
     case 5:
-        g_005BD740[1] = on;
+        g_005BD740[1] = on != 0;
         break;
     case 6:
-        g_00669FA9[8] = on;
+        g_00669FA9[8] = on != 0;
         break;
     case 7:
-        g_00669FA9[9] = on;
+        g_00669FA9[9] = on != 0;
         break;
     case 8:
-        g_00669FA9[0xA] = on;
+        g_00669FA9[0xA] = on != 0;
         break;
     case 9:
-        g_005BD740[2] = on;
+        g_005BD740[2] = on != 0;
         break;
     }
 }
@@ -838,32 +857,43 @@ void func_001875F0(u8 *cmd)
     sc_open(cmd);
 }
 
-/* 0x001877E0, 0x138 bytes. Command: a plain message (text +6, the next one for the players'
+/* 0x001877E0, 0x138 bytes, matching. Command: a plain message (text +6, the next one for the players'
  * officer 0xD with form 1); speaker kind 3 shows it in the window of +0. */
+#ifdef SW2E_PC
+#define MSGWIN_877E0 ((u8 *)PS2_PTR(0x005BBF18))
+#else
+typedef struct { u8 b[0x150]; } MsgWin_877E0;
+extern MsgWin_877E0 g_005BBF18_obj;     /* the message window object 0x005BBF18 */
+#define MSGWIN_877E0 ((void *)&g_005BBF18_obj)
+#endif
 void func_001877E0(u8 *cmd)
 {
     char t[0x100];
+    u8 *w = MSGWIN_877E0;
+    char *text = (char *)(w + 8);
+    int k;
 
-    if (*(short *)(cmd + 0xA) == 1 && U8(g_005BD724, 5) != 0
+    if (*(u16 *)(cmd + 0xA) == 1 && (U8(g_005BD724, 5) ? 1 : 0) != 0
         && (g_00669DE8[0][0] == 0xD || g_00669DE8[1][0] == 0xD))
         *(u16 *)(cmd + 6) += 1;
-    if (*(short *)(cmd + 2) == 3) {
+    if (*(u16 *)(cmd + 2) == 3) {
         func_0022F4B0(t, *(u16 *)(cmd + 6));
         func_0018AE70(cmd[0], t);
         return;
     }
-    func_0022F4B0(g_005BBF20, *(u16 *)(cmd + 6));
-    g_005BC064 = 2;
-    if (*(short *)(cmd + 2) == 0) {
-        func_0018AEB0(cmd[0], cmd[4], cmd[8], g_005BBF20);
-        func_0022EF90(g_005BC3A0, 5, 2);
+    func_0022F4B0(text, *(u16 *)(cmd + 6));
+    *(u32 *)(w + 0x14C) = 2;
+    if (*(u16 *)(cmd + 2) == 0) {
+        func_0018AEB0((u32)cmd[0], cmd[4], cmd[8], text);
+        k = 5;
     } else {
-        func_0018ADA0(cmd[0], *(short *)(cmd + 2) == 1);
-        func_0022EF90(g_005BC3A0, *(short *)(cmd + 2) == 1 ? 6 : 2, 2);
+        func_0018ADA0(cmd[0], *(u16 *)(cmd + 2) == 1);
+        k = *(u16 *)(cmd + 2) == 1 ? 6 : 2;
     }
+    func_0022EF90(g_005BC3A0, k, 2);
 }
 
-/* 0x00187920, 0x148 bytes. Command: an officer's introduction (officer cmd[0]: 0x25 becomes
+/* 0x00187920, 0x148 bytes, matching. Command: an officer's introduction (officer cmd[0]: 0x25 becomes
  * 0xF for the players' officer 0xD; text cmd[1]) for a special officer, or one on the field. */
 void func_00187920(u16 *cmd)
 {
@@ -875,16 +905,22 @@ void func_00187920(u16 *cmd)
         id = 0xF;
     o = func_0034B0D0(id);
     if (id > 0x1A3 || cmd[5] != 0 || o != 0) {
-        func_0022F450(g_005BBF20, cmd[1]);
-        g_005BC064 = 1;
-        g_005BC034 = U8(g_005BA6A0 + id * 0x2C, 6);
-        g_005BC038 = cmd[3];
-        g_005BC03C = cmd[4] == 1;
-        g_005BC030 = cmd[2] != 0;
+        u8 *w = MSGWIN_877E0;
+        u32 v;
+
+        func_0022F450((char *)(w + 8), cmd[1]);
+        *(u32 *)(w + 0x114) = id;
+        *(u32 *)(w + 0x14C) = 1;
+        *(u32 *)(w + 0x11C) = U8(g_005BA6A0 + id * 0x2C, 6);
+        *(u32 *)(w + 0x120) = cmd[3];
+        *(u32 *)(w + 0x124) = cmd[4] == 1;
+        v = 1;
+        if (cmd[2] == 0)
+            v = 0;
+        *(u32 *)(w + 0x118) = v;
         if (o != 0)
-            g_005BC048 = U8(o, 0x79);
-        g_005BC02C = id;
-        func_0022EF90(g_005BC3A0, g_005BC028, 1);
+            *(u32 *)(w + 0x130) = U8(o, 0x79);
+        func_0022EF90(g_005BC3A0, *(u32 *)(w + 0x110), 1);
     }
 }
 
@@ -995,18 +1031,26 @@ void func_00188D50(u16 *cmd)
 void func_00188DD0(u16 *cmd)
 {
     u8 a[2], b[2];
-    u32 k = cmd[0];
+    int on;
+    int k;
 
     a[0] = (u8)cmd[3];
     a[1] = (u8)cmd[4];
     b[0] = (u8)cmd[5];
     b[1] = (u8)cmd[6];
-    if (k == 3 || k == 2 || k == 1) {
-        if (cmd[0] > 7)
+    on = cmd[2] == 1;
+    switch (cmd[0]) {
+    case 0:
+        func_001906B0(a, b, 0x8000, on);
+        break;
+    case 1:
+    case 2:
+    case 3:
+        k = cmd[0];
+        if (k < 0 || k >= 8)
             k = 8;
-        func_00190860(a, b, (char)cmd[1], 1 << k, cmd[2] == 1);
-    } else if (k == 0) {
-        func_001906B0(a, b, 0x8000, cmd[2] == 1);
+        func_00190860(a, b, (u8)cmd[1], 1 << k, on);
+        break;
     }
 }
 
@@ -1482,14 +1526,21 @@ void func_00189F10(u16 *cmd)
 void func_0018A030(u16 *cmd)
 {
     u8 *o = REC88(cmd[0]), *b;
-    u32 f = U32(o, 0x80), k;
+    u32 f = U32(o, 0x80), k, v;
+    int ok;
 
-    if (!on_field(f) || (f & 0x20000) == 0)
+    ok = (f & 1) != 0;
+    if (ok)
+        ok = ((f & 0x8C40002) != 0) ^ 1;
+    if (!ok)
         return;
-    b = g_006A3A30[0];
-    for (k = 0; k < 0x8F; k++, b += 0xC0) {
+    if ((f & 0x20000) == 0)
+        return;
+    v = cmd[1];
+    for (k = 0; k < 0x8F; k++) {
+        b = g_00693970[0] + 0x100C0 + k * 0xC0;
         if ((U32(b, 0xB8) & 1) && PTR(b, 0x10) == o && (U32(b, 0xB8) & 2) == 0)
-            func_0024D380(cmd[1], PS2_ADDR(PTR(b, 0x14)));
+            func_0024D380(v, PS2_ADDR(PTR(b, 0x14)));
     }
 }
 
@@ -1667,10 +1718,10 @@ void func_0018AA10(u8 *m, u8 *r)
 /* 0x0018AB50, 0x58 bytes. Makes objective `i` the current one. */
 void func_0018AB50(u8 *m, int i)
 {
-    if (U32(m, 0x1724) < 0x10)
+    if (*(u32 *)(m + 0x1724) < 0x10)
         func_0018A870(m);
-    S32(m, 0x1724) = i;
-    U32(m, 0x1728) = 0;
+    *(int *)(m + 0x1724) = i;
+    *(u32 *)(m + 0x1728) = 0;
     func_0018AA10(m, m + i * 0x170);
 }
 
@@ -1914,10 +1965,10 @@ void func_0018BB20(u32 k, u32 *ids, u8 b)
 
             S32(l, j * 4) = id;
             c = col[U8(REC88(id), 0x79)];
-            if ((U32(REC88(id), 0x80) & 0x8000000) == 0)
-                func_003DD710(PS2_ADDR(name), REC88(id));
-            else
+            if ((U32(REC88(id), 0x80) & 0x8000000) != 0)
                 func_00120928(name, func_00372C40(U8(REC88(id), 0x79)));
+            else
+                func_003DD710(PS2_ADDR(name), REC88(id));
             func_001204B0(names[j], g_00424EA0, c, name);
         }
     }

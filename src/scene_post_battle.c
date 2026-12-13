@@ -630,7 +630,8 @@ extern int g_00748FAC[2];
 extern u8 g_00748F70;
 extern int g_00747948;
 extern int g_007729DC;
-extern u8 g_00748A2C, g_00748A2D;
+extern u8 g_00748A2C[];                   /* two bytes, not in $gp: +1 = g_00748A2D */
+#define g_00748A2D (g_00748A2C[1])
 extern int g_00669F6C;
 extern u8 g_006935DB_state;               /* message box 1 state (see scene_shop.c) */
 #ifdef SW2E_PC
@@ -673,22 +674,26 @@ void func_0021B270(int item)
     rec[0x13] = 0;
 }
 
-/* 0x0021B380, 0x1A8 bytes. Non-zero (and the item is given, func_0021B270) when the current
+/* 0x0021B380, 0x1A8 bytes, matching. Non-zero (and the item is given, func_0021B270) when the current
  * player earns the item of their last result: not in the Empire game (g_00748F84), when the item
  * is not owned yet, the force has at least 4 of its kind and items are allowed (g_00748F94). */
 int func_0021B380(void)
 {
-    int player;
     u8 *rec;
+    int officer;
+    int n;
     int kind;
     int item;
-    int n;
-    int officer;
+    int player;
 
-    if (g_00749528 != 0)
-        player = 1;
-    else
+    switch (g_00749528) {
+    case 0:
         player = 0;
+        break;
+    default:
+        player = 1;
+        break;
+    }
     rec = (u8 *)&s_00747930 + player * 0x52 + 0x1008;      /* g_00748938 */
     kind = func_002F57A0(rec[rec[0x51] * 0x14]);
 
@@ -702,7 +707,7 @@ int func_0021B380(void)
     if (g_00748F84 != 0)
         return 0;
     if (func_002F59A0(officer) == 0 && (func_003278B0() == 0 || func_003A02F0(item) == 0) &&
-        g_00669D60.players[player].value_4 < 500)
+        *(u32 *)((u8 *)&g_00669D60 + player * 0x48 + 0x8C) < 500)
         return 0;
     if (func_00328C00(item) != 0)
         return 0;
@@ -867,27 +872,35 @@ void func_0021B660(int page)
     g_00747940 = 2;
 }
 
-/* 0x0021BA40, 0x234 bytes. Moves to the page asked for (g_00747938); pages 9-11 leave the scene. */
+/* 0x0021BA40, 0x234 bytes, matching. Moves to the page asked for (g_00747938); pages 9-11 leave the scene. */
 void func_0021BA40(void)
 {
     g_0074793C = g_00747934;
-    g_00772A00 = 0;
-    g_00748F80 = 1;
     g_00747934 = g_00747938;
+    g_00748F80 = 1;
+    g_00772A00 = 0;
     if (TWO_PLAYERS() && g_00749528 != 0) {
         g_0074794C = 1;
         g_00772D4C = 1;
     }
-    if (g_00747938 == 9) {
+    if (g_00747934 == 9) {
         if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)
             g_0045D89C = 1;
-    } else if (g_00747938 == 10 || g_00747938 == 11) {
-        if (g_00747938 == 10) {
-            if (g_00669DB8 == 0 && g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)
-                g_0045D89C = 0x12;
-        } else if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18) {
-            g_0045D89C = 1;
+    } else if (g_00747934 == 10) {
+        if (g_00669DB8 == 0 && g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)
+            g_0045D89C = 0x12;
+        if (g_0045D8A0 < 0x18 && g_0045D898 != g_0045D8A0) {
+            g_0045D894 = g_0045D898;
+            g_0045D898 = g_0045D8A0;
+            g_0045D89C = 0x18;
+        } else {
+            g_0045D894 = g_0045D898;
+            g_0045D898 = g_0045D89C;
+            g_0045D89C = g_0045D8A0;
         }
+    } else if (g_00747934 == 11) {
+        if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)
+            g_0045D89C = 1;
         if (g_0045D8A0 < 0x18 && g_0045D898 != g_0045D8A0) {
             g_0045D894 = g_0045D898;
             g_0045D898 = g_0045D8A0;
@@ -905,6 +918,9 @@ void func_0021BA40(void)
 void func_0021BC80(void)
 {
     char text[256];
+    int p = g_0074794C;
+    SkillList *rec = (SkillList *)((u8 *)&s_00747930 + p * 0x14C + 0x230);   /* g_00747B60[p] */
+    u8 *sel = g_00748A2C;                                                    /* g_00748A2C, g_00748A2D */
 
     switch (g_00747934) {
     case 0: g_00747930 = 0; break;
@@ -912,7 +928,7 @@ void func_0021BC80(void)
     case 2:
         if (g_00747E90 != 0) {
             func_002857E0(0x0C);
-            func_002885E0(PS2_ADDR(&g_00747DF8[g_0074794C]));
+            func_002885E0(PS2_ADDR((u8 *)&s_00747930 + g_0074794C * 0xA0 + 0x4C8));   /* g_00747DF8[player] */
         }
         g_00747930 = 2;
         break;
@@ -921,19 +937,20 @@ void func_0021BC80(void)
         func_0028C310();
         break;
     case 4:
-        g_007729DC = g_0074794C;
-        if (g_00747B60[g_0074794C].count == 1) {
-            g_00748A2C = 1;
-            g_00748A2D = 1;
+        sel[1] = 0;
+        *(int *)PS2_PTR(0x007729DC) = p;          /* g_007729DC */
+        if (rec->count == 1) {
+            sel[0] = 1;
+            sel[1] += 1;
         } else {
-            g_00748A2C = 2;
-            g_00748A2D = 2;
+            sel[0] = 2;
+            sel[1] += 2;
         }
         g_00747930 = 4;
         func_00289100();
         break;
     case 5:
-        g_00748F70 = 0;
+        *(u8 *)PS2_PTR(0x00748F70) = 0;           /* g_00748F70 */
         g_00747930 = 5;
         break;
     case 6: g_00747930 = 6; break;
@@ -946,8 +963,8 @@ void func_0021BC80(void)
         func_001B8BF0();
         func_001AE9F0(1, text, 1);
         func_001AFC50(1);
-        g_006935DB_state = 5;
-        g_00747948 = 0;
+        *(u8 *)PS2_PTR(0x006935DB) = 5;           /* g_006935DB_state */
+        *(int *)PS2_PTR(0x00747948) = 0;          /* g_00747948 */
         g_00747930 = 9;
         break;
     case 10:
@@ -982,15 +999,24 @@ void func_002206B0(int player);
  * values when the item is known (func_0021A720). */
 void func_0021BFC0(int player)
 {
-    u8 *src = &g_00748938[player * 0x52 + g_00748938[player * 0x52 + 0x51] * 0x14];
     u8 tmp[32];
+    u8 *src;
+    int k;
+    u8 *base;
+    u8 *offered;
+    u8 *r;
 
-    func_0011EB80(&g_007489DC[player * 0x14], src, 0x14);
-    if (func_003A02F0(src[0]) == 0) {
-        func_0011EB80(&g_00748A04[player * 0x14], &g_007489DC[player * 0x14], 0x14);
-    } else {
+    base = (u8 *)&s_00747930;
+    k = player * 0x52;
+    r = base + player * 0x14;
+    src = g_00748938[k + 0x51] * 0x14 + (base + k) + 0x1008;   /* g_00748938 record, its last item */
+    offered = r + 0x10AC;                                       /* g_007489DC[player] */
+    func_0011EB80(offered, src, 0x14);
+    if (func_003A02F0(src[0]) != 0) {
         func_0021A720(tmp, src[0]);
-        func_0011EB80(&g_00748A04[player * 0x14], tmp, 0x14);
+        func_0011EB80(r + 0x10D4, tmp, 0x14);                   /* g_00748A04[player] */
+    } else {
+        func_0011EB80(r + 0x10D4, offered, 0x14);
     }
 }
 
@@ -1074,17 +1100,28 @@ void func_0021C1F0(void)
                   (u8 *)&s_00747930 + 0x1B10 + player * 0x24);      /* g_00749440 */
 }
 
-/* 0x0021C280, 0x104 bytes. Keeps the item chosen on the item screen (g_00748CB0: 0 keep the new
+/* 0x0021C280, 0x104 bytes, matching. Keeps the item chosen on the item screen (g_00748CB0: 0 keep the new
  * one), and in two-player games copies player 0's item to player 1 when they are the same kind. */
 void func_0021C280(void)
 {
+    u8 *b = POST_OBJ.head;
+
     if (g_00748CB0 == 0)
-        func_0011EB80(&g_00748A04[g_0074794C * 0x14], g_00748AC8, 0x14);
-    else if (g_00748CB0 == 1 && g_0074794C == 1 && g_00748F98 == 2 &&
-             g_007489F0[0] == g_007489DC[0])
-        func_0011EB80(g_007489F0, g_007489DC, 0x14);
-    if (g_0074794C == 0 && g_00748F98 == 2 && g_00748A04[0] == g_00748A04[0x14])
-        func_0011EB80(&g_00748A04[0x14], g_00748A04, 0x14);
+        func_0011EB80((u8 *)&s_00747930 + g_0074794C * 0x14 + 0x10D4, b + 0x3C, 0x14);   /* g_00748A04[player], g_00748AC8 */
+    else if (g_00748CB0 == 1 && g_0074794C == 1 && g_00748F98 == 2) {
+        u8 *src = (void *)&g_007489DC;
+        u8 *dst = (void *)&g_007489F0;
+
+        if (dst[0] == src[0])
+            func_0011EB80(dst, src, 0x14);
+    }
+    if (g_0074794C == 0 && g_00748F98 == 2) {
+        u8 *src = (void *)&g_00748A04;
+        u8 *dst = (void *)&g_00748A04[0x14];
+
+        if (src[0] == dst[0])
+            func_0011EB80(dst, src, 0x14);
+    }
 }
 
 /* 0x0021C390, 0x254 bytes. Saves the battle's results: the kept items (0x00748A04) into the item
@@ -1213,14 +1250,23 @@ extern u8 g_00748CA8;
  * pair (0x00748C30 / 0x00748C58), the kept one taking the offered one's kind. */
 void func_002205E0(int player)
 {
-    u8 *offered = &g_00748C30[player * 0x14];
-    u8 *kept = &g_00748C58[player * 0x14];
+    int k;
+    u8 *s;
+    u8 *b;
+    u8 *r;
+    u8 *offered;
 
-    func_0011EB80(offered, &g_007489DC[player * 0x14], 0x14);
-    func_0011EB80(kept, &g_00748A04[player * 0x14], 0x14);
-    if (offered[0] != kept[0])
-        kept[0] = offered[0];
-    g_00748CA8 = 0;
+    k = player * 0x14;
+    s = (u8 *)&s_00747930 + k;
+    b = POST_OBJ.head;
+    r = b + k;
+    offered = r + 0x1A4;              /* g_00748C30[player] */
+    func_0011EB80(offered, s + 0x10AC, 0x14);   /* g_007489DC[player] */
+    r += 0x1CC;                       /* g_00748C58[player], the kept item */
+    func_0011EB80(r, s + 0x10D4, 0x14);         /* g_00748A04[player] */
+    if (offered[0] != r[0])
+        r[0] = offered[0];
+    *(int *)(b + 0x21C) = 0;          /* g_00748CA8, a word */
 }
 
 /* 0x00220680, 0x28 bytes, matching. */
@@ -1243,16 +1289,22 @@ void func_002206B0(int player)
     func_002206F0(player);
 }
 
-/* 0x002206F0, 0x8C bytes. Resets player `player`'s item comparison with the offered item. */
+/* 0x002206F0, 0x8C bytes, matching. Resets player `player`'s item comparison with the offered item. */
 void func_002206F0(int player)
 {
-    int i;
+    u8 *b = POST_OBJ.head;
+    int *v;
 
-    func_0011EB80(func_00220680(player), &g_00748C30[player * 0x14], 0x14);
-    for (i = 0; i < 6; i++)
-        g_00748B80[player].value[i] = 0;
-    g_00748B7C = 0;
-    g_00748C94 = 0;
+    func_0011EB80(func_00220680(player), b + player * 0x14 + 0x1A4, 0x14);   /* g_00748C30[player] */
+    v = &((int *)(b + 0xF4))[player * 11];                                   /* g_00748B80[player].value */
+    v[0] = 0;
+    v[1] = 0;
+    v[2] = 0;
+    v[3] = 0;
+    v[4] = 0;
+    v[5] = 0;
+    *(int *)(b + 0xF0) = 0;     /* g_00748B7C */
+    *(int *)(b + 0x208) = 0;    /* g_00748C94 */
 }
 
 /* 0x00220140, 0x8 bytes, matching. Scene step: empty. */
@@ -1520,7 +1572,7 @@ void func_00220150(void)
         break;
     case 4:
         func_0028A420(g_00747958, g_00747950,
-                      (void *)&g_00747B60[g_0074794C].entries[g_00748A2D - g_00748A2C], g_00748A2C);
+                      (void *)&g_00747B60[g_0074794C].entries[g_00748A2D - g_00748A2C[0]], g_00748A2C[0]);
         break;
     case 5: func_003DE580(); break;
     case 6: func_003E0910(); break;
@@ -1675,14 +1727,14 @@ int func_0021F680(void)
                         func_0021B660(5);
                         func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
                     } else if (left == 1) {
-                        g_00748A2C = 1;
+                        g_00748A2C[0] = 1;
                         g_00748A2D++;
                         func_00288990();
                         func_00289100();
                         func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
                     } else if (left > 1) {
                         g_00748A2D += 2;
-                        g_00748A2C = 2;
+                        g_00748A2C[0] = 2;
                         func_00288990();
                         func_00289100();
                         func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);

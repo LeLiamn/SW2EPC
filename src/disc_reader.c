@@ -341,40 +341,40 @@ int func_00115E00(int fd, u32 source, int offset, u32 count, u32 dest)
     return 1;
 }
 
-/* 0x00115EC0, 0x16C bytes. Reads `count` sectors from sector `lsn` + `offset` (libcdvd), once
+/* 0x00115EC0, 0x16C bytes, matching. Reads `count` sectors from sector `lsn` + `offset` (libcdvd), once
  * the drive is ready. 1, or -1 (error), -2 (cancelled or retry). */
 int func_00115EC0(u32 lsn, int offset, u32 count, u32 dest)
 {
-    int r = func_0011A1C8(1);
+    u32 buf = dest & ~3;
+    u32 sec;
+    int r;
 
-    for (;;) {
-        if (r == 2) {
-            g_00561000.reading = 1;
-            if ((dest & 1) == 0)
-                r = func_0011A3E8(offset + lsn, count, PS2_PTR(dest & ~3), g_00561000.mode);
-            else
-                r = func_0011A5C8(offset + lsn, count, PS2_PTR(dest & ~3), g_00561000.mode);
-            if (r != 0)
-                func_001199B0(0);
-            g_00561000.reading = 0;
-            if (g_00561000.cancel != 0)
-                return -2;
-            if (r == 0)
-                return -1;
-            r = func_0011A7D0();
-            if (r == 0x31)
-                return -1;
-            if (r == 1)
-                return -2;
-            if (r != 0)
-                return -1;
-            return 1;
-        }
-        if (g_00561000.cancel != 0)
-            break;
-        r = func_0011A1C8(1);
+    while (func_0011A1C8(1) != 2) {
+        if (((g_00561000.cancel != 0) ^ 1) == 0)
+            return -2;
     }
-    return -2;
+    sec = offset + lsn;
+    g_00561000.reading = 1;
+    if (dest & 1)
+        r = func_0011A5C8(sec, count, PS2_PTR(buf), g_00561000.mode);
+    else
+        r = func_0011A3E8(sec, count, PS2_PTR(buf), g_00561000.mode);
+    if (r != 0)
+        func_001199B0(0);
+    g_00561000.reading = 0;
+    if (g_00561000.cancel != 0)
+        return -2;
+    if (r == 0)
+        return -1;
+    switch (func_0011A7D0()) {
+    case 0:
+        return 1;
+    case 1:
+        return -2;
+    case 0x31:
+        return -1;
+    }
+    return -1;
 }
 
 /* 0x00116030, 0x60 bytes, matching. Reads a chunk from the disc (or, source with bit 31, as

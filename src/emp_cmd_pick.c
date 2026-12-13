@@ -185,27 +185,34 @@ void func_00335090(int *r)
         func_00304DE0(r + k * 7, list[k], 1);
 }
 
-/* 0x00335300, 0x1C4 bytes. Draws record `i`: frame, portrait, name and the two kind icons. */
+/* 0x00335300, 0x1C4 bytes, matching. Draws record `i`: frame, portrait, name and the two kind icons. */
 void func_00335300(int c, int o, int k1, int k2, int i, int sel)
 {
     int box[5], k, x;                    /* func_003DC180 fills 5 ints */
-    int y = i * 0x3C;
+    int bx, y;
 
     func_003DC180(2, i, box);
-    if (sel == 0)
-        func_002C7310(box[0], y + 0x58, 0, 0xC0, 0x38, 0x80, 1);
+    bx = box[0];
+    y = i * 0x3C + 0x58;
+    if (sel != 0)
+        func_002C7A30(bx, y, 0, 0xC0, 0x38, 0x80, 1);
     else
-        func_002C7A30(box[0], y + 0x58, 0, 0xC0, 0x38, 0x80, 1);
-    func_00382690(box[0] + 0xE, y + 0x5D, 0, 0x28, 0x2E, 1, o);
+        func_002C7310(bx, y, 0, 0xC0, 0x38, 0x80, 1);
+    func_00382690(bx + 0xE, y + 5, 0, 0x28, 0x2E, 1, o);
     FONT_COLOUR(6);
     g_0056CCC0 = 16.0f;
     g_0056CCC4 = 16.0f;
-    func_00146B40((const unsigned char *)(func_002F2890(o)), box[0] + 0x3C, y + 0x5D, 0x7A, 0x10, 1, 0);
+    func_00146B40((const unsigned char *)(func_002F2890(o)), bx + 0x3C, y + 5, 0x7A, 0x10, 1, 0);
     g_0056CCC0 = 16.0f;
     g_0056CCC4 = 16.0f;
     FONT_COLOUR(5);
-    for (k = 0, x = 0x44; k < 2; k++, x += 0x28)
-        func_003B5820(k == 1 ? k2 : k1, box[0] + x, y + 0x73, 0, 0x80, 1);
+    for (k = 0, x = 0x44; k < 2; k++, x += 0x28) {
+        int kind = k1;
+
+        if (k == 1)
+            kind = k2;
+        func_003B5820(kind, bx + x, y + 0x1B, 0, 0x80, 1);
+    }
 }
 
 /* 0x003354D0, 0x1F8 bytes, matching. Draws the records and the highlighted one's two texts and cost. */
@@ -284,18 +291,20 @@ void func_003356D0(void)
     g_7000015C = seed | 1;
 }
 
-/* 0x003357D0, 0x23C bytes. The list input: 1 chosen, 0 cancelled, 2 still choosing. */
+#define PK_READY() ((g_00500764 & 1) ? (g_00500765 & 1) == 1 : 0)
+
+/* 0x003357D0, 0x23C bytes, matching. The list input: 1 chosen, 0 cancelled, 2 still choosing. */
 int func_003357D0(void)
 {
     int *r = SW2E_PGET(int *, PICK()->recs);
     int n;
-    u32 pr, rp;
+    int pr, rp;
 
     if (func_003DC2D0(2) != 0 || func_003DC2D0(3) != 0)
         return 2;
     n = REC_COUNT(r);
-    pr = PAD1_PRESSED();
-    rp = PAD1_REPEAT();
+    pr = (unsigned short)(PK_READY() ? g_0050074C : 0);
+    rp = (unsigned short)(PK_READY() ? g_0050074E : 0);
     if (pr & 0x40) {
         func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
         return 1;
@@ -314,16 +323,17 @@ int func_003357D0(void)
             func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
             g_0045D744 = 0;
         }
-    } else if (rp & 0x1000) {
-        if ((int)g_0045D744 < 1) {
-            if (pr & 0x1000) {
-                func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                g_0045D744 = (n - 1) & 0xFF;
-            }
-        } else {
+        return 2;
+    }
+    if (rp & 0x1000) {
+        if ((int)g_0045D744 > 0) {
             func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
             g_0045D744--;
+        } else if (pr & 0x1000) {
+            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            g_0045D744 = (n - 1) & 0xFF;
         }
+        return 2;
     }
     return 2;
 }
@@ -550,34 +560,48 @@ void func_00336040(u32 *l)
  * 0x002F34E0, ties at random. */
 u32 func_003360B0(int f)
 {
-    u32 *l = (u32 *)func_002F7B10(), best = 0x19F;
-    int n = func_002F7D90(0, func_002F8160, f, 0, 1, 0);
-    int top = 0, a = 0, b = 0, k;
+    int best;
+    int t;
+    int o;
+    int va;
+    u32 *l;
+    int top;
+    int k;
+    int a;
+    int vb;
+    int b;
+    int n;
 
+    l = (u32 *)func_002F7B10();
+    best = 0x19F;
+    n = func_002F7D90(0, func_002F8160, f, 0, 1, 0);
+    top = 0;
+    a = 0;
+    b = 0;
     for (k = 0; k < n; k++, l++) {
-        u32 o = *l;
-        int va = func_002F3770(o), vb = func_002F34E0(o), t = (int)o < 0x2B;
+        o = *l;
+        va = func_002F3770(o);
+        vb = func_002F34E0(o);
+        t = o < 0x2B;
 
-        if (best < 0x19F && t <= top) {
-            if (t == top) {
-                if (a < va) {
-                    b = vb;
-                    a = va;
-                    best = o;
-                } else if (va == a) {
-                    if (b < vb) {
-                        b = vb;
-                        best = o;
-                    } else if (vb == b && func_0030CB50(0x32) != 0) {
-                        best = o;
-                    }
-                }
-            }
-        } else {
-            b = vb;
-            a = va;
+        if (!officer_v(best) || top < t) {
             best = o;
             top = t;
+            a = va;
+            b = vb;
+        } else if (t == top) {
+            if (a < va) {
+                best = o;
+                a = va;
+                b = vb;
+            } else if (va == a) {
+                if (b < vb) {
+                    best = o;
+                    b = vb;
+                } else if (vb == b && func_0030CB50(0x32) != 0) {
+                    best = o;
+                }
+            }
         }
     }
     return best;

@@ -41,11 +41,28 @@ void func_002EF360(u32 pack, u32 pack2, void *a2, u32 mode, u8 sel, u8 cur)
                                     (int)mode, sel, cur);
 }
 
-/* 0x002EFA70, 0x8C bytes. Lays out 10 parts after a 0x30-byte header: word 1+i of the header
+/* 0x002EFA70, 0x8C bytes, matching. Lays out 10 parts after a 0x30-byte header: word 1+i of the header
  * gets part i's offset from base + 0x30; each part's size comes from its builder in `fns`
  * (code addresses; a builder takes the current address and returns the end), rounded to 16. */
 void func_002EFA70(u8 *base, u32 *fns)
 {
+#ifndef SW2E_PC
+    u8 *cur = base + 0x30;
+    int i;
+    u32 *f = fns;
+    u32 *o = (u32 *)base;
+
+    for (i = 0; i < 10; i++) {
+        u8 *(*fn)(u8 *) = (u8 *(*)(u8 *))*f;
+
+        o[1] = cur - (base + 0x30);
+        if (fn != 0)
+            cur = fn(cur);
+        cur = (u8 *)(((u32)cur + 0xF) & ~0xF);
+        f++;
+        o++;
+    }
+#else
     u32 start = PS2_ADDR(base) + 0x30;
     u32 cur = start;
     int i;
@@ -58,6 +75,7 @@ void func_002EFA70(u8 *base, u32 *fns)
             cur = PS2_ADDR(((u8 *(*)(u8 *))PS2_FUNC(fn))((u8 *)PS2_PTR(cur)));
         cur = (cur + 0xF) & ~0xFu;
     }
+#endif
 }
 
 /* out = m (4 columns of 4 floats) times v, as the VU0 vmula/vmadda chain computes it. */

@@ -165,9 +165,8 @@ void func_003909A0(void)
             func_00362840(side, slot, 1);
     }
 
-    count = 0;
-    for (i = 0; i < 8; i++)
-        if (func_003620E0(side == 0 ? 1 : 0, i) != 0x19F)
+    for (count = i = 0; i < 8; i++)
+        if (func_003620E0(side != 0 ? 0 : 1, i) != 0x19F)
             count++;
     if (func_003623B0() == 0x1C) {
         if (!found || count >= 8 || func_003637D0(side, slot) != 0)

@@ -8,7 +8,7 @@ output folder.
 
     extern int g_0045D7FC;          ->  #define g_0045D7FC (*(int *)PS2_MEM(0x0045D7FC))
     extern u8 g_00669D60[0x300];    ->  #define g_00669D60 (*(u8 (*)[0x300])PS2_MEM(0x00669D60))
-    extern u8 g_00412680[];         ->  #define g_00412680 ((u8 *)PS2_MEM(0x00412680))
+    extern u8 g_00412680[];         ->  #define g_00412680 (*(u8 (*)[])PS2_MEM(0x00412680))
     extern struct {...} g_007BF680; ->  typedef struct {...} pc_t_007BF680;
                                         #define g_007BF680 (*(pc_t_007BF680 *)PS2_MEM(0x007BF680))
 
@@ -143,7 +143,8 @@ def rewrite_decl(text, report, fname, parr=None):
             if rest_dims:
                 out.append('#define %s ((%s (*)%s)PS2_MEM(0x%s))' % (name, t, rest_dims, addr))
             else:
-                out.append('#define %s ((%s *)PS2_MEM(0x%s))' % (name, t, addr))
+                # an lvalue of incomplete array type, so `&g_X` (the array's address) works too
+                out.append('#define %s (*(%s (*)[])PS2_MEM(0x%s))' % (name, t, addr))
         elif dims:
             out.append('#define %s (*(%s (*)%s)PS2_MEM(0x%s))' % (name, t, dims, addr))
         else:

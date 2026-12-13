@@ -489,7 +489,7 @@ void func_0020BD00(u8 *q, u8 *box, u8 *u)
     }
 }
 
-/* 0x0020BDE0, 0x170 bytes. The same with the climbing checks. */
+/* 0x0020BDE0, 0x170 bytes, matching. The same with the climbing checks. */
 void func_0020BDE0(u8 *q, u8 *box, u8 *u)
 {
     u16 v = *(u16 *)(u + 0x54);
@@ -499,7 +499,7 @@ void func_0020BDE0(u8 *q, u8 *box, u8 *u)
     if ((u8)func_001FF100(v, 5) == 0)
         return;
     p = d + 0x30;
-    for (k = 0; k < *(u16 *)(d + 4); k++) {
+    for (k = 0; k < *(u16 *)(d + 4); k++, p = func_001FF230(p)) {
         if ((on & 1 << k) != 0) {
             u32 n = func_00207D80(*(u16 *)p), j;
             u8 *kinds = func_00207DA0(*(u16 *)p);
@@ -512,7 +512,6 @@ void func_0020BDE0(u8 *q, u8 *box, u8 *u)
                     func_0020AD40(q, box);
             }
         }
-        p = func_001FF230(p);
     }
 }
 

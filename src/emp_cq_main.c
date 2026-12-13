@@ -1014,24 +1014,28 @@ void func_0030E8C0(void)
         func_0039B700();
 }
 
-/* 0x0030E900, 0x15C bytes. Draws officer `list[a]`'s portrait at (0xB4, 0x4A) in steps 0-2
+/* 0x0030E900, 0x15C bytes, matching. Draws officer `list[a]`'s portrait at (0xB4, 0x4A) in steps 0-2
  * (with a help line in step 1). */
 void func_0030E900(void)
 {
     Notice *n = func_0030E2C0();
     int *pos = func_003DB900(8), s = n->step, i = n->list[n->a];
 
-    if (s == 1) {
+    switch (s) {
+    case 0:
+        func_0037E480(PS2_ADDR(func_0030D7D0()), i, 0xB4, 0x4A, pos[4], func_00372580(i), 0, 0, 1);
+        break;
+    case 2:
+        func_0037E480(PS2_ADDR(func_0030D7D0()), i, 0xB4, 0x4A, pos[4], func_00372580(i), 0, 0, 1);
+        break;
+    case 1:
         func_0037E480(PS2_ADDR(func_0030D7D0()), i, 0xB4, 0x4A, pos[4], func_00372580(i), 0, 0, 1);
         func_001A7DC0(g_0043C5EC, 0x80, 1);
-    } else if (s == 2) {
-        func_0037E480(PS2_ADDR(func_0030D7D0()), i, 0xB4, 0x4A, pos[4], func_00372580(i), 0, 0, 1);
-    } else if (s == 0) {
-        func_0037E480(PS2_ADDR(func_0030D7D0()), i, 0xB4, 0x4A, pos[4], func_00372580(i), 0, 0, 1);
+        break;
     }
 }
 
-/* 0x0030EA60, 0x144 bytes. Draws the notice's officer list (one row each, `b` selected) and the
+/* 0x0030EA60, 0x144 bytes, matching. Draws the notice's officer list (one row each, `b` selected) and the
  * selected officer's portrait. */
 void func_0030EA60(void)
 {
@@ -1040,13 +1044,12 @@ void func_0030EA60(void)
     int pos[8];
     int k;
     int box;
-    int y;
 
     func_003DC180(0x10, 0, pos);
     func_002C7310(pos[0], 0x58, 0, 0xA6, cnt * 0x18 + 0x10, 0x80, 1);
     box = pos[0];
-    for (k = 0, y = 0x60; k < cnt; k++, y += 0x18)
-        func_00381FF0(PS2_ADDR(func_0030D7D0()), box, y, n->list[k], n->b == k);
+    for (k = 0; k < cnt; k++)
+        func_00381FF0(PS2_ADDR(func_0030D7D0()), box, k * 0x18 + 0x60, n->list[k], n->b == k);
     func_003DC180(0x11, 0, pos);
     func_0037E9F0(PS2_ADDR(func_0030D7D0()), n->list[n->b], pos[0], 0x68, 0x80, 1);
     func_001A7DC0(g_0043C5F0, 0x80, 1);
@@ -1224,13 +1227,17 @@ void func_0030F240(void)
     }
 }
 
-/* 0x0030F2E0, 0x218 bytes. Officer `i` succeeds dead leader `old`: made leader (records and
+#pragma push
+#pragma opt_propagation off
+/* 0x0030F2E0, 0x218 bytes, matching. Officer `i` succeeds dead leader `old`: made leader (records and
  * envoy roles cleared, placed again if its region is full), with event command 0x2A, then
  * message 0x6E / 0x6F. 0 once shown, else 5. */
 int func_0030F2E0(u32 i, u32 old)
 {
     char a[32], b[32];
+    int res = 5;
     int f = func_002F4080(i), r;
+    char *msg = g_007B4E60;
 
     if (func_0030E1F0() == 0) {
         func_002F3CF0(i, 3);
@@ -1246,24 +1253,25 @@ int func_0030F2E0(u32 i, u32 old)
             func_00309130(i, f, r, 0);
         }
         func_0030E140(0x2A, i, -1, -1);
-        return 5;
+        return res;
     }
     if (func_0030E1F0() == 2) {
         func_0030E100();
-        if (func_002FB2A0(f) == 0) {
-            func_001204B0(a, g_00446808, func_002F2890(old));
-            func_001204B0(b, g_00446808, func_002F2890(i));
-            func_001204B0(g_007B4E60, (const char *)(func_00390760(0x6F)), a, b);
-        } else {
+        if (func_002FB2A0(f) != 0) {
             func_001204B0(a, g_00446808, func_002F2890(i));
             func_001204B0(b, g_00446808, func_002F2890(old));
-            func_001204B0(g_007B4E60, (const char *)(func_00390760(0x6E)), a, b);
+            func_001204B0(msg, (const char *)(func_00390760(0x6E)), a, b);
+        } else {
+            func_001204B0(a, g_00446808, func_002F2890(old));
+            func_001204B0(b, g_00446808, func_002F2890(i));
+            func_001204B0(msg, (const char *)(func_00390760(0x6F)), a, b);
         }
-        func_00374EE0(PS2_ADDR(g_007B4E60));
-        return 0;
+        func_00374EE0(PS2_ADDR(msg));
+        res = 0;
     }
-    return 5;
+    return res;
 }
+#pragma pop
 
 /* 0x0030F500, 0x250 bytes. The heir of dead leader `dead` for force `f`: for the computer the
  * officer most tied to him (then func_002F7550, then func_002F34E0, then the lowest number);
@@ -1301,106 +1309,108 @@ u32 func_0030F500(int f, u32 dead)
     return 0x19F;
 }
 
-/* 0x0030F750, 0x444 bytes. An officer's death, step `step` (returns the next; 8 = done):
+/* 0x0030F750, 0x444 bytes, matching. An officer's death, step `step` (returns the next; 8 = done):
  * 0 event command 0x29 (when `ask`), 1 its message (0x69-0x6C, or 0xC1 / 0xC2 when `quiet`),
  * 2 the officer is removed; a leader's force (3) gets an heir (4 the player's choice, 5 the
  * succession, 6 its message) or 7 falls. */
 int func_0030F750(int step, u32 i, int quiet, int ask)
 {
+    char *msg = g_007B4E60;
     Notice *n = func_0030E2C0();
-    char a[32], b[32];
+    char b[32], a[32];
 
     switch (step) {
     case 0:
         if (func_0030E1F0() == 0) {
-            if (func_002F2840(i) == 0) {
-                step = 8;
-            } else if (ask == 0) {
-                step = 1;
-            } else {
+            if (func_002F2840(i) == 0)
+                return 8;
+            if (ask != 0) {
                 func_0030E140(0x29, i, -1, -1);
-                step = 1;
+                return 1;
             }
+            return 1;
         }
         break;
     case 1:
         if (func_0030E1F0() == 2 || ask == 0) {
             func_0030E100();
-            if (quiet == 0) {
-                if (func_002F3DC0(i) == 0) {
-                    func_001204B0(g_007B4E60, (const char *)(func_00390760(0x69)), func_002F2890(i),
-                                  func_0030ABF0(func_002F5CC0(i)));
-                } else if (func_002F4080(i) == func_00327D50()) {
-                    func_001204B0(g_007B4E60, (const char *)(func_00390760(0x6A)), func_002F2890(i),
-                                  func_0030ABF0(func_002F5CC0(i)));
-                    if (func_0023A760(10) != 0) {
-                        func_00102960(1);
-                        func_0023A7D0(10);
-                    }
-                } else if (func_002F3E70(i) == 0) {
-                    func_00120928(b, func_002F8DB0(func_002F4080(i)));
-                    func_00120928(a, func_002F2890(i));
-                    func_001204B0(g_007B4E60, (const char *)(func_00390760(0x6C)), a, b);
-                } else {
-                    func_001204B0(g_007B4E60, (const char *)(func_00390760(0x6B)), func_002F2890(i));
-                }
-            } else {
-                int m = func_002FB2A0(func_002F4080(i)) == 0 ? 0xC1 : 0xC2;
-
-                func_001204B0(g_007B4E60, (const char *)(func_00390760(m)), func_002F2890(i));
+            if (quiet != 0) {
+                func_001204B0(msg, (const char *)(func_00390760(func_002FB2A0(func_002F4080(i)) != 0 ? 0xC2 : 0xC1)),
+                              func_002F2890(i));
                 if (func_0023A760(0xB) != 0) {
                     func_00102960(1);
                     func_0023A7D0(0xB);
                 }
+            } else if (func_002F3DC0(i) == 0) {
+                func_001204B0(msg, (const char *)(func_00390760(0x69)), func_002F2890(i),
+                              func_0030ABF0(func_002F5CC0(i)));
+            } else if (func_002F4080(i) == func_00327D50()) {
+                func_001204B0(msg, (const char *)(func_00390760(0x6A)), func_002F2890(i),
+                              func_0030ABF0(func_002F5CC0(i)));
+                if (func_0023A760(10) != 0) {
+                    func_00102960(1);
+                    func_0023A7D0(10);
+                }
+            } else if (func_002F3E70(i) != 0) {
+                func_001204B0(msg, (const char *)(func_00390760(0x6B)), func_002F2890(i));
+            } else {
+                func_00120928(b, func_002F8DB0(func_002F4080(i)));
+                func_00120928(a, func_002F2890(i));
+                func_001204B0(msg, (const char *)(func_00390760(0x6C)), a, b);
             }
-            func_00374EE0(PS2_ADDR(g_007B4E60));
-            step = 2;
+            func_00374EE0(PS2_ADDR(msg));
+            return 2;
         }
         break;
     case 2:
         if (func_00375B90() == 1) {
-            int g, lead = 0;
+            int g, ok;
 
             func_0023AA40();
             g = func_002F4080(i);
             n->b = g;
-            if (IS_FORCE(g) && i == func_002F8F20(g))
-                lead = func_002FB3B0(g) != 0;
+            ok = g >= 0;
+            if (ok)
+                ok = g < func_0030AB90();
+            if (ok)
+                ok = i == func_002F8F20(g);
+            if (ok)
+                ok = func_002FB3B0(g) != 0;
             func_002F7610(i);
-            step = lead ? 3 : 8;
+            return ok ? 3 : 8;
         }
         break;
     case 3: {
-        u32 h = func_0030F500(n->b, i);
+        int h = func_0030F500(n->b, i), ok;
 
-        if (h == (u32)-100) {
-            step = 7;
-        } else if (h < 0x19F) {
+        if (h == -100)
+            return 7;
+        ok = h >= 0;
+        if (ok)
+            ok = h < 0x19F;
+        if (ok) {
             n->c = h;
-            step = 5;
-        } else {
-            step = 4;
+            return 5;
         }
-        break;
+        return 4;
     }
     case 4:
         if (func_0032D9C0() == 1) {
             n->c = func_0032E760();
-            step = 5;
+            return 5;
         }
         break;
     case 5:
         if (func_0030F2E0(n->c, i) == 0)
-            step = 6;
+            return 6;
         break;
     case 6:
         if (func_00375B90() == 1)
-            step = 8;
+            return 8;
         break;
     case 7:
         func_0030A030(n->b, 0x19);
-        step = 8;
-        break;
+        return 8;
     }
     return step;
 }
@@ -1453,33 +1463,39 @@ void func_0030FC60(void)
     }
 }
 
-/* 0x0030FD00, 0x270 bytes. Notice: force `a` proposes a tie (`b` 0 alliance, else a truce?):
+/* 0x0030FD00, 0x270 bytes, matching. Notice: force `a` proposes a tie (`b` 0 alliance, else a truce?):
  * its leader asks (0x2E), the player answers (0x20 no / 0x1D yes); on yes the tie is made and
  * message 0x3C / 0x3D shown with the map. */
 void func_0030FD00(void)
 {
     Notice *n = func_0030E2C0();
-    int a = n->a, b = n->b, pos[2], k, m;
+    int a = n->a, b = n->b, pos[8], k, m;
     u32 lead = func_002F8F20(a);
+    char *msg = g_007B4E60;
 
     switch (n->step) {
-    case 4:
-        if (++n->c > 5)
-            func_0030E4E0(0);
+    case 0:
+        func_0032EA80(b);
+        func_0030E140(0x2E, lead, a, -1);
+        n->step++;
         break;
-    case 3:
-        if (func_00375BF0() != 0 && func_00375B90() == 1) {
-            func_003DB480(3, 2);
-            n->c = 0;
+    case 1:
+        if (func_0030E1F0() == 2) {
+            int yes = func_0030E0F0()[4];
+
+            n->c = yes;
+            func_0030E100();
+            if (yes != 0)
+                func_0030E140(0x1D, lead, a, -1);
+            else
+                func_0030E140(0x20, lead, a, -1);
             n->step++;
         }
         break;
     case 2:
         if (func_0030E1F0() == 2) {
             func_0030E100();
-            if (n->c == 0) {
-                func_0030E4E0(0);
-            } else {
+            if (n->c != 0) {
                 if (b == 0) {
                     k = 4;
                     m = 0x3C;
@@ -1492,31 +1508,29 @@ void func_0030FD00(void)
                 pos[1] = 0x60;
                 func_003DB220(3, pos);
                 func_003DB460(3, 2);
-                func_001204B0(g_007B4E60, (const char *)(func_00390760(m)), func_002F8DB0(a));
-                func_00374EE0(PS2_ADDR(g_007B4E60));
+                func_001204B0(msg, (const char *)(func_00390760(m)), func_002F8DB0(a));
+                func_00374EE0(PS2_ADDR(msg));
                 n->step++;
+            } else {
+                func_0030E4E0(0);
             }
         }
         break;
-    case 1:
-        if (func_0030E1F0() == 2) {
-            int yes = func_0030E0F0()[4];
-
-            n->c = yes;
-            func_0030E100();
-            func_0030E140(yes == 0 ? 0x20 : 0x1D, lead, a, -1);
+    case 3:
+        if (func_00375BF0() != 0 && func_00375B90() == 1) {
+            func_003DB480(3, 2);
+            n->c = 0;
             n->step++;
         }
         break;
-    case 0:
-        func_0032EA80(b);
-        func_0030E140(0x2E, lead, a, -1);
-        n->step++;
+    case 4:
+        if (++n->c > 5)
+            func_0030E4E0(0);
         break;
     }
 }
 
-/* 0x0030FF70, 0x164 bytes. Notice: force `a` asks to break its tie with the player; on yes the
+/* 0x0030FF70, 0x164 bytes, matching. Notice: force `a` asks to break its tie with the player; on yes the
  * player's ties are cleared and the tie with `a` set to kind 3. */
 void func_0030FF70(void)
 {
@@ -1524,7 +1538,27 @@ void func_0030FF70(void)
     int a = n->a;
     u32 lead = func_002F8F20(a);
 
-    if (n->step == 2) {
+    switch (n->step) {
+    case 0:
+        func_0032EA80(2);
+        func_0030E140(0x2E, lead, a, -1);
+        n->step++;
+        break;
+    case 1:
+        if (func_0030E1F0() == 2) {
+            int yes;
+
+            func_0030E100();
+            yes = func_0030E0F0()[4];
+            n->c = yes;
+            if (yes != 0)
+                func_0030E140(0x1D, lead, a, -1);
+            else
+                func_0030E140(0x20, lead, a, -1);
+            n->step++;
+        }
+        break;
+    case 2:
         if (func_0030E1F0() == 2) {
             func_0030E100();
             if (n->c != 0) {
@@ -1533,20 +1567,7 @@ void func_0030FF70(void)
             }
             func_0030E4E0(0);
         }
-    } else if (n->step == 1) {
-        if (func_0030E1F0() == 2) {
-            int yes;
-
-            func_0030E100();
-            yes = func_0030E0F0()[4];
-            n->c = yes;
-            func_0030E140(yes == 0 ? 0x20 : 0x1D, lead, a, -1);
-            n->step++;
-        }
-    } else if (n->step == 0) {
-        func_0032EA80(2);
-        func_0030E140(0x2E, lead, a, -1);
-        n->step++;
+        break;
     }
 }
 
@@ -1558,14 +1579,16 @@ int func_00120A40(const char *text);       /* strlen */
 /* Whether the message box was closed with OK. */
 #define CLOSED_OK() (func_00375BF0() != 0 && func_00375B90() == 1)
 
-/* 0x003100E0, 0x2F8 bytes. Notice: officer `b` asks to bring officer `a` over (message 0x71 as
+/* 0x003100E0, 0x2F8 bytes, matching. Notice: officer `b` asks to bring officer `a` over (message 0x71 as
  * a yes / no question); on yes event 6's command runs and `a` joins the player (message 0x72),
  * on no func_00321A20 records the refusal. */
 void func_003100E0(void)
 {
     Notice *n = func_0030E2C0();
-    char a[32], b[32];
-    int pos[2], r;
+    char *msg = g_007B4E60;
+    int pos[8];
+    char b[32], a[32];
+    int r;
 
     switch (n->step) {
     case 0:
@@ -1575,8 +1598,8 @@ void func_003100E0(void)
         func_003DB460(2, 2);
         func_00120928(b, func_002F2890(n->b));
         func_00120928(a, func_002F2890(n->a));
-        func_001204B0(g_007B4E60, (const char *)(func_00390760(0x71)), a, b);
-        func_00375030(0x38, 0x11C, 400, 0x54, 0, PS2_ADDR(g_007B4E60));
+        func_001204B0(msg, (const char *)(func_00390760(0x71)), a, b);
+        func_00375030(0x38, 0x11C, 400, 0x54, 0, PS2_ADDR(msg));
         n->step++;
         break;
     case 1:
@@ -1609,24 +1632,23 @@ void func_003100E0(void)
     case 3:
         func_0032E910(n->a);
         r = func_00330650(6);
-        if (r != -1) {
+        if (r != -1)
             func_0030E140(r, n->a, -1, -1);
-            n->step++;
-        }
+        n->step++;
         break;
-    case 4:
-        if (func_0030E1F0() == 2) {
-            u32 lead;
+    case 4: {
+        u32 lead;
 
+        if (func_0030E1F0() == 2)
             func_0030E100();
-            lead = func_002F8F20(func_002F4080(n->b));
-            func_00120928(b, func_002F2890(n->a));
-            func_00120928(a, func_002F8DB0(func_002F4080(lead)));
-            func_001204B0(g_007B4E60, (const char *)(func_00390760(0x72)), b, a);
-            SHOW();
-            n->step++;
-        }
+        lead = func_002F8F20(func_002F4080(n->b));
+        func_00120928(b, func_002F2890(n->a));
+        func_00120928(a, func_002F8DB0(func_002F4080(lead)));
+        func_001204B0(msg, (const char *)(func_00390760(0x72)), b, a);
+        func_00374EE0(PS2_ADDR(msg));
+        n->step++;
         break;
+    }
     case 5:
         if (CLOSED_OK()) {
             u32 i = n->a, j = n->b;
@@ -1658,83 +1680,89 @@ int func_003103E0(void)
     return s;
 }
 
-/* 0x003104D0, 0x7A4 bytes. Notice: the battle's result for the player (kind `a`, won `b`,
+/* 0x003104D0, 0x7A4 bytes, matching. Notice: the battle's result for the player (kind `a`, won `b`,
  * forces list[0] / list[1], region list[2]; messages 0xB1-0xBA, a capture (0xC0), the gold won
  * (0xBB, list[4] bonus) and the officers' limit (0x78)). */
 void func_003104D0(void)
 {
     Notice *n = func_0030E2C0();
-    int c8 = n->c, kind = n->a, won = n->b, f1 = n->list[0], f2 = n->list[1];
-    int region = n->list[2], taken = n->list[3], gold = n->list[4], p = func_00327D50();
-    char a[32], b[32], c[32];
+    char *msg = g_007B4E60;
+    int p, c8 = n->c, kind = n->a, won = n->b, f1 = n->list[0], f2 = n->list[1];
+    int region = n->list[2], taken = n->list[3], gold = n->list[4];
+    char a[28], b[32], c[32];             /* a: 28 bytes in the original frame */
 
-    g_007B4E60[0] = 0;
+    p = func_00327D50();
+
+    msg[0] = 0;
     switch (n->step) {
     case 0: {
         int bonus = 0;
 
         switch (kind) {
         case 0: case 2:
-            if (won == 0) {
-                func_001204B0(g_007B4E60, (const char *)(func_00390760(0xB3)), func_002F8DB0(p), func_0030ABF0(region));
-            } else {
+            if (won != 0) {
                 func_00120928(a, func_002F8DB0(p));
                 func_00120928(b, func_002F8DB0(p));
-                func_001204B0(g_007B4E60, (const char *)(func_00390760(0xB1)), a, func_0030ABF0(region), b);
-            }
-            break;
-        case 1: case 3:
-            if (won == 0) {
-                func_00120928(a, func_002F8DB0(f2));
-                func_00120928(b, func_002F8DB0(p));
-                func_001204B0(g_007B4E60, (const char *)(func_00390760(0xB6)), a, b);
+                func_001204B0(msg, (const char *)(func_00390760(0xB1)), a, func_0030ABF0(region), b);
             } else {
-                func_00120928(a, func_002F8DB0(f1));
-                func_00120928(b, func_002F8DB0(p));
-                func_001204B0(g_007B4E60, (const char *)(func_00390760(0xB5)), a, b, a, func_0030ABF0(region));
-                bonus = 3000;
+                func_001204B0(msg, (const char *)(func_00390760(0xB3)), func_002F8DB0(p), func_0030ABF0(region));
             }
             break;
         case 4:
-            if (won == 0) {
+            if (won != 0) {
+                func_001204B0(msg, (const char *)(func_00390760(0xB2)), func_002F8DB0(p), func_0030ABF0(region));
+            } else {
                 func_00120928(a, func_002F8DB0(p));
                 func_00120928(b, func_002F8DB0(f1));
-                func_001204B0(g_007B4E60, (const char *)(func_00390760(0xB4)), a, b, func_0030ABF0(region));
+                func_001204B0(msg, (const char *)(func_00390760(0xB4)), a, b, func_0030ABF0(region));
+            }
+            break;
+        case 1: case 3:
+            if (won != 0) {
+                func_00120928(a, func_002F8DB0(f1));
+                func_00120928(b, func_002F8DB0(p));
+                func_001204B0(msg, (const char *)(func_00390760(0xB5)), a, b, a, func_0030ABF0(region));
+                bonus = 3000;
             } else {
-                func_001204B0(g_007B4E60, (const char *)(func_00390760(0xB2)), func_002F8DB0(p), func_0030ABF0(region));
+                func_00120928(a, func_002F8DB0(f2));
+                func_00120928(b, func_002F8DB0(p));
+                func_001204B0(msg, (const char *)(func_00390760(0xB6)), a, b);
             }
             break;
         case 5:
-            if (won == 0) {
+            if (won != 0) {
+                func_00120928(a, func_002F8DB0(f1));
+                func_00120928(b, func_002F8DB0(p));
+                func_001204B0(msg, (const char *)(func_00390760(0xB7)), a, b, func_0030ABF0(region));
+                bonus = 1000;
+            } else {
                 func_00120928(a, func_002F8DB0(f1));
                 func_00120928(b, func_002F8DB0(f2));
                 func_00120928(c, func_002F8DB0(p));
-                func_001204B0(g_007B4E60, (const char *)(func_00390760(0xB8)), b, c, a, func_0030ABF0(region));
-            } else {
-                func_00120928(a, func_002F8DB0(f1));
-                func_00120928(b, func_002F8DB0(p));
-                func_001204B0(g_007B4E60, (const char *)(func_00390760(0xB7)), a, b, func_0030ABF0(region));
-                bonus = 1000;
+                func_001204B0(msg, (const char *)(func_00390760(0xB8)), b, c, a, func_0030ABF0(region));
             }
             break;
         default:
-            func_00120928(a, func_002F8DB0(f1));
-            func_00120928(b, func_002F8DB0(f2));
-            if (c8 == 0)
-                func_001204B0(g_007B4E60, (const char *)(func_00390760(0xBA)), a, b, func_0030ABF0(region));
-            else
-                func_001204B0(g_007B4E60, (const char *)(func_00390760(0xB9)), a, b, func_0030ABF0(region), a);
+            if (c8 != 0) {
+                func_00120928(a, func_002F8DB0(f1));
+                func_00120928(b, func_002F8DB0(f2));
+                func_001204B0(msg, (const char *)(func_00390760(0xB9)), a, b, func_0030ABF0(region), a);
+            } else {
+                func_00120928(a, func_002F8DB0(f1));
+                func_00120928(b, func_002F8DB0(f2));
+                func_001204B0(msg, (const char *)(func_00390760(0xBA)), a, b, func_0030ABF0(region));
+            }
             break;
         }
         n->list[4] = bonus;
-        if (func_00120A40(g_007B4E60) == 0) {
-            n->step += 2;
-        } else {
-            SHOW();
+        if (func_00120A40(msg) != 0) {
+            func_00374EE0(PS2_ADDR(msg));
             n->step++;
+            func_003A9510(&region, 1, 0);
+            func_003A9010(1);
+        } else {
+            n->step += 2;
         }
-        func_003A9510(&n->list[2], 1, 0);
-        func_003A9010(1);
         break;
     }
     case 1:
@@ -1744,16 +1772,16 @@ void func_003104D0(void)
         }
         break;
     case 2:
-        if (taken == 0) {
-            n->step += 2;
-        } else {
+        if (taken != 0) {
             func_00120928(a, func_002F8DB0(f1));
             func_00120928(b, func_002F8DB0(f2));
-            func_001204B0(g_007B4E60, (const char *)(func_00390760(0xC0)), b, a);
-            SHOW();
-            func_003A9510(&n->list[2], 1, 0);
+            func_001204B0(msg, (const char *)(func_00390760(0xC0)), b, a);
+            func_00374EE0(PS2_ADDR(msg));
+            func_003A9510(&region, 1, 0);
             func_003A9010(1);
             n->step++;
+        } else {
+            n->step += 2;
         }
         break;
     case 3:
@@ -1763,16 +1791,16 @@ void func_003104D0(void)
         }
         break;
     case 4:
-        if (gold == 0) {
-            n->step += 2;
-        } else {
+        if (gold != 0) {
             int s = func_003103E0() / 100 * 100;
 
             gold += s < 2000 ? s : 2000;
             func_002F90D0(p, gold / 10);
-            func_001204B0(g_007B4E60, (const char *)(func_00390760(0xBB)), func_002F8DB0(f1), func_0030CB80(gold));
-            SHOW();
+            func_001204B0(msg, (const char *)(func_00390760(0xBB)), func_002F8DB0(f1), func_0030CB80(gold));
+            func_00374EE0(PS2_ADDR(msg));
             n->step++;
+        } else {
+            n->step += 2;
         }
         break;
     case 5:
@@ -1782,14 +1810,14 @@ void func_003104D0(void)
         }
         break;
     case 6:
-        if (func_00320F10() == 0) {
-            n->step += 2;
-        } else {
+        if (func_00320F10() != 0) {
             int lim = func_00327E50();
 
-            func_001204B0(g_007B4E60, (const char *)(func_00390760(0x78)), func_002F8DB0(func_00327D50()), func_0030CB80(lim));
-            SHOW();
+            func_001204B0(msg, (const char *)(func_00390760(0x78)), func_002F8DB0(func_00327D50()), func_0030CB80(lim));
+            func_00374EE0(PS2_ADDR(msg));
             n->step++;
+        } else {
+            n->step += 2;
         }
         break;
     case 7:
@@ -1802,51 +1830,75 @@ void func_003104D0(void)
     }
 }
 
-/* 0x00310C80, 0x10C bytes. Notice: message 0x61 for each listed force in turn. */
+/* 0x00310C80, 0x10C bytes, matching. Notice: message 0x61 for each listed force in turn. */
 void func_00310C80(void)
 {
     Notice *n = func_0030E2C0();
+    char *msg = g_007B4E60;
 
-    if (n->step == 2) {
-        func_0030E4E0(0);
-    } else if (n->step == 1) {
-        if (CLOSED_OK()) {
-            if (++n->a < n->count)
-                n->step = 0;
-            else
-                n->step++;
-        }
-    } else if (n->step == 0) {
-        func_001204B0(g_007B4E60, (const char *)(func_00390760(0x61)), func_002F8DB0(n->list[n->a]));
-        SHOW();
+    switch (n->step) {
+    case 0:
+        func_001204B0(msg, (const char *)(func_00390760(0x61)), func_002F8DB0(n->list[n->a]));
+        func_00374EE0(PS2_ADDR(msg));
         n->step++;
+        break;
+    case 1:
+        if (CLOSED_OK()) {
+            if (++n->a >= n->count)
+                n->step++;
+            else
+                n->step = 0;
+        }
+        break;
+    case 2:
+        func_0030E4E0(0);
+        break;
     }
 }
 
-/* 0x00310D90, 0xC4 bytes. Notice: message `a`. */
+/* 0x00310D90, 0xC4 bytes, matching. Notice: message `a`. */
 void func_00310D90(void)
 {
     Notice *n = func_0030E2C0();
+    char *msg = g_007B4E60;
 
-    if (n->step == 2) {
-        func_0030E4E0(0);
-    } else if (n->step == 1) {
+    switch (n->step) {
+    case 0:
+        func_001204B0(msg, (const char *)(func_00390760(n->a)));
+        func_00374EE0(PS2_ADDR(msg));
+        n->step++;
+        break;
+    case 1:
         if (CLOSED_OK())
             n->step++;
-    } else if (n->step == 0) {
-        func_001204B0(g_007B4E60, (const char *)(func_00390760(n->a)));
-        SHOW();
-        n->step++;
+        break;
+    case 2:
+        func_0030E4E0(0);
+        break;
     }
 }
 
-/* 0x00310E60, 0x1AC bytes. The season's notice (season `a`, 0-4): its sound, the map window
+/* 0x00310E60, 0x1AC bytes, matching. The season's notice (season `a`, 0-4): its sound, the map window
  * and its message (0x62-0x68). */
 void func_00310E60(void)
 {
     Notice *n = func_0030E2C0();
-    int s = n->a, pos[5], m = 0;
+    int s;
+    int pos[5];
+    int m;
+    char *msg = g_007B4E60;
 
+#ifdef SW2E_PC
+    s = 0;
+    m = 0;
+#endif
+    switch (n->a) {
+    case 4: s = 4; break;
+    case 1: s = 1; break;
+    case 2: s = 2; break;
+    case 0: s = 0; break;
+    case 3: s = 3; break;
+    }
     if (func_0023A760(s) != 0) {
         func_00102960(1);
         func_0023A7D0(s);
@@ -1859,14 +1911,19 @@ void func_00310E60(void)
     func_003DB220(0xE, pos);
     func_003DB460(0xE, 5);
     switch (n->a) {
-    case 3: m = 0x68; break;
-    case 0: m = 0x67; break;
-    case 2: m = 0x66; break;
-    case 1: m = n->b == 0 ? 0x65 : 0x64; break;
     case 4: m = 0x62; break;
+    case 1:
+        if (n->b == 0)
+            m = 0x65;
+        else
+            m = 0x64;
+        break;
+    case 2: m = 0x66; break;
+    case 0: m = 0x67; break;
+    case 3: m = 0x68; break;
     }
-    func_001204B0(g_007B4E60, (const char *)(func_00390760(m)));
-    SHOW();
+    func_001204B0(msg, (const char *)(func_00390760(m)));
+    func_00374EE0(PS2_ADDR(msg));
     n->step = 1;
 }
 
@@ -1990,57 +2047,64 @@ void func_00311260(void)
     }
 }
 
-/* 0x00311380, 0x104 bytes. Notice: the officers' limit (message 0x78). */
+/* 0x00311380, 0x104 bytes, matching. Notice: the officers' limit (message 0x78). */
 void func_00311380(void)
 {
     Notice *n = func_0030E2C0();
-
-    if (n->step == 2) {
-        func_0030E4E0(0);
-    } else if (n->step == 1) {
-        if (CLOSED_OK())
-            n->step++;
-    } else if (n->step == 0) {
-        int lim = func_00327E50();
-
-        func_001204B0(g_007B4E60, (const char *)(func_00390760(0x78)), func_002F8DB0(func_00327D50()), func_0030CB80(lim));
-        SHOW();
-        n->step++;
-    }
-}
-
-/* 0x00311490, 0x1D4 bytes. Notice: officer `a`'s two messages (0x73, then 0x75 for `b` 4, else
- * 0x74 with `b` / 4). */
-void func_00311490(void)
-{
-    Notice *n = func_0030E2C0();
-    u32 i = n->a;
-    int b = n->b;
+    char *msg = g_007B4E60;
 
     switch (n->step) {
-    case 4:
-        func_0030E4E0(0);
+    case 0: {
+        int lim = func_00327E50();
+
+        func_001204B0(msg, (const char *)(func_00390760(0x78)), func_002F8DB0(func_00327D50()), func_0030CB80(lim));
+        func_00374EE0(PS2_ADDR(msg));
+        n->step++;
         break;
-    case 3:
+    }
+    case 1:
         if (CLOSED_OK())
             n->step++;
         break;
     case 2:
-        if (b == 4)
-            func_001204B0(g_007B4E60, (const char *)(func_00390760(0x75)), func_002F2890(i));
-        else
-            func_001204B0(g_007B4E60, (const char *)(func_00390760(0x74)), func_002F2890(i), func_0030CB80(b / 4));
-        SHOW();
+        func_0030E4E0(0);
+        break;
+    }
+}
+
+/* 0x00311490, 0x1D4 bytes, matching. Notice: officer `a`'s two messages (0x73, then 0x75 for `b` 4, else
+ * 0x74 with `b` / 4). */
+void func_00311490(void)
+{
+    Notice *n = func_0030E2C0();
+    char *msg = g_007B4E60;
+    u32 i = n->a;
+    int b = n->b;
+
+    switch (n->step) {
+    case 0:
+        func_001204B0(msg, (const char *)(func_00390760(0x73)), func_002F2890(i));
+        func_00374EE0(PS2_ADDR(msg));
         n->step++;
         break;
     case 1:
         if (CLOSED_OK())
             n->step++;
         break;
-    case 0:
-        func_001204B0(g_007B4E60, (const char *)(func_00390760(0x73)), func_002F2890(i));
-        SHOW();
+    case 2:
+        if (b == 4)
+            func_001204B0(msg, (const char *)(func_00390760(0x75)), func_002F2890(i));
+        else
+            func_001204B0(msg, (const char *)(func_00390760(0x74)), func_002F2890(i), func_0030CB80(b / 4));
+        func_00374EE0(PS2_ADDR(msg));
         n->step++;
+        break;
+    case 3:
+        if (CLOSED_OK())
+            n->step++;
+        break;
+    case 4:
+        func_0030E4E0(0);
         break;
     }
 }
@@ -2202,35 +2266,34 @@ int func_00311CC0(u32 i, u32 t, int c)
 }
 
 
-/* 0x00311F70, 0x11C bytes. The training's closing message: 0x32 for commands outside
+/* 0x00311F70, 0x11C bytes, matching. The training's closing message: 0x32 for commands outside
  * 0x24-0x27, else when nothing was learned 0x2D-0x30 with both officers. 0 when there is none. */
 int func_00311F70(u32 i, u32 j, int any, int c)
 {
+    char *msg = g_007B4E60;
     char a[32], b[32];
     int m = -1;
 
-    if (c < 0x24 || c > 0x27) {
-        func_00374EE0(PS2_ADDR(func_00390760(0x32)));
+    if (c >= 0x24 && c < 0x28) {
+        if (any != 0)
+            return 0;
+        switch (c) {
+        case 0x24: m = 0x2D; break;
+        case 0x25: m = 0x2E; break;
+        case 0x26: m = 0x2F; break;
+        case 0x27: m = 0x30; break;
+        }
+        func_00120928(a, func_002F2890(i));
+        func_00120928(b, func_002F2890(j));
+        func_001204B0(msg, (const char *)(func_00390760(m)), a, b);
+        func_00374EE0(PS2_ADDR(msg));
         return 1;
     }
-    if (any != 0)
-        return 0;
-    if (c == 0x27)
-        m = 0x30;
-    else if (c == 0x26)
-        m = 0x2F;
-    else if (c == 0x25)
-        m = 0x2E;
-    else if (c == 0x24)
-        m = 0x2D;
-    func_00120928(a, func_002F2890(i));
-    func_00120928(b, func_002F2890(j));
-    func_001204B0(g_007B4E60, (const char *)(func_00390760(m)), a, b);
-    SHOW();
+    func_00374EE0(PS2_ADDR(func_00390760(0x32)));
     return 1;
 }
 
-/* 0x00312090, 0x370 bytes. Notice: a training command `a` (succeeded `b`) for the listed
+/* 0x00312090, 0x370 bytes, matching. Notice: a training command `a` (succeeded `b`) for the listed
  * officers: its event, then each officer's stat training (the two teachers list[4] / list[5]
  * get a bonus), then skill training between list[4] and list[5], then the closing message.
  * Uses list[6]-list[10] as counters. */
@@ -2256,67 +2319,67 @@ void func_00312090(void)
         *idx2 = 0;
         n->step++;
         break;
-    case 1:
-        if (func_0030E1F0() == 2) {
-            u32 i;
+    case 1: {
+        u32 i;
 
+        if (func_0030E1F0() == 2)
             func_0030E100();
-            i = n->list[*idx];
-            if (c > 0x27 && c < 0x2B) {
-                if (i == (u32)n->list[4])
-                    bonus = 2;
-                else if (i == (u32)n->list[5])
-                    bonus = 1;
-            }
-            if (func_003117C0(i, c, bonus) == 0) {
-                if (++*idx >= cnt)
-                    n->step += 2;
-            } else {
-                n->list[10] = 1;
-                n->step++;
-            }
+        i = n->list[*idx];
+        if (c >= 0x28 && c < 0x2B) {
+            if (i == (u32)n->list[4])
+                bonus = 2;
+            else if (i == (u32)n->list[5])
+                bonus = 1;
+        }
+        if (func_003117C0(i, c, bonus) != 0) {
+            n->list[10] = 1;
+            n->step++;
+        } else {
+            if (++*idx >= cnt)
+                n->step += 2;
         }
         break;
+    }
     case 2:
         if (CLOSED_OK()) {
-            if (++*idx < cnt)
-                n->step = 1;
-            else
+            if (++*idx >= cnt)
                 n->step++;
+            else
+                n->step = 1;
         }
         break;
     case 3: {
         u32 i, t;
 
         if (*idx2 == 0) {
-            t = n->list[5];
             i = n->list[4];
+            t = n->list[5];
         } else {
             i = n->list[5];
             t = n->list[4];
         }
-        if (func_00311CC0(i, t, c) == 0) {
-            if (++*idx2 >= cnt2)
-                n->step += 2;
-        } else {
+        if (func_00311CC0(i, t, c) != 0) {
             n->list[10] = 1;
             n->step++;
+        } else {
+            if (++*idx2 >= cnt2)
+                n->step += 2;
         }
         break;
     }
     case 4:
         if (CLOSED_OK()) {
-            if (++*idx2 < cnt2)
-                n->step = 3;
-            else
+            if (++*idx2 >= cnt2)
                 n->step++;
+            else
+                n->step = 3;
         }
         break;
     case 5:
-        if (func_00311F70(n->list[4], n->list[5], n->list[10], c) == 0)
-            n->step += 2;
-        else
+        if (func_00311F70(n->list[4], n->list[5], n->list[10], c) != 0)
             n->step++;
+        else
+            n->step += 2;
         break;
     case 6:
         if (CLOSED_OK())
@@ -2396,72 +2459,86 @@ void func_00312590(void)
     }
 }
 
-/* 0x00312660, 0x18C bytes. Notice: region `a` rises (event 0x2C, or 0x3D with `b`), message 0x49
+/* 0x00312660, 0x18C bytes, matching. Notice: region `a` rises (event 0x2C, or 0x3D with `b`), message 0x49
  * with the region shown. */
 void func_00312660(void)
 {
     Notice *n = func_0030E2C0();
+    char *msg = g_007B4E60;
     int r = n->a, b = n->b;
 
-    if (n->step == 3) {
-        func_0030E4E0(0);
-    } else if (n->step == 2) {
+    switch (n->step) {
+    case 0:
+        if (func_0030E1F0() == 0) {
+            int c = 0x2C;
+
+            if (b != 0)
+                c = 0x3D;
+            func_0030E140(c, -1, -1, -1);
+        }
+        func_003A9510(&r, 1, 0);
+        n->step++;
+        break;
+    case 1:
+        if (func_0030E1F0() == 2)
+            func_0030E100();
+        func_001204B0(msg, (const char *)(func_00390760(0x49)), func_0030ABF0(r));
+        func_00374EE0(PS2_ADDR(msg));
+        if (func_0023A760(5) != 0) {
+            func_00102960(1);
+            func_0023A7D0(5);
+        }
+        n->step++;
+        break;
+    case 2:
         if (CLOSED_OK()) {
             func_0023AA40();
             func_003A9610();
             n->step++;
         }
-    } else if (n->step == 1) {
-        if (func_0030E1F0() == 2) {
-            func_0030E100();
-            func_001204B0(g_007B4E60, (const char *)(func_00390760(0x49)), func_0030ABF0(r));
-            SHOW();
-            if (func_0023A760(5) != 0) {
-                func_00102960(1);
-                func_0023A7D0(5);
-            }
-            n->step++;
-        }
-    } else if (n->step == 0) {
-        if (func_0030E1F0() == 0) {
-            func_0030E140(b != 0 ? 0x3D : 0x2C, -1, -1, -1);
-            func_003A9510(&n->a, 1, 0);
-            n->step++;
-        }
+        break;
+    case 3:
+        func_0030E4E0(0);
+        break;
     }
 }
 
-/* 0x003127F0, 0x184 bytes. Notice: officer `a` in region `b` (event 0x2B, message 0x52). */
+/* 0x003127F0, 0x184 bytes, matching. Notice: officer `a` in region `b` (event 0x2B, message 0x52). */
 void func_003127F0(void)
 {
     Notice *n = func_0030E2C0();
     u32 i = n->a;
+    char *msg = g_007B4E60;
+    int r = n->b;
 
-    if (n->step == 3) {
-        func_0030E4E0(0);
-    } else if (n->step == 2) {
+    switch (n->step) {
+    case 0:
+        if (func_0030E1F0() == 0)
+            func_0030E140(0x2B, i, -1, -1);
+        func_003A9510(&r, 1, 0);
+        n->step++;
+        break;
+    case 1:
+        if (func_0030E1F0() == 2)
+            func_0030E100();
+        func_001204B0(msg, (const char *)(func_00390760(0x52)), func_002F2890(i));
+        func_00374EE0(PS2_ADDR(msg));
+        if (func_0023A760(0xE) != 0) {
+            func_00102960(1);
+            func_0023A7D0(0xE);
+        }
+        n->step++;
+        break;
+    case 2:
         if (CLOSED_OK()) {
             func_0023AA40();
             func_003A9610();
             n->step++;
         }
-    } else if (n->step == 1) {
-        if (func_0030E1F0() == 2) {
-            func_0030E100();
-            func_001204B0(g_007B4E60, (const char *)(func_00390760(0x52)), func_002F2890(i));
-            SHOW();
-            if (func_0023A760(0xE) != 0) {
-                func_00102960(1);
-                func_0023A7D0(0xE);
-            }
-            n->step++;
-        }
-    } else if (n->step == 0) {
-        if (func_0030E1F0() == 0) {
-            func_0030E140(0x2B, i, -1, -1);
-            func_003A9510(&n->b, 1, 0);
-            n->step++;
-        }
+        break;
+    case 3:
+        func_0030E4E0(0);
+        break;
     }
 }
 
@@ -2594,23 +2671,22 @@ int func_00314030(int k, int f);
 
 #define pad1_held() ((unsigned short)(pad1_ready() ? g_00500700[0].held : 0))
 
-/* 0x00312E70, 0x160 bytes. Notice: message 0x118 for each listed value in turn (window 8). */
+/* 0x00312E70, 0x160 bytes, matching. Notice: message 0x118 for each listed value in turn (window 8). */
 void func_00312E70(void)
 {
     Notice *n = func_0030E2C0();
+    char *msg = g_007B4E60;
     int pos[5];
+    int *a = &n->a;
 
     switch (n->step) {
-    case 3:
-        func_0030E4E0(0);
-        break;
-    case 2:
-        if (++n->c > 5) {
-            if (++n->a < n->count)
-                n->step = 0;
-            else
-                n->step = 3;
-        }
+    case 0:
+        pos[4] = 0x80;
+        func_003DB220(8, pos);
+        func_003DB460(8, 5);
+        func_001204B0(msg, (const char *)(func_00390760(0x118)), func_00372250(n->list[*a]));
+        func_00374EE0(PS2_ADDR(msg));
+        n->step = 1;
         break;
     case 1:
         if (CLOSED_OK()) {
@@ -2619,13 +2695,16 @@ void func_00312E70(void)
             n->step = 2;
         }
         break;
-    case 0:
-        pos[4] = 0x80;
-        func_003DB220(8, pos);
-        func_003DB460(8, 5);
-        func_001204B0(g_007B4E60, (const char *)(func_00390760(0x118)), func_00372250(n->list[n->a]));
-        SHOW();
-        n->step = 1;
+    case 2:
+        if (++n->c > 5) {
+            if (++*a >= n->count)
+                n->step = 3;
+            else
+                n->step = 0;
+        }
+        break;
+    case 3:
+        func_0030E4E0(0);
         break;
     }
 }
@@ -2737,17 +2816,35 @@ int func_00313430(void)
     return func_00313230();
 }
 
-/* 0x00313450, 0x158 bytes. Notice: a choice between commands (0x3B-0x59 from func_00328330,
+/* Whether `a` is one of the commands 0x3B-0x59 (kept as a value). */
+static inline int cmd_range(int a)
+{
+    int ok = 0;
+
+    if (a < 0x3B)
+        ;
+    else if (a < 0x5A)
+        ok = 1;
+    return ok;
+}
+
+/* 0x00313450, 0x158 bytes, matching. Notice: a choice between commands (0x3B-0x59 from func_00328330,
  * else from func_00328640); the chosen one (unless 5) is applied. */
 void func_00313450(void)
 {
     Notice *n = func_0030E2C0();
     int s = n->step, a = n->a, r;
 
-    if (s == 2) {
-        func_0030E4E0(0);
-    } else if (s == 1) {
-        if (a > 0x3A && a < 0x5A) {
+    switch (s) {
+    case 0:
+        if (cmd_range(a))
+            func_00312FD0();
+        else
+            func_00313100();
+        n->step++;
+        break;
+    case 1:
+        if (cmd_range(a)) {
             r = func_00313230();
             if (r != -1) {
                 if (r != 5) {
@@ -2766,12 +2863,10 @@ void func_00313450(void)
                 n->step++;
             }
         }
-    } else if (s == 0) {
-        if (a > 0x3A && a < 0x5A)
-            func_00312FD0();
-        else
-            func_00313100();
-        n->step++;
+        break;
+    case 2:
+        func_0030E4E0(0);
+        break;
     }
 }
 

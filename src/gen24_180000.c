@@ -1076,19 +1076,24 @@ void func_001C7730(void)
     }
 }
 
-/* 0x001C7CE0, 0xC8 bytes. */
+
+extern u32 g_0072C870[];      /* the loaded model files (0x18B words) */
+
+#pragma push
+#pragma opt_strength_reduction off
+/* 0x001C7CE0, 0xC8 bytes, matching. */
 void func_001C7CE0(void)
 {
-    int * piVar1;
     u32 uVar2;
+    u32 * piVar1;
 
-  
+
   func_00103000(0);
   uVar2 = 0;
-  piVar1 = (int *)PS2_PTR(0x72cea0);
+  piVar1 = (u32 *)g_0072CEA0;
   do {
     if (*piVar1 != 0) {
-      func_00102EC0((unsigned char *)PS2_PTR(*(int *)PS2_PTR(0x72CEA0)));
+      func_00102EC0((unsigned char *)PS2_PTR(*piVar1));
       *piVar1 = 0;
     }
     uVar2 = uVar2 + 1;
@@ -1104,13 +1109,14 @@ void func_001C7CE0(void)
   g_0045D390 = 0;
   do {
     if ((int)uVar2 < 0x18b) {
-      *(u32 *)PS2_PTR((uVar2 * 4 + 0x72c870)) = 0;
+      g_0072C870[uVar2] = 0;
     }
     uVar2 = uVar2 + 1;
   } while (uVar2 < 0x18b);
   g_0045D32C = 0;
   return;
 }
+#pragma pop
 
 /* MISSING ['0x730560', '0x730564', '0x730568'] */
 
@@ -1608,23 +1614,25 @@ void func_0022A200(int *param_1, u8 *param_2)
   return;
 }
 
-/* 0x0022A5E0, 0xC8 bytes. The entry of the list (count at +0x1D of the record, entries of 0x10
+/* 0x0022A5E0, 0xC8 bytes, matching. The entry of the list (count at +0x1D of the record, entries of 0x10
  * bytes) nearest to point `param_2` by func_0018C3F0. */
 int func_0022A5E0(int *param_1, int param_2)
 {
     u8 *best = 0;
     u32 k = 0;
-    int *q = param_1 + 1;
+    int *q;
     unsigned long long e;
     u32 n = *(u8 *)PS2_PTR((*param_1 + 0x1d));
     float d;
+    u8 *p;
     int off;
     float bd = 0.0f;
 
     if (n != 0) {
+        q = param_1 + 1;
         off = 0;
         do {
-            u8 *p = (u8 *)PS2_PTR(q[0]) + off;
+            p = (u8 *)PS2_PTR(q[0]) + off;
 
             e = *(unsigned long long *)p;
             d = (float)func_0018C3F0((float *)PS2_PTR(param_2), (float *)(&e));
@@ -1925,70 +1933,82 @@ void func_00273B10(void)
   return;
 }
 
-/* 0x00278150, 0x16C bytes. */
+extern u8 g_0076F3D0[];                    /* the menu state object (g_0076F3D4 at +4) */
+
+/* 0x00278150, 0x16C bytes. Sets the menu mode (+4 of 0x0076F3D0) and runs its set-up; +5 a
+ * timer, +6 a sub-step, +7 the selected entry. */
 void func_00278150(int param_1)
 {
-    int uVar1;
+    u8 *s = g_0076F3D0;
+    u32 prev = g_0076F3D0[4];
 
-  
-  uVar1 = (*(char *)(g_0076F3D4 + 0x0));
-  (*(char *)(g_0076F3D4 + 0x0)) = param_1;
-  switch(param_1) {
-  case '\0':
-    func_00273B10();
-    func_00276DD0();
-    return;
-  case '\x01':
-    (*(u8 *)(g_0076F3D4 + 0x1)) = 0xc;
-    func_002771E0();
-    break;
-  case '\x02':
-    (*(u8 *)(g_0076F3D4 + 0x1)) = 0xc;
-    break;
-  case '\x03':
-    (*(u8 *)(g_0076F3D4 + 0x1)) = 0xc;
-    func_00277420();
-    func_00277C60();
-    break;
-  case '\x04':
-    func_00277670();
-    (*(u8 *)(g_0076F3D4 + 0x1)) = 0;
-    (*(u8 *)(g_0076F3D4 + 0x2)) = 3;
-    (*(char *)(g_0076F3D4 + 0x0)) = (*(char *)(g_0076F3D4 + 0x3)) + '\x06';
-    break;
-  case '\x05':
-    (*(u8 *)(g_0076F3D4 + 0x2)) = 3;
-    (*(u8 *)(g_0076F3D4 + 0x1)) = 0xc;
-    func_00277960();
-    func_00277C60();
-    break;
-  case '\x06':
-  case '\a':
-  case '\b':
-  case '\t':
-  case '\n':
-    func_00277B90();
-    break;
-  case '\v':
-    (*(u8 *)(g_0076F3D4 + 0x1)) = 0xc;
-    (*(u8 *)(g_0076F3D4 + 0x2)) = 4;
-    break;
-  case '\f':
-    (*(u8 *)(g_0076F3D4 + 0x1)) = 0xc;
-    break;
-  case '\r':
-    (*(u8 *)(g_0076F3D4 + 0x1)) = 0x32;
-    func_00277E30();
-    break;
-  case '\x0e':
-    (*(u8 *)(g_0076F3D4 + 0x1)) = 0x19;
-    break;
-  case '\x0f':
-    (*(u8 *)(g_0076F3D4 + 0x1)) = 0xc;
-    func_001B8F60(0,6,8);
-    func_00277FB0();
-  }
-  return;
+    g_0076F3D0[4] = param_1;
+    switch (g_0076F3D0[4]) {
+    case 0:
+        func_00273B10();
+        func_00276DD0();
+        return;
+    case 1:
+        s[5] = 0xc;
+        func_002771E0();
+        break;
+    case 2:
+        s[5] = 0xc;
+        break;
+    case 3:
+        s[5] = 0xc;
+        func_00277420();
+        func_00277C60();
+        break;
+    case 4:
+        func_00277670();
+        s[5] = 0;
+        s[6] = 3;
+        s[4] = s[7] + 6;
+        break;
+    case 5:
+        s[6] = 3;
+        s[5] = 0xc;
+        func_00277960();
+        func_00277C60();
+        break;
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+        #ifdef SW2E_PC
+        func_00277B90();
+#else
+        {
+            extern void func_00277B90(int);
+
+            func_00277B90(prev);   /* the original passes the old mode (unused) */
+        }
+#endif
+        break;
+    case 11:
+        s[5] = 0xc;
+        s[6] = 4;
+        break;
+    case 12:
+        s[5] = 0xc;
+        break;
+    case 13:
+        s[5] = 0x32;
+        func_00277E30();
+        break;
+    case 14:
+        s[5] = 0x19;
+        break;
+    case 15:
+        s[5] = 0xc;
+        func_001B8F60(0, 6, 8);
+        func_00277FB0();
+        break;
+    case 16:
+        break;
+    }
 }
 
 /* 0x002787E0, 0x88 bytes, matching. */
@@ -2125,15 +2145,17 @@ void func_0029D230(int param_1, int param_2, int param_3, int param_4, int param
 
 /* MISSING ['0x411b50', '0x411b54', '0x411b58'] */
 
-/* 0x002A7CE0, 0xA4 bytes. */
+extern u8 g_0077CEA0[0xD0];
+
+/* 0x002A7CE0, 0xA4 bytes, matching. */
 void func_002A7CE0(void)
 {
-    int iVar1;
     int * piVar2;
+    int iVar1;
 
   
   iVar1 = 0;
-  piVar2 = (int *)PS2_PTR(0x77cea0);
+  piVar2 = (int *)g_0077CEA0;
   do {
     if ((piVar2[2] != 0x11) && (piVar2[3] == 0)) {
       if (*piVar2 != 0) {
@@ -2143,7 +2165,7 @@ void func_002A7CE0(void)
         *piVar2 = 0;
       }
       if (piVar2[1] != 0) {
-        func_00102EC0((unsigned char *)PS2_PTR(*(int *)PS2_PTR(0x77CEA4)));
+        func_00102EC0((unsigned char *)PS2_PTR(piVar2[1]));
         piVar2[1] = 0;
       }
       piVar2[2] = 0x11;
@@ -2192,30 +2214,21 @@ void func_002D68F0(void)
   return;
 }
 
-/* 0x002D6990, 0xA4 bytes. */
-void func_002D6990(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int p7)
+/* 0x002D6990, 0xA4 bytes, matching. */
+void func_002D6990(float sx, float sy, int i, int x, int y, int z, int layer, int alpha, int on)
 {
-    int zb_20[4];
-    int zb_4[4];
+    float pos[4];
+    u8 rgba[4];
 
-  
-  (*(float *)((u8 *)zb_20 + 0)) = (float)param_2;
-  (*(u32 *)((u8 *)zb_20 + 0xc)) = 0x3f800000;
-  (*(float *)((u8 *)zb_20 + 4)) = (float)param_3;
-  (*(float *)((u8 *)zb_20 + 0x8)) = (float)param_4;
-  if (param_7 == 0) {
-    (*(u8 *)((u8 *)zb_4 + 0)) = 0x40;
-    (*(u8 *)((u8 *)zb_4 + 1)) = 0x40;
-    (*(u8 *)((u8 *)zb_4 + 2)) = 0x40;
-  }
-  else {
-    (*(u8 *)((u8 *)zb_4 + 0)) = 0x80;
-    (*(u8 *)((u8 *)zb_4 + 1)) = 0x80;
-    (*(u8 *)((u8 *)zb_4 + 2)) = 0x80;
-  }
-  (*(u32 *)((u8 *)zb_4 + 3)) = param_6;
-  func_001ABCE0((*(u32 *)(g_00799A6C + 0x0)),param_1,(unsigned char *)(((void *)((u8 *)zb_20 + 0))),PS2_ADDR(((void *)((u8 *)zb_4 + 0))),(float *)PS2_PTR(param_5),0, param_7, p7);
-  return;
+    pos[0] = (float)x;
+    pos[1] = (float)y;
+    pos[2] = (float)z;
+    pos[3] = 1.0f;
+    rgba[0] = on != 0 ? 0x80 : 0x40;
+    rgba[1] = on != 0 ? 0x80 : 0x40;
+    rgba[2] = on != 0 ? 0x80 : 0x40;
+    rgba[3] = (u8)alpha;
+    func_001ABCE0(sx, sy, (u8 *)PS2_PTR(*(u32 *)g_00799A6C), i, pos, (const u32 *)rgba, layer, 0);
 }
 
 /* 0x002D8280, 0x38 bytes, matching. */
@@ -2592,51 +2605,54 @@ void func_00383AB0(int param_1, int param_2, int param_3, int param_4, int param
 /* 0x00383C10, 0x30 bytes. */
 void func_00383C10(u16 *param_1, int param_2)
 {
-    int uVar1;
+    int y;
+    int x;
 
-  
-  uVar1 = g_004595F2[param_2 * 2];
-  *param_1 = g_004595F0_s[param_2 * 2];
-  param_1[1] = uVar1;
+  y = g_004595F2[param_2 * 2];
+  x = g_004595F0_s[param_2 * 2];
+  param_1[0] = x;
+  param_1[1] = y;
   return;
 }
 
-/* 0x00383C40, 0x124 bytes. */
+/* 0x00383C40, 0x124 bytes, matching. */
 void func_00383C40(int param_1, int param_2, u8 *param_3, int param_4)
 {
-    u32 * puVar1;
+    u32 *w;
+    float *f;
 
-  
-  func_00118850((unsigned char *)PS2_PTR(param_1),0x34);
-  puVar1 = (u32 *)PS2_PTR(param_1);
-  puVar1[0xc] = PS2_ADDR(param_3 + *(int *)(param_3 + 8) * *(int *)(param_4 * 8 + param_3 + 0x10));
-  puVar1[7] = 0x3f800000;
-  puVar1[8] = 0x3f800000;
-  if (param_2 == 1) {
-    *puVar1 = 99;
-    puVar1[3] = 0xc2d00000;
-    puVar1[5] = 0x42ac0000;
-    puVar1[4] = 0x43c50000;
-    puVar1[6] = puVar1[5];
-    puVar1[7] = 0x3f000000;
-    puVar1[8] = 0x3f000000;
-    puVar1[1] = 0;
-    puVar1[2] = 0x437f0000;
-    puVar1[10] = 0x43960000;
-    puVar1[0xb] = 0x43b40000;
-  }
-  else if (param_2 == 0) {
-    *puVar1 = 0x65;
-    puVar1[3] = 0xc2c80000;
-    puVar1[5] = 0x43040000;
-    puVar1[4] = puVar1[3];
-    puVar1[6] = puVar1[5];
-    puVar1[1] = 0x42800000;
-    puVar1[2] = 0x43bf0000;
-    puVar1[10] = 0;
-    puVar1[0xb] = 0x42960000;
-  }
-  return;
+    func_00118850((unsigned char *)PS2_PTR(param_1), 0x34);
+    w = (u32 *)PS2_PTR(param_1);
+    f = (float *)w;
+    w[0xc] = PS2_ADDR(param_3 + *(int *)(param_3 + 8) * ((int *)(param_3 + 0x10))[param_4 * 2]);
+    f[7] = 1.0f;
+    f[8] = 1.0f;
+    switch (param_2) {
+    case 0:
+        w[0] = 0x65;
+        f[3] = -100.0f;
+        f[5] = 132.0f;
+        f[4] = f[3];
+        f[6] = f[5];
+        f[1] = 64.0f;
+        f[2] = 382.0f;
+        f[10] = 0.0f;
+        f[11] = 75.0f;
+        break;
+    case 1:
+        w[0] = 99;
+        f[3] = -104.0f;
+        f[5] = 86.0f;
+        f[4] = 394.0f;
+        f[6] = f[5];
+        f[7] = 0.5f;
+        f[8] = 0.5f;
+        f[1] = 0.0f;
+        f[2] = 255.0f;
+        f[10] = 300.0f;
+        f[11] = 360.0f;
+        break;
+    }
 }
 
 /* 0x0038F560, 0x54 bytes, matching. */

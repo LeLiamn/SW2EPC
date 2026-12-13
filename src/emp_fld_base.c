@@ -1278,8 +1278,7 @@ void func_0034D280(u8 *st)
     int s;
 
     func_003653F0(list, (int *)buf, 0x10);
-    s = func_0034B160((int)st);
-    func_0034BD20((int)list, s);
+    func_0034BD20((int)list, func_0034B160((int)st));
     s = func_00365050(list);
     func_0034CE40((int)list, s);
 #endif
@@ -2770,11 +2769,15 @@ u8 *func_00353400(u8 *cell, u32 k);
 /* 0x0034FCA0, 0x80 bytes. Sets each base's plan byte from the battlefield table (2 becomes 1). */
 void func_0034FCA0(u8 *map)
 {
-    u32 f = func_003623B0(), k;
+    u32 k;
+    u8 *b;
+    u32 f;
+    int v;
 
+    f = func_003623B0();
     for (k = 0; k < 0x14; k++, map += 0x3C) {
-        u8 *b = map + 0x110;
-        int v = func_0035ECF0(f, k);
+        b = map + 0x110;
+        v = func_0035ECF0(f, k);
 
         if (v == 2)
             v = 1;
@@ -3149,23 +3152,41 @@ u8 *func_00350A30(u8 *b, int side)
     return 0;
 }
 
-/* 0x00350AE0, 0x1F4 bytes. The linked base base `b`'s guard would move to (one of its side's or
+/* 0x00350AE0, 0x1F4 bytes, matching. The linked base base `b`'s guard would move to (one of its side's or
  * flagged 2, with a free slot): the nearest to the enemy's main base, then the farthest from its
  * own. */
 u8 *func_00350AE0(u8 *b)
 {
-    int o = func_0034EDB0(b), e = func_0035D5A0(o);
-    u8 *my = BASE(func_0035F200(o)), *en = BASE(func_0035F200(e)), *best = 0;
-    u32 n = func_0034EEF0(b), bd = 0, be = 0xFFF, k;
+    u8 *x;
+    u32 d;
+    u32 k;
+    int e;
+    u8 *my;
+    int o;
+    u32 a;
+    u32 bd;
+    int take;
+    u32 n;
+    u8 *best;
+    u8 *en;
+    u32 be;
 
+    o = func_0034EDB0(b);
+    e = func_0035D5A0(o);
+    my = BASE(func_0035F200(o));
+    en = BASE(func_0035F200(e));
+    best = 0;
+    n = func_0034EEF0(b);
+    bd = 0;
+    be = 0xFFF;
     for (k = 0; k < n; k++) {
-        u8 *x = func_0034EF60(b, k);
+        x = func_0034EF60(b, k);
 
         if (x == 0)
             continue;
         if ((func_0035D570(o, func_0034EDB0(x)) == 0 || func_0034EE80(x) != 0) && func_00350A30(x, o) != 0) {
-            u32 a = func_00352930(x, my), d = func_00352930(x, en);
-            int take;
+            a = func_00352930(x, my);
+            d = func_00352930(x, en);
 
             if (be < d)
                 take = 0;
@@ -3178,9 +3199,9 @@ u8 *func_00350AE0(u8 *b)
             else
                 take = RANDOM() % 100 < 0x32;
             if (take) {
-                be = d;
-                bd = a;
                 best = x;
+                bd = a;
+                be = d;
             }
         }
     }
@@ -3304,14 +3325,19 @@ void func_00351070(u8 *b)
 void func_00351130(u8 *b)
 {
     if (func_00350F80(b, 1) != 0 && func_00352BB0(b) != 0 && func_0034EE80(b) == 0 && RANDOM() % 100 == 0) {
-        u32 r = RANDOM() % 5;
-
-        if (r == 4 || r == 3)
-            func_0035D070(func_0034ED40(b));
-        else if (r == 2 || r == 1)
-            func_0035D020(func_0034ED40(b));
-        else if (r == 0)
+        switch (RANDOM() % 5) {
+        case 0:
             func_0035CFD0(func_0034ED40(b));
+            break;
+        case 1:
+        case 2:
+            func_0035D020(func_0034ED40(b));
+            break;
+        case 3:
+        case 4:
+            func_0035D070(func_0034ED40(b));
+            break;
+        }
         func_0034F3D0(b, 1, 0xFF);
     }
 }

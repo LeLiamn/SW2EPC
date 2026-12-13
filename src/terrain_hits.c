@@ -514,26 +514,30 @@ void func_0020C080(u8 *r, float *b, u8 *u)
     }
 }
 
-/* 0x0020D5C0, 0x104 bytes. Object test kind 1 (stage unit `k` with test bit 3): by its shape. */
+/* ACTIVE(u, bit) kept as a value (the original's form in the object tests below). */
+static inline int active_v(u8 *u, int bit)
+{
+    int ok = (u[0x65] & bit) != 0;
+
+    if (ok)
+        ok = ((u[0x69] & 2) != 0) ^ 1;
+    return ok;
+}
+
+/* 0x0020D5C0, 0x104 bytes, matching. Object test kind 1 (stage unit `k` with test bit 3): by its shape. */
 void func_0020D5C0(u8 *r, int k)
 {
     u8 *u = SUNIT(k);
 
-    if (!ACTIVE(u, 8))
-        return;
-    switch (u[0x66]) {
-    case 1:
-        func_0020B410(r, (u8 *)SUNIT_BOX(u));
-        break;
-    case 2:
-        func_0020B2B0(r, (u8 *)SUNIT_BOX(u));
-        break;
-    case 3:
-        func_0020AFF0(r, (u8 *)SUNIT_BOX(u));
-        break;
-    case 5:
-        func_0020BF50(PS2_ADDR(r), PS2_ADDR(SUNIT_BOX(u)), u);
-        break;
+    if (active_v(u, 8)) {
+        if (u[0x66] == 1)
+            func_0020B410(r, (u8 *)SUNIT_BOX(u));
+        else if (u[0x66] == 2)
+            func_0020B2B0(r, (u8 *)SUNIT_BOX(u));
+        else if (u[0x66] == 3)
+            func_0020AFF0(r, (u8 *)SUNIT_BOX(u));
+        else if (u[0x66] == 5)
+            func_0020BF50(PS2_ADDR(r), PS2_ADDR(SUNIT_BOX(u)), u);
     }
 }
 
@@ -570,32 +574,32 @@ void func_0020D6D0(u8 *r, int k)
     R_NEAR(r) = 1.0f;
 }
 
-/* 0x0020DBD0, 0xB0 bytes. Object test kind 4 (test bit 0): shapes 1-2 by their walls, 5 by
+/* 0x0020DBD0, 0xB0 bytes, matching. Object test kind 4 (test bit 0): shapes 1-2 by their walls, 5 by
  * 0x0020C7E0 (with the unit). */
 void func_0020DBD0(u8 *r, int k)
 {
     u8 *u = SUNIT(k);
 
-    if (!ACTIVE(u, 1))
-        return;
-    if ((u32)(u[0x66] - 1) < 2)
-        func_0020B410(r, (u8 *)SUNIT_BOX(u));
-    else if (u[0x66] == 5)
-        func_0020C7E0(PS2_ADDR(r), PS2_ADDR(SUNIT_BOX(u)), PS2_ADDR(u));
+    if (active_v(u, 1)) {
+        if ((u32)(u[0x66] - 1) < 2)
+            func_0020B410(r, (u8 *)SUNIT_BOX(u));
+        else if (u[0x66] == 5)
+            func_0020C7E0(PS2_ADDR(r), PS2_ADDR(SUNIT_BOX(u)), PS2_ADDR(u));
+    }
 }
 
-/* 0x0020DC80, 0xB8 bytes. Object test kind 5 (test bit 0): shape 1 by its walls, 2 and 5 by
+/* 0x0020DC80, 0xB8 bytes, matching. Object test kind 5 (test bit 0): shape 1 by its walls, 2 and 5 by
  * 0x0020CA20. */
 void func_0020DC80(u8 *r, int k)
 {
     u8 *u = SUNIT(k);
 
-    if (!ACTIVE(u, 1))
-        return;
-    if (u[0x66] == 1)
-        func_0020B410(r, (u8 *)SUNIT_BOX(u));
-    else if (u[0x66] == 2 || u[0x66] == 5)
-        func_0020CA20(PS2_ADDR(r), PS2_ADDR(SUNIT_BOX(u)), PS2_ADDR(u));
+    if (active_v(u, 1)) {
+        if (u[0x66] == 1)
+            func_0020B410(r, (u8 *)SUNIT_BOX(u));
+        else if (u[0x66] == 2 || u[0x66] == 5)
+            func_0020CA20(PS2_ADDR(r), PS2_ADDR(SUNIT_BOX(u)), PS2_ADDR(u));
+    }
 }
 
 /* 0x0020AEA0, 0x150 bytes. A soft hit on box `b`'s top: the point tested (the start for flag

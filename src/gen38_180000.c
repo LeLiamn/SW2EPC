@@ -426,36 +426,24 @@ int func_00412490();
 
 /* MISSING ['0x5bc050', '0x5bc054', '0x692da0', '0x692da4'] */
 
-/* 0x00237D00, 0xDC bytes. */
+/* 0x00237D00, 0xDC bytes, matching. */
 int func_00237D00(u8 *param_1)
 {
-    int zb_4[4];
-    float fStack_10;
-    float fStack_c;
-    u8 * iVar3;
-    long long lVar2;
-    u32 uVar1;
+  u8 c[4];
+  struct { float x, z; } __attribute__((aligned(8))) p;
 
-  
-  iVar3 = param_1;
-  fStack_10 = *(float *)(iVar3 + 0x30);
-  fStack_c = *(float *)(iVar3 + 0x34);
-  (*(u8 *)((u8 *)zb_4 + 0)) = (u8)((int)fStack_10 / 5000);
-  (*(u32 *)((u8 *)zb_4 + 1)) = (u8)((int)fStack_c / 5000);
-  lVar2 = func_00190590((unsigned char *)(((void *)((u8 *)zb_4 + 0))),8);
-  if (lVar2 == 0) {
-    uVar1 = 1;
-  }
-  else {
+  p = *(__typeof__(p) *)(param_1 + 0x30);
+  c[0] = (int)p.x / 5000;
+  c[1] = (int)p.z / 5000;
+  if (func_00190590(c, 8) != 0) {
     func_00206080(param_1);
-    if ((*(u32 *)(iVar3 + 0xb8) & 0x800) == 0) {
-      func_00204D00(param_1,0x20);
-      *(u32 *)PS2_PTR((*(int *)(iVar3 + 0x10) + 0x80)) =
-           *(u32 *)PS2_PTR((*(int *)(iVar3 + 0x10) + 0x80)) & 0xfff7ffff;
+    if ((*(u32 *)(param_1 + 0xb8) & 0x800) == 0) {
+      func_00204D00(param_1, 0x20);
+      *(u32 *)PS2_PTR((*(int *)(param_1 + 0x10) + 0x80)) &= 0xfff7ffff;
     }
-    uVar1 = 0;
+    return 0;
   }
-  return uVar1;
+  return 1;
 }
 
 /* MISSING ['0x5b4d80', '0x5b4d84', '0x5b4d88', '0x5b4d90', '0x5b4d94', '0x5b4d98', '0x5b4de0', '0x5b4de4', '0x76ec60', '0x76ec64', '0x76ec68', '0x76ec6c', '0x76ec70', '0x76ec74', '0x76ec78', '0x76ec7c'] */

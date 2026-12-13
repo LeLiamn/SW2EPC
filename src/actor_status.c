@@ -269,9 +269,12 @@ void func_00250190(u8 *a, u32 *st, int level)
         if (func_0024FEE0(a, st, level) == 0)
             st[0xA] = 1;
     } else {
-        for (k = 0; k < 0xE; k++) {
-            if (st[0xC + k] != 0) {
-                PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xC + k]) + 0xF0), NODE_POS(a, g_00410A60[k]));
+        u8 *t = g_00410A60;
+        u32 *s = st;
+
+        for (k = 0; k < 0xE; k++, s++, t++) {
+            if (s[0xC] != 0) {
+                PS2_STOREP(float *, ((u8 *)PS2_PTR(s[0xC]) + 0xF0), NODE_POS(a, *t));
             } else {
                 stop_glows(st);
                 st[0xA] = 1;

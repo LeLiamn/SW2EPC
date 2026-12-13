@@ -851,13 +851,14 @@ int func_001F02F0(u8 *t)
 int func_001F03E0(u8 *t)
 {
     u8 *e;
+    int ok;
 
-    if (*(float *)(t + 0x38) != 0.0f) {
+    if ((*(float *)(t + 0x38) != 0.0f ? 1 : 0) != 0) {
         u8 c[2];
 
         c[0] = (int)*(float *)(t + 0x38) / 1000;
         c[1] = (int)*(float *)(t + 0x3C) / 1000;
-        if (*(short *)c != *(short *)(t + 0x46))
+        if (*(u16 *)c != *(u16 *)(t + 0x46))
             return 1;
         if (t[0x7A] == 3)
             return 1;
@@ -866,8 +867,15 @@ int func_001F03E0(u8 *t)
         *(u32 *)(t + 0x84) |= 0x10;
     }
     e = PS2_LOADP(u8 *, (t + 0x1C));
-    if (e != 0) {
-        if (ALIVE(e) && e[0x7A] != 3)
+    if (((e ? 1 : 0)) != 0) {
+        u32 f = *(u32 *)(e + 0x80);
+
+        ok = 0;
+        if ((f & 1) != 0) {
+            if ((!((f & 0x8C40002) ? 1 : 0)) != 0)
+                ok = 1;
+        }
+        if (ok && e[0x7A] != 3)
             return 1;
         PS2_STOREP(u8 *, (t + 0x1C), 0);
         *(u32 *)(t + 0x84) |= 0x10;
@@ -1289,22 +1297,43 @@ int func_001F24C0(void)
     return 0;
 }
 
-/* 0x001F2680, 0x144 bytes. Whether actor `a` still takes part. */
+/* 0x001F2680, 0x144 bytes, matching. Whether actor `a` still takes part. */
 int func_001F2680(int a)
 {
+    u8 m;
     u32 j;
+    int *p;
 
-    if (DUEL(0) == 4 || DUEL(0) == 3) {
+    switch (DUEL(0)) {
+    case 2: {
+        int r = (u32)DUEL(9) < 5;
+
+        if (r)
+            r = DUEL(10) == 8;
+        return r;
+    }
+    case 3:
         if ((u32)DUEL(9) < 5) {
-            for (j = 1; j < 4; j++) {
-                if (DUEL(14 + j) != 0 && DUEL(14 + j) == a && (g_0073164C[0] & 1 << (j & 0x1F)) == 0)
+            m = g_0073164C[0];
+            p = &DUEL(1);
+            for (j = 1; j < 4; j++, p++) {
+                if (p[14] != 0 && p[14] == a && (m & 1 << j) == 0)
                     return 1;
             }
         }
-    } else if (DUEL(0) == 2) {
-        if ((u32)DUEL(9) < 5)
-            return DUEL(10) == 8;
-        return 0;
+        break;
+    case 4:
+        if ((u32)DUEL(9) < 5) {
+            u8 m2 = g_0073164C[0];
+            int *q = &DUEL(1);
+            u32 k;
+
+            for (k = 1; k < 4; k++, q++) {
+                if (q[14] != 0 && q[14] == a && (m2 & 1 << k) == 0)
+                    return 1;
+            }
+        }
+        break;
     }
     return 0;
 }

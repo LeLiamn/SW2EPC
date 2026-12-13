@@ -260,6 +260,28 @@ What makes the compiler produce the game's exact code, learnt so far:
   order (`(float dt, u8 *obj)`); a PS2-only `SW2E_OWN_PROTO` may give MWCC another order.
 - Never shrink a stack array below the original frame's size to match (callees fill it).
 
+### Rules found in the 2026-12-13 pass (26.8 % -> 30 %)
+
+- Page handlers that read the pads by a port variable holding 0 (`port = player`, `PAD_HELD(ps,
+  port)`), sometimes with a dead `held = PAD_HELD(0)` read the original keeps: write it out.
+- s-registers are often given in reverse declaration order (the first local gets the highest sN).
+- 0/1 values the original sets with real branches (`beq zero, zero` then `addiu x, zero, 1`): a
+  pointer-typed ternary keeps the branches, `((int)((c) ? (void *)1 : (void *)0))` (PC: `(c) ? 1 : 0`).
+- Passing a pointer instead of an `(int)` cast to a pointer parameter changes the argument set-up
+  order; so does the parameter type of the callee's prototype.
+- Pragmas left by earlier waves can be wrong: try the function without them too.
+- `#pragma opt_loop_invariants off` keeps a base address (or a `& 0xFF`) recomputed inside a loop.
+- `if (out != 0) *p = x; p++;` when the original advances the pointer on every pass.
+- Ghidra's `long long` locals often stand for an `int` widened before a switch: `long long r = m;`.
+- Bit clears as separate `&=` statements stop MWCC folding the masks.
+- A `beq cond, zero, next; b end` pair is an `if (...) return x;` inside an inlined helper whose
+  value the caller uses (`static inline`).
+- Under `opt_propagation off`, a large constant (0x8000) may be shared between tests: compare one
+  side unsigned (`held & 0x8000u`) to keep them apart.
+- PC SAFETY (found by the in-game checks of this pass): a table of PS2 addresses (for example the
+  portraits at 0x68F10C) must never be read through a native `u8 **` on the PC; keep `g_X[i]`
+  (rewritten for the PC) in the `#ifdef SW2E_PC` branch.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

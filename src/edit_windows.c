@@ -153,11 +153,10 @@ void func_003D8460(void)
     WIN_SET(WIN(e, 0x9D4), 0x100, 0x112, 0, 0, 0);
     WIN_TO(WIN(e, 0x9D4), 4, 0xC6, 0x1F8, 0x98, 0x80, 0xC);
     for (k = 0; k < 2; k++) {
-        WindowAnim *w = WIN(e, 0x9E8) + k;
-        short x = -0xF8 - (short)(k * 0x100 / 10), y = 0x48 + k * 0x18;
+        short x = -0xF8 - k * 0x100 / 10, y = 0x48 + k * 0x18;
 
-        WIN_SET(w, x, y, 0, 0, 0);
-        WIN_TO(w, 8, y, 0, 0, 0x80, k + 10);
+        WIN_SET(&WIN(e, 0x9E8)[k], x, y, 0, 0, 0);
+        WIN_TO(&WIN(e, 0x9E8)[k], 8, y, 0, 0, 0x80, k + 10);
     }
     WIN_SET(WIN(e, 0xA10), -0x147, 0x80, 0, 0, 0);
     WIN_TO(WIN(e, 0xA10), 0x10, 0x80, 0, 0, 0x80, 0xD);

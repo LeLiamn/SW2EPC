@@ -1420,7 +1420,8 @@ void func_00168400(float f, int player, u8 *part, int on)
         (((Bits8 *)(part + 0x60))->f2) = 0;
     } else if (!on) {
         if (t != 0) {
-            if (*(u8 *)(t + 10) > 0) {
+            u32 n = *(u8 *)(t + 10);
+            if (n > 0) {
                 *(u32 *)(t + 0x10) = 0;
             } else {
                 func_002088C0(t);
@@ -2093,27 +2094,33 @@ int func_0016A3D0(Unit *u, Unit *v, u8 *hit)
  * when either runs out, the unit breaks free (an effect of kind 6 at its point). */
 void func_0016A6E0(Unit *u, u8 *hit, void *a, short n)
 {
-    u8 *h = PTR(PTR(u, 0x210), 0x14);
-    u8 d;
+    u8 *h = PTR(PS2_LOADP(u8 *, u + 0x210), 0x14);
+    long d;
+    short m;
+    int fl;
 
-    if ((h != 0 ? U32(h, 0x28) & 0x1C : 0) != 0)
+    if ((h != 0 ? *(u32 *)(h + 0x28) & 0x1C : 0) != 0)
         d = 3;
+    else if (*(u32 *)(hit + 0x28) & 1)
+        d = 2;
     else
-        d = (U32(hit, 0x28) & 1) ? 2 : 1;
-    if (d < U8(u, 0x157))
-        U8(u, 0x157) = U8(u, 0x157) - d;
+        d = 1;
+    if ((u8)d < *(u8 *)(u + 0x157))
+        *(u8 *)(u + 0x157) = *(u8 *)(u + 0x157) - (u8)d;
     else
-        U8(u, 0x157) = 0;
-    if ((short)(n * 5) < U16(u, 0x194))
-        U16(u, 0x194) = U16(u, 0x194) - n * 5;
+        *(u8 *)(u + 0x157) = 0;
+    m = n * 5;
+    if (m < *(u16 *)(u + 0x194))
+        *(u16 *)(u + 0x194) = *(u16 *)(u + 0x194) - (u16)m;
     else
-        U16(u, 0x194) = 0;
-    if (U8(u, 0x157) == 0 || S16(u, 0x194) == 0) {
-        U8(u, 0x157) = 0;
-        U16(u, 0x194) = 0;
+        *(u16 *)(u + 0x194) = 0;
+    if (*(u8 *)(u + 0x157) == 0 || *(u16 *)(u + 0x194) == 0) {
+        *(u8 *)(u + 0x157) = 0;
+        *(u16 *)(u + 0x194) = 0;
         func_00151D60(u);
+        fl = func_0016C040(u) != 0 ? 0x200 : 0;
         g_70000D60 = 1;
-        func_001C7FC0(6, PS2_ADDR(&F32(u, 0x90)), PS2_ADDR(a), func_0016C040(u) != 0 ? 0x200 : 0);
+        func_001C7FC0(6, PS2_ADDR(&*(float *)(u + 0x90)), PS2_ADDR(a), fl);
     }
 }
 
@@ -2770,14 +2777,14 @@ int func_0016C4C0(Unit *u, short n)
     return 0;
 }
 
-/* 0x0016C620, 0x174 bytes. The musou gauge each frame: while the musou attack runs (flag 2 of
+/* 0x0016C620, 0x174 bytes, matching. The musou gauge each frame: while the musou attack runs (flag 2 of
  * +0x19C) it drains by 1 (every other frame with func_003E2DC0) and the attack ends when empty
  * (on foot after func_00271610, mounted for actions with flag 0x400000); func_002715C0 ends it at
  * once. Otherwise some hits (+0x28 flags 0x1C) cost 1. */
 void func_0016C620(Unit *u)
 {
-    if (BIT(u, 0x19C, 1) == 0) {
-        u8 *h = PTR(PTR(u, 0x210), 0x14);
+    if (((Bits8 *)(u + 0x19C))->f1 == 0) {
+        u8 *h = PTR(PS2_LOADP(u8 *, u + 0x210), 0x14);
 
         if ((h != 0 ? U32(h, 0x28) & 0x1C : 0) != 0)
             func_0016C4C0(u, 1);
@@ -2786,13 +2793,15 @@ void func_0016C620(Unit *u)
     if (func_003E2DC0(PS2_ADDR(u)) != 0 && g_00669F9C % 2 != 0)
         return;
     if (func_002715C0(u) != 0) {
+        int v = 0;
+
         func_00151A90(u, 0);
-        BIT(u, 0x19C, 1) = 0;
-    } else if ((U32(PTR(u, 0x210), 0x18) & 0x8000000) == 0) {
-        if (func_0016C4C0(u, 1) != 0 && func_00271610(F32(u, 0x248), u) != 0)
+        ((Bits8 *)(u + 0x19C))->f1 = v;
+    } else if ((U32(PS2_LOADP(u8 *, u + 0x210), 0x18) & 0x8000000) != 0) {
+        if (func_0016C4C0(u, 1) != 0 && (U32(PS2_LOADP(u8 *, u + 0x210), 0x18) & 0x400000)
+            && (U32(u, 0x13C) & 0x20000) == 0)
             func_00151C60(u);
-    } else if (func_0016C4C0(u, 1) != 0 && (U32(PTR(u, 0x210), 0x18) & 0x400000)
-               && (U32(u, 0x13C) & 0x20000) == 0) {
+    } else if (func_0016C4C0(u, 1) != 0 && func_00271610(F32(u, 0x248), u) != 0) {
         func_00151C60(u);
     }
 }
@@ -2870,19 +2879,23 @@ u32 func_0016CA00(u8 *x)
  * leader's officer has flag 0x8000000. */
 float func_0016CA10(Unit *u)
 {
-    u8 *l = g_00574DE0[U8(u, 0x15B)];
-    char k = U8(u, 0x15A);
+    u8 k = U8(u, 0x15A);
     float f = 1.0f;
+    u8 *l = g_00574DE0[U8(u, 0x15B)];
 
-    if (k == 3) {
-        f = 0.33333f;
-    } else if (k == 1 || k == 0) {
+    switch (k) {
+    case 0:
+    case 1:
         if (U8(l, 0x196) == 1)
             f = 0.33333f;
         else if (U8(l, 0x196) == 2)
             f = 0.25f;
         else
             f = 0.2f;
+        break;
+    case 3:
+        f = 0.33333f;
+        break;
     }
     if (U32((g_00693970 + S16(l, 0x178) * 0xC0 + 0x100C0), 0xBC) & 0x8000000)
         f = f * 0.5f;

@@ -216,59 +216,69 @@ int func_003F2BE0(void)
     return func_003F2B90() * 6;
 }
 
-/* 0x003F2C40, 0x19C bytes. Picks the officers moved: the player's officers sorted
+/* 0x003F2C40, 0x19C bytes, matching. Picks the officers moved: the player's officers sorted
  * (func_002F8900), the best half in list_a, the next half (skipping func_002F3F20 ones) in
  * list_b. */
 void func_003F2C40(void)
 {
-    int half = func_003F2BE0() / 2;
-    int n = func_002F7D90(0, func_002F8160, func_00327D50(), 0, 0, 0);
-    int *officers = (int *)func_002F7B10();
+    int half;
+    int n;
+    int i;
     int *p;
-    int i, j = 0;
+    int j;
+    int *officers;
 
+    half = func_003F2BE0() / 2;
+    n = func_002F7D90(0, func_002F8160, func_00327D50(), 0, 0, 0);
+    officers = (int *)func_002F7B10();
     func_002F87D0(officers, n, func_002F8900, -1, -1);
+    j = 0;
+    i = 0;
     g_0045D860->count_a = 0;
     g_0045D860->count_b = 0;
-    p = officers;
-    for (i = 0; i < half; i++) {
-        if (j < n) {
-            j++;
-            g_0045D860->list_a[g_0045D860->count_a++] = *p++;
-        }
+    if (0 < half) {
+        p = officers;
+        do {
+            if (j < n) {
+                j++;
+                g_0045D860->list_a[g_0045D860->count_a] = *p++;
+                g_0045D860->count_a++;
+            }
+        } while (++i < half);
     }
-    if (half <= n) {
+    if (n >= half) {
         for (i = 0; i < half; i++) {
             if (j < n) {
                 int *o = &officers[j];
 
-                if (func_002F3F20(*o) == 0) {
-                    j++;
-                    g_0045D860->list_b[g_0045D860->count_b++] = *o;
-                } else {
+                if (func_002F3F20(*o) != 0) {
                     j++;
                     i--;
+                } else {
+                    j++;
+                    g_0045D860->list_b[g_0045D860->count_b] = *o;
+                    g_0045D860->count_b++;
                 }
             }
         }
     }
 }
 
-/* 0x003F2DE0, 0x17C bytes. The player's two ratios (%, 50-100) over the entries of
+/* 0x003F2DE0, 0x17C bytes, matching. The player's two ratios (%, 50-100) over the entries of
  * func_002FB320: func_0030AD80 / func_0030AE80 and func_0030B090 / func_0030ACE0. */
 void func_003F2DE0(void)
 {
     int list[28];
     int n = func_002FB320(func_00327D50(), list);
-    int i;
     int a = 0;
+    int e;
     int b = 0;
     int c = 0;
     int d = 0;
+    int i;
 
     for (i = 0; i < n; i++) {
-        int e = list[i];
-
+        e = list[i];
         a += func_0030AD80(e);
         b += func_0030AE80(e);
         c += func_0030B090(e);
@@ -582,23 +592,29 @@ void func_003F3FF0(void)
         func_002FAA50(entry, i, saved[0x46 + i]);
 }
 
-/* 0x003F4150, 0xE4 bytes. Scales the player's places by the two ratios. */
+#pragma push
+#pragma opt_propagation off
+/* 0x003F4150, 0xE4 bytes, matching. Scales the player's places by the two ratios. */
 void func_003F4150(void)
 {
     int list[28];
-    int *p;
     int n = func_002FB320(func_00327D50(), list);
+    int e;
     int i;
+    int *p;
 
-    p = list;
-    for (i = 0; i < n; i++) {
-        int e = *p;
-
-        func_0030ADC0(e, g_0045D860->ratio_a * func_0030AE80(e) / 100);
-        func_0030B030(e, g_0045D860->ratio_b * func_0030ACE0(e) / 100);
-        p++;
+    i = 0;
+    if (0 < n) {
+        p = list;
+        do {
+            e = *p;
+            func_0030ADC0(e, g_0045D860->ratio_a * func_0030AE80(e) / 100);
+            func_0030B030(e, g_0045D860->ratio_b * func_0030ACE0(e) / 100);
+            p++;
+        } while (++i < n);
     }
 }
+#pragma pop
 
 /* 0x003F4240, 0x134 bytes, matching. Resets edited officer `officer` (400-0x19E): free (status 3) when
  * func_00327950 is 0 and it has no valid entry, else placed in an entry from func_0039E760. */
@@ -814,6 +830,30 @@ extern struct {
     int g_00799A40;
     int g_00799A44;
 } s_00799A24;
+
+/* The list half of those flags seen from 0x00799A38 (reached through one base). */
+typedef struct {
+    u8 pad_0[4];
+    u8 shown;                                   /* 0x00799A3C */
+    u8 pad_1;
+    u8 first;                                   /* 0x00799A3E */
+    u8 pad_2;
+    int on;                                     /* 0x00799A40 */
+    int alt;                                    /* 0x00799A44 */
+} ListFlags;
+#ifdef SW2E_PC
+#define LIST ((ListFlags *)((u8 *)&s_00799A24 + 0x14))
+#else
+extern ListFlags g_00799A38[];
+#define LIST g_00799A38
+#endif
+/* Controller `p`'s pressed buttons (0x00500700 + 0x4C, see PadState below). */
+#ifdef SW2E_PC
+#define PAD_PRESSED_AT(p) (*(unsigned short *)((u8 *)PS2_PTR(0x0050074C) + (p) * 0x88))
+#else
+extern unsigned short g_0050074C[];
+#define PAD_PRESSED_AT(p) (*(unsigned short *)((u8 *)g_0050074C + (p) * 0x88))
+#endif
 
 /* 0x00500700: the controllers' state, 0x88 bytes per controller (see scene_config.c). */
 typedef struct {
@@ -1044,26 +1084,31 @@ int func_003F4D40(int k)
 int func_003F4D60(int tutorial)
 {
     TutorialWindow *w = func_003F4840();
+    ListFlags *l;
 
-    if (w == 0 || func_003F4D40(tutorial) != 0)
+    if (w == 0)
         return 0;
-    func_003A1CF0(tutorial, 1);
-    if (tutorial > 0x17)
-        tutorial = 0x17;
-    w->tutorial = tutorial;
-    w->page_no = 0;
-    w->pages = func_003F48B0(w->tutorial);
-    w->had_box = s_00799A24.g_00799A2C == 0;
-    w->had_list = s_00799A24.g_00799A44 == 0;
-    s_00799A24.g_00799A28 = 0;
-    s_00799A24.g_00799A2C = 1;
-    s_00799A24.g_00799A44 = 1;
-    s_00799A24.g_00799A40 = 0;
-    s_00799A24.g_00799A24 = s_00799A24.g_00799A26;
-    s_00799A24.g_00799A3C = s_00799A24.g_00799A3E;
-    func_003F4A00(2);
-    func_003F4900(w->tutorial, w->page_no);
-    return 1;
+    if (func_003F4D40(tutorial) == 0) {
+        func_003A1CF0(tutorial, 1);
+        if (tutorial > 0x17)
+            tutorial = 0x17;
+        w->tutorial = tutorial;
+        w->page_no = 0;
+        w->pages = func_003F48B0(w->tutorial);
+        l = (void *)LIST;
+        w->had_box = (s_00799A24.g_00799A2C != 0) ^ 1;
+        w->had_list = (s_00799A24.g_00799A44 != 0) ^ 1;
+        s_00799A24.g_00799A28 = 0;
+        s_00799A24.g_00799A2C = 1;
+        l->alt = 1;
+        l->on = 0;
+        s_00799A24.g_00799A24 = s_00799A24.g_00799A26;
+        l->shown = l->first;
+        func_003F4A00(2);
+        func_003F4900(w->tutorial, w->page_no);
+        return 1;
+    }
+    return 0;
 }
 
 /* 0x003F4E70, 0x30 bytes, matching. Whether the next buffer is loading. */
@@ -1128,65 +1173,78 @@ void func_003F4F40(void)
         func_001ABA70(SW2E_PGET(u8 *, w->page[w->shown]), pos[0], pos[1], 0, pos[2], pos[3], alpha, 3, 0);
 }
 
-/* 0x003F5120, 0x2E8 bytes. Steps the window (controller `port`): finishes the loads, preloads
+/* 0x003F5120, 0x2E8 bytes, matching. Steps the window (controller `port`): finishes the loads, preloads
  * the next page, runs the animations; while open, OK turns the page or closes the window on the
  * last one. Gives 0 when closed, 2 the frame it closes, else 1. */
 int func_003F5120(int port)
 {
     TutorialWindow *w = func_003F4840();
+    int r;
 
-    if (w == 0 || w->mode == 0)
-        return 0;
-    if (func_003F4E70() != 0 && func_00102960(0) != 0)
-        func_003F4ED0();
-    if (func_003F4EA0(w->loading) != 0 && w->shown == w->loading && w->page_no < w->pages - 1) {
-        func_003F49C0();
-        func_003F4900(w->tutorial, w->page_no + 1);
-    }
-    if (w->mode == 2 || w->mode == 4) {
-        w->timer++;
-        if (w->timer > 9)
-            func_003F4A00(1);
-        return 1;
-    }
-    if (w->mode == 5) {
-        w->timer++;
-        if (w->timer > 4)
-            func_003F4A00(4);
-        return 1;
-    }
-    if (w->mode == 3) {
-        w->timer++;
-        if (w->timer < 5)
-            return 1;
-        if (w->had_box == 1) {
-            s_00799A24.g_00799A24 = s_00799A24.g_00799A26;
-            s_00799A24.g_00799A28 = 1;
-            s_00799A24.g_00799A2C = 0;
-            w->had_box = 0;
+    if (w == 0) {
+        r = 0;
+    } else if (w->mode == 0) {
+        r = 0;
+    } else {
+        if (func_003F4E70() != 0 && func_00102960(0) != 0)
+            func_003F4ED0();
+        if (func_003F4EA0(w->loading) != 0 && w->shown == w->loading && w->page_no < w->pages - 1) {
+            func_003F49C0();
+            func_003F4900(w->tutorial, w->page_no + 1);
         }
-        if (w->had_list == 1) {
-            s_00799A24.g_00799A40 = 1;
-            s_00799A24.g_00799A44 = 0;
-            s_00799A24.g_00799A3C = s_00799A24.g_00799A3E;
-            w->had_list = 0;
+        if (w->mode == 2 || w->mode == 4) {
+            w->timer++;
+            if (w->timer >= 10)
+                func_003F4A00(1);
+            r = 1;
+        } else if (w->mode == 5) {
+            w->timer++;
+            if (w->timer >= 5)
+                func_003F4A00(4);
+            r = 1;
+        } else if (w->mode == 3) {
+            w->timer++;
+            if (w->timer >= 5) {
+                if (w->had_box == 1) {
+                    s_00799A24.g_00799A24 = s_00799A24.g_00799A26;
+                    s_00799A24.g_00799A28 = 1;
+                    s_00799A24.g_00799A2C = 0;
+                    w->had_box = 0;
+                }
+                if (w->had_list == 1) {
+                    ListFlags *l = (void *)LIST;
+
+                    l->on = 1;
+                    l->alt = 0;
+                    l->shown = l->first;
+                    w->had_list = 0;
+                }
+                func_003F4A00(0);
+                r = 2;
+            } else {
+                r = 1;
+            }
+        } else if (func_003F4EA0(w->shown) == 0) {
+            r = 1;
+        } else {
+            PadState *pd = &g_00500700[port];
+
+            if ((unsigned short)(((pd->ready & 1) ? (pd->connected & 1) == 1 : 0) ? PAD_PRESSED_AT(port) : 0) & 0x40) {
+                if (w->page_no >= w->pages - 1) {
+                    SE(1);
+                    func_003F4A00(3);
+                    r = 1;
+                    goto done;
+                }
+                SE(1);
+                w->page_no++;
+                func_003F4A00(5);
+            }
+            r = 1;
         }
-        func_003F4A00(0);
-        return 2;
     }
-    if (func_003F4EA0(w->shown) == 0)
-        return 1;
-    if (PAD_PRESSED(port) & 0x40) {
-        if (w->page_no >= w->pages - 1) {
-            SE(1);
-            func_003F4A00(3);
-            return 1;
-        }
-        SE(1);
-        w->page_no++;
-        func_003F4A00(5);
-    }
-    return 1;
+done:
+    return r;
 }
 
 /* 0x003F5410, 0x1C bytes, matching. */

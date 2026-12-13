@@ -165,24 +165,24 @@ void func_003F8E00(int visible)
     PICKER()->visible = visible;
 }
 
-/* 0x003F8E30, 0x268 bytes. The picker's input once both windows are in place: Up / Down move
+/* 0x003F8E30, 0x268 bytes, matching. The picker's input once both windows are in place: Up / Down move
  * (wrapping on a press with more than one entry), Cancel gives 1. */
 int func_003F8E30(void)
 {
     Picker *p = PICKER();
     int n = p->count[p->shown];
-    unsigned short pressed, held;
+    int r = 0;
+    int pressed, held;
 
     if (!SBIT(g_007BFF10[1].flags, 0) || !SBIT(g_007BFF10[0].flags, 0))
         return 0;
-    pressed = pad1_pressed();
-    held = pad1_held();
+    pressed = (unsigned short)pad1_pressed();
+    held = (unsigned short)pad1_held();
     if (pressed & 0x10) {
         SE(2);
         p->chosen = -1;
-        return 1;
-    }
-    if (pressed & 0x4000) {
+        r = 1;
+    } else if (pressed & 0x4000) {
         if (n > 1) {
             SE(0);
             if (p->cursor == n - 1)
@@ -207,7 +207,7 @@ int func_003F8E30(void)
         SE(0);
         p->cursor--;
     }
-    return 0;
+    return r;
 }
 
 /* 0x003F90A0, 0x308 bytes. Builds the lists: entries 0-0x58 (not 0x13) that func_003A01A0

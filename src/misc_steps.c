@@ -51,7 +51,7 @@ void func_003DDFB0(int i, int x, int y, int kind, int alpha)
     if (kind >= 0 && kind < 10) {
         func_002CFA00(*(int *)(w + 0x28), x, y, 0, -1, -1, 0x80, 2, kind, alpha & 0xFF, on, 0);
     } else if (kind >= 10 && kind < 15) {
-        func_002D6990(0, x + 2, y + 2, 0, 2, 0x80, on, 0);    /* f12 = f13 = 1.0f? */
+        func_002D6990(1.0f, 1.0f, 0, x + 2, y + 2, 0, 2, 0x80, on);   /* f12 = 1.0f; f13 is left as it was */
         switch (kind) {
         case 10: code = 1; break;
         case 11: code = 3; break;
@@ -60,7 +60,7 @@ void func_003DDFB0(int i, int x, int y, int kind, int alpha)
         case 14: code = 5; break;
         default: code = 0; break;
         }
-        func_002CDE50(*(int *)(w + 0x28), x + 0x41, y, 0, 2, 0x80, on, code);   /* f12 = f13 = 1.0f? */
+        func_002CDE50(1.0f, 1.0f, *(int *)(w + 0x28), x + 0x41, y, 0, 2, 0x80, on, code);
     } else if (kind == 15) {
         float pos[4];
         u32 rgba;

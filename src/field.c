@@ -48,7 +48,7 @@ extern u32 g_00669F60[4];                /* (settings) +0: the battle flags */
 extern u32 g_00669DB8[4];                /* (settings) +0: the game mode */
 extern u32 g_00669DC0[2];                /* (settings) +0: the scenario */
 extern u32 g_00669DD4[5];                /* (settings) the five maps of mode 2 */
-extern u32 g_00669F98[2];                /* (settings) +0: a counter */
+extern u32 g_00669F98[];                 /* (settings) +0: a counter (reached with lui) */
 extern int g_00669F6C[4];                /* (settings) +0: the game mode (1: ?) */
 #ifdef SW2E_PC
 extern ps2ptr g_005BA694_a;                   /* the scenario table's entries (100 bytes each) */
@@ -655,10 +655,17 @@ typedef int (*StepFn)(u8 *map, u16 *in, u16 *out, u32 arg);
 
 extern int g_0042A290[];                 /* per first step: the province flag byte it needs (0-7, else none) */
 extern u8 g_004251F0[];                  /* per side: the flag bit of a link */
-extern struct {
+typedef struct {
     SW2E_PFIELD(StepFn) fn;              /* (a code address) */
     u32 arg;
-} g_0042A2E0[];                          /* the step functions */
+} STEPREC;
+extern STEPREC g_0042A2E0[];             /* the step functions */
+
+/* A route table cell: the next province (12 bits) and the first step's kind (4 bits). */
+typedef struct {
+    u8 lo;
+    u8 hi : 4, step : 4;
+} RouteCell;
 #define STEP_FN(i) ((StepFn)PS2_FUNC(g_0042A2E0[i].fn))
 
 /* The index of a province entry. */
@@ -686,7 +693,7 @@ void func_0018F1C0(void)
  * the side may take (sides barred by +0x56 have none). */
 int func_0018F1E0(u8 *map, RouteQuery *q, u16 *next, u32 *kind)
 {
-    u32 side = q->side, step = 0;
+    u32 side = q->side, step;
     u8 *a, *b;
     int ok = 1;
 
@@ -706,11 +713,13 @@ int func_0018F1E0(u8 *map, RouteQuery *q, u16 *next, u32 *kind)
     }
     if (a == b) {
         *next = *(u16 *)q->from;
+        step = 0;
     } else {
-        u16 *t = (u16 *)PTR(map, 8 + side * 4) + PROV_INDEX(map, a) * U8(map, 0x54)
+        u16 *t = (u16 *)PTR(map + side * 4, 8) + PROV_INDEX(map, a) * U8(map, 0x54)
                  + PROV_INDEX(map, b);
         int need;
-        u16 c;
+        u16 c[2];
+        STEPREC *s;
 
         if ((*t & 0xFFF) == 0xFFF) {
             *next = *(u16 *)q->from;
@@ -718,15 +727,16 @@ int func_0018F1E0(u8 *map, RouteQuery *q, u16 *next, u32 *kind)
                 *kind = 0;
             return 0;
         }
-        step = ((u8 *)t)[1] >> 4;
+        step = ((RouteCell *)t)->step;
         need = g_0042A290[step];
         if (need >= 0 && need < 8 && (U8(a, need + 0x18) & g_004251F0[side]) == 0)
             ok = 0;
-        c = U16(PTR(a, 0), 4);
-        if (STEP_FN(step)(map, &c, &c, g_0042A2E0[step].arg) == 0)
+        s = &g_0042A2E0[step];
+        c[0] = U16(PTR(a, 0), 4);
+        if (((StepFn)PS2_FUNC(s->fn))(map, c, c, s->arg) == 0)
             a = 0;
         else
-            a = province_at(map, (u8 *)&c);
+            a = province_at(map, (u8 *)c);
         *next = U16(PTR(a, 0), 4);
     }
     if (kind != 0)
@@ -827,45 +837,68 @@ void func_001902D0(int a);
 /* The current map number (mode 2: one of five by the counter). */
 #define CUR_MAP() (g_00669DB8[0] == 2 ? (int)g_00669DD4[g_00669F98[0] % 5] : (int)g_00669DD4[0])
 
-/* 0x0018F890, 0x10C bytes. Opens or closes (`kind`) the link `dir` of `cell`; on the first 39
+/* 0x0018F890, 0x10C bytes, matching. Opens or closes (`kind`) the link `dir` of `cell`; on the first 39
  * maps an opening (kinds 0, 1) is shown (func_0018F9A0). Whether it changed. */
 int func_0018F890(u8 *cell, int dir, char kind)
 {
     int show;
 
-    if (func_0018FC00(cell, dir, kind) == 0)
-        return 0;
-    show = CUR_MAP() < 0x27 && (kind == 1 || kind == 0);
+    if (func_0018FC00(cell, dir, kind) != 0) {
+    if ((g_00669DB8[0] != 2 ? (int)g_00669DD4[0] : (int)g_00669DD4[(int)g_00669F98[0] % 5]) < 0x27) {
+        switch ((u8)kind) {
+        case 0:
+        case 1:
+            show = 1;
+            break;
+        case 2:
+        case 3:
+            show = 0;
+            break;
+        default:
+            show = 0;
+            break;
+        }
+    } else {
+        show = 0;
+    }
     if (show)
         func_0018F9A0(cell, dir);
     return 1;
+    }
+    return 0;
 }
+
+/* A flag byte the original tests as unsigned one-bit fields (LSB first). */
+typedef struct {
+    u8 f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} UBits8;
 
 /* 0x0018F9A0, 0x260 bytes. Shows the gate at link `dir` of `cell` opening (once: battle flag
  * 0x400000): the camera looks at it along the link's direction. */
 void func_0018F9A0(u8 *cell, u32 dir)
 {
-    u8 c[2], c2[2], *e, b;
+    u8 *map;
+    u8 c[2], c2[2], *e, *b;
     float pos[4], v[4], yaw;
 
     if (g_00669F60[0] & 0x400000)
         return;
+    map = g_0045D2F0;
     if ((int)dir < 4) {
-        c[0] = cell[0];
-        c[1] = cell[1];
+        *(u16 *)c = *(u16 *)cell;
     } else {
         c[0] = cell[0] + g_00424EF0[dir];
         c[1] = cell[1] + g_00424F10[dir];
         dir = (dir + 4) & 7;
     }
-    e = province_at(g_0045D2F0, c);
-    b = U8(PTR(e, 0), dir + 0x28);
-    if (b & 0x40) {
+    e = province_at(map, c);
+    b = PTR(e, 0) + dir + 0x28;
+    if (!((UBits8 *)b)->f6) {
+        func_0018FF30(c, dir, pos, v);
+    } else {
         c2[0] = c[0] + g_00424EF0[dir];
         c2[1] = c[1] + g_00424F10[dir];
         func_0018FF30(c2, (dir + 4) & 7, pos, v);
-    } else {
-        func_0018FF30(c, dir, pos, v);
     }
     if (fabsf(v[2] - 1.0f) < 0.0001f)
         yaw = 0.0f;
@@ -878,7 +911,7 @@ void func_0018F9A0(u8 *cell, u32 dir)
     else
         yaw = 0.0f;
     g_00669F60[0] |= 0x400000;
-    func_002E6410(yaw, pos, b & 0x3F);
+    func_002E6410(yaw, pos, *b & 0x3F);
 }
 
 /* 0x0018FC00, 0x32C bytes. Opens (`kind` 0 or 2) or closes (1 or 3) the link `dir` between
@@ -927,13 +960,14 @@ int func_0018FC00(u8 *cell, int dir, char kind)
  * (func_0027DF90). */
 void func_0018FF30(u8 *cell, int dir, float *pos, float *v)
 {
+    u8 *map = g_0045D2F0;
     u8 d[2], *a, *b;
     u16 pa, pb;
 
     d[0] = cell[0] + g_00424EF0[dir];
     d[1] = cell[1] + g_00424F10[dir];
-    a = province_at(g_0045D2F0, cell);
-    b = province_at(g_0045D2F0, d);
+    a = province_at(map, cell);
+    b = province_at(map, d);
     pa = U16(PTR(a, 0), 6);
     pb = U16(PTR(b, 0), 6);
     func_0027DF90(U8(PTR(b, 0), 9), &pa, &pb, pos, v);
@@ -1086,10 +1120,12 @@ void func_001906B0(u8 *a, u8 *b, u32 flags, int on)
             u8 *e = province_at(g_0045D2F0, c);
 
             if (e != 0) {
-                if (on == 0)
-                    U32(e, 0x10) = (U32(e, 0x10) & ~flags) | U32(PTR(e, 0), 0);
-                else
+                if (on != 0) {
                     U32(e, 0x10) |= flags;
+                } else {
+                    U32(e, 0x10) &= ~flags;
+                    U32(e, 0x10) |= U32(PTR(e, 0), 0);
+                }
             }
         }
     }
@@ -1263,27 +1299,37 @@ static inline u8 *part_of(u8 *map, float *p)
     return map + (e == 0 ? 0 : U8(PTR(e, 0), 9)) * 0x10;
 }
 
-/* 0x00190E50, 0x180 bytes. A map point (x, z) as a 3D point on the ground (out: x, height, z,
+/* 0x00190E50, 0x180 bytes, matching. A map point (x, z) as a 3D point on the ground (out: x, height, z,
  * 1), in its map part's own space when the map has several. */
 void func_00190E50(u8 *map, float *out, float *p)
 {
-    if (U8(map, 0xF8) < 2) {
-        out[0] = p[0];
-        out[2] = p[1];
+    if (1 < U8(map, 0xF8)) {
+        u8 c[2], *e, k;
+        u8 *part;
+
+        c[0] = (u8)((int)p[0] / 5000);
+        c[1] = (u8)((int)p[1] / 5000);
+        e = province_at(map, c);
+        k = e == 0 ? 0 : U8(PTR(e, 0), 9);
+        part = map + k * 0x10;
+        {
+            float *q = (float *)(part + 0x70);
+
+            out[0] = p[0] - q[2];
+            out[1] = func_001934E0(U8(part, 0x76));
+            out[2] = p[1] - q[3];
+        }
         out[3] = 1.0f;
         out[1] = func_001F2B70((unsigned char *)(out));
     } else {
-        u8 *part = part_of(map, p);
-
-        out[0] = p[0] - *(float *)(part + 0x78);
-        out[1] = func_001934E0(U8(part, 0x76));
-        out[2] = p[1] - *(float *)(part + 0x7C);
+        out[0] = p[0];
+        out[2] = p[1];
         out[3] = 1.0f;
         out[1] = func_001F2B70((unsigned char *)(out));
     }
 }
 
-/* 0x00190FD0, 0x13C bytes. The same at height 0. */
+/* 0x00190FD0, 0x13C bytes, matching. The same at height 0. */
 void func_00190FD0(u8 *map, float *out, float *p)
 {
     if (1 < U8(map, 0xF8)) {
@@ -1295,9 +1341,13 @@ void func_00190FD0(u8 *map, float *out, float *p)
         e = province_at(map, c);
         k = e == 0 ? 0 : U8(PTR(e, 0), 9);
         part = map + k * 0x10;
-        out[0] = p[0] - *(float *)(part + 0x78);
-        out[1] = 0.0f;
-        out[2] = p[1] - *(float *)(part + 0x7C);
+        {
+            float *q = (float *)(part + 0x78);
+
+            out[0] = p[0] - q[0];
+            out[1] = 0.0f;
+            out[2] = p[1] - q[1];
+        }
         out[3] = 1.0f;
     } else {
         out[0] = p[0];

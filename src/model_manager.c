@@ -129,7 +129,7 @@ void vu0_sincos(float a, float *s, float *c);    /* VU0 micro subroutine 0x20 */
 
 u16 func_001BE870(int k); u16 func_001BE890(int k); u32 func_001BE8B0(int k);
 u32 func_001BE8D0(int k); u32 func_001BE8F0(int k); u8 func_001BE910(int k);
-u8 func_001BE930(int k); ObjectDesc *func_001BE950(int k); u16 func_001BE970(int k);
+u8 func_001BE930(int k); ObjectDesc *func_001BE950(int k); u32 func_001BE970(int k);
 int func_001BD180(int k, int alt, int a, int v);
 int func_001BD2C0(int k);
 int func_001BD5D0(int k);
@@ -265,17 +265,21 @@ void func_001BCE60(void)
 #define FREE_ACTORS(pool, n) \
     do { int i_; for (i_ = 0; i_ < (n); i_++) if (*(u32 *)(pool[i_] + 0x1F8) != 0) func_001494F0(pool[i_]); } while (0)
 
-/* 0x001BCF00, 0x250 bytes. Frees the models not kept between battles, the pools' models and
+#define FREE_ACTORS_K(pool, n) \
+    for (k = 0; k < (n); k++) if (*(u32 *)(pool[k] + 0x1F8) != 0) func_001494F0(pool[k])
+
+/* 0x001BCF00, 0x250 bytes, matching. Frees the models not kept between battles, the pools' models and
  * the texture lists. */
 void func_001BCF00(void)
 {
     int k;
+    int j;
 
     for (k = 0; k < 0x40; k++) {
         if (func_001BE8F0(k) == 0)
             func_001BD5D0(k);
     }
-    FREE_ACTORS(g_006CC5D0, 0xC);
+    FREE_ACTORS_K(g_006CC5D0, 0xC);
     FREE_ACTORS(g_006C6630, 0x2D);
     FREE_ACTORS(g_006C5DB0, 4);
     FREE_ACTORS(g_006AE040, 2);
@@ -286,11 +290,15 @@ void func_001BCF00(void)
     for (k = 0; k < 0xB7; k++)
         func_0014F950(g_006B2E80[k]);
     FREE_ACTORS(g_006AFB80, 0x18);
-    for (k = 0; k < 0x10; k++)
-        func_0014F950(g_006AC940[k]);
+    for (j = 0; j < 0x10; j++)
+        func_0014F950(g_006AC940[j]);
     FREE_ACTORS(g_006AB840, 8);
-    for (k = 0; k < 0x10; k++)
-        func_0014F950(g_006AE480[k]);
+    {
+        int i;
+
+        for (i = 0; i < 0x10; i++)
+            func_0014F950(g_006AE480[i]);
+    }
     if (g_00669DB8[0] == 2)
         func_001BC710();
     else
@@ -304,20 +312,23 @@ int func_001BD150(int k)
     return (u16)func_001BE870(k) == 0xFFFF;
 }
 
-/* 0x001BD180, 0x13C bytes. Loads slot `k`'s file (its second one with `alt`, variant `v` 0 / 1)
+/* 0x001BD180, 0x13C bytes, matching. Loads slot `k`'s file (its second one with `alt`, variant `v` 0 / 1)
  * when it is not loaded. */
 int func_001BD180(int k, int alt, int a, int v)
 {
-    u32 *s = (u32 *)g_006CDF50[k];
+    u32 *s;
 
-    if (v > 1)
+    if (v >= 2)
         v = 0;
-    if (s[0] == 0 && s[1] == 0 && func_001BD150(k) == 0) {
-        if (alt == 0)
-            s[0] = (u32)PS2_ADDR(func_001026D0(1, v + func_001BE870(k), 0, a, 0, 0, g_00425E70, 0x201));
-        else
-            s[0] = (u32)PS2_ADDR(func_001026D0(1, v + func_001BE890(k), 0, a, 0, 0, g_00425E70, 0x1FD));
-    }
+    s = (u32 *)g_006CDF50[k];
+    if (s[0] != 0 || *(u32 *)SLOT_FILE_AT(k * 0x150) != 0)
+        return 1;
+    if (func_001BD150(k) != 0)
+        return 1;
+    if (alt != 0)
+        s[0] = (u32)PS2_ADDR(func_001026D0(1, v + func_001BE890(k), 0, a, 0, 0, g_00425E70, 0x1FD));
+    else
+        s[0] = (u32)PS2_ADDR(func_001026D0(1, v + func_001BE870(k), 0, a, 0, 0, g_00425E70, 0x201));
     return 1;
 }
 
@@ -415,22 +426,29 @@ int func_001BD5D0(int k)
     return 1;
 }
 
-/* 0x001BD6D0, 0x120 bytes. Loads slot `k`'s two variants into slots `k` and `k` + 1 (only the
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
+/* 0x001BD6D0, 0x120 bytes, matching. Loads slot `k`'s two variants into slots `k` and `k` + 1 (only the
  * first for slots past 0x1B). */
 int func_001BD6D0(int k, int a)
 {
-    u32 *s = (u32 *)g_006CDF50[k];
+    u32 *s;
     int v;
 
-    if (s[0] == 0 && s[1] == 0 && func_001BD150(k) == 0) {
-        for (v = 0; v < 2; v++) {
-            s[v * 0x54] = (u32)PS2_ADDR(func_001026D0(1, v + func_001BE870(k), 0, a, 0, 0, g_00425E70, 0x2B4));
-            if (k > 0x1B)
-                return 1;
-        }
+    s = (u32 *)g_006CDF50[k];
+    if (s[0] != 0 || *(u32 *)SLOT_FILE_AT(k * 0x150) != 0)
+        return 1;
+    if (func_001BD150(k) != 0)
+        return 1;
+    for (v = 0; v < 2; v++) {
+        s[v * 0x54] = (u32)PS2_ADDR(func_001026D0(1, v + func_001BE870(k), 0, a, 0, 0, g_00425E70, 0x2B4));
+        if (k >= 0x1C)
+            break;
     }
     return 1;
 }
+#pragma pop
 
 /* 0x001BD7F0, 0x1C0 bytes. Sets slot `k` + `v` up from its file with slot `k`'s description. */
 int func_001BD7F0(int k, int v)
@@ -440,24 +458,34 @@ int func_001BD7F0(int k, int v)
     return 1;
 }
 
-/* 0x001BD9B0, 0x12C bytes. Loads object `k`'s texture file (unless already shared) and mesh
+#ifndef SW2E_PC
+extern u32 g_006AAAE8[];           /* (g_006AAAE0 + 8: the mesh files) */
+#define OBJ_MESH_SET(k) (g_006AAAE8[(k) * 4])
+#define OBJ_TEX_AT(k) (*(u32 *)(g_006C3598 + (k) * 0x30))
+#else
+#define OBJ_MESH_SET(k) (g_006AAAE0[k][2])
+#define OBJ_TEX_AT(k) (*(u32 *)(g_006C3590[k] + 8))
+#endif
+
+/* 0x001BD9B0, 0x12C bytes, matching. Loads object `k`'s texture file (unless already shared) and mesh
  * file. */
 int func_001BD9B0(int k, int a)
 {
-    ObjFile *f = g_006AAAE0[k];
+    ObjFile *f;
+    ObjectDesc *d;
 
-    if (f[2] == 0 && *(u32 *)(g_006C3590[k] + 8) == 0) {
-        ObjectDesc *d = func_001BE950(k);
-
-        if (d->tex != 0xFFFF && func_001BC650(d->tex) == 0) {
-            func_00103000(0);
-            SW2E_PSET(f[0], func_001026D0(1, d->tex, 0, a, 0, 0, g_00425E70, 0x396));
-            SW2E_PSET(f[1], (u8 *)PS2_PTR(d->tex));
-            func_00103000(1);
-        }
-        SW2E_PSET(f[2], func_001026D0(1, d->mesh, 0, a, 0, 0, g_00425E70, 0x39F));
-        SW2E_PSET(f[3], (u8 *)PS2_PTR(d->mesh));
+    if ((OBJ_MESH_SET(k) ? 1 : 0) != 0 || (OBJ_TEX_AT(k) ? 1 : 0) != 0)
+        return 1;
+    d = func_001BE950(k);
+    f = g_006AAAE0[k];
+    if (d->tex != 0xFFFF && func_001BC650(d->tex) == 0) {
+        func_00103000(0);
+        SW2E_PSET(f[0], func_001026D0(1, d->tex, 0, a, 0, 0, g_00425E70, 0x396));
+        SW2E_PSET(f[1], (u8 *)PS2_PTR(d->tex));
+        func_00103000(1);
     }
+    SW2E_PSET(f[2], func_001026D0(1, d->mesh, 0, a, 0, 0, g_00425E70, 0x39F));
+    SW2E_PSET(f[3], (u8 *)PS2_PTR(d->mesh));
     return 1;
 }
 
@@ -776,7 +804,7 @@ ObjectDesc *func_001BE950(int k)
 }
 
 /* 0x001BE970, 0x18 bytes, matching. */
-u16 func_001BE970(int k)
+u32 func_001BE970(int k)
 {
     return g_00407050[k].kept;
 }

@@ -710,127 +710,107 @@ LAB_00328948:
     } while( true );
 }
 
-/* 0x0032AE60, 0x19C bytes. */
+/* 0x0032AE60, 0x19C bytes, matching. */
 u16 *func_0032AE60(u16 *param_1)
 {
-    u8 auStack_410[1040];
-    u8 * iVar1;
-    u8 * iVar2;
-    long long lVar3;
-    unsigned long long uVar4;
-    unsigned long long uVar5;
-    unsigned long long uVar6;
+    char buf[1040];
+    int mode = func_0032EAA0();
+    u8 *a = func_0032C050();
+    u8 *b = func_0032C9D0();
+    char *m;
+    int o;
+    int ok;
 
-    lVar3 = func_0032EAA0();
-    iVar1 = func_0032C050();
-    iVar2 = func_0032C9D0();
-    *(u32 *)(iVar2 + 0xC2C4) = 2;
-    *(u32 *)(iVar1 + 0x4EC8) = 2;
-    *(u32 *)(iVar1 + 0x4ECC) = 2;
+    *(u32 *)(b + 0xC2C4) = 2;
+    *(u32 *)(a + 0x4EC8) = 2;
+    *(u32 *)(a + 0x4ECC) = 2;
     func_00369880(0);
     func_0023AA10(0);
-    if (lVar3 == 4) {
-        *(u32 *)(iVar1 + 0x4ECC) = 2;
+    switch (mode) {
+    case 0:
+        m = (char *)func_00390760(0x5C);
+        break;
+    case 1:
+        m = (char *)func_00390760(0x5D);
+        break;
+    case 2:
+        m = (char *)func_00390760(0x5E);
+        break;
+    case 3:
+        *(u32 *)(a + 0x4ECC) = 2;
         func_00329D80(1);
-    }
-    else if (lVar3 == 3) {
-        *(u32 *)(iVar1 + 0x4ECC) = 2;
+        return param_1 + 0x10;
+    case 4:
+        *(u32 *)(a + 0x4ECC) = 2;
         func_00329D80(1);
+        return param_1 + 0x10;
+    default:
+        return param_1 + 0x10;
     }
-    else {
-        if (lVar3 == 2) {
-            uVar4 = PS2_ADDR(func_00390760(0x5E));
-        }
-        else if (lVar3 == 1) {
-            uVar4 = PS2_ADDR(func_00390760(0x5D));
-        }
-        else {
-            if (lVar3 != 0) goto LAB_0032afe8;
-            uVar4 = PS2_ADDR(func_00390760(0x5C));
-        }
-        uVar5 = func_0032E8E0(0);
-        if (uVar5 < 0x19F) {
-            uVar6 = func_0032E8E0(0);
-            uVar6 = PS2_ADDR(func_002F2890(uVar6));
-            func_001204B0(auStack_410, PS2_PTR(uVar4), uVar6);
-            func_001AE9F0(1, (char *)(auStack_410), 1);
-            g_0045D6DC = 2;
-            uVar4 = func_0032E8E0(0);
-            uVar4 = func_002F4080(uVar4);
-            func_0032A750(uVar4);
-            g_0045D6E0 = 0x3C;
-        }
-    }
-LAB_0032afe8:
+    o = func_0032E8E0(0);
+    ok = o >= 0;
+    if (ok)
+        ok = o < 0x19F;
+    if (!ok)
+        return param_1 + 0x10;
+    func_001204B0(buf, m, PS2_ADDR(func_002F2890(func_0032E8E0(0))));
+    func_001AE9F0(1, buf, 1);
+    g_0045D6DC = 2;
+    func_0032A750(func_002F4080(func_0032E8E0(0)));
+    g_0045D6E0 = 0x3C;
     return param_1 + 0x10;               /* (0x20 bytes) */
 }
 
-/* 0x00396530, 0x14C bytes. */
+/* 0x00396530, 0x14C bytes, matching. The next set entry after the current one (wrapping). */
 void func_00396530(u8 *param_1)
 {
-    int iVar2;
-    int iVar3;
-    int iVar4;
-    int iVar5;
-    long long lVar1;
+    int cur = *(int *)(param_1 + 0x28) + (*(int *)(param_1 + 0x2C) * 5 + *(int *)(param_1 + 0x24) * 0x32);
+    int k;
+    int r = cur;
 
-    iVar2 = *(int *)(param_1 + 0x28) + *(int *)(param_1 + 0x2C) * 5 + *(int *)(param_1 + 0x24) * 0x32;
-    iVar5 = iVar2;
-    do {
-        iVar5 = iVar5 + 1;
-        iVar4 = iVar2;
-        if (199 < iVar5) goto LAB_003965c0;
-        lVar1 = func_003A17A0(iVar5);
-    } while (lVar1 == 0);
-    iVar4 = iVar5;
-LAB_003965c0:
-    iVar5 = iVar4;
-    if ((iVar4 == iVar2) && (iVar3 = 0, 0 < iVar2)) {
-        do {
-            lVar1 = func_003A17A0(iVar3);
-            iVar5 = iVar3;
-            if (lVar1 != 0) break;
-            iVar3 = iVar3 + 1;
-            iVar5 = iVar4;
-        } while (iVar3 < iVar2);
+    for (k = cur + 1; k < 200; k++) {
+        if (!func_003A17A0(k) == 0) {
+            r = k;
+            break;
+        }
     }
-    *(int *)(param_1 + 0x24) = iVar5 / 0x32;
-    *(int *)(param_1 + 0x28) = iVar5 % 5;
-    *(int *)(param_1 + 0x2C) = (iVar5 % 0x32) / 5;
+    if (r == cur) {
+        for (k = 0; k < cur; k++) {
+            if (!func_003A17A0(k) == 0) {
+                r = k;
+                break;
+            }
+        }
+    }
+    *(int *)(param_1 + 0x24) = r / 0x32;
+    *(int *)(param_1 + 0x28) = r % 5;
+    *(int *)(param_1 + 0x2C) = r % 0x32 / 5;
 }
 
-/* 0x00396680, 0x14C bytes. */
+/* 0x00396680, 0x14C bytes, matching. The previous set entry before the current one (wrapping). */
 void func_00396680(u8 *param_1)
 {
-    int iVar2;
-    int iVar3;
-    int iVar4;
-    int iVar5;
-    long long lVar1;
+    int cur = *(int *)(param_1 + 0x28) + (*(int *)(param_1 + 0x2C) * 5 + *(int *)(param_1 + 0x24) * 0x32);
+    int k;
+    int r = cur;
 
-    iVar2 = *(int *)(param_1 + 0x28) + *(int *)(param_1 + 0x2C) * 5 + *(int *)(param_1 + 0x24) * 0x32;
-    iVar4 = iVar2;
-    do {
-        iVar4 = iVar4 + -1;
-        iVar3 = iVar2;
-        if (iVar4 < 0) goto LAB_00396708;
-        lVar1 = func_003A17A0(iVar4);
-    } while (lVar1 == 0);
-    iVar3 = iVar4;
-LAB_00396708:
-    iVar4 = iVar3;
-    if ((iVar3 == iVar2) && (iVar5 = 199, iVar2 < 199)) {
-        do {
-            lVar1 = func_003A17A0(iVar5);
-            iVar4 = iVar5;
-            if (lVar1 != 0) break;
-            iVar5 = iVar5 + -1;
-            iVar4 = iVar3;
-        } while (iVar2 < iVar5);
+    for (k = cur - 1; k >= 0; k--) {
+        if (!func_003A17A0(k) == 0) {
+            r = k;
+            break;
+        }
     }
-    *(int *)(param_1 + 0x24) = iVar4 / 0x32;
-    *(int *)(param_1 + 0x28) = iVar4 % 5;
-    *(int *)(param_1 + 0x2C) = (iVar4 % 0x32) / 5;
+    if (r == cur) {
+        for (k = 199; k > cur; k--) {
+            if (!func_003A17A0(k) == 0) {
+                r = k;
+                break;
+            }
+        }
+    }
+    *(int *)(param_1 + 0x24) = r / 0x32;
+    *(int *)(param_1 + 0x28) = r % 5;
+    *(int *)(param_1 + 0x2C) = r % 0x32 / 5;
 }
 
 /* 0x0039AC20, 0x130 bytes. */
@@ -1047,8 +1027,8 @@ void func_003EC130(int param_1)
 #endif
     p = (int *)func_002F7B10();
     for (i = 0, q = list; i < n; i++) {
-        if (officer_ok(*p) && param_1 != *p) {
-            *q = *p;
+        if (officer_ok(*(u32 *)p) && param_1 != *p) {
+            *q = *(u32 *)p;
             c++;
             q++;
         }

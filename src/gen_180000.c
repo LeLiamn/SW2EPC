@@ -322,76 +322,48 @@ void func_00183050(int param_1)
 
 
 
-/* 0x00183130, 0x110 bytes. */
-
+#ifdef SW2E_PC
+#define OBJ_183130(a) ((u8 *)PS2_PTR(0x##a))
+#else
+typedef struct { u8 b[0x100]; } Obj183130;
+extern Obj183130 g_005BC3A4_obj, g_005BC2A0_obj;
+#define OBJ_183130(a) ((u8 *)(void *)&g_##a##_obj)
+#endif
+/* 0x00183130, 0x110 bytes, matching. */
 void func_00183130(void)
-
 {
-
-    u8 * pbVar1;
-
     u32 uVar2;
+    u8 *m;
+    u8 *pbVar1;
 
-
-
-    if ((*(u8 *)g_005BC3A0 & 0x20) == 0) {
-
-        while ((*(u8 *)(g_005BC3A0 + 0x4) & 8) == 0) {
-
-            if ((*(u8 *)(g_005BC3A0 + 0x4) & 1) == 0) {
-
-                pbVar1 = (u8 *)PS2_PTR(0x5BC2A0);
-
-                uVar2 = 0;
-
-                do {
-
-                    if (pbVar1[3] == 1) break;
-
-                    uVar2 = uVar2 + 1;
-
-                    pbVar1 = pbVar1 + 4;
-
-                } while (uVar2 < 0x40);
-
-                if (0x3F < uVar2) {
-
-                    return;
-
-                }
-
-                if ((*pbVar1 & 1) == 0) {
-
-                    return;
-
-                }
-
-                func_00183010(pbVar1, 1);
-
-                for (; uVar2 < 0x3F; uVar2 = uVar2 + 1) {
-
-                    func_00118AC0((u32 *)(pbVar1), pbVar1 + 4, 4);
-
-                    pbVar1 = pbVar1 + 4;
-
-                }
-
-                *pbVar1 = 0;
-
-                pbVar1[3] = 0;
-
+    if ((*(u8 *)g_005BC3A0 & 0x20) != 0)
+        return;
+    m = OBJ_183130(005BC3A4);
+    for (;;) {
+        if ((*m & 8) != 0)
+            return;
+        if ((*m & 1) != 0) {
+            func_00182F00(m);
+        } else {
+            pbVar1 = OBJ_183130(005BC2A0);
+            for (uVar2 = 0; uVar2 < 0x40; uVar2++) {
+                if (pbVar1[3] == 1)
+                    break;
+                pbVar1 += 4;
             }
-
-            else {
-
-                func_00182F00((u8 *)PS2_PTR(0x5BC3A4));
-
+            if (uVar2 >= 0x40)
+                return;
+            if ((*pbVar1 & 1) == 0)
+                return;
+            func_00183010(pbVar1, 1);
+            for (; uVar2 < 0x3F; uVar2++) {
+                func_00118AC0((u32 *)(pbVar1), pbVar1 + 4, 4);
+                pbVar1 += 4;
             }
-
+            *pbVar1 = 0;
+            pbVar1[3] = 0;
         }
-
     }
-
 }
 
 
@@ -3514,12 +3486,13 @@ void func_001FCC50(void)
  * calls func_001FDD90 for the ids not yet marked that func_001F4FF0 refuses. */
 void func_001FE330(u32 *param_1, int param_2)
 {
+    u32 *p;
     u32 b;
     u8 m;
     u32 v;
 
-    for (; param_1 != (u32 *)0; param_1 = (u32 *)PS2_PTR(param_1[1])) {
-        v = *param_1;
+    for (p = param_1; p != (u32 *)0; p = (u32 *)PS2_PTR(p[1])) {
+        v = *p;
         m = 1 << (v & 7);
         if ((m & (b = ((u8 *)PS2_PTR(0x700001E0))[v >> 3])) == 0) {
             ((u8 *)PS2_PTR(0x700001E0))[v >> 3] = b | m;

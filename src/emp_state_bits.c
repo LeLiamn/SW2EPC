@@ -114,14 +114,15 @@ void func_00329090(int k, int a, int b)
     }
 }
 
-/* 0x00329160, 0xB8 bytes. Gets it; whether both are provinces. */
+/* 0x00329160, 0xB8 bytes, matching. Gets it; whether both are provinces. */
 int func_00329160(int k, int *a, int *b)
 {
     int *r;
 
     if (k >= 0xC)
         return 0;
-    r = g_0068DDE0[k];
+    r = g_0068DDE0[0];
+    r += k * 2;
     *a = r[0];
     *b = r[1];
     return PROVINCE_OK(*a) && PROVINCE_OK(*b);
@@ -139,29 +140,34 @@ int func_00329220(void)
     return 0xC;
 }
 
-/* 0x003292D0, 0x98 bytes. Sets `a`'s kind `v` (a new record when it has none). */
+typedef struct { u8 pad[0x170]; int kinds[10][2]; } StBits;
+#define KINDS(i, k) (s->kinds[i][k])
+/* 0x003292D0, 0x98 bytes, matching. Sets `a`'s kind `v` (a new record when it has none). */
 void func_003292D0(int a, int v)
 {
-    int i, j;
+    StBits *s;
+    int i;
 
     if (v >= 8)
         return;
+    s = (StBits *)g_0068DDE0;
     for (i = 0; i < 10; i++) {
-        if (g_0068DF50[i][0] == a) {
-            g_0068DF50[i][1] = v;
+        if (KINDS(i, 0) == a) {
+            KINDS(i, 1) = v;
             break;
         }
     }
     if (i == 10) {
-        for (j = 0; j < 10; j++) {
-            if (g_0068DF50[j][0] == -1) {
-                g_0068DF50[j][0] = a;
-                g_0068DF50[j][1] = v;
+        for (i = 0; i < 10; i++) {
+            if (KINDS(i, 0) == -1) {
+                KINDS(i, 0) = a;
+                KINDS(i, 1) = v;
                 break;
             }
         }
     }
 }
+
 
 /* 0x003294E0, 0x60 bytes, matching. Marks `k` seen. */
 void func_003294E0(int k)

@@ -492,23 +492,30 @@ void func_0027DC40(u8 *u)
         u[0x69] |= 0x40;
 }
 
-/* 0x0027DC90, 0x14C bytes. The same for the stage units in map cell `c` (once each). */
+/* 0x0027DC90, 0x14C bytes, matching. The same for the stage units in map cell `c` (once each). */
 void func_0027DC90(u8 *c)
 {
-    u32 x0 = c[0] * 10 + 2, x1 = c[0] * 10 + 8, y = c[1] * 10 + 2, y1 = c[1] * 10 + 8;
+    int x1;
+    int y1;
+    u32 *p;
+    int x;
+    int y;
+    int x0;
 
+    x0 = c[0] * 10 + 2;
+    x1 = x0 + 6;
+    y = c[1] * 10 + 2;
+    y1 = y + 6;
     func_001185B0(g_700001E0, 0x50);
     for (; y < y1; y++) {
-        u32 x;
-
-        for (x = x0; (int)x < (int)x1; x++) {
-            u32 *p;
-
+        for (x = x0; x < x1; x++) {
             for (p = (u32 *)PS2_PTR(func_001945E0(0, x, y)); p != 0; p = (u32 *)PS2_PTR(p[1])) {
-                u32 b = 1 << (*p & 7);
+                u32 n = *p;
+                u8 *q = &g_700001E0[n >> 3];
+                u8 m = 1 << (n & 7);
 
-                if ((b & 0xFF & g_700001E0[*p >> 3]) == 0) {
-                    g_700001E0[*p >> 3] |= b;
+                if ((m & *q) == 0) {
+                    *q |= m;
                     func_0027DC40(UNITS + *p * 0x70);
                 }
             }
@@ -576,7 +583,7 @@ void func_0027AEF0(u8 *s, int k)
 /* 0x0027AF30, 0x114 bytes. A healer's choice (orders 0x1B-0x1D or going to its commander). */
 void func_0027AF30(u8 *s, u8 *t)
 {
-    if (RANDOM() % 100 < t[0])
+    if (t[0] > RANDOM() % 100)
         func_0027AEF0(s, 0x1C);
     else if (RANDOM() % 100 < t[1])
         func_0027AEF0(s, 0x1D);
@@ -613,11 +620,11 @@ void func_0027B1B0(u8 *s)
 
     if (func_0027B050(s, t) != 0)
         return;
-    if (RANDOM() % 100 < t[0])
+    if (t[0] > RANDOM() % 100)
         func_002B0180(s, 0);
-    else if (RANDOM() % 100 < t[3])
+    else if (t[3] > RANDOM() % 100)
         func_0027AF30(s, t);
-    else if (RANDOM() % 100 < t[1])
+    else if (t[1] > RANDOM() % 100)
         func_002B0180(s, 1);
     else
         func_00206080(s);
@@ -720,7 +727,7 @@ void func_00204D20(u8 *s)
     }
 }
 
-/* 0x00204DB0, 0xF0 bytes. Starts them (for the drum and horn soldiers, kinds 0x239-0x23B). */
+/* 0x00204DB0, 0xF0 bytes, matching. Starts them (for the drum and horn soldiers, kinds 0x239-0x23B). */
 void func_00204DB0(u8 *s, int alt)
 {
     int k, o;
@@ -729,10 +736,15 @@ void func_00204DB0(u8 *s, int alt)
         return;
     k = (s - g_006A3A30[0]) / 0xC0;
     o = (PS2_LOADP(u8 *, (s + 0x68)) - g_005BA6A0) / 0x2C;
-    if (o == 0x23B || o == 0x23A)
+    switch (o) {
+    case 0x239:
+        func_002A6D20(k, alt != 0 ? 0x719 : 0x717);
+        break;
+    case 0x23A:
+    case 0x23B:
         func_002A6D20(k, 0x717);
-    else if (o == 0x239)
-        func_002A6D20(k, alt == 0 ? 0x717 : 0x719);
+        break;
+    }
     *(u32 *)(s + 0xBC) |= 0x40000000;
 }
 
@@ -766,34 +778,39 @@ u32 func_002051A0(u8 *s)
     return func_001F0520(PS2_LOADP(u8 *, (s + 0x10)));
 }
 
-/* 0x002051F0, 0x16C bytes. Soldier `s`'s guard chance (`hit`: when struck), less when hurt for
+/* 0x002051F0, 0x16C bytes, matching. Soldier `s`'s guard chance (`hit`: when struck), less when hurt for
  * kind 0x10, a third for kinds below 8. */
 int func_002051F0(u8 *s, int hit)
 {
-    u8 kind = (PS2_LOADP(u8 *, (s + 0x68)))[0x1C];
-    u32 c;
-    int v;
+    u32 kind = (PS2_LOADP(u8 *, (s + 0x68)))[0x1C];
+    int c;
 
     if (kind == 2) {
-        c = (hit != 0 ? 3 : 2) * (s[0x7B] + 2);
+        int m = 2;
+
+        if (hit != 0)
+            m = 3;
+        c = m * (s[0x7B] + 2);
     } else {
         u8 *t = func_001F14E0(s);
 
-        c = hit == 0 ? t[0xB] : t[0xC];
+        if (hit != 0)
+            c = t[0xC];
+        else
+            c = t[0xB];
         if (kind == 0x10) {
             float life = (float)*(short *)(s + 0x82), most = (float)*(short *)(s + 0x80);
 
             if (life < most * 0.5f) {
                 c -= (int)((float)c * ((50.0f - life / most * 100.0f) / 100.0f));
-                if ((int)c < 1)
-                    c = 0;
+                c = c > 0 ? c : 0;
             }
         }
     }
-    v = (int)(c * func_003E6D90()) / 100;
+    hit = (int)(c * func_003E6D90()) / 100;
     if (kind < 8)
-        v /= 3;
-    return v;
+        hit /= 3;
+    return hit;
 }
 
 /* 0x00205360, 0x120 bytes. Whether a hit of kind `k` (power `p`) on soldier `t` knocks it down
@@ -809,19 +826,22 @@ int func_00205360(int a, int k, int p, u8 *o, u8 *t, int *down)
         return 0;
     if (a == 2)
         return 1;
-    if (k != 5 || p <= 0)
-        return 0;
-    n = g_00669D60[0x21] + 4;
-    lim = *(short *)(o + 0x80) / 4;
-    if (lim > 0x31)
-        lim = 0x32;
-    if (lim <= *(short *)(o + 0x82))
-        n *= 2;
-    n = n == 0 ? 0 : RANDOM() % n;
-    if (n > (u32)(p - 1))
-        return 0;
-    *down = 1;
-    return 1;
+    if (k == 5 && p > 0) {
+        short *v;
+
+        n = g_00669D60[0x21] + 4;
+        v = (short *)(o + 0x80);
+        lim = v[0] / 4;
+        lim = lim < 0x32 ? lim : 0x32;
+        if (!(v[1] < lim))
+            n *= 2;
+        n = n != 0 ? RANDOM() % n : 0;
+        if (!((u32)(p - 1) < n)) {
+            *down = 1;
+            return 1;
+        }
+    }
+    return 0;
 }
 
 /* 0x00205480, 0x38 bytes, matching. Whether soldier `s` is in a formation that holds. */
@@ -991,11 +1011,11 @@ void func_002B31A0(u8 *s); void func_002B27F0(u8 *s);
 /* 0x00202B00, 0x14C bytes. Whether soldier `s` counters its attacker (by the difficulty). */
 int func_00202B00(u8 *s)
 {
-    u8 *a = PS2_LOADP(u8 *, (s + 0x14)), *st = PS2_LOADP(u8 *, (a + 0x210)), *o;
+    u8 *a = PS2_LOADP(u8 *, (s + 0x14)), *o;
+    u8 *st = PS2_LOADP(u8 *, (a + 0x210)), *st2 = PS2_LOADP(u8 *, (a + 0x214));
 
-    if (2.0f <= *(float *)(a + 0x23C) || (st != 0 && (*(u32 *)(st + 0x18) & 0x10) != 0))
-        return 0;
-    if (PS2_LOADP(u8 *, (a + 0x214)) != 0 && (*(u32 *)(PS2_LOADP(u8 *, (a + 0x214)) + 0x18) & 0x10) == 0)
+    if (!(*(float *)(a + 0x23C) < 2.0f) || (st != 0 && (*(u32 *)(st + 0x18) & 0x10) != 0)
+        || (st2 != 0 && (*(u32 *)(st2 + 0x18) & 0x10) == 0))
         return 0;
     if ((*(u32 *)(s + 0xBC) & 0x80000) == 0)
         return 0;
@@ -1209,20 +1229,35 @@ void func_00206480(u8 *s, u8 *t, int far)
     s[0x7C] = k;
 }
 
-/* 0x00206B80, 0xE4 bytes. Whether soldier `s`'s target is a live one it can reach (its group
+/* 0x00206B80, 0xE4 bytes, matching. Whether soldier `s`'s target is a live one it can reach (its group
  * active and not in state 3, the target not in the way of kind 2). */
 int func_00206B80(u8 *s)
 {
     u8 *o = PS2_LOADP(u8 *, (s + 8)), *g;
+    u32 f;
+    int ok;
 
-    if (o == 0 || (*(u32 *)(o + 0xB8) & 1) == 0 || (*(u32 *)(o + 0xB8) & 2) != 0)
+    if ((o ? 1 : 0) == 0)
+        return 0;
+    f = *(u32 *)(o + 0xB8);
+    if ((f & 1) == 0)
+        return 0;
+    if ((f & 2) != 0)
         return 0;
     g = PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 0x10)) + 0x18));
-    if (g == 0 || (*(u32 *)(g + 0x80) & 1) == 0 || (*(u32 *)(g + 0x80) & 0x8C40002) != 0)
+    if ((g ? 1 : 0) == 0)
+        return 0;
+    f = *(u32 *)(g + 0x80);
+    ok = 0;
+    if ((f & 1) != 0) {
+        if ((!((f & 0x8C40002) ? 1 : 0)) != 0)
+            ok = 1;
+    }
+    if (ok == 0)
         return 0;
     if (g[0x7A] == 3)
         return 0;
-    return func_00190610(PS2_LOADP(u8 *, (o + 0x14)) + 0x40, 2) == 0;
+    return (func_00190610(PS2_LOADP(u8 *, (o + 0x14)) + 0x40, 2) != 0) ^ 1;
 }
 
 /* 0x00206C70, 0x178 bytes. Whether soldier `s`'s target is within its reach (by its kind and

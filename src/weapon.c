@@ -65,7 +65,7 @@ extern u8 *g_0045D298;
 #define g_0045D298_SET(v) (g_0045D298 = (v))
 #endif
 extern u32 g_0045D29C;                   /* (small data) their count */
-extern int g_0045D898;                   /* (small data) the current scene */
+extern int g_0045D898[];                 /* the current scene (reached by lui/addiu here) */
 extern u8 g_0056DC00[0xA0][0xB0];        /* the weapon objects */
 extern u8 g_00574A00[0x8D];              /* per kind: motions loaded */
 extern const char g_00424BB8[];          /* "Weapon.c" */
@@ -147,20 +147,20 @@ int func_0016CFB0(int k, void *a)
     return 1;
 }
 
-/* 0x0016D060, 0xFC bytes. Loads the slot motions of kind `k` (by func_001BDDB0 in scene 0x14,
+/* 0x0016D060, 0xFC bytes, matching. Loads the slot motions of kind `k` (by func_001BDDB0 in scene 0x14,
  * the officer editor); marks the kind loaded. Whether all loaded. */
 int func_0016D060(int k, void *a, void *b)
 {
+    int s;
     int i;
     u8 *r = func_0016CF30(k);
-    int s;
 
     for (s = 0; s < 2; s++, r += 8) {
         for (i = 0; i < 4; i++) {
             u8 m = r[3 + i * 2];
 
             if (m != 0xFF) {
-                if (g_0045D898 == 0x14) {
+                if (g_0045D898[0] == 0x14) {
                     if (func_001BDDB0(m, PS2_ADDR(a)) == 0)
                         return 0;
                 } else if (func_001BDAE0(m, PS2_ADDR(a), PS2_ADDR(b)) == 0) {
@@ -441,22 +441,23 @@ int func_0016E300(u8 *slot, int kind, u8 node, int actor, int pair, int no_parts
 /* 0x0016E860, 0xB0 bytes. Stops the trails of a weapon's parts. */
 void func_0016E860(u8 *slot)
 {
+    u8 *q;
     u32 i;
 
-    for (i = 0; i < 2; i++) {
-        u8 *p = PTR(slot, 0x50 + i * 4);
+    for (i = 0, q = slot; i < 2; i++, q += 4) {
+        u8 *p = PTR(q, 0x50);
 
         if (p != 0 && PTR(p, 0x68) != 0) {
             func_002088C0(PTR(p, 0x68));
-            PTR_SET(PTR(slot, 0x50 + i * 4), 0x68, 0);
+            PTR_SET(PTR(q, 0x50), 0x68, 0);
         }
     }
-    for (i = 0; i < 2; i++) {
-        u8 *p = PTR(slot, 0x58 + i * 4);
+    for (i = 0; i < 2; i++, slot += 4) {
+        u8 *p = PTR(slot, 0x58);
 
         if (p != 0 && PTR(p, 0x68) != 0) {
             func_002088C0(PTR(p, 0x68));
-            PTR_SET(PTR(slot, 0x58 + i * 4), 0x68, 0);
+            PTR_SET(PTR(slot, 0x58), 0x68, 0);
         }
     }
 }
@@ -544,15 +545,16 @@ void func_0016EB90(u8 *trail, void *m, int colour)
         func_00208980(trail, m, colour);
 }
 
-/* 0x0016EBB0, 0xDC bytes. Sets the matrix and colour of a slot's trails (+0x58 not for the
+/* 0x0016EBB0, 0xDC bytes, matching. Sets the matrix and colour of a slot's trails (+0x58 not for the
  * kinds held between two hands). */
 void func_0016EBB0(u8 *slot, void *m, int colour)
 {
     u32 i;
+    u8 *p;
 
-    for (i = 0; i < 2; i++) {
-        if (PTR(slot, 0x50 + i * 4) != 0)
-            func_0016EB90(PTR(PTR(slot, 0x50 + i * 4), 0x68), m, colour);
+    for (i = 0, p = slot; i < 2; i++, p += 4) {
+        if (PTR(p, 0x50) != 0)
+            func_0016EB90(PTR(PTR(p, 0x50), 0x68), m, colour);
     }
     if (PTR(slot, 0x58) != 0 && (u32)(U8(slot, 0x48) - 0x30) > 7 && (u32)(U8(slot, 0x48) - 0x14) > 7)
         func_0016EB90(PTR(PTR(slot, 0x58), 0x68), m, colour);
@@ -890,29 +892,38 @@ void func_001706A0(u8 *slot, float *ma, float *mb)
     g_70000158_SET(func_0016F9B0(g_70000158, a, b, 0xBE, 0x80, 0x80, 0x42));
 }
 
-/* 0x001707A0, 0x104 bytes. The entry for weapon kind `k` in a table at `base` (kinds 0-0x19
+/* The kinds' groups (inlined in the original). */
+static inline int weapon_group(int k)
+{
+    if (k <= 0x19)
+        return k;
+    if (!(k < 0x3E) && k < 0x49)
+        return 0x26;
+    if (!(k < 0x49) && k < 0x54)
+        return 0x2A;
+    if (!(k < 0x54) && k < 0x5D)
+        return 0x20;
+    if (!(k < 0x5D) && k < 0x68)
+        return 0x21;
+    return k;
+}
+
+/* 0x001707A0, 0x104 bytes, matching. The entry for weapon kind `k` in a table at `base` (kinds 0-0x19
  * 4 bytes each; the groups 0x3E-0x48, 0x49-0x53, 0x54-0x5C, 0x5D-0x67 at +0x68 / +0x6C /
  * +0x70 / +0x70); 0x6A for the others, as in the original. */
 int func_001707A0(int k, int base)
 {
-    if (k > 0x19) {
-        if (k >= 0x3E && k <= 0x48)
-            k = 0x26;
-        else if (k >= 0x49 && k <= 0x53)
-            k = 0x2A;
-        else if (k >= 0x54 && k <= 0x5C)
-            k = 0x20;
-        else if (k > 0x5C && k < 0x68)
-            k = 0x21;
+    k = weapon_group(k);
+    if (k >= 0 && k < 0x1A)
+        return base + k * 4;
+    switch (k) {
+    case 0x26:
+        return base + 0x68;
+    case 0x2A:
+        return base + 0x6C;
+    case 0x20:
+    case 0x21:
+        return base + 0x70;
     }
-    if (k < 0 || k > 0x19) {
-        if (k == 0x21 || k == 0x20)
-            return base + 0x70;
-        if (k == 0x2A)
-            return base + 0x6C;
-        if (k == 0x26)
-            return base + 0x68;
-        return 0x6A;
-    }
-    return base + k * 4;
+    return 0x6A;
 }

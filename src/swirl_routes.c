@@ -498,30 +498,38 @@ void func_002281B0(u32 *group, u8 *base)
     func_0028EFC0((int *)PS2_PTR(0x007496F0));
 }
 
-/* 0x002284E0, 0xA0 bytes. Frees screen effect object `o` (in-use word 0, lowest free index
+extern u32 g_0045D4A0;                   /* (small data) the lowest free index */
+extern u32 g_0045CDB8;                   /* (small data) the free count */
+
+/* 0x002284E0, 0xA0 bytes, matching. Frees screen effect object `o` (in-use word 0, lowest free index
  * 0x45D4A0, free count 0x45CDB8); a repeating one (+0x38) starts its kind (+0x34, record +0x30)
  * again with func_00228580 while its repeat time (+0x3C, step record +0x2C, end record +0x34) is
  * not over, else its time goes back to 0. */
+#pragma push
+#pragma opt_common_subs off
 void func_002284E0(u8 *o)
 {
-    u8 *def;
+    u32 def;
+    u32 k;
 
     if (o == 0)
         return;
     U32(o, 0) = 0;
-    if (U32(o, 4) <= *(u32 *)PS2_PTR(0x0045D4A0))
-        *(u32 *)PS2_PTR(0x0045D4A0) = U32(o, 4);
-    *(u32 *)PS2_PTR(0x0045CDB8) += 1;
+    k = U32(o, 4);
+    if (!(g_0045D4A0 < k))
+        g_0045D4A0 = k;
+    g_0045CDB8 += 1;
     if (U32(o, 0x38) != 0) {
-        def = (u8 *)PS2_PTR(U32(o, 0x30));
-        if (F32(o, 0x3C) + F32(def, 0x2C) < F32(def, 0x34)) {
-            func_00228580(S32(o, 0x34), S32(o, 0x30));
+        def = U32(o, 0x30);
+        if (F32(o, 0x3C) + F32((u8 *)PS2_PTR(def), 0x2C) < F32((u8 *)PS2_PTR(def), 0x34)) {
+            func_00228580(S32(o, 0x34), def);
             F32(o, 0x3C) += F32((u8 *)PS2_PTR(U32(o, 0x30)), 0x2C);
             return;
         }
     }
     F32(o, 0x3C) = 0.0f;
 }
+#pragma pop
 
 /* ======================================================================================== */
 /* ---- field map routes (0x0022A010-0x0022CC00) ----

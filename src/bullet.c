@@ -73,11 +73,16 @@ void func_001AD090(u8 *b)
 
 void func_001AE1A0(u8 *b);
 
-/* 0x001AE090, 0x10C bytes. Ends projectile `b`: tells its unit, an effect for kinds with flag
+/* The projectile flag byte +0x8C: signed one-bit fields (LSB first). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} BulletBits;
+
+/* 0x001AE090, 0x10C bytes, matching. Ends projectile `b`: tells its unit, an effect for kinds with flag
  * 0x2000000, frees its model and effect, clears it. */
 void func_001AE090(u8 *b)
 {
-    u8 f;
+    int v;
 
     if (PS2_LOADP(u8 *, (b + 0x88)) != 0)
         func_0016BFD0(PS2_LOADP(u8 *, (b + 0x88)), b);
@@ -87,16 +92,15 @@ void func_001AE090(u8 *b)
     func_001AD090(b);
     PS2_STOREP(u8 *, (b + 0x70), 0);
     PS2_STOREP(u8 *, (b + 0x88), 0);
-    f = b[0x8C];
-    b[0x8C] = f & 0xFE;     /* (four writes of the same byte in the original) */
-    b[0x8C] = f & 0xFC;
-    b[0x8C] = f & 0xF8;
-    b[0x8C] = f & 0xF0;
+    v = 0;
+    ((BulletBits *)(b + 0x8C))->f0 = v;
+    ((BulletBits *)(b + 0x8C))->f1 = v;
+    ((BulletBits *)(b + 0x8C))->f2 = v;
+    ((BulletBits *)(b + 0x8C))->f3 = v;
     *(u32 *)(b + 0x90) = 0;
     *(u32 *)(b + 0xA4) = 0;
     *(u16 *)(b + 0x96) = 3;
-    *(u32 *)(b + 0xB0) = 0;
-    *(u32 *)(b + 0xB4) = 0;
+    *(unsigned long long *)(b + 0xB0) = 0;
     *(u32 *)(b + 0xAC) = 0;
     *(u32 *)(b + 0xA0) = 0;
     *(u32 *)(b + 0x98) = 0;

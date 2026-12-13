@@ -1168,9 +1168,9 @@ void func_003C31C0(void)
 {
     int n = func_003C29C0();
     u32 kind = func_00362570();
+    int t[8];
     int r;
     int o;
-    int t[8];
     int x;
     int k;
     int *p;
@@ -1426,10 +1426,13 @@ int func_003C4000(void)
     return 1;
 }
 
-/* 0x003C40E0, 0x154 bytes. Now and then (30%) when side 0 has fewer officers and its strength
+/* 0x003C40E0, 0x154 bytes, matching. Now and then (30%) when side 0 has fewer officers and its strength
  * times 1.5 is not below side 1's. */
+#pragma push
+#pragma opt_propagation off
 int func_003C40E0(void)
 {
+    double k;
     int a = func_003C28F0(0, 0), b = func_003C28F0(1, 0);
     u32 sa = func_0030D170(0), sb = func_0030D170(1), r = RANDOM() % 100;
 
@@ -1441,20 +1444,35 @@ int func_003C40E0(void)
         return 0;
     if (a >= b)
         return 0;
-    if (func_00143920(func_00124F18(1.5, func_00125450(sa)), func_00125450(sb)) != 0)
+    k = 1.5;
+    if (func_00143920(func_00124F18(k, func_00125450(sa)), func_00125450(sb)) != 0)
         return 0;
     if (r >= 0x1E)
         return 0;
     func_003C3170();
     return 1;
 }
+#pragma pop
 
 /* 0x003C4240, 0x164 bytes. The same when side 0 has more officers (side 1's strength times
  * 1.2). */
+#pragma push
+#pragma opt_propagation off
 int func_003C4240(void)
 {
-    int a = func_003C28F0(0, 0), b = func_003C28F0(1, 0);
-    u32 sa = func_0030D170(0), sb = func_0030D170(1), r = RANDOM() % 100;
+    double x;
+    u32 sa;
+    u32 sb;
+    u32 r;
+    double k;
+    int b;
+    int a;
+
+    a = func_003C28F0(0, 0);
+    b = func_003C28F0(1, 0);
+    sa = func_0030D170(0);
+    sb = func_0030D170(1);
+    r = RANDOM() % 100;
 
     if (a < 1)
         return 0;
@@ -1462,19 +1480,25 @@ int func_003C4240(void)
         return 0;
     if (func_003C23A0() == 0)
         return 0;
-    if (b >= a)
+    if (a <= b)
         return 0;
-    if (func_001438D0(func_00125450(sa), func_00124F18(1.2, func_00125450(sb))) != 0)
+    x = func_00125450(sa);
+    k = 1.2;
+    if (func_001438D0(x, func_00124F18(k, func_00125450(sb))) != 0)
         return 0;
     if (r >= 0x1E)
         return 0;
     func_003C3170();
     return 1;
 }
+#pragma pop
 
+#pragma push
+#pragma opt_propagation off
 /* 0x003C43B0, 0x1B4 bytes. The same when the strengths are even for the numbers. */
 int func_003C43B0(void)
 {
+    double k, x;
     int a = func_003C28F0(0, 0), b = func_003C28F0(1, 0);
     u32 sa = func_0030D170(0), sb = func_0030D170(1), r = RANDOM() % 100;
 
@@ -1484,15 +1508,23 @@ int func_003C43B0(void)
         return 0;
     if (func_003C23A0() == 0)
         return 0;
-    if (a < b && func_001438F0(func_00124F18(1.5, func_00125450(sa)), func_00125450(sb)) != 0)
-        return 0;
-    if (b < a && func_00143940(func_00125450(sa), func_00124F18(1.2, func_00125450(sb))) != 0)
-        return 0;
+    if (a < b) {
+        k = 1.5;
+        if (func_001438F0(func_00124F18(k, func_00125450(sa)), func_00125450(sb)) != 0)
+            return 0;
+    }
+    if (b < a) {
+        x = func_00125450(sa);
+        k = 1.2;
+        if (func_00143940(x, func_00124F18(k, func_00125450(sb))) != 0)
+            return 0;
+    }
     if (r >= 0x1E)
         return 0;
     func_003C3170();
     return 1;
 }
+#pragma pop
 
 /* 0x003C4570, 0x38 bytes, matching. */
 int func_003C4570(void)

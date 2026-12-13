@@ -486,7 +486,7 @@ void func_002FCFC0(int i)
 }
 
 /* 0x002FD000, 0x44 bytes, matching. Whether officer `i` is in the first list. */
-int func_002FD000(int i)
+static int func_002FD000(int i)
 {
     int k;
 
@@ -520,7 +520,7 @@ void func_002FD0E0(int i)
 }
 
 /* 0x002FD120, 0x44 bytes, matching. Whether officer `i` is in the second list. */
-int func_002FD120(int i)
+static int func_002FD120(int i)
 {
     int k;
 
@@ -647,7 +647,7 @@ int func_002FD3C0(int c)
 }
 
 /* 0x002FD430, 0x2C bytes, matching. The count of commands 0x2B-0x2F (0 for others). */
-int func_002FD430(int c)
+static int func_002FD430(int c)
 {
     if (c >= 0x2B && c <= 0x2F)
         return g_0045D698;
@@ -655,7 +655,7 @@ int func_002FD430(int c)
 }
 
 /* 0x002FD460, 0x2C bytes, matching. The count of commands 0x34-0x3A. */
-int func_002FD460(int c)
+static int func_002FD460(int c)
 {
     if (c >= 0x34 && c <= 0x3A)
         return g_0045D694;
@@ -771,32 +771,42 @@ int func_002FD7C0(int f, int kind, int *out)
     return n;
 }
 
-/* 0x002FD8B0, 0x140 bytes. Of forces `l` (`n`), the one with the most regions, then the
+/* 0x002FD8B0, 0x140 bytes, matching. Of forces `l` (`n`), the one with the fewest regions, then the
  * lowest +0x75, then a named leader, then at random (0x19 for none). */
 int func_002FD8B0(int *l, int n)
 {
-    int best = 0x19, most = 0x19, k;
+    int best;
+    int k;
+    int b;
+    int m;
+    int most;
+    int *p;
+    int a;
 
-    for (k = 0; k < n; k++, l++) {
-        int m = func_002FB3B0(*l);
-
-        if (IS_FORCE(best) && most > m)
-            continue;
-        if (IS_FORCE(best) && m == most) {
-            int a = func_002FA490(best), b = func_002FA490(*l);
-
-            if (b < a) {
-                best = *l;
-            } else if (a == b) {
-                int la = func_002F8F20(best) < 0x1C, lb = func_002F8F20(*l) > 0x1C;
-
-                if (lb < la || (la == lb && func_0030CB50(0x32) != 0))
-                    best = *l;
+    best = 0x19;
+    k = 0;
+    most = best;
+    if (0 < n) {
+        p = l;
+        do {
+            m = func_002FB3B0(*p);
+            if (!IS_FORCE(best) || m < most) {
+                best = *p;
+                most = m;
+            } else if (m == most) {
+                a = func_002FA490(best);
+                b = func_002FA490(*p);
+                if (b < a) {
+                    best = *p;
+                } else if (a == b) {
+                    a = (int)func_002F8F20(best) < 0x1C;
+                    b = (int)func_002F8F20(*p) > 0x1C;
+                    if (a > b || (a == b && func_0030CB50(0x32) != 0))
+                        best = *p;
+                }
             }
-        } else {
-            best = *l;
-            most = m;
-        }
+            p++;
+        } while (++k < n);
     }
     return best;
 }
@@ -922,18 +932,26 @@ int func_0030ACE0(int f);
 int func_0030C440(int a, int f);
 int func_0030C9C0(int r);
 
-/* 0x002FDF80, 0x2B4 bytes. A computer force picks its next trait to gain: a missing one that
- * goes with those it has, else one of its regions' kinds, else at random; force plans above 4
- * stop, and in the early years the forces of regions 1 and 14 hold back. */
+/* 0x002FDF80, 0x2B4 bytes. A force of kind 5 or more is reset (func_002FDF40). From year 6 on,
+ * only a kind 2 force whose trait target func_0030C7F0 accepts goes on (else it returns at once):
+ * with fewer than three traits it picks its next trait to gain (a missing one that goes with
+ * those it has, else one of its regions' kinds, else at random). Then a kind 4 force is reset
+ * when it holds region 14 (year 6 on) or region 1 in year 3. */
 void func_002FDF80(int f)
 {
-    int have[10], lack[8], reg[28], nh, nl, pick = 8, k, j;
+    int have[10], lack[8], reg[28], nh, nl, pick, k, j;
+    int n, t;
 
-    if (func_002F9EA0(f) > 4)
+    if (func_002F9EA0(f) >= 5)
         func_002FDF40(f);
-    if (func_00327C00() > 5 && func_002F9EA0(f) != 2 && func_0030C7F0(f, func_002FA060(f)) == 0) {
+    if ((int)func_00327C00() >= 6) {
+        if (func_002F9EA0(f) != 2)
+            return;
+        if (func_0030C7F0(f, func_002FA060(f)) == 0)
+            return;
         func_002FD5A0(f, have, lack, &nh, &nl);
         if (nh < 3) {
+            pick = 8;
             for (k = 0; k < nl; k++) {
                 for (j = 0; j < nh; j++) {
                     if (func_0030C7A0(lack[k], have[j]) != 0)
@@ -942,28 +960,26 @@ void func_002FDF80(int f)
                 if (j != nh && (pick == 8 || func_0030CB50(0x32) != 0))
                     pick = lack[k];
             }
-            if (pick >= 8) {
-                int n = func_002FB320(f, reg);
-
+            if (pick < 8) {
+                n = func_002FB320(f, reg);
                 for (k = 0; k < n; k++) {
-                    int t = func_0030AC50(reg[k]);
-
+                    t = func_0030AC50(reg[k]);
                     for (j = 0; j < nl; j++) {
                         if (t == lack[j] && (pick == 8 || func_0030CB50(0x32) != 0))
                             pick = lack[j];
                     }
                 }
-                if (pick >= 8)
-                    pick = lack[func_0030CB00(nl)];
             }
+            if (pick < 8)
+                pick = lack[func_0030CB00(nl)];
             func_002F9F40(f, pick);
         }
     }
     if (func_002F9EA0(f) == 4) {
-        if (func_00327C00() < 6) {
-            if (func_00327C00() == 3 && f == func_0030AFF0(1))
+        if ((int)func_00327C00() >= 6) {
+            if (f == func_0030AFF0(0xE))
                 func_002FDF40(f);
-        } else if (f == func_0030AFF0(0xE)) {
+        } else if (func_00327C00() == 3 && f == func_0030AFF0(1)) {
             func_002FDF40(f);
         }
     }
@@ -1081,33 +1097,38 @@ int func_002FE610(int f)
     return 1;
 }
 
-/* 0x002FE6C0, 0x16C bytes. Force `f`'s plan when it cannot attack: by its kind and the year
+/* 0x002FE6C0, 0x16C bytes, matching. Force `f`'s plan when it cannot attack: by its kind and the year
  * (kind 4: early regions, later traits; kind 3 waits; kinds 1-2 a trait; kind 0 its home). */
 void func_002FE6C0(int f)
 {
-    int done = 0, k = func_002F9EA0(f);
+    int done = 0, k = func_002F9EA0(f), t;
 
-    if (k == 4) {
-        if (func_00327C00() == 3)
-            done = func_002FE4A0(f);
-        else if (func_00327C00() > 5)
-            done = func_002FE610(f);
-    } else if (k == 3) {
-        func_002FA0D0(f, 7);
-        func_002FA220(f, 0xFF);
+    switch (k) {
+    case 0:
+        func_002FA0D0(f, 0);
+        func_002FA220(f, func_002FB2D0(f));
         done = 1;
-    } else if (k == 2 || k == 1) {
-        int t = func_002FA060(f);
-
+        break;
+    case 1:
+    case 2:
+        t = func_002FA060(f);
         if (func_0030C7F0(f, t) == 0) {
             func_002FA0D0(f, 2);
             func_002FA220(f, t);
             done = 1;
         }
-    } else if (k == 0) {
-        func_002FA0D0(f, 0);
-        func_002FA220(f, func_002FB2D0(f));
+        break;
+    case 3:
+        func_002FA0D0(f, 7);
+        func_002FA220(f, 0xFF);
         done = 1;
+        break;
+    case 4:
+        if (func_00327C00() == 3)
+            done = func_002FE4A0(f);
+        else if ((int)func_00327C00() >= 6)
+            done = func_002FE610(f);
+        break;
     }
     if (done == 0) {
         func_002FA0D0(f, 0);
@@ -1242,7 +1263,7 @@ extern int g_00414800[][2], g_00414830[][2];   /* by officer kind group: two val
 int func_0030AD80(int f);
 int func_0030AE80(int f);
 int func_0030AAD0(int g);
-int func_002FD000(int i);
+static int func_002FD000(int i);
 int func_002FD3C0(int c);
 int func_002FD050(int i);
 int func_002FD1D0(int f, int c, int a);
@@ -1447,44 +1468,70 @@ int func_002FF6C0(int f, int c)
     return 0;
 }
 
-/* 0x002FF710, 0x278 bytes. Officer `i`'s first ten commands it may give this turn, sorted by
+#pragma push
+#pragma opt_propagation off
+#pragma opt_loop_invariants off
+/* 0x002FF710, 0x278 bytes, matching. Officer `i`'s first ten commands it may give this turn, sorted by
  * how much it wants them; the first one with a target goes into slot `k` of `out`. */
 void func_002FF710(int *out, u32 i, int k, int a, int b)
 {
-    int f = func_002F4080(i), cmd[100], val[100], n = 0, c, j;
+    int cmd[100];
+    int val[100];
+    int c;
+    int f;
+    int j;
+    int n;
+    int *pc;
+    int *pj;
+    int *pv;
 
-    for (c = 0; c < 10; c++) {
-        if (func_002FD000(c) == 0 && func_002FD3C0(c) == 0 && func_002FD310(f, c) != 0
-            && func_002FD050(c) == 0 && func_002FD1D0(f, c, 0) != 0
-            && func_00314C40(c, i, (unsigned int *)PS2_PTR(a), b) != 0
-            && (c != 5 || func_00327C00() == 1 || func_00328190(5) != 0)) {
-            cmd[n] = c;
-            val[n] = func_002FF230(c, i);
-            n++;
-        }
+    f = func_002F4080(i);
+    c = 0;
+    n = 0;
+    if (c < 10) {
+        pc = cmd;
+        pv = val;
+        do {
+            if (func_002FD000(c) == 0 && func_002FD3C0(c) == 0 && func_002FD310(f, c) != 0
+                && func_002FD050(c) == 0 && func_002FD1D0(f, c, 0) != 0
+                && func_00314C40(c, i, (unsigned int *)PS2_PTR(a), b) != 0
+                && (c != 5 || func_00327C00() == 1 || func_00328190(c) != 0)) {
+                *pc = c;
+                *pv = func_002FF230(c, i);
+                pc++;
+                pv++;
+                n++;
+            }
+        } while (++c <= 9);
     }
     if (n == 0)
         return;
     func_002FF330(cmd, val, n);
-    for (j = 0; j < n; j++) {
-        int t = -1;
+    j = 0;
+    if (n > 0) {
+        pj = cmd;
+        do {
+            int t;
 
-        if (cmd[j] != 6 && func_002F9060(f) >= 60000)
-            continue;
-        switch (cmd[j]) {
-        case 0: case 1: case 2: t = 0; break;
-        case 3: case 4: t = func_002FF440(f, cmd[j]); break;
-        case 5: t = func_002FF590(f); break;
-        case 6: case 8: t = func_002FF640(f, cmd[j]); break;
-        case 7: case 9: t = func_002FF6C0(f, cmd[j]); break;
-        }
-        if (t != -1) {
-            out[k + 1] = cmd[j];
-            out[k + 3] = t;
-            return;
-        }
+            if (*pj != 6 && func_002F9060(f) >= 60000)
+                continue;
+            t = -1;
+            switch (*pj) {
+            case 0: case 1: case 2: t = 0; break;
+            case 3: case 4: t = func_002FF440(f, *pj); break;
+            case 5: t = func_002FF590(f); break;
+            case 6: case 8: t = func_002FF640(f, *pj); break;
+            case 7: case 9: t = func_002FF6C0(f, *pj); break;
+            }
+            if (t != -1) {
+                out[k + 1] = cmd[j];
+                out[k + 3] = t;
+                return;
+            }
+        } while (pj++, ++j < n);
     }
 }
+#pragma pop
 
 #pragma push
 #pragma opt_strength_reduction off
@@ -1633,59 +1680,78 @@ int func_002FFE40(void)
     return ok[func_0030CB00(n)];
 }
 
-/* 0x002FFF00, 0x2B8 bytes. The same as func_002FF710 for commands 10-18. */
+#pragma push
+#pragma opt_propagation off
+/* 0x002FFF00, 0x2B8 bytes, matching. The same as func_002FF710 for commands 10-18. */
 void func_002FFF00(int *out, u32 i, int k, int a, int b)
 {
-    int f = func_002F4080(i), cmd[100], val[100], n = 0, c, j;
+    int f = func_002F4080(i), cmd[100], val[100], n, c, j;
+    int *pc, *pv, *pj;
 
-    for (c = 10; c < 0x13; c++) {
-        if (func_002FD000(c) == 0 && func_002FD3C0(c) == 0 && func_002FD310(f, c) != 0
-            && func_002FD1D0(f, c, 0) != 0 && func_002FD050(c) == 0
-            && func_00314C40(c, i, (unsigned int *)PS2_PTR(a), b) != 0
-            && (c != 0x12 || (g_0045D6A0 != 8 && g_0045D6A0 != 0x32 && g_0045D6A0 != 0x33))) {
-            cmd[n] = c;
-            val[n] = func_002FF230(c, i);
-            n++;
-        }
+    c = 10;
+    n = 0;
+    if (c <= 0x12) {
+        pc = cmd;
+        pv = val;
+        do {
+            if (func_002FD000(c) == 0 && func_002FD3C0(c) == 0 && func_002FD310(f, c) != 0
+                && func_002FD1D0(f, c, 0) != 0 && func_002FD050(c) == 0
+                && func_00314C40(c, i, (unsigned int *)PS2_PTR(a), b) != 0
+                && (c != 0x12 || (g_0045D6A0 != 8 && g_0045D6A0 != 0x32 && g_0045D6A0 != 0x33))) {
+                *pc = c;
+                *pv = func_002FF230(c, i);
+                pc++;
+                pv++;
+                n++;
+            }
+        } while (++c <= 0x12);
     }
     if (n == 0)
         return;
     func_002FF330(cmd, val, n);
-    for (j = 0; j < n; j++) {
-        int t = -1, g, m;
+    j = 0;
+    if (n > 0) {
+        pj = cmd;
+        do {
+            int t = -1, g, m;
 
-        switch (cmd[j]) {
-        case 10: case 11: case 12:
-            t = func_002FF990(f, cmd[j], (u32 *)PS2_PTR(a), b);
-            break;
-        case 0xD:
-            for (m = 0, g = 0; g < 3; g++) {
-                if (func_002F9480(f, g) > 4)
-                    m++;
+            switch (*pj) {
+            case 10: case 11: case 12:
+                t = func_002FF990(f, *pj, (u32 *)PS2_PTR(a), b);
+                break;
+            case 0xD:
+                m = 0;
+                g = 0;
+                do {
+                    if (func_002F9480(f, g) >= 5)
+                        m++;
+                } while (++g < 3);
+                if (m < 2)
+                    t = 0;
+                break;
+            case 0xE: case 0xF:
+                t = func_002FFB70(f, *pj);
+                break;
+            case 0x10:
+                t = func_002FFD60(f);
+                break;
+            case 0x11:
+                t = func_002FFE10();
+                break;
+            case 0x12:
+                t = func_002FFE40();
+                break;
             }
-            if (m < 2)
-                t = 0;
-            break;
-        case 0xE: case 0xF:
-            t = func_002FFB70(f, cmd[j]);
-            break;
-        case 0x10:
-            t = func_002FFD60(f);
-            break;
-        case 0x11:
-            t = func_002FFE10();
-            break;
-        case 0x12:
-            t = func_002FFE40();
-            break;
-        }
-        if (t != -1) {
-            out[k + 1] = cmd[j];
-            out[k + 3] = t;
-            return;
-        }
+            if (t != -1) {
+                out[k + 1] = cmd[j];
+                out[k + 3] = t;
+                return;
+            }
+            pj++;
+        } while (++j < n);
     }
 }
+#pragma pop
 
 #pragma push
 #pragma opt_propagation off
@@ -1745,12 +1811,17 @@ void func_00300270(int f, int *a, int *fa, int *b, int *fb)
 }
 #pragma pop
 
-/* 0x003003C0, 0x1A0 bytes. How many officers the player's force may still take (its limit less
+#pragma push
+#pragma opt_propagation off
+/* 0x003003C0, 0x1A0 bytes, matching. How many officers the player's force may still take (its limit less
  * its officers), and the neighbours short of officers of each kind with how many each needs. */
 int func_003003C0(int *fa, int *fb, int *na, int *nb)
 {
-    int f = func_00327D50(), have = func_002FB430(f), lim = func_00327E50(), g;
+    int f, room, g, m, d;
 
+    f = func_00327D50();
+    m = func_002FB430(f);
+    room = (int)func_00327E50() - m;
     if (fa != 0)
         *fa = 0x19;
     if (fb != 0)
@@ -1761,28 +1832,29 @@ int func_003003C0(int *fa, int *fb, int *na, int *nb)
         *nb = 0;
     func_0030BBD0(func_002FB2D0(f), 1);
     for (g = 0; g < 0x19; g++) {
-        int m;
-
         if (func_0030B2F0(g) == 0)
             continue;
         m = func_002F7D90(0, (int (*)(u32, int, int))func_002F80C0, g, 0, 1, 0);
         if (m < 3) {
+            d = 3 - m;
             if (fa != 0)
                 *fa = g;
             if (na != 0)
-                *na += 3 - m;
+                *na += d;
         }
         m = func_002F7D90(0, (int (*)(u32, int, int))func_002F8110, g, 0, 0, 0);
         if (m < 3) {
+            d = 3 - m;
             if (fb != 0)
                 *fb = g;
             if (nb != 0)
-                *nb += 3 - m;
+                *nb += d;
         }
     }
     func_0030B330();
-    return lim - have;
+    return room;
 }
+#pragma pop
 
 /* 0x00300560, 0x20 bytes, matching. */
 int func_00300560(int *fa, int *fb)
@@ -1889,78 +1961,115 @@ int func_003009E0(int f, int named, int other)
     return func_003006F0(f, named, other, func_002F7B10(), n);
 }
 
-/* 0x00300A90, 0x2F0 bytes. The same as func_002FF710 for the recruiting commands 0x1D-0x22
+#pragma push
+#pragma opt_propagation off
+/* 0x00300A90, 0x2F0 bytes, matching. The same as func_002FF710 for the recruiting commands 0x1D-0x22
  * (the player's force only while it has room for officers or a neighbour lacks them). */
 void func_00300A90(int *out, u32 i, int k, int a, int b)
 {
-    int f = func_002F4080(i), cmd[100], val[100], n = 0, c, j, na, nb, ok = 1;
+    int cmd[100];
+    int val[100];
+    int c;
+    int f;
+    int n;
+    int j;
+    int ok;
+    int *pj;
+    int *pc;
+    int *pv;
+    int na, nb;
 
+    ok = 1;
+    f = func_002F4080(i);
     if (func_002FB2A0(f) != 0) {
-        if (b < func_00327E50()) {
+        if (b >= (int)func_00327E50()) {
+            ok = 0;
+        } else {
             if (func_003001C0() == 0)
                 ok = 0;
-        } else {
-            ok = 0;
         }
     }
-    for (c = 0x1D; c < 0x23; c++) {
-        if (ok && func_002FD000(c) == 0 && func_002FD3C0(c) == 0 && func_002FD310(f, c) != 0
-            && func_002FD050(c) == 0 && func_002FD1D0(f, c, 0) != 0
-            && func_00314C40(c, i, (unsigned int *)PS2_PTR(a), b) != 0
-            && (c != 0x22 || func_00327C00() == 2 || func_00328190(0x22) != 0)) {
-            cmd[n] = c;
-            val[n] = func_002FF230(c, i);
-            n++;
-        }
+    c = 0x1D;
+    n = 0;
+    if (c < 0x23) {
+        pc = cmd;
+        pv = val;
+        do {
+            if (ok && func_002FD000(c) == 0 && func_002FD3C0(c) == 0 && func_002FD310(f, c) != 0
+                && func_002FD050(c) == 0 && func_002FD1D0(f, c, 0) != 0
+                && func_00314C40(c, i, (unsigned int *)PS2_PTR(a), b) != 0
+                && (c != 0x22 || func_00327C00() == 2 || func_00328190(c) != 0)) {
+                *pc = c;
+                *pv = func_002FF230(c, i);
+                pc++;
+                pv++;
+                n++;
+            }
+        } while (++c <= 0x22);
     }
     if (n == 0)
         return;
     func_00300270(f, &na, 0, &nb, 0);
     func_002FF330(cmd, val, n);
-    for (j = 0; j < n; j++) {
-        int t = -1;
+    j = 0;
+    if (n > 0) {
+        pj = cmd;
+        do {
+            int t = -1;
 
-        switch (cmd[j]) {
-        case 0x1D: t = func_00300580(f); break;
-        case 0x1E: t = func_003005C0(f); break;
-        case 0x1F: t = func_00300920(f, na, nb); break;
-        case 0x20: t = func_003009E0(f, na, nb); break;
-        case 0x21: t = func_00300600(f, na, nb); break;
-        case 0x22: t = func_00300920(f, na, nb); break;
-        }
-        if (t != -1) {
-            out[k + 1] = cmd[j];
-            out[k + 3] = t;
-            return;
-        }
+            switch (*pj) {
+            case 0x1D: t = func_00300580(f); break;
+            case 0x1E: t = func_003005C0(f); break;
+            case 0x21: t = func_00300600(f, na, nb); break;
+            case 0x1F: t = func_00300920(f, na, nb); break;
+            case 0x20: t = func_003009E0(f, na, nb); break;
+            case 0x22: t = func_00300920(f, na, nb); break;
+            }
+            if (t != -1) {
+                out[k + 1] = cmd[j];
+                out[k + 3] = t;
+                return;
+            }
+            pj++;
+        } while (++j < n);
     }
 }
+#pragma pop
 
 /* 0x00300D80, 0x16C bytes. An officer of list `l` (`n`, below level 19) by a random rule (at
  * random, highest level or a special one); -1 for none. */
 int func_00300D80(u32 *l, int n)
 {
-    u32 best = 0x19F;
-    int top = 0, rule = func_0030CB00(3), k;
+    int best = 0x19F;
+    int top = 0, rule = func_0030CB00(3), k, lv, v, ok;
 
     for (k = 0; k < n; k++, l++) {
-        int lv = func_002F41E0(*l), v = 0;
-
+        lv = func_002F41E0(*l);
         if (lv >= 0x13)
             continue;
-        if (rule == 2)
-            v = func_0030CB00(0x19F);
-        else if (rule == 1)
+        v = 0;
+        switch (rule) {
+        case 0:
+            if ((int)*l < 0x1C || (int)*l >= 400)
+                v = 1;
+            break;
+        case 1:
             v = lv;
-        else if (rule == 0 && SPECIAL(*l))
-            v = 1;
-        if (best > 0x19E || top < v || (v == top && func_0030CB50(0x32) != 0)) {
+            break;
+        case 2:
+            v = func_0030CB00(0x19F);
+            break;
+        }
+        ok = !(best < 0);
+        if (ok)
+            ok = best < 0x19F;
+        if (!ok || v > top || (v == top && func_0030CB50(0x32) != 0)) {
             best = *l;
             top = v;
         }
     }
-    if ((int)best < 0 || (int)best > 0x19E)
-        return -1;
+    if (best < 0 || best >= 0x19F)
+        best = -1;
     return best;
 }
 
@@ -2001,14 +2110,14 @@ int func_00300FE0(u32 i, u32 j)
 /* Whether `i` is an officer (the original's inlined range test, kept in a register). */
 static inline int officer_in_range(int i)
 {
-    int ok = i >= 0;
+    int ok = !(i < 0);
 
     if (ok)
         ok = i < 0x19F;
     return ok;
 }
 
-/* 0x00301040, 0x248 bytes. For the training commands 0x24-0x2A: the pair of officers of list
+/* 0x00301040, 0x248 bytes, matching. For the training commands 0x24-0x2A: the pair of officers of list
  * `l` (`n`, two or more) to train, sorted by a random rule, when force `f` has twice the cost
  * and the trained value is below 1000; the first is returned (-1 when not) and the second goes
  * into `second`. */
@@ -2056,40 +2165,71 @@ int func_00301040(int f, int c, u32 *l, int n, u32 *second)
     return -1;
 }
 
-/* 0x00301290, 0x248 bytes. The same as func_002FF710 for commands 0x23-0x2A (training). */
+#pragma push
+#pragma opt_propagation off
+/* 0x00301290, 0x248 bytes, matching. The same as func_002FF710 for commands 0x23-0x2A (training). */
 void func_00301290(int *out, u32 i, int k, int a, int b)
 {
-    int f = func_002F4080(i), cmd[100], val[100], n = 0, c, j;
+    int cmd[100];
+    int val[100];
+    int c;
+    int f;
+    int n;
+    int *pj;
+    int *pc;
+    int *pv;
     u32 second;
 
-    for (c = 0x23; c < 0x2B; c++) {
-        if (func_002FD000(c) == 0 && func_002FD3C0(c) == 0 && func_002FD310(f, c) != 0
-            && func_002FD050(c) == 0 && func_002FD1D0(f, c, 0) != 0
-            && func_00314C40(c, i, (unsigned int *)PS2_PTR(a), b) != 0
-            && (c != 0x27 || func_00327C00() == 3 || func_00328190(0x27) != 0)) {
-            cmd[n] = c;
-            val[n] = func_002FF230(c, i);
-            n++;
-        }
+    f = func_002F4080(i);
+    c = 0x23;
+    n = 0;
+    if (c < 0x2B) {
+        pc = cmd;
+        pv = val;
+        do {
+            if (func_002FD000(c) == 0 && func_002FD3C0(c) == 0 && func_002FD310(f, c) != 0
+                && func_002FD050(c) == 0 && func_002FD1D0(f, c, 0) != 0
+                && func_00314C40(c, i, (unsigned int *)PS2_PTR(a), b) != 0
+                && (c != 0x27 || func_00327C00() == 3 || func_00328190(c) != 0)) {
+                *pc = c;
+                *pv = func_002FF230(c, i);
+                pc++;
+                pv++;
+                n++;
+            }
+        } while (++c <= 0x2A);
     }
     if (n == 0)
         return;
     func_002FF330(cmd, val, n);
-    for (j = 0; j < n; j++) {
-        int t = -1;
+    c = 0;
+    if (n > 0) {
+        pj = cmd;
+        do {
+            int t = -1;
 
-        if (cmd[j] == 0x23)
-            t = func_00300D80((u32 *)PS2_PTR(a), b);
-        else if (cmd[j] >= 0x24 && cmd[j] <= 0x27)
-            t = func_00301040(f, cmd[j], (u32 *)PS2_PTR(a), b, &second);
-        if (t != -1) {
-            out[k + 1] = cmd[j];
-            out[k + 3] = t;
-            out[k + 5] = second;
-            return;
-        }
+            switch (*pj) {
+            case 0x23:
+                t = func_00300D80((u32 *)PS2_PTR(a), b);
+                break;
+            case 0x24: case 0x25: case 0x26: case 0x27:
+                t = func_00301040(f, *pj, (u32 *)PS2_PTR(a), b, &second);
+                break;
+            case 0x28: case 0x29: case 0x2A:
+                t = -1;
+                break;
+            }
+            if (t != -1) {
+                out[k + 1] = cmd[c];
+                out[k + 3] = t;
+                out[k + 5] = second;
+                return;
+            }
+            pj++;
+        } while (++c < n);
     }
 }
+#pragma pop
 
 /* 0x003014E0, 0xD0 bytes, matching. Whether computer force `f` is at peace with the player and every
  * other computer force is not. */
@@ -2122,7 +2262,7 @@ int func_003015B0(int f)
     return 1;
 }
 
-int func_002FD120(int i);
+static int func_002FD120(int i);
 int func_002FC220(int g);
 
 /* The value of force `g` by random rule `rule` (2: a leader with a low number, 1: +0x75,
@@ -2183,25 +2323,38 @@ int func_00301630(int f)
     return IS_FORCE(best) ? best : -1;
 }
 
-/* 0x00301990, 0x1DC bytes. The force computer force `f` (without an ally) would make its ally,
+/* 0x00301990, 0x1DC bytes, matching. The force computer force `f` (without an ally) would make its ally,
  * among the computer forces it has a relation with (when it has an attackable neighbour). */
 int func_00301990(int f)
 {
-    int l[28], n, best = 0x19, top = 0, rule, k;
+    int l[28], n, best, rule, k, top, v;
 
     if (IS_FORCE(func_002FA5A0(f)))
         return -1;
-    if (func_002FD660(f, l) < 2 || func_002FD730(f, l) == 0)
+    if (func_002FD660(f, l) < 2)
+        return -1;
+    if (func_002FD730(f, l) == 0)
         return -1;
     n = func_002FB040(f, l);
+    best = 0x19;
+    top = 0;
     rule = func_0030CB00(3);
     for (k = 0; k < n; k++) {
-        int v;
-
         if (func_002FB2A0(l[k]) != 0)
             continue;
-        v = force_value(l[k], rule);
-        if (!IS_FORCE(best) || top < v || (v == top && func_0030CB50(0x32) != 0)) {
+        v = 0;
+        switch (rule) {
+        case 0:
+            v = func_002FB3B0(l[k]);
+            break;
+        case 1:
+            v = func_002FA490(l[k]);
+            break;
+        case 2:
+            v = 0x19F - func_002F8F20(l[k]);
+            break;
+        }
+        if (!IS_FORCE(best) || v > top || (v == top && func_0030CB50(0x32) != 0)) {
             best = l[k];
             top = v;
         }
@@ -2350,65 +2503,85 @@ int func_00302300(int f)
 extern int (*g_00414860[9])(int f, u32 i);   /* targets of commands 0x2B-0x33 */
 extern int (*g_00414890[7])(int f);          /* targets of commands 0x34-0x3A */
 
-int func_002FD430(int c);
-int func_002FD460(int c);
+static int func_002FD430(int c);
+static int func_002FD460(int c);
 int func_0030C660(int r);
 int func_00308BF0(u32 i, int f);
 int func_00309780(int f);
 
-/* Whether a computer force may give diplomacy or war commands this year (early in the game
- * only); the player's force always may. */
-static inline int may_plan(int player)
-{
-    u32 lim;
-
-    if (player != 0)
-        return 1;
-    lim = func_00327C40() < 3 ? 4 : 2;
-    return (u32)func_00327C70() <= lim;
-}
-
-/* 0x00302360, 0x2D0 bytes. The same as func_002FF710 for the diplomacy commands 0x2B-0x33
- * (computer forces only in the early years; 0x2F not against a kind 3 relation with the player;
- * 0x2F wanted more at peace). */
+#pragma push
+#pragma opt_propagation off
+/* 0x00302360, 0x2D0 bytes, matching. The same as func_002FF710 for the diplomacy commands 0x2B-0x33
+ * (computer forces only in the early years; 0x2F against a kind 3 relation with the player skips
+ * the func_00314C40 test; 0x2F wanted more at peace). */
 void func_00302360(int *out, u32 i, int k, int a, int b)
 {
-    int f = func_002F4080(i), player = func_002FB2A0(f), cmd[100], val[100], n = 0, c, j;
+    int cmd[100];
+    int val[100];
+    int c;
+    int f;
+    int n;
+    int j;
+    int player;
+    int *pj;
+    int *pc;
+    int *pv;
+    u32 lim;
 
-    if (!may_plan(player))
-        return;
-    for (c = 0x2B; c < 0x34; c++) {
-        if (func_002FD000(c) != 0 || func_002FD3C0(c) != 0 || func_002FD310(f, c) == 0
-            || func_002FD050(c) != 0 || func_002FD1D0(f, c, 0) == 0 || func_002FD430(c) != 0
-            || func_002FD460(c) != 0)
-            continue;
-        if (c == 0x2F && player == 0 && func_002F9C90(f, func_00327D50()) == 3)
-            continue;
-        if (func_00314C40(c, i, (unsigned int *)PS2_PTR(a), b) == 0)
-            continue;
-        cmd[n] = c;
-        val[n] = func_002FF230(c, i);
-        if (c == 0x2F) {
-            if (func_003014E0(f) != 0)
-                val[n] += 10;
-            else if (func_003015B0(f) != 0)
-                val[n] += 5;
-        }
-        n++;
+    f = func_002F4080(i);
+    player = func_002FB2A0(f);
+    if (player == 0) {
+        lim = (int)func_00327C40() < 3 ? 4 : 2;
+        if (!(lim < (u32)func_00327C70()))
+            return;
+    }
+    c = 0x2B;
+    n = 0;
+    if (c < 0x34) {
+        pc = cmd;
+        pv = val;
+        do {
+            if (func_002FD000(c) != 0 || func_002FD3C0(c) != 0 || func_002FD310(f, c) == 0
+                || func_002FD050(c) != 0 || func_002FD1D0(f, c, 0) == 0 || func_002FD430(c) != 0
+                || func_002FD460(c) != 0)
+                continue;
+            if (c == 0x2F && player == 0 && func_002F9C90(f, func_00327D50()) == 3)
+                ;
+            else if (func_00314C40(c, i, (unsigned int *)PS2_PTR(a), b) == 0)
+                continue;
+            *pc = c;
+            *pv = func_002FF230(c, i);
+            if (c == 0x2F) {
+                if (func_003014E0(f) != 0)
+                    *pv += 10;
+                else if (func_003015B0(f) != 0)
+                    *pv += 5;
+            }
+            pc++;
+            pv++;
+            n++;
+        } while (++c <= 0x33);
     }
     if (n == 0)
         return;
     func_002FF330(cmd, val, n);
-    for (j = 0; j < n; j++) {
-        int t;
+    j = 0;
+    if (n > 0) {
+        pj = cmd;
+        do {
+            int t;
+            int v = *pj - 0x2B;
 
-        if ((u32)(cmd[j] - 0x2B) < 9 && (t = g_00414860[cmd[j] - 0x2B](f, i)) != -1) {
-            out[k + 1] = cmd[j];
-            out[k + 3] = t;
-            return;
-        }
+            if (v < 9 && (t = g_00414860[v](f, i)) != -1) {
+                out[k + 1] = cmd[j];
+                out[k + 3] = t;
+                return;
+            }
+            pj++;
+        } while (++j < n);
     }
 }
+#pragma pop
 
 /* 0x00302630, 0x2CC bytes. The enemy officer (of an attackable neighbour's regions near force
  * `f`'s home, the most soldiers) force `f` would try to win over, while it has no envoy yet,
@@ -2466,29 +2639,41 @@ int func_00302630(int f)
  * with the lowest func_002FB470 value; -1 for none. */
 int func_00302900(int f)
 {
-    int l[28], reg[28], player = func_002FB2A0(f), best = 0x19, top = 0, sz = 0, n, m, x, y;
+    int l[28];
+    int reg[28];
+    int player = func_002FB2A0(f);
+    int best = 0x19;
+    int top = 0;
+    int sz = 0;
+    int n;
+    int m;
+    int x;
+    int y;
+    int v;
+    int s;
 
     n = func_002FD730(f, l);
     for (x = 0; x < n; x++) {
-        int s;
-
         if (player == 0 && func_002FB2A0(l[x]) == 0)
             continue;
         m = func_002FB320(l[x], reg);
         s = func_002FB470(l[x]);
         for (y = 0; y < m; y++) {
-            int v;
-
             if (func_0030C440(reg[y], f) == 0)
                 continue;
             if (func_0030B090(reg[y]) * 10 / func_0030ACE0(reg[y]) >= 5)
                 continue;
             v = 0x19F - func_0030C660(reg[y]);
-            if (!IS_FORCE(best) || v < top || (v == top && (s < sz || (s == sz && func_0030CB50(0x32) != 0)))) {
+            if (!IS_FORCE(best) || v < top) {
                 best = reg[y];
-                sz = s;
                 top = v;
+                sz = s;
+            } else if (v == top && (s < sz || (s == sz && func_0030CB50(0x32) != 0))) {
+                best = reg[y];
+                top = v;
+                sz = s;
             }
+
         }
     }
     return IS_FORCE(best) ? best : -1;
@@ -2569,8 +2754,19 @@ none:
  * officers, then the smallest; -1 for none. */
 int func_00302E30(int f)
 {
-    int l[28], nr, c, s = 0, mx = 0, k, n, best, a, b;
+    int best;
+    int l[28];
+    int c;
+    int nr;
+    int s;
+    int a;
+    int mx;
+    int k;
     u32 *o = func_002F7B10();
+    int oa;
+    int b;
+    int ob;
+    int n;
 
     if (IS_FORCE(func_002FA6B0(f)))
         return -1;
@@ -2578,6 +2774,8 @@ int func_00302E30(int f)
     c = func_002F7D90(0, (int (*)(u32, int, int))func_002F8160, f, 0, 1, 0);
     if (c / nr < 3)
         return -1;
+    s = 0;
+    mx = 0;
     for (k = 0; k < c; k++, o++) {
         s += func_002F3770(*o);
         mx += func_002F38F0(*o);
@@ -2589,12 +2787,16 @@ int func_00302E30(int f)
     a = 0;
     b = 0;
     for (k = 0; k < n; k++) {
-        int oa = func_002FB430(l[k]), ob = func_002FB3B0(l[k]);
-
-        if (!IS_FORCE(best) || oa < a || (oa == a && (ob < b || (ob == b && func_0030CB50(0x32) != 0)))) {
+        oa = func_002FB430(l[k]);
+        ob = func_002FB3B0(l[k]);
+        if (!IS_FORCE(best) || oa < a) {
             best = l[k];
-            b = ob;
             a = oa;
+            b = ob;
+        } else if (oa == a && (ob < b || (ob == b && func_0030CB50(0x32) != 0))) {
+            best = l[k];
+            a = oa;
+            b = ob;
         }
     }
     return IS_FORCE(best) ? best : -1;
@@ -2671,34 +2873,50 @@ int func_003030C0(int f)
     return -1;
 }
 
-/* 0x00303420, 0x284 bytes. The force (free of kind 2 relations, not tied to `f`, not its plan's
+/* 0x00303420, 0x284 bytes, matching. The force (free of kind 2 relations, not tied to `f`, not its plan's
  * target, not in the second list) that is at odds with three other forces or at war with two,
  * the best by a random rule: the one force `f` would ask to join a war. -1 for none. */
 int func_00303420(int f)
 {
-    int tgt = 0x19, best = 0x19, top = 0, rule, g, h;
+    int tgt, best, top, rule, g, h, a, w, v;
+    int pl, plan;
 
-    if (func_002FB2A0(f) == 0 && func_002FA210(func_002FA160(f)) != 0)
+    pl = func_002FB2A0(f);
+    plan = func_002FA160(f);
+    tgt = 0x19;
+    if (pl == 0 && func_002FA210(plan) != 0)
         tgt = func_002FA390(f);
+    best = 0x19;
+    top = 0;
     rule = func_0030CB00(3);
     for (g = 0; g < 0x19; g++) {
-        int a = 0, w = 0;
-
         if (func_002F8CB0(g) == 0 || g == f || func_002FB120(g) != 0 || func_002FAFA0(f, g) != 0
             || tgt == g)
             continue;
+        a = 0;
+        w = 0;
         for (h = 0; h < 0x19; h++) {
             if (func_002F8CB0(h) != 0 && g != h && f != h && func_002FAFA0(f, h) == 0) {
-                if (func_002F9D50(g, h) > 3)
+                if ((int)func_002F9D50(g, h) >= 4)
                     a++;
                 if (func_002F9C90(g, h) == 3)
                     w++;
             }
         }
-        if ((a > 2 || w > 1) && func_002FD120(g) == 0) {
-            int v = force_value(g, rule);
-
-            if (!IS_FORCE(best) || top < v || (v == top && func_0030CB50(0x1E) != 0)) {
+        if ((a > 2 || w >= 2) && func_002FD120(g) == 0) {
+            v = 0;
+            switch (rule) {
+            case 0:
+                v = func_002FB3B0(g);
+                break;
+            case 1:
+                v = func_002FA490(g);
+                break;
+            case 2:
+                v = 0x19F - func_002F8F20(g);
+                break;
+            }
+            if (!IS_FORCE(best) || v > top || (v == top && func_0030CB50(0x1E) != 0)) {
                 best = g;
                 top = v;
             }
@@ -2707,41 +2925,71 @@ int func_00303420(int f)
     return IS_FORCE(best) ? best : -1;
 }
 
-/* 0x003036B0, 0x280 bytes. The same as func_00302360 for the war commands 0x34-0x3A. */
+#pragma push
+#pragma opt_propagation off
+/* 0x003036B0, 0x280 bytes, matching. The same as func_00302360 for the war commands 0x34-0x3A. */
 void func_003036B0(int *out, u32 i, int k, int a, int b)
 {
-    int f = func_002F4080(i), cmd[100], val[100], n = 0, c, j;
+    int cmd[100];
+    int val[100];
+    int c;
+    int f;
+    int n;
+    int j;
+    int *pj;
+    int *pc;
+    int *pv;
+    u32 lim;
 
-    if (!may_plan(func_002FB2A0(f)))
-        return;
-    for (c = 0x34; c < 0x3B; c++) {
-        if (func_002FD000(c) != 0 || func_002FD3C0(c) != 0 || func_002FD310(f, c) == 0
-            || func_002FD050(c) != 0 || func_002FD1D0(f, c, 0) == 0 || func_002FD430(c) != 0
-            || func_002FD460(c) != 0 || func_00314C40(c, i, (unsigned int *)PS2_PTR(a), b) == 0)
-            continue;
-        cmd[n] = c;
-        val[n] = func_002FF230(c, i);
-        if (c == 0x2F) {
-            if (func_003014E0(f) != 0)
-                val[n] += 10;
-            else if (func_003015B0(f) != 0)
-                val[n] += 5;
-        }
-        n++;
+    f = func_002F4080(i);
+    if (func_002FB2A0(f) == 0) {
+        lim = (int)func_00327C40() < 3 ? 4 : 2;
+        if (!(lim < (u32)func_00327C70()))
+            return;
+    }
+    c = 0x34;
+    n = 0;
+    if (c < 0x3B) {
+        pc = cmd;
+        pv = val;
+        do {
+            if (func_002FD000(c) != 0 || func_002FD3C0(c) != 0 || func_002FD310(f, c) == 0
+                || func_002FD050(c) != 0 || func_002FD1D0(f, c, 0) == 0 || func_002FD430(c) != 0
+                || func_002FD460(c) != 0 || func_00314C40(c, i, (unsigned int *)PS2_PTR(a), b) == 0)
+                continue;
+            *pc = c;
+            *pv = func_002FF230(c, i);
+            if (c == 0x2F) {
+                if (func_003014E0(f) != 0)
+                    *pv += 10;
+                else if (func_003015B0(f) != 0)
+                    *pv += 5;
+            }
+            pc++;
+            pv++;
+            n++;
+        } while (++c <= 0x3A);
     }
     if (n == 0)
         return;
     func_002FF330(cmd, val, n);
-    for (j = 0; j < n; j++) {
-        int t;
+    j = 0;
+    if (n > 0) {
+        pj = cmd;
+        do {
+            int t;
+            int v = *pj - 0x34;
 
-        if ((u32)(cmd[j] - 0x34) < 7 && (t = g_00414890[cmd[j] - 0x34](f)) != -1) {
-            out[k + 1] = cmd[j];
-            out[k + 3] = t;
-            return;
-        }
+            if (v < 7 && (t = g_00414890[v](f)) != -1) {
+                out[k + 1] = cmd[j];
+                out[k + 3] = t;
+                return;
+            }
+            pj++;
+        } while (++j < n);
     }
 }
+#pragma pop
 
 extern void (*g_004148B0[12])(int *out, u32 i, int k, int a, int b);   /* command group choosers */
 extern int g_004148E0[][12];             /* by officer mood: the groups to try in order (-1 end) */
@@ -2761,28 +3009,42 @@ static inline int command_ok(int f, u32 i, int c, int a, int b)
  * func_002F3DC0; -1 for none. */
 int func_00303930(int c, u32 *l, int n)
 {
-    int need, top = 0, t2 = 0, k;
-    u32 best;
+    int need, best, top, t2, k, s, v;
+    u32 *p;
 
     if (n == 0)
         return -1;
-    need = c == 0x14 ? 0 : c == 0x15 ? 1000 : 2000;
+    if (c == 0x14)
+        need = 0;
+    else if (c == 0x15)
+        need = 1000;
+    else
+        need = 2000;
     best = 0x19F;
-    for (k = 0; k < n; k++, l++) {
-        int s = func_002F3770(*l);
-
-        if (need < func_002F38F0(*l) - s) {
-            int v = func_002F3DC0(*l);
-
-            if (best >= 0x19F || s < top || (s == top && (t2 < v || (v == t2 && func_0030CB50(0x32) != 0)))) {
-                best = *l;
-                t2 = v;
-                top = s;
+    top = 0;
+    t2 = 0;
+    k = 0;
+    if (0 < n) {
+        p = l;
+        do {
+            s = func_002F3770(*p);
+            if (need < func_002F38F0(*p) - s) {
+                v = func_002F3DC0(*p);
+                if (!officer_in_range(best) || s < top) {
+                    best = *p;
+                    top = s;
+                    t2 = v;
+                } else if (s == top && (v > t2 || (v == t2 && func_0030CB50(0x32) != 0))) {
+                    best = *p;
+                    top = s;
+                    t2 = v;
+                }
             }
-        }
+            p++;
+        } while (++k < n);
     }
-    if ((int)best < 0 || (int)best > 0x19E)
-        return -1;
+    if (best < 0 || best >= 0x19F)
+        best = -1;
     return best;
 }
 
@@ -2856,120 +3118,182 @@ int func_00303D90(u32 *l, int n)
     return k == n && m >= 6 ? 0 : -1;
 }
 
-/* 0x00303E60, 0x2A8 bytes. The same as func_002FF710 for the troop commands 0x14-0x1C (those
+#pragma push
+#pragma opt_propagation off
+/* 0x00303E60, 0x2A8 bytes, matching. The same as func_002FF710 for the troop commands 0x14-0x1C (those
  * for soldiers wanted more when the officers are under 80% full). */
 void func_00303E60(int *out, u32 i, int k, int a, int b)
 {
-    int avg = func_002FE240((u32 *)PS2_PTR(a), b), f = func_002F4080(i), cmd[100], val[100], n = 0, c, j;
+    int cmd[100];
+    int val[100];
+    int avg;
+    int c;
+    int f;
+    int n;
+    int j;
+    int *pj;
+    int *pc;
+    int *pv;
 
-    for (c = 0x14; c < 0x1D; c++) {
-        if (func_002FD000(c) == 0 && func_002FD3C0(c) == 0 && func_002FD310(f, c) != 0
-            && func_002FD050(c) == 0 && func_002FD1D0(f, c, 0) != 0
-            && func_00314C40(c, i, (unsigned int *)PS2_PTR(a), b) != 0
-            && (c != 0x1A || func_00327C00() == 4 || func_00328190(0x1A) != 0)) {
-            cmd[n] = c;
-            val[n] = func_002FF230(c, i);
-            if (c > 0x16 && c < 0x1B && avg < 0x50)
-                val[n] += 5;
-            n++;
-        }
+    avg = func_002FE240((u32 *)PS2_PTR(a), b);
+    f = func_002F4080(i);
+    c = 0x14;
+    n = 0;
+    if (c < 0x1D) {
+        pc = cmd;
+        pv = val;
+        do {
+            if (func_002FD000(c) == 0 && func_002FD3C0(c) == 0 && func_002FD310(f, c) != 0
+                && func_002FD050(c) == 0 && func_002FD1D0(f, c, 0) != 0
+                && func_00314C40(c, i, (unsigned int *)PS2_PTR(a), b) != 0
+                && (c != 0x1A || func_00327C00() == 4 || func_00328190(c) != 0)) {
+                *pc = c;
+                *pv = func_002FF230(c, i);
+                if (c >= 0x17 && c < 0x1B && avg < 0x50)
+                    *pv += 5;
+                pc++;
+                pv++;
+                n++;
+            }
+        } while (++c <= 0x1C);
     }
     if (n == 0)
         return;
     func_002FF330(cmd, val, n);
-    for (j = 0; j < n; j++) {
-        int t = -1;
+    j = 0;
+    if (n > 0) {
+        pj = cmd;
+        do {
+            int t = -1;
 
-        switch (cmd[j]) {
-        case 0x14: case 0x15: case 0x16:
-            t = func_00303930(cmd[j], (u32 *)PS2_PTR(a), b);
-            break;
-        case 0x17: case 0x18: case 0x19: case 0x1A:
-            t = func_00303AC0(cmd[j], (u32 *)PS2_PTR(a), b);
-            break;
-        case 0x1B:
-            t = func_00303CF0((u32 *)PS2_PTR(a), b);
-            break;
-        case 0x1C:
-            t = func_00303D90((u32 *)PS2_PTR(a), b);
-            break;
-        }
-        if (t != -1) {
-            out[k + 1] = cmd[j];
-            out[k + 3] = t;
-            return;
-        }
+            switch (*pj) {
+            case 0x14: case 0x15: case 0x16:
+                t = func_00303930(*pj, (u32 *)PS2_PTR(a), b);
+                break;
+            case 0x17: case 0x18: case 0x19: case 0x1A:
+                t = func_00303AC0(*pj, (u32 *)PS2_PTR(a), b);
+                break;
+            case 0x1B:
+                t = func_00303CF0((u32 *)PS2_PTR(a), b);
+                break;
+            case 0x1C:
+                t = func_00303D90((u32 *)PS2_PTR(a), b);
+                break;
+            }
+            if (t != -1) {
+                out[k + 1] = cmd[j];
+                out[k + 3] = t;
+                return;
+            }
+            pj++;
+        } while (++j < n);
     }
 }
+#pragma pop
 
-/* The player's officer's most wanted command of `first`..`last`, without a target. */
-#define PLAYER_CHOICE(cond)                                                        \
-    int f = func_002F4080(i), cmd[100], val[100], n = 0, c;                       \
+/* The player's officer's most wanted command of `first`..`last`, without a target (`pre` is
+ * tested before the usual checks, `cond` after them). */
+#define PLAYER_CHOICE(pre, cond)                                                  \
+    int cmd[100];                                                                  \
+    int val[100];                                                                  \
+    int c;                                                                         \
+    int f;                                                                         \
+    int n;                                                                         \
+    int *pc;                                                                       \
+    int *pv;                                                                       \
                                                                                    \
-    if (func_002FB2A0(f) == 0)                                                    \
+    f = func_002F4080(i);                                                          \
+    if (func_002FB2A0(f) == 0)                                                     \
         return;                                                                    \
-    for (c = FIRST; c < LAST; c++) {                                               \
-        if (!(cond) || !command_ok(f, i, c, a, b))                                 \
-            continue;                                                              \
-        cmd[n] = c;                                                                \
-        val[n] = func_002FF230(c, i);                                              \
-        n++;                                                                       \
+    c = FIRST;                                                                     \
+    n = 0;                                                                         \
+    if (c < LAST) {                                                                \
+        pc = cmd;                                                                  \
+        pv = val;                                                                  \
+        do {                                                                       \
+            if (!(pre) || func_002FD000(c) != 0 || func_002FD3C0(c) != 0           \
+                || func_002FD310(f, c) == 0 || func_002FD050(c) != 0               \
+                || func_002FD1D0(f, c, 0) == 0 || func_002FD280(f, c) == 0         \
+                || func_00314C40(c, i, (unsigned int *)PS2_PTR(a), b) == 0         \
+                || !(cond))                                                        \
+                continue;                                                          \
+            *pc = c;                                                               \
+            *pv = func_002FF230(c, i);                                             \
+            pc++;                                                                  \
+            pv++;                                                                  \
+            n++;                                                                   \
+        } while (++c <= LAST - 1);                                                 \
     }                                                                              \
     if (n != 0) {                                                                  \
         func_002FF330(cmd, val, n);                                                \
         out[k + 1] = cmd[0];                                                       \
     }
 
-/* 0x00304110, 0x18C bytes. For the player's officers: commands 0x3B-0x40. */
+#pragma push
+#pragma opt_propagation off
+/* 0x00304110, 0x18C bytes, matching. For the player's officers: commands 0x3B-0x40. */
 void func_00304110(int *out, u32 i, int k, int a, int b)
 {
 #define FIRST 0x3B
 #define LAST 0x41
-    PLAYER_CHOICE(1)
+    PLAYER_CHOICE(1, 1)
 #undef FIRST
 #undef LAST
 }
+#pragma pop
 
-/* 0x003042A0, 0x1B8 bytes. Commands 0x41-0x47 (0x43 not while the force holds all regions but
+#pragma push
+#pragma opt_propagation off
+/* 0x003042A0, 0x1B8 bytes, matching. Commands 0x41-0x47 (0x43 not while the force holds all regions but
  * one). */
 void func_003042A0(int *out, u32 i, int k, int a, int b)
 {
 #define FIRST 0x41
 #define LAST 0x48
-    PLAYER_CHOICE(c != 0x43 || func_002FB3B0(f) != func_0030AB90() - 1)
+    PLAYER_CHOICE(1, c != 0x43 || func_002FB3B0(f) != func_0030AB90() - 1)
 #undef FIRST
 #undef LAST
 }
+#pragma pop
 
-/* 0x00304460, 0x1C4 bytes. Commands 0x48-0x4F (0x4F only in year kind 5 or when unlocked). */
+#pragma push
+#pragma opt_propagation off
+/* 0x00304460, 0x1C4 bytes, matching. Commands 0x48-0x4F (0x4F only in year kind 5 or when unlocked). */
 void func_00304460(int *out, u32 i, int k, int a, int b)
 {
 #define FIRST 0x48
 #define LAST 0x50
-    PLAYER_CHOICE(c != 0x4F || func_00327C00() == 5 || func_00328190(0x4F) != 0)
+    PLAYER_CHOICE(c != 0x4F || func_00327C00() == 5 || func_00328190(c) != 0, 1)
 #undef FIRST
 #undef LAST
 }
+#pragma pop
 
-/* 0x00304630, 0x1BC bytes. Commands 0x50-0x59 (0x58 only in year kind 0 or when unlocked). */
+#pragma push
+#pragma opt_propagation off
+/* 0x00304630, 0x1BC bytes, matching. Commands 0x50-0x59 (0x58 only in year kind 0 or when unlocked). */
 void func_00304630(int *out, u32 i, int k, int a, int b)
 {
 #define FIRST 0x50
 #define LAST 0x5A
-    PLAYER_CHOICE(c != 0x58 || func_00327C00() == 0 || func_00328190(0x58) != 0)
+    PLAYER_CHOICE(c != 0x58 || func_00327C00() == 0 || func_00328190(c) != 0, 1)
 #undef FIRST
 #undef LAST
 }
+#pragma pop
 
-/* 0x003047F0, 0x18C bytes. Commands 0x5A-0x62. */
+#pragma push
+#pragma opt_propagation off
+/* 0x003047F0, 0x18C bytes, matching. Commands 0x5A-0x62. */
 void func_003047F0(int *out, u32 i, int k, int a, int b)
 {
 #define FIRST 0x5A
 #define LAST 99
-    PLAYER_CHOICE(1)
+    PLAYER_CHOICE(1, 1)
 #undef FIRST
 #undef LAST
 }
+#pragma pop
 
 /* 0x00304980, 0x64 bytes, matching. 1 with `a`% chance, 2 with `b`%, else 3. */
 int func_00304980(int a, int b)
@@ -3248,26 +3572,34 @@ void func_00305480(u32 i, int r)
     }
 }
 
-/* 0x00305630, 0x240 bytes. A computer force whose leader sits at the front moves its leader
+/* 0x00305630, 0x240 bytes, matching. A computer force whose leader sits at the front moves its leader
  * back to a neighbouring second-line region (one of its wanted traits first, then the most
  * troops, then the largest). */
 void func_00305630(int f, int player, int *mark)
 {
-    int nb[8], home, best = 0x19, m, j;
-    u32 top = 0;
+    int nb[8];
+    int home;
+    int best;
+    int m;
+    int top;
+    int v;
+    int j;
+    int k;
+    int a;
+    int c;
 
     if (player != 0)
         return;
     home = func_002FB2D0(f);
     if (mark[home] >= 2)
         return;
+    best = 0x19;
+    top = 0;
     m = func_0030C4E0(home, nb);
     for (j = 0; j < m; j++) {
-        u32 v = 0;
-        int k;
-
         if (mark[nb[j]] != 2)
             continue;
+        v = 0;
         k = func_002F9EA0(f);
         if (func_002F9F10(k) != 0 && nb[j] == func_002FA060(f))
             v = 10;
@@ -3277,14 +3609,14 @@ void func_00305630(int f, int player, int *mark)
             best = nb[j];
             top = v;
         } else if (v == top) {
-            int a = func_0030B090(best), b = func_0030B090(nb[j]);
-
-            if (a < b) {
+            a = func_0030B090(best);
+            c = func_0030B090(nb[j]);
+            if (a < c) {
                 best = nb[j];
-            } else if (a == b) {
+            } else if (a == c) {
                 a = func_0030ACE0(best);
-                b = func_0030ACE0(nb[j]);
-                if (a < b || (a == b && func_0030CB50(0x32) != 0))
+                c = func_0030ACE0(nb[j]);
+                if (a < c || (a == c && func_0030CB50(0x32) != 0))
                     best = nb[j];
             }
         }
@@ -3977,24 +4309,30 @@ void func_001204B0(char *out, const char *format, ...);   /* sprintf */
  * the player's tied forces involved, 6 force list. */
 #define CPU_ATTACK() ((int *)PS2_PTR(func_002FC2C0()[0x1AD]))
 
-/* 0x00307610, 0x354 bytes. The region force `f` would attack this turn among those near its
+/* 0x00307610, 0x354 bytes, matching. The region force `f` would attack this turn among those near its
  * home not already in an event: an unowned one, its ally's or its envoy's first, then its plan
  * target, then the weakest; not the player's ally's regions, nor tied forces'. */
 int func_00307610(int f)
 {
-    int reg[28], ev = func_00307430(), n, ally, env, er = 0x19, best = 0x19, k;
-    u32 top = 0;
+    int reg[28], er, n, ally, env, ev, best, k;
+    int top;
 
+    ev = 0;
+    if (func_00307430() != 0)
+        ev = 1;
     func_0030B540(func_002FB2D0(f));
     n = func_0030B3B0(reg);
     func_0030B330();
     ally = func_00307240(f);
     env = func_002F9260(f);
-    if ((u32)env < 0x19F)
+    er = 0x19;
+    if (officer_in_range(env))
         er = func_002F5CC0(env);
+    top = 0;
+    best = 0x19;
     for (k = 0; k < n; k++) {
         int r = reg[k], pa, g;
-        u32 v;
+        int v;
 
         if (func_003074D0(r) != 0 || func_0030B240(r, 3) == 2)
             continue;
@@ -4014,12 +4352,13 @@ int func_00307610(int f)
         if (r == er)
             v += 20000;
         if (v == 0 && func_00307550(f, r) != 0)
-            v = 9000;
+            v += 9000;
         if (!IS_FORCE(best) || top < v) {
-            top = v;
             best = r;
+            top = v;
         } else if (v == top) {
             int a = func_0030C590(best), b = func_0030C590(r);
+
 
             if (b < a) {
                 best = r;
@@ -4148,24 +4487,35 @@ void func_00307F00(void)
     q[0] = 1;
 }
 
-/* 0x00307F50, 0x100 bytes. Step 1: the next force tries an attack (with its own random seed). */
+/* 0x00307F50, 0x100 bytes, matching. Step 1: the next force tries an attack (with its own random seed). */
 void func_00307F50(void)
 {
+    int *q = CPU_ATTACK();
     u32 seed = g_7000015C;
-    int *q = CPU_ATTACK(), g = ((int *)PS2_PTR(q[6]))[q[1]];
+    int g = ((int *)PS2_PTR(q[6]))[q[1]];
+    int ok;
 
-    if (!IS_FORCE(g) || func_002F8CB0(g) == 0) {
+    ok = 0;
+    if (g < 0)
+        ;
+    else if (g < (int)func_0030AB90())
+        ok = 1;
+    if (!ok) {
+        q[0] = 2;
+        return;
+    }
+    if (func_002F8CB0(g) == 0) {
         q[0] = 2;
         return;
     }
     g_7000015C = (g + func_003276A0()) | 1;
-    if (func_00307C50(g) == 0) {
+    if (func_00307C50(g) != 0) {
+        q[0] = 3;
+    } else {
         q[3] = -1;
         q[4] = 0;
         q[5] = 0;
         q[0] = 8;
-    } else {
-        q[0] = 3;
     }
     g_7000015C = seed | 1;
 }
@@ -4494,16 +4844,19 @@ u32 func_00308F80(u32 *l, int n, int any)
     return best;
 }
 
-/* 0x00309540, 0x1E8 bytes. Splits regions `l` (`n`) into connected groups: `st[2 + r]` is
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00309540, 0x1E8 bytes, matching. Splits regions `l` (`n`) into connected groups: `st[2 + r]` is
  * region `r`'s group (-1 for none), `st[1]` the number of groups and `st[0]` the one chosen. */
 void func_00309540(int *st, int *l, int n)
 {
-    int cnt[28], grp = 0, best, x, y;
+    int cnt[28], best, x, y, grp;
 
     for (x = 0; x < 0x19; x++) {
         st[x + 2] = -1;
         cnt[x] = 0;
     }
+    grp = 0;
     for (x = 0; x < n; x++) {
         if (st[l[x] + 2] != -1)
             continue;
@@ -4517,14 +4870,19 @@ void func_00309540(int *st, int *l, int n)
         func_0030B330();
         grp++;
     }
-    best = grp == 1 ? 0 : -1;
-    for (x = 0; x < grp; x++) {
-        if (best == -1 || cnt[x] > 0 || (cnt[x] == 0 && func_0030CB00(2) != 0))
-            best = x;
+    if (grp == 1) {
+        best = 0;
+    } else {
+        best = -1;
+        for (x = 0; x < grp; x++) {
+            if (best == -1 || cnt[x] > 0 || (cnt[x] == 0 && func_0030CB00(2) != 0))
+                best = x;
+        }
     }
     st[0] = best;
     st[1] = grp;
 }
+#pragma pop
 
 #pragma push
 #pragma opt_propagation off
@@ -5516,7 +5874,10 @@ int func_0030BDB0(int r)
 }
 #pragma pop
 
-/* 0x0030BEE0, 0x140 bytes. Marks the other forces' regions with officers that are not a home;
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
+/* 0x0030BEE0, 0x140 bytes, matching. Marks the other forces' regions with officers that are not a home;
  * whether any. */
 int func_0030BEE0(int r)
 {
@@ -5541,6 +5902,7 @@ int func_0030BEE0(int r)
     }
     return any;
 }
+#pragma pop
 
 #pragma push
 #pragma opt_propagation off

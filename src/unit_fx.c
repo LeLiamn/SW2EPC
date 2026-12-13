@@ -35,7 +35,7 @@ extern u32 g_00410670[12];               /* the weapon element effects, by bit *
 #define g_70000D60 (*(int *)PS2_PTR(0x70000D60))  /* (scratchpad) the effect layer */
 
 
-int func_00240000(int k, u8 *a, u8 c, FxSlots *s, int part, u32 bits, u32 bit, u32 f, int keep);
+int func_00240000(int k, u8 *a, int c, FxSlots *s, int part, u32 bits, u32 bit, u32 f, int keep);
 int func_00240120(int k, u8 *a, FxSlots *s, u32 bits, u32 bit, u32 c);
 void func_002401C0(u8 *a, FxSlots *s, int part);
 int func_00240420(u32 k);
@@ -145,25 +145,26 @@ void func_0023F2C0(u8 *a, FxSlots *s, u32 bits, u8 *c)
     }
 }
 
-/* 0x00240000, 0x114 bytes. Turns effect `k` of part `part` on or off as bit `bit` of `bits`
- * changes against the shown ones; whether it changed. */
-int func_00240000(int k, u8 *a, u8 c, FxSlots *s, int part, u32 bits, u32 bit, u32 f, int keep)
+/* 0x00240000, 0x114 bytes, matching. Turns effect `k` of part `part` on or off as bit `bit` of `bits`
+ * changes against the shown ones; whether it changed (or was due to show). */
+int func_00240000(int k, u8 *a, int c, FxSlots *s, int part, u32 bits, u32 bit, u32 f, int keep)
 {
-    if ((bits & bit) == 0 || (s->shown & bit) != 0) {
-        if ((bits & bit) == 0 && (s->shown & bit) != 0) {
+    int r = 0;
+
+    if ((bits & bit) != 0 && (s->shown & bit) == 0) {
+        if (keep == 0 && (c & 0xFF) < 0x2E) {
             if (SW2E_PGET(u8 *, s->part[part]) != 0)
                 func_002401C0(a, s, part);
-            return 1;
+            g_70000D60 = 0;
+            SW2E_PSET(s->part[part], (u8 *)PS2_PTR(func_001C87B0(k, PS2_ADDR(a), (u8)c, f | 1)));
         }
-        return 0;
+        r = 1;
+    } else if ((bits & bit) == 0 && (s->shown & bit) != 0) {
+        if (SW2E_PGET(u8 *, s->part[part]) != 0)
+            func_002401C0(a, s, part);
+        r = 1;
     }
-    if (keep != 0 || c >= 0x2E)
-        return 0;
-    if (SW2E_PGET(u8 *, s->part[part]) != 0)
-        func_002401C0(a, s, part);
-    g_70000D60 = 0;
-    SW2E_PSET(s->part[part], (u8 *)PS2_PTR(func_001C87B0(k, PS2_ADDR(a), c, f | 1)));
-    return 1;
+    return r;
 }
 
 /* 0x00240120, 0x94 bytes, matching. Starts aura `k` of colour `c` when bit `bit` turns on and no aura of
@@ -191,29 +192,31 @@ int func_00240120(int k, u8 *a, FxSlots *s, u32 bits, u32 bit, u32 c)
     return r;
 }
 
-/* 0x002401C0, 0xB8 bytes. Stops part `part`'s effect (kept as a fading trail when there is room). */
+/* 0x002401C0, 0xB8 bytes, matching. Stops part `part`'s effect (kept as a fading trail when there is room). */
 void func_002401C0(u8 *a, FxSlots *s, int part)
 {
-    SW2E_PFIELD(u8 *) *slot = &s->part[part];
-    u8 *p = SW2E_PGET(u8 *, *slot);
+    SW2E_PFIELD(u8 *) *slot = (SW2E_PFIELD(u8 *) *)((u8 *)s->part + part * 4);
 
-    if (p == 0)
+#define P_ SW2E_PGET(u8 *, *slot)
+    if (P_ == 0)
         return;
-    if (func_00240420(a[0x14E]) == 0) {
-        if (p != 0)
-            *(u32 *)(p + 0x38) |= 8;
-        SW2E_PSET(*slot, 0);
-    } else {
+    if (func_00240420(a[0x14E]) != 0) {
         u32 f;
+        u8 *q;
 
-        *(int *)(p + 0xFC) = 1;
-        func_00240450(a[0x14E], p);
-        f = *(u32 *)(p + 0x34);
-        *(u32 *)(p + 0x34) = f & ~1;
-        *(u32 *)(p + 0x34) = f & ~3;
-        *(u32 *)(p + 0x34) |= 0x800;
+        *(int *)(P_ + 0xFC) = 1;
+        func_00240450(a[0x14E], P_);
+        q = P_;
+        f = *(u32 *)(q + 0x34) & ~1;
+        *(u32 *)(q + 0x34) = f;
+        *(u32 *)(q + 0x34) = f & ~2;
+        *(u32 *)(P_ + 0x34) |= 0x800;
+        SW2E_PSET(*slot, 0);
+    } else if (P_ != 0) {
+        *(u32 *)(P_ + 0x38) |= 8;
         SW2E_PSET(*slot, 0);
     }
+#undef P_
 }
 
 /* 0x00240280, 0x38 bytes, matching. Stops all part effects. */
@@ -363,59 +366,78 @@ void func_00240640(u32 k, u8 *e)
     }
 }
 
-/* 0x002406D0, 0xC0 bytes. Ends all of actor `k`'s effects. */
+/* 0x002406D0, 0xC0 bytes, matching. Ends all of actor `k`'s effects. */
 void func_002406D0(u32 k)
 {
-    u8 *a;
+    FxSlots *s;
     u32 j;
+    u8 *a;
+    int i = k & 0xFF;
 
-    k &= 0xFF;
-    if (k >= 0x8F)
+    if (i >= 0x8F)
         return;
-    a = g_00574DE0[k];
-    func_00240280(&g_0074B868[k]);
-    func_002402C0(&g_0074B868[k]);
-    func_00240300(&g_0074B868[k]);
-    g_0074B868[k].shown = 0;
+    s = &g_0074B868[i];
+    a = g_00574DE0[i];
+    func_00240280(s);
+    func_002402C0(s);
+    func_00240300(s);
+    s->shown = 0;
     func_00253790(a);
     for (j = 0; j < 10; j++, a += 0x30) {
-        if (*(int *)(a + 0x478) != 0) {
-            func_002088C0((u8 *)PS2_PTR(*(int *)(a + 0x478)));
-            *(int *)(a + 0x478) = 0;
+        u8 *e = a + 0x450;
+
+        if (*(int *)(e + 0x28) != 0) {
+            func_002088C0((u8 *)PS2_PTR(*(int *)(e + 0x28)));
+            *(int *)(e + 0x28) = 0;
         }
     }
 }
 
-/* 0x00240790, 0x220 bytes. Updates actor `k`'s effects to bits `bits` (weapon colours from its
+#pragma push
+#pragma opt_strength_reduction off
+/* 0x00240790, 0x220 bytes, matching. Updates actor `k`'s effects to bits `bits` (weapon colours from its
  * weapon's element bits). */
 void func_00240790(u32 k, u32 bits)
 {
-    u8 *a, *wp;
-    FxSlots *s;
-    u8 c[2];
+    u8 *wp;
+    u32 n;
     u32 last;
+    FxSlots *s;
+    u32 j;
+    u8 *p;
+    u8 *a;
+    u8 c[2];
+    int i;
 
-    k &= 0xFF;
-    if (k >= 0x8F)
+    i = k & 0xFF;
+    if (i >= 0x8F)
         return;
-    a = g_00574DE0[k];
+    a = g_00574DE0[i];
     if (*(int *)(a + 0x11C) == 0)
         return;
-    s = &g_0074B868[k];
+    s = &g_0074B868[i];
     wp = PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (a + 0x210)) + 0x14));
-    if (wp == 0) {
-        c[0] = 0x2E;
-        c[1] = 0x2E;
-    } else {
-        u32 j = 0, n = 0;
-
+    if (wp != 0) {
+        j = 0;
+        n = 0;
+        p = c;
         while (j < 0xC && n < 2) {
-            if ((*(u16 *)(wp + 0x12) & 1 << j) != 0)
-                c[n++] = (u8)g_00410670[j];
+            if ((*(u16 *)(wp + 0x12) & 1 << j) != 0) {
+                *p++ = (u8)g_00410670[j];
+                n++;
+            }
             j++;
         }
-        for (; n < 2; n++)
-            c[n] = 0x2E;
+        if (n < 2) {
+            p = &c[n];
+            do {
+                *p++ = 0x2E;
+                n++;
+            } while (n < 2);
+        }
+    } else {
+        c[0] = 0x2E;
+        c[1] = 0x2E;
     }
     last = s->shown;
     if ((bits & 0x1F) != 0 || (last & 0x1F) != 0)
@@ -430,39 +452,39 @@ void func_00240790(u32 k, u32 bits)
         func_0023F2C0(a, s, bits & 0x1F00000, c);
     s->shown = bits;
 }
+#pragma pop
 
-/* 0x00240CA0, 0x110 bytes. A mounted target for actor `u` (kind under 2, not riding, its
+/* 0x00240CA0, 0x110 bytes, matching. A mounted target for actor `u` (kind under 2, not riding, its
  * action allowing it: bit 3 of the action's flags, not bit 5): the first rider (mount kind 1)
  * within 260 flat / 220 high, not riding itself, in an action below 3, not inside a blocked
  * area cell, and in clear sight of `u` (0x001F2EF0 from u+0x90 to its +0x90 with u's radius
  * and range); 0 for none. */
 u8 *func_00240CA0(u8 *u)
 {
-    u8 *v, *body;
+    u8 *v, *body, *p;
     u32 f;
+    u32 rec[0x10];
 
-    if (u[0x14E] >= 2 || *(int *)(u + 0x288) != 0)
+    p = u + 0x1E0;
+    if (u[0x14E] >= 2)
         return 0;
-    f = *(u32 *)((u8 *)PS2_PTR(*(u32 *)(u + 0x210)) + 0x18);
-    if ((f & 8) == 0 || (f & 0x20) != 0)
-        return 0;
-    v = (u8 *)func_001748B0(260.0f, 220.0f, u, 1);
-    if (v == 0 || *(int *)(v + 0x28C) != 0 || *(u16 *)PS2_PTR(*(u32 *)(v + 0x210)) >= 3)
-        return 0;
-    if (func_001F3700(*(float *)((u8 *)PS2_PTR(*(u32 *)(v + 0x114)) + 0x88), (float *)(v + 0x90)) != 0)
-        return 0;
-    {
-        u32 rec[0x10];
-
-        body = (u8 *)PS2_PTR(*(u32 *)(u + 0x114));
-        rec[0] = PS2_ADDR(u + 0x90);
-        rec[1] = PS2_ADDR(v + 0x90);
-        rec[2] = PS2_ADDR(u);
-        ((float *)rec)[3] = *(float *)(body + 0x88);
-        ((float *)rec)[4] = *(float *)(body + 0x84);
-        func_001F2EF0((u8 *)rec);
-        if (((u8 *)rec)[0x18] == 0)
-            return v;
+    if (*(int *)(p + 0xA8) == 0) {
+        f = *(u32 *)((u8 *)PS2_PTR(*(u32 *)(p + 0x30)) + 0x18);
+        if ((f & 8) != 0 && (f & 0x20) == 0) {
+            v = (u8 *)func_001748B0(260.0f, 220.0f, u, 1);
+            if (v != 0 && *(int *)(v + 0x28C) == 0 && *(u16 *)PS2_PTR(*(u32 *)(v + 0x210)) < 3U
+                && func_001F3700(*(float *)((u8 *)PS2_PTR(*(u32 *)(v + 0x114)) + 0x88), (float *)(v + 0x90)) == 0) {
+                rec[0] = PS2_ADDR(u + 0x90);
+                rec[1] = PS2_ADDR(v + 0x90);
+                rec[2] = PS2_ADDR(u);
+                body = (u8 *)PS2_PTR(*(u32 *)(u + 0x114));
+                ((float *)rec)[3] = *(float *)(body + 0x88);
+                ((float *)rec)[4] = *(float *)(body + 0x84);
+                func_001F2EF0((u8 *)rec);
+                if (((u8 *)rec)[0x18] == 0)
+                    return v;
+            }
+        }
     }
     return 0;
 }

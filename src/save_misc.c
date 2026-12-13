@@ -101,30 +101,34 @@ void func_003DCA30(void)
  * group, 30 otherwise, 45 in all three slots). */
 int func_003DCF20(u8 *c, u8 i, u32 n)
 {
-    u32 lim = 0x1E, k;
+    u32 lim, k;
+    int j;
     u8 *r;
+    u32 m;
 
     if (func_001F1B90(c) != 0)
         return 0;
-    if (i == 0) {
-        for (k = 0; k < 2; k++) {
-            if (*(int *)(g_00669D60 + 0xA0 + k * 0x48) != 0
-                && *(u16 *)c == *((u16 *)func_0033B730(func_0035DD10(k)))) {
-                lim = 10;
+    lim = 0x1E;
+    if ((u32)i < 1) {
+        for (j = 0; j < 2; j++) {
+            if (*(int *)(g_00669D60 + 0xA0 + j * 0x48) != 0
+                && *(u16 *)c == *((u16 *)func_0033B730(func_0035DD10(j)))) {
+                lim /= 3;
                 break;
             }
         }
     }
     r = CELL(c);
-    n &= 0xFF;
-    if (n + r[i + 0xC] >= lim)
+    m = (u8)n;
+    if (m + r[i + 0xC] >= lim)
         return 0;
     for (k = 0; k < 3; k++) {
-        n += r[(k & 0xFF) + 0xC];
-        if (n > 0x2D)
+        m += r[(k & 0xFF) + 0xC];
+        if (m > 0x2D)
             return 0;
     }
     return 1;
+
 }
 
 /* 0x003DD0C0, 0x108 bytes, matching. Whether unit `o` may enter cell `c`. */
@@ -320,15 +324,31 @@ void func_003DDA00(void)
     }
 }
 
+/* The report marker's start at line `step` (fixed, not moving). */
+static inline void report_line_start(WindowAnim *w, int step)
+{
+    short y = g_0045C568[step] + 0x5A;
+
+    w->x0 = -0x80; w->y0 = y; w->w0 = 0x80; w->h0 = 0x1C;
+    w->x1 = -0x80; w->y1 = y; w->w1 = 0x80; w->h1 = 0x1C;
+    w->frames = 0; w->timer = 0;
+    w->alpha0 = 0x80; w->alpha1 = 0x80;
+}
+
 /* 0x003DDB20, 0xAC bytes. */
 void func_003DDB20(void)
 {
     u8 *p = func_0021A630();
     WindowAnim *w = (WindowAnim *)(p + 0x115C);
+    int s;
 
     *(int *)(p + 0x1170) = 0;
-    REPORT_LINE(w, 0);
+    report_line_start(w, *(int *)(p + 0x1170));
+    s = *(int *)(p + 0x1170);
+    w->x1 = 0x32; w->y1 = g_0045C568[s] + 0x5A; w->w1 = 0x80; w->h1 = 0x1C;
+    w->alpha1 = 0x80; w->frames = 8;
 }
+
 
 extern u8 g_00772670[0xC];               /* a gauge (func_002C5AE0) */
 

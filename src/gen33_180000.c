@@ -1265,42 +1265,51 @@ u8 *func_0020EEC0(u8 *p)
   return (u8 *)(param_1 + 0x20);
 }
 
-/* 0x00228320, 0x80 bytes. */
-int func_00228320(u32 *param_1)
+/* One GS quadword (packet writes go through put_qword33, which the original inlines). */
+typedef struct {
+    unsigned long long lo, hi;
+} Qword33;
+
+static inline Qword33 *put_qword33(Qword33 *q, unsigned long long lo, unsigned long long hi)
 {
-  *param_1 = 0x10000003;
-  param_1[1] = 0;
-  param_1[2] = 0x11000000;
-  param_1[3] = 0x50000003;
-  *(unsigned long long *)(param_1 + 4) = 0x1000000000008002;
-  *(unsigned long long *)(param_1 + 6) = 0xe;
-  *(unsigned long long *)(param_1 + 8) = 0x40099;
-  *(unsigned long long *)(param_1 + 10) = 0x4c;
-  *(unsigned long long *)(param_1 + 0xc) = 0x7c0000007800;
-  *(unsigned long long *)(param_1 + 0xe) = 0x18;
-  return PS2_ADDR(param_1 + 0x10);
+    q->lo = lo;
+    q->hi = hi;
+    return q + 1;
 }
 
-/* 0x002283A0, 0xB4 bytes. */
+/* 0x00228320, 0x80 bytes, matching. */
+int func_00228320(u32 *param_1)
+{
+    Qword33 *q;
+
+    param_1[0] = 0x10000003;
+    param_1[1] = 0;
+    param_1[2] = 0x11000000;
+    param_1[3] = 0x50000003;
+    q = (Qword33 *)(param_1 + 4);
+    q = put_qword33(q, 0x1000000000008002ULL, 0xe);
+    q = put_qword33(q, 0x40099, 0x4c);
+    q = put_qword33(q, 0x7c0000007800ULL, 0x18);
+    return PS2_ADDR(q);
+}
+
+/* 0x002283A0, 0xB4 bytes, matching. */
 int func_002283A0(u32 *param_1)
 {
-  *param_1 = 0x10000003;
-  param_1[1] = 0;
-  param_1[2] = 0x11000000;
-  param_1[3] = 0x50000003;
-  *(unsigned long long *)(param_1 + 4) = 0x1000000000008002;
-  *(unsigned long long *)(param_1 + 6) = 0xe;
-  *(unsigned long long *)(param_1 + 8) = 0x80040;
-  *(unsigned long long *)(param_1 + 10) = 0x4c;
-  if ((*(u32 *)(g_0045D1F0 + 0x0)) == 0) {
-    *(unsigned long long *)(param_1 + 0xc) = 0x790000007000;
-    *(unsigned long long *)(param_1 + 0xe) = 0x18;
-  }
-  else {
-    *(unsigned long long *)(param_1 + 0xc) = 0x790800007000;
-    *(unsigned long long *)(param_1 + 0xe) = 0x18;
-  }
-  return PS2_ADDR(param_1 + 0x10);
+    Qword33 *q;
+
+    param_1[0] = 0x10000003;
+    param_1[1] = 0;
+    param_1[2] = 0x11000000;
+    param_1[3] = 0x50000003;
+    q = (Qword33 *)(param_1 + 4);
+    q = put_qword33(q, 0x1000000000008002ULL, 0xe);
+    q = put_qword33(q, 0x80040, 0x4c);
+    if ((*(u32 *)(g_0045D1F0 + 0x0)) != 0)
+        param_1 = (u32 *)put_qword33(q, 0x790800007000ULL, 0x18);
+    else
+        param_1 = (u32 *)put_qword33(q, 0x790000007000ULL, 0x18);
+    return PS2_ADDR(param_1);
 }
 /* MISSING ['0x45d1f0'] */
 
@@ -1698,42 +1707,39 @@ void func_002E5810(void)
   return;
 }
 
-/* 0x002E59C0, 0x7C bytes. */
+/* 0x002E59C0, 0x7C bytes, matching. */
 int func_002E59C0(u32 *param_1)
 {
-  *param_1 = 0x10000003;
-  param_1[1] = 0;
-  param_1[2] = 0x13000000;
-  param_1[3] = 0x50000003;
-  *(unsigned long long *)(param_1 + 4) = 0x1000000000008002;
-  *(unsigned long long *)(param_1 + 6) = 0xe;
-  *(unsigned long long *)(param_1 + 8) = 0x20099;
-  *(unsigned long long *)(param_1 + 10) = 0x4c;
-  *(unsigned long long *)(param_1 + 0xc) = 0x7c0000007c00;
-  *(unsigned long long *)(param_1 + 0xe) = 0x18;
-  return PS2_ADDR(param_1 + 0x10);
+    Qword33 *q;
+
+    param_1[0] = 0x10000003;
+    param_1[1] = 0;
+    param_1[2] = 0x13000000;
+    param_1[3] = 0x50000003;
+    q = (Qword33 *)(param_1 + 4);
+    q = put_qword33(q, 0x1000000000008002ULL, 0xe);
+    q = put_qword33(q, 0x20099, 0x4c);
+    q = put_qword33(q, 0x7c0000007c00ULL, 0x18);
+    return PS2_ADDR(q);
 }
 
-/* 0x002E5A40, 0xB4 bytes. */
+/* 0x002E5A40, 0xB4 bytes, matching. */
 int func_002E5A40(u32 *param_1)
 {
-  *param_1 = 0x10000003;
-  param_1[1] = 0;
-  param_1[2] = 0x13000000;
-  param_1[3] = 0x50000003;
-  *(unsigned long long *)(param_1 + 4) = 0x1000000000008002;
-  *(unsigned long long *)(param_1 + 6) = 0xe;
-  *(unsigned long long *)(param_1 + 8) = 0x80040;
-  *(unsigned long long *)(param_1 + 10) = 0x4c;
-  if ((*(int *)g_0045D1F0) == 0) {
-    *(unsigned long long *)(param_1 + 0xc) = 0x790000007000;
-    *(unsigned long long *)(param_1 + 0xe) = 0x18;
-  }
-  else {
-    *(unsigned long long *)(param_1 + 0xc) = 0x790800007000;
-    *(unsigned long long *)(param_1 + 0xe) = 0x18;
-  }
-  return PS2_ADDR(param_1 + 0x10);
+    Qword33 *q;
+
+    param_1[0] = 0x10000003;
+    param_1[1] = 0;
+    param_1[2] = 0x13000000;
+    param_1[3] = 0x50000003;
+    q = (Qword33 *)(param_1 + 4);
+    q = put_qword33(q, 0x1000000000008002ULL, 0xe);
+    q = put_qword33(q, 0x80040, 0x4c);
+    if ((*(int *)g_0045D1F0) != 0)
+        param_1 = (u32 *)put_qword33(q, 0x790800007000ULL, 0x18);
+    else
+        param_1 = (u32 *)put_qword33(q, 0x790000007000ULL, 0x18);
+    return PS2_ADDR(param_1);
 }
 
 /* MISSING ['0x7a1c10', '0x7a1c14', '0x7a1c18', '0x7a1c1c', '0x7a1e30', '0x7a1e34'] */

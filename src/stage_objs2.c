@@ -557,15 +557,14 @@ int func_002C2240(int k, int a, char c)
     return 1;
 }
 
-/* 0x002C2D80, 0xC8 bytes. Loads the map's breakable object records. */
+/* 0x002C2D80, 0xC8 bytes, matching. Loads the map's breakable object records. */
 void func_002C2D80(int *rec, u32 size)
 {
-    u32 n = size >> 6;
     u8 *d = g_00795690[0];
+    u32 n = size >> 6;
 
     g_0045D5BC = 0;
-    while (n != 0) {
-        n--;
+    while (n--) {
         if ((u32)rec[0] == MAP_ID()) {
             func_00118AC0((unsigned int *)(d), (unsigned char *)(rec), 0x40);
             d += 0x40;
@@ -579,12 +578,23 @@ void func_002C2D80(int *rec, u32 size)
 void func_002C2E50(u8 *u)
 {
     u32 k;
+    u32 n;
+    u8 *a;
+    u8 *b;
+    float lo;
+    float h;
+    float y;
+    float top;
 
-    for (k = 0; k < g_0045D5BC; k++) {
-        u8 *a = g_00795690[k], *b = g_00795610[k];
-        float y = *(float *)(u + 4);
-
-        if (*(float *)(a + 0x10) < y && y <= *(float *)(a + 0x10) + *(float *)(a + 0x14)) {
+    n = g_0045D5BC;
+    for (k = 0; k < n; k++) {
+        a = g_00795690[k];
+        b = g_00795610[k];
+        lo = *(float *)(a + 0x10);
+        h = *(float *)(a + 0x14);
+        y = *(float *)(u + 4);
+        top = lo + h;
+        if (lo < y && y <= top) {
             u8 *o = PS2_LOADP(u8 *, (b + 8));
 
             if (o != 0)
@@ -964,21 +974,41 @@ int func_002C2110(int k, u8 *data)
     return *(u8 *)&g_0045D5C4;
 }
 
-/* 0x002C1600, 0x84 bytes. Kind 16, state: whether the map's gate owned by `*data` (+0xB of the
- * 12-byte gate records, map +0x10C, count +0x10A) is open (its bit at 0x0073DC98). */
+#ifdef SW2E_PC
+extern ps2ptr g_0045D2F0_a;
+#define g_0045D2F0 ((u8 *)PS2_PTR(g_0045D2F0_a))
+#else
+extern u8 *g_0045D2F0;
+#endif
+extern u8 g_0073DC98[];                  /* the gates' open bits */
+
+#pragma push
+#pragma opt_propagation off
+/* 0x002C1600, 0x84 bytes, matching. Kind 16, state: whether the map's gate owned by `*data`
+ * (+0xB of the 12-byte gate records, map +0x10C, count +0x10A) is open (its bit at 0x0073DC98). */
 int func_002C1600(int k, u8 *data)
 {
-    u8 *map = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D2F0)), *g;
     int i;
+    u8 *map = g_0045D2F0, *g;
+    u32 n;
 
-    if (map[0x10A] == 0)
-        return 0;
-    g = (u8 *)PS2_PTR(*(u32 *)(map + 0x10C));
-    for (i = 0; i < map[0x10A]; i++, g += 0xC)
-        if ((char)g[0xB] == (char)data[0])
-            return (((u8 *)PS2_PTR(0x0073DC98))[i >> 3] & 1 << (i & 7) & 0xFF) != 0;
+    i = 0;
+    n = map[0x10A];
+    if (n != 0) {
+        g = (u8 *)PS2_PTR(*(u32 *)(map + 0x10C));
+        do {
+            if (g[0xB] == data[0]) {
+                u32 v = g_0073DC98[i >> 3];
+
+                return (v & (u8)(1 << (i % 8))) != 0;
+            }
+            i++;
+            g += 0xC;
+        } while ((u32)i < n);
+    }
     return 0;
 }
+#pragma pop
 
 /* 0x002C25A0, 0xC bytes, matching. Kind 20, before: clears g_0045D5C0. */
 int func_002C25A0(int k, u8 *data, int how)

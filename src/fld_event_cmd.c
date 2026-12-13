@@ -2090,9 +2090,25 @@ void func_0035B9D0(u8 **g, u8 **h)
     func_00357420(0x40, GROUP_INDEX(g), 0, 2, 0);
 }
 
-/* 0x0035BA30, 0xC4 bytes. Command: group comment `a` by group `b` about group `c`. */
+#ifndef SW2E_PC
+typedef struct { void (*f[13])(u8 **, u8 **); } CommentFns;
+#endif
+
+/* 0x0035BA30, 0xC4 bytes, matching. Command: group comment `a` by group `b` about group `c`. */
 void func_0035BA30(EvCmd *c)
 {
+#ifndef SW2E_PC
+    CommentFns t = *(CommentFns *)g_004157A0;
+    u32 a = c->a;
+    u32 b = c->b;
+    u32 hi = c->c;
+
+    if (a < 0xD) {
+        u8 **g = GROUP(b);
+
+        t.f[a](g, hi < 0x47 ? GROUP(hi) : 0);
+    }
+#else
     void (*t[13])(u8 **, u8 **);
     u16 hi = c->c;
     int k;
@@ -2101,6 +2117,7 @@ void func_0035BA30(EvCmd *c)
         t[k] = g_004157A0[k];
     if (c->a < 0xD)
         t[c->a](GROUP(c->b), hi < 0x47 ? GROUP(hi) : 0);
+#endif
 }
 
 /* 0x0035BB00, 0x34 bytes, matching. Message 0x89 with func_0036F900's value (below 0x1F). */
@@ -2134,14 +2151,14 @@ void func_0035BBB0(void)
 
 /* 0x0035BBD0, 0x198 bytes. Command: group `a`'s mission event (messages 0x9E-0xA1, then the
  * mission's own line). */
+typedef struct { u32 v[8]; } Words8;
+
 void func_0035BBD0(EvCmd *c)
 {
+    Words8 t = *(Words8 *)g_004157E0;
     u16 i = c->a;
-    u32 t[8], k, m;
-    int j;
+    u32 k, m;
 
-    for (j = 0; j < 8; j++)
-        t[j] = g_004157E0[j];
     func_00357000(i);
     if ((PS2_LOADP(u8 *, GROUP(i)))[0x79] == 1) {
         func_00357170(0x9E, i);
@@ -2152,7 +2169,7 @@ void func_0035BBD0(EvCmd *c)
     }
     k = func_003F55E0();
     if (k < 8) {
-        m = t[k];
+        m = t.v[k];
         switch (k) {
         case 0:
         case 1:
@@ -2475,23 +2492,24 @@ void func_0035C8C0(int a)
     func_0035C5E0((int (*)(EvCmd *, int, int))func_0035C830, a, 0);
 }
 
-/* 0x0035C8F0, 0xE0 bytes. Removes the running timers (but the command ones). */
+/* 0x0035C8F0, 0xE0 bytes, matching. Removes the running timers (but the command ones). */
 void func_0035C8F0(void)
 {
-    u8 *s = g_005BA690;
+    u8 *p;
     u32 k = 0;
+    int del;
+    u32 j;
+    u8 *s = g_005BA690;
 
     do {
-        u8 *p = s + 0x1C10;
-        int del = 1;
+        p = s + 0x1C10;
+        del = 1;
 
         if (!(p[0] & 1))
             del = 0;
         if ((p[0] & 2) != 0 && p[2] >= 0x32)
             del = 0;
         if (del) {   /* the timer removal, inlined */
-            u32 j;
-
             *p &= 0xFC;
             for (j = k; j < 0x3F; j++) {
                 func_00118AC0((unsigned int *)(p), p + 4, 4);

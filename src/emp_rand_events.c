@@ -21,11 +21,13 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
-extern u32 g_7000015C;                   /* (scratchpad) the random seed */
-#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
+#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
 
-extern int g_0045D894, g_0045D898, g_0045D89C, g_0045D8A0;  /* scene manager states */
-extern u8 g_00669DB2, g_00669DB8;
+extern int g_0045D880[];   /* the scene manager (main.c): +0x14 previous, +0x18 current, +0x1C next, +0x20 requested */
+#define SCENE_W(o) (g_0045D880[(o) / 4])
+extern u8 g_00669DB2[];    /* (settings) a volume */
+extern u32 g_00669DB8[];   /* (settings) the game mode */
 extern int g_0045D728, g_0045D72C, g_0045D730, g_0045D734, g_0045D738, g_0045D73C;
 extern int g_0045D740, g_0045D020;       /* (small data) */
 extern char g_0069395E, g_006935DC;
@@ -53,19 +55,21 @@ void func_003319A0(int k);
 void func_003315E0(int k);
 int func_001204B0(char *to, const char *f, ...);
 int func_001207E0(const char *a, const char *b);
+char *func_00120928(char *to, const char *from);
 int func_003303B0(int k);
 int func_003301A0(int k);
 
 #define PROVINCE_OK(p) ((p) >= 0 && (p) < func_0030AB90())
 
-/* 0x003300D0, 0x8C bytes. Starts still 0x1BC (a message about officer 0x1A). */
+/* 0x003300D0, 0x8C bytes, matching. Starts still 0x1BC (a message about officer 0x1A). */
 int func_003300D0(void)
 {
+    char name[32];
+
     func_003303B0(0x1BC);
     func_0032F770(0x1BC);
-    func_002F8DB0(func_002F4080(0x1A));
-    func_00390760(0x6C);
-    func_002F2890(0x1A);
+    func_00120928(name, func_002F8DB0(func_002F4080(0x1A)));
+    func_001204B0(g_007B4E60, (const char *)(func_00390760(0x6C)), func_002F2890(0x1A), name);
     func_00374EE0(PS2_ADDR(g_007B4E60));
     func_002F7610(0x1A);
     return 5;
@@ -83,27 +87,26 @@ int func_00330160(void)
     return r;
 }
 
-/* 0x003301A0, 0x14C bytes. Starts scene `k` (< 0x1B). */
+/* 0x003301A0, 0x14C bytes, matching. Starts scene `k` (< 0x1B). */
 int func_003301A0(int k)
 {
     func_00228180();
-    func_0017E0C0(g_00669DB2 * 8 / 10, 0x1E);
+    func_0017E0C0(g_00669DB2[0] * 8 / 10, 0x1E);
     func_0017DEA0(1);
     func_0032F770(k);
     func_0032FAA0();
     func_003638D0();
-    g_0045D894 = g_0045D898;
-    g_00669DB8 = 0;
-    if (g_0045D89C > 0x17 && g_0045D8A0 > 0x17)
-        g_0045D89C = 9;
-    if (g_0045D8A0 < 0x18 && g_0045D898 != g_0045D8A0) {
-        g_0045D894 = g_0045D898;
-        g_0045D898 = g_0045D8A0;
-        g_0045D89C = 0x18;
+    g_00669DB8[0] = 0;
+    if (SCENE_W(0x1C) >= 0x18 && SCENE_W(0x20) >= 0x18)
+        *(volatile int *)&SCENE_W(0x1C) = 9;
+    if (SCENE_W(0x20) < 0x18 && SCENE_W(0x18) != SCENE_W(0x20)) {
+        SCENE_W(0x14) = SCENE_W(0x18);
+        SCENE_W(0x18) = SCENE_W(0x20);
+        SCENE_W(0x1C) = 0x18;
     } else {
-        g_0045D894 = g_0045D898;
-        g_0045D898 = g_0045D89C;
-        g_0045D89C = g_0045D8A0;
+        SCENE_W(0x14) = SCENE_W(0x18);
+        SCENE_W(0x18) = SCENE_W(0x1C);
+        SCENE_W(0x1C) = SCENE_W(0x20);
     }
     func_0032E7A0(1);
     func_00334670(k);
@@ -438,30 +441,39 @@ int func_00331AE0(void)
     return r;
 }
 
-/* 0x00331CB0, 0x1B8 bytes. Picks new random provinces for the four rumour slots (50%). */
+/* 0x00331CB0, 0x1B8 bytes, matching. Picks new random provinces for the four rumour slots (50%). */
 void func_00331CB0(void)
 {
-    int k, i, p = 0;
+    int k, i, p;
 
+#ifdef SW2E_PC
+    p = 0;   /* (the original leaves it unset when there is no province) */
+#endif
     for (k = 0; k < 4; k++) {
         if (RANDOM() % 100 < 0x32)
             continue;
         for (i = 0; i < func_0030AB90() * 5; i++) {
             int n = func_0030AB90();
 
-            p = n == 0 ? 0 : (int)RANDOM() % n;
+            p = n != 0 ? RANDOM() % n : 0;
             if (p != func_00327F60() && p != func_00327FD0() && p != func_00328040()
                 && p != func_003280B0())
                 break;
         }
-        if (k == 3)
-            func_00328050(p);
-        else if (k == 2)
-            func_00327FE0(p);
-        else if (k == 1)
-            func_00327F70(p);
-        else if (k == 0)
+        switch (k) {
+        case 0:
             func_00327F00(p);
+            break;
+        case 1:
+            func_00327F70(p);
+            break;
+        case 2:
+            func_00327FE0(p);
+            break;
+        case 3:
+            func_00328050(p);
+            break;
+        }
     }
 }
 

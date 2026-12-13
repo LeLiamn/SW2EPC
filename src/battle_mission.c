@@ -239,7 +239,7 @@ int func_003F5970(u8 **group, u32 side)
     return 0;
 }
 
-/* 0x003F5A20, 0x2C0 bytes. Whether `group` can be given a mission: active, a plain unit, not
+/* 0x003F5A20, 0x2C0 bytes, matching. Whether `group` can be given a mission: active, a plain unit, not
  * busy (func_0033B140 / func_0033B690 / func_0033B440 / func_0033B4E0), its leader not linked to
  * the other side's leaders, nor in an Empire game to the officers of its entry; and while the
  * player's side has 8 groups or more, only an enemy group. */
@@ -251,16 +251,17 @@ int func_003F5A20(u8 **group)
         return 0;
     if ((*(u32 *)(PS2_LOADP(u8 *, group) + 0x80) & 0x30) != 0)
         return 0;
-    if (func_0033B140(group) != 0 || func_0033B690(group) != 0)
+    if (func_0033B140(group) != 0)
+        return 0;
+    if (func_0033B690(group) != 0)
         return 0;
     {
-        u8 kind = PS2_LOADP(u8 *, group)[0x79];
-        u8 other = func_0035D5A0(kind);
+        u32 kind = PS2_LOADP(u8 *, group)[0x79];
 
-        if (func_003F5970(group, other) == 0) {
+        if (func_003F5970(group, func_0035D5A0(kind)) == 0) {
             int leader;
 
-            if (func_003F58A0(group, func_0033F110(other)) != 0)
+            if (func_003F58A0(group, func_0033F110(kind)) != 0)
                 return 0;
             leader = func_0036D550(kind);
             if (leader >= 0 && leader < 0x19F &&
@@ -268,19 +269,25 @@ int func_003F5A20(u8 **group)
                 return 0;
         }
     }
-    if (func_0033B440(group) != 0 || func_0033B4E0(group) != 0)
+    if (func_0033B440(group) != 0)
+        return 0;
+    if (func_0033B4E0(group) != 0)
         return 0;
     if (func_0036D2E0() != 0) {
-        u32 *officers = func_002F7B10();
-        u32 leader = *((u16 *)func_00338410(GROUP_INDEX(group)));
-        int entry = func_002F4080(leader);
+        int n;
+        int entry;
+        int i;
+        u32 *officers;
+        u32 leader;
+        u32 o;
 
+        officers = func_002F7B10();
+        leader = *((u16 *)func_00338410(GROUP_INDEX(group)));
+        entry = func_002F4080(leader);
         if (entry >= 0 && entry < 0x19) {
-            int n = func_002F7D90(0, func_002F8160, entry, 0, 1, 0);
-            int i;
-
+            n = func_002F7D90(0, func_002F8160, entry, 0, 1, 0);
             for (i = 0; i < n; i++) {
-                u32 o = *officers;
+                o = *officers;
 
                 if (o != leader && (func_002F77A0(o, leader) != 0 || func_002F78C0(o, leader) != 0 ||
                                     func_002F7900(o, leader) != 0))
@@ -289,9 +296,9 @@ int func_003F5A20(u8 **group)
             }
         }
     }
-    if (func_0033F7D0(1, 0) < 8 || PS2_LOADP(u8 *, group)[0x79] != 0)
-        return 1;
-    return 0;
+    if (func_0033F7D0(1, 0) >= 8 && PS2_LOADP(u8 *, group)[0x79] == 0)
+        return 0;
+    return 1;
 }
 
 /* 0x003F5CE0, 0x6C bytes, matching. Whether the group's leader is one of three officers (0xB5, 0xFF,

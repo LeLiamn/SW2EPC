@@ -144,22 +144,20 @@ int func_00391260(int k)
     return 0x7F;
 }
 
-/* 0x00391700, 0x130 bytes. Whether officer `o` has line `k`. */
+/* 0x00391700, 0x130 bytes, matching. Whether officer `o` has line `k`. */
 int func_00391700(int o, int k)
 {
-    u8 *t = g_00418D80[o];
-
     func_00391250();
     if (k == 6)
-        return -(t[0] & 1);
+        return SBIT(g_00418D80[o][0], 0);
     if (k == 10)
-        return -((t[0] >> 1) & 1);
+        return SBIT(g_00418D80[o][0], 1);
     if (k == 0x5A)
-        return -((t[0] >> 2) & 1);
-    if (k >= 0xB && k <= 0xD)
-        return k < t[1] + 0xB;
-    if (k >= 0xE && k <= 0x19)
-        return k < t[2] * 3 + 0xE;
+        return SBIT(g_00418D80[o][0], 2);
+    if (!(k < 0xB) && k < 0xE)
+        return k < g_00418D80[o][1] + 0xB;
+    if (!(k < 0xE) && k < 0x1A)
+        return k < g_00418D80[o][2] * 3 + 0xE;
     return 1;
 }
 
@@ -1318,23 +1316,37 @@ int func_0039A160(void)
     return ar_slot_officer(AR32(0x14));
 }
 
-/* 0x0039A3B0, 0x188 bytes. The province of the picked command's slot: the chosen or the other
- * province (when valid), -1 for the free officers, -2 for none. */
+static inline int ar_prov_ok(int p)
+{
+    int ok = p >= 0;
+
+    if (ok)
+        ok = p < func_0030AB90();
+    return ok;
+}
+
+/* 0x0039A3B0, 0x188 bytes, matching. The province of the picked command's slot: the chosen or
+ * the other province (when valid), -1 for the free officers, -2 for none. */
 int func_0039A3B0(void)
 {
-    int c = AR32(0x14), a = AR32(0), b = AR32(4);
+    int c = AR32(0x14), r = -2;
 
-    if (c >= 1 && c <= 3)
-        return AR_PROV(a) ? a : -2;
-    if (c >= 8 && c <= 10)
-        return AR_PROV(b) ? b : -2;
-    if (c >= 4 && c <= 6)
-        return AR_PROV(a) ? a : -2;
-    if (c >= 0xB && c <= 0xD)
-        return AR_PROV(b) ? b : -2;
-    if (c > 0xD && c < 0x14)
-        return -1;
-    return -2;
+    if (c > 0 && c < 4) {
+        if (ar_prov_ok(AR32(0)))
+            r = AR32(0);
+    } else if (!(c < 8) && c < 0xB) {
+        if (ar_prov_ok(AR32(4)))
+            r = AR32(4);
+    } else if (!(c < 4) && c < 7) {
+        if (ar_prov_ok(AR32(0)))
+            r = AR32(0);
+    } else if (!(c < 0xB) && c < 0xE) {
+        if (ar_prov_ok(AR32(4)))
+            r = AR32(4);
+    } else if (!(c < 0xE) && c < 0x14) {
+        r = -1;
+    }
+    return r;
 }
 
 /* 0x0039A630, 0x248 bytes. The officer of the current step's slot (+0x8). */

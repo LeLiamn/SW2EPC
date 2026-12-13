@@ -606,27 +606,31 @@ void func_002B3740(u8 *o, u8 *l)
     }
 }
 
-/* 0x002B3820, 0x118 bytes. A mounted group member's step. */
+/* 0x002B3820, 0x118 bytes, matching. A mounted group member's step. */
 void func_002B3820(u8 *o)
 {
     u8 *l;
-    char b;
 
-    if (*(int *)(o + 0xC) == 0) {
+    if (!(*(int *)(o + 0xC) ? 1 : 0)) {
         FL_B8(o) &= 0xFFFF9FFF;
         FL_BC(o) &= 0xFFDEFFFF;
         return;
     }
     l = LEADER2(o);
-    if (!(FL_BC(o) & 0x10000)) {
-        SET_STATE(o, 0);
-        b = l[0x7C];
-        if (b == 3 || b == 2)
-            func_002B3BF0(o);
-        else if (b == 1 || b == 0)
-            func_002B3360(o, l);
-    } else {
+    if (FL_BC(o) & 0x10000) {
         func_002B3740(o, l);
+    } else {
+        SET_STATE(o, 0);
+        switch (l[0x7C]) {
+        case 0:
+        case 1:
+            func_002B3360(o, l);
+            break;
+        case 2:
+        case 3:
+            func_002B3BF0(o);
+            break;
+        }
     }
 }
 

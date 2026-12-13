@@ -308,6 +308,8 @@ extern PadState g_00500700[];
 
 extern u8 g_0073DCA3[];                   /* player records, 0x290 bytes (+0: bit 2 a flag) */
 #define FOLLOW_OFF(player) UBIT(g_0073DCA3[(player) * 0x290], 2)    /* the camera does not follow */
+extern u8 g_0073DA20[];                   /* the same records from their start */
+#define FOLLOW_OFF_R(player) UBIT((&g_0073DA20[(player) * 0x290])[0x283], 2)
 
 extern u8 g_006A1D58[][0x68];             /* the soldier groups (see scene_battle_initialize.c) */
 #define GROUP(i) ((u8 **)g_006A1D58[i])
@@ -363,7 +365,9 @@ extern int g_0040E990[4];                 /* Empire main menu line -> entry */
 extern int g_0040E9A0[8];                 /* entry -> page (an Empire battle) */
 extern int g_0042A410[8];                 /* main menu line -> entry */
 extern void (*g_0040E9C0[4])(int player); /* page 3's modes */
+typedef struct { int f[2]; } Pages2;      /* copied as one block */
 extern int g_0040E9D0[4];                 /* page 12 line -> page */
+typedef struct { int f[4]; } Pages4;      /* copied as one block */
 extern int g_0042A450[4];                 /* page 12 line -> entry */
 extern int g_0045CDD8[2];                 /* (small data) page 16 line -> page */
 
@@ -728,7 +732,7 @@ void func_00231040(void)
 
 /* 0x00231100, 0x78 bytes, matching. Whether message box 0 holds the menu (open, and its answer not 1 or
  * 2). */
-int func_00231100(void)
+static int func_00231100(void)
 {
     int box;
     int a;
@@ -984,15 +988,22 @@ int func_00231930(int player)
     return 0;
 }
 
-/* 0x00231DA0, 0x128 bytes. Page 1: Cancel to page 12, the extra button to page 8. */
+/* 0x00231DA0, 0x128 bytes, matching. Page 1: Cancel to page 12, the extra button to page 8. */
 void func_00231DA0(int player)
 {
-    int pressed = 0;
+    u32 held = player;
+    int pressed;
 
-    if (player == 0)
+#ifdef SW2E_PC
+    pressed = 0;   /* the original leaves it unset for other players */
+#endif
+    if (player == 0) {
         pressed = PAD_PRESSED(0);
-    else if (player == 1)
+        held = PAD_HELD(0);
+    } else if (player == 1) {
         pressed = PAD_PRESSED(1);
+        held = PAD_HELD(1);
+    }
     if (pressed & BTN_CANCEL) {
         SE(2);
         func_002300B0(0x0C);
@@ -1002,14 +1013,18 @@ void func_00231DA0(int player)
     }
 }
 
-/* 0x00231ED0, 0x278 bytes. Page 7: save (line 0) or quit (line 1), each asked in message box 1;
+/* 0x00231ED0, 0x278 bytes, matching. Page 7: save (line 0) or quit (line 1), each asked in message box 1;
  * Up / Down switch line, Cancel goes back. */
 void func_00231ED0(int player)
 {
-    int port = PORT(player);
-    unsigned short pressed = PAD_PRESSED(port);
-    unsigned short held = PAD_HELD(port);
+    int port;
+    int pressed;
+    int held;
     char text[256];
+
+    PORT_SET(port, player);
+    pressed = PAD_PRESSED(port);
+    held = PAD_HELD(port);
 
     if (pressed & BTN_OK) {
         if (g_0074B747 == 0) {
@@ -1030,10 +1045,10 @@ void func_00231ED0(int player)
         func_002300B0(0);
     } else if (held & BTN_UP) {
         SE(0);
-        g_0074B747 = (g_0074B747 + 1) & 1;
+        g_0074B747 = (g_0074B747 + 1) % 2;
     } else if (held & BTN_DOWN) {
         SE(0);
-        g_0074B747 = (g_0074B747 + 1) & 1;
+        g_0074B747 = (g_0074B747 + 1) % 2;
     }
 }
 
@@ -1548,15 +1563,22 @@ void func_00233E20(int player)
 #endif
 }
 
-/* 0x00233E80, 0x100 bytes. Page 4: Cancel goes back. */
+/* 0x00233E80, 0x100 bytes, matching. Page 4: Cancel goes back. */
 void func_00233E80(int player)
 {
-    int pressed = 0;
+    u32 held = player;
+    int pressed;
 
-    if (player == 0)
+#ifdef SW2E_PC
+    pressed = 0;   /* the original leaves it unset for other players */
+#endif
+    if (player == 0) {
         pressed = PAD_PRESSED(0);
-    else if (player == 1)
+        held = PAD_HELD(0);
+    } else if (player == 1) {
         pressed = PAD_PRESSED(1);
+        held = PAD_HELD(1);
+    }
     if ((pressed & BTN_OK) == 0 && (pressed & BTN_CANCEL) != 0) {
         SE(2);
         func_002300B0(0);
@@ -1626,29 +1648,40 @@ void func_00234110(void)
     }
 }
 
-/* 0x002341E0, 0x244 bytes. Page 5, the records: the cursor (func_002C54F0, one shown), the
+/* 0x002341E0, 0x244 bytes, matching. Page 5, the records: the cursor (func_002C54F0, one shown), the
  * camera follows; Cancel goes back to page 12. */
 void func_002341E0(int player)
 {
-    int port = PORT(player);
-    unsigned short pressed = PAD_PRESSED(port);
+    int port = player;
+    int pressed;
+    u32 n;
+    u32 held;
     u8 old;
 
     if (player == 0)
-        pressed = PAD_PRESSED(0);
+        port = 0;
     else if (player == 1)
+        port = 1;
+    pressed = PAD_PRESSED(port);
+    n = P5_RECORDS[0x1100];
+    if (player == 0) {
+        pressed = PAD_PRESSED(0);
+        held = PAD_HELD(0);
+    } else if (player == 1)
         pressed = PAD_PRESSED(1);
+
     if (pressed & BTN_OK)
         return;
     if (pressed & BTN_CANCEL) {
-        if (!FOLLOW_OFF(player))
+        if (!FOLLOW_OFF_R(player))
             func_00234070();
         func_002300B0(0x0C);
         SE(2);
         return;
     }
     old = P5_CURSOR;
-    if (func_002C54F0(port, &old, &P5_CURSOR, 1, P5_RECORDS[0x1100]) != 0 && !FOLLOW_OFF(player))
+    if (func_002C54F0(port, &old, &P5_CURSOR, 1, n) != 0 && !FOLLOW_OFF_R(player))
+
         func_00234110();
 }
 
@@ -1732,46 +1765,53 @@ void func_002344F0(int player)
     }
 }
 
-/* 0x002348B0, 0x1D4 bytes. Page 9: a list of func_0036F1E0 entries; OK uses the chosen one
+/* 0x002348B0, 0x1D4 bytes, matching. Page 9: a list of func_0036F1E0 entries; OK uses the chosen one
  * (func_0036F290 allows it) and goes back to the battle. */
 void func_002348B0(int player)
 {
-    int port = PORT(player);
-    unsigned short pressed = PAD_PRESSED(port);
-    u8 n = func_0036F1E0(0, 0);
+    u8 *st = g_0074B7BC;
+    int port;
+    int pressed;
+    int n;
+
+    PORT_SET(port, player);
+    pressed = PAD_PRESSED(port);
+    n = func_0036F1E0(0, 0);
 
     if (pressed & BTN_OK) {
-        if (func_0036F290(0, g_0074B7BC[0]) == 0) {
-            SE(4);
-        } else {
+        if (func_0036F290(0, st[0]) != 0) {
             SE(1);
-            func_0036F990(0, g_0074B7BC[0], func_0035DC70(player));
+            func_0036F990(0, st[0], func_0035DC70(player));
             func_002300B0(0x14);
             g_0045D880.force_draw = 1;
             BACK_TO_SCENE(5);
+        } else {
+            SE(4);
         }
     } else if (pressed & BTN_CANCEL) {
         SE(2);
         func_002300B0(0);
     } else {
-        func_002C5220(port, &g_0074B7BC[1], &g_0074B7BC[0], n, n);
+        func_002C5220(port, &st[1], &st[0], (u8)n, (u8)n);
     }
 }
 
-/* 0x00234A90, 0xC0 bytes. Page 10 set-up: the current entry first, then the others that
+/* 0x00234A90, 0xC0 bytes, matching. Page 10 set-up: the current entry first, then the others that
  * func_003F78A0 offers (6 = none). */
 void func_00234A90(void)
 {
-    u32 i, n = 1;
+    u8 *st = g_0074B7C0;
+    u32 i, n;
 
-    P10_CURSOR = 0;
-    P10_SCROLL = 0;
-    P10_LIST[0] = func_003F6BE0(0);
+    st[0] = 0;
+    st[1] = 0;
+    st[2] = func_003F6BE0(0);
+    n = 1;
     for (i = 0; i < 6; i++)
-        if (P10_LIST[0] != i && func_003F78A0(0, i) != 0)
-            P10_LIST[n++] = i;
+        if (st[2] != i && func_003F78A0(0, i) != 0)
+            st[2 + n++] = i;
     for (; n < 6; n++)
-        P10_LIST[n] = 6;
+        st[2 + n] = 6;
 }
 
 /* 0x00234B50, 0x14 bytes, matching. */
@@ -1780,33 +1820,38 @@ u8 func_00234B50(int i)
     return P10_LIST[i];
 }
 
-/* 0x00234B70, 0x200 bytes. Page 10: OK switches to the chosen entry (not the current one,
+/* 0x00234B70, 0x200 bytes, matching. Page 10: OK switches to the chosen entry (not the current one,
  * func_003F77F0 allows it) and goes back to the battle. */
 void func_00234B70(int player)
 {
-    int port = PORT(player);
-    unsigned short pressed = PAD_PRESSED(port);
-    u8 n = func_003F7AE0(0);
+    u8 *st = g_0074B7C0;
+    int port;
+    int pressed;
+    int n;
+    u32 entry;
+
+    PORT_SET(port, player);
+    pressed = PAD_PRESSED(port);
+    n = func_003F7AE0(0);
 
     if (pressed & BTN_OK) {
-        u8 entry = P10_LIST[P10_CURSOR];
-
-        if (P10_CURSOR == 0) {
+        entry = st[2 + st[0]];
+        if (st[0] == 0) {
             SE(4);
-        } else if (func_003F77F0(0, entry) == 0) {
-            SE(4);
-        } else {
+        } else if (func_003F77F0(0, entry) != 0) {
             SE(1);
             func_003F7920(0, entry, func_0035DC70(player));
             func_002300B0(0x14);
             g_0045D880.force_draw = 1;
             BACK_TO_SCENE(5);
+        } else {
+            SE(4);
         }
     } else if (pressed & BTN_CANCEL) {
         SE(2);
         func_002300B0(0);
     } else {
-        func_002C5220(port, &P10_SCROLL, &P10_CURSOR, n, n);
+        func_002C5220(port, &st[1], &st[0], (u8)n, (u8)n);
     }
 }
 
@@ -1868,12 +1913,12 @@ void func_00234F20(void)
     func_0027FE60(0x16);
 }
 
-/* 0x00234F60, 0x3F8 bytes. Page 12: four lines (pages 8, 6, 5 and 15); line 3 first asks help
+/* 0x00234F60, 0x3F8 bytes, matching. Page 12: four lines (pages 8, 6, 5 and 15); line 3 first asks help
  * message 3 or 4 when func_003F5650 is 0. Cancel goes back. */
 void func_00234F60(int player)
 {
     int port;
-    unsigned short pressed, held;
+    int pressed, held;
 
     if (player == 0)
         port = 0;
@@ -1886,20 +1931,19 @@ void func_00234F60(int player)
     if (func_00231100() != 0)
         return;
     if (pressed & BTN_OK) {
-        int pages[4];
-        int page, i;
+        Pages4 pages;
+        int page;
 
-        for (i = 0; i < 4; i++)
-            pages[i] = g_0040E9D0[i];
-        page = pages[g_0074B7C8];
+        pages = *(Pages4 *)g_0040E9D0;
+        page = pages.f[g_0074B7C8];
         if (page == 0x0F && func_003F5650() == 0) {
-            u32 id;
+            int id = 5;
 
             if (func_003F5620() == 3)
                 id = 3;
-            else
-                id = func_003F5620() == 4 ? 4 : 5;
-            if (id < 5) {
+            else if (func_003F5620() == 4)
+                id = 4;
+            if (id >= 0 && id < 5) {
                 SE(1);
                 func_001AE9F0(0, func_00372BC0(id), 1);
                 func_001AFC70(0, port);
@@ -1913,50 +1957,64 @@ void func_00234F60(int player)
         SE(2);
         func_002300B0(0);
     } else if ((held & BTN_UP) || (pressed & BTN_UP)) {
-        int to = (g_0074B7C8 + 3) & 3;
+        int to = (g_0074B7C8 + 3) % 4;
 
-        while (func_00234EF0(func_00234ED0(to)) == 0)
+        while ((func_00234EF0(func_00234ED0(to)) != 0) ^ 1)
             to = (to + 3) % 4;
         if (to < g_0074B7C8 || (pressed & BTN_UP)) {
             SE(0);
             g_0074B7C8 = to;
         }
     } else if ((held & BTN_DOWN) || (pressed & BTN_DOWN)) {
-        int to = (g_0074B7C8 + 1) & 3;
+        int to = (g_0074B7C8 + 1) % 4;
 
-        while (func_00234EF0(func_00234ED0(to)) == 0)
+        while ((func_00234EF0(func_00234ED0(to)) != 0) ^ 1)
             to = (to + 1) % 4;
-        if (g_0074B7C8 < to || (pressed & BTN_DOWN)) {
+        if (to > g_0074B7C8 || (pressed & BTN_DOWN)) {
             SE(0);
             g_0074B7C8 = to;
         }
     }
 }
 
-/* 0x00235360, 0xF4 bytes. Page 13: Cancel goes back to page 12. */
+/* 0x00235360, 0xF4 bytes, matching. Page 13: Cancel goes back to page 12. */
 void func_00235360(int player)
 {
-    int pressed = 0;
+    u32 held = player;
+    int pressed;
 
-    if (player == 0)
+#ifdef SW2E_PC
+    pressed = 0;   /* the original leaves it unset for other players */
+#endif
+    if (player == 0) {
         pressed = PAD_PRESSED(0);
-    else if (player == 1)
+        held = PAD_HELD(0);
+    } else if (player == 1) {
         pressed = PAD_PRESSED(1);
+        held = PAD_HELD(1);
+    }
     if (pressed & BTN_CANCEL) {
         SE(2);
         func_002300B0(0x0C);
     }
 }
 
-/* 0x00235460, 0xF4 bytes. Page 14: Cancel goes back to page 12. */
+/* 0x00235460, 0xF4 bytes, matching. Page 14: Cancel goes back to page 12. */
 void func_00235460(int player)
 {
-    int pressed = 0;
+    u32 held = player;
+    int pressed;
 
-    if (player == 0)
+#ifdef SW2E_PC
+    pressed = 0;   /* the original leaves it unset for other players */
+#endif
+    if (player == 0) {
         pressed = PAD_PRESSED(0);
-    else if (player == 1)
+        held = PAD_HELD(0);
+    } else if (player == 1) {
         pressed = PAD_PRESSED(1);
+        held = PAD_HELD(1);
+    }
     if (pressed & BTN_CANCEL) {
         SE(2);
         func_002300B0(0x0C);
@@ -1973,11 +2031,14 @@ void func_00235560(void)
         func_0027FE60(0x14);
 }
 
-/* 0x002355B0, 0x2B8 bytes. Page 16: two lines (pages 17 and 18); Cancel goes back. */
+/* 0x002355B0, 0x2B8 bytes, matching. Page 16: two lines (pages 17 and 18); Cancel goes back. */
 void func_002355B0(int player)
 {
-    unsigned short pressed = 0, held = 0;
+    int pressed, held;
 
+#ifdef SW2E_PC
+    pressed = held = 0;   /* the original leaves them unset for other players */
+#endif
     if (player == 0) {
         pressed = PAD_PRESSED(0);
         held = PAD_HELD(0);
@@ -1986,27 +2047,26 @@ void func_002355B0(int player)
         held = PAD_HELD(1);
     }
     if (pressed & BTN_OK) {
-        int pages[2];
+        Pages2 pages;
 
-        pages[0] = g_0045CDD8[0];
-        pages[1] = g_0045CDD8[1];
+        pages = *(Pages2 *)g_0045CDD8;
         SE(1);
-        func_002300B0(pages[g_0074B7C9]);
+        func_002300B0(pages.f[g_0074B7C9]);
         g_0074B734 = player;
     } else if (pressed & BTN_CANCEL) {
         SE(2);
         func_002300B0(0);
     } else if ((held & BTN_UP) || (pressed & BTN_UP)) {
-        u8 to = (g_0074B7C9 + 1) & 1;
+        int to = (g_0074B7C9 + 1) % 2;
 
         if (to < g_0074B7C9 || (pressed & BTN_UP)) {
             SE(0);
             g_0074B7C9 = to;
         }
     } else if ((held & BTN_DOWN) || (pressed & BTN_DOWN)) {
-        u8 to = (g_0074B7C9 + 1) & 1;
+        int to = (g_0074B7C9 + 1) % 2;
 
-        if (g_0074B7C9 < to || (pressed & BTN_DOWN)) {
+        if (to > g_0074B7C9 || (pressed & BTN_DOWN)) {
             SE(0);
             g_0074B7C9 = to;
         }
@@ -2162,6 +2222,30 @@ void func_00235F70(void)
     func_0023B3C0(1, 0);
 }
 
+/* Inlined in the original. */
+static inline int menu_held(void)
+{
+    if (g_006934B3 == 1 || g_006934B3 == 8)
+        return 1;
+    return 0;
+}
+
+static inline int box1_is_open(void)
+{
+    if (g_0069395E == 0 || g_0069395E == 0xFF)
+        return 0;
+    return 1;
+}
+
+static inline int is_player2(void)
+{
+    int v = 1;
+
+    if (g_0074B734 != 1)
+        v = 0;
+    return v;
+}
+
 /* 0x00235FC0, 0x470 bytes. Scene 0x08 update. */
 int func_00235FC0(float dt)
 {
@@ -2169,16 +2253,20 @@ int func_00235FC0(float dt)
 
     func_00376450();
     if (g_0074B754 != 0) {
-        r = func_002DAC30();
-        if (r == 2 || r == 1) {
+        switch (func_002DAC30()) {
+        case 0:
+            break;
+        case 1:
+        case 2:
             g_0074B754 = 0;
             func_002D8160();
+            break;
+        default:
+            return 1;
         }
         return 1;
     }
-    if (g_006934B3 == 1)
-        return 1;
-    if (g_006934B3 == 8)
+    if (menu_held())
         return 1;
     switch (g_0074B72C) {
     case 0:
@@ -2186,18 +2274,20 @@ int func_00235FC0(float dt)
             func_00231180();
         g_0074B72C = 1;
         return 1;
+    case 1:
+        break;
     case 2:
         if (g_007725F4 == 0)
             func_00230160();
         return 1;
     case 3:
-        if (!box1_open()) {
+        if (!box1_is_open()) {
             g_0074B72C = 0;
             func_00230160();
         }
         return 1;
     case 4:
-        if (!box1_open()) {
+        if (!box1_is_open()) {
             if (g_00669F6C == 1) {
                 if (func_0017DDA0() == 0)
                     func_00230160();
@@ -2206,86 +2296,86 @@ int func_00235FC0(float dt)
             }
         }
         return 0;
-    case 1:
-    default:
-        r = func_003F1400(g_0074B734 == 1);
-        if (r != 0) {
-            if (r == 2) {
-                g_007725D0 = 1;
-                g_007725D4 = 0;
-                g_007725CC = g_007725CE;
-                func_00231180();
-            }
-            return 1;
-        }
-        switch (g_0074B724) {
-        case 0:
-            if (g_00669F6C == 1) {
-                if (func_00231930(0) == 0 && (g_00669F60 & 2) != 0) {
-                    func_00231930(1);
-                    return 1;
-                }
-            } else if (func_00231220(0) == 0 && (g_00669F60 & 2) != 0) {
-                func_00231220(1);
-            }
-            break;
-        case 1:
-            func_00231DA0(g_0074B734);
-            break;
-        case 2:
-            func_00232150(g_0074B734);
-            break;
-        case 3:
-            func_00233E20(g_0074B734);
-            break;
-        case 4:
-            func_00233E80(g_0074B734);
-            break;
-        case 5:
-            func_002341E0(g_0074B734);
-            break;
-        case 6:
-            func_00233F80(g_0074B734);
-            break;
-        case 7:
-            func_00231ED0(g_0074B734);
-            break;
-        case 8:
-            func_002344F0(g_0074B734);
-            break;
-        case 9:
-            func_002348B0(g_0074B734);
-            break;
-        case 10:
-            func_00234B70(g_0074B734);
-            break;
-        case 11:
-            func_00234E10(g_0074B734);
-            break;
-        case 12:
-            func_00234F60(g_0074B734);
-            break;
-        case 13:
-            func_00235360(g_0074B734);
-            break;
-        case 14:
-            func_00235460(g_0074B734);
-            break;
-        case 15:
-            func_00234430(g_0074B734);
-            break;
-        case 16:
-            func_002355B0(g_0074B734);
-            break;
-        case 17:
-            func_00235920(g_0074B734);
-            break;
-        case 18:
-            func_00235A10(g_0074B734);
-            break;
+    }
+    r = func_003F1400(is_player2());
+    if (r != 0) {
+        if (r == 2) {
+            u8 *g = s_007723F0.unknown_1d8;
+
+            *(int *)(g + 8) = 1;
+            *(int *)(g + 12) = 0;
+            g[4] = g[6];
+            func_00231180();
         }
         return 1;
     }
+    switch (g_0074B724) {
+    case 0:
+        if (g_00669F6C == 1) {
+            if (func_00231930(0) == 0 && (g_00669F60 & 2) != 0) {
+                func_00231930(1);
+                return 1;
+            }
+        } else if (func_00231220(0) == 0 && (g_00669F60 & 2) != 0) {
+            func_00231220(1);
+        }
+        break;
+    case 1:
+        func_00231DA0(g_0074B734);
+        break;
+    case 2:
+        func_00232150(g_0074B734);
+        break;
+    case 3:
+        func_00233E20(g_0074B734);
+        break;
+    case 4:
+        func_00233E80(g_0074B734);
+        break;
+    case 5:
+        func_002341E0(g_0074B734);
+        break;
+    case 6:
+        func_00233F80(g_0074B734);
+        break;
+    case 7:
+        func_00231ED0(g_0074B734);
+        break;
+    case 8:
+        func_002344F0(g_0074B734);
+        break;
+    case 9:
+        func_002348B0(g_0074B734);
+        break;
+    case 10:
+        func_00234B70(g_0074B734);
+        break;
+    case 11:
+        func_00234E10(g_0074B734);
+        break;
+    case 12:
+        func_00234F60(g_0074B734);
+        break;
+    case 13:
+        func_00235360(g_0074B734);
+        break;
+    case 14:
+        func_00235460(g_0074B734);
+        break;
+    case 15:
+        func_00234430(g_0074B734);
+        break;
+    case 16:
+        func_002355B0(g_0074B734);
+        break;
+    case 17:
+        func_00235920(g_0074B734);
+        break;
+    case 18:
+        func_00235A10(g_0074B734);
+        break;
+    }
+    return 1;
 }
 
 /* 0x00236430, 0x1C bytes, matching. Scene 0x08 step. */

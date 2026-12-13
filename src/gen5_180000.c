@@ -74,37 +74,29 @@ int func_002F7D90();
 int func_001FDC50(u8 *param_1)
 {
     int bVar1;
-    int cVar3;
-    int iVar2;
-    int lVar4;
+    u8 cVar3;
+    u32 iVar2;
 
     iVar2 = g_70000888;
     cVar3 = func_001FF100(*(u16 *)(param_1 + 0x54), 4);
-    bVar1 = false;
-    if ((*(u32 *)g_0045D898 == 7) &&
-          ((lVar4 = func_0020E140(), lVar4 != 0 || (lVar4 = func_0020E170(), lVar4 != 0)))) {
-        bVar1 = true;
+    bVar1 = 0;
+    if (*(u32 *)PS2_PTR(0x0045D898) == 7 && (func_0020E140() != 0 || func_0020E170() != 0))
+        bVar1 = 1;
+    if (iVar2 == 1 || bVar1 != 0) {
+        if (cVar3 == 1)
+            return 0;
+        if (cVar3 == 2)
+            return 1;
+    } else if (iVar2 == 4) {
+        if (cVar3 != 3 || (*(u8 *)(param_1 + 0x69) & 1) != 0)
+            return 0;
+        return 2;
+    } else if (cVar3 == 2) {
+        return 0;
     }
-    if ((iVar2 == 1) || (bVar1)) {
-        if (cVar3 == 1) {
-            return false;
-        }
-        if (cVar3 == 2) {
-            return true;
-        }
-    }
-    else {
-        if (iVar2 == 4) {
-            if ((cVar3 == 3) && ((*(u8 *)(param_1 + 0x69) & 1) == 0)) {
-                return (int)2;
-            }
-            return false;
-        }
-        if (cVar3 == 2) {
-            return false;
-        }
-    }
-    return (*(u8 *)(param_1 + 0x69) & 1) == 0;
+    if ((*(u8 *)(param_1 + 0x69) & 1) != 0)
+        return 0;
+    return 1;
 }
 
 /* 0x00203BA0, 0xD0 bytes, matching. */
@@ -338,58 +330,45 @@ int func_003223E0(void)
     return uVar7;
 }
 
-/* 0x003239F0, 0x1D4 bytes. */
+/* Whether `v` is a valid index below func_0030AB90(). */
+static inline int idx_ok_003239F0(int v)
+{
+    int ok = !(v < 0);
+
+    if (ok)
+        ok = v < func_0030AB90();
+    return ok;
+}
+
+/* 0x003239F0, 0x1D4 bytes, matching. */
 void func_003239F0(u8 *param_1, int param_2)
 {
-    int bVar1;
+    u32 uStack_4;
     int iStack_8;
     int iVar4;
-    u8 * iVar5;
     int lVar2;
-    int lVar3;
-    u32 uStack_4;
 
     func_00327D50();
     func_0011ED38(param_1, 0, 100);
     iVar4 = 0;
     do {
-        lVar2 = func_00329160(iVar4, (int *)(&uStack_4), &iStack_8);
-        if (lVar2 != 0) {
-            iVar5 = param_1;
-            if (param_2 == 3) {
+        if (func_00329160(iVar4, (int *)(&uStack_4), &iStack_8) != 0) {
+            switch (param_2) {
+            case 1:
                 lVar2 = func_0030AFF0(iStack_8);
-                bVar1 = false;
-                if (-1 < lVar2) {
-                    lVar3 = func_0030AB90();
-                    bVar1 = lVar2 < lVar3;
-                }
-                if (((bVar1) && (lVar2 = func_00328FA0(lVar2), lVar2 != 0)) &&
-                      (lVar2 = func_003238D0(iStack_8), lVar2 == 0)) {
-                    *(u32 *)(iVar5 + iStack_8 * 4) = 1;
-                }
-            }
-            else if (param_2 == 2) {
+                if (idx_ok_003239F0(lVar2) && func_002FB2A0(lVar2) != 0)
+                    *(u32 *)(param_1 + iStack_8 * 4) = 1;
+                break;
+            case 2:
                 lVar2 = func_0030AFF0(uStack_4);
-                bVar1 = false;
-                if (-1 < lVar2) {
-                    lVar3 = func_0030AB90();
-                    bVar1 = lVar2 < lVar3;
-                }
-                if (((bVar1) && (lVar2 = func_00328DE0(lVar2), lVar2 != 0)) &&
-                      (lVar2 = func_003238D0(iStack_8), lVar2 == 0)) {
-                    *(u32 *)(iVar5 + iStack_8 * 4) = 1;
-                }
-            }
-            else if (param_2 == 1) {
+                if (idx_ok_003239F0(lVar2) && func_00328DE0(lVar2) != 0 && func_003238D0(iStack_8) == 0)
+                    *(u32 *)(param_1 + iStack_8 * 4) = 1;
+                break;
+            case 3:
                 lVar2 = func_0030AFF0(iStack_8);
-                bVar1 = false;
-                if (-1 < lVar2) {
-                    lVar3 = func_0030AB90();
-                    bVar1 = lVar2 < lVar3;
-                }
-                if ((bVar1) && (lVar2 = func_002FB2A0(lVar2), lVar2 != 0)) {
-                    *(u32 *)(iVar5 + iStack_8 * 4) = 1;
-                }
+                if (idx_ok_003239F0(lVar2) && func_00328FA0(lVar2) != 0 && func_003238D0(iStack_8) == 0)
+                    *(u32 *)(param_1 + iStack_8 * 4) = 1;
+                break;
             }
         }
         iVar4 = iVar4 + 1;

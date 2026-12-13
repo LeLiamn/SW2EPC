@@ -21,6 +21,14 @@ void func_0035CA60(int, int);
 #define SW2E_OWN_PROTO_func_001EE9C0   /* the original callers here see it this way */
 void func_001EE9C0(void *, int);
 #endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00214E00   /* the original passes the frame step in f12 */
+void func_00214E00(float);
+#endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_001BEA90   /* the original callers here see it this way */
+int func_001BEA90(int);
+#endif
 #define SW2E_FILE_SCENE_BATTLE_INITIALIZE_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -29,6 +37,12 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 typedef unsigned long long u64;
+
+/* A flag byte whose bits the original tests as signed one-bit fields (LSB first). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} Bits8;
+#define SBIT(lv, n) (((Bits8 *)&(lv))->f##n)
 
 /* The scene manager (0x0045D880, see main.c): one object, reached through lui / %lo. */
 extern struct {
@@ -171,7 +185,8 @@ extern ps2ptr g_005BA694_a;                    /* stage records, 100 bytes (+2: 
 #define g_005BA694 ((u8 *)PS2_PTR(g_005BA694_a))
 #define g_005BA694_SET(v) (g_005BA694_a = PS2_ADDR(v))
 #else
-extern u8 *g_005BA694;
+extern u8 *g_005BA694[];
+#define g_005BA694 (g_005BA694[0])
 #define g_005BA694_a (*(ps2ptr *)&g_005BA694)
 #define g_005BA694_SET(v) (g_005BA694 = (v))
 #endif
@@ -236,7 +251,7 @@ void func_001D1E80(void)
     func_001A9030();
 }
 
-/* 0x001D1F30, 0x31C bytes. Scene 0x06 enter: tears the battle down and goes on to the results
+/* 0x001D1F30, 0x31C bytes, matching. Scene 0x06 enter: tears the battle down and goes on to the results
  * (scene 0x0A); when func_0032E7B0 says so (end of a series?), on again to 0x10 (after a reset in
  * the battle) or 0x12. */
 void func_001D1F30(void)
@@ -257,9 +272,8 @@ void func_001D1F30(void)
     func_00216D60();
     func_0022EF00();
     func_002E6390();
-    g_0045D894 = g_0045D898;
     LEAVE_IF_NONE(0x0A);
-    SWITCH_SCENE();
+    GO_TO_NEXT_SCENE();
     func_001DB9F0();
     func_001D97B0();
     if (g_0073C7A8 != 0) {
@@ -276,12 +290,10 @@ void func_001D1F30(void)
         func_0032E7A0(0);
         if (from_reset) {
             LEAVE_IF_NONE(0x10);
-            g_0045D894 = g_0045D898;
-            SWITCH_SCENE();
+            GO_TO_NEXT_SCENE();
         } else {
             LEAVE_IF_NONE(0x12);
-            g_0045D894 = g_0045D898;
-            SWITCH_SCENE();
+            GO_TO_NEXT_SCENE();
         }
     }
     func_001023B0(0);
@@ -304,24 +316,24 @@ void func_001D4150(void)
 
 /* ---- Scene 0x04: setting up a battle ---------------------------------------------------------- */
 
-/* 0x001D41A0, 0x140 bytes. Builds the player units (two with two armies) and points
+/* 0x001D41A0, 0x140 bytes, matching. Builds the player units (two with two armies) and points
  * g_0045D2C0 at the first. */
 void func_001D41A0(void)
 {
-    if ((g_00669F60 & 2) == 0) {
-        func_0017A920(g_005B4BC0[0]);
-        func_00161E10((int *)(g_005B49E0[0]), g_00574DE0[0], g_005B4BC0[0]);
-        g_005B4BC0[0][0x230] = (g_005B4BC0[0][0x230] & 0xFE) | 1;
-        func_0017AC50(g_005B4BC0[0]);
-    } else {
+    if ((g_00669F60 & 2) != 0) {
         func_0017AA80(g_005B4BC0[0], 0);
         func_00161E10((int *)(g_005B49E0[0]), g_00574DE0[0], g_005B4BC0[0]);
-        g_005B4BC0[0][0x230] = (g_005B4BC0[0][0x230] & 0xFE) | 1;
+        SBIT(g_005B4BC0[0][0x230], 0) = 1;
         func_0017AC50(g_005B4BC0[0]);
         func_0017AA80(g_005B4BC0[1], 1);
         func_00161E10((int *)(g_005B49E0[1]), g_00574DE0[1], g_005B4BC0[1]);
-        g_005B4BC0[1][0x230] = (g_005B4BC0[1][0x230] & 0xFE) | 1;
+        SBIT(g_005B4BC0[1][0x230], 0) = 1;
         func_0017AC50(g_005B4BC0[1]);
+    } else {
+        func_0017A920(g_005B4BC0[0]);
+        func_00161E10((int *)(g_005B49E0[0]), g_00574DE0[0], g_005B4BC0[0]);
+        SBIT(g_005B4BC0[0][0x230], 0) = 1;
+        func_0017AC50(g_005B4BC0[0]);
     }
     g_0045D2C0_SET(g_005B4BC0[0]);
 }
@@ -598,9 +610,8 @@ int func_001D6270(float dt)
         } else {
             func_0017DF10();
             func_0023AC40();
-            g_0045D894 = g_0045D898;
             LEAVE_IF_NONE(6);
-            SWITCH_SCENE();
+            GO_TO_NEXT_SCENE();
             func_001B8F60(0, 6, 1);
             func_0023AC40();
             func_0017E0C0(g_00669DB2, 0x1E);
@@ -665,7 +676,7 @@ extern struct {
     u8 unknown_a;
     u8 g_0073035B;           /* 1 once the result jingle was started */
 } s_00730350;
-extern u32 g_00730398;
+extern u32 g_00730398[];                /* (one word, reached with lui) */
 extern u8 g_00730360[0x30];               /* a camera passed to func_001C8620 */
 extern u8 g_00730A20[], g_00730B94[];
 
@@ -788,7 +799,7 @@ void func_001D22F0(void)
 
 /* 0x001D2310, 0xA0 bytes, matching. Counts the combo timers down (not in slow motion nor in the flagged
  * phases); an expired combo goes back to 0. */
-void func_001D2310(float dt)
+static void func_001D2310(float dt)
 {
     int i;
 
@@ -807,7 +818,19 @@ void func_001D2310(float dt)
     }
 }
 
-/* 0x001D23B0, 0x174 bytes. Sets g_0045D2C4 (most soldiers on screen?): 20 in one special mode,
+/* The stage of the battle in mode 2 by battle number (inlined; func_001D23B0 overrides it). */
+static inline int stage_record_first(void)
+{
+    int r;
+
+    if (g_00669DB8 == 2)
+        r = g_00669DC0[g_00669F98 % 5];
+    else
+        r = g_00669DC0[0];
+    return r;
+}
+
+/* 0x001D23B0, 0x174 bytes, matching. Sets g_0045D2C4 (most soldiers on screen?): 20 in one special mode,
  * 30 with two armies, else from the stage (table 0x00428DC0), 5 fewer in two flagged cases, 75 %
  * on a slower machine set-up (g_70000174), at most 51. */
 void func_001D23B0(void)
@@ -817,10 +840,23 @@ void func_001D23B0(void)
     } else if ((g_00669F60 & 2) != 0) {
         g_0045D2C4 = 0x1E;
     } else {
-        u16 kind = *(u16 *)(g_005BA694 + battle_stage_record() * 100 + 2);
+        int rec;
+        int kind;
 
+        /* the stage record (inlined; the first choice is overridden in modes 2 and 3) */
+        rec = stage_record_first();
+        {
+            int mode = *(int *)PS2_PTR(0x00669DB8);
+
+            if (mode == 2)
+                rec = 0x54;
+            else if (mode == 3)
+                rec = 0x55;
+        }
+        kind = *(u16 *)(g_005BA694 + rec * 100 + 2);
         if (kind < 0xBA) {
             u32 n = g_00428DC0[kind];
+
             if ((g_00669F60 & 0x400000) != 0)
                 n -= 5;
             if (g_0045D2A8 != 0)
@@ -882,39 +918,44 @@ void func_001D2530(float dt)
     }
 }
 
-/* 0x001D28E0, 0x1A8 bytes. End of a frame for both players: officer skill effects
+/* 0x001D28E0, 0x1A8 bytes, matching. End of a frame for both players: officer skill effects
  * (func_00249390 / 670 / AD0) and the best combo of the battle. */
 void func_001D28E0(void)
 {
-    int i;
+    u8 *unit = UNIT(0);
+    int i = 0;
+    u32 *combo = g_0045D3A8;
+    u8 *rec = PLAYER_REC(0);
 
-    for (i = 0; i < 2; i++) {
-        u8 *unit = UNIT(i);
-
-        if ((unit[0x198] & 2) && *(int *)(unit + 0x11C) != 0) {
-            int skill = func_002F47A0(*(u32 *)(PLAYER_REC(unit[0x14E]) + 0x88), 0x27);
+    do {
+        if (SBIT(unit[0x198], 1) && *(int *)(unit + 0x11C) != 0) {
+            int skill = func_002F47A0(*(u32 *)(PLAYER_REC(unit[0x14E]) + 0x88), 0x27) != 0;
             u8 *other = func_00240CA0(unit);
-            u32 combo;
 
             if (other != 0)
                 func_00249390(i, other[0x14E]);
-            if (unit[0x19D] & 4)
+            if (SBIT(unit[0x19D], 2))
                 func_00249670(i, unit[0x14E], *(u32 *)(PS2_LOADP(u8 *, (unit + 0x210)) + 0x18) & 0x8000000);
             if (func_0016CA00(unit) != 0) {
-                u8 kind = PS2_LOADP(u8 *, (unit + 0x110)) == 0 ? 0x6A : (PS2_LOADP(u8 *, (unit + 0x110)))[0x1C];
+                u8 *p = PS2_LOADP(u8 *, (unit + 0x110));
+                u8 kind = p != 0 ? p[0x1C] : 0x6A;
+
                 if (func_001BEA90(kind) != 0 && skill != 0)
                     func_00249AD0(i, unit[0x14E]);
             }
-            if (unit[0x19F] & 0x40)
+            if (SBIT(unit[0x19F], 6))
                 func_00249670(i, unit[0x14E], 1);
-            combo = g_0045D3A8[i];
-            if (combo < 10000) {
-                *(u32 *)(PLAYER_REC(i) + 0x90) = combo;
-                if (*(u32 *)(PLAYER_REC(i) + 0x94) < combo)
-                    *(u32 *)(PLAYER_REC(i) + 0x94) = combo;
+            if (*combo < 10000) {
+                *(u32 *)(rec + 0x90) = *combo;
+                if (*(u32 *)(rec + 0x94) < *combo)
+                    *(u32 *)(rec + 0x94) = *combo;
             }
         }
-    }
+        i++;
+        combo++;
+        rec += 0x48;
+        unit += 0x630;
+    } while (i < 2);
 }
 
 /* Message box flags of three objects of 0x0068F3E0 (bit 7: hidden during the battle?). */
@@ -938,28 +979,25 @@ void func_001D2A90(void)
     s_00730350.g_0073035B = 0;
 }
 
-/* 0x001D2B60, 0x16C bytes. Scene 0x05 leave. After a demo battle: back to the title through
+/* 0x001D2B60, 0x16C bytes, matching. Scene 0x05 leave. After a demo battle: back to the title through
  * scene 0x10 (the title skips its animation when the demo was cut short, ending 5). */
 void func_001D2B60(void)
 {
     g_00693703[0] |= 0x80;
     g_0069382B[0] |= 0x80;
     g_00693953[0] |= 0x80;
-    if ((g_00669F60 & 0x10) == 0) {
-        g_00669F60 &= 0xFFFEFFFF;
-        func_001D2CD0();
-        s_00730350.g_0073035B = 0;
-        return;
-    }
     g_00669F60 &= 0xFFFEFFFF;
-    func_001D4150();
-    func_00160020(g_00669F70 == 5);
-    g_0045D894 = g_0045D898;
-    LEAVE_IF_NONE(0x10);
-    SWITCH_SCENE();
-    func_001BEAB0();
-    func_001BEB30();
-    func_00278870();
+    if ((g_00669F60 & 0x10) != 0) {
+        func_001D4150();
+        func_00160020(g_00669F70 == 5);
+        LEAVE_IF_NONE(0x10);
+        GO_TO_NEXT_SCENE();
+        func_001BEAB0();
+        func_001BEB30();
+        func_00278870();
+    } else {
+        func_001D2CD0();
+    }
     s_00730350.g_0073035B = 0;
 }
 
@@ -995,7 +1033,7 @@ void func_001D2D10(float dt)
     EFFECTS_END(dt);
 }
 
-/* 0x001D2DF0, 0x244 bytes. The battle's frame: the stage, the players (each army's unit), the
+/* 0x001D2DF0, 0x244 bytes, matching. The battle's frame: the stage, the players (each army's unit), the
  * combos, the camera and the effects, and the battle clock (g_00669F9C frames, up to 50 minutes). */
 void func_001D2DF0(float dt)
 {
@@ -1010,12 +1048,7 @@ void func_001D2DF0(float dt)
     func_001BB760();
     func_00183DE0();
     if ((g_00669F60 & 0x10) == 0) {
-        if ((g_00669F60 & 2) == 0) {
-            if ((g_006A3A44[0].flags & 0x10) == 0) {
-                g_0045D2C0_SET(g_005B4BC0[0]);
-                func_00177530(0);
-            }
-        } else {
+        if ((g_00669F60 & 2) != 0) {
             if ((g_006A3A44[0].flags & 0x10) == 0) {
                 g_0045D2C0_SET(g_005B4BC0[0]);
                 func_00177530(0);
@@ -1025,6 +1058,11 @@ void func_001D2DF0(float dt)
                 func_00177530(1);
             }
             g_0045D2C0_SET(g_005B4BC0[0]);
+        } else {
+            if ((g_006A3A44[0].flags & 0x10) == 0) {
+                g_0045D2C0_SET(g_005B4BC0[0]);
+                func_00177530(0);
+            }
         }
     }
     func_001784E0(dt);
@@ -1032,9 +1070,9 @@ void func_001D2DF0(float dt)
     func_001D2530(dt);
     EFFECTS_END(dt);
     if ((g_00669F60 & 0x4000000) == 0 || (g_00669F60 & 8) != 0) {
-        g_00669F9C++;
-        if (g_00669F9C >= 180000)
-            g_00669F9C = 180000;
+        int t = g_00669F9C + 1;
+
+        g_00669F9C = t < 180000 ? t : 180000;
         func_00360B00();
         func_00360B90();
     }
@@ -1142,41 +1180,64 @@ int func_001D31C0(void)
     return 0;
 }
 
-/* 0x001D3620, 0x270 bytes. Start pauses the battle (scene 8, the pause menu; which player paused
+/* 0x001D3620, 0x270 bytes, matching. Start pauses the battle (scene 8, the pause menu; which player paused
  * is kept in bits 17 / 18 of g_00669F60). In a demo, Start ends the demo instead (ending 6). */
+/* A controller's state seen as a record (0x88 bytes). */
+typedef struct {
+    u8 unknown_00[0x4C];
+    unsigned short pressed;  /* +0x4C */
+    unsigned short held;     /* +0x4E */
+    u8 unknown_50[0x14];
+    u8 ready;                /* +0x64 bit 0 */
+    u8 connected;            /* +0x65 bit 0 */
+    u8 unknown_66[0x22];
+} PadRec;
+extern PadRec g_00500700[2];
+#define PADS g_00500700
+#define PAD_REC_PRESSED(ps, port) ((unsigned short)((((ps)->ready & 1) ? ((ps)->connected & 1) == 1 : 0) \
+                                                     ? PADS[port].pressed : 0))
+
+#pragma push
+#pragma opt_propagation off
 int func_001D3620(void)
 {
-    int port1 = PLAYER_REC(0)[0xCA], port2;
-    unsigned short pressed1, pressed2;
+    int port;
+    PadRec *ps;
+    int pressed1, pressed2;
 
-    pressed1 = PAD_READY_N(port1) ? *(unsigned short *)&g_00500700_bytes[port1 * 0x88 + 0x4C] : 0;
-    if ((g_00669F60 & 2) == 0) {
-        pressed2 = 0;
+    port = PLAYER_REC(0)[0xCA];
+    ps = &PADS[port];
+    pressed1 = PAD_REC_PRESSED(ps, port);
+    if ((g_00669F60 & 2) != 0) {
+        port = PLAYER_REC(1)[0xCA];
+        ps = &PADS[port];
+        pressed2 = PAD_REC_PRESSED(ps, port);
     } else {
-        port2 = PLAYER_REC(1)[0xCA];
-        pressed2 = PAD_READY_N(port2) ? *(unsigned short *)&g_00500700_bytes[port2 * 0x88 + 0x4C] : 0;
+        pressed2 = 0;
     }
-    if (func_0032E7B0() == 0 && ((pressed1 & BTN_START) || (pressed2 & BTN_START))) {
-        if ((g_00669F60 & 0x10) == 0) {
-            if ((g_00669F60 & 0x4000008) == 0) {
-                func_0023AD10(5, 0, 0x2CDC, 0x2CDC, 0x1000);
-                g_0045D890 = 1;
-                LEAVE_IF_NONE(8);
-                if (pressed1 & BTN_START)
-                    g_00669F60 = (g_00669F60 & 0xFFFBFFFF) | 0x20000;
-                else if (pressed2 & BTN_START)
-                    g_00669F60 = (g_00669F60 & 0xFFFDFFFF) | 0x40000;
-                func_001B8F60(0, 6, 0x80);
-                s_00730350.phase = 6;
-                return 1;
-            }
-        } else {
+    if (func_0032E7B0() != 0)
+        return 0;
+    pressed1 &= BTN_START;
+    if (pressed1 != 0 || (pressed2 & BTN_START) != 0) {
+        if ((g_00669F60 & 0x10) != 0) {
             g_00669F70 = 6;
             g_00669F60 |= 0xC000000;
+        } else if ((g_00669F60 & 0x4000008) == 0) {
+            func_0023AD10(5, 0, 0x2CDC, 0x2CDC, 0x1000);
+            g_0045D890 = 1;
+            LEAVE_IF_NONE(8);
+            if (pressed1 != 0)
+                g_00669F60 = (g_00669F60 | 0x20000) & 0xFFFBFFFF;
+            else if (pressed2 & BTN_START)
+                g_00669F60 = (g_00669F60 & 0xFFFDFFFF) | 0x40000;
+            func_001B8F60(0, 6, 0x80);
+            s_00730350.phase = 6;
+            return 1;
         }
     }
     return 0;
 }
+#pragma pop
 
 /* 0x001D3890, 0x340 bytes. Scene 0x05 update (time x 1.2). Phases: 0 wait for box 1, 1 the
  * battle (pause check, frame, state check), 2 / 3 the sequences of func_001F2240, 4 / 5 those of
@@ -1886,6 +1947,16 @@ void func_001D5DC0(void)
     func_003394D0();
 }
 
+/* The intro shot lists seen from 0x00730A20 (0x174 bytes each; the same data as g_00730A44). */
+typedef struct {
+    u8 unknown_00[0x20];
+    int first;               /* +0x20 */
+    u32 shots[16];           /* +0x24 */
+    int next;                /* +0x64 */
+    u8 unknown_68[0x10C];
+} ShotList;
+#define SHOT_LIST(army) (((ShotList *)g_00730A20)[army])
+
 /* 0x001D5DF0, 0x104 bytes. Starts the end-of-battle cameras (shot lists 0x00730A20 /
  * 0x00730B94); with one army also its first shot's sound (and waits for the loading if `wait`). */
 void func_001D5DF0(int wait)
@@ -1894,16 +1965,16 @@ void func_001D5DF0(int wait)
     g_0073C79D = 0;
     g_0045D3E0 = 0;
     func_001D91A0((unsigned char *)(&g_00730480[0]), PS2_ADDR(g_00730A20));
-    if (g_0073C790 == 0xB6) {
-        func_0023A2F0(0x1478, NEXT_SHOT(g_0045D3E0), 0);
-        *(int *)((u8 *)&g_00730A44[g_0045D3E0] - 4) = 0;
-        g_00730A44[g_0045D3E0].next = 0;
-        if (wait != 0)
-            func_00102960(1);
-    } else {
+    if (g_0073C790 != 0xB6) {
         g_0073C79D = 1;
         g_0045D3E0 = 1;
         func_001D91A0((unsigned char *)(&g_00730480[1]), PS2_ADDR(g_00730B94));
+    } else {
+        func_0023A2F0(0x1478, SHOT_LIST(g_0045D3E0).shots[SHOT_LIST(g_0045D3E0).next++], 0);
+        SHOT_LIST(g_0045D3E0).first = 0;
+        SHOT_LIST(g_0045D3E0).next = 0;
+        if (wait != 0)
+            func_00102960(1);
     }
 }
 
@@ -1950,9 +2021,8 @@ int func_001D6920(float dt, int *still)
 /* 0x001D6A60, 0xD8 bytes. End of the phase-4 sequence: on to scene 7 (an intro). */
 void func_001D6A60(void)
 {
-    g_0045D894 = g_0045D898;
-    g_00730398 |= 8;
+    g_00730398[0] |= 8;
     g_00669F60 |= 0x100000;
     LEAVE_IF_NONE(7);
-    SWITCH_SCENE();
+    GO_TO_NEXT_SCENE();
 }

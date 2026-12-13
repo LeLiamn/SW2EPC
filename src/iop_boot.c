@@ -48,6 +48,10 @@ typedef struct {
     u32 size;
 } Module;
 
+typedef struct {
+    Module m[9];
+} ModuleTable;                           /* (copied whole) */
+
 extern Module g_00400C30[9];             /* the modules in MODULES.BIN */
 extern SifDma g_00560820;
 
@@ -99,14 +103,14 @@ void func_00106420(void)
  * is tried again). */
 void func_00106490(void)
 {
-    Module modules[9];
+    ModuleTable modules;
     DiscFile file;
     ReadMode mode;
     u8 *buffer;
     u32 iop, largest, i;
+    Module *m;
 
-    for (i = 0; i < 9; i++)
-        modules[i] = g_00400C30[i];
+    modules = *(ModuleTable *)g_00400C30;
     func_00130090();
     func_001194A0(&file, "\\MODULES\\MODULES.BIN;1", 0);
     mode.spindlctrl = 1;
@@ -117,19 +121,22 @@ void func_00106490(void)
     func_001199B0(0);
     largest = 0;
     for (i = 0; i < 9; i++) {
-        if (largest < modules[i].size)
-            largest = modules[i].size;
+        if (largest < modules.m[i].size)
+            largest = modules.m[i].size;
     }
     iop = func_00130118(largest << 4);
     i = 0;
+    m = modules.m;
     while (i < 9) {
         g_00560820.addr = iop;
         g_00560820.mode = 0;
-        g_00560820.data = (u32)PS2_ADDR((buffer + modules[i].offset * 16));
-        g_00560820.size = modules[i].size << 4;
+        g_00560820.data = (u32)PS2_ADDR((buffer + m->offset * 16));
+        g_00560820.size = m->size << 4;
         func_001281A0(&g_00560820, 1);
-        if (func_00130D78(iop, 0, 0) >= 0)
+        if (func_00130D78(iop, 0, 0) >= 0) {
+            m++;
             i++;
+        }
     }
     func_00130280(iop);
     func_00102EC0(buffer);

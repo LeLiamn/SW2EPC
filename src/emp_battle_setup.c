@@ -242,13 +242,13 @@ u32 func_0036B4D0(int s, int k, int j)
 }
 
 /* 0x0036B6C0, 0x30 bytes, matching. */
-u8 func_0036B6C0(int s, int k)
+u32 func_0036B6C0(int s, int k)
 {
     return SLOT(s, k)[0x19];
 }
 
 /* 0x0036B6F0, 0x28 bytes, matching. */
-u8 func_0036B6F0(int p)
+u32 func_0036B6F0(int p)
 {
     return func_0036B6C0(0, func_00362320(p));
 }
@@ -1226,8 +1226,15 @@ int func_0036B120(void)
     return r;
 }
 
-/* 0x0036B580, 0x140 bytes. Side `s`'s count over its slots (and the other side's leader). */
-u8 func_0036B580(int s)
+/* A 0/1 value the original computes with branches (a plain `c ? 1 : 0` becomes sltiu). */
+#ifdef SW2E_PC
+#define FLAG01(c) ((c) ? 1 : 0)
+#else
+#define FLAG01(c) ((int)((c) ? (void *)1 : (void *)0))
+#endif
+
+/* 0x0036B580, 0x140 bytes, matching. Side `s`'s count over its slots (and the other side's leader). */
+u32 func_0036B580(int s)
 {
     u32 c = 0;
     int i, j, o;
@@ -1238,27 +1245,27 @@ u8 func_0036B580(int s)
                 c = (c + func_0036B4D0(s, i, j)) & 0xFF;
         }
     }
-    o = func_0036B8C0(s != 0 ? 0 : 1);
-    if (o < 8 && func_0036B940(s != 0 ? 0 : 1, o) != 0) {
+    o = func_0036B8C0(FLAG01(s == 0));
+    if (o < 8 && func_0036B940(FLAG01(s == 0), o) != 0) {
         for (j = 0; j < 9; j++)
-            c = (c + func_0036B4D0(s != 0 ? 0 : 1, o, j)) & 0xFF;
+            c = (c + func_0036B4D0(FLAG01(s == 0), o, j)) & 0xFF;
     }
     return c;
 }
 
 /* 0x0036B720, 0x100 bytes. */
-char func_0036B720(int s)
+u32 func_0036B720(int s)
 {
-    char c = 0;
+    u32 c = 0;
     int i, o;
 
     for (i = 0; i < 8; i++) {
         if (func_00362160(s, i) != 0x252 && func_0036B940(s, i) == 0)
-            c += func_0036B6C0(s, i);
+            c = (c + func_0036B6C0(s, i)) & 0xFF;
     }
-    o = func_0036B8C0(s == 0);
-    if (o < 8 && func_0036B940(s == 0, o) != 0)
-        c += func_0036B6C0(s == 0, o);
+    o = func_0036B8C0(FLAG01(s == 0));
+    if (o < 8 && func_0036B940(FLAG01(s == 0), o) != 0)
+        c = (c + func_0036B6C0(FLAG01(s == 0), o)) & 0xFF;
     return c;
 }
 
@@ -1303,12 +1310,16 @@ void func_0036BC40(void)
 void func_0036C9A0(void);
 void func_0036C530(void);
 
-/* 0x0036D000, 0x12C bytes. Prepares the battle's set-up data. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0036D000, 0x12C bytes, matching. Prepares the battle's set-up data. */
 void func_0036D000(void)
 {
     int k;
 
-    if (func_0032E7B0() != 0 || *(int *)(g_00669D60 + 0x210) == 7)
+    if (func_0032E7B0() != 0)
+        return;
+    if (*(int *)(g_00669D60 + 0x210) == 7)
         return;
     func_0036BC40();
     func_0036BD10();
@@ -1318,14 +1329,16 @@ void func_0036D000(void)
             g_007B97E8[k] = 0;
             g_007B9808[k] = 0;
         }
+        if ((u32)func_00362570() < 6 || (u32)func_00362570() > 0x12) {
+            func_0036C9A0();
+            func_0036C530();
+        }
     }
-    if ((u32)func_00362570() < 6 || (u32)func_00362570() > 0x12)
-        func_0036C9A0();
-    func_0036C530();
     func_0036CE50();
     func_0036CEF0();
     func_0036CFC0();
 }
+#pragma pop
 
 #pragma push
 #pragma opt_unroll_loops on

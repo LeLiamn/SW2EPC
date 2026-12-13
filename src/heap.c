@@ -71,7 +71,7 @@ Heap *func_00102A80(void)
     return func_00102A80();
 }
 
-/* 0x00102AE0, 0x7C bytes. Sets the area up: one free block at each end, both of all the free
+/* 0x00102AE0, 0x7C bytes, matching. Sets the area up: one free block at each end, both of all the free
  * space. */
 void func_00102AE0(u8 *base, u32 size)
 {
@@ -81,9 +81,10 @@ void func_00102AE0(u8 *base, u32 size)
     u32 free;
 
     g_005004A0.heap[0].first = PS2_ADDR(start);
-    end = (Block *)(base + ((size - 0x10) & ~0xF));
     h = &g_005004A0.heap[1];
-    free = size - 0x20 - (size & 0xF);
+    end = (Block *)(base + ((size - 0x10) & ~0xF));
+    free = size & 0xF;
+    free = size - 0x20 - free;
     end->prev = 0;
     start->prev = 0;
     end->next = 0;
@@ -123,20 +124,17 @@ Block *func_00102BD0(u32 *need)
 {
     Heap *h = func_00102A80();
     Block *b = BLK(h->cursor);
+    Block *n;
+    u32 size;
+    u32 want;
 
-    for (;;) {
+    do {
         if (b->data == 0) {
-            u32 size = b->size;
-            u32 want = *need;
-            Block *n;
-            int farther;
-
+            size = b->size;
+            want = *need;
             if (want < size) {
-                u32 step = want;
-
-                if (g_005004A0.which != 0)
-                    step = -want;
-                n = BLK(PS2_ADDR(b) + step);     /* 32-bit: step is negative for heap 1 */
+                /* 32-bit addresses: the rest is after the block in heap 0, before it in heap 1 */
+                n = BLK(g_005004A0.which == 0 ? PS2_ADDR(b) + want : PS2_ADDR(b) - want);
                 n->size = size - want;
                 n->prev = PS2_ADDR(b);
                 n->next = b->next;
@@ -145,32 +143,32 @@ Block *func_00102BD0(u32 *need)
                     BLK(n->next)->prev = PS2_ADDR(n);
                 b->size = *need;
                 b->next = PS2_ADDR(n);
-                b->data = PS2_ADDR(g_005004A0.which == 0 ? b : n) + sizeof(Block);
+                b->data = g_005004A0.which == 0 ? PS2_ADDR(b) + sizeof(Block) : PS2_ADDR(n) + sizeof(Block);
                 if (h->cursor == PS2_ADDR(b))
                     h->cursor = PS2_ADDR(n);
-            } else if (want == size) {
+                goto found;
+            }
+            if (want == size) {
                 b->size = want;
                 n = BLK(b->next);
-                b->data = PS2_ADDR(g_005004A0.which == 0 ? b : n) + sizeof(Block);
-                for (; n->data != 0; n = BLK(n->next))
-                    ;
+                b->data = g_005004A0.which == 0 ? PS2_ADDR(b) + sizeof(Block) : PS2_ADDR(n) + sizeof(Block);
+                for (;;) {
+                    if (n->data == 0)
+                        break;
+                    n = BLK(n->next);
+                }
                 h->cursor = PS2_ADDR(n);
-            } else {
-                goto next;
+                goto found;
             }
-            if (g_005004A0.which == 0)
-                farther = h->last < PS2_ADDR(n);
-            else
-                farther = PS2_ADDR(n) < h->last;
-            if (farther)
-                h->last = PS2_ADDR(n);
-            return b;
         }
-next:
         b = BLK(b->next);
-        if (b == 0)
-            return 0;
-    }
+    } while (b != 0);
+    return 0;
+found:
+    size = h->last;
+    if (g_005004A0.which == 0 ? size < PS2_ADDR(n) : PS2_ADDR(n) < size)
+        h->last = PS2_ADDR(n);
+    return b;
 }
 
 /* 0x00102D30, 0x80 bytes, matching. Allocates `size` bytes (16-aligned). */

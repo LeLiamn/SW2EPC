@@ -800,6 +800,14 @@ typedef struct {
     signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
 } Bits8_001D0B20;
 
+/* Inlined in the original. */
+static inline int busy_001D0B20(u8 *p)
+{
+    if (*(u32 *)(p + 0x118) - 0x3DU <= 2)
+        return 1;
+    return ((Bits8_001D0B20 *)(p + 0x19C))->f7;
+}
+
 /* 0x001D0B20, 0xF4 bytes. */
 void func_001D0B20(u8 *param_1)
 {
@@ -811,9 +819,7 @@ void func_001D0B20(u8 *param_1)
         return;
     if (*(u8 *)(param_1 + 0x181) != 0)
         return;
-    if (*(u32 *)(param_1 + 0x118) - 0x3DU <= 2)
-        return;
-    if (((Bits8_001D0B20 *)(param_1 + 0x19C))->f7)
+    if (busy_001D0B20(param_1))
         return;
     switch (*(u8 *)(param_1 + 0xD4)) {
     case 5:
@@ -2715,35 +2721,25 @@ void func_00291CF0(int param_1, int param_2, int param_3, int param_4, int param
     func_00105900((u8 *)PS2_PTR(uVar1), param_5);
 }
 
-/* 0x00293750, 0x90 bytes. */
-int func_00293750(int param_1)
-{
-    int aiStack_70[28];
-    int iVar1;
-    int * piVar2;
-    int * piVar3;
-    u32 uVar4;
+typedef struct { int id; int k; float v; } Entry_00293750;
+typedef struct { Entry_00293750 e[9]; } Table_00293750;
 
-    piVar3 = (int *)(g_004117B0);
-    iVar1 = 0x1B;
-    piVar2 = aiStack_70;
-    do {
-        iVar1 = iVar1 + -1;
-        *piVar2 = *piVar3;
-        piVar3 = piVar3 + 1;
-        piVar2 = piVar2 + 1;
-    } while (0 < iVar1);
-    iVar1 = func_003623B0();
-    uVar4 = 0;
-    piVar2 = aiStack_70;
-    while ((*piVar2 != iVar1 || (piVar2[1] != param_1))) {
-        uVar4 = uVar4 + 1;
-        piVar2 = piVar2 + 3;
-        if (8 < uVar4) {
-            return 0;
-        }
+/* 0x00293750, 0x90 bytes, matching. The value of entry (func_003623B0(), param_1) in a 9-entry table
+ * (0.0 when none); it returns a float (callers read f0). */
+float func_00293750(int param_1)
+{
+    Table_00293750 tab;
+    int id;
+    u32 i;
+    Entry_00293750 *p;
+
+    tab = *(Table_00293750 *)g_004117B0;
+    id = func_003623B0();
+    for (i = 0, p = tab.e; i < 9; i++, p++) {
+        if (p->id == id && p->k == param_1)
+            return p->v;
     }
-    return piVar2[2];
+    return 0.0f;
 }
 
 /* 0x00294760, 0x4C8 bytes. */
@@ -2909,17 +2905,20 @@ int func_002A7E70(void)
     return 0;
 }
 
-/* 0x002B5C60, 0x10C bytes. */
+/* 0x002B5C60, 0x10C bytes, matching. */
 void func_002B5C60(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8)
 {
-    int aiStack_10[4];
+    int *q;
+    unsigned long long uVar2;
+    int j;
     u8 * iVar1;
+    int aiStack_10[4];
     int iVar4;
     int * piVar3;
-    unsigned long long uVar2;
 
-    uVar2 = (u32)(func_00104E70(param_1 + *(int *)(param_1 + 8) * *(int *)(param_1 + 0x238), 0x1D00, 0x3FFC,
-                                              param_8));
+    uVar2 = func_00104E70(param_1 + *(int *)(param_1 + 8) * *(int *)(param_1 + 0x238), 0x1D00, 0x3FFC,
+                          param_8);
+
     iVar4 = 0;
     piVar3 = aiStack_10;
     do {
@@ -2930,13 +2929,13 @@ void func_002B5C60(u8 *param_1, int param_2, int param_3, int param_4, int param
         piVar3 = piVar3 + 1;
     } while (iVar4 < 3);
     func_002B59D0((u8 *)PS2_PTR(aiStack_10[0]), param_2, param_3, param_4, param_5, param_6, param_7);
-    iVar4 = 0;
-    piVar3 = aiStack_10;
+    j = 0;
+    q = aiStack_10;
     do {
-        func_00105900((u8 *)PS2_PTR(*piVar3), param_8);
-        iVar4 = iVar4 + 1;
-        piVar3 = piVar3 + 1;
-    } while (iVar4 < 3);
+        func_00105900((u8 *)PS2_PTR(*q), param_8);
+        j = j + 1;
+        q = q + 1;
+    } while (j < 3);
 }
 
 typedef struct { u32 v[24]; } Words24_002B6450;   /* a table copied as one block */
@@ -4064,44 +4063,24 @@ int func_0032F2E0(int param_1)
     return uVar1;
 }
 
-/* 0x0032F7D0, 0xD0 bytes. */
+/* 0x0032F7D0, 0xD0 bytes, matching. */
+typedef struct { u32 f[0x33]; } Table_0032F7D0;
+
 int func_0032F7D0(int param_1)
 {
-    u32 auStack_d0[52];
-    int bVar1;
-    int iVar3;
-    u32 * puVar4;
-    u32 * puVar5;
-    u32 uVar2;
+    Table_0032F7D0 tab;
+    u8 k;
 
-    puVar5 = (u32 *)(g_00414F80);
-    puVar4 = auStack_d0;
-    iVar3 = 0x33;
-    do {
-        iVar3 = iVar3 + -1;
-        *puVar4 = *puVar5;
-        puVar5 = puVar5 + 1;
-        puVar4 = puVar4 + 1;
-    } while (0 < iVar3);
-    if ((param_1 < 0x253) || (0x25B < param_1)) {
-        if ((param_1 < 0x1A4) || (0x1B3 < param_1)) {
-            bVar1 = *(u8 *)PS2_PTR((*(u32 *)g_005BA6A0 + (int)param_1 * 0x2C + 5));
-        }
-        else {
-            iVar3 = PS2_ADDR(func_0019FBA0((int)param_1 + -0x1A4));
-            bVar1 = *(u8 *)((u8 *)PS2_PTR(iVar3) + 0x24);
-        }
-        if (bVar1 < 0x33) {
-            uVar2 = auStack_d0[bVar1];
-        }
-        else {
-            uVar2 = 0x2D;
-        }
-    }
-    else {
-        uVar2 = 0x2D;
-    }
-    return uVar2;
+    tab = *(Table_0032F7D0 *)g_00414F80;
+    if (!(param_1 < 0x253) && param_1 < 0x25C)
+        return 0x2D;
+    if (!(param_1 < 0x1A4) && param_1 < 0x1B4)
+        k = *((u8 *)PS2_PTR(PS2_ADDR(func_0019FBA0(param_1 - 0x1A4))) + 0x24);
+    else
+        k = *(u8 *)PS2_PTR((*(u32 *)g_005BA6A0 + param_1 * 0x2C + 5));
+    if (k < 0x33)
+        return tab.f[k];
+    return 0x2D;
 }
 
 /* 0x00338150, 0x40 bytes, matching. */

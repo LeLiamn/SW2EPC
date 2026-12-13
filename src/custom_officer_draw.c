@@ -10,6 +10,7 @@
 
 #ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_00375C20   /* the original call here passes pointers */
+#define SW2E_OWN_PROTO_func_003D4600   /* the original calls here pass a pointer */
 #endif
 #define SW2E_FILE_CUSTOM_OFFICER_DRAW_C
 #include "sw2e_mem.h"
@@ -23,6 +24,10 @@ typedef unsigned int u32;
 
 #ifndef SW2E_PC
 void func_00375C20(int, u8 *, int, int *, int);
+void func_003D4600(int, int, int, int, int, u8 *);
+#define FRAME_PTR(p) (p)
+#else
+#define FRAME_PTR(p) PS2_ADDR(p)
 #endif
 
 extern int g_0045D0E0[2];                 /* (small data) */
@@ -171,25 +176,30 @@ void func_003D58F0(void)
         func_001A3460(0x58, 0x48, 0, 0x10, 0xF0, al, 0xD, 10, *(int *)(s + 0x34), 1);
 }
 
-/* 0x003D5AC0, 0x198 bytes. Draws the ten colour buttons, the chosen one framed. */
+/* 0x003D5AC0, 0x198 bytes, matching. Draws the ten colour buttons, the chosen one framed. */
+#pragma push
+#pragma opt_loop_invariants off
 void func_003D5AC0(int x, int y, int alpha)
 {
     u8 *s = func_003766C0();
     int k;
     u8 *t = s + 0x30;
 
+    alpha = (u8)alpha;
+
     for (k = 0; k < 10; k++, x += 0x1A) {
         int c = k + 0x10;
 
         if (*(int *)(t + 8) == k && *(int *)(s + 0x9A4) == 3) {
-            func_001ABEA0(func_00376810(), c, x + 1, y + 1, 0, 0x18, 0x18, 0, 0, 0x18, 0x18, alpha & 0xFF, 1, 0);
-            func_003D4600(x - 6, y - 5, 0x26, 0x24, 1, PS2_ADDR(t + 0x944));
+            func_001ABEA0(func_00376810(), c, x + 1, y + 1, 0, 0x18, 0x18, 0, 0, 0x18, 0x18, alpha, 1, 0);
+            func_003D4600(x - 6, y - 5, 0x26, 0x24, 1, FRAME_PTR(s + 0x974));
         } else {
-            func_001ABEA0(func_00376810(), 0x1A, x, y, 0, 0x18, 0x18, 0, 0, 0x18, 0x18, alpha & 0xFF, 1, 0);
-            func_001ABEA0(func_00376810(), c, x, y, 0, 0x18, 0x18, 0, 0, 0x18, 0x18, alpha & 0xFF, 1, 0);
+            func_001ABEA0(func_00376810(), 0x1A, x, y, 0, 0x18, 0x18, 0, 0, 0x18, 0x18, alpha, 1, 0);
+            func_001ABEA0(func_00376810(), c, x, y, 0, 0x18, 0x18, 0, 0, 0x18, 0x18, alpha, 1, 0);
         }
     }
 }
+#pragma pop
 
 /* ---- Page drawers: list pages of ten buttons (boxes at +0xAB0, 0x14 bytes each) and the page
  * frames (box +0x9AC holds the officer card). ---- */
@@ -339,39 +349,47 @@ void func_003D67F0(void)
         func_001A3460(0x70, 0x48, 0, 0x10, 0xF0, al, n, 10, *(int *)(s + 0x60), 1);
 }
 
-/* 0x003D6BA0, 0x12C bytes. A page of seven buttons. */
+/* 0x003D6BA0, 0x12C bytes, matching. A page of seven buttons (labels one 0x18 row each). */
 void func_003D6BA0(void)
 {
     u8 *s = func_003766C0();
     int cur = *(int *)(s + 0x74), k;
-    short xy[4];
+    int v;
     u8 al;
+    short xy[4];
+    int x, y;
 
-    for (k = 0; k < 7; k++) {
-        func_001AE550(1.0f, (int *)(s + 0xAB0 + k * 0x14), xy, &al, 0);
+    for (k = 0, v = 0; k < 7; k++, s += 0x14, v += 0x18) {
+        func_001AE550(1.0f, (int *)(s + 0xAB0), xy, &al, 0);
+        x = xy[0];
+        y = xy[1];
         if (cur == k)
-            func_002C8500(xy[0], xy[1], 0, 0x50, 0x18, al, 1);
+            func_002C8500(x, y, 0, 0x50, 0x18, al, 1);
         else
-            func_002C80A0(xy[0], xy[1], 0, 0x50, 0x18, al, 1);
-        func_001ABEA0(func_00376810(), 0x23, xy[0] + 0x10, xy[1], 0, 0x30, 0x18, 0, 0, 0x30, 0x18, al, 1, 0);
+            func_002C80A0(x, y, 0, 0x50, 0x18, al, 1);
+        func_001ABEA0(func_00376810(), 0x23, x + 0x10, y, 0, 0x30, 0x18, 0, v, 0x30, 0x18, al, 1, 0);
     }
 }
 
-/* 0x003D6CD0, 0x12C bytes. A page of four buttons. */
+/* 0x003D6CD0, 0x12C bytes, matching. A page of four buttons (labels one 0x18 row each). */
 void func_003D6CD0(void)
 {
     u8 *s = func_003766C0();
     int cur = *(int *)(s + 0x6C), k;
-    short xy[4];
+    int v;
     u8 al;
+    short xy[4];
+    int x, y;
 
-    for (k = 0; k < 4; k++) {
-        func_001AE550(1.0f, (int *)(s + 0xAB0 + k * 0x14), xy, &al, 0);
+    for (k = 0, v = 0; k < 4; k++, s += 0x14, v += 0x18) {
+        func_001AE550(1.0f, (int *)(s + 0xAB0), xy, &al, 0);
+        x = xy[0];
+        y = xy[1];
         if (cur == k)
-            func_002C8500(xy[0], xy[1], 0, 0x50, 0x18, al, 1);
+            func_002C8500(x, y, 0, 0x50, 0x18, al, 1);
         else
-            func_002C80A0(xy[0], xy[1], 0, 0x50, 0x18, al, 1);
-        func_001ABEA0(func_00376810(), 0xD, xy[0] + 0x10, xy[1], 0, 0x30, 0x18, 0, 0, 0x30, 0x18, al, 1, 0);
+            func_002C80A0(x, y, 0, 0x50, 0x18, al, 1);
+        func_001ABEA0(func_00376810(), 0xD, x + 0x10, y, 0, 0x30, 0x18, 0, v, 0x30, 0x18, al, 1, 0);
     }
 }
 
@@ -379,23 +397,30 @@ void func_003D6CD0(void)
 void func_003D6E00(void)
 {
     u8 *s = func_003766C0();
-    int cur = *(int *)(s + 0x7C), k, x, sx = 0, sy = 0;
-    short xy[4];
+    int cur = *(int *)(s + 0x7C), x, y, k, c;
+#ifdef SW2E_PC
+    int sx = 0, sy = 0;
+#else
+    int sx, sy;     /* (the original leaves them unset when no face is chosen) */
+#endif
     u8 al;
+    short xy[4];
 
     for (k = 0; k < 0x43; k++) {
-        if (k % 0xE == 0)
+        c = k % 0xE;
+        if (c == 0)
             func_001AE550(1.0f, (int *)(s + (k / 0xE) * 0x14 + 0xA4C), xy, &al, 0);
-        x = xy[0] + (k % 0xE) * 0x22;
-        func_001ABEA0(func_00376810(), 0x22, x, xy[1], 0, 0x20, 0x20, 0, 0, 0x20, 0x20, al, 1, 0);
-        func_003D3A80(x, xy[1], 1, 0x20, 0x20, al, k);
+        x = xy[0] + c * 0x22;
+        y = xy[1];
+        func_001ABEA0(func_00376810(), 0x22, x, y, 0, 0x20, 0x20, 0, 0, 0x20, 0x20, al, 1, 0);
+        func_003D3A80(x, y, 1, 0x20, 0x20, al, k);
         if (k == cur) {
-            sy = xy[1];
             sx = x;
+            sy = y;
         }
     }
     if (*(int *)(s + 0x9A4) == 3)
-        func_003D4600(sx - 7, sy - 7, 0x2E, 0x2E, 1, PS2_ADDR(s + 0x974));
+        func_003D4600(sx - 7, sy - 7, 0x2E, 0x2E, 1, FRAME_PTR(s + 0x974));
 }
 
 /* 0x003D7400, 0x270 bytes. The two weapon slots and the OK button. */
@@ -429,18 +454,27 @@ void func_003D7400(void)
     }
 }
 
-/* 0x003D7670, 0x23C bytes. The main menu page: ten entries (some greyed) and the end button. */
+/* 0x003D7670, 0x23C bytes, matching. The main menu page: ten entries (some greyed) and the end button. */
 void func_003D7670(void)
 {
     u8 *s = func_003766C0();
-    int k, lit, grey;
-    short xy[4];
+    int x;
+    int y;
+    int k;
+    int lit;
+    int grey;
+    int *cur = (int *)(s + 0x9C);
+    u8 *b;
+    int v;
     u8 al;
+    short xy[4];
 
-    for (k = 0; k < 0xB; k++) {
-        func_001AE550(1.0f, (int *)(s + 0xAB0 + k * 0x14), xy, &al, 0);
-        if (*(int *)(s + 0x9C) == k && *(int *)(s + 0x9A4) == 3) {
-            func_002C6040(-0x3C, xy[1] - 4, 0x100, 0x20, 1, al);
+    for (k = 0, b = s, v = 0; k < 0xB; k++, b += 0x14, v += 0x18) {
+        func_001AE550(1.0f, (int *)(b + 0xAB0), xy, &al, 0);
+        x = xy[0];
+        y = xy[1];
+        if (*cur == k && *(int *)(s + 0x9A4) == 3) {
+            func_002C6040(-0x3C, y - 4, 0x100, 0x20, 1, al);
             lit = 1;
             grey = 0;
         } else {
@@ -459,9 +493,9 @@ void func_003D7670(void)
                 grey = 0;
         }
         if (k == 10)
-            func_003B4740(xy[0], xy[1], 0, 1, lit, grey);
+            func_003B4740(x, y, 0, 1, lit, grey);
         else
-            func_003D4D20(func_00376810(), 0xE, xy[0], xy[1], 0, 0x78, 0x18, 0, k * 0x18, 0x78, 0x18, al, 1, lit, grey);
+            func_003D4D20(func_00376810(), 0xE, x, y, 0, 0x78, 0x18, 0, v, 0x78, 0x18, al, 1, lit, grey);
     }
 }
 

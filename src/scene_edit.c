@@ -138,6 +138,12 @@ extern ListFlags g_00799A38[];
         l_->on = 0;                             \
         l_->shown = l_->first;                  \
     } while (0)
+#define LIST_START_ALT_B2() do {                \
+        ListFlags *l_ = (void *)LIST;           \
+        l_->on = 0;                             \
+        l_->alt = 1;                            \
+        l_->shown = l_->first;                  \
+    } while (0)
 
 /* The model view (0x007B9E40): position and size words, colour bytes. */
 extern struct {
@@ -173,8 +179,8 @@ extern void (*g_004169A0[12])(void);        /* the page handlers */
 int func_00377330(int i);
 int func_00377380(int i);
 u8 *func_003766C0(void);
-int func_003773F0(int weapon);
-int func_003774A0(int model, int a);
+static int func_003773F0(int weapon);
+static int func_003774A0(int model, int a);
 void func_003774E0(int value);
 void func_00182C30(void);
 int func_00120A40(const u8 *text);
@@ -202,25 +208,29 @@ static int motion_slot(int i)
 
 /* The model kind of a weapon: weapons 0-0x19 their own, the ranges 0x3E-0x48, 0x49-0x53,
  * 0x54-0x5C and 0x5D-0x67 share the models 0x26, 0x2A, 0x20 and 0x21 (inlined, four times). */
-static int weapon_kind(int weapon)
+static inline int weapon_kind(int weapon)
 {
+    int kind;
+
     if (weapon < 0x1A)
-        return weapon;
-    if (weapon >= 0x3E && weapon < 0x49)
-        return 0x26;
-    if (weapon >= 0x49 && weapon < 0x54)
-        return 0x2A;
-    if (weapon >= 0x54 && weapon < 0x5D)
-        return 0x20;
-    if (weapon >= 0x5D && weapon < 0x68)
-        return 0x21;
-    return weapon;
+        kind = weapon;
+    else if (weapon >= 0x3E && weapon < 0x49)
+        kind = 0x26;
+    else if (weapon >= 0x49 && weapon < 0x54)
+        kind = 0x2A;
+    else if (weapon >= 0x54 && weapon < 0x5D)
+        kind = 0x20;
+    else if (weapon >= 0x5D && weapon < 0x68)
+        kind = 0x21;
+    else
+        kind = weapon;
+    return kind;
 }
 
 void func_0037BE30(int body, int colour, int kind, int model);
 
 /* Shows the model of officer record `rec` (inlined in the original). */
-static void show_record(const u8 *rec)
+static inline void show_record(const u8 *rec)
 {
     int weapon = *(int *)(rec + 0x20);
     int kind = weapon_kind(weapon);
@@ -245,6 +255,11 @@ extern PadState g_00500700[2];
 #define pad1_ready() ((g_00500700[0].ready & 1) ? (g_00500700[0].connected & 1) == 1 : 0)
 #define pad1_pressed() ((unsigned short)(pad1_ready() ? g_00500700[0].pressed : 0))
 #define pad1_held() ((unsigned short)(pad1_ready() ? g_00500700[0].held : 0))
+#define pad_ready(ps) (((ps)->ready & 1) ? ((ps)->connected & 1) == 1 : 0)
+/* The same through a port variable (the original indexes the pads by a port kept in a register;
+ * those functions are built with opt_propagation off). */
+#define PAD_HELD(ps, port) ((unsigned short)(pad_ready(ps) ? g_00500700[port].held : 0))
+#define PAD_PRESSED(ps, port) ((unsigned short)(pad_ready(ps) ? g_00500700[port].pressed : 0))
 
 #define BTN_L      0x0004
 #define BTN_R      0x0008
@@ -367,16 +382,16 @@ u8 *func_003766E0(void)
 
 /* 0x003766F0-0x00376790: the other pages' states. */
 u8 *func_003766F0(void) { return g_0045D7C8 + 0x30; }   /* 0x003766F0, 0xC bytes, matching. page 1 */
-u8 *func_00376700(void) { return g_0045D7C8 + 0x40; }   /* 0x00376700, 0xC bytes, matching. page 2 */
-u8 *func_00376710(void) { return g_0045D7C8 + 0x4C; }   /* 0x00376710, 0xC bytes, matching. page 4 */
-u8 *func_00376720(void) { return g_0045D7C8 + 0x5C; }   /* 0x00376720, 0xC bytes, matching. page 5 */
-u8 *func_00376730(void) { return g_0045D7C8 + 0x64; }   /* 0x00376730, 0xC bytes, matching. page 3 */
-u8 *func_00376740(void) { return g_0045D7C8 + 0x6C; }   /* 0x00376740, 0xC bytes, matching. page 7 */
-u8 *func_00376750(void) { return g_0045D7C8 + 0x74; }   /* 0x00376750, 0xC bytes, matching. page 6 */
-u8 *func_00376760(void) { return g_0045D7C8 + 0x7C; }   /* 0x00376760, 0xC bytes, matching. page 8 */
+static u8 *func_00376700(void) { return g_0045D7C8 + 0x40; }   /* 0x00376700, 0xC bytes, matching. page 2 */
+static u8 *func_00376710(void) { return g_0045D7C8 + 0x4C; }   /* 0x00376710, 0xC bytes, matching. page 4 */
+static u8 *func_00376720(void) { return g_0045D7C8 + 0x5C; }   /* 0x00376720, 0xC bytes, matching. page 5 */
+static u8 *func_00376730(void) { return g_0045D7C8 + 0x64; }   /* 0x00376730, 0xC bytes, matching. page 3 */
+static u8 *func_00376740(void) { return g_0045D7C8 + 0x6C; }   /* 0x00376740, 0xC bytes, matching. page 7 */
+static u8 *func_00376750(void) { return g_0045D7C8 + 0x74; }   /* 0x00376750, 0xC bytes, matching. page 6 */
+static u8 *func_00376760(void) { return g_0045D7C8 + 0x7C; }   /* 0x00376760, 0xC bytes, matching. page 8 */
 static u8 *func_00376770(void) { return g_0045D7C8 + 0x84; }   /* 0x00376770, 0xC bytes, matching. page 9 */
-u8 *func_00376780(void) { return g_0045D7C8 + 0x9C; }   /* 0x00376780, 0xC bytes, matching. page 10 */
-u8 *func_00376790(void) { return g_0045D7C8 + 0xA4; }   /* 0x00376790, 0xC bytes, matching. page 11 */
+static u8 *func_00376780(void) { return g_0045D7C8 + 0x9C; }   /* 0x00376780, 0xC bytes, matching. page 10 */
+static u8 *func_00376790(void) { return g_0045D7C8 + 0xA4; }   /* 0x00376790, 0xC bytes, matching. page 11 */
 
 /* 0x003767A0, 0x40 bytes, matching. Loads the editor's file (LINKDATA entry 0x8A). */
 void func_003767A0(int value)
@@ -417,7 +432,7 @@ int func_00376870(const char *name, int most)
 }
 
 /* 0x003768B0, 0x268 bytes. Inserts `c` in an 8-character name at the cursor. */
-int func_003768B0(char *name, u8 *cursor, char c)
+int func_003768B0(char *name, u8 *cursor, int c)
 {
     char copy[16];
     int at = *cursor;
@@ -655,7 +670,7 @@ int func_00377380(int i)
 }
 
 /* 0x003773F0, 0xA8 bytes, matching. The motion set of a weapon. */
-int func_003773F0(int weapon)
+static int func_003773F0(int weapon)
 {
     int set = 0;
 
@@ -671,7 +686,7 @@ int func_003773F0(int weapon)
 }
 
 /* 0x003774A0, 0x38 bytes, matching. The motion slot of `motion` in set `set`. */
-int func_003774A0(int set, int motion)
+static int func_003774A0(int set, int motion)
 {
     int r;
 
@@ -1320,12 +1335,14 @@ int func_00378960(void)
 #define P0_COL(s)    (*(int *)((s) + 0x0C))
 #define P0_ROW(s)    (*(int *)((s) + 0x10))
 #define P0_WHICH(s)  ((s)[0x21])
-#define P0_CURSOR(s) (&(s)[0x22 + P0_WHICH(s)])
+#define P0_CURSOR(s) ((s) + P0_WHICH(s) + 0x22)
 
 /* Back from a page to the menu (page 10) (inlined). */
 #define TO_MENU(es) (*(int *)((es) + 0xB0) = 10)
 
-/* 0x003789B0, 0x5BC bytes. Page 0, the names: three lines (the two names, OK); on a name the
+#pragma push
+#pragma opt_propagation off
+/* 0x003789B0, 0x5BC bytes, matching. Page 0, the names: three lines (the two names, OK); on a name the
  * grid of characters (Start the side buttons, L / R move in the name, the extra button
  * deletes, OK types or, on the side buttons, goes back to the lines). */
 int func_003789B0(void)
@@ -1334,13 +1351,18 @@ int func_003789B0(void)
     u8 *rec = func_00376820();
     char buffer[0x400];
     u8 *s;
+    int port;
+    PadState *ps;
     unsigned short held, pressed;
 
     func_0011ED38(buffer, 0, 0x400);
     s = func_003766E0();
-    held = pad1_held();
-    pressed = pad1_pressed();
-    if (P0_MODE(s) == 0) {
+    port = 0;
+    ps = &g_00500700[port];
+    held = PAD_HELD(ps, port);
+    pressed = PAD_PRESSED(ps, port);
+    switch (P0_MODE(s)) {
+    case 0: {
         int line = P0_LINE(s);
 
         if (pressed & BTN_OK) {
@@ -1373,30 +1395,33 @@ int func_003789B0(void)
                 line = 0;
         }
         P0_LINE(s) = line;
-        return 1;
+        break;
     }
-    if (P0_MODE(s) != 1)
-        return 1;
-    {
-        const u8 *grid = (const u8 *)g_0045C478;
+    case 1: {
+        const u8 *grid;
         int col, row;
         char *name;
+        int k;
 
         if (*(int *)(s + 4) == 4)
             *(int *)(s + 4) = 0;
+        grid = (const u8 *)g_0045C478;
         col = P0_COL(s);
         row = P0_ROW(s);
-        name = (char *)rec + (P0_WHICH(s) == 1 ? 1 : 10);
+        name = P0_WHICH(s) == 1 ? (char *)rec + 1 : (char *)rec + 10;
         if (pressed & BTN_OK) {
             if (col == 0) {
                 SE(1);
                 SHOW_LIST(es);
                 P0_MODE(s) = 0;
-            } else if (func_00147070((const unsigned char *)(name)) < 8) {
-                func_003768B0(name, P0_CURSOR(s), grid[col - 1 + row * 0x11]);
-                SE(1);
             } else {
-                SE(4);
+                k = col - 1 + row * 0x11;
+                if (func_00147070((const unsigned char *)(name)) >= 8) {
+                    SE(4);
+                } else {
+                    func_003768B0(name, P0_CURSOR(s), grid[k]);
+                    SE(1);
+                }
             }
         } else if (pressed & BTN_EXTRA2) {
             if (func_00147070((const unsigned char *)(name)) > 0) {
@@ -1418,7 +1443,7 @@ int func_003789B0(void)
                 if (func_003780A0(col, &row, 6, grid, pressed & BTN_DOWN) != 0)
                     func_003D4770(func_003766C0() + 0x98C);
             }
-            if (held & BTN_LEFT) {
+            if (held & 0x8000u) {           /* BTN_LEFT */
                 if (func_00378150(&col, &row, 0x11, grid, pressed & BTN_LEFT) != 0)
                     func_003D4770(func_003766C0() + 0x98C);
             } else if (held & BTN_RIGHT) {
@@ -1429,8 +1454,10 @@ int func_003789B0(void)
         P0_COL(s) = col;
         P0_ROW(s) = row;
     }
+    }
     return 1;
 }
+#pragma pop
 
 /* A list page (inlined in each): OK keeps the choice, Cancel undoes the page (the flag makes
  * the menu restore the record), Up / Down move; the choice is shown at once. */
@@ -1443,15 +1470,23 @@ int func_003789B0(void)
 
 typedef struct { int v[13]; } Bodies;
 
-/* 0x00378F70, 0x308 bytes. Page 1, the body (13, 10 shown), Left / Right its colour (10). */
+#pragma push
+#pragma opt_propagation off
+/* 0x00378F70, 0x308 bytes, matching. Page 1, the body (13, 10 shown), Left / Right its colour (10). */
 int func_00378F70(void)
 {
     u8 *es = func_003766C0();
     int *s = (int *)func_003766F0();
     Bodies bodies = *(Bodies *)g_00416560;
-    int colour = s[2], scroll = s[1], cursor = s[0];
-    unsigned short held = pad1_held();
-    unsigned short pressed = pad1_pressed();
+    int cursor = s[0], scroll, colour;
+    int port = 0;
+    PadState *ps = &g_00500700[port];
+    unsigned short held, pressed;
+
+    colour = s[2];
+    scroll = s[1];
+    held = (unsigned short)(pad_ready(ps) ? g_00500700[port].held : 0);
+    pressed = (unsigned short)(pad_ready(ps) ? g_00500700[port].pressed : 0);
 
     s[3] = 0;
     if (pressed & BTN_OK) {
@@ -1473,7 +1508,7 @@ int func_00378F70(void)
         if (func_00377930(&cursor, &scroll, 10, 0x0D, pressed & BTN_DOWN) != 0)
             s[3] = 1;
     }
-    if (held & BTN_LEFT) {
+    if (held & 0x8000u) {           /* BTN_LEFT */
         if (func_00377780(&colour, 10, pressed & BTN_LEFT) != 0) {
             func_003D4770(func_003766C0() + 0x974);
             s[3] = 1;
@@ -1492,6 +1527,7 @@ int func_00378F70(void)
     func_00377170((u8)colour);
     return 1;
 }
+#pragma pop
 
 /* The body groups (inlined): 0 male, 1 female, 2 the others. */
 #define BODY_MALE(b) ((b) == 0x30 || (b) == 0x21 || (b) == 0x20 || (b) == 0x1F || (b) == 0x1E || \
@@ -1502,8 +1538,13 @@ int func_00378F70(void)
 typedef struct { int v[16]; } List16;
 typedef struct { int v[18]; } List18;
 typedef struct { int v[15]; } List15;
+typedef struct { int v[12]; } List12;
+typedef struct { int v[4]; } List4;
+typedef struct { int v[11]; } List11;
 
-/* 0x00379280, 0x3A0 bytes. Page 2, the weapon: the list of the body's group (10 shown). */
+#pragma push
+#pragma opt_propagation off
+/* 0x00379280, 0x3A0 bytes, matching. Page 2, the weapon: the list of the body's group (10 shown). */
 int func_00379280(void)
 {
     u8 *es = func_003766C0();
@@ -1511,24 +1552,42 @@ int func_00379280(void)
     List16 other = *(List16 *)g_004165A0;
     List18 female = *(List18 *)g_004165E0;
     List15 male = *(List15 *)g_00416630;
-    int scroll = s[1], cursor = s[0];
+    int cursor = s[0], scroll = s[1];
     int body = *(int *)(es + 0x41C);
-    int *list;
     int n;
+    int *list;
+    int port;
+    PadState *ps;
     unsigned short held, pressed;
 
-    if (BODY_MALE(body)) {
-        list = male.v;
-        n = 0x0F;
-    } else if (BODY_FEMALE(body)) {
-        list = female.v;
-        n = 0x12;
-    } else if (BODY_OTHER(body)) {
+    switch (body) {
+    case 0x33:
+    case 0x34:
+    case 0x35:
         list = other.v;
         n = 0x10;
+        break;
+    case 0x36:
+    case 0x37:
+    case 0x38:
+        list = female.v;
+        n = 0x12;
+        break;
+    case 0x1C:
+    case 0x1D:
+    case 0x1E:
+    case 0x1F:
+    case 0x20:
+    case 0x21:
+    case 0x30:
+        list = male.v;
+        n = 0x0F;
+        break;
     }
-    held = pad1_held();
-    pressed = pad1_pressed();
+    port = 0;
+    ps = &g_00500700[port];
+    held = PAD_HELD(ps, port);
+    pressed = PAD_PRESSED(ps, port);
     s[2] = 0;
     if (pressed & BTN_OK) {
         RESTORE_RECORD();
@@ -1554,22 +1613,45 @@ int func_00379280(void)
     func_00377190(list[cursor]);
     return 1;
 }
+#pragma pop
 
-/* 0x00379620, 0x280 bytes. Page 3 (record +0x2B): 9 choices, 11 for the female group. */
+#pragma push
+#pragma opt_propagation off
+/* 0x00379620, 0x280 bytes, matching. Page 3 (record +0x2B): 9 choices, 11 for the female group. */
 int func_00379620(void)
 {
     u8 *es = func_003766C0();
     int *s = (int *)func_00376730();
-    int scroll = s[1], cursor = s[0];
+    int cursor = s[0], scroll = s[1];
     int body = *(int *)(es + 0x41C);
     int n;
-    unsigned short held = pad1_held();
-    unsigned short pressed = pad1_pressed();
+    int port;
+    PadState *ps;
+    unsigned short held, pressed;
 
-    if (BODY_MALE(body) || BODY_OTHER(body))
-        n = 9;
-    else if (BODY_FEMALE(body))
+    switch (body) {
+    case 0x36:
+    case 0x37:
+    case 0x38:
         n = 0x0B;
+        break;
+    case 0x33:
+    case 0x34:
+    case 0x35:
+    case 0x1C:
+    case 0x1D:
+    case 0x1E:
+    case 0x1F:
+    case 0x20:
+    case 0x21:
+    case 0x30:
+        n = 9;
+        break;
+    }
+    port = 0;
+    ps = &g_00500700[port];
+    held = PAD_HELD(ps, port);
+    pressed = PAD_PRESSED(ps, port);
     if (pressed & BTN_OK) {
         TO_MENU(es);
         SE(1);
@@ -1588,35 +1670,55 @@ int func_00379620(void)
     func_00377210((u8)cursor);
     return 1;
 }
+#pragma pop
 
-/* 0x003798A0, 0x3AC bytes. Page 4, the voice (four of the group); the extra button plays one of
+#pragma push
+#pragma opt_propagation off
+/* 0x003798A0, 0x3AC bytes, matching. Page 4, the voice (four of the group); the extra button plays one of
  * its eight samples (func_00377730) when none is playing. */
 int func_003798A0(void)
 {
     u8 *es = func_003766C0();
     int *s = (int *)func_00376710();
-    int female[4], male[4];
+    List4 female = *(List4 *)g_00416670;
+    List4 male = *(List4 *)(g_00416670 + 4);
     int *list;
-    int base, n = 4, i;
+    int n, base;
     int cursor = s[0];
     int body = *(int *)(es + 0x41C);
+    int port;
+    PadState *ps;
     unsigned short held, pressed;
 
-    for (i = 0; i < 4; i++) {
-        female[i] = g_00416670[i];
-        male[i] = g_00416670[4 + i];
-    }
-    if (BODY_MALE(body) || BODY_OTHER(body)) {
-        list = male;
-        base = 0;
-    } else if (BODY_FEMALE(body)) {
-        list = female;
+    switch (body) {
+    case 0x36:
+    case 0x37:
+    case 0x38:
+        list = female.v;
+        n = 4;
         base = 0x20;
+        break;
+    case 0x33:
+    case 0x34:
+    case 0x35:
+    case 0x1C:
+    case 0x1D:
+    case 0x1E:
+    case 0x1F:
+    case 0x20:
+    case 0x21:
+    case 0x30:
+        list = male.v;
+        n = 4;
+        base = 0;
+        break;
     }
-    if (s[1] > 0xF90 && s[1] < 0x151E && func_0023A8B0(s[1]) != 0)
+    if (s[1] >= 0xF91 && s[1] < 0x151E && func_0023A8B0(s[1]) != 0)
         s[1] = 0;
-    held = pad1_held();
-    pressed = pad1_pressed();
+    port = 0;
+    ps = &g_00500700[port];
+    held = PAD_HELD(ps, port);
+    pressed = PAD_PRESSED(ps, port);
     if (pressed & BTN_OK) {
         TO_MENU(es);
         SE(1);
@@ -1628,8 +1730,9 @@ int func_003798A0(void)
         return 0;
     }
     if (pressed & BTN_EXTRA) {
-        if (s[1] < 0xF91 || s[1] > 0x151D) {
-            s[1] = func_00377730((RANDOM() & 7) + base + cursor * 8);
+        if (s[1] < 0xF91 || s[1] >= 0x151E) {
+            s[1] = func_00377730((g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 7)
+                                 + (base + cursor * 8));
             if (func_0023A900(s[1], 0) == 0)
                 s[1] = 0;
         }
@@ -1642,38 +1745,50 @@ int func_003798A0(void)
     func_00377230(list[cursor]);
     return 1;
 }
+#pragma pop
 
-/* 0x00379C50, 0x3D0 bytes. Page 5 (record +0x2A): the list of the weapon's kind (10 shown). */
+#pragma push
+#pragma opt_propagation off
+/* 0x00379C50, 0x3D0 bytes, matching. Page 5 (record +0x2A): the list of the weapon's kind (10 shown). */
 int func_00379C50(void)
 {
     u8 *es = func_003766C0();
     int *s = (int *)func_00376720();
-    int a[12], b[12], c[11];
+    List12 a = *(List12 *)g_00416690;
+    List12 b = *(List12 *)g_004166C0;
+    List11 c = *(List11 *)g_004166F0;
     int *list;
-    int n, i, weapon;
-    int scroll, cursor = s[0];
+    int n, weapon;
+    int cursor, scroll;
+    u8 *rec;
+    int port;
+    PadState *ps;
     unsigned short held, pressed;
 
-    for (i = 0; i < 12; i++) {
-        a[i] = g_00416690[i];
-        b[i] = g_004166C0[i];
-    }
-    for (i = 0; i < 11; i++)
-        c[i] = g_004166F0[i];
+    rec = func_00376820();
+    cursor = s[0];
     scroll = s[1];
-    weapon = *(int *)(func_00376820() + 0x20);
-    if (weapon == 0x0F || weapon == 7) {
-        list = b;
+    weapon = *(int *)(rec + 0x20);
+    switch (weapon) {
+    case 2:
+    case 0x15:
+        list = a.v;
         n = 0x0C;
-    } else if (weapon == 0x15 || weapon == 2) {
-        list = a;
+        break;
+    case 7:
+    case 0x0F:
+        list = b.v;
         n = 0x0C;
-    } else {
-        list = c;
+        break;
+    default:
+        list = c.v;
         n = 0x0B;
+        break;
     }
-    held = pad1_held();
-    pressed = pad1_pressed();
+    port = 0;
+    ps = &g_00500700[port];
+    held = PAD_HELD(ps, port);
+    pressed = PAD_PRESSED(ps, port);
     if (pressed & BTN_OK) {
         TO_MENU(es);
         SE(1);
@@ -1692,14 +1807,17 @@ int func_00379C50(void)
     func_00377250((u8)list[cursor]);
     return 1;
 }
+#pragma pop
 
 /* A simple list page of `n` lines calling `set` (inlined: pages 6 and 7). */
 #define SIMPLE_PAGE(state, n, set) do {                                 \
         u8 *es = func_003766C0();                                       \
         int *s = (int *)(state);                                        \
         int cursor = s[0];                                              \
-        unsigned short held = pad1_held();                              \
-        unsigned short pressed = pad1_pressed();                        \
+        int port = 0;                                                   \
+        PadState *ps = &g_00500700[port];                               \
+        unsigned short held = PAD_HELD(ps, port);                       \
+        unsigned short pressed = PAD_PRESSED(ps, port);                 \
                                                                         \
         if (pressed & BTN_OK) {                                         \
             TO_MENU(es);                                                \
@@ -1719,26 +1837,37 @@ int func_00379C50(void)
         return 1;                                                       \
     } while (0)
 
-/* 0x0037A020, 0x1A0 bytes. Page 6 (record +0x2D): 7 lines. */
+#pragma push
+#pragma opt_propagation off
+/* 0x0037A020, 0x1A0 bytes, matching. Page 6 (record +0x2D): 7 lines. */
 int func_0037A020(void)
 {
     SIMPLE_PAGE(func_00376750(), 7, func_00377290);
 }
+#pragma pop
 
-/* 0x0037A1C0, 0x1A0 bytes. Page 7 (record +0x2C): 4 lines. */
+#pragma push
+#pragma opt_propagation off
+/* 0x0037A1C0, 0x1A0 bytes, matching. Page 7 (record +0x2C): 4 lines. */
 int func_0037A1C0(void)
 {
     SIMPLE_PAGE(func_00376740(), 4, func_00377270);
 }
+#pragma pop
 
-/* 0x0037A360, 0x2A8 bytes. Page 8 (record +0x2E): a 14-wide grid of 0x43. */
+#pragma push
+#pragma opt_propagation off
+/* 0x0037A360, 0x2A8 bytes, matching. Page 8 (record +0x2E): a 14-wide grid of 0x43. */
 int func_0037A360(void)
 {
     u8 *es = func_003766C0();
     u32 *s = (u32 *)func_00376760();
-    int col = (int)*s % 0x0E, row = (int)*s / 0x0E;
-    unsigned short held = pad1_held();
-    unsigned short pressed = pad1_pressed();
+    int v = *s;
+    int col = v % 0x0E, row = v / 0x0E;
+    int port = 0;
+    PadState *ps = &g_00500700[port];
+    unsigned short held = PAD_HELD(ps, port);
+    unsigned short pressed = PAD_PRESSED(ps, port);
 
     if (pressed & BTN_OK) {
         TO_MENU(es);
@@ -1756,18 +1885,22 @@ int func_0037A360(void)
         if (func_003783D0(&col, &row, 0x43, pressed & BTN_DOWN) != 0)
             func_003D4770(func_003766C0() + 0x974);
     }
-    if (held & BTN_LEFT) {
+    if (held & 0x8000u) {           /* BTN_LEFT */
         if (func_00378460(&col, &row, 0x43, pressed & BTN_LEFT) != 0)
             func_003D4770(func_003766C0() + 0x974);
     } else if (held & BTN_RIGHT) {
         if (func_00378520(&col, &row, 0x43, pressed & BTN_RIGHT) != 0)
             func_003D4770(func_003766C0() + 0x974);
     }
-    *s = col + row * 0x0E;
-    func_003772D0((u8)*s);
+    v = col + row * 0x0E;
+    *s = v;
+    func_003772D0((u8)v);
     return 1;
 }
+#pragma pop
 
+#pragma push
+#pragma opt_propagation off
 /* 0x0037A610, 0x53C bytes. Page 9, the two colours (record +0x2F, +0x30): three lines (the two
  * colours, OK); the extra button picks two different random colours; on a colour, its grid. */
 int func_0037A610(void)
@@ -1775,14 +1908,17 @@ int func_0037A610(void)
     u8 *rec = func_00376820();
     u8 *es = func_003766C0();
     int *s = (int *)func_00376770();
-    unsigned short held = pad1_held();
-    unsigned short pressed = pad1_pressed();
+    int port = 0;
+    PadState *ps = &g_00500700[port];
+    unsigned short held = PAD_HELD(ps, port);
+    unsigned short pressed = PAD_PRESSED(ps, port);
 
-    if (s[0] == 0) {
+    switch (s[0]) {
+    case 0: {
         int line = s[1];
 
         if (pressed & BTN_OK) {
-            u8 colour;
+            int colour;
 
             SE(1);
             if (line == 2) {
@@ -1790,7 +1926,10 @@ int func_0037A610(void)
                 func_003774E0(0);
                 return 0;
             }
-            colour = line == 0 ? rec[0x2F] : rec[0x30];
+            if (line == 0)
+                colour = rec[0x2F];
+            else
+                colour = rec[0x30];
             SHOW_GRID(es);
             ((u8 *)s)[0x14] = line;
             s[2] = colour % 0x0D;
@@ -1819,109 +1958,124 @@ int func_0037A610(void)
             func_00377800(&line, 3, pressed & BTN_DOWN);
         }
         s[1] = line;
-        return 1;
+        break;
     }
-    if (s[0] != 1)
-        return 1;
-    if (pressed & BTN_OK) {
-        u32 colour = s[2] + s[3] * 0x0D;
+    case 1:
+        if (pressed & BTN_OK) {
+            u32 colour = s[2] + s[3] * 0x0D;
 
-        if (((u8 *)s)[0x14] == 0)
-            func_003772F0((u8)colour);
-        else
-            func_00377310((u8)colour);
-        SHOW_LIST(es);
-        s[0] = 0;
-        SE(1);
-        return 1;
-    }
-    if (pressed & BTN_CANCEL) {
-        SHOW_LIST(es);
-        s[0] = 0;
-        SE(2);
-        return 1;
-    }
-    if (held & BTN_UP) {
-        if (func_003785C0(pressed & BTN_UP) != 0)
-            func_003D4770(func_003766C0() + 0x98C);
-    } else if (held & BTN_DOWN) {
-        if (func_003786B0(pressed & BTN_DOWN) != 0)
-            func_003D4770(func_003766C0() + 0x98C);
-    }
-    if (held & BTN_LEFT) {
-        if (func_003787F0(pressed & BTN_LEFT) != 0)
-            func_003D4770(func_003766C0() + 0x98C);
-    } else if (held & BTN_RIGHT) {
-        if (func_003788B0(pressed & BTN_RIGHT) != 0)
-            func_003D4770(func_003766C0() + 0x98C);
+            if (((u8 *)s)[0x14] == 0)
+                func_003772F0((u8)colour);
+            else
+                func_00377310((u8)colour);
+            SHOW_LIST(es);
+            s[0] = 0;
+            SE(1);
+            break;
+        }
+        if (pressed & BTN_CANCEL) {
+            SHOW_LIST(es);
+            s[0] = 0;
+            SE(2);
+            break;
+        }
+        if (held & BTN_UP) {
+            if (func_003785C0(pressed & BTN_UP) != 0)
+                func_003D4770(func_003766C0() + 0x98C);
+        } else if (held & BTN_DOWN) {
+            if (func_003786B0(pressed & BTN_DOWN) != 0)
+                func_003D4770(func_003766C0() + 0x98C);
+        }
+        if (held & 0x8000u) {           /* BTN_LEFT */
+            if (func_003787F0(pressed & BTN_LEFT) != 0)
+                func_003D4770(func_003766C0() + 0x98C);
+        } else if (held & BTN_RIGHT) {
+            if (func_003788B0(pressed & BTN_RIGHT) != 0)
+                func_003D4770(func_003766C0() + 0x98C);
+        }
+        break;
     }
     return 1;
 }
+#pragma pop
 
 /* Which message box is open (inlined): 0, 1, or 5 = none; and its answer. */
 #define OPEN_BOX() (BOX_STATE(0) != 0 ? 0 : BOX_STATE(1) != 0 ? 1 : 5)
 
-/* 0x0037AB50, 0x724 bytes. Page 10, the menu (11 lines: pages 0-9, then done). Lines 1, 2 and
+#pragma push
+#pragma opt_propagation off
+/* 0x0037AB50, 0x724 bytes, matching. Page 10, the menu (11 lines: pages 0-9, then done). Lines 1, 2 and
  * 5 only for a new officer, 3 only with a weapon variant, 6 only for a new officer. Done (or
  * Cancel) asks to keep the changes (messages 0x2D1-0x2D4), then goes back to the list. */
 int func_0037AB50(void)
 {
     u8 *es = func_003766C0();
+    int box = 5;
     int *s = (int *)func_00376780();
-    int box = OPEN_BOX();
-    char answer = box == 5 ? 0 : BOX_ANSWER(box);
+    int answer;
     char buffer[256];
     int line;
+    u8 *name;
+    int port;
+    PadState *ps;
     unsigned short held, pressed;
 
+    if (BOX_STATE(0) != 0)
+        box = 0;
+    else if (BOX_STATE(1) != 0)
+        box = 1;
+    answer = box == 5 ? 0 : ((u8 (*)[0x128])g_0068F3E0)[box][0x40D4];
     if (box == 0)
         return 1;
     if (box == 1) {
         if (*(int *)(es + 0xB8C) == 0x2D1) {
             if (answer == 4) {
                 *(int *)(es + 0xB0) = 0x0B;
-                func_001AFE20(1);
+                func_001AFE20(box);
                 BOX_CLOSED();
                 return 0;
             }
             if (answer == 5) {
-                func_001AFE20(1);
+                func_001AFE20(box);
                 BOX_CLOSED();
             }
             return 1;
         }
         if (*(int *)(es + 0xB8C) == 0x2D2) {
-            if (answer != 4) {
-                if (answer == 5) {
-                    func_001AFE20(1);
-                    BOX_CLOSED();
-                }
-                return 1;
-            }
-            if (es[0x405] == 0)
-                func_00120928((char *)es + 0x405, TEXT_OFFICER);
-            if (es[0x40E] == 0)
-                func_00120928((char *)es + 0x40E, TEXT_NEW);
+            if (answer == 4) {
+            name = es + 0x404;
+            if (name[1] == 0)
+                func_00120928((char *)name + 1, TEXT_OFFICER);
+            if (name[0x0A] == 0)
+                func_00120928((char *)name + 0x0A, TEXT_NEW);
             if (es[0xB95] == 1)
-                func_00376E00(func_00376850(), *(int *)(es + 0x424), es[0x42F]);
+                func_00376E00(func_00376850(), *(int *)(name + 0x20), name[0x2B]);
             if (func_00377E20() != 0)
                 es[0xB96] = 1;
             func_003779E0(es[0xB94]);
             func_003774E0(2);
             *(int *)(es + 0xB0) = 0x0B;
-            func_001AFE20(1);
+            func_001AFE20(box);
             BOX_CLOSED();
             return 0;
+            }
+            if (answer == 5) {
+                func_001AFE20(box);
+                BOX_CLOSED();
+            }
+            return 1;
         }
     }
     line = s[0];
-    held = pad1_held();
-    pressed = pad1_pressed();
+    port = 0;
+    ps = &g_00500700[port];
+    held = PAD_HELD(ps, port);
+    pressed = PAD_PRESSED(ps, port);
     if (pressed & BTN_OK) {
         SE(1);
         if (line == 10) {
             if (func_00377E20() != 0) {
-                int id = es[0xB95] == 0 ? 0x2D4 : 0x2D2;
+                int id = es[0xB95] != 0 ? 0x2D2 : 0x2D4;
 
                 *(int *)(es + 0xB8C) = 0x2D2;
                 ASK(1, MESSAGE(id));
@@ -1941,15 +2095,16 @@ int func_0037AB50(void)
         int id;
 
         SE(2);
-        if (func_00377E20() == 0) {
+        if (func_00377E20() != 0) {
+            id = es[0xB95] != 0 ? 0x2D1 : 0x2D3;
+            *(int *)(es + 0xB8C) = 0x2D1;
+            ASK(1, MESSAGE(id));
+            BOX_OPENED();
+        } else {
             func_003774E0(2);
             *(int *)(es + 0xB0) = 0x0B;
             return 0;
         }
-        id = es[0xB95] == 0 ? 0x2D3 : 0x2D1;
-        *(int *)(es + 0xB8C) = 0x2D1;
-        ASK(1, MESSAGE(id));
-        BOX_OPENED();
     } else if (pressed & BTN_START) {
         line = 10;
         SE(1);
@@ -1981,23 +2136,29 @@ int func_0037AB50(void)
     s[0] = line;
     return 1;
 }
+#pragma pop
 
-/* 0x0037B280, 0x8DC bytes. Page 11, the list of the 15 edited officers (10 shown): OK edits
+#pragma push
+#pragma opt_propagation off
+/* 0x0037B280, 0x8DC bytes, matching. Page 11, the list of the 15 edited officers (10 shown): OK edits
  * one (or makes a new one), the extra button deletes one (unless in use), Cancel saves (asked)
  * and leaves; then the save dialog (func_002DAC30). */
 int func_0037B280(void)
 {
     u8 *es = func_003766C0();
     u8 *saved = func_003766D0();
-    int *s = (int *)func_00376790();
     int box = 5;
-    char answer;
+    int *s = (int *)func_00376790();
+    int answer;
     char buffer[256];
     int i;
 
     s[2] = 0;
-    box = OPEN_BOX();
-    answer = box == 5 ? 0 : BOX_ANSWER(box);
+    if (BOX_STATE(0) != 0)
+        box = 0;
+    else if (BOX_STATE(1) != 0)
+        box = 1;
+    answer = box == 5 ? 0 : ((u8 (*)[0x128])g_0068F3E0)[box][0x40D4];
     if (*(int *)(es + 0xB90) == 2) {
         int r = func_002DAC30();
 
@@ -2009,17 +2170,26 @@ int func_0037B280(void)
             return 0;
         }
         if (r == 2) {
-            u8 *rec = saved, *extra = saved;
+            u8 *set, *extra;
 
             func_002D8160();
-            for (i = 0; i < 0x0F; i++) {               /* the save failed: back to the copies */
-                func_0011EB80(g_00669D60 + 0x254 + i * 0x38, rec, 0x38);
-                func_003A5320(extra + 0x348, i + 400);
-                rec += 0x38;
+            set = g_00669D60;
+            i = 0;
+            extra = saved;
+            do {                                       /* the save failed: back to the copies */
+                func_0011EB80(set + 0x254, saved, 0x38);
+                {
+                    u8 *p = extra + 0x348;
+
+                    func_003A5320(p, 400 + i);
+                }
+                i++;
+                saved += 0x38;
+                set += 0x38;
                 extra += 0x48;
-            }
+            } while (i < 0x0F);
             *(int *)(es + 0xB90) = 1;
-            func_001037F0(0);
+            func_001037F0(1);
             LIST_START_B();
         }
         return 1;
@@ -2034,28 +2204,40 @@ int func_0037B280(void)
 
         if (asked == 0x2CD) {                          /* save? */
             if (answer == 4) {
-                u8 *rec = saved, *extra = saved;
+                u8 *set, *extra, *e, *copy;
+                int off;
 
                 func_001037F0(0);
-                for (i = 0; i < 0x0F; i++) {
-                    func_0011EB80(rec, g_00669D60 + 0x254 + i * 0x38, 0x38);
-                    func_003A5360(extra + 0x348, i + 400);
-                    func_0011EB80(g_00669D60 + 0x254 + i * 0x38, es + 0xBC + i * 0x38, 0x38);
-                    if (es[0xBC + i * 0x38] != 0)
-                        func_003A5320(g_0045D7C8 + i * 0x48 + 0x4AC, i + 400);
-                    rec += 0x38;
+                set = g_00669D60;
+                i = 0;
+                extra = saved;
+                e = es;
+                off = 0;
+                do {
+                    func_0011EB80(saved, set + 0x254, 0x38);
+                    copy = extra + 0x348;
+                    func_003A5360(copy, 400 + i);
+                    copy = e + 0xBC;
+                    func_0011EB80(set + 0x254, copy, 0x38);
+                    if (*copy != 0)
+                        func_003A5320(g_0045D7C8 + off + 0x4AC, i + 400);
+                    i++;
+                    set += 0x38;
+                    saved += 0x38;
                     extra += 0x48;
-                }
+                    e += 0x38;
+                    off += 0x48;
+                } while (i < 0x0F);
                 func_002DBAA0();
                 func_002D8060(0);
                 *(int *)(es + 0xB90) = 2;
-                func_001AFE20(1);
+                func_001AFE20(box);
                 return 0;
             }
             if (answer == 5) {
-                func_001AFE20(1);
-                func_001AEE10(1, -1, -1);
-                func_001AEDB0(1, -1, -1, 0);
+                func_001AFE20(box);
+                func_001AEE10(box, -1, -1);
+                func_001AEDB0(box, -1, -1, 0);
                 *(int *)(es + 0xB8C) = 0x2CE;
                 ASK(1, TEXT_LOST);
                 return 1;
@@ -2065,12 +2247,12 @@ int func_0037B280(void)
         if (asked == 0x2CE) {                          /* leave without saving? */
             if (answer == 4) {
                 *(int *)(es + 0xB0) = 0x0C;
-                func_001AFE20(1);
+                func_001AFE20(box);
                 LIST_START_B();
                 return 0;
             }
             if (answer == 5) {
-                func_001AFE20(1);
+                func_001AFE20(box);
                 LIST_START_B();
             }
             return 1;
@@ -2080,21 +2262,23 @@ int func_0037B280(void)
                 func_00377D10(s[0]);
                 es[0xB96] = 1;
                 s[2] = 1;
-                func_001AFE20(1);
+                func_001AFE20(box);
                 LIST_START_B();
                 return 0;
             }
             if (answer == 5) {
-                func_001AFE20(1);
+                func_001AFE20(box);
                 LIST_START_B();
             }
             return 1;
         }
     }
     {
+        int port = 0;
         int cursor = s[0], scroll = s[1];
-        unsigned short held = pad1_held();
-        unsigned short pressed = pad1_pressed();
+        PadState *ps = &g_00500700[port];
+        unsigned short held = PAD_HELD(ps, port);
+        unsigned short pressed = PAD_PRESSED(ps, port);
 
         if (held & BTN_UP) {
             if (func_00377880(&cursor, &scroll, 10, 0x0F, pressed & BTN_UP) != 0)
@@ -2105,20 +2289,40 @@ int func_0037B280(void)
         } else if (pressed & BTN_OK) {
             SE(1);
             es[0xB94] = cursor;
-            if (es[cursor * 0x38 + 0xBC] == 0) {
-                func_00377AA0();
-            } else {
-                if (func_00377E70(cursor) == 0) {
+            if (es[cursor * 0x38 + 0xBC] != 0) {
+                if (func_00377E70(cursor) != 0) {
+                    func_00377BC0(cursor);
+                } else {
                     *(int *)(es + 0xB8C) = 0x2D0;
                     ASK(0, TEXT_IN_USE);
-                    LIST_START_ALT_B();
+                    LIST_START_ALT_B2();
                     return 1;
                 }
-                func_00377BC0(cursor);
+            } else {
+                func_00377AA0();
             }
             func_003774E0(2);
             *(int *)(es + 0xB0) = 10;
-            show_record(func_00376820());
+            {
+                u8 *rec = es + 0x404;
+                int weapon = *(int *)(rec + 0x20);
+                int kind;
+
+                if (weapon < 0x1A)
+                    kind = weapon;
+                else if (weapon >= 0x3E && weapon < 0x49)
+                    kind = 0x26;
+                else if (weapon >= 0x49 && weapon < 0x54)
+                    kind = 0x2A;
+                else if (weapon >= 0x54 && weapon < 0x5D)
+                    kind = 0x20;
+                else if (weapon >= 0x5D && weapon < 0x68)
+                    kind = 0x21;
+                else
+                    kind = weapon;
+                func_0037BE30(*(int *)(rec + 0x18), rec[0x1C], kind,
+                              func_003774A0(func_003773F0(weapon), 0));
+            }
             *(int *)(es + 0xB98) = 1;
             return 0;
         } else if (pressed & BTN_CANCEL) {
@@ -2126,27 +2330,30 @@ int func_0037B280(void)
             if (es[0xB96] == 1) {
                 *(int *)(es + 0xB8C) = 0x2CD;
                 ASK(1, TEXT_SAVE);
-                LIST_START_ALT_B();
-                return 1;
+                LIST_START_ALT_B2();
+            } else {
+                *(int *)(es + 0xB0) = 0x0C;
+                return 0;
             }
-            *(int *)(es + 0xB0) = 0x0C;
-            return 0;
+            return 1;
         } else if ((pressed & BTN_EXTRA2) && es[cursor * 0x38 + 0xBC] != 0) {
             SE(1);
-            if (func_00377E70(cursor) == 0) {
-                *(int *)(es + 0xB8C) = 0x2D0;
-                ASK(0, TEXT_IN_USE);
-            } else {
+            if (func_00377E70(cursor) != 0) {
                 *(int *)(es + 0xB8C) = 0x2CF;
                 ASK(1, TEXT_DELETE);
+                LIST_START_ALT_B();
+            } else {
+                *(int *)(es + 0xB8C) = 0x2D0;
+                ASK(0, TEXT_IN_USE);
+                LIST_START_ALT_B();
             }
-            LIST_START_ALT_B();
         }
         s[0] = cursor;
         s[1] = scroll;
     }
     return 1;
 }
+#pragma pop
 
 /* 0x0037BB60, 0x110 bytes. Loads the models and motions of the editor. */
 void func_0037BB60(void)

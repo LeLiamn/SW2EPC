@@ -692,6 +692,7 @@ extern int g_0041C2F0[6], g_0041C310[6], g_0041C340[0x2D];
 extern u8 g_007BC1A0[];
 
 #define RAND16() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
+#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
 
 void func_003BB520(int k);
 void func_003BBFD0(void);
@@ -1112,9 +1113,9 @@ u8 *func_003BD870(void)
 extern u8 g_00500764, g_00500765;
 extern u16 g_0050074E;
 extern char g_0069395E;
-extern int g_0056CCA4[4];
-extern float g_0056CCC0, g_0056CCC4;
-extern u8 g_0056CCC8[4];
+extern int g_0056CCA4[];
+extern float g_0056CCC0[], g_0056CCC4[];
+extern u8 g_0056CCC8[];
 
 #define PAD1_REPEAT() ((g_00500764 & 1) == 0 || (g_00500765 & 1) != 1 ? 0 : g_0050074E)
 
@@ -1350,6 +1351,8 @@ int func_003B8A70(void)
     return p[0x765] + base + (m * 10 + n / 2 + a * 100 / b + c * 100 / d) / div;
 }
 
+#pragma push
+#pragma opt_unroll_loops on
 /* 0x003B9630, 0x124 bytes. Starts the report pages. */
 void func_003B9630(void)
 {
@@ -1369,6 +1372,7 @@ void func_003B9630(void)
     func_003B8E00();
     func_001B8F60(1, 6, 1);
 }
+#pragma pop
 
 /* 0x003B9E00, 0xD0 bytes, matching. Draws the line's picture. */
 void func_003B9E00(void)
@@ -1394,22 +1398,22 @@ void func_003B9E00(void)
     func_001ABE40(PS2_LOADP(u8 *, (p + 8)), v + 5, 0x118, 0xE0, 0, 0xD8, 0x90, a, 0, 0);
 }
 
-/* 0x003B9ED0, 0xFC bytes. Draws the line's officer portrait. */
+/* 0x003B9ED0, 0xFC bytes, matching. Draws the line's officer portrait. */
 void func_003B9ED0(void)
 {
     u8 *p = func_003B5E90();
     u8 l = p[0x762];
-    int o = *(int *)(p + l * 8 + 0x2C), k;
+    int o = ((int *)(p + 0x2C))[l * 2], k;
     u8 a = p[0x764];
 
     switch (*(int *)(p + 0x73C)) {
     case 1:
-        if (l > 0 && o == *(int *)(p + l * 8 + 0x24))
+        if (l > 0 && o == ((int *)(p + 0x24))[l * 2])
             a = 0x80;
         break;
     case 3:
     case 2:
-        if (l < 0x9C && o == *(int *)&p[l * 8 + 0x34])
+        if (l < 0x9C && o == ((int *)(p + 0x34))[l * 2])
             a = 0x80;
         break;
     }
@@ -1420,32 +1424,49 @@ void func_003B9ED0(void)
     }
 }
 
-/* 0x003B9FD0, 0x188 bytes. Draws the line's text box. */
+/* 0x003B9FD0, 0x188 bytes, matching. Draws the line's text box. */
 void func_003B9FD0(void)
 {
     u8 *p = func_003B5E90();
-    u8 l = p[0x762], *e = p + l * 8;
+    u8 l = p[0x762];
+    u8 *e = (u8 *)&((int *)p)[l * 2];
+    u8 c = e[0x30];
+    int o = ((int *)(p + 0x2C))[l * 2];
     u8 a = p[0x764];
-    int s;
     char *t;
 
-    if ((signed char)e[0x30] == -1)
+    if (c == 0xFF)
         return;
-    s = *(int *)(p + 0x73C);
-    if (s == 2 || s == 3) {
-        if (l < 0x9C && *(int *)(e + 0x2C) == *(int *)(p + l * 8 + 0x34))
+    switch (*(int *)(p + 0x73C)) {
+    case 1:
+        if (l > 0 && o == ((int *)(p + 0x24))[l * 2])
             a = 0x80;
-    } else if (s == 1 && l != 0 && *(int *)(e + 0x2C) == *(int *)(e + 0x24)) {
-        a = 0x80;
+        break;
+    case 3:
+    case 2:
+        if (l < 0x9C && o == ((int *)(p + 0x34))[l * 2])
+            a = 0x80;
+        break;
     }
-    t = func_003B9770(e[0x30]);
+    t = func_003B9770(c);
     func_002C7310(0x18, 0x9A, 0, 0x1D0, 0x46, a, 0);
-    g_0056CCA4[0] = g_0056CCA4[1] = g_0056CCA4[2] = g_0056CCA4[3] = 6;
-    g_0056CCC0 = g_0056CCC4 = 16.0f;
+    g_0056CCA4[0] = 6;
+    g_0056CCA4[1] = 6;
+    g_0056CCA4[2] = 6;
+    g_0056CCA4[3] = 6;
+    g_0056CCC0[0] = 16.0f;
+    g_0056CCC4[0] = 16.0f;
     func_00146270((const unsigned char *)(t), 0x28, 0xA2, 1, 0);
-    g_0056CCC0 = g_0056CCC4 = 16.0f;
-    g_0056CCA4[0] = g_0056CCA4[1] = g_0056CCA4[2] = g_0056CCA4[3] = 5;
-    g_0056CCC8[0] = g_0056CCC8[1] = g_0056CCC8[2] = g_0056CCC8[3] = a;
+    g_0056CCC0[0] = 16.0f;
+    g_0056CCC4[0] = 16.0f;
+    g_0056CCA4[0] = 5;
+    g_0056CCA4[1] = 5;
+    g_0056CCA4[2] = 5;
+    g_0056CCA4[3] = 5;
+    g_0056CCC8[0] = a;
+    g_0056CCC8[1] = a;
+    g_0056CCC8[2] = a;
+    g_0056CCC8[3] = a;
 }
 
 /* 0x003BA1A0, 0x164 bytes. Steps the report pages (1 fade in, 0 shown, 2 fade out, 3 next,
@@ -1827,35 +1848,41 @@ void func_003BC5E0(void)
     func_003A9AF0(1);
 }
 
-/* 0x003BC760, 0x12C bytes. Steps the report's pages. */
+/* 0x003BC760, 0x12C bytes, matching. Steps the report's pages. */
 void func_003BC760(void)
 {
     u8 *p = func_003B5E90();
-    int s = *(int *)(p + 0x73C), v;
+    int v;
 
-    if (s == 3) {
+    switch (*(int *)(p + 0x73C)) {
+    case 0:
+        p[0x764] = 0x80;
+        break;
+    case 1:
+        p[0x764] += 2;
+        if (!(p[0x764] < 0x80))
+            *(int *)(p + 0x73C) = 0;
+        break;
+    case 2:
+        p[0x764] -= 2;
+        if (!(p[0x764] < 0x80))
+            p[0x764] = 0;
+        if (p[0x764] == 0 && *(int *)(p + 0x73C) == 2)
+            *(int *)(p + 0x73C) = 3;
+        break;
+    case 4:
+        p[0x764] = 0x80;
+        break;
+    case 3:
         do {
             func_003BB5F0();
             v = func_003BB8E0(p[0x763], 0);
-            if (v > 0 || p[0x763] > 4)
+            if (v > 0 || !(p[0x763] < 5))
                 break;
         } while (v == 0);
         *(int *)(p + 0x748) = 0;
         *(int *)(p + 0x73C) = 1;
-    } else if (s == 4) {
-        p[0x764] = 0x80;
-    } else if (s == 2) {
-        p[0x764] -= 2;
-        if (p[0x764] > 0x7F)
-            p[0x764] = 0;
-        if (p[0x764] == 0 && *(int *)(p + 0x73C) == 2)
-            *(int *)(p + 0x73C) = 3;
-    } else if (s == 1) {
-        p[0x764] += 2;
-        if (p[0x764] > 0x7F)
-            *(int *)(p + 0x73C) = 0;
-    } else if (s == 0) {
-        p[0x764] = 0x80;
+        break;
     }
 }
 
@@ -1873,7 +1900,7 @@ typedef struct {
 typedef struct { int x, y, w, h, a; } Box5;
 
 extern char g_0045BC08[];
-extern int g_007BC2A0, g_007BC2A4, g_007BC2A8, g_007BC2AC;
+extern int g_007BC2A0[], g_007BC2A4[], g_007BC2A8[], g_007BC2AC[];   /* the idle timer */
 extern u8 g_007BC1E0[0xC][0x10];
 extern u8 g_007BC2B0[2][0x1410];
 extern int g_0045D810, g_0045D0C8, g_0045D808;   /* (small data) */
@@ -2118,13 +2145,13 @@ void func_003BECE0(void)
         *(u32 *)(g_007BC1E0[i] + 8) = 0;
         g_007BC1E0[i][0xC] = 0;
     }
-    g_007BC2A0 = 0;
+    g_007BC2A0[0] = 0;
     r = RAND16() % 250;
-    g_007BC2A4 = r + 250;
-    g_007BC2AC = 0;
+    g_007BC2A4[0] = r + 250;
+    g_007BC2AC[0] = 0;
     g_0045D80C = 5.0f;
     g_0045D810 = 0;
-    g_007BC2A8 = r + 450 + RAND16() % 200;
+    g_007BC2A8[0] = r + 450 + RAND16() % 200;
 }
 /* ---- The banners' cloth each frame (nodes: velocity +0x10, acceleration +0x20, force +0x30;
  * pole contacts from +0x1060: 28 x (normal, node address)) ---- */
@@ -2139,7 +2166,7 @@ void func_003BEF00(u8 *c)
 {
     float f, s, *d = (float *)(c + 0x13E0), *w = (float *)(c + 0x13F0);
 
-    if (g_007BC2AC == 0) {
+    if (g_007BC2AC[0] == 0) {
         float *ph = (float *)(c + 0x1400);
 
         *ph = (((float)(RAND16() % 0xFFFF) * 0.01f) / 65536.0f) * 3.1415927f + *ph + 0.0f;
@@ -2322,16 +2349,18 @@ void func_003BF5F0(float dt, int k)
  * seconds. */
 void func_003BF6F0(void)
 {
-    g_007BC2A0++;
-    if (g_007BC2A0 < g_007BC2A4) {
-        g_007BC2AC = 0;
-    } else if (g_007BC2A8 < g_007BC2A0) {
-        g_007BC2A8 = g_007BC2A4 + 200 + RAND16() % 200;
-        g_007BC2A0 = 0;
-        g_007BC2AC = 0;
-        g_007BC2A4 = RAND16() % 0xFA + 0xFA;
+    u32 r;
+
+    g_007BC2A0[0]++;
+    if (g_007BC2A0[0] < g_007BC2A4[0]) {
+        g_007BC2AC[0] = 0;
+    } else if (g_007BC2A8[0] < g_007BC2A0[0]) {
+        g_007BC2A8[0] = RANDOM() % 200 + g_007BC2A4[0] + 200;
+        g_007BC2A0[0] = 0;
+        g_007BC2AC[0] = 0;
+        g_007BC2A4[0] = RANDOM() % 0xFA + 0xFA;
     } else {
-        g_007BC2AC = 1;
+        g_007BC2AC[0] = 1;
     }
 }
 

@@ -1029,63 +1029,6 @@ void func_002D8480(u8 *param_1)
 }
 /* MISSING ['0x45d5ec'] */
 
-/* 0x003646A0, 0x21C bytes. */
-int func_003646A0(u32 *param_1, int param_2)
-{
-    u32 best_rank;
-    u32 top;
-    u32 pick;
-    u32 rank;
-    u32 k;
-    u32 i;
-
-  
-  if ((param_1 == (u32 *)0x0) || (param_2 == 0)) {
-    return 10;
-  }
-  /* rank of the side 0 best tactic */
-  best_rank = func_00364510(func_003645B0(0));
-  pick = 10;
-  for (i = 0; i < (u32)param_2; i++) {
-    k = param_1[i];
-    if (func_00364510(k) == best_rank) {
-      if (9 < pick) {
-        pick = k;
-      }
-      else {
-        g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-        if (((g_7000015C >> 0x10) & 0xffff) % 100 < 0x32) {
-          pick = k;
-        }
-      }
-    }
-  }
-  if (pick < 10) {
-    g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-    if (((g_7000015C >> 0x10) & 0xffff) % 100 < 0x3c) {
-      return pick;
-    }
-  }
-  top = func_00364510(0);
-  for (i = 0; i < (u32)param_2; i++) {
-    k = param_1[i];
-    rank = func_00364510(k);
-    if ((best_rank < rank) && (rank <= top)) {
-      if (rank == top) {
-        g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-        if (0x31 < ((g_7000015C >> 0x10) & 0xffff) % 100) continue;
-      }
-      pick = k;
-      top = rank;
-    }
-  }
-  if (pick < 10) {
-    return pick;
-  }
-  g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-  return param_1[((g_7000015C >> 0x10) & 0xffff) % (u32)param_2];
-}
-
 /* 0x0038FDD0, 0x918 bytes. */
 void func_0038FDD0(void)
 {

@@ -125,30 +125,34 @@ extern u8 g_00733551;
 
 u32 *func_00208470(u32 *p);
 
-/* 0x00208FF0, 0x164 bytes. Draws the trails in use (not the ones hidden on this screen). */
+/* Whether trail `t`'s actor is hidden on the screen being drawn. */
+static inline int trail_hidden(u8 *t)
+{
+    if (g_0045D378 == 0 && ((TrailBits8 *)&g_00574DE0[t[0x1C]][0x198])->f6)
+        return 1;
+    if (g_0045D378 == 1 && ((TrailBits8 *)&g_00574DE0[t[0x1C]][0x198])->f7)
+        return 1;
+    return 0;
+}
+
+/* 0x00208FF0, 0x164 bytes, matching. Draws the trails in use (not the ones hidden on this screen). */
 void func_00208FF0(void)
 {
     u32 *p = PACKET, k;
+    u8 *t;
 
-    if ((u32)g_0045CD98 >= 6)
-        return;
-    p[0] = 0x30000002;
-    p[1] = (u32)PS2_ADDR(g_0040D020);
-    p[2] = 0x13000000;
-    p[3] = 0x51000002;
-    p = func_00208470(p + 4);
-    for (k = 0; k < 6; k++) {
-        u8 *t = g_007335E0[k];
-        int hidden;
-
-        if (*(int *)(t + 0xC) == 0)
-            continue;
-        if (g_0045D378 == 0 && (g_00574DE0[t[0x1C]][0x198] & 0x40) != 0)
-            hidden = 1;
-        else
-            hidden = g_0045D378 == 1 && (g_00574DE0[t[0x1C]][0x198] & 0x80) != 0;
-        if (!hidden)
-            p = (u32 *)(func_00208270((unsigned char *)(p), t));
+    if ((u32)g_0045CD98 < 6) {
+        p[0] = 0x30000002;
+        p[1] = (u32)PS2_ADDR(g_0040D020);
+        p[2] = 0x13000000;
+        p[3] = 0x51000002;
+        p = func_00208470(p + 4);
+        for (t = g_007335E0[0], k = 0; k < 6; k++, t += 0x17C0) {
+            if (*(int *)(t + 0xC) == 0)
+                continue;
+            if (!trail_hidden(t))
+                p = (u32 *)(func_00208270((unsigned char *)(p), t));
+        }
     }
     PACKET_SET(p);
 }
@@ -163,17 +167,24 @@ int func_00209160(void)
  * (0-3). */
 float func_00209310(float *b, int side, float *p)
 {
+    float h = b[5] - b[1];
     float t;
+    float q;
 
-    if (side == 0)
-        t = (b[4] - p[0]) / (b[0] - b[4]);
-    else if (side == 1)
-        t = (b[6] - p[2]) / (b[2] - b[6]);
-    else if (side == 2)
-        t = (p[0] - b[0]) / (b[0] - b[4]);
-    else
-        t = (p[2] - b[2]) / (b[2] - b[6]);
-    return t * (b[5] - b[1]) + b[5] + 0.0f;
+    if (side == 0) {
+        q = p[0];
+        t = (b[4] - q) / (b[0] - b[4]);
+    } else if (side == 1) {
+        q = p[2];
+        t = (b[6] - q) / (b[2] - b[6]);
+    } else if (side == 2) {
+        q = p[0];
+        t = (q - b[0]) / (b[0] - b[4]);
+    } else {
+        q = p[2];
+        t = (q - b[2]) / (b[2] - b[6]);
+    }
+    return t * h + (0.0f + b[5]);
 }
 
 /* 0x00208550, 0x24C bytes. Resets the six trail records (0x17C0 bytes from 0x007335E0): index,

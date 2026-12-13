@@ -745,7 +745,7 @@ extern u8 *g_0045D7D8;
 #endif
 extern char g_00459A10[];                /* the allocations' source name */
 extern u8 *g_0043C120[];                 /* message texts ("Checking the memory card ...") */
-extern short g_007BA7D0, g_007BA7D4;
+extern short g_007BA7D0[], g_007BA7D4[];
 extern short g_007BA7F0[];
 extern short g_007BA830[];
 #ifdef SW2E_PC
@@ -1040,18 +1040,22 @@ void func_00392790(int alt)
     func_002C4C50(20.0f, t, (*g_007BA7F0) + 8, 0x28, 0x98, 2, 0, 6);
 }
 
-/* 0x00392A10, 0xD8 bytes. */
+#pragma push
+#pragma opt_propagation off
+/* 0x00392A10, 0xD8 bytes, matching. */
 void func_00392A10(void)
 {
     u8 *s = func_00391250();
     char *t = func_003728A0(*(int *)(s + 0xC));
-    int x = g_007BA7D0 - (-(g_007BA7E0[0x13] - 10) * g_007BA7D4) / 10;
+    int x = g_007BA7D0[0] - (-(g_007BA7E0[0x13] - 10) * g_007BA7D4[0]) / 10;
 
     if (x > 0x10)
         x = 0x10;
-    func_002C7310(x + 0x18, 0x58, 0, 0xB8, 0x18, 0x80, 0);
-    func_002C4C50(20.0f, t, x + 0x30, 0x5A, 0x88, 1, 0, 6);
+    x -= 0x10;
+    func_002C7310(x + 0x28, 0x58, 0, 0xB8, 0x18, 0x80, 0);
+    func_002C4C50(20.0f, t, x + 0x40, 0x5A, 0x88, 1, 0, 6);
 }
+#pragma pop
 
 /* Item rows, gauges and two more command steps (0x00381DF0, 0x00382410, 0x00383050,
  * 0x00389E40, 0x0038A8F0, 0x0038AB80). */

@@ -215,35 +215,51 @@ void func_001A9450(u8 *f, int x, int y, int z, int w, int h, int alpha, int flip
 
 /* 0x001A9B30, 0x1A8 bytes. Puts portrait `id` (low byte the portrait, high byte the variant;
  * the first loaded one when it is not) into object `f`'s uploads. */
+#ifndef SW2E_PC
+extern u64 g_0068F0F0[];                 /* (the block the portraits belong to: +0x1C) */
+typedef struct {
+    u8 pad[0x1C];
+    u8 *loaded[0xB1];                    /* g_0068F10C */
+} PortraitBlock;
+#endif
 void func_001A9B30(u8 *f, u32 id, int half)
 {
-    u32 k = id & 0xFF;
-    int v = (int)(id & 0xFFFF) >> 8, i = 0;
+#ifdef SW2E_PC
+#define POR(i) g_0068F10C[i]             /* (a table of PS2 addresses: never through a native u8 **) */
+#else
+    PortraitBlock *por = (PortraitBlock *)g_0068F0F0;
+#define POR(i) por->loaded[i]
+#endif
+    int i = 0;
+    int v = (u8)((int)(u16)id >> 8);
     u8 *img;
 
-    if (k < 0x22)
-        i = v + k * 4;
-    else if (k < 0x33)
-        i = k + 0x66;
-    else if (k < 0x39)
-        i = v + (k - 0x33) * 4 + 0x99;
-    if (g_0068F10C[i] == 0) {
+    id = (u8)id;
+    if ((int)id < 0x22)
+        i = v + id * 4;
+    else if ((int)id < 0x33)
+        i = id + 0x66;
+    else if ((int)id < 0x39)
+        i = v + ((id - 0x33) * 4 + 0x99);
+    if (POR(i) == 0) {
         for (i = 0; i < 0xB1; i++) {
-            if (g_0068F10C[i] != 0)
+            if (POR(i) != 0)
                 break;
         }
     }
-    img = g_0068F10C[i];
+    img = POR(i);
     if (img == 0)
         return;
-    if (half == 0) {
-        func_00104600(f, img, 0x1200, 0x1D04, 0x13, 2, 0, 0, 0x40, 0x48);
-        func_00104600(f + 0x90, img + 0x1200, 0x400, 0x1D00, 0, 0x10, 0, 0, 0x10, 0x10);
-    } else {
+    if (half != 0) {
         func_00104600(f, img, 0x1200, 0x1324, 0x13, 2, 0, 0, 0x40, 0x48);
         func_00104600(f + 0x90, img + 0x1200, 0x400, 0x1320, 0, 0x10, 0, 0, 0x10, 0x10);
+    } else {
+        func_00104600(f, img, 0x1200, 0x1D04, 0x13, 2, 0, 0, 0x40, 0x48);
+        func_00104600(f + 0x90, img + 0x1200, 0x400, 0x1D00, 0, 0x10, 0, 0, 0x10, 0x10);
     }
+#undef POR
 }
+
 
 /* 0x001A9CE0, 0x5C4 bytes. Moves portrait object `f`'s sprite. */
 void func_001A9CE0(u8 *f, int x, int y, int z, int w, int h, int alpha, int flip, int half)
@@ -451,7 +467,7 @@ int func_001AB190(float size, float h, u8 *p, u32 id, float *pos, int col, int a
     return func_001AA9B0(size, h, p, id, pos, col, a, flat, out);
 }
 
-/* 0x001AB1D0, 0x1C4 bytes. Name `n`, a gap and title `t` (when they differ) from point `pos`
+/* 0x001AB1D0, 0x1C4 bytes, matching. Name `n`, a gap and title `t` (when they differ) from point `pos`
  * (moved past them). The width goes to `out` (when given). Returns the packets used. */
 int func_001AB1D0(float size, float h, u8 *p, u32 t, u32 n, float *pos, int col, int a,
                   int flat, float *out)
@@ -459,10 +475,11 @@ int func_001AB1D0(float size, float h, u8 *p, u32 t, u32 n, float *pos, int col,
     float x = pos[0], w;
     int k = func_001AB190(size, h, p, n, pos, col, a, flat, &w);
 
-    if (flat == 0)
-        pos[0] = pos[0] + (float)(int)(size * 8.0f / 20.0f) * 0.8f + w + 0.0f;
+    if (flat != 0)
+        pos[0] += w + (float)(int)(size * 8.0f / 20.0f);
     else
-        pos[0] = pos[0] + w + (float)(int)(size * 8.0f / 20.0f);
+        pos[0] += (float)(int)(size * 8.0f / 20.0f) * 0.8f + w + 0.0f;
+
     if (t != n) {
         k += func_001AB190(size, h, p + k * 0x50, func_0019AE90(t), pos, col, a, flat, &w);
         pos[0] = pos[0] + w;

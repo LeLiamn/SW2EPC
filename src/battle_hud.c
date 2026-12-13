@@ -1224,24 +1224,28 @@ typedef struct { int v[6]; } Pos3;
 typedef struct { int v[12]; } Pos6;
 
 extern int g_0041CF40[6], g_0041CFF0[6];
-extern Pos6 g_0041CF60, g_0041CF90, g_0041CFC0;
+extern Pos6 g_0041CF60;
+extern int g_0041CF90[12], g_0041CFC0[12];
 extern int g_0045D0E8[2];                /* (small data) */
 extern u8 g_006AA5F4[];
 
 void func_003E3520(int x, int y, int a, int b, int c, int d, u32 k, int v);
 
-/* 0x003DE720, 0xD0 bytes. */
+/* A 0/1 value the original computes with branches (a plain `c ? 1 : 0` becomes sltiu). */
+#ifdef SW2E_PC
+#define FLAG01(c) ((c) ? 1 : 0)
+#else
+#define FLAG01(c) ((int)((c) ? (void *)1 : (void *)0))
+#endif
+
+/* 0x003DE720, 0xD0 bytes, matching. */
 void func_003DE720(int p)
 {
     Pos3 t = *(Pos3 *)g_0041CF40;
     u8 *g;
     u32 v;
-    int s;
 
-    s = 0;
-    if (p == 2)
-        s = 1;
-    g = func_0034ECA0(func_0035DCD0(s) + 0x40);
+    g = func_0034ECA0(func_0035DCD0(FLAG01(p == 2)) + 0x40);
     if (g == 0)
         return;
     v = func_0034EDB0(g);
@@ -1275,24 +1279,26 @@ void func_003DE8C0(int p)
     }
 }
 
-/* 0x003DEB40, 0x100 bytes. */
+/* 0x003DEB40, 0x100 bytes, matching. */
 void func_003DEB40(int p)
 {
-    Pos6 t = g_0041CF90;
+    Pos6 t = *(Pos6 *)g_0041CF90;
     u32 j;
+    int *q;
 
-    for (j = 0; j < 2; j++)
-        func_003E3520(t.v[p * 4 + j * 2], t.v[p * 4 + j * 2 + 1], 0, 0x3C, 4, 2, j, func_0035F2D0(j));
+    for (j = 0, q = &t.v[p * 4]; j < 2; j++, q += 2)
+        func_003E3520(q[0], q[1], 0, 0x3C, 4, 2, j, func_0035F2D0(j));
 }
 
-/* 0x003DED10, 0xF8 bytes. */
+/* 0x003DED10, 0xF8 bytes, matching. */
 void func_003DED10(int p)
 {
-    Pos6 t = g_0041CFC0;
+    Pos6 t = *(Pos6 *)g_0041CFC0;
     u32 j;
+    int *q;
 
-    for (j = 0; j < 2; j++)
-        func_003B4F50(j, func_0035F340(j), t.v[p * 4 + j * 2], t.v[p * 4 + j * 2 + 1], 0, 2);
+    for (j = 0, q = &t.v[p * 4]; j < 2; j++, q += 2)
+        func_003B4F50(j, func_0035F340(j), q[0], q[1], 0, 2);
 }
 
 /* 0x003DF2F0, 0x8C bytes, matching. */
@@ -1633,7 +1639,7 @@ void func_003E2B30(int p)
 
 extern char g_0045C5B0[];
 extern int g_0041D2F0[7], g_0041D310[7], g_0041D330[8];
-extern short g_007BF760, g_007BF764;
+extern short g_007BF760[], g_007BF764[];
 #ifdef SW2E_PC
 extern ps2ptr g_007BF770_a;
 #define g_007BF770 ((u8 *)PS2_PTR(g_007BF770_a))
@@ -1644,7 +1650,7 @@ extern u8 *g_007BF770[];
 #define g_007BF770_a (*(ps2ptr *)&g_007BF770)
 #define g_007BF770_SET(v) (g_007BF770 = (v))
 #endif
-extern u8 g_0056CCC8[4];
+extern u8 g_0056CCC8[];
 
 int func_001204B0(char *buf, const char *fmt, ...);
 void func_002C7310(int x, int y, int a, int w, int h, int b, int c);
@@ -1752,19 +1758,27 @@ void func_003E4540(int x, int y, int a, int b, int k)
 /* 0x003E48A0, 0x230 bytes. Draws the gallery list (six lines sliding in). */
 void func_003E48A0(void)
 {
-    u8 *p = func_003E46F0();
-    int n = *(short *)(p + *(int *)p * 2 + 8), shown = n < 7 ? n : 6;
-    int first = *(short *)(p + 0xE), i, y = 0x6C;
+    u8 *p;
+    int n;
+    int shown;
+    int first;
+    int x;
+    int i;
+    int y;
+    int k;
 
+    p = func_003E46F0();
+    n = ((short *)(p + 8))[*(int *)p];
+    shown = n > 6 ? 6 : n;
+    first = *(short *)(p + 0xE);
     if (*(int *)p == 1)
         first = *(short *)(p + 0xE) + 0xE;
     if (n != 0) {
-        for (i = 0; i < 6; i++, y += 0x24) {
+        for (i = 0, y = 0x6C; i < 6; i++, y += 0x24) {
             if (*(short *)(p + 0xE) + i < n) {
-                int x = g_007BF760 - g_007BF764 * (i * 2 - (g_007BF770[0x13] - 10)) / 10, k;
+                x = g_007BF760[0] - g_007BF764[0] * (i * 2 - (g_007BF770[0x13] - 10)) / 10;
 
-                if (x > 8)
-                    x = 8;
+                x = x > 8 ? 8 : x;
                 func_002C80A0(x, y, 0, 0x108, 0x24, 0x80, 0);
                 k = first + i;
                 if (func_003E4780(k) != 0)
@@ -1775,24 +1789,24 @@ void func_003E48A0(void)
             }
         }
     }
-    if (func_003E46B0() != 0 && n > 5)
+    if (func_003E46B0() != 0 && n >= 6)
         func_001A3460(0x110, 100, 0, 0x10, 0xE8, 0x80, n, shown, *(short *)(p + 0xE), 1);
 }
 
-/* 0x003E4B30, 0xA8 bytes. The gallery's title. */
+/* 0x003E4B30, 0xA8 bytes, matching. The gallery's title. */
 void func_003E4B30(void)
 {
     u8 *p = func_003E46F0();
     char *s = func_003729C0(*(int *)p);
     int x;
 
+    x = g_007BF760[0] - 8;
     g_0056CCC8[1] = 0x80;
-    x = g_007BF760;
     g_0056CCC8[0] = 0x80;
     g_0056CCC8[2] = 0x80;
     g_0056CCC8[3] = 0x80;
-    func_002C7310(x + 0x32, 0x46, 0, 0xA4, 0x18, 0x80, 0);
-    func_002C4C50(20.0f, s, x + 0x46, 0x48, 0x7C, 1, 0, 6);
+    func_002C7310(x + 0x3A, 0x46, 0, 0xA4, 0x18, 0x80, 0);
+    func_002C4C50(20.0f, s, x + 0x4E, 0x48, 0x7C, 1, 0, 6);
 }
 
 /* The gallery viewer's frame, battle start lists, the stage's script file and the battle time
@@ -1862,7 +1876,7 @@ void func_003E4DA0(void)
         u8 *w = func_002EE590();
 
         g_007BF770_SET(w);
-        b = func_001AE550(g_007BF768[0], w, &g_007BF760, &g_007BF76C, 0);
+        b = func_001AE550(g_007BF768[0], w, g_007BF760, &g_007BF76C, 0);
         g_007BF76D[0] = (g_007BF76D[0] & 0xFE) | (b & 1);
         if ((b & 1) != 0) {
             k = func_002ED160();
@@ -2023,23 +2037,26 @@ void func_003E5D20(void)
 #endif
 }
 
-/* 0x003E5E00, 0xC4 bytes. The battle's time limit (in 50 Hz frames). */
+/* 0x003E5E00, 0xC4 bytes, matching. The battle's time limit (in 50 Hz frames). */
 void func_003E5E00(void)
 {
     int v;
 
     if ((*(u32 *)(g_00669D60 + 0x200) & 0x10) != 0) {
-        *(int *)(g_00669D60 + 0x240) = 3000;
-        return;
-    }
-    if (func_0036D310() == 0) {
-        v = func_003635F0() == 0 ? 90000 : 45000;
-        v += func_00363B30(2) * 30000 - func_00363B30(3) * 15000;
+        v = 3000;
     } else {
-        v = func_00361E90() * 3000;
+        if (func_0036D310() != 0) {
+            v = func_00361E90() * 3000;
+        } else {
+            if (func_003635F0() == 0)
+                v = 90000;
+            else
+                v = 45000;
+            v += func_00363B30(2) * 30000;
+            v -= func_00363B30(3) * 15000;
+        }
+        v = v > 0x1770 ? v : 6000;
     }
-    if (v < 0x1771)
-        v = 6000;
     *(int *)(g_00669D60 + 0x240) = v;
 }
 
@@ -2179,9 +2196,7 @@ float func_003E6DF0(u8 *o)
 
 typedef struct { float v[6]; } F6_003E6EC0;   /* a table copied as one block */
 
-#pragma push
-#pragma opt_propagation off
-/* 0x003E6EC0, 0xCC bytes. */
+/* 0x003E6EC0, 0xCC bytes, matching. */
 float func_003E6EC0(u8 *o)
 {
     F6_003E6EC0 t = *(F6_003E6EC0 *)g_0041D620;
@@ -2196,7 +2211,6 @@ float func_003E6EC0(u8 *o)
     h = t.v[func_0036D620(s)] * h;
     return h;
 }
-#pragma pop
 
 typedef struct { int v[6]; } I6_003E6F90;   /* a table copied as one block */
 

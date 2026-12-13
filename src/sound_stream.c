@@ -81,7 +81,7 @@ extern u8 g_0045D218;                    /* output mode: 0, 1 or other */
 extern u16 g_0045D21C;                   /* master volume */
 extern u16 g_0045D220;                   /* music volume */
 extern u16 g_0045D224;                   /* channel volume (the last one set) */
-extern u32 g_0045D228;
+extern u16 g_0045D228;                   /* the voices' volume */
 extern int g_0045D230;                   /* the sound semaphore */
 extern int g_0045D234;                   /* 1 once the sound is set up */
 extern int g_0045D238;                   /* 1 once the driver is started */
@@ -256,30 +256,29 @@ void func_00114DF0(int all)
 /* 0x00114E30, 0x170 bytes. Once per frame: steps the fades and sends what changed. */
 void func_00114E30(void)
 {
-    u16 v;
-    u32 volume, now;
+    u16 v, len;
+    u32 now;
     int i;
     Fade *f;
 
-    if (g_0045D250.frames == 0)
-        v = g_0045D220;
-    else
+    if (g_0045D250.frames != 0)
         v = func_00114BB0(&g_0045D250);
-    volume = v;
-    now = volume;
-    if (g_0045D240 != 0) {
-        g_0045D23C--;
-        if (g_0045D23C == 0) {
+    else
+        v = g_0045D220;
+    len = g_0045D240;
+    now = v;
+    if (len != 0) {
+        if (--g_0045D23C != 0) {
+            now = (u32)v * g_0045D23C / len & 0xFFFF;
+        } else {
             g_0045D240 = 0;
             now = 0;
             func_001153B0();
-        } else {
-            now = (int)(v * (u16)g_0045D23C) / (int)(u16)g_0045D240 & 0xFFFF;
         }
     }
-    if (volume != g_0045D220 || volume != now) {
+    if (v != g_0045D220 || v != (u16)now) {
         g_0045D220 = v;
-        func_001155A0(now);
+        func_001155A0((u16)now);
     }
     for (i = 0, f = g_00560F60; i < 16; i++, f++) {
         if (f->frames != 0) {
@@ -301,7 +300,9 @@ void func_00114E30(void)
     func_001155F0(0);
 }
 
-/* 0x00114FA0, 0x214 bytes. Sets the sound up (first call: voices, the two banks `a` / `b`,
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00114FA0, 0x214 bytes, matching. Sets the sound up (first call: voices, the two banks `a` / `b`,
  * driver settings, reverb; later calls: stops everything), then resets the volumes and fades.
  * 0, or the driver's error. */
 int func_00114FA0(int a, int b)
@@ -312,27 +313,28 @@ int func_00114FA0(int a, int b)
     func_00115C80(0);
     if (g_0045D234 == 0) {
         u32 voices[2];
+        int k;
 
         voices[1] = 0xC00001;
-        voices[0] = 0xF00000;
+        voices[0] = 0;
+        for (k = 20; k < 24; k++)
+            voices[0] |= 1 << k;
         r = func_0010FA38(1, voices);
         if (r < 0)
-            return r;
-        g_00401400[27] = voices[0] ^ 0xFFFFFF;
-        g_00401400[31] = voices[1] ^ 0xFFFFFF;
-        g_00401400[29] = g_00401400[27];
-        g_00401400[33] = g_00401400[31];
+            goto end;
+        g_00401400[27] = g_00401400[29] = voices[0] ^ 0xFFFFFF;
+        g_00401400[31] = g_00401400[33] = voices[1] ^ 0xFFFFFF;
         func_00117BA0(a);
         func_00117DF0(b);
         r = func_0010BDF0(1, 0x5010, 1, 0x86);
         if (r < 0)
-            return r;
+            goto end;
         r = func_0010BEF0(1, 2, 1, 0x16, 0x17, 0, 0);
         if (r < 0)
-            return r;
+            goto end;
         r = func_0010D860(1, g_00401400, 0, 0x1C);
         if (r < 0)
-            return r;
+            goto end;
         func_00114C90(0);
         func_00117BD0();
         func_00117E30();
@@ -359,8 +361,11 @@ int func_00114FA0(int a, int b)
     func_00117C70(0x2CDC);
     func_00116FA0(0x3FFF);
     func_00114C70(0x3FFF);
-    return 0;
+    r = 0;
+end:
+    return r;
 }
+#pragma pop
 
 /* 0x001151C0, 0xA8 bytes. Starts the sound driver and the disc reader, once; -1 when the driver
  * does not start. */
@@ -517,7 +522,7 @@ void func_001155A0(int volume)
     SignalSema(g_0045D230);
 }
 
-/* 0x001155F0, 0x21C bytes. Handles the music request on port `port` (when the disc reader is
+/* 0x001155F0, 0x21C bytes, matching. Handles the music request on port `port` (when the disc reader is
  * idle): a stopped loop is restarted, then volume, stop, play and the third request, each
  * dropped once the driver took it. */
 void func_001155F0(int port)
@@ -542,9 +547,18 @@ void func_001155F0(int port)
                 g_00560FE0.flags &= ~2;
             }
             if (g_00560FE0.flags & 1) {
-                int volume = (g_00560FE0.flags & 8) ? g_00560FE0.volume : -1;
+                int volume, x, y;
 
-                if (func_0010C060(port, g_00560FE0.a, g_00560FE0.b, g_00560FE0.c, volume, -1, -1,
+                if (g_00560FE0.flags & 8) {
+                    y = -1;
+                    volume = g_00560FE0.volume;
+                    x = y;
+                } else {
+                    y = -1;
+                    x = y;
+                    volume = y;
+                }
+                if (func_0010C060(port, g_00560FE0.a, g_00560FE0.b, g_00560FE0.c, volume, x, y,
                                   g_00560FE0.start) != 0)
                     goto end;
                 g_00560FE0.flags &= ~0xD;

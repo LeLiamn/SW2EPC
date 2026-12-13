@@ -74,7 +74,7 @@ u32 func_00130118(u32 size);                     /* sceSifAllocIopHeap */
 int WaitSema(int sema);
 int SignalSema(int sema);
 
-void func_001178E0(int channel, u8 volume);
+void func_001178E0(int channel, int volume);
 
 /* Room for a command: the buffer is sent first when it is nearly full. */
 #define CMD_ROOM()                                                  \
@@ -150,9 +150,11 @@ void func_00117410(int a, int b, u32 c, int d, int e, int f, int g)
     SignalSema(g_0045D230);
 }
 
-/* 0x001174F0, 0x128 bytes. Sets channel `channel`'s volume (16 or more: all), at once or over
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x001174F0, 0x128 bytes, matching. Sets channel `channel`'s volume (16 or more: all), at once or over
  * `frames`; the previous volume. */
-u16 func_001174F0(int channel, int volume, short frames)
+u16 func_001174F0(int channel, int volume, u16 frames)
 {
     u16 old = g_0045D224;
 
@@ -161,19 +163,18 @@ u16 func_001174F0(int channel, int volume, short frames)
     if (frames == 0) {
         func_001178E0(channel, volume * 0x7F / 0x3FFF & 0xFF);
         g_0045D224 = volume;
-    } else if (channel < 16) {
-        g_00560F60[channel].from = g_0045D224;
-        g_00560F60[channel].to = volume;
-    } else {
-        int i;
-
-        for (i = 0; i < 16; i++) {
-            g_00560F60[i].from = g_0045D224;
-            g_00560F60[i].to = volume;
+    } else if (channel >= 16) {
+        for (channel = 0; channel < 16; channel++) {
+            g_00560F60[channel].from = old;
+            g_00560F60[channel].to = volume;
         }
+    } else {
+        g_00560F60[channel].from = old;
+        g_00560F60[channel].to = volume;
     }
     return old;
 }
+#pragma pop
 
 /* 0x00117620, 0x24 bytes, matching. Sets all channels' volume at once. */
 void func_00117620(int volume)
@@ -203,29 +204,27 @@ void func_00117650(u32 channel, u32 slot)
     }
 }
 
-/* 0x00117780, 0x118 bytes. Queues command func_0010F5A8 for one channel (16 or more: all). */
-void func_00117780(int channel, u8 value)
+/* 0x00117780, 0x118 bytes, matching. Queues command func_0010F5A8 for one channel (16 or more: all). */
+void func_00117780(int channel, int value)
 {
     int n;
 
-    if (channel < 16) {
+    if (channel >= 16) {
+        for (channel = 0; channel < 16; channel++) {
+            WaitSema(g_0045D230);
+            CMD_ROOM();
+            n = func_0010F5A8(g_00562A80 + g_0045D274, channel, value);
+            if (n > 0)
+                g_0045D274 += n;
+            SignalSema(g_0045D230);
+        }
+    } else {
         WaitSema(g_0045D230);
         CMD_ROOM();
         n = func_0010F5A8(g_00562A80 + g_0045D274, channel, value);
         if (n > 0)
             g_0045D274 += n;
         SignalSema(g_0045D230);
-    } else {
-        u32 i;
-
-        for (i = 0; (int)i < 16; i++) {
-            WaitSema(g_0045D230);
-            CMD_ROOM();
-            n = func_0010F5A8(g_00562A80 + g_0045D274, i, value);
-            if (n > 0)
-                g_0045D274 += n;
-            SignalSema(g_0045D230);
-        }
     }
 }
 
@@ -238,12 +237,26 @@ void func_001178A0(void)
         func_00117780(i, 0xF);
 }
 
-/* 0x001178E0, 0x154 bytes. Sets a channel's volume (0-0x7F; 16 or more: all). */
-void func_001178E0(int channel, u8 volume)
+/* 0x001178E0, 0x154 bytes, matching. Sets a channel's volume (0-0x7F; 16 or more: all). */
+void func_001178E0(int channel, int volume)
 {
     int n;
 
-    if (channel < 16) {
+    if (channel >= 16) {
+        Channel *c;
+        u8 v;
+
+        for (channel = 0, c = g_00562E80, v = volume; channel < 16; channel++, c++) {
+            WaitSema(g_0045D230);
+            CMD_ROOM();
+            n = func_0010F648(g_00562A80 + g_0045D274, channel, v);
+            if (n > 0) {
+                c->volume = volume;
+                g_0045D274 += n;
+            }
+            SignalSema(g_0045D230);
+        }
+    } else {
         WaitSema(g_0045D230);
         CMD_ROOM();
         n = func_0010F648(g_00562A80 + g_0045D274, channel, volume);
@@ -252,20 +265,6 @@ void func_001178E0(int channel, u8 volume)
             g_00562E80[channel].volume = volume;
         }
         SignalSema(g_0045D230);
-    } else {
-        u32 i;
-        Channel *c;
-
-        for (i = 0, c = g_00562E80; (int)i < 16; i++, c++) {
-            WaitSema(g_0045D230);
-            CMD_ROOM();
-            n = func_0010F648(g_00562A80 + g_0045D274, i, volume);
-            if (n > 0) {
-                c->volume = volume;
-                g_0045D274 += n;
-            }
-            SignalSema(g_0045D230);
-        }
     }
 }
 

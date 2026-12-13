@@ -470,12 +470,16 @@ void func_00299B90(int x, int y, int z, int unused3, int layer, int kind, u8 *li
 void func_0029A540(int x, int y, int z, int w, u8 *st)
 {
     u8 picks[2];
+    u8 *out = picks;
     u32 i;
 
     for (i = 0; i < 2; i++) {
-        u8 k = st[4 + i];
+        u32 k = st[4 + i];
+        int v = 0x1F;
 
-        picks[i] = k < 0x1F ? st[6 + k] : 0x1F;
+        if (k < 0x1F)
+            v = st[6 + k];
+        *out++ = v;
     }
     func_0029A1C0(x, y, z, w, picks, 2, st[1], 0, st[0], 1, 1);
 }

@@ -124,28 +124,26 @@ u32 func_00102680(int which, int entry)
 void *func_001026D0(int which, int entry, void *dest, int now, u32 size, u32 offset,
                     const char *file, int line)
 {
-    u32 sectors, skip;
-
     if (size == 0)
         size = func_00102680(which, entry);
-    sectors = (size + 0x7FF) >> 11;
-    skip = (offset + 0x7FF) >> 11;
+    size = (size + 0x7FF) >> 11;
+    offset = (offset + 0x7FF) >> 11;
     if (dest == 0)
-        dest = func_00102DB0(0x40, sectors * 0x800);
-    if (func_00115C70() == 0 || which != 1 || (PS2_ADDR(dest) & 0x80000003) != 0) {
+        dest = func_00102DB0(0x40, ((size << 11) + 0x7FF) & ~0x7FF);
+    if (func_00115C70() != 0 && which == 1 && (PS2_ADDR(dest) & 0x80000003) == 0) {
+        u32 at = C_INDEX(&g_00500460.container[which])[entry][0];
+
+        if (now != 0)
+            func_00100D00(g_0045CC04, offset + at, size, PS2_ADDR(dest));
+        else
+            func_00100B90(g_0045CC04, offset + at, size, PS2_ADDR(dest));
+    } else {
         u32 sector = g_00500460.start[which] + C_INDEX(&g_00500460.container[which])[entry][0];
 
-        if (now == 0)
-            func_00100AC0(sector, skip, sectors, PS2_ADDR(dest));
+        if (now != 0)
+            func_00100C60(sector, offset, size, PS2_ADDR(dest));
         else
-            func_00100C60(sector, skip, sectors, PS2_ADDR(dest));
-    } else {
-        u32 at = C_INDEX(&g_00500460.container[1])[entry][0];
-
-        if (now == 0)
-            func_00100B90(g_0045CC04, skip + at, sectors, PS2_ADDR(dest));
-        else
-            func_00100D00(g_0045CC04, skip + at, sectors, PS2_ADDR(dest));
+            func_00100AC0(sector, offset, size, PS2_ADDR(dest));
     }
     return dest;
 }

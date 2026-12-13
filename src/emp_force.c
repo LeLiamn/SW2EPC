@@ -250,9 +250,11 @@ int func_002F9620(u32 p)
 }
 #pragma pop
 
-/* 0x002F9690, 0x9C bytes. The first free policy of kind `kind` (its number in `out`, 100 and
+#pragma push
+#pragma opt_propagation on
+/* 0x002F9690, 0x9C bytes, matching. The first free policy of kind `kind` (its number in `out`, 100 and
  * 9999 for none); returns its cost. */
-u16 func_002F9690(short kind, int *out)
+int func_002F9690(int kind, int *out)
 {
     int k;
 
@@ -265,10 +267,13 @@ u16 func_002F9690(short kind, int *out)
     *out = 100;
     return 9999;
 }
+#pragma pop
 
+#pragma push
+#pragma opt_propagation on
 /* 0x002F9730, 0xEC bytes. The best policy from `k` on of the same kind, free and costing at
  * most `gold`, better than force `f`'s (100 for none). */
-int func_002F9730(int f, int k, short gold)
+int func_002F9730(int f, int k, int gold)
 {
     int best = 100, j;
 
@@ -283,6 +288,7 @@ int func_002F9730(int f, int k, short gold)
     }
     return best;
 }
+#pragma pop
 
 /* 0x002F9820, 0x68 bytes, matching. Force `f`'s policy kind's second value (0 without). */
 short func_002F9820(int f)
@@ -357,23 +363,31 @@ int func_002F9F20(int k)
 
 int func_002F9EA0(u32 f);
 
-/* 0x002F9F40, 0x114 bytes. Sets force `f`'s +0x6F by its kind: none for kind 0, a small value
+/* 0x002F9F40, 0x114 bytes, matching. Sets force `f`'s +0x6F by its kind: none for kind 0, a small value
  * (at most 7) for kinds 1-2, else a byte, a force or 0x19. */
 void func_002F9F40(int f, int v)
 {
     int k = func_002F9EA0(f), ok;
 
-    if (func_002F9F10(k) != 0)
-        return;
-    if ((u32)(k - 1) < 2) {
-        if (v > 7)
+    if (func_002F9F10(k) != 0) {
+        int in;
+
+        ok = 1;
+        in = 0;
+        if (v < 0)
+            ;
+        else if (v < func_0030AB90())
+            in = ok;
+        if (!in && v != 0x19)
+            ok = 0;
+        if (!ok)
+            return;
+    } else if ((u32)(k - 1) < 2) {
+        if (v >= 8)
             return;
     } else if (v > 0xFF) {
         return;
     }
-    ok = is_force(v) || v == 0x19;
-    if (!ok)
-        return;
     frc(f)[0x6F] = (u8)v;
 }
 
@@ -637,23 +651,46 @@ int func_002FBDA0(int f);
 /* Whether `v` is a force or 0x19. */
 #define FORCE_OR_NONE(v) (is_force(v) || (v) == 0x19)
 
-/* 0x002FA220, 0x170 bytes. Sets force `f`'s +0x71 by its +0x70 kind: kinds 0-1 a force or
+/* 0x002FA220, 0x170 bytes, matching. Sets force `f`'s +0x71 by its +0x70 kind: kinds 0-1 a force or
  * none, 2-3 at most 7, 4-6 a force or none, others a byte. */
 void func_002FA220(int f, int v)
 {
     int k = func_002FA160(f);
 
-    if (func_002FA1D0(k) == 0) {
-        if (func_002FA1F0(k) != 0) {
-            if (v > 7)
-                return;
-        } else if (func_002FA210(k) == 0) {
-            if (v > 0xFF)
-                return;
-        } else if (!FORCE_OR_NONE(v)) {
+    if (func_002FA1D0(k) != 0) {
+        int ok, in;
+
+        ok = 1;
+        in = 0;
+        if (v < 0)
+            ;
+        else if (v < func_0030AB90())
+            in = 1;
+        if (in)
+            ;
+        else if (v != 0x19)
+            ok = 0;
+        if (!ok)
             return;
-        }
-    } else if (!FORCE_OR_NONE(v)) {
+    } else if (func_002FA1F0(k) != 0) {
+        if (v >= 8)
+            return;
+    } else if (func_002FA210(k) != 0) {
+        int ok, in;
+
+        ok = 1;
+        in = 0;
+        if (v < 0)
+            ;
+        else if (v < func_0030AB90())
+            in = 1;
+        if (in)
+            ;
+        else if (v != 0x19)
+            ok = 0;
+        if (!ok)
+            return;
+    } else if (v >= 0x100) {
         return;
     }
     frc(f)[0x71] = (u8)v;
@@ -705,22 +742,27 @@ void func_002FAB40(int f, int v)
 
 int func_002FAD90(int f);
 
-/* 0x002FABC0, 0x160 bytes. Force `f`'s strength (0-1000): its base, its policy's first value
+/* 0x002FABC0, 0x160 bytes, matching. Force `f`'s strength (0-1000): its base, its policy's first value
  * (at most 600), for the player's force a tenth of three counts (at most 300), and 2/5 of its
  * power (at most 400). */
 int func_002FABC0(int f)
 {
     int base = func_002FAAD0(f), pol = (short)func_002F9890(f), pl = 0, pw;
 
-    pol = CLAMP0(pol, 600);
+    pol = pol > 600 ? 600 : pol;
+    pol = pol > 0 ? pol : 0;
+    pl = 0;
     if (f == func_00327D50()) {
-        pl = (func_00329810() + func_00329790() + func_003297D0()) / 10;
-        pl = CLAMP0(pl, 300);
+        pl = (int)(func_00329790() + func_003297D0() + func_00329810()) / 10;
+        pl = pl > 300 ? 300 : pl;
+        pl = pl > 0 ? pl : 0;
     }
     pw = func_002FAD90(f) * 2 / 5;
-    pw = CLAMP0(pw, 400);
-    pw = pw + pl + base + pol;
-    return CLAMP0(pw, 1000);
+    pw = pw > 400 ? 400 : pw;
+    pw = pw > 0 ? pw : 0;
+    pw = pw + (pl + (base + pol));
+    pw = pw > 1000 ? 1000 : pw;
+    return pw > 0 ? pw : 0;
 }
 
 /* 0x002FAD90, 0x104 bytes. Force `f`'s power (0-1000): its base, 7/10 of its three values (at
@@ -729,12 +771,16 @@ int func_002FAD90(int f)
 {
     int base = func_002FAD20(f);
     int v = func_002F9390(f, 0);
+    u32 w;
+    int n;
 
     v += func_002F9390(f, 1);
-    v = (int)(func_002F9390(f, 2) + v) * 7 / 10;
+    w = func_002F9390(f, 2);
+    v = (int)(w + v) * 7 / 10;
     v = v > 0x348 ? 0x348 : v;
     v = v > 0 ? v : 0;
-    v = base + v + (func_002FBD80(f) + func_002FBDA0(f)) * 0x28;
+    n = func_002FBD80(f) + func_002FBDA0(f);
+    v = base + v + n * 0x28;
     v = v > 1000 ? 1000 : v;
     return v > 0 ? v : 0;
 }
@@ -783,7 +829,7 @@ void func_002FAFC0(int f)
     }
 }
 
-/* 0x002FB040, 0xBC bytes. The forces in play force `f` has a relation with (into `out` when
+/* 0x002FB040, 0xBC bytes, matching. The forces in play force `f` has a relation with (into `out` when
  * given); returns how many. */
 int func_002FB040(int f, int *out)
 {
@@ -796,7 +842,8 @@ int func_002FB040(int f, int *out)
         do {
             if (f != g && func_002F8CB0(g) != 0 && func_002F9C90(f, g) != 0) {
                 if (out != 0)
-                    *p++ = g;
+                    *p = g;
+                p++;
                 n++;
             }
         } while (++g < func_0030AB90());
@@ -935,25 +982,33 @@ int func_002FB500(int f, int r)
     return yes;
 }
 
-/* 0x002FB5A0, 0x128 bytes. The regions force `f` borders (other than its own, into `out` when
+/* 0x002FB5A0, 0x128 bytes, matching. The regions force `f` borders (other than its own, into `out` when
  * given); returns how many. */
 int func_002FB5A0(int f, int *out)
 {
-    int seen[25], n = 0, g;
+    int seen[25];
+    int g;
+    int n = 0;
+    int *p;
 
     func_0011ED38(seen, 0, 100);
     func_0030B540(func_002FB2D0(f));
-    for (g = 0; g < func_0030AB90(); g++) {
-        if (func_0030B2F0(g) != 0) {
-            int r = func_0030AFF0(g);
+    g = 0;
+    if (g < func_0030AB90()) {
+        p = out;
+        do {
+            if (func_0030B2F0(g) != 0) {
+                int r = func_0030AFF0(g);
 
-            if (r >= 0 && r < func_0030AB90() && f != r && seen[r] == 0) {
-                seen[r] = 1;
-                if (out != 0)
-                    *out++ = r;
-                n++;
+                if (is_force(r) && f != r && seen[r] == 0) {
+                    seen[r] = 1;
+                    if (out != 0)
+                        *p = r;
+                    p++;
+                    n++;
+                }
             }
-        }
+        } while (++g < func_0030AB90());
     }
     func_0030B330();
     return n;
@@ -1071,34 +1126,59 @@ int func_002FBA40(int g)
     return 0;
 }
 
-/* 0x002FBAC0, 0x1C4 bytes. Lists the computer's forces in play into `out`, sorted by kind,
+/* 0x002FBAC0, 0x1C4 bytes, matching. Lists the computer's forces in play into `out`, sorted by kind,
  * regions and number (ties broken at random); returns how many. */
 int func_002FBAC0(int *out)
 {
-    int n = 0, f, x, y;
+    int b;
+    int ka;
+    int x;
+    int y;
+    int a;
+    int n = 0;
+    int f;
+    int *p;
+    int kb;
+    int *q;
 
-    for (f = 0; f < func_0030AB90(); f++) {
-        if (func_002F8CB0(f) != 0 && func_002FB2A0(f) == 0)
-            out[n++] = f;
-    }
-    for (x = 0; x < n; x++) {
-        int a = out[x];
-        int ka = func_002F9EA0(a) * 10000 + func_002FB3B0(a) * 100 + (0x19 - a);
-
-        for (y = x + 1; y < n; y++) {
-            int b = out[y];
-            int kb = func_002F9EA0(b) * 10000 + func_002FB3B0(b) * 100 + (0x19 - b);
-
-            if (ka < kb || (ka == kb && func_0030CB50(0x32) != 0)) {
-                out[x] = b;
-                out[y] = a;
-                ka = kb;
-                a = b;
+    f = 0;
+    if (f < func_0030AB90()) {
+        p = out;
+        do {
+            if (func_002F8CB0(f) != 0 && func_002FB2A0(f) == 0) {
+                *p++ = f;
+                n++;
             }
-        }
+        } while (++f < func_0030AB90());
+    }
+    x = 0;
+    if (n > 0) {
+        q = out;
+        do {
+            a = *q;
+            ka = func_002F9EA0(a) * 10000 + func_002FB3B0(a) * 100;
+
+            ka = ka + (0x19 - a);
+
+            for (y = x + 1; y < n; y++) {
+                b = out[y];
+                kb = func_002F9EA0(b) * 10000 + func_002FB3B0(b) * 100;
+
+                kb = kb + (0x19 - b);
+
+                if (ka < kb || (ka == kb && func_0030CB50(0x32) != 0)) {
+                    *q = b;
+                    out[y] = a;
+                    ka = kb;
+                    a = b;
+                }
+            }
+            q++;
+        } while (++x < n);
     }
     return n;
 }
+
 
 #pragma push
 #pragma opt_propagation on

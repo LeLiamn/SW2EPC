@@ -587,28 +587,58 @@ void func_001C8620(u8 *o, int k, u8 *m, int a, u32 f)
     }
 }
 
-/* 0x001C8130, 0x210 bytes. A unit's effect object (some kinds use one of five trail slots). */
+#ifndef SW2E_PC
+extern u8 g_00574DE0[][0x630];           /* the units */
+#endif
+
+/* 0x001C8130, 0x210 bytes, matching. A unit's effect object (some kinds use one of five trail slots). */
 void func_001C8130(int k, int a, int b, u32 f, int u)
 {
+#ifdef SW2E_PC
     int trail = 0, c = b, x = a;
+#else
+    int trail, c = b, x = a;             /* (left unset for the other kinds, as in the original) */
+#endif
     u8 *o, *p;
 
-    if (k == 3) {
+    switch (k) {
+    case 4:
+    case 0x55:
+    case 0x56:
+        x = 0;
         trail = 1;
-        c = 4;
-    } else if (k == 5 || k == 0xF0 || k == 0x52 || k == 0x50 || k == 0x54 || k == 0x53
-               || k == 0x4E || k == 0x4D || k == 2 || k == 1) {
+        break;
+    case 1:
+    case 2:
+    case 0x4D:
+    case 0x4E:
+    case 0x53:
+    case 0x54:
+    case 0x50:
+    case 0x52:
+    case 0xF0:
+    case 5:
+        x = 0;
         trail = 0;
-        x = 0;
-    } else if (k == 0x56 || k == 0x55 || k == 4) {
+        break;
+    case 3:
+        c = 4;
         trail = 1;
-        x = 0;
+        break;
     }
-    if (func_001C72F0(k, x, c, u) == 0)
-        return;
-    if (func_001C8BE0(0, a) == 0)
-        return;
+    {
+        int ok = func_001C72F0(k, x, c, u);
+
+        if (ok)
+            ok = func_001C8BE0(0, a);
+        if (ok == 0)
+            return;
+    }
+#ifdef SW2E_PC
     if (func_0016C040((u8 *)PS2_PTR(0x574DE0) + u * 0x630) != 0)
+#else
+    if (func_0016C040(g_00574DE0[u]) != 0)
+#endif
         f |= 0x200;
     o = func_001C7FC0(k, a, b, f | 1);
     if (o == 0)
@@ -621,7 +651,7 @@ void func_001C8130(int k, int a, int b, u32 f, int u)
         if (p != 0)
             FL34(p) |= 0x800;
         p = (u8 *)&g_006D3370[g_0045D328];
-        g_0045D328 = (g_0045D328 + 1) % 5;
+        g_0045D328 = (u32)(g_0045D328 + 1) % 5;
         PS2_STOREP(u8 *, p, o);
     }
 }

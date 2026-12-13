@@ -95,9 +95,9 @@ void func_00173970(void)
 #define QN_CHILD(n, i) (*(u32 *)((n) + 0x20 + (i) * 4))
 
 /* 0x0017E360, 0x1FC bytes. Adds node `n`'s unit to `out` (up to 0x9F), then walks the
- * children whose quarter meets `box` (x lo/hi, z lo/hi). Returns the last unit word read (the
- * original leaves it in a0, which its caller then uses as its loop counter). */
-static u32 quad_walk(int a, UnitList *out, u8 *n, float *box)
+ * children whose quarter meets `box` (x lo/hi, z lo/hi). Returns the last unit word read.
+ * `a` is only passed on (its caller leaves its own first argument there). */
+static u32 quad_walk(u8 *a, UnitList *out, u8 *n, float *box)
 {
     u32 last = *(u32 *)(n + 0x14);
     float h;
@@ -121,16 +121,16 @@ static u32 quad_walk(int a, UnitList *out, u8 *n, float *box)
     return last;
 }
 
-/* 0x0017E560, 0x98 bytes. The units of grid `grid` near `box` into `out` (the tree from its
- * root +4, then the extra units +0x1E10.. - only the first one in practice, see quad_walk);
- * their count, 0 without a tree. */
+/* 0x0017E560, 0x98 bytes, matching. The units of grid `grid` near `box` into `out` (the tree from its
+ * root +4, then the 8 extra units +0x1E10..); their count, 0 without a tree. */
 u32 func_0017E560(u8 *grid, UnitList *out, float *box)
 {
     int i;
 
     if (*(u32 *)(grid + 4) == 0)
         return 0;
-    i = (int)quad_walk(0, out, (u8 *)PS2_PTR(*(u32 *)(grid + 4)), box);
+    quad_walk(grid, out, (u8 *)PS2_PTR(*(u32 *)(grid + 4)), box);
+    i = 0;
     do {
         u32 w = *(u32 *)(grid + 0x1E10);
 
@@ -215,8 +215,8 @@ void func_0017A920(u8 *c);
  * grids, then the counters and the draw list. */
 void func_00177F80(void)
 {
-    int i;
     u8 *e;
+    int i;
     u32 *q;
 
     func_0024BCA0();

@@ -316,24 +316,31 @@ int func_00321290(void)
 
 #pragma push
 #pragma opt_propagation off
-/* 0x003212C0, 0x1F0 bytes. Turn step 9, the season's income: each force's gold limit becomes
+/* 0x003212C0, 0x1F0 bytes, matching. Turn step 9, the season's income: each force's gold limit becomes
  * (its value 0x002F9820 + 100 + its provinces' (level x 5 / 10) x 10 + 50, doubled in the
  * second mode for provinces whose 0x0030B240 is 2) / 10; the player's figures go to notice 0
  * and the screen changes (0x00376100). */
 int func_003212C0(void)
 {
     int f;
-    int a = 0;
+#ifdef SW2E_PC
+    int a = 0;      /* the original leaves them unset when no force is the player's */
     int b = 0;
     int c = 0;
+#else
+    int a;
+    int b;
+    int c;
+#endif
     int mode2 = func_00327CC0() == 2;
 
     for (f = 0; f < func_0030AB90(); f++) {
-        int base, sum = 0, p;
+        int base, p, sum;
 
         if (func_002F8CB0(f) == 0)
             continue;
         base = (short)func_002F9820(f);
+        sum = 0;
         for (p = 0; p < func_0030AB90(); p++) {
             int v;
 
@@ -350,7 +357,7 @@ int func_003212C0(void)
             b = sum;
             c = func_002F9190(f);
         }
-        func_002F90D0(f, (sum + base + 100) / 10);
+        func_002F90D0(f, (sum + (base + 100)) / 10);
     }
     func_0030E390(0, a, b, c, 0, 0);
     func_00376100(4, 4, -1);
@@ -683,9 +690,11 @@ void func_00322780(int *p)
 }
 #pragma pop
 
-/* 0x00322E80, 0x1C0 bytes. In scenario mode 3, each province of force `f` holding fewer than 6
+/* 0x00322E80, 0x1B8 bytes, matching. In scenario mode 3, each province of force `f` holding fewer than 6
  * officers has a 1 in 2 chance (0x0030CB50(0x32)) to take on the first free officer of `list`
  * (n), like 0x00322C70. */
+#pragma push
+#pragma opt_propagation off
 void func_00322E80(int f, int n, u32 *list)
 {
     int p;
@@ -693,25 +702,39 @@ void func_00322E80(int f, int n, u32 *list)
     if (func_00327CC0() != 3)
         return;
     for (p = 0; p < func_0030AB90(); p++) {
-        int have = func_0030C660(p), many, k, found = 0, how = 0;
+        int have = func_0030C660(p), few, found, k;
+        u32 *l;
+#ifdef SW2E_PC
+        int how = 0;
         u32 o = 0;
+#else
+        int how;
+        u32 o;
+#endif
 
         if (f != func_0030AFF0(p) || have >= 6 || func_0030CB50(0x32) == 0)
             continue;
-        many = have - func_0030C6A0(p) > 2;
-        for (k = 0; k < n; k++) {
-            o = list[k];
-            if (func_002F3BB0(o) == 2 && func_0030C250(func_002F5CC0(o)) == 0 && func_002F3DC0(o) == 0
-                && (many || func_002F3F20(o) == 0)) {
-                found = 1;
-                how = func_002F3F20(o) != 0 || many ? 2 : 1;
-                break;
-            }
+        few = have - func_0030C6A0(p) < 3;
+        found = 0;
+        l = list;
+        k = 0;
+        if (n > 0) {
+            do {
+                o = *l;
+                if (func_002F3BB0(o) == 2 && func_0030C250(func_002F5CC0(o)) == 0 && func_002F3DC0(o) == 0
+                    && (!few || func_002F3F20(o) == 0)) {
+                    found = 1;
+                    how = func_002F3F20(o) != 0 || !few ? 2 : 1;
+                    break;
+                }
+                l++;
+            } while (++k < n);
         }
         if (found)
             func_002F7300(o, f, p, how);
     }
 }
+#pragma pop
 
 /* 0x00323040, 0x104 bytes, matching. In scenario modes 0 and 2, 1 in 30 times force `f` gains 20 in one
  * of its values or all three (0x002F9410: kinds 0, 1, 2 by a draw of 4). */
@@ -770,20 +793,22 @@ void func_00322C70(int f, int n, u32 *list)
     }
 }
 
-/* 0x00322850, 0x9C bytes. */
+/* 0x00322850, 0x9C bytes, matching. */
 void func_00322850(int *p)
 {
     int o;
     int v;
     int n;
+    int *d;
     int *s;
 
+    d = p;
     for (o = 0; o < 0x19F; o++) {
-        s = p;
         n = 0;
+        s = d;
         for (v = 0; v < 0x14; v++) {
             if (v == func_002F41E0(o)) {
-                *p++ = o;
+                *d++ = o;
                 n++;
             }
         }
@@ -795,17 +820,29 @@ void func_00322850(int *p)
  * force, else 10%). */
 void func_00322B00(int n, int *list)
 {
-    int pct, k;
+    int k;
+    int pct;
 
-    if (func_002FB3B0(func_00327D50()) < 0xD) {
-        int c = func_00327C40();
-
-        pct = c == 2 || c == 1 || c == 0 ? 5 : 10;
-    } else {
+    if (func_002FB3B0(func_00327D50()) >= 0xD) {
         pct = 10;
+    } else {
+        switch (func_00327C40()) {
+        case 3:
+        case 4:
+            pct = 10;
+            break;
+        case 0:
+        case 1:
+        case 2:
+            pct = 5;
+            break;
+        default:
+            pct = 10;
+            break;
+        }
     }
-    for (k = 0; k < n; k++) {
-        int o = *list++;
+    for (k = 0; k < n; k++, list++) {
+        int o = *list;
 
         func_002F37E0(o, pct * func_002F38F0(o) / 100);
         if (func_00327CC0() == 0) {
@@ -1151,17 +1188,20 @@ int func_003248A0(int *list, int n)
     return s;
 }
 
-/* 0x003246C0, 0x11C bytes. The officers in province `p` (func_002F7D90 with func_002F7EC0,
+/* 0x003246C0, 0x11C bytes, matching. The officers in province `p` (func_002F7D90 with func_002F7EC0,
  * sorted) copied into `out`; returns their number. */
+#pragma push
+#pragma opt_unroll_loops on
 int func_003246C0(int p, u32 *out)
 {
     u32 *src = func_002F7B10();
     int n = func_002F7D90(0, func_002F7EC0, p, 0, 1, 0), k;
 
     for (k = 0; k < n; k++)
-        out[k] = src[k];
+        out[k] = *src++;
     return n;
 }
+#pragma pop
 
 /* Officer `o`'s level after a battle: the first table entry (0x00428348, 20 bounds) its points
  * fall below the next of, else 0x13. */
@@ -1349,7 +1389,7 @@ int func_00325500(void)
     return 0x62;
 }
 
-/* 0x003255C0, 0xE4 bytes. Gives the battle's reward items (1, or 2 in the second mode, while
+/* 0x003255C0, 0xE4 bytes, matching. Gives the battle's reward items (1, or 2 in the second mode, while
  * fewer than 5 are held) and reports them. */
 void func_003255C0(void)
 {
@@ -1357,23 +1397,22 @@ void func_003255C0(void)
     int k;
     int n = 5 - func_00328970();
 
-    if (n < 0)
-        n = 0;
+    n = n < 0 ? 0 : n;
     if (func_0036B260() != 0)
         n = n < 2 ? n : 2;
     else
         n = n <= 0 ? n : 1;
-    if (n == 0)
-        return;
-    for (k = 0; k < n; k++) {
-        ids[k] = func_00325500();
-        func_00328670(ids[k]);
-    }
+    if (n != 0) {
+        for (k = 0; k < n; k++) {
+            ids[k] = func_00325500();
+            func_00328670(ids[k]);
+        }
 #ifdef SW2E_PC
-    func_0030E390(0x17, 0, -1, -1, (int *)PS2_PTR((int)PS2_ADDR(ids)), n);
+        func_0030E390(0x17, 0, -1, -1, (int *)PS2_PTR((int)PS2_ADDR(ids)), n);
 #else
-    func_0030E390(0x17, 0, -1, -1, ids, n);
+        func_0030E390(0x17, 0, -1, -1, ids, n);
 #endif
+    }
     func_00325360(3);
 }
 
@@ -1637,36 +1676,53 @@ void func_00325FC0(void)
     st[0] = 0;
 }
 
-/* 0x00326000, 0x1BC bytes. Shows the next officer message of the two lists (`*n1` officers in
+#ifdef SW2E_PC
+#define MSG_BUF_00326000 ((char *)PS2_PTR(0x007B4E60))
+#else
+extern char g_007B4E60[];
+#define MSG_BUF_00326000 g_007B4E60
+#endif
+static inline int officer_ok_00326000(int o)
+{
+    int ok = 0;
+
+    if (o < 0)
+        ;
+    else if (o < 0x19F)
+        ok = 1;
+    return ok;
+}
+
+/* 0x00326000, 0x1BC bytes, matching. Shows the next officer message of the two lists (`*n1` officers in
  * `l1`: message 0xC3 with their new lord, force `force`; else `*n2` in `l2`: message 0xC4).
  * Returns 1 when both lists are done, 0 while a message is shown or waited for. */
 int func_00326000(int force, int *n1, int *l1, int *n2, int *l2)
 {
-    char *buf = (char *)PS2_PTR(0x007B4E60);
+    char *buf = MSG_BUF_00326000;
     char a[32], b[32];
     int o;
 
-    if (func_00375BF0() != 0) {
-        func_00375B90();
+    if (func_00375BF0() == 0) {
+        if (*n1 == 0 && *n2 == 0)
+            return 1;
+        if (*n1 != 0) {
+            o = l1[--*n1];
+            if (!officer_ok_00326000(o))
+                return 0;
+            func_00120928(a, func_002F2890(o));
+            func_00120928(b, func_002F2890(func_002F8F20(force)));
+            func_001204B0(buf, func_00390760(0xC3), a, b);
+        } else if (*n2 != 0) {
+            o = l2[--*n2];
+            if (!officer_ok_00326000(o))
+                return 0;
+            func_00120928(a, func_002F2890(o));
+            func_001204B0(buf, func_00390760(0xC4), a);
+        }
+        func_00374EE0(PS2_ADDR(buf));
         return 0;
     }
-    if (*n1 == 0 && *n2 == 0)
-        return 1;
-    if (*n1 != 0) {
-        o = l1[--*n1];
-        if (!(o >= 0 && o < 0x19F))
-            return 0;
-        func_00120928(a, func_002F2890(o));
-        func_00120928(b, func_002F2890(func_002F8F20(force)));
-        func_001204B0(buf, func_00390760(0xC3), a, b);
-    } else if (*n2 != 0) {
-        o = l2[--*n2];
-        if (!(o >= 0 && o < 0x19F))
-            return 0;
-        func_00120928(a, func_002F2890(o));
-        func_001204B0(buf, func_00390760(0xC4), a);
-    }
-    func_00374EE0(PS2_ADDR(buf));
+    func_00375B90();
     return 0;
 }
 

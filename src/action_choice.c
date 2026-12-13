@@ -23,7 +23,7 @@ float vu0_sin(float a);                       /* VU0 micro subroutine 0x00 */
 float sqrtf(float x);
 
 /* Functions of this file used before their definition. */
-u8 *func_00244BE0(u8 *self, int lo1, int hi1, int lo2, int hi2);
+static u8 *func_00244BE0(u8 *self, int lo1, int hi1, int lo2, int hi2);
 void func_00244D20(u8 *u, u8 *hit);
 
 #define U8(p, o)  (*(u8 *)((p) + (o)))
@@ -556,7 +556,7 @@ typedef struct {
 /* 0x00244BE0, 0x138 bytes. Picks at random one of the 0x8F units, other than `self`, that is
  * active (+0x198 bit 1), passes func_00244AC0 == 0 and whose action (+0x118) lies in [lo1, hi1]
  * or [lo2, hi2]. Returns that unit, or 0 when there is none. */
-u8 *func_00244BE0(u8 *self, int lo1, int hi1, int lo2, int hi2)
+static u8 *func_00244BE0(u8 *self, int lo1, int hi1, int lo2, int hi2)
 {
     Candidate list[0x8F];
     int n = 0;
@@ -581,6 +581,24 @@ u8 *func_00244BE0(u8 *self, int lo1, int hi1, int lo2, int hi2)
     return UNIT(list[rand16() % (u32)n].index);
 }
 
+/* A flag byte: the original tests and sets its bits as signed one-bit fields (LSB first). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} Bits8_244D20;
+#define BITS(p, o) ((Bits8_244D20 *)((p) + (o)))
+
+/* The units again, from their symbol (lui / addiu). */
+extern u8 g_00574DE0[];
+#define UNIT_AT(i) (g_00574DE0 + (i) * 0x630)
+
+/* unit_kind as the original inlines it here (the byte passed on). */
+static inline u8 unit_kind_byte(u8 *u)
+{
+    u32 m = U32(u, 0x110);
+
+    return m != 0 ? U8((u8 *)PS2_PTR(m), 0x1C) : 0x6A;
+}
+
 /* 0x00244D20, 0x3B0 bytes. Makes the unit take the look and action of another unit: the unit
  * at +0x15B when +0x19C bit 7 is set (its +0x15A/+0x15B/+0x160/+0x164 are kept), else one picked
  * by func_00244BE0 in an order set by the hit's flags (+0x2C bits 0x20 / 0x10). Without one it
@@ -589,16 +607,22 @@ void func_00244D20(u8 *u, u8 *hit)
 {
     int keep = 0;
     u8 *o;
-    u32 s1 = 0, s2 = 0;
-    float f160 = 0.0f, f164 = 0.0f;
+    u8 s1;
+    u8 s2;
+    float f160;
+    float f164;
 
-    if ((U8(u, 0x19C) >> 7) & 1) {
+#ifdef SW2E_PC
+    s1 = s2 = 0;   /* the original leaves them unset when not kept */
+    f160 = f164 = 0.0f;
+#endif
+    if (BITS(u, 0x19C)->f7) {
         s1 = U8(u, 0x15B);
         s2 = U8(u, 0x15A);
         f160 = F32(u, 0x160);
         f164 = F32(u, 0x164);
         keep = 1;
-        o = UNIT(s1);
+        o = UNIT_AT(s1);
     } else if (U32(hit, 0x2C) & 0x20) {
         o = func_00244BE0(u, 0, 0x1B, 0x40, 0x40);
         if (o == 0)
@@ -626,52 +650,56 @@ void func_00244D20(u8 *u, u8 *hit)
 
     {
         int act = S32(o, 0x118);
+        u8 b156 = U8(u, 0x156);
         u8 b154 = U8(u, 0x154);
         u8 b14f = U8(u, 0x14F);
-        u8 b156 = U8(u, 0x156);
         int i;
+        u8 kind;
 
         if (act >= 0 && act < 0x1C)
             b14f = 0;
-        else if (act >= 0x1C && act < 0x39)
+        else if (!(act < 0x1C) && act < 0x39)
             b14f = U8(o, 0x14F);
 
         func_00166160(u);
-        func_001656E0(u, S32(o, 0x118), unit_kind(o), U8(o, 0x158), b156, b154, b14f, 0);
+        kind = unit_kind_byte(o);
+        func_001656E0(u, S32(o, 0x118), kind, U8(o, 0x158), b156, b154, b14f, 0);
         func_00164DA0(u, 1);
         if (keep) {
-            U8(u, 0x19C) = (U8(u, 0x19C) & 0x7F) | 0x80;
+            BITS(u, 0x19C)->f7 = 1;
             F32(u, 0x160) = f160;
             F32(u, 0x164) = f164;
-            U8(u, 0x15A) = (u8)s2;
-            U8(u, 0x15B) = (u8)s1;
-            func_00253CB0(u, (u8)s2);
+            U8(u, 0x15A) = s2;
+            U8(u, 0x15B) = s1;
+            func_00253CB0(u, s2);
         }
-        U8(u, 0x19E) = (U8(u, 0x19E) & 0xFB) | 4;
+        BITS(u, 0x19E)->f2 = 1;
         func_0015FB50(u, 0xF);
         func_00253C70(u);
         if (U8(u, 0x14E) < 2)
             func_0016C7A0(U8(u, 0x14E));
 
-        if (!((U8(u, 0x19C) >> 7) & 1)) {
+        if (!BITS(u, 0x19C)->f7) {
             for (i = 0; i < 3; i++) {
-                u8 *g = UNIT(i + U8(u, 0x14E) * 3 + 0x89);
+                u8 *g = UNIT_AT(i + (U8(u, 0x14E) * 3 + 0x89));
 
-                if ((U8(g, 0x198) >> 1) & 1)
+                if (g != 0 && BITS(g, 0x198)->f1)
                     func_00244D20(g, hit);
             }
         }
     }
 }
 
-/* 0x00245ED0, 0x4C bytes. Sets the bit of object `obj` (its id at +0x58) in player `player`'s
+/* 0x00245ED0, 0x4C bytes, matching. Sets the bit of object `obj` (its id at +0x58) in player `player`'s
  * 0x40-byte bit array of the current page (0x75294C) of the table at 0x752950. */
+extern u8 g_00752950[];                  /* the bit arrays, 0x100 bytes per page */
+
 void func_00245ED0(int player, u8 *obj)
 {
     u32 id = U16(obj, 0x58);
-    u8 *b = (u8 *)PS2_PTR(0x00752950 + *(int *)PS2_PTR(0x0075294C) * 0x100 + player * 0x40 + (id >> 3));
+    int page = *(int *)PS2_PTR(0x0075294C);
 
-    *b = *b | (u8)(1 << (id & 7));
+    (g_00752950 + page * 0x100 + player * 0x40)[id >> 3] |= (u8)(1 << (id & 7));
 }
 
 /* 0x002468A0, 0x22C bytes. Draws the object of the draw record `rec` (+0x10 timing, +0x14 the

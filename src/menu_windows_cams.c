@@ -210,7 +210,7 @@ void func_0029C690(u8 *map, u8 *frame, int a)
     func_002966E0(map, pos[0], pos[1], 0, pos[2], pos[3], 0, alpha, r == 0);
 }
 
-/* 0x0029C800, 0x0A8 bytes. The officer list window (func_00298A00) of list kind st[0]: counts at
+/* 0x0029C800, 0x0A8 bytes, matching. The officer list window (func_00298A00) of list kind st[0]: counts at
  * base + kind * 4, lists of 0x78 bytes from base + 0x180; at most 11 rows; cursor st[2], top
  * st[1], page arrows st[3], the map marker unless st[4]. */
 void func_0029C800(int a, u8 *base, u8 *st)
@@ -219,7 +219,7 @@ void func_0029C800(int a, u8 *base, u8 *st)
     int count = *(int *)(base + kind * 4);
 
     (void)a;
-    func_00298A00(0, 0x3C, 0, 0x98, 0, kind, base + kind * 0x78 + 0x180, count,
+    func_00298A00(0, 0x3C, 0, 0x98, 0, (u8)kind, base + (u8)kind * 0x78 + 0x180, count,
                   count < 11 ? count : 11, st[2], st[1], st[3], 0x80, st[4] == 0, 1);
 }
 
@@ -268,15 +268,19 @@ void func_0029D430(int x, int y, int z, int w, u8 *st, int active)
 
 /* 0x0029D4B0, 0x68 bytes. The nine values st[0xD..0x15] drawn by func_0029ABA0 with cursor
  * st[2]. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_0029D4B0(int x, int y, int z, int w, u8 *st)
 {
     u8 vals[9];
+    u8 *d = vals;
     u32 k;
 
     for (k = 0; k < 9; k++)
-        vals[k] = st[k + 0xD];
+        *d++ = st[k + 0xD];
     func_0029ABA0(x, y, z, w, vals, 9, st[2], (int *)0, 1);
 }
+#pragma pop
 
 /* 0x0029D520, 0x1D0 bytes. Draws the settings page of state `st` (st[0]: 0 choosing a slot,
  * 1 choosing a value): the slots, the value list while choosing one, the picture of the value
@@ -582,7 +586,9 @@ void func_0029EE20(u8 *cam, u8 *a, u8 *b)
     }
 }
 
-/* 0x002A5D70, 0x160 bytes. Gives map sound point `e` 3D sound channel `idx` (0x8F-0xF2): the
+extern u8 g_007732B0[];   /* the 3D sound channel records (0x007732B0) */
+
+/* 0x002A5D70, 0x160 bytes, matching. Gives map sound point `e` 3D sound channel `idx` (0x8F-0xF2): the
  * channel record (0x007732B0 + idx * 0x70) +0x190 the point, +0x194 cleared, and its distance
  * curve by sound kind `v` (0x600-0x606: 600-4000 / 7500; 0x403: 300-23000 / 25000, a = 1;
  * others 600-3000 / 5000), level 0.5. */
@@ -592,16 +598,26 @@ void func_002A5D70(u32 idx, u8 *e, int v)
 
     if (idx < 0x8F || idx >= 0xF3)
         return;
-    rec = (u8 *)PS2_PTR(0x007732B0 + idx * 0x70);
+    rec = g_007732B0 + idx * 0x70;
     *(u32 *)(rec + 0x190) = PS2_ADDR(e);
     *(u32 *)(rec + 0x194) = 0;
-    if (v == 0x606 || v == 0x605 || v == 0x604 || v == 0x603 || v == 0x602 || v == 0x601 ||
-        v == 0x600)
-        func_002A5A60(idx, 0.0f, 600.0f, 4000.0f, 7500.0f, 0.5f);
-    else if (v == 0x403)
+    switch (v) {
+    case 0x403:
         func_002A5A60(idx, 1.0f, 300.0f, 23000.0f, 25000.0f, 0.5f);
-    else
+        break;
+    case 0x600:
+    case 0x601:
+    case 0x602:
+    case 0x603:
+    case 0x604:
+    case 0x605:
+    case 0x606:
+        func_002A5A60(idx, 0.0f, 600.0f, 4000.0f, 7500.0f, 0.5f);
+        break;
+    default:
         func_002A5A60(idx, 0.0f, 600.0f, 3000.0f, 5000.0f, 0.5f);
+        break;
+    }
 }
 
 /* 0x002A63E0, 0x50 bytes. Sets sound point k (0x0077BE70 + k * 0x20): +0 the position `v`

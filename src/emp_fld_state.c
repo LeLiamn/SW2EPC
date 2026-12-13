@@ -491,9 +491,10 @@ u32 func_0035F590(u32 s)
     return 0xFF;
 }
 
-/* 0x0035F5D0, 0x38 bytes, matching. A reserve wait (3-7). */
-int func_0035F5D0(void)
+/* 0x0035F5D0, 0x38 bytes, matching. A reserve wait (3-7) (side `s` unused). */
+int func_0035F5D0(int s)
 {
+    (void)s;
     return RANDOM() % 5 + 3;
 }
 
@@ -736,7 +737,7 @@ void func_0035FE60(void)
 {
 }
 
-/* 0x0035FE70, 0x150 bytes. Which sides get reserves (and their wait). */
+/* 0x0035FE70, 0x150 bytes, matching. Which sides get reserves (and their wait). */
 void func_0035FE70(void)
 {
     u32 s;
@@ -744,20 +745,22 @@ void func_0035FE70(void)
     for (s = 0; s < 2; s++) {
         int go = 0;
 
-        if (s == func_0035F0C0())
-            go = func_0036F390(s, 4) != 0;
-        if (func_0036D2E0() != 0 && s == 1) {
-            if (func_0036D6A0(0) == func_0036D500(0)) {
-                int v = -func_00327E90();
+        if (s == func_0035F0C0()) {
+            if (func_0036F390(s, 4) != 0)
+                go = 1;
+            if (func_0036D2E0() != 0 && s == 1) {
+                if (func_0036D6A0(0) == func_0036D500(0)) {
+                    int v = -func_00327E90() / 2;
 
-                if ((int)(RANDOM() % 10) < v / 2)
-                    go = 1;
+                    if ((int)(RANDOM() % 10) < v)
+                        go = 1;
+                }
             }
         } else if (func_0036D2E0() != 0 && func_002FA870(func_0036D500(s)) != 0) {
             go = 1;
         }
         if (go)
-            func_0035F560(s, func_0035F5D0());
+            func_0035F560(s, func_0035F5D0(s));
     }
 }
 
@@ -1505,7 +1508,7 @@ typedef struct {
 extern BattleSetup g_007B6FE0;
 extern u8 g_0045D770[2];                 /* (small data) the slots taken out, a bit each */
 extern int g_00415D48[3], g_00415D60[30];
-extern u8 g_00415DE0[6];
+extern u32 g_00415DE0[6];                 /* 6 words: (officer slot side << 3 | slot) */
 extern const char g_004482D0[];
 
 void func_0011ED38(void *p, int v, int n);
@@ -2011,14 +2014,25 @@ int func_00362F40(int s, u32 k)
     return (g_0045D770[s] & 1 << k) != 0;
 }
 
+typedef struct { u32 v[6]; } Tab6;
+
 /* 0x00362F60, 0x15C bytes. Takes out generic officers (in a fixed slot order) until the
  * battlefield's limit holds. */
 void func_00362F60(void)
 {
-    u32 t[6], m = func_003623B0(), n = 0, s, k, max;
+    Tab6 t;
+    u32 m;
+    u32 n;
+    u32 s;
+    u32 k;
+    u32 max;
+    u32 a;
+    u32 b;
+    u32 i;
 
-    for (k = 0; k < 6; k++)
-        t[k] = g_00415DE0[k];
+    t = *(Tab6 *)g_00415DE0;
+    m = func_003623B0();
+    n = 0;
     for (s = 0; s < 2; s++) {
         for (k = 0; k < 8; k++) {
             if (func_003620E0(s, k) < 0x1C)
@@ -2026,15 +2040,13 @@ void func_00362F60(void)
         }
     }
     max = func_00362ED0(m);
-    for (k = 0; k < 6; k++) {
-        u32 a, b;
-
+    for (i = 0; i < 6; i++) {
         if (n <= max)
             return;
-        a = t[k] >> 3;
-        b = t[k] & 7;
-        if (func_00363770(a, b) != 0 && func_003637D0(a, b) == 0) {
-            func_00362E70(a, b, 1);
+        a = t.v[i] >> 3;
+        k = t.v[i] & 7;
+        if (func_00363770(a, k) != 0 && func_003637D0(a, k) == 0) {
+            func_00362E70(a, k, 1);
             n--;
         }
     }
@@ -2587,24 +2599,27 @@ int func_00364410(void)
     return n;
 }
 
-/* 0x00364510, 0xA0 bytes. Tactic `k`'s rank (9 past the table). */
-u32 func_00364510(u32 k)
-{
-    u32 t[10];
-    int i;
+typedef struct { u32 v[10]; } Tab10;
 
-    for (i = 0; i < 10; i++)
-        t[i] = g_00415E00[i];
-    return k < 10 ? t[k] : 9;
+/* 0x00364510, 0xA0 bytes, matching. Tactic `k`'s rank (9 past the table). */
+
+static u32 func_00364510(u32 k)
+{
+    Tab10 t = *(Tab10 *)g_00415E00;
+
+    return k < 10 ? t.v[k] : 9;
 }
 
-/* 0x003645B0, 0xF0 bytes. Side `s`'s best ranked tactic (ties at random). */
+/* 0x003645B0, 0xF0 bytes, matching. Side `s`'s best ranked tactic (ties at random). */
 u32 func_003645B0(u32 s)
 {
-    u32 r = 0, best, k;
+    u32 k;
+    u32 best;
+    u32 r;
 
     if (s >= 2)
         return 0;
+    r = 0;
     best = func_00364510(0);
     for (k = 0; k < 6; k++) {
         u32 v = func_00362C10(s, k), w;
@@ -2620,6 +2635,42 @@ u32 func_003645B0(u32 s)
         best = w;
     }
     return r;
+}
+
+/* 0x003646A0, 0x21C bytes, matching. A tactic from `list` (`n` entries) for side 1: one ranked
+ * like side 0's best (60%), else the best ranked one below it, else one at random. */
+int func_003646A0(u32 *list, int n)
+{
+    u32 best, top, pick, rank, k, i;
+
+    if (list == 0 || n == 0)
+        return 10;
+    best = func_00364510(func_003645B0(0));
+    pick = 10;
+    for (i = 0; i < (u32)n; i++) {
+        k = list[i];
+        rank = func_00364510(k);
+        if (rank == best) {
+            if (pick >= 10 || RANDOM() % 100 < 0x32)
+                pick = k;
+        }
+    }
+    if (pick < 10 && RANDOM() % 100 < 0x3C)
+        return pick;
+    top = func_00364510(0);
+    for (i = 0; i < (u32)n; i++) {
+        k = list[i];
+        rank = func_00364510(k);
+        if (best < rank && rank <= top) {
+            if (rank == top && RANDOM() % 100 > 0x31)
+                continue;
+            pick = k;
+            top = rank;
+        }
+    }
+    if (pick < 10)
+        return pick;
+    return list[n != 0 ? RANDOM() % (u32)n : 0];
 }
 
 /* 0x003648C0, 0xBC bytes, matching. The last tactic of `list` of kind `kind`, available and within

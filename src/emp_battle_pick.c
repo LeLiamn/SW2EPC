@@ -14,6 +14,14 @@ int func_002F8E50(int f);
 #endif
 #define SW2E_FILE_EMP_BATTLE_PICK_C
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+/* The original caller here passes the float last (same registers: a0-a3 then f12). */
+#define SW2E_OWN_PROTO_func_001AE550
+int func_001AE550(void *, short *, unsigned char *, int, float);
+#define BOX_001AE550(f, w, p, s, k) func_001AE550(w, p, s, k, f)
+#else
+#define BOX_001AE550(f, w, p, s, k) func_001AE550(f, w, p, s, k)
+#endif
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -123,7 +131,17 @@ void func_003EA430(int a, int b, int c, int d, int e, int f, int g)
 int func_003EBD10(void);
 int func_003EC400(void);
 
-/* 0x003EA660, 0x1B4 bytes. Whether officer `b` should come before `a` (listed ones first, then
+/* Whether officer `k` is in the 400-0x19E range. */
+static inline int pick_range(int k)
+{
+    int ok = k >= 400;
+
+    if (ok)
+        ok = k < 0x19F;
+    return ok;
+}
+
+/* 0x003EA660, 0x1B4 bytes, matching. Whether officer `b` should come before `a` (listed ones first, then
  * the free ones, then by level; ties at random). */
 int func_003EA660(int a, int b, int *list, int n)
 {
@@ -138,10 +156,13 @@ int func_003EA660(int a, int b, int *list, int n)
     if (func_002F3E70(a) == 0 && func_002F3E70(b) != 0)
         return 1;
     if (func_002F3E70(a) == 0 && func_002F3E70(b) == 0) {
-        u32 ka = func_002F3770(a) << 0x10 | (a < 0x1C ? 0x8000 : 0)
-                 | (a < 400 || a > 0x19E ? 0 : 0x4000);
-        u32 kb = func_002F3770(b) << 0x10 | (b < 0x1C ? 0x8000 : 0)
-                 | (b < 400 || b > 0x19E ? 0 : 0x4000);
+        u32 ka = func_002F3770(a) << 0x10;
+        u32 kb = func_002F3770(b) << 0x10;
+
+        ka |= a < 0x1C ? 0x8000 : 0;
+        kb |= b < 0x1C ? 0x8000 : 0;
+        ka |= pick_range(a) ? 0x4000 : 0;
+        kb |= pick_range(b) ? 0x4000 : 0;
 
         if (ka < kb || (ka == kb && func_0030CB50(0x32) != 0))
             return 1;
@@ -170,19 +191,29 @@ void func_003EA880(int s, int k, int *l, int n, int lv, int a, int b)
 /* 0x003EA8B0, 0x16C bytes. The same order without the free officers rule. */
 int func_003EA8B0(int a, int b, int *list, int n)
 {
-    u32 ka, kb;
+    u32 ka;
+    u32 kb;
+    int x;
+    int y;
 
     if (list != 0 || n != 0) {
-        int x = func_003EA3F0(a, list, n), y = func_003EA3F0(b, list, n);
+        x = func_003EA3F0(a, list, n);
+        y = func_003EA3F0(b, list, n);
 
         if (y < x)
             return 1;
         if (x < y)
             return 0;
     }
-    ka = (a < 0x1C ? 0x80000000 : 0) | (a < 400 || a > 0x19E ? 0 : 0x40000000) | func_002F3770(a);
-    kb = (b < 0x1C ? 0x80000000 : 0) | (b < 400 || b > 0x19E ? 0 : 0x40000000) | func_002F3770(b);
-    return ka < kb || (ka == kb && func_0030CB50(0x32) != 0);
+    ka = a < 0x1C ? 0x80000000 : 0;
+    kb = b < 0x1C ? 0x80000000 : 0;
+    ka |= pick_range(a) ? 0x40000000 : 0;
+    kb |= pick_range(b) ? 0x40000000 : 0;
+    ka |= func_002F3770(a);
+    kb |= func_002F3770(b);
+    if (ka < kb || (ka == kb && func_0030CB50(0x32) != 0))
+        return 1;
+    return 0;
 }
 
 /* 0x003EAA20, 0x2C bytes, matching. */
@@ -325,16 +356,15 @@ void func_003EBB20(void);
 void func_003EC220(void);
 void func_003EDF50(void);
 
-/* 0x003EAD10, 0x1E0 bytes. The special battle's step of the turn. */
+/* 0x003EAD10, 0x1E0 bytes, matching. The special battle's step of the turn. */
 int func_003EAD10(void)
 {
+    int *st = g_007BFB48;
     int r = 5, f = func_00327D50();
 
-    if (g_007BFB48[0] == 0) {
-        func_00376100(4, 5, -1);
-        g_007BFB48[1] = func_003296F0();
-    }
-    switch (g_007BFB48[1]) {
+    if (g_007BFB48[0] == 0)
+        func_00376100(4, r, -1);
+    switch (st[1] = func_003296F0()) {
     case 6:
         r = func_003E9B80();
         break;
@@ -371,15 +401,18 @@ int func_003EAD10(void)
         r = func_003F8AB0();
         break;
     }
-    if (g_007BFB48[0] == 3) {
+    if (st[0] == 3) {
         int a = func_002FB9D0(f);
 
-        if (func_002FA970(f) < a)
+        if (func_002FA970(f) < a) {
             func_002FA8E0(f, a);
-        func_003280C0(func_002FA970(f));
+            func_003280C0(func_002FA970(f));
+        }
+    }
+    if (st[0] == 3) {
         func_00376100(4, -1, -1);
         r = 0;
-        func_003BC6B0(g_007BFB48[1], func_0036B260());
+        func_003BC6B0(st[1], func_0036B260());
         func_003EA010();
         func_003A7D90();
     }
@@ -765,15 +798,21 @@ void func_002ED170(void);
 void func_003EE4E0(void);
 
 extern int g_007BFB60[0x1E], g_007BFBE0[0x1E][4];
-extern float g_007BFDC8;
-extern u8 g_007BFDCC, g_007BFDCD;
-extern short g_007BFDC0[2];
+extern float g_007BFDC8[];
+extern u8 g_007BFDCC[];
+extern short g_007BFDC0[];
+/* +0xD (0x007BFDCD): bit 0 as the original writes it (signed one-bit fields, LSB first). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} PickBits8;
+extern PickBits8 g_007BFDCD[];
 #ifdef SW2E_PC
 extern ps2ptr g_007BFDD0_a;
 #define g_007BFDD0 ((u8 *)PS2_PTR(g_007BFDD0_a))
 #define g_007BFDD0_SET(v) (g_007BFDD0_a = PS2_ADDR(v))
 #else
-extern u8 *g_007BFDD0;
+extern u8 *g_007BFDD0[];
+#define g_007BFDD0 (g_007BFDD0[0])
 #define g_007BFDD0_a (*(ps2ptr *)&g_007BFDD0)
 #define g_007BFDD0_SET(v) (g_007BFDD0 = (v))
 #endif
@@ -808,13 +847,13 @@ void func_003EDE40(void)
     p[0] = 3;
 }
 
-/* 0x003EEE50, 0x100 bytes. The gallery's officer outfits seen (up to four per officer). */
+/* 0x003EEE50, 0x100 bytes, matching. The gallery's officer outfits seen (up to four per officer). */
 void func_003EEE50(void)
 {
     int i, j;
 
-    g_007BFDC8 = 1.0f;
-    g_007BFDCD &= 0xFE;
+    g_007BFDCD[0].f0 = 0;
+    g_007BFDC8[0] = 1.0f;
     for (i = 0; i < 0x1E; i++) {
         int n = 0;
 
@@ -828,22 +867,22 @@ void func_003EEE50(void)
     }
 }
 
-/* 0x003EEF60, 0x104 bytes. Its window's frame. */
+/* 0x003EEF60, 0x104 bytes, matching. Its window's frame. */
 int func_003EEF60(void)
 {
     int *m = func_002FC2C0();
 
     if (*(int *)PS2_PTR(m[0x1AB]) != 0) {
-        int r;
+        signed char r;
 
         g_007BFDD0_SET(func_002EE550());
-        r = func_001AE550(g_007BFDC8, g_007BFDD0, g_007BFDC0, &g_007BFDCC, 0);
-        g_007BFDCD = (g_007BFDCD & 0xFE) | (r & 1);
-        if ((r & 1) != 0) {
+        r = BOX_001AE550(g_007BFDC8[0], g_007BFDD0, g_007BFDC0, g_007BFDCC, 0);
+        g_007BFDCD[0].f0 = r;
+        if (g_007BFDCD[0].f0) {
             int t = func_002ED160();
 
             if (t < 0x14) {
-                g_007BFDCD &= 0xFE;
+                g_007BFDCD[0].f0 = 0;
                 g_007BFDD0[0x13] = t + 10;
                 func_002ED170();
             } else {
