@@ -120,21 +120,18 @@ void func_00182E30(void)
     func_001EE4A0(1);
 }
 
-/* 0x00182E70, 0x8C bytes. The battle is won (or a special end). */
+/* 0x00182E70, 0x8C bytes, matching. The battle is won (or a special end). */
 void func_00182E70(void)
 {
-    u32 v = GAME_FLAGS | 0x4000000;
-
-    if ((GAME_FLAGS & 4) == 0) {
-        BATTLE_END = 0;
-        GAME_FLAGS = v;
-        func_001EE4A0(0);
-    } else if (*(int *)(g_00669D60 + 0x238) % 5 == 4) {
-        BATTLE_END = 8;
-        GAME_FLAGS = v;
+    GAME_FLAGS |= 0x4000000;
+    if (GAME_FLAGS & 4) {
+        if (*(int *)(g_00669D60 + 0x238) % 5 == 4)
+            BATTLE_END = 8;
+        else
+            BATTLE_END = 9;
     } else {
-        BATTLE_END = 9;
-        GAME_FLAGS = v;
+        BATTLE_END = 0;
+        func_001EE4A0(0);
     }
 }
 
@@ -147,14 +144,26 @@ int func_00182F00(u8 *e)
     return 1;
 }
 
+#ifndef SW2E_PC
+typedef struct { u32 *file; u32 w[4]; u8 **lists; } ScObj;
+#endif
+
 /* 0x00182F50, 0x98 bytes. Runs the next command of script event `e` (done after the last). */
 void func_00182F50(u8 *e)
 {
+#ifdef SW2E_PC
     u8 *s = (u8 *)g_005BA7CC + g_005BA7CC[3 + e[2]];
 
     func_0018A290((short int *)(PS2_LOADP(u8 *, (u8 *)g_005BA7E0 + e[2] * 4) + e[3] * 0x10), e[1], 0);
+#else
+    ScObj *o = (ScObj *)&g_005BA7CC;     /* the script object: file +0, command lists +0x14 */
+    int k = e[2];
+    u8 *s = (u8 *)o->file + o->file[3 + k];
+
+    func_0018A290((short int *)(o->lists[k] + e[3] * 0x10), e[1], 0);
+#endif
     e[3]++;
-    if (s[5] <= e[3])
+    if (e[3] >= s[5])
         e[0] &= 0xFE;
 }
 
@@ -442,12 +451,18 @@ u8 *func_00182B40(u8 *p)
  * has flag 0x400 and func_00362F40 marks it. */
 void func_00183F00(u8 *t)
 {
-    u32 i = (t - g_00693970) / 0x88, f = *(u32 *)(t + 0x80);
     int kind = 2;
-    u8 *a, *b;
+    u8 *a;
+    u8 *b;
+    u32 f;
 
-    if ((f & 0x400) != 0 && func_00362F40(i >> 3, i & 7) != 0)
-        return;
+    if ((*(u32 *)(t + 0x80) & 0x400) != 0) {
+        u32 i = (t - g_00693970) / 0x88;
+
+        if (func_00362F40(i >> 3, i & 7) != 0)
+            return;
+    }
+    f = *(u32 *)(t + 0x80);
     a = PS2_LOADP(u8 *, (t + 0xC));
     b = PS2_LOADP(u8 *, (t + 8));
     if ((f & 0x10) != 0)

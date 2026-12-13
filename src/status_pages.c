@@ -442,35 +442,45 @@ void func_002B6A30(u8 *pack, int x, int y, int z, int w, int h, int alpha, int l
     }
 }
 
-/* 0x002B6F80, 0x278 bytes. Draws the officer page of kind `kind` (0-28): the windows slide by
+/* The window records at 0x00794E30.. (one object the game reaches by symbol). */
+#ifdef SW2E_PC
+#define WIN_REC(a) PS2_PTR(a)
+#else
+extern u8 g_00794E30[];
+#define WIN_REC(a) ((void *)(g_00794E30 + ((a) - 0x00794E30)))
+#endif
+#ifdef SW2E_PC
+#define PIC_OFF ((short (*)[2])PS2_PTR(0x004416D0))
+#else
+extern short g_004416D0[][2];                    /* the pictures' offsets by kind */
+#define PIC_OFF g_004416D0
+#endif
+
+/* 0x002B6F80, 0x278 bytes, matching. Draws the officer page of kind `kind` (0-28): the windows slide by
  * their records (func_001AE550 at 0x794F70 / 0x794F84 / 0x794F48 / 0x794E58): portrait frame,
  * the kind's picture (offsets from table 0x4416D0; kind 0x11 fixed), its name (func_002B4BA0),
  * the status (func_002B64D0) and the strip (func_002B6A30). Returns 0. */
-int func_002B6F80(u8 *pack, u8 *pack2, int a2, int mode, int sel, int cur)
+int func_002B6F80(u8 *pack, u8 *pack2, int a2, int mode, u8 sel, u8 cur)
 {
-    short r[4];
-    u8 alpha;
+    struct { short r[4]; u8 pad[7]; u8 alpha; } b;
     int kind = cur & 0xFF;
 
-    if (kind >= 0x1C)
-        kind = 0x1C;
-    func_001AE550(1.0f, PS2_PTR(0x00794F70), r, &alpha, 0);
-    func_001ABE40(pack2, kind, r[0], r[1], 0, r[2], r[3], alpha, 2, 0);
-    func_001AE550(1.0f, PS2_PTR(0x00794F84), r, &alpha, 0);
+    kind = kind < 0x1C ? kind : 0x1C;
+    func_001AE550(1.0f, WIN_REC(0x00794F70), b.r, &b.alpha, 0);
+    func_001ABE40(pack2, kind, b.r[0], b.r[1], 0, b.r[2], b.r[3], b.alpha, 2, 0);
+    func_001AE550(1.0f, WIN_REC(0x00794F84), b.r, &b.alpha, 0);
     if (kind == 0x11) {
-        func_001ABE40(pack2, kind + 0x1C, r[0] - 0x46, r[1] - 0x10A, 0, r[2], r[3], alpha, 2, 0);
+        func_001ABE40(pack2, kind + 0x1C, b.r[0] - 0x46, b.r[1] - 0x10A, 0, b.r[2], b.r[3], b.alpha, 2, 0);
     } else {
-        short *off = (short *)PS2_PTR(0x004416D0 + kind * 4);
-
-        func_001ABE40(pack2, kind + 0x1C, r[0] - off[0] - 8, r[1] - off[1], 0, r[2], r[3],
-                      alpha, 2, 0);
+        func_001ABE40(pack2, kind + 0x1C, b.r[0] - PIC_OFF[kind][0] - 8, b.r[1] - PIC_OFF[kind][1], 0, b.r[2],
+                      b.r[3], b.alpha, 2, 0);
     }
-    func_001AE550(1.0f, PS2_PTR(0x00794F48), r, &alpha, 0);
-    func_002B4BA0(kind, pack2, 0x32, 0x120, 0, 2, alpha);
-    func_001AE550(1.0f, PS2_PTR(0x00794F48), r, &alpha, 0);
-    func_002B64D0(pack, r[0], r[1], 0, r[2], r[3], alpha, 2, kind);
-    func_001AE550(1.0f, PS2_PTR(0x00794E58), r, &alpha, 0);
-    func_002B6A30(pack, r[0], r[1], 0, r[2], r[3], alpha, 2, a2, mode, (u8)sel, (u8)cur);
+    func_001AE550(1.0f, WIN_REC(0x00794F48), b.r, &b.alpha, 0);
+    func_002B4BA0(kind, pack2, 0x32, 0x120, 0, 2, b.alpha);
+    func_001AE550(1.0f, WIN_REC(0x00794F48), b.r, &b.alpha, 0);
+    func_002B64D0(pack, b.r[0], b.r[1], 0, b.r[2], b.r[3], b.alpha, 2, kind);
+    func_001AE550(1.0f, WIN_REC(0x00794E58), b.r, &b.alpha, 0);
+    func_002B6A30(pack, b.r[0], b.r[1], 0, b.r[2], b.r[3], b.alpha, 2, a2, mode, sel, cur);
     return 0;
 }
 
@@ -495,68 +505,94 @@ int func_002B7200(u8 *pack, int a1, int mode, u8 sel, u8 cursor, u8 cur)
     return 0;
 }
 
-/* 0x002B7C30, 0x170 bytes. The record page of `id`: its level (experience table 0x428348,
+#ifdef SW2E_PC
+#define EXP_AT(k) (((u32 *)PS2_PTR(0x00428348))[k])
+#else
+extern u8 g_00426620[];
+#define EXP_AT(k) (*(u32 *)(g_00426620 + (k) * 4 + 0x1D28))      /* the experience table 0x00428348 */
+#endif
+
+/* 0x002B7C30, 0x170 bytes, matching. The record page of `id`: its level (experience table 0x428348,
  * halved, at most 6) and text (func_0019B2E0 when `alt`, else func_0019B280) drawn by
  * func_002B7320, then the strip (func_002B6A30). Returns func_002B7320's result. */
-int func_002B7C30(u8 *pack, int a1, int mode, int sel, int id, int alt)
+int func_002B7C30(u8 *pack, int a1, int mode, u8 sel, u8 id, int alt)
 {
+    struct { short r[4]; u8 pad[7]; u8 alpha; } b;
     char text[0x80];
-    short r[4];
-    u8 alpha;
     u32 exp;
-    int level, i, result;
-    u8 who = (u8)id;
+    u32 level;
+    int i;
+    u8 n;
+    int result, l;
+    u32 who = id;
 
     exp = func_003A05B0(who);
-    level = 0;
-    for (i = 0; i < 0x14; i++) {
-        if (exp < *(u32 *)PS2_PTR(0x00428348 + (u8)i * 4))
+    n = 0;
+    for (i = 0; i <= 0x13; i++) {
+        if (EXP_AT((u8)i) > exp)
             break;
-        level++;
+        n++;
     }
-    level >>= 1;
-    if (level >= 7)
-        level = 6;
+    l = (u8)((u32)n >> 1);
+    if (l > 6)
+        l = 6;
+    level = (u8)l;
     if (alt != 0)
         func_0019B2E0(text, who);
     else
         func_0019B280(text, who);
     result = func_002B7320(PS2_ADDR(text), level, who, 1);
-    func_001AE550(1.0f, PS2_PTR(0x00794E58), r, &alpha, 0);
-    func_002B6A30(pack, r[0], r[1], 0, 0x138, 0x44, 0x80, 2, a1, mode, (u8)sel, (u8)id);
+    func_001AE550(1.0f, WIN_REC(0x00794E58), b.r, &b.alpha, 0);
+    func_002B6A30(pack, b.r[0], b.r[1], 0, 0x138, 0x44, 0x80, 2, a1, mode, sel, id);
     return result;
 }
 
-/* 0x002B8BC0, 0x480 bytes. Options page 9: the page window (func_002B4E80 with the 15 words of
+typedef struct { int w[15]; } Words15;
+#ifdef SW2E_PC
+#define SCR_Y (*(short *)PS2_PTR(0x0045CF1A))
+#define SCR_X (*(short *)PS2_PTR(0x0045CF20))
+#define SCR_W (*(short *)PS2_PTR(0x0045CF24))
+#define SCR_H (*(short *)PS2_PTR(0x0045CF1E))
+#define WORDS_4121F0 PS2_PTR(0x004121F0)
+#else
+extern short g_0045CF1A, g_0045CF1E, g_0045CF20, g_0045CF24;   /* (small data) */
+extern u8 g_004121F0[];
+#define SCR_Y g_0045CF1A
+#define SCR_X g_0045CF20
+#define SCR_W g_0045CF24
+#define SCR_H g_0045CF1E
+#define WORDS_4121F0 g_004121F0
+#endif
+
+/* 0x002B8BC0, 0x480 bytes, matching. Options page 9: the page window (func_002B4E80 with the 15 words of
  * 0x4121F0), the frame, three sliders (bytes +0x20..+0x22 of `s` pick the halves of images
  * 0x2B..0x2C) with their scales (func_002B5870), the list box and the eight settings rows (words
  * s[0..7], func_002B6120). Returns 0. */
 int func_002B8BC0(u8 *pack, u8 *s, int cursor)
 {
-    int words[15];
-    short rect[4];
     short r[4];
     u8 alpha;
+    short rect[4];
+    Words15 words;
     int i;
 
-    rect[1] = *(short *)PS2_PTR(0x0045CF1A);
-    rect[0] = *(short *)PS2_PTR(0x0045CF20);
-    rect[2] = *(short *)PS2_PTR(0x0045CF24);
-    rect[3] = *(short *)PS2_PTR(0x0045CF1E) + 4;
-    for (i = 0; i < 15; i++)
-        words[i] = *(int *)PS2_PTR(0x004121F0 + i * 4);
-    func_002B4E80(pack, words, (u16 *)rect, 5, cursor, 2, 1);
+    rect[0] = SCR_X;
+    rect[2] = SCR_W;
+    rect[1] = SCR_Y;
+    rect[3] = SCR_H + 4;
+    words = *(Words15 *)WORDS_4121F0;
+    func_002B4E80(pack, words.w, (u16 *)rect, 5, cursor, 2, 1);
 
-    func_001AE550(1.0f, PS2_PTR(0x0079502C), r, &alpha, 0);
+    func_001AE550(1.0f, WIN_REC(0x0079502C), r, &alpha, 0);
     func_001ABE40(pack, 0x36, r[0], r[1], 0, r[2], r[3], alpha, 2, 0);
 
-    func_001AE550(1.0f, PS2_PTR(0x00794E30), 0, &alpha, 0);
+    func_001AE550(1.0f, WIN_REC(0x00794E30), 0, &alpha, 0);
     func_001ABEA0(pack, 0x2C - s[0x20], 200, 0x7F, 0, 0x80, 0x24, 0, 0, 0x80, 0x24, alpha, 2, 0);
     func_001ABEA0(pack, s[0x20] + 0x2B, 0x14E, 0x7F, 0, 0x80, 0x24, 0, 0x24, 0x80, 0x24, alpha,
                   2, 0);
     func_002B5870(pack, 1, 8, 0x7D, 0, 0x1F0, 8, alpha, 2);
 
-    func_001AE550(1.0f, PS2_PTR(0x00794E30), 0, &alpha, 0);
+    func_001AE550(1.0f, WIN_REC(0x00794E30), 0, &alpha, 0);
     func_001ABEA0(pack, 0x2C - s[0x21], 200, 0x37, 0, 0x80, 0x28, 0, 0xE8, 0x80, 0x28, alpha,
                   2, 0);
     func_001ABEA0(pack, s[0x21] + 0x2B, 0x14E, 0x37, 0, 0x80, 0x28, 0, 0x110, 0x80, 0x28, alpha,

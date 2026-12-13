@@ -2080,37 +2080,22 @@ int func_002B89E0(int param_1)
 
 
 
-/* 0x002BFF70, 0x9C bytes. */
+extern u8 g_00796040[][0xC60];           /* the side records */
+extern u8 g_007991C0[];                 /* the areas (0x60 bytes each) */
 
+/* 0x002BFF70, 0x9C bytes. The area box of object `param_1`'s zone (5000 around it). */
 int func_002BFF70(u8 *param_1)
-
 {
+    float lo[2];
+    float hi[2];
+    u8 *e = ((u8 (*)[0x60])g_007991C0)[g_00796040[param_1[10]][5]];
 
-    int zb_10[4];
-
-    int zb_8[4];
-
-    int iVar1;
-
-
-
-  
-
-  iVar1 = (u32)*(u8 *)PS2_PTR(((u32)*(u8 *)(param_1 + 10) * 0xc60 + 0x796045)) * 0x60;
-
-  (*(float *)((u8 *)zb_10 + 0)) = *(float *)(g_007991F8 + iVar1) + 5000.0f;
-
-  (*(float *)((u8 *)zb_8 + 4)) = *(float *)(g_007991F4 + iVar1) - 5000.0f;
-
-  (*(float *)((u8 *)zb_10 + 4)) = *(float *)(g_007991FC + iVar1) + 5000.0f;
-
-  (*(float *)((u8 *)zb_8 + 0)) = *(float *)(g_007991F0 + iVar1) - 5000.0f;
-
-  return func_002BBF60(((void *)((u8 *)zb_8 + 0)),((void *)((u8 *)zb_10 + 0)));
-
+    hi[0] = *(float *)(e + 0x38) + 5000.0f;
+    lo[1] = *(float *)(e + 0x34) - 5000.0f;
+    hi[1] = *(float *)(e + 0x3C) + 5000.0f;
+    lo[0] = *(float *)(e + 0x30) - 5000.0f;
+    return func_002BBF60(lo, hi);
 }
-
-
 
 /* MISSING ['0x795ff0', '0x795ff4', '0x795ff8', '0x795ffc'] */
 

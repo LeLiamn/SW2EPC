@@ -17,7 +17,14 @@ extern u8 g_0076EC40[0x18];
 extern u8 g_007B4E60[0x18];
 extern u8 g_007B9A30[0x18];
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+#define func_00393680 func_00393680_void   /* the original caller here passes its float on */
+#endif
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+#undef func_00393680
+void func_00393680(float);
+#endif
 
 #define true 1
 #define false 0
@@ -864,7 +871,7 @@ void func_0038B830(u8 *param_1)
 }
 #pragma pop
 
-/* 0x003955A0, 0x110 bytes. */
+/* 0x003955A0, 0x110 bytes, matching. */
 int func_003955A0(float param_1)
 {
     u8 *o = func_00391250();
@@ -875,7 +882,7 @@ int func_003955A0(float param_1)
 #ifdef SW2E_PC
         func_00393680();
 #else
-        ((void (*)(float))func_00393680)(param_1);
+        func_00393680(param_1);
 #endif
         break;
     case 1:

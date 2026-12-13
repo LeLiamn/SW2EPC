@@ -25,15 +25,15 @@ extern u8 g_00574DE0[][0x630];           /* the actors */
 extern u32 g_0045D414;                   /* (small data) the first free trail */
 extern int g_0045CD98;                   /* (small data) free trails */
 
-/* 0x002083E0, 0x88 bytes. The four Catmull-Rom weights for `t` (0-1). */
+/* 0x002083E0, 0x88 bytes, matching. The four Catmull-Rom weights for `t` (0-1). */
 void func_002083E0(float t, float *w)
 {
     float t2 = t * t, t3 = t * t2;
 
-    w[0] = t * -0.5f + t3 * -0.5f + t2 + 0.0f;
-    w[1] = t3 * 1.5f + t2 * -2.5f + 1.0f;
-    w[2] = t * 0.5f + t3 * -1.5f + t2 * 2.0f;
-    w[3] = t3 * 0.5f + t2 * -0.5f;
+    w[0] = -0.5f * t3 + t2 + -0.5f * t + 0.0f;
+    w[1] = 1.5f * t3 + -2.5f * t2 + 0.0f * t + 1.0f;
+    w[2] = -1.5f * t3 + 2.0f * t2 + 0.5f * t + 0.0f;
+    w[3] = 0.5f * t3 + -0.5f * t2 + 0.0f * t + 0.0f;
 }
 
 /* 0x00208530, 0x20 bytes, matching. Ends a GIF packet at `p`; past it. */

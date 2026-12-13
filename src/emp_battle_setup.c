@@ -1183,14 +1183,14 @@ void func_0036A7A0(void)
     (*g_007B95F0) *= 10;
 }
 
-/* 0x0036A870, 0x138 bytes. The officer list's answer (1 chosen, 0 cancelled). */
+/* 0x0036A870, 0x138 bytes, matching. The officer list's answer (1 chosen, 0 cancelled). */
 int func_0036A870(void)
 {
     u32 v = func_0032D9C0();
 
     if (v == 1) {
-        g_007B95FC[g_007B95E8[0]] = func_0032E760();
-        g_007B95EC[0] = 0;
+        ((int *)((u8 *)g_007B95E0 + 0x1C))[g_007B95E8[0]] = func_0032E760();
+        *(int *)((u8 *)g_007B95E0 + 0xC) = 0;
         if (func_00369C50() == 0)
             func_003A99B0(g_007B95E4[0], 1);
         func_0036A7A0();

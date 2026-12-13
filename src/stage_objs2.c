@@ -35,6 +35,29 @@ u32 func_002BBEB0(void);
 
 #include "sw2e_draw.h"
 
+float fabsf(float x);
+
+/* Whether a switch state is one of the "on" ones (0 or 2). */
+static inline int state_on(u8 s)
+{
+    int r;
+
+    switch (s) {
+    default:
+        r = 0;
+        break;
+    case 0:
+    case 2:
+        r = 1;
+        break;
+    case 1:
+    case 3:
+        r = 0;
+        break;
+    }
+    return r;
+}
+
 extern u8 g_005B4DF0[];                  /* the players' cameras' flags (0x240 apart) */
 extern u8 g_00799920[0x100];
 extern u8 g_00799520[];                 /* the effect slots (0x20 bytes each) */
@@ -138,31 +161,34 @@ int func_002BBF60(float *lo, float *hi)
 int func_002BC2B0(u8 *a, int *b)
 {
     float d, v, acc, t;
-    char c = ((u8 *)b)[9];
     int fwd;
+    int obj = b[0];
 
     if (a[3] == 0) {
         d = *(float *)(a + 4);
     } else {
-        u8 *r = func_001FF140(*(u16 *)PS2_PTR((b[0] + 0x54)));
+        u8 *r = func_001FF140(*(u16 *)PS2_PTR((obj + 0x54)));
 
         d = *(float *)(r + 0x24) - *(float *)(r + 0x14);
     }
-    if (c == 3 || c == 1)
+    t = *(float *)(b + 1);
+    switch (((u8 *)b)[9]) {
+    default:
         fwd = 0;
-    else
-        fwd = c == 2 || c == 0;
-    if (fwd) {
-        v = *(float *)(a + 0x10);
-        acc = *(float *)(a + 0x14);
-    } else {
-        v = *(float *)(a + 0x18);
-        acc = *(float *)(a + 0x1C);
+        break;
+    case 0:
+    case 2:
+        fwd = 1;
+        break;
+    case 1:
+    case 3:
+        fwd = 0;
+        break;
     }
-    t = (float)b[1];
-    d = d < 0 ? -d : d;
-    v = t * (acc * 0.5f * t + v + 0.0f);
-    return d <= (v < 0 ? -v : v);
+    v = fwd ? *(float *)(a + 0x10) : *(float *)(a + 0x18);
+    acc = fwd ? *(float *)(a + 0x14) : *(float *)(a + 0x1C);
+    v = t * (0.0f + v + 0.5f * acc * t);
+    return fabsf(v) >= fabsf(d);
 }
 
 /* 0x002BC660, 0x1C bytes, matching. */
@@ -171,24 +197,29 @@ void func_002BC660(void *a, const void *b, int n)
     func_00118AC0(a, (u8 *)b, 0x30);
 }
 
-/* 0x002BC680, 0xEC bytes. Stops object `b` when it has arrived (sound off, next state). */
+/* 0x002BC680, 0xEC bytes, matching. Stops object `b` when it has arrived (sound off, next state). */
 int func_002BC680(u8 *a, int *b)
 {
-    char c;
+    typedef struct { u32 obj; u32 t; u8 b8, dir, sw; } Mover;
+    Mover *m = (Mover *)b;
     int i;
     u8 *q;
 
-    if (func_002BC2B0(a, b) == 0)
-        return 0;
-    c = ((u8 *)b)[9];
-    i = (c == 2 || c == 0) ? 1 : 3;
-    (PS2_LOADP(u8 *, b))[0x68] = 0;
-    if ((signed char)((u8 *)b)[10] != -1 && (q = func_002BBF40(((u8 *)b)[10])) != 0) {
-        func_002A5B10(*(u32 *)(q + 4));
-        func_002BBF00(((u8 *)b)[10]);
+    if (func_002BC2B0(a, b) != 0) {
+        if (state_on(((u8 *)b)[9])) {
+            i = 1;
+        } else {
+            i = 3;
+            (PS2_LOADP(u8 *, b))[0x68] = 0;     /* (the original clears it only when going back) */
+        }
+        if (m->sw != 0xFF && (q = func_002BBF40(m->sw)) != 0) {
+            func_002A5B10(*(u32 *)(q + 4));
+            func_002BBF00(m->sw);
+        }
+        func_002BC110(PS2_LOADP(u8 *, b), a[i + 8]);
+        return 1;
     }
-    func_002BC110(PS2_LOADP(u8 *, b), a[i + 8]);
-    return 1;
+    return 0;
 }
 
 /* 0x002BC770, 0x108 bytes, matching. Sets object `o` moving (`k`: 3 stop, 2 go, 1/0 along a path). */
@@ -246,18 +277,25 @@ int func_002BC9F0(short *c, int *l)
     return 1;
 }
 
+#pragma push
+#pragma opt_unroll_loops on
 /* 0x002BCA70, 0x6C bytes. Builds the free list. */
 void func_002BCA70(void)
 {
-    u8 *p = g_00799920;
-    int k;
+    u8 *p;
+    u32 k;
 
     func_00118850(g_00799920, 0x100);
     g_0045D5E8_SET(g_00799920);
-    for (k = 0; k < 0xF; k++, p += 0x10)
-        PS2_STOREP(u8 *, p, p + 0x10);
+    p = g_00799920;
+    for (k = 0xF; k != 0; k--) {
+        u8 *n = p + 0x10;
+        PS2_STOREP(u8 *, p, n);
+        p = n;
+    }
     PS2_STOREP(u8 *, p, 0);
 }
+#pragma pop
 
 /* ---- Moving stage objects: their switch records by map (0x007994E0, 0x20 bytes each), their
  * sounds and paths (parts of 0x002BCAE0-0x002BFD2C). ---- */
@@ -297,40 +335,47 @@ void func_002BCAE0(u8 *p, u8 *rec, u32 size)
     }
 }
 
-/* 0x002BDC40, 0xCC bytes. Whether moving object `b` has covered its distance. */
+/* 0x002BDC40, 0xCC bytes, matching. Whether moving object `b` has covered its distance. */
 int func_002BDC40(int *b)
 {
-    int fwd = FORWARD(b);
-    u8 *r = func_0027F120(func_001FF100(*(u16 *)PS2_PTR((b[0] + 0x54)), 10));
+    int fwd = state_on(((u8 *)b)[9]);
+    u8 *r = func_0027F120((u8)func_001FF100(*(u16 *)PS2_PTR((b[0] + 0x54)), 10));
+    u8 *g = g_007994E0[r[0]];
+    int back;
 
-    return *(float *)(g_007994E0[r[0]] + 4)
-        <= (float)b[1] * *(float *)(g_007994E0[r[0]] + 8 + !fwd * 4);
+#ifdef SW2E_PC
+    back = fwd ? 0 : 1;
+#else
+    back = (int)(fwd ? (void *)0 : (void *)1);
+#endif
+    return *(float *)(b + 1) * ((float *)(g + 8))[back] >= *(float *)(g + 4);
 }
 
-/* 0x002BDD10, 0x114 bytes. Stops it when it arrives. */
+/* 0x002BDD10, 0x114 bytes, matching. Stops it when it arrives. */
 int func_002BDD10(int *b)
 {
-    u8 *o, *r, *q;
-    u8 n;
+    typedef struct { u32 obj; u32 t; u8 b8, dir, sw; } Mover;
+    Mover *m = (Mover *)b;
+    u8 *o, *g, *q;
     int i;
 
-    if (func_002BDC40(b) == 0)
-        return 0;
-    o = (u8 *)PS2_PTR(b[0]);
-    r = func_0027F120(func_001FF100(*(u16 *)(o + 0x54), 10));
-    n = r[0];
-    if (FORWARD(b)) {
-        i = 1;
-    } else {
-        o[0x68] = 0;
-        i = 3;
+    if (func_002BDC40(b) != 0) {
+        o = (u8 *)PS2_PTR(b[0]);
+        g = g_007994E0[func_0027F120((u8)func_001FF100(*(u16 *)(o + 0x54), 10))[0]];
+        if (state_on(m->dir)) {
+            i = 1;
+        } else {
+            o[0x68] = 0;
+            i = 3;
+        }
+        if (m->sw != 0xFF && (q = func_002BBF40(m->sw)) != 0) {
+            func_002A5B10(*(u32 *)(q + 4));
+            func_002BBF00(m->sw);
+        }
+        func_002BC110(o, g[0x10 + i]);
+        return 1;
     }
-    if ((signed char)((u8 *)b)[10] != -1 && (q = func_002BBF40(((u8 *)b)[10])) != 0) {
-        func_002A5B10(*(u32 *)(q + 4));
-        func_002BBF00(((u8 *)b)[10]);
-    }
-    func_002BC110(o, g_007994E0[n][0x10 + i]);
-    return 1;
+    return 0;
 }
 
 /* 0x002BE2C0, 0x84 bytes, matching. Starts the object's sound at `pos`. */
@@ -643,28 +688,32 @@ static int func_002C3AD0(int k)
 
 extern u8 g_0045D5B8[2];                 /* (small data) per player: the light group shown */
 
-/* 0x002C37E0, 0x198 bytes. Shows the state of the stage units standing on area `id` (one of
+/* 0x002C37E0, 0x198 bytes, matching. Shows the state of the stage units standing on area `id` (one of
  * their cells, 0x001948A0) whose light group (their info byte 7, none: 0x28) is player `a`'s or
  * player `b`'s: state 2 when it is `b`'s, else 3 (0x002C3560). */
 void func_002C37E0(int id, int a, int b)
 {
     u8 *u = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x700001D0));
-    u32 n = func_00196A10(), k;
+    u32 n, k;
 
-    for (k = 0; k < n; k++, u += 0x70) {
+    k = 0;
+    n = func_00196A10();
+    for (; k < n; k++, u += 0x70) {
         u32 g = func_001FF100(*(u16 *)(u + 0x54), 7) & 0xFF;
-        int other, found = 0, x, z;
+        int same, found, x, z;
+        u8 *r;
 
         g = g == 0 ? 0x28 : g - 1;
-        other = g_0045D5B8[b] != g;
-        if (g_0045D5B8[a] == g || !other) {
-            for (z = u[0x6D]; z <= u[0x6F] && !found; z++)
-                for (x = u[0x6C]; x <= u[0x6E] && !found; x++)
+        found = 0;
+        same = g_0045D5B8[b] == g;
+        if (g_0045D5B8[a] == g || same) {
+            for (z = u[0x6D], r = u + 0x6C; z <= r[3] && !found; z++)
+                for (x = r[0]; x <= r[2] && !found; x++)
                     if (id == (int)func_001948A0(u[0x60], x, z))
                         found = 1;
         }
         if (found)
-            func_002C3560(u, other ? 3 : 2);
+            func_002C3560(u, (u8)(same ? 2 : 3));
     }
 }
 
@@ -727,41 +776,51 @@ int func_002C3980(int k, u8 *data, char s)
 int func_002C3650(u8 *data, u32 fn, u32 arg)
 {
     u8 *u = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x700001D0));
-    u32 n = func_00196A10(), k;
-    int ev = (*(u32 *)(g_00669D60 + 0x200) & 0x100000) != 0;
+    u32 n, k;
+    int ev;
 
-    for (k = 0; k < n; k++, u += 0x70) {
+    k = 0;
+    n = func_00196A10();
+#ifdef SW2E_PC
+    ev = (*(u32 *)(g_00669D60 + 0x200) & 0x100000) != 0;
+#else
+    ev = (int)((*(u32 *)(g_00669D60 + 0x200) & 0x100000) ? (void *)1 : (void *)0);
+#endif
+    for (; k < n; k++, u += 0x70) {
         u32 g = func_001FF100(*(u16 *)(u + 0x54), 7) & 0xFF;
-        int found = 0, x, z;
+        int found, x, z;
+        u8 *r;
 
         g = g == 0 ? 0x28 : g - 1;
-        if (g_0045D5B8[ev] != g)
-            continue;
-        for (z = u[0x6D]; z <= u[0x6F] && !found; z++)
-            for (x = u[0x6C]; x <= u[0x6E] && !found; x++)
-                if (data[0] == func_001948A0(u[0x60], x, z))
-                    found = 1;
-        if (found)
-            ((int (*)(u32, u32))PS2_FUNC(fn))(k, arg);
+        if (g == g_0045D5B8[ev]) {
+            z = u[0x6D];
+            r = u + 0x6C;
+            found = 0;
+            for (; z <= r[3] && !found; z++)
+                for (x = r[0]; x <= r[2] && !found; x++)
+                    if (data[0] == func_001948A0(u[0x60], x, z))
+                        found = 1;
+            if (found)
+                ((int (*)(u32, u32))PS2_FUNC(fn))(k, arg);
+        }
     }
     return 1;
 }
 
-/* 0x002C3C00, 0x158 bytes. Kind 7, reset: object `k` back to state `v`: the switch group's
+/* 0x002C3C00, 0x158 bytes, matching. Kind 7, reset: object `k` back to state `v`: the switch group's
  * state (0x002C3AD0) is applied to the object when they differ (0x0027F160), and in event
  * battles shown on the stage units for the second view (0x002C37E0). */
-void func_002C3C00(int k, u8 *data, u8 v)
+void func_002C3C00(int k, u8 *data, char v)
 {
     u8 id = data[0];
     u8 s = (u8)func_002C3AD0(id);
-    int on_v = v == 2 || v == 0, on_s = s == 2 || s == 0;
 
-    if (on_v) {
-        if (!on_s)
+    if (state_on(v)) {
+        if (!state_on(s))
             func_0027F160(k, v);
         if ((*(u32 *)(g_00669D60 + 0x200) & 0x100000) != 0)
             func_002C37E0(id, 1, 0);
-    } else if (on_s) {
+    } else if (state_on(s)) {
         func_0027F160(k, v);
     }
 }
@@ -893,13 +952,7 @@ int func_002C1830(u8 *data, u32 fn, u32 arg)
  * the pool of 0x002C3D90 (+1 its state, +2 a flag; 0x002C3E00 frees it). `how` 0/2 opens,
  * 1/3 closes. ---- */
 
-static int how_opens(int how)
-{
-    how &= 0xFF;
-    if (how == 3 || how == 1)
-        return 0;
-    return how == 2 || how == 0;
-}
+#define how_opens(how) state_on(how)
 
 /* 0x002C3EF0, 0x98 bytes. Before: opening takes a record, closing clears its flag. */
 int func_002C3EF0(int k, u8 *data, int how)
@@ -1030,21 +1083,49 @@ int func_002C3500(u8 *a)
 
 /* 0x002C43C0, 0x114 bytes. Kind 28, for each unit: the units whose kind byte 10 is set in the
  * object's bit set (32 bytes at 0x007954A0 + (data[0] + 2) * 0x20). */
+#pragma push
+#pragma opt_propagation off
 int func_002C43C0(u8 *data, u32 fn, u32 arg)
 {
-    u8 *o = PS2_GETP(u8 *, 0x700001D0);
-    u32 n = func_00196A10(), k;
-    u8 *bits = (u8 *)PS2_PTR(0x007954A0) + (data[0] + 2) * 0x20;
-    int c = 0;
+#ifndef SW2E_PC
+    extern u8 g_007954A0[];
+#endif
+    int c;
+    u8 *o;
+    u32 k;
+    u32 n;
 
-    for (k = 0; k < n; k++, o += 0x70) {
+    c = 0;
+    o = PS2_GETP(u8 *, 0x700001D0);
+    k = 0;
+    n = func_00196A10();
+#ifdef SW2E_PC
+    data = (u8 *)PS2_PTR(0x007954A0) + (data[0] + 2) * 0x20;
+#else
+    data = g_007954A0 + (data[0] + 2) * 0x20;
+#endif
+    if (n != 0) do {
         u32 b = func_001FF100(*(u16 *)(o + 0x54), 10) & 0xFF;
+        int hit;
 
-        if (b != 0 && (bits[b >> 3] & 1 << (b & 7)) != 0 && EACH_CALL(fn, k, arg) != 0)
+        if (b == 0)
+            hit = 0;
+        else
+        {
+            int v, m;
+
+            v = data[b >> 3];
+            m = 1 << (int)b % 8;
+            hit = (m & v) != 0;
+        }
+        if (hit && EACH_CALL(fn, k, arg) != 0)
             c++;
-    }
+        k++;
+        o += 0x70;
+    } while (k < n);
     return c;
 }
+#pragma pop
 
 #ifdef SW2E_PC
 extern ps2ptr g_0045D5E4_a;                   /* (small data) the free effect slots */
@@ -1143,7 +1224,7 @@ u32 func_002BC110(u8 *u, u32 f)
     return slot;
 }
 
-/* 0x002BDE30, 0x1BC bytes. Gates (kind 0), apply: stops the gate's sound slot, then `how`
+/* 0x002BDE30, 0x1BC bytes, matching. Gates (kind 0), apply: stops the gate's sound slot, then `how`
  * 0 opens (state 4) and 1 shuts it with an action record and the sound of byte +0x10 / +0x12 of
  * its record at 0x007994E0; 2 and 3 set it open / shut at once. */
 int func_002BDE30(u8 *u, int how)
@@ -1160,16 +1241,16 @@ int func_002BDE30(u8 *u, int how)
             func_002BBF00(a[10]);
         }
     }
-    rec = (u8 *)PS2_PTR(0x007994E0) + d[0] * 0x20;
+    rec = g_007994E0[d[0]];
     func_0027E6A0(u);
     switch (how & 0xFF) {
-    case 3:
-        func_0027E730(u, 1);
-        u[0x68] = 0;
-        return 1;
-    case 2:
+    case 0:
         func_0027E730(u, 0);
+        a = (u8 *)func_0027E990(0, u, how);
+        if (a == 0)
+            return 0;
         u[0x68] = 4;
+        a[10] = (u8)func_002BC110(u, rec[0x10]);
         return 1;
     case 1:
         func_0027E730(u, 1);
@@ -1178,13 +1259,13 @@ int func_002BDE30(u8 *u, int how)
             return 0;
         a[10] = (u8)func_002BC110(u, rec[0x12]);
         return 1;
-    case 0:
+    case 2:
         func_0027E730(u, 0);
-        a = (u8 *)func_0027E990(0, u, how);
-        if (a == 0)
-            return 0;
         u[0x68] = 4;
-        a[10] = (u8)func_002BC110(u, rec[0x10]);
+        return 1;
+    case 3:
+        func_0027E730(u, 1);
+        u[0x68] = 0;
         return 1;
     }
     return 0;

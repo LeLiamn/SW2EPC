@@ -195,7 +195,7 @@ void func_00179320(void);
 void func_00278A20(void);
 
 /* The motion slot of entry `i` of the model lists (26 of 4 bytes, then three more). */
-static int motion_slot(int i)
+static inline int motion_slot(int i)
 {
     if (i < 0x1A)
         return i * 4;
@@ -2498,7 +2498,7 @@ int func_0037C160(int count, int shown, int index)
 }
 
 /* Finds `value` in `list` (-1 when absent). */
-static int find_in(const int *list, int count, int value)
+static inline int find_in(const int *list, int count, int value)
 {
     int i;
 

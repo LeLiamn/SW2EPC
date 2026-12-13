@@ -83,7 +83,7 @@ static void vec_add(float *d, const float *a)
         d[i] = d[i] + a[i];
 }
 
-static void vec_scale(float *d, const float *a, float k)
+static inline void vec_scale(float *d, const float *a, float k)
 {
     int i;
 
@@ -98,7 +98,7 @@ static float len3(const float *v)
 }
 
 /* VU0 outer product (vopmula / vopmsub): the cross product a x b, w = 0. */
-static void cross(float *out, const float *a, const float *b)
+static inline void cross(float *out, const float *a, const float *b)
 {
     float r0 = a[1] * b[2] - b[1] * a[2];
     float r1 = a[2] * b[0] - b[2] * a[0];
@@ -110,7 +110,7 @@ static void cross(float *out, const float *a, const float *b)
     out[3] = 0.0f;
 }
 
-static float wrap_pi(float a)
+static inline float wrap_pi(float a)
 {
     if (PI_F < a)
         return a - TWO_PI_F;
@@ -119,14 +119,14 @@ static float wrap_pi(float a)
     return a;
 }
 
-static float clamp01(float v)
+static inline float clamp01(float v)
 {
     v = v < 1.0f ? v : 1.0f;
     return v < 0.0f ? 0.0f : v;
 }
 
 /* base + range / 2 - range / 65535 * (random % 0xFFFF): a random value in base +- range / 2. */
-static float jitter(float base, float range)
+static inline float jitter(float base, float range)
 {
     u32 *seed = (u32 *)PS2_PTR(0x7000015C);
 

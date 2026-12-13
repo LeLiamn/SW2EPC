@@ -665,19 +665,24 @@ extern u8 g_006AAAD0[0x10];
 void func_001817E0(void); void func_00204920(void); void func_001EC790(void);
 void func_00182C30(void);
 
+#pragma push
+#pragma opt_common_subs off
 /* 0x001BB4F0, 0xD0 bytes. Brings record `o` (a player's officer) in as battle officer `b`: flag
  * 4 or 8 by its side (+0x80 bit 4), a player, in use, linked to the record. */
 void func_001BB4F0(u8 *o, u8 *b)
 {
-    u32 f = (U32(o, 0x80) & 0x10) ? 4 : 8;
+    u32 v = U32(o, 0x80);
+    u32 f = 0x280 | ((v & 0x10) ? (u32)4 : (u32)8);
 
-    f = (U32(o, 0x80) & 0x40) ? f | 0x290 : f | 0x280;
+    if (v & 0x40)
+        f |= 0x10;
     U32(b, 0xB8) |= f | 0x100000;
     func_001BA480(o, b, PS2_LOADP(u8 *, (o + 8)), S16(o, 0x4C), S16(o, 0x4E), 0);
     U32(b, 0xB8) |= 1;
     func_00180EC0(o, (b - (g_00693970[0] + 0x100C0)) / 0xC0);
     func_003E1880(b);
 }
+#pragma pop
 
 /* 0x001BB5C0, 0x114 bytes, matching. Puts record `o` into the first free of the 13 places of base `base`
  * (a base's commander, flags 0x1800, also sets its strength from `t`, 500 without, within
@@ -807,18 +812,22 @@ void func_001BC2C0(void)
     g_006AA5E0 = 1;
 }
 
-/* 0x001BC540, 0x104 bytes. Frees the 0xD6 slots at 0x006AAAE0. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x001BC540, 0x104 bytes, matching. Frees the 0xD6 slots at 0x006AAAE0. */
 void func_001BC540(void)
 {
     int k;
+    Slot *s = g_006AAAE0;
 
-    for (k = 0; k < 0xD6; k++) {
-        g_006AAAE0[k].id = 0;
-        g_006AAAE0[k].a = 0;
-        g_006AAAE0[k].pad = 0xFFFF;
-        g_006AAAE0[k].b = 0xFFFF;
+    for (k = 0; k < 0xD6; k++, s++) {
+        s->id = 0;
+        s->a = 0;
+        s->pad = 0xFFFF;
+        s->b = 0xFFFF;
     }
 }
+#pragma pop
 
 /* 0x001BC650, 0x3C bytes, matching. The slot whose +4 is `id` (0 for none). */
 Slot *func_001BC650(u32 id)

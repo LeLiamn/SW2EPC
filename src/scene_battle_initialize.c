@@ -339,7 +339,7 @@ void func_001D41A0(void)
 }
 
 /* The stage record of the battle (mode 2 and 3 use fixed records 0x54 / 0x55). */
-static int battle_stage_record(void)
+static inline int battle_stage_record(void)
 {
     if (g_00669DB8 == 2)
         return 0x54;
@@ -737,7 +737,7 @@ static float xz_dist2(const float *a, const float *b)
     float dx = b[0] - a[0], dz = b[2] - a[2];
     return dx * dx + dz * dz;
 }
-static float dist2(const float *a, const float *b)
+static inline float dist2(const float *a, const float *b)
 {
     float dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
     return dx * dx + dy * dy + dz * dz;
@@ -1742,7 +1742,7 @@ void func_001D52A0(SoldierGroup *group, u8 *officer)
 }
 
 /* The strength used for a group, by game mode (modes with flags 4 / 8 use fixed values). */
-static int group_strength(SoldierGroup *g)
+static inline int group_strength(SoldierGroup *g)
 {
     if ((g_00669F60 & 0xC) == 0)
         return g->strength;

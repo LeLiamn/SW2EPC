@@ -562,9 +562,10 @@ int func_00151C60(Unit *u)
 int func_00151CF0(Unit *u)
 {
     u8 *d = DESC(u);
-    u32 a = U16(ACT(u), 0);
+    int i;
     u8 *r = PTR(d, 0xC);
-    int n = S32(PTR(d, 4), 0xC), i;
+    u32 a = U16(ACT(u), 0);
+    int n = S32(PTR(d, 4), 0xC);
 
     for (i = 0; i < n; i++, r += 0x30) {
         if (U16(r, 0x26) == a) {
@@ -1281,7 +1282,7 @@ void func_00153C40(Unit *u, u8 *hit, float *dir, u16 base)
     }
 }
 
-/* 0x00153DA0, 0xA4 bytes. Whether a weapon kind ':' unit's guard breaks: when it has none left,
+/* 0x00153DA0, 0xA4 bytes, matching. Whether a weapon kind ':' unit's guard breaks: when it has none left,
  * or its officer is below a quarter of its life (+0x82 / +0x80), unless `v` is in a special
  * state. */
 int func_00153DA0(Unit *u, Unit *v, u8 *rec)
@@ -1292,14 +1293,7 @@ int func_00153DA0(Unit *u, Unit *v, u8 *rec)
         return 1;
     if (S16(u, 0x1B8) < 1)
         return 1;
-    {
-        float k = 0.25f;
-        int r = 1;
-
-        if (k < (float)S16(rec, 0x82) / (float)S16(rec, 0x80))
-            r = 0;
-        return r;
-    }
+    return 0.25f >= (float)S16(rec, 0x82) / (float)S16(rec, 0x80);
 }
 
 /* 0x00153E50, 0x12E8 bytes. Takes hit `hit` from `v` along `dir` for `damage`: guard break
@@ -4242,25 +4236,29 @@ void func_0015FD70(void *d)
     func_001185E0(d, 0x20, 0);
 }
 
-/* 0x0015FD90, 0xC8 bytes. Sets a unit description up from its file (header: +8 actions, +0xC
+/* 0x0015FD90, 0xC8 bytes, matching. Sets a unit description up from its file (header: +8 actions, +0xC
  * hits): the actions (0x20 bytes, from +0x10) get their hit (+0x14) from the hit records (0x30
  * bytes, +2 the action); weapon kind `kind`. 0 when the file was already set up. */
+typedef struct { u32 file, hdr, acts, hits; } DescHead;
+#define DH_HDR(d) ((u32 *)PS2_PTR((d)->hdr))
+
 int func_0015FD90(u32 *file, u8 *desc, u8 kind)
 {
+    DescHead *d = (DescHead *)desc;
     u32 *p, *h, i;
 
-    PTR_SET(desc, 0, (u8 *)file);
-    PTR_SET(desc, 4, (u8 *)file);
+    d->file = PS2_ADDR(file);
+    d->hdr = PS2_ADDR(file);
     if (file[0] != 0)
         return 0;
     p = file + 4;
-    PTR_SET(desc, 8, (u8 *)p);
-    h = p + U32(PTR(desc, 4), 8) * 8;
-    for (i = 0; i < U32(PTR(desc, 4), 8); i++, p += 8)
+    d->acts = PS2_ADDR(p);
+    h = p + DH_HDR(d)[2] * 0x20 / 4;
+    for (i = 0; i < DH_HDR(d)[2]; i++, p += 8)
         p[5] = 0;
-    PTR_SET(desc, 0xC, (u8 *)h);
-    for (i = 0; i < U32(PTR(desc, 4), 0xC); i++, h += 0xC)
-        PTR_SET(PTR(desc, 8) + U16(h, 2) * 0x20, 0x14, (u8 *)h);
+    d->hits = PS2_ADDR(h);
+    for (i = 0; i < DH_HDR(d)[3]; i++, h += 0xC)
+        PTR_SET((u8 *)PS2_PTR(d->acts) + U16(h, 2) * 0x20, 0x14, (u8 *)h);
     BIT(desc, 0x10, 0) = 1;
     U8(desc, 0x1C) = kind;
     return 1;

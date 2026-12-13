@@ -14,7 +14,24 @@ int func_00327C00(void);
 #endif
 #define SW2E_FILE_EMP_TEXTS_C
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+/* the original callers here pass the group numbers unmasked */
+#define func_0035CD20 func_0035CD20_u16
+#define func_0035CD50 func_0035CD50_u16
+#define func_0035CD80 func_0035CD80_u16
+#define func_0035CDB0 func_0035CDB0_u16
+#endif
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+#undef func_0035CD20
+#undef func_0035CD50
+#undef func_0035CD80
+#undef func_0035CDB0
+void func_0035CD20(int);
+void func_0035CD50(int);
+void func_0035CD80(int);
+void func_0035CDB0(int, int, int);
+#endif
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -106,7 +123,7 @@ void func_00370020(void);
 void func_003703A0(void);
 void func_00370A00(void);
 void func_00371030(void);
-void func_00376370(u8 *p);
+static void func_00376370(u8 *p);
 
 /* 0x00372250, 0x18 bytes, matching. */
 char *func_00372250(int k)
@@ -538,7 +555,8 @@ int func_00372750(int k)
     return g_0045D098[k];
 }
 
-/* 0x003728D0, 0xC0 bytes. */
+/* 0x003728D0, 0xC0 bytes, matching. */
+#ifdef SW2E_PC
 int func_003728D0(u32 k, int v)
 {
     /* the jump table at 0x0044F060 is a switch: value v of one of six int tables */
@@ -548,6 +566,30 @@ int func_003728D0(u32 k, int v)
         return *(int *)PS2_PTR(tabs[k] + v * 4);
     return 0;
 }
+#else
+extern int g_004161B0[], g_004161E0[], g_00416240[], g_00416290[], g_004162C0[];
+extern int g_0045D0A0[2];   /* (small data; longer in fact) */
+
+int func_003728D0(u32 k, int v)
+{
+    /* the jump table at 0x0044F060 is a switch: value v of one of six int tables */
+    switch (k) {
+    case 0:
+        return g_004161B0[v];
+    case 1:
+        return g_004161E0[v];
+    case 2:
+        return g_00416240[v];
+    case 3:
+        return g_00416290[v];
+    case 4:
+        return g_004162C0[v];
+    case 5:
+        return g_0045D0A0[v];
+    }
+    return 0;
+}
+#endif
 
 /* 0x00373640, 0x64 bytes, matching. */
 int func_00373640(void)
@@ -737,7 +779,7 @@ static inline int is_force(int f)
     return ok;
 }
 
-/* 0x00370020, 0x114 bytes. Sends the pending battle request (kinds 0-3) and marks it sent. */
+/* 0x00370020, 0x114 bytes, matching. Sends the pending battle request (kinds 0-3) and marks it sent. */
 void func_00370020(void)
 {
     int k, g;
@@ -746,18 +788,24 @@ void func_00370020(void)
         return;
     k = func_0036FC60();
     g = func_0036FCD0();
-    if (k == 3) {
+    switch (k) {
+    case 0:
+        func_0035CD20(g);
+        break;
+    case 1:
+        func_0035CD50(g);
+        break;
+    case 2:
+        func_0035CD80(g);
+        break;
+    case 3: {
         int h = func_0036FD00();
 
         func_0035CDB0(g, h, func_0036FEF0(g, h));
-    } else if (k == 2) {
-        func_0035CD80(g);
-    } else if (k == 1) {
-        func_0035CD50(g);
-    } else if (k == 0) {
-        func_0035CD20(g);
+        break;
     }
-    func_00338410(g)[0x2B] |= 0x80;
+    }
+    func_00338410(g * 0x68 / 0x68)[0x2B] |= 0x80;   /* (the original divides a record offset back) */
     func_0036FC20();
 }
 
@@ -785,15 +833,16 @@ int func_003704C0(int *out)
  * random). */
 int func_003707A0(int *list, int n)
 {
+    int j;
     int i;
+    int q;
+    int p;
 
     for (i = 0; i < n; i++) {
-        int p = list[i], j;
-
+        p = list[i];
         for (j = 0; j < 6; j++) {
-            int q = func_0030AD20(p, j);
-
-            if (q >= 0 && q < func_0030AB90() && !is_force(func_0030AFF0(q)))
+            q = func_0030AD20(p, j);
+            if (is_force(q) && !is_force(func_0030AFF0(q)))
                 break;
         }
         if (j == 6)
@@ -897,8 +946,16 @@ char *func_00372A30(int k, int o)
     return g_00454E60[k];
 }
 
-/* 0x003703A0, 0x11C bytes. Officers without a force (and not states 3 or 4) become free (state
+/* Whether `o` is a custom officer number. */
+static inline int custom_ok(int o)
+{
+    return o >= 400 && o < 0x19F;
+}
+
+/* 0x003703A0, 0x11C bytes, matching. Officers without a force (and not states 3 or 4) become free (state
  * 2), except unused custom officers (state 3). */
+#pragma push
+#pragma opt_propagation off
 void func_003703A0(void)
 {
     int o;
@@ -906,20 +963,39 @@ void func_003703A0(void)
     for (o = 0; o < 0x19F; o++) {
         if (is_force(func_002F4080(o)) || func_002F3BB0(o) == 3 || func_002F3BB0(o) == 4)
             continue;
-        if (o < 400 || o > 0x19E || (func_0039E650(o - 400) != 0 && func_00327950() != 0)) {
+        if (custom_ok(o) && (func_0039E650(o - 400) == 0 || func_00327950() == 0)) {
+            func_002F3B30(o, 3);
+        } else {
             func_002F3B30(o, 2);
             func_002F3CF0(o, 0);
             func_002F3F70(o, 0x19);
-        } else {
-            func_002F3B30(o, 3);
         }
     }
 }
+#pragma pop
 
-/* 0x00376370, 0xE0 bytes. Steps a sliding box (+0 x offset, +8 state): 3 and 4 slide it out to
+/* 0x003762F0, 0x78 bytes, matching. Copies the menu's wanted values (+0x30, +0x18, +0x34, +0x38)
+ * into the current ones (+0x24, +0x14, +0x28, +0x2C). */
+static void func_003762F0(void)
+{
+    if (*(int *)(g_0045D7C0 + 0x24) != *(int *)(g_0045D7C0 + 0x30)) {
+        *(int *)(g_0045D7C0 + 0x24) = *(int *)(g_0045D7C0 + 0x30);
+    }
+    if (*(int *)(g_0045D7C0 + 0x14) != *(int *)(g_0045D7C0 + 0x18)) {
+        *(int *)(g_0045D7C0 + 0x14) = *(int *)(g_0045D7C0 + 0x18);
+    }
+    if (*(int *)(g_0045D7C0 + 0x28) != *(int *)(g_0045D7C0 + 0x34)) {
+        *(int *)(g_0045D7C0 + 0x28) = *(int *)(g_0045D7C0 + 0x34);
+    }
+    if (*(int *)(g_0045D7C0 + 0x2C) != *(int *)(g_0045D7C0 + 0x38)) {
+        *(int *)(g_0045D7C0 + 0x2C) = *(int *)(g_0045D7C0 + 0x38);
+    }
+}
+
+/* 0x00376370, 0xE0 bytes, matching. Steps a sliding box (+0 x offset, +8 state): 3 and 4 slide it out to
  * -0x160 by 0x46 a frame (then state 1 / 2), 2 slides it back in to 0 (then state 0, after
  * func_003762F0), 1 keeps it out, 0 in. */
-void func_00376370(u8 *p)
+static void func_00376370(u8 *p)
 {
     int *b = (int *)p;
 
@@ -955,7 +1031,7 @@ void func_00376370(u8 *p)
     }
 }
 
-/* 0x00376450, 0x34 bytes. */
+/* 0x00376450, 0x34 bytes, matching. */
 void func_00376450(void)
 {
     if (g_0045D7C0 != 0) {
@@ -992,24 +1068,31 @@ void func_00375E00(void)
     }
 }
 
-/* 0x00375F90, 0x124 bytes. Draws the current menu box: with +0x10 negative, the built-in frame
+#ifdef SW2E_PC
+#define TITLE_W(i) (((int *)PS2_PTR(0x00459450))[i])
+#else
+extern int g_00459450[];
+#define TITLE_W(i) (g_00459450[i])
+#endif
+
+/* 0x00375F90, 0x124 bytes, matching. Draws the current menu box: with +0x10 negative, the built-in frame
  * (func_00383270), title and caption (func_003832E0 / func_00383330, the caption placed by the
  * title's width at 0x00459450) and the help picture; else func_00375E00. */
 void func_00375F90(void)
 {
     if (g_0045D7C0 != 0) {
-        if (MENU_W(4) < 0) {
+        if (MENU_W(4) >= 0) {
+            func_00375E00();
+        } else {
             func_00383270(MENU_W(0), MENU_W(0xF), MENU_W(0x10), 2);
             if (MENU_W(9) != -1)
                 func_003832E0(MENU_W(0), MENU_W(0xF) + 0x10, MENU_W(0x10) + 0x10, MENU_W(9), 2);
             if (MENU_W(10) != -1 && MENU_W(9) >= 0 && MENU_W(9) < 0x2C)
-                func_00383330(MENU_W(0), MENU_W(10), MENU_W(0xF) + ((int *)PS2_PTR(0x00459450))[MENU_W(9)],
+                func_00383330(MENU_W(0), MENU_W(10), MENU_W(0xF) + TITLE_W(MENU_W(9)),
                               MENU_W(0x10) + 0x10, 0, 2);
             if (MENU_W(0xB) >= 0)
                 func_001ABE40(MENU_PACK, MENU_W(0xB), MENU_W(0x13) + 0x10, MENU_W(0x14) + 0x34, 0, -1, -1,
                               0x80, 2, 0);
-        } else {
-            func_00375E00();
         }
     }
 }

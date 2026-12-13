@@ -392,6 +392,24 @@ static inline void send_ref(u32 qwc, u32 addr)
     g_70000158_SET(d + 4);
 }
 
+/* The same, the last two words written one at a time through the cursor (the original's
+ * reloads of it). */
+static inline void send_ref_w(u32 qwc, u32 addr)
+{
+#ifndef SW2E_PC
+    u32 *d = g_70000158;
+    u32 **cur = (u32 **)0x70000158;
+
+    d[0] = qwc | 0x30000000;
+    d[1] = addr;
+    *cur = d + 2;
+    *(*cur)++ = 0;
+    *(*cur)++ = 0;
+#else
+    send_ref(qwc, addr);
+#endif
+}
+
 /* Writes a TEXFLUSH into the chain. */
 static inline void send_texflush(void)
 {
@@ -412,20 +430,44 @@ static inline void send_texflush(void)
     g_70000158_SET(d + 12);
 }
 
-/* 0x00147F70, 0xFC bytes. Sends palette `frame` and the pixels of a tm3 texture, then a
+/* The same in the original's form: the tag through the cursor, then the A+D quadwords. */
+static inline void send_texflush_w(void)
+{
+#ifndef SW2E_PC
+    u32 **cur = (u32 **)0x70000158;
+    u64 *q;
+    u32 *d = *cur;
+
+    d[0] = 0x10000002;
+    d[1] = 0;
+    *cur = d + 2;
+    *(*cur)++ = 0;
+    *(*cur)++ = 0x50000002;
+    q = (u64 *)*cur;
+    q[0] = 0x1000000000008001;
+    q[1] = 0xE;
+    q[2] = 0;
+    q[3] = 0x3F;
+    *cur = (u32 *)(q + 4);
+#else
+    send_texflush();
+#endif
+}
+
+/* 0x00147F70, 0xFC bytes, matching. Sends palette `frame` and the pixels of a tm3 texture, then a
  * TEXFLUSH. */
 void func_00147F70(Tm3 *t, int frame)
 {
-    send_ref(t->palette_qwc[0], (u32)PS2_ADDR(SW2E_PGET(u8 *, t->palette[frame])));
-    send_ref(t->qwc, (u32)PS2_ADDR(SW2E_PGET(u8 *, t->tdata)));
-    send_texflush();
+    send_ref_w(t->palette_qwc[0], (u32)PS2_ADDR(SW2E_PGET(u8 *, t->palette[frame])));
+    send_ref_w(t->qwc, (u32)PS2_ADDR(SW2E_PGET(u8 *, t->tdata)));
+    send_texflush_w();
 }
 
-/* 0x00148070, 0xC0 bytes. Sends palette `frame` only, then a TEXFLUSH. */
+/* 0x00148070, 0xC0 bytes, matching. Sends palette `frame` only, then a TEXFLUSH. */
 void func_00148070(Tm3 *t, int frame)
 {
-    send_ref(t->palette_qwc[0], (u32)PS2_ADDR(SW2E_PGET(u8 *, t->palette[frame])));
-    send_texflush();
+    send_ref_w(t->palette_qwc[0], (u32)PS2_ADDR(SW2E_PGET(u8 *, t->palette[frame])));
+    send_texflush_w();
 }
 
 /* 0x00148130, 0x20 bytes, matching. Clears a model. */
@@ -539,11 +581,11 @@ void func_00148420(Model *m, u8 *info)
     m->alpha = info[0x99];
 }
 
-/* 0x00148460, 0x80 bytes. Sends a model's parts. */
+/* 0x00148460, 0x80 bytes, matching. Sends a model's parts. */
 void func_00148460(Model *m)
 {
-    ModelPart *part;
     u32 i;
+    ModelPart *part;
 
 #ifdef SW2E_PC
     /* A rare battle-start crash (1 run in 5, Kanto invasion) read 0x50000002 (a VIF DIRECT word)
@@ -558,20 +600,20 @@ void func_00148460(Model *m)
 
     for (i = 0; i < m->count; i++, part++) {
         if (part->qwc != 0)
-            send_ref(part->qwc, (u32)PS2_ADDR(SW2E_PGET(u32 *, part->pdata)));
+            send_ref_w(part->qwc, (u32)PS2_ADDR(SW2E_PGET(u32 *, part->pdata)));
     }
 }
 
-/* 0x001484E0, 0xB8 bytes. Sends a model's parts, each after its VU1 header. */
+/* 0x001484E0, 0xB8 bytes, matching. Sends a model's parts, each after its VU1 header. */
 void func_001484E0(Model *m)
 {
-    ModelPart *part = SW2E_PGET(ModelPart *, m->parts);
     u32 i;
+    ModelPart *part = SW2E_PGET(ModelPart *, m->parts);
 
     for (i = 0; i < m->count; i++, part++) {
         if (part->qwc != 0) {
-            send_ref(2, (u32)PS2_ADDR(SW2E_PGET(u8 *, part->header)));
-            send_ref(part->qwc, (u32)PS2_ADDR(SW2E_PGET(u32 *, part->pdata)));
+            send_ref_w(2, (u32)PS2_ADDR(SW2E_PGET(u8 *, part->header)));
+            send_ref_w(part->qwc, (u32)PS2_ADDR(SW2E_PGET(u32 *, part->pdata)));
         }
     }
 }
@@ -1593,6 +1635,24 @@ static inline void dma_put(u32 a, u32 b, u32 c, u32 d)
     g_70000158_SET(p + 4);
 }
 
+/* The same as dma_put, the last two words written one at a time through the cursor (the
+ * original's reloads of it). */
+static inline void dma_put_w(u32 a, u32 b, u32 c, u32 d)
+{
+#ifndef SW2E_PC
+    u32 *p = g_70000158;
+    u32 **cur = (u32 **)0x70000158;
+
+    p[0] = a;
+    p[1] = b;
+    *cur = p + 2;
+    *(*cur)++ = c;
+    *(*cur)++ = d;
+#else
+    dma_put(a, b, c, d);
+#endif
+}
+
 /* Copies `n` words into the chain. */
 static inline void dma_copy(const void *from, int n)
 {
@@ -1831,6 +1891,9 @@ extern struct {
     float d;                 /* 0x0056CCDC */
 } g_0056CCD0;
 extern u8 g_0041FD00[], g_0041EC00[], g_00420E00[];   /* VU1 microprograms (MPG packets) */
+#ifndef SW2E_PC
+extern u8 g_0041FC58[], g_00420DE8[];   /* their ends */
+#endif
 
 /* 0x0014FCB0, 0x148 bytes. Sends a camera to VU1: the set-up packet, the fog / depth settings
  * (the camera's +0x210 scaled by 65525), its position (+0x1C0) and its matrix (+0x100). */
@@ -1846,18 +1909,30 @@ void func_0014FCB0(u8 *cam)
     dma_copy(cam + 0x100, 16);
 }
 
-/* 0x0014FE00, 0xA8 bytes. Loads the VU1 microprogram at 0x0041FD00 and starts it. */
+/* 0x0014FE00, 0xA8 bytes, matching. Loads the VU1 microprogram at 0x0041FD00 and starts it. */
 void func_0014FE00(void)
 {
+#ifdef SW2E_PC
     dma_put(0x3000010F, (u32)PS2_ADDR(g_0041FD00), 0x0300023C, 0x0200008B);
     dma_put(0x10000000, 0, 0, 0x1500000C);
+#else   /* the size from the microprogram's end (0x0041FD00 + 0x10E8) */
+    dma_put_w((((u32)(g_00420DE8 - g_0041FD00) + 0xF) >> 4) | 0x30000000, (u32)g_0041FD00,
+              0x0300023C, 0x0200008B);
+    dma_put_w(0x10000000, 0, 0, 0x1500000C);
+#endif
 }
 
-/* 0x0014FEB0, 0xA8 bytes. Loads the VU1 microprogram at 0x0041EC00 and starts it. */
+/* 0x0014FEB0, 0xA8 bytes, matching. Loads the VU1 microprogram at 0x0041EC00 and starts it. */
 void func_0014FEB0(void)
 {
+#ifdef SW2E_PC
     dma_put(0x30000106, (u32)PS2_ADDR(g_0041EC00), 0x0300023C, 0x0200008B);
     dma_put(0x10000000, 0, 0, 0x1500000C);
+#else   /* the size from the microprogram's end (0x0041EC00 + 0x1058) */
+    dma_put_w((((u32)(g_0041FC58 - g_0041EC00) + 0xF) >> 4) | 0x30000000, (u32)g_0041EC00,
+              0x0300023C, 0x0200008B);
+    dma_put_w(0x10000000, 0, 0, 0x1500000C);
+#endif
 }
 
 /* 0x0014FF60, 0x178 bytes. Sends a camera's two matrices (+0xC0 to VU1 address 3, +0x80 to 7),
@@ -1878,7 +1953,7 @@ static inline void gs_test_alpha_zbuf(u64 test)
 {
     u64 *q;
 
-    dma_put(0x10000004, 0, 0, 0x50000004);
+    dma_put_w(0x10000004, 0, 0, 0x50000004);
     q = (u64 *)g_70000158;
     q[0] = 0x1000000000008003;
     q[1] = 0xE;
@@ -1886,18 +1961,18 @@ static inline void gs_test_alpha_zbuf(u64 test)
     q[3] = 0x47;
     q[4] = 0x44;
     q[5] = 0x42;
-    q[6] = (u64)func_00100FE0() | 0x3A000000;
+    q[6] = (u64)(u32)func_00100FE0() | 0x3A000000;
     q[7] = 0x4E;
     g_70000158_SET((u32 *)(q + 8));
 }
 
-/* 0x001500E0, 0xD8 bytes. The depth and alpha tests, the alpha reference being `ref`. */
+/* 0x001500E0, 0xD8 bytes, matching. The depth and alpha tests, the alpha reference being `ref`. */
 void func_001500E0(u32 ref)
 {
     gs_test_alpha_zbuf((u64)(ref & 0xFF) << 4 | 0x5000B);
 }
 
-/* 0x001501C0, 0xCC bytes. The same with the alpha test off. */
+/* 0x001501C0, 0xCC bytes, matching. The same with the alpha test off. */
 void func_001501C0(void)
 {
     gs_test_alpha_zbuf(0x5C00D);

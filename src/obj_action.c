@@ -138,7 +138,7 @@ extern u8 *g_0045D2F0;
 #endif
 extern u8 g_0073DC98[], g_0073DF28[];
 extern u8 g_00669D60[];
-extern int g_00669DB8, g_00669F6C;
+extern int g_00669DB8[], g_00669F6C[];
 
 #define UNITS PS2_GETP(u8 *, 0x700001D0)       /* (scratchpad) the stage units (0x70 bytes each) */
 #define UNITS_SET(v) PS2_SETP(0x700001D0, v)
@@ -163,6 +163,8 @@ u8 func_0027E460(int k)
     return g_0045D544[k];
 }
 
+#pragma push
+#pragma opt_strength_reduction off
 /* 0x0027E470, 0x180 bytes. Steps the running actions (frees those that end). */
 void func_0027E470(void)
 {
@@ -176,21 +178,24 @@ void func_0027E470(void)
         if (a->kind == 0x1F)
             continue;
         t = &g_0043FE40[a->kind];
-        if (slow != 0 && (t->flags & 8) != 0)
+        if (slow != 0 && (t->flags & 8) != 0) {
+            if (t->end != 0)
+                OBJ_FN(t, end)(a);
             continue;
+        }
         if ((t->flags & 0x10) == 0) {
-            g_0045D554 = g_70000878;
-            g_0045D550 = g_70000874;
+            *(float *)&g_0045D554 = g_70000878;
+            *(float *)&g_0045D550 = *(float *)PS2_PTR(0x70000874);
         } else {
-            g_0045D554 = 0.02f;
-            g_0045D550 = 0x42480000;
+            *(u32 *)&g_0045D554 = 0x3CA3D70A;   /* 0.02f */
+            g_0045D550 = 0x42480000;            /* 50.0f */
         }
         a->time += g_0045D554;
         if (OBJ_FN(t, step)(a) != 0) {
             if (a->owner == 0) {
-                u32 j;
+                u32 j, n = g_0045D564;
 
-                for (j = 0; j < g_0045D564; j++) {
+                for (j = 0; j < n; j++) {
                     if (a == ACT_AT(j)) {
                         ACT_SET(j, 0);
                         break;
@@ -200,11 +205,10 @@ void func_0027E470(void)
                 SW2E_PGET(u8 *, a->owner)[0x6A] = 0xFF;
             }
             a->kind = 0x1F;
-        } else if (t->end != 0) {
-            OBJ_FN(t, end)(a);
         }
     }
 }
+#pragma pop
 
 /* 0x0027E5F0, 0x14 bytes, matching. Map object `k`'s running action. */
 ObjAct *func_0027E5F0(int k)
@@ -380,56 +384,82 @@ int func_0027EA70(u32 k, u8 *u, u32 flags)
     return 1;
 }
 
-/* 0x0027EB10, 0x12C bytes. Applies map object `arg[0]`'s action (`arg[1]`) to stage unit `n`. */
+/* 0x0027EB10, 0x12C bytes, matching. Applies map object `arg[0]`'s action (`arg[1]`) to stage unit `n`. */
 int func_0027EB10(int n, u32 a)
 {
     int *arg = (int *)PS2_PTR(a);
     u8 *u = UNITS + n * 0x70;
     ObjKind *t = OBJ_KIND(arg[0]);
-    u32 f;
+    int on, open;
 
-    if (func_0027EA70(arg[0], u, t->flags) == 0)
-        return 0;
-    f = t->flags;
-    if (OBJ_FN(t, apply)(u, (u8)arg[1]) == 0)
-        return 0;
-    if ((f & 1) != 0) {
-        u8 c = (u8)arg[1];
-        int open;
-
-        if (c == 3 || c == 1)
-            open = 0;
-        else
-            open = c == 2 || c == 0;
-        if (open)
-            u[0x69] |= 8;
-        else
-            u[0x69] &= 0xF7;
+    if (func_0027EA70(arg[0], u, t->flags) != 0) {
+        on = (t->flags & 1) != 0;
+        if (OBJ_FN(t, apply)(u, (u8)arg[1]) != 0) {
+            if (on) {
+            switch ((u8)arg[1]) {
+            default:
+                open = 0;
+                break;
+            case 0:
+            case 2:
+                open = 1;
+                break;
+            case 1:
+            case 3:
+                open = 0;
+                break;
+            }
+            if (open)
+                u[0x69] |= 8;
+            else
+                u[0x69] &= 0xF7;
+            }
+            return 1;
+        }
     }
-    return 1;
+    return 0;
 }
 
-/* 0x0027EC40, 0x144 bytes. Applies it again when the unit's open flag and the object's differ. */
+/* 0x0027EC40, 0x144 bytes, matching. Applies it again when the unit's open flag and the object's differ. */
 int func_0027EC40(int n, u32 a)
 {
     int *arg = (int *)PS2_PTR(a);
     u8 *u = UNITS + n * 0x70;
     ObjKind *t = OBJ_KIND(arg[0]);
     u8 c;
-    int on, open;
+    int on, open, cur;
 
-    if (func_0027EA70(arg[0], u, t->flags) == 0)
-        return 0;
-    c = (u8)arg[1];
-    on = (g_0045D54C[n] & 8) != 0;
-    if (c == 3 || c == 1)
-        open = 0;
-    else
-        open = c == 2 || c == 0;
-    if (open) {
-        if ((u[0x69] & 8) == 0 && on)
-            return OBJ_FN(t, apply)(u, c);
-    } else if ((u[0x69] & 8) != 0 && !on) {
+    if (func_0027EA70(arg[0], u, t->flags) != 0) {
+        on = (g_0045D54C[n] & 8) != 0;
+        cur = u[0x69] & 8;
+        c = (u8)arg[1];
+        switch (c) {
+        default:
+            open = 0;
+            break;
+        case 0:
+        case 2:
+            open = 1;
+            break;
+        case 1:
+        case 3:
+            open = 0;
+            break;
+        }
+        if (open) {
+            if (cur == 0) {
+                if (on)
+                    goto apply;
+            }
+            return 0;
+        } else {
+            if (cur != 0) {
+                if (!on)
+                    goto apply;
+            }
+            return 0;
+        }
+apply:
         return OBJ_FN(t, apply)(u, c);
     }
     return 0;
@@ -459,24 +489,33 @@ int func_0027ED90(int k, u8 how)
     return 0;
 }
 
-/* 0x0027EE00, 0x124 bytes. Map object `k` acts (`how`) on its units. */
+/* 0x0027EE00, 0x124 bytes, matching. Map object `k` acts (`how`) on its units. */
 int func_0027EE00(int k, int how)
 {
-    u8 *o = g_0045D540 + k * 3;
-    ObjKind *t = &g_0043FE40[o[0]];
+    int r, ok;
+    u8 *o;
+    ObjKind *t;
     int arg[2];
 
-    arg[0] = k;
     *(u8 *)&arg[1] = how;
-    if (t->before != 0 && OBJ_FN(t, before)(k, o + 2, how) == 0)
-        return 0;
-    if (t->each == 0)
-        return 0;
-    if (OBJ_FN(t, each)(o + 2, PS2_CODE(func_0027EB10), PS2_ADDR(arg)) == 0)
-        return 0;
-    if (t->after != 0 && OBJ_FN(t, after)(k, o + 2, how) == 0)
-        return 0;
-    return 1;
+    arg[0] = k;
+    o = g_0045D540 + k * 3;
+    t = &g_0043FE40[o[0]];
+    if (t->before == 0 || OBJ_FN(t, before)(k, o + 2, how) != 0) {
+        if (t->each != 0) {
+#ifdef SW2E_PC
+            r = OBJ_FN(t, each)(o + 2, PS2_CODE(func_0027EB10), PS2_ADDR(arg));
+#else
+            r = ((int (*)(u8 *, void *, void *))t->each)(o + 2, func_0027EB10, arg);
+#endif
+            ok = r != 0 && (t->after == 0 || OBJ_FN(t, after)(k, o + 2, how) != 0);
+            if (ok)
+                return r;
+            r = 0;
+            return r;
+        }
+    }
+    return 0;
 }
 
 /* 0x0027EF30, 0xA4 bytes, matching. Refreshes map object `k` (its two-way kinds, then its reset). */
@@ -493,18 +532,24 @@ void func_0027EF30(int k)
         OBJ_FN(t, reset)(k, o + 2, g_0045D548[k]);
 }
 
-/* 0x0027EFE0, 0xD4 bytes. Applies map object `k`'s state again (`how`) where it changed. */
+/* 0x0027EFE0, 0xD4 bytes, matching. Applies map object `k`'s state again (`how`) where it changed. */
 void func_0027EFE0(int k, int how)
 {
-    u8 *o = g_0045D540 + k * 3;
-    ObjKind *t = &g_0043FE40[o[0]];
+    u8 *o;
+    ObjKind *t;
     int arg[2];
 
-    arg[0] = k;
     *(u8 *)&arg[1] = how;
+    arg[0] = k;
+    o = g_0045D540 + k * 3;
+    t = &g_0043FE40[o[0]];
     if (t->before != 0 && OBJ_FN(t, before)(k, o + 2, how) == 0)
         return;
+#ifdef SW2E_PC
     if (t->each != 0 && OBJ_FN(t, each)(o + 2, PS2_CODE(func_0027EC40), PS2_ADDR(arg)) != 0 && t->after != 0)
+#else
+    if (t->each != 0 && ((int (*)(u8 *, void *, void *))t->each)(o + 2, func_0027EC40, arg) != 0 && t->after != 0)
+#endif
         OBJ_FN(t, after)(k, o + 2, how);
 }
 
@@ -545,18 +590,27 @@ void func_0027F160(int k, char how)
     if (k < 3) {
         func_0027ED90(k, how);
     } else if ((u32)k < g_0045D564) {
-        char side = g_0045D540[k * 3 + 1];
-        int other = g_00669DB8 == 2 ? side != 0 : side == 1;
+        u32 side = g_0045D540[k * 3 + 1];
+        int other = g_00669DB8[0] == 2 ? side != 0 : side == 1;
 
         if (other) {
-            if (how == 3)
-                how = 2;
-            else if (how == 1)
-                how = 0;
-            else if (how == 2)
-                how = 3;
-            else if (how == 0)
-                how = 1;
+            u8 h = how;
+
+            switch (h) {
+            case 0:
+                h = 1;
+                break;
+            case 2:
+                h = 3;
+                break;
+            case 1:
+                h = 0;
+                break;
+            case 3:
+                h = 2;
+                break;
+            }
+            how = h;
         }
         func_0027EE00(k, how);
     }
@@ -580,27 +634,37 @@ float func_0027F2B0(void)
 
 #pragma push
 #pragma opt_propagation off
-/* 0x0027F2C0, 0x16C bytes. Sets the objects for the battle start (or loads them when resuming). */
+#pragma opt_strength_reduction off
+/* 0x0027F2C0, 0x16C bytes, matching. Sets the objects for the battle start (or loads them when resuming). */
 void func_0027F2C0(void)
 {
-    if (g_00669F6C == 1) {
+    u32 n, k, off;
+
+    if (g_00669F6C[0] == 1) {
         func_0027F6F0();
     } else {
-        u32 n = func_00196A10(), k;
-
-        for (k = 0; k < n; k++)
-            func_0027E800(UNITS + k * 0x70, 0);
-        for (k = 1; k < g_0045D564; k++) {
-            u8 *o = g_0045D540 + k * 3;
-            int other = g_00669DB8 == 2 ? o[1] != 0 : o[1] == 1;
-
-            if (other)
-                func_0027EE00(k, 2);
-            else if ((g_0043FE40[o[0]].flags & 0x20) != 0)
-                func_0027EE00(k, 3);
+        k = 0;
+        n = func_00196A10();
+        if (n != 0) {
+            off = 0;
+            do {
+                func_0027E800(UNITS + off, 0);
+                k++;
+                off += 0x70;
+            } while (k < n);
         }
     }
-    if (g_00669F6C == 1)
+    for (k = 1; k < g_0045D564; k++) {
+        u8 *o = g_0045D540 + k * 3;
+        u32 b = o[1];
+        int other = g_00669DB8[0] == 2 ? b != 0 : b == 1;
+
+        if (other)
+            func_0027EE00(k, 2);
+        else if ((g_0043FE40[o[0]].flags & 0x20) != 0)
+            func_0027EE00(k, 3);
+    }
+    if (g_00669F6C[0] == 1)
         func_0027F980();
     func_001F5870();
 }
@@ -615,23 +679,28 @@ void func_0027F430(void)
 
 /* 0x0027F460, 0x16C bytes. Resets the objects: the map's gates marked, no actions, every kind's
  * own reset. */
+extern u8 g_0073DA20[];
+#pragma push
+#pragma opt_unroll_loops on
 void func_0027F460(void)
 {
-    u8 n = g_0045D2F0[0x10A];
-    u32 k;
+    u8 *s = g_0045D2F0;
+    u32 n = s[0x10A];
+    int k;
+    u32 j;
 
     for (k = 0; k < n; k++) {
-        if ((char)(PS2_LOADP(u8 *, (g_0045D2F0 + 0x10C)))[k * 0xC + 0xB] != -1) {
-            u8 b = 1 << (k & 7);
+        if ((PS2_LOADP(u8 *, (s + 0x10C)))[k * 0xC + 0xB] != 0xFF) {
+            u8 b = 1 << (k % 8);
 
-            g_0073DC98[(int)k >> 3] |= b;
-            g_0073DF28[(int)k >> 3] |= b;
+            g_0073DA20[0x278 + (k >> 3)] |= b;
+            g_0073DA20[0x508 + (k >> 3)] |= b;
         }
     }
     func_00118850((unsigned char *)(g_0045D560), g_0045D564 << 2);
     func_00118850((unsigned char *)(g_007720C0), 600);
-    for (k = 0; k < 0x32; k++)
-        g_007720C0[k].kind = 0x1F;
+    for (j = 0; j < 0x32; j++)
+        g_007720C0[j].kind = 0x1F;
     func_001185E0(g_0045D544, 1, 3);
     func_002BBE70();
     func_002BCA70();
@@ -642,6 +711,7 @@ void func_0027F460(void)
     func_002C3D60();
     func_002C4570();
 }
+#pragma pop
 
 /* 0x0027F5D0, 0x38 bytes, matching. Sets up the objects. */
 void func_0027F5D0(void)
@@ -660,17 +730,27 @@ void func_0027F6D0(u32 *table)
     g_0045D540_SET((u8 *)(table + 1));
 }
 
-/* 0x0027F800, 0x17C bytes. Keeps the map's state for a save point: per stage unit its flag bits
+/* 0x0027F800, 0x17C bytes, matching. Keeps the map's state for a save point: per stage unit its flag bits
  * 0, 1, 2, 3 and 6 (at 0x0076F8C0, g_0045D54C), per map object its kind's state byte (0 without
  * a getter; at 0x0076F7C0, g_0045D548); then the battle objects are emptied (0x00247AF0). */
 void func_0027F800(void)
 {
     u32 n = func_00196A10(), k;
+#ifndef SW2E_PC
+    extern u8 g_0076F8C0[], g_0076F7C0[];
+#define SAVE_FLAGS g_0076F8C0
+#define SAVE_STATES g_0076F7C0
+#else
+#define SAVE_FLAGS ((u8 *)PS2_PTR(0x0076F8C0))
+#define SAVE_STATES ((u8 *)PS2_PTR(0x0076F7C0))
+#endif
 
-    g_0045D54C_SET((u8 *)PS2_PTR(0x0076F8C0));
+    g_0045D54C_SET(SAVE_FLAGS);
     for (k = 0; k < n; k++) {
-        u8 f = ((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x700001D0)))[k * 0x70 + 0x69], b = (f & 1) != 0;
+        u8 f = ((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x700001D0)))[k * 0x70 + 0x69], b = 0;
 
+        if ((f & 1) != 0)
+            b |= 1;
         if ((f & 2) != 0)
             b |= 2;
         if ((f & 4) != 0)
@@ -679,9 +759,9 @@ void func_0027F800(void)
             b |= 0x40;
         if ((f & 8) != 0)
             b |= 8;
-        ((u8 *)PS2_PTR(0x0076F8C0))[k] = b;
+        g_0045D54C[k] = b;
     }
-    g_0045D548_SET((u8 *)PS2_PTR(0x0076F7C0));
+    g_0045D548_SET(SAVE_STATES);
     for (k = 0; k < g_0045D564; k++) {
         u8 *o = g_0045D540 + k * 3;
         ObjKind *t = &g_0043FE40[o[0]];
@@ -692,4 +772,6 @@ void func_0027F800(void)
             g_0045D548[k] = (u8)OBJ_FN(t, state)(k, o + 2);
     }
     func_00247AF0();
+#undef SAVE_FLAGS
+#undef SAVE_STATES
 }

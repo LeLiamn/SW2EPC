@@ -63,7 +63,14 @@ extern u8 g_007BA7FC[0x18];
 extern u8 g_007BBC80[0x18];
 extern u8 g_007BBE80[0x18];
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+#define func_0039FC30 func_0039FC30_int   /* the original caller here leaves its argument in a0 */
+#endif
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+#undef func_0039FC30
+int func_0039FC30();
+#endif
 
 #define true 1
 #define false 0
@@ -892,7 +899,7 @@ void func_001EE3B0(u8 *param_1)
     }
 }
 
-/* 0x001F5EB0, 0x1BC bytes. */
+/* 0x001F5EB0, 0x1BC bytes, matching. */
 void func_001F5EB0(u8 *o, int go)
 {
     int id = *(u16 *)(o + 0x54);
@@ -904,9 +911,10 @@ void func_001F5EB0(u8 *o, int go)
             func_001F5A60(o, 0, (float *)(e + 0x10), 0);
             o[0x66] = 1;
             o[0x65] |= 0x10;
-            return;
         }
-    } else if (o[0x5B] == 4 || go == 0) {
+        return;
+    }
+    if (o[0x5B] == 4 || go == 0) {
         o[0x66] = 5;
     } else if (c != 0 && func_0027F140(c) < 2) {
         o[0x66] = 5;
@@ -1286,7 +1294,7 @@ void func_003A0220(int param_1, int param_2)
     func_003A0D90(param_1, param_2 != 0 ? func_0039FBF0(param_1) : 0x7F);
 }
 
-/* 0x003A2940, 0xC0 bytes. */
+/* 0x003A2940, 0xC0 bytes, matching. */
 void func_003A2940(int param_1, int param_2)
 {
     int iVar4;
@@ -1298,7 +1306,11 @@ void func_003A2940(int param_1, int param_2)
   
   lVar2 = func_0039FC70(param_1);
   if ((lVar2 != 0) && (param_2 != 0)) {
+#ifdef SW2E_PC
     uVar3 = func_0039FC30(param_1);
+#else
+    uVar3 = func_0039FC30();   /* param_1 is still in a0 (func_0039FC70 leaves it) */
+#endif
     uVar1 = func_003A0DD0(uVar3);
     puVar5 = (u8 *)PS2_PTR(param_2);
     *puVar5 = uVar1;
@@ -1306,10 +1318,8 @@ void func_003A2940(int param_1, int param_2)
     puVar5[1] = uVar1;
     iVar4 = 0;
     do {
-      uVar1 = func_003A1070(param_1,iVar4);
-      puVar5[iVar4 + 2] = uVar1;
-      uVar1 = func_003A1180(param_1,iVar4);
-      puVar5[iVar4 + 10] = uVar1;
+      puVar5[iVar4 + 2] = func_003A1070(param_1,iVar4);
+      puVar5[iVar4 + 10] = func_003A1180(param_1,iVar4);
       iVar4 = iVar4 + 1;
     } while (iVar4 < 8);
     uVar1 = func_003A0F60(param_1);

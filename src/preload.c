@@ -260,24 +260,25 @@ void func_002798B0(int a)
     }
 }
 
-/* 0x00279A10, 0x104 bytes. Sets up what was loaded. */
+/* 0x00279A10, 0x104 bytes, matching. Sets up what was loaded. */
 void func_00279A10(void)
 {
+    KeepLists *kl = g_0076F650_k;
     int i, j;
 
     for (i = 0; i < 0x40; i++) {
-        if ((char)g_0076F650[i] != -1)
-            func_001BD2C0(g_0076F650[i]);
+        if (kl->units[i] != 0xFF)
+            func_001BD2C0(kl->units[i]);
     }
     for (i = 0; i < 0x6A; i++) {
-        if (g_0076F690[i] != 0xFF)
-            func_0017C7D0(g_0076F690[i] & 0x7F);
+        if (kl->motions[i] != 0xFF)
+            func_0017C7D0(kl->motions[i] & 0x7F);
     }
     func_001BE030();
-    for (i = 0; i < 3; i++) {
-        for (j = 0; j < 0x8D; j++) {
-            if ((char)g_0076F6FA[j] != -1)
-                func_0016D060(g_0076F6FA[j], (void *)PS2_PTR(g_0045CE30[i]), 0);
+    for (j = 0; j < 3; j++) {
+        for (i = 0; i < 0x8D; i++) {
+            if (kl->weapons[i] != 0xFF)
+                func_0016D060(kl->weapons[i], (void *)PS2_PTR((short)g_0045CE30[j]), 0);
         }
     }
     func_002A7BF0();
@@ -297,12 +298,23 @@ void func_00279B20(void)
 /* Decodes packed file `src` into `out` with a window of `bits` bits: 64-bit flag words from +0x10
  * (bit set: a literal byte, clear: a back reference of 16 bits, length in its top bits + 3,
  * 0 ends). */
-static void unpack(u8 *src, u8 *out, int bits)
+static inline void unpack(u8 *src, u8 *out, int bits)
 {
-    u64 *flags = (u64 *)(src + 8), mask = 0;
-    u16 *refs = (u16 *)(src + (*(u32 *)(src + 8) & ~3));
-    u8 *lits = src + (*(u32 *)(src + 0xC) & ~3), *dst = out;
-    u32 n = 0, win = (1 << bits) - 1;
+    u16 *refs;
+    u64 mask;
+    u64 *flags;
+    int win;
+    int n;
+    u8 *base;
+    u8 *lits;
+
+    flags = (u64 *)(src + 8);
+    mask = 0;
+    base = out;
+    refs = (u16 *)(src + (*(u32 *)(src + 8) & ~3));
+    lits = src + (*(u32 *)(src + 0xC) & ~3);
+    n = 0;
+    win = (1 << bits) - 1;
 
     for (;;) {
         u16 r;
@@ -316,20 +328,20 @@ static void unpack(u8 *src, u8 *out, int bits)
         }
         if ((*flags & mask) != 0) {
             n++;
-            *dst++ = *lits++;
+            *out++ = *lits++;
             continue;
         }
         r = *refs;
         if ((r & win) == 0)
             return;
-        from = out + (n & ~win) + (r & win) - 1;
-        if ((n & win) < (u32)(r & win))
+        from = base + ((n & ~win) + (r & win) - 1);
+        if ((n & win) < (r & win))
             from -= win + 1;
         len = (r >> bits) + 3;
         refs++;
         n += len;
         for (; len != 0; len--)
-            *dst++ = *from++;
+            *out++ = *from++;
     }
 }
 

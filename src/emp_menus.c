@@ -591,31 +591,31 @@ void func_00388200(int a, int k);
 int func_00388DA0(void);
 void func_0011ED38(void *p, int v, int n);
 
-/* 0x003E74B0, 0x118 bytes. Plays the current line's voice. */
+/* 0x003E74B0, 0x118 bytes, matching. Plays the current line's voice. */
 void func_003E74B0(void)
 {
     u8 *p = func_00391250();
     int s = -1, i = *(int *)(p + 0x94);
-    int j = *(short *)(p + 0x14C) + *(short *)(p + 0x14E), v = g_0041D680[i];
+    int v = g_0041D680[i] * 0x100, j = *(short *)(p + 0x14C) + *(short *)(p + 0x14E);
 
     switch (*(int *)(p + 0xC)) {
     case 0:
         func_0023AA40();
         func_0023AC40();
-        func_0023AD10(v * 0x100 + g_0041D710[j], 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_0023AD10(v + g_0041D710[j], 0, 0x2CDC, 0x2CDC, 0x1000);
         break;
     case 1:
     case 2:
     case 3:
     case 4:
     case 5:
-        s = *(short *)(p + 0xF0 + j * 2) + g_0041D740[i];
-        if (s != -1) {
-            func_0023AC40();
-            func_0023AB00(s, 1);
-            func_0023A180(s, 0, 0);
-        }
+        s = ((short *)(p + 0xF0))[j] + g_0041D740[i];
         break;
+    }
+    if (s != -1) {
+        func_0023AC40();
+        func_0023AB00(s, 1);
+        func_0023A180(s, 0, 0);
     }
 }
 
@@ -671,39 +671,46 @@ int func_003E76C0(void)
     return r;
 }
 
-/* 0x003E7770, 0x23C bytes. The officer list's frame (up/down, wrapping with the pad). */
+/* 0x003E7770, 0x23C bytes, matching. The officer list's frame (up/down, wrapping with the pad). */
 void func_003E7770(void)
 {
     u8 *m = MENU5();
-    int n = *(int *)(m + *(int *)(m + 0x210) * 4 + 0x1E0);
+    int n = ((int *)(m + 0x1E0))[*(int *)(m + 0x210)];
     int a = PAD1_PRESSED(), b = PAD1_REPEAT();
-    int *line = (int *)(m + 0x214);
 
+#define LINE (*(int *)(m + 0x214))
     if ((a & 0x10) != 0) {
         func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
         func_003E7600(*(int *)(m + 0x218) - 7);
-        *line = *(int *)(m + 0x210);
+        LINE = *(int *)(m + 0x210);
         *(int *)(m + 0x218) = -1;
         func_003E75D0(0);
     } else if ((a & 0x4000) != 0) {
         if (n > 1) {
             func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            *line = *line == n - 1 ? 0 : *line + 1;
+            if (LINE == n - 1)
+                LINE = 0;
+            else
+                LINE = LINE + 1;
         }
     } else if ((a & 0x1000) != 0) {
         if (n > 1) {
             func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            *line = *line == 0 ? n - 1 : *line - 1;
+            if (LINE == 0)
+                LINE = n - 1;
+            else
+                LINE = LINE - 1;
         }
     } else if ((b & 0x4000) != 0) {
-        if (*line < n - 1) {
+        if (LINE < n - 1) {
             func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            (*line)++;
+            LINE++;
         }
-    } else if ((b & 0x1000) != 0 && *line > 0) {
+    } else if ((b & 0x1000) != 0 && LINE > 0) {
         func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-        (*line)--;
+        LINE--;
     }
+#undef LINE
 }
 
 /* 0x003E79B0, 0x8 bytes, matching. */

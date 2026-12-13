@@ -270,21 +270,29 @@ void func_003D6510(void)
     }
 }
 
-/* 0x003DAF70, 0x138 bytes. Post-battle: builds the item record of the current player's found
+/* 0x003DAF70, 0x138 bytes, matching. Post-battle: builds the item record of the current player's found
  * item (19-byte records at 0x00428B78; record 0x1D for result 0x1A) and draws its panel. */
 void func_003DAF70(void)
 {
     u8 *s = func_0021A630();
     int cur = *(int *)(s + 0x1C);
-    u8 *p = s + cur * 0x52;
+    u8 *p = s + cur * 0x52 + 0x1008;
     const u8 *rec;
     u8 buf[20];
     int k, i;
 
-    k = func_002F57A0(p[0x1008 + p[0x1059] * 0x14]);
-    if (*(int *)(s + 0x1674 + *(int *)(s + 0x1C) * 4) == 0x1A)
+    k = func_002F57A0(p[p[0x51] * 0x14]);
+    if (((int *)(s + 0x1674))[*(int *)(s + 0x1C)] == 0x1A)
         k = 0x1D;
+#ifdef SW2E_PC
     rec = (const u8 *)PS2_PTR(0x00428B78 + k * 0x13);
+#else
+    {
+        extern u8 g_00426620[];
+
+        rec = g_00426620 + k * 0x13 + 0x2558;
+    }
+#endif
 
     buf[0] = rec[0];
     buf[1] = rec[1];
@@ -360,7 +368,7 @@ void func_003DDBD0(int bank, int tex, int x, int y, int w, int h, int layer, u8 
     }
 }
 
-/* 0x003DE580, 0x180 bytes. Post-battle weapon page: draws the weapon panel (box at +0x115C) and
+/* 0x003DE580, 0x180 bytes, matching. Post-battle weapon page: draws the weapon panel (box at +0x115C) and
  * puts the help line of the selected item or skill (message 0..15 from table 0x0041CF00). */
 void func_003DE580(void)
 {
@@ -370,8 +378,18 @@ void func_003DE580(void)
     short xy[4];                        /* (func_001AE550 writes a whole rectangle) */
     u8 al;
     int v;
+#ifdef SW2E_PC
+#define HELP_MSG ((int *)PS2_PTR(0x0041CF00))
+#else
+    extern int g_0041CF00[];
+#define HELP_MSG g_0041CF00
+#endif
 
-    if (c != 0 && c != 0xFF)
+    if (c == 0 || c == 0xFF)
+        v = 0;
+    else
+        v = 1;
+    if (v != 0)
         return;
 
     func_003DDA00();
@@ -385,19 +403,22 @@ void func_003DE580(void)
         int k = *(int *)(box + 0x1C);
 
         if (k != 6) {
-            int e = *(int *)(s + *(int *)(s + 0x1C) * 0x30 + k * 8 + 0x16EC);
+            typedef struct { float a, b; } F2;
+            F2 r = ((F2 (*)[6])(s + 0x16EC))[*(int *)(s + 0x1C)][k];
+            int e = *(int *)&r.a;
 
             if (e < 0x10)
-                v = *(int *)PS2_PTR(0x0041CF00 + e * 4);
+                v = HELP_MSG[e];
         }
     } else if (*(int *)(box + 0x18) == 1) {
         u8 b = box[*(int *)(box + 0x20) + 0x3E];
 
         if (b < 10)
-            v = *(int *)PS2_PTR(0x0041CF00 + b * 4);
+            v = HELP_MSG[b];
     }
     if (v < 0x10)
         func_003838B0(PS2_ADDR(func_00373030(v)), 2);
+#undef HELP_MSG
 }
 
 /* Clamps a ratio to [0, 1] the way the original tests it. */

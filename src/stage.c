@@ -15,6 +15,14 @@
 
 #define SW2E_FILE_STAGE_C
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+/* The original caller here passes the float last (same registers: a0-a2 then f12). */
+#define SW2E_OWN_PROTO_func_001F6CA0
+void func_001F6CA0(unsigned short, float *, unsigned int, float);
+#define PLACE_001F6CA0(a, id, pos, g) func_001F6CA0(id, pos, g, a)
+#else
+#define PLACE_001F6CA0(a, id, pos, g) func_001F6CA0(a, id, pos, g)
+#endif
 #include "sw2e_protos.h"
 extern float g_00429990[];                /* the fog scale of each layer */
 
@@ -1207,7 +1215,6 @@ extern u8 *g_0045D460;
 #endif
 
 void func_00195DC0(u8 *p, u32 n);
-void func_001F6CA0(float angle, u16 id, float *pos, u32 ground);
 void func_00143268(void *m, void *a, void *b, void *c);
 void func_00143328(void *m, void *a, void *b, void *c, void *d);
 
@@ -1312,7 +1319,7 @@ void func_00196850(float *out, float *m, float *b)
 }
 
 /* 0x00196900, 0x18 bytes, matching. Object `i`'s id. */
-u16 func_00196900(int i)
+static u16 func_00196900(int i)
 {
     return g_005D25E4[i];
 }
@@ -1324,18 +1331,18 @@ u8 *func_00196920(int i)
 }
 
 /* 0x00196940, 0x18 bytes, matching. Object `i`'s angle. */
-float func_00196940(int i)
+static float func_00196940(int i)
 {
     return *(float *)&g_005D25EC[i];
 }
 
 /* 0x00196960, 0x14 bytes, matching. Object `i`'s byte. */
-u8 func_00196960(int i)
+static u8 func_00196960(int i)
 {
     return g_005D25F0[i];
 }
 
-/* 0x00196980, 0x84 bytes. Places every stage object (func_001F6CA0). */
+/* 0x00196980, 0x84 bytes, matching. Places every stage object (func_001F6CA0). */
 void func_00196980(void)
 {
     u32 k;
@@ -1345,7 +1352,7 @@ void func_00196980(void)
         u8 *p = func_00196920(k);
         float a = func_00196940(k);
 
-        func_001F6CA0(a, id, (float *)p, func_00196960(k));
+        PLACE_001F6CA0(a, id, (float *)p, func_00196960(k));
     }
 }
 

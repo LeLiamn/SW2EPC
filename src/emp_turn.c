@@ -773,20 +773,36 @@ void func_00322C70(int f, int n, u32 *list)
     int p;
 
     for (p = 0; p < func_0030AB90(); p++) {
-        int have = func_0030C660(p), small, k, found = 0, how = 0;
-        u32 o = 0;
+        int have = func_0030C660(p), small, k, found, how, strict, room, few;
+        u32 o, *q;
 
         if (f != func_0030AFF0(p) || have >= 5 || func_0030CB50(0x14) == 0)
             continue;
         small = func_0030C6A0(p);
-        for (k = 0; k < n; k++) {
-            o = list[k];
-            if (func_002F3BB0(o) == 2 && func_0030C250(func_002F5CC0(o)) == 0 && func_002F3DC0(o) == 0
-                && (func_002F3F20(o) == 0 || small < 3)) {
+        room = ((have - small < 3) != 0) ^ 1;
+        few = small < 3;
+        strict = 0;
+        found = 0;
+        for (;;) {
+            for (k = 0, q = list; k < n; k++, q++) {
+                o = *q;
+                if (func_002F3BB0(o) != 2)
+                    continue;
+                if (func_0030C250(func_002F5CC0(o)) != 0)
+                    continue;
+                if (func_002F3DC0(o) != 0)
+                    continue;
+                if (strict != 0 && f != func_0030AFF0(func_002F5CC0(o)))
+                    continue;
+                if (func_002F3F20(o) != 0 && few == 0)
+                    continue;
                 found = 1;
-                how = func_002F3F20(o) == 0 && have - small < 3 ? 1 : 2;
+                how = func_002F3F20(o) == 0 && room == 0 ? 1 : 2;
                 break;
             }
+            if (found || !strict)
+                break;
+            strict = 0;
         }
         if (found)
             func_002F7300(o, f, p, how);

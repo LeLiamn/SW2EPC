@@ -13,6 +13,10 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_001EB970   /* the original callers here pass the object on in a0 */
+void func_001EB970();
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -177,14 +181,18 @@ void func_001EAC00(int param_1, int param_2)
 
 #pragma push
 #pragma opt_common_subs off
-/* 0x001EBA60, 0xD8 bytes. */
+/* 0x001EBA60, 0xD8 bytes, matching. */
 void func_001EBA60(int param_1, int param_2)
 {
     int iVar1;
 
     iVar1 = (int)param_1;
     if ((*(u32 *)PS2_PTR((iVar1 + 0x84)) & 0x10) != 0) {
-        func_001EB970( (u8 *)PS2_PTR(param_1));
+#ifdef SW2E_PC
+        func_001EB970((u8 *)PS2_PTR(param_1));
+#else
+        func_001EB970();   /* the object is still in a0 */
+#endif
         *(u32 *)PS2_PTR((iVar1 + 0x84)) = *(u32 *)PS2_PTR((iVar1 + 0x84)) & 0xFFFFFFCF;
     }
     if ((*(u32 *)PS2_PTR((iVar1 + 0x84)) & 0x20) == 0) {
@@ -237,7 +245,7 @@ void func_001EBC70(int param_1)
     }
 }
 
-/* 0x001EBEE0, 0xD8 bytes. */
+/* 0x001EBEE0, 0xD8 bytes, matching. */
 void func_001EBEE0(int param_1, int param_2)
 {
     int iVar3;
@@ -251,6 +259,7 @@ void func_001EBEE0(int param_1, int param_2)
             *(u32 *)PS2_PTR((iVar3 + 0x18)) = 0;
             *(u32 *)PS2_PTR((iVar3 + 0x84)) = *(u32 *)PS2_PTR((iVar3 + 0x84)) | 0x10;
         }
+        return;
     }
     else {
         uVar1 = *(u32 *)PS2_PTR((iVar3 + 0x18));

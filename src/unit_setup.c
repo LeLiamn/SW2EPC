@@ -1409,7 +1409,7 @@ void func_00168190(Unit *u)
 
 void func_00209190(float *a, float *b, u8 player, int c);
 
-/* 0x00168400, 0xB8 bytes. Turns a weapon part's trail (+0x68) on (func_0016F8E0, part flag 4
+/* 0x00168400, 0xB8 bytes, matching. Turns a weapon part's trail (+0x68) on (func_0016F8E0, part flag 4
  * cleared) or off: a trail still drawing (+0xA) is only told to stop (+0x10). */
 void func_00168400(float f, int player, u8 *part, int on)
 {
@@ -1421,7 +1421,7 @@ void func_00168400(float f, int player, u8 *part, int on)
     } else if (!on) {
         if (t != 0) {
             u32 n = *(u8 *)(t + 10);
-            if (n > 0) {
+            if ((int)(0 < (int)n) != 0) {
                 *(u32 *)(t + 0x10) = 0;
             } else {
                 func_002088C0(t);
@@ -2095,7 +2095,7 @@ int func_0016A3D0(Unit *u, Unit *v, u8 *hit)
 void func_0016A6E0(Unit *u, u8 *hit, void *a, short n)
 {
     u8 *h = PTR(PS2_LOADP(u8 *, u + 0x210), 0x14);
-    long d;
+    long long d;
     short m;
     int fl;
 
@@ -2106,7 +2106,7 @@ void func_0016A6E0(Unit *u, u8 *hit, void *a, short n)
     else
         d = 1;
     if ((u8)d < *(u8 *)(u + 0x157))
-        *(u8 *)(u + 0x157) = *(u8 *)(u + 0x157) - (u8)d;
+        *(u8 *)(u + 0x157) = *(u8 *)(u + 0x157) - d;
     else
         *(u8 *)(u + 0x157) = 0;
     m = n * 5;
@@ -2479,6 +2479,7 @@ int func_0016B850(float r, float up, Unit *u, float *p, void *unused, float *out
  * bit in +0x120 of `v`), carried units, actions with flag 0x2000; a mount follows its rider. */
 int func_0016B9B0(Unit *u, Unit *v, u8 *hit, u8 alpha)
 {
+    u8 *b = u + 0x1E0;
     int k;
 
     if (BIT(u, 0x19C, 1))
@@ -2492,53 +2493,57 @@ int func_0016B9B0(Unit *u, Unit *v, u8 *hit, u8 alpha)
     if (g_0045D2A8 != 0) {
         if (U8(u, 0x14E) < 2)
             return 1;
-        k = S32(u, 0x118) == 0x3C || (u32)(S32(u, 0x118) - 0x3D) < 3;
+        if (S32(u, 0x118) == 0x3C || (u32)(S32(u, 0x118) - 0x3D) < 3)
+            k = 1;
+        else
+            k = 0;
         if (k && PTR(u, 0x28C) != 0 && U8(PTR(u, 0x28C), 0x14E) < 2)
             return 1;
     }
     if ((u32)(S32(u, 0x118) - 0x3D) < 3 && (U32(hit, 0x2C) & 0x400))
         return 1;
     if (U32(u, 0x13C) & 0x40) {
-        u8 kind = PTR(u, 0x110) == 0 ? 0x6A : U8(PTR(u, 0x110), 0x1C);
+        u8 kind = PTR(u, 0x110) != 0 ? U8(PTR(u, 0x110), 0x1C) : 0x6A;
 
         if (func_001BEA70(kind) == 0
             && (func_002732F0(u) != 0
-                || ((U32(PTR(u, 0x210), 0x1C) & 0x400) && (U32(PTR(u, 0x210), 0x18) & 0x20) == 0)))
+                || ((U32(PTR(b, 0x30), 0x1C) & 0x400) && (U32(PTR(b, 0x30), 0x18) & 0x20) == 0)))
             return 1;
     }
-    if ((U32(hit, 0x28) & 0x80000000) == 0) {
-        if ((U32(hit, 0x28) & 0x40000000) == 0 && v != 0) {
-            if (BIT(v, 0x19C, 7) && (U32(hit, 0x2C) & 0x400))
-                return 1;
-            if (PTR(u, 0x11C) != 0
-                && (*(u64 *)(v + 0x120) & (u64)(long long)(1 << U8(PTR(u, 0x11C), 0x202))))
-                return 1;
-        }
-    } else if (U8(u, 0x14C) == alpha) {
-        return 1;
+    if (U32(hit, 0x28) & 0x80000000) {
+        if (U8(u, 0x14C) == alpha)
+            return 1;
+    } else if ((U32(hit, 0x28) & 0x40000000) == 0 && v != 0) {
+        if (BIT(v, 0x19C, 7) && (U32(hit, 0x2C) & 0x400))
+            return 1;
+        if (PTR(u, 0x11C) != 0
+            && (*(u64 *)(v + 0x120) & (u64)(long long)(1 << U8(PTR(u, 0x11C), 0x202))))
+            return 1;
     }
-    if (PTR(u, 0x280) != 0) {
-        u8 *g = PTR(u, 0x280);
+    {
+        u8 *g = PTR(b, 0xA0);
 
-        if (PTR(g, 0x284) != 0 && (char)U8(g, 0x275) != -1)
+        if (g != 0 && (PTR(g, 0x284) != 0 ? U8(g, 0x275) < 0xFF : 0))
             return 1;
     }
-    if (PTR(u, 0x284) != 0 && (char)U8(u, 0x275) != -1)
+    if (PTR(u, 0x284) != 0 ? U8(u, 0x275) < 0xFF : 0)
         return 1;
     {
-        u32 f = U32(PTR(u, 0x210), 0x18);
+        u32 f = U32(PTR(b, 0x30), 0x18);
+        u8 *m;
 
-        if ((f & 0x2000) == 0 || ((f & 0x40) && (U32(hit, 0x2C) & 2))) {
-            u8 *m = PTR(u, 0x28C);
-
-            if (m == 0)
-                return S32(u, 0x118) == 0x3C;
+        if (f & 0x2000) {
+            if (!((f & 0x40) && (U32(hit, 0x2C) & 2)))
+                return 1;
+        }
+        m = PTR(u, 0x28C);
+        if (m != 0) {
             if (m == v)
                 return 1;
             return func_0016B9B0(m, v, hit, alpha);
         }
+        return S32(u, 0x118) == 0x3C;
     }
-    return 1;
 }
 
 /* 0x0016BD30, 0x48 bytes. Lets go of the unit held (+0x280): its kept positions set to where

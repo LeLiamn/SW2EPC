@@ -1854,12 +1854,13 @@ typedef struct {
 
 #define RANDOM_00239C80() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
 
-/* 0x00239C80, 0x1D4 bytes. */
+/* 0x00239C80, 0x1D4 bytes, matching. */
 void func_00239C80(u8 *param_1)
 {
     u8 *c;
     u8 *u;
     u8 *v;
+    u32 t;
 
     c = func_001F14E0(param_1);
     u = (u8 *)PS2_PTR(*(int *)(param_1 + 0x14));
@@ -1876,16 +1877,19 @@ void func_00239C80(u8 *param_1)
     if (*(int *)(u + 0x11C) != 0 && *(int *)(param_1 + 8) != 0
         && *(int *)((v = (u8 *)PS2_PTR(*(int *)((u8 *)PS2_PTR(*(int *)(param_1 + 8)) + 0x14))) + 0x11C) != 0
         && (u[0xE8] & 1) == 0 && func_00174A40(1.0f, u + 0x40, v + 0x40) < 3) {
-        if (c[0] > RANDOM_00239C80() % 100) {
+        t = c[0];
+        if (t > RANDOM_00239C80() % 100) {
             func_00239940(param_1);
             return;
         }
-        if (c[1] > RANDOM_00239C80() % 100) {
+        t = c[1];
+        if (t > RANDOM_00239C80() % 100) {
             func_00239940(param_1);
             return;
         }
     }
-    if (c[3] > RANDOM_00239C80() % 100)
+    t = c[3];
+    if (t > RANDOM_00239C80() % 100)
         func_00238E80(param_1, 1);
     else
         func_00206080(param_1);

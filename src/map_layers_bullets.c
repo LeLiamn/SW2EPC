@@ -29,7 +29,7 @@ typedef unsigned int u32;
 #define LR(a) ((u8 *)PS2_PTR(a))
 
 /* Sets rectangle `r` to (x0, z0, x1, z1). */
-static u8 *layer_rect(u8 *r, u8 x0, u8 z0, u8 x1, u8 z1)
+static inline u8 *layer_rect(u8 *r, u8 x0, u8 z0, u8 x1, u8 z1)
 {
     r[0] = x0;
     r[1] = z0;
@@ -384,7 +384,7 @@ void func_001ACA70(u8 *b, u8 *kind, float *pos, float *dir, u8 *unit)
 /* The spread of projectile `b` (kinds with +0x40): the spread sum +0x60 grows along the spread
  * direction +0x50 by +0x3F per frame; once it points the same way and leaves the circle of radius
  * +0x40 around 0, a new random direction turned back about Y (func_001AC4E0). */
-static void bl_spread(float dt, u8 *b, u8 *kind)
+static inline void bl_spread(float dt, u8 *b, u8 *kind)
 {
     float r = (float)kind[0x40], *s = BV(b, 0x50), *p = BV(b, 0x60);
     float *zero = (float *)PS2_PTR(0x700000C0);             /* (scratchpad) zero vector */

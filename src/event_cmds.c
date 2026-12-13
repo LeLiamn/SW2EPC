@@ -352,6 +352,8 @@ void func_001D9490(u32 *e, int k)
         func_001D8F90();
 }
 
+#pragma push
+#pragma opt_unroll_loops on
 /* 0x001D96E0, 0x6C bytes. Clears the event file cache. */
 void func_001D96E0(void)
 {
@@ -360,6 +362,7 @@ void func_001D96E0(void)
     for (k = 0; k < 0x34F; k++)
         g_0073C7B0[k] = 0;
 }
+#pragma pop
 
 /* 0x001D9850, 0x1E8 bytes. Moves the camera's target (skipped on some maps' other routes). */
 void func_001D9850(u8 *p)
@@ -1160,10 +1163,17 @@ void func_001DE470(u32 *e)
         ((float *)l)[k] = v[k] + ((float *)e)[0xC + k];
 }
 
-/* 0x001DE6D0, 0xE0 bytes. Event command: the shadow colour (4 bytes, 0x0045D3EC). */
+/* 0x001DE6D0, 0xE0 bytes, matching. Event command: the shadow colour (4 bytes, 0x0045D3EC). */
+#ifndef SW2E_PC
+extern u8 g_0045D3EC[4];                 /* (small data) the shadow colour */
+#endif
 void func_001DE6D0(u32 *e)
 {
+#ifdef SW2E_PC
     u8 *p = (u8 *)e, *c = (u8 *)PS2_PTR(0x0045D3EC);
+#else
+    u8 *p = (u8 *)e, *c = g_0045D3EC;
+#endif
 
     ARG(p, c);
     ARG(p, c + 1);

@@ -894,7 +894,7 @@ void func_002A6340(void)
     } while (k < 4);
 }
 
-/* 0x002A64C0, 0x90 bytes. A sound id whose group (id >> 8) is 4-7 takes the group's music
+/* 0x002A64C0, 0x90 bytes, matching. A sound id whose group (id >> 8) is 4-7 takes the group's music
  * from 0x0074B824. */
 int func_002A64C0(int param_1)
 {
@@ -905,19 +905,19 @@ int func_002A64C0(int param_1)
 
     switch (hi) {
     case 4:
-        v = *(u32 *)(t + 0x2C) * 0x100 + lo;
+        v = (*(u32 *)(t + 0x2C) << 8) + lo;
         break;
     case 5:
-        v = *(u32 *)(t + 0x30) * 0x100 + lo;
+        v = (*(u32 *)(t + 0x30) << 8) + lo;
         break;
     case 6:
-        v = *(u32 *)(t + 0x34) * 0x100 + lo;
+        v = (*(u32 *)(t + 0x34) << 8) + lo;
         break;
     case 7:
-        v = *(u32 *)(t + 0x38) * 0x100 + lo;
+        v = (*(u32 *)(t + 0x38) << 8) + lo;
         break;
     default:
-        v = hi * 0x100 + lo;
+        v = (hi << 8) + lo;
         break;
     }
     return v;
@@ -2395,34 +2395,17 @@ void func_002E0540(int param_1)
 /* 0x002E1510, 0x90 bytes. */
 void func_002E1510(int param_1, int param_2)
 {
-    int iVar5;
-    int lVar4;
-    u32 uVar1;
-    u32 uVar2;
-    u32 uVar3;
-
-    iVar5 = (int)param_1;
-    *(u32 *)PS2_PTR((iVar5 + 0xBC)) = *(u32 *)PS2_PTR((iVar5 + 0xBC)) & 0xFFF8003F;
-    *(u8 *)PS2_PTR((iVar5 + 0x7D)) = 2;
-    if (param_2 == 0) {
-        lVar4 = func_00240E20(*(u32 *)PS2_PTR((iVar5 + 0x14)));
-        if (lVar4 == 0) {
-            func_00204B60((u8 *)PS2_PTR(param_1), 1);
-        }
-        else {
-            iVar5 = *(int *)PS2_PTR((iVar5 + 0x14));
-            *(u32 *)PS2_PTR((iVar5 + 0x13C)) = 0;
-            uVar3 = g_700000CC;
-            uVar2 = g_700000C8;
-            uVar1 = g_700000C4;
-            *(u32 *)PS2_PTR((iVar5 + 0x1D0)) = g_700000C0;
-            *(u32 *)PS2_PTR((iVar5 + 0x1D4)) = uVar1;
-            *(u32 *)PS2_PTR((iVar5 + 0x1D8)) = uVar2;
-            *(u32 *)PS2_PTR((iVar5 + 0x1DC)) = uVar3;
-        }
-    }
-    else {
+    *(u32 *)PS2_PTR(param_1 + 0xBC) = *(u32 *)PS2_PTR(param_1 + 0xBC) & 0xFFF8003F;
+    *(u8 *)PS2_PTR(param_1 + 0x7D) = 2;
+    if (param_2 != 0) {
         func_00204B60((u8 *)PS2_PTR(param_1), 2);
+    } else if (func_00240E20(*(u32 *)PS2_PTR(param_1 + 0x14)) != 0) {
+        int o = *(int *)PS2_PTR(param_1 + 0x14);
+
+        *(u32 *)PS2_PTR(o + 0x13C) = 0;
+        *(Q128 *)PS2_PTR(o + 0x1D0) = *(Q128 *)PS2_PTR(0x700000C0);
+    } else {
+        func_00204B60((u8 *)PS2_PTR(param_1), 1);
     }
 }
 

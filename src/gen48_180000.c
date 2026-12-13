@@ -3394,69 +3394,37 @@ void func_002A69D0(int param_1)
 
 
 
-/* 0x002AA7B0, 0x11C bytes. */
-
+/* 0x002AA7B0, 0x11C bytes, matching. */
 void func_002AA7B0(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10)
-
 {
-
     int aiStack_10[4];
-
-    u8 * iVar1;
-
-    int iVar4;
-
-    int * piVar3;
-
+    u8 *iVar1;
     unsigned long long uVar2;
+    int iVar4;
+    int *piVar3;
+    int *q;
+    int k;
 
-
-
-  
-
-  uVar2 = (func_00104E70(param_1 + *(int *)(param_1 + 8) * *(int *)(param_1 + 0x180),0x1d00,0x3ffc,
-
-                       param_10));
-
-  iVar4 = 0;
-
-  piVar3 = aiStack_10;
-
-  do {
-
-    iVar1 = func_00105B40(uVar2,0);
-
-    *piVar3 = PS2_ADDR(iVar1);
-
-    iVar4 = iVar4 + 1;
-
-    *(unsigned long long *)(iVar1 + 0x18) = uVar2;
-
-    piVar3 = piVar3 + 1;
-
-  } while (iVar4 < 3);
-
-  func_002AA1E0((unsigned char *)PS2_PTR(aiStack_10[0]),param_2,param_3,param_4,param_5,param_6,(int *)PS2_PTR(param_7),param_8, param_9);
-
-  iVar4 = 0;
-
-  piVar3 = aiStack_10;
-
-  do {
-
-    func_00105BE0((unsigned char *)PS2_PTR(*piVar3),param_10);
-
-    iVar4 = iVar4 + 1;
-
-    piVar3 = piVar3 + 1;
-
-  } while (iVar4 < 3);
-
-  return;
-
+    uVar2 = (func_00104E70(param_1 + *(int *)(param_1 + 8) * *(int *)(param_1 + 0x180), 0x1d00, 0x3ffc,
+                           param_10));
+    iVar4 = 0;
+    piVar3 = aiStack_10;
+    do {
+        iVar1 = func_00105B40(uVar2, 0);
+        *piVar3 = PS2_ADDR(iVar1);
+        iVar4 = iVar4 + 1;
+        *(unsigned long long *)(iVar1 + 0x18) = uVar2;
+        piVar3 = piVar3 + 1;
+    } while (iVar4 < 3);
+    func_002AA1E0((unsigned char *)PS2_PTR(aiStack_10[0]), param_2, param_3, param_4, param_5, param_6, (int *)PS2_PTR(param_7), param_8, param_9);
+    k = 0;
+    q = aiStack_10;
+    do {
+        func_00105BE0((unsigned char *)PS2_PTR(*q), param_10);
+        k = k + 1;
+        q = q + 1;
+    } while (k < 3);
 }
-
-
 
 /* MISSING ['0x411ed0', '0x411ed4', '0x411ed8', '0x411edc', '0x411ee0', '0x411ee4'] */
 

@@ -393,7 +393,7 @@ void func_003D6CD0(void)
     }
 }
 
-/* 0x003D6E00, 0x18C bytes. The face grid (0x43 faces, 14 a row), the chosen one framed. */
+/* 0x003D6E00, 0x18C bytes, matching. The face grid (0x43 faces, 14 a row), the chosen one framed. */
 void func_003D6E00(void)
 {
     u8 *s = func_003766C0();
@@ -405,11 +405,18 @@ void func_003D6E00(void)
 #endif
     u8 al;
     short xy[4];
+#ifndef SW2E_PC
+    void func_003D3A80(int, int, int, int, int, u8, int);
+    int func_001AE550(void *, short *, unsigned char *, int, float);
+#define ANIM_1(w, p, a, z) func_001AE550(w, p, a, z, 1.0f)
+#else
+#define ANIM_1(w, p, a, z) func_001AE550(1.0f, w, p, a, z)
+#endif
 
     for (k = 0; k < 0x43; k++) {
         c = k % 0xE;
         if (c == 0)
-            func_001AE550(1.0f, (int *)(s + (k / 0xE) * 0x14 + 0xA4C), xy, &al, 0);
+            ANIM_1((int *)(s + (k / 0xE) * 0x14 + 0xA4C), xy, &al, 0);
         x = xy[0] + c * 0x22;
         y = xy[1];
         func_001ABEA0(func_00376810(), 0x22, x, y, 0, 0x20, 0x20, 0, 0, 0x20, 0x20, al, 1, 0);
@@ -421,6 +428,7 @@ void func_003D6E00(void)
     }
     if (*(int *)(s + 0x9A4) == 3)
         func_003D4600(sx - 7, sy - 7, 0x2E, 0x2E, 1, FRAME_PTR(s + 0x974));
+#undef ANIM_1
 }
 
 /* 0x003D7400, 0x270 bytes. The two weapon slots and the OK button. */

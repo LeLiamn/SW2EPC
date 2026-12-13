@@ -551,7 +551,7 @@ void func_001AF4D0(u8 *p)
     }
 }
 
-/* 0x001AF8D0, 0x194 bytes. The portrait window's packets: three gradients with plates, two
+/* 0x001AF8D0, 0x194 bytes, matching. The portrait window's packets: three gradients with plates, two
  * frames (0x3EE5) and the two alpha settings around them. */
 void func_001AF8D0(u8 *p)
 {
@@ -564,22 +564,32 @@ void func_001AF8D0(u8 *p)
         func_001057F0(p + 0x280 + k * 0x50, t, 0);
     }
     t = func_00106C90(g_0068F0F0, 0x3EE5);
-    for (k = 0; k < 2; k++) {
-        u8 *q = p + (k == 0 ? 0x210 : 0x370);
+    {
+        u8 *q, *r;
 
+        q = p + 0x210;
         func_001057F0(q, t, 0);
         *(u64 *)(q + 0x20) = 0x3F80000080808080ULL;
         *(u64 *)(q + 0x28) = 0x6080248;
         *(u64 *)(q + 0x38) = 0x7480C88;
         *(u64 *)(q + 0x30) = 0;
         *(u64 *)(q + 0x40) = 0;
+        r = p + 0x370;
+        func_001057F0(r, t, 0);
+        *(u64 *)(r + 0x20) = 0x3F80000080808080ULL;
+        *(u64 *)(r + 0x28) = 0x6080248;
+        *(u64 *)(r + 0x38) = 0x7480C88;
+        *(u64 *)(r + 0x30) = 0;
+        *(u64 *)(r + 0x40) = 0;
+        q = p + 0x260;
+        func_001050B0(q);
+        *(u64 *)(q + 0x10) = 0x48;
+        *(u64 *)(q + 0x18) = 0x43;
+        r = p + 0x3C0;
+        func_001050B0(r);
+        *(u64 *)(r + 0x10) = 0x8000000044ULL;
+        *(u64 *)(r + 0x18) = 0x43;
     }
-    func_001050B0(p + 0x260);
-    *(u64 *)(p + 0x270) = 0x48;
-    *(u64 *)(p + 0x278) = 0x43;
-    func_001050B0(p + 0x3C0);
-    *(u64 *)(p + 0x3D0) = 0x8000000044ULL;
-    *(u64 *)(p + 0x3D8) = 0x43;
 }
 
 /* 0x001AFA70, 0x1E0 bytes. The four-portrait window's packets: header parts (0x3F3E), tabs

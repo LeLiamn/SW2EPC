@@ -1330,24 +1330,34 @@ int func_002FC000(int r)
 }
 #pragma pop
 
-/* 0x002FC0C0, 0x158 bytes. The weakest force (by regions, officers, soldiers and strength)
+#pragma push
+#pragma opt_propagation off
+/* 0x002FC0C0, 0x158 bytes, matching. The weakest force (by regions, officers, soldiers and strength)
  * force `g` has a relation with, other than `f` and `g` (0x19 for none). */
 int func_002FC0C0(int f, int g)
 {
-    int best = 0x19, low = 0x7FFFFFFF, h;
+    int best, h, low, c, b, a, v, d;
 
+    best = 0x19;
     if (f == g)
-        return 0x19;
-    for (h = 0; h < 0x19; h++) {
+        return best;
+    low = 0x7FFFFFFF;
+    h = 0;
+    do {
         if (func_002F8CB0(h) != 0 && h != g && h != f && func_002F9C90(g, h) != 0) {
-            int v = (func_002FB3B0(h) + func_002FB430(h)) * 100 + func_002FB470(h) / 100
-                    + func_002FABC0(h) / 10;
-
+            c = func_002FABC0(h) / 10;
+            b = func_002FB470(h);
+            a = func_002FB430(h);
+            d = func_002FB3B0(h);
+            v = (d + a) * 100;
+            v = v + b / 100;
+            v = v + c;
             if (v < low) {
                 low = v;
                 best = h;
             }
         }
-    }
+    } while (++h < 0x19);
     return best;
 }
+#pragma pop

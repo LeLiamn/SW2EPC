@@ -37,6 +37,8 @@ extern int g_007B9F30[], g_007B9F34[], g_007B9F38[], g_007B9F3C[];   /* the valu
 #define ENTRY(m) ((m) + *(int *)((m) + 0x68C) * 0x184)
 #define E32(m, o) (*(int *)(ENTRY(m) + (o)))
 #define LAYOUT_COUNT() (*(int *)g_00459724[(*g_007B9E58)])
+extern u8 g_00459720[][0x18];            /* = g_00459724 - 4 (the layouts seen from their start) */
+#define LAYOUT_COUNT2() (*(int *)(g_00459720[(*g_007B9E58)] + 4))
 
 void func_0037FD50(int a, int x, int y, int o);
 void func_00381CA0(int a, int x, int y, int k, int b);
@@ -128,19 +130,17 @@ void func_00383D70(u8 *p)
     *(int *)(p + 0x24) = 0;
 }
 
-/* 0x00383D80, 0x7C bytes. Moves a slide's time (+0x24) on by 1.2 up to its end (+0x2C); with
+/* 0x00383D80, 0x7C bytes, matching. Moves a slide's time (+0x24) on by 1.2 up to its end (+0x2C); with
  * bit 0 of +0 set it loops back to 0 past the end. */
 void func_00383D80(u8 *p)
 {
-    float *t = (float *)(p + 0x24), end = *(float *)(p + 0x2C);
-
-    if ((*(u32 *)p & 1) == 0) {
-        if (*t <= end)
-            *t = *t + 1.2f;
+    if ((*(u32 *)p & 1) != 0) {
+        *(float *)(p + 0x24) = *(float *)(p + 0x24) + 1.2f;
+        if (*(float *)(p + 0x2C) < *(float *)(p + 0x24))
+            *(float *)(p + 0x24) = 0;
     } else {
-        *t = *t + 1.2f;
-        if (end < *t)
-            *t = 0;
+        if (!(*(float *)(p + 0x2C) < *(float *)(p + 0x24)))
+            *(float *)(p + 0x24) = *(float *)(p + 0x24) + 1.2f;
     }
 }
 
@@ -251,8 +251,8 @@ void func_003882C0(int *v)
 {
     int j;
 
-    for (j = 0; j < LAYOUT_COUNT(); j++)
-        g_007B9E5D[j] = *v++;
+    for (j = 0; j < LAYOUT_COUNT2(); j++)
+        g_007B9E58[j + 5] = *v++;
 }
 
 /* 0x003886D0, 0x34 bytes, matching. Whether the selection list's window is still moving (0x003DC2D0). */

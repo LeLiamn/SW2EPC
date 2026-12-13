@@ -2694,7 +2694,7 @@ int func_00227060(float dt)
 
 extern u8 g_00772D30[];
 #define g_00772D30_00227390 g_00772D30
-/* 0x002273B0, 0x174 bytes. Scene 0x09 update: until the data is in, music 0x19 and the fade-in;
+/* 0x002273B0, 0x174 bytes, matching. Scene 0x09 update: until the data is in, music 0x19 and the fade-in;
  * then the menu (or scene 0x08's screens for an Empire battle), unless func_003F1400 shows a
  * message (2: confirm and re-check). */
 int func_002273B0(float dt)
@@ -2715,9 +2715,11 @@ int func_002273B0(float dt)
         return 1;
     }
     func_00376450();
-    s = 1;
-    if (g_00749A1C != 1)
-        s = 0;
+#ifdef SW2E_PC
+    s = g_00749A1C == 1 ? 1 : 0;
+#else
+    s = (int)(g_00749A1C == 1 ? (void *)1 : (void *)0);
+#endif
     r = func_003F1400(s);
     if (r == 0)
         goto none;

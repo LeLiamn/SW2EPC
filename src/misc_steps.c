@@ -89,7 +89,7 @@ void func_003DDFB0(int i, int x, int y, int kind, int alpha)
 #define AD(p, v, r) (*(u64 *)(p) = (u64)(v), *(u64 *)((p) + 2) = (u64)(r))
 
 /* DMA cnt tag + VIF NOP / DIRECT header for `n` qwords. */
-static u32 *dma_direct(u32 *p, u32 n)
+static inline u32 *dma_direct(u32 *p, u32 n)
 {
     p[0] = 0x10000000 | n;
     p[1] = 0;

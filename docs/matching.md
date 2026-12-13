@@ -260,7 +260,7 @@ What makes the compiler produce the game's exact code, learnt so far:
   order (`(float dt, u8 *obj)`); a PS2-only `SW2E_OWN_PROTO` may give MWCC another order.
 - Never shrink a stack array below the original frame's size to match (callees fill it).
 
-### Rules found in the 2026-12-13 pass (26.8 % -> 30 %)
+### Rules found in the 2026-12-13 pass (26.8 % -> 32.3 %)
 
 - Page handlers that read the pads by a port variable holding 0 (`port = player`, `PAD_HELD(ps,
   port)`), sometimes with a dead `held = PAD_HELD(0)` read the original keeps: write it out.
@@ -278,6 +278,18 @@ What makes the compiler produce the game's exact code, learnt so far:
   value the caller uses (`static inline`).
 - Under `opt_propagation off`, a large constant (0x8000) may be shared between tests: compare one
   side unsigned (`held & 0x8000u`) to keep them apart.
+- Second wave of the day (30.6 % -> 32.3 %):
+  - a caller that masks arguments (`andi aN, sX, 0xffff`) for a callee defined with `int`: a
+    block-scope prototype with narrow types in the caller, under `#ifndef SW2E_PC`;
+  - untagged `static` helpers the original inlines need `static inline`;
+  - `(float)(int)u8` instead of `(float)u8`; `>= 10` rather than `> 9` when the result is kept;
+  - range tests as `return a && b;` (the `ok` variable form adds a nop in some functions);
+  - a struct type for record fields stops MWCC sharing a field address it should reload;
+  - declare stack arrays in the original frame's order (the first declared gets the highest
+    address); a byte compared with `RANDOM()` goes through a `u32` local first;
+  - a byte read several times through `b + 10`: a small struct view gives the original's reloads.
+- Block-scope `extern` declarations are not rewritten for the PC (link error): declare globals at
+  file scope.
 - PC SAFETY (found by the in-game checks of this pass): a table of PS2 addresses (for example the
   portraits at 0x68F10C) must never be read through a native `u8 **` on the PC; keep `g_X[i]`
   (rewritten for the PC) in the `#ifdef SW2E_PC` branch.

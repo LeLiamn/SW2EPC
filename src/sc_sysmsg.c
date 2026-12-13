@@ -421,20 +421,18 @@ void func_0023CC50(u8 *box, u8 *w, char *text, u16 *a)
     func_0022EF90(box, W(w, 0x110), 1);
 }
 
-/* 0x0023CD30, 0x128 bytes. Request 0xD: unit `a`'s officer's reply (one of two). */
+/* 0x0023CD30, 0x128 bytes, matching. Request 0xD: unit `a`'s officer's reply (one of two). */
 void func_0023CD30(u8 *box, u8 *w, char *text, u16 *a)
 {
     u8 *o = PS2_LOADP(u8 *, (UNIT(a[0]) + 8));
     u32 k = func_0023C190(o);
     int line;
 
-    switch (RANDOM() & 1) {
-    case 0:
-        line = 0;
-        break;
-    default:
-        line = 1;
-    }
+#ifdef SW2E_PC
+    line = (RANDOM() & 1) == 0 ? 0 : 1;
+#else
+    line = (int)((RANDOM() & 1) == 0 ? (void *)0 : (void *)1);
+#endif
     func_0022F120(w, (unsigned char *)(text), (u8 *)TEXT(g_005BA76C[k], line), 0, 0);
     W(w, 0x14C) = 1;
     W(w, 0x114) = (o - g_005BA6A0) / 0x2C;
@@ -871,9 +869,9 @@ void func_0023E620(u8 *box, u8 *w, char *text, u16 *a)
     p = func_0035DCD0(a[0]);
     func_00183670(PS2_ADDR((float *)unit_pos(p)));
     u = UNIT(a[1]);
-    t = 1;
     pos = *(Pos2 *)unit_pos(u);
-    if (u[0x79] == 1)
+    t = 1;
+    if (u[0x79] == t)
         t = 0;
     func_0022F120(f, (unsigned char *)(fmt), (u8 *)TEXT(g_005BA6C0, t), 0, 0);
     func_0019B170(name, (PS2_LOADP(u16 *, (u + 8)))[0], (PS2_LOADP(u16 *, (u + 8)))[1]);

@@ -122,22 +122,23 @@ void func_003F88A0(void)
     *state = 1;
 }
 
-/* 0x003F88D0, 0x104 bytes. Step 1: the reward (message 0x11E, half of func_00331010, a tenth of
+/* 0x003F88D0, 0x104 bytes, matching. Step 1: the reward (message 0x11E, half of func_00331010, a tenth of
  * it to the entry) or message 0x11D when func_0036B260 holds. */
 void func_003F88D0(void)
 {
+    char *buf = (char *)g_007B4E60;
     int *state = func_003EA000();
     int value = func_00331010() / 2;
 
     if (func_0030E1F0() == 2)
         func_0030E100();
-    if (func_0036B260() == 0) {
-        func_001204B0(g_007B4E60, (const char *)(func_00390760(0x11E)), func_0030CB80(value));
-        func_002F9130(func_00327D50(), value / 10);
+    if (func_0036B260() != 0) {
+        func_001204B0(buf, (const char *)(func_00390760(0x11D)));
     } else {
-        func_001204B0(g_007B4E60, (const char *)(func_00390760(0x11D)));
+        func_001204B0(buf, (const char *)(func_00390760(0x11E)), func_0030CB80(value));
+        func_002F9130(func_00327D50(), value / 10);
     }
-    func_00374EE0(PS2_ADDR(g_007B4E60));
+    func_00374EE0(PS2_ADDR(buf));
     *state = 2;
 }
 

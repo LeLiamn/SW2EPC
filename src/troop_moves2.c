@@ -220,22 +220,25 @@ void func_00237740(u8 *s)
     func_002071F0(s, v);
 }
 
-/* 0x00237800, 0x108 bytes. Charge decision of troop `s`: with a chance factor from 0x238930, rolls
+/* 0x00237800, 0x108 bytes, matching. Charge decision of troop `s`: with a chance factor from 0x238930, rolls
  * against its character bytes 0 then 1 (0x1F14E0) and starts the charge (0x2377C0); otherwise asks
  * 0x238F50. Returns 1 when the troop got an order (or 0x238930 refused), else 0. */
 int func_00237800(u8 *s)
 {
     float k;
     u8 *ch;
+    u32 t;
 
     if (func_00238930(s, &k) == 0)
         return 1;
     ch = func_001F14E0(s);
-    if ((u32)(int)((float)(int)ch[0] * k) > tm_roll100()) {
+    t = (int)((float)(int)ch[0] * k);
+    if (t > tm_roll100()) {
         func_002377C0(PS2_ADDR(s));
         return 1;
     }
-    if ((u32)(int)((float)(int)ch[1] * k) > tm_roll100()) {
+    t = (int)((float)(int)ch[1] * k);
+    if (t > tm_roll100()) {
         func_002377C0(PS2_ADDR(s));
         return 1;
     }

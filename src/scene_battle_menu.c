@@ -2239,14 +2239,14 @@ static inline int box1_is_open(void)
 
 static inline int is_player2(void)
 {
-    int v = 1;
-
-    if (g_0074B734 != 1)
-        v = 0;
-    return v;
+#ifdef SW2E_PC
+    return g_0074B734 == 1 ? 1 : 0;
+#else
+    return (int)(g_0074B734 == 1 ? (void *)1 : (void *)0);
+#endif
 }
 
-/* 0x00235FC0, 0x470 bytes. Scene 0x08 update. */
+/* 0x00235FC0, 0x470 bytes, matching. Scene 0x08 update. */
 int func_00235FC0(float dt)
 {
     int r;
@@ -2262,7 +2262,7 @@ int func_00235FC0(float dt)
             func_002D8160();
             break;
         default:
-            return 1;
+            break;
         }
         return 1;
     }
@@ -2314,7 +2314,6 @@ int func_00235FC0(float dt)
         if (g_00669F6C == 1) {
             if (func_00231930(0) == 0 && (g_00669F60 & 2) != 0) {
                 func_00231930(1);
-                return 1;
             }
         } else if (func_00231220(0) == 0 && (g_00669F60 & 2) != 0) {
             func_00231220(1);

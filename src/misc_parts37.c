@@ -33,7 +33,7 @@ int func_001204B0(char *to, const char *format, ...);     /* sprintf */
 
 /* ------------------------------------------------------------------------------------------ */
 
-/* 0x002EF360, 0x24 bytes. Treasure screen page wrapper: draws the status page
+/* 0x002EF360, 0x24 bytes, matching. Treasure screen page wrapper: draws the status page
  * (func_002B6F80) with the screen's packs and keeps its result at 0x007A22BC. */
 void func_002EF360(u32 pack, u32 pack2, void *a2, u32 mode, u8 sel, u8 cur)
 {

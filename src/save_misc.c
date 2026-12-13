@@ -97,7 +97,7 @@ void func_003DCA30(void)
     }
 }
 
-/* 0x003DCF20, 0x194 bytes. Whether `n` more units fit in cell `c` slot `i` (10 near a player's
+/* 0x003DCF20, 0x194 bytes, matching. Whether `n` more units fit in cell `c` slot `i` (10 near a player's
  * group, 30 otherwise, 45 in all three slots). */
 int func_003DCF20(u8 *c, u8 i, u32 n)
 {
@@ -120,7 +120,11 @@ int func_003DCF20(u8 *c, u8 i, u32 n)
     }
     r = CELL(c);
     m = (u8)n;
+#ifdef SW2E_PC
     if (m + r[i + 0xC] >= lim)
+#else
+    if (m + *(u8 *)((u32)r + i + 0xC) >= lim)
+#endif
         return 0;
     for (k = 0; k < 3; k++) {
         m += r[(k & 0xFF) + 0xC];

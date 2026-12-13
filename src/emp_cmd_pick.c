@@ -556,21 +556,21 @@ void func_00336040(u32 *l)
     }
 }
 
-/* 0x003360B0, 0x17C bytes. Force `f`'s best officer: the first 0x2B first, then by 0x002F3770 and
+/* 0x003360B0, 0x17C bytes, matching. Force `f`'s best officer: the first 0x2B first, then by 0x002F3770 and
  * 0x002F34E0, ties at random. */
 u32 func_003360B0(int f)
 {
     int best;
-    int t;
     int o;
-    int va;
-    u32 *l;
-    int top;
     int k;
+    int t;
     int a;
+    int top;
+    int va;
+    int n;
+    u32 *l;
     int vb;
     int b;
-    int n;
 
     l = (u32 *)func_002F7B10();
     best = 0x19F;

@@ -1755,12 +1755,10 @@ int func_0033CED0(u8 **g)
             u = PS2_LOADP(u8 *, (u8 *)(h) + (k) * 4);
 
             if (u != 0 && (UNIT_FLAGS(u) & 1)) {
-                int ok = (UNIT_FLAGS(u) & 1) ? 1 : 0;
-
-                if (ok)
-                    ok = (UNIT_FLAGS(u) & 0x8C40002) ? 0 : 1;
-                if (ok && func_0033CD20(g, u) != 0)
-                    return 1;
+                if ((UNIT_FLAGS(u) & 1) ? 1 : 0)
+                    if ((UNIT_FLAGS(u) & 0x8C40002) ? 0 : 1)
+                        if (func_0033CD20(g, u) != 0)
+                            return 1;
             }
         }
     }
@@ -3112,7 +3110,7 @@ int func_00340F00(u8 **g)
     return first_choice(g, g_0045D048);
 }
 
-/* 0x00340F90, 0x130 bytes. Where group `g` falls back to: its side's main base for the second
+/* 0x00340F90, 0x130 bytes, matching. Where group `g` falls back to: its side's main base for the second
  * side's commander, else the nearest fitting friendly place. */
 int func_00340F90(u8 **g)
 {
@@ -3127,8 +3125,13 @@ int func_00340F90(u8 **g)
         return 0;
     if (func_0033B150(g) != 0) {
         int c = func_0034EC80(func_0035F200(LEADER(g)[0x79]));
+#ifndef SW2E_PC
+        int func_0034EDB0(unsigned char *);   /* seen here as a full int */
+#endif
 
-        if (func_0034EDB0((unsigned char *)PS2_PTR(c)) == LEADER(g)[0x79])
+        int side = LEADER(g)[0x79];
+        int e = func_0034EDB0((unsigned char *)PS2_PTR(c));
+        if (e == (u8)side)
             return c;
     }
     pos = func_0033B730(g);

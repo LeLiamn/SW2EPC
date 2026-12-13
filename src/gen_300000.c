@@ -16,11 +16,14 @@ typedef unsigned int u32;
 #include "sw2e_mem.h"
 #ifndef SW2E_PC
 #define func_002F31F0 func_002F31F0_u8   /* the original callers here do not mask its byte result */
+#define func_0032E790 func_0032E790_short   /* the original callers here do not sign-extend its result */
 #endif
 #include "sw2e_protos.h"
 #ifndef SW2E_PC
 #undef func_002F31F0
 unsigned int func_002F31F0(unsigned int);
+#undef func_0032E790
+int func_0032E790(void);
 #endif
 
 #ifndef SW2E_PC
@@ -140,7 +143,7 @@ void func_0031F480(void)
     }
 }
 
-/* 0x0031F720, 0x18C bytes. */
+/* 0x0031F720, 0x18C bytes, matching. */
 void func_0031F720(void)
 {
     u8 *m;
@@ -1333,30 +1336,28 @@ int func_0032BC30(void)
     return uVar5;
 }
 
-/* 0x0032CF30, 0x8C bytes. */
+/* 0x0032CF30, 0x8C bytes, matching. */
 void func_0032CF30(int param_1, int param_2, int param_3, int param_4)
 {
-    if (param_4 == 0) {
-        if (*(int *)PS2_PTR((g_0045D6F0 + 0xC2C4)) != 3) {
-            *(u32 *)PS2_PTR((g_0045D6F0 + 0xC2C4)) = 2;
-        }
-    }
-    else {
-        if (*(int *)PS2_PTR((g_0045D6F0 + 0xC2C8)) == param_2) {
+    u8 *b = (u8 *)PS2_PTR(g_0045D6F0);
+
+    if (param_4 != 0) {
+        if (*(int *)(b + 0xC2C8) == param_2)
             return;
-        }
-        *(u32 *)PS2_PTR((g_0045D6F0 + 0xC2C4)) = 0;
-        *(int *)PS2_PTR((g_0045D6F0 + 0xC2C8)) = param_2;
+        *(u32 *)(b + 0xC2C4) = 0;
+        *(int *)(b + 0xC2C8) = param_2;
+    } else if (*(int *)(b + 0xC2C4) != 3) {
+        *(u32 *)(b + 0xC2C4) = 2;
     }
-    *(u32 *)PS2_PTR((g_0045D6F0 + 0xC2C0)) = 0;
-    *(u32 *)PS2_PTR((g_0045D6F0 + 0xC418)) = param_3;
-    *(u32 *)PS2_PTR((g_0045D6F0 + 0xC41C)) = param_1;
+    *(u32 *)(b + 0xC2C0) = 0;
+    *(u32 *)(b + 0xC418) = param_3;
+    *(u32 *)(b + 0xC41C) = param_1;
 }
 
 /* 0x0032D300, 0xBC bytes. */
 void func_0032D300(int param_1, int param_2, int param_3)
 {
-    *(u16 *)(g_007B5E20 + 0x26) = (u16)param_3;
+    *(u32 *)(g_007B5E20) = param_1;
     *(u32 *)(g_007B5E20 + 0x4) = 0;
     *(u8 *)(g_007B5E20 + 0x2A) = 0;
     *(u32 *)(g_007B5E20 + 0x8) = 0;
@@ -1368,13 +1369,8 @@ void func_0032D300(int param_1, int param_2, int param_3)
     *(u32 *)(g_007B5E20 + 0x18) = 1;
     *(u8 *)(g_007B5E20 + 0x2B) = 0;
     *(u16 *)(g_007B5E20 + 0x22) = 0;
-    if (param_3 < 7) {
-        *(u16 *)(g_007B5E20 + 0x28) = *(u16 *)(g_007B5E20 + 0x26);
-    }
-    else {
-        *(u16 *)(g_007B5E20 + 0x28) = 7;
-    }
-    *(u32 *)(g_007B5E20) = param_1;
+    *(u16 *)(g_007B5E20 + 0x26) = param_3;
+    *(u16 *)(g_007B5E20 + 0x28) = param_3 < 7 ? param_3 : 7;
     *(u32 *)(g_007B5E20 + 0x2C) = param_2;
     if (0 < param_3) {
         *(u32 *)(g_007B5E20 + 0x1C) = func_003A9480(1);
@@ -1868,10 +1864,11 @@ void func_003737E0(int param_1, int param_2, int param_3, int param_4)
     FS3737.head[7] = param_2;
     FS3737.f0 = param_4;
     FS3737.head[6] = param_3;
-    v = 0;
-    if (func_003737A0() != 0)
-        v = 1;
-    FS3737.head[8] = v;
+#ifdef SW2E_PC
+    FS3737.head[8] = func_003737A0() != 0 ? 1 : 0;
+#else
+    FS3737.head[8] = (int)(func_003737A0() != 0 ? (void *)1 : (void *)0);
+#endif
     FS3737.head[9] = 0;
     for (k = 0; k < 0x19; k++) {
         FS3737.fief[k] = 0;
@@ -2206,19 +2203,20 @@ void func_00375C20(int param_1, int param_2, int param_3, int param_4, int param
 
 /* 0x00375D90, 0x6C bytes. The entry of the record's list whose second word is the selection
  * (+0x24), 0 if none. */
+typedef struct { int a, b; } Pair375;
 int func_00375D90(void)
 {
     u8 *m = (u8 *)PS2_PTR(g_0045D7C0);
     int sel = *(int *)(m + 0x24);
-    u8 *l, *e;
+    Pair375 *l;
     int k;
 
     if (sel < 0)
         return 0;
-    l = (u8 *)PS2_PTR(*(int *)(m + 0xC));
-    for (k = 0, e = l; k < *(int *)(m + 0x10); k++, e += 8) {
-        if (sel == *(int *)(e + 4))
-            return *(int *)(l + k * 8);
+    l = (Pair375 *)PS2_PTR(*(int *)(m + 0xC));
+    for (k = 0; k < *(int *)(m + 0x10); k++) {
+        if (sel == l[k].b)
+            return l[k].a;
     }
     return 0;
 }
@@ -2276,23 +2274,6 @@ void func_00376100(int param_1, int param_2, int param_3)
     *(int *)PS2_PTR((g_0045D7C0 + 0x30)) = param_1;
     *(int *)PS2_PTR((g_0045D7C0 + 0x34)) = param_2;
     *(int *)PS2_PTR((g_0045D7C0 + 0x38)) = param_3;
-}
-
-/* 0x003762F0, 0x78 bytes, matching. */
-void func_003762F0(void)
-{
-    if (*(int *)PS2_PTR((g_0045D7C0 + 0x24)) != *(int *)PS2_PTR((g_0045D7C0 + 0x30))) {
-        *(int *)PS2_PTR((g_0045D7C0 + 0x24)) = *(int *)PS2_PTR((g_0045D7C0 + 0x30));
-    }
-    if (*(int *)PS2_PTR((g_0045D7C0 + 0x14)) != *(int *)PS2_PTR((g_0045D7C0 + 0x18))) {
-        *(int *)PS2_PTR((g_0045D7C0 + 0x14)) = *(int *)PS2_PTR((g_0045D7C0 + 0x18));
-    }
-    if (*(int *)PS2_PTR((g_0045D7C0 + 0x28)) != *(int *)PS2_PTR((g_0045D7C0 + 0x34))) {
-        *(int *)PS2_PTR((g_0045D7C0 + 0x28)) = *(int *)PS2_PTR((g_0045D7C0 + 0x34));
-    }
-    if (*(int *)PS2_PTR((g_0045D7C0 + 0x2C)) != *(int *)PS2_PTR((g_0045D7C0 + 0x38))) {
-        *(int *)PS2_PTR((g_0045D7C0 + 0x2C)) = *(int *)PS2_PTR((g_0045D7C0 + 0x38));
-    }
 }
 
 /* 0x0037E9F0, 0xA4 bytes, matching. */

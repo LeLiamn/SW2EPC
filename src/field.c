@@ -373,18 +373,21 @@ void func_0018D460(u8 *map)
     U8(e, 0xD) = 0xFF;
 }
 
+#pragma push
+#pragma opt_strength_reduction off
+#pragma opt_common_subs off
 /* 0x0018D9B0, 0xA4 bytes. Builds both sides' data (func_0018DA60) for every province. */
 void func_0018D9B0(u8 *map)
 {
-    u32 i;
+    u8 i;
+    int s;
 
-    for (i = 0; i < U8(map, 0x54); i = (i + 1) & 0xFF) {
-        int s;
-
+    for (i = 0; i < U8(map, 0x54); i++) {
         for (s = 0; s < 2; s++)
             func_0018DA60(map, PTR(map, 0x50) + i * 0x88, s);
     }
 }
+#pragma pop
 
 extern short g_004251E0[];               /* the route cost added per link kind */
 extern u32 g_0042A2C0[];                 /* the first step per link kind */
@@ -688,7 +691,7 @@ void func_0018F1C0(void)
     func_0018D460(g_0045D2F0);
 }
 
-/* 0x0018F1E0, 0x320 bytes. The next cell of the route `q` (*next; the start when there is no
+/* 0x0018F1E0, 0x320 bytes, matching. The next cell of the route `q` (*next; the start when there is no
  * route), and its first-step kind (*kind, with `kind` given). Whether there is a next step
  * the side may take (sides barred by +0x56 have none). */
 int func_0018F1E0(u8 *map, RouteQuery *q, u16 *next, u32 *kind)
@@ -715,8 +718,10 @@ int func_0018F1E0(u8 *map, RouteQuery *q, u16 *next, u32 *kind)
         *next = *(u16 *)q->from;
         step = 0;
     } else {
-        u16 *t = (u16 *)PTR(map + side * 4, 8) + PROV_INDEX(map, a) * U8(map, 0x54)
-                 + PROV_INDEX(map, b);
+        u8 *base = PTR(map, 0x50);
+        u32 ia = ((a - base) / 0x88) & 0xFF;
+        u32 ib = ((b - base) / 0x88) & 0xFF;
+        u16 *t = (u16 *)PS2_LOADP(u8 *, ((u32 *)(map + 8) + side)) + ia * U8(map, 0x54) + ib;
         int need;
         u16 c[2];
         STEPREC *s;
@@ -729,8 +734,17 @@ int func_0018F1E0(u8 *map, RouteQuery *q, u16 *next, u32 *kind)
         }
         step = ((RouteCell *)t)->step;
         need = g_0042A290[step];
-        if (need >= 0 && need < 8 && (U8(a, need + 0x18) & g_004251F0[side]) == 0)
-            ok = 0;
+        if (need >= 0 && need < 8) {
+            u32 m = g_004251F0[side];
+#ifdef SW2E_PC
+            u32 v = U8(a, need + 0x18);
+#else
+            u32 v = *(u8 *)((u32)(need + 0x18) + (u32)a);   /* (the original's operand order) */
+#endif
+
+            if ((v & m) == 0)
+                ok = 0;
+        }
         s = &g_0042A2E0[step];
         c[0] = U16(PTR(a, 0), 4);
         if (((StepFn)PS2_FUNC(s->fn))(map, c, c, s->arg) == 0)
@@ -744,15 +758,19 @@ int func_0018F1E0(u8 *map, RouteQuery *q, u16 *next, u32 *kind)
     return ok;
 }
 
-/* 0x0018F500, 0x14C bytes. The cost of route `q` (0xFFF for none). */
+/* 0x0018F500, 0x14C bytes, matching. The cost of route `q` (0xFFF for none). */
 u16 func_0018F500(u8 *map, RouteQuery *q)
 {
     u8 *a = province_at(map, q->from), *b = province_at(map, q->to);
+    u8 *base;
+    u32 ia, ib;
 
     if (a == 0 || b == 0)
         return 0xFFF;
-    return ((u16 *)PTR(map, 8 + q->side * 4))[PROV_INDEX(map, a) * U8(map, 0x54)
-                                              + PROV_INDEX(map, b)] & 0xFFF;
+    base = PTR(map, 0x50);
+    ia = ((a - base) / 0x88) & 0xFF;
+    ib = ((b - base) / 0x88) & 0xFF;
+    return *((u16 *)PS2_LOADP(u8 *, ((u32 *)(map + 8) + q->side)) + ia * U8(map, 0x54) + ib) & 0xFFF;
 }
 
 /* 0x0018F650, 0x30 bytes, matching. The same, 0xFFF past 0x100. */
@@ -962,15 +980,15 @@ void func_0018FF30(u8 *cell, int dir, float *pos, float *v)
 {
     u8 *map = g_0045D2F0;
     u8 d[2], *a, *b;
-    u16 pa, pb;
+    u16 pa[2], pb[2];
 
     d[0] = cell[0] + g_00424EF0[dir];
     d[1] = cell[1] + g_00424F10[dir];
     a = province_at(map, cell);
     b = province_at(map, d);
-    pa = U16(PTR(a, 0), 6);
-    pb = U16(PTR(b, 0), 6);
-    func_0027DF90(U8(PTR(b, 0), 9), &pa, &pb, pos, v);
+    pa[0] = U16(PTR(a, 0), 6);
+    pb[0] = U16(PTR(b, 0), 6);
+    func_0027DF90(U8(PTR(b, 0), 9), pa, pb, pos, v);
 }
 
 /* 0x00190060, 0x240 bytes. Opens or closes (`kind`) every gate link of the map; on the first
@@ -1109,7 +1127,15 @@ int func_00190610(void *a, u32 flags)
     return func_00190590(c, flags);
 }
 
-/* 0x001906B0, 0x128 bytes. Sets (`on`) or puts back to the file state `flags` of the provinces
+static inline u8 *province_at_1906B0(u8 *map, u8 *cell)
+{
+    u8 x = cell[0];
+    if (cell == 0 || !((int)x >= 0 && (int)x < 0x20) || !((int)cell[1] >= 0 && (int)cell[1] < 0x20))
+        return 0;
+    return PS2_LOADP(u8 *, (PTR(map, 4) + (x + cell[1] * 0x20) * 4));
+}
+
+/* 0x001906B0, 0x128 bytes, matching. Sets (`on`) or puts back to the file state `flags` of the provinces
  * in cells `a` to `b`. */
 void func_001906B0(u8 *a, u8 *b, u32 flags, int on)
 {
@@ -1117,7 +1143,7 @@ void func_001906B0(u8 *a, u8 *b, u32 flags, int on)
 
     for (c[1] = a[1]; c[1] <= b[1]; c[1]++) {
         for (c[0] = a[0]; c[0] <= b[0]; c[0]++) {
-            u8 *e = province_at(g_0045D2F0, c);
+            u8 *e = province_at_1906B0(g_0045D2F0, c);
 
             if (e != 0) {
                 if (on != 0) {
@@ -1149,13 +1175,13 @@ void func_00190860(u8 *a, u8 *b, u32 k, u8 mask, int on)
 
     for (c[1] = a[1]; c[1] <= b[1]; c[1]++) {
         for (c[0] = a[0]; c[0] <= b[0]; c[0]++) {
-            u8 *e = province_at(g_0045D2F0, c);
+            u8 *e = province_at_1906B0(g_0045D2F0, c);
 
             if (e != 0) {
-                if (on == 0)
-                    U8(e, (k & 0xFF) + 0x14) &= ~mask;
-                else
+                if (on != 0)
                     U8(e, (k & 0xFF) + 0x14) |= mask;
+                else
+                    U8(e + (k & 0xFF), 0x14) &= ~mask;
             }
         }
     }

@@ -117,7 +117,7 @@ void func_00390950(void)
     func_003BD710();
 }
 
-/* 0x003909A0, 0x2D0 bytes. Picks the forces of side 1 at random: two different values below 31
+/* 0x003909A0, 0x2D0 bytes, matching. Picks the forces of side 1 at random: two different values below 31
  * that func_0036F090 accepts (the second one is cleared when both give 2 in func_0036F180). Then,
  * when func_003623B0() is 0x1C, finds a side for which func_00363620 gives 1 and, on that side,
  * the slot holding 0xB5 (officer 181?), and marks only that slot; the marks are all cleared again
@@ -166,7 +166,11 @@ void func_003909A0(void)
     }
 
     for (count = i = 0; i < 8; i++)
+#ifdef SW2E_PC
         if (func_003620E0(side != 0 ? 0 : 1, i) != 0x19F)
+#else
+        if (func_003620E0((int)(side == 0 ? (void *)1 : (void *)0), i) != 0x19F)
+#endif
             count++;
     if (func_003623B0() == 0x1C) {
         if (!found || count >= 8 || func_003637D0(side, slot) != 0)
@@ -175,7 +179,7 @@ void func_003909A0(void)
     }
 }
 
-/* 0x00390C70, 0x1B8 bytes. Scene enter (unless coming back from scene 9): resets both sides
+/* 0x00390C70, 0x1B8 bytes, matching. Scene enter (unless coming back from scene 9): resets both sides
  * (10, and 10000 for each of 8 slots), allocates and fills the work object, loads its data and
  * starts the set-up screens, music 0x31 and the fade-in. */
 void func_00390C70(void)
@@ -199,9 +203,9 @@ void func_00390C70(void)
     func_003622F0(1, 8);
     func_0038D0F0();
 
-    w = (MogiWork *)(func_00102DB0(0x10, sizeof(MogiWork)));
+    g_0045D7E4_SET((MogiWork *)(func_00102DB0(0x10, sizeof(MogiWork))));
+    w = g_0045D7E4;
     w->mode = 0;
-    g_0045D7E4_SET(w);
     w->data = 0;
     w->data = PS2_ADDR(func_001026D0(1, 0x88, 0, 1, 0, 0, g_00459A40, 206));
     func_0038F4B0();

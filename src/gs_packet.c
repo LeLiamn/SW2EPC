@@ -197,7 +197,7 @@ static u32 *func_001042E0(u32 *d)
     return (u32 *)q;
 }
 
-/* 0x00104340, 0xCC bytes. The frame chain's header: six GS register writes (TEXFLUSH, TEXA,
+/* 0x00104340, 0xCC bytes, matching. The frame chain's header: six GS register writes (TEXFLUSH, TEXA,
  * TEX1_2, CLAMP_2, ALPHA_2, TEST_2). */
 static u32 *func_00104340(u32 *d)
 {
@@ -208,21 +208,14 @@ static u32 *func_00104340(u32 *d)
     d[2] = 0x13000000;
     d[3] = 0x51000007;
     q = (u64 *)(d + 4);
-    q[0] = 0x1000000000008006;
-    q[1] = 0xE;
-    q[2] = 0;
-    q[3] = 0x3F;
-    q[4] = 0x8000008001;
-    q[5] = 0x3B;
-    q[6] = 0x60;
-    q[7] = 0x15;
-    q[8] = 0;
-    q[9] = 9;
-    q[10] = 0x8000000044;
-    q[11] = 0x43;
-    q[12] = 0x5000D;
-    q[13] = 0x48;
-    return d + 0x20;
+    q = put2(q, 0x1000000000008006, 0xE);
+    q = put2(q, 0, 0x3F);
+    q = put2(q, 0x8000008001, 0x3B);
+    q = put2(q, 0x60, 0x15);
+    q = put2(q, 0, 9);
+    q = put2(q, 0x8000000044, 0x43);
+    q = put2(q, 0x5000D, 0x48);
+    return (u32 *)q;
 }
 
 /* 0x00104410, 0x5C bytes, matching. The tail after a packet sent at once (the same as func_001042E0). */
@@ -284,7 +277,7 @@ u8 *func_00104560(void)
     return p;
 }
 
-/* 0x00104600, 0xE0 bytes. Fills an upload packet: `size` bytes at `data` to the GS buffer
+/* 0x00104600, 0xE0 bytes, matching. Fills an upload packet: `size` bytes at `data` to the GS buffer
  * `dbp` (format `psm`, width `dbw`) at (`x`, `y`), `w` x `h` pixels. The data's address and
  * quadword count are kept at +0x80 / +0x84. */
 void func_00104600(u8 *packet, u8 *data, u32 size, int dbp, int psm, int dbw, int x, int y,
@@ -293,7 +286,7 @@ void func_00104600(u8 *packet, u8 *data, u32 size, int dbp, int psm, int dbw, in
     u64 *q = (u64 *)packet;
 
     q[0] = 0x1000000000000004;
-    q[2] = (u64)psm << 56 | (u64)dbp << 32 | (u64)dbw << 48;        /* BITBLTBUF */
+    q[2] = (u64)dbp << 32 | (u64)dbw << 48 | (u64)psm << 56;        /* BITBLTBUF */
     q[3] = 0x50;
     q[4] = (u64)x << 32 | (u64)y << 48;                             /* TRXPOS */
     q[5] = 0x51;
@@ -301,10 +294,10 @@ void func_00104600(u8 *packet, u8 *data, u32 size, int dbp, int psm, int dbw, in
     q[7] = 0x52;
     q[8] = 0;                                                       /* TRXDIR: host to local */
     q[9] = 0x53;
-    q[10] = (u64)(int)(size >> 4) | 0x0800000000008000;             /* IMAGE tag */
+    q[10] = (u64)(size >> 4) | 0x0800000000008000;                  /* IMAGE tag */
     q[11] = 0;
     *(u32 *)(packet + 0x80) = (u32)PS2_ADDR(data);
-    *(u32 *)(packet + 0x84) = (size + 0xF) >> 4;
+    *(u32 *)(packet + 0x84) = ((size + 0xF) & ~0xF) >> 4;
 }
 
 /* 0x001046E0, 0x17C bytes. Queues an upload packet in layer `layer`: its tags, its data, its
@@ -351,24 +344,29 @@ void func_00104860(u8 *packet)
     func_00105390(packet + 0x60);
 }
 
-/* 0x00104910, 0x14C bytes. Fills an upload packet with a TIM2 picture's pixels, to buffer
+/* 0x00104910, 0x14C bytes, matching. Fills an upload packet with a TIM2 picture's pixels, to buffer
  * `dbp` of width `width` at (`x`, `y`). Its TEX0 value. */
 u64 func_00104910(u8 *packet, u8 *picture, int dbp, int width, int x, int y)
 {
     u8 *h = func_00106F10(picture);
-    u16 w = *(u16 *)(h + 0x14);
-    u16 ht = *(u16 *)(h + 0x16);
+    int w = *(u16 *)(h + 0x14);
+    int ht = *(u16 *)(h + 0x16);
     int psm = func_00106E90(h);
     int dbw = func_001069C0(psm, width);
     u8 *data = h + *(u16 *)(h + 0xC);
     int size;
 
-    if (h[0x13] == 5)
+    switch (h[0x13]) {
+    case 4:
+        size = (w * ht) / 2;
+        break;
+    case 5:
         size = w * ht;
-    else if (h[0x13] == 4)
-        size = (int)(w * ht) / 2;
-    else
+        break;
+    default:
         size = -(w * ht) * 4;   /* (sic) other formats are not used */
+        break;
+    }
     func_00104520(packet);
     func_00104600(packet, data, size, dbp, psm, dbw, x, y, w, ht);
     return func_00106CD0(dbp, psm, -1, -1, w, ht);
@@ -446,26 +444,26 @@ u64 func_00104CA0(u8 *picture, int cbp)
     return clut;
 }
 
-/* 0x00104D00, 0x168 bytes. Queues all the CLUTs of a TIM2 picture, from buffer `cbp` on
+/* 0x00104D00, 0x168 bytes, matching. Queues all the CLUTs of a TIM2 picture, from buffer `cbp` on
  * (4 buffers apart for 8-bit pictures, 1 for 4-bit), in layer `layer`. The CLUT part of TEX0
  * for the first. */
 u64 func_00104D00(u8 *picture, int cbp, int layer)
 {
     u8 *h = func_00106F10(picture);
-    u8 *data = h + *(u16 *)(h + 0xC) + *(u32 *)(h + 8);
-    int w;
+    int i;
+    int size;
     int at;
     int ht;
     int count;
     int step;
-    int i;
-    int size;
+    int w;
+    u8 *data = h + *(u16 *)(h + 0xC) + *(u32 *)(h + 8);
 
     switch (h[0x13]) {
     case 4:
-        step = 1;
         w = 8;
         ht = 2;
+        step = 1;
         break;
     case 5:
         w = 16;

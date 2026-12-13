@@ -389,15 +389,19 @@ int func_0030D1D0(int att, int bonus, int troops, int soldiers)
 /* 0x0030D2B0, 0xBC bytes. Sets both sides' strengths. */
 void func_0030D2B0(void)
 {
-    int w, side;
+    int w;
+    int t;
+    int side;
+    int b;
 
-    w = 0;
-    if ((u32)func_00362570() < 4)
-        w = 1;
+#ifdef SW2E_PC
+    w = (u32)func_00362570() < 4 ? 1 : 0;
+#else
+    w = (int)((u32)func_00362570() < 4 ? (void *)1 : (void *)0);
+#endif
     for (side = 0; side < 2; side++) {
-        int b = func_0030D530(side);
-        int t = func_0030B090(func_0030D150());
-
+        b = func_0030D530(side);
+        t = func_0030B090(func_0030D150());
         func_00362630(side, func_0030D1D0(w == side, b, t, func_0030D170(side)));
     }
 }
@@ -5498,62 +5502,66 @@ void func_0031BF70(u32 i, int f)
     func_002F32F0(i, func_00327C70());
 }
 
-/* 0x0031C0A0, 0x370 bytes. Places officers `l` (`n`) in force `f`'s regions (at random) where
+/* 0x0031C0A0, 0x370 bytes, matching. Places officers `l` (`n`) in force `f`'s regions (at random) where
  * their role has room (three per role), else in another role, else they are set free. */
 void func_0031C0A0(int f, u32 *l, int n)
 {
+    int reg[28];
     u32 o[8];
-    int reg[28], nr, k, j;
+    int nrole;
+    int i;
+    int role;
+    int j;
+    int k;
+    int nr;
+    int done;
 
     for (k = 0; k < n; k++)
         o[k] = l[k];
     nr = func_002FB320(f, reg);
     for (k = 0; k < n; k++) {
-        u32 i = o[k];
-        int role, done = 0;
-
-        if (i >= 0x19F)
-            continue;
-        func_0030C920(reg, nr);
-        role = func_002F3DC0(i);
-        for (j = 0; j < nr; j++) {
-            if (role == 1) {
-                if (func_002F7D90(0, (int (*)(u32, int, int))func_002F8110, reg[j], 0, 0, 0) < 3) {
+        i = o[k];
+        if (is_officer(i)) {
+            func_0030C920(reg, nr);
+            role = func_002F3DC0(i);
+            done = 0;
+            for (j = 0; j < nr; j++) {
+                if (role == 1) {
+                    if (func_002F7D90(0, (int (*)(u32, int, int))func_002F8110, reg[j], 0, 0, 0) < 3) {
+                        func_002F5BE0(i, reg[j]);
+                        done = 1;
+                        break;
+                    }
+                } else if (func_002F7D90(0, (int (*)(u32, int, int))func_002F80C0, reg[j], 0, 1, 0) < 3) {
                     func_002F5BE0(i, reg[j]);
                     done = 1;
                     break;
                 }
-            } else if (func_002F7D90(0, (int (*)(u32, int, int))func_002F80C0, reg[j], 0, 1, 0) < 3) {
-                func_002F5BE0(i, reg[j]);
-                done = 1;
-                break;
             }
-        }
-        if (done)
-            continue;
-        for (j = 0; j < nr; j++) {
-            int nrole;
-
-            if (role != 1 && func_002F3F20(i) != 0)
+            if (done)
                 continue;
-            nrole = role == 1 ? 2 : 1;
-            role = nrole;
-            if (nrole == 1) {
-                if (func_002F7D90(0, (int (*)(u32, int, int))func_002F8110, reg[j], 0, 0, 0) < 3) {
+            for (j = 0; j < nr; j++) {
+                if (role != 1 && func_002F3F20(i) != 0)
+                    continue;
+                nrole = role == 1 ? 2 : 1;
+                role = nrole;
+                if (nrole == 1) {
+                    if (func_002F7D90(0, (int (*)(u32, int, int))func_002F8110, reg[j], 0, 0, 0) < 3) {
+                        func_002F3CF0(i, nrole);
+                        func_002F5BE0(i, reg[j]);
+                        done = 1;
+                        break;
+                    }
+                } else if (func_002F7D90(0, (int (*)(u32, int, int))func_002F80C0, reg[j], 0, 1, 0) < 3) {
                     func_002F3CF0(i, nrole);
                     func_002F5BE0(i, reg[j]);
                     done = 1;
                     break;
                 }
-            } else if (func_002F7D90(0, (int (*)(u32, int, int))func_002F80C0, reg[j], 0, 1, 0) < 3) {
-                func_002F3CF0(i, nrole);
-                func_002F5BE0(i, reg[j]);
-                done = 1;
-                break;
             }
+            if (!done)
+                func_002F7410(i);
         }
-        if (!done)
-            func_002F7410(i);
     }
 }
 

@@ -477,17 +477,20 @@ int func_001C0ED0(u8 *r)
     return 1;
 }
 
+#pragma push
+#pragma opt_common_subs off
 /* 0x001C10A0, 0x190 bytes. Steps runner `r`: its fading (flags 0x800 / 0x400), its new parts,
  * its three part lists and its time. Whether it lives on. */
 int func_001C10A0(u8 *r)
 {
     u8 *e = PS2_LOADP(u8 *, (r + 0x20));
+    u32 f = W32(r, 0x34);
 
-    if (W32(r, 0x34) & 0x800) {
+    if (f & 0x800) {
         F32(r, 0x2C) = F32(r, 0x2C) - 0.0626f;
         if (F32(r, 0x2C) <= 0.0f)
             W32(r, 0x38) |= 8;
-    } else if ((W32(r, 0x34) & 0x400) && (F32(r, 0x2C) = F32(r, 0x2C) - 0.135f) <= 0.0f) {
+    } else if ((f & 0x400) && (F32(r, 0x2C) = F32(r, 0x2C) - 0.135f) <= 0.0f) {
         W32(r, 0x38) |= 8;
     }
     if ((W32(r, 0x38) & 0xC) == 0 && func_001C0ED0(r) != 0) {
@@ -505,6 +508,7 @@ int func_001C10A0(u8 *r)
         return func_001C0D90((u32 *)r);
     return 1;
 }
+#pragma pop
 
 void func_001C1360(u8 *e);
 void func_001C1440(u8 *e);

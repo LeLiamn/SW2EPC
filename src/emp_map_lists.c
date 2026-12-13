@@ -53,7 +53,7 @@ static void text_colour(int c)
     TEXT_COLOUR(3) = c;
 }
 
-static void text_size(float s)
+static inline void text_size(float s)
 {
     TEXT_SIZE_X = s;
     TEXT_SIZE_Y = s;
@@ -75,7 +75,7 @@ static int current_map(void)
 
 /* A GS XYZ2 value from screen floats (12.4 fixed point, z = 0), built as the original does
  * (vftoi4, each part a sign-extended 32-bit int). */
-static u64 gs_xyz_f(float x, float y)
+static inline u64 gs_xyz_f(float x, float y)
 {
     int ix = (int)(x * 16.0f);
     int iy = (int)(y * 16.0f);
@@ -224,7 +224,7 @@ void func_00295070(int x, int y, int w, float *mark, int layer, int kind, int mo
  * special areas of maps 3 and 4 (when the byte at 0x00669FB3 is set), else his position, put
  * through func_001911A0 then the camera's projection matrix (+0x100 of the camera at
  * 0x0045D2C0) and divided by w. */
-static void officer_mark(u8 *o, float out[4])
+static inline void officer_mark(u8 *o, float out[4])
 {
     float pos[2], v[4];
     float (*m)[4];
@@ -266,7 +266,7 @@ static void officer_mark(u8 *o, float out[4])
 
 /* Whether officer `o` gets a map marker (flags at +0x80; +8 his record in the table at
  * 0x005BA6A0, 0x2C bytes each, record 0x215 special). */
-static int officer_marked(u8 *o)
+static inline int officer_marked(u8 *o)
 {
     u32 f = *(u32 *)(o + 0x80);
 
@@ -280,7 +280,7 @@ static int officer_marked(u8 *o)
 
 /* The officer list drawn by func_002969B0 / func_00296F20: up to `count` lines (stopping at an
  * empty slot) with the officer's name in his side's colour. */
-static void officer_lines(int x, int y, int z, int layer, u8 *rec, int list, int count_at)
+static inline void officer_lines(int x, int y, int z, int layer, u8 *rec, int list, int count_at)
 {
     char text[136];
     u8 colour;
@@ -529,18 +529,26 @@ void func_0029A8F0(int x, int y, int z, int layer, u32 value, int refused)
         func_003E3DB0(x + 0x60, y - 0x14, 0, layer);
 }
 
-/* 0x0029B100, 0xB8 bytes. The name text of entry `k` (0-9) of the text id table at 0x00411980,
+/* 0x0029B100, 0xB8 bytes, matching. The name text of entry `k` (0-9) of the text id table at 0x00411980,
  * or the empty text at 0x00440950. */
+typedef struct { int v[10]; } Ids10;
+#ifndef SW2E_PC
+extern Ids10 g_00411980[];
+extern u8 g_00440950[];
+#define EMPTY_TEXT g_00440950
+#define NAME_IDS (*g_00411980)
+#else
+#define EMPTY_TEXT ((u8 *)PS2_PTR(0x00440950))
+#define NAME_IDS (*(Ids10 *)PS2_PTR(0x00411980))
+#endif
 u8 *func_0029B100(int k)
 {
-    int ids[10];
-    int i;
+    Ids10 ids;
 
-    for (i = 0; i < 10; i++)
-        ids[i] = *(int *)PS2_PTR(0x00411980 + i * 4);
-    if (k < 0 || k > 9)
-        return (u8 *)PS2_PTR(0x00440950);
-    return (u8 *)func_00372580(ids[k]);
+    ids = NAME_IDS;
+    if (k < 0 || k >= 10)
+        return EMPTY_TEXT;
+    return (u8 *)func_00372580(ids.v[k]);
 }
 
 /* 0x0029BBC0, 0x1F8 bytes. Draws the pre-battle panel of kind `d`: a title band that grows over

@@ -65,6 +65,16 @@ static inline void order2(u8 *s)
 
 /* The commander of soldier `s`'s side. */
 #define SIDE_CMD(s) (g_006A3A30[(*(u32 *)((s) + 0xB8) & 0x20) == 0])
+/* The same side as an index (0/1) set with branches as the original does. */
+#ifdef SW2E_PC
+#define SIDE_IDX(s) ((*(u32 *)((s) + 0xB8) & 0x20) == 0)
+#else
+#define SIDE_IDX(s) ((int)((*(u32 *)((s) + 0xB8) & 0x20) ? (void *)0 : (void *)1))
+#endif
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} Bits8;
+#define BIT(o, off, n) (((Bits8 *)((u8 *)(o) + (off)))->f##n)
 
 /* 0x0027B610, 0x9C bytes, matching. Soldier `s` charges (alone or with others, by chance). */
 void func_0027B610(u8 *s)
@@ -185,18 +195,20 @@ void func_0027BAF0(u8 *s)
  * life, no item of kind 5 already lying around). */
 int func_0027BE70(u8 *s)
 {
-    u8 *c = SIDE_CMD(s);
-    float life = (float)*(short *)(c + 0x82), most = (float)*(short *)(c + 0x80);
+    short *l = (short *)(g_00693970 + SIDE_IDX(s) * 0xC0 + 0x10140);
+    float life = (float)l[1], most = (float)l[0];
     u8 *t;
     u32 k;
+    u32 n;
 
-    if (most < life * 2.0f)
+    if (!(life * 2.0f <= most))
         return 0;
     t = func_001F14E0(s);
-    if (RANDOM() % 100 >= (u32)(int)(((50.0f - life / most * 100.0f) * 0.01f + 1.0f) * (float)t[9]))
+    n = t[9];
+    if (RANDOM() % 100 >= (u32)(int)(((50.0f - life / most * 100.0f) * 0.01f + 1.0f) * (float)n))
         return 0;
     for (k = 0; k < 0x10; k++) {
-        if ((g_00753190[k][0x19F] & 1) != 0 && g_00753190[k][0x19D] == 5)
+        if (BIT(g_00753190[k], 0x19F, 0) != 0 && g_00753190[k][0x19D] == 5)
             return 0;
     }
     return 1;
@@ -369,16 +381,22 @@ void func_0027CCF0(u8 *s)
  * commander below a quarter of its life (or 50). */
 int func_0027D050(u8 *s, u8 *t)
 {
-    u8 *c;
+    short *l;
     int lim;
+    u32 n = t[9];
 
-    if (RANDOM() % 100 >= t[9] || *(short *)(s + 0xA4) != 0)
+    if (RANDOM() % 100 >= n)
         return 0;
-    c = SIDE_CMD(s);
-    lim = *(short *)(c + 0x80) / 4;
-    if (lim > 0x31)
-        lim = 0x32;
-    if (*(short *)(c + 0x82) >= lim)
+    if (*(u16 *)(s + 0xA4) > 0u)
+        return 0;
+    l = (short *)(g_00693970 + SIDE_IDX(s) * 0xC0 + 0x10140);
+    lim = l[0] / 4;
+#ifdef SW2E_PC
+    lim = lim < 0x32 ? lim : 0x32;
+#else
+    lim = (int)(lim < 0x32 ? (void *)lim : (void *)0x32);
+#endif
+    if (l[1] >= lim)
         return 0;
     func_0024D380((RANDOM() & 1) == 0 ? 8 : 9, PS2_ADDR(PS2_LOADP(u8 *, (s + 0x14))));
     func_00206080(s);

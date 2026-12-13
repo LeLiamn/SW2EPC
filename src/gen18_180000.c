@@ -171,61 +171,62 @@ int func_0020A7E0(int *param_1, float *param_2, int param_3)
     return iVar2;
 }
 
+/* A cell coordinate (0-31) (the original tests it as an int). */
+static inline int cell_in(int v)
+{
+    return v >= 0 && v < 0x20;
+}
+#ifdef SW2E_PC
+#define CELL_CMP ((unsigned char *)PS2_PTR(0x229F60))
+#else
+#define CELL_CMP ((unsigned char *)func_00229F60)
+#endif
+
 /* 0x0022A6B0, 0xC4 bytes. */
 void func_0022A6B0(int param_1, int param_2)
 {
-    int bVar1;
-    int bVar2;
-    int iVar3;
-    int * piVar4;
+    int *piVar4 = (int *)PS2_PTR(param_1);
+    int base = *piVar4;
+    int a, c;
     u32 uVar5;
+    int iVar3;
 
-    piVar4 = (int *)PS2_PTR(param_1);
-    if (param_2 != 0) {
-        bVar1 = *(u8 *)PS2_PTR(param_2);
-        if ((bVar1 < 0x20) && (bVar2 = ((u8 *)PS2_PTR(param_2))[1], bVar2 < 0x20)) {
-            uVar5 = *(u32 *)PS2_PTR((*(int *)PS2_PTR((*piVar4 + 4)) + ((u32)bVar1 + (u32)bVar2 * 0x20) * 4));
-            goto LAB_0022a718;
-        }
-    }
-    uVar5 = 0;
-LAB_0022a718:
+    if (param_2 == 0 || (a = *(u8 *)PS2_PTR(param_2)) < 0 || a >= 0x20
+        || (c = ((u8 *)PS2_PTR(param_2))[1]) < 0 || c >= 0x20)
+        uVar5 = 0;
+    else
+        uVar5 = *(u32 *)PS2_PTR(*(int *)PS2_PTR(base + 4) + (a + c * 0x20) * 4);
     func_0022A000((u32 *)(piVar4 + 0x1C), uVar5);
     func_0022A000((u32 *)(piVar4 + 0x88), uVar5);  /* a1 left from the call above */
     func_0022A1F0((u8 *)(piVar4 + 0xC), PS2_ADDR(piVar4 + 0x1C), PS2_ADDR(piVar4 + 0x88), 0);
     piVar4[2] = 0;
     piVar4[3] = 0;
     func_0022A200((int *)PS2_PTR(param_1), (unsigned char *)(piVar4 + 0xC));
-    iVar3 = func_00229E50(piVar4[3], (unsigned char *)PS2_PTR(0x229F60));
+    iVar3 = func_00229E50(piVar4[3], CELL_CMP);
     piVar4[3] = iVar3;
 }
 
 /* 0x0022A900, 0xC4 bytes. */
 void func_0022A900(int param_1, int param_2, int param_3)
 {
-    int bVar1;
-    int bVar2;
-    int iVar3;
-    int * piVar4;
+    int *piVar4 = (int *)PS2_PTR(param_1);
+    int base = *piVar4;
+    int a, c;
     u32 uVar5;
+    int iVar3;
 
-    piVar4 = (int *)PS2_PTR(param_1);
-    if (param_2 != 0) {
-        bVar1 = *(u8 *)PS2_PTR(param_2);
-        if ((bVar1 < 0x20) && (bVar2 = ((u8 *)PS2_PTR(param_2))[1], bVar2 < 0x20)) {
-            uVar5 = *(u32 *)PS2_PTR((*(int *)PS2_PTR((*piVar4 + 4)) + ((u32)bVar1 + (u32)bVar2 * 0x20) * 4));
-            goto LAB_0022a968;
-        }
-    }
-    uVar5 = 0;
-LAB_0022a968:
+    if (param_2 != 0 && (a = *(u8 *)PS2_PTR(param_2), cell_in(a))
+        && (c = ((u8 *)PS2_PTR(param_2))[1], cell_in(c)))
+        uVar5 = *(u32 *)PS2_PTR(*(int *)PS2_PTR(base + 4) + (a + c * 0x20) * 4);
+    else
+        uVar5 = 0;
     func_0022A000((u32 *)(piVar4 + 0x1C), uVar5);
     func_0022A010((u8 *)(piVar4 + 0xAC), (int)uVar5, param_3);
     func_0022A1F0((u8 *)(piVar4 + 0xC), PS2_ADDR(piVar4 + 0x1C), PS2_ADDR(piVar4 + 0xAC), 0);
     piVar4[2] = 0;
     piVar4[3] = 0;
     func_0022A200((int *)PS2_PTR(param_1), (unsigned char *)(piVar4 + 0xC));
-    iVar3 = func_00229E50(piVar4[3], (unsigned char *)PS2_PTR(0x229F60));
+    iVar3 = func_00229E50(piVar4[3], CELL_CMP);
     piVar4[3] = iVar3;
 }
 

@@ -414,7 +414,7 @@ void func_002F17D0(void)
     func_002F1660();
 }
 
-/* 0x002F1800, 0x11C bytes. Scene 0x0F update: animates the layers; once the loading is done
+/* 0x002F1800, 0x11C bytes, matching. Scene 0x0F update: animates the layers; once the loading is done
  * (func_00102960) starts the fade-out, and when it is over leaves (outside a demo, also calls
  * func_001037F0(1)). */
 int func_002F1800(void)
@@ -428,25 +428,25 @@ int func_002F1800(void)
         else
             open = 1;
         if (!open) {
-            int current = g_0045D898;
-
             if (g_0045D8A0 < 0x18 && g_0045D898 != g_0045D8A0) {
+                g_0045D894 = g_0045D898;
                 g_0045D898 = g_0045D8A0;
                 g_0045D89C = 0x18;
             } else {
+                g_0045D894 = g_0045D898;
                 g_0045D898 = g_0045D89C;
                 g_0045D89C = g_0045D8A0;
             }
-            g_0045D894 = current;
             if ((g_00669F60 & 0x10) == 0)
                 func_001037F0(1);
-            return 1;
+            goto done;
         }
     }
     if (func_00102960(0) != 0) {
         func_001B8F60(0, 6, 0x20);
         g_0045D678 = 1;
     }
+done:
     return 1;
 }
 

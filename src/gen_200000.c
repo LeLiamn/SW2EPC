@@ -1158,24 +1158,29 @@ int func_002184D0(int param_1, int param_2)
 }
 /* MISSING ['0x45d470'] */
 
-/* 0x002185B0, 0xBC bytes. */
+static inline int func_002185B0_map(int k)
+{
+    u32 m = *(u32 *)g_0045D470;
+
+    if (m == 2)
+        return k;
+    if (g_0045D480[m] < 3) {
+        if (m == 0)
+            k = *(int *)(g_0040DAC0 + k * 4);
+        else
+            k = g_0040DAF0[k];
+    }
+    return k;
+}
+
+/* 0x002185B0, 0xBC bytes, matching. */
 int func_002185B0(int param_1, int param_2)
 {
     int iVar1;
 
     if ((param_1 == 7) && (param_2 < 10)) {
-        if ((*(u32 *)g_00669F60 & 0x100000) == 0) {
-            u32 m = *(u32 *)g_0045D470;
-
-            if (m != 2) {
-                if (g_0045D480[m] < 3) {
-                    if (m == 0)
-                        param_2 = *(int *)(g_0040DAC0 + param_2 * 4);
-                    else
-                        param_2 = g_0040DAF0[param_2];
-                }
-            }
-        }
+        if ((*(u32 *)g_00669F60 & 0x100000) == 0)
+            param_2 = func_002185B0_map(param_2);
         iVar1 = (int)PS2_ADDR(g_0073E1F0 + param_2 * 4);
     }
     else {
@@ -1191,15 +1196,19 @@ void func_00218670(int param_1, int param_2, int param_3, int param_4)
     int base;
 
     if (param_2 < 2) {
-        param_2 = param_2 * 0x70;
+        param_2 *= 0x70;
         base = *(u32 *)g_0045D460;
-        param_2 = base + param_2 + 0xA0;
+        base += param_2;
+        param_2 = base + 0xA0;
     }
     else {
         param_2 = 0;
     }
     if (param_3 < 3) {
-        param_3 = *(u32 *)g_0045D460 + (int)param_3 * 0x40 + 0x180;
+        param_3 *= 0x40;
+        base = *(u32 *)g_0045D460;
+        base += param_3;
+        param_3 = base + 0x180;
     }
     else {
         param_3 = 0;
@@ -1329,12 +1338,15 @@ int func_0021A640(int param_1)
     return uVar4;
 }
 
-/* 0x00228E70, 0x1D8 bytes. */
+/* 0x00228E70, 0x1D8 bytes, matching. */
 void func_00228E70(void)
 {
+    unsigned long long *p3;
+    int q3;
+    u32 k3;
+    u32 uVar3;
     int iVar2;
     unsigned long long * puVar1;
-    u32 uVar3;
 
     uVar3 = 0;
     g_0045D4A0 = 0;
@@ -1378,31 +1390,31 @@ void func_00228E70(void)
         *(u32 *)PS2_PTR(((int)PS2_ADDR(puVar1) + 0x5C)) = 0;
         puVar1 = puVar1 + 0xC;
     } while (uVar3 < 2);
-    uVar3 = 0;
-    puVar1 = (unsigned long long *)g_00749BC0;
-    iVar2 = (int)PS2_ADDR(g_00749C80);
+    k3 = 0;
+    p3 = (unsigned long long *)g_00749BC0;
+    q3 = (int)PS2_ADDR(g_00749C80);
     do {
-        *puVar1 = 0x50AF400000008001;
-        uVar3 = uVar3 + 1;
-        puVar1[1] = 0x43431;
-        *(u32 *)(puVar1 + 2) = 0xC0;
-        *(u32 *)PS2_PTR(((int)PS2_ADDR(puVar1) + 0x14)) = 0xC0;
-        *(u32 *)(puVar1 + 3) = 0xC0;
-        *(u32 *)(puVar1 + 4) = 0;
-        *(u32 *)PS2_PTR(((int)PS2_ADDR(puVar1) + 0x24)) = 0;
-        *(u32 *)(puVar1 + 5) = 0;
-        *(u32 *)PS2_PTR(((int)PS2_ADDR(puVar1) + 0x2C)) = 0;
-        *(u32 *)(puVar1 + 9) = 0;
-        *(u32 *)PS2_PTR(((int)PS2_ADDR(puVar1) + 0x4C)) = 0;
-        *(u32 *)(puVar1 + 7) = 0;
-        *(u32 *)PS2_PTR(((int)PS2_ADDR(puVar1) + 0x3C)) = 0;
-        *(u32 *)PS2_PTR((iVar2 + 0x40)) = 0x1FF0;
-        *(u32 *)(puVar1 + 0xB) = 0;
-        *(u32 *)PS2_PTR((iVar2 + 0x44)) = 0xFF0;
-        *(u32 *)PS2_PTR(((int)PS2_ADDR(puVar1) + 0x5C)) = 0;
-        iVar2 = iVar2 + 0x60;
-        puVar1 = puVar1 + 0xC;
-    } while (uVar3 < 2);
+        *p3 = 0x50AF400000008001;
+        k3 = k3 + 1;
+        p3[1] = 0x43431;
+        *(u32 *)(p3 + 2) = 0xC0;
+        *(u32 *)PS2_PTR(((int)PS2_ADDR(p3) + 0x14)) = 0xC0;
+        *(u32 *)(p3 + 3) = 0xC0;
+        *(u32 *)(p3 + 4) = 0;
+        *(u32 *)PS2_PTR(((int)PS2_ADDR(p3) + 0x24)) = 0;
+        *(u32 *)(p3 + 5) = 0;
+        *(u32 *)PS2_PTR(((int)PS2_ADDR(p3) + 0x2C)) = 0;
+        *(u32 *)(p3 + 9) = 0;
+        *(u32 *)PS2_PTR(((int)PS2_ADDR(p3) + 0x4C)) = 0;
+        *(u32 *)(p3 + 7) = 0;
+        *(u32 *)PS2_PTR(((int)PS2_ADDR(p3) + 0x3C)) = 0;
+        *(u32 *)PS2_PTR((q3 + 0x40)) = 0x1FF0;
+        *(u32 *)(p3 + 0xB) = 0;
+        *(u32 *)PS2_PTR((q3 + 0x44)) = 0xFF0;
+        *(u32 *)PS2_PTR(((int)PS2_ADDR(p3) + 0x5C)) = 0;
+        q3 = q3 + 0x60;
+        p3 = p3 + 0xC;
+    } while (k3 < 2);
     g_0045D4A4 = 0;
     g_0045CDBC = 3;
     g_0045D4A8 = 0;
@@ -2411,7 +2423,8 @@ int func_002540D0(int param_1, int param_2)
     } while (kind < 0x16);
     if (kind == 0x16)
         kind = 0;
-    return kind + (i * 0x16 + 0x1C);
+    kind += i * 0x16 + 0x1C;
+    return kind;
 }
 
 /* 0x00254550, 0x30 bytes, matching. */

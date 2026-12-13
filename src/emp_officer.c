@@ -238,22 +238,25 @@ u32 func_002F3110(u32 i, int k)
     return ofc(i)[0x44 + k];
 }
 
-/* 0x002F31F0, 0xF8 bytes. Officer `i`'s group (+0x47; created: by weapon 0x2B-0x32). */
-u8 func_002F31F0(u32 i)
+/* 0x002F31F0, 0xF8 bytes, matching. Officer `i`'s group (+0x47; created: by weapon 0x2B-0x32). */
+u32 func_002F31F0(u32 i)
 {
-    if (!CREATED(i))
-        return ofc(i)[0x47];
-    switch (func_0039E740(i - 400)) {
-    case 0x2B: return 0;
-    case 0x2C: return 1;
-    case 0x2D: return 2;
-    case 0x2E: return 1;
-    case 0x2F: return 0;
-    case 0x30: return 2;
-    case 0x31: return 1;
-    case 0x32: return 1;
+    if (CREATED(i)) {
+        int r = 0;
+
+        switch (func_0039E740(i - 400)) {
+        case 0x2B: r = 0; break;
+        case 0x2C: r = 1; break;
+        case 0x2D: r = 2; break;
+        case 0x2E: r = 1; break;
+        case 0x2F: r = 0; break;
+        case 0x30: r = 2; break;
+        case 0x31: r = 1; break;
+        case 0x32: r = 1; break;
+        }
+        return r;
     }
-    return 0;
+    return ofc(i)[0x47];
 }
 
 /* 0x002F32F0, 0x8C bytes, matching. Sets officer `i`'s +0x48 (below 0x10000). */
@@ -1496,21 +1499,27 @@ void func_002F7300(u32 i, int f, int f2, int role)
 
 int func_002F5CC0(u32 i);
 
-/* 0x002F7410, 0x138 bytes. Officer `i` leaves its force: free, its second force becomes one of
+/* 0x002F7410, 0x138 bytes, matching. Officer `i` leaves its force: free, its second force becomes one of
  * its old force's neighbours (or any force) at random. */
+static inline int force_ok(int f)
+{
+    return f >= 0 && f < func_0030AB90();
+}
+
 void func_002F7410(u32 i)
 {
-    int near[8], n = 0, k, f;
     int old;
+    int near[8], n, k, f;
 
     func_002F3CF0(i, 0);
     func_002F3F70(i, 0x19);
     old = func_002F5CC0(i);
-    if (old >= 0 && old < func_0030AB90()) {
+    if (force_ok(old)) {
+        n = 0;
         for (k = 0; k < 6; k++) {
             int g = func_0030AD20(old, k);
 
-            if (g >= 0 && g < func_0030AB90())
+            if (force_ok(g))
                 near[n++] = g;
         }
         f = near[func_0030CB00(n)];
@@ -1609,6 +1618,8 @@ extern u32 g_007A2650[];                 /* officer lists */
 int func_002F2840(u32 i);
 int func_002F4A70(u32 i);
 
+#pragma push
+#pragma opt_strength_reduction off
 /* 0x002F7900, 0x1D0 bytes. Whether officers `i` and `j` are in one of the nine groups (groups 2
  * to 8 only once the story allows them; 5-8 only when every member has +0x97 at 7). */
 int func_002F7900(u32 i, u32 j)
@@ -1648,6 +1659,7 @@ int func_002F7900(u32 i, u32 j)
     }
     return 0;
 }
+#pragma pop
 
 /* 0x002F7AD0, 0x40 bytes, matching. Whether (i, j) is the pair (a, b) either way round. */
 int func_002F7AD0(u32 i, u32 j, u32 a, u32 b)
@@ -1661,31 +1673,37 @@ u32 *func_002F7B10(void)
     return g_007A2650;
 }
 
-/* 0x002F7B20, 0x118 bytes. Sorts officer list `l` (`n` long, up to the first number past 0x19E,
- * as in the original the test is inverted: it stops at the first real one) by role. */
+/* An officer number (0-0x19E). */
+static inline int ofc_valid(int i)
+{
+    return i >= 0 && i < 0x19F;
+}
+
+/* 0x002F7B20, 0x118 bytes, matching. Sorts officer list `l` (`n` long, up to the first entry that is
+ * not an officer number) by role. */
 void func_002F7B20(int a, u32 *l, int n)
 {
     int x, y;
 
     for (x = 0; x < n; x++) {
-        u32 u = l[x];
+        int u = l[x];
+        int r;
 
-        if (u > 0x19E) {
-            int r = func_002F3DC0(u);
+        if (!ofc_valid(u))
+            return;
+        r = func_002F3DC0(u);
+        for (y = x + 1; y < n; y++) {
+            int v = l[y];
+            int s;
 
-            for (y = x + 1; y < n; y++) {
-                u32 v = l[y];
-                int s;
-
-                if (v > 0x19E)
-                    break;
-                s = func_002F3DC0(v);
-                if (r < s) {
-                    l[x] = v;
-                    l[y] = u;
-                    r = s;
-                    u = v;
-                }
+            if (!ofc_valid(v))
+                break;
+            s = func_002F3DC0(v);
+            if (r < s) {
+                l[x] = v;
+                l[y] = u;
+                r = s;
+                u = v;
             }
         }
     }
@@ -1953,26 +1971,26 @@ int func_002F87A0(u32 i)
     return func_002F3BB0(i) == 0;
 }
 
-/* 0x002F87D0, 0x128 bytes. Sorts officer list `l` of `n` with `less` (the same inverted
- * stop as func_002F7B20). */
+/* 0x002F87D0, 0x128 bytes, matching. Sorts officer list `l` of `n` with `less`, up to the first entry
+ * that is not an officer number. */
 void func_002F87D0(u32 *l, int n, int (*less)(u32, u32, int, int), int a, int b)
 {
     int x, y;
 
     for (x = 0; x < n; x++) {
-        u32 u = l[x];
+        int u = l[x];
 
-        if (u > 0x19E) {
-            for (y = x + 1; y < n; y++) {
-                u32 v = l[y];
+        if (!ofc_valid(u))
+            return;
+        for (y = x + 1; y < n; y++) {
+            int v = l[y];
 
-                if (v > 0x19E)
-                    break;
-                if (less != 0 && less(u, v, a, b) == 0) {
-                    l[x] = v;
-                    l[y] = u;
-                    u = v;
-                }
+            if (!ofc_valid(v))
+                break;
+            if (less != 0 && less(u, v, a, b) == 0) {
+                l[x] = v;
+                l[y] = u;
+                u = v;
             }
         }
     }

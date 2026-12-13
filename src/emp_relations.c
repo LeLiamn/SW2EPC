@@ -66,16 +66,18 @@ void func_00287A10(int a, int b, int c, int x, int y, int d);
 void func_00286420(int a, int b, int c, int d, int e, int f, u8 *g, int sel);
 void func_002CFF20(int a, int b, int x, int y, int w, int h, int c, u8 *d, int p8, int p9);
 
-/* 0x003E0290, 0x90 bytes. Draws the player's item card. */
+/* 0x003E0290, 0x90 bytes, matching. Draws the player's item card. */
 void func_003E0290(void)
 {
     u8 *p = func_0021A630();
-    int k = func_003294A0(*(int *)(p + 0x1C));
+    int k;
+    u8 *c = p + 0x1384;
 
+    k = func_003294A0(*(int *)(p + 0x1C));
     if (k < 4) {
         func_0019FBC0(k);
         func_003DFD80(k, *(int *)(p + 0x38), *(int *)(p + 0x34), 0x96, 0x4E, 0,
-                      p + *(int *)(p + 0x1C) * 0x24 + 0x1B10, p + 0x1384);
+                      p + *(int *)(p + 0x1C) * 0x24 + 0x1B10, c);
     }
 }
 
@@ -83,22 +85,29 @@ void func_003E0290(void)
 void func_003E0320(int k)
 {
     u8 *p = func_0021A630();
-    WindowAnim *w = (WindowAnim *)(p + 0x13E4);
+    u8 *e = p + 0x13E4;
     int i;
+    u8 *c;
+    WindowAnim *w;
 
-    if (k != 1)
-        return;
-    for (i = 0; i < *(int *)(p + 0x15DC); i++, w++) {
-        if (*(int *)(p + 0x13E4 + i * 0x24 + 0xD0) != 0) {
-            short x = (short)(i % 3) * 0x9E, y = (short)(i / 3) * 0x5E;
+    if (k == 1) {
+        w = (WindowAnim *)e;
+        c = e;
+        for (i = 0; i < *(int *)(e + 0x1F8); i++, c += 0x24, w++) {
+            if (*(int *)(c + 0xD0) != 0) {
+                int x = i % 3 * 0x9E + 0x66;
+                int y;
 
-            w->x0 = x + 0x66; w->y0 = y + 0x83; w->w0 = 0; w->h0 = 0;
-            w->x1 = x + 0x66; w->y1 = y + 0x83; w->w1 = 0; w->h1 = 0;
-            w->frames = 0; w->timer = 0;
-            w->alpha0 = 0x80; w->alpha1 = 0x80;
-            w->x1 = x + 0x1A; w->y1 = y + 0x67; w->w1 = 0x98; w->h1 = 0x38;
-            w->alpha1 = 0x80;
-            w->frames = 0xF;
+                w->x0 = x;
+                y = i / 3 * 0x5E + 0x83;
+                w->y0 = y; w->w0 = 0; w->h0 = 0;
+                w->x1 = x; w->y1 = y; w->w1 = 0; w->h1 = 0;
+                w->frames = 0; w->timer = 0;
+                w->alpha0 = 0x80; w->alpha1 = 0x80;
+                w->x1 = x - 0x4C; w->y1 = y - 0x1C; w->w1 = 0x98; w->h1 = 0x38;
+                w->alpha1 = 0x80;
+                w->frames = 0xF;
+            }
         }
     }
 }
@@ -142,31 +151,30 @@ void func_003E0500(int o, int a, int b, int x, int y)
     func_002C4F40(16.0f, buf, x + 0x50, y + 0x2E, 0, 0, 6);
 }
 
-/* 0x003E0730, 0x1E0 bytes. Draws the reward screen. */
+/* 0x003E0730, 0x1E0 bytes, matching. Draws the reward screen. */
 void func_003E0730(void)
 {
     u8 *p = func_0021A630();
-    u8 *e = p + 0x13E4, *sel = e + *(int *)(p + 0x1638) * 8;
-    int step = *(int *)(p + 0x15E8), i;
+    u8 *e = p + 0x13E4, *sel = e + *(int *)(p + 0x1638) * 8 + 0x208;
+    int step, i;
     short pos[4];
     u8 alpha;
 
     func_003E0450();
-    if (*(int *)(p + 0x15E8) < 3) {
-        for (i = 0; i < *(int *)(p + 0x15DC); i++) {
+    if (*(int *)(e + 0x204) < 3) {
+        for (i = 0; i < *(int *)(e + 0x1F8); i++) {
             u8 *c = e + i * 0x24;
 
             func_003E0500(*(int *)(c + 0xBC), *(int *)(c + 0xC0), *(int *)(c + 0xC4),
                           i % 3 * 0x9E + 0x18, i / 3 * 0x5E + 0x58);
         }
     }
-    step = *(int *)(p + 0x15E8);
+    step = *(int *)(e + 0x204);
     if (step >= 3 && step < 7)
-        func_00287A10(*(int *)(p + 0x15E0), *(int *)(sel + 0x208), *(int *)(sel + 0x20C), 0xEC,
-                      0x20, 0);
-    if (*(int *)(p + 0x1654) == 0 && *(int *)(p + 0x15E4) != 0
-        && (u32)(*(int *)(p + 0x15E8) - 1) < 2) {
-        for (i = 0; i < *(int *)(p + 0x15DC); i++) {
+        func_00287A10(*(int *)(e + 0x1FC), *(int *)sel, *(int *)(sel + 4), 0xEC, 0x20, 0);
+    if (*(int *)(p + 0x1654) == 0 && *(int *)(e + 0x200) != 0
+        && (u32)(*(int *)(e + 0x204) - 1) < 2) {
+        for (i = 0; i < *(int *)(e + 0x1F8); i++) {
             if (*(int *)(e + i * 0x24 + 0xD0) != 0) {
                 func_001AE550(1.0f, (WindowAnim *)(e + i * 0x14), pos, &alpha, 0);
                 func_001ABE40(PS2_LOADP(u8 *, (p + 0x24)), 0, pos[0], pos[1], 0, pos[2], pos[3], 0x80, 2, 0);
@@ -256,7 +264,7 @@ void func_003E0D40(void)
 
     func_002C7310(-0x10, 0x108, 0, 0x84, 0x40, 0x80, 1);
     for (i = 0; i < 3; i++) {
-        func_001ABEA0(func_0030D7D0(), 300, 0x18, 0x10A + i * 0x14, 0, 0x38, 0x14, 0, i * 0x14 + 0x28, 0x38, 0x14, 0x80, 1, 0);
+        func_001ABEA0(func_0030D7D0(), 300, 0x18, 0x10A + i * 0x14, 0, 0x38, 0x14, 0, (i + 2) * 0x14, 0x38, 0x14, 0x80, 1, 0);
         func_001ABEA0(func_0030D7D0(), 0x128, 0x54, 0x10C + i * 0x14, 0, 0x10, 0x10, 0, i * 0x10, 0x10, 0x10, 0x80, 1, 0);
     }
 }

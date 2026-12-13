@@ -2332,7 +2332,7 @@ void func_001A2610(int p)
 }
 #pragma pop
 
-/* 0x001A26C0, 0xA0 bytes. Pad `p`'s default map and options (+0x3C, +0x3D bits 0-3). */
+/* 0x001A26C0, 0xA0 bytes, matching. Pad `p`'s default map and options (+0x3C, +0x3D bits 0-3). */
 void func_001A26C0(int p)
 {
     u8 *m;
@@ -2340,10 +2340,10 @@ void func_001A26C0(int p)
     func_001A2610(p);
     m = g_00669D60 + p * 0x12;
     m[0x3C] = 0;
-    m[0x3D] &= 0xFE;
-    m[0x3D] = (m[0x3D] & 0xFD) | 2;
-    m[0x3D] &= 0xFB;
-    m[0x3D] = (m[0x3D] & 0xF7) | 8;
+    UBIT(m[0x3D], 0) = 0;
+    UBIT(m[0x3D], 1) = 1;
+    UBIT(m[0x3D], 2) = 0;
+    UBIT(m[0x3D], 3) = 1;
 }
 
 /* 0x001A2760, 0x18C bytes. The default options: both pads, display flags, the volumes (15

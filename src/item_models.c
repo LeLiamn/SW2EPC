@@ -69,54 +69,78 @@ int func_002AB820(int o, int k)
     return v;
 }
 
-/* 0x002AB900, 0x164 bytes. The stat as a fraction of its maximum (gauge length). */
+/* 0x002AB900, 0x164 bytes, matching. The stat as a fraction of its maximum (gauge length). */
 float func_002AB900(int o, int k)
 {
     float f = (float)func_002AB820(o, k);
 
     switch (k) {
+    case 8:
+        f = f / 99999.0f;
+        break;
     case 0:
+        f = f / 350.0f;
+        break;
     case 1:
         f = f / 350.0f;
         break;
     case 2:
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-    case 7:
         f = f / 250.0f;
         break;
-    case 8:
-        f = f / 99999.0f;
+    case 3:
+        f = f / 250.0f;
+        break;
+    case 4:
+        f = f / 250.0f;
+        break;
+    case 5:
+        f = f / 250.0f;
+        break;
+    case 6:
+        f = f / 250.0f;
+        break;
+    case 7:
+        f = f / 250.0f;
         break;
     }
     return f;
 }
 
-/* 0x002ABA70, 0xCC bytes. Whether the stat is at its maximum. */
+/* 0x002ABA70, 0xCC bytes, matching. Whether the stat is at its maximum. */
 int func_002ABA70(int o, int k)
 {
     int v = func_002AB820(o, k), r = 0;
 
     switch (k) {
-    case 0:
-    case 1:
-        r = v == 0x15E;
-        break;
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-        r = v == 0xFA;
-        break;
     case 8:
         r = v == 99999;
         break;
     case 9:
         r = v == 0x14;
+        break;
+    case 0:
+        r = v == 0x15E;
+        break;
+    case 1:
+        r = v == 0x15E;
+        break;
+    case 2:
+        r = v == 0xFA;
+        break;
+    case 3:
+        r = v == 0xFA;
+        break;
+    case 4:
+        r = v == 0xFA;
+        break;
+    case 5:
+        r = v == 0xFA;
+        break;
+    case 6:
+        r = v == 0xFA;
+        break;
+    case 7:
+        r = v == 0xFA;
         break;
     }
     return r;
