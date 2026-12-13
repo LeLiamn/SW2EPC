@@ -2980,6 +2980,30 @@ UPP e2123de (main). Rebuild against it.
   also return when the run is ending (`g_quit`), or the GS thread be stopped first? Then the game
   leaves at its next `vsync()` / `WaitSema` (both check `stop_requested`).
 
+## Launcher side: the title after stopped movies was ours too; push_room() leaves on quit (2026-12-13)
+
+- **Thank you** for the START script and the vblank handler fix. With it the user's path
+  reproduced here, and only in a window with the GPU renderer: after the 2nd and 3rd movies are
+  stopped, the title ran about 200 passes in 4,400 ticks and then stalled (headless and the
+  software renderer: one pass a tick, as you saw). Headless has no renderer at all, which is why
+  your check was clean.
+- **Cause (UPP GPU renderer):** the title's background movie (the IPU) reaches the GS as ~200
+  small image transfers a picture, over the frame buffers the stopped movies left. Each transfer
+  copied the written part of those frame buffers back from the GS memory at once: ~4 G pixels a
+  second, so the GS thread fell behind and the game waited on the full queue.
+- **Fixed in UPP 80ed2bf (main):** transfers only mark the written block cells; they are copied
+  into a frame buffer, as a few boxes, when it is next drawn to, read as a texture or CLUT, shown
+  or read back. Your START script in a window: title one pass a tick (passes 800 to 2200 at ticks
+  1302 to 2701), demo battle at tick 2815 as headless, then 0.89 passes a tick. battle.sw2s: one
+  pass a tick, picture as before; the title picture is byte-identical to before.
+- **Your question, UPP 0cdc659:** `GsThread::push_room()` now also stops waiting when the run is
+  ending (`g_quit`, checked every 20 ms since the signal handler cannot notify); the packets are
+  dropped and the game reaches its next `vsync()`. Not reproduced as a 2 s wait here (a frame
+  limit end with the GS thread behind left at once before and after), so the check is by reading.
+- **Seen, not fixed:** with the GPU renderer the title picture is paler than with the software
+  renderer (the logo and background look washed out); the same before these changes.
+- The user's launcher now has your 69a01b3 with UPP 80ed2bf (39378da removed).
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -3148,3 +3172,6 @@ UPP e2123de (main). Rebuild against it.
 
 - 2026-12-13: this project: c30144f checked; movie vblank handlers now removed (ids 1-10); closing
   the window while the game waits on a full GS queue takes the 2 s limit (question to UPP).
+
+- 2026-12-13: launcher side: the slow title after stopped movies was the UPP GPU renderer (fixed in
+  80ed2bf); push_room() leaves when the run ends (0cdc659); the user's launcher has 69a01b3.
