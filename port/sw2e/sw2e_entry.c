@@ -501,6 +501,69 @@ static DWORD WINAPI sw2e_watchdog(LPVOID arg)
     }
     return 0;
 }
+
+/* --opt sw2e.profile=FILE (debugging): samples the game thread's instruction address every
+ * millisecond and rewrites FILE every 5 s with "count exe-address" lines (addresses as the linker
+ * placed them, for nm / addr2line). The first return address into the executable on the stack is
+ * counted too, as "count caller-address C", to tell inlined library helpers apart. */
+static DWORD WINAPI sw2e_profiler(LPVOID arg)
+{
+    enum { SLOTS = 1 << 16 };
+    const char *path = (const char *)arg;
+    static unsigned long long key[SLOTS], cnt[SLOTS];
+    unsigned long long lo = (unsigned long long)GetModuleHandleA(NULL), hi = lo + 0x2000000ULL;
+    DWORD last = GetTickCount();
+
+
+    for (;;) {
+        CONTEXT c;
+        unsigned long long k[2] = { 0, 0 };
+        int j;
+
+        Sleep(1);
+        if (SuspendThread(sw2e_game_thread) == (DWORD)-1)
+            break;
+        memset(&c, 0, sizeof(c));
+        c.ContextFlags = CONTEXT_FULL;
+        if (GetThreadContext(sw2e_game_thread, &c)) {
+#ifdef _M_X64
+            const unsigned long long *sp = (const unsigned long long *)c.Rsp;
+            int i;
+
+            k[0] = c.Rip >= lo && c.Rip < hi ? c.Rip - lo + 0x140000000ULL : 1;   /* 1: outside the executable (system DLLs) */
+            for (i = 0; i < 64; i++)
+                if (sp[i] > lo && sp[i] < hi) {
+                    k[1] = (sp[i] - lo + 0x140000000ULL) | (1ULL << 63);
+                    break;
+                }
+#endif
+        }
+        ResumeThread(sw2e_game_thread);
+        for (j = 0; j < 2; j++) {
+            unsigned long long h = (k[j] * 0x9E3779B97F4A7C15ULL) >> 48;
+
+            if (!k[j])
+                continue;
+            while (key[h] && key[h] != k[j])
+                h = (h + 1) & (SLOTS - 1);
+            key[h] = k[j];
+            cnt[h]++;
+        }
+        if (GetTickCount() - last >= 5000) {
+            FILE *f = fopen(path, "w");
+            int i;
+
+            last = GetTickCount();
+            if (f) {
+                for (i = 0; i < SLOTS; i++)
+                    if (key[i])
+                        fprintf(f, "%llu %llx%s\n", cnt[i], key[i] & ~(1ULL << 63), key[i] >> 63 ? " C" : "");
+                fclose(f);
+            }
+        }
+    }
+    return 0;
+}
 #endif
 
 /* Test runs: --opt "sw2e.poke=CADDR=CVALUE+PASSES:ADDR=VALUE;..." writes the 32-bit word at ADDR
@@ -582,9 +645,18 @@ void sw2e_trace_loop(void)
         every = (long long)sw2e_platform->option_number("sw2e.trace_loop", 0);
         secs = (int)sw2e_platform->option_number("sw2e.watchdog", 0);
 #ifdef _WIN32
-        if (secs > 0 && DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(),
-                                        &sw2e_game_thread, 0, FALSE, DUPLICATE_SAME_ACCESS))
-            CreateThread(NULL, 0, sw2e_watchdog, (LPVOID)(long long)secs, 0, NULL);
+        {
+            const char *prof = sw2e_platform->option_string("sw2e.profile", "");
+
+            if ((secs > 0 || (prof && *prof))
+                && DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(),
+                                   &sw2e_game_thread, 0, FALSE, DUPLICATE_SAME_ACCESS)) {
+                if (secs > 0)
+                    CreateThread(NULL, 0, sw2e_watchdog, (LPVOID)(long long)secs, 0, NULL);
+                if (prof && *prof)
+                    CreateThread(NULL, 0, sw2e_profiler, (LPVOID)prof, 0, NULL);
+            }
+        }
 #else
         (void)secs;
 #endif

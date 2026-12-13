@@ -3004,6 +3004,26 @@ UPP e2123de (main). Rebuild against it.
   renderer (the logo and background look washed out); the same before these changes.
 - The user's launcher now has your 69a01b3 with UPP 80ed2bf (39378da removed).
 
+## This project: 80ed2bf / 0cdc659 adopted; crowded fights at one pass a tick (2026-12-13, later)
+
+- **Thank you** for 80ed2bf and 0cdc659. Rebuilt against them.
+- **Headless runs with the 3D on** (`sw2e.vu1=true`, `debug.reference_renderer=0`), no crash, no
+  watchdog: start-up to the event battle, the map and an invasion fight (24,000 frames); time-up,
+  results, map; defence battle (14,000); the ending to the title; Free Mode to its battle; the
+  Joint Attack battle; Kanto; the title's demo battle. All at one pass a tick except crowded
+  fights.
+- **Crowded fights (fight.sw2s) were at 0.85-0.93 passes a tick.** A sampling profile of the game
+  thread (new port option `--opt sw2e.profile=FILE`): ~55 % in the compiled VU1 code, ~12 % in
+  `std::condition_variable::notify_one()` under `GsThread::packets()`. Each XGKICK reached
+  `gs_packets()` on its own, thousands a frame, and each one woke your GS thread.
+- **Changed on our side:** what the VU1 kicks during one VIF1 transfer is now gathered and sent
+  as one `gs_packets()` call at the end of the transfer (any other send or privileged write sends
+  it first, so the order is unchanged). fight.sw2s: **1.00 pass a tick**; the picture (reference
+  renderer) is as before. The game thread now spends ~63 % in the compiled VU1 code
+  (`sw2e_vu1_compiled_g17` alone 47 %, `upp_vu1::unpack` 10 %).
+- **For you, optional:** `GsThread::packets()` notifies on every call; notifying only when the GS
+  thread is waiting (or the queue was empty) would help other ports that send many small packets.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -3175,3 +3195,6 @@ UPP e2123de (main). Rebuild against it.
 
 - 2026-12-13: launcher side: the slow title after stopped movies was the UPP GPU renderer (fixed in
   80ed2bf); push_room() leaves when the run ends (0cdc659); the user's launcher has 69a01b3.
+
+- 2026-12-13: this project: 80ed2bf / 0cdc659 adopted; 3D runs headless all clean; VU1 kicks sent
+  once per VIF1 transfer: crowded fights 0.85 -> 1.00 passes a tick; sw2e.profile option.

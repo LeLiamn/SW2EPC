@@ -15,6 +15,7 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <stdatomic.h>
+#include <pthread.h>
 #include <string.h>
 #include "upp.h"
 #include "upp/vu/vu1.h"
@@ -193,10 +194,83 @@ static void gs_profile(const void *data, size_t qwords)
     }
 }
 
+/* What the VU1 kicks (XGKICK, DIRECT) during one VIF1 transfer is gathered here and sent as one
+ * packet at the end of the transfer (gs_flush): a fight makes thousands of small kicks a frame, and
+ * each send costs the runtime a lock and a wake-up of its GS thread. Every other send and register
+ * write flushes it first, so the GS sees everything in the same order. */
+static pthread_mutex_t g_stage_lock = PTHREAD_MUTEX_INITIALIZER;
+static u64 *g_stage;
+static size_t g_stage_n, g_stage_cap;     /* in quadwords */
+
+static void gs_send_now(const void *data, size_t qwords);
+
+static void stage_lock(void)
+{
+    pthread_mutex_lock(&g_stage_lock);
+}
+
+static void stage_unlock(void)
+{
+    pthread_mutex_unlock(&g_stage_lock);
+}
+
+/* with g_stage_lock held */
+static void stage_flush_locked(void)
+{
+    if (g_stage_n) {
+        size_t n = g_stage_n;
+
+        g_stage_n = 0;
+        gs_send_now(g_stage, n);
+    }
+}
+
+static void gs_stage(const void *data, size_t qwords)
+{
+    stage_lock();
+    if (g_stage_n + qwords > g_stage_cap) {
+        size_t cap = g_stage_cap ? g_stage_cap : 8192;
+        u64 *b;
+
+        while (cap < g_stage_n + qwords)
+            cap *= 2;
+        if (cap > 0x40000)                /* 4 MB: send what is there rather than grow more */
+            stage_flush_locked();
+        if (g_stage_n + qwords > g_stage_cap && (b = realloc(g_stage, cap * 16)) != 0) {
+            g_stage = b;
+            g_stage_cap = cap;
+        }
+        if (g_stage_n + qwords > g_stage_cap) {
+            stage_flush_locked();
+            gs_send_now(data, qwords);
+            stage_unlock();
+            return;
+        }
+    }
+    memcpy(g_stage + g_stage_n * 2, data, qwords * 16);
+    g_stage_n += qwords;
+    stage_unlock();
+}
+
+static void gs_flush(void)
+{
+    stage_lock();
+    stage_flush_locked();
+    stage_unlock();
+}
+
 static void gs_send(const void *data, size_t qwords)
 {
     if (qwords == 0)
         return;
+    stage_lock();
+    stage_flush_locked();
+    gs_send_now(data, qwords);
+    stage_unlock();
+}
+
+static void gs_send_now(const void *data, size_t qwords)
+{
     sw2e_state_gs_packets(data, qwords);
     if (g_gs_sends++ == 0)
         P->log(2, "GS: first packets to the runtime (%u quadwords)%s", (unsigned)qwords,
@@ -212,6 +286,7 @@ static void gs_send(const void *data, size_t qwords)
 
 static void gs_priv(uint32_t reg, u64 value)
 {
+    gs_flush();
     sw2e_state_gs_priv(reg, value);
     if (has_gs())
         P->gs_privileged(reg, value);
@@ -660,12 +735,12 @@ static void vu1_gif(void *user, const void *qwords, size_t count)
         if (copy) {
             memcpy(copy, qwords, count * 16);
             gif_zdiv(copy, count, (unsigned)div);
-            gs_send(copy, count);
+            gs_stage(copy, count);
             free(copy);
             return;
         }
     }
-    gs_send(qwords, count);
+    gs_stage(qwords, count);
 }
 
 static void vu1_log(void *user, const char *line)
@@ -901,6 +976,7 @@ static void walk_chain(unsigned int addr, int to_vif, int tte)
             ;
         vif_stream(buf, n);
         atomic_flag_clear(&g_vif_lock);
+        gs_flush();
     } else {
         gs_send(buf, n / 4);
     }
@@ -915,7 +991,10 @@ void func_0011B3E8(unsigned int c, void *data, unsigned int qwc)
     if (c == 0x1000A000u)                                     /* GIF */
         gs_send(data, qwc);
     else if (c == 0x10009000u)                                /* VIF1 */
+    {
         vif_stream((const unsigned int *)data, (size_t)qwc * 4);
+        gs_flush();
+    }
 }
 
 /* sceDmaSend(channel, chain): source chain mode; TTE as set in the channel's CHCR (bit 6) */
