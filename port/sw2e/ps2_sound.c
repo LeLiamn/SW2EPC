@@ -271,7 +271,7 @@ int func_0010F840(int mode, unsigned char channel, unsigned int value)
  * them later; the encoders below keep the command sizes exact. */
 
 /* 0x00107578 (the movie player), 0x00107628 and 0x00107670: movie_player.c */
-int func_0010B268(int id) { (void)id; return 0; }         /* drops a stream request */
+/* 0x0010B268 (removes a vertical blank handler): ps2_gs.c */
 /* 0x0010B6E0 / 0x0010B7B8 (disc reads into IOP memory / sound RAM): iop_mem.c */
 int func_0010B6E0(int port, unsigned int source, int offset, unsigned int to, unsigned int count);
 int func_0010B7B8(int port, unsigned int source, int offset, unsigned int to, unsigned int count);

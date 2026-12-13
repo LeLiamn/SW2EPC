@@ -325,23 +325,45 @@ void func_00133D50(void *id) { (void)id; }
 
 static atomic_int g_gate, g_pending, g_di;
 atomic_int sw2e_irq_stats[4];           /* ticks run at once, ticks kept, ticks delivered, ticks dropped */
-static int (*g_vbl[16])(int);
-static int g_nvbl;
+/* The vertical blank chain (0x00560830 / 0x00560840 on the PS2): slot k holds the handler with
+ * id k + 1, 0 when free; 10 slots as on the console (ids 1-10). The order does not matter to the
+ * game's handlers (frame flip, movie pad timer), so they run in slot order. */
+static int (*volatile g_vbl[16])(int);
+static int g_nvbl;                      /* slots in use are below this */
 
 int sw2e_irq_add(int (*handler)(int))
 {
-    if (g_nvbl >= 16)
+    int k;
+
+    for (k = 0; k < 10 && g_vbl[k]; k++)
+        ;
+    if (k >= 10)
         return -1;
-    g_vbl[g_nvbl] = handler;
-    return g_nvbl++;
+    g_vbl[k] = handler;
+    if (k >= g_nvbl)
+        g_nvbl = k + 1;
+    return k + 1;
+}
+
+/* Removes the handler with this id: 0, or -1 when there is none. */
+int sw2e_irq_remove(int id)
+{
+    if (id < 1 || id > 10 || !g_vbl[id - 1])
+        return -1;
+    g_vbl[id - 1] = 0;
+    return 0;
 }
 
 static void run_handlers(void)
 {
     int i;
 
-    for (i = 0; i < g_nvbl; i++)
-        g_vbl[i](2);                    /* INTC cause 2: the start of the vertical blank */
+    for (i = 0; i < g_nvbl; i++) {
+        int (*h)(int) = g_vbl[i];
+
+        if (h)
+            h(2);                       /* INTC cause 2: the start of the vertical blank */
+    }
 }
 
 /* The runtime's tick (a vblank callback). */

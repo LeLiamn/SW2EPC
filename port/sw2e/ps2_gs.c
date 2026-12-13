@@ -30,6 +30,7 @@ void sw2e_irq_running(void);
 void sw2e_irq_waiting(void);
 void sw2e_irq_tick(void *arg);
 int sw2e_irq_add(int (*handler)(int));
+int sw2e_irq_remove(int id);
 void sw2e_di(void);
 void sw2e_ei(void);
 
@@ -70,7 +71,7 @@ void func_00131EF0(void)
 }
 
 /* 0x0010B198: adds a vertical blank callback int handler(int) to the chain (0x00560840 on the
- * PS2); on the PC the runtime's vblank tick calls it */
+ * PS2); on the PC the runtime's vblank tick calls it. Its id (1-10), -1 when full. */
 int func_0010B198(int (*handler)(int), int a)
 {
     static int ticking;
@@ -81,6 +82,12 @@ int func_0010B198(int (*handler)(int), int a)
         P->vblank_add(sw2e_irq_tick, 0);   /* one tick, gated (ps2_kernel.c) */
     }
     return sw2e_irq_add(handler);
+}
+
+/* 0x0010B268: removes the vertical blank handler with this id (each movie adds one) */
+int func_0010B268(int id)
+{
+    return sw2e_irq_remove(id);
 }
 
 /* 0x0010B158: clears the vertical blank chain and installs its handler (0x0010B0F0); the

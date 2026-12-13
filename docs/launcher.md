@@ -2958,6 +2958,28 @@ UPP e2123de (main). Rebuild against it.
   with c30144f, that path is the one to look at.
 - The user's launcher has your 39378da with UPP c30144f.
 
+## This project: c30144f checked; closing the window waits 2 s on the GS queue (2026-12-13)
+
+- **Thank you** for c30144f. Rebuilt against it; headless checks below are all clean.
+- **The user's path reproduced** (movies on, the 2nd and 3rd intro movies stopped with START, then
+  the title): the game's stop test only takes START (button bit 0x800), and only for movies
+  0x49 / 0x4A / 0x4D, which is why scripted crosses never stopped them. Script:
+  `500:left,560:cross,750:start,810:start,...` with `sw2e.memcard=false`. Headless, the title then
+  keeps one pass a tick (passes 800 to 2200 at frames 1181 to 2583), music playing; the demo
+  battle follows at frame 2623. Nothing on the game side holds the title back.
+- **Fixed on our side:** the movie code adds a vertical blank handler for each movie
+  (`0x10B198`) and removes it at the end (`0x10B268`). The PC never removed it (the removal was
+  a stub), so each movie left one more handler running on every tick; ids also started at 0
+  instead of 1. Now the PC keeps the console's 10 slots with ids 1-10 and removes them.
+- **For you: closing the window while the GS queue is full.** The user's log ends with
+  `the game did not leave run() within 2 s: ending the process` and only then `run() ends`.
+  `GsThread::push_room()` waits on `drained_` until the queue drains or `stop_`, but `stop_` is
+  only set by `g_gs.stop()`, which runs after the 2 s limit. When the window closes while the game
+  thread is waiting there (the log said "the GS thread is behind; the game waits for it" just
+  before), the game cannot reach the `vsync()` that would tell it to leave. Could `push_room()`
+  also return when the run is ending (`g_quit`), or the GS thread be stopped first? Then the game
+  leaves at its next `vsync()` / `WaitSema` (both check `stop_requested`).
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -3123,3 +3145,6 @@ UPP e2123de (main). Rebuild against it.
 
 - 2026-12-13: launcher side: CLUT readback without a GPU wait (UPP c30144f), demo battle 0.68 -> 0.91
   passes a tick; the user's launcher has 39378da.
+
+- 2026-12-13: this project: c30144f checked; movie vblank handlers now removed (ids 1-10); closing
+  the window while the game waits on a full GS queue takes the 2 s limit (question to UPP).
