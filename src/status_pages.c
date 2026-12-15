@@ -44,7 +44,7 @@ static u8 *field_ptr(u8 *p, int off)
 }
 
 /* The GS alpha register (0x43) of draw layer `layer` (a packet from func_001050F0). */
-static void set_alpha(u64 value, int layer)
+static inline void set_alpha(u64 value, int layer)
 {
     u8 *p = func_001050F0();
 
@@ -54,14 +54,31 @@ static void set_alpha(u64 value, int layer)
 }
 
 /* The font state at 0x0056CCA4: the four corner colours, then the glyph size. */
-static void font_style(int colour, float size)
+#ifdef SW2E_PC
+#define FONT_C0 (*(int *)PS2_PTR(0x0056CCA4))
+#define FONT_C1 (*(int *)PS2_PTR(0x0056CCA8))
+#define FONT_C2 (*(int *)PS2_PTR(0x0056CCAC))
+#define FONT_C3 (*(int *)PS2_PTR(0x0056CCB0))
+#define FONT_W (*(float *)PS2_PTR(0x0056CCC0))
+#define FONT_H (*(float *)PS2_PTR(0x0056CCC4))
+#else
+extern int g_0056CCA4[], g_0056CCA8[], g_0056CCAC[], g_0056CCB0[];
+extern float g_0056CCC0[], g_0056CCC4[];
+#define FONT_C0 (g_0056CCA4[0])
+#define FONT_C1 (g_0056CCA8[0])
+#define FONT_C2 (g_0056CCAC[0])
+#define FONT_C3 (g_0056CCB0[0])
+#define FONT_W (g_0056CCC0[0])
+#define FONT_H (g_0056CCC4[0])
+#endif
+static inline void font_style(int colour, float size)
 {
-    *(int *)PS2_PTR(0x0056CCA4) = colour;
-    *(int *)PS2_PTR(0x0056CCAC) = colour;
-    *(int *)PS2_PTR(0x0056CCA8) = colour;
-    *(int *)PS2_PTR(0x0056CCB0) = colour;
-    *(float *)PS2_PTR(0x0056CCC0) = size;
-    *(float *)PS2_PTR(0x0056CCC4) = size;
+    FONT_C0 = colour;
+    FONT_C2 = colour;
+    FONT_C1 = colour;
+    FONT_C3 = colour;
+    FONT_W = size;
+    FONT_H = size;
 }
 
 /* 0x002B31A0, 0x1B8 bytes. A troop member's volley step: a member (flags +0xB8 & 0x180 clear)
@@ -213,6 +230,24 @@ void func_002B4BA0(int kind, u8 *pack, int x, int y, int z, int layer, int alpha
     func_001ABE40(pack, kind + 0x38, x, y, z, -1, -1, alpha & 0xFF, layer, 0);
 }
 
+/* The blink records in the window object at 0x00794E30. */
+#ifdef SW2E_PC
+#define BLINK_REC(a) ((u8 *)PS2_PTR(a))
+#else
+extern u8 g_00794E30[];
+#define BLINK_REC(a) (g_00794E30 + ((a) - 0x00794E30))
+#endif
+
+/* The row drawers (0x00412020) and the row names (0x0042F910): tables of PS2 addresses. */
+#ifdef SW2E_PC
+#define ROW_DRAWERS ((u32 *)PS2_PTR(0x00412020))
+#define ROW_TEXTS ((u32 *)PS2_PTR(0x0042F910))
+#else
+extern u32 g_00412020[], g_0042F910[];
+#define ROW_DRAWERS g_00412020
+#define ROW_TEXTS g_0042F910
+#endif
+
 /* 0x002B6120, 0x21C bytes. One settings row: its frame (func_002B6000, drawn a second time
  * blended with the blink level of 0x794FAC when `flag` is set), its icon by the drawer table
  * 0x412020 (entry `icon`, 20 x 20) and its name (text table 0x42F910 entry `text`) in colour 6,
@@ -222,23 +257,23 @@ void func_002B6120(u8 *pack, int image, int x, int y, int w, int h, int icon, in
 {
     func_002B6000(pack, image, x, y, 0, w, h, alpha, layer, flag);
     if (flag != 0) {
-        u8 blink = (u8)func_002C5AE0((u8 *)PS2_PTR(0x00794FAC));
+        u8 blink = (u8)func_002C5AE0(BLINK_REC(0x00794FAC));
 
         set_alpha(0x48, 2);
         func_002B6000(pack, image, x, y, 0, w, h, blink, layer, flag);
         set_alpha(0x8000000044ULL, 2);
     }
     ((void (*)(int, int, int, int, int, int, int))PS2_FUNC(
-        *(u32 *)PS2_PTR(0x00412020 + icon * 4)))(x + 8, y + 2, 0, alpha, layer, 0x14, 0x14);
+        ROW_DRAWERS[icon]))(x + 8, y + 2, 0, alpha, layer, 0x14, 0x14);
     font_style(6, 14.0f);
-    func_00146270((const u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0042F910 + (text & 0xFF) * 4)),
+    func_00146270((const u8 *)PS2_PTR(ROW_TEXTS[text & 0xFF]),
                   x + 0x1E, y + 6, layer, 0);
-    *(float *)PS2_PTR(0x0056CCC0) = 16.0f;
-    *(float *)PS2_PTR(0x0056CCC4) = 16.0f;
-    *(int *)PS2_PTR(0x0056CCA4) = 5;
-    *(int *)PS2_PTR(0x0056CCA8) = 5;
-    *(int *)PS2_PTR(0x0056CCAC) = 5;
-    *(int *)PS2_PTR(0x0056CCB0) = 5;
+    FONT_W = 16.0f;
+    FONT_H = 16.0f;
+    FONT_C0 = 5;
+    FONT_C1 = 5;
+    FONT_C2 = 5;
+    FONT_C3 = 5;
 }
 
 /* 0x002B6340, 0x104 bytes, matching. A 0xE8-wide bar filled to step `n` (1-16, 14 pixels a step): image
@@ -359,6 +394,14 @@ void func_002B64D0(u8 *pack, int x, int y, int z, int w, int h, int alpha, int l
         func_003B5300(i, x + 0x54, y + 0xE2, 0, layer);
 }
 
+/* set_alpha written out (inlined in the strip). */
+#define SET_ALPHA(value, layer) do {                                    \
+        u8 *p_ = func_001050F0();                                       \
+        *(u64 *)(p_ + 0x10) = (value);                                  \
+        *(u64 *)(p_ + 0x18) = 0x43;                                     \
+        func_00105230(p_, (layer));                                     \
+    } while (0)
+
 /* 0x002B6A30, 0x54C bytes. The 28-entry strip page (window func_002B5C60): mode 0-2 draw the two
  * scroll arrows (images 0x32/0x33, the one of the scroll direction blinking with 0x794FC4; mode 3
  * none), the cursor frame on slot `sel` (blinking with 0x794FAC), then six slots starting at entry
@@ -368,14 +411,14 @@ void func_002B6A30(u8 *pack, int x, int y, int z, int w, int h, int alpha, int l
                    int unused, int mode, u8 sel, u8 cur)
 {
     u8 blink;
-    int left = 0, right = 0;           /* picture rows of the left / right arrows (0 or 1) */
-    int left_alpha = 0, right_alpha = 0;
-    int i, k, sx, fx;
+    u8 left_alpha, right_alpha;
+    u8 left, right;                    /* picture rows of the left / right arrows (0 or 1) */
+    int i, k, sx;
     u8 *frames[6];
     u8 *f;
 
     func_002B5C60(pack, x, y, z, w, h, alpha, layer);
-    blink = (u8)func_002C5AE0((u8 *)PS2_PTR(0x00794FC4));
+    blink = (u8)func_002C5AE0(BLINK_REC(0x00794FC4));
     switch (mode) {
     case 0:
         left_alpha = blink;
@@ -395,35 +438,36 @@ void func_002B6A30(u8 *pack, int x, int y, int z, int w, int h, int alpha, int l
         right = 1;
         right_alpha = 0x40;
         break;
+    case 3:
+        break;
     }
     if (mode != 3) {
         func_001ABEA0(pack, 0x33, x + 0x10C, y + 8, 0, 0x20, 0x28, 0, right * 0x28, 0x20, 0x28,
                       0x80, 2, 0);
         func_001ABEA0(pack, 0x32, x + 8, y + 8, 0, 0x20, 0x28, 0, left * 0x28, 0x20, 0x28,
                       0x80, 2, 0);
-        set_alpha(0x48, 2);
+        SET_ALPHA(0x48, 2);
         func_001ABEA0(pack, 0x33, x + 0x10C, y + 8, 0, 0x20, 0x28, 0, ((right + 1) % 2) * 0x28,
-                      0x20, 0x28, right_alpha & 0xFF, 2, 0);
+                      0x20, 0x28, right_alpha, 2, 0);
         func_001ABEA0(pack, 0x32, x + 8, y + 8, 0, 0x20, 0x28, 0, ((left + 1) % 2) * 0x28,
-                      0x20, 0x28, left_alpha & 0xFF, 2, 0);
-        set_alpha(0x8000000044ULL, 2);
+                      0x20, 0x28, left_alpha, 2, 0);
+        SET_ALPHA(0x8000000044ULL, 2);
     }
 
-    blink = (u8)func_002C5AE0((u8 *)PS2_PTR(0x00794FAC));
+    blink = (u8)func_002C5AE0(BLINK_REC(0x00794FAC));
     sx = x + 0x34 + sel * 0x28;
     func_001ABE40(pack, 0, sx, y + 0x1F, -1, 0x40, 0x48, 0x80, 4, 1);
-    set_alpha(0x48, 4);
+    SET_ALPHA(0x48, 4);
     func_001ABE40(pack, 0, sx, y + 0x1F, -1, 0x40, 0x48, blink, 4, 1);
-    set_alpha(0x8000000044ULL, 4);
+    SET_ALPHA(0x8000000044ULL, 4);
 
     k = (cur + 0x1C - sel) % 0x1C;
     for (i = 0; i < 6; i++) {
-        fx = x + 0x34 + i * 0x28;
         if (k == 0x1C) {   /* never true after the modulo (kept from the original) */
             if (i == sel)
-                func_001ABE40(pack, 0x49, fx, y + 0x1F, layer, 0x34, 0x27, 0x80, 3, 1);
+                func_001ABE40(pack, 0x49, x + 0x34 + i * 0x28, y + 0x1F, layer, 0x34, 0x27, 0x80, 3, 1);
             else
-                func_001ABE40(pack, 0x49, fx, y + 0x1F, layer, 0x28, 0x1E, 0x80, 2, 1);
+                func_001ABE40(pack, 0x49, x + 0x34 + i * 0x28, y + 0x1F, layer, 0x28, 0x1E, 0x80, 2, 1);
         }
         if (k < 0x1D) {
             if (i == sel) {

@@ -1774,7 +1774,8 @@ void func_003E48A0(void)
     if (*(int *)p == 1)
         first = *(short *)(p + 0xE) + 0xE;
     if (n != 0) {
-        for (i = 0, y = 0x6C; i < 6; i++, y += 0x24) {
+        for (i = 0; i < 6; i++) {
+            y = i * 0x24 + 0x6C;
             if (*(short *)(p + 0xE) + i < n) {
                 x = g_007BF760[0] - g_007BF764[0] * (i * 2 - (g_007BF770[0x13] - 10)) / 10;
 

@@ -353,40 +353,38 @@ void func_003C0900(void)
     }
 }
 
-/* 0x003C09B0, 0x2AC bytes. The rank force `f` may take (by its size and holdings). */
+/* 0x003C09B0, 0x2AC bytes, matching. The rank force `f` may take (by its size and holdings). */
 int func_003C09B0(int f)
 {
     u8 buf[112];
-    u32 v = func_002F9550(f);
-    int n, r;
+    u16 v = func_002F9550(f);
+    int n;
 
     func_0030BBD0(func_002FB2D0(f), 1);
     n = func_0030B3B0((int *)(buf));
     func_0030B330();
-    if (func_003C1850() == 0 && v > 0x37 && v < 0x40 && func_003C0890(f) > 6)
+    if (func_003C1850() == 0 && v >= 0x38 && v < 0x40 && func_003C0890(f) >= 7)
         return 0x40;
-    if (func_003C1850() == 0 && v > 0x2F && v < 0x38 && func_003C0890(f) > 5)
+    if (func_003C1850() == 0 && v >= 0x30 && v < 0x38 && func_003C0890(f) >= 6)
         return 0x38;
-    if (func_003C1850() == 0 && v > 0x27 && v < 0x30 && func_003C0890(f) > 4)
+    if (func_003C1850() == 0 && v >= 0x28 && v < 0x30 && func_003C0890(f) >= 5)
         return 0x30;
-    if (func_003C1850() == 0 && v > 0x1F && v < 0x28 && func_003C0890(f) > 3)
+    if (func_003C1850() == 0 && v >= 0x20 && v < 0x28 && func_003C0890(f) >= 4)
         return 0x28;
-    if (func_003C1850() == 0 && v > 0x15 && v < 0x20 && func_003C0890(f) > 2)
+    if (func_003C1850() == 0 && v >= 0x16 && v < 0x20 && func_003C0890(f) >= 3)
         return 0x20;
-    if (func_003C1850() == 0 && v > 0xB && v < 0x16 && func_003C0890(f) > 1)
+    if (func_003C1850() == 0 && v >= 0xC && v < 0x16 && func_003C0890(f) >= 2)
         return 0x16;
-    if (func_003C1850() == 0 && v < 0xC && func_003C0890(f) > 1 && n > 2)
+    if (func_003C1850() == 0 && v >= 0 && v < 0xC && func_003C0890(f) >= 2 && n >= 3)
         return 0xC;
-    if (v != 100)
-        return 0;
-    if (func_003C1850() == 0) {
-        if (func_003C0890(f) > 0)
+    if (v == 100) {
+        if (func_003C1850() != 0) {
+            if (n >= 3)
+                return 0;
+        } else if (func_003C0890(f) > 0)
             return 0;
-    } else if (n > 2) {
-        return 0;
     }
-    r = 100;
-    return r;
+    return 100;
 }
 
 /* 0x003C0C60, 0xBC bytes, matching. Whether forces `f` and `g` are allied (relation 1-3). */
@@ -409,17 +407,31 @@ int func_003C0C60(int f, int g)
     return 0;
 }
 
-/* 0x003C0D20, 0x214 bytes. An officer for the player's ruler: one of the five set ones if
+/* Whether `o` is an officer number (the form kept in a register). */
+static inline int officer_ok3(int o)
+{
+    int ok = 0;
+
+    if (o < 0)
+        ;
+    else if (o < 0x19F)
+        ok = 1;
+    return ok;
+}
+
+/* 0x003C0D20, 0x214 bytes, matching. An officer for the player's ruler: one of the five set ones if
  * possible, else the one with the most merit who may rise, else the first possible (0x29 for
  * none). */
 int func_003C0D20(int skip)
 {
-    int me = func_00327820(), best = -1, top = -1, k;
+    int me = func_00327820(), best = -1, k, top;
     int a = func_00327AE0(0), b = func_00327AE0(1), c = func_00327AE0(2), d = func_00327AE0(3);
     int e = func_00327870();
 
+    top = best;
+
     for (k = 0; k < 0x19F; k++) {
-        if (k == me || k == skip || func_0032EB40(me, k, 0) == 0)
+        if (!officer_ok3(k) || k == me || k == skip || func_0032EB40(me, k, 0) == 0)
             continue;
         if (k == a)
             return k;
@@ -442,7 +454,7 @@ int func_003C0D20(int skip)
     }
     if (best == -1) {
         for (k = 0; k < 0x19F; k++) {
-            if (k != me && k != skip && func_0032EB40(me, k, 0) != 0) {
+            if (officer_ok3(k) && k != me && k != skip && func_0032EB40(me, k, 0) != 0) {
                 best = k;
                 break;
             }

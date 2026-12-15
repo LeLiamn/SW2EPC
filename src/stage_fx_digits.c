@@ -637,14 +637,27 @@ void func_002CD5E0(int value, int col, int x, int y, int z, int w, int h, int al
     }
 }
 
-/* 0x002CD940, 0x230 bytes. Draws time `t` (frames, 50 a second) as mm'ss"cc with glyphs of
+/* Splits time `t` (frames, 50 a second) into hundredths, seconds and minutes (each output may
+ * be null); inlined by the original. */
+static inline void time_parts(float t, int *cs, int *ss, int *mm)
+{
+    if (cs != 0)
+        *cs = (int)t % 50 * 1000 / 50;
+    if (ss != 0)
+        *ss = (int)t / 50 % 60;
+    if (mm != 0)
+        *mm = (int)t / 50 / 60;
+}
+
+/* 0x002CD940, 0x230 bytes, matching. Draws time `t` (frames, 50 a second) as mm'ss"cc with glyphs of
  * width `w` from x: minutes, mark 4, seconds, mark 5, hundredths (two digits each). */
 void func_002CD940(float t, int x, int y, int w, int layer, int col)
 {
-    int cs = (((int)t % 50) * 1000) / 50;
-    int ss = ((int)t / 50) % 60;
-    int mm = (int)t / 3000;
+    int mm;
+    int ss;
+    int cs;
 
+    time_parts(t, &cs, &ss, &mm);
     func_002CD480(x, y, col, layer, mm, 2, w);
     func_002CD080(4, 0, x + w * 2, y, 0, w, w, 0x80, layer);
     func_002CD480(x + w * 3, y, col, layer, ss, 2, w);

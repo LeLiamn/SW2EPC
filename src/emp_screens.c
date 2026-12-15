@@ -1110,14 +1110,24 @@ u8 *func_003BD870(void)
  * player (entries of 8 bytes from +0x2C: officer, picture, portrait; state +0x73C, line +0x762,
  * fade +0x764, timer +0x748), parts of 0x003B8440-0x003BA8B4. */
 
-extern u8 g_00500764, g_00500765;
-extern u16 g_0050074E;
-extern char g_0069395E;
+extern u8 g_0069395E[];
 extern int g_0056CCA4[];
 extern float g_0056CCC0[], g_0056CCC4[];
 extern u8 g_0056CCC8[];
 
-#define PAD1_REPEAT() ((g_00500764 & 1) == 0 || (g_00500765 & 1) != 1 ? 0 : g_0050074E)
+/* 0x00500700: the controllers' state, 0x88 bytes per controller (see scene_config.c). */
+typedef struct {
+    u8 unknown_00[0x4C];
+    unsigned short pressed;
+    unsigned short held;
+    u8 unknown_50[0x14];
+    u8 ready;
+    u8 connected;
+    u8 unknown_66[0x22];
+} PadState;
+extern PadState g_00500700[2];
+#define PAD1_HELD_S() ((unsigned short)(((g_00500700[0].ready & 1) ? (g_00500700[0].connected & 1) == 1 : 0) \
+                                         ? g_00500700[0].held : 0))
 
 void func_003B8E00(void);
 
@@ -1469,41 +1479,54 @@ void func_003B9FD0(void)
     g_0056CCC8[3] = a;
 }
 
-/* 0x003BA1A0, 0x164 bytes. Steps the report pages (1 fade in, 0 shown, 2 fade out, 3 next,
+/* Whether the byte at 0x0069395E holds a value other than 0 and 0xFF. */
+static inline int report_busy(void)
+{
+    if (g_0069395E[0] == 0 || g_0069395E[0] == 0xFF)
+        return 0;
+    return 1;
+}
+
+/* 0x003BA1A0, 0x164 bytes, matching. Steps the report pages (1 fade in, 0 shown, 2 fade out, 3 next,
  * 4 over). */
 void func_003BA1A0(void)
 {
     u8 *p = func_003B5E90();
-    int s = *(int *)(p + 0x73C);
 
-    if (s == 3) {
+    switch (*(int *)(p + 0x73C)) {
+    case 0:
+        p[0x764] = 0x80;
+        break;
+    case 1:
+        p[0x764] += 2;
+        if (p[0x764] >= 0x80)
+            *(int *)(p + 0x73C) = 0;
+        break;
+    case 4:
+        if (!report_busy())
+            *(int *)(p + 4) = 10;
+        break;
+    case 2:
+        p[0x764] -= 2;
+        if (p[0x764] >= 0x80)
+            p[0x764] = 0;
+        if (p[0x764] == 0)
+            *(int *)(p + 0x73C) = 3;
+        break;
+    case 3:
         p[0x762]++;
         *(int *)(p + 0x748) = 0;
         *(int *)(p + 0x73C) = 1;
-        if ((signed char)p[p[0x762] * 8 + 0x30] == -1 || p[0x762] > 0x9C) {
+        if (p[p[0x762] * 8 + 0x30] == 0xFF || p[0x762] >= 0x9D) {
             *(int *)(p + 0x73C) = 4;
             func_001B8F60(0, 6, 1);
             func_0017DEA0(0x78);
         }
-    } else if (s == 2) {
-        p[0x764] -= 2;
-        if (p[0x764] > 0x7F)
-            p[0x764] = 0;
-        if (p[0x764] == 0)
-            *(int *)(p + 0x73C) = 3;
-    } else if (s == 4) {
-        if (g_0069395E == 0 || g_0069395E == -1)
-            *(int *)(p + 4) = 10;
-    } else if (s == 1) {
-        p[0x764] += 2;
-        if (p[0x764] > 0x7F)
-            *(int *)(p + 0x73C) = 0;
-    } else if (s == 0) {
-        p[0x764] = 0x80;
+        break;
     }
 }
 
-/* 0x003BA310, 0x184 bytes. The report pages' frame (a line lasts 420 frames). */
+/* 0x003BA310, 0x184 bytes, matching. The report pages' frame (a line lasts 420 frames). */
 int func_003BA310(void)
 {
     u8 *p = func_003B5E90();
@@ -1514,12 +1537,12 @@ int func_003BA310(void)
     }
     func_003BA1A0();
     if (*(int *)(p + 0x73C) != 3) {
-        if ((PAD1_REPEAT() & 0x40) != 0 || *(int *)(p + 0x748) > 0x1A3) {
+        if ((PAD1_HELD_S() & 0x40) != 0 || *(int *)(p + 0x748) >= 0x1A4) {
             if (*(int *)(p + 0x748) < 0x1A4)
                 *(int *)(p + 0x748) = 0x1A4;
             *(int *)(p + 0x73C) = 2;
         }
-        if ((PAD1_REPEAT() & 0x800) != 0) {
+        if ((PAD1_HELD_S() & 0x800) != 0) {
             *(int *)(p + 0x748) = 0x1A4;
             *(int *)(p + 0x73C) = 4;
             p[p[0x762] * 8 + 0x38] = 0xFF;
@@ -1913,12 +1936,12 @@ void func_0039F580(void);
 void func_003B2170(void);
 void func_003BF5F0(float dt, int k);
 
-/* 0x003BC890, 0x1EC bytes. The report's frame (pages last 210 frames more each, or until a
+/* 0x003BC890, 0x1EC bytes, matching. The report's frame (pages last 210 frames more each, or until a
  * button). */
 int func_003BC890(void)
 {
     u8 *p = func_003B5E90();
-    int l = *(int *)(p + 0x74C), min = l * 0x78 + 0x3C, extra = g_0045D804 == 0 ? 0 : 0xB4;
+    int l = *(int *)(p + 0x74C), min = l * 0x78 + 0x3C, extra = g_0045D804 != 0 ? 0xB4 : 0;
 
     if (*(int *)(p + 0x710) == 0) {
         func_003BC450();
@@ -1926,21 +1949,21 @@ int func_003BC890(void)
     }
     func_003BC760();
     if (*(int *)(p + 0x73C) != 3) {
-        if (extra + l * 0x96 + 0xD2 <= *(int *)(p + 0x748))
+        if (extra + (min + 0x96 + l * 0x1E) <= *(int *)(p + 0x748))
             *(int *)(p + 0x73C) = 2;
-        if ((PAD1_REPEAT() & 0x40) != 0) {
-            if (min < *(int *)(p + 0x748))
-                *(int *)(p + 0x73C) = 2;
-            else
+        if ((PAD1_HELD_S() & 0x40) != 0) {
+            if (!(min < *(int *)(p + 0x748)))
                 *(int *)(p + 0x748) = min;
+            else
+                *(int *)(p + 0x73C) = 2;
         }
-        if ((PAD1_REPEAT() & 0x800) != 0) {
+        if ((PAD1_HELD_S() & 0x800) != 0) {
             p[0x763] = 5;
             func_003BB5F0();
             *(int *)(p + 0x73C) = 4;
         }
     }
-    if (g_0069395E == 0 || g_0069395E == -1)
+    if (!report_busy())
         *(int *)(p + 0x748) += 1;
     return 0;
 }

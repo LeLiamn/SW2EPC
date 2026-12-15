@@ -341,21 +341,29 @@ void func_00161E10(int *cam, Unit *u, u8 *obj)
         func_00164440(1.0f, 50.0f, cam);
 }
 
-/* 0x00162130, 0x118 bytes. Turns the camera to behind the unit (in 30 frames): by its model's
+/* 0x00162130, 0x118 bytes, matching. Turns the camera to behind the unit (in 30 frames): by its model's
  * facing, or its yaw when mounted or in actions with flag 8. */
+/* The camera's yaw set to `y` + PI, wrapped to -PI..PI. */
+static inline void cam_face(int *cam, float y)
+{
+    y += PI;
+    if (!(y <= PI))
+        y -= TWO_PI;
+    F32(cam, 8) = y;
+}
+
+
 void func_00162130(int *cam)
 {
     Unit *u = (Unit *)PS2_PTR(cam[1]);
-    float y;
 
     cam[6] = 0x1E;
-    if ((U32(ACT(u), 0x1C) & 8) == 0 && (U32(ACT((Unit *)PS2_PTR(cam[1])), 0x18) & 0x8000000) == 0)
-        y = func_00161600(u) + PI;
+    if ((U32(ACT(u), 0x1C) & 8) != 0)
+        cam_face(cam, F32(u, 0x54));
+    else if ((U32(ACT((Unit *)PS2_PTR(cam[1])), 0x18) & 0x8000000) != 0)
+        cam_face(cam, F32(u, 0x54));
     else
-        y = F32(u, 0x54) + PI;
-    if (PI < y)
-        y -= TWO_PI;
-    F32(cam, 8) = y;
+        cam_face(cam, func_00161600(u));
 }
 
 /* A ray (or swept sphere) test against the scenery (func_001F3930). */

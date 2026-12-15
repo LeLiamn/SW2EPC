@@ -20,7 +20,10 @@ extern u8 g_00799A20[0x18];
 #define true 1
 #define false 0
 
-extern u8 g_00442420[0x10];
+extern u8 g_00442420[];
+extern u8 g_00442424[];
+extern u8 g_00442428[];
+extern u8 g_0044242C[];
 extern u8 g_00447848[0x4];
 extern u8 g_004479E0[0x4];
 extern u8 g_00459B60[0x8];
@@ -33,7 +36,7 @@ typedef struct {
     signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
 } SBits8g;
 extern u8 g_00669F60[0x4];
-extern u8 g_0068F0F8[0x8];
+extern u8 g_0068F0F8[];
 extern u8 g_00693703[0x1];
 extern u8 g_0069382B[0x1];
 extern u8 g_00693953[0x1];
@@ -58,7 +61,7 @@ extern int g_0045D6E0;   /* (small data) */
 extern int g_0045D80C;   /* (small data) */
 extern int g_0045D810;   /* (small data) */
 extern int g_70000150;   /* (small data) */
-extern int g_70000154;   /* (small data) */
+#define g_70000154 (*(int *)PS2_PTR(0x70000154))   /* (scratchpad) */
 extern u32 g_7000015C;   /* (scratchpad) */
 
 int func_001204B0();
@@ -510,40 +513,32 @@ void func_002CBE60(u8 *param_1, int param_2, int param_3, int param_4, int param
 /* 0x002D6560, 0x27C bytes. */
 void func_002D6560(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6)
 {
-    int iVar1;
-    int iVar2;
-    int iVar4;
-    int iVar6;
-    unsigned long long uVar3;
-    unsigned long long uVar5;
+    int u;
+    int v;
+    int w;
+    int h;
+    int y0;
+    int yh;
+    int xx;
+    unsigned long long zz;
 
-    uVar3 = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F6D);
     param_2 = param_2 * 0x10;
-    *(unsigned long long *)(param_1 + 0x18) = uVar3;
-    iVar4 = *(int *)((g_00442420 + 0x4) + param_2);
+    *(unsigned long long *)(param_1 + 0x18) = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F6D);
+    v = *(int *)(g_00442424 + param_2);
     *(unsigned long long *)(param_1 + 0x20) = (long long)(int)(param_6 & 0xFF) << 0x18 | 0x3F80000000808080;
-    iVar6 = *(int *)(g_00442420 + param_2);
-    iVar1 = *(int *)((g_00442420 + 0xC) + param_2);
-    *(long long *)(param_1 + 0x28) = (long long)(int)(iVar6 << 4 | 8) | (long long)(int)(iVar4 << 4 | 8) << 0x10;
-    iVar2 = *(int *)((g_00442420 + 0x8) + param_2);
-    *(long long *)(param_1 + 0x38) =
-              (long long)(int)((iVar2 + iVar6) * 0x10 | 8) | (long long)(int)((iVar1 + iVar4) * 0x10 | 8) << 0x10;
-    iVar4 = ((param_4 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar4 < 0) {
-        iVar4 = iVar4 + 0x1FF;
-    }
-    uVar5 = (long long)(0xFFFE - param_5) << 0x20;
-    *(unsigned long long *)(param_1 + 0x30) =
-              uVar5 | (long long)(param_3 * 0x10 + 0x7000) |
-                              (long long)(((iVar4 >> 9) * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10;
-    iVar6 = ((iVar1 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar6 < 0) {
-        iVar6 = iVar6 + 0x1FF;
-    }
-    *(unsigned long long *)(param_1 + 0x40) =
-              uVar5 | (long long)((iVar2 + param_3) * 0x10 + 0x7000) |
-                              (long long)((((iVar6 >> 9) + (iVar4 >> 9)) * 0x10 + -0xE00) / g_70000154 + 0x8000) <<
-                              0x10;
+    u = *(int *)(g_00442420 + param_2);
+    h = *(int *)(g_0044242C + param_2);
+    *(unsigned long long *)(param_1 + 0x28) = (long long)(u << 4 | 8) | (long long)(v << 4 | 8) << 0x10;
+    w = *(int *)(g_00442428 + param_2);
+    *(unsigned long long *)(param_1 + 0x38) = (long long)((w + u) * 0x10 | 8) | (long long)((h + v) * 0x10 | 8) << 0x10;
+    y0 = param_4 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    zz = (long long)(0xFFFE - param_5) << 0x20;
+    *(unsigned long long *)(param_1 + 0x30) = zz | ((long long)(param_3 * 0x10 + 0x7000)
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    yh = h * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    xx = (w + param_3) * 0x10 + 0x7000;
+    *(unsigned long long *)(param_1 + 0x40) = zz | ((long long)xx
+        | (long long)(((yh + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
 }
 
 /* 0x002D8370, 0x64 bytes, matching. */

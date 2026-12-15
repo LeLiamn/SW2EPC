@@ -13,6 +13,8 @@
 #ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_00327E90   /* the original callers here see it this way */
 int func_00327E90(void);
+#define SW2E_OWN_PROTO_func_002F95C0   /* (a short getter; the callers here do not extend it) */
+int func_002F95C0(int);
 #endif
 #define SW2E_FILE_EMP_MAIN_C
 #include "sw2e_mem.h"
@@ -364,43 +366,54 @@ int func_002FCAF0(void)
 
 int func_0039E500(void);
 
-/* 0x002FCB50, 0x1C8 bytes. Steps the current report page. */
+/* 0x002FCB50, 0x1C8 bytes, matching. Steps the current report page; when the page's step gives 0 (done),
+ * 0x003A9170 runs (whatever the page). */
 int func_002FCB50(void)
 {
-    int r = 5, pg = g_007A2D60[0];
+    int r = 5;
 
-    if (pg == 0xE) {
-        r = func_002FCAF0();
-    } else if (pg == 9) {
-        if (func_003237C0() == 0) {
-            r = func_002FCAC0();
-        } else {
-            func_00375140(0x100, 200, 1, PS2_ADDR(func_00390760(0xA9)));
-            g_007A2D60[0] = 0xE;
-        }
-    } else if (pg == 8) {
-        r = func_003C0290();
-    } else if (pg == 7) {
-        r = func_0039E500();
-    } else if (pg == 0xD) {
-        r = func_003382F0();
-    } else if (pg == 0xC) {
-        r = func_00338190();
-    } else if (pg == 0xB) {
-        r = func_00338030();
-    } else if (pg == 10) {
-        r = func_00337F30();
-    } else if (pg == 0) {
-        if (func_00323730(0) == 0) {
-            if (func_00323730(1) != 0)
+    switch (g_007A2D60[0]) {
+    case 0:
+        if (func_00323730(0) != 0) {
+            if (func_003F1070(4) == 0 && func_00323730(1) != 0)
                 func_003F1070(5);
-        } else if (func_003F1070(4) == 0 && func_00323730(1) != 0) {
+        } else if (func_00323730(1) != 0) {
             func_003F1070(5);
         }
         r = func_00337E00();
-        if (r == 0)
-            func_003A9170();
+        break;
+    case 0xA:
+        r = func_00337F30();
+        break;
+    case 0xB:
+        r = func_00338030();
+        break;
+    case 0xC:
+        r = func_00338190();
+        break;
+    case 0xD:
+        r = func_003382F0();
+        break;
+    case 7:
+        r = func_0039E500();
+        break;
+    case 8:
+        r = func_003C0290();
+        break;
+    case 9:
+        if (func_003237C0() != 0) {
+            func_00375140(0x100, 200, 1, PS2_ADDR(func_00390760(0xA9)));
+            g_007A2D60[0] = 0xE;
+        } else {
+            r = func_002FCAC0();
+        }
+        break;
+    case 0xE:
+        r = func_002FCAF0();
+        break;
     }
+    if (r == 0)
+        func_003A9170();
     return r;
 }
 
@@ -1151,35 +1164,37 @@ static inline void take_free(int f, int *l, int n)
     func_002FA220(f, l[func_0030CB00(n)]);
 }
 
-/* 0x002FE830, 0x468 bytes. Force `f`'s plan when it is ready to attack, by its kind: free
- * bordering forces first; kind 1 / 2 the traits they want; others a weaker or a similar
- * neighbour (5 or 6), else waiting (7). */
+/* 0x002FE830, 0x468 bytes, matching. Force `f`'s plan when it is ready to attack, by its kind: free
+ * bordering forces first; kind 1 / 2 the traits they want; kind 3 a weaker or a similar
+ * neighbour (4, 5 or 6), else waiting (7). Kinds 1 and 2 fall through into the next kind's
+ * choice (as in the original), so the last one made stands. */
 void func_002FE830(int f)
 {
-    int free[26], others[28], have[8], lack[8], nh, nl, n, k, t, o, no;
+    int free[26], others[28], have[8], lack[8], nh, nl, n, t, o, no, g;
 
     if (func_002FE2F0(f) == 0)
         return;
-    k = func_002F9EA0(f);
-    if (k == 0) {
-        if ((n = func_002FD4C0(f, free)) == 0) {
+    switch (func_002F9EA0(f)) {
+    case 0:
+        if ((n = func_002FD4C0(f, free)) != 0) {
+            take_free(f, free, n);
+        } else {
             func_002FA0D0(f, 0);
             func_002FA220(f, func_002FB2D0(f));
-        } else {
-            take_free(f, free, n);
         }
-    } else if (k == 1) {
+        break;
+    case 1:
         t = func_002FA060(f);
         if (func_0030C7F0(f, t) == 0) {
             func_002FA0D0(f, 2);
             func_002FA220(f, t);
-        } else if ((n = func_002FD4C0(f, free)) == 0) {
+        } else if ((n = func_002FD4C0(f, free)) != 0) {
+            take_free(f, free, n);
+        } else {
             func_002FA0D0(f, 3);
             func_002FA220(f, t);
-        } else {
-            take_free(f, free, n);
         }
-    } else if (k == 2) {
+    case 2:
         t = func_002FA060(f);
         o = func_0030AC50(func_002FB2D0(f));
         if (func_0030C7F0(f, t) == 0) {
@@ -1188,13 +1203,13 @@ void func_002FE830(int f)
         } else if (func_0030C7F0(f, o) == 0) {
             func_002FA0D0(f, 2);
             func_002FA220(f, o);
-        } else if ((n = func_002FD4C0(f, free)) == 0) {
+        } else if ((n = func_002FD4C0(f, free)) != 0) {
+            take_free(f, free, n);
+        } else {
             func_002FA0D0(f, 3);
             func_002FA220(f, t);
-        } else {
-            take_free(f, free, n);
         }
-    } else if (k != 3) {
+    case 3:
         o = func_0030AC50(func_002FB2D0(f));
         func_002FD5A0(f, have, lack, &nh, &nl);
         no = func_002FD660(f, others);
@@ -1203,23 +1218,23 @@ void func_002FE830(int f)
         } else if (func_0030C7F0(f, o) == 0) {
             func_002FA0D0(f, 2);
             func_002FA220(f, o);
-        } else if (nh < 4) {
-            int g = func_002FDCB0(f, others, no);
-
-            if (no + 1 > 9 && IS_FORCE(g)) {
+        } else if (nh >= 4) {
+            func_002FA0D0(f, 7);
+            func_002FA220(f, 0xFF);
+        } else {
+            g = func_002FDCB0(f, others, no);
+            if (no + 1 >= 10 && IS_FORCE(g)) {
                 func_002FA0D0(f, 4);
                 func_002FA220(f, g);
             } else if (IS_FORCE(g = func_002FDD90(f, others, no))) {
                 func_002FA0D0(f, 5);
                 func_002FA220(f, g);
+            } else if (IS_FORCE(t = func_002FDD90(f, others, no))) {
+                func_002FA0D0(f, 6);
+                func_002FA220(f, t);
             }
-        } else if (IS_FORCE(t = func_002FDD90(f, others, no))) {
-            func_002FA0D0(f, 6);
-            func_002FA220(f, t);
-        } else {
-            func_002FA0D0(f, 7);
-            func_002FA220(f, 0xFF);
         }
+        break;
     }
 }
 
@@ -2292,49 +2307,93 @@ static inline int force_value(int g, int rule)
     return 0;
 }
 
-/* 0x00301630, 0x35C bytes. The force computer force `f` would ally with (diplomacy): only while
+/* 0x00301630, 0x35C bytes, matching. The force computer force `f` would ally with (diplomacy): only while
  * it has no kind 2 relation and fewer than three, at least two other forces, most neighbours not
  * yet allied, from year 188 on scaled by the player's size, and two or more regions bordered;
  * then the best by a random rule among the free neighbours (not its plan's target, not the
  * second list). -1 for none. */
 int func_00301630(int f)
 {
-    int l[28], n, m = 0, k, plan = func_002FA160(f), cpu = func_002FB2A0(f) == 0;
-    int best = 0x19, top = 0, rule, tgt = 0x19, y;
+    int l[28];
+    int rule;
+    int plan;
+    int best;
+    int n;
+    int m;
+    int tgt;
+    int y;
+    int top;
+    int k;
+    int v;
+    int h;
 
-    if (cpu && (u32)(plan - 1) < 2)
+    h = func_002FB2A0(f);
+    plan = func_002FA160(f);
+    if (h == 0 && (u32)(plan - 1) < 2)
         return -1;
-    if (func_002FB120(f) != 0 || func_002FB100(f) >= 3 || func_002FD660(f, l) < 2)
+    if (func_002FB120(f) != 0)
+        return -1;
+    if (func_002FB100(f) >= 3)
+        return -1;
+    if (func_002FD660(f, l) < 2)
         return -1;
     n = func_002FB5A0(f, l);
     if (n == 0)
         return -1;
+    m = 0;
     for (k = 0; k < n; k++) {
         if (func_002FAFA0(f, l[k]) != 0)
             m++;
     }
-    if (m * 10 / n >= 6)
+    if (m * 10 / n > 5)
         return -1;
     y = (u32)func_00327C70() < 0xBC ? 0xBC : func_00327C70();
     if ((u32)(y - func_00327C70()) < (u32)(0x19 - func_002FB3B0(func_00327D50())))
         return -1;
-    if (func_002FB6D0(f) < 2 || n - m == 1)
+    if (func_002FB6D0(f) < 2)
         return -1;
-    if (cpu && func_002FA210(plan) != 0)
+    if (n - m == 1)
+        return -1;
+    tgt = 0x19;
+    if (h == 0 && func_002FA210(plan) != 0)
         tgt = func_002FA390(f);
+    best = 0x19;
+    top = 0;
     rule = func_0030CB00(3);
     for (k = 0; k < n; k++) {
-        int g = l[k], v;
-
-        if (func_002FB120(g) != 0 || func_002FAFA0(f, g) != 0 || tgt == g || func_002FD120(g) != 0)
+        if (func_002FB120(l[k]) != 0)
             continue;
-        v = force_value(g, rule);
-        if (!IS_FORCE(best) || top < v || (v == top && func_0030CB50(0x32) != 0)) {
-            best = g;
+        if (func_002FAFA0(f, l[k]) != 0)
+            continue;
+        if (tgt == l[k])
+            continue;
+        if (func_002FD120(l[k]) != 0)
+            continue;
+        v = 0;
+        switch (rule) {
+        case 0:
+            v = func_002FB3B0(l[k]);
+            break;
+        case 1:
+            v = func_002FA490(l[k]);
+            break;
+        case 2:
+            v = 0x19F - func_002F8F20(l[k]);
+            break;
+        }
+        if (!IS_FORCE(best) || v > top || (v == top && func_0030CB50(0x32) != 0)) {
+            best = l[k];
             top = v;
         }
     }
-    return IS_FORCE(best) ? best : -1;
+    if (best < 0)
+        goto none;
+    if (best < func_0030AB90())
+        goto done;
+none:
+    best = -1;
+done:
+    return best;
 }
 
 /* 0x00301990, 0x1DC bytes, matching. The force computer force `f` (without an ally) would make its ally,
@@ -2415,13 +2474,24 @@ int func_00301B70(int f)
     return func_0030CB50(0x1E) != 0 ? best : -1;
 }
 
-/* 0x00301D90, 0x32C bytes. The force computer force `f` would break with: the player when only
- * tied by kind 2 and the player cannot attack; otherwise, when all its borders are tied, the
- * largest tied force it borders (by chance from its policy and sizes). -1 for none. */
+/* 0x00301D90, 0x32C bytes, matching. The force computer force `f` would break with: the player when only
+ * tied by kind 2 and the player cannot attack; nobody while an untied force borders it; for the
+ * computer, the player when the player is smaller (regions, then policy) or by chance from its
+ * policy; otherwise the largest tied force it borders. -1 for none. */
 int func_00301D90(int f)
 {
-    int l[28], p = func_00327D50(), plan, n, k, best, top, pct, pol;
+    int l[28];
+    int p;
+    int plan;
+    int n;
+    int k;
+    int best;
+    int top;
+    int pct;
+    int pol;
+    int s;
 
+    p = func_00327D50();
     if (func_002F9C90(p, f) == 2 && func_002FD730(p, l) == 0)
         return p;
     plan = func_002FA160(f);
@@ -2432,20 +2502,26 @@ int func_00301D90(int f)
             return -1;
     }
     n = func_002FB5A0(f, l);
-    for (k = 0; k < n; k++) {
-        if (func_002FAFA0(f, l[k]) == 0)
-            return -1;
+    if (n != 0) {
+        for (k = 0; k < n; k++) {
+            if (func_002FAFA0(f, l[k]) == 0)
+                return -1;
+        }
     }
-    if (func_002FB2A0(f) == 0 && func_002FB3B0(f) <= func_002FB3B0(p)
-        && (short)func_002F95C0(f) <= (short)func_002F95C0(p)) {
-        pol = (short)func_002F95C0(f);
-        if (pol > 0xD || pol < 2)
+    if (func_002FB2A0(f) == 0) {
+        if (func_002FB3B0(p) < func_002FB3B0(f))
+            return p;
+        if (func_002F95C0(p) < func_002F95C0(f))
+            return p;
+        pol = func_002F95C0(f);
+        if (pol >= 0xE || pol < 2)
             pol = 0;
         pct = (100 - pol * 7) / 2;
         if (pct < 4)
             pct = 4;
-        if (func_0030CB50(pct) == 0)
-            return -1;
+        if (func_0030CB50(pct) != 0)
+            return p;
+        goto none;
     }
     n = func_002FB040(f, l);
     if (n == 0)
@@ -2453,52 +2529,68 @@ int func_00301D90(int f)
     best = 0x19;
     top = 0;
     for (k = 0; k < n; k++) {
-        int g = l[k];
-
-        if ((func_002F9C90(f, g) == 2 || func_002F9D50(f, g) > 1 || func_002FB500(f, g) != 0)
-            && func_002FD120(g) == 0) {
-            int s = func_002FB3B0(g);
-
-            if (!IS_FORCE(best) || top < s || (s == top && func_0030CB50(0x32) != 0)) {
-                best = g;
+        if ((func_002F9C90(f, l[k]) == 2 || (int)func_002F9D50(f, l[k]) >= 2 || func_002FB500(f, l[k]) != 0)
+            && func_002FD120(l[k]) == 0) {
+            s = func_002FB3B0(l[k]);
+            if (!IS_FORCE(best) || s > top || (s == top && func_0030CB50(0x32) != 0)) {
+                best = l[k];
                 top = s;
             }
         }
     }
-    return IS_FORCE(best) ? best : -1;
+    if (best < 0)
+        goto nobest;
+    if (best < func_0030AB90())
+        goto done;
+nobest:
+    best = -1;
+done:
+    return best;
+none:
+    return -1;
 }
 
-/* 0x003020C0, 0x230 bytes. Whether force `f` can buy a better policy (it can pay command 0x30,
- * the next policy kind is free and affordable, and for the computer a tied ally of similar
- * policy and size); returns `f` or -1. */
+/* 0x003020C0, 0x230 bytes, matching. Whether force `f` can buy a better policy (it can pay
+ * command 0x30 and the policy step is not already settled): the player when it has the gold for
+ * the next policy (or by chance); the computer when a tied force of similar policy and size can
+ * afford its own next one; returns `f` or -1. */
 int func_003020C0(int f)
 {
-    int pol = (short)func_002F95C0(f), gold, ok[27], n = 0, g, tmp;
+    int pol;
+    int gold;
+    int ok[28];                 /* the last word is the cost call's spare output */
+    int n;
+    int g;
+    int p2;
+    int c;
 
+    pol = func_002F95C0(f);
     if (func_002F9060(f) <= func_00313DB0(0x30, f))
         return -1;
-    if ((short)func_002F9550(f) == 100)
+    if ((u16)func_002F9550(f) == 100)
         return -1;
-    if (pol >= 0xE)
+    if (0xD < pol)
         return -1;
     gold = func_002FC220(f);
+    n = 0;
     for (g = 0; g < 0x19; g++) {
         if (func_002F8CB0(g) != 0 && g != f && g != func_00327D50() && func_002FAFA0(f, g) != 0) {
-            int p2 = (short)func_002F95C0(g);
-
-            if ((short)func_002F9690(p2 + 1, &tmp) <= func_002FC220(g) && pol - p2 < 4
+            p2 = func_002F95C0(g);
+            c = func_002FC220(g);
+            if (func_002F9690(p2 + 1, &ok[27]) <= c && pol - p2 < 4
                 && func_002FB3B0(f) / 3 <= func_002FB3B0(g))
                 ok[n++] = g;
         }
     }
-    if (func_002F9730(f, func_002F9550(f), gold) == 100)
+    if (func_002F9730(f, (u16)func_002F9550(f), gold) == 100)
         return -1;
-    if (func_002FB2A0(f) != 0)
-        return -1;
+    if (func_002FB2A0(f) != 0) {
+        if (gold < func_002F9690(pol + 1, &ok[27]) && func_0030CB50(0x32) != 0)
+            return -1;
+        return f;
+    }
     if (n == 0)
-        return -1;
-    if (gold < (short)func_002F9690(pol + 1, &tmp) && func_0030CB50(0x32) != 0)
-        return -1;
+        f = -1;
     return f;
 }
 
@@ -2600,13 +2692,31 @@ void func_00302360(int *out, u32 i, int k, int a, int b)
 /* 0x00302630, 0x2CC bytes. The enemy officer (of an attackable neighbour's regions near force
  * `f`'s home, the most soldiers) force `f` would try to win over, while it has no envoy yet,
  * by chance from func_00308BF0; -1 for none. */
+static inline int officer_ok2(int o)
+{
+    return o >= 0 && o < 0x19F;
+}
+
 int func_00302630(int f)
 {
-    int l[28], reg[28], player, plan, n, m, c, x, y, z, top = 0;
-    u32 best = 0x19F, *o;
+    int l[28];
+    int reg[28];
+    int best;
+    int v;
+    int z;
+    int n;
+    int pct;
+    int c;
+    int y;
+    int x;
+    int m;
+    int top;
+    int player;
+    int plan;
+    u32 *o;
 
     func_002F7B10();
-    if ((u32)func_002F9260(f) <= 0x19E)
+    if (officer_ok2(func_002F9260(f)))
         return -1;
     player = func_002FB2A0(f);
     if (player == 0) {
@@ -2616,6 +2726,8 @@ int func_00302630(int f)
     }
     n = func_002FD730(f, l);
     func_0030B540(func_002FB2D0(f));
+    best = 0x19F;
+    top = 0;
     for (x = 0; x < n; x++) {
         if (player == 0 && func_002FB2A0(l[x]) == 0)
             continue;
@@ -2626,9 +2738,8 @@ int func_00302630(int f)
             c = func_002F7D90(0, (int (*)(u32, int, int))func_002F8070, reg[y], 0, 1, 0);
             o = func_002F7B10();
             for (z = 0; z < c; z++, o++) {
-                int v = func_002F3770(*o);
-
-                if (v != 0 && (best > 0x19E || top < v || (v == top && func_0030CB50(0x32) != 0))) {
+                if ((v = func_002F3770(*o)) != 0
+                    && (!officer_ok2(best) || v > top || (v == top && func_0030CB50(0x32) != 0))) {
                     best = *o;
                     top = v;
                 }
@@ -2636,13 +2747,12 @@ int func_00302630(int f)
         }
     }
     func_0030B330();
-    if (best < 0x19F) {
-        int pct = func_00308BF0(best, f) * 0x82 / 100;
-
-        if (pct >= 100)
-            pct = 100;
-        if (func_0030CB50(pct) == 0)
-            return -1;
+    if (officer_ok2(best)) {
+        pct = func_00308BF0(best, f) * 0x82 / 100;
+        pct = pct < 100 ? pct : 100;
+        if (func_0030CB50(pct) != 0)
+            return best;
+        best = -1;
         return best;
     }
     return -1;
@@ -3830,14 +3940,27 @@ void func_00305B60(int f, int large, int *mark, int total, int have, u32 *out, i
  * officers it wants (the home first, then the front, then the fewest officers); `n` for none. */
 int func_00305ED0(int f, int large, int *r, int n, int *mark, int total, int have)
 {
-    int home = func_002FB2D0(f), best = 0x19, low = 6, idx = n, k;
-    int top = 0;
+    int *p;
+    int home;
+    int v;
+    int best;
+    int g;
+    int want;
+    int k;
+    int a;
+    int b;
+    int top;
+    int idx;
+    int low;
+    int c;
 
+    home = func_002FB2D0(f);
+    best = 0x19;
+    low = 6;
+    idx = n;
+    top = 0;
     for (k = 0; k < n; k++, r++) {
-        int g = *r, want, c;
-        int *p;
-        int v;
-
+        g = *r;
         if (!IS_FORCE(g) || func_0030AFF0(g) != f)
             continue;
         p = &mark[g];
@@ -3852,8 +3975,8 @@ int func_00305ED0(int f, int large, int *r, int n, int *mark, int total, int hav
             top = v;
             idx = k;
         } else if (v == top) {
-            int a = mark[best] == 0 ? 10 : 0, b = *p == 0 ? 10 : 0;
-
+            a = mark[best] == 0 ? 10 : 0;
+            b = *p == 0 ? 10 : 0;
             if (a < b) {
                 best = g;
                 low = c;

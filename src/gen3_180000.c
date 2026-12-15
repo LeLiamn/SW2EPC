@@ -1174,390 +1174,147 @@ int func_003CF500(void)
     return func_00328270() == 1;
 }
 
-/* 0x003D18D0, 0x788 bytes. */
+/* Whether `f` is a force number (inlined). */
+static inline int force_ok_3d(int f)
+{
+    return f >= 0 && f < func_0030AB90();
+}
+
+/* 0x003D18D0, 0x788 bytes, matching. A story event condition (forces of officers 2, 3, 0xD, 0x1B). */
 int func_003D18D0(void)
 {
-    int bVar1;
-    int lVar10;
-    int lVar11;
-    int lVar3;
-    int lVar4;
-    int lVar5;
-    int lVar6;
-    int lVar7;
-    int lVar8;
-    int lVar9;
-    u32 uVar12;
-    int uVar13;
-    int uVar2;
+    int ev;
+    int a, b, c, d;
+    int e, f, g, h;
 
-    uVar2 = func_00337A10(0xCE);
-    lVar3 = func_00329680(0xB);
-    if (lVar3 == 0) {
-        lVar3 = func_002F4080(2);
-        lVar4 = func_002F4080(3);
-        lVar5 = func_002F4080(0xD);
-        lVar6 = func_002F4080(0x1B);
-        bVar1 = false;
-        if (-1 < lVar3) {
-            lVar7 = func_0030AB90();
-            bVar1 = lVar3 < lVar7;
-        }
-        if (bVar1) {
-            bVar1 = false;
-            if (-1 < lVar4) {
-                lVar7 = func_0030AB90();
-                bVar1 = lVar4 < lVar7;
-            }
-            if (bVar1) {
-                bVar1 = false;
-                if (-1 < lVar5) {
-                    lVar7 = func_0030AB90();
-                    bVar1 = lVar5 < lVar7;
-                }
-                if (bVar1) {
-                    bVar1 = false;
-                    if (-1 < lVar6) {
-                        lVar7 = func_0030AB90();
-                        bVar1 = lVar6 < lVar7;
-                    }
-                    if (bVar1) {
-                        lVar7 = func_002F5CC0(2);
-                        lVar8 = func_002F5CC0(3);
-                        lVar9 = func_002F5CC0(0xD);
-                        lVar10 = func_002F5CC0(0x1B);
-                        bVar1 = false;
-                        if (-1 < lVar7) {
-                            lVar11 = func_0030AB90();
-                            bVar1 = lVar7 < lVar11;
-                        }
-                        if (bVar1) {
-                            bVar1 = false;
-                            if (-1 < lVar8) {
-                                lVar11 = func_0030AB90();
-                                bVar1 = lVar8 < lVar11;
-                            }
-                            if (bVar1) {
-                                bVar1 = false;
-                                if (-1 < lVar9) {
-                                    lVar11 = func_0030AB90();
-                                    bVar1 = lVar9 < lVar11;
-                                }
-                                if (bVar1) {
-                                    bVar1 = false;
-                                    if (-1 < lVar10) {
-                                        lVar11 = func_0030AB90();
-                                        bVar1 = lVar10 < lVar11;
-                                    }
-                                    if (bVar1) {
-                                        lVar11 = func_0032EB40(2, 3, 0);
-                                        if (lVar11 == 0) {
-                                            lVar11 = func_0032EE10(3);
-                                            if (lVar11 == 0) {
-                                                return false;
-                                            }
-                                            g_0045D820 = 0;
-                                        }
-                                        else {
-                                            g_0045D820 = 1;
-                                        }
-                                        lVar11 = func_003C3040();
-                                        if (lVar11 == 0) {
-                                            bVar1 = false;
-                                        }
-                                        else {
-                                            lVar11 = func_003C1850();
-                                            if (lVar11 == 0) {
-                                                lVar11 = func_00327C00();
-                                                if (lVar11 == 10) {
-                                                    bVar1 = false;
-                                                }
-                                                else {
-                                                    uVar12 = func_00327C80();
-                                                    if (uVar12 < 0x62E) {
-                                                        bVar1 = false;
-                                                    }
-                                                    else {
-                                                        uVar12 = func_00327C80();
-                                                        if (uVar12 < 0x633) {
-                                                            uVar12 = func_00327C70();
-                                                            if (uVar12 < 2) {
-                                                                bVar1 = false;
-                                                            }
-                                                            else {
-                                                                lVar11 = func_00327820();
-                                                                if (lVar11 == 2) {
-                                                                    lVar11 = func_002F3770(2);
-                                                                    if (lVar11 < 1000) {
-                                                                        bVar1 = false;
-                                                                    }
-                                                                    else {
-                                                                        lVar11 = func_002F3770(10);
-                                                                        if (lVar11 < 1000) {
-                                                                            bVar1 = false;
-                                                                        }
-                                                                        else {
-                                                                            lVar11 = func_002F3770(0xC);
-                                                                            if (lVar11 < 1000) {
-                                                                                bVar1 = false;
-                                                                            }
-                                                                            else {
-                                                                                lVar11 = func_003C0720();
-                                                                                if (lVar11 == 0) {
-                                                                                    lVar7 = func_00327C00();
-                                                                                    if (lVar7 == 8) {
-                                                                                        lVar7 = func_003C1460(2, lVar3, 1000);
-                                                                                        if (lVar7 < 4) {
-                                                                                            bVar1 = false;
-                                                                                        }
-                                                                                        else {
-                                                                                            lVar7 = func_002F3770(3);
-                                                                                            if (lVar7 < 1000) {
-                                                                                                bVar1 = false;
-                                                                                            }
-                                                                                            else {
-                                                                                                lVar7 = func_003C1460(2, lVar4, 1000);
-                                                                                                if (lVar7 < 3) {
-                                                                                                    bVar1 = false;
-                                                                                                }
-                                                                                                else {
-                                                                                                    lVar7 = func_003C1460(1, lVar4, 500);
-                                                                                                    if (lVar7 < 3) {
-                                                                                                        bVar1 = false;
-                                                                                                    }
-                                                                                                    else {
-                                                                                                        uVar2 = func_00327D50();
-                                                                                                        lVar7 = func_002FB3B0(uVar2);
-                                                                                                        if (lVar7 < 2) {
-                                                                                                            bVar1 = false;
-                                                                                                        }
-                                                                                                        else {
-                                                                                                            lVar7 = func_0030AFF0(0xE);
-                                                                                                            if (lVar4 == lVar7) {
-                                                                                                                lVar7 = func_0032EE10(0xD);
-                                                                                                                if (lVar7 == 0) {
-                                                                                                                    bVar1 = false;
-                                                                                                                }
-                                                                                                                else {
-                                                                                                                    lVar7 = func_0030AFF0(0x11);
-                                                                                                                    if (lVar5 == lVar7) {
-                                                                                                                        lVar5 = func_0032EE10(0x1B);
-                                                                                                                        if (lVar5 == 0) {
-                                                                                                                            bVar1 = false;
-                                                                                                                        }
-                                                                                                                        else {
-                                                                                                                            lVar5 = func_0030AFF0(7);
-                                                                                                                            if (lVar6 == lVar5) {
-                                                                                                                                lVar3 = func_003C0C60(lVar3, lVar4);
-                                                                                                                                if (lVar3 == 0) {
-                                                                                                                                    bVar1 = false;
-                                                                                                                                }
-                                                                                                                                else {
-                                                                                                                                    lVar3 = func_0032EB40(2, 10, 0);
-                                                                                                                                    if (lVar3 == 0) {
-                                                                                                                                        bVar1 = false;
-                                                                                                                                    }
-                                                                                                                                    else {
-                                                                                                                                        lVar3 = func_0032EB40(2, 0xC, 0);
-                                                                                                                                        bVar1 = lVar3 != 0;
-                                                                                                                                    }
-                                                                                                                                }
-                                                                                                                            }
-                                                                                                                            else {
-                                                                                                                                bVar1 = false;
-                                                                                                                            }
-                                                                                                                        }
-                                                                                                                    }
-                                                                                                                    else {
-                                                                                                                        bVar1 = false;
-                                                                                                                    }
-                                                                                                                }
-                                                                                                            }
-                                                                                                            else {
-                                                                                                                bVar1 = false;
-                                                                                                            }
-                                                                                                        }
-                                                                                                    }
-                                                                                                }
-                                                                                            }
-                                                                                        }
-                                                                                    }
-                                                                                    else {
-                                                                                        bVar1 = false;
-                                                                                    }
-                                                                                }
-                                                                                else {
-                                                                                    lVar4 = func_00327C00();
-                                                                                    if (lVar4 == 8) {
-                                                                                        bVar1 = false;
-                                                                                    }
-                                                                                    else {
-                                                                                        lVar4 = func_003C1580(2, lVar3, 1000, 2, 10, 0xC, 3);
-                                                                                        if (lVar4 < 3) {
-                                                                                            bVar1 = false;
-                                                                                        }
-                                                                                        else {
-                                                                                            lVar4 = func_002F3770(3);
-                                                                                            if (lVar4 < 1000) {
-                                                                                                bVar1 = false;
-                                                                                            }
-                                                                                            else {
-                                                                                                lVar4 = func_003C1200(lVar8, 1000);
-                                                                                                if (lVar4 < 3) {
-                                                                                                    bVar1 = false;
-                                                                                                }
-                                                                                                else {
-                                                                                                    lVar4 = func_003C1330(lVar8, 500);
-                                                                                                    if (lVar4 < 3) {
-                                                                                                        bVar1 = false;
-                                                                                                    }
-                                                                                                    else {
-                                                                                                        lVar4 = func_0030AFF0(0xE);
-                                                                                                        if (lVar3 == lVar4) {
-                                                                                                            uVar13 = func_00327D50();
-                                                                                                            lVar3 = func_002FB3B0(uVar13);
-                                                                                                            if (lVar3 < 5) {
-                                                                                                                bVar1 = false;
-                                                                                                            }
-                                                                                                            else {
-                                                                                                                lVar3 = func_0032EB40(2, 3, 0);
-                                                                                                                if (lVar3 == 0) {
-                                                                                                                    bVar1 = false;
-                                                                                                                }
-                                                                                                                else if (lVar8 == lVar7) {
-                                                                                                                    bVar1 = false;
-                                                                                                                }
-                                                                                                                else if (lVar8 == lVar9) {
-                                                                                                                    bVar1 = false;
-                                                                                                                }
-                                                                                                                else if (lVar8 == lVar10) {
-                                                                                                                    bVar1 = false;
-                                                                                                                }
-                                                                                                                else {
-                                                                                                                    lVar3 = func_0032EB40(2, 0xD, 0);
-                                                                                                                    if (lVar3 == 0) {
-                                                                                                                        bVar1 = false;
-                                                                                                                    }
-                                                                                                                    else if (lVar9 == lVar7) {
-                                                                                                                        bVar1 = false;
-                                                                                                                    }
-                                                                                                                    else if (lVar9 == lVar10) {
-                                                                                                                        bVar1 = false;
-                                                                                                                    }
-                                                                                                                    else {
-                                                                                                                        lVar3 = func_0032EB40(2, 0x1B, 0);
-                                                                                                                        if (lVar3 == 0) {
-                                                                                                                            bVar1 = false;
-                                                                                                                        }
-                                                                                                                        else if (lVar10 == lVar7) {
-                                                                                                                            bVar1 = false;
-                                                                                                                        }
-                                                                                                                        else {
-                                                                                                                            lVar3 = func_0032EB40(2, 10, 0);
-                                                                                                                            if (lVar3 == 0) {
-                                                                                                                                bVar1 = false;
-                                                                                                                            }
-                                                                                                                            else {
-                                                                                                                                lVar3 = func_002F5CC0(10);
-                                                                                                                                if (lVar8 == lVar3) {
-                                                                                                                                    bVar1 = false;
-                                                                                                                                }
-                                                                                                                                else {
-                                                                                                                                    lVar3 = func_0032EB40(2, 0xC, 0);
-                                                                                                                                    if (lVar3 == 0) {
-                                                                                                                                        bVar1 = false;
-                                                                                                                                    }
-                                                                                                                                    else {
-                                                                                                                                        lVar3 = func_002F5CC0(0xC);
-                                                                                                                                        if (lVar8 == lVar3) {
-                                                                                                                                            bVar1 = false;
-                                                                                                                                        }
-                                                                                                                                        else {
-                                                                                                                                            lVar3 = func_0032EB40(2, uVar2, 0
-                                                                                                                                                                                    );
-                                                                                                                                            if ((lVar3 == 0) ||
-                                                                                                                                                  (lVar3 = func_002F5CC0(uVar2
-                                                                                                    ), lVar8 != lVar3)) {
-                                                                                                        func_003EC130(3);
-                                                                                                        bVar1 = true;
-                                                                                                    }
-                                                                                                    else {
-                                                                                                        bVar1 = false;
-                                                                                                    }
-                                                                                                    }
-                                                                                                    }
-                                                                                                    }
-                                                                                                    }
-                                                                                                    }
-                                                                                                    }
-                                                                                                    }
-                                                                                                    }
-                                                                                                    }
-                                                                                                    else {
-                                                                                                        bVar1 = false;
-                                                                                                    }
-                                                                                                    }
-                                                                                                }
-                                                                                            }
-                                                                                        }
-                                                                                    }
-                                                                                }
-                                                                            }
-                                                                        }
-                                                                    }
-                                                                }
-                                                                else {
-                                                                    bVar1 = false;
-                                                                }
-                                                            }
-                                                        }
-                                                        else {
-                                                            bVar1 = false;
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                            else {
-                                                bVar1 = false;
-                                            }
-                                        }
-                                    }
-                                    else {
-                                        bVar1 = false;
-                                    }
-                                }
-                                else {
-                                    bVar1 = false;
-                                }
-                            }
-                            else {
-                                bVar1 = false;
-                            }
-                        }
-                        else {
-                            bVar1 = false;
-                        }
-                    }
-                    else {
-                        bVar1 = false;
-                    }
-                }
-                else {
-                    bVar1 = false;
-                }
-            }
-            else {
-                bVar1 = false;
-            }
-        }
-        else {
-            bVar1 = false;
-        }
+    ev = func_00337A10(0xCE);
+    if (func_00329680(0xB) != 0)
+        return 0;
+    a = func_002F4080(2);
+    b = func_002F4080(3);
+    c = func_002F4080(0xD);
+    d = func_002F4080(0x1B);
+    if (!force_ok_3d(a))
+        return 0;
+    if (!force_ok_3d(b))
+        return 0;
+    if (!force_ok_3d(c))
+        return 0;
+    if (!force_ok_3d(d))
+        return 0;
+    e = func_002F5CC0(2);
+    f = func_002F5CC0(3);
+    g = func_002F5CC0(0xD);
+    h = func_002F5CC0(0x1B);
+    if (!force_ok_3d(e))
+        return 0;
+    if (!force_ok_3d(f))
+        return 0;
+    if (!force_ok_3d(g))
+        return 0;
+    if (!force_ok_3d(h))
+        return 0;
+    if (func_0032EB40(2, 3, 0) == 0) {
+        if (func_0032EE10(3) != 0)
+            g_0045D820 = 0;
+        else
+            return 0;
+    } else {
+        g_0045D820 = 1;
     }
-    else {
-        bVar1 = false;
+    if (func_003C3040() == 0)
+        return 0;
+    if (func_003C1850() != 0)
+        return 0;
+    if (func_00327C00() == 10)
+        return 0;
+    if ((u32)func_00327C80() < 0x62E)
+        return 0;
+    if (0x632 < (u32)func_00327C80())
+        return 0;
+    if (func_00327C70() < 2)
+        return 0;
+    if (func_00327820() != 2)
+        return 0;
+    if (func_002F3770(2) < 1000)
+        return 0;
+    if (func_002F3770(10) < 1000)
+        return 0;
+    if (func_002F3770(0xC) < 1000)
+        return 0;
+    if (func_003C0720() == 0) {
+        if (func_00327C00() != 8)
+            return 0;
+        if (func_003C1460(2, a, 1000) < 4)
+            return 0;
+        if (func_002F3770(3) < 1000)
+            return 0;
+        if (func_003C1460(2, b, 1000) < 3)
+            return 0;
+        if (func_003C1460(1, b, 500) < 3)
+            return 0;
+        if (func_002FB3B0(func_00327D50()) < 2)
+            return 0;
+        if (b != func_0030AFF0(0xE))
+            return 0;
+        if (func_0032EE10(0xD) == 0)
+            return 0;
+        if (c != func_0030AFF0(0x11))
+            return 0;
+        if (func_0032EE10(0x1B) == 0)
+            return 0;
+        if (d != func_0030AFF0(7))
+            return 0;
+        if (func_003C0C60(a, b) == 0)
+            return 0;
+        if (func_0032EB40(2, 10, 0) == 0)
+            return 0;
+        return func_0032EB40(2, 0xC, 0) != 0 ? 1 : 0;
     }
-    return bVar1;
+    if (func_00327C00() == 8)
+        return 0;
+    if (func_003C1580(2, a, 1000, 2, 10, 0xC, 3) < 3)
+        return 0;
+    if (func_002F3770(3) < 1000)
+        return 0;
+    if (func_003C1200(f, 1000) < 3)
+        return 0;
+    if (func_003C1330(f, 500) < 3)
+        return 0;
+    if (a != func_0030AFF0(0xE))
+        return 0;
+    if (func_002FB3B0(func_00327D50()) < 5)
+        return 0;
+    if (func_0032EB40(2, 3, 0) == 0)
+        return 0;
+    if (f == e)
+        return 0;
+    if (f == g)
+        return 0;
+    if (f == h)
+        return 0;
+    if (func_0032EB40(2, 0xD, 0) == 0)
+        return 0;
+    if (g == e)
+        return 0;
+    if (g == h)
+        return 0;
+    if (func_0032EB40(2, 0x1B, 0) == 0)
+        return 0;
+    if (h == e)
+        return 0;
+    if (func_0032EB40(2, 10, 0) == 0)
+        return 0;
+    if (f == func_002F5CC0(10))
+        return 0;
+    if (func_0032EB40(2, 0xC, 0) == 0)
+        return 0;
+    if (f == func_002F5CC0(0xC))
+        return 0;
+    if (func_0032EB40(2, ev, 0) != 0 && f == func_002F5CC0(ev))
+        return 0;
+    func_003EC130(3);
+    return 1;
 }
 
 /* 0x003E9460, 0x168 bytes. */

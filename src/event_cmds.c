@@ -74,6 +74,14 @@ extern u8 *g_005BA6A0;
     *(u32 *)((p) + 0xC) = func_001D6BD0((unsigned int *)((out)), (unsigned int *)PS2_PTR(*(u32 *)((p) + 0xC)), *t_, *s_); \
 } while (0)
 
+/* The same, added to `f` (a variable). */
+#define ADD_PLAYER_FLAGS(f) do {                                        \
+        if (g_0045D3E0 == 0)                                            \
+            (f) |= 0x40;                                                \
+        else if (g_0045D3E0 == 1)                                       \
+            (f) |= 0x80;                                                \
+    } while (0)
+
 /* The player's draw flags for event models. */
 #define PLAYER_FLAGS(f) (g_0045D3E0 == 0 ? (f) | 0x40 : g_0045D3E0 == 1 ? (f) | 0x80 : (f))
 
@@ -88,12 +96,12 @@ void func_001E29C0(u32 *e, int k);
 void func_001DB6B0(u32 *e);
 void func_0022ECD0(int k);
 
-/* 0x001D8170, 0x25C bytes. Attaches model `b` to part `d` of event actor `a` (or to the actor
+/* 0x001D8170, 0x25C bytes, matching. Attaches model `b` to part `d` of event actor `a` (or to the actor
  * itself), as event object `e`. */
 void func_001D8170(u8 *p)
 {
     u16 a, b, c, d, e;
-    short f;
+    u16 f;
     u8 *o, *m;
 
     ARG(p, &a);
@@ -104,14 +112,23 @@ void func_001D8170(u8 *p)
     ARG(p, &f);
     o = func_001D78D0(e);
     m = (u8 *)PS2_PTR(func_001E17E0(a));
-    if (m != 0 && o != 0) {
+    if (m == 0 || o == 0)
+        return;
+    {
         u8 *part = func_0014F810(m, (u8)d);
 
         SP_LIST = 0xB;
-        if (f == 0)
-            PS2_STOREP(u8 *, (o + 0x14), func_001C7DB0(g_0040C940[b], (float *)part, PLAYER_FLAGS(g_0040C9F0[c])));
-        else
-            PS2_STOREP(u8 *, (o + 0x18), (u8 *)PS2_PTR(func_001C8810(g_0040C940[b], PS2_ADDR(m), d, PLAYER_FLAGS(g_0040C9F0[c]))));
+        if (f != 0) {
+            u32 fl = g_0040C9F0[c];
+
+            ADD_PLAYER_FLAGS(fl);
+            PS2_STOREP(u8 *, (o + 0x18), (u8 *)PS2_PTR(func_001C8810(g_0040C940[b], PS2_ADDR(m), d, fl)));
+        } else {
+            u32 fl = g_0040C9F0[c];
+
+            ADD_PLAYER_FLAGS(fl);
+            PS2_STOREP(u8 *, (o + 0x14), func_001C7DB0(g_0040C940[b], (float *)part, fl));
+        }
     }
 }
 
@@ -181,26 +198,28 @@ void func_001D89C0(u8 *p)
     }
 }
 
-/* 0x001D8C50, 0x15C bytes. A model seen through the player's own camera. */
+/* 0x001D8C50, 0x15C bytes, matching. A model seen through the player's own camera. */
 void func_001D8C50(u8 *p)
 {
     u16 a, b, c;
     u8 *o;
-    u32 f0, f;
+    u32 f;
 
     ARG(p, &a);
     ARG(p, &b);
     ARG(p, &c);
     o = func_001D78D0(c);
-    f0 = g_0040C9F0[b];
+    f = g_0040C9F0[b] | 0x80024;
     SP_LIST = 0xC;
-    f = f0 | 0x80024;
     if (o != 0) {
-        if (g_0045D3E0 == 0)
-            f = f0 | 0x80064;
-        else if (g_0045D3E0 == 1)
-            f = f0 | 0x800A4;
-        PS2_STOREP(u8 *, (o + 0x1C), func_001C8340(g_0040C940[a], g_00730730 + g_0045D3E0 * 0x240, 0, f));
+        int pl = g_0045D3E0;
+        u8 *cam = g_00730570[pl];
+
+        if (pl == 0)
+            f |= 0x40;
+        else if (pl == 1)
+            f |= 0x80;
+        PS2_STOREP(u8 *, (o + 0x1C), func_001C8340(g_0040C940[a], cam + 0x1C0, 0, f));
     }
     SP_LIST = 0xB;
 }
@@ -214,9 +233,50 @@ void func_001D8DD0(u8 *p)
     g_0073C7A4[0] = v;
 }
 
-/* 0x001D8F90, 0x20C bytes. The letterbox (two black bands). */
+#ifndef SW2E_PC
+/* A DMA tag (`tag`, `addr`) then the VIF codes 0x13000000 and `vif`, one word at a time through
+ * the scratchpad cursor (inlined). */
+static inline void ev_tag(u32 tag, u32 addr, u32 vif)
+{
+    u32 **c = (u32 **)0x70000158;
+    u32 *d = *c;
+
+    d[0] = tag;
+    d[1] = addr;
+    *c = d + 2;
+    *(*c)++ = 0x13000000;
+    *(*c)++ = vif;
+}
+#endif
+
+/* 0x001D8F90, 0x20C bytes, matching. The letterbox (two black bands). */
 void func_001D8F90(void)
 {
+#ifndef SW2E_PC
+    u64 *q;
+
+    ev_tag(0x10000000, 0, 0);
+    q = (u64 *)(func_00105190());
+    q[2] = 0x8000000044ULL;
+    q[3] = 0x43;
+    q[4] = 0x3000D;
+    q[5] = 0x48;
+    q[6] = 0;
+    q[7] = 9;
+    q[8] = 0x8000008001ULL;
+    q[9] = 0x3B;
+    ev_tag(0x30000005, (u32)q, 0x51000005);
+    q = (u64 *)(func_00105410());
+    q[3] = 0x3F80000080000000ULL;
+    q[4] = 0xFFFE79007000ULL;
+    q[5] = 0xFFFE7A809000ULL;
+    ev_tag(0x30000003, (u32)q, 0x51000003);
+    q = (u64 *)(func_00105410());
+    q[3] = 0x3F80000080000000ULL;
+    q[4] = 0xFFFE84807000ULL;
+    q[5] = 0xFFFE87009000ULL;
+    ev_tag(0x30000003, (u32)q, 0x51000003);
+#else
     u32 *p = SP_PKT;
     u64 *q;
 
@@ -260,6 +320,7 @@ void func_001D8F90(void)
     p[2] = 0x13000000;
     p[3] = 0x51000003;
     SP_PKT_SET(p + 4);
+#endif
 }
 
 /* 0x001D91F0, 0x84 bytes, matching. The event scene's actors' frame. */
@@ -374,11 +435,12 @@ void func_001D96E0(void)
 }
 #pragma pop
 
-/* 0x001D9850, 0x1E8 bytes. Moves the camera's target (skipped on some maps' other routes). */
+/* 0x001D9850, 0x1E8 bytes, matching. Moves the camera's target (skipped on some maps' other routes). */
 void func_001D9850(u8 *p)
 {
     int v = func_0032F780();
-    u32 x, z, ang, idx, cond;
+    u32 idx, cond;
+    float x, z, ang;
 
     ARG(p, &x);
     ARG(p, &z);
@@ -387,12 +449,10 @@ void func_001D9850(u8 *p)
     ARG(p, &cond);
     if ((v != 0xC && v != 0xD && v != 0xE && v != 0x14) || cond < 0x50 || cond > 0x61
         || cond - 0x50 == (u32)func_0032F090(v)) {
-        *(u32 *)(p + 0x30) = x;
-        *(u32 *)(p + 0x38) = z;
-        *(u32 *)(p + 0x2C) = ang;
-        if (func_00190D50() <= idx)
-            idx = func_00190D50();
-        *(float *)(p + 0x34) = func_001934E0(idx);
+        *(float *)(p + 0x30) = x;
+        *(float *)(p + 0x38) = z;
+        *(float *)(p + 0x2C) = ang;
+        *(float *)(p + 0x34) = func_001934E0(idx < func_00190D50() ? idx : func_00190D50());
         *(float *)(p + 0x34) = func_001F2B70(p + 0x30);
         *(int *)(p + 0x3C) = 0;
     }

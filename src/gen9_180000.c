@@ -420,530 +420,444 @@ void func_002A9660(int param_1, u8 *param_2, int param_3, int param_4, int param
     *(unsigned long long *)(param_2 + 0x2C0) = uVar6 | uVar1 | (long long)(iVar2 / g_70000154 + 0x8000) << 0x10;
 }
 
-/* 0x002B55E0, 0x288 bytes. */
+/* 0x002B55E0, 0x288 bytes, matching. */
 void func_002B55E0(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8)
 {
-    int iVar1;
-    int iVar2;
-    int iVar6;
-    unsigned long long uVar3;
-    unsigned long long uVar4;
-    unsigned long long uVar5;
-    unsigned long long uVar7;
+    unsigned long long rgbaq;
+    int y0;
+    int wd;
+    int xx;
 
-    iVar1 = ((param_4 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar1 < 0) {
-        iVar1 = iVar1 + 0x1FF;
-    }
-    iVar2 = ((param_7 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar2 < 0) {
-        iVar2 = iVar2 + 0x1FF;
-    }
-    iVar6 = (iVar1 >> 9) * 0x10 + -0xE00;
-    iVar1 = ((iVar2 >> 9) + (iVar1 >> 9)) * 0x10 + -0xE00;
-    uVar7 = (long long)param_8 << 0x18 | 0x3F80000000808080;
-    *(unsigned long long *)(param_1 + 0x20) = uVar7;
+    y0 = param_4 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    param_7 = param_7 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    wd = param_6 - 0x30;
+    rgbaq = (long long)param_8 << 0x18 | 0x3F80000000808080;
+    *(unsigned long long *)(param_1 + 0x20) = rgbaq;
     *(unsigned long long *)(param_1 + 0x28) = 0x80008;
     *(unsigned long long *)(param_1 + 0x38) = 0x880188;
-    uVar5 = (long long)(0xFFFE - param_5) << 0x20;
-    *(unsigned long long *)(param_1 + 0x30) =
-              uVar5 | (long long)(param_3 * 0x10 + 0x7000) | (long long)(iVar6 / g_70000154 + 0x8000) << 0x10;
-    uVar4 = (unsigned long long)((param_3 + 0x18) * 0x10 + 0x7000);
-    uVar3 = (unsigned long long)((param_6 + -0x30 + param_3 + 0x18) * 0x10 + 0x7000);
-    *(unsigned long long *)(param_1 + 0x40) = uVar5 | uVar4 | (long long)(iVar1 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x70) = uVar7;
+    *(unsigned long long *)(param_1 + 0x30) = (long long)(0xFFFE - param_5) << 0x20 | ((long long)(param_3 * 0x10 + 0x7000)
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x40) = (long long)(0xFFFE - param_5) << 0x20 | ((long long)((param_3 + 0x18) * 0x10 + 0x7000)
+        | (long long)(((param_7 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x70) = rgbaq;
     *(unsigned long long *)(param_1 + 0x78) = 0x80188;
     *(unsigned long long *)(param_1 + 0x88) = 0x880208;
-    *(unsigned long long *)(param_1 + 0x80) = uVar5 | uVar4 | (long long)(iVar6 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x90) = uVar5 | uVar3 | (long long)(iVar1 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0xC0) = uVar7;
-    *(unsigned long long *)(param_1 + 200) = 0x80208;
+    *(unsigned long long *)(param_1 + 0x80) = (long long)(0xFFFE - param_5) << 0x20 | ((long long)((param_3 + 0x18) * 0x10 + 0x7000)
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    xx = (wd + (param_3 + 0x18)) * 0x10 + 0x7000;
+    *(unsigned long long *)(param_1 + 0x90) = (long long)(0xFFFE - param_5) << 0x20 | ((long long)xx
+        | (long long)(((param_7 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0xC0) = rgbaq;
+    *(unsigned long long *)(param_1 + 0xC8) = 0x80208;
     *(unsigned long long *)(param_1 + 0xD8) = 0x880388;
-    *(unsigned long long *)(param_1 + 0xD0) = uVar5 | uVar3 | (long long)(iVar6 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0xE0) =
-              uVar5 | (long long)((param_3 + 0x30 + param_6 + -0x30) * 0x10 + 0x7000) |
-                              (long long)(iVar1 / g_70000154 + 0x8000) << 0x10;
+    *(unsigned long long *)(param_1 + 0xD0) = (long long)(0xFFFE - param_5) << 0x20 | ((long long)xx
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0xE0) = (long long)(0xFFFE - param_5) << 0x20 | ((long long)((param_3 + 0x30 + wd) * 0x10 + 0x7000)
+        | (long long)(((param_7 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
 }
 
-/* 0x002B59D0, 0x288 bytes. */
+/* 0x002B59D0, 0x288 bytes, matching. */
 void func_002B59D0(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7)
 {
-    int iVar1;
-    int iVar2;
-    int iVar6;
-    unsigned long long uVar3;
-    unsigned long long uVar4;
-    unsigned long long uVar5;
-    unsigned long long uVar7;
+    unsigned long long rgbaq;
+    int y0;
+    int wd;
+    int xx;
 
-    iVar1 = ((param_3 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar1 < 0) {
-        iVar1 = iVar1 + 0x1FF;
-    }
-    iVar2 = ((param_6 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar2 < 0) {
-        iVar2 = iVar2 + 0x1FF;
-    }
-    iVar6 = (iVar1 >> 9) * 0x10 + -0xE00;
-    iVar1 = ((iVar2 >> 9) + (iVar1 >> 9)) * 0x10 + -0xE00;
-    uVar7 = (long long)param_7 << 0x18 | 0x3F80000000808080;
-    *(unsigned long long *)(param_1 + 0x20) = uVar7;
+    y0 = param_3 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    param_6 = param_6 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    wd = param_5 - 0x40;
+    rgbaq = (long long)param_7 << 0x18 | 0x3F80000000808080;
+    *(unsigned long long *)(param_1 + 0x20) = rgbaq;
     *(unsigned long long *)(param_1 + 0x28) = 0x80008;
     *(unsigned long long *)(param_1 + 0x38) = 0x3F80208;
-    uVar5 = (long long)(0xFFFE - param_4) << 0x20;
-    uVar4 = (unsigned long long)((param_2 + 0x20) * 0x10 + 0x7000);
-    uVar3 = (unsigned long long)((param_5 + -0x40 + param_2 + 0x20) * 0x10 + 0x7000);
-    *(unsigned long long *)(param_1 + 0x30) =
-              uVar5 | (long long)(param_2 * 0x10 + 0x7000) | (long long)(iVar6 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x40) = uVar5 | uVar4 | (long long)(iVar1 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x70) = uVar7;
+    *(unsigned long long *)(param_1 + 0x30) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)(param_2 * 0x10 + 0x7000)
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x40) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x20) * 0x10 + 0x7000)
+        | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x70) = rgbaq;
     *(unsigned long long *)(param_1 + 0x78) = 0x80208;
     *(unsigned long long *)(param_1 + 0x88) = 0x3F804E8;
-    *(unsigned long long *)(param_1 + 0x80) = uVar5 | uVar4 | (long long)(iVar6 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x90) = uVar5 | uVar3 | (long long)(iVar1 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0xC0) = uVar7;
-    *(unsigned long long *)(param_1 + 200) = 0x804E8;
+    *(unsigned long long *)(param_1 + 0x80) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x20) * 0x10 + 0x7000)
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    xx = (wd + (param_2 + 0x20)) * 0x10 + 0x7000;
+    *(unsigned long long *)(param_1 + 0x90) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)xx
+        | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0xC0) = rgbaq;
+    *(unsigned long long *)(param_1 + 0xC8) = 0x804E8;
     *(unsigned long long *)(param_1 + 0xD8) = 0x3F806E8;
-    *(unsigned long long *)(param_1 + 0xD0) = uVar5 | uVar3 | (long long)(iVar6 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0xE0) =
-              uVar5 | (long long)((param_2 + 0x40 + param_5 + -0x40) * 0x10 + 0x7000) |
-                              (long long)(iVar1 / g_70000154 + 0x8000) << 0x10;
+    *(unsigned long long *)(param_1 + 0xD0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)xx
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0xE0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x40 + wd) * 0x10 + 0x7000)
+        | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
 }
 
-/* 0x002B5D70, 0x288 bytes. */
+/* 0x002B5D70, 0x288 bytes, matching. */
 void func_002B5D70(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7)
 {
-    int iVar1;
-    int iVar2;
-    int iVar6;
-    unsigned long long uVar3;
-    unsigned long long uVar4;
-    unsigned long long uVar5;
-    unsigned long long uVar7;
+    unsigned long long rgbaq;
+    int y0;
+    int wd;
+    int xx;
 
-    iVar1 = ((param_3 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar1 < 0) {
-        iVar1 = iVar1 + 0x1FF;
-    }
-    iVar2 = ((param_6 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar2 < 0) {
-        iVar2 = iVar2 + 0x1FF;
-    }
-    iVar6 = (iVar1 >> 9) * 0x10 + -0xE00;
-    iVar1 = ((iVar2 >> 9) + (iVar1 >> 9)) * 0x10 + -0xE00;
-    uVar7 = (long long)param_7 << 0x18 | 0x3F80000000808080;
-    *(unsigned long long *)(param_1 + 0x20) = uVar7;
+    y0 = param_3 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    param_6 = param_6 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    wd = param_5 - 0x10;
+    rgbaq = (long long)param_7 << 0x18 | 0x3F80000000808080;
+    *(unsigned long long *)(param_1 + 0x20) = rgbaq;
     *(unsigned long long *)(param_1 + 0x28) = 0x80008;
     *(unsigned long long *)(param_1 + 0x38) = 0x1C80088;
-    uVar5 = (long long)(0xFFFE - param_4) << 0x20;
-    uVar4 = (unsigned long long)((param_2 + 8) * 0x10 + 0x7000);
-    uVar3 = (unsigned long long)((param_5 + -0x10 + param_2 + 8) * 0x10 + 0x7000);
-    *(unsigned long long *)(param_1 + 0x30) =
-              uVar5 | (long long)(param_2 * 0x10 + 0x7000) | (long long)(iVar6 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x40) = uVar5 | uVar4 | (long long)(iVar1 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x70) = uVar7;
+    *(unsigned long long *)(param_1 + 0x30) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)(param_2 * 0x10 + 0x7000)
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x40) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 8) * 0x10 + 0x7000)
+        | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x70) = rgbaq;
     *(unsigned long long *)(param_1 + 0x78) = 0x80088;
     *(unsigned long long *)(param_1 + 0x88) = 0x1C80108;
-    *(unsigned long long *)(param_1 + 0x80) = uVar5 | uVar4 | (long long)(iVar6 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x90) = uVar5 | uVar3 | (long long)(iVar1 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0xC0) = uVar7;
-    *(unsigned long long *)(param_1 + 200) = 0x80108;
+    *(unsigned long long *)(param_1 + 0x80) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 8) * 0x10 + 0x7000)
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    xx = (wd + (param_2 + 8)) * 0x10 + 0x7000;
+    *(unsigned long long *)(param_1 + 0x90) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)xx
+        | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0xC0) = rgbaq;
+    *(unsigned long long *)(param_1 + 0xC8) = 0x80108;
     *(unsigned long long *)(param_1 + 0xD8) = 0x1C80188;
-    *(unsigned long long *)(param_1 + 0xD0) = uVar5 | uVar3 | (long long)(iVar6 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0xE0) =
-              uVar5 | (long long)((param_2 + 0x10 + param_5 + -0x10) * 0x10 + 0x7000) |
-                              (long long)(iVar1 / g_70000154 + 0x8000) << 0x10;
+    *(unsigned long long *)(param_1 + 0xD0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)xx
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0xE0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x10 + wd) * 0x10 + 0x7000)
+        | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
 }
 
-/* 0x002C66A0, 0x32C bytes. */
+/* 0x002C66A0, 0x32C bytes, matching. */
 void func_002C66A0(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7)
 {
-    int iVar2;
-    int iVar3;
-    int iVar7;
-    unsigned long long uVar1;
-    unsigned long long uVar4;
-    unsigned long long uVar5;
-    unsigned long long uVar6;
-    unsigned long long uVar8;
+    unsigned long long tex;
+    unsigned long long rgbaq;
+    int y0;
+    int wd;
+    int xx;
 
-    uVar1 = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5B);
-    iVar2 = ((param_3 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar2 < 0) {
-        iVar2 = iVar2 + 0x1FF;
-    }
-    iVar3 = ((param_6 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar3 < 0) {
-        iVar3 = iVar3 + 0x1FF;
-    }
-    iVar3 = iVar3 >> 9;
+    tex = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5B);
+    y0 = param_3 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    param_6 = param_6 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
     if (param_5 < 0x20) {
         param_5 = 0x20;
     }
-    if (iVar3 < 0x10) {
-        iVar3 = 0x10;
+    if (param_6 < 0x10) {
+        param_6 = 0x10;
     }
-    iVar7 = (iVar2 >> 9) * 0x10 + -0xE00;
-    *(unsigned long long *)(param_1 + 0x18) = uVar1;
-    iVar3 = (iVar3 + (iVar2 >> 9)) * 0x10 + -0xE00;
-    iVar2 = (int)param_5 + -0x20;
-    uVar8 = (long long)param_7 << 0x18 | 0x3F80000000808080;
-    *(unsigned long long *)(param_1 + 0x20) = uVar8;
+    *(unsigned long long *)(param_1 + 0x18) = tex;
+    wd = param_5 - 0x20;
+    rgbaq = (long long)param_7 << 0x18 | 0x3F80000000808080;
+    *(unsigned long long *)(param_1 + 0x20) = rgbaq;
     *(unsigned long long *)(param_1 + 0x28) = 0x7880008;
     *(unsigned long long *)(param_1 + 0x38) = 0x9080108;
-    uVar6 = (long long)(0xFFFE - param_4) << 0x20;
-    uVar5 = (unsigned long long)((param_2 + 0x10) * 0x10 + 0x7000);
-    uVar4 = (unsigned long long)((iVar2 + param_2 + 0x10) * 0x10 + 0x7000);
-    *(unsigned long long *)(param_1 + 0x30) =
-              uVar6 | (long long)(param_2 * 0x10 + 0x7000) | (long long)(iVar7 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x40) = uVar6 | uVar5 | (long long)(iVar3 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x68) = uVar1;
-    *(unsigned long long *)(param_1 + 0x70) = uVar8;
+    *(unsigned long long *)(param_1 + 0x30) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)(param_2 * 0x10 + 0x7000)
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x40) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x10) * 0x10 + 0x7000)
+        | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x68) = tex;
+    *(unsigned long long *)(param_1 + 0x70) = rgbaq;
     *(unsigned long long *)(param_1 + 0x78) = 0x7880108;
     *(unsigned long long *)(param_1 + 0x88) = 0x9080188;
-    *(unsigned long long *)(param_1 + 0x80) = uVar6 | uVar5 | (long long)(iVar7 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x90) = uVar6 | uVar4 | (long long)(iVar3 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0xB8) = uVar1;
-    *(unsigned long long *)(param_1 + 0xC0) = uVar8;
-    *(unsigned long long *)(param_1 + 200) = 0x7880188;
+    *(unsigned long long *)(param_1 + 0x80) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x10) * 0x10 + 0x7000)
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    xx = (wd + (param_2 + 0x10)) * 0x10 + 0x7000;
+    *(unsigned long long *)(param_1 + 0x90) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)xx
+        | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0xB8) = tex;
+    *(unsigned long long *)(param_1 + 0xC0) = rgbaq;
+    *(unsigned long long *)(param_1 + 0xC8) = 0x7880188;
     *(unsigned long long *)(param_1 + 0xD8) = 0x9080288;
-    *(unsigned long long *)(param_1 + 0xD0) = uVar6 | uVar4 | (long long)(iVar7 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0xE0) =
-              uVar6 | (long long)((param_2 + 0x20 + iVar2) * 0x10 + 0x7000) |
-                              (long long)(iVar3 / g_70000154 + 0x8000) << 0x10;
+    *(unsigned long long *)(param_1 + 0xD0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)xx
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0xE0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x20 + wd) * 0x10 + 0x7000)
+        | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
 }
 
 /* 0x002C7410, 0x614 bytes. */
 void func_002C7410(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7)
 {
-    int iVar13;
-    int iVar2;
-    int iVar3;
-    int iVar6;
-    int iVar8;
-    int iVar9;
-    unsigned long long uVar1;
-    unsigned long long uVar10;
-    unsigned long long uVar11;
-    unsigned long long uVar12;
-    unsigned long long uVar4;
-    unsigned long long uVar5;
-    unsigned long long uVar7;
+    unsigned long long tex;
+    unsigned long long rgbaq;
+    int y0;
+    int wd;
+    int hd;
+    int xx;
+    int x3;
 
-    uVar1 = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5F);
-    iVar2 = ((param_3 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar2 < 0) {
-        iVar2 = iVar2 + 0x1FF;
-    }
-    iVar2 = iVar2 >> 9;
-    iVar3 = ((param_6 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar3 < 0) {
-        iVar3 = iVar3 + 0x1FF;
-    }
-    iVar3 = iVar3 >> 9;
+    tex = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5F);
+    y0 = param_3 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    param_6 = param_6 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
     if (param_5 < 0x20) {
         param_5 = 0x20;
     }
-    if (iVar3 < 0x10) {
-        iVar3 = 0x10;
+    if (param_6 < 0x10) {
+        param_6 = 0x10;
     }
-    iVar13 = (iVar2 + 8) * 0x10 + -0xE00;
-    *(unsigned long long *)(param_1 + 0x18) = uVar1;
-    uVar7 = (long long)param_7 << 0x18 | 0x3F80000000808080;
-    *(unsigned long long *)(param_1 + 0x20) = uVar7;
+    *(unsigned long long *)(param_1 + 0x18) = tex;
+    rgbaq = (long long)param_7 << 0x18 | 0x3F80000000808080;
+    *(unsigned long long *)(param_1 + 0x20) = rgbaq;
     *(unsigned long long *)(param_1 + 0x28) = 0x4880D08;
-    iVar8 = (int)param_5 + -0x20;
+    wd = param_5 - 0x20;
     *(unsigned long long *)(param_1 + 0x38) = 0x5080E08;
-    iVar6 = iVar2 * 0x10 + -0xE00;
-    uVar5 = (unsigned long long)(param_2 * 0x10 + 0x7000);
-    uVar4 = (long long)(0xFFFE - param_4) << 0x20;
-    uVar12 = (unsigned long long)((param_2 + 0x10) * 0x10 + 0x7000);
-    uVar11 = (unsigned long long)((iVar8 + param_2 + 0x10) * 0x10 + 0x7000);
-    uVar10 = (unsigned long long)((param_2 + 0x20 + iVar8) * 0x10 + 0x7000);
-    iVar9 = (iVar3 + -0x10 + iVar2 + 8) * 0x10 + -0xE00;
-    *(unsigned long long *)(param_1 + 0x30) = uVar4 | uVar5 | (long long)(iVar6 / g_70000154 + 0x8000) << 0x10;
-    iVar8 = (iVar2 + iVar3 + -8) * 0x10 + -0xE00;
-    iVar2 = (iVar2 + iVar3) * 0x10 + -0xE00;
-    *(unsigned long long *)(param_1 + 0x40) = uVar4 | uVar12 | (long long)(iVar13 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x68) = uVar1;
-    *(unsigned long long *)(param_1 + 0x70) = uVar7;
+    hd = param_6 - 0x10;
+    *(unsigned long long *)(param_1 + 0x30) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)(param_2 * 0x10 + 0x7000)
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x40) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x10) * 0x10 + 0x7000)
+        | (long long)(((y0 + 8) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x68) = tex;
+    *(unsigned long long *)(param_1 + 0x70) = rgbaq;
     *(unsigned long long *)(param_1 + 0x78) = 0x4880E08;
     *(unsigned long long *)(param_1 + 0x88) = 0x5080E88;
-    *(unsigned long long *)(param_1 + 0x80) = uVar4 | uVar12 | (long long)(iVar6 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x90) = uVar4 | uVar11 | (long long)(iVar13 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0xB8) = uVar1;
-    *(unsigned long long *)(param_1 + 0xC0) = uVar7;
-    *(unsigned long long *)(param_1 + 200) = 0x4880E88;
+    xx = (wd + (param_2 + 0x10)) * 0x10 + 0x7000;
+    *(unsigned long long *)(param_1 + 0x80) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x10) * 0x10 + 0x7000)
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x90) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)xx
+        | (long long)(((y0 + 8) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0xB8) = tex;
+    *(unsigned long long *)(param_1 + 0xC0) = rgbaq;
+    *(unsigned long long *)(param_1 + 0xC8) = 0x4880E88;
     *(unsigned long long *)(param_1 + 0xD8) = 0x5080F88;
-    *(unsigned long long *)(param_1 + 0xD0) = uVar4 | uVar11 | (long long)(iVar6 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0xE0) = uVar4 | uVar10 | (long long)(iVar13 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x108) = uVar1;
-    *(unsigned long long *)(param_1 + 0x110) = uVar7;
+    *(unsigned long long *)(param_1 + 0xD0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)xx
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    x3 = (param_2 + 0x20 + wd) * 0x10 + 0x7000;
+    *(unsigned long long *)(param_1 + 0xE0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)x3
+        | (long long)(((y0 + 8) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x108) = tex;
+    *(unsigned long long *)(param_1 + 0x110) = rgbaq;
     *(unsigned long long *)(param_1 + 0x118) = 0x5080D08;
     *(unsigned long long *)(param_1 + 0x128) = 0x5880E08;
-    *(unsigned long long *)(param_1 + 0x120) = uVar4 | uVar5 | (long long)(iVar13 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x130) = uVar4 | uVar12 | (long long)(iVar9 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x158) = uVar1;
-    *(unsigned long long *)(param_1 + 0x160) = uVar7;
+    *(unsigned long long *)(param_1 + 0x120) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)(param_2 * 0x10 + 0x7000)
+        | (long long)(((y0 + 8) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x130) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x10) * 0x10 + 0x7000)
+        | (long long)(((hd + (y0 + 8)) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x158) = tex;
+    *(unsigned long long *)(param_1 + 0x160) = rgbaq;
     *(unsigned long long *)(param_1 + 0x168) = 0x5080E08;
     *(unsigned long long *)(param_1 + 0x178) = 0x5880E88;
-    *(unsigned long long *)(param_1 + 0x170) = uVar4 | uVar12 | (long long)(iVar13 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x180) = uVar4 | uVar11 | (long long)(iVar9 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x1A8) = uVar1;
-    *(unsigned long long *)(param_1 + 0x1B0) = uVar7;
+    *(unsigned long long *)(param_1 + 0x170) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x10) * 0x10 + 0x7000)
+        | (long long)(((y0 + 8) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x180) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)xx
+        | (long long)(((hd + (y0 + 8)) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x1A8) = tex;
+    *(unsigned long long *)(param_1 + 0x1B0) = rgbaq;
     *(unsigned long long *)(param_1 + 0x1B8) = 0x5080E88;
     *(unsigned long long *)(param_1 + 0x1C8) = 0x5880F88;
-    *(unsigned long long *)(param_1 + 0x1C0) = uVar4 | uVar11 | (long long)(iVar13 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x1D0) = uVar4 | uVar10 | (long long)(iVar9 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x1F8) = uVar1;
-    *(unsigned long long *)(param_1 + 0x200) = uVar7;
+    *(unsigned long long *)(param_1 + 0x1C0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)xx
+        | (long long)(((y0 + 8) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x1D0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)x3
+        | (long long)(((hd + (y0 + 8)) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x1F8) = tex;
+    *(unsigned long long *)(param_1 + 0x200) = rgbaq;
     *(unsigned long long *)(param_1 + 0x208) = 0x5880D08;
     *(unsigned long long *)(param_1 + 0x218) = 0x6080E08;
-    *(unsigned long long *)(param_1 + 0x210) = uVar4 | uVar5 | (long long)(iVar8 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x220) = uVar4 | uVar12 | (long long)(iVar2 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x248) = uVar1;
-    *(unsigned long long *)(param_1 + 0x250) = uVar7;
-    *(unsigned long long *)(param_1 + 600) = 0x5880E08;
+    *(unsigned long long *)(param_1 + 0x210) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)(param_2 * 0x10 + 0x7000)
+        | (long long)(((y0 + param_6 - 8) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x220) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x10) * 0x10 + 0x7000)
+        | (long long)(((y0 + param_6) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x248) = tex;
+    *(unsigned long long *)(param_1 + 0x250) = rgbaq;
+    *(unsigned long long *)(param_1 + 0x258) = 0x5880E08;
     *(unsigned long long *)(param_1 + 0x268) = 0x6080E88;
-    *(unsigned long long *)(param_1 + 0x260) = uVar4 | uVar12 | (long long)(iVar8 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x270) = uVar4 | uVar11 | (long long)(iVar2 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x298) = uVar1;
-    *(unsigned long long *)(param_1 + 0x2A0) = uVar7;
+    *(unsigned long long *)(param_1 + 0x260) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x10) * 0x10 + 0x7000)
+        | (long long)(((y0 + param_6 - 8) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x270) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)xx
+        | (long long)(((y0 + param_6) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x298) = tex;
+    *(unsigned long long *)(param_1 + 0x2A0) = rgbaq;
     *(unsigned long long *)(param_1 + 0x2A8) = 0x5880E88;
     *(unsigned long long *)(param_1 + 0x2B8) = 0x6080F88;
-    *(unsigned long long *)(param_1 + 0x2B0) = uVar4 | uVar11 | (long long)(iVar8 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x2C0) = uVar4 | uVar10 | (long long)(iVar2 / g_70000154 + 0x8000) << 0x10;
+    *(unsigned long long *)(param_1 + 0x2B0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)xx
+        | (long long)(((y0 + param_6 - 8) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x2C0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)x3
+        | (long long)(((y0 + param_6) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
 }
 
-/* 0x002C81D0, 0x32C bytes. */
+/* 0x002C81D0, 0x32C bytes, matching. */
 void func_002C81D0(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7)
 {
-    int iVar2;
-    int iVar3;
-    int iVar7;
-    unsigned long long uVar1;
-    unsigned long long uVar4;
-    unsigned long long uVar5;
-    unsigned long long uVar6;
-    unsigned long long uVar8;
+    unsigned long long tex;
+    unsigned long long rgbaq;
+    int y0;
+    int wd;
+    int xx;
 
-    uVar1 = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5E);
-    iVar2 = ((param_3 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar2 < 0) {
-        iVar2 = iVar2 + 0x1FF;
-    }
-    iVar3 = ((param_6 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar3 < 0) {
-        iVar3 = iVar3 + 0x1FF;
-    }
-    iVar3 = iVar3 >> 9;
+    tex = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5E);
+    y0 = param_3 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    param_6 = param_6 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
     if (param_5 < 0x20) {
         param_5 = 0x20;
     }
-    if (iVar3 < 0x18) {
-        iVar3 = 0x18;
+    if (param_6 < 0x18) {
+        param_6 = 0x18;
     }
-    iVar7 = (iVar2 >> 9) * 0x10 + -0xE00;
-    *(unsigned long long *)(param_1 + 0x18) = uVar1;
-    iVar3 = (iVar3 + (iVar2 >> 9)) * 0x10 + -0xE00;
-    iVar2 = (int)param_5 + -0x20;
-    uVar8 = (long long)param_7 << 0x18 | 0x3F80000000808080;
-    *(unsigned long long *)(param_1 + 0x20) = uVar8;
+    *(unsigned long long *)(param_1 + 0x18) = tex;
+    wd = param_5 - 0x20;
+    rgbaq = (long long)param_7 << 0x18 | 0x3F80000000808080;
+    *(unsigned long long *)(param_1 + 0x20) = rgbaq;
     *(unsigned long long *)(param_1 + 0x28) = 0x6080808;
     *(unsigned long long *)(param_1 + 0x38) = 0x7780908;
-    uVar6 = (long long)(0xFFFE - param_4) << 0x20;
-    uVar5 = (unsigned long long)((param_2 + 0x10) * 0x10 + 0x7000);
-    uVar4 = (unsigned long long)((iVar2 + param_2 + 0x10) * 0x10 + 0x7000);
-    *(unsigned long long *)(param_1 + 0x30) =
-              uVar6 | (long long)(param_2 * 0x10 + 0x7000) | (long long)(iVar7 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x40) = uVar6 | uVar5 | (long long)(iVar3 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x68) = uVar1;
-    *(unsigned long long *)(param_1 + 0x70) = uVar8;
+    *(unsigned long long *)(param_1 + 0x30) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)(param_2 * 0x10 + 0x7000)
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x40) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x10) * 0x10 + 0x7000)
+        | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x68) = tex;
+    *(unsigned long long *)(param_1 + 0x70) = rgbaq;
     *(unsigned long long *)(param_1 + 0x78) = 0x6080908;
     *(unsigned long long *)(param_1 + 0x88) = 0x7780988;
-    *(unsigned long long *)(param_1 + 0x80) = uVar6 | uVar5 | (long long)(iVar7 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x90) = uVar6 | uVar4 | (long long)(iVar3 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0xB8) = uVar1;
-    *(unsigned long long *)(param_1 + 0xC0) = uVar8;
-    *(unsigned long long *)(param_1 + 200) = 0x6080988;
+    *(unsigned long long *)(param_1 + 0x80) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x10) * 0x10 + 0x7000)
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    xx = (wd + (param_2 + 0x10)) * 0x10 + 0x7000;
+    *(unsigned long long *)(param_1 + 0x90) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)xx
+        | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0xB8) = tex;
+    *(unsigned long long *)(param_1 + 0xC0) = rgbaq;
+    *(unsigned long long *)(param_1 + 0xC8) = 0x6080988;
     *(unsigned long long *)(param_1 + 0xD8) = 0x7780A88;
-    *(unsigned long long *)(param_1 + 0xD0) = uVar6 | uVar4 | (long long)(iVar7 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0xE0) =
-              uVar6 | (long long)((param_2 + 0x20 + iVar2) * 0x10 + 0x7000) |
-                              (long long)(iVar3 / g_70000154 + 0x8000) << 0x10;
+    *(unsigned long long *)(param_1 + 0xD0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)xx
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0xE0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x20 + wd) * 0x10 + 0x7000)
+        | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
 }
 
-/* 0x002C8BC0, 0x32C bytes. */
+/* 0x002C8BC0, 0x32C bytes, matching. */
 void func_002C8BC0(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7)
 {
-    int iVar2;
-    int iVar3;
-    int iVar7;
-    unsigned long long uVar1;
-    unsigned long long uVar4;
-    unsigned long long uVar5;
-    unsigned long long uVar6;
-    unsigned long long uVar8;
+    unsigned long long tex;
+    unsigned long long rgbaq;
+    int y0;
+    int wd;
+    int xx;
 
-    uVar1 = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5E);
-    iVar2 = ((param_3 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar2 < 0) {
-        iVar2 = iVar2 + 0x1FF;
-    }
-    iVar3 = ((param_6 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar3 < 0) {
-        iVar3 = iVar3 + 0x1FF;
-    }
-    iVar3 = iVar3 >> 9;
+    tex = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5E);
+    y0 = param_3 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    param_6 = param_6 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
     if (param_5 < 0x20) {
         param_5 = 0x20;
     }
-    if (iVar3 < 0x18) {
-        iVar3 = 0x18;
+    if (param_6 < 0x18) {
+        param_6 = 0x18;
     }
-    iVar7 = (iVar2 >> 9) * 0x10 + -0xE00;
-    *(unsigned long long *)(param_1 + 0x18) = uVar1;
-    iVar3 = (iVar3 + (iVar2 >> 9)) * 0x10 + -0xE00;
-    iVar2 = (int)param_5 + -0x20;
-    uVar8 = (long long)param_7 << 0x18 | 0x3F80000000808080;
-    *(unsigned long long *)(param_1 + 0x20) = uVar8;
+    *(unsigned long long *)(param_1 + 0x18) = tex;
+    wd = param_5 - 0x20;
+    rgbaq = (long long)param_7 << 0x18 | 0x3F80000000808080;
+    *(unsigned long long *)(param_1 + 0x20) = rgbaq;
     *(unsigned long long *)(param_1 + 0x28) = 0x6080808;
     *(unsigned long long *)(param_1 + 0x38) = 0x7580908;
-    uVar6 = (long long)(0xFFFE - param_4) << 0x20;
-    uVar5 = (unsigned long long)((param_2 + 0x10) * 0x10 + 0x7000);
-    uVar4 = (unsigned long long)((iVar2 + param_2 + 0x10) * 0x10 + 0x7000);
-    *(unsigned long long *)(param_1 + 0x30) =
-              uVar6 | (long long)(param_2 * 0x10 + 0x7000) | (long long)(iVar7 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x40) = uVar6 | uVar5 | (long long)(iVar3 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x68) = uVar1;
-    *(unsigned long long *)(param_1 + 0x70) = uVar8;
+    *(unsigned long long *)(param_1 + 0x30) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)(param_2 * 0x10 + 0x7000)
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x40) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x10) * 0x10 + 0x7000)
+        | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x68) = tex;
+    *(unsigned long long *)(param_1 + 0x70) = rgbaq;
     *(unsigned long long *)(param_1 + 0x78) = 0x6080908;
     *(unsigned long long *)(param_1 + 0x88) = 0x7580988;
-    *(unsigned long long *)(param_1 + 0x80) = uVar6 | uVar5 | (long long)(iVar7 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x90) = uVar6 | uVar4 | (long long)(iVar3 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0xB8) = uVar1;
-    *(unsigned long long *)(param_1 + 0xC0) = uVar8;
-    *(unsigned long long *)(param_1 + 200) = 0x6080988;
+    *(unsigned long long *)(param_1 + 0x80) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x10) * 0x10 + 0x7000)
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    xx = (wd + (param_2 + 0x10)) * 0x10 + 0x7000;
+    *(unsigned long long *)(param_1 + 0x90) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)xx
+        | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0xB8) = tex;
+    *(unsigned long long *)(param_1 + 0xC0) = rgbaq;
+    *(unsigned long long *)(param_1 + 0xC8) = 0x6080988;
     *(unsigned long long *)(param_1 + 0xD8) = 0x7580A88;
-    *(unsigned long long *)(param_1 + 0xD0) = uVar6 | uVar4 | (long long)(iVar7 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0xE0) =
-              uVar6 | (long long)((param_2 + 0x20 + iVar2) * 0x10 + 0x7000) |
-                              (long long)(iVar3 / g_70000154 + 0x8000) << 0x10;
+    *(unsigned long long *)(param_1 + 0xD0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)xx
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0xE0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x20 + wd) * 0x10 + 0x7000)
+        | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
 }
 
 /* 0x002C9D30, 0x32C bytes. */
 void func_002C9D30(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7)
 {
-    int iVar2;
-    int iVar3;
-    int iVar4;
-    unsigned long long uVar1;
-    unsigned long long uVar5;
-    unsigned long long uVar6;
-    unsigned long long uVar7;
-    unsigned long long uVar8;
+    unsigned long long tex;
+    unsigned long long rgbaq;
+    int y0;
+    int hd;
+    int yy;
 
-    uVar1 = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F62);
-    iVar2 = ((param_3 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar2 < 0) {
-        iVar2 = iVar2 + 0x1FF;
-    }
-    iVar2 = iVar2 >> 9;
-    iVar3 = ((param_6 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar3 < 0) {
-        iVar3 = iVar3 + 0x1FF;
-    }
-    iVar3 = iVar3 >> 9;
+    tex = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F62);
+    y0 = param_3 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    param_6 = param_6 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
     if (param_5 < 0) {
         param_5 = 0;
     }
-    if (iVar3 < 0x1A) {
-        iVar3 = 0x1A;
+    if (param_6 < 0x1A) {
+        param_6 = 0x1A;
     }
-    uVar8 = (long long)param_7 << 0x18 | 0x3F80000000808080;
-    *(unsigned long long *)(param_1 + 0x18) = uVar1;
-    *(unsigned long long *)(param_1 + 0x20) = uVar8;
+    rgbaq = (long long)param_7 << 0x18 | 0x3F80000000808080;
+    *(unsigned long long *)(param_1 + 0x18) = tex;
+    *(unsigned long long *)(param_1 + 0x20) = rgbaq;
     *(unsigned long long *)(param_1 + 0x28) = 0x9081008;
     *(unsigned long long *)(param_1 + 0x38) = 0xA081088;
-    uVar6 = (long long)(0xFFFE - param_4) << 0x20;
-    uVar7 = (unsigned long long)(param_2 * 0x10 + 0x7000);
-    uVar5 = (unsigned long long)(((int)param_5 + param_2) * 0x10 + 0x7000);
-    iVar4 = (iVar3 + -0x20 + iVar2 + 0x10) * 0x10 + -0xE00;
-    *(unsigned long long *)(param_1 + 0x30) =
-              uVar6 | uVar7 | (long long)((iVar2 * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x40) =
-              uVar6 | uVar5 | (long long)(((iVar3 + iVar2) * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x68) = uVar1;
-    *(unsigned long long *)(param_1 + 0x70) = uVar8;
+    hd = param_6 - 0x20;
+    *(unsigned long long *)(param_1 + 0x30) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)(param_2 * 0x10 + 0x7000)
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x40) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_5 + param_2) * 0x10 + 0x7000)
+        | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x68) = tex;
+    *(unsigned long long *)(param_1 + 0x70) = rgbaq;
     *(unsigned long long *)(param_1 + 0x78) = 0xA081008;
     *(unsigned long long *)(param_1 + 0x88) = 0xA881088;
-    *(unsigned long long *)(param_1 + 0x80) =
-              uVar6 | uVar7 | (long long)(((iVar2 + 0x10) * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x90) = uVar6 | uVar5 | (long long)(iVar4 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0xB8) = uVar1;
-    *(unsigned long long *)(param_1 + 0xC0) = uVar8;
-    *(unsigned long long *)(param_1 + 200) = 0xA881008;
+    *(unsigned long long *)(param_1 + 0x80) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)(param_2 * 0x10 + 0x7000)
+        | (long long)(((y0 + 0x10) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    yy = (hd + (y0 + 0x10)) * 0x10 - 0xE00;
+    *(unsigned long long *)(param_1 + 0x90) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_5 + param_2) * 0x10 + 0x7000)
+        | (long long)(yy / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0xB8) = tex;
+    *(unsigned long long *)(param_1 + 0xC0) = rgbaq;
+    *(unsigned long long *)(param_1 + 0xC8) = 0xA881008;
     *(unsigned long long *)(param_1 + 0xD8) = 0xB881088;
-    *(unsigned long long *)(param_1 + 0xD0) = uVar6 | uVar7 | (long long)(iVar4 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0xE0) =
-              uVar6 | uVar5 | (long long)(((iVar2 + 0x20 + iVar3 + -0x20) * 0x10 + -0xE00) / g_70000154 +
-                                                          0x8000) << 0x10;
+    *(unsigned long long *)(param_1 + 0xD0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)(param_2 * 0x10 + 0x7000)
+        | (long long)(yy / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0xE0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_5 + param_2) * 0x10 + 0x7000)
+        | (long long)(((y0 + 0x20 + hd) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
 }
 
-/* 0x002CA160, 0x32C bytes. */
+/* 0x002CA160, 0x32C bytes, matching. */
 void func_002CA160(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7)
 {
-    int iVar2;
-    int iVar3;
-    int iVar7;
-    unsigned long long uVar1;
-    unsigned long long uVar4;
-    unsigned long long uVar5;
-    unsigned long long uVar6;
-    unsigned long long uVar8;
+    unsigned long long tex;
+    unsigned long long rgbaq;
+    int y0;
+    int wd;
+    int xx;
 
-    uVar1 = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F62);
-    iVar2 = ((param_3 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar2 < 0) {
-        iVar2 = iVar2 + 0x1FF;
-    }
-    iVar3 = ((param_6 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar3 < 0) {
-        iVar3 = iVar3 + 0x1FF;
-    }
-    iVar3 = iVar3 >> 9;
+    tex = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F62);
+    y0 = param_3 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    param_6 = param_6 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
     if (param_5 < 0x20) {
         param_5 = 0x20;
     }
-    if (iVar3 < 2) {
-        iVar3 = 2;
+    if (param_6 < 2) {
+        param_6 = 2;
     }
-    iVar7 = (iVar2 >> 9) * 0x10 + -0xE00;
-    *(unsigned long long *)(param_1 + 0x18) = uVar1;
-    iVar3 = (iVar3 + (iVar2 >> 9)) * 0x10 + -0xE00;
-    iVar2 = (int)param_5 + -0x20;
-    uVar8 = (long long)param_7 << 0x18 | 0x3F80000000808080;
-    *(unsigned long long *)(param_1 + 0x20) = uVar8;
+    *(unsigned long long *)(param_1 + 0x18) = tex;
+    wd = param_5 - 0x20;
+    rgbaq = (long long)param_7 << 0x18 | 0x3F80000000808080;
+    *(unsigned long long *)(param_1 + 0x20) = rgbaq;
     *(unsigned long long *)(param_1 + 0x28) = 0x1A080008;
     *(unsigned long long *)(param_1 + 0x38) = 0x1A880108;
-    uVar6 = (long long)(0xFFFE - param_4) << 0x20;
-    uVar5 = (unsigned long long)((param_2 + 0x10) * 0x10 + 0x7000);
-    uVar4 = (unsigned long long)((iVar2 + param_2 + 0x10) * 0x10 + 0x7000);
-    *(unsigned long long *)(param_1 + 0x30) =
-              uVar6 | (long long)(param_2 * 0x10 + 0x7000) | (long long)(iVar7 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x40) = uVar6 | uVar5 | (long long)(iVar3 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x68) = uVar1;
-    *(unsigned long long *)(param_1 + 0x70) = uVar8;
+    *(unsigned long long *)(param_1 + 0x30) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)(param_2 * 0x10 + 0x7000)
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x40) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x10) * 0x10 + 0x7000)
+        | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0x68) = tex;
+    *(unsigned long long *)(param_1 + 0x70) = rgbaq;
     *(unsigned long long *)(param_1 + 0x78) = 0x1A080108;
     *(unsigned long long *)(param_1 + 0x88) = 0x1A880188;
-    *(unsigned long long *)(param_1 + 0x80) = uVar6 | uVar5 | (long long)(iVar7 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0x90) = uVar6 | uVar4 | (long long)(iVar3 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0xB8) = uVar1;
-    *(unsigned long long *)(param_1 + 0xC0) = uVar8;
-    *(unsigned long long *)(param_1 + 200) = 0x1A080188;
+    *(unsigned long long *)(param_1 + 0x80) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x10) * 0x10 + 0x7000)
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    xx = (wd + (param_2 + 0x10)) * 0x10 + 0x7000;
+    *(unsigned long long *)(param_1 + 0x90) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)xx
+        | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0xB8) = tex;
+    *(unsigned long long *)(param_1 + 0xC0) = rgbaq;
+    *(unsigned long long *)(param_1 + 0xC8) = 0x1A080188;
     *(unsigned long long *)(param_1 + 0xD8) = 0x1A880288;
-    *(unsigned long long *)(param_1 + 0xD0) = uVar6 | uVar4 | (long long)(iVar7 / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(param_1 + 0xE0) =
-              uVar6 | (long long)((param_2 + 0x20 + iVar2) * 0x10 + 0x7000) |
-                              (long long)(iVar3 / g_70000154 + 0x8000) << 0x10;
+    *(unsigned long long *)(param_1 + 0xD0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)xx
+        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(param_1 + 0xE0) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_2 + 0x20 + wd) * 0x10 + 0x7000)
+        | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
 }

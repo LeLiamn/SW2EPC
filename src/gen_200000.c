@@ -15,6 +15,8 @@ typedef unsigned int u32;
 
 #ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_001BEA90   /* the original callers here see it this way */
+#define SW2E_OWN_PROTO_func_00214040   /* 0x00214E00 passes its frame step on in f12 */
+void func_00214040(int p, float dt);
 int func_001BEA90(int);
 #endif
 #include "sw2e_mem.h"
@@ -927,14 +929,21 @@ void func_002129B0(int param_1)
     } while (iVar5 < 2);
 }
 
-/* 0x00214E00, 0x48 bytes. */
+/* 0x00214E00, 0x48 bytes, matching. */
 /* dt: the frame step (f12), passed on unused */
 void func_00214E00(float dt)
 {
+#ifndef SW2E_PC
+    func_00214040(0, dt);
+    if ((*(u32 *)g_00669F60 & 2) != 0) {
+        func_00214040(1, dt);
+    }
+#else
     func_00214040(0);
     if ((*(u32 *)g_00669F60 & 2) != 0) {
         func_00214040(1);
     }
+#endif
 }
 
 /* One player's part of func_00213F90 (inlined twice by the original). */
@@ -1498,29 +1507,34 @@ void func_00229FC0(int param_1, int param_2, int param_3)
     *(u32 *)PS2_PTR((param_1 + 0xC)) = 0;
 }
 
-/* 0x0022B820, 0x68 bytes. */
+/* 0x0022B820, 0x6C bytes, matching. The number of the first set bit of the 0x50-byte map `param_1`
+ * (into `*param_2`; 0 when none). */
+#pragma push
+#pragma opt_strength_reduction off
 int func_0022B820(int param_1, int *param_2)
 {
-    int iVar3;
-    u32 uVar1;
-    u32 uVar2;
+    int k = 0;
+    u32 j;
+    u8 b;
 
-    iVar3 = 0;
-    uVar2 = 0;
-    do {
-        uVar1 = (u32)*(u8 *)PS2_PTR((param_1 + uVar2));
-        if (uVar1 != 0) {
-            for (; (uVar1 & 1) == 0; uVar1 = uVar1 >> 1) {
-                iVar3 = iVar3 + 1;
+    for (j = 0; j < 0x50; j++) {
+        b = *(u8 *)PS2_PTR(param_1 + j);
+        if (b == 0) {
+            k += 8;
+        } else {
+            for (;;) {
+                if ((b & 1) != 0) {
+                    *param_2 = k;
+                    return 1;
+                }
+                b >>= 1;
+                k++;
             }
-            *param_2 = iVar3;
-            return 1;
         }
-        iVar3 = iVar3 + 8;
-        uVar2 = uVar2 + 1;
-    } while (uVar2 < 0x50);
+    }
     return 0;
 }
+#pragma pop
 
 /* 0x0022CC20, 0x44 bytes, matching. */
 int func_0022CC20(int param_1, char *param_2, char *param_3, int param_4)

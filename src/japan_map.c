@@ -910,7 +910,7 @@ void func_003A70D0(void)
 
 /* The 8 palette entries of province p in picture `pic` of the map's pack (CLUT of the TIM2,
  * position from func_003A60F0). */
-static u32 *province_clut(int pic, int p)
+static inline u32 *province_clut(int pic, int p)
 {
     u8 *info = func_00106F10(MAP_TEX + *(int *)(MAP_TEX + 8) * *(int *)(MAP_TEX + 0x10 + pic * 8));
     u8 *clut = info + *(u16 *)(info + 0xC) + *(int *)(info + 8);
@@ -922,6 +922,8 @@ static u32 *province_clut(int pic, int p)
  * c (past 0x1F: 0x18; kept at 0x007BAE22 + p): its 8 entries of the land picture's palette take
  * colour c of the table at 0x0045A8B0 with the alphas at 0x0045A938 scaled by its fade (0-100,
  * 0x007BAD5C + 4p); then func_003A77C0 (with 0x19 when not `mark`, or for colour 0x1E). */
+#pragma push
+#pragma opt_unroll_loops on
 void func_003A8460(int p, int c, int mark)
 {
     u32 *e, rgb;
@@ -943,6 +945,7 @@ void func_003A8460(int p, int c, int mark)
         c = 0x19;
     func_003A77C0(p, c);
 }
+#pragma pop
 
 /* 0x003A86F0, 0x2B4 bytes. Fades province p's borders in (picture 3's palette): while its fade
  * (0x007BAD5C + 4p) runs, its colour is set again (func_003A8460 with 5) and its 8 entries take

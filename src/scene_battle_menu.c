@@ -18,6 +18,8 @@
 #ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_0035CCB0   /* the original callers here see it this way */
 void func_0035CCB0(int player);
+#define SW2E_OWN_PROTO_func_00283600   /* the original callers here pass the cursor as a byte */
+void func_00283600(int player, unsigned char cursor);
 #endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -189,6 +191,12 @@ extern struct {
 
 extern u8 g_0074B260[];                   /* the battle map */
 extern u8 g_0074B420[];                   /* the map's grid (func_0028EFC0) */
+extern u8 g_00693970[];                   /* the game state (soldier groups at +0xE3E8) */
+/* Soldier group `i` in the game state (inlined). */
+static inline u8 **grp_at(int i)
+{
+    return (u8 **)(g_00693970 + i * 0x68 + 0xE3E8);
+}
 #ifdef SW2E_PC
 typedef ps2ptr CellUnit;                 /* (a PS2 address) */
 #else
@@ -368,6 +376,7 @@ extern void (*g_0040E9C0[4])(int player); /* page 3's modes */
 typedef struct { int f[2]; } Pages2;      /* copied as one block */
 extern int g_0040E9D0[4];                 /* page 12 line -> page */
 typedef struct { int f[4]; } Pages4;      /* copied as one block */
+typedef struct { int f[8]; } Pages8;      /* copied as one block */
 extern int g_0042A450[4];                 /* page 12 line -> entry */
 extern int g_0045CDD8[2];                 /* (small data) page 16 line -> page */
 
@@ -683,19 +692,19 @@ void func_00230160(void)
 }
 
 /* 0x00230FB0, 0x8 bytes, matching. The main menu's lines. */
-int func_00230FB0(void)
+static int func_00230FB0(void)
 {
     return 8;
 }
 
 /* 0x00230FC0, 0x18 bytes, matching. */
-int func_00230FC0(int line)
+static int func_00230FC0(int line)
 {
     return g_0042A410[line];
 }
 
 /* 0x00230FE0, 0x60 bytes, matching. Whether main menu entry `entry` is offered. */
-int func_00230FE0(int entry)
+static int func_00230FE0(int entry)
 {
     switch (entry) {
     case 0:
@@ -786,18 +795,31 @@ int func_00231180(void)
     return 0;
 }
 
-/* 0x00231220, 0x5CC bytes. Page 0 in a free battle (player `player`): OK opens the line's page
+/* Page 0's lines (per player), reached by their own symbol in the original. */
+#ifdef SW2E_PC
+#define P0LINES g_0074B748
+#else
+extern u8 g_0074B748_lines[];
+#define P0LINES g_0074B748_lines
+#endif
+
+/* 0x00231220, 0x5CC bytes, matching. Page 0 in a free battle (player `player`): OK opens the line's page
  * (6 only for player 0, 7 back to the battle), Start back to the battle (or to the last line),
  * Cancel back to the battle, Up / Down move among the offered lines. */
 int func_00231220(int player)
 {
-    int port = PORT(player);
-    unsigned short pressed = PAD_PRESSED(port);
-    unsigned short held = PAD_HELD(port);
-    int n = func_00230FB0();
-    u8 *line = &g_0074B748[player];
-    int entry = func_00230FC0(*line);
-    int i;
+    int port;
+    int pressed, held;
+    int n;
+    u8 *line;
+    int entry;
+
+    PORT_SET(port, player);
+    pressed = PAD_PRESSED(port);
+    held = PAD_HELD(port);
+    n = func_00230FB0();
+    line = &P0LINES[player];
+    entry = func_00230FC0(*line);
 
     if (func_00231100() != 0)
         return 0;
@@ -810,12 +832,11 @@ int func_00231220(int player)
         case 4:
         case 5:
             {
-                int pages[8];
+                Pages8 pages;
 
-                for (i = 0; i < 8; i++)
-                    pages[i] = g_0040E970[i];
+                pages = *(Pages8 *)g_0040E970;
                 SE(1);
-                func_002300B0(pages[entry]);
+                func_002300B0(pages.f[entry]);
                 g_0074B734 = player;
                 return 1;
             }
@@ -831,40 +852,40 @@ int func_00231220(int player)
         case 7:
             SE(1);
             func_002300B0(0x14);
-            if (g_00669F6C == 1) {
+            if (g_00669F6C != 1) {
+                g_0045D880.force_draw = 1;
+                BACK_TO_SCENE(5);
+            } else {
                 BACK_TO_SCENE(4);
                 if (func_0017DDA0() != 0)
                     func_0017DF10();
-            } else {
-                g_0045D880.force_draw = 1;
-                BACK_TO_SCENE(5);
             }
             g_0074B734 = player;
             return 1;
         }
     } else if (pressed & BTN_EXTRA) {
     } else if (pressed & BTN_START) {
-        if (entry != 7) {
-            SE(0);
-            *line = n - 1;
+        if (entry == 7) {
+            SE(1);
+            func_002300B0(0x14);
+            g_0045D880.force_draw = 1;
+            BACK_TO_SCENE(5);
             return 1;
         }
-        SE(1);
-        func_002300B0(0x14);
-        BACK_TO_SCENE(5);
-        g_0045D880.force_draw = 1;
+        SE(0);
+        *line = n - 1;
         return 1;
     } else if (pressed & BTN_CANCEL) {
         *line = n - 1;
         SE(2);
         func_002300B0(0x14);
-        BACK_TO_SCENE(5);
         g_0045D880.force_draw = 1;
+        BACK_TO_SCENE(5);
         return 1;
     } else if ((held & BTN_UP) || (pressed & BTN_UP)) {
         int to = (int)(*line + n - 1) % n;
 
-        while (func_00230FE0(func_00230FC0(to)) == 0)
+        while ((func_00230FE0(func_00230FC0(to)) != 0) ^ 1)
             to = (to + n - 1) % n;
         if (to < *line || (pressed & BTN_UP)) {
             SE(0);
@@ -873,9 +894,9 @@ int func_00231220(int player)
     } else if ((held & BTN_DOWN) || (pressed & BTN_DOWN)) {
         int to = (int)(*line + 1) % n;
 
-        while (func_00230FE0(func_00230FC0(to)) == 0)
+        while ((func_00230FE0(func_00230FC0(to)) != 0) ^ 1)
             to = (to + 1) % n;
-        if (*line < to || (pressed & BTN_DOWN)) {
+        if (to > *line || (pressed & BTN_DOWN)) {
             SE(0);
             *line = to;
         }
@@ -915,44 +936,45 @@ void func_00231920(void)
  * other can only cancel the wait. */
 int func_00231930(int player)
 {
-    int lines[4];
+    Pages4 lines;
     int port;
-    unsigned short pressed, held;
+    int pressed, held;
     u8 *line;
     int entry, waiting;
-    int i;
 
+    lines = *(Pages4 *)g_0040E990;
     PORT_SET(port, player);
-    for (i = 0; i < 4; i++)
-        lines[i] = g_0040E990[i];
     pressed = PAD_PRESSED(port);
     held = PAD_HELD(port);
     line = &g_0074B748[player];
-    entry = lines[*line];
-    waiting = 0;
-    if (g_00669F60 & 2)
+    entry = lines.f[*line];
+    waiting = (g_00669F60 & 2) != 0;
+    if (waiting)
         waiting = (&g_0074B758)[player] != 0;
     if (waiting) {
-        if ((pressed & BTN_CANCEL) == 0)
-            return 0;
-        (&g_0074B758)[player] = 0;
-        SE(2);
-        return 1;
+        if (pressed & BTN_CANCEL) {
+            (&g_0074B758)[player] = 0;
+            SE(2);
+            return 1;
+        }
+        return 0;
     }
     if (pressed & BTN_OK) {
-        if (entry == 7) {
+        switch (entry) {
+        case 2:
+        case 4:
+        case 5: {
+            Pages8 pages;
+
+            pages = *(Pages8 *)g_0040E9A0;
             SE(1);
-            func_002317F0(player);
+            func_002300B0(pages.f[entry]);
             g_0074B734 = player;
             return 1;
         }
-        if (entry == 5 || entry == 4 || entry == 2) {
-            int pages[8];
-
-            for (i = 0; i < 8; i++)
-                pages[i] = g_0040E9A0[i];
+        case 7:
             SE(1);
-            func_002300B0(pages[entry]);
+            func_002317F0(player);
             g_0074B734 = player;
             return 1;
         }
@@ -961,27 +983,25 @@ int func_00231930(int player)
         if (entry == 7) {
             SE(1);
             func_002317F0(player);
-        } else {
-            SE(0);
-            *line = 3;
+            return 1;
         }
+        SE(0);
+        *line = 3;
         return 1;
     } else if (pressed & BTN_CANCEL) {
         if (g_00669F6C != 1)
             SE(4);
     } else if ((held & BTN_UP) || (pressed & BTN_UP)) {
-        u8 to = (*line + 3) & 3;
-
-        if (to < *line || (pressed & BTN_UP)) {
+        entry = (*line + 3) % 4;
+        if (entry < *line || (pressed & BTN_UP)) {
             SE(0);
-            *line = to;
+            *line = entry;
         }
     } else if ((held & BTN_DOWN) || (pressed & BTN_DOWN)) {
-        u8 to = (*line + 1) & 3;
-
-        if (*line < to || (pressed & BTN_DOWN)) {
+        entry = (*line + 1) % 4;
+        if (entry > *line || (pressed & BTN_DOWN)) {
             SE(0);
-            *line = to;
+            *line = entry;
         }
     }
     func_002ECB80(port);
@@ -1217,85 +1237,109 @@ void func_00232540(u8 **group, int reset)
             P3_TLIST[k_] = (u8)(list)[k_];                              \
     } while (0)
 
-/* 0x00232590, 0x14C bytes. Page 3: the targets (func_00352F20) of the order kind. */
+/* 0x00232590, 0x14C bytes, matching. Page 3: the targets (func_00352F20) of the order kind. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_00232590(void)
 {
     u32 list[20];
-    u8 **group = P3_GROUP;
+    u8 *p3 = g_0074B760;
+    u8 *tg = p3 + 0x38;                 /* P3_TKIND, cursor, scroll, list (+4), count (+0x18) */
+    u8 **group = *(u8 ***)(p3 + 0x54);  /* P3_GROUP */
     u32 n = func_00352F20((unsigned char *)(group), list, 0x14);
+    u32 k;
 
-    P3_TKIND = func_0035D5A0(PS2_LOADP(u8 *, group)[0x79]);
-    P3_TCURSOR = 0;
-    P3_TSCROLL = 0;
-    g_0074B760[0x3B] = 0;
-    func_00118850(P3_TLIST, 0x14);
-    P3_FILL_TARGETS(list, n);
-    P3_TCOUNT = (u8)n;
+    tg[0] = func_0035D5A0(PS2_LOADP(u8 *, group)[0x79]);
+    tg[1] = 0;
+    tg[2] = 0;
+    tg[3] = 0;
+    func_00118850(tg + 4, 0x14);
+    for (k = 0; k < n; k++)
+        tg[4 + k] = (u8)list[k];
+    tg[0x18] = (u8)n;
     if (n != 0)
-        func_00232300(func_0034EC80(list[P3_TCURSOR]));
-    P3_MODE = 3;
+        func_00232300(func_0034EC80(list[tg[1]]));
+    p3[0x58] = 3;                       /* P3_MODE */
 }
+#pragma pop
 
-/* 0x002326E0, 0x144 bytes. Page 3: the targets (func_00352F80) of the group's kind. */
+/* 0x002326E0, 0x144 bytes, matching. Page 3: the targets (func_00352F80) of the group's kind. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_002326E0(void)
 {
     u32 list[20];
-    u8 **group = P3_GROUP;
+    u8 *p3 = g_0074B760;
+    u8 *tg = p3 + 0x38;                 /* P3_TKIND, cursor, scroll, list (+4), count (+0x18) */
+    u8 **group = *(u8 ***)(p3 + 0x54);  /* P3_GROUP */
     u32 n = func_00352F80((unsigned char *)(group), list, 0x14);
+    u32 k;
 
-    P3_TKIND = PS2_LOADP(u8 *, group)[0x79];
-    P3_TCURSOR = 0;
-    P3_TSCROLL = 0;
-    g_0074B760[0x3B] = 0;
-    func_00118850(P3_TLIST, 0x14);
-    P3_FILL_TARGETS(list, n);
-    P3_TCOUNT = (u8)n;
+    tg[0] = PS2_LOADP(u8 *, group)[0x79];
+    tg[1] = 0;
+    tg[2] = 0;
+    tg[3] = 0;
+    func_00118850(tg + 4, 0x14);
+    for (k = 0; k < n; k++)
+        tg[4 + k] = (u8)list[k];
+    tg[0x18] = (u8)n;
     if (n != 0)
-        func_00232300(func_0034EC80(list[P3_TCURSOR]));
-    P3_MODE = 3;
+        func_00232300(func_0034EC80(list[tg[1]]));
+    p3[0x58] = 3;                       /* P3_MODE */
 }
+#pragma pop
 
-/* 0x00232830, 0x2C4 bytes. Page 3: the groups (func_0033F580) of the order kind. */
+/* 0x00232830, 0x2C4 bytes, matching. Page 3: the groups (func_0033F580) of the order kind. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_00232830(void)
 {
     int list[16];
-    u8 **group = P3_GROUP;
+    u8 *p3 = g_0074B760;
+    u8 *g = p3 + 0xC;                   /* P3_GKIND, cursor, scroll, list (+4), count (+0x28) */
+    u8 **group = *(u8 ***)(p3 + 0x54);  /* P3_GROUP */
     u32 n = func_0033F580(PS2_ADDR(group), (unsigned int *)(list), 0x10);
     u32 k;
 
-    P3_GKIND = func_0035D5A0(PS2_LOADP(u8 *, group)[0x79]);
-    P3_GCURSOR = 0;
-    P3_GSCROLL = 0;
-    g_0074B760[0xF] = 0;
-    func_00118850((void *)P3_GLIST, 0x24);
+    g[0] = func_0035D5A0(PS2_LOADP(u8 *, group)[0x79]);
+    g[1] = 0;
+    g[2] = 0;
+    g[3] = 0;
+    func_00118850(g + 4, 0x24);
     for (k = 0; k < n; k++)
-        P3_GLIST[k] = PS2_LOADP(u8 *, GROUP(list[k]));
-    P3_GCOUNT = (u8)n;
+        SW2E_PSET(((CellUnit *)g)[k + 1], PS2_LOADP(u8 *, grp_at(list[k])));
+    g[0x28] = (u8)n;
     if (n != 0)
-        func_002322D0(GROUP(list[P3_GCURSOR]));
-    P3_MODE = 2;
+        func_002322D0(grp_at(list[g[1]]));
+    p3[0x58] = 2;                       /* P3_MODE */
 }
+#pragma pop
 
-/* 0x00232B00, 0x2C4 bytes. Page 3: the groups (func_0033F600) of the group's kind. */
+/* 0x00232B00, 0x2C4 bytes, matching. Page 3: the groups (func_0033F600) of the group's kind. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_00232B00(void)
 {
     int list[16];
-    u8 **group = P3_GROUP;
+    u8 *p3 = g_0074B760;
+    u8 *g = p3 + 0xC;                   /* P3_GKIND, cursor, scroll, list (+4), count (+0x28) */
+    u8 **group = *(u8 ***)(p3 + 0x54);  /* P3_GROUP */
     u32 n = func_0033F600(PS2_ADDR(group), (unsigned int *)(list), 0x10);
     u32 k;
 
-    P3_GKIND = PS2_LOADP(u8 *, group)[0x79];
-    P3_GCURSOR = 0;
-    P3_GSCROLL = 0;
-    g_0074B760[0xF] = 0;
-    func_00118850((void *)P3_GLIST, 0x24);
+    g[0] = PS2_LOADP(u8 *, group)[0x79];
+    g[1] = 0;
+    g[2] = 0;
+    g[3] = 0;
+    func_00118850(g + 4, 0x24);
     for (k = 0; k < n; k++)
-        P3_GLIST[k] = PS2_LOADP(u8 *, GROUP(list[k]));
-    P3_GCOUNT = (u8)n;
+        SW2E_PSET(((CellUnit *)g)[k + 1], PS2_LOADP(u8 *, grp_at(list[k])));
+    g[0x28] = (u8)n;
     if (n != 0)
-        func_002322D0(GROUP(list[P3_GCURSOR]));
-    P3_MODE = 2;
+        func_002322D0(grp_at(list[g[1]]));
+    p3[0x58] = 2;                       /* P3_MODE */
 }
+#pragma pop
 
 /* 0x00232DD0, 0x80 bytes, matching. Whether `unit` can be given orders: active, none of the blocking
  * states, not flagged 0x30, and of kind 0. */
@@ -1339,6 +1383,14 @@ void func_00232E50(u8 **group, int order, int target, int player)
     func_0035F6F0(player, order);
 }
 
+/* The same through a pointer to page 3's state. */
+#define P3_NEXT_VIEW_AT(p3, unit, step) do {                            \
+        if ((*(u32 *)((unit) + 0x80) & 0x30) != 0)                      \
+            (p3)[0x59] = (p3)[0x59] == 2 ? 0 : 2;                       \
+        else                                                            \
+            (p3)[0x59] = (u8)(((p3)[0x59] + (step)) % 3);               \
+    } while (0)
+
 /* Switches the view (three views, or two for units flagged 0x30), forward `step` 1 or 2. */
 #define P3_NEXT_VIEW(unit, step) do {                                   \
         if ((*(u32 *)((unit) + 0x80) & 0x30) == 0) {                    \
@@ -1356,179 +1408,218 @@ void func_00232E50(u8 **group, int order, int target, int player)
  * officer; OK on an orderable unit (not in an Empire battle) opens its orders. */
 void func_00232F20(int player)
 {
-    int port = PORT(player);
-    unsigned short pressed = PAD_PRESSED(port);
-    unsigned short held = PAD_HELD(port);
-    u32 count = UNIT_COUNT(P3_SIDE);
-    u32 shown = (int)count > 10 ? 11 : count;
-    int moved = 0;
-    u8 *unit = UNIT(P3_SIDE, P3_CURSOR);
+    u8 *grid = g_0074B420;              /* per side the count, the cells at +0x180 */
+    u8 *p3 = g_0074B760;
+    int port;
+    int pressed, held;
+    int count, shown;
+    int moved;
+    u8 *unit;
 
-    P3_MOVED = 0;
+    PORT_SET(port, player);
+    pressed = PAD_PRESSED(port);
+    held = PAD_HELD(port);
+    count = ((int *)grid)[p3[0]];
+    moved = 0;
+    shown = count < 11 ? count : 11;
+    unit = SW2E_PGET(u8 *, ((CellUnit (*)[30])(grid + 0x180))[p3[0]][p3[1]]);
+    p3[3] = 0;                          /* P3_MOVED */
     if (pressed & BTN_OK) {
         if (g_00669F6C == 1) {
             SE(4);
         } else if (unit != 0) {
-            if (func_00232DD0(unit) == 0) {
-                SE(4);
-            } else {
+            if (func_00232DD0(unit) != 0) {
                 SE(1);
                 func_00232540((u8 **)(func_0034A740(unit)), 1);
+            } else {
+                SE(4);
             }
         }
     } else if (pressed & BTN_CANCEL) {
         SE(2);
         func_002300B0(0);
     } else if (pressed & BTN_EXTRA) {
-        if (func_0033BD60((unsigned char **)(func_0034A740(unit))) == 0 || P3_VIEW != 0) {
+        if (func_0033BD60((unsigned char **)(func_0034A740(unit))) == 0 || p3[0x59] != 0) {
             SE(4);
         } else {
             SE(0);
-            P3_OFFICER = P3_OFFICER == 0;
+            if (p3[4] == 0)
+                p3[4] = 1;
+            else
+                p3[4] = 0;
             moved = 1;
         }
     } else if (pressed & BTN_LEFT) {
         SE(0);
-        P3_SIDE = (P3_SIDE + 1) & 1;
+        p3[0] = (p3[0] + 1) % 2;
         moved = 1;
-        P3_CURSOR = 0;
-        P3_SCROLL = 0;
-        P3_MOVED = 1;
-        P3_OFFICER = 0;
+        p3[1] = 0;
+        p3[2] = 0;
+        p3[3] = moved;
+        p3[4] = 0;
     } else if (pressed & BTN_RIGHT) {
         SE(0);
-        P3_SIDE = (P3_SIDE + 3) & 1;
+        p3[0] = (p3[0] + 3) % 2;
         moved = 1;
-        P3_CURSOR = 0;
-        P3_MOVED = 2;
-        P3_SCROLL = 0;
-        P3_OFFICER = 0;
-    } else if (func_002C5220(port, &P3_SCROLL, &P3_CURSOR, shown & 0xFF, count & 0xFF) != 0) {
-        P3_OFFICER = 0;
+        p3[1] = 0;
+        p3[3] = 2;
+        p3[2] = 0;
+        p3[4] = 0;
+    } else if (func_002C5220(port, p3 + 2, p3 + 1, shown & 0xFF, count & 0xFF) != 0) {
+        p3[4] = 0;
         moved = 1;
     } else if (held & BTN_VIEW_L) {
         if (unit != 0) {
             SE(0);
-            P3_NEXT_VIEW(unit, 2);
+            P3_NEXT_VIEW_AT(p3, unit, 2);
         }
     } else if (held & BTN_VIEW_R) {
         if (unit != 0) {
             SE(0);
-            P3_NEXT_VIEW(unit, 4);
+            P3_NEXT_VIEW_AT(p3, unit, 4);
         }
     }
-    if (moved && !FOLLOW_OFF(player) && P3_CURSOR < UNIT_COUNT(P3_SIDE)) {
-        u8 **group = GROUP(*(int *)(UNIT(P3_SIDE, P3_CURSOR) + 0x10));
+    if (moved && !FOLLOW_OFF_R(player) && p3[1] < ((int *)grid)[p3[0]]) {
+        u8 **group = (u8 **)(g_00693970 + *(int *)(SW2E_PGET(u8 *, ((CellUnit (*)[30])(grid + 0x180))[p3[0]][p3[1]]) + 0x10) * 0x68 + 0xE3E8);
 
-        if (P3_OFFICER == 1) {
+        switch (p3[4]) {
+        case 0:
+            func_002322D0(group);
+            break;
+        case 1:
             if (PS2_LOADP(u8 *, group)[0x79] == 0 || func_0036F390(0, 10) != 0) {
                 func_00232380(group);
             } else {
-                P3_OFFICER = 0;
+                p3[4] = 0;
                 func_002322D0(group);
             }
-        } else if (P3_OFFICER == 0) {
-            func_002322D0(group);
+            break;
         }
     }
 }
 
-/* 0x002334D0, 0x300 bytes. Page 3, choosing the order (5 lines): 4 gives it at once, 3 / 1 list
+/* 0x002334D0, 0x300 bytes, matching. Page 3, choosing the order (5 lines): 4 gives it at once, 3 / 1 list
  * groups, 2 / 0 list targets; Cancel goes back to the units. */
 void func_002334D0(int player)
 {
-    int port = PORT(player);
-    unsigned short pressed = PAD_PRESSED(port);
-    unsigned short held = PAD_HELD(port);
+    u8 *p3 = g_0074B760;
+    u8 *order = p3 + 8;                 /* P3_ORDER, then P3_OSCROLL */
+    int port;
+    int pressed, held;
+
+    PORT_SET(port, player);
+    pressed = PAD_PRESSED(port);
+    held = PAD_HELD(port);
 
     if (pressed & BTN_OK) {
         SE(1);
-        if (P3_ORDER == 4) {
-            func_00232E50(P3_GROUP, 4, 0xFF, player);
-            func_002324C0(0);
-        } else if (P3_ORDER == 3) {
-            func_00232B00();
-        } else if (P3_ORDER == 1) {
-            func_00232830();
-        } else if (P3_ORDER == 2) {
-            func_002326E0();
-        } else if (P3_ORDER == 0) {
+        switch (*order) {
+        case 0:
             func_00232590();
+            break;
+        case 2:
+            func_002326E0();
+            break;
+        case 1:
+            func_00232830();
+            break;
+        case 3:
+            func_00232B00();
+            break;
+        case 4:
+            func_00232E50(*(u8 ***)(p3 + 0x54), 4, 0xFF, player);
+            func_002324C0(0);
+            break;
         }
     } else if (pressed & BTN_CANCEL) {
         SE(2);
         func_002324C0(0);
-    } else if (func_002C5220(port, &P3_OSCROLL, &P3_ORDER, 5, 5) == 0) {
+    } else if (func_002C5220(port, order + 1, order, 5, 5) == 0) {
         if (held & BTN_VIEW_L) {
             SE(0);
-            P3_NEXT_VIEW(*P3_GROUP, 2);
+            P3_NEXT_VIEW_AT(p3, **(u8 ***)(p3 + 0x54), 2);
         } else if (held & BTN_VIEW_R) {
             SE(0);
-            P3_NEXT_VIEW(*P3_GROUP, 4);
+            P3_NEXT_VIEW_AT(p3, **(u8 ***)(p3 + 0x54), 4);
         }
     }
 }
 
-/* 0x002337D0, 0x314 bytes. Page 3, choosing a group: OK gives the order towards it. */
+/* 0x002337D0, 0x314 bytes, matching. Page 3, choosing a group: OK gives the order towards it. */
 void func_002337D0(int player)
 {
-    int port = PORT(player);
-    unsigned short pressed = PAD_PRESSED(port);
-    unsigned short held = PAD_HELD(port);
-    u8 shown = P3_GCOUNT > 10 ? 11 : P3_GCOUNT;
-    u8 *chosen = (u8 *)P3_GLIST[P3_GCURSOR];
+    u8 *p3 = g_0074B760;
+    u8 *order = p3 + 8;                 /* P3_ORDER */
+    u8 *g = p3 + 0xC;                   /* P3_GKIND, cursor, scroll, list (+4), count (+0x28) */
+    int port;
+    int pressed, held;
+    int count, shown;
+    u8 *chosen;
 
+    PORT_SET(port, player);
+    pressed = PAD_PRESSED(port);
+    held = PAD_HELD(port);
+    count = g[0x28];
+    shown = count < 11 ? count : 11;
+    chosen = SW2E_PGET(u8 *, ((CellUnit *)(g + 4))[g[1]]);
     if (pressed & BTN_OK) {
         if (chosen != 0) {
             SE(1);
-            func_00232E50(P3_GROUP, P3_ORDER, *(int *)(chosen + 0x10), player);
+            func_00232E50(*(u8 ***)(p3 + 0x54), *order, *(int *)(chosen + 0x10), player);
             func_002324C0(0);
         }
     } else if (pressed & BTN_CANCEL) {
         SE(2);
-        func_00232540(P3_GROUP, 0);
-    } else if (func_002C5220(port, &P3_GSCROLL, &P3_GCURSOR, shown, P3_GCOUNT) != 0) {
-        if (!FOLLOW_OFF(player))
-            func_00232290((u8 *)P3_GLIST[P3_GCURSOR]);
+        func_00232540(*(u8 ***)(p3 + 0x54), 0);
+    } else if (func_002C5220(port, g + 2, g + 1, shown & 0xFF, count & 0xFF) != 0) {
+        if (!FOLLOW_OFF_R(player))
+            func_00232290(SW2E_PGET(u8 *, ((CellUnit *)(g + 4))[g[1]]));
     } else if (held & BTN_VIEW_L) {
         if (chosen != 0) {
             SE(0);
-            P3_NEXT_VIEW(chosen, 2);
+            P3_NEXT_VIEW_AT(p3, chosen, 2);
         }
     } else if (held & BTN_VIEW_R) {
         if (chosen != 0) {
             SE(0);
-            P3_NEXT_VIEW(chosen, 4);
+            P3_NEXT_VIEW_AT(p3, chosen, 4);
         }
     }
 }
 
-/* 0x00233AF0, 0x30C bytes. Page 3, choosing a target: OK gives the order towards it. */
+/* 0x00233AF0, 0x30C bytes, matching. Page 3, choosing a target: OK gives the order towards it. */
 void func_00233AF0(int player)
 {
-    int port = PORT(player);
-    unsigned short pressed = PAD_PRESSED(port);
-    unsigned short held = PAD_HELD(port);
-    u8 shown = P3_TCOUNT > 10 ? 11 : P3_TCOUNT;
+    u8 *p3 = g_0074B760;
+    u8 *order = p3 + 8;                 /* P3_ORDER */
+    u8 *tg = p3 + 0x38;                 /* P3_TKIND, cursor, scroll, list (+4), count (+0x18) */
+    int port;
+    int pressed, held;
+    int count, shown;
 
+    PORT_SET(port, player);
+    pressed = PAD_PRESSED(port);
+    held = PAD_HELD(port);
+    count = tg[0x18];
+    shown = count < 11 ? count : 11;
     if (pressed & BTN_OK) {
-        if (P3_TCOUNT != 0) {
+        if (count > 0) {
             SE(1);
-            func_00232E50(P3_GROUP, P3_ORDER, P3_TLIST[P3_TCURSOR], player);
+            func_00232E50(*(u8 ***)(p3 + 0x54), *order, tg[4 + tg[1]], player);
             func_002324C0(0);
         }
     } else if (pressed & BTN_CANCEL) {
         SE(2);
-        func_00232540(P3_GROUP, 0);
-    } else if (func_002C5220(port, &P3_TSCROLL, &P3_TCURSOR, shown, P3_TCOUNT) != 0) {
-        if (!FOLLOW_OFF(player))
-            func_00232300(func_0034EC80(P3_TLIST[P3_TCURSOR]));
+        func_00232540(*(u8 ***)(p3 + 0x54), 0);
+    } else if (func_002C5220(port, tg + 2, tg + 1, shown & 0xFF, count & 0xFF) != 0) {
+        if (!FOLLOW_OFF_R(player))
+            func_00232300(func_0034EC80(tg[4 + tg[1]]));
     } else if (held & BTN_VIEW_L) {
         SE(0);
-        P3_NEXT_VIEW(*P3_GROUP, 2);
+        P3_NEXT_VIEW_AT(p3, **(u8 ***)(p3 + 0x54), 2);
     } else if (held & BTN_VIEW_R) {
         SE(0);
-        P3_NEXT_VIEW(*P3_GROUP, 4);
+        P3_NEXT_VIEW_AT(p3, **(u8 ***)(p3 + 0x54), 4);
     }
 }
 
@@ -2383,10 +2474,12 @@ void func_00236430(void)
     func_002EC0A0();
 }
 
-/* 0x00236450, 0x7C4 bytes. Scene 0x08 draw: GS settings, the map (not in mode 2), the page's
+/* 0x00236450, 0x7C4 bytes, matching. Scene 0x08 draw: GS settings, the map (not in mode 2), the page's
  * drawer, then its help line. */
 void func_00236450(void)
 {
+    u8 *frame = g_0074B738;
+    u8 *map = g_0074B260;
     u64 *packet;
 
     func_00280F30();
@@ -2414,7 +2507,7 @@ void func_00236450(void)
         }
         func_001FCC50();
         func_00292A90(g_0074B420);
-        func_002937E0(PS2_ADDR(g_0074B738), (unsigned int *)(g_0074B260));
+        func_002937E0(PS2_ADDR(frame), (unsigned int *)(map));
         func_001FCC90();
         func_002944D0();
     }
@@ -2432,11 +2525,11 @@ void func_00236450(void)
     case 3:
         func_00283FA0(g_0074B734, g_0074B420, g_0074B760);
         break;
-    case 5:
-        func_00284950((void *)g_0074B71C);
-        break;
     case 6:
         func_00283CC0(g_0074B734);
+        break;
+    case 5:
+        func_00284950((void *)g_0074B71C);
         break;
     case 7:
         func_00284A10(g_0074B747);
@@ -2494,45 +2587,57 @@ void func_00236450(void)
     case 2:
         func_001A7DC0(TEXT(0x0043C5CC), 0x80, 0);
         break;
-    case 3:
-        if (g_0074B7B8 == 3) {
-            func_001A7DC0(TEXT(0x0043C6F8), 0x80, 0);
-        } else if (g_0074B7B8 == 2) {
-            func_001A7DC0(TEXT(0x0043C720), 0x80, 0);
-        } else if (g_0074B7B8 == 1) {
-            func_001A7DC0(TEXT(0x0043C79C), 0x80, 0);
-        } else if (g_0074B7B8 == 0) {
-            u8 *unit = SW2E_PGET(u8 *, g_0074B5A0[g_0074B760[0]][g_0074B761]);
+    case 3: {
+        u8 *p3 = g_0074B760;
+        u8 *grid = g_0074B420;
+
+        switch (p3[0x58]) {
+        case 0: {
+            u8 *unit = SW2E_PGET(u8 *, ((CellUnit (*)[30])(grid + 0x180))[p3[0]][p3[1]]);
 
             if (unit == 0)
                 break;
             if ((*(u32 *)(unit + 0x80) & 0x30) != 0) {
                 func_001A7DC0(TEXT(0x0043C6F4), 0x80, 0);
             } else if (unit[0x79] == 0 && g_00669F6C != 1) {
-                if (func_0033BD60((unsigned char **)(func_0034A740(unit))) == 0)
+                if (func_0033BD60((unsigned char **)(func_0034A740(unit))) != 0) {
+                    if (p3[4] == 1)
+                        func_001A7DC0(TEXT(0x0043C84C), 0x80, 0);
+                    else
+                        func_001A7DC0(TEXT(0x0043C848), 0x80, 0);
+                } else
                     func_001A7DC0(TEXT(0x0043C6F0), 0x80, 0);
-                else if (g_0074B764 == 1)
-                    func_001A7DC0(TEXT(0x0043C84C), 0x80, 0);
-                else
-                    func_001A7DC0(TEXT(0x0043C848), 0x80, 0);
             } else {
-                if (func_0033BD60((unsigned char **)(func_0034A740(unit))) == 0)
+                if (func_0033BD60((unsigned char **)(func_0034A740(unit))) != 0) {
+                    if (p3[4] == 1)
+                        func_001A7DC0(TEXT(0x0043C854), 0x80, 0);
+                    else
+                        func_001A7DC0(TEXT(0x0043C850), 0x80, 0);
+                } else
                     func_001A7DC0(TEXT(0x0043C6F4), 0x80, 0);
-                else if (g_0074B764 == 1)
-                    func_001A7DC0(TEXT(0x0043C854), 0x80, 0);
-                else
-                    func_001A7DC0(TEXT(0x0043C850), 0x80, 0);
             }
+            break;
+        }
+        case 1:
+            func_001A7DC0(TEXT(0x0043C79C), 0x80, 0);
+            break;
+        case 2:
+            func_001A7DC0(TEXT(0x0043C720), 0x80, 0);
+            break;
+        case 3:
+            func_001A7DC0(TEXT(0x0043C6F8), 0x80, 0);
+            break;
         }
         break;
+    }
     case 4:
         func_001A7DC0(TEXT(0x0043C5D0), 0x80, 0);
         break;
-    case 5:
-        func_001A7DC0(TEXT(0x0043C5E8), 0x80, 0);
-        break;
     case 6:
         func_001A7DC0(TEXT(0x0043C5D4), 0x80, 0);
+        break;
+    case 5:
+        func_001A7DC0(TEXT(0x0043C5E8), 0x80, 0);
         break;
     case 7:
         func_001A7DC0(TEXT(0x0043C5A8), 0x80, 0);
@@ -2541,17 +2646,17 @@ void func_00236450(void)
         func_001A7DC0(TEXT(0x0043C5E0), 0x80, 0);
         break;
     case 9:
-        if (func_0036F1E0(0, 0) < 2)
-            func_001A7DC0(TEXT(0x0043C560), 0x80, 0);
-        else
+        if (1 < (u32)func_0036F1E0(0, 0))
             func_001A7DC0(TEXT(0x0043C724), 0x80, 0);
+        else
+            func_001A7DC0(TEXT(0x0043C560), 0x80, 0);
         break;
     case 10:
         func_003838B0(PS2_ADDR(func_003725A0(0x62)), 0);
-        if (func_00362D70(0) < 2)
-            func_001A7DC0(TEXT(0x0043C560), 0x80, 0);
-        else
+        if (1 < (u32)func_00362D70(0))
             func_001A7DC0(TEXT(0x0043C72C), 0x80, 0);
+        else
+            func_001A7DC0(TEXT(0x0043C560), 0x80, 0);
         break;
     case 12:
         func_001A7DC0(TEXT(0x0043C72C), 0x80, 0);

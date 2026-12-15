@@ -116,7 +116,7 @@ u32 func_00185ED0(u32 id)
     return id;
 }
 
-/* 0x00185E00, 0xC0 bytes. The officer `id` stands for, if it is on the field (flag 1, none of
+/* 0x00185E00, 0xC0 bytes, matching. The officer `id` stands for, if it is on the field (flag 1, none of
  * 0x8C40002; with `free`, not flags 0x30 either); 0x1AD for none. */
 u32 func_00185E00(u32 id, int free)
 {
@@ -126,8 +126,8 @@ u32 func_00185E00(u32 id, int free)
     id = func_00185ED0(id);
     if (func_00185EC0(id) != 0)
         return 0x1AD;
-    f = U32(g_00693970[id], 0x80);
     ok = 0;
+    f = U32(g_00693970[id], 0x80);
     if (f & 1)
         if ((f & 0x8C40002) ? 0 : 1)
             ok = 1;
@@ -531,15 +531,15 @@ void func_00186D50(u16 *cmd)
     }
 }
 
-/* 0x00186E20, 0x98 bytes. Command: sets (cmd[1]) or clears event bit cmd[0]. */
+/* 0x00186E20, 0x98 bytes, matching. Command: sets (cmd[1]) or clears event bit cmd[0]. */
 void func_00186E20(u16 *cmd)
 {
-    u32 k = cmd[0];
+    int k = cmd[0];
 
-    if (cmd[1] == 0)
-        g_00669D70[(int)k >> 3] &= ~(1 << (k & 7));
+    if (cmd[1] != 0)
+        g_00669D70[k >> 3] |= 1 << (k % 8);
     else
-        g_00669D70[(int)k >> 3] |= 1 << (k & 7);
+        g_00669D70[k >> 3] &= ~(u8)(1 << (k % 8));
 }
 
 /* 0x00186EC0, 0x154 bytes, matching. Command: changes value cmd[2] (0, 1, 2) by cmd[3] for officer
@@ -1026,13 +1026,13 @@ void func_00188D50(u16 *cmd)
     (*g_005BD73C) = cmd[0];
 }
 
-/* 0x00188DD0, 0xBC bytes. Command: marks an area (cells cmd[3]-cmd[4] to cmd[5]-cmd[6]) on the
+/* 0x00188DD0, 0xBC bytes, matching. Command: marks an area (cells cmd[3]-cmd[4] to cmd[5]-cmd[6]) on the
  * map: kinds 1-3 with colour cmd[1] (bit `kind`), kind 0 the flag 0x8000 (on with cmd[2]). */
 void func_00188DD0(u16 *cmd)
 {
     u8 a[2], b[2];
     int on;
-    int k;
+    int k, c;
 
     a[0] = (u8)cmd[3];
     a[1] = (u8)cmd[4];
@@ -1046,10 +1046,11 @@ void func_00188DD0(u16 *cmd)
     case 1:
     case 2:
     case 3:
+        c = (u8)cmd[1];
         k = cmd[0];
         if (k < 0 || k >= 8)
             k = 8;
-        func_00190860(a, b, (u8)cmd[1], 1 << k, on);
+        func_00190860(a, b, c, 1 << k, on);
         break;
     }
 }
@@ -1243,7 +1244,7 @@ void func_001895F0(u16 *cmd)
     func_0018ACA0(c);
 }
 
-/* 0x00189620, 0xB4 bytes. Command: func_0018AD30 for officer cmd[0] if it is on the field
+/* 0x00189620, 0xB4 bytes, matching. Command: func_0018AD30 for officer cmd[0] if it is on the field
  * (the player's own for the player ids). */
 void func_00189620(u16 *cmd, int player)
 {
@@ -1252,8 +1253,11 @@ void func_00189620(u16 *cmd, int player)
     if (func_00185EC0(id) != 0) {
         id = func_0035DC70(func_00186480(player)) & 0xFFFF;
     } else {
-        u32 f = U32(REC88(id), 0x80);
-        int ok = 0;
+        u32 f;
+        int ok;
+
+        ok = 0;
+        f = U32(g_00693970[id], 0x80);
 
         if (f & 1)
             if ((f & 0x8C40002) ? 0 : 1)
@@ -1327,12 +1331,12 @@ void func_00189760(u16 *cmd, int player)
     ((float *)&g_005BD728)[1] = p[1];
 }
 
-/* 0x001898C0, 0x19C bytes. Command: officer cmd[1] (free) or its base gets a destination cell
+/* 0x001898C0, 0x19C bytes, matching. Command: officer cmd[1] (free) or its base gets a destination cell
  * (cmd[2], cmd[3]: a map cell, or with `fine` a 1000-unit cell). */
 void func_001898C0(short *cmd, int fine)
 {
     u32 id = func_00185E00(((u16 *)cmd)[1], 1);
-    u16 d[2], c[2];
+    u8 d[4], c[4];
     struct { float x, z; } __attribute__((aligned(8))) pos;
     u8 *o;
 
@@ -1340,23 +1344,23 @@ void func_001898C0(short *cmd, int fine)
         return;
     o = REC88(id);
     if (fine != 0) {
-        ((u8 *)d)[0] = ((u16 *)cmd)[2];
-        ((u8 *)d)[1] = ((u16 *)cmd)[3];
-        ((u8 *)c)[0] = (int)((u8 *)d)[0] / 5;
-        ((u8 *)c)[1] = (int)((u8 *)d)[1] / 5;
+        d[0] = ((u16 *)cmd)[2];
+        d[1] = ((u16 *)cmd)[3];
+        c[0] = (int)d[0] / 5;
+        c[1] = (int)d[1] / 5;
     } else {
-        ((u8 *)c)[0] = ((u16 *)cmd)[2];
-        ((u8 *)c)[1] = ((u16 *)cmd)[3];
-        func_001F1640((u8 *)c, (short int *)d);
+        c[0] = ((u16 *)cmd)[2];
+        c[1] = ((u16 *)cmd)[3];
+        func_001F1640(c, (short int *)d);
     }
-    pos.x = (float)(int)((u8 *)d)[0] * 1000.0f + 500.0f;
-    pos.z = (float)(int)((u8 *)d)[1] * 1000.0f + 500.0f;
+    pos.x = (float)(int)d[0] * 1000.0f + 500.0f;
+    pos.z = (float)(int)d[1] * 1000.0f + 500.0f;
     if (((u16 *)cmd)[0] == 0 && U32(o, 0x10) < 0x47) {
         func_001D4F00(BASE68(U32(o, 0x10)), (const long long unsigned int *)&pos, (const short unsigned int *)c);
     } else {
         *(__typeof__(pos) *)(o + 0x38) = pos;
         U32(o, 0x84) |= 0x10;
-        *(u16 *)(o + 0x44) = c[0];
+        *(u16 *)(o + 0x44) = *(u16 *)c;
     }
 }
 
@@ -1895,18 +1899,32 @@ void func_0018B890(void)
 {
 }
 
-/* 0x0018B8A0, 0x15C bytes. Clears the objectives (all of result 3, none current, no
+/* The objectives object (0x005BA7E8) as a pointer the original keeps in one register (an
+ * object's address, not an array's, so MWCC does not fold it into each access). */
+#ifndef SW2E_PC
+extern struct { u8 b[0x172C]; } g_005BA7E8_obj;
+#endif
+static inline u8 *sc_objs(void)
+{
+#ifdef SW2E_PC
+    return OBJ(0);
+#else
+    return (u8 *)&g_005BA7E8_obj;
+#endif
+}
+
+/* 0x0018B8A0, 0x15C bytes, matching. Clears the objectives (all of result 3, none current, no
  * markers). */
 void func_0018B8A0(void)
 {
-    u8 *r = OBJ(0);
     u32 k;
+    u8 *r = sc_objs();
 
-    g_005BBF0C = 0x10;
-    g_005BBEE8 = 0;
-    g_005BBF10 = 0;
+    S32(r, 0x1724) = 0x10;              /* g_005BBF0C */
+    S32(r, 0x1700) = 0;                 /* g_005BBEE8 */
+    S32(r, 0x1728) = 0;                 /* g_005BBF10 */
     for (k = 0; k < 8; k++)
-        g_005BBEEC[k] = -1;
+        S32(r, 0x1704 + k * 4) = -1;    /* g_005BBEEC[k] */
     for (k = 0; k < 0x10; k++, r += 0x170) {
         r[0] = 0;
         r[1] = 0;

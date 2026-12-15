@@ -310,6 +310,34 @@ What makes the compiler produce the game's exact code, learnt so far:
 - A float constant must be the game's exact bits: write the decimal that rounds to it
   (`0.0019999999f` for 0x3B03126E).
 
+### Rules found in the 2026-12-15 pass (33.5 % -> 35.6 %)
+
+- Big functions far from matching are often plain logic slips: read the original's control flow
+  first (switch fall-through, inverted branches, a call that belongs after the switch). Several
+  matches this time were real behaviour fixes.
+- "Tiny wrapper, big original": the original inlines a file-local helper; make it `static inline`
+  (a test passed as a function pointer is inlined too).
+- GS sprite packets (`func_00105860` + XYZ2 words): write XYZ as
+  `zz | ((long long)x | (long long)((yy*0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10)` with
+  `yy = y * 0x280 / 0x1E0 * 0x1C0 / 0x200`; the second corner's x through an `int xx` computed
+  just before its store; grey colours as `g | g << 8 | g << 0x10 | a << 0x18 | K` with `u64 g`.
+- Tables reached at +4 / +8 through separate `lui`/`addiu` bases are separate symbols
+  (`g_00442034`, `g_00442038`), not offsets from one base.
+- `daddiu sN, zero, imm` = a constant assigned to a `u8` local kept in a register.
+- `andi 0xff` in both paths of a float-to-unsigned conversion: `u8 g = (u8)(f * 128.0f)`.
+- `const` on a read-only table lets the loads move ahead of stores.
+- Pad "ready" tests through the pad struct (`(ready & 1) ? (conn & 1) == 1 : 0`); plain u8
+  globals let MWCC reuse a loaded byte the original reloads.
+- `(u8 *)&struct_object` keeps one base register; an array symbol gets folded into each access.
+- List windows that recompute `y + K + i*0x18` every pass: `#pragma opt_strength_reduction off`;
+  the loop preheader is `if (n != 0) { f = flags; do ... while }`.
+- A clamp giving `slti at` / `bne`: `MAX0(v) > n-1 ? n-1 : MAX0(v)`; `lv <= b` gives `slt at`
+  where `b >= lv` gives `slt v0`.
+- Stores to a local array the C never reads: a callee got the address of its last element.
+- Blockers met again: Sony inline-asm matrix copies (`lq`/`sq` on a2..t1), helpers that must be
+  static but are called from other files, values kept in caller-saved registers across calls into
+  other files, `min.s`/`max.s`.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

@@ -86,7 +86,14 @@ extern u8 g_007BC0F0[0x18];
 #define false 0
 
 extern u8 g_00417650[];
-extern u8 g_00418EF0[0x21];
+/* 0x1E-byte records at 0x418EF0 (read by func_0039E8C0). */
+typedef struct {
+    short s[8];
+    u8 f10, f11, f12, f13, f14, f15, f16, f17;
+    u8 a[3];
+    u8 b[3];
+} Rec418EF0;
+extern Rec418EF0 g_00418EF0[];
 extern u8 g_0041C080[];
 extern u8 g_0041C0C0[];
 extern u8 g_0041C0E0[0x44];
@@ -2268,54 +2275,48 @@ void func_0039E490(void)
     }
 }
 
-/* 0x0039E8C0, 0x238 bytes. */
+/* 0x0039E8C0, 0x238 bytes, matching. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_0039E8C0(int param_1)
 {
-    int iVar3;
-    short * psVar5;
-    int sVar1;
-    int uVar2;
-    int uVar4;
+    u8 *p;
+    int k;
+    int t;
+    int i;
 
-    psVar5 = (short *)PS2_PTR((*(u32 *)g_005BA6A0 + ((int)param_1 + 0x1A4) * 0x2C));
-    uVar4 = func_0039E720(param_1);
-    iVar3 = func_0039E7C0(param_1);
-    sVar1 = (short)param_1 * 2;
-    iVar3 = iVar3 * 0x1E;
-    *psVar5 = sVar1 + 0x2D3;
-    psVar5[1] = sVar1 + 0x2D4;
-    *(u8 *)(psVar5 + 2) = ((g_00418EF0 + 0x10))[iVar3];
-    uVar2 = func_0039E740(param_1);
-    *(u8 *)PS2_PTR(((int)PS2_ADDR(psVar5) + 5)) = uVar2;
-    uVar2 = func_0039E6E0(param_1);
-    *(u8 *)(psVar5 + 3) = uVar2;
-    *(char *)PS2_PTR(((int)PS2_ADDR(psVar5) + 7)) = (char)uVar4;
-    *(u8 *)(psVar5 + 4) = ((g_00418EF0 + 0x11))[iVar3];
-    uVar2 = func_001707A0(uVar4, 0);
-    *(u8 *)PS2_PTR(((int)PS2_ADDR(psVar5) + 9)) = uVar2;
-    *(u8 *)(psVar5 + 5) = 0;
-    psVar5[6] = *(short *)(g_00418EF0 + iVar3);
-    psVar5[7] = *(short *)((g_00418EF0 + 0x2) + iVar3);
-    psVar5[8] = *(short *)((g_00418EF0 + 0x4) + iVar3);
-    psVar5[9] = *(short *)((g_00418EF0 + 0x6) + iVar3);
-    psVar5[10] = *(short *)((g_00418EF0 + 0x8) + iVar3);
-    psVar5[0xB] = *(short *)((g_00418EF0 + 0xA) + iVar3);
-    psVar5[0xC] = *(short *)((g_00418EF0 + 0xC) + iVar3);
-    psVar5[0xD] = *(short *)((g_00418EF0 + 0xE) + iVar3);
-    *(u8 *)(psVar5 + 0xE) = ((g_00418EF0 + 0x12))[iVar3];
-    *(u8 *)PS2_PTR(((int)PS2_ADDR(psVar5) + 0x1D)) = ((g_00418EF0 + 0x13))[iVar3];
-    *(u8 *)(psVar5 + 0xF) = ((g_00418EF0 + 0x14))[iVar3];
-    *(u8 *)PS2_PTR(((int)PS2_ADDR(psVar5) + 0x1F)) = ((g_00418EF0 + 0x15))[iVar3];
-    psVar5[0x10] = (u16)(u8)((g_00418EF0 + 0x16))[iVar3];
-    *(u8 *)(psVar5 + 0x11) = ((g_00418EF0 + 0x18))[iVar3];
-    *(u8 *)PS2_PTR(((int)PS2_ADDR(psVar5) + 0x25)) = ((g_00418EF0 + 0x1B))[iVar3];
-    *(u8 *)PS2_PTR(((int)PS2_ADDR(psVar5) + 0x23)) = ((g_00418EF0 + 0x19))[iVar3];
-    *(u8 *)(psVar5 + 0x13) = ((g_00418EF0 + 0x1C))[iVar3];
-    *(u8 *)(psVar5 + 0x12) = ((g_00418EF0 + 0x1A))[iVar3];
-    *(u8 *)PS2_PTR(((int)PS2_ADDR(psVar5) + 0x27)) = ((g_00418EF0 + 0x1D))[iVar3];
-    psVar5[0x14] = 2;
-    psVar5[0x15] = 0;
+    p = (u8 *)PS2_PTR(*(u32 *)g_005BA6A0) + (param_1 + 0x1A4) * 0x2C;
+    k = func_0039E720(param_1);
+    t = func_0039E7C0(param_1);
+    *(short *)(p + 0) = param_1 * 2 + 0x2D3;
+    *(short *)(p + 2) = param_1 * 2 + 0x2D4;
+    p[4] = g_00418EF0[t].f10;
+    p[5] = func_0039E740(param_1);
+    p[6] = func_0039E6E0(param_1);
+    p[7] = k;
+    p[8] = g_00418EF0[t].f11;
+    p[9] = func_001707A0(k, 0);
+    p[10] = 0;
+    *(short *)(p + 0xC) = g_00418EF0[t].s[0];
+    *(short *)(p + 0xE) = g_00418EF0[t].s[1];
+    *(short *)(p + 0x10) = g_00418EF0[t].s[2];
+    *(short *)(p + 0x12) = g_00418EF0[t].s[3];
+    *(short *)(p + 0x14) = g_00418EF0[t].s[4];
+    *(short *)(p + 0x16) = g_00418EF0[t].s[5];
+    *(short *)(p + 0x18) = g_00418EF0[t].s[6];
+    *(short *)(p + 0x1A) = g_00418EF0[t].s[7];
+    p[0x1C] = g_00418EF0[t].f12;
+    p[0x1D] = g_00418EF0[t].f13;
+    p[0x1E] = g_00418EF0[t].f14;
+    p[0x1F] = g_00418EF0[t].f15;
+    *(u16 *)(p + 0x20) = g_00418EF0[t].f16;
+    for (i = 0; i < 3; i++) {
+        p[0x22 + i] = g_00418EF0[t].a[i];
+        p[0x25 + i] = g_00418EF0[t].b[i];
+    }
+    *(u32 *)(p + 0x28) = 2;
 }
+#pragma pop
 
 /* 0x0039EF80, 0x2C bytes, matching. */
 void func_0039EF80(int param_1)
@@ -4715,115 +4716,54 @@ void func_003AE2D0(void)
 }
 
 /* 0x003AE420, 0x368 bytes. */
+#define MAX_E(x, lo) ((x) > (lo) ? (x) : (lo))
+#define CLAMP_E(x, lo, hi) (MAX_E(x, lo) > (hi) ? (hi) : MAX_E(x, lo))
+#define TBL_B(l, g) (*(int *)(g_0041C0E0 + ((l) * 5 + (g)) * 4))
+#define MORALE_B(i) ((u8)func_0036B6C0(0, func_00362320(i)) * *(int *)(g_0041C0E0 + 0x40 + func_003625B0() * 4))
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
 void func_003AE420(void)
 {
-    int iVar1;
-    int iVar3;
-    int iVar6;
-    int iVar7;
-    int iVar8;
-    int iVar9;
-    int lVar4;
-    u32 uVar2;
-    int uVar5;
+    u8 *m;
+    int i;
+    int base;
+    int k;
+    int sum;
+    int l;
+    u32 c;
+    int v;
 
-    iVar1 = PS2_ADDR(func_0021A630());
-    iVar7 = 0;
-    do {
-        if (*(int *)PS2_PTR((iVar7 * 0x48 + 0x669E00)) == 0) {
-            *(u32 *)PS2_PTR((iVar1 + iVar7 * 4 + 0x1B08)) = 0;
+    m = func_0021A630();
+    for (i = 0; i < 2; i++) {
+        if (*(int *)(g_00669D60 + i * 0x48 + 0xA0) == 0) {
+            *(u32 *)(m + i * 4 + 0x1B08) = 0;
+            continue;
         }
-        else {
-            iVar6 = *(int *)PS2_PTR((iVar7 * 0x48 + 0x669DEC)) << 1;
-            if (iVar6 < 1) {
-                iVar8 = 0;
+        base = *(int *)(g_00669D60 + i * 0x48 + 0x8C) * 2;
+        base = CLAMP_E(base, 0, 9999);
+        k = 0;
+        sum = 0;
+        do {
+            if (func_00362160(1, k) != 0x252) {
+                c = (u8)func_0036B4D0(0, func_00362320(i), k);
+                l = func_0021A640(k);
+                if (l < 3)
+                    sum += c * TBL_B(l, func_003625B0());
             }
-            else {
-                iVar8 = iVar6;
-            }
-            if (iVar8 < 10000) {
-                if (iVar6 < 1) {
-                    iVar6 = 0;
-                }
-            }
-            else {
-                iVar6 = 9999;
-            }
-            iVar8 = 0;
-            iVar9 = 0;
-            do {
-                lVar4 = func_00362160(1, iVar8);
-                if (lVar4 != 0x252) {
-                    uVar5 = func_00362320(iVar7);
-                    uVar2 = func_0036B4D0(0, uVar5, iVar8);
-                    lVar4 = func_0021A640(iVar8);
-                    if (lVar4 < 3) {
-                        iVar3 = func_003625B0();
-                        iVar9 = iVar9 + (uVar2 & 0xFF) * *(int *)(g_0041C0E0 + ((int)lVar4 * 5 + iVar3) * 4);
-                    }
-                }
-                iVar8 = iVar8 + 1;
-            } while (iVar8 < 8);
-            lVar4 = func_0036B8C0(0);
-            if (lVar4 < 8) {
-                uVar5 = func_00362320(iVar7);
-                uVar2 = func_0036B4D0(0, uVar5, 8);
-                uVar5 = func_0036B8C0(0);
-                lVar4 = func_0021A640(uVar5);
-                if (lVar4 < 3) {
-                    iVar8 = func_003625B0();
-                    iVar9 = iVar9 + (uVar2 & 0xFF) * *(int *)(g_0041C0E0 + ((int)lVar4 * 5 + iVar8) * 4);
-                }
-            }
-            uVar5 = func_00362320(iVar7);
-            uVar2 = func_0036B6C0(0, uVar5);
-            iVar8 = func_003625B0();
-            if ((int)((uVar2 & 0xFF) * *(int *)((g_0041C0E0 + 0x40) + iVar8 * 4)) < 1) {
-                iVar8 = 0;
-            }
-            else {
-                uVar5 = func_00362320(iVar7);
-                uVar2 = func_0036B6C0(0, uVar5);
-                iVar8 = func_003625B0();
-                iVar8 = (uVar2 & 0xFF) * *(int *)((g_0041C0E0 + 0x40) + iVar8 * 4);
-            }
-            if (iVar8 < 10000) {
-                uVar5 = func_00362320(iVar7);
-                uVar2 = func_0036B6C0(0, uVar5);
-                iVar8 = func_003625B0();
-                if ((int)((uVar2 & 0xFF) * *(int *)((g_0041C0E0 + 0x40) + iVar8 * 4)) < 1) {
-                    iVar8 = 0;
-                }
-                else {
-                    uVar5 = func_00362320(iVar7);
-                    uVar2 = func_0036B6C0(0, uVar5);
-                    iVar8 = func_003625B0();
-                    iVar8 = (uVar2 & 0xFF) * *(int *)((g_0041C0E0 + 0x40) + iVar8 * 4);
-                }
-            }
-            else {
-                iVar8 = 9999;
-            }
-            iVar6 = (iVar8 + iVar6 + iVar9) * 2;
-            if (iVar6 < 1) {
-                iVar8 = 0;
-            }
-            else {
-                iVar8 = iVar6;
-            }
-            if (iVar8 < 10000) {
-                if (iVar6 < 1) {
-                    iVar6 = 0;
-                }
-            }
-            else {
-                iVar6 = 9999;
-            }
-            *(int *)PS2_PTR((iVar1 + iVar7 * 4 + 0x1B08)) = iVar6;
+            k++;
+        } while (k < 8);
+        if (func_0036B8C0(0) < 8) {
+            c = (u8)func_0036B4D0(0, func_00362320(i), 8);
+            l = func_0021A640(func_0036B8C0(0));
+            if (l < 3)
+                sum += c * TBL_B(l, func_003625B0());
         }
-        iVar7 = iVar7 + 1;
-    } while (iVar7 < 2);
+        v = (CLAMP_E(MORALE_B(i), 0, 9999) + (base + sum)) * 2;
+        *(u32 *)(m + i * 4 + 0x1B08) = CLAMP_E(v, 0, 9999);
+    }
 }
+#pragma pop
 
 /* 0x003AE790, 0x90 bytes, matching. */
 int func_003AE790(void)
@@ -6210,68 +6150,51 @@ void func_003D4600(int param_1, int param_2, int param_3, int param_4, int param
     } while (k < 9);
 }
 
-/* 0x003D94D0, 0x1D0 bytes. */
+/* 0x003D94D0, 0x1D0 bytes, matching. */
 void func_003D94D0(int param_1)
 {
-    int iVar1;
-    int iVar2;
-    int iVar4;
-    int iVar6;
-    int iVar7;
-    int * piVar3;
-    int * piVar5;
+    int i;
+    int j;
+    int a;
+    int k;
+    int *q;
+    int b;
+    int *p;
 
-    piVar3 = (int *)func_003D9450();
-    iVar1 = piVar3[5];
-    if (iVar1 == *piVar3 + -1) {
-        *piVar3 = iVar1;
-        piVar3[1] = piVar3[5] + 1;
-        piVar3[2] = piVar3[5] + 2;
-        piVar3[3] = piVar3[5] + 3;
-        piVar3[4] = piVar3[5] + 4;
+    p = (int *)func_003D9450();
+    a = 0;
+    b = 0;
+    if (p[5] == p[0] - 1) {
+        p[0] = p[5];
+        p[1] = p[5] + 1;
+        p[2] = p[5] + 2;
+        p[3] = p[5] + 3;
+        p[4] = p[5] + 4;
     }
-    else if (iVar1 == piVar3[4] + 1) {
-        *piVar3 = iVar1 + -4;
-        piVar3[1] = piVar3[5] + -3;
-        piVar3[2] = piVar3[5] + -2;
-        piVar3[3] = piVar3[5] + -1;
-        piVar3[4] = piVar3[5];
+    else if (p[5] == p[4] + 1) {
+        p[0] = p[5] - 4;
+        p[1] = p[5] - 3;
+        p[2] = p[5] - 2;
+        p[3] = p[5] - 1;
+        p[4] = p[5];
     }
-    iVar1 = piVar3[6];
-    iVar2 = piVar3[0x10];
-    if (piVar3[piVar3[5] + 0x1B] + -1 < 9) {
-        iVar4 = (piVar3[piVar3[5] + 0x1B] + -1) * 4;
-    }
-    else {
-        iVar4 = 0x24;
-    }
-    iVar4 = *(int *)PS2_PTR(((int)PS2_ADDR(piVar3) + iVar4 + 0x18));
-    iVar7 = 0;
-    piVar5 = piVar3;
-    while( true ) {
-        iVar6 = piVar3[piVar3[5] + 0x1B];
-        if (9 < iVar6) {
-            iVar6 = 10;
-        }
-        if (iVar6 <= iVar7) break;
-        if (param_1 == 0) {
-            if (iVar1 + -1 < iVar2) {
-                if (iVar2 < iVar4 + 1) {
-                    return;
-                }
-                iVar6 = piVar3[0x10] + -9 + iVar7;
-            }
-            else {
-                iVar6 = piVar3[0x10] + iVar7;
-            }
-        }
-        else {
-            iVar6 = iVar7;
-        }
-        iVar7 = iVar7 + 1;
-        piVar5[0x11] = piVar3[piVar3[5] * 0x19F + iVar6 + 0x26];
-        piVar5[6] = iVar6;
-        piVar5 = piVar5 + 1;
+    if (p[16] <= p[6] - 1)
+        a = 1;
+    k = p[p[5] + 0x1B] - 1;
+    if (p[16] >= p[(k < 9 ? k : 9) + 6] + 1)
+        b = 1;
+    for (i = 0, q = p; i < (p[p[5] + 0x1B] < 10 ? p[p[5] + 0x1B] : 10); i++) {
+        if (param_1 != 0)
+            j = i;
+        else if (a != 0)
+            j = p[16] + i;
+        else if (b != 0)
+            j = p[16] - 9 + i;
+        else
+            break;
+        q[0x11] = (p + p[5] * 0x19F)[j + 0x26];
+        q[6] = j;
+        q++;
     }
 }
 

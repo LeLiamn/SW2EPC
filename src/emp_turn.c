@@ -1221,7 +1221,7 @@ int func_003246C0(int p, u32 *out)
 
 /* Officer `o`'s level after a battle: the first table entry (0x00428348, 20 bounds) its points
  * fall below the next of, else 0x13. */
-static int turn_level(u32 v)
+static inline int turn_level(u32 v)
 {
     u32 *t = (u32 *)PS2_PTR(0x00428348);
     int k, lv = 0;
@@ -1240,7 +1240,7 @@ static int turn_level(u32 v)
 /* The officers `list` (n) after a battle won (`won`) or lost: their troops x 9/10 (won) or
  * 7/10 (at least 100 kept when they had 100), points + 10 (won) or 5 x the square root of the
  * other side's strength `other`, and their level from the points. */
-static void turn_after(u32 *list, int n, int won, int other)
+static inline void turn_after(u32 *list, int n, int won, int other)
 {
     float s = (float)other;
     int k;
@@ -1931,8 +1931,9 @@ void func_00326660(void)
 void func_003266D0(void)
 {
     int *p = AFTER2();
-    int slots[12], n = 0, k, prov, to;
+    int prov, to;
     u32 list[10];
+    int slots[12], n = 0, k;
 
     if (func_0030DFA0() != 0) {
         func_003264A0(10);

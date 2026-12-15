@@ -14,6 +14,14 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 extern u8 g_007A2034[0x18];
+#ifndef SW2E_PC
+/* The original callers here pass the float last (same registers: a0-a3 then f12). */
+#define SW2E_OWN_PROTO_func_002C4F40
+void func_002C4F40(char *s, int x, int y, int a, int b, int c, float size);
+#define TEXT_AT(f, s, x, y, a, b, c) func_002C4F40(s, x, y, a, b, c, f)
+#else
+#define TEXT_AT(f, s, x, y, a, b, c) func_002C4F40(f, s, x, y, a, b, c)
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -702,7 +710,7 @@ void func_002EEB60(int param_1, int param_2)
     }
 }
 
-/* 0x0037FB60, 0x1F0 bytes. */
+/* 0x0037FB60, 0x1F0 bytes, matching. */
 extern char g_00459558[];
 void func_0037FB60(int param_1, int x, int y, int param_4, int param_5)
 {
@@ -713,7 +721,7 @@ void func_0037FB60(int param_1, int x, int y, int param_4, int param_5)
     func_003B5970(x + 0x14, y + 0x78, 0, 0x98, 0x18, 0x80, 1);
     func_001ABEA0((u8 *)PS2_PTR(param_1), 300, x + 0x1E, y + 0x79, 0, 0x38, 0x14, 0, 0, 0x38, 0x14, 0x80, 1, 0);
     func_001204B0(buf, g_00459558, param_5);
-    func_002C4F40(16.0f, buf, x + 0x60, y + 0x7C, 1, 0, 6);
+    TEXT_AT(16.0f, buf, x + 0x60, y + 0x7C, 1, 0, 6);
     *(u32 *)(g_0056CCA4) = 6;
     *(u32 *)(g_0056CCA4 + 0x4) = 6;
     *(u32 *)(g_0056CCA4 + 0x8) = 6;

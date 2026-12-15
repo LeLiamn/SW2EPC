@@ -1792,32 +1792,41 @@ u8 *func_0034E910(u8 *st)
 void func_0034E930(u8 *st)
 {
     int side = func_0034B160((int)PS2_ADDR(st));
+    int e;
     u8 *g;
+    int m;
+    u32 k;
+    u32 x;
+    u32 best;
+    int v;
 
     if (func_0036D300() == 0 && side == 0)
         return;
-    if (st[10] == 0)
+    if (st[10] != 0)
+        st[10]--;
+    if (st[10] != 0)
         return;
-    if (--st[10] != 0 || func_0033F7D0(side, 1) <= 2 || (g = func_0034E910(st)) == 0)
+    if (func_0033F7D0(side, 1) < 3)
         return;
-    {
-        int e = func_003F6C10(func_0035D5A0(side)), m = func_003F7090(func_003F6C10(side), e);
-        u32 best = 6, k;
-
-        if ((m >= 1 && RANDOM() % 100 <= 0x4F) || RANDOM() % 100 >= 0x14)
-            return;
-        for (k = 0; k < 6; k++) {
-            u32 x = func_003F6CA0(side, k);
-            int v;
-
-            if (x < 10 && func_003F77F0(side, k) != 0 && (v = func_003F7090(x, e), m < v && v >= 0)
-                && (best > 5 || RANDOM() % 100 < 0x32))
-                best = k;
-        }
-        if (best < 6) {
-            func_003F7920(side, best, GROUP_INDEX(g));
-            st[10] = 0x1E;
-        }
+    g = func_0034E910(st);
+    if (g == 0)
+        return;
+    e = func_003F6C10(func_0035D5A0(side));
+    m = func_003F7090(func_003F6C10(side), e);
+    if (m > 0 && RANDOM() % 100 < 0x50)
+        return;
+    if (RANDOM() % 100 >= 0x14)
+        return;
+    best = 6;
+    for (k = 0; k < 6; k++) {
+        x = func_003F6CA0(side, k);
+        if (x < 10 && func_003F77F0(side, k) != 0 && (v = func_003F7090(x, e), m < v) && v >= 0
+            && (best >= 6 || RANDOM() % 100 < 0x32))
+            best = k;
+    }
+    if (best < 6) {
+        func_003F7920(side, best, GROUP_INDEX(g));
+        st[10] = 0x1E;
     }
 }
 

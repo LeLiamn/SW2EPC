@@ -2242,51 +2242,46 @@ void func_002D8280(u8 *param_1)
   return;
 }
 
-/* 0x002D8730, 0x1D4 bytes. */
+/* 0x002D8730, 0x1D4 bytes, matching. Writes into `out` the text of line `kind` (0-4) for object `o`'s
+ * mode (+0x70: 1, 2 or other). */
+extern char g_004426C0[], g_004426E0[], g_00442700[], g_00442718[], g_00442720[], g_00442740[];
+extern char g_00442760[], g_00442778[], g_00442780[], g_00442790[];
 void func_002D8730(u8 *param_1, int param_2, int param_3)
 {
-    u8 auStack_400[1024];
-    unsigned long long uVar1;
+    char buf[1024];
 
-  
-  if (*(int *)(param_1 + 0x70) == 1) {
-    uVar1 = func_0022DBB0();
-    func_001204B0(auStack_400,PS2_PTR(0x4426c0),uVar1);
-  }
-  else if (*(int *)(param_1 + 0x70) == 2) {
-    uVar1 = func_0022DBB0();
-    func_001204B0(auStack_400,PS2_PTR(0x4426e0),uVar1);
-  }
-  else {
-    uVar1 = func_0022DBB0();
-    func_001204B0(auStack_400,PS2_PTR(0x442700),uVar1);
-  }
-  switch(param_2) {
-  case 0:
-    if (*(int *)(param_1 + 0x70) == 1) {
-      func_001204B0(PS2_PTR(param_3),PS2_PTR(0x442718),0x442720);
-      return;
+    if (*(int *)(param_1 + 0x70) == 1)
+        func_001204B0(buf, g_004426C0, func_0022DBB0());
+    else if (*(int *)(param_1 + 0x70) == 2)
+        func_001204B0(buf, g_004426E0, func_0022DBB0());
+    else
+        func_001204B0(buf, g_00442700, func_0022DBB0());
+    switch (param_2) {
+    case 0:
+        if (*(int *)(param_1 + 0x70) == 1) {
+            func_001204B0(PS2_PTR(param_3), g_00442718, g_00442720);
+            return;
+        }
+        if (*(int *)(param_1 + 0x70) == 2)
+            func_001204B0(PS2_PTR(param_3), g_00442718, g_00442740);
+        else
+            func_001204B0(PS2_PTR(param_3), g_00442718, g_00442760);
+        break;
+    case 1:
+        func_001204B0(PS2_PTR(param_3), g_00442718, buf);
+        break;
+    case 2:
+        func_001204B0(PS2_PTR(param_3), g_00442778, buf, buf);
+        break;
+    case 3:
+        func_001204B0(PS2_PTR(param_3), g_00442778, buf, g_00442780);
+        break;
+    case 4:
+        func_001204B0(PS2_PTR(param_3), g_00442778, buf, g_00442790);
+        break;
+    case 5:
+        break;
     }
-    if (*(int *)(param_1 + 0x70) == 2) {
-      func_001204B0(PS2_PTR(param_3),PS2_PTR(0x442718),0x442740);
-    }
-    else {
-      func_001204B0(PS2_PTR(param_3),PS2_PTR(0x442718),0x442760);
-    }
-    break;
-  case 1:
-    func_001204B0(PS2_PTR(param_3),PS2_PTR(0x442718),auStack_400);
-    break;
-  case 2:
-    func_001204B0(PS2_PTR(param_3),PS2_PTR(0x442778),auStack_400,auStack_400);
-    break;
-  case 3:
-    func_001204B0(PS2_PTR(param_3),PS2_PTR(0x442778),auStack_400,0x442780);
-    break;
-  case 4:
-    func_001204B0(PS2_PTR(param_3),PS2_PTR(0x442778),auStack_400,0x442790);
-  }
-  return;
 }
 
 /* MISSING ['0x45d610'] */

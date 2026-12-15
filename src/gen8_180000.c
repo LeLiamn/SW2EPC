@@ -2896,15 +2896,15 @@ int func_003A9C20(void)
 void func_003AC220(void)
 {
     int aiStack_60[24];
-    u8 * iVar1;
-    u8 * iVar3;
-    int iVar4;
-    int iVar5;
-    u8 * iVar6;
     u8 * iVar7;
-    int iVar9;
+    int iVar4;
+    u8 * iVar1;
+    int iVar5;
     int * piVar2;
     int * piVar8;
+    int iVar9;
+    u8 * iVar3;
+    u8 * iVar6;
 
     iVar1 = func_0021A630();
     iVar9 = 0;

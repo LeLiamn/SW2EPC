@@ -2095,7 +2095,7 @@ int func_0016A3D0(Unit *u, Unit *v, u8 *hit)
 void func_0016A6E0(Unit *u, u8 *hit, void *a, short n)
 {
     u8 *h = PTR(PS2_LOADP(u8 *, u + 0x210), 0x14);
-    long long d;
+    u16 d;
     short m;
     int fl;
 

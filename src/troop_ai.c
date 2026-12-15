@@ -379,7 +379,7 @@ void func_0027CCF0(u8 *s)
     }
 }
 
-/* 0x0027D050, 0x14C bytes. Now and then a soldier drops a healing item (8 or 9) for its
+/* 0x0027D050, 0x14C bytes, matching. Now and then a soldier drops a healing item (8 or 9) for its
  * commander below a quarter of its life (or 50). */
 int func_0027D050(u8 *s, u8 *t)
 {
@@ -389,7 +389,8 @@ int func_0027D050(u8 *s, u8 *t)
 
     if (RANDOM() % 100 >= n)
         return 0;
-    if (*(u16 *)(s + 0xA4) > 0u)
+    lim = *(u16 *)(s + 0xA4) > 0;
+    if (lim)
         return 0;
     l = (short *)(g_00693970 + SIDE_IDX(s) * 0xC0 + 0x10140);
     lim = l[0] / 4;

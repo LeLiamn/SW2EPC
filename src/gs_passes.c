@@ -180,10 +180,29 @@ extern u8 g_003FF220[];                   /* the microprogram */
 #define MPG_003FF220 0x003FF220
 #endif
 
-/* 0x002E7BA0, 0x48 bytes. Appends a VIF MSCAL of the microprogram at 0x3FF220 (DMA call?) and a
+#ifndef SW2E_PC
+/* A DMA tag (`tag`, `addr`) then the VIF codes 0x13000000 and `vif`, one word at a time through
+ * the scratchpad cursor (inlined). */
+static inline void gp_tag(u32 tag, u32 addr, u32 vif)
+{
+    u32 **c = (u32 **)0x70000158;
+    u32 *d = *c;
+
+    d[0] = tag;
+    d[1] = addr;
+    *c = d + 2;
+    *(*c)++ = 0x13000000;
+    *(*c)++ = vif;
+}
+#endif
+
+/* 0x002E7BA0, 0x48 bytes, matching. Appends a VIF MSCAL of the microprogram at 0x3FF220 (DMA call?) and a
  * FLUSHA. */
 void func_002E7BA0(void)
 {
+#ifndef SW2E_PC
+    gp_tag(0x50000000, MPG_003FF220, 0);
+#else
     u32 *p = SP_PKT;
 
     p[0] = 0x50000000;
@@ -195,6 +214,7 @@ void func_002E7BA0(void)
     p = SP_PKT;
     SP_PKT_SET(p + 1);
     *p = 0;
+#endif
 }
 
 /* 0x002E7BF0, 0x10C bytes. Uploads the glow constants to VU1: the eight vectors at 0x7A05C0, then

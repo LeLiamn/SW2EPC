@@ -400,7 +400,9 @@ void func_002821F0(int, int, int, int, int, int, int);
 void func_00282A80(int);
 void func_00282B00(int, int, int, int, unsigned char, int);
 void func_00283280(int, int, int, int, unsigned char, int);
+#ifndef SW2E_OWN_PROTO_func_00283600
 void func_00283600(int, int);
+#endif
 void func_00283CC0(int);
 void func_00283F70(unsigned char *, unsigned char *, int);
 void func_00283FA0(int, unsigned char *, unsigned char *);
@@ -438,7 +440,9 @@ void func_00211FB0(int, int *, unsigned char *);
 void func_00212C00(int);
 void func_002136F0(int);
 void func_00213B40(int, int);
+#ifndef SW2E_OWN_PROTO_func_00214040
 void func_00214040(int);
+#endif
 #endif
 
 #ifndef SW2E_FILE_BATTLE_MISSION_C
@@ -1920,7 +1924,6 @@ void func_0032BB10(void);
 void func_0032BB30(void);
 int func_0032BB70(void);
 void func_0032BBD0(void);
-int func_0032BFF0(int, int, int, int);
 unsigned char *func_0032C050(void);
 void func_0032C060(int);
 void func_0032C080(void);
@@ -2928,7 +2931,9 @@ void func_002F9410(int, int, int);
 int func_002F9480(int, int);
 void func_002F94C0(int, unsigned short);
 int func_002F9550(unsigned int);
+#ifndef SW2E_OWN_PROTO_func_002F95C0
 short func_002F95C0(int);
+#endif
 int func_002F9620(unsigned int);
 int func_002F9690(int, int *);
 int func_002F9730(int, int, int);
@@ -2967,7 +2972,9 @@ int func_002FA870(unsigned int);
 void func_002FA8E0(unsigned int, int);
 int func_002FA970(unsigned int);
 int func_002FA9E0(int, int);
+#ifndef SW2E_OWN_PROTO_func_002FAA50
 void func_002FAA50(int, int, unsigned char);
+#endif
 int func_002FAAD0(unsigned int);
 void func_002FAB40(int, int);
 int func_002FABC0(int);
@@ -8169,9 +8176,6 @@ int func_00230050(void);
 void func_00230090(void);
 void func_002300B0(int);
 void func_00230160(void);
-int func_00230FB0(void);
-int func_00230FC0(int);
-int func_00230FE0(int);
 void func_00231040(void);
 int func_00231180(void);
 int func_00231220(int);
@@ -9385,8 +9389,8 @@ void func_001FBED0(void);
 void func_001FC840(float, unsigned char *, float *);
 void func_001FCB10(void);
 void func_001FCCB0(float, unsigned char *, float *, unsigned int);
-void func_001FCF10(float, unsigned char *, float *, int, int, int);
-void func_001FD0B0(float, unsigned char *, float *, unsigned int, unsigned int, int);
+void func_001FCF10(unsigned char *, float *, int, int, int, float);
+void func_001FD0B0(unsigned char *, float *, unsigned int, unsigned int, int, float);
 #ifndef SW2E_OWN_PROTO_func_001FD4B0
 void func_001FD4B0(float, unsigned int, unsigned int, unsigned int);
 #endif

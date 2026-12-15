@@ -647,42 +647,47 @@ void func_001BE0F0(int k)
 }
 
 /* Resets a pool of actors with func_001492A0 and the default lights. */
-#define RESET_ACTORS(pool, n, a, b) \
-    do { int i_; for (i_ = 0; i_ < (n); i_++) { func_001492A0(pool[i_], 0, a, b); \
-        func_00149590(pool[i_], g_00425E00, g_00425E30, g_00425E60); pool[i_][0x20C] &= 0xFE; } } while (0)
+/* A pool entry's "in use" bit (bit 0, a signed one-bit field). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} MmBits8;
+#define IN_USE(p, off) (((MmBits8 *)((p) + (off)))->f0)
+
+#define RESET_ACTORS_K(k, pool, n, a, b) \
+    do { for (k = 0; k < (n); k++) { func_001492A0(pool[k], 0, a, b); \
+        func_00149590(pool[k], g_00425E00, g_00425E30, g_00425E60); IN_USE(pool[k], 0x20C) = 0; } } while (0)
+#define RESET_ACTORS(pool, n, a, b) do { int i_; RESET_ACTORS_K(i_, pool, n, a, b); } while (0)
 
 /* Resets a pool of objects. */
-#define RESET_OBJECTS(pool, n) \
-    do { int i_; for (i_ = 0; i_ < (n); i_++) { func_0014F8B0((unsigned int *)(pool[i_]), 0); pool[i_][0x168] &= 0xFE; } } while (0)
+#define RESET_OBJECTS_K(k, pool, n) \
+    do { for (k = 0; k < (n); k++) { func_0014F8B0((unsigned int *)(pool[k]), 0); IN_USE(pool[k], 0x168) = 0; } } while (0)
+#define RESET_OBJECTS(pool, n) do { int i_; RESET_OBJECTS_K(i_, pool, n); } while (0)
 
-/* 0x001BE1A0, 0x348 bytes. Resets every pool (all free). */
+/* 0x001BE1A0, 0x348 bytes, matching. Resets every pool (all free). */
 void func_001BE1A0(void)
 {
     int k;
 
-    RESET_ACTORS(g_006CC5D0, 0xC, 0x67, 0x2E);
+    RESET_ACTORS_K(k, g_006CC5D0, 0xC, 0x67, 0x2E);
     for (k = 0; k < 0x2D; k++) {
         func_001493B0(g_006C6630[k], 0, 0, 0x4F, 0x2F, 0x2E);
         func_00149590(g_006C6630[k], g_00425E00, g_00425E30, g_00425E60);
-        g_006C6630[k][0x20C] &= 0xFE;
+        IN_USE(g_006C6630[k], 0x20C) = 0;
     }
     for (k = 0; k < 4; k++) {
         func_001492A0(g_006C5DB0[k], 0, 10, 8);
         func_00148AB0(g_006C5DB0[k], 10);
-        g_006C5DB0[k][0x20C] &= 0xFE;
+        IN_USE(g_006C5DB0[k], 0x20C) = 0;
     }
-    RESET_ACTORS(g_006AE040, 2, 0x67, 0x2E);
-    RESET_OBJECTS(g_006B2E80, 0xB7);
-    RESET_ACTORS(g_006AFB80, 0x18, 0x14, 8);
+    RESET_ACTORS_K(k, g_006AE040, 2, 0x67, 0x2E);
+    RESET_OBJECTS_K(k, g_006B2E80, 0xB7);
+    RESET_ACTORS_K(k, g_006AFB80, 0x18, 0x14, 8);
     RESET_OBJECTS(g_006AC940, 0x10);
-    RESET_ACTORS(g_006AB840, 8, 0x14, 8);
+    RESET_ACTORS_K(k, g_006AB840, 8, 0x14, 8);
     RESET_OBJECTS(g_006AE480, 0x10);
 }
 
 /* The first free actor (bit 0 of +0x20C clear) or object (bit 0 of +0x168) of a pool. */
-typedef struct {
-    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
-} MmBits8;
 
 #define FIRST_FREE(pool, n, off) \
     do { u8 *p_ = pool[0]; int i_; \

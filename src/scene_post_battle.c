@@ -973,20 +973,42 @@ void func_0021BC80(void)
     }
 }
 
-/* Entry of the item screen's data for each scenario (func_003623B0), 0 when none. */
-static const u8 s_scenario_entry[0x1E] = {
-    0x56, 0x44, 0x52, 0x4F, 0x48, 0x5B, 0x50, 0x49, 0x43, 0x57, 0x51, 0x4C, 0x47, 0x46, 0x58,
-    0x53, 0x54, 0x45, 0x4E, 0x5D, 0x4D, 0x42, 0x4A, 0x5A, 0x4B, 0x4A, 0x42, 0x55, 0x5C, 0x45,
-};
-
-/* 0x0021BE80, 0x138 bytes. LINKDATA entry loaded by enter for the current scenario (a switch in
- * the original). */
+/* 0x0021BE80, 0x138 bytes, matching. LINKDATA entry loaded by enter for the current scenario (0 when
+ * none). */
 int func_0021BE80(void)
 {
-    u32 scenario = func_003623B0();
-
-    if (scenario < 0x1E)
-        return s_scenario_entry[scenario];
+    switch (func_003623B0()) {
+    case 0: return 0x56;
+    case 1: return 0x44;
+    case 2: return 0x52;
+    case 3: return 0x4F;
+    case 4: return 0x48;
+    case 5: return 0x5B;
+    case 6: return 0x50;
+    case 7: return 0x49;
+    case 8: return 0x43;
+    case 9: return 0x57;
+    case 10: return 0x51;
+    case 11: return 0x4C;
+    case 12: return 0x47;
+    case 13: return 0x46;
+    case 14: return 0x58;
+    case 15: return 0x53;
+    case 16: return 0x54;
+    case 17: return 0x45;
+    case 18: return 0x4E;
+    case 19: return 0x5D;
+    case 20: return 0x4D;
+    case 21: return 0x42;
+    case 22: return 0x4A;
+    case 23: return 0x5A;
+    case 24: return 0x4B;
+    case 28: return 0x5C;
+    case 27: return 0x55;
+    case 26: return 0x42;
+    case 29: return 0x45;
+    case 25: return 0x4A;
+    }
     return 0;
 }
 

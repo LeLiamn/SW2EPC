@@ -1105,28 +1105,43 @@ void func_001CAF50(u8 *o)
 } while (0)
 
 /* A mesh's two packet buffers (GIF tag and identity scales). */
-#define MESH_BUFFERS(p) do {                                            \
-    u8 *b_ = (p);                                                       \
-    u32 j_;                                                             \
-    for (j_ = 0; j_ < 2; j_++, b_ += 0x130) {                           \
-        *(u32 *)(b_ + 0) = 0; *(u32 *)(b_ + 4) = 0;                     \
-        *(u32 *)(b_ + 8) = 0x11000000;                                  \
-        *(u64 *)(b_ + 0x60) = 0x303E400000008004ULL;                    \
-        *(u64 *)(b_ + 0x68) = 0x412;                                    \
-        *(float *)(b_ + 0x9C) = 1.0f; *(float *)(b_ + 0x78) = 1.0f; *(u32 *)(b_ + 0x7C) = 0; \
-        *(float *)(b_ + 0xCC) = 1.0f; *(float *)(b_ + 0xA8) = 1.0f; *(u32 *)(b_ + 0xAC) = 0; \
-        *(float *)(b_ + 0xFC) = 1.0f; *(float *)(b_ + 0xD8) = 1.0f; *(u32 *)(b_ + 0xDC) = 0; \
-        *(float *)(b_ + 0x12C) = 1.0f; *(float *)(b_ + 0x108) = 1.0f; *(u32 *)(b_ + 0x10C) = 0; \
+#define MESH_BUFFERS(p, o, b_, j_) do {                                 \
+    for (j_ = 0, b_ = (p); j_ < 2; j_++, b_ += 0x130) {                 \
+        *(u32 *)(b_ + (o) + 0) = 0; *(u32 *)(b_ + (o) + 4) = 0;         \
+        *(u32 *)(b_ + (o) + 8) = 0x11000000;                            \
+        *(u64 *)(b_ + (o) + 0x60) = 0x303E400000008004ULL;              \
+        *(u64 *)(b_ + (o) + 0x68) = 0x412;                              \
+        *(float *)(b_ + (o) + 0x9C) = 1.0f; *(float *)(b_ + (o) + 0x78) = 1.0f; *(u32 *)(b_ + (o) + 0x7C) = 0; \
+        *(float *)(b_ + (o) + 0xCC) = 1.0f; *(float *)(b_ + (o) + 0xA8) = 1.0f; *(u32 *)(b_ + (o) + 0xAC) = 0; \
+        *(float *)(b_ + (o) + 0xFC) = 1.0f; *(float *)(b_ + (o) + 0xD8) = 1.0f; *(u32 *)(b_ + (o) + 0xDC) = 0; \
+        *(float *)(b_ + (o) + 0x12C) = 1.0f; *(float *)(b_ + (o) + 0x108) = 1.0f; *(u32 *)(b_ + (o) + 0x10C) = 0; \
     }                                                                   \
 } while (0)
 
 void func_001CB810(u8 *p, int k);
 
-/* 0x001CAFF0, 0x328 bytes. Clears the object pools. */
+/* 0x001CAFF0, 0x328 bytes, matching. Clears the object pools. */
+#pragma push
+#pragma opt_strength_reduction off
 void func_001CAFF0(void)
 {
-    u32 k;
-    u8 *p;
+    u8 *p4;
+    u32 k1;
+    u8 *p3;
+    u8 *p1;
+    u8 *p6;
+    u32 k7;
+    u8 *p2;
+    u32 k2;
+    u8 *p5;
+    u32 k5;
+    u32 k3;
+    u32 k4;
+    u32 k6;
+    u32 j4;
+    u8 *b4;
+    u8 *b5;
+    u32 j5;
 
     g_0045D370 = 0x40;
     g_0045D36C = 0;
@@ -1140,38 +1155,39 @@ void func_001CAFF0(void)
     g_0045D350 = 0;
     g_0045D34C = 0x80;
     g_0045D348 = 0;
-    for (k = 0, p = g_00728250; k < 0x40; k++, p += 0x110) {
-        func_00118850(p, 0x110);
-        *(u32 *)(p + 0xFC) = k;
-        MATRIX_HEADER(p);
+    for (k1 = 0, p1 = g_00728250; k1 < 0x40; k1++, p1 += 0x110) {
+        func_00118850(p1, 0x110);
+        *(u32 *)(p1 + 0xFC) = k1;
+        MATRIX_HEADER(p1);
     }
-    for (k = 0, p = g_00724C50; k < 0x30; k++, p += 0x120) {
-        func_00118850(p, 0x120);
-        *(u32 *)(p + 0x100) = k;
-        MATRIX_HEADER(p);
+    for (k2 = 0, p2 = g_00724C50; k2 < 0x30; k2++, p2 += 0x120) {
+        func_00118850(p2, 0x120);
+        *(u32 *)(p2 + 0x100) = k2;
+        MATRIX_HEADER(p2);
     }
-    for (k = 0, p = g_00722A50; k < 0x20; k++, p += 0x110) {
-        func_00118850(p, 0x110);
-        *(u32 *)(p + 0x100) = k;
-        MATRIX_HEADER(p);
+    for (k3 = 0, p3 = g_00722A50; k3 < 0x20; k3++, p3 += 0x110) {
+        func_00118850(p3, 0x110);
+        *(u32 *)(p3 + 0x100) = k3;
+        MATRIX_HEADER(p3);
     }
-    for (k = 0, p = g_0070DA50; k < 0x60; k++, p += 0x380) {
-        func_00118850(p, 0x380);
-        *(u32 *)(p + 0x1C) = k;
-        MESH_BUFFERS(p + 0x20);
+    for (k4 = 0, p4 = g_0070DA50; k4 < 0x60; k4++, p4 += 0x380) {
+        func_00118850(p4, 0x380);
+        *(u32 *)(p4 + 0x1C) = k4;
+        MESH_BUFFERS(p4, 0x20, b4, j4);
     }
-    for (k = 0, p = g_006D4DE0; k < 0xFF; k++, p += 0x390) {
-        func_00118850(p, 0x390);
-        *(u32 *)(p + 0x20) = k;
-        MESH_BUFFERS(p + 0x30);
+    for (k5 = 0, p5 = g_006D4DE0; k5 < 0xFF; k5++, p5 += 0x390) {
+        func_00118850(p5, 0x390);
+        *(u32 *)(p5 + 0x20) = k5;
+        MESH_BUFFERS(p5, 0x30, b5, j5);
     }
-    for (k = 0, p = g_006D35E0; k < 0x80; k++, p += 0x30) {
-        func_00118850(p, 0x30);
-        *(u32 *)(p + 0x24) = k;
+    for (k6 = 0, p6 = g_006D35E0; k6 < 0x80; k6++, p6 += 0x30) {
+        func_00118850(p6, 0x30);
+        *(u32 *)(p6 + 0x24) = k6;
     }
-    for (k = 0; k < 2; k++)
-        func_001CB810(g_0072CEB0[k], 0x30);
+    for (k7 = 0; k7 < 2; k7++)
+        func_001CB810(g_0072CEB0[k7], 0x30);
 }
+#pragma pop
 
 /* Takes a free record from a pool (from the cursor on, wrapping). */
 #define POOL_TAKE(pool, size, used, utype, index, last, cursor, left, min) do {       \

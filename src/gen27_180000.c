@@ -2052,128 +2052,111 @@ void func_0029A1C0(int param_1, int param_2, int param_3, int param_4, u8 *param
   return;
 }
 
-/* 0x0029ABA0, 0x2E8 bytes. */
-void func_0029ABA0(int param_1, int param_2, int param_3, int param_4, u8 *param_5, int param_6, int param_7, int *param_8, int param_9)
+/* 0x0029ABA0, 0x2E8 bytes. Draws a list window at (x, y): its frame (0x002C7310, rows by
+ * 0x0029AB10), three headers (0x003B5E10), then per entry of `list` below 10 a row (the
+ * selected one `sel` highlighted; others dimmed when their `flags` entry is 0 or for the first
+ * row without `all`), its value (0x003B5D50), its picture (0x0029AB60) and its text
+ * (0x003F7110, not on the first row without `all`). */
+#pragma push
+#pragma opt_strength_reduction off
+void func_0029ABA0(int x, int y, int a, int b, u8 *list, int n, int sel, int *flags, int all)
 {
-    int zb_4[4];
-    int bVar1;
-    int bVar2;
-    int iVar3;
-    int iVar5;
-    int iVar6;
-    int iVar7;
-    int * piVar9;
-    unsigned long long uVar4;
-    unsigned long long uVar8;
+    u8 col[4];
+    u32 j, v;
+    int i, dim, *f;
+    u8 c;
 
-  
-  iVar3 = func_0029AB10(param_5,param_6);
-  func_002C7310(param_1,param_2,param_3,0xb8,iVar3 * 0x18 + 0x22,0x80,param_4);
-  iVar7 = (int)param_1;
-  iVar6 = (int)param_2;
-  func_003B5E10(0,iVar7 + 0x16,iVar6 + 7,param_3,0x80,param_4);
-  func_003B5E10(1,iVar7 + 0x60,iVar6 + 7,param_3,0x80,param_4);
-  func_003B5E10(2,iVar7 + 0x84,iVar6 + 7,param_3,0x80,param_4);
-  iVar3 = 0;
-  uVar8 = 0;
-  if ((int)param_6 != 0) {
-    piVar9 = param_8;
-    do {
-      bVar1 = *(u8 *)(param_5 + (int)uVar8);
-      if (bVar1 < 10) {
-        if (uVar8 == ((unsigned long long)param_7 & 0xffffffff000000ff)) {
-          func_002C8500(iVar7 + 8,iVar6 + 0x1a + iVar3 * 0x18,param_3,0xa8,0x18,0x80,param_4);
-        }
-        else {
-          (*(u8 *)((u8 *)zb_4 + 0)) = 0x80;
-          if ((param_8 != (int *)0x0) && ((*(u8 *)((u8 *)zb_4 + 0)) = 0x80, *piVar9 == 0)) {
-            (*(u8 *)((u8 *)zb_4 + 0)) = 0x40;
-          }
-          if ((param_9 == 0) && (iVar3 == 0)) {
-            (*(u8 *)((u8 *)zb_4 + 0)) = 0x40;
-          }
-          (*(u32 *)((u8 *)zb_4 + 3)) = 0x80;
-          (*(u8 *)((u8 *)zb_4 + 1)) = (*(u8 *)((u8 *)zb_4 + 0));
-          (*(u8 *)((u8 *)zb_4 + 2)) = (*(u8 *)((u8 *)zb_4 + 0));
-          func_002C7FA0(iVar7 + 8,iVar6 + 0x1a + iVar3 * 0x18,param_3,0xa8,0x18,0x80,PS2_ADDR(((void *)((u8 *)zb_4 + 0))),
-                       param_4);
-        }
-        iVar5 = iVar3 * 0x18;
-        bVar2 = false;
-        if (param_8 != (int *)0x0) {
-          bVar2 = *piVar9 == 0;
-        }
-        if (bVar1 != 0) {
-          func_003B5D50(bVar1 - 1,iVar7 + 0x60,iVar6 + 0x1b + iVar5,param_3,0x80,param_4,bVar2);
-        }
-        uVar4 = func_0029AB60(bVar1);
-        func_003E3990((unsigned char *)PS2_PTR(uVar4),iVar7 + 6,iVar6 + 0x19 + iVar5,param_4,0x80);
-        if ((param_9 != 0) || (iVar3 != 0)) {
-          uVar4 = func_003F7110(bVar1);
-          func_003B5B30(uVar4,iVar7 + 0x84,iVar6 + 0x1f + iVar5,param_3,0x80,param_4,bVar2);
-        }
-        iVar3 = iVar3 + 1;
-      }
-      uVar8 = (unsigned long long)((int)uVar8 + 1);
-      piVar9 = piVar9 + 1;
-    } while (uVar8 < (unsigned long long)(long long)(int)param_6);
-  }
-  return;
+    func_002C7310(x, y, a, 0xB8, func_0029AB10(list, n) * 0x18 + 0x22, 0x80, b);
+    func_003B5E10(0, x + 0x16, y + 7, a, 0x80, b);
+    func_003B5E10(1, x + 0x60, y + 7, a, 0x80, b);
+    func_003B5E10(2, x + 0x84, y + 7, a, 0x80, b);
+    i = 0;
+    j = 0;
+    if (n != 0) {
+        f = flags;
+        do {
+            v = list[j];
+            if (v < 10) {
+                if (j == (u8)sel) {
+                    func_002C8500(x + 8, y + 0x1A + i * 0x18, a, 0xA8, 0x18, 0x80, b);
+                } else {
+                    c = 0x80;
+                    if (flags != 0)
+                        c = *f != 0 ? 0x80 : 0x40;
+                    if (all == 0 && i == 0)
+                        c = 0x40;
+                    col[0] = c;
+                    col[1] = c;
+                    col[2] = c;
+                    col[3] = 0x80;
+                    func_002C7FA0(x + 8, y + 0x1A + i * 0x18, a, 0xA8, 0x18, 0x80, PS2_ADDR(col), b);
+                }
+                dim = 0;
+                if (flags != 0)
+                    dim = (*f != 0) ^ 1;
+                if (v != 0)
+                    func_003B5D50(v - 1, x + 0x60, y + 0x1B + i * 0x18, a, 0x80, b, dim);
+                func_003E3990((u8 *)PS2_PTR(func_0029AB60(v)), x + 6, y + 0x19 + i * 0x18, b, 0x80);
+                if (all != 0 || i != 0)
+                    func_003B5B30(func_003F7110(v), x + 0x84, y + 0x1F + i * 0x18, a, 0x80, b, dim);
+                i++;
+            }
+            j++;
+            f++;
+        } while (j < (u32)n);
+    }
 }
+#pragma pop
 
-/* 0x0029AE90, 0x268 bytes. */
-void func_0029AE90(int param_1, int param_2, int param_3, int param_4, u8 *param_5, int param_6, int param_7, int *param_8, int param_9)
+/* 0x0029AE90, 0x268 bytes, matching. A two-column list window at (x, y) (frame 0x002C7310, headers
+ * 0x003B5E10): per entry of `list` a row (the selected one `sel` highlighted by 0x002C8500, or
+ * 0x002C90E0 without `all`; others dimmed when their `flags` entry is 0), then for values below
+ * 10 the value (0x003B5DF0) and its picture (0x0029AB60). */
+#pragma push
+#pragma opt_strength_reduction off
+void func_0029AE90(int x, int y, int a, int b, u8 *list, int n, int sel, int *flags, int all)
 {
-    int zb_4[4];
-    int bVar1;
-    int iVar4;
-    int * piVar5;
-    unsigned long long uVar2;
-    unsigned long long uVar3;
+    u8 col[4];
+    int i, *f;
+    u32 j, v;
+    u8 c;
 
-  
-  func_002C7310(param_1, param_2, param_3, 0xa4, 0x9a, 0x80, param_4);
-  func_003B5E10(0,param_1 + 0x1e,param_2 + 7,param_3,0x80,param_4);
-  func_003B5E10(1,param_1 + 0x68,param_2 + 7,param_3,0x80,param_4);
-  iVar4 = 0;
-  uVar3 = 0;
-  if (param_6 != 0) {
-    piVar5 = param_8;
-    do {
-      bVar1 = *(u8 *)(param_5 + (int)uVar3);
-      if (uVar3 == ((unsigned long long)param_7 & 0xffffffff000000ff)) {
-        if (param_9 == 0) {
-          func_002C90E0(param_1 + 8,param_2 + 0x1a + iVar4 * 0x18,param_3,0x94,0x18,0x80,param_4);
-        }
-        else {
-          func_002C8500(param_1 + 8,param_2 + 0x1a + iVar4 * 0x18,param_3,0x94,0x18,0x80,param_4);
-        }
-      }
-      else {
-        (*(u8 *)((u8 *)zb_4 + 0)) = 0x80;
-        if ((param_8 != (int *)0x0) && ((*(u8 *)((u8 *)zb_4 + 0)) = 0x80, *piVar5 == 0)) {
-          (*(u8 *)((u8 *)zb_4 + 0)) = 0x40;
-        }
-        (*(u32 *)((u8 *)zb_4 + 3)) = 0x80;
-        (*(u8 *)((u8 *)zb_4 + 1)) = (*(u8 *)((u8 *)zb_4 + 0));
-        (*(u8 *)((u8 *)zb_4 + 2)) = (*(u8 *)((u8 *)zb_4 + 0));
-        func_002C7FA0(param_1 + 8,param_2 + 0x1a + iVar4 * 0x18,param_3,0x94,0x18,0x80,PS2_ADDR(((void *)((u8 *)zb_4 + 0))),
-                     param_4);
-      }
-      if (bVar1 < 10) {
-        if (bVar1 != 0) {
-          func_003B5DF0(bVar1 - 1,param_1 + 0x68,param_2 + 0x1b + iVar4 * 0x18,param_3,0x80,param_4);
-        }
-        uVar2 = func_0029AB60(bVar1);
-        func_003E3990((unsigned char *)PS2_PTR(uVar2),param_1 + 0xe,param_2 + 0x19 + iVar4 * 0x18,param_4,0x80);
-      }
-      uVar3 = (unsigned long long)((int)uVar3 + 1);
-      iVar4 = iVar4 + 1;
-      piVar5 = piVar5 + 1;
-    } while (uVar3 < (unsigned long long)(long long)param_6);
-  }
-  return;
+    func_002C7310(x, y, a, 0xA4, 0x9A, 0x80, b);
+    func_003B5E10(0, x + 0x1E, y + 7, a, 0x80, b);
+    func_003B5E10(1, x + 0x68, y + 7, a, 0x80, b);
+    i = 0;
+    j = 0;
+    if (n != 0) {
+        f = flags;
+        do {
+            v = list[j];
+            if (j == (u8)sel) {
+                if (all != 0)
+                    func_002C8500(x + 8, y + 0x1A + i * 0x18, a, 0x94, 0x18, 0x80, b);
+                else
+                    func_002C90E0(x + 8, y + 0x1A + i * 0x18, a, 0x94, 0x18, 0x80, b);
+            } else {
+                c = 0x80;
+                if (flags != 0)
+                    c = *f != 0 ? 0x80 : 0x40;
+                col[0] = c;
+                col[1] = c;
+                col[2] = c;
+                col[3] = 0x80;
+                func_002C7FA0(x + 8, y + 0x1A + i * 0x18, a, 0x94, 0x18, 0x80, PS2_ADDR(col), b);
+            }
+            if (v < 10) {
+                if (v != 0)
+                    func_003B5DF0(v - 1, x + 0x68, y + 0x1B + i * 0x18, a, 0x80, b);
+                func_003E3990((u8 *)PS2_PTR(func_0029AB60(v)), x + 0xE, y + 0x19 + i * 0x18, b, 0x80);
+            }
+            j++;
+            i++;
+            f++;
+        } while (j < (u32)n);
+    }
 }
+#pragma pop
 
 /* MISSING ['0x411980', '0x411984', '0x411988', '0x41198c', '0x411990', '0x411994', '0x411998', '0x41199c', '0x4119a0', '0x4119a4'] */
 

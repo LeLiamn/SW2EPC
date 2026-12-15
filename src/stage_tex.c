@@ -101,22 +101,57 @@ void func_001F44E0(int k)
     }
 }
 
-/* 0x001F48A0, 0xA0 bytes. A GS packet setting TEX0 and CLAMP (`v`: TEX0, CLAMP). */
+#define TPK_AT() ((u8 *)PS2_PTR(SP32(0x158)))  /* (scratchpad) the packet pointer */
+
+/* Puts a DMA cnt tag of `qwc` quadwords and the VIF words `v1`, `v2` into the packet. */
+static inline void tpk_cnt(u32 qwc, u32 v1, u32 v2)
+{
+#ifndef SW2E_PC
+    u32 **c = (u32 **)0x70000158;
+    u32 *w = *c;
+
+    w[0] = 0x10000000 | qwc;
+    w[1] = 0;
+    *c = w + 2;
+    *(*c)++ = v1;
+    *(*c)++ = v2;
+#else
+    u32 *w = (u32 *)TPK_AT();
+
+    w[0] = 0x10000000 | qwc;
+    w[1] = 0;
+    w[2] = v1;
+    w[3] = v2;
+    SP32(0x158) = PS2_ADDR(w + 4);
+#endif
+}
+
+/* Puts one quadword (`lo`, `hi`) into the packet. */
+static inline void tpk_q(u64 lo, u64 hi)
+{
+#ifndef SW2E_PC
+    u64 **c = (u64 **)0x70000158;
+    u64 *q = *c;
+
+    q[0] = lo;
+    q[1] = hi;
+    *c = q + 2;
+#else
+    u64 *q = (u64 *)TPK_AT();
+
+    q[0] = lo;
+    q[1] = hi;
+    SP32(0x158) = PS2_ADDR(q + 2);
+#endif
+}
+
+/* 0x001F48A0, 0xA0 bytes, matching. A GS packet setting TEX0 and CLAMP (`v`: TEX0, CLAMP). */
 void func_001F48A0(u64 *v)
 {
-    u32 *p = SP_PKT;
-
-    p[0] = 0x10000003;
-    p[1] = 0;
-    p[2] = 0x11000000;
-    p[3] = 0x50000003;
-    *(u64 *)(p + 4) = 0x1000000000008002ULL;
-    *(u64 *)(p + 6) = 0xE;
-    *(u64 *)(p + 8) = v[1];
-    *(u64 *)(p + 10) = 0x14;
-    *(u64 *)(p + 12) = v[0];
-    *(u64 *)(p + 14) = 6;
-    SP_PKT_SET(p + 16);
+    tpk_cnt(3, 0x11000000, 0x50000003);
+    tpk_q(0x1000000000008002ULL, 0xE);
+    tpk_q(v[1], 0x14);
+    tpk_q(v[0], 6);
 }
 
 /* 0x001F4940, 0x54 bytes, matching. Frees the stage's texture set. */
@@ -196,37 +231,52 @@ void func_001F4CC0(u8 *f)
     }
 }
 
-/* 0x001F4DC0, 0x1F0 bytes. Loads the scenario's stage textures. */
+extern int g_00669DB8[];                 /* battle mode */
+extern int g_00669DC0[];                 /* stages (mode 2: five) */
+extern int g_00669F98[];
+
+/* The stage of the current battle: in mode 2 one of five by 0x00669F98 (the original inlines
+ * this). */
+static inline int cur_stage(void)
+{
+    if (g_00669DB8[0] == 2)
+        return g_00669DC0[g_00669F98[0] % 5];
+    return g_00669DC0[0];
+}
+
+/* 0x001F4DC0, 0x1F0 bytes, matching. Loads the scenario's stage textures. */
 void func_001F4DC0(void)
 {
-    int v = -1, mode, k, s, h;
+    int h, k, mode, s, v = -1;
     u8 *d;
 
     if (func_0032E7B0() != 0)
         v = func_0032F090(func_0032F780());
-    mode = *(int *)(g_00669D60 + 0x58);
-    k = mode == 2 ? 0x54 : *(int *)(g_00669D60 + 0x60);
-    if (mode == 3)
+    k = cur_stage();
+    mode = g_00669DB8[0];
+    if (mode == 2)
+        k = 0x54;
+    else if (mode == 3)
         k = 0x55;
     s = *(u16 *)(g_005BA694 + k * 100 + 2);
     if (v != -1)
         s = v;
-    if (*(int *)(g_00669D60 + 0x58) == 3) {
+    if (mode != 3) {
+        h = func_00103000(0);
+        if (v != -1)
+            d = func_001026D0(1, s + 0xA8B, 0, 1, 0, 0, (const char *)(g_004298E8), 0x16E);
+        else
+            d = func_001026D0(1, s + 0xA70, 0, 1, 0, 0, (const char *)(g_004298E8), 0x171);
+        func_00103000(h);
+        func_001F4B10(0, *(int *)d);
+        func_001F4CC0(d);
+        h = func_00103000(0);
+        func_00102EC0(d);
+        func_00103000(h);
+    } else {
         d = func_001026D0(1, s + 0xA70, 0, 1, 0, 0, (const char *)(g_004298E8), 0x182);
-        func_001F4B10(d, *(int *)(*(int *)(d + 4) + d));
-        return;
+        func_001F4B10(d, *(int *)PS2_PTR(*(int *)(d + 4) + PS2_ADDR(d)));
     }
-    h = func_00103000(0);
-    if (v == -1)
-        d = func_001026D0(1, s + 0xA70, 0, 1, 0, 0, (const char *)(g_004298E8), 0x171);
-    else
-        d = func_001026D0(1, s + 0xA8B, 0, 1, 0, 0, (const char *)(g_004298E8), 0x16E);
-    func_00103000(h);
-    func_001F4B10(0, *(int *)d);
-    func_001F4CC0(d);
-    h = func_00103000(0);
-    func_00102EC0(d);
-    func_00103000(h);
 }
 
 /* 0x001F50C0, 0x88 bytes, matching. The first object of list `l` of kind 0x18 (its +0x5A; 0xFF none). */
@@ -498,38 +548,28 @@ static void pk_ad(const unsigned long long *v, int n)
     pk_qw(v, n);
 }
 
-/* 0x001FD9A0, 0x1D0 bytes. The stage frame's GS registers (A+D): TEXFLUSH, TEX1 0x100000061,
+/* 0x001FD9A0, 0x1D0 bytes, matching. The stage frame's GS registers (A+D): TEXFLUSH, TEX1 0x100000061,
  * CLAMP 0, ALPHA 0x44, TEXA 0x4000008040, TEST 0x5000D, FOGCOL from texture entry 7
  * (0x002185B0), ZBUF with z writes on (`zwrite`) or off. */
 void func_001FD9A0(int zwrite)
 {
     u8 *c = (u8 *)PS2_PTR(func_002185B0(7, 0));
-    unsigned long long z, v[18];
+    unsigned long long z;
 
-    if (zwrite == 0)
-        z = (unsigned long long)(u32)func_00100FE0() | 0x13A000000ULL;
-    else
+    if (zwrite != 0)
         z = (unsigned long long)(u32)func_00100FE0() | 0x3A000000;
-    pk_q(0x10000009, 0, 0x11000000, 0x50000009);
-    v[0] = 0x1000000000008008ULL;
-    v[1] = 0xE;
-    v[2] = 0;
-    v[3] = 0x3F;
-    v[4] = 0x100000061ULL;
-    v[5] = 0x14;
-    v[6] = 0;
-    v[7] = 8;
-    v[8] = 0x44;
-    v[9] = 0x42;
-    v[10] = 0x4000008040ULL;
-    v[11] = 0x3B;
-    v[12] = 0x5000D;
-    v[13] = 0x47;
-    v[14] = (unsigned long long)c[0] | (unsigned long long)c[1] << 8 | (unsigned long long)c[2] << 16;
-    v[15] = 0x3D;
-    v[16] = z;
-    v[17] = 0x4E;
-    pk_ad(v, 9);
+    else
+        z = (unsigned long long)(u32)func_00100FE0() | 0x13A000000ULL;
+    tpk_cnt(9, 0x11000000, 0x50000009);
+    tpk_q(0x1000000000008008ULL, 0xE);
+    tpk_q(0, 0x3F);
+    tpk_q(0x100000061ULL, 0x14);
+    tpk_q(0, 8);
+    tpk_q(0x44, 0x42);
+    tpk_q(0x4000008040ULL, 0x3B);
+    tpk_q(0x5000D, 0x47);
+    tpk_q((u64)c[0] | (u64)c[1] << 8 | (u64)c[2] << 16, 0x3D);
+    tpk_q(z, 0x4E);
 }
 
 /* 0x001FD5F0, 0x1C4 bytes. The stage models' VU1 set-up: microcode chain 0x003FAF90, then 11
@@ -591,21 +631,14 @@ void func_001FD8F0(void)
     pk_q(0x10000000, 0, 0x11000000, 0x14000000);
 }
 
-/* 0x001FDB70, 0xE0 bytes. Back to the defaults: TEX1 0x60, TEXA 0x80, z writes on. */
+/* 0x001FDB70, 0xE0 bytes, matching. Back to the defaults: TEX1 0x60, TEXA 0x80, z writes on. */
 void func_001FDB70(void)
 {
-    unsigned long long v[8];
-
-    pk_q(0x10000004, 0, 0x11000000, 0x50000004);
-    v[0] = 0x1000000000008003ULL;
-    v[1] = 0xE;
-    v[2] = 0x60;
-    v[3] = 0x14;
-    v[4] = 0x80;
-    v[5] = 0x3B;
-    v[6] = (unsigned long long)(u32)func_00100FE0() | 0x3A000000;
-    v[7] = 0x4E;
-    pk_ad(v, 4);
+    tpk_cnt(4, 0x11000000, 0x50000004);
+    tpk_q(0x1000000000008003ULL, 0xE);
+    tpk_q(0x60, 0x14);
+    tpk_q(0x80, 0x3B);
+    tpk_q((u64)(u32)func_00100FE0() | 0x3A000000, 0x4E);
 }
 
 /* 0x001FEE00, 0xBC bytes, matching. Draws the stage's object layers the bank shows (0x001FEA10 per layer
@@ -626,25 +659,29 @@ void func_001FEE00(int a)
             func_001FEA10(l, a);
 }
 
-/* 0x001FBED0, 0xDC bytes. Runs the bank's map object draw passes 1-9 (pass counter at
+extern u8 g_00732670[];                  /* map object banks (0x750 bytes each) */
+extern u32 g_00412490[];                 /* map object draw handlers by kind */
+
+/* 0x001FBED0, 0xDC bytes, matching. Runs the bank's map object draw passes 1-9 (pass counter at
  * 0x00732670 + bank * 0x750, +4 the object count, +8 the objects, +0x328 their values): each
  * object's kind handler (table 0x00412490 by its +0x68) with its value; counter back to 0. */
 void func_001FBED0(void)
 {
-    u8 *b = (u8 *)PS2_PTR(0x00732670 + SP32(0x88C) * 0x750);
-    u32 n = *(u32 *)(b + 4), i;
+    u8 *b = g_00732670 + SP32(0x88C) * 0x750;
+    u32 n = *(u32 *)(b + 4);
+    float *v;
+    u32 i;
+    u32 *o;
 
-    *(int *)b = 1;
-    do {
-        u32 *o = (u32 *)(b + 8);
-        float *v = (float *)(b + 0x328);
+    for (*(int *)b = 1; *(int *)b < 10; ++*(int *)b) {
+        o = (u32 *)(b + 8);
+        v = (float *)(b + 0x328);
+        for (i = 0; i < n; i++) {
+            u8 *obj = (u8 *)PS2_PTR(*o++);
 
-        for (i = 0; i < n; i++, o++, v++) {
-            u8 *obj = (u8 *)PS2_PTR(*o);
-
-            ((void (*)(float, u8 *))PS2_FUNC(((u32 *)PS2_PTR(0x00412490))[obj[0x68]]))(*v, obj);
+            ((void (*)(float, u8 *))PS2_FUNC(g_00412490[obj[0x68]]))(*v++, obj);
         }
-    } while (++*(int *)b < 10);
+    }
     *(int *)b = 0;
 }
 
@@ -937,7 +974,7 @@ void func_001FCCB0(float f, u8 *md, float *m, u32 light)
 
 /* 0x001FCF10, 0x194 bytes. The same with the object's own lighting from two stage lights
  * (0x001FBB20) and no banners. */
-void func_001FCF10(float f, u8 *md, float *m, int l1, int l2, int side)
+void func_001FCF10(u8 *md, float *m, int l1, int l2, int side, float f)
 {
     model_head(f, m);
     SP32(0x158) = PS2_ADDR(func_001FBB20(PKB(), m, l1, l2, side));
@@ -1022,7 +1059,7 @@ float vu0_sin(float a);                  /* VU0 micro subroutine 0x00 */
  * pass's speed (table 0x00429930, doubled in event scenes with settings bit 0x100000), its
  * fraction) and the strength `f`; then the matrix `m`, the lighting (as 0x001FCCB0, or from
  * the stage lights by 0x001FBB20 when `side` is not 8) and its parts. */
-void func_001FD0B0(float f, u8 *md, float *m, u32 light, u32 l2, int side)
+void func_001FD0B0(u8 *md, float *m, u32 light, u32 l2, int side, float f)
 {
     float c[4];
     int k, i;
@@ -1072,31 +1109,32 @@ void func_001FD0B0(float f, u8 *md, float *m, u32 light, u32 l2, int side)
     model_parts(md, 1);
 }
 
-/* 0x001FD4B0, 0x13C bytes. Draws model `id` (0x00207CE0; the fading variant 0x00207D00 when
+/* 0x001FD4B0, 0x13C bytes, matching. Draws model `id` (0x00207CE0; the fading variant 0x00207D00 when
  * object `o` fades, +0x69 bit 0x20) of map object `o` with matrix `m`, strength `f`: outside
  * the draw passes plainly (0x001FCCB0, kind 8 or models with +0x2F bit 0) or lit by the stage
  * lights (0x001FCF10); in a pass by 0x001FD0B0. Light +0x61, second light +0x63, side +0x62. */
 void func_001FD4B0(float f, u32 o, u32 id, u32 m)
 {
     u8 *ob = (u8 *)PS2_PTR(o), *md;
-    u32 light = ob[0x61];
+    u8 *bank = g_00732670 + SP32(0x88C) * 0x750;
+    u8 light = ob[0x61];
     u32 side = ob[0x62];
 
-    if ((ob[0x69] & 0x20) == 0) {
-        md = func_00207CE0(id);
-    } else {
+    if ((ob[0x69] & 0x20) != 0) {
         md = func_00207D00(id);
         if (md == 0)
             md = func_00207CE0(id);
+    } else {
+        md = func_00207CE0(id);
     }
     if (md == 0)
         return;
-    if (*(int *)PS2_PTR(0x00732670 + SP32(0x88C) * 0x750) == 0) {
+    if (*(int *)bank != 0) {
+        func_001FD0B0(md, (float *)PS2_PTR(m), light, ob[0x63], side, f);
+    } else {
         if (side == 8 || (md[0x2F] & 1) != 0)
             func_001FCCB0(f, md, (float *)PS2_PTR(m), light);
         else
-            func_001FCF10(f, md, (float *)PS2_PTR(m), light, ob[0x63], side);
-    } else {
-        func_001FD0B0(f, md, (float *)PS2_PTR(m), light, ob[0x63], side);
+            func_001FCF10(md, (float *)PS2_PTR(m), light, ob[0x63], side, f);
     }
 }

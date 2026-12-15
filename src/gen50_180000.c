@@ -1732,7 +1732,7 @@ int func_002C33C0(u8 *param_1, int param_2)
 
 
 
-/* 0x002CD2C0, 0x1C0 bytes. */
+/* 0x002CD2C0, 0x1C0 bytes, matching. */
 #ifdef SW2E_PC
 #define STR_002CD2C0(a) ((int *)PS2_PTR(0x##a))
 #else
@@ -1769,7 +1769,7 @@ void func_002CD2C0(int param_1, int param_2, int param_3, int param_4, int param
     (*(u32 *)(g_0056CCA4 + 0xC)) = 6;
     (*(float *)(g_0056CCA4 + 0x1C)) = (float)(u32)param_6;
     (*(float *)(g_0056CCA4 + 0x20)) = (float)(u32)param_6;
-    func_00146270(auStack_20, param_3, param_4, param_9, 0);
+    func_00146270(auStack_20, param_3, param_4, (u32)param_9, 0);
     (*(float *)(g_0056CCA4 + 0x1C)) = 16.0f;
     (*(float *)(g_0056CCA4 + 0x20)) = 16.0f;
     (*(u32 *)(g_0056CCA4 + 0x0)) = 5;

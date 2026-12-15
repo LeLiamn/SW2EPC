@@ -152,14 +152,29 @@ void func_00335060(PickCmd *c)
     func_00335000(g_007B5E70);
 }
 
+/* Whether `o` is an officer index (the original's inlined test, kept in a register). */
+static inline int officer_v(int o)
+{
+    int ok = o >= 0;
+
+    if (ok)
+        ok = o < 0x19F;
+    return ok;
+}
+
 /* 0x00335090, 0x268 bytes. Fills the records: maybe the player's officer, then up to four of the
  * force's officers. */
+#pragma push
+#pragma opt_propagation off
 void func_00335090(int *r)
 {
-    int f = func_00327D50(), n, k;
-    int *l;
+    int f = func_00327D50();
+    int k;
     int list[4];
-    u32 c;
+    int c;
+    int c2;
+    int n;
+    int *l;
 
     func_00335000(r);
     func_002FD490();
@@ -167,23 +182,49 @@ void func_00335090(int *r)
     l = (int *)(func_002F7B10());
     func_002F7C40((unsigned int *)(l), n);
     c = func_00327870();
-    if (c < 0x19F && func_002F3EC0(c) == 0)
+    c2 = 0x19F;                          /* (a second candidate: always none here) */
+    if (officer_v(c) && func_002F3EC0(c) == 0)
         c = 0x19F;
+    if (officer_v(c2) && func_002F3EC0(0x19F) == 0)
+        c2 = 0x19F;
     REC_COUNT(r) = 0;
-    if (c < 0x19F && func_0030CB50(0x32) != 0) {
-        list[0] = c;
+    if ((officer_v(c) || officer_v(c2)) && func_0030CB50(0x32) != 0) {
+        if (officer_v(c) && officer_v(c2)) {
+            if (func_0030CB50(0x46) != 0) {
+                list[0] = c;
+            } else {
+                list[0] = c = c2;
+            }
+        } else {
+            if (!(c >= 0 && c < 0x19F))
+                c = c2;
+            list[0] = c;
+        }
         REC_COUNT(r)++;
     }
-    for (k = 0; k < n; k++, l++) {
-        if (REC_COUNT(r) == 0 || list[0] != *l) {
-            list[REC_COUNT(r)] = *l;
-            if (++REC_COUNT(r) > 3)
-                break;
-        }
+    k = 0;
+    if (n > 0) {
+        do {
+            if (REC_COUNT(r) == 0 || list[0] != *l) {
+                list[REC_COUNT(r)] = *l;
+                if (++REC_COUNT(r) > 3)
+                    break;
+            }
+            l++;
+        } while (++k < n);
     }
-    for (k = 0; k < REC_COUNT(r); k++)
-        func_00304DE0(r + k * 7, list[k], 1);
+    k = 0;
+    if (REC_COUNT(r) > 0) {
+        int *q = list, *e = r;
+
+        do {
+            func_00304DE0(e, *q, 1);
+            q++;
+            e += 7;
+        } while (++k < REC_COUNT(r));
+    }
 }
+#pragma pop
 
 /* 0x00335300, 0x1C4 bytes, matching. Draws record `i`: frame, portrait, name and the two kind icons. */
 void func_00335300(int c, int o, int k1, int k2, int i, int sel)
@@ -352,16 +393,6 @@ void func_00335A10(void)
     } else if (a == 0) {
         c->step = 4;
     }
-}
-
-/* Whether `o` is an officer index (the original's inlined test, kept in a register). */
-static inline int officer_v(int o)
-{
-    int ok = o >= 0;
-
-    if (ok)
-        ok = o < 0x19F;
-    return ok;
 }
 
 /* 0x00335AA0, 0x1FC bytes. Step 2: the chosen officer gets the post, the others are released. */
@@ -607,36 +638,43 @@ u32 func_003360B0(int f)
     return best;
 }
 
-/* 0x00336230, 0x164 bytes. The same among other officers of `f`, skipping `skip`. */
+/* 0x00336230, 0x164 bytes, matching. The same among other officers of `f`, skipping `skip`. */
 u32 func_00336230(int f, u32 skip)
 {
-    u32 *l = (u32 *)func_002F7B10(), best = 0x19F;
-    int n = func_002F7D90(0, func_002F8340, f, 0, 0, 0);
-    int a = 0, b = 0, k;
+    u32 best;
+    u32 o;
+    int k;
+    int a;
+    int va;
+    int n;
+    u32 *l;
+    int vb;
+    int b;
 
+    l = (u32 *)func_002F7B10();
+    best = 0x19F;
+    n = func_002F7D90(0, func_002F8340, f, 0, 0, 0);
     if (n == 0)
         return best;
+    a = 0;
+    b = 0;
     for (k = 0; k < n; k++, l++) {
-        u32 o = *l;
-        int va, vb;
-
+        o = *l;
         if (o == skip)
             continue;
         va = func_002F3770(o);
         vb = func_002F34E0(o);
-        if (best < 0x19F && va <= a) {
-            if (va == a) {
-                if (b < vb) {
-                    b = vb;
-                    best = o;
-                } else if (vb == b && func_0030CB50(0x32) != 0) {
-                    best = o;
-                }
-            }
-        } else {
-            b = vb;
-            a = va;
+        if (!officer_v(best) || a < va) {
             best = o;
+            a = va;
+            b = vb;
+        } else if (va == a) {
+            if (b < vb) {
+                best = o;
+                b = vb;
+            } else if (vb == b && func_0030CB50(0x32) != 0) {
+                best = o;
+            }
         }
     }
     return best;

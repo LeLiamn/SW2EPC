@@ -26,7 +26,13 @@ extern int g_00417650[];
 extern u8 g_007B9E58[];
 extern u8 g_00459598[], g_004595A8[];      /* page width steps */
 extern u8 g_007B9F40[];                  /* the turn's commands */
+#ifdef SW2E_PC
 extern u8 g_007B9E59, g_007B9E5A;
+#else
+extern u8 g_007B9E59[], g_007B9E5A[];   /* reached by lui/addiu */
+#define g_007B9E59 (g_007B9E59[0])
+#define g_007B9E5A (g_007B9E5A[0])
+#endif
 extern u8 g_007B9E5C[];
 extern u8 g_007B9E5B[];        /* the selected entry, the bar style */
 extern u8 g_007B9E5D[];                  /* its entries' availability */
@@ -37,7 +43,7 @@ extern int g_007B9F30[], g_007B9F34[], g_007B9F38[], g_007B9F3C[];   /* the valu
 #define ENTRY(m) ((m) + *(int *)((m) + 0x68C) * 0x184)
 #define E32(m, o) (*(int *)(ENTRY(m) + (o)))
 #define LAYOUT_COUNT() (*(int *)g_00459724[(*g_007B9E58)])
-extern u8 g_00459720[][0x18];            /* = g_00459724 - 4 (the layouts seen from their start) */
+extern u8 g_00459720[][0x18], g_00459728[][0x18], g_0045972A[][0x18];            /* = g_00459724 - 4 (the layouts seen from their start) */
 #define LAYOUT_COUNT2() (*(int *)(g_00459720[(*g_007B9E58)] + 4))
 
 void func_0037FD50(int a, int x, int y, int o);
@@ -261,43 +267,64 @@ int func_003886D0(void)
     return func_003DC2D0(g_00417650[(*g_007B9E58)]);
 }
 
-/* 0x00388710, 0x29C bytes. Draws the selection list: per entry (from y 0x58, 0x1A apart; +4
+/* 0x00388710, 0x29C bytes, matching. Draws the selection list: per entry (from y 0x58, 0x1A apart; +4
  * after entry 4 in layout 0, +8 after entry 2 in layout 5, the last at 0x130 in layouts 0 and 3)
  * the cursor bar on the selected entry once the window stands (0x002C6040, or 0x002C65C0 while
  * +0x5C is set), then the entry (0x00388340, style +0 of the layout: 0 after entry 3 in layout
  * 3, 2 for entries 3 and 4 in layout 0; style 4's entry 2 only with 0x00327A60). */
 void func_00388710(void)
 {
-    u8 *l = g_00459724[(*g_007B9E58)];
-    int n = *(int *)l, k, y = 0x58;
-    short lx = *(short *)(l + 4), ly = *(short *)(l + 6);
+    int ok;
+    int r[8];
+    int k;
+    int n;
+    int yy;
+    int style;
+    int lx;
+    int y;
+    int ly;
+    int x;
+    int sel;
 
-    for (k = 0; k < n; k++, y += 0x1A) {
-        int r[8], x, yy = y, style;
-
-        func_003DC180(g_00417650[(*g_007B9E58)], k, r);
-        x = r[0];
-        style = *(int *)(g_00459724[(*g_007B9E58)] - 4);
-        if ((*g_007B9E58) == 0 && k >= 5)
-            yy = y + 4;
-        if ((*g_007B9E58) == 5 && k >= 3)
-            yy += 8;
-        if (((*g_007B9E58) == 0 || (*g_007B9E58) == 3) && k == n - 1)
-            yy = 0x130;
-        if ((*g_007B9E58) == 3 && k >= 4)
-            style = 0;
-        if ((*g_007B9E58) == 0 && k == 3)
-            style = 2;
-        if ((*g_007B9E58) == 0 && k == 4)
-            style = 2;
-        if (g_007B9E59 == k && func_003886D0() == 0) {
-            if ((*g_007B9E5C) == 0)
-                func_002C6040(x - 0x3C, yy - 4, 0x100, 0x20, 1, 0x80);
-            else
-                func_002C65C0(x - 0x3C, yy - 4, 0x100, 0x20, 1, 0);
-        }
-        if (style != 4 || k != 2 || func_00327A60() != 0)
-            func_00388340(x + 0x10, yy, 0, lx, ly, k, style, func_003886D0() == 0 && g_007B9E59 == k);
+    sel = (*g_007B9E58);
+    n = *(int *)g_00459724[sel];
+    lx = *(short *)g_00459728[sel];
+    ly = *(short *)g_0045972A[sel];
+    k = 0;
+    if (n > 0) {
+        y = 0x58;
+        do {
+            func_003DC180(g_00417650[(*g_007B9E58)], k, r);
+            x = r[0];
+            sel = (*g_007B9E58);
+            style = *(int *)g_00459720[sel];
+            yy = y;
+            if (sel == 0 && k >= 5)
+                yy = y + 4;
+            if (sel == 5 && k >= 3)
+                yy += 8;
+            if ((sel == 0 || sel == 3) && k == n - 1)
+                yy = 0x130;
+            if (sel == 3 && k > 3)
+                style = 0;
+            if (sel == 0 && k == 3)
+                style = 2;
+            if (sel == 0 && k == 4)
+                style = 2;
+            if (g_007B9E59 == k && func_003886D0() == 0) {
+                if ((*g_007B9E5C) == 0)
+                    func_002C6040(x - 0x3C, yy - 4, 0x100, 0x20, 1, 0x80);
+                else
+                    func_002C65C0(x - 0x3C, yy - 4, 0x100, 0x20, 1, 0);
+            }
+            if (style != 4 || k != 2 || func_00327A60() != 0) {
+                ok = (func_003886D0() != 0) ^ 1;
+                if (ok)
+                    ok = g_007B9E59 == k;
+                func_00388340(x + 0x10, yy, 0, lx, ly, k, style, ok);
+            }
+            y += 0x1A;
+        } while (++k < n);
     }
 }
 
@@ -1063,7 +1090,7 @@ void func_00392A10(void)
 extern int g_0056CCA4[];                 /* the text style: colours */
 extern float g_0056CCC0[];               /* the text style: sizes */
 extern char g_00459590[], g_00459500[];
-extern u32 g_00459910, g_00459914;
+extern u32 g_00459910[], g_00459914[];
 extern u8 g_00459870[][0x14];
 extern int g_007B9F30[], g_007B9F34[], g_007B9F38[];
 
@@ -1162,20 +1189,22 @@ void func_00383050(u8 *t, int x, int y, int a, int b, int v)
  * first 3-5 provinces of route `k`. */
 void func_00389E40(u8 *m, u8 *t, int k)
 {
-    int n = E32(m, 0xB8), j;
+    int n = E32(m, 0xB8), j, all;
     u8 *img, *pal;
+    u32 v;
 
+    all = 0;
+    if (k == -1)
+        all = 1;
     n = n < 4 ? 3 : n < 6 ? 4 : 5;
     img = func_00106F10(t + *(int *)(t + 8) * *(int *)(t + 0xA78));
     pal = img + *(u16 *)(img + 0xC) + *(int *)(img + 8);
-    if (k == -1) {
-        u32 v;
-
+    if (all) {
         for (v = 1; (int)v < 0x1B; v++)
-            *(u32 *)(pal + func_003A60F0(v & 0xFF) * 4) = g_00459910;
+            *(u32 *)(pal + func_003A60F0(v & 0xFF) * 4) = g_00459910[0];
     } else {
         for (j = 0; j < n; j++)
-            *(u32 *)(pal + func_003A60F0(g_00459870[k][j * 4]) * 4) = g_00459914;
+            *(u32 *)(pal + func_003A60F0(g_00459870[k][j * 4]) * 4) = g_00459914[0];
     }
 }
 
@@ -1215,31 +1244,34 @@ int func_0038A8F0(u8 *m)
 
 }
 
-/* 0x0038AB80, 0x1E0 bytes. Draws a gold count moving into the force's purse over 30 frames. */
+/* 0x0038AB80, 0x1E0 bytes, matching. Draws a gold count moving into the force's purse over 30 frames. */
 void func_0038AB80(u8 *m)
 {
     int f = *(int *)(m + 4);
     int *e = (int *)(ENTRY(m) + 0x80);
     u8 *p = (u8 *)func_003DB900(0);
+    int v, t;
 
     g_007B9F3C[0] = 0x1E;
-    if (STEP(m) == 2) {
-        g_007B9F38[0] = 0x1E;
-        g_007B9F30[0] = 0;
-        func_0037DDD0(PS2_ADDR(func_0030D7D0()), *(int *)(p + 0x10), 0, e[0] / 10 + func_002F9060(f));
-    } else if (STEP(m) == 1) {
-        int v = e[0], t;
-
-        g_007B9F30[0] = 1;
-        g_007B9F38[0]++;
-        t = v * g_007B9F38[0] / 0x1E;
-        if (t <= v)
-            v = t;
-        func_0037DDD0(PS2_ADDR(func_0030D7D0()), *(int *)(p + 0x10), e[0] - v, v / 10 + func_002F9060(f));
-    } else if (STEP(m) == 0) {
+    switch (STEP(m)) {
+    case 0:
         g_007B9F30[0] = 0;
         g_007B9F38[0] = 0;
         func_0037DDD0(PS2_ADDR(func_0030D7D0()), *(int *)(p + 0x10), e[0], func_002F9060(f));
+        break;
+    case 1:
+        g_007B9F30[0] = 1;
+        g_007B9F38[0]++;
+        v = e[0];
+        t = v * g_007B9F38[0] / 0x1E;
+        v = v < t ? v : t;
+        func_0037DDD0(PS2_ADDR(func_0030D7D0()), *(int *)(p + 0x10), e[0] - v, v / 10 + func_002F9060(f));
+        break;
+    case 2:
+        g_007B9F30[0] = 0;
+        g_007B9F38[0] = 0x1E;
+        func_0037DDD0(PS2_ADDR(func_0030D7D0()), *(int *)(p + 0x10), 0, e[0] / 10 + func_002F9060(f));
+        break;
     }
 }
 
@@ -1597,22 +1629,40 @@ int func_0038C5A0(u8 *m)
     int v = 1;
 
     switch (KIND(m)) {
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-    case 10:
+    case 0x0:
+        v = 2;
+        break;
+    case 0x1:
+        v = 2;
+        break;
+    case 0x5:
+        v = 2;
+        break;
+    case 0x6:
+        v = 2;
+        break;
+    case 0x7:
+        v = 2;
+        break;
+    case 0x8:
+        v = 2;
+        break;
+    case 0xA:
+        v = 2;
+        break;
     case 0xB:
+        v = 2;
+        break;
     case 0xD:
-    case 0xE:
-    case 0x11:
-    case 0x12:
-    case 0x13:
+        v = 2;
+        break;
+    case 0x2:
+        v = 2;
+        break;
+    case 0x3:
+        v = 2;
+        break;
+    case 0x4:
         v = 2;
         break;
     case 0xF:
@@ -1621,8 +1671,20 @@ int func_0038C5A0(u8 *m)
     case 0x10:
         v = func_00389AD0(*(int *)(m + 8));
         break;
+    case 0x11:
+        v = 2;
+        break;
+    case 0x12:
+        v = 2;
+        break;
+    case 0x13:
+        v = 2;
+        break;
     case 0x14:
         v = 0;
+        break;
+    case 0xE:
+        v = 2;
         break;
     }
     return v == STEP(m);
@@ -1635,12 +1697,28 @@ u8 *func_0038C6E0(void)
 }
 
 /* Sound 1 (0x0023AD10) and the next step. */
-static void cmd_sound(int s)
+static inline void cmd_sound(int s)
 {
     func_0023AD10(s, 0, 0x2CDC, 0x2CDC, 0x1000);
 }
 
-/* 0x0038C910, 0x720 bytes. Runs the turn's commands (up to 4 entries): phase 0 shows the
+extern u8 g_00500764[], g_00500765[];
+extern u16 g_0050074C[];
+#define CMD_PAD_READY() ((g_00500764[0] & 1) ? (g_00500765[0] & 1) == 1 : 0)
+#define KIND_AT(m, k) (((int *)((m) + 0x7C))[(k) * 0x61])
+
+/* Item ranges of a command's found item (kept in a register by the original). */
+static inline int cmd_item_a(int i)
+{
+    return i >= 0x3B && i < 0x5A;
+}
+
+static inline int cmd_item_b(int i)
+{
+    return (i >= 0x5A && i < 0x63) || i == 0x65;
+}
+
+/* 0x0038C910, 0x720 bytes, matching. Runs the turn's commands (up to 4 entries): phase 0 shows the
  * provinces involved; 1 picks what the current entry's step needs (2 wait for a message or the
  * cross button, 3 next step, 4 all done; the next entry when this one is at its last step);
  * 4 shows the forces' changes (0x0031C5C0, one each 6 frames); 5-7 the item found (notice 0xE /
@@ -1648,8 +1726,8 @@ static void cmd_sound(int s)
 void func_0038C910(void)
 {
     u8 *m = func_0038C6E0();
-    int *kind = (int *)(ENTRY(m) + 0x7C), k, it;
-    int pad = (u16)PAD1_PRESSED();
+    int *kind = (int *)(ENTRY(m) + 0x7C), k;
+    int pad = (u16)(CMD_PAD_READY() ? g_0050074C[0] : 0);
 
     switch (PHASE(m)) {
     case 0:
@@ -1657,27 +1735,36 @@ void func_0038C910(void)
         PHASE(m) = 1;
         break;
     case 1:
-        if (func_0038C420(m) != 0 || KIND(m) == 0x16)
+        if (func_0038C420(m) != 0)
+            break;
+        if (KIND_AT(m, *(int *)(m + 0x68C)) == 0x16)
             break;
         if (func_0038C5A0(m) != 0) {
             k = *(int *)(m + 0x68C);
             if (k < 3) {
-                if (*(int *)(m + (k + 1) * 0x184 + 0x7C) == 0x16) {
-                    PHASE(m) = 4;
-                } else {
+                if (((int *)(m + 0x200))[k * 0x61] != 0x16) {
                     *(int *)(m + 0x68C) = k + 1;
                     STEP(m) = 0;
                     PHASE(m) = 1;
+                } else {
+                    PHASE(m) = 4;
                 }
             } else {
                 PHASE(m) = 4;
             }
-        } else if (func_0038C370(KIND(m)) != 0 && STEP(m) == 0) {
+        } else if (func_0038C370(KIND_AT(m, *(int *)(m + 0x68C))) != 0 && STEP(m) == 0) {
             PHASE(m) = 3;
-        } else if (func_0038C400(KIND(m)) != 0) {
-            PHASE(m) = STEP(m) == 1 ? 2 : 3;
-        } else if (KIND(m) == 0x10) {
-            if (STEP(m) == 2 || func_0038A330(m) != 0 || func_0038A470(m) != 0)
+        } else if (func_0038C400(KIND_AT(m, *(int *)(m + 0x68C))) != 0) {
+            if (STEP(m) == 1)
+                PHASE(m) = 2;
+            else
+                PHASE(m) = 3;
+        } else if (KIND_AT(m, *(int *)(m + 0x68C)) == 0x10) {
+            if (STEP(m) == 2)
+                PHASE(m) = 2;
+            else if (func_0038A330(m) != 0)
+                PHASE(m) = 2;
+            else if (func_0038A470(m) != 0)
                 PHASE(m) = 2;
             else
                 PHASE(m) = 3;
@@ -1699,7 +1786,7 @@ void func_0038C910(void)
             if (g_007B9F30[0] != 0 && g_007B9F3C[0] < g_007B9F38[0]) {
                 STEP(m)++;
             } else if (pad == 0x40) {
-                if (STEP(m) == 1) {
+                if (STEP(m) == 1 || STEP(m) == 1 || STEP(m) == 1 || STEP(m) == 1) {
                     cmd_sound(1);
                     STEP(m)++;
                 } else {
@@ -1711,7 +1798,7 @@ void func_0038C910(void)
                 cmd_sound(3);
             }
         } else if (k == 0xE) {
-            if (func_003DFAB0((u8 *)PS2_PTR(0x007B9ED0), 0) != 0) {
+            if (func_003DFAB0(g_007B9ED0, 0) != 0) {
                 func_0023AA40();
                 cmd_sound(1);
                 STEP(m)++;
@@ -1752,17 +1839,13 @@ void func_0038C910(void)
         break;
     case 7:
         if (func_002FB2A0(*(int *)(m + 4)) != 0) {
-            it = *(int *)(m + 8);
-            if ((it >= 0x3B && it < 0x5A && func_003285D0(it) != 0)
-                || (((it >= 0x5A && it < 0x63) || it == 0x65) && func_003289D0() != 0)) {
+            if ((cmd_item_a(*(int *)(m + 8)) && func_003285D0(*(int *)(m + 8)) != 0)
+                || (cmd_item_b(*(int *)(m + 8)) && func_003289D0() != 0)) {
                 func_0030E390(0x18, *(int *)(m + 8), -1, -1, 0, 0);
-            } else if (*(int *)(m + 8) >= 0x3B && *(int *)(m + 8) < 0x5A) {
-                if (func_003285D0(*(int *)(m + 8)) == 0)
-                    func_00328360(*(int *)(m + 8));
-            } else {
-                it = *(int *)(m + 8);
-                if (((it >= 0x5A && it < 0x63) || it == 0x65) && func_003289D0() == 0)
-                    func_00328670(*(int *)(m + 8));
+            } else if (cmd_item_a(*(int *)(m + 8)) && func_003285D0(*(int *)(m + 8)) == 0) {
+                func_00328360(*(int *)(m + 8));
+            } else if (cmd_item_b(*(int *)(m + 8)) && func_003289D0() == 0) {
+                func_00328670(*(int *)(m + 8));
             }
         }
         PHASE(m) = 8;

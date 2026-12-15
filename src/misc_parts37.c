@@ -788,12 +788,14 @@ void func_003BC150(void)
     u8 *b = func_00329850();
     u32 shown = *(u32 *)(a + 0x724);
     u32 best[4] = { 0x19F, 0x19F, 0x19F, 0x19F };   /* (template at 0x0041C400) */
-    u32 clan;
     int id;
     u32 k;
+    u32 *p2;
     u32 level;
-    u8 *row;
+    u32 clan;
     u32 *p;
+    u8 *row;
+    u32 k2;
 
     clan = func_00327D50();
     for (id = level = 0; id < 0x19F; id++) {
@@ -822,15 +824,15 @@ void func_003BC150(void)
             }
         }
     }
-    for (k = 0, p = best, row = b; k < 4; k++, p++, row += 0x20) {
+    for (k2 = 0, p2 = best, row = b; k2 < 4; k2++, p2++, row += 0x20) {
         u32 who, value;
         u8 j;
         int extra;
 
-        if (!officer_ok(*(int *)p))
+        if (!officer_ok(*(int *)p2))
             continue;
-        func_003BA8F0((int)k + 9, (int)*p, -1, -1, -1);
-        who = func_002F3380(*p);
+        func_003BA8F0((int)k2 + 9, (int)*p2, -1, -1, -1);
+        who = func_002F3380(*p2);
         value = (u32)func_00327140((int)func_00327C00(), (int)who);
         extra = func_00327170((int)who);
         for (j = 0; j < 5; j++) {
@@ -842,9 +844,9 @@ void func_003BC150(void)
             if (lim == 0)
                 continue;
             if (lim != 0) {
-                if (value >= lim)
+                if (lim <= value)
                     level = j;
-                if (value < lim)
+                if (lim > value)
                     break;
             }
         }
@@ -854,7 +856,7 @@ void func_003BC150(void)
         *(u32 *)(row + 0x120) = value;
         row[0x124] = (u8)extra;
         row[0x127] = 0;
-        if (func_003BAB40(8) != 0 && func_003BB660((k + 9) & 0xFF, 8) != 0)
+        if (func_003BAB40(8) != 0 && func_003BB660((k2 + 9) & 0xFF, 8) != 0)
             row[0x127] = 1;
     }
 }

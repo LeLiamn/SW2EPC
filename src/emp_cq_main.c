@@ -19,6 +19,8 @@ int func_0030AB20(int w);
 int func_00327E90(void);
 #define SW2E_OWN_PROTO_func_00327B70   /* it reads no argument */
 int func_00327B70(void);
+#define SW2E_OWN_PROTO_func_002FAA50   /* the original callers here pass an int level */
+void func_002FAA50(int, unsigned int, int);
 #define SW2E_OWN_PROTO_func_003821E0   /* the original callers here pass the list as a pointer */
 void func_003821E0(int, int, int, int, void *, int);
 #define SLOT_USED() func_00327B70()
@@ -2155,7 +2157,7 @@ void func_00311710(u32 i, int s, int v)
 }
 
 /* Officer `i`'s stat `s` and its limit (0x15E / 0xFA when func_002F59A0). */
-static void stat_and_limit(u32 i, int s, int *v, int *lim)
+static inline void stat_and_limit(u32 i, int s, int *v, int *lim)
 {
     int full = 0;
 
@@ -2171,15 +2173,18 @@ static void stat_and_limit(u32 i, int s, int *v, int *lim)
     }
 }
 
+typedef struct { int r[3][3]; } Rows_3117C0;   /* (copied as one object) */
+
 /* 0x003117C0, 0x470 bytes. Training command `c` (0x24-0x2A; 0x27 picks a row at random) for
  * officer `i` with `bonus`: one of the row's stats below its limit, raised by 1 + `bonus` +
  * chance (its helping skill) + the force's value / 300 + 0-1 (message 0x2C). 0 when none. */
 int func_003117C0(u32 i, int c, int bonus)
 {
-    int row[3][3], ok[4], n = 0, k, s, v = 0, lim = 0, *r;
+    int ok[4];
+    Rows_3117C0 row;
+    int n = 0, k, s, v = 0, lim = 0, *r;
 
-    for (k = 0; k < 9; k++)
-        (&row[0][0])[k] = (&g_00414B50[0][0])[k];
+    row = *(Rows_3117C0 *)g_00414B50;
     switch (c) {
     case 0x24: case 0x28: k = 0; break;
     case 0x25: case 0x29: k = 1; break;
@@ -2187,7 +2192,7 @@ int func_003117C0(u32 i, int c, int bonus)
     case 0x27: k = func_0030CB00(3); break;
     default: k = 0; break;
     }
-    r = row[k];
+    r = row.r[k];
     for (s = 0; s < 3; s++) {
         stat_and_limit(i, r[s], &v, &lim);
         if (v < lim)
@@ -3694,7 +3699,7 @@ int func_00315990(CmdRecord *p)
 
 /* Command result: raises the target region's +0x12 value by `add` (at most its room; message
  * 0x56 with the new value, at most 100). */
-static int raise_region(CmdRecord *p, int base)
+static inline int raise_region(CmdRecord *p, int base)
 {
     CmdResult *r = func_003155A0(p, 0);
     int reg = p->target, add = func_002FAD20(p->f) / 200 + base, tot;
@@ -3710,13 +3715,13 @@ static int raise_region(CmdRecord *p, int base)
     return 0;
 }
 
-/* 0x00315C70, 0x15C bytes. The same with a base of 5. */
+/* 0x00315C70, 0x15C bytes, matching. The same with a base of 5. */
 int func_00315C70(CmdRecord *p)
 {
     return raise_region(p, 5);
 }
 
-/* 0x00315DD0, 0x15C bytes. The same with a base of 10. */
+/* 0x00315DD0, 0x15C bytes, matching. The same with a base of 10. */
 int func_00315DD0(CmdRecord *p)
 {
     return raise_region(p, 10);
@@ -3727,11 +3732,13 @@ int func_002FBDA0(int f);
 int func_002FBD80(int f);
 
 /* Raise of force `f`'s value `k` (0-2, at most 400): by 20 at most. */
-static int raise_by_20(int f, int k)
+static inline int raise_by_20(CmdRecord *p, int k)
 {
-    int t = 400 - func_002F9390(f, k) < 0x15 ? 400 - func_002F9390(f, k) : 0x14;
+    int t = (int)(400 - func_002F9390(p->f, k)) > 0x14 ? 0x14 : (int)(400 - func_002F9390(p->f, k));
 
-    return t < 0 ? 0 : t;
+    if (t < 0)
+        t = 0;
+    return t;
 }
 
 /* 0x00315F30, 0x9C bytes, matching. Command result: kind 0xC with the force's value / 200 + 5
@@ -3856,9 +3863,9 @@ int func_00316420(CmdRecord *p)
         func_001204B0(r->text, (const char *)(func_00390760(0xF)));
     }
     if (func_002F9390(p->f, 0) < 400 || func_002F9390(p->f, 1) < 400 || func_002F9390(p->f, 2) < 400) {
-        a = raise_by_20(p->f, 0);
-        b = raise_by_20(p->f, 1);
-        c = raise_by_20(p->f, 2);
+        a = raise_by_20(p, 0);
+        b = raise_by_20(p, 1);
+        c = raise_by_20(p, 2);
         r = func_003155A0(p, (t != 0) + 1);
         r->kind = 1;
         r->v[0] = a;
@@ -3876,13 +3883,12 @@ int func_00316420(CmdRecord *p)
 
 /* Command result: force value `k` raised by its trait * 10 + 20 (message 0xB), and its grade
  * change (kind 0x15, message 0xD). */
-static int raise_value(CmdRecord *p, int k, int trait)
+static inline int raise_value(CmdRecord *p, int k, int (*trait)(int))
 {
     CmdResult *r = func_003155A0(p, 0);
-    int t = trait * 10 + 0x14, old, now, home;
+    int t = trait(p->f) * 10 + 0x14, old, now, home;
 
-    if (400 - func_002F9390(p->f, k) <= t)
-        t = 400 - func_002F9390(p->f, k);
+    t = t < (int)(400 - func_002F9390(p->f, k)) ? t : (int)(400 - func_002F9390(p->f, k));
     if (t < 0)
         t = 0;
     r->kind = 1;
@@ -3891,7 +3897,7 @@ static int raise_value(CmdRecord *p, int k, int trait)
     r->v[2] = k == 2 ? t : 0;
     func_001204B0(r->text, (const char *)(func_00390760(0xB)), func_00372630(k), func_0030CB80(t));
     old = func_002F9480(p->f, k);
-    now = (t + func_002F9390(p->f, k) < 400 ? t + func_002F9390(p->f, k) : 400) / 100 + 1;
+    now = ((int)(t + func_002F9390(p->f, k)) < 400 ? (int)(t + func_002F9390(p->f, k)) : 400) / 100 + 1;
     if (old != now) {
         r = func_003155A0(p, 1);
         r->kind = 0x15;
@@ -3902,45 +3908,61 @@ static int raise_value(CmdRecord *p, int k, int trait)
     return 0;
 }
 
-/* 0x00316710, 0x1CC bytes. The same for value 0 (trait func_002FBDA0). */
+/* 0x00316710, 0x1CC bytes, matching. The same for value 0 (trait func_002FBDA0). */
 int func_00316710(CmdRecord *p)
 {
-    return raise_value(p, 0, func_002FBDA0(p->f));
+    return raise_value(p, 0, func_002FBDA0);
 }
 
-/* 0x003168E0, 0x1CC bytes. The same for value 1 (trait func_002FBDA0). */
+/* 0x003168E0, 0x1CC bytes, matching. The same for value 1 (trait func_002FBDA0). */
 int func_003168E0(CmdRecord *p)
 {
-    return raise_value(p, 1, func_002FBDA0(p->f));
+    return raise_value(p, 1, func_002FBDA0);
 }
 
-/* 0x00316AB0, 0x1CC bytes. The same for value 2 (trait func_002FBD80). */
+/* 0x00316AB0, 0x1CC bytes, matching. The same for value 2 (trait func_002FBD80). */
 int func_00316AB0(CmdRecord *p)
 {
-    return raise_value(p, 2, func_002FBD80(p->f));
+    return raise_value(p, 2, func_002FBD80);
 }
 
 /* 0x00316C80, 0x2C8 bytes. Command result: all three values raised by up to 20 (message 0xC),
  * then each grade change (kind 0x15, message 0xD). */
 int func_00316C80(CmdRecord *p)
 {
-    CmdResult *r = func_003155A0(p, 0);
-    int a = raise_by_20(p->f, 0), b = raise_by_20(p->f, 1), c = raise_by_20(p->f, 2);
-    int m, k, slot = 1, home;
+    int home;
+    int k;
+    int now;
+    int slot;
+    int b;
+    CmdResult *r;
+    int m;
+    int c;
+    int t;
+    int old;
+    int a;
 
+    r = func_003155A0(p, 0);
+    a = raise_by_20(p, 0);
+    b = raise_by_20(p, 1);
+    c = raise_by_20(p, 2);
     r->kind = 1;
     r->v[0] = a;
     r->v[1] = b;
     r->v[2] = c;
     m = b < a ? a : b;
-    if (c >= m)
-        m = c;
+    m = c < m ? m : c;
     func_001204B0(r->text, (const char *)(func_00390760(0xC)), func_0030CB80(m));
+    slot = 1;
     for (k = 0; k < 3; k++) {
-        int t = k == 1 ? b : k == 2 ? c : a, old, now;
+        t = a;
+        if (k == 1)
+            t = b;
+        else if (k == 2)
+            t = c;
 
         old = func_002F9480(p->f, k);
-        now = (t + func_002F9390(p->f, k) < 400 ? t + func_002F9390(p->f, k) : 400) / 100 + 1;
+        now = ((int)(t + func_002F9390(p->f, k)) < 400 ? (int)(t + func_002F9390(p->f, k)) : 400) / 100 + 1;
         if (old != now) {
             r = func_003155A0(p, slot);
             r->kind = 0x15;
@@ -4053,7 +4075,7 @@ int func_00317100(CmdRecord *p)
 }
 
 /* Officer `i`'s riding skills (kinds 4 and 0xE in both skill lists). */
-static int riding(u32 i)
+static inline int riding(u32 i)
 {
     int s = 0, k;
 
@@ -4288,7 +4310,7 @@ int func_00317E10(CmdRecord *p)
 }
 
 /* The second result: officer `i` joins force `f` (kind 0x15, message 0x72). */
-static void joined(CmdRecord *p, u32 i)
+static inline void joined(CmdRecord *p, u32 i)
 {
     CmdResult *r = func_003155A0(p, 1);
     char a[32], b[32];
@@ -4355,39 +4377,45 @@ int func_00317E80(CmdRecord *p)
 
 /* Persuading officer `target` (by `test`): refused (`no`) or joins (`yes` from a force,
  * 0x24 when free). */
-static int persuade(CmdRecord *p, int (*test)(u32, int), int no, int yes)
+static inline int persuade(CmdRecord *p, int (*test)(u32, int), int no, int yes)
 {
     CmdResult *r = func_003155A0(p, 0);
     u32 i = p->target;
-    int at;
+    int ok = 1, g, at;
     char a[28], b[32];
 
-    if (test(i, p->f) == 0) {
-        r->kind = 0x15;
-        r->v[0] = 0x19F;
-        func_001204B0(r->text, (const char *)(func_00390760(no)), func_002F2890(i));
-        r->v[0x1E] = 2;
-    } else {
-        int g;
-
+    if (test(i, p->f) == 0)
+        ok = 0;
+    if (ok) {
         r->kind = 2;
         r->v[0] = i;
         g = func_002F4080(i);
-        if (IS_FORCE(g)) {
+        if (is_force(g)) {
             func_00120928(a, func_002F8DB0(g));
             func_00120928(b, func_002F2890(i));
             func_001204B0(r->text, (const char *)(func_00390760(yes)), b, a);
         } else {
             func_001204B0(r->text, (const char *)(func_00390760(0x24)), func_002F2890(i));
         }
-        joined(p, i);
+        /* (joined(), inlined) */
+        r = func_003155A0(p, 1);
+        r->kind = 0x15;
+        func_00120928(a, func_002F2890(i));
+        func_00120928(b, func_002F8DB0(p->f));
+        func_001204B0(r->text, (const char *)(func_00390760(0x72)), a, b);
+        r->v[0x1E] = 1;
+    } else {
+        r->kind = 0x15;
+        r->v[0] = 0x19F;
+        func_001204B0(r->text, (const char *)(func_00390760(no)), func_002F2890(i));
+        r->v[0x1E] = 2;
     }
     at = func_002F5CC0(i);
     func_003155C0(p, &at, 1);
     return 0;
 }
 
-/* 0x003181C0, 0x1DC bytes. Command result: persuading an officer (func_00308B40; 0x22 / 0x23). */
+/* 0x003181C0, 0x1DC bytes, matching. Command result: persuading an officer (func_00308B40; 0x22 / 0x23). */
 int func_003181C0(CmdRecord *p)
 {
     return persuade(p, func_00308B40, 0x22, 0x23);
@@ -4461,10 +4489,10 @@ int func_00318560(u32 i, int f)
     return v == 100;
 }
 
-/* 0x00318610, 0x1DC bytes. Command result: inviting an officer (func_00318560; 0x26 / 0x27). */
+/* 0x00318610, 0x1DC bytes, matching. Command result: inviting an officer (func_00318560; 0x26 / 0x27). */
 int func_00318610(CmdRecord *p)
 {
-    return persuade(p, (int (*)(u32, int))func_00318560, 0x26, 0x27);
+    return persuade(p, func_00318560, 0x26, 0x27);
 }
 
 /* 0x003187F0, 0x298 bytes. Command result: officer `target` trains with the force's best officer
@@ -5028,18 +5056,18 @@ int func_0031A040(CmdRecord *p)
 
 /* A market command (`c`, horse sound `snd`, trait list `t`): on a good trade the force's value
  * grows (up to 5, message 10), then a horse (message 9) or a skill (message 8). */
-static int market(CmdRecord *p, int c, int snd, int t)
+static inline int market(CmdRecord *p, int c, int snd, int t)
 {
-    CmdResult *r = func_003155A0(p, 1);
-    int reg[25], h, s, l, inc, a, b;
+    CmdResult *r;
+    int s, l, h, reg[25], inc;
+    u8 *name;
 
+    func_003155A0(p, 1);   /* (the original asks for the result twice) */
+    r = func_003155A0(p, 1);
     if (func_0031A040(p) != 0) {
         r->kind = 0x15;
-        a = func_002FABC0(p->f);
-        b = func_002FAAD0(p->f);
-        inc = 1000 - (1000 - b < 1000 - a ? b : a);
-        if (inc >= 5)
-            inc = 5;
+        inc = 1000 - func_002FABC0(p->f) > 1000 - func_002FAAD0(p->f) ? 1000 - func_002FAAD0(p->f) : 1000 - func_002FABC0(p->f);
+        inc = inc < 5 ? inc : 5;
         r->v[0] = p->f;
         r->v[1] = inc;
         func_001204B0(r->text, (const char *)(func_00390760(10)), func_0030CB80(inc));
@@ -5050,7 +5078,8 @@ static int market(CmdRecord *p, int c, int snd, int t)
             r->v[0] = p->f;
             r->v[1] = h;
             func_001A0020(snd);
-            func_001204B0(r->text, (const char *)(func_00390760(9)), func_0019FBC0(h) + 0x13);
+            name = func_0019FBC0(h) + 0x13;
+            func_001204B0(r->text, (const char *)(func_00390760(9)), name);
             func_0038BE90(PS2_ADDR(func_0019FBC0(h)));
             func_0038BE00(h, 0, 0);
         } else if (func_00319D70(&s, &l, p->f, c) != 0) {
@@ -5068,13 +5097,13 @@ static int market(CmdRecord *p, int c, int snd, int t)
     return 0;
 }
 
-/* 0x0031A4D0, 0x26C bytes. Command 0x32's market. */
+/* 0x0031A4D0, 0x26C bytes, matching. Command 0x32's market. */
 int func_0031A4D0(CmdRecord *p)
 {
     return market(p, 0x32, 0xD, 7);
 }
 
-/* 0x0031A740, 0x26C bytes. Command 0x33's market. */
+/* 0x0031A740, 0x26C bytes, matching. Command 0x33's market. */
 int func_0031A740(CmdRecord *p)
 {
     return market(p, 0x33, 0xF, 8);
@@ -6623,7 +6652,7 @@ void func_0031ECE0(void)
 
 /* The notice's three gold values (at most 600,000); from its frame 0x30 on, the first two flow
  * into the third over 30 frames. */
-static int gold_clamp(int v)
+static inline int gold_clamp(int v)
 {
     return v > 600000 ? 600000 : v;
 }

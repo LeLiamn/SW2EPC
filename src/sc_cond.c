@@ -1169,15 +1169,15 @@ void func_0019A060(u8 *c)
     c[1] = r;
 }
 
-/* 0x0019A100, 0x248 bytes. Re-evaluates condition record `c` (codes 0x13-0x22) only when
+/* 0x0019A100, 0x248 bytes, matching. Re-evaluates condition record `c` (codes 0x13-0x22) only when
  * the argument after its own ones is set; codes outside give 0. */
 void func_0019A100(u8 *c)
 {
     u32 code = c[0];
     u8 r;
-    u16 *a = (u16 *)(c + 2);
 
-    if (code <= 0x12 || code >= 0x23)
+#define a ((u16 *)(c + 2))
+    if (code < 0x13 || code >= 0x23)
         return;
     r = c[1];
     switch (code) {
@@ -1200,6 +1200,7 @@ void func_0019A100(u8 *c)
     default: r = 0; break;
     }
     c[1] = r;
+#undef a
 }
 
 /* 0x0019A350, 0xF0 bytes, matching. An "or" group (+2 its number of conditions, which follow in 0x12-byte
