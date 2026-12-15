@@ -114,16 +114,14 @@ static inline u8 *scratch_take(u32 size)
 }
 
 /* Queues `qwc` quadwords at `addr` in layer `layer` (0-8; layer 9 is the last). */
-static inline void queue(u32 addr, u32 qwc, int layer)
+static inline void queue_at(u32 addr, u32 qwc, int i)
 {
     Node *n = (Node *)scratch_take(0x10);
     Layer *l;
-    int i;
 
     n->next = 0;
     n->addr = addr;
     n->qwc = qwc;
-    i = layer + 1;
     l = &LAYERS[i > 9 ? 9 : i];
     {
         Node *b = NODE(l->before);
@@ -132,6 +130,12 @@ static inline void queue(u32 addr, u32 qwc, int layer)
         b->next = PS2_ADDR(n);
     }
     l->before = PS2_ADDR(n);
+}
+
+/* The same with the layer already counted from 1 (0 is the sentinel's). */
+static inline void queue(u32 addr, u32 qwc, int layer)
+{
+    queue_at(addr, qwc, layer + 1);
 }
 
 /* Writes one word at the chain's cursor. */
@@ -300,16 +304,27 @@ void func_00104600(u8 *packet, u8 *data, u32 size, int dbp, int psm, int dbw, in
     *(u32 *)(packet + 0x84) = ((size + 0xF) & ~0xF) >> 4;
 }
 
-/* 0x001046E0, 0x17C bytes. Queues an upload packet in layer `layer`: its tags, its data, its
+/* 0x001046E0, 0x17C bytes, matching. Queues an upload packet in layer `layer`: its tags, its data, its
  * TEXFLUSH. */
 void func_001046E0(u8 *packet, int layer)
 {
-    u32 addr, qwc;
+    Node *n = (Node *)scratch_take(0x10);
+    Layer *l;
+    int i;
 
-    queue((u32)PS2_ADDR(packet), 6, layer);
-    addr = *(u32 *)(packet + 0x80);
-    qwc = *(u32 *)(packet + 0x84);
-    queue(addr | 1, qwc, layer);
+    n->next = 0;
+    n->addr = (u32)PS2_ADDR(packet);
+    n->qwc = 6;
+    i = layer + 1;
+    l = &LAYERS[i > 9 ? 9 : i];
+    {
+        Node *b = NODE(l->before);
+
+        n->next = PS2_ADDR(l);
+        b->next = PS2_ADDR(n);
+    }
+    l->before = PS2_ADDR(n);
+    queue_at(*(u32 *)(packet + 0x80) | 1, *(u32 *)(packet + 0x84), i);
     func_00105230(packet + 0x60, layer);
 }
 
@@ -811,8 +826,8 @@ static inline void layers_reset(void)
 {
     int i;
 
-    g_00560810.used = 0x50;
-    g_00560810.layers = PS2_ADDR(g_00500810[g_70000150]);
+    g_00560810.used = 0;
+    g_00560810.layers = PS2_ADDR(scratch_take(0x50));
     LAYERS[0].before = 0;
     for (i = 0; i < 9; i++) {
         LAYERS[i].next = PS2_ADDR(&LAYERS[i + 1]);
@@ -821,7 +836,9 @@ static inline void layers_reset(void)
     LAYERS[i].next = 0;
 }
 
-/* 0x00105F90, 0x228 bytes. The end of the frame: the header, then a DMA tag per queued node
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00105F90, 0x228 bytes, matching. The end of the frame: the header, then a DMA tag per queued node
  * (sentinels skipped), the tail, and the chain started again. */
 void func_00105F90(void)
 {
@@ -831,39 +848,39 @@ void func_00105F90(void)
     while (n != 0) {
         int sentinel = 0;
 
-        if (g_00560810.layers <= n && n <= PS2_ADDR(&LAYERS[9]))
+        if (n >= g_00560810.layers && n <= PS2_ADDR(&LAYERS[9]))
             sentinel = 1;
-        if (sentinel) {
-            n = NODE(n)->next;
-        } else {
+        if (!sentinel) {
             u32 addr = NODE(n)->addr;
 
             if ((addr & 0xF) == 0) {
-                d[0] = NODE(n)->qwc | 0x30000000;
-                d[1] = addr;
-                d[2] = 0x13000000;
+                *d++ = NODE(n)->qwc | 0x30000000;
+                *d++ = addr;
+                *d++ = 0x13000000;
             } else {
-                d[0] = NODE(n)->qwc | 0x30000000;
-                d[1] = addr & ~0xF;
-                d[2] = 0;
+                *d++ = NODE(n)->qwc | 0x30000000;
+                *d++ = addr & ~0xF;
+                *d++ = 0;
             }
-            d[3] = NODE(n)->qwc | 0x51000000;
+            *d++ = ((volatile Node *)NODE(n))->qwc | 0x51000000;
             n = NODE(n)->next;
-            d += 4;
+        } else {
+            n = NODE(n)->next;
         }
     }
     g_70000158_SET(func_001042E0(d));
     layers_reset();
 }
 
-/* 0x001061C0, 0x130 bytes. Starts the chain (at start-up). */
+/* 0x001061C0, 0x130 bytes, matching. Starts the chain (at start-up). */
 void func_001061C0(void)
 {
     layers_reset();
 }
 
-/* 0x001062F0, 0x130 bytes. The same (another caller). */
+/* 0x001062F0, 0x130 bytes, matching. The same (another caller). */
 void func_001062F0(void)
 {
     layers_reset();
 }
+#pragma pop

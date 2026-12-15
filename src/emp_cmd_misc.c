@@ -724,9 +724,20 @@ int func_003C1B70(int r)
 
 /* 0x003C1BC0, 0x304 bytes. Whether force `f` reaches region `b` from region `a` through regions
  * of forces it is at war with. */
+#pragma push
+#pragma opt_unroll_loops on
 int func_003C1BC0(int f, int a, int b)
 {
-    int t[28], n = 1, i = 0, k;
+    int m;
+    int n;
+    int r;
+    int i;
+    int t[28];
+    int x;
+    int k;
+    int seen;
+    int j;
+    int o;
 
     if (!force_ok(f))
         return 0;
@@ -736,44 +747,50 @@ int func_003C1BC0(int f, int a, int b)
         return 0;
     if (a == b)
         return 0;
-    {
-        int o = func_0030AFF0(b);
-
-        if (f == o)
-            return 0;
-        if (func_003C0C60(f, o) != 0)
-            return 0;
-        if (func_0030B240(a, 3) == 2)
-            return 0;
-        if (func_0030B240(b, 3) == 2)
-            return 0;
-    }
+    o = func_0030AFF0(b);
+    if (f == o)
+        return 0;
+    if (func_003C0C60(f, o) != 0)
+        return 0;
+    if (func_0030B240(a, 3) == 2)
+        return 0;
+    if (func_0030B240(b, 3) == 2)
+        return 0;
     for (k = 0; k < 0x19; k++)
         t[k] = 0x19;
     t[0] = a;
+    i = 0;
+    n = 1;
     do {
-        int r = t[i++], j;
-
+        r = t[i++];
         for (j = 0; j < 6; j++) {
-            int x = func_0030AD20(r, j), seen = 0;
-
-            if (x < 0 || x >= func_0030AB90() || x == a || func_0030B240(x, 3) == 2
-                || func_003C0FE0(f, x) == 0)
+            x = func_0030AD20(r, j);
+            if (!force_ok(x))
                 continue;
-            for (k = 0; k < n; k++) {
-                if (x == t[k])
+            if (x == a)
+                continue;
+            if (func_0030B240(x, 3) == 2)
+                continue;
+            if (func_003C0FE0(f, x) == 0)
+                continue;
+            seen = 0;
+            for (m = 0; m < n; m++) {
+                if (x == t[m])
                     seen = 1;
             }
             if (!seen)
                 t[n++] = x;
         }
     } while (i != n);
-    for (k = 1; k < n; k++) {
-        if (func_0030C280(t[k], b) != 0)
+    if (n == 1)
+        return 0;
+    for (j = 1; j < n; j++) {
+        if (((func_0030C280(t[j], b) != 0) ^ 1) == 0)
             return 1;
     }
     return 0;
 }
+#pragma pop
 
 /* 0x003C1ED0, 0x1B8 bytes, matching. Whether region `a`'s owner may attack region `b` from it. */
 int func_003C1ED0(int a, int b)
@@ -851,9 +868,14 @@ int func_003C2180(void)
 
     for (k = 0; k < 0x19; k++)
         t[k] = n;
-    for (p = t, k = 0; k < n; k++) {
-        if (force_ok2(k) && f == func_0030AFF0(k))
-            *p++ = k;
+    k = 0;
+    if (0 < n) {
+        p = t;
+        do {
+            if (force_ok2(k) && f == func_0030AFF0(k))
+                *p++ = k;
+            k++;
+        } while (k < n);
     }
     for (r = 0; r < n; r++) {
         if (!force_ok2(r) || f == func_0030AFF0(r))

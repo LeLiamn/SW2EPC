@@ -2090,10 +2090,10 @@ int func_002BFF70(u8 *param_1)
     float hi[2];
     u8 *e = ((u8 (*)[0x60])g_007991C0)[g_00796040[param_1[10]][5]];
 
-    hi[0] = *(float *)(e + 0x38) + 5000.0f;
-    lo[1] = *(float *)(e + 0x34) - 5000.0f;
-    hi[1] = *(float *)(e + 0x3C) + 5000.0f;
     lo[0] = *(float *)(e + 0x30) - 5000.0f;
+    lo[1] = *(float *)(e + 0x34) - 5000.0f;
+    hi[0] = *(float *)(e + 0x38) + 5000.0f;
+    hi[1] = *(float *)(e + 0x3C) + 5000.0f;
     return func_002BBF60(lo, hi);
 }
 

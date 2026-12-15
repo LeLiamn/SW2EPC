@@ -163,21 +163,23 @@ void func_002AAD40(u8 *t, int x, int y, int w, int h, int c)
     func_001ABE40(t, 0x14, x + w / 2, y + h / 2, 0, -1, -1, 0x80, c, 1);
 }
 
-/* 0x002AD4C0, 0x14C bytes. Loads the item models and clears the actors. */
+/* 0x002AD4C0, 0x14C bytes, matching. Loads the item models and clears the actors. */
 void func_002AD4C0(void)
 {
     u8 *f = func_001026D0(1, 0x571, 0, 1, 0, 0, (const char *)(g_004412D8), 0x68);
     int k;
+    u8 (*m)[0x30];
 
     func_00147D20((unsigned int *)(g_0078DF70));
     func_00147D30((unsigned int *)(f), g_0078DF70, 0x2920, 0x3CE4);
-    for (k = 0; k < 0x11; k++) {
-        func_00148130(g_0078DC40[k]);
+    m = g_0078DC40;
+    for (k = 0; k < 0x11; k++, m++) {
+        func_00148130(*m);
         f = func_001026D0(1, g_00411F70[k], 0, 1, 0, 0, (const char *)(g_004412D8), 0x74);
         if (k == 9 || (u32)(k - 0xE) < 3)
-            func_001482F0((unsigned int *)(f), g_0078DC40[k], g_0045D318);
+            func_001482F0((unsigned int *)(f), *m, g_0045D318);
         else
-            func_001482F0((unsigned int *)(f), g_0078DC40[k], g_0045D310);
+            func_001482F0((unsigned int *)(f), *m, g_0045D310);
     }
     for (k = 0; k < 0x96; k++) {
         func_0014F850(g_007804A0[k]);

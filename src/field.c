@@ -42,6 +42,7 @@ extern u8 *g_0045D2F0;
 #endif
 extern const char g_004251D0[];          /* "Field.c" */
 extern u32 g_00424F20[];                 /* the map files by map number */
+extern u32 g_00424FA0[];                 /* the same from map 0x20 (= g_00424F20 + 0x80) */
 extern u32 g_00424F30[];                 /* the map files by scenario map */
 extern u8 g_00669D60[];                  /* the settings */
 extern u32 g_00669F60[4];                /* (settings) +0: the battle flags */
@@ -74,37 +75,52 @@ void func_0018C490(u8 *map, int entry)
     func_0018CAB0(map, d, func_00102680(1, entry));
 }
 
-/* 0x0018C500, 0x230 bytes. Loads the map for the game: an event's map (func_0032F090, entry
+/* 0x0018C500, 0x230 bytes, matching. Loads the map for the game: an event's map (func_0032F090, entry
  * 0xB46 + n), the five maps of mode 2, or the scenario's (mode 3: scenario 0x55). */
 void func_0018C500(void)
 {
     int ev = -1;
-    u32 m;
+    u32 k;
+    u8 *map;
+    int s;
 
     if (func_0032E7B0() != 0)
         ev = func_0032F090(func_0032F780());
-    g_0045D2F0_SET(g_005BD750[0]);
+    map = g_005BD750[0];
+#ifndef SW2E_PC
+    *(int *)&g_0045D2F0 = (int)map;
+#else
+    g_0045D2F0_SET(map);
+#endif
     if (ev != -1) {
-        func_0018C490(g_005BD750[0], ev + 0xB46);
-        m = g_00669DB8[0] == 2 ? g_00669DD4[g_00669F98[0] % 5] : g_00669DD4[0];
-        func_0018E210(g_005BD750[0], m);
+        func_0018C490(map, ev + 0xB46);
+        func_0018E210(map, (g_00669DB8[0] != 2 ? g_00669DD4[0] : g_00669DD4[(int)g_00669F98[0] % 5]));
         return;
     }
     if (g_00669DB8[0] == 2) {
-        u32 k;
-        u8 *map = g_005BD750[0];
-        u32 *maps = g_00669DD4;
+        u8 *p = g_00669D60;
 
-        for (k = 0; k < 5; k++, map += 0x5C8, maps++) {
-            func_0018C490(map, g_00424F20[*maps]);
-            func_0018E210(map, *maps);
+        for (k = 0; k < 5; k++, map += 0x5C8, p += 4) {
+#ifndef SW2E_PC
+            func_0018C490(map, g_00424FA0[*(u32 *)(p + 0x74) - 0x20]);
+#else
+            func_0018C490(map, g_00424F20[*(u32 *)(p + 0x74)]);
+#endif
+            func_0018E210(map, *(u32 *)(p + 0x74));
         }
     } else {
-        int s = g_00669DB8[0] == 2 ? 0x54 : (g_00669DB8[0] == 3 ? 0x55 : (int)g_00669DC0[0]);
-
-        func_0018C490(g_005BD750[0], g_00424F30[U16(g_005BA694 + s * 100, 2)]);
-        m = g_00669DB8[0] == 2 ? g_00669DD4[g_00669F98[0] % 5] : g_00669DD4[0];
-        func_0018E210(g_005BD750[0], m);
+        s = g_00669DB8[0] == 2 ? (int)((u32 *)(g_00669D60 + 0x60))[(int)g_00669F98[0] % 5] : (int)((u32 *)(g_00669D60 + 0x60))[0];
+        if (g_00669DB8[0] == 2)
+            s = 0x54;
+        else if (g_00669DB8[0] == 3)
+            s = 0x55;
+#ifndef SW2E_PC
+        map = (u8 *)*(int *)&g_0045D2F0;
+#else
+        map = g_0045D2F0;
+#endif
+        func_0018C490(map, g_00424F30[U16(g_005BA694 + s * 100, 2)]);
+        func_0018E210(map, (g_00669DB8[0] != 2 ? g_00669DD4[0] : g_00669DD4[(int)g_00669F98[0] % 5]));
     }
     func_0018E870();
 }
@@ -146,12 +162,79 @@ u32 func_0018C7B0(u32 **out, u32 *pack, int size)
     return pack[0];
 }
 
-/* 0x0018C870, 0x1DC bytes. Sets the provinces up from their 0x40-byte records (`blk`: data,
+#pragma push
+#pragma opt_propagation off
+/* 0x0018C870, 0x1DC bytes, matching. Sets the provinces up from their 0x40-byte records (`blk`: data,
  * size): one 0x88-byte entry each (the record, its value, its 8 flag bytes, its link in table
  * +0x5C); named provinces (+8) indexed at +0x10; gates (flag 1 of the 4 bytes) counted at
  * +0xF9; in mode 1 the values come from func_002EFB00(4). */
 void func_0018C870(u8 *map, u32 *blk)
 {
+#ifndef SW2E_PC
+    struct {
+        u8 pad0[0x10];
+        u8 named[0x40];
+        u8 *list;
+        u8 n, n_named, pad56[6];
+        u8 *links;
+        u8 pad60[0x99];
+        u8 gates;
+    } *m = (void *)map;
+    struct {
+        u8 *rec;
+        u8 *link;
+        u8 pad8[8];
+        u32 val;
+        u8 b14[4];
+        u8 flags[8];
+    } *e;
+    u8 *d;
+    u8 i;
+    int k;
+
+    d = (u8 *)blk[0];
+    m->n = (u8)(blk[1] >> 6);
+    m->n_named = 0;
+    m->gates = 0;
+    {
+        u32 n = m->n * 0x88;
+
+        m->list = func_00102D30(n);
+        func_00118850(m->list, n);
+    }
+    i = 0;
+    if (m->n > 0) {
+        do {
+            e = (void *)(m->list + i * 0x88);
+            e->rec = d + i * 0x40;
+            e->val = *(u32 *)(d + i * 0x40);
+            func_00118AC0((unsigned int *)e->flags, e->rec + 0x10, 8);
+            func_00118850(e->b14, 3);
+            e->link = m->links + *(u16 *)(e->rec + 0x1E) * 0x10;
+            if (e->rec[8] != 0xFF) {
+                m->named[e->rec[8] * 4] = i;
+                m->n_named += 1;
+            }
+            for (k = 0; k < 4; k++) {
+                if (e->flags[k] & 1)
+                    m->gates += 1;
+            }
+            i++;
+        } while (i < m->n);
+    }
+    if (g_00669F6C[0] == 1) {
+        u8 *s = (u8 *)func_002EFB00(4);
+
+        i = 0;
+        if (m->n > 0) {
+            do {
+                func_00118AC0((unsigned int *)(m->list + i * 0x88 + 0x10), s, 0x10);
+                i++;
+                s += 0x10;
+            } while (i < m->n);
+        }
+    }
+#else
     u8 *d = (u8 *)PS2_PTR(blk[0]);
     u32 n, i;
 
@@ -186,7 +269,9 @@ void func_0018C870(u8 *map, u32 *blk)
         for (i = 0; i < U8(map, 0x54); i = (i + 1) & 0xFF, s += 0x10)
             func_00118AC0((unsigned int *)(PTR(map, 0x50) + i * 0x88 + 0x10), s, 0x10);
     }
+#endif
 }
+#pragma pop
 
 /* 0x0018CA50, 0x18 bytes, matching. Table +0x58 (16-byte entries): count and data from `blk`. */
 void func_0018CA50(u8 *map, u32 *blk)
@@ -358,16 +443,26 @@ void func_0018DA60(u8 *map, u8 *e, int side);
 void func_0018D460(u8 *map)
 {
     u8 *e;
-    int k;
+    u8 n, k;
+#ifndef SW2E_PC
+    struct { u8 pad[0x100]; u8 *cache; u8 *buckets; u8 head, tail; } *m = (void *)map;
 
+    func_00118850(m->cache, 0x800);
+    func_001185E0(m->buckets, 0x57, 0xFF);
+    m->head = 0;
+    m->tail = 0x3F;
+    e = m->cache;
+    *(u8 **)(e + 4) = &m->head;
+#else
     func_00118850(PTR(map, 0x100), 0x800);
     func_001185E0(PTR(map, 0x104), 0x57, 0xFF);
     U8(map, 0x108) = 0;
     U8(map, 0x109) = 0x3F;
     e = PTR(map, 0x100);
     PTR_SET(e, 4, map + 0x108);
-    for (k = 1; k < 0x40; k++, e += 0x20) {
-        U8(e, 0xD) = (u8)k;
+#endif
+    for (k = 1, n = 0x40; --n > 0; k++, e += 0x20) {
+        U8(e, 0xD) = k;
         PTR_SET(e, 0x24, e + 0xD);
     }
     U8(e, 0xD) = 0xFF;
@@ -469,6 +564,7 @@ void func_0018E210(u8 *map, int m)
  * direction, 0x20 shown, 0x40 a door, 0x80 open when blocked), +0xB their owner (-1 none).
  * Their open states are kept as bits in both players' records. */
 extern u8 g_0073DC98[], g_0073DF28[];
+extern u8 g_0073DA20[];
 extern int g_00424EF0[], g_00424F10[];   /* cell steps by direction (x, z) */
 
 int func_0018F730(u8 *map, u8 *cell, int dir, int a);
@@ -522,38 +618,60 @@ void func_0018E6C0(int open)
     }
 }
 
-/* Updates the free gates whose test (`test`) changed (shown ones open the doors). */
+/* Updates the free gates whose test (`test`) changed (shown ones open the doors). The open bits
+ * are the mini-map objects' (0x0073DA20, 0x290 bytes per player, bits at +0x278). */
 static inline void gates_update(int doors_too)
 {
+#ifndef SW2E_PC
+    struct { u8 pad[0x10A]; u8 n; u8 pad2; u8 *list; } *m = (void *)g_0045D2F0;
+    u32 n = m->n;
+#else
     u8 *m = g_0045D2F0;
-    u32 n = U8(g_0045D2F0, 0x10A), k;
+    u32 n = U8(m, 0x10A);
+#endif
+    int k;
 
     for (k = 0; k < n; k++) {
+#ifndef SW2E_PC
+        u8 *g = m->list + k * 0xC;
+#else
         u8 *g = PTR(m, 0x10C) + k * 0xC;
-        int r, t;
+#endif
+        int x, r, t;
+        u8 b;
 
-        if (U8(g, 0xB) != 0xFF || U8(g, 8) >= 0x20 || U8(g, 9) >= 0x20)
+        if (U8(g, 0xB) != 0xFF)
             continue;
         if (!doors_too && (U8(g, 10) & 0x40))
             continue;
+        x = U8(g, 8);
+        if (x < 0 || x >= 0x20)
+            continue;
+        x = U8(g, 9);
+        if (x < 0 || x >= 0x20)
+            continue;
         r = doors_too ? func_0018EC60(g) : func_0018ED40(g);
-        if ((U8(PTR(g_0045D2F0, 0x10C) + k * 0xC, 10) & 0x20) == 0) {
-            gate_bit(k, r);
-        } else {
-            t = (g_0073DC98[k >> 3] & 1 << (k & 7)) ? (r != 0) ^ 1 : r;
+        if (U8(PTR(g_0045D2F0, 0x10C) + (u32)k * 0xC, 10) & 0x20) {
+            t = (g_0073DA20[(k >> 3) + 0x278] & (u8)(1 << (k % 8))) ? (r != 0) ^ 1 : r;
             if (t)
                 func_0018E6C0(r);
+        } else if (r) {
+            g_0073DA20[(k >> 3) + 0x278] |= (u8)(1 << (k % 8));
+            g_0073DA20[(k >> 3) + 0x508] |= (u8)(1 << (k % 8));
+        } else {
+            b = 1 << (k % 8);
+            g_0073DA20[(k >> 3) + 0x278] &= ~b;
+            g_0073DA20[(k >> 3) + 0x508] &= ~b;
         }
     }
 }
-
-/* 0x0018E870, 0x1E4 bytes. Updates all the free gates. */
+/* 0x0018E870, 0x1E4 bytes, matching. Updates all the free gates. */
 void func_0018E870(void)
 {
     gates_update(1);
 }
 
-/* 0x0018EA60, 0x1F4 bytes. Updates the free gates that are not doors. */
+/* 0x0018EA60, 0x1F4 bytes, matching. Updates the free gates that are not doors. */
 void func_0018EA60(void)
 {
     gates_update(0);
@@ -587,29 +705,30 @@ int func_0018ECA0(u8 *g)
  * route across (func_0018F730) agrees with flag 0x80. */
 int func_0018ED40(u8 *g)
 {
+    u8 *m = g_0045D2F0;
     u8 f = U8(g, 10), c[2], d[2];
-    int dir = (f & 1) ? 2 : 0;
+    int keep = (f & 0x80) != 0;
+    int dir = (f & 1) == 0 ? 0 : 2;
     u8 *a, *b;
-    u32 o;
+    u32 o, x;
     int r;
 
     c[0] = U8(g, 8);
     c[1] = U8(g, 9);
     d[0] = c[0] + g_00424EF0[dir];
     d[1] = c[1] + g_00424F10[dir];
-    a = province_at(g_0045D2F0, c);
-    b = province_at(g_0045D2F0, d);
+    a = province_at(m, c);
+    b = province_at(m, d);
     if (a == 0 || b == 0)
         return 0;
+    x = U32(a, 0x10) & U32(b, 0x10);
     o = U32(a, 0x10) | U32(b, 0x10);
     if (o & 0x2000000)
         return 0;
-    if ((U32(a, 0x10) & U32(b, 0x10) & 0x40) && (o & 0x1000000) == 0)
+    if ((x & 0x40) && (o & 0x1000000) == 0)
         return 0;
-    r = func_0018F730(g_0045D2F0, c, dir, 0);
-    if ((f & 0x80) == 0)
-        r = (r != 0) ^ 1;
-    return r;
+    r = func_0018F730(m, c, dir, 0);
+    return keep ? r : (r != 0) ^ 1;
 }
 
 /* 0x0018EF10, 0xB0 bytes, matching. Cuts the province at `cell` off (0x2000000), or (`back`) puts it
@@ -674,13 +793,22 @@ typedef struct {
 /* The index of a province entry. */
 #define PROV_INDEX(map, e) ((((e) - PTR(map, 0x50)) / 0x88) & 0xFF)
 
-/* 0x0018F080, 0x13C bytes. Blocks every province, then updates the gates and the map. */
+/* 0x0018F080, 0x13C bytes, matching. Blocks every province, then updates the gates and the map. */
 void func_0018F080(void)
 {
-    u32 n = U8(g_0045D2F0, 0x54), i;
+#ifndef SW2E_PC
+    struct { u8 pad[0x50]; u8 *list; u8 n; } *m = (void *)g_0045D2F0;
+    u32 n = m->n, i;
 
     for (i = 0; i < n; i++)
-        U32(PTR(g_0045D2F0, 0x50) + i * 0x88, 0x10) |= 0x1000000;
+        U32(m->list + i * 0x88, 0x10) |= 0x1000000;
+#else
+    u8 *m = g_0045D2F0;
+    u32 n = U8(m, 0x54), i;
+
+    for (i = 0; i < n; i++)
+        U32(PTR(m, 0x50) + i * 0x88, 0x10) |= 0x1000000;
+#endif
     func_0018E870();
     func_0027DDE0();
 }
@@ -991,20 +1119,67 @@ void func_0018FF30(u8 *cell, int dir, float *pos, float *v)
     func_0027DF90(U8(PTR(b, 0), 9), pa, pb, pos, v);
 }
 
+/* Whether `kind` opens a link (0, 1; 2 and 3 close). */
+static inline int kind_opens(char kind)
+{
+    switch ((u8)kind) {
+    case 0:
+    case 1:
+        return 1;
+    case 2:
+    case 3:
+        return 0;
+    }
+    return 0;
+}
+
+#pragma push
+#pragma opt_propagation off
 /* 0x00190060, 0x240 bytes. Opens or closes (`kind`) every gate link of the map; on the first
  * 39 maps one of the opened ones, at random, is shown. */
 void func_00190060(u32 kind)
 {
+#ifndef SW2E_PC
+    struct { u8 pad[0x50]; u8 *list; u8 n; u8 pad2[0xF9 - 0x55]; u8 links; } *m = (void *)g_0045D2F0;
+    u32 n = m->links, i;
+#else
     u8 *m = g_0045D2F0;
     u32 n = U8(g_0045D2F0, 0xF9), i;
-    u16 *cells;
+#endif
+    u16 *cells, *cp;
     u8 *dirs;
-    int found = 0;
+    int found;
 
     if (n == 0)
         return;
     cells = (u16 *)(func_00102D30(n << 1));
     dirs = func_00102D30(n);
+    found = 0;
+    cp = cells;
+#ifndef SW2E_PC
+    i = 0;
+    if (m->n != 0) {
+        u32 o = 0;
+
+        do {
+            u8 *e = m->list + o;
+            int d;
+
+            for (d = 0; d < 4; d++) {
+                u16 c = U16(PTR(e, 0), 4);
+
+                if (((e + d)[0x18] & 1) && func_0018FC00((u8 *)&c, d, (char)kind) != 0) {
+                    dirs[found] = (u8)d;
+                    *cp = c;
+                    found++;
+                    cp++;
+                }
+            }
+            i++;
+            o += 0x88;
+        } while (i < m->n);
+    }
+#else
     for (i = 0; i < U8(m, 0x54); i++) {
         u8 *e = PTR(m, 0x50) + i * 0x88;
         int d;
@@ -1014,19 +1189,22 @@ void func_00190060(u32 kind)
 
             if ((U8(e, d + 0x18) & 1) && func_0018FC00((u8 *)&c, d, (char)kind) != 0) {
                 dirs[found] = (u8)d;
-                cells[found] = c;
+                *cp = c;
                 found++;
+                cp++;
             }
         }
     }
-    if (CUR_MAP() < 0x27 && ((kind & 0xFF) == 1 || (kind & 0xFF) == 0)) {
-        int k = found == 0 ? 0 : (int)RANDOM() % found;
+#endif
+    if ((g_00669DB8[0] != 2 ? (int)g_00669DD4[0] : (int)g_00669DD4[(int)g_00669F98[0] % 5]) < 0x27 && kind_opens(kind)) {
+        int k = found != 0 ? (RANDOM() & 0xFFFF) % found : 0;
 
         func_0018F9A0((u8 *)&cells[k], dirs[k]);
     }
     func_00102EC0((unsigned char *)(cells));
     func_00102EC0(dirs);
 }
+#pragma pop
 
 /* 0x001902A0, 0x10 bytes, matching. Whether the routes must be rebuilt. */
 int func_001902A0(void)
@@ -1044,11 +1222,56 @@ void func_0022BC70(u8 *map, u32 a);
 void func_0022BF40(u8 *map, u32 gate, u8 *flags, u8 *dist);
 void func_00191200(float *out, void *p);
 
-/* 0x001902D0, 0x1AC bytes. Rebuilds the routes marked at +0x56 one province at a time (+0x57),
+/* 0x001902D0, 0x1AC bytes, matching. Rebuilds the routes marked at +0x56 one province at a time (+0x57),
  * then the work marked by flag 0x80 (the bits at +0xA0 from +0xF0), within the time budget
  * `budget` (none for 0): stops when the budget runs out. */
 void func_001902D0(int budget)
 {
+#ifndef SW2E_PC
+    struct {
+        u8 pad0[0x50];
+        u8 *list;
+        u8 n, pad55, flags, cur;
+        u8 pad58[0x48];
+        u8 bits[0x50];
+        u32 idx;
+    } *m = (void *)g_0045D2F0;
+    int side = 0;
+    u32 t = (u32)-1;
+    int stop = 0;
+
+    if (budget != 0)
+        t = func_00102360(480000, (void *)func_00191230, &stop);
+    while (side < 2 && stop == 0) {
+        u8 f = m->flags;
+        int bit = 1 << side;
+
+        if (f & bit) {
+            if (m->cur != m->n) {
+                func_0018DA60((u8 *)m, m->list + m->cur * 0x88, side);
+                m->cur += 1;
+            } else {
+                side++;
+                m->flags = f & (u8)~bit;
+                m->cur = 0;
+            }
+        } else {
+            side++;
+        }
+    }
+    if (m->flags & 0x80) {
+        while (((stop != 0) ^ 1) != 0) {
+            func_0022BC70((u8 *)m, m->idx);
+            m->bits[m->idx >> 3] &= ~(1 << (m->idx & 7));
+            if (func_0022B890(m->bits, &m->idx) == 0) {
+                m->flags &= 0x7F;
+                break;
+            }
+        }
+    }
+    if (budget != 0)
+        func_00102340((void *)PS2_PTR(t));
+#else
     u8 *m = g_0045D2F0;
     u32 side = 0, t = (u32)-1;
     int stop = 0;
@@ -1081,6 +1304,7 @@ void func_001902D0(int budget)
 out:
     if (budget != 0)
         func_00102340((void *)PS2_PTR(t));
+#endif
 }
 
 /* 0x00190480, 0x60 bytes, matching. Whether `cell` is on the map. */
@@ -1167,24 +1391,44 @@ u8 func_001907E0(u8 *cell, u32 k)
     return U8(e + (k & 0xFF), 0x14);
 }
 
-/* 0x00190860, 0x130 bytes. Sets (`on`) or clears bits `mask` of byte `k` of +0x14 for the
+#ifndef SW2E_PC
+/* The map seen through its cell table (+4), as the original reaches it. */
+typedef struct { u8 pad[4]; u8 **cells; } MapCellsV;
+
+static inline u8 *province_at_v(MapCellsV *map, u8 *cell)
+{
+    u8 x = cell[0];
+    if (cell == 0 || !((int)x >= 0 && (int)x < 0x20) || !((int)cell[1] >= 0 && (int)cell[1] < 0x20))
+        return 0;
+    return map->cells[x + cell[1] * 0x20];
+}
+#endif
+
+/* 0x00190860, 0x130 bytes, matching. Sets (`on`) or clears bits `mask` of byte `k` of +0x14 for the
  * provinces in cells `a` to `b` (the map areas of the scenario). */
-void func_00190860(u8 *a, u8 *b, u32 k, u8 mask, int on)
+void func_00190860(u8 *a, u8 *b, u32 k, int mask, int on)
 {
     u8 c[2];
+#ifndef SW2E_PC
+    MapCellsV *m = (void *)g_0045D2F0;
+#define province_at_1906B0 province_at_v
+#else
+    u8 *m = g_0045D2F0;
+#endif
 
     for (c[1] = a[1]; c[1] <= b[1]; c[1]++) {
         for (c[0] = a[0]; c[0] <= b[0]; c[0]++) {
-            u8 *e = province_at_1906B0(g_0045D2F0, c);
+            u8 *e = province_at_1906B0(m, c);
 
             if (e != 0) {
                 if (on != 0)
-                    U8(e, (k & 0xFF) + 0x14) |= mask;
+                    (e + 0x14)[k & 0xFF] |= (u8)mask;
                 else
-                    U8(e + (k & 0xFF), 0x14) &= ~mask;
+                    (e + 0x14)[k & 0xFF] &= ~(u8)mask;
             }
         }
     }
+#undef province_at_1906B0
 }
 
 /* 0x00190990, 0x180 bytes. The terrain of the province at `cell` (+0xC, 0xF none); a named

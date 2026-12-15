@@ -402,14 +402,6 @@ void func_0036FAE0(u32 s, u32 k)
 #endif
 }
 
-/* 0x0036FBE0, 0x38 bytes. Stores three bytes in the record func_0036FBD0 returns. */
-void func_0036FBE0(int kind, u32 k, u32 h)
-{
-    func_0036FBD0()[0] = (u8)kind;
-    func_0036FBD0()[1] = (u8)k;
-    func_0036FBD0()[2] = (u8)h;
-}
-
 extern u32 g_0045D7C0;                    /* (small data) the current menu window */
 
 /* 0x003764B0, 0x104 bytes, matching. Draws the current menu window (0x0045D7C0: +0 pack, +4 texture,

@@ -650,16 +650,16 @@ int func_0023B650(void)
     u8 *e = (u8 *)PS2_PTR(o->objs);
     int *out = (int *)PS2_PTR(o->ids);
     u8 *kinds = (u8 *)PS2_PTR(o->kinds);
-    unsigned long idx = 0x8F;
+    int idx = 0x8F;
     u32 n = func_002D6B50(), j;
 
     for (j = 0; j < n; j++, e += 0x10, out++, kinds++) {
         int b;
 
-        if (idx >= 0xF3)
+        if ((unsigned long)idx >= 0xF3)
             return 0;
         func_002D6B60(j, PS2_ADDR(e), (unsigned int *)(out));
-        func_002A5D70(idx, e, *out);
+        func_002A5D70((long)idx, e, *out);
         switch (*out) {
         case 0x404:
         case 0x405:

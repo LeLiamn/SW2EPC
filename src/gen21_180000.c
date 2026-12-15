@@ -3973,12 +3973,12 @@ void func_003BA520(int param_1)
 
 /* MISSING ['0x41c400', '0x41c404', '0x41c408', '0x41c40c'] */
 
-/* 0x003BE750, 0x1F0 bytes. */
+/* 0x003BE750, 0x1F0 bytes, matching. */
 void func_003BE750(float *param_1)
 {
     float fVar4;
-    int iVar2;
     int iVar3;
+    int iVar2;
     float * pfVar1;
 
   
@@ -4008,9 +4008,8 @@ void func_003BE750(float *param_1)
       else {
         fVar4 = 6.0f;
       }
-      fVar4 = (fVar4 * 2.2222223f) / 3.0f;
-      pfVar1[0x10] = fVar4;
-      pfVar1[0x11] = 1.0f / fVar4;
+      pfVar1[0x10] = (fVar4 * 2.2222223f) / 3.0f;
+      pfVar1[0x11] = 1.0f / pfVar1[0x10];
       *pfVar1 = (float)iVar3 * 50.399998f + -75.6f;
       pfVar1[1] = ((float)iVar2 * 75.0f + -450.0f) - 225.0f;
       pfVar1[2] = -20.0f;

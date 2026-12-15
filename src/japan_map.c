@@ -644,24 +644,62 @@ void func_003A7DA0(int p, int all)
     func_003A7B60();
 }
 
+/* The map state seen as its province bytes (+0x1B0). */
+typedef struct { u8 pad[0x1B0]; u8 prov[0x19]; } MapProv_3A7E10;
+#ifdef SW2E_PC
+#define MAP_PROV (((MapProv_3A7E10 *)g_007BAC40)->prov)
+#else
+extern MapProv_3A7E10 g_007BAC40_prov;   /* g_007BAC40 as one object */
+#define MAP_PROV (g_007BAC40_prov.prov)
+#endif
+
+/* The range test the original inlines. */
+static inline int force_ok_3A7E10(int f)
+{
+    return !(f < 0) && f < func_0030AB90();
+}
+
+#pragma push
+#pragma opt_unroll_loops on
+#pragma opt_propagation off
 /* 0x003A7E10, 0xBC bytes. Resets the map's provinces. */
 void func_003A7E10(void)
 {
-    int p, v = -1;
+    int p, v = -1, f;
 
-    for (p = 0; p < 0x19; p++) {
-        M8(0x1B0 + p) = 0xFF;
-        M8(0x1B0 + p) = 0x43;
+    p = 0;
+    while (p < 0x19) {
+        MAP_PROV[p] = v;
+        MAP_PROV[p] = 0x43;
+        p++;
     }
     func_003A7A10();
     func_003A7AC0();
     func_003A7B60();
-    if (func_0030AB90() > 0)
-        v = 0;
+    f = 0;
+    if (force_ok_3A7E10(f))
+        v = f;
     func_003A9060(v);
 }
+#pragma pop
 
-/* 0x003A9170, 0x78 bytes. Clears the alliance lines. */
+/* The map state seen as its alliance lines (two ints each from +0x88; the kept copies from +4). */
+typedef struct {
+    u32 pad0;
+    struct { int a, b; } kept[13];
+    u8 pad1[0x1C];
+    struct { int a, b; } line[13];
+} MapLines_3A9170;
+#ifdef SW2E_PC
+#define MAP_LINES (((MapLines_3A9170 *)g_007BAC40)->line)
+#define MAP_KEPT (((MapLines_3A9170 *)g_007BAC40)->kept)
+#else
+extern MapLines_3A9170 g_007BAC40_lines;   /* g_007BAC40 as one object */
+#define MAP_LINES (g_007BAC40_lines.line)
+#define MAP_KEPT (g_007BAC40_lines.kept)
+#endif
+
+/* 0x003A9170, 0x78 bytes, matching. Clears the alliance lines. */
 #pragma push
 #pragma opt_unroll_loops on
 void func_003A9170(void)
@@ -669,22 +707,25 @@ void func_003A9170(void)
     int k;
 
     for (k = 0; k < 13; k++) {
-        ((int *)(g_007BAC40 + 0x88))[k * 2] = -1;
-        ((int *)(g_007BAC40 + 0x8C))[k * 2] = -1;
+        MAP_LINES[k].a = -1;
+        MAP_LINES[k].b = -1;
     }
 }
 #pragma pop
 
-/* 0x003A92D0, 0xC4 bytes. Sets them back from the kept ones. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x003A92D0, 0xC4 bytes, matching. Sets them back from the kept ones. */
 void func_003A92D0(void)
 {
     int k;
 
     for (k = 0; k < 13; k++) {
-        M32(0x88 + k * 8) = M32(4 + k * 8);
-        M32(0x8C + k * 8) = M32(8 + k * 8);
+        MAP_LINES[k].a = MAP_KEPT[k].a;
+        MAP_LINES[k].b = MAP_KEPT[k].b;
     }
 }
+#pragma pop
 
 /* 0x003A93B0, 0x84 bytes, matching. Starts a province blink. */
 void func_003A93B0(int a, int b, int c)

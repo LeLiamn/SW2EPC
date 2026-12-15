@@ -620,12 +620,20 @@ void func_0036FAC0(u32 s, u32 k)
 }
 
 /* 0x0036FBD0, 0x8 bytes, matching. The weather state. */
-u8 *func_0036FBD0(void)
+static u8 *func_0036FBD0(void)
 {
     return g_0045D7B8;
 }
 
-/* 0x0036FC20, 0x40 bytes. */
+/* 0x0036FBE0, 0x38 bytes, matching. Stores three bytes in the record func_0036FBD0 returns. */
+void func_0036FBE0(int kind, u32 k, u32 h)
+{
+    func_0036FBD0()[0] = (u8)kind;
+    func_0036FBD0()[1] = (u8)k;
+    func_0036FBD0()[2] = (u8)h;
+}
+
+/* 0x0036FC20, 0x40 bytes, matching. */
 void func_0036FC20(void)
 {
     func_0036FBD0();
@@ -666,7 +674,7 @@ u32 func_0036FD00(void)
     return func_0036FBD0()[2];
 }
 
-/* 0x0036FD30, 0x40 bytes. Sets side `s`'s weather counter (+3 + s) to `v`, 0xFF at most. */
+/* 0x0036FD30, 0x40 bytes, matching. Sets side `s`'s weather counter (+3 + s) to `v`, 0xFF at most. */
 void func_0036FD30(u32 s, u32 v)
 {
     u8 t;
@@ -676,20 +684,20 @@ void func_0036FD30(u32 s, u32 v)
     func_0036FBD0()[s + 3] = t;
 }
 
-/* 0x0036FD70, 0x30 bytes. Side `s`'s weather counter. */
+/* 0x0036FD70, 0x30 bytes, matching. Side `s`'s weather counter. */
 u32 func_0036FD70(u32 s)
 {
     func_0036FBD0();
     return func_0036FBD0()[s + 3];
 }
 
-/* 0x0036FDA0, 0x2C bytes. Saves the weather state (5 bytes) into the save image `p` +0xB0. */
+/* 0x0036FDA0, 0x2C bytes, matching. Saves the weather state (5 bytes) into the save image `p` +0xB0. */
 void func_0036FDA0(u8 *p)
 {
     func_0011EB80(p + 0xB0, func_0036FBD0(), 5);
 }
 
-/* 0x0036FDD0, 0x34 bytes. Loads it from the save image. */
+/* 0x0036FDD0, 0x34 bytes, matching. Loads it from the save image. */
 void func_0036FDD0(void)
 {
     u8 *q = (u8 *)PS2_PTR(func_002EFB00(9));

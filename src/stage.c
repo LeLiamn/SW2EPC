@@ -103,39 +103,45 @@ int func_00193500(float h)
     return i;
 }
 
-/* 0x00193570, 0xA4 bytes. The layer under 3D point `p`: from its height down, the first with
+/* 0x00193570, 0xA4 bytes, matching. The layer under 3D point `p`: from its height down, the first with
  * ground at its 500-unit cell; 0 for none. */
 int func_00193570(float *p)
 {
-    float x = p[0], z = p[2];
+    int cx = (int)(0.0019999999f * p[0]);   /* 1 / 500 as the game rounds it (0x3B03126E) */
+    int cz = (int)(0.0019999999f * p[2]);
     int i = func_00193500(p[1]);
 
     func_0032E7B0();
     for (; i >= 1; i--) {
-        if (func_00194480(i, (int)(x * 0.002f), (int)(z * 0.002f)) != 0)
+        if (func_00194480(i, cx, cz) != 0)
             return i;
     }
     return 0;
 }
 
-/* 0x00193620, 0xE4 bytes. The same for ground that can be stood on (flag 1 of +7); layer 0
+/* 0x00193620, 0xE4 bytes, matching. The same for ground that can be stood on (flag 1 of +7); layer 0
  * when the bottom one has flags 3, -1 for none. */
 int func_00193620(float *p)
 {
-    float x = p[0], z = p[2];
+    int cx = (int)(0.0019999999f * p[0]);   /* 1 / 500 as the game rounds it */
+    int cz = (int)(0.0019999999f * p[2]);
     int i = func_00193500(p[1]);
     u8 *g;
 
     func_0032E7B0();
     for (; i >= 1; i--) {
-        g = func_00194480(i, (int)(x * 0.002f), (int)(z * 0.002f));
-        if (g != 0 && (g[7] & 1))
-            return i;
+        g = func_00194480(i, cx, cz);
+        if (g != 0) {
+            u32 f = g[7] & 3;
+
+            if (f & 1)
+                return i;
+        }
     }
-    g = func_00194480(1, (int)(x * 0.002f), (int)(z * 0.002f));
-    if (g == 0 || (g[7] & 3) == 0)
-        return -1;
-    return 0;
+    g = func_00194480(1, cx, cz);
+    if (g != 0 && (g[7] & 3) != 0)
+        return 0;
+    return -1;
 }
 
 /* m (four rows) times each row of r, into out. */
@@ -728,8 +734,8 @@ void func_001949C0(void);
 void func_00194B30(u8 *cam, u8 *r, u32 *rows)
 {
     int x0 = r[0], z0 = r[1];
-    int ex = (int)(*(float *)(cam + 0x1C0) * 0.002f - 0.5f);
-    int ez = (int)(*(float *)(cam + 0x1C8) * 0.002f - 0.5f);
+    int ex = (int)(0.0019999999f * *(float *)(cam + 0x1C0) - 0.5f);
+    int ez = (int)(0.0019999999f * *(float *)(cam + 0x1C8) - 0.5f);
     int ax, az;
     u32 m1, m2, *p1, *p2;
 
@@ -1840,124 +1846,157 @@ void func_00195EF0(void)
 #define PK_AT() ((u8 *)PS2_PTR(SP32(0x158)))  /* (scratchpad) the packet pointer */
 
 /* Puts a DMA cnt tag of `qwc` quadwords and the VIF words `v1`, `v2`; returns the u64 data after. */
-static unsigned long long *pk_cnt(u32 qwc, u32 v1, u32 v2)
+static inline unsigned long long *pk_cnt(u32 qwc, u32 v1, u32 v2)
 {
+#ifndef SW2E_PC
+    u32 **c = (u32 **)0x70000158;
+    u32 *w = *c;
+
+    w[0] = 0x10000000 | qwc;
+    w[1] = 0;
+    *c = w + 2;
+    *(*c)++ = v1;
+    *(*c)++ = v2;
+    return (unsigned long long *)*c;
+#else
     u32 *w = (u32 *)PK_AT();
 
     w[0] = 0x10000000 | qwc;
     w[1] = 0;
     w[2] = v1;
     w[3] = v2;
+    SP32(0x158) = PS2_ADDR(w + 4);
     return (unsigned long long *)(w + 4);
+#endif
 }
 
-/* 0x00201030, 0x174 bytes. The extra pass's GS set-up: FLUSH, then A+D: PRMODECONT 0x60,
+/* Puts a DMA tag (`a`, `b`) and two VIF words `v1`, `v2` into the packet. */
+static inline void pk_tag(u32 a, u32 b, u32 v1, u32 v2)
+{
+#ifndef SW2E_PC
+    u32 **c = (u32 **)0x70000158;
+    u32 *w = *c;
+
+    w[0] = a;
+    w[1] = b;
+    *c = w + 2;
+    *(*c)++ = v1;
+    *(*c)++ = v2;
+#else
+    u32 *w = (u32 *)PK_AT();
+
+    w[0] = a;
+    w[1] = b;
+    w[2] = v1;
+    w[3] = v2;
+    SP32(0x158) = PS2_ADDR(w + 4);
+#endif
+}
+
+/* Puts one quadword (`lo`, `hi`) into the packet. */
+static inline void pk_q(unsigned long long lo, unsigned long long hi)
+{
+#ifndef SW2E_PC
+    unsigned long long **c = (unsigned long long **)0x70000158;
+    unsigned long long *q = *c;
+
+    q[0] = lo;
+    q[1] = hi;
+    *c = q + 2;
+#else
+    unsigned long long *q = (unsigned long long *)PK_AT();
+
+    q[0] = lo;
+    q[1] = hi;
+    SP32(0x158) = PS2_ADDR(q + 2);
+#endif
+}
+
+/* 0x00201030, 0x174 bytes, matching. The extra pass's GS set-up: FLUSH, then A+D: PRMODECONT 0x60,
  * TEX0 from the scratchpad's TEX0 (0x70000760 points to it), TEX1 0, ALPHA 0x44, CLAMP 0x5000D
  * (TEST), TEXA? (0x3D) the colour of texture entry 7 (0x002185B0), z writes off. */
 void func_00201030(void)
 {
-    unsigned long long tex0 = *(unsigned long long *)PS2_PTR(SP32(0x760)), *d;
+    unsigned long long tex0 = *(unsigned long long *)PS2_PTR(SP32(0x760));
     u8 *c = (u8 *)PS2_PTR(func_002185B0(7, 0));
 
-    d = pk_cnt(8, 0x11000000, 0x50000008);
-    d[0] = 0x1000000000008007ULL;
-    d[1] = 0xE;
-    d[2] = 0x60;
-    d[3] = 0x14;
-    d[4] = tex0;
-    d[5] = 6;
-    d[6] = 0;
-    d[7] = 8;
-    d[8] = 0x44;
-    d[9] = 0x42;
-    d[10] = 0x5000D;
-    d[11] = 0x47;
-    d[12] = (unsigned long long)c[0] | (unsigned long long)c[1] << 8 | (unsigned long long)c[2] << 16;
-    d[13] = 0x3D;
-    d[14] = (unsigned long long)(u32)func_00100FE0() | 0x3A000000;
-    d[15] = 0x4E;
-    SP32(0x158) = PS2_ADDR(d + 16);
+    pk_cnt(8, 0x11000000, 0x50000008);
+    pk_q(0x1000000000008007ULL, 0xE);
+    pk_q(0x60, 0x14);
+    pk_q(tex0, 6);
+    pk_q(0, 8);
+    pk_q(0x44, 0x42);
+    pk_q(0x5000D, 0x47);
+    pk_q((unsigned long long)c[0] | (unsigned long long)c[1] << 8 | (unsigned long long)c[2] << 16, 0x3D);
+    pk_q((unsigned long long)(u32)func_00100FE0() | 0x3A000000, 0x4E);
 }
 
-/* 0x002011B0, 0x230 bytes. Layer 5's GS set-up: the stage texture (file 0x001942B0, TEX0 at
+/* 0x002011B0, 0x230 bytes, matching. Layer 5's GS set-up: the stage texture (file 0x001942B0, TEX0 at
  * 0x1320 / CLUT 0x3ED8 by 0x00107480), grey colour, z writes off, then the upload of its
  * 256 x 256 8-bit image (BITBLTBUF 0x1320 width 4, IMAGE of 0x1000 quadwords from the file's
  * image, +0xC its header size), left open (DIRECTHL 0x1000 after a ref tag). */
 void func_002011B0(void)
 {
     u8 *img = func_00106F10((u8 *)PS2_PTR(func_001942B0()));
-    u16 hdr = *(u16 *)(img + 0xC);
-    unsigned long long tex0 = func_00107480((u8 *)PS2_PTR(func_001942B0()), 0x1320, 0x3ED8), *d;
+    u8 *data = img + *(u16 *)(img + 0xC);
+    unsigned long long tex0 = func_00107480((u8 *)PS2_PTR(func_001942B0()), 0x1320, 0x3ED8);
     u32 *w;
 
-    d = pk_cnt(0xD, 0, 0x5100000D);
-    d[0] = 0x100000000000000BULL;
-    d[1] = 0xE;
-    d[2] = 0x60;
-    d[3] = 0x14;
-    d[4] = tex0;
-    d[5] = 6;
-    d[6] = 0;
-    d[7] = 8;
-    d[8] = 0x44;
-    d[9] = 0x42;
-    d[10] = 0x5000D;
-    d[11] = 0x47;
-    d[12] = 0x808080;
-    d[13] = 0x3D;
-    d[14] = (unsigned long long)(u32)func_00100FE0() | 0x3A000000;
-    d[15] = 0x4E;
-    d[16] = 0x1304132000000000ULL;
-    d[17] = 0x50;
-    d[18] = 0;
-    d[19] = 0x51;
-    d[20] = 0x10000000100ULL;
-    d[21] = 0x52;
-    d[22] = 0;
-    d[23] = 0x53;
-    d[24] = 0x0800000000009000ULL;
-    d[25] = 0;
-    w = (u32 *)(d + 26);
+    pk_cnt(0xD, 0, 0x5100000D);
+    pk_q(0x100000000000000BULL, 0xE);
+    pk_q(0x60, 0x14);
+    pk_q(tex0, 6);
+    pk_q(0, 8);
+    pk_q(0x44, 0x42);
+    pk_q(0x5000D, 0x47);
+    pk_q(0x808080, 0x3D);
+    pk_q((unsigned long long)(u32)func_00100FE0() | 0x3A000000, 0x4E);
+    pk_q(0x1304132000000000ULL, 0x50);
+    pk_q(0, 0x51);
+    pk_q(0x10000000100ULL, 0x52);
+    pk_q(0, 0x53);
+    pk_q(0x0800000000009000ULL, 0);
+#ifndef SW2E_PC
+    {
+        u32 **c = (u32 **)0x70000158;
+
+        w = *c;
+        w[0] = 0x30001000;
+        w[1] = (u32)data;
+        *c = w + 2;
+        *(*c)++ = 0;
+        *(*c)++ = 0x51001000;
+    }
+#else
+    w = (u32 *)PK_AT();
     w[0] = 0x30001000;
-    w[1] = PS2_ADDR(img) + hdr;
+    w[1] = PS2_ADDR(data);
     w[2] = 0;
     w[3] = 0x51001000;
     SP32(0x158) = PS2_ADDR(w + 4);
+#endif
 }
 
-/* 0x002013E0, 0x88 bytes. Ends a stage pass: FLUSH, then PRMODECONT 0x60. */
+/* 0x002013E0, 0x88 bytes, matching. Ends a stage pass: FLUSH, then PRMODECONT 0x60. */
 void func_002013E0(void)
 {
-    unsigned long long *d = pk_cnt(2, 0x11000000, 0x50000002);
-
-    d[0] = 0x1000000000008001ULL;
-    d[1] = 0xE;
-    d[2] = 0x60;
-    d[3] = 0x14;
-    SP32(0x158) = PS2_ADDR(d + 4);
+    pk_cnt(2, 0x11000000, 0x50000002);
+    pk_q(0x1000000000008001ULL, 0xE);
+    pk_q(0x60, 0x14);
 }
 
-/* 0x00201470, 0x130 bytes. Ends the extra pass: TEST 0x32001, PRIM sprite (0x46), a colour
+/* 0x00201470, 0x130 bytes, matching. Ends the extra pass: TEST 0x32001, PRIM sprite (0x46), a colour
  * (RGBAQ q 1.0) and a sprite over the whole drawing area (x 0x7000-0x9000, y +-0xE00 by the
  * frame's line step). */
 void func_00201470(void)
 {
-    unsigned long long *d = pk_cnt(6, 0x11000000, 0x50000006);
-    int ys = *(int *)SPAD(0x154);
-
-    d[0] = 0x1000000000008005ULL;
-    d[1] = 0xE;
-    d[2] = 0x32001;
-    d[3] = 0x47;
-    d[4] = 0x46;
-    d[5] = 0;
-    d[6] = 0x3F80000000000000ULL;
-    d[7] = 1;
-    d[8] = (unsigned long long)(long long)(-0xE00 / ys + 0x8000) << 16 | 0x7000;
-    d[9] = 5;
-    d[10] = (unsigned long long)(long long)(0xE00 / ys + 0x8000) << 16 | 0x9000;
-    d[11] = 5;
-    SP32(0x158) = PS2_ADDR(d + 12);
+    pk_cnt(6, 0x11000000, 0x50000006);
+    pk_q(0x1000000000008005ULL, 0xE);
+    pk_q(0x32001, 0x47);
+    pk_q(0x46, 0);
+    pk_q(0x3F80000000000000ULL, 1);
+    pk_q((unsigned long long)(long long)(-0xE00 / *(int *)SPAD(0x154) + 0x8000) << 16 | 0x7000, 5);
+    pk_q((unsigned long long)(long long)(0xE00 / *(int *)SPAD(0x154) + 0x8000) << 16 | 0x9000, 5);
 }
 
 #ifdef SW2E_PC
@@ -2008,26 +2047,19 @@ static void pk_mscal(void)
     SP32(0x158) = PS2_ADDR(w + 4);
 }
 
-/* 0x00200EF0, 0x134 bytes. The ground's GS set-up: TEX1 0, ALPHA 0x44, TEST 0x5000D, the
+/* 0x00200EF0, 0x134 bytes, matching. The ground's GS set-up: TEX1 0, ALPHA 0x44, TEST 0x5000D, the
  * colour of texture entry 7 (0x002185B0) to register 0x3D, z writes off. */
 void func_00200EF0(void)
 {
     u8 *c = (u8 *)PS2_PTR(func_002185B0(7, 0));
-    unsigned long long *d = pk_cnt(6, 0x11000000, 0x50000006);
 
-    d[0] = 0x1000000000008005ULL;
-    d[1] = 0xE;
-    d[2] = 0;
-    d[3] = 8;
-    d[4] = 0x44;
-    d[5] = 0x42;
-    d[6] = 0x5000D;
-    d[7] = 0x47;
-    d[8] = (unsigned long long)c[0] | (unsigned long long)c[1] << 8 | (unsigned long long)c[2] << 16;
-    d[9] = 0x3D;
-    d[10] = (unsigned long long)(u32)func_00100FE0() | 0x3A000000;
-    d[11] = 0x4E;
-    SP32(0x158) = PS2_ADDR(d + 12);
+    pk_cnt(6, 0x11000000, 0x50000006);
+    pk_q(0x1000000000008005ULL, 0xE);
+    pk_q(0, 8);
+    pk_q(0x44, 0x42);
+    pk_q(0x5000D, 0x47);
+    pk_q((unsigned long long)c[0] | (unsigned long long)c[1] << 8 | (unsigned long long)c[2] << 16, 0x3D);
+    pk_q((unsigned long long)(u32)func_00100FE0() | 0x3A000000, 0x4E);
 }
 
 /* 0x00200130, 0x15C bytes. The ground's fog values: (texture entry 7's +3 over the depth
@@ -2122,45 +2154,33 @@ void func_00200CE0(int lit)
     pk_mscal();
 }
 
-/* 0x002003D0, 0xBC bytes. Sends the stage's model packets: FLUSH, then a ref tag per entry of
+/* 0x002003D0, 0xBC bytes, matching. Sends the stage's model packets: FLUSH, then a ref tag per entry of
  * the stage's list (0x00194290 +0x3C, +0x38 entries of 16 bytes: address, quadword count). */
 void func_002003D0(void)
 {
     u8 *s = (u8 *)PS2_PTR(func_00194290());
-    u32 *e = (u32 *)PS2_PTR(*(u32 *)(s + 0x3C)), *w, i;
+    u32 *e = (u32 *)PS2_PTR(*(u32 *)(s + 0x3C)), i;
 
-    w = (u32 *)PK_AT();
-    w[0] = 0x10000000;
-    w[1] = 0;
-    w[2] = 0x11000000;
-    w[3] = 0;
-    w += 4;
-    for (i = 0; i < *(u32 *)(s + 0x38); i++, e += 4) {
-        w[0] = (int)*(short *)(e + 1) | 0x30000000;
-        w[1] = e[0];
-        w[2] = 0;
-        w[3] = 0;
-        w += 4;
+    pk_tag(0x10000000, 0, 0x11000000, 0);
+    i = 0;
+    if (*(u32 *)(s + 0x38) != 0) {
+        do {
+            pk_tag((int)*(short *)(e + 1) | 0x30000000, e[0], 0, 0);
+            i++;
+            e += 4;
+        } while (i < *(u32 *)(s + 0x38));
     }
-    SP32(0x158) = PS2_ADDR(w);
 }
 
 /* Puts a ref tag (7 quadwords) to ground record `r`, after switching the ground texture to
  * `tex` (0x001F48A0 on the scratchpad's TEX0 list 0x760, current one 0x768). */
-static void ground_send(u32 tex, u32 r)
+static inline void ground_send(u32 tex, u32 r)
 {
-    u32 *w;
-
     if (SP32(0x768) != tex) {
         func_001F48A0((unsigned long long *)PS2_PTR(SP32(0x760) + tex * 0x10));
         SP32(0x768) = tex;
     }
-    w = (u32 *)PK_AT();
-    w[0] = 0x30000007;
-    w[1] = r;
-    w[2] = 0;
-    w[3] = 0;
-    SP32(0x158) = PS2_ADDR(w + 4);
+    pk_tag(0x30000007, r, 0, 0);
 }
 
 #define VIS_BOX(i) (*(u8 *)SPAD(0xB90 + SP32(0x88C) * 4 + (i)))   /* the bank's visible cells */
@@ -2249,7 +2269,7 @@ u32 func_002007A0(int set, u32 buf)
     return buf;
 }
 
-/* 0x001949C0, 0x168 bytes. Draws the ground: FLUSH, then in game mode 2 layer 0's records,
+/* 0x001949C0, 0x168 bytes, matching. Draws the ground: FLUSH, then in game mode 2 layer 0's records,
  * else the records of each layer (from the last down to 1) the bank shows and whose height is
  * not below the camera's eye, the grid's three quad sets when the bank shows layer 0, then
  * 0x001934D0. */
@@ -2259,6 +2279,18 @@ void func_001949C0(void)
     u8 *cam = STG_CAM;
     int l;
 
+#ifndef SW2E_PC
+    {
+        u32 **c = (u32 **)0x70000158;
+
+        w = *c;
+        w[0] = 0x10000000;
+        w[1] = 0;
+        *c = w + 2;
+        *(*c)++ = 0x11000000;
+        *(*c)++ = 0;
+    }
+#else
     w = (u32 *)PK_AT();
     w[0] = 0x10000000;
     w[1] = 0;
@@ -2269,6 +2301,7 @@ void func_001949C0(void)
     w = (u32 *)PK_AT();
     SP32(0x158) = PS2_ADDR(w + 1);
     *w = 0;
+#endif
     if (*(int *)(g_00669D60 + 0x58) == 2) {
         func_00200490(0, buf);
         return;

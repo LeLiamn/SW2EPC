@@ -191,7 +191,7 @@ void func_0027BAF0(u8 *s)
     }
 }
 
-/* 0x0027BE70, 0x1C0 bytes. Whether soldier `s` goes for a healing item (its commander below half
+/* 0x0027BE70, 0x1C0 bytes, matching. Whether soldier `s` goes for a healing item (its commander below half
  * life, no item of kind 5 already lying around). */
 int func_0027BE70(u8 *s)
 {
@@ -200,12 +200,14 @@ int func_0027BE70(u8 *s)
     u8 *t;
     u32 k;
     u32 n;
+    float f;
 
     if (!(life * 2.0f <= most))
         return 0;
     t = func_001F14E0(s);
     n = t[9];
-    if (RANDOM() % 100 >= (u32)(int)(((50.0f - life / most * 100.0f) * 0.01f + 1.0f) * (float)n))
+    f = ((50.0f - life / most * 100.0f) * 0.01f + 1.0f);
+    if (RANDOM() % 100 >= (u32)(int)(f * (float)n))
         return 0;
     for (k = 0; k < 0x10; k++) {
         if (BIT(g_00753190[k], 0x19F, 0) != 0 && g_00753190[k][0x19D] == 5)
@@ -831,7 +833,7 @@ int func_002051F0(u8 *s, int hit)
     return hit;
 }
 
-/* 0x00205360, 0x120 bytes. Whether a hit of kind `k` (power `p`) on soldier `t` knocks it down
+/* 0x00205360, 0x120 bytes, matching. Whether a hit of kind `k` (power `p`) on soldier `t` knocks it down
  * (`*down` set). */
 int func_00205360(int a, int k, int p, u8 *o, u8 *t, int *down)
 {
@@ -850,7 +852,11 @@ int func_00205360(int a, int k, int p, u8 *o, u8 *t, int *down)
         n = g_00669D60[0x21] + 4;
         v = (short *)(o + 0x80);
         lim = v[0] / 4;
+#ifdef SW2E_PC
         lim = lim < 0x32 ? lim : 0x32;
+#else
+        lim = (int)(lim < 0x32 ? (void *)lim : (void *)0x32);
+#endif
         if (!(v[1] < lim))
             n *= 2;
         n = n != 0 ? RANDOM() % n : 0;

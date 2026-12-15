@@ -20,7 +20,7 @@ int func_001BEA90(int);
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 extern u8 g_0074A0A0[];
-extern u8 g_00424F10[];
+extern const int g_00424F10[];          /* direction table dy */
 extern u8 g_00740430[];
 extern u8 g_00749BC0[];
 extern u8 g_0040DB50[];
@@ -50,7 +50,7 @@ extern u8 g_0040DF60[];
 extern int g_0040DAF0[];                 /* (g_0040DAC0 + 0x30: the second table) */
 extern int g_0045D480[2];                /* (small data) */
 extern u8 g_00412C60[];
-extern u8 g_00424EF0[0x24];
+extern const int g_00424EF0[];          /* direction table dx */
 extern u8 g_0043F428[0x1C];
 extern u8 g_0043FA98[];
 extern u8 g_0043FCE8[];
@@ -937,23 +937,27 @@ void func_00214E00(float dt)
     }
 }
 
+/* One player's part of func_00213F90 (inlined twice by the original). */
+static inline void free_draw_lists_213F90(u8 *v)
+{
+    u8 *b;
+    int k;
+
+    if (*(unsigned long long *)v == 0)
+        return;
+    for (k = 0, b = v; k < 2; k++, b += 4) {
+        func_00102EC0((u8 *)PS2_PTR(*(u32 *)(b + 8)));
+        *(u32 *)(b + 8) = 0;
+    }
+    *(unsigned long long *)v = 0;
+}
+
 /* 0x00213F90, 0xAC bytes. Frees both players' draw list buffers (0x0073DA20 + p * 0x290: +0
  * the in-use doubleword, +8 / +0xC the two buffers), then 0x0020FEB0. */
 void func_00213F90(void)
 {
-    int p, k;
-
-    for (p = 0; p < 2; p++) {
-        u8 *v = (u8 *)PS2_PTR(0x0073DA20 + p * 0x290);
-
-        if (*(unsigned long long *)v == 0)
-            continue;
-        for (k = 0; k < 2; k++) {
-            func_00102EC0((u8 *)PS2_PTR(*(u32 *)(v + 8 + k * 4)));
-            *(u32 *)(v + 8 + k * 4) = 0;
-        }
-        *(unsigned long long *)v = 0;
-    }
+    free_draw_lists_213F90((u8 *)g_0073DA20_v);
+    free_draw_lists_213F90((u8 *)g_0073DA20_v + 0x290);
     func_0020FEB0();
 }
 
@@ -1134,27 +1138,31 @@ void func_00217E80(int param_1)
     }
 }
 
+extern float g_0073E270[6][30][4];         /* the weather colours (see field_particles.c) */
+
+/* Weather entry `e` of set `d`, remapped (inlined by the original). */
+static inline int remap_2184D0(int d, int e)
+{
+    if (d == 2)
+        return e;
+    if (g_0045D480[d] < 3) {
+        if (d == 0)
+            e = ((int *)g_0040DAC0)[e];
+        else
+            e = g_0040DAF0[e];
+    }
+    return e;
+}
+
 /* 0x002184D0, 0xD4 bytes. */
 int func_002184D0(int param_1, int param_2)
 {
-    int iVar1;
-
-    if (((param_1 < 0) || (5 < param_1)) || (9 < param_2)) {
-        iVar1 = (int)PS2_ADDR(g_0073EDB0);
+    if (param_1 >= 0 && param_1 < 6 && param_2 < 10) {
+        if ((*(u32 *)g_00669F60 & 0x100000) == 0)
+            param_2 = remap_2184D0(*(u32 *)g_0045D470, param_2);
+        return (int)PS2_ADDR(g_0073E270[param_1][param_2]);
     }
-    else {
-        if ((((*(u32 *)g_00669F60 & 0x100000) == 0) && (*(u32 *)g_0045D470 != 2)) &&
-              (*(int *)PS2_PTR((*(u32 *)g_0045D470 * 4 + 0x45D480)) < 3)) {
-            if (*(u32 *)g_0045D470 == 0) {
-                param_2 = *(int *)(g_0040DAC0 + param_2 * 4);
-            }
-            else {
-                param_2 = *(int *)((g_0040DAC0 + 0x30) + param_2 * 4);
-            }
-        }
-        iVar1 = param_2 * 0x10 + (int)param_1 * 0x1E0 + 0x73E270;
-    }
-    return iVar1;
+    return (int)PS2_ADDR(g_0073EDB0);
 }
 /* MISSING ['0x45d470'] */
 
@@ -1514,12 +1522,12 @@ int func_0022B820(int param_1, int *param_2)
     return 0;
 }
 
-/* 0x0022CC20, 0x44 bytes. */
+/* 0x0022CC20, 0x44 bytes, matching. */
 int func_0022CC20(int param_1, char *param_2, char *param_3, int param_4)
 {
     /* the direction tables are ints (dx at 0x00424EF0, dy at 0x00424F10) */
-    *param_2 = *(u8 *)param_3 + ((int *)g_00424EF0)[param_4];
-    param_2[1] = *(u8 *)(param_3 + 1) + ((int *)g_00424F10)[param_4];
+    *param_2 = *(u8 *)param_3 + g_00424EF0[param_4];
+    param_2[1] = *(u8 *)(param_3 + 1) + g_00424F10[param_4];
     return 1;
 }
 
@@ -1975,6 +1983,7 @@ void func_002453C0(int param_1, int param_2)
     int any = 1;
     int some = any;
     u32 t;
+    u32 *w = (u32 *)PS2_PTR(param_2 + 0x2C);
 
     if ((f & 0x100000) == 0 && (f & 0x200000) == 0)
         some = 0;
@@ -1982,7 +1991,7 @@ void func_002453C0(int param_1, int param_2)
         any = 0;
     if (any)
         func_00253F30(o);
-    t = *(u32 *)PS2_PTR(param_2 + 0x2C);
+    t = *w;
     if (t & 0x20) {
         o[0x157] = 0xF;
         *(u16 *)(o + 0x194) = 500;

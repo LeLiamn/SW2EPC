@@ -2044,12 +2044,12 @@ void func_00300A90(int *out, u32 i, int k, int a, int b)
 }
 #pragma pop
 
-/* 0x00300D80, 0x16C bytes. An officer of list `l` (`n`, below level 19) by a random rule (at
+/* 0x00300D80, 0x16C bytes, matching. An officer of list `l` (`n`, below level 19) by a random rule (at
  * random, highest level or a special one); -1 for none. */
 int func_00300D80(u32 *l, int n)
 {
     int best = 0x19F;
-    int top = 0, rule = func_0030CB00(3), k, lv, v, ok;
+    int k, top = 0, rule = func_0030CB00(3), lv, v, ok;
 
     for (k = 0; k < n; k++, l++) {
         lv = func_002F41E0(*l);
@@ -2070,9 +2070,7 @@ int func_00300D80(u32 *l, int n)
             v = func_0030CB00(0x19F);
             break;
         }
-        ok = !(best < 0);
-        if (ok)
-            ok = best < 0x19F;
+        ok = !(best < 0) && best < 0x19F;
         if (!ok || v > top || (v == top && func_0030CB50(0x32) != 0)) {
             best = *l;
             top = v;
@@ -2125,6 +2123,12 @@ static inline int officer_in_range(int i)
     if (ok)
         ok = i < 0x19F;
     return ok;
+}
+
+/* The same test written as one expression (where the original has no extra nop). */
+static inline int officer_in_range2(int i)
+{
+    return !(i < 0) && i < 0x19F;
 }
 
 /* 0x00301040, 0x248 bytes, matching. For the training commands 0x24-0x2A: the pair of officers of list
@@ -3014,7 +3018,7 @@ static inline int command_ok(int f, u32 i, int c, int a, int b)
         && func_00314C40(c, i, (unsigned int *)PS2_PTR(a), b) != 0;
 }
 
-/* 0x00303930, 0x184 bytes. For the reinforcing commands 0x14-0x16: the officer of list `l`
+/* 0x00303930, 0x184 bytes, matching. For the reinforcing commands 0x14-0x16: the officer of list `l`
  * (`n`) missing more than 0 / 1000 / 2000 soldiers with the fewest soldiers, then the highest
  * func_002F3DC0; -1 for none. */
 int func_00303930(int c, u32 *l, int n)
@@ -3040,7 +3044,7 @@ int func_00303930(int c, u32 *l, int n)
             s = func_002F3770(*p);
             if (need < func_002F38F0(*p) - s) {
                 v = func_002F3DC0(*p);
-                if (!officer_in_range(best) || s < top) {
+                if (!officer_in_range2(best) || s < top) {
                     best = *p;
                     top = s;
                     t2 = v;
@@ -4864,7 +4868,7 @@ int func_00308B70(int v)
 int func_0030C280(int r, int home);
 void func_0030C920(int *l, int n);
 
-/* 0x00308F80, 0x1A4 bytes. The officer of list `l` (`n`, not busy; generic ones only unless
+/* 0x00308F80, 0x1A4 bytes, matching. The officer of list `l` (`n`, not busy; generic ones only unless
  * `any`) with the lowest func_002F33F0, then func_002F34E0, then soldiers, then the highest
  * number. */
 u32 func_00308F80(u32 *l, int n, int any)
@@ -4874,9 +4878,9 @@ u32 func_00308F80(u32 *l, int n, int any)
     int best;
     int x;
     int v1;
-    int c;
-    int b;
     int v2;
+    int b;
+    int c;
     int v3;
     a = 0xFFFF;
     b = 99999;

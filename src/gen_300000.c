@@ -1513,86 +1513,90 @@ void func_003383B0(void)
     }
 }
 
-/* 0x00370570, 0x230 bytes. */
+/* An officer number of the second kind range (400..0x19E), as the original inlines it. */
+static inline int kind2_370570(int v)
+{
+    return v >= 400 && v < 0x19F;
+}
+
+/* 0x00370570, 0x230 bytes, matching. */
 int func_00370570(int *param_1, int param_2)
 {
-    int iVar2;
-    int iVar3;
-    int iVar4;
-    int iVar7;
-    int lVar5;
-    int * piVar1;
-    int * piVar6;
-    int * piVar8;
+    int n;
+    int lim;
+    int cnt;
+    int *list;
+    int i;
+    int *src;
+    int *dst;
+    int *dst3;
+    int i3;
+    int v;
+    int *src2;
+    int *dst2;
+    int i2;
 
-    piVar1 = (int *)func_002F7B10();
-    iVar2 = func_002F7D90(0, PS2_FUNC(0x2F85E0), 0, 0, 0, 0);
-    if (iVar2 == 0) {
-        iVar4 = 0;
+    list = (int *)func_002F7B10();
+    if ((n = func_002F7D90(0, (int (*)())func_002F85E0, 0, 0, 0, 0)) == 0)
+        return 0;
+    if (param_2 / 2 + func_0030CB00(3) < param_2)
+        lim = param_2 / 2 + func_0030CB00(3);
+    else
+        lim = param_2;
+    func_002F7C40((u32 *)list, n);
+    cnt = 0;
+    i = 0;
+    if (0 < n) {
+        src = list;
+        dst = param_1;
+        do {
+            if (cnt >= lim)
+                break;
+            if (*src < 0x1C) {
+                *dst = *src;
+                cnt++;
+                dst++;
+            }
+            i++;
+            src++;
+        } while (i < n);
     }
-    else {
-        iVar3 = param_2;
-        if (param_2 < 0) {
-            iVar3 = param_2 + 1;
-        }
-        iVar4 = func_0030CB00(3);
-        if ((iVar3 >> 1) + iVar4 < param_2) {
-            iVar4 = func_0030CB00(3);
-            iVar3 = (iVar3 >> 1) + iVar4;
-        }
-        else {
-            iVar3 = param_2;
-        }
-        func_002F7C40((u32 *)(piVar1), iVar2);
-        iVar4 = 0;
-        iVar7 = 0;
-        if (0 < iVar2) {
-            piVar6 = param_1;
-            piVar8 = piVar1;
+    if (param_2 - cnt > 0) {
+        i2 = 0;
+        if (0 < n) {
+            src2 = list;
+            dst2 = param_1 + cnt;
             do {
-                if (iVar3 <= iVar4) break;
-                if (*piVar8 < 0x1C) {
-                    *piVar6 = *piVar8;
-                    iVar4 = iVar4 + 1;
-                    piVar6 = piVar6 + 1;
+                if (cnt >= param_2)
+                    break;
+                if (kind2_370570(*src2) && func_0030CB50(0x1E) != 0 && func_0039E650(*src2 - 400) != 0) {
+                    cnt++;
+                    *dst2++ = *src2;
                 }
-                iVar7 = iVar7 + 1;
-                piVar8 = piVar8 + 1;
-            } while (iVar7 < iVar2);
-        }
-        if ((0 < param_2 - iVar4) && (iVar3 = 0, 0 < iVar2)) {
-            piVar8 = param_1 + iVar4;
-            piVar6 = piVar1;
-            do {
-                if (param_2 <= iVar4) break;
-                if (((399 < *piVar6 && *piVar6 < 0x19F) && (lVar5 = func_0030CB50(0x1E), lVar5 != 0)) &&
-                      (lVar5 = func_0039E650(*piVar6 + -400), lVar5 != 0)) {
-                    iVar4 = iVar4 + 1;
-                    *piVar8 = *piVar6;
-                    piVar8 = piVar8 + 1;
-                }
-                iVar3 = iVar3 + 1;
-                piVar6 = piVar6 + 1;
-            } while (iVar3 < iVar2);
-        }
-        if ((0 < param_2 - iVar4) && (iVar3 = 0, 0 < iVar2)) {
-            param_1 = param_1 + iVar4;
-            do {
-                if (param_2 <= iVar4) {
-                    return iVar4;
-                }
-                iVar7 = *piVar1;
-                if ((0x1B < iVar7) && (iVar7 < 400 || 0x19E < iVar7)) {
-                    *param_1 = iVar7;
-                    iVar4 = iVar4 + 1;
-                    param_1 = param_1 + 1;
-                }
-                iVar3 = iVar3 + 1;
-                piVar1 = piVar1 + 1;
-            } while (iVar3 < iVar2);
+                i2++;
+                src2++;
+            } while (i2 < n);
         }
     }
-    return iVar4;
+    if (param_2 - cnt > 0) {
+        i3 = 0;
+        if (0 < n) {
+            dst3 = param_1 + cnt;
+            do {
+                if (cnt >= param_2)
+                    break;
+                v = *list;
+                if (v >= 0x1C && !kind2_370570(v)) {
+                    *dst3 = v;
+                    cnt++;
+                    dst3++;
+                }
+                i3++;
+                list++;
+            } while (i3 < n);
+        }
+    }
+    return cnt;
 }
 
 /* 0x003710F0, 0x134 bytes, matching. */
@@ -1834,7 +1838,7 @@ int func_00371F00(void)
     return uVar6;
 }
 
-/* 0x003737E0, 0x18C bytes. */
+/* 0x003737E0, 0x18C bytes, matching. */
 typedef struct {
     u32 head[10];
     int fief[25];
@@ -1875,9 +1879,13 @@ void func_003737E0(int param_1, int param_2, int param_3, int param_4)
         FS3737.ofs[k] = 0x1E;
     }
     func_00373050();
-    for (k = 0; k < 0x19; k++) {
-        if (FS3737.fief[k] == 0)
-            FS3737.ofs[k] = 0x19;
+    {
+        FiefSel3737 *s = (void *)g_007B9890;
+
+        for (k = 0; k < 0x19; k++) {
+            if (s->fief[k] == 0)
+                s->ofs[k] = 0x19;
+        }
     }
     func_003A7C10();
     func_00373540();

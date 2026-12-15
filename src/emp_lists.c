@@ -704,7 +704,7 @@ void func_00395E20(u8 *p, int k)
 }
 
 /* A full screen rectangle with GS ALPHA value `a` and TEST `t`. */
-static void full_screen(u64 a, u64 t, int k)
+static inline void full_screen(u64 a, u64 t, int k)
 {
     u64 *q = (u64 *)(func_00105190());
 
@@ -717,6 +717,16 @@ static void full_screen(u64 a, u64 t, int k)
     q[8] = 0x8000008001ULL;
     q[9] = 0x3B;
     if (k == 4) {
+#ifndef SW2E_PC
+        u32 **c = (u32 **)0x70000158;
+        u32 *p = *c;
+
+        p[0] = 0x30000005;
+        p[1] = (u32)q;
+        *c = p + 2;
+        *(*c)++ = 0x13000000;
+        *(*c)++ = 0x51000005;
+#else
         u32 *p = SP_PKT;
 
         p[0] = 0x30000005;
@@ -724,24 +734,25 @@ static void full_screen(u64 a, u64 t, int k)
         p[2] = 0x13000000;
         p[3] = 0x51000005;
         SP_PKT_SET(p + 4);
+#endif
     } else {
         func_001052E0((unsigned char *)(q), k);
     }
 }
 
-/* 0x00395EC0, 0xD4 bytes. */
+/* 0x00395EC0, 0xD4 bytes, matching. */
 void func_00395EC0(int k)
 {
     full_screen(0x8000000044ULL, 0x5000D, k);
 }
 
-/* 0x00395FA0, 0xD4 bytes. */
+/* 0x00395FA0, 0xD4 bytes, matching. */
 void func_00395FA0(u32 a, int k)
 {
     full_screen(0x8000000049ULL, 0x43001, k);
 }
 
-/* 0x00396080, 0xD4 bytes. */
+/* 0x00396080, 0xD4 bytes, matching. */
 void func_00396080(u32 a, int k)
 {
     full_screen(0x8000000042ULL, 0x43001, k);

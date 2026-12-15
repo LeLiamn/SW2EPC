@@ -469,6 +469,8 @@ void func_00183F00(u8 *t)
         kind = 0;
     else if ((f & 0x20) != 0)
         kind = 1;
+    else
+        kind = 2;
     func_00279380(b[6], kind);
     func_00279380(a[6], kind);
     func_00279450(b[7], 0);

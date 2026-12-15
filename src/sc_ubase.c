@@ -2309,15 +2309,15 @@ void func_001A25E0(void)
 
 #pragma push
 #pragma opt_unroll_loops on
-/* 0x001A2610, 0xA4 bytes. Pad `p`'s default button map (0x12 bytes each from settings +0x2C:
+/* 0x001A2610, 0xA4 bytes, matching. Pad `p`'s default button map (0x12 bytes each from settings +0x2C:
  * 16 entries 10 by default, then the actions' buttons). */
 void func_001A2610(int p)
 {
+    int k = 0;
     u8 *m = g_00669D60 + p * 0x12;
-    int k;
     u8 *q = m;
 
-    for (k = 0; k < 0x10; k++, q++)
+    for (; k < 0x10; k++, q++)
         q[0x2C] = 10;
     m[0x33] = 0;
     m[0x30] = 1;

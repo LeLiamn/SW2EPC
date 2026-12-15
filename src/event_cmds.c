@@ -352,15 +352,25 @@ void func_001D9490(u32 *e, int k)
         func_001D8F90();
 }
 
+/* The event state (g_0073C460) seen as one object: the file cache g_0073C7B0 is at +0x350. */
+typedef struct { u8 pad[0x350]; u32 cache[0x34F]; } EvState_1D96E0;
+#ifndef SW2E_PC
+extern EvState_1D96E0 g_0073C460_obj;
+#endif
+
 #pragma push
 #pragma opt_unroll_loops on
-/* 0x001D96E0, 0x6C bytes. Clears the event file cache. */
+/* 0x001D96E0, 0x6C bytes, matching. Clears the event file cache. */
 void func_001D96E0(void)
 {
     u32 k;
 
     for (k = 0; k < 0x34F; k++)
+#ifdef SW2E_PC
         g_0073C7B0[k] = 0;
+#else
+        g_0073C460_obj.cache[k] = 0;
+#endif
 }
 #pragma pop
 

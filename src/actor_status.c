@@ -107,7 +107,7 @@ void func_0024FA00(void)
     g_70000158 = v;
 }
 
-/* 0x0024FA80, 0xCC bytes. Draws the glows on actors. */
+/* 0x0024FA80, 0xCC bytes, matching. Draws the glows on actors. */
 u32 func_0024FA80(u32 v)
 {
     u8 *g = g_00755060[0];
@@ -117,9 +117,8 @@ u32 func_0024FA80(u32 v)
         u8 *m;
 
         if (g[0x1D] != 0 && *(u32 *)(g + 0x14) < 0x30 && (m = PS2_LOADP(u8 *, (g_00755020[g[0x1F]] + 0x18))) != 0) {
-            u32 c = PS2_ADDR(func_001CCD20((unsigned int *)PS2_PTR(v), *(u32 *)(m + 0x27C), *(u32 *)(m + 0x270)));
-
-            v = PS2_ADDR(func_002A81C0(*(float *)(g + 8), (u32 *)PS2_PTR(c), m + g_70000150 * 0x130, *(u32 *)(g + 0x14)));
+            v = PS2_ADDR(func_001CCD20((unsigned int *)PS2_PTR(v), *(u32 *)(m + 0x27C), *(u32 *)(m + 0x270)));
+            v = PS2_ADDR(func_002A81C0(*(float *)(g + 8), (u32 *)PS2_PTR(v), m + g_70000150 * 0x130, *(u32 *)(g + 0x14)));
         }
     }
     return v;
@@ -1471,7 +1470,7 @@ void func_00253790(u8 *a)
 }
 
 extern u8 g_0045CDF0[3];                 /* (small data) the three element sparks */
-extern u32 g_7000015C;                   /* (scratchpad) the random seed */
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
 extern u8 g_006A3A30[][0xC0];            /* the battle officers */
@@ -1611,22 +1610,22 @@ void func_00253CB0(u8 *a, u8 k)
         func_00253300(0x11, a);
 }
 
-/* 0x00253D20, 0x114 bytes. Now and then (1%) actor `a` gets one of the three element sparks it
+/* 0x00253D20, 0x114 bytes, matching. Now and then (1%) actor `a` gets one of the three element sparks it
  * lacks. */
 void func_00253D20(u8 *a)
 {
     u8 *m = &g_00755CA0[a[0x14E]];
-    u32 k;
+    int k;
 
     for (k = 0; k < 3; k = (k + 1) & 0xFF) {
-        u32 b = 1 << k;
+        u32 b = 1 << (u8)k;
 
-        if ((*m & b) == 0 && RANDOM() % 100 == 0) {
+        if ((*m & b) == 0 && (RANDOM() & 0xFFFF) % 100 == 0) {
             u32 f = fx_flags(a);
 
             *m |= b;
             g_70000D60 = 0;
-            func_001C8780(0xF3, PS2_ADDR(a), g_0045CDF0[k], f | 0x80000000);
+            func_001C8780(0xF3, PS2_ADDR(a), g_0045CDF0[(u8)k], f | 0x80000000);
         }
     }
 }

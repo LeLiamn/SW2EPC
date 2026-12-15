@@ -1836,26 +1836,48 @@ void func_003264A0(int v)
 
 /* The second after-battle steps' next step: 3 when force `p[3]` is a real force left without
  * provinces or officers, else 1. */
-static void turn_next2(int *p)
+static inline void turn_next2(int *p)
 {
     int f = p[3];
+    int ok = f >= 0;
 
-    if (f >= 0 && f < func_0030AB90()
-        && (func_002FB3B0(p[3]) == 0 || func_002FB430(p[3]) == 0))
+    if (ok)
+        ok = f < func_0030AB90();
+    if (ok && (func_002FB3B0(p[3]) == 0 || func_002FB430(p[3]) == 0))
         func_003264A0(3);
     else
         func_003264A0(1);
 }
 
+/* The notice (turn_notice), then the next step (turn_next2) on both paths. */
+#define TURN_END2(p) \
+    do { \
+        int o_ = (p)[1]; \
+        int ok_ = o_ >= 0 && o_ < 0x19F; \
+ \
+        if (ok_) { \
+            func_00325C60(o_); \
+            (p)[1] = -1; \
+            turn_next2(p); \
+        } else { \
+            turn_next2(p); \
+        } \
+    } while (0)
+
 /* The common end of 0x003264B0 / 0x003266D0: province `prov` of force `force` settled by
  * 0x00324910 against the officers `list` (n). */
-static void turn_settle(int *p, int prov, int to, u32 *list, int n)
-{
-    func_00324910(prov, to, list, n, p + 0xE, p + 7, p + 2, p + 3, p + 8, p + 6);
-    if (func_002F8CB0(p[3]) != 0)
-        p[4] = func_002F8F20(p[3]);
-    func_003A93B0(prov, to, p[2] == func_0030AFF0(prov));
-}
+#define TURN_SETTLE(p, prov, to, list, n) \
+    do { \
+        int same_; \
+ \
+        func_00324910(prov, to, list, n, (p) + 0xE, (p) + 7, (p) + 2, (p) + 3, (p) + 8, (p) + 6); \
+        if (func_002F8CB0((p)[3]) != 0) \
+            (p)[4] = func_002F8F20((p)[3]); \
+        same_ = 0; \
+        if ((p)[2] == func_0030AFF0(prov)) \
+            same_ = 1; \
+        func_003A93B0(prov, to, same_); \
+    } while (0)
 
 /* 0x003264B0, 0x1B0 bytes. Second after-battle step 0: when a computer battle is pending
  * (0x00329160 for one of the 12 slots) and 0x0030D3F0 allows it, the battle's officers (side 0)
@@ -1874,22 +1896,23 @@ void func_003264B0(void)
         func_003264A0(10);
         return;
     }
-    if (func_0030D3F0() == 0) {
-        func_003264A0(1);
-        return;
-    }
-    for (n = 0, k = 0; k < 8; k++) {
-        int o = func_00337A10(func_00362160(0, k));
+    if (func_0030D3F0() != 0) {
+        for (n = 0, k = 0; k < 8; k++) {
+            int o = func_00337A10(func_00362160(0, k));
+            int ok = o >= 0 && o < 0x19F;
 
-        if (o >= 0 && o < 0x19F)
-            list[n++] = o;
+            if (ok)
+                list[n++] = o;
+        }
+        prov = func_002F5CC0(list[0]);
+        to = func_00323BD0(prov);
+        func_00323840(prov);
+        p[5] = to;
+        TURN_SETTLE(p, prov, to, list, n);
+        func_003264A0(8);
+    } else {
+        func_003264A0(1);
     }
-    prov = func_002F5CC0(list[0]);
-    to = func_00323BD0(prov);
-    func_00323840(prov);
-    p[5] = to;
-    turn_settle(p, prov, to, list, n);
-    func_003264A0(8);
 }
 
 /* 0x00326660, 0x40 bytes, matching. */
@@ -1927,7 +1950,7 @@ void func_003266D0(void)
     func_00323840(prov);
     n = func_003246C0(prov, list);
     p[5] = to;
-    turn_settle(p, prov, to, list, n);
+    TURN_SETTLE(p, prov, to, list, n);
     func_003264A0(7);
 }
 
@@ -1947,8 +1970,7 @@ void func_00326850(void)
         func_0030E390(0xD, 0xC7, -1, -1, 0, 0);
         func_003264A0(5);
     } else {
-        turn_notice(p);
-        turn_next2(p);
+        TURN_END2(p);
     }
 }
 
@@ -1973,21 +1995,21 @@ void func_00326A90(void)
     if (func_0039B980() != 1)
         return;
     p[6] = 0;
-    turn_notice(p);
-    turn_next2(p);
+    TURN_END2(p);
 }
 
-/* 0x00326E30, 0x25C bytes. The second after-battle steps (computer battles; state +0x6B8): 0-8
+/* 0x00326E30, 0x25C bytes, matching. The second after-battle steps (computer battles; state +0x6B8): 0-8
  * the steps, 9 the officer messages (0x00326000) then 5 or 3 / 1, 10 the end. Returns 5 while
  * running, 0 at the end. */
 int func_00326E30(void)
 {
-    int *p = AFTER2(), r = 5;
+    int r = 5;
+    int *p = AFTER2();
 
     switch (p[0]) {
     case 0:
         func_003264B0();
-        return 5;
+        break;
     case 1:
         func_003266D0();
         break;
@@ -2018,8 +2040,7 @@ int func_00326E30(void)
                 func_0030E390(0xD, 0xC7, -1, -1, 0, 0);
                 func_003264A0(r);
             } else {
-                turn_notice(p);
-                turn_next2(p);
+                TURN_END2(p);
             }
         }
         break;

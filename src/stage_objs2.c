@@ -619,7 +619,7 @@ void func_002C2D80(int *rec, u32 size)
     }
 }
 
-/* 0x002C2E50, 0x90 bytes. Drops the models of the objects at the height of `u`. */
+/* 0x002C2E50, 0x90 bytes, matching. Drops the models of the objects at the height of `u`. */
 void func_002C2E50(u8 *u)
 {
     u32 k;
@@ -627,7 +627,6 @@ void func_002C2E50(u8 *u)
     u8 *a;
     u8 *b;
     float lo;
-    float h;
     float y;
     float top;
 
@@ -636,9 +635,8 @@ void func_002C2E50(u8 *u)
         a = g_00795690[k];
         b = g_00795610[k];
         lo = *(float *)(a + 0x10);
-        h = *(float *)(a + 0x14);
+        top = lo + *(float *)(a + 0x14);
         y = *(float *)(u + 4);
-        top = lo + h;
         if (lo < y && y <= top) {
             u8 *o = PS2_LOADP(u8 *, (b + 8));
 
@@ -668,6 +666,13 @@ int func_002C3560(u8 *o, u32 k)
     return 1;
 }
 
+static inline int sw_on(int i)
+{
+    if (i < 10)
+        return g_0073E020[i];
+    return 0;
+}
+
 /* 0x002C3AD0, 0x8C bytes. Whether all the switches of group `k` are on (2) or not (3). */
 static int func_002C3AD0(int k)
 {
@@ -676,11 +681,7 @@ static int func_002C3AD0(int k)
     if (l == 0)
         return 3;
     for (; *l < 0x1E; l++) {
-        u8 c = 0;
-
-        if (*l < 10)
-            c = g_0073E020[*l];
-        if (!c)
+        if (!sw_on(*l))
             return 3;
     }
     return 2;

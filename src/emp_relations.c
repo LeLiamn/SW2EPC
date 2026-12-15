@@ -9,6 +9,14 @@
  * with a question mark are hypotheses.
  */
 
+#ifndef SW2E_PC
+/* The original callers here pass the float last (same registers: a0-a3 then f12). */
+#define SW2E_OWN_PROTO_func_002C4F40
+void func_002C4F40(char *s, int x, int y, int a, int b, int c, float size);
+#define TEXT_AT(f, s, x, y, a, b, c) func_002C4F40(s, x, y, a, b, c, f)
+#else
+#define TEXT_AT(f, s, x, y, a, b, c) func_002C4F40(f, s, x, y, a, b, c)
+#endif
 #define SW2E_FILE_EMP_RELATIONS_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -51,12 +59,12 @@ extern u8 *g_005BA6A0;
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
 extern int g_0056CCA4[4];                /* the text colours */
-extern float g_0056CCC0, g_0056CCC4;     /* the text size */
+extern float g_0056CCC0[], g_0056CCC4[]; /* the text size */
 extern char g_0045C588[], g_0045C598[];
-extern int g_0045C590[2];
+extern short g_0045C590[];                
 
 #define FONT_COLOUR(c) (g_0056CCA4[0] = g_0056CCA4[1] = g_0056CCA4[2] = g_0056CCA4[3] = (c))
-#define FONT_SIZE(s) (g_0056CCC0 = (s), g_0056CCC4 = (s))
+#define FONT_SIZE(s) (g_0056CCC0[0] = (s), g_0056CCC4[0] = (s))
 
 u8 *func_0021A630(void);
 void func_003DFD80(int k, int a, int b, int x, int y, int c, u8 *d, u8 *e);
@@ -81,7 +89,7 @@ void func_003E0290(void)
     }
 }
 
-/* 0x003E0320, 0x130 bytes. The cards come in (three per row). */
+/* 0x003E0320, 0x130 bytes, matching. The cards come in (three per row). */
 void func_003E0320(int k)
 {
     u8 *p = func_0021A630();
@@ -90,25 +98,33 @@ void func_003E0320(int k)
     u8 *c;
     WindowAnim *w;
 
-    if (k == 1) {
-        w = (WindowAnim *)e;
-        c = e;
-        for (i = 0; i < *(int *)(e + 0x1F8); i++, c += 0x24, w++) {
-            if (*(int *)(c + 0xD0) != 0) {
-                int x = i % 3 * 0x9E + 0x66;
-                int y;
+    switch (k) {
+    case 1:
+        i = 0;
+        if (0 < *(int *)(e + 0x1F8)) {
+            c = e;
+            w = (WindowAnim *)e;
+            do {
+                if (*(int *)(c + 0xD0) != 0) {
+                    int x = i % 3 * 0x9E + 0x66;
+                    int y;
 
-                w->x0 = x;
-                y = i / 3 * 0x5E + 0x83;
-                w->y0 = y; w->w0 = 0; w->h0 = 0;
-                w->x1 = x; w->y1 = y; w->w1 = 0; w->h1 = 0;
-                w->frames = 0; w->timer = 0;
-                w->alpha0 = 0x80; w->alpha1 = 0x80;
-                w->x1 = x - 0x4C; w->y1 = y - 0x1C; w->w1 = 0x98; w->h1 = 0x38;
-                w->alpha1 = 0x80;
-                w->frames = 0xF;
-            }
+                    w->x0 = x;
+                    y = i / 3 * 0x5E + 0x83;
+                    w->y0 = y; w->w0 = 0; w->h0 = 0;
+                    w->x1 = x; w->y1 = y; w->w1 = 0; w->h1 = 0;
+                    w->frames = 0; w->timer = 0;
+                    w->alpha0 = 0x80; w->alpha1 = 0x80;
+                    w->x1 = x - 0x4C; w->y1 = y - 0x1C; w->w1 = 0x98; w->h1 = 0x38;
+                    w->alpha1 = 0x80;
+                    w->frames = 0xF;
+                }
+                i++;
+                c += 0x24;
+                w++;
+            } while (i < *(int *)(e + 0x1F8));
         }
+        break;
     }
 }
 
@@ -120,7 +136,7 @@ void func_003E0450(void)
 
     func_001ABE40(PS2_LOADP(u8 *, (p + 0x24)), 0xF, 0x144, 0x20, 0, -1, -1, 0x80, 0, 0);
     func_001204B0(buf, g_0045C588, *(int *)(p + 0x1AEC));
-    func_002C4F40(16.0f, buf, 0x1A4, 0x20, 0, 0, 6);
+    TEXT_AT(16.0f, buf, 0x1A4, 0x20, 0, 0, 6);
     func_003B5480(0xFC, 0x2E, 0, 0x200, 0x80, 0);
 }
 
@@ -129,7 +145,7 @@ void func_003E0500(int o, int a, int b, int x, int y)
 {
     char buf[32];
     u8 *r, *h;
-    u8 c;
+    int c;
 
     func_002C7310(x, y, 0, 0x9C, 0x44, 0x80, 0);
     r = ((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA6A0))) + func_002F27D0(o) * 0x2C;
@@ -145,10 +161,10 @@ void func_003E0500(int o, int a, int b, int x, int y)
     FONT_COLOUR(5);
     func_003B55A0(x + 0x18, y + 0x1E, 0, 0);
     func_001204B0(buf, g_0045C588, a);
-    func_002C4F40(16.0f, buf, x + 0x50, y + 0x1E, 0, 0, 6);
+    TEXT_AT(16.0f, buf, x + 0x50, y + 0x1E, 0, 0, 6);
     func_002D67E0(8, x + 0x18, y + 0x2F, 0, 0, 0x80);
     func_001204B0(buf, g_0045C588, b);
-    func_002C4F40(16.0f, buf, x + 0x50, y + 0x2E, 0, 0, 6);
+    TEXT_AT(16.0f, buf, x + 0x50, y + 0x2E, 0, 0, 6);
 }
 
 /* 0x003E0730, 0x1E0 bytes, matching. Draws the reward screen. */
@@ -183,25 +199,29 @@ void func_003E0730(void)
     }
 }
 
-/* 0x003E0910, 0x138 bytes. The two choice buttons and the description box. */
+/* 0x003E0910, 0x138 bytes, matching. The two choice buttons and the description box. */
 void func_003E0910(void)
 {
     u8 *p = func_0021A630();
-    u8 *s = 0;
+    u8 *b = p + 0x115C;
+    u8 *t = p + 0x137C;
+    u8 *s;
     int i;
 
     for (i = 0; i < 2; i++) {
+        int on = *(int *)(t + 4) == i;
+
         if (i == 0)
-            s = p + 0x1198;
+            s = b + 0x3C;
         else if (i == 1)
-            s = p + 0x115C + *(int *)(p + 0x1C) * 0x14 + 0x1CC;
+            s = b + *(int *)(p + 0x1C) * 0x14 + 0x1CC;
         func_00286420(*(int *)(p + 0x28), *(int *)(p + 0x2C), *(int *)(p + 0x20), 0xC,
-                      g_0045C590[i], 0, s, *(int *)(p + 0x1380) == i);
+                      g_0045C590[i], 0, s, on);
     }
-    if (*(int *)(p + 0x1380) == 0)
-        s = p + 0x1198;
-    else if (*(int *)(p + 0x1380) == 1)
-        s = p + 0x115C + *(int *)(p + 0x1C) * 0x14 + 0x1CC;
+    if (*(int *)(t + 4) == 0)
+        s = b + 0x3C;
+    else if (*(int *)(t + 4) == 1)
+        s = b + *(int *)(p + 0x1C) * 0x14 + 0x1CC;
     func_002CFF20(*(int *)(p + 0x28), *(int *)(p + 0x2C), 0x114, 0x4E, 0xDC, 0xD6, 0, s, 0, 0);
 }
 
@@ -238,11 +258,15 @@ void func_003E0AE0(void)
     func_003A9010(0);
 }
 
-/* 0x003E0C90, 0xA8 bytes. Opens the relations list of force `f`. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x003E0C90, 0xA8 bytes, matching. Opens the relations list of force `f`. */
 void func_003E0C90(int a, int f)
 {
     int k;
 
+    g_007BF680.a = a;
+    g_007BF680.force = f;
     g_007BF680.x = 8;
     g_007BF680.y = 0x50;
     g_007BF680.z = 0;
@@ -250,12 +274,11 @@ void func_003E0C90(int a, int f)
     g_007BF680.flag = 1;
     g_007BF680.cursor = 0;
     g_007BF680.top = 0;
-    g_007BF680.a = a;
-    g_007BF680.force = f;
     for (k = 0; k < 0x19; k++)
-        g_007BF680.list[k] = 0xFF;
+        ((signed char *)&g_007BF680)[k + 0x24] = -1;     /* list[k]: none */
     func_003E0AE0();
 }
+#pragma pop
 
 /* 0x003E0D40, 0x128 bytes. The legend. */
 void func_003E0D40(void)
@@ -314,7 +337,7 @@ void func_003E0F30(void)
         if (r == 1) {
             func_001ABEA0(func_0030D7D0(), 300, x + 0x60, y - 2, 0, 0x38, 0x14, 0, 0, 0x38, 0x14, 0x80, 1, 0);
             func_001204B0(buf, g_0045C598, func_002F9D50(g_007BF680.force, f));
-            func_002C4F40(16.0f, buf, x + 0x9C, y, g_007BF680.flag, 0, 6);
+            TEXT_AT(16.0f, buf, x + 0x9C, y, g_007BF680.flag, 0, 6);
         }
     }
     pk = (u64 *)(func_001050F0());

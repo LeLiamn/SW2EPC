@@ -1957,18 +1957,18 @@ typedef struct {
 } ShotList;
 #define SHOT_LIST(army) (((ShotList *)g_00730A20)[army])
 
-/* 0x001D5DF0, 0x104 bytes. Starts the end-of-battle cameras (shot lists 0x00730A20 /
+/* 0x001D5DF0, 0x104 bytes, matching. Starts the end-of-battle cameras (shot lists 0x00730A20 /
  * 0x00730B94); with one army also its first shot's sound (and waits for the loading if `wait`). */
 void func_001D5DF0(int wait)
 {
     func_0020EC70();
     g_0073C79D = 0;
     g_0045D3E0 = 0;
-    func_001D91A0((unsigned char *)(&g_00730480[0]), PS2_ADDR(g_00730A20));
+    func_001D91A0((unsigned char *)PS2_PTR(PS2_ADDR(&g_00730480[0])), PS2_ADDR(g_00730A20));
     if (g_0073C790 != 0xB6) {
         g_0073C79D = 1;
         g_0045D3E0 = 1;
-        func_001D91A0((unsigned char *)(&g_00730480[1]), PS2_ADDR(g_00730B94));
+        func_001D91A0((unsigned char *)PS2_PTR(PS2_ADDR(&g_00730480[1])), PS2_ADDR(g_00730B94));
     } else {
         func_0023A2F0(0x1478, SHOT_LIST(g_0045D3E0).shots[SHOT_LIST(g_0045D3E0).next++], 0);
         SHOT_LIST(g_0045D3E0).first = 0;

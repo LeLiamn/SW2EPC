@@ -667,6 +667,8 @@ void func_00182C30(void);
 
 #pragma push
 #pragma opt_common_subs off
+extern u8 g_006A3A30[][0xC0];            /* the battle officers */
+
 /* 0x001BB4F0, 0xD0 bytes. Brings record `o` (a player's officer) in as battle officer `b`: flag
  * 4 or 8 by its side (+0x80 bit 4), a player, in use, linked to the record. */
 void func_001BB4F0(u8 *o, u8 *b)
@@ -679,7 +681,7 @@ void func_001BB4F0(u8 *o, u8 *b)
     U32(b, 0xB8) |= f | 0x100000;
     func_001BA480(o, b, PS2_LOADP(u8 *, (o + 8)), S16(o, 0x4C), S16(o, 0x4E), 0);
     U32(b, 0xB8) |= 1;
-    func_00180EC0(o, (b - (g_00693970[0] + 0x100C0)) / 0xC0);
+    func_00180EC0(o, (b - g_006A3A30[0]) / 0xC0);
     func_003E1880(b);
 }
 #pragma pop

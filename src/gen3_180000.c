@@ -261,30 +261,17 @@ void func_00263280(int param_1)
     }
 }
 
-/* 0x00290470, 0xEC bytes. */
+/* 0x00290470, 0xEC bytes, matching. */
 int func_00290470(void)
 {
-    int lVar1;
-    int lVar4;
-    u32 uVar2;
-    int uVar3;
-
-    lVar1 = func_0036D2E0();
-    if ((((lVar1 != 0) && (lVar1 = func_00362570(), lVar1 != 1)) &&
-            (lVar1 = func_00362570(), lVar1 != 3)) &&
-          ((lVar1 = func_00362570(), lVar1 != 5 &&
-            ((uVar2 = func_00362570(), uVar2 < 6 || (uVar2 = func_00362570(), 0xF < uVar2)))))) {
-        uVar3 = func_00327D50();
-        lVar1 = func_002FA5A0(uVar3);
-        lVar4 = func_0030AB90();
-        if (lVar1 < lVar4) {
-            uVar3 = func_00327D50();
-            uVar3 = func_002FA5A0(uVar3);
-            lVar1 = func_002F8CB0(uVar3);
-            if (lVar1 != 0) {
-                return 1;
-            }
-        }
+    if (func_0036D2E0() == 0)
+        return 0;
+    if (func_00362570() == 1 || func_00362570() == 3 || func_00362570() == 5
+        || (!(func_00362570() < 6) && func_00362570() < 0x10))
+        return 0;
+    if (func_002FA5A0(func_00327D50()) < func_0030AB90()) {
+        if (func_002F8CB0(func_002FA5A0(func_00327D50())) != 0)
+            return 1;
     }
     return 0;
 }

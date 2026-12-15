@@ -85,7 +85,7 @@ extern u32 g_005BC020, g_005BC028;       /* window kinds */
 extern u32 g_005BC02C, g_005BC030, g_005BC034, g_005BC038, g_005BC03C, g_005BC048, g_005BC04C;
 extern u32 g_005BC064;
 extern u8 g_005BC3A0[];
-extern u8 g_005BD740[8];                 /* scenario switches */
+extern u8 g_005BD740[];                  /* scenario switches (8) */
 extern u32 g_005BD728[];                 /* the camera target (x, z) */
 extern void (*g_00415628[])(u16 a, u16 b);   /* the scenario calls */
 extern u8 g_00415640[0xC3];              /* the messages that also go to the log */
@@ -97,6 +97,15 @@ extern const char g_004480B8[], g_004480C0[], g_004480E8[], g_004480F0[];
 #define UNIT_INDEX(u) (((u8 *)(u) - g_00693970) / 0x88)
 #define UNIT_FLAGS(u) (*(u32 *)((u) + 0x80))
 #define TEXT(t, k) ((char *)(t) + ((int *)((t) + 4))[k])
+/* A word of the message formatter g_005BBF18 through a base `m` (0x108 kind, 0x110 kind, 0x114 officer,
+ * 0x118, 0x11C, 0x120, 0x124 flags, 0x130 side, 0x134, 0x14C window state). */
+#define MSG_W(m, off) (*(u32 *)((m) + (off)))
+typedef struct {
+    u8 head[8];
+    char text[0x100];
+    u32 w[0x12];
+} MsgFmt;
+#define MSG_F(m, off) ((m)->w[((off) - 0x108) / 4])
 
 void func_0036F9D0(u32 a, u32 b, u32 c);
 void func_0036FAE0(u32 a, u32 b);
@@ -407,22 +416,42 @@ void func_003569A0(EvCmd *c)
  * in bits 14-15). */
 void func_00356B10(EvCmd *c)
 {
-    u32 v = c->b, i = v & 0x3FFF, fl = c->c;
-    u8 *o = g_005BA6A0 + i * 0x2C;
+    u32 v;
+    u32 a;
+    MsgFmt *m;
+    u8 *t;
+    char *text;
+    u32 i;
+    u32 fl;
+    int side;
+    int f4;
+    int f8;
+    u8 *o;
     char buf[256];
 
+    v = c->b;
+    a = c->a;
+    t = g_005BA6A0;
+    i = v & 0x3FFF;
+    fl = c->c;
+    side = (int)(v & 0xC000) >> 0xE;
+    f4 = (int)(fl & 4) >> 2;
+    f8 = (int)(fl & 8) >> 3;
+    o = t + i * 0x2C;
+    m = (MsgFmt *)g_005BBF18;
+    text = m->text;
     if (g_005BD740[0] != 0)
         return;
-    func_0022F120(g_005BBF18, (unsigned char *)(buf), (u8 *)TEXT(g_005BA7B4, c->a), 0, 0);
-    func_00120928(g_005BBF20, buf);
-    g_005BC064 = 1;
-    g_005BC034 = o[6];
-    g_005BC038 = 0;
-    g_005BC02C = i;
-    g_005BC030 = (int)(fl & 4) >> 2;
-    g_005BC03C = (int)(fl & 8) >> 3;
-    g_005BC048 = (int)(v & 0xC000) >> 0xE;
-    func_0022EF90(g_005BC3A0, g_005BC028, 1);
+    func_0022F120((u8 *)m, (unsigned char *)(buf), (u8 *)TEXT(g_005BA7B4, a), 0, 0);
+    func_00120928(text, buf);
+    MSG_F(m, 0x14C) = 1;
+    MSG_F(m, 0x11C) = o[6];
+    MSG_F(m, 0x120) = 0;
+    MSG_F(m, 0x114) = i;
+    MSG_F(m, 0x118) = f4;
+    MSG_F(m, 0x124) = f8;
+    MSG_F(m, 0x130) = side;
+    func_0022EF90(g_005BC3A0, MSG_F(m, 0x110), 1);
 }
 
 /* 0x00356C30, 0x118 bytes. Command 10: the same from table 0x005BA7B8. */

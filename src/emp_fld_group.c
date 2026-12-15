@@ -403,6 +403,8 @@ static short clamp0(int v, int m)
     return t < 1 ? 0 : t;
 }
 
+#pragma push
+#pragma opt_unroll_loops on
 /* 0x00339020, 0x384 bytes. Gives the officers' groups their formation slots (10 slots, shared
  * by both sides: the second side takes the first side's slot of the same kind, else a free one,
  * else one of its own). */
@@ -410,6 +412,7 @@ void func_00339020(void)
 {
     int slot[2][8], kind[12], owner[12];
     u32 s, k, j;
+    u8 *base;
 
     for (s = 0; s < 2; s++) {
         for (k = 0; k < 8; k++) {
@@ -429,7 +432,7 @@ void func_00339020(void)
             int v;
 
             func_0033EF80(k);
-            v = slot[0][k];
+            slot[0][k] = v = slot[0][k];
             if (kind[v] < 0 || kind[v] >= 0x19) {
                 kind[v] = func_0036D350(0, k);
                 owner[v] = 0;
@@ -460,10 +463,8 @@ void func_00339020(void)
                     break;
             }
             if (j < 10) {
-                int n = func_0036D350(1, k);
-
+                kind[j] = func_0036D350(1, k);
                 slot[1][k] = j;
-                kind[j] = n;
                 owner[j] = 1;
                 continue;
             }
@@ -475,18 +476,21 @@ void func_00339020(void)
                 slot[1][k] = j;
         }
     }
+    base = g_006A1D58[0];
     for (s = 0; s < 2; s++) {
         for (k = 0; k < 8; k++) {
             if (func_00363770(s, k) != 0) {
                 u8 **g = func_0033EF80(k + s * 8);
 
-                INFO(g)[0x26] = slot[s][k];
+                func_00338410(((u8 *)g - base) / 0x68)[0x26] = slot[s][k];
             }
         }
     }
 }
-
-/* 0x003393B0, 0xC0 bytes. Gives every officer group its side's default slot. */
+#pragma pop
+#pragma push
+#pragma opt_loop_invariants off
+/* 0x003393B0, 0xC0 bytes, matching. Gives every officer group its side's default slot. */
 void func_003393B0(void)
 {
     Int2 t = *(Int2 *)g_0045D030;
@@ -496,9 +500,14 @@ void func_003393B0(void)
         u8 *base = g_006A1D58[0];
 
         for (k = 0; k < 8; k++)
-            func_00338410(((u8 *)func_0033EF80(k + s * 8) - base) / 0x68)[0x26] = t.v[s];
+        {
+            u8 *g = (u8 *)func_0033EF80(k + s * 8);
+
+            func_00338410((g - base) / 0x68)[0x26] = t.v[s];
+        }
     }
 }
+#pragma pop
 
 /* 0x00339470, 0x5C bytes, matching. Sets the formation slots by the battle's kind. */
 void func_00339470(void)
@@ -2050,22 +2059,31 @@ void func_0033DDC0(u8 **g, u8 *pos)
     func_0033DA00(g);
 }
 
+#pragma push
+#pragma opt_common_subs off
 /* 0x0033DF10, 0x164 bytes. Group `g` changes to side `side` (its soldiers move to that side's
  * count; its counters cleared). */
 void func_0033DF10(u8 **g, u32 side)
 {
-    u8 old;
+    u32 old;
     u32 k;
 
-    if (g == 0 || (GFLAGS(g) & 1) == 0 || side >= 2 || (UNIT_FLAGS(LEADER(g)) & 0x30) != 0
-        || func_0033B050(g) == 0)
+    if (g == 0)
+        return;
+    if ((GFLAGS(g) & 1) == 0)
+        return;
+    if (side >= 2)
+        return;
+    if ((UNIT_FLAGS(LEADER(g)) & 0x30) != 0)
+        return;
+    if (func_0033B050(g) == 0)
         return;
     old = LEADER(g)[0x79];
-    func_001D5120(g, side);
+    func_001D5120(g, (u8)side);
     if (side == old)
         return;
     {
-        u16 s = *(u16 *)(INFO(g) + 0x1A);
+        int s = *(u16 *)(INFO(g) + 0x1A);
 
         func_0035F280(old, -s);
         func_0035F280(side, s);
@@ -2080,6 +2098,7 @@ void func_0033DF10(u8 **g, u32 side)
     func_00338E20(g);
     INFO(g)[0x19] = 0;
 }
+#pragma pop
 
 /* 0x0033E080, 0x154 bytes, matching. Shares a loss of `total` soldiers among side `side`'s officer groups
  * in play; how much of it they could not take. */
@@ -4958,19 +4977,20 @@ int func_00347230(u8 **g)
     return 1;
 }
 
-/* 0x003473D0, 0x1E8 bytes. Comment 0xC: the same when its side defends more than it attacks. */
+/* 0x003473D0, 0x1E8 bytes, matching. Comment 0xC: the same when its side defends more than it attacks. */
 int func_003473D0(u8 **g)
 {
     u32 k;
     int p;
     u8 **h;
-    u8 side;
-    u32 a, b, c, d;
+    u32 a, c;
 
     if (g == 0)
         return 0;
     k = GI(g);
-    if (func_00338410(k)[8] != 4 || func_00338410(k)[2] != 1)
+    if (func_00338410(k)[8] != 4)
+        return 0;
+    if (func_00338410(k)[2] != 1)
         return 0;
     p = func_0033D150(g);
     if (p < 0 || p >= 2)
@@ -4978,12 +4998,10 @@ int func_003473D0(u8 **g)
     h = func_0035DD10(p);
     if (func_00360C00() < 0x1E)
         return 0;
-    side = LEADER(g)[0x79];
-    a = func_0033F810(1, 0xFF, side);
-    b = func_0033F810(2, 0xFF, side);
-    c = func_0033F810(3, 0xFF, side);
-    d = func_0033F810(4, 0xFF, side);
-    if (c + d < a + b + 2)
+    a = func_0033F810(1, 0xFF, LEADER(g)[0x79]);
+    a += func_0033F810(2, 0xFF, LEADER(g)[0x79]);
+    c = func_0033F810(3, 0xFF, LEADER(g)[0x79]);
+    if (c + func_0033F810(4, 0xFF, LEADER(g)[0x79]) < a + 2)
         return 0;
     if (!(RANDOM() % 100 < 0x1E))
         return 0;
@@ -5374,9 +5392,10 @@ int func_00346880(u8 **g)
  * as group `g`. */
 int func_00346B70(u8 **g)
 {
-    u32 list[16], n, j, k;
-    u8 **r = 0;
-    u8 o, t, o2, t2;
+    u32 list[16], n;
+    u8 **r;
+    u32 j, k;
+    u32 o, t, o2, t2;
 
     if (g == 0)
         return 0;
@@ -5389,21 +5408,25 @@ int func_00346B70(u8 **g)
     t = func_00338410(k)[3];
     o2 = func_00338410(k)[5];
     t2 = func_00338410(k)[6];
+    r = 0;
     n = func_0033F430(LEADER(g)[0x79], 1, list, 0x10);
-    if (o != 2 && o != 1)
-        return 0;
+    switch (o) {
+    case 1:
+    case 2:
     for (j = 0; j < n; j++) {
-        u8 **h = GROUP(list[j]);
+        u8 **h = GROUP_GS(list[j]);
         u32 i;
 
         if (h == g || func_0033B6E0(h) != 0 || (UNIT_FLAGS(LEADER(h)) & 0x30) != 0)
             continue;
         i = GI(h);
         if (o == func_00338410(i)[2] && t == func_00338410(i)[3]
-            && func_00338410(i)[4] < 0xB && o2 == func_00338410(i)[5]
-            && t2 == func_00338410(i)[6] && func_00338410(i)[7] < 0xB
+            && func_00338410(i)[4] < 0xBu && o2 == func_00338410(i)[5]
+            && t2 == func_00338410(i)[6] && func_00338410(i)[7] < 0xBu
             && (r == 0 || RANDOM() %  100 < 0x32))
             r = h;
+    }
+            break;
     }
     if (r == 0)
         return 0;

@@ -16,13 +16,13 @@ typedef unsigned int u32;
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
-extern u8 g_00669D81[0x1];
+extern u8 g_00669D81[];
 extern u8 g_00669DB8[];
-extern u8 g_0068F0F8[0x8];
+extern u8 g_0068F0F8[];
 extern u8 g_0072D0F0[0x3C];
 extern u8 g_0072D0F8[0x2C];
 extern u8 g_0076F3AC[0x2C];
-extern u8 g_0076F634[0x4];
+extern u8 g_0076F634[];
 extern u8 g_007BC2A0[0x10];
 extern u8 g_007BC2B0[0x10];
 extern int g_0045D410;   /* (small data) */

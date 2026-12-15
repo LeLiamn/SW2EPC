@@ -294,6 +294,22 @@ What makes the compiler produce the game's exact code, learnt so far:
   portraits at 0x68F10C) must never be read through a native `u8 **` on the PC; keep `g_X[i]`
   (rewritten for the PC) in the `#ifdef SW2E_PC` branch.
 
+### Rules found in the 2026-12-14 pass (32.3 % -> 33.5 %)
+
+- Packets written through the scratchpad cursor (`u32 **c = (u32 **)0x70000158`, `*(*c)++ = w`) in
+  a PS2-only branch fixed the most bytes this time (gs_packet.c complete, stage.c pass packets).
+- An unrolled loop whose body reaches data from an object's start with large offsets, while the
+  leftover passes use "symbol + offset": the original used a struct-typed global; declare the
+  struct object in the PS2 branch only.
+- Two loops reusing the same temporaries get the wrong registers: give each loop its own counter
+  and pointer, then try declaration orders.
+- `if ((n = f()) == 0) return 0;` lets MWCC fill the delay slot with the move and test v0.
+- `o == 2 || o == 1` turned into a range check: `switch (o) { case 1: case 2: ... }`.
+- `(int)(x | 0x10000000) | 0x100000` stops MWCC folding two flag constants; `1.0f / v` written in
+  place (no temporary) for a reciprocal.
+- A float constant must be the game's exact bits: write the decimal that rounds to it
+  (`0.0019999999f` for 0x3B03126E).
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is
