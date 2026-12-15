@@ -599,8 +599,13 @@ void func_00339910(void)
  * leader is down). */
 void func_00339920(u8 **g)
 {
-    u8 side;
     int army;
+    int r;
+    u32 j;
+    u32 k;
+    int v;
+    u32 side;
+    u32 f;
 
     if (g == 0 || (GFLAGS(g) & 1) == 0)
         return;
@@ -608,11 +613,10 @@ void func_00339920(u8 **g)
     if (side >= 2)
         return;
     army = func_0035F190(side);
-    if (func_0033B090(g) == 0) {
-        u32 f = UNIT_FLAGS(LEADER(g));
-        int r;
-        u32 k;
-
+    if (func_0033B090(g) != 0) {
+        GSTRENGTH(g) = CLAMP1000(army);
+    } else {
+        f = UNIT_FLAGS(LEADER(g));
         if (!unit_alive(f)) {
             GSTRENGTH(g) = 1;
             return;
@@ -623,10 +627,16 @@ void func_00339920(u8 **g)
             return;
         }
         k = GI(g);
-        if (func_00338410(k)[0x23] == 0) {
-            int v = r > 0x1E ? 4 : 3, base;
-            u32 j;
-
+        if (func_00338410(k)[0x23] != 0) {
+            func_00338A00(g);
+            if (func_00338410(k)[0x23] == 0)
+                GSTRENGTH(g) = CLAMP1000(army);
+            else
+                GSTRENGTH(g) = 1000;
+        } else {
+            v = 3;
+            if (r > 0x1E)
+                v++;
             if (side == 0) {
                 for (j = 0; j < 2; j++) {
                     if (func_0033CC80(g, j) != 0)
@@ -639,28 +649,15 @@ void func_00339920(u8 **g)
                 v = (int)((float)v * 4.0f);
             if (func_003F7780(side, 9) != 0)
                 v = (int)((float)v * 6.0f);
-            if ((g_00669F60[0] & 0xC) == 0)
-                base = GSTRENGTH(g);
-            else
-                base = LEADER(g)[0x79] == 0 ? 350 : 650;
-            GSTRENGTH(g) = CLAMP1000(v + base);
-            if ((g_00669F60[0] & 0xC) == 0)
-                base = GSTRENGTH(g);
-            else
-                base = LEADER(g)[0x79] == 0 ? 350 : 650;
-            if (base > 899) {
+            v += (*(int *)g_00669F60 & 0xC) != 0 ? (LEADER(g)[0x79] == 0 ? 350 : 650) : GSTRENGTH(g);
+            v = v > 1 ? v : 1;
+            v = v > 1000 ? 1000 : v;
+            GSTRENGTH(g) = CLAMP1000(v);
+            if (((*(int *)g_00669F60 & 0xC) != 0 ? (LEADER(g)[0x79] == 0 ? 350 : 650) : GSTRENGTH(g)) >= 900) {
                 func_00338410(k)[0x23] = func_00338A80(g);
                 GSTRENGTH(g) = 1000;
             }
-        } else {
-            func_00338A00(g);
-            if (func_00338410(k)[0x23] == 0)
-                GSTRENGTH(g) = CLAMP1000(army);
-            else
-                GSTRENGTH(g) = 1000;
         }
-    } else {
-        GSTRENGTH(g) = CLAMP1000(army);
     }
 }
 

@@ -56,13 +56,15 @@ void vu0_sincos(float a, float *s, float *c);     /* VU0 micro subroutine 0x20 *
 void vu0_rot_y(float m[4][4], float yaw);        /* VU0 micro subroutine 0x70: rotation about Y */
 
 extern u8 g_005B5078[][0xD0];            /* per weapon kind: motion tables (+0, +0x10, +0x20, +0x50) */
+extern u8 g_005B5088[];                  /* g_005B5078 + 0x10 */
+extern u8 g_005B5098[];                  /* g_005B5078 + 0x20 */
 extern u8 g_005ADD80[][0xC0];            /* effects in use */
 extern int g_0045D374;                   /* (small data) */
 extern u32 g_0072C750[][2];
 extern u8 g_0072CEB0[][0x120];
 extern u8 g_005B4D80[][0x240];
 
-void func_00156AF0(Unit *u, u16 id);
+void func_00156AF0(Unit *u, int id_arg);
 void func_00158CD0(Unit *u, u32 kind);
 #define g_70000D60 (*(int *)PS2_PTR(0x70000D60))
 
@@ -84,27 +86,35 @@ void func_00150910(Unit *u, u32 flags)
     U32(u, 0x13C) = v | flags;
 }
 
-/* 0x00150930, 0xDC bytes. Takes the current action's two extra motions (+0xA, +8; 0xFFFF: none)
+/* 0x00150930, 0xDC bytes, matching. Takes the current action's two extra motions (+0xA, +8; 0xFFFF: none)
  * from the weapon kind's tables, for the two motion slots that want one (+0x2DC, +0x34C). */
 void func_00150930(Unit *u)
 {
+    struct { u8 pad[0x30]; ps2ptr act; } *a = (void *)((u8 *)u + 0x1E0);
     u16 m;
+    u8 *s;
 
     if (U8(u, 0x155) != 0)
         return;
-    m = U16(PTR(u, 0x210), 0xA);
-    if (m != 0xFFFF && BIT(u, 0x2DC, 2)) {
-        u8 kind = U8(PTR(u, 0x110), 0x1C);
+    m = U16(PS2_PTR(a->act), 0xA);
+    if (m != 0xFFFF) {
+        s = (u8 *)u + 0x290;
+        if (BIT(s, 0x4C, 2)) {
+            u8 kind = U8(PTR(u, 0x110), 0x1C);
 
-        U32(u, 0x2F0) = *(u32 *)(g_005B5078[kind] + 0x20) + m * 0x20;
-        U32(u, 0x2F4) = 0;
+            U32(s, 0x60) = *(u32 *)(g_005B5098 + kind * 0xD0) + m * 0x20;
+            U32(s, 0x64) = 0;
+        }
     }
-    m = U16(PTR(u, 0x210), 8);
-    if (m != 0xFFFF && BIT(u, 0x34C, 2)) {
-        u8 kind = U8(PTR(u, 0x110), 0x1C);
+    m = U16(PS2_PTR(a->act), 8);
+    if (m != 0xFFFF) {
+        s = (u8 *)u + 0x300;
+        if (BIT(s, 0x4C, 2)) {
+            u8 kind = U8(PTR(u, 0x110), 0x1C);
 
-        U32(u, 0x360) = *(u32 *)(g_005B5078[kind] + 0x10) + m * 0x20;
-        U32(u, 0x364) = 0;
+            U32(s, 0x60) = *(u32 *)(g_005B5088 + kind * 0xD0) + m * 0x20;
+            U32(s, 0x64) = 0;
+        }
     }
 }
 
@@ -386,7 +396,7 @@ extern float g_0045CC7C;                 /* (small data) */
 extern u16 g_0045CC58[4];                /* (small data) four reactions */
 extern u16 g_0045CC60[4];                /* (small data) four more */
 extern u16 g_004063E8[5];                /* 101, 103, 105, 107, 44 */
-extern short g_004063F8[];
+extern u16 g_004063F8[];
 extern u8 g_0072CEE8[][0x120];
 extern u8 g_006CDF50[];                  /* the unit set-up records (0x150 bytes each) */
 extern u8 g_005B49E0[][0xF0];
@@ -557,7 +567,7 @@ int func_00151C60(Unit *u)
     return 1;
 }
 
-/* 0x00151CF0, 0x68 bytes. Goes on to the action that follows the current one (the weapon's
+/* 0x00151CF0, 0x68 bytes, matching. Goes on to the action that follows the current one (the weapon's
  * table of 0x30-byte records: +0x26 the action, +2 the next). */
 int func_00151CF0(Unit *u)
 {
@@ -924,50 +934,67 @@ int func_00152840(Unit *u, Unit *v, u8 *hit)
     return 0;
 }
 
-/* 0x00152EE0, 0x228 bytes. Two units grab each other (a throw?): both start reaction 0, the
+/* 0x00152EE0, 0x228 bytes, matching. Two units grab each other (a throw?): both start reaction 0, the
  * player's side holds the other (+0x280 / +0x284), their message boxes, and both leave any
  * defeat state. */
 void func_00152EE0(Unit *u, Unit *v)
 {
+    struct GrabV {
+        u8 pad0[0x95];
+        u8 a;                /* +0x275 */
+        u8 b;                /* +0x276 */
+        u8 pad277[9];
+        ps2ptr held;         /* +0x280 */
+        ps2ptr holds;        /* +0x284 */
+    } *mu = (void *)((u8 *)u + 0x1E0), *mv = (void *)((u8 *)v + 0x1E0);
+    struct UnitV {
+        u8 pad0[0x14E];
+        u8 player;           /* +0x14E */
+        u8 pad14F[0xA];
+        u8 f159;             /* +0x159 */
+        u8 pad15A[0x42];
+        Bits8 f19C;          /* +0x19C */
+    } *wu = (void *)u, *wv = (void *)v;
+
     func_00152410(u, 0);
     func_00152410(v, 0);
-    if (PLAYER(v) < 2) {
-        PTR_SET(u, 0x284, v);
-        U8(u, 0x275) = 0xFF;
-        U8(u, 0x276) = 0xFF;
-        PTR_SET(v, 0x280, u);
+    if (wv->player < 2) {
+        mu->holds = PS2_ADDR(v);
+        mu->a = 0xFF;
+        mu->b = 0xFF;
+        mv->held = PS2_ADDR(u);
     } else {
-        PTR_SET(v, 0x284, u);
-        U8(v, 0x275) = 0xFF;
-        U8(v, 0x276) = 0xFF;
-        PTR_SET(u, 0x280, v);
+        mv->holds = PS2_ADDR(u);
+        mv->a = 0xFF;
+        mv->b = 0xFF;
+        mu->held = PS2_ADDR(v);
     }
     BIT(u, 0x27C, 2) = 1;
     BIT(v, 0x27C, 2) = 1;
-    if (PLAYER(u) < 2)
-        func_0029EE00(g_005B49E0[PLAYER(u)], PS2_ADDR(v));
-    else if (PLAYER(v) < 2)
-        func_0029EE00(g_005B49E0[PLAYER(v)], PS2_ADDR(u));
-    if (PTR(u, 0x284) == 0)
-        func_001CEA40(v);
-    else
+    if (wu->player < 2)
+        func_0029EE00(g_005B49E0[wu->player], PS2_ADDR(v));
+    else if (wv->player < 2)
+        func_0029EE00(g_005B49E0[wv->player], PS2_ADDR(u));
+    if (PTR(u, 0x284) != 0)
         func_001CEA40(u);
-    if (BIT(u, 0x19C, 1)) {
+    else
+        func_001CEA40(v);
+    if (wu->f19C.f1) {
         func_00151A90(u, 1);
-        BIT(u, 0x19C, 1) = 0;
+        wu->f19C.f1 = 0;
     }
     func_001649C0(u);
-    if (PLAYER(u) < 2)
+    if (wu->player < 2)
         func_00158CD0(u, 4);
-    if (BIT(v, 0x19C, 1)) {
+    if (wv->f19C.f1) {
         func_00151A90(v, 1);
-        BIT(v, 0x19C, 1) = 0;
+        wv->f19C.f1 = 0;
     }
     func_001649C0(v);
-    if (PLAYER(v) < 2)
+    if (wv->player < 2)
         func_00158CD0(v, 4);
-    U8(u, 0x159) = 0;
-    U8(v, 0x159) = 0;
+    wu->f159 = 0;
+    wv->f159 = 0;
     func_001CEA60(u, v);
     func_001CEA60(v, u);
 }
@@ -1487,7 +1514,7 @@ void func_00155260(Unit *u, u8 *hit, const u32 *v)
     *d = *(const Q16U *)v;
     m[0x13] = (float)(s8)hit[8];
     *(Q16U *)((u8 *)u + 0x1D0) = *d;
-    func_00156AF0(u, S16(hit, 0x10));
+    func_00156AF0(u, U16(hit, 0x10));
     if ((s8)hit[9] != 0) {
         F32(u, 0x224) = (float)(s8)hit[9];
         ((Bits8 *)(u + 0x27C))->f1 = 1;
@@ -1860,91 +1887,127 @@ void func_00156070(Unit *u)
     }
 }
 
-/* 0x00156720, 0x3D0 bytes. After an action change: the lift kept or dropped by the hits'
+/* 0x00156720, 0x3D0 bytes, matching. After an action change: the lift kept or dropped by the hits'
  * flags, entering / leaving the air and the 0x200000 states, the players' looping sound for the
  * actions 0x6D-0x6E, the nodes to rebuild, the hit's messages and effect timers. */
+#pragma push
+#pragma opt_strength_reduction off
 void func_00156720(Unit *u)
 {
-    u8 *act = ACT(u), *prev = PTR(u, 0x214);
-    u8 *hit = PTR(act, 0x14);
+    struct UnitV {
+        u8 pad0[0x11C];
+        ps2ptr rider;        /* +0x11C */
+        u8 pad120[8];
+        int loop_se;         /* +0x128 */
+        u8 pad12C[0x22];
+        u8 player;           /* +0x14E */
+        u8 pad14F[8];
+        u8 f157;             /* +0x157 */
+        u8 pad158[0x3C];
+        short f194;          /* +0x194 */
+        u8 f196;             /* +0x196 */
+    };
+    struct ActV {
+        u16 id;
+        u8 pad2[0x12];
+        ps2ptr hit;          /* +0x14 */
+        u32 flags;           /* +0x18 */
+        u32 flags2;          /* +0x1C */
+    };
+    struct HitV {
+        u8 pad0[0x1C];
+        u16 f1C;             /* +0x1C */
+        u8 pad1E[0xA];
+        u32 f28;             /* +0x28 */
+        u32 f2C;             /* +0x2C */
+    };
+    struct MoveV { u8 pad[0x44]; float lift; u8 pad48[4]; float speed; };
+    struct ActV *prev = (void *)PTR(u, 0x214);
+    struct HitV *ph;
+    struct MoveV *m = (void *)((u8 *)u + 0x1E0);
+    struct ActV *act = (void *)ACT(u);
+    struct HitV *hit = PS2_PTR(act->hit);
+    struct UnitV *w = (void *)u;
 
-    if (hit != 0 && (U32(prev, 0x18) & 0x20)) {
-        if ((U32(hit, 0x28) & 1) == 0) {
-            if (U32(hit, 0x28) & 0x80)
-                F32(u, 0x224) = 0.0f < F32(u, 0x224) ? F32(u, 0x224) * 0.5f : 0.0f;
-        } else {
-            F32(u, 0x224) = 0.0f;
+    if (hit != 0 && (prev->flags & 0x20)) {
+        if (hit->f28 & 1) {
+            m->lift = 0.0f;
+        } else if (hit->f28 & 0x80) {
+            if (m->lift > 0.0f)
+                m->lift = m->lift * 0.5f;
+            else
+                m->lift = 0.0f;
         }
     }
-    if (hit != 0 && PTR(prev, 0x14) != 0 && (U32(PTR(prev, 0x14), 0x28) & 0x80)
-        && (U32(hit, 0x28) & 1))
-        F32(u, 0x224) = 0.0f;
-    if ((U32(prev, 0x18) & 0x40) == 0 && (U32(act, 0x18) & 0x40)) {
-        F32(u, 0x22C) = 0.0f;
+    ph = PS2_PTR(prev->hit);
+    if (hit != 0 && ph != 0 && (ph->f28 & 0x80) && (hit->f28 & 1))
+        m->lift = 0.0f;
+    if ((prev->flags & 0x40) == 0 && (act->flags & 0x40)) {
+        m->speed = 0.0f;
         func_001CE800(u);
     }
-    if ((U32(prev, 0x18) & 0x200000) == 0 && (U32(act, 0x18) & 0x200000))
+    if ((prev->flags & 0x200000) == 0 && (act->flags & 0x200000))
         func_001CE9A0(u);
-    if ((U32(prev, 0x18) & 0x200000) && (U32(act, 0x18) & 0x200000) == 0)
+    if ((prev->flags & 0x200000) && (act->flags & 0x200000) == 0)
         func_001CEA20(u);
-    if (PLAYER(u) < 2) {
+    if (w->player < 2) {
         u8 *a;
 
-        if (S32(u, 0x128) == -1) {
-            if ((u16)(U16(act, 0) - 0x6D) < 2) {
+        if (w->loop_se == -1) {
+            if ((u32)(act->id - 0x6D) < 2) {
                 int s = func_002A6910(0x23A, 0, u + 0x40);
 
-                S32(u, 0x128) = s;
+                w->loop_se = s;
                 if (s != 0x107)
                     func_002A5A60(s, 270.0f, 600.0f, 2000.0f, 2250.0f, 1.0f);
             }
-        } else if (U16(act, 0) != 0x6D && U16(act, 0) != 0x6E) {
-            if (S32(u, 0x128) != 0x107)
-                func_002A5B10(S32(u, 0x128));
-            S32(u, 0x128) = -1;
+        } else if (act->id != 0x6D && act->id != 0x6E) {
+            if (w->loop_se != 0x107)
+                func_002A5B10(w->loop_se);
+            w->loop_se = -1;
         }
-        a = PTR(u, 0x11C);
+        a = PS2_PTR(w->rider);
         if (a != 0) {
-            if (prev != 0 && PTR(prev, 0x14) != 0 && (U16(PTR(prev, 0x14), 0x1C) & 1))
+            if (prev != 0 && prev->hit != 0 && (((struct HitV *)PS2_PTR(prev->hit))->f1C & 1))
                 func_001489F0(a, PTR(a, 0x1E8));
-            if (prev != 0 && (U32(prev, 0x1C) & 0x20000))
-                func_001489F0(PTR(u, 0x11C), PTR(PTR(u, 0x11C), 0x1E8));
+            if (prev != 0 && (prev->flags2 & 0x20000))
+                func_001489F0(PS2_PTR(w->rider), PTR(PS2_PTR(w->rider), 0x1E8));
         }
     }
-    if (hit != 0 && (s8)U8(u, 0x19C) >= 0) {
-        if ((U32(hit, 0x2C) & 0x1000000) && g_00669DB8[0] != 4)
-            func_002A6D20(PLAYER(u), 0x239);
-        if (PLAYER(u) < 2) {
-            if (U32(hit, 0x2C) & 0x40000000) {
+    if (hit != 0 && BIT(u, 0x19C, 7) == 0) {
+        if ((hit->f2C & 0x1000000) && g_00669DB8[0] != 4)
+            func_002A6D20(w->player, 0x239);
+        if (w->player < 2) {
+            if (hit->f2C & 0x40000000) {
                 u32 k;
 
                 for (k = 0; (int)k < 3; k++) {
-                    u8 *e = g_00574DE0[k + PLAYER(u) * 3 + 0x89];
+                    u8 *e = g_00574DE0[k + (w->player * 3 + 0x89)];
 
                     if (e != 0 && BIT(e, 0x198, 1) == 0) {
                         func_001589B0(u, 2, k);
-                        U8(u, 0x196) = 1;
+                        w->f196 = 1;
                         break;
                     }
                 }
             }
-            if (U32(hit, 0x2C) & 0x40) {
-                U8(u, 0x157) = 0;
-                S16(u, 0x194) = 0;
+            if (hit->f2C & 0x40) {
+                w->f157 = 0;
+                w->f194 = 0;
             }
         }
     }
-    if ((U32(act, 0x18) & 0x800) == 0)
+    if ((act->flags & 0x800) == 0)
         BIT(u, 0x19F, 3) = 0;
     func_0029F3C0(u);
 }
-
+#pragma pop
 /* 0x00156AF0, 0xD60 bytes. Starts action `id` (an index into the unit's description: ignored
  * when out of range, without motion, or a mounted action the weapon kind lacks): the root
  * movement settled, the previous action kept (+0x214), the speeds by the action's kind, getting
  * off or throwing, the turn the action makes (by the direction held or its flags), the model's
  * extra motion slots and the transition, and the action's state reset. */
-void func_00156AF0(Unit *u, u16 id)
+void func_00156AF0(Unit *u, int id_arg)
 {
     u8 tmp[16];
     u8 *d = DESC(u);
@@ -1952,6 +2015,7 @@ void func_00156AF0(Unit *u, u16 id)
     float turn = 0.0f;
     int keep = 0, i;
     short aid;
+    u16 id = id_arg;
 
     for (i = 0; i < 16; i++)
         tmp[i] = 0;
@@ -3894,65 +3958,68 @@ int func_0015E8F0(u32 k)
     return v;
 }
 
-extern u8 g_00669FB1, g_00669FB2;        /* the players' "hit" voice switches? */
+extern u8 g_00669FB1[], g_00669FB2[];    /* the players' "hit" voice switches? */
 extern int g_0045D2A4;                   /* (small data) slow motion on */
 extern int g_0045D2A8;                   /* (small data) timers frozen */
 
 void func_002A6A00(u8 player, int voice);
 
-/* 0x0015EA30, 0x2F4 bytes. The messages and voices of a hit taken: the charged attacks' (by
+#define RANDOM_M() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
+
+/* 0x0015EA30, 0x2F4 bytes, matching. The messages and voices of a hit taken: the charged attacks' (by
  * level), a guard break, the hit's own message (+0x1E), and the player's pain voice by damage. */
 void func_0015EA30(Unit *u, Unit *v, u8 *hit, short damage, int charged, int special, int quiet)
 {
+    struct UV15 { u8 pad[0x14E]; u8 player; } *w = (void *)u;
     int said = 0;
 
     if (g_00669DB8[0] == 4)
         return;
     if (v != 0) {
-        if ((PLAYER(u) < 2 && g_00669FB1 != 0) || (PLAYER(v) < 2 && g_00669FB2 != 0))
-            func_002A6D20(PLAYER(u), 0xD);
-        if (quiet == 0 || U8(DESC(u), 0x1C) != ':') {
-            u32 k = U8(v, 0x17E);
+        if ((w->player < 2 && g_00669FB1[0] != 0) || (PLAYER(v) < 2 && g_00669FB2[0] != 0))
+            func_002A6D20(w->player, 0xD);
+        if (quiet != 0 && U8(DESC(u), 0x1C) == ':') {
+            func_002A6D20(w->player, 0x229);
+            said = 1;
+        } else {
+            int k = U8(v, 0x17E);
 
-            if (U8(v, 0x17F) != 0 && k != 0 && k < 6) {
+            if (U8(v, 0x17F) > 0 && k != 0 && k < 6) {
                 if (k == 1) {
-                    if (S16(u, 0x15C) == 0) {
-                        func_002A6D20(PLAYER(u), 0x233);
+                    if (U16(u, 0x15C) <= 0) {
+                        func_002A6D20(w->player, 0x233);
                         said = 1;
                     }
                 } else if (k == 2) {
-                    if (S16(u, 0x172) != 0) {
-                        func_002A6D20(PLAYER(u), 0x234);
+                    if (U16(u, 0x172) > 0) {
+                        func_002A6D20(w->player, 0x234);
                         said = 1;
                     }
                 } else {
-                    func_002A6D20(PLAYER(u), k + 0x232);
+                    func_002A6D20(w->player, k + 0x232);
                     said = 1;
                 }
             }
-        } else {
-            func_002A6D20(PLAYER(u), 0x229);
-            said = 1;
         }
     }
-    if (!said && (s8)hit[0x1E] != -1) {
+    if (!said && hit[0x1E] != 0xFF) {
         int m;
 
         func_0015E890(&m, hit[0x1E]);
-        func_002A6D20(PLAYER(u), m);
+        func_002A6D20(w->player, m);
     }
     if (S32(u, 0x118) < 0x3C && quiet == 0 && special == 0) {
-        if (charged == 0) {
-            if (damage < 6)
-                func_002A6A00(PLAYER(u), 7);
-            else if (damage < 0x10)
-                func_002A6A00(PLAYER(u), RANDOM() % 100 < 0x28 ? 7 : 8);
-            else if (damage < 0x1F)
-                func_002A6A00(PLAYER(u), RANDOM() % 100 < 0x3C ? 8 : 9);
-            else
-                func_002A6A00(PLAYER(u), 9);
+        if (charged != 0) {
+            func_002A6A00(w->player, 10);
         } else {
-            func_002A6A00(PLAYER(u), 10);
+            if (damage < 6)
+                func_002A6A00(w->player, 7);
+            else if (damage < 0x10)
+                { u32 r = RANDOM_M() % 100; u8 p = w->player; func_002A6A00(p, r < 0x28 ? 7 : 8); }
+            else if (damage < 0x1F)
+                { u32 r = RANDOM_M() % 100; u8 p = w->player; func_002A6A00(p, r < 0x3C ? 8 : 9); }
+            else
+                func_002A6A00(w->player, 9);
         }
     }
 }
@@ -4186,7 +4253,7 @@ animate:
 }
 
 /* 0x0015FB50, 0x1C bytes, matching. */
-void func_0015FB50(Unit *u, u16 id)
+void func_0015FB50(Unit *u, int id)
 {
     func_00156AF0(u, id);
 }

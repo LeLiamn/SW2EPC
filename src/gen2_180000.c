@@ -39,7 +39,8 @@ extern u8 g_0045D898[0x4];
 extern u8 g_0050074C[0x1A];
 extern u8 g_005BA6A0[];
 extern u8 g_005BC080[0x9D];
-extern u8 g_005BC3A0[0x1];
+extern u8 g_005BC2A0[];
+extern u8 g_005BC3A0[];
 extern u8 g_005BD6B0[];
 extern u8 g_00669F60[0x14];
 extern u8 g_00669F84[0x4];
@@ -64,8 +65,13 @@ extern u8 g_007BF69C[0x8];
 extern int g_0045CE40;   /* (small data) */
 extern int g_0045CE41;   /* (small data) */
 extern int g_0045CE42;   /* (small data) */
+#ifdef SW2E_PC
 extern int g_0045D028;   /* (small data) */
 extern int g_0045D02C;   /* (small data) */
+#else
+typedef struct { int a, b; } Pair8_32FF70;
+extern Pair8_32FF70 g_0045D028;   /* (small data) two base values */
+#endif
 extern int g_0045D1C8;   /* (small data) */
 extern int g_0045D2F0;   /* (small data) */
 extern int g_0045D5C8;   /* (small data) */
@@ -88,65 +94,53 @@ int func_00136DE8();
 int func_001904E0();
 int func_002F7D90();
 
-/* 0x00183240, 0x180 bytes. */
+/* 0x00183240, 0x180 bytes. Runs the message window 0x5BC3A0 and its queue (0x5BC2A0, 64
+ * entries of 4 bytes: flags, ..., busy byte +3) until one of them has to wait. */
 void func_00183240(void)
 {
-    int lVar1;
-    u8 * pbVar2;
-    u32 uVar3;
+    u32 f, k;
+    u8 *win = g_005BC3A0;
+    u8 *q;
+    u8 b;
 
-    do {
-        while( true ) {
-            if ((*(u32 *)g_00669F60 & 0x8000000) != 0) {
-                return;
-            }
-            if ((*(u8 *)g_005BC3A0 & 0x38) != 0) {
-                return;
-            }
-            if ((*(u8 *)g_005BC3A0 & 1) == 0) break;
-            if ((*(u8 *)g_005BC3A0 & 2) == 0) {
-                func_00182F50((u8 *)PS2_PTR(0x5BC3A0));
-            }
-            else {
-                lVar1 = func_0035D510((u8 *)PS2_PTR(0x5BC3A0));
-                if (lVar1 == 0) {
+    for (;;) {
+        f = *(u32 *)g_00669F60;
+        if ((f & 0x8000000) != 0)
+            return;
+        b = *win;
+        if (b & 0x38)
+            return;
+        if (b & 1) {
+            if (b & 2) {
+                if (func_0035D510(win) == 0)
                     return;
-                }
             }
+            else
+                func_00182F50(win);
+            continue;
         }
-        if ((*(u8 *)g_005BC3A0 & 0x40) != 0) {
-            if ((*(u32 *)g_00669F60 & 8) == 0) {
+        if (b & 0x40) {
+            if ((f & 8) == 0)
                 func_002D6D70();
-                return;
-            }
             return;
         }
-        uVar3 = 0;
-        pbVar2 = (u8 *)PS2_PTR(0x5BC2A0);
-        do {
-            if (pbVar2[3] != 1) break;
-            uVar3 = uVar3 + 1;
-            pbVar2 = pbVar2 + 4;
-        } while (uVar3 < 0x40);
-        if (0x3F < uVar3) {
+        for (k = 0, q = g_005BC2A0; k < 0x40; k++, q += 4) {
+            if (q[3] != 1)
+                break;
+        }
+        if (0x3F < k)
             return;
-        }
-        if ((*pbVar2 & 1) == 0) {
+        if ((*q & 1) == 0)
             return;
-        }
-        if ((*pbVar2 & 2) == 0) {
-            func_00183050(PS2_ADDR(pbVar2));
-        }
-        else {
-            func_00183010(pbVar2, 0);
-        }
-        for (; uVar3 < 0x3F; uVar3 = uVar3 + 1) {
-            func_00118AC0((u32 *)(pbVar2), pbVar2 + 4, 4);
-            pbVar2 = pbVar2 + 4;
-        }
-        *pbVar2 = 0;
-        pbVar2[3] = 0;
-    } while( true );
+        if (*q & 2)
+            func_00183010(q, 0);
+        else
+            func_00183050(PS2_ADDR(q));
+        for (; k < 0x3F; k++, q += 4)
+            func_00118AC0((u32 *)q, q + 4, 4);
+        q[0] = 0;
+        q[3] = 0;
+    }
 }
 
 /* 0x001EB860, 0x58 bytes. */
@@ -1099,62 +1093,42 @@ void func_002E14E0(int param_1, int param_2, int param_3)
     func_002456F0((u8 *)PS2_PTR(param_1), param_2, (u32 *)g_004428A0, PS2_ADDR(&uStack_4));
 }
 
-/* 0x00320F60, 0x178 bytes. */
+/* 0x00320F60, 0x178 bytes, matching. Counts down the pacts between the clans (0x002F9C90 == 1): a pact
+ * reaching 0 ends (0x002FAF30) and its clan pair is reported (0x0030E390 event 10). 0. */
 int func_00320F60(void)
 {
-    int aiStack_70[28];
-    int iVar1;
-    int iVar4;
-    int iVar5;
-    int iVar6;
-    int lVar2;
-    int * piVar3;
+    int list[28];
+    int i, j, v, n;
+    int *out;
 
-    iVar6 = 0;
-    iVar4 = 0;
-    lVar2 = func_0030AB90();
-    if (0 < lVar2) {
-        piVar3 = aiStack_70;
+    i = n = 0;
+    if (i < func_0030AB90()) {
+        out = list;
         do {
-            lVar2 = func_002F8CB0(iVar6);
-            if (lVar2 != 0) {
-                iVar5 = iVar6 + 1;
-                iVar1 = func_0030AB90();
-                if (iVar5 < iVar1) {
+            if (func_002F8CB0(i) != 0) {
+                j = i + 1;
+                if (j < func_0030AB90()) {
                     do {
-                        lVar2 = func_002F9C90(iVar6, iVar5);
-                        if (lVar2 == 1) {
-                            iVar1 = func_002F9D50(iVar6, iVar5);
-                            iVar1 = iVar1 + -1;
-                            func_002FAEA0(iVar6, iVar5, iVar1, 1);
-                            if (iVar1 < 1) {
-                                func_002FAF30(iVar6, iVar5);
-                            }
-                            if ((iVar1 == 0) &&
-                                  ((lVar2 = func_002FB2A0(iVar6), lVar2 != 0 ||
-                                    (lVar2 = func_002FB2A0(iVar5), lVar2 != 0)))) {
-                                lVar2 = func_002FB2A0(iVar6);
-                                iVar1 = iVar6;
-                                if (lVar2 != 0) {
-                                    iVar1 = iVar5;
-                                }
-                                *piVar3 = iVar1;
-                                iVar4 = iVar4 + 1;
-                                piVar3 = piVar3 + 1;
+                        if (func_002F9C90(i, j) == 1) {
+                            v = func_002F9D50(i, j) - 1;
+                            func_002FAEA0(i, j, v, 1);
+                            if (v <= 0)
+                                func_002FAF30(i, j);
+                            if (v == 0 && (func_002FB2A0(i) != 0 || func_002FB2A0(j) != 0)) {
+                                *out = func_002FB2A0(i) != 0 ? j : i;
+                                n++;
+                                out++;
                             }
                         }
-                        iVar5 = iVar5 + 1;
-                        iVar1 = func_0030AB90();
-                    } while (iVar5 < iVar1);
+                        j++;
+                    } while (j < func_0030AB90());
                 }
             }
-            iVar6 = iVar6 + 1;
-            iVar1 = func_0030AB90();
-        } while (iVar6 < iVar1);
+            i++;
+        } while (i < func_0030AB90());
     }
-    if (iVar4 != 0) {
-        func_0030E390(10, 0, 0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF, aiStack_70, iVar4);
-    }
+    if (n != 0)
+        func_0030E390(10, 0, -1, -1, list, n);
     return 0;
 }
 
@@ -1429,60 +1403,63 @@ void func_0032CFF0(void)
     func_0032C9E0();
 }
 
-/* 0x0032FF70, 0x158 bytes. */
-void func_0032FF70(int param_1)
+/* A valid officer number (as the original inlines it). */
+static inline int officer_ok_32FF70(int k)
 {
-    int aiStack_10[4];
-    int bVar1;
-    int iVar2;
-    int iVar5;
-    int iVar6;
-    int lVar3;
-    int * piVar4;
-    u32 uVar7;
+    int ok = 0;
 
-    aiStack_10[0] = g_0045D028;
-    aiStack_10[1] = g_0045D02C;
-    aiStack_10[2] = func_00337A10(0x28);
-    aiStack_10[3] = func_00337A10(0x29);
-    func_0032E8A0(0, param_1);
-    uVar7 = 0;
-    do {
-        iVar6 = -1;
-        bVar1 = false;
-        if ((-1 < (int)uVar7) && ((int)uVar7 < 0x19F)) {
-            bVar1 = true;
-        }
-        if (((bVar1) && (uVar7 != param_1)) && (lVar3 = func_0032EB40(param_1, uVar7, 0), lVar3 != 0)) {
-            iVar2 = func_002F34E0(uVar7);
-            iVar5 = 0;
-            piVar4 = aiStack_10;
-            do {
-                if (*piVar4 < iVar2) {
-                    iVar6 = iVar5;
+    if (k < 0)
+        ;
+    else if (k < 0x19F)
+        ok = 1;
+    return ok;
+}
+
+/* 0x0032FF70, 0x158 bytes, matching. Picks the two officers above the base values (0x0045D028 and the
+ * current picks 0x28 / 0x29) by 0x002F34E0 among those 0x0032EB40 accepts for `o`, and sets
+ * them as picks 1 and 2 (0 = `o`). */
+void func_0032FF70(int o)
+{
+    int top[4];
+    u32 k;
+    int best, v, j;
+    int *t;
+
+#ifdef SW2E_PC
+    top[0] = g_0045D028;
+    top[1] = g_0045D02C;
+#else
+    *(Pair8_32FF70 *)top = g_0045D028;
+#endif
+    top[2] = func_00337A10(0x28);
+    top[3] = func_00337A10(0x29);
+    func_0032E8A0(0, o);
+    for (k = 0; k < 0x19F; k++) {
+        best = -1;
+        if (officer_ok_32FF70(k) && k != o && func_0032EB40(o, k, 0) != 0) {
+            v = func_002F34E0(k);
+            for (j = 0, t = top; j < 2; j++, t++) {
+                if (*t < v) {
+                    best = j;
                     break;
                 }
-                iVar5 = iVar5 + 1;
-                piVar4 = piVar4 + 1;
-            } while (iVar5 < 2);
-            if (iVar6 == 1) {
-                aiStack_10[1] = iVar2;
-                aiStack_10[3] = uVar7;
             }
-            else if (iVar6 == 0) {
-                aiStack_10[3] = aiStack_10[2];
-                aiStack_10[1] = aiStack_10[0];
-                aiStack_10[0] = iVar2;
-                aiStack_10[2] = uVar7;
+            switch (best) {
+            case 0:
+                top[3] = top[2];
+                top[1] = top[0];
+                top[0] = v;
+                top[2] = k;
+                break;
+            case 1:
+                top[1] = v;
+                top[3] = k;
+                break;
             }
         }
-        uVar7 = uVar7 + 1;
-        if (0x19E < uVar7) {
-            func_0032E8A0(1, aiStack_10[2]);
-            func_0032E8A0(2, aiStack_10[3]);
-            return;
-        }
-    } while( true );
+    }
+    func_0032E8A0(1, top[2]);
+    func_0032E8A0(2, top[3]);
 }
 
 /* MISSING ['0x45d73c'] */

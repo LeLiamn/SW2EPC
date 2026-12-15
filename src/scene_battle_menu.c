@@ -1419,8 +1419,8 @@ void func_00232F20(int player)
     PORT_SET(port, player);
     pressed = PAD_PRESSED(port);
     held = PAD_HELD(port);
-    count = ((int *)grid)[p3[0]];
     moved = 0;
+    count = ((int *)grid)[p3[0]];
     shown = count < 11 ? count : 11;
     unit = SW2E_PGET(u8 *, ((CellUnit (*)[30])(grid + 0x180))[p3[0]][p3[1]]);
     p3[3] = 0;                          /* P3_MOVED */

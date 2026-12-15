@@ -158,18 +158,15 @@ void func_003B0C70(int o, int i)
 }
 
 /* Steps a sliding window; when it has arrived, keeps its step at 0x1C. */
-static void slide_step(Slide *w, u8 *anim)
+static inline void slide_step(Slide *w, u8 *anim)
 {
-    int b;
-
     SW2E_PSET(w->anim, anim);
-    b = func_001AE550(w->speed, anim, (short int *)(w), &w->alpha, 0);
-    w->flags = (w->flags & 0xFE) | (b & 1);
-    if (b & 1) {
+    SBIT(w->flags, 0) = func_001AE550(w->speed, anim, (short int *)(w), &w->alpha, 0);
+    if (SBIT(w->flags, 0)) {
         int t = func_002ED160();
 
         if (t < 0x1C) {
-            w->flags &= 0xFE;
+            SBIT(w->flags, 0) = 0;
             SW2E_PGET(u8 *, w->anim)[0x13] = t;
         } else {
             SW2E_PGET(u8 *, w->anim)[0x13] = 0x1C;
@@ -201,34 +198,42 @@ void func_003B0E40(void)
         func_001A3460(200, 0x50, 0, 0x10, 0xEA, 0x80, n, shown, ST_SHORT(s, 0x5F6), 1);
 }
 
-/* 0x003B10C0, 0x25C bytes. Draws the event list. */
+/* 0x003B10C0, 0x25C bytes, matching. Draws the event list. */
 void func_003B10C0(void)
 {
     u8 *s = func_003B2000();
-    short n = ST_SHORT(s, 0x5FE), shown = n > 9 ? 9 : n;
-    int i, x, y;
+    int n = ST_SHORT(s, 0x5FE), shown = n > 9 ? 9 : n;
+    int i, j, x, y, ty;
 
-    for (i = 0, y = 0x74; i < 9; i++, y += 0x18) {
+    for (i = 0, j = 0, y = 0x74, ty = 0x76; i < 9; i++, j += 2, y += 0x18, ty += 0x18) {
         int k;
 
-        x = LINE_X(g_007BAED0, i * 2);
-        if (x > 0x10)
-            x = 0x10;
-        k = ST_INT(s, 0x84 + (ST_SHORT(s, 0x5FA) + i) * 4);
+        x = LINE_X(g_007BAED0, j);
+        x = x > 0x10 ? 0x10 : x;
+        k = ST_INT(s + (ST_SHORT(s, 0x5FA) + i) * 4, 0x84);
         if (k != 0) {
+            const unsigned char *t;
+
             func_002C80A0(x, y, 0, 0x118, 0x18, 0x80, 0);
-            FONT_COLOUR(6);
+            t = (const unsigned char *)(func_003B0C10(k));
+            g_0056CCA4[0] = 6;
+            g_0056CCA4[1] = 6;
+            g_0056CCA4[2] = 6;
+            g_0056CCA4[3] = 6;
             g_0056CCC0[0] = 20.0f;
             g_0056CCC4[0] = 20.0f;
-            func_00146B40((const unsigned char *)(func_003B0C10(k)), x + 8, y + 2, 0x108, 0x14, 2, 0);
+            func_00146B40(t, x + 8, ty, 0x108, 0x14, 2, 0);
             g_0056CCC0[0] = 16.0f;
             g_0056CCC4[0] = 16.0f;
-            FONT_COLOUR(5);
+            g_0056CCA4[0] = 5;
+            g_0056CCA4[1] = 5;
+            g_0056CCA4[2] = 5;
+            g_0056CCA4[3] = 5;
             if (i == ST_SHORT(s, 0x5F8))
                 func_002C8500(x, y, 0, 0x118, 0x18, 0x80, 1);
         }
     }
-    if ((g_007BAED0.flags & 1) && n > 9)
+    if (SBIT(g_007BAED0.flags, 0) && n > 9)
         func_001A3460(0x128, 0x6C, 0, 8, 0xE8, 0x80, n, shown, ST_SHORT(s, 0x5FA), 0);
 }
 
@@ -239,9 +244,9 @@ void func_003B1320(void)
     int x;
 
     slide_step(&g_007BAED0, func_002EE5C0());
-    x = g_007BAED0.x;
-    func_002C7310(x + 0x14, 0x50, 0, 0xA8, 0x18, 0x80, 0);
-    func_002C4C50(20.0f, func_003B0BD0(ST_INT(s, 0)), x + 0x1C, 0x52, 0x98, 1, 0, 6);
+    x = g_007BAED0.x - 0x10;
+    func_002C7310(x + 0x24, 0x50, 0, 0xA8, 0x18, 0x80, 0);
+    func_002C4C50(20.0f, func_003B0BD0(ST_INT(s, 0)), x + 0x2C, 0x52, 0x98, 1, 0, 6);
     func_003B10C0();
 }
 
@@ -1114,8 +1119,17 @@ void func_003B6F20(void)
 }
 
 extern ps2ptr g_0043C5F0[];
-extern char g_0069395E;
-extern int g_0045D894, g_0045D898, g_0045D89C, g_0045D8A0;
+extern u8 g_0069395E[];
+/* The scene manager (0x0045D880, see main.c): one object, reached through lui / %lo. */
+extern struct {
+    float update_arg;
+    u32 result;
+    int quit, skip_update_test, force_draw;
+    int previous;            /* 0x0045D894 */
+    int current;             /* 0x0045D898 */
+    int return_to;           /* 0x0045D89C state to return to */
+    int requested;           /* 0x0045D8A0 requested state (0x18 = none) */
+} g_0045D880;
 extern u8 g_00669FC7[][0x38];            /* custom officers' records (+0x267 in the settings) */
 typedef struct { u8 v[0x9D]; } Bytes157;
 extern u8 g_0041C180[];
@@ -1195,9 +1209,15 @@ void func_003B7210(void)
     }
 }
 
-#define FADING() (g_0069395E != 0 && g_0069395E != -1)
+/* Non-zero while a fade runs (state byte neither 0 nor 0xFF). */
+static inline int fading(void)
+{
+    if (g_0069395E[0] == 0 || g_0069395E[0] == 0xFF)
+        return 0;
+    return 1;
+}
 
-/* 0x003B7350, 0x67C bytes. The ending's steps. */
+/* 0x003B7350, 0x67C bytes, matching. The ending's steps. */
 int func_003B7350(void)
 {
     int r = 5, k;
@@ -1216,27 +1236,28 @@ int func_003B7350(void)
         }
         break;
     case 1:
-        k = func_0030DFA0();
-        if (k == 10) {
+        switch (func_0030DFA0()) {
+        case 6:
+            func_003B6920();
+            s[1] = 2;
+            func_001B8F60(0, 6, 1);
+            break;
+        case 7:
+            func_0030E140(0x27, func_00327820(), -1, -1);
+            s[1] = 5;
+            break;
+        case 10:
             if (func_002F3BB0(func_00327820()) == 3) {
                 s[1] = 0xF;
             } else {
                 func_0030E140(0x27, func_00327820(), -1, -1);
                 s[1] = 5;
             }
-        } else if (k == 7) {
-            func_0030E140(0x27, func_00327820(), -1, -1);
-            s[1] = 5;
-        } else {
-            if (k != 6)
-                return 5;
-            func_003B6920();
-            s[1] = 2;
-            func_001B8F60(0, 6, 1);
+            break;
         }
         break;
     case 2:
-        if (!FADING() && func_0017DDA0() == 0)
+        if (!fading() && func_0017DDA0() == 0)
             s[1] = 3;
         break;
     case 3:
@@ -1259,7 +1280,7 @@ int func_003B7350(void)
         }
         break;
     case 6:
-        if (!FADING()) {
+        if (!fading()) {
             func_003B67F0();
             s[1] = 7;
         }
@@ -1268,21 +1289,24 @@ int func_003B7350(void)
         func_003BC890();
         break;
     case 8:
-        if (!FADING()) {
+        if (!fading()) {
             func_003A5FA0(0, 0, 0, 0);
-            k = func_0030DFA0();
-            if (k == 7) {
-                func_0017DEA0(0x3C);
-                s[1] = 0xB;
-            } else if (k == 6) {
-                if (func_003C1850() == 0) {
-                    s[1] = 9;
-                } else {
+            switch (func_0030DFA0()) {
+            case 6:
+                if (func_003C1850() != 0) {
                     func_0017DEA0(0x3C);
                     s[1] = 0xB;
+                } else {
+                    s[1] = 9;
                 }
-            } else {
+                break;
+            case 7:
+                func_0017DEA0(0x3C);
+                s[1] = 0xB;
+                break;
+            default:
                 s[1] = 0x12;
+                break;
             }
         }
         break;
@@ -1290,7 +1314,7 @@ int func_003B7350(void)
         func_003BA310();
         break;
     case 10:
-        if (!FADING()) {
+        if (!fading()) {
             func_0017D8E0(0x4B);
             s[1] = 0xB;
         }
@@ -1326,7 +1350,7 @@ int func_003B7350(void)
         func_003B7210();
         break;
     case 0x11:
-        if (!FADING())
+        if (!fading())
             s[1] = 0x12;
         break;
     case 0x12:
@@ -1334,15 +1358,17 @@ int func_003B7350(void)
         func_0017DF10();
         func_0011ED38(func_00329850(), 0, 0x618);
         func_001B8F60(1, 6, 10);
-        g_0045D894 = g_0045D898;
-        if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)
-            g_0045D89C = s[0];
-        if (g_0045D8A0 < 0x18 && g_0045D898 != g_0045D8A0) {
-            g_0045D898 = g_0045D8A0;
-            g_0045D89C = 0x18;
+        k = s[0];
+        if (g_0045D880.return_to >= 0x18 && g_0045D880.requested >= 0x18)
+            g_0045D880.return_to = k;
+        if (g_0045D880.requested < 0x18 && g_0045D880.current != g_0045D880.requested) {
+            g_0045D880.previous = g_0045D880.current;
+            g_0045D880.current = g_0045D880.requested;
+            g_0045D880.return_to = 0x18;
         } else {
-            g_0045D898 = g_0045D89C;
-            g_0045D89C = g_0045D8A0;
+            g_0045D880.previous = g_0045D880.current;
+            g_0045D880.current = g_0045D880.return_to;
+            g_0045D880.return_to = g_0045D880.requested;
         }
         g_0056CCC8[0] = g_0056CCC8[1] = g_0056CCC8[2] = g_0056CCC8[3] = 0x80;
         if (s[0] != 0x17)

@@ -70,10 +70,10 @@ int func_0011ED38();
 int func_001204B0();
 int func_002F7D90();
 
-/* 0x001FDC50, 0x138 bytes. */
+/* 0x001FDC50, 0x138 bytes, matching. */
 int func_001FDC50(u8 *param_1)
 {
-    int bVar1;
+    u8 bVar1;
     u8 cVar3;
     u32 iVar2;
 
@@ -82,7 +82,7 @@ int func_001FDC50(u8 *param_1)
     bVar1 = 0;
     if (*(u32 *)PS2_PTR(0x0045D898) == 7 && (func_0020E140() != 0 || func_0020E170() != 0))
         bVar1 = 1;
-    if (iVar2 == 1 || bVar1 != 0) {
+    if (iVar2 == 1 || bVar1) {
         if (cVar3 == 1)
             return 0;
         if (cVar3 == 2)

@@ -2014,32 +2014,26 @@ void func_0024BF60(void)
     g_0045D500 = 0;
 }
 
-/* 0x0025C160, 0x258 bytes. */
+/* 0x0025C160, 0x258 bytes, matching. */
 void func_0025C160(u8 *param_1, int param_2)
 {
     float fVar2;
-    int iVar1;
+    u32 iVar1;
 
     iVar1 = func_001020C0();
-    fVar2 = (float)(u32)(iVar1 % 0x19) / 25.0f;
-    if ((*(u32 *)g_00669F60 & 0x1000000) == 0) {
-        if (param_2 < 3) {
-            if ((int)param_2 - 1U < 2) {
-                *(unsigned long long *)(param_1 + 0x20) =
-                          (long long)(int)(fVar2 * 32.0f + 62.0f) << 0x10 |
-                          (long long)(int)(fVar2 * 36.0f + 92.0f) | (long long)(int)(fVar2 * 47.0f + 38.0f) << 8 |
-                          0x3F80000080000000;
-            }
-            else {
-                *(unsigned long long *)(param_1 + 0x20) = 0x3F800000803E265C;
-            }
-        }
-        else {
-            *(unsigned long long *)(param_1 + 0x20) =
-                      (long long)(int)(fVar2 * 18.0f + 62.0f) << 0x10 |
-                      (long long)(int)(fVar2 * 26.0f + 92.0f) | (long long)(int)(fVar2 * 73.0f + 38.0f) << 8 |
-                      0x3F80000080000000;
-        }
+    fVar2 = (float)(iVar1 % 0x19) / 25.0f;
+    if ((*(u32 *)g_00669F60 & 0x1000000) != 0) {
+        *(unsigned long long *)(param_1 + 0x20) = 0x3F800000803E265C;
+    }
+    else if (param_2 >= 3) {
+        *(unsigned long long *)(param_1 + 0x20) =
+                  (long long)(int)(fVar2 * 26.0f + 92.0f) | (long long)(int)(fVar2 * 73.0f + 38.0f) << 8 |
+                  (long long)(int)(fVar2 * 18.0f + 62.0f) << 0x10 | 0x3F80000080000000;
+    }
+    else if ((u32)(param_2 - 1) < 2) {
+        *(unsigned long long *)(param_1 + 0x20) =
+                  (long long)(int)(fVar2 * 36.0f + 92.0f) | (long long)(int)(fVar2 * 47.0f + 38.0f) << 8 |
+                  (long long)(int)(fVar2 * 32.0f + 62.0f) << 0x10 | 0x3F80000080000000;
     }
     else {
         *(unsigned long long *)(param_1 + 0x20) = 0x3F800000803E265C;
@@ -2333,7 +2327,7 @@ void func_00279140(u16 x, u16 y, int unused, u16 w, u16 h, int p4)
     r[1] = y;
     r[2] = w;
     r[3] = h;
-    s = vu0_sin((float)(u32)(func_001020C0() % 0x32) * 6.2831855f / 50.0f - 3.1415927f);
+    s = vu0_sin((float)((u32)func_001020C0() % 0x32) * 6.2831855f / 50.0f - 3.1415927f);
     func_00278FC0(2, r, (int)(s * 32.0f) + 0x60, 0, p4);
     func_00278FC0(1, r, 0x80, 0, p4);
 }
@@ -4677,15 +4671,24 @@ void func_002784F0(void)
     *(u32 *)(g_0076F3AC + 0x24) = 0;
 }
 
-/* 0x002B4BE0, 0x2A0 bytes. Draws the options screen's menu box, and on pages 9 and 10 the
+/* 0x002B4BE0, 0x2A0 bytes, matching. Draws the options screen's menu box, and on pages 9 and 10 the
  * button picture of entry `index` (tables at 0x00442030: u, v, picture; 30 x 22 texels) at the
  * sliding position of 0x00794E6C. The other arguments are not used here. */
 #define OPT_XY(x, y) \
     ((u64)(long long)((x) * 0x10 + 0x7000) | 0xFFFE00000000ULL | \
      (u64)(long long)(((y) * 0x280 / 0x1E0 * 0x1C0 / 0x200 * 0x10 - 0xE00) / SP_YSCALE + 0x8000) << 16)
 
+#ifndef SW2E_PC
+extern int g_00442030[], g_00442034[], g_00442038[];   /* per entry (0xC bytes): u, v, picture */
+extern u8 g_00794E6C[];
+#define OPT_XY2(x, yy) \
+    ((u64)(long long)((x) * 0x10 + 0x7000) | \
+     (u64)(long long)(((yy) * 0x10 - 0xE00) / SP_YSCALE + 0x8000) << 16 | 0xFFFE00000000ULL)
+#endif
+
 void func_002B4BE0(u32 handle, int page, int a, int b, int c, int d, int e, int f, int index)
 {
+#ifdef SW2E_PC
     u8 alpha = (u8)f, *s;
     short pos[4];                       /* (func_001AE550 writes a whole rectangle) */
     int k = index * 0xC, img, u, v;
@@ -4706,6 +4709,32 @@ void func_002B4BE0(u32 handle, int page, int a, int b, int c, int d, int e, int 
         func_00105900(s, 3);
     }
     (void)handle; (void)a; (void)b; (void)c; (void)d; (void)e;
+#else
+    struct { u8 pad[7]; u8 alpha; short pos[4]; } w;   /* (func_001AE550 writes a whole rectangle) */
+    u8 *s;
+    int k, img, u, v, xx, x, y;
+
+    w.alpha = f;
+    func_00375F90();
+    if ((u32)(page - 9) < 2) {
+        func_001AE550(1.0f, g_00794E6C, w.pos, &w.alpha, 0);
+        k = index * 0xC;
+        img = *(int *)((u8 *)g_00442038 + k) + 0x3F53;
+        s = func_00105860(func_00106C90(*(u64 *)PS2_PTR(0x0068F0F8), img), 0);
+        *(u64 *)(s + 0x18) = func_00106C90(*(u64 *)PS2_PTR(0x0068F0F8), img);
+        y = w.pos[1];
+        v = *(int *)((u8 *)g_00442034 + k);
+        u = *(int *)((u8 *)g_00442030 + k);
+        x = w.pos[0];
+        *(u64 *)(s + 0x20) = 0x3F80000080808080ULL;
+        *(u64 *)(s + 0x28) = (u64)(long long)(u << 4 | 8) | (u64)(long long)(v << 4 | 8) << 16;
+        *(u64 *)(s + 0x38) = (u64)(long long)((u + 0x1E) * 0x10 | 8) | (u64)(long long)((v + 0x16) * 0x10 | 8) << 16;
+        *(u64 *)(s + 0x30) = OPT_XY2(x, y * 0x280 / 0x1E0 * 0x1C0 / 0x200);
+        xx = x + 0x20;
+        *(u64 *)(s + 0x40) = OPT_XY2(xx, (y + 0x18) * 0x280 / 0x1E0 * 0x1C0 / 0x200);
+        func_00105900(s, 3);
+    }
+#endif
 }
 
 /* 0x002C6BA0, 0x764 bytes. Fills nine consecutive sprites (0x50 bytes each, from s) as a box at

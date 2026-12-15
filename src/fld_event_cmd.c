@@ -1175,37 +1175,47 @@ u8 **func_00358880(int side)
     return g;
 }
 
-/* 0x00358910, 0x248 bytes. Command: unit `c` took base `a` (how: byte `b`, 0-3). */
+/* 0x00358910, 0x248 bytes, matching. Command: unit `c` took base `a` (how: byte `b`, 0-3). */
 void func_00358910(EvCmd *c)
 {
-    u16 ui = c->c, b = c->a;
-    u8 how = (u8)c->b;
-    u8 *u = UNIT(ui);
-    u8 **g = (u8 **)func_0034A740(u);
-    u32 m = 0xC3;
+    int b;
+    int how;
+    int ui;
+    u8 *u;
+    u8 **g;
+    u32 m;
+
+    ui = c->c;
+    b = c->a;
+    how = *(u8 *)&c->b;
+    u = UNIT(ui);
+    g = (u8 **)func_0034A740(u);
 
     if ((UNIT_FLAGS(u) & 0x30) != 0)
         func_003573A0(0x24, ui, 0, 2, 0);
     func_00357070(b);
-    if (how == 3)
-        m = 0x1A;
-    else if (how == 1)
-        m = 0x1C;
-    else if (how == 0)
-        m = 0x1B;
+    m = 0xC3;
+    switch (how) {
+    case 0: m = 0x1B; break;
+    case 1: m = 0x1C; break;
+    case 3: m = 0x1A; break;
+    }
     if (m < 0xC3)
-        func_00357140(m, ui);
+        func_00357140(m, (u16)ui);
     if (how == 1) {
         u8 **h;
 
-        if ((UNIT_FLAGS(u) & 0x30) != 0 && (h = func_00357890(g)) != 0) {
-            if (func_003579E0(h, g) == 0)
-                func_00357420(0x26, GROUP_INDEX(h) & 0xFFFF, 1, 2, 0);
-            else
-                func_00357420(0x25, GROUP_INDEX(h) & 0xFFFF, 1, 2, 0);
+        if ((UNIT_FLAGS(u) & 0x30) != 0) {
+            h = func_00357890(g);
+            if (h != 0) {
+                if (func_003579E0(h, g) != 0)
+                    func_00357420(0x25, GROUP_INDEX(h) & 0xFFFF, 1, 2, 0);
+                else
+                    func_00357420(0x26, GROUP_INDEX(h) & 0xFFFF, 1, 2, 0);
+            }
         }
-        h = func_00358880(1);
-        if (h != 0 && RANDOM() % 100 < 0x1E)
+        h = func_00358880(how);
+        if (h != 0 && (RANDOM() & 0xFFFF) % 100 < 0x1E)
             func_00357420(0x2B, GROUP_INDEX(h), 3, 2, 0);
     }
 }

@@ -370,32 +370,35 @@ u8 *func_002EE570(void);
 u8 *func_002EE580(void);
 u8 *func_002EE5D0(void);
 
+#pragma push
+#pragma opt_propagation off
 /* 0x00392570, 0x218 bytes. Draws the officer list (`k`: names or the other column). */
 void func_00392570(int k)
 {
     u8 *p = func_00391250();
-    short n = *(short *)(p + 0x144), m = n;
+    short n = *(short *)(p + 0x144);
+    int m = (short)(*(short *)(p + 0x146) < n ? *(short *)(p + 0x146) : n);
+    int h = 0x18;
     int i;
 
-    if (*(short *)(p + 0x146) < n)
-        m = *(short *)(p + 0x146);
     for (i = 0; i < *(short *)(p + 0x146); i++) {
         int x = slide_x(g_007BA830, i), o;
 
         o = *(int *)(p + (*(short *)(p + 0x14A) + i) * 4 + 0x38);
         if (o != 0x40) {
-            func_002C80A0(x, i * 0x18 + 0x5C, 0, 0xB8, 0x18, 0x80, 0);
+            func_002C80A0(x, i * h + 0x5C, 0, 0xB8, h, 0x80, 0);
             if (k == 0)
                 func_00392440(o, i);
             else
                 func_00397700(o, i);
             if (i == *(short *)(p + 0x148))
-                func_002C8500(x, i * 0x18 + 0x5C, 0, 0xB8, 0x18, 0x80, 1);
+                func_002C8500(x, i * h + 0x5C, 0, 0xB8, h, 0x80, 1);
         }
     }
     if (SBIT(g_007BA83D[0], 0) && *(short *)(p + 0x146) < n)
         func_001A3460(200, 0x50, 0, 0x10, 0x102, 0x80, n, m, *(short *)(p + 0x14A), 1);
 }
+#pragma pop
 
 /* 0x00392850, 0x1B4 bytes, matching. Draws the two choices. */
 void func_00392850(void)
@@ -416,20 +419,21 @@ void func_00392850(void)
     }
 }
 
-/* 0x00392AF0, 0x284 bytes. Draws the lines list (nine at most). */
+/* 0x00392AF0, 0x284 bytes, matching. Draws the lines list (nine at most). */
 void func_00392AF0(void)
 {
     u8 *p = func_00391250();
-    int n = *(short *)(p + 0x144), m = n < 10 ? n : 9, i;
+    int n = *(short *)(p + 0x144), m = 9 < n ? 9 : n, i;
 
     for (i = 0; i < m; i++) {
-        int x = slide_x(g_007BA7D0, i), y = 0x7A + i * 0x18;
-        short v = *(short *)(p + (*(short *)(p + 0x14E) + i) * 2 + 0x9C);
+        int x = slide_x(g_007BA7D0, i), t;
+        int v = *(short *)(p + (*(short *)(p + 0x14E) + i) * 2 + 0x9C);
 
-        func_002C80A0(x, y, 0, 0xE8, 0x18, 0x80, 0);
+        func_002C80A0(x, i * 0x18 + 0x7A, 0, 0xE8, 0x18, 0x80, 0);
+        t = func_003728D0(*(int *)(p + 0xC), v);
         FONT_COLOUR(6);
         FONT_SIZE(20.0f);
-        func_00146B40((const unsigned char *)PS2_PTR(func_003728D0(*(int *)(p + 0xC), v)), x + 0xC, y + 2, 0xD0, 0x14, 2, 0);
+        func_00146B40((const unsigned char *)PS2_PTR(t), x + 0xC, i * 0x18 + 0x7C, 0xD0, 0x14, 2, 0);
         FONT_SIZE(16.0f);
         FONT_COLOUR(5);
         if (i == *(short *)(p + 0x14C))
@@ -1127,40 +1131,72 @@ int func_00397F00(void)
 #define AR_OFFICER(v) ((v) >= 0 && (v) < 0x19F)
 #define AR_PROV(p) ((p) >= 0 && (p) < func_0030AB90())
 
-/* 0x00397B10, 0x2EC bytes. Sets the arrangement's window mode `m`: 1 shows the province(s)
+/* `o` is an officer (the test kept as a value). */
+static inline int ar_officer_ok(int o)
+{
+    int ok = o >= 0;
+
+    if (ok)
+        ok = o < 0x19F;
+    return ok;
+}
+
+/* `o` is an officer (the test kept as a value, branch form). */
+static inline int ar_officer(int o)
+{
+    int ok = 0;
+
+    if (o < 0) ;
+    else if (o < 0x19F)
+        ok = 1;
+    return ok;
+}
+
+/* `p` is a valid province (the test kept as a value). */
+static inline int ar_prov_ok(int p)
+{
+    int ok = p >= 0;
+
+    if (ok)
+        ok = p < func_0030AB90();
+    return ok;
+}
+
+
+/* 0x00397B10, 0x2EC bytes, matching. Sets the arrangement's window mode `m`: 1 shows the province(s)
  * (0x0030BBD0, texts 0x00373970 / 0x003737E0 by whether one or two provinces), 4 / 2 / 5 open,
  * close, close and redraw the map window 10, 6 / 8 open / close window 0xD. */
 void func_00397B10(int m)
 {
     int w[5];
+    int b;
 
     if (m == 1) {
         if (AR32(0x1B4) == 1)
             func_00376100(4, 9, 0x15C);
         if (AR32(8) == 0) {
-            int b = AR32(4);
-
             func_003A9480(0);
-            if (AR32(0) == -1) {
-                if (AR_PROV(b)) {
+            if (AR32(0) != -1) {
+                if (ar_prov_ok(AR32(4))) {
                     func_0030BBD0(AR32(4), 0);
-                    func_00373970(0xB, 8, func_00327C00());
+                    func_003737E0(0xB, 8, func_00327C00(), AR32(0));
                 } else {
-                    func_00373970(10, 8, func_00327C00());
+                    func_003737E0(10, 8, func_00327C00(), AR32(0));
                 }
-            } else if (AR_PROV(b)) {
+            } else if (ar_prov_ok(AR32(4))) {
                 func_0030BBD0(AR32(4), 0);
-                func_003737E0(0xB, 8, func_00327C00(), AR32(0));
+                func_00373970(0xB, 8, func_00327C00());
             } else {
-                func_003737E0(10, 8, func_00327C00(), AR32(0));
+                func_00373970(10, 8, func_00327C00());
             }
         } else if (AR32(8) == 7) {
             func_003A9480(0);
             func_0030BBD0(AR32(0), 0);
-            if (AR32(4) == -1)
-                func_00373970(0xB, 8, func_00327C00());
+            b = AR32(4);
+            if (b != -1)
+                func_003737E0(0xB, 8, func_00327C00(), b);
             else
-                func_003737E0(0xB, 8, func_00327C00(), AR32(4));
+                func_00373970(0xB, 8, func_00327C00());
         }
     }
     if (m == 4) {
@@ -1168,8 +1204,10 @@ void func_00397B10(int m)
         w[0] = 8;
         w[1] = 0x50;
         w[2] = 0x1EA;
+#ifdef SW2E_PC
         w[3] = 0;
         w[4] = 0;
+#endif
         func_003DB220(10, w);
         func_003DB460(10, 1);
     }
@@ -1187,8 +1225,10 @@ void func_00397B10(int m)
         w[0] = 0x80;
         w[1] = 0x40;
         w[2] = 0x100;
+#ifdef SW2E_PC
         w[3] = 0;
         w[4] = 0;
+#endif
         func_003DB220(0xD, w);
         func_003DB460(0xD, 1);
     }
@@ -1209,10 +1249,10 @@ void func_00397B10(int m)
  * (0x002F3E70). */
 void func_00397F40(void)
 {
-    int k, c = AR32(0x14);
+    int k, n;
 
     func_00397E00();
-    if (AR32(0x10) >= 0 && AR32(0x10) < 0x19F && func_002F3F20(AR32(0x10)) != 0) {
+    if (ar_officer_ok(AR32(0x10)) && func_002F3F20(AR32(0x10)) != 0) {
         AR32(0x34) = 0;
         AR32(0x38) = 0;
         AR32(0x3C) = 0;
@@ -1220,47 +1260,51 @@ void func_00397F40(void)
         AR32(0x54) = 0;
         AR32(0x58) = 0;
     }
-    if ((c > 3 && c < 7) || (c > 10 && c < 0xE)) {
-        for (k = 0; k < 3; k++) {
-            if (AR_PROV(AR32(0))) {
-                int o = AR_SLOT(AR32(0), 0x78, k);
+    {
+        int c = AR32(0x14);
 
-                if (AR_OFFICER(o) && func_002F3F20(o) != 0)
-                    AR32(0x28 + k * 4) = 0;
+        if ((!(c < 4) && 6 >= c) || (!(c < 0xB) && c < 0xE)) {
+            for (k = 0; k < 3; k++) {
+                if (ar_prov_ok(AR32(0))) {
+                    int o = *(short *)(g_007BA8B0 + AR32(0) * 6 + k * 2 + 0x78);
+
+                    if (ar_officer(o) && func_002F3F20(o) != 0)
+                        *(int *)(g_007BA8B0 + k * 4 + 0x28) = 0;
+                }
+                if (ar_prov_ok(AR32(4))) {
+                    int o = *(short *)(g_007BA8B0 + AR32(4) * 6 + k * 2 + 0x78);
+
+                    if (ar_officer(o) && func_002F3F20(o) != 0)
+                        *(int *)(g_007BA8B0 + k * 4 + 0x44) = 0;
+                }
             }
-            if (AR_PROV(AR32(4))) {
-                int o = AR_SLOT(AR32(4), 0x78, k);
+            for (k = 0; k < 6; k++) {
+                int o = *(short *)(g_007BA8B0 + k * 2 + 0x1A4);
 
-                if (AR_OFFICER(o) && func_002F3F20(o) != 0)
-                    AR32(0x44 + k * 4) = 0;
+                if (ar_officer(o) && func_002F3F20(o) != 0)
+                    *(int *)(g_007BA8B0 + k * 4 + 0x5C) = 0;
             }
-        }
-        for (k = 0; k < 6; k++) {
-            int o = AR16(0x1A4 + k * 2);
-
-            if (AR_OFFICER(o) && func_002F3F20(o) != 0)
-                AR32(0x5C + k * 4) = 0;
         }
     }
-    if (c != -1 && AR32(0x10) == -1) {
+    if (AR32(0x14) != -1 && AR32(0x10) == -1) {
         for (k = 0; k < 3; k++) {
-            if (AR_PROV(AR32(0)) && !AR_OFFICER(AR_SLOT(AR32(0), 0x78, k)))
-                AR32(0x28 + k * 4) = 0;
-            if (AR_PROV(AR32(4)) && !AR_OFFICER(AR_SLOT(AR32(4), 0x78, k)))
-                AR32(0x44 + k * 4) = 0;
+            if (ar_prov_ok(AR32(0)) && !ar_officer(*(short *)(g_007BA8B0 + AR32(0) * 6 + k * 2 + 0x78)))
+                *(int *)(g_007BA8B0 + k * 4 + 0x28) = 0;
+            if (ar_prov_ok(AR32(4)) && !ar_officer(*(short *)(g_007BA8B0 + AR32(4) * 6 + k * 2 + 0x78)))
+                *(int *)(g_007BA8B0 + k * 4 + 0x44) = 0;
         }
         for (k = 0; k < 3; k++) {
-            if (AR_PROV(AR32(0)) && !AR_OFFICER(AR_SLOT(AR32(0), 0x10E, k)))
-                AR32(0x34 + k * 4) = 0;
-            if (AR_PROV(AR32(4)) && !AR_OFFICER(AR_SLOT(AR32(4), 0x10E, k)))
-                AR32(0x50 + k * 4) = 0;
+            if (ar_prov_ok(AR32(0)) && !ar_officer(*(short *)(g_007BA8B0 + AR32(0) * 6 + k * 2 + 0x10E)))
+                *(int *)(g_007BA8B0 + k * 4 + 0x34) = 0;
+            if (ar_prov_ok(AR32(4)) && !ar_officer(*(short *)(g_007BA8B0 + AR32(4) * 6 + k * 2 + 0x10E)))
+                *(int *)(g_007BA8B0 + k * 4 + 0x50) = 0;
         }
         for (k = 0; k < 6; k++) {
-            if (!AR_OFFICER(AR16(0x1A4 + k * 2)))
-                AR32(0x5C + k * 4) = 0;
+            if (!ar_officer(*(short *)(g_007BA8B0 + k * 2 + 0x1A4)))
+                *(int *)(g_007BA8B0 + k * 4 + 0x5C) = 0;
         }
     }
-    if (!AR_PROV(AR32(0))) {
+    if (!ar_prov_ok(AR32(0))) {
         AR32(0x28) = 0;
         AR32(0x2C) = 0;
         AR32(0x30) = 0;
@@ -1269,7 +1313,7 @@ void func_00397F40(void)
         AR32(0x3C) = 0;
         AR32(0x40) = 0;
     }
-    if (!AR_PROV(AR32(4))) {
+    if (!ar_prov_ok(AR32(4))) {
         AR32(0x44) = 0;
         AR32(0x48) = 0;
         AR32(0x4C) = 0;
@@ -1277,7 +1321,7 @@ void func_00397F40(void)
         AR32(0x54) = 0;
         AR32(0x58) = 0;
     }
-    if (c != -1) {
+    if (AR32(0x14) != -1) {
         AR32(0x24) = 0;
         AR32(0x40) = 0;
     }
@@ -1285,55 +1329,63 @@ void func_00397F40(void)
         AR32(0x40) = 0;
     if (func_00397F00() != 0)
         AR32(0x24) = 0;
-    if (c != -1)
+    if (AR32(0x14) != -1)
         AR32(0x74) = 0;
-    if ((int)func_00327E50() < AR32(0x18))
+    n = AR32(0x18);
+    if ((int)func_00327E50() < n)
         AR32(0x74) = 0;
     for (k = 0; k < 6; k++) {
-        int o = AR16(0x1A4 + k * 2);
+        int o = *(short *)(g_007BA8B0 + k * 2 + 0x1A4);
 
-        if (AR_OFFICER(o) && func_002F3E70(o) != 0)
+        if (ar_officer(o) && func_002F3E70(o) != 0)
             AR32(0x74) = 0;
     }
 }
 
-/* The arrangement slot `c` stands for (commands 1-3 / 4-6: the chosen province's two lists,
- * 8-10 / 0xB-0xD: the other province's, 0xE-0x13: the free officers): its officer, -1 if none. */
-static int ar_slot_officer(int c)
-{
-    int a = AR32(0), b = AR32(4);
+/* The arrangement's officer lists (province p's at +0x78 and +0x10E, three each; the six free
+ * officers at +0x1A4), reached by the game as their own symbols. */
+#ifdef SW2E_PC
+#define AR_SLOT78(p, i) AR16(0x78 + (p) * 6 + (i) * 2)
+#define AR_SLOT10E(p, i) AR16(0x10E + (p) * 6 + (i) * 2)
+#define AR_FREE(i) AR16(0x1A4 + (i) * 2)
+#else
+extern short g_007BA928[][3];
+extern short g_007BA9BE[][3];
+extern short g_007BAA54[];
+#define AR_SLOT78(p, i) (g_007BA928[p][i])
+#define AR_SLOT10E(p, i) (g_007BA9BE[p][i])
+#define AR_FREE(i) (g_007BAA54[i])
+#endif
 
-    if (c >= 1 && c <= 3) {
-        if (AR_PROV(a))
-            return AR_SLOT(a, 0x78, c - 1);
-    } else if (c >= 8 && c <= 10) {
-        if (AR_PROV(b))
-            return AR_SLOT(b, 0x78, c - 8);
-    } else if (c >= 4 && c <= 6) {
-        if (AR_PROV(a))
-            return AR_SLOT(a, 0x10E, c - 4);
-    } else if (c >= 0xB && c <= 0xD) {
-        if (AR_PROV(b))
-            return AR_SLOT(b, 0x10E, c - 0xB);
-    } else if (c > 0xD && c < 0x14) {
-        return AR16(0x1A4 + (c - 0xE) * 2);
+/* The officer of the arrangement slot picked by AR32(o) (commands 1-3 / 4-6: the chosen
+ * province's two lists, 8-10 / 0xB-0xD: the other province's, 0xE-0x13: the free officers), -1
+ * if none. The game re-reads the selector for the index. */
+static inline int ar_slot_officer(int o)
+{
+    int c = AR32(o), r = -1;
+
+    if (c > 0 && c < 4) {
+        if (ar_prov_ok(AR32(0)))
+            r = AR_SLOT78(AR32(0), AR32(o) - 1);
+    } else if (!(c < 8) && c < 0xB) {
+        if (ar_prov_ok(AR32(4)))
+            r = AR_SLOT78(AR32(4), AR32(o) - 8);
+    } else if (!(c < 4) && c < 7) {
+        if (ar_prov_ok(AR32(0)))
+            r = AR_SLOT10E(AR32(0), AR32(o) - 4);
+    } else if (!(c < 0xB) && c < 0xE) {
+        if (ar_prov_ok(AR32(4)))
+            r = AR_SLOT10E(AR32(4), AR32(o) - 0xB);
+    } else if (!(c < 0xE) && c < 0x14) {
+        r = AR_FREE(c - 0xE);
     }
-    return -1;
+    return r;
 }
 
-/* 0x0039A160, 0x248 bytes. The officer of the picked command's slot (+0x14). */
+/* 0x0039A160, 0x248 bytes, matching. The officer of the picked command's slot (+0x14). */
 int func_0039A160(void)
 {
-    return ar_slot_officer(AR32(0x14));
-}
-
-static inline int ar_prov_ok(int p)
-{
-    int ok = p >= 0;
-
-    if (ok)
-        ok = p < func_0030AB90();
-    return ok;
+    return ar_slot_officer(0x14);
 }
 
 /* 0x0039A3B0, 0x188 bytes, matching. The province of the picked command's slot: the chosen or
@@ -1360,19 +1412,24 @@ int func_0039A3B0(void)
     return r;
 }
 
-/* 0x0039A630, 0x248 bytes. The officer of the current step's slot (+0x8). */
+/* 0x0039A630, 0x248 bytes, matching. The officer of the current step's slot (+0x8). */
 int func_0039A630(void)
 {
-    return ar_slot_officer(AR32(8));
+    return ar_slot_officer(8);
 }
 
+#pragma push
+#pragma opt_loop_invariants off
 /* 0x003986E0, 0x394 bytes. Starts the officer arrangement for province `a` (and `b`): the
  * provinces' officers by lists 0x002F80C0 and 0x002F8110 (three each; officers in `l` (n) are
  * sent away instead: 0x002F3CF0 4, province 0x19), the player's count (+0x18), the free
- * officers `l` (+0x1A4, six), window mode 0 when `a` is valid, the commands, the map. */
-void func_003986E0(int a, int b, void *lv, int n)
+ * officers `l` (+0x1A4, six), window mode 0 when `a` is valid, the commands, the map. Near match
+ * (align 6) once func_003986A0 is a static helper of this file (the caller keeps a3 across it). */
+void func_003986E0(int a, int b, void *l, int n)
 {
-    int *l = (int *)lv, p, k;
+    int p, k, cnt, pv, ok, i;
+    u32 *o;
+    u8 *row;
 
     AR32(0) = -1;
     AR32(4) = -1;
@@ -1385,40 +1442,65 @@ void func_003986E0(int a, int b, void *lv, int n)
     AR32(0x1B4) = 0;
     AR32(0x1B0) = 0;
     for (p = 0; p < func_0030AB90(); p++) {
-        static const int lists[2] = { 0x78, 0x10E };
-        int j;
-
-        for (j = 0; j < 2; j++) {
-            int cnt = func_002F7D90(0, j == 0 ? func_002F80C0 : func_002F8110, p, -1, 1, 0);
-            u32 *o = func_002F7B10();
-
-            for (k = 0; k < 3; k++) {
-                AR_SLOT(p, lists[j], k) = -1;
-                if (k < cnt) {
-                    if (func_003986A0(*o, l, n) == 0) {
-                        AR_SLOT(p, lists[j], k) = *o;
-                        o++;
-                    } else {
-                        func_002F3CF0(*o, 4);
-                        func_002F5BE0(*o, 0x19);
-                        cnt--;
-                        k--;
-                        o++;
-                    }
+        row = g_007BA8B0 + p * 6;
+        cnt = func_002F7D90(0, func_002F80C0, p, -1, 1, 0);
+        o = func_002F7B10();
+        for (k = 0; k < 3; k++) {
+            *(short *)(row + k * 2 + 0x78) = -1;
+            if (k < cnt) {
+                if (func_003986A0(*o, (int *)l, n) != 0) {
+                    func_002F3CF0(*o, 4);
+                    func_002F5BE0(*o, 0x19);
+                    cnt--;
+                    k--;
+                    o++;
+                } else {
+                    *(short *)(row + k * 2 + 0x78) = *o;
+                    o++;
                 }
             }
-            if (func_002FB2A0(func_0030AFF0(p)) != 0)
-                AR32(0x18) += cnt;
+        }
+        pv = func_0030AFF0(p);
+        if (func_002FB2A0(pv) != 0)
+            AR32(0x18) += cnt;
+        cnt = func_002F7D90(0, func_002F8110, p, -1, 1, 0);
+        o = func_002F7B10();
+        for (k = 0; k < 3; k++) {
+            *(short *)(row + k * 2 + 0x10E) = -1;
+            if (k < cnt) {
+                if (func_003986A0(*o, (int *)l, n) != 0) {
+                    func_002F3CF0(*o, 4);
+                    func_002F5BE0(*o, 0x19);
+                    cnt--;
+                    k--;
+                    o++;
+                } else {
+                    *(short *)(row + k * 2 + 0x10E) = *o;
+                    o++;
+                }
+            }
+        }
+        if (func_002FB2A0(pv) != 0)
+            AR32(0x18) += cnt;
+    }
+    for (i = 0; i < 6; i++) {
+        *(short *)(g_007BA8B0 + i * 2 + 0x1A4) = -1;
+        if (i < n) {
+            *(short *)(g_007BA8B0 + i * 2 + 0x1A4) = *(int *)l;
+            l = (int *)l + 1;
         }
     }
-    for (k = 0; k < 6; k++) {
-        AR16(0x1A4 + k * 2) = -1;
-        if (k < n)
-            AR16(0x1A4 + k * 2) = *l++;
-    }
-    if (AR_PROV(a)) {
+    ok = 0;
+    if (a < 0) ;
+    else if (a < func_0030AB90())
+        ok = 1;
+    if (ok) {
         AR32(0) = a;
-        if (AR_PROV(b) && a != b)
+        ok = 0;
+        if (b < 0) ;
+        else if (b < func_0030AB90())
+            ok = 1;
+        if (ok && a != b)
             AR32(4) = b;
         func_00397B10(0);
     }
@@ -1428,3 +1510,4 @@ void func_003986E0(int a, int b, void *lv, int n)
     func_003A7B60();
     func_003A7FF0(1);
 }
+#pragma pop

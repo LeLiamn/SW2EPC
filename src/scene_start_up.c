@@ -467,53 +467,71 @@ void func_00365650(void)
  * 1 or 2; edited officers 400-0x19E need func_0039E650), and the rulers of the entries. */
 void func_00365690(void)
 {
-    int i, taken = 0, taken2 = 0;
+    u8 *st = (u8 *)&s_007B7104;
+    int i, taken, taken2;
 
-    g_007B8C98 = 0;
-    g_007B8C9C = 0;
-    for (i = 0; i < 0x19F; i++) {
-        u8 *available = &g_007B7107[i];
+    i = 0;
+    ST_NCHOOSABLE(st) = 0;
+    ST_NGENERALS(st) = 0;
+    taken = 0;
+    for (taken2 = 0; i < 0x19F; i++) {
+        u8 *available = ST_USED(st) + i;
+        int edited;
 
         *available = 0;
-        if (i < 400 || i > 0x19E) {
-            if (func_002F3DC0(i) == 2 || func_002F3DC0(i) == 1 || func_002F3DC0(i) == 3) {
-                taken++;
-                g_007B72A8[g_007B8C98++] = i;
-                if (i > 0x1B && i < 400) {
-                    taken2++;
-                    g_007B7924[g_007B8C9C++] = i;
-                }
-                *available = 0;
-            } else if (func_003A0040(i) != 0 && func_002F3DC0(i) == 0 &&
-                       (func_002F3BB0(i) == 1 || func_002F3BB0(i) == 2)) {
-                g_007B72A8[g_007B8C98++] = i;
-                if (i > 0x1B && i < 400)
-                    g_007B7924[g_007B8C9C++] = i;
+        edited = i >= 400;
+        if (edited)
+            edited = i < 0x19F;
+        if (edited) {
+            if (func_0039E650(i - 400) != 0 && func_002F3DC0(i) == 0) {
+                ST_AT(st, 0x1A4, ST_NCHOOSABLE(st)++) = i;
                 *available = 1;
             }
-        } else if (func_0039E650(i - 400) != 0 && func_002F3DC0(i) == 0) {
-            g_007B72A8[g_007B8C98++] = i;
+        } else if (func_002F3DC0(i) == 2 || func_002F3DC0(i) == 1 || func_002F3DC0(i) == 3) {
+            taken++;
+            ST_AT(st, 0x1A4, ST_NCHOOSABLE(st)++) = i;
+            if (i >= 0x1C && i < 400) {
+                taken2++;
+                ST_AT(st, 0x820, ST_NGENERALS(st)++) = i;
+            }
+            *available = 0;
+        } else if (func_003A0040(i) != 0 && func_002F3DC0(i) == 0 &&
+                   (func_002F3BB0(i) == 1 || func_002F3BB0(i) == 2)) {
+            ST_AT(st, 0x1A4, ST_NCHOOSABLE(st)++) = i;
+            if (i >= 0x1C && i < 400)
+                ST_AT(st, 0x820, ST_NGENERALS(st)++) = i;
             *available = 1;
         }
     }
-    g_007B8CA0 = 0;
-    g_007B8CA4 = g_007B8C98 - taken;
-    g_007B8CA8 = g_007B8C9C - taken2;
+    ST_AT(st, 0x1B9C, 0) = 0;
+    ST_LEFT(st) = ST_NCHOOSABLE(st) - taken;
+    ST_LEFT_GEN(st) = ST_NGENERALS(st) - taken2;
     for (i = 0; i < func_0030AB90(); i++) {
-        int entry = func_0030AFF0(i);
-        int ruler;
+        int entry, valid;
 
-        if (ENTRY_VALID(entry) && (u32)(ruler = func_002F8F20(entry)) < 0x19F) {
-            int j;
+        entry = func_0030AFF0(i);
+        valid = 0;
+        if (entry < 0)
+            ;
+        else if (entry < func_0030AB90())
+            valid = 1;
+        if (valid) {
+            int ruler = func_002F8F20(entry), ok, j, n;
 
-            for (j = 0; j < g_007B8CA0; j++)
-                if (g_007B7FA0[j] == ruler)
-                    break;
-            if (j >= g_007B8CA0)
-                g_007B7FA0[g_007B8CA0++] = ruler;
+            ok = ruler >= 0;
+            if (ok)
+                ok = ruler < 0x19F;
+            if (ok) {
+                n = ST_AT(st, 0x1B9C, 0);
+                for (j = 0; j < n; j++)
+                    if (ST_AT(st, 0xE9C, j) == ruler)
+                        break;
+                if (j >= n)
+                    ST_AT(st, 0xE9C, ST_AT(st, 0x1B9C, 0)++) = ruler;
+            }
         }
     }
-    g_007B9390 = 0;
+    ST_NFREED(st) = 0;
 }
 
 /* 0x003659A0, 0xA0 bytes, matching. Marks which entries hold a game. */
@@ -606,26 +624,33 @@ void func_00365B60(int entry, int game)
     }
 }
 
-/* 0x00365D50, 0x2D8 bytes. Fills the slots from entry g_007B8D10: the ruler (or the first
+/* 0x00365D50, 0x2D8 bytes, matching. Fills the slots from entry g_007B8D10: the ruler (or the first
  * officer for whom func_002F3E70 holds, in slots 0 and 1), the other officers, then those of
  * func_002F8110 from slot 4; keeps a copy in g_007B9394. */
+#pragma opt_unroll_loops on
 void func_00365D50(void)
 {
-    int i, n, slot = 0, extra = 0;
-    int game = func_0030AFF0(g_007B8D10);
+    u8 *st = (u8 *)&s_007B7104;
+    int i, n, slot, extra, game, valid;
     int *officers;
 
-    n = func_002F7D90(0, func_002F80C0, g_007B8D10, 0, 1, 0);
+    slot = 0;
+    extra = 0;
+    game = func_0030AFF0(ST_AT(st, 0x1C0C, 0));
+    n = func_002F7D90(0, func_002F80C0, ST_AT(st, 0x1C0C, 0), 0, 1, 0);
     officers = (int *)(func_002F7B10());
+    valid = 0;
     for (i = 0; i < 7; i++)
-        g_007B93B0[i] = 0x19F;
-    if (ENTRY_VALID(game))
-        g_007B93B0[0] = func_002F8F20(game);
+        ST_AT(st, 0x22AC, i) = 0x19F;
+    if (game >= 0 && game < func_0030AB90())
+        valid = 1;
+    if (valid)
+        ST_AT(st, 0x22AC, 0) = func_002F8F20(game);
     for (i = 0; i < n; i++) {
-        if (func_002F3E70(*officers) != 0) {
-            g_007B93B0[0] = *officers;
-            slot = 1;
-            g_007B93B0[1] = g_007B93B0[0];
+        if ((!func_002F3E70(*officers)) == 0) {
+            ST_AT(st, 0x22AC, 0) = *officers;
+            slot++;
+            ST_AT(st, 0x22AC, 1) = ST_AT(st, 0x22AC, 0);
             break;
         }
         officers++;
@@ -633,15 +658,16 @@ void func_00365D50(void)
     officers = (int *)(func_002F7B10());
     for (i = 0; i < n; i++) {
         if (func_002F3E70(*officers) == 0)
-            g_007B93B0[1 + slot++] = *officers;
+            ST_AT(st, 0x22B0, slot++) = *officers;
         officers++;
     }
-    n = func_002F7D90(0, func_002F8110, g_007B8D10, 0, 1, 0);
+    n = func_002F7D90(0, func_002F8110, ST_AT(st, 0x1C0C, 0), 0, 1, 0);
     officers = (int *)(func_002F7B10());
     for (i = 0; i < n; i++)
-        g_007B93B0[4 + extra++] = *officers++;
-    func_0011EB80(g_007B9394, g_007B93B0, 0x1C);
+        ST_AT(st, 0x22BC, extra++) = *officers++;
+    func_0011EB80(st + 0x2290, st + 0x22AC, 0x1C);
 }
+#pragma opt_unroll_loops off
 
 /* 0x00366030, 0xF0 bytes, matching. Which main menu entries are offered: 0-6 always, 10 with
  * func_0039E5F0 or func_003A2A00 > 0, the others with func_0039FD80. */

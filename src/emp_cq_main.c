@@ -2551,61 +2551,58 @@ void func_003127F0(void)
     }
 }
 
-/* 0x00312980, 0x4F0 bytes. Notice: officer `a` rebels in region `b` (events 0x2B and 0x2D,
+/* 0x00312980, 0x4F0 bytes, matching. Notice: officer `a` rebels in region `b` (events 0x2B and 0x2D,
  * messages 0x4B and 0x4C); a new force rises with the listed officers, the region's other
  * officers flee to the player's home (message 0xC7). */
 void func_00312980(void)
 {
     Notice *n = func_0030E2C0();
     u32 i = n->a;
+    char *msg = g_007B4E60;
     int r = n->b, p = func_00327D50(), rest[7], m, k, j, cnt;
-    char a[32], b[32];
+    char b[32], a[32];
     u32 *o;
 
     switch (n->step) {
     case 0:
-        if (func_0030E1F0() == 0) {
+        if (func_0030E1F0() == 0)
             func_0030E140(0x2B, i, -1, -1);
-            func_003A9510(&n->b, 1, 0);
-            n->step++;
-        }
+        func_003A9510(&r, 1, 0);
+        n->step++;
         break;
     case 1:
-        if (func_0030E1F0() == 2) {
+        if (func_0030E1F0() == 2)
             func_0030E100();
-            func_00120928(b, func_0030ABF0(r));
-            func_00120928(a, func_002F2890(i));
-            func_001204B0(g_007B4E60, (const char *)(func_00390760(0x4B)), a, b);
-            SHOW();
-            if (func_0023A760(5) != 0) {
-                func_00102960(1);
-                func_0023A7D0(5);
-            }
-            n->step++;
+        func_00120928(b, func_0030ABF0(r));
+        func_00120928(a, func_002F2890(i));
+        func_001204B0(msg, (const char *)(func_00390760(0x4B)), a, b);
+        func_00374EE0(PS2_ADDR(msg));
+        if (func_0023A760(5) != 0) {
+            func_00102960(1);
+            func_0023A7D0(5);
         }
+        n->step++;
         break;
     case 2:
         if (CLOSED_OK()) {
             func_0023AA40();
-            if (func_0030E1F0() == 0) {
+            if (func_0030E1F0() == 0)
                 func_0030E140(0x2D, i, -1, -1);
-                n->step++;
-            }
+            n->step++;
         }
         break;
     case 3:
-        if (func_0030E1F0() == 2) {
+        if (func_0030E1F0() == 2)
             func_0030E100();
-            func_00120928(b, func_0030ABF0(r));
-            func_00120928(a, func_002F2890(i));
-            func_001204B0(g_007B4E60, (const char *)(func_00390760(0x4C)), a, b);
-            SHOW();
-            if (func_0023A760(0xE) != 0) {
-                func_00102960(1);
-                func_0023A7D0(0xE);
-            }
-            n->step++;
+        func_00120928(b, func_0030ABF0(r));
+        func_00120928(a, func_002F2890(i));
+        func_001204B0(msg, (const char *)(func_00390760(0x4C)), a, b);
+        func_00374EE0(PS2_ADDR(msg));
+        if (func_0023A760(0xE) != 0) {
+            func_00102960(1);
+            func_0023A7D0(0xE);
         }
+        n->step++;
         break;
     case 4:
         if (CLOSED_OK()) {
@@ -2619,10 +2616,11 @@ void func_00312980(void)
         o = func_002F7B10();
         cnt = 0;
         for (k = 0; k < m; k++, o++) {
-            int x = *o, found = 0;
+            int x = *o, found;
 
             if (x == (int)i)
                 continue;
+            found = 0;
             for (j = 0; j < n->count; j++) {
                 if (x == n->list[j]) {
                     found = 1;
@@ -3844,39 +3842,42 @@ int func_00316220(CmdRecord *p)
     return 0;
 }
 
-/* 0x00316420, 0x2F0 bytes. Command result: gold (1000 + 50 per region + 0-200, message 5), with
+/* 0x00316420, 0x2F0 bytes, matching. Command result: gold (1000 + 50 per region + 0-200, message 5), with
  * the trait func_002FBA40 a kind 0xC result (message 0xF), and the three values raised by up to
  * 20 each (message 0xC). */
 int func_00316420(CmdRecord *p)
 {
-    CmdResult *r = func_003155A0(p, 0);
-    int reg[28], v, t, a, b, c, m;
+    CmdResult *r;
+    int reg[28], v, n, a, b, c, m;
 
-    v = func_0030CB00(5) * 0x32 + func_002FB3B0(p->f) * 0x32 + 1000;
+    n = 0;
+    r = func_003155A0(p, 0);
+    v = func_002FB3B0(p->f) * 0x32;
+    m = func_0030CB00(5) * 0x32;
+    v = m + (v + 1000);
     r->kind = 0;
     r->v[0] = v / 10 * 10;
     func_001204B0(r->text, (const char *)(func_00390760(5)), func_0030CB80(v));
-    t = func_002FBA40(p->f);
-    if (t != 0) {
-        r = func_003155A0(p, 1);
+    if (func_002FBA40(p->f) != 0) {
+        n++;
+        r = func_003155A0(p, n);
         r->kind = 0xC;
         func_001204B0(r->text, (const char *)(func_00390760(0xF)));
     }
-    if (func_002F9390(p->f, 0) < 400 || func_002F9390(p->f, 1) < 400 || func_002F9390(p->f, 2) < 400) {
+    if ((int)func_002F9390(p->f, 0) < 400 || (int)func_002F9390(p->f, 1) < 400 || (int)func_002F9390(p->f, 2) < 400) {
         a = raise_by_20(p, 0);
         b = raise_by_20(p, 1);
         c = raise_by_20(p, 2);
-        r = func_003155A0(p, (t != 0) + 1);
+        r = func_003155A0(p, n + 1);
         r->kind = 1;
         r->v[0] = a;
         r->v[1] = b;
         r->v[2] = c;
         m = b < a ? a : b;
-        if (m <= c)
-            m = c;
+        m = c < m ? m : c;
         func_001204B0(r->text, (const char *)(func_00390760(0xC)), func_0030CB80(m));
-        func_003BA8F0(0x18, -1, -1, -1, -1);
     }
+    func_003BA8F0(0x18, -1, -1, -1, -1);
     func_003155C0(p, reg, func_002FB320(p->f, reg));
     return 0;
 }
@@ -4140,6 +4141,7 @@ int func_00317540(CmdRecord *p)
     u8 st[12], *hr;
     u32 *o, best;
     int h, n, s, base, fv, a, b, t, gain, tot, home;
+    char *name;
 
     func_002F7B10();
     func_002CAD90(st);
@@ -4150,23 +4152,35 @@ int func_00317540(CmdRecord *p)
     best = o[0];
     s = riding(best);
     hr = func_0019FBC0(h);
-    if (s < 8 || s - (int)hr[8] < 2)
-        base = s - (int)hr[8] < 2 ? 1000 : 0x5DC;
-    else
-        base = 2000;
-    fv = func_002FABC0(p->f);
-    a = PLAYER_BONUS(p->f, (u32)func_00327870() < 0x19F);
-    b = PLAYER_BONUS(p->f, SLOT_USED() != 0);
+    {
+        int lv = hr[8];
+
+        if (s > 7 && s - lv > 1)
+            base = 2000;
+        else if (s - lv > 1)
+            base = 0x5DC;
+        else
+            base = 1000;
+    }
+    fv = func_002FABC0(p->f) / 2;
+    a = 2;
+    if (func_002FB2A0(p->f) != 0 && is_officer(func_00327870()))
+        a = 6;
+    b = 2;
+    if (func_002FB2A0(p->f) != 0 && SLOT_USED() != 0)
+        b = 6;
     t = func_002FBE20(p->f);
-    gain = (t * 500 + base + fv / 2 + func_0030CB00(a) * 100 + func_0030CB00(b) * 100) * 2;
+    gain = t * 500 + (base + fv + func_0030CB00(a) * 100 + func_0030CB00(b) * 100);
     r->v[4] = *(int *)func_0019FBC0(h);
+    gain *= 2;
     r->v[3] = gain;
     tot = gain + *(int *)func_0019FBC0(h) < 99999 ? gain + *(int *)func_0019FBC0(h) : 99999;
     func_0038BE00(h, best, gain);
     r->kind = 0xE;
     r->v[1] = h;
     r->v[2] = best;
-    func_001204B0(r->text, (const char *)(func_00390760(0x12)), (char *)func_0019FBC0(h) + 0x13, func_0030CB80(r->v[3]),
+    name = (char *)func_0019FBC0(h) + 0x13;
+    func_001204B0(r->text, (const char *)(func_00390760(0x12)), name, func_0030CB80(r->v[3]),
                   func_0030CB80(tot));
     home = func_002FB2D0(p->f);
     func_003155C0(p, &home, 1);

@@ -213,23 +213,36 @@ int func_003F8E30(void)
 /* 0x003F90A0, 0x308 bytes. Builds the lists: entries 0-0x58 (not 0x13) that func_003A01A0
  * offers, in the list of their group (func_00313CB0); list 11 from the table at 0x0041DD60, then
  * 0x65; the rest of each list is 100. Shows list 11. */
+/* Appends entry `v` to list `g`. */
+static inline void picker_add(Picker *p, int g, int v)
+{
+    p->list[g][p->count[g]] = v;
+    p->count[g]++;
+}
+
+#pragma push
+#pragma opt_unroll_loops on
 void func_003F90A0(void)
 {
+    int i;
     Picker *p = PICKER();
     u8 *other = PS2_LOADP(u8 *, (((u8 *)func_002FC2C0()) + 0x6AC));
-    int i, g;
+    int g;
+    int *t;
 
     func_0011ED38(p->count, 0, 0x30);
     other[0x26] = 0;
     for (i = 0; i < 0x59; i++) {
         if (i != 0x13 && func_003A01A0(i) != 0 && (g = func_00313CB0(i)) < 12)
-            p->list[g][p->count[g]++] = i;
+            picker_add(p, g, i);
     }
-    for (i = 0; i < 9; i++)
-        if (func_003A01A0(g_0041DD60[i]) != 0)
-            p->list[11][p->count[11]++] = g_0041DD60[i];
-    p->list[11][p->count[11]] = 0x65;
-    p->count[11]++;
+    for (i = 0, t = g_0041DD60; i < 9; i++, t++) {
+        if (func_003A01A0(*t) != 0)
+            picker_add(p, 11, *t);
+    }
+    g = 11;
+    p->list[g][p->count[g]] = 0x65;
+    p->count[g]++;
     for (g = 0; g < 12; g++)
         for (i = p->count[g]; i < 10; i++)
             p->list[g][i] = 100;
@@ -238,11 +251,12 @@ void func_003F90A0(void)
     p->chosen = 0x0B;
     p->unknown_21c = -1;
     func_003F8E00(1);
-    g_007BFF10[0].speed = 1.0f;
     SBIT(g_007BFF10[0].flags, 0) = 0;
-    g_007BFF10[1].speed = 1.0f;
+    g_007BFF10[0].speed = 1.0f;
     SBIT(g_007BFF10[1].flags, 0) = 0;
+    g_007BFF10[1].speed = 1.0f;
 }
+#pragma pop
 
 /* 0x003F93B0, 0x228 bytes. Steps the two windows and, when visible, draws list 11 and the
  * entry's details. */

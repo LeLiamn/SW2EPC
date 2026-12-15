@@ -1817,7 +1817,26 @@ void func_001B8920(const char *s, int *w, int *h)
     (*g_0056CCC0) = cw;
 }
 
-/* 0x001B8980, 0x16C bytes. Draws the five windows (window 2 by its kind: list, plate or titled
+/* Window `k`'s own data (2: its mode bytes, 3 / 4: its portrait objects), else 0 (inlined). */
+static inline u8 *window_data(int k)
+{
+    u8 *p = 0;
+
+    switch (k) {
+    case 3:
+        p = g_00692AC0[0];
+        break;
+    case 2:
+        p = g_00693390;
+        break;
+    case 4:
+        p = g_00692DC0[0];
+        break;
+    }
+    return p;
+}
+
+/* 0x001B8980, 0x16C bytes, matching. Draws the five windows (window 2 by its kind: list, plate or titled
  * plate). */
 void func_001B8980(void)
 {
@@ -1828,19 +1847,28 @@ void func_001B8980(void)
 
         if (w->state == 0 || (w->state & 0x80))
             continue;
-        if (k == 4)
-            func_001B7D20(w, 4);
-        else if (k == 3)
-            func_001B5400(w, 3);
-        else if (k == 2) {
-            if (g_00693390[1] == 0)
-                func_001B4460(w, 2);
-            else if (g_00693390[1] == 1)
-                func_001B47A0(w, 2);
-            else if (g_00693390[1] == 2)
-                func_001B4D10(w, 2);
-        } else {
+        switch (k) {
+        case 0:
+        case 1:
             func_001B25A0(w, k);
+            break;
+        case 2: {
+            u8 *d = window_data(k);
+
+            if (d[1] == 0)
+                func_001B4460(w, k);
+            else if (d[1] == 1)
+                func_001B47A0(w, k);
+            else if (d[1] == 2)
+                func_001B4D10(w, k);
+            break;
+        }
+        case 3:
+            func_001B5400(w, k);
+            break;
+        case 4:
+            func_001B7D20(w, k);
+            break;
         }
     }
 }
@@ -1924,33 +1952,58 @@ void func_001B8D40(void)
 
 /* 0x001B8D70, 0x1BC bytes. Draws the menu's lines, the chosen one in its own colour (texts) or
  * its own packets. */
+/* A line's packet list: its packets (0x50 bytes each), their count and layer. */
+typedef struct {
+    u32 packets;
+    u8 n, layer;
+} PacketList;
+
 void func_001B8D70(void)
 {
-    u32 k;
+    MenuState *m = MENU_STATE;
+    int k;
 
-    for (k = 0; k < g_00693964; k++) {
-        MenuLine *l = &g_00693960[k];
-        u32 c0 = g_0056CCA4;
+    for (k = 0; k < m->count; k++) {
+        MenuLine *l = &SW2E_PGET(MenuLine *, m->lines)[k];
 
-        if (l->kind == 1) {
-            u32 *e = k == g_00693965 ? SW2E_PGET(u32 *, l->chosen) : SW2E_PGET(u32 *, l->normal);
-            int i;
+        switch (l->kind) {
+        case 0: {
+            u32 c0, c;
+            u32 *t;
 
-            for (i = 0; i < ((u8 *)e)[4]; i++)
-                func_00105900((u8 *)PS2_PTR(e[0]) + i * 0x50, ((u8 *)e)[5]);
-        } else if (l->kind == 0) {
-            u32 *t = k == g_00693965 ? SW2E_PGET(u32 *, l->chosen) : SW2E_PGET(u32 *, l->normal);
-            u8 c = k == g_00693965 ? g_00693967 : g_00693966;
-
-            g_0056CCA4 = c;
-            g_0056CCAC = c;
-            g_0056CCA8 = g_0056CCA4;
-            g_0056CCB0 = g_0056CCAC;
-            func_00146270((const unsigned char *)((const char *)PS2_PTR(t[4])), t[0], t[1], 5, 0);
+            if (k == m->chosen) {
+                c0 = g_0056CCA4;
+                t = SW2E_PGET(u32 *, l->chosen);
+                c = m->col_chosen;
+                g_0056CCA4 = c;
+                g_0056CCA8 = c;
+                g_0056CCAC = c;
+                g_0056CCB0 = c;
+                func_00146270((const unsigned char *)((const char *)PS2_PTR(t[4])), t[0], t[1], 5, 0);
+            } else {
+                c0 = g_0056CCA4;
+                c = m->col_normal;
+                t = SW2E_PGET(u32 *, l->normal);
+                g_0056CCA4 = c;
+                g_0056CCA8 = c;
+                g_0056CCAC = c;
+                g_0056CCB0 = c;
+                func_00146270((const unsigned char *)((const char *)PS2_PTR(t[4])), t[0], t[1], 5, 0);
+            }
+            g_0056CCA4 = c0;
             g_0056CCA8 = c0;
             g_0056CCAC = c0;
             g_0056CCB0 = c0;
-            g_0056CCA4 = c0;
+            break;
+        }
+        case 1: {
+            PacketList *e = k == m->chosen ? (PacketList *)SW2E_PGET(u32 *, l->chosen) : (PacketList *)SW2E_PGET(u32 *, l->normal);
+            int i;
+
+            for (i = 0; i < e->n; i++)
+                func_00105900((u8 *)PS2_PTR(e->packets) + i * 0x50, e->layer);
+            break;
+        }
         }
     }
 }

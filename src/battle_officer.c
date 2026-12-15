@@ -669,12 +669,16 @@ void func_00182C30(void);
 #pragma opt_common_subs off
 extern u8 g_006A3A30[][0xC0];            /* the battle officers */
 
-/* 0x001BB4F0, 0xD0 bytes. Brings record `o` (a player's officer) in as battle officer `b`: flag
+/* 0x001BB4F0, 0xD0 bytes, matching. Brings record `o` (a player's officer) in as battle officer `b`: flag
  * 4 or 8 by its side (+0x80 bit 4), a player, in use, linked to the record. */
 void func_001BB4F0(u8 *o, u8 *b)
 {
-    u32 v = U32(o, 0x80);
-    u32 f = 0x280 | ((v & 0x10) ? (u32)4 : (u32)8);
+    u32 f;
+    u32 v;
+
+    f = 0x280;
+    v = U32(o, 0x80);
+    f |= (v & 0x10) ? (u32)4 : (u32)8;
 
     if (v & 0x40)
         f |= 0x10;

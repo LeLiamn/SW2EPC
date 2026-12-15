@@ -338,6 +338,23 @@ What makes the compiler produce the game's exact code, learnt so far:
   static but are called from other files, values kept in caller-saved registers across calls into
   other files, `min.s`/`max.s`.
 
+### Rules found in the second 2026-12-15 pass (35.6 % -> 36.6 %)
+
+- Repeated `U32(p, off)` / `S32(u, off)` macro reads across calls make MWCC keep `p + off` in
+  extra saved registers (`addiu sN, base, off`). A declared local pointer to a struct view
+  (`struct {...} *w = (void *)u;`, then `w->field`) removes them; an inline cast does not.
+- `(u8 *)&struct_object` as a base local keeps the base in one register (`&g_X` of an array
+  symbol does not).
+- A parameter spill slot that is too high: copy the parameter into a local and use the local.
+- A byte local just below a small stack array: `struct { u8 pad[7]; u8 b; short a[4]; }`.
+- A loop bound giving `slti at` instead of v0: try `i <= N-1`.
+- Inner switches: cases in label order; a switch with no default when the original has none.
+- Step handlers: `if (f() == X) call();` usually wraps only that one call; the message and
+  `step++` after it run every time.
+- `opt_strength_reduction off` / `opt_propagation off` / `opt_loop_invariants off` in a push/pop
+  pair fit single functions whose loops keep `base + i*K` recomputed or a value reloaded.
+- A float product: go through a temporary (`float v = ...; x += (int)(v * sx / 20.0f);`).
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

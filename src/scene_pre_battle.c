@@ -819,21 +819,38 @@ void func_00221890(void)
 #define CHECK_MESSAGE(id) (func_003F1070(id) != 0 ?                                     \
     (g_00772D34 = g_00772D36, g_00772D38 = 0, g_00772D3C = 1, 1) : 0)
 
-/* 0x00221950, 0x15C bytes. Before the menu of an Empire battle: the warnings (messages 0x16,
+extern struct { u8 b[0x10]; } g_00772D30;
+/* CHECK_MESSAGE's set-up written through the object's base (0x00772D30). */
+#define SHOW_MESSAGE() do {                                             \
+        u8 *m_ = (u8 *)&g_00772D30;                                         \
+        m_[4] = m_[6];                                                  \
+        *(int *)(m_ + 8) = 0;                                           \
+        *(int *)(m_ + 0xC) = 1;                                         \
+    } while (0)
+
+/* 0x00221950, 0x15C bytes, matching. Before the menu of an Empire battle: the warnings (messages 0x16,
  * 6, 0x0D, 0x0E) that still have to be shown. Returns 1 while one is shown. */
 int func_00221950(int player)
 {
-    if (func_0036D2E0() == 0)
-        return 0;
-    if (CHECK_MESSAGE(0x16))
+    if (func_0036D2E0() != 0) {
+    if (func_003F1070(0x16) != 0) {
+        SHOW_MESSAGE();
         return 1;
-    if (func_0036D780() != 0 && CHECK_MESSAGE(6))
+    }
+    if (func_0036D780() != 0 && func_003F1070(6) != 0) {
+        SHOW_MESSAGE();
         return 1;
-    if (func_002208C0() != 0 && g_00749AE4[5 + player] > 3 && CHECK_MESSAGE(0x0D))
+    }
+    if (func_002208C0() != 0 && g_00749AE4[5 + player] >= 4 && func_003F1070(0x0D) != 0) {
+        SHOW_MESSAGE();
         return 1;
+    }
     if (func_0035F440() == 0 && (func_00220780() != 0 || func_002207F0() != 0) &&
-        CHECK_MESSAGE(0x0E))
+        func_003F1070(0x0E) != 0) {
+        SHOW_MESSAGE();
         return 1;
+    }
+    }
     return 0;
 }
 
@@ -844,7 +861,7 @@ int func_00221950(int player)
 int func_00221AB0(int player)
 {
     int port = 0;
-    unsigned short pressed, repeat;
+    int pressed, repeat;
     int count;
     u8 *cursor;
     u32 what;
@@ -935,7 +952,7 @@ int func_00221F40(int line)
 void func_00221F70(int player)
 {
     int port = 0;
-    unsigned short pressed, repeat;
+    int pressed, repeat;
 
     if (player == 0)
         port = 0;
@@ -1105,32 +1122,45 @@ void func_00222650(int reset)
 
 /* 0x002226D0, 0x1CC bytes. Page 3: lists the targets `group` can be sent to (at most 20) and
  * puts the cursor on its current one. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_002226D0(u8 **group)
 {
     u32 list[20];
-    u32 n, i, current_index = 0;
+    u8 *s = (void *)&g_00749B10;
+    u8 *t = s + 0x38;
+    u32 n, i, current_index;
     u32 current;
 
-    P3_GROUP_SET(group);
+    PS2_STOREP(u8 **, s + 0x54, group);
     n = func_00352FE0(PS2_LOADP(u8 *, group)[0x79], list, 0x14);
     current = PS2_ADDR(func_0033D270(group, PS2_LOADP(u8 *, group)[0x79]));
     if (current == 0)
         current = func_0034EC80(0);
+    current_index = 0;
     for (i = 0; i < n; i++)
         if (func_0034EC80(list[i]) == current)
             current_index = i;
-    P3_KIND = PS2_LOADP(u8 *, group)[0x79];
-    P3_TSCROLL = (u8)(current_index > 10 ? 10 : current_index);
-    P3_TCURSOR = (u8)current_index;
-    g_00749B10[0x3B] = 0;
-    func_00118850(P3_TLIST, 0x14);
+    {
+        u32 sc = current_index;
+
+        if (sc >= 11)
+            sc = 10;
+
+        t[0] = PS2_LOADP(u8 *, group)[0x79];             /* P3_KIND */
+        t[2] = (u8)sc;
+    }
+    t[1] = (u8)current_index;                        /* P3_TCURSOR */
+    t[3] = 0;
+    func_00118850(t + 4, 0x14);                      /* P3_TLIST */
     for (i = 0; i < n; i++)
-        P3_TLIST[i] = (u8)list[i];
-    P3_TCOUNT = (u8)n;
+        t[4 + i] = (u8)list[i];
+    t[0x18] = (u8)n;                                 /* P3_TCOUNT */
     if (n != 0)
         func_002225D0(current);
-    g_00749B68 = 3;
+    s[0x58] = 3;                                     /* g_00749B68 */
 }
+#pragma pop
 
 /* 0x002228A0, 0x6C bytes, matching. Whether `unit` can be given orders: active, none of the blocking
  * states, and of kind 0. */
@@ -1448,7 +1478,7 @@ void func_00223BB0(int player)
 {
     u32 other = (g_00749A1C + 1) % 2;
     int port = 0;
-    unsigned short pressed, repeat;
+    int pressed, repeat;
     char name[128], text[256];
 
     if (player == 0)
@@ -1531,15 +1561,32 @@ extern u8 *g_0045D2F0;
 #define g_0045D2F0_a (*(ps2ptr *)&g_0045D2F0)
 #define g_0045D2F0_SET(v) (g_0045D2F0 = (v))
 #endif
-extern u32 g_006AA580[6];                 /* a list ... */
-extern u32 g_006AA598;                    /* ... and its count */
+extern u32 g_006AA580[];                  /* a list (6 words) ... */
+extern u32 g_006AA598[];                  /* ... and its count */
 
 /* A map cell (inlined in the original, with a pointer test that is always true). */
-static u8 *map_cell(u8 *map, const u8 *pos)
+static inline u8 *map_cell(u8 *map, const u8 *pos)
 {
-    if (pos == 0 || pos[0] >= 0x20 || pos[1] >= 0x20)
+    if (pos == 0 || pos[0] < 0 || pos[0] >= 0x20 || pos[1] < 0 || pos[1] >= 0x20)
         return 0;
     return (*(u8 ***)(map + 4))[pos[0] + pos[1] * 0x20];
+}
+
+/* Removes `v` from the list at 0x006AA580 (inlined). */
+static inline void list_remove(u32 v)
+{
+    u32 *list = g_006AA580;
+    u32 *count = g_006AA598;
+    u32 i;
+
+    if (g_006AA598[0] == 0)
+        return;
+    for (i = 0; i < *count; i++)
+        if (v == list[i])
+            break;
+    for (; i < *count - 1; i++)
+        list[i] = list[i + 1];
+    g_006AA598[0]--;
 }
 
 /* 0x00224040, 0x18 bytes, matching. Page 10: back to choosing a slot (the first one when `reset`). */
@@ -1582,7 +1629,7 @@ void func_00224080(int reset)
 void func_002240A0(void)
 {
     u8 *map = g_0045D2F0;
-    u32 x, y, i;
+    u32 x, y;
 
     func_0034FE40(map);
     func_003535B0(map);
@@ -1602,14 +1649,8 @@ void func_002240A0(void)
             }
         }
     }
-    while (g_006AA598 != 0) {                     /* removes the first entry until empty */
-        for (i = 0; i < g_006AA598; i++)
-            if (g_006AA580[0] == g_006AA580[i])
-                break;
-        for (; i < g_006AA598 - 1; i++)
-            g_006AA580[i] = g_006AA580[i + 1];
-        g_006AA598--;
-    }
+    while (g_006AA598[0] != 0)                    /* removes the first entry until empty */
+        list_remove(g_006AA580[0]);
     func_00182350();
     func_001D5DC0();
     func_00354500();
@@ -1770,52 +1811,109 @@ void func_00224770(int *cursor, int *scroll, int count, int shown)
     *scroll = s;
 }
 
-/* Page 10's value list (modes 1 and 2): the cursor (func_002C5220, 9 shown), Left / Right a page
- * up / down, OK keeps the value when func_0029D000 accepts it (`empire`), Cancel goes back. */
-static void page10_values(int pad, int count, int empire)
-{
-    int port = pad == 0 ? 0 : (pad == 1 ? 1 : pad);
-    unsigned short pressed = PAD_PRESSED_N(port);
-    unsigned short repeat = PAD_REPEAT_N(port);
-    int shown = count < 10 ? count : 9;
+extern u8 g_0050074E[];   /* the pads' repeated buttons (+0x4E), 0x88 apart */
+#define PAD_REPEAT_R(p) ((unsigned short)(PAD_READY_R(p) ? *(unsigned short *)(g_0050074E + (p) * 0x88) : 0))
 
+/* 0x00224870, 0x284 bytes. Page 10, mode 1 (an Empire battle): the values of func_0029A5C0.
+ * Page 10's value list (modes 1 and 2, written out in both; b = g_00749B6C: +1 slot, +2 cursor,
+ * +3 scroll, +4 the choices): the cursor (func_002C5220, 9 shown), Left / Right a page up /
+ * down, OK keeps the value when func_0029D000 accepts it, Cancel goes back. */
+void func_00224870(int pad)
+{
+    u8 *b = g_00749B6C;
+    int port;
+    int pressed, repeat;
+    int count, shown;
+
+#ifdef SW2E_PC
+    port = pad;
+#endif
+    if (pad == 0)
+        port = 0;
+    else if (pad == 1)
+        port = 1;
+    pressed = PAD_PRESSED_R(port);
+    repeat = PAD_REPEAT_R(port);
+    count = func_0029A5C0(PS2_ADDR(b));
+    shown = count > 9 ? 9 : count;
+#define EMPIRE 1
+#define PORT port
     if (pressed & BTN_OK) {
-        if (func_0029D000(PS2_ADDR(g_00749B6C), P10_CURSOR, empire) == 0) {
-            SE(4);
-        } else {
+        if (func_0029D000(PS2_ADDR(b), b[2], EMPIRE) != 0) {
             SE(1);
-            P10_CHOICE[P10_SLOT] = P10_CURSOR;
+            b[4 + b[1]] = b[2];
             func_00224040(0);
+        } else {
+            SE(4);
         }
     } else if (pressed & BTN_CANCEL) {
         SE(2);
         func_00224040(0);
-    } else if (func_002C5220(port, &P10_SCROLL, &P10_CURSOR, shown & 0xFF, count & 0xFF) == 0) {
-        int c = P10_CURSOR, s = P10_SCROLL;
-
+    } else if (func_002C5220(PORT, b + 3, b + 2, shown & 0xFF, count & 0xFF) == 0) {
         if (repeat & BTN_LEFT) {
+            int c = b[2], s = b[3];
+
             func_00224770(&c, &s, count, shown);
-            P10_CURSOR = (u8)c;
-            P10_SCROLL = (u8)s;
+            b[2] = (u8)c;
+            b[3] = (u8)s;
         } else if (repeat & BTN_RIGHT) {
+            int c = b[2], s = b[3];
+
             func_00224650(&c, &s, count, shown);
-            P10_CURSOR = (u8)c;
-            P10_SCROLL = (u8)s;
+            b[2] = (u8)c;
+            b[3] = (u8)s;
         }
     }
 }
-
-/* 0x00224870, 0x284 bytes. Page 10, mode 1 (an Empire battle): the values of func_0029A5C0. */
-void func_00224870(int pad)
-{
-    page10_values(pad, func_0029A5C0(PS2_ADDR(g_00749B6C)), 1);
-}
+#undef EMPIRE
+#undef PORT
 
 /* 0x00224B00, 0x264 bytes. Page 10, mode 2 (a free battle): the values listed at set-up. */
 void func_00224B00(int pad)
 {
-    page10_values(pad, g_00749B91, 0);
+    u8 *b = g_00749B6C;
+    int pressed, repeat;
+    int count, shown;
+
+    if (pad == 0)
+        pad = 0;
+    else if (pad == 1)
+        pad = 1;
+    pressed = PAD_PRESSED_R(pad);
+    repeat = PAD_REPEAT_R(pad);
+    count = b[0x25];                 /* g_00749B91 */
+    shown = count > 9 ? 9 : count;
+#define EMPIRE 0
+#define PORT pad
+    if (pressed & BTN_OK) {
+        if (func_0029D000(PS2_ADDR(b), b[2], EMPIRE) != 0) {
+            SE(1);
+            b[4 + b[1]] = b[2];
+            func_00224040(0);
+        } else {
+            SE(4);
+        }
+    } else if (pressed & BTN_CANCEL) {
+        SE(2);
+        func_00224040(0);
+    } else if (func_002C5220(PORT, b + 3, b + 2, shown & 0xFF, count & 0xFF) == 0) {
+        if (repeat & BTN_LEFT) {
+            int c = b[2], s = b[3];
+
+            func_00224770(&c, &s, count, shown);
+            b[2] = (u8)c;
+            b[3] = (u8)s;
+        } else if (repeat & BTN_RIGHT) {
+            int c = b[2], s = b[3];
+
+            func_00224650(&c, &s, count, shown);
+            b[2] = (u8)c;
+            b[3] = (u8)s;
+        }
+    }
 }
+#undef EMPIRE
+#undef PORT
 
 #ifndef SW2E_PC
 typedef struct { void (*f[3])(int pad); } Handlers3;
@@ -2083,7 +2181,7 @@ void func_002256A0(int pad)
     int index = func_0017DC00(g_00749BB8);
     int count = func_0017DC30();
     int port = 0;
-    unsigned short pressed, repeat;
+    int pressed, repeat;
 
     if (pad == 0)
         port = 0;
@@ -2393,24 +2491,28 @@ void func_00226380(void)
 /* Opens the loading screen for the battle's stage: type 0x0D on stages 0x37 / 0x38 keeps
  * picture 0x0D (else 0x18), type 0x13 uses 0x13 on stage 0x4E (else 0x15), others their type
  * (inlined in the original, twice). */
-static void open_loading_screen(void)
+#define LS_STAGE() BATTLE_STAGE()
+#define LS_TYPE()  (g_00669DB8 != 2 ? g_00669DD4[0] : g_00669DD4[g_00669F98 % 5])
+static inline void open_loading_screen(void)
 {
-    if (BATTLE_TYPE() == 0x0D) {
-        if (BATTLE_STAGE() != 0x37 && BATTLE_STAGE() != 0x38)
-            func_002F15E0(g_00669DE8, 0x18);
-        else
+    if (LS_TYPE() == 0x0D) {
+        if (LS_STAGE() == 0x37 || LS_STAGE() == 0x38)
             func_002F15E0(g_00669DE8, 0x0D);
-    } else if (BATTLE_TYPE() == 0x13) {
-        if (BATTLE_STAGE() == 0x4E)
+        else
+            func_002F15E0(g_00669DE8, 0x18);
+    } else if (LS_TYPE() == 0x13) {
+        if (LS_STAGE() == 0x4E)
             func_002F15E0(g_00669DE8, 0x13);
         else
             func_002F15E0(g_00669DE8, 0x15);
     } else {
-        func_002F15E0(g_00669DE8, BATTLE_TYPE());
+        u32 w = g_00669DE8;
+
+        func_002F15E0(w, LS_TYPE());
     }
 }
 
-/* 0x00226570, 0x278 bytes. Scene 0x09 enter when a movie plays first: only the loading screen;
+/* 0x00226570, 0x278 bytes, matching. Scene 0x09 enter when a movie plays first: only the loading screen;
  * the update builds the battle (func_00227060). */
 void func_00226570(void)
 {
@@ -2423,7 +2525,7 @@ void func_00226570(void)
     g_0045D49C = 1;
 }
 
-/* 0x002267F0, 0x3F0 bytes. Scene 0x09 enter: the loading screen (mode 2: picture 0x16), the
+/* 0x002267F0, 0x3F0 bytes, matching. Scene 0x09 enter: the loading screen (mode 2: picture 0x16), the
  * battle's data, the menu (free battles) or scene 0x08's screens (Empire battles). */
 void func_002267F0(void)
 {
@@ -2438,29 +2540,37 @@ void func_002267F0(void)
     func_003F1580();
     if (g_00669F6C == 1 && g_00669DB8 == 1)
         func_003DD9A0();
-    if (g_00669DB8 != 3) {
-        if (g_00669DB8 == 2)
-            func_002F15E0(g_00669DE8, 0x16);
-        else
-            open_loading_screen();
+    switch (g_00669DB8) {
+    case 2:
+        func_002F15E0(g_00669DE8, 0x16);
+        break;
+    case 3:
+        break;
+    default:
+        open_loading_screen();
+        break;
     }
-    if (g_00669F6C == 1) {
+    switch (g_00669F6C) {
+    case 0:
+    case 2:
+        func_00226380();
+        func_001D42E0();
+        break;
+    case 1:
         func_001D42E0();
         func_00235A70();
         func_001B8F60(1, 6, 8);
-    } else if (g_00669F6C == 2 || g_00669F6C == 0) {
-        func_00226380();
-        func_001D42E0();
+        break;
     }
     func_00225B10();
     func_003E3D70();
     if (g_00669F6C == 1) {
         func_00376490(g_00749A0C, 0x62);
-    } else if (func_0036D310() == 0) {
+    } else if (func_0036D310() != 0) {
+        func_00376490(g_00749A0C, 0xC0);
+    } else {
         u32 a = g_00749A0C;
         func_00376490(a, func_003EF0D0(func_00363B90()));
-    } else {
-        func_00376490(g_00749A0C, 0xC0);
     }
     func_00376100(0, -1, -1);
 }
@@ -2692,7 +2802,6 @@ int func_00227060(float dt)
     return 1;
 }
 
-extern u8 g_00772D30[];
 #define g_00772D30_00227390 g_00772D30
 /* 0x002273B0, 0x174 bytes, matching. Scene 0x09 update: until the data is in, music 0x19 and the fade-in;
  * then the menu (or scene 0x08's screens for an Empire battle), unless func_003F1400 shows a

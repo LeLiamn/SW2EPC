@@ -8,6 +8,10 @@
  * with a question mark are hypotheses.
  */
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_003241C0   /* the original caller 0x00325710 passes the list as a pointer */
+int func_003241C0(int, int, int, int *, unsigned int *, unsigned int *, int, unsigned int *, int *);
+#endif
 #define SW2E_FILE_EMP_TURN_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -1339,8 +1343,13 @@ int func_00324910(int from, int to, u32 *list, int n, int *caught, int *ncaught,
             }
         }
         if (*ncaught != 0 || nfled != 0)
+#ifdef SW2E_PC
             res = func_003241C0(w, l, to, PS2_ADDR(caught), (u32 *)ncaught, fled, nfled,
                                 (u32 *)a9, a10);
+#else
+            res = func_003241C0(w, l, to, (int *)caught, (u32 *)ncaught, fled, nfled,
+                                (u32 *)a9, a10);
+#endif
     }
     *win = w;
     *lose = l;
@@ -1460,7 +1469,7 @@ int func_003256B0(int k, int x)
     return 0;
 }
 
-/* 0x00325710, 0x3F4 bytes. After-battle step 3: the battle's officers. The officers of both
+/* 0x00325710, 0x3F4 bytes, matching. After-battle step 3: the battle's officers. The officers of both
  * sides that fell in battle (0x0036B940) get 0x002F7410 (the last one is kept apart); the
  * player side's beaten officers that could be caught (0x003256B0, up to 6) go to the captured
  * list (+0x34, count +0x4C), the others of the battle's province to the fled list; then the
@@ -1470,72 +1479,102 @@ void func_00325710(void)
 {
     int *p = AFTER();
     int force = p[2], prov = p[5], from = p[3];
+    int last = 0x19F;
     u32 *offs = func_002F7B10();
-    u32 last = 0x19F, fled[8];
-    int nfled = 0, side, k, n;
+    u32 fled[8], *f;
+    int nfled, side, k, n, o;
 
     p[0x13] = 0;
+    nfled = 0;
+#ifdef SW2E_PC
     side = func_0036B260() != 0 ? 1 : 0;
+#else
+    side = (int)(func_0036B260() != 0 ? (void *)1 : (void *)0);
+#endif
     func_0036B260();
-    for (k = 0; k < 8; k++) {
-        u32 o = func_00337A10(func_00362160(0, k));
+    {
+        int q, j;
 
-        if (o < 0x19F && func_0036B940(0, k) != 0) {
-            func_002F7410(o);
-            last = o;
+        for (j = 0; j < 8; j++) {
+            q = func_00337A10(func_00362160(0, j));
+            if (turn_ofc_ok(q) && func_0036B940(0, j) != 0) {
+                last = q;
+                func_002F7410(q);
+            }
         }
     }
     if (func_0036B260() == 0) {
         for (k = 0; k < 8; k++) {
-            u32 o = func_00337A10(func_00362160(1, k));
-
-            if (o < 0x19F && func_0036B940(1, k) != 0) {
-                func_002F7410(o);
+            o = func_00337A10(func_00362160(1, k));
+            if (turn_ofc_ok(o) && func_0036B940(1, k) != 0) {
                 last = o;
+                func_002F7410(o);
             }
         }
     }
-    for (k = 0; k < 8; k++) {
-        u32 o = func_00337A10(func_00362160(side, k));
-
-        if (o < 0x19F && o != last) {
-            if (p[0x13] < 6 && func_003256B0(side, k) != 0)
+    k = 0;
+    f = fled;
+    for (; k < 8; k++) {
+        o = func_00337A10(func_00362160(side, k));
+        if (turn_ofc_ok(o) && last != o) {
+            if (p[0x13] < 6 && func_003256B0(side, k) != 0) {
                 p[0xD + p[0x13]++] = o;
-            else if (func_002F5CC0(o) == prov)
-                fled[nfled++] = o;
+            } else if (func_002F5CC0(o) == prov) {
+                *f = o;
+                nfled++;
+                f++;
+            }
         }
     }
     n = func_002F7D90(0, func_002F8160, from, 0, 1, 0);
-    for (k = 0; k < n; k++, offs++) {
-        u32 o = *offs;
-        int c = p[0x13], i;
+    k = 0;
+    if (k < n) {
+        u32 *g2 = &fled[nfled];
 
-        if (func_002F5CC0(o) != prov)
-            continue;
-        for (i = 0; i < c; i++) {
-            if (o == (u32)p[0xD + i])
-                break;
-        }
-        if (i < c)
-            continue;
-        for (i = 0; i < nfled; i++) {
-            if (o == fled[i])
-                break;
-        }
-        if (i < nfled)
-            continue;
-        if (c < 6)
-            p[0xD + p[0x13]++] = o;
-        else
-            fled[nfled++] = o;
+        do {
+            int c, i;
+            u32 q;
+
+            q = *offs;
+            if (func_002F5CC0(q) != prov)
+                continue;
+            c = p[0x13];
+            for (i = 0; i < c; i++) {
+                if (q == p[0xD + i])
+                    break;
+            }
+            if (i < c)
+                continue;
+            for (i = 0; i < nfled; i++) {
+                if (q == fled[i])
+                    break;
+            }
+            if (i < nfled)
+                continue;
+            if (c < 6) {
+                p[0xD + p[0x13]++] = q;
+            } else {
+                *g2 = q;
+                g2++;
+                nfled++;
+            }
+        } while (offs++, ++k < n);
     }
+#ifdef SW2E_PC
     func_003241C0(force, from, prov, PS2_ADDR(p + 0xD), (u32 *)(p + 0x13), fled, nfled,
                   (u32 *)(p + 6), p + 0xC);
+#else
+    func_003241C0(force, from, prov, p + 0xD, (u32 *)(p + 0x13), fled, nfled, (u32 *)(p + 6),
+                  p + 0xC);
+#endif
     if (p[0xC] != 0) {
         func_00374EE0(PS2_ADDR(func_00390760(0xC7)));
         func_00325360(4);
     } else if (p[0x13] != 0) {
-        func_00325360(func_002FB2A0(force) != 0 ? 7 : 8);
+        if (func_002FB2A0(force) != 0)
+            func_00325360(7);
+        else
+            func_00325360(8);
     } else {
         func_00325360(9);
     }

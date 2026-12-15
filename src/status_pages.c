@@ -7,6 +7,18 @@
  * with a question mark are hypotheses.
  */
 
+#ifndef SW2E_PC
+/* The original callers here pass the floats last (same registers: a0-a3 then f12..). */
+#define SW2E_OWN_PROTO_func_002C4F40
+void func_002C4F40(char *s, int x, int y, int a, int b, int c, float size);
+#define TEXT_AT(f, s, x, y, a, b, c) func_002C4F40(s, x, y, a, b, c, f)
+#define SW2E_OWN_PROTO_func_001A85D0
+void func_001A85D0(int x, int y, int z, int a, int b, int c, int layer, float v, float lo, float hi);
+#define GAUGE_AT(v, lo, hi, x, y, z, a, b, c, l) func_001A85D0(x, y, z, a, b, c, l, v, lo, hi)
+#else
+#define TEXT_AT(f, s, x, y, a, b, c) func_002C4F40(f, s, x, y, a, b, c)
+#define GAUGE_AT(v, lo, hi, x, y, z, a, b, c, l) func_001A85D0(v, lo, hi, x, y, z, a, b, c, l)
+#endif
 #define SW2E_FILE_STATUS_PAGES_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -296,19 +308,42 @@ void func_002B6340(u8 *pack, int x, int y, int alpha, int n, int layer)
     func_001ABEA0(pack, 0x30, x + w, y, 0, 0xE8 - w, 0x18, w, 0, 0xE8 - w, 0x18, alpha, layer, 0);
 }
 
-/* 0x002B64D0, 0x554 bytes. The status page of officer (or weapon kind?) `id`: window
+#ifdef SW2E_PC
+#define EXP_AT(k) (((u32 *)PS2_PTR(0x00428348))[k])
+#else
+extern u8 g_00426620[];
+#define EXP_AT(k) (*(u32 *)(g_00426620 + (k) * 4 + 0x1D28))      /* the experience table 0x00428348 */
+#endif
+typedef struct { int v[8]; } Icons8;
+#ifdef SW2E_PC
+#define ICONS_TAB (*(Icons8 *)PS2_PTR(0x004120A0))
+#define STR_D "%d"
+#define STR_3D "%3d"
+#else
+extern int g_004120A0[];
+#define ICONS_TAB (*(Icons8 *)g_004120A0)
+extern char g_00441820[], g_00441828[];   /* "%d", "%3d" */
+#define STR_D g_00441820
+#define STR_3D g_00441828
+#endif
+
+/* 0x002B64D0, 0x554 bytes, matching. The status page of officer (or weapon kind?) `id`: window
  * (func_002B5990), name and mark, level (experience table 0x428348, 20 steps) and experience
  * with a gauge (out of 99999), then the eight stats (current / base from func_003A0630.. /
  * func_002F5D30.., gauges out of 350 for the first two, 250 for the others; colour 6 when below
- * base) with their icons, and the bottom line (func_003B55E0, func_003B5300 when below 4). */
+ * base) with their icons (a copy of table 0x4120A0), and the bottom line (func_003B55E0,
+ * func_003B5300 when below 4). */
 void func_002B64D0(u8 *pack, int x, int y, int z, int w, int h, int alpha, int layer, int id)
 {
+    Icons8 icons;
     char text[64];
     u32 exp;
-    int level, colour, i, gauge;
-    int value = 0, base = 0, max = 0;
+    int level, colour, gauge, n;
+    u8 i;
+    int value, base, max;
     float ratio;
 
+    icons = ICONS_TAB;
     func_002B5990(PS2_ADDR(pack), x, y, z, w, h, alpha, layer);
     func_003B4FE0(func_0030AAD0(func_002F5890(id)), x + 0x54, y + 8, 0, layer);
     if (func_003A0A30(id) != 0)
@@ -316,21 +351,27 @@ void func_002B64D0(u8 *pack, int x, int y, int z, int w, int h, int alpha, int l
 
     exp = func_003A05B0(id);
     level = 0;
-    for (i = 0; (u8)i < 0x14; i = (u8)(i + 1)) {
-        if (exp < *(u32 *)PS2_PTR(0x00428348 + (u8)i * 4))
+    for (i = 0; i <= 0x13; i++) {
+        if (EXP_AT(i) > exp)
             break;
         level++;
     }
-    colour = level < 0x14 ? 6 : 1;
-    func_001204B0(text, "%d", level);
-    func_002C4F40(14.0f, text, x + 0x54, y + 0x1F, layer, 0, colour);
+    if (level >= 0x14)
+        colour = 1;
+    else
+        colour = 6;
+    func_001204B0(text, STR_D, level);
+    TEXT_AT(14.0f, text, x + 0x54, y + 0x1F, layer, 0, colour);
     func_002D67E0(9, x + 0x10, y + 0x1E, 0, layer, 0x80);
 
-    colour = (int)exp < 99999 ? 6 : 1;
+    if (99999 <= (int)exp)
+        colour = 1;
+    else
+        colour = 6;
     ratio = (float)(int)exp / 99999.0f;
-    func_001204B0(text, "%d", exp);
-    func_002C4F40(14.0f, text, x + 0x54, y + 0x31, layer, 0, colour);
-    func_001A85D0(ratio, 0.0f, 1.0f, x + 0x54, y + 0x43, 0, 5, 0, 0x60, layer);
+    func_001204B0(text, STR_D, exp);
+    TEXT_AT(14.0f, text, x + 0x54, y + 0x31, layer, 0, colour);
+    GAUGE_AT(ratio, 0.0f, 1.0f, x + 0x54, y + 0x43, 0, 5, 0, 0x60, layer);
     func_002D67E0(8, x + 0x10, y + 0x30, 0, layer, 0x80);
 
     for (i = 0; i < 8; i++) {
@@ -376,22 +417,21 @@ void func_002B64D0(u8 *pack, int x, int y, int z, int w, int h, int alpha, int l
             max = 250;
             break;
         }
-        colour = value < base ? 6 : 1;
+        if (base <= value)
+            colour = 1;
+        else
+            colour = 6;
         ratio = (float)value / (float)max;
-        func_001204B0(text, "%3d", value);
-        func_002C4F40(14.0f, text, x + 0xBA, y + 0x53 + i * 0x12, layer, 0, colour);
-        gauge = i + 6;
-        if (gauge > 10)
-            gauge = 10;
-        func_001A85D0(ratio, 0.0f, 1.0f, x + 0x54, y + 0x56 + i * 0x12, 0, gauge, 0, 0x60, layer);
+        func_001204B0(text, STR_3D, value);
+        TEXT_AT(14.0f, text, x + 0xBA, y + 0x53 + i * 0x12, layer, 0, colour);
+        GAUGE_AT(ratio, 0.0f, 1.0f, x + 0x54, y + 0x56 + i * 0x12, 0, i + 6 > 10 ? 10 : i + 6, 0, 0x60, layer);
     }
     for (i = 0; i < 8; i++)   /* the stat icons (table 0x4120A0: 0..7) */
-        func_002D67E0(*(int *)PS2_PTR(0x004120A0 + i * 4), x + 0x10, y + 0x52 + i * 0x12, 0,
-                      layer, 0x80);
+        func_002D67E0(icons.v[i], x + 0x10, y + 0x52 + i * 0x12, 0, layer, 0x80);
     func_003B55E0(x + 0x10, y + 0xE2, 0, layer);
-    i = func_002F5AA0(id);
-    if (i < 4)
-        func_003B5300(i, x + 0x54, y + 0xE2, 0, layer);
+    n = func_002F5AA0(id);
+    if (n < 4)
+        func_003B5300(n, x + 0x54, y + 0xE2, 0, layer);
 }
 
 /* set_alpha written out (inlined in the strip). */
@@ -402,7 +442,7 @@ void func_002B64D0(u8 *pack, int x, int y, int z, int w, int h, int alpha, int l
         func_00105230(p_, (layer));                                     \
     } while (0)
 
-/* 0x002B6A30, 0x54C bytes. The 28-entry strip page (window func_002B5C60): mode 0-2 draw the two
+/* 0x002B6A30, 0x54C bytes, matching. The 28-entry strip page (window func_002B5C60): mode 0-2 draw the two
  * scroll arrows (images 0x32/0x33, the one of the scroll direction blinking with 0x794FC4; mode 3
  * none), the cursor frame on slot `sel` (blinking with 0x794FAC), then six slots starting at entry
  * (cur - sel) mod 28, each a frame (func_001A93A0) with the entry's icon (func_002C5C10), the
@@ -416,6 +456,7 @@ void func_002B6A30(u8 *pack, int x, int y, int z, int w, int h, int alpha, int l
     int i, k, sx;
     u8 *frames[6];
     u8 *f;
+    int lay;
 
     func_002B5C60(pack, x, y, z, w, h, alpha, layer);
     blink = (u8)func_002C5AE0(BLINK_REC(0x00794FC4));
@@ -461,13 +502,14 @@ void func_002B6A30(u8 *pack, int x, int y, int z, int w, int h, int alpha, int l
     func_001ABE40(pack, 0, sx, y + 0x1F, -1, 0x40, 0x48, blink, 4, 1);
     SET_ALPHA(0x8000000044ULL, 4);
 
+    lay = layer;
     k = (cur + 0x1C - sel) % 0x1C;
     for (i = 0; i < 6; i++) {
         if (k == 0x1C) {   /* never true after the modulo (kept from the original) */
             if (i == sel)
-                func_001ABE40(pack, 0x49, x + 0x34 + i * 0x28, y + 0x1F, layer, 0x34, 0x27, 0x80, 3, 1);
+                func_001ABE40(pack, 0x49, x + 0x34 + i * 0x28, y + 0x1F, lay, 0x34, 0x27, 0x80, 3, 1);
             else
-                func_001ABE40(pack, 0x49, x + 0x34 + i * 0x28, y + 0x1F, layer, 0x28, 0x1E, 0x80, 2, 1);
+                func_001ABE40(pack, 0x49, x + 0x34 + i * 0x28, y + 0x1F, lay, 0x28, 0x1E, 0x80, 2, 1);
         }
         if (k < 0x1D) {
             if (i == sel) {
@@ -548,13 +590,6 @@ int func_002B7200(u8 *pack, int a1, int mode, u8 sel, u8 cursor, u8 cur)
     func_0029C2D0(kind, (u8)cursor, PS2_ADDR(skills));
     return 0;
 }
-
-#ifdef SW2E_PC
-#define EXP_AT(k) (((u32 *)PS2_PTR(0x00428348))[k])
-#else
-extern u8 g_00426620[];
-#define EXP_AT(k) (*(u32 *)(g_00426620 + (k) * 4 + 0x1D28))      /* the experience table 0x00428348 */
-#endif
 
 /* 0x002B7C30, 0x170 bytes, matching. The record page of `id`: its level (experience table 0x428348,
  * halved, at most 6) and text (func_0019B2E0 when `alt`, else func_0019B280) drawn by

@@ -311,8 +311,8 @@ int func_001BF590(u32 stage)
  * (one army: 20 % chance of mode 6), random formations, morale, items and flags. */
 void func_001BF5E0(int two_armies)
 {
-    u32 stage, side, slot, i, weather = 0;
-    int fixed = 0, mode;
+    u32 stage, side, slot, i, weather;
+    int fixed, mode;
     u32 forces[2];
     u32 pairs[2][2];
     u32 flags[4];
@@ -320,6 +320,7 @@ void func_001BF5E0(int two_armies)
     func_003630C0();
     stage = func_001BF4C0();
     func_00362350(stage);
+    fixed = 0;
     if (func_001BEBB0() != 0 && func_001BF590(stage) != 0)
         fixed = 1;
     forces[0] = random16() % 6;
@@ -327,8 +328,10 @@ void func_001BF5E0(int two_armies)
         forces[1] = random16() % 6;
     while (forces[1] == forces[0]);
     if (forces[0] == 5 && forces[1] != 5) {
+        u32 t = forces[0];
+
         forces[0] = forces[1];
-        forces[1] = 5;
+        forces[1] = t;
     }
 
     for (side = 0; side < 2; side++) {
@@ -350,6 +353,7 @@ void func_001BF5E0(int two_armies)
         }
     }
 
+    weather = 0;
     if (two_armies == 0) {
         func_003620E0(0, 6);
         if (func_003620E0(0, 6) < OFFICER_NONE && random16() % 100 < 20)
@@ -359,14 +363,14 @@ void func_001BF5E0(int two_armies)
     if (two_armies != 0)
         func_003622F0(1, 1);
     if ((random16() & 1) == 0) {
-        if (weather < 6 || weather > 7)
-            mode = random16() % 100 < 50 ? 0 : 2;
-        else
+        if (weather >= 6 && weather < 8)
             mode = random16() % 100 < 50 ? 1 : 3;
-    } else if (weather < 6 || weather > 7) {
-        mode = 4;
-    } else {
+        else
+            mode = random16() % 100 < 50 ? 0 : 2;
+    } else if (weather >= 6 && weather < 8) {
         mode = 5;
+    } else {
+        mode = 4;
     }
     func_00362550(mode);
     func_00362590(0);
@@ -401,14 +405,18 @@ void func_001BF5E0(int two_armies)
         }
         func_00362BD0(side, slot, 0);
         func_00362CB0(side, random16() % 91 + 90);
-        func_00362C50(side, slot + 1 == 0 ? 0 : (int)(random16() % (slot + 1)));
+        func_00362C50(side, slot + 1 != 0 ? (int)(random16() % (slot + 1)) : 0);
     }
     for (side = 0; side < 2; side++)
         func_00362630(side, random16() % 11);
     func_003627C0(1);
-    for (i = 0; i < 4; i++)
-        flags[i] = random16() % 100 < 50;
-    if (weather > 5 && weather < 8)
+    {
+        u32 k;
+
+        for (k = 0; k < 4; k++)
+            flags[k] = random16() % 100 < 50;
+    }
+    if (weather >= 6 && weather < 8)
         flags[0] = 1;
     func_00362690(flags[0], flags[1], flags[2], flags[3]);
 

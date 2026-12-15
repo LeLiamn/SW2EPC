@@ -260,122 +260,132 @@ void func_001185B0(Vec4 *to, u32 n)
 #endif
 }
 
-/* 0x001185E0, 0x268 bytes. Fills `n` bytes with `c`: bytes up to a 16-byte boundary, bytes at
+/* A quadword (lq / sq copies). */
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) RtQuad;
+
+/* 0x001185E0, 0x268 bytes, matching. Fills `n` bytes with `c`: bytes up to a 16-byte boundary, bytes at
  * the end, quadwords between. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_001185E0(u8 *to, u32 n, u8 c)
 {
-    u8 pattern[16];
-    u32 *q, *p;
-    int head, i, quads;
-    u32 tail;
+    RtQuad pattern;
+    RtQuad *q;
+    int head, i, quads, tail;
+    u32 k;
+    u8 *p;
 
     if (n < 0x10) {
-        u32 k;
-
-        for (k = 0; k < n; k++)
+        k = 0;
+        if (n != 0) {
+            do {
+                k++;
+                *to++ = c;
+            } while (k < n);
+        }
+    } else {
+        q = (RtQuad *)(((sw2e_uptr)to + 0xF) & ~0xF);
+        head = (u8 *)q - to;
+        for (i = 0; i < head; i++)
             *to++ = c;
-        return;
-    }
-    q = (u32 *)(((sw2e_uptr)to + 0xF) & ~0xF);
-    head = (u8 *)q - to;
-    for (i = 0; i < head; i++)
-        *to++ = c;
-    tail = (n - head) & 0xF;
-    quads = (n - head) - tail;
-    to += quads;
-    for (i = 0; i < (int)tail; i++)
-        *to++ = c;
-    for (i = 0; i < 16; i++)
-        pattern[i] = c;
-    p = (u32 *)pattern;
-    for (i = 0; i < quads / 16; i++, q += 4) {
-        q[0] = p[0];
-        q[1] = p[1];
-        q[2] = p[2];
-        q[3] = p[3];
+        n -= head;
+        tail = n & 0xF;
+        quads = n - tail;
+        to += quads;
+        for (i = 0; i < tail; i++)
+            *to++ = c;
+        k = 0;
+        p = (u8 *)&pattern;
+        do {
+            k++;
+            *p++ = c;
+        } while (k < 16);
+        for (i = 0; i < quads / 16; i++)
+            *q++ = pattern;
     }
 }
+#pragma pop
 
-/* 0x00118850, 0x268 bytes. Clears `n` bytes, the same way. */
+/* 0x00118850, 0x268 bytes, matching. Clears `n` bytes, the same way. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_00118850(u8 *to, u32 n)
 {
-    u8 pattern[16];
-    u32 *q, *p;
-    int head, i, quads;
-    u32 tail;
+    RtQuad pattern;
+    RtQuad *q;
+    int head, i, quads, tail;
+    u32 k;
+    u8 *p;
 
     if (n < 0x10) {
-        u32 k;
-
-        for (k = 0; k < n; k++)
+        k = 0;
+        if (n != 0) {
+            do {
+                k++;
+                *to++ = 0;
+            } while (k < n);
+        }
+    } else {
+        q = (RtQuad *)(((sw2e_uptr)to + 0xF) & ~0xF);
+        head = (u8 *)q - to;
+        for (i = 0; i < head; i++)
             *to++ = 0;
-        return;
-    }
-    q = (u32 *)(((sw2e_uptr)to + 0xF) & ~0xF);
-    head = (u8 *)q - to;
-    for (i = 0; i < head; i++)
-        *to++ = 0;
-    tail = (n - head) & 0xF;
-    quads = (n - head) - tail;
-    to += quads;
-    for (i = 0; i < (int)tail; i++)
-        *to++ = 0;
-    for (i = 0; i < 16; i++)
-        pattern[i] = 0;
-    p = (u32 *)pattern;
-    for (i = 0; i < quads / 16; i++, q += 4) {
-        q[0] = p[0];
-        q[1] = p[1];
-        q[2] = p[2];
-        q[3] = p[3];
+        n -= head;
+        tail = n & 0xF;
+        quads = n - tail;
+        to += quads;
+        for (i = 0; i < tail; i++)
+            *to++ = 0;
+        k = 0;
+        p = (u8 *)&pattern;
+        do {
+            k++;
+            *p++ = 0;
+        } while (k < 16);
+        for (i = 0; i < quads / 16; i++)
+            *q++ = pattern;
     }
 }
+#pragma pop
 
-/* 0x00118AC0, 0x3D4 bytes. Copies `n` bytes: up to 0x1B800 with memcpy; larger blocks byte by
+/* 0x00118AC0, 0x3D4 bytes, matching. Copies `n` bytes: up to 0x1B800 with memcpy; larger blocks byte by
  * byte up to the source's 16-byte boundary and at the end, and in between by quadwords through
  * a 4 KB buffer on the stack (256 quadwords at a time). As in the original, the quadwords are
  * written from `to` itself, not after the first bytes: the copy is right only when the source is
  * 16-aligned (as the callers' are?). */
+#pragma push
+#pragma opt_unroll_loops on
 void func_00118AC0(u32 *to, u8 *from, u32 n)
 {
-    u32 buffer[1024];
-    u32 *q;
+    RtQuad buffer[256];
+    int head, i, quads, tail, chunk;
+    RtQuad *q, *dq;
     u8 *d;
-    int head, i, quads, chunk;
-    u32 tail;
 
     if (n <= 0x1B800) {
         func_0011EB80(to, from, n);
         return;
     }
-    q = (u32 *)(((sw2e_uptr)from + 0xF) & ~0xF);
-    head = (u8 *)q - from;
     d = (u8 *)to;
+    q = (RtQuad *)(((sw2e_uptr)from + 0xF) & ~0xF);
+    head = (u8 *)q - from;
     for (i = 0; i < head; i++)
         *d++ = *from++;
-    tail = (n - head) & 0xF;
-    quads = (n - head) - tail;
+    n -= head;
+    tail = n & 0xF;
+    quads = n - tail;
     from += quads;
     d += quads;
-    for (i = 0; i < (int)tail; i++)
+    for (i = 0; i < tail; i++)
         *d++ = *from++;
     chunk = 0x100;
+    dq = (RtQuad *)to;
     for (quads /= 16; quads > 0; quads -= chunk) {
-        u32 *b;
-
-        if (quads <= chunk)
-            chunk = quads;
-        for (i = 0, b = buffer; i < chunk; i++, q += 4, b += 4) {
-            b[0] = q[0];
-            b[1] = q[1];
-            b[2] = q[2];
-            b[3] = q[3];
-        }
-        for (i = 0, b = buffer; i < chunk; i++, to += 4, b += 4) {
-            to[0] = b[0];
-            to[1] = b[1];
-            to[2] = b[2];
-            to[3] = b[3];
-        }
+        chunk = chunk < quads ? chunk : quads;
+        for (i = 0; i < chunk; i++)
+            buffer[i] = *q++;
+        for (i = 0; i < chunk; i++)
+            *dq++ = buffer[i];
     }
 }
+#pragma pop

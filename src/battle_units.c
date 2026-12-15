@@ -210,7 +210,7 @@ extern Unit *g_00574DA0[];               /* the units to draw */
 extern int g_0045D2C8;                   /* (small data) the side in the duel view */
 void func_0017A920(u8 *c);
 
-/* 0x00177F80, 0x238 bytes. Starts the battlefield managers: the sub-managers, the 64 effect
+/* 0x00177F80, 0x238 bytes, matching. Starts the battlefield managers: the sub-managers, the 64 effect
  * records, both players' cursors, the 143 units (reset and given their slot numbers), the two
  * grids, then the counters and the draw list. */
 void func_00177F80(void)
@@ -218,6 +218,7 @@ void func_00177F80(void)
     u8 *e;
     int i;
     u32 *q;
+    u8 *c, *u, *a, *b;
 
     func_0024BCA0();
     func_001BC8C0();
@@ -244,17 +245,18 @@ void func_00177F80(void)
         S16(e, 0x94) = (short)i;
     }
     g_0045D2BC = 0;
-    for (i = 0; i < 2; i++) {
-        func_0017A920(g_005B4BC0[i]);
-        BIT(g_005B4BC0[i], 0x230, 0) = 0;
+    for (c = g_005B4BC0[0], i = 0; i < 2; i++, c += 0x240) {
+        func_0017A920(c);
+        BIT(c, 0x230, 0) = 0;
     }
-    for (i = 0; i < 0x8F; i++) {
-        func_00164680(g_00574DE0[i]);
-        U32(g_005AD490[i], 0) = 0;
-        U32(g_005AD490[i], 4) = 0;
-        func_001646C0(g_00574DE0[i], (u8)i);
-        U32(g_005ACBA0[i], 0) = 0;
-        U32(g_005ACBA0[i], 4) = 0;
+    for (u = g_00574DE0[0], a = g_005AD490[0], i = 0, b = g_005ACBA0[0]; i < 0x8F;
+         i++, u += 0x630, b += 0x10, a += 0x10) {
+        func_00164680(u);
+        U32(a, 0) = 0;
+        U32(a, 4) = 0;
+        func_001646C0(u, (u8)i);
+        U32(b, 0) = 0;
+        U32(b, 4) = 0;
     }
     g_0045D2AC = 0;
     g_0045D2B0 = 0;

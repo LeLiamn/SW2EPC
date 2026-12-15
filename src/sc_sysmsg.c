@@ -869,8 +869,8 @@ void func_0023E620(u8 *box, u8 *w, char *text, u16 *a)
     p = func_0035DCD0(a[0]);
     func_00183670(PS2_ADDR((float *)unit_pos(p)));
     u = UNIT(a[1]);
-    pos = *(Pos2 *)unit_pos(u);
     t = 1;
+    pos = *(Pos2 *)unit_pos(u);
     if (u[0x79] == t)
         t = 0;
     func_0022F120(f, (unsigned char *)(fmt), (u8 *)TEXT(g_005BA6C0, t), 0, 0);

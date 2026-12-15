@@ -55,7 +55,8 @@ typedef struct {
 } WindowAnim;
 
 extern WindowAnim g_00772320[34];
-extern u8 g_007725C8[4];                  /* a gauge (func_002C5AC0 / func_002C5AE0) */
+extern u8 g_007725C8[];                   /* a gauge (func_002C5AC0 / func_002C5AE0) */
+#define G_7725C8 g_007725C8
 extern float g_007725E0;                  /* page 5's marker angle */
 extern u32 g_007725E4[];                 /* frames since the page opened (lines slide in) */
 extern int g_007725E8;                    /* the player of page 5 */
@@ -152,6 +153,10 @@ typedef struct { int x, y, icon; } MenuLine;
 extern MenuLine g_00410E60[4], g_00410E90[8], g_00410EF0[2], g_00410F10[4];
 extern int g_00410F40[22], g_00410FA0[22];            /* per page: help kinds */
 extern struct { int x, y, tex; } g_00442030[2];       /* per player: a marker */
+extern int g_00442034[], g_00442038[];   /* its y and texture, reached as separate tables */
+#define MARKER_X ((int *)g_00442030)
+#define MARKER_Y g_00442034
+#define MARKER_TEX g_00442038
 
 void func_002911C0(void);
 void func_00290390(int x, int y, int a, int b);
@@ -669,7 +674,7 @@ void func_00280F30(void)
                             (icon) == 0x0D ? func_0022FF90() : (icon) == 1 ? func_0022FF30() : 1)
 
 /* One menu line, sliding in from the left with the frames since the page opened (inlined). */
-static void draw_line(const MenuLine *line, int i, int bright, int offered, int arg)
+static inline void draw_line(const MenuLine *line, int i, int bright, int offered, int arg)
 {
     u64 *p;
     u32 grey = (u32)((bright ? 1.0f : 0.675f) * 128.0f) & 0xFF;
@@ -741,7 +746,7 @@ int func_00281CD0(int page)
     return kinds.k[page];
 }
 
-/* 0x00281D20, 0x2F8 bytes. Steps the frame window; on a page other than 0 with two armies, also
+/* 0x00281D20, 0x2F8 bytes, matching. Steps the frame window; on a page other than 0 with two armies, also
  * the marker of the player using the menu. */
 void func_00281D20(int page, int player)
 {
@@ -751,17 +756,24 @@ void func_00281D20(int page, int player)
     (*g_007725F4) = !func_001AE550(1.0f, &g_00772320[0], pos, &alpha, 0);
     if (page != 0 && (g_00669F60 & 2) != 0) {
         u64 *p;
-        int u, v;
+        int tex = MARKER_TEX[player * 3] + 0x3F53;
+        int u, v, yy, xx, x, y;
 
-        SPRITE_BEGIN(p, (*g_0068F0F8), g_00442030[player].tex + 0x3F53);
+        p = (u64 *)func_00105860(func_00106C90((*g_0068F0F8), tex), 0);
+        p[3] = func_00106C90((*g_0068F0F8), tex);
         (*g_007725F4) = !func_001AE550(1.0f, &g_00772320[12], pos, &alpha, 0) || (*g_007725F4) != 0;
-        u = g_00442030[player].x;
-        v = g_00442030[player].y;
+        y = pos[1];
+        v = MARKER_Y[player * 3];
+        x = pos[0];
+        u = MARKER_X[player * 3];
         p[4] = GREY(0x80);
         p[5] = GS_UV(u, v);
         p[7] = GS_UV(u + 0x1E, v + 0x16);
-        p[6] = GS_XY(pos[0], pos[1]);
-        p[8] = GS_XY(pos[0] + 0x20, pos[1] + 0x18);
+        yy = SCALE_Y(y);
+        p[6] = (long long)(x * 16 + 0x7000) | (long long)((yy * 16 - 0xE00) / g_70000154 + 0x8000) << 16 | (u64)0xFFFE << 32;
+        yy = SCALE_Y(y + 0x18);
+        xx = (x + 0x20) * 16 + 0x7000;
+        p[8] = (long long)xx | (long long)((yy * 16 - 0xE00) / g_70000154 + 0x8000) << 16 | (u64)0xFFFE << 32;
         func_00105900((unsigned char *)(p), 0);
     }
 }
@@ -947,7 +959,7 @@ void func_00282B00(int x, int y, int z, int arg, u8 alpha, int kind)
 /* One sprite of texture 0x3F7C (u 0xE0-0xFF, v 0x30-0x3F) at (x, y), 32 x 16 (inlined). */
 #define MARK_SPRITE(rgba) do {                                          \
         SPRITE_BEGIN(p, (*g_0068F0F8), 0x3F7C);                            \
-        p[4] = GREY(alpha);                                             \
+        p[4] = (long long)(int)(alpha & 0xFF) << 24 | 0x3F80000000808080LL; \
         p[5] = 0x03080E08;                                              \
         p[7] = 0x03F80FF8;                                              \
         p[6] = GS_XY(x, y);                                             \
@@ -956,7 +968,7 @@ void func_00282B00(int x, int y, int z, int arg, u8 alpha, int kind)
         func_00105900((unsigned char *)(p), arg);                                          \
     } while (0)
 
-/* 0x00283280, 0x374 bytes. A mark, then the same added at `alpha`. */
+/* 0x00283280, 0x374 bytes, matching. A mark, then the same added at `alpha`. */
 void func_00283280(int x, int y, int w, int h, u8 alpha, int arg)
 {
     u64 *p;
@@ -968,97 +980,118 @@ void func_00283280(int x, int y, int w, int h, u8 alpha, int arg)
 }
 
 
-/* An item's slot (texture `tex`, u 0x100-0x16F, v 0xC0-0xD3) lit when func_002F4900 is 1
- * (inlined). */
-#define ITEM_SPRITE(tex, xy0, xy1, lit) do {                      \
-        u32 g_;                                                         \
-        SET_BLEND(BLEND_ADD, 0);                                        \
-        SPRITE_BEGIN(p, (*g_0068F0F8), (tex));                             \
-        p[4] = GREY(alpha);                                             \
+/* An item's slot (u 0x100-0x16F, v 0xC0-0xD3) lit when func_002F4900 is 1 (inlined; the
+ * sprite is begun by the caller). */
+#define ITEM_GREY(a) ((long long)(int)((a) & 0xFF) << 24 | 0x3F80000000808080LL)
+#define ITEM_SPRITE(xy0, xy1, lit) do {                                \
+        u64 g_;                                                         \
+        p[4] = ITEM_GREY(alpha);                                        \
         p[5] = 0x0C081008;                                              \
         p[7] = 0x0D3816F8;                                              \
         p[6] = (xy0);                                                   \
         p[8] = (xy1);                                                   \
-        g_ = (lit) == 1 ? 0x80 : 0x4A;                                  \
-        p[4] = GS_RGBAQ(g_, g_, g_, alpha);                             \
-        func_00105900((unsigned char *)(p), 0);                                            \
+        g_ = (u8)((lit) == 1 ? 0x80 : 0x4A);                            \
+        p[4] = g_ | g_ << 8 | g_ << 16 | (u64)alpha << 24 | 0x3F80000000000000ULL; \
+        func_00105900((unsigned char *)(p), 0);                         \
         SET_BLEND(BLEND_NORMAL, 0);                                     \
     } while (0)
 
-/* 0x00283600, 0x6C0 bytes. Page 8 (the items, 4 columns of 10): the list (func_0029C140), its
+#pragma push
+#pragma opt_strength_reduction off
+#pragma opt_loop_invariants off
+/* 0x00283600, 0x6C0 bytes, matching. Page 8 (the items, 4 columns of 10): the list (func_0029C140), its
  * title, and the slots above func_003DCB30's level lit. */
-void func_00283600(int player, int cursor)
+void func_00283600(int player, u8 cursor)
 {
+    u64 *p;
     u32 officer = PLAYER_OFFICER(player);
     short pos[4];
     u8 alpha;
-    int r, col, row;
-    u64 *p;
+    int done, col, row, k, x, y, i;
 
     func_0029C140(officer, cursor, 1);
     (*g_007725F4) = (*g_00772D54);
-    r = func_001AE550(1.0f, &g_00772320[30], pos, &alpha, 0);
-    alpha = func_002C5AE0(g_007725C8);
+    done = (func_001AE550(1.0f, &g_00772320[30], pos, &alpha, 0) != 0) ^ 1;
+    alpha = func_002C5AE0(G_7725C8);
     func_00282B00(pos[0], pos[1], 0, 0, alpha, func_0027FE00(player));
-    (*g_007725F4) = (*g_00772D54) != 0 || r == 0;
-    if (r == 0)
-        return;
-    if (func_0027FD90(player) != 0) {
-        ITEM_SPRITE(0x3F67, GS_XYZ(20, 115, 0xFFFE), GS_XYZ(132, 138, 0xFFFE),
-                    func_002F4900(officer, func_002F6A60(officer)));
-        func_00283280(7, 0x66, 0x20, 0x10, alpha, 0);
-    }
-    for (col = 0; col < 4; col++) {
-        int x = 0x14 + col * 0x78;
-
-        for (row = 0; row < 10; row++) {
-            int y = 0x90 + row * 0x14;
-            int i = col * 10 + row;
-            static const int texs[4] = { 0x3F65, 0x3F69, 0x3F68, 0x3F66 };
-
-            if (func_0027FD20(player, i) == 0)
-                continue;
-            ITEM_SPRITE(texs[col], GS_XY(x, y), GS_XY(x + 0x70, y + 0x14),
-                        func_002F47A0(officer, i) == 0 ? 0 : func_002F4900(officer, i));
-            func_00283280(x - 0x0D, y + 3, 0x20, 0x10, alpha, 1);
+    (*g_007725F4) = (*g_00772D54) != 0 || done != 0;
+    if (done == 0) {
+        if (func_0027FD90(player) != 0) {
+            SET_BLEND(BLEND_ADD, 0);
+            SPRITE_BEGIN(p, (*g_0068F0F8), 0x3F67);
+            ITEM_SPRITE(GS_XYZ(20, 115, 0xFFFE), GS_XYZ(132, 138, 0xFFFE),
+                        func_002F4900(officer, func_002F6A60(officer)));
+            func_00283280(7, 0x66, 0x20, 0x10, alpha, 0);
+        }
+        for (col = 0, k = 0, x = 0x14; col < 4; col++, k += 10, x += 0x78) {
+            for (row = 0, y = 0x90; row < 10; row++, y += 0x14) {
+                i = row + k;
+                if (func_0027FD20(player, i) == 0)
+                    continue;
+                SET_BLEND(BLEND_ADD, 0);
+                switch (col) {
+                case 0:
+                    SPRITE_BEGIN(p, (*g_0068F0F8), 0x3F65);
+                    break;
+                case 1:
+                    SPRITE_BEGIN(p, (*g_0068F0F8), 0x3F69);
+                    break;
+                case 2:
+                    SPRITE_BEGIN(p, (*g_0068F0F8), 0x3F68);
+                    break;
+                case 3:
+                    SPRITE_BEGIN(p, (*g_0068F0F8), 0x3F66);
+                    break;
+                }
+                ITEM_SPRITE(GS_XY(x, y), GS_XY(x + 0x70, y + 0x14),
+                            func_002F47A0(officer, i) == 0 ? 0 : func_002F4900(officer, i));
+                func_00283280(x - 0x0D, y + 3, 0x20, 0x10, alpha, 1);
+            }
         }
     }
 }
+#pragma pop
 
-extern u8 g_00440430[7], g_00440437[7], g_0044043E[7];   /* per level: a picture */
+extern u8 g_00440430[], g_00440437[], g_0044043E[];   /* per level: a picture */
 extern struct { int x, y; } g_00410DE0[][4];             /* per kind: four icons */
 void func_002D15C0(int x, int y, int a, int alpha, int b, int kind);
 
-/* 0x00283CC0, 0x2AC bytes. Page 6 (the bodyguards): by the officer's kind (func_0035DE00), a
+/* 0x00283CC0, 0x2AC bytes, matching. Page 6 (the bodyguards): by the officer's kind (func_0035DE00), a
  * picture of the level (0-6) and the guards. */
 void func_00283CC0(int player)
 {
+    int level;
+    int n;
+    int kind;
     u32 officer = PLAYER_OFFICER(player);
-    u32 level, n;
-    int kind, i;
+    int i;
     u8 type;
 
-    level = (u8)func_002F41E0(officer) >> 1 < 7 ? (u8)func_002F41E0(officer) >> 1 : 6;
+    level = (u8)((u8)((u32)(u8)func_002F41E0(officer) >> 1) > 6 ? 6 : (u8)((u32)(u8)func_002F41E0(officer) >> 1));
     type = func_0035DE00(officer);
-    n = (func_003DCB00(player) / 2 & 0xFF) < 7 ? func_003DCB00(player) / 2 & 0xFF : 6;
+    n = (u8)((u8)((int)func_003DCB00(player) / 2) > 6 ? 6 : (u8)((int)func_003DCB00(player) / 2));
     (*g_00772D54) = 0;
-    if (type == 2) {
-        func_002D2A80(0, 0, g_0044043E[level], 0, 3, 0x80);
-        func_0028B730(0, level, n, player);
-        kind = 3;
-    } else if (type == 0) {
-        func_002D2A80(0, 0, g_00440437[level], 0, 2, 0x80);
+    switch (type) {
+    case 1:
+        if (g_00440430[(u8)level] < 10) {
+            func_002D2A80(0, 0, g_00440430[(u8)level], 0, 0, 0x80);
+            kind = 0;
+        } else {
+            func_002D2A80(0, 0, g_00440430[(u8)level], 0, 1, 0x80);
+            kind = 1;
+        }
+        func_0028AD00(0, level, n, player);
+        break;
+    case 0:
+        func_002D2A80(0, 0, g_00440437[(u8)level], 0, 2, 0x80);
         func_0028B1D0(0, level, n, player);
         kind = 2;
-    } else if (type == 1) {
-        u8 picture = g_00440430[level];
-
-        if (picture > 9)
-            func_002D2A80(0, 0, picture, 0, 1, 0x80);
-        else
-            func_002D2A80(0, 0, picture, 0, 0, 0x80);
-        kind = picture > 9;
-        func_0028AD00(0, level, n, player);
+        break;
+    case 2:
+        func_002D2A80(0, 0, g_0044043E[(u8)level], 0, 3, 0x80);
+        func_0028B730(0, level, n, player);
+        kind = 3;
+        break;
     }
     for (i = 0; i < 4; i++)
         func_002D67E0(i + 0x1A, g_00410DE0[kind][i].x, g_00410DE0[kind][i].y, 0, 0, 0x80);
@@ -1252,7 +1285,7 @@ void func_00284C40(int x, int y, int a, int b, int cursor)
     func_0029ABA0(x, y, a, b, (unsigned char *)(values), func_003F7AE0(0), cursor, offered, 0);
 }
 
-/* 0x00284D40, 0x1AC bytes. Page 10's drawer: the list, then the chosen entry against the
+/* 0x00284D40, 0x1AC bytes, matching. Page 10's drawer: the list, then the chosen entry against the
  * current one (func_003F7090: which is better). */
 void func_00284D40(int player, u8 *grid, u8 *page)
 {
@@ -1260,7 +1293,8 @@ void func_00284D40(int player, u8 *grid, u8 *page)
     u8 alpha;
     u32 chosen, current;
     int diff;
-    u8 entry, now;
+    int entry, now;
+    int same, differ, first;
 
     (*g_00772D54) = 0;
     (*g_00772D54) = !func_001AE550(1.0f, &g_007725F8[4], pos, &alpha, 0) || (*g_00772D54) != 0;
@@ -1272,8 +1306,15 @@ void func_00284D40(int player, u8 *grid, u8 *page)
     diff = func_003F7090(chosen, current);
     entry = page[page[0] + 2];
     now = func_003F6BE0(0);
-    func_0029B1C0(pos[0] + 0x0C, pos[1] + 0x30, 0, 0, chosen, entry != now && diff > 0, 1, diff > 0, 0, entry == now);
-    func_0029B1C0(pos[0] + 0xAC, pos[1] + 0x30, 0, 0, current, entry != now && diff < 0, 1, diff < 0, 0, 0);
+    same = entry == now;
+    differ = (same != 0) ^ 1;
+    first = 0;
+    if (!differ || diff <= 0)
+        ;
+    else
+        first = 1;
+    func_0029B1C0(pos[0] + 0x0C, pos[1] + 0x30, 0, 0, chosen, first, 1, diff > 0, 0, same);
+    func_0029B1C0(pos[0] + 0xAC, pos[1] + 0x30, 0, 0, current, differ && diff < 0, 1, diff < 0, 0, 0);
 }
 
 /* 0x00284EF0, 0x8 bytes, matching. Page 11's drawer: empty. */
@@ -1317,14 +1358,16 @@ extern char g_007B4E60[], g_007B5062[];   /* text buffers */
 extern const char g_004405F0[];
 u32 func_003F55E0(void);
 extern u8 g_006A1D58[][0x68];             /* the soldier groups */
+extern u8 g_00693970[];                  /* the game state (the groups at +0xE3E8) */
 
-/* 0x00285020, 0x564 bytes. Page 15 (a mission?): the window, the group's name in messages 0-3,
+/* 0x00285020, 0x564 bytes, matching. Page 15 (a mission?): the window, the group's name in messages 0-3,
  * its state (messages 4-11 by func_003F55E0) and a timer mark. */
 void func_00285020(int x, int y, int w, int h, u8 alpha, int a, int hidden)
 {
     char name[32];
+    char *buf = g_007B4E60, *out = g_007B5062;
     u32 state;
-    int limit, entry;
+    int limit, entry, i;
     u8 *group;
 
     if (func_003F5650() == 0)
@@ -1332,57 +1375,58 @@ void func_00285020(int x, int y, int w, int h, u8 alpha, int a, int hidden)
     func_002C7310(x, y, 0, w, h, alpha, a);
     if (hidden != 0)
         return;
-    group = g_006A1D58[func_003F5560()];
+    i = func_003F5560();
     state = func_003F55E0();
     limit = func_003F55F0();
     entry = func_003F5600();
+    group = g_00693970 + 0xE3E8 + i * 0x68;
     func_003DD730(PS2_ADDR(name), group);
     func_003E41A0(x + 0x10, y + 0x48, 0, a, 0);
     func_003E41A0(x + 0x10, y + 0x88, 0, a, 1);
     func_003E41A0(x + 0x10, y + 0xAC, 0, a, 2);
     if (PS2_LOADP(u8 *, group)[0x79] == 0)
-        func_001204B0(g_007B4E60, func_00372CF0(2), name, name);
+        func_001204B0(buf, func_00372CF0(2), name, name);
     else
-        func_001204B0(g_007B4E60, func_00372CF0(0), name, name);
-    func_00147160((u8 *)g_007B4E60, (unsigned char *)(g_007B5062), 400, 0, 0);
-    DRAW_TEXT(g_007B5062, x + 0x18, y + 8, a);
+        func_001204B0(buf, func_00372CF0(0), name, name);
+    func_00147160((u8 *)buf, (unsigned char *)(out), 400, 0, 0);
+    DRAW_TEXT(out, x + 0x18, y + 8, a);
     if (PS2_LOADP(u8 *, group)[0x79] == 0)
-        func_001204B0(g_007B4E60, func_00372CF0(3), name);
+        func_001204B0(buf, func_00372CF0(3), name);
     else
-        func_001204B0(g_007B4E60, func_00372CF0(1), name);
-    func_00147160((u8 *)g_007B4E60, (unsigned char *)(g_007B5062), 400, 0, 0);
-    DRAW_TEXT(g_007B5062, x + 0x18, y + 0xC0, a);
+        func_001204B0(buf, func_00372CF0(1), name);
+    func_00147160((u8 *)buf, (unsigned char *)(out), 400, 0, 0);
+    DRAW_TEXT(out, x + 0x18, y + 0xC0, a);
     switch (state) {
     case 0:
-        func_001204B0(g_007B4E60, func_00372CF0(4), func_0030CB80(entry));
+        func_001204B0(buf, func_00372CF0(4), func_0030CB80(entry));
         break;
     case 1:
-        func_001204B0(g_007B4E60, func_00372CF0(5), func_0030CB80(entry));
+        func_001204B0(buf, func_00372CF0(5), func_0030CB80(entry));
         break;
     case 2:
-        func_001204B0(g_007B4E60, func_00372CF0(6));
+        func_001204B0(buf, func_00372CF0(6));
         break;
     case 3:
-        func_001204B0(g_007B4E60, func_00372CF0(7), func_0030CB80(entry));
+        func_001204B0(buf, func_00372CF0(7), func_0030CB80(entry));
         break;
     case 4:
-        func_001204B0(g_007B4E60, func_00372CF0(8), func_0030CB80(entry));
+        func_001204B0(buf, func_00372CF0(8), func_0030CB80(entry));
         break;
     case 5:
-        func_001204B0(g_007B4E60, func_00372CF0(9), name);
+        func_001204B0(buf, func_00372CF0(9), name);
         break;
     case 6:
-        func_001204B0(g_007B4E60, func_00372CF0(10), name);
+        func_001204B0(buf, func_00372CF0(10), name);
         break;
     case 7:
-        func_001204B0(g_007B4E60, func_00372CF0(11));
+        func_001204B0(buf, func_00372CF0(11));
         break;
     default:
-        func_001204B0(g_007B4E60, g_004405F0);
+        func_001204B0(buf, g_004405F0);
         break;
     }
-    func_00147160((u8 *)g_007B4E60, (unsigned char *)(g_007B5062), 400, 0, 0);
-    DRAW_TEXT(g_007B5062, x + 0x18, y + 0x5C, a);
+    func_00147160((u8 *)buf, (unsigned char *)(out), 400, 0, 0);
+    DRAW_TEXT(out, x + 0x18, y + 0x5C, a);
     if (limit * 3000 - g_00669F9C >= 0)
         func_003E3270(x + 0x18, y + 0x9C, 0, 0x80, a, limit * 3000 - g_00669F9C);
 }

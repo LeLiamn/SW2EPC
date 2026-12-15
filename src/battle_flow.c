@@ -158,7 +158,7 @@ void func_00182F50(u8 *e)
 #else
     ScObj *o = (ScObj *)&g_005BA7CC;     /* the script object: file +0, command lists +0x14 */
     int k = e[2];
-    u8 *s = (u8 *)o->file + o->file[3 + k];
+    u8 *s = (u8 *)o->file + *(int *)((u8 *)o->file + k * 4 + 12);
 
     func_0018A290((short int *)(o->lists[k] + e[3] * 0x10), e[1], 0);
 #endif

@@ -81,7 +81,7 @@ typedef struct {
 } Glyph;
 
 /* The text state (0x0056CCA0). */
-extern struct {
+typedef struct {
     ps2ptr custom;               /* style 5: void (Glyph *g), a code address */
     int colour[4];           /* 0x0056CCA4 palette indices, one per corner */
     int outline;             /* 0x0056CCB4 */
@@ -93,7 +93,8 @@ extern struct {
     u8 line_h;               /* 0x0056CCCC */
     u8 pad[2];
     u8 flags;                /* 0x0056CCCF 1 fixed width, 2 12-pixel steps */
-} g_0056CCA0;
+} TextState;
+extern TextState g_0056CCA0;
 
 extern Font g_004053C0;                  /* the font */
 extern u8 g_004248F0[][4];               /* the palette */
@@ -314,48 +315,50 @@ u32 func_00145FB0(Font *f, u32 c)
  * icons 8, 10 and 15 are twice as wide. */
 void func_00145FF0(Glyph *g)
 {
+    TextState *st = &g_0056CCA0;
+
     switch (g->code) {
     case 0:
-        func_001A5890(g->x, g->y, g_0056CCA0.depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A5890(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
         break;
     case 1:
-        func_001A5B50(g->x, g->y, g_0056CCA0.depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A5B50(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
         break;
     case 2:
-        func_001A55D0(g->x, g->y, g_0056CCA0.depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A55D0(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
         break;
     case 3:
-        func_001A5E10(g->x, g->y, g_0056CCA0.depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A5E10(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
         break;
     case 4:
-        func_001A6910(g->x, g->y, g_0056CCA0.depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A6910(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
         break;
     case 5:
-        func_001A6BD0(g->x, g->y, g_0056CCA0.depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A6BD0(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
         break;
     case 6:
-        func_001A6E90(g->x, g->y, g_0056CCA0.depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A6E90(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
         break;
     case 7:
-        func_001A7150(g->x, g->y, g_0056CCA0.depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A7150(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
         break;
     case 8:
-        func_001A7410(g->x, g->y, g_0056CCA0.depth, g->colour[0][3], g->layer, g->w * 2, g->h);
+        func_001A7410(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w * 2, g->h);
         break;
     case 10:
-        func_001A74D0(g->x, g->y, g_0056CCA0.depth, g->colour[0][3], g->layer, g->w * 2, g->h);
+        func_001A74D0(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w * 2, g->h);
         break;
     case 12:
-        func_001A6650(g->x, g->y, g_0056CCA0.depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A6650(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
         break;
     case 13:
-        func_001A6390(g->x, g->y, g_0056CCA0.depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A6390(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
         break;
     case 14:
-        func_001A60D0(g->x, g->y, g_0056CCA0.depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A60D0(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
         break;
     case 15:
-        func_001A76E0(g->x, g->y, g_0056CCA0.depth, g->colour[0][3], g->layer, g->w * 2, g->h);
+        func_001A76E0(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w * 2, g->h);
         break;
     }
 }
@@ -545,51 +548,67 @@ static inline int char_width(u8 c, float sx)
                          / g_004053C0.cell_w) * sx / 20.0f);
 }
 
-/* 0x00146D80, 0x2E8 bytes. A string's size: its widest line, and its height; the width. */
+/* 0x00146D80, 0x2E8 bytes, matching. A string's size: its widest line, and its height; the width. */
 int func_00146D80(const u8 *text, int *w, int *h)
 {
     float sx = g_0056CCA0.scale_x;
-    int x = 0, widest = 0, height = 0;
-    u8 c = *text;
+    int c = *text;
+    Font *f;
+    TextState *st = &g_0056CCA0;
+    int x = 0;
+    int widest = 0;
+    int height = 0;
 
-    if (c != 0) {
-        int isx;
+    if (c != 0)
+        height = (int)st->scale_y;
+    f = &g_004053C0;
+    while (c != 0) {
+        u32 k;
 
-        height = (int)g_0056CCA0.scale_y;
-        isx = (int)g_0056CCA0.scale_x;
-        do {
-            if (c != ']') {
-                if (c == '[') {
-                    text += 2;
-                } else if (c != '\t') {
-                    if (c == '\n') {
-                        if (widest < x)
-                            widest = x;
-                        x = 0;
-                        height += g_0056CCA0.line_h;
-                    } else {
-                        if (c < 0x20 || c > 0x7E) {
-                            if (!IS_LEAD(c)) {
-                                if (c == 0xF0) {
-                                    text++;
-                                    x += isx;
-                                }
-                                goto next;
-                            }
-                            text++;
-                            c = '@';
-                        }
-                        x += char_width(c, sx);
-                    }
+        switch (c) {
+        case '\n':
+            x = widest < x ? x : widest;
+            widest = x;
+            x = 0;
+            height += st->line_h;
+            break;
+        case '\t':
+            break;
+        case '[':
+            text += 2;
+            break;
+        case ']':
+            break;
+        default:
+            if (c >= 0x20 && c <= 0x7E) {
+                k = (u8)c;
+            } else if (IS_LEAD(c)) {
+                text++;
+                k = '@';
+            } else {
+                if (c == 0xF0) {
+                    text++;
+                    x += (int)sx;
                 }
+                break;
             }
-next:
-            text++;
-            c = *text;
-        } while (c != 0);
+            if (f->widths == 0 || UBIT(g_0056CCA0.flags, 0))
+                x += (int)((float)f->draw_w * sx / 20.0f);
+            else if UBIT(g_0056CCA0.flags, 1)
+                x += 0xC;
+            else {
+                int i = CELL(func_00145FB0(f, k));
+
+                float v = (float)(f->draw_w * *(u8 *)PS2_PTR(f->widths + i) / f->cell_w);
+
+                x += (int)(v * sx / 20.0f);
+            }
+            break;
+        }
+        text++;
+        c = *text;
     }
-    if (x <= widest)
-        x = widest;
+    x = widest < x ? x : widest;
     if (w != 0)
         *w = x;
     if (h != 0)
@@ -638,78 +657,86 @@ int func_00147070(const u8 *text)
 int func_00147160(const u8 *text, u8 *out, int max, int *w, int *h)
 {
     float sx = g_0056CCA0.scale_x;
+    TextState *st = &g_0056CCA0;
     int height = 0, x = 0, widest = 0, space_x = 0;
     u8 *space = (u8 *)text;
-    u8 c = *text;
+    int c = *text;
 
-    if (c != 0) {
-        int isx;
+    if (c != 0)
+        height = (int)st->scale_y;
+    while (c != 0) {
+        if (c != '\n' && max < x) {
+            *space = '\n';
+            widest = space_x < widest ? widest : space_x;
+            x -= space_x;
+            height += st->line_h;
+        }
+        c = *text;
+        switch (c) {
+        case '\n':
+            x = widest < x ? x : widest;
+            widest = x;
+            x = 0;
+            height += st->line_h;
+            break;
+        case '\t':
+            break;
+        case '[':
+            out[0] = c;
+            out[1] = text[1];
+            text += 2;
+            out += 2;
+            break;
+        case ']':
+            break;
+        case ' ':
+            space = out;
+            space_x = x;
+        default: {
+            u32 k;
+            Font *f;
 
-        height = (int)g_0056CCA0.scale_y;
-        isx = (int)g_0056CCA0.scale_x;
-        do {
-            if (c != '\n' && max < x) {
-                *space = '\n';
-                if (widest < space_x)
-                    widest = space_x;
-                x -= space_x;
-                height += g_0056CCA0.line_h;
-            }
-            c = *text;
-            if (c == ' ') {
-                space_x = x;
-                space = out;
-                goto measure;
-            } else if (c != ']') {
-                if (c == '[') {
-                    out[0] = '[';
-                    out[1] = text[1];
-                    text += 2;
-                    out += 2;
-                } else if (c != '\t') {
-                    if (c != '\n')
-                        goto measure;
-                    if (widest < x)
-                        widest = x;
-                    x = 0;
-                    height += g_0056CCA0.line_h;
-                }
-            }
-            goto copy;
-measure:
-            if (c < 0x20 || c > 0x7E) {
-                if (!IS_LEAD(c)) {
-                    if (c == 0xF0) {
-                        text++;
-                        *out++ = 0xF0;
-                        x += isx;
-                    }
-                    goto copy;
-                }
+            if (c >= 0x20 && c <= 0x7E) {
+                k = (u8)c;
+            } else if (IS_LEAD(c)) {
                 text++;
-                c = '@';
+                k = '@';
+            } else {
+                if (c == 0xF0) {
+                    text++;
+                    *out++ = c;
+                    x += (int)sx;
+                }
+                break;
             }
-            x += char_width(c, sx);
-copy:
-            *out++ = *text++;
-            c = *text;
-        } while (c != 0);
+            f = &g_004053C0;
+            if (g_004053C0.widths == 0 || UBIT(g_0056CCA0.flags, 0))
+                x += (int)((float)f->draw_w * sx / 20.0f);
+            else {
+                int i = CELL(func_00145FB0(f, k));
+                float v = (float)(f->draw_w * *(u8 *)PS2_PTR(f->widths + i) / f->cell_w);
+
+                x += (int)(v * sx / 20.0f);
+            }
+            break;
+        }
+        }
+        *out++ = *text++;
+        c = *text;
     }
     if (max < x) {
         *space = '\n';
-        if (widest < space_x)
-            widest = space_x;
+        widest = space_x < widest ? widest : space_x;
         x -= space_x;
-        height += g_0056CCA0.line_h;
+        height += st->line_h;
     }
     *out = *text;
-    if (widest < x)
-        widest = x;
+    x = widest < x ? x : widest;
     if (w != 0)
-        *w = widest;
+        *w = x;
     if (h != 0)
         *h = height;
-    return widest;
+    return x;
 }
 
 /* 0x00147520, 0x58 bytes, matching. The same at scale `scale`. */
