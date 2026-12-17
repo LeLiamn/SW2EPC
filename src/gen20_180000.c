@@ -457,7 +457,7 @@ void func_002CD780(int v, int font, int x, int y, int z, int w, int h, int a, in
     }
 }
 
-/* 0x002D0540, 0x25C bytes. */
+/* 0x002D0540, 0x25C bytes, matching. */
 void func_002D0540(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, u8 param_9, int param_10, int param_11, int param_12, int param_13, int param_14)
 {
     int iVar2;
@@ -478,7 +478,16 @@ void func_002D0540(int param_1, int param_2, int param_3, int param_4, int param
     iVar6 = (int)param_4;
     iVar5 = (int)param_5;
     if (param_12 == 1) {
+#ifndef SW2E_PC
+        {
+            /* the original's callers see the colour as a byte */
+            void func_002CE160(int, int, int, int, int, unsigned char, int);
+
+            func_002CE160(param_1, iVar6 + 8, iVar5 + 1, 0x18, 0x18, param_9, 0);
+        }
+#else
         func_002CE160(param_1, iVar6 + 8, iVar5 + 1, 0x18, 0x18, param_9, 0);
+#endif
     }
     if (param_3 == 0) {
         func_002CE030(param_2, iVar6 + 0x20, param_5, 0x20, 0x16, 0, param_11 & 0xFF);

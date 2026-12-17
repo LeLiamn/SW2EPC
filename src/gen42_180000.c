@@ -56,6 +56,17 @@ extern u8 g_007BA7F0[0x18];
 extern u8 g_007BA7FC[0x18];
 extern u8 g_007BBC80[0x18];
 extern u8 g_007BBE80[0x18];
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_003B57B0   /* the original callers here see it this way */
+void func_003B57B0(int, int, int, int, int, unsigned char);
+#endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_002C5020   /* the original callers here see it this way */
+void func_002C5020(char *, int, int, int, int, int, float);
+#define CALL_002C5020(f, s, x, y, a, b, c) func_002C5020(s, x, y, a, b, c, f)
+#else
+#define CALL_002C5020(f, s, x, y, a, b, c) func_002C5020(f, s, x, y, a, b, c)
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -480,7 +491,7 @@ int func_00412490();
 
 extern char g_0045C580[];   /* number format */
 
-/* 0x003DFD80, 0x504 bytes. */
+/* 0x003DFD80, 0x504 bytes, matching. */
 void func_003DFD80(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, u8 *param_7_b, u8 *param_8)
 {
     int zb_10[4];
@@ -557,7 +568,8 @@ void func_003DFD80(int param_1, int param_2, int param_3, int param_4, int param
       if (*(int *)(param_8 + 0x30) == 2) {
         uStack_140 = func_002C5AE0(param_8 + iVar2 * 0x18);
       }
-      func_003B57B0(*(u32 *)(param_8 + iVar2 * 4 + 0x58),iVar7 + ((iVar4 + iVar2) * 0x50 + 0x10),iVar6 + 0xa9,
+      bVar1 = (iVar4 + iVar2) * 0x50 + 0x10;
+      func_003B57B0(*(u32 *)(param_8 + iVar2 * 4 + 0x58),iVar7 + bVar1,iVar6 + 0xa9,
                    0,param_6,uStack_140);
     }
   }
@@ -573,7 +585,7 @@ void func_003DFD80(int param_1, int param_2, int param_3, int param_4, int param
     bVar1 = *(u8 *)(param_7 + 2) + 1;
   }
   func_001204B0(auStack_120,g_0045C580,bVar1);
-  func_002C5020(16.0f,(char *)(auStack_120),iVar7 + 0xc4,iVar6 + 0x36,param_6,0,6);
+  CALL_002C5020(16.0f,(char *)(auStack_120),iVar7 + 0xc4,iVar6 + 0x36,param_6,0,6);
   if ((0 < *(int *)(param_8 + 0x30)) && (*(int *)(param_8 + 0x40) != 0)) {
     func_00383AB0(param_2,iVar7 + 0xb1,iVar6 + 0x36,0x98,0x2c,param_6);
   }
@@ -593,7 +605,7 @@ void func_003DFD80(int param_1, int param_2, int param_3, int param_4, int param
       iVar2 = iVar2 > 0 ? iVar2 : 0;
   }
   func_001204B0(auStack_120,g_0045C580,iVar2);
-  func_002C5020(16.0f,(char *)(auStack_120),iVar7 + 0xc4,iVar6 + 0x5a,param_6,0,6);
+  CALL_002C5020(16.0f,(char *)(auStack_120),iVar7 + 0xc4,iVar6 + 0x5a,param_6,0,6);
   return;
 }
 

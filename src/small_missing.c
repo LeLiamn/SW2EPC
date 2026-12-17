@@ -17,7 +17,9 @@ extern u8 g_007A219C[], g_007A21B0[], g_007A21C4[], g_007A21D8[], g_007A21EC[], 
 extern u8 g_007A2214[], g_007A2228[], g_007A223C[], g_007A2264[], g_007A2278[], g_007A228C[];
 extern u8 g_007A22A0[];                 /* window animation records, 0x14 bytes each */
 extern u8 g_00772674[], g_00772678[];
-extern u8 g_005BBF18[];                 /* battle text files: [0] system, [1] scenario */
+typedef struct { u32 file[4]; } TextFiles;
+typedef struct { u32 count; u32 off[1]; } TextFile;   /* a text file: count, offsets */
+extern TextFiles g_005BBF18;              /* battle text files: [0] system, [1] scenario */
 extern int g_0045D2F0;                  /* ($gp -0x7900) */
 
 /* 0x0017E060, 0x1C bytes, matching. Plays a music track once. */
@@ -53,22 +55,26 @@ int func_0022CD70(u8 *a, u8 *b)
     return func_0022C690(g_0045D2F0, PS2_ADDR(a), (unsigned long long *)b);
 }
 
-/* 0x0022F450, 0x54 bytes. Text number `text` of the scenario text file, into `to`. */
-void func_0022F450(char *to, u16 text)
+/* 0x0022F450, 0x54 bytes, matching. Text number `text` of the scenario text file, into `to`. */
+void func_0022F450(char *to, u32 text)
 {
-    u8 *file = PS2_PTR(*(u32 *)(g_005BBF18 + 4));
+    u8 *b = (u8 *)&g_005BBF18;
+    TextFile *file = (TextFile *)PS2_PTR(*(u32 *)(b + 4));
+    u32 *tab = file->off;
 
-    if (text < *(u32 *)file)
-        func_0022F120(g_005BBF18, (u8 *)to, file + ((u32 *)(file + 4))[text], 0, 0);
+    if (text < file->count)
+        func_0022F120(b, (u8 *)to, (u8 *)file + tab[text], 0, 0);
 }
 
-/* 0x0022F4B0, 0x54 bytes. The same from the system text file. */
-void func_0022F4B0(char *to, u16 text)
+/* 0x0022F4B0, 0x54 bytes, matching. The same from the system text file. */
+void func_0022F4B0(char *to, u32 text)
 {
-    u8 *file = PS2_PTR(*(u32 *)g_005BBF18);
+    u8 *b = (u8 *)&g_005BBF18;
+    TextFile *file = (TextFile *)PS2_PTR(*(u32 *)b);
+    u32 *tab = file->off;
 
-    if (text < *(u32 *)file)
-        func_0022F120(g_005BBF18, (u8 *)to, file + ((u32 *)(file + 4))[text], 0, 0);
+    if (text < file->count)
+        func_0022F120(b, (u8 *)to, (u8 *)file + tab[text], 0, 0);
 }
 
 /* A flag byte: the original writes its bits as signed one-bit fields (LSB first). */

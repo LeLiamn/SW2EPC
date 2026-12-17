@@ -314,7 +314,7 @@ void func_0030D010(int side, u32 *l, int n)
 {
     int k;
 
-    for (k = 0; k < n; k++, l++) {
+    for (k = 0; k < n; l++, k++) {
         if (is_officer(*l))
             func_0030CF90(side, k, *l);
     }
@@ -1448,7 +1448,7 @@ void func_0030FC10(void)
     }
 }
 
-/* 0x0030FC60, 0x98 bytes. Notice: event command `b` for officer `a`, closed once answered. */
+/* 0x0030FC60, 0x98 bytes, matching. Notice: event command `b` for officer `a`, closed once answered. */
 void func_0030FC60(void)
 {
     Notice *n = func_0030E2C0();
@@ -1456,7 +1456,16 @@ void func_0030FC60(void)
     switch (n->step) {
     case 0:
         if (func_0030E1F0() == 0) {
+#ifndef SW2E_PC
+            {
+                /* the original callers here see the command as unsigned */
+                void func_0030E140(u32, u32, int, int);
+
+                func_0030E140(n->b, n->a, -1, -1);
+            }
+#else
             func_0030E140(n->b, n->a, -1, -1);
+#endif
             n->step++;
         }
         break;

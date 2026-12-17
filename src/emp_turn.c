@@ -2030,12 +2030,13 @@ void func_003266D0(void)
     int *p = AFTER2();
     int prov, to;
     u32 list[10];
-    int slots[12], n = 0, k;
+    int slots[12], k, n;
 
     if (func_0030DFA0() != 0) {
         func_003264A0(10);
         return;
     }
+    n = 0;
     for (k = 0; k < 0xC; k++) {
         if (func_00329160(k, &prov, &to) != 0)
             slots[n++] = k;

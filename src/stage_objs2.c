@@ -10,6 +10,10 @@
  */
 
 #define SW2E_FILE_STAGE_OBJS2_C
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0027F160   /* the original callers here see it this way */
+void func_0027F160(int, char);
+#endif
 #include "sw2e_mem.h"
 #ifndef SW2E_PC
 /* The original callers here pass the float last (same registers: a0-a2 then f12). */
@@ -772,7 +776,7 @@ int func_002C3980(int k, u8 *data, char s)
     return 1;
 }
 
-/* 0x002C3650, 0x18C bytes. Kind 7, each: `fn(k, arg)` for each stage unit standing on area
+/* 0x002C3650, 0x18C bytes, matching. Kind 7, each: `fn(k, arg)` for each stage unit standing on area
  * `*data` whose light group is the shown one (player 1's in event battles). */
 int func_002C3650(u8 *data, u32 fn, u32 arg)
 {
@@ -793,7 +797,7 @@ int func_002C3650(u8 *data, u32 fn, u32 arg)
         u8 *r;
 
         g = g == 0 ? 0x28 : g - 1;
-        if (g == g_0045D5B8[ev]) {
+        if (*(volatile u8 *)&g_0045D5B8[ev] == g) {
             z = u[0x6D];
             r = u + 0x6C;
             found = 0;

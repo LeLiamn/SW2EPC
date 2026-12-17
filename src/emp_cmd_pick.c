@@ -162,7 +162,7 @@ static inline int officer_v(int o)
     return ok;
 }
 
-/* 0x00335090, 0x268 bytes. Fills the records: maybe the player's officer, then up to four of the
+/* 0x00335090, 0x268 bytes, matching. Fills the records: maybe the player's officer, then up to four of the
  * force's officers. */
 #pragma push
 #pragma opt_propagation off
@@ -190,11 +190,7 @@ void func_00335090(int *r)
     REC_COUNT(r) = 0;
     if ((officer_v(c) || officer_v(c2)) && func_0030CB50(0x32) != 0) {
         if (officer_v(c) && officer_v(c2)) {
-            if (func_0030CB50(0x46) != 0) {
-                list[0] = c;
-            } else {
-                list[0] = c = c2;
-            }
+            list[0] = c = func_0030CB50(0x46) != 0 ? c : c2;
         } else {
             if (!(c >= 0 && c < 0x19F))
                 c = c2;

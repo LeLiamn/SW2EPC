@@ -618,24 +618,35 @@ static double pow10_d(int n)
     return r;
 }
 
+#ifdef SW2E_PC
+#define POW10(n) pow10_d(n)
+#else
+double func_00136DE8(double x, double y);   /* pow (libm) */
+#define POW10(n) func_00136DE8(10.0, (double)(n))
+#endif
+
+#pragma push
+#pragma opt_unroll_loops on
 /* 0x002CD5E0, 0x1A0 bytes. Draws the digits of `value` (as many as func_001A2970 counts) from
  * the left, one glyph (func_002CCE60) every w pixels from x. */
 void func_002CD5E0(int value, int col, int x, int y, int z, int w, int h, int alpha, int layer)
 {
     int n = func_001A2970(value);
     int i;
+    int digit;
+    u32 p;
+    int k;
 
     for (i = n; i > 0; i--) {
-        int digit = (int)((double)value / pow10_d(i - 1));
-        u32 p = 1;
-        int k;
-
+        digit = (int)((double)value / POW10(i - 1));
         func_002CCE60(digit, col, x + w * (n - i), y, z, w, h, alpha, layer);
+        p = 1;
         for (k = i - 1; k > 0; k--)
             p *= 10;
         value = value % (int)p;
     }
 }
+#pragma pop
 
 /* Splits time `t` (frames, 50 a second) into hundredths, seconds and minutes (each output may
  * be null); inlined by the original. */

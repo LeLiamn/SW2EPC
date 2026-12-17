@@ -22,6 +22,10 @@ void func_001FF450(unsigned char *u, float f);
 #define OBJ_FADE(f, u) func_001FF450(f, u)
 #endif
 #define SW2E_FILE_STAGE_SCRIPT_C
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0027F160   /* the original callers here see it this way */
+void func_0027F160(int, char);
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 

@@ -1658,7 +1658,7 @@ void func_00368B50(void)
     g_007B7070 = 8;
 }
 
-/* 0x00368C00, 0xAC bytes. Phase 9: leaves the scene (to scene 0x11 when nothing was asked). */
+/* 0x00368C00, 0xB0 bytes. Phase 9: leaves the scene (to scene 0x11 when nothing was asked). */
 void func_00368C00(void)
 {
     if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)
@@ -1712,7 +1712,7 @@ int func_00368E60(void)
     return page;
 }
 
-/* 0x00368EC0, 0x358 bytes. Scene 0x13 draw. */
+/* 0x00368EC0, 0x358 bytes, matching. Scene 0x13 draw. */
 void func_00368EC0(void)
 {
     int *pictures = func_00365450();
@@ -1754,7 +1754,16 @@ void func_00368EC0(void)
                 any = 0;
             else
                 any = 1;
+#ifndef SW2E_PC
+            {
+                /* the original passes the files pointer itself */
+                void func_003876C0(void *, unsigned int *, int, int, int, int, int, int);
+
+                func_003876C0(g_0045D774, (u32 *)(st + 0x22AC), 0x18, 0x52, 0, 1, st[0], any);
+            }
+#else
             func_003876C0(PS2_ADDR(g_0045D774), (u32 *)(st + 0x22AC), 0x18, 0x52, 0, 1, st[0], any);
+#endif
             if (g_007B7070 == 5) {
                 u8 slot = st[0];
                 int officer = ((int *)(st + 0x22AC))[slot];

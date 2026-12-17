@@ -432,7 +432,7 @@ void func_0039C820(void)
 }
 
 /* 0x0039C960, 0x38 bytes, matching. */
-int func_0039C960(int a, int b)
+static int func_0039C960(int a, int b)
 {
     int r;
 
@@ -448,7 +448,7 @@ int func_0039C960(int a, int b)
 }
 
 /* 0x0039C9A0, 0x38 bytes, matching. */
-int func_0039C9A0(int v)
+static int func_0039C9A0(int v)
 {
     if (v == 0x1A)
         v = 0x1D;
@@ -505,7 +505,7 @@ int func_0039D930(int o)
 }
 
 /* 0x0039D950, 0x40 bytes, matching. A giver's name: the three merchants (0x1A-0x1C), else the officer's. */
-char *func_0039D950(int o)
+static char *func_0039D950(int o)
 {
     if ((u32)(o - 0x1A) < 3)
         return func_00372E30(o - 0x1A);
@@ -518,6 +518,104 @@ char *func_0039D990(int o)
     if ((u32)(o - 0x1A) < 3)
         return func_00372E30(o - 0x1A);
     return func_002F2970(func_0039D930(o));
+}
+
+/* The Empire screen texts (0x0043C120, PS2 addresses of strings). */
+#ifdef SW2E_PC
+#define MENU_TEXT(k) ((const char *)PS2_PTR(*(u32 *)PS2_PTR(0x0043C120 + (k) * 4)))
+#else
+extern u32 g_0043C120[];
+#define MENU_TEXT(k) ((const char *)g_0043C120[k])
+#endif
+
+/* Item names by sub-entry (0x0042DC10, PS2 addresses). */
+#ifdef SW2E_PC
+#define ITEM_TEXT(k) (*(int *)PS2_PTR(0x0042DC10 + (k) * 4))
+#else
+extern int g_0042DC10[];
+#define ITEM_TEXT(k) (g_0042DC10[k])
+#endif
+
+/* 0x0039DB70, 0x3B8 bytes. Draws the memory card file list (menu st[0x1AB]: +4 mode, +8 chosen
+ * sub-entry, +0x1C cursor, +0x1E top): 10 rows from the top (func_0039D9D0 with the row's text
+ * func_0039D950), the scroll bar (func_001A3460), and its help line. Mode 0 places the rows
+ * from the layout 0xC slots (func_003DC180) and highlights only when no window is open
+ * (func_003DC2D0); mode 1 also lists the chosen file's sub-entries (func_0039C9E0 of them,
+ * texts table 0x42DC10) and the file's description (func_002CFF50). */
+void func_0039DB70(void)
+{
+    u8 *m = (u8 *)MENU2();
+    short sel = *(short *)(m + 0x1C);
+    int mode = *(int *)(m + 4);
+    int chosen = *(int *)(m + 8);
+    short top = *(short *)(m + 0x1E);
+    short cur = func_0039C9A0(sel);
+    int text;
+    int i;
+    int hi;
+    int v;
+    int y;
+    int idx;
+
+    switch (mode) {
+    case 0:
+        for (i = 0, y = 0x54, idx = top; i < 10; i++, y += 0x18, idx++) {
+            int slot[8];
+            int x;
+
+            func_003DC180(0xC, i, slot);
+            x = slot[0];
+            v = func_0039C9A0(idx);
+            hi = (func_003DC2D0(0xC) != 0) ^ 1;
+            if (hi)
+                hi = cur == v;
+            func_0039D9D0(x, y, 0, 0x8E, 0x16, 10, 3, 0x10, 6, 0x80, 1,
+                          (int)PS2_ADDR(func_0039D950(v)), hi, 0);
+        }
+        if (func_003DC2D0(0xC) == 0)
+            func_001A3460(0x90, 0x54, 0, 0x10, 0xEE, 0x80, 0x1E, 10, top, 1);
+        text = 0x122;
+        break;
+    case 1: {
+        int n;
+        int y2, j;
+
+        for (i = 0, y = 0x54, idx = top; i < 10; i++, y += 0x18, idx++) {
+            v = func_0039C9A0(idx);
+            hi = cur == v;
+
+            func_0039D9D0(8, y, 0, 0x8E, 0x16, 10, 3, 0x10, 6, 0x80, 1,
+                          (int)PS2_ADDR(func_0039D950(v)), hi, 1);
+        }
+        func_001A3460(0x90, 0x54, 0, 0x10, 0xEE, 0x80, 0x1E, 10, top, 1);
+        n = func_0039C9E0();
+        if (n > 0) {
+            func_002C7310(0x9E, 0x54, 0, 0x82, n * 0x1A + 0xE, 0x80, 1);
+            for (j = 0, y2 = 0x5D; j < n; j++, y2 += 0x1A) {
+                int v = func_0039C960(cur, j);
+
+                func_0039D9D0(0xA6, y2, 0, 0x76, 0x18, 6, 3, 0x10, 6, 0x80, 1,
+                              ITEM_TEXT(v), chosen == j, 0);
+            }
+        }
+        {
+            u8 *desc = func_00328B30(func_0039C960(cur, chosen));
+            u8 *a = (u8 *)func_0030D7D0();
+            u8 *b = (u8 *)func_0030D7F0();
+
+            func_002CFF50((int)PS2_ADDR(a), (int)PS2_ADDR(b), 0x124, 0x54, 0xDC, 200, 1, desc,
+                          0, 0, 1);
+        }
+        text = n == 1 ? 0x10F : 0x14A;
+        break;
+    }
+#ifdef SW2E_PC
+    default:
+        /* the original then shows the text its caller left in s0 (no defined value) */
+        return;
+#endif
+    }
+    func_001A7DC0(MENU_TEXT(text), 0x80, 1);
 }
 
 /* 0x0039D590, 0x30 bytes, matching. */

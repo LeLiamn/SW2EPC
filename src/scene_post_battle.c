@@ -9,6 +9,10 @@
  * (0x1C00 bytes); the battle's results come from the game state at 0x00669D60.
  */
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_002F57F0   /* the original callers here pass an int */
+int func_002F57F0(int w);
+#endif
 #define SW2E_FILE_SCENE_POST_BATTLE_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -288,26 +292,23 @@ void func_0021C5F0(void)
         g_00748F94 = 1;
         break;
     }
-    if (g_00748F90 == 0)
-        g_00748F98 = 1;
-    else
-        g_00748F98 = 2;
+    g_00748F98 = g_00748F90 != 0 ? 2 : 1;
     g_00748F9C = func_003623B0();
     g_00748FA0 = g_7000015C;
 
     for (player = 0; player < 2; player++) {
-        if (g_00669D60.players[player].active == 0)
-            g_00748FA4[player] = 0x19F;
-        else
+        if (g_00669D60.players[player].active != 0)
             g_00748FA4[player] = func_003620E0(0, func_00362320(player));
+        else
+            g_00748FA4[player] = 0x19F;
     }
 
     for (player = 0; player < 2; player++) {
-        if (func_003294A0(player) < 4 && func_0036D310() == 0) {
-            if (func_0019FBC0(func_003294A0(player))[4] == 4)
-                g_00749520[player] = 0;
-            else
+        if ((int)func_003294A0(player) < 4 && func_0036D310() == 0) {
+            if (func_0019FBC0(func_003294A0(player))[4] != 4)
                 g_00749520[player] = 1;
+            else
+                g_00749520[player] = 0;
         } else {
             g_00749520[player] = 0;
         }
@@ -492,9 +493,18 @@ void func_0021D050(void)
 /* ---- Helpers (0x0021A720-0x0021BC80) ------------------------------------------------------------ */
 
 extern int g_00749110[];                  /* per officer slot: points earned in the battle */
+#ifdef SW2E_PC
 extern int g_0074941C;                    /* points added to every player */
 extern char g_00669D81;                   /* difficulty (0..4) */
 extern u32 g_00669F9C;
+#else
+extern int g_0074941C[];                  /* (not in $gp) */
+#define g_0074941C (g_0074941C[0])
+extern char g_00669D81[];
+#define g_00669D81 (g_00669D81[0])
+extern u32 g_00669F9C[];
+#define g_00669F9C (g_00669F9C[0])
+#endif
 
 extern u32 g_00428348[];                  /* 20 thresholds (u32) */
 
@@ -525,13 +535,14 @@ u32 func_0021A7C0(u32 value)
     return 0x13;
 }
 
-/* 0x0021A840, 0x350 bytes. Fills player `player`'s results: level, nine stats, the game state's
+/* 0x0021A840, 0x350 bytes, matching. Fills player `player`'s results: level, nine stats, the game state's
  * values, and the battle points (own slot + g_0074941C, between 0 and 0xFFFF), their rank (4 below
  * 2000 points ... 0 from 10000) and the rating points scaled by the difficulty. */
 void func_0021A840(int player)
 {
-    PlayerResult *r = &g_00747DF8[player];
-    int points;
+    PlayerResult *r = (PlayerResult *)((u8 *)&s_00747930 + player * 0xA0 + 0x4C8);   /* g_00747DF8[player] */
+    struct { u8 pad[0x88]; PlayerRecord p; } *ps;
+    int points, band;
 
     r->value_9c = 0;
     r->level = func_003DCB00(player) + 1;
@@ -544,53 +555,63 @@ void func_0021A840(int player)
     r->stats[6] = func_003DCCD0(player);
     r->stats[7] = func_003DCD00(player);
     r->stats[8] = func_003DCD30(player);
-    func_002CA590(g_00669D60.players[player].data_0, (int *)(r->block_4c));
-    r->value_80 = g_00669D60.players[player].value_4;
-    r->value_88 = g_00669D60.players[player].value_c;
+    ps = (void *)((u8 *)&g_00669D60 + player * 0x48);
+    func_002CA590(ps->p.data_0, (int *)(r->block_4c));
+    r->value_80 = ps->p.value_4;
+    r->value_88 = ps->p.value_c;
     r->value_84 = g_00669F9C;
 
-    if (g_00749110[func_00362320(player)] + g_0074941C < 1)
-        points = 0;
-    else
-        points = g_00749110[func_00362320(player)] + g_0074941C;
-    if (points >= 0x10000)
-        points = 0xFFFF;
+#define PA_PTS ((int)((u32 *)g_00749110)[func_00362320(player)] - -g_0074941C)   /* (this form gives the original operand order) */
+#define PA_MAX0(x) ((x) > 0 ? (x) : 0)
+    points = PA_MAX0(PA_PTS) > 0xFFFF ? 0xFFFF : PA_MAX0(PA_PTS);
     r->points = points;
 
     if (points >= 0 && points < 2000)
-        r->rank = 4;
+        band = 0;
     else if (points >= 2000 && points < 3000)
-        r->rank = 3;
+        band = 1;
     else if (points >= 3000 && points < 4000)
-        r->rank = 2;
+        band = 2;
     else if (points >= 4000 && points < 10000)
-        r->rank = 1;
+        band = 3;
     else
-        r->rank = 0;
+        band = 4;
+    switch (band) {
+    case 0: r->rank = 4; break;
+    case 1: r->rank = 3; break;
+    case 2: r->rank = 2; break;
+    case 3: r->rank = 1; break;
+    case 4: r->rank = 0; break;
+    }
 
-    if (g_00669D81 == 4)
-        r->rating_points = r->points * 2;
-    else if (g_00669D81 == 3)
-        r->rating_points = r->points;
-    else if (g_00669D81 == 2 || g_00669D81 == 1 || g_00669D81 == 0)
+    switch (*(u8 *)&g_00669D81) {
+    case 0:
+    case 1:
+    case 2:
         r->rating_points = r->points / 3;
+        break;
+    case 3:
+        r->rating_points = r->points;
+        break;
+    case 4:
+        r->rating_points = r->points * 2;
+        break;
+    }
+#undef PA_PTS
+#undef PA_MAX0
 }
 
-/* 0x0021AB90, 0xC8 bytes. Non-zero when the player's level (halved, at most 6) is below the
+/* 0x0021AB90, 0xC8 bytes, matching. Non-zero when the player's level (halved, at most 6) is below the
  * officer's (func_002F41E0, halved, at most 6): a new rank of something? */
 int func_0021AB90(int player)
 {
-    u32 a, b;
+    u8 a, b;
+    PlayerRecord *ps;
 
-    if (func_003DCB00(player) / 2 < 7)
-        a = func_003DCB00(player) / 2;
-    else
-        a = 6;
-    if ((func_002F41E0(g_00669D60.players[player].data_0) & 0xFF) >> 1 < 7)
-        b = (func_002F41E0(g_00669D60.players[player].data_0) & 0xFF) >> 1;
-    else
-        b = 6;
-    return (a & 0xFF) < b;
+    a = (int)func_003DCB00(player) / 2 > 6 ? 6 : (int)func_003DCB00(player) / 2;
+    ps = &g_00669D60.players[player];
+    b = (int)((u32)(func_002F41E0(ps->data_0) & 0xFF) >> 1) > 6 ? 6 : (u32)(func_002F41E0(ps->data_0) & 0xFF) >> 1;
+    return a < b;
 }
 
 /* A skill on a player's list (8 bytes). */
@@ -656,8 +677,11 @@ void func_002EFB40(void);
 void func_0028C310(void);
 void func_001204B0(char *dst, const char *format, ...);
 
-/* 0x0021B270, 0x104 bytes. Gives the player item `item` with the default values of its kind
+/* 0x0021B270, 0x104 bytes, matching. Gives the player item `item` with the default values of its kind
  * (table 0x00428B79, 0x13 bytes per kind). */
+extern const u8 g_00426620[];            /* tables; the item kinds' defaults at +0x2558 */
+#pragma push
+#pragma opt_unroll_loops on
 void func_0021B270(int item)
 {
     const u8 *def;
@@ -665,14 +689,17 @@ void func_0021B270(int item)
     int i;
 
     func_00328BA0(item, 1);
-    def = &g_00428B79[func_002F57A0(item & 0xFF) * 0x13];
+    def = g_00426620 + 0x2558 + func_002F57A0(item & 0xFF) * 0x13;
     rec = func_00328B30(item);
-    rec[1] = def[0];                       /* (byte 1 of the default is not used) */
-    for (i = 2; i < 0x12; i++)
-        rec[i] = def[i];
+    rec[1] = def[1];                       /* (byte 2 of the default is not used) */
+    for (i = 0; i < 8; i++) {
+        rec[2 + i] = def[3 + i];
+        rec[10 + i] = def[11 + i];
+    }
     rec[0x12] = func_002F5840(func_002F57F0(item));
     rec[0x13] = 0;
 }
+#pragma pop
 
 /* 0x0021B380, 0x1A8 bytes, matching. Non-zero (and the item is given, func_0021B270) when the current
  * player earns the item of their last result: not in the Empire game (g_00748F84), when the item
@@ -1076,27 +1103,33 @@ void func_0021C090(void)
     *(int *)(b + 0x38) = 0;
 }
 
-/* 0x0021C0D0, 0xFC bytes. Prepares the skill screen for the current player: its lists
+/* 0x0021C0D0, 0xFC bytes, matching. Prepares the skill screen for the current player: its lists
  * (func_002205E0, func_002206B0), a copy of the offered item, and the screen's default values. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_0021C0D0(void)
 {
+    int *o = (int *)g_00748A8C;        /* g_00748AA4 at +0x18, g_00748AC8 at +0x3C, g_00748ADC at +0x50 */
     int i;
 
     func_002205E0(g_0074794C);
     func_002206B0(g_0074794C);
-    func_0011EB80(g_00748AC8, &g_007489DC[g_0074794C * 0x14], 0x14);
+    func_0011EB80((u8 *)o + 0x3C, (u8 *)&s_00747930 + g_0074794C * 0x14 + 0x10AC, 0x14);   /* g_007489DC[player] */
     for (i = 0; i < 3; i++)
-        g_00748AA4[i] = 0;
+        o[6 + i] = 0;
     for (i = 3; i < 9; i++)
-        g_00748AA4[i] = 1;
-    g_00748ADC[0] = 0;
-    for (i = 0; i < 12; i++)
-        g_00748ADC[1 + i] = (i & 1) ? 8 : 6;            /* 0x00748AE0-0x00748B0C: 6, 8, 6, 8... */
-    for (i = 13; i < 21; i++)
-        g_00748ADC[i] = 1;                              /* 0x00748B10-0x00748B2C */
+        o[6 + i] = 1;
     for (i = 21; i < 24; i++)
-        g_00748ADC[i] = 8;                              /* 0x00748B30-0x00748B38 */
+        o[0x14 + i] = 8;                                /* 0x00748B30-0x00748B38 */
+    for (i = 13; i < 21; i++)
+        o[0x14 + i] = 1;                                /* 0x00748B10-0x00748B2C */
+    o[0x14] = 0;
+    for (i = 0; i < 6; i++) {                           /* 0x00748AE0-0x00748B0C: 6, 8, 6, 8... */
+        o[0x15 + i * 2] = 6;
+        o[0x16 + i * 2] = 8;
+    }
 }
+#pragma pop
 
 /* 0x0021C1D0, 0x14 bytes, matching. */
 void func_0021C1D0(void)
@@ -1268,26 +1301,20 @@ extern int g_00748B7C;
 extern int g_00748C90, g_00748C94, g_00748C98, g_00748C9C;
 extern u8 g_00748CA8;
 
-/* 0x002205E0, 0x98 bytes. Copies player `player`'s offered and kept items to the item screen's
+/* 0x002205E0, 0x98 bytes, matching. Copies player `player`'s offered and kept items to the item screen's
  * pair (0x00748C30 / 0x00748C58), the kept one taking the offered one's kind. */
 void func_002205E0(int player)
 {
-    int k;
-    u8 *s;
-    u8 *b;
-    u8 *r;
-    u8 *offered;
+    u8 *b = (u8 *)g_00748A8C;
+    u8 *r = b + player * 0x14;
+    u8 *offered = r + 0x1A4;          /* g_00748C30[player] */
+    u8 *kept;
 
-    k = player * 0x14;
-    s = (u8 *)&s_00747930 + k;
-    b = POST_OBJ.head;
-    r = b + k;
-    offered = r + 0x1A4;              /* g_00748C30[player] */
-    func_0011EB80(offered, s + 0x10AC, 0x14);   /* g_007489DC[player] */
-    r += 0x1CC;                       /* g_00748C58[player], the kept item */
-    func_0011EB80(r, s + 0x10D4, 0x14);         /* g_00748A04[player] */
-    if (offered[0] != r[0])
-        r[0] = offered[0];
+    func_0011EB80(offered, (u8 *)&s_00747930 + player * 0x14 + 0x10AC, 0x14);   /* g_007489DC[player] */
+    kept = r + 0x1CC;                 /* g_00748C58[player], the kept item */
+    func_0011EB80(kept, (u8 *)&s_00747930 + player * 0x14 + 0x10D4, 0x14);         /* g_00748A04[player] */
+    if (offered[0] != kept[0])
+        kept[0] = offered[0];
     *(int *)(b + 0x21C) = 0;          /* g_00748CA8, a word */
 }
 
@@ -1352,33 +1379,58 @@ extern u8 g_00428138[];                   /* base bonus of each kind */
 /* 0x0021E1F0, 0x234 bytes. Undoes the item screen's choices back to choice `count`: restarts from
  * the offered item and replays the first `count` choices (g_00748ADC: number of choices made,
  * then (choice, slot) pairs). */
+#pragma push
+#pragma opt_unroll_loops on
+/* Kind code of an item choice type: attributes 0-9 as they are, kinds 10-14 mapped, 15 kept. */
+static inline int choice_code(int type)
+{
+    int k = 0;
+
+    if (type >= 0 && type < 10)
+        k = type;
+    else if (type == 10)
+        k = 1;
+    else if (type == 11)
+        k = 3;
+    else if (type == 12)
+        k = 2;
+    else if (type == 13)
+        k = 4;
+    else if (type == 14)
+        k = 5;
+    else if (type == 15)
+        k = type;
+    return k;
+}
+
 void func_0021E1F0(int count)
 {
+    int *o = (int *)g_00748A8C;        /* g_00748AA4 at +0x18, g_00748AC8 at +0x3C, g_00748ADC at +0x50 */
+    u8 *rec = (u8 *)o + 0x3C;
     int i;
 
-    if (count >= g_00748ADC[0])
+    if (count >= o[0x14])
         return;
-    g_00748ADC[0] = count;
-    func_0011EB80(g_00748AC8, &g_007489DC[g_0074794C * 0x14], 0x14);
+    o[0x14] = count;
+    func_0011EB80(rec, (u8 *)&s_00747930 + g_0074794C * 0x14 + 0x10AC, 0x14);   /* g_007489DC[player] */
     for (i = 3; i < 9; i++)
-        g_00748AA4[i] = 1;
+        o[6 + i] = 1;
     for (i = 0; i < count; i++) {
-        int choice = g_00748ADC[1 + 2 * i];
-        int slot = g_00748ADC[2 + 2 * i];
-        ItemChoice *c = &g_0074901C[g_0074794C][choice];
+        int choice = o[0x15 + 2 * i];
+        ItemChoice *c = (ItemChoice *)((u8 *)&s_00747930 + *(volatile int *)&g_0074794C * 0x30 + choice * 8 + 0x16EC);   /* g_0074901C */
 
-        g_00748AA4[3 + choice] = 0;
-        if (c->type >= 10 && c->type <= 14) {
-            static const u8 kinds[5] = { 1, 3, 2, 4, 5 };        /* types 10-14 */
-            g_00748AC9 = kinds[c->type - 10];
+        o[9 + choice] = 0;
+        if (c->type >= 10 && c->type < 15) {
+            rec[1] = choice_code(c->type);
         } else if (c->type == 15) {
-            g_00748ADB = (u8)(c->value - g_00428138[g_00748AC8[0]]);
+            rec[0x13] = *(u8 *)&c->value - g_00426620[rec[0] + 0x1B18];   /* g_00428138 */
         } else {
-            g_00748AC8[2 + slot] = (u8)c->type;
-            g_00748AC8[10 + slot] = (u8)c->value;
+            rec[2 + o[0x16 + 2 * i]] = c->type;
+            rec[10 + o[0x16 + 2 * i]] = *(u8 *)&c->value;
         }
     }
 }
+#pragma pop
 
 /* 0x0021E430, 0xEC bytes. Marks (g_00748ADC[13 + i]) the attributes of the edited item equal to
  * `attribute`; returns the first marked one, or with fewer than 3 marked, clears the marks and

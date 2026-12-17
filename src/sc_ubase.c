@@ -375,6 +375,7 @@ int func_0019B4E0(int a, int b)
 extern u8 g_00669D60[];                  /* the settings (per player 0x48 bytes from +0x88) */
 extern u8 g_006A3A30[][0xC0];            /* the battle officers (game state +0x100C0) */
 extern u8 g_004281C7[], g_00428207[], g_0042825F[], g_00428267[];   /* skill bonuses per level */
+extern u8 g_00693970[];                  /* the game state (officers at +0x100C0) */
 
 int func_001A2070(u32 id);
 int func_001A2120(u32 id);
@@ -488,49 +489,94 @@ void func_0019B4F0(int p, int battle)
 
 /* A skill's level (0 without it). */
 #define SKILL(id, k) (func_0036DC80(id, k) == 0 ? 0 : func_0036DBA0(id, k))
+#define SKILL_NZ(id, k) (func_0036DC80(id, k) != 0)
+typedef struct { u8 b[20]; } Rec20;
 
-/* 0x0019BD90, 0x3D8 bytes. Player `p`'s battle officer's skill values (+0x98-+0xB4), a flag
+/* 0x0019BD90, 0x3D8 bytes, matching. Player `p`'s battle officer's skill values (+0x98-+0xB4), a flag
  * (bit 0 of its settings +0x1C, skill 0x27), its element and two record bytes. */
 void func_0019BD90(int p)
 {
-    u32 id = PSET(p, 0x88);
-    u8 *b = g_006A3A30[p != 0];
-    u8 rec[20];
+    u8 *set = g_00669D60 + p * 0x48;
+    u32 id = *(u32 *)(set + 0x88);
+    u8 *b;
     u8 *s;
-    int k;
+    int q;
+    Rec20 rec;
 
-    *(float *)(b + 0x98) = 1.0f;
-    *(float *)(b + 0x9C) = 1.0f;
-    b[0xA9] = 0;
-    if (func_0036DC80(id, 0x14) == 0)
-        *(float *)(b + 0xA0) = (float)func_0019B410(id, 9);
+#ifdef SW2E_PC
+    q = p != 0;
+#else
+    q = (int)(p == 0 ? (void *)0 : (void *)1);
+#endif
+    b = g_00693970 + q * 0xC0 + 0x100C0 + 0x98;
+    *(float *)(b + 0) = 1.0f;
+    *(float *)(b + 4) = 1.0f;
+    b[0x11] = 0;
+    if (func_0036DC80(id, 0x14) != 0) {
+        int n = func_0036DBA0(id, 0x14);
+        u32 v = n * g_0042825F[0];
+
+        *(float *)(b + 8) = (float)(u32)(v + func_0019B410(id, 9));
+    } else
+        *(float *)(b + 8) = (float)func_0019B410(id, 9);
+    if (SKILL_NZ(id, 0x15)) {
+        int n = func_0036DBA0(id, 0x15);
+
+        b[0xF] = (u8)(n * g_00428267[0]);
+    } else
+        b[0xF] = 0;
+    if (SKILL_NZ(id, 0x16))
+        b[0x10] = func_0036DBA0(id, 0x16);
     else
-        *(float *)(b + 0xA0) = (float)(func_0036DBA0(id, 0x14) * g_0042825F[0]
-                                       + func_0019B410(id, 9));
-    b[0xA7] = func_0036DC80(id, 0x15) == 0 ? 0 : (u8)(func_0036DBA0(id, 0x15) * g_00428267[0]);
-    b[0xA8] = SKILL(id, 0x16);
-    b[0xAA] = SKILL(id, 0x17);
-    b[0xAB] = SKILL(id, 0x18);
-    b[0xAC] = SKILL(id, 0x19);
-    b[0xAD] = SKILL(id, 0x1A);
-    b[0xAE] = SKILL(id, 0x1B);
-    b[0xAF] = SKILL(id, 0x1C);
-    b[0xB0] = SKILL(id, 0x1D);
-    b[0xA6] = SKILL(id, 8);
-    b[0xB1] = SKILL(id, 0x21);
-    if (func_0036DC80(id, 0x27) == 0)
-        PSET(p, 0xA4) &= ~1u;
+        b[0x10] = 0;
+    if (SKILL_NZ(id, 0x17))
+        b[0x12] = func_0036DBA0(id, 0x17);
     else
-        PSET(p, 0xA4) |= 1;
-    if (func_0036DC80(id, func_002F6A60(id)) == 0)
-        b[0xB2] = 0x35;
+        b[0x12] = 0;
+    if (SKILL_NZ(id, 0x18))
+        b[0x13] = func_0036DBA0(id, 0x18);
     else
-        b[0xB2] = (u8)func_002F6A60(id);
-    b[0xB3] = func_0035DE00(id);
-    s = func_0035DEC0(id, func_002F5730(id));
-    for (k = 0; k < 20; k++)
-        rec[k] = s[k];
-    b[0xB4] = rec[1];
+        b[0x13] = 0;
+    if (SKILL_NZ(id, 0x19))
+        b[0x14] = func_0036DBA0(id, 0x19);
+    else
+        b[0x14] = 0;
+    if (SKILL_NZ(id, 0x1A))
+        b[0x15] = func_0036DBA0(id, 0x1A);
+    else
+        b[0x15] = 0;
+    if (SKILL_NZ(id, 0x1B))
+        b[0x16] = func_0036DBA0(id, 0x1B);
+    else
+        b[0x16] = 0;
+    if (SKILL_NZ(id, 0x1C))
+        b[0x17] = func_0036DBA0(id, 0x1C);
+    else
+        b[0x17] = 0;
+    if (SKILL_NZ(id, 0x1D))
+        b[0x18] = func_0036DBA0(id, 0x1D);
+    else
+        b[0x18] = 0;
+    if (SKILL_NZ(id, 8))
+        b[0xE] = func_0036DBA0(id, 8);
+    else
+        b[0xE] = 0;
+    if (SKILL_NZ(id, 0x21))
+        b[0x19] = func_0036DBA0(id, 0x21);
+    else
+        b[0x19] = 0;
+    if (func_0036DC80(id, 0x27) != 0)
+        *(u32 *)(set + 0xA4) |= 1;
+    else
+        *(u32 *)(set + 0xA4) &= ~1u;
+    if (func_0036DC80(id, func_002F6A60(id)) != 0)
+        b[0x1A] = (u8)func_002F6A60(id);
+    else
+        b[0x1A] = 0x35;
+    b[0x1B] = func_0035DE00(id);
+    s = func_0035DEC0(id, (u8)func_002F5730(id));
+    rec = *(Rec20 *)s;
+    b[0x1C] = rec.b[1];
 }
 
 extern u32 g_00669F60[4];                /* (settings) +0: the battle flags */
@@ -639,54 +685,93 @@ void func_0019CB90(int p)
  * up. */
 int func_0019CD70(int p, u32 exp, int quiet)
 {
-    u32 id = PSET(p, 0x88), need, v;
+    u8 *s = g_00669D60 + p * 0x48;
+    u32 id = *(u32 *)(s + 0x88);
+    u32 *pid = (u32 *)(s + 0x88);
+    u32 *pexp;
+    int need;
     u8 level;
+    u8 cur;
 
     func_002F34E0(id);
     level = func_002F41E0(id);
-    need = level < 0x13 ? g_00428348[(u8)(level + 1)] : 100000;
-    level = func_002F41E0(id);
+    need = level >= 0x13 ? 100000 : *(int *)(g_00426620 + 0x1D28 + (u8)(level + 1) * 4);
+    cur = func_002F41E0(id);
     if (g_00669F60[0] & 0x18)
         return 0;
-    if (func_0036DC80(PSET(p, 0x88), 0x13) != 0)
-        exp = exp + (int)((float)(int)exp * (float)(func_0036DBA0(PSET(p, 0x88), 0x13)
-                                                   * g_00428257) * 0.1f);
-    v = (int)exp + PSET(p, 0x98);
-    PSET(p, 0x98) = v > 99999 ? 99999 : v;
-    v = (int)exp + U16(g_00669D60, p * 0x48 + 0xC6);
-    U16(g_00669D60, p * 0x48 + 0xC6) = (u16)(v > 5000 ? 5000 : v);
-    func_002F3440(id, exp + func_002F34E0(id) < 100000 ? exp + func_002F34E0(id) : 99999);
-    if (level < 0x13) {
+    /* (the bonus is asked once more and dropped) */
+    if (quiet == 0 && func_0036DC80(*pid, 0x13) != 0)
+        func_0036DBA0(id, 0x13);
+    if (func_0036DC80(*pid, 0x13) != 0) {
+        int n = func_0036DBA0(*pid, 0x13);
+
+        exp = exp + (int)((float)(int)exp * (float)(u32)(n * *(u8 *)PS2_PTR(0x00428257)) * 0.1f);
+    }
+    {
+        unsigned long long v = (unsigned long long)(int)exp + *(u32 *)(s + 0x98);
+        u16 *pg;
+
+        pexp = (u32 *)(s + 0x98);
+        *pexp = (int)(v > 99999 ? 99999 : v);
+        pg = (u16 *)(s + 0xC6);
+        v = (unsigned long long)(int)exp + (u32)*(u16 *)(s + 0xC6);
+        *pg = (u16)(v > 5000 ? 5000 : v);
+    }
+    func_002F3440(id, (int)((unsigned long long)exp + (int)func_002F34E0(id) > 99999
+                            ? 99999 : (unsigned long long)exp + (int)func_002F34E0(id)));
+    if (cur >= 0x13) {
+        u32 v = (g_00428348[19] - g_00428348[18]) >> 1;
+        u32 x = *pexp;
+
+        if (x < v)
+            return 0;
+        {
+            unsigned long long a = x;
+            long long b = (int)v;
+
+            *pexp = (int)((b < a ? a : b) - b);
+        }
+        if (quiet == 0)
+            func_0019CB90(p);
+        return 0;
+    }
+    {
         u32 learnt;
+        u8 nl;
 
         if (func_002F34E0(id) < need)
             return 0;
-        level = level + 1;
-        learnt = func_0019C170(PSET(p, 0x88), level, 1);
+        nl = cur + 1;
+        learnt = func_0019C170(*pid, nl, 1);
         if (quiet == 0) {
-            u8 *b = g_006A3A30[p != 0];
-            short g0 = *(short *)(g_00669D60 + p * 0x48 + 0xC4);
-            short m0 = *(short *)(b + 0x86);
+            int q;
+            u8 *b;
+            int m;
 
+#ifdef SW2E_PC
+            q = p != 0;
+#else
+            q = (int)(p == 0 ? (void *)0 : (void *)1);
+#endif
+            b = g_00693970 + q * 0xC0 + 0x100C0 + 0x80;
+            m = *(short *)(b + 6) / *(short *)(s + 0xC4);
             func_0019B4F0(p, 1);
-            if (m0 / g0 < *(short *)(b + 0x86) / *(short *)(g_00669D60 + p * 0x48 + 0xC4))
+            if (m < *(short *)(b + 6) / *(short *)(s + 0xC4))
                 func_0025CD50(p);
             func_0019BD90(p);
             func_0019CB90(p);
-            PSET(p, 0x98) = need < PSET(p, 0x98) ? PSET(p, 0x98) - need : 0;
-            func_001F9AC0(p, level, (level & 1) == 0 && level < 0xD, learnt);
+            {
+                unsigned long long a = *pexp;
+                long long n = need;
+
+                *pexp = (int)((n < a ? a : n) - n);
+            }
+            func_001F9AC0(p, nl, nl % 2 == 0 && nl < 0xD, learnt);
             *(u32 *)PS2_PTR(0x70000D60) = 0;
             func_001C8780(0x25, PS2_ADDR(g_00574DE0[p]), 0, 0x204);
         }
-        return 1;
     }
-    v = (g_00428348[19] - g_00428348[18]) >> 1;
-    if (PSET(p, 0x98) < v)
-        return 0;
-    PSET(p, 0x98) = v < PSET(p, 0x98) ? PSET(p, 0x98) - v : 0;
-    if (quiet == 0)
-        func_0019CB90(p);
-    return 0;
+    return 1;
 }
 
 /* 0x0019D1E0, 0x17C bytes, matching. When player `p`'s battle officer `b` (life at 80% or more; not in
@@ -984,118 +1069,231 @@ static inline int pick_by(const u8 *t, int n, u32 roll)
     return k;
 }
 
+/* Byte records copied whole (struct copies). */
+typedef struct { u8 b[16]; } WRank;
+typedef struct { u8 b[8]; } WAtt;
+typedef struct { u8 b[5]; } WKind;
+typedef struct { u8 b[0x15]; } WFound;
+
 /* 0x0019E1E0, 0x640 bytes. Player `p` finds a weapon: its rank (by the difficulty, raised by
  * skill 0x24 and the beaten officer's luck), kind, number of attributes and their ids and
  * values; it goes into the first free slot of the weapons found. */
 void func_0019E1E0(int p)
 {
-    u8 rank[8][2], kind[5], att[8], na[4], w[0x15];
-    u8 *b = g_006A3A30[p != 0];
-    int slot, k, same;
-    u32 n;
+    u8 na[4];
+    WKind kind;
+    WAtt att;
+    WRank rank;
+    WFound w;
+    u8 *b;
+    u8 *e;
+    u32 d;
+    int q;
+    int k;
+    int n;
+    int same;
+    int slot;
 
-    for (k = 0; k < 8; k++) {
-        rank[k][0] = g_004069F0[k][0];
-        rank[k][1] = g_004069F0[k][1];
-    }
-    for (k = 0; k <= 4; k++)
-        kind[k] = g_0045CCA0[k];
-    for (k = 0; k < 8; k++)
-        att[k] = g_0045CCA8[k];
-    for (k = 0; k <= 3; k++)
-        na[k] = g_0045CCB0[k];
+    rank = *(WRank *)g_004069F0;
+    kind = *(WKind *)g_0045CCA0;
+    att = *(WAtt *)g_0045CCA8;
+    na[0] = g_0045CCB0[0];
+    na[1] = g_0045CCB0[1];
+    na[2] = g_0045CCB0[2];
+    na[3] = g_0045CCB0[3];
+    d = *(u8 *)PS2_PTR(0x00669F84);
+#ifdef SW2E_PC
+    q = p != 0;
+#else
+    q = (int)(p == 0 ? (void *)0 : (void *)1);
+#endif
+    b = g_00693970 + q * 0xC0 + 0x100C0;
     for (slot = 0; slot < 8; slot++) {
-        if (g_00669E78[slot][0x14] == 2)
+        if ((g_00669D60 + 0x118)[slot * 0x15 + 0x14] == 2)
             break;
     }
     if (slot >= 8)
         return;
 
-    w[0x14] = (u8)p;
-    k = pick_by(rank[g_00669F84], 2, RANDOM());
-    if ((k < 2 && g_00669F84 > 1) || (k < 1 && g_00669F84 < 2)) {
+    w.b[0x14] = (u8)p;
+    k = pick_by(rank.b + d * 2, 2, RANDOM());
+    if ((k < 2 && d >= 2) || (k <= 0 && d < 2)) {
         int s = func_0036DBA0(PSET(p, 0x88), 0x24);
 
-        if ((int)(RANDOM() % 100) < *(short *)(PS2_LOADP(u8 *, (b + 0x68)) + 0x1A) / 10 + s * g_004282DF)
+        int t = s * *(u8 *)PS2_PTR(0x004282DF);
+
+        t = t + *(short *)(PS2_LOADP(u8 *, (b + 0x68)) + 0x1A) / 10;
+
+        if (RANDOM() % 100 < t)
             k++;
     }
-    w[0] = (u8)(k + PSET(p, 0x88) * 4);
-    w[1] = (u8)pick_by(kind, 5, RANDOM());
-    w[0x12] = (u8)pick_by(att, 8, RANDOM());
-    if (w[0x12] < 8) {
+    w.b[0] = (u8)(k + PSET(p, 0x88) * 4);
+    w.b[1] = (u8)pick_by(kind.b, 5, RANDOM());
+    w.b[0x12] = (u8)pick_by(att.b, 8, RANDOM());
+    if (w.b[0x12] < 8) {
         int s = func_0036DBA0(PSET(p, 0x88), 0x24);
 
-        if ((int)(RANDOM() % 100) < *(short *)(PS2_LOADP(u8 *, (b + 0x68)) + 0x1A) / 10 + s * g_004282DF)
-            w[0x12]++;
-    }
-    w[0x12] = func_002F5840(func_002F57F0(w[0]));
-    n = pick_by(na, 4, RANDOM());
-    if ((int)w[0x12] < (int)n)
-        n = w[0x12];
-    same = 1;
-    for (k = 0; k <= 7; k++) {
-        if (k < (int)n) {
-            u32 v;
+        int t = s * *(u8 *)PS2_PTR(0x004282DF);
 
-            w[2 + k] = RANDOM() % 10;
-            if (w[2 + k] != w[2 + (k - 1 < 0 ? 0 : k - 1)])
+        t = t + *(short *)(PS2_LOADP(u8 *, (b + 0x68)) + 0x1A) / 10;
+
+        if (RANDOM() % 100 < t)
+            w.b[0x12]++;
+    }
+    w.b[0x12] = func_002F5840(func_002F57F0(w.b[0]));
+    n = pick_by(na, 4, RANDOM());
+    n = w.b[0x12] < n ? w.b[0x12] : n;
+    same = 1;
+    e = w.b;
+    for (k = 0; k < 8; k++, e++) {
+        if (k < n) {
+            int v;
+            u32 g, m;
+
+            e[2] = RANDOM() % 10;
+            if (e[2] != w.b[2 + (k - 1 < 0 ? 0 : k - 1)])
                 same = 0;
-            if (k >= 3 && same)
-                w[2 + k] = (u8)(w[2 + k] + RANDOM() % 9 + 1) % 10;
-            v = ((g_00669F88 + 0x12 == 0 ? 0 : (int)RANDOM() % (g_00669F88 + 0x12)) + g_00669F88
-                 + 4) >> 1;
-            w[10 + k] = v < 0x14 ? v : 0x14;
+            if (k >= 3 && same) {
+                e[2] += (u8)(RANDOM() % 9 + 1);
+                e[2] %= 10;
+            }
+            g = *(u32 *)PS2_PTR(0x00669F88);
+            m = g + 0x12;
+            v = ((m != 0 ? RANDOM() % m : 0) + g + 4) >> 1;
+            e[10] = v < 0x14 ? v : 0x14;
         } else {
-            w[2 + k] = 10;
-            w[10 + k] = 0;
+            e[2] = 10;
+            e[10] = 0;
         }
     }
-    func_0019DDC0(w);
-    for (k = 0; k < 0x15; k++)
-        g_00669E78[slot][k] = w[k];
+    func_0019DDC0(w.b);
+    *(WFound *)(g_00669D60 + slot * 0x15 + 0x118) = w;
 }
 
-/* 0x0019E820, 0x380 bytes. In the story mode (scenario value 3 or more), gives the fixed weapon
+/* 0x0019E820, 0x380 bytes, matching. In the story mode (scenario value 3 or more), gives the fixed weapon
  * of the current stage (24 stages) into the first free slot. */
 void func_0019E820(void)
 {
-    static const u8 stages[] = {0xC, 0x3D, 0x36, 2, 0x20, 0x27, 0, 0x18, 0x3A, 0x4E, 0x48, 4,
-                                0, 0x26, 0x47, 0x14, 0x2A, 7, 0xF, 0x2C, 0x32, 0x1F, 0x1E, 0x23,
-                                0x13, 0x4B};
-    u8 w[0x15];
-    int i, k, slot;
+    WFound w;
+    u8 *r, *e;
+    int i, none, k, slot, stage;
+    int mode;
 
-    if (g_00669DB8[0] != 0 || g_00669D81[0] < 3)
+    none = 0;
+    i = 0;
+    mode = *(int *)g_00669DB8;
+
+    if (mode != 0)
         return;
-    for (i = 0x19; i >= 0; i--) {
-        if (i != 6 && i != 0xC && g_00669DC0[0] == stages[i])
-            break;
+    if (g_00669D81[0] < 3)
+        return;
+    /* (dead: the mode is 0 here) */
+    if (mode == 2)
+        stage = *(int *)((u8 *)g_00669DC0 + *(int *)PS2_PTR(0x00669F98) % 5 * 4);
+    else
+        stage = *(int *)g_00669DC0;
+    switch (stage) {
+    default:
+        none = 1;
+        break;
+    case 0xC:
+        i = 0;
+        break;
+    case 0x3D:
+        i = 1;
+        break;
+    case 0x36:
+        i = 2;
+        break;
+    case 2:
+        i = 3;
+        break;
+    case 0x20:
+        i = 4;
+        break;
+    case 0x27:
+        i = 5;
+        break;
+    case 0x18:
+        i = 7;
+        break;
+    case 0x3A:
+        i = 8;
+        break;
+    case 0x4E:
+        i = 9;
+        break;
+    case 0x48:
+        i = 10;
+        break;
+    case 4:
+        i = 11;
+        break;
+    case 0x26:
+        i = 13;
+        break;
+    case 0x47:
+        i = 14;
+        break;
+    case 0x14:
+        i = 15;
+        break;
+    case 0x2A:
+        i = 16;
+        break;
+    case 7:
+        i = 17;
+        break;
+    case 0xF:
+        i = 18;
+        break;
+    case 0x2C:
+        i = 19;
+        break;
+    case 0x32:
+        i = 20;
+        break;
+    case 0x1F:
+        i = 21;
+        break;
+    case 0x1E:
+        i = 22;
+        break;
+    case 0x23:
+        i = 23;
+        break;
+    case 0x13:
+        i = 24;
+        break;
+    case 0x4B:
+        i = 25;
+        break;
     }
-    if (i < 0)
+    if (none)
         return;
-    *(u16 *)(w + 0x14) = 0;
-    w[0x12] = 8;
-    w[0] = g_00428B78[i][0];
-    w[1] = g_00428B78[i][1];
+    r = g_00426620 + 0x2558 + i * 0x13;
+    w.b[0x14] = 0;
+    w.b[0x12] = 8;
+    w.b[0] = r[0];
+    w.b[1] = r[1];
     for (k = 0; k < 8; k++) {
-        u8 a = g_00428B78[i][k + 3];
+        u8 a = r[k + 3];
 
         if (a < 10) {
-            w[2 + k] = a;
-            w[10 + k] = g_00428B78[i][k + 0xB];
+            w.b[2 + k] = a;
+            w.b[10 + k] = r[k + 0xB];
         } else {
-            w[2 + k] = 10;
-            w[10 + k] = 0;
+            w.b[2 + k] = 10;
+            w.b[10 + k] = 0;
         }
     }
     for (slot = 0; slot < 8; slot++) {
-        if (g_00669E78[slot][0x14] == 2)
+        if ((g_00669D60 + 0x118)[slot * 0x15 + 0x14] == 2)
             break;
     }
     if (slot < 8) {
-        func_0019DDC0(w);
-        for (k = 0; k < 0x15; k++)
-            g_00669E78[slot][k] = w[k];
+        func_0019DDC0(w.b);
+        *(WFound *)(g_00669D60 + slot * 0x15 + 0x118) = w;
     }
 }
 
@@ -1108,9 +1306,7 @@ void func_0019EBA0(int p, u32 n)
     int before;
     unsigned long long t = (unsigned long long)n + *(u32 *)(s + 0x8C);
 
-    if (t >= 10000)
-        t = 9999;
-    v = (int)t;
+    v = (int)(t > 9999 ? 9999 : t);
     *(u32 *)(s + 0x8C) = v;
     if ((u32)v % 100 == 0) {
         u32 id = *(u32 *)(s + 0x88);
@@ -1119,24 +1315,23 @@ void func_0019EBA0(int p, u32 n)
             int q;
             u8 k;
             short *b;
-            short m, l;
+            short l, m;
 
-            switch (p) {
-            case 0:
-                q = 0;
-                break;
-            default:
-                q = 1;
-                break;
-            }
+#ifdef SW2E_PC
+            q = p != 0;
+#else
+            q = (int)(p == 0 ? (void *)0 : (void *)1);
+#endif
             k = *(u8 *)PS2_PTR(0x004282B7);
             b = (short *)(g_00693970 + q * 0xC0 + 0x100C0 + 0x80);
             {
                 int x = func_0036DBA0(id, 0x1F) * k;
+                int w;
 
-                l = b[0];
-                if ((u32)(b[1] + x) < (u32)l)
-                    l = b[1] + func_0036DBA0(id, 0x1F) * k;
+                w = b[0];
+                if ((u32)(b[1] + x) < (u32)w)
+                    w = b[1] + func_0036DBA0(id, 0x1F) * k;
+                l = w;
             }
             m = b[0];
             l = (short)(m < l ? m : l) > 0 ? (m < l ? m : l) : 0;
@@ -1669,7 +1864,9 @@ void func_0019FD50(int k, u32 *src)
 
 extern const u32 g_00406A00[6], g_00406A20[6];   /* per horse kind: two unit values */
 extern const u8 g_00406A40[16], g_00406A50[16], g_00406A60[16], g_00406A70[16], g_00406A80[16];
-extern const u8 g_00406A90[16][5];       /* the special horses' five values */
+extern const int g_00406A90[16][5];      /* the special horses' five values (ints) */
+typedef struct { u8 b[16]; } HorseRow;
+typedef struct { int v[16][5]; } HorseVals;
 extern const char *g_0042DF00[16];       /* the special horses' names */
 extern const u8 g_00425750[][8];         /* per horse kind: +0, +1, +3 its base values */
 extern const u8 g_00425770[4];           /* per coat */
@@ -1732,43 +1929,44 @@ void func_0019FFE0(void)
         func_0019FDD0(k);
 }
 
-/* 0x001A0020, 0x380 bytes. Gives special horse `k` (below 16) into a free stable slot, with its
+/* 0x001A0020, 0x380 bytes, matching. Gives special horse `k` (below 16) into a free stable slot, with its
  * name and fixed values. */
 void func_001A0020(u32 k)
 {
-    u8 t0[16], t1[16], t2[16], t3[16], t4[16], t5[16][5];
-    u8 lv = (u8)k;
-    int s, i;
-    u32 j;
+    HorseRow t0, t1, t2, t3, t4;
+    HorseVals t5;
+    u16 lv;
+    int i, s;
+    int j;
 
-    for (i = 0; i < 16; i++) {
-        t0[i] = g_00406A40[i];
-        t1[i] = g_00406A50[i];
-        t2[i] = g_00406A60[i];
-        t3[i] = g_00406A70[i];
-        t4[i] = g_00406A80[i];
-    }
-    for (i = 0; i < 16 * 5; i++)
-        t5[0][i] = g_00406A90[0][i];
-    if ((k & 0xFF) >= 0xF)
+    t0 = *(HorseRow *)g_00406A40;
+    t1 = *(HorseRow *)g_00406A50;
+    t2 = *(HorseRow *)g_00406A60;
+    t3 = *(HorseRow *)g_00406A70;
+    t4 = *(HorseRow *)g_00406A80;
+    lv = (u8)k;
+    t5 = *(HorseVals *)g_00406A90;
+    if ((u8)lv >= 0xF)
         lv = 0xE;
-    if ((int)k >= 0x10 || func_001A06D0() == 0)
+    if ((int)k >= 0x10)
+        return;
+    if (func_001A06D0() == 0)
         return;
     s = func_001A0670();
     func_0019FBC0(s)[4] = (u8)s;
     func_00120928((char *)func_0019FBC0(s) + 0x13, g_0042DF00[k]);
-    func_0019FBC0(s)[5] = lv;
+    func_0019FBC0(s)[5] = (u8)lv;
     func_0019FBC0(s)[6] = (u8)((int)k / 4);
-    func_0019FBC0(s)[7] = t0[k];
+    func_0019FBC0(s)[7] = t0.b[k];
     *(u32 *)func_0019FBC0(s) = 99999;
     func_0019FBC0(s)[8] = 9;
-    func_0019FBC0(s)[9] = t1[k];
+    func_0019FBC0(s)[9] = t1.b[k];
     for (i = 0; i < 5; i++)
-        func_0019FBC0(s)[i + 0xE] = t5[k][i];
+        func_0019FBC0(s)[i + 0xE] = (u8)t5.v[k][i];
     func_0019FBC0(s)[0x12] = 0xE;
-    func_0019FBC0(s)[10] = t2[k];
-    func_0019FBC0(s)[11] = t3[k];
-    func_0019FBC0(s)[12] = t4[k];
+    func_0019FBC0(s)[10] = t2.b[k];
+    func_0019FBC0(s)[11] = t3.b[k];
+    func_0019FBC0(s)[12] = t4.b[k];
     for (j = 0; j < 4; j++) {
         int on = 0;
 

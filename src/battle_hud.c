@@ -10,8 +10,14 @@
  */
 
 #define SW2E_FILE_BATTLE_HUD_C
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0018BB20   /* the original callers here see it this way */
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+void func_0018BB20(unsigned int, unsigned int *, int);
+#endif
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -1038,54 +1044,83 @@ extern u8 g_00693970[];                  /* the game state (units first, 0x88 by
 #define UNIT_ID(p) ((u32)(((u8 *)(p) - g_00693970) / 0x88))
 #define LEADER_ID(s) UNIT_ID(PS2_LOADP(u8 *, func_0033F110(s)))
 
-/* 0x003E5ED0, 0x4DC bytes. Fills the battle's opening officer list by the kind of battle
+/* 0x003E5ED0, 0x4DC bytes, matching. Fills the battle's opening officer list by the kind of battle
  * (0x00362570; 2 or 4 for a defence by 0x0035F0C0): the enemy base's commander and/or the
  * second side's leader, text kinds 0-0xF. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_003E5ED0(void)
 {
     u32 ids[6];
-    u32 kind, text = 0, n = 0;
+    u32 kind, text, n;
     int k;
 
+#ifdef SW2E_PC
+    text = 0;                            /* (the original leaves it unset for other kinds) */
+#endif
     for (k = 0; k < 6; k++)
         ids[k] = 0x1AD;
     kind = func_00362570();
     if (func_0036D2E0() == 0 && func_0035F440() != 0)
         kind = func_0035F0C0() == 0 ? 2 : 4;
+    n = 0;
     switch (kind) {
     case 0:
     case 1:
         text = 0;
-        ids[0] = UNIT_ID(func_0034AA10(1, func_0035F200(1)));
-        n = 1;
+        ids[n++] = UNIT_ID(func_0034AA10(1, func_0035F200(1)));
         break;
     case 2:
     case 3:
         text = 1;
-        ids[0] = LEADER_ID(1);
-        ids[1] = UNIT_ID(func_0034AA10(1, func_0035F200(1)));
-        n = 2;
+        ids[n++] = LEADER_ID(1);
+        ids[n++] = UNIT_ID(func_0034AA10(1, func_0035F200(1)));
         break;
     case 4:
     case 5:
         text = 2;
-        ids[0] = LEADER_ID(1);
-        ids[1] = UNIT_ID(func_0034AA10(1, func_0035F200(1)));
-        n = 2;
+        ids[n++] = LEADER_ID(1);
+        ids[n++] = UNIT_ID(func_0034AA10(1, func_0035F200(1)));
         break;
     case 6:
+        text = 0x3;
+        ids[n++] = LEADER_ID(1);
+        break;
     case 7:
+        text = 0x4;
+        ids[n++] = LEADER_ID(1);
+        break;
     case 8:
+        text = 0x5;
+        ids[n++] = LEADER_ID(1);
+        break;
     case 9:
+        text = 0x6;
+        ids[n++] = LEADER_ID(1);
+        break;
     case 10:
+        text = 0x7;
+        ids[n++] = LEADER_ID(1);
+        break;
     case 11:
+        text = 0x8;
+        ids[n++] = LEADER_ID(1);
+        break;
     case 12:
+        text = 0x9;
+        ids[n++] = LEADER_ID(1);
+        break;
     case 13:
+        text = 0xA;
+        ids[n++] = LEADER_ID(1);
+        break;
     case 14:
+        text = 0xB;
+        ids[n++] = LEADER_ID(1);
+        break;
     case 15:
-        text = kind - 3;
-        ids[0] = LEADER_ID(1);
-        n = 1;
+        text = 0xC;
+        ids[n++] = LEADER_ID(1);
         break;
     case 16:
         text = 0xD;
@@ -1096,35 +1131,103 @@ void func_003E5ED0(void)
     case 18:
         text = 0xF;
         break;
-    }                                    /* (others: the original passes whatever s1 held) */
-    func_0018BB20(text, ids, (u8)n);
+    }
+    func_0018BB20(text, ids, n);
 }
+#pragma pop
 
-/* 0x003E63B0, 0x4E4 bytes. The same for the first side: its commander at the base of
+/* 0x003E63B0, 0x4E4 bytes, matching. The same for the first side: its commander at the base of
  * 0x0035F200(0), text kinds 0x10-0x1F. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_003E63B0(void)
 {
     u32 ids[6];
-    u32 kind, text = 0, n = 0;
+    u32 kind, text, n;
     int k;
 
+#ifdef SW2E_PC
+    text = 0;                            /* (the original leaves it unset for other kinds) */
+#endif
     for (k = 0; k < 6; k++)
         ids[k] = 0x1AD;
     kind = func_00362570();
     if (func_0036D2E0() == 0 && func_0035F440() != 0)
         kind = func_0035F0C0() == 0 ? 2 : 4;
-    if (kind < 0x10) {
-        if (kind < 6)
-            text = 0x10 + kind / 2;
-        else
-            text = kind + 0xD;
-        ids[0] = UNIT_ID(func_0034AA10(0, func_0035F200(0)));
-        n = 1;
-    } else if (kind < 0x13) {
-        text = kind + 0xD;
-    }                                    /* (others: the original passes whatever s1 held) */
+    n = 0;
+    switch (kind) {
+    case 0:
+    case 1:
+        text = 0x10;
+        ids[n++] = UNIT_ID(func_0034AA10(0, func_0035F200(0)));
+        break;
+    case 2:
+    case 3:
+        text = 0x11;
+        ids[n++] = UNIT_ID(func_0034AA10(0, func_0035F200(0)));
+        break;
+    case 4:
+    case 5:
+        text = 0x12;
+        ids[n++] = UNIT_ID(func_0034AA10(0, func_0035F200(0)));
+        break;
+    case 6:
+        text = 0x13;
+        ids[n++] = UNIT_ID(func_0034AA10(0, func_0035F200(0)));
+        break;
+    case 7:
+        text = 0x14;
+        ids[n++] = UNIT_ID(func_0034AA10(0, func_0035F200(0)));
+        break;
+    case 8:
+        text = 0x15;
+        ids[n++] = UNIT_ID(func_0034AA10(0, func_0035F200(0)));
+        break;
+    case 9:
+        text = 0x16;
+        ids[n++] = UNIT_ID(func_0034AA10(0, func_0035F200(0)));
+        break;
+    case 10:
+        text = 0x17;
+        ids[n++] = UNIT_ID(func_0034AA10(0, func_0035F200(0)));
+        break;
+    case 11:
+        text = 0x18;
+        ids[n++] = UNIT_ID(func_0034AA10(0, func_0035F200(0)));
+        break;
+    case 12:
+        text = 0x19;
+        ids[n++] = UNIT_ID(func_0034AA10(0, func_0035F200(0)));
+        break;
+    case 13:
+        text = 0x1A;
+        ids[n++] = UNIT_ID(func_0034AA10(0, func_0035F200(0)));
+        break;
+    case 14:
+        text = 0x1B;
+        ids[n++] = UNIT_ID(func_0034AA10(0, func_0035F200(0)));
+        break;
+    case 15:
+        text = 0x1C;
+        ids[n++] = UNIT_ID(func_0034AA10(0, func_0035F200(0)));
+        break;
+    case 16:
+        text = 0x1D;
+        break;
+    case 17:
+        text = 0x1E;
+        break;
+    case 18:
+        text = 0x1F;
+        break;
+    }
+#ifdef SW2E_PC
     func_0018BB20(text, ids, (u8)n);
+#else
+    func_0018BB20(text, ids, n);
+#endif
 }
+#pragma pop
 
 /* 0x003E68A0, 0x24 bytes, matching. */
 void func_003E68A0(void)
@@ -2016,8 +2119,56 @@ int func_003E5830(void)
     return t.v[a][b];
 }
 
-/* 0x003E5970, 0x3B0 bytes. Loads the stage's script file and indexes its events (each: flags,
+/* 0x003E5970, 0x3B0 bytes, matching. Loads the stage's script file and indexes its events (each: flags,
  * condition count at +4, conditions from +6 then commands, 0x12 bytes each). */
+#ifndef SW2E_PC
+/* The script object at 0x005BA7CC (file, event count, two words, the two tables). */
+typedef struct {
+    u32 *file;
+    u32 n;
+    u32 v8;
+    u32 vc;
+    u8 **first;
+    u8 **cmds;
+} ScScript;
+
+#pragma push
+#pragma opt_unroll_loops on
+void func_003E5970(void)
+{
+    ScScript *s = (ScScript *)&g_005BA7CC_a;
+    u32 *f;
+    u32 n, k, m;
+
+    f = (u32 *)func_001026D0(1, func_003E5930(), 0, 1, 0, 0, g_0045C628, 0x121);
+    s->file = f;
+    n = f[0];
+    m = n * 4;
+    s->n = n;
+    s->v8 = f[1];
+    s->vc = f[2];
+    if (n == 0) {
+        s->cmds = 0;
+        s->first = 0;
+        return;
+    }
+    if (m != 0) {
+        s->first = (u8 **)func_00102DB0(0x10, m);
+        s->cmds = (u8 **)func_00102DB0(0x10, m);
+    }
+    for (k = 0; k < n; k++) {
+        u8 *b = (u8 *)s->file + s->file[3 + k];
+
+        u8 *c;
+
+        b[0] &= 0xFC;
+        c = b + 6;
+        s->first[k] = c;
+        s->cmds[k] = c + b[4] * 0x12;
+    }
+}
+#pragma pop
+#else
 void func_003E5970(void)
 {
     u32 n, k;
@@ -2044,6 +2195,7 @@ void func_003E5970(void)
         PS2_STOREP(u8 *, (u8 *)g_005BA7E0 + k * 4, b + 6 + b[4] * 0x12);
     }
 }
+#endif
 
 /* 0x003E5D20, 0x54 bytes, matching. */
 void func_003E5D20(void)

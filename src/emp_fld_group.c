@@ -473,9 +473,9 @@ void func_00339020(void)
                 slot[1][k] = j;
         }
     }
-    base = g_006A1D58[0];
     for (s = 0; s < 2; s++) {
         for (k = 0; k < 8; k++) {
+            base = g_006A1D58[0];
             if (func_00363770(s, k) != 0) {
                 u8 **g = func_0033EF80(k + s * 8);
 

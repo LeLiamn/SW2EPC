@@ -779,7 +779,7 @@ extern u8 g_004295A0[][0xC], g_00429678[0xC], g_00429690[][0xC];
 extern u8 g_00429488[], g_00429490[], g_004294A0[], g_004294B0[], g_004294D0[], g_004294F0[];
 extern u8 g_00429520[], g_00429530[], g_00429540[], g_00429550[];
 extern u8 g_004298D8[];
-extern u8 g_005B4DF0;
+extern u8 g_005B4DF0[];
 extern u8 g_0073164D[];
 extern u8 g_00731730[], g_00731850[], g_00731970[], g_00731A90[], g_00731BB0[], g_00731CD0[];
 extern u8 g_00731DF0[], g_00731F10[], g_00732030[];
@@ -1247,10 +1247,35 @@ void func_001F2130(void)
 #endif
 }
 
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} SB8_1F2240;
+
+#ifdef SW2E_PC
+#define DF_DT DUELF(2)
+#define DF_T3 DUELF(3)
+#define DF_T4 DUELF(4)
+#define DF_T5 DUELF(5)
+#define DF_T6 DUELF(6)
+#define DF_T7 DUELF(7)
+#define DF_T8 DUELF(8)
+#else
+/* The duel's float fields as the original addresses them (one symbol each). */
+extern float g_007315E8[], g_007315EC[], g_007315F0[], g_007315F4[], g_007315F8[], g_007315FC[],
+    g_00731600[];
+#define DF_DT g_007315E8[0]
+#define DF_T3 g_007315EC[0]
+#define DF_T4 g_007315F0[0]
+#define DF_T5 g_007315F4[0]
+#define DF_T6 g_007315F8[0]
+#define DF_T7 g_007315FC[0]
+#define DF_T8 g_00731600[0]
+#endif
+
 /* 0x001F2240, 0x160 bytes. The duel's frame; whether it goes on. */
 int func_001F2240(float dt)
 {
-    DUELF(2) = dt;
+    DF_DT = dt;
     if (DUEL(0) == 0)
         func_00255620((u8 *)g_007315E0);
     else if (DUEL(0) == 1)
@@ -1261,13 +1286,13 @@ int func_001F2240(float dt)
         func_00258AC0((u8 *)g_007315E0);
     else if (DUEL(0) == 4)
         func_00259740((u8 *)g_007315E0);
-    g_005B4DF0 = (g_005B4DF0 & 0xFD) | 2;
-    DUELF(7) += DUELF(2);
-    DUELF(4) += DUELF(2);
-    DUELF(3) += DUELF(2);
-    DUELF(5) += DUELF(2);
-    DUELF(6) += DUELF(2);
-    return DUELF(7) < DUELF(8);
+    ((SB8_1F2240 *)g_005B4DF0)->f1 = 1;
+    DF_T7 += DF_DT;
+    DF_T4 += DF_DT;
+    DF_T3 += DF_DT;
+    DF_T5 += DF_DT;
+    DF_T6 += DF_DT;
+    return !(DF_T8 <= DF_T7);
 }
 
 /* 0x001F23A0, 0xB0 bytes, matching. Draws the duel. */
@@ -1285,16 +1310,48 @@ void func_001F23A0(void)
         func_0025A550(g_007315E0);
 }
 
-/* 0x001F24C0, 0x1B8 bytes. */
+/* Whether the duel's state +0x24 (kind 3) or +0x28 (kinds 2 and 4) is 5 or 6; 0 for other kinds. */
+static inline int duel_hit_state(void)
+{
+    int r;
+
+    switch (DUEL(0)) {
+    case 2:
+        r = DUEL(10) == 5 || DUEL(10) == 6;
+        break;
+    case 3:
+        r = DUEL(9) == 5 || DUEL(9) == 6;
+        break;
+    case 4:
+        r = DUEL(10) == 5 || DUEL(10) == 6;
+        break;
+    default:
+        r = 0;
+        break;
+    }
+    return r;
+}
+
+/* 0x001F24C0, 0x1B8 bytes, matching. */
 int func_001F24C0(void)
 {
-    if (DUEL(0) == 4)
-        return DUEL(10) == 5 || DUEL(10) == 6;
-    if (DUEL(0) == 3)
-        return (u32)DUEL(9) < 7;
-    if (DUEL(0) == 2)
-        return DUEL(10) == 5 || DUEL(10) == 6;
-    return 0;
+    int r;
+
+    switch (DUEL(0)) {
+    case 2:
+        r = duel_hit_state();
+        break;
+    case 3:
+        r = (u32)DUEL(9) < 7;
+        break;
+    case 4:
+        r = duel_hit_state();
+        break;
+    default:
+        r = 0;
+        break;
+    }
+    return r;
 }
 
 /* 0x001F2680, 0x144 bytes, matching. Whether actor `a` still takes part. */
@@ -1341,14 +1398,35 @@ int func_001F2680(int a)
 /* 0x001F2880, 0x158 bytes. */
 int func_001F2880(u32 side)
 {
-    u32 s = side != ((u8 *)PS2_PTR(DUEL(14)))[0x14E];
+    u32 s;
+    int r;
 
-    if (DUEL(0) == 4 || DUEL(0) == 3 || DUEL(0) == 2) {
-        if ((u32)DUEL(9) > 5)
-            return 1;
-        return 0.0f < DUELF(0x2C + s * 12);
+    if (side != ((u8 *)PS2_PTR(DUEL(14)))[0x14E])
+        s = 1;
+    else
+        s = 0;
+
+    switch (DUEL(0)) {
+    case 2:
+        r = (u32)DUEL(9) >= 6;
+        if (!r)
+            r = 0.0f < DUELF(0x2C + s * 12);
+        break;
+    case 3:
+        r = (u32)DUEL(9) >= 6;
+        if (!r)
+            r = 0.0f < DUELF(0x2C + s * 12);
+        break;
+    case 4:
+        r = (u32)DUEL(9) >= 6;
+        if (!r)
+            r = 0.0f < DUELF(0x2C + s * 12);
+        break;
+    default:
+        r = 1;
+        break;
     }
-    return 1;
+    return r;
 }
 
 /* 0x001F2AF0, 0x7C bytes, matching. */

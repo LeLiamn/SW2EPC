@@ -3563,6 +3563,9 @@ void func_002FD170(void);
 /* 0x00304DE0, 0x254 bytes. Officer `i`'s command record `out` for this turn (one command, two
  * when `two`; with two, the first one's target and the diplomacy targets are marked as used,
  * and "none" (99) becomes command 0). */
+#pragma push
+#pragma opt_unroll_loops on
+#pragma opt_loop_invariants off
 void func_00304DE0(int *out, u32 i, int two)
 {
     int f, n, slots, j, c;
@@ -3581,7 +3584,7 @@ void func_00304DE0(int *out, u32 i, int two)
     l = func_002F7B10();
     for (j = 0; j < n; j++)
         g_007A3430[j] = l[j];
-    slots = two == 0 ? 1 : 2;
+    slots = two != 0 ? 2 : 1;
     out[0] = i;
     for (j = 0; j < slots; j++) {
         func_00304C80(out, i, j, (int)PS2_ADDR(g_007A3430), n);
@@ -3589,14 +3592,15 @@ void func_00304DE0(int *out, u32 i, int two)
             if (j == 0)
                 func_002FD180(out[1], out[3]);
             func_002FCFC0(out[j + 1]);
-            c = out[j + 1];
-            if (c == 0x2B || c == 0x2C || c == 0x2F)
-                func_002FD0E0(out[j + 3]);
         }
+        c = out[j + 1];
+        if (c == 0x2B || c == 0x2C || c == 0x2F)
+            func_002FD0E0(out[j + 3]);
     }
     if (two != 0 && out[1] == 99)
         out[1] = 0;
 }
+#pragma pop
 
 /* 0x00305040, 0x164 bytes, matching. Computer officer `i` gives its command: the record is built, the
  * player-targeting flags set, and the command run. */
@@ -5520,65 +5524,76 @@ void func_0030A2C0(u32 *l, int n)
 /* 0x0030A470, 0x3D8 bytes. Force `a` takes force `b`: `b`'s regions go to `a`; a computer `a`
  * keeps `b`'s officers; the player keeps its best six (asked through the join list) when there
  * is room, the others set free; otherwise `b` is destroyed in `a`'s favour. */
+#pragma push
+#pragma opt_unroll_loops on
 int func_0030A470(int a, int b)
 {
-    u32 l[8], *o;
-    int reg[28], home, n, m, k, r = 0, bad;
+    int reg[28];
+    u32 l[8], *o, *first;
+    int home, n, m, k, r = 0, bad;
 
-    o = func_002F7B10();
+    first = func_002F7B10();
     home = func_002FB2D0(b);
     n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8160, b, 0, 1, 0);
     m = func_002FB320(b, reg);
     for (k = 0; k < m; k++) {
-        func_0030AF20(reg[k], a);
-        func_00323840(reg[k]);
+        int g = reg[k];
+
+        func_0030AF20(g, a);
+        func_00323840(g);
     }
-    if (func_002FB2A0(a) == 0) {
+    if (func_002FB2A0(a) != 0) {
+        func_00320F10();
+        if (r == 0) {
+            func_0030A2C0(first, n);
+            if (n > 6) {
+                o = func_002F7B10() + 6;
+                for (k = 6; k < n; k++, o++) {
+                    r = func_00309F90(*o);
+                    if (r != 0)
+                        break;
+                }
+            }
+            if (r == 0) {
+                bad = 0;
+                if (n > 6)
+                    n = 6;
+                o = func_002F7B10();
+                for (k = 0; k < n; k++) {
+                    l[k] = -1;
+                    l[k] = *o++;
+                }
+                for (k = 0; k < n; k++) {
+                    u32 x = l[k];
+
+                    if (func_00309A10(x, func_002F5CC0(x)) == 0)
+                        bad = 1;
+                }
+                func_003A7D90();
+                if (bad || (int)func_00327E50() < func_002FB430(a)) {
+                    for (k = 0; k < n; k++)
+                        func_002F5BE0(l[k], 0x19);
+                    func_003986E0(home, -1, l, n);
+                    func_0030E390(2, b, a, -1, 0, 0);
+                    return 0;
+                }
+            }
+        }
+    } else {
         o = func_002F7B10();
         for (k = 0; k < n; k++, o++) {
             u32 x = *o;
+            int w = func_002F3DC0(x) >= 2 ? 2 : 1;
 
-            func_002F7300(x, a, func_002F5CC0(x), func_002F3DC0(x) < 2 ? 1 : 2);
+            func_002F7300(x, a, func_002F5CC0(x), w);
         }
         func_003A7D90();
-    } else {
-        func_00320F10();
-        func_0030A2C0(o, n);
-        if (n > 6) {
-            o = func_002F7B10() + 6;
-            for (k = 6; k < n; k++, o++) {
-                r = func_00309F90(*o);
-                if (r != 0)
-                    break;
-            }
-        }
-        if (r == 0) {
-            bad = 0;
-            if (n > 6)
-                n = 6;
-            o = func_002F7B10();
-            for (k = 0; k < n; k++) {
-                l[k] = -1;
-                l[k] = o[k];
-            }
-            for (k = 0; k < n; k++) {
-                if (func_00309A10(l[k], func_002F5CC0(l[k])) == 0)
-                    bad = 1;
-            }
-            func_003A7D90();
-            if (bad || func_002FB430(a) > func_00327E50()) {
-                for (k = 0; k < n; k++)
-                    func_002F5BE0(l[k], 0x19);
-                func_003986E0(home, -1, l, n);
-                func_0030E390(2, b, a, -1, 0, 0);
-                return 0;
-            }
-        }
     }
     if (r == 0)
         r = func_0030A030(b, a);
     return r;
 }
+#pragma pop
 
 /* A region record (0x14 bytes, the table returned by func_0030CCD0; record 0x19 = none). */
 typedef struct {

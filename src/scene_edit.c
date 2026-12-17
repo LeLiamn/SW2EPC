@@ -197,13 +197,21 @@ void func_00278A20(void);
 /* The motion slot of entry `i` of the model lists (26 of 4 bytes, then three more). */
 static inline int motion_slot(int i)
 {
+#ifdef SW2E_PC
+    int r = 0x70;
+#else
+    int r;
+#endif
+
     if (i < 0x1A)
-        return i * 4;
-    if (i == 0x1A)
-        return 0x68;
-    if (i == 0x1B)
-        return 0x6C;
-    return 0x70;
+        r = i * 4;
+    else if (i == 0x1A)
+        r = 0x68;
+    else if (i == 0x1B)
+        r = 0x6C;
+    else if (i == 0x1C || i == 0x1D)
+        r = 0x70;
+    return r;
 }
 
 /* The model kind of a weapon: weapons 0-0x19 their own, the ranges 0x3E-0x48, 0x49-0x53,
@@ -2417,7 +2425,7 @@ int func_0037B280(void)
 }
 #pragma pop
 
-/* 0x0037BB60, 0x110 bytes. Loads the models and motions of the editor. */
+/* 0x0037BB60, 0x110 bytes, matching. Loads the models and motions of the editor. */
 void func_0037BB60(void)
 {
     int i;
@@ -2945,7 +2953,7 @@ void func_0037CCA0(void)
     }
 }
 
-/* 0x0037CF40, 0x114 bytes. Frees the editor's models and motions. */
+/* 0x0037CF40, 0x114 bytes, matching. Frees the editor's models and motions. */
 void func_0037CF40(void)
 {
     int i;
@@ -3045,7 +3053,7 @@ void func_0037D2C0(void)
     es[0xB97] = 0;
 }
 
-/* 0x0037D350, 0x690 bytes. Scene 0x14 update: runs the page (phase 3), its transitions (in /
+/* 0x0037D350, 0x690 bytes, matching. Scene 0x14 update: runs the page (phase 3), its transitions (in /
  * out over a timer; page 12 leaves the editor for the title, scene 1), then updates the model
  * when the shown officer changed (page 11: the officer list's choice; pages 10, 1 and 2: the
  * record) and the view. */
@@ -3071,8 +3079,10 @@ int func_0037D350(float dt)
         break;
     case 2:
         if (--*(int *)(es + 0x9A8) < 0) {
-            if (*(int *)(es + 0xB4) != *(int *)(es + 0xB0)) {
-                if (*(int *)(es + 0xB0) == 0x0C) {        /* leave the editor */
+            int to = *(int *)(es + 0xB0);
+            int cur = *(int *)(es + 0xB4);
+            if (to != cur) {
+                if (to == 0x0C) {        /* leave the editor */
                     *(int *)(es + 0xB8) = *(int *)(es + 0xB4);
                     *(int *)(es + 0xB4) = *(int *)(es + 0xB0);
                     if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)

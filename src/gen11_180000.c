@@ -959,48 +959,51 @@ void func_001EA090(void)
     } while( true );
 }
 
-/* 0x001ED010, 0xE4 bytes. */
+/* 0x001ED010, 0xE4 bytes. The object of list `param_2` (13 entries, 0 = none) nearest to
+ * `param_1` (positions at +0x30 when flag 0x20000 of +0x80 is set, else +0x28); 0 for none. */
 int func_001ED010(u8 *param_1, int *param_2)
 {
-    float fVar3;
-    float fVar6;
-    int iVar1;
-    int iVar4;
-    unsigned long long * puVar2;
-    unsigned long long uStack_10;
-    unsigned long long uStack_8;
-    u32 uVar5;
+    float best;
+    float d;
+    int *l;
+    int found;
+    int o;
+    unsigned long long *q;
+    unsigned long long a;
+    unsigned long long b;
+    u32 k;
 
-    if ((*(u32 *)(param_1 + 0x80) & 0x20000) == 0) {
-        puVar2 = (unsigned long long *)(param_1 + 0x28);
+    if ((*(u32 *)(param_1 + 0x80) & 0x20000) != 0) {
+        q = (unsigned long long *)(param_1 + 0x30);
     }
     else {
-        puVar2 = (unsigned long long *)(param_1 + 0x30);
+        q = (unsigned long long *)(param_1 + 0x28);
     }
-    uStack_8 = *puVar2;
-    iVar4 = 0;
-    uVar5 = 0;
-    fVar3 = 1.5625e+10f;
+    a = *q;
+    l = param_2;
+    found = 0;
+    k = 0;
+    best = 1.5625e+10f;
     do {
-        iVar1 = *param_2;
-        if (iVar1 != 0) {
-            if ((*(u32 *)((u8 *)PS2_PTR(iVar1) + 0x80) & 0x20000) == 0) {
-                puVar2 = (unsigned long long *)PS2_PTR((iVar1 + 0x28));
+        o = *l;
+        if (o != 0) {
+            if ((*(u32 *)((u8 *)PS2_PTR(o) + 0x80) & 0x20000) != 0) {
+                q = (unsigned long long *)PS2_PTR((o + 0x30));
             }
             else {
-                puVar2 = (unsigned long long *)PS2_PTR((iVar1 + 0x30));
+                q = (unsigned long long *)PS2_PTR((o + 0x28));
             }
-            uStack_10 = *puVar2;
-            fVar6 = (float)func_0018C3F0((float *)(&uStack_8), (float *)(&uStack_10));
-            if (fVar6 < fVar3) {
-                fVar3 = fVar6;
-                iVar4 = iVar1;
+            b = *q;
+            d = (float)func_0018C3F0((float *)(&a), (float *)(&b));
+            if (d < best) {
+                best = d;
+                found = o;
             }
         }
-        uVar5 = uVar5 + 1;
-        param_2 = param_2 + 1;
-    } while (uVar5 < 0xD);
-    return iVar4;
+        k++;
+        l++;
+    } while (k < 0xD);
+    return found;
 }
 
 /* 0x001ED900, 0x1C4 bytes. */
@@ -4665,7 +4668,7 @@ void func_003B4740(int param_1, int param_2, int param_3, int param_4, int param
 }
 /* MISSING ['0x45d1c8', '0x45d7fc'] */
 
-/* 0x003BCB30, 0x29C bytes. */
+/* 0x003BCB30, 0x29C bytes, matching. */
 void func_003BCB30(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8)
 {
     u8 g;
@@ -4683,9 +4686,10 @@ void func_003BCB30(int param_1, int param_2, int param_3, int param_4, int param
     else {
         g = 0x56;
     }
-    img = param_1 + *(int *)((u8 *)PS2_PTR(param_1) + 8) * *(int *)PS2_PTR((param_2 * 8 + param_1 + 0x10));
+    img = param_1 + *(int *)((u8 *)PS2_PTR(param_1) + 8) * ((struct { int a, b; } *)((u8 *)PS2_PTR(param_1) + 0x10))[param_2].a;
     pic = func_00106F10((u8 *)PS2_PTR(img));
-    tex0 = func_00106C50(func_00104AC0((u8 *)PS2_PTR(img), 0x1D00, 1), func_00104D00((u8 *)PS2_PTR(img), 0x3FFC, 1));
+    tex0 = func_00104AC0((u8 *)PS2_PTR(img), 0x1D00, 1);
+    tex0 = func_00106C50(tex0, func_00104D00((u8 *)PS2_PTR(img), 0x3FFC, 1));
     s = func_00105860(tex0, 0);
     *(unsigned long long *)(s + 0x20) = (unsigned long long)g | (unsigned long long)g << 8 | (unsigned long long)g << 0x10 | 0x3F80000080000000;
     *(unsigned long long *)(s + 0x28) = 0x80008;

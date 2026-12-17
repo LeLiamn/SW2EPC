@@ -792,8 +792,16 @@ u32 func_001DCDE0(u32 v)
     return w;
 }
 
+#ifdef SW2E_PC
 extern u16 g_0073C794, g_0073C796;       /* the scene's two forces */
 extern u8 g_0073C7A2[], g_0073C7A5;
+#else
+extern u16 g_0073C794[], g_0073C796[];
+extern u8 g_0073C7A2[], g_0073C7A5[];
+#define g_0073C794 (g_0073C794[0])
+#define g_0073C796 (g_0073C796[0])
+#define g_0073C7A5 (g_0073C7A5[0])
+#endif
 #ifdef SW2E_PC
 extern ps2ptr g_0045D3E8_a;                   /* (small data) the caption buffer */
 #define g_0045D3E8 ((u8 *)PS2_PTR(g_0045D3E8_a))
@@ -809,7 +817,8 @@ extern ps2ptr g_0043CB80_a;
 #define g_0043CB80 ((char *)PS2_PTR(g_0043CB80_a))
 #define g_0043CB80_SET(v) (g_0043CB80_a = PS2_ADDR(v))
 #else
-extern char *g_0043CB80;
+extern char *g_0043CB80[];
+#define g_0043CB80 (g_0043CB80[0])
 #define g_0043CB80_a (*(ps2ptr *)&g_0043CB80)
 #define g_0043CB80_SET(v) (g_0043CB80 = (v))
 #endif
@@ -820,28 +829,27 @@ extern float g_0056CCC0, g_0056CCC4;
 
 int func_001204B0(void *buf, const char *fmt, ...);
 
-/* 0x001DB2D0, 0x248 bytes. The caption naming the battle's two forces. */
+/* 0x001DB2D0, 0x248 bytes, matching. The caption naming the battle's two forces. */
 void func_001DB2D0(u32 *e)
 {
-    char *army;
-
+#define ARMY g_0042E260[g_00669D60[0x24E + g_0073C7A2[(*g_0073C79D)]]]
     if ((*e & 0x10) == 0)
         return;
     g_0073C794 = func_0019AE90(g_0073C794);
-    army = g_0042E260[g_00669D60[0x24E + g_0073C7A2[(*g_0073C79D)]]];
-    if (g_0073C7A5 == 0) {
-        if (g_0073C794 == g_0073C796)
-            func_001204B0(g_0045D3E8, g_00428F78, army, g_0042C730[g_0073C794]);
-        else
-            func_001204B0(g_0045D3E8, g_00428F70, army, g_0042C730[g_0073C794],
+    if (g_0073C7A5 != 0) {
+        if (g_0073C794 != g_0073C796)
+            func_001204B0(g_0045D3E8, g_00428F50, ARMY, g_0043CB80, g_0042C730[g_0073C794],
                           g_0042C730[g_0073C796]);
-    } else if (g_0073C794 == g_0073C796) {
-        func_001204B0(g_0045D3E8, g_00428F60, army, g_0043CB80, g_0042C730[g_0073C794]);
-    } else {
-        func_001204B0(g_0045D3E8, g_00428F50, army, g_0043CB80, g_0042C730[g_0073C794],
+        else
+            func_001204B0(g_0045D3E8, g_00428F60, ARMY, g_0043CB80, g_0042C730[g_0073C794]);
+    } else if (g_0073C794 != g_0073C796) {
+        func_001204B0(g_0045D3E8, g_00428F70, ARMY, g_0042C730[g_0073C794],
                       g_0042C730[g_0073C796]);
+    } else {
+        func_001204B0(g_0045D3E8, g_00428F78, ARMY, g_0042C730[g_0073C794]);
     }
     e[9] = (u32)PS2_ADDR(g_0045D3E8);
+#undef ARMY
 }
 
 /* 0x001DB6B0, 0x1F0 bytes. Draws the subtitles (when switched on in the settings). */
@@ -873,28 +881,36 @@ void func_001DB6B0(u32 *ev)
     g_0056CCC0 = g_0056CCC4 = 16.0f;
 }
 
-/* 0x001DC9A0, 0x264 bytes. Allocates the player's particle buffers. */
+/* 0x001DC9A0, 0x264 bytes, matching. Allocates the player's particle buffers (the original reads the
+ * player's record again for each one). */
 void func_001DC9A0(void)
 {
+#define EV_ALLOC(off, sh) do {                                          \
+        b = g_00730DE0[g_0045D3E0];                                     \
+        PS2_STOREP(void *, (b + (off)), func_0020EC50(*(int *)(b + 0x34) << (sh))); \
+    } while (0)
     u8 *b = g_00730DE0[g_0045D3E0];
-    int n = *(int *)(b + 0x34), k;
+    int k;
 
-    if (n == 0)
+    if (*(int *)(b + 0x34) == 0)
         return;
-    PS2_STOREP(void *, (b + 0x00), func_0020EC50(n << 2));
-    PS2_STOREP(void *, (b + 0x04), func_0020EC50(n << 5));
-    PS2_STOREP(void *, (b + 0x08), func_0020EC50(n << 4));
-    PS2_STOREP(void *, (b + 0x0C), func_0020EC50(n << 2));
-    PS2_STOREP(void *, (b + 0x10), func_0020EC50(n << 2));
-    PS2_STOREP(void *, (b + 0x20), func_0020EC50(n << 1));
-    PS2_STOREP(void *, (b + 0x14), func_0020EC50(n << 2));
-    PS2_STOREP(void *, (b + 0x18), func_0020EC50(n << 1));
-    PS2_STOREP(void *, (b + 0x1C), func_0020EC50(n));
-    PS2_STOREP(void *, (b + 0x30), func_0020EC50(n << 3));
-    PS2_STOREP(void *, (b + 0x24), func_0020EC50(n << 2));
-    for (k = 0; k < 2; k++)
-        PS2_STOREP(void *, (b + 0x28 + k * 4), func_0020EC50(n << 3));
+    PS2_STOREP(void *, (b + 0x00), func_0020EC50(*(int *)(b + 0x34) << 2));
+    EV_ALLOC(0x04, 5);
+    EV_ALLOC(0x08, 4);
+    EV_ALLOC(0x0C, 2);
+    EV_ALLOC(0x10, 2);
+    EV_ALLOC(0x20, 1);
+    EV_ALLOC(0x14, 2);
+    EV_ALLOC(0x18, 1);
+    EV_ALLOC(0x1C, 0);
+    EV_ALLOC(0x30, 3);
+    EV_ALLOC(0x24, 2);
+    for (k = 0; k < 2; k++) {
+        b = g_00730DE0[g_0045D3E0];
+        PS2_STOREP(void *, (b + k * 4 + 0x28), func_0020EC50(*(int *)(b + 0x34) << 3));
+    }
     func_001DC6E0();
+#undef EV_ALLOC
 }
 
 /* ---- Event command: placing an actor ---- */
@@ -1110,26 +1126,66 @@ void func_001DAEB0(u8 *e)
     *(u32 *)(e + 0x20) = PS2_ADDR(c + 4);
 }
 
-/* 0x001D6C70, 0x3C bytes. Command `c`'s time: its first value (type c[7], size after the type
+/* 0x001D6C70, 0x3C bytes, matching. Command `c`'s time: its first value (type c[7], size after the type
  * list), as a float. */
 float func_001D6C70(u8 *c)
 {
     float t;
+#ifndef SW2E_PC
+    /* the original callers see the type as a byte */
+    int func_001D6BD0(unsigned int *, unsigned int *, unsigned char, int);
+    u8 *l = c + c[6];
 
+    func_001D6BD0((unsigned int *)&t, (unsigned int *)(c + l[7] + 7), c[7], l[7]);
+#else
     func_001D6BD0((unsigned int *)&t, (unsigned int *)(c + c[c[6] + 7] + 7), c[7], c[c[6] + 7]);
+#endif
     return t;
 }
 
-/* The case an event command picks: one offset per case after the first (the command's count
- * +6); the first whose word (event data +4 plus the offset) matches the scene's value +0x18
- * (mode +0x50: 0 any common bit, 1 equal). Its word's address, 0 for none. */
-static u8 *ev_pick(u8 *e)
-{
-    u32 i = 1, n = PS2_LOADP(u8 *, (e + 8))[6];
-    u8 *hit = 0;
-    int off;
+/* The case an event command picks (written out in 0x001DECA0 and 0x001DF330, as the original
+ * inlines it): one offset per case after the first (the command's count +6); the first whose
+ * word (event data +4 plus the offset) matches the scene's value +0x18 (mode +0x50: 0 any
+ * common bit, 1 equal); none when the count is reached. */
 
-    while (i < n) {
+/* Event actor `i`'s motion set to the one at `m` (0x001477C0 / 0x001477E0), from its start. */
+static inline void ev_motion(u16 i, u8 *m)
+{
+    u8 *ms = EV_AT(4, i, 0x20);
+
+    func_001477C0(ms);
+    func_001477E0((unsigned int *)m, (unsigned int *)ms);
+    *(u32 *)EV_AT(0x10, i, 4) = 0;
+}
+
+/* 0x001DECA0, 0x310 bytes, matching. Event command: actor `i` (on, flag 2) takes the motion of the case
+ * picked (and its four linked actors when it has them). */
+/* Whether event actor `j` exists. */
+static inline int ev_actor_on(u32 j)
+{
+    return (int)j < (int)EV_LIST(0x34) ? *(u32 *)EV_AT(0, j, 4) != 0 : 0;
+}
+
+void func_001DECA0(u8 *e)
+{
+    u16 i;
+    int off;
+    u8 *hit;
+    int k;
+    u8 *ms;
+
+    ARG(e, &i);
+    {
+        int ok = ev_actor_on(i) ? (*(u32 *)EV_AT(0x24, (u16)i, 4) & 2) : 0;
+
+        if (!ok)
+            return;
+    }
+    ms = EV_AT(4, i, 0x20);
+#ifdef SW2E_PC
+    hit = 0;
+#endif
+    for (k = 1; k < PS2_LOADP(u8 *, (e + 8))[6]; k++) {
         u32 v;
 
         ARG(e, &off);
@@ -1142,58 +1198,59 @@ static u8 *ev_pick(u8 *e)
             v = 0;
         if (v != 0)
             break;
-        i = (i + 1) & 0xFF;
     }
-    return i != n ? hit : 0;
-}
-
-/* Event actor `i`'s motion set to the one at `m` (0x001477C0 / 0x001477E0), from its start. */
-static void ev_motion(u32 i, u8 *m)
-{
-    u8 *ms = EV_AT(4, i, 0x20);
-
+    if (k == PS2_LOADP(u8 *, (e + 8))[6])
+        return;
     func_001477C0(ms);
-    func_001477E0((unsigned int *)m, (unsigned int *)ms);
+    func_001477E0((unsigned int *)(hit + 4), (unsigned int *)ms);
     *(u32 *)EV_AT(0x10, i, 4) = 0;
-}
-
-/* 0x001DECA0, 0x310 bytes. Event command: actor `i` (on, flag 2) takes the motion of the case
- * picked (and its four linked actors when it has them). */
-void func_001DECA0(u8 *e)
-{
-    u16 i;
-    u8 *hit;
-    int k;
-
-    ARG(e, &i);
-    if (!((int)i < (int)EV_LIST(0x34) && *(u32 *)EV_AT(0, i, 4) != 0
-          && (*(u32 *)EV_AT(0x24, i, 4) & 2) != 0))
-        return;
-    hit = ev_pick(e);
-    if (hit == 0)
-        return;
-    ev_motion(i, hit + 4);
-    if (((1u << (i & 0x1F)) & *(u32 *)(g_00730A20[g_0045D3E0] + 0x68)) != 0) {
+    if (((1 << i) & *(u32 *)(g_00730A20[g_0045D3E0] + 0x68)) != 0) {
         for (k = 0; k < 4; k++) {
             u32 j = *(u16 *)(EV_AT(0x30, i, 8) + k * 2);
 
-            if ((int)j < (int)EV_LIST(0x34) && *(u32 *)EV_AT(0, j, 4) != 0)
+            if (ev_actor_on(j))
                 ev_motion(j, hit + 4);
         }
     }
 }
 
-/* 0x001DF330, 0x13C bytes. Event command: the extra data of the case picked for actor `i`
+/* 0x001DF330, 0x13C bytes, matching. Event command: the extra data of the case picked for actor `i`
  * (0x001DF1C0). */
 void func_001DF330(u8 *e)
 {
     u16 i;
     u8 *hit;
+    u8 k;
+    int off;
 
     ARG(e, &i);
-    hit = ev_pick(e);
-    if (hit != 0)
+#ifdef SW2E_PC
+    hit = 0;
+#endif
+    for (k = 1; k < PS2_LOADP(u8 *, (e + 8))[6]; k++) {
+        u32 v;
+
+        ARG(e, &off);
+        hit = (u8 *)PS2_PTR(*(u32 *)(e + 4)) + off;
+        if (e[0x50] == 0)
+            v = *(u32 *)hit & *(u32 *)(e + 0x18);
+        else if (e[0x50] == 1)
+            v = *(u32 *)hit == *(u32 *)(e + 0x18);
+        else
+            v = 0;
+        if (v != 0)
+            break;
+    }
+    if (k != PS2_LOADP(u8 *, (e + 8))[6]) {
+#ifndef SW2E_PC
+        /* the original passes the case's data as a pointer */
+        void func_001DF1C0(u32 *, int, u8 *);
+
+        func_001DF1C0((u32 *)e, i, hit + 4);
+#else
         func_001DF1C0((u32 *)e, i, PS2_ADDR(hit + 4));
+#endif
+    }
 }
 
 /* ---- Event commands: lights, shadow colour, actor offsets ---- */

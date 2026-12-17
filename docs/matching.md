@@ -374,6 +374,28 @@ What makes the compiler produce the game's exact code, learnt so far:
 - Accessor functions the original calls must stay calls, not global macros.
 - Struct copies of 13 words or more come out as copy loops.
 
+### Rules found in the second 2026-12-17 pass (38.6 % -> 39.7 %)
+
+- Callee parameter types decide how the caller sets up arguments: a `u8` value is loaded
+  straight into its argument register only when the callee takes `unsigned char` (else
+  `lbu` + `daddu`). When the original callers of one function disagree, give each file its
+  own prototype for the PS2 build.
+- Countdown loops copying `lb`/`sb` or `lw` pairs are struct copies (`typedef struct { u8
+  b[N]; }`); a table copied with `lw` and read with `lbu` later is still an int table.
+- A u8 value spilled with `sq` and masked with `andi` at every use should be a `u8` local; a
+  byte local masked at every use but stored with `addiu` may be a `u16`.
+- A float clamp `c.le` + `bc1t` is `(int)(16.0f > x ? x : 16.0f)`; `v += x; v *= 0.5f;` keeps
+  the original `mul.s` operand order where `(v + x) * 0.5f` does not.
+- `x = a ? b : c;` assigned to a variable and stored at once gives the tail-merged if/else.
+- A compare chain with no range test is a switch: `==` if-chains on adjacent constants become
+  an `sltiu` range test.
+- A function that switches again on the same value inside its cases inlines a helper with its
+  own switch.
+- Fields reached by one `lui` each are separate symbols: unsized arrays keep them out of $gp.
+- Unit fields are often reached from a base (`u + 0x1E0`); writing some uses as
+  `BIT(u + 0x19C, 0, 7)` stops MWCC keeping one address in an s-register.
+- `(float)(u32)(u8)f()` gives the `andi` + `bltz` unsigned conversion.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

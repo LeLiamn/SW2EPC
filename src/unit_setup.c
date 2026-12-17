@@ -21,6 +21,10 @@ int func_001BEA50(unsigned char);
 #define SW2E_OWN_PROTO_func_00103630   /* the original callers here see it this way */
 void func_00103630(int, int, int, int);
 #endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_001BEA70   /* the original callers here see it this way */
+int func_001BEA70(int);
+#endif
 #define SW2E_FILE_UNIT_SETUP_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -1506,7 +1510,7 @@ int func_00168730(Unit *u, u8 *slot, int c)
     return 0;
 }
 
-/* 0x001687C0, 0x10C bytes. Keeps a slot's trail going (`on`) or stops it; while it lives, its
+/* 0x001687C0, 0x10C bytes, matching. Keeps a slot's trail going (`on`) or stops it; while it lives, its
  * points follow `c` and, with `colour`, it gets the unit's colour (+0x184). */
 void func_001687C0(Unit *u, u8 *slot, int c, int on, int colour)
 {
@@ -1516,14 +1520,16 @@ void func_001687C0(Unit *u, u8 *slot, int c, int on, int colour)
         func_00168730(u, slot, c);
     } else if (!on) {
         if (t != 0) {
-            if (U8(t, 10) == 0) {
-                func_002088C0(t);
-                PTR_SET(slot, 0x28, 0);
-            } else {
+            int live = U8(t, 10) > 0;
+
+            if (live) {
                 U32(t, 0x10) = 0;
                 func_00209190((float *)(t + 0x20), (float *)(t + 0x30), U8(u, 0x14E), c);
                 if (colour)
                     func_00208980(t, (void *)PS2_PTR(0x70000000), U8(u, 0x184));
+            } else if (!live) {
+                func_002088C0(t);
+                PTR_SET(slot + 0x28, 0, 0);
             }
         }
     } else if (t != 0) {
@@ -1981,29 +1987,32 @@ void func_0016A1C0(Unit *u)
     BIT(u, 0x19F, 7) = 0;
 }
 
-/* 0x0016A210, 0x12C bytes. Whether `v` guards a hit from `u` (0 no, 1 yes): its chance is
+/* 0x0016A210, 0x12C bytes, matching. Whether `v` guards a hit from `u` (0 no, 1 yes): its chance is
  * skill² / 8000 + the officer's +0xA7 percent (skill from its record +0x68, or func_0034A530
  * for some officers); 2 for an unguardable hit (+0x2C flag 0x80000000 during an attack). */
 int func_0016A210(Unit *u, Unit *v, u8 *hit)
 {
     u8 *o;
+    u8 *p;
     short s;
     u32 c;
 
     if (v == 0)
         return 0;
     o = (g_00693970 + S16(v, 0x178) * 0xC0 + 0x100C0);
+    p = o + 0x98;
     if (PTR(PTR(u, 0x210), 0x14) != 0 && (U32(hit, 0x2C) & 0x80000000))
         return 2;
     s = S16(PTR(o, 0x68), 0x1A);
     if (PTR(o, 0x10) != 0 && U8(o, 0x7F) == 0)
         s = func_0034A530(PTR(o, 0x10));
-    c = (s * s) / 8000 + U8(o, 0xA7);
+    c = (s * s) / 8000;
+    c += U8(p, 0xF);
     if (c == 0)
         c = 1;
-    if (c < RANDOM() % 100)
-        return 0;
-    return 1;
+    if ((RANDOM() & 0xFFFF) % 100 <= c)
+        return 1;
+    return 0;
 }
 
 /* 0x0016A340, 0x88 bytes, matching. How `v` is hit by `hit`: 5 nobody, 3 hit flag 0x400, 4 a unit whose
@@ -2032,7 +2041,7 @@ float func_003AFF70(u8 *officer);
 float func_003AFE50(u8 *officer);
 int func_0016C040(Unit *u);
 
-/* 0x0016A3D0, 0x310 bytes. Whether `u` withstands `v`'s hit `hit` (keeps its footing): hits
+/* 0x0016A3D0, 0x310 bytes, matching. Whether `u` withstands `v`'s hit `hit` (keeps its footing): hits
  * with flag 0x20 during its own attack; officers of rank 2 (+0xAB) against flag 0x20000000,
  * rank 3 during an armoured attack; func_00273620; an officer under a quarter of its life with
  * flag 1 of +0x19E; actions with flag 0x4000000; otherwise when its strength beats the
@@ -2041,6 +2050,7 @@ int func_0016A3D0(Unit *u, Unit *v, u8 *hit)
 {
     u32 f;
     u8 *o;
+    u32 *b = (u32 *)((u8 *)u + 0x1E0);   /* +0x30: the action (+0x210) */
 
     if (v == 0)
         return 0;
@@ -2052,38 +2062,44 @@ int func_0016A3D0(Unit *u, Unit *v, u8 *hit)
     o = (g_00693970 + S16(u, 0x178) * 0xC0 + 0x100C0);
     if (U8(o, 0xAB) >= 2 && (f & 0x20000000))
         return 1;
-    if (U8(o, 0xAB) > 2) {
+    if (U8(o, 0xAB) >= 3) {
         u8 *h = PTR(PTR(u, 0x210), 0x14);
 
         if ((h != 0 ? U32(h, 0x28) & 1 : 0) != 0 && (f & 0x400001D) == 0)
             return 1;
     }
-    if (U32(PTR(u, 0x210), 0x18) & 0x200000)
+    if (U32(PS2_LOADP(u8 *, &b[12]), 0x18) & 0x200000)
         return 0;
     if (f & 0x400001D)
         return 0;
     if (func_00273620(u, hit) != 0)
         return 1;
-    if (BIT(u, 0x19E, 0)) {
-        int lim = S16(o, 0x80) / 4;
+    {
+        int ok = BIT(u, 0x19E, 0);
 
-        if (lim >= 0x32)
-            lim = 0x32;
-        if (S16(o, 0x82) < lim)
-            return 1;
+        if (ok) {
+            short *l = (short *)(o + 0x80);
+            int lim = l[0] / 4;
+
+            lim = lim < 0x32 ? lim : 0x32;
+            ok = lim > l[1];
+            if (ok)
+                return 1;
+        }
     }
-    if (U32(PTR(u, 0x210), 0x18) & 0x420)
+    if (U32(PS2_LOADP(u8 *, &b[12]), 0x18) & 0x420)
         return 0;
-    if ((U32(PTR(u, 0x210), 0x1C) & 0x4000000) == 0) {
-        float a = func_003AFF70(o);
-        u8 rank = U8(u, 0x1BA);
-        float b = func_003AFE50((g_00693970 + S16(v, 0x178) * 0xC0 + 0x100C0));
-        float r = (float)(int)(short)(int)a / (float)(int)(short)(int)b;
+    if (U32(PS2_LOADP(u8 *, &b[12]), 0x1C) & 0x4000000)
+        return 1;
+    {
+        short a = (short)(int)func_003AFF70(o);
+        int minor = U8(u, 0x1BA) < 5;
+        short c = (short)(int)func_003AFE50((g_00693970 + S16(v, 0x178) * 0xC0 + 0x100C0));
 
-        if (rank < 5 && U8(v, 0x1BA) > 4) {
-            if (r < 4.0f)
+        if (minor && U8(v, 0x1BA) > 4) {
+            if ((float)a / (float)c < 4.0f)
                 return 0;
-        } else if (r < 2.2f) {
+        } else if ((float)a / (float)c < 2.2f) {
             return 0;
         }
     }
@@ -2137,19 +2153,21 @@ void func_0016A820(Unit *u, short n)
     }
 }
 
-/* 0x0016A8A0, 0x1C0 bytes. Notes that `v` hit `u` with `hit`: the attacker's weapon kind bit in
+/* 0x0016A8A0, 0x1C0 bytes, matching. Notes that `v` hit `u` with `hit`: the attacker's weapon kind bit in
  * +0x120, flag 8 of +0x27C and the player's hit counter (`counted`; not for kind ':' unless
  * mounted), the last attacker (+0x144); grabs (actions 0x87-0x8A with hit flag 0x400) go on in
  * func_00155140. */
 void func_0016A8A0(Unit *u, Unit *v, u8 *hit, int counted, void *x)
 {
     u8 *prev = PTR(v, 0x214);
+    u8 *b = u + 0x1E0;
+    u8 *vb;
     u16 id;
 
     if ((U32(hit, 0x28) & 0xC0000000) == 0 && PTR(v, 0x11C) != 0)
         *(u64 *)(u + 0x120) |= (u64)(long long)(1 << U8(PTR(v, 0x11C), 0x202));
     if ((U8(PTR(v, 0x110), 0x1C) != ':' || (U32(PTR(v, 0x210), 0x18) & 0x800)) && counted) {
-        BIT(u, 0x27C, 3) = 1;
+        BIT(b, 0x9C, 3) = 1;
         if (U8(u, 0x14E) < 2)
             func_001D2260(U8(u, 0x14E), 1);
         else if (BIT(u, 0x19C, 7))
@@ -2165,7 +2183,8 @@ void func_0016A8A0(Unit *u, Unit *v, u8 *hit, int counted, void *x)
     if (BIT(u, 0x19C, 7))
         return;
     id = U16(PTR(v, 0x210), 0);
-    if (0x86 < id && id < 0x8B && PTR(v, 0x280) == 0 && PTR(v, 0x284) == 0
+    vb = v + 0x1E0;
+    if (id >= 0x87 && id < 0x8B && PTR(vb, 0xA0) == 0 && PTR(vb, 0xA4) == 0
         && BIT(v, 0x19C, 7) == 0)
         func_00155140(u, v, hit, x);
 }
@@ -2298,32 +2317,50 @@ static inline void officer_heal(u8 *o, short n)
         S16(o, 0x84) = v;
 }
 
-/* 0x0016AFE0, 0x250 bytes. A unit picks up a healing item: its officer heals 50 (more with the
+/* 0x0016AFE0, 0x250 bytes, matching. A unit picks up a healing item: its officer heals 50 (more with the
  * players' item 0x1E: 1 + its level / g_004282AF times); not for officers with flag 2. */
+#pragma push
+#pragma opt_propagation off
 void func_0016AFE0(Unit *u, u8 alpha)
 {
     u8 *o = (g_00693970 + S16(u, 0x178) * 0xC0 + 0x100C0);
-    u32 f = U32(o, 0xB8), list = 0x1A;
-    int src = 2, msg = 6;
-    float k = 1.0f;
+    u32 f = U32(o, 0xB8);
+    short *g;
+    u32 list;
+    int src, msg;
+    float k;
+    short n, t, w;
 
-    if ((f & 2) == 0) {
-        if (f & 4) {
-            src = 0;
-            list = g_00669DE8[0][0];
-        } else if (f & 8) {
-            src = 1;
-            list = g_00669DE8[1][0];
-        }
-        if (src != 2 && func_0036DC80(list, 0x1E) != 0) {
-            k = (float)func_0036DBA0(list, 0x1E) / (float)g_004282AF + 1.0f;
-            msg = func_0036DBA0(list, 0x1E) - 1;
-        }
-        officer_heal(o, (short)(int)(k * 50.0f));
-        func_00247FA0(U8(u, 0x14E), 1, msg);
+    if (f & 2) {
+        U8(u, 0x14C) = alpha;
+        return;
     }
+    g = (short *)(o + 0x80);   /* +0 the life's top, +2 the life, +4 the highest life */
+    src = 2;
+    list = 0x1A;
+    if (f & 4) {
+        src = 0;
+        list = *(u32 *)(g_00669D60 + src * 0x48 + 0x88);
+    } else if (f & 8) {
+        src = 1;
+        list = *(u32 *)(g_00669D60 + src * 0x48 + 0x88);
+    }
+    k = 1.0f;
+    msg = 6;
+    if (src != 2 && func_0036DC80(list, 0x1E) != 0) {
+        k = k + (float)func_0036DBA0(list, 0x1E) / (float)g_004282AF;
+        msg = func_0036DBA0(list, 0x1E) - 1;
+    }
+    n = (short)(int)(50.0f * k);
+    t = n + g[1] < g[0] ? n + g[1] : g[0];
+    w = (short)(g[0] < t ? g[0] : t) > 0 ? (short)(g[0] < t ? g[0] : t) : 0;
+    g[1] = w;
+    if (g[2] < w)
+        g[2] = w;
+    func_00247FA0(U8(u, 0x14E), 1, msg);
     U8(u, 0x14C) = alpha;
 }
+#pragma pop
 
 /* 0x0016B230, 0x26C bytes. A unit opens a box: at random 10% heals 50, 40% doubles its attack
  * (+0x98, flag 0x8000000), 40% its defence (+0x9C, flag 0x10000000), 10% +0xA9 (flag
@@ -2331,35 +2368,46 @@ void func_0016AFE0(Unit *u, u8 alpha)
 void func_0016B230(Unit *u, u8 alpha)
 {
     u8 *o = (g_00693970 + S16(u, 0x178) * 0xC0 + 0x100C0);
+    short *g;
+    u8 *p;
     u32 r;
+    short t, w;
 
-    if ((U32(o, 0xB8) & 2) == 0) {
-        r = RANDOM() % 100;
-        if (r < 10) {
-            officer_heal(o, 0x32);
-            func_00247FA0(U8(u, 0x14E), 1, 6);
-        } else if (r < 0x32) {
-            U32(o, 0xBC) |= 0x8000000;
-            F32(o, 0x98) = 2.0f;
-            U16(o, 0xA4) = 500;
-            func_00247FA0(U8(u, 0x14E), 9, 6);
-            if (U8(u, 0x14E) < 2)
-                func_002F00F0(U8(u, 0x14E), 0);
-        } else if (r < 0x5A) {
-            U32(o, 0xBC) |= 0x10000000;
-            F32(o, 0x9C) = 2.0f;
-            U16(o, 0xA4) = 500;
-            func_00247FA0(U8(u, 0x14E), 0xB, 6);
-            if (U8(u, 0x14E) < 2)
-                func_002F00F0(U8(u, 0x14E), 1);
-        } else {
-            U32(o, 0xBC) |= 0x20000000;
-            U8(o, 0xA9) = 1;
-            U16(o, 0xA4) = 500;
-            func_00247FA0(U8(u, 0x14E), 0xF, 6);
-            if (U8(u, 0x14E) < 2)
-                func_002F00F0(U8(u, 0x14E), 2);
-        }
+    if (U32(o, 0xB8) & 2) {
+        U8(u, 0x14C) = alpha;
+        return;
+    }
+    g = (short *)(o + 0x80);   /* +0 the life's top, +2 the life, +4 the highest life */
+    p = o + 0x98;              /* +0 attack, +4 defence, +0xC timer, +0x11 */
+    r = (RANDOM() & 0xFFFF) % 100;
+    if (r < 10) {
+        t = (short)(g[1] + 0x32) < g[0] ? (short)(g[1] + 0x32) : g[0];
+        w = (short)(g[0] < t ? g[0] : t) > 0 ? (short)(g[0] < t ? g[0] : t) : 0;
+        g[1] = w;
+        if (g[2] < w)
+            g[2] = w;
+        func_00247FA0(u[0x14E], 1, 6);
+    } else if (r < 0x32) {
+        U32(o, 0xBC) |= 0x8000000;
+        F32(p, 0) = 2.0f;
+        U16(p, 0xC) = 500;
+        func_00247FA0(u[0x14E], 9, 6);
+        if (u[0x14E] < 2)
+            func_002F00F0(u[0x14E], 0);
+    } else if (r < 0x5A) {
+        U32(o, 0xBC) |= 0x10000000;
+        F32(p, 4) = 2.0f;
+        U16(p, 0xC) = 500;
+        func_00247FA0(u[0x14E], 0xB, 6);
+        if (u[0x14E] < 2)
+            func_002F00F0(u[0x14E], 1);
+    } else {
+        U32(o, 0xBC) |= 0x20000000;
+        U8(p, 0x11) = 1;
+        U16(p, 0xC) = 500;
+        func_00247FA0(u[0x14E], 0xF, 6);
+        if (u[0x14E] < 2)
+            func_002F00F0(u[0x14E], 2);
     }
     U8(u, 0x14C) = alpha;
 }
@@ -2472,7 +2520,7 @@ int func_0016B850(float r, float up, Unit *u, float *p, void *unused, float *out
     return body_touch(u, p, r, up, out);
 }
 
-/* 0x0016B9B0, 0x374 bytes. Whether `u` cannot be hit by `v`'s hit `hit` (`alpha`: the hit's
+/* 0x0016B9B0, 0x374 bytes, matching. Whether `u` cannot be hit by `v`'s hit `hit` (`alpha`: the hit's
  * flash): held units, players in some battle states, units leaving, units with flag 8 of +0x19D
  * (unless the hit has flag 2), players and their mounts during the duel, grabs on mounts,
  * guarding units (+0x13C flag 0x40), a unit already hit by this attack (flash, or the weapon kind
@@ -2486,7 +2534,7 @@ int func_0016B9B0(Unit *u, Unit *v, u8 *hit, u8 alpha)
         return 1;
     if (U8(u, 0x14E) < 2 && (g_00669F60 & 0x4000000))
         return 1;
-    if (BIT(u, 0x19C, 7))
+    if (BIT(u + 0x19C, 0, 7))
         return 1;
     if (BIT(u, 0x19D, 3) && (U32(hit, 0x2C) & 2) == 0)
         return 1;
@@ -2500,7 +2548,7 @@ int func_0016B9B0(Unit *u, Unit *v, u8 *hit, u8 alpha)
         if (k && PTR(u, 0x28C) != 0 && U8(PTR(u, 0x28C), 0x14E) < 2)
             return 1;
     }
-    if ((u32)(S32(u, 0x118) - 0x3D) < 3 && (U32(hit, 0x2C) & 0x400))
+    if ((u32)(S32(u + 0x118, 0) - 0x3D) < 3 && (U32(hit, 0x2C) & 0x400))
         return 1;
     if (U32(u, 0x13C) & 0x40) {
         u8 kind = PTR(u, 0x110) != 0 ? U8(PTR(u, 0x110), 0x1C) : 0x6A;
@@ -2636,18 +2684,18 @@ float func_0016BF10(Unit *u)
     return r;
 }
 
-/* 0x0016BFD0, 0x50 bytes. Forgets the target `x` (its id +0x94) in the unit's target slots
+/* 0x0016BFD0, 0x50 bytes, matching. Forgets the target `x` (its id +0x94) in the unit's target slots
  * (+0x258, +0x260-0x26A). */
 void func_0016BFD0(Unit *u, u8 *x)
 {
+    short *t = (short *)(u + 0x1E0);
     int k;
-    u8 *t = u + 0x1E0;
 
-    if (*(u16 *)(x + 0x94) == S16(t, 0x78))
-        S16(t, 0x78) = -1;
-    for (k = 0; k < 6; k++, t += 2) {
-        if (*(u16 *)(x + 0x94) == S16(t, 0x80))
-            S16(t, 0x80) = -1;
+    if (*(u16 *)(x + 0x94) == S16(u, 0x258))
+        t[0x3C] = -1;
+    for (k = 0; k < 6; k++, t++) {
+        if (*(u16 *)(x + 0x94) == t[0x40])
+            t[0x40] = -1;
     }
 }
 
@@ -2710,38 +2758,41 @@ extern int g_00669F9C[];                   /* the battle's frame counter */
  * func_002539F0. Whether the gauge is full. */
 int func_0016C180(float amount, Unit *u)
 {
-    u8 *o;
-    short max, cur, n, v, w;
+    u8 *o, *p;
+    short *g;
+    int max;
+    short cur, n, v;
     float k;
 
     if (BIT(u, 0x19C, 7))
         return 0;
     o = (g_00693970 + S16(u, 0x178) * 0xC0 + 0x100C0);
+    g = (short *)(o + 0x80);   /* +6 the gauge's top, +8 the gauge */
+    p = o + 0x98;
     if (U32(o, 0xB8) & 2)
         return 0;
-    max = S16(o, 0x86);
-    cur = S16(o, 0x88);
-    k = (float)U8(o, 0xA8) * 0.1f + 1.0f;
-    if (U8(u, 0x14E) < 2)
-        k = k * ((float)func_0019B410(g_00669DE8[U8(u, 0x14E)][0], 8) * 0.01f + 1.0f);
+    max = g[3];
+    cur = g[4];
+    k = (float)U8(p, 0x10) * 0.1f + 1.0f;
+    if (u[0x14E] < 2)
+        k = k * ((float)func_0019B410(*(u32 *)(g_00669D60 + u[0x14E] * 0x48 + 0x88), 8) * 0.01f + 1.0f);
     n = (short)(int)(amount * k);
     v = cur + n;
-    U8(u, 0x1BC) = U8(u, 0x1BC) + (char)(int)((amount * k - (float)(int)n) * 16.0f);
-    if (U8(u, 0x1BC) > 0xF) {
+    u[0x1BC] = u[0x1BC] + (u8)(int)((amount * k - (float)(int)n) * 16.0f);
+    if (u[0x1BC] >= 0x10) {
+        u[0x1BC] &= 0xF;
         v = v + 1;
-        U8(u, 0x1BC) &= 0xF;
     }
     if (max < v)
         v = max;
-    w = v < 1 ? 0 : v;
-    S16(o, 0x88) = w;
-    if (U8(u, 0x14E) < 2) {
+    g[4] = (short)(g[3] < v ? g[3] : v) > 0 ? (short)(g[3] < v ? g[3] : v) : 0;
+    if (u[0x14E] < 2) {
         short bar = func_00271210(u);
 
-        if (bar <= v)
+        if (v >= bar)
             func_002539F0(u);
         if (v / bar != cur / bar)
-            func_002A6D20(U8(u, 0x14E), v / bar == max / bar ? 0x23B : 0x248);
+            func_002A6D20(u[0x14E], v / bar == max / bar ? 0x23B : 0x248);
     }
     return v == max;
 }
@@ -2756,9 +2807,9 @@ int func_0016C470(float amount, Unit *u)
     return r;
 }
 
-/* 0x0016C4C0, 0x15C bytes. Spends `n` of the musou gauge (not during hits with flag 0x200 or
+/* 0x0016C4C0, 0x15C bytes, matching. Spends `n` of the musou gauge (not during hits with flag 0x200 or
  * the slow-motion duel). Whether it ran out (then 0). */
-int func_0016C4C0(Unit *u, short n)
+int func_0016C4C0(Unit *u, int n)
 {
     u8 *h, *o;
     short v;
@@ -2770,16 +2821,17 @@ int func_0016C4C0(Unit *u, short n)
         return 0;
     if (g_0045D2A8 != 0)
         return 0;
-    o = (g_00693970 + S16(u, 0x178) * 0xC0 + 0x100C0);
-    v = S16(o, 0x88) - n;
-    if (v < 1) {
-        S16(o, 0x88) = 0;
-        return 1;
+    {
+        short *g = (short *)(g_00693970 + S16(u, 0x178) * 0xC0 + 0x10140);   /* +6 max, +8 gauge */
+
+        v = g[4] - n;
+        if (v <= 0) {
+            g[4] = (short)(g[3] < 0 ? g[3] : 0) > 0 ? (short)(g[3] < 0 ? g[3] : 0) : 0;
+            return 1;
+        }
+        g[4] = (short)(g[3] < v ? g[3] : v) > 0 ? (short)(g[3] < v ? g[3] : v) : 0;
+        return 0;
     }
-    if (S16(o, 0x86) < v)
-        v = S16(o, 0x86);
-    S16(o, 0x88) = v < 1 ? 0 : v;
-    return 0;
 }
 
 /* 0x0016C620, 0x174 bytes, matching. The musou gauge each frame: while the musou attack runs (flag 2 of

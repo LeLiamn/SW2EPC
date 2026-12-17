@@ -398,7 +398,7 @@ int func_00160030(u8 entry)
     return ok;
 }
 
-/* 0x00160220, 0x1A4 bytes. Scene 0x01 enter: opens the title (SceneTitle.c) and picks its start.
+/* 0x00160220, 0x1A4 bytes, matching. Scene 0x01 enter: opens the title (SceneTitle.c) and picks its start.
  * Coming back from a game scene (0x09, 0x0A, 0x0C, 0x0D, 0x10, 0x13-0x16) or from the start-up or
  * the demo (0 / 2), it fades in and shows the title animation (step 4, or 3 from start-up and
  * demo) unless g_0045CC75 asks to skip it; from anywhere else, straight to the menu. */
@@ -415,19 +415,9 @@ void func_00160220(void)
     func_00278300();
     func_0023AD10(0x302, 2, 0x2CDC, 0x2CDC, 0x1000);
     previous = g_0045D894;
-    if (previous == 0x13 || previous == 0x16 || previous == 0x15 || previous == 0x14 ||
-        previous == 0x0A || previous == 0x10 || previous == 9 || previous == 0x0D ||
-        previous == 0x0C) {
-        g_0069395E = 0xFF;
-        func_001B8F60(1, 6, 8);
-        if (g_0045CC75 == 1) {
-            g_0045CC74 = 0;
-        } else {
-            g_0045CC74 = 3;
-            func_00278150(4);
-            func_0017E010(0x30);
-        }
-    } else if (previous == 2 || previous == 0) {
+    switch (previous) {
+    case 0:
+    case 2:
         g_0069395E = 0xFF;
         func_001B8F60(1, 6, 8);
         if (g_0045CC75 == 1) {
@@ -437,9 +427,30 @@ void func_00160220(void)
             func_00278150(3);
             func_0017E010(0x30);
         }
-    } else {
+        break;
+    case 0x0C:
+    case 0x0D:
+    case 9:
+    case 0x10:
+    case 0x0A:
+    case 0x14:
+    case 0x15:
+    case 0x16:
+    case 0x13:
+        g_0069395E = 0xFF;
+        func_001B8F60(1, 6, 8);
+        if (g_0045CC75 == 1) {
+            g_0045CC74 = 0;
+        } else {
+            g_0045CC74 = 3;
+            func_00278150(4);
+            func_0017E010(0x30);
+        }
+        break;
+    default:
         g_0045CC74 = 3;
         func_00278150(4);
+        break;
     }
     g_0045CC75 = 0;
 }

@@ -696,37 +696,40 @@ void func_00246680(void)
 /* Steps one active list (head at `list`): each object's class (+0xC) step function (+8, with
  * `dt`); a finished object gets its end function (+4), leaves the list (+0 its list, +4 / +8
  * previous / next) and goes back to the pool's free list. */
-static void step_list(u32 list, float dt)
+static inline void step_list(u32 list, float dt)
 {
     u32 o = W(list);
 
     while (o != 0) {
-        u32 cls = W(o + 0xC), next;
+        u32 next;
 
-        if (((int (*)(float, u8 *))PS2_FUNC(W(cls + 8)))(dt, (u8 *)PS2_PTR(o)) == 0) {
+#ifdef SW2E_PC
+        if (((int (*)(float, u8 *))PS2_FUNC(W(W(o + 0xC) + 8)))(dt, (u8 *)PS2_PTR(o)) != 0) {
+#else
+        if (((int (*)(u8 *, float))W(W(o + 0xC) + 8))((u8 *)o, dt) != 0) {   /* (same registers) */
+#endif
+            if (W(W(o + 0xC) + 4) != 0)
+                ((void (*)(u8 *))PS2_FUNC(W(W(o + 0xC) + 4)))((u8 *)PS2_PTR(o));
+            next = W(o + 8);
+            if (W(o + 4) == 0)
+                W(W(o)) = next;
+            else
+                W(W(o + 4) + 8) = next;
+            if (W(o + 8) == 0)
+                W(W(o) + 4) = W(o + 4);
+            else
+                W(W(o + 8) + 4) = W(o + 4);
+            W(o + 8) = W(g_0045D4E4);
+            W(g_0045D4E4) = o;
+            o = next;
+        } else
             o = W(o + 8);
-            continue;
-        }
-        if (W(cls + 4) != 0)
-            ((void (*)(u8 *))PS2_FUNC(W(cls + 4)))((u8 *)PS2_PTR(o));
-        next = W(o + 8);
-        if (W(o + 4) == 0)
-            W(W(o)) = next;
-        else
-            W(W(o + 4) + 8) = next;
-        if (W(o + 8) == 0)
-            W(W(o) + 4) = W(o + 4);
-        else
-            W(W(o + 8) + 4) = W(o + 4);
-        W(o + 8) = W(g_0045D4E4);
-        W(g_0045D4E4) = o;
-        o = next;
     }
 }
 
 /* Ends every object of the active list at `list` (its end function), each back to the free
  * list. */
-static void end_list(u32 list)
+static inline void end_list(u32 list)
 {
     u32 o = W(list);
 
@@ -750,7 +753,7 @@ static void end_list(u32 list)
     }
 }
 
-/* 0x00245570, 0x144 bytes. Ends all the objects of pool `pool` (both active lists). */
+/* 0x00245570, 0x144 bytes, matching. Ends all the objects of pool `pool` (both active lists). */
 void func_00245570(u8 *pool)
 {
     end_list(PS2_ADDR(pool) + 0x10);
@@ -902,8 +905,15 @@ void func_002E8F70(void)
 
 /* 0x002E8FC0, 0x130 bytes. The particles' VU1 constants (10 quadwords to address 0): the
  * tables 0x00413DA0 and 0x00413DE0 (4 quadwords each), the colour 0x80 x 4, their GIF tag. */
+#ifndef SW2E_PC
+extern FpQuad g_00413DA0[4], g_00413DE0[4];   /* the particles' VU1 constant tables */
+#endif
+
+#pragma push
+#pragma opt_strength_reduction off
 void func_002E8FC0(void)
 {
+#ifdef SW2E_PC
     u32 *w;
 
     fp_q(0x1000000A, 0, 0x13000000, 0x6C0A0000);
@@ -914,7 +924,42 @@ void func_002E8FC0(void)
     *(unsigned long long *)w = 0x302E400000008004ULL;
     *(unsigned long long *)(w + 2) = 0x412;
     FP_PACKET = PS2_ADDR(w + 4);
+#else
+    u32 **c = (u32 **)0x70000158;
+    u32 *w = *c;
+    FpQuad *d;
+    int i;
+
+    w[0] = 0x1000000A;
+    w[1] = 0;
+    *c = w + 2;
+    *(*c)++ = 0x13000000;
+    *(*c)++ = 0x6C0A0000;
+    d = (FpQuad *)*c;
+    for (i = 0; i < 4; i++) {
+        FpQuad *q = d++;
+
+        *q = g_00413DA0[i];
+    }
+    *c = (u32 *)d;
+    d = (FpQuad *)*c;
+    for (i = 0; i < 4; i++) {
+        FpQuad *q = d++;
+
+        *q = g_00413DE0[i];
+    }
+    *c = (u32 *)d;
+    *(*c)++ = 0x80;
+    *(*c)++ = 0x80;
+    *(*c)++ = 0x80;
+    *(*c)++ = 0x80;
+    w = *c;
+    *(unsigned long long *)w = 0x302E400000008004ULL;
+    *(unsigned long long *)(w + 2) = 0x412;
+    *c = w + 4;
+#endif
 }
+#pragma pop
 
 /* 0x002E90F0, 0xC4 bytes. Three matrices to VU1 address 0xB. */
 void func_002E90F0(const float *a, const float *b, const float *c)
@@ -944,8 +989,9 @@ void func_002E91C0(const u32 *p)
     *(FpQuad *)w = *(const FpQuad *)p;
 }
 
-/* 0x002E9220, 0x2C8 bytes. The 120 particle packets of the player drawn (in `pk`, 0x30 bytes
+/* 0x002E9220, 0x2C8 bytes, matching. The 120 particle packets of the player drawn (in `pk`, 0x30 bytes
  * each) as DMA ref tags. */
+#ifdef SW2E_PC
 void func_002E9220(u32 unused, u32 pk)
 {
     int i;
@@ -954,6 +1000,27 @@ void func_002E9220(u32 unused, u32 pk)
     for (i = 0; i < 0x78; i++)
         fp_q(0x30000003, pk + FP_PLAYER * 0x1680 + i * 0x30, 0, 0);
 }
+#else
+#pragma push
+#pragma opt_unroll_loops on
+void func_002E9220(u32 unused, u32 pk)
+{
+    u32 **c = (u32 **)0x70000158;
+    int i;
+
+    for (i = 0; i < 0x78; i++) {
+        u32 a = (u32)((u8 *)pk + FP_PLAYER * 0x1680 + i * 0x30);
+        u32 *w = *c;
+
+        w[0] = 0x30000003;
+        w[1] = a;
+        *c = w + 2;
+        *(*c)++ = 0;
+        *(*c)++ = 0;
+    }
+}
+#pragma pop
+#endif
 
 /* Puts the 64-bit pair (value, register) into the frame's packet. */
 static void fp_ad(unsigned long long v, unsigned long long r)
@@ -1027,36 +1094,32 @@ void func_002E94F0(int v)
     fp_ad(0x5000B, 0x47);
 }
 
-/* Takes object `o` out of its active list and gives it back to the free list. */
-static void unlink_object(u32 o)
-{
-    if (W(o + 4) == 0)
-        W(W(o)) = W(o + 8);
-    else
-        W(W(o + 4) + 8) = W(o + 8);
-    if (W(o + 8) == 0)
-        W(W(o) + 4) = W(o + 4);
-    else
-        W(W(o + 8) + 4) = W(o + 4);
-    W(o + 8) = W(g_0045D4E4);
-    W(g_0045D4E4) = o;
-}
-
 /* Ends the objects of the active list at `list` that belong to `owner` (and, with `by_id`, have
  * id `id`): their end function (class +4), then the free list. */
-static void end_owned(u32 list, int owner, int id, int by_id)
+static inline void end_owned(u32 list, int owner, int id, int by_id)
 {
     u32 o = W(list);
 
     while (o != 0) {
-        u32 next = W(o + 8);
+        u32 next;
 
         if ((int)W(o + 0x14) == owner && (!by_id || (int)W(o + 0x18) == id)) {
             if (W(W(o + 0xC) + 4) != 0)
                 ((void (*)(u8 *))PS2_FUNC(W(W(o + 0xC) + 4)))((u8 *)PS2_PTR(o));
-            unlink_object(o);
-        }
-        o = next;
+            next = W(o + 8);
+            if (W(o + 4) == 0)
+                W(W(o)) = next;
+            else
+                W(W(o + 4) + 8) = next;
+            if (W(o + 8) == 0)
+                W(W(o) + 4) = W(o + 4);
+            else
+                W(W(o + 8) + 4) = W(o + 4);
+            W(o + 8) = W(g_0045D4E4);
+            W(g_0045D4E4) = o;
+            o = next;
+        } else
+            o = W(o + 8);
     }
 }
 
@@ -1099,14 +1162,14 @@ int func_002456F0(u8 *owner, int id, u32 *cls, int arg)
     return h;
 }
 
-/* 0x002457D0, 0x184 bytes. Ends every battle object of `owner`. */
+/* 0x002457D0, 0x184 bytes, matching. Ends every battle object of `owner`. */
 void func_002457D0(int owner)
 {
     end_owned(g_0045D4E4 + 0x10, owner, 0, 0);
     end_owned(g_0045D4E4 + 0x18, owner, 0, 0);
 }
 
-/* 0x00245960, 0x1A0 bytes. Ends the battle objects of `owner` with id `id`. */
+/* 0x00245960, 0x1A0 bytes, matching. Ends the battle objects of `owner` with id `id`. */
 void func_00245960(int owner, int id)
 {
     end_owned(g_0045D4E4 + 0x10, owner, id, 1);

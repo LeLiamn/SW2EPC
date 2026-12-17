@@ -226,40 +226,48 @@ u32 func_002AD700(int k)
     return 0;
 }
 
+/* A free model actor (inlined). */
+static inline u8 *free_actor(void)
+{
+    u8 *a = g_007804A0[0];
+    int i;
+
+    for (i = 0; i < 0x96; i++, a += 0x170) {
+        if (((Bits8_002AD690 *)(a + 0x168))->f0 == 0)
+            return a;
+    }
+    return 0;
+}
+
 /* 0x002AD760, 0x150 bytes. Takes actors for item `k`'s five parts. */
 void func_002AD760(int k, u8 **slots)
 {
-    ps2ptr *out = (ps2ptr *)slots;   /* five PS2 addresses in the unit record */
-    int j, i;
+    int j;
+    ps2ptr *out = (ps2ptr *)slots;
 
-    for (j = 0; j < 5; j++, out++) {
-        u32 m = 0x11;
-        u8 *model, *a = 0;
+    for (j = 0; j < 5; out++, j++) {
+        int m = 0x11;
+        u8 *model, *a;
 
         if (k < 0x10)
             m = g_00411F20[k][j];
         else if (k < 0x14)
             m = func_0019FBC0(k - 0x10)[j + 0xE];
         model = m < 0x11 ? g_0078DC40[m] : 0;
-        if (model == 0) {
-            *out = 0;   /* (a PS2 address: 0) */
-            continue;
-        }
-        for (i = 0; i < 0x96; i++) {
-            if ((g_007804A0[i][0x168] & 1) == 0) {
-                a = g_007804A0[i];
-                break;
+        if (model != 0) {
+            a = free_actor();
+            *out = PS2_ADDR(a);
+            if (a != 0) {
+                func_0014FCA0(a, model);
+                ((Bits8_002AD690 *)((u8 *)PS2_PTR(*out) + 0x168))->f0 = 1;
             }
-        }
-        *out = PS2_ADDR(a);
-        if (a != 0) {
-            func_0014FCA0(a, model);
-            a[0x168] = (a[0x168] & 0xFE) | 1;
+        } else {
+            *out = 0;   /* (a PS2 address: 0) */
         }
     }
 }
 
-/* 0x002AD8B0, 0x6C bytes. Gives them back. */
+/* 0x002AD8B0, 0x6C bytes, matching. Gives them back. */
 void func_002AD8B0(u8 **slots)
 {
     int j;
@@ -267,10 +275,8 @@ void func_002AD8B0(u8 **slots)
 
     for (j = 0; j < 5; j++, l++) {
         if (*l != 0) {
-            u8 *a = (u8 *)PS2_PTR(*l);
-
-            func_0014FCA0(a, 0);
-            a[0x168] &= 0xFE;
+            func_0014FCA0((u8 *)PS2_PTR(*l), 0);
+            ((Bits8_002AD690 *)((u8 *)PS2_PTR(*l) + 0x168))->f0 = 0;
         }
     }
 }

@@ -72,16 +72,20 @@ void func_0024E3C0(float v, int kind, u32 *pos)
         *(float *)(it + 0x198) = v;
 }
 
-/* 0x0024E440, 0x68 bytes. Clears the saved item drops. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0024E440, 0x68 bytes, matching. Clears the saved item drops. */
 void func_0024E440(void)
 {
+    u8 *p = g_00752F90[0];
     int k;
 
-    for (k = 0; k < 0x10; k++) {
-        *(int *)(g_00752F90[k] + 0x10) = 0x17;
-        *(int *)(g_00752F90[k] + 0x14) = 0;
+    for (k = 0; k < 0x10; k++, p += 0x20) {
+        *(int *)(p + 0x10) = 0x17;
+        *(int *)(p + 0x14) = 0;
     }
 }
+#pragma pop
 
 /* 0x0024E4B0, 0x9C bytes. Saves the items lying around into save image `p`; its end. */
 u8 *func_0024E4B0(u8 *p)
@@ -142,18 +146,18 @@ u8 *func_0024E5C0(u32 *k)
     return p;
 }
 
-/* 0x0024E660, 0x70 bytes. Takes a glow. */
+/* 0x0024E660, 0x70 bytes, matching. Takes a glow. */
 u8 *func_0024E660(void)
 {
     u8 *g = 0;
 
     if (g_0045D508 < 0x40) {
         g = g_00755060[g_0045D508];
-        g_00755060[g_0045D508][0x1D] = 1;
+        g[0x1D] = 1;
         g_0045D504--;
         while (g_0045D508 < 0x40) {
             if (g_00755060[g_0045D508][0x1D] == 0)
-                return g;
+                break;
             g_0045D508++;
         }
     }

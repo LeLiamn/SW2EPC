@@ -767,13 +767,13 @@ extern u8 g_00669DB0[0x10];              /* in the settings: +0 bit 5 a display 
 extern u32 g_00669DE8[][0x12];           /* per player settings (+0: the player's officer list) */
 
 void func_002D6FA0(u8 *who, u8 *pos, int a);
-void func_0022F4B0(char *to, u16 text);
+void func_0022F4B0(char *to, u32 text);
 void func_001204B0(char *to, const char *format, ...);   /* sprintf */
 void func_00120928(char *to, const char *from);         /* strcpy */
 void func_0018AEB0(u8 a, int b, int c, char *text);
 void func_0018ADA0(u8 a, int b);
 void func_0018AE70(u8 a, char *text);
-void func_0022F450(char *to, u16 text);
+void func_0022F450(char *to, u32 text);
 
 /* An officer's record for scenario id `id`, the player's own officer for the player ids. */
 static inline u8 *sc_officer(u32 id, int player)
@@ -1515,13 +1515,32 @@ void func_00189F10(u16 *cmd)
 {
     u8 *o = REC88(0);
     u32 k;
+    u32 side = cmd[0], x0 = cmd[1], y0 = cmd[2], x1 = cmd[3], y1 = cmd[4], v = cmd[5];
 
     for (k = 0; k < 0x1AD; k++, o += 0x88) {
         u32 f = U32(o, 0x80);
+        int ok;
+        u8 *pos;
 
-        if (on_field(f) && cmd[0] == U8(o, 0x79) && cmd[1] <= U8(o, 0x40) && U8(o, 0x40) <= cmd[3]
-            && cmd[2] <= U8(o, 0x41) && U8(o, 0x41) <= cmd[4])
-            func_00349AF0(o, cmd[5]);
+        if ((f & 1) == 0)
+            continue;
+        ok = (f & 1) != 0;
+        if (ok)
+            ok = ((f & 0x8C40002) != 0) ^ 1;
+        if (!ok)
+            continue;
+        if (side != U8(o, 0x79))
+            continue;
+        pos = o + 0x40;
+        if (pos[0] < x0)
+            continue;
+        if (pos[0] > x1)
+            continue;
+        if (pos[1] < y0)
+            continue;
+        if (pos[1] > y1)
+            continue;
+        func_00349AF0(o, v);
     }
 }
 
@@ -1533,6 +1552,8 @@ void func_0018A030(u16 *cmd)
     u32 f = U32(o, 0x80), k, v;
     int ok;
 
+    if ((f & 1) == 0)
+        return;
     ok = (f & 1) != 0;
     if (ok)
         ok = ((f & 0x8C40002) != 0) ^ 1;
@@ -1541,10 +1562,11 @@ void func_0018A030(u16 *cmd)
     if ((f & 0x20000) == 0)
         return;
     v = cmd[1];
-    for (k = 0; k < 0x8F; k++) {
-        b = g_00693970[0] + 0x100C0 + k * 0xC0;
-        if ((U32(b, 0xB8) & 1) && PTR(b, 0x10) == o && (U32(b, 0xB8) & 2) == 0)
-            func_0024D380(v, PS2_ADDR(PTR(b, 0x14)));
+    b = g_00693970[0];
+    for (k = 0; k < 0x8F; k++, b += 0xC0) {
+        u8 *c = b + 0x100C0;
+        if ((U32(c, 0xB8) & 1) && PTR(c, 0x10) == o && (U32(c, 0xB8) & 2) == 0)
+            func_0024D380(v, PS2_ADDR(PTR(c, 0x14)));
     }
 }
 

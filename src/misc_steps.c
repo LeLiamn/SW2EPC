@@ -31,13 +31,43 @@ u8 *func_002BD220(u8 *e);
  * 0x2C80A0), then a cell picked by `kind`: 0-9 a number/icon (0x2CFA00), 10-14 an icon
  * (0x2D6990) plus a mapped label (0x2CDE50), 15 a two-state check box (0x1ABCE0 + 0x2CF670).
  * The on/off value of each line is the window's int at +0x1180 + i*4. */
+/* Kind code of a line kind: 0-9 as they are, 10-14 mapped, 15 kept, else 0. */
+static inline int line_code(int kind)
+{
+    int k = 0;
+
+    if (kind >= 0 && kind < 10)
+        k = kind;
+    else if (kind == 10)
+        k = 1;
+    else if (kind == 11)
+        k = 3;
+    else if (kind == 12)
+        k = 2;
+    else if (kind == 13)
+        k = 4;
+    else if (kind == 14)
+        k = 5;
+    else if (kind == 15)
+        k = kind;
+    return k;
+}
+
+/* The list part of the window (at +0x115C): +0x18 a flag, +0x24 the lines' on/off words. */
+typedef struct {
+    u8 pad_0[0x18];
+    int flag;
+    u8 pad_1c[8];
+    int on[1];
+} LineList;
+
 void func_003DDFB0(int i, int x, int y, int kind, int alpha)
 {
     u8 *w = func_0021A630();
-    int on, code;
+    LineList *l = (LineList *)(w + 0x115C);
 
     if (*(int *)(w + 0x1178) == i) {
-        if (*(int *)(w + 0x1174) != 0)
+        if (l->flag != 0)
             func_002C90E0(x, y, 0, 0x78, 0x18, 0x80, 0);
         else
             func_002C8500(x, y, 0, 0x78, 0x18, 0x80, 0);
@@ -46,37 +76,31 @@ void func_003DDFB0(int i, int x, int y, int kind, int alpha)
     }
     x += 0x10;
     y += 1;
-    on = *(int *)(w + 0x1180 + i * 4);
 
     if (kind >= 0 && kind < 10) {
-        func_002CFA00(*(int *)(w + 0x28), x, y, 0, -1, -1, 0x80, 2, kind, alpha & 0xFF, on, 0);
+        func_002CFA00(*(int *)(w + 0x28), x, y, 0, -1, -1, 0x80, 2, line_code(kind), alpha & 0xFF,
+                      l->on[i], 0);
     } else if (kind >= 10 && kind < 15) {
-        func_002D6990(1.0f, 1.0f, 0, x + 2, y + 2, 0, 2, 0x80, on);   /* f12 = 1.0f; f13 is left as it was */
-        switch (kind) {
-        case 10: code = 1; break;
-        case 11: code = 3; break;
-        case 12: code = 2; break;
-        case 13: code = 4; break;
-        case 14: code = 5; break;
-        default: code = 0; break;
-        }
-        func_002CDE50(1.0f, 1.0f, *(int *)(w + 0x28), x + 0x41, y, 0, 2, 0x80, on, code);
+        int *on = &l->on[i];
+
+        func_002D6990(1.0f, 1.0f, 0, x + 2, y + 2, 0, 2, 0x80, *on);   /* f12 = 1.0f; f13 is left as it was */
+        func_002CDE50(1.0f, 1.0f, *(int *)(w + 0x28), x + 0x41, y, 0, 2, 0x80, *on, line_code(kind));
     } else if (kind == 15) {
         float pos[4];
         u32 rgba;
         u8 *c = (u8 *)&rgba;
-        u8 v = on != 0 ? 0x80 : 0x40;
+        int *on = &l->on[i];
 
         pos[0] = (float)x;
         pos[1] = (float)y;
         pos[2] = 0.0f;
         pos[3] = 1.0f;
-        c[0] = v;
-        c[1] = v;
-        c[2] = v;
+        c[0] = *on != 0 ? 0x80 : 0x40;
+        c[1] = *on != 0 ? 0x80 : 0x40;
+        c[2] = *on != 0 ? 0x80 : 0x40;
         c[3] = 0x80;
         func_001ABCE0(1.0f, 1.0f, (u8 *)PS2_PTR(*(u32 *)(w + 0x24)), 3, pos, &rgba, 2, 0);
-        func_002CF670(*(int *)(w + 0x28), x, y + 2, 0, 2, alpha & 0xFF, 0x80, on, 1);
+        func_002CF670(*(int *)(w + 0x28), x, y + 2, 0, 2, alpha & 0xFF, 0x80, *on, 1);
     }
 }
 

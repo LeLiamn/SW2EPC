@@ -583,7 +583,7 @@ u32 func_0027F140(int k)
 }
 
 /* 0x0027F160, 0xE8 bytes. Map object `k` acts (`how`; reversed for objects of the other side). */
-void func_0027F160(int k, char how)
+void func_0027F160(int k, u8 how)
 {
     if (k < 0)
         return;
