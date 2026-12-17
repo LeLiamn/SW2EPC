@@ -876,21 +876,33 @@ int func_001904E0(int (*fn)(u16 *cell, void *a), void *a);
 
 /* The units on the ground cells of the 10 x 10 block of province cell `cell` (a list per cell:
  * unit index, next), each once (bits at 0x700001E0). */
-static void each_unit_of(u8 *cell, EachCtx *c)
+static inline void each_unit_of(u8 *cell, EachCtx *c)
 {
     char sub[2];
-    int x, z;
-    u32 k = func_00190D60(cell);
+    int bx, bz;
+    u32 k;
+    u32 *n;
+    int x;
+    int z;
+    int row;
+#ifndef SW2E_PC
+    u32 func_00190DE0(char *, u8 *);   /* it leaves the part of func_00190D60 in v0 */
 
+    k = func_00190DE0(sub, cell);
+#else
+    k = func_00190D60(cell);
     func_00190DE0(sub, cell);
-    for (z = 0; z < 10; z++)
+#endif
+    bx = (u8)sub[0] * 10;
+    bz = (u8)sub[1] * 10;
+    for (z = 0; z < 10; z++) {
+        row = bz + z;
         for (x = 0; x < 10; x++) {
-            u32 *n = (u32 *)PS2_PTR(func_001945E0(k, (u8)sub[0] * 10 + x, (u8)sub[1] * 10 + z));
-
+            n = (u32 *)PS2_PTR(func_001945E0(k, bx + x, row));
             for (; n != 0; n = (u32 *)PS2_PTR(n[1])) {
                 u32 u = n[0];
                 u8 *b = (u8 *)PS2_PTR(0x700001E0) + (u >> 3);
-                u32 bit = (1 << (u & 7)) & 0xFF;
+                u8 bit = 1 << (u & 7);
 
                 if ((bit & *b) != 0)
                     continue;
@@ -899,14 +911,23 @@ static void each_unit_of(u8 *cell, EachCtx *c)
                     c->count++;
             }
         }
+    }
 }
+
+/* The province flag table (0x00796000). */
+#ifdef SW2E_PC
+#define PROVINCE_FLAG_TABLE ((u32 *)PS2_PTR(0x00796000))
+#else
+extern u32 g_00796000[];
+#define PROVINCE_FLAG_TABLE g_00796000
+#endif
 
 /* 0x002C12C0, 0x188 bytes. Province walk of 0x002C1260: the provinces with the object's flag
  * (table 0x00796000 by its data byte). */
 int func_002C12C0(u16 *cell, EachCtx *c)
 {
     func_001185B0((void *)PS2_PTR(0x700001E0), 0x50);
-    if (func_00190CD0((u8 *)cell, ((u32 *)PS2_PTR(0x00796000))[*(u8 *)PS2_PTR(c->data)]) != 0)
+    if (func_00190CD0((u8 *)cell, PROVINCE_FLAG_TABLE[*(u8 *)PS2_PTR(c->data)]) != 0)
         each_unit_of((u8 *)cell, c);
     return 1;
 }

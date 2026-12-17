@@ -355,6 +355,25 @@ What makes the compiler produce the game's exact code, learnt so far:
   pair fit single functions whose loops keep `base + i*K` recomputed or a value reloaded.
 - A float product: go through a temporary (`float v = ...; x += (int)(v * sx / 20.0f);`).
 
+### Rules found in the 2026-12-17 pass (36.6 % -> 38.6 %)
+
+- MWCC builds a jump table only when most of the case range is listed: sparse event switches
+  need every other event written out as an empty case.
+- A nested `static inline` (an inline calling an inline) is not inlined: write the inner one
+  out. Helpers inside another inline call's arguments are not inlined either: compute them into
+  locals first.
+- `ok++` (or a `void *` ok) instead of `ok = 1` keeps a branchy range test MWCC would turn into
+  `slt`/`xori`.
+- `lwc1`/`swc1` copies mean a struct of floats; an aligned(16) struct copy gives `lq`/`sq`.
+- A value the original reloads where ours keeps it: read it through a different symbol or base
+  (`g_00669D60 + 0x58`), or `*(volatile int *)&g_X` at that use.
+- Cursor bytes declared `char` are read as `*(u8 *)&g_X` (lbu); callees whose u8 arguments are
+  loaded late in the call set-up take `unsigned char` parameters.
+- Options pages number entries from a base: `switch (cursor + 13)`, `cursor + 19 == 21`.
+- `if (n > 1)` gives `slti at`, `>= 2` gives `slti v0`.
+- Accessor functions the original calls must stay calls, not global macros.
+- Struct copies of 13 words or more come out as copy loops.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

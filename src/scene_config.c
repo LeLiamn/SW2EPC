@@ -7,11 +7,20 @@
  * names (func_/g_ + address).
  */
 
+#ifndef SW2E_PC
+/* The page drawers take the cursor as a byte (the draw function passes it unconverted). */
+#define SW2E_OWN_PROTO_func_002B7EC0   /* the original callers here see it this way */
+int func_002B7EC0(unsigned char *, unsigned char *, unsigned char);
+#define SW2E_OWN_PROTO_func_002B8BC0   /* the original callers here see it this way */
+int func_002B8BC0(unsigned char *, unsigned char *, unsigned char);
+#define SW2E_OWN_PROTO_func_002B9190   /* the original callers here see it this way */
+int func_002B9190(unsigned char *, unsigned char *, unsigned char, unsigned char, int);
+#define SW2E_OWN_PROTO_func_002B9360   /* the original callers here see it this way */
+int func_002B9360(unsigned char *, unsigned char *, unsigned char);
+#endif
 #define SW2E_FILE_SCENE_CONFIG_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
-int func_002B9360();
-int func_002B7EC0();
 
 typedef unsigned char u8;
 typedef unsigned int u32;
@@ -668,28 +677,19 @@ int func_001E36D0(void *settings);
 void func_001E3560(void *settings);
 void func_001E3CA0(void);
 
-/* Turn an On/Off option on (Right) or off (Left), with the cursor sound only when it changes. */
-static void toggle_option(u8 *option, int on)
-{
-    if (on && *option == 0) {
-        func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-        *option = 1;
-    } else if (!on && *option != 0) {
-        func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-        *option = 0;
-    }
-}
-
-/* 0x001E46E0, 0x510 bytes. Page 5: settings with five entries: three On/Off options (0, 1, 2),
+/* 0x001E46E0, 0x510 bytes, matching. Page 5: settings with five entries: three On/Off options (0, 1, 2),
  * "adjust screen" (3, opens page 8) and "OK" (4, keeps the settings). Cancel restores them and
- * waits 16 frames before going back, unless nothing had changed. */
+ * waits 16 frames before going back, unless nothing had changed. The entries are numbered from
+ * 13 in the original's switches. */
+#define CURSOR5 (*(u8 *)&g_0073121B)       /* (read unsigned here) */
 void func_001E46E0(void)
 {
     int pressed = pad1_pressed();
     int held = pad1_held();
+    DisplaySettings *d = &s_00731140.display;
 
     if (g_0073122C != 0) {                          /* waiting after a cancel */
-        if (++g_00731218 > 0x0F) {
+        if (0x0F < ++g_00731218) {
             func_001E3DB0(1);
             g_00731218 = 0;
             g_0073122C = 0;
@@ -698,51 +698,99 @@ void func_001E46E0(void)
     }
 
     if (pressed & BTN_OK) {
-        if (g_0073121B == 4) {
-            func_0023AD10(1, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-            func_001E3DB0(1);
-            func_001E3560(g_00731140);              /* keep the new settings */
-        } else if (g_0073121B == 3) {
+        switch (CURSOR5 + 13) {
+        case 16:
             func_0023AD10(1, 0, SE_CURSOR, SE_CURSOR, 0x1000);
             func_001E3DB0(8);
+            break;
+        case 17:
+            func_0023AD10(1, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+            func_001E3DB0(1);
+            func_001E3560(d);                       /* keep the new settings */
+            break;
         }
     } else if (pressed & BTN_CANCEL) {
         func_0023AD10(2, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-        g_00731218 = (func_001E36D0(g_00731140) == 0) ? 0x0F : 0;
-        g_0073122C = 1;
+        if (func_001E36D0(d) != 0) {
+            g_00731218 = 0;
+            g_0073122C = 1;
+        } else {
+            g_00731218 = 0x0F;
+            g_0073122C = 1;
+        }
         func_001E3CA0();
-        g_00669DB6 = (u8)g_0073114C;
-        g_00669DB5 = (u8)g_00731148;
-        func_00100ED0(&g_00731148, &g_0073114C);
+        {
+            int x = d->saved_x;
+            int y = d->saved_y;
+
+            g_00669DB5 = x;
+            g_00669DB6 = y;
+        }
+        func_00100ED0(&d->saved_x, &d->saved_y);
     } else if (held & BTN_UP) {
-        if (g_0073121B != 0) {
+        if (CURSOR5 > 0) {
             func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-            g_0073121B = (char)((g_0073121B + 4) % 5);
+            CURSOR5 = (CURSOR5 + 4) % 5;
         } else if (pressed & BTN_UP) {
             func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-            g_0073121B = 4;
+            CURSOR5 = 4;
         }
     } else if (held & BTN_DOWN) {
-        if (g_0073121B < 4) {
+        if (CURSOR5 < 4) {
             func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-            g_0073121B = (char)((g_0073121B + 1) % 5);
+            CURSOR5 = (CURSOR5 + 1) % 5;
         } else if (pressed & BTN_DOWN) {
             func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-            g_0073121B = 0;
+            CURSOR5 = 0;
         }
-    } else if ((held & (BTN_LEFT | BTN_RIGHT)) && g_0073121B != 4 && g_0073121B != 3) {
-        int on = !(held & BTN_LEFT);                /* Left wins when both are held */
-        switch (g_0073121B) {
-        case 2: toggle_option(&g_00731153, on); break;
-        case 1: toggle_option(&g_00731151, on); break;
-        case 0:                                     /* the original counts up/down here */
-            if (on && g_00731150 == 0) {
+    } else if (held & BTN_LEFT) {
+        switch (CURSOR5 + 13) {
+        case 13:
+            if (d->mode > 0) {
                 func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                g_00731150++;
-            } else if (!on && g_00731150 != 0) {
-                func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                g_00731150--;
+                d->mode--;
             }
+            break;
+        case 14:
+            if (d->option_11 > 0) {
+                func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+                d->option_11 = 0;
+            }
+            break;
+        case 15:
+            if (d->option_13 > 0) {
+                func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+                d->option_13 = 0;
+            }
+            break;
+        case 16:
+            break;
+        case 17:
+            break;
+        }
+    } else if (held & BTN_RIGHT) {
+        switch (CURSOR5 + 13) {
+        case 13:
+            if (d->mode <= 0) {
+                func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+                d->mode++;
+            }
+            break;
+        case 14:
+            if (d->option_11 <= 0) {
+                func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+                d->option_11 = 1;
+            }
+            break;
+        case 15:
+            if (d->option_13 <= 0) {
+                func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+                d->option_13 = 1;
+            }
+            break;
+        case 16:
+            break;
+        case 17:
             break;
         }
     }
@@ -753,7 +801,8 @@ void func_001E46E0(void)
 int func_001E39F0(int pad, void *settings);
 void func_001E37E0(int pad, void *settings);
 
-/* Same as toggle_option, but "off" requires the value to be exactly 1 (as in the original). */
+/* Turn an On/Off option on (Right) or off (Left, only from exactly 1, as in the original), with
+ * the cursor sound only when it changes. */
 static void switch_option(u8 *option, int on)
 {
     if (on && *option == 0) {
@@ -767,13 +816,16 @@ static void switch_option(u8 *option, int on)
 
 /* 0x001E51C0, 0x590 bytes. Page 9: settings of the controller chosen on page 6 (read from that
  * controller): three On/Off options (0, 1, 2), button set-up (3, opens page 10) and "OK" (4).
- * OK and Cancel both wait a few frames, then go back to page 6. */
+ * OK and Cancel both wait a few frames, then go back to page 6. The entries are numbered from 19
+ * in the original's tests. */
+#define CURSOR9 (*(u8 *)&g_0073121C)       /* (read unsigned here) */
 void func_001E51C0(void)
 {
     int pressed, held;
+    PadSettings *pd = &s_00731140.pad;
 
     if (g_0073122C != 0) {                          /* waiting before leaving */
-        if (++g_00731218 > 0x0F) {
+        if (0x0F < ++g_00731218) {
             func_001E3DB0(6);
             g_00731208 = 0;
             g_0073122C = 0;
@@ -792,47 +844,76 @@ void func_001E51C0(void)
     }
 
     if (pressed & BTN_OK) {
-        if (g_0073121C == 4) {
+        switch (CURSOR9 + 19) {
+        case 22:
+            func_0023AD10(1, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+            func_001E3DB0(10);
+            break;
+        case 23:
             func_0023AD10(1, 0, SE_CURSOR, SE_CURSOR, 0x1000);
             func_001E37E0(g_00731208, g_00731158);   /* keep the new settings */
             g_0073122C = 1;
             g_00731218 = 10;
-        } else if (g_0073121C == 3) {
-            func_0023AD10(1, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-            func_001E3DB0(10);
+            break;
         }
     } else if (pressed & BTN_CANCEL) {
         func_0023AD10(2, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-        g_00731218 = (func_001E39F0(g_00731208, g_00731158) == 0) ? 10 : 0;
-        g_0073122C = 1;
+        if (func_001E39F0(g_00731208, pd) != 0) {
+            g_0073122C = 1;
+            g_00731218 = 0;
+        } else {
+            g_0073122C = 1;
+            g_00731218 = 10;
+        }
         func_001E33D0(g_00731208, g_00731158);       /* restore the saved settings */
     } else if (held & BTN_UP) {
-        if (g_0073121C != 0) {
+        if (CURSOR9 > 0) {
             func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-            g_0073121C = (char)((g_0073121C + 4) % 5);
+            CURSOR9 = (CURSOR9 + 4) % 5;
         } else if (pressed & BTN_UP) {
             func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-            g_0073121C = 4;
+            CURSOR9 = 4;
         }
     } else if (held & BTN_DOWN) {
-        if (g_0073121C < 4) {
+        if (CURSOR9 < 4) {
             func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-            g_0073121C = (char)((g_0073121C + 1) % 5);
+            CURSOR9 = (CURSOR9 + 1) % 5;
         } else if (pressed & BTN_DOWN) {
             func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-            g_0073121C = 0;
+            CURSOR9 = 0;
         }
-    } else if (held & (BTN_LEFT | BTN_RIGHT)) {
-        int on = !(held & BTN_LEFT);                /* Left wins when both are held */
-        if (g_0073121C == 2) switch_option(&g_00731178, on);
-        if (g_0073121C == 1) switch_option(&g_0073117A, on);
-        if (g_0073121C == 0) switch_option(&g_00731179, on);
+    } else if (held & BTN_LEFT) {
+        if (CURSOR9 + 19 == 21 && pd->option_20 == 1) {
+            func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+            pd->option_20 = 0;
+        }
+        if (CURSOR9 + 19 == 20 && pd->option_22 == 1) {
+            func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+            pd->option_22 = 0;
+        }
+        if (CURSOR9 + 19 == 19 && pd->option_21 == 1) {
+            func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+            pd->option_21 = 0;
+        }
+    } else if (held & BTN_RIGHT) {
+        if (CURSOR9 + 19 == 21 && pd->option_20 == 0) {
+            func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+            pd->option_20 = 1;
+        }
+        if (CURSOR9 + 19 == 20 && pd->option_22 == 0) {
+            func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+            pd->option_22 = 1;
+        }
+        if (CURSOR9 + 19 == 19 && pd->option_21 == 0) {
+            func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+            pd->option_21 = 1;
+        }
     }
 }
 
 /* ---- Page 10 ----------------------------------------------------------------------------------- */
 
-/* 0x001E5750, 0x7A0 bytes. Page 10: button set-up of the controller chosen on page 6. The settings
+/* 0x001E5750, 0x7A0 bytes, matching. Page 10: button set-up of the controller chosen on page 6. The settings
  * hold 8 words (one action per slot). Cursor g_0073121D: entries 0-1 in the left column, 2-7 (the
  * eight slots' list?) in the right one. In mode 0 the player picks a slot; OK enters mode 1, where
  * g_00731225 picks the value to give it, and OK swaps it with the slot that had that value.
@@ -853,94 +934,127 @@ void func_001E5750(void)
     }
 
     if (pressed & BTN_OK) {
-        if (g_00731200 == 1) {                      /* give the chosen value to the slot */
+        switch (g_00731200) {
+        case 0:                                     /* start choosing a value for this slot */
+            func_0023AD10(1, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+            g_00731200 = 1;
+            g_00731225 = slots[g_0073121D];
+            func_002B3CF0(0x19);
+            break;
+        case 1: {                                   /* give the chosen value to the slot */
             int other;
+
             func_0023AD10(1, 0, SE_CURSOR, SE_CURSOR, 0x1000);
             g_00731200 = 0;
             for (other = 0; other < 8; other++)
-                if (slots[other] == g_00731225)
+                if (g_00731225 == slots[other])
                     break;
             slots[other] = slots[g_0073121D];       /* (other == 8 if not found, as in the original) */
             slots[g_0073121D] = g_00731225;
             func_002B3CF0(0x1A);
-        } else if (g_00731200 == 0) {               /* start choosing a value for this slot */
-            func_0023AD10(1, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-            g_00731200 = 1;
-            g_00731225 = (u8)slots[g_0073121D];
-            func_002B3CF0(0x19);
+            break;
+        }
         }
     } else if (pressed & BTN_CANCEL) {
-        if (g_00731200 == 1) {
+        switch (g_00731200) {
+        case 0:
+            func_0023AD10(2, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+            func_001E3DB0(9);
+            break;
+        case 1:
             func_0023AD10(2, 0, SE_CURSOR, SE_CURSOR, 0x1000);
             g_00731200 = 0;
             func_002B3CF0(0x1A);
-        } else if (g_00731200 == 0) {
-            func_0023AD10(2, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-            func_001E3DB0(9);
+            break;
         }
     } else if (pressed & BTN_RESET) {
-        if (g_00731200 == 0) {
-            func_001A2610(g_00731208);
+        switch (g_00731200) {
+        case 0:
+            func_001A2610(*(volatile int *)&g_00731208);   /* (reloaded here) */
             func_001E33D0(g_00731208, g_00731158);
             func_0023AD10(2, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+            break;
+        case 1:
+            break;
         }
     } else if (held & BTN_UP) {
-        if (g_00731200 == 1) {
-            if (g_00731225 != 0) {
+        switch (g_00731200) {
+        case 0:
+            if (g_0073121D < 2) {                   /* left column: 0 <-> 1 */
+                if (pressed & BTN_UP) {
+                    func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+                    g_0073121D = (g_0073121D + 1) % 2;
+                }
+            } else if (2 < g_0073121D) {            /* right column: 2..7 */
                 func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                g_00731225 = (g_00731225 + 7) & 7;
+                g_0073121D = (g_0073121D + 3) % 6 + 2;
+            } else if (pressed & BTN_UP) {
+                func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+                g_0073121D = 7;
+            }
+            break;
+        case 1:
+            if (g_00731225 > 0) {
+                func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+                g_00731225 = (g_00731225 + 7) % 8;
             } else if (pressed & BTN_UP) {
                 func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
                 g_00731225 = 7;
             }
-        } else if (g_00731200 == 0) {
-            if (g_0073121D < 2) {                   /* left column: 0 <-> 1 */
-                if (pressed & BTN_UP) {
-                    func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                    g_0073121D = (g_0073121D + 1) & 1;
-                }
-            } else if (g_0073121D < 3) {
-                if (pressed & BTN_UP) {
-                    func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                    g_0073121D = 7;
-                }
-            } else {                                /* right column: 2..7 */
-                func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                g_0073121D = (u8)((g_0073121D + 3) % 6 + 2);
-            }
+            break;
         }
     } else if (held & BTN_DOWN) {
-        if (g_00731200 == 1) {
-            if (g_00731225 < 7) {
-                func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                g_00731225 = (g_00731225 + 1) & 7;
-            } else if (pressed & BTN_DOWN) {
-                func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                g_00731225 = 0;
-            }
-        } else if (g_00731200 == 0) {
+        switch (g_00731200) {
+        case 0:
             if (g_0073121D < 2) {
                 if (pressed & BTN_DOWN) {
                     func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                    g_0073121D = (g_0073121D + 1) & 1;
+                    g_0073121D = (g_0073121D + 1) % 2;
                 }
             } else if (g_0073121D < 7) {
                 func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                g_0073121D = (u8)((g_0073121D - 1) % 6 + 2);
+                g_0073121D = (g_0073121D - 1) % 6 + 2;
             } else if (pressed & BTN_DOWN) {
                 func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
                 g_0073121D = 2;
             }
+            break;
+        case 1:
+            if (g_00731225 < 7) {
+                func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+                g_00731225 = (g_00731225 + 1) % 8;
+            } else if (pressed & BTN_DOWN) {
+                func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+                g_00731225 = 0;
+            }
+            break;
         }
     } else if (held & BTN_LEFT) {                   /* right column -> left column */
-        if (g_00731200 == 0 && g_0073121D >= 2) {
-            func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-            g_0073121D = (g_0073121D < 4) ? 0 : 1;
+        switch (g_00731200) {
+        case 0:
+            if (1 < g_0073121D) {
+                if (g_0073121D < 4) {
+                    func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+                    g_0073121D = 0;
+                } else {
+                    func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+                    g_0073121D = 1;
+                }
+            }
+            break;
+        case 1:
+            break;
         }
     } else if (held & BTN_RIGHT) {                  /* left column -> right column */
-        if (g_00731200 == 0 && g_0073121D < 2) {
-            func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-            g_0073121D = g_0073121D + 3;
+        switch (g_00731200) {
+        case 0:
+            if (g_0073121D < 2) {
+                func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
+                g_0073121D = g_0073121D + 3;
+            }
+            break;
+        case 1:
+            break;
         }
     }
 }
@@ -961,7 +1075,7 @@ void func_0017E080(int track);        /* play a track */
 void func_001E3AD0(void *settings);
 int func_001E3B90(void *settings);
 
-static void play_menu_music(void)
+static inline void play_menu_music(void)
 {
     if (func_0017E0A0() != MENU_BGM) {
         func_0017DF10();
@@ -971,14 +1085,16 @@ static void play_menu_music(void)
 
 /* 0x001E5EF0, 0x774 bytes. Page 7: sound settings (controller 1). Entries: 0 output mode, 1-3
  * volumes, 4 On/Off, 5 sound test (OK plays the track), 6 "OK" (keep and go back to page 1).
- * Cancel restores the settings, waits a few frames and goes back to page 1. */
+ * Cancel restores the settings, waits a few frames and goes back to page 1. The entries are
+ * numbered from 24 in the original's switches. */
 void func_001E5EF0(void)
 {
     int pressed = pad1_pressed();
     int held = pad1_held();
+    u8 *snd = g_0073117C;
 
     if (g_0073122C != 0) {                          /* waiting before leaving */
-        if (++g_00731218 > 0x0F) {
+        if (0x0F < ++g_00731218) {
             func_001E3DB0(1);
             g_00731218 = 0;
             g_0073122C = 0;
@@ -987,30 +1103,38 @@ void func_001E5EF0(void)
     }
 
     if (pressed & BTN_OK) {
-        if (g_00731225 == 6) {
+        switch (g_00731225 + 24) {
+        case 29:
+            func_0017DCF0(snd[4]);                  /* result unused (as in the original) */
+            if (func_0017E0A0() != func_0017DCF0(snd[4])) {
+                func_0017DF10();
+                func_0017E080(func_0017DCF0(snd[4]));
+            }
+            break;
+        case 30:
             func_0023AD10(1, 0, SE_CURSOR, SE_CURSOR, 0x1000);
             play_menu_music();
             func_001E3DB0(1);
             func_001E3AD0(g_0073117C);              /* keep the new settings */
             func_001E3D90();
-        } else if (g_00731225 == 5) {
-            func_0017DCF0(SOUND_TRACK);             /* result unused (as in the original) */
-            if (func_0017E0A0() != func_0017DCF0(SOUND_TRACK)) {
-                func_0017DF10();
-                func_0017E080(func_0017DCF0(SOUND_TRACK));
-            }
+            break;
         }
     } else if (pressed & BTN_CANCEL) {
         func_0023AD10(2, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-        g_00731218 = (func_001E3B90(g_0073117C) == 0) ? 0x0F : 0;
-        g_0073122C = 1;
+        if (func_001E3B90(snd) != 0) {
+            g_00731218 = 0;
+            g_0073122C = 1;
+        } else {
+            g_00731218 = 0x0F;
+            g_0073122C = 1;
+        }
         func_001E3D00();
         play_menu_music();
         func_001E3D90();
     } else if (held & BTN_UP) {
-        if (g_00731225 != 0) {
+        if (g_00731225 > 0) {
             func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-            g_00731225 = (u8)((g_00731225 + 6) % 7);
+            g_00731225 = (g_00731225 + 6) % 7;
         } else if (pressed & BTN_UP) {
             func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
             g_00731225 = 6;
@@ -1018,94 +1142,100 @@ void func_001E5EF0(void)
     } else if (held & BTN_DOWN) {
         if (g_00731225 < 6) {
             func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-            g_00731225 = (u8)((g_00731225 + 1) % 7);
+            g_00731225 = (g_00731225 + 1) % 7;
         } else if (pressed & BTN_DOWN) {
             func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
             g_00731225 = 0;
         }
     } else if (held & BTN_LEFT) {
-        switch (g_00731225) {
-        case 0:
-            if (SOUND_OUTPUT != 0) {
+        switch (g_00731225 + 24) {
+        case 24:
+            if (snd[0] > 0) {
                 func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                func_0023C050(--SOUND_OUTPUT);
+                snd[0]--;
+                func_0023C050(snd[0]);
             }
             break;
-        case 1:
-            if (SOUND_VOL_1 != 0) {
+        case 25:
+            if (snd[1] > 0) {
                 func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                func_0017E110(--SOUND_VOL_1);
+                snd[1]--;
+                func_0017E110(snd[1]);
             }
             break;
-        case 2:
-            if (SOUND_VOL_2 != 0) {
+        case 26:
+            if (snd[2] > 0) {
                 func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                func_0023B530(--SOUND_VOL_2);
+                snd[2]--;
+                func_0023B530(snd[2]);
             }
             break;
-        case 3:
-            if (SOUND_VOL_3 != 0) {
+        case 27:
+            if (snd[3] > 0) {
                 func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                func_0023AB70(--SOUND_VOL_3);
+                snd[3]--;
+                func_0023AB70(snd[3]);
                 func_001E3D70();
             }
             break;
-        case 4:
+        case 28:
             func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-            SOUND_TOGGLE = (SOUND_TOGGLE == 0);
+            snd[5] = (snd[5] != 0) ^ 1;
             break;
-        case 5:                                     /* wraps only on a fresh press */
-            if (SOUND_TRACK != 0) {
+        case 29:                                    /* wraps only on a fresh press */
+            if (snd[4] > 0) {
                 func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                SOUND_TRACK--;
+                snd[4]--;
             } else if (pressed & BTN_LEFT) {
                 func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                SOUND_TRACK = (u8)(func_0017DCE0() - 1);
+                snd[4] = func_0017DCE0() - 1;
             }
             break;
         }
     } else if (held & BTN_RIGHT) {
-        switch (g_00731225) {
-        case 0:
-            if (SOUND_OUTPUT < 3) {
+        switch (g_00731225 + 24) {
+        case 24:
+            if (snd[0] < 3) {
                 func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                func_0023C050(++SOUND_OUTPUT);
+                snd[0]++;
+                func_0023C050(snd[0]);
             }
             break;
-        case 1:
-            if (SOUND_VOL_1 < 0x0F) {
+        case 25:
+            if (snd[1] < 0x0F) {
                 func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                func_0017E110(++SOUND_VOL_1);
+                snd[1]++;
+                func_0017E110(snd[1]);
             }
             break;
-        case 2:
-            if (SOUND_VOL_2 < 0x0F) {
+        case 26:
+            if (snd[2] < 0x0F) {
                 func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                func_0023B530(++SOUND_VOL_2);
+                snd[2]++;
+                func_0023B530(snd[2]);
             }
             break;
-        case 3:
-            if (SOUND_VOL_3 < 0x0F) {
+        case 27:
+            if (snd[3] < 0x0F) {
                 func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                func_0023AB70(++SOUND_VOL_3);
+                snd[3]++;
+                func_0023AB70(snd[3]);
                 func_001E3D70();
             }
             break;
-        case 4:
+        case 28:
             func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-            SOUND_TOGGLE = (SOUND_TOGGLE == 0);
+            snd[5] = (snd[5] != 0) ^ 1;
             break;
-        case 5: {
-            int count = func_0017DCE0();
-            if (SOUND_TRACK < count - 1) {
+        case 29:
+            if (snd[4] < func_0017DCE0() - 1) {
                 func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                SOUND_TRACK++;
+                snd[4]++;
             } else if (pressed & BTN_RIGHT) {
                 func_0023AD10(0, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-                SOUND_TRACK = 0;
+                snd[4] = 0;
             }
             break;
-        }
         }
     }
 }
@@ -1517,7 +1647,7 @@ void func_001E6BB0(void)
 {
 }
 
-/* 0x001E6BC0, 0x544 bytes. Draw: the current page, then its button help line. */
+/* 0x001E6BC0, 0x544 bytes, matching. Draw: the current page, then its button help line. */
 void func_001E6BC0(void)
 {
     u32 v;
@@ -1532,8 +1662,12 @@ void func_001E6BC0(void)
     func_002B4BE0(g_00731214, g_007311F0, 0x10, 0x0C, 0, 0xD8, 0x28, 0x80, g_00731208);
 
     switch (g_007311F0) {
-    case 0: g_00731228 = func_002B6450(g_00731214, g_00731219); break;
-    case 1: g_00731228 = func_002B7DA0(g_00731214, g_0073121A); break;
+    case 0:
+        g_00731228 = func_002B6450(g_00731214, g_00731219);
+        break;
+    case 1:
+        g_00731228 = func_002B7DA0(g_00731214, g_0073121A);
+        break;
     case 3:
         g_00731228 = func_002B7E30(g_00731214, g_00731225);
         if (g_0073120C == 3)
@@ -1541,56 +1675,101 @@ void func_001E6BC0(void)
         else if (g_0073120C == 2)
             func_002DAE50();
         break;
-    case 5: g_00731228 = func_002B7EC0((u8 *)PS2_PTR(g_00731214), g_00731140, g_0073121B); break;
-    case 6: g_00731228 = func_002B89E0(g_00731214); break;
-    case 7: g_00731228 = func_002B9360((u8 *)PS2_PTR(g_00731214), (u8 *)&g_0073117C, g_00731225); break;
-    case 8: g_00731228 = func_002B8790(PS2_PTR(g_00731214)); break;
-    case 9: g_00731228 = func_002B8BC0((u8 *)PS2_PTR(g_00731214), g_00731158, g_0073121C); break;
+    case 5:
+        g_00731228 = func_002B7EC0((u8 *)PS2_PTR(g_00731214), g_00731140, CURSOR5);
+        break;
+    case 8:
+        g_00731228 = func_002B8790(PS2_PTR(g_00731214));
+        break;
+    case 6:
+        g_00731228 = func_002B89E0(g_00731214);
+        break;
+    case 9:
+        g_00731228 = func_002B8BC0((u8 *)PS2_PTR(g_00731214), g_00731158, CURSOR9);
+        break;
     case 10:
         if (g_00731200 == 0)
             g_00731228 = func_002B9190((u8 *)PS2_PTR(g_00731214), g_00731158, g_0073121D, 0, 0);
         else
             g_00731228 = func_002B9190((u8 *)PS2_PTR(g_00731214), g_00731158, g_0073121D, g_00731225, 1);
         break;
+    case 7:
+        g_00731228 = func_002B9360((u8 *)PS2_PTR(g_00731214), (u8 *)&g_0073117C, g_00731225);
+        break;
+    case 13:
+        break;
     }
 
     switch (g_007311F0) {                        /* button help line at the bottom */
     case 0:
+        func_001A7DC0(g_0043C5A8, 0x80, 2);
+        break;
     case 1:
+        func_001A7DC0(g_0043C5A8, 0x80, 2);
+        break;
+    case 13:
+        return;
     case 3:
         func_001A7DC0(g_0043C5A8, 0x80, 2);
         break;
     case 5:
-        if (g_0073121B == 4 || g_0073121B == 3)
-            func_001A7DC0(g_0043C6C4, 0x80, 2);
-        else if (g_0073121B == 2 || g_0073121B == 1 || g_0073121B == 0)
+        switch (CURSOR5 + 13) {
+        case 13:
+        case 14:
+        case 15:
             func_001A7DC0(g_0043C6C8, 0x80, 2);
-        break;
-    case 6:
-        func_001A7DC0(g_0043C6D0, 0x80, 2);
-        break;
-    case 7:
-        if (g_00731225 <= 4)
-            func_001A7DC0(g_0043C6C8, 0x80, 2);
-        else if (g_00731225 == 5)
-            func_001A7DC0(g_0043C6CC, 0x80, 2);
-        else if (g_00731225 == 6)
+            break;
+        case 16:
+        case 17:
             func_001A7DC0(g_0043C6C4, 0x80, 2);
+            break;
+        }
         break;
     case 8:
         func_001A7DC0(g_0043C618, 0x80, 2);
         break;
+    case 6:
+        func_001A7DC0(g_0043C6D0, 0x80, 2);
+        break;
     case 9:
-        if (g_0073121C == 4 || g_0073121C == 3)
-            func_001A7DC0(g_0043C6C4, 0x80, 2);
-        else if (g_0073121C == 1 || g_0073121C == 0 || g_0073121C == 2)
+        switch (CURSOR9 + 19) {
+        case 21:
+        case 19:
+        case 20:
             func_001A7DC0(g_0043C6C8, 0x80, 2);
+            break;
+        case 22:
+        case 23:
+            func_001A7DC0(g_0043C6C4, 0x80, 2);
+            break;
+        }
         break;
     case 10:
-        if (g_00731200 == 1)
-            func_001A7DC0(g_0043C620, 0x80, 2);
-        else if (g_00731200 == 0)
+        switch (g_00731200) {
+        case 0:
             func_001A7DC0(g_0043C61C, 0x80, 2);
+            break;
+        case 1:
+            func_001A7DC0(g_0043C620, 0x80, 2);
+            break;
+        }
+        break;
+    case 7:
+        switch (g_00731225 + 24) {
+        case 24:
+        case 25:
+        case 26:
+        case 27:
+        case 28:
+            func_001A7DC0(g_0043C6C8, 0x80, 2);
+            break;
+        case 29:
+            func_001A7DC0(g_0043C6CC, 0x80, 2);
+            break;
+        case 30:
+            func_001A7DC0(g_0043C6C4, 0x80, 2);
+            break;
+        }
         break;
     }
 }

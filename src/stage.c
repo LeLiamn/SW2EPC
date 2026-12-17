@@ -170,20 +170,24 @@ void func_00193710(u32 bank, float *m)
     mat_mul4((float *)SPAD(0x990 + bank * 0x40), m + 32, (float *)SPAD(0x910 + bank * 0x40));
 }
 
+#pragma push
+#pragma opt_loop_invariants off
+#pragma opt_strength_reduction off
+#pragma opt_propagation off
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16S;
+
 /* 0x00193830, 0x7C bytes. Bank `bank`'s ten vectors (func_002184D0). */
 void func_00193830(u32 bank)
 {
     int i;
 
     for (i = 0; i < 10; i++) {
-        u32 *v = (u32 *)PS2_PTR(func_002184D0(0, i)), *d = (u32 *)SPAD(0xA10 + bank * 0xA0 + i * 0x10);
+        Q16S *v = (Q16S *)PS2_PTR(func_002184D0(0, i));
 
-        d[0] = v[0];
-        d[1] = v[1];
-        d[2] = v[2];
-        d[3] = v[3];
+        ((Q16S *)(SPAD(0xA10) + bank * 0xA0))[i] = *v;
     }
 }
+#pragma pop
 
 /* 0x00200110, 0x20 bytes, matching. Layer `layer`'s fog scale (0x00429990) times view `v`'s fog
  * (+0x238). */
@@ -283,7 +287,9 @@ void func_00193AA0(void)
     }
 }
 
-extern u32 g_00669DC0[2];                /* (settings) +0: the scenario */
+extern u32 g_00669F98[];
+extern u8 g_00669D60[];
+extern u32 g_00669DC0[];                   /* (settings) +0: the scenario */
 #ifdef SW2E_PC
 extern ps2ptr g_005BA694_a;                   /* the scenario table's entries (100 bytes each) */
 #define g_005BA694 ((u8 *)PS2_PTR(g_005BA694_a))
@@ -317,10 +323,23 @@ void func_00197470(u8 *a);
 void func_00196980(void);
 void func_00193AA0(void);
 
-/* The scenario of the battle (mode 2: 0x54, mode 3: 0x55). */
-#define SCENARIO() (g_00669DB8[0] == 2 ? 0x54 : (g_00669DB8[0] == 3 ? 0x55 : (int)g_00669DC0[0]))
+/* The scenario of the stage (fixed ones in game modes 2 and 3). */
+static inline int stage_scenario(void)
+{
+    int s;
 
-/* 0x00193B90, 0x1A8 bytes. Loads the stage's two files: an event's (entries 0x917 / 0x9D1 +
+    if (*(int *)(g_00669D60 + 0x58) == 2)
+        s = (int)g_00669DC0[(int)g_00669F98[0] % 5];
+    else
+        s = (int)g_00669DC0[0];
+    if (g_00669DB8[0] == 2)
+        s = 0x54;
+    else if (g_00669DB8[0] == 3)
+        s = 0x55;
+    return s;
+}
+
+/* 0x00193B90, 0x1A8 bytes, matching. Loads the stage's two files: an event's (entries 0x917 / 0x9D1 +
  * n) or the scenario's map's (0x8FC / 0x9B6 + map). */
 void func_00193B90(void)
 {
@@ -328,18 +347,20 @@ void func_00193B90(void)
 
     if (func_0032E7B0() != 0)
         ev = func_0032F090(func_0032F780());
-    if (ev == -1) {
-        u32 m = *(unsigned short *)(g_005BA694 + SCENARIO() * 100 + 2);
+    if (ev != -1) {
+        SPP_SET(0x880, func_001026D0(1, ev + 0x917, 0, 1, 0, 0, g_004253D0, 0x495));
+        SPP_SET(0x884, func_001026D0(1, ev + 0x9D1, 0, 1, 0, 0, g_004253D0, 0x496));
+    } else {
+        u32 m = *(unsigned short *)(g_005BA694 + stage_scenario() * 100 + 2);
 
         SPP_SET(0x880, func_001026D0(1, m + 0x8FC, 0, 1, 0, 0, g_004253D0, 0x49A));
         SPP_SET(0x884, func_001026D0(1, m + 0x9B6, 0, 1, 0, 0, g_004253D0, 0x49B));
-    } else {
-        SPP_SET(0x880, func_001026D0(1, ev + 0x917, 0, 1, 0, 0, g_004253D0, 0x495));
-        SPP_SET(0x884, func_001026D0(1, ev + 0x9D1, 0, 1, 0, 0, g_004253D0, 0x496));
     }
 }
 
-/* 0x00193D40, 0x15C bytes. Sets the number of height layers (none in game mode 2) and their
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00193D40, 0x15C bytes, matching. Sets the number of height layers (none in game mode 2) and their
  * heights: the stage's base height and every 1000 above (negative: Y points down). */
 void func_00193D40(u32 n)
 {
@@ -347,12 +368,31 @@ void func_00193D40(u32 n)
     if (g_00669DB8[0] == 2)
         SP32(0x87C) = 0;
     if (func_001934D0() != 0 || g_00669DB8[0] == 2) {
-        int h = *(int *)SPP(0xB50), k;
+        int k;
 
-        for (k = 0; k < 5; k++)
-            ((float *)SPAD(0xB7C))[k] = ((float)h + (float)k * 1000.0f) * -1.0f;
+        for (k = 0; k < 5; k++) {
+            ((float *)SPAD(0xB7C))[k] = (float)(int)*(u16 *)SPP(0xB50);
+            ((float *)SPAD(0xB7C))[k] += (float)k * 1000.0f;
+            ((float *)SPAD(0xB7C))[k] *= -1.0f;
+        }
     }
     func_00195EF0();
+}
+#pragma pop
+
+static inline int stage_scenario2(void)
+{
+    int s;
+
+    if (g_00669DB8[0] == 2)
+        s = (int)g_00669DC0[(int)g_00669F98[0] % 5];
+    else
+        s = (int)g_00669DC0[0];
+    if (g_00669DB8[0] == 2)
+        s = 0x54;
+    else if (g_00669DB8[0] == 3)
+        s = 0x55;
+    return s;
 }
 
 /* 0x00193EA0, 0x10C bytes. Clears the stage's state and grids; its record from the stage table
@@ -360,11 +400,12 @@ void func_00193D40(u32 n)
 void func_00193EA0(void)
 {
     u8 *r;
+    u8 *t = PTR4(g_0045D2F4) + 4;
 
     if (g_00669DB8[0] == 2)
-        r = PTR4(g_0045D2F4) + 0x2E4;
+        r = t + 0x2E0;
     else
-        r = PTR4(g_0045D2F4) + 4 + *(unsigned short *)(g_005BA694 + SCENARIO() * 100 + 2) * 0x10;
+        r = t + *(unsigned short *)(g_005BA694 + stage_scenario2() * 100 + 2) * 0x10;
     func_00118850(SPAD(0x870), 0x330);
     func_00118850((u8 *)g_005BF440, 0x131A0);
     SPP_SET(0xB50, r);
@@ -1229,13 +1270,17 @@ void func_00196530(void)
 {
 }
 
-/* 0x00196540, 0x174 bytes. Opens the stage file's header (`h`, copied to +0x770): the ground
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00196540, 0x174 bytes, matching. Opens the stage file's header (`h`, copied to +0x770): the ground
  * grid (+0x80), the layers' grids (+0x84-+0x94, with layers), three more tables
  * (+0x98-+0xA0), the stage's bounds, and two pairs of 0x34F-record buffers. Returns the number
  * of layers. */
 u32 func_00196540(u8 *h)
 {
     int k;
+    float w, d;
+    u8 *p, *q;
 
     func_00118AC0((void *)SPAD(0x770), h, 0x100);
     SPP_SET(0x7F0, h + *(int *)(h + 0x80));
@@ -1246,21 +1291,27 @@ u32 func_00196540(u8 *h)
     SPP_SET(0x808, h + *(int *)(h + 0x98));
     SPP_SET(0x80C, h + *(int *)(h + 0x9C));
     SPP_SET(0x810, h + *(int *)(h + 0xA0));
-    SPF(0x830) = (float)(int)(GRID_W - 1) + 0.0001f;
-    SPF(0x838) = (float)(int)(GRID_H - 1) + 0.0001f;
-    SPF(0x834) = SPF(0x830);
-    SPF(0x83C) = SPF(0x838);
-    for (k = 0; k < 2; k++) {
+    w = (float)(int)(GRID_W - 1) + 0.0001f;
+    d = (float)(int)(GRID_H - 1) + 0.0001f;
+    SPF(0x830) = w;
+    SPF(0x834) = w;
+    SPF(0x838) = d;
+    SPF(0x83C) = d;
+    k = 0;
+    p = SPAD(0x7E0);
+    q = SPAD(0x7E4);
+    for (; k < 2; k++, p += 8, q += 8) {
         u8 *b = func_00102D30(0x17290);
 
-        SPP_SET(0x7E0 + k * 8, b);
+        PS2_STOREP(u8 *, p, b);
         func_00195DC0(b, 0x34F);
         b = func_00102D30(0x17290);
-        SPP_SET(0x7E4 + k * 8, b);
+        PS2_STOREP(u8 *, q, b);
         func_00195DC0(b, 0x34F);
     }
     return SP32(0x84C);
 }
+#pragma pop
 
 /* Makes a list's offsets (count +0x38, table +0x3C of 16-byte entries) into addresses; entries
  * of kind 0x18000 (+8) get flag +0x10. */
@@ -1656,14 +1707,17 @@ void func_001970C0(void)
     }
 }
 
-/* 0x00197130, 0x100 bytes. Saves the stage models' states (+0x69, a byte each, 0x2800 in all);
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00197130, 0x100 bytes, matching. Saves the stage models' states (+0x69, a byte each, 0x2800 in all);
  * returns the end. */
 u8 *func_00197130(u8 *p)
 {
     u32 n = func_00196A10(), k;
-    u8 *m = SPP(0x1D0);
+    u8 *m;
 
     func_00247410();
+    m = SPP(0x1D0);
     for (k = 0; k < n; k++, m += 0x70)
         *p++ = m[0x69];
     for (; k < 0x2800; k++)
@@ -1671,6 +1725,7 @@ u8 *func_00197130(u8 *p)
     func_002474A0();
     return p;
 }
+#pragma pop
 
 /* 0x00197230, 0xB8 bytes, matching. Restores them (not for models func_001FF160 keeps); returns the
  * end. */
@@ -1755,13 +1810,21 @@ void func_00197470(u8 *file)
 /* The surface kind of a terrain vertex / cell byte (bits 2-4). */
 #define KIND(p, o) (((p)[o] & 0x1F) >> 2)
 
-/* 0x00195EF0, 0x640 bytes. Gives the terrain its sound / footstep kinds: in mode 2 each cell of
+/* 0x00195EF0, 0x640 bytes, matching. Gives the terrain its sound / footstep kinds: in mode 2 each cell of
  * layer 0 from its kind; else each cell of every layer (0..0x84C) by whether its centre is in water
  * (func_00190610), each vertex (+0xC) by whether its 1/10 cell is (func_00190590), then each
  * cell's corner pattern (+0xE: bit 5 mixed, low 3 bits which corners differ). */
+typedef struct { u8 kind : 7; u8 top : 1; } SndBits;
+typedef struct { u8 a : 2; u8 k : 3; } KindBits;
+typedef struct { u8 d : 3; u8 a : 2; u8 mixed : 1; } CornerBits;
+#define KB(p, o) (((KindBits *)((p) + (o)))->k)
+#define SB(p, o) (((SndBits *)((p) + (o)))->kind)
+#define CB(p) ((CornerBits *)((p) + 0xE))
+
 void func_00195EF0(void)
 {
     int x, z, l;
+    float pos[4];
 
     if (*(int *)g_00669DB8 == 2) {
         for (z = 0; z < (int)GRID_H; z++)
@@ -1769,13 +1832,11 @@ void func_00195EF0(void)
                 u8 *c = func_00194480(0, x, z);
 
                 if (c != 0) {
-                    float pos[4];
-
                     pos[0] = ((float)x + 0.5f) * 500.0f;
                     pos[1] = func_001934E0(0);
                     pos[3] = 1.0f;
                     pos[2] = ((float)z + 0.5f) * 500.0f;
-                    c[6] = (c[6] & 0x80) | (func_00195E30(KIND(c, 7), 0) & 0x7F);
+                    SB(c, 6) = func_00195E30(KB(c, 7), 0);
                 }
             }
         return;
@@ -1787,13 +1848,14 @@ void func_00195EF0(void)
                     u8 *c = func_00194480(l, x, z);
 
                     if (c != 0) {
-                        float pos[4];
-
                         pos[0] = ((float)x + 0.5f) * 500.0f;
                         pos[1] = func_001934E0(l);
                         pos[3] = 1.0f;
                         pos[2] = ((float)z + 0.5f) * 500.0f;
-                        c[6] = (c[6] & 0x80) | (func_00195E30(KIND(c, 7), func_00190610(pos, 0x80) != 0) & 0x7F);
+                        if (func_00190610(pos, 0x80) != 0)
+                            SB(c, 6) = func_00195E30(KB(c, 7), 1);
+                        else
+                            SB(c, 6) = func_00195E30(KB(c, 7), 0);
                     }
                 }
     }
@@ -1805,38 +1867,34 @@ void func_00195EF0(void)
 
             cell[0] = (u8)(x / 10);
             cell[1] = (u8)(z / 10);
-            v[0xC] = (v[0xC] & 0x80) | (func_00195E30(KIND(v, 0xD), func_00190590(cell, 0x80) != 0) & 0x7F);
+            if (func_00190590(cell, 0x80) != 0)
+                SB(v, 0xC) = func_00195E30(KB(v, 0xD), 1);
+            else
+                SB(v, 0xC) = func_00195E30(KB(v, 0xD), 0);
         }
     }
     for (z = 0; z < (int)GRID_H; z++)
         for (x = 0; x < (int)GRID_W; x++) {
             u8 *q[4];
-            u32 k;
 
             func_001943F0(q, x, z);
-            k = KIND(q[0], 0xD);
-            if (k == KIND(q[1], 0xD)) {
-                if (k == KIND(q[2], 0xD)) {
-                    if (k != KIND(q[3], 0xD)) {
-                        q[0][0xE] = (q[0][0xE] & 0xDF) | 0x20;
-                        q[0][0xE] = (q[0][0xE] & 0xF8) | 1;
-                    }
-                } else {
-                    q[0][0xE] = (q[0][0xE] & 0xDF) | 0x20;
-                    if (KIND(q[2], 0xD) == KIND(q[3], 0xD))
-                        q[0][0xE] = (q[0][0xE] & 0xF8) | 2;
-                    else
-                        q[0][0xE] = (q[0][0xE] & 0xF8) | 3;
-                }
-            } else {
-                q[0][0xE] = (q[0][0xE] & 0xDF) | 0x20;
-                k = KIND(q[1], 0xD);
-                if (k == KIND(q[2], 0xD))
-                    q[0][0xE] = (q[0][0xE] & 0xF8) | 1;
-                else if (k == KIND(q[3], 0xD))
-                    q[0][0xE] = q[0][0xE] & 0xF8;
+            if (KB(q[0], 0xD) != KB(q[1], 0xD)) {
+                CB(q[0])->mixed = 1;
+                if (KB(q[1], 0xD) == KB(q[2], 0xD))
+                    CB(q[0])->d = 1;
+                else if (KB(q[1], 0xD) == KB(q[3], 0xD))
+                    CB(q[0])->d = 0;
                 else
-                    q[0][0xE] = (q[0][0xE] & 0xF8) | 7;
+                    CB(q[0])->d = 7;
+            } else if (KB(q[0], 0xD) != KB(q[2], 0xD)) {
+                CB(q[0])->mixed = 1;
+                if (KB(q[2], 0xD) == KB(q[3], 0xD))
+                    CB(q[0])->d = 2;
+                else
+                    CB(q[0])->d = 3;
+            } else if (KB(q[0], 0xD) != KB(q[3], 0xD)) {
+                CB(q[0])->mixed = 1;
+                CB(q[0])->d = 1;
             }
         }
 }

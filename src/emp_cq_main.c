@@ -4137,11 +4137,23 @@ int func_00317380(int i, int j)
  * at most 99999 in all. */
 int func_00317540(CmdRecord *p)
 {
-    CmdResult *r = func_003155A0(p, 0);
-    u8 st[12], *hr;
-    u32 *o, best;
-    int h, n, s, base, fv, a, b, t, gain, tot, home;
+    int t;
+    u8 *hr;
+    int tot;
+    int s;
+    int n;
+    u32 *o;
+    u32 best;
+    int b;
     char *name;
+    int h;
+    int fv;
+    int base;
+    u8 st[12];
+    int a;
+    CmdResult *r = func_003155A0(p, 0);
+    int gain;
+    int home;
 
     func_002F7B10();
     func_002CAD90(st);

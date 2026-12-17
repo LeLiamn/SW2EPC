@@ -21,10 +21,10 @@ typedef unsigned int u32;
 
 extern u8 g_006A3A30[][0xC0];
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
-extern u32 g_70000D60;                   /* (scratchpad) */
+#define g_70000D60 (*(u32 *)PS2_PTR(0x70000D60))   /* (scratchpad) */
 extern u32 g_700000C0[4];                /* (scratchpad) a zero vector */
-extern u32 g_00669F60;                   /* settings flags */
-extern u8 g_00669D81;                    /* the difficulty */
+extern u32 g_00669F60[];                 /* settings flags */
+extern u8 g_00669D81[];                  /* the difficulty */
 extern int g_00441660[][4];
 
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
@@ -113,68 +113,103 @@ void func_002B0180(u8 *o, int b)
     }
 }
 
-/* 0x002B0210, 0x104 bytes. The guard chance: higher when `a` is small next to `b`. */
+/* 0x002B0210, 0x104 bytes, matching. The guard chance: higher when `a` is small next to `b`. */
 int func_002B0210(u8 *o, int a, int b)
 {
     u8 *c = func_001F14E0(o);
+    float m = ((50.0f - ((float)a * 100.0f) / (float)b) * 0.01f + 1.0f);
+    int v = (int)(m * ((float)c[9] * 0.5f));
 
-    return RANDOM() % 100
-        < (u32)(int)(((50.0f - ((float)a * 100.0f) / (float)b) * 0.01f + 1.0f) * (float)c[9] * 0.5f);
+    return RANDOM() % 100 < (u32)v;
 }
 
-/* 0x002B0320, 0x13C bytes. Maybe uses an item (kinds 1-4 by the difficulty's table). */
+/* 0x002B0320, 0x13C bytes, matching. Maybe uses an item (kinds 1-4 by the difficulty's table). */
 void func_002B0320(u8 *o)
 {
     u32 k;
     int *t, d;
+    u8 *g;
 
-    if ((g_00669F60 & 8) || TARGET(o) == 0 || (FL_B8(TARGET(o)) & 0xC) == 0)
+    if (g_00669F60[0] & 8)
         return;
-    if (S16(o, 0x82) * 2 > S16(o, 0x80) || func_002B0210(o, S16(o, 0x82), S16(o, 0x80)) == 0)
+    g = TARGET(o);
+    if ((g ? 1 : 0) == 0)
+        return;
+    if ((FL_B8(g) & 0xC) == 0)
+        return;
+    if (S16(o, 0x82) * 2 > S16(o, 0x80))
+        return;
+    if (func_002B0210(o, S16(o, 0x82), S16(o, 0x80)) == 0)
         return;
     d = RANDOM() % 100 + 1;
-    t = g_00441660[g_00669D81];
+    t = g_00441660[g_00669D81[0]];
     for (k = 0; k < 4; k++) {
         if (d <= t[k])
             break;
     }
-    if (k == 3)
-        k = 4;
-    else if (k == 2)
-        k = 3;
-    else if (k == 1)
-        k = 2;
-    else if (k == 0)
+    switch (k) {
+    case 0:
         k = 1;
-    else
+        break;
+    case 1:
+        k = 2;
+        break;
+    case 2:
+        k = 3;
+        break;
+    case 3:
+        k = 4;
+        break;
+    default:
         return;
+    }
     func_0024D380(k, PS2_ADDR(UNIT(o)));
 }
 
-/* 0x002B0460, 0x210 bytes. A guard (state 2, flag 0x20000) against the target's attack. */
+/* The officer's 0xA4 counter is running. */
+static inline int busy_a4(u8 *o)
+{
+    return (int)(*(u16 *)(o + 0xA4) > 0);
+}
+
+/* The unit's state allows a guard. */
+static inline int can_guard(u32 f)
+{
+    int ok = 0;
+    if (f & 8)
+        if ((!((f & 0x20) ? 1 : 0)) != 0)
+            ok = 1;
+    return ok;
+}
+
+/* 0x002B0460, 0x210 bytes, matching. A guard (state 2, flag 0x20000) against the target's attack. */
 int func_002B0460(u8 *o)
 {
-    u8 *u, *c;
+    u8 *u, *c, *t;
+    short *h;
     u32 f;
+    int ok;
 
-    if (g_00669F60 & 8)
+    if (g_00669F60[0] & 8)
         return 0;
-    if (TARGET(o) == 0)
+    t = TARGET(o);
+    if ((t ? 1 : 0) == 0)
         return 0;
-    if ((FL_B8(TARGET(o)) & 0xC) == 0)
+    if ((FL_B8(t) & 0xC) == 0)
         return 0;
-    if (S16(o, 0xA4) != 0)
+    if (busy_a4(o))
         return 0;
     u = UNIT(o);
     f = *(u32 *)(PS2_LOADP(u8 *, (u + 0x210)) + 0x18);
-    if (!((f & 8) && !(f & 0x20)))
+    if (!can_guard(f))
         return 0;
+    h = (short *)(o + 0x80);
     if (S16(o, 0x80) < S16(o, 0x82) * 2)
         return 0;
     if (func_002B0210(o, S16(o, 0x82), S16(o, 0x80)) == 0)
         return 0;
     SET_STATE(o, 2);
-    S16(o, 0x88) = 0;
+    h[4] = (short)(h[3] < 0 ? h[3] : 0) > 0 ? (short)(h[3] < 0 ? h[3] : 0) : 0;
     func_00204CD0(o, 0x20000);
     c = func_001F14E0(o);
     TIMER_SET(o, c[0xE]);
@@ -184,41 +219,43 @@ int func_002B0460(u8 *o)
     return 1;
 }
 
-/* 0x002B0670, 0x280 bytes. Chooses an attack (kind A). */
+/* 0x002B0670, 0x280 bytes, matching. Chooses an attack (kind A). */
 void func_002B0670(u8 *o)
 {
     float f;
     u8 *c;
+    int v;
 
     if (func_002B0460(o) != 0)
         return;
     if (func_00238930(o, &f) == 0)
         return;
     c = func_001F14E0(o);
-    if (!(g_00669F60 & 8) || !(FL_B8(o) & 0x10)) {
-        if (CHANCE((int)((float)c[0] * f))) {
+    if ((g_00669F60[0] & 8) && (FL_B8(o) & 0x10)) {
+        if (func_00238F50(o) != 0)
+            return;
+        if ((v = (int)((float)(int)c[0] * f), RANDOM() % 100 < (u32)v)) {
             func_002B0180(o, 0);
             return;
         }
-        if (CHANCE((int)((float)c[1] * f))) {
+        if ((v = (int)((float)(int)c[1] * f), RANDOM() % 100 < (u32)v)) {
             func_002B0180(o, 1);
             return;
         }
-        if (func_00238F50(o) != 0)
-            return;
     } else {
-        if (func_00238F50(o) != 0)
-            return;
-        if (CHANCE((int)((float)c[0] * f))) {
+        if ((v = (int)((float)(int)c[0] * f), RANDOM() % 100 < (u32)v)) {
             func_002B0180(o, 0);
             return;
         }
-        if (CHANCE((int)((float)c[1] * f))) {
+        if ((v = (int)((float)(int)c[1] * f), RANDOM() % 100 < (u32)v)) {
             func_002B0180(o, 1);
             return;
         }
+        if (func_00238F50(o) != 0)
+            return;
     }
-    if (CHANCE(c[3]))
+    v = c[3];
+    if (RANDOM() % 100 < (u32)v)
         func_002AFC20(o);
     else
         func_00206080(o);
@@ -269,61 +306,60 @@ void func_002B0980(u8 *o)
 /* 0x002B0A20, 0x94 bytes. A special attack (actions 0x15-0x18). */
 void func_002B0A20(u8 *o, u8 *c)
 {
-    u32 r1, hit;
+    u32 b, hit;
+    int v;
 
     SET_STATE(o, 2);
-    r1 = (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039);
-    hit = RANDOM() % 100 < c[1];
-    func_00271A10(PS2_ADDR(o), ((r1 >> 0x10) & 1) == 0 ? hit + 0x15 : hit + 0x17);
+    b = RANDOM() & 1;
+    v = c[1];
+    hit = RANDOM() % 100 < (u32)v;
+    func_00271A10(PS2_ADDR(o), b == 0 ? hit + 0x15 : hit + 0x17);
 }
 
-/* float to unsigned as the original does it. */
-static u32 f2u(float f)
-{
-    if (f < 2147483648.0f)
-        return (u32)(int)f;
-    return (u32)(int)(f - 2147483648.0f) | 0x80000000;
-}
-
-/* 0x002B0AC0, 0x374 bytes. Chooses an attack (kind B). */
+/* 0x002B0AC0, 0x374 bytes, matching. Chooses an attack (kind B). */
 void func_002B0AC0(u8 *o)
 {
     float f;
     u8 *c;
+    int v;
+    u32 w;
 
-    if (func_002B0460(o) != 0 || func_00238930(o, &f) == 0)
+    if (func_002B0460(o) != 0)
+        return;
+    if (func_00238930(o, &f) == 0)
         return;
     c = func_001F14E0(o);
-    if (CHANCE((int)((float)c[1] * f))) {
+    if ((v = (int)((float)(int)c[1] * f), RANDOM() % 100 < (u32)v)) {
         func_002B0A20(o, c);
         return;
     }
-    if (!(g_00669F60 & 8) || !(FL_B8(o) & 0x10)) {
-        if (CHANCE((int)((float)c[0] * f))) {
+    if ((g_00669F60[0] & 8) && (FL_B8(o) & 0x10)) {
+        if (func_00238F50(o) != 0)
+            return;
+        if ((v = (int)((float)(int)c[0] * f), RANDOM() % 100 < (u32)v)) {
             func_002B1040(o, 0);
             return;
         }
-        f = (float)c[1] * f;
-        if (RANDOM() % 100 < f2u(f)) {
+        w = (u32)((float)(int)c[1] * f);
+        if (RANDOM() % 100 < w) {
             func_002B0180(o, 1);
             return;
         }
-        if (func_00238F50(o) != 0)
-            return;
     } else {
-        if (func_00238F50(o) != 0)
-            return;
-        if (CHANCE((int)((float)c[0] * f))) {
+        if ((v = (int)((float)(int)c[0] * f), RANDOM() % 100 < (u32)v)) {
             func_002B1040(o, 0);
             return;
         }
-        f = (float)c[1] * f;
-        if (RANDOM() % 100 < f2u(f)) {
+        w = (u32)((float)(int)c[1] * f);
+        if (RANDOM() % 100 < w) {
             func_002B0180(o, 1);
             return;
         }
+        if (func_00238F50(o) != 0)
+            return;
     }
-    if (CHANCE(c[3]))
+    v = c[3];
+    if (RANDOM() % 100 < (u32)v)
         func_002AFC20(o);
     else
         func_00206080(o);
@@ -394,41 +430,43 @@ void func_002B1040(u8 *o, int b)
     }
 }
 
-/* 0x002B10D0, 0x280 bytes. Chooses an attack (kind C). */
+/* 0x002B10D0, 0x280 bytes, matching. Chooses an attack (kind C). */
 void func_002B10D0(u8 *o)
 {
     float f;
     u8 *c;
+    int v;
 
     if (func_002B0460(o) != 0)
         return;
     if (func_00238930(o, &f) == 0)
         return;
     c = func_001F14E0(o);
-    if (!(g_00669F60 & 8) || !(FL_B8(o) & 0x10)) {
-        if (CHANCE((int)((float)c[1] * f))) {
+    if ((g_00669F60[0] & 8) && (FL_B8(o) & 0x10)) {
+        if (func_00238F50(o) != 0)
+            return;
+        if ((v = (int)((float)(int)c[1] * f), RANDOM() % 100 < (u32)v)) {
             func_002B1040(o, 1);
             return;
         }
-        if (CHANCE((int)((float)c[0] * f))) {
+        if ((v = (int)((float)(int)c[0] * f), RANDOM() % 100 < (u32)v)) {
             func_002B1040(o, 0);
             return;
         }
-        if (func_00238F50(o) != 0)
-            return;
     } else {
-        if (func_00238F50(o) != 0)
-            return;
-        if (CHANCE((int)((float)c[1] * f))) {
+        if ((v = (int)((float)(int)c[1] * f), RANDOM() % 100 < (u32)v)) {
             func_002B1040(o, 1);
             return;
         }
-        if (CHANCE((int)((float)c[0] * f))) {
+        if ((v = (int)((float)(int)c[0] * f), RANDOM() % 100 < (u32)v)) {
             func_002B1040(o, 0);
             return;
         }
+        if (func_00238F50(o) != 0)
+            return;
     }
-    if (CHANCE(c[3]))
+    v = c[3];
+    if (RANDOM() % 100 < (u32)v)
         func_002AFC20(o);
     else
         func_00206080(o);
@@ -466,36 +504,40 @@ void func_002B1630(u8 *o, u8 *l)
             STOP_MOVE(u);
         } else {
             u32 fl = 0x200000;
-            int n, t;
+            int n;
+            u8 t;
 
             if (func_002B13F0(o, l) == 0) {
                 n = 0x14;
             } else {
                 n = 10;
-                fl = 0x210000;
+                fl |= 0x10000;
             }
             FL_BC(o) |= fl;
-            t = n == 0 ? 1 : (int)(RANDOM() % n + 1);
+            t = (n != 0 ? RANDOM() % n : 0) + 1;
             TIMER_SET(o, t);
         }
     } else if ((FL_B8(o) & 0x180) == 0 && !(FL_BC(l) & 0x200000)) {
         u = UNIT(o);
         STOP_MOVE(u);
-    } else if (!(FL_BC(o) & 0x10000)) {
-        func_00204D00(o, 1);
-        func_00204CD0(o, 0x1008000);
-    } else if (*(int *)(UNIT(o) + 0x13C) == 0) {
-        func_00204D00(o, 1);
-        func_00204CD0(o, 0x1008000);
-        S16(o, 0x78) = 100;
-    } else if (func_00206C70(o) == 0 && (FL_BC(l) & 0x10000)) {
-        u = UNIT(o);
-        STOP_MOVE(u);
-        func_00204D00(o, 2);
-        func_00204CD0(o, 0x1010000);
+    } else if (FL_BC(o) & 0x10000) {
+        if (*(int *)(UNIT(o) + 0x13C) == 0) {
+            func_00204D00(o, 1);
+            func_00204CD0(o, 0x1008000);
+            S16(o, 0x78) = 100;
+        } else if (func_00206C70(o) != 0 || !(FL_BC(l) & 0x10000)) {
+            u = UNIT(o);
+            STOP_MOVE(u);
+            FL_BC(o) &= 0xFFDEFFFF;
+        } else {
+            u = UNIT(o);
+            STOP_MOVE(u);
+            func_00204D00(o, 2);
+            func_00204CD0(o, 0x1010000);
+        }
     } else {
-        u = UNIT(o);
-        STOP_MOVE(u);
+        func_00204D00(o, 1);
+        func_00204CD0(o, 0x1008000);
     }
 }
 
@@ -518,39 +560,48 @@ void func_002B18D0(u8 *o)
     }
 }
 
-/* 0x002B1BB0, 0x144 bytes. A leader turns toward its target; its group follows the angle (and
+/* 0x002B1BB0, 0x144 bytes, matching. A leader turns toward its target; its group follows the angle (and
  * swaps sides when it has to turn far). */
 void func_002B1BB0(u8 *o)
 {
-    u8 *u, *m;
+    u8 *u;
     float d, a;
-    u8 s;
+    int far;
+    u32 s;
 
     if ((FL_B8(o) & 0x180) == 0)
         return;
     u = UNIT(o);
-    if (!(FL_BC(o) & 0x10000)) {
-        if (TARGET(o) == 0)
+    if (FL_BC(o) & 0x10000) {
+        if ((*(u32 *)(PS2_LOADP(u8 *, (u + 0x210)) + 0x18) & 1) && *(int *)(u + 0x13C) == 0) {
+            func_00204EA0(o);
+            return;
+        }
+    } else {
+        if ((TARGET(o) ? 1 : 0) == 0)
             return;
         d = func_002B19A0(o);
+        far = d > 1.5707964f;
         a = *(float *)(u + 0x54);
-        for (m = NEXT(o); m != 0; m = NEXT(m)) {
-            if (!(FL_BC(m) & 0x10000)) {
-                u8 *mu = UNIT(m);
+        for (o = NEXT(o); o != 0; o = NEXT(o)) {
+            if (!(FL_BC(o) & 0x10000)) {
+                u8 *mu = UNIT(o);
 
                 *(float *)(mu + 0x238) = a;
-                mu[0x27C] &= 0xFE;
+                ((struct { signed char b0 : 1; } *)(mu + 0x27C))->b0 = 0;
                 *(float *)(mu + 0x54) = a;
             }
-            if (d > 1.5707964f) {
-                s = m[0x7F];
-                if (s > 1)
-                    s = (s & 1) == 0 ? s + 1 : s - 1;
-                m[0x7F] = s;
+            if (far) {
+                s = o[0x7F];
+                if (1 < s) {
+                    if ((s & 1) == 0)
+                        s++;
+                    else
+                        s--;
+                }
+                o[0x7F] = s;
             }
         }
-    } else if ((*(u32 *)(PS2_LOADP(u8 *, (u + 0x210)) + 0x18) & 1) && *(int *)(u + 0x13C) == 0) {
-        func_00204EA0(o);
     }
 }
 

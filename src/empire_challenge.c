@@ -37,30 +37,43 @@ extern char g_007B4E60[];                 /* a text buffer */
 
 void func_001204B0(char *to, const char *from, ...);
 
+#pragma push
+#pragma opt_unroll_loops on
+/* Whether `e` is a valid entry (below func_0030AB90). */
+static inline int ec_valid(int e)
+{
+    return e >= 0 && e < func_0030AB90();
+}
+
 /* 0x003F84B0, 0x284 bytes. The opponent: one of the officers with the highest func_002F34E0,
  * other than the player's ruler (func_00327820), drawn at random (0 when none). */
 int func_003F84B0(void)
 {
-    int values[0x1A0], officers[0x1A0];
+    int officers[0x1A0], values[0x1A0];
     int ruler = func_00327820();
-    int n = 0, i, o;
+    int n = 0, i, o, r;
 
     for (i = 0; i < 0x19F; i++) {
         officers[i] = 0x19F;
         values[i] = -1;
     }
     for (o = 0; o < 0x19F; o++) {
-        int ok = 0, entry, game;
+        void *ok = 0;
+        int entry, game;
 
         if (o >= 0 && o < 0x19F)
-            ok = 1;
-        if (!ok || func_002F2840(o) == 0 || o == ruler)
+            ok = (void *)1;
+        if (!ok)
+            continue;
+        if (func_002F2840(o) == 0)
+            continue;
+        if (o == ruler)
             continue;
         entry = func_002F5CC0(o);
-        if (!(entry >= 0 && entry < func_0030AB90()))
+        if (!ec_valid(entry))
             continue;
         game = func_0030AFF0(entry);
-        if (!(game >= 0 && game < func_0030AB90()))
+        if (!ec_valid(game))
             continue;
         if (func_002FB2A0(game) != 0 && func_002F3DC0(o) == 0) {
             int v = func_002F34E0(o);
@@ -77,12 +90,20 @@ int func_003F84B0(void)
             }
         }
     }
-    if (n == 1)
-        return officers[0];
-    if (n == 0)
-        return 0;
-    return officers[n == 0 ? 0 : (int)RANDOM() % n];
+    switch (n) {
+    case 0:
+        r = 0;
+        break;
+    case 1:
+        r = officers[0];
+        break;
+    default:
+        r = officers[n != 0 ? RANDOM() % n : 0];
+        break;
+    }
+    return r;
 }
+#pragma pop
 
 /* 0x003F8740, 0x100 bytes, matching. Sets the battle up: the player's officer against the opponent (put
  * in a free entry with a random value), on stage 0x20E. */

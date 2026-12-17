@@ -1864,7 +1864,7 @@ void func_00374E20(void)
     func_0011ED38(g_007B9A30, 0, 0x404);
 }
 
-/* 0x003755E0, 0x178 bytes. */
+/* 0x003755E0, 0x178 bytes, matching. */
 void func_003755E0(void)
 {
     u8 *m = (void *)g_007B99F0;
@@ -1872,7 +1872,8 @@ void func_003755E0(void)
 
     *(int *)(m + 0x34) = ((*(int *)(g_007B99F0 + 0x20) + -0x20) * *(short *)(g_007B99F0 + 0x3C)) / 5 + 0x20 < *(int *)(g_007B99F0 + 0x20)
         ? ((*(int *)(m + 0x20) + -0x20) * *(short *)(m + 0x3C)) / 5 + 0x20 : *(int *)(m + 0x20);
-    iVar1 = (*(short *)(m + 0x3C) * (*(int *)(m + 0x24) + -0x20)) / 5 + 0x20;
+    iVar1 = *(int *)(m + 0x24) + -0x20;
+    iVar1 = (iVar1 * *(short *)(m + 0x3C)) / 5 + 0x20;
     *(int *)(m + 0x38) = iVar1 < *(int *)(m + 0x24) ? iVar1 : *(int *)(m + 0x24);
     *(int *)(m + 0x28) = *(int *)(m + 0x18) + (*(int *)(m + 0x20) - *(int *)(m + 0x34)) / 2;
     iVar1 = (*(int *)(m + 0x24) - *(int *)(m + 0x38)) / 2;

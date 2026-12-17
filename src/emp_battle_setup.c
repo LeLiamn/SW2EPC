@@ -1253,7 +1253,7 @@ u32 func_0036B580(int s)
     return c;
 }
 
-/* 0x0036B720, 0x100 bytes. */
+/* 0x0036B720, 0x100 bytes, matching. */
 u32 func_0036B720(int s)
 {
     u32 c = 0;
@@ -1264,8 +1264,13 @@ u32 func_0036B720(int s)
             c = (c + func_0036B6C0(s, i)) & 0xFF;
     }
     o = func_0036B8C0(FLAG01(s == 0));
-    if (o < 8 && func_0036B940(FLAG01(s == 0), o) != 0)
-        c = (c + func_0036B6C0(FLAG01(s == 0), o)) & 0xFF;
+    if (o < 8) {
+        int k = FLAG01(s == 0);
+        u32 u = o;
+
+        if (func_0036B940(k, u) != 0)
+            c = (c + func_0036B6C0(FLAG01(s == 0), u)) & 0xFF;
+    }
     return c;
 }
 

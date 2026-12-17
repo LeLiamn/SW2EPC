@@ -580,7 +580,7 @@ typedef struct {
     signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
 } MenuBits8;
 #define MBIT(lv, n) (((MenuBits8 *)&(lv))->f##n)
-extern float g_007BFB38;
+extern float g_007BFB38[];
 extern int g_0041D680[], g_0041D710[], g_0041D740[];
 extern u16 g_0050074E;
 
@@ -718,28 +718,33 @@ void func_003E79B0(void)
 {
 }
 
-/* 0x003E79C0, 0x23C bytes. Sorts the officers into the 12 groups (100: none). */
+/* 0x003E79C0, 0x23C bytes, matching. Sorts the officers into the 12 groups (100: none). */
+#pragma push
+#pragma opt_unroll_loops on
+#define CNT(c) (*(int *)(m + 0x1E0 + (c) * 4))
 void func_003E79C0(void)
 {
+    int o, c, j;
     u8 *m = MENU5();
-    int *cnt = (int *)(m + 0x1E0), o, c, j;
 
     func_0011ED38(m + 0x1E0, 0, 0x30);
     for (o = 0; o < 100; o++) {
         if (o != 0x13 && func_003A01A0(o) != 0 && (c = func_00313CB0(o)) < 0xC) {
-            *(int *)(m + c * 0x28 + cnt[c] * 4) = o;
-            cnt[c]++;
+            *(int *)(m + c * 0x28 + CNT(c) * 4) = o;
+            CNT(c)++;
         }
     }
     for (c = 0; c < 0xC; c++) {
-        for (j = cnt[c]; j < 10; j++)
+        for (j = CNT(c); j < 10; j++)
             *(int *)(m + c * 0x28 + j * 4) = 100;
     }
     func_003E7600(0);
     func_003E75D0(0);
-    g_007BFB38 = 1.0f;
-    g_007BFB3D[0] &= 0xFE;
+    MBIT(g_007BFB3D[0], 0) = 0;
+    g_007BFB38[0] = 1.0f;
 }
+#undef CNT
+#pragma pop
 
 /* 0x003E7C00, 0x8 bytes, matching. */
 void func_003E7C00(void)

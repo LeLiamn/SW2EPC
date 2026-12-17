@@ -15,6 +15,13 @@
  * window mode.
  */
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_002C4AE0   /* the original callers here pass the text pointer */
+void func_002C4AE0(unsigned int *, char *);
+#define TEXT_ARG(s) (s)
+#else
+#define TEXT_ARG(s) PS2_ADDR(s)
+#endif
 #define SW2E_FILE_SC_SYSMSG_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -456,7 +463,7 @@ void func_0023CE60(u8 *box, u8 *w, char *text, u16 *a)
     func_001204B0(text, fmt, name);
     pos = *(Pos2 *)unit_pos(u);
     func_00183670(PS2_ADDR((float *)pos.v));
-    func_002C4AE0(pos.v, PS2_ADDR(text));
+    func_002C4AE0(pos.v, TEXT_ARG(text));
     show_sys(box, w, 1);
 }
 
@@ -570,7 +577,7 @@ void func_0023D2B0(u8 *box, u8 *w, char *text, u16 *a)
     *(float *)(w + 0x138) = *(float *)&at.v[0];
     *(float *)(w + 0x13C) = *(float *)&at.v[1];
     W(w, 0x144) = v;
-    func_002C4AE0(pos.v, PS2_ADDR(text));
+    func_002C4AE0(pos.v, TEXT_ARG(text));
     W(w, 0x14C) = 3;
     func_0022EF90(box, 0, 3);
 }
@@ -645,7 +652,7 @@ void func_0023D710(u8 *box, u8 *w, char *text, u16 *a)
     }
     if ((*(u32 *)(u + 0x84) & 0x8000) == 0)
         func_00183670(PS2_ADDR((float *)pos.v));
-    func_002C4AE0(pos.v, PS2_ADDR(text));
+    func_002C4AE0(pos.v, TEXT_ARG(text));
     show_sys(box, w, 0);
 }
 
@@ -698,7 +705,7 @@ void func_0023D8D0(u8 *box, u8 *w, char *text, u16 *a)
     W(w, 0x138) = at[0];
     W(w, 0x13C) = at[1];
     W(w, 0x14C) = 3;
-    func_002C4AE0(pos, PS2_ADDR(text));
+    func_002C4AE0(pos, TEXT_ARG(text));
     func_0022EF90(box, 0, 3);
 }
 
@@ -753,7 +760,7 @@ void func_0023DBE0(u8 *box, u8 *w, char *text, u16 *a)
     }
     *(float *)(w + 0x138) = at[0];
     *(float *)(w + 0x13C) = at[1];
-    func_002C4AE0((unsigned int *)(at), PS2_ADDR(text));
+    func_002C4AE0((unsigned int *)(at), TEXT_ARG(text));
     W(w, 0x14C) = 3;
     func_0022EF90(box, 0, 3);
 }
@@ -847,11 +854,11 @@ void func_0023DDE0(u8 *box, u8 *w, char *text, short *a)
     pos[1] = ((u32 *)unit_pos(u))[1];
     if ((*(u32 *)(u + 0x84) & 0x8000) == 0)
         func_00183670(PS2_ADDR((float *)pos));
-    func_002C4AE0(pos, PS2_ADDR(text));
+    func_002C4AE0(pos, TEXT_ARG(text));
     show_sys(box, w, 0);
 }
 
-/* 0x0023E620, 0x220 bytes. Request 1: officer kind `a[0] + 0x24E` speaks to a player, then the
+/* 0x0023E620, 0x220 bytes, matching. Request 1: officer kind `a[0] + 0x24E` speaks to a player, then the
  * player's reaction above unit `a[1]`. */
 void func_0023E620(u8 *box, u8 *w, char *text, u16 *a)
 {
@@ -869,14 +876,12 @@ void func_0023E620(u8 *box, u8 *w, char *text, u16 *a)
     p = func_0035DCD0(a[0]);
     func_00183670(PS2_ADDR((float *)unit_pos(p)));
     u = UNIT(a[1]);
-    t = 1;
     pos = *(Pos2 *)unit_pos(u);
-    if (u[0x79] == t)
-        t = 0;
+    t = (int)(u[0x79] == 1 ? (void *)0 : (void *)1);
     func_0022F120(f, (unsigned char *)(fmt), (u8 *)TEXT(g_005BA6C0, t), 0, 0);
     func_0019B170(name, (PS2_LOADP(u16 *, (u + 8)))[0], (PS2_LOADP(u16 *, (u + 8)))[1]);
     func_001204B0(out, fmt, name);
-    func_002C4AE0(pos.v, PS2_ADDR(out));
+    func_002C4AE0(pos.v, TEXT_ARG(out));
     show_line(box, w, o, 1, 0, p[0x79]);
 }
 

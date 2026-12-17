@@ -233,9 +233,22 @@ void func_0037BE30(int body, int colour, int kind, int model);
 static inline void show_record(const u8 *rec)
 {
     int weapon = *(int *)(rec + 0x20);
-    int kind = weapon_kind(weapon);
-    int model = func_003774A0(func_003773F0(weapon), 0);
+    int kind;
+    int model;
 
+    if (weapon < 0x1A)
+        kind = weapon;
+    else if (weapon >= 0x3E && weapon < 0x49)
+        kind = 0x26;
+    else if (weapon >= 0x49 && weapon < 0x54)
+        kind = 0x2A;
+    else if (weapon >= 0x54 && weapon < 0x5D)
+        kind = 0x20;
+    else if (weapon >= 0x5D && weapon < 0x68)
+        kind = 0x21;
+    else
+        kind = weapon;
+    model = func_003774A0(func_003773F0(weapon), 0);
     func_0037BE30(*(int *)(rec + 0x18), rec[0x1C], kind, model);
 }
 
@@ -421,7 +434,7 @@ static u8 *func_00376850(void) { return g_0045D7C8 + 0x8E4; }  /* 0x00376850, 0x
 static u8 *func_00376860(void) { return g_0045D7C8 + 0x92C; }  /* 0x00376860, 0xC bytes, matching. */
 
 /* 0x00376870, 0x3C bytes, matching. The length of a name (at most `most`), -1 without an end. */
-int func_00376870(const char *name, int most)
+static int func_00376870(const char *name, int most)
 {
     int i;
 
@@ -431,12 +444,14 @@ int func_00376870(const char *name, int most)
     return -1;
 }
 
-/* 0x003768B0, 0x268 bytes. Inserts `c` in an 8-character name at the cursor. */
-int func_003768B0(char *name, u8 *cursor, int c)
+/* 0x003768B0, 0x268 bytes, matching. Inserts `c` in an 8-character name at the cursor. */
+#pragma push
+#pragma opt_unroll_loops on
+int func_003768B0(u8 *name, u8 *cursor, int c)
 {
-    char copy[16];
+    u8 copy[16];
     int at = *cursor;
-    int len = func_00376870(name, 8);
+    int len = func_00376870((const char *)name, 8);
     int i;
 
     if (len == -1)
@@ -444,34 +459,41 @@ int func_003768B0(char *name, u8 *cursor, int c)
     if (len >= 8)
         return -1;
     if (name[at] == 0) {
-        name[at] = c;
-        name[at + 1] = 0;
+        u8 *q = name + at;
+
+        q[0] = c;
+        q[1] = 0;
+        at++;
     } else {
-        func_00120928(copy, name);
+        func_00120928((char *)copy, (char *)name);
         for (i = len; i >= at; i--)
             copy[i + 1] = copy[i];
-        *(int *)&copy[8] = 0;
-        func_00120928(name, copy);
+        copy[8] = 0;
+        func_00120928((char *)name, (char *)copy);
         name[at] = c;
+        at++;
     }
-    at++;
     if (at > 7)
         at = 7;
     *cursor = at;
     return at;
 }
+#pragma pop
 
-/* 0x00376B20, 0x200 bytes. Deletes the character at the cursor (or before it at the end). */
-int func_00376B20(char *name, u8 *cursor)
+/* 0x00376B20, 0x200 bytes, matching. Deletes the character at the cursor (or before it at the end). */
+#pragma push
+#pragma opt_unroll_loops on
+int func_00376B20(char *name_, u8 *cursor)
 {
-    int len = func_00376870(name, 8);
-    int at, i;
+    u8 *name = (u8 *)name_;
+    int at = *cursor;
+    int len = func_00376870((const char *)name, 8);
+    int i;
 
     if (len == -1)
         name[7] = 0;
     if (len == 0)
         return -1;
-    at = *cursor;
     if (name[at] == 0) {
         name[at - 1] = 0;
         at--;
@@ -484,6 +506,7 @@ int func_00376B20(char *name, u8 *cursor)
     *cursor = at;
     return at;
 }
+#pragma pop
 
 /* 0x00376D20, 0x80 bytes, matching. The cursor right in a name (up to its end, at most 7). */
 void func_00376D20(const char *name, u8 *cursor)
@@ -550,7 +573,7 @@ void func_00376EC0(u8 value)
             func_00377210(0);                                           \
     } while (0)
 
-/* 0x00376EE0, 0x28C bytes. Sets the body, and the gender of its group (0x1C-0x21 / 0x30,
+/* 0x00376EE0, 0x28C bytes, matching. Sets the body, and the gender of its group (0x1C-0x21 / 0x30,
  * 0x33-0x35: male; 0x36-0x38: female), dropping the weapon, voice and accessory the other group
  * uses. */
 void func_00376EE0(int body)
@@ -559,20 +582,10 @@ void func_00376EE0(int body)
     int w;
 
     *(int *)(rec + 0x18) = body;
-    if (body == 0x30 || body == 0x21 || body == 0x20 || body == 0x1F || body == 0x1E ||
-        body == 0x1D || body == 0x1C) {
-        func_00376EC0(0);
-        w = *(int *)(rec + 0x20);
-        if (w == 0x0C || w == 6 || w == 0x0A || w == 0x0F || w == 0x15 || w == 0x17)
-            func_00377190(0x3E);
-        FIX_CHOICES(rec, 0);
-    } else if (body == 0x35 || body == 0x34 || body == 0x33) {
-        func_00376EC0(0);
-        w = *(int *)(rec + 0x20);
-        if (w == 6 || w == 0x0A || w == 0x0F || w == 0x15 || w == 0x17)
-            func_00377190(0x3E);
-        FIX_CHOICES(rec, 0);
-    } else if (body == 0x38 || body == 0x37 || body == 0x36) {
+    switch (body) {
+    case 0x36:
+    case 0x37:
+    case 0x38:
         func_00376EC0(1);
         w = *(int *)(rec + 0x20);
         if (w == 0 || w == 0x11 || w == 0x13)
@@ -581,6 +594,29 @@ void func_00376EE0(int body)
             func_00377190(0x5D);
         if ((u32)(*(int *)(rec + 0x24) - 0x2B) < 4)
             func_00377230(0x2F);
+        break;
+    case 0x33:
+    case 0x34:
+    case 0x35:
+        func_00376EC0(0);
+        w = *(int *)(rec + 0x20);
+        if (w == 6 || w == 0x0A || w == 0x0F || w == 0x15 || w == 0x17)
+            func_00377190(0x3E);
+        FIX_CHOICES(rec, 0);
+        break;
+    case 0x1C:
+    case 0x1D:
+    case 0x1E:
+    case 0x1F:
+    case 0x20:
+    case 0x21:
+    case 0x30:
+        func_00376EC0(0);
+        w = *(int *)(rec + 0x20);
+        if (w == 0x0C || w == 6 || w == 0x0A || w == 0x0F || w == 0x15 || w == 0x17)
+            func_00377190(0x3E);
+        FIX_CHOICES(rec, 0);
+        break;
     }
 }
 
@@ -701,27 +737,52 @@ static int func_003774A0(int set, int motion)
     return r;
 }
 
-/* 0x003774E0, 0x1E4 bytes. The model view: 2 hides it, 1 / 0 shows it small / large. */
+/* The model view's first set-up: position and size from (x, y), no offsets, colours 0x80. */
+static inline void view_init(u8 *v, int x, int y)
+{
+    *(u16 *)(v + 0) = x;
+    *(u16 *)(v + 6) = 0;
+    *(u16 *)(v + 0xE) = 0;
+    *(u16 *)(v + 8) = x;
+    *(u16 *)(v + 4) = 0;
+    *(u16 *)(v + 0xA) = y;
+    *(u16 *)(v + 0xC) = 0;
+    v[0x13] = 0;
+    *(u16 *)(v + 2) = y;
+    v[0x12] = 0;
+    v[0x10] = 0x80;
+    v[0x11] = 0x80;
+}
+
+/* The model view's size `w` and height `h` (colour byte 0x19 / 0x80, no offsets). */
+static inline void view_size(u8 *v, int w, int h)
+{
+    s_007B9E40.g_007B9E48 = w;
+    s_007B9E40.g_007B9E4A = h;
+    s_007B9E40.g_007B9E4C = 0;
+    s_007B9E40.g_007B9E4E = 0;
+    s_007B9E40.g_007B9E51 = 0x80;
+    s_007B9E40.g_007B9E52 = 0x19;
+}
+
+/* 0x003774E0, 0x1E4 bytes, matching. The model view: 2 hides it, 1 / 0 shows it small / large. */
 void func_003774E0(int mode)
 {
     u8 *es = func_003766C0();
-    float *pos = (float *)(g_00574DE0[0] + 0x40);
+    u8 *mu = g_00574DE0[0];
 
-    if (mode == 2) {
-        *(int *)(g_00574DE0[0] + 0x54) = 0;
-    } else if (mode == 1 || mode == 0) {
-        s_007B9E40.g_007B9E46 = 0;
-        s_007B9E40.g_007B9E44 = 0;
-        s_007B9E40.g_007B9E53 = 0;
-        s_007B9E40.g_007B9E42 = (int)pos[1];
-        s_007B9E40.g_007B9E50 = 0x80;
-        s_007B9E40.g_007B9E40 = (int)pos[0];
-        s_007B9E40.g_007B9E52 = 0x19;
-        s_007B9E40.g_007B9E48 = mode == 1 ? 4 : 0x28;
-        s_007B9E40.g_007B9E51 = 0x80;
-        s_007B9E40.g_007B9E4C = 0;
-        s_007B9E40.g_007B9E4E = 0;
-        s_007B9E40.g_007B9E4A = (int)*(float *)(es + 0xB9C);
+    switch (mode) {
+    case 0:
+        view_init((u8 *)&s_007B9E40, (int)*(float *)(mu + 0x40), (int)*(float *)(mu + 0x44));
+        view_size((u8 *)&s_007B9E40, 0x28, (int)*(float *)(es + 0xB9C));
+        break;
+    case 1:
+        view_init((u8 *)&s_007B9E40, (int)*(float *)(mu + 0x40), (int)*(float *)(mu + 0x44));
+        view_size((u8 *)&s_007B9E40, 4, (int)*(float *)(es + 0xB9C));
+        break;
+    case 2:
+        *(int *)(mu + 0x54) = 0;
+        break;
     }
 }
 
@@ -994,12 +1055,12 @@ int func_00377E70(int slot)
  * or 0). */
 static int func_00377F10(int col, int row, const u8 *grid)
 {
+    int c = grid[col + row * 0x11];
     int r = 1;
     int d = 1;
+    int lead;
     int a = 1;
     int b = 1;
-    int lead;
-    int c = grid[col + row * 0x11];
 
     lead = 0;
     if (c < 0x80)
@@ -1419,7 +1480,7 @@ int func_003789B0(void)
                 if (func_00147070((const unsigned char *)(name)) >= 8) {
                     SE(4);
                 } else {
-                    func_003768B0(name, P0_CURSOR(s), grid[k]);
+                    func_003768B0((u8 *)name, P0_CURSOR(s), grid[k]);
                     SE(1);
                 }
             }
@@ -1541,6 +1602,7 @@ typedef struct { int v[15]; } List15;
 typedef struct { int v[12]; } List12;
 typedef struct { int v[4]; } List4;
 typedef struct { int v[11]; } List11;
+typedef struct { int v[13]; } List13;
 
 #pragma push
 #pragma opt_propagation off
@@ -2426,7 +2488,7 @@ void func_0037BED0(void)
     func_00166160(g_00574DE0[0]);
 }
 
-/* 0x0037BF00, 0x120 bytes. Shows the first officer record's model (if it is set). */
+/* 0x0037BF00, 0x120 bytes, matching. Shows the first officer record's model (if it is set). */
 void func_0037BF00(void)
 {
     u8 *es = func_003766C0();
@@ -2434,12 +2496,15 @@ void func_0037BF00(void)
 
     func_001BE4F0();
     func_001646C0(g_00574DE0[0], 0);
-    if (rec[0] == 0) {
-        ES_SHOWN = 0;
-        return;
+    if (rec[0] != 0) {
+        int weapon = *(int *)(rec + 0x20);
+        int kind = weapon_kind(weapon);
+
+        func_0037BE30(*(int *)(rec + 0x18), rec[0x1C], kind, func_003774A0(func_003773F0(weapon), 0));
+        *(int *)(es + 0xB98) = 1;
+    } else {
+        *(int *)(es + 0xB98) = 0;
     }
-    show_record(rec);
-    ES_SHOWN = 1;
 }
 
 /* 0x0037C020, 0x8C bytes, matching. Places the player unit and the model for the editor's view. */
@@ -2488,7 +2553,7 @@ void func_0037C130(void)
 
 /* 0x0037C160, 0x38 bytes, matching. The scroll of a list of `count` entries showing `shown`, with the
  * cursor on `index`. */
-int func_0037C160(int count, int shown, int index)
+static int func_0037C160(int count, int shown, int index)
 {
     if (!(shown < count))
         return 0;
@@ -2508,55 +2573,83 @@ static inline int find_in(const int *list, int count, int value)
     return -1;
 }
 
-/* 0x0037C1A0, 0xD4 bytes. Page 1 set-up (the body): the cursor on the record's body. */
+/* 0x0037C1A0, 0xD4 bytes, matching. Page 1 set-up (the body): the cursor on the record's body. */
 void func_0037C1A0(void)
 {
     u8 *es = func_003766C0();
-    int list[13];
-    int i, found;
+    int body = *(int *)(func_00376820() + 0x18);
+    int found = -1;
+    List13 list = *(List13 *)g_004167E0;
+    int i;
 
     for (i = 0; i < 13; i++)
-        list[i] = g_004167E0[i];
-    found = find_in(list, 13, *(int *)(ES_RECORD + 0x18));
+        if (body == list.v[i]) {
+            found = i;
+            break;
+        }
     if (found >= 0) {
+        int v = func_0037C160(0x0D, 10, found);
+
         *(int *)(es + 0x30) = found;
-        *(int *)(es + 0x34) = func_0037C160(0x0D, 10, found);
-        *(int *)(es + 0x38) = ES_RECORD[0x1C];
+        *(int *)(es + 0x34) = v;
+        *(int *)(es + 0x38) = func_00376820()[0x1C];
     }
     LIST_START_B();
     func_003D4770(func_003766C0() + 0x974);
 }
 
-/* 0x0037C280, 0x1FC bytes. Page 2 set-up (the weapon): the list by body group, the cursor on
+/* 0x0037C280, 0x1FC bytes, matching. Page 2 set-up (the weapon): the list by body group, the cursor on
  * the record's weapon. */
 void func_0037C280(void)
 {
     u8 *es = func_003766C0();
-    int list_a[16], list_b[18], list_c[15];
-    int body = *(int *)(ES_RECORD + 0x18);
-    int *list = 0, count = 0, i, found;      /* (count is left unset by the original for other bodies) */
+    int weapon = *(int *)(func_00376820() + 0x20);
+    int body = *(int *)(func_00376820() + 0x18);
+    int found = -1;
+    List16 list_a = *(List16 *)g_00416820;
+    List18 list_b = *(List18 *)g_00416860;
+    List15 list_c = *(List15 *)g_004168B0;
+#ifdef SW2E_PC
+    int *list = 0, count = 0;           /* (left unset by the original for other bodies) */
+#else
+    int *list, count;                   /* (left unset by the original for other bodies) */
+#endif
+    int i;
 
-    for (i = 0; i < 16; i++)
-        list_a[i] = g_00416820[i];
-    for (i = 0; i < 18; i++)
-        list_b[i] = g_00416860[i];
-    for (i = 0; i < 15; i++)
-        list_c[i] = g_004168B0[i];
-    if (body == 0x30 || body == 0x21 || body == 0x20 || body == 0x1F || body == 0x1E ||
-        body == 0x1D || body == 0x1C) {
-        list = list_c;
-        count = 0x0F;
-    } else if (body == 0x38 || body == 0x37 || body == 0x36) {
-        list = list_b;
-        count = 0x12;
-    } else if (body == 0x35 || body == 0x34 || body == 0x33) {
-        list = list_a;
+    switch (body) {
+    case 0x33:
+    case 0x34:
+    case 0x35:
+        list = list_a.v;
         count = 0x10;
+        break;
+    case 0x36:
+    case 0x37:
+    case 0x38:
+        list = list_b.v;
+        count = 0x12;
+        break;
+    case 0x1C:
+    case 0x1D:
+    case 0x1E:
+    case 0x1F:
+    case 0x20:
+    case 0x21:
+    case 0x30:
+        list = list_c.v;
+        count = 0x0F;
+        break;
     }
-    found = list ? find_in(list, count, *(int *)(ES_RECORD + 0x20)) : -1;
+    for (i = 0; i < count; i++)
+        if (weapon == list[i]) {
+            found = i;
+            break;
+        }
     if (found >= 0) {
+        int v = func_0037C160(count, 10, found);
+
         *(int *)(es + 0x40) = found;
-        *(int *)(es + 0x44) = func_0037C160(count, 10, found);
+        *(int *)(es + 0x44) = v;
     }
     LIST_START_B();
 }
@@ -2566,79 +2659,126 @@ void func_0037C280(void)
 void func_0037C480(void)
 {
     u8 *es = func_003766C0();
-    int body = *(int *)(ES_RECORD + 0x18);
-    int value = func_00376820()[0x2B];
-    int count = 0;
+    int body = *(int *)(func_00376820() + 0x18);
+    u8 value = func_00376820()[0x2B];
+#ifdef SW2E_PC
+    int count = 0;                      /* (left unset by the original for other bodies) */
+#else
+    int count;                          /* (left unset by the original for other bodies) */
+#endif
+    int v;
 
-    if (body == 0x30 || body == 0x21 || body == 0x20 || body == 0x1F || body == 0x1E ||
-        body == 0x1D || body == 0x1C || body == 0x35 || body == 0x34 || body == 0x33)
-        count = 9;
-    else if (body == 0x38 || body == 0x37 || body == 0x36)
+    switch (body) {
+    case 0x36:
+    case 0x37:
+    case 0x38:
         count = 0x0B;
+        break;
+    case 0x33:
+    case 0x34:
+    case 0x35:
+    case 0x1C:
+    case 0x1D:
+    case 0x1E:
+    case 0x1F:
+    case 0x20:
+    case 0x21:
+    case 0x30:
+        count = 9;
+        break;
+    }
+    v = func_0037C160(count, 4, value);
     *(int *)(es + 0x64) = value;
-    *(int *)(es + 0x68) = func_0037C160(count, 4, value);
+    *(int *)(es + 0x68) = v;
     LIST_START_B();
 }
 
-/* 0x0037C5A0, 0x1AC bytes. Page 4 set-up: the cursor on choice +0x24 (two lists of 4 by body
+/* 0x0037C5A0, 0x1AC bytes, matching. Page 4 set-up: the cursor on choice +0x24 (two lists of 4 by body
  * group). */
 void func_0037C5A0(void)
 {
     u8 *es = func_003766C0();
-    int list_a[4], list_b[4];
-    int body = *(int *)(ES_RECORD + 0x18);
-    int *list = 0, count = 0, i, found;
+    int body = *(int *)(func_00376820() + 0x18);
+    int value = *(int *)(func_00376820() + 0x24);
+    int found = -1;
+    List4 list_b = *(List4 *)g_004168F0;
+    List4 list_a = *(List4 *)g_00416900;
+#ifdef SW2E_PC
+    int *list = 0, count = 0;           /* (left unset by the original for other bodies) */
+#else
+    int *list, count;                   /* (left unset by the original for other bodies) */
+#endif
+    int i;
 
-    for (i = 0; i < 4; i++) {
-        list_b[i] = g_004168F0[i];
-        list_a[i] = g_00416900[i];
-    }
-    if (body == 0x30 || body == 0x21 || body == 0x20 || body == 0x1F || body == 0x1E ||
-        body == 0x1D || body == 0x1C || body == 0x35 || body == 0x34 || body == 0x33) {
-        list = list_a;
+    switch (body) {
+    case 0x36:
+    case 0x37:
+    case 0x38:
+        list = list_b.v;
         count = 4;
-    } else if (body == 0x38 || body == 0x37 || body == 0x36) {
-        list = list_b;
+        break;
+    case 0x33:
+    case 0x34:
+    case 0x35:
+    case 0x1C:
+    case 0x1D:
+    case 0x1E:
+    case 0x1F:
+    case 0x20:
+    case 0x21:
+    case 0x30:
+        list = list_a.v;
         count = 4;
+        break;
     }
-    found = list ? find_in(list, count, *(int *)(ES_RECORD + 0x24)) : -1;
+    for (i = 0; i < count; i++)
+        if (value == list[i]) {
+            found = i;
+            break;
+        }
     if (found >= 0)
         *(int *)(es + 0x4C) = found;
     LIST_START_B();
 }
 
-/* 0x0037C750, 0x288 bytes. Page 5 set-up: the cursor on choice +0x2A (lists by weapon). */
+/* 0x0037C750, 0x288 bytes, matching. Page 5 set-up: the cursor on choice +0x2A (lists by weapon). */
 void func_0037C750(void)
 {
     u8 *es = func_003766C0();
-    u32 list_a[12], list_b[12], list_c[11];
-    int weapon = *(int *)(ES_RECORD + 0x20);
-    u32 *list = list_c;
-    int count, i, found = -1;
+    int weapon = *(int *)(func_00376820() + 0x20);
+    u8 choice = func_00376820()[0x2A];
+    int found = -1;
+    List12 list_a = *(List12 *)g_00416910;
+    List12 list_b = *(List12 *)g_00416940;
+    List11 list_c = *(List11 *)g_00416970;
+    int *list = list_c.v;
+    int count, i;
 
-    for (i = 0; i < 12; i++) {
-        list_a[i] = g_00416910[i];
-        list_b[i] = g_00416940[i];
-    }
-    for (i = 0; i < 11; i++)
-        list_c[i] = g_00416970[i];
-    if (weapon == 0x0F || weapon == 7) {
-        list = list_b;
+    switch (weapon) {
+    case 2:
+    case 0x15:
+        list = list_a.v;
         count = 0x0C;
-    } else if (weapon == 0x15 || weapon == 2) {
-        list = list_a;
+        break;
+    case 7:
+    case 0x0F:
+        list = list_b.v;
         count = 0x0C;
-    } else {
+        break;
+    default:
         count = 0x0B;
+        break;
     }
     for (i = 0; i < count; i++)
-        if (ES_RECORD[0x2A] == list[i]) {
+        if (choice == list[i]) {
             found = i;
             break;
         }
     if (found >= 0) {
+        int v = func_0037C160(count, 10, found);
+
         *(int *)(es + 0x5C) = found;
-        *(int *)(es + 0x60) = func_0037C160(count, 10, found);
+        *(int *)(es + 0x60) = v;
     }
     LIST_START_B();
 }
@@ -2737,54 +2877,20 @@ void func_0037CC10(void)
     p[0x998 / 4] = 1;
 }
 
-/* 0x0037CCA0, 0x294 bytes. Opens the page asked for: keeps a copy of the record (to undo the
+/* 0x0037CCA0, 0x294 bytes, matching. Opens the page asked for: keeps a copy of the record (to undo the
  * page) and sets the page's cursor up; 10 and 11 are the two confirmations. */
 void func_0037CCA0(void)
 {
     u8 *es = func_003766C0();
 
     switch (*(int *)(es + 0xB0)) {
-    case 0:
-        func_0011EB80(ES_BACKUP, ES_RECORD, 0x38);
-        func_0037CB00();
-        break;
-    case 1:
-        func_0011EB80(ES_BACKUP, ES_RECORD, 0x38);
-        func_0037C1A0();
-        break;
-    case 2:
-        func_0011EB80(ES_BACKUP, ES_RECORD, 0x38);
-        func_0037C280();
-        break;
-    case 3:
-        func_0011EB80(ES_BACKUP, ES_RECORD, 0x38);
-        func_0037C480();
-        break;
-    case 4:
-        func_0011EB80(ES_BACKUP, ES_RECORD, 0x38);
-        *(int *)(es + 0x50) = 0;
-        func_0037C5A0();
-        break;
-    case 5:
-        func_0011EB80(ES_BACKUP, ES_RECORD, 0x38);
-        func_0037C750();
-        break;
-    case 6:
-        func_0011EB80(ES_BACKUP, ES_RECORD, 0x38);
-        func_0011EB80(es + 0x92C, es + 0x8E4, 0x48);
-        func_0037C9E0();
-        break;
-    case 7:
-        func_0011EB80(ES_BACKUP, ES_RECORD, 0x38);
-        func_0037CA30();
-        break;
-    case 8:
-        func_0011EB80(ES_BACKUP, ES_RECORD, 0x38);
-        func_0037CA80();
-        break;
-    case 9:
-        func_0011EB80(ES_BACKUP, ES_RECORD, 0x38);
-        func_0037CC10();
+    case 11:
+        if (*(int *)(es + 0xB8) == 0x0C) {
+            *(int *)(es + 0xA4) = 0;
+            *(int *)(es + 0xA8) = 0;
+        }
+        *(int *)(es + 0xAC) = 1;
+        LIST_START_B();
         break;
     case 10:
         if (*(int *)(es + 0xB8) == 0x0B)
@@ -2794,13 +2900,47 @@ void func_0037CCA0(void)
         g_00799A28 = 1;
         g_00799A2C = 0;
         break;
-    case 11:
-        if (*(int *)(es + 0xB8) == 0x0C) {
-            *(int *)(es + 0xA4) = 0;
-            *(int *)(es + 0xA8) = 0;
-        }
-        *(int *)(es + 0xAC) = 1;
-        LIST_START();
+    case 0:
+        func_0011EB80(func_00376830(), func_00376820(), 0x38);
+        func_0037CB00();
+        break;
+    case 1:
+        func_0011EB80(func_00376830(), func_00376820(), 0x38);
+        func_0037C1A0();
+        break;
+    case 2:
+        func_0011EB80(func_00376830(), func_00376820(), 0x38);
+        func_0037C280();
+        break;
+    case 3:
+        func_0011EB80(func_00376830(), func_00376820(), 0x38);
+        func_0037C480();
+        break;
+    case 4:
+        func_0011EB80(func_00376830(), func_00376820(), 0x38);
+        *(int *)(es + 0x50) = 0;
+        func_0037C5A0();
+        break;
+    case 5:
+        func_0011EB80(func_00376830(), func_00376820(), 0x38);
+        func_0037C750();
+        break;
+    case 6:
+        func_0011EB80(func_00376830(), func_00376820(), 0x38);
+        func_0011EB80(func_00376860(), func_00376850(), 0x48);
+        func_0037C9E0();
+        break;
+    case 7:
+        func_0011EB80(func_00376830(), func_00376820(), 0x38);
+        func_0037CA30();
+        break;
+    case 8:
+        func_0011EB80(func_00376830(), func_00376820(), 0x38);
+        func_0037CA80();
+        break;
+    case 9:
+        func_0011EB80(func_00376830(), func_00376820(), 0x38);
+        func_0037CC10();
         break;
     }
 }
@@ -2912,93 +3052,102 @@ void func_0037D2C0(void)
 int func_0037D350(float dt)
 {
     u8 *es = func_003766C0();
-    int *list = (int *)func_003766C0() + 0xA4 / 4;    /* (accessor 0x00376790) */
-    u8 *p10 = func_003766C0() + 0x9C;                 /* (accessor 0x00376780) */
-    u8 *p1 = func_003766C0() + 0x30;                  /* (accessor 0x003766F0) */
-    u8 *p2 = func_003766C0() + 0x40;                  /* (accessor 0x00376700) */
-    short pos[4];                       /* (func_001AE550 writes a whole rectangle) */
+    int *list = (int *)func_00376790();
+    u8 *p10 = func_00376780();
+    u8 *p1 = func_003766F0();
+    u8 *p2 = func_00376700();
+    u8 *mu = g_00574DE0[0];
     u8 flag;
+    short pos[4];                       /* (func_001AE550 writes a whole rectangle) */
 
     func_00376450();
-    switch (ES_PHASE) {
-    case 3:
-        g_004169A0[ES_PAGE]();
-        if (ES_REQUESTED != ES_PAGE)
-            ES_PHASE = 1;
-        break;
-    case 2:
-        if (--ES_TIMER < 0) {
-            if (ES_REQUESTED == ES_PAGE) {
-                ES_PHASE = 3;
-            } else if (ES_REQUESTED == 0x0C) {        /* leave the editor */
-                ES_PREVIOUS = ES_PAGE;
-                ES_PAGE = ES_REQUESTED;
-                if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)
-                    g_0045D89C = 1;
-                if (g_0045D8A0 < 0x18 && g_0045D898 != g_0045D8A0) {
-                    g_0045D894 = g_0045D898;
-                    g_0045D898 = g_0045D8A0;
-                    g_0045D89C = 0x18;
-                } else {
-                    g_0045D894 = g_0045D898;
-                    g_0045D898 = g_0045D89C;
-                    g_0045D89C = g_0045D8A0;
-                }
-            } else {
-                func_0037D2C0();
-                ES_PREVIOUS = ES_PAGE;
-                ES_PAGE = ES_REQUESTED;
-                ES_PHASE = 0;
-                func_0037CCA0();
-                func_003D8DF0();
-            }
-        }
-        break;
-    case 1:
-        func_003D93F0();
-        break;
+    switch (*(int *)(es + 0x9A4)) {
     case 0:
         func_0037CCA0();
         func_003D8DF0();
         break;
+    case 1:
+        func_003D93F0();
+        break;
+    case 2:
+        if (--*(int *)(es + 0x9A8) < 0) {
+            if (*(int *)(es + 0xB4) != *(int *)(es + 0xB0)) {
+                if (*(int *)(es + 0xB0) == 0x0C) {        /* leave the editor */
+                    *(int *)(es + 0xB8) = *(int *)(es + 0xB4);
+                    *(int *)(es + 0xB4) = *(int *)(es + 0xB0);
+                    if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)
+                        g_0045D89C = 1;
+                    if (g_0045D8A0 < 0x18 && g_0045D898 != g_0045D8A0) {
+                        g_0045D894 = g_0045D898;
+                        g_0045D898 = g_0045D8A0;
+                        g_0045D89C = 0x18;
+                    } else {
+                        g_0045D894 = g_0045D898;
+                        g_0045D898 = g_0045D89C;
+                        g_0045D89C = g_0045D8A0;
+                    }
+                } else {
+                    func_0037D2C0();
+                    *(int *)(es + 0xB8) = *(int *)(es + 0xB4);
+                    *(int *)(es + 0xB4) = *(int *)(es + 0xB0);
+                    *(int *)(es + 0x9A4) = 0;
+                    func_0037CCA0();
+                    func_003D8DF0();
+                }
+            } else {
+                *(int *)(es + 0x9A4) = 3;
+            }
+        }
+        break;
+    case 3:
+        g_004169A0[*(int *)(es + 0xB4)]();
+        if (*(int *)(es + 0xB0) != *(int *)(es + 0xB4))
+            *(int *)(es + 0x9A4) = 1;
+        break;
     }
 
-    if (ES_PAGE == 0x0B) {
+    if (*(int *)(es + 0xB4) == 0x0B) {
         if (list[2] != 0) {
-            u8 *rec = es + 0xBC + list[0] * 0x38;
+            u8 *rec = es + list[0] * 0x38 + 0xBC;
 
-            if (rec[0] == 0) {
-                func_0037BED0();
-                func_003774E0(2);
-                ES_SHOWN = 0;
-            } else {
+            if (rec[0] != 0) {
                 show_record(rec);
                 func_003774E0(2);
-                ES_SHOWN = 1;
+                *(int *)(es + 0xB98) = 1;
+            } else {
+                func_0037BED0();
+                func_003774E0(2);
+                *(int *)(es + 0xB98) = 0;
             }
             list[2] = 0;
         }
-    } else if (ES_PAGE == 10) {
-        if ((u32)(ES_PREVIOUS - 1) < 2 && *(int *)(p10 + 4) != 0) {
-            show_record(ES_RECORD);
-            ES_SHOWN = 1;
+    } else if (*(int *)(es + 0xB4) == 10) {
+        if ((u32)(*(int *)(es + 0xB8) - 1) < 2 && *(int *)(p10 + 4) != 0) {
+            u8 *rec = es + 0x404;
+
+            show_record(rec);
+            *(int *)(es + 0xB98) = 1;
             *(int *)(p10 + 4) = 0;
         }
-    } else if (ES_PAGE == 1) {
+    } else if (*(int *)(es + 0xB4) == 1) {
         if (*(int *)(p1 + 0xC) != 0) {
-            show_record(ES_RECORD);
-            ES_SHOWN = 1;
+            u8 *rec = es + 0x404;
+
+            show_record(rec);
+            *(int *)(es + 0xB98) = 1;
             *(int *)(p1 + 0xC) = 0;
         }
-    } else if (ES_PAGE == 2 && *(int *)(p2 + 8) != 0) {
-        show_record(ES_RECORD);
-        ES_SHOWN = 1;
+    } else if (*(int *)(es + 0xB4) == 2 && *(int *)(p2 + 8) != 0) {
+        u8 *rec = es + 0x404;
+
+        show_record(rec);
+        *(int *)(es + 0xB98) = 1;
         *(int *)(p2 + 8) = 0;
     }
     func_001AE550(1.0f, &s_007B9E40, pos, &flag, 1);
-    *(float *)(g_00574DE0[0] + 0x40) = (float)(int)pos[0];
-    *(float *)(g_00574DE0[0] + 0x44) = (float)(int)pos[1];
-    if (ES_SHOWN != 0)
+    *(float *)(mu + 0x40) = (float)(int)pos[0];
+    *(float *)(mu + 0x44) = (float)(int)pos[1];
+    if (*(int *)(es + 0xB98) != 0)
         func_001784E0(dt);
     return 1;
 }

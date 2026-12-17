@@ -2597,18 +2597,21 @@ void func_00383AB0(int param_1, int param_2, int param_3, int param_4, int param
   return;
 }
 
-/* 0x00383C10, 0x30 bytes. */
+#pragma push
+#pragma opt_propagation off
+/* 0x00383C10, 0x30 bytes, matching. */
 void func_00383C10(u16 *param_1, int param_2)
 {
     int y;
     int x;
 
-  y = g_004595F2[param_2 * 2];
   x = g_004595F0_s[param_2 * 2];
+  y = g_004595F2[param_2 * 2];
   param_1[0] = x;
   param_1[1] = y;
   return;
 }
+#pragma pop
 
 /* 0x00383C40, 0x124 bytes, matching. */
 void func_00383C40(int param_1, int param_2, u8 *param_3, int param_4)

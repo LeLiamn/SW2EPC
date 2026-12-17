@@ -3311,7 +3311,7 @@ void func_002C8EF0(int param_1, int param_2, int param_3, int param_4, int param
     }
 }
 
-/* 0x002C90E0, 0x1C0 bytes. */
+/* 0x002C90E0, 0x1C0 bytes, matching. */
 void func_002C90E0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7)
 {
     u32 b[4];
@@ -3321,6 +3321,8 @@ void func_002C90E0(int param_1, int param_2, int param_3, int param_4, int param
     int j;
     int k;
     unsigned long long t;
+    u32 *s;
+    int m;
     u32 *p;
 
     t = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5E);
@@ -3346,13 +3348,13 @@ void func_002C90E0(int param_1, int param_2, int param_3, int param_4, int param
         *(unsigned long long *)(g + 0x18) = 0x43;
         func_00105230(g, param_7);
     }
-    j = 0;
-    q = b;
+    m = 0;
+    s = b;
     do {
-        *q = PS2_ADDR(func_00105860(t, 0));
-        j++;
-        q++;
-    } while (j < 3);
+        *s = PS2_ADDR(func_00105860(t, 0));
+        m++;
+        s++;
+    } while (m < 3);
     func_002C81D0((u8 *)PS2_PTR(b[0]), param_1, param_2, param_3, param_4, param_5, 0x14);
     k = 0;
     r = b;

@@ -963,10 +963,12 @@ typedef struct {
 
 #define UBIT(lv, n) (((UBits8 *)&(lv))->f##n)
 extern u32 g_0045D2A8;
-extern signed char g_0069395E;
+extern u8 g_0069395E[];                 /* message box 1 state (0 or 0xFF: closed) */
 extern u8 g_00732584[2][0x1C];           /* per player boost icons (+0-+3) */
-extern u32 g_00669D6C;                   /* (settings) the time played */
-extern u32 g_00669F64[2];                /* (settings) battle flags to set (+0) and clear (+4) */
+extern u8 g_00732220[];                  /* (the object holding them at +0x364) */
+extern u32 g_00669D6C[];                 /* (settings) the time played */
+extern u32 g_00669F64[];                 /* (settings) battle flags to set */
+extern u32 g_00669F68[];                 /* (settings) battle flags to clear */
 
 void func_002695F0(int p);
 
@@ -1226,66 +1228,108 @@ void func_0019EF10(int p)
     }
 }
 
+static inline int box1_open(void)
+{
+    int open;
+    u8 s = g_0069395E[0];
+
+    if (s == 0 || s == 0xFF)
+        open = 0;
+    else
+        open = 1;
+    return open;
+}
+#ifdef SW2E_PC
+#define BOOL_NZ(v) ((v) == 0 ? 0 : 1)
+#else
+#define BOOL_NZ(v) ((int)((v) == 0 ? (void *)0 : (void *)1))   /* (set by branches) */
+#endif
+
 /* 0x0019EFD0, 0x378 bytes. Each frame: (in battle, not paused) the players' study timers and
  * their timed boosts (+0xA4 bits 0-4 with times at +0xA8: 1 attack x2, 2 defence x2, 3 musou
  * kept, 4 a flag); the time played; the pending battle flags. */
+typedef struct {             /* a player's settings block (0x48 apart) */
+    u8 pad_0[0xA4];
+    u32 bits;                /* +0xA4 timed boosts */
+    u32 time[5];             /* +0xA8 their times */
+    u8 pad_bc[0xCB - 0xBC];
+    u8 kind;                 /* +0xCB */
+} BoostSet;
+typedef struct {             /* a battle officer (0xC0 bytes) */
+    u8 pad_0[0xBC];
+    u32 flags;               /* +0xBC */
+} BoostOfficer;
 void func_0019EFD0(void)
 {
     int p, k;
+    BoostSet *ps;
+    u8 *pi;
 
-    if (g_0045D2A8 == 0 && (g_00669F60[0] & 0x2BE0000) == 0
-        && (g_0069395E == 0 || g_0069395E == -1)) {
-        for (p = 0; p < 2; p++) {
-            u8 *b = g_006A3A30[p != 0];
+    if (g_0045D2A8 == 0 && (g_00669F60[0] & 0x2BE0000) == 0 && !box1_open()) {
+        ps = (BoostSet *)g_00669D60;
+        pi = g_00732220;
+        for (p = 0; p < 2; p++, ps = (BoostSet *)((u8 *)ps + 0x48), pi += 0x1C) {
+            u8 *b;
+            BoostOfficer *w;
+            float *mul;
+            short *ms;
 
             func_0019D410(p);
+            b = g_00693970 + BOOL_NZ(p) * 0xC0 + 0x100C0;
+            w = (BoostOfficer *)b;
             *(float *)(b + 0x98) = 1.0f;
             *(float *)(b + 0x9C) = 1.0f;
             b[0xA9] = 0;
-            U32(b, 0xBC) &= 0xC7FFFFFF;
+            w->flags &= 0xC7FFFFFF;
+            mul = (float *)(b + 0x98);
+            ms = (short *)(b + 0x80);
             for (k = 0; k < 5; k++) {
                 u32 bit = 1 << k;
+                u32 *t;
+                int s;
 
-                if ((bit & PSET(p, 0xA4)) == 0)
+                if ((bit & ps->bits) == 0)
                     continue;
-                if (PSET(p, 0xA8 + k * 4) != 0xFFFFFFFF)
-                    PSET(p, 0xA8 + k * 4) = PSET(p, 0xA8 + k * 4) < 2 ? 0 : PSET(p, 0xA8 + k * 4) - 1;
-                if (PSET(p, 0xA8 + k * 4) == 0) {
-                    PSET(p, 0xA4) &= ~bit;
+                t = (u32 *)((u8 *)ps + k * 4 + 0xA8);
+                if (*t != 0xFFFFFFFF)
+                    *t = (*t > 1 ? *t : 1) - 1;
+                if (((u32 *)((u8 *)ps + k * 4))[0x2A] == 0) {
+                    ps->bits &= ~bit;
                 } else {
-                    u8 s = PSET(p, 0xA8 + k * 4) < 0xFA ? 2 : 1;
-
+                    s = ((u32 *)((u8 *)ps + k * 4))[0x2A] < 0xFA ? 2 : 1;
                     if (k == 1) {
-                        g_00732584[p][0] = s;
-                        *(float *)(b + 0x98) = 2.0f;
-                        U32(b, 0xBC) |= 0x8000000;
+                        pi[0x364] = s;
+                        mul[0] = 2.0f;
+                        w->flags |= 0x8000000;
                     } else if (k == 2) {
-                        g_00732584[p][1] = s;
-                        *(float *)(b + 0x9C) = 2.0f;
-                        U32(b, 0xBC) |= 0x10000000;
+                        pi[0x365] = s;
+                        mul[1] = 2.0f;
+                        w->flags |= 0x10000000;
                     } else if (k == 3) {
-                        g_00732584[p][3] = s;
-                        *(short *)(b + 0x88) = *(short *)(b + 0x86);
+                        pi[0x367] = s;
+                        ms[4] = ms[3];
                     } else if (k == 4) {
-                        g_00732584[p][2] = s;
-                        b[0xA9] = 1;
-                        U32(b, 0xBC) |= 0x20000000;
+                        pi[0x366] = s;
+                        ((u8 *)mul)[0x11] = 1;
+                        w->flags |= 0x20000000;
                     }
                 }
             }
-            if ((g_00669F60[0] & 8) && U8(g_00669D60, p * 0x48 + 0xCB) == 9) {
-                *(short *)(b + 0x88) = 0;   /* (the original clamps the musou to 0-0) */
+            if ((g_00669F60[0] & 8) && ps->kind == 9) {
+                short v = ms[3];
+
+                /* (the original clamps the musou to 0-0) */
+                ms[4] = (short)(v < 0 ? v : 0) > 0 ? (short)(v < 0 ? v : 0) : 0;
             }
         }
     }
-    g_00669D6C = g_00669D6C + 1 > 0xCDFE5C4 ? 0xCDFE5C4 : g_00669D6C + 1;
+    g_00669D6C[0] = (unsigned long long)g_00669D6C[0] + 1 > 0xCDFE5C4 ? 0xCDFE5C4
+                                                                       : (unsigned long long)g_00669D6C[0] + 1;
     if (g_00669DB8[0] == 0)
         func_003276D0();
     {
-        u32 c = g_00669F64[1];
-
-        g_00669F64[1] = 0;
-        g_00669F60[0] = (g_00669F60[0] & ~c) | g_00669F64[0];
+        g_00669F60[0] = (g_00669F60[0] & ~g_00669F68[0]) | g_00669F64[0];
+        g_00669F68[0] = 0;
         g_00669F64[0] = 0;
     }
 }

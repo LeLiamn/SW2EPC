@@ -5176,22 +5176,32 @@ int func_00309A10(u32 i, int r)
     return IS_FORCE(r);
 }
 
-/* 0x00309130, 0x410 bytes. Places officer `i` of force `f` in its region `r` with a role (its
+/* The list buffer (8 words in the original frame; larger on the PC in case of long lists). */
+#ifdef SW2E_PC
+#define PLACE_LIST_N 16
+#else
+#define PLACE_LIST_N 8
+#endif
+
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00309130, 0x410 bytes, matching. Places officer `i` of force `f` in its region `r` with a role (its
  * own, else 2 for named and 1 for generic ones) where there is room (three per role; a named
  * officer may push a generic one down, a busy computer officer may push one out); with `msg`
  * only the order is given. 1 when placed. */
 int func_00309130(u32 i, int f, int r, int msg)
 {
-    u32 l[16], *o;
-    int res = 0, role, a, b, cnt, k;
-    u32 x;
+    u32 l[PLACE_LIST_N];
+    u32 *o;
+    int role, a, b, res = 0;
+    int x, k, cnt;
 
     func_002F7B10();
     if (f != func_0030AFF0(r))
         return 0;
     role = func_002F3DC0(i);
     if (role == 0)
-        role = func_002F3F20(i) == 0 ? 1 : 2;
+        role = func_002F3F20(i) != 0 ? 2 : 1;
     a = func_002F7D90(0, (int (*)(u32, int, int))func_002F80C0, r, 0, 0, 0);
     o = func_002F7B10();
     for (k = 0; k < a; k++)
@@ -5200,7 +5210,7 @@ int func_00309130(u32 i, int f, int r, int msg)
     o = func_002F7B10();
     for (k = 0; k < b; k++)
         l[k + 3] = o[k];
-    cnt = role > 1 ? a : b;
+    cnt = role >= 2 ? a : b;
     if (cnt < 3) {
         res = 1;
     } else if (role == 1) {
@@ -5208,13 +5218,13 @@ int func_00309130(u32 i, int f, int r, int msg)
             res = 1;
             role = 2;
         }
-    } else if (role > 1 && b < 3) {
+    } else if (role >= 2 && b < 3) {
         if (func_002F3F20(i) == 0) {
-            res = 1;
             role = 1;
+            res = role;
         } else {
             x = func_00308F80(l, a, 0);
-            if (x < 0x19F) {
+            if (officer_in_range(x)) {
                 func_002F3CF0(x, 1);
                 res = 1;
             }
@@ -5235,6 +5245,7 @@ int func_00309130(u32 i, int f, int r, int msg)
     }
     return res;
 }
+#pragma pop
 
 /* 0x00308BF0, 0x35C bytes, matching. The chance (0-95%) force `f` wins over officer `i` of another force:
  * 0 when `i` is tied to an officer of its own force; drawn from 80 / 60 when tied to one of

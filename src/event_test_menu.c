@@ -260,88 +260,77 @@ void func_003B1490(u8 *s, int a)
 }
 
 /* Moves a 9-line list cursor up (wrapping to the end). */
-static void list_up(u8 *s, int cur, int top, short n)
+static inline void list_up(u8 *s, int cur, int top, short n)
 {
-    short c = ST_SHORT(s, cur);
+    short c;
 
     func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-    ST_SHORT(s, cur) = c - 1;
-    if ((short)(c - 1) < 0) {
+    c = --ST_SHORT(s, cur);
+    if (c < 0) {
         if (ST_SHORT(s, top) < 1) {
-            if (n / 9 < 1) {
-                ST_SHORT(s, cur) = n % 9 - 1;
-                ST_SHORT(s, top) = 0;
-            } else {
+            if (n / 9 > 0) {
                 ST_SHORT(s, cur) = 8;
                 ST_SHORT(s, top) = n - 9;
+            } else {
+                ST_SHORT(s, cur) = n % 9 - 1;
+                ST_SHORT(s, top) = 0;
             }
         } else {
-            ST_SHORT(s, cur) = c;
+            ST_SHORT(s, cur) = c + 1;
             ST_SHORT(s, top)--;
         }
     }
 }
 
 /* Moves it down (wrapping to the start). */
-static void list_down(u8 *s, int cur, int top, short n)
+static inline void list_down(u8 *s, int cur, int top, short n)
 {
     short c;
+    short t;
 
     func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
     c = ++ST_SHORT(s, cur);
     if (c > 8 || n <= c) {
-        if (ST_SHORT(s, top) + c < n) {
-            ST_SHORT(s, cur)--;
-            ST_SHORT(s, top)++;
-        } else {
+        t = ST_SHORT(s, top);
+        if (n <= t + c) {
             ST_SHORT(s, cur) = 0;
             ST_SHORT(s, top) = 0;
+        } else {
+            ST_SHORT(s, cur)--;
+            ST_SHORT(s, top)++;
         }
     }
 }
 
-/* The list keys: 1 confirm, 2 cancel, 0 otherwise (moving the cursor). */
-static int list_keys(u8 *s, int cur, int top, short n)
-{
-    u32 pr = PAD1_PRESSED(), rp = PAD1_REPEAT();
-
-    if (pr & 0x1000) {
-        list_up(s, cur, top, n);
-    } else if (pr & 0x4000) {
-        list_down(s, cur, top, n);
-    } else if (rp & 0x1000) {
-        if (0 < ST_SHORT(s, cur) + ST_SHORT(s, top))
-            list_up(s, cur, top, n);
-    } else if (rp & 0x4000) {
-        if (ST_SHORT(s, cur) + ST_SHORT(s, top) < n - 1)
-            list_down(s, cur, top, n);
-    } else if (pr & 0x40) {
-        return 1;
-    } else if (pr & 0x10) {
-        return 2;
-    }
-    return 0;
-}
-
-/* 0x003B14E0, 0x5A8 bytes. The officer list's input. */
+/* 0x003B14E0, 0x5A8 bytes, matching. The officer list's input. */
 void func_003B14E0(void)
 {
     u8 *s = func_003B2000();
+    short n = ST_SHORT(s, 0x5FC);
     int k;
 
     ST_INT(s, 8) = 5;
-    if (!(g_007BAEF0.flags & 1))
+    if (!SBIT(g_007BAEF0.flags, 0))
         return;
-    k = list_keys(s, 0x5F4, 0x5F6, ST_SHORT(s, 0x5FC));
-    if (k == 1) {
+    if (PAD1_PRESSED() & 0x1000) {
+        list_up(s, 0x5F4, 0x5F6, n);
+    } else if (PAD1_PRESSED() & 0x4000) {
+        list_down(s, 0x5F4, 0x5F6, n);
+    } else if (PAD1_REPEAT() & 0x1000) {
+        if (0 < ST_SHORT(s, 0x5F4) + ST_SHORT(s, 0x5F6))
+            list_up(s, 0x5F4, 0x5F6, n);
+    } else if (PAD1_REPEAT() & 0x4000) {
+        if (ST_SHORT(s, 0x5F4) + ST_SHORT(s, 0x5F6) < n - 1)
+            list_down(s, 0x5F4, 0x5F6, n);
+    } else if (PAD1_PRESSED() & 0x40) {
         func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-        ST_INT(s, 0) = ST_INT(s, 0x10 + (ST_SHORT(s, 0x5F6) + ST_SHORT(s, 0x5F4)) * 4);
+        ST_INT(s, 0) = ((int *)(s + 0x10))[ST_SHORT(s, 0x5F6) + ST_SHORT(s, 0x5F4)];
         ST_INT(s, 4) = -1;
         for (k = 0x1B; k <= 0x176; k++) {
-            if (func_003B0470(ST_INT(s, 0), k) != 0) {
-                ST_INT(s, 4) = k;
-                break;
-            }
+            if ((func_003B0470(ST_INT(s, 0), k) != 0) ^ 1)
+                continue;
+            ST_INT(s, 4) = k;
+            break;
         }
         if (ST_INT(s, 4) == -1)
             ST_INT(s, 4) = 0x1B;
@@ -351,7 +340,7 @@ void func_003B14E0(void)
         ST_SHORT(s, 0x5F8) = 0;
         ST_SHORT(s, 0x5FA) = 0;
         func_003B0DF0();
-    } else if (k == 2) {
+    } else if (PAD1_PRESSED() & 0x10) {
         func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
         if (g_0045D7F0 == 0)
             func_00102990();
@@ -359,30 +348,42 @@ void func_003B14E0(void)
     }
 }
 
-/* 0x003B1A90, 0x570 bytes. The event list's input: plays the chosen event. */
+/* 0x003B1A90, 0x570 bytes, matching. The event list's input: plays the chosen event. */
 void func_003B1A90(void)
 {
     u8 *s = func_003B2000();
-    int k, e;
+    short n = ST_SHORT(s, 0x5FE);
 
-    if (!(g_007BAED0.flags & 1))
+    if (!SBIT(g_007BAED0.flags, 0))
         return;
-    k = list_keys(s, 0x5F8, 0x5FA, ST_SHORT(s, 0x5FE));
-    if (k == 1) {
-        if (g_0045D7F0 == 0) {
-            func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
-            return;
-        }
-        e = ST_INT(s, 0x84 + (ST_SHORT(s, 0x5FA) + ST_SHORT(s, 0x5F8)) * 4);
-        if (func_003A1C60(e - 0x87) == 0) {
-            func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+    if (PAD1_PRESSED() & 0x1000) {
+        list_up(s, 0x5F8, 0x5FA, n);
+    } else if (PAD1_PRESSED() & 0x4000) {
+        list_down(s, 0x5F8, 0x5FA, n);
+    } else if (PAD1_REPEAT() & 0x1000) {
+        if (0 < ST_SHORT(s, 0x5F8) + ST_SHORT(s, 0x5FA))
+            list_up(s, 0x5F8, 0x5FA, n);
+    } else if (PAD1_REPEAT() & 0x4000) {
+        if (ST_SHORT(s, 0x5F8) + ST_SHORT(s, 0x5FA) < n - 1)
+            list_down(s, 0x5F8, 0x5FA, n);
+    } else if (PAD1_PRESSED() & 0x40) {
+        int i = ST_SHORT(s, 0x5FA) + ST_SHORT(s, 0x5F8);
+
+        if (g_0045D7F0 != 0) {
+            int *q = (int *)(s + 0x84) + i;
+
+            if (func_003A1C60(*q - 0x87) != 0) {
+                ST_INT(s, 4) = *q;
+                func_0032EFC0();
+                func_00330320(ST_INT(s, 4), 1);
+                g_0045D7F4 = 2;
+            } else {
+                func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
         } else {
-            ST_INT(s, 4) = e;
-            func_0032EFC0();
-            func_00330320(ST_INT(s, 4), 1);
-            g_0045D7F4 = 2;
+            func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
         }
-    } else if (k == 2) {
+    } else if (PAD1_PRESSED() & 0x10) {
         func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
         g_0045D7F4 = 0;
         func_003B0DA0();
@@ -439,41 +440,132 @@ void func_00383D80(u8 *p);
 void func_003B5480(int x, int y, int a, int w, int b, int c);
 void func_003B34A0(int a);
 
-static void box_from(u8 *r, short *xy, short w, short h, u8 a0, u8 a1)
+static inline void box_from(u8 *r, short bx, short by, short bw, short bh, u8 a0, u8 a1)
 {
-    ST_SHORT(r, 0) = xy[0];
-    ST_SHORT(r, 2) = xy[1];
-    ST_SHORT(r, 4) = w;
-    ST_SHORT(r, 6) = h;
-    ST_SHORT(r, 8) = xy[0];
-    ST_SHORT(r, 0xA) = xy[1];
-    ST_SHORT(r, 0xC) = w;
-    ST_SHORT(r, 0xE) = h;
+    ST_SHORT(r, 0) = bx;
+    ST_SHORT(r, 2) = by;
+    ST_SHORT(r, 4) = bw;
+    ST_SHORT(r, 6) = bh;
+    ST_SHORT(r, 8) = bx;
+    ST_SHORT(r, 0xA) = by;
+    ST_SHORT(r, 0xC) = bw;
+    ST_SHORT(r, 0xE) = bh;
     r[0x12] = 0;
     r[0x13] = 0;
     r[0x10] = a0;
     r[0x11] = a1;
 }
 
-static void box_to(u8 *r, short x, short y, short w, short h, u8 a1, u8 steps)
+static inline void box_to(u8 *r, short bx, short by, short bw, short bh, u8 a1, u8 steps)
 {
-    ST_SHORT(r, 8) = x;
-    ST_SHORT(r, 0xA) = y;
-    ST_SHORT(r, 0xC) = w;
-    ST_SHORT(r, 0xE) = h;
+    ST_SHORT(r, 8) = bx;
+    ST_SHORT(r, 0xA) = by;
+    ST_SHORT(r, 0xC) = bw;
+    ST_SHORT(r, 0xE) = bh;
     r[0x11] = a1;
     r[0x12] = steps;
 }
 
 /* The choice windows' sizes and alphas by place (0 and 2 middle, 3 far, 1 front). */
-static int place_alpha(int i)
+static inline int place_alpha(int i)
 {
-    return i == 3 ? 0x4C : i == 2 ? 0x60 : i == 1 ? 0x80 : i == 0 ? 0x60 : 0x80;
+    int v = 0x80;
+
+    switch (i) {
+    case 0:
+        v = 0x60;
+        break;
+    case 1:
+        break;
+    case 2:
+        v = 0x60;
+        break;
+    case 3:
+        v = 0x4C;
+        break;
+    }
+    return v;
 }
-#define W1(i) ((i) == 3 ? 0x5B : (i) == 2 || (i) == 0 ? 0x72 : 0x98)
-#define H1(i) ((i) == 3 ? 0x1C : (i) == 2 || (i) == 0 ? 0x24 : 0x30)
-#define W2(i) ((i) == 3 ? 0x78 : (i) == 2 || (i) == 0 ? 0x96 : 200)
-#define H2(i) ((i) == 3 ? 0x18 : (i) == 2 || (i) == 0 ? 0x1E : 0x28)
+
+static inline int W1(int i)
+{
+    int v = 0x98;
+
+    switch (i) {
+    case 0:
+        v = 0x72;
+        break;
+    case 1:
+        break;
+    case 2:
+        v = 0x72;
+        break;
+    case 3:
+        v = 0x5B;
+        break;
+    }
+    return v;
+}
+
+static inline int H1(int i)
+{
+    int v = 0x30;
+
+    switch (i) {
+    case 0:
+        v = 0x24;
+        break;
+    case 1:
+        break;
+    case 2:
+        v = 0x24;
+        break;
+    case 3:
+        v = 0x1C;
+        break;
+    }
+    return v;
+}
+
+static inline int W2(int i)
+{
+    int v = 200;
+
+    switch (i) {
+    case 0:
+        v = 0x96;
+        break;
+    case 1:
+        break;
+    case 2:
+        v = 0x96;
+        break;
+    case 3:
+        v = 0x78;
+        break;
+    }
+    return v;
+}
+
+static inline int H2(int i)
+{
+    int v = 0x28;
+
+    switch (i) {
+    case 0:
+        v = 0x1E;
+        break;
+    case 1:
+        break;
+    case 2:
+        v = 0x1E;
+        break;
+    case 3:
+        v = 0x18;
+        break;
+    }
+    return v;
+}
 
 /* 0x003B24F0, 0x2E4 bytes. Draws the choices and the chosen one's arrows. */
 void func_003B24F0(void)
@@ -522,60 +614,109 @@ void func_003B24F0(void)
         func_001A7DC0((const char *)((u8 *)PS2_PTR(g_0043C5A8)), 0x80, 2);
 }
 
-/* 0x003B27E0, 0xC88 bytes. Sets the windows' moves for mode +0x98: 4 open, 2 / 1 turn one way or
+/* 0x003B27E0, 0xC88 bytes, matching. Sets the windows' moves for mode +0x98: 4 open, 2 / 1 turn one way or
  * the other, 3 show. */
 void func_003B27E0(void)
 {
     u8 *s = func_003B2340(), *r;
-    int m = ST_INT(s, 0x98), i, j;
-    short p[2];
-    u8 a, b;
+    int i, j, d, a, b;
+    short x, y;
+    int w, h;
+    short p[4];                          /* (8 bytes reserved; the callees fill 2) */
 
-    if (m == 4) {
-        func_003B2390((short unsigned int *)(p), 1);
-        box_from(s + 0x100, p, 0x98, 0x30, 0x80, 0x80);
-        box_to(s + 0x100, p[0], 0x30, 0x98, 0x30, 0x80, 0xF);
-        func_003B2360((short unsigned int *)(p), 1);
-        box_from(s + 0xB0, p, 200, 0x28, 0x80, 0x80);
-        box_to(s + 0xB0, p[0], 0x30, 200, 0x28, 0x80, 0xF);
-    } else if (m == 2) {
+    switch (ST_INT(s, 0x98)) {
+    case 3:
+        for (i = 0, r = s; i < 4; i++, r += 0x14) {
+            a = place_alpha(i);
+            func_003B2390((short unsigned int *)(p), i);
+            x = p[0];
+            y = p[1];
+            w = W1(i);
+            h = H1(i);
+            box_from(r + 0xEC, x, y, w, h, 0, 0);
+            box_to(r + 0xEC, x, y, w, h, a, 0);
+            func_003B2360((short unsigned int *)(p), i);
+            x = p[0];
+            y = p[1];
+            w = W2(i);
+            h = H2(i);
+            box_from(r + 0x9C, x, y, w, h, 0, 0);
+            box_to(r + 0x9C, x, y, w, h, a, 0);
+        }
+        break;
+    case 1:
+        for (i = 0, r = s; i < 4; i++, r += 0x14) {
+            j = i == 3 ? 3 : i + 1;
+            a = place_alpha(j);
+            b = place_alpha(i);
+            func_003B2390((short unsigned int *)(p), j);
+            x = p[0];
+            y = p[1];
+            w = W1(j);
+            h = H1(j);
+            box_from(r + 0xEC, x, y, w, h, i == 3 ? 0 : (u8)a, i == 3 ? 0 : (u8)a);
+            func_003B2390((short unsigned int *)(p), i);
+            x = p[0];
+            y = p[1];
+            w = W1(i);
+            h = H1(i);
+            box_to(r + 0xEC, x, y, w, h, b, 0xF);
+            func_003B2360((short unsigned int *)(p), j);
+            x = p[0];
+            y = p[1];
+            w = W2(j);
+            h = H2(j);
+            box_from(r + 0x9C, x, y, w, h, a, a);
+            func_003B2360((short unsigned int *)(p), i);
+            x = p[0];
+            y = p[1];
+            w = W2(i);
+            h = H2(i);
+            box_to(r + 0x9C, x, y, w, h, b, 0xF);
+        }
+        break;
+    case 2:
         for (i = 0, r = s; i < 4; i++, r += 0x14) {
             j = i == 0 ? 0 : i - 1;
             a = place_alpha(j);
             b = place_alpha(i);
             func_003B2390((short unsigned int *)(p), j);
-            box_from(r + 0xEC, p, W1(j), H1(j), i == 0 ? 0 : a, i == 0 ? 0 : a);
+            x = p[0];
+            y = p[1];
+            w = W1(j);
+            h = H1(j);
+            box_from(r + 0xEC, x, y, w, h, i == 0 ? 0 : (u8)a, i == 0 ? 0 : (u8)a);
             func_003B2390((short unsigned int *)(p), i);
-            box_to(r + 0xEC, p[0], p[1], W1(i), H1(i), b, 0xF);
+            x = p[0];
+            y = p[1];
+            w = W1(i);
+            h = H1(i);
+            box_to(r + 0xEC, x, y, w, h, b, 0xF);
             func_003B2360((short unsigned int *)(p), j);
-            box_from(r + 0x9C, p, W2(j), H2(j), i == 0 ? 0 : a, i == 0 ? 0 : a);
+            x = p[0];
+            y = p[1];
+            w = W2(j);
+            h = H2(j);
+            box_from(r + 0x9C, x, y, w, h, i == 0 ? 0 : (u8)a, i == 0 ? 0 : (u8)a);
             func_003B2360((short unsigned int *)(p), i);
-            box_to(r + 0x9C, p[0], p[1], W2(i), H2(i), b, 0xF);
+            x = p[0];
+            y = p[1];
+            w = W2(i);
+            h = H2(i);
+            box_to(r + 0x9C, x, y, w, h, b, 0xF);
         }
-    } else if (m == 1) {
-        for (i = 0, r = s; i < 4; i++, r += 0x14) {
-            j = i != 3 ? i + 1 : 3;
-            a = place_alpha(j);
-            b = place_alpha(i);
-            func_003B2390((short unsigned int *)(p), j);
-            box_from(r + 0xEC, p, W1(j), H1(j), i == 3 ? 0 : a, i == 3 ? 0 : a);
-            func_003B2390((short unsigned int *)(p), i);
-            box_to(r + 0xEC, p[0], p[1], W1(i), H1(i), b, 0xF);
-            func_003B2360((short unsigned int *)(p), j);
-            box_from(r + 0x9C, p, W2(j), H2(j), a, a);
-            func_003B2360((short unsigned int *)(p), i);
-            box_to(r + 0x9C, p[0], p[1], W2(i), H2(i), b, 0xF);
-        }
-    } else if (m == 3) {
-        for (i = 0, r = s; i < 4; i++, r += 0x14) {
-            a = place_alpha(i);
-            func_003B2390((short unsigned int *)(p), i);
-            box_from(r + 0xEC, p, W1(i), H1(i), 0, 0);
-            box_to(r + 0xEC, p[0], p[1], W1(i), H1(i), a, 0);
-            func_003B2360((short unsigned int *)(p), i);
-            box_from(r + 0x9C, p, W2(i), H2(i), 0, 0);
-            box_to(r + 0x9C, p[0], p[1], W2(i), H2(i), a, 0);
-        }
+        break;
+    case 4:
+        func_003B2390((short unsigned int *)(p), 1);
+        d = p[1] - 0x30;
+        x = p[0];
+        box_from(s + 0x100, x, p[1], 0x98, 0x30, 0x80, 0x80);
+        box_to(s + 0x100, x, p[1] - d, 0x98, 0x30, 0x80, 0xF);
+        func_003B2360((short unsigned int *)(p), 1);
+        x = p[0];
+        box_from(s + 0xB0, x, p[1], 200, 0x28, 0x80, 0x80);
+        box_to(s + 0xB0, x, p[1] - d, 200, 0x28, 0x80, 0xF);
+        break;
     }
 }
 

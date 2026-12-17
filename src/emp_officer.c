@@ -146,17 +146,18 @@ char *func_002F2A10(u32 i)
     return func_002F2890(i);
 }
 
-/* 0x002F2A30, 0x17C bytes. Writes officer `i`'s title (its name when the title is empty); returns it. */
+/* 0x002F2A30, 0x17C bytes, matching. Writes officer `i`'s title (its name when the title is empty); returns it. */
 char *func_002F2A30(u32 i)
 {
-    u16 *r = (u16 *)(g_005BA6A0 + *(u16 *)ofc(i) * 0x2C);
+    u16 *r;
 
     if (PLAYER_NAME(i))
-        return func_0019B240(g_007A2CD0, r[0]);
-    if (func_00120A40(func_0019B0E0(g_007A2CD0, r[0])) == 0)
-        return func_0019B130(g_007A2CD0, r[1]);
-    else
+        return func_0019B240(g_007A2CD0, *(u16 *)(g_005BA6A0 + *(u16 *)ofc(i) * 0x2C));
+    r = (u16 *)(g_005BA6A0 + *(u16 *)ofc(i) * 0x2C);
+    if (func_00120A40(func_0019B0E0(g_007A2CD0, r[0])) != 0)
         return func_0019B0E0(g_007A2CD0, r[0]);
+    else
+        return func_0019B130(g_007A2CD0, r[1]);
 }
 
 /* 0x002F2BB0, 0x94 bytes, matching. Writes officer `i`'s name; returns it. */
@@ -167,17 +168,19 @@ char *func_002F2BB0(u32 i)
     return func_0019B130(g_007A2CD0, r[1]);
 }
 
-/* 0x002F2C50, 0x150 bytes. Officer `i`'s shown name id (its title, or its name when the title is
+/* 0x002F2C50, 0x150 bytes, matching. Officer `i`'s shown name id (its title, or its name when the title is
  * empty). */
 u16 func_002F2C50(u32 i)
 {
-    u16 *r = (u16 *)(g_005BA6A0 + *(u16 *)ofc(i) * 0x2C);
+    u16 *r;
 
     if (PLAYER_NAME(i))
+        return *(u16 *)(g_005BA6A0 + *(u16 *)ofc(i) * 0x2C);
+    r = (u16 *)(g_005BA6A0 + *(u16 *)ofc(i) * 0x2C);
+    if (func_00120A40(func_0019B0E0(g_007A2CD0, r[0])) != 0)
         return r[0];
-    if (func_00120A40(func_0019B0E0(g_007A2CD0, r[0])) == 0)
+    else
         return r[1];
-    return r[0];
 }
 
 /* 0x002F2DA0, 0x80 bytes, matching. Officer `i`'s +0xA (a created officer's number itself). */
@@ -1747,21 +1750,27 @@ int func_002F7CE0(u32 i, u32 j)
 
 void func_002F87D0(u32 *l, int n, int (*less)(u32, u32, int, int), int a, int b);
 
-/* 0x002F7D90, 0x130 bytes. Lists into list `k` the living officers (rank not 3) that `keep`
+/* 0x002F7D90, 0x130 bytes, matching. Lists into list `k` the living officers (rank not 3) that `keep`
  * accepts (all without it), sorted when `sort`. Returns how many. */
 int func_002F7D90(int k, int (*keep)(u32, int, int), int a, int b, int sort, int unused)
 {
-    u32 *l = g_007A2650 + k;
+    int n = 0;
     u8 *p = func_0030CCB0();
-    int n = 0, i;
+    u32 id;
+    int i;
+    u32 *l = g_007A2650 + k;
 
     for (i = 0; i < 0x19F; i++, p += 0x9C) {
-        u32 id = OFC_NUM(p);
+        id = func_002F2780(p);
 
         if (func_002F3BA0(p) == 3)
             continue;
-        if (keep == 0 || keep(id, a, b) != 0)
+        if (keep != 0) {
+            if (keep(id, a, b) != 0)
+                l[n++] = id;
+        } else {
             l[n++] = id;
+        }
     }
     if (sort != 0)
         func_002F87D0(l, n, (int (*)(u32, u32, int, int))func_002F7CE0, 0, 0);
@@ -1996,29 +2005,39 @@ void func_002F87D0(u32 *l, int n, int (*less)(u32, u32, int, int), int a, int b)
     }
 }
 
-/* 0x002F8900, 0x220 bytes. Officer order for promotions: role 3 / 5 officers first, then
- * created officers last, named ones (below 0x1C) first, then by experience plus a quarter of
+/* 0x002F8900, 0x220 bytes, matching. Officer order for promotions: role 3 / 5 officers first, then
+ * created officers first, named ones (below 0x1C) first, then by experience plus a quarter of
  * their service time x 100, then by number. */
+/* Whether `i` is a created officer (400-0x19E), with branches. */
+static inline int created_8900(int i)
+{
+    int ok = 0;
+
+    if (i < 400)
+        ;
+    else if (i < 0x19F)
+        ok = 1;
+    return ok;
+}
+
 int func_002F8900(u32 i, u32 j)
 {
-    int ci, cj, si, sj;
+    int si, sj;
 
     if (func_002F3E70(i) != 0 && func_002F3E70(j) == 0)
         return 1;
     if (func_002F3E70(j) != 0 && func_002F3E70(i) == 0)
         return 0;
-    ci = CREATED(i);
-    cj = CREATED(j);
-    if (ci && !cj)
-        return 0;
-    if (cj && !ci)
+    if (created_8900(i) && !created_8900(j))
         return 1;
-    if ((int)i < 0x1C && (int)j > 0x1B)
-        return 1;
-    if ((int)j < 0x1C && (int)i > 0x1B)
+    if (created_8900(j) && !created(i))
         return 0;
-    si = func_002F34E0(i) + (func_00327C70() - func_002F3380(i)) * 100 / 4;
-    sj = func_002F34E0(j) + (func_00327C70() - func_002F3380(j)) * 100 / 4;
+    if ((int)i < 0x1C && !((int)j < 0x1C))
+        return 1;
+    if ((int)j < 0x1C && !((int)i < 0x1C))
+        return 0;
+    si = (int)(func_00327C70() - func_002F3380(i)) * 100 / 4 + func_002F34E0(i);
+    sj = (int)(func_00327C70() - func_002F3380(j)) * 100 / 4 + func_002F34E0(j);
     if (sj < si)
         return 1;
     if (si < sj)

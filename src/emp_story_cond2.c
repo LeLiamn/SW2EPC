@@ -72,7 +72,7 @@ int func_003D00D0(void)
 }
 
 /* Event 6 / 7 (officers 4 and 8, one of them the player, both strong). */
-static int pair_event(int k, int me, int other, int mine0, int other0, int mine1, int other1)
+static inline int pair_event(int k, int me, int other, int mine0, int other0, int mine1, int other1)
 {
     int a, b;
 
@@ -104,7 +104,9 @@ static int pair_event(int k, int me, int other, int mine0, int other0, int mine1
         NEED(func_0030AFF0(mine1) == func_00327D50());
         NEED(b == func_0030AFF0(other1));
     }
-    return func_003C1120(other) == 0;
+    if (func_003C1120(other) != 0)
+        return 0;
+    return 1;
 }
 
 /* 0x003D02C0, 0x8 bytes, matching. A story event that never happens: 0. */
@@ -113,13 +115,13 @@ int func_003D02C0(void)
     return 0;
 }
 
-/* 0x003D02D0, 0x334 bytes. Event 6. */
+/* 0x003D02D0, 0x334 bytes, matching. Event 6. */
 int func_003D02D0(void)
 {
     return pair_event(6, 4, 8, 0, 3, 5, 8);
 }
 
-/* 0x003D0610, 0x334 bytes. Event 7. */
+/* 0x003D0610, 0x334 bytes, matching. Event 7. */
 int func_003D0610(void)
 {
     return pair_event(7, 8, 4, 3, 0, 8, 5);
@@ -142,35 +144,33 @@ int func_003D0950(int a, int b, int c, int d)
 }
 
 /* The common part of events 8 and 9 (officers 2, 0x10, 0x12 and the text record 0xF4's). */
-static int trio_common(int o, int *a, int *b, int *c, int *d)
-{
-    *a = func_002F4080(2);
-    *b = func_002F4080(0x10);
-    *c = func_002F4080(0x12);
-    *d = func_002F4080(o);
-    NEED(PROVINCE_OK(*a));
-    NEED(PROVINCE_OK(*b));
-    NEED(PROVINCE_OK(*c));
-    NEED(PROVINCE_OK(*d));
-    NEED(func_0032EE10(2) != 0);
-    NEED(func_0032EE10(0x10) != 0);
-    NEED(func_0032EE10(0x12) != 0);
-    NEED(func_0032EE10(o) != 0);
-    NEED(func_003C3040() != 0);
-    NEED(func_003C1850() == 0);
-    NEED(func_00327C00() != 10);
-    NEED_DATE(0x622, 0x627);
-    NEED(func_00327C70() >= 2);
-    return 1;
-}
+#define TRIO_COMMON(o, a, b, c, d) do {                                 \
+    a = func_002F4080(2);                                               \
+    b = func_002F4080(0x10);                                            \
+    c = func_002F4080(0x12);                                            \
+    d = func_002F4080(o);                                               \
+    NEED(PROVINCE_OK(a));                                               \
+    NEED(PROVINCE_OK(b));                                               \
+    NEED(PROVINCE_OK(c));                                               \
+    NEED(PROVINCE_OK(d));                                               \
+    NEED(func_0032EE10(2) != 0);                                        \
+    NEED(func_0032EE10(0x10) != 0);                                     \
+    NEED(func_0032EE10(0x12) != 0);                                     \
+    NEED(func_0032EE10(o) != 0);                                        \
+    NEED(func_003C3040() != 0);                                         \
+    NEED(func_003C1850() == 0);                                         \
+    NEED(func_00327C00() != 10);                                        \
+    NEED_DATE(0x622, 0x627);                                            \
+    NEED(func_00327C70() >= 2);                                         \
+} while (0)
 
-/* 0x003D0AB0, 0x56C bytes. Event 8 (as officer 2 or 0x10). */
+/* 0x003D0AB0, 0x56C bytes, matching. Event 8 (as officer 2 or 0x10). */
 int func_003D0AB0(void)
 {
     int o = func_00337A10(0xF4), a, b, c, d;
 
     NEED(func_00329680(8) == 0);
-    NEED(trio_common(o, &a, &b, &c, &d));
+    TRIO_COMMON(o, a, b, c, d);
     NEED(func_002F3770(2) >= 1000);
     NEED(func_002F3770(0x10) >= 1000);
     if (func_00327820() == 2) {
@@ -188,29 +188,31 @@ int func_003D0AB0(void)
         g_0045D820 = 0;
         return 1;
     }
-    NEED(func_00327820() == 0x10);
-    NEED(func_003C1460(2, b, 1000) >= 2);
-    NEED(func_003C1460(2, a, 1000) >= 2);
-    NEED(func_002F3770(0x12) >= 1000);
-    NEED(func_002F3770(5) >= 1000);
-    NEED(func_002F3770(o) >= 1000);
-    NEED(func_003C1460(2, c, 1000) >= 3);
-    NEED(func_003C1460(1, c, 500) >= 3);
-    NEED(func_003D0950(a, b, c, d) != 0);
-    NEED(func_003C0C60(b, a) != 0);
-    NEED(func_003C0C60(b, c) == 0);
-    NEED(func_003C0C60(b, d) == 0);
-    g_0045D820 = 1;
-    return 1;
+    if (func_00327820() == 0x10) {
+        NEED(func_003C1460(2, b, 1000) >= 2);
+        NEED(func_003C1460(2, a, 1000) >= 2);
+        NEED(func_002F3770(0x12) >= 1000);
+        NEED(func_002F3770(5) >= 1000);
+        NEED(func_002F3770(o) >= 1000);
+        NEED(func_003C1460(2, c, 1000) >= 3);
+        NEED(func_003C1460(1, c, 500) >= 3);
+        NEED(func_003D0950(a, b, c, d) != 0);
+        NEED(func_003C0C60(b, a) != 0);
+        NEED(func_003C0C60(b, c) == 0);
+        NEED(func_003C0C60(b, d) == 0);
+        g_0045D820 = 1;
+        return 1;
+    }
+    return 0;
 }
 
-/* 0x003D1020, 0x570 bytes. Event 9 (as officer 0x12 or the text record 0xF4's). */
+/* 0x003D1020, 0x570 bytes, matching. Event 9 (as officer 0x12 or the text record 0xF4's). */
 int func_003D1020(void)
 {
     int o = func_00337A10(0xF4), a, b, c, d;
 
     NEED(func_00329680(9) == 0);
-    NEED(trio_common(o, &a, &b, &c, &d));
+    TRIO_COMMON(o, a, b, c, d);
     NEED(func_002F3770(0x12) >= 1000);
     NEED(func_002F3770(5) >= 1000);
     NEED(func_002F3770(o) >= 1000);
@@ -229,19 +231,21 @@ int func_003D1020(void)
         g_0045D820 = 0;
         return 1;
     }
-    NEED(o == func_00327820());
-    NEED(func_003C1460(2, c, 1000) >= 2);
-    NEED(func_003C1460(2, d, 1000) >= 2);
-    NEED(func_002F3770(2) >= 1000);
-    NEED(func_002F3770(0x10) >= 1000);
-    NEED(func_003C1460(2, a, 1000) >= 3);
-    NEED(func_003C1460(1, a, 500) >= 3);
-    NEED(func_003D0950(a, b, c, d) != 0);
-    NEED(func_003C0C60(d, c) != 0);
-    NEED(func_003C0C60(d, a) == 0);
-    NEED(func_003C0C60(d, b) == 0);
-    g_0045D820 = 1;
-    return 1;
+    if (o == func_00327820()) {
+        NEED(func_003C1460(2, c, 1000) >= 2);
+        NEED(func_003C1460(2, d, 1000) >= 2);
+        NEED(func_002F3770(2) >= 1000);
+        NEED(func_002F3770(0x10) >= 1000);
+        NEED(func_003C1460(2, a, 1000) >= 3);
+        NEED(func_003C1460(1, a, 500) >= 3);
+        NEED(func_003D0950(a, b, c, d) != 0);
+        NEED(func_003C0C60(d, c) != 0);
+        NEED(func_003C0C60(d, a) == 0);
+        NEED(func_003C0C60(d, b) == 0);
+        g_0045D820 = 1;
+        return 1;
+    }
+    return 0;
 }
 
 /* 0x003D1590, 0x338 bytes, matching. Event 10 (as officer 3, officers 2, 0xD, 0x1B). */
@@ -279,31 +283,29 @@ int func_003D1590(void)
 }
 
 /* The common start of events 0xC/0xD (officers 0x10, 0x11, text records 0xAB and 0xC1). */
-static int quad_common(int o1, int o2, int *a, int *b, int *c, int *d)
-{
-    *a = func_002F4080(o1);
-    *b = func_002F4080(0x10);
-    *c = func_002F4080(0x11);
-    *d = func_002F4080(o2);
-    NEED(PROVINCE_OK(*a));
-    NEED(PROVINCE_OK(*b));
-    NEED(PROVINCE_OK(*c));
-    NEED(PROVINCE_OK(*d));
-    NEED(func_003C3040() != 0);
-    NEED(func_003C1850() == 0);
-    NEED(func_00327C00() != 10);
-    NEED_DATE(0x640, 0x645);
-    NEED(func_00327C70() >= 2);
-    return 1;
-}
+#define QUAD_COMMON(o1, o2, a, b, c, d) do {                            \
+    a = func_002F4080(o1);                                              \
+    b = func_002F4080(0x10);                                            \
+    c = func_002F4080(0x11);                                            \
+    d = func_002F4080(o2);                                              \
+    NEED(PROVINCE_OK(a));                                               \
+    NEED(PROVINCE_OK(b));                                               \
+    NEED(PROVINCE_OK(c));                                               \
+    NEED(PROVINCE_OK(d));                                               \
+    NEED(func_003C3040() != 0);                                         \
+    NEED(func_003C1850() == 0);                                         \
+    NEED(func_00327C00() != 10);                                        \
+    NEED_DATE(0x640, 0x645);                                            \
+    NEED(func_00327C70() >= 2);                                         \
+} while (0)
 
-/* 0x003D2060, 0x470 bytes. Event 0xD. */
+/* 0x003D2060, 0x470 bytes, matching. Event 0xD. */
 int func_003D2060(void)
 {
     int o1 = func_00337A10(0xAB), o2 = func_00337A10(0xC1), a, b, c, d;
 
     NEED(func_00329680(0xD) == 0);
-    NEED(quad_common(o1, o2, &a, &b, &c, &d));
+    QUAD_COMMON(o1, o2, a, b, c, d);
     NEED(func_0032EE10(o1) != 0);
     NEED(func_0032EE10(0x10) != 0);
     NEED(func_0032EE10(0x11) != 0);
@@ -325,16 +327,17 @@ int func_003D2060(void)
     NEED(func_003C0C60(d, a) != 0);
     NEED(func_0032EB40(0x10, 0xE, 0) != 0);
     NEED(func_0032EB40(0x11, 0x13, 0) != 0);
-    return func_0032EB40(0x10, 0xF, 0) != 0;
+    NEED(func_0032EB40(0x10, 0xF, 0) != 0);
+    return 1;
 }
 
-/* 0x003D24D0, 0x498 bytes. Event 0xC. */
+/* 0x003D24D0, 0x498 bytes, matching. Event 0xC. */
 int func_003D24D0(void)
 {
     int o1 = func_00337A10(0xAB), o2 = func_00337A10(0xC1), a, b, c, d;
 
     NEED(func_00329680(0xC) == 0);
-    NEED(quad_common(o1, o2, &a, &b, &c, &d));
+    QUAD_COMMON(o1, o2, a, b, c, d);
     NEED(func_0032EE10(0x10) != 0);
     NEED(func_0032EE10(o1) != 0);
     NEED(func_0032EE10(0x11) != 0);
@@ -357,7 +360,8 @@ int func_003D24D0(void)
     NEED(func_003C0C60(d, a) != 0);
     NEED(func_0032EB40(0x10, 0xE, 0) != 0);
     NEED(func_0032EB40(0x11, 0x13, 0) != 0);
-    return func_0032EB40(0x10, 0xF, 0) != 0;
+    NEED(func_0032EB40(0x10, 0xF, 0) != 0);
+    return 1;
 }
 
 /* 0x003D2970, 0x308 bytes, matching. Event 0xE (officer 0x10 and the text record 0xAB's). */
@@ -521,7 +525,7 @@ void func_003D3280(void)
 
 #define NONE (-1)
 
-/* 0x003D32C0, 0x3F4 bytes. The after-effects of event `k`. */
+/* 0x003D32C0, 0x3F4 bytes, matching. The after-effects of event `k`. */
 void func_003D32C0(int k)
 {
     int me = func_00327820(), f = func_00327D50(), o, i;
@@ -556,7 +560,7 @@ void func_003D32C0(int k)
         break;
     case 0x17:
         for (i = 0; i < 4; i++) {
-            if ((u32)func_0032E8E0(i) < 0x19F)
+            if (officer_ok(func_0032E8E0(i)))
                 func_00327A80(func_0032E8E0(i), i);
         }
         func_003292D0(0x17, 4);
@@ -570,12 +574,15 @@ void func_003D32C0(int k)
         if (f == func_002F4080(o))
             func_003BA8F0(4, o, NONE, NONE, NONE);
         break;
-    case 0x2B:
+    case 0x2B: {
+        int t;
+
         o = func_0032E8E0(0);
-        i = func_002F5CC0(o);
+        t = func_002F5CC0(o);
         if (f == func_002F4080(o))
-            func_003BA8F0(1, i, o, NONE, NONE);
+            func_003BA8F0(1, t, o, NONE, NONE);
         break;
+    }
     case 0x34:
         func_00327EA0(-1);
         func_003BA8F0(0x11, NONE, NONE, NONE, NONE);
@@ -621,6 +628,76 @@ void func_003D32C0(int k)
     case 0x16B:
         func_00328240(3);
         func_003BA8F0(0xD, 0x1B, 5, NONE, NONE);
+        break;
+     /* The other events (the original lists them: its jump table covers 0xC..0x1BD). */
+    case 0xF: case 0x13: case 0x18: case 0x19: case 0x1A: case 0x1B:
+    case 0x1C: case 0x1D: case 0x1E: case 0x1F: case 0x20: case 0x21:
+    case 0x22: case 0x23: case 0x24: case 0x25: case 0x26: case 0x28:
+    case 0x29: case 0x2C: case 0x2D: case 0x2E: case 0x2F: case 0x30:
+    case 0x31: case 0x32: case 0x33: case 0x3B: case 0x3C: case 0x3D:
+    case 0x3F: case 0x40: case 0x41: case 0x42: case 0x43: case 0x44:
+    case 0x45: case 0x46: case 0x47: case 0x48: case 0x49: case 0x4A:
+    case 0x4B: case 0x4C: case 0x4D: case 0x4E: case 0x4F: case 0x50:
+    case 0x51: case 0x52: case 0x53: case 0x54: case 0x55: case 0x56:
+    case 0x57: case 0x58: case 0x59: case 0x5A: case 0x5B: case 0x5C:
+    case 0x5D: case 0x5E: case 0x5F: case 0x60: case 0x61: case 0x62:
+    case 0x63: case 0x64: case 0x65: case 0x66: case 0x67: case 0x68:
+    case 0x69: case 0x6A: case 0x6B: case 0x6C: case 0x6D: case 0x6E:
+    case 0x6F: case 0x70: case 0x71: case 0x72: case 0x73: case 0x74:
+    case 0x75: case 0x76: case 0x79: case 0x7A: case 0x7B: case 0x7C:
+    case 0x7D: case 0x7E: case 0x7F: case 0x80: case 0x81: case 0x82:
+    case 0x83: case 0x84: case 0x85: case 0x86: case 0x87: case 0x88:
+    case 0x89: case 0x8A: case 0x8B: case 0x8C: case 0x8D: case 0x8E:
+    case 0x8F: case 0x90: case 0x91: case 0x92: case 0x93: case 0x94:
+    case 0x95: case 0x96: case 0x97: case 0x98: case 0x99: case 0x9A:
+    case 0x9B: case 0x9C: case 0x9D: case 0x9E: case 0x9F: case 0xA0:
+    case 0xA1: case 0xA2: case 0xA3: case 0xA4: case 0xA5: case 0xA6:
+    case 0xA7: case 0xA8: case 0xA9: case 0xAA: case 0xAB: case 0xAC:
+    case 0xAD: case 0xAE: case 0xAF: case 0xB0: case 0xB1: case 0xB2:
+    case 0xB3: case 0xB4: case 0xB5: case 0xB6: case 0xB7: case 0xB8:
+    case 0xB9: case 0xBA: case 0xBB: case 0xBC: case 0xBD: case 0xBE:
+    case 0xBF: case 0xC0: case 0xC1: case 0xC2: case 0xC3: case 0xC4:
+    case 0xC5: case 0xC6: case 0xC7: case 0xC8: case 0xC9: case 0xCA:
+    case 0xCB: case 0xCC: case 0xCD: case 0xCE: case 0xCF: case 0xD0:
+    case 0xD1: case 0xD2: case 0xD3: case 0xD4: case 0xD5: case 0xD6:
+    case 0xD7: case 0xD8: case 0xD9: case 0xDA: case 0xDB: case 0xDC:
+    case 0xDD: case 0xDE: case 0xDF: case 0xE0: case 0xE1: case 0xE2:
+    case 0xE3: case 0xE4: case 0xE5: case 0xE6: case 0xE7: case 0xE8:
+    case 0xE9: case 0xEA: case 0xEB: case 0xEC: case 0xED: case 0xEE:
+    case 0xEF: case 0xF0: case 0xF1: case 0xF2: case 0xF3: case 0xF4:
+    case 0xF5: case 0xF6: case 0xF7: case 0xF8: case 0xF9: case 0xFA:
+    case 0xFB: case 0xFC: case 0xFD: case 0xFE: case 0xFF: case 0x100:
+    case 0x101: case 0x102: case 0x103: case 0x104: case 0x105: case 0x106:
+    case 0x107: case 0x108: case 0x109: case 0x10A: case 0x10C: case 0x10D:
+    case 0x10E: case 0x10F: case 0x110: case 0x111: case 0x112: case 0x113:
+    case 0x114: case 0x115: case 0x116: case 0x117: case 0x118: case 0x119:
+    case 0x11A: case 0x11B: case 0x11C: case 0x11D: case 0x11E: case 0x11F:
+    case 0x120: case 0x121: case 0x123: case 0x124: case 0x125: case 0x126:
+    case 0x127: case 0x128: case 0x129: case 0x12A: case 0x12B: case 0x12C:
+    case 0x12D: case 0x12E: case 0x12F: case 0x130: case 0x131: case 0x132:
+    case 0x133: case 0x134: case 0x135: case 0x136: case 0x137: case 0x138:
+    case 0x139: case 0x13A: case 0x13B: case 0x13C: case 0x13D: case 0x13E:
+    case 0x13F: case 0x140: case 0x141: case 0x142: case 0x143: case 0x144:
+    case 0x145: case 0x146: case 0x147: case 0x148: case 0x149: case 0x14A:
+    case 0x14B: case 0x14C: case 0x14D: case 0x14E: case 0x14F: case 0x150:
+    case 0x151: case 0x152: case 0x153: case 0x154: case 0x155: case 0x156:
+    case 0x157: case 0x158: case 0x159: case 0x15A: case 0x15B: case 0x15C:
+    case 0x15D: case 0x15E: case 0x15F: case 0x160: case 0x161: case 0x162:
+    case 0x163: case 0x164: case 0x165: case 0x166: case 0x167: case 0x168:
+    case 0x169: case 0x16A: case 0x16C: case 0x16D: case 0x16E: case 0x16F:
+    case 0x170: case 0x171: case 0x172: case 0x173: case 0x174: case 0x175:
+    case 0x176: case 0x177: case 0x178: case 0x179: case 0x17A: case 0x17B:
+    case 0x17C: case 0x17D: case 0x17E: case 0x17F: case 0x180: case 0x181:
+    case 0x182: case 0x183: case 0x184: case 0x185: case 0x186: case 0x187:
+    case 0x188: case 0x189: case 0x18A: case 0x18B: case 0x18C: case 0x18D:
+    case 0x18E: case 0x18F: case 0x190: case 0x191: case 0x192: case 0x193:
+    case 0x194: case 0x195: case 0x196: case 0x197: case 0x198: case 0x199:
+    case 0x19A: case 0x19B: case 0x19C: case 0x19D: case 0x19E: case 0x19F:
+    case 0x1A0: case 0x1A1: case 0x1A2: case 0x1A3: case 0x1A4: case 0x1A5:
+    case 0x1A6: case 0x1A7: case 0x1A8: case 0x1A9: case 0x1AA: case 0x1AB:
+    case 0x1AC: case 0x1AD: case 0x1AE: case 0x1AF: case 0x1B0: case 0x1B1:
+    case 0x1B2: case 0x1B3: case 0x1B4: case 0x1B5: case 0x1B6: case 0x1B7:
+    case 0x1B8: case 0x1B9: case 0x1BA: case 0x1BB: case 0x1BC: case 0x1BD:
         break;
     }
 }

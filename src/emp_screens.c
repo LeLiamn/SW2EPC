@@ -1363,7 +1363,7 @@ int func_003B8A70(void)
 
 #pragma push
 #pragma opt_unroll_loops on
-/* 0x003B9630, 0x124 bytes. Starts the report pages. */
+/* 0x003B9630, 0x124 bytes, matching. Starts the report pages. */
 void func_003B9630(void)
 {
     u8 *p = func_003B5E90();
@@ -1375,9 +1375,10 @@ void func_003B9630(void)
     p[0x764] = 0;
     *(int *)(p + 0x73C) = 1;
     for (k = 0; k < 0x9D; k++) {
-        *(int *)(p + 0x2C + k * 8) = -1;
-        p[0x30 + k * 8] = 0xFF;
-        p[0x31 + k * 8] = 0xFF;
+        struct { u8 x[0x2C]; struct { int a; u8 b, c, d, e; } r[0x9D]; } *q = (void *)p;
+        q->r[k].a = -1;
+        q->r[k].b = 0xFF;
+        q->r[k].c = 0xFF;
     }
     func_003B8E00();
     func_001B8F60(1, 6, 1);

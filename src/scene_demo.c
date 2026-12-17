@@ -306,13 +306,14 @@ int func_001BF590(u32 stage)
     return 0;
 }
 
-/* 0x001BF5E0, 0x7D0 bytes. Sets up the demo battle: the stage, two different random forces (the
+/* 0x001BF5E0, 0x7D0 bytes, matching. Sets up the demo battle: the stage, two different random forces (the
  * "any officer" pool always second), their officers with random values, the weather or time of day
  * (one army: 20 % chance of mode 6), random formations, morale, items and flags. */
 void func_001BF5E0(int two_armies)
 {
     u32 stage, side, slot, i, weather;
-    int fixed, mode;
+    u32 fixed;
+    int mode;
     u32 forces[2];
     u32 pairs[2][2];
     u32 flags[4];
@@ -336,15 +337,17 @@ void func_001BF5E0(int two_armies)
 
     for (side = 0; side < 2; side++) {
         for (slot = 0; slot < 8;) {
-            int officer = OFFICER_NONE;
+            int officer;
 
-            if (fixed)
+        again:
+            officer = OFFICER_NONE;
+            if (fixed != 0)
                 officer = func_001BF2C0(side, slot);
             else if (slot < 6)
                 officer = func_001BF230(forces[side], slot);
             if (officer >= 0 && officer < OFFICER_NONE) {
                 if (func_00363BC0(officer) != 0)
-                    continue;                   /* already used: draw again */
+                    goto again;                 /* already used: draw again */
                 func_003620B0(side, slot, officer);
                 func_00362220(side, slot, random16() % 9001 + 1000);
                 func_003621B0(side, slot, 10000);

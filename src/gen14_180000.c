@@ -17,6 +17,10 @@ typedef unsigned int u32;
 #define SW2E_OWN_PROTO_func_0027F160   /* the original callers here see it this way */
 void func_0027F160(int, unsigned char);
 #endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0017DEA0   /* the original caller here passes a halfword */
+int func_0017DEA0(unsigned short);
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -348,29 +352,26 @@ void func_001DEC30(u8 *param_1)
     }
 }
 
-/* The optional condition of an event command: none before version 3, else a word of the
- * event's flags tested by mask (+0x50 0) or by value (1). */
-static inline int ev_cond(u8 *param_1)
+/* The optional condition of an event command (version 3 on; callers skip it before): a word of
+ * the event's flags tested by mask (+0x50 0) or by value (1). */
+static inline int ev_cond3(u8 *param_1)
 {
     u8 * puVar1;
     u8 * puVar2;
     int iStack_8;
     u32 * puVar5;
 
-    if (*(u8 *)PS2_PTR((*(int *)(param_1 + 8) + 6)) > 2) {
-        puVar1 = ((u8 *)PS2_PTR(*(ps2ptr *)(param_1 + 0x10)));
-        *(ps2ptr *)(param_1 + 0x10) = PS2_ADDR(puVar1 + 1);
-        puVar2 = ((u8 *)PS2_PTR(*(ps2ptr *)(param_1 + 0x14)));
-        *(ps2ptr *)(param_1 + 0x14) = PS2_ADDR(puVar2 + 1);
-        *(u32 *)(param_1 + 0xC) = func_001D6BD0((u32 *)(&iStack_8), (u32 *)PS2_PTR(*(u32 *)(param_1 + 0xC)), *puVar1, *puVar2);
-        puVar5 = (u32 *)PS2_PTR((*(int *)(param_1 + 4) + iStack_8));
-        if (*(u8 *)(param_1 + 0x50) == 0)
-            return *puVar5 & *(u32 *)(param_1 + 0x18);
-        if (*(u8 *)(param_1 + 0x50) == 1)
-            return *puVar5 == *(u32 *)(param_1 + 0x18);
-        return 0;
-    }
-    return 1;
+    puVar1 = ((u8 *)PS2_PTR(*(ps2ptr *)(param_1 + 0x10)));
+    *(ps2ptr *)(param_1 + 0x10) = PS2_ADDR(puVar1 + 1);
+    puVar2 = ((u8 *)PS2_PTR(*(ps2ptr *)(param_1 + 0x14)));
+    *(ps2ptr *)(param_1 + 0x14) = PS2_ADDR(puVar2 + 1);
+    *(u32 *)(param_1 + 0xC) = func_001D6BD0((u32 *)(&iStack_8), (u32 *)PS2_PTR(*(u32 *)(param_1 + 0xC)), *puVar1, *puVar2);
+    puVar5 = (u32 *)PS2_PTR((*(int *)(param_1 + 4) + iStack_8));
+    if (*(u8 *)(param_1 + 0x50) == 0)
+        return *puVar5 & *(u32 *)(param_1 + 0x18);
+    if (*(u8 *)(param_1 + 0x50) == 1)
+        return *puVar5 == *(u32 *)(param_1 + 0x18);
+    return 0;
 }
 
 /* 0x001DF890, 0x124 bytes. */
@@ -397,7 +398,7 @@ void func_001DF890(u8 *param_1)
     *(ps2ptr *)(param_1 + 0x14) = PS2_ADDR(puVar2 + 1);
     uVar3 = func_001D6BD0((u32 *)(&uStack_4), (u32 *)PS2_PTR(*(u32 *)(param_1 + 0xC)), *puVar1, *puVar2);
     *(u32 *)(param_1 + 0xC) = uVar3;
-    if (ev_cond(param_1))
+    if (*(u8 *)PS2_PTR((*(int *)(param_1 + 8) + 6)) <= 2 || ev_cond3(param_1))
         func_001DF470(uStack_2, 0, uStack_4);
 }
 
@@ -742,7 +743,13 @@ int func_00271610(float param_1, u8 *param_2)
     if ((((*(u32 *)(puVar1 + 0xC) & 0x400000) != 0) || (*puVar1 - 0xD4 < 2)) &&
           (*(short *)(g_006A3AB8 + iVar7) < 1)) {
         if (*puVar1 - 0xD4 < 2) {
+#ifdef SW2E_PC
+            /* PC guard: no target record (0); the PS2 reads low RAM at 0x22 here. */
+            if (iVar2 != 0 &&
+                  (fVar9 <= (float)(int)*(short *)((u8 *)PS2_PTR(iVar2) + 0x22)) &&
+#else
             if ((fVar9 <= (float)(int)*(short *)((u8 *)PS2_PTR(iVar2) + 0x22)) &&
+#endif
                   ((float)(int)*(short *)((u8 *)PS2_PTR(iVar2) + 0x22) < fVar9 + param_1)) {
                 return true;
             }
@@ -831,7 +838,7 @@ void func_00271870(void)
     } while (iVar3 < 0x8F);
 }
 
-/* 0x00272A70, 0xF0 bytes. */
+/* 0x00272A70, 0xF0 bytes, matching. */
 void func_00272A70(u8 *param_1)
 {
     u8 * puVar1;
@@ -843,7 +850,11 @@ void func_00272A70(u8 *param_1)
     puVar2 = ((u8 *)PS2_PTR(*(ps2ptr *)(param_1 + 0x14)));
     *(ps2ptr *)(param_1 + 0x14) = PS2_ADDR(puVar2 + 1);
     *(u32 *)(param_1 + 0xC) = func_001D6BD0((u32 *)(&t), (u32 *)PS2_PTR(*(u32 *)(param_1 + 0xC)), *puVar1, *puVar2);
+#ifdef SW2E_PC
     func_0017DEA0((u16)(u32)(50.0f * t / 60.0f));
+#else
+    func_0017DEA0(50.0f * t / 60.0f);
+#endif
 }
 
 /* 0x002D7FF0, 0x38 bytes, matching. */

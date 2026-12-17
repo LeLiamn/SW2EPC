@@ -28,6 +28,8 @@ extern u8 g_007BF6C0[2][0x18];
 extern float g_007BF6D4[];               /* the float at +0x14 of g_007BF6C0's records */
 extern int g_007BF6F0[9];
 extern int g_007BF720[2][4];
+extern u8 g_00574DE0[];                  /* the units (0x630 bytes each) */
+extern u8 g_007BF6D0[];                  /* +0x10 of g_007BF6C0's records */
 #ifdef SW2E_PC
 extern ps2ptr g_0045D838_a;   /* (small data) the overlay textures */
 #define g_0045D838 ((u8 *)PS2_PTR(g_0045D838_a))
@@ -1253,28 +1255,33 @@ void func_003DE720(int p)
         func_003E3180(t.v[p * 2], t.v[p * 2 + 1], 0, 0x80, 2, v);
 }
 
-/* 0x003DE8C0, 0x1A8 bytes. Up to five marks for each of the two counts. */
+#ifdef SW2E_PC
+#define P2_FLAG(c) ((c) ? 1 : 0)
+#else
+#define P2_FLAG(c) ((int)((c) ? (void *)1 : (void *)0))
+#endif
+typedef struct { float v[12]; } F12_003DE8C0;   /* a table copied as one block */
+typedef struct { float v[2]; } F2_003DE8C0;
+
+/* 0x003DE8C0, 0x1A8 bytes, matching. Up to five marks for each of the two counts. */
 void func_003DE8C0(int p)
 {
-    Pos6 t = g_0041CF60;
-    int step[2];
+    F12_003DE8C0 t = *(F12_003DE8C0 *)&g_0041CF60;
+    F2_003DE8C0 step = *(F2_003DE8C0 *)g_0045D0E8;
     u8 *g;
     u32 j, n, i;
+    int *q, *s;
 
-    step[0] = g_0045D0E8[0];
-    step[1] = g_0045D0E8[1];
-    g = func_0034ECA0(func_0035DCD0(p == 2) + 0x40);
+    g = func_0034ECA0(func_0035DCD0(P2_FLAG(p == 2)) + 0x40);
     if (g == 0)
         return;
-    for (j = 0; j < 2; j++) {
-        int *q = &t.v[p * 4 + j * 2];
-
+    for (j = 0, s = (int *)step.v, q = (int *)t.v + p * 4; j < 2; j++, q += 2, s++) {
         n = func_0034F140(g, j);
         if (n != 0) {
             if (n > 5)
                 n = 5;
             for (i = 0; i < n; i++)
-                func_003E31D0(q[0] + i * step[j], q[1], 0, 0x80, 2, j);
+                func_003E31D0(q[0] + i * *s, q[1], 0, 0x80, 2, j);
         }
     }
 }
@@ -1325,25 +1332,29 @@ void func_003E27A0(int a, int k);
 #define LINKABLE(u) (!(*(u32 *)(PS2_LOADP(u8 *, ((u) + 0x210)) + 0x18) & 0x8000000))
 #define COMBO_FLAG(u) ((*(u32 *)(PS2_LOADP(u8 *, ((u) + 0x210)) + 0x18) & 0x400000) != 0)
 
-/* 0x003E1DD0, 0x18C bytes. Finds the units near each player (up to three, within 300). */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x003E1DD0, 0x18C bytes, matching. Finds the units near each player (up to three, within 300). */
 void func_003E1DD0(void)
 {
     int p;
+    u8 *s = g_00669D60, *u = g_00574DE0, *g = (u8 *)g_007BF720;
 
-    for (p = 0; p < 2; p++) {
-        if (*(int *)(g_00669D60 + 0xA0 + p * 0x48) != 0) {
-            u32 t[3], n, j = 0;
+    for (p = 0; p < 2; p++, s += 0x48, u += 0x630, g += 0x10) {
+        if (*(int *)(s + 0xA0) != 0) {
+            u32 t[3], n, j;
 
             func_00118850((unsigned char *)(t), 0xC);
-            n = func_003E1930(300.0f, (u8 *)PS2_PTR(0x574DE0) + p * 0x630, t);
-            for (; j < n; j++)
-                g_007BF720[p][j] = t[j];
+            n = func_003E1930(300.0f, u, t);
+            for (j = 0; j < n; j++)
+                ((int *)g)[j] = t[j];
             for (; j < 3; j++)
-                g_007BF720[p][j] = 0;
-            g_007BF720[p][3] = n;
+                ((int *)g)[j] = 0;
+            ((int *)g)[3] = n;
         }
     }
 }
+#pragma pop
 
 /* 0x003E2020, 0x110 bytes, matching. Whether units `u` and `w` can link. */
 int func_003E2020(u8 *u, u8 *w)
@@ -1564,73 +1575,89 @@ u8 func_003E2640(u8 *u)
     return v;
 }
 
-/* 0x003E2870, 0x2BC bytes. Player `p`'s combination bonus (0.1 more for each kind of link). */
+typedef struct { float v[3]; } F3_003E2870;   /* a table copied as one block */
+
+/* 0x003E2870, 0x2BC bytes, matching. Player `p`'s combination bonus (0.1 more for each kind of link). */
 void func_003E2870(int p)
 {
-    u32 n = func_003E2E80(p), i, j;
-    ps2ptr *list = (ps2ptr *)g_007BF6C0[p];   /* PS2 addresses */
-    int b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0;
+    F3_003E2870 t = *(F3_003E2870 *)g_0041D018;
+    u32 n = func_003E2E80(p);
+    u32 i, j;
+    u8 **g;
     float f;
+    u8 **h;
+    ps2ptr *list;
+    u8 bits;
 
     if (n < 2)
         return;
-    f = g_0041D018[n - 2];
-    for (i = 0; i < 4; i++) {
+    f = t.v[n - 2];
+    bits = 0;
+    for (i = 0, list = (ps2ptr *)g_007BF6C0[p]; i < 4; i++) {
         if (list[i] != 0) {
-            u8 **g = (u8 **)PS2_PTR(func_003B0340(UNIT_OFF((u8 *)PS2_PTR(list[i]))));
-
+            g = (u8 **)PS2_PTR(func_003B0340(g_00693970 + *(short *)((u8 *)PS2_PTR(list[i]) + 0x178) * 0xC0 + 0x100C0));
             if (func_0033B4E0(g) != 0)
-                b5 = 1;
+                bits |= 8;
             for (j = i + 1; j < 4; j++) {
                 if (list[j] != 0) {
-                    u8 **h = (u8 **)PS2_PTR(func_003B0340(UNIT_OFF((u8 *)PS2_PTR(list[j]))));
-
+                    h = (u8 **)PS2_PTR(func_003B0340(g_00693970 + *(short *)((u8 *)PS2_PTR(list[j]) + 0x178) * 0xC0 + 0x100C0));
                     if (func_0033BBD0(g, h) != 0)
-                        b1 = 1;
+                        bits |= 1;
                     if (func_0033BBF0(g, h) != 0)
-                        b2 = 1;
+                        bits |= 2;
                     if (func_0033BC10(g, h) != 0)
-                        b4 = 1;
+                        bits |= 4;
                     if (func_0033BCF0(g, h) != 0)
-                        b3 = 1;
+                        bits |= 0x10;
                 }
             }
         }
     }
-    if (b1 || b2 || b3) {
+    if ((bits & 1) || (bits & 2) || (bits & 0x10)) {
         f += 0.1f;
         func_003E27A0(p, 0);
     }
-    if (b4) {
+    if (bits & 4) {
         f += 0.1f;
         func_003E27A0(p, 1);
     }
-    if (b5) {
+    if (bits & 8) {
         f += 0.1f;
         func_003E27A0(p, 2);
     }
-    *(float *)(g_007BF6C0[p] + 0x14) = f;
+    *(float *)((u8 *)g_007BF6D4 + p * 0x18) = f;
 }
 
 /* 0x003E2B30, 0x12C bytes. Collects player `p`'s linked units. */
 void func_003E2B30(int p)
 {
-    ps2ptr *list = (ps2ptr *)g_007BF6C0[p];   /* PS2 addresses */
-    u32 n = 0, j;
+    u32 j;
+    u32 n;
+    ps2ptr *out;
+    u8 *u;
+    ps2ptr *list;
 
+    list = (ps2ptr *)g_007BF6C0[p];   /* PS2 addresses */
+    out = list;
+    u = g_00574DE0 + p * 0x630;
+    n = 0;
     for (j = 0; j < 4; j++) {
-        u8 *e = (u8 *)PS2_PTR(0x574DE0) + p * 0x630;
+        u8 *e;
 
-        if (j != 0)
+        if (j == 0)
+            e = u;
+        else
             e = (u8 *)PS2_PTR(func_003E1F60(p, j - 1));
-        if (e != 0 && (e[0x19C] & 2) != 0)
-            list[n++] = PS2_ADDR(e);
+        if (e != 0 && ((SBits8 *)(e + 0x19C))->f1) {
+            *out++ = PS2_ADDR(e);
+            n++;
+        }
     }
     if (n < 2) {
         func_00118850((unsigned char *)(list), 0x10);
     } else {
         func_003E2870(p);
-        g_007BF6C0[p][0x10] = n - 2;
+        g_007BF6D0[p * 0x18] = n - 2;
     }
     func_003E1DD0();
 }
@@ -1813,8 +1840,8 @@ void func_003E4B30(void)
 /* The gallery viewer's frame, battle start lists, the stage's script file and the battle time
  * (parts of 0x003E4DA0-0x003E5EC4). */
 
-extern short g_007BF740[2];
-extern u8 g_007BF74C, g_007BF76C;
+extern short g_007BF740[];
+extern u8 g_007BF74C[], g_007BF76C[];
 #ifdef SW2E_PC
 extern ps2ptr g_007BF750_a;
 #define g_007BF750 ((u8 *)PS2_PTR(g_007BF750_a))
@@ -1877,12 +1904,12 @@ void func_003E4DA0(void)
         u8 *w = func_002EE590();
 
         g_007BF770_SET(w);
-        b = func_001AE550(g_007BF768[0], w, g_007BF760, &g_007BF76C, 0);
-        g_007BF76D[0] = (g_007BF76D[0] & 0xFE) | (b & 1);
-        if ((b & 1) != 0) {
+        b = func_001AE550(g_007BF768[0], w, g_007BF760, g_007BF76C, 0);
+        ((SBits8 *)g_007BF76D)->f0 = b;
+        if (((SBits8 *)g_007BF76D)->f0) {
             k = func_002ED160();
             if (k < 0x14) {
-                g_007BF76D[0] &= 0xFE;
+                ((SBits8 *)g_007BF76D)->f0 = 0;
                 g_007BF770[0x13] = k;
             } else {
                 g_007BF770[0x13] = 0x16;
@@ -1893,8 +1920,8 @@ void func_003E4DA0(void)
     func_003E48A0();
     func_003E4B30();
     g_007BF750_SET(func_002EE5A0());
-    b = func_001AE550(g_007BF748[0], g_007BF750, g_007BF740, &g_007BF74C, 0);
-    g_007BF74D[0] = (g_007BF74D[0] & 0xFE) | (b & 1);
+    b = func_001AE550(g_007BF748[0], g_007BF750, g_007BF740, g_007BF74C, 0);
+    ((SBits8 *)g_007BF74D)->f0 = b;
     k = *(short *)(p + 0xE) + *(short *)(p + 0xC);
     if (*(int *)p == 1)
         k += 0xE;
@@ -2090,7 +2117,7 @@ extern u8 *g_0072C868[];
 #define g_0072C868_SET(v) (g_0072C868 = (v))
 #endif
 extern u8 g_007BF8C0[], g_007BF7A0[], g_007BFA80[];
-extern u8 g_00693703, g_0069382B, g_00693953;
+extern u8 g_00693703[], g_0069382B[], g_00693953[];
 extern char g_0045C6E0[];
 #ifdef SW2E_PC
 extern ps2ptr g_0045D2C0_a;
@@ -2281,20 +2308,27 @@ void func_003E7260(void)
         g_007BF7D8[0] |= 8;
 }
 
-/* 0x003E7310, 0x120 bytes. Sets up the horse model for list `k`. */
+/* Whether `s` is one of the three horse sizes. */
+static inline int horse_size_ok(int s)
+{
+    return s >= 0 && s < 3;
+}
+
+/* 0x003E7310, 0x120 bytes, matching. Sets up the horse model for list `k`. */
 void func_003E7310(int k)
 {
     int s = func_0036B330();
+    int ok = horse_size_ok(s);
 
-    g_0072C860_SET(g_0045D848[s >= 3]);
+    g_0072C860_SET(g_0045D848[!ok]);
     g_0072C868_SET(g_007BFB00[s]);
-    *(int *)PS2_PTR(0x70000D60) = k == 0 ? 5 : 0xC;
+    *(int *)PS2_PTR(0x70000D60) = k != 0 ? 0xC : 5;
     func_0017A920(g_007BF8C0);
     func_001CB810(g_007BF7A0, 0x30);
-    func_001C8620(g_007BF7A0, s < 3 ? 0xF5 : 0xF6, g_007BFA80, 0, 0x80024);
-    g_00693703 |= 0x80;
-    g_0069382B |= 0x80;
-    g_00693953 |= 0x80;
+    func_001C8620(g_007BF7A0, ok ? 0xF5 : 0xF6, g_007BFA80, 0, 0x80024);
+    g_00693703[0] |= 0x80;
+    g_0069382B[0] |= 0x80;
+    g_00693953[0] |= 0x80;
 }
 
 /* 0x003E7430, 0x40 bytes, matching. Draws it with its own camera. */

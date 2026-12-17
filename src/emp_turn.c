@@ -426,92 +426,150 @@ int func_003A3F20(void);
  * list func_002F87A0 whose debut month (0x002F2F40) has come joins a relative's side: a
  * relative of rank 1-2 (0x002F3BB0) by 0x002F77A0 first, else the first family list
  * (0x002F77F0) or the second (0x002F78C0), preferring one with 0x002F3DC0 3, then the lowest
- * 0x002F2FE0 (lowest number on ties). With no relative, or one with 0x002F3DC0 set, it appears
+ * 0x002F2FE0 (lowest number on ties). With no relative, or one with 0x002F3DC0 0, it appears
  * on its own (0x00321A20). A relative on a computer force takes it in (0x00309C30) while that
  * force has fewer than 6 officers per province and fewer than 3 found per province (0x002F80C0),
  * else it appears near the relative; one on the player's force is offered by notice 8 (the last
  * such officer). */
+static inline int new_ofc_ok(int v)
+{
+    return v >= 0 && v < 0x19F;
+}
+
+static inline int new_rel_ok(int r)
+{
+    int ok = 0;
+
+    if (r < 0)
+        ;
+    else if (r < 0x19F)
+        ok = 1;
+    return ok;
+}
+
 int func_00321B10(void)
 {
-    u32 *offs = func_002F7B10(), fresh[0x1A0];
-    int fam1[0x1A0], fam2[0x1A0];
-    int n, k, nf = 0;
-    u32 offer = 0x19F;
-    int offer_rel = 0x19F, offer_near = 0;
+    int offer_rel;
+    int nf;
+    int k;
+    int rel;
+    int near;
+    int prov;
+    int i;
+    int n;
+    int offer;
+    u32 *offs = func_002F7B10();
+    int m;
+    u32 fresh[0x1A0];
+    int n1;
+    int f;
+    int cnt;
+    int n2;
+    int fam1[0x1A0];
+    int found;
+    int fam2[0x1A0];
+    int stop = 0;                       /* (never set: the original keeps a dead stop flag on the stack) */
+    int solo;
+    int *l;
+    int offer_near;
+    int r;
 
     if (func_00327CC0() != 0)
         return 0;
+    nf = 0;
     n = func_002F7D90(0, func_002F87A0, 0, 0, 0, 0);
     for (k = 0; k < n; k++, offs++) {
-        if (*offs < 0x19F && func_002F2F40(*offs) <= (u32)func_00327C80())
+        if (new_ofc_ok(*offs) && func_002F2F40(*offs) <= (u32)func_00327C80())
             fresh[nf++] = *offs;
     }
     if (nf == 0)
         return 0;
+    offer_near = 0;
+    offer = 0x19F;
+    offer_rel = 0x19F;
     for (k = 0; k < nf; k++) {
-        u32 o = fresh[k];
-        int found = 0, n1 = 0, n2 = 0, rel = 0, r, near, solo;
-
-        if (o >= 0x19F)
+        if (!new_ofc_ok(fresh[k]))
             continue;
+        cnt = 0;
+        found = 0;
+        n1 = 0;
+        n2 = 0;
         for (r = 0; r < 0x19F; r++) {
-            if (func_002F3BB0(r) > 0 && func_002F3BB0(r) < 3) {
-                if (func_002F77A0(o, r) != 0) {
+            if (new_rel_ok(r) && func_002F3BB0(r) > 0 && func_002F3BB0(r) < 3) {
+                if (func_002F77A0(fresh[k], r) != 0) {
                     found = 1;
                     rel = r;
+                    cnt = found;
                     break;
                 }
-                if (func_002F77F0(o, r) != 0)
+                if (func_002F77F0(fresh[k], r) != 0) {
                     fam1[n1++] = r;
-                if (func_002F78C0(o, r) != 0)
+                }
+                if (func_002F78C0(fresh[k], r) != 0) {
                     fam2[n2++] = r;
+                }
             }
         }
         if (!found) {
             if (n1 == 0 && n2 == 0) {
-                found = 0;
+                cnt = 0;
             } else {
-                int *l = n1 > 0 ? fam1 : fam2, i;
-
-                found = n1 > 0 ? n1 : n2;
-                for (i = 0; i < found; i++) {
+                if (n1 > 0) {
+                    l = fam1;
+                    cnt = n1;
+                } else if (n2 > 0) {
+                    l = fam2;
+                    cnt = n2;
+                }
+                for (i = 0; i < cnt; i++) {
                     if (func_002F3DC0(l[i]) == 3) {
                         rel = l[i];
                         break;
                     }
                     if (i == 0)
                         rel = l[i];
-                    else if ((int)func_002F2FE0(l[i]) < (int)func_002F2FE0(l[i - 1])
-                             || ((int)func_002F2FE0(l[i]) == (int)func_002F2FE0(l[i - 1])
-                                 && l[i] < l[i - 1]))
+                    else if ((int)func_002F2FE0(l[i]) < (int)func_002F2FE0(l[i - 1]))
+                        rel = l[i];
+                    else if ((int)func_002F2FE0(l[i]) == (int)func_002F2FE0(l[i - 1]) && l[i] < l[i - 1])
                         rel = l[i];
                 }
             }
         }
-        if (found == 0) {
+        if (cnt != 0) {
+            near = 1;
+            if (func_002F3DC0(rel) == 0)
+                solo = 1;
+            else
+                solo = 0;
+        } else {
             near = 0;
             solo = 1;
-        } else {
-            near = 1;
-            solo = func_002F3DC0(rel) != 0;
         }
-        if (solo) {
-            func_00321A20(o, rel, near);
-        } else if (func_002FB2A0(func_002F4080(rel)) == 0) {
-            int prov = func_002F5CC0(rel), f = func_002F4080(rel);
-            int m = func_002F7D90(0, func_002F80C0, f, 0, 1, 0);
+        if (solo)
+            func_00321A20(fresh[k], rel, near);
+        if (!solo) {
+            if (func_002FB2A0(func_002F4080(rel)) != 0) {
+                offer_near = near;
+                offer_rel = rel;
+                offer = fresh[k];
+            } else {
+                prov = func_002F5CC0(rel);
+                f = func_002F4080(rel);
+                m = func_002F7D90(0, func_002F80C0, f, 0, 1, 0);
 
-            if (func_002FB430(f) < func_002FB3B0(f) * 6 && m < func_002FB3B0(f) * 3)
-                func_00309C30(o, func_0030AFF0(prov), prov);
-            else
-                func_00321A20(o, rel, near);
-        } else {
-            offer = o;
-            offer_near = near;
-            offer_rel = rel;
+                if (func_002FB430(f) >= func_002FB3B0(f) * 6)
+                    func_00321A20(fresh[k], rel, near);
+                else if (m >= func_002FB3B0(f) * 3)
+                    func_00321A20(fresh[k], rel, near);
+                else
+                    func_00309C30(fresh[k], func_0030AFF0(prov), prov);
+            }
+            if (stop)
+                break;
+            stop = 0;
         }
     }
-    if (offer < 0x19F)
+    if (new_ofc_ok(offer))
         func_0030E390(8, offer, offer_rel, offer_near, 0, 0);
     return 0;
 }

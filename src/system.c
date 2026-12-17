@@ -84,12 +84,12 @@ extern void (*g_0045D198)(int line);
 #endif
 #ifdef SW2E_PC
 extern ps2ptr g_0045D19C_a;          /* called before waiting for the frame */
-#define g_0045D19C ((void (*)(void))PS2_FUNC(g_0045D19C_a))
+#define g_0045D19C ((void (*)(u32 line))PS2_FUNC(g_0045D19C_a))
 #define g_0045D19C_SET(f) (g_0045D19C_a = PS2_CODE(f))
 #else
-extern void (*g_0045D19C)(void);
+extern void (*g_0045D19C)(u32 line);
 #define g_0045D19C_a (*(ps2ptr *)&g_0045D19C)
-#define g_0045D19C_SET(f) (g_0045D19C = (f))
+#define g_0045D19C_SET(f) (g_0045D19C = (void (*)(u32))(f))
 #endif
 #ifdef SW2E_PC
 extern ps2ptr g_0045D1A0_a;          /* called by func_00102380 */
@@ -101,9 +101,9 @@ extern void (*g_0045D1A0)(void);
 #define g_0045D1A0_SET(f) (g_0045D1A0 = (f))
 #endif
 extern int g_0045D1A4;                    /* frames */
-extern int g_0045D1A8;                    /* 1: waiting for the frame */
+extern volatile int g_0045D1A8;                    /* 1: waiting for the frame */
 extern volatile int g_0045D1AC;           /* 1: flip at vblank */
-extern int g_0045D1B0;                    /* the frame semaphore */
+extern volatile int g_0045D1B0;                    /* the frame semaphore */
 extern float g_0045D1B4, g_0045D1B8, g_0045D1BC, g_0045D1C0;
 extern int g_0045D1C4;                    /* draw (see main.c) */
 extern int g_0045D1C8;                    /* the display mode (0 full height, 1 half) */
@@ -117,7 +117,7 @@ extern ps2ptr g_0045D1E4;                 /* the VIF1 DMA channel's control */
 #define VIF1_CHAN ((u8 *)PS2_PTR(g_0045D1E4))
 extern int g_0045D1E8;                    /* the screen offset (y, -24..24) */
 extern int g_0045D1EC;                    /* the screen offset (x, -24..24) */
-extern u32 g_0045D1F0;                    /* the field (GS_CSR bit 13) */
+extern volatile u32 g_0045D1F0;                    /* the field (GS_CSR bit 13) */
 extern int g_0045D1F4;                    /* the packet buffers' size */
 #ifdef SW2E_PC
 extern ps2ptr g_0045D1F8_a[2];            /* the two packet buffers (u32 *) */
@@ -139,7 +139,7 @@ extern u8 g_00400B80[];                   /* an initial GS packet (10 quadwords)
 void func_002E6260(void);
 void func_001C7730(void);
 void func_002D8030(void);
-void func_00127000(u8 *env, int x, int w, u16 h, int a, int b, int c);
+void func_00127000(u8 *env, int x, int w, short h, int a, int b, int c);
 void func_00125988(u8 *env, int a, int w, int h, int b, int c);
 int func_001265F0(int a, int b);
 void func_0011B3E8(int channel, void *data, u32 qwc);
@@ -151,8 +151,8 @@ int func_00131EA0(void);
 void func_00131EF0(void);
 void func_0011B690(u8 *channel);
 void func_00125870(void);
-void func_00126D10(u8 *env, int a, int b, u16 field);
-void func_00126F78(u8 *env, int a, int b, u16 field);
+void func_00126D10(u8 *env, int a, int b, short field);
+void func_00126F78(u8 *env, int a, int b, short field);
 void func_001272E8(u8 *env, u32 field);
 void func_0011B380(u8 *channel, u32 *chain);
 int func_0010B198(int (*handler)(int), int a);
@@ -205,26 +205,40 @@ void func_00100870(void *file, const char *path, int c)
         ;
 }
 
-/* 0x001008C0, 0xB8 bytes. Sorts the queue by the sum of the first two words. */
+#pragma push
+#pragma opt_loop_invariants off
+/* 0x001008C0, 0xB8 bytes, matching. Sorts the queue by the sum of the first two words. */
 void func_001008C0(void)
 {
+    int n = g_0045D180;
+    int i;
+    int j;
     Request *p = g_0045D8F0;
-    int i, j;
 
-    for (i = 0; i < g_0045D180 - 1; i++, p++) {
-        Request *q = p;
+    for (i = 0; i < n - 1; i++, p++) {
+        Request *q = p + 1;
 
-        for (j = i + 1; j < g_0045D180; j++) {
-            q++;
-            if (q->a + q->b < p->a + p->b) {
-                Request t = *p;
+        for (j = i + 1; j < n; j++, q++) {
+            if (p->a + p->b > q->a + q->b) {
+                u32 t;
 
-                *p = *q;
-                *q = t;
+                t = p->a;
+                p->a = q->a;
+                q->a = t;
+                t = p->b;
+                p->b = q->b;
+                q->b = t;
+                t = p->c;
+                p->c = q->c;
+                q->c = t;
+                t = p->d;
+                p->d = q->d;
+                q->d = t;
             }
         }
     }
 }
+#pragma pop
 
 /* 0x00100980, 0xA8 bytes, matching. Sends the queue (sorted, ended by -1) when the IOP is free. */
 void func_00100980(void)
@@ -389,59 +403,77 @@ int func_00100FC0(void) { return g_0045D1D4; }     /* 0x00100FC0, 0x8 bytes, mat
 float func_00100FD0(void) { return g_0045D1D0; }   /* 0x00100FD0, 0x8 bytes, matching. */
 int func_00100FE0(void) { return g_0045D1CC; }     /* 0x00100FE0, 0x8 bytes, matching. the y origin */
 
+typedef struct {                         /* PMODE (low two bytes) */
+    u8 en1 : 1;
+    u8 en2 : 1;
+    u8 crtmd : 3;
+    u8 mmod : 1;
+    u8 amod : 1;
+    u8 slbg : 1;
+    u8 alp;
+} GsPmode;
+typedef struct { u16 fbp : 9; } GsFbp;   /* the base field of DISPFB / FRAME / ZBUF */
+typedef struct { u64 data, addr; } GsAd; /* one A+D qword */
+#define DB_PMODE(o) ((GsPmode *)(g_00500130 + (o)))
+#define DB_FBP(o) ((GsFbp *)(g_00500130 + (o)))->fbp
+
 /* 0x00100FF0, 0x40C bytes. Sets the display up: mode 0 full height (448 lines, scale 1), else
  * half height (224, scale 2); both environments, the offset, then the frame's GS registers
  * (SCISSOR 0x40 / 0x41 over the screen). */
 void func_00100FF0(int mode)
 {
     u64 packet[8];
-    u16 field;
+    GsAd *q = (GsAd *)packet;
+    GsPmode *pm;
 
     g_0045D1C8 = mode;
     if (mode == 0) {
+        g_0045D1DC = 0x200;
         g_0045D1D4 = 0x1C0;
+        g_0045D1D8 = 512.0f;
         g_0045D1D0 = 448.0f;
         g_0045D1CC = 0xB0;
         g_70000154 = 1;
     } else {
+        g_0045D1DC = 0x200;
         g_0045D1D4 = 0xE0;
+        g_0045D1D8 = 512.0f;
         g_0045D1D0 = 224.0f;
         g_0045D1CC = 0x78;
         g_70000154 = 2;
     }
-    g_0045D1DC = 0x200;
-    g_0045D1D8 = 512.0f;
-    func_00127000(g_00500130, 0, 0x200, (u16)g_0045D1D4, 2, 0x3A, 1);
+    func_00127000(g_00500130, 0, 0x200, g_0045D1D4, 2, 0x3A, 1);
     *(u64 *)(g_00500130 + 0x180) = 0x3F80000080000000ULL;
     *(u64 *)(g_00500130 + 0x2F0) = 0x3F80000080000000ULL;
     func_00125988(g_00500130, 0, 0x200, 0x100, 0, 0);
     func_00125988(g_00500130 + 0x28, 0, 0x200, 0x100, 0, 0);
-    *(u16 *)(g_00500130 + 0x38) &= 0xFE00;
-    *(u16 *)(g_00500130 + 0x10) &= 0xFE00;
-    *(u16 *)(g_00500130 + 0x1D0) = (*(u16 *)(g_00500130 + 0x1D0) & 0xFE00) | 0x40;
-    *(u16 *)(g_00500130 + 0x60) = (*(u16 *)(g_00500130 + 0x60) & 0xFE00) | 0x40;
-    *(u16 *)(g_00500130 + 0x250) = (*(u16 *)(g_00500130 + 0x250) & 0xFE00) | 0x40;
-    *(u16 *)(g_00500130 + 0xE0) = (*(u16 *)(g_00500130 + 0xE0) & 0xFE00) | 0x40;
-    field = (u16)g_0045D1CC & 0x1FF;
-    *(u16 *)(g_00500130 + 0x1E0) = (*(u16 *)(g_00500130 + 0x1E0) & 0xFE00) | field;
-    *(u16 *)(g_00500130 + 0x70) = (*(u16 *)(g_00500130 + 0x70) & 0xFE00) | field;
-    *(u16 *)(g_00500130 + 0x260) = (*(u16 *)(g_00500130 + 0x260) & 0xFE00) | field;
-    *(u16 *)(g_00500130 + 0xF0) = (*(u16 *)(g_00500130 + 0xF0) & 0xFE00) | field;
-    g_00500130[1] = 0x80;
-    g_00500130[0x29] = 0x80;
-    g_00500130[0] = (g_00500130[0] & 0x5C) | 0x20;
-    g_00500130[0x28] = (g_00500130[0x28] & 0x5C) | 0x20;
+    DB_FBP(0x10) = DB_FBP(0x38) = 0;
+    DB_FBP(0x60) = DB_FBP(0x1D0) = 0x40;
+    DB_FBP(0xE0) = DB_FBP(0x250) = 0x40;
+    DB_FBP(0x70) = DB_FBP(0x1E0) = g_0045D1CC;
+    DB_FBP(0xF0) = DB_FBP(0x260) = g_0045D1CC;
+    DB_PMODE(0)->en1 = 0;
+    DB_PMODE(0)->en2 = 0;
+    DB_PMODE(0)->mmod = 1;
+    DB_PMODE(0)->slbg = 0;
+    DB_PMODE(0)->alp = 0x80;
+    pm = DB_PMODE(0x28);
+    pm->en1 = 0;
+    pm->en2 = 0;
+    pm->mmod = 1;
+    DB_PMODE(0x28)->alp = 0x80;
+    pm->slbg = 0;
     FlushCache(0);
     func_00100E10(g_00500130);
     func_001265F0(0, 0);
-    packet[0] = 0x1000000000008002ULL;
-    packet[1] = 0x0E;
-    packet[2] = (u64)(func_00100FB0() - 1) << 16 | (u64)(func_00100FC0() - 1) << 48;
-    packet[3] = 0x40;
-    packet[4] = (u64)(func_00100FB0() - 1) << 16 | (u64)(func_00100FC0() - 1) << 48;
-    packet[5] = 0x41;
+    q->data = 0x1000000000008002ULL;
+    q->addr = 0x0E;
+    (++q)->data = (u64)(func_00100FB0() - 1) << 16 | (u64)(func_00100FC0() - 1) << 48;
+    q->addr = 0x40;
+    (++q)->data = (u64)(func_00100FB0() - 1) << 16 | (u64)(func_00100FC0() - 1) << 48;
+    q->addr = 0x41;
     FlushCache(0);
-    func_0011B3E8(g_0045D1E0, packet, 3);
+    func_0011B3E8(g_0045D1E0, packet, ((u32)((u8 *)(q + 1) - (u8 *)packet) + 15 & ~15) >> 4);
     func_001265F0(0, 0);
 }
 
@@ -477,7 +509,7 @@ u32 *func_001014E0(int i)
     return PKT(i);
 }
 
-/* 0x00101500, 0x1A0 bytes. A packet that clears a 64-wide strip at `x` (height `h`) with
+/* 0x00101500, 0x1A0 bytes, matching. A packet that clears a 64-wide strip at `x` (height `h`) with
  * texture `tex` (FRAME 0x42, TEST 0x47, PRIM 0x14, then a sprite). */
 void func_00101500(u64 *p, int x, int h, u64 tex, u64 alpha, u64 test, u64 prim, u64 rgbaq, int y)
 {
@@ -494,10 +526,10 @@ void func_00101500(u64 *p, int x, int h, u64 tex, u64 alpha, u64 test, u64 prim,
     func_00118850((unsigned char *)(p + 10), 0x40);
     p[10] = 0x156;
     p[11] = tex;
-    p[12] = (u64)(h - 1) << 34 | (u64)x << 4 | 10 | (u64)(x + 0x3F) << 14;
+    p[12] = (u64)x << 4 | 10 | (u64)(x + 0x3F) << 14 | (u64)(h - 1) << 34;
     p[13] = rgbaq;
-    p[15] = (u64)((x + 0x700) * 0x10) | (u64)(y + 0x7800) << 16;
-    p[17] = (u64)((x + 0x740) * 0x10) | (u64)(y + 0x8800) << 16;
+    p[15] = (u64)((x + 0x700) << 4) | (u64)(y + 0x7800) << 16;
+    p[17] = (u64)((x + 0x740) << 4) | (u64)(y + 0x8800) << 16;
     p[14] = (u64)(x * 0x10 + 8) | 0x80000;
     p[16] = (u64)((x + 0x40) * 0x10 + 8) | (u64)(h * 0x10 + 8) << 16;
 }
@@ -521,34 +553,32 @@ void func_00101740(u64 *p, u8 *env, u16 w, u16 h, int fbp)
     ((struct { u16 fbp : 9; u16 rest : 7; } *)env)->fbp = fbp;
 }
 
-/* 0x001017D0, 0x220 bytes. Prepares the clear packets: per buffer, eight strips drawn, eight
- * blended; and the half-height packet's eight strips. */
+/* 0x001017D0, 0x220 bytes, matching. Prepares the clear packets: per buffer, eight strips drawn, eight
+ * blended (y offsets b * 8 and b * 8 + 8); and the half-height packet's eight strips. */
 void func_001017D0(void)
 {
-    int b, i;
+    int b;
+    int i;
+    u8 *packet;
+    u64 tex;
 
     for (b = 0; b < 2; b++) {
-        u8 *packet = g_0045E900[b];
-        u64 tex;
-
+        packet = g_0045E900[b];
         func_00101740((u64 *)packet, packet + 0x10, 0x200, 0x100, 0);
         tex = func_001016A0(0x200, 0x1C0, 0x40);
         for (i = 0; i < 8; i++)
             func_00101500((u64 *)(packet + 0x90 + i * 0x120), i * 0x40, 0x1C0, tex,
-                          0x8000000000ULL, 0x3000D, 0x60, 0x3F80000080808080ULL, 0);
+                          0x8000000000ULL, 0x3000D, 0x60, 0x3F80000080808080ULL, b * 8);
         for (i = 0; i < 8; i++)
             func_00101500((u64 *)(packet + 0x120 + i * 0x120), i * 0x40, 0x1C0, tex,
-                          0x8000000044ULL, 0x3000D, 0x60, 0x3F80000040808080ULL, 0);
+                          0x8000000044ULL, 0x3000D, 0x60, 0x3F80000040808080ULL, b * 8 + 8);
     }
-    {
-        u64 tex;
-
-        func_00101740((u64 *)g_0045FC20, g_0045FC20 + 0x10, 0x200, 0x100, 0);
-        tex = func_001016A0(0x200, 0xE0, 0x40);
-        for (i = 0; i < 8; i++)
-            func_00101500((u64 *)(g_0045FC20 + 0x90 + i * 0x90), i * 0x40, 0xE0, tex,
-                          0x8000000000ULL, 0x3000D, 0x60, 0x3F80000080808080ULL, 0);
-    }
+    packet = g_0045FC20;
+    func_00101740((u64 *)packet, g_0045FC20 + 0x10, 0x200, 0x100, 0);
+    tex = func_001016A0(0x200, 0xE0, 0x40);
+    for (i = 0; i < 8; i++)
+        func_00101500((u64 *)(packet + 0x90 + i * 0x90), i * 0x40, 0xE0, tex,
+                      0x8000000000ULL, 0x3000D, 0x60, 0x3F80000080808080ULL, 0);
     FlushCache(0);
 }
 
@@ -570,42 +600,43 @@ void func_001019F0(void)
     func_001017D0();
 }
 
-/* 0x00101A80, 0x19C bytes. The default GS state: 13 registers (PRMODECONT, ALPHA, ..., the two
+/* 0x00101A80, 0x19C bytes, matching. The default GS state: 13 registers (PRMODECONT, ALPHA, ..., the two
  * SCISSORs' frames at the display's origin). */
 void func_00101A80(void)
 {
-    u64 packet[28];
+    u64 packet[64];
+    GsAd *q = (GsAd *)packet;
 
-    packet[0] = 0x100000000000800DULL;
-    packet[1] = 0x0E;
-    packet[2] = 1;
-    packet[3] = 0x46;
-    packet[4] = 0x6051273751603727ULL;
-    packet[5] = 0x44;
-    packet[6] = 0;
-    packet[7] = 0x45;
-    packet[8] = 0;
-    packet[9] = 0x49;
-    packet[10] = 1;
-    packet[11] = 0x1A;
-    packet[12] = 0;
-    packet[13] = 0x22;
-    packet[14] = 0x80;
-    packet[15] = 0x3B;
-    packet[16] = 0;
-    packet[17] = 0x4A;
-    packet[18] = 0x60;
-    packet[19] = 0x14;
-    packet[20] = (u32)func_00100FE0() | 0x3A000000;
-    packet[21] = 0x4E;
-    packet[22] = 0;
-    packet[23] = 0x4B;
-    packet[24] = 0x60;
-    packet[25] = 0x15;
-    packet[26] = (u32)func_00100FE0() | 0x3A000000;
-    packet[27] = 0x4F;
+    q->data = 0x100000000000800DULL;
+    q->addr = 0x0E;
+    (++q)->data = 1;
+    q->addr = 0x46;
+    (++q)->data = 0x6051273751603727ULL;
+    q->addr = 0x44;
+    (++q)->data = 0;
+    q->addr = 0x45;
+    (++q)->data = 0;
+    q->addr = 0x49;
+    (++q)->data = 1;
+    q->addr = 0x1A;
+    (++q)->data = 0;
+    q->addr = 0x22;
+    (++q)->data = 0x80;
+    q->addr = 0x3B;
+    (++q)->data = 0;
+    q->addr = 0x4A;
+    (++q)->data = 0x60;
+    q->addr = 0x14;
+    (++q)->data = (u64)(u32)func_00100FE0() | 0x3A000000;
+    q->addr = 0x4E;
+    (++q)->data = 0;
+    q->addr = 0x4B;
+    (++q)->data = 0x60;
+    q->addr = 0x15;
+    (++q)->data = (u64)(u32)func_00100FE0() | 0x3A000000;
+    q->addr = 0x4F;
     FlushCache(0);
-    func_0011B3E8(g_0045D1E0, packet, 14);
+    func_0011B3E8(g_0045D1E0, packet, ((u32)((u8 *)(q + 1) - (u8 *)packet) + 15 & ~15) >> 4);
     func_001265F0(0, 0);
 }
 
@@ -625,20 +656,28 @@ int func_00101C20(int cause)
     return cause;
 }
 
-/* 0x00101C90, 0x384 bytes. The frame flip: waits for the previous VIF1 transfer (after a
+typedef struct {                         /* a DMA channel's CHCR (low byte) */
+    u8 dir : 1;
+    u8 pad : 1;
+    u8 mod : 2;
+    u8 asp : 2;
+    u8 tte : 1;
+    u8 tie : 1;
+} DmaChcr;
+
+/* 0x00101C90, 0x384 bytes, matching. The frame flip: waits for the previous VIF1 transfer (after a
  * time-out, a reset), sends the next frame's clear packet, switches the display buffer (field
  * `g_0045D1F0`), and when `flip` starts the other packet buffer (a new DMA chain: VIF FLUSHA,
  * DIRECT 5, a GIF packet). */
 void func_00101C90(int flip, int in_interrupt)
 {
-    u32 field;
-    u8 *env;
+    int field;
 
     if (func_001265F0(1, 0) != 0) {               /* the previous transfer is not over */
-        int stopped = in_interrupt == 0 ? func_00131EA0() : 0;
+        int stopped = in_interrupt != 0 ? 0 : func_00131EA0();
 
         func_0011B690(VIF1_CHAN);
-        *VIF1_CHAN &= 0xCF;
+        ((DmaChcr *)VIF1_CHAN)->asp = 0;
         REG_VIF1_FBRST = 1;
         func_00125870();
         if (stopped != 0)
@@ -651,30 +690,32 @@ void func_00101C90(int flip, int in_interrupt)
         func_0011B3E8(g_0045D1E0, g_0045E900[field], 0x99);
     } else {
         func_0011B3E8(g_0045D1E0, g_0045FC20, 0x51);
-        if ((int)field < 1) {
-            func_00126D10(g_00500130 + 0x60, 0x800, 0x800, (u16)field);
-            func_00126F78(g_00500130 + 0xE0, 0x800, 0x800, (u16)field);
+        if (field > 0) {
+            func_00126D10(g_00500130 + 0x1D0, 0x800, 0x800, field);
+            func_00126F78(g_00500130 + 0x250, 0x800, 0x800, field);
         } else {
-            func_00126D10(g_00500130 + 0x1D0, 0x800, 0x800, (u16)field);
-            func_00126F78(g_00500130 + 0x250, 0x800, 0x800, (u16)field);
+            func_00126D10(g_00500130 + 0x60, 0x800, 0x800, field);
+            func_00126F78(g_00500130 + 0xE0, 0x800, 0x800, field);
         }
     }
-    env = g_00500130 + field * 0x28;
-    *env &= 0xFE;
-    if (g_0045D1C4 == 0)
-        *env &= 0xFD;
-    else
-        *env = (*env & 0xFD) | 2;
-    if (in_interrupt == 0)
-        FlushCache(0);
-    else
+    {
+        GsPmode *pm = DB_PMODE(field * 0x28);
+
+        pm->en1 = 0;
+        if (g_0045D1C4 != 0)
+            pm->en2 = 1;
+        else
+            pm->en2 = 0;
+    }
+    if (in_interrupt != 0)
         iFlushCache(0);
+    else
+        FlushCache(0);
     func_001272E8(g_00500130, field);
     func_001265F0(0, 0);
-    *VIF1_CHAN = (*VIF1_CHAN & 0xBF) | 0x40;
-    if (flip == 0) {
-        func_0011B380(VIF1_CHAN, PKT(g_70000150 ^ 1));
-    } else {
+    ((DmaChcr *)VIF1_CHAN)->tte = 1;
+    if (flip != 0) {
+#ifdef SW2E_PC
         u32 *chain;
         u64 *gif;
 
@@ -699,6 +740,39 @@ void func_00101C90(int flip, int in_interrupt)
         gif[8] = 0;
         gif[9] = 0x49;
         g_70000158_SET((u32 *)(gif + 10));
+#else
+        u32 **c = (u32 **)0x70000158;
+        u32 *chain;
+        u64 *gif;
+
+        func_0011B380(VIF1_CHAN, PKT(g_70000150));
+        g_70000150 ^= 1;
+        chain = PKT(g_70000150);
+        *c = chain;
+        chain[0] = 0x10000005;
+        chain[1] = 0;
+        *c = chain + 2;
+        *(*c)++ = 0x13000000;
+        *(*c)++ = 0x51000005;
+        gif = (u64 *)*c;
+        gif[0] = 0x1000000000008004ULL;
+        gif[1] = 0x0E;
+        *c = (u32 *)(gif += 2);
+        gif[0] = 0x60;
+        gif[1] = 0x14;
+        *c = (u32 *)(gif += 2);
+        gif[0] = 0;
+        gif[1] = 8;
+        *c = (u32 *)(gif += 2);
+        gif[0] = 0;
+        gif[1] = 0x22;
+        *c = (u32 *)(gif += 2);
+        gif[0] = 0;
+        gif[1] = 0x49;
+        *c = (u32 *)(gif += 2);
+#endif
+    } else {
+        func_0011B380(VIF1_CHAN, PKT(g_70000150 ^ 1));
     }
 }
 
@@ -745,13 +819,16 @@ void func_001020D0(void)
 {
 }
 
-/* 0x001020E0, 0x6C bytes. Ends the frame: closes the chain, the callback past g_0045D194
+/* 0x001020E0, 0x6C bytes, matching. Ends the frame: closes the chain, the callback past g_0045D194
  * lines, waits for the vertical blank, flips. */
 void func_001020E0(void)
 {
+    u32 line;
+
     func_00102020();
-    if (g_0045D194 < REG_RCNT1_COUNT && g_0045D19C != 0)
-        g_0045D19C();
+    line = REG_RCNT1_COUNT;
+    if (g_0045D194 < line && g_0045D19C != 0)
+        g_0045D19C(line);                    /* (the line passes in a0) */
     g_0045D1A8 = 0;
     WaitSema(g_0045D1B0);
     g_0045D1A8 = 1;
@@ -762,7 +839,7 @@ void func_001020E0(void)
     func_0023A860();
 }
 
-/* 0x00102150, 0xA4 bytes. The vertical blank handler (cause 2): the field, a flip when the
+/* 0x00102150, 0xA4 bytes, matching. The vertical blank handler (cause 2): the field, a flip when the
  * frame is ready, the frame semaphore, the frame count. */
 int func_00102150(int cause)
 {
@@ -808,15 +885,15 @@ void func_00102200(void)
     }
 }
 
-/* 0x00102290, 0xAC bytes. The frame system's start: timing constants (1/60, 60.0, 3600.0,
+/* 0x00102290, 0xAC bytes, matching. The frame system's start: timing constants (1/60, 60.0, 3600.0,
  * ...), the packet buffers, the handlers, the two counters (HBLANK clock, mode 0x83). */
 void func_00102290(void)
 {
-    *(u32 *)&g_0045D1BC = 0x3C888889;        /* 1/60 */
-    *(u32 *)&g_0045D1C0 = 0x42700000;        /* 60.0 */
-    *(u32 *)&g_0045D1B8 = 0x45610000;        /* 3600.0 */
+    g_0045D1C0 = 60.0f;                   /* 60.0 */
+    g_0045D1BC = 0.016666668f;            /* 1/60 */
+    g_0045D1B8 = 3600.0f;                 /* 3600.0 */
     g_0045D1F0 = 0;
-    *(u32 *)&g_0045D1B4 = 0x3991A2B5;
+    g_0045D1B4 = 0.0002777778f;          /* 1/3600 */
     g_70000150 = 0;
     func_00102070(0, 0);
     g_70000158_SET(PKT(g_70000150));

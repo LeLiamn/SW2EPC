@@ -462,13 +462,29 @@ void func_00365650(void)
 }
 #pragma opt_unroll_loops off
 
-/* 0x00365690, 0x304 bytes. Builds the officer lists: the officers that can be chosen (status 1-3
+/* Whether `i` is an officer index (0-0x19E). */
+static inline int officer_valid(int i)
+{
+    return i >= 0 && i < 0x19F;
+}
+
+/* Whether officer `i` is an edited one (400-0x19E). */
+static inline int edited_officer(int i)
+{
+    return i >= 400 && i < 0x19F;
+}
+
+/* 0x00365690, 0x304 bytes, matching. Builds the officer lists: the officers that can be chosen (status 1-3
  * of func_002F3DC0 are listed but already taken; free ones need func_003A0040 and func_002F3BB0
  * 1 or 2; edited officers 400-0x19E need func_0039E650), and the rulers of the entries. */
+#pragma push
+#pragma opt_propagation off
 void func_00365690(void)
 {
     u8 *st = (u8 *)&s_007B7104;
-    int i, taken, taken2;
+    int i;
+    int taken;
+    int taken2;
 
     i = 0;
     ST_NCHOOSABLE(st) = 0;
@@ -476,13 +492,9 @@ void func_00365690(void)
     taken = 0;
     for (taken2 = 0; i < 0x19F; i++) {
         u8 *available = ST_USED(st) + i;
-        int edited;
 
         *available = 0;
-        edited = i >= 400;
-        if (edited)
-            edited = i < 0x19F;
-        if (edited) {
+        if (edited_officer(i)) {
             if (func_0039E650(i - 400) != 0 && func_002F3DC0(i) == 0) {
                 ST_AT(st, 0x1A4, ST_NCHOOSABLE(st)++) = i;
                 *available = 1;
@@ -506,7 +518,8 @@ void func_00365690(void)
     ST_AT(st, 0x1B9C, 0) = 0;
     ST_LEFT(st) = ST_NCHOOSABLE(st) - taken;
     ST_LEFT_GEN(st) = ST_NGENERALS(st) - taken2;
-    for (i = 0; i < func_0030AB90(); i++) {
+    i = 0;
+    if (func_0030AB90() > 0) do {
         int entry, valid;
 
         entry = func_0030AFF0(i);
@@ -516,23 +529,31 @@ void func_00365690(void)
         else if (entry < func_0030AB90())
             valid = 1;
         if (valid) {
-            int ruler = func_002F8F20(entry), ok, j, n;
+            int ruler = func_002F8F20(entry), j, n;
 
-            ok = ruler >= 0;
-            if (ok)
-                ok = ruler < 0x19F;
-            if (ok) {
+            if (officer_valid(ruler)) {
+                u8 *q;
+
                 n = ST_AT(st, 0x1B9C, 0);
-                for (j = 0; j < n; j++)
-                    if (ST_AT(st, 0xE9C, j) == ruler)
-                        break;
+                j = 0;
+                if (n > 0) {
+                    q = st;
+                    do {
+                        if (*(int *)(q + 0xE9C) == ruler)
+                            break;
+                        j++;
+                        q += 4;
+                    } while (j < n);
+                }
                 if (j >= n)
                     ST_AT(st, 0xE9C, ST_AT(st, 0x1B9C, 0)++) = ruler;
             }
         }
-    }
+        i++;
+    } while (i < func_0030AB90());
     ST_NFREED(st) = 0;
 }
+#pragma pop
 
 /* 0x003659A0, 0xA0 bytes, matching. Marks which entries hold a game. */
 void func_003659A0(void)
@@ -581,46 +602,49 @@ void func_00365A80(int officer, int entry, int place, int kind)
         func_002F5BE0(officer, place);
 }
 
-/* 0x00365B60, 0x1F0 bytes. Deletes the game of entry `entry` (`game` = func_0030AFF0 of it):
+/* 0x00365B60, 0x1F0 bytes, matching. Deletes the game of entry `entry` (`game` = func_0030AFF0 of it):
  * frees its officers and makes their rulers choosable again. */
 void func_00365B60(int entry, int game)
 {
+    u8 *st = (u8 *)&s_007B7104;
     int list[28];
     int i, j, k, n, m;
     int *officers;
 
-    if (func_0030C9C0(entry) == 0) {
-        n = func_002F7D90(0, func_002F7EC0, entry, 0, 1, 0);
-        officers = (int *)(func_002F7B10());
-        for (i = 0; i < n; i++) {
-            func_00365A40(*officers);
-            func_00367B10(*officers, 1);
-            officers++;
-        }
-        func_0030AF20(entry, 0x19);
-        func_003A8000(entry);
-    } else {
-        int *p;
-
+    if (func_0030C9C0(entry) != 0) {
         n = func_002FB320(game, list);
-        p = list;
         for (i = 0; i < n; i++) {
-            func_0030AF20(*p, 0x19);
+            func_0030AF20(list[i], 0x19);
             func_002F8D20(game);
-            func_003A8000(*p);
+            func_003A8000(list[i]);
             m = func_002F7D90(0, func_002F8160, game, 0, 1, 0);
             officers = (int *)(func_002F7B10());
             for (j = 0; j < m; j++) {
                 if (func_002F3E70(*officers) != 0)
-                    for (k = 0; k < g_007B8CA0; k++)
-                        if (g_007B7FA0[k] == *officers)
-                            g_007B7FA0[k] = g_007B7FA0[--g_007B8CA0];
+                    for (k = 0; k < ST_AT(st, 0x1B9C, 0); k++) {
+                        int v = ST_AT(st, 0xE9C, k);
+
+                        if (v == *officers)
+                            ST_AT(st, 0xE9C, k) = ST_AT(st, 0xE9C, --ST_AT(st, 0x1B9C, 0));
+                    }
                 func_00365A40(*officers);
                 func_00367B10(*officers, 1);
                 officers++;
             }
-            p++;
         }
+    } else {
+        int *o;
+        int x;
+
+        n = func_002F7D90(0, func_002F7EC0, entry, 0, 1, 0);
+        o = (int *)(func_002F7B10());
+        for (x = 0; x < n; x++) {
+            func_00365A40(*o);
+            func_00367B10(*o, 1);
+            o++;
+        }
+        func_0030AF20(entry, 0x19);
+        func_003A8000(entry);
     }
 }
 
@@ -1692,6 +1716,7 @@ int func_00368E60(void)
 void func_00368EC0(void)
 {
     int *pictures = func_00365450();
+    u8 *st = (u8 *)&s_007B7104;
 
     func_003F8BB0();
     func_003752D0();
@@ -1718,42 +1743,42 @@ void func_00368EC0(void)
                 func_003838B0(PS2_ADDR(func_003725A0(0x10)), 1);
         }
         break;
-    case 3:
-        func_003673B0();
-        break;
     case 4:
     case 5:
         func_003A7360();
-        if (g_007B7106 == 0) {
+        if (st[2] == 0) {
             int any, page;
 
-            if (g_007B93B0[0] == 0x19F && g_007B93B0[1] == 0x19F && g_007B93B0[2] == 0x19F &&
-                g_007B93B0[3] == 0x19F)
+            if (ST_AT(st, 0x22AC, 0) == 0x19F && ST_AT(st, 0x22AC, 1) == 0x19F &&
+                ST_AT(st, 0x22AC, 2) == 0x19F && ST_AT(st, 0x22AC, 3) == 0x19F)
                 any = 0;
             else
                 any = 1;
-            func_003876C0(PS2_ADDR(g_0045D774), (u32 *)g_007B93B0, 0x18, 0x52, 0, 1, g_007B7104, any);
+            func_003876C0(PS2_ADDR(g_0045D774), (u32 *)(st + 0x22AC), 0x18, 0x52, 0, 1, st[0], any);
             if (g_007B7070 == 5) {
-                u8 slot = g_007B7104;
-                int officer = g_007B93B0[slot];
+                u8 slot = st[0];
+                int officer = ((int *)(st + 0x22AC))[slot];
 
-                if (officer == func_002F8F20(func_0030AFF0(g_007B8D10)) || officer >= 0x19F ||
-                    slot >= 7)
-                    func_001A7DC0(g_0043C730, 0x80, 1);
-                else
+                if (officer != func_002F8F20(func_0030AFF0(ST_AT(st, 0x1C0C, 0))) && officer < 0x19F &&
+                    slot < 7)
                     func_001A7DC0(g_0043C6DC, 0x80, 1);
+                else
+                    func_001A7DC0(g_0043C730, 0x80, 1);
             } else if (g_007B7070 == 4) {
-                if (g_007B93B0[g_007B7104] < 0x19F && g_007B7104 < 7)
+                if (((int *)(st + 0x22AC))[st[0]] < 0x19F && st[0] < 7)
                     func_001A7DC0(g_0043C6DC, 0x80, 1);
                 else
                     func_001A7DC0(g_0043C730, 0x80, 1);
             }
             page = func_00368E60();
-            if (page >= 0)
+            if (page > -1)
                 func_003838B0(PS2_ADDR(func_003725A0(page)), 1);
-        } else if (g_007B7106 == 1) {
+        } else if (st[2] == 1) {
             func_0032D3C0(PS2_ADDR(g_0045D774));
         }
+        break;
+    case 3:
+        func_003673B0();
         break;
     case 6:
         func_003A7360();

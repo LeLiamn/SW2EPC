@@ -13,6 +13,14 @@
  * When a movie plays first (func_0032E7B0), the update builds the battle step by step instead.
  */
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0029BEC0   /* the original callers here see it this way */
+void func_0029BEC0(void *, unsigned char *, unsigned char, unsigned char, unsigned char *);
+#define SW2E_OWN_PROTO_func_0029CEB0   /* the original callers here see it this way */
+void func_0029CEB0(int, unsigned char *, unsigned char *, void *);
+#define SW2E_OWN_PROTO_func_0029D310   /* the original callers here see it this way */
+void func_0029D310(int, unsigned char *, unsigned char *, void *);
+#endif
 #define SW2E_FILE_SCENE_PRE_BATTLE_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -127,6 +135,13 @@ extern u8 g_00500700_bytes[];
                         (g_00500700_bytes[(p) * 0x88 + 0x65] & 1) == 1 : 0)
 #define PAD_PRESSED_N(p) ((unsigned short)(PAD_READY_N(p) ? *(unsigned short *)&g_00500700_bytes[(p) * 0x88 + 0x4C] : 0))
 #define PAD_REPEAT_N(p) ((unsigned short)(PAD_READY_N(p) ? *(unsigned short *)&g_00500700_bytes[(p) * 0x88 + 0x4E] : 0))
+/* The pads as records (the ready flags +0x64 / +0x65 read through the record). */
+typedef struct { u8 pad0[0x64]; u8 r64; u8 r65; u8 pad1[0x22]; } PadRec;
+#define PAD_READY_R(p) ((((PadRec *)g_00500700_bytes)[p].r64 & 1) ? (((PadRec *)g_00500700_bytes)[p].r65 & 1) == 1 : 0)
+extern u8 g_0050074C[];   /* the pads' pressed buttons (+0x4C), 0x88 apart */
+#define PAD_PRESSED_R(p) ((unsigned short)(PAD_READY_R(p) ? *(unsigned short *)(g_0050074C + (p) * 0x88) : 0))
+extern u8 g_0050074E[];   /* the pads' repeated buttons (+0x4E), 0x88 apart */
+#define PAD_REPEAT_R(p) ((unsigned short)(PAD_READY_R(p) ? *(unsigned short *)(g_0050074E + (p) * 0x88) : 0))
 #define BTN_OK     0x40
 #define BTN_CANCEL 0x10
 #define BTN_EXTRA  0x20
@@ -365,6 +380,9 @@ extern u8 g_00442EA0[][0x10];              /* camera directions per battle type 
 extern float g_00443290[][4];              /* camera targets per battle type */
 extern struct { float a, b, c; } g_00443530[];   /* camera distances per battle type */
 extern struct { float a, b; } g_00443630[];  /* distance ranges per battle type */
+#ifndef SW2E_PC
+extern struct { float a, b; } g_00443634[];  /* the same table from +4 (the original reaches .b this way) */
+#endif
 extern void (*g_0040DF40[3])(int pad);    /* page 10 handlers */
 extern void (*g_0040DF50[3])(int pad);    /* page 13 handlers (the last one empty) */
 
@@ -440,6 +458,7 @@ int func_002208D0(u32 officer);
 
 extern u8 g_007499E9;                     /* unit shown on page 3 */
 extern u8 g_0073DCA3[];                   /* player records, 0x290 bytes (+0: bit 2 a flag) */
+extern u8 g_0073DA20[];                   /* the same records from their start */
 extern int g_00772D4C;
 extern int g_00799A68;
 extern u32 g_00429E60[];                  /* main menu entries: what each one opens */
@@ -774,19 +793,19 @@ void func_00221710(int player)
 }
 
 /* 0x00221810, 0x8 bytes, matching. Main menu entries. */
-int func_00221810(void)
+static int func_00221810(void)
 {
     return 7;
 }
 
 /* 0x00221820, 0x18 bytes, matching. What main menu entry `i` opens. */
-u32 func_00221820(int i)
+static u32 func_00221820(int i)
 {
     return g_00429E60[i];
 }
 
 /* 0x00221840, 0x48 bytes, matching. Whether an entry is offered (2: page 11 / 12, 1: page 10, else yes). */
-int func_00221840(u32 what)
+static int func_00221840(u32 what)
 {
     switch (what) {
     case 1:
@@ -854,50 +873,72 @@ int func_00221950(int player)
     return 0;
 }
 
-/* 0x00221AB0, 0x48C bytes. Page 0, the main menu, for player `player`: Up / Down move among the
+#ifndef SW2E_PC
+typedef struct { int f[7]; } Int7;
+#endif
+
+/* 0x00221AB0, 0x48C bytes, matching. Page 0, the main menu, for player `player`: Up / Down move among the
  * offered entries (repeating; wrapping only on a new press), OK opens the entry's page (or
  * declares the player ready: entry 6), Start goes to "ready" directly. With two armies a ready
  * player only can cancel (Cancel). Returns 1 when something happened. */
 int func_00221AB0(int player)
 {
-    int port = 0;
+    int port;
     int pressed, repeat;
     int count;
     u8 *cursor;
     u32 what;
 
+#ifdef SW2E_PC
+    port = 0;   /* left unset by the original for players other than 0 and 1 */
+#endif
     if (player == 0)
         port = 0;
     else if (player == 1)
         port = 1;
-    pressed = PAD_PRESSED_N(port);
-    repeat = PAD_REPEAT_N(port);
+    pressed = PAD_PRESSED_R(port);
+    repeat = PAD_REPEAT_R(port);
     count = func_00221810();
+#ifdef SW2E_PC
     cursor = &PLAYER_CURSOR(player);
+#else
+    cursor = (u8 *)((u32)&g_00749AEC + player);
+#endif
     what = func_00221820(*cursor);
     if ((g_00669F60 & 2) != 0 && PLAYER_READY(player) == 1) {
-        if ((pressed & BTN_CANCEL) == 0)
-            return 0;
-        PLAYER_READY(player) = 0;
-        SE(2);
-        return 1;
+        if (pressed & BTN_CANCEL) {
+            PLAYER_READY(player) = 0;
+            SE(2);
+            return 1;
+        }
+        return 0;
     }
     if (pressed & BTN_OK) {
-        if (what <= 5) {
+        switch (what) {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+        case 5: {
             int pages[7];
             int page;
 
+#ifdef SW2E_PC
             for (page = 0; page < 7; page++)
                 pages[page] = g_0040DF10[page];
+#else
+            *(Int7 *)pages = *(Int7 *)g_0040DF10;
+#endif
             page = pages[what];
-            if (page == 0x0B && func_0036D2E0() == 0 && g_00749BB4 != 0)
+            if (page == 0x0B && func_0036D2E0() == 0 && g_00749BB4 > 0)
                 page = 0x0C;
             SE(1);
             func_00220970(page);
             g_00749A1C = player;
             return 1;
         }
-        if (what == 6) {
+        case 6:
             SE(1);
             func_00221710(player);
             g_00749A1C = player;
@@ -917,7 +958,7 @@ int func_00221AB0(int player)
         if ((repeat & 0x1000) || (pressed & 0x1000)) {
             int i = (*cursor + count - 1) % count;
 
-            while (func_00221840(func_00221820(i)) == 0)
+            while (!func_00221840(func_00221820(i)))
                 i = (i + count - 1) % count;
             if (i < *cursor || (pressed & 0x1000)) {
                 SE(0);
@@ -926,9 +967,9 @@ int func_00221AB0(int player)
         } else if ((repeat & 0x4000) || (pressed & 0x4000)) {
             int i = (*cursor + 1) % count;
 
-            while (func_00221840(func_00221820(i)) == 0)
+            while (!func_00221840(func_00221820(i)))
                 i = (i + 1) % count;
-            if (*cursor < i || (pressed & 0x4000)) {
+            if (i > *cursor || (pressed & 0x4000)) {
                 SE(0);
                 *cursor = (u8)i;
             }
@@ -946,77 +987,87 @@ int func_00221F40(int line)
     return func_002208C0();
 }
 
-/* 0x00221F70, 0x4DC bytes. Page 1, the officer (four lines: equipment 6, items 7, mounts 9,
+/* 0x00221F70, 0x4DC bytes, matching. Page 1, the officer (four lines: equipment 6, items 7, mounts 9,
  * bodyguards 5; line 1 needs mounts). The extra button switches the officer's costume (an
  * officer below 0x1C with more than one costume). Cancel goes back. */
 void func_00221F70(int player)
 {
-    int port = 0;
+    int port;
     int pressed, repeat;
 
+#ifdef SW2E_PC
+    port = 0;   /* left unset by the original for players other than 0 and 1 */
+#endif
     if (player == 0)
         port = 0;
     else if (player == 1)
         port = 1;
-    pressed = PAD_PRESSED_N(port);
-    repeat = PAD_REPEAT_N(port);
+    pressed = PAD_PRESSED_R(port);
+    repeat = PAD_REPEAT_R(port);
     if (pressed & BTN_OK) {
-        if (g_00749AEE == 3) {
+        switch (g_00749AEE + 10) {     /* the line's page entry (10-13) */
+        case 10:
             SE(1);
-            func_00220970(5);
-        } else if (g_00749AEE == 1) {
-            if (g_00749AE8 == 0) {
+            func_00220970(6);
+            break;
+        case 12:
+            SE(1);
+            func_00220970(7);
+            break;
+        case 11:
+            if (g_00749AE8 > 0) {
+                SE(1);
+                func_00220970(9);
+            } else {
                 SE(4);
                 func_001AE9F0(0, g_0043C3EC, 1);
                 func_001AFC70(0, port);
-            } else {
-                SE(1);
-                func_00220970(9);
             }
-        } else if (g_00749AEE == 2) {
+            break;
+        case 13:
             SE(1);
-            func_00220970(7);
-        } else if (g_00749AEE == 0) {
-            SE(1);
-            func_00220970(6);
+            func_00220970(5);
+            break;
         }
     } else if (pressed & BTN_CANCEL) {
         SE(2);
         func_00220970(0);
     } else if (pressed & BTN_EXTRA) {
-        int officer = PLAYER_OFFICER(player);
+        int officer = *(u32 *)((u8 *)&g_00669D60 + player * 0x48 + 0x88);
 
         if (officer >= 0 && officer < 0x19F) {
-            if (officer < 0x1C) {
-                u32 costume = (func_00328B00(officer) + 1) % 2;
+            if (!(officer < 0x1C)) {
+                SE(4);
+            } else {
+                int costume;
 
-                if (func_00328A60(officer) < (int)costume)
+                costume = func_00328B00(officer);
+                costume = (costume + 1) % 2;
+                if (func_00328A60(officer) < costume)
                     costume = 0;
-                if (costume == (u32)func_00328B00(officer)) {
-                    SE(4);
-                } else {
+                if (costume != func_00328B00(officer)) {
                     SE(1);
                     func_00328AA0(officer, costume);
+                } else {
+                    SE(4);
                 }
-            } else {
-                SE(4);
             }
         }
     } else if ((repeat & 0x1000) || (pressed & 0x1000)) {
-        u32 i = (g_00749AEE + 3) & 3;
+        int i = (g_00749AEE + 3) % 4;
 
-        while (func_00221F40(i + 10) == 0)
-            i = (i + 3) & 3;
-        if ((int)i < (int)g_00749AEE || (pressed & 0x1000)) {
+        while (!func_00221F40(i + 10))
+            i = (i + 3) % 4;
+        if (i < g_00749AEE || (pressed & 0x1000)) {
             SE(0);
             g_00749AEE = (u8)i;
         }
     } else if ((repeat & 0x4000) || (pressed & 0x4000)) {
-        u32 i = (g_00749AEE + 1) & 3;
+        int i = (g_00749AEE + 1) % 4;
 
-        while (func_00221F40(i + 10) == 0)
-            i = (i + 1) & 3;
-        if ((int)g_00749AEE < (int)i || (pressed & 0x4000)) {
+        while (!func_00221F40(i + 10))
+            i = (i + 1) % 4;
+        if (i > g_00749AEE || (pressed & 0x4000)) {
             SE(0);
             g_00749AEE = (u8)i;
         }
@@ -1042,15 +1093,10 @@ void func_00221F70(int player)
 #define P3_COUNT(side) (((int *)g_007496F0)[side])
 
 extern void (*g_0040DF30[4])(int pad);    /* page 3 handlers by mode (1 and 2 empty) */
-extern const char *g_0043CA14[2];         /* "... uses this mount" per player? */
+extern const char *g_0043C120[];          /* screen texts (0x27D + player: "This horse is currently being used by %s ...") */
 
 void func_001204B0(char *out, const char *format, ...);
 
-/* The pads as records (the ready flags +0x64 / +0x65 read through the record). */
-typedef struct { u8 pad0[0x64]; u8 r64; u8 r65; u8 pad1[0x22]; } PadRec;
-#define PAD_READY_R(p) ((((PadRec *)g_00500700_bytes)[p].r64 & 1) ? (((PadRec *)g_00500700_bytes)[p].r65 & 1) == 1 : 0)
-extern u8 g_0050074C[];   /* the pads' pressed buttons (+0x4C), 0x88 apart */
-#define PAD_PRESSED_R(p) ((unsigned short)(PAD_READY_R(p) ? *(unsigned short *)(g_0050074C + (p) * 0x88) : 0))
 
 /* 0x00222450, 0xDC bytes, matching. Page 2 (the map): Cancel goes back. */
 void func_00222450(int player)
@@ -1120,7 +1166,7 @@ void func_00222650(int reset)
     s[0x58] = 0;                     /* g_00749B68 */
 }
 
-/* 0x002226D0, 0x1CC bytes. Page 3: lists the targets `group` can be sent to (at most 20) and
+/* 0x002226D0, 0x1CC bytes, matching. Page 3: lists the targets `group` can be sent to (at most 20) and
  * puts the cursor on its current one. */
 #pragma push
 #pragma opt_unroll_loops on
@@ -1138,9 +1184,11 @@ void func_002226D0(u8 **group)
     if (current == 0)
         current = func_0034EC80(0);
     current_index = 0;
-    for (i = 0; i < n; i++)
-        if (func_0034EC80(list[i]) == current)
+    for (i = 0; i < n; i++) {
+        u32 k = func_0034EC80(list[i]);
+        if (k == current)
             current_index = i;
+    }
     {
         u32 sc = current_index;
 
@@ -1199,87 +1247,152 @@ int func_002228A0(u8 *unit)
  * an Empire battle opens its target list. The camera follows the unit. */
 void func_00222910(int pad)
 {
-    int port = pad == 0 ? 0 : (pad == 1 ? 1 : pad);
-    unsigned short pressed = PAD_PRESSED_N(port);
-    unsigned short repeat = PAD_REPEAT_N(port);
-    u32 count = P3_COUNT(P3_SIDE);
-    u32 shown = (int)count > 10 ? 11 : count;
-    u8 *unit = P3_UNIT(P3_SIDE, P3_CURSOR);
-    int moved = 0;
+    u8 *a = (void *)&g_007496F0;     /* unit counts, then the units at +0x180 */
+    u8 *s = (void *)&g_00749B10;
+    int port = pad;
+    int pressed, repeat;
+    int count, shown;
+    int moved;
+    u8 *unit;
 
-    P3_MOVED = 0;
+    if (pad == 0)
+        port = 0;
+    else if (pad == 1)
+        port = 1;
+    pressed = PAD_PRESSED_R(port);
+    repeat = PAD_REPEAT_R(port);
+    {
+        int side = s[0];
+
+        count = ((int *)a)[side];
+        shown = count < 11 ? count : 11;
+        unit = PS2_LOADP(u8 *, (u8 *)((u32 (*)[0x1E])(a + 0x180))[side] + s[1] * 4);
+    }
+    moved = 0;
+    s[3] = 0;                        /* P3_MOVED */
     if (pressed & BTN_OK) {
-        if (func_0036D780() == 0) {
-            SE(4);
-        } else if (unit != 0) {
-            if (func_002228A0(unit) == 0) {
-                SE(4);
-            } else {
-                SE(1);
-                func_002226D0((u8 **)(func_0034A740(unit)));
+        if (func_0036D780() != 0) {
+            if (unit != 0) {
+                if (func_002228A0(unit) != 0) {
+                    SE(1);
+                    func_002226D0((u8 **)(func_0034A740(unit)));
+                } else {
+                    SE(4);
+                }
             }
+        } else {
+            SE(4);
         }
     } else if (pressed & BTN_CANCEL) {
         SE(2);
         func_00220970(0);
     } else if (pressed & BTN_LEFT) {
         SE(0);
-        P3_SIDE = (P3_SIDE + 1) & 1;
+        s[0] = (s[0] + 1) % 2;
         moved = 1;
-        P3_CURSOR = 0;
-        P3_SCROLL = 0;
-        P3_MOVED = 1;
+        s[1] = 0;
+        s[2] = 0;
+        s[3] = moved;
     } else if (pressed & BTN_RIGHT) {
         SE(0);
-        P3_SIDE = (P3_SIDE + 3) & 1;
+        s[0] = (s[0] + 3) % 2;
         moved = 1;
-        P3_CURSOR = 0;
-        P3_MOVED = 2;
-        P3_SCROLL = 0;
-    } else if (func_002C5220(port, &P3_SCROLL, &P3_CURSOR, shown & 0xFF, count & 0xFF) != 0) {
+        s[1] = 0;
+        s[3] = 2;
+        s[2] = 0;
+    } else if (func_002C5220(port, s + 2, s + 1, shown & 0xFF, count & 0xFF) != 0) {
         moved = 1;
     } else if (repeat & 4) {
         if (unit != 0) {
             SE(0);
-            P3_NEXT_VIEW(unit, 2);
+            if ((*(u32 *)(unit + 0x80) & 0x30) != 0) {
+                int v;
+
+                if (s[0x59] == 2)
+                    v = 0;
+                else
+                    v = 2;
+                s[0x59] = v;
+            } else {
+                s[0x59] = (u8)((s[0x59] + 2) % 3);
+            }
         }
     } else if (repeat & 8) {
         if (unit != 0) {
             SE(0);
-            P3_NEXT_VIEW(unit, 4);
+            if ((*(u32 *)(unit + 0x80) & 0x30) != 0) {
+                int v;
+
+                if (s[0x59] == 2)
+                    v = 0;
+                else
+                    v = 2;
+                s[0x59] = v;
+            } else {
+                s[0x59] = (u8)((s[0x59] + 4) % 3);
+            }
         }
     }
-    if (moved && !UBIT(g_0073DCA3[pad * 0x290], 2)) {
-        if (P3_CURSOR < P3_COUNT(P3_SIDE))
-            func_00222590(P3_UNIT(P3_SIDE, P3_CURSOR));
+    if (moved && !UBIT((g_0073DA20 + pad * 0x290)[0x283], 2)) {
+        if (s[1] < ((int *)a)[s[0]])
+            func_00222590(PS2_LOADP(u8 *, (u8 *)((u32 (*)[0x1E])(a + 0x180))[s[0]] + s[1] * 4));
     }
 }
 
-/* 0x00222D90, 0x2F4 bytes. Page 3, choosing the unit's target: OK sends it there
+/* 0x00222D90, 0x2F4 bytes, matching. Page 3, choosing the unit's target: OK sends it there
  * (func_002281B0), Cancel goes back; the camera follows the target. */
 void func_00222D90(int pad)
 {
-    int port = pad == 0 ? 0 : (pad == 1 ? 1 : pad);
-    unsigned short pressed = PAD_PRESSED_N(port);
-    unsigned short repeat = PAD_REPEAT_N(port);
-    u8 shown = P3_TCOUNT > 10 ? 11 : P3_TCOUNT;
+    u8 *s = (void *)&g_00749B10;
+    u8 *t = s + 0x38;
+    int port = pad;
+    int pressed, repeat;
+    int count, shown;
 
+    if (pad == 0)
+        port = 0;
+    else if (pad == 1)
+        port = 1;
+    pressed = PAD_PRESSED_R(port);
+    repeat = PAD_REPEAT_R(port);
+    count = t[0x18];
+    shown = count < 11 ? count : 11;
     if (pressed & BTN_OK) {
         SE(1);
-        func_002281B0((u32 *)P3_GROUP, (u8 *)PS2_PTR(func_0034EC80(P3_TLIST[P3_TCURSOR])));
+        func_002281B0((u32 *)PS2_LOADP(u8 **, s + 0x54), (u8 *)PS2_PTR(func_0034EC80(t[4 + t[1]])));
         func_00222650(0);
     } else if (pressed & BTN_CANCEL) {
         SE(2);
         func_00222650(0);
-    } else if (func_002C5220(port, &P3_TSCROLL, &P3_TCURSOR, shown, P3_TCOUNT) != 0) {
-        if (!UBIT(g_0073DCA3[pad * 0x290], 2))
-            func_002225D0(func_0034EC80(P3_TLIST[P3_TCURSOR]));
+    } else if (func_002C5220(port, t + 2, t + 1, shown & 0xFF, count & 0xFF) != 0) {
+        if (!UBIT((g_0073DA20 + pad * 0x290)[0x283], 2))
+            func_002225D0(func_0034EC80(t[4 + t[1]]));
     } else if (repeat & 4) {
         SE(0);
-        P3_NEXT_VIEW(PS2_LOADP(u8 *, P3_GROUP), 2);
+        if ((*(u32 *)(PS2_LOADP(u8 *, PS2_LOADP(u8 **, s + 0x54)) + 0x80) & 0x30) != 0) {
+            int v;
+
+            if (s[0x59] == 2)
+                v = 0;
+            else
+                v = 2;
+            s[0x59] = v;
+        } else {
+            s[0x59] = (u8)((s[0x59] + 2) % 3);
+        }
     } else if (repeat & 8) {
         SE(0);
-        P3_NEXT_VIEW(PS2_LOADP(u8 *, P3_GROUP), 4);
+        if ((*(u32 *)(PS2_LOADP(u8 *, PS2_LOADP(u8 **, s + 0x54)) + 0x80) & 0x30) != 0) {
+            int v;
+
+            if (s[0x59] == 2)
+                v = 0;
+            else
+                v = 2;
+            s[0x59] = v;
+        } else {
+            s[0x59] = (u8)((s[0x59] + 4) % 3);
+        }
     }
 }
 
@@ -1328,96 +1441,111 @@ void func_00223120(int player)
     }
 }
 
-/* 0x00223220, 0x3D4 bytes. Page 6, the equipment (the player's items, g_00749A28): Up / Down move
+/* 0x00223220, 0x3D4 bytes, matching. Page 6, the equipment (the player's items, g_00749A28): Up / Down move
  * among them, OK equips one, Cancel keeps the kind of the equipped one and goes back. */
 void func_00223220(int player)
 {
-    u32 officer = PLAYER_OFFICER(player);
-    unsigned short pressed = 0, repeat = 0;
-    u8 *items = g_00749A28[player];
-    u8 count;
+    u32 officer = *(u32 *)((u8 *)&g_00669D60 + player * 0x48 + 0x88);
+    int pressed, repeat;
+    int count;
 
+#ifdef SW2E_PC
+    pressed = repeat = 0;   /* left unset by the original for players other than 0 and 1 */
+#endif
     if (player == 0) {
-        pressed = PAD_PRESSED_N(0);
-        repeat = PAD_REPEAT_N(0);
+        pressed = (unsigned short)PAD_PRESSED_N(0);
+        repeat = (unsigned short)PAD_REPEAT_N(0);
     } else if (player == 1) {
-        pressed = PAD_PRESSED_N(1);
-        repeat = PAD_REPEAT_N(1);
+        pressed = (unsigned short)PAD_PRESSED_N(1);
+        repeat = (unsigned short)PAD_REPEAT_N(1);
     }
-    if (g_00749AEF != -1)
+    if ((u8)g_00749AEF != 0xFF)
         return;
     if (pressed & BTN_CANCEL) {
-        func_002F56A0(officer, func_002F57F0(items[items[0x51] * 0x14]));
+        u8 *it = g_00749530 + player * 0x52;
+        u8 *row = it + 0x4F8;
+
+        func_002F56A0(officer, func_002F57F0(row[row[0x51] * 0x14]));
         SE(2);
         func_00220970(1);
     } else if (pressed & BTN_OK) {
-        if (g_00749AF0 == items[0x51]) {
-            SE(4);
-        } else {
+        u8 *it = g_00749530 + player * 0x52;
+        u8 *cur = it + 0x549;
+
+        if (g_00749AF0 != it[0x549]) {
             SE(1);
-            items[0x51] = g_00749AF0;
+            *cur = g_00749AF0;
+        } else {
+            SE(4);
         }
     } else if ((repeat & 0x1000) || (pressed & 0x1000)) {
         count = g_00749A28[g_00749A1C][0x50];
-        if (count < 2) {
-            g_00749AF0 = 0;
-        } else {
+        if (count > 1) {
             int i = (g_00749AF0 + count - 1) % count;
             if (i < g_00749AF0 || (pressed & 0x1000)) {
                 SE(0);
                 g_00749AF0 = (u8)i;
             }
+        } else {
+            g_00749AF0 = 0;
         }
     } else if ((repeat & 0x4000) || (pressed & 0x4000)) {
         count = g_00749A28[g_00749A1C][0x50];
-        if (count < 2) {
-            g_00749AF0 = 0;
-        } else {
-            u32 i = (g_00749AF0 + 1) % count;
-            if (g_00749AF0 < i || (pressed & 0x4000)) {
+        if (count > 1) {
+            int i = (g_00749AF0 + 1) % count;
+            if (i > g_00749AF0 || (pressed & 0x4000)) {
                 SE(0);
                 g_00749AF0 = (u8)i;
             }
+        } else {
+            g_00749AF0 = 0;
         }
     }
 }
 
-/* 0x00223600, 0x560 bytes. Page 7, the items: a grid of 4 columns of 10 (0xFF = the header row,
+/* 0x00223600, 0x560 bytes, matching. Page 7, the items: a grid of 4 columns of 10 (0xFF = the header row,
  * g_00749AF3 its column); OK uses / equips an available item, the second extra button takes it
  * off, Cancel goes back. */
 void func_00223600(int player)
 {
-    u32 officer = PLAYER_OFFICER(player);
-    unsigned short pressed = 0, repeat = 0;
+    int pressed, repeat;
+    u32 officer = *(u32 *)((u8 *)&g_00669D60 + player * 0x48 + 0x88);
     u32 item;
 
+#ifdef SW2E_PC
+    pressed = repeat = 0;   /* left unset by the original for players other than 0 and 1 */
+#endif
     if (player == 0) {
-        pressed = PAD_PRESSED_N(0);
-        repeat = PAD_REPEAT_N(0);
+        pressed = (unsigned short)PAD_PRESSED_N(0);
+        repeat = (unsigned short)PAD_REPEAT_N(0);
     } else if (player == 1) {
-        pressed = PAD_PRESSED_N(1);
-        repeat = PAD_REPEAT_N(1);
+        pressed = (unsigned short)PAD_PRESSED_N(1);
+        repeat = (unsigned short)PAD_REPEAT_N(1);
     }
     item = g_00749AF0;
     if (item == 0xFF)
         item = func_002F6A60(officer);
     if (pressed & BTN_OK) {
-        if (func_0036DBA0(officer, item) < 1) {
-            SE(4);
-        } else if (func_002F4900(officer, item) == 0) {
-            SE(1);
-            func_002F4980(officer, item, 1);
+        if (func_0036DBA0(officer, item) > 0) {
+            if (func_002F4900(officer, item) == 0) {
+                SE(1);
+                func_002F4980(officer, item, 1);
+            } else {
+                SE(4);
+            }
         } else {
             SE(4);
         }
     } else if (pressed & BTN_EXTRA2) {
-        if (func_0036DBA0(officer, item) < 1) {
-            SE(4);
-        } else if (func_002F4900(officer, item) == 0) {
-            SE(4);
+        if (func_0036DBA0(officer, item) > 0) {
+            if (func_002F4900(officer, item) != 0) {
+                SE(1);
+                func_002F4980(officer, item, 0);
+            } else {
+                SE(4);
+            }
         } else {
-            SE(1);
-            func_002F4980(officer, item, 0);
+            SE(4);
         }
     } else if (pressed & BTN_CANCEL) {
         SE(2);
@@ -1434,15 +1562,16 @@ void func_00223600(int player)
         }
     } else if (repeat & 0x1000) {                  /* up: to the header from the first row */
         if (g_00749AF0 != 0xFF) {
-            SE(0);
             if (g_00749AF0 % 10 == 0) {
-                g_00749AF3 = g_00749AF0;
+                SE(0);
+                g_00749AF3 = g_00749AF0 / 10;
                 g_00749AF0 = 0xFF;
-                g_00749AF3 = g_00749AF3 / 10;
+                func_0028D5D0(0x0E);
             } else {
+                SE(0);
                 g_00749AF0--;
+                func_0028D5D0(0x0E);
             }
-            func_0028D5D0(0x0E);
         }
     } else if (repeat & BTN_RIGHT) {
         if (g_00749AF0 != 0xFF && g_00749AF0 < 0x1E) {
@@ -1451,7 +1580,7 @@ void func_00223600(int player)
             func_0028D5D0(0x0E);
         }
     } else if (repeat & BTN_LEFT) {
-        if (g_00749AF0 != 0xFF && g_00749AF0 > 9) {
+        if (g_00749AF0 != 0xFF && g_00749AF0 >= 10) {
             SE(0);
             g_00749AF0 -= 10;
             func_0028D5D0(0x0E);
@@ -1471,38 +1600,46 @@ void func_00223B60(u8 *mounts)
     }
 }
 
-/* 0x00223BB0, 0x488 bytes. Page 9, the mounts (g_00749AE4: four mounts, their count, then each
+/* 0x00223BB0, 0x488 bytes, matching. Page 9, the mounts (g_00749AE4: four mounts, their count, then each
  * player's choice): Up / Down move, OK rides the mount (with two armies not one the other player
  * rides), the second extra button gets off; Cancel goes back. */
 void func_00223BB0(int player)
 {
-    u32 other = (g_00749A1C + 1) % 2;
-    int port = 0;
+    int other = (g_00749A1C + 1) % 2;
+    int port;
     int pressed, repeat;
-    char name[128], text[256];
+    char text[256], name[128];
 
+#ifdef SW2E_PC
+    port = 0;   /* left unset by the original for players other than 0 and 1 */
+#endif
     if (player == 0)
         port = 0;
     else if (player == 1)
         port = 1;
-    pressed = PAD_PRESSED_N(port);
-    repeat = PAD_REPEAT_N(port);
+    pressed = PAD_PRESSED_R(port);
+    repeat = PAD_REPEAT_R(port);
     if (pressed & BTN_OK) {
         u8 mount = g_00749AE4[g_00749AF0];
 
         if (mount == g_00749AE4[5 + player]) {
             SE(4);
         } else if (mount == g_00749AE4[5 + other]) {
-            if ((g_00669F60 & 2) == 0) {
-                func_003DD660(other, 4);
-                func_003DD660(g_00749A1C, g_00749AE4[g_00749AF0]);
-                SE(1);
-            } else {
-                func_001204B0(text, g_0043CA14[other],
-                              func_0019B280(name, PLAYER_OFFICER(other)));
+            if ((g_00669F60 & 2) != 0) {
+#ifdef SW2E_PC
+                func_001204B0(text, g_0043C120[other + 0x27D],
+                              func_0019B280(name, *(u32 *)((u8 *)&g_00669D60 + other * 0x48 + 0x88)));
+#else
+                func_001204B0(text, *(const char **)((u8 *)g_0043C120 + (other + 0x27D) * 4),
+                              func_0019B280(name, *(u32 *)((u8 *)&g_00669D60 + other * 0x48 + 0x88)));
+#endif
                 func_001AE9F0(0, text, 1);
                 func_001AFC70(0, port);
                 SE(4);
+            } else {
+                func_003DD660(other, 4);
+                func_003DD660(g_00749A1C, g_00749AE4[g_00749AF0]);
+                SE(1);
             }
         } else {
             SE(1);
@@ -1521,24 +1658,24 @@ void func_00223BB0(int player)
         SE(2);
         func_00220970(1);
     } else if ((repeat & 0x1000) || (pressed & 0x1000)) {
-        if (g_00749AE8 < 2) {
-            g_00749AF0 = 0;
-        } else {
+        if (g_00749AE8 > 1) {
             int i = (g_00749AF0 + g_00749AE8 - 1) % g_00749AE8;
             if (i < g_00749AF0 || (pressed & 0x1000)) {
                 SE(0);
                 g_00749AF0 = (u8)i;
             }
+        } else {
+            g_00749AF0 = 0;
         }
     } else if ((repeat & 0x4000) || (pressed & 0x4000)) {
-        if (g_00749AE8 < 2) {
-            g_00749AF0 = 0;
-        } else {
-            u32 i = (g_00749AF0 + 1) % g_00749AE8;
-            if (g_00749AF0 < i || (pressed & 0x4000)) {
+        if (g_00749AE8 > 1) {
+            int i = (g_00749AF0 + 1) % g_00749AE8;
+            if (i > g_00749AF0 || (pressed & 0x4000)) {
                 SE(0);
                 g_00749AF0 = (u8)i;
             }
+        } else {
+            g_00749AF0 = 0;
         }
     }
 }
@@ -1590,7 +1727,7 @@ static inline void list_remove(u32 v)
 }
 
 /* 0x00224040, 0x18 bytes, matching. Page 10: back to choosing a slot (the first one when `reset`). */
-void func_00224040(int reset)
+static void func_00224040(int reset)
 {
     u8 *page = g_00749B6C;
 
@@ -1722,32 +1859,39 @@ void func_00224390(void)
     func_00224290(before);
 }
 
-/* 0x00224480, 0x1C8 bytes. Page 10, choosing a slot: OK picks its value (mode 1 in an Empire
+/* 0x00224480, 0x1C8 bytes, matching. Page 10, choosing a slot: OK picks its value (mode 1 in an Empire
  * battle, else 2), the second extra button clears it, Cancel keeps everything and goes back. */
 void func_00224480(int pad)
 {
-    u8 cursor = P10_SLOT;
-    int port = pad == 0 ? 0 : (pad == 1 ? 1 : pad);
-    unsigned short pressed = PAD_PRESSED_N(port);
+    u8 *b = (void *)&g_00749B6C;
+    u8 cursor = b[1];
+    int pressed;
 
+    if (pad == 0)
+        pad = 0;
+    else if (pad == 1)
+        pad = 1;
+    pressed = PAD_PRESSED_R(pad);
     if (pressed & BTN_OK) {
         SE(1);
-        if (func_0036D2E0() == 0)
-            func_00224080(1);
-        else
+        if (func_0036D2E0() != 0)
             func_00224060(1);
+        else
+            func_00224080(1);
     } else if (pressed & BTN_CANCEL) {
         func_00224390();
         SE(2);
         func_00220970(0);
     } else if (pressed & BTN_EXTRA2) {
-        if (P10_CHOICE[P10_SLOT] < 0x1F)
+        int v = b[4 + b[1]];
+
+        if (v >= 0 && v < 0x1F)
             SE(2);
         else
             SE(4);
-        P10_CHOICE[P10_SLOT] = 0xFF;
+        b[4 + b[1]] = 0xFF;
     } else {
-        func_002C5220(port, &cursor, &P10_SLOT, 2, 2);
+        func_002C5220(pad, &cursor, b + 1, 2, 2);
     }
 }
 
@@ -1811,10 +1955,7 @@ void func_00224770(int *cursor, int *scroll, int count, int shown)
     *scroll = s;
 }
 
-extern u8 g_0050074E[];   /* the pads' repeated buttons (+0x4E), 0x88 apart */
-#define PAD_REPEAT_R(p) ((unsigned short)(PAD_READY_R(p) ? *(unsigned short *)(g_0050074E + (p) * 0x88) : 0))
-
-/* 0x00224870, 0x284 bytes. Page 10, mode 1 (an Empire battle): the values of func_0029A5C0.
+/* 0x00224870, 0x284 bytes, matching. Page 10, mode 1 (an Empire battle): the values of func_0029A5C0.
  * Page 10's value list (modes 1 and 2, written out in both; b = g_00749B6C: +1 slot, +2 cursor,
  * +3 scroll, +4 the choices): the cursor (func_002C5220, 9 shown), Left / Right a page up /
  * down, OK keeps the value when func_0029D000 accepts it, Cancel goes back. */
@@ -1868,7 +2009,7 @@ void func_00224870(int pad)
 #undef EMPIRE
 #undef PORT
 
-/* 0x00224B00, 0x264 bytes. Page 10, mode 2 (a free battle): the values listed at set-up. */
+/* 0x00224B00, 0x264 bytes, matching. Page 10, mode 2 (a free battle): the values listed at set-up. */
 void func_00224B00(int pad)
 {
     u8 *b = g_00749B6C;
@@ -1991,7 +2132,7 @@ void func_00224E20(int pad)
 }
 
 /* 0x00224FB0, 0x18 bytes, matching. Page 12: back to choosing a slot (the cursor to 0 when `reset`). */
-void func_00224FB0(int reset)
+static void func_00224FB0(int reset)
 {
     u8 *page = (u8 *)&s_00749B9E;
 
@@ -2092,7 +2233,7 @@ void func_00225170(int pad)
     }
 }
 
-/* 0x00225370, 0x13C bytes. Page 12, choosing a value for the slot: OK stores it. */
+/* 0x00225370, 0x13C bytes, matching. Page 12, choosing a value for the slot: OK stores it. */
 void func_00225370(int pad)
 {
     u8 *b = (void *)&g_00749B9E;     /* +1 slot (g_00749B9F), +2 value (g_00749BA0), +3 values */
@@ -2173,27 +2314,31 @@ void func_00225560(int pad, int port)
     b[1] = on;
 }
 
-/* 0x002256A0, 0x240 bytes. Page 13, the track line: Left / Right change the track (repeating;
+/* 0x002256A0, 0x240 bytes, matching. Page 13, the track line: Left / Right change the track (repeating;
  * at the ends only on a new press); OK plays it. */
 void func_002256A0(int pad)
 {
-    u8 track = g_00749BB8;
-    int index = func_0017DC00(g_00749BB8);
+    int port;
+    u8 *m = (u8 *)s_00749BB6;
+    int track = m[2];
+    int index = func_0017DC00(track);
     int count = func_0017DC30();
-    int port = 0;
     int pressed, repeat;
 
+#ifdef SW2E_PC
+    port = 0;   /* left unset by the original for pads other than 0 and 1 */
+#endif
     if (pad == 0)
         port = 0;
     else if (pad == 1)
         port = 1;
-    pressed = PAD_PRESSED_N(port);
-    repeat = PAD_REPEAT_N(port);
+    pressed = PAD_PRESSED_R(port);
+    repeat = PAD_REPEAT_R(port);
     if (pressed & BTN_OK) {
-        g_00749BB9 = track;
+        m[3] = track;
         func_0017DE50();
         func_0017E060(track);
-        g_00749BBA = 1;
+        m[4] = 1;
     } else if (repeat & BTN_LEFT) {
         if (index >= 1) {
             SE(0);
@@ -2211,7 +2356,7 @@ void func_002256A0(int pad)
             track = func_0017DC50(track, 1);
         }
     }
-    g_00749BB8 = track;
+    m[2] = (u8)track;
 }
 
 /* 0x002258E0, 0x64 bytes, matching. Page 13 done: keeps the track and the on / off setting. */
@@ -2234,21 +2379,27 @@ void func_002258E0(void)
  * handler. */
 void func_00225950(int pad)
 {
+    int port = pad;
+    u8 cursor;
+    int pressed;
+    u8 *m = (u8 *)s_00749BB6;
     void (*handlers[3])(int pad);
-    u8 cursor = g_00749BB6;
-    unsigned short pressed;
-    int port;
 
+#ifdef SW2E_PC
     handlers[0] = g_0040DF50[0];
     handlers[1] = g_0040DF50[1];
     handlers[2] = g_0040DF50[2];
+#else
+    *(Handlers3 *)handlers = *(Handlers3 *)g_0040DF50;   /* copied whole */
+#endif
+    cursor = m[0];
     if (pad == 0)
         port = 0;
-    else
-        port = pad == 1 ? 1 : pad;
-    pressed = PAD_PRESSED_N(port);
+    else if (pad == 1)
+        port = 1;
+    pressed = PAD_PRESSED_R(port);
     if (pressed & BTN_OK) {
-        if (g_00749BB6 == 2) {
+        if (m[0] == 2) {
             func_002258E0();
             SE(1);
             func_00220970(0);
@@ -2260,18 +2411,19 @@ void func_00225950(int pad)
         func_0017E060(0x19);
     } else if (pressed & BTN_EXTRA) {
         func_0017DF10();
-        g_00749BBA = 0;
+        m[4] = 0;
     } else {
-        func_002C5220(port, &cursor, &g_00749BB6, 3, 3);
+        func_002C5220(port, &cursor, m, 3, 3);
     }
-    if (handlers[g_00749BB6] != 0)
-        handlers[g_00749BB6](pad);
+    if (handlers[m[0]] != 0)
+        handlers[m[0]](pad);
 }
 
 /* 0x00225B10, 0x3C0 bytes. Sets the battle's scene up from its type (tables 0x00442EA0 -
  * 0x00443640): two camera ranges, the map frame, and the map's data. */
 void func_00225B10(void)
 {
+#ifdef SW2E_PC
     func_002CAD60(g_00749ACC);
     func_0028F860(g_00749AD8);
     func_0028EFC0((int *)(g_007496F0));
@@ -2299,6 +2451,42 @@ void func_00225B10(void)
     g_007A1B80[3] = g_007A1B70[3];
     func_002EBD80(g_00443530[BATTLE_TYPE()].a, g_007A1BC0, g_00442EA0[BATTLE_TYPE()]);
     func_002EBAA0(g_00443530[BATTLE_TYPE()].a, g_007A1BC0, g_00442EA0[BATTLE_TYPE()], 0);
+#else
+#define TYPE2() (g_00669DB8 != 2 ? g_00669DD4[0] : g_00669DD4[g_00669F98 % 5])
+    typedef struct { float f[4]; } __attribute__((aligned(16))) V4;
+    typedef struct {
+        V4 target, target_to;
+        u8 u20[0x14];
+        u32 ba4, ba8;
+        u8 u3c[0x14];
+        u8 cam[0x50];
+        float c10, c14, c18, c1c;
+        u32 c20, c24;
+    } CamObj;
+    CamObj *c = (CamObj *)&s_007A1B70;
+
+    func_002CAD60(g_00749ACC);
+    func_0028F860(g_00749AD8);
+    func_0028EFC0((int *)(g_007496F0));
+    func_0028F4C0(g_00749530);
+    func_002EBE40();
+    c->c14 = g_00443634[TYPE2()].a;
+    c->c20 = 0;
+    c->c10 = g_00443630[TYPE2()].a;
+    c->c1c = g_00443634[TYPE2()].a;
+    c->c24 = 0;
+    c->c18 = g_00443630[TYPE2()].a;
+    {
+        int type = TYPE2();
+
+        c->ba4 = 0;
+        c->ba8 = 0;
+        c->target_to = c->target = *(V4 *)g_00443290[type];
+    }
+    func_002EBD80(g_00443530[TYPE2()].a, c->cam, g_00442EA0[TYPE2()]);
+    func_002EBAA0(g_00443530[TYPE2()].a, c->cam, g_00442EA0[TYPE2()], 0);
+#undef TYPE2
+#endif
     func_0028D5D0(0);
     func_002C59F0();
     func_002C5A30();
@@ -2876,11 +3064,13 @@ void func_00227560(void)
     }
 }
 
-/* 0x002275C0, 0xAF4 bytes. The menu's draw: background, a darkened band, the map (outside mode
+/* 0x002275C0, 0xAF4 bytes, matching. The menu's draw: background, a darkened band, the map (outside mode
  * 2), the current page, the frame, then the page's button help line. */
 void func_002275C0(void)
 {
-    u32 officer = PLAYER_OFFICER(g_00749A1C);
+    u8 *ad8 = g_00749AD8;
+    u8 *units = g_00749530;
+    u32 officer = *(u32 *)((u8 *)&g_00669D60 + g_00749A1C * 0x48 + 0x88);
     u8 *packet;
 
     if (g_00749B04 == 0)
@@ -2906,7 +3096,7 @@ void func_002275C0(void)
         }
         func_00195C20();
         func_001FCC50();
-        func_002937E0(PS2_ADDR(g_00749AD8), (unsigned int *)(g_00749530));
+        func_002937E0(PS2_ADDR(ad8), (unsigned int *)(units));
         func_00292A90(g_007496F0);
         func_001FCC90();
         func_002944D0();
@@ -2916,15 +3106,23 @@ void func_002275C0(void)
     case 1:  func_0029BBC0(g_00749A20, g_007499EC, g_00749A24, g_00749AEE, g_00749A1C, g_00749AE4); break;
     case 2:  func_0029C690(g_00749530, g_00749AD8, 0); break;
     case 3:  func_0029CC10(g_00749A1C, PS2_ADDR(g_007496F0), g_00749B10); break;
-    case 5:  func_0029CC70(PLAYER_OFFICER(g_00749A1C)); break;
-    case 6:
-        func_0029BEC0(g_00749A20, g_007499EC + g_00749A1C * 0x10, g_00749AF0, g_00749AEF,
-                      g_00749A28[g_00749A1C]);
+    case 5:  func_0029CC70(*(u32 *)((u8 *)&g_00669D60 + g_00749A1C * 0x48 + 0x88)); break;
+    case 6: {
+        u8 *it = g_00749530 + g_00749A1C * 0x52;
+        u8 *row = it + 0x4F8;
+
+        func_0029BEC0(g_00749A20, g_007499EC + g_00749A1C * 0x10, g_00749AF0, *(u8 *)&g_00749AEF, row);
         break;
-    case 7:  func_0029C140(PLAYER_OFFICER(g_00749A1C), g_00749AF0, 1); break;
+    }
+    case 7:  func_0029C140(*(u32 *)((u8 *)&g_00669D60 + g_00749A1C * 0x48 + 0x88), g_00749AF0, 1); break;
     case 9:  func_0029C460(g_00749A20, g_00749A24, g_00749AF0, g_00749A1C, g_00749AE4); break;
+#ifdef SW2E_PC
     case 10: func_0029CEB0(g_00749A1C, PS2_ADDR(g_007496F0), PS2_ADDR(g_00749B6C), PS2_ADDR(g_00749A20)); break;
     case 11: func_0029D310(g_00749A1C, PS2_ADDR(g_007496F0), g_00749B96, PS2_ADDR(g_00749A20)); break;
+#else
+    case 10: func_0029CEB0(g_00749A1C, g_007496F0, g_00749B6C, g_00749A20); break;
+    case 11: func_0029D310(g_00749A1C, g_007496F0, g_00749B96, g_00749A20); break;
+#endif
     case 12: func_0029D520(g_00749A1C, g_007496F0, &g_00749B9E, g_00749A20); break;
     case 13: func_0029D6F0(&g_00749BB6); break;
     }
@@ -2937,35 +3135,45 @@ void func_002275C0(void)
         func_001A7DC0(g_0043C838, 0x80, 1);
         return;
     case 1: {
-        int o = PLAYER_OFFICER(g_00749A1C);
-        if (o < 0 || o > 0x1B || func_00328A60(o) < 1)
-            func_001A7DC0(g_0043C5A8, 0x80, 1);
-        else
+        int o = *(u32 *)((u8 *)&g_00669D60 + g_00749A1C * 0x48 + 0x88);
+
+        if (o >= 0 && o < 0x1C && func_00328A60(o) > 0)
             func_001A7DC0(g_0043C760, 0x80, 1);
+        else
+            func_001A7DC0(g_0043C5A8, 0x80, 1);
         break;
     }
     case 2:
         func_001A7DC0(g_0043C5CC, 0x80, 1);
         break;
-    case 3:
-        if (g_00749B68 == 3) {
-            func_001A7DC0(g_0043C7A4, 0x80, 1);
-        } else if (g_00749B68 == 0) {
-            u8 *s = PS2_LOADP(u8 *, (g_00749530 + 0x340 + g_00749B10[0] * 0x78 + g_00749B10[1] * 4));
-            if (s != 0) {
-                if ((*(u32 *)(s + 0x80) & 0x30) == 0) {
-                    if (func_0036D780() == 0 || s[0x79] != 0)
-                        func_001A7DC0(g_0043C6F4, 0x80, 1);
-                    else
+    case 3: {
+        u8 *a = (void *)&g_007496F0;
+        u8 *s = (void *)&g_00749B10;
+
+        switch (s[0x58]) {
+        case 0: {
+            u8 *u = PS2_LOADP(u8 *, (u8 *)((u32 (*)[0x1E])(a + 0x180))[s[0]] + s[1] * 4);
+
+            if (u != 0) {
+                if ((*(u32 *)(u + 0x80) & 0x30) != 0) {
+                    if (func_0036D780() != 0)
                         func_001A7DC0(g_0043C6F0, 0x80, 1);
-                } else if (func_0036D780() == 0) {
-                    func_001A7DC0(g_0043C6F4, 0x80, 1);
-                } else {
+                    else
+                        func_001A7DC0(g_0043C6F4, 0x80, 1);
+                } else if (func_0036D780() != 0 && u[0x79] == 0) {
                     func_001A7DC0(g_0043C6F0, 0x80, 1);
+                } else {
+                    func_001A7DC0(g_0043C6F4, 0x80, 1);
                 }
             }
+            break;
+        }
+        case 3:
+            func_001A7DC0(g_0043C7A4, 0x80, 1);
+            break;
         }
         break;
+    }
     case 4:
         func_001A7DC0(g_0043C5CC, 0x80, 1);
         break;
@@ -2973,25 +3181,28 @@ void func_002275C0(void)
         func_001A7DC0(g_0043C5D4, 0x80, 1);
         break;
     case 6:
-        if (g_00749AEF == -1) {
-            if (func_002208D0(officer) < 2)
-                func_001A7DC0(g_0043C55C, 0x80, 1);
-            else
+        if ((u8)g_00749AEF == 0xFF) {
+            if (func_002208D0(officer) > 1)
                 func_001A7DC0(g_0043C5AC, 0x80, 1);
+            else
+                func_001A7DC0(g_0043C55C, 0x80, 1);
         } else {
             func_001A7DC0(g_0043C5A8, 0x80, 1);
         }
         break;
     case 7: {
         u32 item = g_00749AF0;
+
         if (item == 0xFF)
             item = func_002F6A60(officer);
-        if (func_0036DBA0(officer, item) < 1)
+        if (func_0036DBA0(officer, item) > 0) {
+            if (func_002F4900(officer, item) != 0)
+                func_001A7DC0(g_0043C5B4, 0x80, 1);
+            else
+                func_001A7DC0(g_0043C5B8, 0x80, 1);
+        } else {
             func_001A7DC0(g_0043C5B0, 0x80, 1);
-        else if (func_002F4900(officer, item) == 0)
-            func_001A7DC0(g_0043C5B8, 0x80, 1);
-        else
-            func_001A7DC0(g_0043C5B4, 0x80, 1);
+        }
         break;
     }
     case 9:
@@ -3000,46 +3211,74 @@ void func_002275C0(void)
         else
             func_001A7DC0(g_0043C5C4, 0x80, 1);
         break;
-    case 10:
-        if (g_00749B6C[0] == 0) {
-            if (g_00749B6C[4 + g_00749B6C[1]] < 0x1F)
+    case 10: {
+        u8 *b = (void *)&g_00749B6C;
+
+        if (b[0] == 0) {
+            int v = b[4 + b[1]];
+
+            if (v >= 0 && v < 0x1F)
                 func_001A7DC0(g_0043C6FC, 0x80, 1);
             else
                 func_001A7DC0(g_0043C700, 0x80, 1);
-        } else if (func_0029A5C0(PS2_ADDR(g_00749B6C)) < 2) {
-            func_001A7DC0(g_0043C560, 0x80, 1);
-        } else {
+        } else if ((u32)func_0029A5C0(PS2_ADDR(b)) > 1) {
             func_001A7DC0(g_0043C638, 0x80, 1);
+        } else {
+            func_001A7DC0(g_0043C560, 0x80, 1);
         }
         break;
+    }
     case 11:
         func_003838B0(PS2_ADDR(func_003725A0(0x62)), 1);
-        if (func_00362D70(0) < 2)
-            func_001A7DC0(g_0043C560, 0x80, 1);
-        else
+        if ((u32)func_00362D70(0) > 1)
             func_001A7DC0(g_0043C72C, 0x80, 1);
+        else
+            func_001A7DC0(g_0043C560, 0x80, 1);
         break;
-    case 12:
+    case 12: {
+        u8 *b = (u8 *)&s_00749B9E;
+
         func_003838B0(PS2_ADDR(func_003725A0(99)), 1);
-        if (g_00749B9E == 0) {
-            if (g_00749B9F < 5 && g_00749BA1[g_00749B9F] < 10)
+        if (b[0] == 0) {
+            if (b[1] < 5 && (int)b[3 + b[1]] >= 0 && b[3 + b[1]] < 10)
                 func_001A7DC0(g_0043C6FC, 0x80, 1);
             else
                 func_001A7DC0(g_0043C72C, 0x80, 1);
-        } else if (g_00749BB4 >= 2) {
-            func_001A7DC0(g_0043C72C, 0x80, 1);
-        } else if (g_00749BB4 == 1) {
-            func_001A7DC0(g_0043C560, 0x80, 1);
+        } else {
+            int n = b[0x16];
+
+            if (n > 1)
+                func_001A7DC0(g_0043C72C, 0x80, 1);
+            else if (n == 1)
+                func_001A7DC0(g_0043C560, 0x80, 1);
         }
         break;
-    case 13:
-        if (g_00749BB6 == 2)
-            func_001A7DC0(g_00749BBA == 0 ? g_0043C718 : g_0043C714, 0x80, 1);
-        else if (g_00749BB6 == 1)
-            func_001A7DC0(g_00749BBA == 0 ? g_0043C710 : g_0043C70C, 0x80, 1);
-        else if (g_00749BB6 == 0)
-            func_001A7DC0(g_00749BBA == 0 ? g_0043C708 : g_0043C704, 0x80, 1);
+    }
+    case 13: {
+        u8 *m = (u8 *)s_00749BB6;
+
+        switch (m[0]) {
+        case 0:
+            if (m[4] != 0)
+                func_001A7DC0(g_0043C704, 0x80, 1);
+            else
+                func_001A7DC0(g_0043C708, 0x80, 1);
+            break;
+        case 1:
+            if (m[4] != 0)
+                func_001A7DC0(g_0043C70C, 0x80, 1);
+            else
+                func_001A7DC0(g_0043C710, 0x80, 1);
+            break;
+        case 2:
+            if (m[4] != 0)
+                func_001A7DC0(g_0043C714, 0x80, 1);
+            else
+                func_001A7DC0(g_0043C718, 0x80, 1);
+            break;
+        }
         break;
+    }
     }
 }
 

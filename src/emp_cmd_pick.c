@@ -824,11 +824,18 @@ void func_00336980(u32 *l, int n)
 
 /* 0x00336AE0, 0x4F0 bytes. The defenders of province `p` (force `f`); the lord of `me` is moved
  * out of the first slot. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_00336AE0(int f, int p, int me, u32 *s)
 {
-    u32 lord = func_002F9260(me), o;
-    int n1, n2, k, cnt, *l;
+    int lord = func_002F9260(me);
+    int o;
+    int n1;
+    int n2;
+    int k;
+    int cnt;
     u32 *src;
+    int *l;
 
     func_002F7B10();
     for (k = 0; k < 9; k++)
@@ -836,42 +843,42 @@ void func_00336AE0(int f, int p, int me, u32 *s)
     n1 = func_002F7D90(0, func_002F80C0, p, 0, 1, 0);
     src = (u32 *)func_002F7B10();
     for (k = 0; k < n1; k++)
-        s[k] = src[k];
+        s[k] = *src++;
     n2 = func_002F7D90(0, func_002F8110, p, 0, 0, 0);
     src = (u32 *)func_002F7B10();
     for (k = 0; k < n2; k++)
-        s[3 + k] = src[k];
+        s[3 + k] = *src++;
     if (n1 < 3 || n2 < 3) {
         l = (int *)(func_002F7B10());
         cnt = func_00323CD0(1, f, p, l);
         for (k = n1; k < 3; k++) {
             o = func_003366C0(f, 2, 0, (u32 *)l, cnt, s, lord);
-            if (o < 0x19F)
+            if (officer_ok(o))
                 s[n1++] = o;
         }
         for (k = n2; k < 3; k++) {
             o = func_003366C0(f, 1, 0, (u32 *)l, cnt, s, lord);
-            if (o < 0x19F)
+            if (officer_ok(o))
                 s[3 + n2++] = o;
         }
         o = func_003366C0(f, 2, 1, (u32 *)l, cnt, s, lord);
-        if (o < 0x19F)
+        if (officer_ok(o))
             s[6] = o;
         o = func_003366C0(f, 1, 1, (u32 *)l, cnt, s, lord);
-        if (o < 0x19F)
+        if (officer_ok(o))
             s[7] = o;
     }
-    if (n1 > 1)
+    if (n1 >= 2)
         func_00336980(s, n1);
-    if (n2 > 1)
+    if (n2 >= 2)
         func_00336980(s + 3, n2);
-    if (s[0] > 0x19E) {
+    if (!officer_ok(s[0])) {
         s[0] = s[3];
         s[3] = 0x19F;
     }
-    if (lord < 0x19F && lord == s[0]) {
+    if (officer_ok(lord) && lord == s[0]) {
         for (k = 1; k < 6; k++) {
-            if (s[k] < 0x19F) {
+            if (officer_ok(s[k])) {
                 s[0] = s[k];
                 s[k] = lord;
                 return;
@@ -879,43 +886,51 @@ void func_00336AE0(int f, int p, int me, u32 *s)
         }
     }
 }
+#pragma pop
 
-/* 0x00336FD0, 0x254 bytes. The attackers of force `f` toward province `p`. */
+/* 0x00336FD0, 0x254 bytes, matching. The attackers of force `f` toward province `p`. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_00336FD0(int f, int p, int me, u32 *s)
 {
-    u32 lord = func_002F9260(me), o;
-    int *l = (int *)func_002F7B10(), cnt, n1, n2;
+    int lord = func_002F9260(me);
+    int o;
+    int cnt;
+    int n1;
+    int n2;
+    int *l = (int *)func_002F7B10();
 
     for (n1 = 0; n1 < 9; n1++)
         s[n1] = 0x19F;
     cnt = func_00323CD0(0, f, p, l);
     for (n1 = 0; n1 < 3; n1++) {
         o = func_003366C0(f, 2, 0, (u32 *)l, cnt, s, lord);
-        if (o > 0x19E)
+        if (!officer_ok(o))
             break;
         s[n1] = o;
     }
     for (n2 = 0; n2 < 3; n2++) {
         o = func_003366C0(f, 1, 0, (u32 *)l, cnt, s, lord);
-        if (o > 0x19E)
+        if (!officer_ok(o))
             break;
         s[3 + n2] = o;
     }
     o = func_003366C0(f, 2, 1, (u32 *)l, cnt, s, 0x19F);
-    if (o < 0x19F)
+    if (officer_ok(o))
         s[6] = o;
     o = func_003366C0(f, 1, 1, (u32 *)l, cnt, s, 0x19F);
-    if (o < 0x19F)
+    if (officer_ok(o))
         s[7] = o;
-    if (n1 > 1)
+    if (n1 >= 2)
         func_00336980(s, n1);
-    if (n2 > 1)
+    if (n2 >= 2)
         func_00336980(s + 3, n2);
-    if (lord < 0x19F && lord == s[0] && n1 > 1) {
+    if (officer_ok(lord) && lord == s[0] && n1 >= 2) {
         s[0] = s[1];
         s[1] = lord;
     }
 }
+#pragma pop
 
 /* 0x00337230, 0x36C bytes. Sets up the player's battle: an attack (`att` != 0, from `from` into
  * `p`) or the defence of `p`, with the player's line-up `mine` (9 slots). */

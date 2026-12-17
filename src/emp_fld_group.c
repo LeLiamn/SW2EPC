@@ -386,14 +386,11 @@ int func_0033CEA0(u8 **g, u8 a);
 void func_0033D920(u8 *u, int a, int b);
 void func_001EE3B0(u8 *u);
 
-/* `v` kept within 1-1000 (an army's strength). */
-static int clamp1000(int v)
-{
-    return v < 2 ? 1 : v > 1000 ? 1000 : v;
-}
-
 /* The same as an expression (the original expands it; `v` is evaluated several times). */
 #define CLAMP1000(v) (((v) > 1000 ? 1000 : (v)) > 1 ? ((v) > 1000 ? 1000 : (v)) : 1)
+
+#define MIN_(a, b) ((a) > (b) ? (b) : (a))
+#define MAX_(a, b) ((a) > (b) ? (a) : (b))
 
 /* `v` kept within 0-`m`. */
 static short clamp0(int v, int m)
@@ -520,42 +517,44 @@ void func_00339470(void)
         func_003393B0();
 }
 
-/* 0x003394D0, 0x284 bytes. Resets the 16 group records (then the default one and the slots). */
+/* 0x003394D0, 0x284 bytes, matching. Resets the 16 group records (then the default one and the slots). */
 void func_003394D0(void)
 {
     u32 k, j;
 
     for (k = 0; k < 0x10; k++) {
+        u8 **g = GROUP_GS(k);
+        int i = GI(g);
         int n;
 
-        func_00338410(k)[2] = 6;
-        func_00338410(k)[3] = 0xFF;
-        func_00338410(k)[4] = 0;
-        func_00338410(k)[5] = 0xC;
-        func_00338410(k)[6] = 0xFF;
-        func_00338410(k)[7] = 0;
-        func_00338410(k)[8] = 4;
-        func_00338410(k)[9] = 0xFF;
-        n = func_00338960(GROUP(k));
-        func_00338410(k)[10] = n == 0 ? 0 : RANDOM() %  n;
+        func_00338410(i)[2] = 6;
+        func_00338410(i)[3] = 0xFF;
+        func_00338410(i)[4] = 0;
+        func_00338410(i)[5] = 0xC;
+        func_00338410(i)[6] = 0xFF;
+        func_00338410(i)[7] = 0;
+        func_00338410(i)[8] = 4;
+        func_00338410(i)[9] = 0xFF;
+        n = func_00338960(g);
+        func_00338410(i)[10] = n != 0 ? RANDOM() % n : 0;
         for (j = 0; j < 5; j++)
-            func_00338410(k)[j + 0xB] = 0;
+            func_00338410(i)[j + 0xB] = 0;
         for (j = 0; j < 9; j++)
-            func_00338410(k)[j + 0x10] = 0;
-        func_00338410(k)[0x19] = 0;
-        func_00338410(k)[0x25] = 0x47;
-        *(u16 *)(func_00338410(k) + 0x1A) = 0;
-        *(u16 *)(func_00338410(k) + 0x1C) = 0;
-        *(u16 *)(func_00338410(k) + 0x1E) = 0;
-        *(u16 *)(func_00338410(k) + 0x20) = 0;
-        func_00338410(k)[0x22] = 0;
-        func_00338410(k)[0x23] = 0;
-        func_00338410(k)[0x24] = 0;
-        func_00338410(k)[0x27] = 4;
-        func_00338410(k)[0x28] = 0;
-        func_00338410(k)[0x29] = 0xFF;
-        func_00338410(k)[0x2A] = 0x47;
-        func_00338410(k)[0x2C] = 0xFF;
+            func_00338410(i)[j + 0x10] = 0;
+        func_00338410(i)[0x19] = 0;
+        func_00338410(i)[0x25] = 0x47;
+        *(u16 *)(func_00338410(i) + 0x1A) = 0;
+        *(u16 *)(func_00338410(i) + 0x1C) = 0;
+        *(u16 *)(func_00338410(i) + 0x1E) = 0;
+        *(u16 *)(func_00338410(i) + 0x20) = 0;
+        func_00338410(i)[0x22] = 0;
+        func_00338410(i)[0x23] = 0;
+        func_00338410(i)[0x24] = 0;
+        func_00338410(i)[0x27] = 4;
+        func_00338410(i)[0x28] = 0;
+        func_00338410(i)[0x29] = 0xFF;
+        func_00338410(i)[0x2A] = 0x47;
+        func_00338410(i)[0x2C] = 0xFF;
     }
     func_00338450();
     func_00339470();
@@ -573,15 +572,18 @@ void func_00339760(void)
             u8 **g = func_0033EF80(k + s * 8);
 
             if (g != 0 && (GFLAGS(g) & 1) != 0) {
-                u32 i = GI(g);
-                u16 v;
+                u16 a = func_003620E0(s, k);
+                int i = GI(g);
+                int v, r;
 
-                *(u16 *)func_00338410(i) = func_003620E0(s, k);
-                *(u16 *)(func_00338410(i) + 0x1C) = func_003621F0(s, k);
+                *(u16 *)func_00338410(i) = a;
+                a = func_003621F0(s, k);
+                *(u16 *)(func_00338410(i) + 0x1C) = a;
                 v = func_00362260(s, k);
                 *(u16 *)(func_00338410(i) + 0x1E) = v;
                 *(u16 *)(func_00338410(i) + 0x1A) = v;
-                GSTRENGTH(g) = clamp1000(func_0035F190(s));
+                r = func_0035F190(s);
+                GSTRENGTH(g) = CLAMP1000(r);
                 if (func_003628D0(s, k) != 0)
                     GFLAGS(g) |= 0x10;
             }
@@ -706,59 +708,69 @@ void func_00339DF0(u8 **g)
     func_0035F310(side, func_0035F340(side) - 1);
 }
 
-/* 0x00339FC0, 0x2EC bytes. Every 500 frames (for 50), a hurt leader standing off its side's
- * front gets back up to 10 life (+0x4E, +0x52) for twice that of its group's strength (once
- * with tactic 0xC). */
+/* 0x00339FC0, 0x2EC bytes, matching. Every 500 frames (for 50), a hurt leader standing off its side's
+ * front gets life back (+0x4E, +0x52) up to a cap from its group's strength (+0x1A) and
+ * func_00353A10, for twice that of its group's strength (once with tactic 0xC). */
 void func_00339FC0(u8 **g)
 {
+    int d, lim;
     u8 *l;
     u32 f;
-    int d;
-    short n;
+    short t, n;
+    int str;
+#ifndef SW2E_PC
+    int func_0033CEA0(u8 **, int);   /* seen here with a full int */
+#endif
 
     if ((*g_00669F9C) % 500 >= 0x32)
         return;
     l = LEADER(g);
     f = UNIT_FLAGS(l);
-    if (!unit_alive(f) || (f & 0x20000) != 0 || *(short *)(INFO(g) + 0x1A) == 0)
+    if (!unit_alive(f))
+        return;
+    if ((f & 0x20000) != 0)
+        return;
+    str = *(u16 *)(INFO(g) + 0x1A);
+    if (str == 0)
         return;
     if (func_0033CEA0(g, func_0035D5A0(LEADER(g)[0x79])) != 0)
         return;
     d = *(short *)(l + 0x4C) - *(short *)(l + 0x4E);
     if (d <= 0)
         return;
-    func_00353A10(l);
-    if (d > 10)
-        d = 10;
-    n = clamp0(*(short *)(l + 0x4E) + d, *(short *)(l + 0x4C));
+    lim = ((str / 1000) * (func_00353A10(l) + 100) / 50 + 20) * 10000 / 20000;
+    d = MIN_(d, lim);
+    t = d + *(short *)(l + 0x4E);
+    n = MAX_(MIN_(t, *(short *)(l + 0x4C)), 0);
     *(short *)(l + 0x4E) = n;
-    *(short *)(l + 0x52) = clamp0(n < *(short *)(l + 0x52) ? *(short *)(l + 0x52) : n,
-                                  *(short *)(l + 0x50));
+    t = n < *(short *)(l + 0x52) ? *(short *)(l + 0x52) : n;
+    *(short *)(l + 0x52) = MAX_(MIN_((short)t, *(short *)(l + 0x50)), 0);
     d *= 2;
     if (func_0036F390(LEADER(g)[0x79], 0xC) != 0)
         d /= 2;
     func_00338500(g, -d);
 }
 
-/* 0x0033A2B0, 0x3B0 bytes. Tactics 4-6 heal group `g`'s 13 units a little now and then (their
+/* 0x0033A2B0, 0x3B0 bytes, matching. Tactics 4-6 heal group `g`'s 13 units a little now and then (their
  * troops' soldiers for officer units). */
 void func_0033A2B0(u8 **g)
 {
-    u8 side;
-    int add = 0;
+    u32 side;
+    int add;
     u32 k;
 
     if ((*g_00669F9C) % 0x32 >= 0x32)
         return;
     side = LEADER(g)[0x79];
-    if (side < 2) {
-        if (func_003F7780(side, 4) != 0 && (*g_00669F9C) % 200 < 0x32)
-            add = 1;
-        if (func_003F7780(side, 5) != 0 && (*g_00669F9C) % 0x96 < 0x32)
-            add = 1;
-        if (func_003F7780(side, 6) != 0 && (*g_00669F9C) % 100 < 0x32)
-            add = 1;
-    }
+    add = 0;
+    if (side >= 2)
+        return;
+    if (func_003F7780(side, 4) != 0 && (*g_00669F9C) % 200 < 0x32)
+        add = 1;
+    if (func_003F7780(side, 5) != 0 && (*g_00669F9C) % 0x96 < 0x32)
+        add = 1;
+    if (func_003F7780(side, 6) != 0 && (*g_00669F9C) % 100 < 0x32)
+        add = 1;
     if (add == 0)
         return;
     for (k = 0; k < 0xD; k++) {
@@ -766,22 +778,33 @@ void func_0033A2B0(u8 **g)
 
         if (u == 0 || !unit_on_field(UNIT_FLAGS(u)))
             continue;
-        if ((UNIT_FLAGS(u) & 0x20000) == 0) {
-            short n = clamp0(*(short *)(u + 0x4E) + add, *(short *)(u + 0x4C));
-            int m = *(short *)(u + 0x52) + add;
-
-            *(short *)(u + 0x4E) = n;
-            *(short *)(u + 0x52) = clamp0(n < m ? m : n, *(short *)(u + 0x50));
-        } else {
+        if (UNIT_FLAGS(u) & 0x20000) {
             u8 *o;
 
-            for (o = OFFICER(*(int *)(u + 0x14)); o != 0; o = PS2_LOADP(u8 *, (o + 4))) {
-                short n = clamp0(*(short *)(o + 0x82) + add, *(short *)(o + 0x80));
+            for (o = g_00693970 + *(int *)(u + 0x14) * 0xC0 + 0x100C0; o != 0; o = PS2_LOADP(u8 *, (o + 4))) {
+                short *h = (short *)(o + 0x80);
+                int t = h[1] + add;
+                short n;
 
-                *(short *)(o + 0x82) = n;
-                if (*(short *)(o + 0x84) < n)
-                    *(short *)(o + 0x84) = n;
+                t = MAX_(t, 0);
+                t = MIN_(t, h[0]);
+                n = MAX_(MIN_((short)t, h[0]), 0);
+                h[1] = n;
+                if (h[2] < n)
+                    h[2] = n;
             }
+        } else {
+            int t = *(short *)(u + 0x4E) + add;
+            short n;
+
+            t = MAX_(t, 0);
+            t = MIN_(t, *(short *)(u + 0x4C));
+            *(short *)(u + 0x4E) = MAX_(MIN_((short)t, *(short *)(u + 0x4C)), 0);
+            n = *(short *)(u + 0x4E);
+            t = *(short *)(u + 0x52) + add;
+            t = n < t ? t : n;
+            t = MIN_(t, *(short *)(u + 0x50));
+            *(short *)(u + 0x52) = MAX_(MIN_((short)t, *(short *)(u + 0x50)), 0);
         }
     }
 }
@@ -816,26 +839,35 @@ void func_0033A670(u8 **g)
  * leaders, else 1 one time in 5): in the record for plain units, in the officer for officers. */
 void func_0033A810(u8 **g)
 {
+    u32 n;
     u8 *l = LEADER(g);
     u32 f = UNIT_FLAGS(l);
-    int n = 0;
 
-    if (!unit_alive(f) || (f & 0x30) != 0)
+    if (!unit_alive(f))
         return;
+    if ((f & 0x30) != 0)
+        return;
+    n = 0;
     if (l[0x7A] == 2)
-        n = (int)RANDOM() % 5 + 1;
-    else if ((int)RANDOM() % 100 < 0x14)
+        n = RANDOM() % 5 + 1;
+    else if (RANDOM() % 100 < 0x14)
         n = 1;
-    if ((UNIT_FLAGS(l) & 0x20000) == 0) {
-        u32 v = *(short *)(INFO(g) + 0x20) + n;
+    if (UNIT_FLAGS(l) & 0x20000) {
+        short *h = (short *)(g_00693970 + *(int *)(l + 0x14) * 0xC0 + 0x100C0 + 0x80);
+        u32 t = h[4] + n;
 
-        if (func_0034A470(l) < v)
-            v = func_0034A470(l);
-        *(short *)(INFO(g) + 0x20) = v;
+        t = MIN_(t, h[3]);
+        h[4] = MAX_(MIN_((short)t, h[3]), 0);
     } else {
-        u8 *o = OFFICER(*(int *)(l + 0x14));
+        u32 k = GI(g);
+        short v;
+#ifndef SW2E_PC
+        u32 func_0034A470(u8 *);   /* seen here as a full word */
+#endif
 
-        *(short *)(o + 0x88) = clamp0(*(short *)(o + 0x88) + n, *(short *)(o + 0x86));
+        n = *(short *)(func_00338410(k) + 0x20) + n;
+        v = func_0034A470(l) < n ? func_0034A470(l) : n;
+        *(short *)(func_00338410(k) + 0x20) = v;
     }
 }
 

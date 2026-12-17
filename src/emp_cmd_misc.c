@@ -26,9 +26,18 @@ typedef unsigned int u32;
 extern u32 g_007BEAD4[];
 extern int g_0045D818[2];                /* (small data) a step and a value */
 extern int g_0045D81C;
-extern int g_0045D894, g_0045D898, g_0045D89C, g_0045D8A0;   /* (small data) scene history */
+/* The scene manager (0x0045D880, see main.c): one object, reached through lui / %lo. */
+extern struct {
+    float update_arg;
+    u32 result;
+    int quit, skip_update_test, force_draw;
+    int previous;            /* 0x0045D894 */
+    int current;             /* 0x0045D898 */
+    int return_to;           /* 0x0045D89C state to return to */
+    int requested;           /* 0x0045D8A0 requested state (0x18 = none) */
+} g_0045D880;
 extern int g_0045D820;
-extern u8 g_0069395E;
+extern u8 g_0069395E[];
 extern u32 g_007BEBB0[6];
 
 void func_002DB570(int a);
@@ -185,42 +194,46 @@ void func_003C0340(void)
 /* Pushes `next` into the scene history. */
 static inline void push_scene(void)
 {
-    if (g_0045D8A0 < 0x18 && g_0045D898 != g_0045D8A0) {
-        g_0045D894 = g_0045D898;
-        g_0045D898 = g_0045D8A0;
-        g_0045D89C = 0x18;
+    if (g_0045D880.requested < 0x18 && g_0045D880.current != g_0045D880.requested) {
+        g_0045D880.previous = g_0045D880.current;
+        g_0045D880.current = g_0045D880.requested;
+        g_0045D880.return_to = 0x18;
     } else {
-        g_0045D894 = g_0045D898;
-        g_0045D898 = g_0045D89C;
-        g_0045D89C = g_0045D8A0;
+        g_0045D880.previous = g_0045D880.current;
+        g_0045D880.current = g_0045D880.return_to;
+        g_0045D880.return_to = g_0045D880.requested;
     }
 }
 
-/* 0x003C0380, 0x244 bytes. Leaves for the next scene (by func_00327E20's mode). */
+/* 0x003C0380, 0x244 bytes, matching. Leaves for the next scene (by func_00327E20's mode). */
 void func_003C0380(void)
 {
+    int *st = g_0045D818;
     int m = func_00327E20();
 
-    if (g_0045D81C == 0) {
-        if (g_0045D89C > 0x17 && g_0045D8A0 > 0x17)
-            g_0045D89C = 1;
-    } else if (m == 0) {
-        func_0030E090(0x10);
-        func_002FC2D0();
-        if (g_0045D89C > 0x17 && g_0045D8A0 > 0x17)
-            g_0045D89C = 0x12;
-    } else if (m == 1) {
-        func_0030E090(0x15);
-        func_002FC630();
-        if (g_0045D89C > 0x17 && g_0045D8A0 > 0x17)
-            g_0045D89C = 0x12;
-    } else if (m == 2) {
-        func_0030E090(0x1F);
-        if (g_0045D89C > 0x17 && g_0045D8A0 > 0x17)
-            g_0045D89C = 0x12;
+    if (g_0045D81C != 0) {
+        if (m == 0) {
+            func_0030E090(0x10);
+            func_002FC2D0();
+            if (g_0045D880.return_to >= 0x18 && g_0045D880.requested >= 0x18)
+                g_0045D880.return_to = 0x12;
+        } else if (m == 1) {
+            func_0030E090(0x15);
+            func_002FC630();
+            if (g_0045D880.return_to >= 0x18 && g_0045D880.requested >= 0x18)
+                g_0045D880.return_to = 0x12;
+        } else if (m == 2) {
+            func_0030E090(0x1F);
+            if (g_0045D880.return_to >= 0x18 && g_0045D880.requested >= 0x18)
+                g_0045D880.return_to = 0x12;
+        }
+        push_scene();
+    } else {
+        if (g_0045D880.return_to >= 0x18 && g_0045D880.requested >= 0x18)
+            g_0045D880.return_to = 1;
+        push_scene();
     }
-    push_scene();
-    func_003C0080(g_0045D818);
+    func_003C0080(st);
 }
 
 /* 0x003C05D0, 0x34 bytes, matching. */
@@ -233,27 +246,40 @@ void func_003C05D0(void)
     }
 }
 
-/* 0x003C0610, 0x10C bytes. The leaving steps: fade, wait, then the next scene. */
+/* 0x003C0610, 0x10C bytes, matching. The leaving steps: fade, wait, then the next scene. */
 int func_003C0610(void)
 {
     int r = 5;
+    int *st = g_0045D818;
 
-    if (g_0045D818[0] == 4) {
-        func_003C0380();
-        r = 0;
-    } else if (g_0045D818[0] == 3) {
-        int busy = g_0069395E != 0 && g_0069395E != 0xFF;
-
-        if (!busy && func_0017DDA0() == 0)
-            g_0045D818[0] = 4;
-    } else if (g_0045D818[0] == 2) {
+    switch (st[0]) {
+    case 0:
+        func_003C0310();
+        break;
+    case 1:
+        func_003C0340();
+        break;
+    case 2:
         func_0017DF10();
         func_001B8F60(0, 6, 8);
-        g_0045D818[0] = 3;
-    } else if (g_0045D818[0] == 1) {
-        func_003C0340();
-    } else if (g_0045D818[0] == 0) {
-        func_003C0310();
+        st[0] = 3;
+        break;
+    case 3: {
+        int busy;
+
+        if (g_0069395E[0] == 0 || g_0069395E[0] == 0xFF)
+            busy = 0;
+        else
+            busy = 1;
+
+        if (!busy && func_0017DDA0() == 0)
+            st[0] = 4;
+        break;
+    }
+    case 4:
+        func_003C0380();
+        r = 0;
+        break;
     }
     return r;
 }
@@ -1423,35 +1449,61 @@ int func_003C3A20(void)
  * above 4 by 0x002F42F0, in state 2 (0x002F3DC0) and kind 4 (0x00327B10), not the player himself.
  * Only the first six such officers are looked at. With four found they fill the event's slots
  * (0x0032E8A0) and the event happens (1). */
+#pragma push
+#pragma opt_unroll_loops on
 int func_003C3AC0(void)
 {
-    int best[5], i, o, k, j, v, seen = 0;
+#ifdef SW2E_PC
+    int best[5] = { -1, -1, -1, -1, -1 };
+#else
+    int best[4] = { -1, -1, -1, -1 };
+#endif
+    int i;
+    int o;
+    int k;
+    int j;
+    int v;
+    int seen = 0;
+    int better;
 
-    best[0] = -1;
-    best[1] = -1;
-    best[2] = -1;
-    best[3] = -1;
-    for (i = 0; i < 4; i++)
-        if (func_0032EB40(func_0032EEB0(), func_00327AE0(i), 0) != 0)
-            return 0;
-    if (func_00329370(0x17) >= 1)
+    for (i = 0; i < 4; i++) {
+        int t = func_00327AE0(i);
+
+        if ((func_0032EB40(func_0032EEB0(), t, 0) != 0) ^ 1)
+            continue;
+        return 0;
+    }
+    if (func_00329370(0x17) > 0)
         return 0;
     func_003C0730();
     for (o = 0; o < 0x19F; o++) {
-        if (func_0032EB40(func_0032EEB0(), o, 0) == 0 || func_002F33F0(o) <= 0x14)
+        if (func_0032EB40(func_0032EEB0(), o, 0) == 0)
             continue;
-        v = (int)func_002F34E0(o);
-        if (v <= 0x57E3 || func_002F42F0(o) <= 4 || func_002F3DC0(o) != 2 || func_00327B10(o) != 4
-            || o == (int)func_00327870())
+        if (func_002F33F0(o) < 0x15)
+            continue;
+        v = func_002F34E0(o);
+        if (v < 0x57E4)
+            continue;
+        if (func_002F42F0(o) < 5)
+            continue;
+        if (func_002F3DC0(o) != 2)
+            continue;
+        if (func_00327B10(o) != 4)
+            continue;
+        if (o == (int)func_00327870())
             continue;
         for (k = 0; k < 4; k++) {
-            int better = best[k] < v;
-
-            if (v == best[k] && (o < 0x1C || o > 399) && (int)g_007BEBB0[k] > 0x1B
-                && (int)g_007BEBB0[k] < 400)
+            better = 0;
+            if (best[k] < v)
+                better = 1;
+            if (v == best[k] && (o < 0x1C || o >= 0x190) && (int)g_007BEBB0[k] >= 0x1C && (int)g_007BEBB0[k] < 0x190)
                 better = 1;
             if (better) {
+#ifdef SW2E_PC
                 for (j = 4; j > k; j--) {   /* (the original also copies [k - 1] to [k]) */
+#else
+                for (j = 4; j >= k; j--) {
+#endif
                     g_007BEBB0[j] = g_007BEBB0[j - 1];
                     best[j] = best[j - 1];
                 }
@@ -1465,13 +1517,14 @@ int func_003C3AC0(void)
     }
     if (seen < 4)
         return 0;
-    for (k = 0; k < 4; k++) {
-        if (g_007BEBB0[k] > 0x19E)
-            g_007BEBB0[k] = 0x1C;
-        func_0032E8A0(k, g_007BEBB0[k]);
+    for (i = 0; i < 4; i++) {
+        if (!officer_ok(g_007BEBB0[i]))
+            g_007BEBB0[i] = 0x1C;
+        func_0032E8A0(i, g_007BEBB0[i]);
     }
     return 1;
 }
+#pragma pop
 
 double func_00125450(u32 v);             /* soft-float: int to double */
 double func_00124F18(double a, double b);   /* soft-float: multiply */

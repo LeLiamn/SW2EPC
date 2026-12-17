@@ -191,26 +191,56 @@ u8 *func_001A93A0(int x, int y, int z, int w, int h, int alpha, int flip, int ha
 }
 
 /* Sets the portrait's sprite: (0, 0)-(0x40, 0x47), mirrored with `flip`, at (x, y), w x h. */
+static inline void face_set(u8 *f, int x, int y, int z, int w, int h, int alpha, u64 uv0,
+                            u64 uv1, int half)
+{
+    *(u64 *)(f + 0x140) = (u64)(long long)alpha << 24 | 0x3F80000000808080ULL;
+    *(u64 *)(f + 0x148) = uv0;
+    *(u64 *)(f + 0x158) = uv1;
+    *(u64 *)(f + 0x150) = face_xyz(x, scale_y(y), z, half);
+    *(u64 *)(f + 0x160) = face_xyz(w + x, scale_y(h) + scale_y(y), z, half);
+}
+
+/* (the original writes the four cases out) */
 static inline void face_sprite(u8 *f, int x, int y, int z, int w, int h, int alpha, int flip,
                                int half)
 {
-    int sy = scale_y(y);
-
-    *(u64 *)(f + 0x140) = (u64)(long long)alpha << 24 | 0x3F80000000808080ULL;
-    *(u64 *)(f + 0x148) = flip == 0 ? 0x80008 : 0x803F8;
-    *(u64 *)(f + 0x158) = flip == 0 ? 0x4780408 : 0x4780008;
-    *(u64 *)(f + 0x150) = face_xyz(x, sy, z, half);
-    *(u64 *)(f + 0x160) = face_xyz(w + x, scale_y(h) + sy, z, half);
+    if (flip == 0) {
+        if (half != 0)
+            face_set(f, x, y, z, w, h, alpha, 0x80008, 0x4780408, 1);
+        else
+            face_set(f, x, y, z, w, h, alpha, 0x80008, 0x4780408, 0);
+    } else {
+        if (half != 0)
+            face_set(f, x, y, z, w, h, alpha, 0x803F8, 0x4780008, 1);
+        else
+            face_set(f, x, y, z, w, h, alpha, 0x803F8, 0x4780008, 0);
+    }
 }
 
-/* 0x001A9450, 0x6DC bytes. Sets portrait object `f` up: its two uploads, its texture (at 0x1D04,
+/* 0x001A9450, 0x6DC bytes, matching. Sets portrait object `f` up: its two uploads, its texture (at 0x1D04,
  * or 0x1324 with `half`) and its sprite. */
 void func_001A9450(u8 *f, int x, int y, int z, int w, int h, int alpha, int flip, int half)
 {
     func_00104520(f);
     func_00104520(f + 0x90);
-    func_001057F0(f + 0x120, half == 0 ? 0x2003A005D9309D04ULL : 0x20026405D9309324ULL, 0);
-    face_sprite(f, x, y, z, w, h, alpha, flip, half);
+    if (flip == 0) {
+        if (half != 0) {
+            func_001057F0(f + 0x120, 0x20026405D9309324ULL, 0);
+            face_set(f, x, y, z, w, h, alpha, 0x80008, 0x4780408, 1);
+        } else {
+            func_001057F0(f + 0x120, 0x2003A005D9309D04ULL, 0);
+            face_set(f, x, y, z, w, h, alpha, 0x80008, 0x4780408, 0);
+        }
+    } else {
+        if (half != 0) {
+            func_001057F0(f + 0x120, 0x20026405D9309324ULL, 0);
+            face_set(f, x, y, z, w, h, alpha, 0x803F8, 0x4780008, 1);
+        } else {
+            func_001057F0(f + 0x120, 0x2003A005D9309D04ULL, 0);
+            face_set(f, x, y, z, w, h, alpha, 0x803F8, 0x4780008, 0);
+        }
+    }
 }
 
 /* 0x001A9B30, 0x1A8 bytes. Puts portrait `id` (low byte the portrait, high byte the variant;
@@ -261,7 +291,7 @@ void func_001A9B30(u8 *f, u32 id, int half)
 }
 
 
-/* 0x001A9CE0, 0x5C4 bytes. Moves portrait object `f`'s sprite. */
+/* 0x001A9CE0, 0x5C4 bytes, matching. Moves portrait object `f`'s sprite. */
 void func_001A9CE0(u8 *f, int x, int y, int z, int w, int h, int alpha, int flip, int half)
 {
     face_sprite(f, x, y, z, w, h, alpha, flip, half);
