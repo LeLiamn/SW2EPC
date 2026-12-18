@@ -463,38 +463,6 @@ void func_001D8590(u8 *p)
     o[0x27] = 1;
 }
 
-/* 0x001DBAD0, 0x74 bytes. The player's item model record with id `k` (0x18 bytes, four of
- * them): the existing one, else a free one taken (+0x17 in use, +0x14 id); 0 for none. */
-u8 *func_001DBAD0(u16 k)
-{
-    u8 *r = func_001DBA70(k);
-    int i;
-
-    if (r != 0)
-        return r;
-    r = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D3F8 + PLAYER_NO * 4));
-    for (i = 0; i < 4; i++, r += 0x18) {
-        if (r[0x17] == 0) {
-            r[0x17] = 1;
-            *(short *)(r + 0x14) = k;
-            return r;
-        }
-    }
-    return 0;
-}
-
-/* 0x001DBBC0, 0x34 bytes. Item model record `k` shows item `item` (+0x16): actors taken for
- * its five parts (func_002AD760). */
-void func_001DBBC0(u16 k, int item)
-{
-    u8 *r = func_001DBAD0(k);
-
-    if (r != 0) {
-        r[0x16] = (u8)item;
-        func_002AD760(r[0x16], (unsigned char **)r);
-    }
-}
-
 /* 0x001DBD50, 0x2F0 bytes. Pushes the points of rope `o` (+0x10 the points, +0x1C their count)
  * out of the capsule (radius 17.4) along the actor's bone from node 0x11 to twice the way to
  * node 0x10; the actor is the event actor of record `r`'s second end (+8, its +0x14). */

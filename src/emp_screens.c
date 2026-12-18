@@ -38,6 +38,9 @@ extern int (*g_0045B580[0x1D])(void), (*g_0045B620[0x1E])(void);
 extern const short g_0045B600[][2], g_0045B610[][2];
 extern int g_0045BBD0[0xC];
 extern u8 g_007BAF10[], g_007BB510[];
+extern u8 g_0043C5A8[0x4];
+int func_001204B0(char *buf, const char *fmt, ...);
+
 extern int g_007BAF1C[];
 
 /* A flag byte: the original writes its bits as signed one-bit fields (LSB first). */
@@ -612,11 +615,114 @@ u8 *func_003BCA80(void)
 }
 
 /* 0x003BCAA0, 0x3C bytes, matching. */
-int func_003BCAA0(int k)
+static int func_003BCAA0(int k)
 {
     if (k >= 0 && k <= 0xB)
         return g_0045BBD0[k];
     return g_0045BBD0[0];
+}
+
+/* 0x003BCAE0, 0x4C bytes, matching. The bigger of entries k and k + 1 of the table func_003BCAA0 reads. */
+int func_003BCAE0(int k)
+{
+    int a = func_003BCAA0(k);
+
+    if (func_003BCAA0(k + 1) < a)
+        return func_003BCAA0(k);
+    return func_003BCAA0(k + 1);
+}
+
+/* 0x003BCDD0, 0x388 bytes. */
+void func_003BCDD0(void)
+{
+    u8 auStack_10[16];
+    float fVar9;
+    u8 * iVar1;
+    u8 * iVar2;
+    int iVar3;
+    int iVar7;
+    int iVar8;
+    long long lVar5;
+    unsigned long long uVar4;
+    unsigned long long uVar6;
+
+  
+  iVar1 = func_00390940();
+  iVar2 = func_003BCA80();
+  iVar8 = 0;
+  iVar7 = 0x60;
+  do {
+    if (iVar8 == *(int *)(iVar2 + 0x14)) {
+      iVar3 = func_003BCAE0(*(u32 *)(iVar2 + 0x150));
+      func_002C6040(0xffffffffffffffc4,iVar7,iVar3 + 0x80,0x18,1,0x80);
+    }
+    uVar4 = func_003BCAA0(*(int *)(iVar2 + 0x150) + iVar8);
+    func_003BCB30(*(u32 *)(iVar1 + 0x8ebc),*(int *)(iVar2 + 0x150) + iVar8,0x10,iVar7,0,uVar4,
+                 0x18,iVar8 == *(int *)(iVar2 + 0x14));
+    iVar8 = iVar8 + 1;
+    iVar7 = iVar7 + 0x18;
+  } while (iVar8 < 2);
+  uVar4 = func_003623B0();
+  lVar5 = func_003A2910(uVar4,*(u32 *)(iVar2 + 0x14));
+  if (lVar5 != 0) {
+    func_001ABE40((unsigned char *)PS2_PTR(*(u32 *)(iVar1 + 0x8ebc)),0xc,0xe8,0xf8,0,0xc0,0x20,0x80, 1, 0);
+    func_001A3C20(0xe8,0x110,0,0x110,0x4c,0x80,1);
+    iVar7 = 0;
+    iVar3 = 0x118;
+    iVar8 = 0x12a;
+    do {
+      func_001ABEA0((unsigned char *)PS2_PTR(*(u32 *)(iVar1 + 0x8ebc)),0xd,0xf8,iVar3,0,0x6c,0x10,0, 0, 0x6c, 0x10, 0x80, 1, 0);
+      if (iVar7 < 2) {
+        func_002CA490(0xe8,iVar8,0,0x110,3,0x80,1);
+      }
+      iVar7 = iVar7 + 1;
+      iVar3 = iVar3 + 0x16;
+      iVar8 = iVar8 + 0x16;
+    } while (iVar7 < 3);
+    uVar4 = func_003623B0();
+    uVar6 = func_003A0380(uVar4,*(u32 *)(iVar2 + 0x14));
+    if ((long long)uVar6 < 0) {
+      fVar9 = (float)(u32)uVar6;
+    }
+    else {
+      fVar9 = (float)(int)uVar6;
+    }
+    func_002CDB70(fVar9,0x180,0x118,0x10,1,6);
+    uVar4 = func_003623B0();
+    lVar5 = func_003A0500(uVar4,*(u32 *)(iVar2 + 0x14));
+    if ((lVar5 < 0) || (1999 < lVar5)) {
+      if ((lVar5 < 2000) || (2999 < lVar5)) {
+        if ((lVar5 < 3000) || (3999 < lVar5)) {
+          if ((lVar5 < 4000) || (9999 < lVar5)) {
+            uVar4 = 4;
+          }
+          else {
+            uVar4 = 3;
+          }
+        }
+        else {
+          uVar4 = 2;
+        }
+      }
+      else {
+        uVar4 = 1;
+      }
+    }
+    else {
+      uVar4 = 0;
+    }
+    uVar4 = PS2_ADDR(func_003724F0(uVar4));
+    func_002C5020(16.0f,(char *)PS2_PTR(uVar4),0x1e0,0x12e,1,0,6);
+    uVar4 = func_003623B0();
+    uVar4 = func_003A0440(uVar4,*(u32 *)(iVar2 + 0x14));
+    func_001204B0((char *)auStack_10,(const char *)PS2_PTR(0x45bc00),uVar4);
+
+    func_002C5020(16.0f,(char *)(auStack_10),0x1e0,0x144,1,0,6);
+  }
+  if (*(int *)(iVar1 + 0x8e6c) == 3) {
+    func_001A7DC0((const char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C5A8))),0x80,2);
+  }
+  return;
 }
 
 /* 0x003BD210, 0x1C bytes, matching. */
@@ -1131,7 +1237,6 @@ extern PadState g_00500700[2];
 
 void func_003B8E00(void);
 
-int func_001204B0(char *buf, const char *fmt, ...);
 int func_003B8A70(void);
 void func_0011ED38(u8 *p, int v, int n);
 
@@ -1669,25 +1774,25 @@ void func_003BA8F0(int k, int a, int b, int c, int d)
 /* 0x003BAB70, 0x130 bytes. Takes map snapshot `k` (owned, allied). */
 void func_003BAB70(int k)
 {
-    int s = func_00327CC0();
     u8 *q = func_00329850();
-    int o = func_00327820();
     int v = func_00327140(func_00327C00(), func_00327C70() + 1);
+    int s = func_00327CC0();
+    int o = func_00327820();
     int f = func_00327D50();
-    int p;
+    int p, sh;
 
     k *= 0x18;
     *(int *)(k + q + 0x5A0) = v;
     (k + q)[0x5A4] = s;
     *(int *)(k + q + 0x5A8) = o;
-    for (p = 0; p < func_0030AB90(); p++) {
+    for (p = 0, sh = 0; p < func_0030AB90(); p++, sh += 2) {
         u64 b = 0;
 
         if (func_0030C250(p) != 0)
             b = 1;
         if (func_002F9C90(f, func_0030AFF0(p)) == 3)
             b = 2;
-        *(u64 *)(q + k + 0x5B0) |= b << (p * 2);
+        *(u64 *)(q + k + 0x5B0) |= b << sh;
     }
 }
 
@@ -1940,7 +2045,7 @@ float sqrtf(float x);                    /* (VU0 vsqrt) */
 
 void func_0039F580(void);
 void func_003B2170(void);
-void func_003BF5F0(float dt, int k);
+static void func_003BF5F0(float dt, int k);
 
 /* 0x003BC890, 0x1EC bytes, matching. The report's frame (pages last 210 frames more each, or until a
  * button). */
@@ -2347,7 +2452,7 @@ void func_003BF520(u8 *c)
 /* 0x003BF5F0, 0xF4 bytes. Steps banner `k` by `dt`: its forces, then per node the
  * acceleration (force / mass), velocity and position, the pole contacts tested again after
  * each node and bounced. */
-void func_003BF5F0(float dt, int k)
+static void func_003BF5F0(float dt, int k)
 {
     u8 *c = g_007BC2B0[k], *n;
     int i, j;
@@ -2376,7 +2481,7 @@ void func_003BF5F0(float dt, int k)
 
 /* 0x003BF6F0, 0xE4 bytes. An idle timer: on (g_007BC2AC) for a random while every 5-10
  * seconds. */
-void func_003BF6F0(void)
+static void func_003BF6F0(void)
 {
     u32 r;
 
@@ -2405,7 +2510,7 @@ void func_003BF7E0(void)
 }
 #pragma pop
 
-/* 0x003BF820, 0x90 bytes. Drops the entries not kept this frame, then steps. */
+/* 0x003BF820, 0x90 bytes, matching. Drops the entries not kept this frame, then steps. */
 void func_003BF820(void)
 {
     int k;
@@ -2425,7 +2530,11 @@ void func_003BF820(void)
 }
 
 /* 0x003BF8B0, 0x40 bytes, matching. The next of two buffers. */
-u8 *func_003BF8B0(void)
+#define SLOT_CACHE ((u8 *)g_007BC1E0)
+
+static u8 *func_003BF8B0(void)
+
+
 {
     int v = g_0045D810;
 
@@ -2433,6 +2542,31 @@ u8 *func_003BF8B0(void)
     if (g_0045D810 >= 2)
         g_0045D810 = 0;
     return g_007BC2B0[v];
+}
+
+/* 0x003BF8F0, 0x94 bytes, matching. Index of the cache slot (12 x 0x10 at 0x007BC1E0: +0 buffer, +4 a,
+ * +8 b) holding key (a, b); a new key takes the first free slot (a == 0) with the next buffer
+ * (func_003BF8B0). Returns 12 when full. */
+int func_003BF8F0(int a, int b)
+{
+    u8 *e;
+    int i;
+    u8 *f;
+    int j;
+
+    for (i = 0, e = SLOT_CACHE; i < 12; i++, e += 0x10) {
+        if (*(int *)(e + 4) == a && *(int *)(e + 8) == b)
+            return i;
+    }
+    for (j = 0, f = SLOT_CACHE; j < 12; j++, f += 0x10) {
+        if (*(int *)(f + 4) == 0) {
+            *(int *)(f + 4) = a;
+            *(int *)(f + 8) = b;
+            *(u32 *)f = PS2_ADDR(func_003BF8B0());
+            return j;
+        }
+    }
+    return 12;
 }
 
 /* 0x003BF990, 0x24 bytes, matching. */

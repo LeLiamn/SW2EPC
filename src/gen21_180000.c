@@ -68,6 +68,14 @@ extern u8 g_007BBE80[0x18];
 void func_002D8730(unsigned char *, int, char *);
 #endif
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+/* The original callers set the floats up in the callee's real order (same registers). */
+#define SW2E_OWN_PROTO_func_001ABCE0
+void func_001ABCE0(unsigned char *, int, float *, const unsigned int *, float, float, int, int);
+#define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(p, id, pos, rgba, f1, f2, a, b)
+#else
+#define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(f1, f2, p, id, pos, rgba, a, b)
+#endif
 #include "sw2e_protos.h"
 #ifdef SW2E_PC
 #define SV_BUF(b) PS2_ADDR(b)
@@ -1685,13 +1693,13 @@ void func_002698A0(int param_1)
         *(unsigned long long *)(c + 0x30) = 0;
         *(unsigned long long *)(c + 0x40) = 0;
         for (k = 0, o = 0; k < 5; k++, o += 0x70) {
-            c = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + param_1 * 0x1380 + o) + 0x1BB70;
+            c = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + param_1 * 0x1380) + o + 0x1BB70;
             func_00105A30(c, func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3EF1), 0);
             *(unsigned long long *)(c + 0x30) = 0;
             *(unsigned long long *)(c + 0x40) = 0;
             *(unsigned long long *)(c + 0x50) = 0;
             *(unsigned long long *)(c + 0x60) = 0;
-            c = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + param_1 * 0x1380 + o) + 0x1BDC0;
+            c = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + param_1 * 0x1380) + o + 0x1BDC0;
             func_00105A30(c, func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3EF1), 0);
             *(unsigned long long *)(c + 0x30) = 0;
             *(unsigned long long *)(c + 0x40) = 0;
@@ -2104,7 +2112,7 @@ void func_002CDE50(float sx, float sy, int f, int x, int y, int z, int layer, in
         rgba[1] = on != 0 ? 0x80 : 0x40;
         rgba[2] = on != 0 ? 0x80 : 0x40;
         rgba[3] = (u8)alpha;
-        func_001ABCE0(sx, sy, (u8 *)PS2_PTR(f), t.f[code - 1] + 0x3E, pos, (const u32 *)rgba, layer, 0);
+        DRAW_IMAGE_RGBA(sx, sy, (u8 *)PS2_PTR(f), t.f[code - 1] + 0x3E, pos, (const u32 *)rgba, layer, 0);
     }
 }
 /* MISSING ['0x4126c0', '0x4126c4', '0x4126c8', '0x4126cc', '0x4126d0'] */
@@ -3856,66 +3864,72 @@ void func_003B3A60(int param_1, int param_2, int param_3, int param_4, int param
 
 /* MISSING ['0x41c160', '0x41c164', '0x41c168', '0x41c16c', '0x41c170', '0x41c174', '0x41c178', '0x41c17c'] */
 
-/* 0x003BA520, 0x1E0 bytes. */
+/* 0x003BA520, 0x1E0 bytes, matching. Counts event `kind` in the matching slot of the 12 short counters
+ * at func_00329860() (capped at 0xFFFF); kind 99 calls func_003BA4A0(0, 1) instead. */
 void func_003BA520(int param_1)
 {
-    u8 * iVar2;
-    long long lVar3;
-    short * psVar4;
-    int sVar1;
+    u8 *t = func_00329860();
+    int k = -1;
+    short *p;
+    int v;
 
-  
-  iVar2 = func_00329860();
-  if (param_1 == 99) {
-    func_003BA4A0(0,1);
-  }
-  else {
-    if (param_1 == 0x24) {
-      lVar3 = 0xb;
+    switch (param_1) {
+    case 7:
+        k = 0;
+        break;
+    case 9:
+        k = 1;
+        break;
+    case 0x14:
+    case 0x15:
+    case 0x16:
+    case 0x17:
+    case 0x18:
+    case 0x19:
+        k = 2;
+        break;
+    case 0x1C:
+        k = 3;
+        break;
+    case 6:
+        k = 4;
+        break;
+    case 3:
+    case 4:
+    case 5:
+        k = 5;
+        break;
+    case 0xE:
+    case 0xF:
+    case 0x10:
+        k = 6;
+        break;
+    case 0:
+    case 1:
+        k = 7;
+        break;
+    case 0x32:
+        k = 8;
+        break;
+    case 0x33:
+        k = 9;
+        break;
+    case 0x25:
+        k = 10;
+        break;
+    case 0x24:
+        k = 11;
+        break;
+    case 99:
+        func_003BA4A0(0, 1);
+        return;
     }
-    else if (param_1 == 0x25) {
-      lVar3 = 10;
+    if (k != -1) {
+        p = (short *)(t + k * 2);
+        v = *p;
+        if (v < 0xFFFF)
+            *p = v + 1;
     }
-    else if (param_1 == 0x33) {
-      lVar3 = 9;
-    }
-    else if (param_1 == 0x32) {
-      lVar3 = 8;
-    }
-    else if ((param_1 == 1) || (param_1 == 0)) {
-      lVar3 = 7;
-    }
-    else if (((param_1 == 0x10) || (param_1 == 0xf)) || (param_1 == 0xe)) {
-      lVar3 = 6;
-    }
-    else if (((param_1 == 5) || (param_1 == 4)) || (param_1 == 3)) {
-      lVar3 = 5;
-    }
-    else {
-      lVar3 = 4;
-      if ((param_1 != 6) && (lVar3 = 3, param_1 != 0x1c)) {
-        if ((param_1 == 0x19) ||
-           ((((param_1 == 0x18 || (param_1 == 0x17)) || (param_1 == 0x16)) ||
-            ((param_1 == 0x15 || (param_1 == 0x14)))))) {
-          lVar3 = 2;
-        }
-        else {
-          lVar3 = 1;
-          if ((param_1 != 9) && (lVar3 = -1, param_1 == 7)) {
-            lVar3 = 0;
-          }
-        }
-      }
-    }
-    if (lVar3 != -1) {
-      psVar4 = (short *)(iVar2 + (int)lVar3 * 2);
-      sVar1 = *psVar4;
-      if ((long long)sVar1 < 0xffff) {
-        *psVar4 = sVar1 + 1;
-      }
-    }
-  }
-  return;
 }
 
 /* MISSING ['0x41c400', '0x41c404', '0x41c408', '0x41c40c'] */

@@ -10,6 +10,14 @@
 
 #define SW2E_FILE_STAGE_FX_DIGITS_C
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+/* The original callers set the floats up in the callee's real order (same registers). */
+#define SW2E_OWN_PROTO_func_001ABCE0
+void func_001ABCE0(unsigned char *, int, float *, const unsigned int *, float, float, int, int);
+#define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(p, id, pos, rgba, f1, f2, a, b)
+#else
+#define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(f1, f2, p, id, pos, rgba, a, b)
+#endif
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -804,7 +812,7 @@ void func_002CF670(int f, int x, int y, int z, int layer, int n, int alpha, int 
             rgba.b[1] = tab[1] >> 1;
             rgba.b[2] = tab[2] >> 1;
         }
-        func_001ABCE0(1.0f, 1.0f, (u8 *)PS2_PTR(f),
+        DRAW_IMAGE_RGBA(1.0f, 1.0f, (u8 *)PS2_PTR(f),
                       *(short *)((u8 *)PS2_PTR(G_0045CF50) + 6) + digit, pos,
                       &rgba.w, layer, 0);
     }

@@ -472,21 +472,23 @@ void func_0028EFC0(int *param_1)
 }
 /* MISSING ['0x5ba7c8'] */
 
-/* 0x0028F960, 0x1E0 bytes. */
+/* 0x0028F960, 0x1E0 bytes, matching. */
 void func_0028F960(u32 *param_1)
 {
-    u8 n;
     int i;
-    int k;
-    u32 *row;
-    u32 *q;
     u8 *pack;
-    u8 *offs;
     u8 *set;
-    u32 id;
-    int c;
+    u32 *r2;
+    int k;
     int j;
+    u32 id;
+    u8 n;
+    u8 *offs;
+    u32 *row;
+    int c;
+    u32 *q2;
     int m;
+    u32 *q;
 
     if (*(u32 *)g_00669F60 & 2)
         n = 2;
@@ -509,22 +511,22 @@ void func_0028F960(u32 *param_1)
     offs = pack + 0x10;
     j = 0;
     if (0 < n) {
-        row = param_1;
+        r2 = param_1;
         set = g_00669D60;
         do {
             id = *(u32 *)(set + 0x88);
             m = 0;
-            q = row;
+            q2 = r2;
             do {
                 c = *func_0035DEC0(id, m);
                 if (c >= 0 && c < 0x7F)
-                    func_00118AC0((u32 *)PS2_PTR(*q), pack + *(int *)(pack + 8) * *(int *)(offs + c * 8), 0x24C0);
+                    func_00118AC0((u32 *)PS2_PTR(*q2), pack + *(int *)(pack + 8) * *(int *)(offs + c * 8), 0x24C0);
                 m++;
-                q++;
+                q2++;
             } while (m < 4);
             j++;
             set += 0x48;
-            row += 4;
+            r2 += 4;
         } while (j < n);
     }
     func_00102EC0(pack);
@@ -761,73 +763,57 @@ void func_0029CB90(int param_1, int param_2, u8 *param_3)
     func_0029C9E0(param_1, ((u32 (*)[30])((u8 *)PS2_PTR(param_2) + 0x180))[pbVar1[0]][pbVar1[1]], 0, pbVar1[0x59]);
 }
 
-/* 0x0029D000, 0x1E4 bytes. */
+#pragma push
+#pragma opt_strength_reduction off
+/* 0x0029D000, 0x1E4 bytes, matching. */
 int func_0029D000(int param_1, int param_2, int param_3)
 {
-    int bVar1;
-    int bVar2;
-    int cVar3;
-    int lVar5;
-    u32 uVar4;
-    u32 uVar6;
-    u32 uVar7;
+    u32 kind;
+    u32 own;
+    u32 i;
+    u32 k;
+    u32 r;
 
-    if ((param_3 == 0) || (lVar5 = func_0029CFB0((u8 *)PS2_PTR(param_1), param_2), lVar5 == 0)) {
-        bVar1 = *(u8 *)PS2_PTR((param_2 + param_1 + 6));
-        if (bVar1 < 0x1F) {
-            uVar7 = (u32)*(u8 *)PS2_PTR((param_1 + 1));
-            if ((0xC < bVar1) && (bVar1 < 0x14)) {
-                uVar6 = 0;
-                do {
-                    if ((((uVar6 != uVar7) && (bVar2 = *(u8 *)PS2_PTR((param_1 + uVar6 + 4)), bVar2 < 0x1F)) &&
-                            (bVar2 = *(u8 *)PS2_PTR((param_1 + (u32)bVar2 + 6)), 0xC < bVar2)) && (bVar2 < 0x14)) {
-                        return 0;
-                    }
-                    uVar6 = uVar6 + 1;
-                } while (uVar6 < 2);
-            }
-            if (bVar1 < 2) {
-                uVar6 = 0;
-                do {
-                    if ((uVar6 != uVar7) && (bVar2 = *(u8 *)PS2_PTR((param_1 + uVar6 + 4)), bVar2 < 0x1F)) {
-                        cVar3 = *(char *)PS2_PTR((param_1 + (u32)bVar2 + 6));
-                        if ((cVar3 == 0) && (bVar1 == 1)) {
-                            return 0;
-                        }
-                        if ((cVar3 == 1) && (bVar1 == 0)) {
-                            return 0;
-                        }
-                    }
-                    uVar6 = uVar6 + 1;
-                } while (uVar6 < 2);
-            }
-            if (((bVar1 == 4) && (lVar5 = func_00362570(), lVar5 != 2)) && (lVar5 != 0)) {
-                uVar4 = 0;
-            }
-            else {
-                lVar5 = func_0036EFC0(bVar1);
-                if (lVar5 == 0) {
-                    uVar6 = 0;
-                    do {
-                        if (((uVar6 != uVar7) && (bVar2 = *(u8 *)PS2_PTR((param_1 + uVar6 + 4)), bVar2 < 0x1F)) &&
-                              (*(u8 *)PS2_PTR((param_1 + (u32)bVar2 + 6)) == bVar1)) {
-                            return 0;
-                        }
-                        uVar6 = uVar6 + 1;
-                    } while (uVar6 < 2);
-                }
-                uVar4 = 1;
+    if (param_3 != 0 && func_0029CFB0((u8 *)PS2_PTR(param_1), param_2) != 0)
+        return 0;
+    kind = *(u8 *)PS2_PTR(param_2 + param_1 + 6);
+    if (kind >= 0x1F)
+        return 0;
+    own = *(u8 *)PS2_PTR(param_1 + 1);
+    if (kind >= 0xD && kind < 0x14) {
+        for (i = 0; i < 2; i++) {
+            if (i != own && (k = *(u8 *)PS2_PTR(param_1 + i + 4)) < 0x1F) {
+                k = *(u8 *)PS2_PTR(param_1 + k + 6);
+                if (k >= 0xD && k < 0x14)
+                    return 0;
             }
         }
-        else {
-            uVar4 = 0;
+    }
+    if (kind < 2) {
+        for (i = 0; i < 2; i++) {
+            if (i != own && (k = *(u8 *)PS2_PTR(param_1 + i + 4)) < 0x1F) {
+                k = *(u8 *)PS2_PTR(param_1 + k + 6);
+                if (k == 0 && kind == 1)
+                    return 0;
+                if (k == 1 && kind == 0)
+                    return 0;
+            }
         }
     }
-    else {
-        uVar4 = 0;
+    if (kind == 4 && (r = func_00362570()) != 2 && r != 0)
+        return 0;
+    if (func_0036EFC0(kind) == 0) {
+        for (i = 0; i < 2; i++) {
+            if (i != own && (k = *(u8 *)PS2_PTR(param_1 + i + 4)) < 0x1F) {
+                k = *(u8 *)PS2_PTR(param_1 + k + 6);
+                if (k == kind)
+                    return 0;
+            }
+        }
     }
-    return uVar4;
+    return 1;
 }
+#pragma pop
 
 /* 0x0029E370, 0x4C bytes, matching. */
 int func_0029E370(int param_1)
@@ -1289,20 +1275,20 @@ int func_002BC880(int param_1, int param_2, int param_3)
 #define BITS_0073DF28 ((u8 *)PS2_PTR(0x0073DF28))
 #define TABLE_00796000 ((u32 *)PS2_PTR(0x00796000))
 #else
-extern u8 g_0073DC98[], g_0073DF28[];
+extern u8 g_0073DA20[];
 extern u32 g_00796000[];
-#define BITS_0073DC98 g_0073DC98
-#define BITS_0073DF28 g_0073DF28
+#define BITS_0073DC98 (g_0073DA20 + 0x278)
+#define BITS_0073DF28 (g_0073DA20 + 0x508)
 #define TABLE_00796000 g_00796000
 #endif
-/* 0x002C1690, 0x144 bytes. */
+/* 0x002C1690, 0x144 bytes, matching. */
 void func_002C1690(int param_1, u8 *param_2, int param_3)
 {
     u8 *m = (u8 *)PS2_PTR(g_0045D2F0);
     u32 n = m[0x10A];
     int k = 0;
     u8 *e;
-    u8 b;
+    u32 b;
 
     if (n != 0) {
         e = (u8 *)PS2_PTR(*(int *)(m + 0x10C));
@@ -2427,6 +2413,11 @@ void func_002E15A0(int param_1)
                 func_00206080((unsigned char *)PS2_PTR(param_1));
         }
     }
+}
+
+static inline void copyq_2E16A0(Q128 *d, Q128 *s)
+{
+    *d = *s;
 }
 
 /* 0x002E16A0, 0x60 bytes. */

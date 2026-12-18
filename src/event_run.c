@@ -306,12 +306,6 @@ void func_001DA980(u8 *p)
     *(u32 *)p &= 0xFFFFFFFE;
 }
 
-/* 0x001DAEA0, 0xC bytes, matching. */
-int func_001DAEA0(int v)
-{
-    return v > 0x1B;
-}
-
 /* 0x001DB1B0, 0x28 bytes, matching. */
 void func_001DB1B0(u8 *p)
 {
@@ -322,28 +316,6 @@ void func_001DB1B0(u8 *p)
 extern u32 g_7000015C;                   /* (scratchpad) the random seed */
 extern u8 g_00669D60[];                  /* the settings */
 extern char g_00428F80[];                /* the source file name (for the loader's messages) */
-
-/* 0x001DB8E0, 0x110 bytes. For a player officer past the first 0x1C (settings +0x88; its
- * record by 0x002F27D0): loads one of the three voice files of its kind (LINKDATA 0xCBE + kind *
- * 3; the kind byte +5 of its kind record, or +0x24 of a custom officer 400-0x19E; past 0x21 the
- * kind is 9 lower) into ((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D3E4))). */
-void func_001DB8E0(void)
-{
-    int o = *(int *)(g_00669D60 + 0x88);
-    u32 k = func_002F27D0(o), kind;
-
-    if (func_001DAEA0(o) == 0)
-        return;
-    if (o >= 400 && o < 0x19F)
-        kind = func_0019FBA0(k - 0x1A4)[0x24];
-    else
-        kind = (((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA6A0))) + k * 0x2C)[5];
-    if (kind >= 0x22)
-        kind = (kind - 9) & 0xFF;
-    g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-    (*(u32 *)PS2_PTR(0x0045D3E4) = PS2_ADDR(func_001026D0(1, (g_7000015C >> 0x10) % 3 + kind * 3 + 0xCBE, 0, 1, 0, 0,
-                                 g_00428F80, 0x17C)));
-}
 
 /* 0x001DB660, 0x4C bytes, matching. */
 void func_001DB660(u8 *p)
@@ -382,7 +354,7 @@ void func_001DB9F0(void)
 }
 
 /* 0x001DBA20, 0x48 bytes, matching. */
-int func_001DBA20(int v)
+static int func_001DBA20(int v)
 {
     if (v < 0x39)
         return 0;
@@ -637,31 +609,35 @@ void func_001E2360(float dt)
 /* 0x001E2150, 0x208 bytes. The event actors each frame: those on (flag 2) are posed (horses by
  * 0x001DFE70, the others by 0x001E01D0 at their own time) and, the first time (flag 0x80), lit
  * (kinds below 0x1C: 0x0014D560, 50); then 0x001DC3C0. */
+/* Whether entry `i` has an actor (the test kept as a value). */
+static inline int ev_on(int i)
+{
+    return i < (int)EVW(0x34) ? *(u32 *)EVA(0, i, 4) != 0 : 0;
+}
+
 void func_001E2150(u8 *p)
 {
-    u32 i;
+    u16 i;
 
-    for (i = 0; (int)i < (int)EVW(0x34); i = (i + 1) & 0xFFFF) {
-        u16 kind;
+    for (i = 0; i < (int)EVW(0x34); i++) {
+        int ok = ev_on(i);
 
-        if (!ev_has_actor(i) || (*(u32 *)EVA(0x24, i, 4) & 2) == 0)
-            continue;
-        kind = *(u16 *)EVA(0x18, i, 2);
-        if ((u32)(kind - 0x3D) < 3) {
-            func_001DFE70(i);
-            continue;
-        }
-        func_001E01D0(0.0f, i);
-        if ((*(u32 *)EVA(0x24, i, 4) & 0x80) != 0)
-            continue;
-        {
-            u8 *a = (u8 *)PS2_PTR(*(u32 *)EVA(0, i, 4));
+        ok = ok ? *(u32 *)EVA(0x24, i, 4) & 2 : 0;
+        if (ok) {
+            if ((u32)(*(u16 *)EVA(0x18, i, 2) - 0x3D) < 3) {
+                func_001DFE70(i);
+            } else {
+                func_001E01D0(0.0f, i);
+                if ((*(u32 *)EVA(0x24, i, 4) & 0x80) == 0) {
+                    u8 *a;
 
-            func_001DBA20(*(u16 *)EVA(0x18, i, 2));
-            /* (the original passes the actor's address to 0x001DBA20: always 0) */
-            if (*(u16 *)EVA(0x18, i, 2) < 0x1C)
-                func_0014D560(a, (char)func_001DBA20((int)PS2_ADDR(a)), 0x32);
-            *(u32 *)EVA(0x24, i, 4) |= 0x80;
+                    a = (u8 *)PS2_PTR(*(u32 *)EVA(0, i, 4));
+                    func_001DBA20(*(u16 *)EVA(0x18, i, 2));
+                    if (*(u16 *)EVA(0x18, i, 2) < 0x1C)
+                        func_0014D560(a, (char)func_001DBA20(*(u16 *)EVA(0x18, i, 2)), 0x32);
+                    *(u32 *)EVA(0x24, i, 4) |= 0x80;
+                }
+            }
         }
     }
     func_001DC3C0();
@@ -1522,26 +1498,6 @@ void func_001E10D0(int i, const float *light, const float *normal, const float *
             func_0014FA50((u8 *)PS2_PTR(*(u32 *)e));
         else
             func_0014F4B0((u8 *)PS2_PTR(*(u32 *)e), light, normal, point, colour);
-    }
-}
-
-/* 0x001E1380, 0xF4 bytes, matching. Puts event horse `i` in the frame: the effect pair of id `i`
- * (0x001DBA70) gives its colour (+0x16, 0x002AD700) to its kind's model (0x002AD920), its actor
- * (0x0014F0C0), then the pair's 5 objects (0x0014F970). */
-void func_001E1380(u16 i)
-{
-    u8 *r = func_001DBA70(i);
-    int k;
-    int c;
-
-    if (r == 0)
-        return;
-    c = func_002AD700(r[0x16]);
-    func_002AD920(g_006CDF50[*(u16 *)EVA(0x18, i, 2)] + 0x10, c);
-    func_0014F0C0((u8 *)PS2_PTR(*(u32 *)EVA(0, i, 4)));
-    for (k = 0; k < 5; k++, r += 4) {
-        if (*(u32 *)r != 0)
-            func_0014F970((u8 *)PS2_PTR(*(u32 *)r));
     }
 }
 

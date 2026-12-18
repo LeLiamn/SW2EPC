@@ -57,6 +57,14 @@ extern u8 g_007BA7FC[0x18];
 extern u8 g_007BBC80[0x18];
 extern u8 g_007BBE80[0x18];
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+/* The original callers set the floats up in the callee's real order (same registers). */
+#define SW2E_OWN_PROTO_func_00146CA0
+int func_00146CA0(const unsigned char *, float);
+#define TEXT_W(scale, text) func_00146CA0(text, scale)
+#else
+#define TEXT_W(scale, text) func_00146CA0(scale, text)
+#endif
 #include "sw2e_protos.h"
 
 /* Ghidra's pseudo-operations, as C. */
@@ -2073,7 +2081,7 @@ void func_0037ED80(int param_1, int param_2, int param_3, int param_4, int *para
   } while (iVar8 < 5);
   uVar3 = func_002F5CC0(uVar3);
   uVar3 = PS2_ADDR(func_0030ABF0(uVar3));
-  lVar5 = func_00146CA0(16.0f,(const unsigned char *)PS2_PTR(uVar3));
+  lVar5 = TEXT_W(16.0f,(const unsigned char *)PS2_PTR(uVar3));
   iVar6 = (int)lVar5;
   if (lVar5 < 0) {
     iVar6 = iVar6 + 1;

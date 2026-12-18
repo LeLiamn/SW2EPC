@@ -20,6 +20,14 @@ extern u8 g_007732B0[];                  /* the two listener records (0xA0 bytes
 #define LISTENER(k) (((u8 (*)[0xA0])g_007732B0)[k])
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 
+extern u8 g_00440DA0[0xE4];
+extern u8 g_00440FB0[0x1F4];
+extern u8 g_0077A72C[];
+extern u8 g_0077A730[];
+extern u8 g_0077A734[];
+extern u8 g_0077A738[];
+extern u8 g_0077BEF4[];
+
 #define RAND16() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, (g_7000015C >> 0x10) & 0xFFFF)
 #define SOUND_REC(h) ((u8 *)PS2_PTR(0x007732B0) + (h) * 0x70)
 #define POINT_SOUNDS (*(int *)PS2_PTR(0x0077BEF0))   /* point channels in use */
@@ -117,6 +125,7 @@ void func_002A5FD0(u32 h, u32 pos)
 /* ---- The battle's area music and ambient sounds (the music object at 0x0074B7F8) ---- */
 
 extern int g_0074B824[4];                /* the music groups 4-7 stand for */
+extern u8 g_0074B7F8[];                  /* the music object (+0x2C: g_0074B824) */
 extern u8 g_00669D60[];                  /* the settings */
 extern u8 g_0073E020[10];                /* per light entry: flickers */
 
@@ -141,6 +150,26 @@ static int music_id(int v)
     return g * 0x100 + t;
 }
 
+/* The same, as a switch (the shape the original inlines in 0x002A71A0). */
+static inline int music_id_sw(int v)
+{
+    int g = v >> 8;
+    int t = v & 0xFF;
+    u8 *m = g_0074B7F8;
+
+    switch (g) {
+    case 4:
+        return (*(int *)(m + 0x2C) << 8) + t;
+    case 5:
+        return (*(int *)(m + 0x30) << 8) + t;
+    case 6:
+        return (*(int *)(m + 0x34) << 8) + t;
+    case 7:
+        return (*(int *)(m + 0x38) << 8) + t;
+    }
+    return (g << 8) + t;
+}
+
 /* 0x002A6D20, 0x24 bytes, matching. Plays sound `id` on channel `h` (below 0x107) once. */
 void func_002A6D20(u32 h, int id)
 {
@@ -148,20 +177,28 @@ void func_002A6D20(u32 h, int id)
         func_002A6550(h, id, 1);
 }
 
-/* 0x002A71A0, 0x104 bytes. Under a flickering light (the ground's light entry under the
+/* 0x002A71A0, 0x104 bytes, matching. Under a flickering light (the ground's light entry under the
  * listener, below 10): the stage's group 5 tune 8 is wanted instead; `cur` otherwise. */
+#pragma push
+#pragma opt_propagation off
 int func_002A71A0(u8 *obj, u8 *rec, int cur)
 {
     u32 t[0x10];
+    int on;
+    int v;
 
     t[0] = *(u32 *)(rec + 0x90);
     func_001F2BF0((u8 *)t);
-    if (((u8 *)t)[0x1D] < 10 && g_0073E020[((u8 *)t)[0x1D]] != 0) {
-        func_002A6FF0(obj, g_0074B824[1] * 0x100 + 8);
-        cur = 1;
-    }
-    return cur;
+    on = 0;
+    if (((u8 *)t)[0x1D] < 10)
+        on = g_0073E020[((u8 *)t)[0x1D]];
+    if (on == 0)
+        return cur;
+    v = 0x508;
+    func_002A6FF0(obj, music_id_sw(v));
+    return 1;
 }
+#pragma pop
 
 /* 0x002A6D50, 0x294 bytes. The ambient sounds of music object `obj` (+0x3C points, +0x40 ids,
  * +0x44 kinds, +0x48 count), on channels 0x8F..: an idle channel within its range of the
@@ -222,32 +259,36 @@ void func_002A6D50(u8 *obj, u8 *rec)
  * ambient sounds. */
 void func_002A7560(void)
 {
+    int v;
+    int k;
     float xz[4];
+    u8 *l;
     u8 cell[2];
-    int k, v;
+    u8 *m;
 
     if ((*(u32 *)(g_00669D60 + 0x200) & 0x8000000) != 0 && func_0020E140() == 0
         && func_0020E170() == 0)
         return;
     if (func_0032E7B0() != 0)
         return;
-    func_00191200(xz, (void *)PS2_PTR(*(u32 *)(LISTENER_REC + 0x90)));
+    m = g_0074B7F8;
+    l = g_007732B0;
+    func_00191200(xz, (void *)PS2_PTR(*(u32 *)(l + 0x90)));
     cell[0] = (u8)((int)xz[0] / 5000);
     cell[1] = (u8)((int)xz[1] / 5000);
     k = func_002D6A40(PS2_ADDR(cell));
     if (k == 0)
         return;
-    v = music_id(func_002D6AE0(PS2_ADDR(cell), 0));
-    func_002A73F0(MUSIC_OBJ, v);
-    v = func_002A72B0(0x0074B7F8, 0x007732B0, 0);
-    if (func_002A71A0(MUSIC_OBJ, LISTENER_REC, v) == 0) {
+    func_002A73F0(m, music_id_sw(func_002D6AE0(PS2_ADDR(cell), 0)));
+    v = func_002A72B0(PS2_ADDR(m), PS2_ADDR(l), 0);
+    if (func_002A71A0(m, l, v) == 0) {
         if (k == 2)
-            v = music_id(func_002D6AE0(PS2_ADDR(cell), 1));
+            v = music_id_sw(func_002D6AE0(PS2_ADDR(cell), 1));
         else
             v = 0xFF;
-        func_002A6FF0(MUSIC_OBJ, v);
+        func_002A6FF0(m, v);
     }
-    func_002A6D50(MUSIC_OBJ, LISTENER_REC);
+    func_002A6D50(m, l);
 }
 
 /* ---- The two listeners (0xA0-byte records at 0x007732B0: +0 view matrix, +0x40 point,
@@ -449,7 +490,70 @@ void func_002A6290(void)
     ((u32 *)LISTENER(0))[0x24] = 0;
 }
 
-/* 0x002A59F0, 0x64 bytes. Plays sound `s` on 3D sound channel `k` (0x70-byte records from
+/* 0x002A54F0, 0x29C bytes, matching. Starts sound `s` on 3D channel `k`: takes a free entry (id 0x107) of
+ * the 100 0x3C-byte sound slots at 0x0077A700 (+0x2C channel, +0x30 sound, +0x34 level, +0x38),
+ * searching from the count in use (0x0077BEF4), with its level from the bank tables 0x00440DA0 /
+ * 0x00440FB0 (by s >> 8); whether one was free. */
+static int func_002A54F0(int k, int s)
+{
+    u8 *g = g_007732B0;
+    u32 i;
+    u32 n;
+
+    if (*(int *)g_0077BEF4 >= 100)
+        return 0;
+    i = 0;
+    n = *(u32 *)(g + 0x8C44);
+    do {
+        u8 *e = g + n * 0x3C + 0x7450;
+
+        if (*(int *)(e + 0x2C) == 0x107) {
+            int bank;
+            u32 j;
+            float vol;
+
+            *(int *)(e + 0x2C) = k;
+            bank = s >> 8;
+            *(int *)(e + 0x30) = s;
+            j = s & 0xFF;
+            if (bank == 0)
+                vol = ((float *)g_00440DA0)[j];
+            else if (bank == 1)
+                vol = ((float *)(g_00440DA0 + 0x40))[j];
+            else if (bank == 2)
+                vol = ((float *)(g_00440DA0 + 0xE0))[j];
+            else if (bank == 4 || (bank >= 0x66 && bank < 0x7E))
+                vol = ((float *)(g_00440FB0 + 0x80))[j];
+            else if (bank == 5 || (bank >= 0x7E && bank < 0x99))
+                vol = ((float *)(g_00440FB0 + 0xC0))[j];
+            else if (bank == 6 || (bank >= 0x99 && bank < 0xB0))
+                vol = ((float *)(g_00440FB0 + 0x100))[j];
+            else if (bank == 7 || (bank >= 0xB0 && bank < 0xCB))
+                vol = ((float *)(g_00440FB0 + 0x130))[j];
+            else if (bank >= 9 && bank < 0x66)
+                vol = 5.0f;
+            else if (bank == 3)
+                vol = ((float *)g_00440FB0)[j];
+            else if (bank == 8)
+                vol = ((float *)(g_00440FB0 + 0x1F0))[j];
+            else
+                vol = 0.0f;
+            *(float *)(e + 0x34) = vol;
+            *(int *)(e + 0x38) = 0;
+            break;
+        }
+        n++;
+        if (n >= 100)
+            n = 0;
+        i++;
+    } while (i < 100);
+    if (i >= 100)
+        return 0;
+    *(u32 *)(g + 0x8C44) += 1;
+    return 1;
+}
+
+/* 0x002A59F0, 0x64 bytes, matching. Plays sound `s` on 3D sound channel `k` (0x70-byte records from
  * 0x007733F0; +0x50 in use) by 0x002A54F0; counts it (+0x54); whether it started. */
 int func_002A59F0(int k, int s)
 {

@@ -1655,26 +1655,33 @@ void func_0039A880(int mode)
         i++;
         } while (i < func_0030AB90());
     }
-    q = g_007BA8B0;
-    for (j = 0; j < 6; j++) {
-        v = *(short *)(q + 0x1A4);
-        if (id_ok_39A880(v)) {
-            if (mode == 0) {
-                if (func_002F3E70(v) != 0)
-                    func_002F3CF0(v, 5);
-                else
-                    func_002F3CF0(v, 4);
-                func_002F5BE0(v, 0x19);
-            } else {
-                func_002F7410(v);
+    {
+        u8 *p;
+        int k;
+        int w;
+
+        p = g_007BA8B0;
+        for (k = 0; k < 6; k++) {
+            w = *(short *)(p + 0x1A4);
+            if (id_ok_39A880(w)) {
+                if (mode == 0) {
+                    if (func_002F3E70(w) != 0)
+                        func_002F3CF0(w, 5);
+                    else
+                        func_002F3CF0(w, 4);
+                    func_002F5BE0(w, 0x19);
+                } else {
+                    func_002F7410(w);
+                }
             }
+            p += 2;
         }
-        q += 2;
     }
     r = func_00327D60();
     if (prov_ok_39A880(r))
         func_003A9060(r);
 }
+
 
 /* 0x0039AAB0, 0x16C bytes, matching. Address of slot `param_1` (1-3, 4-6: side [0]; 8-10, 11-13: side
  * [4]; 14-19: shared) in the block at 0x7BA8B0. */
@@ -2459,90 +2466,6 @@ void func_003A2F10(void)
     } while (iVar2 < 4);
 }
 
-/* 0x003A3020, 0x23C bytes, matching. */
-void func_003A3020(void)
-{
-    int iVar2;
-    int uVar1;
-
-    iVar2 = 0;
-    do {
-        func_0039FCA0(iVar2, 0);
-        iVar2 = iVar2 + 1;
-    } while (iVar2 < 0xB);
-    func_0039FCA0(0, 1);
-    func_0039FCA0(1, 1);
-    func_0039FCA0(2, 1);
-    func_0039FCA0(3, 1);
-    func_0039FCA0(4, 1);
-    func_0039FCA0(5, 1);
-    func_0039FCA0(6, 1);
-    iVar2 = 0;
-    do {
-        func_0039FE00(iVar2, 0);
-        iVar2 = iVar2 + 1;
-    } while (iVar2 < 0x1E);
-    iVar2 = 0;
-    do {
-        func_0039FE00(iVar2, 1);
-        iVar2 = iVar2 + 1;
-    } while (iVar2 <= 0x18);
-    iVar2 = 0;
-    do {
-        func_0039FF60(iVar2, 0);
-        iVar2 = iVar2 + 1;
-    } while (iVar2 < 400);
-    iVar2 = 0;
-    do {
-        func_003A00C0(iVar2, 0);
-        iVar2 = iVar2 + 1;
-    } while (iVar2 < 100);
-    iVar2 = 0;
-    do {
-        uVar1 = func_0039FBF0(iVar2);
-        func_003A02C0(uVar1, 0);
-        iVar2 = iVar2 + 1;
-    } while (iVar2 < 0x75);
-    iVar2 = 0;
-    do {
-        func_003A1290(iVar2, 0);
-        func_003A1350(iVar2, 0);
-        iVar2 = iVar2 + 1;
-    } while (iVar2 < 0x1C);
-    iVar2 = 0;
-    do {
-        func_003A1410(iVar2, 0);
-        func_003A15A0(iVar2, 0);
-        iVar2 = iVar2 + 1;
-    } while (iVar2 < 0x10);
-    iVar2 = 0;
-    do {
-        func_003A16A0(iVar2, 0);
-        func_003A1830(iVar2, 0);
-        iVar2 = iVar2 + 1;
-    } while (iVar2 < 200);
-    iVar2 = 0;
-    do {
-        func_003A1B60(iVar2, 0);
-        iVar2 = iVar2 + 1;
-    } while (iVar2 < 0xE6);
-    iVar2 = 0;
-    do {
-        func_003A1CF0(iVar2, 0);
-        iVar2 = iVar2 + 1;
-    } while (iVar2 < 0x18);
-    iVar2 = 0;
-    do {
-        func_003A1E80(iVar2, 0);
-        iVar2 = iVar2 + 1;
-    } while (iVar2 < 0x3E);
-    iVar2 = 0;
-    do {
-        func_003A2750(iVar2, 4);
-        iVar2 = iVar2 + 1;
-    } while (iVar2 < 2);
-}
-
 /* 0x003A32C0, 0x160 bytes, matching. */
 void func_003A32C0(void)
 {
@@ -2689,54 +2612,6 @@ void func_003A3980(int param_1)
     }
 }
 
-/* 0x003A3CE0, 0xC8 bytes, matching. */
-void func_003A3CE0(int param_1)
-{
-    u8 * puVar2;
-    int uVar1;
-    int uVar3;
-    int iVar5;
-    int uVar4;
-
-    uVar3 = func_0039FBF0(param_1);
-    puVar2 = (u8 *)func_00328B30(uVar3);
-    uVar4 = func_002F57F0(uVar3);
-    uVar1 = func_002F5840(uVar4);
-    puVar2[0x12] = uVar1;
-    func_003A0D90(param_1, *puVar2);
-    func_003A0E90(uVar3, puVar2[1]);
-    iVar5 = 0;
-    do {
-        func_003A1040(uVar3, iVar5, puVar2[iVar5 + 2]);
-        func_003A1150(uVar3, iVar5, puVar2[iVar5 + 10]);
-        iVar5 = iVar5 + 1;
-    } while (iVar5 < 8);
-    func_003A0F30(uVar3, puVar2[0x12]);
-    func_003A11B0(uVar3, ((signed char *)puVar2)[0x13]);
-}
-
-/* 0x003A3DB0, 0x7C bytes, matching. */
-void func_003A3DB0(void)
-{
-    int iVar4;
-    int lVar1;
-    int uVar2;
-    int uVar3;
-
-    iVar4 = 0;
-    do {
-        lVar1 = func_003636F0(iVar4);
-        if (lVar1 != 0) {
-            uVar2 = func_00363720(iVar4);
-            uVar3 = func_002F5730(uVar2);
-            uVar2 = func_0035DB20(uVar2, uVar3);
-            uVar2 = func_0039FC30(uVar2);
-            func_003A3CE0(uVar2);
-        }
-        iVar4 = iVar4 + 1;
-    } while (iVar4 < 2);
-}
-
 /* 0x003A4990, 0x16C bytes, matching. */
 void func_003A4990(int param_1)
 {
@@ -2823,35 +2698,6 @@ void func_003A4C50(int param_1)
     func_003A4B00();
     func_003A4B40();
     func_003A2810(0, 1);
-}
-
-/* 0x003A4F40, 0xD0 bytes, matching. */
-void func_003A4F40(void)
-{
-    int iVar4;
-    u8 * puVar2;
-    int uVar1;
-    int uVar3;
-    int iVar5;
-
-    iVar4 = 0;
-    do {
-        uVar3 = func_0039FBF0(iVar4);
-        puVar2 = (u8 *)func_00328B30(uVar3);
-        uVar1 = func_003A0DD0(iVar4);
-        *puVar2 = uVar1;
-        uVar1 = func_003A0EC0(uVar3);
-        puVar2[1] = uVar1;
-        for (iVar5 = 0; iVar5 < 8; iVar5++) {
-            puVar2[iVar5 + 2] = func_003A1070(uVar3, iVar5);
-            puVar2[iVar5 + 10] = func_003A1180(uVar3, iVar5);
-        }
-        uVar1 = func_003A0F60(uVar3);
-        puVar2[0x12] = uVar1;
-        uVar1 = func_003A1260(uVar3);
-        iVar4 = iVar4 + 1;
-        puVar2[0x13] = uVar1;
-    } while (iVar4 < 0x75);
 }
 
 /* 0x003A5010, 0x228 bytes, matching. */
@@ -3118,23 +2964,24 @@ static inline int prov_ok(int p)
 void func_003A6FE0(void)
 {
     int k;
-    u32 frame;
+    u32 m;
     int a;
     int b;
     u8 *e;
 
     k = 0;
     e = g_007BAC40;
-    frame = *(u32 *)g_007BADC4 / 5;
+    m = *(u32 *)g_007BADC4 / 5 % 10;
     do {
         a = *(int *)(e + 0x88);
         b = *(int *)(e + 0x8C);
         if (prov_ok(a) && prov_ok(b))
-            func_003A64A0(a, b, frame % 10, 0x80);
+            func_003A64A0(a, b, m, 0x80);
         k = k + 1;
         e = e + 8;
     } while (k < 0xD);
 }
+
 
 /* 0x003A77C0, 0x118 bytes. */
 void func_003A77C0(int param_1, int param_2)
@@ -3786,9 +3633,10 @@ int func_003ABAB0(int param_1)
 
     sum = 0;
     st = func_0021A630();
-    id = ((u32 *)(st + 0x1674))[param_1];
+    id = *(u32 *)(param_1 * 4 + st + 0x1674);
     o = st + param_1 * 0x52;
-    e = o + 0x1008 + o[0x1059] * 0x14;
+    e = o + 0x1008;
+    e += o[0x1059] * 0x14;
     if (func_0036DC80(id, 0x24) != 0 && (v = func_0036DBA0(id, 0x24)) != 0)
         sum += CLAMP_B((v + 1) * 10, 10, 30);
     for (k = 0; k < 8; k++) {
@@ -3796,10 +3644,16 @@ int func_003ABAB0(int param_1)
             sum += CLAMP_B(e[k + 10] + 1, 1, 20);
     }
     v = (int)func_003294A0(param_1);
-    if (v < 4 && flag_b(v))
-        sum += 0x14;
+    if (v < 4) {
+        int f = (func_0019FBC0(v)[0xD] & 1) != 0;
+
+        if (f)
+            sum += 0x14;
+    }
     return sum < 0x6E ? sum : (sum = 0x6E);
 }
+
+
 #undef MAX_B
 #undef CLAMP_B
 
@@ -4457,12 +4311,13 @@ void func_003AE2D0(void)
         if (*(int *)(m + i * 4 + 0x1BF0) != 0) {
             t = func_0019FBC0(o);
             v = *(int *)t + *(int *)(m + i * 4 + 0x1B08);
-            *(u32 *)(m + i * 4 + 0x1BA0) = func_001A11F0(g, o, CLAMP_F(v, 0, 99999), *(int *)t,
+            *(u32 *)(m + i * 4 + 0x1BA0) = func_001A11F0(g, o, (!(MAX_F(v, 0) < 100000) ? 99999 : MAX_F(v, 0)), *(int *)t,
                                                          m + i * 0x24 + 0x1B10);
             func_0011EB80(m + i * 0x24 + 0x1B58, func_0019FBC0(o), 0x24);
         }
     }
 }
+
 #pragma pop
 
 /* 0x003AE420, 0x368 bytes, matching. */
@@ -4568,7 +4423,7 @@ int func_003AE840(int param_1)
     return 0;
 }
 
-/* 0x003AE9F0, 0xF0 bytes. */
+/* 0x003AE9F0, 0xF0 bytes, matching. */
 void func_003AE9F0(int param_1, u32 *param_2, int param_3)
 {
     int k;
@@ -4580,15 +4435,11 @@ void func_003AE9F0(int param_1, u32 *param_2, int param_3)
     ((u32 *)g_007BAE70)[2] = 4;
     ((u32 *)g_007BAE70)[3] = 0;
     ((u32 *)g_007BAE70)[4] = param_3;
-    p = (u32 *)g_007BAE70;
-    k = 0;
-    do {
-        p[9] = 0xFFFFFFFF;
+    for (k = 0; k < 6; k++) {
+        ((u32 *)g_007BAE70)[9 + k] = 0xFFFFFFFF;
         if (k < param_3)
-            p[9] = *param_2++;
-        k++;
-        p++;
-    } while (k < 6);
+            ((u32 *)g_007BAE70)[9 + k] = *param_2++;
+    }
     ((u32 *)g_007BAE70)[7] = 0;
     ((u32 *)g_007BAE70)[5] = 0;
     d = func_002FB430(func_00327D50());
@@ -4605,6 +4456,7 @@ void func_003AE9F0(int param_1, u32 *param_2, int param_3)
     ((u32 *)g_007BAE70)[8] = 0;
     func_00376100(4, 0x28, -1);
 }
+
 
 /* 0x003AF2A0, 0xF4 bytes. */
 int func_003AF2A0(int param_1)

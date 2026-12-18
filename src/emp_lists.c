@@ -382,7 +382,7 @@ void func_00392570(int k)
     int i;
 
     for (i = 0; i < *(short *)(p + 0x146); i++) {
-        int x = slide_x(g_007BA830, i), o;
+        int o, x = slide_x(g_007BA830, i);
 
         o = *(int *)(p + (*(short *)(p + 0x14A) + i) * 4 + 0x38);
         if (o != 0x40) {

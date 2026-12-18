@@ -589,20 +589,28 @@ void func_001DAD50(u32 *e, u8 *f)
     e[5] = (u32)PS2_ADDR((c + c[6] + 8));
 }
 
-/* 0x001DADC0, 0xD8 bytes. Runs the commands due (up to a wait not reached or the end). */
+/* 0x001DADC0, 0xD8 bytes, matching. Runs the commands due (up to a wait not reached or the end). */
 void func_001DADC0(u8 *e)
 {
-    u8 *c = PS2_LOADP(u8 *, (e + 8));
+    u8 *c;
+    u32 t;
 
-    for (;;) {
-        if ((signed char)c[4] == -1)
-            return;
-        if (c[4] == 0 && c[5] == 0 && *(float *)(e + 0x40) < func_001D6C70(c))
-            break;
+    while ((t = (c = PS2_LOADP(u8 *, (e + 8)))[4]) != 0xFF) {
+        int ok = t == 0;
+
+        if (ok)
+            ok = c[5] == 0;
+        if (ok) {
+            if (*(float *)(e + 0x40) < func_001D6C70(c))
+                return;
+        }
         func_001DA7E0(e);
         c = PS2_LOADP(u8 *, (e + 4)) + *PS2_LOADP(int *, (e + 8));
-        EV_SEEK(e, c);
+        PS2_STOREP(u8 *, (e + 8), c);
+        PS2_STOREP(u8 *, (e + 0xC), c + c[c[6] + 7] + 7);
+        PS2_STOREP(u8 *, (e + 0x10), PS2_LOADP(u8 *, (e + 8)) + 7);
         c = PS2_LOADP(u8 *, (e + 8));
+        PS2_STOREP(u8 *, (e + 0x14), c + c[6] + 8);
     }
 }
 
@@ -667,7 +675,7 @@ void func_001DB520(u8 *p)
 }
 
 /* 0x001DBA70, 0x58 bytes, matching. The player's item model shown for `k` (0: none). */
-u8 *func_001DBA70(u16 k)
+static u8 *func_001DBA70(u16 k)
 {
     u8 *r = g_0045D3F8[g_0045D3E0];
     int i;
@@ -675,6 +683,26 @@ u8 *func_001DBA70(u16 k)
     for (i = 0; i < 4; i++, r += 0x18) {
         if (r[0x17] != 0 && *(u16 *)(r + 0x14) == (u16)k)
             return r;
+    }
+    return 0;
+}
+
+/* 0x001DBAD0, 0x74 bytes, matching. The player's item model record with id `k` (0x18 bytes, four of
+ * them): the existing one, else a free one taken (+0x17 in use, +0x14 id); 0 for none. */
+static u8 *func_001DBAD0(u16 k)
+{
+    u8 *r = func_001DBA70(k);
+    int i;
+
+    if (r != 0)
+        return r;
+    r = g_0045D3F8[g_0045D3E0];
+    for (i = 0; i < 4; i++, r += 0x18) {
+        if (r[0x17] == 0) {
+            r[0x17] = 1;
+            *(short *)(r + 0x14) = k;
+            return r;
+        }
     }
     return 0;
 }
@@ -694,6 +722,18 @@ void func_001DBB50(void)
 
         func_002AD8B0((unsigned char **)(r));
         func_00118850(r, 0x18);
+    }
+}
+
+/* 0x001DBBC0, 0x34 bytes, matching. Item model record `k` shows item `item` (+0x16): actors taken for
+ * its five parts (func_002AD760). */
+void func_001DBBC0(u16 k, int item)
+{
+    u8 *r = func_001DBAD0(k);
+
+    if (r != 0) {
+        r[0x16] = (u8)item;
+        func_002AD760(r[0x16], (unsigned char **)r);
     }
 }
 
@@ -919,6 +959,9 @@ extern u8 g_00730A20[2][0x174];          /* per player: event state (+0x68 linke
                                           * +0xF0 placed bits, +0xF4 / +0x134 the u16 pairs) */
 void vu0_rot_y(float m[4][4], float yaw);        /* VU0 micro subroutine 0x70 */
 
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) EvQword;   /* a quadword (lq / sq) */
+extern u8 g_006CDF50[][0x150];           /* the unit set-up records */
+
 #define EV_LIST(o) (*(u32 *)(g_00730DE0[g_0045D3E0] + (o)))
 #define EV_AT(o, i, sz) ((u8 *)PS2_PTR(EV_LIST(o)) + (i) * (sz))
 
@@ -1078,41 +1121,81 @@ void func_002723B0(u8 *p, int shot, int a)
     }
 }
 
+/* 0x001DAEA0, 0xC bytes, matching. */
+static int func_001DAEA0(int v)
+{
+    return v > 0x1B;
+}
+
+#define EV_SEED (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
+extern char g_00428F80[];                /* the source file name (for the loader's messages) */
+#ifdef SW2E_PC
+extern ps2ptr g_0045D3E4_a;
+#define g_0045D3E4_SET(v) (g_0045D3E4_a = PS2_ADDR(v))
+#else
+extern u8 *g_0045D3E4;
+#define g_0045D3E4_SET(v) (g_0045D3E4 = (v))
+#endif
+
+/* 0x001DB8E0, 0x110 bytes, matching. For a player officer past the first 0x1C (settings +0x88; its
+ * record by 0x002F27D0): loads one of the three voice files of its kind (LINKDATA 0xCBE + kind *
+ * 3; the kind byte +5 of its kind record, or +0x24 of a custom officer 400-0x19E; past 0x21 the
+ * kind is 9 lower) into ((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D3E4))). */
+void func_001DB8E0(void)
+{
+    int o = *(int *)(g_00669D60 + 0x88);
+    u32 k = func_002F27D0(o);
+    u8 kind;
+
+    if (func_001DAEA0(o) == 0)
+        return;
+    if (o >= 400 && o < 0x19F)
+        kind = func_0019FBA0(k - 0x1A4)[0x24];
+    else
+        kind = (((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA6A0))) + k * 0x2C)[5];
+    if (kind > 0x21)
+        kind -= 9;
+    EV_SEED = EV_SEED * 0x41C64E6D + 0x3039;
+    g_0045D3E4_SET(func_001026D0(1, ((EV_SEED >> 0x10) & 0xFFFF) % 3 + (kind * 3 + 0xCBE), 0, 1, 0, 0,
+                                 g_00428F80, 0x17C));
+}
+
 /* 0x001DAEB0, 0x1EC bytes. Event command: a branch. Arguments: an id, then one offset per
  * other case (the command's count +6); the first case whose word (at the event data +4 plus
  * the offset) matches the scene's value +0x18 (mode +0x50: 0 any common bit, 1 equal) is
  * taken: its shot (0x002723B0; officer cases 0x6E-0xEB may be replaced by 0x001DB8D0 when
  * 0x001DAEA0 says so), its extra data (0x001DF1C0, one army only), and the commands after it
  * (+0x20). */
+/* `c` plus offset `o`, 0 for none. */
+#define EV_REL(c, o) ((o) != 0 ? (c) + (o) : 0)
+
 void func_001DAEB0(u8 *e)
 {
     u16 id;
     int off;
-    u8 *hit = 0, *c;
-    u32 i = 1, n = PS2_LOADP(u8 *, (e + 8))[6];
+    u8 *hit, *c;
+    int i;
     int shot_mode = 1;
 
+#ifdef SW2E_PC
+    hit = 0;
+#endif
     ARG(e, &id);
-    while ((int)i < (int)n) {
-        u32 v;
-
+    for (i = 1; i < PS2_LOADP(u8 *, (e + 8))[6]; i = (i + 1) & 0xFF) {
         ARG(e, &off);
         hit = (u8 *)PS2_PTR(*(u32 *)(e + 4)) + off;
-        if (e[0x50] == 0)
-            v = *(u32 *)hit & *(u32 *)(e + 0x18);
-        else if (e[0x50] == 1)
-            v = *(u32 *)hit == *(u32 *)(e + 0x18);
-        else
-            v = 0;
-        if (v != 0)
+        if (ev_test(e, (u32 *)hit) != 0)
             break;
-        i = (i + 1) & 0xFF;
     }
-    if ((i & 0xFF) == n || hit == 0)
+    if ((i & 0xFF) == PS2_LOADP(u8 *, (e + 8))[6])
         return;
+#ifdef SW2E_PC
+    if (hit == 0)                   /* (no case: the original goes on with an unset pointer) */
+        return;
+#endif
     c = hit + 4;
     {
-        u32 k = *(u16 *)c + 0xA6;
+        int k = *(u16 *)c + 0xA6;
 
         if (k >= 0x114 && k < 0x192) {
             shot_mode = 0;
@@ -1121,8 +1204,8 @@ void func_001DAEB0(u8 *e)
         }
     }
     func_002723B0(e, *(u16 *)c, shot_mode);
-    if (*(u16 *)(c + 2) != 0 && (*g_0073C790) == 0xB6)
-        func_001DF1C0((u32 *)e, id, PS2_ADDR(c + *(u16 *)(c + 2)));
+    if (EV_REL(c, *(u16 *)(c + 2)) != 0 && (*g_0073C790) == 0xB6)
+        func_001DF1C0((u32 *)e, id, PS2_ADDR(EV_REL(c, *(u16 *)(c + 2))));
     *(u32 *)(e + 0x20) = PS2_ADDR(c + 4);
 }
 
@@ -1396,3 +1479,70 @@ void func_00272610(u32 *e)
         func_002721F0(r, *(u16 *)PS2_PTR(0x00410B70 + k * 4));
     }
 }
+
+/* 0x001E1380, 0xF4 bytes, matching. Puts event horse `i` in the frame: the effect pair of id `i`
+ * (0x001DBA70) gives its colour (+0x16, 0x002AD700) to its kind's model (0x002AD920), its actor
+ * (0x0014F0C0), then the pair's 5 objects (0x0014F970). (Moved here from event_run.c: the
+ * original calls 0x001DBA70 as a file-local function.) */
+void func_001E1380(u16 i)
+{
+    u8 *r = func_001DBA70(i);
+    int k;
+    int c;
+
+    if (r == 0)
+        return;
+    c = func_002AD700(r[0x16]);
+    func_002AD920(g_006CDF50[*(u16 *)EV_AT(0x18, i, 2)] + 0x10, c);
+    func_0014F0C0((u8 *)PS2_PTR(*(u32 *)EV_AT(0, i, 4)));
+    for (k = 0; k < 5; k++, r += 4) {
+        if (*(u32 *)r != 0)
+            func_0014F970((u8 *)PS2_PTR(*(u32 *)r));
+    }
+}
+
+#pragma push
+#pragma opt_strength_reduction off
+/* Rope record `e`: its ropes laid between its actor (+0xC) and the item model record of actor
+ * `k` (+8). */
+static inline void ev_rope_set(u8 *e, u16 k)
+{
+    u8 *a, *b, *r;
+    int i;
+
+    if (!ev_actor_on(*(u16 *)(e + 0xC)))
+        return;
+    *(u32 *)(e + 8) = PS2_ADDR(func_001DBA70(k));
+    e[0xE] = 1;
+    e[0xF] = 0;
+    func_001E01D0(0.0f, *(u16 *)(e + 0xC));
+    func_001E01D0(0.0f, *(u16 *)((u8 *)PS2_PTR(*(u32 *)(e + 8)) + 0x14));
+    a = func_0014F810((u8 *)PS2_PTR(*(u32 *)EV_AT(0, *(u16 *)(e + 0xC), 4)), 0x15);
+    b = func_0014F810((u8 *)PS2_PTR(*(u32 *)EV_AT(0, *(u16 *)((u8 *)PS2_PTR(*(u32 *)(e + 8)) + 0x14), 4)), 0x11);
+    func_002E9FA0((u8 *)PS2_PTR(*(u32 *)e), (u8 *)PS2_PTR(*(u32 *)(e + 4)), a, (float *)b);
+    for (i = 0; i < *(int *)((r = (u8 *)PS2_PTR(*(u32 *)e)) + 0x1C); i++)
+        ((EvQword *)PS2_PTR(*(u32 *)(r + 0x14)))[i] = ((EvQword *)PS2_PTR(*(u32 *)(r + 0x10)))[i];
+    for (i = 0; i < *(int *)((r = (u8 *)PS2_PTR(*(u32 *)(e + 4))) + 0x1C); i++)
+        ((EvQword *)PS2_PTR(*(u32 *)(r + 0x14)))[i] = ((EvQword *)PS2_PTR(*(u32 *)(r + 0x10)))[i];
+    func_001DC3C0();
+}
+
+/* 0x001DE980, 0x2AC bytes. Event command: rope record (0x001DBC60) between actor +0xC and the
+ * item model record of actor `k` (kind 0x3C, +8): both ropes (+0, +4) laid between node 0x15 of
+ * the first actor and node 0x11 of the second (0x002E9FA0), their points copied to their
+ * previous points (+0x10 -> +0x14, count +0x1C). (Moved here from gen48_180000.c: the original
+ * calls 0x001DBA70 as a file-local function.) */
+void func_001DE980(u8 *p)
+{
+    u8 *e = func_001DBC60();
+    u16 k;
+    int ok;
+
+    ARG(p, e + 0xC);
+    ARG(p, &k);
+    ok = ev_actor_on(k);
+    ok = ok ? *(u16 *)EV_AT(0x18, (u16)k, 2) == 0x3C : 0;
+    if (ok && e != 0)
+        ev_rope_set(e, k);
+}
+#pragma pop

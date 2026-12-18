@@ -19,7 +19,9 @@ int func_003DD4F0(int);
 #endif
 
 #include "sw2e_mem.h"
+#define func_002CC190 func_002CC190_old   /* param 2 is a 64-bit TEX0 (header still has int until regenerated) */
 #include "sw2e_protos.h"
+#undef func_002CC190
 
 #define true 1
 #define false 0
@@ -286,27 +288,20 @@ void func_00201F80(u8 *param_1)
     }
 }
 
-/* 0x00287360, 0x158 bytes. */
+/* 0x00287360, 0x158 bytes, matching. */
+extern char g_004407C8[];
 void func_00287360(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9)
 {
-    u8 auStack_20[32];
-    float fVar3;
-    int iVar1;
-    int iVar2;
+    char buf[32];
+    int n = 0;
 
     func_002CD2C0(0, 0, param_3, param_4, param_5, param_6, param_7, param_8, param_9);
-    iVar2 = (int)param_6;
-    func_002CD2C0(2, 0, param_3 + iVar2, param_4, param_5, param_6, param_7, param_8, param_9);
-    func_001204B0(auStack_20, PS2_PTR(0x4407C8), param_1);
-    if ((long long)param_6 < 0) {
-        fVar3 = (float)(param_6 & 0xFFFFFFFF);
-    }
-    else {
-        fVar3 = (float)iVar2;
-    }
-    func_002C4F40(fVar3, (char *)(auStack_20), param_3 + iVar2 * 2, param_4, param_9, 0, 6);
-    iVar1 = func_001A2970(param_1);
-    func_002CD2C0(1, 0, param_3 + iVar2 * (iVar1 + 2), param_4, param_5, param_6, param_7, param_8, param_9);
+    func_002CD2C0(2, 0, param_3 + param_6, param_4, param_5, param_6, param_7, param_8, param_9);
+    n += 2;
+    func_001204B0(buf, g_004407C8, param_1);
+    func_002C4F40((float)(u32)param_6, buf, param_3 + param_6 * n, param_4, param_9, 0, 6);
+    n += func_001A2970(param_1);
+    func_002CD2C0(1, 0, param_3 + param_6 * n, param_4, param_5, param_6, param_7, param_8, param_9);
 }
 
 /* 0x002B5870, 0x120 bytes, matching. */
@@ -343,8 +338,8 @@ void func_002B5870(u8 *param_1, int param_2, int param_3, int param_4, int param
     }
 }
 
-/* 0x002CC190, 0x3C8 bytes. */
-void func_002CC190(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10)
+/* 0x002CC190, 0x3C8 bytes, matching. param_2 is a TEX0 (64-bit). */
+void func_002CC190(u8 *param_1, unsigned long long param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10)
 {
     u8 *s;
     unsigned long long zz;
@@ -368,9 +363,8 @@ void func_002CC190(u8 *param_1, int param_2, int param_3, int param_4, int param
         hh = param_7 / 2;
         hw = param_6 / 2;
         zz = (long long)(0xFFFE - param_5) << 0x20;
-        yy = (param_4 - hh) * 0x280 / 0x1E0 * 0x1C0 / 0x200;
         *(unsigned long long *)(s + 0x30) = zz | ((long long)((param_3 - hw) * 0x10 + 0x7000)
-            | (long long)((yy * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+            | (long long)(((param_4 - hh) * 0x280 / 0x1E0 * 0x1C0 / 0x200 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
         yy = (param_7 + param_4 - hh) * 0x280 / 0x1E0 * 0x1C0 / 0x200;
         xx = (param_6 + param_3 - hw) * 0x10 + 0x7000;
         *(unsigned long long *)(s + 0x40) = zz | ((long long)xx
@@ -381,10 +375,8 @@ void func_002CC190(u8 *param_1, int param_2, int param_3, int param_4, int param
         yy = param_4 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
         *(unsigned long long *)(s + 0x30) = zz | ((long long)(param_3 * 0x10 + 0x7000)
             | (long long)((yy * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
-        yy = (param_7 + param_4) * 0x280 / 0x1E0 * 0x1C0 / 0x200;
-        xx = (param_6 + param_3) * 0x10 + 0x7000;
-        *(unsigned long long *)(s + 0x40) = zz | ((long long)xx
-            | (long long)((yy * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+        *(unsigned long long *)(s + 0x40) = zz | ((long long)((param_6 + param_3) * 0x10 + 0x7000)
+            | (long long)(((param_7 + param_4) * 0x280 / 0x1E0 * 0x1C0 / 0x200 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
     }
     func_00105900(s, param_9);
 }

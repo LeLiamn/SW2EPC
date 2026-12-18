@@ -17,6 +17,7 @@ typedef unsigned int u32;
 #ifndef SW2E_PC
 #define func_002F31F0 func_002F31F0_u8   /* the original callers here do not mask its byte result */
 #define func_0032E790 func_0032E790_short   /* the original callers here do not sign-extend its result */
+#define func_002F57F0 func_002F57F0_u8   /* func_00327190 passes its int unmasked once */
 #endif
 #include "sw2e_protos.h"
 #ifndef SW2E_PC
@@ -24,6 +25,8 @@ typedef unsigned int u32;
 unsigned int func_002F31F0(unsigned int);
 #undef func_0032E790
 int func_0032E790(void);
+#undef func_002F57F0
+int func_002F57F0(int);
 #endif
 
 #ifndef SW2E_PC
@@ -909,7 +912,8 @@ void func_00326BD0(void)
 {
     u8 *c = (u8 *)PS2_PTR(*(int *)((u8 *)func_002FC2C0() + 0x6B8));
     int pressed;
-    int x, ok;
+    int x;
+    int ok;
 
     if ((*(u8 *)(g_0050074C + 0x18) & 1) ? (*(u8 *)(g_0050074C + 0x19) & 1) == 1 : 0)
         pressed = (u16)*(u16 *)g_0050074C;
@@ -943,7 +947,8 @@ void func_00326D30(void)
 {
     u8 *c = (u8 *)PS2_PTR(*(int *)((u8 *)func_002FC2C0() + 0x6B8));
     int pressed;
-    int x, ok;
+    int x;
+    int ok;
 
     if ((*(u8 *)(g_0050074C + 0x18) & 1) ? (*(u8 *)(g_0050074C + 0x19) & 1) == 1 : 0)
         pressed = (u16)*(u16 *)g_0050074C;
@@ -964,7 +969,7 @@ void func_00326D30(void)
     }
 }
 
-/* 0x00327190, 0x23C bytes. */
+/* 0x00327190, 0x23C bytes, matching. */
 typedef struct { u8 id; u8 x; u8 a[8]; u8 b[8]; u8 c; u8 d; } Rec327190;
 typedef struct { u8 x; u8 y; u8 z; u8 a[8]; u8 b[8]; } Tbl327190;
 typedef struct { u8 pad[0x2558]; Tbl327190 t[30]; } Obj426620;
@@ -985,9 +990,9 @@ void func_00327190(int param_1, u8 *param_2)
     }
     s->c = func_002F5840(func_002F57F0(param_1));
     s->d = 0;
-    if (func_002F57F0(param_1) != 0)
+    if (func_002F57F0((u8)param_1) != 0)
         s->id = 0x7F;
-    if (func_002F57F0(param_1) == 3 && (k = func_002F57A0((u8)param_1)) < 0x1E) {
+    if (func_002F57F0((u8)param_1) == 3 && (k = func_002F57A0((u8)param_1)) < 0x1E) {
         r = &((const Obj426620 *)g_00426620)->t[k];
         s->x = r->y;
         for (i = 0; i < 8; i++) {

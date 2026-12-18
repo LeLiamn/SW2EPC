@@ -267,8 +267,7 @@ void func_001BB7F0(int skip)
             func_00118AC0((unsigned int *)rot, cur + 0x48, 0x10);
             if ((*(u32 *)(o + 0x84) & 0x40000) != 0) {
                 /* original: a0 = off, a1 = pos, f12 = rot[1] (see the report on 0x002D7C60) */
-                angle.f = rot[1];
-                func_002D7C60(angle.i, off, (int)PS2_ADDR(pos));
+                func_002D7C60(off, pos, rot[1]);
                 func_002071F0(off, pos);
             } else {
                 u = (u8 *)PS2_PTR(*(u32 *)(off + 0x14));

@@ -13,6 +13,14 @@
 
 #define SW2E_FILE_SHOP_WINDOWS_C
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+/* The original callers set the floats up in the callee's real order (same registers). */
+#define SW2E_OWN_PROTO_func_001ABCE0
+void func_001ABCE0(unsigned char *, int, float *, const unsigned int *, float, float, int, int);
+#define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(p, id, pos, rgba, f1, f2, a, b)
+#else
+#define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(f1, f2, p, id, pos, rgba, a, b)
+#endif
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -330,7 +338,7 @@ void func_002AB0E0(u32 faces, u32 f, u32 unused, int x, int y, int w, int h, u8 
         pos[i] = 0.0f;
     pos[0] = (float)(x + 0x10);
     pos[1] = (float)y;
-    func_001ABCE0(0.30769232f, 0.275f, (unsigned char *)PS2_PTR(faces), func_002D07A0(mount[5]),
+    DRAW_IMAGE_RGBA(0.30769232f, 0.275f, (unsigned char *)PS2_PTR(faces), func_002D07A0(mount[5]),
                   pos, &rgba, layer, 0);
     font_colour(6);
     font_size(16.0f);

@@ -29,6 +29,22 @@ void func_002C4F40(char *s, int x, int y, int a, int b, int c, float size);
 #define TEXT_AT(f, s, x, y, a, b, c) func_002C4F40(f, s, x, y, a, b, c)
 #endif
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+/* The original callers set the floats up in the callee's real order (same registers). */
+#define SW2E_OWN_PROTO_func_001ABCE0
+void func_001ABCE0(unsigned char *, int, float *, const unsigned int *, float, float, int, int);
+#define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(p, id, pos, rgba, f1, f2, a, b)
+#else
+#define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(f1, f2, p, id, pos, rgba, a, b)
+#endif
+#ifndef SW2E_PC
+/* The original callers here see it this way (float last). */
+#define SW2E_OWN_PROTO_func_002C5020
+void func_002C5020(char *, int, int, int, int, int, float);
+#define CALL_002C5020(f, s, x, y, a, b, c) func_002C5020(s, x, y, a, b, c, f)
+#else
+#define CALL_002C5020(f, s, x, y, a, b, c) func_002C5020(f, s, x, y, a, b, c)
+#endif
 #include "sw2e_protos.h"
 
 #define true 1
@@ -53,7 +69,7 @@ extern u8 g_0077BEF4[];
 extern u8 g_007732B0[];   /* the object holding 0x0077BEF4 (+0x8C44) */
 extern u8 g_007BC2A0[0x10];
 extern u8 g_007BC2B0[0x10];
-extern int g_0045CEBB;   /* (small data) */
+extern u8 g_0045CEBB;   /* (small data) */
 extern int g_0045D80C;   /* (small data) */
 extern int g_0045D810;   /* (small data) */
 #define g_70000150 (*(int *)PS2_PTR(0x70000150))   /* (scratchpad) */
@@ -313,7 +329,7 @@ void func_0028FE20(int param_1, int param_2, int param_3, int param_4, int param
             uVar2 = func_0035F2D0(uVar9);
             func_001204B0(auStack_10, PS2_PTR(0x440948), uVar2);
             if (uVar9 == 0) {
-                func_002C5020(16.0f, (char *)(auStack_10), iVar11 + *piVar7, iVar10 + piVar7[1], param_4, 0, 6);
+                CALL_002C5020(16.0f, (char *)(auStack_10), iVar11 + *piVar7, iVar10 + piVar7[1], param_4, 0, 6);
             }
             else {
                 TEXT_AT(16.0f, (char *)(auStack_10), iVar11 + *piVar7, iVar10 + piVar7[1], param_4, 0, 6);
@@ -394,68 +410,65 @@ void func_002AA0C0(int param_1, int param_2, int param_3)
     } while (iVar2 < 2);
 }
 
+/* Clears `n` bytes at `d` (when given). */
+static inline void zero_bytes(void *d, u32 n)
+{
+    u8 *p = d;
+
+    if (p != 0) {
+        do {
+            *p = 0;
+            n--;
+            p++;
+        } while (n != 0);
+    }
+}
+
+extern char g_00441230[];         /* "%d"? (the digits format) */
+
 /* 0x002AAE10, 0x2C8 bytes. */
 void func_002AAE10(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8)
 {
-    u8 auStack_30[44];
-    float pos[4];                      /* (sp+0x40..0x4C, zeroed) */
-    u8 col[4];                         /* (sp+0x4C..0x4F) the colour */
-    int iVar3;
-    int iVar7;
-    int iVar8;
-    float * pfVar1;
-    float * pfVar2;
-    float * pfVar6;
-    int uStack_1;
-    int uStack_2;
-    int uStack_3;
-    int uStack_4;
-    unsigned long long uVar4;
-    unsigned long long uVar5;
+    u8 text[44];
+    float pos[4];                      /* (sp+0xB0..0xBC, zeroed) */
+    u8 col[4];                         /* (sp+0xEC..0xEF) the colour */
+    int n;
+    int name;
+    int v;
 
-    uVar4 = func_0029FC40(param_6);
-    iVar3 = (int)uVar4;
-    do {
-        iVar3 = iVar3 / 10;
-    } while (0 < iVar3);
-    if (param_7 == 0) {
-        func_002C80A0(param_2, param_3, 0, param_4, param_5, 0x80, param_8);
-    }
-    else {
+    name = param_6 + 0x10;
+    v = func_0029FC40(param_6);
+    for (n = v / 10; n > 0; n = n / 10)
+        ;
+    if (param_7 != 0)
         func_002C8500(param_2, param_3, 0, param_4, param_5, 0x80, param_8);
-    }
+    else
+        func_002C80A0(param_2, param_3, 0, param_4, param_5, 0x80, param_8);
     col[0] = 0x80;
     col[1] = 0x80;
     col[3] = g_0045CEBB;
     col[2] = 0x80;
-    pos[0] = 0.0f;
-    pos[1] = 0.0f;
-    pos[2] = 0.0f;
-    pos[3] = 0.0f;
-    iVar8 = (int)param_2;
-    pos[0] = (float)(iVar8 + 0x10);
-    iVar7 = (int)param_3;
-    pos[1] = (float)iVar7;
-    iVar3 = PS2_ADDR(func_0019FBC0(param_6));
-    uVar5 = func_002D07A0(*(u8 *)((u8 *)PS2_PTR(iVar3) + 5));
-    func_001ABCE0(0.3076923191547394f, 0.2750000059604645f, (u8 *)PS2_PTR(param_1), uVar5, pos, (u32 *)col, param_8, 0);
+    zero_bytes(pos, 0x10);
+    pos[0] = (float)(param_2 + 0x10);
+    pos[1] = (float)param_3;
+    DRAW_IMAGE_RGBA(0.3076923191547394f, 0.2750000059604645f, (u8 *)PS2_PTR(param_1),
+                    func_002D07A0(func_0019FBC0(param_6)[5]), pos, (u32 *)col, param_8, 0);
     *(u32 *)(g_0056CCA4) = 6;
     *(u32 *)(g_0056CCA4 + 0x4) = 6;
     *(u32 *)(g_0056CCA4 + 0x8) = 6;
     *(u32 *)(g_0056CCA4 + 0xC) = 6;
     *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
     *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
-    uVar5 = PS2_ADDR(func_003DD440((int)param_6 + 0x10));
-    func_00146B40((u8 *)PS2_PTR(uVar5), iVar8 + 0x34, iVar7 + 3, 0x70, 0x10, param_8, 0);
+    func_00146B40(func_003DD440(name), param_2 + 0x34, param_3 + 3, 0x70, 0x10, param_8, 0);
     *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
     *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
     *(u32 *)(g_0056CCA4) = 5;
     *(u32 *)(g_0056CCA4 + 0x4) = 5;
     *(u32 *)(g_0056CCA4 + 0x8) = 5;
     *(u32 *)(g_0056CCA4 + 0xC) = 5;
-    func_001204B0(auStack_30, PS2_PTR(0x441230), uVar4);
-    func_002C5020(16.0f, (char *)(auStack_30), iVar8 + 0xD8, iVar7 + 3, param_8, 0, 6);
-    func_002A85F0(0x18, iVar8 + 0xD8, iVar7 + 3, 0, param_8, 0x80);
+    func_001204B0(text, g_00441230, v);
+    CALL_002C5020(16.0f, (char *)text, param_2 + 0xD8, param_3 + 3, param_8, 0, 6);
+    func_002A85F0(0x18, param_2 + 0xD8, param_3 + 3, 0, param_8, 0x80);
     *(u32 *)(g_0056CCA4 + 0x14) = 1;
 }
 
@@ -665,7 +678,7 @@ void func_003BD940(int param_1, int param_2, int param_3, int param_4, int param
         uVar1 = func_00362290(uVar8);
         func_001204B0(auStack_10, PS2_PTR(0x45BC40), uVar1);
         if (uVar8 == 0) {
-            func_002C5020(16.0f, (char *)(auStack_10), param_1 + *piVar6, param_2 + piVar6[1], param_4, 0, 6);
+            CALL_002C5020(16.0f, (char *)(auStack_10), param_1 + *piVar6, param_2 + piVar6[1], param_4, 0, 6);
         }
         else {
             TEXT_AT(16.0f, (char *)(auStack_10), param_1 + *piVar6, param_2 + piVar6[1], param_4, 0, 6);

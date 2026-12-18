@@ -806,31 +806,6 @@ void func_003752D0(void)
     }
 }
 
-/* 0x0038A550, 0x80 bytes. */
-int func_0038A550(u8 *param_1)
-{
-    int k = 0x24;
-    u32 v;
-    u8 *q = param_1 + *(int *)(param_1 + 0x68C) * 0x184 + 0x80;
-
-    switch (*(int *)(param_1 + 8)) {
-    default:
-        v = *(u32 *)(q + 0x38);
-        goto call;
-    case 0x28:
-        break;
-    case 0x29:
-        k = 0x25;
-        break;
-    case 0x2A:
-        k = 0x26;
-        break;
-    }
-    v = *(u32 *)(q + 0x38);
-call:
-    return func_00389D60(k, v) + 1;
-}
-
 /* 0x0038B830, 0x178 bytes. */
 #pragma push
 #pragma opt_propagation off

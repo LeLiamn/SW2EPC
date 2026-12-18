@@ -35,6 +35,8 @@ extern struct {
 #define g_0045D898 (g_0045D880.current)
 #define g_0045D89C (g_0045D880.return_to)
 #define g_0045D8A0 (g_0045D880.requested)
+/* A field read or written again by the original after a store (volatile gives its reloads). */
+#define SM_V(f) (*(volatile int *)&g_0045D880.f)
 
 #define LEAVE_IF_NONE(scene) do {                                       \
         if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)                   \
@@ -260,10 +262,12 @@ void func_002F1E00(void)
 {
 }
 
-/* 0x002F1E10, 0xC4 bytes. Leaves for g_007B4E50 when nothing else is requested. */
+/* 0x002F1E10, 0xC4 bytes, matching. Leaves for g_007B4E50 when nothing else is requested. */
 void func_002F1E10(void)
 {
-    LEAVE_IF_NONE(g_007B4E50);
+    int s = g_007B4E50;
+    if (SM_V(return_to) >= 0x18 && SM_V(requested) >= 0x18)
+        SM_V(return_to) = s;
     GO_TO_NEXT_SCENE();
     g_007B4E50 = 0x12;
     g_007B4E48 = 0;

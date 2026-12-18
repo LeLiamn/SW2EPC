@@ -3402,16 +3402,16 @@ int func_002DC510(u8 *param_1, u32 *param_2)
   u8 lv;
   u8 nx;
   u8 *o;
-  u32 v;
   u32 head;
+  u32 v;
 
   o = (u8 *)PS2_PTR(*(int *)(param_1 + 0x14));
   v = *param_2;
   head = *(u32 *)g_0045D610;
   lv = func_00245DB0(PS2_ADDR(o), v);
   nx = lv;
-  if (lv < 2)
-    nx = lv + 1;
+  if (nx < 2)
+    nx++;
   if (head == 0) {
     func_00245E60(PS2_ADDR(o), v, nx);
   } else {
@@ -4492,7 +4492,6 @@ void func_003EBE60(void)
   int list[28];
   int f;
   u32 *r;
-  int m;
 
   f = func_003EA0C0();
   g = func_003EA140();
@@ -4520,9 +4519,9 @@ void func_003EBE60(void)
   }
   func_002FAFC0(f);
   func_002FB7C0(f);
-  m = func_002FB320(f, list);
+  n = func_002FB320(f, list);
   k = 0;
-  if (0 < m) {
+  if (0 < n) {
     q = list;
     do {
       ok = g >= 0;
@@ -4533,7 +4532,7 @@ void func_003EBE60(void)
       func_00323840(*q);
       k++;
       q++;
-    } while (k < m);
+    } while (k < n);
   }
   func_002F8D20(f);
   func_002F8E80(f, 0x19f);

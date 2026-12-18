@@ -498,53 +498,75 @@ void func_001BFFB0(void)
     g_0045CCBC = (u8)((g_0045CCBC + 1) % 3);
 }
 
-/* 0x001BFFE0, 0x24C bytes. Scene 0x02 update: waits for message box 1, starts the demo entry
+/* box1_open() as a function: its result is kept in a register. */
+static inline int box1_is_open(void)
+{
+    int open = 1;
+
+    if (g_0069395E == 0 || g_0069395E == 0xFF)
+        open = 0;
+    return open;
+}
+
+/* The same, in the shape of its second use in 0x1BFFE0. */
+static inline int box1_is_open_b(void)
+{
+    if (g_0069395E == 0 || g_0069395E == 0xFF)
+        return 0;
+    return 1;
+}
+
+/* 0x001BFFE0, 0x24C bytes, matching. Scene 0x02 update: waits for message box 1, starts the demo entry
  * (0: a movie or cue, then the title; 1 / 2: a demo battle, scene 4), then once box 1 is closed
  * calls func_00278870 (SceneTitle.c) and leaves. */
 int func_001BFFE0(void)
 {
-    if (g_0045CCBD != 2) {
-        if (g_0045CCBD == 1) {
-            if (g_0045CCBC == 0) {
-                if (func_001BFF50() > 0)
-                    func_00160020(0);
-                else
-                    func_00160020(1);
-                if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)
-                    g_0045D89C = 1;
-                g_0045CCBD = 2;
-            } else if (g_0045CCBC == 2) {
-                func_001BEAE0();
-                func_001BFDB0(1);
-                if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)
-                    g_0045D89C = 4;
-                g_0045CCBD = 2;
-            } else if (g_0045CCBC == 1) {
-                func_001BEAE0();
-                func_001BFDB0(0);
-                if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)
-                    g_0045D89C = 4;
-                g_0045CCBD = 2;
+    switch (g_0045CCBD) {
+    case 0:
+        if (!box1_is_open())
+            g_0045CCBD = 1;
+        break;
+    case 1:
+        switch (g_0045CCBC) {
+        case 1:
+            func_001BEAE0();
+            func_001BFDB0(0);
+            if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)
+                g_0045D89C = 4;
+            g_0045CCBD = 2;
+            break;
+        case 2:
+            func_001BEAE0();
+            func_001BFDB0(1);
+            if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)
+                g_0045D89C = 4;
+            g_0045CCBD = 2;
+            break;
+        case 0:
+            if (func_001BFF50() > 0)
+                func_00160020(0);
+            else
+                func_00160020(1);
+            if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)
+                g_0045D89C = 1;
+            g_0045CCBD = 2;
+            break;
+        }
+        /* fall through */
+    case 2:
+        if (!box1_is_open_b()) {
+            func_00278870();
+            if (g_0045D8A0 < 0x18 && g_0045D898 != g_0045D8A0) {
+                g_0045D894 = g_0045D898;
+                g_0045D898 = g_0045D8A0;
+                g_0045D89C = 0x18;
+            } else {
+                g_0045D894 = g_0045D898;
+                g_0045D898 = g_0045D89C;
+                g_0045D89C = g_0045D8A0;
             }
-        } else if (g_0045CCBD == 0) {
-            if (!box1_open())
-                g_0045CCBD = 1;
-            return 1;
-        } else {
-            return 1;
         }
-    }
-    if (!box1_open()) {
-        func_00278870();
-        if (g_0045D8A0 < 0x18 && g_0045D898 != g_0045D8A0) {
-            g_0045D894 = g_0045D898;
-            g_0045D898 = g_0045D8A0;
-            g_0045D89C = 0x18;
-        } else {
-            g_0045D894 = g_0045D898;
-            g_0045D898 = g_0045D89C;
-            g_0045D89C = g_0045D8A0;
-        }
+        break;
     }
     return 1;
 }

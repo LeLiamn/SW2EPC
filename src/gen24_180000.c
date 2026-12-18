@@ -71,6 +71,22 @@ void func_002C4D60(char *, int, int, int, int, int, float);
 #define CALL_002C4D60(f, s, x, y, a, b, c) func_002C4D60(f, s, x, y, a, b, c)
 #endif
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+/* The original callers set the floats up in the callee's real order (same registers). */
+#define SW2E_OWN_PROTO_func_001ABCE0
+void func_001ABCE0(unsigned char *, int, float *, const unsigned int *, float, float, int, int);
+#define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(p, id, pos, rgba, f1, f2, a, b)
+#else
+#define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(f1, f2, p, id, pos, rgba, a, b)
+#endif
+#ifndef SW2E_PC
+/* The original callers set the floats up in the callee's real order (same registers). */
+#define SW2E_OWN_PROTO_func_00146CA0
+int func_00146CA0(const unsigned char *, float);
+#define TEXT_W(scale, text) func_00146CA0(text, scale)
+#else
+#define TEXT_W(scale, text) func_00146CA0(scale, text)
+#endif
 #include "sw2e_protos.h"
 
 #define true 1
@@ -2223,7 +2239,7 @@ unsigned long long func_002790E0(int i, int layer)
 /* MISSING ['0x43fe50'] */
 
 /* 0x002863E0, 0x3C bytes, matching. */
-void func_002863E0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int p6)
+void func_002863E0(unsigned long long param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int p6)
 {
   func_002CC190((unsigned char *)PS2_PTR(param_2),param_1,param_3,param_4,0,param_5,param_6,0x80, p6, 0);
   return;
@@ -2373,7 +2389,7 @@ void func_002D6990(float sx, float sy, int i, int x, int y, int z, int layer, in
     rgba[1] = on != 0 ? 0x80 : 0x40;
     rgba[2] = on != 0 ? 0x80 : 0x40;
     rgba[3] = (u8)alpha;
-    func_001ABCE0(sx, sy, (u8 *)PS2_PTR(*(u32 *)g_00799A6C), i, pos, (const u32 *)rgba, layer, 0);
+    DRAW_IMAGE_RGBA(sx, sy, (u8 *)PS2_PTR(*(u32 *)g_00799A6C), i, pos, (const u32 *)rgba, layer, 0);
 }
 
 /* 0x002D8280, 0x38 bytes, matching. */
@@ -2550,7 +2566,7 @@ void func_00382770(int param_1, int param_2, int *param_3)
     *(unsigned long long *)(q + 0x18) = 0x43;
     func_00105230(q, 1);
     if (*param_3 == 0) {
-        w = func_00146CA0(16.0f, (const unsigned char *)func_00372E50());
+        w = TEXT_W(16.0f, (const unsigned char *)func_00372E50());
         (*(u32 *)(g_0056CCA4 + 0x0)) = 6;
         (*(u32 *)(g_0056CCA4 + 0x4)) = 6;
         (*(u32 *)(g_0056CCA4 + 0x8)) = 6;

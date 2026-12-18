@@ -57,6 +57,14 @@ extern u8 g_007BA7FC[0x18];
 extern u8 g_007BBC80[0x18];
 extern u8 g_007BBE80[0x18];
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+/* The original callers set the floats up in the callee's real order (same registers). */
+#define SW2E_OWN_PROTO_func_001ABCE0
+void func_001ABCE0(unsigned char *, int, float *, const unsigned int *, float, float, int, int);
+#define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(p, id, pos, rgba, f1, f2, a, b)
+#else
+#define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(f1, f2, p, id, pos, rgba, a, b)
+#endif
 #include "sw2e_protos.h"
 
 /* Ghidra's pseudo-operations, as C. */
@@ -1386,7 +1394,7 @@ void func_002ABFD0(int param_1, u8 *param_2, int param_3)
     if (iVar5 <= (int)uVar9) {
       (*(u32 *)((u8 *)zb_8 + 3)) = 0x50;
     }
-    func_001ABCE0(1.0f,1.0f,(unsigned char *)PS2_PTR(param_1),uVar9 + 9,((void *)((u8 *)zb_30 + 0)),(const unsigned int *)(((void *)((u8 *)zb_8 + 0))),1,0);
+    DRAW_IMAGE_RGBA(1.0f,1.0f,(unsigned char *)PS2_PTR(param_1),uVar9 + 9,((void *)((u8 *)zb_30 + 0)),(const unsigned int *)(((void *)((u8 *)zb_8 + 0))),1,0);
     uVar9 = uVar9 + 1;
     iVar8 = iVar8 + 0x14;
   } while ((int)uVar9 < 4);

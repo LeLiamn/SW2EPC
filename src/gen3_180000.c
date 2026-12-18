@@ -336,10 +336,10 @@ void func_002BFB90(u16 *param_1, int param_2)
     u8 *dst;
     u32 key;
 
+    dst = g_007991C0;
     *(u32 *)(g_0079934C) = 0;
     g_0045D5D8 = 0;
     n = (u32)param_2 / 0x60;
-    dst = g_007991C0;
     while (n != 0) {
         if (*(u32 *)(g_00669D60 + 0x58) != 2)
             key = *(u32 *)(g_00669D60 + 0x74);
@@ -614,7 +614,7 @@ void func_0032FDD0(int param_1, u8 *param_2, u32 *param_3)
         func_0032F6C0((char *)(param_2), (char *)PS2_PTR(param_1));
         while (*param_2 != 0) {
             c = *param_2;
-            if ((0x7F < c && c < 0xA0) || (0xDF < c && c < 0xFD)) {
+            if ((c >= 0x80 && c <= 0x9F) || (c >= 0xE0 && c <= 0xFC)) {
                 param_2 += 2;
             } else {
                 if (c == 0x40) {
@@ -936,7 +936,9 @@ int func_0039ADA0(void)
     return 2;
 }
 
-/* 0x0039BDC0, 0x11C bytes. */
+#pragma push
+#pragma opt_common_subs off
+/* 0x0039BDC0, 0x11C bytes, matching. */
 int func_0039BDC0(void)
 {
     int g;
@@ -976,41 +978,6 @@ int func_0039BDC0(void)
         }
     }
     return r;
-}
-
-/* 0x003A2D20, 0x1B0 bytes, matching. */
-#pragma push
-#pragma opt_loop_invariants off
-void func_003A2D20(void)
-{
-    int k;
-    u32 id;
-    int j;
-    u8 *q;
-
-    for (k = 0; k < 0x75; k++) {
-        id = func_0039FBF0(k);
-        if (func_002F57F0(id) == 0)
-            func_003A0D90(k, id);
-        else
-            func_003A0D90(k, 0x7F);
-        if (func_002F57F0(id) == 3)
-            func_003A0E90(id, (g_00426620 + func_002F57A0(id & 0xFF) * 0x13)[0x2559]);
-        else
-            func_003A0E90(id, 0);
-        func_003A0F30(id, func_002F5840(func_002F57F0(id)));
-        for (j = 0; j < 8; j++) {
-            if (func_002F57F0(id) == 3) {
-                q = g_00426620 + func_002F57A0(id & 0xFF) * 0x13 + j + 0x2558;
-                func_003A1040(id, j, q[3]);
-                func_003A1150(id, j, q[11]);
-            } else {
-                func_003A1040(id, j, 10);
-                func_003A1150(id, j, 0);
-            }
-        }
-        func_003A1230(id, 0);
-    }
 }
 #pragma pop
 

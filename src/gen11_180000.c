@@ -1074,8 +1074,8 @@ int func_001F6070(u8 *param_1)
                 b3 = func_001F5BC0(param_1, (u8 *)e);
                 if (n != 0) {
                     param_1[0x65] |= b3;
-                    param_1[0x64] |= b2;
-                    if (b2 != 0 || (b3 & ~0x80) != 0) {
+                    param_1[0x64] = param_1[0x64] | b2;
+                    if ((u8)b2 != 0 || (b3 & ~0x80) != 0) {
                         pos = func_00207D60(*e);
                         kinds = func_00207DA0(*e);
                         for (j = 0; j < n; j++) {
@@ -1777,22 +1777,19 @@ extern u8 g_00740530[];                  /* records of 0x1D00 bytes */
 
 int func_00218F30(void)
 {
-    int r = 0;
-    u8 *p;
+    u8 *p = 0;
+    u8 *q;
 
     if ((u32)g_0045D490 < 4) {
         p = &g_00740530[g_0045D490 * 0x1D00];
-        r = PS2_ADDR(p);
-        g_0045CDAC--;
         *(u32 *)(p + 0xC) = 1;
-        while ((u32)g_0045D490 < 4) {
-            if (*(int *)(p + 0xC) == 0)
-                return r;
-            g_0045D490++;
-            p += 0x1D00;
+        g_0045CDAC--;
+        for (q = p; (u32)g_0045D490 < 4; g_0045D490++, q += 0x1D00) {
+            if (*(int *)(q + 0xC) == 0)
+                break;
         }
     }
-    return r;
+    return PS2_ADDR(p);
 }
 
 extern u8 g_00749D40[][0x160];   /* two records of 0x160 bytes */
@@ -1981,31 +1978,27 @@ void func_002371C0(int param_1)
     }
 }
 
-/* 0x00238E80, 0xC8 bytes. */
+/* 0x00238E80, 0xC8 bytes, matching. */
 void func_00238E80(u8 *param_1, int param_2)
 {
-    u8 * iVar2;
-    long long lVar1;
-    long long lVar3;
+    int n;
 
-    iVar2 = param_1;
-    if ((*(u32 *)(iVar2 + 0xB8) & 0x10200) == 0) {
-        if (param_2 == 0) {
-            lVar3 = 2;
-        }
-        else {
-            lVar3 = 5;
-        }
-        lVar1 = func_00174A40(300.0f, (u8 *)PS2_PTR(*(int *)(iVar2 + 0x14) + 0x40), iVar2 + 0x20);
-        if (lVar3 <= lVar1) goto LAB_00238ef4;
+    if ((*(u32 *)(param_1 + 0xB8) & 0x10200) == 0) {
+        u8 *a = (u8 *)PS2_PTR(*(int *)(param_1 + 0x14) + 0x40);
+        u8 *b = param_1 + 0x20;
+
+        if (param_2 != 0)
+            n = 5;
+        else
+            n = 2;
+        if (func_00174A40(300.0f, a, b) >= n)
+            goto pick;
     }
-    lVar3 = func_00238C90(PS2_ADDR(param_1), 0);
-    if (lVar3 != 0) {
+    if (func_00238C90(PS2_ADDR(param_1), 0) != 0)
         return;
-    }
-LAB_00238ef4:
+pick:
     g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-    func_00238AE0(param_1, (g_7000015C >> 0x10) % 0x3C + 0x3C);
+    func_00238AE0(param_1, (u16)((g_7000015C >> 0x10 & 0xFFFF) % 0x3C + 0x3C));
 }
 
 /* 0x0023B020, 0x300 bytes. */

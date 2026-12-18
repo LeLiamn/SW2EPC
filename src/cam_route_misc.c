@@ -1,6 +1,6 @@
 /*
- * cam_route_misc.c - debug camera pad controls, random unit vectors, distance to two points with
- * zone boxes, the map's route test cache and the layer rules of one castle map.
+ * cam_route_misc.c - debug camera pad controls, distance to two points with zone boxes, the map's
+ * route test cache and the layer rules of one castle map.
  *
  * Decompiled by reading the original machine code (Ghidra + R5900 extension, checked against the
  * disassembly). Unknown functions and globals keep neutral names (func_/g_ + address); comments
@@ -24,7 +24,6 @@ int func_001F3CF0(float *from, float *to);       /* a straight path test? (reads
 
 void func_0017AFA0(u8 *cam);
 void func_0017BB10(u8 *cam);
-void func_0017BE10(float *v);
 int func_001811A0(u8 *obj, float *out, float *points, int *use_boxes, int *zone, u8 *boxes,
                   int which);
 int func_0018D180(u8 *map, u32 *key, int *result);
@@ -175,32 +174,6 @@ void func_0017BB10(u8 *cam)
         CAMU(0x54) = wrap_pi(CAMU(0x54) + 0.017453292f);
     else if ((pad1_held() & 8) != 0)
         CAMU(0x54) = wrap_pi(CAMU(0x54) - 0.017453292f);
-}
-
-/* One random angle in (-pi, pi] from the LCG (0x7000015C). */
-static float random_angle(void)
-{
-    u32 r;
-
-    r = *(u32 *)PS2_PTR(0x7000015C) * 0x41C64E6D + 0x3039;
-    *(u32 *)PS2_PTR(0x7000015C) = r;
-    return wrap_pi((float)(((r >> 16) & 0xFFFF) % 0xFFFF) * 9.5875264e-05f);
-}
-
-/* 0x0017BE10, 0x2C0 bytes. A random unit vector: three random angles used as x, y, z (w 0),
- * then normalized. */
-void func_0017BE10(float *v)
-{
-    float len;
-    int k;
-
-    v[0] = random_angle();
-    v[1] = random_angle();
-    v[2] = random_angle();
-    v[3] = 0.0f;
-    len = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-    for (k = 0; k < 4; k++)
-        v[k] = v[k] * (1.0f / len);
 }
 
 /* Squared distance in the ground plane (x, z). */

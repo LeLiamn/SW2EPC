@@ -413,6 +413,17 @@ What makes the compiler produce the game's exact code, learnt so far:
   does not.
 - Several strength-reduced expressions in one loop: one induction variable each in the `for`.
 - `#pragma scheduling off` is ignored; the working form is `#pragma schedule off`.
+### Rules found in the second 2026-12-18 pass (40.4 % -> 41.1 %)
+
+- Moving a helper into the file of its only callers and making it `static` lets those callers
+  keep a- and t-registers across the call as the original does: this unlocked whole groups
+  (Empire command steps, gallery unlock wrappers, event and sound helpers).
+- Scene functions match when they use the same macros as the original (leave, then go to the
+  next scene) instead of writing out their net effect, with volatile reads of the scene
+  manager fields the original reloads.
+- A truth value the original keeps in a register (`sltu` then `beq`) comes from
+  `if ((u8)(x != 0))`.
+- `#pragma opt_common_subs off` around one function can be the whole fix.
 
 ## Status
 

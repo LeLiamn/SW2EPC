@@ -9,6 +9,14 @@
 
 #define SW2E_FILE_MISC_STEPS_C
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+/* The original callers list the floats among the ints (same registers). */
+#define SW2E_OWN_PROTO_func_001ABCE0
+void func_001ABCE0(unsigned char *, int, float *, const unsigned int *, float, float, int, int);
+#define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(p, id, pos, rgba, f1, f2, a, b)
+#else
+#define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(f1, f2, p, id, pos, rgba, a, b)
+#endif
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -99,7 +107,7 @@ void func_003DDFB0(int i, int x, int y, int kind, int alpha)
         c[1] = *on != 0 ? 0x80 : 0x40;
         c[2] = *on != 0 ? 0x80 : 0x40;
         c[3] = 0x80;
-        func_001ABCE0(1.0f, 1.0f, (u8 *)PS2_PTR(*(u32 *)(w + 0x24)), 3, pos, &rgba, 2, 0);
+        DRAW_IMAGE_RGBA(1.0f, 1.0f, (u8 *)PS2_PTR(*(u32 *)(w + 0x24)), 3, pos, &rgba, 2, 0);
         func_002CF670(*(int *)(w + 0x28), x, y + 2, 0, 2, alpha & 0xFF, 0x80, *on, 1);
     }
 }

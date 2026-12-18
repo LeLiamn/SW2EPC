@@ -623,10 +623,9 @@ void func_0020D490(u8 *r, int param_2)
     }
 }
 
-/* 0x0020DA70, 0x158 bytes. */
+/* 0x0020DA70, 0x158 bytes. An object test of table 0x0040D270 (called with a PC pointer). */
 void func_0020DA70(u8 *r, int param_2)
 {
-    /* (an object test of table 0x0040D270: called with a PC pointer) */
     int o = g_700001D0 + param_2 * 0x70;
     int ok;
     int t;

@@ -125,12 +125,20 @@ extern struct {
 } s_0068F3E0;
 #define g_0069395E (s_0068F3E0.g_0069395E)
 #define box1_open() (g_0069395E != 0 && g_0069395E != 0xFF)
+/* box1_open() as a function: its result is kept in a register. */
+static inline int box1_is_open(void)
+{
+    if (g_0069395E == 0 || g_0069395E == 0xFF)
+        return 0;
+    return 1;
+}
+
 
 /* Controllers 1 and 2 (see scene_shop.c). */
-extern u8 g_00500764, g_00500765, g_005007EC, g_005007ED;
-extern unsigned short g_0050074C, g_005007D4;
-#define pad1_pressed() ((unsigned short)(((g_00500764 & 1) ? (g_00500765 & 1) == 1 : 0) ? g_0050074C : 0))
-#define pad2_pressed() ((unsigned short)(((g_005007EC & 1) ? (g_005007ED & 1) == 1 : 0) ? g_005007D4 : 0))
+extern u8 g_00500764[], g_00500765[], g_005007EC[], g_005007ED[];
+extern unsigned short g_0050074C[], g_005007D4[];
+#define pad1_pressed() ((unsigned short)(((g_00500764[0] & 1) ? (g_00500765[0] & 1) == 1 : 0) ? g_0050074C[0] : 0))
+#define pad2_pressed() ((unsigned short)(((g_005007EC[0] & 1) ? (g_005007ED[0] & 1) == 1 : 0) ? g_005007D4[0] : 0))
 #define BTN_START 0x800
 
 /* Battle objects. */
@@ -152,7 +160,7 @@ extern struct {
 #define g_0073C7A8 SW2E_PGET(u8 *, s_0073C78C.intro_a)
 #define g_0073C7AC SW2E_PGET(u8 *, s_0073C78C.intro_b)
 extern u32 g_0073C460[][4];               /* 16-byte record per army (func_00190C00) */
-extern u8 g_0073D4EC[6];                  /* model of the intro officer, then of five others */
+extern u8 g_0073D4EC[];                   /* model of the intro officer, then of five others */
 
 /* The intro cameras (0x00730480, 0x60 bytes per army) and their shot lists (0x00730A44, 0x174
  * bytes per army). */
@@ -197,7 +205,7 @@ extern u8 *g_005BA694[];
 #define g_005BA694_SET(v) (g_005BA694 = (v))
 #endif
 extern int g_0045D2A8;
-extern int g_0072CC44, g_0072CC48;
+extern int g_0072CC44[], g_0072CC48[];
 extern const char g_00428EA0[];           /* "StateBattleInitialize.c" */
 
 /* Scene 0x07 state, small data ($gp). */
@@ -345,28 +353,40 @@ void func_001D41A0(void)
 }
 
 /* The stage record of the battle (mode 2 and 3 use fixed records 0x54 / 0x55). */
-static inline int battle_stage_record(void)
+/* The stage of the battle in mode 2 by battle number (inlined; func_001D23B0 overrides it). */
+static inline int stage_record_first(void)
 {
+    int r;
+
     if (g_00669DB8 == 2)
-        return 0x54;
-    if (g_00669DB8 == 3)
-        return 0x55;
-    return g_00669DC0[0];
+        r = g_00669DC0[g_00669F98 % 5];
+    else
+        r = g_00669DC0[0];
+    return r;
 }
 
-/* 0x001D4490, 0x318 bytes. Scene 0x04 enter. While data is still loading, goes to the loading
+static inline int battle_stage_record(void)
+{
+    int r = stage_record_first();
+    int mode = *(volatile int *)&g_00669DB8;
+
+    if (mode == 2)
+        r = 0x54;
+    else if (mode == 3)
+        r = 0x55;
+    return r;
+}
+
+/* 0x001D4490, 0x318 bytes, matching. Scene 0x04 enter. While data is still loading, goes to the loading
  * screen (0x0F) and comes back here. Then closes the loading screen and sets the battle up;
  * without an intro (func_0032E7B0 = 0) goes straight to the battle (0x05), else to
  * func_001D47C0 (the intro, scene 0x07). */
 void func_001D4490(void)
 {
-    int current = g_0045D898;
-
     if (func_00102960(0) == 0) {
-        g_0045D8A0 = current;
-        g_0045D894 = current;
-        g_0045D898 = 0x0F;
-        g_0045D89C = current;
+        SM_V(return_to) = 0x0F;
+        g_0045D8A0 = g_0045D898;
+        GO_TO_NEXT_SCENE();
         return;
     }
     func_002F1660();
@@ -378,7 +398,9 @@ void func_001D4490(void)
     if (g_00669F6C != 1)
         func_003E4480();
     func_001DB8E0();
-    if (func_0032E7B0() == 0) {
+    if (func_0032E7B0() != 0) {
+        func_001D47C0();
+    } else {
         int loaded;
 
         func_001C7B80();
@@ -397,17 +419,14 @@ void func_001D4490(void)
         if (g_00669F6C == 1)
             func_0036D150(1);
         loaded = g_00669F6C;
-        g_0045D894 = g_0045D898;
         g_00669F6C = 0;
         LEAVE_IF_NONE(5);
-        SWITCH_SCENE();
+        GO_TO_NEXT_SCENE();
         func_001D22F0();
         g_0045D2A8 = 0;
         if (loaded == 0)
             func_002D6FB0();
         func_001B8F60(1, 6, 8);
-    } else {
-        func_001D47C0();
     }
 }
 
@@ -416,14 +435,30 @@ void func_001D47B0(void)
 {
 }
 
+/* A quadword (lq/sq copies). */
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16I;
+
+/* An officer number in the officer table range (the result is kept in a register). */
+static inline int officer_in_range(int officer)
+{
+    int ok = officer >= 0;
+    if (ok)
+        ok = officer < 0x19F;
+    return ok;
+}
+
 /* 0x001D47C0, 0x42C bytes. Sets the battle up with an intro: loads the intro data for the
  * officer's type (LINKDATA 0xAD + type and 0xC8 + type), the models of the officers shown, and
  * goes to scene 0x07 (keeping the draw on, flag 20 of g_00669F60). */
 void func_001D47C0(void)
 {
     u32 model = func_002F27D0(func_0032EEB0());
+#ifdef SW2E_PC
     u32 record[4];
-    int i, current;
+#else
+    u32 record[4];
+#endif
+    int i;
 
     func_001C7B80();
     func_00193FF0();
@@ -437,38 +472,37 @@ void func_001D47C0(void)
     func_0024BF20();
     func_00216DF0();
     func_0027A010();
-    g_0045D894 = g_0045D898;
     g_00669F6C = 0;
     LEAVE_IF_NONE(5);
-    SWITCH_SCENE();
+    GO_TO_NEXT_SCENE();
     func_001D22F0();
     g_0045D2A8 = 0;
-    if (g_00669DB8 == 2)
-        g_0073C79A = (u8)g_00669DC0[g_00669F98 % 5];
-    else
-        g_0073C79A = (u8)g_00669DC0[0];
+    g_0073C79A = (u8)stage_record_first();
     SW2E_PSET(s_0073C78C.intro_a, func_001026D0(1, func_0032F780() + 0xAD, 0, 1, 0, 0, g_00428EA0, 0x231));
     SW2E_PSET(s_0073C78C.intro_b, func_001026D0(1, func_0032F780() + 200, 0, 1, 0, 0, g_00428EA0, 0x233));
     func_001D96E0();
     g_0073C78C = func_0032F780();
+#ifdef SW2E_PC
     func_00190C00(record, 0);
     g_0073C460[g_0073C79D][0] = record[0];
     g_0073C460[g_0073C79D][1] = record[1];
     g_0073C460[g_0073C79D][2] = record[2];
     g_0073C460[g_0073C79D][3] = record[3];
+#else
+    func_00190C00(record, 0);
+    *(Q16I *)g_0073C460[g_0073C79D] = *(Q16I *)record;
+#endif
     g_0073D4EC[0] = func_0020E310(model);
     for (i = 0; i < 5; i++) {
-        u32 officer = func_0032E8E0(i);
-        if (officer < 0x19F)
-            g_0073D4EC[1 + i] = func_0020E310(func_002F27D0(officer));
+        int officer = func_0032E8E0(i);
+        if (officer_in_range(officer))
+            ((u8 *)g_0073C460)[0x108D + i] = func_0020E310(func_002F27D0(officer));   /* g_0073D4EC[1 + i] */
     }
-    current = g_0045D898;
-    g_0072CC44 = 0;
-    g_0072CC48 = 0;
+    g_0072CC44[0] = 0;
+    g_0072CC48[0] = 0;
     g_0045D890 = 1;
     LEAVE_IF_NONE(5);
-    SWITCH_SCENE();
-    g_0045D894 = current;
+    GO_TO_NEXT_SCENE();
     g_00669F60 |= 0x100000;
     func_0032F8A0();
     func_001B8F60(1, 6, 8);
@@ -476,8 +510,19 @@ void func_001D47C0(void)
 
 /* ---- Scene 0x07: the battle intro ------------------------------------------------------------- */
 
+extern u8 g_00730A20[], g_00730B94[];
+/* The intro shot lists seen from 0x00730A20 (0x174 bytes each; the same data as g_00730A44). */
+typedef struct {
+    u8 unknown_00[0x20];
+    int first;               /* +0x20 */
+    u32 shots[16];           /* +0x24 */
+    int next;                /* +0x64 */
+    u8 unknown_68[0x10C];
+} ShotList;
+#define SHOT_LIST(army) (((ShotList *)g_00730A20)[army])
+
 /* Takes the next shot of `army`'s list. */
-#define NEXT_SHOT(army) (g_00730A44[army].shots[g_00730A44[army].next++])
+#define NEXT_SHOT(army) (SHOT_LIST(army).shots[SHOT_LIST(army).next++])
 
 /* 0x001D5F00, 0x220 bytes. Scene 0x07 enter: starts the intro cameras (one per army). With a
  * movie (func_0020E140 / func_0020E170) the cameras start in movie mode. */
@@ -488,7 +533,20 @@ void func_001D5F00(void)
     func_0027F800();
     func_001C8870(1);
     func_0020EC70();
-    if (func_0020E140() == 0 && func_0020E170() == 0) {
+    if (func_0020E140() != 0 || func_0020E170() != 0) {
+        func_0023AA40();
+        func_0023B320();
+        g_0073C79D = 0;
+        g_0045D3E0 = 0;
+        func_001D91F0((unsigned int *)(&g_00730480[0]), 1);
+        if (g_0073C790 != 0xB6) {
+            g_0073C79D = 1;
+            g_0045D3E0 = 1;
+            func_001D91F0((unsigned int *)(&g_00730480[1]), 0);
+        } else {
+            g_00730480[g_0045D3E0].shot = NEXT_SHOT(g_0045D3E0);
+        }
+    } else {
         func_001020E0();
         func_001B8F60(1, 6, 0x20);
         if (func_0020E1A0() == 0)
@@ -496,29 +554,16 @@ void func_001D5F00(void)
         g_0073C79D = 0;
         g_0045D3E0 = 0;
         func_001D9280((unsigned char *)(&g_00730480[0]));
-        if (g_0073C790 == 0xB6) {
+        if (g_0073C790 != 0xB6) {
+            g_0073C79D = 1;
+            g_0045D3E0 = 1;
+            func_001D9280((unsigned char *)(&g_00730480[1]));
+        } else {
             if (func_00102960(0) == 0)
                 func_00102960(1);
             g_00730480[g_0045D3E0].shot = NEXT_SHOT(g_0045D3E0);
             func_0023A2F0(0x1478, g_00730480[g_0045D3E0].shot, 1);
             func_00102960(1);
-        } else {
-            g_0073C79D = 1;
-            g_0045D3E0 = 1;
-            func_001D9280((unsigned char *)(&g_00730480[1]));
-        }
-    } else {
-        func_0023AA40();
-        func_0023B320();
-        g_0073C79D = 0;
-        g_0045D3E0 = 0;
-        func_001D91F0((unsigned int *)(&g_00730480[0]), 1);
-        if (g_0073C790 == 0xB6) {
-            g_00730480[g_0045D3E0].shot = NEXT_SHOT(g_0045D3E0);
-        } else {
-            g_0073C79D = 1;
-            g_0045D3E0 = 1;
-            func_001D91F0((unsigned int *)(&g_00730480[1]), 0);
         }
     }
 }
@@ -560,14 +605,17 @@ void func_001D6120(void)
     }
 }
 
-/* 0x001D6270, 0x55C bytes. Scene 0x07 update: plays the cameras (at 1.2 times the frame time);
+/* 0x001D6270, 0x55C bytes, matching. Scene 0x07 update: plays the cameras (at 1.2 times the frame time);
  * Start (either controller with two armies) skips, unless the camera forbids it; near the end of
  * the shot the screen fades. When the intro is over: on to the battle (0x05) with the battle flag
  * 21 set, or to scene 0x06. */
 int func_001D6270(float dt)
 {
-    float step = dt * 1.2f;
+    float step = dt;
     int playing;
+    u8 *pad2 = g_005007EC;
+
+    step *= 1.2f;
 
     g_0073C79D = 0;
     g_0045D3E0 = 0;
@@ -577,43 +625,27 @@ int func_001D6270(float dt)
         g_0045D3E0 = 1;
         playing = func_001D93B0((unsigned int *)(&g_00730480[1]), &step);
     }
-    if (g_0045D3B0 != 0 && !box1_open() && func_0017DDA0() == 0)
+    if (g_0045D3B0 != 0 && !box1_is_open() && func_0017DDA0() == 0)
         playing = 0;
     func_002171E0();
     func_00193980(step);
     func_002E5DA0(step);
     if ((g_00730480[g_0045D3E0].flags & 2) == 0) {
         if ((pad1_pressed() & BTN_START) ||
-            ((g_00669F60 & 2) != 0 && (pad2_pressed() & BTN_START))) {
+            ((g_00669F60 & 2) != 0 && (((unsigned short)(((pad2[0] & 1) ? (g_005007ED[0] & 1) == 1 : 0) ? g_005007D4[0] : 0)) & BTN_START))) {
             func_001B8F60(0, 6, 0x10);
             func_0017DEA0(0x14);
             g_0045D3B0 = 1;
         }
     }
-    if (!box1_open() && g_00730480[g_0045D3E0].end - g_00730480[g_0045D3E0].position < 20.0f)
-        func_001B8F60(0, 6, 0x10);
+    if (!box1_is_open()) {
+        IntroCamera *c = &g_00730480[g_0045D3E0];
+        if (c->end - c->position < 20.0f)
+            func_001B8F60(0, 6, 0x10);
+    }
     if (playing == 0) {
         func_00102990();
-        if (func_0032E7B0() == 0) {
-            int movie = func_0020E1F0();
-
-            g_0045D894 = g_0045D898;
-            if (movie == 0) {
-                LEAVE_IF_NONE(5);
-                SWITCH_SCENE();
-                g_00669F60 |= 0x200000;
-                func_001B8F60(1, 6, 0x20);
-                g_0069395E = 0x80;
-                func_001020E0();
-                func_00102960(1);
-                func_001D6B40();
-            } else {
-                LEAVE_IF_NONE(6);
-                SWITCH_SCENE();
-                func_001B8F60(0, 6, 0xFF);
-                func_0023AC40();
-            }
-        } else {
+        if (func_0032E7B0() != 0) {
             func_0017DF10();
             func_0023AC40();
             LEAVE_IF_NONE(6);
@@ -621,6 +653,22 @@ int func_001D6270(float dt)
             func_001B8F60(0, 6, 1);
             func_0023AC40();
             func_0017E0C0(g_00669DB2, 0x1E);
+            return 1;
+        } else if (func_0020E1F0() != 0) {
+            LEAVE_IF_NONE(6);
+            GO_TO_NEXT_SCENE();
+            func_001B8F60(0, 6, 0xFF);
+            func_0023AC40();
+            return 1;
+        } else {
+            LEAVE_IF_NONE(5);
+            GO_TO_NEXT_SCENE();
+            g_00669F60 |= 0x200000;
+            func_001B8F60(1, 6, 0x20);
+            g_0069395E = 0x80;
+            func_001020E0();
+            func_00102960(1);
+            func_001D6B40();
         }
     }
     return 1;
@@ -684,7 +732,6 @@ extern struct {
 } s_00730350;
 extern u32 g_00730398[];                /* (one word, reached with lui) */
 extern u8 g_00730360[0x30];               /* a camera passed to func_001C8620 */
-extern u8 g_00730A20[], g_00730B94[];
 
 /* Combo counters (small data): per player the hits (up to 9999) and the frames left (90). */
 extern float g_0045D3A0[2];
@@ -822,18 +869,6 @@ static void func_001D2310(float dt)
             }
         }
     }
-}
-
-/* The stage of the battle in mode 2 by battle number (inlined; func_001D23B0 overrides it). */
-static inline int stage_record_first(void)
-{
-    int r;
-
-    if (g_00669DB8 == 2)
-        r = g_00669DC0[g_00669F98 % 5];
-    else
-        r = g_00669DC0[0];
-    return r;
 }
 
 /* 0x001D23B0, 0x174 bytes, matching. Sets g_0045D2C4 (most soldiers on screen?): 20 in one special mode,
@@ -1108,15 +1143,15 @@ int func_001D3040(float dt)
     return s_00730350.countdown == 0;
 }
 
-/* 0x001D31C0, 0x460 bytes. Checks the battle's state flags (g_00669F60) and picks the next phase:
+/* 0x001D31C0, 0x460 bytes, matching. Checks the battle's state flags (g_00669F60) and picks the next phase:
  * 7 the ending camera (bit 29), the result by g_00669F70 (bit 27: 5 / 6 a demo cut short, 0 / 3 / 4
  * a jingle then scene 7, others scene 6), 2-5 the special sequences, or scene 7 (bit 20).
  * Returns 0 when nothing happened. */
 int func_001D31C0(void)
 {
-    int current = g_0045D898;
+    u32 flags = g_00669F60;
 
-    if (g_00669F60 & 0x20000000) {
+    if (flags & 0x20000000) {
         s_00730350.countdown = 0xFA;
         s_00730350.phase = 7;
         s_00730350.g_00730358 = 0;
@@ -1125,62 +1160,69 @@ int func_001D31C0(void)
         func_0036D000();
         return 1;
     }
-    if (g_00669F60 & 0x8000000) {
-        if (g_00669F70 == 6 || g_00669F70 == 5) {
-            if ((g_00669F60 & 0x10) != 0 && func_00102960(0) != 0) {
-                LEAVE_IF_NONE(0x10);
-                func_001B8F60(0, 6, 8);
-                s_00730350.phase = 6;
-            }
-        } else if (g_00669F70 == 4 || g_00669F70 == 3 || g_00669F70 == 0) {
+    if (flags & 0x8000000) {
+        switch (g_00669F70) {
+        case 0:
+        case 3:
+        case 4:
             if (func_00102960(0) != 0) {
                 if (s_00730350.g_0073035B == 0) {
                     func_002D6C30(0);
                     func_001D5DF0(0);
                     s_00730350.g_0073035B = 1;
-                } else if (func_0017DDA0() == 0) {
-                    func_0017E040(g_00669F70 == 0 ? 0x1F : 0x21);
-                } else {
+                } else if (func_0017DDA0() != 0) {
                     int cue = func_0017E0A0();
                     if (cue == 0x1F || cue == 0x21) {
                         func_003E57D0();
                         func_001014D0(1);
-                        g_0045D890 = 1;
                         g_00669F60 |= 0x100000;
+                        g_0045D890 = 1;
                         LEAVE_IF_NONE(7);
-                        g_0045D894 = g_0045D898;
-                        SWITCH_SCENE();
+                        GO_TO_NEXT_SCENE();
                     }
+                } else if (g_00669F70 == 0) {
+                    func_0017E040(0x1F);
+                } else {
+                    func_0017E040(0x21);
                 }
             }
-        } else {
+            break;
+        case 5:
+        case 6:
+            if ((flags & 0x10) != 0 && func_00102960(0) != 0) {
+                LEAVE_IF_NONE(0x10);
+                func_001B8F60(0, 6, 8);
+                s_00730350.phase = 6;
+            }
+            break;
+        default:
             LEAVE_IF_NONE(6);
             func_001B8F60(0, 6, 8);
             s_00730350.phase = 6;
+            break;
         }
         return 1;
     }
-    if (g_00669F60 & 0x800000) {
+    if (flags & 0x800000) {
         s_00730350.phase = 2;
         return 1;
     }
-    if (g_00669F60 & 0x2000000) {
+    if (flags & 0x2000000) {
         s_00730350.phase = 3;
         return 1;
     }
-    if (g_00669F60 & 0x80000) {
+    if (flags & 0x80000) {
         s_00730350.phase = 4;
         return 1;
     }
-    if (g_00669F60 & 0x200000) {
+    if (flags & 0x200000) {
         s_00730350.phase = 5;
         return 1;
     }
-    if (g_00669F60 & 0x100000) {
+    if (flags & 0x100000) {
         g_0045D890 = 1;
         LEAVE_IF_NONE(7);
-        SWITCH_SCENE();
-        g_0045D894 = current;
+        GO_TO_NEXT_SCENE();
         return 1;
     }
     return 0;
@@ -1245,7 +1287,7 @@ int func_001D3620(void)
 }
 #pragma pop
 
-/* 0x001D3890, 0x340 bytes. Scene 0x05 update (time x 1.2). Phases: 0 wait for box 1, 1 the
+/* 0x001D3890, 0x340 bytes, matching. Scene 0x05 update (time x 1.2). Phases: 0 wait for box 1, 1 the
  * battle (pause check, frame, state check), 2 / 3 the sequences of func_001F2240, 4 / 5 those of
  * func_001D6920 / func_001D6B60, 6 leave once box 1 is closed, 7 the ending camera, then scene 6. */
 int func_001D3890(float dt)
@@ -1254,10 +1296,14 @@ int func_001D3890(float dt)
 
     dt = dt * 1.2f;
     switch (s_00730350.phase) {
+    case 6:
+        if (!box1_is_open())
+            GO_TO_NEXT_SCENE();
+        break;
     case 0:
-        if (box1_open()) {
+        if (box1_is_open()) {
             func_001D2DF0(dt);
-            return 1;
+            break;
         }
         s_00730350.phase = 1;
         /* fall through */
@@ -1299,18 +1345,14 @@ int func_001D3890(float dt)
             s_00730350.phase = 1;
         }
         break;
-    case 6:
-        if (!box1_open())
-            GO_TO_NEXT_SCENE();
-        break;
     case 7:
         if (func_001D3040(dt) != 0) {
             g_00669F60 &= 0xDFFFFFFF;
             LEAVE_IF_NONE(6);
             func_001B8F60(0, 6, 8);
             func_0023AC40();
-            s_00730350.phase = 6;
             g_00669F60 |= 0x8000000;
+            s_00730350.phase = 6;
         }
         break;
     }
@@ -1854,29 +1896,29 @@ static inline int grp_idle(u32 f)
     return !(f & 0x8C40002);
 }
 
-/* 0x001D58C0, 0x1F4 bytes. Runs the soldier groups (not in the flagged phase): targets, retreat
+/* 0x001D58C0, 0x1F4 bytes, matching. Runs the soldier groups (not in the flagged phase): targets, retreat
  * decisions (on a timer), player proximity events and timed groups. */
 void func_001D58C0(void)
 {
     u32 i;
+    SoldierGroup *g;
 
     if ((g_00669F60 & 0x10000000) != 0)
         return;
-    for (i = 0; i < 0x47; i++) {
-        SoldierGroup *g = &g_006A1D58[i];
-        u8 *leader = SW2E_PGET(u8 *, g->members[0]);
+    for (i = 0, g = g_006A1D58; i < 0x47; i++, g++) {
+        u8 *leader;
 
-        if ((g->flags & 1) && leader != 0 && (*(u32 *)(leader + 0x80) & 8)) {
+        if ((g->flags & 1) && (leader = SW2E_PGET(u8 *, g->members[0])) != 0 && (*(u32 *)(leader + 0x80) & 8)) {
             u8 kind = leader[0x79];
             u32 flags;
-            int active;
+            void *active;
 
             if ((*(u32 *)(leader + 0x80) & 0x4001B0) == 0)
                 func_001D5730(g);
             flags = *(u32 *)(leader + 0x80);
             active = 0;
             if ((flags & 1) != 0 && grp_idle(flags))
-                active = 1;
+                active = (void *)1;
             if (active && (flags & 0x1B0) == 0 && kind == 0 && (flags & 0x800) != 0) {
                 if (grp_tick(g))
                     func_001D5470(g, leader);
@@ -1965,16 +2007,6 @@ void func_001D5DC0(void)
     func_00118850((unsigned char *)(g_006A1D58), 0x1CD8);
     func_003394D0();
 }
-
-/* The intro shot lists seen from 0x00730A20 (0x174 bytes each; the same data as g_00730A44). */
-typedef struct {
-    u8 unknown_00[0x20];
-    int first;               /* +0x20 */
-    u32 shots[16];           /* +0x24 */
-    int next;                /* +0x64 */
-    u8 unknown_68[0x10C];
-} ShotList;
-#define SHOT_LIST(army) (((ShotList *)g_00730A20)[army])
 
 /* 0x001D5DF0, 0x104 bytes, matching. Starts the end-of-battle cameras (shot lists 0x00730A20 /
  * 0x00730B94); with one army also its first shot's sound (and waits for the loading if `wait`). */

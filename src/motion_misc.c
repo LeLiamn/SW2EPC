@@ -1,6 +1,6 @@
 /*
- * motion_misc.c - small helpers just before MotionManager.c (0x0017C0D0-0x0017C49C; they may
- * belong to it): the camera shake and the weapon kinds' motion sets.
+ * motion_misc.c - small helpers just before MotionManager.c (0x0017BE10-0x0017C49C; they may
+ * belong to it): the camera shake (with its random unit vectors) and the weapon kinds' motion sets.
  *
  * Decompiled by reading the original machine code (Ghidra + R5900 extension, checked against the
  * disassembly). Unknown functions and globals keep neutral names (func_/g_ + address); comments
@@ -32,7 +32,46 @@ typedef struct {
 
 extern u8 g_005B5060[][0xD0];            /* the weapon kinds' records (motions at +0x18) */
 
-void func_0017BE10(float *v);            /* a new random velocity? */
+float sqrtf(float x);
+
+/* An angle brought back into (-pi, pi]. */
+static inline float wrap_pi(float a)
+{
+    if (3.1415927f < a)
+        a = a - 6.2831855f;
+    else if (!(-3.1415927f < a))
+        a = 6.2831855f + a;
+    return a;
+}
+
+/* One random angle in (-pi, pi] from the LCG (0x7000015C). */
+static inline float random_angle(void)
+{
+    float a;
+    u32 r;
+
+    r = *(u32 *)PS2_PTR(0x7000015C) * 0x41C64E6D + 0x3039;
+    *(u32 *)PS2_PTR(0x7000015C) = r;
+    a = 9.5875264e-05f;
+    a *= (float)(((r >> 16) & 0xFFFF) % 0xFFFF);
+    return wrap_pi(a);
+}
+
+/* 0x0017BE10, 0x2C0 bytes. A random unit vector: three random angles used as x, y, z (w 0),
+ * then normalized (a shake's new velocity). */
+static void func_0017BE10(float *v)
+{
+    float len;
+    int k;
+
+    v[0] = random_angle();
+    v[1] = random_angle();
+    v[2] = random_angle();
+    v[3] = 0.0f;
+    len = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    for (k = 0; k < 4; k++)
+        v[k] = v[k] * (1.0f / len);
+}
 
 /* 0x0017C0D0, 0x4C bytes, matching. Clears a shake (stores written out, as the original). */
 void func_0017C0D0(u32 *s)
@@ -57,43 +96,50 @@ void func_0017C0D0(u32 *s)
     s[19] = 0;
 }
 
-/* 0x0017C120, 0x50 bytes. Starts a shake of `n` frames: new velocities, offsets at 0. */
+/* 0x0017C120, 0x50 bytes, matching. Starts a shake of `n` frames: new velocities, offsets at 0. */
 void func_0017C120(u32 *s, u32 n)
 {
-    int k;
-
     s[0] = n;
     s[1] = n;
     func_0017BE10((float *)(s + 4));
-    for (k = 0; k < 4; k++)
-        s[8 + k] = 0;
+    s[8] = 0;
+    s[9] = 0;
+    s[10] = 0;
+    s[11] = 0;
     func_0017BE10((float *)(s + 0xC));
-    for (k = 0; k < 4; k++)
-        s[0x10 + k] = 0;
+    s[0x10] = 0;
+    s[0x11] = 0;
+    s[0x12] = 0;
+    s[0x13] = 0;
 }
 
 /* 0x0017C170, 0xC0 bytes. One step of a shake pair: the offset moves by the velocity (times
  * `k` and the strength `t`) and is damped by `t`; past 5 away (25 squared) a new velocity. */
-void func_0017C170(float k, float t, float *v, float *p)
+static void func_0017C170(float k, float t, float *v, float *p)
 {
+    float d[4];
     int i;
 
-    for (i = 0; i < 4; i++)
-        p[i] = p[i] + v[i] * (k * t);
+    for (i = 0; i < 4; i++) {
+        d[i] = v[i] * (k * t);
+        p[i] = p[i] + d[i];
+    }
     for (i = 0; i < 4; i++)
         p[i] = p[i] * t;
     if (25.0f < p[0] * p[0] + p[1] * p[1] + p[2] * p[2])
         func_0017BE10(v);
 }
 
-/* 0x0017C230, 0xE8 bytes. A shake's frame: its strength is the time left over the length (at
+/* 0x0017C230, 0xE8 bytes, matching. A shake's frame: its strength is the time left over the length (at
  * most 1); both pairs stepped (k = 10); the timer runs down. */
 void func_0017C230(u32 *s)
 {
-    float t = 1.0f;
+    float t;
+    float r;
 
-    if ((float)s[0] / (float)s[1] <= 1.0f)
-        t = (float)s[0] / (float)s[1];
+    r = (float)s[0] / (float)s[1];
+    t = 1.0f;
+    t = r > 1.0f ? t : r;
     func_0017C170(10.0f, t, (float *)(s + 4), (float *)(s + 8));
     func_0017C170(10.0f, t, (float *)(s + 0xC), (float *)(s + 0x10));
     if (s[0] != 0)

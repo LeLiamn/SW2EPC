@@ -12,6 +12,22 @@
 
 #define SW2E_FILE_TEXT_WINDOW_C
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+/* The original callers set the floats up in the callee's real order (same registers). */
+#define SW2E_OWN_PROTO_func_001AB1D0
+int func_001AB1D0(unsigned char *, unsigned int, unsigned int, float *, int, int, float, int, float, float *);
+#define NAME_TITLE(size, h, p, t, n, pos, col, a, flat, out) func_001AB1D0(p, t, n, pos, col, a, size, flat, h, out)
+#else
+#define NAME_TITLE(size, h, p, t, n, pos, col, a, flat, out) func_001AB1D0(size, h, p, t, n, pos, col, a, flat, out)
+#endif
+#ifndef SW2E_PC
+/* The original callers set the floats up in the callee's real order (same registers). */
+#define SW2E_OWN_PROTO_func_001AB430
+int func_001AB430(unsigned char *, unsigned char *, float *, int, int, float, int, float, float *);
+#define REC_TITLE(size, h, p, rec, pos, col, a, flat, out) func_001AB430(p, rec, pos, col, a, size, flat, h, out)
+#else
+#define REC_TITLE(size, h, p, rec, pos, col, a, flat, out) func_001AB430(size, h, p, rec, pos, col, a, flat, out)
+#endif
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -1548,9 +1564,9 @@ void func_001B5400(TextWindow *w, int k)
     pos[2] = 0.0f;
     pos[3] = 0.0f;
     if (kind == 0 || kind == 6 || kind == 7)
-        n = func_001AB430(16.0f, 16.0f, p + 0x160, PS2_LOADP(u8 *, (st + 0x2F0)), pos, col, 0x80, 1, 0);
+        n = REC_TITLE(16.0f, 16.0f, p + 0x160, PS2_LOADP(u8 *, (st + 0x2F0)), pos, col, 0x80, 1, 0);
     else
-        n = func_001AB1D0(16.0f, 16.0f, p + 0x160, *(u16 *)(st + 0x2E8), *(u16 *)(st + 0x2EA), pos,
+        n = NAME_TITLE(16.0f, 16.0f, p + 0x160, *(u16 *)(st + 0x2E8), *(u16 *)(st + 0x2EA), pos,
                           col, 0x80, 1, 0);
     clear_glyphs(p, n);
     for (i = 0; i < 4; i++) {
@@ -1675,7 +1691,7 @@ void func_001B7D20(TextWindow *w, int k)
     if ((*(u16 *)(st + 0x5C8) & 0x8000) == 0) {
         pos[0] = 74.0f;
         pos[1] = (*g_00693968) == 1 ? 173.0f : 239.0f;
-        n = func_001AB1D0(16.0f, 16.0f, p + 0x140, *(u16 *)(st + 0x5C2), *(u16 *)(st + 0x5C0), pos,
+        n = NAME_TITLE(16.0f, 16.0f, p + 0x140, *(u16 *)(st + 0x5C2), *(u16 *)(st + 0x5C0), pos,
                           func_001B7CF0(st[0x5CD]), 0x80, 1, &tw);
         clear_name(p, n);
         tw = tw + 6.0f;
@@ -1690,7 +1706,7 @@ void func_001B7D20(TextWindow *w, int k)
     if ((*(u16 *)(st + 0x5CA) & 0x8000) == 0) {
         pos[0] = 438.0f - (float)func_0019AF10(16.0f, *(u16 *)(st + 0x5C6), *(u16 *)(st + 0x5C4));
         pos[1] = (*g_00693968) == 1 ? 173.0f : 239.0f;
-        n = func_001AB1D0(16.0f, 16.0f, p + 0x640, *(u16 *)(st + 0x5C6), *(u16 *)(st + 0x5C4), pos,
+        n = NAME_TITLE(16.0f, 16.0f, p + 0x640, *(u16 *)(st + 0x5C6), *(u16 *)(st + 0x5C4), pos,
                           func_001B7CF0(st[0x5CE]), 0x80, 1, &tw);
         clear_name(p + 0x500, n);
         tw = tw + 6.0f;

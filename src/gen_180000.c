@@ -1816,84 +1816,44 @@ void func_001C7B80(void)
 
 
 
-/* 0x001CBBA0, 0x134 bytes. */
+/* 0x001CBBA0, 0x134 bytes, matching. Frees the loaded blocks of table 0x0072CEA0 (sizes in 0x20-byte units
+ * from 0x00426230, 0x169 past entry 16) and clears entries 13-16 of 0x0072C860. */
+static inline int size_1CBBA0(int k)
+{
+    int n = 0x169;
+
+    if (k < 0x11)
+        n = ((int *)g_00426230)[k];
+    return n;
+}
+
+static inline void clear_1CBBA0(int k)
+{
+    if (k >= 13 && k < 0x11)
+        g_0072C860[k - 13] = 0;
+}
 
 void func_001CBBA0(void)
-
 {
-
-    int iVar1;
-
-    int iVar3;
-
-    u32 uVar2;
-
-
+    u32 k;
 
     func_00103000(0);
-
     if ((*(u32 *)g_00669F60 & 2) == 0) {
-
-        if (*(u32 *)g_0072CEA0 != 0) {
-
-            func_00107440((u8 *)PS2_PTR(*(u32 *)g_0072CEA0), *(u32 *)(g_00426230 + 0x30) << 5, 0);
-
-        }
-
-        if (*(u32 *)(g_0072CEA0 + 0x4) != 0) {
-
-            func_00107440((u8 *)PS2_PTR(*(u32 *)(g_0072CEA0 + 0x4)), *(u32 *)(g_00426230 + 0x2C) << 5, 0);
-
-        }
-
+        if (((u32 *)g_0072CEA0)[0] != 0)
+            func_00107440((u8 *)PS2_PTR(((u32 *)g_0072CEA0)[0]), ((int *)g_00426230)[12] << 5, 0);
+        if (((u32 *)g_0072CEA0)[1] != 0)
+            func_00107440((u8 *)PS2_PTR(((u32 *)g_0072CEA0)[1]), ((int *)g_00426230)[11] << 5, 0);
     }
-
-    uVar2 = 9;
-
-    iVar3 = (int)PS2_ADDR(g_0072CEC4);
-
-    do {
-
-        if (*(int *)PS2_PTR((iVar3 + -0x24)) != 0) {
-
-            iVar1 = 0x169;
-
-            if ((int)uVar2 < 0x11) {
-
-                iVar1 = *(int *)(g_00426230 + uVar2 * 4);
-
-            }
-
-            func_00107440((u8 *)PS2_PTR(*(int *)PS2_PTR((iVar3 + -0x24))), iVar1 << 5, 0);
-
-            func_00102EC0((u8 *)PS2_PTR(*(u32 *)PS2_PTR((iVar3 + -0x24))));
-
-            *(u32 *)PS2_PTR((iVar3 + -0x24)) = 0;
-
+    for (k = 9; k < 13; k++) {
+        if (((u32 *)g_0072CEA0)[k - 9] != 0) {
+            func_00107440((u8 *)PS2_PTR(((u32 *)g_0072CEA0)[k - 9]), size_1CBBA0(k) << 5, 0);
+            func_00102EC0((u8 *)PS2_PTR(((u32 *)g_0072CEA0)[k - 9]));
+            ((u32 *)g_0072CEA0)[k - 9] = 0;
         }
-
-        uVar2 = uVar2 + 1;
-
-        iVar3 = iVar3 + 4;
-
-    } while (uVar2 < 0xD);
-
-    uVar2 = 0xD;
-
-    do {
-
-        if ((0xC < (int)uVar2) && ((int)uVar2 < 0x11)) {
-
-            *(u32 *)PS2_PTR((uVar2 * 4 + 0x72C82C)) = 0;
-
-        }
-
-        uVar2 = uVar2 + 1;
-
-    } while (uVar2 < 0x11);
-
+    }
+    for (k = 13; k < 0x11; k++)
+        clear_1CBBA0(k);
     func_00103000(1);
-
 }
 
 
@@ -1969,80 +1929,33 @@ void func_001D14B0(int param_1, int param_2)
 
 
 
-/* 0x001D1540, 0xC4 bytes. */
-
+/* 0x001D1540, 0xC4 bytes. The first battle officer record (flag bit 0 set) that is not the
+ * one of a player (settings +0xA0 in use, list 0x006AA59C); 0 if none. Returns its address. */
+extern int g_006AA59C[];
 int func_001D1540(void)
-
 {
+    u32 i;
+    int k;
+    int found;
+    int *p;
+    u8 *s;
+    u8 *r;
 
-    int bVar1;
-
-    int iVar3;
-
-    int iVar4;
-
-    int iVar5;
-
-    int * piVar2;
-
-    u32 uVar6;
-
-
-
-    uVar6 = 0;
-
-    iVar4 = 0;
-
-    do {
-
-        if ((*(u32 *)PS2_PTR((iVar4 + 0x6A9668)) & 1) != 0) {
-
-            bVar1 = false;
-
-            iVar5 = 0;
-
-            iVar3 = (int)PS2_ADDR(g_00669D60);
-
-            piVar2 = (int *)PS2_PTR(0x6AA59C);
-
-            do {
-
-                if (((*(int *)PS2_PTR((iVar3 + 0xA0)) != 0) && (*piVar2 != 0)) && (*piVar2 == iVar4 + 0x6A95B0)) {
-
-                    bVar1 = true;
-
+    for (i = 0; i < 15; i++) {
+        r = g_00693970 + (i + 0x7A) * 0xC0 + 0x100C0;
+        if ((*(u32 *)(r + 0xB8) & 1) != 0) {
+            found = 0;
+            for (k = 0, s = g_00669D60, p = g_006AA59C; k < 2; k++, s += 0x48, p++) {
+                if (*(int *)(s + 0xA0) != 0 && *p != 0 && *p == PS2_ADDR(r)) {
+                    found = 1;
                     break;
-
                 }
-
-                iVar5 = iVar5 + 1;
-
-                iVar3 = iVar3 + 0x48;
-
-                piVar2 = piVar2 + 1;
-
-            } while (iVar5 < 2);
-
-            if (!bVar1) {
-
-                return iVar4 + 0x6A95B0;
-
             }
-
+            if (!found)
+                return PS2_ADDR(r);
         }
-
-        uVar6 = uVar6 + 1;
-
-        iVar4 = iVar4 + 0xC0;
-
-        if (0xE < uVar6) {
-
-            return 0;
-
-        }
-
-    } while( true );
-
+    }
+    return 0;
 }
 
 
@@ -3037,122 +2950,46 @@ void func_001EC620(int param_1)
 
 
 
-/* 0x001EE210, 0x190 bytes. */
+/* 0x001EE210, 0x190 bytes. The first unit of another side (+0x79) that is alive (+0x80 bit 0,
+ * none of 0x08C40002) and free (+0x84 bit 1 clear, +0x7A not 3): officers of the list at
+ * 0x00693970 + 0x16C10 first, then the 16 units of 0x0034A9D0. Returns its address or 0. */
+static inline int unit_alive_1EE210(u8 *r)
+{
+    int ok = (*(u32 *)(r + 0x80) & 1) != 0;
+
+    if (ok)
+        ok = !(*(u32 *)(r + 0x80) & 0x8C40002);
+    return ok;
+}
+
+static inline int unit_free_1EE210(u8 *r)
+{
+    if ((*(u32 *)(r + 0x84) & 2) != 0 || r[0x7A] == 3)
+        return 0;
+    return 1;
+}
 
 int func_001EE210(int param_1)
-
 {
+    u32 side = *(u8 *)PS2_PTR(param_1 + 0x79);
+    u32 k;
+    u8 *r;
+    int ok;
 
-    int bVar3;
-
-    int cVar1;
-
-    int iVar2;
-
-    int iVar5;
-
-    u32 uVar4;
-
-    u32 uVar6;
-
-
-
-    cVar1 = *(char *)PS2_PTR((param_1 + 0x79));
-
-    uVar6 = 0;
-
-    if (*(u32 *)g_006AA598 != 0) {
-
-        iVar5 = (int)PS2_ADDR(g_00693970);
-
-        do {
-
-            iVar2 = *(int *)PS2_PTR((iVar5 + 0x16C10));
-
-            bVar3 = false;
-
-            if (((*(u32 *)PS2_PTR((iVar2 + 0x80)) & 1) != 0) && ((*(u32 *)PS2_PTR((iVar2 + 0x80)) & 0x8C40002) == 0)) {
-
-                bVar3 = true;
-
-            }
-
-            if ((bVar3) && (cVar1 != *(char *)PS2_PTR((iVar2 + 0x79)))) {
-
-                if (((*(u32 *)PS2_PTR((iVar2 + 0x84)) & 2) == 0) && (*(char *)PS2_PTR((iVar2 + 0x7A)) != 3)) {
-
-                    bVar3 = true;
-
-                }
-
-                else {
-
-                    bVar3 = false;
-
-                }
-
-                if (bVar3) {
-
-                    return iVar2;
-
-                }
-
-            }
-
-            uVar6 = uVar6 + 1;
-
-            iVar5 = iVar5 + 4;
-
-        } while (uVar6 < *(u32 *)g_006AA598);
-
+    for (k = 0; k < *(u32 *)g_006AA598; k++) {
+        r = (u8 *)PS2_PTR(*(int *)(g_00693970 + 0x16C10 + k * 4));
+        ok = 0;
+        if (unit_alive_1EE210(r))
+            ok = 1;
+        if (ok && side != r[0x79] && unit_free_1EE210(r))
+            return PS2_ADDR(r);
     }
-
-    uVar6 = 0;
-
-    do {
-
-        iVar5 = PS2_ADDR(func_0034A9D0(uVar6));
-
-        if (iVar5 != 0) {
-
-            uVar4 = *(u32 *)PS2_PTR((iVar5 + 0x80)) & 1;
-
-            if (((uVar4 != 0) && (uVar4 != 0 && (*(u32 *)PS2_PTR((iVar5 + 0x80)) & 0x8C40002) == 0)) &&
-
-                  (cVar1 != *(char *)PS2_PTR((iVar5 + 0x79)))) {
-
-                if (((*(u32 *)PS2_PTR((iVar5 + 0x84)) & 2) == 0) && (*(char *)PS2_PTR((iVar5 + 0x7A)) != 3)) {
-
-                    bVar3 = true;
-
-                }
-
-                else {
-
-                    bVar3 = false;
-
-                }
-
-                if (bVar3) {
-
-                    return iVar5;
-
-                }
-
-            }
-
-        }
-
-        uVar6 = uVar6 + 1;
-
-        if (0xF < uVar6) {
-
-            return 0;
-
-        }
-
-    } while( true );
-
+    for (k = 0; k < 0x10; k++) {
+        r = func_0034A9D0(k);
+        if (r != 0 && unit_alive_1EE210(r) && side != r[0x79] && unit_free_1EE210(r))
+            return PS2_ADDR(r);
+    }
+    return 0;
 }
 
 
