@@ -1669,20 +1669,25 @@ void func_003BA8F0(int k, int a, int b, int c, int d)
 /* 0x003BAB70, 0x130 bytes. Takes map snapshot `k` (owned, allied). */
 void func_003BAB70(int k)
 {
-    u8 *q = func_00329850(), *r;
+    int s = func_00327CC0();
+    u8 *q = func_00329850();
+    int o = func_00327820();
     int v = func_00327140(func_00327C00(), func_00327C70() + 1);
-    int s = func_00327CC0(), o = func_00327820(), f = func_00327D50(), p;
+    int f = func_00327D50();
+    int p;
 
-    r = q + k * 0x18 + 0x5A0;
-    *(int *)r = v;
-    r[4] = s;
-    *(int *)(r + 8) = o;
+    k *= 0x18;
+    *(int *)(k + q + 0x5A0) = v;
+    (k + q)[0x5A4] = s;
+    *(int *)(k + q + 0x5A8) = o;
     for (p = 0; p < func_0030AB90(); p++) {
-        u64 b = func_0030C250(p) != 0;
+        u64 b = 0;
 
+        if (func_0030C250(p) != 0)
+            b = 1;
         if (func_002F9C90(f, func_0030AFF0(p)) == 3)
             b = 2;
-        *(u64 *)(q + k * 0x18 + 0x5B0) |= b << (p * 2);
+        *(u64 *)(q + k + 0x5B0) |= b << (p * 2);
     }
 }
 

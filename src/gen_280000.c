@@ -19,6 +19,11 @@ void func_002E8830(int unused);
 #define SW2E_OWN_PROTO_func_0020E5A0   /* the original call here passes the value unmasked */
 void func_0020E5A0(int);
 #endif
+#ifndef SW2E_PC
+/* The original caller here (0x0028A420) passes the last argument as a byte (loaded late). */
+#define SW2E_OWN_PROTO_func_00289640
+int func_00289640(int, int, int, int, int, int, unsigned char);
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 #ifdef SW2E_PC
@@ -84,6 +89,7 @@ extern u8 g_00669DB8[0x20];
 extern u8 g_00669E28[0x13C];
 extern u8 g_00669E48[];
 extern u8 g_00669F60[0x40];
+extern char g_00440930[];                /* a source file name string (file loader) */
 extern u8 g_00669F98[];
 extern u8 g_00669F9C[];
 extern u8 g_00669FA4[0x4];
@@ -257,7 +263,7 @@ void func_0028A3D0(void)
     *(u32 *)(g_007729BC + 0x40) = 0;
 }
 
-/* 0x0028A420, 0xF0 bytes. */
+/* 0x0028A420, 0xF0 bytes, matching. */
 void func_0028A420(int param_1, int param_2, u32 *param_3, int param_4)
 {
     typedef struct { int w; u8 c4, c5, c6, c7; } R;
@@ -469,73 +475,64 @@ void func_0028EFC0(int *param_1)
 /* 0x0028F960, 0x1E0 bytes. */
 void func_0028F960(u32 *param_1)
 {
-    int iVar10;
-    int iVar11;
-    int iVar3;
-    int iVar6;
-    int iVar7;
-    int lVar5;
-    u8 * pbVar2;
-    u32 * puVar8;
-    u32 * puVar9;
-    u32 uVar1;
-    int uVar4;
+    u8 n;
+    int i;
+    int k;
+    u32 *row;
+    u32 *q;
+    u8 *pack;
+    u8 *offs;
+    u8 *set;
+    u32 id;
+    int c;
+    int j;
+    int m;
 
-    if ((*(u32 *)g_00669F60 & 2) == 0) {
-        iVar3 = 1;
-    }
-    else {
-        iVar3 = 2;
-    }
-    iVar6 = 0;
-    puVar9 = param_1;
+    if (*(u32 *)g_00669F60 & 2)
+        n = 2;
+    else
+        n = 1;
+    i = 0;
+    row = param_1;
     do {
-        iVar10 = 0;
-        puVar8 = puVar9;
+        k = 0;
+        q = row;
         do {
-            uVar1 = PS2_ADDR(func_00102DB0(0x10, 0x24C0));
-            *puVar8 = uVar1;
-            iVar10 = iVar10 + 1;
-            puVar8 = puVar8 + 1;
-        } while (iVar10 < 4);
-        iVar6 = iVar6 + 1;
-        puVar9 = puVar9 + 4;
-    } while (iVar6 < 2);
-    uVar4 = PS2_ADDR(func_001026D0(1, 0x39, 0, 1, 0, 0, (char *)PS2_PTR(0x440930), 0x3CC));
-    iVar6 = (int)uVar4;
-    iVar10 = 0;
-    if (iVar3 != 0) {
-        iVar11 = (int)PS2_ADDR(g_00669D60);
-        puVar9 = param_1;
+            *q = PS2_ADDR(func_00102DB0(0x10, 0x24C0));
+            k++;
+            q++;
+        } while (k < 4);
+        i++;
+        row += 4;
+    } while (i < 2);
+    pack = (u8 *)func_001026D0(1, 0x39, 0, 1, 0, 0, g_00440930, 0x3CC);
+    offs = pack + 0x10;
+    j = 0;
+    if (0 < n) {
+        row = param_1;
+        set = g_00669D60;
         do {
-            uVar1 = *(u32 *)PS2_PTR((iVar11 + 0x88));
-            iVar7 = 0;
-            puVar8 = puVar9;
+            id = *(u32 *)(set + 0x88);
+            m = 0;
+            q = row;
             do {
-                pbVar2 = (u8 *)func_0035DEC0(uVar1, iVar7);
-                if (*pbVar2 < 0x7F) {
-                    func_00118AC0((u32 *)PS2_PTR(*puVar8), (u8 *)PS2_PTR(iVar6 + *(int *)PS2_PTR((iVar6 + 8)) *
-                                                                              *(int *)PS2_PTR((iVar6 + 0x10 + (u32)*pbVar2 * 8))), 0x24C0);
-                }
-                iVar7 = iVar7 + 1;
-                puVar8 = puVar8 + 1;
-            } while (iVar7 < 4);
-            iVar10 = iVar10 + 1;
-            iVar11 = iVar11 + 0x48;
-            puVar9 = puVar9 + 4;
-        } while (iVar10 < iVar3);
+                c = *func_0035DEC0(id, m);
+                if (c >= 0 && c < 0x7F)
+                    func_00118AC0((u32 *)PS2_PTR(*q), pack + *(int *)(pack + 8) * *(int *)(offs + c * 8), 0x24C0);
+                m++;
+                q++;
+            } while (m < 4);
+            j++;
+            set += 0x48;
+            row += 4;
+        } while (j < n);
     }
-    func_00102EC0((u8 *)PS2_PTR(uVar4));
-    lVar5 = func_0036D310();
-    if (lVar5 == 0) {
-        iVar3 = func_00363B90();
-        iVar3 = iVar3 + 0x525;
-    }
-    else {
-        iVar3 = 0x55E;
-    }
-    uVar1 = PS2_ADDR(func_001026D0(1, iVar3, 0, 1, 0, 0, (char *)PS2_PTR(0x440930), 0x3EA));
-    param_1[8] = uVar1;
+    func_00102EC0(pack);
+    if (func_0036D310() != 0)
+        c = 0x55E;
+    else
+        c = func_00363B90() + 0x525;
+    param_1[8] = PS2_ADDR(func_001026D0(1, c, 0, 1, 0, 0, g_00440930, 0x3EA));
 }
 
 /* 0x00290560, 0x34 bytes, matching. */

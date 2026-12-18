@@ -169,6 +169,7 @@ extern u8 *g_0045D2C0;
 extern u8 g_00669D60[];
 
 /* Tables (0x00416720-0x004169A0). */
+typedef struct { int v[22]; } Ints22;   /* a copied table of 22 ints */
 extern int g_00416720[22], g_00416780[22];  /* weapons, and their model height offsets */
 extern int g_004167E0[13];                  /* bodies of page 1 */
 extern int g_00416820[16], g_00416860[18], g_004168B0[15];   /* page 2 lists by body group */
@@ -1059,18 +1060,18 @@ int func_00377E70(int slot)
     return 1;
 }
 
-/* 0x00377F10, 0xC4 bytes. Whether a cell of the name grid holds no character (a lead byte, '@'
+/* 0x00377F10, 0xC4 bytes, matching. Whether a cell of the name grid holds no character (a lead byte, '@'
  * or 0). */
 static int func_00377F10(int col, int row, const u8 *grid)
 {
-    int c = grid[col + row * 0x11];
     int r = 1;
-    int d = 1;
-    int lead;
     int a = 1;
     int b = 1;
+    int d = 1;
+    int lead = 0;
+    int i = col + row * 0x11;
+    int c = grid[i];
 
-    lead = 0;
     if (c < 0x80)
         ;
     else if (c < 0xA0)
@@ -1102,13 +1103,13 @@ static int func_00377F10(int col, int row, const u8 *grid)
     return r;
 }
 
-/* 0x00377FE0, 0xB4 bytes. The name grid's cursor up (column `col` - 1), skipping empty cells. */
+/* 0x00377FE0, 0xB4 bytes, matching. The name grid's cursor up (column `col` - 1), skipping empty cells. */
 int func_00377FE0(int col, int *row, int rows, const u8 *grid, int wrap)
 {
     if (col != 0) {
-        int k;
         int r = *row;
         int c = col - 1;
+        int k;
 
         for (k = 0; k < rows; k++) {
             r = (r + (rows - 1)) % rows;
@@ -1124,11 +1125,11 @@ int func_00377FE0(int col, int *row, int rows, const u8 *grid, int wrap)
     return 0;
 }
 
-/* 0x003780A0, 0xAC bytes. The name grid's cursor down. */
+/* 0x003780A0, 0xAC bytes, matching. The name grid's cursor down. */
 int func_003780A0(int col, int *row, int rows, const u8 *grid, int wrap)
 {
     if (col != 0) {
-        int r = *row, k, c = col - 1;
+        int r = *row, c = col - 1, k;
 
         for (k = 0; k < rows; k++) {
             r = (r + 1) % rows;
@@ -1144,65 +1145,79 @@ int func_003780A0(int col, int *row, int rows, const u8 *grid, int wrap)
     return 0;
 }
 
-/* 0x00378150, 0xBC bytes. The name grid's cursor left (column 0 = the side buttons). */
+/* 0x00378150, 0xBC bytes, matching. The name grid's cursor left (column 0 = the side buttons). */
 int func_00378150(int *col, int *row, int cols, const u8 *grid, int wrap)
 {
     int n = cols + 1;
     int c = *col, k;
+    int r = *row;
 
     for (k = 0; k < n; k++) {
-        c = (c + n - 1) % n;
+        c = (c + (n - 1)) % n;
         if (c == 0)
             break;
-        if (func_00377F10(c - 1, *row, grid) == 0)
+        if (func_00377F10(c - 1, r, grid) == 0)
             break;
     }
-    if (c == *col || (wrap == 0 && *col <= c))
-        return 0;
-    *col = c;
-    SE(0);
-    return 1;
+    if (c != *col && (wrap != 0 || c < *col)) {
+        *col = c;
+        SE(0);
+        return 1;
+    }
+    return 0;
 }
 
-/* 0x00378210, 0xB4 bytes. The name grid's cursor right. */
+/* 0x00378210, 0xB4 bytes, matching. The name grid's cursor right. */
 int func_00378210(int *col, int *row, int cols, const u8 *grid, int wrap)
 {
     int n = cols + 1;
     int c = *col, k;
+    int r = *row;
 
     for (k = 0; k < n; k++) {
         c = (c + 1) % n;
         if (c == 0)
             break;
-        if (func_00377F10(c - 1, *row, grid) == 0)
+        if (func_00377F10(c - 1, r, grid) == 0)
             break;
     }
-    if (c == *col || (wrap == 0 && c <= *col))
-        return 0;
-    *col = c;
-    SE(0);
-    return 1;
+    if (c != *col && (wrap != 0 || *col < c)) {
+        *col = c;
+        SE(0);
+        return 1;
+    }
+    return 0;
 }
 
-/* 0x003782D0, 0xF4 bytes. A 14-wide grid of `n` cells: up a row. */
+/* 0x003782D0, 0xF4 bytes, matching. A 14-wide grid of `n` cells: up a row. */
 int func_003782D0(int *col, int *row, int n, int wrap)
 {
     int rows = n / 0x0E;
 
     if (n % 0x0E > 0)
         rows++;
-    if (*row == 0 || *col + (*row - 1) * 0x0E < 0) {
-        if (wrap == 0)
-            return 0;
-        if (*col + (rows - 1) * 0x0E < n)
-            *row = rows - 1;
-        else
-            *row = rows - 2;
-    } else {
-        (*row)--;
+    {
+        int r = *row;
+        int c = *col;
+        int up = r - 1;
+        int pos = c + up * 0x0E;
+
+        if (r == 0 || pos < 0) {
+            if (wrap != 0) {
+                if (c + (rows - 1) * 0x0E >= n)
+                    *row = rows - 2;
+                else
+                    *row = rows - 1;
+                SE(0);
+                return 1;
+            }
+        } else {
+            *row = r - 1;
+            SE(0);
+            return 1;
+        }
     }
-    SE(0);
-    return 1;
+    return 0;
 }
 
 /* 0x003783D0, 0x90 bytes, matching. Down a row. */
@@ -1970,7 +1985,7 @@ int func_0037A360(void)
 #pragma pop
 
 #pragma push
-#pragma opt_propagation off
+#pragma opt_loop_invariants off
 /* 0x0037A610, 0x53C bytes. Page 9, the two colours (record +0x2F, +0x30): three lines (the two
  * colours, OK); the extra button picks two different random colours; on a colour, its grid. */
 int func_0037A610(void)
@@ -2446,33 +2461,33 @@ void func_0037BB60(void)
 void func_0037BC70(int body, int kind)
 {
     u8 *es = func_003766C0();
-    int weapons[22], offsets[22];
+    Ints22 weapons, offsets;
     int i, found = -1;
+    int h;
 
-    for (i = 0; i < 22; i++)
-        weapons[i] = g_00416720[i];
-    for (i = 0; i < 22; i++)
-        offsets[i] = g_00416780[i];
+    weapons = *(Ints22 *)g_00416720;
+    offsets = *(Ints22 *)g_00416780;
     for (i = 0; i < 0x16; i++)
-        if (kind == weapons[i]) {
+        if (kind == weapons.v[i]) {
             found = i;
             break;
         }
     if (found == -1) {
         *(float *)(es + 0xB9C) = 90.0f;
     } else {
-        *(float *)(es + 0xB9C) = (float)offsets[found] + 90.0f;
+        *(float *)(es + 0xB9C) = (float)offsets.v[found] + 90.0f;
         if (body == 0x30 && (kind == 0x26 || kind == 0x2A || kind == 0x20))
             *(float *)(es + 0xB9C) -= 6.0f;
     }
+    h = (int)*(float *)(es + 0xB9C);
     s_007B9E40.g_007B9E44 = 0;
     s_007B9E40.g_007B9E40 = 0x28;
     s_007B9E40.g_007B9E53 = 0;
     s_007B9E40.g_007B9E46 = 0;
     s_007B9E40.g_007B9E50 = 0x80;
     s_007B9E40.g_007B9E48 = 0x28;
-    s_007B9E40.g_007B9E4A = (u16)(int)*(float *)(es + 0xB9C);
-    s_007B9E40.g_007B9E42 = s_007B9E40.g_007B9E4A;
+    s_007B9E40.g_007B9E4A = h;
+    s_007B9E40.g_007B9E42 = h;
     s_007B9E40.g_007B9E51 = 0x80;
     s_007B9E40.g_007B9E4C = 0;
     s_007B9E40.g_007B9E4E = 0;
@@ -2668,7 +2683,7 @@ void func_0037C480(void)
 {
     u8 *es = func_003766C0();
     int body = *(int *)(func_00376820() + 0x18);
-    u8 value = func_00376820()[0x2B];
+    int value = func_00376820()[0x2B];
 #ifdef SW2E_PC
     int count = 0;                      /* (left unset by the original for other bodies) */
 #else
@@ -2695,7 +2710,7 @@ void func_0037C480(void)
         count = 9;
         break;
     }
-    v = func_0037C160(count, 4, value);
+    v = func_0037C160(count, 4, (u8)value);
     *(int *)(es + 0x64) = value;
     *(int *)(es + 0x68) = v;
     LIST_START_B();

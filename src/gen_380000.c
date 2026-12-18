@@ -1600,106 +1600,80 @@ void func_00398AA0(int param_1, int param_2, int param_3, int param_4)
     func_001ABE40((u8 *)PS2_PTR(uVar3), uVar6, param_1 + g_00459B60[param_3 * 2], uVar4, 0, 0x98, 0x14, uVar5, 1, 0);
 }
 
-/* 0x0039A880, 0x22C bytes. */
-void func_0039A880(int param_1)
+static inline int id_ok_39A880(int v)
 {
-    int bVar2;
-    int p3;
-    int lVar3;
-    int iVar5;
-    int sb;
-    int iVar7;
-    int pb;
-    int k3;
-    int s3;
-    int jb;
-    int lVar4;
-    int iVar6;
-    int sVar1;
-    int iVar8;
+    int ok = 0;
 
-    iVar5 = 0;
-    lVar3 = func_0030AB90();
-    if (0 < lVar3) {
-        iVar7 = (int)PS2_ADDR(g_007BA8B0);
+    if (v < 0)
+        ;
+    else if (v < 0x19F)
+        ok = 1;
+    return ok;
+}
+
+static inline int prov_ok_39A880(int p)
+{
+    return p >= 0 && p < func_0030AB90();
+}
+
+/* 0x0039A880, 0x22C bytes. */
+void func_0039A880(int mode)
+{
+    int i;
+    int j;
+    int r;
+    int v;
+    u8 *q;
+    u8 *e;
+
+    i = 0;
+    if (0 < func_0030AB90()) {
+        e = g_007BA8B0;
         do {
-            iVar8 = 0;
-            iVar6 = iVar7;
-            do {
-                sVar1 = *(short *)PS2_PTR((iVar6 + 0x78));
-                bVar2 = false;
-                if (sVar1 < 0)
-                    ;
-                else if (sVar1 < 0x19F)
-                    bVar2 = true;
-                if (bVar2) {
-                    func_002F5BE0(sVar1, iVar5);
-                    lVar3 = func_002F3E70(sVar1);
-                    if (lVar3 == 0) {
-                        func_002F3CF0(sVar1, 2);
-                    }
-                    else {
-                        func_002F3CF0(sVar1, 3);
-                    }
-                }
-                iVar8 = iVar8 + 1;
-                iVar6 = iVar6 + 2;
-            } while (iVar8 < 3);
-            jb = 0;
-            pb = iVar7;
-            do {
-                sb = *(short *)PS2_PTR((pb + 0x10E));
-                bVar2 = false;
-                if (sb < 0)
-                    ;
-                else if (sb < 0x19F)
-                    bVar2 = true;
-                if (bVar2) {
-                    func_002F5BE0(sb, iVar5);
-                    func_002F3CF0(sb, 1);
-                }
-                jb = jb + 1;
-                pb = pb + 2;
-            } while (jb < 3);
-            iVar7 = iVar7 + 6;
-            iVar5 = iVar5 + 1;
-            iVar6 = func_0030AB90();
-        } while (iVar5 < iVar6);
-    }
-    k3 = 0;
-    p3 = (int)PS2_ADDR(g_007BA8B0);
-    do {
-        s3 = *(short *)PS2_PTR((p3 + 0x1A4));
-        bVar2 = false;
-        if (s3 < 0)
-            ;
-        else if (s3 < 0x19F)
-            bVar2 = true;
-        if (bVar2) {
-            if (param_1 == 0) {
-                lVar3 = func_002F3E70(s3);
-                if (lVar3 != 0) {
-                    func_002F3CF0(s3, 5);
-                }
-                else {
-                    func_002F3CF0(s3, 4);
-                }
-                func_002F5BE0(s3, 0x19);
+        q = e;
+        for (j = 0; j < 3; j++) {
+            v = *(short *)(q + 0x78);
+            if (id_ok_39A880(v)) {
+                func_002F5BE0(v, i);
+                if (func_002F3E70(v) == 0)
+                    func_002F3CF0(v, 2);
+                else
+                    func_002F3CF0(v, 3);
             }
-            else {
-                func_002F7410(s3);
+            q += 2;
+        }
+        q = e;
+        for (j = 0; j < 3; j++) {
+            v = *(short *)(q + 0x10E);
+            if (id_ok_39A880(v)) {
+                func_002F5BE0(v, i);
+                func_002F3CF0(v, 1);
+            }
+            q += 2;
+        }
+        e += 6;
+        i++;
+        } while (i < func_0030AB90());
+    }
+    q = g_007BA8B0;
+    for (j = 0; j < 6; j++) {
+        v = *(short *)(q + 0x1A4);
+        if (id_ok_39A880(v)) {
+            if (mode == 0) {
+                if (func_002F3E70(v) != 0)
+                    func_002F3CF0(v, 5);
+                else
+                    func_002F3CF0(v, 4);
+                func_002F5BE0(v, 0x19);
+            } else {
+                func_002F7410(v);
             }
         }
-        k3 = k3 + 1;
-        p3 = p3 + 2;
-    } while (k3 < 6);
-    lVar3 = func_00327D60();
-    bVar2 = lVar3 >= 0;
-    if (bVar2)
-        bVar2 = lVar3 < func_0030AB90();
-    if (bVar2) {
-        func_003A9060(lVar3);
+        q += 2;
     }
+    r = func_00327D60();
+    if (prov_ok_39A880(r))
+        func_003A9060(r);
 }
 
 /* 0x0039AAB0, 0x16C bytes, matching. Address of slot `param_1` (1-3, 4-6: side [0]; 8-10, 11-13: side
@@ -4460,68 +4434,53 @@ void func_003ACC90(void)
 }
 
 /* 0x003AE2D0, 0x14C bytes. */
+#define MAX_F(x, lo) ((x) > (lo) ? (x) : (lo))
+#define CLAMP_F(x, lo, hi) (MAX_F(x, lo) < (hi) + 1 ? MAX_F(x, lo) : (hi))
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
+#pragma opt_loop_invariants off
 void func_003AE2D0(void)
 {
-    int iVar1;
-    int iVar6;
-    int iVar7;
-    int iVar8;
-    u32 uVar3;
-    int uVar5;
-    int iVar9;
-    int uVar4;
-    int * piVar2;
+    u8 *m;
+    int i;
+    int o;
+    u32 g;
+    u8 *t;
+    int v;
 
-    iVar1 = PS2_ADDR(func_0021A630());
-    iVar9 = 0;
-    if (0 < *(int *)PS2_PTR((iVar1 + 0x1668))) {
-        do {
-            iVar7 = iVar1 + iVar9 * 4;
-            *(u32 *)PS2_PTR((iVar7 + 0x1BA0)) = 0;
-            uVar4 = func_00362320(iVar9);
-            uVar4 = func_003620E0(0, uVar4);
-            uVar5 = func_003294A0(iVar9);
-            if (*(int *)PS2_PTR((iVar7 + 0x1BF0)) != 0) {
-                piVar2 = (int *)func_0019FBC0(uVar5);
-                iVar6 = *piVar2 + *(int *)PS2_PTR((iVar7 + 0x1B08));
-                iVar8 = iVar6;
-                if (iVar6 < 1) {
-                    iVar8 = 0;
-                }
-                if (iVar8 < 100000) {
-                    if (iVar6 < 1) {
-                        iVar6 = 0;
-                    }
-                }
-                else {
-                    iVar6 = 99999;
-                }
-                iVar8 = iVar1 + iVar9 * 0x24;
-                uVar3 = func_001A11F0(uVar4, uVar5, iVar6, *piVar2, (u8 *)PS2_PTR(iVar8 + 0x1B10));
-                *(u32 *)PS2_PTR((iVar7 + 0x1BA0)) = uVar3;
-                uVar4 = PS2_ADDR(func_0019FBC0(uVar5));
-                func_0011EB80(PS2_PTR(iVar8 + 7000), PS2_PTR(uVar4), 0x24);
-            }
-            iVar9 = iVar9 + 1;
-        } while (iVar9 < *(int *)PS2_PTR((iVar1 + 0x1668)));
+    m = func_0021A630();
+    for (i = 0; i < *(int *)(m + 0x1668); i++) {
+        *(u32 *)(m + i * 4 + 0x1BA0) = 0;
+        g = func_003620E0(0, func_00362320(i));
+        o = func_003294A0(i);
+        if (*(int *)(m + i * 4 + 0x1BF0) != 0) {
+            t = func_0019FBC0(o);
+            v = *(int *)t + *(int *)(m + i * 4 + 0x1B08);
+            *(u32 *)(m + i * 4 + 0x1BA0) = func_001A11F0(g, o, CLAMP_F(v, 0, 99999), *(int *)t,
+                                                         m + i * 0x24 + 0x1B10);
+            func_0011EB80(m + i * 0x24 + 0x1B58, func_0019FBC0(o), 0x24);
+        }
     }
 }
+#pragma pop
 
-/* 0x003AE420, 0x368 bytes. */
+/* 0x003AE420, 0x368 bytes, matching. */
 #define MAX_E(x, lo) ((x) > (lo) ? (x) : (lo))
 #define CLAMP_E(x, lo, hi) (MAX_E(x, lo) > (hi) ? (hi) : MAX_E(x, lo))
 #define TBL_B(l, g) (*(int *)(g_0041C0E0 + ((l) * 5 + (g)) * 4))
-#define MORALE_B(i) ((u8)func_0036B6C0(0, func_00362320(i)) * *(int *)(g_0041C0E0 + 0x40 + func_003625B0() * 4))
+extern int g_0041C120[];   /* per difficulty */
+#define MORALE_B(i) ((u8)func_0036B6C0(0, func_00362320(i)) * g_0041C120[func_003625B0()])
 #pragma push
 #pragma opt_propagation off
 #pragma opt_strength_reduction off
 void func_003AE420(void)
 {
     u8 *m;
+    int sum;
+    int k;
     int i;
     int base;
-    int k;
-    int sum;
     int l;
     u32 c;
     int v;
@@ -4551,7 +4510,8 @@ void func_003AE420(void)
             if (l < 3)
                 sum += c * TBL_B(l, func_003625B0());
         }
-        v = (CLAMP_E(MORALE_B(i), 0, 9999) + (base + sum)) * 2;
+        v = CLAMP_E(MORALE_B(i), 0, 9999);
+        v = (v + (base + sum)) * 2;
         *(u32 *)(m + i * 4 + 0x1B08) = CLAMP_E(v, 0, 9999);
     }
 }

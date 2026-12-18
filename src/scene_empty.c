@@ -32,12 +32,15 @@ extern struct {
 
 /* ---- Scene 0x0B ------------------------------------------------------------------------------- */
 
-/* 0x00236C50, 0xB0 bytes. Scene 0x0B enter: leaves at once (as LEAVE_SCENE in
+/* The original reloads these after the first store (volatile reads give the same code). */
+#define VS(f) (*(volatile int *)&g_0045D880.f)
+
+/* 0x00236C50, 0xB0 bytes, matching. Scene 0x0B enter: leaves at once (as LEAVE_SCENE in
  * scene_initialize.c, fallback scene 1). */
 void func_00236C50(void)
 {
-    if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)
-        g_0045D89C = 1;
+    if (VS(return_to) >= 0x18 && VS(requested) >= 0x18)
+        VS(return_to) = 1;
     if (g_0045D8A0 < 0x18 && g_0045D898 != g_0045D8A0) {
         g_0045D894 = g_0045D898;
         g_0045D898 = g_0045D8A0;

@@ -294,63 +294,66 @@ u8 *func_003DD900(u8 *p)
     return p + 0xB08;
 }
 
-#define REPORT_LINE(w, step) do {                                       \
-    short y_ = g_0045C568[step];                                        \
-    (w)->x0 = -0x80; (w)->y0 = y_ + 0x5A; (w)->w0 = 0x80; (w)->h0 = 0x1C; \
-    (w)->x1 = -0x80; (w)->y1 = y_ + 0x5A; (w)->w1 = 0x80; (w)->h1 = 0x1C; \
-    (w)->frames = 0; (w)->timer = 0;                                    \
-    (w)->alpha0 = 0x80; (w)->alpha1 = 0x80;                             \
-    (w)->x1 = 0x32; (w)->y1 = y_ + 0x5A; (w)->w1 = 0x80; (w)->h1 = 0x1C;  \
-    (w)->alpha1 = 0x80; (w)->frames = 8;                                \
-} while (0)
+/* The report marker (0x115C in the report state): a window animation, then its line. */
+typedef struct {
+    WindowAnim a;
+    int step;                           /* +0x14 the line */
+} ReportMark;
+
+/* The report marker's start at its line (fixed, not moving). */
+static inline void report_mark_start(ReportMark *m)
+{
+    short y = g_0045C568[m->step] + 0x5A;
+
+    m->a.x0 = -0x80; m->a.y0 = y; m->a.w0 = 0x80; m->a.h0 = 0x1C;
+    m->a.x1 = -0x80; m->a.y1 = y; m->a.w1 = 0x80; m->a.h1 = 0x1C;
+    m->a.frames = 0; m->a.timer = 0;
+    m->a.alpha0 = 0x80; m->a.alpha1 = 0x80;
+}
+
+/* Then its move in from the left to x 0x32 in 8 frames. */
+static inline void report_mark_move(ReportMark *m)
+{
+    int s = m->step;
+
+    m->a.x1 = 0x32; m->a.y1 = g_0045C568[s] + 0x5A; m->a.w1 = 0x80; m->a.h1 = 0x1C;
+    m->a.alpha1 = 0x80; m->a.frames = 8;
+}
 
 /* 0x003DDA00, 0x114 bytes. Moves the report's marker to the next line once it has stopped. */
 void func_003DDA00(void)
 {
     u8 *p = func_0021A630();
-    WindowAnim *w = (WindowAnim *)(p + 0x115C);
+    ReportMark *m = (ReportMark *)(p + 0x115C);
     int busy, s;
 
-    if (w->frames == 0)
+    if (m->a.frames == 0)
         busy = 0;
-    else if (w->timer == w->frames)
+    else if (m->a.timer == m->a.frames)
         busy = 0;
     else
         busy = 1;
-    if (!busy && *(int *)(p + 0x1170) < 6) {
-        s = *(int *)(p + 0x1170) + 1;
-        if (s == *(int *)(p + *(int *)(p + 0x1C) * 4 + 0x167C)) {
-            *(int *)(p + 0x1170) = 6;
+    if (!busy && m->step < 6) {
+        s = m->step + 1;
+        if (s == *(int *)(*(int *)(p + 0x1C) * 4 + p + 0x167C)) {
+            m->step = 6;
         } else {
-            *(int *)(p + 0x1170) = s;
-            REPORT_LINE(w, *(int *)(p + 0x1170));
+            m->step = s;
+            report_mark_start(m);
+            report_mark_move(m);
         }
     }
-}
-
-/* The report marker's start at line `step` (fixed, not moving). */
-static inline void report_line_start(WindowAnim *w, int step)
-{
-    short y = g_0045C568[step] + 0x5A;
-
-    w->x0 = -0x80; w->y0 = y; w->w0 = 0x80; w->h0 = 0x1C;
-    w->x1 = -0x80; w->y1 = y; w->w1 = 0x80; w->h1 = 0x1C;
-    w->frames = 0; w->timer = 0;
-    w->alpha0 = 0x80; w->alpha1 = 0x80;
 }
 
 /* 0x003DDB20, 0xAC bytes. */
 void func_003DDB20(void)
 {
     u8 *p = func_0021A630();
-    WindowAnim *w = (WindowAnim *)(p + 0x115C);
-    int s;
+    ReportMark *m = (ReportMark *)(p + 0x115C);
 
-    *(int *)(p + 0x1170) = 0;
-    report_line_start(w, *(int *)(p + 0x1170));
-    s = *(int *)(p + 0x1170);
-    w->x1 = 0x32; w->y1 = g_0045C568[s] + 0x5A; w->w1 = 0x80; w->h1 = 0x1C;
-    w->alpha1 = 0x80; w->frames = 8;
+    m->step = 0;
+    report_mark_start(m);
+    report_mark_move(m);
 }
 
 

@@ -396,6 +396,24 @@ What makes the compiler produce the game's exact code, learnt so far:
   `BIT(u + 0x19C, 0, 7)` stops MWCC keeping one address in an s-register.
 - `(float)(u32)(u8)f()` gives the `andi` + `bltz` unsigned conversion.
 
+### Rules found in the 2026-12-18 pass (39.7 % -> 40.4 %)
+
+- Generated (Ghidra-shaped) functions often match once rewritten straight from the disassembly:
+  switches with the original case order, symbols instead of constant addresses, small `static
+  inline` range tests, then a search over declaration orders.
+- Some float functions take their floats in the middle or at the end; the parameter order
+  changes how callers evaluate their arguments.
+- A byte table reached as `lui`/`addiu` of a base plus a large `lbu` displacement needs a
+  struct-field view (`((T *)base)->t[i]`); array forms fold the offset into the relocation.
+- Scene-manager leave tests the original reloads after the first store: read only the first
+  test's fields through `volatile`.
+- Once a static callee matches, its callers in the same file can keep values in a-registers
+  across the call: match callees first.
+- A `volatile int done[4]` places a stack flag below the arrays where a single volatile int
+  does not.
+- Several strength-reduced expressions in one loop: one induction variable each in the `for`.
+- `#pragma scheduling off` is ignored; the working form is `#pragma schedule off`.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

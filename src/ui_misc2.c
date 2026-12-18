@@ -316,6 +316,14 @@ extern u8 g_0056CCCF[];
 #define g_0056CCCF (g_0056CCCF[0])
 #endif
 
+/* The flags byte as bits (bit 1: 12-pixel steps). */
+typedef struct {
+    u8 b0 : 1;
+    u8 b1 : 1;
+    u8 rest : 6;
+} FontBits;
+#define FONT_BITS (*(FontBits *)&g_0056CCCF)
+
 #define FONT_COLOUR(c) (g_0056CCA4[0] = g_0056CCA4[1] = g_0056CCA4[2] = g_0056CCA4[3] = (c))
 #define FONT_RESET() do {                                               \
     g_0056CCC0 = 16.0f;                                                 \
@@ -359,15 +367,15 @@ void func_002C4E40(float s, char *t, int x, int y, int w, int a, int b, int col)
 /* 0x002C4F40, 0xDC bytes. Narrow digits (20 wide, `s` high). */
 void func_002C4F40(float s, char *t, int x, int y, int a, int b, int col)
 {
-    u8 f = g_0056CCCF;
+    int f = FONT_BITS.b1 != 0;
 
-    g_0056CCCF = (g_0056CCCF & 0xFD) | 2;
-    g_0056CCC0 = 20.0f;
+    FONT_BITS.b1 = 1;
     FONT_COLOUR(col);
+    g_0056CCC0 = 20.0f;
     g_0056CCC4 = s;
     func_00146270((const unsigned char *)(t), x, y, a, b);
+    FONT_BITS.b1 = f != 0;
     g_0056CCC0 = 16.0f;
-    g_0056CCCF = (g_0056CCCF & 0xFD) | (((f & 3) >> 1 != 0) << 1);
     g_0056CCC4 = 16.0f;
     FONT_COLOUR(5);
 }
@@ -375,15 +383,15 @@ void func_002C4F40(float s, char *t, int x, int y, int a, int b, int col)
 /* 0x002C5020, 0x138 bytes. The same, ending at `x`. */
 void func_002C5020(float s, char *t, int x, int y, int a, int b, int col)
 {
-    u8 f = g_0056CCCF;
+    int f = FONT_BITS.b1 != 0;
 
-    g_0056CCCF = (g_0056CCCF & 0xFD) | 2;
-    g_0056CCC0 = 20.0f;
+    FONT_BITS.b1 = 1;
     FONT_COLOUR(col);
+    g_0056CCC0 = 20.0f;
     g_0056CCC4 = s;
     func_00146270((const unsigned char *)(t), x - func_00146D80((const unsigned char *)(t), 0, 0), y, a, b);
+    FONT_BITS.b1 = f != 0;
     g_0056CCC0 = 16.0f;
-    g_0056CCCF = (g_0056CCCF & 0xFD) | (((f & 3) >> 1 != 0) << 1);
     g_0056CCC4 = 16.0f;
     FONT_COLOUR(5);
 }

@@ -808,69 +808,37 @@ void func_0021A4A0(void)
 
 
 /* 0x00290F90, 0x22C bytes. */
-
 void func_00290F90(int *param_1)
-
 {
+    u8 *q;
+    u8 *c = (u8 *)param_1;
 
-    u8 * iVar2;
-
-    unsigned long long uVar1;
-
-
-
-  
-
-  uVar1 = PS2_ADDR(func_00105620());
-
-  func_001055E0((unsigned char *)PS2_PTR(uVar1));
-
-  iVar2 = (u8 *)PS2_PTR((int)uVar1);
-
-  *(unsigned long long *)(iVar2 + 0x20) =
-
-       (long long)(*param_1 * 0x10 + 0x7000) | (long long)(-0xe00 / g_70000154 + 0x8000) << 0x10 |
-
-       0xfffe00000000;
-
-  *(unsigned long long *)(iVar2 + 0x30) =
-
-       (long long)(-0xe00 / g_70000154 + 0x8000) << 0x10 |
-
-       (long long)((*param_1 + param_1[1]) * 0x10 + 0x7000) | 0xfffe00000000;
-
-  *(unsigned long long *)(iVar2 + 0x40) =
-
-       (long long)(*param_1 * 0x10 + 0x7000) | (long long)(0xe00 / g_70000154 + 0x8000) << 0x10 |
-
-       0xfffe00000000;
-
-  *(unsigned long long *)(iVar2 + 0x50) =
-
-       (long long)(0xe00 / g_70000154 + 0x8000) << 0x10 |
-
-       (long long)((*param_1 + param_1[1]) * 0x10 + 0x7000) | 0xfffe00000000;
-
-  *(unsigned long long *)(iVar2 + 0x18) = (unsigned long long)(u32)param_1[2] | 0x3f80000000000000;
-
-  *(unsigned long long *)(iVar2 + 0x28) = (unsigned long long)CONCAT13((char)param_1[3],(int)param_1[2]) | 0x3f80000000000000
-
-  ;
-
-  *(unsigned long long *)(iVar2 + 0x38) = (unsigned long long)(u32)param_1[2] | 0x3f80000000000000;
-
-  *(unsigned long long *)(iVar2 + 0x48) = (unsigned long long)CONCAT13((char)param_1[3],(int)param_1[2]) | 0x3f80000000000000
-
-  ;
-
-  func_00105770((unsigned char *)PS2_PTR(uVar1));
-
-  return;
-
+    q = func_00105620();
+    func_001055E0(q);
+    *(unsigned long long *)(q + 0x20) =
+        (long long)(*param_1 * 0x10 + 0x7000) | (unsigned long long)(-0xe00 / g_70000154 + 0x8000) << 0x10 | 0xfffe00000000;
+    *(unsigned long long *)(q + 0x30) =
+        (unsigned long long)(-0xe00 / g_70000154 + 0x8000) << 0x10 | (long long)((*param_1 + param_1[1]) * 0x10 + 0x7000) |
+        0xfffe00000000;
+    *(unsigned long long *)(q + 0x40) =
+        (long long)(*param_1 * 0x10 + 0x7000) | (unsigned long long)(0xe00 / g_70000154 + 0x8000) << 0x10 | 0xfffe00000000;
+    *(unsigned long long *)(q + 0x50) =
+        (unsigned long long)(0xe00 / g_70000154 + 0x8000) << 0x10 | (long long)((*param_1 + param_1[1]) * 0x10 + 0x7000) |
+        0xfffe00000000;
+    *(unsigned long long *)(q + 0x18) = ((unsigned long long)c[11] << 24 |
+        ((unsigned long long)c[10] << 16 | ((unsigned long long)c[8] | (unsigned long long)c[9] << 8))) |
+        0x3f80000000000000;
+    *(unsigned long long *)(q + 0x28) = ((unsigned long long)c[12] << 24 |
+        ((unsigned long long)c[10] << 16 | ((unsigned long long)c[8] | (unsigned long long)c[9] << 8))) |
+        0x3f80000000000000;
+    *(unsigned long long *)(q + 0x38) = ((unsigned long long)c[11] << 24 |
+        ((unsigned long long)c[10] << 16 | ((unsigned long long)c[8] | (unsigned long long)c[9] << 8))) |
+        0x3f80000000000000;
+    *(unsigned long long *)(q + 0x48) = ((unsigned long long)c[12] << 24 |
+        ((unsigned long long)c[10] << 16 | ((unsigned long long)c[8] | (unsigned long long)c[9] << 8))) |
+        0x3f80000000000000;
+    func_00105770(q);
 }
-
-
-
 /* MISSING ['0x440960', '0x440964', '0x440968', '0x44096c', '0x440970', '0x440974', '0x440978', '0x44097c', '0x440980', '0x440984', '0x440988', '0x44098c', '0x440990', '0x440994', '0x440998', '0x44099c', '0x4409a0', '0x4409a4', '0x4409a8', '0x4409ac', '0x4409b0', '0x4409b4', '0x4409b8', '0x4409bc', '0x4409c0', '0x4409c4', '0x4409c8', '0x4409cc', '0x4409d0', '0x4409d4', '0x4409d8', '0x4409dc', '0x4409e0', '0x4409e4', '0x4409e8', '0x4409ec', '0x4409f0', '0x4409f4', '0x4409f8', '0x4409fc', '0x440a00', '0x440a04', '0x440a08', '0x440a0c', '0x440a10', '0x440a14', '0x440a18', '0x440a1c', '0x440a20', '0x440a24', '0x440a28', '0x440a2c', '0x440a30', '0x440a34', '0x440a38', '0x440a3c', '0x440a40', '0x440a44', '0x440a48', '0x440a4c', '0x440a50', '0x440a54', '0x440a58', '0x440a5c', '0x440a60', '0x440a64', '0x440a68', '0x440a6c', '0x440a70', '0x440a74', '0x440a78', '0x440a7c', '0x440a80', '0x440a84', '0x440a88', '0x440a8c', '0x440a90', '0x440a94', '0x440a98', '0x440a9c', '0x440aa0', '0x440aa4', '0x440aa8', '0x440aac', '0x440ab0', '0x440ab4', '0x440ab8', '0x440abc', '0x440ac0', '0x440ac4'] */
 
 

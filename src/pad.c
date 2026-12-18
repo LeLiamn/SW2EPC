@@ -111,26 +111,27 @@ int func_00103090(int port)
     return 1;
 }
 
-/* 0x00103180, 0xDC bytes. Pressed and held: a button held 16 frames repeats every 4. */
+/* 0x00103180, 0xDC bytes, matching. Pressed and held: a button held 16 frames repeats every 4. */
 static void func_00103180(Pad *p)
 {
-    int i;
+    int i = 0;
     u16 bit = 1;
-    u16 now, prev;
+    u16 both;
 
     p->pressed = p->now & (p->prev ^ 0xFFFF);
     p->held = p->pressed;
-    now = p->now;
-    prev = p->prev;
-    for (i = 0; i < 16; i++, bit <<= 1) {
-        if ((now & prev & bit) == 0) {
-            p->hold[i] = 0;
-            p->repeat[i] = 0;
-        } else if (p->hold[i] < 0x10) {
-            if (++p->hold[i] > 0x0F)
+    both = p->now & p->prev;
+    for (; i < 16; i++, bit <<= 1) {
+        if ((both & bit) != 0) {
+            if (p->hold[i] < 0x10) {
+                if (++p->hold[i] >= 0x10)
+                    p->held |= bit;
+            } else if (++p->repeat[i] >= 4) {
                 p->held |= bit;
-        } else if (++p->repeat[i] > 3) {
-            p->held |= bit;
+                p->repeat[i] = 0;
+            }
+        } else {
+            p->hold[i] = 0;
             p->repeat[i] = 0;
         }
     }
@@ -215,6 +216,8 @@ void func_00103480(Pad *p)
 #pragma push
 #pragma opt_unroll_loops on
 /* 0x00103510, 0x120 bytes. Resets a pad's state (its set-up starts again). */
+#pragma push
+#pragma opt_unroll_loops on
 void func_00103510(Pad *p)
 {
     int i;
@@ -246,6 +249,7 @@ void func_00103510(Pad *p)
     p->unknown_58[3] = 0;
     func_00103480(p);
 }
+#pragma pop
 #pragma pop
 
 /* 0x00103630, 0x7C bytes, matching. Starts motor `motor` (0 on / off, 1 a level) for `frames`. */

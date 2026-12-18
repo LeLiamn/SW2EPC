@@ -345,24 +345,27 @@ const char *func_0019B340(int id)
     return g_0042EE20[i & 0xFF];
 }
 
-/* 0x0019B410, 0xC8 bytes. Sum of the bonuses of kind `kind` in record func_0035DEC0(a,
+extern u8 g_00426620[];
+typedef struct { u8 b[20]; } Bonus20;         /* a bonus record (copied whole) */
+typedef struct { u8 pad[0x1B18]; u8 t[0x100]; } KindTwoTable;   /* g_00428138 = +0x1B18 */
+
+/* 0x0019B410, 0xC8 bytes, matching. Sum of the bonuses of kind `kind` in record func_0035DEC0(a,
  * func_002F5730()) (eight kinds at +2 and values at +10; kind 2 adds the table's value for
  * byte 0). */
 short func_0019B410(u32 a, u32 kind)
 {
-    u8 rec[20];
-    u8 *s = func_0035DEC0(a, func_002F5730(a));
-    short sum = 0;
+    Bonus20 rec;
+    short sum;
     int k;
 
-    for (k = 0; k <= 19; k++)
-        rec[k] = s[k];
+    rec = *(Bonus20 *)func_0035DEC0(a, (u8)func_002F5730(a));
+    sum = 0;
     for (k = 0; k < 8; k++) {
-        if (kind == rec[2 + k])
-            sum += rec[10 + k];
+        if (kind == rec.b[2 + k])
+            sum += rec.b[10 + k];
     }
     if (kind == 2)
-        sum += g_00428138[rec[0]];
+        sum += ((KindTwoTable *)g_00426620)->t[rec.b[0]];     /* g_00428138[rec.b[0]] */
     return sum;
 }
 

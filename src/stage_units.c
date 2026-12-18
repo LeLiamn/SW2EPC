@@ -37,77 +37,87 @@ extern u8 g_00669D60[];
 
 extern int g_00424EF0[8], g_00424F10[8];   /* the eight directions: x and z steps */
 
-/* 0x00206DF0, 0x394 bytes. For a map position `p` (x, z) outside the walkable provinces: the
+/* A cell (x, z); copied as one halfword. */
+typedef union { struct { u8 x, z; } c; u16 h; } Cell2;
+
+/* 0x00206DF0, 0x394 bytes, matching. For a map position `p` (x, z) outside the walkable provinces: the
  * nearest walkable province around its own (5000-unit cells, by 0x00190480), then the nearest
  * walkable 1000-unit cell of that province (0x0018C160): its centre into `out`. 0 for none (or
  * when `p`'s own province is walkable). */
 int func_00206DF0(float *p, float *out)
 {
-    u8 at[2], c[2], best[2] = {0, 0};
-    float d, near = 1.5625e10f, q[2];
-    int k, b = 8;
+    Cell2 at, c, d, c2, best;
+    float q[2], q2[2];
+    float near, dist;
+    int k, b;
+    int j, n;
 
-    at[0] = (u8)((int)p[0] / 5000);
-    at[1] = (u8)((int)p[1] / 5000);
-    if (func_00190480(at) != 0)
-        return 0;
-    for (k = 0; k < 8; k++) {
-        c[0] = at[0] + (u8)g_00424EF0[k];
-        c[1] = at[1] + (u8)g_00424F10[k];
-        if (func_00190480(c) != 0) {
-            q[0] = (float)c[0] * 5000.0f + 2500.0f;
-            q[1] = (float)c[1] * 5000.0f + 2500.0f;
-            d = func_0018C3F0(p, q);
-            if (d < near) {
-                near = d;
-                b = k;
-            }
-        }
-    }
-    if (b < 0 || b > 7)
-        return 0;
-    at[0] = at[0] + (u8)g_00424EF0[b];
-    at[1] = at[1] + (u8)g_00424F10[b];
-    if (func_00190480(at) == 0)
+    at.c.x = (int)p[0] / 5000;
+    at.c.z = (int)p[1] / 5000;
+    if (func_00190480(&at.c.x) != 0)
         return 0;
     near = 1.5625e10f;
-    b = 0x19;
-    for (k = 0; k < 0x19; k++) {
-        c[0] = (u8)(k % 5) + at[0] * 5;
-        c[1] = (u8)(k / 5) + at[1] * 5;
-        if (func_0018C160(c) != 0) {
-            q[0] = (float)c[0] * 1000.0f + 500.0f;
-            q[1] = (float)c[1] * 1000.0f + 500.0f;
-            d = func_0018C3F0(p, q);
-            if (d < near) {
-                best[0] = c[0];
-                best[1] = c[1];
-                near = d;
+    b = 8;
+    for (k = 0; k < 8; k++) {
+        c.c.x = at.c.x + g_00424EF0[k];
+        c.c.z = at.c.z + g_00424F10[k];
+        if (func_00190480(&c.c.x) != 0) {
+            q[0] = (float)(int)c.c.x * 5000.0f + 2500.0f;
+            q[1] = (float)(int)c.c.z * 5000.0f + 2500.0f;
+            dist = func_0018C3F0(p, q);
+            if (dist < near) {
+                near = dist;
                 b = k;
             }
         }
     }
-    if (b >= 0x19)
+    if (b < 0 || b >= 8)
         return 0;
-    out[0] = (float)best[0] * 1000.0f + 500.0f;
-    out[1] = (float)best[1] * 1000.0f + 500.0f;
+    d.c.x = at.c.x + g_00424EF0[b];
+    d.c.z = at.c.z + g_00424F10[b];
+    if (func_00190480(&d.c.x) == 0)
+        return 0;
+    near = 1.5625e10f;
+    n = 0x19;
+    for (j = 0; j < 0x19; j++) {
+        c2.c.x = j % 5;
+        c2.c.z = j / 5;
+        c2.c.x += (u8)(d.c.x * 5);
+        c2.c.z += (u8)(d.c.z * 5);
+        if (func_0018C160(&c2.c.x) != 0) {
+            q2[0] = (float)(int)c2.c.x * 1000.0f + 500.0f;
+            q2[1] = (float)(int)c2.c.z * 1000.0f + 500.0f;
+            dist = func_0018C3F0(p, q2);
+            if (dist < near) {
+                best = c2;
+                near = dist;
+                n = j;
+            }
+        }
+    }
+    if (n >= 0x19)
+        return 0;
+    out[0] = (float)(int)best.c.x * 1000.0f + 500.0f;
+    out[1] = (float)(int)best.c.z * 1000.0f + 500.0f;
     return 1;
 }
 
 /* 0x002071F0, 0x68 bytes. Places battle record `b` at `pos` (moved onto the nearest walkable
  * cell when needed, 0x00207190): its map position +0x18, its position +0x20. */
+#ifdef SW2E_PC
+typedef struct { u32 w[4]; } Q16S;
+#else
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16S;   /* a quadword (lq/sq copies) */
+#endif
+
 void func_002071F0(u8 *b, float *pos)
 {
-    float q[4];
-    int i;
+    Q16S q;
 
-    if (func_00207190(PS2_ADDR(pos), PS2_ADDR(q)) == 0) {
-        for (i = 0; i < 4; i++)
-            q[i] = pos[i];
-    }
-    func_00191200((float *)(b + 0x18), q);
-    for (i = 0; i < 4; i++)
-        ((float *)(b + 0x20))[i] = q[i];
+    if (func_00207190(PS2_ADDR(pos), PS2_ADDR(&q)) == 0)
+        q = *(Q16S *)pos;
+    func_00191200((float *)(b + 0x18), &q);
+    *(Q16S *)(b + 0x20) = q;
 }
 
 void vu0_sincos(float a, float *s, float *c);   /* VU0 micro subroutine 0x20 */

@@ -2734,7 +2734,8 @@ static inline short clamp1000(int v)
 void func_0034A020(u8 *u, u8 w)
 {
     u8 old = u[0x7E];
-    float a, b;
+    float b;
+    float a;
 
     u[0x7E] = w;
     if ((UNIT_FLAGS(u) & 0x20000) == 0)

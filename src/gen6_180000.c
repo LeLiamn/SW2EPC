@@ -1005,13 +1005,12 @@ static inline int officer_ok(int v)
     return v >= 0 && v < 0x19F;
 }
 
-/* 0x003EC130, 0xE8 bytes. */
+/* 0x003EC130, 0xE8 bytes, matching. */
 void func_003EC130(int param_1)
 {
     u32 list[8];
     int k, n, i, c;
     int *p;
-    u32 *q;
 
     k = func_002F5CC0(param_1);
     c = 0;
@@ -1021,11 +1020,10 @@ void func_003EC130(int param_1)
     n = func_002F7D90(0, func_002F7F80, k, 0, 0, 0);
 #endif
     p = (int *)func_002F7B10();
-    for (i = 0, q = list; i < n; i++) {
+    for (i = 0; i < n; i++) {
         if (officer_ok(*(u32 *)p) && param_1 != *p) {
-            *q = *(u32 *)p;
+            list[c] = *(u32 *)p;
             c++;
-            q++;
         }
         p++;
     }

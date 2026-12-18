@@ -489,30 +489,48 @@ advance:
     }
 }
 
-/* 0x00146B40, 0x158 bytes. Draws a string squeezed into `max_w` x `max_h`; its width. */
+/* 0x00146B40, 0x158 bytes, matching. Draws a string squeezed into `max_w` x `max_h`; its width. */
 int func_00146B40(const u8 *text, int x, int y, int max_w, int max_h, int layer, int kind)
 {
-    float sy = g_0056CCA0.scale_y;
-    float sx = g_0056CCA0.scale_x;
-    float old;
+    float sx0 = g_0056CCA0.scale_x;
+    float sy0 = g_0056CCA0.scale_y;
+    float sx = sx0, sy = sy0;
     int w, h;
 
     func_00146D80(text, &w, &h);
     if (max_w < w)
-        sx = (float)max_w * g_0056CCA0.scale_x / (float)w;
-    g_0056CCA0.scale_y = sy;
+        sx = (float)max_w * sx0 / (float)w;
     if (max_h < h)
-        g_0056CCA0.scale_y = (float)max_h * sy / (float)h;
-    old = g_0056CCA0.scale_x;
+        sy = (float)max_h * sy0 / (float)h;
     g_0056CCA0.scale_x = sx;
+    g_0056CCA0.scale_y = sy;
     func_00146270(text, x, y, layer, kind);
     func_00146D80(text, &w, &h);
-    g_0056CCA0.scale_x = old;
-    g_0056CCA0.scale_y = sy;
+    g_0056CCA0.scale_x = sx0;
+    g_0056CCA0.scale_y = sy0;
     return w;
 }
 
 /* 0x00146CA0, 0x60 bytes, matching. A string's width at scale `scale`. */
+#ifndef SW2E_PC
+/* The original lists the float last (same registers: a0 then f12; its callers schedule the f12
+ * move last). */
+int func_00146CA0(const u8 *text, float scale)
+{
+    float sx = g_0056CCA0.scale_x;
+    float sy = g_0056CCA0.scale_y;
+    int w;
+
+    g_0056CCA0.scale_x = scale;
+    g_0056CCA0.scale_y = scale;
+    w = func_00146D80(text, 0, 0);
+    g_0056CCA0.scale_x = sx;
+    g_0056CCA0.scale_y = sy;
+    return w;
+}
+#define TEXT_W(scale, text) func_00146CA0(text, scale)
+#else
+/* The PC build keeps the order of sw2e_protos.h (same body). */
 int func_00146CA0(float scale, const u8 *text)
 {
     float sx = g_0056CCA0.scale_x;
@@ -526,15 +544,17 @@ int func_00146CA0(float scale, const u8 *text)
     g_0056CCA0.scale_y = sy;
     return w;
 }
+#define TEXT_W(scale, text) func_00146CA0(scale, text)
+#endif
 
-/* 0x00146D00, 0x74 bytes. The same, the scale reduced to fit `max` pixels. */
+/* 0x00146D00, 0x74 bytes, matching. The same, the scale reduced to fit `max` pixels. */
 int func_00146D00(float scale, const u8 *text, int max)
 {
-    int w = func_00146CA0(scale, text);
+    int w = TEXT_W(scale, text);
 
     if (max < w)
         scale = (float)max * scale / (float)w;
-    return func_00146CA0(scale, text);
+    return TEXT_W(scale, text);
 }
 
 /* The width of one character. */

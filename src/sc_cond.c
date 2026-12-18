@@ -40,23 +40,26 @@ static inline int on_field(u32 f)
 }
 
 
-/* 0x00197510, 0x158 bytes. Whether officer record `o` stands in the area of cells a-b (in
+/* 0x00197510, 0x158 bytes, matching. Whether officer record `o` stands in the area of cells a-b (in
  * 1000-unit cells, or with `big` in 5000-unit ones). */
 static int func_00197510(u8 *o, u8 *a, u8 *b, int big)
 {
-    float *p = (U32(o, 0x80) & 0x20000) ? (float *)(o + 0x30) : (float *)(o + 0x28);
-    u32 x, z;
+    float *p;
+    u8 z;
+    u8 x;
 
-    if (big == 0) {
-        x = (int)p[0] / 1000;
-        z = (int)p[1] / 1000;
-    } else {
+    if (big != 0) {
+        p = (U32(o, 0x80) & 0x20000) ? (float *)(o + 0x30) : (float *)(o + 0x28);
         x = (int)p[0] / 5000;
         z = (int)p[1] / 5000;
+    } else {
+        p = (U32(o, 0x80) & 0x20000) ? (float *)(o + 0x30) : (float *)(o + 0x28);
+        x = (int)p[0] / 1000;
+        z = (int)p[1] / 1000;
     }
-    if ((x & 0xFF) < a[0] || b[0] < (x & 0xFF) || (z & 0xFF) < a[1] || b[1] < (z & 0xFF))
-        return 0;
-    return 1;
+    if (a[0] <= x && x <= b[0] && a[1] <= z && z <= b[1])
+        return 1;
+    return 0;
 }
 
 /* 0x00197670, 0x13C bytes, matching. Whether officer `o` (cmd[0] = 1) or one of the garrison of its base

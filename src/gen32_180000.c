@@ -393,7 +393,7 @@ extern u8 g_0073260F[0x4];
 
 extern u8 g_0073DA20[0x10];
 
-extern u8 g_0073DA28[0x8];
+extern u32 g_0073DA28[];   /* mini-map 0's packet addresses (+8 of 0x0073DA20) */
 
 extern u8 g_0073DB80[0x4];
 
@@ -1630,140 +1630,129 @@ void func_0017EAE0(u8 *param_1, int *param_2, int param_3, int param_4)
 
 
 
+/* Mini-map state of one player (0x290 bytes from 0x0073DA20), the fields 0x001823A0 uses. */
+typedef struct {
+    u8 pad0[8];
+    u32 packet[2];              /* +0x008 PS2 addresses of the mini-map packets, per frame index */
+    u8 pad10[0x244 - 0x10];
+    float scale;                /* +0x244 */
+    u8 pad248[8];
+    float x0;                   /* +0x250 */
+    float z0;                   /* +0x254 */
+    u8 pad258[8];
+    float cx;                   /* +0x260 centre of the round view */
+    float cz;                   /* +0x264 */
+    u8 pad268[0x283 - 0x268];
+    u8 round:1;                 /* +0x283 bit 0: round view (marks outside the circle hidden) */
+    u8 b1:1, b2:1, b3:1, b4:1;
+    u8 hidden:1;                /* bit 5 */
+    u8 b6:1, b7:1;
+    u8 pad284[0x290 - 0x284];
+} MiniMapView;
+
+typedef struct {
+    u8 round:1;
+    u8 b1:1, b2:1, b3:1, b4:1;
+    u8 hidden:1;
+    u8 b6:1, b7:1;
+} MiniMapFlags;
+
+typedef struct {
+    u8 b0:1;
+    u8 kind:3;                  /* bits 1-3 */
+    u8 b4:4;
+} SettingBits;
+
+extern MiniMapView g_0073DA20_mm[];     /* 0x0073DA20 */
+extern SettingBits g_00669DB0_bits[];   /* 0x00669DB0 */
+extern MiniMapFlags g_0073DF33[];       /* mini-map 1's flags (+0x283 of 0x0073DCB0) */
+extern int g_0045D2E8[2];               /* (small data) one flag per side */
+
+/* The mark of `o` (an officer object) on the mini-map: its position as a sprite in map `mm`'s
+ * packet (+0xAB10 / +0xAB20 of the frame's packet), unless the map hides it or the round view
+ * leaves it out. */
+#define MINIMAP_MARK(mm, pk, x, z)                                                                  \
+    {                                                                                              \
+        float fx, fz;                                                                              \
+                                                                                                   \
+        fx = x * mm->scale + mm->x0 + 0.0f;                                                        \
+        fz = (mm->z0 + 0.0f) - z * mm->scale;                                                      \
+        *(unsigned long long *)(pk + 0x30) =                                                            \
+            (long long)((int)(fx - 6.0f) * 0x10 + 0x7000) |                                        \
+            (long long)((int)((fz - 6.0f) * 1.1666666f) * 8 + 0x7900) << 0x10 | 0xfffb00000000;    \
+        *(unsigned long long *)(pk + 0x40) =                                                            \
+            (long long)((int)(fx + 6.0f) * 0x10 + 0x7000) |                                        \
+            (long long)((int)((fz + 6.0f) * 1.1666666f) * 8 + 0x7900) << 0x10 | 0xfffb00000000;    \
+    }
+
 /* 0x001823A0, 0x448 bytes. */
-
 void func_001823A0(u8 *param_1)
-
 {
+    float v[2];
+    float x, z;
+    float dx, dz, q;
+    MiniMapView *mm;
+    u8 *pk;
+    u32 a;
+    u32 p;
 
-    int zb_8[4];
-
-    float fVar4;
-
-    float fVar5;
-
-    int iVar1;
-
-    int * piVar3;
-
-    u32 uVar2;
-
-
-
-  
-
-  uVar2 = *(u32 *)(param_1 + 0xb8);
-
-  if (((uVar2 & 0x60000) == 0) || (*(int *)(param_1 + 0xc) != 0)) {
-
-    if ((uVar2 & 0xc) != 0) {
-
-      uVar2 = (u32)((uVar2 & 4) == 0);
-
-      if ((*(u32 *)PS2_PTR((*(int *)(param_1 + 0x10) + 0x80)) & 0x4000000) == 0) {
-
-        *(u32 *)PS2_PTR(((int)0x464BF0 + uVar2 * 4 + -0x7908)) = 0;
-
-      }
-
-      else {
-
-        piVar3 = (int *)PS2_PTR(((int)0x464BF0 + uVar2 * 4 + -0x7908));
-
-        if (((*piVar3 == 0) && (*piVar3 = 1, (*(u8 *)PS2_PTR((uVar2 * 0x290 + 0x73dca3)) & 1) == 0)) &&
-
-           (((unsigned long long)(*(u8 *)(g_00669DB0 + 0x0)) & 0xf) >> 1 == 0)) {
-
-          func_00210ED0(uVar2, 1);
-
+    if ((*(u32 *)(param_1 + 0xb8) & 0x60000) != 0 && (*(int *)(param_1 + 0xc) ? 1 : 0) == 0) {
+        func_00191200(v, (void *)PS2_PTR(*(int *)(param_1 + 0x14) + 0x40));
+        if ((*(u32 *)(param_1 + 0xb8) & 0x20000) != 0) {
+            mm = &g_0073DA20_mm[0];
+            z = v[1];
+            x = v[0];
+            a = g_0073DA28[g_70000150];
+            if (g_0073DA20_mm[0].hidden)
+                return;
+            pk = (u8 *)PS2_PTR(a) + 0xAAE0;
+            if (g_0073DA20_mm[0].round) {
+                dx = x - g_0073DA20_mm[0].cx;
+                dz = z - g_0073DA20_mm[0].cz;
+                q = 50.0f / g_0073DA20_mm[0].scale;
+                if (q * q <= dx * dx + dz * dz)
+                    return;
+            }
+            MINIMAP_MARK(mm, pk, x, z);
+        } else if ((*(u32 *)(param_1 + 0xb8) & 0x40000) != 0) {
+            mm = &g_0073DA20_mm[1];
+            x = v[0];
+            a = mm->packet[g_70000150];
+            if (((*(u32 *)(g_00669F60 + 0x0)) & 2) == 0)
+                return;
+            z = v[1];
+            if (mm->hidden)
+                return;
+            pk = (u8 *)PS2_PTR(a) + 0xAAE0;
+            if (mm->round) {
+                dx = x - mm->cx;
+                dz = z - mm->cz;
+                q = 50.0f / mm->scale;
+                if (q * q <= dx * dx + dz * dz)
+                    return;
+            }
+            MINIMAP_MARK(mm, pk, x, z);
         }
-
-      }
-
+    } else if ((*(u32 *)(param_1 + 0xb8) & 0xc) != 0) {
+#ifdef SW2E_PC
+        p = (*(u32 *)(param_1 + 0xb8) & 4) ? 0 : 1;
+#else
+        p = (u32)((*(u32 *)(param_1 + 0xb8) & 4) ? (void *)0 : (void *)1);   /* keeps the branches */
+#endif
+        if ((*(u32 *)PS2_PTR(*(int *)(param_1 + 0x10) + 0x80) & 0x4000000) != 0) {
+            if (g_0045D2E8[p] != 0)
+                return;
+            g_0045D2E8[p] = 1;
+            if (g_0073DA20_mm[p].round)
+                return;
+            if (g_00669DB0_bits[0].kind != 0)
+                return;
+            func_00210ED0(p, 1);
+        } else {
+            g_0045D2E8[p] = 0;
+        }
     }
-
-  }
-
-  else {
-
-    func_00191200(((void *)((u8 *)zb_8 + 0)),(void *)PS2_PTR(*(int *)(param_1 + 0x14) + 0x40));
-
-    if ((*(u32 *)(param_1 + 0xb8) & 0x20000) == 0) {
-
-      if ((((*(u32 *)(param_1 + 0xb8) & 0x40000) != 0) &&
-
-          (iVar1 = *(int *)PS2_PTR((g_70000150 * 4 + 0x73dcb8)), ((*(u32 *)(g_00669F60 + 0x0)) & 2) != 0)) &&
-
-         ((-1 < (long long)((unsigned long long)(*(u8 *)(g_0073DEF4 + 0x3F)) << 0x3a) &&
-
-          ((((*(u8 *)(g_0073DEF4 + 0x3F)) & 1) == 0 ||
-
-           (((*(float *)((u8 *)zb_8 + 0)) - (*(float *)(g_0073DEF4 + 0x1C))) * ((*(float *)((u8 *)zb_8 + 0)) - (*(float *)(g_0073DEF4 + 0x1C))) +
-
-            ((*(float *)((u8 *)zb_8 + 4)) - (*(float *)(g_0073DEF4 + 0x20))) * ((*(float *)((u8 *)zb_8 + 4)) - (*(float *)(g_0073DEF4 + 0x20))) <
-
-            (50.0f / (*(float *)(g_0073DEF4 + 0x0))) * (50.0f / (*(float *)(g_0073DEF4 + 0x0))))))))) {
-
-        fVar5 = (*(float *)((u8 *)zb_8 + 0)) * (*(float *)(g_0073DEF4 + 0x0)) + (*(float *)(g_0073DEF4 + 0xC)) + 0.0f;
-
-        fVar4 = ((*(float *)(g_0073DEF4 + 0x10)) + 0.0f) - (*(float *)((u8 *)zb_8 + 4)) * (*(float *)(g_0073DEF4 + 0x0));
-
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0xab10) =
-
-             (long long)((int)(fVar5 - 6.0f) * 0x10 + 0x7000) |
-
-             (long long)((int)((fVar4 - 6.0f) * 1.1666666f) * 8 + 0x7900) << 0x10 | 0xfffb00000000;
-
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0xab20) =
-
-             (long long)((int)(fVar5 + 6.0f) * 0x10 + 0x7000) |
-
-             (long long)((int)((fVar4 + 6.0f) * 1.1666666f) * 8 + 0x7900) << 0x10 | 0xfffb00000000;
-
-      }
-
-    }
-
-    else {
-
-      iVar1 = *(int *)PS2_PTR((g_70000150 * 4 + 0x73da28));
-
-      if ((-1 < (long long)((unsigned long long)(*(u8 *)(g_0073DC64 + 0x3F)) << 0x3a)) &&
-
-         ((((*(u8 *)(g_0073DC64 + 0x3F)) & 1) == 0 ||
-
-          (((*(float *)((u8 *)zb_8 + 0)) - (*(float *)(g_0073DC64 + 0x1C))) * ((*(float *)((u8 *)zb_8 + 0)) - (*(float *)(g_0073DC64 + 0x1C))) +
-
-           ((*(float *)((u8 *)zb_8 + 4)) - (*(float *)(g_0073DC64 + 0x20))) * ((*(float *)((u8 *)zb_8 + 4)) - (*(float *)(g_0073DC64 + 0x20))) <
-
-           (50.0f / (*(float *)(g_0073DC64 + 0x0))) * (50.0f / (*(float *)(g_0073DC64 + 0x0))))))) {
-
-        fVar5 = (*(float *)((u8 *)zb_8 + 0)) * (*(float *)(g_0073DC64 + 0x0)) + (*(float *)(g_0073DC64 + 0xC)) + 0.0f;
-
-        fVar4 = ((*(float *)(g_0073DC64 + 0x10)) + 0.0f) - (*(float *)((u8 *)zb_8 + 4)) * (*(float *)(g_0073DC64 + 0x0));
-
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0xab10) =
-
-             (long long)((int)(fVar5 - 6.0f) * 0x10 + 0x7000) |
-
-             (long long)((int)((fVar4 - 6.0f) * 1.1666666f) * 8 + 0x7900) << 0x10 | 0xfffb00000000;
-
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0xab20) =
-
-             (long long)((int)(fVar5 + 6.0f) * 0x10 + 0x7000) |
-
-             (long long)((int)((fVar4 + 6.0f) * 1.1666666f) * 8 + 0x7900) << 0x10 | 0xfffb00000000;
-
-      }
-
-    }
-
-  }
-
-  return;
-
 }
-
 /* MISSING ['0x73dc64', '0x73dc70', '0x73dc74', '0x73dc80', '0x73dc84', '0x73def4', '0x73df00', '0x73df04', '0x73df10', '0x73df14'] */
 
 

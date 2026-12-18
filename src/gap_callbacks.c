@@ -17,7 +17,8 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 /* Battle officer record (0xC0 bytes each from 0x006A3A30) of the unit `unit` (+0x178 index). */
-#define UNIT_OFFICER(unit) ((u8 *)PS2_PTR(0x006A3A30 + *(short *)((unit) + 0x178) * 0xC0))
+extern u8 g_00693970[];                  /* the game state (officers from +0x100C0) */
+#define UNIT_OFFICER(unit) (g_00693970 + *(short *)((unit) + 0x178) * 0xC0 + 0x100C0)
 
 /* Free list of 8-byte nodes (+0 next) used by the draw records (set up by func_00246750). */
 extern u32 g_0045D4E8;                   /* (small data) */
@@ -25,19 +26,43 @@ extern u32 g_0045D4E8;                   /* (small data) */
 
 /* Float to unsigned int as the R5900 code converts it (values from 2^31 up go through a
  * subtraction and the top bit). */
-static u32 to_u32(float f)
+static inline u32 to_u32(float f)
 {
+#ifndef SW2E_PC
+    return (u32)f;                       /* (MWCC emits this test itself) */
+#else
     if (f >= 2147483648.0f)
         return (u32)(int)(f - 2147483648.0f) | 0x80000000u;
     return (u32)(int)f;
+#endif
 }
 
 /* At least 1: what the count rules below answer for results 0 and 1. */
-static u32 at_least_one(float f, u32 n)
+static inline u32 at_least_one(float f, u32 n)
 {
     u32 v = to_u32(f / (float)n);
 
-    return v < 2 ? 1 : v;
+    if (v > 1)
+        return v;
+    else
+        return 1;
+}
+
+/* The same for `k` times `f`. */
+static inline u32 at_least_one_k(float k, float f, u32 n)
+{
+    u32 v = to_u32(k * f / (float)n);
+
+    if (v > 1)
+        return v;
+    else
+        return 1;
+}
+
+/* (200 + officer value +0x8E) / 400, from the officer's values block at +0x80. */
+static inline float value_scale(u8 *v)
+{
+    return (200.0f + (float)*(short *)(v + 0xE)) / 400.0f;
 }
 
 /* ---- dead one-line callbacks ------------------------------------------------------------- */
@@ -128,7 +153,7 @@ int func_0022D770(u8 *obj, int v)
 
 /* ---- count rules of table 0x004106C0 (called by func_00247530 with a count and a unit) ---- */
 
-/* 0x00246020, 0x100 bytes. Rule 0: the unit's officer value +0x8A times its factor +0x98,
+/* 0x00246020, 0x100 bytes, matching. Rule 0: the unit's officer value +0x8A times its factor +0x98,
  * times byte +4 of the record at scratchpad 0x7000070C, divided by `n`; at least 1 (1 when
  * there is no such record). */
 u32 func_00246020(u32 n, u8 *unit)
@@ -139,43 +164,53 @@ u32 func_00246020(u32 n, u8 *unit)
 
     if (p == 0)
         return 1;
-    f = (float)*(u8 *)PS2_PTR(p + 4) * ((float)*(short *)(o + 0x8A) * *(float *)(o + 0x98));
+    f = (float)(int)*(u8 *)PS2_PTR(p + 4) * ((float)*(short *)(o + 0x8A) * *(float *)(o + 0x98));
     return at_least_one(f, n);
 }
 
-/* 0x00246120, 0x134 bytes. Rule 2: as rule 0, scaled by (200 + officer value +0x8E) / 400. */
+/* 0x00246120, 0x134 bytes, matching. Rule 2: as rule 0, scaled by (200 + officer value +0x8E) / 400. */
+#pragma push
+#pragma opt_propagation off
 u32 func_00246120(u32 n, u8 *unit)
 {
     u8 *o = UNIT_OFFICER(unit);
     u32 p = *(u32 *)PS2_PTR(0x7000070C);
+    u8 *v = o + 0x80;
     float k, f;
 
     if (p == 0)
         return 1;
-    k = (200.0f + (float)*(short *)(o + 0x8E)) / 400.0f;
-    f = k * ((float)*(u8 *)PS2_PTR(p + 4) * ((float)*(short *)(o + 0x8A) * *(float *)(o + 0x98)));
-    return at_least_one(f, n);
+    k = value_scale(v);
+    f = (float)(int)*(u8 *)PS2_PTR(p + 4) * ((float)*(short *)(o + 0x8A) * *(float *)(o + 0x98));
+    return at_least_one(k * f, n);
 }
+#pragma pop
 
 /* 0x00246260, 0x114 bytes. Rule 3: 250 * (officer value +0x8A + 5), scaled by
  * (200 + value +0x8E) / 400, divided by `n`; at least 1. */
+#pragma push
+#pragma opt_propagation off
 u32 func_00246260(u32 n, u8 *unit)
 {
-    u8 *o = UNIT_OFFICER(unit);
-    float k = (200.0f + (float)*(short *)(o + 0x8E)) / 400.0f;
-    float f = 250.0f * ((float)*(short *)(o + 0x8A) + 5.0f) * k;
+    u8 *v = UNIT_OFFICER(unit) + 0x80;
+    float k, f;
 
-    return at_least_one(f, n);
+    k = value_scale(v);
+    f = 250.0f * ((float)*(short *)(v + 0xA) + 5.0f);
+    return at_least_one(k * f, n);
 }
+#pragma pop
 
-/* 0x00246380, 0xF0 bytes. Rule 4: 5 * (officer value +0x8C times factor +0x9C + 200), divided
+/* 0x00246380, 0xF0 bytes, matching. Rule 4: 5 * (officer value +0x8C times factor +0x9C + 200), divided
  * by `n`; at least 1. */
 u32 func_00246380(u32 n, u8 *unit)
 {
     u8 *o = UNIT_OFFICER(unit);
-    float f = 5.0f * ((float)*(short *)(o + 0x8C) * *(float *)(o + 0x9C) + 200.0f);
+    float f = (float)*(short *)(o + 0x8C) * *(float *)(o + 0x9C);
 
-    return at_least_one(f, n);
+    f += 200.0f;
+
+    return at_least_one_k(5.0f, f, n);
 }
 
 /* ---- draw record helpers (record +0x10 node, +0x14 object); none is referenced by address -- */

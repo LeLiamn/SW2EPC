@@ -99,15 +99,17 @@ void func_00106420(void)
     ((ChanFlags *)GIF_CHAN)->tte = 0;
 }
 
-/* 0x00106490, 0x198 bytes. Loads the IOP modules from MODULES.BIN (a module that fails to start
+/* 0x00106490, 0x198 bytes, matching. Loads the IOP modules from MODULES.BIN (a module that fails to start
  * is tried again). */
 void func_00106490(void)
 {
     ModuleTable modules;
     DiscFile file;
-    ReadMode mode;
     u8 *buffer;
-    u32 iop, largest, i;
+    u32 i;
+    u32 iop;
+    ReadMode mode;
+    u32 largest;
     Module *m;
 
     modules = *(ModuleTable *)g_00400C30;
@@ -128,10 +130,10 @@ void func_00106490(void)
     i = 0;
     m = modules.m;
     while (i < 9) {
-        g_00560820.addr = iop;
-        g_00560820.mode = 0;
         g_00560820.data = (u32)PS2_ADDR((buffer + m->offset * 16));
+        g_00560820.addr = iop;
         g_00560820.size = m->size << 4;
+        g_00560820.mode = 0;
         func_001281A0(&g_00560820, 1);
         if (func_00130D78(iop, 0, 0) >= 0) {
             m++;

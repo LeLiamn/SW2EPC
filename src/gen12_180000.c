@@ -635,67 +635,74 @@ void func_0037FB60(int param_1, int x, int y, int param_4, int param_5)
     func_00382690(x + 0x40, y + 0x2A, 0, 0x40, 0x48, 1, func_002F8F20(param_4));
 }
 
+/* Whether k is a valid officer index (0x0 .. 0x19E); inlined in 0x003876C0. */
+static inline int officer_ok_003876C0(int k)
+{
+    return k >= 0 && k < 0x19F;
+}
+
+#pragma push
+#pragma opt_loop_invariants off
+#pragma opt_propagation off
 /* 0x003876C0, 0x348 bytes. */
 void func_003876C0(int param_1, u32 *param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8)
 {
-    int iVar3;
-    int iVar4;
-    int iVar5;
-    int iVar6;
-    int uVar1;
-    unsigned long long uVar2;
+    int i;
+    int k;
+    int y;
+    int f;
+    int py;
+    int by;
+    int x;
+    int bx;
 
-    iVar5 = 0;
+    py = param_4;
+    i = 0;
     do {
-        uVar1 = *param_2;
-        if (iVar5 == param_7) {
-            func_002C8500(param_3, param_4, param_5, 0xC4, 0x1A, 0x80, param_6);
-        }
-        else {
-            func_002C80A0(param_3, param_4, param_5, 0xC4, 0x1A, 0x80, param_6);
-        }
-        iVar6 = (int)param_3;
-        iVar3 = iVar6 + 0x12;
-        iVar4 = param_4 + -2;
-        if (iVar5 == 0) {
-            func_001ABEA0((u8 *)PS2_PTR(param_1), 0x51, iVar3, iVar4, param_5, 0x28, 0x18, 0, 0, 0x28, 0x18, 0x80, param_6, 0);
-        }
-        else if (iVar5 < 4) {
-            func_001ABEA0((u8 *)PS2_PTR(param_1), 0x51, iVar3, iVar4, param_5, 0x28, 0x18, 0, 0x30, 0x28, 0x18, 0x80, param_6, 0);
-        }
-        else {
-            func_001ABEA0((u8 *)PS2_PTR(param_1), 0x51, iVar3, iVar4, param_5, 0x28, 0x18, 0, 0x48, 0x28, 0x18, 0x80, param_6, 0);
-        }
-        if (uVar1 < 0x19F) {
+        k = *param_2;
+        if (i == param_7)
+            func_002C8500(param_3, py, param_5, 0xC4, 0x1A, 0x80, param_6);
+        else
+            func_002C80A0(param_3, py, param_5, 0xC4, 0x1A, 0x80, param_6);
+        bx = param_3 + 0x12;
+        by = py - 2;
+        if (i == 0)
+            func_001ABEA0((u8 *)PS2_PTR(param_1), 0x51, bx, by, param_5, 0x28, 0x18, 0, 0, 0x28, 0x18, 0x80, param_6, 0);
+        else if (i < 4)
+            func_001ABEA0((u8 *)PS2_PTR(param_1), 0x51, bx, by, param_5, 0x28, 0x18, 0, 0x30, 0x28, 0x18, 0x80, param_6, 0);
+        else
+            func_001ABEA0((u8 *)PS2_PTR(param_1), 0x51, bx, by, param_5, 0x28, 0x18, 0, 0x48, 0x28, 0x18, 0x80, param_6, 0);
+        if (officer_ok_003876C0(k)) {
+            x = param_3 + 0x3A;
             *(u32 *)(g_0056CCA4) = 6;
             *(u32 *)(g_0056CCA4 + 0x4) = 6;
             *(u32 *)(g_0056CCA4 + 0x8) = 6;
             *(u32 *)(g_0056CCA4 + 0xC) = 6;
             *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
             *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
-            uVar2 = PS2_ADDR(func_002F2890(uVar1));
-            func_00146B40((u8 *)PS2_PTR(uVar2), iVar6 + 0x3A, param_4, 0x7A, 0x10, param_6, 0);
+            func_00146B40((u8 *)func_002F2890(k), x, py, 0x7A, 0x10, param_6, 0);
             *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
             *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
             *(u32 *)(g_0056CCA4 + 0x4) = 5;
             *(u32 *)(g_0056CCA4) = 5;
             *(u32 *)(g_0056CCA4 + 0xC) = 5;
             *(u32 *)(g_0056CCA4 + 0x8) = 5;
-            iVar3 = func_002F3770(uVar1);
-            iVar4 = func_002F38F0(uVar1);
-            func_001A85D0((float)iVar3 / (float)iVar4, 0, 1.0f, iVar6 + 0x3A, param_4 + 0xE, param_5, 2, 0,
-                                      0x60, 1);
+            y = py + 0xE;
+            func_001A85D0((float)func_002F3770(k) / (float)func_002F38F0(k), 0, 1.0f, x, y, param_5, 2, 0,
+                          0x60, 1);
         }
-        iVar5 = iVar5 + 1;
-        param_2 = param_2 + 1;
-        param_4 = param_4 + 0x1E;
-    } while (iVar5 < 7);
+        param_2++;
+        py += 0x1E;
+    } while (++i < 7);
     if (param_7 == 7) {
-        func_002C6040(iVar6 + -0x2E, 0x122, 0x100, 0x1C, 1, 0x80);
+        f = 1;
+        func_002C6040(param_3 - 0x2E, 0x122, 0x100, 0x1C, f, 0x80);
+    } else {
+        f = 0;
     }
-    func_003B4740(iVar6 + 0xE, 0x124, 0, 1, param_7 == 7, param_8 == 0);
+    func_003B4740(param_3 + 0xE, 0x124, 0, 1, f, (param_8 != 0) ^ 1);
 }
-
+#pragma pop
 /* 0x003AECD0, 0xF0 bytes, matching. */
 extern char g_0045B520[];
 void func_003AECD0(void)

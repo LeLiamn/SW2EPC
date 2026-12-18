@@ -24,6 +24,10 @@ void func_001FD4B0(unsigned char *o, unsigned int id, unsigned char *p, float f)
 #define OBJ_MOVE(f, o, id, p) func_001FD4B0(f, PS2_ADDR(o), id, PS2_ADDR(p))
 #endif
 #ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_002AEE00   /* the original callers here see it this way */
+void func_002AEE00(unsigned int, unsigned int);
+#endif
+#ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_0027E990   /* the original callers here see it this way */
 void *func_0027E990(unsigned int kind, unsigned char *u, unsigned int arg);
 #endif
@@ -466,11 +470,15 @@ int func_002BE420(int k, int a, char c)
 /* 0x002BEAE0, 0xE0 bytes. Loads the map's four path records. */
 void func_002BEAE0(int *rec, u32 size)
 {
-    u32 n = size >> 4, k = 0;
-    u8 *d = g_00799410[0];
+    u8 *d;
+    u32 n;
+    int k;
 
+    n = size >> 4;
+    d = g_00799410[0];
     g_0045D5DC = 0;
-    while (n != 0 && k < 4) {
+    k = 0;
+    while (n != 0 && (unsigned long long)k < 4) {
         if ((u32)rec[0] == MAP_ID()) {
             func_00118AC0((unsigned int *)(d), (unsigned char *)(rec), 0x10);
             d += 0x10;
@@ -552,8 +560,6 @@ extern u8 g_00795690[][0x40], g_00795610[][0x20];
 extern u32 g_0045D5BC;
 extern int *g_00412470[];
 extern u8 g_0073E020[10];
-extern u8 g_004123A5;
-extern u8 g_004123B0[][0x30];
 #ifdef SW2E_PC
 extern ps2ptr g_0045D5A0_a;
 #define g_0045D5A0 ((u8 *)PS2_PTR(g_0045D5A0_a))
@@ -653,31 +659,27 @@ void func_002C2E50(u8 *u)
     }
 }
 
-/* 0x002C3560, 0xB8 bytes. Sets the state of object `o`'s effects. */
+/* 0x002C3560, 0xB8 bytes, matching. Sets the state of object `o`'s effects. */
 int func_002C3560(u8 *o, u32 k)
 {
     u8 *b = func_001FF140(*(u16 *)(o + 0x54));
-    u8 s = o[0x5A];
+    u32 s = o[0x5A];
     u32 j;
 
-    if (s >= 0xFF)
-        return 0;
-    for (j = 0; j < *(u16 *)(b + 2); j++) {
-        if ((k & 0xFF) == 3)
-            func_002AF120(s + j);
-        func_002AEE00(s + j, k);
-    }
-    return 1;
-}
+    if (s < 0xFF) {
+        for (j = 0; j < *(u16 *)(b + 2); j++) {
+            u32 i = s + j;
 
-static inline int sw_on(int i)
-{
-    if (i < 10)
-        return g_0073E020[i];
+            if ((u8)k == 3)
+                func_002AF120(i);
+            func_002AEE00(i, k);
+        }
+        return 1;
+    }
     return 0;
 }
 
-/* 0x002C3AD0, 0x8C bytes. Whether all the switches of group `k` are on (2) or not (3). */
+/* 0x002C3AD0, 0x8C bytes, matching. Whether all the switches of group `k` are on (2) or not (3). */
 static int func_002C3AD0(int k)
 {
     int *l = g_00412470[k];
@@ -685,7 +687,12 @@ static int func_002C3AD0(int k)
     if (l == 0)
         return 3;
     for (; *l < 0x1E; l++) {
-        if (!sw_on(*l))
+        int c = 0;
+        int v = *(volatile int *)l;      /* (the original reloads the entry) */
+
+        if (v < 10)
+            c = g_0073E020[v];
+        if (c == 0)
             return 3;
     }
     return 2;
@@ -750,7 +757,7 @@ int func_002C3B60(int k, u8 *data)
 /* ---- Map object kind 7: light switches (groups of light entries, table 0x00412470) ---- */
 
 
-/* 0x002C3980, 0x150 bytes. Kind 7, after: the group's lights follow state `s` (3/1: the
+/* 0x002C3980, 0x150 bytes, matching. Kind 7, after: the group's lights follow state `s` (3/1: the
  * switched ones back on, 0x002180F0; 2: the others off, 0x00218070; 0: the others fading,
  * 0x00217F40); whether the group exists. */
 int func_002C3980(int k, u8 *data, char s)
@@ -760,17 +767,35 @@ int func_002C3980(int k, u8 *data, char s)
     if (l == 0)
         return 0;
     for (; *l < 0x1E; l++) {
-        char c = *l < 10 ? g_0073E020[*l] : 0;
+        switch ((u8)s) {                 /* (each case reloads the entry) */
+        case 0: {
+            int v = *(volatile int *)l, c = 0;
 
-        if (s == 3 || s == 1) {
+            if (v < 10)
+                c = g_0073E020[v];
+            if (c == 0)
+                func_00217F40(v);
+            break;
+        }
+        case 2: {
+            int v = *(volatile int *)l, c = 0;
+
+            if (v < 10)
+                c = g_0073E020[v];
+            if (c == 0)
+                func_00218070(v);
+            break;
+        }
+        case 1:
+        case 3: {
+            int v = *(volatile int *)l, c = 0;
+
+            if (v < 10)
+                c = g_0073E020[v];
             if (c != 0)
-                func_002180F0(*l);
-        } else if (s == 2) {
-            if (c == 0)
-                func_00218070(*l);
-        } else if (s == 0) {
-            if (c == 0)
-                func_00217F40(*l);
+                func_002180F0(v);
+            break;
+        }
         }
     }
     return 1;
@@ -830,35 +855,56 @@ void func_002C3C00(int k, u8 *data, char v)
     }
 }
 
-/* 0x002C3E20, 0xC4 bytes. Counts the stage objects of kind `*kind` that `fn` accepts. */
+/* 0x002C3E20, 0xC4 bytes, matching. Counts the stage objects of kind `*kind` that `fn` accepts. */
 int func_002C3E20(char *kind, u32 fn, u32 a)
 {
-    u8 *o = PS2_GETP(u8 *, 0x700001D0);
-    u32 n = func_00196A10(), k;
-    int c = 0;
+    int c;
+    u8 *o;
+    u32 k;
+    u32 n;
 
-    for (k = 0; k < n; k++, o += 0x70) {
-        if (func_001FF100(*(u16 *)(o + 0x54), 10) == *kind && ((int (*)(u32, u32))PS2_FUNC(fn))(k, a) != 0)
+    c = 0;
+    o = PS2_GETP(u8 *, 0x700001D0);
+    k = 0;
+    n = func_00196A10();
+    if (n != 0) do {
+        u8 v = func_001FF100(*(u16 *)(o + 0x54), 10);
+
+        if (v == *(u8 *)kind && ((int (*)(u32, u32))PS2_FUNC(fn))(k, a) != 0)
             c++;
-    }
+        k++;
+        o += 0x70;
+    } while (k < n);
     return c;
 }
 
 /* 0x002C49D0, 0x108 bytes. Whether object `o` is the current target switch (it becomes the
  * active one going forward). */
+extern u8 g_004123A0[];                  /* +5 the current target, +0x10 the targets (0x30 bytes) */
+
 int func_002C49D0(u8 *o, char c)
 {
-    u8 *r = g_004123B0[g_004123A5];
+    u8 *r;
+    u32 i = g_004123A0[5];
+    u8 *e = g_004123A0 + i * 0x30 + 0x10;
     u32 v;
 
-    if (r[0x11] != g_004123A5)
+    r = e;
+    if (e[0x11] != i)
         r = 0;
-    v = func_001FF100(*(u16 *)(o + 0x54), 7) & 0xFF;
-    v = v == 0 ? 0x28 : v - 1;
-    if (r == 0 || v != r[0x14])
-        return 0;
-    g_0045D5A0_SET((c == 2 || c == 0) ? o : 0);
-    return 1;
+    v = (u8)func_001FF100(*(u16 *)(o + 0x54), 7);
+    if (v == 0)
+        v = 0x28;
+    else
+        v = v - 1;
+    if (r != 0 && v == r[0x14]) {
+        if (state_on(c))
+            g_0045D5A0_SET(o);
+        else
+            g_0045D5A0_SET(0);
+        return 1;
+    }
+    return 0;
 }
 
 /* ---- "For each stage unit concerned" handlers of the map object kinds (+0x14 of their table

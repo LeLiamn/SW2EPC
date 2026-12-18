@@ -972,13 +972,13 @@ void func_001F5EB0(u8 *o, int go)
 
 /* MISSING ['0x5bc050', '0x5bc054', '0x692da0', '0x692da4'] */
 
-/* 0x00236FC0, 0x7C bytes. */
+/* 0x00236FC0, 0x7C bytes, matching. */
 void func_00236FC0(int p0)
 {
-  u32 lim = (*(u32 *)g_00669F84 + 0xB) * 3;
+  u32 v = *(u32 *)g_00669F84 + 0xB;
 
   g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-  if (((g_7000015C >> 0x10) & 0xFFFF) % 100 < lim)
+  if (((g_7000015C >> 0x10) & 0xFFFF) % 100 < v * 3)
     func_00236DD0(p0);
   else
     func_00237040((unsigned char *)PS2_PTR(p0));

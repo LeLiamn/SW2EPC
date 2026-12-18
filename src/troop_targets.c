@@ -13,6 +13,19 @@
  */
 
 #define SW2E_FILE_TROOP_TARGETS_C
+#ifndef SW2E_PC
+/* the original callers here pass the texture word as 64 bits */
+#define SW2E_OWN_PROTO_func_002CC560
+void func_002CC560(unsigned char *, unsigned long long, int, int, int, int, int, int, int, int, int, int, int, int, int);
+#define SW2E_OWN_PROTO_func_002863E0
+void func_002863E0(unsigned long long, int, int, int, int, int, int);
+/* the outlined text call, as seen here: the last (unused) argument is not passed, the size last */
+#define SW2E_OWN_PROTO_func_002C5160
+void func_002C5160(char *, int, int, int, int, int, float);
+#define CALL_002C5160(s, t, x, y, w, h, a, b) func_002C5160(t, x, y, w, h, a, s)
+#else
+#define CALL_002C5160(s, t, x, y, w, h, a, b) func_002C5160(s, t, x, y, w, h, a, b)
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -27,7 +40,7 @@ void func_002D37C0(int x, int y, int z, int w, int h, int r, int g, int layer, i
 
 int func_0027D960(int layer, u8 *a, u8 *b, int (*fn)(u8 *u, u8 *ctx), u8 *ctx);
 int func_0027E030(u8 *u, u8 *ctx);
-void func_002861D0(int tex, u8 *bank, int x, int y, int layer, int kind);
+void func_002861D0(unsigned long long tex, u8 *bank, int x, int y, int layer, int kind);
 void func_00286230(u8 *bank, int x, int y, int layer, u32 v);
 
 #define SEED (*(u32 *)PS2_PTR(0x7000015C))               /* (scratchpad) the random seed */
@@ -40,6 +53,19 @@ void func_00286230(u8 *bank, int x, int y, int layer, u32 v);
 #define NEAR_LIMIT (*(float *)PS2_PTR(0x70000170))       /* (scratchpad) a squared distance */
 
 /* The font state (0x0056CCA4): four corner colours, then the size at 0x0056CCC0. */
+/* The same through the symbol (one lui per store, as some callers have it). */
+extern u8 g_0056CCA4[];
+#define FONT_COLOUR_G(c) do {                                           \
+        (*(int *)(g_0056CCA4 + 0x0)) = (c);                             \
+        (*(int *)(g_0056CCA4 + 0x4)) = (c);                             \
+        (*(int *)(g_0056CCA4 + 0x8)) = (c);                             \
+        (*(int *)(g_0056CCA4 + 0xC)) = (c);                             \
+    } while (0)
+#define FONT_SIZE_G(v) do {                                             \
+        (*(float *)(g_0056CCA4 + 0x1C)) = (v);                          \
+        (*(float *)(g_0056CCA4 + 0x20)) = (v);                          \
+    } while (0)
+
 #define FONT_COLOUR(c) do {                                             \
         *(int *)PS2_PTR(0x0056CCA4) = (c);                              \
         *(int *)PS2_PTR(0x0056CCA8) = (c);                              \
@@ -433,7 +459,7 @@ int func_0027E030(u8 *u, u8 *ctx)
 
 /* 0x002861D0, 0x58 bytes, matching. Draws icon `kind` (16-pixel cells of a 0x30 x 0x10 strip) of texture
  * `tex` / bank `bank` at (x, y) (func_002CC560). */
-void func_002861D0(int tex, u8 *bank, int x, int y, int layer, int kind)
+void func_002861D0(unsigned long long tex, u8 *bank, int x, int y, int layer, int kind)
 {
     func_002CC560(bank, tex, x, y, 0, 0x30, 0x10, 0, kind << 4, 0x30, 0x10, 0x80, layer, 0, 0);
 }
@@ -470,17 +496,23 @@ void func_00286230(u8 *bank, int x, int y, int layer, u32 v)
     func_001ABCE0(1.0f, 1.0f, bank, ((int)v % 10 & 0xFF) + 0x10, pos, colours + c, layer, 0);
 }
 
+extern u32 g_0042DC10[];     /* PS2 addresses of the weapon names */
+extern u8 g_00428138[];      /* base attack value per weapon */
+extern char g_004407C8[];    /* "%d" */
+
+#pragma push
+#pragma opt_loop_invariants off
 /* 0x00286420, 0x48C bytes. Draws an army attack window at (x, y) for the record `rec` (selected
  * window when `sel`): its weapon name (outlined for kinds 3 / 0x78), the attack value, the weapon
  * icon, the bar, then the eight attack slots (icons of the filled ones, empty ones up to
  * rec[0x12]) with their levels. Records with a kind of 0x7F or more show a single emblem. */
 void func_00286420(int win, int icons, int bank, int x, int y, int layer, u8 *rec, int sel)
 {
+    unsigned long long tex2, tex;
     char text[128];
-    unsigned long long tex, tex2;
     u8 *b;
-    u32 k, n, kind;
-    u32 *names = (u32 *)PS2_PTR(0x0042DC10);
+    u8 n, k;
+    int kind;
 
     if (sel == 0)
         func_002C7310(x, y, 0, 0xEC, 0x40, 0x80, layer);
@@ -490,48 +522,45 @@ void func_00286420(int win, int icons, int bank, int x, int y, int layer, u8 *re
     if (kind >= 0x7F) {
         int e = func_002863C0(PS2_ADDR(&tex), bank);
 
-        func_002863E0((int)tex, e, x + 0x5D, y + 9, 0x30, 0x30, 0);
+        func_002863E0(tex, e, x + 0x5D, y + 9, 0x30, 0x30, 0);
         return;
     }
-    if (kind == 0x78)
-        k = 3;
-    else
-        k = (int)kind % 4 & 0xFF;
-    if (k < 3) {
-        FONT_COLOUR(6);
-        FONT_SIZE(16.0f);
-        func_00146B40((const u8 *)PS2_PTR(names[rec[0]]), x + 0x34, y + 6, 0x80, 0x10, layer, 0);
-        FONT_SIZE(16.0f);
-        FONT_COLOUR(5);
+    k = kind == 0x78 ? 3 : kind % 4;
+    if (k >= 3) {
+        CALL_002C5160(16.0f, (char *)PS2_PTR(g_0042DC10[kind]), x + 0x34, y + 6, 0x80, layer, 0, 0);
     } else {
-        func_002C5160(16.0f, (char *)PS2_PTR(names[kind]), x + 0x34, y + 6, 0x80, layer, 0, 0);
+        FONT_COLOUR_G(6);
+        FONT_SIZE_G(16.0f);
+        func_00146B40((const u8 *)PS2_PTR(g_0042DC10[rec[0]]), x + 0x34, y + 6, 0x80, 0x10, layer, 0);
+        FONT_SIZE_G(16.0f);
+        FONT_COLOUR_G(5);
     }
-    func_001204B0(text, (const char *)PS2_PTR(0x004407C8),
-                  ((u8 *)PS2_PTR(0x00428138))[rec[0]] + (signed char)rec[0x13]);
+    func_001204B0(text, g_004407C8, g_00428138[rec[0]] + (signed char)rec[0x13]);
     func_002C5020(16.0f, text, x + 0xDB, y + 6, layer, 0, 6);
     func_001ABE40((u8 *)PS2_PTR(icons), rec[0], x + 0x10, y + 6, 0, 0x20, 0x18, 0x80, 0, 0);
     func_002CDD90(win, x + 0x10, y + 0x20, 0x18, 0x14, layer, rec[1]);
     b = func_002CC130(&tex2, bank, 0xF, 0);
-    for (k = 0, n = 0; k < 8; k++) {
+    n = 0;
+    for (k = 0; k < 8; k++) {
         if (rec[k + 2] < 10) {
-            func_002861D0((int)tex2, b, x + 0x27 + (n & 3) * 0x2D, y + 0x20 + (n >> 2) * 0xF, layer,
+            func_002861D0(tex2, b, x + 0x27 + n % 4 * 0x2D, y + 0x20 + ((u32)n >> 2) * 0xF, layer,
                           rec[k + 2]);
-            n = (n + 1) & 0xFF;
+            n++;
         }
     }
     while (n < rec[0x12]) {
-        func_002861D0((int)tex2, b, x + 0x27 + (n & 3) * 0x2D, y + 0x20 + (n >> 2) * 0xF, layer, 10);
-        n = (n + 1) & 0xFF;
+        func_002861D0(tex2, b, x + 0x27 + n % 4 * 0x2D, y + 0x20 + ((u32)n >> 2) * 0xF, layer, 10);
+        n++;
     }
     for (k = 0, n = 0; k < 8; k++) {
         if (rec[k + 2] < 10) {
-            func_00286230((u8 *)PS2_PTR(bank), x + 0x27 + (n & 3) * 0x2D, y + 0x23 + (n >> 2) * 0xF,
+            func_00286230((u8 *)PS2_PTR(bank), x + 0x27 + n % 4 * 0x2D, y + 0x23 + ((u32)n >> 2) * 0xF,
                           layer, rec[k + 10]);
-            n = (n + 1) & 0xFF;
+            n++;
         }
     }
 }
-
+#pragma pop
 /* 0x00288660, 0x330 bytes. Draws the help line window at (x, y) for tactic / command `id`:
  * below 0x28 its text (ids whose table entry 0x004281BD + id * 8 is 3 get a frame) and icon
  * (func_002D37C0); 0x28-0x34 the icon of func_002D5CE0 and a text, ids 0x28 and 0x2C with the
@@ -569,29 +598,26 @@ void func_00288660(int a, int b, int x, int y, int layer, int id, int extra)
     }
 }
 
-/* Whether the first entry of `tab` (n bytes) above `from` is at most `to`. */
-static int first_above_u8(const u8 *tab, int n, u32 from, u32 to)
-{
-    int i;
+extern int g_00440670[];     /* weapon kind 0: levels giving a normal attack (7) */
+extern u8 g_00440690[];      /* weapon kind 0: levels giving a charge attack (3) */
+extern int g_004406A0[][2];   /* weapon kind 0: 4 pairs of levels giving a charge attack */
+extern u8 g_00440638[];      /* weapon kind 1: normal (11) */
+extern u8 g_00440648[];      /* weapon kind 1: charge (7) */
+extern u8 g_00440650[];      /* weapon kind 2: normal (7) */
+extern u8 g_00440658[];      /* weapon kind 2: charge (3) */
+extern u8 g_00440660[];      /* weapon kind 2: charge (4) */
+extern u8 g_00440668[];      /* weapon kind 2: special (2) */
+extern u32 g_0043CB24[];     /* "Attack Growth: " */
+extern u32 g_0043CB28[];     /* "Normal" */
+extern u32 g_0043CB2C[];     /* "Charge" */
+extern u32 g_0043CB30[];     /* "Special" */
+extern char g_00440808[];    /* "%s%s\n" */
+extern char g_00440810[];    /* "%s%s" */
 
-    for (i = 0; i < n; i++)
-        if (from < tab[i])
-            return tab[i] <= to;
-    return 0;
-}
+#pragma push
+#pragma opt_unroll_loops on
 
-/* The same over n ints. */
-static int first_above_int(const int *tab, int n, int from, int to)
-{
-    int i;
-
-    for (i = 0; i < n; i++)
-        if (from < tab[i])
-            return tab[i] <= to;
-    return 0;
-}
-
-/* 0x0028CC20, 0x4AC bytes. Writes into `out` the "attack growth" text for going from level
+/* 0x0028CC20, 0x4AC bytes, matching. Writes into `out` the "attack growth" text for going from level
  * `from` to level `to` with weapon kind `mode` (0-2): the kinds of attacks gained (normal, charge,
  * special), from the level tables at 0x00440638-0x004406BF. Returns `out`. */
 char *func_0028CC20(u8 to, u8 from, int mode, char *out)
@@ -600,62 +626,114 @@ char *func_0028CC20(u8 to, u8 from, int mode, char *out)
     int normal = 0, charge = 0, special = 0;
     int i, j;
 
-    if (mode == 2) {
-        normal = first_above_u8((const u8 *)PS2_PTR(0x00440650), 7, from, to);
-        if (first_above_u8((const u8 *)PS2_PTR(0x00440658), 3, from, to))
-            charge = 1;
-        if (first_above_u8((const u8 *)PS2_PTR(0x00440660), 4, from, to))
-            charge = 1;
-        for (i = 0; i < 2; i++) {
-            u32 t = ((const u8 *)PS2_PTR(0x00440668))[i];
+    switch (mode) {
+    case 0:
+        for (i = 0; i < 7; i++) {
+            if (from < g_00440670[i]) {
+                if (to < g_00440670[i])
+                    break;
+                normal = 1;
+                break;
+            }
+        }
+        for (i = 0; i < 3; i++) {
+            if (from < g_00440690[i]) {
+                if (to < g_00440690[i])
+                    break;
+                charge = 1;
+                break;
+            }
+        }
+        if (charge)
+            break;
+        for (i = 0; i < 4; i++) {
+            for (j = 0; j < 2; j++) {
+                int t = g_004406A0[i][j];
 
-            if (from < t && t <= to) {
+                if (from < t) {
+                    if (to < t)
+                        break;
+                    charge = 1;
+                }
+            }
+            if (charge == 1)
+                break;
+        }
+        break;
+    case 1:
+        for (i = 0; i < 11; i++) {
+            if (from < g_00440638[i]) {
+                if (to < g_00440638[i])
+                    break;
+                normal = 1;
+                break;
+            }
+        }
+        for (i = 0; i < 7; i++) {
+            if (from < g_00440648[i]) {
+                if (to < g_00440648[i])
+                    break;
+                charge = 1;
+                break;
+            }
+        }
+        break;
+    case 2:
+        for (i = 0; i < 7; i++) {
+            if (from < g_00440650[i]) {
+                if (to < g_00440650[i])
+                    break;
+                normal = 1;
+                break;
+            }
+        }
+        for (i = 0; i < 3; i++) {
+            if (from < g_00440658[i]) {
+                if (to < g_00440658[i])
+                    break;
+                charge = 1;
+                break;
+            }
+        }
+        for (i = 0; i < 4; i++) {
+            if (from < g_00440660[i]) {
+                if (to < g_00440660[i])
+                    break;
+                charge = 1;
+                break;
+            }
+        }
+        for (i = 0; i < 2; i++) {
+            int t = g_00440668[i];
+
+            if (from < t && !(to < t)) {
                 special = 1;
                 break;
             }
         }
-    } else if (mode == 1) {
-        normal = first_above_u8((const u8 *)PS2_PTR(0x00440638), 11, from, to);
-        charge = first_above_u8((const u8 *)PS2_PTR(0x00440648), 7, from, to);
-    } else if (mode == 0) {
-        normal = first_above_int((const int *)PS2_PTR(0x00440670), 7, from, to);
-        charge = first_above_u8((const u8 *)PS2_PTR(0x00440690), 3, from, to);
-        if (!charge) {
-            const int *pairs = (const int *)PS2_PTR(0x004406A0);
-
-            for (i = 0; i < 4; i++) {
-                for (j = 0; j < 2; j++) {
-                    int t = pairs[i * 2 + j];
-
-                    if ((int)from < t) {
-                        if ((int)to < t)
-                            break;
-                        charge = 1;
-                    }
-                }
-                if (charge)
-                    break;
-            }
-        }
+        break;
     }
     for (i = 0; i < 0x100; i++)
         list[i] = 0;
     if (normal) {
-        func_001204B0(out, (const char *)PS2_PTR(charge || special ? 0x00440808 : 0x00440810), list,
-                      (const char *)PS2_PTR(*(u32 *)PS2_PTR(0x0043CB28)));    /* "Normal" */
+        const char *name = (const char *)PS2_PTR(g_0043CB28[0]);    /* "Normal" */
+
+        func_001204B0(out, charge || special ? g_00440808 : g_00440810, list, name);
         func_00120928(list, out);
     }
     if (charge) {
-        func_001204B0(out, (const char *)PS2_PTR(special ? 0x00440808 : 0x00440810), list,
-                      (const char *)PS2_PTR(*(u32 *)PS2_PTR(0x0043CB2C)));    /* "Charge" */
+        const char *name = (const char *)PS2_PTR(g_0043CB2C[0]);    /* "Charge" */
+
+        func_001204B0(out, special ? g_00440808 : g_00440810, list, name);
         func_00120928(list, out);
     }
     if (special) {
-        func_001204B0(out, (const char *)PS2_PTR(0x00440810), list,
-                      (const char *)PS2_PTR(*(u32 *)PS2_PTR(0x0043CB30)));    /* "Special" */
+        func_001204B0(out, g_00440810, list,
+                      (const char *)PS2_PTR(g_0043CB30[0]));    /* "Special" */
         func_00120928(list, out);
     }
-    func_001204B0(out, (const char *)PS2_PTR(0x00440810),
-                  (const char *)PS2_PTR(*(u32 *)PS2_PTR(0x0043CB24)), list);  /* "Attack Growth: " */
+    func_001204B0(out, g_00440810,
+                  (const char *)PS2_PTR(g_0043CB24[0]), list);  /* "Attack Growth: " */
     return out;
 }
+#pragma pop

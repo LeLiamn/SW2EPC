@@ -122,13 +122,24 @@ void func_001A9030(void)
 
 /* 0x001A9140, 0x204 bytes. Loads the portraits needed by the players' officers (eight each, all
  * four variants) and 0x22-0x32. */
+#ifndef SW2E_PC
+extern u64 g_0068F0F0[];                /* reached from 0x0068F0F0: +0x2E0 the portraits' buffer */
+#endif
+
+#pragma push
+#pragma opt_unroll_loops on
 void func_001A9140(void)
 {
+    int k;
+    int n;
     int used[0x40];
-    int n = 0, p, s, k;
+    u32 s;
+    u32 p;
+    int v;
 
     func_00118850((unsigned char *)(g_0068F10C), 0x2C4);
     func_00118850((unsigned char *)(used), 0x100);
+    n = 0;
     for (p = 0; p < 2; p++) {
         for (s = 0; s < 8; s++) {
             int o = func_003620E0(p, s);
@@ -146,20 +157,25 @@ void func_001A9140(void)
 
         f[0] = file;
         f[1] = file + 0x10;
+#ifndef SW2E_PC
+        d = *(u8 **)((u8 *)g_0068F0F0 + 0x2E0);
+#else
         d = g_0068F3D0;
+#endif
         for (k = 0; k < 0x39; k++) {
             if (used[k] == 0)
                 continue;
-            if (k < 0x22 || k > 0x32) {
-                for (s = 0; s < 4; s++)
-                    d = func_001A8F30(f, d, k, s);
-            } else {
+            if (k >= 0x22 && k < 0x33) {
                 d = func_001A8F30(f, d, k, 0);
+            } else {
+                for (v = 0; v < 4; v++)
+                    d = func_001A8F30(f, d, k, v);
             }
         }
         func_00102EC0(file);
     }
 }
+#pragma pop
 
 /* 0x001A9350, 0x48 bytes, matching. Frees the portraits. */
 void func_001A9350(void)
@@ -315,7 +331,25 @@ void func_001AA2C0(u8 *f, int layer)
 }
 
 /* 0x001AA320, 0xD8 bytes, matching. The width at size `size` of character `c` of font `font` (+0x14 its
- * count, +0x18 its widths, +0x20 / +0x24 the scale), or above 0x2D0 of officer name `c`. */
+ * count, +0x18 its widths, +0x20 / +0x24 the scale), or above 0x2D0 of officer name `c`.
+ * The original lists the float last (same registers: a0-a1 then f12; its callers schedule the
+ * f12 move last); the PC build keeps the order of sw2e_protos.h. Same body twice. */
+#ifndef SW2E_PC
+int func_001AA320(u8 *font, u32 c, float size)
+{
+    if (c <= 0x2D0) {
+        if (*(u32 *)(font + 0x14) <= c)
+            return 0;
+        {
+            float w = (float)(*(u16 *)(font + 0x24) * (PS2_LOADP(u8 *, (font + 0x18)))[c]
+                              / *(u16 *)(font + 0x20));
+            return (int)(w * size / 20.0f);
+        }
+    }
+    return func_00146D00(size, (const unsigned char *)(func_0019B0C0(c)), (int)(size * 72.0f / 20.0f));
+}
+#define CHAR_W(f, font, c) func_001AA320(font, c, f)
+#else
 int func_001AA320(float size, u8 *font, u32 c)
 {
     if (c <= 0x2D0) {
@@ -326,11 +360,11 @@ int func_001AA320(float size, u8 *font, u32 c)
                               / *(u16 *)(font + 0x20));
             return (int)(w * size / 20.0f);
         }
-
-
     }
     return func_00146D00(size, (const unsigned char *)(func_0019B0C0(c)), (int)(size * 72.0f / 20.0f));
 }
+#define CHAR_W(f, font, c) func_001AA320(f, font, c)
+#endif
 
 /* A font (0x004053C0 the text font, 0x004053F0 the names' font). */
 typedef struct {
@@ -499,6 +533,30 @@ int func_001AB190(float size, float h, u8 *p, u32 id, float *pos, int col, int a
 
 /* 0x001AB1D0, 0x1C4 bytes, matching. Name `n`, a gap and title `t` (when they differ) from point `pos`
  * (moved past them). The width goes to `out` (when given). Returns the packets used. */
+#ifndef SW2E_PC
+/* The original order (floats among the ints): its callers set the arguments up in this order. */
+int func_001AB1D0(u8 *p, u32 t, u32 n, float *pos, int col, int a, float size, int flat, float h, float *out)
+{
+    float x = pos[0], w;
+    int k = func_001AB190(size, h, p, n, pos, col, a, flat, &w);
+
+    if (flat != 0)
+        pos[0] += w + (float)(int)(size * 8.0f / 20.0f);
+    else
+        pos[0] += (float)(int)(size * 8.0f / 20.0f) * 0.8f + w + 0.0f;
+
+    if (t != n) {
+        k += func_001AB190(size, h, p + k * 0x50, func_0019AE90(t), pos, col, a, flat, &w);
+        pos[0] = pos[0] + w;
+    }
+    if (out != 0)
+        *out = pos[0] - x;
+    return k;
+}
+#define NAME_TITLE(size, h, p, t, n, pos, col, a, flat, out) \
+    func_001AB1D0(p, t, n, pos, col, a, size, flat, h, out)
+#else
+/* The PC build keeps the order of sw2e_protos.h (same body). */
 int func_001AB1D0(float size, float h, u8 *p, u32 t, u32 n, float *pos, int col, int a,
                   int flat, float *out)
 {
@@ -518,24 +576,26 @@ int func_001AB1D0(float size, float h, u8 *p, u32 t, u32 n, float *pos, int col,
         *out = pos[0] - x;
     return k;
 }
+#define NAME_TITLE(size, h, p, t, n, pos, col, a, flat, out) \
+    func_001AB1D0(size, h, p, t, n, pos, col, a, flat, out)
+#endif
 
-/* 0x001AB3A0, 0x88 bytes. The width of record `rec`'s title with a gap and character 0x1DD. */
+/* 0x001AB3A0, 0x88 bytes, matching. The width of record `rec`'s title with a gap and character 0x1DD. */
 int func_001AB3A0(float size, u8 *font, u8 *rec)
 {
     u32 t = func_0019AE90(func_003629E0(PS2_ADDR(rec)));
 
-    int w = func_001AA320(size, font, t);
+    int w = CHAR_W(size, font, t);
 
     w += (int)(size * 8.0f / 20.0f);
-    return w + func_001AA320(size, font, 0x1DD);
+    return w + CHAR_W(size, font, 0x1DD);
 }
 
-/* 0x001AB430, 0xB0 bytes. Draws record `rec`'s title and character 0x1DD. */
+/* 0x001AB430, 0xB0 bytes, matching. Draws record `rec`'s title and character 0x1DD. */
 int func_001AB430(float size, float h, u8 *p, u8 *rec, float *pos, int col, int a, int flat,
                   float *out)
 {
-    return func_001AB1D0(size, h, p, 0x1DD, func_0019AE90(func_003629E0(PS2_ADDR(rec))), pos, col, a, flat,
-                         out);
+    return NAME_TITLE(size, h, p, 0x1DD, func_0019AE90(func_003629E0(PS2_ADDR(rec))), pos, col, a, flat, out);
 }
 
 extern int g_0045D1C8;                   /* (small data) 1: textures at the second place */

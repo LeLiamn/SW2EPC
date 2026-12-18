@@ -1919,16 +1919,21 @@ int func_00240DB0(int param_1)
     }
     return 0;
 }
-/* 0x00240E20, 0x44 bytes. */
+/* 0x00240E20, 0x44 bytes, matching. */
 int func_00240E20(int param_1)
 {
     int ok = *(int *)PS2_PTR((param_1 + 0x118)) < 0x3C;
 
     if (!ok)
         return 0;
-    ok = *(u16 *)PS2_PTR(*(int *)PS2_PTR(param_1 + 0x210)) == 5;
-    if (ok)
-        ok = !(*(int *)PS2_PTR(param_1 + 0x1E0 + 0x40) < 3);
+    {
+        int b;
+
+        ok = *(u16 *)PS2_PTR(*(int *)PS2_PTR(param_1 + 0x210)) == 5;
+        b = param_1 + 0x1E0;
+        if (ok)
+            ok = !(*(int *)PS2_PTR(b + 0x40) < 3);
+    }
     return ok;
 }
 

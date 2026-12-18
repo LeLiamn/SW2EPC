@@ -719,21 +719,28 @@ void func_003C1990(void)
 /* 0x003C19D0, 0x1A0 bytes. Force `f`'s regions linked to its ruler's region. */
 void func_003C19D0(int f)
 {
-    int home = func_002F5CC0(func_002F8F20(f)), n = 1, i = 0;
+    int home = func_002F5CC0(func_002F8F20(f)), n, i;
 
     func_003C1990();
     g_007BEBD0[0] = home;
+    i = 0;
+    n = 1;
     do {
         int r = g_007BEBD0[i++], j;
 
         for (j = 0; j < 6; j++) {
-            int x = func_0030AD20(r, j), o, seen = 0, k;
+            int x = func_0030AD20(r, j), o, k, seen;
 
-            if (x < 0 || x >= func_0030AB90())
+            if (!force_ok(x))
                 continue;
             o = func_0030AFF0(x);
-            if (o < 0 || o >= func_0030AB90() || x == home || o != f)
+            if (!force_ok(o))
                 continue;
+            if (x == home)
+                continue;
+            if (o != f)
+                continue;
+            seen = 0;
             for (k = 0; k < n; k++) {
                 if (x == g_007BEBD0[k])
                     seen = 1;
@@ -1096,20 +1103,22 @@ int func_003C2A60(int kind)
     return -1;
 }
 
-/* 0x003C2AE0, 0x17C bytes. Whether officers `a` and `b` (neither ruler of the player's force or
+/* 0x003C2AE0, 0x17C bytes, matching. Whether officers `a` and `b` (neither ruler of the player's force or
  * of the other one) face each other as their sides' only one. */
 int func_003C2AE0(int a, int b)
 {
-    int t[2], k;
+    int t[2] = {0}, k, r;   /* the original reloads t[k] after each call (volatile reads) */
 
     t[0] = a;
     t[1] = b;
     for (k = 0; k < 2; k++) {
         if (func_003C0790(t[k]) == 0)
             return 0;
-        if (func_002F9260(func_00327D50()) == t[k])
+        r = func_002F9260(func_00327D50());
+        if (r == *(volatile int *)&t[k])
             return 0;
-        if (func_002F9260(func_0032EB00()) == t[k])
+        r = func_002F9260(func_0032EB00());
+        if (r == *(volatile int *)&t[k])
             return 0;
     }
     if ((func_003C27A0(0, a, 0x19F, 0x19F, 0x19F) == 1 && func_003C27A0(1, b, 0x19F, 0x19F, 0x19F) == 1)
@@ -1118,7 +1127,8 @@ int func_003C2AE0(int a, int b)
     return 0;
 }
 
-extern int g_0045D0D0[4];                /* (small data) two best scores and officers */
+typedef struct { int a, b; } IntPair2;
+extern IntPair2 g_0045D0D0, g_0045D0D8;   /* (small data) the two best scores, their officers */
 extern int g_0045D834;                   /* (small data) */
 extern int g_00669DB8[];
 
@@ -1167,32 +1177,36 @@ int func_003C2DD0(u32 a, u32 b)
     return 0;
 }
 
-/* 0x003C2E90, 0x138 bytes. Whether officer `o` is side 0's best (or, unless `best`, second best)
+/* 0x003C2E90, 0x138 bytes, matching. Whether officer `o` is side 0's best (or, unless `best`, second best)
  * by func_0036BA20. */
 int func_003C2E90(int o, int best)
 {
-    int s1 = g_0045D0D0[0], s2 = g_0045D0D0[1], o1 = g_0045D0D0[2], o2 = g_0045D0D0[3], k;
+    IntPair2 s = *(IntPair2 *)&g_0045D0D0;
+    IntPair2 w = *(IntPair2 *)&g_0045D0D8;
+    int k;
 
     if (func_003C0790(o) == 0)
         return 0;
-    for (k = 0; k < 6; k++) {
+    for (k = 0; k <= 5; k++) {
         if (func_0036B940(0, k) == 0) {
             int x = func_00337A10(func_00362160(0, k)), v = func_0036BA20(0, k);
 
-            if (s1 < v) {
-                s2 = s1;
-                o2 = o1;
-                o1 = x;
-                s1 = v;
-            } else if (s2 < v) {
-                o2 = x;
-                s2 = v;
+            if (s.a < v) {
+                s.b = s.a;
+                w.b = w.a;
+                w.a = x;
+                s.a = v;
+            } else if (s.b < v) {
+                s.b = v;
+                w.b = x;
             }
         }
     }
-    if (best == 0)
-        return o1 == o || o2 == o;
-    return o1 == o;
+    if (best != 0)
+        return w.a == o;
+    if (w.a == o || w.b == o)
+        return 1;
+    return 0;
 }
 
 /* 0x003C2FD0, 0x64 bytes, matching. The player's force's officers. */

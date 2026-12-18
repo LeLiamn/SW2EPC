@@ -2003,7 +2003,9 @@ void func_003E4DA0(void)
 
     if (p == 0)
         return;
-    if (*(int *)(p + 0x10) == 5) {
+    if (*(int *)(p + 0x10) != 5)
+        return;
+    {
         u8 *w = func_002EE590();
 
         g_007BF770_SET(w);

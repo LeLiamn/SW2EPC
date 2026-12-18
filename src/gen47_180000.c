@@ -104,6 +104,14 @@ extern u8 g_007BBE80[0x18];
 
 #include "sw2e_mem.h"
 
+#ifndef SW2E_PC
+/* The original callers here list the floats among the ints (same registers). */
+#define SW2E_OWN_PROTO_func_001ABCE0
+void func_001ABCE0(unsigned char *, int, float *, const unsigned int *, float, float, int, int);
+#define DRAW_NAME(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(p, id, pos, rgba, f1, f2, a, b)
+#else
+#define DRAW_NAME(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(f1, f2, p, id, pos, rgba, a, b)
+#endif
 #include "sw2e_protos.h"
 extern u8 g_0076EEE0[];
 extern u8 g_00442990[];
@@ -1409,7 +1417,7 @@ void func_002CD920(u32 *param_1, int param_2, int param_3, int param_4)
 
 
 
-/* 0x002CFA00, 0x178 bytes. */
+/* 0x002CFA00, 0x178 bytes, matching. */
 void func_002CFA00(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10, int param_11, int param_12)
 {
     u8 rgba[4];
@@ -1434,7 +1442,7 @@ void func_002CFA00(int param_1, int param_2, int param_3, int param_4, int param
             rgba[1] = 0x40;
             rgba[2] = 0x40;
         }
-        func_001ABCE0(1.0f, 1.0f, (unsigned char *)PS2_PTR(param_1), *(short *)PS2_PTR((g_0045CF50 + 4)) + param_9,
+        DRAW_NAME(1.0f, 1.0f, (unsigned char *)PS2_PTR(param_1), *(short *)PS2_PTR((g_0045CF50 + 4)) + param_9,
                       (void *)pos, (void *)rgba, param_8, 0);
     }
     if (param_9 < 10) {

@@ -680,7 +680,10 @@ static inline int box1_open(void)
 int func_002A4600(float dt)
 {
     int pressed = pad1_pressed();
-    int pressed2 = pad2_pressed();              /* (read but not used, as in the original) */
+    /* pad 2's pressed buttons: read but not used (the original keeps the ready test) */
+    int pressed2 = (unsigned short)(((*(volatile u8 *)&g_00500700[1].ready & 1)
+                                     ? (*(volatile u8 *)&g_00500700[1].connected & 1) == 1 : 0)
+                                    ? g_00500700[1].pressed : 0);
 
     func_00376450();
     if (func_00102960(0) == 0)

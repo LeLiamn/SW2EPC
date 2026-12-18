@@ -1641,9 +1641,10 @@ int func_002F7900(u32 i, u32 j)
                 continue;
         } else if ((u32)(g - 5) < 4) {
             int bad = 0;
+            u32 *p = g_00414580[g];
 
-            for (a = 0; a < 3; a++) {
-                if (g_00414580[g][a] != 0x19F && func_002F4A70(g_00414580[g][a]) != 7) {
+            for (a = 0; a < 3; a++, p++) {
+                if (*p != 0x19F && func_002F4A70(*p) != 7) {
                     bad = 1;
                     break;
                 }
@@ -1651,11 +1652,18 @@ int func_002F7900(u32 i, u32 j)
             if (bad)
                 continue;
         }
-        for (a = 0; a < 3; a++) {
-            if (i == g_00414580[g][a]) {
-                for (b = 0; b < 3; b++) {
-                    if (j == g_00414580[g][b])
-                        return 1;
+        {
+            u32 *row = g_00414580[g];
+            u32 *pa = row;
+
+            for (a = 0; a < 3; a++, pa++) {
+                if (i == *pa) {
+                    u32 *pb = row;
+
+                    for (b = 0; b < 3; b++, pb++) {
+                        if (j == *pb)
+                            return 1;
+                    }
                 }
             }
         }

@@ -64,6 +64,12 @@ extern struct {
         if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)                   \
             g_0045D89C = (scene);                                       \
     } while (0)
+/* The same with the reloads of the original (volatile reads give its code). */
+#define SM_V(f) (*(volatile int *)&g_0045D880.f)
+#define LEAVE_IF_NONE_V(scene) do {                                     \
+        if (SM_V(return_to) >= 0x18 && SM_V(requested) >= 0x18)         \
+            SM_V(return_to) = (scene);                                  \
+    } while (0)
 #define GO_TO_NEXT_SCENE() do {                                         \
         if (g_0045D8A0 < 0x18 && g_0045D898 != g_0045D8A0) {            \
             g_0045D894 = g_0045D898;                                    \
@@ -1832,6 +1838,22 @@ void func_001D5730(SoldierGroup *group)
     }
 }
 
+/* A group's timer: counts down, 1 once it is out. */
+static inline int grp_tick(SoldierGroup *g)
+{
+    if (g->timer > 0) {
+        g->timer--;
+        return 0;
+    }
+    return 1;
+}
+
+/* No busy flag set. */
+static inline int grp_idle(u32 f)
+{
+    return !(f & 0x8C40002);
+}
+
 /* 0x001D58C0, 0x1F4 bytes. Runs the soldier groups (not in the flagged phase): targets, retreat
  * decisions (on a timer), player proximity events and timed groups. */
 void func_001D58C0(void)
@@ -1847,28 +1869,25 @@ void func_001D58C0(void)
         if ((g->flags & 1) && leader != 0 && (*(u32 *)(leader + 0x80) & 8)) {
             u8 kind = leader[0x79];
             u32 flags;
-            int active = 0;
+            int active;
 
             if ((*(u32 *)(leader + 0x80) & 0x4001B0) == 0)
                 func_001D5730(g);
             flags = *(u32 *)(leader + 0x80);
-            if ((flags & 1) != 0 && (flags & 0x8C40002) == 0)
+            active = 0;
+            if ((flags & 1) != 0 && grp_idle(flags))
                 active = 1;
             if (active && (flags & 0x1B0) == 0 && kind == 0 && (flags & 0x800) != 0) {
-                if (g->timer < 1)
+                if (grp_tick(g))
                     func_001D5470(g, leader);
-                else
-                    g->timer--;
             }
             if ((g->flags & 2) && (g->flags & 4) == 0 && (*(u32 *)(leader + 0x80) & 0x20000) &&
                 (*(u32 *)(leader + 0x80) & 0x400))
                 func_001D52A0(g, leader);
             if (g->flags & 8) {
-                if (g->timer < 1) {
+                if (grp_tick(g)) {
                     func_001D4C20(g, 0);
                     g->flags &= ~8u;
-                } else {
-                    g->timer--;
                 }
             }
         }
@@ -2018,11 +2037,11 @@ int func_001D6920(float dt, int *still)
     return g_0045D3C0 - dt < 88.0f;
 }
 
-/* 0x001D6A60, 0xD8 bytes. End of the phase-4 sequence: on to scene 7 (an intro). */
+/* 0x001D6A60, 0xD8 bytes, matching. End of the phase-4 sequence: on to scene 7 (an intro). */
 void func_001D6A60(void)
 {
     g_00730398[0] |= 8;
     g_00669F60 |= 0x100000;
-    LEAVE_IF_NONE(7);
+    LEAVE_IF_NONE_V(7);
     GO_TO_NEXT_SCENE();
 }

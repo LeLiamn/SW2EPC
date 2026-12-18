@@ -3418,32 +3418,25 @@ void func_00395AC0(void)
 /* 0x00398D60, 0x164 bytes. */
 void func_00398D60(int param_1, int param_2, int param_3)
 {
-    int iVar4;
-    int iVar5;
-    int uVar1;
-    unsigned long long uVar2;
-    unsigned long long uVar3;
+    u8 a;
+    int y;
+    int x;
+    u8 *p;
 
-  
-  func_00106C90((*(unsigned long long *)(g_0068F0F8 + 0x0)),0x3f5b);
-  uVar1 = func_002C5AE0(g_00799A20);
-  iVar5 = param_2 + ((g_00459B60 + 0x4))[param_3 * 2] + -4;
-  iVar4 = param_1 + ((g_00459B60 + 0x0))[param_3 * 2] + -4;
-  uVar2 = PS2_ADDR(func_0030D7D0());
-  uVar3 = func_00397B00(iVar5);
-  func_001ABE40((unsigned char *)PS2_PTR(uVar2),0x59,iVar4,uVar3,0,0xa0,0x1c,0x80, 1, 0);
-  uVar2 = PS2_ADDR(func_001050F0());
-  *(unsigned long long *)PS2_PTR(((int)uVar2 + 0x10)) = 0x48;
-  *(unsigned long long *)PS2_PTR(((int)uVar2 + 0x18)) = 0x43;
-  func_00105230((unsigned char *)PS2_PTR(uVar2),1);
-  uVar2 = PS2_ADDR(func_0030D7D0());
-  uVar3 = func_00397B00(iVar5);
-  func_001ABE40((unsigned char *)PS2_PTR(uVar2),0x59,iVar4,uVar3,0,0xa0,0x1c,uVar1, 1, 0);
-  uVar2 = PS2_ADDR(func_001050F0());
-  *(unsigned long long *)PS2_PTR(((int)uVar2 + 0x10)) = 0x8000000044;
-  *(unsigned long long *)PS2_PTR(((int)uVar2 + 0x18)) = 0x43;
-  func_00105230((unsigned char *)PS2_PTR(uVar2),1);
-  return;
+    func_00106C90(*(unsigned long long *)PS2_PTR(0x0068F0F8), 0x3F5B);
+    a = func_002C5AE0(g_00799A20);
+    y = param_2 + ((int *)PS2_PTR(0x00459B64))[param_3 * 2] - 4;
+    x = param_1 + ((int *)PS2_PTR(0x00459B60))[param_3 * 2] - 4;
+    func_001ABE40(func_0030D7D0(), 0x59, x, func_00397B00(y), 0, 0xA0, 0x1C, 0x80, 1, 0);
+    p = func_001050F0();
+    *(unsigned long long *)(p + 0x10) = 0x48;
+    *(unsigned long long *)(p + 0x18) = 0x43;
+    func_00105230(p, 1);
+    func_001ABE40(func_0030D7D0(), 0x59, x, func_00397B00(y), 0, 0xA0, 0x1C, a, 1, 0);
+    p = func_001050F0();
+    *(unsigned long long *)(p + 0x10) = (unsigned long long)0x80 << 32 | 0x44;
+    *(unsigned long long *)(p + 0x18) = 0x43;
+    func_00105230(p, 1);
 }
 
 /* 0x0039BD40, 0x74 bytes, matching. */

@@ -2106,12 +2106,12 @@ int func_0016A3D0(Unit *u, Unit *v, u8 *hit)
     return 1;
 }
 
-/* 0x0016A6E0, 0x134 bytes. Wears down a struggle (+0x157 by 1-3 per hit, +0x194 by 5 x `n`);
+/* 0x0016A6E0, 0x134 bytes, matching. Wears down a struggle (+0x157 by 1-3 per hit, +0x194 by 5 x `n`);
  * when either runs out, the unit breaks free (an effect of kind 6 at its point). */
 void func_0016A6E0(Unit *u, u8 *hit, void *a, short n)
 {
     u8 *h = PTR(PS2_LOADP(u8 *, u + 0x210), 0x14);
-    u16 d;
+    u8 d;
     short m;
     int fl;
 
@@ -2121,8 +2121,8 @@ void func_0016A6E0(Unit *u, u8 *hit, void *a, short n)
         d = 2;
     else
         d = 1;
-    if ((u8)d < *(u8 *)(u + 0x157))
-        *(u8 *)(u + 0x157) = *(u8 *)(u + 0x157) - d;
+    if (*(u8 *)(u + 0x157) > (u8)d)
+        *(u8 *)(u + 0x157) -= d;
     else
         *(u8 *)(u + 0x157) = 0;
     m = n * 5;
@@ -2362,7 +2362,7 @@ void func_0016AFE0(Unit *u, u8 alpha)
 }
 #pragma pop
 
-/* 0x0016B230, 0x26C bytes. A unit opens a box: at random 10% heals 50, 40% doubles its attack
+/* 0x0016B230, 0x26C bytes, matching. A unit opens a box: at random 10% heals 50, 40% doubles its attack
  * (+0x98, flag 0x8000000), 40% its defence (+0x9C, flag 0x10000000), 10% +0xA9 (flag
  * 0x20000000), each for 500 frames (+0xA4); a message, and the players' display. */
 void func_0016B230(Unit *u, u8 alpha)
@@ -2381,8 +2381,10 @@ void func_0016B230(Unit *u, u8 alpha)
     p = o + 0x98;              /* +0 attack, +4 defence, +0xC timer, +0x11 */
     r = (RANDOM() & 0xFFFF) % 100;
     if (r < 10) {
-        t = (short)(g[1] + 0x32) < g[0] ? (short)(g[1] + 0x32) : g[0];
-        w = (short)(g[0] < t ? g[0] : t) > 0 ? (short)(g[0] < t ? g[0] : t) : 0;
+        short top = g[0];
+
+        t = (short)(g[1] + 0x32) < top ? (short)(g[1] + 0x32) : top;
+        w = (short)(top < t ? top : t) > 0 ? (short)(top < t ? top : t) : 0;
         g[1] = w;
         if (g[2] < w)
             g[2] = w;

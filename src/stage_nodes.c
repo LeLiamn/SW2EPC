@@ -188,23 +188,26 @@ float func_001F5900(u8 *r)
  * grid (snapped, then 0x001F6070 / 0x001F5EB0), 0 for the others (+0x69 |= 7). */
 int func_001F62C0(u8 *r)
 {
-    u16 id = *(u16 *)(r + 0x54);
+    u8 k;
 
-    if (func_001FF1B0(id) == 0) {
-        if (func_001FF200(id) != 0)
-            r[0x68] = 0xC;
-        func_001F5900(r);
-        func_001F5EB0(r, func_001F6070(r));
-        return 1;
+    if (func_001FF1B0(*(u16 *)(r + 0x54)) != 0) {
+        k = func_001FF100(*(u16 *)(r + 0x54), 10);
+        if (k == 0x1C)
+            r[0x68] = 0xF;
+        else if (k == 0x23)
+            r[0x68] = 0xD;
+        else if (k == 0x40)
+            r[0x68] = 0xE;
+        else
+            r[0x68] = 0x10;
+        r[0x69] |= 7;
+        return 0;
     }
-    switch (func_001FF100(id, 10)) {
-    case 0x1C: r[0x68] = 0xF; break;
-    case 0x23: r[0x68] = 0xD; break;
-    case 0x40: r[0x68] = 0xE; break;
-    default:   r[0x68] = 0x10; break;
-    }
-    r[0x69] |= 7;
-    return 0;
+    if (func_001FF200(*(u16 *)(r + 0x54)) != 0)
+        r[0x68] = 0xC;
+    func_001F5900(r);
+    func_001F5EB0(r, func_001F6070(r));
+    return 1;
 }
 
 /* 0x001F67B0, 0x1B8 bytes. Starts the object's effects (info byte 7: kind + 1, 0 none) at each

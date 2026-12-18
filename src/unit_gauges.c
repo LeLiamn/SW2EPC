@@ -21,6 +21,8 @@ extern u8 g_00669D60[];
 extern u8 g_006A3A30[][0xC0];
 extern float g_00410B30[], g_00410B40[];   /* speed factors by kind (floats) */
 extern u16 g_00410B50[][5];
+/* (the original reaches each column of g_00410B50 through its own symbol) */
+extern u16 g_00410B52[][5], g_00410B54[][5], g_00410B56[][5], g_00410B58[][5];
 extern int g_0045D3E0;                   /* (small data) the player */
 extern u8 *g_0045D530[2], *g_0045D538[2];
 
@@ -111,26 +113,30 @@ int func_002713A0(u8 *u)
 }
 #pragma pop
 
-/* 0x00271440, 0x100 bytes. The unit's idle motion by its state. */
-u16 func_00271440(u8 *u)
-{
-    int low = func_002713A0(u);
-    u16 *t = g_00410B50[u[0x182]];
-
-    if ((KIND_FLAGS(u, 0x18) & 0x8000000) == 0) {
-        if ((u[0x19D] & 0x20) != 0)
-            return t[2];
-        return low == 0 ? t[0] : t[1];
-    }
-    return low == 0 ? t[3] : t[4];
-}
-
 /* A flag byte: the original tests its bits as signed one-bit fields (LSB first). */
 typedef struct {
     signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
 } Bits8;
 
 #define SBIT(lv, n) (((Bits8 *)&(lv))->f##n)
+
+/* 0x00271440, 0x100 bytes, matching. The unit's idle motion by its state. */
+u16 func_00271440(u8 *u)
+{
+    int low = func_002713A0(u);
+    u32 i = u[0x182];
+
+    if ((KIND_FLAGS(u, 0x18) & 0x8000000) != 0) {
+        if (low != 0)
+            return g_00410B58[i][0];
+        return g_00410B56[i][0];
+    }
+    if (SBIT(u[0x19D], 5))
+        return g_00410B54[i][0];
+    if (low != 0)
+        return g_00410B52[i][0];
+    return g_00410B50[i][0];
+}
 
 /* 0x00271540, 0x74 bytes, matching. */
 int func_00271540(u8 *u)

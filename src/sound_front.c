@@ -648,10 +648,11 @@ int func_0023B650(void)
 {
     BankObj *o = BK;
     u8 *e = (u8 *)PS2_PTR(o->objs);
+    u32 j;
     int *out = (int *)PS2_PTR(o->ids);
     u8 *kinds = (u8 *)PS2_PTR(o->kinds);
     int idx = 0x8F;
-    u32 n = func_002D6B50(), j;
+    u32 n = func_002D6B50();
 
     for (j = 0; j < n; j++, e += 0x10, out++, kinds++) {
         int b;
