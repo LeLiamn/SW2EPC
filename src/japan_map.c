@@ -25,6 +25,10 @@ extern int g_007BAD38[];
 extern u8 g_007BAC40[];                  /* the map state */
 extern u8 g_0045A830[];
 extern u8 g_0045B3F0[], g_0045A940[], g_0041BFF0[];
+extern u8 g_0045ADA0[];
+extern const u8 g_0045A930[], g_0045A938[];   /* the border alphas */
+extern u8 g_0045A8B0[], g_007BAE22[], g_0045A894[];
+extern int g_007BAD5C[];                 /* the provinces' fade (0-100) */                  /* the move marks' frames (0x28 bytes each) */
 extern int g_00459F80[][8];
 extern int g_007BAE94[];
 extern int g_007BAE7C[];
@@ -60,6 +64,7 @@ extern u8 *g_0043C5EC[];
 void func_003A34C0(void);
 void func_003A80B0(int p, int v);
 void func_003A80F0(int p, int v);
+void func_003A78E0(int p, int c, int mark);
 void func_003A92D0(void);
 void func_003ABC80(void);
 void func_003AAD30(void);
@@ -310,25 +315,38 @@ void func_003A80F0(int p, int v)
 }
 
 /* 0x003A89B0, 0x38 bytes, matching. */
-u8 func_003A89B0(int k)
+static u32 func_003A89B0(int k)
 {
     return (g_0045A940 + ((u32)M32(0x180) / 5) * 8)[k];
 }
 
-/* 0x003A89F0, 0xDC bytes. Writes province `p`'s 8 palette entries in the map texture's CLUT:
+#ifdef SW2E_PC
+#define MAP_TEX_W ((u8 *)PS2_PTR(*(u32 *)(g_007BAC40 + 0x84)))
+#else
+extern u32 g_007BACC4[];   /* the map texture file (map state +0x84, reached with its own lui) */
+#define MAP_TEX_W ((u8 *)g_007BACC4[0])
+#endif
+
+/* 0x003A89F0, 0xDC bytes, matching. Writes province `p`'s 8 palette entries in the map texture's CLUT:
  * its colour (table 0x0045A830 by the colour index +0x1E2) with the alpha steps of the current
  * blink frame (0x003A89B0), or alpha 0 for colour 0x1E. */
 void func_003A89F0(int p)
 {
-    signed char c = (signed char)M8(0x1E2 + p);
-    u8 *t = MAP_TEX, *tim = func_00106F10(t + *(int *)(t + 8) * *(int *)(t + 0x28));
+    int c = (signed char)M8(0x1E2 + p);
+    u8 *t = MAP_TEX_W, *tim = func_00106F10(t + *(int *)(t + 8) * *(int *)(t + 0x28));
     u32 *clut = (u32 *)(tim + *(u16 *)(tim + 0xC) + *(int *)(tim + 8));
-    u32 col = *(u32 *)(g_0045A830 + c * 4), a;
+    u32 col, a;
     int i;
 
     clut += func_003A60F0((p << 3) & 0xFF) & 0xFF;
+    col = *(u32 *)(g_0045A830 + c * 4);
     for (i = 0; i < 8; i++) {
-        a = c == 0x1E ? 0 : (u32)func_003A89B0(i) << 24;
+        if (c == 0x1E) {
+            a = 0;
+        } else {
+            a = func_003A89B0(i);
+            a <<= 24;
+        }
         col = (col & 0xFFFFFF) | a;
         *clut++ = col;
     }
@@ -340,20 +358,35 @@ int func_003A8AD0(int k)
     return g_00459F80[M32(0x108)][k * 2];
 }
 
-/* 0x003A8B90, 0x17C bytes. The map step for a battle between provinces +0x78 and +0x7C (both
+/* The province range test the original inlines here. */
+static inline int prov_valid_3A8B90(int p)
+{
+    int ok = p >= 0;
+
+    if (ok)
+        ok = p < func_0030AB90();
+    return ok;
+}
+
+/* 0x003A8B90, 0x17C bytes, matching. The map step for a battle between provinces +0x78 and +0x7C (both
  * valid): step +0x1A8 0 starts (+0x188 cleared), 1 redraws the map (0x003A7C70) and clears the
  * provinces of every other owner (0x003A8000), 2 ends (+0x1AC -1). Otherwise it is reset. */
 void func_003A8B90(void)
 {
-    int a = M32(0x78), b = M32(0x7C), fa, fb, p;
+    int fa, fb, p;
 
-    if (a >= 0 && a < func_0030AB90() && b >= 0 && b < func_0030AB90()) {
+    if (!(prov_valid_3A8B90(M32(0x78)) && prov_valid_3A8B90(M32(0x7C)))) {
+        M32(0x1A8) = 0;
+        M32(0x1AC) = -1;
+    } else {
         fa = func_0030AFF0(M32(0x78));
         fb = func_0030AFF0(M32(0x7C));
-        if (M32(0x1A8) == 2) {
-            M32(0x1A8) = 0;
-            M32(0x1AC) = -1;
-        } else if (M32(0x1A8) == 1) {
+        switch (M32(0x1A8)) {
+        case 0:
+            M32(0x188) = 0;
+            M32(0x1A8)++;
+            break;
+        case 1:
             func_003A7C70();
             for (p = 0; p < func_0030AB90(); p++) {
                 int f = func_0030AFF0(p);
@@ -362,14 +395,13 @@ void func_003A8B90(void)
                     func_003A8000(p);
             }
             M32(0x1A8)++;
-        } else if (M32(0x1A8) == 0) {
-            M32(0x188) = 0;
-            M32(0x1A8) = 1;
+            break;
+        case 2:
+            M32(0x1A8) = 0;
+            M32(0x1AC) = -1;
+            break;
         }
-        return;
     }
-    M32(0x1AC) = -1;
-    M32(0x1A8) = 0;
 }
 
 /* 0x003A9010, 0x20 bytes, matching. */
@@ -589,6 +621,76 @@ void func_003AF8D0(void)
 void func_003A8460(int p, int a, int b);
 void func_003A86F0(int p);
 
+/* 0x003A77C0, 0x118 bytes. Writes province `p`'s 8 entries of picture 3's palette (the borders):
+ * colour `c` (past 0x1F: 0x18) of the table at 0x0045A830 with the alphas at 0x0045A930 (last
+ * first for colours 0x1A and 0x1F), alpha 0 for colour 0x1E. */
+static void func_003A77C0(int p, int c)
+{
+    u8 *t;
+    u8 *tim;
+    u32 col;
+    u32 a;
+    int i;
+    u32 *clut;
+
+    t = MAP_TEX_W;
+    tim = func_00106F10(t + *(int *)(t + 8) * *(int *)(t + 0x28));
+    clut = (u32 *)(tim + *(u16 *)(tim + 0xC) + *(int *)(tim + 8));
+    clut += func_003A60F0((p << 3) & 0xFF) & 0xFF;
+    if (c >= 0x20)
+        c = 0x18;
+    col = *(u32 *)(g_0045A830 + c * 4);
+    for (i = 0; i < 8; i++) {
+        if (c == 0x1E) {
+            a = 0;
+        } else if (c == 0x1A || c == 0x1F) {
+            a = g_0045A930[7 - i];
+            a <<= 24;
+        } else {
+            a = g_0045A930[i];
+            a <<= 24;
+        }
+        *clut++ = (col & 0xFFFFFF) | a;
+    }
+}
+
+/* 0x003A78E0, 0x128 bytes. Province `p`'s colour becomes `c` (past 0x1F: 0x18; kept at
+ * 0x007BAE22 + p): its 8 entries of picture 2's palette take colour c of the table at 0x0045A8B0
+ * with the alphas at 0x0045A938 (alpha 0 for colour 0x1E); then its borders (func_003A77C0, with
+ * 0x19 when not `mark`, or for colour 0x1E). */
+void func_003A78E0(int p, int c, int mark)
+{
+    u8 *t;
+    u8 *tim;
+    u32 col;
+    u32 a;
+    int i;
+    u32 *clut;
+
+    t = MAP_TEX_W;
+    tim = func_00106F10(t + *(int *)(t + 8) * *(int *)(t + 0x20));
+    clut = (u32 *)(tim + *(u16 *)(tim + 0xC) + *(int *)(tim + 8));
+    clut += func_003A60F0((p << 3) & 0xFF) & 0xFF;
+    if (c >= 0x20)
+        c = 0x18;
+    g_007BAE22[p] = c;
+    col = *(u32 *)(g_0045A8B0 + c * 4);
+    for (i = 0; i < 8; i++) {
+        if (c == 0x1E) {
+            a = 0;
+        } else {
+            a = g_0045A938[i];
+            a <<= 24;
+        }
+        *clut++ = (col & 0xFFFFFF) | a;
+    }
+    if (mark == 0)
+        c = 0x19;
+    if (c == 0x1E)
+        c = 0x19;
+    func_003A77C0(p, c);
+}
+
 /* 0x003A7A10, 0xAC bytes, matching. Every province's base colour (its owner's). */
 void func_003A7A10(void)
 {
@@ -667,11 +769,9 @@ void func_003A7E10(void)
 {
     int p, v = -1, f;
 
-    p = 0;
-    while (p < 0x19) {
+    for (p = 0; p < 0x19; p++) {
         MAP_PROV[p] = v;
         MAP_PROV[p] = 0x43;
-        p++;
     }
     func_003A7A10();
     func_003A7AC0();
@@ -710,6 +810,21 @@ void func_003A9170(void)
         MAP_LINES[k].a = -1;
         MAP_LINES[k].b = -1;
     }
+}
+#pragma pop
+
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x003A91F0, 0xD8 bytes, matching. Keeps a copy of the alliance lines, then clears them. */
+void func_003A91F0(void)
+{
+    int k;
+
+    for (k = 0; k < 13; k++) {
+        MAP_KEPT[k].a = MAP_LINES[k].a;
+        MAP_KEPT[k].b = MAP_LINES[k].b;
+    }
+    func_003A9170();
 }
 #pragma pop
 
@@ -888,12 +1003,15 @@ void func_003A7360(void)
  * 0x28), each a row of its strip with its alpha, and the path (func_003A64A0). */
 void func_003A70D0(void)
 {
-    int from = M32(0x78), to = M32(0x7C), fx, fy, tx, ty;
+    int *m = &M32(0x74);
+    int from, to, fx, fy, tx, ty;
     int *f;
 
     if (M32(0x74) == -1)
         return;
-    f = (int *)PS2_PTR(0x0045ADA0 + (M32(0x74) / 5) % 0x14 * 0x28 + (M32(0x80) == 0) * 800);
+    from = m[1];
+    to = m[2];
+    f = (int *)(g_0045ADA0 + !(m[3] != 0) * 800 + (M32(0x74) / 5) % 0x14 * 0x28);
     func_003A6060(&fx, &fy, from);
     func_003A6060(&tx, &ty, to);
     if (f[8] != -1)
@@ -908,11 +1026,29 @@ void func_003A70D0(void)
         func_003A64A0(from, to, f[6], f[7]);
 }
 
+/* 0x003A83A0, 0xC0 bytes, matching. Province `p`'s border colour: the base colour (0x0045A894) moved
+ * towards colour `c` (0x0045A8B0) by the province's fade (0x007BAD5C, percent). */
+static int func_003A83A0(int p, int c)
+{
+    u32 to = *(u32 *)(g_0045A8B0 + c * 4);
+    int f = g_007BAD5C[p];
+    u32 base = *(u32 *)g_0045A894;
+    u32 r = base & 0xFF;
+    u32 g = base >> 8 & 0xFF;
+    u32 b = base >> 16 & 0xFF;
+
+    r -= (u32)(f * (r - (to & 0xFF))) / 100;
+    g -= (u32)(f * (g - (to >> 8 & 0xFF))) / 100;
+    b -= (u32)(f * (b - (to >> 16 & 0xFF))) / 100;
+    return r | (b << 16 | g << 8);
+}
+
 /* The 8 palette entries of province p in picture `pic` of the map's pack (CLUT of the TIM2,
- * position from func_003A60F0). */
+ * position from func_003A60F0), from the texture file's own symbol 0x007BACC4 (map state +0x84). */
 static inline u32 *province_clut(int pic, int p)
 {
-    u8 *info = func_00106F10(MAP_TEX + *(int *)(MAP_TEX + 8) * *(int *)(MAP_TEX + 0x10 + pic * 8));
+    u8 *f = MAP_TEX_W;
+    u8 *info = func_00106F10(f + *(int *)(f + 8) * *(int *)(f + 0x10 + pic * 8));
     u8 *clut = info + *(u16 *)(info + 0xC) + *(int *)(info + 8);
 
     return (u32 *)(clut + (func_003A60F0((u32)(p << 3) & 0xFF) & 0xFF) * 4);
@@ -927,18 +1063,19 @@ static inline u32 *province_clut(int pic, int p)
 void func_003A8460(int p, int c, int mark)
 {
     u32 *e, rgb;
-    int *fade = (int *)PS2_PTR(0x007BAD5C + p * 4), i;
+    int *fade, i;
 
     if (*(int *)(func_003B5E90() + 4) != 7)
         return;
     e = province_clut(2, p);
-    if (c > 0x1F)
+    if (c >= 0x20)
         c = 0x18;
-    *(u8 *)PS2_PTR(0x007BAE22 + p) = (u8)c;
+    g_007BAE22[p] = c;
     func_003A83A0(p, c);
-    rgb = *(u32 *)PS2_PTR(0x0045A8B0 + c * 4) & 0xFFFFFF;
+    fade = &g_007BAD5C[p];
+    rgb = *(u32 *)(g_0045A8B0 + c * 4) & 0xFFFFFF;
     for (i = 0; i < 8; i++)
-        e[i] = rgb | (u32)(*(u8 *)PS2_PTR(0x0045A938 + i) * *fade) / 100 << 24;
+        e[i] = rgb | (u32)(g_0045A938[i] * *fade) / 100 << 24;
     if (mark == 0)
         c = 0x19;
     if (c == 0x1E)
@@ -947,26 +1084,32 @@ void func_003A8460(int p, int c, int mark)
 }
 #pragma pop
 
+#pragma push
+#pragma opt_unroll_loops on
 /* 0x003A86F0, 0x2B4 bytes. Fades province p's borders in (picture 3's palette): while its fade
  * (0x007BAD5C + 4p) runs, its colour is set again (func_003A8460 with 5) and its 8 entries take
  * func_003A83A0's colour with the alphas at 0x0045A930 (last first) scaled by the fade, which
  * steps up to 100. */
 void func_003A86F0(int p)
 {
-    u8 c = *(u8 *)PS2_PTR(0x007BAE22 + p);
-    u32 *e, *fade = (u32 *)PS2_PTR(0x007BAD5C + p * 4), rgb;
+    int c = (signed char)g_007BAE22[p];
+    u32 *e, *fade, rgb;
     int i;
 
     if (*(int *)(func_003B5E90() + 4) != 7)
         return;
     e = province_clut(3, p);
+    fade = (u32 *)&g_007BAD5C[p];
     if (*fade != 0) {
         func_003A8460(p, 5, 1);
         rgb = (u32)func_003A83A0(p, c);
-        for (i = 0; i < 8; i++)
-            e[i] = (rgb & 0xFFFFFF) | (u32)(*(u8 *)PS2_PTR(0x0045A937 - i) * *fade) / 100 << 24;
+        for (i = 0; i < 8; i++) {
+            rgb = (rgb & 0xFFFFFF) | (u32)(g_0045A930[7 - i] * *fade) / 100 << 24;
+            e[i] = rgb;
+        }
         *fade = *fade + 1;
-        if (*fade > 99)
+        if (*fade >= 100)
             *fade = 100;
     }
 }
+#pragma pop

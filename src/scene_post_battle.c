@@ -1405,7 +1405,7 @@ static inline int choice_code(int type)
 
 void func_0021E1F0(int count)
 {
-    int *o = (int *)g_00748A8C;        /* g_00748AA4 at +0x18, g_00748AC8 at +0x3C, g_00748ADC at +0x50 */
+    int *o = (int *)((u8 *)&s_00747930 + 0x115C);        /* g_00748A8C; g_00748AA4 at +0x18, g_00748AC8 at +0x3C, g_00748ADC at +0x50 */
     u8 *rec = (u8 *)o + 0x3C;
     int i;
 
@@ -1435,30 +1435,35 @@ void func_0021E1F0(int count)
 /* 0x0021E430, 0xEC bytes. Marks (g_00748ADC[13 + i]) the attributes of the edited item equal to
  * `attribute`; returns the first marked one, or with fewer than 3 marked, clears the marks and
  * returns the first free slot (attribute 10 or more), else 0. */
+#pragma push
+#pragma opt_unroll_loops on
 int func_0021E430(u32 attribute)
 {
+    u8 *o = g_00748A8C;                /* g_00748AC8 at +0x3C, g_00748ADC at +0x50 */
     int i, first_free = 8, first_marked = 8, marked = 0;
 
-    for (i = 0; i < g_00748ADA; i++) {
-        g_00748ADC[13 + i] = 0;
-        if (g_00748AC8[2 + i] < 10) {
-            if (g_00748AC8[2 + i] == attribute) {
-                g_00748ADC[13 + i] = 1;
-                if (i < first_marked)
-                    first_marked = i;
-                marked++;
-            }
-        } else if (i < first_free) {
-            first_free = i;
+    for (i = 0; i < (o + 0x3C)[0x12]; i++) {
+        ((int *)o)[0x21 + i] = 0;
+        if ((o + 0x3C)[2 + i] >= 10) {
+            if (i < first_free)
+                first_free = i;
+        } else if (attribute == (o + 0x3C)[2 + i]) {
+            ((int *)o)[0x21 + i] = 1;
+            if (i < first_marked)
+                first_marked = i;
+            marked++;
         }
     }
     if (marked < 3) {
-        for (i = 13; i < 21; i++)
-            g_00748ADC[i] = 1;
-        first_marked = first_free == 8 ? 0 : first_free;
+        for (i = 0; i < 8; i++)
+            ((int *)o)[0x21 + i] = 1;
+        if (first_free == 8)
+            first_free = 0;
+        first_marked = first_free;
     }
     return first_marked;
 }
+#pragma pop
 
 /* Controllers (see scene_shop.c): 0x88 bytes each at 0x00500700. */
 extern u8 g_00500700_pads[];

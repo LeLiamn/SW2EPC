@@ -772,7 +772,7 @@ void func_001949C0(void);
 /* 0x00194B30, 0x1D8 bytes. Marks in the row bits `rows` (one u32 per row of rectangle `r`) the
  * 2 x 2 cells around the camera's eye and the 2 x 2 cells about three cells ahead of it (along
  * its view +0x1E0), kept inside the rectangle. */
-void func_00194B30(u8 *cam, u8 *r, u32 *rows)
+static void func_00194B30(u8 *cam, u8 *r, u32 *rows)
 {
     int x0 = r[0], z0 = r[1];
     int ex = (int)(0.0019999999f * *(float *)(cam + 0x1C0) - 0.5f);

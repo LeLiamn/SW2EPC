@@ -34,8 +34,8 @@ extern u8 g_0043C524[0x4];
 extern u8 g_0043C534[0x4];
 extern u8 g_00441F60[];
 extern u8 g_0056CCA4[0x24];
-extern u8 g_00669DB8[0x4];
-extern u8 g_00669FA4[0x4];
+extern u32 g_00669DB8[];
+extern u32 g_00669FA4[];
 extern u8 g_0068F0F0[];
 extern u8 g_0068F0F8[0x8];
 extern u8 g_00730A20[0x4];
@@ -54,74 +54,83 @@ extern int g_0045D3E0;   /* (small data) */
 int func_001204B0();
 int func_002F7D90();
 
-/* 0x001D0970, 0x1AC bytes. */
-void func_001D0970(u8 *param_1)
-{
-    int zb_10[4];
-    u8 * iVar2;
-    int iVar4;
-    long long lVar1;
-    unsigned long long uVar3;
+/* A unit's flag byte as signed 1-bit fields (lb + shifts in the original). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} Bits8_1D0970;
 
-    iVar2 = param_1;
-    if ((((*(int *)(iVar2 + 0x11C) != 0) && (*(char *)(iVar2 + 0x181) == 0)) &&
-            (2 < *(int *)(iVar2 + 0x118) - 0x3dU)) && (-1 < (long long)*(char *)(iVar2 + 0x19C) << 0x38)) {
-        iVar4 = 0x18B;
-        if ((*(u32 *)g_00669DB8 == 4) || (*(u32 *)g_00669DB8 == 2)) {
-            iVar4 = 0xDB;
-        }
-        else {
-            if ((*(u32 *)g_00669FA4 - 2U < 2) && (lVar1 = func_00190610(iVar2 + 0x40, 0x100), lVar1 == 0)) {
-                iVar4 = 0xDD;
-            }
-            if (iVar4 == 0x18B) {
-                switch(*(u8 *)(iVar2 + 0xD4)) {
-                case 0:
-                case 7:
-                case 8:
-                case 10:
-                case 0xE:
-                    iVar4 = 0xDB;
-                    break;
-                case 1:
-                    iVar4 = 0xDC;
-                    break;
-                case 2:
-                    iVar4 = 0xDF;
-                    break;
-                case 4:
-                    iVar4 = 0xDE;
-                    break;
-                case 5:
-                case 0xB:
-                    iVar4 = 0xE1;
-                    break;
-                case 6:
-                    iVar4 = 0xE0;
-                }
-            }
-        }
-        lVar1 = func_0016C040(param_1);
-        if (lVar1 == 0) {
-            uVar3 = 0;
-        }
-        else {
-            uVar3 = 0x200;
-        }
-        if (iVar4 != 0x18B) {
-            if (iVar4 - 0xe1U < 2) {
-                (*(u32 *)((u8 *)zb_10 + 0)) = *(u32 *)(iVar2 + 0x40);
-                (*(u32 *)((u8 *)zb_10 + 0x8)) = *(u32 *)(iVar2 + 0x48);
-                (*(u32 *)((u8 *)zb_10 + 0xc)) = *(u32 *)(iVar2 + 0x4C);
-                (*(u32 *)((u8 *)zb_10 + 4)) = *(u32 *)(iVar2 + 0xE4);
-                g_70000D60 = 0;
-                func_001C7F30(iVar4, (float *)(((void *)((u8 *)zb_10 + 0))), 0, uVar3);
-            }
-            else {
-                g_70000D60 = 0;
-                func_001C7F30(iVar4, (float *)(iVar2 + 0x40), 0, uVar3);
+#ifdef SW2E_PC
+typedef struct { float f[4]; } Vec4_1D0970;
+#else
+typedef struct { float f[4]; } __attribute__((aligned(16))) Vec4_1D0970;
+#endif
+
+
+/* 0x001D0970, 0x1AC bytes. */
+void func_001D0970(u8 *u)
+{
+    Vec4_1D0970 v;
+    int id;
+    u32 f;
+    u32 m;
+
+    if (*(int *)(u + 0x11C) == 0)
+        return;
+    if (u[0x181] != 0)
+        return;
+    if (*(int *)(u + 0x118) - 0x3DU <= 2)
+        return;
+    if (((Bits8_1D0970 *)(u + 0x19C))->f7 != 0)
+        return;
+    m = g_00669FA4[0];
+    id = 0x18B;
+    if (g_00669DB8[0] == 4 || g_00669DB8[0] == 2) {
+        id = 0xDB;
+    } else {
+        if (m - 2U < 2 && func_00190610(u + 0x40, 0x100) == 0)
+            id = 0xDD;
+        if (id == 0x18B) {
+            switch (u[0xD4]) {
+            case 0:
+            case 7:
+            case 8:
+            case 10:
+            case 0xE:
+                id = 0xDB;
+                break;
+            case 1:
+                id = 0xDC;
+                break;
+            case 4:
+                id = 0xDE;
+                break;
+            case 2:
+                id = 0xDF;
+                break;
+            case 6:
+                id = 0xE0;
+                break;
+            case 5:
+            case 0xB:
+                id = 0xE1;
+                break;
             }
         }
+    }
+    if (func_0016C040(u) != 0)
+        f = 0x200;
+    else
+        f = 0;
+    if (id == 0x18B)
+        return;
+    if ((u32)(id - 0xE1) < 2) {
+        v = *(Vec4_1D0970 *)(u + 0x40);
+        v.f[1] = *(float *)(u + 0xE4);
+        g_70000D60 = 0;
+        func_001C7F30(id, v.f, 0, f);
+    } else {
+        g_70000D60 = 0;
+        func_001C7F30(id, (float *)(u + 0x40), 0, f);
     }
 }
 

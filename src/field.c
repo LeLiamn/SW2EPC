@@ -1474,6 +1474,13 @@ char func_00190B10(void *a)
     return func_00190990(c);
 }
 
+/* A 16-byte entry copied as one quadword. */
+#ifdef SW2E_PC
+typedef struct { u32 w[4]; } Q16F;
+#else
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16F;
+#endif
+
 /* 0x00190B90, 0x6C bytes. The first entry of table +0x64 for a point with a terrain. */
 int func_00190B90(u32 *out, void *a)
 {
@@ -1485,19 +1492,9 @@ int func_00190B90(u32 *out, void *a)
     if (U32(m, 0x60) == 0)
         return 0;
     e = (u32 *)PTR(m, 0x64);
-    out[0] = e[0];
-    out[1] = e[1];
-    out[2] = e[2];
-    out[3] = e[3];
+    *(Q16F *)out = *(Q16F *)e;
     return 1;
 }
-
-/* A 16-byte entry copied as one quadword. */
-#ifdef SW2E_PC
-typedef struct { u32 w[4]; } Q16F;
-#else
-typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16F;
-#endif
 
 /* 0x00190C00, 0x30 bytes. Entry `i` of table +0x64. */
 void func_00190C00(u32 *out, u32 i)

@@ -29,10 +29,17 @@ extern u8 *g_0045D2C0;
 #define g_0045D2C0_SET(v) (g_0045D2C0 = (v))
 #endif
 extern u8 g_005B4BC0[];                  /* the viewer's camera */
-extern u8 g_005B4DF0;
+#ifndef SW2E_PC
+extern u8 g_00574DE0[];                  /* the units (0x630 bytes each) */
+#endif
+extern u8 g_005B4DF0[];                  /* (outside small data: reached by lui) */
 extern u32 g_0041D7D0[8];
 
+#ifdef SW2E_PC
 #define UNIT1 ((u8 *)PS2_PTR(0x574DE0))
+#else   /* the original reaches the unit as a symbol */
+#define UNIT1 g_00574DE0
+#endif
 #define SP_BUF (*(int *)PS2_PTR(0x70000150))
 #define WAIT(p) (*(short *)((p) + 0x1C4))
 #define VFLAGS(p) ((p)[0x1C8])
@@ -89,11 +96,11 @@ int func_003E8160(int k)
     return 0x26;
 }
 
-/* 0x003E8320, 0x104 bytes. Rebuilds the officer on unit 1. */
+/* 0x003E8320, 0x104 bytes, matching. Rebuilds the officer on unit 1. */
 void func_003E8320(int k, int w, u8 col, int c, int d)
 {
+    u8 *u = UNIT1;
     u8 *p = func_00391250();
-    u8 f;
 
     if (func_003E96E0() == 0)
         return;
@@ -101,12 +108,11 @@ void func_003E8320(int k, int w, u8 col, int c, int d)
         col = 0;
     WAIT(p) = 0;
     p[0x1C7] = 0;
-    f = VFLAGS(p);
-    VFLAGS(p) = f & 0xFE;
-    VFLAGS(p) = f & 0xFC;
-    func_00166160(UNIT1);
-    func_00165C60(UNIT1, k, c, d, 0x11, 0, col, 1);
-    func_00165180(UNIT1, 1, w);
+    VBIT(p)->f0 = 0;
+    VBIT(p)->f1 = 0;
+    func_00166160(u);
+    func_00165C60(u, k, c, d, 0x11, 0, col, 1);
+    func_00165180(u, 1, w);
 }
 
 /* The officer shown (state +0x154; the colour is a byte the original reads from a word). */
@@ -151,96 +157,104 @@ void func_003E8520(void)
     func_003E8320(v->kind, v->weapon, v->colour, v->model, v->motion);
 }
 
-/* 0x003E8560, 0x204 bytes. Sets the viewer up. */
+/* 0x003E8560, 0x204 bytes, matching. Sets the viewer up. (The unit's model steps run even when it has no
+ * model at +0x11C, as in the original; only func_00149720 is skipped then.) */
 void func_003E8560(void)
 {
-    u8 *p = func_00391250();
-    int *q = (int *)(p + 0x154), k;
-    u8 *m;
+    int *q = (int *)(func_00391250() + 0x154);
+    int k;
+    u8 *u;
+    int keep;
 
-    func_001BD7F0(*q, 0);
-    if (*q < 0x1C)
-        func_001BD7F0(*q, 1);
-    func_0017C7D0(*(int *)(p + 0x15C));
+    func_001BD7F0(q[0], 0);
+    if (q[0] < 0x1C)
+        func_001BD7F0(q[0], 1);
+    func_0017C7D0(q[2]);
     func_001BE030();
     for (k = 0; k < 4; k++) {
-        func_0016D060(func_003E7EC0(*q, *(int *)(p + 0x158), k), (void *)PS2_PTR(-1), 0);
-        if (*q > 0x21 && *q < 0x33)
+        func_0016D060(func_003E7EC0(q[0], q[1], k), (void *)PS2_PTR(-1), 0);
+        if (q[0] >= 0x22 && q[0] <= 0x32)
             break;
     }
     func_001BC540();
     func_001BE1A0();
+    u = UNIT1;
     func_001BE4F0();
-    func_001646C0(UNIT1, 0);
-    func_00165C60(UNIT1, *q, *(int *)(p + 0x15C), func_003E7EC0(*q, *(int *)(p + 0x158), 0), 0x11,
-                  0, 0, 1);
-    func_00165180(UNIT1, 1, 0);
-    m = PS2_LOADP(u8 *, (UNIT1 + 0x11C));
-    if (m != 0) {
-        int keep;
-
-        func_00149720(m);
-        keep = SP_BUF;
-        UNIT1[0x19C] = (UNIT1[0x19C] & 0xFE) | 1;
-        *(short *)(UNIT1 + 0x25A) = (short)(int)*(float *)(UNIT1 + 0x44);
-        func_00166A00(UNIT1);
-        *(int *)(m + 0x204) = 0;
-        func_001688D0(UNIT1);
-        SP_BUF = keep ^ 1;
-        UNIT1[0x19C] = (UNIT1[0x19C] & 0xFE) | 1;
-        *(int *)(m + 0x204) = 0;
-        func_001688D0(UNIT1);
-        SP_BUF = keep;
-        func_0014D560(m, 0, 0);
-    }
+    func_001646C0(u, 0);
+    func_00165C60(u, q[0], q[2], func_003E7EC0(q[0], q[1], 0), 0x11, 0, 0, 1);
+    func_00165180(u, 1, 0);
+    if (*(u32 *)(UNIT1 + 0x11C) != 0)
+        func_00149720(PS2_LOADP(u8 *, (u + 0x11C)));
+    keep = SP_BUF;
+    *(short *)(u + 0x25A) = (short)(int)*(float *)(u + 0x44);
+    VBIT(u - 0x1C8 + 0x19C)->f0 = 1;
+    func_00166A00(u);
+    *(int *)(PS2_LOADP(u8 *, (u + 0x11C)) + 0x204) = 0;
+    func_001688D0(u);
+    SP_BUF = keep ^ 1;
+    VBIT(u - 0x1C8 + 0x19C)->f0 = 1;
+    *(int *)(PS2_LOADP(u8 *, (u + 0x11C)) + 0x204) = 0;
+    func_001688D0(u);
+    SP_BUF = keep;
+    func_0014D560(PS2_LOADP(u8 *, (u + 0x11C)), 0, 0);
     func_00182C30();
+    VBIT(g_005B4DF0 - 0x1C8)->f0 = 1;
     g_0045D2C0_SET(g_005B4BC0);
-    g_005B4DF0 = (g_005B4DF0 & 0xFE) | 1;
     func_003E8770();
 }
 
-/* 0x003E8770, 0xA4 bytes. The viewer's camera and the officer's place. */
+/* 0x003E8770, 0xA4 bytes, matching. The viewer's camera and the officer's place. */
 void func_003E8770(void)
 {
-    float *c = (float *)(g_005B4BC0 + 0x1C0), *u = (float *)(UNIT1 + 0x40);
-
+#define C_ ((float *)(g_005B4BC0 + 0x1C0))
+#ifdef SW2E_PC
+#define U_ ((float *)(UNIT1 + 0x40))
+#else   /* the original reaches the unit as a symbol */
+#define U_ ((float *)(g_00574DE0 + 0x40))
+#endif
     func_0017A920(g_005B4BC0);
-    c[0] = 0.0f;
-    c[1] = -60.0f;
-    c[2] = 500.0f;
-    c[3] = 1.0f;
-    c[4] = 0.0f;
-    c[5] = 0.0f;
-    c[6] = 0.0f;
-    c[7] = 1.0f;
-    u[0] = -50.0f;
-    u[1] = 100.0f;
-    u[4] = 0.0f;
-    u[5] = 0.0f;
-    u[6] = 0.0f;
-    u[7] = 1.0f;
+    C_[0] = 0.0f;
+    C_[1] = -60.0f;
+    C_[2] = 500.0f;
+    C_[3] = 1.0f;
+    C_[4] = 0.0f;
+    C_[5] = 0.0f;
+    C_[6] = 0.0f;
+    C_[7] = 1.0f;
+    U_[0] = -50.0f;
+    U_[1] = 100.0f;
+    U_[4] = 0.0f;
+    U_[5] = 0.0f;
+    U_[6] = 0.0f;
+    U_[7] = 1.0f;
+#undef C_
+#undef U_
 }
 
-/* 0x003E8820, 0x120 bytes. Shows officer kind `k`. */
+/* 0x003E8820, 0x120 bytes, matching. Shows officer kind `k`. */
 void func_003E8820(int k)
 {
-    u8 *p = func_00391250(), *s = func_00391250();
-    int *q = (int *)(p + 0x154), j;
+    int *q = (int *)(func_00391250() + 0x154);
+    u8 *s = func_00391250();
+    int j;
 
-    *q = k;
-    *(int *)(p + 0x160) = *(short *)(s + 0x98);
-    p[0x164] = (char)*(short *)(s + 0x9A);
-    *(int *)(p + 0x158) = func_003E7FA0(k);
-    *(int *)(p + 0x168) = func_003E7EC0(*q, *(int *)(p + 0x158), *(int *)(s + 0x24));
-    *(int *)(p + 0x15C) = func_003E8160(k);
-    *(int *)(p + 0x178) = 0;
+    q[0] = k;
+    q[3] = *(short *)(s + 0x98);
+    *(char *)(q + 4) = (char)*(short *)(s + 0x9A);
+    q[1] = func_003E7FA0(k);
+    q[5] = func_003E7EC0(q[0], q[1], *(int *)(s + 0x24));
+    q[2] = func_003E8160(k);
+    q[9] = 0;
     func_00279240();
     func_001BC540();
-    func_001BD6D0(*q, 0);
-    func_0017C6D0(*(int *)(p + 0x15C), k == 0x28, 0);
+    func_001BD6D0(q[0], 0);
+    if (k == 0x28)
+        func_0017C6D0(q[2], 1, 0);
+    else
+        func_0017C6D0(q[2], 0, 0);
     for (j = 0; j < 4; j++) {
-        func_0016CFB0(func_003E7EC0(*q, *(int *)(p + 0x158), j), 0);
-        if (k > 0x21 && k < 0x33)
+        func_0016CFB0(func_003E7EC0(q[0], q[1], j), 0);
+        if (k >= 0x22 && k <= 0x32)
             break;
     }
     func_00102960(0);

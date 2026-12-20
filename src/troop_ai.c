@@ -286,7 +286,7 @@ void func_0027C610(u8 *s)
 }
 
 /* 0x0027C910, 0xB0 bytes, matching. Chance `c` raised when the soldier's life is below half (at most 50). */
-int func_0027C910(u8 *s, int c)
+static int func_0027C910(u8 *s, int c)
 {
     float life = (float)*(short *)(s + 0x82), most = (float)*(short *)(s + 0x80);
 

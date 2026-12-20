@@ -425,6 +425,26 @@ What makes the compiler produce the game's exact code, learnt so far:
   `if ((u8)(x != 0))`.
 - `#pragma opt_common_subs off` around one function can be the whole fix.
 
+### Rules found in the 2026-12-20 pass (41.1 % -> 41.6 %)
+
+- A long if / else-if chain on one value that the original compiles as a compare chain in
+  reverse label order is a `switch` with its cases in label order and empty cases written out
+  (no jump table involved). One 1.5 KB dispatcher matched this way.
+- If a callee masks its own parameter (`andi 0xffff` at its start), the original declared that
+  parameter `u16` / `u8` and its callers pass the register unmasked.
+- Packet writers whose returned pointer is built in separate +0x10 steps store through `u64 *`
+  (`d[0] = lo; d[1] = hi; return d + 2;`).
+- Word-by-word copies from a data address into a stack array, one `lui` per word, come from an
+  initialised local array (`int t[4] = { ... };`, values read from the executable).
+- A small static helper that the original inlined, with its loop variables declared in the
+  caller between the others, is a macro using the caller's variables.
+- Taking a base from the same object (`(u8 *)&s_X + offset`) instead of a separate symbol
+  changes the compiler's alias decisions, and with them the load and store order.
+- Smaller shapes: a one-bit bitfield set as `b = f ? 1 : 0`; a shift in its own statement
+  (`a = x; a <<= 24;`); `ok = a && b;` instead of `ok = a; if (ok) ok = b;`; an offset added as
+  an integer (`(int)off + (int)p`) for the original's `addu` operand order; a static callee
+  defined before its caller.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

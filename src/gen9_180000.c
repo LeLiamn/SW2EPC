@@ -768,7 +768,7 @@ void func_002C8BC0(u8 *param_1, int param_2, int param_3, int param_4, int param
         | (long long)(((param_6 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
 }
 
-/* 0x002C9D30, 0x32C bytes. */
+/* 0x002C9D30, 0x32C bytes, matching. */
 void func_002C9D30(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7)
 {
     unsigned long long tex;
@@ -786,12 +786,12 @@ void func_002C9D30(u8 *param_1, int param_2, int param_3, int param_4, int param
     if (param_6 < 0x1A) {
         param_6 = 0x1A;
     }
-    rgbaq = (long long)param_7 << 0x18 | 0x3F80000000808080;
     *(unsigned long long *)(param_1 + 0x18) = tex;
+    hd = param_6 - 0x20;
+    rgbaq = (long long)param_7 << 0x18 | 0x3F80000000808080;
     *(unsigned long long *)(param_1 + 0x20) = rgbaq;
     *(unsigned long long *)(param_1 + 0x28) = 0x9081008;
     *(unsigned long long *)(param_1 + 0x38) = 0xA081088;
-    hd = param_6 - 0x20;
     *(unsigned long long *)(param_1 + 0x30) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)(param_2 * 0x10 + 0x7000)
         | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
     *(unsigned long long *)(param_1 + 0x40) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_5 + param_2) * 0x10 + 0x7000)
@@ -802,9 +802,9 @@ void func_002C9D30(u8 *param_1, int param_2, int param_3, int param_4, int param
     *(unsigned long long *)(param_1 + 0x88) = 0xA881088;
     *(unsigned long long *)(param_1 + 0x80) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)(param_2 * 0x10 + 0x7000)
         | (long long)(((y0 + 0x10) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
-    yy = (hd + (y0 + 0x10)) * 0x10 - 0xE00;
     *(unsigned long long *)(param_1 + 0x90) = (long long)(0xFFFE - param_4) << 0x20 | ((long long)((param_5 + param_2) * 0x10 + 0x7000)
-        | (long long)(yy / g_70000154 + 0x8000) << 0x10);
+        | (long long)(((hd + (y0 + 0x10)) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    yy = (hd + (y0 + 0x10)) * 0x10 - 0xE00;
     *(unsigned long long *)(param_1 + 0xB8) = tex;
     *(unsigned long long *)(param_1 + 0xC0) = rgbaq;
     *(unsigned long long *)(param_1 + 0xC8) = 0xA881008;

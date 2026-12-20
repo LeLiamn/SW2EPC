@@ -25,6 +25,11 @@ extern u8 g_00772DC0[0x18];
 extern u8 g_00772DD4[0x18];
 extern u8 g_00780310[0x18];
 extern u8 g_007B4E60[0x18];
+#ifndef SW2E_PC
+/* 0x002AA1C0 is a wrapper that ignores its arguments, but 0x002AA150 sets up eight of them. */
+#define SW2E_OWN_PROTO_func_002AA1C0
+void func_002AA1C0(int, int, int, int, int, int, int, int);
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -351,37 +356,36 @@ void func_0020E8C0(int param_1, int param_2, int param_3)
     }
 }
 
-/* 0x0020FC40, 0xA4 bytes. */
+/* 0x0020FC40, 0xA4 bytes, matching. Calls 0x0020FF60 for every cell (25 x 25), then for each of the 20
+ * objects 0x0034EE50 accepts, on its cell (0x0034ED90). */
 void func_0020FC40(void)
 {
-    int zb_4[4];
-    int iVar3;
-    int iVar4;
-    int lVar2;
-    int uVar1;
-    u32 uVar5;
+    u8 c[4];
+    int j;
+    int i;
+    u32 k;
+    int o;
 
-    iVar3 = 0;
+    i = 0;
     do {
-        iVar4 = 0;
+        j = 0;
         do {
-            (*(u8 *)((u8 *)zb_4 + 0)) = (u8)iVar4;
-            (*(u32 *)((u8 *)zb_4 + 1)) = (u8)iVar3;
-            func_0020FF60((u8 *)(((void *)((u8 *)zb_4 + 0))));
-            iVar4 = iVar4 + 1;
-        } while (iVar4 < 0x19);
-        iVar3 = iVar3 + 1;
-    } while (iVar3 < 0x19);
-    uVar5 = 0;
+            c[0] = j;
+            c[1] = i;
+            func_0020FF60(c);
+            j++;
+        } while (j < 0x19);
+        i++;
+    } while (i < 0x19);
+    k = 0;
     do {
-        uVar1 = func_0034EC80(uVar5);
-        lVar2 = func_0034EE50((u8 *)PS2_PTR(uVar1));
-        if (lVar2 != 0) {
-            func_0034ED90((u8 *)PS2_PTR(uVar1), (u8 *)(((void *)((u8 *)zb_4 + 0))));
-            func_0020FF60((u8 *)(((void *)((u8 *)zb_4 + 0))));
+        o = func_0034EC80(k);
+        if (func_0034EE50((u8 *)PS2_PTR(o)) != 0) {
+            func_0034ED90((u8 *)PS2_PTR(o), c);
+            func_0020FF60(c);
         }
-        uVar5 = uVar5 + 1;
-    } while (uVar5 < 0x14);
+        k++;
+    } while (k < 0x14);
 }
 
 /* 0x0022A120, 0xD0 bytes, matching. */
@@ -728,15 +732,20 @@ void func_002AA020(int param_1, int param_2, int param_3, int param_4, int param
     func_002A9EC0(param_1, PS2_ADDR(auStack_200), param_3, param_4, param_6, param_7, param_8);
 }
 
-/* 0x002AA150, 0x6C bytes. */
+/* 0x002AA150, 0x6C bytes, matching. */
 void func_002AA150(int param_1, int param_2, int param_3)
 {
     int zb_10[4];
-    int uVar1;
+    int v;
 
-    func_001AE550(1.0f, g_00780310, (short int *)(((void *)((u8 *)zb_10 + 0))), (u8 *)(&(*(u8 *)((u8 *)zb_10 + 0xf))), 0);
-    uVar1 = func_0029FB70();
+    func_001AE550(1.0f, g_00780310, (short *)zb_10, (u8 *)zb_10 + 0xF, 0);
+    v = func_0029FB70();
+#ifdef SW2E_PC
     func_002AA1C0();
+#else
+    func_002AA1C0(param_1, 0x30, ((short *)zb_10)[0], ((short *)zb_10)[1], ((short *)zb_10)[2],
+                  ((short *)zb_10)[3], v, 1);
+#endif
 }
 
 /* A y position or height of the 640 x 480 layout on the 448-line frame. */

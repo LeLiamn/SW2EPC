@@ -2044,7 +2044,7 @@ int func_00375D90(void)
     if (sel < 0)
         return 0;
     l = (Pair375 *)PS2_PTR(*(int *)(m + 0xC));
-    for (k = 0; k < *(int *)(m + 0x10); k++) {
+    for (k = 0; k < ((int *)m)[4]; k++) {
         if (sel == l[k].b)
             return l[k].a;
     }

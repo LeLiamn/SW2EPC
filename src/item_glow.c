@@ -232,6 +232,7 @@ void func_0024F850(u32 k)
 }
 
 extern u8 g_006A3A30[][0xC0];            /* the battle officers */
+extern u8 g_00693970[];                  /* the game state (battle officers at +0x100C0) */
 extern u8 *g_00754FE0[0x10];             /* the items' glow effects */
 extern u8 g_00754B90[][0x30];            /* the item models */
 extern int g_0045D4F8;                   /* (small data) their number */
@@ -397,19 +398,16 @@ void func_0024D070(int kind, u32 *pos)
 /* 0x0024D110, 0xEC bytes. Heals battle officer `k + 2` by `v` (up to its most life). */
 void func_0024D110(float v, int k)
 {
-    u8 *o = g_006A3A30[k + 2];
+    u8 *o = g_00693970 + 0x100C0 + (k + 2) * 0xC0;
 
     if ((*(u32 *)(o + 0xB8) & 1) != 0) {
-        short most = *(short *)(o + 0x80);
-        int n = (int)v + *(short *)(o + 0x82);
+        short *l = (short *)(o + 0x80);
+        int n = (int)v + l[1];
+        short w = n < l[0] ? n : l[0];
 
-        if (n > most)
-            n = most;
-        if (n < 1)
-            n = 0;
-        *(short *)(o + 0x82) = n;
-        if (*(short *)(o + 0x84) < n)
-            *(short *)(o + 0x84) = n;
+        l[1] = (l[0] < w ? l[0] : w) > 0 ? (l[0] < w ? l[0] : w) : 0;
+        if (l[2] < l[1])
+            l[2] = l[1];
     }
 }
 

@@ -38,7 +38,6 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 u32 func_002BC110(u8 *u, u32 f);
-int func_002BC030(float r, float *pos);
 u32 func_002BBEB0(void);
 
 #include "sw2e_draw.h"
@@ -1212,24 +1211,6 @@ float sqrtf(float x);                    /* (VU0 vsqrt) */
 
 /* ---- Gate objects (map object kind 0): their apply handler and its sounds ---- */
 
-/* 0x002BC030, 0xD4 bytes. Whether a player (flag bit 0 of 0x005B4DF0 + i * 0x240) stands
- * within `r` of `pos` (their units at 0x00574DE0, 0x630 bytes, position +0x40). */
-int func_002BC030(float r, float *pos)
-{
-    int i;
-
-    for (i = 0; i < 2; i++) {
-        if ((*((u8 *)PS2_PTR(0x005B4DF0) + i * 0x240) & 1) != 0) {
-            float *p = (float *)((u8 *)PS2_PTR(0x00574E20) + i * 0x630);
-            float x = p[0] - pos[0], y = p[1] - pos[1], z = p[2] - pos[2];
-
-            if (sqrtf(x * x + y * y + z * z) <= r)
-                break;
-        }
-    }
-    return i != 2;
-}
-
 /* 0x002BBEB0, 0x4C bytes, matching. Takes a free effect slot (0x20 bytes at 0x00799520; +4 its sound
  * channel, set to none): its index, 0xFF when none is left. */
 u32 func_002BBEB0(void)
@@ -1243,57 +1224,6 @@ u32 func_002BBEB0(void)
     *(u32 *)(e + 4) = 0x107;
     k = (u8)((e - g_00799520) / 0x20);
     return k;
-}
-
-/* 0x002BC110, 0x198 bytes. Plays stage unit u's sound `f` (low 6 bits added to its kind's base
- * sound, info byte 8; bit 6 keeps it in an effect slot; only with bit 7) when a player is within
- * 5000. The effect slot taken, or 0xFF. */
-u32 func_002BC110(u8 *u, u32 f)
-{
-    u32 slot = 0xFF, c, id, h;
-    float *pos = (float *)(u + 0x40);
-
-    f &= 0xFF;
-    if ((f & 0x80) == 0 || func_002BC030(5000.0f, pos) == 0)
-        return slot;
-    c = func_001FF100(*(u16 *)(u + 0x54), 8) & 0xFF;
-    if (c == 0)
-        id = 0xFF;
-    else if (c < 0x30)
-        id = c + 0x6FF;
-    else if (c < 0x78)
-        id = c + 0x1D0;
-    else if (c < 0x84)
-        id = c + 0x588;
-    else
-        id = 0xFF;
-    if (id == 0xFF)
-        return slot;
-    id += f & 0x3F;
-    if ((f & 0x40) != 0) {
-        slot = func_002BBEB0() & 0xFF;
-        if (slot == 0xFF) {
-            h = 0x107;
-        } else {
-            u8 *e = func_002BBF40(slot);
-
-            *(u32 *)(e + 0x10) = ((u32 *)pos)[0];
-            *(u32 *)(e + 0x14) = ((u32 *)pos)[1];
-            *(u32 *)(e + 0x18) = ((u32 *)pos)[2];
-            *(u32 *)(e + 0x1C) = ((u32 *)pos)[3];
-            h = func_002A6910(id, 1, e + 0x10);
-            *(u32 *)(e + 4) = h;
-            if (h == 0x107) {
-                func_002BBF00(slot);
-                slot = 0xFF;
-            }
-        }
-    } else {
-        h = func_002A6910(id, 0, (u8 *)pos);
-    }
-    if (h != 0x107)
-        func_002A5A60(h, 0.0f, 600.0f, 3000.0f, 5000.0f, 0.5f);
-    return slot;
 }
 
 /* 0x002BDE30, 0x1BC bytes, matching. Gates (kind 0), apply: stops the gate's sound slot, then `how`

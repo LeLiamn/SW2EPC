@@ -354,7 +354,7 @@ void func_00183E70(u8 *o)
     func_002795A0(r[9]);
 }
 
-extern u32 g_006AA578;                   /* the next free battle officer */
+extern u32 g_006AA578[];                 /* the next free battle officer (outside small data) */
 
 void func_001823A0(u8 *o);
 void func_002A69D0(int k);
@@ -392,24 +392,28 @@ void func_001827F0(void)
     }
 }
 
-/* 0x001828C0, 0x94 bytes. Takes a free battle officer record (from 4 on; 0: none). */
+/* 0x001828C0, 0x94 bytes, matching. Takes a free battle officer record (from 4 on; 0: none). */
 u8 *func_001828C0(void)
 {
+    u8 *r = 0;
     u32 n;
+    u32 i = g_006AA578[0];
 
     for (n = 4; n < 0x7A; n++) {
-        u8 *o = g_006A3A30[g_006AA578];
+        u8 *o = g_00693970 + i * 0xC0 + 0x100C0;
 
         if ((OFF_FL(o) & 1) == 0) {
             OFF_FL(o) |= 1;
-            return o;
+            r = o;
+            break;
         }
-        if (g_006AA578 < 0x79)
-            g_006AA578++;
+        if (i < 0x79)
+            i++;
         else
-            g_006AA578 = 4;
+            i = 4;
     }
-    return 0;
+    g_006AA578[0] = i;
+    return r;
 }
 
 /* 0x00182960, 0x7C bytes, matching. Frees battle officer `o`. */
@@ -447,7 +451,7 @@ u8 *func_00182B40(u8 *p)
     return p;
 }
 
-/* 0x00183F00, 0xF0 bytes. Keeps troop `t`'s two officers loaded (by its kind), unless the troop
+/* 0x00183F00, 0xF0 bytes, matching. Keeps troop `t`'s two officers loaded (by its kind), unless the troop
  * has flag 0x400 and func_00362F40 marks it. */
 void func_00183F00(u8 *t)
 {
@@ -462,15 +466,13 @@ void func_00183F00(u8 *t)
         if (func_00362F40(i >> 3, i & 7) != 0)
             return;
     }
-    f = *(u32 *)(t + 0x80);
-    a = PS2_LOADP(u8 *, (t + 0xC));
     b = PS2_LOADP(u8 *, (t + 8));
+    a = PS2_LOADP(u8 *, (t + 0xC));
+    f = *(u32 *)(t + 0x80);
     if ((f & 0x10) != 0)
         kind = 0;
     else if ((f & 0x20) != 0)
         kind = 1;
-    else
-        kind = 2;
     func_00279380(b[6], kind);
     func_00279380(a[6], kind);
     func_00279450(b[7], 0);

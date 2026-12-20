@@ -3552,7 +3552,7 @@ int func_00304C40(int f)
     return func_002F9190(f) <= x + 500;
 }
 
-/* 0x00304C80, 0x15C bytes. Officer `i`'s command into slot `k` of `out`: the command groups of
+/* 0x00304C80, 0x15C bytes, matching. Officer `i`'s command into slot `k` of `out`: the command groups of
  * its mood (mood 2 when short of gold) in order until one gives a command (below 100);
  * clamped to 99. */
 /* Whether a command value is set (0-99; the original's inlined test, kept in a register). */
@@ -3565,7 +3565,12 @@ static inline int command_set(int v)
     return ok;
 }
 
-void func_00304C80(int *out, u32 i, int k, int a, int b)
+static inline int command_set2(int v)
+{
+    return v >= 0 && v < 100;
+}
+
+void func_00304C80(int *out, u32 i, int k, u32 *a, int b)
 {
     int f = func_002F4080(i), m = 2, j;
 
@@ -3576,8 +3581,8 @@ void func_00304C80(int *out, u32 i, int k, int a, int b)
 
         for (j = 0; j < 12; j++, g++) {
             if (*g != -1) {
-                g_004148B0[*g](out, i, k, a, b);
-                if (command_set(out[k + 1]))
+                g_004148B0[*g](out, i, k, (int)PS2_ADDR(a), b);
+                if (command_set2(out[k + 1]))
                     break;
             }
         }
@@ -3595,7 +3600,7 @@ void func_002FCFC0(int i);
 void func_002FD0E0(int i);
 void func_002FD170(void);
 
-/* 0x00304DE0, 0x254 bytes. Officer `i`'s command record `out` for this turn (one command, two
+/* 0x00304DE0, 0x254 bytes, matching. Officer `i`'s command record `out` for this turn (one command, two
  * when `two`; with two, the first one's target and the diplomacy targets are marked as used,
  * and "none" (99) becomes command 0). */
 #pragma push
@@ -3622,7 +3627,7 @@ void func_00304DE0(int *out, u32 i, int two)
     slots = two != 0 ? 2 : 1;
     out[0] = i;
     for (j = 0; j < slots; j++) {
-        func_00304C80(out, i, j, (int)PS2_ADDR(g_007A3430), n);
+        func_00304C80(out, i, j, g_007A3430, n);
         if (two != 0) {
             if (j == 0)
                 func_002FD180(out[1], out[3]);
@@ -6023,10 +6028,10 @@ void func_0030B640(int r)
         cur = q[head++];
         for (k = 0; k < 6; k++) {
             n = func_0030AD20(cur, k);
-            if (!is_force(n))
+            if (!is_force2(n))
                 continue;
             o = func_0030AFF0(n);
-            if (!is_force(o) || n == r)
+            if (!is_force2(o) || n == r)
                 continue;
             if (o != g && func_002F9C90(g, o) != 3) {
                 if (func_0030B2F0(n) == 0 && o != g)
@@ -6044,7 +6049,7 @@ void func_0030B640(int r)
             return;
         for (k = 0; k < 6; k++) {
             n = func_0030AD20(x, k);
-            if (is_force(n) && g != func_0030AFF0(n))
+            if (is_force2(n) && g != func_0030AFF0(n))
                 func_0030B2B0(n);
         }
     }
@@ -6083,10 +6088,10 @@ int func_0030B8F0(int r, int f, int *out)
             break;
         for (k = 0; k < 6; k++) {
             x = func_0030AD20(cur, k);
-            if (!is_force(x))
+            if (!is_force2(x))
                 continue;
             o = func_0030AFF0(x);
-            if (!is_force(o) || x == r || func_0030B240(x, 3) == 2)
+            if (!is_force2(o) || x == r || func_0030B240(x, 3) == 2)
                 continue;
             if (o != f && func_002F9C90(f, o) != 3)
                 continue;

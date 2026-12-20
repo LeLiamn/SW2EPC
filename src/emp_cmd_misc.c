@@ -716,9 +716,10 @@ void func_003C1990(void)
 }
 #pragma pop
 
-/* 0x003C19D0, 0x1A0 bytes. Force `f`'s regions linked to its ruler's region. */
+/* 0x003C19D0, 0x1A0 bytes, matching. Force `f`'s regions linked to its ruler's region. */
 void func_003C19D0(int f)
 {
+    int j;
     int home = func_002F5CC0(func_002F8F20(f)), n, i;
 
     func_003C1990();
@@ -726,7 +727,7 @@ void func_003C19D0(int f)
     i = 0;
     n = 1;
     do {
-        int r = g_007BEBD0[i++], j;
+        int r = g_007BEBD0[i++];
 
         for (j = 0; j < 6; j++) {
             int x = func_0030AD20(r, j), o, k, seen;

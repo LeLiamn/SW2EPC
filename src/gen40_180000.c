@@ -626,8 +626,7 @@ float func_003B00A0(u8 *param_1)
 
     if ((*(u32 *)(param_1 + 0xB8) & 0x400) != 0)
     {
-        s = *(float *)(param_1 + 0x90);
-        s *= (float)*(u8 *)(param_1 + 0xA6) * 0.05f + 1.0f;
+        s = *(float *)(param_1 + 0x90) * ((float)*(u8 *)(param_1 + 0xA6) * 0.05f + 1.0f);
     }
     else if (*(u8 *)(param_1 + 0xA9) == 1)
         s = 25.0f;

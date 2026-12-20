@@ -546,6 +546,37 @@ void func_00244260(u8 *u, int idx)
     func_001ACA70(func_00177ED0(), e, start, face, u);
 }
 
+/* A flag byte: the original tests and sets its bits as signed one-bit fields (LSB first). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} Bits8_244D20;
+#define BITS(p, o) ((Bits8_244D20 *)((p) + (o)))
+/* The units again, from their symbol (lui / addiu). */
+extern u8 g_00574DE0[];
+#define UNIT_AT(i) (g_00574DE0 + (i) * 0x630)
+/* The random seed and the LCG step as the original inlines it here. */
+#define g_7000015C_AC (*(u32 *)PS2_PTR(0x7000015C))
+#define RANDOM_AC() (g_7000015C_AC = g_7000015C_AC * 0x41C64E6D + 0x3039, g_7000015C_AC >> 0x10 & 0xFFFF)
+
+typedef struct { signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1; } SBits8g_x;
+/* 0x00244AC0, 0x120 bytes, matching. */
+static int func_00244AC0(u8 *param_1)
+{
+    int a;
+    u8 k;
+
+    if (((SBits8g_x *)(param_1 + 0x19C))->f7 != 0)
+        return 1;
+    a = *(int *)(param_1 + 0x118);
+    if (a == 0x27 || a == 0x28 || a == 0x2F || (u32)(a - 0x39) < 7)
+        return 1;
+    k = *(int *)(param_1 + 0x110) != 0 ? *(u8 *)PS2_PTR((*(int *)(param_1 + 0x110) + 0x1C)) : 0x6A;
+    if (k == 0x1C || k == 0x1D || k == 0x22 || k == 0x23 || k == 0x2E || k == 0x2F || k == 0x1E
+        || k == 0x1F || k == 0x2C || k == 0x2D || k == 0x33 || (u32)(k - 0x36) < 4)
+        return 1;
+    return 0;
+}
+
 /* One candidate of func_00244BE0 (16 bytes on the original stack). */
 typedef struct {
     float action;   /* the unit's action (+0x118) as a float, never read back */
@@ -553,7 +584,7 @@ typedef struct {
     int pad[2];
 } Candidate;
 
-/* 0x00244BE0, 0x138 bytes. Picks at random one of the 0x8F units, other than `self`, that is
+/* 0x00244BE0, 0x138 bytes, matching. Picks at random one of the 0x8F units, other than `self`, that is
  * active (+0x198 bit 1), passes func_00244AC0 == 0 and whose action (+0x118) lies in [lo1, hi1]
  * or [lo2, hi2]. Returns that unit, or 0 when there is none. */
 static u8 *func_00244BE0(u8 *self, int lo1, int hi1, int lo2, int hi2)
@@ -561,35 +592,31 @@ static u8 *func_00244BE0(u8 *self, int lo1, int hi1, int lo2, int hi2)
     Candidate list[0x8F];
     int n = 0;
     int i;
+    Candidate *c = list;
     u8 *o;
 
     for (i = 0; i < 0x8F; i++) {
-        o = UNIT(i);
-        if (!((U8(o, 0x198) >> 1) & 1) || o == self)
+        o = UNIT_AT(i);
+        if (!BITS(o, 0x198)->f1)
+            continue;
+        if (self == o)
             continue;
         if (func_00244AC0(o) != 0)
             continue;
-        if ((S32(o, 0x118) < lo1 || hi1 < S32(o, 0x118)) &&
-            (S32(o, 0x118) < lo2 || hi2 < S32(o, 0x118)))
-            continue;
-        list[n].action = (float)S32(o, 0x118);
-        list[n].index = U8(o, 0x14E);
+        if (S32(o, 0x118) < lo1 || hi1 < S32(o, 0x118)) {
+            if (S32(o, 0x118) < lo2 || S32(o, 0x118) > hi2)
+                continue;
+        }
+        c->action = (float)S32(o, 0x118);
+        c->index = U8(o, 0x14E);
         n++;
+        c++;
     }
     if (n == 0)
         return 0;
-    return UNIT(list[rand16() % (u32)n].index);
+    return UNIT_AT(list[n != 0 ? RANDOM_AC() % n : 0].index);
 }
 
-/* A flag byte: the original tests and sets its bits as signed one-bit fields (LSB first). */
-typedef struct {
-    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
-} Bits8_244D20;
-#define BITS(p, o) ((Bits8_244D20 *)((p) + (o)))
-
-/* The units again, from their symbol (lui / addiu). */
-extern u8 g_00574DE0[];
-#define UNIT_AT(i) (g_00574DE0 + (i) * 0x630)
 
 /* unit_kind as the original inlines it here (the byte passed on). */
 static inline u8 unit_kind_byte(u8 *u)
@@ -599,7 +626,7 @@ static inline u8 unit_kind_byte(u8 *u)
     return m != 0 ? U8((u8 *)PS2_PTR(m), 0x1C) : 0x6A;
 }
 
-/* 0x00244D20, 0x3B0 bytes. Makes the unit take the look and action of another unit: the unit
+/* 0x00244D20, 0x3B0 bytes, matching. Makes the unit take the look and action of another unit: the unit
  * at +0x15B when +0x19C bit 7 is set (its +0x15A/+0x15B/+0x160/+0x164 are kept), else one picked
  * by func_00244BE0 in an order set by the hit's flags (+0x2C bits 0x20 / 0x10). Without one it
  * only goes to state 0xF. Its bodyguards follow. */
@@ -607,8 +634,8 @@ void func_00244D20(u8 *u, u8 *hit)
 {
     int keep = 0;
     u8 *o;
-    u8 s1;
     u8 s2;
+    u8 s1;
     float f160;
     float f164;
 
@@ -617,8 +644,8 @@ void func_00244D20(u8 *u, u8 *hit)
     f160 = f164 = 0.0f;
 #endif
     if (BITS(u, 0x19C)->f7) {
-        s1 = U8(u, 0x15B);
         s2 = U8(u, 0x15A);
+        s1 = U8(u, 0x15B);
         f160 = F32(u, 0x160);
         f164 = F32(u, 0x164);
         keep = 1;
@@ -663,7 +690,7 @@ void func_00244D20(u8 *u, u8 *hit)
 
         func_00166160(u);
         kind = unit_kind_byte(o);
-        func_001656E0(u, S32(o, 0x118), kind, U8(o, 0x158), b156, b154, b14f, 0);
+        func_001656E0(u, S32(o, 0x118), kind, S8(o, 0x158), b156, b154, b14f, 0);
         func_00164DA0(u, 1);
         if (keep) {
             BITS(u, 0x19C)->f7 = 1;

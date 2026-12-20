@@ -1642,8 +1642,7 @@ void func_0039A880(int mode)
             }
             q += 2;
         }
-        q = e;
-        for (j = 0; j < 3; j++) {
+        for (j = 0, q = e; j < 3; j++) {
             v = *(short *)(q + 0x10E);
             if (id_ok_39A880(v)) {
                 func_002F5BE0(v, i);
@@ -1660,8 +1659,7 @@ void func_0039A880(int mode)
         int k;
         int w;
 
-        p = g_007BA8B0;
-        for (k = 0; k < 6; k++) {
+        for (k = 0, p = g_007BA8B0; k < 6; k++) {
             w = *(short *)(p + 0x1A4);
             if (id_ok_39A880(w)) {
                 if (mode == 0) {
@@ -2923,36 +2921,38 @@ void func_003A5C40(int param_1)
     func_00102960(1);
 }
 
-/* 0x003A6110, 0xD8 bytes. */
-void func_003A6110(int param_1, int param_2)
-{
-    int bVar1;
-    int iVar3;
-    int iVar4;
-    u32 * puVar7;
-    u32 uVar8;
-    u8 * pbVar6;
-    u32 uVar5;
-    int uVar2;
+#ifndef SW2E_PC
+extern u32 g_0045A980[][10];   /* the flag colours, 10 per colour */
+#endif
 
-    iVar4 = PS2_ADDR(func_00106F10((u8 *)PS2_PTR(*(u32 *)g_007BACC4 +
-                                              *(int *)PS2_PTR(((*(u32 *)(g_007BACC4)) + 8)) * *(int *)PS2_PTR((param_1 * 8 + (*(u32 *)(g_007BACC4)) + 0x78)))));
-    uVar2 = *(u16 *)PS2_PTR((iVar4 + 0xC));
-    iVar3 = *(int *)PS2_PTR((iVar4 + 8));
-    if (0x1D < param_2) {
-        param_2 = 0x18;
+/* 0x003A6110, 0xD8 bytes. Writes province `p`'s flag palette (10 entries, by the index table of
+ * func_003A60F0) from colour row `c` (0x1E and above: row 0x18) with the alphas at 0x0045AD90. */
+void func_003A6110(int p, int c)
+{
+    u8 *file;
+    u8 *pic;
+    u8 *pal;
+    u32 i;
+    u8 *alpha;
+    u32 *col;
+
+    file = (u8 *)PS2_PTR(*(u32 *)g_007BACC4);
+    pic = func_00106F10(file + *(int *)(file + 8) * *(int *)(file + p * 8 + 0x78));
+    pal = pic + *(u16 *)(pic + 0xC) + *(int *)(pic + 8);
+
+    if (c >= 0x1E)
+        c = 0x18;
+#ifdef SW2E_PC
+    col = (u32 *)PS2_PTR(c * 0x28 + 0x45A980);
+#else
+    col = g_0045A980[c];
+#endif
+    alpha = g_0045AD90;
+    for (i = 0; (int)i < 10; i++) {
+        u32 k = func_003A60F0(i & 0xFF) & 0xFF;
+
+        *(u32 *)(pal + k * 4) = (u32)*alpha++ << 24 | *col++;
     }
-    uVar8 = 0;
-    pbVar6 = g_0045AD90;
-    puVar7 = (u32 *)PS2_PTR(((int)param_2 * 0x28 + 0x45A980));
-    do {
-        uVar5 = func_003A60F0(uVar8 & 0xFF);
-        bVar1 = *pbVar6;
-        uVar8 = uVar8 + 1;
-        pbVar6 = pbVar6 + 1;
-        *(u32 *)PS2_PTR((iVar4 + (u32)uVar2 + iVar3 + (uVar5 & 0xFF) * 4)) = (u32)bVar1 << 0x18 | *puVar7;
-        puVar7 = puVar7 + 1;
-    } while ((int)uVar8 < 10);
 }
 
 static inline int prov_ok(int p)
@@ -2983,208 +2983,83 @@ void func_003A6FE0(void)
 }
 
 
-/* 0x003A77C0, 0x118 bytes. */
-void func_003A77C0(int param_1, int param_2)
-{
-    int iVar2;
-    int iVar7;
-    u32 * puVar6;
-    u8 * pbVar5;
-    int uVar1;
-    u32 uVar3;
-    u32 uVar4;
-
-    iVar2 = PS2_ADDR(func_00106F10((u8 *)PS2_PTR(*(u32 *)g_007BACC4 + *(int *)PS2_PTR((*(u32 *)g_007BACC4 + 8)) * *(int *)PS2_PTR((*(u32 *)g_007BACC4 + 0x28)))));
-    uVar1 = *(u16 *)PS2_PTR((iVar2 + 0xC));
-    iVar7 = *(int *)PS2_PTR((iVar2 + 8));
-    uVar3 = func_003A60F0((param_1 & 0x1F) << 3);
-    puVar6 = (u32 *)PS2_PTR((iVar2 + (u32)uVar1 + iVar7 + (uVar3 & 0xFF) * 4));
-    if (0x1F < param_2) {
-        param_2 = 0x18;
-    }
-    pbVar5 = (g_0045A830 + 0x100);
-    uVar3 = *(u32 *)(g_0045A830 + (int)param_2 * 4);
-    iVar7 = 0;
-    do {
-        if (param_2 == 0x1E) {
-            uVar4 = 0;
-        }
-        else if ((param_2 == 0x1A) || (param_2 == 0x1F)) {
-            uVar4 = (u32)(u8)((g_0045A830 + 0x107))[-iVar7] << 0x18;
-        }
-        else {
-            uVar4 = (u32)*pbVar5 << 0x18;
-        }
-        *puVar6 = uVar3 & 0xFFFFFF | uVar4;
-        iVar7 = iVar7 + 1;
-        pbVar5 = pbVar5 + 1;
-        puVar6 = puVar6 + 1;
-    } while (iVar7 < 8);
-}
-
-/* 0x003A78E0, 0x128 bytes. */
-void func_003A78E0(int param_1, int param_2, int param_3)
-{
-    int iVar2;
-    int iVar7;
-    u8 * pbVar5;
-    u32 * puVar6;
-    int uVar1;
-    u32 uVar3;
-    u32 uVar4;
-
-    iVar2 = PS2_ADDR(func_00106F10((u8 *)PS2_PTR(*(u32 *)g_007BACC4 + *(int *)PS2_PTR((*(u32 *)g_007BACC4 + 8)) * *(int *)PS2_PTR((*(u32 *)g_007BACC4 + 0x20)))));
-    uVar1 = *(u16 *)PS2_PTR((iVar2 + 0xC));
-    iVar7 = *(int *)PS2_PTR((iVar2 + 8));
-    uVar3 = func_003A60F0(((u32)param_1 & 0x1F) << 3);
-    puVar6 = (u32 *)PS2_PTR((iVar2 + (u32)uVar1 + iVar7 + (uVar3 & 0xFF) * 4));
-    if (0x1F < param_2) {
-        param_2 = 0x18;
-    }
-    iVar7 = 0;
-    *(char *)PS2_PTR(((u32)param_1 + 0x7BAE22)) = (char)param_2;
-    pbVar5 = (g_0045A8B0 + 0x88);
-    uVar3 = *(u32 *)(g_0045A8B0 + (int)param_2 * 4);
-    do {
-        if (param_2 == 0x1E) {
-            uVar4 = 0;
-        }
-        else {
-            uVar4 = (u32)*pbVar5 << 0x18;
-        }
-        *puVar6 = uVar3 & 0xFFFFFF | uVar4;
-        iVar7 = iVar7 + 1;
-        pbVar5 = pbVar5 + 1;
-        puVar6 = puVar6 + 1;
-    } while (iVar7 < 8);
-    if (param_3 == 0) {
-        param_2 = 0x19;
-    }
-    if (param_2 == 0x1E) {
-        param_2 = 0x19;
-    }
-    func_003A77C0(param_1, param_2);
-}
-
-/* 0x003A7C70, 0x120 bytes. */
+/* 0x003A7C70, 0x120 bytes, matching. Sets every province's colour from its owner's (0xFF without one),
+ * then the base colours, owner flags and level marks, and selects the player's force (-1 when
+ * it is not valid). */
 void func_003A7C70(void)
 {
-    int bVar1;
-    int iVar3;
-    int iVar7;
-    int lVar5;
-    int iVar8;
-    int lVar4;
-    int uVar6;
-    int uVar2;
+    signed char *m;
+    int p;
+    int v = -1;
 
-    iVar7 = 0;
-    iVar8 = (int)PS2_ADDR(g_007BAC40);
-    do {
-        bVar1 = false;
-        *(u8 *)PS2_PTR((iVar8 + 0x1B0)) = 0xFF;
-        if ((-1 < iVar7) && (iVar3 = func_0030AB90(), iVar7 < iVar3)) {
-            bVar1 = true;
+    for (p = 0, m = (signed char *)g_007BAC40; p < 0x19; p++, m++) {
+        int ok = 0;
+
+        m[0x1B0] = -1;
+        if (p >= 0 && p < func_0030AB90())
+            ok = 1;
+        if (ok) {
+            int f = func_0030AFF0(p);
+
+            ok = f >= 0;
+            if (ok)
+                ok = f < func_0030AB90();
+            if (ok)
+                m[0x1B0] = func_002F6850(func_002F8F20(f));
         }
-        if (bVar1) {
-            lVar4 = func_0030AFF0(iVar7);
-            bVar1 = false;
-            if (-1 < lVar4) {
-                lVar5 = func_0030AB90();
-                bVar1 = lVar4 < lVar5;
-            }
-            if (bVar1) {
-                uVar6 = func_002F8F20(lVar4);
-                uVar2 = func_002F6850(uVar6);
-                *(u8 *)PS2_PTR((iVar8 + 0x1B0)) = uVar2;
-            }
-        }
-        iVar7 = iVar7 + 1;
-        iVar8 = iVar8 + 1;
-    } while (iVar7 < 0x19);
+    }
     func_003A7A10();
     func_003A7AC0();
     func_003A7B60();
-    lVar4 = func_00327D60();
-    bVar1 = false;
-    if (-1 < lVar4) {
-        lVar5 = func_0030AB90();
-        bVar1 = lVar4 < lVar5;
+    {
+        int f = func_00327D60();
+        int ok = f >= 0;
+
+        if (ok)
+            ok = f < func_0030AB90();
+        if (ok)
+            v = f;
     }
-    lVar5 = -1;
-    if (bVar1) {
-        lVar5 = lVar4;
-    }
-    func_003A9060(lVar5);
+    func_003A9060(v);
 }
 
-/* 0x003A7ED0, 0x120 bytes. */
+/* 0x003A7ED0, 0x120 bytes, matching. The same as func_003A7C70 (province colours from the owners,
+ * then the base colours, owner flags, level marks and the player's force). */
 void func_003A7ED0(void)
 {
-    int bVar1;
-    int iVar3;
-    int iVar7;
-    int lVar4;
-    int uVar2;
-    int iVar8;
-    int uVar6;
-    int lVar5;
+    signed char *m;
+    int p;
+    int v = -1;
 
-    iVar7 = 0;
-    iVar8 = (int)PS2_ADDR(g_007BAC40);
-    do {
-        bVar1 = false;
-        *(u8 *)PS2_PTR((iVar8 + 0x1B0)) = 0xFF;
-        if ((-1 < iVar7) && (iVar3 = func_0030AB90(), iVar7 < iVar3)) {
-            bVar1 = true;
+    for (p = 0, m = (signed char *)g_007BAC40; p < 0x19; p++, m++) {
+        int ok = 0;
+
+        m[0x1B0] = -1;
+        if (p >= 0 && p < func_0030AB90())
+            ok = 1;
+        if (ok) {
+            int f = func_0030AFF0(p);
+
+            ok = f >= 0;
+            if (ok)
+                ok = f < func_0030AB90();
+            if (ok)
+                m[0x1B0] = func_002F6850(func_002F8F20(f));
         }
-        if (bVar1) {
-            lVar4 = func_0030AFF0(iVar7);
-            bVar1 = false;
-            if (-1 < lVar4) {
-                lVar5 = func_0030AB90();
-                bVar1 = lVar4 < lVar5;
-            }
-            if (bVar1) {
-                uVar6 = func_002F8F20(lVar4);
-                uVar2 = func_002F6850(uVar6);
-                *(u8 *)PS2_PTR((iVar8 + 0x1B0)) = uVar2;
-            }
-        }
-        iVar7 = iVar7 + 1;
-        iVar8 = iVar8 + 1;
-    } while (iVar7 < 0x19);
+    }
     func_003A7A10();
     func_003A7AC0();
     func_003A7B60();
-    lVar4 = func_00327D60();
-    bVar1 = false;
-    if (-1 < lVar4) {
-        lVar5 = func_0030AB90();
-        bVar1 = lVar4 < lVar5;
-    }
-    lVar5 = -1;
-    if (bVar1) {
-        lVar5 = lVar4;
-    }
-    func_003A9060(lVar5);
-}
+    {
+        int f = func_00327D60();
+        int ok = f >= 0;
 
-/* 0x003A83A0, 0xC0 bytes. */
-int func_003A83A0(int param_1, int param_2)
-{
-    int iVar2;
-    u32 uVar3;
-    u32 uVar4;
-    u32 uVar1;
-
-    uVar1 = *(u32 *)((g_0045A894 + 0x1C) + param_2 * 4);
-    iVar2 = *(int *)PS2_PTR((param_1 * 4 + 0x7BAD5C));
-    uVar4 = *(u32 *)g_0045A894 >> 8 & 0xFF;
-    uVar3 = *(u32 *)g_0045A894 >> 0x10 & 0xFF;
-    return (*(u32 *)g_0045A894 & 0xFF) - (iVar2 * ((*(u32 *)g_0045A894 & 0xFF) - (uVar1 & 0xFF))) / 100 |
-                  (uVar3 - (iVar2 * (uVar3 - (uVar1 >> 0x10 & 0xFF))) / 100) * 0x10000 |
-                  (uVar4 - (iVar2 * (uVar4 - (uVar1 >> 8 & 0xFF))) / 100) * 0x100;
+        if (ok)
+            ok = f < func_0030AB90();
+        if (ok)
+            v = f;
+    }
+    func_003A9060(v);
 }
 
 /* 0x003A8B00, 0x90 bytes, matching. */
@@ -3302,36 +3177,6 @@ int func_003A8DC0(void)
         }
     }
     return 1;
-}
-
-/* 0x003A91F0, 0xD8 bytes. */
-void func_003A91F0(void)
-{
-    int iVar1;
-    int iVar2;
-
-    iVar2 = 0;
-    iVar1 = (int)PS2_ADDR(g_007BAC40);
-    do {
-        iVar2 = iVar2 + 6;
-        *(u32 *)PS2_PTR((iVar1 + 4)) = *(u32 *)PS2_PTR((iVar1 + 0x88));
-        *(u32 *)PS2_PTR((iVar1 + 8)) = *(u32 *)PS2_PTR((iVar1 + 0x8C));
-        *(u32 *)PS2_PTR((iVar1 + 0xC)) = *(u32 *)PS2_PTR((iVar1 + 0x90));
-        *(u32 *)PS2_PTR((iVar1 + 0x10)) = *(u32 *)PS2_PTR((iVar1 + 0x94));
-        *(u32 *)PS2_PTR((iVar1 + 0x14)) = *(u32 *)PS2_PTR((iVar1 + 0x98));
-        *(u32 *)PS2_PTR((iVar1 + 0x18)) = *(u32 *)PS2_PTR((iVar1 + 0x9C));
-        *(u32 *)PS2_PTR((iVar1 + 0x1C)) = *(u32 *)PS2_PTR((iVar1 + 0xA0));
-        *(u32 *)PS2_PTR((iVar1 + 0x20)) = *(u32 *)PS2_PTR((iVar1 + 0xA4));
-        *(u32 *)PS2_PTR((iVar1 + 0x24)) = *(u32 *)PS2_PTR((iVar1 + 0xA8));
-        *(u32 *)PS2_PTR((iVar1 + 0x28)) = *(u32 *)PS2_PTR((iVar1 + 0xAC));
-        *(u32 *)PS2_PTR((iVar1 + 0x2C)) = *(u32 *)PS2_PTR((iVar1 + 0xB0));
-        *(u32 *)PS2_PTR((iVar1 + 0x30)) = *(u32 *)PS2_PTR((iVar1 + 0xB4));
-        iVar1 = iVar1 + 0x30;
-    } while (iVar2 < 7);
-    iVar2 = iVar2 * 8;
-    *(u32 *)PS2_PTR((iVar2 + 0x7BAC44)) = *(u32 *)PS2_PTR((iVar2 + 0x7BACC8));
-    *(u32 *)PS2_PTR((iVar2 + 0x7BAC48)) = *(u32 *)PS2_PTR((iVar2 + 0x7BACCC));
-    func_003A9170();
 }
 
 /* 0x003A9510, 0xFC bytes, matching. */

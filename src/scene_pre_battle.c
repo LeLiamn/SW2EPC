@@ -1261,6 +1261,7 @@ void func_00222910(int pad)
         port = 1;
     pressed = PAD_PRESSED_R(port);
     repeat = PAD_REPEAT_R(port);
+    moved = 0;
     {
         int side = s[0];
 
@@ -1268,7 +1269,6 @@ void func_00222910(int pad)
         shown = count < 11 ? count : 11;
         unit = PS2_LOADP(u8 *, (u8 *)((u32 (*)[0x1E])(a + 0x180))[side] + s[1] * 4);
     }
-    moved = 0;
     s[3] = 0;                        /* P3_MOVED */
     if (pressed & BTN_OK) {
         if (func_0036D780() != 0) {

@@ -381,7 +381,9 @@ void func_00392570(int k)
     int h = 0x18;
     int i;
 
-    for (i = 0; i < *(short *)(p + 0x146); i++) {
+    i = 0;
+    if (*(short *)(p + 0x146) > 0) {
+        do {
         int o, x = slide_x(g_007BA830, i);
 
         o = *(int *)(p + (*(short *)(p + 0x14A) + i) * 4 + 0x38);
@@ -394,6 +396,7 @@ void func_00392570(int k)
             if (i == *(short *)(p + 0x148))
                 func_002C8500(x, i * h + 0x5C, 0, 0xB8, h, 0x80, 1);
         }
+        } while (++i < *(short *)(p + 0x146));
     }
     if (SBIT(g_007BA83D[0], 0) && *(short *)(p + 0x146) < n)
         func_001A3460(200, 0x50, 0, 0x10, 0x102, 0x80, n, m, *(short *)(p + 0x14A), 1);
@@ -1240,7 +1243,13 @@ void func_00397B10(int m)
 /* The arrangement's officer slot `k` (0-2) of province `p`'s list at `o` (+0x78 / +0x10E). */
 #define AR_SLOT(p, o, k) AR16((p) * 6 + (o) + (k) * 2)
 
-/* 0x00397F40, 0x6E4 bytes. Which arrangement commands are available (+0x24.., 1 each by
+/* `p` is a valid province (the test as one `&&` expression). */
+static inline int ar_prov_ok2(int p)
+{
+    return p >= 0 && p < func_0030AB90();
+}
+
+/* 0x00397F40, 0x6E4 bytes, matching. Which arrangement commands are available (+0x24.., 1 each by
  * 0x00397E00): the chosen officer's and the slots' moves are off for officers 0x002F3F20
  * refuses (with a command 4-6 or 0xB-0xD), empty slots are off once a command is picked
  * without an officer, the province commands are off without a valid province, the swap
@@ -1265,13 +1274,13 @@ void func_00397F40(void)
 
         if ((!(c < 4) && 6 >= c) || (!(c < 0xB) && c < 0xE)) {
             for (k = 0; k < 3; k++) {
-                if (ar_prov_ok(AR32(0))) {
+                if (ar_prov_ok2(AR32(0))) {
                     int o = *(short *)(g_007BA8B0 + AR32(0) * 6 + k * 2 + 0x78);
 
                     if (ar_officer(o) && func_002F3F20(o) != 0)
                         *(int *)(g_007BA8B0 + k * 4 + 0x28) = 0;
                 }
-                if (ar_prov_ok(AR32(4))) {
+                if (ar_prov_ok2(AR32(4))) {
                     int o = *(short *)(g_007BA8B0 + AR32(4) * 6 + k * 2 + 0x78);
 
                     if (ar_officer(o) && func_002F3F20(o) != 0)
@@ -1288,15 +1297,15 @@ void func_00397F40(void)
     }
     if (AR32(0x14) != -1 && AR32(0x10) == -1) {
         for (k = 0; k < 3; k++) {
-            if (ar_prov_ok(AR32(0)) && !ar_officer(*(short *)(g_007BA8B0 + AR32(0) * 6 + k * 2 + 0x78)))
+            if (ar_prov_ok2(AR32(0)) && !ar_officer(*(short *)(g_007BA8B0 + AR32(0) * 6 + k * 2 + 0x78)))
                 *(int *)(g_007BA8B0 + k * 4 + 0x28) = 0;
-            if (ar_prov_ok(AR32(4)) && !ar_officer(*(short *)(g_007BA8B0 + AR32(4) * 6 + k * 2 + 0x78)))
+            if (ar_prov_ok2(AR32(4)) && !ar_officer(*(short *)(g_007BA8B0 + AR32(4) * 6 + k * 2 + 0x78)))
                 *(int *)(g_007BA8B0 + k * 4 + 0x44) = 0;
         }
         for (k = 0; k < 3; k++) {
-            if (ar_prov_ok(AR32(0)) && !ar_officer(*(short *)(g_007BA8B0 + AR32(0) * 6 + k * 2 + 0x10E)))
+            if (ar_prov_ok2(AR32(0)) && !ar_officer(*(short *)(g_007BA8B0 + AR32(0) * 6 + k * 2 + 0x10E)))
                 *(int *)(g_007BA8B0 + k * 4 + 0x34) = 0;
-            if (ar_prov_ok(AR32(4)) && !ar_officer(*(short *)(g_007BA8B0 + AR32(4) * 6 + k * 2 + 0x10E)))
+            if (ar_prov_ok2(AR32(4)) && !ar_officer(*(short *)(g_007BA8B0 + AR32(4) * 6 + k * 2 + 0x10E)))
                 *(int *)(g_007BA8B0 + k * 4 + 0x50) = 0;
         }
         for (k = 0; k < 6; k++) {
@@ -1304,7 +1313,7 @@ void func_00397F40(void)
                 *(int *)(g_007BA8B0 + k * 4 + 0x5C) = 0;
         }
     }
-    if (!ar_prov_ok(AR32(0))) {
+    if (!ar_prov_ok2(AR32(0))) {
         AR32(0x28) = 0;
         AR32(0x2C) = 0;
         AR32(0x30) = 0;
@@ -1313,7 +1322,7 @@ void func_00397F40(void)
         AR32(0x3C) = 0;
         AR32(0x40) = 0;
     }
-    if (!ar_prov_ok(AR32(4))) {
+    if (!ar_prov_ok2(AR32(4))) {
         AR32(0x44) = 0;
         AR32(0x48) = 0;
         AR32(0x4C) = 0;
@@ -1365,16 +1374,16 @@ static inline int ar_slot_officer(int o)
     int c = AR32(o), r = -1;
 
     if (c > 0 && c < 4) {
-        if (ar_prov_ok(AR32(0)))
+        if (ar_prov_ok2(AR32(0)))
             r = AR_SLOT78(AR32(0), AR32(o) - 1);
     } else if (!(c < 8) && c < 0xB) {
-        if (ar_prov_ok(AR32(4)))
+        if (ar_prov_ok2(AR32(4)))
             r = AR_SLOT78(AR32(4), AR32(o) - 8);
     } else if (!(c < 4) && c < 7) {
-        if (ar_prov_ok(AR32(0)))
+        if (ar_prov_ok2(AR32(0)))
             r = AR_SLOT10E(AR32(0), AR32(o) - 4);
     } else if (!(c < 0xB) && c < 0xE) {
-        if (ar_prov_ok(AR32(4)))
+        if (ar_prov_ok2(AR32(4)))
             r = AR_SLOT10E(AR32(4), AR32(o) - 0xB);
     } else if (!(c < 0xE) && c < 0x14) {
         r = AR_FREE(c - 0xE);
@@ -1395,16 +1404,16 @@ int func_0039A3B0(void)
     int c = AR32(0x14), r = -2;
 
     if (c > 0 && c < 4) {
-        if (ar_prov_ok(AR32(0)))
+        if (ar_prov_ok2(AR32(0)))
             r = AR32(0);
     } else if (!(c < 8) && c < 0xB) {
-        if (ar_prov_ok(AR32(4)))
+        if (ar_prov_ok2(AR32(4)))
             r = AR32(4);
     } else if (!(c < 4) && c < 7) {
-        if (ar_prov_ok(AR32(0)))
+        if (ar_prov_ok2(AR32(0)))
             r = AR32(0);
     } else if (!(c < 0xB) && c < 0xE) {
-        if (ar_prov_ok(AR32(4)))
+        if (ar_prov_ok2(AR32(4)))
             r = AR32(4);
     } else if (!(c < 0xE) && c < 0x14) {
         r = -1;

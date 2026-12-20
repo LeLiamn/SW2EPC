@@ -239,13 +239,13 @@ static inline u8 *free_actor(void)
     return 0;
 }
 
-/* 0x002AD760, 0x150 bytes. Takes actors for item `k`'s five parts. */
+/* 0x002AD760, 0x150 bytes, matching. Takes actors for item `k`'s five parts. */
 void func_002AD760(int k, u8 **slots)
 {
     int j;
     ps2ptr *out = (ps2ptr *)slots;
 
-    for (j = 0; j < 5; out++, j++) {
+    for (j = 0; j < 5; j++) {
         int m = 0x11;
         u8 *model, *a;
 
@@ -256,13 +256,13 @@ void func_002AD760(int k, u8 **slots)
         model = m < 0x11 ? g_0078DC40[m] : 0;
         if (model != 0) {
             a = free_actor();
-            *out = PS2_ADDR(a);
+            out[j] = PS2_ADDR(a);
             if (a != 0) {
                 func_0014FCA0(a, model);
-                ((Bits8_002AD690 *)((u8 *)PS2_PTR(*out) + 0x168))->f0 = 1;
+                ((Bits8_002AD690 *)((u8 *)PS2_PTR(out[j]) + 0x168))->f0 = 1;
             }
         } else {
-            *out = 0;   /* (a PS2 address: 0) */
+            out[j] = 0;   /* (a PS2 address: 0) */
         }
     }
 }

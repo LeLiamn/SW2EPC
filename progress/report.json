@@ -2,8 +2,8 @@
   "unit": "bytes",
   "code": {
     "total": 3166376,
-    "matching": 1301456,
-    "non_matching": 1864920
+    "matching": 1332544,
+    "non_matching": 1833832
   },
   "data": {
     "total": 2155890688,
@@ -11,7 +11,7 @@
   },
   "functions": {
     "total": 11220,
-    "matching": 8091
+    "matching": 8165
   },
   "layout": "treemap",
   "areas": [
@@ -114,12 +114,12 @@
           "description": "Estimated range 0x1E10A0-0x1E6D78; 52 function(s) decompiled",
           "code": {
             "total": 24640,
-            "matching": 12640,
-            "non_matching": 12000
+            "matching": 13168,
+            "non_matching": 11472
           },
           "decompiled_functions": {
             "count": 52,
-            "matching": 39
+            "matching": 40
           }
         },
         {
@@ -153,12 +153,12 @@
           "description": "Estimated range 0x2F1798-0x2FF3F0; 401 function(s) decompiled",
           "code": {
             "total": 56432,
-            "matching": 52928,
-            "non_matching": 3504
+            "matching": 53424,
+            "non_matching": 3008
           },
           "decompiled_functions": {
             "count": 401,
-            "matching": 389
+            "matching": 390
           }
         },
         {
@@ -166,12 +166,12 @@
           "description": "Estimated range 0x36DE68-0x382E28; 369 function(s) decompiled",
           "code": {
             "total": 86400,
-            "matching": 59440,
-            "non_matching": 26960
+            "matching": 60208,
+            "non_matching": 26192
           },
           "decompiled_functions": {
             "count": 369,
-            "matching": 339
+            "matching": 341
           }
         },
         {
@@ -192,12 +192,12 @@
           "description": "Estimated range 0x268448-0x27BF40; 147 function(s) decompiled",
           "code": {
             "total": 80632,
-            "matching": 11856,
-            "non_matching": 67824
+            "matching": 13040,
+            "non_matching": 66640
           },
           "decompiled_functions": {
             "count": 147,
-            "matching": 82
+            "matching": 84
           }
         },
         {
@@ -205,12 +205,12 @@
           "description": "Estimated range 0x2EBBF8-0x2F1798; 69 function(s) decompiled",
           "code": {
             "total": 23456,
-            "matching": 6480,
-            "non_matching": 16640
+            "matching": 6608,
+            "non_matching": 16512
           },
           "decompiled_functions": {
             "count": 69,
-            "matching": 54
+            "matching": 55
           }
         },
         {
@@ -231,12 +231,12 @@
           "description": "Estimated range 0x3EDD28-0x3F6A18; 189 function(s) decompiled",
           "code": {
             "total": 36080,
-            "matching": 23040,
-            "non_matching": 12880
+            "matching": 23552,
+            "non_matching": 12368
           },
           "decompiled_functions": {
             "count": 189,
-            "matching": 167
+            "matching": 168
           }
         }
       ]
@@ -262,12 +262,12 @@
           "description": "Estimated range 0x2FF3F0-0x31C840; 423 function(s) decompiled",
           "code": {
             "total": 123456,
-            "matching": 84864,
-            "non_matching": 38592
+            "matching": 85824,
+            "non_matching": 37632
           },
           "decompiled_functions": {
             "count": 423,
-            "matching": 372
+            "matching": 374
           }
         },
         {
@@ -340,12 +340,12 @@
           "description": "Estimated range 0x31C840-0x32D7E0; 377 function(s) decompiled",
           "code": {
             "total": 69536,
-            "matching": 47344,
-            "non_matching": 18752
+            "matching": 47952,
+            "non_matching": 18144
           },
           "decompiled_functions": {
             "count": 377,
-            "matching": 351
+            "matching": 353
           }
         },
         {
@@ -379,12 +379,12 @@
           "description": "Estimated range 0x357160-0x362128; 341 function(s) decompiled",
           "code": {
             "total": 45040,
-            "matching": 35344,
-            "non_matching": 9696
+            "matching": 38800,
+            "non_matching": 6240
           },
           "decompiled_functions": {
             "count": 341,
-            "matching": 321
+            "matching": 330
           }
         },
         {
@@ -405,12 +405,12 @@
           "description": "Estimated range 0x3E6768-0x3EDD28; 162 function(s) decompiled",
           "code": {
             "total": 30144,
-            "matching": 23488,
-            "non_matching": 6624
+            "matching": 25248,
+            "non_matching": 4864
           },
           "decompiled_functions": {
             "count": 162,
-            "matching": 148
+            "matching": 153
           }
         },
         {
@@ -418,12 +418,12 @@
           "description": "Estimated range 0x3BCB78-0x3C84B8; 309 function(s) decompiled",
           "code": {
             "total": 47424,
-            "matching": 34608,
-            "non_matching": 12304
+            "matching": 35024,
+            "non_matching": 11888
           },
           "decompiled_functions": {
             "count": 309,
-            "matching": 288
+            "matching": 289
           }
         },
         {
@@ -444,12 +444,12 @@
           "description": "Estimated range 0x3958A8-0x39DD30; 129 function(s) decompiled",
           "code": {
             "total": 34288,
-            "matching": 18832,
-            "non_matching": 15456
+            "matching": 20912,
+            "non_matching": 13376
           },
           "decompiled_functions": {
             "count": 129,
-            "matching": 111
+            "matching": 113
           }
         },
         {
@@ -488,12 +488,12 @@
           "description": "Estimated range 0x1890D0-0x190010; 109 function(s) decompiled",
           "code": {
             "total": 28480,
-            "matching": 12384,
-            "non_matching": 16048
+            "matching": 13888,
+            "non_matching": 14544
           },
           "decompiled_functions": {
             "count": 109,
-            "matching": 80
+            "matching": 81
           }
         },
         {
@@ -514,12 +514,12 @@
           "description": "Estimated range 0x2132D8-0x219898; 46 function(s) decompiled",
           "code": {
             "total": 26048,
-            "matching": 2800,
-            "non_matching": 22848
+            "matching": 2976,
+            "non_matching": 22672
           },
           "decompiled_functions": {
             "count": 46,
-            "matching": 22
+            "matching": 23
           }
         },
         {
@@ -527,12 +527,12 @@
           "description": "Estimated range 0x1EF238-0x201B40; 199 function(s) decompiled",
           "code": {
             "total": 76040,
-            "matching": 17728,
-            "non_matching": 57408
+            "matching": 18272,
+            "non_matching": 56864
           },
           "decompiled_functions": {
             "count": 199,
-            "matching": 116
+            "matching": 117
           }
         },
         {
@@ -540,12 +540,12 @@
           "description": "Estimated range 0x22A120-0x234490; 118 function(s) decompiled",
           "code": {
             "total": 41936,
-            "matching": 16080,
-            "non_matching": 25856
+            "matching": 16624,
+            "non_matching": 25312
           },
           "decompiled_functions": {
             "count": 118,
-            "matching": 87
+            "matching": 88
           }
         },
         {
@@ -605,12 +605,12 @@
           "description": "Estimated range 0x2DE550-0x2EBBF8; 133 function(s) decompiled",
           "code": {
             "total": 55248,
-            "matching": 5936,
-            "non_matching": 49312
+            "matching": 6656,
+            "non_matching": 48592
           },
           "decompiled_functions": {
             "count": 133,
-            "matching": 57
+            "matching": 59
           }
         },
         {
@@ -618,12 +618,12 @@
           "description": "Estimated range 0x20F408-0x2132D8; 27 function(s) decompiled",
           "code": {
             "total": 17104,
-            "matching": 912,
-            "non_matching": 16192
+            "matching": 1088,
+            "non_matching": 16016
           },
           "decompiled_functions": {
             "count": 27,
-            "matching": 10
+            "matching": 11
           }
         },
         {
@@ -631,12 +631,12 @@
           "description": "Estimated range 0x1C3080-0x1CDFC8; 134 function(s) decompiled",
           "code": {
             "total": 46512,
-            "matching": 14480,
-            "non_matching": 32032
+            "matching": 15344,
+            "non_matching": 31168
           },
           "decompiled_functions": {
             "count": 134,
-            "matching": 77
+            "matching": 80
           }
         }
       ]
@@ -675,12 +675,12 @@
           "description": "Estimated range 0x2AA7D8-0x2C1EA8; 258 function(s) decompiled",
           "code": {
             "total": 95952,
-            "matching": 26784,
-            "non_matching": 68992
+            "matching": 27968,
+            "non_matching": 67808
           },
           "decompiled_functions": {
             "count": 258,
-            "matching": 137
+            "matching": 140
           }
         },
         {
@@ -688,12 +688,12 @@
           "description": "Estimated range 0x2A5E80-0x2AA7D8; 57 function(s) decompiled",
           "code": {
             "total": 18944,
-            "matching": 5760,
-            "non_matching": 13184
+            "matching": 5872,
+            "non_matching": 13072
           },
           "decompiled_functions": {
             "count": 57,
-            "matching": 39
+            "matching": 40
           }
         },
         {
@@ -701,12 +701,12 @@
           "description": "Estimated range 0x245518-0x24FF58; 122 function(s) decompiled",
           "code": {
             "total": 43584,
-            "matching": 9872,
-            "non_matching": 33712
+            "matching": 10528,
+            "non_matching": 33056
           },
           "decompiled_functions": {
             "count": 122,
-            "matching": 74
+            "matching": 76
           }
         }
       ]
@@ -732,12 +732,12 @@
           "description": "Estimated range 0x201B40-0x20F408; 190 function(s) decompiled",
           "code": {
             "total": 55496,
-            "matching": 15904,
-            "non_matching": 39376
+            "matching": 16176,
+            "non_matching": 39104
           },
           "decompiled_functions": {
             "count": 190,
-            "matching": 110
+            "matching": 111
           }
         },
         {
@@ -745,12 +745,12 @@
           "description": "Estimated range 0x1DA818-0x1E10A0; 81 function(s) decompiled",
           "code": {
             "total": 26760,
-            "matching": 8480,
-            "non_matching": 18272
+            "matching": 8832,
+            "non_matching": 17920
           },
           "decompiled_functions": {
             "count": 81,
-            "matching": 52
+            "matching": 53
           }
         },
         {
@@ -758,12 +758,12 @@
           "description": "Estimated range 0x1814A8-0x1890D0; 100 function(s) decompiled",
           "code": {
             "total": 31784,
-            "matching": 12320,
-            "non_matching": 18768
+            "matching": 13184,
+            "non_matching": 17904
           },
           "decompiled_functions": {
             "count": 100,
-            "matching": 71
+            "matching": 74
           }
         },
         {
@@ -771,12 +771,12 @@
           "description": "Estimated range 0x23CED8-0x245518; 73 function(s) decompiled",
           "code": {
             "total": 34368,
-            "matching": 9088,
-            "non_matching": 25152
+            "matching": 11424,
+            "non_matching": 22816
           },
           "decompiled_functions": {
             "count": 73,
-            "matching": 49
+            "matching": 53
           }
         },
         {
@@ -797,12 +797,12 @@
           "description": "Estimated range 0x1E9208-0x1EF238; 75 function(s) decompiled",
           "code": {
             "total": 24768,
-            "matching": 9120,
-            "non_matching": 15648
+            "matching": 9968,
+            "non_matching": 14800
           },
           "decompiled_functions": {
             "count": 75,
-            "matching": 50
+            "matching": 52
           }
         },
         {
@@ -810,12 +810,12 @@
           "description": "Estimated range 0x3D70F0-0x3DEC78; 177 function(s) decompiled",
           "code": {
             "total": 31624,
-            "matching": 17968,
-            "non_matching": 12880
+            "matching": 18384,
+            "non_matching": 12464
           },
           "decompiled_functions": {
             "count": 177,
-            "matching": 156
+            "matching": 157
           }
         },
         {
@@ -823,12 +823,12 @@
           "description": "Estimated range 0x2C1EA8-0x2DE550; 298 function(s) decompiled",
           "code": {
             "total": 116416,
-            "matching": 39424,
-            "non_matching": 76992
+            "matching": 41792,
+            "non_matching": 74624
           },
           "decompiled_functions": {
             "count": 298,
-            "matching": 211
+            "matching": 217
           }
         }
       ]
@@ -854,12 +854,12 @@
           "description": "Estimated range 0x124CC8-0x154290; 834 function(s) decompiled",
           "code": {
             "total": 197352,
-            "matching": 16168,
-            "non_matching": 181184
+            "matching": 17064,
+            "non_matching": 180288
           },
           "decompiled_functions": {
             "count": 834,
-            "matching": 164
+            "matching": 166
           }
         },
         {
@@ -880,12 +880,12 @@
           "description": "Estimated range 0x234490-0x23CED8; 165 function(s) decompiled",
           "code": {
             "total": 35440,
-            "matching": 24816,
-            "non_matching": 10624
+            "matching": 25744,
+            "non_matching": 9696
           },
           "decompiled_functions": {
             "count": 165,
-            "matching": 142
+            "matching": 144
           }
         },
         {
@@ -893,12 +893,12 @@
           "description": "Estimated range 0x39DD30-0x3ACA98; 347 function(s) decompiled",
           "code": {
             "total": 60776,
-            "matching": 37808,
-            "non_matching": 22960
+            "matching": 40240,
+            "non_matching": 20528
           },
           "decompiled_functions": {
             "count": 347,
-            "matching": 308
+            "matching": 315
           }
         },
         {

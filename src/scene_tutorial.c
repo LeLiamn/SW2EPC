@@ -1078,6 +1078,12 @@ int func_003F4D40(int k)
     return func_003A1DF0(k);
 }
 
+#ifndef SW2E_PC
+/* The same flags as separate symbols (0x003F4D60 reaches each by its own lui). */
+extern u8 g_00799A24[], g_00799A26[];
+extern int g_00799A28[], g_00799A2C[], g_00799A44[];
+#endif
+
 /* 0x003F4D60, 0x104 bytes. Opens tutorial `tutorial` (at most 0x17) unless func_003F4D40
  * holds: marks it seen, takes the message box and list flags, opens the window and loads its
  * first page. */
@@ -1096,6 +1102,7 @@ int func_003F4D60(int tutorial)
         w->page_no = 0;
         w->pages = func_003F48B0(w->tutorial);
         l = (void *)LIST;
+#ifdef SW2E_PC
         w->had_box = (s_00799A24.g_00799A2C != 0) ^ 1;
         w->had_list = (s_00799A24.g_00799A44 != 0) ^ 1;
         s_00799A24.g_00799A28 = 0;
@@ -1104,6 +1111,16 @@ int func_003F4D60(int tutorial)
         l->on = 0;
         s_00799A24.g_00799A24 = s_00799A24.g_00799A26;
         l->shown = l->first;
+#else
+        w->had_box = (g_00799A2C[0] != 0) ^ 1;
+        w->had_list = (g_00799A44[0] != 0) ^ 1;
+        l->alt = 1;
+        l->on = 0;
+        g_00799A24[0] = g_00799A26[0];
+        g_00799A28[0] = 0;
+        g_00799A2C[0] = 1;
+        l->shown = l->first;
+#endif
         func_003F4A00(2);
         func_003F4900(w->tutorial, w->page_no);
         return 1;

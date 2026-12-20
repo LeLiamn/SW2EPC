@@ -2101,7 +2101,7 @@ void func_0033DF10(u8 **g, u32 side)
         return;
     if ((GFLAGS(g) & 1) == 0)
         return;
-    if (side >= 2)
+    if ((u8)(side < 2) == 0)
         return;
     if ((UNIT_FLAGS(LEADER(g)) & 0x30) != 0)
         return;
@@ -2109,9 +2109,7 @@ void func_0033DF10(u8 **g, u32 side)
         return;
     old = LEADER(g)[0x79];
     func_001D5120(g, (u8)side);
-    if (side == old)
-        return;
-    {
+    if (side != old) {
         int s = *(u16 *)(INFO(g) + 0x1A);
 
         func_0035F280(old, -s);
@@ -5421,10 +5419,15 @@ int func_00346880(u8 **g)
  * as group `g`. */
 int func_00346B70(u8 **g)
 {
-    u32 list[16], n;
+    u32 list[16];
+    u32 n;
     u8 **r;
-    u32 j, k;
-    u32 o, t, o2, t2;
+    u32 j;
+    u32 k;
+    u32 o;
+    u32 t;
+    u32 o2;
+    u32 t2;
 
     if (g == 0)
         return 0;
@@ -5469,8 +5472,10 @@ int func_00346B70(u8 **g)
  * group on its cell (the one it chases already surely, one falling back 3 in 10, else 1 in 10). */
 int func_00343360(u8 **g)
 {
-    u8 **list[16], **pick;
-    u32 n, k;
+    u8 **list[16];
+    u8 **pick;
+    u32 n;
+    u32 k;
     int c;
     int e;
 

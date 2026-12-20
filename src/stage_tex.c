@@ -210,6 +210,13 @@ void func_001F4B90(u8 *f)
     func_00102EC0(d);
 }
 
+/* Offset plus base, added as the original adds them (as integers). */
+#ifdef SW2E_PC
+#define OFF_ADD(off, p) ((u8 *)(p) + (off))
+#else
+#define OFF_ADD(off, p) ((u8 *)((int)(off) + (int)(p)))
+#endif
+
 /* 0x001F4CC0, 0xFC bytes. Uploads texture set `f` (0: the stage's own). */
 void func_001F4CC0(u8 *f)
 {
@@ -219,15 +226,15 @@ void func_001F4CC0(u8 *f)
         func_001F4B90(f);
     } else {
         func_001F4B10(0, 0);
-        f = *(int *)(g_00732210 + 4) + g_00732210;
+        f = OFF_ADD(*(int *)(g_00732210 + 4), g_00732210);
     }
     for (k = 0; k < SP32(0x764); k++) {
-        int *e = (int *)(*(int *)(f + k * 4 + 4) + f);
+        int *e = (int *)OFF_ADD(*(int *)(f + k * 4 + 4), f);
         u8 *out = k * 0x10 + SPP(0x760);
 
-        func_001F49A0((long long unsigned int *)(out), (u8 *)e + e[1], 0);
+        func_001F49A0((long long unsigned int *)(out), OFF_ADD(e[1], e), 0);
         if (e[0] == 2)
-            func_001F49A0((long long unsigned int *)(out), (u8 *)e + e[2], 1);
+            func_001F49A0((long long unsigned int *)(out), OFF_ADD(e[2], e), 1);
     }
 }
 

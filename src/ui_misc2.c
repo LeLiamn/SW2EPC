@@ -364,7 +364,7 @@ void func_002C4E40(float s, char *t, int x, int y, int w, int a, int b, int col)
     FONT_RESET();
 }
 
-/* 0x002C4F40, 0xDC bytes. Narrow digits (20 wide, `s` high). */
+/* 0x002C4F40, 0xDC bytes, matching. Narrow digits (20 wide, `s` high). */
 void func_002C4F40(float s, char *t, int x, int y, int a, int b, int col)
 {
     int f = FONT_BITS.b1 != 0;
@@ -374,13 +374,11 @@ void func_002C4F40(float s, char *t, int x, int y, int a, int b, int col)
     g_0056CCC0 = 20.0f;
     g_0056CCC4 = s;
     func_00146270((const unsigned char *)(t), x, y, a, b);
-    FONT_BITS.b1 = f != 0;
-    g_0056CCC0 = 16.0f;
-    g_0056CCC4 = 16.0f;
-    FONT_COLOUR(5);
+    FONT_BITS.b1 = f ? 1 : 0;
+    FONT_RESET();
 }
 
-/* 0x002C5020, 0x138 bytes. The same, ending at `x`. */
+/* 0x002C5020, 0x138 bytes, matching. The same, ending at `x`. */
 void func_002C5020(float s, char *t, int x, int y, int a, int b, int col)
 {
     int f = FONT_BITS.b1 != 0;
@@ -390,10 +388,8 @@ void func_002C5020(float s, char *t, int x, int y, int a, int b, int col)
     g_0056CCC0 = 20.0f;
     g_0056CCC4 = s;
     func_00146270((const unsigned char *)(t), x - func_00146D80((const unsigned char *)(t), 0, 0), y, a, b);
-    FONT_BITS.b1 = f != 0;
-    g_0056CCC0 = 16.0f;
-    g_0056CCC4 = 16.0f;
-    FONT_COLOUR(5);
+    FONT_BITS.b1 = f ? 1 : 0;
+    FONT_RESET();
 }
 
 /* 0x002C5160, 0xC0 bytes, matching. Outlined text. */

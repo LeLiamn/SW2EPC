@@ -19,11 +19,17 @@ extern u8 g_007B9A30[0x18];
 #include "sw2e_mem.h"
 #ifndef SW2E_PC
 #define func_00393680 func_00393680_void   /* the original caller here passes its float on */
+#define func_00146270 func_00146270_int    /* the original caller here passes an address */
 #endif
 #include "sw2e_protos.h"
 #ifndef SW2E_PC
 #undef func_00393680
 void func_00393680(float);
+#undef func_00146270
+void func_00146270(const unsigned char *, int, int, int, int *);
+#define TEXT_KIND_PTR(p) (p)
+#else
+#define TEXT_KIND_PTR(p) PS2_ADDR(p)
 #endif
 
 #define true 1
@@ -64,7 +70,7 @@ int func_00114240();
 int func_00114410();
 int func_001204B0();
 
-/* 0x001E95F0, 0xDC bytes. */
+/* 0x001E95F0, 0xDC bytes, matching. */
 void func_001E95F0(int *param_1, int param_2, int param_3, int param_4, int param_5)
 {
     u8 auStack_100[256];
@@ -78,7 +84,7 @@ void func_001E95F0(int *param_1, int param_2, int param_3, int param_4, int para
         func_00147160((u8 *)PS2_PTR(*param_1), auStack_100, 0x1B8, 0, 0);
         *(u32 *)(g_0056CCC0) = 0x41A00000;
         *(u32 *)(g_0056CCC0 + 0x4) = 0x41A00000;
-        func_00146270(auStack_100, param_2, param_3, 2, PS2_ADDR(param_1 + 2));
+        func_00146270(auStack_100, param_2, param_3, 2, TEXT_KIND_PTR(param_1 + 2));
     }
     *(u32 *)(g_0056CCC0) = 0x41800000;
     *(u32 *)(g_0056CCC0 + 0x4) = 0x41800000;

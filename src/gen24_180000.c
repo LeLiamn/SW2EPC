@@ -1478,55 +1478,36 @@ void func_0020ED30(void)
 /* MISSING ['0x45cdb8', '0x45d4a0'] */
 
 /* 0x00229E50, 0x104 bytes. */
-int func_00229E50(int param_1, u8 *param_2)
+int func_00229E50(int list, u8 *cmp)
 {
-    long long lVar4;
-    u32 ** ppuVar5;
-    u32 * puStack_4;
-    u32 * puStack_8;
-    u32 * puVar1;
-    u32 * puVar2;
-    u32 * puVar6;
-    u32 uVar3;
+    u32 *pivot = (u32 *)PS2_PTR(list);
+    u32 lo, hi;
+    u32 *p, *next, *q, *slot;
 
-  
-  if (param_1 == 0) {
-    puStack_4 = (u32 *)0x0;
-  }
-  else {
-    puStack_4 = (u32 *)0x0;
-    puStack_8 = (u32 *)0x0;
-    puVar6 = (u32 *)PS2_PTR(param_1);
-    puVar2 = (u32 *)PS2_PTR(*puVar6);
-    while (puVar2 != (u32 *)0x0) {
-      puVar1 = (u32 *)PS2_PTR(*puVar2);
-      lVar4 = ((int (*)(u32 *, u32 *))PS2_FUNC(PS2_ADDR(param_2)))(puVar2, puVar6);   /* compare(node, pivot): a code address */
-      if (lVar4 < 0) {
-        ppuVar5 = &puStack_4;
-      }
-      else {
-        ppuVar5 = &puStack_8;
-      }
-      *puVar2 = PS2_ADDR(*ppuVar5);
-      *ppuVar5 = puVar2;
-      puVar2 = puVar1;
+    if (list == 0)
+        return 0;
+    lo = 0;
+    hi = 0;
+    for (p = (u32 *)PS2_PTR(*pivot); p != 0; p = next) {
+        next = (u32 *)PS2_PTR(*p);
+        if (((int (*)(u32 *, u32 *))PS2_FUNC(PS2_ADDR(cmp)))(p, pivot) < 0)
+            slot = &lo;
+        else
+            slot = &hi;
+        *p = *slot;
+        *slot = PS2_ADDR(p);
     }
-    puStack_4 = (u32 *)PS2_PTR(func_00229E50(PS2_ADDR(puStack_4),param_2));
-    uVar3 = func_00229E50(PS2_ADDR(puStack_8),param_2);
-    if (puStack_4 == (u32 *)0x0) {
-      puStack_4 = puVar6;
+    lo = func_00229E50(lo, cmp);
+    hi = func_00229E50(hi, cmp);
+    if (lo == 0) {
+        lo = PS2_ADDR(pivot);
+    } else {
+        for (q = (u32 *)PS2_PTR(lo); *q != 0; q = (u32 *)PS2_PTR(*q))
+            ;
+        *q = PS2_ADDR(pivot);
     }
-    else {
-      puVar2 = puStack_4;
-      for (puVar1 = (u32 *)PS2_PTR(*puStack_4); puVar1 != (u32 *)0x0;
-          puVar1 = (u32 *)PS2_PTR(*puVar1)) {
-        puVar2 = puVar1;
-      }
-      *puVar2 = PS2_ADDR(puVar6);
-    }
-    *puVar6 = uVar3;
-  }
-  return PS2_ADDR(puStack_4);
+    *pivot = hi;
+    return lo;
 }
 
 typedef struct { u8 lo:4, hi:4; } Nib22A;
@@ -1743,7 +1724,7 @@ void func_0022D9C0(u32 *param_1)
 }
 /* MISSING ['0x40e940', '0x40e944', '0x40e948', '0x40e94c', '0x40e950', '0x40e954', '0x40e958', '0x40e95c', '0x40e960', '0x40e964'] */
 
-extern u8 g_005BBF18_win[];     /* message window object (index +0x148, mode +0x124) */
+extern struct { u8 b[0x150]; } g_005BBF18_win;   /* message window object (index +0x148, mode +0x124) */
 extern u8 g_005BC3A0_flags[];   /* window flags (bit 5: wait for the reader, bit 3: wait for the box) */
 extern u8 g_005BC3A4_flags[];
 extern u8 g_0068F3E0_boxes[];   /* message boxes, 0x128 bytes each, state at +0x40D3 */
@@ -1751,7 +1732,10 @@ extern u16 g_00693388_bits[];
 extern u8 g_00669DB2_set[];
 extern u8 g_0069382B_state[];
 
-/* 0x0022F510, 0x218 bytes. Message window wait step (flags 0x005BC3A0): waits for the file reader, then for the box. */
+/* 0x0022F510, 0x218 bytes, matching. Message window wait step (flags 0x005BC3A0): waits for the file reader, then for the box. */
+typedef struct { u8 pad[0x40D3]; u8 st; } BoxSt22F;
+#define BOX_ST_22F(k) ((BoxSt22F *)(g_0068F3E0_boxes + (k) * 0x128))->st
+
 void func_0022F510(void)
 {
     u8 *f;
@@ -1759,6 +1743,7 @@ void func_0022F510(void)
     u8 st;
     int ok;
     u8 v;
+    u8 *w;
 
     f = (void *)g_005BC3A0_flags;
     v = *f;
@@ -1769,17 +1754,18 @@ void func_0022F510(void)
             *f |= 8;
         }
     } else if (v & 8) {
-        k = *(int *)(g_005BBF18_win + 0x148);
+        w = (u8 *)&g_005BBF18_win;
+        k = *(int *)(w + 0x148);
         if (k == 2) {
-            st = (g_0068F3E0_boxes + k * 0x128)[0x40D3];
+            st = BOX_ST_22F(k);
             if (st == 3) {
                 func_001AFE20(k);
                 *f &= 0xF7;
             } else if (st == 0) {
                 *f = v & 0xF7;
             }
-        } else if (*(int *)(g_005BBF18_win + 0x124) == 0) {
-            if ((g_0068F3E0_boxes + k * 0x128)[0x40D3] == 0) {
+        } else if (*(int *)(w + 0x124) == 0) {
+            if (BOX_ST_22F(k) == 0) {
                 *f = v & 0xF7;
                 g_00693388_bits[1] |= 0x8000;
                 g_00693388_bits[0] |= 0x8000;
@@ -1787,10 +1773,11 @@ void func_0022F510(void)
                 func_0023B530(g_00669DB2_set[1]);
             }
         } else {
-            st = (g_0068F3E0_boxes + k * 0x128)[0x40D3];
-            ok = 1;
+            st = BOX_ST_22F(k);
             if (st == 0 || st == 1 || st == 8 || st == 3)
                 ok = 0;
+            else
+                ok = 1;
             if (!ok)
                 *f &= 0xF7;
         }

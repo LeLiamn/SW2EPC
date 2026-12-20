@@ -354,7 +354,7 @@ void func_001DB9F0(void)
 }
 
 /* 0x001DBA20, 0x48 bytes, matching. */
-static int func_001DBA20(int v)
+static char func_001DBA20(int v)
 {
     if (v < 0x39)
         return 0;
@@ -411,7 +411,7 @@ static float ev_clamp(float t, u32 frames)
 /* 0x001DFE70, 0x35C bytes. Event horse `i` (kinds 0x3D-0x3F): its motion's tracks evaluated by
  * hand at its time into its first 6 (kind 0x3E) or 8 nodes (rotation x/y/z, position x/y/z, cubic
  * keys), then those nodes' matrices (VU0 micro subroutine 0x50). */
-void func_001DFE70(u32 i)
+void func_001DFE70(u16 i)
 {
     u32 n = *(u16 *)EVA(0x18, i & 0xFFFF, 2) == 0x3E ? 6 : 8, k, j;
     u8 *a, *nodes, *m;
@@ -497,7 +497,7 @@ void func_001DFE70(u32 i)
  * and, but for kind 0x30, its expression's three parts (0x0014DFC0); posed (0x0014D6C0), its
  * root reset when flagged (0x40), shown (+0x20C bit 4) with its kind's lighting (0x0014D390); then
  * its sub-actors (weapons, flags...: on, flag 2) the same, lit as 3. */
-void func_001E01D0(float t, u32 i)
+void func_001E01D0(float t, u16 i)
 {
     u8 *a, *tab;
     u32 k;
@@ -606,13 +606,13 @@ void func_001E2360(float dt)
     func_001DBC30(dt);
 }
 
-/* 0x001E2150, 0x208 bytes. The event actors each frame: those on (flag 2) are posed (horses by
+/* 0x001E2150, 0x208 bytes, matching. The event actors each frame: those on (flag 2) are posed (horses by
  * 0x001DFE70, the others by 0x001E01D0 at their own time) and, the first time (flag 0x80), lit
  * (kinds below 0x1C: 0x0014D560, 50); then 0x001DC3C0. */
 /* Whether entry `i` has an actor (the test kept as a value). */
-static inline int ev_on(int i)
+static inline int ev_on(u32 i)
 {
-    return i < (int)EVW(0x34) ? *(u32 *)EVA(0, i, 4) != 0 : 0;
+    return (int)i < (int)EVW(0x34) ? *(u32 *)EVA(0, i, 4) != 0 : 0;
 }
 
 void func_001E2150(u8 *p)

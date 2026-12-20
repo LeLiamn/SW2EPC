@@ -434,7 +434,7 @@ static inline void identity(float *m)
 
 /* 0x0017A6C0, 0x78 bytes. A perspective matrix: screen `w` x `h` at distance `d`, depth from
  * `n` to `f`. */
-void func_0017A6C0(float w, float h, float d, float n, float f, float *m)
+static void func_0017A6C0(float w, float h, float d, float n, float f, float *m)
 {
     identity(m);
     m[0] = d / w;
@@ -447,7 +447,7 @@ void func_0017A6C0(float w, float h, float d, float n, float f, float *m)
 
 /* 0x0017A740, 0x64 bytes. The matrix from view space to the screen: scales `sx` x `kx`,
  * `sy` x `ky`, centre (`cx`, `cy`), depth `zf` / `zn` to the middle of the range. */
-void func_0017A740(float sx, float sy, float kx, float ky, float cx, float cy, float zf,
+static void func_0017A740(float sx, float sy, float kx, float ky, float cx, float cy, float zf,
                    float zn, float *m)
 {
     identity(m);

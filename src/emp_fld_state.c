@@ -2052,8 +2052,9 @@ void func_00362F60(void)
     for (i = 0; i < 6; i++) {
         if (n <= max)
             return;
-        a = t.v[i] >> 3;
-        b = t.v[i] & 7;
+        b = t.v[i];
+        a = b >> 3;
+        b &= 7;
         if (func_00363770(a, b) != 0 && func_003637D0(a, b) == 0) {
             func_00362E70(a, b, 1);
             n--;

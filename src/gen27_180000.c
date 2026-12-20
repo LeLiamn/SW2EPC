@@ -56,6 +56,13 @@ extern u8 g_007BA7F0[0x18];
 extern u8 g_007BA7FC[0x18];
 extern u8 g_007BBC80[0x18];
 extern u8 g_007BBE80[0x18];
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00187020   /* 0x0018A290 passes every command handler its arguments */
+void func_00187020(short *);
+#define CALL_00187020(a) func_00187020(a)
+#else
+#define CALL_00187020(a) func_00187020()
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -404,172 +411,169 @@ int func_00412490();
 
 /* MISSING ['0x574e70', '0x574e78', '0x574e7c', '0x5754a0', '0x5754a8', '0x5754ac'] */
 
-/* 0x0018A290, 0x5DC bytes. */
+/* 0x0018A290, 0x5DC bytes, matching. Hands a command record (u16 id, then its arguments) to its handler. */
 void func_0018A290(short *param_1, int param_2, int param_3)
 {
-    int sVar1;
-
-  
-  sVar1 = *param_1;
-  if (sVar1 != 0xff) {
-    if (sVar1 == 0x33) {
-      func_00186D50((short unsigned int *)(param_1 + 1));
+    switch (*(u16 *)param_1) {
+    case 0x0:
+        func_00189EB0((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x1:
+        func_00189E40((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x2:
+        func_00189DE0((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x3:
+        func_00189D30((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x4:
+        func_00189D00((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x5:
+        func_00189C70((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x6:
+        func_00189BD0((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x7:
+        func_00189A60(param_1 + 1, param_2);
+        break;
+    case 0x8:
+        func_001898C0(param_1 + 1,0);
+        break;
+    case 0x9:
+        func_001898C0(param_1 + 1,1);
+        break;
+    case 0xA:
+        func_00189760((short unsigned int *)(param_1 + 1), param_2);
+        break;
+    case 0xB:
+        func_001896E0((unsigned char *)(param_1 + 1));
+        break;
+    case 0xC:
+        func_00189620((short unsigned int *)(param_1 + 1), param_2);
+        break;
+    case 0xD:
+        func_001895F0((short unsigned int *)(param_1 + 1));
+        break;
+    case 0xE:
+        func_001894E0((short unsigned int *)(param_1 + 1));
+        break;
+    case 0xF:
+        func_001894A0((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x10:
+        func_001893E0((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x11:
+        func_00189320((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x12:
+        func_00189210((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x13:
+        func_00189150(param_1 + 1);
+        break;
+    case 0x14:
+        func_00189080(param_1 + 1);
+        break;
+    case 0x15:
+        func_00188E90((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x16:
+        func_00188DD0((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x17:
+        func_00188D50((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x18:
+        func_00188D10((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x19:
+        func_00188C80((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x1A:
+        func_00188C00((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x1B:
+        func_001887A0((u16 *)(param_1 + 1));
+        break;
+    case 0x1C:
+        func_00188740((unsigned char *)(param_1 + 1));
+        break;
+    case 0x1D:
+        func_001882F0((unsigned short *)(param_1 + 1));
+        break;
+    case 0x1E:
+        func_00187F20((u16 *)(param_1 + 1));
+        break;
+    case 0x1F:
+        func_00187DA0((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x20:
+        func_00187CE0((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x21:
+        func_00187C90((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x22:
+        func_00189F10((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x23:
+        func_0018A030((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x24:
+        func_0018A130((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x25:
+        func_0018A1A0((short unsigned int *)(param_1 + 1), param_2);
+        break;
+    case 0x26:
+        func_0018A220((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x27:
+        func_00187A70(param_1 + 1, param_2);
+        break;
+    case 0x28:
+        func_00187920((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x29:
+        func_001877E0((unsigned char *)(param_1 + 1));
+        break;
+    case 0x2A:
+        func_001875F0((unsigned char *)(param_1 + 1));
+        break;
+    case 0x2B:
+        func_001874E0((short unsigned int *)(param_1 + 1), param_2);
+        break;
+    case 0x2C:
+        func_00187410((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x2D:
+        func_001871D0(param_1 + 1,param_3);
+        break;
+    case 0x2E:
+        func_00187160((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x2F:
+        func_00187030((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x30:
+        CALL_00187020(param_1 + 1);
+        break;
+    case 0x31:
+        func_00186EC0(param_1 + 1);
+        break;
+    case 0x32:
+        func_00186E20((short unsigned int *)(param_1 + 1));
+        break;
+    case 0x33:
+        func_00186D50((short unsigned int *)(param_1 + 1));
+        break;
+    case 0xFF:
+        break;
     }
-    else if (sVar1 == 0x32) {
-      func_00186E20((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x31) {
-      func_00186EC0(param_1 + 1);
-    }
-    else if (sVar1 == 0x30) {
-      func_00187020();
-    }
-    else if (sVar1 == 0x2f) {
-      func_00187030((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x2e) {
-      func_00187160((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x2d) {
-      func_001871D0(param_1 + 1,param_3);
-    }
-    else if (sVar1 == 0x2c) {
-      func_00187410((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x2b) {
-      func_001874E0((short unsigned int *)(param_1 + 1), param_2);
-    }
-    else if (sVar1 == 0x2a) {
-      func_001875F0((unsigned char *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x29) {
-      func_001877E0((unsigned char *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x28) {
-      func_00187920((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x27) {
-      func_00187A70(param_1 + 1, param_2);
-    }
-    else if (sVar1 == 0x26) {
-      func_0018A220((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x25) {
-      func_0018A1A0((short unsigned int *)(param_1 + 1), param_2);
-    }
-    else if (sVar1 == 0x24) {
-      func_0018A130((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x23) {
-      func_0018A030((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x22) {
-      func_00189F10((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x21) {
-      func_00187C90((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x20) {
-      func_00187CE0((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x1f) {
-      func_00187DA0((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x1e) {
-      func_00187F20((u16 *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x1d) {
-      func_001882F0((unsigned short *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x1c) {
-      func_00188740((unsigned char *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x1b) {
-      func_001887A0((u16 *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x1a) {
-      func_00188C00((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x19) {
-      func_00188C80((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x18) {
-      func_00188D10((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x17) {
-      func_00188D50((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x16) {
-      func_00188DD0((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x15) {
-      func_00188E90((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x14) {
-      func_00189080(param_1 + 1);
-    }
-    else if (sVar1 == 0x13) {
-      func_00189150(param_1 + 1);
-    }
-    else if (sVar1 == 0x12) {
-      func_00189210((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x11) {
-      func_00189320((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0x10) {
-      func_001893E0((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0xf) {
-      func_001894A0((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0xe) {
-      func_001894E0((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0xd) {
-      func_001895F0((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0xc) {
-      func_00189620((short unsigned int *)(param_1 + 1), param_2);
-    }
-    else if (sVar1 == 0xb) {
-      func_001896E0((unsigned char *)(param_1 + 1));
-    }
-    else if (sVar1 == 10) {
-      func_00189760((short unsigned int *)(param_1 + 1), param_2);
-    }
-    else if (sVar1 == 9) {
-      func_001898C0(param_1 + 1,1);
-    }
-    else if (sVar1 == 8) {
-      func_001898C0(param_1 + 1,0);
-    }
-    else if (sVar1 == 7) {
-      func_00189A60(param_1 + 1, param_2);
-    }
-    else if (sVar1 == 6) {
-      func_00189BD0((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 5) {
-      func_00189C70((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 4) {
-      func_00189D00((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 3) {
-      func_00189D30((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 2) {
-      func_00189DE0((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 1) {
-      func_00189E40((short unsigned int *)(param_1 + 1));
-    }
-    else if (sVar1 == 0) {
-      func_00189EB0((short unsigned int *)(param_1 + 1));
-    }
-  }
-  return;
 }
 
 /* 0x001D0C20, 0x23C bytes. */
@@ -3131,66 +3135,64 @@ LAB_002d8ebc:
 
 /* MISSING ['0x45d610'] */
 
-/* 0x002E6800, 0x248 bytes. */
+extern u8 g_005BD6B8[];
+
+/* 0x002E6800, 0x248 bytes, matching. Kinds 0-4: calls 0x002E67B0 with a value per kind, then
+ * (unless `param_3`) marks the cell of position `param_4` in side `param_1`'s grid
+ * (0x005BD6B8 + side * 0x30 + 0xC). Kind 5: marks the cell on the half-height grid, adds 3 to
+ * the side's counter (0x005BD6BC) and clears the side's officer flag 0x200000. */
 void func_002E6800(int param_1, int param_2, int param_3, int param_4)
 {
-    int zb_8[4];
-    int iVar2;
-    int iVar4;
-    u32 uVar1;
-    unsigned long long uVar3;
+    u8 *b = g_005BD6B8;
+    float pos[2];
+    u8 cx, cy;
+    int v, idx, d;
 
-  
-  func_00191200(((void *)((u8 *)zb_8 + 0)),(void *)PS2_PTR(param_4));
-  uVar1 = (int)(*(float *)((u8 *)zb_8 + 0)) / 1000;
-  iVar4 = (int)param_1;
-  if ((param_2 < 0) || (4 < param_2)) {
-    if ((4 < param_2) && (param_2 < 6)) {
-      if (param_1 == 0) {
-        iVar2 = (uVar1 & 0xff) - 0x33;
-      }
-      else {
-        iVar2 = (uVar1 & 0xff) - 0x42;
-      }
-      *(u8 *)PS2_PTR(((((int)(((int)(*(float *)((u8 *)zb_8 + 4)) / 1000 & 0xffU) + 1) >> 1) + -0x1a) * 3 + iVar2 + iVar4 * 0x30 +
-       0x5bd6c4)) = 1;
-      uVar1 = *(u32 *)PS2_PTR((iVar4 * 0xc0 + 0x6a3aec));
-      *(int *)PS2_PTR((iVar4 * 4 + 0x5bd6bc)) = *(int *)PS2_PTR((iVar4 * 4 + 0x5bd6bc)) + 3;
-      *(u32 *)PS2_PTR((iVar4 * 0xc0 + 0x6a3aec)) = uVar1 & 0xffdfffff;
+    func_00191200(pos, (void *)PS2_PTR(param_4));
+    cx = (int)pos[0] / 1000;
+    cy = (int)pos[1] / 1000;
+    if (param_2 >= 0 && param_2 < 5) {
+        switch (param_2) {
+        case 0:
+            v = 10;
+            break;
+        case 1:
+            v = 0xF;
+            break;
+        case 2:
+            v = 0x1E;
+            break;
+        case 3:
+            v = 0x14;
+            break;
+        case 4:
+            v = 10;
+            break;
+        default:
+            v = 0;
+            break;
+        }
+        func_002E67B0(param_1, v);
+        if (param_3 == 0) {
+            idx = (cy - 0x1F) * 3;
+            if (param_1 == 0)
+                d = cx - 0x33;
+            else
+                d = cx - 0x47;
+            idx += d;
+            (b + param_1 * 0x30 + 0xC)[idx] = 1;
+        }
+    } else if (param_2 >= 5 && param_2 < 6) {
+        idx = ((cy + 1) / 2 - 0x1A) * 3;
+        if (param_1 == 0)
+            d = cx - 0x33;
+        else
+            d = cx - 0x42;
+        idx += d;
+        (b + param_1 * 0x30 + 0xC)[idx] = 1;
+        ((int *)(b + 4))[param_1] += 3;
+        *(u32 *)(g_00693970 + param_1 * 0xC0 + 0x1017C) &= ~0x200000;
     }
-  }
-  else {
-    if (param_2 == 4) {
-      uVar3 = 10;
-    }
-    else if (param_2 == 3) {
-      uVar3 = 0x14;
-    }
-    else if (param_2 == 2) {
-      uVar3 = 0x1e;
-    }
-    else if (param_2 == 1) {
-      uVar3 = 0xf;
-    }
-    else if (param_2 == 0) {
-      uVar3 = 10;
-    }
-    else {
-      uVar3 = 0;
-    }
-    func_002E67B0(param_1,uVar3);
-    if (param_3 == 0) {
-      if (param_1 == 0) {
-        iVar2 = (uVar1 & 0xff) - 0x33;
-      }
-      else {
-        iVar2 = (uVar1 & 0xff) - 0x47;
-      }
-      *(u8 *)PS2_PTR(((((int)(*(float *)((u8 *)zb_8 + 4)) / 1000 & 0xffU) - 0x1f) * 3 + iVar2 + iVar4 * 0x30 + 0x5bd6c4))
-           = 1;
-    }
-  }
-  return;
 }
 
 /* MISSING ['0x7a1c10', '0x7a1c14', '0x7a1c18', '0x7a1c1c', '0x7a1e30', '0x7a1e34'] */

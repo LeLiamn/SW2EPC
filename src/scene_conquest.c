@@ -206,7 +206,7 @@ int func_002F1BA0(void)
     return 0;
 }
 
-/* 0x002F1C10, 0x1E4 bytes. Scene 0x12 draw: the background, the map, then whatever is on top:
+/* 0x002F1C10, 0x1E4 bytes, matching. Scene 0x12 draw: the background, the map, then whatever is on top:
  * the screen func_0030E1F0 / func_0030E4D0 / func_0038C7C0 opened, or the current Empire screen's
  * drawer. */
 void func_002F1C10(void)
@@ -233,27 +233,36 @@ void func_002F1C10(void)
     }
     func_003F4F40();
     func_003F11D0();
-    if (g_007B4E4C == 0x1E) {
-        func_003B7160();
-    } else if (g_007B4E4C == 0x1D) {
-        func_003270B0();
-    } else if (g_007B4E4C == 0x18) {
+    switch (g_007B4E4C) {
+    case 0:
+        func_00323680();
+        break;
+    case 0x0E:
+        func_003071D0();
+        break;
+    case 0x10:
+        func_002FC6F0();
+        break;
+    case 0x12:
+        func_003085F0();
+        break;
+    case 0x15:
+        if (func_003296F0() != 0x13)
+            func_003EB0E0();
+        else
+            func_002FC9A0();
+        break;
+    case 0x17:
+        break;
+    case 0x18:
         func_00326390();
-    } else if (g_007B4E4C != 0x17) {
-        if (g_007B4E4C == 0x15) {
-            if (func_003296F0() == 0x13)
-                func_002FC9A0();
-            else
-                func_003EB0E0();
-        } else if (g_007B4E4C == 0x12) {
-            func_003085F0();
-        } else if (g_007B4E4C == 0x10) {
-            func_002FC6F0();
-        } else if (g_007B4E4C == 0x0E) {
-            func_003071D0();
-        } else if (g_007B4E4C == 0) {
-            func_00323680();
-        }
+        break;
+    case 0x1D:
+        func_003270B0();
+        break;
+    case 0x1E:
+        func_003B7160();
+        break;
     }
 }
 

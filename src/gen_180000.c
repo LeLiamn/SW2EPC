@@ -32,8 +32,16 @@ typedef unsigned int u32;
 #define SW2E_OWN_PROTO_func_001FD9A0   /* the original callers here see it this way */
 void func_001FD9A0(int zwrite, int b);
 #endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00183410   /* defined with a byte kind (the other files' callers see an int) */
+int func_00183410(int, int, int, unsigned char, int);
+#define func_00183410 func_00183410_hdr
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+#undef func_00183410
+#endif
 #ifdef SW2E_PC
 #define CALL_001FD9A0(z) func_001FD9A0(z)
 #else   /* the original passes the value in a1 too */
@@ -368,132 +376,68 @@ void func_00183130(void)
 
 
 
-/* 0x00183410, 0x1D0 bytes. */
-
-int func_00183410(int param_1, int param_2, int param_3, int param_4, int param_5)
-
+/* 0x00183410, 0x1D0 bytes, matching. Queues script event (`b`, `a`) of kind `kind` (`alt`: kind 6) in
+ * the 64-entry queue 0x5BC2A0, before the first free entry or the first one of lower level
+ * (kind 7 counts as level 2); kinds 7 and 8 run func_00182E70 / func_00182E30 first and may
+ * call func_0036D000. Returns 0 when the queue is full. */
+#ifndef SW2E_PC
+int func_00183410(int on, int b, int a, unsigned char kind, int alt)
 {
+#else   /* (the prototype other files see: int kind) */
+int func_00183410(int on, int b, int a, int kind, int alt)
+{
+#endif
+    u8 lv = kind;
+    u32 i;
+    u32 k;
+    u8 *e;
+    u8 *q;
+    int ok;
 
-    int bVar7;
-
-    int iVar3;
-
-    int lVar2;
-
-    u8 * pbVar4;
-
-    u32 uVar1;
-
-    u32 uVar5;
-
-    u32 uVar6;
-
-
-
-    bVar7 = param_4;
-
-    if (param_4 == 7) {
-
-        param_4 = 2;
-
-    }
-
-    else if (param_5 != 0) {
-
-        bVar7 = 6;
-
-    }
-
-    pbVar4 = (u8 *)PS2_PTR(0x5BC2A0);
-
-    uVar6 = 0;
-
+    if (lv == 7)
+        lv = 2;
+    else if (alt != 0)
+        kind = 6;
+    e = OBJ_183130(005BC2A0);
+    i = 0;
     do {
-
-        if (((*pbVar4 & 1) == 0) || (pbVar4[3] < param_4)) break;
-
-        uVar6 = uVar6 + 1;
-
-        pbVar4 = pbVar4 + 4;
-
-    } while (uVar6 < 0x40);
-
-    if (uVar6 < 0x40) {
-
-        iVar3 = (int)PS2_ADDR(g_005BC39C);
-
-        uVar5 = 0x3F;
-
-        if (uVar6 < 0x3F) {
-
-            do {
-
-                func_00118AC0((u32 *)PS2_PTR(iVar3), (u8 *)PS2_PTR(iVar3 + -4), 4);
-
-                uVar5 = uVar5 - 1;
-
-                iVar3 = iVar3 + -4;
-
-            } while (uVar6 < uVar5);
-
-        }
-
-        *pbVar4 = 0;
-
-        if (param_1 == 0) {
-
-            *pbVar4 = *pbVar4 | 5;
-
-        }
-
-        else {
-
-            *pbVar4 = *pbVar4 | 3;
-
-        }
-
-        uVar6 = (u32)bVar7;
-
-        if (uVar6 == 7) {
-
-            func_00182E70();
-
-            *pbVar4 = *pbVar4 | 0x40;
-
-        }
-
-        else if (uVar6 == 8) {
-
-            func_00182E30();
-
-            *pbVar4 = *pbVar4 | 0x40;
-
-        }
-
-        pbVar4[1] = param_3;
-
-        pbVar4[2] = param_2;
-
-        pbVar4[3] = bVar7;
-
-        if ((uVar6 - 7 < 2) && (lVar2 = func_0032E7B0(), *(u32 *)g_00669F70 != 7 && lVar2 == 0)) {
-
+        if ((e[0] & 1) == 0 || lv > e[3])
+            break;
+        i++;
+        e += 4;
+    } while (i < 0x40);
+    if (i >= 0x40)
+        return 0;
+    q = g_005BC39C;
+    for (k = 0x3F; i < k; k--) {
+        func_00118AC0((u32 *)q, q - 4, 4);
+        q -= 4;
+    }
+    e[0] = 0;
+    if (on != 0)
+        e[0] |= 3;
+    else
+        e[0] |= 5;
+    if ((u8)kind == 7) {
+        func_00182E70();
+        e[0] |= 0x40;
+    } else if ((u8)kind == 8) {
+        func_00182E30();
+        e[0] |= 0x40;
+    }
+    e[1] = a;
+    e[2] = b;
+    e[3] = kind;
+    if ((u32)((u8)kind - 7) < 2) {
+        ok = 1;
+        if (func_0032E7B0() != 0)
+            ok = 0;
+        if (*(int *)g_00669F70 == 7)
+            ok = 0;
+        if (ok)
             func_0036D000();
-
-        }
-
-        uVar1 = 1;
-
     }
-
-    else {
-
-        uVar1 = 0;
-
-    }
-
-    return uVar1;
-
+    return 1;
 }
 
 

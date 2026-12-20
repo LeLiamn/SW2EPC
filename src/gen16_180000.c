@@ -13,6 +13,14 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
+#ifndef SW2E_PC
+/* The original callers here pass the float last (same registers: a0-a3 then f12). */
+#define SW2E_OWN_PROTO_func_002C4F40
+void func_002C4F40(char *s, int x, int y, int a, int b, int c, float size);
+#define TEXT_AT(f, s, x, y, a, b, c) func_002C4F40(s, x, y, a, b, c, f)
+#else
+#define TEXT_AT(f, s, x, y, a, b, c) func_002C4F40(f, s, x, y, a, b, c)
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -350,7 +358,7 @@ void func_00380A40(int param_1, int param_2, int param_3, int param_4, int param
     func_002D67E0(9, iVar5 + 0x10, iVar4 + 0x4E, 0, 1, 0x80);
     iVar1 = func_002F41E0(param_2);
     func_001204B0(auStack_10, PS2_PTR(0x459558), iVar1 + 1 + param_6);
-    func_002C4F40(14.0f, (char *)(auStack_10), iVar5 + 0x54, iVar4 + 0x4F, 1, 0, 6);
+    TEXT_AT(14.0f, (char *)(auStack_10), iVar5 + 0x54, iVar4 + 0x4F, 1, 0, 6);
     if (param_5 == 0) {
         func_002D67E0(8, iVar5 + 0x10, iVar4 + 0x60, 0, 1, 0x80);
     }
@@ -375,39 +383,34 @@ void func_00380A40(int param_1, int param_2, int param_3, int param_4, int param
     }
 }
 
-/* 0x003DA010, 0x19C bytes. */
-void func_003DA010(int param_1, int param_2)
-{
-    u8 auStack_10[16];
-    int iVar1;
-    u8 * iVar2;
-    int iVar3;
-    long long lVar6;
-    unsigned long long uVar4;
-    unsigned long long uVar5;
+/* 0x003DA010, 0x19C bytes, matching. Draws a rate (0..10000, from func_0038D070 for the side shown by
+ * func_00390940's +0x8E64 state, scaled by func_0038D180 / 10) as text (format 0x0045C488) and a
+ * gauge at (x + 0x54, y + 0x61). */
+extern char g_0045C488[];
 
-    iVar1 = PS2_ADDR(func_00390940());
-    iVar2 = func_003D9470();
-    if (*(int *)((u8 *)PS2_PTR(iVar1) + 0x8E64) == 6) {
-        iVar1 = 0;
-    }
-    else if (*(int *)((u8 *)PS2_PTR(iVar1) + 0x8E64) == 7) {
-        iVar1 = 1;
-    }
-    else {
-        iVar1 = 0;
-    }
-    uVar4 = func_0038D140();
-    uVar5 = func_00363620(iVar1);
-    iVar3 = func_0038D180(uVar4, uVar5);
-    lVar6 = func_00363620(iVar1);
-    uVar4 = func_003623B0();
-    iVar1 = func_0038D070(uVar4, lVar6 != 0, *(u32 *)(iVar1 * 4 + iVar2 + 0x30));
-    iVar1 = (iVar1 * iVar3) / 10;
-    if (10000 < iVar1) {
-        iVar1 = 10000;
-    }
-    func_001204B0(auStack_10, PS2_PTR(0x45C488), iVar1, 10000);
-    func_002C4F40(14.0f, (char *)(auStack_10), param_1 + 0x54, param_2 + 0x61, 1, 0, 6);
-    func_001A85D0((float)iVar1 / 10000.0f, 0, 1.0f, param_1 + 0x54, param_2 + 0x70, 0, 2, 0, 0x5C, 1);
+void func_003DA010(int x, int y)
+{
+    char buf[16];
+    u8 *e = func_00390940();
+    u8 *t = func_003D9470();
+    int side;
+    int rate;
+    int has;
+    int v;
+
+    if (*(int *)(e + 0x8E64) == 6)
+        side = 0;
+    else if (*(int *)(e + 0x8E64) == 7)
+        side = 1;
+    else
+        side = 0;
+    rate = func_0038D180(func_0038D140(), func_00363620(side));
+    has = func_00363620(side) != 0;
+    v = func_0038D070(func_003623B0(), has, ((int *)(t + 0x30))[side]);
+    v = v * rate / 10;
+    if (v > 10000)
+        v = 10000;
+    func_001204B0(buf, g_0045C488, v, 10000);
+    TEXT_AT(14.0f, buf, x + 0x54, y + 0x61, 1, 0, 6);
+    func_001A85D0((float)v / 10000.0f, 0, 1.0f, x + 0x54, y + 0x70, 0, 2, 0, 0x5C, 1);
 }

@@ -369,9 +369,11 @@ void func_002E0080(u8 *o)
     }
 }
 
-/* 0x002E05C0, 0x78 bytes. Starts a spark effect (class 0x004428E0) from `o` with the parameter
+/* 0x002E05C0, 0x78 bytes, matching. Starts a spark effect (class 0x004428E0) from `o` with the parameter
  * block {0x00442BF0, 25000, 10000000, 50, 10000, place, arg}: the place is u+0x90 (a unit's
  * position?) or the zero vector when `u` is null. */
+extern u8 g_00442BF0[], g_004428E0[];   /* the spark's parameter set and its effect class */
+
 void func_002E05C0(u8 *o, u8 *u, u32 arg)
 {
     struct {
@@ -381,14 +383,14 @@ void func_002E05C0(u8 *o, u8 *u, u32 arg)
         u32 arg;
     } prm;
 
-    prm.cls = 0x00442BF0;
+    prm.cls = PS2_ADDR(g_00442BF0);
     prm.a = 25000.0f;
     prm.b = 10000000.0f;
     prm.c = 50.0f;
     prm.d = 10000.0f;
     prm.pos = u == 0 ? 0x700000C0 : PS2_ADDR(u + 0x90);
     prm.arg = arg;
-    func_002456C0((int)PS2_ADDR(o), 0x004428E0, (int)PS2_ADDR(&prm));
+    func_002456C0((int)PS2_ADDR(o), (int)PS2_ADDR(g_004428E0), (int)PS2_ADDR(&prm));
 }
 
 /* 0x002E0720, 0x390 bytes. Splinters (class 0x004428C0, parameters 0x0045CFA0) from the nodes

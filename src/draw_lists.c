@@ -39,9 +39,11 @@ typedef struct {
 
 static inline Qword *put_qword(Qword *q, u64 lo, u64 hi)
 {
-    q->lo = lo;
-    q->hi = hi;
-    return q + 1;
+    u64 *d = (u64 *)q;
+
+    d[0] = lo;
+    d[1] = hi;
+    return (Qword *)(d + 2);
 }
 
 void func_002EAB50(void);
@@ -171,7 +173,7 @@ void func_001C9870(int a)
     SP_LIST = 0;
 }
 
-/* 0x001C99B0, 0x84 bytes. Writes the end-of-list packet. */
+/* 0x001C99B0, 0x84 bytes, matching. Writes the end-of-list packet. */
 u32 *func_001C99B0(u32 *p)
 {
     Qword *q;
@@ -181,12 +183,8 @@ u32 *func_001C99B0(u32 *p)
     p[2] = 0x13000000;
     p[3] = 0x51000002;
     q = (Qword *)p + 1;
-    q[0].lo = 0x1000000000008001ULL;
-    q[0].hi = 0xE;
-    q[1].lo = (u64)(u32)func_00100FE0() | 0x3A000000;
-    q[1].hi = 0x4E;
-    q++;
-    q++;
+    q = put_qword(q, 0x1000000000008001ULL, 0xE);
+    q = put_qword(q, (u64)(u32)func_00100FE0() | 0x3A000000, 0x4E);
     return (u32 *)q;
 }
 
@@ -1480,20 +1478,30 @@ static u32 *func_001CC450(u32 *p, u32 f)
 }
 
 /* 0x001CC500, 0x7C bytes. The shadow matrices block (scratchpad matrix, then `a` and `b`). */
+#ifdef SW2E_PC
+typedef struct { u32 w[16]; } ShMat;
+typedef struct { u32 w[4]; } ShVec;
+#else
+typedef struct { u32 w[16]; } __attribute__((aligned(16))) ShMat;
+typedef struct { u32 w[4]; } __attribute__((aligned(16))) ShVec;
+#endif
+/* The block's words, each its own symbol in the original. */
+extern u32 g_007302E4[];
+extern u32 g_007302E8[];
+extern u32 g_007302EC[];
+extern ShMat g_007302F0[];
+extern ShVec g_00730330[];
+extern ShVec g_00730340[];
+
 void func_001CC500(u32 *a, u32 *b)
 {
-    int k;
-
     g_007302E0[0] = 0;
-    g_007302E0[1] = 0;
-    g_007302E0[2] = 0x11000000;
-    g_007302E0[3] = 0x6C060000;
-    for (k = 0; k < 16; k++)
-        g_007302E0[4 + k] = ((u32 *)PS2_PTR(0x70000000))[k];
-    for (k = 0; k < 4; k++)
-        g_007302E0[20 + k] = a[k];
-    for (k = 0; k < 4; k++)
-        g_007302E0[24 + k] = b[k];
+    g_007302E4[0] = 0;
+    g_007302E8[0] = 0x11000000;
+    g_007302EC[0] = 0x6C060000;
+    *(ShMat *)PS2_PTR(0x007302F0) = *(ShMat *)PS2_PTR(0x70000000);
+    *(ShVec *)PS2_PTR(0x00730330) = *(ShVec *)a;
+    *(ShVec *)PS2_PTR(0x00730340) = *(ShVec *)b;
 }
 
 #define CAM_COPY(p, o, n) do {                                          \
@@ -1630,7 +1638,7 @@ u32 *func_001CCBE0(u32 *p)
     return p + 4;
 }
 
-/* 0x001CCC00, 0xD0 bytes. Starts the 3D packets (resets the cached state). */
+/* 0x001CCC00, 0xD0 bytes, matching. Starts the 3D packets (resets the cached state). */
 u32 *func_001CCC00(u32 *p)
 {
     Qword *q;
@@ -1647,8 +1655,8 @@ u32 *func_001CCC00(u32 *p)
     q++;
     q = put_qword(q, 0x1000000000008001ULL, 0xE);
     q = put_qword(q, (u64)(u32)func_00100FE0() | 0x13A000000ULL, 0x4E);
-    g_0045CD90 = 1;
     g_0045CD8C = 0x6F;
+    g_0045CD90 = 1;
     g_0045CD88 = 0;
     g_0045CD94 = 0x1E;
     return (u32 *)q;

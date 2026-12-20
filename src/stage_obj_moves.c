@@ -57,14 +57,18 @@ void func_002C0C80(u8 *a);
 #define OBJ(a) ((u8 *)PS2_PTR(*(u32 *)(a)))               /* an action record's object */
 #define PLAYER_ON(i) ((*(signed char *)PS2_PTR(0x005B4DF0 + (i) * 0x240) & 1) != 0)
 #define UNIT_POS(i) ((float *)PS2_PTR(0x00574E20 + (i) * 0x630))
-#define HID_REC(k) ((u8 *)PS2_PTR(0x00796040 + (k) * 0xC60))
-#define HID_KIND(k) ((u8 *)PS2_PTR(0x007991C0 + (k) * 0x60))
-#define HID_HEAD (*(u32 *)PS2_PTR(0x0045D5CC))           /* (small data) the placed list */
-#define HID_COUNT (*(int *)PS2_PTR(0x0045D5D0))
-#define HID_FREE (*(u32 *)PS2_PTR(0x0045D5D4))
+extern u8 g_00796040[], g_007991C0[];
+extern int g_0045D5CC, g_0045D5D0, g_0045D5D4;          /* (small data) */
+#define HID_REC(k) (g_00796040 + (k) * 0xC60)
+#define HID_KIND(k) (g_007991C0 + (k) * 0x60)
+#define HID_HEAD (*(u32 *)&g_0045D5CC)                   /* (small data) the placed list */
+#define HID_COUNT g_0045D5D0
+#define HID_FREE (*(u32 *)&g_0045D5D4)
 /* A bridge's full swing time (0x007993C4 / 0x007993CC + 0x007993C4 / 0x007993C8). */
-#define CYCLE (F32(0x007993C4) / F32(0x007993CC) + F32(0x007993C4) / F32(0x007993C8))
-#define SND_POS ((float *)PS2_PTR(0x00441EE0))
+#define CYCLE (g_007993C4[0] / g_007993CC[0] + g_007993C4[0] / g_007993C8[0])
+#define SND_POS g_00441EE0
+extern float g_007993C4[], g_007993C8[], g_007993CC[], g_007993D4[], g_007993D8[];   /* bridge times */
+extern float g_00441EE0[];                                 /* the bridge sound's position */
 
 /* The frame's time step. */
 static float frame_step(void)
@@ -345,14 +349,14 @@ void func_002BF050(float f, u8 *o)
     int i;
 
     if (r == 0) {
-        a = F32(0x007993D4);
+        a = g_007993D4[0];
     } else if ((OBJ(r)[0x69] & 8) != 0) {
         float t = *(float *)(r + 4);
 
         if (t < 0.0f)
             a = func_002BF000(CYCLE + t);
         else
-            a = t * F32(0x007993D8);
+            a = t * g_007993D8[0];
     } else {
         a = func_002BF000(*(float *)(r + 4));
     }
@@ -370,7 +374,76 @@ void func_002BF050(float f, u8 *o)
     func_002BBDB0(f, o, &T[0][0]);
 }
 
-/* 0x002BF230, 0x1A8 bytes. Map object kind 13 step (table 0x0043FE40 +0x18): the drawbridge's
+/* 0x002BC030, 0xD4 bytes. Whether a player (flag bit 0 of 0x005B4DF0 + i * 0x240) stands
+ * within `r` of `pos` (their units at 0x00574DE0, 0x630 bytes, position +0x40). */
+static int func_002BC030(float r, float *pos)
+{
+    int i;
+
+    for (i = 0; i < 2; i++) {
+        if ((*((u8 *)PS2_PTR(0x005B4DF0) + i * 0x240) & 1) != 0) {
+            float *p = (float *)((u8 *)PS2_PTR(0x00574E20) + i * 0x630);
+            float x = p[0] - pos[0], y = p[1] - pos[1], z = p[2] - pos[2];
+
+            if (sqrtf(x * x + y * y + z * z) <= r)
+                break;
+        }
+    }
+    return i != 2;
+}
+
+/* 0x002BC110, 0x198 bytes. Plays stage unit u's sound `f` (low 6 bits added to its kind's base
+ * sound, info byte 8; bit 6 keeps it in an effect slot; only with bit 7) when a player is within
+ * 5000. The effect slot taken, or 0xFF. */
+u32 func_002BC110(u8 *u, u32 f)
+{
+    u32 slot = 0xFF, c, id, h;
+    float *pos = (float *)(u + 0x40);
+
+    f &= 0xFF;
+    if ((f & 0x80) == 0 || func_002BC030(5000.0f, pos) == 0)
+        return slot;
+    c = func_001FF100(*(u16 *)(u + 0x54), 8) & 0xFF;
+    if (c == 0)
+        id = 0xFF;
+    else if (c < 0x30)
+        id = c + 0x6FF;
+    else if (c < 0x78)
+        id = c + 0x1D0;
+    else if (c < 0x84)
+        id = c + 0x588;
+    else
+        id = 0xFF;
+    if (id == 0xFF)
+        return slot;
+    id += f & 0x3F;
+    if ((f & 0x40) != 0) {
+        slot = func_002BBEB0() & 0xFF;
+        if (slot == 0xFF) {
+            h = 0x107;
+        } else {
+            u8 *e = func_002BBF40(slot);
+
+            *(u32 *)(e + 0x10) = ((u32 *)pos)[0];
+            *(u32 *)(e + 0x14) = ((u32 *)pos)[1];
+            *(u32 *)(e + 0x18) = ((u32 *)pos)[2];
+            *(u32 *)(e + 0x1C) = ((u32 *)pos)[3];
+            h = func_002A6910(id, 1, e + 0x10);
+            *(u32 *)(e + 4) = h;
+            if (h == 0x107) {
+                func_002BBF00(slot);
+                slot = 0xFF;
+            }
+        }
+    } else {
+        h = func_002A6910(id, 0, (u8 *)pos);
+    }
+    if (h != 0x107)
+        func_002A5A60(h, 0.0f, 600.0f, 3000.0f, 5000.0f, 0.5f);
+    return slot;
+}
+
+/* 0x002BF230, 0x1A8 bytes, matching. Map object kind 13 step (table 0x0043FE40 +0x18): the drawbridge's
  * time. Closing (bit 8 of +0x69): done (sound off, slot freed, 1) once the time reaches
  * 0x007993D4 / 0x007993D8, its sound plays while the camera sees it (0x002BC030, 2250). Opening:
  * each full swing time a one-shot sound (0x700 + 0x007993C0) when not muted (bit 1). 0 while
@@ -378,16 +451,15 @@ void func_002BF050(float f, u8 *o)
 int func_002BF230(u8 *a)
 {
     u8 *o = OBJ(a);
-    int loud = (o[0x69] & 1) == 0;
-    float t = *(float *)(a + 4);
+    int loud = ((o[0x69] & 1) != 0) ^ 1;
 
     if ((o[0x69] & 8) != 0) {
-        if (!(t < F32(0x007993D4) / F32(0x007993D8))) {
+        if (!((*(float *)(a + 4)) < g_007993D4[0] / g_007993D8[0])) {
             func_002BE350(a);
             func_002BBF00(a[0xB]);
             return 1;
         }
-        if (!(t < 0.0f)) {
+        if (!((*(float *)(a + 4)) < 0.0f)) {
             if (loud && func_002BC030(2250.0f, (float *)(o + 0x40)) != 0)
                 func_002BE2C0(a, SND_POS);
             else
@@ -395,10 +467,12 @@ int func_002BF230(u8 *a)
         }
         return 0;
     }
-    if (!(t < CYCLE)) {
-        *(float *)(a + 4) = t - CYCLE;
-        if (loud && func_002BC030(2250.0f, (float *)(o + 0x40)) != 0) {
-            u32 h = func_002A6910(*(u8 *)PS2_PTR(0x007993C0) + 0x700, 0, o + 0x40);
+    if (!((*(float *)(a + 4)) < CYCLE)) {
+        u8 *pos = o + 0x40;
+
+        *(float *)(a + 4) -= CYCLE;
+        if (loud && func_002BC030(2250.0f, (float *)pos) != 0) {
+            u32 h = func_002A6910(*(u8 *)PS2_PTR(0x007993C0) + 0x700, 0, pos);
 
             if (h != 0x107)
                 func_002A5A60(h, 270.0f, 600.0f, 2000.0f, 2250.0f, 1.0f);
@@ -806,7 +880,7 @@ void func_002C0C80(u8 *a)
     }
 }
 
-/* 0x002C0EE0, 0x19C bytes. Map object kind 15 step (table 0x0043FE40 +0x18). The timer action
+/* 0x002C0EE0, 0x19C bytes, matching. Map object kind 15 step (table 0x0043FE40 +0x18). The timer action
  * (no object, kind 0xF): when the first placed hidden object's delay has passed, it is taken off
  * the placed list and dropped (0x002C0010; hidden again when it cannot be). An object's action:
  * its record goes back to the free list when the object is gone (kind 0x8F) or has no action
@@ -817,41 +891,45 @@ int func_002C0EE0(u8 *a)
     u8 *rec, *o;
 
     if (owner == 0) {
-        if (a[8] != 0xF)
-            return 1;
-        if (HID_COUNT != 0) {
-            u8 *h = (u8 *)PS2_PTR(*(u32 *)((u8 *)PS2_PTR(HID_HEAD) + 4));
-            float wait = *(float *)(HID_REC(h[10]) + 0xC);
+        if (a[8] == 0xF) {
+            if (HID_COUNT != 0) {
+                u8 *h = (u8 *)PS2_PTR(*(u32 *)((u8 *)PS2_PTR(HID_HEAD) + 4));
+                float wait = *(float *)(HID_REC(h[10]) + 0xC);
 
-            if (!(*(float *)(a + 4) < wait)) {
-                *(float *)(a + 4) -= wait;
-                HID_HEAD = *(u32 *)PS2_PTR(HID_HEAD);
-                HID_COUNT--;
-                if (func_002C0010(h) == 0)
-                    func_002BFD30(h);
+                if (!(*(float *)(a + 4) < wait)) {
+                    *(float *)(a + 4) -= wait;
+                    HID_HEAD = *(u32 *)PS2_PTR(HID_HEAD);
+                    HID_COUNT--;
+                    if (func_002C0010(h) == 0)
+                        func_002BFD30(h);
+                }
             }
+            return 0;
         }
-        return 0;
+        return 1;
     }
     rec = HID_REC(a[10]);
     o = (u8 *)PS2_PTR(owner);
-    if (o[0x6B] == 0x8F || func_0027E5F0(func_001FF100(*(u16 *)(o + 0x54), 10) & 0xFF) == 0) {
+    if (o[0x6B] == 0x8F) {
+        *(u32 *)rec = HID_FREE;
+        HID_FREE = PS2_ADDR(rec);
+        return 1;
+    }
+    if (func_0027E5F0(func_001FF100(*(u16 *)(o + 0x54), 10) & 0xFF) == 0) {
         *(u32 *)rec = HID_FREE;
         HID_FREE = PS2_ADDR(rec);
         return 1;
     }
     switch (rec[4]) {
+    case 0:
+        break;
+    case 1:
+    case 2:
+        func_002C03C0((int)PS2_ADDR(a));
+        break;
     case 3:
         func_002C0C80(a);
         break;
-    case 2:
-    case 1:
-        func_002C03C0((int)PS2_ADDR(a));
-        break;
-    case 0:
-        break;
-    default:
-        return 0;
     }
     return 0;
 }

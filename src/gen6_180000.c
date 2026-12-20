@@ -15,6 +15,10 @@ typedef unsigned int u32;
 
 extern u8 g_00799A20[0x18];
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_003A7BF0   /* the original caller here passes a full int */
+void func_003A7BF0(int, int);
+#endif
 #include "sw2e_protos.h"
 
 #define true 1
@@ -24,8 +28,7 @@ extern u8 g_00442420[];
 extern u8 g_00442424[];
 extern u8 g_00442428[];
 extern u8 g_0044242C[];
-extern u8 g_00447848[0x4];
-extern u8 g_004479E0[0x4];
+extern int g_004479B0[], g_004479E0[];   /* ranks of kinds 0x5A.., values by rank */
 extern u8 g_00459B60[0x8];
 extern u8 g_0045D898[0x4];
 extern u8 g_0056CCA4[0x24];
@@ -40,13 +43,13 @@ extern u8 g_0068F0F8[];
 extern u8 g_00693703[0x1];
 extern u8 g_0069382B[0x1];
 extern u8 g_00693953[0x1];
-extern u8 g_0073C79D[0x1];
+extern u8 g_0073C79D[];
 extern u8 g_0076F3AC[0x2C];
 extern u8 g_0076F634[0x4];
 extern u8 g_00799A74[0x4];
 extern u8 g_00799A70[];
 extern u8 g_007BA8B0[0x10];
-extern u8 g_007BA8C8[0x4];
+extern u8 g_007BA8C8[];
 extern u8 g_007BAC0D[];
 extern u8 g_007BAE74[0x1C];
 extern u8 g_007BAE94[];
@@ -67,42 +70,36 @@ extern u32 g_7000015C;   /* (scratchpad) */
 int func_001204B0();
 int func_002F7D90();
 
-/* 0x001DEFB0, 0x15C bytes. */
-void func_001DEFB0(int param_1, int param_2)
-{
-    int iVar1;
-    long long lVar4;
-    u16 * puVar2;
-    u32 uVar3;
-    unsigned long long uVar5;
-    u32 uVar6;
-    unsigned long long uVar7;
+/* 0x001DEFB0, 0x15C bytes, matching. Slot `k` (below 0x20; + the event side byte 0x0073C79D when
+ * func_0020E1F0) of the officer table 0x00730E50 gets the officer picked by event id `id`
+ * (0x3B6-0x3BA and 900: func_00337A10 of func_0032F420; 1000: the leader of the side's base). */
+extern u8 g_006A1D58[], g_00730E50[];
 
-    uVar7 = 0x19F;
-    uVar6 = 0;
-    lVar4 = func_0020E1F0();
-    if (lVar4 != 0) {
-        uVar6 = (u32)(*(u8 *)g_0073C79D);
-    }
-    if ((param_1 & 0xFFFF) < 0x20) {
-        if ((((param_2 == 0x3BA) || (param_2 == 0x3B9)) || (param_2 == 0x3B8)) ||
-              ((param_2 == 0x3B7 || (param_2 == 0x3B6)))) {
-            uVar5 = func_0032F420((int)param_2 + -0x3B5);
-            uVar7 = func_00337A10(uVar5);
+void func_001DEFB0(int k, int id)
+{
+    u32 who = 0x19F;
+    u32 side = 0;
+
+    if (func_0020E1F0() != 0)
+        side = g_0073C79D[0];
+    if ((k & 0xFFFF) < 0x20) {
+        switch (id) {
+        case 1000:
+            who = *(u16 *)func_00338410(((int)PS2_ADDR(func_0035DD10(side)) - (int)PS2_ADDR(g_006A1D58)) / 0x68);
+            break;
+        case 900:
+            who = func_00337A10(func_0032F420(0));
+            break;
+        case 0x3B6:
+        case 0x3B7:
+        case 0x3B8:
+        case 0x3B9:
+        case 0x3BA:
+            who = func_00337A10(func_0032F420(id - 0x3B5));
+            break;
         }
-        else if (param_2 == 900) {
-            uVar5 = func_0032F420(0);
-            uVar7 = func_00337A10(uVar5);
-        }
-        else if (param_2 == 1000) {
-            iVar1 = PS2_ADDR(func_0035DD10(uVar6));
-            puVar2 = (u16 *)func_00338410((iVar1 + -0x6A1D58) / 0x68);
-            uVar7 = (unsigned long long)*puVar2;
-        }
-        if (uVar7 != 0x19F) {
-            uVar3 = func_002F6980(uVar7);
-            *(u32 *)PS2_PTR((((param_1 & 0xFFFF) + uVar6) * 4 + 0x730E50)) = uVar3;
-        }
+        if (who != 0x19F)
+            *(u32 *)(g_00730E50 + ((k & 0xFFFF) + side) * 4) = func_002F6980(who);
     }
 }
 
@@ -477,24 +474,6 @@ void func_00244430(u8 *param_1)
     }
 }
 
-/* 0x00244AC0, 0x120 bytes, matching. */
-int func_00244AC0(u8 *param_1)
-{
-    int a;
-    u8 k;
-
-    if (((SBits8g *)(param_1 + 0x19C))->f7 != 0)
-        return 1;
-    a = *(int *)(param_1 + 0x118);
-    if (a == 0x27 || a == 0x28 || a == 0x2F || (u32)(a - 0x39) < 7)
-        return 1;
-    k = *(int *)(param_1 + 0x110) != 0 ? *(u8 *)PS2_PTR((*(int *)(param_1 + 0x110) + 0x1C)) : 0x6A;
-    if (k == 0x1C || k == 0x1D || k == 0x22 || k == 0x23 || k == 0x2E || k == 0x2F || k == 0x1E
-        || k == 0x1F || k == 0x2C || k == 0x2D || k == 0x33 || (u32)(k - 0x36) < 4)
-        return 1;
-    return 0;
-}
-
 /* 0x002CBE60, 0x58 bytes, matching. Sets the RGBAQ words (Q = 1.0) of a quad's two top and two bottom
  * vertices: colour (r, g, b), alpha a0 on top and a1 at the bottom. */
 void func_002CBE60(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6)
@@ -629,80 +608,68 @@ void func_002E5F80(int param_1, int param_2, int param_3, int param_4, int param
     func_00105F70(p);
 }
 
-/* 0x003253F0, 0x108 bytes. */
+/* 0x003253F0, 0x108 bytes, matching. Command step: when func_003296F0 is 0x13, fills the command record (+8 / +0xC from func_00325110, +0x10, +0x14) and sends message 9 with four values; next step 2 (else 0xC). */
 void func_003253F0(void)
 {
-    int zb_80[4];
-    u8 auStack_70[108];
-    u8 * iVar1;
-    long long lVar3;
-    u32 uStack_4;
-    u32 uVar2;
-    unsigned long long uVar4;
-    unsigned long long uVar5;
+    int n;
+    u8 list[108];
+    int box[4];
+    u8 *c;
+    int r;
 
     func_002FC2C0();
-    iVar1 = (u8 *)(func_002FC2C0());
-    iVar1 = (u8 *)PS2_PTR(*(int *)(iVar1 + 0x6A8));
-    lVar3 = func_003296F0();
-    if (lVar3 == 0x13) {
-        func_00325110((int *)(iVar1 + 8), (int *)(iVar1 + 0xC));
-        lVar3 = func_002F8CB0(*(u32 *)(iVar1 + 0xC));
-        if (lVar3 != 0) {
-            uVar2 = func_002F8F20(*(u32 *)(iVar1 + 0xC));
-            *(u32 *)(iVar1 + 0x10) = uVar2;
-        }
-        uVar4 = func_0030D150();
-        *(int *)(iVar1 + 0x14) = (int)uVar4;
-        func_0030AFF0(uVar4);
-        uVar2 = func_003251B0(*(u32 *)(iVar1 + 8), *(u32 *)(iVar1 + 0xC),
-                                                  *(u32 *)(iVar1 + 0x14), (int *)&uStack_4, auStack_70);
-        func_00324060(*(u32 *)(iVar1 + 8), (int *)(auStack_70), uStack_4);
-        (*(u32 *)((u8 *)zb_80 + 0)) = *(u32 *)(iVar1 + 8);
-        (*(u32 *)((u8 *)zb_80 + 4)) = *(u32 *)(iVar1 + 0xC);
-        (*(u32 *)((u8 *)zb_80 + 0x8)) = *(u32 *)(iVar1 + 0x14);
-        (*(u32 *)((u8 *)zb_80 + 0xc)) = uVar2;
-        uVar4 = func_00362570();
-        uVar5 = func_0036B260();
-        func_0030E390(9, uVar4, uVar5, 0, (int *)(((void *)((u8 *)zb_80 + 0))), 4);
-        func_00325360(2);
-    }
-    else {
+    c = (u8 *)PS2_PTR(*(int *)((u8 *)func_002FC2C0() + 0x6A8));
+    if (func_003296F0() != 0x13) {
         func_00325360(0xC);
+        return;
     }
+    func_00325110((int *)(c + 8), (int *)(c + 0xC));
+    if (func_002F8CB0(*(int *)(c + 0xC)) != 0)
+        *(u32 *)(c + 0x10) = func_002F8F20(*(int *)(c + 0xC));
+    *(int *)(c + 0x14) = func_0030D150();
+    func_0030AFF0(*(int *)(c + 0x14));
+    r = func_003251B0(*(int *)(c + 8), *(int *)(c + 0xC), *(int *)(c + 0x14), &n, list);
+    func_00324060(*(int *)(c + 8), (int *)list, n);
+    box[0] = *(int *)(c + 8);
+    box[1] = *(int *)(c + 0xC);
+    box[2] = *(int *)(c + 0x14);
+    box[3] = r;
+    func_0030E390(9, func_00362570(), func_0036B260(), 0, box, 4);
+    func_00325360(2);
 }
 
-/* 0x00328820, 0x150 bytes. */
+/* Kinds 0x5A-0x62 (with 0x64 and 0x65, the sorted ones). */
+static inline int sort_kind(int v)
+{
+    return v >= 0x5A && v < 0x63;
+}
+
+/* 0x00328820, 0x150 bytes, matching. Sorts the five slots (func_00328640 kinds 0x5A-0x62, 0x64, 0x65) by the rank table 0x004479B0: swaps a slot with the first later one of lower rank (func_00328600 with the value of 0x004479E0 by rank) and looks at it again. */
 void func_00328820(void)
 {
-    int iVar1;
-    int iVar2;
-    int iVar4;
-    long long lVar3;
+    int i;
+    int j;
+    int v;
+    int rank;
+    int ok;
 
-    iVar4 = 0;
-    do {
-        lVar3 = func_00328640(iVar4);
-        if ((0x59 < lVar3 && lVar3 < 99 || lVar3 == 0x65) || (lVar3 == 100)) {
-            iVar1 = *(int *)(g_00447848 + (int)lVar3 * 4);
-            iVar2 = iVar4;
-            do {
-                iVar2 = iVar2 + 1;
-                if (4 < iVar2) goto LAB_00328948;
-                lVar3 = func_00328640(iVar2);
-            } while ((((lVar3 < 0x5A || 0x62 < lVar3) && lVar3 != 0x65) && (lVar3 != 100)) ||
-                            (iVar1 <= *(int *)(g_00447848 + (int)lVar3 * 4)));
-            func_00328600(*(u32 *)(g_004479E0 + *(int *)(g_00447848 + (int)lVar3 * 4) * 4),
-                                      iVar4);
-            func_00328600(*(u32 *)(g_004479E0 + iVar1 * 4), iVar2);
-            iVar4 = iVar4 + -1;
+    for (i = 0; i < 5; i++) {
+        v = func_00328640(i);
+        ok = sort_kind(v) || v == 0x65;
+        if (ok || v == 100) {
+            rank = g_004479B0[v - 0x5A];
+            for (j = i + 1; j < 5; j++) {
+                v = func_00328640(j);
+                ok = sort_kind(v) || v == 0x65;
+                if ((ok || v == 100) && g_004479B0[v - 0x5A] < rank) {
+                    func_00328600(g_004479E0[g_004479B0[v - 0x5A]], i);
+                    func_00328600(g_004479E0[rank], j);
+                    i--;
+                    break;
+                }
+            }
         }
-LAB_00328948:
-        iVar4 = iVar4 + 1;
-        if (4 < iVar4) {
-            return;
-        }
-    } while( true );
+    }
 }
 
 /* 0x0032AE60, 0x19C bytes, matching. */
@@ -808,53 +775,43 @@ void func_00396680(u8 *param_1)
     *(int *)(param_1 + 0x2C) = r % 0x32 / 5;
 }
 
-/* 0x0039AC20, 0x130 bytes. */
+/* 0x0039AC20, 0x130 bytes, matching. Counts, per force (func_0030AB90 of them, func_002FB2A0 of func_0030AFF0), the valid officer numbers in its two rows of three (shorts at 0x007BA8B0 + force * 6 + 0x78 / + 0x10E) into func_003A7BF0, and all of them in 0x007BA8C8. */
+static inline int ofc_ok_39A(int i)
+{
+    return i >= 0 && i < 0x19F;
+}
+
 void func_0039AC20(void)
 {
-    u8 * iVar3;
-    int iVar4;
-    u8 * iVar5;
-    int iVar6;
-    int iVar7;
-    long long lVar1;
-    unsigned long long uVar2;
+    int f;
+    int n;
+    int j;
+    u8 *t;
 
-    iVar7 = 0;
-    *(u32 *)(g_007BA8C8) = 0;
-    lVar1 = func_0030AB90();
-    if (0 < lVar1) {
-        iVar5 = g_007BA8B0;
+    *(int *)g_007BA8C8 = 0;
+    f = 0;
+    if (func_0030AB90() > 0) {
+        t = g_007BA8B0;
         do {
-            iVar6 = 0;
-            uVar2 = func_0030AFF0(iVar7);
-            lVar1 = func_002FB2A0(uVar2);
-            if (lVar1 != 0) {
-                iVar4 = 0;
-                iVar3 = iVar5;
-                do {
-                    if (*(u16 *)(iVar3 + 0x78) < 0x19F) {
-                        iVar6 = iVar6 + 1;
-                        *(u32 *)(g_007BA8C8) = *(u32 *)(g_007BA8C8) + 1;
+            n = 0;
+            if (func_002FB2A0(func_0030AFF0(f)) != 0) {
+                for (j = 0; j < 3; j++) {
+                    if (ofc_ok_39A(*(short *)(t + j * 2 + 0x78))) {
+                        n++;
+                        (*(int *)g_007BA8C8)++;
                     }
-                    iVar4 = iVar4 + 1;
-                    iVar3 = iVar3 + 2;
-                } while (iVar4 < 3);
-                iVar4 = 0;
-                iVar3 = iVar5;
-                do {
-                    if (*(u16 *)(iVar3 + 0x10E) < 0x19F) {
-                        iVar6 = iVar6 + 1;
-                        *(u32 *)(g_007BA8C8) = *(u32 *)(g_007BA8C8) + 1;
+                }
+                for (j = 0; j < 3; j++) {
+                    if (ofc_ok_39A(*(short *)(t + j * 2 + 0x10E))) {
+                        n++;
+                        (*(int *)g_007BA8C8)++;
                     }
-                    iVar4 = iVar4 + 1;
-                    iVar3 = iVar3 + 2;
-                } while (iVar4 < 3);
-                func_003A7BF0(iVar7, iVar6);
+                }
+                func_003A7BF0(f, n);
             }
-            iVar5 = iVar5 + 6;
-            iVar7 = iVar7 + 1;
-            iVar6 = func_0030AB90();
-        } while (iVar7 < iVar6);
+            t += 6;
+            f++;
+        } while (f < func_0030AB90());
     }
 }
 

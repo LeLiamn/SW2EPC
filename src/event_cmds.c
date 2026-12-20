@@ -1174,20 +1174,20 @@ void func_001DAEB0(u8 *e)
     u16 id;
     int off;
     u8 *hit, *c;
-    int i;
+    u8 i;
     int shot_mode = 1;
 
 #ifdef SW2E_PC
     hit = 0;
 #endif
     ARG(e, &id);
-    for (i = 1; i < PS2_LOADP(u8 *, (e + 8))[6]; i = (i + 1) & 0xFF) {
+    for (i = 1; i < PS2_LOADP(u8 *, (e + 8))[6]; i++) {
         ARG(e, &off);
         hit = (u8 *)PS2_PTR(*(u32 *)(e + 4)) + off;
         if (ev_test(e, (u32 *)hit) != 0)
             break;
     }
-    if ((i & 0xFF) == PS2_LOADP(u8 *, (e + 8))[6])
+    if (i == PS2_LOADP(u8 *, (e + 8))[6])
         return;
 #ifdef SW2E_PC
     if (hit == 0)                   /* (no case: the original goes on with an unset pointer) */
@@ -1204,8 +1204,12 @@ void func_001DAEB0(u8 *e)
         }
     }
     func_002723B0(e, *(u16 *)c, shot_mode);
-    if (EV_REL(c, *(u16 *)(c + 2)) != 0 && (*g_0073C790) == 0xB6)
-        func_001DF1C0((u32 *)e, id, PS2_ADDR(EV_REL(c, *(u16 *)(c + 2))));
+    {
+        int o = *(u16 *)(c + 2);
+
+        if (EV_REL(c, o) != 0 && (*g_0073C790) == 0xB6)
+            func_001DF1C0((u32 *)e, id, PS2_ADDR(EV_REL(c, (u16)o)));
+    }
     *(u32 *)(e + 0x20) = PS2_ADDR(c + 4);
 }
 

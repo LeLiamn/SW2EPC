@@ -5192,7 +5192,7 @@ void func_00354E30(int *acts, u32 n)
 
     r = SPAWN(0x38);
     func_003546C0(r, (u8 *)g_00693970 + 0x1DC0, (u8 *)g_006A1D58 + 0x16C0, 0, 8);
-    for (u = g_0069ED00, k = 0; k < n; k++, u += 0x88)
+    for (u = g_0069ED00, k = 0; k < n; u += 0x88, k++)
         func_00354760(r, 0, u, 1, 0, 1, *acts++);
 }
 

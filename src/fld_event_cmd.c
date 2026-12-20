@@ -430,10 +430,10 @@ void func_00356B10(EvCmd *c)
     char buf[256];
 
     v = c->b;
-    a = c->a;
     t = g_005BA6A0;
     i = v & 0x3FFF;
     fl = c->c;
+    a = c->a;
     side = (int)(v & 0xC000) >> 0xE;
     f4 = (int)(fl & 4) >> 2;
     f8 = (int)(fl & 8) >> 3;
@@ -444,13 +444,13 @@ void func_00356B10(EvCmd *c)
         return;
     func_0022F120((u8 *)m, (unsigned char *)(buf), (u8 *)TEXT(g_005BA7B4, a), 0, 0);
     func_00120928(text, buf);
+    MSG_F(m, 0x114) = i;
     MSG_F(m, 0x14C) = 1;
     MSG_F(m, 0x11C) = o[6];
-    MSG_F(m, 0x120) = 0;
-    MSG_F(m, 0x114) = i;
-    MSG_F(m, 0x118) = f4;
     MSG_F(m, 0x124) = f8;
+    MSG_F(m, 0x118) = f4;
     MSG_F(m, 0x130) = side;
+    MSG_F(m, 0x120) = 0;
     func_0022EF90(g_005BC3A0, MSG_F(m, 0x110), 1);
 }
 
@@ -1046,25 +1046,37 @@ static inline int unit_active(u8 *u)
 #define UNIT_ACTIVE_X(u) ((UNIT_FLAGS(u) & 1) != 0 && (UNIT_FLAGS(u) & 0x8C40002) == 0 \
                           && (UNIT_FLAGS(u) & 4) == 0)
 
-/* 0x00358020, 0x1B4 bytes. Player `p` meets side 1's group `g`: its leader's greeting (0xB, or
+/* The game's random number as the original takes it (16 bits, masked). */
+#define RANDOM16() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, (g_7000015C >> 0x10) & 0xFFFF)
+
+/* 0x00358020, 0x1B4 bytes, matching. Player `p` meets side 1's group `g`: its leader's greeting (0xB, or
  * 0xB-0xD for officer kinds 0x1C-0x21), then the player's group comments (0x30, 0x38-0x3A). */
 void func_00358020(int p, u8 **g)
 {
-    u32 pg = func_0035DCB0(p), kind = func_0033BFD0(g), m;
-    int line = 0xB;
+    int line;
+    u32 pg;
+    int gi;
+    u32 kind;
+    u32 m;
 
+    pg = (u16)func_0035DCB0(p);
+    gi = GROUP_INDEX(g);
+    line = 0xB;
+    kind = func_0033BFD0(g);
     if (kind > 0x21)
         kind -= 9;
-    if (kind > 0x1B && kind < 0x22)
-        line = RANDOM() % 3 + 0xB;
-    func_00357420(line, GROUP_INDEX(g), 0, 2, 0);
-    m = 0x5C;
-    if (func_0033B150(g) == 0) {
-        if (func_0033CD90(g) == 0)
-            m = RANDOM() % 100 < 0x32 ? 0x38 : 0x39;
-        else
-            m = func_00357BA0(func_0035DD10(p), g) != 0 ? 0x3A : 0x30;
+    if (kind < 0x1C) {
+    } else if (kind < 0x22) {
+        line = RANDOM16() % 3 + 0xB;
     }
+    func_00357420(line, gi, 0, 2, 0);
+    m = 0x5C;
+    if (func_0033B150(g) != 0)
+        m = 0x30;
+    else if (func_0033CD90(g) == 0)
+        m = RANDOM16() % 100 < 0x32 ? 0x38 : 0x39;
+    else if (func_00357BA0(func_0035DD10(p), g) != 0)
+        m = 0x3A;
     if (m < 0x5C)
         func_00357420(m, pg, 0, 2, 0);
 }
@@ -1114,7 +1126,7 @@ void func_00358390(u8 **g)
         func_00357420(0x42, GROUP_INDEX(h), 1, 2, 0);
 }
 
-/* 0x00358460, 0x26C bytes. Command: group `a` defeated group `b`'s leader. */
+/* 0x00358460, 0x26C bytes, matching. Command: group `a` defeated group `b`'s leader. */
 void func_00358460(EvCmd *c)
 {
     u32 ai = c->a, bi = c->b;
@@ -1124,44 +1136,46 @@ void func_00358460(EvCmd *c)
 
     if (PS2_LOADP(u8 *, h)[0x79] == 1) {
         func_00357420(0x22, bi, 3, 2, 0);
-    } else if (func_0033B050(g) != 0 && (UNIT_FLAGS(gu) & 0x20000) != 0) {
-        func_00357420(0, ai, 1, 2, 0);
-    } else if ((UNIT_FLAGS(hu) & 0x20000) == 0) {
-        func_00357420(0x27, bi, 3, 2, 0);
-    } else if (func_003579E0(h, by) == 0) {
-        func_00357420(0x2A, bi, 3, 2, 0);
+        if (func_0033B050(g) != 0 && (UNIT_FLAGS(gu) & 0x20000) != 0)
+            func_00357420(0, ai, 1, 2, 0);
+    } else if ((UNIT_FLAGS(hu) & 0x20000) != 0) {
+        if (func_003579E0(h, by) != 0)
+            func_00357420(0x29, bi, 3, 2, 0);
+        else
+            func_00357420(0x2A, bi, 3, 2, 0);
     } else {
-        func_00357420(0x29, bi, 3, 2, 0);
+        func_00357420(0x27, bi, 3, 2, 0);
     }
     func_00357000(ai);
     func_003582B0(g, h);
     if (func_0033B150(h) == 0) {
         if (PS2_LOADP(u8 *, h)[0x79] == 0)
-            func_00357170(0x71, bi & 0xFFFF);
+            func_00357170(0x71, GROUP_INDEX(h) & 0xFFFF);
         else
-            func_00357170(0x83, bi & 0xFFFF);
+            func_00357170(0x83, GROUP_INDEX(h) & 0xFFFF);
     }
     if (func_0033B150(h) == 0 && (UNIT_FLAGS(PS2_LOADP(u8 *, g)) & 0x30) != 0)
         func_00358390(g);
 }
 
-/* 0x003586D0, 0x1A8 bytes. Command: group `a`'s leader withdrew from group `b`. */
+/* 0x003586D0, 0x1A8 bytes, matching. Command: group `a`'s leader withdrew from group `b`. */
 void func_003586D0(EvCmd *c)
 {
     u32 ai = c->a, bi = c->b;
-    u8 **g = GROUP(ai), *gu = PS2_LOADP(u8 *, g);
+    u8 **g = GROUP(ai), **h = GROUP(bi), *gu = PS2_LOADP(u8 *, g);
 
-    if (gu[0x79] == 0)
+    if (gu[0x79] == 0) {
         func_00357420(0x28, bi, 3, 2, 0);
-    if (func_0033B050(g) != 0 && (UNIT_FLAGS(gu) & 0x20000) != 0)
-        func_00357420(0x23, ai, 1, 2, 0);
+        if (func_0033B050(g) != 0 && (UNIT_FLAGS(gu) & 0x20000) != 0)
+            func_00357420(0x23, ai, 1, 2, 0);
+    }
     func_00357000(ai);
-    func_003582B0(g, GROUP(bi));
+    func_003582B0(g, h);
     if (PS2_LOADP(u8 *, g)[0x79] == 0)
-        func_00357170(0x7A, bi & 0xFFFF);
+        func_00357170(0x7A, GROUP_INDEX(h) & 0xFFFF);
     else
-        func_00357170(0x7B, bi & 0xFFFF);
-    if (func_0033B150(GROUP(bi)) == 0 && (UNIT_FLAGS(PS2_LOADP(u8 *, g)) & 0x30) != 0)
+        func_00357170(0x7B, GROUP_INDEX(h) & 0xFFFF);
+    if (func_0033B150(h) == 0 && (UNIT_FLAGS(PS2_LOADP(u8 *, g)) & 0x30) != 0)
         func_00358390(g);
 }
 
@@ -1383,22 +1397,22 @@ void func_00359350(EvCmd *c)
     if (s >= 2)
         return;
     if (func_00361540(s) == 0) {
-        func_0035F560(s, g_00669F9C / 3000 + RANDOM() % 3 + 1);
+        func_0035F560(s, g_00669F9C / 3000 + RANDOM16() % 3 + 1);
         return;
     }
     g = func_0033F0C0(s, 0);
     if (s == func_0035F0C0())
-        func_00357650(1, GROUP_INDEX(g), 2, 0);
+        func_00357650(1, ((u8 *)(g) - (g_00693970 + 0xE3E8)) / 0x68, 2, 0);
     else
-        func_00357650(0, GROUP_INDEX(g), 2, 0);
+        func_00357650(0, ((u8 *)(g) - (g_00693970 + 0xE3E8)) / 0x68, 2, 0);
     for (k = 0; k < 3; k++) {
         u8 **h = func_0033F0C0(s, k);
 
         if (UNIT_ACTIVE(PS2_LOADP(u8 *, h)))
-            func_00357000(GROUP_INDEX(h));
+            func_00357000(((u8 *)(h) - (g_00693970 + 0xE3E8)) / 0x68);
     }
     if (func_0036F390(s, 4) != 0)
-        func_00357170(0x20, GROUP_INDEX(func_0033F110(s)) & 0xFFFF);
+        func_00357170(0x20, ((u8 *)(func_0033F110(s)) - (g_00693970 + 0xE3E8)) / 0x68 & 0xFFFF);
 }
 
 /* 0x003595C0, 0xA4 bytes, matching. Side 1's commander heads for its main base. */
@@ -1505,7 +1519,12 @@ void func_003599E0(EvCmd *c)
  * +0x14 its model, +0x80 / +0x82 / +0x84 most life, life, highest life, +0xB8 flags. */
 #define OFFICER(k) (g_00693970 + 0x100C0 + (k) * 0xC0)
 
+#ifdef SW2E_PC
 extern void (*g_00415720[10])(int side, u32 g);   /* order replies, by order 0x15-0x1E */
+#else
+typedef struct { float w[10]; } OrderReplies;   /* (the original copies it as one block) */
+extern OrderReplies g_00415720[];               /* order replies, by order 0x15-0x1E */
+#endif
 extern void (*g_00415750[10])(int won);           /* side order replies */
 extern u32 g_00415780[4], g_00415790[3];
 
@@ -1665,20 +1684,37 @@ void func_0035A060(int side, u32 g)
  * group is not active or not of that side). */
 void func_0035A0C0(EvCmd *c)
 {
+#ifdef SW2E_PC
     void (*t[10])(int, u32);
+#else
+    OrderReplies t;
+#endif
     u32 s = c->a, o = c->b, gi = c->c, k;
     u8 *u;
+    u16 w;
 
+#ifdef SW2E_PC
     for (k = 0; k < 10; k++)
         t[k] = g_00415720[k];
+#else
+    t = g_00415720[0];
+#endif
     u = PS2_LOADP(u8 *, GROUP(gi));
     if (!UNIT_ACTIVE(u) || s != u[0x79]) {
         func_0036DF30(s, o);
         return;
     }
-    func_003570A0(0, s | o << 4 | gi << 8, 0);
+    w = 0;
+    w |= (u16)s;
+    w |= (u16)(o << 4);
+    w |= (u16)(gi << 8);
+    func_003570A0(0, w, 0);
     func_00357420(0x52, gi, 0, 2, 0);
+#ifdef SW2E_PC
     t[func_0036DD30(s, o) - 0x15](s, gi);
+#else
+    ((void (**)(int, u32))&t)[func_0036DD30(s, o) - 0x15](s, gi);
+#endif
 }
 
 /* 0x0035A290, 0x30 bytes, matching. The side order replies. */
@@ -1881,75 +1917,87 @@ void func_0035A850(EvCmd *c)
  * half their most life (line 5). */
 void func_0035A910(EvCmd *c)
 {
-    u8 *b = (u8 *)PS2_PTR(func_0034EC80(c->a)), *u;
-    u32 o = func_0034EDB0(b), k;
-
-    if (o >= 2 || (u = (u8 *)PS2_PTR(func_00352850(b, o))) == 0)
-        return;
-    func_003574E0(5, UNIT_INDEX(u), 2, 0);
-    for (k = 0; k < 0x8F; k++) {
-        u8 *r = OFFICER(k);
-        u32 f = *(u32 *)(r + 0xB8);
-
-        if ((f & 1) != 0 && (f & 2) == 0 && PS2_LOADP(u8 *, (r + 0x10)) != 0
-            && o == (PS2_LOADP(u8 *, (r + 0x10)))[0x79] && func_003B0370(r, PS2_ADDR(b)) != 0) {
-            short most = *(short *)(r + 0x80);
-            int n = most * 0x32 / 100 + *(short *)(r + 0x82);
-
-            if (n < 2)
-                n = 1;
-            if (n > most)
-                n = most;
-            if (n < 1)
-                n = 0;
-            *(short *)(r + 0x82) = n;
-            if (*(short *)(r + 0x84) < n)
-                *(short *)(r + 0x84) = n;
-        }
-    }
-}
-
-/* Shows effect `kind` on base `b`'s officers of side `o` (the first with sound). */
-static void base_effect(u8 *b, u32 o, int kind)
-{
+    u8 *u;
+    u8 *b;
+    u32 o;
     u32 k;
-    int first = 1;
+    u8 *r;
 
-    for (k = 0; k < 0x8F; k++) {
-        u8 *r = OFFICER(k);
-        u32 f = *(u32 *)(r + 0xB8);
+    b = (u8 *)PS2_PTR(func_0034EC80(c->a));
+    o = func_0034EDB0(b);
+    if (o < 2 && (u = (u8 *)PS2_PTR(func_00352850(b, o))) != 0) {
+        func_003574E0(5, UNIT_INDEX(u), 2, 0);
+        for (k = 0; k < 0x8F; k++) {
+            u32 f;
 
-        if ((f & 1) != 0 && (f & 2) == 0 && PS2_LOADP(u8 *, (r + 0x10)) != 0
-            && o == (PS2_LOADP(u8 *, (r + 0x10)))[0x79] && func_003B0370(r, PS2_ADDR(b)) != 0
-            && *(int *)(r + 0x14) != 0) {
-            func_0024D3A0(kind, (unsigned char *)PS2_PTR(*(int *)(r + 0x14)), first);
-            first = 0;
+            r = OFFICER(k);
+            f = *(u32 *)(r + 0xB8);
+            if ((f & 1) != 0 && (f & 2) == 0 && PS2_LOADP(u8 *, (r + 0x10)) != 0
+                && o == (PS2_LOADP(u8 *, (r + 0x10)))[0x79] && func_003B0370(r, PS2_ADDR(b)) != 0) {
+                short *l = (short *)(r + 0x80);
+                int n = l[0] * 0x32 / 100 + l[1];
+                short v;
+
+                n = n > 1 ? n : 1;
+                v = l[0] < n ? l[0] : n;
+                l[1] = (l[0] < v ? l[0] : v) > 0 ? (l[0] < v ? l[0] : v) : 0;
+                if (l[2] < l[1])
+                    l[2] = l[1];
+            }
         }
     }
 }
 
-/* 0x0035AB10, 0x14C bytes. Command: base `a`'s guard boosts its side's officers (line 6, effect
- * 8). */
+/* Shows effect `kind` on base `b`'s officers of side `o` (the first with sound); uses the
+ * caller's `k` and `first`. */
+#define BASE_EFFECT(b, o, kind)                                                                 \
+    do {                                                                                        \
+        first = 1;                                                                              \
+        for (k = 0; k < 0x8F; k++) {                                                            \
+            u8 *r = OFFICER(k);                                                                 \
+            u32 f = *(u32 *)(r + 0xB8);                                                         \
+                                                                                                \
+            if ((f & 1) != 0 && (f & 2) == 0 && PS2_LOADP(u8 *, (r + 0x10)) != 0                \
+                && (o) == (PS2_LOADP(u8 *, (r + 0x10)))[0x79]                                   \
+                && func_003B0370(r, PS2_ADDR(b)) != 0 && *(int *)(r + 0x14) != 0) {             \
+                func_0024D3A0((kind), (unsigned char *)PS2_PTR(*(int *)(r + 0x14)), first);     \
+                first = 0;                                                                      \
+            }                                                                                   \
+        }                                                                                       \
+    } while (0)
+
+/* 0x0035AB10, 0x14C bytes, matching. Command: base `a`'s guard boosts its side's officers (line 6,
+ * effect 8). */
 void func_0035AB10(EvCmd *c)
 {
-    u8 *b = (u8 *)PS2_PTR(func_0034EC80(c->a)), *u;
-    u32 o = func_0034EDB0(b);
+    u32 o;
+    u8 *u;
+    u32 k;
+    u8 *b;
+    int first;
 
+    b = (u8 *)PS2_PTR(func_0034EC80(c->a));
+    o = func_0034EDB0(b);
     if (o < 2 && (u = (u8 *)PS2_PTR(func_00352850(b, o))) != 0) {
         func_003574E0(6, UNIT_INDEX(u), 2, 0);
-        base_effect(b, o, 8);
+        BASE_EFFECT(b, o, 8);
     }
 }
 
-/* 0x0035AC60, 0x14C bytes. The same with line 7, effect 9. */
+/* 0x0035AC60, 0x14C bytes, matching. The same with line 7, effect 9. */
 void func_0035AC60(EvCmd *c)
 {
-    u8 *b = (u8 *)PS2_PTR(func_0034EC80(c->a)), *u;
-    u32 o = func_0034EDB0(b);
+    u32 o;
+    u8 *u;
+    u32 k;
+    u8 *b;
+    int first;
 
+    b = (u8 *)PS2_PTR(func_0034EC80(c->a));
+    o = func_0034EDB0(b);
     if (o < 2 && (u = (u8 *)PS2_PTR(func_00352850(b, o))) != 0) {
         func_003574E0(7, UNIT_INDEX(u), 2, 0);
-        base_effect(b, o, 9);
+        BASE_EFFECT(b, o, 9);
     }
 }
 
@@ -2047,19 +2095,20 @@ void func_0035AF70(void)
     }
 }
 
-/* 0x0035B060, 0x128 bytes. A side 0 group at side 0's main base speaks (0x31), then message 0x69
+/* 0x0035B060, 0x128 bytes, matching. A side 0 group at side 0's main base speaks (0x31), then message 0x69
  * there. */
 void func_0035B060(void)
 {
-    u8 *b = (u8 *)PS2_PTR(func_0034EC80(func_0035F200(0))), *g = 0;
-    int list[16], n;
+    u8 *b = (u8 *)PS2_PTR(func_0034EC80(func_0035F200(0)));
+    u8 **g = 0;
+    int list[16];
+    u32 n;
 
     n = func_0033F4D0(PS2_ADDR(b), 0, (unsigned int *)(list), 0x10);
-    if (n != 0) {
-        g = g_006A1D58[list[n == 0 ? 0 : (int)RANDOM() % n]];
-        if (g != 0)
-            func_00357420(0x31, GROUP_INDEX(g), 3, 0, 0);
-    }
+    if (n != 0)
+        g = GROUP(list[n != 0 ? RANDOM16() % n : 0]);
+    if (g != 0)
+        func_00357420(0x31, GROUP_INDEX(g), 3, 0, 0);
     func_00357070(func_0034ED40(b));
     func_00357110(0x69);
 }
@@ -2089,27 +2138,30 @@ void func_0035B210(u8 **g, u8 **h)
         func_00357420(0x34, GROUP_INDEX(g), 0, 2, 0);
 }
 
-/* 0x0035B310, 0x108 bytes. */
+/* The same index, written from the game state base (the compiler keeps 0xE3E8 in a register). */
+#define GROUP_INDEX2(g) (((u8 *)(g) - (g_00693970 + 0xE3E8)) / 0x68)
+
+/* 0x0035B310, 0x108 bytes, matching. */
 void func_0035B310(u8 **g, u8 **h)
 {
-    if (func_003579E0(g, h) == 0)
-        func_00357420(0x4B, GROUP_INDEX(g), 0, 2, 0);
+    if (func_003579E0(g, h) != 0)
+        func_00357420(0x4A, GROUP_INDEX2(g), 0, 2, 0);
     else
-        func_00357420(0x4A, GROUP_INDEX(g), 0, 2, 0);
-    func_00357420(0x4E, GROUP_INDEX(h), 0, 2, 0);
+        func_00357420(0x4B, GROUP_INDEX2(g), 0, 2, 0);
+    func_00357420(0x4E, GROUP_INDEX2(h), 0, 2, 0);
 }
 
-/* 0x0035B420, 0x164 bytes. */
+/* 0x0035B420, 0x164 bytes, matching. */
 void func_0035B420(u8 **g, u8 **h)
 {
-    if (func_003579E0(g, h) == 0)
-        func_00357420(0x4D, GROUP_INDEX(g), 0, 2, 0);
+    if (func_003579E0(g, h) != 0)
+        func_00357420(0x4C, GROUP_INDEX2(g), 0, 2, 0);
     else
-        func_00357420(0x4C, GROUP_INDEX(g), 0, 2, 0);
-    if (func_003579E0(h, g) == 0)
-        func_00357420(0x34, GROUP_INDEX(h), 0, 2, 0);
+        func_00357420(0x4D, GROUP_INDEX2(g), 0, 2, 0);
+    if (func_003579E0(h, g) != 0)
+        func_00357420(0x33, GROUP_INDEX2(h), 0, 2, 0);
     else
-        func_00357420(0x33, GROUP_INDEX(h), 0, 2, 0);
+        func_00357420(0x34, GROUP_INDEX2(h), 0, 2, 0);
 }
 
 /* 0x0035B590, 0x54 bytes, matching. */
@@ -2495,39 +2547,43 @@ void func_0035C560(EvCmd *c, int delay)
     }
 }
 
-/* Removes timer `k` (the later ones move down). */
-static void timer_remove(u32 k)
-{
-    u8 *p = g_005BC2A0[k];
-    u32 j;
-
-    *p &= 0xFC;
-    for (j = k; j < 0x3F; j++) {
-        func_00118AC0((unsigned int *)(p), p + 4, 4);
-        p += 4;
-    }
-    p[0] = 0;
-    p[3] = 0;
-}
-
-/* 0x0035C5E0, 0x144 bytes. Cancels the waiting commands that `test` (with `a`, `b`) picks. */
+/* 0x0035C5E0, 0x144 bytes, matching. Cancels the waiting commands that `test` (with `a`, `b`) picks. */
 void func_0035C5E0(int (*test)(EvCmd *, int, int), int a, int b)
 {
-    u32 k = 0;
+    u32 k;
+    u32 j;
+    u8 *p;
+    EvCmd *c;
 
     if (test == 0)
         return;
+    k = 0;
     do {
-        u8 *p = g_005BC2A0[k];
-        EvCmd *c;
-
-        if ((p[0] & 1) == 0 || p[2] < 0x32 || (c = func_003577E0(p[2] - 0x32)) == 0
-            || test(c, a, b) == 0) {
+        p = g_005BA690 + k * 4 + 0x1C10;
+        if ((p[0] & 1) == 0) {
             k++;
             continue;
         }
-        c->kind = 0x31;
-        timer_remove(k);
+        if (p[2] < 0x32u) {
+            k++;
+            continue;
+        }
+        c = func_003577E0(p[2] - 0x32);
+        if (c == 0) {
+            k++;
+            continue;
+        }
+        if (test(c, a, b) != 0) {
+            c->kind = 0x31;
+            *p &= 0xFC;     /* the timer removal (the later ones move down), inlined */
+            for (j = k; j < 0x3F; j++) {
+                func_00118AC0((unsigned int *)(p), p + 4, 4);
+                p += 4;
+            }
+            p[0] = 0;
+            p[3] = 0;
+        } else
+            k++;
     } while (k < 0x40);
 }
 

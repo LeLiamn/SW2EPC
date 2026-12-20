@@ -960,11 +960,21 @@ static inline void free_draw_lists_213F90(u8 *v)
     *(unsigned long long *)v = 0;
 }
 
-/* 0x00213F90, 0xAC bytes. Frees both players' draw list buffers (0x0073DA20 + p * 0x290: +0
+/* 0x00213F90, 0xAC bytes, matching. Frees both players' draw list buffers (0x0073DA20 + p * 0x290: +0
  * the in-use doubleword, +8 / +0xC the two buffers), then 0x0020FEB0. */
 void func_00213F90(void)
 {
-    free_draw_lists_213F90((u8 *)g_0073DA20_v);
+    int k;
+    u8 *b, *v;
+
+    v = g_0073DA20_v[0];
+    if (*(unsigned long long *)g_0073DA20_v[0] != 0) {
+        for (k = 0, b = v; k < 2; k++, b += 4) {
+            func_00102EC0((u8 *)PS2_PTR(*(u32 *)(b + 8)));
+            *(u32 *)(b + 8) = 0;
+        }
+        *(unsigned long long *)v = 0;
+    }
     free_draw_lists_213F90((u8 *)g_0073DA20_v + 0x290);
     func_0020FEB0();
 }

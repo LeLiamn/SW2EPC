@@ -973,6 +973,7 @@ void func_002E90F0(const float *a, const float *b, const float *c)
 /* 0x002E91C0, 0x60 bytes. One quadword to VU1 address 0xA. */
 void func_002E91C0(const u32 *p)
 {
+#ifdef SW2E_PC
     u32 *w = (u32 *)PS2_PTR(FP_PACKET);
 
     w[0] = 0x10000001;
@@ -987,6 +988,20 @@ void func_002E91C0(const u32 *p)
     w = (u32 *)PS2_PTR(FP_PACKET);
     FP_PACKET = PS2_ADDR(w + 4);
     *(FpQuad *)w = *(const FpQuad *)p;
+#else
+    u32 **c = (u32 **)0x70000158;
+    u32 *w = *c;
+    FpQuad *d;
+
+    w[0] = 0x10000001;
+    w[1] = 0;
+    *c = w + 2;
+    *(*c)++ = 0x13000000;
+    *(*c)++ = 0x6C01000A;
+    d = (FpQuad *)*c;
+    *c = (u32 *)(d + 1);
+    *d = *(const FpQuad *)p;
+#endif
 }
 
 /* 0x002E9220, 0x2C8 bytes, matching. The 120 particle packets of the player drawn (in `pk`, 0x30 bytes

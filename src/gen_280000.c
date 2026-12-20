@@ -632,6 +632,7 @@ void func_00290710(int param_1)
 /* 0x00297620, 0x268 bytes. */
 void func_00297620(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6)
 {
+#ifdef SW2E_PC
     int bVar1;
     int cVar2;
     int iVar3;
@@ -672,6 +673,44 @@ void func_00297620(int param_1, int param_2, int param_3, int param_4, int param
             func_002974A0(param_1, param_2, param_3, param_4, param_5, bVar1, param_6);
         }
     }
+#else
+    extern u8 g_006A1D58_s[][0x68];
+    u8 **g = (u8 **)param_1;
+    int side;
+    int k;
+
+    side = ((int)((*g)[0x79] == 0 ? (void *)0 : (void *)1));
+    k = ((u8 *)g - g_006A1D58_s[0]) / 0x68;
+    switch (func_00338410(k)[8]) {
+    case 0:
+    case 2:
+        func_00297530(func_0033C4E0(g), param_2, param_3, param_4, param_5, side, param_6);
+        break;
+    case 1:
+    case 3:
+        func_002974A0((int)func_0033C560(g), param_2, param_3, param_4, param_5, side, param_6);
+        break;
+    default:
+        switch (func_00338410(k)[2]) {
+        case 1:
+        case 3:
+            func_00297530(func_0033C320(g), param_2, param_3, param_4, param_5, side, param_6);
+            break;
+        case 2:
+        case 4:
+            func_002974A0((int)func_0033C3A0(g), param_2, param_3, param_4, param_5, side, param_6);
+            break;
+        case 5:
+            if (func_00338410(k)[5] == 5)
+                func_00297530(func_0033C160(g), param_2, param_3, param_4, param_5, side, param_6);
+            break;
+        default:
+            func_002974A0(param_1, param_2, param_3, param_4, param_5, side, param_6);
+            break;
+        }
+        break;
+    }
+#endif
 }
 
 /* 0x00298950, 0x84 bytes, matching. */

@@ -1771,6 +1771,8 @@ void func_003BA8F0(int k, int a, int b, int c, int d)
     *(int *)(r + 0x1C) = d;
 }
 
+#pragma push
+#pragma opt_loop_invariants off
 /* 0x003BAB70, 0x130 bytes. Takes map snapshot `k` (owned, allied). */
 void func_003BAB70(int k)
 {
@@ -1795,6 +1797,7 @@ void func_003BAB70(int k)
         *(u64 *)(q + k + 0x5B0) |= b << sh;
     }
 }
+#pragma pop
 
 /* 0x003BAD20, 0x104 bytes, matching. Records the turn's battle (won 0x1E or lost 0x1F). */
 void func_003BAD20(void)

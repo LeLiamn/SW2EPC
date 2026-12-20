@@ -1318,14 +1318,14 @@ int func_003785C0(int wrap)
     return 0;
 }
 
-/* 0x003786B0, 0x134 bytes. Page 9: down a row (the last rows only scroll). */
+/* 0x003786B0, 0x134 bytes, matching. Page 9: down a row (the last rows only scroll). */
 int func_003786B0(int wrap)
 {
     u8 *s = func_00376770();
     int col = P9_COL(s);
     int row = P9_ROW(s);
     int scroll = P9_SCROLL(s);
-    int i = col + (row + 1) * 0x0D;
+    int i = col + (row + 1) * 13u;
 
     if (i >= 0x8E) {
         if (wrap != 0) {

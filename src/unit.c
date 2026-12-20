@@ -65,7 +65,7 @@ extern u8 g_0072CEB0[][0x120];
 extern u8 g_005B4D80[][0x240];
 extern u8 g_005B4BC0[][0x240];   /* per player: the camera (+0 its matrix; +0x1C0 the effect table) */
 
-void func_00156AF0(Unit *u, int id_arg);
+void func_00156AF0(Unit *u, u16 id_arg);
 void func_00158CD0(Unit *u, u32 kind);
 #define g_70000D60 (*(int *)PS2_PTR(0x70000D60))
 
@@ -209,7 +209,7 @@ void func_00150BB0(Unit *u)
  * functions below, which differ only in the default (0xE or 0xF). */
 static inline int unit_hit(Unit *u, int dflt)
 {
-    int next;
+    u16 next;
     u8 *m = u + 0x1E0;
 
     if (S32(u, 0x118) == 0x3C) {
@@ -256,14 +256,14 @@ static inline int unit_hit(Unit *u, int dflt)
     return 1;
 }
 
-/* 0x00150C50, 0x1C0 bytes. Reacts to a hit from the front (?): 1, or 0 in the actions 0x76-0x77
+/* 0x00150C50, 0x1C0 bytes, matching. Reacts to a hit from the front (?): 1, or 0 in the actions 0x76-0x77
  * (which only stop). */
 int func_00150C50(Unit *u)
 {
     return unit_hit(u, 0xE);
 }
 
-/* 0x00150E10, 0x1C0 bytes. The same from behind (?). */
+/* 0x00150E10, 0x1C0 bytes, matching. The same from behind (?). */
 int func_00150E10(Unit *u)
 {
     return unit_hit(u, 0xF);
@@ -564,11 +564,12 @@ int func_00151CF0(Unit *u)
     u8 *d = DESC(u);
     int i;
     u8 *r = PTR(d, 0xC);
-    u32 a = U16(ACT(u), 0);
+    u32 cur = U16(ACT(u), 0);
+    u16 a = cur;
     int n = S32(PTR(d, 4), 0xC);
 
     for (i = 0; i < n; i++, r += 0x30) {
-        if (U16(r, 0x26) == a) {
+        if (U16(r, 0x26) == cur) {
             a = U16(r, 2);
             break;
         }
@@ -1995,7 +1996,7 @@ void func_00156720(Unit *u)
  * movement settled, the previous action kept (+0x214), the speeds by the action's kind, getting
  * off or throwing, the turn the action makes (by the direction held or its flags), the model's
  * extra motion slots and the transition, and the action's state reset. */
-void func_00156AF0(Unit *u, int id_arg)
+void func_00156AF0(Unit *u, u16 id_arg)
 {
     u8 tmp[16];
     u8 *d = DESC(u);
@@ -4258,7 +4259,7 @@ animate:
 }
 
 /* 0x0015FB50, 0x1C bytes, matching. */
-void func_0015FB50(Unit *u, int id)
+void func_0015FB50(Unit *u, u16 id)
 {
     func_00156AF0(u, id);
 }

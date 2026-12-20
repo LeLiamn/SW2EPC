@@ -121,14 +121,21 @@ int func_00106AA0(int psm, int *w, int *h)
     int k = 0;
     int block_w, block_h, page_w, page_h, tw, th, rw, rh;
 
-    if (psm == 0x14)
-        k = 3;
-    else if (psm == 0x13)
-        k = 2;
-    else if (psm == 2)
-        k = 1;
-    else if (psm == 1 || psm == 0)
+    switch (psm) {
+    case 0:
+    case 1:
         k = 0;
+        break;
+    case 2:
+        k = 1;
+        break;
+    case 0x13:
+        k = 2;
+        break;
+    case 0x14:
+        k = 3;
+        break;
+    }
     block_w = 8 << ((k + 1) / 2);
     block_h = 8 << (k / 2);
     page_w = 0x20 << ((k + 2) / 2);
