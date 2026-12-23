@@ -9,6 +9,10 @@
  */
 
 #define SW2E_FILE_STAGE_NODES_C
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_001F6070   /* the original caller here passes no argument (see 0x001F62C0) */
+int func_001F6070();
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -90,39 +94,42 @@ void func_001FFF10(u32 owner, u32 file)
     func_003BECE0();
 }
 
-/* 0x001FEEC0, 0x1FC bytes. Prepares a stage unit's model `m` (unit `k`): its kind (+0x2E, from
+/* 0x001FEEC0, 0x1FC bytes, matching. Prepares a stage unit's model `m` (unit `k`): its kind (+0x2E, from
  * the unit's info byte 5) and flags (+0x2F: bits 0/1 when info bytes 2/4 are clear, 2 for
  * `second`, 4 or 5 by kind), its part list (+0x3C, +0x38 entries of 0x10 bytes) turned from
  * indexes into addresses, each part getting the flags (shifted by 1) in +0x10. */
 void func_001FEEC0(u8 *m, int second, u32 k)
 {
-    u32 f, i;
+    u8 f = 0;
+    u32 i;
     u32 *e;
 
-    f = func_00207CC0(k, 2) == 0;
+    if (func_00207CC0(k, 2) == 0)
+        f |= 1;
     if (func_00207CC0(k, 4) == 0)
         f |= 2;
     if (second != 0)
         f |= 4;
     m[0x2E] = 9;
     switch (func_00207CC0(k, 5)) {
-    case 1: f |= 0x20; m[0x2E] = 2; break;
-    case 2: f |= 0x20; m[0x2E] = 3; break;
-    case 3: f |= 0x20; m[0x2E] = 4; break;
-    case 4: f |= 0x20; m[0x2E] = 5; break;
-    case 5: f |= 0x20; m[0x2E] = 6; break;
-    case 6: f |= 0x20; m[0x2E] = 7; break;
-    case 7: f |= 0x10; m[0x2E] = 1; break;
-    case 9: f |= 0x20; m[0x2E] = 8; break;
+    case 7: m[0x2E] = 1; f |= 0x10; break;
+    case 1: m[0x2E] = 2; f |= 0x20; break;
+    case 2: m[0x2E] = 3; f |= 0x20; break;
+    case 3: m[0x2E] = 4; f |= 0x20; break;
+    case 4: m[0x2E] = 5; f |= 0x20; break;
+    case 5: m[0x2E] = 6; f |= 0x20; break;
+    case 6: m[0x2E] = 7; f |= 0x20; break;
+    case 9: m[0x2E] = 8; f |= 0x20; break;
+    case 0: case 8: break;
     }
     *(u32 *)(m + 0x3C) = PS2_ADDR(m) + *(u32 *)(m + 0x3C) * 0x10;
-    m[0x2F] = (u8)f;
+    m[0x2F] = f;
     e = (u32 *)PS2_PTR(*(u32 *)(m + 0x3C));
     for (i = 0; i < *(u32 *)(m + 0x38); i++) {
         u8 *p = m + e[0] * 0x10;
 
         e[0] = PS2_ADDR(p);
-        if ((*(u32 *)(p + 8) & 0x38000) == 0x18000)
+        if ((u8)((*(u32 *)(p + 8) & 0x38000) >> 15) == 3)
             *(u32 *)(p + 0x10) = 1;
         *(u32 *)(p + 0x10) |= f << 1;
         e += 4;
@@ -184,7 +191,7 @@ float func_001F5900(u8 *r)
     return a;
 }
 
-/* 0x001F62C0, 0xDC bytes. The object's type (+0x68) by its kind; 1 for the kinds placed on the
+/* 0x001F62C0, 0xDC bytes, matching. The object's type (+0x68) by its kind; 1 for the kinds placed on the
  * grid (snapped, then 0x001F6070 / 0x001F5EB0), 0 for the others (+0x69 |= 7). */
 int func_001F62C0(u8 *r)
 {
@@ -206,8 +213,14 @@ int func_001F62C0(u8 *r)
     if (func_001FF200(*(u16 *)(r + 0x54)) != 0)
         r[0x68] = 0xC;
     func_001F5900(r);
+#ifdef SW2E_PC
     func_001F5EB0(r, func_001F6070(r));
+#else
+    /* the original calls it without setting a0: it still holds r after the leaf 0x001F5900 */
+    func_001F5EB0(r, func_001F6070());
+#endif
     return 1;
+
 }
 
 /* 0x001F67B0, 0x1B8 bytes. Starts the object's effects (info byte 7: kind + 1, 0 none) at each

@@ -3233,146 +3233,64 @@ void func_002D8030(void)
 
 
 
-/* 0x002DA090, 0x228 bytes. */
+extern u8 g_0068F3E0[];   /* message boxes (0x128 each) */
 
-int func_002DA090(void)
-
+static inline int box_2DA090(int st)
 {
+    if (st == 1 || st == 8)
+        return 1;
+    return 0;
+}
 
-    int bVar1;
+static inline int busy_2DA090(int st)
+{
+    return st != 0 || box_2DA090(st);
+}
 
-    long long lVar2;
+/* 0x002DA090, 0x228 bytes, matching. Steps the save screen (object 0x00799A70: +0 shown, +0x10 page, +0x28
+ * answer of message box +0x78 (5 = none), +0x30, +0x40, +0x6C): returns 0 while it runs, else
+ * the outcome (1 / 2 on page 0x16, func_002D8C30's for box 0); an outcome with the box still up
+ * goes to page 0x16 first. */
+int func_002DA090(void)
+{
+    u8 *o = g_00799A70;
+    int r = 0;
+    int ok;
+    int v;
 
-    long long lVar3;
-
-
-
-  
-
-  (*(u32 *)(g_00799A70 + 0x0)) = 1;
-
-  lVar3 = 0;
-
-  if ((*(u32 *)(g_00799A70 + 0x78)) == 5) {
-
-    (*(u32 *)(g_00799A70 + 0x28)) = 0;
-
-  }
-
-  else {
-
-    (*(u32 *)(g_00799A70 + 0x28)) = (u32)*(u8 *)PS2_PTR(((*(u32 *)(g_00799A70 + 0x78)) * 0x128 + 0x6934b4));
-
-  }
-
-  if ((*(u32 *)(g_00799A70 + 0x40)) == 0) {
-
-    if ((*(u32 *)(g_00799A70 + 0x10)) == 0x14) {
-
-      if ((*(u32 *)(g_00799A70 + 0x78)) == 1) {
-
-        func_002D8950(g_00799A70);
-
-      }
-
-      else if ((*(u32 *)(g_00799A70 + 0x78)) == 0) {
-
-        lVar3 = func_002D8C30(PS2_ADDR(g_00799A70),0);
-
-      }
-
-      else if ((*(u32 *)(g_00799A70 + 0x6C)) == 0) {
-
-        func_002D83E0(g_00799A70, 1);
-
-      }
-
-      else {
-
-        lVar2 = func_0022DCD0();
-
-        if (lVar2 != 0) {
-
-          func_002D8480(g_00799A70);
-
-        }
-
-      }
-
+    *(u32 *)(g_00799A70 + 0x0) = 1;
+    *(u32 *)(o + 0x28) = *(u32 *)(g_00799A70 + 0x78) == 5
+        ? 0 : ((u8 *)(g_0068F3E0 + *(u32 *)(g_00799A70 + 0x78) * 0x128))[0x40D4];
+    if (*(u32 *)(o + 0x40) != 0) {
+        func_002D8EE0(PS2_ADDR(o));
+    } else if (*(u32 *)(o + 0x10) == 0x14) {
+        if (*(u32 *)(o + 0x78) == 1)
+            func_002D8950(o);
+        else if (*(u32 *)(o + 0x78) == 0)
+            r = func_002D8C30(PS2_ADDR(o), 0);
+        else if (*(u32 *)(o + 0x6C) == 0)
+            func_002D83E0(o, 1);
+        else if (func_0022DCD0() != 0)
+            func_002D8480(o);
+    } else if (*(u32 *)(o + 0x10) != 0x16) {
+        v = func_0022DD60();
+        if (v == -1 || v == 2)
+            func_002D9EE0(o);
+        if (func_0022DCD0() != 0)
+            func_002D9640(o);
+    } else {
+        if (*(u32 *)(o + 0x30) != 0)
+            r = 1;
+        else
+            r = 2;
     }
-
-    else if ((*(u32 *)(g_00799A70 + 0x10)) == 0x16) {
-
-      if ((*(u32 *)(g_00799A70 + 0x30)) == 0) {
-
-        lVar3 = 2;
-
-      }
-
-      else {
-
-        lVar3 = 1;
-
-      }
-
+    ok = *(u32 *)(o + 0x78) != 5
+        ? r != 0 && busy_2DA090(((u8 *)(g_0068F3E0 + *(u32 *)(o + 0x78) * 0x128))[0x40D3]) : 0;
+    if (ok) {
+        r = 0;
+        *(u32 *)(o + 0x10) = 0x16;
     }
-
-    else {
-
-      lVar2 = func_0022DD60();
-
-      if ((lVar2 == -1) || (lVar2 == 2)) {
-
-        func_002D9EE0(g_00799A70);
-
-      }
-
-      lVar2 = func_0022DCD0();
-
-      if (lVar2 != 0) {
-
-        func_002D9640(g_00799A70);
-
-      }
-
-    }
-
-  }
-
-  else {
-
-    func_002D8EE0(PS2_ADDR(g_00799A70));
-
-  }
-
-  if ((*(u32 *)(g_00799A70 + 0x78)) == 5) {
-
-    bVar1 = false;
-
-  }
-
-  else {
-
-    bVar1 = false;
-
-    if (lVar3 != 0) {
-
-      bVar1 = *(char *)PS2_PTR(((*(u32 *)(g_00799A70 + 0x78)) * 0x128 + 0x6934b3)) != '\0';
-
-    }
-
-  }
-
-  if (bVar1) {
-
-    lVar3 = 0;
-
-    (*(u32 *)(g_00799A70 + 0x10)) = 0x16;
-
-  }
-
-  return lVar3;
-
+    return r;
 }
 
 
@@ -3776,21 +3694,21 @@ static inline int edit_range_370A00(int o)
  * at most 0x96 less the new forces), the rest freed (func_002F7410). */
 void func_00370A00(void)
 {
-    int forces[0x1C];
-    int provs[0x1C];
-    int list[0x1A0];
-    u32 *all;
-    int n;
     int last;
+    int forces[0x1C];
     int np;
-    int i;
-    int k;
-    int cnt;
-    int own;
-    int a;
+    int n;
     int b;
+    int cnt;
+    u32 *all;
+    int own;
+    int i;
+    int provs[0x1C];
+    int a;
     int p;
+    int k;
     int f;
+    int list[0x1A0];
 
     all = func_002F7B10();
     if ((np = func_003704C0(provs)) == 0)

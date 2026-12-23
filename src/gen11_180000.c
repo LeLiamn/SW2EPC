@@ -996,44 +996,61 @@ int func_001ED010(u8 *param_1, int *param_2)
 }
 
 /* 0x001ED900, 0x1C4 bytes. */
-int func_001ED900(u8 *param_1)
+int func_001ED900(u8 *p)
 {
-    int bVar2;
-    int iVar1;
-    u8 * iVar3;
-    int uVar4;
-    u32 uVar5;
+    u8 *o;
+    u32 i;
+    u8 side = p[0x79];
+    int bases;
+    u8 lv, kind;
+    u16 area;
 
-    if (*(char *)(param_1 + 0x79) != 0) {
-        iVar3 = g_006A1CD0;
-        uVar5 = 0x1AC;
-        do {
-            if (param_1 != iVar3) {
-                uVar4 = *(u32 *)(iVar3 + 0x80);
-                bVar2 = false;
-                if (((uVar4 & 1) != 0) && ((uVar4 & 0x8C40002) == 0)) {
-                    bVar2 = true;
-                }
-                if ((((bVar2) && ((uVar4 & 0x20000) != 0)) && ((uVar4 & 0xC000) == 0)) &&
-                      ((((*(char *)(param_1 + 0x79) == *(char *)(iVar3 + 0x79) &&
-                            (iVar1 = *(int *)(iVar3 + 8), (*(u32 *)((u8 *)PS2_PTR(iVar1) + 0x28) & 0xFC) == 0)) &&
-                          ((*(char *)PS2_PTR((*(int *)(param_1 + 0xC) + 9)) == *(char *)PS2_PTR((*(int *)(iVar3 + 0xC) + 9)) &&
-                            (((uVar4 & 4) == 0 && (*(char *)(iVar3 + 0x7A) != 3)))))) &&
-                        (*(short *)(param_1 + 0x40) == *(short *)(iVar3 + 0x40))))) {
-                    uVar4 = (u32)*(u8 *)((u8 *)PS2_PTR(iVar1) + 0x1E) << 1;
-                    if (9 < uVar4) {
-                        uVar4 = 9;
-                    }
-                    if (((((int)(u32)*(u8 *)(param_1 + 0x74) <= (int)(uVar4 - *(u8 *)(iVar3 + 0x74))) &&
-                              (iVar1 = (iVar1 - *(u32 *)g_005BA6A0) / 0x2C, iVar1 != 0x214)) && (iVar1 != 0x1E2)) &&
-                          ((iVar1 != 0x215 && (iVar1 != 0x21D)))) {
-                        return PS2_ADDR(iVar3);
-                    }
-                }
-            }
-            uVar5 = uVar5 + 1;
-            iVar3 = iVar3 + 0x88;
-        } while (uVar5 < 0x1AD);
+    if (side == 0)
+        return 0;
+    bases = *(int *)g_005BA6A0;
+    lv = p[0x74];
+    kind = ((u8 *)PS2_PTR(*(int *)(p + 0xC)))[9];
+    area = *(u16 *)(p + 0x40);
+    for (i = 0x1AC, o = g_006A1CD0; i < 0x1AD; i++, o += 0x88) {
+        u32 f;
+        int ok;
+        int w, k, lim;
+
+        if (p == o)
+            continue;
+        f = *(u32 *)(o + 0x80);
+        ok = 0;
+        if (f & 1)
+            if ((f & 0x8C40002) ? 0 : 1)
+                ok = 1;
+        if (!ok)
+            continue;
+        if ((f & 0x20000) == 0)
+            continue;
+        if (f & 0xC000)
+            continue;
+        if (side != o[0x79])
+            continue;
+        w = *(int *)(o + 8);
+        if (*(u32 *)((u8 *)PS2_PTR(w) + 0x28) & 0xFC)
+            continue;
+        if (kind != ((u8 *)PS2_PTR(*(int *)(o + 0xC)))[9])
+            continue;
+        if (f & 4)
+            continue;
+        if (o[0x7A] == 3)
+            continue;
+        if (area != *(u16 *)(o + 0x40))
+            continue;
+        lim = ((u8 *)PS2_PTR(w))[0x1E] * 2;
+        if (lim >= 10)
+            lim = 9;
+        if (lv > lim - o[0x74])
+            continue;
+        k = (w - bases) / 0x2C;
+        if (k == 0x214 || k == 0x1E2 || k == 0x215 || k == 0x21D)
+            continue;
+        return PS2_ADDR(o);
     }
     return 0;
 }

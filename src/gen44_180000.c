@@ -535,54 +535,34 @@ void func_00383360(int param_1, int param_2, int param_3, int param_4, int param
 
 /* MISSING ['0x41c400', '0x41c404', '0x41c408', '0x41c40c'] */
 
-/* 0x003D4080, 0x348 bytes. */
-void func_003D4080(int param_1, int param_2, int param_3, int param_4, int param_5, int p5, int p6)
+/* 0x003D4080, 0x348 bytes, matching. Draws a framed box at (x, y, z) of w x h (at least 0x28 each, kept
+ * centred) from image 0x2B of bank 0x00376810: four 0x14 corners, the edges and the middle
+ * stretched. */
+void func_003D4080(int x, int y, int z, int w, int h, int alpha, int layer)
 {
-    int iVar1;
-    int iVar3;
-    int iVar4;
-    unsigned long long uVar2;
+    int mw, mh, x2, y2;
 
-  
-  if (param_4 < 0x28) {
-    iVar1 = (int)param_4;
-    if (param_4 < 0) {
-      iVar1 = iVar1 + 1;
+    if (w < 0x28) {
+        x -= 0x14 - w / 2;
+        w = 0x28;
     }
-    param_4 = 0x28;
-    param_1 = param_1 - (0x14 - (iVar1 >> 1));
-  }
-  if (param_5 < 0x28) {
-    iVar1 = (int)param_5;
-    if (param_5 < 0) {
-      iVar1 = iVar1 + 1;
+    if (h < 0x28) {
+        y -= 0x14 - h / 2;
+        h = 0x28;
     }
-    param_5 = 0x28;
-    param_2 = param_2 - (0x14 - (iVar1 >> 1));
-  }
-  iVar1 = (int)param_4 + -0x28;
-  iVar3 = (int)param_5 + -0x28;
-  uVar2 = PS2_ADDR(func_00376810());
-  func_001ABEA0((unsigned char *)PS2_PTR(uVar2),0x2b,param_1,param_2,param_3,0x14,0x14,0, 0, 0x14, 0x14, (u8)p5, p6, 0);
-  uVar2 = PS2_ADDR(func_00376810());
-  func_001ABEA0((unsigned char *)PS2_PTR(uVar2),0x2b,param_1 + 0x14,param_2,param_3,iVar1,0x14,0x14, 0, 8, 0x14, (u8)p5, p6, 0);
-  iVar4 = param_1 + 0x14 + iVar1;
-  uVar2 = PS2_ADDR(func_00376810());
-  func_001ABEA0((unsigned char *)PS2_PTR(uVar2),0x2b,iVar4,param_2,param_3,0x14,0x14,0x1c, 0, 0x14, 0x14, (u8)p5, p6, 0);
-  uVar2 = PS2_ADDR(func_00376810());
-  func_001ABEA0((unsigned char *)PS2_PTR(uVar2),0x2b,param_1,param_2 + 0x14,param_3,0x14,iVar3,0, 0x14, 0x14, 8, (u8)p5, p6, 0);
-  uVar2 = PS2_ADDR(func_00376810());
-  func_001ABEA0((unsigned char *)PS2_PTR(uVar2),0x2b,param_1 + 0x14,param_2 + 0x14,param_3,iVar1,iVar3, 0x14, 0x14, 8, 8, (u8)p5, p6, 0);
-  uVar2 = PS2_ADDR(func_00376810());
-  func_001ABEA0((unsigned char *)PS2_PTR(uVar2),0x2b,iVar4,param_2 + 0x14,param_3,0x14,iVar3,0x1c, 0x14, 0x14, 8, (u8)p5, p6, 0);
-  iVar3 = param_2 + 0x14 + iVar3;
-  uVar2 = PS2_ADDR(func_00376810());
-  func_001ABEA0((unsigned char *)PS2_PTR(uVar2),0x2b,param_1,iVar3,param_3,0x14,0x14,0, 0x1c, 0x14, 0x14, (u8)p5, p6, 0);
-  uVar2 = PS2_ADDR(func_00376810());
-  func_001ABEA0((unsigned char *)PS2_PTR(uVar2),0x2b,param_1 + 0x14,iVar3,param_3,iVar1,0x14,0x14, 0x1c, 8, 0x14, (u8)p5, p6, 0);
-  uVar2 = PS2_ADDR(func_00376810());
-  func_001ABEA0((unsigned char *)PS2_PTR(uVar2),0x2b,iVar4,iVar3,param_3,0x14,0x14, 0x1c, 0x1c, 0x14, 0x14, (u8)p5, p6, 0);
-  return;
+    mw = w - 0x28;
+    mh = h - 0x28;
+    func_001ABEA0(func_00376810(), 0x2B, x, y, z, 0x14, 0x14, 0, 0, 0x14, 0x14, (u8)alpha, layer, 0);
+    func_001ABEA0(func_00376810(), 0x2B, x + 0x14, y, z, mw, 0x14, 0x14, 0, 8, 0x14, (u8)alpha, layer, 0);
+    x2 = x + 0x14 + mw;
+    func_001ABEA0(func_00376810(), 0x2B, x2, y, z, 0x14, 0x14, 0x1C, 0, 0x14, 0x14, (u8)alpha, layer, 0);
+    func_001ABEA0(func_00376810(), 0x2B, x, y + 0x14, z, 0x14, mh, 0, 0x14, 0x14, 8, (u8)alpha, layer, 0);
+    func_001ABEA0(func_00376810(), 0x2B, x + 0x14, y + 0x14, z, mw, mh, 0x14, 0x14, 8, 8, (u8)alpha, layer, 0);
+    func_001ABEA0(func_00376810(), 0x2B, x2, y + 0x14, z, 0x14, mh, 0x1C, 0x14, 0x14, 8, (u8)alpha, layer, 0);
+    y2 = y + 0x14 + mh;
+    func_001ABEA0(func_00376810(), 0x2B, x, y2, z, 0x14, 0x14, 0, 0x1C, 0x14, 0x14, (u8)alpha, layer, 0);
+    func_001ABEA0(func_00376810(), 0x2B, x + 0x14, y2, z, mw, 0x14, 0x14, 0x1C, 8, 0x14, (u8)alpha, layer, 0);
+    func_001ABEA0(func_00376810(), 0x2B, x2, y2, z, 0x14, 0x14, 0x1C, 0x1C, 0x14, 0x14, (u8)alpha, layer, 0);
 }
 
 /* MISSING ['0x41d008', '0x41d00c', '0x41d010'] */

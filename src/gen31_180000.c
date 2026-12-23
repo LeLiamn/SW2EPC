@@ -1289,142 +1289,50 @@ int func_002B7320(int param_1, int param_2, int param_3, int param_4)
 
 
 
-/* 0x002CAE90, 0x61C bytes. */
-
+/* 0x002CAE90, 0x61C bytes. Fills sprite packet `param_1` (four vertices, +0x18..+0x50) for box
+ * `param_2` (x, y, w, h on the 640 x 480 layout, +0x10 the gradient direction 0-3, +0x14 the
+ * colour rgb, +0x17 / +0x18 the two alphas the corners take). */
+#define SPY_2CA(v) ((v) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
+#define XYZ_2CA(x, yy) ((long long)((x) * 0x10 + 0x7000) | (long long)(((yy) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10 | (unsigned long long)0xFFFE << 32)
+#define COL_2CA(c, a) ((unsigned long long)(c)[a] << 24 | ((unsigned long long)(c)[2] << 16 | ((unsigned long long)(c)[0] | (unsigned long long)(c)[1] << 8)) | 0x3F80000000000000ULL)
 void func_002CAE90(u8 *param_1, int *param_2)
-
 {
-
-    int iVar1;
-
-
-
-  
-
-  iVar1 = ((param_2[1] * 0x280) / 0x1e0) * 0x1c0;
-
-  if (iVar1 < 0) {
-
-    iVar1 = iVar1 + 0x1ff;
-
-  }
-
-  *(unsigned long long *)(param_1 + 0x20) =
-
-       (long long)(*param_2 * 0x10 + 0x7000) |
-
-       (long long)(((iVar1 >> 9) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10 | 0xfffe00000000;
-
-  iVar1 = ((param_2[1] * 0x280) / 0x1e0) * 0x1c0;
-
-  if (iVar1 < 0) {
-
-    iVar1 = iVar1 + 0x1ff;
-
-  }
-
-  *(unsigned long long *)(param_1 + 0x30) =
-
-       (long long)((*param_2 + param_2[2]) * 0x10 + 0x7000) |
-
-       (long long)(((iVar1 >> 9) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10 | 0xfffe00000000;
-
-  iVar1 = (((param_2[1] + param_2[3]) * 0x280) / 0x1e0) * 0x1c0;
-
-  if (iVar1 < 0) {
-
-    iVar1 = iVar1 + 0x1ff;
-
-  }
-
-  *(unsigned long long *)(param_1 + 0x40) =
-
-       (long long)(*param_2 * 0x10 + 0x7000) |
-
-       (long long)(((iVar1 >> 9) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10 | 0xfffe00000000;
-
-  iVar1 = (((param_2[1] + param_2[3]) * 0x280) / 0x1e0) * 0x1c0;
-
-  if (iVar1 < 0) {
-
-    iVar1 = iVar1 + 0x1ff;
-
-  }
-
-  *(unsigned long long *)(param_1 + 0x50) =
-
-       (long long)((*param_2 + param_2[2]) * 0x10 + 0x7000) |
-
-       (long long)(((iVar1 >> 9) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10 | 0xfffe00000000;
-
-  iVar1 = param_2[4];
-
-  if (iVar1 == 3) {
-
-    *(unsigned long long *)(param_1 + 0x18) =
-
-         (unsigned long long)CONCAT13((char)param_2[6],(int)param_2[5]) | 0x3f80000000000000;
-
-    *(unsigned long long *)(param_1 + 0x28) =
-
-         (unsigned long long)CONCAT13((char)param_2[6],(int)param_2[5]) | 0x3f80000000000000;
-
-    *(unsigned long long *)(param_1 + 0x38) = (unsigned long long)(u32)param_2[5] | 0x3f80000000000000;
-
-    *(unsigned long long *)(param_1 + 0x48) = (unsigned long long)(u32)param_2[5] | 0x3f80000000000000;
-
-  }
-
-  else if (iVar1 == 2) {
-
-    *(unsigned long long *)(param_1 + 0x18) = (unsigned long long)(u32)param_2[5] | 0x3f80000000000000;
-
-    *(unsigned long long *)(param_1 + 0x28) = (unsigned long long)(u32)param_2[5] | 0x3f80000000000000;
-
-    *(unsigned long long *)(param_1 + 0x38) =
-
-         (unsigned long long)CONCAT13((char)param_2[6],(int)param_2[5]) | 0x3f80000000000000;
-
-    *(unsigned long long *)(param_1 + 0x48) =
-
-         (unsigned long long)CONCAT13((char)param_2[6],(int)param_2[5]) | 0x3f80000000000000;
-
-  }
-
-  else if (iVar1 == 1) {
-
-    *(unsigned long long *)(param_1 + 0x18) =
-
-         (unsigned long long)CONCAT13((char)param_2[6],(int)param_2[5]) | 0x3f80000000000000;
-
-    *(unsigned long long *)(param_1 + 0x28) = (unsigned long long)(u32)param_2[5] | 0x3f80000000000000;
-
-    *(unsigned long long *)(param_1 + 0x38) =
-
-         (unsigned long long)CONCAT13((char)param_2[6],(int)param_2[5]) | 0x3f80000000000000;
-
-    *(unsigned long long *)(param_1 + 0x48) = (unsigned long long)(u32)param_2[5] | 0x3f80000000000000;
-
-  }
-
-  else if (iVar1 == 0) {
-
-    *(unsigned long long *)(param_1 + 0x18) = (unsigned long long)(u32)param_2[5] | 0x3f80000000000000;
-
-    *(unsigned long long *)(param_1 + 0x28) =
-
-         (unsigned long long)CONCAT13((char)param_2[6],(int)param_2[5]) | 0x3f80000000000000;
-
-    *(unsigned long long *)(param_1 + 0x38) = (unsigned long long)(u32)param_2[5] | 0x3f80000000000000;
-
-    *(unsigned long long *)(param_1 + 0x48) =
-
-         (unsigned long long)CONCAT13((char)param_2[6],(int)param_2[5]) | 0x3f80000000000000;
-
-  }
-
-  return;
-
+    int yy;
+
+    yy = SPY_2CA(param_2[1]);
+    *(unsigned long long *)(param_1 + 0x20) = XYZ_2CA(param_2[0], yy);
+    yy = SPY_2CA(param_2[1]);
+    *(unsigned long long *)(param_1 + 0x30) = XYZ_2CA(param_2[0] + param_2[2], yy);
+    yy = SPY_2CA(param_2[1] + param_2[3]);
+    *(unsigned long long *)(param_1 + 0x40) = XYZ_2CA(param_2[0], yy);
+    yy = SPY_2CA(param_2[1] + param_2[3]);
+    *(unsigned long long *)(param_1 + 0x50) = XYZ_2CA(param_2[0] + param_2[2], yy);
+    switch (param_2[4]) {
+    case 0:
+        *(unsigned long long *)(param_1 + 0x18) = COL_2CA((u8 *)param_2 + 0x14, 3);
+        *(unsigned long long *)(param_1 + 0x28) = COL_2CA((u8 *)param_2 + 0x14, 4);
+        *(unsigned long long *)(param_1 + 0x38) = COL_2CA((u8 *)param_2 + 0x14, 3);
+        *(unsigned long long *)(param_1 + 0x48) = COL_2CA((u8 *)param_2 + 0x14, 4);
+        break;
+    case 1:
+        *(unsigned long long *)(param_1 + 0x18) = COL_2CA((u8 *)param_2 + 0x14, 4);
+        *(unsigned long long *)(param_1 + 0x28) = COL_2CA((u8 *)param_2 + 0x14, 3);
+        *(unsigned long long *)(param_1 + 0x38) = COL_2CA((u8 *)param_2 + 0x14, 4);
+        *(unsigned long long *)(param_1 + 0x48) = COL_2CA((u8 *)param_2 + 0x14, 3);
+        break;
+    case 2:
+        *(unsigned long long *)(param_1 + 0x18) = COL_2CA((u8 *)param_2 + 0x14, 3);
+        *(unsigned long long *)(param_1 + 0x28) = COL_2CA((u8 *)param_2 + 0x14, 3);
+        *(unsigned long long *)(param_1 + 0x38) = COL_2CA((u8 *)param_2 + 0x14, 4);
+        *(unsigned long long *)(param_1 + 0x48) = COL_2CA((u8 *)param_2 + 0x14, 4);
+        break;
+    case 3:
+        *(unsigned long long *)(param_1 + 0x18) = COL_2CA((u8 *)param_2 + 0x14, 4);
+        *(unsigned long long *)(param_1 + 0x28) = COL_2CA((u8 *)param_2 + 0x14, 4);
+        *(unsigned long long *)(param_1 + 0x38) = COL_2CA((u8 *)param_2 + 0x14, 3);
+        *(unsigned long long *)(param_1 + 0x48) = COL_2CA((u8 *)param_2 + 0x14, 3);
+        break;
+    }
 }
 
 

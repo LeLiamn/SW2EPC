@@ -175,9 +175,14 @@ extern u32 g_70000D60;   /* (scratchpad) */
 int func_00120928();
 int func_00141348();
 
-/* 0x00203E40, 0x148 bytes. */
+/* 0x00203E40, 0x148 bytes. Troop step of soldier record `param_1` (+0x10 its officer, +0x14 its
+ * unit): unit kind 2 goes through func_00203BA0; others drop flag 2 of +0xBC when +8 is set
+ * (then clear +8), drop 0x210000 unless their target (+0x68, flags +0x28) asks to wait, and
+ * clear the unit's +0x13C and move (+0x1D0, from the scratchpad zero vector); func_00204EA0 ends
+ * the step (flags 0x180 of +0xB8). */
 void func_00203E40(int param_1)
 {
+#ifdef SW2E_PC
     int iVar1;
     int iVar7;
     int lVar6;
@@ -223,6 +228,37 @@ void func_00203E40(int param_1)
     else {
         func_00204EA0((u8 *)PS2_PTR(param_1));
     }
+#else
+    typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16;
+    u8 *t = (u8 *)param_1;
+    u8 *o = *(u8 **)(t + 0x10);
+    u32 f;
+
+    if ((*(u32 *)(t + 0xB8) & 0x180) != 0 && func_00204F70(t) == 0) {
+        func_00204EA0(t);
+        return;
+    }
+    if (o[0x7A] != 2) {
+        if (*(int *)(t + 8) != 0)
+            *(u32 *)(t + 0xBC) &= ~2;
+        *(int *)(t + 8) = 0;
+        if ((*(u32 *)(t + 0xBC) & 0x210000) != 0) {
+            f = *(u32 *)(*(u8 **)(t + 0x68) + 0x28);
+            if ((f & 0x20) == 0) {
+                if ((*(u32 *)(t + 0xB8) & 0x180) != 0 && ((f & 0x10) != 0 || (f & 4) != 0)) {
+                    func_00204EA0(t);
+                    return;
+                }
+                *(u32 *)(t + 0xBC) &= 0xFFDEFFFF;
+            }
+        }
+        o = *(u8 **)(t + 0x14);
+        *(u32 *)(o + 0x13C) = 0;
+        *(Q16 *)(o + 0x1D0) = *(Q16 *)0x700000C0;
+    } else if (func_00203BA0(t) == 0 && (*(u32 *)(t + 0xB8) & 0x180) != 0) {
+        func_00204EA0(t);
+    }
+#endif
 }
 
 /* 0x00204000, 0xC0 bytes. */
@@ -2647,9 +2683,24 @@ void func_0025AC60(int param_1, int param_2)
     }
 }
 
-/* 0x0025E9A0, 0x490 bytes. */
+/* 0x0025E9A0, 0x490 bytes. Sets up the sprites of status panel packet `param_1` for side
+ * `param_2` (texture ids 0x3F93, 0x3F2C, 0x3EF5, 0x3F2A / 0x3F29, 0x3EF8, 0x3F41, 0x3F40; ST
+ * words cleared), clears the side's three flags (+0x368 of the 0x1C-byte records of
+ * 0x00732220), then func_0025AC60. */
+#ifndef SW2E_PC
+/* Sprite `q` with texture `t` (func_001057F0), its two ST words cleared. */
+#define PANEL_SPR(q, t) do {                                            \
+    u8 *s_;                                                             \
+    unsigned long long t_ = func_00106C90(*(unsigned long long *)g_0068F0F0, (t)); \
+    s_ = (q);                                                           \
+    func_001057F0(s_, t_, 0);                                           \
+    *(unsigned long long *)(s_ + 0x30) = 0;                             \
+    *(unsigned long long *)(s_ + 0x40) = 0;                             \
+} while (0)
+#endif
 void func_0025E9A0(int param_1, int param_2)
 {
+#ifdef SW2E_PC
     int iVar2;
     int iVar3;
     unsigned long long uVar1;
@@ -2770,6 +2821,58 @@ void func_0025E9A0(int param_1, int param_2)
     *(unsigned long long *)PS2_PTR((param_1 + 0xC00)) = 0;
     *(unsigned long long *)PS2_PTR((param_1 + 0xC10)) = 0;
     func_0025AC60(param_2, param_1);
+#else
+    u8 *p = (u8 *)param_1;
+    u8 *s;
+    u8 *q;
+    u8 *f;
+    int k;
+    unsigned long long t;
+
+    s = p + 0x870;
+    t = *(unsigned long long *)(g_0068F0F0 + 0x10);
+    f = g_00732220 + param_2 * 0x1C;
+    f[0x368] = 0;
+    f[0x369] = 0;
+    f[0x36A] = 0;
+    func_001057F0(s, func_00106C90(t, 0x3F93), 0);
+    *(unsigned long long *)(s + 0x30) = 0;
+    *(unsigned long long *)(s + 0x40) = 0;
+    for (k = 0, q = p; k < 3; k++, q += 0x90) {
+        u8 *e = q + 0x9B0;
+
+        func_00105D50(e, func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F2C));
+        *(unsigned long long *)(e + 0x30) = 0;
+        *(unsigned long long *)(e + 0x40) = 0;
+        *(unsigned long long *)(e + 0x50) = 0;
+        *(unsigned long long *)(e + 0x60) = 0;
+        *(unsigned long long *)(e + 0x70) = 0;
+        *(unsigned long long *)(e + 0x80) = 0;
+    }
+    PANEL_SPR(p + 0x5A0, 0x3EF5);
+    PANEL_SPR(p + 0x5F0, 0x3EF5);
+    PANEL_SPR(p + 0x640, 0x3EF5);
+    PANEL_SPR(p + 0x780, 0x3EF5);
+    PANEL_SPR(p + 0x7D0, 0x3EF5);
+    PANEL_SPR(p + 0x820, 0x3EF5);
+    PANEL_SPR(p + 0x690, 0x3EF5);
+    PANEL_SPR(p + 0x6E0, 0x3EF5);
+    PANEL_SPR(p + 0x730, 0x3EF5);
+    PANEL_SPR(p + 0x2D0, 0x3F2A);
+    PANEL_SPR(p + 0x410, 0x3F29);
+    PANEL_SPR(p + 0x320, 0x3F2A);
+    PANEL_SPR(p + 0x460, 0x3F29);
+    PANEL_SPR(p + 0x3C0, 0x3F2A);
+    PANEL_SPR(p + 0x370, 0x3F2A);
+    PANEL_SPR(p + 0x4B0, 0x3F29);
+    for (k = 0, q = p; k < 2; k++, q += 0x50)
+        PANEL_SPR(q + 0x500, 0x3EF8);
+    for (k = 0, q = p; k < 3; k++, q += 0x50)
+        PANEL_SPR(q + 0x8C0, 0x3F41);
+    PANEL_SPR(p + 0xB60, 0x3F40);
+    PANEL_SPR(p + 0xBD0, 0x3F40);
+    func_0025AC60(param_2, param_1);
+#endif
 }
 
 /* 0x00277B90, 0xCC bytes. */

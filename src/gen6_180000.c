@@ -103,88 +103,75 @@ void func_001DEFB0(int k, int id)
     }
 }
 
-/* 0x001EA680, 0x1DC bytes. */
-int func_001EA680(u8 *param_1, u32 *param_2)
+/* 0x001EA680, 0x1DC bytes. One step of a unit's countdown (+0x74 steps left, +0x4E start,
+ * +0x52 value, +0x50 limit): with steps left, a random draw may use one step up, the value is
+ * moved by the rate of func_001ECEA0 and the steps used are reported to func_001F17D0 and
+ * `out`; without, the first time (+0x4E zero) sets flag 2 of +0x80 and returns 1 unless flag 4. */
+#define EA_SEED (*(u32 *)PS2_PTR(0x7000015C))
+#define EA_RANDOM() (EA_SEED = EA_SEED * 0x41C64E6D + 0x3039, EA_SEED >> 0x10 & 0xFFFF)
+#define EA_MIN(a, b) ((a) > (b) ? (b) : (a))
+int func_001EA680(u8 *u, u32 *out)
 {
-    int iVar3;
-    u8 * iVar6;
-    int sVar1;
-    int sVar2;
-    int sVar5;
-    int uVar10;
-    unsigned long long uVar11;
-    int uVar4;
-    int uVar7;
-    u32 uVar8;
-    u32 uVar9;
+    short lim;
+    int e;
+    u32 r;
+    int v;
+    int m;
+    int rate;
+    int w;
+    int cnt;
+    int d;
+    int cur;
+    int n;
+    int ret;
 
-    uVar11 = 0;
-    iVar6 = param_1;
-    uVar8 = (u32)*(u8 *)(iVar6 + 0x74);
-    sVar5 = *(short *)(iVar6 + 0x4E);
-    uVar9 = 0;
-    uVar10 = 0;
-    if (uVar8 == 0) {
-        if (sVar5 == 0) {
-            uVar8 = *(u32 *)(iVar6 + 0x80);
-            *(u32 *)(iVar6 + 0x80) = uVar8 | 2;
-            uVar10 = 1;
-            if ((uVar8 & 4) == 0) {
-                uVar11 = 1;
+    ret = 0;
+    n = u[0x74];
+    cur = *(short *)(u + 0x52);
+    d = *(short *)(u + 0x4E);
+    cnt = 0;
+    if (n > 0) {
+        w = cur - d;
+        rate = func_001ECEA0(u, 0);
+        r = n != 0 ? EA_RANDOM() % n : 0;
+        if (r == 0) {
+            m = n - 1;
+            if (w <= rate * m) {
+                cnt++;
+                n = m;
+                v = m & 0xFF;
+                if (v > 9)
+                    v = 9;
+                u[0x74] = v;
             }
         }
-        *param_2 = uVar10;
+        if (w < n) {
+            v = w & 0xFF;
+            if (v > 9)
+                v = 9;
+            u[0x74] = v;
+            cnt += n - w;
+        } else if (rate * n < w) {
+            e = d + rate * n;
+            lim = *(short *)(u + 0x50);
+            *(short *)(u + 0x52) = EA_MIN((short)e, lim) > 0 ? EA_MIN((short)e, lim) : 0;
+        }
+        func_001F17D0(u + 0x40, u[0x79], (u8)cnt);
+        *out = cnt;
+    } else {
+        if (d == 0) {
+            *(u32 *)(u + 0x80) |= 2;
+            cnt++;
+            if ((*(u32 *)(u + 0x80) & 4) == 0)
+                ret = 1;
+        }
+        *out = cnt;
     }
-    else {
-        uVar10 = (int)*(short *)(iVar6 + 0x52) - (int)sVar5;
-        iVar3 = func_001ECEA0(param_1, 0);
-        if (uVar8 == 0) {
-            uVar7 = 0;
-        }
-        else {
-            g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-            uVar7 = (g_7000015C >> 0x10) % uVar8;
-        }
-        if (uVar7 == 0) {
-            uVar7 = uVar8 - 1;
-            if ((int)uVar10 <= (int)(iVar3 * uVar7)) {
-                uVar4 = (u8)uVar7;
-                uVar9 = 1;
-                if (9 < (uVar7 & 0xFF)) {
-                    uVar4 = 9;
-                }
-                *(u8 *)(iVar6 + 0x74) = uVar4;
-                uVar8 = uVar7;
-            }
-        }
-        if ((int)uVar10 < (int)uVar8) {
-            uVar4 = (u8)uVar10;
-            if (9 < (uVar10 & 0xFF)) {
-                uVar4 = 9;
-            }
-            *(u8 *)(iVar6 + 0x74) = uVar4;
-            uVar9 = uVar9 + (uVar8 - uVar10);
-        }
-        else if ((int)(iVar3 * uVar8) < (int)uVar10) {
-            sVar5 = sVar5 + (short)(iVar3 * uVar8);
-            sVar2 = *(short *)(iVar6 + 0x50);
-            sVar1 = sVar5;
-            if (sVar2 < sVar5) {
-                sVar1 = sVar2;
-            }
-            if (sVar1 < 1) {
-                sVar2 = 0;
-            }
-            else if (sVar5 <= sVar2) {
-                sVar2 = sVar5;
-            }
-            *(short *)(iVar6 + 0x52) = sVar2;
-        }
-        func_001F17D0(iVar6 + 0x40, *(u8 *)(iVar6 + 0x79), uVar9 & 0xFF);
-        *param_2 = uVar9;
-    }
-    return uVar11;
+    return ret;
 }
+#undef EA_SEED
+#undef EA_RANDOM
+#undef EA_MIN
 
 /* 0x001FA790, 0x2C8 bytes. */
 void func_001FA790(void)

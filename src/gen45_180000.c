@@ -99,7 +99,6 @@ extern u8 g_00412020[0x400];
 extern u8 g_00412190[0x4];
 extern u8 g_004121F0[0x4];
 extern u8 g_00412230[0x4];
-extern u8 g_004123A5[0x20];
 extern u8 g_00412490[0x400];
 extern u8 g_00412560[0x38];
 extern u8 g_004125E0[0x40];
@@ -318,7 +317,7 @@ extern u8 g_007802A0[0x10];
 extern u8 g_007802FC[0x19C];
 extern u8 g_00780490[0x8];
 extern u8 g_00794590[0x10];
-extern u8 g_00795790[0x8];
+extern u8 g_00795790[];
 extern u8 g_00795FC1[0x3F];
 extern u8 g_00795FC4[0xC];
 extern u8 g_00796044[0x4];
@@ -558,50 +557,54 @@ void func_0024A9B0(void)
 
 /* MISSING ['0x795fc4', '0x795fc8', '0x795fcc'] */
 
-/* 0x002C2B40, 0x238 bytes. */
-void func_002C2B40(int param_1, int *param_2)
+/* 0x002C2B40, 0x238 bytes. The stage object area `o`'s sound: for each player unit in play
+ * (0x005B4BC0 + i * 0x240, flag +0x230 bit 0), its map cell (position / 5000) tested against the
+ * current area record (table 0x004123A0, index +5, record + 0x10 with its kind at +0x13): when
+ * inside, the player's timer 0x0029F3A0 gets 50 x 0x00795790; then the area sound (0x002A6910
+ * of 0x00795790 + 4 + 0x700) gets its fade distances. */
+typedef struct { signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1; } Bits8G45;
+extern u8 g_004123A0[];                    /* area records (0x30 each); +5 the current one */
+extern u8 g_00574DE0[];                    /* the units (0x630 each) */
+extern u8 g_005B49E0[];                    /* the players' timers (0xF0 each) */
+#pragma push
+#pragma opt_strength_reduction off
+void func_002C2B40(int unused, int *o)
 {
-    int zb_10[4];
-    int zb_4[4];
-    int bVar1;
-    float fVar5;
-    int iVar3;
-    int iVar4;
-    long long lVar2;
-    u32 uVar6;
+    float pos[3];
+    u8 cell[2];
+    u8 *rec;
+    u8 *r;
+    u32 s;
+    int i;
+    int hit;
+    u32 t;
+    int h;
 
-  
-  iVar3 = (u32)(*(u8 *)(g_004123A5 + 0x0)) * 0x30 + 0x4123b0;
-  if (((g_004123A5 + 0x1C))[(u32)(*(u8 *)(g_004123A5 + 0x0)) * 0x30] != (*(u8 *)(g_004123A5 + 0x0))) {
-    iVar3 = 0;
-  }
-  iVar4 = 0;
-  bVar1 = false;
-  do {
-    if ((long long)*(char *)PS2_PTR((iVar4 * 0x240 + 0x5b4df0)) << 0x3f < 0) {
-      func_00191200(((void *)((u8 *)zb_10 + 0)),(void *)PS2_PTR(iVar4 * 0x630 + 0x574e20));
-      (*(u8 *)((u8 *)zb_4 + 0)) = (u8)((int)(*(float *)((u8 *)zb_10 + 0)) / 5000);
-      (*(u32 *)((u8 *)zb_4 + 1)) = (u8)((int)(*(float *)((u8 *)zb_10 + 4)) / 5000);
-      lVar2 = func_00190C40((unsigned char *)(((void *)((u8 *)zb_4 + 0))),*(u8 *)((u8 *)PS2_PTR(iVar3) + 0x13));
-      if (lVar2 != 0) {
-        fVar5 = (*(float *)(g_00795790 + 0x0)) * 50.0f;
-        if (fVar5 < 2.1474836e+09f) {
-          uVar6 = (u32)fVar5;
+    s = g_004123A0[5];
+    rec = g_004123A0 + s * 0x30;
+    r = rec + 0x10;
+    r = rec[0x21] == s ? r : 0;
+    i = 0;
+    hit = 0;
+    for (; i < 2; i++) {
+        if (((Bits8G45 *)(g_005B4BC0 + i * 0x240 + 0x230))->f0) {
+            func_00191200(pos, g_00574DE0 + i * 0x630 + 0x40);
+            cell[0] = (int)pos[0] / 5000;
+            cell[1] = (int)pos[1] / 5000;
+            if (func_00190C40(cell, r[0x13]) != 0) {
+                t = (u32)(*(float *)g_00795790 * 50.0f);
+                func_0029F3A0((int)PS2_ADDR(g_005B49E0 + i * 0xF0), t);
+                hit = 1;
+            }
         }
-        else {
-          uVar6 = (int)(fVar5 - 2.1474836e+09f) | 0x80000000;
-        }
-        func_0029F3A0(iVar4 * 0xf0 + 0x5b49e0,uVar6);
-        bVar1 = true;
-      }
     }
-    iVar4 = iVar4 + 1;
-  } while (iVar4 < 2);
-  if ((bVar1) && (lVar2 = func_002A6910((*(u32 *)(g_00795790 + 0x4)) + 0x700,0,(unsigned char *)PS2_PTR(*param_2 + 0x30)), lVar2 != 0x107)) {
-    func_002A5A60(0, 0.0f, 7500.0f, 20000.0f, 25000.0f, 1.0f);
-  }
-  return;
+    if (hit) {
+        h = func_002A6910(*(int *)(g_00795790 + 4) + 0x700, 0, (u8 *)PS2_PTR(*o + 0x30));
+        if (h != 0x107)
+            func_002A5A60(h, 0.0f, 7500.0f, 20000.0f, 25000.0f, 1.0f);
+    }
 }
+#pragma pop
 /* MISSING ['0x795790'] */
 
 /* MISSING ['0x45d610'] */

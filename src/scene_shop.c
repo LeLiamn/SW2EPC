@@ -664,7 +664,7 @@ void func_002A45E0(void)
     func_00375D60();
 }
 
-/* 0x002A4600, 0x334 bytes. Scene update: phases, then the current mode's handler. */
+/* 0x002A4600, 0x334 bytes, matching. Scene update: phases, then the current mode's handler. */
 /* Message box 1 open (inlined in the original). */
 static inline int box1_open(void)
 {
@@ -677,13 +677,14 @@ static inline int box1_open(void)
     return open;
 }
 
+/* Built without dead assignment removal: the unused pad 2 read keeps its ready test. */
+#pragma push
+#pragma opt_dead_assignments off
 int func_002A4600(float dt)
 {
     int pressed = pad1_pressed();
     /* pad 2's pressed buttons: read but not used (the original keeps the ready test) */
-    int pressed2 = (unsigned short)(((*(volatile u8 *)&g_00500700[1].ready & 1)
-                                     ? (*(volatile u8 *)&g_00500700[1].connected & 1) == 1 : 0)
-                                    ? g_00500700[1].pressed : 0);
+    int pressed2 = pad2_pressed();
 
     func_00376450();
     if (func_00102960(0) == 0)
@@ -726,18 +727,20 @@ int func_002A4600(float dt)
     switch (g_00773148) {
     case 0: func_002A3DB0(0); break;
     case 1: func_002A3580(g_0077315C); break;
-    case 2: func_002A2EF0(g_0077315C); break;
-    case 3: func_002A18D0(g_0077315C); break;
-    case 4: func_002A21B0(g_0077315C, 0); break;
     case 5: case 6: case 7: case 8: func_002A0B40(g_0077315C); break;
     case 9: func_002A3920(g_0077315C); break;
+    case 3: func_002A18D0(g_0077315C); break;
+    case 4: func_002A21B0(g_0077315C, 0); break;
+    case 2: func_002A2EF0(g_0077315C); break;
     case 11: func_002A21B0(g_0077315C, 3); break;
     case 12: func_002A1E90(g_0077315C); break;
     case 15: func_002A3300(g_0077315C); break;
+    case 10: case 13: case 14: case 16: break;
     }
     return 1;
 }
 
+#pragma pop
 /* 0x002A4940, 0x8 bytes, matching. Scene step: empty. */
 void func_002A4940(void)
 {

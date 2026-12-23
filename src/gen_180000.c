@@ -1466,229 +1466,90 @@ void func_001C7620(void)
 
 #pragma pop
 
-/* 0x001C77D0, 0x3B0 bytes. */
-
-void func_001C77D0(int param_1)
-
+/* 0x001C77D0, 0x3B0 bytes, matching. Loads the stage's set-up files (once: g_0045D32C): files 0x84B+ for
+ * entries 9-12 (entry 11 on only in two-player games) into 0x0072CEA0, then for the stage of
+ * the current mode the stage file (0x7F1+ / 0x80E+ in two-player games) and its two extra files
+ * into one block (g_0045D398, g_0045D394, g_0045D390); the tutorial mode (2) loads file 0x7F0
+ * only. Sizes are rounded up to whole 0x800-byte sectors. */
+#define SECTORS(n) (((n) + 0x7FF) / 0x800 * 0x800)
+extern u8 g_00669DC0[];                 /* the stages of the modes (settings + 0x60) */
+static inline int stage_entry(int mode)
 {
-
-    int iVar1;
-
-    int iVar11;
-
-    int iVar3;
-
-    int iVar7;
-
-    int iVar9;
-
-    int lVar10;
-
-    u32 uVar2;
-
-    int uVar4;
-
-    int uVar5;
-
-    int uVar6;
-
-    u32 uVar8;
-
-
-
-    lVar10 = 0;
-
-    if (g_0045D32C == 0) {
-
-        *(u32 *)(g_0072CEA0) = 0;
-
-        g_0045D324 = 0;
-
-        *(u32 *)(g_0072CEA0 + 0x4) = 0;
-
-        *(u32 *)(g_0072CEA0 + 0x8) = 0;
-
-        *(u32 *)(g_0072CEA0 + 0xC) = 0;
-
-        func_00103000(0);
-
-        if (*(u32 *)g_00669DB8 != 3) {
-
-            uVar8 = 9;
-
-            iVar7 = (int)PS2_ADDR(g_0072CEC4);
-
-            do {
-
-                if (uVar8 == 0xB) {
-
-                    lVar10 = 1;
-
-                }
-
-                if ((lVar10 == 0) || ((*(u32 *)g_00669F60 & 2) != 0)) {
-
-                    iVar1 = func_0035DD60(lVar10, uVar8 - 9 & 1);
-
-                    uVar2 = PS2_ADDR(func_001026D0(1, iVar1 + 0x84B, 0, param_1, 0, 0, g_00425F20, 0x1255));
-
-                    *(u32 *)PS2_PTR((iVar7 + -0x24)) = uVar2;
-
-                }
-
-                uVar8 = uVar8 + 1;
-
-                iVar7 = iVar7 + 4;
-
-            } while (uVar8 < 0xD);
-
-        }
-
-        func_00103000(1);
-
-        if (*(u32 *)g_00669DB8 == 2) {
-
-            g_0045D398 = PS2_ADDR(func_001026D0(1, 0x7F0, 0, param_1, 0, 0, g_00425F20, 0x127A));
-
-            g_0045D394 = 0;
-
-            g_0045D390 = 0;
-
-        }
-
-        else {
-
-            if (*(u32 *)g_00669DB8 == 2) {
-
-                iVar7 = 0x54;
-
-            }
-
-            else {
-
-                iVar7 = *(u32 *)(g_00669DB8 + 0x8);
-
-                if (*(u32 *)g_00669DB8 == 3) {
-
-                    iVar7 = 0x55;
-
-                }
-
-            }
-
-            uVar8 = (u32)*(u16 *)PS2_PTR((*(u32 *)g_005BA694 + iVar7 * 100 + 2));
-
-            if ((*(u32 *)g_00669F60 & 2) == 0) {
-
-                iVar11 = uVar8 + 0x7F1;
-
-                iVar1 = func_00102680(1, iVar11);
-
-                iVar7 = iVar1 + 0x7FF;
-
-                if (iVar7 < 0) {
-
-                    iVar7 = iVar1 + 0xFFE;
-
-                }
-
-            }
-
-            else {
-
-                iVar11 = uVar8 + 0x80E;
-
-                iVar1 = func_00102680(1, iVar11);
-
-                iVar7 = iVar1 + 0x7FF;
-
-                if (iVar7 < 0) {
-
-                    iVar7 = iVar1 + 0xFFE;
-
-                }
-
-                g_0045D324 = 1;
-
-            }
-
-            iVar9 = (iVar7 >> 0xB) * 0x800;
-
-            uVar4 = func_003E23C0(*(u32 *)(g_00669DB8 + 0x30));
-
-            iVar1 = func_00102680(1, uVar4);
-
-            iVar7 = iVar1 + 0x7FF;
-
-            if (iVar7 < 0) {
-
-                iVar7 = iVar1 + 0xFFE;
-
-            }
-
-            iVar7 = (iVar7 >> 0xB) * 0x800;
-
-            if ((*(u32 *)g_00669F60 & 2) == 0) {
-
-                uVar5 = 0xDAE;
-
-                iVar1 = 0;
-
-            }
-
-            else {
-
-                uVar5 = func_003E23C0(*(u32 *)(g_00669DB8 + 0x78));
-
-                iVar3 = func_00102680(1, uVar5);
-
-                iVar1 = iVar3 + 0x7FF;
-
-                if (iVar1 < 0) {
-
-                    iVar1 = iVar3 + 0xFFE;
-
-                }
-
-                iVar1 = (iVar1 >> 0xB) << 0xB;
-
-            }
-
-            uVar6 = PS2_ADDR(func_00102DB0(0x40, iVar1 + iVar9 + iVar7));
-
-            g_0045D398 = (int)uVar6;
-
-            g_0045D394 = g_0045D398 + iVar9;
-
-            if (iVar1 != 0) {
-
-                g_0045D390 = g_0045D394 + iVar7;
-
-            }
-
-            func_001026D0(1, iVar11, (void *)PS2_PTR(uVar6), param_1, 0, 0, g_00425F20, 0x12B8);
-
-            func_001026D0(1, uVar4, (void *)PS2_PTR(g_0045D394), param_1, 0, 0, g_00425F20, 0x12B9);
-
-            if (iVar1 == 0) {
-
-                g_0045D390 = 0;
-
-            }
-
-            else {
-
-                func_001026D0(1, uVar5, (void *)PS2_PTR(g_0045D390), param_1, 0, 0, g_00425F20, 0x12BD);
-
-            }
-
-        }
-
-    }
-
-    func_001C0580();
-
+    if (mode == 2)
+        return ((int *)g_00669DC0)[*(int *)g_00669F98 % 5];
+    return *(int *)g_00669DC0;
 }
+void func_001C77D0(int param_1)
+{
+    int two;
+    u32 k;
+    u32 *out;
+    int mode, i, file, extra, extra2, size, size1, size2, base;
+
+    two = 0;
+    if (g_0045D32C == 0) {
+        *(u32 *)(g_0072CEA0) = 0;
+        g_0045D324 = 0;
+        *(u32 *)(g_0072CEA0 + 0x4) = 0;
+        *(u32 *)(g_0072CEA0 + 0x8) = 0;
+        *(u32 *)(g_0072CEA0 + 0xC) = 0;
+        func_00103000(0);
+        if (*(u32 *)g_00669DB8 != 3) {
+            out = (u32 *)g_0072CEC4;
+            for (k = 9; k < 0xD; k++, out++) {
+                if (k == 0xB)
+                    two = 1;
+                if (two == 0 || (*(u32 *)g_00669F60 & 2) != 0)
+                    out[-9] = PS2_ADDR(func_001026D0(1, func_0035DD60(two, (k - 9) & 1) + 0x84B, 0,
+                                                     param_1, 0, 0, g_00425F20, 0x1255));
+            }
+        }
+        func_00103000(1);
+        mode = *(u32 *)g_00669DB8;
+        if (mode == 2) {
+            g_0045D398 = PS2_ADDR(func_001026D0(1, 0x7F0, 0, param_1, 0, 0, g_00425F20, 0x127A));
+            g_0045D394 = 0;
+            g_0045D390 = 0;
+        } else {
+            i = stage_entry(mode);
+            if (mode == 2)
+                i = 0x54;
+            else if (mode == 3)
+                i = 0x55;
+            file = *(u16 *)PS2_PTR(*(u32 *)g_005BA694 + i * 100 + 2);
+            if ((*(u32 *)g_00669F60 & 2) != 0) {
+                file += 0x80E;
+                size = SECTORS((int)func_00102680(1, file));
+                g_0045D324 = 1;
+            } else {
+                file += 0x7F1;
+                size = SECTORS((int)func_00102680(1, file));
+            }
+            extra = func_003E23C0(*(u32 *)(g_00669DB8 + 0x30));
+            size1 = SECTORS((int)func_00102680(1, extra));
+            if ((*(u32 *)g_00669F60 & 2) != 0) {
+                extra2 = func_003E23C0(*(u32 *)(g_00669DB8 + 0x78));
+                size2 = SECTORS((int)func_00102680(1, extra2));
+            } else {
+                extra2 = 0xDAE;
+                size2 = 0;
+            }
+            base = PS2_ADDR(func_00102DB0(0x40, size2 + (size + size1)));
+            g_0045D398 = base;
+            g_0045D394 = base + size;
+            if (size2 != 0)
+                g_0045D390 = g_0045D394 + size1;
+            func_001026D0(1, file, (void *)PS2_PTR(base), param_1, 0, 0, g_00425F20, 0x12B8);
+            func_001026D0(1, extra, (void *)PS2_PTR(g_0045D394), param_1, 0, 0, g_00425F20, 0x12B9);
+            if (size2 != 0)
+                func_001026D0(1, extra2, (void *)PS2_PTR(g_0045D390), param_1, 0, 0, g_00425F20, 0x12BD);
+            else
+                g_0045D390 = 0;
+        }
+    }
+    func_001C0580();
+}
+#undef SECTORS
 
 
 
@@ -2198,207 +2059,81 @@ void func_001DA9A0(int param_1, int param_2)
 
 
 
-/* 0x001DC490, 0x1C0 bytes. */
-
+/* 0x001DC490, 0x1C0 bytes, matching. Takes a model actor for model slot `id` (0x3C: plain, 0x3D-0x3F: the
+ * kind of func_001BE770, else by the slot's +0xE8 word; func_001BE590 while 0x0020E140 or
+ * 0x0020E170 says so), sets it up from the slot (parts at +0xB0, +0xE0) and returns its address. */
+typedef struct { signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1; } SBits8_1DC;
+extern u8 g_006CDF50[];                 /* model slots (0x150 bytes each) */
+extern u8 g_006CE038[];                 /* model slots' +0xE8 words (0x006CDF50 + 0xE8) */
 int func_001DC490(int param_1, int param_2)
-
 {
+    u8 *m;
+    u8 *slot;
+    u8 *part;
+    int off;
+    int id = param_2 & 0xFFFF;
 
-    int bVar1;
-
-    int iVar4;
-
-    int iVar5;
-
-    int lVar2;
-
-    int lVar3;
-
-
-
-    param_2 = param_2 & 0xFFFF;
-
-    if (param_2 == 0x3C) {
-
-        lVar2 = PS2_ADDR(func_001BE4F0());
-
-    }
-
-    else if ((u32)(param_2 - 0x3D) < 3) {
-
-        lVar2 = PS2_ADDR(func_001BE770());
-
-    }
-
-    else if (*(int *)PS2_PTR((param_2 * 0x150 + 0x6CE038)) == 0) {
-
-        lVar2 = PS2_ADDR(func_001BE4F0());
-
-    }
-
-    else {
-
-        lVar2 = PS2_ADDR(func_001BE540());
-
-    }
-
-    iVar4 = param_2 * 0x150;
-
-    lVar3 = func_0020E140();
-
-    if ((lVar3 != 0) || (lVar3 = func_0020E170(), lVar3 != 0)) {
-
-        lVar2 = PS2_ADDR(func_001BE590());
-
-    }
-
-    if (lVar2 == 0) {
-
-        lVar2 = 0;
-
-    }
-
-    else {
-
-        iVar5 = (int)lVar2;
-
-        if ((u32)(param_2 - 0x3D) < 3) {
-
-            *(u32 *)PS2_PTR((iVar5 + 0x208)) = *(u32 *)PS2_PTR((iVar5 + 0x1F0));
-
-            func_00196E10(lVar2);
-
-            bVar1 = *(u8 *)PS2_PTR((iVar5 + 0x20C));
-
-        }
-
-        else {
-
-            if (*(int *)PS2_PTR((iVar4 + 0x6CE038)) == 0) {
-
-                func_00149620((void *)PS2_PTR(lVar2), (void *)PS2_PTR(iVar4 + 0x6CE000), 0);
-
-            }
-
-            else {
-
-                func_00149620((void *)PS2_PTR(lVar2), (void *)PS2_PTR(iVar4 + 0x6CE000), (void *)PS2_PTR(iVar4 + 0x6CE030));
-
-            }
-
-            bVar1 = *(u8 *)PS2_PTR((iVar5 + 0x20C));
-
-        }
-
-        *(u8 *)PS2_PTR((iVar5 + 0x20C)) = bVar1 & 0xFE | 1;
-
-        func_00149720((void *)PS2_PTR(lVar2));
-
-        *(u8 *)PS2_PTR((iVar5 + 0x20C)) = *(u8 *)PS2_PTR((iVar5 + 0x20C)) & 0xFB | 4;
-
-    }
-
-    return lVar2;
-
+    if (id == 0x3C)
+        m = func_001BE4F0();
+    else if ((u32)(id - 0x3D) < 3)
+        m = func_001BE770();
+    else if (*(int *)(g_006CE038 + id * 0x150) != 0)
+        m = func_001BE540();
+    else
+        m = func_001BE4F0();
+    off = id * 0x150;
+    slot = g_006CDF50 + off;
+    part = slot + 0xB0;
+    if (func_0020E140() != 0 || func_0020E170() != 0)
+        m = func_001BE590();
+    if (m == 0)
+        return 0;
+    if ((u32)(id - 0x3D) < 3) {
+        *(u32 *)(m + 0x208) = *(u32 *)(m + 0x1F0);
+        func_00196E10(PS2_ADDR(m));
+    } else if (*(int *)(g_006CE038 + off) != 0)
+        func_00149620(m, part, slot + 0xE0);
+    else
+        func_00149620(m, part, 0);
+    ((SBits8_1DC *)(m + 0x20C))->f0 = 1;
+    func_00149720(m);
+    ((SBits8_1DC *)(m + 0x20C))->f2 = 1;
+    return PS2_ADDR(m);
 }
 
-
-
-/* 0x001DC6E0, 0x2BC bytes. */
-
+/* 0x001DC6E0, 0x2BC bytes, matching. Resets every actor slot of the current event list (0x00730DE0 +
+ * list * 0x38: arrays at +0..+0x30, count at +0x34), then the lists of func_001DBB50,
+ * func_001DBC00 and func_001DBCF0. */
+#define EVS(o) (*(u32 *)(g_00730DE0_l[*(int *)g_0045D3E0] + (o)))
+extern u8 g_00730DE0_l[][0x38];
 void func_001DC6E0(void)
-
 {
+    int k;
+    u8 *p;
 
-    int iVar1;
-
-    int iVar2;
-
-    int iVar3;
-
-    int iVar4;
-
-    int iVar5;
-
-    int iVar6;
-
-    int iVar7;
-
-
-
-    iVar1 = *(u32 *)g_0045D3E0 * 0x38;
-
-    iVar6 = 0;
-
-    if (0 < *(int *)PS2_PTR((iVar1 + 0x730E14))) {
-
-        iVar5 = 0;
-
-        iVar7 = 0;
-
-        iVar4 = 0;
-
-        iVar3 = 0;
-
-        iVar2 = 0;
-
-        do {
-
-            func_001477C0((void *)PS2_PTR(*(int *)PS2_PTR((iVar1 + 0x730DE4)) + iVar5));
-
-            func_00147BB0((void *)PS2_PTR(*(int *)PS2_PTR((*(u32 *)g_0045D3E0 * 0x38 + 0x730DE8)) + iVar7));
-
-            *(u32 *)PS2_PTR((*(int *)PS2_PTR(((*(u32 *)(g_0045D3E0)) * 0x38 + 0x730DE0)) + iVar4)) = 0;
-
-            *(u32 *)PS2_PTR((*(int *)PS2_PTR(((*(u32 *)(g_0045D3E0)) * 0x38 + 0x730DF0)) + iVar4)) = 0;
-
-            *(u16 *)PS2_PTR((*(int *)PS2_PTR(((*(u32 *)(g_0045D3E0)) * 0x38 + 0x730E00)) + iVar3)) = 0;
-
-            *(u32 *)PS2_PTR((*(int *)PS2_PTR(((*(u32 *)(g_0045D3E0)) * 0x38 + 0x730DF4)) + iVar4)) = 0;
-
-            *(u32 *)PS2_PTR((*(int *)PS2_PTR(((*(u32 *)(g_0045D3E0)) * 0x38 + 0x730DEC)) + iVar4)) = 0;
-
-            *(u16 *)PS2_PTR((*(int *)PS2_PTR(((*(u32 *)(g_0045D3E0)) * 0x38 + 0x730DF8)) + iVar3)) = 0x40;
-
-            *(u8 *)PS2_PTR((*(int *)PS2_PTR(((*(u32 *)(g_0045D3E0)) * 0x38 + 0x730DFC)) + iVar6)) = 0;
-
-            func_00118850((u8 *)PS2_PTR(*(int *)PS2_PTR((*(u32 *)g_0045D3E0 * 0x38 + 0x730E10)) + iVar2), 8);
-
-            iVar6 = iVar6 + 1;
-
-            iVar5 = iVar5 + 0x20;
-
-            iVar7 = iVar7 + 0x10;
-
-            iVar3 = iVar3 + 2;
-
-            *(u32 *)PS2_PTR((*(int *)PS2_PTR(((*(u32 *)(g_0045D3E0)) * 0x38 + 0x730E04)) + iVar4)) = 0;
-
-            iVar4 = iVar4 + 4;
-
-            *(u32 *)PS2_PTR((*(int *)PS2_PTR(((*(u32 *)(g_0045D3E0)) * 0x38 + 0x730E08)) + iVar2 + 4)) = 0;
-
-            *(u32 *)PS2_PTR((*(int *)PS2_PTR(((*(u32 *)(g_0045D3E0)) * 0x38 + 0x730E08)) + iVar2)) = 0;
-
-            *(u32 *)PS2_PTR((*(int *)PS2_PTR(((*(u32 *)(g_0045D3E0)) * 0x38 + 0x730E0C)) + iVar2 + 4)) = 0;
-
-            *(u32 *)PS2_PTR((*(int *)PS2_PTR(((*(u32 *)(g_0045D3E0)) * 0x38 + 0x730E0C)) + iVar2)) = 0;
-
-            iVar1 = *(u32 *)g_0045D3E0 * 0x38;
-
-            iVar2 = iVar2 + 8;
-
-        } while (iVar6 < *(int *)PS2_PTR((iVar1 + 0x730E14)));
-
+    for (k = 0; k < (int)EVS(0x34); k++) {
+        func_001477C0((void *)PS2_PTR(EVS(4) + k * 0x20));
+        func_00147BB0((void *)PS2_PTR(EVS(8) + k * 0x10));
+        ((u32 *)PS2_PTR(EVS(0)))[k] = 0;
+        ((u32 *)PS2_PTR(EVS(0x10)))[k] = 0;
+        ((u16 *)PS2_PTR(EVS(0x20)))[k] = 0;
+        ((u32 *)PS2_PTR(EVS(0x14)))[k] = 0;
+        ((u32 *)PS2_PTR(EVS(0xC)))[k] = 0;
+        ((u16 *)PS2_PTR(EVS(0x18)))[k] = 0x40;
+        p = (u8 *)PS2_PTR(EVS(0x1C));
+        p[k] = 0;
+        func_00118850((u8 *)PS2_PTR(EVS(0x30) + k * 8), 8);
+        ((u32 *)PS2_PTR(EVS(0x24)))[k] = 0;
+        ((u32 *)PS2_PTR(EVS(0x28) + k * 8))[1] = 0;
+        ((u32 *)PS2_PTR(EVS(0x28) + k * 8))[0] = 0;
+        ((u32 *)PS2_PTR(EVS(0x2C) + k * 8))[1] = 0;
+        ((u32 *)PS2_PTR(EVS(0x2C) + k * 8))[0] = 0;
     }
-
     func_001DBB50();
-
     func_001DBC00();
-
     func_001DBCF0();
-
 }
+#undef EVS
 
 /* MISSING ['0x45d3e0'] */
 
@@ -2430,75 +2165,45 @@ void func_001DF170(void)
 
 
 
-/* 0x001DF1C0, 0x168 bytes. */
-
-void func_001DF1C0(u32 *param_1, int param_2, int param_3)
-
+/* 0x001DF1C0, 0x168 bytes. Gives actor `id` of the current event value `v`: for a plain record
+ * (`rec` bit 0x10 clear) the first value per id in the list block 0x00730A20 (mask at +0x6C,
+ * values at +0x70); else, when the actor exists, resets its +8 record to `v`'s and clears its
+ * +0x14 word and bit 0x20 of its +0x24 word. */
+#define EVS(o) (*(u32 *)(g_00730DE0_l[*(int *)g_0045D3E0] + (o)))
+extern u8 g_00730A20[][0x174];
+static inline int ev_actor_on(int id)
 {
-
-    int bVar1;
-
-    int iVar2;
-
-    u32 * puVar4;
-
-    u32 uVar3;
-
-
+    if (id < (int)EVS(0x34))
+        return ((u32 *)PS2_PTR(EVS(0)))[id] != 0;
+    return 0;
+}
+void func_001DF1C0(u32 *param_1, int param_2, int param_3)
+{
+    u8 *s;
+    u32 m;
+    u8 *r;
+    u16 id;
+    u32 *w;
 
     if ((*param_1 & 0x10) == 0) {
-
-        uVar3 = 1 << (param_2 & 0x1F);
-
-        iVar2 = *(int *)g_0045D3E0 * 0x174;
-
-        if ((uVar3 & *(u32 *)PS2_PTR((iVar2 + 0x730A8C))) == 0) {
-
-            *(u32 *)PS2_PTR((iVar2 + 0x730A8C)) = *(u32 *)PS2_PTR((iVar2 + 0x730A8C)) | uVar3;
-
-            *(int *)PS2_PTR(((param_2 & 0xFFFF) * 4 + iVar2 + 0x730A90)) = (int)param_3;
-
+        s = g_00730A20[*(int *)g_0045D3E0];
+        id = param_2 & 0xFFFF;
+        m = 1 << id;
+        w = (u32 *)(s + 0x6C);
+        if ((m & *w) == 0) {
+            *w |= m;
+            ((int *)(s + 0x70))[id] = param_3;
         }
-
+    } else if (ev_actor_on(param_2 & 0xFFFF)) {
+        id = param_2 & 0xFFFF;
+        r = (u8 *)PS2_PTR(EVS(8) + id * 0x10);
+        func_00147BB0(r);
+        func_00147BD0((u8 *)PS2_PTR(param_3), (u8 **)r);
+        ((u32 *)PS2_PTR(EVS(0x14)))[id] = 0;
+        ((u32 *)PS2_PTR(EVS(0x24)))[id] &= ~0x20;
     }
-
-    else {
-
-        iVar2 = *(int *)g_0045D3E0 * 0x38;
-
-        if ((int)(param_2 & 0xFFFF) < *(int *)PS2_PTR((iVar2 + 0x730E14))) {
-
-            bVar1 = *(int *)PS2_PTR((*(int *)PS2_PTR((iVar2 + 0x730DE0)) + (param_2 & 0xFFFF) * 4)) != 0;
-
-        }
-
-        else {
-
-            bVar1 = false;
-
-        }
-
-        if (bVar1) {
-
-            iVar2 = *(int *)PS2_PTR((iVar2 + 0x730DE8)) + (param_2 & 0xFFFF) * 0x10;
-
-            func_00147BB0((void *)PS2_PTR(iVar2));
-
-            func_00147BD0((u8 *)PS2_PTR(param_3), (u8 **)PS2_PTR(iVar2));
-
-            iVar2 = (param_2 & 0xFFFF) * 4;
-
-            *(u32 *)PS2_PTR((*(int *)PS2_PTR(((*(int *)g_0045D3E0) * 0x38 + 0x730DF4)) + iVar2)) = 0;
-
-            puVar4 = (u32 *)PS2_PTR((*(int *)PS2_PTR((*(int *)g_0045D3E0 * 0x38 + 0x730E04)) + iVar2));
-
-            *puVar4 = *puVar4 & 0xFFFFFFDF;
-
-        }
-
-    }
-
 }
+#undef EVS
 
 
 

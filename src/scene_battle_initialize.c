@@ -524,7 +524,7 @@ typedef struct {
 /* Takes the next shot of `army`'s list. */
 #define NEXT_SHOT(army) (SHOT_LIST(army).shots[SHOT_LIST(army).next++])
 
-/* 0x001D5F00, 0x220 bytes. Scene 0x07 enter: starts the intro cameras (one per army). With a
+/* 0x001D5F00, 0x220 bytes, matching. Scene 0x07 enter: starts the intro cameras (one per army). With a
  * movie (func_0020E140 / func_0020E170) the cameras start in movie mode. */
 void func_001D5F00(void)
 {
@@ -544,7 +544,9 @@ void func_001D5F00(void)
             g_0045D3E0 = 1;
             func_001D91F0((unsigned int *)(&g_00730480[1]), 0);
         } else {
-            g_00730480[g_0045D3E0].shot = NEXT_SHOT(g_0045D3E0);
+            u32 shot = NEXT_SHOT(g_0045D3E0);
+            IntroCamera *c = &g_00730480[g_0045D3E0];
+            c->shot = shot;
         }
     } else {
         func_001020E0();
@@ -561,8 +563,12 @@ void func_001D5F00(void)
         } else {
             if (func_00102960(0) == 0)
                 func_00102960(1);
-            g_00730480[g_0045D3E0].shot = NEXT_SHOT(g_0045D3E0);
-            func_0023A2F0(0x1478, g_00730480[g_0045D3E0].shot, 1);
+            {
+                u32 shot = NEXT_SHOT(g_0045D3E0);
+                IntroCamera *c = &g_00730480[g_0045D3E0];
+                c->shot = shot;
+                func_0023A2F0(0x1478, shot, 1);
+            }
             func_00102960(1);
         }
     }

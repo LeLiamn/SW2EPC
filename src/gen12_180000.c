@@ -780,13 +780,17 @@ static inline int id_special(int i)
     return i >= 0x190 && i < 0x19F;
 }
 
-/* 0x003F0020, 0x60C bytes. */
+/* 0x003F0020, 0x60C bytes, matching. */
+extern char g_0045C990[];
 void func_003F0020(int param_1, int id, int mode, int row, int alt)
 {
     u8 buf[16];
     int y;
-    int ok;
     int v;
+    int ok;
+    int t;
+    int w;
+    int ok2;
 
     if (param_1 == 0 || !id_ok(id))
         return;
@@ -797,6 +801,7 @@ void func_003F0020(int param_1, int id, int mode, int row, int alt)
         func_002C7310(0, y, 0, 0x200, 0x1C, 0x80, 1);
     if (id_special(id) || (!id_special(id) && func_003A0040(id) != 0))
         func_003B5930(0x10, y + 6, 0, 1);
+    t = y + 6;
     *(u32 *)(g_0056CCA4) = 6;
     *(u32 *)(g_0056CCA4 + 0x4) = 6;
     *(u32 *)(g_0056CCA4 + 0x8) = 6;
@@ -813,37 +818,55 @@ void func_003F0020(int param_1, int id, int mode, int row, int alt)
     if (mode == 0) {
         v = func_002F5CC0(id);
         ok = 0;
-        if (v >= 0 && v < func_0030AB90())
-            ok++;
+        if (v < 0)
+            ;
+        else if (v < func_0030AB90())
+            ok = 1;
         if (ok)
-            func_002C4C50(16.0f, func_0030ABF0(v), 0xA0, y + 6, 0x48, 1, 0, 6);
-        v = func_002F4080(id);
-        ok = 0;
-        if (v >= 0 && v < func_0030AB90())
-            ok++;
-        if (ok)
-            func_002C4C50(16.0f, func_002F8DB0(v), 0xF0, y + 6, 0x48, 1, 0, 6);
-        func_003B5070(func_002F4660(id), 0x140, y + 4, 0, 1);
-        func_003EF980(param_1, func_002F3770(id), func_002F38F0(id), 0x168, y + 3, 0, 1);
-        func_001A85D0((float)func_002F3770(id) / (float)func_002F38F0(id), 0, 1.0f, 0x168, y + 0xF, 0, 2, 0, 0x58, 1);
-        func_001204B0(buf, PS2_PTR(0x45C990), func_002F41E0(id) + 1);
+            func_002C4C50(16.0f, func_0030ABF0(v), 0xA0, t, 0x48, 1, 0, 6);
+        w = func_002F4080(id);
+        t = y + 6;
+        ok2 = 0;
+        if (w < 0)
+            ;
+        else if (w < func_0030AB90())
+            ok2 = 1;
+        if (ok2)
+            func_002C4C50(16.0f, func_002F8DB0(w), 0xF0, t, 0x48, 1, 0, 6);
+        t = y + 4;
+        func_003B5070(func_002F4660(id), 0x140, t, 0, 1);
+        t = y + 3;
+        func_003EF980(param_1, func_002F3770(id), func_002F38F0(id), 0x168, t, 0, 1);
+        t = y + 0xF;
+        func_001A85D0((float)func_002F3770(id) / (float)func_002F38F0(id), 0, 1.0f, 0x168, t, 0, 2, 0, 0x58, 1);
+        func_001204B0(buf, g_0045C990, func_002F41E0(id) + 1);
         func_002C5020(16.0f, (char *)buf, 0x1E8, y + 6, 1, 0, 6);
     } else {
         int i, x;
 
-        func_003EFB90(param_1, func_002F39F0(id), 0xB8, y + 3, 0, 1);
-        func_001A85D0((float)func_002F39F0(id) / 350.0f, 0, 1.0f, 0xA0, y + 0xF, 0, 6, 0, 0x30, 1);
-        func_003EFB90(param_1, func_002F4C40(id), 0xF6, y + 3, 0, 1);
-        func_001A85D0((float)func_002F4C40(id) / 350.0f, 0, 1.0f, 0xDE, y + 0xF, 0, 7, 0, 0x30, 1);
-        func_003EFB90(param_1, func_002F4DD0(id), 0x134, y + 3, 0, 1);
-        func_001A85D0((float)func_002F4DD0(id) / 250.0f, 0, 1.0f, 0x11C, y + 0xF, 0, 8, 0, 0x30, 1);
-        func_003EFB90(param_1, func_002F4F60(id), 0x172, y + 3, 0, 1);
-        func_001A85D0((float)func_002F4F60(id) / 250.0f, 0, 1.0f, 0x15A, y + 0xF, 0, 9, 0, 0x30, 1);
+        t = y + 3;
+        func_003EFB90(param_1, func_002F39F0(id), 0xB8, t, 0, 1);
+        t = y + 0xF;
+        func_001A85D0((float)func_002F39F0(id) / 350.0f, 0, 1.0f, 0xA0, t, 0, 6, 0, 0x30, 1);
+        t = y + 3;
+        func_003EFB90(param_1, func_002F4C40(id), 0xF6, t, 0, 1);
+        t = y + 0xF;
+        func_001A85D0((float)func_002F4C40(id) / 350.0f, 0, 1.0f, 0xDE, t, 0, 7, 0, 0x30, 1);
+        t = y + 3;
+        func_003EFB90(param_1, func_002F4DD0(id), 0x134, t, 0, 1);
+        t = y + 0xF;
+        func_001A85D0((float)func_002F4DD0(id) / 250.0f, 0, 1.0f, 0x11C, t, 0, 8, 0, 0x30, 1);
+        t = y + 3;
+        func_003EFB90(param_1, func_002F4F60(id), 0x172, t, 0, 1);
+        t = y + 0xF;
+        func_001A85D0((float)func_002F4F60(id) / 250.0f, 0, 1.0f, 0x15A, t, 0, 9, 0, 0x30, 1);
         if (id == func_00327870()) {
+            t = y + 4;
             for (i = 0, x = 0x198; i < 4; i++, x += 0x16)
-                func_003B5300(i, x, y + 4, 0, 1);
+                func_003B5300(i, x, t, 0, 1);
         } else {
-            func_003B5300(func_002F5AA0(id), 0x198, y + 4, 0, 1);
+            t = y + 4;
+            func_003B5300(func_002F5AA0(id), 0x198, t, 0, 1);
         }
     }
 }

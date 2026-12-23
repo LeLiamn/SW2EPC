@@ -1427,16 +1427,27 @@ int func_0039A630(void)
     return ar_slot_officer(8);
 }
 
-#pragma push
-#pragma opt_loop_invariants off
-/* 0x003986E0, 0x394 bytes. Starts the officer arrangement for province `a` (and `b`): the
+/* 0x003986A0, 0x3C bytes, matching. Whether `v` is in `list`. (Moved here from emp_menus.c: only
+ * called by func_003986E0, which keeps a3 across it.) */
+static int func_003986A0(int v, int *list, int n)
+{
+    int k;
+
+    for (k = 0; k < n; k++) {
+        if (v == list[k])
+            return 1;
+    }
+    return 0;
+}
+
+/* 0x003986E0, 0x394 bytes, matching. Starts the officer arrangement for province `a` (and `b`): the
  * provinces' officers by lists 0x002F80C0 and 0x002F8110 (three each; officers in `l` (n) are
  * sent away instead: 0x002F3CF0 4, province 0x19), the player's count (+0x18), the free
- * officers `l` (+0x1A4, six), window mode 0 when `a` is valid, the commands, the map. Near match
- * (align 6) once func_003986A0 is a static helper of this file (the caller keeps a3 across it). */
+ * officers `l` (+0x1A4, six), window mode 0 when `a` is valid, the commands, the map. Matches
+ * once func_003986A0 is a static helper of this file (the caller keeps a3 across it). */
 void func_003986E0(int a, int b, void *l, int n)
 {
-    int p, k, cnt, pv, ok, i;
+    int p, k, cnt, pv, ok;
     u32 *o;
     u8 *row;
 
@@ -1492,10 +1503,10 @@ void func_003986E0(int a, int b, void *l, int n)
         if (func_002FB2A0(pv) != 0)
             AR32(0x18) += cnt;
     }
-    for (i = 0; i < 6; i++) {
-        *(short *)(g_007BA8B0 + i * 2 + 0x1A4) = -1;
-        if (i < n) {
-            *(short *)(g_007BA8B0 + i * 2 + 0x1A4) = *(int *)l;
+    for (k = 0; k < 6; k++) {
+        *(short *)(g_007BA8B0 + k * 2 + 0x1A4) = -1;
+        if (k < n) {
+            *(short *)(g_007BA8B0 + k * 2 + 0x1A4) = *(int *)l;
             l = (int *)l + 1;
         }
     }
@@ -1519,4 +1530,3 @@ void func_003986E0(int a, int b, void *l, int n)
     func_003A7B60();
     func_003A7FF0(1);
 }
-#pragma pop

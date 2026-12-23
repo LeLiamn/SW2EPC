@@ -169,123 +169,30 @@ void func_001EB860(u8 *param_1)
     }
 }
 
-/* 0x001EEEE0, 0x2AC bytes. */
+/* 0x001EEEE0, 0x2AC bytes, matching. Grows the values at +0x4C (at most 1000), +0x50 (at most 10000)
+ * and +0x52 by param_2 percent; +0x4E becomes the new +0x4C, +0x52 at most the new +0x50. */
+#define HI_1EEEE0(x, hi) ((x) > (hi) ? (hi) : (x))
+#define CLAMP_1EEEE0(x, hi) (HI_1EEEE0(x, hi) > 0 ? HI_1EEEE0(x, hi) : 0)
+#define MIN_1EEEE0(a, b) ((a) < (b) ? (a) : (b))
+#define POS_1EEEE0(x) ((x) > 0 ? (x) : 0)
 void func_001EEEE0(u8 *param_1, int param_2)
 {
-    int lVar3;
-    int lVar6;
-    int lVar7;
-    int sVar2;
-    int sVar4;
-    int sVar5;
-    int uVar1;
+    int n;
+    short v;
 
-    if ((*(u32 *)(param_1 + 0x80) & 0x20000) != 0) {
+    if ((*(u32 *)(param_1 + 0x80) & 0x20000) != 0)
         func_001B9A40(param_1);
-    }
-    lVar7 = (int)((int)*(short *)(param_1 + 0x4C) + (*(short *)(param_1 + 0x4C) * param_2) / 100);
-    if (lVar7 < 0x3E9) {
-        lVar6 = lVar7;
-    }
-    else {
-        lVar6 = 1000;
-    }
-    if (lVar6 < 1) {
-        sVar4 = 0;
-        lVar7 = 0;
-    }
-    else {
-        if (1000 < lVar7) {
-            lVar7 = 1000;
-        }
-        sVar4 = (short)lVar7;
-        lVar7 = lVar7 << 0x30;
-    }
-    lVar7 = lVar7 >> 0x30;
-    if (lVar7 < 0x3E9) {
-        lVar6 = lVar7;
-    }
-    else {
-        lVar6 = 1000;
-    }
-    if (lVar6 < 1) {
-        uVar1 = 0;
-        lVar6 = 0;
-    }
-    else {
-        if (lVar7 < 0x3E9) {
-            lVar6 = lVar7;
-        }
-        else {
-            lVar6 = 1000;
-        }
-        uVar1 = (u16)lVar6;
-        lVar6 = lVar6 << 0x30;
-    }
-    lVar6 = lVar6 >> 0x30;
-    *(u16 *)(param_1 + 0x4C) = uVar1;
-    if (lVar6 < lVar7) {
-        lVar3 = lVar6;
-    }
-    else {
-        lVar3 = (int)sVar4;
-    }
-    if ((short)lVar3 < 1) {
-        uVar1 = 0;
-    }
-    else {
-        if (lVar7 <= lVar6) {
-            lVar6 = (int)sVar4;
-        }
-        uVar1 = (u16)lVar6;
-    }
-    *(u16 *)(param_1 + 0x4E) = uVar1;
-    lVar7 = (int)((int)*(short *)(param_1 + 0x50) + (*(short *)(param_1 + 0x50) * param_2) / 100);
-    if (lVar7 < 0x2711) {
-        lVar6 = lVar7;
-    }
-    else {
-        lVar6 = 10000;
-    }
-    if (lVar6 < 1) {
-        lVar7 = 0;
-    }
-    else {
-        if (10000 < lVar7) {
-            lVar7 = 10000;
-        }
-        lVar7 = lVar7 << 0x30;
-    }
-    lVar7 = lVar7 >> 0x30;
-    if (lVar7 < 0x2711) {
-        lVar6 = lVar7;
-    }
-    else {
-        lVar6 = 10000;
-    }
-    if (lVar6 < 1) {
-        sVar4 = 0;
-        *(u16 *)(param_1 + 0x50) = 0;
-    }
-    else {
-        if (10000 < lVar7) {
-            lVar7 = 10000;
-        }
-        sVar4 = (short)lVar7;
-        *(short *)(param_1 + 0x50) = sVar4;
-    }
-    sVar5 = *(short *)(param_1 + 0x52) + (short)((*(short *)(param_1 + 0x52) * param_2) / 100);
-    sVar2 = sVar5;
-    if (sVar4 < sVar5) {
-        sVar2 = sVar4;
-    }
-    if (sVar2 < 1) {
-        sVar4 = 0;
-    }
-    else if (sVar5 <= sVar4) {
-        sVar4 = sVar5;
-    }
-    *(short *)(param_1 + 0x52) = sVar4;
+    n = *(short *)(param_1 + 0x4C) + *(short *)(param_1 + 0x4C) * param_2 / 100;
+    n = CLAMP_1EEEE0(n, 1000);
+    v = CLAMP_1EEEE0((short)n, 1000);
+    *(short *)(param_1 + 0x4C) = v;
+    *(short *)(param_1 + 0x4E) = POS_1EEEE0((short)MIN_1EEEE0(*(short *)(param_1 + 0x4C), (short)n));
+    n = *(short *)(param_1 + 0x50) + *(short *)(param_1 + 0x50) * param_2 / 100;
+    n = CLAMP_1EEEE0(n, 10000);
+    v = CLAMP_1EEEE0((short)n, 10000);
+    *(short *)(param_1 + 0x50) = v;
+    n = *(short *)(param_1 + 0x52) + *(short *)(param_1 + 0x52) * param_2 / 100;
+    *(short *)(param_1 + 0x52) = POS_1EEEE0((short)MIN_1EEEE0(v, (short)n));
 }
 
 /* 0x001FF1B0, 0x4C bytes, matching. */
@@ -2070,87 +1977,56 @@ void func_003A97C0(int *param_1, int param_2, int param_3)
 }
 
 /* 0x003CBBB0, 0x234 bytes. */
+/* Whether i is an entry of the list of func_0030AB90 (inlined in 0x003CBBB0). */
+static inline int in_list_3CBBB0(int i)
+{
+    return i >= 0 && i < func_0030AB90();
+}
+
 int func_003CBBB0(void)
 {
-    int bVar1;
-    int iStack_4;
-    int iStack_8;
-    int iVar4;
-    int iVar5;
-    int iVar6;
-    int lVar10;
-    int lVar11;
-    int lVar9;
-    int * piVar12;
-    int * piVar2;
-    int * piVar3;
-    u32 uVar7;
-    int uVar8;
+    int f[2];
+    int me;
+    int a;
+    int b;
+    int have;
+    int used;
+    int lim;
 
-    uVar8 = func_00327820();
-    lVar9 = func_002F4080(0x12);
-    lVar10 = func_002F5CC0(0x12);
-    iStack_8 = 0;
-    iStack_4 = 0;
-    bVar1 = false;
-    if (-1 < lVar9) {
-        lVar11 = func_0030AB90();
-        bVar1 = lVar9 < lVar11;
+    me = func_00327820();
+    a = func_002F4080(0x12);
+    b = func_002F5CC0(0x12);
+    {
+        u8 *q = (u8 *)f;
+        int n = 8;
+
+        if (q != 0)
+            do {
+                *q++ = 0;
+            } while (--n != 0);
     }
-    if (bVar1) {
-        bVar1 = false;
-        if (-1 < lVar10) {
-            lVar11 = func_0030AB90();
-            bVar1 = lVar10 < lVar11;
-        }
-        if (bVar1) {
-            iVar4 = func_002FB430(lVar9);
-            iVar5 = func_003C1200(lVar10, 0);
-            lVar11 = func_00327D50();
-            if (lVar9 == lVar11) {
-                iVar6 = func_00327E50();
-            }
-            else {
-                iVar6 = func_002FB3B0(lVar9);
-                iVar6 = iVar6 * 6;
-            }
-            lVar9 = func_00329540(0x122);
-            if (lVar9 == 0) {
-                lVar9 = func_0032EB40(uVar8, 0x12, 1);
-                if (((lVar9 != 0) && (lVar9 = func_0032EB40(uVar8, 5, 0), lVar9 != 0)) &&
-                      (lVar9 = func_002F5CC0(5), lVar10 == lVar9)) {
-                    iStack_8 = 1;
-                }
-                lVar9 = func_0032ED30(uVar8, 0x12, 5, 1);
-                if (((lVar9 != 0) && (lVar9 = func_0032EB40(2, 0x12, 0), lVar9 == 0)) &&
-                      ((lVar9 = func_0032EB40(2, 5, 0), lVar9 != 0 && ((iVar4 < iVar6 && (0 < 3 - iVar5)))))) {
-                    iStack_4 = 1;
-                }
-                if ((iStack_8 == 0) && (iStack_4 == 0)) {
-                    uVar7 = 0;
-                }
-                else {
-                    lVar9 = func_00328270();
-                    if (lVar9 == 0) {
-                        uVar7 = 1;
-                    }
-                    else {
-                        uVar7 = 0;
-                    }
-                }
-            }
-            else {
-                uVar7 = 0;
-            }
-        }
-        else {
-            uVar7 = 0;
-        }
-    }
-    else {
-        uVar7 = 0;
-    }
-    return uVar7;
+    if (!in_list_3CBBB0(a))
+        return 0;
+    if (!in_list_3CBBB0(b))
+        return 0;
+    have = func_002FB430(a);
+    used = func_003C1200(b, 0);
+    if (a == func_00327D50())
+        lim = func_00327E50();
+    else
+        lim = func_002FB3B0(a) * 6;
+    if (func_00329540(0x122) != 0)
+        return 0;
+    if (func_0032EB40(me, 0x12, 1) != 0 && func_0032EB40(me, 5, 0) != 0 && b == func_002F5CC0(5))
+        f[0] = 1;
+    if (func_0032ED30(me, 0x12, 5, 1) != 0 && func_0032EB40(2, 0x12, 0) == 0 && func_0032EB40(2, 5, 0) != 0 &&
+        have < lim && 3 - used > 0)
+        f[1] = 1;
+    if (f[0] == 0 && f[1] == 0)
+        return 0;
+    if (func_00328270() != 0)
+        return 0;
+    return 1;
 }
 
 /* 0x003E12A0, 0x4E4 bytes. */

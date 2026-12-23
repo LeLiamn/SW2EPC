@@ -1160,7 +1160,7 @@ void func_001DB8E0(void)
                                  g_00428F80, 0x17C));
 }
 
-/* 0x001DAEB0, 0x1EC bytes. Event command: a branch. Arguments: an id, then one offset per
+/* 0x001DAEB0, 0x1EC bytes, matching. Event command: a branch. Arguments: an id, then one offset per
  * other case (the command's count +6); the first case whose word (at the event data +4 plus
  * the offset) matches the scene's value +0x18 (mode +0x50: 0 any common bit, 1 equal) is
  * taken: its shot (0x002723B0; officer cases 0x6E-0xEB may be replaced by 0x001DB8D0 when
@@ -1208,7 +1208,7 @@ void func_001DAEB0(u8 *e)
         int o = *(u16 *)(c + 2);
 
         if (EV_REL(c, o) != 0 && (*g_0073C790) == 0xB6)
-            func_001DF1C0((u32 *)e, id, PS2_ADDR(EV_REL(c, (u16)o)));
+            func_001DF1C0((u32 *)e, *(volatile u16 *)&id, PS2_ADDR(o != 0 ? c + (u16)o : 0));
     }
     *(u32 *)(e + 0x20) = PS2_ADDR(c + 4);
 }

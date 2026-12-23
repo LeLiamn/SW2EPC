@@ -1967,11 +1967,11 @@ void func_003BBFD0(void)
     func_001ABA70(PS2_LOADP(u8 *, slot), 0x28, 0x30, 0, 0xC0, 0xC0, a, 0, 0);
 }
 
-/* 0x003BC450, 0x188 bytes. Opens the report. */
+/* 0x003BC450, 0x188 bytes, matching. Opens the report. */
 void func_003BC450(void)
 {
     u8 *p = func_003B5E90(), *q = func_00329850();
-    u32 k;
+    u8 k;
 
     g_0045D800 = 0;
     g_0045D804 = 0;
@@ -1981,9 +1981,10 @@ void func_003BC450(void)
     PS2_STOREP(u8 *, (p + 8), func_001026D0(1, 0xD83, 0, 1, 0, 0, g_0045BB50, 0x432));
     for (k = 1; k < 5; k++) {
         u8 *r = q + k * 0x18;
+        u64 *d = (u64 *)(r + 0x5B0);
 
-        if (*(u64 *)(r + 0x5B0) == 0)
-            *(u64 *)(r + 0x5B0) = *(u64 *)(r + 0x598);
+        if (*d == 0)
+            *d = *(u64 *)(r + 0x598);
     }
     func_003A7C10();
     func_003A5FA0(1, 1, 0, 1);

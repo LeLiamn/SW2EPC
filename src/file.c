@@ -140,7 +140,7 @@ u32 func_00102680(int which, int entry)
     return CONTAINER_INDEX(which)[entry][1];
 }
 
-/* 0x001026D0, 0x190 bytes. Reads entry `entry` of container `which` into `dest` (allocated when
+/* 0x001026D0, 0x190 bytes, matching. Reads entry `entry` of container `which` into `dest` (allocated when
  * 0): `size` bytes (the entry's when 0) from `offset`; at once when `now`, else queued. `file` /
  * `line` name the caller (unused here). */
 void *func_001026D0(int which, int entry, void *dest, int now, u32 size, u32 offset,
@@ -160,7 +160,9 @@ void *func_001026D0(int which, int entry, void *dest, int now, u32 size, u32 off
         else
             func_00100B90(g_0045CC04, offset + at, size, PS2_ADDR(dest));
     } else {
-        u32 sector = g_00500460.start[which] + CONTAINER_INDEX(which)[entry][0];
+        int sector = CONTAINER_INDEX(which)[entry][0];
+
+        sector = g_00500460.start[which] + sector;
 
         if (now != 0)
             func_00100C60(sector, offset, size, PS2_ADDR(dest));

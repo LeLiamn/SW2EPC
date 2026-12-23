@@ -463,6 +463,26 @@ What makes the compiler produce the game's exact code, learnt so far:
 - Moving a callee next to its only caller and making it `static` keeps paying off: nine more
   functions matched this way in this pass alone.
 
+### Rules found in the second 2026-12-23 pass (43.4 % -> 44.9 %)
+
+- When the original emits `addu index, base`, write an array subscript
+  (`((int *)(p + off))[i * k]`); pointer arithmetic `p + i * k` always puts the base first.
+- An argument `y + K` that the original computes into an s-register in a call's delay slot was
+  assigned to a local just before the statement (one local reused across calls works).
+- Two `?:` call arguments are evaluated right to left by MWCC: precompute them into locals in the
+  original's order.
+- Packet writers: one small `static inline` helper per chunk (four words, a qword, a GIF tag with
+  its A+D pairs, a sprite), each returning the advanced pointer.
+- A dead read the original keeps (an unused pad test) survives with
+  `#pragma opt_dead_assignments off` around the function.
+- A word table copied from data into a stack array, one `lui` per word, is an initialised local
+  function-pointer (or int) array.
+- Window box stores: case bodies in jump-table body order, then per box from x, y, w, h, step,
+  alpha 1, to x, y, w, h, alpha 2, count; negative halfwords stored through `short`.
+- Ghidra-shaped generated functions (pad and menu handlers, sprite drawers, box set-ups) often
+  match outright once rewritten from the disassembly with real symbols instead of constant
+  addresses: most of this pass's bytes came from such rewrites.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

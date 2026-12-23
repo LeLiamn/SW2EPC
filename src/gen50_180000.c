@@ -1017,54 +1017,42 @@ void func_003D5F60(int param_1, int param_2, int param_3, int param_4, int param
 
 
 
-/* 0x001EB970, 0xE8 bytes. */
-
-void func_001EB970(u8 *param_1)
-
+/* 0x001EB970, 0xE8 bytes, matching. Sets object `o`'s cell (+0x44, two bytes): its holder's (+0x18,
+ * unless flag 0x80 of +0x84), else from its position (+0x38 / +0x3C, 5000 a cell), else its
+ * other holder's (+0x1C), else its own +0x40. */
+void func_001EB970(u8 *o)
 {
+    union {
+        u16 v;
+        u8 b[2];
+    } r;
+    u8 *h;
+    int ok;
 
-    int uStack_4;
+    h = PS2_LOADP(u8 *, o + 0x18);
+    ok = h != 0;
+    if (ok && (*(u32 *)(o + 0x84) & 0x80) == 0) {
+        r.v = *(u16 *)(h + 0x40);
+    } else {
+        ok = ((float *)o)[0xE] != 0.0f;   /* +0x38 */
+        if (ok) {
+            float x = *(float *)(o + 0x38);
+            float z = *(float *)(o + 0x3C);
 
-
-
-  
-
-  if ((*(int *)(param_1 + 0x18) == 0) || ((*(u32 *)(param_1 + 0x84) & 0x80) != 0)) {
-
-    if (*(float *)(param_1 + 0x38) == 0.0f) {
-
-      if (*(int *)(param_1 + 0x1c) == 0) {
-
-        *(u16 *)(param_1 + 0x44) = *(u16 *)(param_1 + 0x40);
-
-        return;
-
-      }
-
-      uStack_4 = *(u16 *)PS2_PTR((*(int *)(param_1 + 0x1c) + 0x40));
-
+            r.b[0] = (int)x / 5000;
+            r.b[1] = (int)z / 5000;
+        } else {
+            h = PS2_LOADP(u8 *, o + 0x1C);
+            ok = h != 0;
+            if (ok) {
+                r.v = *(u16 *)(h + 0x40);
+            } else {
+                *(u16 *)(o + 0x44) = *(u16 *)(o + 0x40);
+                return;
+            }
+        }
     }
-
-    else {
-
-      uStack_4 = CONCAT11((char)((int)*(float *)(param_1 + 0x3c) / 5000),
-
-                          (char)((int)*(float *)(param_1 + 0x38) / 5000));
-
-    }
-
-  }
-
-  else {
-
-    uStack_4 = *(u16 *)PS2_PTR((*(int *)(param_1 + 0x18) + 0x40));
-
-  }
-
-  *(u16 *)(param_1 + 0x44) = uStack_4;
-
-  return;
-
+    *(u16 *)(o + 0x44) = r.v;
 }
 
 

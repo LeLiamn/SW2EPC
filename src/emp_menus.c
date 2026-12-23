@@ -81,18 +81,6 @@ void func_00398650(int v)
         func_00376100(4, 9, 0x15C);
 }
 
-/* 0x003986A0, 0x3C bytes, matching. Whether `v` is in `list`. */
-int func_003986A0(int v, int *list, int n)
-{
-    int k;
-
-    for (k = 0; k < n; k++) {
-        if (v == list[k])
-            return 1;
-    }
-    return 0;
-}
-
 /* 0x00398A80, 0x1C bytes, matching. */
 void func_00398A80(void)
 {

@@ -1072,7 +1072,7 @@ void func_00287A10(int param_1, int param_2, int param_3, int param_4, int param
 
   
 
-  iVar2 = (u8 *)PS2_PTR(func_0021A630());
+  iVar2 = func_0021A630();
 
   iVar3 = PS2_ADDR(iVar2 + (int)param_2 * 0x500 + (int)param_3 * 0xa0);
 
@@ -2339,95 +2339,36 @@ unsigned int func_0038DC80(int param_1)
 
 
 
-/* 0x003DACA0, 0x2CC bytes. */
-
+/* 0x003DACA0, 0x2CC bytes, matching. */
+extern char g_0045C4A0[];
 void func_003DACA0(void)
-
 {
+    char buf[32];
+    u8 *st;
+    u8 *b;
 
-    u8 auStack_20[32];
-
-    u8 * iVar1;
-
-    int iVar2;
-
-    u8 * puVar3;
-
-
-
-  
-
-  iVar1 = (u8 *)PS2_PTR(func_0021A630());
-
-  func_001A3C20(0x6a,0x85,0,300,0x78,0x80,0);
-
-  iVar2 = func_003DAC30(0);
-
-  func_001ABE40((unsigned char *)PS2_PTR(*(u32 *)(iVar1 + 0x24)),iVar2 + 4,0x7a,0x8d,0,0x68,0x10,0x80, 0, 0);
-
-  iVar2 = func_003DAC30(1);
-
-  func_001ABE40((unsigned char *)PS2_PTR(*(u32 *)(iVar1 + 0x24)),iVar2 + 4,0x7a,0xa3,0,0x68,0x10,0x80, 0, 0);
-
-  iVar2 = func_003DAC30(2);
-
-  func_001ABE40((unsigned char *)PS2_PTR(*(u32 *)(iVar1 + 0x24)),iVar2 + 4,0x7a,0xb9,0,0x68,0x10,0x80, 0, 0);
-
-  iVar2 = func_003DAC30(3);
-
-  func_001ABE40((unsigned char *)PS2_PTR(*(u32 *)(iVar1 + 0x24)),iVar2 + 4,0x7a,0xcf,0,0x68,0x10,0x80, 0, 0);
-
-  if (*(int *)(iVar1 + 0x1654) == 0) {
-
-    iVar2 = func_003DAC30(4);
-
-    func_001ABE40((unsigned char *)PS2_PTR(*(u32 *)(iVar1 + 0x24)),iVar2 + 4,0x7a,0xe5,0,0x68,0x10,0x80, 0, 0);
-
-  }
-
-  func_002CA490(0x6a,0x9f,0,300,2,0x80,0);
-
-  func_002CA490(0x6a,0xb5,0,300,2,0x80,0);
-
-  func_002CA490(0x6a,0xcb,0,300,2,0x80,0);
-
-  func_002856D0(*(u32 *)(iVar1 + 0x1af0),0x130,0x8f,0xe,0,1);
-
-  func_002856D0(*(u32 *)(iVar1 + 0x1af4),0x130,0xa5,0xe,0,1);
-
-  func_002856D0(*(u32 *)(iVar1 + 0x1100),0x186,0x8f,0xe,0,1);
-
-  if (*(int *)(iVar1 + 0x1ae4) == 0) {
-
-    puVar3 = (g_0045C4A8 + 0x8);
-
-  }
-
-  else {
-
-    puVar3 = (g_0045C4A8 + 0x0);
-
-  }
-
-  func_001204B0(auStack_20,PS2_PTR(0x45c4a0),puVar3,*(u32 *)(iVar1 + 0x1104));
-
-  func_002C5020(14.0f,(char *)(auStack_20),0x186,0xa5,0,0,6);
-
-  func_002856D0(*(u32 *)(iVar1 + 0x1108),0x186,0xbb,0xe,0,1);
-
-  func_002856D0(*(u32 *)(iVar1 + 0x110c),0x186,0xd1,0xe,0,1);
-
-  if (*(int *)(iVar1 + 0x1654) == 0) {
-
-    func_002856D0(*(u32 *)(iVar1 + 0x1110),0x186,0xe7,0xe,0,1);
-
-  }
-
-  return;
-
+    st = func_0021A630();
+    b = st + 0x1100;
+    func_001A3C20(0x6A, 0x85, 0, 300, 0x78, 0x80, 0);
+    func_001ABE40((u8 *)PS2_PTR(*(u32 *)(st + 0x24)), func_003DAC30(0) + 4, 0x7A, 0x8D, 0, 0x68, 0x10, 0x80, 0, 0);
+    func_001ABE40((u8 *)PS2_PTR(*(u32 *)(st + 0x24)), func_003DAC30(1) + 4, 0x7A, 0xA3, 0, 0x68, 0x10, 0x80, 0, 0);
+    func_001ABE40((u8 *)PS2_PTR(*(u32 *)(st + 0x24)), func_003DAC30(2) + 4, 0x7A, 0xB9, 0, 0x68, 0x10, 0x80, 0, 0);
+    func_001ABE40((u8 *)PS2_PTR(*(u32 *)(st + 0x24)), func_003DAC30(3) + 4, 0x7A, 0xCF, 0, 0x68, 0x10, 0x80, 0, 0);
+    if (*(int *)(st + 0x1654) == 0)
+        func_001ABE40((u8 *)PS2_PTR(*(u32 *)(st + 0x24)), func_003DAC30(4) + 4, 0x7A, 0xE5, 0, 0x68, 0x10, 0x80, 0, 0);
+    func_002CA490(0x6A, 0x9F, 0, 300, 2, 0x80, 0);
+    func_002CA490(0x6A, 0xB5, 0, 300, 2, 0x80, 0);
+    func_002CA490(0x6A, 0xCB, 0, 300, 2, 0x80, 0);
+    func_002856D0(*(u32 *)(st + 0x1AF0), 0x130, 0x8F, 0xE, 0, 1);
+    func_002856D0(*(u32 *)(st + 0x1AF4), 0x130, 0xA5, 0xE, 0, 1);
+    func_002856D0(*(u32 *)(b + 0x0), 0x186, 0x8F, 0xE, 0, 1);
+    func_001204B0(buf, g_0045C4A0, *(int *)(st + 0x1AE4) != 0 ? g_0045C4A8 + 0x0 : g_0045C4A8 + 0x8, *(u32 *)(b + 0x4));
+    func_002C5020(14.0f, buf, 0x186, 0xA5, 0, 0, 6);
+    func_002856D0(*(u32 *)(b + 0x8), 0x186, 0xBB, 0xE, 0, 1);
+    func_002856D0(*(u32 *)(b + 0xC), 0x186, 0xD1, 0xE, 0, 1);
+    if (*(int *)(st + 0x1654) == 0)
+        func_002856D0(*(u32 *)(b + 0x10), 0x186, 0xE7, 0xE, 0, 1);
 }
-
-
 
 /* MISSING ['0x41d008', '0x41d00c', '0x41d010'] */
 

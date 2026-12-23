@@ -1519,18 +1519,6 @@ int func_003B7350(void)
     return r;
 }
 
-/* 0x003B79D0, 0x58 bytes, matching. */
-u8 func_003B79D0(u32 k)
-{
-    Bytes157 t = *(Bytes157 *)g_0041C180;
-
-    int i = k & 0xFF;
-
-    if (i >= 0x9D)
-        return 0;
-    return t.v[i];
-}
-
 /* 0x003B7A30, 0x94 bytes, matching. */
 int func_003B7A30(int p)
 {

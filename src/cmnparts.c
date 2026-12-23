@@ -614,7 +614,7 @@ extern int g_0045D1C8;                   /* (small data) 1: textures at the seco
 /* Image `k` of a pack `f` (+8 the unit, +0x10 the offsets). */
 #define PACK_IMAGE(f, k) ((f) + *(int *)((f) + 8) * ((int *)((f) + 0x10))[(k) * 2])
 
-/* 0x001AB4E0, 0x4B4 bytes. Draws TIM2 image `img` (with the palette of `pal`) on layer `layer`:
+/* 0x001AB4E0, 0x4B4 bytes, matching. Draws TIM2 image `img` (with the palette of `pal`) on layer `layer`:
  * texels (u, v) `uw` x `vh` (-1: all) at (x, y) `w` x `h` (-1: its size), centred on (x, y)
  * with `centred`, colour `rgba`. */
 void func_001AB4E0(u8 *img, u8 *pal, int x, int y, int z, int w, int h, int u, int v, int uw,
@@ -628,12 +628,17 @@ void func_001AB4E0(u8 *img, u8 *pal, int x, int y, int z, int w, int h, int u, i
         return;
 #endif
     u8 *info = func_00106F10(img);
-    u64 t = func_00104AC0(img, g_0045D1C8 == 1 ? 0x1320 : 0x1D00, layer);
+    u64 t;
     u8 *p;
+
+    if (g_0045D1C8 == 1)
+        t = func_00104AC0(img, 0x1320, layer);
+    else
+        t = func_00104AC0(img, 0x1D00, layer);
 
     t = func_00106C50(t, func_00104D00(pal, 0x3FFC, layer));
     p = func_00105860(t, 0);
-    *(u64 *)(p + 0x20) = (u64)*rgba | 0x3F80000000000000ULL;
+    *(u64 *)(p + 0x20) = ((u64)((const u8 *)rgba)[0] | (u64)((const u8 *)rgba)[1] << 8 | (u64)((const u8 *)rgba)[2] << 16 | (u64)((const u8 *)rgba)[3] << 24) | 0x3F80000000000000ULL;
     if (uw == -1)
         uw = *(u16 *)(info + 0x14) - 1;
     if (vh == -1)
@@ -647,13 +652,22 @@ void func_001AB4E0(u8 *img, u8 *pal, int x, int y, int z, int w, int h, int u, i
     if (centred != 0) {
         y = y - h / 2;
         x = x - w / 2;
+        *(u64 *)(p + 0x30) = (u64)(long long)(0xFFFE - z) << 32
+                             | ((u64)(long long)(x * 0x10 + 0x7000)
+                                | (u64)(long long)((scale_y(y) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 16);
+        *(u64 *)(p + 0x40) = (u64)(long long)(0xFFFE - z) << 32
+                             | ((u64)(long long)((w + x) * 0x10 + 0x7000)
+                                | (u64)(long long)((scale_y(h + y) * 0x10 - 0xE00) / g_70000154 + 0x8000)
+                                      << 16);
+    } else {
+        *(u64 *)(p + 0x30) = (u64)(long long)(0xFFFE - z) << 32
+                             | ((u64)(long long)(x * 0x10 + 0x7000)
+                                | (u64)(long long)((scale_y(y) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 16);
+        *(u64 *)(p + 0x40) = (u64)(long long)(0xFFFE - z) << 32
+                             | ((u64)(long long)((w + x) * 0x10 + 0x7000)
+                                | (u64)(long long)((scale_y(h + y) * 0x10 - 0xE00) / g_70000154 + 0x8000)
+                                      << 16);
     }
-    *(u64 *)(p + 0x30) = (u64)(long long)(0xFFFE - z) << 32 | (u64)(long long)(x * 0x10 + 0x7000)
-                         | (u64)(long long)((scale_y(y) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 16;
-    *(u64 *)(p + 0x40) = (u64)(long long)(0xFFFE - z) << 32
-                         | (u64)(long long)((w + x) * 0x10 + 0x7000)
-                         | (u64)(long long)((scale_y(h + y) * 0x10 - 0xE00) / g_70000154 + 0x8000)
-                               << 16;
     func_00105900(p, layer);
 }
 

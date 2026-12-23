@@ -14,6 +14,12 @@
 int func_002F57F0(int w);
 #endif
 #define SW2E_FILE_SCENE_POST_BATTLE_C
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0028A420   /* the original caller here (0x00220150) passes unsigned values */
+void func_0028A420(unsigned int, unsigned int, void *, int);
+#define SW2E_OWN_PROTO_func_00285D50   /* the original caller here (0x00220150) passes a byte unmasked */
+void func_00285D50(unsigned int, int, unsigned char, int);
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -1538,7 +1544,15 @@ int func_0021ED70(int pad, int box)
 
 typedef unsigned long long u64;
 
+#ifdef SW2E_PC
 extern int g_0056CCA4, g_0056CCA8, g_0056CCAC, g_0056CCB0;    /* drawing modes */
+#else
+extern int g_0056CCA4[], g_0056CCA8[], g_0056CCAC[], g_0056CCB0[];   /* drawing modes (not $gp) */
+#define g_0056CCA4 (g_0056CCA4[0])
+#define g_0056CCA8 (g_0056CCA8[0])
+#define g_0056CCAC (g_0056CCAC[0])
+#define g_0056CCB0 (g_0056CCB0[0])
+#endif
 #ifdef SW2E_PC
 extern ps2ptr g_005BD724_a;
 #define g_005BD724 ((u8 *)PS2_PTR(g_005BD724_a))
@@ -1617,18 +1631,23 @@ void func_003DC300(void);
 void func_003DE580(void);
 void func_002DAE50(void);
 
-/* 0x00220150, 0x484 bytes. Scene draw: the background, a darkened band (two GS packets), the
+/* 0x00220150, 0x484 bytes, matching. Scene draw: the background, a darkened band (two GS packets), the
  * current page (with the drawing modes forced to 3), then its button help line. */
 void func_00220150(void)
 {
     u8 *packet;
     int saved;
+    int p = g_0074794C;
+    SkillList *rec = (SkillList *)((u8 *)&s_00747930 + p * 0x14C + 0x230);   /* g_00747B60[player] */
+    u8 *sel = g_00748A2C;                        /* g_00748A2C, g_00748A2D */
+    int *o = (int *)g_00748A8C;                  /* g_00748AA4 at +0x18 */
+
 
     if (g_00747934 >= 9) {
         func_002DAE50();
         return;
     }
-    func_00285E50(g_00747950, g_00747960, g_00669D60.players[g_0074794C].data_0, 0, g_0074796C);
+    func_00285E50(g_00747950, g_00747960, *(u32 *)((u8 *)&g_00669D60 + p * 0x48 + 0x88), 0, (u32)g_0074796C);
     packet = func_001050F0();
     *(u64 *)(packet + 0x10) = 0x32001;
     *(u64 *)(packet + 0x18) = 0x48;
@@ -1655,44 +1674,52 @@ void func_00220150(void)
             func_003DACA0();
         break;
     case 1: func_003DAF70(); break;
+    case 6: func_003E0910(); break;
+    case 7: func_003E0290(); break;
+    case 8: func_003E0730(); break;
     case 2:
         func_003DC300();
         func_002857E0(0x13);
         break;
+    case 5: func_003DE580(); break;
     case 3:
-        func_0028D0D0(g_00747958, g_00747950, 0, 0, g_0074794C, &g_00747DF8[g_0074794C]);
+        func_0028D0D0(g_00747958, g_00747950, 0, 0, g_0074794C,
+                      (PlayerResult *)((u8 *)&s_00747930 + g_0074794C * 0xA0 + 0x4C8));   /* g_00747DF8[player] */
         break;
     case 4:
-        func_0028A420(g_00747958, g_00747950,
-                      (void *)&g_00747B60[g_0074794C].entries[g_00748A2D - g_00748A2C[0]], g_00748A2C[0]);
+        func_0028A420(g_00747958, g_00747950, (void *)&rec->entries[sel[1] - sel[0]], sel[0]);
         break;
-    case 5: func_003DE580(); break;
-    case 6: func_003E0910(); break;
-    case 7: func_003E0290(); break;
-    case 8: func_003E0730(); break;
+    case 9: case 10: break;
     }
+    g_0056CCA4 = saved;
     g_0056CCA8 = saved;
     g_0056CCAC = saved;
     g_0056CCB0 = saved;
-    g_0056CCA4 = saved;
 
     if (func_003F1160(0) == 0) {
         switch (g_00747934) {
+        case 0: func_001A7DC0(g_0043C5EC, 0x80, 0); break;
+        case 1: func_001A7DC0(g_0043C5EC, 0x80, 0); break;
+        case 2: func_001A7DC0(g_0043C5EC, 0x80, 0); break;
+        case 3: func_001A7DC0(g_0043C5EC, 0x80, 0); break;
+        case 4: func_001A7DC0(g_0043C5EC, 0x80, 0); break;
         case 5:
-            if (g_00748AA4[0] != 0)
+            if (o[6] == 0) {
+                if (o[7] == 6)
+                    func_001A7DC0(g_0043C804, 0x80, 0);
+                else
+                    func_001A7DC0(g_0043C6E4, 0x80, 0);
+            } else {
                 func_001A7DC0(g_0043C6E8, 0x80, 0);
-            else if (g_00748AA4[1] == 6)
-                func_001A7DC0(g_0043C804, 0x80, 0);
-            else
-                func_001A7DC0(g_0043C6E4, 0x80, 0);
+            }
             break;
         case 6:
             func_003838B0(PS2_ADDR(g_00456368), 0);
             func_001A7DC0(g_0043C610, 0x80, 0);
             break;
-        case 0: case 1: case 2: case 3: case 4: case 7: case 8:
-            func_001A7DC0(g_0043C5EC, 0x80, 0);
-            break;
+        case 7: func_001A7DC0(g_0043C5EC, 0x80, 0); break;
+        case 8: func_001A7DC0(g_0043C5EC, 0x80, 0); break;
+        case 9: break;
         }
     }
     func_00285D50(g_00747950, g_00747934, g_005BD724[4], 0);

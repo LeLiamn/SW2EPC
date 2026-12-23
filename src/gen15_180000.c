@@ -59,6 +59,7 @@ extern u8 g_0056CCA4[0x24];
 extern u8 g_00669F60[0x4];
 extern u8 g_0068F0F8[0x8];
 extern u8 g_0074A140[];
+extern char g_00459568[];                 /* "%d/%d"-like format (soldiers / maximum) */
 extern char g_00459570[];                 /* "%d"-like format used by func_003819E0 */
 extern u8 g_0074A144[0x4];
 extern u8 g_0074A150[0x4];
@@ -78,61 +79,40 @@ extern int g_0045D810;   /* (small data) */
 
 int func_001204B0();
 
-/* 0x002287F0, 0x204 bytes. */
-void func_002287F0(int param_1)
+/* 0x002287F0, 0x204 bytes, matching. Steps swirl `a` (PS2 address): its two corner speeds (+0x28, +0x2C)
+ * grow by its definition's (+0x30: +0x20, +0x24), its corners (+0x18..+0x24) move apart, the
+ * current half (scratchpad 0x70000150) of its two packets gets the new GS coordinates; its time
+ * +8 runs by +0xC: past 1 it ends (0x002284E0), past +0x10 both alphas fade by +0x14 from the
+ * other half. */
+void func_002287F0(int a)
 {
-    float fVar5;
-    int iVar1;
-    u8 * iVar2;
-    int iVar3;
-    u32 uVar4;
+    u8 *p = (u8 *)PS2_PTR(a);
+    float t;
+    u32 k;
+    int off;
+    int v;
 
-    iVar2 = (u8 *)PS2_PTR((int)param_1);
-    if (param_1 != 0) {
-        *(int *)(iVar2 + 0x28) = *(int *)(iVar2 + 0x28) + *(int *)PS2_PTR((*(int *)(iVar2 + 0x30) + 0x20));
-        *(int *)(iVar2 + 0x2C) = *(int *)(iVar2 + 0x2C) + *(int *)PS2_PTR((*(int *)(iVar2 + 0x30) + 0x24));
-        iVar1 = *(int *)(iVar2 + 0x28);
-        if (iVar1 < 0) {
-            iVar1 = iVar1 + 1;
-        }
-        *(int *)(iVar2 + 0x18) = *(int *)(iVar2 + 0x18) - (iVar1 >> 1);
-        iVar1 = *(int *)(iVar2 + 0x2C);
-        if (iVar1 < 0) {
-            iVar1 = iVar1 + 3;
-        }
-        *(int *)(iVar2 + 0x1C) = *(int *)(iVar2 + 0x1C) - (iVar1 >> 2);
-        iVar1 = *(int *)(iVar2 + 0x28);
-        if (iVar1 < 0) {
-            iVar1 = iVar1 + 1;
-        }
-        *(int *)(iVar2 + 0x20) = *(int *)(iVar2 + 0x20) + (iVar1 >> 1);
-        iVar1 = *(int *)(iVar2 + 0x2C);
-        if (iVar1 < 0) {
-            iVar1 = iVar1 + 3;
-        }
-        *(int *)(iVar2 + 0x24) = *(int *)(iVar2 + 0x24) + (iVar1 >> 2);
-        *(int *)(g_70000150 * 0x90 + iVar2 + 0x90) = *(int *)(iVar2 + 0x18) * 0x10 + 0x7000;
-        *(int *)(g_70000150 * 0x90 + iVar2 + 0x94) = *(int *)(iVar2 + 0x1C) * 8 + 0x7900;
-        *(int *)(g_70000150 * 0x90 + iVar2 + 0xC0) = *(int *)(iVar2 + 0x20) * 0x10 + 0x7000;
-        *(int *)(g_70000150 * 0x90 + iVar2 + 0xC4) = *(int *)(iVar2 + 0x24) * 8 + 0x7900;
-        fVar5 = *(float *)(iVar2 + 8) + *(float *)(iVar2 + 0xC);
-        *(float *)(iVar2 + 8) = fVar5;
-        if (1.0f < fVar5) {
-            func_002284E0(iVar2);
-        }
-        else if (*(float *)(iVar2 + 0x10) < fVar5) {
-            uVar4 = 0;
-            iVar1 = 0;
-            do {
-                iVar3 = *(int *)(iVar2 + (g_70000150 ^ 1) * 0x90 + iVar1 + 0x8C) -
-                                (int)*(float *)(iVar2 + 0x14);
-                if (iVar3 < 0) {
-                    iVar3 = 0;
-                }
-                uVar4 = uVar4 + 1;
-                *(int *)(iVar2 + g_70000150 * 0x90 + iVar1 + 0x8C) = iVar3;
-                iVar1 = iVar1 + 0x30;
-            } while (uVar4 < 2);
+    if (a != 0) {
+        u8 *d = PS2_LOADP(u8 *, p + 0x30);
+
+        *(int *)(p + 0x28) += *(int *)(d + 0x20);
+        *(int *)(p + 0x2C) += *(int *)(d + 0x24);
+        *(int *)(p + 0x18) -= *(int *)(p + 0x28) / 2;
+        *(int *)(p + 0x1C) -= *(int *)(p + 0x2C) / 4;
+        *(int *)(p + 0x20) += *(int *)(p + 0x28) / 2;
+        *(int *)(p + 0x24) += *(int *)(p + 0x2C) / 4;
+        ((int *)(p + 0x90))[g_70000150 * 0x24] = *(int *)(p + 0x18) * 0x10 + 0x7000;
+        ((int *)(p + 0x94))[g_70000150 * 0x24] = *(int *)(p + 0x1C) * 8 + 0x7900;
+        ((int *)(p + 0xC0))[g_70000150 * 0x24] = *(int *)(p + 0x20) * 0x10 + 0x7000;
+        ((int *)(p + 0xC4))[g_70000150 * 0x24] = *(int *)(p + 0x24) * 8 + 0x7900;
+        t = (*(float *)(p + 8) += *(float *)(p + 0xC));
+        if (t > 1.0f) {
+            func_002284E0(p);
+        } else if (t > *(float *)(p + 0x10)) {
+            for (k = 0, off = 0; k < 2; k++, off += 0x30) {
+                v = *(int *)(p + (g_70000150 ^ 1) * 0x90 + off + 0x8C) - (int)*(float *)(p + 0x14);
+                *(int *)(p + g_70000150 * 0x90 + off + 0x8C) = v < 0 ? 0 : v;
+            }
         }
     }
 }
@@ -482,83 +462,62 @@ void func_002AAE10(int param_1, int param_2, int param_3, int param_4, int param
     *(u32 *)(g_0056CCA4 + 0x14) = 1;
 }
 
-/* 0x00380EB0, 0x4E0 bytes. */
-void func_00380EB0(float param_1, int param_2, int param_3, int param_4, int param_5, int param_6)
+/* 0x00380EB0, 0x4E0 bytes, matching. Draws officer `o`'s card (0x00380A40) while a command changes its
+ * soldiers, at step `t` (0-1): the soldiers 0x002F3770 + delta x t (from the old count up to the
+ * maximum 0x002F38F0) as text and gauge, its four values, the special mark (officers 400-0x19E
+ * or 0x003A0040), then the four marks of the player's officer or the officer's own one. */
+static inline int special_officer15(int o)
 {
-    u8 auStack_10[16];
-    int bVar1;
-    int iVar2;
-    int iVar3;
-    int iVar4;
-    int iVar7;
-    long long lVar6;
-    unsigned long long uVar5;
+    return o >= 400 && o < 0x19F;
+}
 
-    func_00380A40(param_1, param_2, param_3, param_4, 1, 0, 1);
-    iVar2 = func_002F3770(param_3);
-    iVar7 = iVar2 + (int)((float)param_6 * param_1);
-    if (iVar7 < iVar2) {
-        iVar7 = iVar2;
-    }
-    if (iVar7 < 0) {
-        iVar7 = 0;
-    }
-    iVar3 = func_002F38F0(param_3);
-    if (iVar3 <= iVar7) {
-        iVar7 = func_002F38F0(param_3);
-    }
-    iVar3 = func_002F38F0(param_3);
-    if (iVar3 <= iVar2 + param_6) {
-        func_002F38F0(param_3);
-    }
-    uVar5 = func_002F38F0(param_3);
-    func_001204B0(auStack_10, PS2_PTR(0x459568), iVar7, uVar5);
-    TEXT_AT(14.0f, (char *)(auStack_10), param_4 + 0x54, param_5 + 0x61, 1, 0, 6);
-    iVar3 = func_002F38F0(param_3);
-    iVar4 = func_002F38F0(param_3);
-    func_001A85D0((float)iVar2 / (float)iVar3, (float)iVar7 / (float)iVar4, 1.0f, param_4 + 0x54,
-                              param_5 + 0x70, 0, 4, 0xB, 0x5C, 1);
-    iVar7 = func_002F39F0(param_3);
-    func_001A85D0((float)iVar7 / 350.0f, 0, 1.0f, param_4 + 0x54, param_5 + 0x84, 0, 6, 0, 0x5C, 1);
-    uVar5 = func_002F39F0(param_3);
-    func_001204B0(auStack_10, PS2_PTR(0x459570), uVar5);
-    TEXT_AT(14.0f, (char *)(auStack_10), param_4 + 0xB8, param_5 + 0x81, 1, 0, 6);
-    iVar7 = func_002F4C40(param_3);
-    func_001A85D0((float)iVar7 / 350.0f, 0, 1.0f, param_4 + 0x54, param_5 + 0x96, 0, 7, 0, 0x5C, 1);
-    uVar5 = func_002F4C40(param_3);
-    func_001204B0(auStack_10, PS2_PTR(0x459570), uVar5);
-    TEXT_AT(14.0f, (char *)(auStack_10), param_4 + 0xB8, param_5 + 0x93, 1, 0, 6);
-    iVar7 = func_002F4DD0(param_3);
-    func_001A85D0((float)iVar7 / 250.0f, 0, 1.0f, param_4 + 0x54, param_5 + 0xA8, 0, 8, 0, 0x5C, 1);
-    uVar5 = func_002F4DD0(param_3);
-    func_001204B0(auStack_10, PS2_PTR(0x459570), uVar5);
-    TEXT_AT(14.0f, (char *)(auStack_10), param_4 + 0xB8, param_5 + 0xA5, 1, 0, 6);
-    iVar7 = func_002F4F60(param_3);
-    func_001A85D0((float)iVar7 / 250.0f, 0, 1.0f, param_4 + 0x54, param_5 + 0xBA, 0, 9, 0, 0x5C, 1);
-    uVar5 = func_002F4F60(param_3);
-    func_001204B0(auStack_10, PS2_PTR(0x459570), uVar5);
-    TEXT_AT(14.0f, (char *)(auStack_10), param_4 + 0xB8, param_5 + 0xB7, 1, 0, 6);
-    bVar1 = false;
-    if ((399 < param_3) && (param_3 < 0x19F)) {
-        bVar1 = true;
-    }
-    if ((bVar1) || ((param_3 < 400 || 0x19E < param_3 && (lVar6 = func_003A0040(param_3), lVar6 != 0)))
-          ) {
-        func_003B5930(param_4 + 0x3C, param_5 + 0x3C, 0, 1);
-    }
-    lVar6 = func_00327870();
-    if (param_3 == lVar6) {
-        param_4 = param_4 + 0x54;
-        iVar7 = 0;
-        do {
-            func_003B5300(iVar7, param_4, param_5 + 200, 0, 1);
-            iVar7 = iVar7 + 1;
-            param_4 = param_4 + 0x16;
-        } while (iVar7 < 4);
-    }
-    else {
-        uVar5 = func_002F5AA0(param_3);
-        func_003B5300(uVar5, param_4 + 0x54, param_5 + 200, 0, 1);
+#define MAX_OF(o) func_002F38F0(o)
+
+void func_00380EB0(float t, int c, int o, int x, int y, int delta)
+{
+    char buf[16];
+    int old;
+    int v;
+    int sp;
+    int i;
+
+    func_00380A40(c, o, x, y, 1, 0, 1);
+    old = func_002F3770(o);
+    v = old + (int)((float)delta * t);
+    if (v < old)
+        v = old;
+    if (v < 0)
+        v = 0;
+    v = v < MAX_OF(o) ? v : MAX_OF(o);
+    sp = old + delta;                  /* (a clamp of old + delta whose result is not used) */
+    if (MAX_OF(o) <= sp)
+        MAX_OF(o);
+    func_001204B0(buf, g_00459568, v, MAX_OF(o));
+    TEXT_AT(14.0f, buf, x + 0x54, y + 0x61, 1, 0, 6);
+    func_001A85D0((float)old / (float)MAX_OF(o), (float)v / (float)MAX_OF(o), 1.0f, x + 0x54,
+                  y + 0x70, 0, 4, 0xB, 0x5C, 1);
+    func_001A85D0((float)func_002F39F0(o) / 350.0f, 0.0f, 1.0f, x + 0x54, y + 0x84, 0, 6, 0, 0x5C, 1);
+    func_001204B0(buf, g_00459570, func_002F39F0(o));
+    TEXT_AT(14.0f, buf, x + 0xB8, y + 0x81, 1, 0, 6);
+    func_001A85D0((float)func_002F4C40(o) / 350.0f, 0.0f, 1.0f, x + 0x54, y + 0x96, 0, 7, 0, 0x5C, 1);
+    func_001204B0(buf, g_00459570, func_002F4C40(o));
+    TEXT_AT(14.0f, buf, x + 0xB8, y + 0x93, 1, 0, 6);
+    func_001A85D0((float)func_002F4DD0(o) / 250.0f, 0.0f, 1.0f, x + 0x54, y + 0xA8, 0, 8, 0, 0x5C, 1);
+    func_001204B0(buf, g_00459570, func_002F4DD0(o));
+    TEXT_AT(14.0f, buf, x + 0xB8, y + 0xA5, 1, 0, 6);
+    func_001A85D0((float)func_002F4F60(o) / 250.0f, 0.0f, 1.0f, x + 0x54, y + 0xBA, 0, 9, 0, 0x5C, 1);
+    func_001204B0(buf, g_00459570, func_002F4F60(o));
+    TEXT_AT(14.0f, buf, x + 0xB8, y + 0xB7, 1, 0, 6);
+    sp = 0;
+    if (!(o < 400) && o < 0x19F)
+        sp = 1;
+    if (sp || (!special_officer15(o) && func_003A0040(o) != 0))
+        func_003B5930(x + 0x3C, y + 0x3C, 0, 1);
+    if (o == func_00327870()) {
+        for (i = 0; i < 4; i++)
+            func_003B5300(i, x + 0x54 + i * 0x16, y + 200, 0, 1);
+    } else {
+        func_003B5300(func_002F5AA0(o), x + 0x54, y + 200, 0, 1);
     }
 }
 

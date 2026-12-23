@@ -211,7 +211,7 @@ extern u8 g_00669F60[0x40];
 extern u8 g_00669F9C[0x8];
 extern u8 g_00669FA4[0x4];
 extern u8 g_0068F0F0[0x18];
-extern u8 g_0068F0F8[0x8];
+extern u8 g_0068F0F8[];
 extern u8 g_00692DA0[0x11];
 extern u8 g_00693380[0x14];
 extern u8 g_0069395E[0x1];
@@ -438,50 +438,43 @@ int func_00412490();
 
 /* MISSING ['0x4112a0', '0x4112a4', '0x4112a8', '0x4112ac', '0x4112b0', '0x4112b4', '0x4112b8', '0x4112bc', '0x4112c0'] */
 
-/* 0x00290CE0, 0x2A8 bytes. */
-void func_00290CE0(int param_1, int param_2, int param_3, int param_4, int param_5)
+/* 0x00290CE0, 0x2A8 bytes, matching. In a two-player game with `on` set, steps the window box at
+ * 0x00772A9C and draws player `player`'s marker sprite (table 0x00442030: u, v, texture per
+ * player) at its place, in layer `layer`. */
+extern u8 g_00442034[];
+extern u8 g_00442038[];
+#define MK_Y(y) ((y) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
+void func_00290CE0(int param_1, int param_2, int layer, int on, int player)
 {
-    int zb_10[4];
-    int iVar1;
-    int iVar4;
-    u8 * iVar5;
-    unsigned long long uVar2;
-    unsigned long long uVar3;
+    short pos[4];
+    u8 alpha;
+    unsigned long long *p;
+    int tex, u, v, x, y, yy, xx;
 
-  
-  if ((param_4 != 0) && (((*(u32 *)(g_00669F60 + 0x0)) & 2) != 0)) {
-    func_001AE550(1.0f,g_00772A9C,(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&(*(int *)((u8 *)zb_10 + 0xf))),0);
-    param_5 = param_5 * 0xc;
-    iVar4 = *(int *)((g_00442030 + 0x8) + param_5);
-    uVar2 = func_00106C90((*(unsigned long long *)(g_0068F0F8 + 0x0)),iVar4 + 0x3f53);
-    uVar2 = PS2_ADDR(func_00105860(uVar2,0));
-    uVar3 = func_00106C90((*(unsigned long long *)(g_0068F0F8 + 0x0)),iVar4 + 0x3f53);
-    iVar5 = (u8 *)PS2_PTR((int)uVar2);
-    *(unsigned long long *)(iVar5 + 0x18) = uVar3;
-    iVar4 = *(int *)((g_00442030 + 0x4) + param_5);
-    iVar1 = *(int *)((g_00442030 + 0x0) + param_5);
-    *(unsigned long long *)(iVar5 + 0x20) = 0x3f80000080808080;
-    *(long long *)(iVar5 + 0x28) = (long long)(int)(iVar1 << 4 | 8) | (long long)(int)(iVar4 << 4 | 8) << 0x10;
-    *(long long *)(iVar5 + 0x38) =
-         (long long)(int)((iVar1 + 0x1e) * 0x10 | 8) | (long long)(int)((iVar4 + 0x16) * 0x10 | 8) << 0x10;
-    iVar4 = (((*(short *)((u8 *)zb_10 + 2)) * 0x280) / 0x1e0) * 0x1c0;
-    if (iVar4 < 0) {
-      iVar4 = iVar4 + 0x1ff;
+    if (on != 0 && (*(u32 *)g_00669F60 & 2) != 0) {
+        func_001AE550(1.0f, g_00772A9C, pos, &alpha, 0);
+        tex = ((int *)g_00442038)[player * 3] + 0x3F53;
+        p = (unsigned long long *)func_00105860(func_00106C90(*(unsigned long long *)g_0068F0F8, tex), 0);
+        p[3] = func_00106C90(*(unsigned long long *)g_0068F0F8, tex);
+        y = pos[1];
+        v = ((int *)g_00442034)[player * 3];
+        u = ((int *)g_00442030)[player * 3];
+        x = pos[0];
+        p[4] = 0x3F80000080808080ULL;
+        p[5] = (unsigned long long)(long long)(u << 4 | 8) | (unsigned long long)(long long)(v << 4 | 8) << 16;
+        p[7] = (unsigned long long)(long long)((u + 0x1E) << 4 | 8) |
+               (unsigned long long)(long long)((v + 0x16) << 4 | 8) << 16;
+        yy = MK_Y(y);
+        p[6] = (long long)(x * 16 + 0x7000) | (long long)((yy * 16 - 0xE00) / g_70000154 + 0x8000) << 16 |
+               (unsigned long long)0xFFFE << 32;
+        yy = MK_Y(y + 0x18);
+        xx = (x + 0x20) * 16 + 0x7000;
+        p[8] = (long long)xx | (long long)((yy * 16 - 0xE00) / g_70000154 + 0x8000) << 16 |
+               (unsigned long long)0xFFFE << 32;
+        func_00105900((unsigned char *)p, layer);
     }
-    *(unsigned long long *)(iVar5 + 0x30) =
-         (long long)((*(short *)((u8 *)zb_10 + 0)) * 0x10 + 0x7000) |
-         (long long)(((iVar4 >> 9) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10 | 0xfffe00000000;
-    iVar4 = ((((*(short *)((u8 *)zb_10 + 2)) + 0x18) * 0x280) / 0x1e0) * 0x1c0;
-    if (iVar4 < 0) {
-      iVar4 = iVar4 + 0x1ff;
-    }
-    *(unsigned long long *)(iVar5 + 0x40) =
-         (long long)(((*(short *)((u8 *)zb_10 + 0)) + 0x20) * 0x10 + 0x7000) |
-         (long long)(((iVar4 >> 9) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10 | 0xfffe00000000;
-    func_00105900((unsigned char *)PS2_PTR(uVar2),param_3);
-  }
-  return;
 }
+#undef MK_Y
 
 /* 0x002937E0, 0x7AC bytes. */
 void func_002937E0(int param_1, u32 *param_2)

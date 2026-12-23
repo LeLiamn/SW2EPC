@@ -260,6 +260,8 @@ void func_003F90A0(void)
 
 /* 0x003F93B0, 0x228 bytes. Steps the two windows and, when visible, draws list 11 and the
  * entry's details. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_003F93B0(void)
 {
     Picker *p = PICKER();
@@ -267,21 +269,20 @@ void func_003F93B0(void)
     int n, i;
 
     SW2E_PSET(g_007BFF10[0].anim, (WindowAnim *)func_002EE600());
-    g_007BFF10[0].flags = (g_007BFF10[0].flags & ~1) |
-        (func_001AE550(g_007BFF10[0].speed, SW2E_PGET(WindowAnim *, g_007BFF10[0].anim), &g_007BFF10[0].x,
-                       &g_007BFF10[0].alpha, 0) & 1);
+    SBIT(g_007BFF10[0].flags, 0) = func_001AE550(g_007BFF10[0].speed, SW2E_PGET(WindowAnim *, g_007BFF10[0].anim), &g_007BFF10[0].x,
+                       &g_007BFF10[0].alpha, 0);
     SW2E_PSET(g_007BFF10[1].anim, (WindowAnim *)func_002EE5F0());
-    g_007BFF10[1].flags = (g_007BFF10[1].flags & ~1) |
-        (func_001AE550(g_007BFF10[1].speed, SW2E_PGET(WindowAnim *, g_007BFF10[1].anim), &g_007BFF10[1].x,
-                       &g_007BFF10[1].alpha, 0) & 1);
+    SBIT(g_007BFF10[1].flags, 0) = func_001AE550(g_007BFF10[1].speed, SW2E_PGET(WindowAnim *, g_007BFF10[1].anim), &g_007BFF10[1].x,
+                       &g_007BFF10[1].alpha, 0);
     n = p->count[11];
     for (i = 0; i < n; i++)
         entries[i] = p->list[11][i];
-    if (p->visible == 1) {
-        func_003821E0(PS2_ADDR(func_0030D7D0()), p->cursor, g_007BFF10[1].x, g_007BFF10[1].y, PS2_ADDR(entries), n);
-        func_0037EAA0(PS2_ADDR(func_0030D7D0()), func_0031D690(p), g_007BFF10[0].x, 0x68, 0x80);
-    }
+    if (p->visible != 1)
+        return;
+    func_003821E0(PS2_ADDR(func_0030D7D0()), p->cursor, g_007BFF10[1].x, g_007BFF10[1].y, PS2_ADDR(entries), n);
+    func_0037EAA0(PS2_ADDR(func_0030D7D0()), func_0031D690(p), g_007BFF10[0].x, 0x68, 0x80);
 }
+#pragma pop
 
 /* 0x003F95E0, 0x40 bytes. The picker's update while it is visible. */
 int func_003F95E0(void)

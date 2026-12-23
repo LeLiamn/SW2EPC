@@ -12,6 +12,12 @@
 #define SW2E_FILE_BATTLE_HUD_C
 #ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_0018BB20   /* the original callers here see it this way */
+/* The original callers set the float up last (the callee's real order). */
+#define SW2E_OWN_PROTO_func_001AE550
+int func_001AE550(void *w, short *pos, unsigned char *alpha, int z, float speed);
+#define WIN_ANIM(f, w, p, a, z) func_001AE550(w, p, a, z, f)
+#else
+#define WIN_ANIM(f, w, p, a, z) func_001AE550(f, w, p, a, z)
 #endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -1895,7 +1901,6 @@ void func_003E48A0(void)
     int x;
     int i;
     int y;
-    int k;
 
     p = func_003E46F0();
     n = ((short *)(p + 8))[*(int *)p];
@@ -1911,10 +1916,9 @@ void func_003E48A0(void)
 
                 x = x > 8 ? 8 : x;
                 func_002C80A0(x, y, 0, 0x108, 0x24, 0x80, 0);
-                k = first + i;
-                if (func_003E4780(k) != 0)
-                    func_001ABE40(PS2_LOADP(u8 *, (p + 4)), k, x + 0x2C, y + 6, 0, 0xD0, 0x18, 0x80, 1, 0);
-                func_003E47D0(k, x + 8, y + 6, 0);
+                if (func_003E4780(first + i) != 0)
+                    func_001ABE40(PS2_LOADP(u8 *, (p + 4)), first + i, x + 0x2C, y + 6, 0, 0xD0, 0x18, 0x80, 1, 0);
+                func_003E47D0(first + i, x + 8, y + 6, 0);
                 if (i == *(short *)(p + 0xC))
                     func_002C8500(x, y, 0, 0x108, 0x24, 0x80, 0);
             }
@@ -1995,7 +1999,7 @@ void func_003AFD90(void);
 void func_00254310(void);
 void func_002582B0(void);
 
-/* 0x003E4DA0, 0x1A0 bytes. The gallery viewer's frame. */
+/* 0x003E4DA0, 0x1A0 bytes, matching. The gallery viewer's frame. */
 void func_003E4DA0(void)
 {
     u8 *p = func_003E46F0();
@@ -2009,7 +2013,7 @@ void func_003E4DA0(void)
         u8 *w = func_002EE590();
 
         g_007BF770_SET(w);
-        b = func_001AE550(g_007BF768[0], w, g_007BF760, g_007BF76C, 0);
+        b = WIN_ANIM(g_007BF768[0], w, g_007BF760, g_007BF76C, 0);
         ((SBits8 *)g_007BF76D)->f0 = b;
         if (((SBits8 *)g_007BF76D)->f0) {
             k = func_002ED160();
@@ -2025,7 +2029,7 @@ void func_003E4DA0(void)
     func_003E48A0();
     func_003E4B30();
     g_007BF750_SET(func_002EE5A0());
-    b = func_001AE550(g_007BF748[0], g_007BF750, g_007BF740, g_007BF74C, 0);
+    b = WIN_ANIM(g_007BF748[0], g_007BF750, g_007BF740, g_007BF74C, 0);
     ((SBits8 *)g_007BF74D)->f0 = b;
     k = *(short *)(p + 0xE) + *(short *)(p + 0xC);
     if (*(int *)p == 1)

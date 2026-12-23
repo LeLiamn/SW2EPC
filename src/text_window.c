@@ -437,7 +437,7 @@ void func_001AEE80(int k)
     }
 }
 
-/* 0x001AF290, 0x18C bytes. Empties window `k` (windows 0 and 1 also lose their size and
+/* 0x001AF290, 0x18C bytes, matching. Empties window `k` (windows 0 and 1 also lose their size and
  * place). */
 static void func_001AF290(int k)
 {
@@ -453,9 +453,34 @@ static void func_001AF290(int k)
     w->tw = -1;
     w->th = -1;
     w->b[7] = 0;
-    if (k == 4) {
-        g_00693958 = 6;
-    } else if (k == 3) {
+    switch (k) {
+    case 0:
+    case 1:
+        window_defaults(w);
+        w->x = -1;
+        w->y = -1;
+        w->z = 0;
+        /* +0x300..+0x360 of both message blocks (64-bit stores) */
+        *(u64 *)&g_0068F3E0[0][0x350] = 0;
+        *(u64 *)&g_0068F3E0[0][0x360] = 0;
+        *(u64 *)&g_0068F3E0[0][0x300] = 0;
+        *(u64 *)&g_0068F3E0[0][0x310] = 0;
+        {
+            u8 *m = g_0068F3E0[1];
+            *(u64 *)(m + 0x350) = 0;
+            *(u64 *)(m + 0x360) = 0;
+            *(u64 *)(m + 0x300) = 0;
+            *(u64 *)(m + 0x310) = 0;
+        }
+        break;
+    case 2:
+        w->b[4] = 6;
+        ((TextWindowBlock *)g_0068F3E0)->before[0x3FB0] = 0;   /* g_00693390[0..3] */
+        ((TextWindowBlock *)g_0068F3E0)->before[0x3FB1] = 0;
+        ((TextWindowBlock *)g_0068F3E0)->before[0x3FB2] = 0x14;
+        ((TextWindowBlock *)g_0068F3E0)->before[0x3FB3] = 0;
+        break;
+    case 3:
         g_00692DA0 = 0;
         g_00692DA4 = 0;
         g_00692DA8 = 0x2F9;
@@ -465,25 +490,10 @@ static void func_001AF290(int k)
         g_00692DAE = 3;
         g_00692DAF = 0;
         g_00692DB0 = 3;
-    } else if (k == 2) {
-        g_00693708 = 6;
-        g_00693390[0] = 0;
-        g_00693390[1] = 0;
-        g_00693390[2] = 0x14;
-        g_00693390[3] = 0;
-    } else if (k == 1 || k == 0) {
-        window_defaults(w);
-        w->x = -1;
-        w->y = -1;
-        w->z = 0;
-        g_0068F730 = 0;
-        g_0068F740 = 0;
-        g_0068F6E0 = 0;
-        g_0068F6F0 = 0;
-        g_0068FAA0 = 0;
-        g_0068FAB0 = 0;
-        g_0068FA50 = 0;
-        g_0068FA60 = 0;
+        break;
+    case 4:
+        w->b[4] = 6;
+        break;
     }
 }
 
@@ -608,13 +618,26 @@ void func_001AF8D0(u8 *p)
     }
 }
 
-/* 0x001AFA70, 0x1E0 bytes. The four-portrait window's packets: header parts (0x3F3E), tabs
+/* name_page() in the shape of the four-portrait window's code. */
+static inline u64 name_page_b(void)
+{
+    int n = g_00405418 * g_0040541A;
+    u64 pg = g_004053F8;
+
+    if (pg == (u64)-1)
+        return g_004053F0;
+    if (n != 0)
+        return g_004053F0;
+    return pg;
+}
+
+/* 0x001AFA70, 0x1E0 bytes, matching. The four-portrait window's packets: header parts (0x3F3E), tabs
  * (0x3EF3) and two lines of sixteen glyphs. */
 void func_001AFA70(u8 *p)
 {
+    int k;
     u64 tab = func_00106C90(g_0068F0F0, 0x3EF3);
     u64 bar = func_00106C90(g_0068F0F0, 0x3F3E);
-    int k;
 
     for (k = 0; k < 3; k++)
         func_001057F0(p + 0xB40 + k * 0x50, bar, 0);
@@ -622,17 +645,18 @@ void func_001AFA70(u8 *p)
         func_001057F0(p + k * 0x50, tab, 0);
         func_001057F0(p + 0xA0 + k * 0x50, tab, 0);
     }
-    for (k = 0; k < 0x10; k++) {
-        u8 *q = p + k * 0x50;
+    for (k = 0; k < 0x10; k++, p += 0x50) {
+        u8 *q = p + 0x140;
 
-        func_001057F0(q + 0x140, name_page(), 1);
-        *(u64 *)(q + 0x160) = 0x3F80000080808080ULL;
-        *(u64 *)(q + 0x170) = 0;
-        *(u64 *)(q + 0x180) = 0;
-        func_001057F0(q + 0x640, name_page(), 1);
-        *(u64 *)(q + 0x660) = 0x3F80000080808080ULL;
-        *(u64 *)(q + 0x670) = 0;
-        *(u64 *)(q + 0x680) = 0;
+        func_001057F0(q, name_page_b(), 1);
+        *(u64 *)(q + 0x20) = 0x3F80000080808080ULL;
+        *(u64 *)(q + 0x30) = 0;
+        *(u64 *)(q + 0x40) = 0;
+        q = p + 0x640;
+        func_001057F0(q, name_page_b(), 1);
+        *(u64 *)(q + 0x20) = 0x3F80000080808080ULL;
+        *(u64 *)(q + 0x30) = 0;
+        *(u64 *)(q + 0x40) = 0;
     }
 }
 
@@ -657,7 +681,7 @@ void func_001AFC70(int k, u32 mode)
         g_0069382E = 0;
         if ((*g_00693968) != 1)
             g_00693710 = (g_0073DCA3[0] & 8) ? 0xAC
-                                             : (int)((g_0073DC6C < 100.0f ? g_0073DC6C : 100.0f) + 52.0f);
+                                             : (int)((g_0073DC6C > 100.0f ? g_0073DC6C : 100.0f) + 52.0f);   /* max.s in the original */
     } else if (k == 2) {
         g_00693706 = g_00693390[1] == 0 ? 10 : 0x14;
     } else if (k == 1 || k == 0) {
@@ -842,35 +866,43 @@ int func_001B0050(TextWindow *w, int k)
     return r;
 }
 
-/* 0x001B0310, 0x3A0 bytes. Each frame: steps the five windows' states (1 opening, 2 shown,
+/* 0x001B0310, 0x3A0 bytes, matching. Each frame: steps the five windows' states (1 opening, 2 shown,
  * 3 idle, 4 waiting, 6 asking, 7 closing, 8 closed) with their timers (+0x122), and their answers
  * (+0x120: 6 / 7 while the opening or closing runs). */
 void func_001B0310(void)
 {
-    u32 k;
+    int k;
 
     for (k = 0; k < 5; k++) {
         TextWindow *w = &TWIN[k];
-        u32 press = pad_word(w->b[7], 0x4C);
-        u8 s = w->state;
+        int press = (u16)pad_word(w->b[7], 0x4C);
+        u8 s;
 
         w->b[0] = 0;
-        if (s == 0 || (s & 0x80))
+        s = w->state;
+        if (s == 0)
             continue;
-        w->b[2] = w->b[2] - (w->b[2] > 1 ? 1 : w->b[2]);
-        if (w->b[2] != 0) {
-            if (w->b[6] != 1 && (k > 1 || press == 0)) {
+        if (s & 0x80)
+            continue;
+        {
+            u8 d = w->b[2] > 1 ? 1 : w->b[2];
+            w->b[2] -= d;
+        }
+        if (w->b[2] > 0) {
+            if (w->b[6] == 1 || ((u32)k < 2 && press != 0)) {
+                w->b[2] = 0;
+            } else {
+                s = w->state;
                 if (s == 8 || s == 1)
                     w->b[0] = 6;
                 else if (s == 7 || s == 2)
                     w->b[0] = 7;
                 continue;
             }
-            w->b[2] = 0;
         }
         s = w->state;
         if (s == 1) {
-            if (k < 2) {
+            if ((u32)k < 2) {
                 w->state = 2;
                 w->b[2] = 1;
             } else {
@@ -882,7 +914,10 @@ void func_001B0310(void)
             } else {
                 w->state = 4;
                 if (k == 2)
-                    w->b[2] = g_00693390[3] == 0 ? 0x96 : 0xFA;
+                    if (g_00693390[3] > 0)
+                        w->b[2] = 0xFA;
+                    else
+                        w->b[2] = 0x96;
                 else if (k == 3)
                     w->b[2] = 0x96;
                 else if (k == 4)
@@ -890,16 +925,26 @@ void func_001B0310(void)
             }
         } else if (s == 4) {
             if (k == 2) {
-                if (g_00693390[1] != 1 || func_0023A410() == 0) {
+                if (g_00693390[1] == 1) {
+                    if (func_0023A410() == 0) {
+                        w->state = 7;
+                        w->b[2] = 5;
+                    }
+                } else {
                     w->state = 7;
                     w->b[2] = 5;
                 }
-            } else if (k == 3 || (k == 4 && func_0023A410() == 0)) {
+            } else if (k == 3) {
                 w->state = 7;
                 w->b[2] = 5;
+            } else if (k == 4) {
+                if (func_0023A410() == 0) {
+                    w->state = 7;
+                    w->b[2] = 5;
+                }
             }
         } else if (s == 7) {
-            if (k < 2) {
+            if ((u32)k < 2) {
                 w->state = 8;
                 w->b[2] = 1;
             } else if (k == 4) {
@@ -911,9 +956,9 @@ void func_001B0310(void)
         } else if (s == 8) {
             func_001AF290(k);
             if (k == 2)
-                w->tw = -1;
+                w->h = -1;      /* +0x10: the height comes from the text again */
         }
-        if (k < 2 && (u32)(w->state - 4) < 3)
+        if ((u32)k < 2 && (u32)(w->state - 4) < 3)
             w->b[0] = (u8)func_001B0050(w, k);
     }
 }

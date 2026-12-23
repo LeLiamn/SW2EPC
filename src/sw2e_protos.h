@@ -973,8 +973,12 @@ int func_003EA3F0(int, int *, int);
 void func_003EA430(int, int, int, int, int, int, int);
 int func_003EA660(int, int, int *, int);
 void func_003EA820(int, int, int, int);
+#ifndef SW2E_OWN_PROTO_func_003EA850
 void func_003EA850(int, int, int, int, int, int);
+#endif
+#ifndef SW2E_OWN_PROTO_func_003EA880
 void func_003EA880(int, int, int *, int, int, int, int);
+#endif
 int func_003EA8B0(int, int, int *, int);
 void func_003EAA20(int, int, int, int, int *, int);
 void func_003EAA50(int);
@@ -3585,7 +3589,6 @@ void func_0029BBC0(void *, unsigned char *, void *, unsigned char, int, unsigned
 #ifndef SW2E_FILE_EMP_MENUS_C
 int func_00398630(void);
 void func_00398650(int);
-int func_003986A0(int, int *, int);
 void func_00398A80(void);
 void func_00398BD0(int, int, int);
 int func_0039A080(void);
@@ -4599,7 +4602,6 @@ void func_003B7090(void);
 void func_003B7160(void);
 void func_003B7210(void);
 int func_003B7350(void);
-unsigned char func_003B79D0(unsigned int);
 int func_003B7A30(int);
 unsigned char func_003B7AD0(void);
 int func_003B7CF0(void);
@@ -5044,7 +5046,7 @@ int func_00246B10(float, unsigned char *);
 float func_00183840(void);
 void func_00184100(void);
 int func_00184AE0(unsigned char *, int, int);
-int func_001D9C80(unsigned char *, int, int, int);
+unsigned char func_001D9C80(unsigned char *, int, int, int);
 void func_001DD0F0(int, int, int, int, int);
 void func_001E1680(int, int);
 void func_001E96F0(int);
@@ -5155,7 +5157,9 @@ int func_001D6BD0(unsigned int *, unsigned int *, int, int);
 void func_001EA090(void);
 int func_001ED010(unsigned char *, int *);
 int func_001ED900(unsigned char *);
+#ifndef SW2E_OWN_PROTO_func_001F6070
 int func_001F6070(unsigned char *);
+#endif
 int func_001F64F0(unsigned char *, int, int, int, int);
 void func_001F66B0(unsigned char *, int, int);
 void func_001F71C0(void);
@@ -5936,7 +5940,9 @@ void func_003DA1B0(void);
 #endif
 
 #ifndef SW2E_FILE_GEN44_180000_C
+#ifndef SW2E_OWN_PROTO_func_00383360
 void func_00383360(int, int, int, int, int, int, int, int);
+#endif
 void func_003D4080(int, int, int, int, int, int, int);
 #endif
 
@@ -6485,13 +6491,17 @@ void func_0027F980(void);
 
 #ifndef SW2E_FILE_GEN_280000_C
 int func_00285CD0(int, int);
+#ifndef SW2E_OWN_PROTO_func_00285D50
 void func_00285D50(int, int, int, int);
+#endif
 void func_002868B0(int, int, unsigned short *, int, int, int);
 void func_002872E0(int, int);
 void func_002885A0(void);
 void func_002885E0(int);
 void func_0028A3D0(void);
+#ifndef SW2E_OWN_PROTO_func_0028A420
 void func_0028A420(int, int, unsigned int *, int);
+#endif
 void func_0028A510(void);
 void func_0028EFC0(int *);
 void func_0028F960(unsigned int *);
@@ -7533,7 +7543,9 @@ void func_0027E6A0(unsigned char *);
 void func_0027E6E0(unsigned char *, int, int);
 void func_0027E730(unsigned char *, int);
 void func_0027E800(unsigned char *, int);
+#ifndef SW2E_OWN_PROTO_func_0027E8C0
 void *func_0027E8C0(int, unsigned char);
+#endif
 #ifndef SW2E_OWN_PROTO_func_0027E990
 void *func_0027E990(unsigned char, unsigned char *, unsigned char);
 #endif
@@ -9187,7 +9199,9 @@ int func_002C27B0(unsigned char *, int);
 int func_002C2FC0(unsigned char *);
 int func_002C46B0(unsigned char *);
 void func_002C5C60(int, int, int, int, int, int, int, int, unsigned char);
+#ifndef SW2E_OWN_PROTO_func_002C98E0
 void func_002C98E0(int, int, int, int, int, int, int, int, int);
+#endif
 float func_002CA730(unsigned int, int);
 int func_002CAA90(unsigned int, int);
 void func_002CB550(int, int, int, int, int, int, int, int, int, int, int, unsigned char, int);

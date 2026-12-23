@@ -2532,7 +2532,7 @@ int func_00228580(int param_1, int param_2)
 
 
 
-/* 0x0022D2E0, 0x26C bytes. Moves route follower `param_1` (+0x28 its position, +0xC / +0x10
+/* 0x0022D2E0, 0x26C bytes, matching. Moves route follower `param_1` (+0x28 its position, +0xC / +0x10
  * its route records, +8 its 5000-unit cell) toward `param_2`: whether the step is allowed (a
  * route is planned when it has none; inside the same cell the next route record is taken). */
 int func_0022D2E0(int param_1, int param_2)
@@ -2581,7 +2581,7 @@ int func_0022D2E0(int param_1, int param_2)
         }
         if (*(u16 *)((u8 *)PS2_PTR(n) + 8) == key.h) {
             ((u8 *)rec)[10] = 0;
-            if (func_0022CD40(PS2_ADDR(rec), PS2_ADDR(r + 0x28), param_2) != 0) {
+            if (func_0022CD40(PS2_ADDR(rec), PS2_ADDR(r + 0x28), PS2_ADDR(to)) != 0) {
                 if ((int)rec[5] == cur) {
                     *(unsigned long long *)r = *(unsigned long long *)to;
                     *(int *)(r + 0x10) = 0;
