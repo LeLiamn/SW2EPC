@@ -40,123 +40,108 @@ extern u32 g_7000015C;   /* (scratchpad) */
 
 int func_001204B0();
 
-/* 0x002D32B0, 0x1DC bytes. */
-void func_002D32B0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6)
+/* 0x002D32B0, 0x1DC bytes, matching. Draws the two weapon kind names (func_0017CA50 0 / 1 of the kind
+ * byte +7 of officer `o`'s record, texts 0x21F+ of 0x43C120) at x + 0x90, rows +0 / +8 of the
+ * 0x20-byte layout `row` of 0x4124F0. */
+extern int g_0056CCA4_c[4];
+extern float g_0056CCC0_f[];
+extern float g_0056CCC4_f[];
+extern u32 g_005BA6A0_t[];
+extern ps2ptr g_0043C120_t[];
+extern int g_004124F0_r[];
+#define WK_COLOUR(c) (g_0056CCA4_c[0] = (c), g_0056CCA4_c[1] = (c), g_0056CCA4_c[2] = (c), g_0056CCA4_c[3] = (c))
+#define WK_SIZE(s) (g_0056CCC0_f[0] = (s), g_0056CCC4_f[0] = (s))
+void func_002D32B0(int x, int y, int p2, int alpha, int o, int row)
 {
-    int iVar2;
-    int iVar3;
-    int uVar1;
+    int kind;
+    int a;
+    int b;
 
-    iVar2 = func_002F27D0(param_5);
-    uVar1 = *(u8 *)PS2_PTR((*(u32 *)g_005BA6A0 + iVar2 * 0x2C + 7));
-    iVar2 = func_0017CA50(uVar1, 0);
-    iVar3 = func_0017CA50(uVar1, 1);
-    *(u32 *)(g_0056CCA4) = 6;
-    *(u32 *)(g_0056CCA4 + 0x4) = 6;
-    *(u32 *)(g_0056CCA4 + 0x8) = 6;
-    *(u32 *)(g_0056CCA4 + 0xC) = 6;
-    *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
-    *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
-    func_00146B40(((u8 *)PS2_PTR(((ps2ptr *)g_0043C120)[iVar2 + 0x21F])), param_1 + 0x90,
-                              param_2 + *(int *)(g_004124F0 + param_6 * 0x20) + 0x1E, 0x160, 0x10, param_4, 0);
-    *(u32 *)(g_0056CCA4) = 6;
-    *(u32 *)(g_0056CCA4 + 0x4) = 6;
-    *(u32 *)(g_0056CCA4 + 0x8) = 6;
-    *(u32 *)(g_0056CCA4 + 0xC) = 6;
-    *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
-    *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
-    func_00146B40(((u8 *)PS2_PTR(((ps2ptr *)g_0043C120)[iVar3 + 0x21F])), param_1 + 0x90,
-                              param_2 + *(int *)((g_004124F0 + 0x8) + param_6 * 0x20) + 0x1E, 0x160, 0x10, param_4, 0);
-    *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
-    *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
-    *(u32 *)(g_0056CCA4) = 5;
-    *(u32 *)(g_0056CCA4 + 0x4) = 5;
-    *(u32 *)(g_0056CCA4 + 0x8) = 5;
-    *(u32 *)(g_0056CCA4 + 0xC) = 5;
+    kind = *(u8 *)PS2_PTR(g_005BA6A0_t[0] + func_002F27D0(o) * 0x2C + 7);
+    a = func_0017CA50(kind, 0);
+    b = func_0017CA50(kind, 1);
+    WK_COLOUR(6);
+    WK_SIZE(16.0f);
+    func_00146B40((u8 *)PS2_PTR(*(ps2ptr *)((u8 *)g_0043C120_t + (a + 0x21F) * 4)), x + 0x90, y + g_004124F0_r[row * 8] + 0x1E, 0x160,
+                  0x10, alpha, 0);
+    WK_COLOUR(6);
+    WK_SIZE(16.0f);
+    func_00146B40((u8 *)PS2_PTR(*(ps2ptr *)((u8 *)g_0043C120_t + (b + 0x21F) * 4)), x + 0x90, y + g_004124F0_r[row * 8 + 2] + 0x1E, 0x160,
+                  0x10, alpha, 0);
+    WK_SIZE(16.0f);
+    WK_COLOUR(5);
 }
+#undef WK_COLOUR
+#undef WK_SIZE
 
-/* 0x00373B60, 0x290 bytes. */
+/* 0x00373B60, 0x290 bytes, matching. Draws the officer screen of state 0x7B98A4 (+0 screen, +0x10 page):
+ * page 1 the officer's panel (func_0039D610 / func_0037FD50), page 2 func_0032D3C0, else the
+ * officer's values (screen 8) or func_00386900, then the help line of the screen. Screen 6
+ * draws on func_00365490's window, the others on func_0030D7D0's. */
+#define OS_SCREEN (*(u32 *)g_007B98A4)
+#define OS_MSG(t) func_001A7DC0((const char *)PS2_PTR((t)[0]), 0x80, 1)
+extern ps2ptr g_0043C7D8_m[];   /* help lines (not in $gp) */
+extern ps2ptr g_0043C808_m[];
+extern ps2ptr g_0043C828_m[];
+extern ps2ptr g_0043C83C_m[];
 void func_00373B60(void)
 {
-    u32 auStack_20[8];
-    int bVar1;
-    int iVar7;
-    long long lVar3;
-    u32 * puVar6;
-    u32 uVar2;
-    unsigned long long uVar4;
-    unsigned long long uVar5;
+    int v[8];
+    int is6;
+    u8 *w;
+    int o;
+    int k;
+    int *p;
 
-    bVar1 = *(u32 *)g_007B98A4 == 6;
+    is6 = 0;
+    if (OS_SCREEN == 6)
+        is6 = 1;
     if (*(u32 *)(g_007B98A4 + 0x10) == 1) {
-        lVar3 = func_00373A10();
-        if (lVar3 == 0) {
-            if (bVar1) {
-                uVar4 = PS2_ADDR(func_00365490());
+        if (func_00373A10() != 0) {
+            if (is6)
+                w = func_00365490();
+            else
+                w = func_0030D7D0();
+            func_0039D610(w, func_0030AFF0(func_00374E00()), is6);
+            OS_MSG(g_0043C7D8_m);
+        } else {
+            if (is6)
+                w = func_00365490();
+            else
+                w = func_0030D7D0();
+            func_0037FD50(PS2_ADDR(w), 0x40, 100, func_00374E00());
+            OS_MSG(g_0043C7D8_m);
+        }
+    } else if (*(u32 *)(g_007B98A4 + 0x10) == 2) {
+        if (is6)
+            w = func_00365490();
+        else
+            w = func_0030D7D0();
+        func_0032D3C0(PS2_ADDR(w));
+    } else {
+        if (OS_SCREEN == 8) {
+            o = func_0030AFF0(func_00374E00());
+            for (k = 0, p = v; k < 3; k++, p++) {
+                p[0] = func_002F9390(o, k);
+                p[3] = 0;
             }
-            else {
-                uVar4 = PS2_ADDR(func_0030D7D0());
-            }
-            uVar5 = func_00374E00();
-            func_0037FD50(uVar4, 0x40, 100, uVar5);
-            func_001A7DC0((char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C7D8))), 0x80, 1);
-        }
-        else {
-            if (bVar1) {
-                uVar4 = PS2_ADDR(func_00365490());
-            }
-            else {
-                uVar4 = PS2_ADDR(func_0030D7D0());
-            }
-            uVar5 = func_00374E00();
-            uVar5 = func_0030AFF0(uVar5);
-            func_0039D610((u8 *)PS2_PTR(uVar4), uVar5, bVar1);
-            func_001A7DC0((char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C7D8))), 0x80, 1);
-        }
-    }
-    else if (*(u32 *)(g_007B98A4 + 0x10) == 2) {
-        if (bVar1) {
-            uVar4 = PS2_ADDR(func_00365490());
-        }
-        else {
-            uVar4 = PS2_ADDR(func_0030D7D0());
-        }
-        func_0032D3C0(uVar4);
-    }
-    else {
-        if (*(u32 *)g_007B98A4 == 8) {
-            uVar4 = func_00374E00();
-            uVar4 = func_0030AFF0(uVar4);
-            iVar7 = 0;
-            puVar6 = auStack_20;
-            do {
-                uVar2 = func_002F9390(uVar4, iVar7);
-                *puVar6 = uVar2;
-                iVar7 = iVar7 + 1;
-                puVar6[3] = 0;
-                puVar6 = puVar6 + 1;
-            } while (iVar7 < 3);
-            uVar5 = PS2_ADDR(func_0030D7D0());
-            func_0037F610(uVar5, 0x140, 0x3A, uVar4, (int *)auStack_20);
-        }
-        else {
-            func_00386900(*(u32 *)(g_007B98A4 + 0xC), *(u16 *)(g_007B98A4 + 0xDC), 0x140, 0x34, 0, 1, bVar1);
+            func_0037F610(PS2_ADDR(func_0030D7D0()), 0x140, 0x3A, o, v);
+        } else {
+            func_00386900(*(u32 *)(g_007B98A4 + 0xC), *(short *)(g_007B98A4 + 0xDC), 0x140, 0x34, 0, 1, is6);
         }
         func_00373A70();
-        if (bVar1) {
+        if (is6)
             func_00368CB0();
-        }
-        else if (*(u32 *)g_007B98A4 == 8) {
-            func_001A7DC0((char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C83C))), 0x80, 1);
-        }
-        else if (*(u32 *)g_007B98A4 == 7) {
-            func_001A7DC0((char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C828))), 0x80, 1);
-        }
-        else {
-            func_001A7DC0((char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C808))), 0x80, 1);
-        }
+        else if (OS_SCREEN == 8)
+            OS_MSG(g_0043C83C_m);
+        else if (OS_SCREEN == 7)
+            OS_MSG(g_0043C828_m);
+        else
+            OS_MSG(g_0043C808_m);
     }
 }
+#undef OS_SCREEN
+#undef OS_MSG
 
 /* 0x00395C90, 0x18C bytes, matching. */
 void func_00395C90(void)

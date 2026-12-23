@@ -1021,14 +1021,14 @@ extern u8 g_00447A30[];
 #define TEXT_EMPTY g_00447A30
 #endif
 
-/* 0x0032C9E0, 0x37C bytes. Draws the still event's text window (0x003B3A60, 0x1D0 x 0x58 at y
+/* 0x0032C9E0, 0x37C bytes, matching. Draws the still event's text window (0x003B3A60, 0x1D0 x 0x58 at y
  * 0xF8): it slides in from its side, or opens from it (width 0 to 0x1D0, height 0x26 to 0x58)
  * over 8 steps; then the text (size 20, from x + 0xC at y 0x102; none while it opens). */
 void func_0032C9E0(void)
 {
     u8 buf[0x150];
     u8 *tw = g_0045D6F0;
-    int x, w, h;
+    int x, w, h, y;
 
     if (tw == 0)
         return;
@@ -1040,6 +1040,7 @@ void func_0032C9E0(void)
         x = TWB(tw, 0xC2C4) == 0 ? func_0032BFF0(TWB(tw, 0xC418) * 0x3D0 - 0x1D0, 0x1C, TWB(tw, 0xC2C0), 8)
           : TWB(tw, 0xC2C4) == 2 ? func_0032BFF0(0x1C, TWB(tw, 0xC418) * 0x3D0 - 0x1D0, TWB(tw, 0xC2C0), 8)
           : 0x1C;
+        y = 0xF8;
     } else {
         if (TWB(tw, 0xC2C4) == 0) {
             w = func_0032BFF0(0, 0x1D0, TWB(tw, 0xC2C0), 8);
@@ -1052,8 +1053,9 @@ void func_0032C9E0(void)
             h = 0x58;
         }
         x = (0x1D0 - w) * TWB(tw, 0xC418) + 0x1C;
+        y = 0xF8;
     }
-    func_003B3A60(x, 0xF8, 0, 3, w, h, 1);
+    func_003B3A60(x, y, 0, 3, w, h, 1);
     func_00147520(20.0f, tw + 0xC2CC, buf, 0x1B0, 0, 0);
     if (TWB(tw, 0xC41C) == 0) {
         if (TWB(tw, 0xC2C4) == 0)

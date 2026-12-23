@@ -18,6 +18,9 @@
 #define SW2E_OWN_PROTO_func_001AA320
 int func_001AA320(unsigned char *font, unsigned int c, float size);
 #define TEXT_WIDTH(size, font, c) func_001AA320(font, c, size)
+/* The original caller here (0x0019CD70) passes the new level as a byte. */
+#define SW2E_OWN_PROTO_func_001F9AC0
+void func_001F9AC0(int, unsigned char, int, int);
 #else
 #define TEXT_WIDTH(size, font, c) func_001AA320(size, font, c)
 #endif
@@ -706,9 +709,13 @@ int func_0019CD70(int p, u32 exp, int quiet)
     if (quiet == 0 && func_0036DC80(*pid, 0x13) != 0)
         func_0036DBA0(id, 0x13);
     if (func_0036DC80(*pid, 0x13) != 0) {
-        int n = func_0036DBA0(*pid, 0x13);
+        int n;
+        float e;
 
-        exp = exp + (int)((float)(int)exp * (float)(u32)(n * *(u8 *)PS2_PTR(0x00428257)) * 0.1f);
+        n = func_0036DBA0(*pid, 0x13);
+        n *= *(u8 *)PS2_PTR(0x00428257);
+        e = (float)(int)exp;
+        exp = exp + (int)(e * (float)(u32)n * 0.1f);
     }
     {
         unsigned long long v = (unsigned long long)(int)exp + *(u32 *)(s + 0x98);
@@ -750,6 +757,7 @@ int func_0019CD70(int p, u32 exp, int quiet)
             int q;
             u8 *b;
             int m;
+            short *pc;
 
 #ifdef SW2E_PC
             q = p != 0;
@@ -757,9 +765,10 @@ int func_0019CD70(int p, u32 exp, int quiet)
             q = (int)(p == 0 ? (void *)0 : (void *)1);
 #endif
             b = g_00693970 + q * 0xC0 + 0x100C0 + 0x80;
-            m = *(short *)(b + 6) / *(short *)(s + 0xC4);
+            pc = (short *)(s + 0xC4);
+            m = *(short *)(b + 6) / *pc;
             func_0019B4F0(p, 1);
-            if (m < *(short *)(b + 6) / *(short *)(s + 0xC4))
+            if (m < *(short *)(b + 6) / *pc)
                 func_0025CD50(p);
             func_0019BD90(p);
             func_0019CB90(p);
@@ -1318,7 +1327,8 @@ void func_0019EBA0(int p, u32 n)
             int q;
             u8 k;
             short *b;
-            short l, m;
+            short l;
+            short m;
 
 #ifdef SW2E_PC
             q = p != 0;

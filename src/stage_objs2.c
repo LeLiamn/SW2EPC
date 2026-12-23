@@ -84,15 +84,15 @@ void func_002A5B10(u32 h);
 /* A point of a drawn line (func_002CC9B0): position and colour. */
 typedef struct {
     int x, y, z;
-    u8 rgba[4];
+    u8 r, g, b, a;               /* colour (separate bytes: the copies go field by field) */
 } LinePoint;
 
-/* 0x002B8790, 0x248 bytes. Draws a map screen's frame, a line across it (func_002CC9B0) and
+/* 0x002B8790, 0x248 bytes, matching. Draws a map screen's frame, a line across it (func_002CC9B0) and
  * its corners. */
 int func_002B8790(u8 *t)
 {
-    LinePoint a = { 0, 0xBF, 0, { 0xFF, 0xFF, 0xFF, 0x80 } };     /* (template at 0x004121D0) */
-    LinePoint b = { 0x200, 0xBF, 0, { 0xFF, 0xFF, 0xFF, 0x80 } }; /* (template at 0x004121E0) */
+    LinePoint a = { 0, 0xBF, 0, 0xFF, 0xFF, 0xFF, 0x80 };     /* (template at 0x004121D0) */
+    LinePoint b = { 0x200, 0xBF, 0, 0xFF, 0xFF, 0xFF, 0x80 }; /* (template at 0x004121E0) */
 
     func_001ABE40(t, 0x35, 0x58, 0x48, 0, 0x150, 0x90, 0x80, 2, 0);
     func_002CC9B0((int *)&a, (int *)&b, 2);
@@ -625,36 +625,6 @@ void func_002C2D80(int *rec, u32 size)
             g_0045D5BC++;
         }
         rec += 0x10;
-    }
-}
-
-/* 0x002C2E50, 0x90 bytes, matching. Drops the models of the objects at the height of `u`. */
-void func_002C2E50(u8 *u)
-{
-    u32 k;
-    u32 n;
-    u8 *a;
-    u8 *b;
-    float lo;
-    float y;
-    float top;
-
-    n = g_0045D5BC;
-    for (k = 0; k < n; k++) {
-        a = g_00795690[k];
-        b = g_00795610[k];
-        lo = *(float *)(a + 0x10);
-        top = lo + *(float *)(a + 0x14);
-        y = *(float *)(u + 4);
-        if (lo < y && y <= top) {
-            u8 *o = PS2_LOADP(u8 *, (b + 8));
-
-            if (o != 0)
-                *(u32 *)(o + 0x38) |= 8;
-            o = PS2_LOADP(u8 *, (b + 0xC));
-            if (o != 0)
-                *(u32 *)(o + 0x38) |= 8;
-        }
     }
 }
 

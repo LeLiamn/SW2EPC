@@ -548,7 +548,7 @@ extern u8 g_0076EC60[0x40];
 
 extern u8 g_0076F790[0x2C];
 
-extern u8 g_0076F8C0[0x4];
+extern u8 g_0076F8C0[];
 
 extern u8 g_00772674[0x8];
 
@@ -2876,90 +2876,36 @@ void func_002688F0(int param_1)
 
 
 
-/* 0x0027F6F0, 0x108 bytes. */
-
+/* 0x0027F6F0, 0x108 bytes, matching. Takes the map's state back from a save point (the reverse of
+ * 0x0027F800): per stage unit its flag bits 0, 1, 2, 3 and 6 move from +0x69 into the list at
+ * 0x0076F8C0 (g_0045D54C) and are cleared; the map objects' states come from save block 6
+ * (g_0045D548), whose byte +0xFA goes to 0x0045D544; then the battle objects are
+ * emptied (0x00247AF0). */
 void func_0027F6F0(void)
-
 {
+    u32 n = func_00196A10(), k;
 
-    int bVar1;
+    g_0045D54C = (int)PS2_ADDR(g_0076F8C0);
+    for (k = 0; k < n; k++) {
+        u8 *p = (u8 *)PS2_PTR(g_700001D0) + k * 0x70;
+        u8 f = p[0x69], b = 0;
 
-    int bVar4;
-
-    u8 * iVar5;
-
-    int iVar6;
-
-    u32 uVar2;
-
-    u32 uVar3;
-
-
-
-  
-
-  uVar2 = func_00196A10();
-
-  uVar3 = 0;
-
-  g_0045D54C = 0x76f8c0;
-
-  if (uVar2 != 0) {
-
-    iVar6 = 0;
-
-    do {
-
-      iVar5 = (u8 *)PS2_PTR(g_700001D0 + iVar6);
-
-      bVar1 = *(u8 *)(iVar5 + 0x69);
-
-      bVar4 = (bVar1 & 1) != 0;
-
-      if ((bVar1 & 2) != 0) {
-
-        bVar4 = bVar4 | 2;
-
-      }
-
-      if ((bVar1 & 4) != 0) {
-
-        bVar4 = bVar4 | 4;
-
-      }
-
-      if ((bVar1 & 0x40) != 0) {
-
-        bVar4 = bVar4 | 0x40;
-
-      }
-
-      if ((bVar1 & 8) != 0) {
-
-        bVar4 = bVar4 | 8;
-
-      }
-
-      *(u8 *)(iVar5 + 0x69) = *(u8 *)(iVar5 + 0x69) & 0xb0;
-
-      *(u8 *)(g_0076F8C0 + uVar3) = bVar4;
-
-      uVar3 = uVar3 + 1;
-
-      iVar6 = iVar6 + 0x70;
-
-    } while (uVar3 < uVar2);
-
-  }
-
-  g_0045D548 = func_002EFB00(6);
-
-  func_00118AC0(PS2_PTR((int)register0x000001c0 + -0x76ac),(unsigned char *)PS2_PTR(g_0045D548 + 0xfa),1);
-
-  func_00247AF0();
-
-  return;
-
+        if ((f & 1) != 0)
+            b |= 1;
+        if ((f & 2) != 0)
+            b |= 2;
+        if ((f & 4) != 0)
+            b |= 4;
+        if ((f & 0x40) != 0)
+            b |= 0x40;
+        if ((f & 8) != 0)
+            b |= 8;
+        p[0x69] &= 0xB0;
+        *(u8 *)PS2_PTR(g_0045D54C + k) = b;
+    }
+    g_0045D548 = func_002EFB00(6);
+    func_00118AC0((u32 *)&g_0045D544, (u8 *)PS2_PTR(g_0045D548 + 0xFA), 1);
+    func_00247AF0();
 }
 
 
@@ -3695,20 +3641,20 @@ static inline int edit_range_370A00(int o)
 void func_00370A00(void)
 {
     int last;
-    int forces[0x1C];
-    int np;
-    int n;
     int b;
+    int forces[0x1C];
+    int provs[0x1C];
     int cnt;
-    u32 *all;
+    int n;
     int own;
     int i;
-    int provs[0x1C];
     int a;
-    int p;
     int k;
-    int f;
+    int np;
+    u32 *all;
     int list[0x1A0];
+    int p;
+    int f;
 
     all = func_002F7B10();
     if ((np = func_003704C0(provs)) == 0)

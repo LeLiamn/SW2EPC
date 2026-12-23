@@ -2771,9 +2771,7 @@ int func_00302630(int f)
     if (officer_ok2(best)) {
         pct = func_00308BF0(best, f) * 0x82 / 100;
         pct = pct < 100 ? pct : 100;
-        if (func_0030CB50(pct) != 0)
-            return best;
-        best = -1;
+        best = func_0030CB50(pct) != 0 ? best : -1;
         return best;
     }
     return -1;
@@ -2966,12 +2964,24 @@ static inline int officer_ok(int i)
     return ok;
 }
 
-/* 0x003030C0, 0x354 bytes. The enemy officer force `f` would recruit away (as func_00302630,
+/* 0x003030C0, 0x354 bytes, matching. The enemy officer force `f` would recruit away (as func_00302630,
  * only in regions with an officer not tied to its leader; the player's force needs room; the
  * computer takes the first of each region's sorted list and has double chance). */
 int func_003030C0(int f)
 {
-    int l[28], reg[28], player, plan, n, m, c, x, y, z, top, best;
+    int l[28];
+    int reg[28];
+    int player;
+    int plan;
+    int n;
+    int m;
+    int c;
+    int x;
+    int best;
+    int y;
+    int z;
+    int top;
+    int v;
     u32 *o;
 
     func_002F7B10();
@@ -3008,8 +3018,6 @@ int func_003030C0(int f)
                 continue;
             }
             for (z = 0; z < c; z++, o++) {
-                int v;
-
                 if ((v = func_002F3770(*o)) != 0 && (!officer_ok2(best) || v > top || (v == top && func_0030CB50(0x32) != 0))) {
                     best = *o;
                     top = v;
@@ -3025,9 +3033,7 @@ int func_003030C0(int f)
             pct <<= 1;
         pct = pct * 0x82 / 100;
         pct = pct < 100 ? pct : 100;
-        if (func_0030CB50(pct) != 0)
-            return best;
-        best = -1;
+        best = func_0030CB50(pct) != 0 ? best : -1;
         return best;
     }
     return -1;
@@ -4032,10 +4038,16 @@ int func_00305ED0(int f, int large, int *r, int n, int *mark, int total, int hav
 /* 0x00306140, 0x3DC bytes. Force `f`'s region with officers to spare, one of them needed in
  * group `l` (`m`): inside regions first, then (large forces) second-line ones, then the most
  * officers, then the most troops; 0x19 for none. */
+#pragma push
+#pragma opt_unroll_loops on
 int func_00306140(int f, int large, int *r, int n, int *mark, int total, int have, u32 *l, int m)
 {
-    u32 o8[8], top = 0;
-    int best = 0x19, cnt = 0, k, j;
+    u32 o8[8];
+    int best;
+    int cnt;
+    int k;
+    int top;
+    int j;
 
     func_002F7B10();
     o8[0] = 0x19F;
@@ -4044,10 +4056,14 @@ int func_00306140(int f, int large, int *r, int n, int *mark, int total, int hav
     o8[3] = 0x19F;
     o8[4] = 0x19F;
     o8[5] = 0x19F;
-    for (k = 0; k < n; k++, r++) {
+    best = 0x19;
+    cnt = 0;
+    top = 0;
+    for (k = 0; k < n; r++, k++) {
         int g = *r, want, c;
         int *p;
-        u32 v, *o;
+        int v;
+        u32 *o;
 
         if (!IS_FORCE(g) || func_0030AFF0(g) != f)
             continue;
@@ -4064,12 +4080,26 @@ int func_00306140(int f, int large, int *r, int n, int *mark, int total, int hav
             continue;
         v = *p == 3 ? 10 : 0;
         if (!IS_FORCE(best) || top < v) {
-            top = v;
             best = g;
             cnt = c;
+            top = v;
         } else if (v == top) {
-            u32 a = large == 0 ? 0 : mark[best] == 2 ? 10 : 0;
-            u32 b = large == 0 ? 0 : *p == 2 ? 10 : 0;
+            int a, b;
+
+            if (large != 0) {
+                if (mark[best] != 2)
+                    a = 0;
+                else
+                    a = 10;
+            } else
+                a = 0;
+            if (large != 0) {
+                if (*p != 2)
+                    b = 0;
+                else
+                    b = 10;
+            } else
+                b = 0;
 
             if (a < b) {
                 best = g;
@@ -4089,6 +4119,7 @@ int func_00306140(int f, int large, int *r, int n, int *mark, int total, int hav
     }
     return best;
 }
+#pragma pop
 
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 
@@ -5566,7 +5597,7 @@ int func_0030A470(int a, int b)
 {
     int reg[28];
     u32 l[8], *o, *first;
-    int home, n, m, k, r = 0, bad;
+    int home, r = 0, n, m, k, bad;
 
     first = func_002F7B10();
     home = func_002FB2D0(b);
@@ -5626,7 +5657,7 @@ int func_0030A470(int a, int b)
         func_003A7D90();
     }
     if (r == 0)
-        r = func_0030A030(b, a);
+        return func_0030A030(b, a);
     return r;
 }
 #pragma pop

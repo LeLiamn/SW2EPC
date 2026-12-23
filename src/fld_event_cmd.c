@@ -374,7 +374,7 @@ void func_00356750(EvCmd *c)
 /* Three window kinds, copied as floats by the original (a struct copy). */
 typedef union { float f[3]; u32 w[3]; } Kinds3;
 
-/* 0x00356860, 0x13C bytes. Command 7: the same in one of three windows (bits 14-15). */
+/* 0x00356860, 0x13C bytes, matching. Command 7: the same in one of three windows (bits 14-15). */
 void func_00356860(EvCmd *c)
 {
     MsgFmt *m = (MsgFmt *)g_005BBF18;
@@ -384,13 +384,14 @@ void func_00356860(EvCmd *c)
     Kinds3 kinds;
     char buf[264];
     char a[32];
-    u32 k = v & 0xFF;
+    u32 k;
     u16 ib = c->c;
     char b[32];
     char *text = m->text;
     int w;
 
     kinds = *(Kinds3 *)g_00415708;
+    k = v & 0xFF;
     w = (int)(v & 0xC000) >> 0xE;
     func_00356450((int)(v & 0x700) >> 8, c->b, &ca, a);
     func_00356450((int)(v & 0x3800) >> 0xB, ib, &cb, b);
@@ -408,16 +409,17 @@ void func_00356860(EvCmd *c)
 void func_003569A0(EvCmd *c)
 {
     u32 fl = c->c;
+    u32 b = c->b;
     u32 ln = c->a;
-    u8 *u = UNIT(c->b), *o = PS2_LOADP(u8 *, (u + 8));
+    u32 lo = fl & 3;
+    int f4 = (int)(fl & 4) >> 2;
+    int f8 = (int)(fl & 8) >> 3;
+    u8 *u = UNIT(b), *o = PS2_LOADP(u8 *, (u + 8));
     int idx = (o - g_005BA6A0) / 0x2C;
     u32 kind = o[5];
     MsgFmt *m = (MsgFmt *)g_005BBF18;
     char *text = m->text;
     char buf[256];
-    int f4 = (int)(fl & 4) >> 2;
-    u32 lo = fl & 3;
-    int f8 = (int)(fl & 8) >> 3;
 
     if (kind > 0x21)
         kind -= 9;

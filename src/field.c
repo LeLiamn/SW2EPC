@@ -300,6 +300,9 @@ void func_0018D460(u8 *map);
 void func_0018D9B0(u8 *map);
 void func_00214FC0(u8 *map);
 
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
 /* 0x0018CAB0, 0x2E8 bytes. Opens map file `d` (`size` bytes) into `map`: its four tables (the
  * provinces last), the province tables (+8, +0xC: n x n), a 0x14000-byte work area (+0xF4),
  * the up to three map parts (+0x70: their offsets in 5000-unit cells, from the first province
@@ -361,6 +364,7 @@ void func_0018CAB0(u8 *map, u32 *d, u32 size)
     func_0034FDF0(map);
     func_003535B0(map);
 }
+#pragma pop
 
 /* 0x0018CDA0, 0x60 bytes, matching. Frees a map's tables and file. */
 void func_0018CDA0(u8 *map)
@@ -471,15 +475,20 @@ void func_0018D460(u8 *map)
 #pragma push
 #pragma opt_strength_reduction off
 #pragma opt_common_subs off
-/* 0x0018D9B0, 0xA4 bytes. Builds both sides' data (func_0018DA60) for every province. */
+#pragma opt_propagation off
+/* 0x0018D9B0, 0xA4 bytes, matching. Builds both sides' data (func_0018DA60) for every province. */
 void func_0018D9B0(u8 *map)
 {
-    u8 i;
+    u32 i;
     int s;
 
-    for (i = 0; i < U8(map, 0x54); i++) {
-        for (s = 0; s < 2; s++)
-            func_0018DA60(map, PTR(map, 0x50) + i * 0x88, s);
+    i = 0;
+    if (U8(map, 0x54) > 0) {
+        do {
+            for (s = 0; s < 2; s++)
+                func_0018DA60(map, PTR(map, 0x50) + (u8)i * 0x88, s);
+            i = (u8)(i + 1);
+        } while ((int)i < U8(map, 0x54));
     }
 }
 #pragma pop
@@ -533,30 +542,34 @@ void func_0018E060(u8 *map, u32 from, u32 via, int kind)
     }
 }
 
-/* 0x0018E210, 0x13C bytes. The map's gates (+0x10A their count, +0x10C their table) for map
+/* 0x0018E210, 0x13C bytes, matching. The map's gates (+0x10A their count, +0x10C their table) for map
  * `m` (in mode 2 found by (m - 0x20) % 0x46). */
+static inline u8 gate_count2(int k) { return k < 0x14 ? g_00446330[k] : 0; }
+static inline u8 *gate_table2(int k) { return k < 0x14 ? g_00414180[k] : 0; }
+static inline u8 gate_count(int m) { return m < 0x27 ? g_00445AA0[m] : 0; }
+static inline u8 *gate_table(int m) { return m < 0x27 ? g_004140B0[m] : 0; }
 void func_0018E210(u8 *map, int m)
 {
     if (g_00669DB8[0] == 2) {
         int k;
 
         for (k = 0; k < 0x14; k++) {
-            if ((u32)((m - 0x20) % 0x46) == g_00446310[k])
+            if ((m - 0x20) % 0x46 == g_00446310[k])
                 break;
         }
-        if (k < 0 || k > 0x13) {
+        if (k >= 0 && k < 0x14) {
+            U8(map, 0x10A) = gate_count2(k);
+            PTR_SET(map, 0x10C, gate_table2(k));
+        } else {
             U8(map, 0x10A) = 0;
             PTR_SET(map, 0x10C, 0);
-        } else {
-            U8(map, 0x10A) = g_00446330[k];
-            PTR_SET(map, 0x10C, g_00414180[k]);
         }
-    } else if (m < 0 || m > 0x26) {
+    } else if (m >= 0 && m < 0x27) {
+        U8(map, 0x10A) = gate_count(m);
+        PTR_SET(map, 0x10C, gate_table(m));
+    } else {
         U8(map, 0x10A) = 0;
         PTR_SET(map, 0x10C, 0);
-    } else {
-        U8(map, 0x10A) = g_00445AA0[m];
-        PTR_SET(map, 0x10C, g_004140B0[m]);
     }
 }
 
@@ -594,6 +607,8 @@ static inline void gate_bit(u32 k, int on)
     }
 }
 
+#pragma push
+#pragma opt_strength_reduction off
 /* 0x0018E6C0, 0x1B0 bytes. Opens (`open`) or closes the free doors (flags 0x60): their
  * province blocked (0x1000000) or back to its file state; their bits. */
 void func_0018E6C0(int open)
@@ -617,6 +632,7 @@ void func_0018E6C0(int open)
         }
     }
 }
+#pragma pop
 
 /* Updates the free gates whose test (`test`) changed (shown ones open the doors). The open bits
  * are the mini-map objects' (0x0073DA20, 0x290 bytes per player, bits at +0x278). */
@@ -1431,39 +1447,47 @@ void func_00190860(u8 *a, u8 *b, u32 k, int mask, int on)
 #undef province_at_1906B0
 }
 
-/* 0x00190990, 0x180 bytes. The terrain of the province at `cell` (+0xC, 0xF none); a named
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
+/* 0x00190990, 0x180 bytes, matching. The terrain of the province at `cell` (+0xC, 0xF none); a named
  * province without one takes the first linked neighbour's (links 0, 2, 4, 6 with flags 0x11). */
-char func_00190990(u8 *cell)
+int func_00190990(u8 *cell)
 {
-    u8 *e = province_at(g_0045D2F0, cell), *r;
-    char t;
+    u8 *m = g_0045D2F0;
+    u8 *e = province_at(m, cell), *r;
+    int t;
     int k;
 
     if (e == 0)
         return 0xF;
     r = PTR(e, 0);
-    t = (char)U8(r, 0xC);
-    if (t == 0xF && (char)U8(r, 8) != -1) {
+    t = U8(r, 0xC);
+    if (t == 0xF && U8(r, 8) != 0xFF) {
         for (k = 0; k < 4; k++) {
-            if (U8(e, k * 2 + 0x18) & 0x11) {
+            int d = k * 2;
+
+            if ((U8(e + d, 0x18) & 0x11) != 0) {
                 u8 c[2], *n;
 
-                c[0] = U8(r, 4) + g_00424EF0[k * 2];
-                c[1] = U8(r, 5) + g_00424F10[k * 2];
-                n = province_at(g_0045D2F0, c);
-                if (n == 0)
-                    return 0xF;
-                return (char)U8(PTR(n, 0), 0xC);
+                *(u16 *)c = *(u16 *)(r + 4);
+                c[0] = c[0] + g_00424EF0[d];
+                c[1] = c[1] + g_00424F10[d];
+                n = province_at(m, c);
+                if (n != 0)
+                    t = U8(PTR(n, 0), 0xC);
+                break;
             }
         }
     }
     return t;
 }
+#pragma pop
 
-char func_00190990(u8 *cell);
+int func_00190990(u8 *cell);
 
 /* 0x00190B10, 0x80 bytes, matching. The terrain at a point (func_00191200's 5000-unit cell). */
-char func_00190B10(void *a)
+int func_00190B10(void *a)
 {
     float p[2];
     u8 c[2];

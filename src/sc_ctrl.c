@@ -1663,17 +1663,6 @@ extern int g_00669F9C[];                 /* the battle's frame counter */
 
 #define OBJ(i) (g_005BA7E8 + (i) * 0x170)
 
-/* A marker's sprite pair cleared. */
-static inline void marker_sprite_clear(u8 *s)
-{
-    *(unsigned long long *)(s + 0xABB0) = 0;
-    *(unsigned long long *)(s + 0xABC0) = 0;
-    *(unsigned long long *)(s + 0xAC00) = 0;
-    *(unsigned long long *)(s + 0xAC10) = 0;
-    *(unsigned long long *)(s + 0xAC50) = 0;
-    *(unsigned long long *)(s + 0xAC60) = 0;
-}
-
 /* A map marker cleared (its point at (-1, -1)). */
 static inline void marker_clear(u8 *m)
 {
@@ -1686,27 +1675,57 @@ static inline void marker_clear(u8 *m)
     U32(m, 0x18) = 0;
 }
 
+/* The two players' mini-map blocks (0x0073DA20 + p * 0x290): +8 / +0xC the marker sprites (PS2
+ * addresses), +0x160 the 8 map markers. */
+typedef struct {
+    u8 unknown_0[8];
+    u32 sprites[2];                     /* the marker sprites (PS2 addresses) */
+    u8 unknown_10[0x150];
+    u8 markers[8][0x1C];                /* the map markers */
+    u8 unknown_240[0x50];
+} MapBlock;
+extern MapBlock g_0073DA20[2];
+
+/* A marker's sprite pair cleared (three qword pairs, 0x50 apart). */
+static inline void marker_sprite_clear(u8 *s)
+{
+    unsigned long long *a = (unsigned long long *)(s + 0xABB0);
+    unsigned long long *b = (unsigned long long *)(s + 0xABC0);
+
+    a[0] = 0;
+    b[0] = 0;
+    a[10] = 0;
+    b[10] = 0;
+    a[20] = 0;
+    b[20] = 0;
+}
+
+#pragma push
+#pragma opt_unroll_loops off
 /* 0x0018A870, 0x198 bytes. Takes the objective markers off the map (both players'). */
-void func_0018A870(u8 *m)
+static void func_0018A870(u8 *m)
 {
     u32 k;
+    MapBlock *a = &g_0073DA20[0], *b = &g_0073DA20[1];
 
     for (k = 0; k < 8; k++, m += 4) {
         int s = S32(m, 0x1704);
 
-        if (s != -1) {
-            marker_clear(g_0073DB80[s]);
-            marker_sprite_clear(g_0073DA28 + s * 0xF0);
-            marker_sprite_clear(g_0073DA2C + s * 0xF0);
+        if ((u8)(~s != 0)) {
+            marker_clear(a->markers[s]);
+            marker_sprite_clear((u8 *)PS2_PTR(a->sprites[0]) + s * 0xF0);
+            marker_sprite_clear((u8 *)PS2_PTR(a->sprites[1]) + s * 0xF0);
+            s = *(volatile int *)(m + 0x1704);
             if (g_00669F60[0] & 2) {
-                marker_clear(g_0073DE10[S32(m, 0x1704)]);
-                marker_sprite_clear(g_0073DCB8 + S32(m, 0x1704) * 0xF0);
-                marker_sprite_clear(g_0073DCBC + S32(m, 0x1704) * 0xF0);
+                marker_clear(b->markers[s]);
+                marker_sprite_clear((u8 *)PS2_PTR(b->sprites[0]) + s * 0xF0);
+                marker_sprite_clear((u8 *)PS2_PTR(b->sprites[1]) + s * 0xF0);
             }
-            S32(m, 0x1704) = -1;
+            *(volatile int *)(m + 0x1704) = -1;
         }
     }
 }
+#pragma pop
 
 /* A free marker (the first unused, else the oldest one), taken. */
 static inline int take_marker(u8 (*mk)[0x1C])
@@ -1730,7 +1749,7 @@ static inline int take_marker(u8 (*mk)[0x1C])
 }
 
 /* 0x0018AA10, 0x140 bytes. Gives objective `r`'s officers markers on the map. */
-void func_0018AA10(u8 *m, u8 *r)
+static void func_0018AA10(u8 *m, u8 *r)
 {
     u32 n = U8(r, 0xD), k;
 
@@ -1741,10 +1760,10 @@ void func_0018AA10(u8 *m, u8 *r)
     }
 }
 
-/* 0x0018AB50, 0x58 bytes. Makes objective `i` the current one. */
-void func_0018AB50(u8 *m, int i)
+/* 0x0018AB50, 0x58 bytes, matching. Makes objective `i` the current one. */
+static void func_0018AB50(u8 *m, int i)
 {
-    if (*(u32 *)(m + 0x1724) < 0x10)
+    if ((u8)(*(u32 *)(m + 0x1724) < 0x10))
         func_0018A870(m);
     *(int *)(m + 0x1724) = i;
     *(u32 *)(m + 0x1728) = 0;
@@ -1868,7 +1887,7 @@ void func_0018AE70(u8 id, char *text)
 
 #pragma push
 #pragma opt_propagation off
-/* 0x0018AEB0, 0x7C bytes. Adds objective `id` of kind `kind` with its text, and makes it the
+/* 0x0018AEB0, 0x7C bytes, matching. Adds objective `id` of kind `kind` with its text, and makes it the
  * current one. */
 void func_0018AEB0(u8 id, int kind, int e, char *text)
 {
@@ -1892,6 +1911,266 @@ void func_0018AEB0(u8 id, int kind, int e, char *text)
 }
 #pragma pop
 
+/* Used by 0x0018AF30 (byte views of the objectives, officers and map markers). */
+extern u32 g_005BBF0C, g_005BBF10;       /* (objectives +0x1724, +0x1728) */
+extern u8 g_005BA7EB[0x4];
+extern u8 g_005BA7F4[0x4];
+extern u8 g_005BA7F5[0x4];
+extern u8 g_006939E9[0x4];
+extern u8 g_006939F0[0x4];
+extern u8 g_0073DB84[0x4];
+extern u8 g_0073DB88[0x4];
+extern u8 g_0073DB8C[0x4];
+extern u8 g_0073DB90[0x4];
+extern u8 g_0073DB94[0x4];
+extern u8 g_0073DB98[0x4];
+extern u8 g_0073DE14[0x4];
+extern u8 g_0073DE18[0x4];
+extern u8 g_0073DE1C[0x4];
+extern u8 g_0073DE20[0x4];
+extern u8 g_0073DE24[0x4];
+extern u8 g_0073DE28[0x4];
+#define g_70000150 (*(int *)PS2_PTR(0x70000150))   /* (scratchpad) */
+#ifndef ABS
+#define ABS(x) ((x) < 0 ? -(x) : (x))
+#endif
+
+#pragma push
+#pragma opt_unroll_loops off
+/* 0x0018AF30, 0x8D4 bytes. The objectives' markers on the map, per frame: the current one
+ * (moving on to the next one when it is finished or after 100 frames), its points blinking on
+ * both players' maps, its officers followed. (Moved here from the generated files.) */
+void func_0018AF30(void)
+{
+    int bVar1;
+    int bVar2;
+    int bVar3;
+    float fStack_4;
+    float fStack_8;
+    float fVar17;
+    float fVar18;
+    float fVar19;
+    int iVar11;
+    u8 * iVar12;
+    int iVar13;
+    u8 * iVar14;
+    u8 * iVar15;
+    int iVar5;
+    int iVar6;
+    float * pfVar9;
+    u32 * puVar10;
+    u32 uVar16;
+    u32 uVar20;
+    unsigned long long uVar4;
+    u32 uVar7;
+    u32 uVar8;
+  iVar15 = g_005BA7E8;
+  if (g_005BBF0C < 0x10) {
+    iVar5 = g_005BBF0C * 0x170;
+    if ((*(char *)(g_005BA7EB + iVar5) != '\0') ||
+       (g_005BBF10 = g_005BBF10 + 1, 99 < g_005BBF10)) {
+      uVar4 = func_0018ABB0((unsigned char *)PS2_PTR(0x5ba7e8));
+      if (0xf < uVar4) {
+        func_0018A870((unsigned char *)PS2_PTR(0x5ba7e8));
+        g_005BBF0C = 0x10;
+        return;
+      }
+      func_0018AB50((unsigned char *)PS2_PTR(0x5ba7e8), uVar4);
+      iVar5 = uVar4;               /* (the original reads v0 left by the call: the index) */
+      iVar5 = iVar5 * 0x170;
+    }
+    iVar14 = (u8 *)PS2_PTR(iVar5 + 0x5ba7e8);
+    bVar1 = *(u8 *)(g_005BA7F4 + iVar5);
+    pfVar9 = (float *)PS2_PTR((iVar5 + 0x5ba7f8));
+    uVar16 = 0;
+    if (bVar1 != 0) {
+      do {
+        func_001F0960(pfVar9,&fStack_4,&fStack_8);
+        iVar11 = 0;
+        iVar12 = (u8 *)g_0073DA20;
+        do {
+          bVar2 = *(u8 *)(iVar12 + 0x283);
+          if ((bVar2 & 1) == 0) {
+            iVar13 = *(int *)(iVar12 + g_70000150 * 4 + 8) + 0xb300;
+            if (((g_00669F60[0] & 2) != 0) || (iVar11 != 1)) {
+              iVar6 = 0;
+              do {
+                if (*(long long *)((u8 *)PS2_PTR(iVar13) + 0x30) == 0) break;
+                iVar6 = iVar6 + 1;
+                iVar13 = iVar13 + 0x50;
+              } while (iVar6 < 8);
+              if (((bVar2 & 1) == 0) ||
+                 (fVar18 = fStack_8 - *(float *)(iVar12 + 0x264),
+                 fVar17 = fStack_4 - *(float *)(iVar12 + 0x260),
+                 fVar19 = 50.0f / *(float *)(iVar12 + 0x244),
+                 fVar17 * fVar17 + fVar18 * fVar18 < fVar19 * fVar19)) {
+                fVar18 = fStack_4 * *(float *)(iVar12 + 0x244) + *(float *)(iVar12 + 0x250) + 0.0f;
+                fVar19 = (*(float *)(iVar12 + 0x254) + 0.0f) - fStack_8 * *(float *)(iVar12 + 0x244);
+                iVar6 = func_001020C0();
+                fVar17 = ABS(((float)(iVar6 % 0x4b) * 2.0f) / 75.0f - 1.0f) * 84.0f;
+                *(unsigned long long *)((u8 *)PS2_PTR(iVar13) + 0x30) =
+                     (long long)((int)(fVar18 - 7.5f) * 0x10 + 0x7000) |
+                     (long long)((int)((fVar19 - 7.5f) * 1.1666666f) * 8 + 0x7900) << 0x10 | 0xfffb00000000
+                ;
+                *(unsigned long long *)((u8 *)PS2_PTR(iVar13) + 0x40) =
+                     (long long)((int)(fVar18 + 7.5f) * 0x10 + 0x7000) |
+                     (long long)((int)((fVar19 + 7.5f) * 1.1666666f) * 8 + 0x7900) << 0x10 | 0xfffb00000000
+                ;
+                if (2.1474836e+09f <= fVar17) {
+                  fVar17 = fVar17 - 2.1474836e+09f;
+                }
+                *(unsigned long long *)((u8 *)PS2_PTR(iVar13) + 0x20) = ((long long)(int)fVar17 & 0xffU) << 0x18 | 0x3f80000000dddddd
+                ;
+              }
+            }
+          }
+          else {
+            iVar13 = *(int *)(iVar12 + g_70000150 * 4 + 8) + 0xb300;
+            if (((g_00669F60[0] & 2) != 0) || (iVar11 != 1)) {
+              iVar6 = 0;
+              do {
+                if (*(long long *)((u8 *)PS2_PTR(iVar13) + 0x30) == 0) break;
+                iVar6 = iVar6 + 1;
+                iVar13 = iVar13 + 0x50;
+              } while (iVar6 < 8);
+              if (((bVar2 & 1) == 0) ||
+                 (fVar18 = pfVar9[1] - *(float *)(iVar12 + 0x264),
+                 fVar17 = *pfVar9 - *(float *)(iVar12 + 0x260),
+                 fVar19 = 50.0f / *(float *)(iVar12 + 0x244),
+                 fVar17 * fVar17 + fVar18 * fVar18 < fVar19 * fVar19)) {
+                fVar18 = *pfVar9 * *(float *)(iVar12 + 0x244) + *(float *)(iVar12 + 0x250) + 0.0f;
+                fVar19 = (*(float *)(iVar12 + 0x254) + 0.0f) - pfVar9[1] * *(float *)(iVar12 + 0x244)
+                ;
+                iVar6 = func_001020C0();
+                fVar17 = ABS(((float)(iVar6 % 0x4b) * 2.0f) / 75.0f - 1.0f) * 84.0f;
+                *(unsigned long long *)((u8 *)PS2_PTR(iVar13) + 0x30) =
+                     (long long)((int)(fVar18 - 7.5f) * 0x10 + 0x7000) |
+                     (long long)((int)((fVar19 - 7.5f) * 1.1666666f) * 8 + 0x7900) << 0x10 | 0xfffb00000000
+                ;
+                *(unsigned long long *)((u8 *)PS2_PTR(iVar13) + 0x40) =
+                     (long long)((int)(fVar18 + 7.5f) * 0x10 + 0x7000) |
+                     (long long)((int)((fVar19 + 7.5f) * 1.1666666f) * 8 + 0x7900) << 0x10 | 0xfffb00000000
+                ;
+                if (2.1474836e+09f <= fVar17) {
+                  fVar17 = fVar17 - 2.1474836e+09f;
+                }
+                *(unsigned long long *)((u8 *)PS2_PTR(iVar13) + 0x20) = ((long long)(int)fVar17 & 0xffU) << 0x18 | 0x3f80000000dddddd
+                ;
+              }
+            }
+          }
+          iVar11 = iVar11 + 1;
+          iVar12 = iVar12 + 0x290;
+        } while (iVar11 < 2);
+        uVar16 = uVar16 + 1;
+        pfVar9 = pfVar9 + 2;
+      } while (uVar16 < bVar1);
+    }
+    bVar1 = *(u8 *)(g_005BA7F5 + iVar5);
+    uVar16 = 0;
+    if (bVar1 != 0) {
+      do {
+        iVar5 = *(int *)(iVar15 + 0x1704);
+        iVar11 = *(int *)(iVar14 + 0x50) * 0x88;
+        uVar7 = *(u32 *)(g_006939F0 + iVar11);
+        bVar3 = 0;
+        if (((uVar7 & 1) != 0) && ((uVar7 & 0x8c40002) == 0)) {
+          bVar3 = 1;
+        }
+        if ((bVar3) && ((uVar7 & 4) == 0)) {
+          bVar2 = *(u8 *)(g_006939E9 + iVar11);
+          if ((uVar7 & 0x20000) == 0) {
+            puVar10 = (u32 *)PS2_PTR((iVar11 + 0x693998));
+          }
+          else {
+            puVar10 = (u32 *)PS2_PTR((iVar11 + 0x6939a0));
+          }
+          func_001F0960((float *)(puVar10),&fStack_4,&fStack_8);
+          iVar11 = 0;
+          iVar12 = (u8 *)g_0073DA20;
+          uVar8 = g_00669F60[0] & 2;
+          uVar7 = g_00669F60[0] & 2;
+          do {
+            if ((*(u8 *)(iVar12 + 0x283) & 1) == 0) {
+              if (((uVar7 != 0) || (iVar11 != 1)) &&
+                 (iVar13 = PS2_ADDR(iVar12 + iVar5 * 0x1c), 0 < *(int *)((u8 *)PS2_PTR(iVar13) + 0x160))) {
+                *(float *)((u8 *)PS2_PTR(iVar13) + 0x170) = fStack_4;
+                *(float *)((u8 *)PS2_PTR(iVar13) + 0x174) = fStack_8;
+                *(u32 *)((u8 *)PS2_PTR(iVar13) + 0x178) = (u32)bVar2;
+              }
+            }
+            else {
+              uVar20 = puVar10[1];
+              if (((uVar8 != 0) || (iVar11 != 1)) &&
+                 (iVar13 = PS2_ADDR(iVar12 + iVar5 * 0x1c), 0 < *(int *)((u8 *)PS2_PTR(iVar13) + 0x160))) {
+                *(u32 *)((u8 *)PS2_PTR(iVar13) + 0x170) = *puVar10;
+                *(u32 *)((u8 *)PS2_PTR(iVar13) + 0x174) = uVar20;
+                *(u32 *)((u8 *)PS2_PTR(iVar13) + 0x178) = (u32)bVar2;
+              }
+            }
+            iVar11 = iVar11 + 1;
+            iVar12 = iVar12 + 0x290;
+          } while (iVar11 < 2);
+        }
+        else if (iVar5 != -1) {
+          iVar11 = iVar5 * 0x1c;
+          *(u32 *)((u8 *)g_0073DB80 + iVar11) = 0;
+          *(u32 *)(g_0073DB84 + iVar11) = 0;
+          *(u32 *)(g_0073DB88 + iVar11) = 0;
+          *(u32 *)(g_0073DB8C + iVar11) = 0;
+          iVar5 = iVar5 * 0xf0;
+          *(u32 *)(g_0073DB90 + iVar11) = 0xbf800000;
+          *(u32 *)(g_0073DB94 + iVar11) = 0xbf800000;
+          *(u32 *)(g_0073DB98 + iVar11) = 0;
+          iVar12 = (u8 *)PS2_PTR(g_0073DA28_a + iVar5);
+          *(unsigned long long *)(iVar12 + 0xabb0) = 0;
+          *(unsigned long long *)(iVar12 + 0xabc0) = 0;
+          *(unsigned long long *)(iVar12 + 0xac00) = 0;
+          *(unsigned long long *)(iVar12 + 0xac10) = 0;
+          *(unsigned long long *)(iVar12 + 0xac50) = 0;
+          *(unsigned long long *)(iVar12 + 0xac60) = 0;
+          iVar12 = (u8 *)PS2_PTR(g_0073DA2C_a + iVar5);
+          *(unsigned long long *)(iVar12 + 0xabb0) = 0;
+          *(unsigned long long *)(iVar12 + 0xabc0) = 0;
+          *(unsigned long long *)(iVar12 + 0xac00) = 0;
+          *(unsigned long long *)(iVar12 + 0xac10) = 0;
+          *(unsigned long long *)(iVar12 + 0xac50) = 0;
+          *(unsigned long long *)(iVar12 + 0xac60) = 0;
+          if ((g_00669F60[0] & 2) != 0) {
+            *(u32 *)((u8 *)g_0073DE10 + iVar11) = 0;
+            *(u32 *)(g_0073DE14 + iVar11) = 0;
+            *(u32 *)(g_0073DE18 + iVar11) = 0;
+            *(u32 *)(g_0073DE1C + iVar11) = 0;
+            *(u32 *)(g_0073DE20 + iVar11) = 0xbf800000;
+            *(u32 *)(g_0073DE24 + iVar11) = 0xbf800000;
+            *(u32 *)(g_0073DE28 + iVar11) = 0;
+            iVar11 = g_0073DCB8_a + iVar5;
+            *(unsigned long long *)((u8 *)PS2_PTR(iVar11) + 0xabb0) = 0;
+            *(unsigned long long *)((u8 *)PS2_PTR(iVar11) + 0xabc0) = 0;
+            *(unsigned long long *)((u8 *)PS2_PTR(iVar11) + 0xac00) = 0;
+            *(unsigned long long *)((u8 *)PS2_PTR(iVar11) + 0xac10) = 0;
+            *(unsigned long long *)((u8 *)PS2_PTR(iVar11) + 0xac50) = 0;
+            *(unsigned long long *)((u8 *)PS2_PTR(iVar11) + 0xac60) = 0;
+            iVar5 = g_0073DCBC_a + iVar5;
+            *(unsigned long long *)((u8 *)PS2_PTR(iVar5) + 0xabb0) = 0;
+            *(unsigned long long *)((u8 *)PS2_PTR(iVar5) + 0xabc0) = 0;
+            *(unsigned long long *)((u8 *)PS2_PTR(iVar5) + 0xac00) = 0;
+            *(unsigned long long *)((u8 *)PS2_PTR(iVar5) + 0xac10) = 0;
+            *(unsigned long long *)((u8 *)PS2_PTR(iVar5) + 0xac50) = 0;
+            *(unsigned long long *)((u8 *)PS2_PTR(iVar5) + 0xac60) = 0;
+          }
+          *(u32 *)(iVar15 + 0x1704) = 0xffffffff;
+        }
+        uVar16 = uVar16 + 1;
+        iVar15 = iVar15 + 4;
+        iVar14 = iVar14 + 4;
+      } while (uVar16 < bVar1);
+    }
+  }
+  return;
+}
+#pragma pop
+
 /* Two officer lists shown in messages (0x005BC068 and 0x005BC104, 0x9C bytes): six ids, +0x18
  * a byte, +0x19 the list's number, +0x1C its text. */
 extern u8 g_005BC068[2][0x9C];
@@ -1899,7 +2178,6 @@ extern u8 g_0045CC98[3];                 /* (small data) the sides' text colours
 extern const char g_00424EA0[];          /* "%c%s"-like: a colour and a name */
 extern const char g_00424EB0[];          /* "" */
 
-extern u32 g_005BBF0C, g_005BBF10;       /* (objectives +0x1724, +0x1728) */
 extern int g_005BBEEC[8];                /* (objectives +0x1704) the markers in use */
 
 /* 0x0018B810, 0x38 bytes, matching. Restores the objectives from a save; returns the end. */

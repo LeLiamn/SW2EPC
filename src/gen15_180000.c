@@ -45,6 +45,10 @@ void func_002C5020(char *, int, int, int, int, int, float);
 #else
 #define CALL_002C5020(f, s, x, y, a, b, c) func_002C5020(f, s, x, y, a, b, c)
 #endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00279140   /* the original caller here passes the box as ints (lh) */
+void func_00279140(int, int, int, int, int, int);
+#endif
 #include "sw2e_protos.h"
 
 #define true 1
@@ -175,9 +179,17 @@ void func_00273D00(void)
     func_00278FC0(0x29, (short unsigned int *)(auStack_10), uStack_1, 0, 1);
 }
 
-/* 0x00273D50, 0xF0 bytes. */
+/* 0x00273D50, 0xF0 bytes, matching. Draws three menu windows (records at 0x0076F3D0 + 0x64, + 0x14,
+ * + 0x50) and the box at 0x0043FAB8 while the byte at 0x0076F3D4 is clear. */
+#ifndef SW2E_PC
+extern u8 g_0076F3D0_w[];            /* the menu window records (0x14 bytes each) */
+typedef struct { short x, y, w, h; } Box273;
+extern Box273 g_0043FAB8_b[];        /* a box */
+extern u8 g_0076F3D4_v[];            /* (= window records + 4) */
+#endif
 void func_00273D50(void)
 {
+#ifdef SW2E_PC
     u8 auStack_10[15];
     u8 auStack_18[8];
     u8 auStack_20[8];
@@ -192,6 +204,27 @@ void func_00273D50(void)
         func_001AE550(1.0f, g_0076F420, (short int *)(auStack_20), (u8 *)(&uStack_1), 0);
         func_00278FC0(3, (short unsigned int *)(auStack_20), uStack_1, 0, 1);
     }
+#else
+    u8 a[15];
+    u8 b[8];
+    u8 c[8];
+    u8 alpha;                          /* (sp+0x3F) count byte written by func_001AE550 */
+    u8 *w = g_0076F3D0_w;
+
+    if (g_0076F3D4_v[0] == 0) {
+        func_001AE550(1.0f, w + 0x64, (short *)a, &alpha, 1);
+        func_00278FC0(4, (unsigned short *)a, alpha, 0, 1);
+        func_001AE550(1.0f, w + 0x14, (short *)b, &alpha, 1);
+        func_00278FC0(0, (unsigned short *)b, alpha, 0, 1);
+        {
+            short *bx = (short *)g_0043FAB8_b;
+
+            func_00279140(bx[0], bx[1], 0, bx[2], bx[3], 1);
+        }
+        func_001AE550(1.0f, w + 0x50, (short *)c, &alpha, 0);
+        func_00278FC0(3, (unsigned short *)c, alpha, 0, 1);
+    }
+#endif
 }
 
 /* 0x00274400, 0xBC bytes, matching. */

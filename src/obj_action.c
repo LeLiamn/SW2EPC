@@ -680,7 +680,7 @@ void func_0027F430(void)
     func_00102EC0((unsigned char *)(g_0045D560));
 }
 
-/* 0x0027F460, 0x16C bytes. Resets the objects: the map's gates marked, no actions, every kind's
+/* 0x0027F460, 0x16C bytes, matching. Resets the objects: the map's gates marked, no actions, every kind's
  * own reset. */
 extern u8 g_0073DA20[];
 #pragma push
@@ -694,10 +694,8 @@ void func_0027F460(void)
 
     for (k = 0; k < n; k++) {
         if ((PS2_LOADP(u8 *, (s + 0x10C)))[k * 0xC + 0xB] != 0xFF) {
-            u8 b = 1 << (k % 8);
-
-            g_0073DA20[0x278 + (k >> 3)] |= b;
-            g_0073DA20[0x508 + (k >> 3)] |= b;
+            g_0073DA20[0x278 + (k >> 3)] |= (u8)(1 << (k % 8));
+            g_0073DA20[0x508 + (k >> 3)] |= (u8)(1 << (k % 8));
         }
     }
     func_00118850((unsigned char *)(g_0045D560), g_0045D564 << 2);

@@ -483,6 +483,27 @@ What makes the compiler produce the game's exact code, learnt so far:
   match outright once rewritten from the disassembly with real symbols instead of constant
   addresses: most of this pass's bytes came from such rewrites.
 
+### Rules found in the third 2026-12-23 pass (44.9 % -> 46.1 %)
+
+- A small inline helper that takes pointers to the caller's locals (`&v, &lim`) keeps them in
+  memory: make it a macro on the caller's variables.
+- Register rotations among locals: drop the initialisers, one declaration per line, assign in
+  statements, then search declaration orders; copying a parameter into a local helps too.
+- A value only passed on as a PS2 address is better typed `int` than as a pointer.
+- Initialised local structs copy field by field in declaration order: give colours separate byte
+  fields, not a `u8[4]`.
+- Convert a byte to float as `(float)(int)b`.
+- Two adjacent tables the original reaches as one object are written through one symbol with
+  offsets; a field at a small offset from a table symbol needs `p = &tab[i]; p->field` so the
+  offset is not folded into the relocation.
+- A loop entry test the original keeps (with a `nop` after the loop) comes back with
+  `#pragma opt_propagation off` (plus `opt_loop_invariants off` when constants get hoisted).
+- A base pointer local set before a loop (`u8 *c = g_X;`) reproduces bases the original keeps
+  in an s-register.
+- `x > K - 1` instead of `x >= K` when the original has `slti at`.
+- `match.py` masks relocated immediates: when several stores go to one symbol, also check the
+  relocation order against the original.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

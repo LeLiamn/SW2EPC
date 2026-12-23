@@ -79,6 +79,18 @@ void func_002C5020(char *, int, int, int, int, int, float);
 #define TEXT_AT(f, s, x, y, a, b, c) func_002C4F40(f, s, x, y, a, b, c)
 #define WIN_ANIM(f, w, p, a, z) func_001AE550(f, w, p, a, z)
 #endif
+#ifndef SW2E_PC
+/* 0x002BF9E0 calls these with the object first and the float last (a0 then f12). */
+#define SW2E_OWN_PROTO_func_001FBFB0
+int func_001FBFB0(int o, float f);
+#define SW2E_OWN_PROTO_func_001FF450
+void func_001FF450(unsigned char *o, float f);
+#define SW2E_OWN_PROTO_func_002BFAB0
+void func_002BFAB0(unsigned char *o, float f);
+#define CALL_FO(fn, f, o) fn(o, f)
+#else
+#define CALL_FO(fn, f, o) fn(f, o)
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -2743,32 +2755,38 @@ void func_002A86A0(int param_1)
 
 /* MISSING ['0x411ef0', '0x411ef4', '0x411ef8', '0x411efc', '0x411f00', '0x411f04'] */
 
-/* 0x002BF9E0, 0xD0 bytes. */
-void func_002BF9E0(int param_1, int param_2)
-{
-    int cVar1;
-    long long lVar2;
+/* The province records (0xC60 bytes each). */
+typedef struct {
+    u8 unknown_0[4];
+    u8 kind;
+    u8 unknown_5[0xC5B];
+} Province_2BF9E0;
+extern Province_2BF9E0 g_00796040[];
 
-  
-  if (((*(u32 *)(g_00669F60 + 0x0)) & 0x100000) == 0) {
-    lVar2 = PS2_ADDR(func_0027E660((unsigned char *)PS2_PTR(param_1)));
-    if (lVar2 != 0) {
-      cVar1 = *(char *)PS2_PTR(((u32)*(u8 *)PS2_PTR(((int)lVar2 + 10)) * 0xc60 + 0x796044));
-      if (cVar1 == '\x03') {
-        func_002BFAB0(param_1,(unsigned char *)PS2_PTR(param_2));
-      }
-      else {
-        if (cVar1 != '\x02') {
-          if (cVar1 != '\x01') {
-            return;
-          }
-          func_001FBFB0(param_1,param_2);
+/* 0x002BF9E0, 0xD0 bytes, matching. Map object handler (`f` in f12, object `o`): unless the battle flag
+ * 0x100000 is set, by the kind of the province of `o`'s record (func_0027E660, byte +10): 3 runs
+ * func_002BFAB0, 2 func_001FF450, 1 func_001FBFB0 then func_001FF450. */
+void func_002BF9E0(float f, u8 *o)
+{
+    u8 *r;
+
+    if (((*(u32 *)(g_00669F60 + 0x0)) & 0x100000) == 0) {
+        r = (u8 *)func_0027E660(o);
+        if (r != 0) {
+            Province_2BF9E0 *p = &g_00796040[r[10]];
+
+            switch (p->kind) {
+            case 1:
+                CALL_FO(func_001FBFB0, f, PS2_ADDR(o));
+            case 2:
+                CALL_FO(func_001FF450, f, o);
+                break;
+            case 3:
+                CALL_FO(func_002BFAB0, f, o);
+                break;
+            }
         }
-        func_001FF450(param_1,(unsigned char *)PS2_PTR(param_2));
-      }
     }
-  }
-  return;
 }
 
 /* MISSING ['0x795ff0', '0x795ff4', '0x795ff8', '0x795ffc'] */

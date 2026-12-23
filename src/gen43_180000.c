@@ -651,7 +651,7 @@ typedef struct {
 extern PadState_3DA g_00500700_p[];
 #define OL_PAD_BYTE(p, o) (((u8 *)g_00500700_p)[(p) * 0x88 + (o)])
 #define OL_PAD_READY(p) ((OL_PAD_BYTE(p, 0x64) & 1) ? (OL_PAD_BYTE(p, 0x65) & 1) == 1 : 0)
-#define OL_COLOUR(c) (g_0056CCA4_c[0] = g_0056CCA4_c[1] = g_0056CCA4_c[2] = g_0056CCA4_c[3] = (c))
+#define OL_COLOUR(c) (g_0056CCA4_c[0] = (c), g_0056CCA4_c[1] = (c), g_0056CCA4_c[2] = (c), g_0056CCA4_c[3] = (c))
 #define OL_SIZE(s) (g_0056CCC0_f[0] = (s), g_0056CCC4_f[0] = (s))
 static inline int ol_officer_ok(int i)
 {
@@ -680,7 +680,6 @@ void func_003DA1B0(void)
     int f;
     int ty;
     int port;
-    int tx;
     u16 *nm;
 
     w = (u8 *)func_00390940();
@@ -723,10 +722,10 @@ void func_003DA1B0(void)
             else
                 func_002C8AC0(bx, y, 0, 0x98, 0x14, 0x80, 2);
             nm = (u16 *)PS2_PTR(*(u32 *)g_005BA6A0 + func_002F27D0(v) * 0x2C);
+            v = box[0] + 0x2C;
             OL_COLOUR(6);
-            tx = box[0] + 0x2C;
             OL_SIZE(16.0f);
-            func_00146B40((const unsigned char *)func_0019B200(buf, nm[0], nm[1]), tx, ty, 0x7A, 0x10, 4, 0);
+            func_00146B40((const unsigned char *)func_0019B200(buf, nm[0], nm[1]), v, ty, 0x7A, 0x10, 4, 0);
             OL_SIZE(16.0f);
             OL_COLOUR(5);
         }
@@ -743,7 +742,7 @@ void func_003DA1B0(void)
     }
     if (n > 0) {
         func_003DC180(0x16, 0, box);
-        func_003819E0(func_0038F4A0(), rec[rec[5] * 0x19F + rec[0x10] + 0x26], box[0], 0x5C);
+        func_003819E0(func_0038F4A0(), ((int (*)[0x19F])(rec + 0x26))[rec[5]][rec[0x10]], box[0], 0x5C);
         func_003D9ED0(box[0], 0x5C);
         func_003DA010(box[0], 0x5C);
     }

@@ -518,76 +518,56 @@ void func_002039F0(u8 *param_1, int param_2)
   return;
 }
 
-/* 0x002072C0, 0x2D4 bytes. */
-void func_002072C0(u8 *param_1, int p1)
+/* 0x002072C0, 0x2D4 bytes, matching. Sends `obj`'s unit (+0x14) next to position `p1` (a PS2 address):
+ * from the 5000-unit cell of `p1`, tries the four neighbours (and the cell itself) from a random
+ * one, keeps the first free one (func_00190590, func_0018F6F0 < 3) where func_001F1640 finds a
+ * 1000-unit cell at distance 3-6 (func_0018C420) of `p1`'s; else a cell of `p1`'s own. */
+void func_002072C0(u8 *obj, int p1)
 {
-    int zb_10[4];
-    int zb_c[4];
-    int zb_8[4];
-    int zb_4[4];
-    int zb_18[4];
-    u8 auStack_30[24];
-    u32 auStack_60[4];
-    long long lVar2;
-    u32 uStack_3c;
-    u32 uStack_40;
-    u32 uStack_44;
-    u32 uStack_48;
-    u32 uStack_4c;
-    u32 uStack_50;
-    int uVar1;
-    u32 uVar3;
-    u32 uVar4;
-    u32 uVar5;
+    u8 cell[4];
+    u8 next[4];
+    u8 fine[4];
+    u8 out[4];
+    float pos[2];
+    float vec[6];
+    int t[5][2] = { { -1, 0 }, { 0, -1 }, { 0, 1 }, { 1, 0 }, { 0, 0 } };
+    u32 i;
+    u32 j;
+    u32 k;
+    int d;
 
-  
-  auStack_60[0] = (*(u32 *)(g_0040CFF0 + 0x0));
-  auStack_60[1] = (*(u32 *)(g_0040CFF0 + 0x4));
-  auStack_60[2] = (*(u32 *)(g_0040CFF0 + 0x8));
-  auStack_60[3] = (*(u32 *)(g_0040CFF0 + 0xC));
-  uStack_50 = (*(u32 *)(g_0040CFF0 + 0x10));
-  uStack_4c = (*(u32 *)(g_0040CFF0 + 0x14));
-  uStack_48 = (*(u32 *)(g_0040CFF0 + 0x18));
-  uStack_44 = (*(u32 *)(g_0040CFF0 + 0x1C));
-  uStack_40 = (*(u32 *)(g_0040CFF0 + 0x20));
-  uStack_3c = (*(u32 *)(g_0040CFF0 + 0x24));
-  func_00191200(((void *)((u8 *)zb_18 + 0)), (void *)PS2_PTR(p1));
-  uVar5 = 0;
-  (*(char *)((u8 *)zb_4 + 0)) = (char)((int)(*(float *)((u8 *)zb_18 + 0)) / 5000);
-  (*(char *)((u8 *)zb_4 + 1)) = (char)((int)(*(float *)((u8 *)zb_18 + 4)) / 5000);
-  (*(u8 *)((u8 *)zb_c + 0)) = (char)((int)(*(float *)((u8 *)zb_18 + 0)) / 1000);
-  (*(u32 *)((u8 *)zb_c + 1)) = (char)((int)(*(float *)((u8 *)zb_18 + 4)) / 1000);
-  g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-  uVar3 = (g_7000015C >> 0x10) % 5;
-  do {
-    uVar4 = uVar3 + 1;
-    (*(char *)((u8 *)zb_8 + 0)) = (*(char *)((u8 *)zb_4 + 0)) + (char)auStack_60[uVar3 * 2];
-    (*(char *)((u8 *)zb_8 + 1)) = (*(char *)((u8 *)zb_4 + 1)) + (char)auStack_60[uVar3 * 2 + 1];
-    uVar3 = uVar4;
-    if (4 < uVar4) {
-      uVar3 = 0;
-    }
-    lVar2 = func_00190590((unsigned char *)(((void *)((u8 *)zb_8 + 0))),8);
-    if ((lVar2 == 0) && (uVar1 = func_0018F6F0((short unsigned int *)(((void *)((u8 *)zb_4 + 0))),(short unsigned int *)(((void *)((u8 *)zb_8 + 0))),0), uVar1 < 3)) {
-      uVar4 = 0;
-      do {
-        func_001F1640((unsigned char *)(((void *)((u8 *)zb_8 + 0))),(short int *)(((void *)((u8 *)zb_10 + 0))));
-        lVar2 = func_0018C420((unsigned char *)(((void *)((u8 *)zb_c + 0))),(unsigned char *)(((void *)((u8 *)zb_10 + 0))));
-        if ((2 < lVar2) && (lVar2 < 7)) break;
-        uVar4 = uVar4 + 1;
-      } while (uVar4 < 5);
-      if (uVar4 < 5) break;
-    }
-    uVar5 = uVar5 + 1;
-  } while (uVar5 < 5);
-  if (4 < uVar5) {
-    func_001F1640((unsigned char *)(((void *)((u8 *)zb_4 + 0))),(short int *)(((void *)((u8 *)zb_10 + 0))));
-  }
-  (*(float *)((u8 *)zb_18 + 0)) = (float)(*(u8 *)((u8 *)zb_10 + 0)) * 1000.0f + 500.0f;
-  (*(float *)((u8 *)zb_18 + 4)) = (float)(*(u8 *)((u8 *)zb_10 + 1)) * 1000.0f + 500.0f;
-  func_001911A0((float *)(auStack_30),((void *)((u8 *)zb_18 + 0)));
-  func_001660C0((void *)PS2_PTR(*(u32 *)(param_1 + 0x14)),(float *)(auStack_30));
-  return;
+    func_00191200(pos, PS2_PTR(p1));
+    cell[0] = (int)pos[0] / 5000;
+    cell[1] = (int)pos[1] / 5000;
+    fine[0] = (int)pos[0] / 1000;
+    fine[1] = (int)pos[1] / 1000;
+    g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
+    k = ((g_7000015C >> 16) & 0xFFFF) % 5;
+    i = 0;
+    do {
+        next[0] = cell[0] + t[k][0];
+        next[1] = cell[1] + t[k][1];
+        if (++k >= 5)
+            k = 0;
+        if (func_00190590(next, 8) == 0 &&
+            (u16)func_0018F6F0((unsigned short *)cell, (unsigned short *)next, 0) < 3) {
+            j = 0;
+            do {
+                func_001F1640(next, (short *)out);
+                d = func_0018C420(fine, out);
+                if (d >= 3 && 6 >= d)
+                    break;
+            } while (++j < 5);
+            if (j < 5)
+                break;
+        }
+    } while (++i < 5);
+    if (i >= 5)
+        func_001F1640(cell, (short *)out);
+    pos[0] = (float)(int)out[0] * 1000.0f + 500.0f;
+    pos[1] = (float)(int)out[1] * 1000.0f + 500.0f;
+    func_001911A0(vec, pos);
+    func_001660C0(PS2_PTR(*(u32 *)(obj + 0x14)), vec);
 }
 /* MISSING ['0x40cff0', '0x40cff4', '0x40cff8', '0x40cffc', '0x40d000', '0x40d004', '0x40d008', '0x40d00c', '0x40d010', '0x40d014'] */
 
@@ -700,121 +680,86 @@ LAB_0022c77c:
   return 1;
 }
 
-/* 0x0022F120, 0x328 bytes. */
-void func_0022F120(u8 *param_1, u8 *param_2, u8 *param_3, int param_4, int param_5)
+/* 0x0022F120, 0x328 bytes, matching. Copies message `src` into `out` for window `w`: its first two
+ * characters give the colours (+0x108 / +0x10C; '4'-'5' and '4' are looked up by `side` in two
+ * small tables), the rest is copied with '\' as a new line, "[99]" as 3 or 1 (from `side`, then
+ * `other`), and '@' ending the text with the number after it, minus one, in +0x110 (else -1). */
+void func_0022F120(u8 *w, u8 *out, u8 *src, int side, int other)
 {
-    int zb_8[4];
-    u8 abStack_140[208];
-    int aiStack_40[4];
-    int aiStack_70[12];
-    int iVar1;
-    int iVar4;
-    u8 * pbVar3;
-    int * piVar2;
-    u32 uStack_14;
-    u32 uStack_18;
-    u32 uStack_1c;
-    u32 uStack_20;
-    u32 uStack_2c;
-    u32 uStack_30;
+    int args[2];
+    int a[2][2] = { { 1, 3 }, { 1, 2 } };
+    int b[2][3] = { { 1, 2, 0 }, { 0, 0, 0 } };
+    u8 text[256];
+    int v;
+    u8 *p;
+    int *arg;
+    u8 *q;
+    u8 c;
 
-  
-  uStack_20 = (*(u32 *)(g_0040E940 + 0x0));
-  uStack_1c = (*(u32 *)(g_0040E940 + 0x4));
-  uStack_18 = (*(u32 *)(g_0040E940 + 0x8));
-  uStack_14 = (*(u32 *)(g_0040E940 + 0xC));
-  aiStack_40[0] = (*(u32 *)(g_0040E940 + 0x10));
-  aiStack_40[1] = (*(u32 *)(g_0040E940 + 0x14));
-  aiStack_40[2] = (*(u32 *)(g_0040E940 + 0x18));
-  aiStack_40[3] = (*(u32 *)(g_0040E940 + 0x1C));
-  uStack_30 = (*(u32 *)(g_0040E940 + 0x20));
-  uStack_2c = (*(u32 *)(g_0040E940 + 0x24));
-  if (*param_3 == 0) {
-    *param_2 = 0;
-  }
-  else {
-    iVar1 = *param_3 - 0x30;
-    iVar4 = (int)param_4;
-    if ((3 < iVar1) && (iVar1 < 6)) {
-      if ((param_4 < 0) || (1 < param_4)) {
-        iVar1 = 0;
-      }
-      else {
-        iVar1 = aiStack_40[iVar1 * 2 + iVar4];
-      }
+    if (src[0] == 0) {
+        *out = 0;
+        return;
     }
-    *(int *)(param_1 + 0x108) = iVar1;
-    iVar1 = param_3[1] - 0x30;
-    if ((3 < iVar1) && (iVar1 < 5)) {
-      if ((param_4 < 0) || (1 < param_4)) {
-        iVar1 = 0;
-      }
-      else {
-        iVar1 = aiStack_70[iVar1 * 3 + iVar4];
-      }
+    v = src[0] - 0x30;
+    if (v >= 4 && v < 6) {
+        if (side >= 0 && side < 2)
+            v = a[v - 4][side];
+        else
+            v = 0;
     }
-    *(int *)(param_1 + 0x10c) = iVar1;
-    *(u32 *)(param_1 + 0x110) = 0xffffffff;
-    func_00120928(abStack_140,param_3 + 2);
-    piVar2 = ((void *)((u8 *)zb_8 + 0));
-    (*(int *)((u8 *)zb_8 + 0)) = iVar4;
-    pbVar3 = abStack_140;
-    (*(u32 *)((u8 *)zb_8 + 4)) = param_5;
-    if (abStack_140[0] != 0) {
-      do {
-        if ((((abStack_140[0] < 0x80) || (0x9f < abStack_140[0])) &&
-            ((abStack_140[0] < 0xe0 || (0xef < abStack_140[0])))) &&
-           ((abStack_140[0] < 0xfa || (0xfc < abStack_140[0])))) {
-          if (abStack_140[0] == 0x5c) {
-            *param_2 = 10;
-            param_2 = param_2 + 1;
-            pbVar3 = pbVar3 + 2;
-          }
-          else {
-            if (abStack_140[0] == 0x40) {
-              *pbVar3 = 0;
-              iVar1 = func_0011B758(pbVar3 + 1);
-              *(int *)(param_1 + 0x110) = iVar1 + -1;
-              break;
-            }
-            if (abStack_140[0] == 0x5b) {
-              *param_2 = 0x5b;
-              iVar1 = (pbVar3[1] - 0x30) * 10 + (pbVar3[2] - 0x30);
-              if (iVar1 == 99) {
-                if (*piVar2 == 0) {
-                  iVar1 = 3;
-                }
-                else {
-                  iVar1 = 1;
-                }
-              }
-              piVar2 = piVar2 + 1;
-              pbVar3[1] = (char)(iVar1 / 10) + 0x30;
-              param_2[1] = pbVar3[1];
-              pbVar3[2] = (char)(iVar1 % 10) + 0x30;
-              param_2[2] = pbVar3[2];
-              param_2 = param_2 + 3;
-              pbVar3 = pbVar3 + 3;
-            }
-            else {
-              *param_2 = abStack_140[0];
-              pbVar3 = pbVar3 + 1;
-              param_2 = param_2 + 1;
-            }
-          }
+    *(int *)(w + 0x108) = v;
+    v = src[1] - 0x30;
+    if (v >= 4 && v < 5) {
+        if (side >= 0 && side < 2)
+            v = b[v - 4][side];
+        else
+            v = 0;
+    }
+    *(int *)(w + 0x10C) = v;
+    *(int *)(w + 0x110) = -1;
+    func_00120928(text, src + 2);
+    arg = args;
+    args[0] = side;
+    p = text;
+    args[1] = other;
+    c = text[0];
+    while (c != 0) {
+        if ((c >= 0x80 && 0x9F >= c) || (c >= 0xE0 && 0xEF >= c) || (c >= 0xFA && c < 0xFD)) {
+            out[0] = c;
+            out[1] = p[1];
+            p += 2;
+            out += 2;
+        } else if (c == 0x5C) {
+            *out = 10;
+            p += 2;
+            out += 1;
+        } else if (c == 0x40) {
+            *p = 0;
+            *(int *)(w + 0x110) = func_0011B758(p + 1) - 1;
+            break;
+        } else if (c == 0x5B) {
+            *out = c;
+            q = p + 1;
+            v = p[1] - 0x30;
+            v *= 10;
+            v += p[2] - 0x30;
+            p += 3;
+            if (v == 99)
+                v = *arg == 0 ? 3 : 1;
+            arg++;
+            q[0] = v / 10 + 0x30;
+            out[1] = q[0];
+            q[1] = v % 10 + 0x30;
+            out[2] = q[1];
+            out += 3;
+        } else {
+            *out = c;
+            p++;
+            out++;
         }
-        else {
-          *param_2 = abStack_140[0];
-          param_2[1] = pbVar3[1];
-          param_2 = param_2 + 2;
-          pbVar3 = pbVar3 + 2;
-        }
-        abStack_140[0] = *pbVar3;
-      } while (abStack_140[0] != 0);
+        c = *p;
     }
-    *param_2 = 0;
-  }
-  return;
+    *out = 0;
 }
 /* MISSING ['0x40e940', '0x40e944', '0x40e948', '0x40e94c', '0x40e950', '0x40e954', '0x40e958', '0x40e95c', '0x40e960', '0x40e964'] */
 

@@ -23,6 +23,10 @@ int func_00327B70(void);
 void func_002FAA50(int, unsigned int, int);
 #define SW2E_OWN_PROTO_func_003821E0   /* the original callers here pass the list as a pointer */
 void func_003821E0(int, int, int, int, void *, int);
+#define SW2E_OWN_PROTO_func_002F4820   /* the original callers here pass a full word level */
+void func_002F4820(unsigned int, int, int);
+#define SW2E_OWN_PROTO_func_002F95C0   /* (a short getter; the callers here do not extend it) */
+int func_002F95C0(int);
 #define SLOT_USED() func_00327B70()
 #else
 #define SLOT_USED() func_00327B70(0)
@@ -1675,20 +1679,33 @@ void func_003100E0(void)
     }
 }
 
-/* 0x003103E0, 0xE8 bytes. The gold won by the player's officers of side 0 in the last battle. */
+/* 0x003103E0, 0xE8 bytes, matching. The gold won by the player's officers of side 0 in the last battle. */
 int func_003103E0(void)
 {
-    int s = 0, k;
+    int s, k;
 
     if (func_0036B260() == 0)
         return 0;
+    s = 0;
     for (k = 0; k < 8; k++) {
-        u32 o = func_003620E0(0, k);
+        int o = func_003620E0(0, k);
+        int ok = 0;
 
-        if ((int)o >= 0 && (int)o < 0x19F) {
+        if (o < 0)
+            goto no1;
+        if (o < 0x19F)
+            ok = 1;
+no1:
+        if (ok) {
             int g = func_002F4080(o);
+            int ok2 = 0;
 
-            if (IS_FORCE(g) && func_002FB2A0(g) != 0)
+            if (g < 0)
+                goto no2;
+            if (g < func_0030AB90())
+                ok2 = 1;
+no2:
+            if (ok2 && func_002FB2A0(g) != 0)
                 s += func_0036BA20(0, k);
         }
     }
@@ -2165,66 +2182,69 @@ void func_00311710(u32 i, int s, int v)
     }
 }
 
-/* Officer `i`'s stat `s` and its limit (0x15E / 0xFA when func_002F59A0). */
-static inline void stat_and_limit(u32 i, int s, int *v, int *lim)
-{
-    int full = 0;
-
-    switch (s) {
-    case 0: *v = func_002F39F0(i); full = func_002F59A0(i); *lim = full ? 0x15E : func_002F5D30(i); break;
-    case 1: *v = func_002F4C40(i); full = func_002F59A0(i); *lim = full ? 0x15E : func_002F5E80(i); break;
-    case 2: *v = func_002F5410(i); full = func_002F59A0(i); *lim = full ? 0xFA : func_002F6510(i); break;
-    case 3: *v = func_002F4F60(i); full = func_002F59A0(i); *lim = full ? 0xFA : func_002F6120(i); break;
-    case 4: *v = func_002F5280(i); full = func_002F59A0(i); *lim = full ? 0xFA : func_002F63C0(i); break;
-    case 5: *v = func_002F55A0(i); full = func_002F59A0(i); *lim = full ? 0xFA : func_002F6660(i); break;
-    case 6: *v = func_002F4DD0(i); full = func_002F59A0(i); *lim = full ? 0xFA : func_002F5FD0(i); break;
-    case 7: *v = func_002F50F0(i); full = func_002F59A0(i); *lim = full ? 0xFA : func_002F6270(i); break;
+/* Officer `i`'s stat `s` and its limit (0x15E / 0xFA when func_002F59A0), inlined with the
+ * results kept in the caller's variables. */
+#define STAT_AND_LIMIT(i, s, v, lim)                                                               \
+    switch (s) {                                                                                   \
+    case 0: v = func_002F39F0(i); lim = func_002F59A0(i) ? 0x15E : func_002F5D30(i); break;        \
+    case 1: v = func_002F4C40(i); lim = func_002F59A0(i) ? 0x15E : func_002F5E80(i); break;        \
+    case 2: v = func_002F5410(i); lim = func_002F59A0(i) ? 0xFA : func_002F6510(i); break;         \
+    case 3: v = func_002F4F60(i); lim = func_002F59A0(i) ? 0xFA : func_002F6120(i); break;         \
+    case 4: v = func_002F5280(i); lim = func_002F59A0(i) ? 0xFA : func_002F63C0(i); break;         \
+    case 5: v = func_002F55A0(i); lim = func_002F59A0(i) ? 0xFA : func_002F6660(i); break;         \
+    case 6: v = func_002F4DD0(i); lim = func_002F59A0(i) ? 0xFA : func_002F5FD0(i); break;         \
+    case 7: v = func_002F50F0(i); lim = func_002F59A0(i) ? 0xFA : func_002F6270(i); break;         \
     }
-}
 
 typedef struct { int r[3][3]; } Rows_3117C0;   /* (copied as one object) */
 
-/* 0x003117C0, 0x470 bytes. Training command `c` (0x24-0x2A; 0x27 picks a row at random) for
+/* 0x003117C0, 0x470 bytes, matching. Training command `c` (0x24-0x2A; 0x27 picks a row at random) for
  * officer `i` with `bonus`: one of the row's stats below its limit, raised by 1 + `bonus` +
  * chance (its helping skill) + the force's value / 300 + 0-1 (message 0x2C). 0 when none. */
 int func_003117C0(u32 i, int c, int bonus)
 {
     int ok[4];
     Rows_3117C0 row;
-    int n = 0, k, s, v = 0, lim = 0, *r;
+    int n, k, s, v, lim, *r;
+    int lv, fv, luck, gain;
 
+#ifdef SW2E_PC
+    v = 0;
+    lim = 0;
+#endif
     row = *(Rows_3117C0 *)g_00414B50;
     switch (c) {
     case 0x24: case 0x28: k = 0; break;
     case 0x25: case 0x29: k = 1; break;
     case 0x26: case 0x2A: k = 2; break;
     case 0x27: k = func_0030CB00(3); break;
+#ifdef SW2E_PC
     default: k = 0; break;
+#endif
     }
+    n = 0;
     r = row.r[k];
     for (s = 0; s < 3; s++) {
-        stat_and_limit(i, r[s], &v, &lim);
+        STAT_AND_LIMIT(i, r[s], v, lim);
         if (v < lim)
             ok[n++] = s;
     }
     if (n == 0)
         return 0;
     s = r[ok[func_0030CB00(n)]];
-    {
-        int lv = func_002F47A0(i, g_00414B80[s]);
-        int fv = func_002FABC0(func_002F4080(i));
-        int luck = func_0030CB50((lv + 1) * 0x14);
-        int gain = (luck != 0) + bonus + 1 + fv / 300 + func_0030CB00(2);
-
-        if (gain == 0)
-            return 0;
-        func_001204B0(g_0045CFE8, (const char *)(func_00390760(0x2C)), func_002F2890(i), func_00372FF0(s), func_0030CB80(gain));
-        func_00374EE0(PS2_ADDR(g_0045CFE8));
-        func_00311710(i, s, gain);
-    }
+    lv = func_002F47A0(i, g_00414B80[s]);
+    fv = func_002FABC0(func_002F4080(i)) / 300;
+    luck = 0;
+    if (func_0030CB50((lv + 1) * 0x14) != 0)
+        luck = 1;
+    gain = luck + (bonus + 1 + fv) + func_0030CB00(2);
+    if (gain == 0)
+        return 0;
+    func_001204B0(g_0045CFE8, (const char *)(func_00390760(0x2C)), func_002F2890(i), func_00372FF0(s), func_0030CB80(gain));
+    func_00374EE0(PS2_ADDR(g_0045CFE8));
+    func_00311710(i, s, gain);
     return 1;
 }
-
 /* 0x00311C30, 0x8C bytes, matching. Whether training command `c` cannot teach skill `k`. */
 int func_00311C30(int c, int k)
 {
@@ -2242,47 +2262,61 @@ int func_00311C30(int c, int k)
     return 0;
 }
 
-/* 0x00311CC0, 0x2AC bytes. Skill training: officer `i` learns a skill (level + 1) that teacher
+/* 0x00311CC0, 0x2AC bytes, matching. Skill training: officer `i` learns a skill (level + 1) that teacher
  * `t` or its force knows better (command 0x27 any, others not their excluded skills nor
  * level 4; skill 0x27 needs func_002FBE80), by chance (90% at least); message 0x2B. */
 int func_00311CC0(u32 i, u32 t, int c)
 {
-    int cand[40], n = 0, k, pct, lv;
+    char *msg = g_007B4E60;
+    int cand[40];
+    int n, k, best, my, pct, fv, lv, any;
 
+    any = 0;
+    if (c == 0x27)
+        any = 1;
+    n = 0;
     for (k = 0; k < 0x28; k++) {
-        int a, b, my;
+        int b;
 
-        if (c != 0x27 && func_00311C30(c, k) != 0)
+        if (!any && func_00311C30(c, k) != 0)
             continue;
-        a = func_002F47A0(t, k);
+        best = func_002F47A0(t, k);
         b = func_002FA9E0(func_002F4080(i), k);
-        if (a == 0 && b == 0)
+        if (best == 0 && b == 0)
             continue;
-        if (b < a)
-            b = a;
+        best = b < best ? best : b;
         my = func_002F47A0(i, k);
-        if (my >= b || (c != 0x27 && my == 4))
+        if (my >= best)
             continue;
-        if (k == 0x27 && (func_002FBE80(func_002F4080(i)) == 0 || my != 0))
+        if (!any && my == 4)
             continue;
-        if (my < func_0030AB50(k) && b != 0)
+        if (k == 0x27) {
+            if (func_002FBE80(func_002F4080(i)) == 0)
+                continue;
+            if (my != 0)
+                continue;
+        }
+        if (my < func_0030AB50(k) && best != 0)
             cand[n++] = k;
     }
     if (n == 0)
         return 0;
     k = cand[func_0030CB00(n)];
-    pct = (func_002F47A0(i, 0x23) + 2) * 10 + func_002FABC0(func_002F4080(i)) / 0x14;
+    fv = func_002FABC0(func_002F4080(i)) / 0x14;
+    pct = func_002F47A0(i, 0x23) + 1;
+    pct = (pct + 1) * 10;
+    pct += fv;
     if (pct < 0x5A)
         pct = 0x5A;
-    if (func_0030CB50(pct) == 0)
-        return 0;
-    lv = func_002F47A0(i, k);
-    func_001204B0(g_007B4E60, (const char *)(func_00390760(0x2B)), func_002F2890(i), g_0042D3E0[k], func_0030CB80(lv + 1));
-    SHOW();
-    func_002F4820(i, k, lv + 1);
-    return 1;
+    if (func_0030CB50(pct) != 0) {
+        lv = func_002F47A0(i, k) + 1;
+        func_001204B0(msg, (const char *)(func_00390760(0x2B)), func_002F2890(i), g_0042D3E0[k], func_0030CB80(lv));
+        func_00374EE0(PS2_ADDR(msg));
+        func_002F4820(i, k, lv);
+        return 1;
+    }
+    return 0;
 }
-
 
 /* 0x00311F70, 0x11C bytes, matching. The training's closing message: 0x32 for commands outside
  * 0x24-0x27, else when nothing was learned 0x2D-0x30 with both officers. 0 when there is none. */
@@ -3349,33 +3383,81 @@ int func_00314910(int v, int up)
     return !(v < m);
 }
 
-/* 0x00314960, 0x238 bytes. The commands available now (by their unlock rule: always, unlocked,
+/* 0x00314960, 0x238 bytes, matching. The commands available now (by their unlock rule: always, unlocked,
  * a trait of the player's force, fame grades), into `out`; their count. */
 int func_00314960(int *out)
 {
-    int n = 0, c;
+    int c;
+    int n;
+    int on;
+    int *p;
 
-    for (c = 0; c < 100; c++) {
-        int on = 0;
-
+    p = out;
+    c = 0;
+    n = 0;
+    for (; c < 100; c++) {
+        on = 0;
         switch (func_00313C70(c)) {
-        case 0: on = 1; break;
-        case 2: on = func_00328190(c) != 0; break;
-        case 3: on = func_002FBDC0(func_00327D50()) != 0; break;
-        case 4: on = func_002FBDE0(func_00327D50()) != 0; break;
-        case 5: on = func_002FBE00(func_00327D50()) != 0; break;
-        case 6: on = func_002FBE40(func_00327D50()) != 0; break;
-        case 7: on = func_00314910(0, 1) != 0; break;
-        case 8: on = func_00314910(5, 1) != 0; break;
-        case 9: on = func_00314910(-5, 0) != 0; break;
-        case 10: on = func_00314910(10, 1) != 0; break;
-        case 0xB: on = func_00314910(-10, 0) != 0; break;
-        case 0xC: on = func_00314910(-15, 0) != 0; break;
-        case 0xD: on = func_002FBEC0(func_00327D50()) != 0; break;
-        case 0xE: on = func_002FBF00(func_00327D50()) != 0; break;
+        case 0:
+            on = 1;
+            break;
+        case 2:
+            if (func_00328190(c) != 0)
+                on = 1;
+            break;
+        case 3:
+            if (func_002FBDC0(func_00327D50()) != 0)
+                on = 1;
+            break;
+        case 4:
+            if (func_002FBDE0(func_00327D50()) != 0)
+                on = 1;
+            break;
+        case 5:
+            if (func_002FBE00(func_00327D50()) != 0)
+                on = 1;
+            break;
+        case 6:
+            if (func_002FBE40(func_00327D50()) != 0)
+                on = 1;
+            break;
+        case 0xD:
+            if (func_002FBEC0(func_00327D50()) != 0)
+                on = 1;
+            break;
+        case 0xE:
+            if (func_002FBF00(func_00327D50()) != 0)
+                on = 1;
+            break;
+        case 7:
+            if (func_00314910(0, 1) != 0)
+                on = 1;
+            break;
+        case 8:
+            if (func_00314910(5, 1) != 0)
+                on = 1;
+            break;
+        case 9:
+            if (func_00314910(-5, 0) != 0)
+                on = 1;
+            break;
+        case 10:
+            if (func_00314910(10, 1) != 0)
+                on = 1;
+            break;
+        case 0xB:
+            if (func_00314910(-10, 0) != 0)
+                on = 1;
+            break;
+        case 0xC:
+            if (func_00314910(-15, 0) != 0)
+                on = 1;
+            break;
+        case 1:
+            break;
         }
         if (on) {
-            *out++ = c;
+            *p++ = c;
             n++;
         }
     }
@@ -3534,26 +3616,44 @@ int func_003151E0(int c)
  * `out`, their count. */
 int func_003152B0(int f, int *out, int lo, int hi)
 {
-    int n = 0, cnt, c, x, y;
+    int v;                                /* known, then its chance */
+    u32 *o;
+    int n;
+    int x;
+    int y;
+    int cnt;
+    int *w;
+    int c;
 
-    func_002F7B10();
+    o = func_002F7B10();
     cnt = func_002F7D90(0, (int (*)(u32, int, int))func_002F8160, f, 0, 1, 0);
-    if (cnt == 0)
-        return 0;
-    func_002FB3B0(func_00327D50());
-    for (c = lo; c <= hi; c++) {
-        if (func_003151E0(c) == 0 && func_00314BA0(c, func_002F7B10(), cnt) != 0) {
-            int g = func_00313BF0(c), pct = 100;
-
-            if (g == 1)
-                pct = 0x32;
-            else if (g == 0)
-                pct = 0x1E;
-            if (func_0030CB50(pct) != 0)
-                out[n++] = c;
+    n = 0;
+    if (cnt != 0) {
+        func_002FB3B0(func_00327D50());
+        for (c = lo, w = out; c <= hi; c++) {
+            if (func_003151E0(c) == 0) {
+                v = 0;
+                if (func_00314BA0(c, o, cnt) != 0)
+                    v = 1;
+                if (v) {
+                    v = 100;
+                    switch (func_00313BF0(c)) {
+                    case 0:
+                        v = 0x1E;
+                        break;
+                    case 1:
+                        v = 0x32;
+                        break;
+                    }
+                    if (func_0030CB50(v) != 0) {
+                        *w++ = c;
+                        n++;
+                    }
+                }
+            }
         }
     }
-    if (n > 1) {
+    if (n >= 2) {
         for (x = 0; x < n; x++) {
             int gx = func_00313BF0(out[x]);
 
@@ -3561,11 +3661,12 @@ int func_003152B0(int f, int *out, int lo, int hi)
                 int gy = func_00313BF0(out[y]);
 
                 if (gy < gx) {
-                    int t = out[x];
+                    int t;
 
+                    gx = gy;
+                    t = out[x];
                     out[x] = out[y];
                     out[y] = t;
-                    gx = gy;
                 }
             }
         }
@@ -3637,65 +3738,67 @@ int func_003156E0(CmdRecord *p)
     return 0;
 }
 
+/* Clamps written as the original's macros (their arguments are evaluated again). */
+#define CQ_MIN(a, b) ((a) < (b) ? (a) : (b))
+#define CQ_MAX(a, b) ((a) < (b) ? (b) : (a))
+
 /* 0x00315780, 0x210 bytes. Command result: gold from the regions (100-400 by size, plus fame:
  * 20-300 for infamy, up to 150 for fame, plus 200; message 1). */
 int func_00315780(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
-    int reg[28], v, m = 0;
+    int reg[28], v, m;
 
-    v = func_002FB3B0(p->f) * 100 < 400 ? func_002FB3B0(p->f) * 100 : 400;
-    if (v < 100)
-        v = 100;
+    v = CQ_MAX(CQ_MIN(func_002FB3B0(p->f) * 100, 400), 100);
+    m = 0;
     if (func_002FB2A0(p->f) != 0) {
         int e = func_00327E90();
 
         if (e < 0) {
-            m = e * -0x14;
-            if ((m < 300 ? m : 300) < 0x14)
-                m = 0x14;
-            else if (m > 299)
-                m = 300;
+            m = -e * 0x14;
+            m = CQ_MAX(CQ_MIN(m, 300), 0x14);
         } else {
             m = e * 10;
-            if (m > 0x95)
-                m = 0x96;
+            m = CQ_MIN(m, 0x96);
         }
     }
     r->kind = 0;
-    r->v[0] = (m + v + 200) / 10 * 10;
+    r->v[0] = (m + (v + 200)) / 10 * 10;
     func_001204B0(r->text, (const char *)(func_00390760(1)), func_0030CB80(r->v[0]));
     func_003155C0(p, reg, func_002FB320(p->f, reg));
     return 0;
 }
 
-/* 0x00315990, 0x2D4 bytes. Command result: trade gold, a small sum (message 2, sub-kind 2) or by
+/* 0x00315990, 0x2D4 bytes, matching. Command result: trade gold, a small sum (message 2, sub-kind 2) or by
  * chance a large one (message 3, sub-kind 1), from the force's values and the player's fame. */
 int func_00315990(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
-    int reg[28], a = func_002FBD60(p->f), b = func_002FAD20(p->f), k = 1, v, x;
+    int reg[28], a = func_002FBD60(p->f), b = func_002FAD20(p->f), k = 1, v, x, s;
 
-    if (func_002FB2A0(p->f) != 0 && (u32)func_00327870() < 0x19F)
+    if (func_002FB2A0(p->f) != 0 && is_officer(func_00327870()))
         k = 2;
-    if (func_0030CB50(b / 0x12 + a * 0x14 * (func_0030CB00(k) + 1) + 0xF) == 0) {
-        x = 100;
-        if (func_002FB2A0(p->f) != 0)
-            x = func_0011B740(func_00327E90()) * 10;
-        v = (func_0030CB00(4) * 0x32 + a * 0x32 + 300 + x) / 10 * 10;
-        func_001204B0(r->text, (const char *)(func_00390760(2)), func_0030CB80(v));
-        r->v[0x1E] = 2;
-    } else {
-        int y, z;
+    if (func_0030CB50(b / 0x12 + (a * 0x14 * (func_0030CB00(k) + 1) + 0xF)) != 0) {
+        int y;
 
+        s = (a + 1) * 500;
         x = 200;
         if (func_002FB2A0(p->f) != 0)
             x = func_0011B740(func_00327E90()) * 0x14;
-        y = func_0030CB00(5);
-        z = func_0030CB00(b + 1);
-        v = (z / 10 * 10 + y * 0x32 + (a + 1) * 500 + x) / 10 * 10;
+        y = func_0030CB00(5) * 0x32;
+        v = func_0030CB00(b + 1) / 10 * 10;
+        v = (v + (y + (s + x))) / 10 * 10;
         func_001204B0(r->text, (const char *)(func_00390760(3)), func_0030CB80(v));
         r->v[0x1E] = 1;
+    } else {
+        s = a * 0x32 + 300;
+        x = 100;
+        if (func_002FB2A0(p->f) != 0)
+            x = func_0011B740(func_00327E90()) * 10;
+        v = func_0030CB00(4) * 0x32;
+        v = (v + (s + x)) / 10 * 10;
+        func_001204B0(r->text, (const char *)(func_00390760(2)), func_0030CB80(v));
+        r->v[0x1E] = 2;
     }
     r->kind = 0;
     r->v[0] = v;
@@ -3821,17 +3924,37 @@ int func_00316130(int *out)
     return 1;
 }
 
-/* 0x00316220, 0x1F4 bytes. Command result: kind 0x12 (message 0x59) with a success by chance
+/* 0x00316220, 0x1F4 bytes, matching. Command result: kind 0x12 (message 0x59) with a success by chance
  * (fame and force value), and maybe a famous horse found (kind 0x13, message 0x15). */
 int func_00316220(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
     int reg[27], h, e = func_00327E90(), pct;
+    char *name;
 
-    if (func_002FABC0(p->f) < 0x1F5)
-        pct = e < 9 ? 100 : e == 9 ? 0x1E : 5;
-    else
-        pct = e <= 9 ? 100 : 0x32;
+    if (func_002FABC0(p->f) > 0x1F4) {
+        if (e < 3)
+            pct = 100;
+        else if (e < 6)
+            pct = 100;
+        else if (e < 9)
+            pct = 100;
+        else if (e == 9)
+            pct = 100;
+        else
+            pct = 0x32;
+    } else {
+        if (e < 3)
+            pct = 100;
+        else if (e < 6)
+            pct = 100;
+        else if (e < 9)
+            pct = 100;
+        else if (e == 9)
+            pct = 0x1E;
+        else
+            pct = 5;
+    }
     r->v[0xE] = 0;
     if (pct != 0 && func_0030CB50(pct) != 0)
         r->v[0xE] = 1;
@@ -3842,11 +3965,12 @@ int func_00316220(CmdRecord *p)
         r->kind = 0x13;
         r->v[1] = h;
         func_001A0020(0xC);
-        func_001204B0(r->text, (const char *)(func_00390760(0x15)), func_0019FBC0(h) + 0x13);
+        name = (char *)func_0019FBC0(h) + 0x13;
+        func_001204B0(r->text, (const char *)(func_00390760(0x15)), name);
         func_0038BE90(PS2_ADDR(func_0019FBC0(h)));
         func_0038BE00(h, 0, 0);
-        func_003BA8F0(0x17, -1, -1, -1, -1);
     }
+    func_003BA8F0(0x17, -1, -1, -1, -1);
     func_003155C0(p, reg, func_002FB320(p->f, reg));
     return 0;
 }
@@ -4032,38 +4156,40 @@ int func_00317090(CmdRecord *p)
     return 0;
 }
 
-/* The player's bonus (6 when `on`, else 2). */
-#define PLAYER_BONUS(f, on) (func_002FB2A0(f) != 0 && (on) ? 6 : 2)
 
-/* 0x00317100, 0x280 bytes. Command result: looking for a horse; found by chance (the best
+/* 0x00317100, 0x280 bytes, matching. Command result: looking for a horse; found by chance (the best
  * func_002F50F0 / 4 + trait * 40 + bonuses, 58-100%) when the stable has room: a new horse
  * (kind 0xE, message 0x10), else nothing (kind 0x15, message 0x11). */
 int func_00317100(CmdRecord *p)
 {
-    CmdResult *r = func_003155A0(p, 0);
-    u32 *o = func_002F7B10();
-    int reg[28], n, t, best = 0, k, a, b, v;
-    char name[32];
+    CmdResult *r;
+    int reg[28], n, t, best, k, a, b, v;
+    u32 *o;
     u8 buf[0x24];
+    char name[32];
+
+    r = func_003155A0(p, 0);
+    o = func_002F7B10();
 
     n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8160, p->f, 0, 1, 0);
     t = func_002FBE20(p->f);
+    best = 0;
     for (k = 0; k < n; k++, o++) {
         int s = func_002F50F0(*o);
 
         if (best < s)
             best = s;
     }
-    a = PLAYER_BONUS(p->f, (u32)func_00327870() < 0x19F);
-    b = PLAYER_BONUS(p->f, SLOT_USED() != 0);
+    a = 2;
+    if (func_002FB2A0(p->f) != 0 && is_officer(func_00327870()))
+        a = 6;
+    b = 2;
+    if (func_002FB2A0(p->f) != 0 && SLOT_USED() != 0)
+        b = 6;
     v = best / 4 + t * 0x28 + a * b;
-    v = v < 0x3B ? 0x3A : v;
+    v = v > 0x3A ? v : 0x3A;
     v = v > 100 ? 100 : v;
-    if (func_0030CB50(v) == 0 || func_001A06D0() == 0) {
-        r->kind = 0x15;
-        func_001204B0(r->text, (const char *)(func_00390760(0x11)));
-        r->v[0x1E] = 2;
-    } else {
+    if (func_0030CB50(v) != 0 && func_001A06D0() != 0) {
         u32 h = func_001A0670();
         u8 *rec;
 
@@ -4078,6 +4204,10 @@ int func_00317100(CmdRecord *p)
         func_0038BE90(PS2_ADDR(rec));
         r->v[0x1E] = 1;
         func_0038BE00(h, 0, 0);
+    } else {
+        r->kind = 0x15;
+        func_001204B0(r->text, (const char *)(func_00390760(0x11)));
+        r->v[0x1E] = 2;
     }
     func_003155C0(p, reg, func_002FBF20(p->f, 2, reg));
     func_003F4D20(0x10);
@@ -4357,55 +4487,67 @@ static inline void joined(CmdRecord *p, u32 i)
     r->v[0x1E] = 1;
 }
 
-/* 0x00317E80, 0x340 bytes. Command result: searching for an officer (0x1D in the force's
+/* 0x00317E80, 0x340 bytes, matching. Command result: searching for an officer (0x1D in the force's
  * regions, else anywhere): one found by chance (40% / 60% named, plus the force's value and
  * bonuses) is met (0x20 refuses, 0x21 joins), else none (0x1F). */
 int func_00317E80(CmdRecord *p)
 {
-    CmdResult *r = func_003155A0(p, 0);
-    u32 *o = func_002F7B10(), i = 0x19F;
-    int reg[27], n, found = 0, fv, a = 0, b = 0, k, at;
+    CmdResult *r;
+    int reg[27], n, found, fv, a, b, at;
+    u32 i;
+    int k;
+    u32 *o;
+
+    r = func_003155A0(p, 0);
+    o = func_002F7B10();
 
     if (p->cmd == 0x1D)
         n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8740, p->f, 0, 0, 0);
     else
         n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8710, 0, 0, 0, 0);
+    found = 0;
+    i = 0x19F;
     if (n != 0) {
         func_002F7C40(o, n);
         fv = func_002FABC0(p->f);
-        if (func_002FB2A0(p->f) != 0 && (u32)func_00327870() < 0x19F)
+        a = 0;
+        if (func_002FB2A0(p->f) != 0 && is_officer(func_00327870()))
             a = 0x14;
+        b = 0;
         if (func_002FB2A0(p->f) != 0 && SLOT_USED() != 0)
             b = 10;
         for (k = 0; k < n; k++, o++) {
+            int c;
+
             i = *o;
-            if (func_0030CB50((func_002F3F20(i) == 0 ? 0x28 : 0x3C) + b + fv + a) != 0) {
+            c = func_002F3F20(i) != 0 ? 0x3C : 0x28;
+            if (func_0030CB50(c + (b + (fv + a))) != 0) {
                 found = 1;
                 break;
             }
         }
     }
-    if (found) {
-        func_002F7290(i);
-        at = func_002F5CC0(i);
-        if (func_00308890(i, p->f) == 0) {
-            r->kind = 0x15;
-            r->v[0] = 0x19F;
-            func_001204B0(r->text, (const char *)(func_00390760(0x20)), func_0030ABF0(at), func_002F2890(i));
-            r->v[0x1E] = 2;
-        } else {
-            r->kind = 2;
-            r->v[0] = i;
-            func_001204B0(r->text, (const char *)(func_00390760(0x21)), func_0030ABF0(at), func_002F2890(i));
-            joined(p, i);
-        }
-        func_003155C0(p, &at, 1);
-    } else {
+    if (!found) {
         r->v[0x1E] = 2;
         r->kind = 0x15;
         r->v[0] = 0x19F;
         func_001204B0(r->text, (const char *)(func_00390760(0x1F)));
         func_003155C0(p, reg, func_002FB320(p->f, reg));
+    } else {
+        func_002F7290(i);
+        at = func_002F5CC0(i);
+        if (func_00308890(i, p->f) != 0) {
+            r->kind = 2;
+            r->v[0] = i;
+            func_001204B0(r->text, (const char *)(func_00390760(0x21)), func_0030ABF0(at), func_002F2890(i));
+            joined(p, i);
+        } else {
+            r->kind = 0x15;
+            r->v[0] = 0x19F;
+            func_001204B0(r->text, (const char *)(func_00390760(0x20)), func_0030ABF0(at), func_002F2890(i));
+            r->v[0x1E] = 2;
+        }
+        func_003155C0(p, &at, 1);
     }
     return 0;
 }
@@ -4530,41 +4672,60 @@ int func_00318610(CmdRecord *p)
     return persuade(p, func_00318560, 0x26, 0x27);
 }
 
-/* 0x003187F0, 0x298 bytes. Command result: officer `target` trains with the force's best officer
+extern u8 g_00426620[];                  /* a table block holding them at +0x1D28 */
+
+/* The level reached with experience `exp` (at most 0x13; the levels' experience as 0x002F72E0
+ * reads it, inlined). */
+static inline u8 level_of(u32 exp)
+{
+    u8 *t;
+    int k;
+    u8 lv;
+
+    lv = 0;
+    k = 0;
+    t = g_00426620;
+    for (; k < 0x13; k++) {
+        int *a = (int *)(t + (u8)k * 4 + 0x1D28), *b = (int *)(t + (u8)(k + 1) * 4 + 0x1D28);
+
+        if (exp >= *a && exp < *b) {
+            lv = k;
+            break;
+        }
+    }
+    if (k >= 0x13)
+        lv = 0x13;
+    return lv;
+}
+
+/* 0x003187F0, 0x298 bytes, matching. Command result: officer `target` trains with the force's best officer
  * (kind 8, message 0x29): experience 1000-2000 by their level gap, plus the force's value and
  * bonuses; its new level (at most 0x13). */
 int func_003187F0(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
     u32 i = p->target, tot;
-    int a = func_002F41E0(func_002FB6F0(p->f)), b = func_002F41E0(i), base = 1000, fv, k = 2, x, y, gain, lv;
+    int a = func_002F41E0(func_002FB6F0(p->f)), b = func_002F41E0(i), base = 1000, fv, k, gain;
     int at;
 
-    if (a < 0x12 || a - b < 2) {
-        if (a - b > 1)
-            base = 0x5DC;
-    } else {
+    if (a > 0x11 && a - b > 1)
         base = 2000;
-    }
+    else if (a - b > 1)
+        base = 0x5DC;
     fv = func_002FABC0(p->f);
-    if (func_002FB2A0(p->f) != 0 && (u32)func_00327870() < 0x19F)
+    k = 2;
+    if (func_002FB2A0(p->f) != 0 && is_officer(func_00327870()))
         k = 6;
     if (func_002FB2A0(p->f) != 0 && SLOT_USED() != 0)
         k = 6;
-    x = func_0030CB00(k);
-    y = func_0030CB00(2);
+    gain = base + fv + func_0030CB00(k) * 100 + func_0030CB00(2) * 100;
     r->kind = 8;
     r->v[0] = i;
-    gain = base + fv + x * 100 + y * 100;
     r->v[1] = gain;
-    tot = gain + func_002F34E0(i) < 99999 ? gain + func_002F34E0(i) : 99999;
+    tot = (int)(gain + func_002F34E0(i)) < 99999 ? gain + func_002F34E0(i) : 99999;
     func_001204B0(r->text, (const char *)(func_00390760(0x29)), func_002F2890(i), func_0030CB80(gain), func_0030CB80(tot));
     func_002F41E0(i);
-    for (lv = 0; lv <= 0x12; lv++) {
-        if (g_00428348[lv] <= tot && tot < g_00428348[lv + 1])
-            break;
-    }
-    r->v[2] = lv > 0x12 ? 0x13 : lv;
+    r->v[2] = level_of(tot);
     at = func_002F5CC0(i);
     func_003155C0(p, &at, 1);
     return 0;
@@ -4893,53 +5054,66 @@ int func_00319750(CmdRecord *p)
 /* Whether officer `i` is one of the special leaders (0xD, 0x9F, 0xA2, 0xA3). */
 #define SPECIAL_LEAD(i) ((i) == 0xD || (i) == 0x9F || (u32)((i) - 0xA2) < 2)
 
-/* 0x00319800, 0x3D4 bytes. Command result: force `target` changes its policy (kind 0x11, message
+/* 0x00319800, 0x3D4 bytes, matching. Command result: force `target` changes its policy (kind 0x11, message
  * 0x45) when its regions' +0x12 values pay for the next one (policy 0xD's successor by its
  * leader, needing fame -15 or 15 for the player; else func_002F9730), or keeps a cheaper one;
  * else nothing (kind 0xC, message 0x44). */
+#pragma push
+#pragma opt_propagation off
 int func_00319800(CmdRecord *p)
 {
-    CmdResult *r = func_003155A0(p, 0);
-    int g = p->target, reg[26], s = 0, x, pol, cost, cost2, ok = 0, ok2, nx, next, cur;
+    CmdResult *r;
+    int g, reg[26], s, x, pol, ok, ok2, next, cur;
     u32 lead;
 
-    for (x = 0; x < 0x19; x++) {
+    g = p->target;
+    ok2 = 0;
+    ok = 0;
+    r = func_003155A0(p, 0);
+    x = 0;
+    s = 0;
+    for (; x < 0x19; x++) {
         x = func_0030C1C0(x, g);
         if (x > 0x18)
             break;
         s += func_0030AD80(x);
     }
     pol = func_002F95C0(g);
-    cost = func_002F9690(pol == -1 ? 0 : pol + 1, &next);
-    if (cost <= s) {
+    if (s >= func_002F9690(pol == -1 ? 0 : pol + 1, &next)) {
         if (pol == 0xD) {
-            if (func_002FB2A0(g) != 0)
-                ok = func_00327E90() == -0xF || func_00327E90() == 0xF;
+            if (func_002FB2A0(g) == 0)
+                ok = 0;
+            else if (func_00327E90() == -0xF || func_00327E90() == 0xF)
+                ok = 1;
         } else {
             ok = 1;
         }
     }
-    cost2 = func_002F9690(pol, &cur);
-    if (pol == 0xE)
+    if (s >= func_002F9690(pol, &cur))
+        ok2 = 1;
+    if (pol == 0xE) {
         ok = 0;
-    nx = pol != 0xE;
-    ok2 = nx && cost2 <= s;
+        ok2 = 0;
+    }
     lead = func_002F8F20(g);
     if (ok) {
         if (pol == 0xD) {
-            if (SPECIAL_LEAD(lead)) {
+            if (SPECIAL_LEAD(lead))
                 next = 0x62;
-            } else {
-                int k = func_002F68E0(lead);
-
-                next = k == 0 ? 99 : k == 1 ? 0x61 : k == 2 ? 0x62 : 0x61;
-            }
+            else if (func_002F68E0(lead) == 0)
+                next = 0x63;
+            else if (func_002F68E0(lead) == 1)
+                next = 0x61;
+            else if (func_002F68E0(lead) == 2)
+                next = 0x62;
+            else
+                next = 0x61;
         } else {
             next = func_002F9730(g, next, s);
             if (next == 100)
                 ok = 0;
         }
-    } else if (nx && cost2 <= s) {
+    } else if (ok2) {
         cur = func_002F9730(g, cur, s);
         if (cur == 100)
             ok2 = 0;
@@ -4952,11 +5126,12 @@ int func_00319800(CmdRecord *p)
             r->v[1] = next;
         func_001204B0(r->text, (const char *)(func_00390760(0x45)), func_002F2890(lead), func_003725F0(r->v[1]));
         r->v[0x1E] = 1;
-        func_002F94C0(r->v[0], (short)r->v[1]);
+        func_002F94C0((u32)r->v[0], (u16)r->v[1]);
         if (func_00328230() == 0 && next == 0x62 && SPECIAL_LEAD(lead)) {
-            r = func_003155A0(p, 1);
-            r->kind = 0x15;
-            func_001204B0(r->text, (const char *)(func_00390760(0x8D)), func_002F2BB0(lead));
+            CmdResult *q = func_003155A0(p, 1);
+
+            q->kind = 0x15;
+            func_001204B0(q->text, (const char *)(func_00390760(0x8D)), func_002F2BB0(lead));
         }
     } else {
         r->kind = 0xC;
@@ -4968,6 +5143,7 @@ int func_00319800(CmdRecord *p)
     func_003F4D20(0xB);
     return 0;
 }
+#pragma pop
 
 /* 0x00319BE0, 0x70 bytes, matching. Command result kind 0x14 for `target`, at the home region. */
 int func_00319BE0(CmdRecord *p)

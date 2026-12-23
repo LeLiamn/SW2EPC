@@ -1737,7 +1737,7 @@ void func_003E2870(int p)
     *(float *)((u8 *)g_007BF6D4 + p * 0x18) = f;
 }
 
-/* 0x003E2B30, 0x12C bytes. Collects player `p`'s linked units. */
+/* 0x003E2B30, 0x12C bytes, matching. Collects player `p`'s linked units. */
 void func_003E2B30(int p)
 {
     u32 j;
@@ -1746,11 +1746,12 @@ void func_003E2B30(int p)
     u8 *u;
     ps2ptr *list;
 
+    n = 0;
+    j = 0;
     list = (ps2ptr *)g_007BF6C0[p];   /* PS2 addresses */
     out = list;
     u = g_00574DE0 + p * 0x630;
-    n = 0;
-    for (j = 0; j < 4; j++) {
+    for (; j < 4; j++) {
         u8 *e;
 
         if (j == 0)
@@ -1891,7 +1892,7 @@ void func_003E4540(int x, int y, int a, int b, int k)
     func_001ABE40(g_0045D840, t.v[k], x, y, a, 0xA8, 0x20, 0x80, b, 0);
 }
 
-/* 0x003E48A0, 0x230 bytes. Draws the gallery list (six lines sliding in). */
+/* 0x003E48A0, 0x230 bytes, matching. Draws the gallery list (six lines sliding in). */
 void func_003E48A0(void)
 {
     u8 *p;
@@ -1910,9 +1911,9 @@ void func_003E48A0(void)
         first = *(short *)(p + 0xE) + 0xE;
     if (n != 0) {
         for (i = 0; i < 6; i++) {
-            y = i * 0x24 + 0x6C;
             if (*(short *)(p + 0xE) + i < n) {
                 x = g_007BF760[0] - g_007BF764[0] * (i * 2 - (g_007BF770[0x13] - 10)) / 10;
+                y = i * 0x24 + 0x6C;
 
                 x = x > 8 ? 8 : x;
                 func_002C80A0(x, y, 0, 0x108, 0x24, 0x80, 0);
@@ -2288,77 +2289,77 @@ extern u8 *g_0045D2C0;
 #endif
 extern int g_0045D378;
 
-/* 0x003E6940, 0x270 bytes. The enemy level by the player's provinces and turn (0-7, halved on
+/* 0x003E6940, 0x270 bytes, matching. The enemy level by the player's provinces and turn (0-7, halved on
  * the lowest difficulty). */
 int func_003E6940(void)
 {
     int a, b;
-    u32 v;
+    int n;
+    int v;
 
     if (func_0032E7B0() != 0)
         return 0;
     a = func_0036D6D0();
     b = func_0036D5A0(1);
-    v = b > 1;
-    if (b > 2)
-        v++;
-    if (b > 3)
-        v++;
-    if (b > 4)
-        v += 2;
-    if (b > 5)
-        v += 2;
-    if (b > 6)
-        v += 2;
-    if (b > 7)
-        v += 2;
-    if (a > 1)
-        v += 2;
-    if (a > 3)
-        v += 2;
-    if (a > 5)
-        v += 2;
-    if (a > 7)
-        v += 2;
-    if (a > 9)
-        v += 2;
-    if (a > 0xC)
-        v += 2;
-    if (a > 0xF)
-        v += 2;
-    if (a > 0x12)
-        v += 2;
-    if (a > 0x14)
-        v += 2;
-    if (a > 0x17)
-        v += 2;
-    if (v < 3)
+    n = 0;
+    if (b >= 2)
+        n++;
+    if (b >= 3)
+        n++;
+    if (b >= 4)
+        n++;
+    if (b >= 5)
+        n += 2;
+    if (b >= 6)
+        n += 2;
+    if (b >= 7)
+        n += 2;
+    if (b >= 8)
+        n += 2;
+    if (a >= 2)
+        n += 2;
+    if (a >= 4)
+        n += 2;
+    if (a >= 6)
+        n += 2;
+    if (a >= 8)
+        n += 2;
+    if (a >= 0xA)
+        n += 2;
+    if (a >= 0xD)
+        n += 2;
+    if (a >= 0x10)
+        n += 2;
+    if (a >= 0x13)
+        n += 2;
+    if (a >= 0x15)
+        n += 2;
+    if (a >= 0x18)
+        n += 2;
+    if (n < 3)
         v = 0;
-    else if (v < 5)
+    else if (n < 5)
         v = 1;
-    else if (v < 7)
+    else if (n < 7)
         v = 2;
-    else if (v < 10)
+    else if (n < 10)
         v = 3;
-    else if (v < 0xD)
+    else if (n < 0xD)
         v = 4;
-    else if (v < 0x10)
+    else if (n < 0x10)
         v = 5;
-    else if (v < 0x13)
+    else if (n < 0x13)
         v = 6;
     else
         v = 7;
-    if (a < 10) {
-        if (v > 4)
-            v = 4;
-    } else if (a < 0xF) {
-        if (v > 5)
-            v = 5;
-    } else if (a < 0x14 && v > 6) {
-        v = 6;
-    }
+    if (a < 10)
+        v = v > 4 ? 4 : v;
+    else if (a < 0xF)
+        v = v > 5 ? 5 : v;
+    else if (a < 0x14)
+        v = v > 6 ? 6 : v;
     if (g_00669D60[0x21] == 0)
-        v = (int)v >> 1;
+        v = v / 2;
     return v;
 }
 

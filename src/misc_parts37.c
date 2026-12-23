@@ -9,6 +9,10 @@
  * with a question mark are hypotheses.
  */
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_002E6800   /* the original caller here sees an int result */
+int func_002E6800(int, int, int, float *);
+#endif
 #define SW2E_FILE_MISC_PARTS37_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -263,12 +267,46 @@ void func_002F00F0(int who, int k)
     }
 }
 
-/* 0x002F0490, 0x34 bytes. Runs func_002F0410 on the object's vector at +0x30 and returns its
+/* 0x002F0410, 0x7C bytes, matching. 1 when `p`[0] lies in 20000..40000 or at 60000 and up, else 0
+ * (moved here from gen21_180000.c: only func_002F0490 calls it). */
+static int func_002F0410(float *param_1)
+{
+    float fVar2;
+    u32 uVar1;
+
+    fVar2 = *param_1;
+    if (!(20000.0f <= fVar2))
+        uVar1 = 0;
+    else if (!(40000.0f <= fVar2))
+        uVar1 = 1;
+    else if (!(60000.0f <= fVar2))
+        uVar1 = 0;
+    else
+        uVar1 = 1;
+    return uVar1;
+}
+
+/* 0x002F0490, 0x34 bytes, matching. Runs func_002F0410 on the object's vector at +0x30 and returns its
  * result (the original keeps a call to func_002E6800 behind an always-taken branch). */
+#pragma push
+#pragma opt_propagation off
 int func_002F0490(u8 *o)
 {
+#ifdef SW2E_PC
     return func_002F0410((float *)(o + 0x30));
+#else
+    float *v = (float *)(o + 0x30);
+    int r = func_002F0410(v);
+    int k = 6;
+
+    if (k != 6)
+        r = func_002E6800(r, k, 0, v);     /* (never: k is 6) */
+    else
+        return r;
+    return r;
+#endif
 }
+#pragma pop
 
 /* 0x002F04D0, 0x33C bytes. Escort choice of a troop (o: its record, +8 the officer it follows,
  * +0x10 its group, +0x14 its actor): clears its actor's state (+0x13C, vector +0x1D0) and looks

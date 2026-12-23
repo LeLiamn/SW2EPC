@@ -29,6 +29,7 @@ extern u8 g_0076F3AC[0x2C];
 extern u8 g_0076F634[];
 extern u8 g_007A0640[0x10];
 extern u8 g_007A1B40[0x30];
+extern u8 g_007A1B50[], g_007A1B60[];
 extern u8 g_007BC2A0[0x10];
 extern u8 g_007BC2B0[0x10];
 extern int g_0045D6A4;   /* (small data) */
@@ -148,59 +149,57 @@ void func_00240B30(u8 *param_1)
     }
 }
 
-/* 0x0024B940, 0xCC bytes. */
+/* 0x0024B940, 0xCC bytes. Resets both players' 0x3D effect slots (func_0024B790, 0x5D0 bytes
+ * each, from the block at 0x00732220 + 0x2E0) and the packet after them. */
 void func_0024B940(void)
 {
-    u8 * iVar1;
-    int iVar2;
-    u8 * iVar3;
-    u8 * iVar4;
-    u8 * iVar5;
-    int iVar6;
+    int i;
 
-    iVar5 = g_00732508;
-    iVar4 = g_00732220;
-    iVar2 = 0;
-    *(u32 *)(g_00732508) = 0;
-    do {
-        *(u32 *)(iVar5 + 4) = 0;
-        iVar6 = 0;
-        iVar1 = (u8 *)PS2_PTR(*(int *)(iVar4 + 0x2E0));
-        iVar3 = iVar1;
-        do {
-            func_0024B790(iVar3);
-            iVar6 = iVar6 + 1;
-            iVar3 = iVar3 + 0x5D0;
-        } while (iVar6 < 0x3D);
-        func_001050B0(iVar1 + 0x18AD0);
-        iVar2 = iVar2 + 1;
-        *(unsigned long long *)(iVar1 + 0x18AE0) = 0xDF000001FF0000;
-        iVar5 = iVar5 + 4;
-        *(unsigned long long *)(iVar1 + 0x18AE8) = 0x41;
-        iVar4 = iVar4 + 4;
-    } while (iVar2 < 2);
+    *(u32 *)g_00732508 = 0;
+    for (i = 0; i < 2; i++) {
+        u8 *buf;
+        u8 *e;
+        u8 *pk;
+        int k;
+
+        ((u32 *)g_00732508)[i + 1] = 0;
+        buf = (u8 *)PS2_PTR(((int *)(g_00732220 + 0x2E0))[i]);
+        for (k = 0, e = buf; k < 0x3D; k++, e += 0x5D0)
+            func_0024B790(e);
+        pk = buf + 0x18AD0;
+        func_001050B0(pk);
+        ((unsigned long long *)pk)[2] = 0xDF000001FF0000;
+        ((unsigned long long *)pk)[3] = 0x41;
+    }
 }
 
 /* 0x002EA9A0, 0x1A4 bytes. */
 void func_002EA9A0(void)
 {
-    u8 * iVar1;
-    u8 * iVar5;
-    u8 * iVar6;
-    u32 * puVar4;
-    u32 uVar2;
-    u32 uVar3;
-    u32 uVar7;
     u32 uVar8;
+    u32 uVar7;
+    u32 * puVar4;
+    u32 uVar3;
+    u8 * iVar6;
+    u8 * iVar5;
+    u32 uVar2;
+    u8 * iVar1;
 
-    *(unsigned long long *)(g_007A1B40) = 0x1000000000008002;
-    *(unsigned long long *)(g_007A1B40 + 0x8) = 0xE;
-    *(unsigned long long *)(g_007A1B40 + 0x18) = 6;
-    *(unsigned long long *)(g_007A1B40 + 0x10) = *(unsigned long long *)(g_0040C558);
+    {
+        unsigned long long *q;
+
+        q = (unsigned long long *)g_007A1B40;
+        q[0] = 0x1000000000008002;
+        q[1] = 0xE;
+        q = (unsigned long long *)g_007A1B50;
+        q[1] = 6;
+        q[0] = *(unsigned long long *)(g_0040C558);
+        q = (unsigned long long *)g_007A1B60;
+        q[0] = 0x8000000048;
+        q[1] = 0x42;
+    }
     uVar8 = 0;
     iVar6 = g_007A0640;
-    *(unsigned long long *)(g_007A1B40 + 0x20) = 0x8000000048;
-    *(unsigned long long *)(g_007A1B40 + 0x28) = 0x42;
     do {
         uVar7 = 0;
         iVar5 = iVar6;

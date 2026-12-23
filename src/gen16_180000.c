@@ -32,13 +32,13 @@ extern u8 g_004106A2[0x4];
 extern u8 g_004106A4[0x4];
 extern u8 g_0045D898[];
 extern u8 g_0056CCA4[0x24];
-extern u8 g_00574F7C[0x1];
-extern u8 g_005755AC[0x1];
+extern u8 g_00574F7C[];
+extern u8 g_005755AC[];
 extern u8 g_00669E04[0x4];
 extern u8 g_00669E0C[0x4];
 extern u8 g_00669E10[0x4];
 extern u8 g_00669E18[0x4];
-extern u8 g_00669F60[0x4];
+extern u8 g_00669F60[];
 extern u8 g_00730DE0[0x4];
 extern u8 g_00730DF8[0x4];
 extern u8 g_00730DFC[0x4];
@@ -186,112 +186,98 @@ void func_002445A0(u8 *param_1, u8 *param_2)
     }
 }
 
-/* 0x002A5130, 0x3BC bytes. */
+extern u8 g_00574DE0[];   /* units, 0x630 bytes each */
+extern u8 g_007732B0[];   /* the object holding the sound records (0x70 bytes each from +0x140) */
+extern u8 g_0074B7F8[];   /* sound state (+0x34, +0x38: the two kinds left alone) */
+
+/* Unit flag byte +0x19C, as the original tests it (signed one-bit fields, LSB first). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} SBits8_2A5130;
+#define UNIT_F1_2A5130(n) (((SBits8_2A5130 *)(g_00574DE0 + (n) * 0x630 + 0x19C))->f1)
+#define MIN_2A5130(a, b) ((a) > (b) ? (b) : (a))
+#define MAX_2A5130(a, b) ((a) > (b) ? (a) : (b))
+#define RANDOM_2A5130() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
+
+/* 0x002A5130, 0x3BC bytes. Updates the 100 3D sound slots (0x3C bytes from 0x0077A700): a slot
+ * whose record (+0x2C, 0x107 = none) is gone fades out; otherwise its position is recomputed
+ * (func_001148D0), its pan / volume / pitch adjusted (pitch -0x400 for kinds 0x55-0x59 while
+ * a player unit has flag 1 of +0x19C; kind 1 sounds other than 0x124-0x127 get a random pitch
+ * and volume per record), clamped, and the sound started (func_0023AD10) or updated
+ * (func_0023AC70); a slot whose volume falls to 0 is released (func_002A5080). */
 void func_002A5130(void)
 {
-    int iVar1;
-    int iVar2;
-    int iVar3;
-    int iVar4;
-    int iVar5;
-    u8 * iVar6;
-    u32 uVar7;
+    SBits8_2A5130 *u1 = (SBits8_2A5130 *)(g_00574DE0 + 0x630 + 0x19C);
+    u8 *rec;
+    u32 i;
+    u8 *e;
+    int k;
+    u8 *b;
 
-    uVar7 = 0;
-    iVar6 = g_0077A700;
-    do {
-        if (*(int *)(iVar6 + 0x2C) != 0x107) {
-            iVar3 = *(int *)(iVar6 + 0x2C) * 0x70;
-            if (*(int *)(g_00773440 + iVar3) == 0) {
-                *(u32 *)(iVar6 + 0x34) = 0;
-            }
-            else {
-                func_001148D0((float *)(iVar6), (u8 *)PS2_PTR(iVar3 + 0x7733F0));
-                iVar1 = *(int *)(iVar6 + 0x30) >> 8;
-                if ((iVar1 != *(u32 *)g_0074B82C) && (iVar1 != *(u32 *)(g_0074B82C + 0x4))) {
-                    iVar5 = *(int *)(iVar6 + 0xC);
-                    iVar4 = *(int *)(iVar6 + 0x10);
-                    iVar2 = *(int *)(iVar6 + 0x14) + *(int *)(g_00773448 + iVar3);
-                    if (((((*(u32 *)g_00669F60 & 8) == 0) &&
-                              (((long long)(*(char *)g_00574F7C) << 0x3E < 0 ||
-                                (((*(u32 *)g_00669F60 & 2) != 0 && ((long long)(*(char *)g_005755AC) << 0x3E < 0)))))) && (0x54 < iVar1)
-                            ) && (iVar1 < 0x5A)) {
-                        iVar2 = iVar2 + -0x400;
+    for (i = 0, e = g_0077A700; i < 100; i++, e += 0x3C) {
+        k = *(int *)(e + 0x2C);
+        if (k == 0x107)
+            continue;
+        b = g_007732B0 + k * 0x70;
+        rec = b + 0x140;
+        if (*(int *)(b + 0x190) == 0) {
+            *(int *)(e + 0x34) = 0;
+        } else {
+            int s;
+            int *snd;
+
+            func_001148D0((float *)e, rec);
+            snd = (int *)g_0074B7F8;
+            s = (int)*(u32 *)(e + 0x30) >> 8;
+            if (s != snd[0xD] && s != snd[0xE]) {
+                int x = *(int *)(e + 0xC);
+                int y = *(int *)(e + 0x10);
+                int z = *(int *)(e + 0x14) + *(int *)(rec + 0x58);
+                int t;
+
+                if ((*(u32 *)g_00669F60 & 8) == 0) {
+                    if (UNIT_F1_2A5130(0) ||
+                        ((*(u32 *)g_00669F60 & 2) != 0 && u1->f1)) {
+                        if (s >= 0x55 && s < 0x5A)
+                            z -= 0x400;
                     }
-                    if ((((iVar1 == 1) && (iVar1 = *(int *)(iVar6 + 0x30), iVar1 != 0x126)) &&
-                            (iVar1 != 0x127)) && ((iVar1 != 0x124 && (iVar1 != 0x125)))) {
-                        if (*(int *)(iVar6 + 0x38) == 0) {
-                            g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-                            *(u32 *)(g_0077344C + iVar3) = (g_7000015C >> 0x10) % 0x600 - 0x200;
-                            g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-                            *(u32 *)(g_00773450 + iVar3) = (g_7000015C >> 0x10) % 0x14 + 0x5A;
+                }
+                if (s == 1) {
+                    switch (*(int *)(e + 0x30)) {
+                    case 0x125:
+                    case 0x124:
+                    case 0x127:
+                    case 0x126:
+                        break;
+                    default:
+                        if (*(int *)(e + 0x38) == 0) {
+                            *(int *)(rec + 0x5C) = RANDOM_2A5130() % 0x600 - 0x200;
+                            *(int *)(rec + 0x60) = RANDOM_2A5130() % 0x14 + 0x5A;
                         }
-                        iVar2 = iVar2 + *(int *)(g_0077344C + iVar3);
-                        iVar5 = (iVar5 * *(int *)(g_00773450 + iVar3)) / 100;
-                        iVar4 = (iVar4 * *(int *)(g_00773450 + iVar3)) / 100;
-                    }
-                    if (iVar5 < 0x4000) {
-                        iVar1 = iVar5;
-                    }
-                    else {
-                        iVar1 = 0x3FFF;
-                    }
-                    if (iVar1 < -0x3FFE) {
-                        iVar5 = -0x3FFF;
-                    }
-                    else if (0x3FFF < iVar5) {
-                        iVar5 = 0x3FFF;
-                    }
-                    *(int *)(iVar6 + 0xC) = iVar5;
-                    if (iVar4 < 0x4000) {
-                        iVar1 = iVar4;
-                    }
-                    else {
-                        iVar1 = 0x3FFF;
-                    }
-                    if (iVar1 < -0x3FFE) {
-                        iVar4 = -0x3FFF;
-                    }
-                    else if (0x3FFF < iVar4) {
-                        iVar4 = 0x3FFF;
-                    }
-                    *(int *)(iVar6 + 0x10) = iVar4;
-                    if (iVar2 < 0x2001) {
-                        iVar1 = iVar2;
-                    }
-                    else {
-                        iVar1 = 0x2000;
-                    }
-                    if (iVar1 < 0x801) {
-                        *(u32 *)(iVar6 + 0x14) = 0x800;
-                    }
-                    else {
-                        if (0x2000 < iVar2) {
-                            iVar2 = 0x2000;
-                        }
-                        *(int *)(iVar6 + 0x14) = iVar2;
+                        z += *(int *)(rec + 0x5C);
+                        x = x * *(int *)(rec + 0x60) / 100;
+                        y = y * *(int *)(rec + 0x60) / 100;
+                        break;
                     }
                 }
-                if (*(int *)(iVar6 + 0x38) == 0) {
-                    func_0023AD10(*(u32 *)(iVar6 + 0x30), uVar7 + 1, *(u32 *)(iVar6 + 0xC),
-                                              *(u32 *)(iVar6 + 0x10),*(u32 *)(iVar6 + 0x14));
-                    *(u32 *)(iVar6 + 0x38) = 1;
-                }
-                else {
-                    func_0023AC70(*(u32 *)(iVar6 + 0x30), uVar7 + 1, *(u32 *)(iVar6 + 0xC),
-                                              *(u32 *)(iVar6 + 0x10),*(u32 *)(iVar6 + 0x14));
-                }
-                if (*(float *)(iVar6 + 0x34) < 100.0f) {
-                    *(float *)(iVar6 + 0x34) = *(float *)(iVar6 + 0x34) - 0.02f;
-                }
+                *(int *)(e + 0xC) = MAX_2A5130(MIN_2A5130(x, 0x3FFF), -0x3FFF);
+                *(int *)(e + 0x10) = MAX_2A5130(MIN_2A5130(y, 0x3FFF), -0x3FFF);
+                *(int *)(e + 0x14) = MAX_2A5130(MIN_2A5130(z, 0x2000), 0x800);
             }
-            if (*(float *)(iVar6 + 0x34) <= 0.0f) {
-                func_002A5080((u8 *)PS2_PTR(iVar3 + 0x7733F0), iVar6, uVar7 + 1);
+            if (*(int *)(e + 0x38) != 0) {
+                func_0023AC70(*(u32 *)(e + 0x30), i + 1, *(int *)(e + 0xC), *(int *)(e + 0x10),
+                              *(int *)(e + 0x14));
+            } else {
+                func_0023AD10(*(u32 *)(e + 0x30), i + 1, *(int *)(e + 0xC), *(int *)(e + 0x10),
+                              *(int *)(e + 0x14));
+                *(int *)(e + 0x38) = 1;
             }
+            if (*(float *)(e + 0x34) < 100.0f)
+                *(float *)(e + 0x34) = *(float *)(e + 0x34) - 0.02f;
         }
-        uVar7 = uVar7 + 1;
-        iVar6 = iVar6 + 0x3C;
-    } while (uVar7 < 100);
+        if (*(float *)(e + 0x34) <= 0.0f)
+            func_002A5080(rec, e, i + 1);
+    }
 }
 
 extern char g_00459558[];   /* format */

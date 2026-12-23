@@ -12,6 +12,14 @@
  * with a question mark are hypotheses.
  */
 
+#ifndef SW2E_PC
+/* The original callers here pass the float last (same registers: a0-a3 then f12). */
+#define SW2E_OWN_PROTO_func_001AE550
+int func_001AE550(void *w, short *pos, unsigned char *alpha, int z, float speed);
+#define WIN_ANIM(f, w, p, a, z) func_001AE550(w, p, a, z, f)
+#else
+#define WIN_ANIM(f, w, p, a, z) func_001AE550(f, w, p, a, z)
+#endif
 #define SW2E_FILE_EVENT_TEST_MENU_C
 #include "sw2e_protos.h"
 
@@ -161,7 +169,7 @@ void func_003B0C70(int o, int i)
 static inline void slide_step(Slide *w, u8 *anim)
 {
     SW2E_PSET(w->anim, anim);
-    SBIT(w->flags, 0) = func_001AE550(w->speed, anim, (short int *)(w), &w->alpha, 0);
+    SBIT(w->flags, 0) = WIN_ANIM(w->speed, anim, (short int *)(w), &w->alpha, 0);
     if (SBIT(w->flags, 0)) {
         int t = func_002ED160();
 
@@ -237,7 +245,7 @@ void func_003B10C0(void)
         func_001A3460(0x128, 0x6C, 0, 8, 0xE8, 0x80, n, shown, ST_SHORT(s, 0x5FA), 0);
 }
 
-/* 0x003B1320, 0x14C bytes. Draws the event page: the officer's name and the event list. */
+/* 0x003B1320, 0x14C bytes, matching. Draws the event page: the officer's name and the event list. */
 void func_003B1320(void)
 {
     u8 *s = func_003B2000();
@@ -582,14 +590,14 @@ void func_003B24F0(void)
 
         if (k == -1)
             continue;
-        func_001AE550(1.0f, s + 0xEC + i * 0x14, (short int *)((Slide *)b), &al, 0);
+        WIN_ANIM(1.0f, s + 0xEC + i * 0x14, (short int *)((Slide *)b), &al, 0);
         if (ST_INT(s, 0x98) == 4 && i != 1)
             al = 0;
         func_001ABE40(ST_PTR(g, 0x8EBC), func_003B23C0(k), b[0], b[1], 0, b[2], b[3], al, 1, 0);
         if (i == 1)
-            lit = func_001AE550(1.0f, s + 0x9C + i * 0x14, (short int *)((Slide *)b), &al, 0);
+            lit = WIN_ANIM(1.0f, s + 0x9C + i * 0x14, (short int *)((Slide *)b), &al, 0);
         else
-            func_001AE550(1.0f, s + 0x9C + i * 0x14, (short int *)((Slide *)b), &al, 0);
+            WIN_ANIM(1.0f, s + 0x9C + i * 0x14, (short int *)((Slide *)b), &al, 0);
         if (ST_INT(s, 0x98) == 4 && i != 1)
             al = 0;
         func_001ABE40(ST_PTR(g, 0x8EBC), k + 0xE, b[0], b[1], 0, b[2], b[3], al, 1, 0);

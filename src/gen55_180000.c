@@ -2811,34 +2811,19 @@ void func_00296930(int param_1, u8 *param_2, u8 *param_3)
 
 
 
-/* 0x00297530, 0xEC bytes. */
-
-void func_00297530(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7)
-
+/* 0x00297530, 0xEC bytes, matching. Draws (func_00295070) at the map position of the centre of object
+ * `obj`'s cell (func_0034ED90: cell x, z; cells of 5000 units). */
+void func_00297530(int obj, int b, int c, int d, int e, int f, int g)
 {
+    u8 cell[4];
+    float pos[2];
+    float out[4];
 
-    int zb_10[4];
-
-    int zb_4[4];
-
-    u8 auStack_20[16];
-
-
-
-  
-
-  func_0034ED90((unsigned char *)PS2_PTR(param_1),(unsigned char *)(((void *)((u8 *)zb_4 + 0))));
-
-  (*(float *)((u8 *)zb_10 + 0)) = (float)(*(u8 *)((u8 *)zb_4 + 0)) * 5000.0f + 2500.0f;
-
-  (*(float *)((u8 *)zb_10 + 4)) = (float)(*(u8 *)((u8 *)zb_4 + 1)) * 5000.0f + 2500.0f;
-
-  func_0028EED0((float *)(auStack_20),((void *)((u8 *)zb_10 + 0)));
-
-  func_00295070(param_2,param_3,param_4,(float *)auStack_20,param_5,param_6,param_7,1);
-
-  return;
-
+    func_0034ED90((unsigned char *)PS2_PTR(obj), cell);
+    pos[0] = (float)(int)cell[0] * 5000.0f + 2500.0f;
+    pos[1] = (float)(int)cell[1] * 5000.0f + 2500.0f;
+    func_0028EED0(out, pos);
+    func_00295070(b, c, d, out, e, f, g, 1);
 }
 
 
@@ -3281,24 +3266,24 @@ void func_002D5CE0(int param_1, int param_2, int param_3, int param_4, int param
 
 
 
-/* 0x002DC510, 0xAC bytes. */
+/* 0x002DC510, 0xAC bytes, matching. */
 int func_002DC510(u8 *param_1, u32 *param_2)
 {
   u8 lv;
   u8 nx;
-  u8 *o;
+  int o;
   u32 head;
   u32 v;
 
-  o = (u8 *)PS2_PTR(*(int *)(param_1 + 0x14));
+  o = *(int *)(param_1 + 0x14);
   v = *param_2;
   head = *(u32 *)g_0045D610;
-  lv = func_00245DB0(PS2_ADDR(o), v);
+  lv = func_00245DB0(o, v);
   nx = lv;
   if (nx < 2)
     nx++;
   if (head == 0) {
-    func_00245E60(PS2_ADDR(o), v, nx);
+    func_00245E60(o, v, nx);
   } else {
     u32 *n = (u32 *)PS2_PTR(head);
 
@@ -3306,9 +3291,9 @@ int func_002DC510(u8 *param_1, u32 *param_2)
     n[2] = v;
     ((u8 *)n)[0xC] = lv;
     ((u8 *)n)[0xD] = nx;
-    func_00245E60(PS2_ADDR(o), v, 3);
+    func_00245E60(o, v, 3);
   }
-  o[0x68] = 2;
+  ((u8 *)PS2_PTR(o))[0x68] = 2;
   return head;
 }
 /* MISSING ['0x45d610'] */
@@ -3441,91 +3426,44 @@ void func_002E74E0(void)
     } while (k < 2);
 }
 
-/* 0x0037DDD0, 0x1B4 bytes. */
+extern int g_0045D0A8[2];   /* (small data) the two rows' sprite indexes */
+extern char g_00459500[];   /* the number format */
 
-void func_0037DDD0(int param_1, int param_2, int param_3, int param_4)
-
+/* 0x0037DDD0, 0x1B4 bytes, matching. Two rows (values `a` and `b` * 10, at most 600000) with their sprites
+ * from bank `w`, at alpha `alpha`. */
+void func_0037DDD0(int w, int alpha, int a, int b)
 {
+    int v[2];
+    char text[24];
+    int t;
+    int i;
+    int y;
 
-    int aiStack_8[2];
-
-    u8 auStack_20[24];
-
-    int iVar1;
-
-    int iVar2;
-
-    int iVar3;
-
-    int * piVar4;
-
-
-
-  
-
-  if (600000 < param_3) {
-
-    param_3 = 600000;
-
-  }
-
-  aiStack_8[1] = param_4 * 10;
-
-  aiStack_8[0] = (int)param_3;
-
-  if (600000 < aiStack_8[1]) {
-
-    aiStack_8[1] = 600000;
-
-  }
-
-  func_002C7310(0x88,0x8c,0,0xf0,0x42,param_2,1);
-
-  iVar2 = 0;
-
-  iVar1 = 0x94;
-
-  piVar4 = aiStack_8;
-
-  iVar3 = 0x99;
-
-  do {
-
-    func_001ABEA0((unsigned char *)PS2_PTR(param_1),7,0xa8,iVar1,0,0x80,0x16,0, ((int *)PS2_PTR(0x45D0A8))[iVar2] * 0x18, 0x80, 0x16, param_2, 1, 0);
-
-    func_001204B0(auStack_20,PS2_PTR(0x459500),*piVar4);
-
-    (*(u8 *)(g_0056CCC8 + 0x0)) = (u8)param_2;
-
-    (*(u8 *)(g_0056CCC8 + 0x1)) = (*(u8 *)(g_0056CCC8 + 0x0));
-
-    (*(u8 *)(g_0056CCC8 + 0x2)) = (*(u8 *)(g_0056CCC8 + 0x0));
-
-    (*(u8 *)(g_0056CCC8 + 0x3)) = (*(u8 *)(g_0056CCC8 + 0x0));
-
-    func_002C4F40(16.0f,(char *)(auStack_20),0x108,iVar3,1,0,6);
-
-    (*(u8 *)(g_0056CCC8 + 0x0)) = 0x80;
-
-    iVar2 = iVar2 + 1;
-
-    iVar1 = iVar1 + 0x18;
-
-    (*(u8 *)(g_0056CCC8 + 0x1)) = 0x80;
-
-    piVar4 = piVar4 + 1;
-
-    (*(u8 *)(g_0056CCC8 + 0x2)) = 0x80;
-
-    (*(u8 *)(g_0056CCC8 + 0x3)) = 0x80;
-
-    iVar3 = iVar3 + 0x18;
-
-  } while (iVar2 < 2);
-
-  return;
-
+    if (a > 600000)
+        a = 600000;
+    t = b * 10;
+    v[0] = a;
+    if (t > 600000)
+        t = 600000;
+    v[1] = t;
+    func_002C7310(0x88, 0x8c, 0, 0xf0, 0x42, alpha, 1);
+    for (i = 0, y = 0x94; i < 2; i++) {
+        func_001ABEA0((unsigned char *)PS2_PTR(w), 7, 0xa8, y, 0, 0x80, 0x16, 0,
+                      g_0045D0A8[i] * 0x18, 0x80, 0x16, alpha, 1, 0);
+        func_001204B0(text, g_00459500, v[i]);
+        g_0056CCC8[0] = alpha;
+        g_0056CCC8[1] = alpha;
+        g_0056CCC8[2] = alpha;
+        g_0056CCC8[3] = alpha;
+        func_002C4F40(16.0f, text, 0x108, 0x99 + i * 0x18, 1, 0, 6);
+        g_0056CCC8[0] = 0x80;
+        g_0056CCC8[1] = 0x80;
+        g_0056CCC8[2] = 0x80;
+        g_0056CCC8[3] = 0x80;
+        y += 0x18;
+    }
 }
+
 
 
 
@@ -3562,75 +3500,36 @@ void func_0038B5C0(void)
 
 
 
-/* 0x0039D9D0, 0x1A0 bytes. */
-
-void func_0039D9D0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10, int param_11, int param_12, int param_13, int param_14)
-
+/* 0x0039D9D0, 0x1A0 bytes. A list row: its box (0x002C80A0, or 0x002C8500 / 0x002C90E0 when
+ * `on`, the last when `sel`), then text `text` inside it at (`px`, `py`), size `size`, colour
+ * `col`. */
+void func_0039D9D0(int x, int y, int z, int w, int h, int px, int py, int size, int col,
+                   int alpha, int layer, int text, int on, int sel)
 {
+    int c = *(volatile int *)&col;     /* (the original reads these two at the start) */
+    int l = *(volatile int *)&layer;
 
-  if (param_13 == 0) {
-
-    func_002C80A0(param_1, param_2, param_3, param_4, param_5, (u8)param_10, param_11);
-
-  }
-
-  else if (param_14 == 0) {
-
-    func_002C8500(param_1, param_2, param_3, param_4, param_5, (u8)param_10, param_11);
-
-  }
-
-  else {
-
-    func_002C90E0(param_1, param_2, param_3, param_4, param_5, (u8)param_10, param_11);
-
-  }
-
-  if ((long long)param_8 < 0) {
-
-    (*(float *)(g_0056CCA4 + 0x1C)) = (float)(param_8 & 0xffffffff);
-
-    (*(float *)(g_0056CCA4 + 0x20)) = (float)(param_8 & 0xffffffff);
-
-  }
-
-  else {
-
-    (*(float *)(g_0056CCA4 + 0x1C)) = (float)(int)param_8;
-
-    (*(float *)(g_0056CCA4 + 0x20)) = (float)(int)param_8;
-
-  }
-
-  (*(u32 *)(g_0056CCA4 + 0x0)) = param_9;
-
-  (*(u32 *)(g_0056CCA4 + 0x4)) = param_9;
-
-  (*(u32 *)(g_0056CCA4 + 0x8)) = param_9;
-
-  (*(u32 *)(g_0056CCA4 + 0xC)) = param_9;
-
-  func_00146B40((const unsigned char *)PS2_PTR(param_12),param_1 + param_6,param_2 + param_7,param_4 + param_6 * -2,param_8,param_11,
-
-               0);
-
-  (*(float *)(g_0056CCA4 + 0x1C)) = 16.0f;
-
-  (*(float *)(g_0056CCA4 + 0x20)) = 16.0f;
-
-  (*(u32 *)(g_0056CCA4 + 0x0)) = 5;
-
-  (*(u32 *)(g_0056CCA4 + 0x4)) = 5;
-
-  (*(u32 *)(g_0056CCA4 + 0x8)) = 5;
-
-  (*(u32 *)(g_0056CCA4 + 0xC)) = 5;
-
-  return;
-
+    if (on != 0) {
+        if (sel != 0)
+            func_002C90E0(x, y, z, w, h, (u8)alpha, l);
+        else
+            func_002C8500(x, y, z, w, h, (u8)alpha, l);
+    } else
+        func_002C80A0(x, y, z, w, h, (u8)alpha, l);
+    (*(u32 *)(g_0056CCA4 + 0x0)) = c;
+    (*(u32 *)(g_0056CCA4 + 0x4)) = c;
+    (*(u32 *)(g_0056CCA4 + 0x8)) = c;
+    (*(u32 *)(g_0056CCA4 + 0xC)) = c;
+    (*(float *)(g_0056CCA4 + 0x1C)) = (float)(u32)size;
+    (*(float *)(g_0056CCA4 + 0x20)) = (float)(u32)size;
+    func_00146B40((const unsigned char *)PS2_PTR(text), x + px, y + py, w - px * 2, size, l, 0);
+    (*(float *)(g_0056CCA4 + 0x1C)) = 16.0f;
+    (*(float *)(g_0056CCA4 + 0x20)) = 16.0f;
+    (*(u32 *)(g_0056CCA4 + 0x0)) = 5;
+    (*(u32 *)(g_0056CCA4 + 0x4)) = 5;
+    (*(u32 *)(g_0056CCA4 + 0x8)) = 5;
+    (*(u32 *)(g_0056CCA4 + 0xC)) = 5;
 }
-
-
 
 /* MISSING ['0x45d7fc'] */
 

@@ -253,7 +253,7 @@ void func_00114DF0(int all)
     }
 }
 
-/* 0x00114E30, 0x170 bytes. Once per frame: steps the fades and sends what changed. */
+/* 0x00114E30, 0x170 bytes, matching. Once per frame: steps the fades and sends what changed. */
 void func_00114E30(void)
 {
     u16 v, len;
@@ -269,7 +269,7 @@ void func_00114E30(void)
     now = v;
     if (len != 0) {
         if (--g_0045D23C != 0) {
-            now = (u32)v * g_0045D23C / len & 0xFFFF;
+            now = (u32)v * g_0045D23C / (len & 0xFFFF) & 0xFFFF;
         } else {
             g_0045D240 = 0;
             now = 0;

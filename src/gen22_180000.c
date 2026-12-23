@@ -897,51 +897,43 @@ void func_00183FF0(void)
 }
 /* MISSING ['0x406940', '0x406944', '0x406948', '0x40694c', '0x406950', '0x406954', '0x406958', '0x40695c', '0x406960', '0x406964', '0x406968'] */
 
-/* 0x00187DA0, 0x180 bytes. */
-void func_00187DA0(u16 *param_1)
-{
-    int iVar2;
-    u8 * iVar3;
-    unsigned long long uVar1;
-    u32 uVar4;
+/* The officers kept in the list at game state +0x16C10 (0x006AA580, PS2 addresses of their
+ * 0x88-byte records), their count at 0x006AA598 (= +0x16C28). One object for MWCC. */
+#define KEPT_AT(k) (*(u32 *)(g_00693970 + (k) * 4 + 0x16C10))
+#define KEPT_COUNT (*(u32 *)(g_00693970 + 0x16C28))
 
-  
-  uVar1 = func_00185E00(*param_1,1);
-  if ((uVar1 < 0x1ad) && ((u16)param_1[1] < 4)) {
-    iVar3 = g_00693970;
-    iVar2 = (int)uVar1 * 0x88;
-    if (*(char *)(g_006939EC + iVar2) == '\0') {
-      if ((*(u32 *)(g_006AA598 + 0x0)) != 0) {
-        uVar4 = 0;
-        if ((*(u32 *)(g_006AA598 + 0x0)) != 0) {
-          do {
-            if (iVar2 + 0x693970 == *(int *)(iVar3 + 0x16c10)) break;
-            uVar4 = uVar4 + 1;
-            iVar3 = iVar3 + 4;
-          } while (uVar4 < (*(u32 *)(g_006AA598 + 0x0)));
+/* 0x00187DA0, 0x180 bytes, matching. Scenario command: officer cmd[0] (func_00185E00) gets mode cmd[1]
+ * (0-3, byte +0x7C of the record); leaving mode 0 takes the officer off the kept list (flag
+ * 0x200, byte +0x7E), mode 0 puts it back at the end (+0x7E = 3). */
+void func_00187DA0(u16 *cmd)
+{
+    u32 i = func_00185E00(cmd[0], 1);
+    u8 *o;
+    u32 k;
+
+    if (i < 0x1AD && cmd[1] < 4) {
+        o = g_00693970 + i * 0x88;
+        if (o[0x7C] == 0) {
+            if (KEPT_COUNT != 0) {
+                for (k = 0; k < KEPT_COUNT; k++) {
+                    if (PS2_ADDR(o) == KEPT_AT(k))
+                        break;
+                }
+                for (; k < KEPT_COUNT - 1; k++)
+                    KEPT_AT(k) = *(u32 *)(g_00693970 + k * 4 + 0x16C14);
+                KEPT_COUNT = KEPT_COUNT - 1;
+            }
+            *(u32 *)(o + 0x80) &= ~0x200;
+            o[0x7E] = 0;
         }
-        if (uVar4 < (*(u32 *)(g_006AA598 + 0x0)) - 1) {
-          iVar3 = (u8 *)PS2_PTR(uVar4 * 4 + 0x693970);
-          do {
-            uVar4 = uVar4 + 1;
-            *(u32 *)(iVar3 + 0x16c10) = *(u32 *)(iVar3 + 0x16c14);
-            iVar3 = iVar3 + 4;
-          } while (uVar4 < (*(u32 *)(g_006AA598 + 0x0)) - 1);
+        if (cmd[1] == 0) {
+            *(u32 *)(o + 0x80) |= 0x200;
+            ((u32 *)(g_00693970 + 0x16C10))[KEPT_COUNT] = PS2_ADDR(o);
+            KEPT_COUNT = KEPT_COUNT + 1;
+            o[0x7E] = 3;
         }
-        (*(u32 *)(g_006AA598 + 0x0)) = (*(u32 *)(g_006AA598 + 0x0)) - 1;
-      }
-      *(u32 *)(g_006939F0 + iVar2) = *(u32 *)(g_006939F0 + iVar2) & 0xfffffdff;
-      *(u8 *)(g_006939EE + iVar2) = 0;
+        o[0x7C] = cmd[1];
     }
-    if (param_1[1] == 0) {
-      *(u32 *)(g_006939F0 + iVar2) = *(u32 *)(g_006939F0 + iVar2) | 0x200;
-      *(int *)PS2_PTR(((*(u32 *)(g_006AA598 + 0x0)) * 4 + 0x6aa580)) = iVar2 + 0x693970;
-      (*(u32 *)(g_006AA598 + 0x0)) = (*(u32 *)(g_006AA598 + 0x0)) + 1;
-      *(u8 *)(g_006939EE + iVar2) = 3;
-    }
-    *(char *)(g_006939EC + iVar2) = (char)param_1[1];
-  }
-  return;
 }
 
 /* 0x001C5230, 0x1B8 bytes. */
@@ -1819,42 +1811,31 @@ void func_00218C40(int param_1, int param_2)
 
 /* MISSING ['0x5bc050', '0x5bc054', '0x692da0', '0x692da4'] */
 
-/* 0x00239520, 0x190 bytes. */
-void func_00239520(int param_1)
-{
-    float fStack_4;
-    long long lVar2;
-    u8 * pbVar1;
+#define RANDOM_00239520() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
 
-  
-  lVar2 = func_00238930((unsigned char *)PS2_PTR(param_1),&fStack_4);
-  if (lVar2 != 0) {
-    pbVar1 = (u8 *)func_001F14E0((unsigned char *)PS2_PTR(param_1));
-    g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-    if ((g_7000015C >> 0x10) % 100 < (u32)(int)((float)*pbVar1 * fStack_4)) {
-      func_002392D0((u8 *)PS2_PTR(param_1),0);
-    }
-    else {
-      g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-      if ((g_7000015C >> 0x10) % 100 < (u32)(int)((float)pbVar1[1] * fStack_4)) {
-        func_002392D0((u8 *)PS2_PTR(param_1),1);
-      }
-      else {
-        lVar2 = func_00238F50((unsigned char *)PS2_PTR(param_1));
-        if (lVar2 == 0) {
-          g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-          if ((g_7000015C >> 0x10) % 100 < (u32)pbVar1[3]) {
-            g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-            func_00238AE0((unsigned char *)PS2_PTR(param_1),(g_7000015C >> 0x10) % 0x3c + 0x3c);
-          }
-          else {
-            func_00206080((u8 *)PS2_PTR(param_1));
-          }
+/* 0x00239520, 0x190 bytes, matching. Soldier `o`'s reaction when func_00238930 says so (with a factor):
+ * by the chances of its table (func_001F14E0: [0], [1] scaled, [3]) one of two moves
+ * (func_002392D0), unless func_00238F50 a wait of 60-119 frames (func_00238AE0) or
+ * func_00206080. */
+void func_00239520(int o)
+{
+    float f;
+    u8 *c;
+    u32 v;
+
+    if (func_00238930((unsigned char *)PS2_PTR(o), &f) != 0) {
+        c = func_001F14E0((unsigned char *)PS2_PTR(o));
+        if (v = (int)((float)(int)c[0] * f), RANDOM_00239520() % 100 < v) {
+            func_002392D0((unsigned char *)PS2_PTR(o), 0);
+        } else if (v = (int)((float)(int)c[1] * f), RANDOM_00239520() % 100 < v) {
+            func_002392D0((unsigned char *)PS2_PTR(o), 1);
+        } else if (func_00238F50((unsigned char *)PS2_PTR(o)) == 0) {
+            if (v = c[3], RANDOM_00239520() % 100 < v)
+                func_00238AE0((unsigned char *)PS2_PTR(o), (u16)(RANDOM_00239520() % 60 + 60));
+            else
+                func_00206080((unsigned char *)PS2_PTR(o));
         }
-      }
     }
-  }
-  return;
 }
 
 typedef struct {
@@ -2772,47 +2753,47 @@ void func_0029F790(u8 *param_1, u8 *param_2, u8 *param_3, int param_4)
         *(u32 *)(param_1 + 0x16c) = 0;
 }
 
-/* 0x002A5790, 0xE4 bytes. */
+#pragma push
+#pragma opt_strength_reduction off
+/* 0x002A5790, 0xE4 bytes, matching. Resets the sound points: 100 records of 0x3C bytes at +0x7450 of the
+ * block 0x007732B0 (func_00114890, +0x2C = 0x107, +0 = 1.0f), a counter (0x0077BEF4), then
+ * +0x194 of 0x107 records of 0x70 bytes (a loop unrolled by 8, as the original has it). */
 void func_002A5790(void)
 {
-    u8 * iVar1;
-    u32 * puVar3;
-    u32 uVar2;
+    u32 k;
+    u8 *r;
 
-  
-  uVar2 = 0;
-  do {
-    puVar3 = (u32 *)PS2_PTR((uVar2 * 0x3c + 0x77a700));
-    *(u32 *)PS2_PTR((uVar2 * 0x3c + 0x77a72c)) = 0x107;
-    func_00114890(puVar3);
-    uVar2 = uVar2 + 1;
-    *puVar3 = 0x3f800000;
-  } while (uVar2 < 100);
-  uVar2 = 0;
-  (*(u32 *)(g_0077BEF4 + 0x0)) = 0;
-  iVar1 = g_007732B0;
-  do {
-    *(u32 *)(iVar1 + 0x194) = 0;
-    uVar2 = uVar2 + 8;
-    *(u32 *)(iVar1 + 0x204) = 0;
-    *(u32 *)(iVar1 + 0x274) = 0;
-    *(u32 *)(iVar1 + 0x2e4) = 0;
-    *(u32 *)(iVar1 + 0x354) = 0;
-    *(u32 *)(iVar1 + 0x3c4) = 0;
-    *(u32 *)(iVar1 + 0x434) = 0;
-    *(u32 *)(iVar1 + 0x4a4) = 0;
-    iVar1 = iVar1 + 0x380;
-  } while (uVar2 < 0xff);
-  iVar1 = (u8 *)PS2_PTR(uVar2 * 0x70);
-  *(u32 *)(iVar1 + 0x773444) = 0;
-  *(u32 *)(iVar1 + 0x7734b4) = 0;
-  *(u32 *)(iVar1 + 0x773524) = 0;
-  *(u32 *)(iVar1 + 0x773594) = 0;
-  *(u32 *)(iVar1 + 0x773604) = 0;
-  *(u32 *)(iVar1 + 0x773674) = 0;
-  *(u32 *)(iVar1 + 0x7736e4) = 0;
-  return;
+    for (k = 0; k < 100; k++) {
+        u32 *p;
+
+        r = g_007732B0 + k * 0x3C;
+        p = (u32 *)(r + 0x7450);
+        *(u32 *)(r + 0x747C) = 0x107;
+        func_00114890(p);
+        *p = 0x3F800000;
+    }
+    *(u32 *)(g_007732B0 + 0x8C44) = 0;
+    for (k = 0, r = g_007732B0; k < 0xFF; r += 0x380) {
+        *(u32 *)(r + 0x194) = 0;
+        k += 8;
+        *(u32 *)(r + 0x204) = 0;
+        *(u32 *)(r + 0x274) = 0;
+        *(u32 *)(r + 0x2E4) = 0;
+        *(u32 *)(r + 0x354) = 0;
+        *(u32 *)(r + 0x3C4) = 0;
+        *(u32 *)(r + 0x434) = 0;
+        *(u32 *)(r + 0x4A4) = 0;
+    }
+    r = g_007732B0 + k * 0x70;
+    *(u32 *)(r + 0x194) = 0;
+    *(u32 *)(r + 0x204) = 0;
+    *(u32 *)(r + 0x274) = 0;
+    *(u32 *)(r + 0x2E4) = 0;
+    *(u32 *)(r + 0x354) = 0;
+    *(u32 *)(r + 0x3C4) = 0;
+    *(u32 *)(r + 0x434) = 0;
 }
+#pragma pop
 
 /* 0x002A5D00, 0x68 bytes, matching. Clears the first word of records 0x8F-0xF2 (0x70 bytes each, from
  * 0x00773440). */
@@ -3071,73 +3052,52 @@ int func_00343670(u8 **g)
   return uVar5;
 }
 
-/* 0x00349DF0, 0x230 bytes. */
-void func_00349DF0(u8 *param_1, u8 *param_2, int param_3, int param_4)
-{
-    int zb_4[4];
-    u8 auStack_30[44];
-    int bVar1;
-    u8 * iVar2;
-    int iVar7;
-    int iVar8;
-    int * piVar6;
-    int * piVar9;
-    int sVar4;
-    int sVar5;
-    int uVar3;
+/* Per kind (byte +0x79 of the group's record): the most units placed, then (+0xC) the units
+ * placed. One object: the original reads the second part through the same symbol. */
+extern int g_006AA5B0[];
 
-  
-  iVar8 = *(int *)param_1;
-  iVar2 = (u8 *)PS2_PTR(*(int *)((u8 *)PS2_PTR(iVar8) + 4));
-  bVar1 = *(u8 *)((u8 *)PS2_PTR(iVar8) + 0x79);
-  func_00118AC0((unsigned int *)(auStack_30),iVar2,0x20);
-  *(u8 *)(iVar2 + 0x17) = 0;
-  func_001F1640((unsigned char *)PS2_PTR(param_4),(short int *)(((void *)((u8 *)zb_4 + 0))));
-  sVar5 = (short)(int)(((float)(*(u8 *)((u8 *)zb_4 + 0)) * 1000.0f + 500.0f) / 100.0f);
-  sVar4 = sVar5;
-  if (0x63f < sVar5) {
-    sVar4 = 0x63f;
-  }
-  if (sVar4 < 1) {
-    sVar5 = 0;
-  }
-  else if (0x63f < sVar5) {
-    sVar5 = 0x63f;
-  }
-  *(short *)(iVar2 + 2) = sVar5;
-  sVar5 = (short)(int)(((float)(*(u8 *)((u8 *)zb_4 + 1)) * 1000.0f + 500.0f) / 100.0f);
-  sVar4 = sVar5;
-  if (0x63f < sVar5) {
-    sVar4 = 0x63f;
-  }
-  if (sVar4 < 1) {
-    *(u16 *)(iVar2 + 4) = 0;
-  }
-  else {
-    if (0x63f < sVar5) {
-      sVar5 = 0x63f;
-    }
-    *(short *)(iVar2 + 4) = sVar5;
-  }
-  *(u8 *)(iVar2 + 0x11) = 0;
-  *(u16 *)(iVar2 + 6) = 500;
-  func_00347F20(iVar2,param_2,param_3,0);
-  func_00118AC0((unsigned int *)(iVar2),auStack_30,0x20);
-  iVar7 = (u32)bVar1 * 4;
-  piVar9 = (int *)PS2_PTR((iVar7 + 0x6aa5bc));
-  *(int *)param_2 = iVar8;
-  piVar6 = (int *)PS2_PTR((iVar7 + 0x6aa5b0));
-  iVar8 = *piVar9 + 1;
-  *piVar9 = iVar8;
-  if (*piVar6 < iVar8) {
-    *piVar6 = iVar8;
-  }
-  func_001BB5C0(iVar2,param_2,(int *)(param_1));
-  ((int *)param_1)[0x13] = 4;
-  func_001F1A30(param_2);
-  uVar3 = func_0033B970((unsigned char **)(param_1));
-  *(u8 *)PS2_PTR(((int)PS2_ADDR((int *)param_2) + 0x7f)) = uVar3;
-  return;
+/* A map coordinate from a 1000-unit cell (its centre, in hundredths), kept in 1..0x63F (0 when
+ * not positive). */
+#define CELL_COORD(c) ((short)(int)(((float)(int)(c) * 1000.0f + 500.0f) / 100.0f))
+#define COORD_CLAMP(s) ((s) > 0x63F ? 0x63F : (s))
+
+/* 0x00349DF0, 0x230 bytes, matching. Places unit `u` of group record `g` at object `obj`'s cell: the
+ * group's set-up record is set to that cell for func_00347F20, then restored; counts it. */
+void func_00349DF0(u8 *g, u8 *u, int c, int obj)
+{
+    u8 save[0x2C];
+    u8 cell[4];
+    int e;
+    u8 *d;
+    u32 k;
+    short s;
+    float fx, fz;
+    int n;
+
+    e = *(int *)g;
+    d = (u8 *)PS2_PTR(*(int *)((u8 *)PS2_PTR(e) + 4));
+    k = *((u8 *)PS2_PTR(e) + 0x79);
+    func_00118AC0((unsigned int *)save, d, 0x20);
+    d[0x17] = 0;
+    func_001F1640((unsigned char *)PS2_PTR(obj), (short *)cell);
+    fx = (float)(int)cell[0] * 1000.0f + 500.0f;
+    fz = (float)(int)cell[1] * 1000.0f + 500.0f;
+    s = (short)(int)(fx / 100.0f);
+    *(short *)(d + 2) = COORD_CLAMP(s) > 0 ? COORD_CLAMP(s) : 0;
+    s = (short)(int)(fz / 100.0f);
+    *(short *)(d + 4) = COORD_CLAMP(s) > 0 ? COORD_CLAMP(s) : 0;
+    d[0x11] = 0;
+    *(u16 *)(d + 6) = 500;
+    func_00347F20(d, u, c, 0);
+    func_00118AC0((unsigned int *)d, save, 0x20);
+    *(int *)u = e;
+    n = ++g_006AA5B0[3 + k];
+    if (g_006AA5B0[k] < n)
+        g_006AA5B0[k] = n;
+    func_001BB5C0(d, u, (int *)g);
+    ((int *)g)[0x13] = 4;
+    func_001F1A30(u);
+    u[0x7F] = func_0033B970((unsigned char **)g);
 }
 
 /* 0x00372C80, 0x6C bytes, matching. */

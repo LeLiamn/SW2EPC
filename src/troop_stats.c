@@ -16,23 +16,21 @@ typedef unsigned int u32;
 
 extern u32 g_00669F60[4];                /* (settings) +0: the battle flags */
 
-/* 0x001EC650, 0x13C bytes. Refreshes unit u's place flags (+0x80): 0x2000000 when it stands
+typedef struct { float x, z; } __attribute__((aligned(8))) XZ_1EC650;
+/* 0x001EC650, 0x13C bytes, matching. Refreshes unit u's place flags (+0x80): 0x2000000 when it stands
  * (its position +0x28, or +0x30 with flag 0x20000) in a province flagged 0x40 but not
  * 0x1000000; 0x4000000 when, outside 0x0032E7B0's case and without battle flag 4, its province
  * is flagged 0x80 or 0x00190D60 says so. */
 void func_001EC650(u8 *u)
 {
-    u32 f = *(u32 *)(u + 0x80);
-    float *p;
+    u32 f = *(u32 *)(u + 0x80) & 0xF9FFFFFF;
+    XZ_1EC650 p;
     u8 cell[2];
 
-    *(u32 *)(u + 0x80) = f & 0xF9FFFFFF;
-    if ((f & 0x20000) != 0)
-        p = (float *)(u + 0x30);
-    else
-        p = (float *)(u + 0x28);
-    cell[0] = (u8)((int)p[0] / 5000);
-    cell[1] = (u8)((int)p[1] / 5000);
+    *(u32 *)(u + 0x80) = f;
+    p = *(XZ_1EC650 *)((f & 0x20000) != 0 ? u + 0x30 : u + 0x28);
+    cell[0] = (u8)((int)p.x / 5000);
+    cell[1] = (u8)((int)p.z / 5000);
     if (func_00190590(cell, 0x40) != 0 && func_00190590(cell, 0x1000000) == 0)
         *(u32 *)(u + 0x80) |= 0x2000000;
     if (func_0032E7B0() == 0 && (g_00669F60[0] & 4) == 0

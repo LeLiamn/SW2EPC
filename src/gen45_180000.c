@@ -557,7 +557,7 @@ void func_0024A9B0(void)
 
 /* MISSING ['0x795fc4', '0x795fc8', '0x795fcc'] */
 
-/* 0x002C2B40, 0x238 bytes. The stage object area `o`'s sound: for each player unit in play
+/* 0x002C2B40, 0x238 bytes, matching. The stage object area `o`'s sound: for each player unit in play
  * (0x005B4BC0 + i * 0x240, flag +0x230 bit 0), its map cell (position / 5000) tested against the
  * current area record (table 0x004123A0, index +5, record + 0x10 with its kind at +0x13): when
  * inside, the player's timer 0x0029F3A0 gets 50 x 0x00795790; then the area sound (0x002A6910
@@ -568,6 +568,8 @@ extern u8 g_00574DE0[];                    /* the units (0x630 each) */
 extern u8 g_005B49E0[];                    /* the players' timers (0xF0 each) */
 #pragma push
 #pragma opt_strength_reduction off
+#pragma opt_propagation off
+#pragma opt_loop_invariants off
 void func_002C2B40(int unused, int *o)
 {
     float pos[3];

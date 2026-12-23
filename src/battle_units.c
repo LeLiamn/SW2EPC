@@ -1098,40 +1098,43 @@ void func_001724C0(void)
 
 extern float g_0045CC7C;                 /* (small data) */
 extern int g_0045CC84;                   /* (small data) */
-extern u32 g_005B49E4, g_005B4AD0, g_005B4AD4;
+extern u32 g_005B49E4[], g_005B4AD0[], g_005B4AD4[];
 
-/* 0x00178250, 0x20C bytes. Clears the battle's units: each one dropped (on the field:
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00178250, 0x20C bytes, matching. Clears the battle's units: each one dropped (on the field:
  * 0x00164990) and reset (0x001646C0); the 0x40 effect records (their numbers kept, kind 3);
- * both unit grids emptied; the camera, views and duel side cleared. */
+ * both unit grids emptied; the camera, views and duel side cleared (the last loop is unrolled
+ * by 5). */
 void func_00178250(void)
 {
+    u8 *u;
     int k;
+    u8 *e;
+    int i;
 
-    for (k = 0; k < 0x8F; k++) {
-        u8 *u = g_00574DE0[k];
-
+    for (k = 0, u = g_00574DE0[0]; k < 0x8F; k++, u += 0x630) {
         if (F198(u, 0))
             func_00164990(u);
         func_001646C0(u, (u8)k);
     }
-    for (k = 0; k < 0x40; k++) {
-        u8 *r = g_005ADD80[k], b;
-
-        U32(r, 0x70) = 0;
-        U32(r, 0x88) = 0;
-        b = U8(r, 0x8C);
-        U8(r, 0x8C) = b & 0xF0;          /* (the original clears bits 0-3 one by one) */
-        U32(r, 0x90) = 0;
-        U32(r, 0xA4) = 0;
-        U16(r, 0x96) = 3;
-        U32(r, 0xB0) = 0;
-        U32(r, 0xB4) = 0;
-        U32(r, 0xAC) = 0;
-        U32(r, 0xA0) = 0;
-        U32(r, 0x98) = 0;
-        U32(r, 0x9C) = 0;
-        U32(r, 0xB8) = 0;
-        S16(r, 0x94) = (short)k;
+    for (i = 0, e = g_005ADD80[0]; i < 0x40; i++, e += 0xC0) {
+        U32(e, 0x70) = 0;
+        U32(e, 0x88) = 0;
+        BIT(e, 0x8C, 0) = 0;
+        BIT(e, 0x8C, 1) = 0;
+        BIT(e, 0x8C, 2) = 0;
+        BIT(e, 0x8C, 3) = 0;
+        U32(e, 0x90) = 0;
+        U32(e, 0xA4) = 0;
+        U16(e, 0x96) = 3;
+        *(unsigned long long *)(e + 0xB0) = 0;
+        U32(e, 0xAC) = 0;
+        U32(e, 0xA0) = 0;
+        U32(e, 0x98) = 0;
+        U32(e, 0x9C) = 0;
+        U32(e, 0xB8) = 0;
+        S16(e, 0x94) = (short)i;
     }
     g_0045D2BC = 0;
     func_0017E140((u32 *)g_005B2BB0);
@@ -1143,18 +1146,19 @@ void func_00178250(void)
     g_0045D2A8 = 0;
     func_00118850(g_005B2BB0, 0x1E30);
     func_00118850(g_005B0D80, 0x1E30);
-    *(u32 *)PS2_PTR(0x0045D2C0) = 0;
-    g_0045D2B8 = 0;
-    *(u32 *)g_005B49E0[0] = 0;
+    g_0045D2C0 = 0;
     BIT(g_005B4DF0, 0, 0) = 0;
-    g_005B49E4 = 0;
-    g_005B4AD0 = 0;
-    g_005B4AD4 = 0;
+    *(u32 *)g_005B49E0[0] = 0;
+    g_0045D2B8 = 0;
+    g_005B49E4[0] = 0;
     BIT(g_005B5030, 0, 0) = 0;
+    g_005B4AD0[0] = 0;
+    g_005B4AD4[0] = 0;
     for (k = 0; k < 15; k++)
         ((u32 *)g_00574DA0)[k] = 0;
 }
 
+#pragma pop
 extern int g_0045D2A0;                   /* (small data) frames left of the slow grid refresh */
 #define SETTING_VIEW (*(int *)PS2_PTR(0x00669DB8))      /* 2, 4: special battle views */
 #define SETTING_FLAGS (*(u32 *)PS2_PTR(0x00669F60))

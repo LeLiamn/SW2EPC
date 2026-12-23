@@ -285,9 +285,16 @@ void func_00387B70(void)
     *(u8 *)PS2_PTR((iVar1 + 0x12)) = 10;
 }
 
-/* 0x003889B0, 0x200 bytes. */
+/* 0x003889B0, 0x200 bytes, matching. Draws the lines of the current list layout (0x00459720 + k * 0x18,
+ * k = g_007B9E58: +0 kind, +4 count, +8 / +0xA x, y): line i at y 0x58 + i * 0x1A (8 more from
+ * the sixth on for layout 0; the last line at 0x130 for layouts 0 and 3), shifted left by the
+ * widths `w` of the lines before `cur`; the cursor bar on line g_007B9E59 when `sel`. */
+#ifndef SW2E_PC
+extern u8 g_00459724_l[][0x18], g_00459728_l[][0x18], g_0045972A_l[][0x18], g_00459720_l[][0x18];
+#endif
 void func_003889B0(int *param_1, int param_2, int param_3)
 {
+#ifdef SW2E_PC
     int iVar3;
     int iVar4;
     int iVar6;
@@ -333,6 +340,49 @@ void func_003889B0(int *param_1, int param_2, int param_3)
             iVar4 = iVar4 + 0x1A;
         } while ((int)uVar8 < iVar3);
     }
+#else
+    int i;
+    int x = 0;
+    int n;
+    int a;
+    int b;
+    int y;
+    u32 kind;
+    u32 md;
+    int *w;
+    int yy;
+    u32 k = *g_007B9E58;
+
+    i = 0;
+    n = *(int *)g_00459724_l[k];
+    a = *(short *)g_00459728_l[k];
+    b = *(short *)g_0045972A_l[k];
+    if (n > 0) {
+        w = param_1;
+        yy = 0x58;
+        do {
+            if (i < param_2)
+                x -= *w;
+            md = *g_007B9E58;
+            kind = *(u32 *)g_00459720_l[md];
+            y = yy;
+            if (md == 0 && i >= 5)
+                y = yy + 8;
+            if ((md == 0 || md == 3) && i == n - 1)
+                y = 0x130;
+            if (md == 3 && i > 3)
+                kind = 0;
+            if (md == 0 && i == 3)
+                kind = 2;
+            if (param_3 != 0 && g_007B9E58[1] == i)
+                func_002C6040(x - 0x3C, y - 4, 0x100, 0x20, 1, 0x80);
+            func_00388340(x + 0x10, y, 0, a, b, i, kind, param_3 != 0 && g_007B9E58[1] == i);
+            i++;
+            w++;
+            yy += 0x1A;
+        } while (i < n);
+    }
+#endif
 }
 
 /* 0x00389490, 0x11C bytes, matching. */
@@ -6584,24 +6634,40 @@ void func_003852A0(void)
     func_001ABEA0((u8 *)func_00365470(), 0, pos[0], pos[1], 0, pos[2], pos[3], 0, id * 0x28, 0xE0, 0x28, alpha, 1, 0);
 }
 
-/* 0x00387D90, 0x3AC bytes. Draws the game settings window: while it opens or closes (+0x14 0, 2,
+/* 0x00387D90, 0x3AC bytes, matching. Draws the game settings window: while it opens or closes (+0x14 0, 2,
  * 3) only the box; then the box, the cursor bar on the selected line (+0x16: 6 lines from y 100,
  * 0x20 apart, then OK at 0x140), each line (func_003B4E50, greyed when +0x1D.. is 0 but for line 4),
  * OK, the values (func_00387BC0) and the selected line's explanation (texts at 0x0042FDD0, by line
  * and value +0x17..), plus the help line at the bottom unless func_003F1160. */
+/* The help line at the bottom unless func_003F1160 (inlined in both branches). */
+static inline void help_387D90(u8 *st)
+{
+    if (func_003F1160(0) == 0) {
+        if (st[0x16] < 6)
+            func_001A7DC0((const char *)PS2_PTR(*(u32 *)g_0043C780), 0x80, 1);
+        else
+            func_001A7DC0((const char *)PS2_PTR(*(u32 *)g_0043C784), 0x80, 1);
+    }
+}
+
 void func_00387D90(void)
 {
+    int i;
     u8 *st = (u8 *)func_00365460();
     short pos[4];
+    int r;
+    int sel;
+    int k;
     u8 alpha;
-    int r, y = 0, k = 0;
-    u32 i, sel;
+    int y;
 
     r = func_001AE550(1.0f, st, pos, &alpha, 1);
     if ((st[0x14] == 0 || st[0x14] == 2) && r == 1)
         st[0x14]++;
     if (st[0x14] == 0 || (u32)(st[0x14] - 2) < 2) {
         func_002C7310(pos[0], pos[1], 0, pos[2], pos[3], alpha, 1);
+        help_387D90(st);
+        return;
     } else {
         func_002C7310(pos[0], pos[1], 0, pos[2], pos[3], 0x80, 1);
         sel = st[0x16];
@@ -6610,9 +6676,9 @@ void func_00387D90(void)
         else if (sel == 6)
             y = 0x140;
         func_002C6040(-0x3C, y, 0x100, 0x20, 1, 0x80);
-        for (i = 0; i < 6; i++) {
-            func_003B4E50(0x18, 100 + i * 0x20, 0, 1, i, st[0x16] == i, st[0x1D + i] == 0 && i != 4);
-            func_002CA490(0, 100 + i * 0x20 + 0x20, 0, 0x200, 8, 0x80, 1);
+        for (i = 0, y = 100; i < 6; i++, y += 0x20) {
+            func_003B4E50(0x18, y, 0, 1, i, st[0x16] == i, st[0x1D + i] == 0 && i != 4);
+            func_002CA490(0, y + 0x20, 0, 0x200, 8, 0x80, 1);
         }
         func_003B4DE0(0x18, 0x144, 0, 0x80, 1, st[0x16] == 6, 0);
         func_00387BC0();
@@ -6641,12 +6707,7 @@ void func_00387D90(void)
             TS_COLOUR(2) = 5;
             TS_COLOUR(3) = 5;
         }
-    }
-    if (func_003F1160(0) == 0) {
-        if (st[0x16] < 6)
-            func_001A7DC0((const char *)PS2_PTR(*(u32 *)g_0043C780), 0x80, 1);
-        else
-            func_001A7DC0((const char *)PS2_PTR(*(u32 *)g_0043C784), 0x80, 1);
+        help_387D90(st);
     }
 }
 

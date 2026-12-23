@@ -816,13 +816,25 @@ static inline u32 pad_word(int p, int off)
 /* 0x001B0050, 0x2C0 bytes. Window `w`'s answer from its pad (+0x127): yes / no windows (`k` 1)
  * move between states 5 and 6 with left / right (or up / down) and answer 4 (yes) or 5 (no) with
  * a confirm, plain ones (`k` 0) 1 or 2. 0 while waiting or when input is off (+0x125). */
+typedef struct {
+    u8 unknown_00[0x4C];
+    unsigned short press;    /* +0x4C */
+    unsigned short held;     /* +0x4E */
+    u8 unknown_50[0x38];
+} TwPad;
+extern TwPad g_00500700_tw[];
+#define TW_PAD_BYTE(p, o) (((u8 *)g_00500700_tw)[(p) * 0x88 + (o)])
+#define TW_READY(p) ((TW_PAD_BYTE(p, 0x64) & 1) ? (TW_PAD_BYTE(p, 0x65) & 1) == 1 : 0)
 int func_001B0050(TextWindow *w, int k)
 {
-    u32 held = pad_word(w->b[7], 0x4E), press = pad_word(w->b[7], 0x4C);
-    int r = 0;
+    int p = w->b[7];
+    u16 press = (u16)(TW_READY(p) ? g_00500700_tw[p].press : 0);
+    u16 held = (u16)(TW_READY(p) ? g_00500700_tw[p].held : 0);
+    int r;
 
     if (w->b[5] != 0)
         return 0;
+    r = 0;
     if (k == 1) {
         if (press & 0x40) {
             if (w->state == 6) {

@@ -41,7 +41,7 @@ void func_002D37C0(int x, int y, int z, int w, int h, int r, int g, int layer, i
 int func_0027D960(int layer, u8 *a, u8 *b, int (*fn)(u8 *u, u8 *ctx), u8 *ctx);
 int func_0027E030(u8 *u, u8 *ctx);
 void func_002861D0(unsigned long long tex, u8 *bank, int x, int y, int layer, int kind);
-void func_00286230(u8 *bank, int x, int y, int layer, u32 v);
+void func_00286230(u8 *bank, int x, int y, int layer, u8 v);
 
 #define SEED (*(u32 *)PS2_PTR(0x7000015C))               /* (scratchpad) the random seed */
 #define RANDOM() (SEED = SEED * 0x41C64E6D + 0x3039, (SEED >> 16) & 0xFFFF)
@@ -464,36 +464,38 @@ void func_002861D0(unsigned long long tex, u8 *bank, int x, int y, int layer, in
     func_002CC560(bank, tex, x, y, 0, 0x30, 0x10, 0, kind << 4, 0x30, 0x10, 0x80, layer, 0, 0);
 }
 
-/* 0x00286230, 0x188 bytes. Draws the two-digit number `v` (tens digit only when not 0) at
+/* 0x00286230, 0x188 bytes, matching. Draws the two-digit number `v` (tens digit only when not 0) at
  * (x + 0x1B, y) with the digit sprites of bank `bank`, coloured by its range (1-9, 10-15,
  * 16-20: colours at 0x00412738). */
-void func_00286230(u8 *bank, int x, int y, int layer, u32 v)
+extern u32 g_00412738[];
+void func_00286230(u8 *bank, int x, int y, int layer, u8 v)
 {
-    const u32 *colours = (const u32 *)PS2_PTR(0x00412738);
     float pos[4];
-    int c = 2;     /* the original leaves it unset for 21 and above */
+    int c;
     int tens;
 
-    v &= 0xFF;
-    if (v != 0 && v < 10)
+#ifdef SW2E_PC
+    c = 2;     /* the original leaves it unset (a register) for 21 and above */
+#endif
+    if (v > 0 && v < 10)
         c = 0;
     else if (v < 0x10)
         c = 1;
     else if (v < 0x15)
         c = 2;
-    tens = ((int)v / 10) & 0xFF;
+    tens = (u8)(v / 10);
     if (tens != 0) {
         pos[0] = (float)(x + 0x1B);
         pos[1] = (float)y;
         pos[2] = 0.0f;
         *(u32 *)&pos[3] = 0x3F800000;     /* 1.0f */
-        func_001ABCE0(1.0f, 1.0f, bank, tens + 0x10, pos, colours + c, layer, 0);
+        func_001ABCE0(1.0f, 1.0f, bank, tens + 0x10, pos, g_00412738 + c, layer, 0);
     }
     pos[0] = (float)(x + 0x22);
     pos[1] = (float)y;
     pos[2] = 0.0f;
     *(u32 *)&pos[3] = 0x3F800000;
-    func_001ABCE0(1.0f, 1.0f, bank, ((int)v % 10 & 0xFF) + 0x10, pos, colours + c, layer, 0);
+    func_001ABCE0(1.0f, 1.0f, bank, (u8)(v % 10) + 0x10, pos, g_00412738 + c, layer, 0);
 }
 
 extern u32 g_0042DC10[];     /* PS2 addresses of the weapon names */

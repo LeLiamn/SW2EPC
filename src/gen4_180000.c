@@ -259,7 +259,7 @@ void func_00216990(void)
             break;
         }
     }
-    *(u32 *)(g_00669F98 + 0xC) = *(u32 *)PS2_PTR(((int)(long long)r * 0x70 + g_0045D460 + 0xA0));
+    *(u32 *)(g_00669F98 + 0xC) = *(u32 *)PS2_PTR(((int)(long long)r * 0x70 + (g_0045D460 + 0xA0)));
     g_0045D48C = *(u32 *)(g_00669F98 + 0xC);
     func_00215790();
 }

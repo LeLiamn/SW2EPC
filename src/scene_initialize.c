@@ -280,8 +280,9 @@ void func_0015FFF0(void)
 
 /* ---- Scene 0x01: the title screen ------------------------------------------------------------- */
 
-/* The title menu (SceneTitle.c, 0x0076F3D4). */
+/* The title menu (SceneTitle.c, object at 0x0076F3D0; the menu state from +4). */
 extern struct {
+    int unknown_0;
     u8 menu;                 /* 0x0076F3D4: 0x0D = the yes / no question */
     u8 unknown_1;
     u8 unknown_2;
@@ -289,7 +290,15 @@ extern struct {
     int answer;              /* 0x0076F3D8: 0 or 1 in the question */
     int unknown_8;           /* 0x0076F3DC */
     int unknown_c;           /* 0x0076F3E0 */
-} g_0076F3D4;
+} g_0076F3D0;
+/* Its fields from a byte pointer to the object (the code keeps that base in a register). */
+#define TM_MENU(st)   (*(u8 *)((st) + 4))
+#define TM_1(st)      (*(u8 *)((st) + 5))
+#define TM_2(st)      (*(u8 *)((st) + 6))
+#define TM_COUNT(st)  (*(u8 *)((st) + 7))
+#define TM_ANSWER(st) (*(int *)((st) + 8))
+#define TM_8(st)      (*(int *)((st) + 0xC))
+#define TM_C(st)      (*(int *)((st) + 0x10))
 
 /* The scene manager's "draw even when not updated" flag (0x0045D890, see main.c). */
 #define g_0045D890 (g_0045D880.force_draw)
@@ -299,16 +308,22 @@ extern struct {
 #define g_00669F6C_flag (g_00669D60.g_00669F6C)
 
 /* Controller 1: also the "any button" word at +0x48 and the repeating buttons at +0x4E. */
-extern short g_00500748;
-extern unsigned short g_0050074E;
-#define pad1_any() ((short)(pad1_ready() ? g_00500748 : 0))
-#define pad1_repeat() ((unsigned short)(pad1_ready() ? g_0050074E : 0))
+extern unsigned short g_00500748[];
+extern unsigned short g_0050074E[];
+#define pad1_any() ((unsigned short)(pad1_ready() ? g_00500748[0] : 0))
+#define pad1_repeat() ((unsigned short)(pad1_ready() ? g_0050074E[0] : 0))
 #define BTN_UP     0x1000
 #define BTN_DOWN   0x4000
 #define BTN_OK     0x40
 #define BTN_CANCEL 0x10
 
 #define box1_open() (g_0069395E != 0 && g_0069395E != 0xFF)
+static inline int title_box_open(void)
+{
+    if (g_0069395E == 0 || g_0069395E == 0xFF)
+        return 0;
+    return 1;
+}
 #define LEAVE_IF_NONE(scene) do {                                       \
         if (g_0045D89C >= 0x18 && g_0045D8A0 >= 0x18)                   \
             g_0045D89C = (scene);                                       \
@@ -513,147 +528,30 @@ void func_001605B0(void)
     func_0023AC40();
 }
 
-/* 0x001605D0, 0x99C bytes. Scene 0x01 update. Phases (g_0045CC74): 0 fade in, 1 wait for the
+/* 0x001605D0, 0x99C bytes, matching. Scene 0x01 update. Phases (g_0045CC74): 0 fade in, 1 wait for the
  * fade, 2 "press Start" (Start opens the menu; 25 s idle starts the demo), 3 the menu (Up / Down
  * move, OK picks, Cancel opens the yes / no question; 25 s without input starts the demo), 4 leave
  * once the fade is over. Entries 0 and 1 first ask for a save (func_0019FB10 / func_0019FB80). */
 int func_001605D0(void)
 {
-    unsigned short repeat = pad1_repeat();
-    unsigned short pressed = pad1_pressed();
+    int repeat = pad1_repeat();
+    int pressed = pad1_pressed();
+    u8 *st = (u8 *)&g_0076F3D0;
 
-    if (box1_open())
+    if (title_box_open())
         return 1;
 
-    if (g_0045CC74 == 4) {
-        if (!box1_open()) {
-            if (g_0045D89C == 2) {
-                GO_TO_NEXT_SCENE();
-            } else if (func_002782C0() == 0x10) {
-                if ((u32)(g_0045D89C - 0x0C) < 2)       /* options or treasures: keep drawing */
-                    g_0045D890 = 1;
-                GO_TO_NEXT_SCENE();
-            }
-        }
-    } else if (g_0045CC74 == 3) {
-        if (func_002782C0() > 5 && func_002782C0() != 0x0B && func_002782C0() != 0x0C) {
-            u32 step;
-
-            if (pad1_any() != 0)
-                g_0045CC70 = 1500;
-            step = g_0045CC70 > 1 ? 1 : g_0045CC70;
-            g_0045CC70 -= step;
-            if (g_0045CC70 == 0 && g_0076F3D4.unknown_c == 0) {
-                LEAVE_IF_NONE(2);                       /* idle: the demo */
-                func_001B8F60(0, 6, 8);
-                func_0017DF10();
-                g_0045CC74 = 4;
-            } else if (pressed & BTN_OK) {
-                if (func_00276B20() == 1) {
-                    if (g_0076F3D4.menu == 0x0D) {
-                        if (g_0076F3D4.answer == 0) {
-                            func_00160030(func_00276B20());
-                        } else {
-                            func_0017DF10();
-                            func_0023ACC0(0x302, 2);
-                            func_001A2040();
-                            func_001A1AC0();
-                            g_00669F6C_flag = 1;
-                            g_00669DB8_mode = 1;
-                            LEAVE_IF_NONE(9);
-                        }
-                        func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        g_0076F3D4.unknown_8 = 1;
-                        func_00278150(0x0F);
-                        g_0045CC74 = 4;
-                        func_00278500();
-                        return 1;
-                    } else {
-                        int none;
-
-                        func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        none = func_0019FB80();
-                        if (none != 0) {
-                            g_0076F3D4.unknown_8 = 0;
-                        } else {
-                            func_00160030(func_00276B20());
-                            g_0045CC74 = 4;
-                        }
-                        g_0076F3D4.unknown_c = none != 0;
-                        func_00278150(0x0B);
-                    }
-                } else if (func_00276B20() == 0) {
-                    if (g_0076F3D4.menu == 0x0D) {
-                        if (g_0076F3D4.answer == 0) {
-                            func_00160030(func_00276B20());
-                        } else {
-                            func_0023ACC0(0x302, 2);
-                            g_00669F6C_flag = 0;
-                            g_00669DB8_mode = 0;
-                            LEAVE_IF_NONE(0x16);
-                        }
-                        func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        g_0076F3D4.unknown_8 = 1;
-                        g_0045CC74 = 4;
-                        func_00278150(0x0F);
-                        func_00278500();
-                        return 1;
-                    } else {
-                        int none;
-
-                        func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        none = func_0019FB10();
-                        if (none != 0) {
-                            g_0076F3D4.unknown_8 = 0;
-                        } else {
-                            func_00160030(func_00276B20());
-                            g_0045CC74 = 4;
-                        }
-                        g_0076F3D4.unknown_c = none != 0;
-                        func_00278150(0x0B);
-                    }
-                }
-                if (func_00276B20() != 0 && func_00276B20() != 1 &&
-                    func_00160030(func_00276B20()) != 0) {
-                    func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    g_0045CC74 = 4;
-                    func_00278150(0x0B);
-                }
-            } else if (pressed & BTN_CANCEL) {
-                if (g_0076F3D4.count < 2 && g_0076F3D4.menu == 0x0D) {
-                    func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    g_0045CC74 = 3;
-                    g_0076F3D4.unknown_2 = 3;
-                    g_0076F3D4.unknown_c = 0;
-                    g_0076F3D4.unknown_8 = 1;
-                    g_0076F3D4.menu = g_0076F3D4.count + 6;
-                    g_0076F3D4.answer = 1;
-                    g_0076F3D4.unknown_1 = 0;
-                }
-            } else if (repeat & BTN_UP) {
-                if (g_0076F3D4.menu == 0x0D) {
-                    func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    g_0076F3D4.answer = g_0076F3D4.answer == 0 ? 1 : 0;
-                } else {
-                    u8 before = func_00276B20();
-                    func_00276B30();
-                    if (before != func_00276B20())
-                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                }
-            } else if (repeat & BTN_DOWN) {
-                if (g_0076F3D4.menu == 0x0D) {
-                    func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    g_0076F3D4.answer = g_0076F3D4.answer == 0 ? 1 : 0;
-                } else {
-                    u8 before = func_00276B20();
-                    func_00276C80();
-                    if (before != func_00276B20())
-                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                }
-            }
-        }
-    } else if (g_0045CC74 == 2) {
-        if (!box1_open()) {
+    switch (g_0045CC74) {
+    case 0:
+        g_0045CC74 = 1;
+        func_001B8F60(1, 6, 8);
+        break;
+    case 1:
+        if (!title_box_open())
+            g_0045CC74 = 2;
+        break;
+    case 2:
+        if (!title_box_open()) {
             u32 step = g_0045CC70 > 1 ? 1 : g_0045CC70;
 
             g_0045CC70 -= step;
@@ -669,12 +567,138 @@ int func_001605D0(void)
                 func_0017E010(0x30);
             }
         }
-    } else if (g_0045CC74 == 1) {
-        if (!box1_open())
-            g_0045CC74 = 2;
-    } else if (g_0045CC74 == 0) {
-        g_0045CC74 = 1;
-        func_001B8F60(1, 6, 8);
+        break;
+    case 3:
+        if (func_002782C0() >= 6 && func_002782C0() != 0x0B && func_002782C0() != 0x0C) {
+            u32 step;
+
+            if (pad1_any() != 0)
+                g_0045CC70 = 1500;
+            step = g_0045CC70 > 1 ? 1 : g_0045CC70;
+            g_0045CC70 -= step;
+            if (g_0045CC70 == 0 && TM_C(st) == 0) {
+                LEAVE_IF_NONE(2);                       /* idle: the demo */
+                func_001B8F60(0, 6, 8);
+                func_0017DF10();
+                g_0045CC74 = 4;
+            } else if (pressed & BTN_OK) {
+                if (func_00276B20() == 1) {
+                    if (TM_MENU(st) == 0x0D) {
+                        if (TM_ANSWER(st) != 0) {
+                            func_0017DF10();
+                            func_0023ACC0(0x302, 2);
+                            func_001A2040();
+                            func_001A1AC0();
+                            g_00669F6C_flag = 1;
+                            g_00669DB8_mode = 1;
+                            LEAVE_IF_NONE(9);
+                        } else {
+                            func_00160030(func_00276B20());
+                        }
+                        func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                        TM_8(st) = 1;
+                        func_00278150(0x0F);
+                        g_0045CC74 = 4;
+                        func_00278500();
+                        return 1;
+                    } else {
+                        func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                        if (func_0019FB80() == 0) {
+                            func_00160030(func_00276B20());
+                            TM_C(st) = 0;
+                            g_0045CC74 = 4;
+                        } else {
+                            TM_8(st) = 0;
+                            TM_C(st) = 1;
+                        }
+                        func_00278150(0x0B);
+                    }
+                } else if (func_00276B20() == 0) {
+                    if (TM_MENU(st) == 0x0D) {
+                        if (TM_ANSWER(st) != 0) {
+                            func_0023ACC0(0x302, 2);
+                            g_00669F6C_flag = 0;
+                            g_00669DB8_mode = 0;
+                            LEAVE_IF_NONE(0x16);
+                        } else {
+                            func_00160030(func_00276B20());
+                        }
+                        func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                        g_0045CC74 = 4;
+                        TM_8(st) = 1;
+                        func_00278150(0x0F);
+                        func_00278500();
+                        return 1;
+                    } else {
+                        func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                        if (func_0019FB10() == 0) {
+                            func_00160030(func_00276B20());
+                            TM_C(st) = 0;
+                            g_0045CC74 = 4;
+                        } else {
+                            TM_8(st) = 0;
+                            TM_C(st) = 1;
+                        }
+                        func_00278150(0x0B);
+                    }
+                }
+                if (func_00276B20() != 0 && func_00276B20() != 1 &&
+                    func_00160030(func_00276B20()) != 0) {
+                    func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    g_0045CC74 = 4;
+                    func_00278150(0x0B);
+                }
+            } else if (pressed & BTN_CANCEL) {
+                if ((u32)TM_COUNT(st) < 2 && TM_MENU(st) == 0x0D) {
+                    func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    TM_C(st) = 0;
+                    TM_8(st) = 1;
+                    g_0045CC74 = 3;
+                    TM_MENU(st) = TM_COUNT(st) + 6;
+                    TM_ANSWER(st) = 1;
+                    TM_1(st) = 0;
+                    TM_2(st) = 3;
+                }
+            } else if (repeat & BTN_UP) {
+                if (TM_MENU(st) == 0x0D) {
+                    func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    if (TM_ANSWER(st) != 0)
+                        TM_ANSWER(st) = 0;
+                    else
+                        TM_ANSWER(st) = 1;
+                } else {
+                    u8 before = func_00276B20();
+                    func_00276B30();
+                    if (before != func_00276B20())
+                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                }
+            } else if (repeat & BTN_DOWN) {
+                if (TM_MENU(st) == 0x0D) {
+                    func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    if (TM_ANSWER(st) != 0)
+                        TM_ANSWER(st) = 0;
+                    else
+                        TM_ANSWER(st) = 1;
+                } else {
+                    u8 before = func_00276B20();
+                    func_00276C80();
+                    if (before != func_00276B20())
+                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                }
+            }
+        }
+        break;
+    case 4:
+        if (!title_box_open()) {
+            if (g_0045D89C == 2) {
+                GO_TO_NEXT_SCENE();
+            } else if (func_002782C0() == 0x10) {
+                if ((u32)(g_0045D89C - 0x0C) < 2)       /* options or treasures: keep drawing */
+                    g_0045D890 = 1;
+                GO_TO_NEXT_SCENE();
+            }
+        }
+        break;
     }
     func_00278500();
     return 1;

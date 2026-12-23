@@ -1243,209 +1243,102 @@ int func_001D6B60(float param_1)
 
 
 
-/* 0x001EB630, 0x230 bytes. */
-
-void func_001EB630(u8 *param_1)
-
+/* 0x001EB630, 0x230 bytes, matching. Moves group record `o` on (func_001EB2E0): in its goal cell (+0x40 ==
+ * +0x44), toward its target unit (+0x18), its point (+0x38) or its second unit (+0x1C); else
+ * toward the centre of cell +0x48/+0x49 when it is the current cell, the group is told to
+ * (+0x84 bit 0) or the cells are blocked. Flags +0x84: 0x10 set, 0x20 cleared, in the goal cell. */
+void func_001EB630(u8 *o)
 {
+    u16 cur[2];
+    u8 cell[4];
+    union {
+        unsigned long long q;
+        float f[2];
+    } pos;
+    int done;
+    int t;
+    u32 c;
 
-    u16 asStack_4[2];
+    c = *(u16 *)(o + 0x40);
+    cur[0] = c;
+    done = 1;
+    if (c == *(u16 *)(o + 0x44)) {
+        t = *(int *)(o + 0x18);
+        if ((u8)(t != 0)) {
+            u8 *u = (u8 *)PS2_PTR(t);
 
-    int bVar3;
+            pos.q = *(unsigned long long *)((*(u32 *)(u + 0x80) & 0x20000) != 0 ? u + 0x30 : u + 0x28);
+            func_001EB2E0(o, pos.f);
+        } else if ((*(float *)(o + 0x38) != 0.0f ? 1 : 0) != 0) {
+            pos.q = *(unsigned long long *)(o + 0x38);
+            func_001EB2E0(o, pos.f);
+        } else {
+            t = *(int *)(o + 0x1C);
+            if ((u8)(t != 0)) {
+                u8 *u = (u8 *)PS2_PTR(t);
 
-    float fVar7;
-
-    float fVar8;
-
-    int iVar1;
-
-    u8 * iVar6;
-
-    long long lVar5;
-
-    unsigned long long * puVar4;
-
-    unsigned long long uStack_10;
-
-    int uStack_8;
-
-    u32 uVar2;
-
-
-
-  
-
-  iVar6 = param_1;
-
-  asStack_4[0] = *(u16 *)(iVar6 + 0x40);
-
-  bVar3 = true;
-
-  if (asStack_4[0] == *(u16 *)(iVar6 + 0x44)) {
-
-    iVar1 = *(int *)(iVar6 + 0x18);
-
-    if (iVar1 == 0) {
-
-      if (*(float *)(iVar6 + 0x38) == 0.0f) {
-
-        iVar1 = *(int *)(iVar6 + 0x1c);
-
-        if (iVar1 != 0) {
-
-          if ((*(u32 *)((u8 *)PS2_PTR(iVar1) + 0x80) & 0x20000) == 0) {
-
-            puVar4 = (unsigned long long *)PS2_PTR((iVar1 + 0x28));
-
-          }
-
-          else {
-
-            puVar4 = (unsigned long long *)PS2_PTR((iVar1 + 0x30));
-
-          }
-
-          uStack_10 = *puVar4;
-
-          func_001EB2E0(param_1,(float *)&uStack_10);
-
+                pos.q = *(unsigned long long *)((*(u32 *)(u + 0x80) & 0x20000) != 0 ? u + 0x30 : u + 0x28);
+                func_001EB2E0(o, pos.f);
+            }
         }
-
-      }
-
-      else {
-
-        uStack_10 = *(unsigned long long *)(iVar6 + 0x38);
-
-        func_001EB2E0(param_1,(float *)&uStack_10);
-
-      }
-
+    } else if ((u8)(o[0x48] != 0)) {
+        pos.f[0] = (float)(int)*(volatile u8 *)(o + 0x48) * 1000.0f + 500.0f;
+        pos.f[1] = (float)(int)o[0x49] * 1000.0f + 500.0f;
+        cell[0] = (int)pos.f[0] / 5000;
+        cell[1] = (int)pos.f[1] / 5000;
+        if (c == *(u16 *)cell || (*(u32 *)(o + 0x84) & 1) != 0 || func_00190590((u8 *)cur, 2) != 0 ||
+            func_001F1790(cell, o) != 0)
+            func_001EB2E0(o, pos.f);
+        done = 0;
     }
+    if (done) {
+        u32 f = *(u32 *)(o + 0x84);
 
-    else {
-
-      if ((*(u32 *)((u8 *)PS2_PTR(iVar1) + 0x80) & 0x20000) == 0) {
-
-        puVar4 = (unsigned long long *)PS2_PTR((iVar1 + 0x28));
-
-      }
-
-      else {
-
-        puVar4 = (unsigned long long *)PS2_PTR((iVar1 + 0x30));
-
-      }
-
-      uStack_10 = *puVar4;
-
-      func_001EB2E0(param_1,(float *)&uStack_10);
-
+        *(u32 *)(o + 0x84) = f | 0x10;
+        *(u32 *)(o + 0x84) = (f | 0x10) & ~0x20;
     }
-
-  }
-
-  else if (*(u8 *)(iVar6 + 0x48) != 0) {
-
-    fVar7 = (float)(int)*(u8 *)(iVar6 + 0x48) * 1000.0f + 500.0f;
-
-    fVar8 = (float)(int)*(u8 *)(iVar6 + 0x49) * 1000.0f + 500.0f;
-
-    uStack_8 = CONCAT11((char)((int)fVar8 / 5000),(char)((int)fVar7 / 5000));
-
-    uStack_10 = CONCAT44(fVar8,fVar7);
-
-    if ((((asStack_4[0] == uStack_8) || ((*(u32 *)(iVar6 + 0x84) & 1) != 0)) ||
-
-        (lVar5 = func_00190590((unsigned char *)(asStack_4),2), lVar5 != 0)) ||
-
-       (lVar5 = func_001F1790((unsigned char *)(&uStack_8),param_1), lVar5 != 0)) {
-
-      func_001EB2E0(param_1,(float *)&uStack_10);
-
-    }
-
-    bVar3 = false;
-
-  }
-
-  if (bVar3) {
-
-    uVar2 = *(u32 *)(iVar6 + 0x84);
-
-    *(u32 *)(iVar6 + 0x84) = uVar2 | 0x10;
-
-    *(u32 *)(iVar6 + 0x84) = uVar2 & 0xffffffdf | 0x10;
-
-  }
-
-  return;
-
 }
 
 
 
-/* 0x001EE570, 0x138 bytes. */
-
-void func_001EE570(int param_1)
-
+/* 0x001EE570, 0x138 bytes, matching. Sends group record `p` (a PS2 address) home (+0x7A = 3): the cell of
+ * func_001EDAD0 kind 3 becomes its goal (+0x44, point +0x38 at the cell centre), its target unit
+ * (+0x18) is let go; with flag 0x400000 of +0x80 it gets 6 there and func_001EEB70 instead.
+ * Nothing while the settings flags 0xC are set. */
+void func_001EE570(int p)
 {
+    u16 cell[2];
+    u8 out[4];
+    union {
+        unsigned long long q;
+        float f[2];
+    } pos;
+    u8 *g = (u8 *)PS2_PTR(p);
 
-    int zb_8[4];
-
-
-    int iVar1;
-
-
-
-  
-
-  if ((((*(u32 *)(g_00669F60 + 0x0)) & 0xc) == 0) && (iVar1 = (int)param_1, *(char *)((u8 *)PS2_PTR(iVar1) + 0x7a) != '\x03')) {
-
-    if ((*(u32 *)((u8 *)PS2_PTR(iVar1) + 0x80) & 0x400000) == 0) {
-
-      *(u8 *)((u8 *)PS2_PTR(iVar1) + 0x7a) = 3;
-
-      func_001EE9C0((u8 *)PS2_PTR(param_1),0);
-
-      func_001EDAD0((unsigned char *)PS2_PTR(iVar1 + 0x40),((u16 *)((u8 *)zb_8 + 0x4)),3);
-
-      func_001F1640((unsigned char *)(((u16 *)((u8 *)zb_8 + 0x4))),(short int *)(((void *)((u8 *)zb_8 + 0))));
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x38) =
-
-           CONCAT44((float)(*(u8 *)((u8 *)zb_8 + 1)) * 1000.0f + 500.0f,(float)(*(u8 *)((u8 *)zb_8 + 0)) * 1000.0f + 500.0f);
-
-      *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x84) = *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x84) | 0x10;
-
-      *(u16 *)((u8 *)PS2_PTR(iVar1) + 0x44) = ((u16 *)((u8 *)zb_8 + 0x4))[0];
-
-      if (*(int *)((u8 *)PS2_PTR(iVar1) + 0x18) != 0) {
-
-        func_001ED160(param_1,*(int *)((u8 *)PS2_PTR(iVar1) + 0x18),0);
-
-        *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x18) = 0;
-
-        *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x84) = *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x84) | 0x10;
-
-      }
-
-      *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x84) = *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x84) & 0xfffffdff;
-
+    if ((*(u32 *)g_00669F60 & 0xC) != 0)
+        return;
+    if (g[0x7A] == 3)
+        return;
+    if ((*(u32 *)(g + 0x80) & 0x400000) != 0) {
+        *(u32 *)(g + 0x80) |= 6;
+        func_001EEB70(p);
+    } else {
+        g[0x7A] = 3;
+        func_001EE9C0(g, 0);
+        func_001EDAD0(g + 0x40, cell, 3);
+        func_001F1640((u8 *)cell, (short *)out);
+        pos.f[0] = (float)(int)out[0] * 1000.0f + 500.0f;
+        pos.f[1] = (float)(int)out[1] * 1000.0f + 500.0f;
+        *(unsigned long long *)(g + 0x38) = pos.q;
+        *(u32 *)(g + 0x84) |= 0x10;
+        *(u16 *)(g + 0x44) = cell[0];
+        if ((u8)(*(int *)(g + 0x18) != 0)) {
+            func_001ED160(p, *(int *)(g + 0x18), 0);
+            *(u32 *)(g + 0x18) = 0;
+            *(u32 *)(g + 0x84) |= 0x10;
+        }
+        *(u32 *)(g + 0x84) &= ~0x200;
     }
-
-    else {
-
-      *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x80) = *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x80) | 6;
-
-      func_001EEB70(param_1);
-
-    }
-
-  }
-
-  return;
-
 }
 
 
@@ -1704,68 +1597,32 @@ void func_00207930(u8 *param_1)
 
 
 
-/* 0x00239E60, 0xEC bytes. */
-
-void func_00239E60(u8 *param_1)
-
+/* 0x00239E60, 0xEC bytes. Unit `u`'s step: its speed +0x90 = a tenth of its record's +0x16, kept
+ * within 1.0-24.0 (the original uses min.s / max.s), then the handler of its state +0x7C (0
+ * func_00239AD0, 1 func_00239C80, 2 func_00239780, 3 func_00239830 then func_00239780). */
+void func_00239E60(u8 *u)
 {
+    float v;
 
-    int cVar1;
-
-    float fVar4;
-
-    u8 * iVar3;
-
-    long long lVar2;
-
-
-
-  
-
-  iVar3 = param_1;
-
-  *(u8 *)(iVar3 + 0xa9) = 0;
-
-  fVar4 = (float)(int)*(short *)PS2_PTR((*(int *)(iVar3 + 0x68) + 0x16)) * 0.1f;
-
-  fVar4 = (float)((int)fVar4 * (u32)(fVar4 < 24.0f) | (u32)(fVar4 >= 24.0f) * 0x41c00000);
-
-  *(u32 *)(iVar3 + 0x90) = (int)fVar4 * (u32)(1.0f < fVar4) | (u32)(1.0f >= fVar4) * 0x3f800000;
-
-  cVar1 = *(u8 *)(iVar3 + 0x7c);
-
-  if (cVar1 == '\x03') {
-
-    lVar2 = func_00239830(param_1);
-
-    if (lVar2 == 0) {
-
-      func_00239780(param_1,0);
-
+    u[0xA9] = 0;
+    v = (float)*(short *)((u8 *)PS2_PTR(*(int *)(u + 0x68)) + 0x16) * 0.1f;
+    v = v < 24.0f ? v : 24.0f;
+    *(float *)(u + 0x90) = v > 1.0f ? v : 1.0f;
+    switch (u[0x7C]) {
+    case 0:
+        func_00239AD0(u);
+        break;
+    case 1:
+        func_00239C80(u);
+        break;
+    case 2:
+        func_00239780(u, 0);
+        break;
+    case 3:
+        if (func_00239830(u) == 0)
+            func_00239780(u, 0);
+        break;
     }
-
-  }
-
-  else if (cVar1 == '\x02') {
-
-    func_00239780(param_1,0);
-
-  }
-
-  else if (cVar1 == '\x01') {
-
-    func_00239C80(param_1);
-
-  }
-
-  else if (cVar1 == '\0') {
-
-    func_00239AD0(param_1);
-
-  }
-
-  return;
-
 }
 
 
@@ -2184,73 +2041,35 @@ void func_00262130(void)
 
 
 
-/* 0x002AFA20, 0x15C bytes. */
-
-void func_002AFA20(int param_1)
-
+/* 0x002AFA20, 0x15C bytes, matching. Picks unit `p`'s next action (a PS2 address) when func_002B0460 does
+ * not hold it, func_00238930 gives a chance factor and func_00238F50 does not: by the chances of
+ * func_001F14E0 (bytes 0 and 1 times the factor, byte 3 as is, out of 100) func_002B1040,
+ * func_002B0180, func_002AFC20, else func_00206080. */
+#define AF_RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, (g_7000015C >> 16) & 0xFFFF)
+void func_002AFA20(int p)
 {
+    float f;
+    u8 *c;
+    int k;
+    u8 *u = (u8 *)PS2_PTR(p);
 
-    float fStack_4;
-
-    long long lVar2;
-
-    u8 * pbVar1;
-
-
-
-  
-
-  lVar2 = func_002B0460((unsigned char *)PS2_PTR(param_1));
-
-  if (((lVar2 == 0) && (lVar2 = func_00238930((unsigned char *)PS2_PTR(param_1),&fStack_4), lVar2 != 0)) &&
-
-     (lVar2 = func_00238F50((unsigned char *)PS2_PTR(param_1)), lVar2 == 0)) {
-
-    pbVar1 = (u8 *)func_001F14E0((unsigned char *)PS2_PTR(param_1));
-
-    g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-
-    if ((g_7000015C >> 0x10) % 100 < (u32)(int)((float)*pbVar1 * fStack_4)) {
-
-      func_002B1040((unsigned char *)PS2_PTR(param_1),0);
-
-    }
-
-    else {
-
-      g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-
-      if ((g_7000015C >> 0x10) % 100 < (u32)(int)((float)pbVar1[1] * fStack_4)) {
-
-        func_002B0180((unsigned char *)PS2_PTR(param_1),1);
-
-      }
-
-      else {
-
-        g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-
-        if ((g_7000015C >> 0x10) % 100 < (u32)pbVar1[3]) {
-
-          func_002AFC20((u8 *)PS2_PTR(param_1));
-
-        }
-
-        else {
-
-          func_00206080((u8 *)PS2_PTR(param_1));
-
-        }
-
-      }
-
-    }
-
-  }
-
-  return;
-
+    if (func_002B0460(u) != 0)
+        return;
+    if (func_00238930(u, &f) == 0)
+        return;
+    if (func_00238F50(u) != 0)
+        return;
+    c = func_001F14E0(u);
+    if (k = (int)((float)(int)c[0] * f), AF_RANDOM() % 100 < (u32)k)
+        func_002B1040(u, 0);
+    else if (k = (int)((float)(int)c[1] * f), AF_RANDOM() % 100 < (u32)k)
+        func_002B0180(u, 1);
+    else if (k = c[3], AF_RANDOM() % 100 < (u32)k)
+        func_002AFC20(u);
+    else
+        func_00206080(u);
 }
+#undef AF_RANDOM
 
 
 

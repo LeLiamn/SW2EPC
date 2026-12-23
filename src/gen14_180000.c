@@ -699,27 +699,34 @@ int func_002434F0(u8 *param_1)
 
 extern u8 g_00693970[];                  /* the game state */
 
-/* 0x00263180, 0xF4 bytes. */
+/* The record 0x007325A8 filled below. */
+typedef struct {
+    u16 w[7];
+    u8 b14;
+    u8 b15;
+} Rec263180;
+
+/* 0x00263180, 0xF4 bytes, matching. */
 void func_00263180(int param_1)
 {
-    u8 *b = g_00693970 + 0x100C0 + param_1 * 0xC0;
-    u16 *r = (u16 *)g_007325A8;
+    Rec263180 *r = (Rec263180 *)g_007325A8;
+    u8 *b = g_00693970 + param_1 * 0xC0 + 0x100C0;
     u16 *s;
 
     if ((*(u32 *)(b + 0xB8) & 2) == 0 && (*(u32 *)(b + 0xB8) & 0x80) != 0
         && (*(u32 *)(PS2_LOADP(u8 *, b + 0x10) + 0x80) & 0x800) != 0) {
-        r[0] = 0x96;
-        r[2] = *(short *)(b + 0x82);
-        r[3] = *(short *)(b + 0x84);
+        r->w[0] = 0x96;
         s = PS2_LOADP(u16 *, b + 0x68);
-        r[4] = *(short *)(b + 0x80);
-        r[1] = (u16)((*(int *)(b + 0x68) - *(int *)g_005BA6A0) / 0x2C);
-        r[6] = s[1];
-        r[5] = s[0];
-        ((u8 *)r)[0xE] = *(PS2_LOADP(u8 *, b + 0x10) + 0x79);
-        ((u8 *)r)[0xF] = (u8)*(u32 *)(PS2_LOADP(u8 *, b + 0x14) + 0x118);
-        if (r[1] >= 0x239 && r[1] < 0x23C)
-            ((u8 *)r)[0xF] = 0x23;
+        r->w[1] = (u16)((*(int *)(b + 0x68) - *(int *)g_005BA6A0) / 0x2C);
+        r->w[2] = *(short *)(b + 0x82);
+        r->w[3] = *(short *)(b + 0x84);
+        r->w[4] = *(short *)(b + 0x80);
+        r->w[6] = s[1];
+        r->w[5] = s[0];
+        r->b14 = *(PS2_LOADP(u8 *, b + 0x10) + 0x79);
+        r->b15 = (u8)*(u32 *)(PS2_LOADP(u8 *, b + 0x14) + 0x118);
+        if (r->w[1] >= 0x239 && r->w[1] < 0x23C)
+            r->b15 = 0x23;
     }
 }
 
@@ -797,45 +804,48 @@ int func_00271610(float param_1, u8 *param_2)
     return bVar4;
 }
 
-/* 0x00271870, 0x19C bytes. */
+/* Unit flag bytes as the original tests them (signed one-bit fields, LSB first). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} SBits8_271870;
+#define UBIT_271870(u, o) (*(SBits8_271870 *)((u) + (o)))
+
+/* 0x00271870, 0x19C bytes, matching. Per frame, for each live unit (+0x198 bit 1): during actions
+ * 0x13-0x19 a unit of level 2 or more (+0x14E) gets func_001523C0; otherwise an officer that is
+ * not stunned (+0x82) with less than 60 frames (+0x118) either gets func_001523C0 (action
+ * without flags 0x8000060, unit flag 4 of +0x19C set) or, for an action with flag 0x20 and
+ * not 0x800, func_001CCFA0 with flag 2 of +0x19C set, 3 cleared and timers 0x20 (a level 0/1
+ * unit also sets settings flag 0x20000000). */
 void func_00271870(void)
 {
-    int bVar1;
-    int iVar3;
-    u8 * iVar4;
-    u32 uVar2;
+    u8 *u;
+    int i;
 
-    iVar3 = 0;
-    iVar4 = g_00574DE0;
-    do {
-        if ((long long)*(char *)(iVar4 + 0x198) << 0x3E < 0) {
-            if (*((u16 *)PS2_PTR(*(ps2ptr *)(iVar4 + 0x210))) - 0x13 < 7) {
-                if (1 < *(u8 *)(iVar4 + 0x14E)) {
-                    func_001523C0(iVar4);
-                }
-            }
-            else if ((*(short *)PS2_PTR((*(short *)(iVar4 + 0x178) * 0xC0 + 0x6A3AB2)) == 0) &&
-                            (*(int *)(iVar4 + 0x118) < 0x3C)) {
-                uVar2 = *(u32 *)(((u16 *)PS2_PTR(*(ps2ptr *)(iVar4 + 0x210))) + 0xC);
-                if (((uVar2 & 0x8000060) == 0) && ((long long)*(char *)(iVar4 + 0x19C) << 0x3A < 0)) {
-                    func_001523C0(iVar4);
-                }
-                else if (((uVar2 & 0x20) != 0) && ((uVar2 & 0x800) == 0)) {
-                    func_001CCFA0(iVar4);
-                    bVar1 = *(u8 *)(iVar4 + 0x19C);
-                    *(u8 *)(iVar4 + 0x19C) = bVar1 & 0xFB | 4;
-                    *(u8 *)(iVar4 + 0x19C) = bVar1 & 0xF3 | 4;
-                    *(u16 *)(iVar4 + 300) = 0x20;
-                    *(u16 *)(iVar4 + 0x12E) = 0x20;
-                    if (*(u8 *)(iVar4 + 0x14E) < 2) {
-                        *(u32 *)(g_00669F60) = *(u32 *)(g_00669F60) | 0x20000000;
-                    }
+    for (i = 0, u = g_00574DE0; i < 0x8F; i++, u += 0x630) {
+        if (UBIT_271870(u, 0x198).f1) {
+            u8 *o = g_00693970 + *(short *)(u + 0x178) * 0xC0 + 0x100C0;
+            u16 *a = (u16 *)PS2_PTR(*(ps2ptr *)(u + 0x210));
+
+            if ((u32)(a[0] - 0x13) < 7) {
+                if (u[0x14E] >= 2)
+                    func_001523C0(u);
+            } else if (*(short *)(o + 0x82) == 0 && *(int *)(u + 0x118) < 0x3C) {
+                u32 f = *(u32 *)(a + 0xC);
+
+                if ((f & 0x8000060) == 0 && UBIT_271870(u, 0x19C).f5) {
+                    func_001523C0(u);
+                } else if ((f & 0x20) != 0 && (f & 0x800) == 0) {
+                    func_001CCFA0(u);
+                    UBIT_271870(u, 0x19C).f2 = 1;
+                    UBIT_271870(u, 0x19C).f3 = 0;
+                    *(u16 *)(u + 0x12C) = 0x20;
+                    *(u16 *)(u + 0x12E) = 0x20;
+                    if (u[0x14E] < 2)
+                        *(u32 *)g_00669F60 |= 0x20000000;
                 }
             }
         }
-        iVar3 = iVar3 + 1;
-        iVar4 = iVar4 + 0x630;
-    } while (iVar3 < 0x8F);
+    }
 }
 
 /* 0x00272A70, 0xF0 bytes, matching. */

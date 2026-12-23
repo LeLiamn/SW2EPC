@@ -325,7 +325,7 @@ extern u8 g_0079992C[0x4];
 extern u8 g_00799A68[0x4];
 extern u8 g_00799A70[0x7C];
 extern u8 g_007A1C10[0x18];
-extern u8 g_007A1E30[0x8];
+extern u8 g_007A1E30[];
 extern u8 g_007A219B[0x1];
 extern u8 g_007A22B8[0x8];
 extern u8 g_007A22BC[0x4];
@@ -484,28 +484,31 @@ int func_00237D00(u8 *param_1)
 
 /* MISSING ['0x45d610'] */
 
-/* 0x002ECA70, 0x10C bytes. */
+/* 0x002ECA70, 0x10C bytes, matching. One step of the slide at 0x007A1C10 (from +0 to +8, two floats,
+ * step +0x10 of +0x14): writes the current point to 0x007A1E30; 1 while it still moves. */
+#define F_2ECA70(o) (*(float *)(g_007A1C10 + (o)))
 int func_002ECA70(void)
 {
-    int bVar1;
-    u32 uVar2;
+    u32 m = *(u32 *)(g_007A1C10 + 0x14);
+    u32 n = *(u32 *)(g_007A1C10 + 0x10);
+    float x, y;
+    int r;
 
-  
-  bVar1 = (*(u32 *)(g_007A1C10 + 0x10)) < (*(u32 *)(g_007A1C10 + 0x14));
-  if (bVar1) {
-    uVar2 = *(u32 *)(g_007A1C10 + 0x10);
-    (*(u32 *)(g_007A1C10 + 0x10)) = (*(u32 *)(g_007A1C10 + 0x10)) + 1;
-    (*(float *)(g_007A1E30 + 0x0)) = ((*(float *)(g_007A1C10 + 0x8)) - (*(float *)(g_007A1C10 + 0x0))) * ((float)uVar2 / (float)(*(u32 *)(g_007A1C10 + 0x14))) +
-                   (*(float *)(g_007A1C10 + 0x0)) + 0.0f;
-    (*(float *)(g_007A1E30 + 0x4)) = ((*(float *)(g_007A1C10 + 0xC)) - (*(float *)(g_007A1C10 + 0x4))) * ((float)uVar2 / (float)(*(u32 *)(g_007A1C10 + 0x14))) +
-                   (*(float *)(g_007A1C10 + 0x4)) + 0.0f;
-  }
-  else {
-    (*(float *)(g_007A1E30 + 0x4)) = (*(float *)(g_007A1C10 + 0xC));
-    (*(float *)(g_007A1E30 + 0x0)) = (*(float *)(g_007A1C10 + 0x8));
-  }
-  return bVar1;
+    if (n >= m) {
+        x = F_2ECA70(8);
+        y = F_2ECA70(0xC);
+        r = 0;
+    } else {
+        x = 0.0f + F_2ECA70(0) + (F_2ECA70(8) - F_2ECA70(0)) * ((float)n / (float)m);
+        y = 0.0f + F_2ECA70(4) + (F_2ECA70(0xC) - F_2ECA70(4)) * ((float)n / (float)m);
+        *(u32 *)(g_007A1C10 + 0x10) += 1;
+        r = 1;
+    }
+    *(float *)g_007A1E30 = x;
+    *(float *)(g_007A1E30 + 4) = y;
+    return r;
 }
+#undef F_2ECA70
 /* MISSING ['0x7a1c10', '0x7a1c14', '0x7a1c18', '0x7a1c1c', '0x7a1e30', '0x7a1e34'] */
 
 /* MISSING ['0x417468', '0x41746c', '0x417470'] */
