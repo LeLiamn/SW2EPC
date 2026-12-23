@@ -1966,13 +1966,16 @@ void func_001B8D40(void)
     m->chosen = 0;
 }
 
-/* 0x001B8D70, 0x1BC bytes. Draws the menu's lines, the chosen one in its own colour (texts) or
+/* 0x001B8D70, 0x1BC bytes, matching. Draws the menu's lines, the chosen one in its own colour (texts) or
  * its own packets. */
 /* A line's packet list: its packets (0x50 bytes each), their count and layer. */
 typedef struct {
     u32 packets;
     u8 n, layer;
 } PacketList;
+
+/* A text line of a menu entry: position and text (PS2 view). */
+typedef struct { int x, y, _8, _c; char *text; } TextAt;
 
 void func_001B8D70(void)
 {
@@ -1995,16 +1998,24 @@ void func_001B8D70(void)
                 g_0056CCA8 = c;
                 g_0056CCAC = c;
                 g_0056CCB0 = c;
+#ifdef SW2E_PC
                 func_00146270((const unsigned char *)((const char *)PS2_PTR(t[4])), t[0], t[1], 5, 0);
+#else
+                func_00146270((const unsigned char *)((TextAt *)t)->text, ((TextAt *)t)->x, ((TextAt *)t)->y, 5, 0);
+#endif
             } else {
-                c0 = g_0056CCA4;
                 c = m->col_normal;
-                t = SW2E_PGET(u32 *, l->normal);
+                c0 = g_0056CCA4;
                 g_0056CCA4 = c;
                 g_0056CCA8 = c;
                 g_0056CCAC = c;
                 g_0056CCB0 = c;
+                t = SW2E_PGET(u32 *, l->normal);
+#ifdef SW2E_PC
                 func_00146270((const unsigned char *)((const char *)PS2_PTR(t[4])), t[0], t[1], 5, 0);
+#else
+                func_00146270((const unsigned char *)((TextAt *)t)->text, ((TextAt *)t)->x, ((TextAt *)t)->y, 5, 0);
+#endif
             }
             g_0056CCA4 = c0;
             g_0056CCA8 = c0;

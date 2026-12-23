@@ -177,44 +177,62 @@ void func_001FE540(int param_1)
 #pragma pop
 
 /* 0x00299F60, 0x204 bytes. */
+#pragma push
+#pragma opt_propagation off
 void func_00299F60(int param_1, int param_2, int param_3, int param_4, int param_5)
 {
-    u8 auStack_80[128];
-    int iVar2;
-    int iVar3;
-    unsigned long long uVar1;
-    u32 uVar4;
+    char buf[128];
+    int yy;
+    int off;
+    int style;
+    int i;
+    int sel;
 
+    i = 0;
     func_002C80A0(param_1, param_2, param_3, 0xc0, 0x18, 0x80, param_4);
-    uVar1 = PS2_ADDR(func_00362A20(0));
-    func_00120928(auStack_80, PS2_PTR(uVar1));
-    func_002C4C50(16.0f, (char *)(auStack_80), param_1 + 0x18, param_2 + 4, 0x90, param_4, 0, 3);
-    uVar4 = 0;
-    iVar3 = 0;
+
+#ifdef SW2E_PC
+    style = 0;
+#endif
+    switch (i) {
+    case 0:
+        style = 3;
+        break;
+    case 1:
+        style = 1;
+        break;
+    case 2:
+        style = 4;
+        break;
+    }
+    func_00120928(buf, func_00362A20(i));
+    func_002C4C50(16.0f, buf, param_1 + 0x18, param_2 + 4, 0x90, param_4, 0, style);
+    sel = param_5 & 0xFF;
+    i = 0;
+    off = 0;
     do {
-        iVar2 = param_2 + iVar3 + 0x18;
-        func_002C80A0(param_1 + 8, iVar2, param_3, 0xB0, 0x18, 0x80, param_4);
-        if (uVar4 == (param_5 & 0xFF)) {
-            func_002C8500(param_1 + 8, iVar2, param_3, 0xB0, 0x18, 0x80, param_4);
-        }
+        yy = param_2 + (off + 0x18);
+        func_002C80A0(param_1 + 8, yy, param_3, 0xB0, 0x18, 0x80, param_4);
+        if (i == sel)
+            func_002C8500(param_1 + 8, yy, param_3, 0xB0, 0x18, 0x80, param_4);
         *(u32 *)(g_0056CCA4) = 6;
         *(u32 *)(g_0056CCA4 + 0x4) = 6;
         *(u32 *)(g_0056CCA4 + 0x8) = 6;
         *(u32 *)(g_0056CCA4 + 0xC) = 6;
         *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
         *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
-        uVar1 = PS2_ADDR(func_003DD7B0(uVar4));
-        func_00146B40((u8 *)PS2_PTR(uVar1), param_1 + 0x2E, iVar2 + 3, 0x7A, 0x10, param_4, 0);
+        func_00146B40((u8 *)func_003DD7B0(i), param_1 + 0x2E, yy + 3, 0x7A, 0x10, param_4, 0);
         *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
-        uVar4 = uVar4 + 1;
         *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
-        iVar3 = iVar3 + 0x18;
         *(u32 *)(g_0056CCA4 + 0x4) = 5;
         *(u32 *)(g_0056CCA4) = 5;
         *(u32 *)(g_0056CCA4 + 0xC) = 5;
         *(u32 *)(g_0056CCA4 + 0x8) = 5;
-    } while ((int)uVar4 < 5);
+        i++;
+        off += 0x18;
+    } while (i < 5);
 }
+#pragma pop
 
 /* 0x002B4E80, 0x758 bytes. */
 void func_002B4E80(u8 *param_1, int *param_2, u16 *param_3, int param_4, int param_5, int param_6, int param_7)

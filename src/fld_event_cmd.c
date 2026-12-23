@@ -344,46 +344,63 @@ void func_00356690(int k, char *a, char *b)
         func_00356620(b, 0);
 }
 
-/* 0x00356750, 0x110 bytes. Command 6: battle message `a & 0xFF` with two subjects (kinds in bits
+/* 0x00356750, 0x110 bytes, matching. Command 6: battle message `a & 0xFF` with two subjects (kinds in bits
  * 8-10 and 11-13, ids `b` and `c`). */
 void func_00356750(EvCmd *c)
 {
-    u32 v = c->a, k = v & 0xFF, ca, cb;
+    MsgFmt *m = (MsgFmt *)g_005BBF18;
+    u32 v = c->a;
+    char buf[264];
+    u32 ca;
+    char a[32];
+    u32 k = v & 0xFF;
     u16 ib = c->c;
-    char a[32], b[32], buf[264];
+    char b[32];
+    u32 cb;
+    char *text = m->text;
 
     func_00356450((int)(v & 0x700) >> 8, c->b, &ca, a);
     func_00356450((int)(v & 0x3800) >> 0xB, ib, &cb, b);
     func_00356690(k, a, b);
-    func_0022F120(g_005BBF18, (unsigned char *)(buf), (u8 *)TEXT(g_005BA6BC, k), ca, cb);
-    func_001204B0(g_005BBF20, buf, a, b);
+    func_0022F120((u8 *)m, (unsigned char *)(buf), (u8 *)TEXT(g_005BA6BC, k), ca, cb);
+    func_001204B0(text, buf, a, b);
     if (func_003565C0(k) != 0)
-        func_002C4AE0(g_005BD728, PS2_ADDR(g_005BBF20));
-    g_005BC064 = 0;
-    g_005BC04C = 0;
-    func_0022EF90(g_005BC3A0, g_005BC020, 0);
+        func_002C4AE0(g_005BD728, PS2_ADDR(text));
+    MSG_F(m, 0x14C) = 0;
+    MSG_F(m, 0x134) = 0;
+    func_0022EF90(g_005BC3A0, MSG_F(m, 0x108), 0);
 }
+
+/* Three window kinds, copied as floats by the original (a struct copy). */
+typedef union { float f[3]; u32 w[3]; } Kinds3;
 
 /* 0x00356860, 0x13C bytes. Command 7: the same in one of three windows (bits 14-15). */
 void func_00356860(EvCmd *c)
 {
-    u32 v = c->a, ca, cb;
+    MsgFmt *m = (MsgFmt *)g_005BBF18;
+    u32 v = c->a;
+    u32 ca;
+    u32 cb;
+    Kinds3 kinds;
+    char buf[264];
+    char a[32];
+    u32 k = v & 0xFF;
     u16 ib = c->c;
-    char a[32], b[32], buf[264];
-    u32 kinds[4];
+    char b[32];
+    char *text = m->text;
+    int w;
 
-    kinds[0] = g_00415708[0];
-    kinds[1] = g_00415708[1];
-    kinds[2] = g_00415708[2];
+    kinds = *(Kinds3 *)g_00415708;
+    w = (int)(v & 0xC000) >> 0xE;
     func_00356450((int)(v & 0x700) >> 8, c->b, &ca, a);
     func_00356450((int)(v & 0x3800) >> 0xB, ib, &cb, b);
-    func_0022F120(g_005BBF18, (unsigned char *)(buf), (u8 *)TEXT(g_005BA6BC, v & 0xFF), ca, cb);
-    func_001204B0(g_005BBF20, buf, a, b);
-    if (func_003565C0(v & 0xFF) != 0)
-        func_002C4AE0(g_005BD728, PS2_ADDR(g_005BBF20));
-    g_005BC064 = 2;
-    g_005BC04C = 0;
-    func_0022EF90(g_005BC3A0, kinds[(int)(v & 0xC000) >> 0xE], 2);
+    func_0022F120((u8 *)m, (unsigned char *)(buf), (u8 *)TEXT(g_005BA6BC, k), ca, cb);
+    func_001204B0(text, buf, a, b);
+    if (func_003565C0(k) != 0)
+        func_002C4AE0(g_005BD728, PS2_ADDR(text));
+    MSG_F(m, 0x14C) = 2;
+    MSG_F(m, 0x134) = 0;
+    func_0022EF90(g_005BC3A0, kinds.w[w], 2);
 }
 
 /* 0x003569A0, 0x164 bytes. Command 8: officer line `a` spoken by unit `b` (flags `c`: bits 0-1,
@@ -391,25 +408,30 @@ void func_00356860(EvCmd *c)
 void func_003569A0(EvCmd *c)
 {
     u32 fl = c->c;
+    u32 ln = c->a;
     u8 *u = UNIT(c->b), *o = PS2_LOADP(u8 *, (u + 8));
-    int off = o - g_005BA6A0;
+    int idx = (o - g_005BA6A0) / 0x2C;
     u32 kind = o[5];
+    MsgFmt *m = (MsgFmt *)g_005BBF18;
+    char *text = m->text;
     char buf[256];
+    int f4 = (int)(fl & 4) >> 2;
+    u32 lo = fl & 3;
+    int f8 = (int)(fl & 8) >> 3;
 
     if (kind > 0x21)
         kind -= 9;
-    if (g_005BD740[0] != 0)
-        return;
-    func_0022F120(g_005BBF18, (unsigned char *)(buf), (u8 *)TEXT(g_005BA6C4[kind], c->a), 0, 0);
-    func_00120928(g_005BBF20, buf);
-    g_005BC064 = 1;
-    g_005BC034 = o[6];
-    g_005BC048 = u[0x79];
-    g_005BC02C = off / 0x2C;
-    g_005BC030 = (int)(fl & 4) >> 2;
-    g_005BC038 = fl & 3;
-    g_005BC03C = (int)(fl & 8) >> 3;
-    func_0022EF90(g_005BC3A0, g_005BC028, 1);
+    if (g_005BD740[0] == 0)
+        func_0022F120((u8 *)m, (unsigned char *)(buf), (u8 *)TEXT(g_005BA6C4[kind], ln), 0, 0);
+    func_00120928(text, buf);
+    MSG_F(m, 0x114) = idx;
+    MSG_F(m, 0x14C) = 1;
+    MSG_F(m, 0x11C) = o[6];
+    MSG_F(m, 0x130) = u[0x79];
+    MSG_F(m, 0x120) = lo;
+    MSG_F(m, 0x124) = f8;
+    MSG_F(m, 0x118) = f4;
+    func_0022EF90(g_005BC3A0, MSG_F(m, 0x110), 1);
 }
 
 /* 0x00356B10, 0x118 bytes. Command 9: line `a` of table 0x005BA7B4 by officer `b & 0x3FFF` (side
@@ -440,9 +462,8 @@ void func_00356B10(EvCmd *c)
     o = t + i * 0x2C;
     m = (MsgFmt *)g_005BBF18;
     text = m->text;
-    if (g_005BD740[0] != 0)
-        return;
-    func_0022F120((u8 *)m, (unsigned char *)(buf), (u8 *)TEXT(g_005BA7B4, a), 0, 0);
+    if (g_005BD740[0] == 0)
+        func_0022F120((u8 *)m, (unsigned char *)(buf), (u8 *)TEXT(g_005BA7B4, a), 0, 0);
     func_00120928(text, buf);
     MSG_F(m, 0x114) = i;
     MSG_F(m, 0x14C) = 1;
@@ -457,22 +478,41 @@ void func_00356B10(EvCmd *c)
 /* 0x00356C30, 0x118 bytes. Command 10: the same from table 0x005BA7B8. */
 void func_00356C30(EvCmd *c)
 {
-    u32 v = c->b, i = v & 0x3FFF, fl = c->c;
-    u8 *o = g_005BA6A0 + i * 0x2C;
+    u32 v;
+    u32 a;
+    MsgFmt *m;
+    u8 *t;
+    char *text;
+    u32 i;
+    u32 fl;
+    int side;
+    int f4;
+    int f8;
+    u8 *o;
     char buf[256];
 
-    if (g_005BD740[0] != 0)
-        return;
-    func_0022F120(g_005BBF18, (unsigned char *)(buf), (u8 *)TEXT(g_005BA7B8, c->a), 0, 0);
-    func_00120928(g_005BBF20, buf);
-    g_005BC064 = 1;
-    g_005BC034 = o[6];
-    g_005BC038 = 0;
-    g_005BC02C = i;
-    g_005BC030 = (int)(fl & 4) >> 2;
-    g_005BC03C = (int)(fl & 8) >> 3;
-    g_005BC048 = (int)(v & 0xC000) >> 0xE;
-    func_0022EF90(g_005BC3A0, g_005BC028, 1);
+    v = c->b;
+    t = g_005BA6A0;
+    i = v & 0x3FFF;
+    fl = c->c;
+    a = c->a;
+    side = (int)(v & 0xC000) >> 0xE;
+    f4 = (int)(fl & 4) >> 2;
+    f8 = (int)(fl & 8) >> 3;
+    o = t + i * 0x2C;
+    m = (MsgFmt *)g_005BBF18;
+    text = m->text;
+    if (g_005BD740[0] == 0)
+        func_0022F120((u8 *)m, (unsigned char *)(buf), (u8 *)TEXT(g_005BA7B8, a), 0, 0);
+    func_00120928(text, buf);
+    MSG_F(m, 0x114) = i;
+    MSG_F(m, 0x14C) = 1;
+    MSG_F(m, 0x11C) = o[6];
+    MSG_F(m, 0x124) = f8;
+    MSG_F(m, 0x118) = f4;
+    MSG_F(m, 0x130) = side;
+    MSG_F(m, 0x120) = 0;
+    func_0022EF90(g_005BC3A0, MSG_F(m, 0x110), 1);
 }
 
 /* 0x00356D50, 0xEC bytes, matching. Runs command `c` and frees its slot. */
@@ -1020,7 +1060,7 @@ void func_00357F00(int p, u8 **g)
         func_00357420(m, ((u8 *)g - g_006A1D58[0]) / 0x68, 0, 2, 0);
 }
 
-extern int g_00669F9C;                   /* the battle's frame counter */
+extern int g_00669F9C[];                 /* the battle's frame counter */
 
 #define GROUP(i) ((u8 **)(g_00693970 + (i) * 0x68 + 0xE3E8))
 #define GROUP_INDEX(g) (((u8 *)(g) - g_006A1D58[0]) / 0x68)
@@ -1291,16 +1331,16 @@ void func_00358E10(EvCmd *c)
         func_003571D0(0x18, (u16)a);
 }
 
-/* 0x00358E50, 0xB8 bytes. Side `side`'s first hidden reserve group (6-8) still waiting. */
-u8 **func_00358E50(u32 side)
+/* 0x00358E50, 0xB8 bytes, matching. Side `side`'s first hidden reserve group (6-8) still waiting. */
+u8 **func_00358E50(int side)
 {
+    u8 **g;
     u32 k;
 
-    if (side >= 2)
+    if ((u32)side >= 2)
         return 0;
     for (k = 6; k <= 8; k++) {
-        u8 **g = func_0033EF80(side * 8 + k);
-
+        g = func_0033EF80(side * 8 + k);
         if ((((u32 *)g)[0x19] & 1) != 0 && (UNIT_FLAGS(PS2_LOADP(u8 *, g)) & 0x40000) != 0
             && func_00362F40(side, k) == 0)
             return g;
@@ -1387,7 +1427,7 @@ void func_003591F0(EvCmd *c)
     func_00357290(0x5E, (u16)i, (u16)side);
 }
 
-/* 0x00359350, 0x264 bytes. Command: side `a`'s reinforcements (when none, a wait of
+/* 0x00359350, 0x264 bytes, matching. Command: side `a`'s reinforcements (when none, a wait of
  * frames/3000 + 1-3). */
 void func_00359350(EvCmd *c)
 {
@@ -1397,7 +1437,14 @@ void func_00359350(EvCmd *c)
     if (s >= 2)
         return;
     if (func_00361540(s) == 0) {
-        func_0035F560(s, g_00669F9C / 3000 + RANDOM16() % 3 + 1);
+#ifdef SW2E_PC
+        k = g_00669F9C[0] / 3000;
+        func_0035F560(s, k + RANDOM16() % 3 + 1);
+#else
+        /* the original reuses g's register for the minutes */
+        g = (u8 **)(g_00669F9C[0] / 3000);
+        func_0035F560(s, (int)g + RANDOM16() % 3 + 1);
+#endif
         return;
     }
     g = func_0033F0C0(s, 0);

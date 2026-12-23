@@ -435,6 +435,8 @@ void func_002AAE10(int param_1, int param_2, int param_3, int param_4, int param
     int n;
     int name;
     int v;
+    u8 *zp;
+    u32 zn;
 
     name = param_6 + 0x10;
     v = func_0029FC40(param_6);
@@ -444,11 +446,19 @@ void func_002AAE10(int param_1, int param_2, int param_3, int param_4, int param
         func_002C8500(param_2, param_3, 0, param_4, param_5, 0x80, param_8);
     else
         func_002C80A0(param_2, param_3, 0, param_4, param_5, 0x80, param_8);
+    zp = (u8 *)pos;
     col[0] = 0x80;
     col[1] = 0x80;
     col[3] = g_0045CEBB;
     col[2] = 0x80;
-    zero_bytes(pos, 0x10);
+    if (zp != 0) {
+        zn = 0x10;
+        do {
+            *zp = 0;
+            zn--;
+            zp++;
+        } while (zn != 0);
+    }
     pos[0] = (float)(param_2 + 0x10);
     pos[1] = (float)param_3;
     DRAW_IMAGE_RGBA(0.3076923191547394f, 0.2750000059604645f, (u8 *)PS2_PTR(param_1),

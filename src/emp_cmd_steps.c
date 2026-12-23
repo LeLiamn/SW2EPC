@@ -356,7 +356,7 @@ void func_00388710(void)
 }
 
 /* 0x00388BB0, 0xB4 bytes, matching. The first and last available entries. */
-void func_00388BB0(u8 *first, u8 *last)
+static void func_00388BB0(u8 *first, u8 *last)
 {
     int j;
     int a = -1;
@@ -375,15 +375,58 @@ void func_00388BB0(u8 *first, u8 *last)
     *last = b;
 }
 
-/* 0x00388DA0, 0x2A4 bytes. The selection list's input: cross picks the selected entry (sound 1,
+/* The first pad: ready flags (0x00500764 / 0x00500765), pressed and held buttons. */
+extern u8 g_00500764[], g_00500765[];
+extern u16 g_0050074C[], g_0050074E[];
+#define SEL_PAD_READY() ((g_00500764[0] & 1) ? (g_00500765[0] & 1) == 1 : 0)
+
+/* 0x00388C70, 0x12C bytes, matching. The next available entry (flags at 0x007B9E5D) from `cur` in
+ * direction `dir` (1 / -1) between `lo` and `hi`, wrapping to the other end; for 0, `cur`
+ * or `lo`. */
+static u8 func_00388C70(int cur, int dir, int lo, int hi)
+{
+    u8 r = 0xFF;
+    u8 i;
+
+    switch (dir) {
+    case 1:
+        for (i = (u8)cur + 1; i <= (u8)hi; i++) {
+            if ((!((g_007B9E58 + 5)[i] ? 1 : 0)) == 0) {
+                r = i;
+                break;
+            }
+        }
+        if ((u8)r == 0xFF)
+            r = (u8)lo;
+        break;
+    case -1:
+        for (i = (u8)cur - 1; i >= (u8)lo; i--) {
+            if ((!((g_007B9E58 + 5)[i] ? 1 : 0)) == 0) {
+                r = i;
+                break;
+            }
+        }
+        if ((u8)r == 0xFF)
+            r = (u8)hi;
+        break;
+    default:
+        if ((g_007B9E58 + 5)[(u8)cur] != 0)
+            r = (u8)cur;
+        else
+            r = (u8)lo;
+        break;
+    }
+    return r;
+}
+
+/* 0x00388DA0, 0x2A4 bytes, matching. The selection list's input: cross picks the selected entry (sound 1,
  * returns 1, kept in +0x02) when it is available (else sound 4), triangle leaves (sound 2 unless
  * +0x03; returns 0); down / up held move to the next / previous available entry (0x00388C70),
  * wrapping to the first / last on a fresh press. Returns 2 while choosing. */
 int func_00388DA0(void)
 {
-    int ready = (*(u8 *)PS2_PTR(0x00500764) & 1) != 0 && (*(u8 *)PS2_PTR(0x00500765) & 1) == 1;
-    int pressed = ready ? *(u16 *)PS2_PTR(0x0050074C) : 0;
-    int held = ready ? *(u16 *)PS2_PTR(0x0050074E) : 0;
+    int pressed = (u16)(SEL_PAD_READY() ? g_0050074C[0] : 0);
+    int held = (u16)(SEL_PAD_READY() ? g_0050074E[0] : 0);
     u8 first, last;
 
     func_00388BB0(&first, &last);
@@ -1736,7 +1779,7 @@ void func_0038BFD0(u8 *m)
 
 /* 0x0038A330, 0x98 bytes, matching. Whether the current command's step is the end of its report part
  * (entry +0xB8). */
-int func_0038A330(u8 *m)
+static int func_0038A330(u8 *m)
 {
     u8 *q = ENTRY(m) + 0x80;
     int step = STEP(m);
@@ -1760,7 +1803,7 @@ int func_0038A330(u8 *m)
 
 }
 
-/* 0x0038A470, 0xDC bytes. Whether the current command's step (from 4) is a report part's first
+/* 0x0038A470, 0xDC bytes, matching. Whether the current command's step (from 4) is a report part's first
  * line, or the end of part 6. */
 int func_0038A470(u8 *m)
 {
@@ -1788,6 +1831,88 @@ int func_0038A470(u8 *m)
         return 1;
     if (func_0038A330(m) != 0 && *(int *)(q + 0x38) == 6)
         return 1;
+    return 0;
+}
+
+int func_0038A3D0(u8 *m);   /* (defined further down) */
+
+/* 0x0038A5D0, 0x320 bytes, matching. One step of the menu block `p` (step +0x690, current entry +0x68C,
+ * 0x184-byte entries from +0x7C). Always 0. */
+int func_0038A5D0(u8 *p)
+{
+    u32 a, b;
+    int box[5];
+    u8 *e = p + *(int *)(p + 0x68C) * 0x184 + 0x7C;
+    int step = *(int *)(p + 0x690);
+    u8 *q = e + 4;
+
+    if (step == 0) {
+        func_0030E140(func_00389D20(*(u32 *)(p + 8)), -1, -1, 1);
+        return 0;
+    }
+    if (step == 1) {
+        if (func_0030E1F0() == 2)
+            func_0030E100();
+        func_0030E140(func_00389D20(*(u32 *)(p + 8)) + 1, -1, -1, 1);
+        return 0;
+    }
+    if (step == 2) {
+        if (func_0030E1F0() == 2)
+            func_0030E100();
+        box[0] = 0;
+        box[1] = 0x40;
+        box[4] = 0x80;
+        box[2] = 0x200;
+        func_00389E40(p, (u8 *)func_0030D7D0(), -1);
+        func_003DB220(0xC, box);
+        func_003DB460(0xC, 1);
+        return 0;
+    }
+    if (step == 3) {
+        func_003DB480(0xC, 2);
+        return 0;
+    }
+    if (func_0038A010(p, &a, &b, (int *)q) != 0) {
+        func_00389B40(a, b, q);
+        return 0;
+    }
+    if (func_0038A330(p) != 0) {
+        if (func_0030E1F0() == 2)
+            func_0030E100();
+        box[1] = 0x40;
+        box[0] = 0;
+        box[4] = 0x80;
+        box[2] = 0x200;
+        func_003DB220(0xC, box);
+        func_003DB460(0xC, 1);
+        if (*(int *)(e + 0x3C) == 6) {
+            u8 *s = func_00390760(0x31);
+
+            func_001204B0((char *)(e + 0x80), (char *)s, func_002F2890(*(u32 *)(e + 0x58)));
+            func_0030E390(0x13, *(u32 *)(p + 8), -1, -1, 0, 0);
+        }
+        return 0;
+    }
+    if (func_0038A3D0(p) != 0) {
+        func_003DB480(0xC, 2);
+        if (++*(int *)(e + 0x3C) >= 7) {
+            switch (*(int *)(p + 8)) {
+            case 0x28:
+                func_003BA8F0(0x15, *(u32 *)(q + 0x54), -1, -1, -1);
+                break;
+            case 0x29:
+                func_003BA8F0(0x16, *(u32 *)(q + 0x54), -1, -1, -1);
+                break;
+            case 0x2A:
+                func_003BA8F0(0x14, *(u32 *)(q + 0x54), -1, -1, -1);
+                break;
+            }
+            *(int *)(e + 0x3C) = 0;
+        }
+        *(int *)(e + 0xC) = 0x19F;
+        *(int *)(e + 0x10) = 0x19F;
+        return 0;
+    }
     return 0;
 }
 

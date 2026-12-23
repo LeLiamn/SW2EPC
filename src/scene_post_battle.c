@@ -524,15 +524,29 @@ void func_0021A720(u8 *out, u32 item)
     out[0x13] = func_003A1260(item);
 }
 
-/* 0x0021A7C0, 0x80 bytes. Index (0..18) of the band of g_00428348 that holds `value`, else 19. */
-u32 func_0021A7C0(u32 value)
-{
-    u32 i;
+extern const u8 g_00426620[];            /* tables: g_00428348 at +0x1D28, the item kinds' defaults at +0x2558 */
+typedef struct { u8 pad[0x1D28]; u32 band[20]; } BandTable;   /* g_00426620 viewed for g_00428348 */
 
-    for (i = 0; (int)i <= 0x12; i++)
-        if (g_00428348[i & 0xFF] <= value && value < g_00428348[(i + 1) & 0xFF])
-            return i & 0xFF;
-    return 0x13;
+/* 0x0021A7C0, 0x80 bytes, matching. Index (0..18) of the band of g_00428348 that holds `value`, else 19. */
+u8 func_0021A7C0(u32 value)
+{
+    u8 r = 0;
+    int i;
+
+    for (i = 0; i < 0x13; i++) {
+        const BandTable *bt = (const BandTable *)g_00426620;
+        u8 b = i + 1;
+        const u32 *pb = &bt->band[b];
+        u8 a = i;
+
+        if (!(value < bt->band[a]) && value < *pb) {
+            r = a;
+            break;
+        }
+    }
+    if (i >= 0x13)
+        r = 0x13;
+    return r;
 }
 
 /* 0x0021A840, 0x350 bytes, matching. Fills player `player`'s results: level, nine stats, the game state's
@@ -650,7 +664,7 @@ extern u8 g_007489DC[], g_007489F0[], g_00748AC8[];
 extern int g_00748FAC[2];
 extern u8 g_00748F70;
 extern int g_00747948;
-extern int g_007729DC;
+extern int g_007729DC[];
 extern u8 g_00748A2C[];                   /* two bytes, not in $gp: +1 = g_00748A2D */
 #define g_00748A2D (g_00748A2C[1])
 extern int g_00669F6C;
@@ -679,7 +693,6 @@ void func_001204B0(char *dst, const char *format, ...);
 
 /* 0x0021B270, 0x104 bytes, matching. Gives the player item `item` with the default values of its kind
  * (table 0x00428B79, 0x13 bytes per kind). */
-extern const u8 g_00426620[];            /* tables; the item kinds' defaults at +0x2558 */
 #pragma push
 #pragma opt_unroll_loops on
 void func_0021B270(int item)
@@ -947,7 +960,7 @@ void func_0021BC80(void)
     char text[256];
     int p = g_0074794C;
     SkillList *rec = (SkillList *)((u8 *)&s_00747930 + p * 0x14C + 0x230);   /* g_00747B60[p] */
-    u8 *sel = g_00748A2C;                                                    /* g_00748A2C, g_00748A2D */
+    u8 *sel = (u8 *)&s_00747930 + 0x10FC;                                    /* g_00748A2C, g_00748A2D */
 
     switch (g_00747934) {
     case 0: g_00747930 = 0; break;
@@ -965,7 +978,7 @@ void func_0021BC80(void)
         break;
     case 4:
         sel[1] = 0;
-        *(int *)PS2_PTR(0x007729DC) = p;          /* g_007729DC */
+        g_007729DC[0] = p;
         if (rec->count == 1) {
             sel[0] = 1;
             sel[1] += 1;

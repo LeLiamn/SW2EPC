@@ -2374,23 +2374,25 @@ void func_002258E0(void)
     }
 }
 
-/* 0x00225950, 0x1BC bytes. Page 13 (three lines: on / off, track, OK): the extra button stops the
+/* 0x00225950, 0x1BC bytes, matching. Page 13 (three lines: on / off, track, OK): the extra button stops the
  * music, Cancel goes back (music 0x19), OK on the third line keeps the settings; then the line's
  * handler. */
 void func_00225950(int pad)
 {
+#ifdef SW2E_PC
+    void (*handlers[3])(int pad);
+#else
+    void (*handlers[3])(int pad) = { (void (*)(int))func_00225560, func_002256A0, 0 };   /* table 0x0040DF50 */
+#endif
     int port = pad;
     u8 cursor;
     int pressed;
     u8 *m = (u8 *)s_00749BB6;
-    void (*handlers[3])(int pad);
 
 #ifdef SW2E_PC
     handlers[0] = g_0040DF50[0];
     handlers[1] = g_0040DF50[1];
     handlers[2] = g_0040DF50[2];
-#else
-    *(Handlers3 *)handlers = *(Handlers3 *)g_0040DF50;   /* copied whole */
 #endif
     cursor = m[0];
     if (pad == 0)

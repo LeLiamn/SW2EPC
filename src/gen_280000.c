@@ -629,7 +629,7 @@ void func_00290710(int param_1)
     func_00120928(PS2_PTR(param_1), PS2_PTR(uVar1));
 }
 
-/* 0x00297620, 0x268 bytes. */
+/* 0x00297620, 0x268 bytes, matching. */
 void func_00297620(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6)
 {
 #ifdef SW2E_PC
@@ -685,31 +685,27 @@ void func_00297620(int param_1, int param_2, int param_3, int param_4, int param
     case 0:
     case 2:
         func_00297530(func_0033C4E0(g), param_2, param_3, param_4, param_5, side, param_6);
-        break;
+        return;
     case 1:
     case 3:
         func_002974A0((int)func_0033C560(g), param_2, param_3, param_4, param_5, side, param_6);
-        break;
-    default:
-        switch (func_00338410(k)[2]) {
-        case 1:
-        case 3:
-            func_00297530(func_0033C320(g), param_2, param_3, param_4, param_5, side, param_6);
-            break;
-        case 2:
-        case 4:
-            func_002974A0((int)func_0033C3A0(g), param_2, param_3, param_4, param_5, side, param_6);
-            break;
-        case 5:
-            if (func_00338410(k)[5] == 5)
-                func_00297530(func_0033C160(g), param_2, param_3, param_4, param_5, side, param_6);
-            break;
-        default:
-            func_002974A0(param_1, param_2, param_3, param_4, param_5, side, param_6);
-            break;
-        }
-        break;
+        return;
     }
+    switch (func_00338410(k)[2]) {
+    case 1:
+    case 3:
+        func_00297530(func_0033C320(g), param_2, param_3, param_4, param_5, side, param_6);
+        return;
+    case 2:
+    case 4:
+        func_002974A0((int)func_0033C3A0(g), param_2, param_3, param_4, param_5, side, param_6);
+        return;
+    case 5:
+        if (func_00338410(k)[5] == 5)
+            func_00297530(func_0033C160(g), param_2, param_3, param_4, param_5, side, param_6);
+        return;
+    }
+    func_002974A0(param_1, param_2, param_3, param_4, param_5, side, param_6);
 #endif
 }
 
@@ -945,100 +941,110 @@ int func_002A64C0(int param_1)
     return v;
 }
 
-/* 0x002A6770, 0x1A0 bytes. */
-void func_002A6770(int param_1, int param_2)
+/* func_002A64C0 inlined: a sound id whose group (id >> 8) is 4-7 takes the group's music. */
+#define MUSIC_ID(x) music_id_inl(x)
+static inline int music_id_inl(int param_1)
 {
-    int bVar1;
-    int iVar2;
-    int iVar4;
-    u32 uVar3;
+    int hi = param_1 >> 8;
+    u32 lo = param_1 & 0xFF;
+    u8 *t = g_0074B7F8;
+    int v;
 
-    if (param_1 < 0x107) {
-        iVar4 = (int)(u32)param_2 >> 8;
-        if (((iVar4 == 8) || (iVar4 == 3)) || (iVar4 == 5)) {
-            bVar1 = true;
+    switch (hi) {
+    case 4:
+        v = (*(u32 *)(t + 0x2C) << 8) + lo;
+        break;
+    case 5:
+        v = (*(u32 *)(t + 0x30) << 8) + lo;
+        break;
+    case 6:
+        v = (*(u32 *)(t + 0x34) << 8) + lo;
+        break;
+    case 7:
+        v = (*(u32 *)(t + 0x38) << 8) + lo;
+        break;
+    default:
+        v = (hi << 8) + lo;
+        break;
+    }
+    return v;
+}
+
+#pragma push
+#pragma opt_strength_reduction off
+#pragma opt_loop_invariants off
+/* 0x002A6770, 0x1A0 bytes, matching. Sound `id` of unit `unit` (below 0x107): groups 3, 5 and 8
+ * and ids 0x23C / 0xB go to func_0023ACC0; the others clear +0x34 of the unit's records among
+ * the 100 at 0x0077A700 (0x3C bytes) playing that id, through func_002A5080. */
+void func_002A6770(int unit, int id)
+{
+    int hi;
+    int ok;
+    int snd;
+    u32 k;
+
+    if ((u32)unit < 0x107) {
+        hi = id >> 8;
+        switch (hi) {
+        case 5:
+        case 3:
+        case 8:
+            ok = 1;
+            break;
+        default:
+            switch (id) {
+            case 0xB:
+            case 0x23C:
+                ok = 1;
+                break;
+            default:
+                ok = 0;
+                break;
+            }
+            break;
         }
-        else if ((param_2 == 0x23C) || (param_2 == 0xB)) {
-            bVar1 = true;
-        }
-        else {
-            bVar1 = false;
-        }
-        if (bVar1) {
-            func_0023ACC0(param_2, 0);
-        }
-        else {
-            uVar3 = (u32)param_2 & 0xFF;
-            if (iVar4 == 7) {
-                iVar4 = *(u32 *)(g_0074B824 + 0xC) * 0x100 + uVar3;
-            }
-            else if (iVar4 == 6) {
-                iVar4 = *(u32 *)(g_0074B824 + 0x8) * 0x100 + uVar3;
-            }
-            else if (iVar4 == 5) {
-                iVar4 = *(u32 *)(g_0074B824 + 0x4) * 0x100 + uVar3;
-            }
-            else if (iVar4 == 4) {
-                iVar4 = *(u32 *)g_0074B824 * 0x100 + uVar3;
-            }
-            else {
-                iVar4 = iVar4 * 0x100 + uVar3;
-            }
-            uVar3 = 0;
-            do {
-                iVar2 = uVar3 * 0x3C;
-                if ((*(u32 *)PS2_PTR((iVar2 + 0x77A72C)) == param_1) && (*(int *)PS2_PTR((iVar2 + 0x77A730)) == iVar4)) {
-                    *(u32 *)PS2_PTR((iVar2 + 0x77A734)) = 0;
-                    func_002A5080((u8 *)PS2_PTR(*(int *)PS2_PTR((iVar2 + 0x77A72C)) * 0x70 + 0x7733F0), (u8 *)PS2_PTR(iVar2 + 0x77A700), uVar3 + 1);
+        if (ok) {
+            func_0023ACC0(id, 0);
+            return;
+        } else {
+            snd = MUSIC_ID(id);
+            for (k = 0; k < 100; k++) {
+                u8 *r = g_007732B0 + 0x7450 + k * 0x3C;
+
+                if (*(u32 *)(r + 0x2C) == unit && *(int *)(r + 0x30) == snd) {
+                    *(u32 *)(r + 0x34) = 0;
+                    func_002A5080(g_007732B0 + 0x140 + *(int *)(r + 0x2C) * 0x70, r, k + 1);
                 }
-                uVar3 = uVar3 + 1;
-            } while (uVar3 < 100);
+            }
         }
     }
 }
+#pragma pop
 
-/* 0x002A72B0, 0x134 bytes. */
+/* 0x002A72B0, 0x134 bytes, matching. By the setting at 0x00669FA4 (2, 3, 5: sound 0x506 / 0x507 /
+ * 0x50D, through func_002A64C0's group table), func_002A6FF0 on `param_1` unless func_00190610
+ * finds flag 0x100 on `param_2`'s +0x90; 1 then, else `param_3`. */
 int func_002A72B0(int param_1, int param_2, int param_3)
 {
-    int iVar2;
-    int lVar1;
-    u32 uVar3;
+    int id;
 
-    if (*(u32 *)g_00669FA4 == 5) {
-        uVar3 = 0x50D;
+    switch (*(u32 *)(g_00669D60 + 0x244)) {
+    case 2:
+        id = 0x506;
+        break;
+    case 3:
+        id = 0x507;
+        break;
+    case 5:
+        id = 0x50D;
+        break;
+    default:
+        return param_3;
     }
-    else if (*(u32 *)g_00669FA4 == 3) {
-        uVar3 = 0x507;
-    }
-    else {
-        if (*(u32 *)g_00669FA4 != 2) {
-            return param_3;
-        }
-        uVar3 = 0x506;
-    }
-    lVar1 = func_00190610((void *)PS2_PTR(*(u32 *)PS2_PTR((param_2 + 0x90))), 0x100);
-    if (lVar1 == 0) {
-        iVar2 = (int)uVar3 >> 8;
-        uVar3 = uVar3 & 0xFF;
-        if (iVar2 == 7) {
-            iVar2 = *(u32 *)(g_0074B824 + 0xC) * 0x100 + uVar3;
-        }
-        else if (iVar2 == 6) {
-            iVar2 = *(u32 *)(g_0074B824 + 0x8) * 0x100 + uVar3;
-        }
-        else if (iVar2 == 5) {
-            iVar2 = *(u32 *)(g_0074B824 + 0x4) * 0x100 + uVar3;
-        }
-        else if (iVar2 == 4) {
-            iVar2 = *(u32 *)g_0074B824 * 0x100 + uVar3;
-        }
-        else {
-            iVar2 = iVar2 * 0x100 + uVar3;
-        }
-        func_002A6FF0((u8 *)PS2_PTR(param_1), iVar2);
-        param_3 = 1;
-    }
-    return param_3;
+    if (func_00190610((void *)PS2_PTR(*(u32 *)PS2_PTR((param_2 + 0x90))), 0x100) != 0)
+        return param_3;
+    func_002A6FF0((u8 *)PS2_PTR(param_1), MUSIC_ID(id));
+    return 1;
 }
 
 /* 0x002A77F0, 0x4C bytes, matching. */
@@ -1463,222 +1469,155 @@ void func_002C4AE0(u32 *param_1, int param_2)
     *(u32 *)(b + 0x1104) = (*(u32 *)(b + 0x1104) + 1) & 0xF;
 }
 
-/* 0x002C5220, 0x2D0 bytes. */
-int func_002C5220(int param_1, u8 *param_2, u8 *param_3, int param_4, int param_5)
-{
-    int bVar1;
-    int uVar2;
-    int uVar3;
-    u32 uVar4;
+/* The pads (0x00500700, 0x88 bytes each): ready flags +0x64 / +0x65, pressed +0x4C,
+ * repeated +0x4E. */
+extern u8 g_00500700[];
+typedef struct { u8 pad0[0x64]; u8 r64; u8 r65; u8 pad1[0x22]; } PadRec_2C5;
+#define PAD2C5_READY(p) ((((PadRec_2C5 *)g_00500700)[p].r64 & 1) ? (((PadRec_2C5 *)g_00500700)[p].r65 & 1) == 1 : 0)
+extern u8 g_0050074C[], g_0050074E[];
+#define PAD2C5_PRESSED(p) ((unsigned short)(PAD2C5_READY(p) ? *(unsigned short *)(g_0050074C + (p) * 0x88) : 0))
+#define PAD2C5_REPEAT(p) ((unsigned short)(PAD2C5_READY(p) ? *(unsigned short *)(g_0050074E + (p) * 0x88) : 0))
+#define SE_2C5(k) func_0023AD10((k), 0, 0x2CDC, 0x2CDC, 0x1000)
 
-    param_1 = param_1 * 0x88;
-    if ((*(u8 *)PS2_PTR((param_1 + 0x500764)) & 1) == 0) {
-        bVar1 = false;
-    }
-    else {
-        bVar1 = (*(u8 *)PS2_PTR((param_1 + 0x500765)) & 1) == 1;
-    }
-    if (bVar1) {
-        uVar2 = *(u16 *)PS2_PTR((param_1 + 0x50074C));
-    }
-    else {
-        uVar2 = 0;
-    }
-    if ((*(u8 *)PS2_PTR((param_1 + 0x500764)) & 1) == 0) {
-        bVar1 = false;
-    }
-    else {
-        bVar1 = (*(u8 *)PS2_PTR((param_1 + 0x500765)) & 1) == 1;
-    }
-    if (bVar1) {
-        uVar3 = *(u16 *)PS2_PTR((param_1 + 0x50074E));
-    }
-    else {
-        uVar3 = 0;
-    }
-    if (param_5 < 2) {
-        uVar4 = 0;
-    }
-    else if ((uVar2 & 0x4000) == 0) {
-        if ((uVar3 & 0x4000) == 0) {
-            if ((uVar2 & 0x1000) != 0) {
-                if (*param_3 == 0) {
-                    func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    *param_3 = param_5 - 1;
-                    *param_2 = param_4 - 1;
-                    return 1;
-                }
-                func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                *param_3 = *param_3 - 1;
-                if (*param_2 != 0) {
-                    *param_2 = *param_2 - 1;
-                }
-                return 1;
-            }
-            if (((uVar3 & 0x1000) != 0) && (*param_3 != 0)) {
-                func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                *param_3 = *param_3 - 1;
-                if (*param_2 != 0) {
-                    *param_2 = *param_2 - 1;
-                }
-                return 1;
-            }
+/* 0x002C5220, 0x2D0 bytes, matching. A list cursor: Down (0x4000) moves `cur` (and the shown line `line`,
+ * below `shown`) down, wrapping to the top when pressed; Up (0x1000) up, wrapping to the bottom
+ * when pressed. 1 when it moved. */
+int func_002C5220(int port, u8 *line, u8 *cur, int shown, int count)
+{
+    int pressed = PAD2C5_PRESSED(port);
+    int repeat = PAD2C5_REPEAT(port);
+    u8 n = count;
+
+    if (n < 2)
+        return 0;
+    if (pressed & 0x4000) {
+        if (*cur < n - 1) {
+            *cur = *cur + 1;
+            SE_2C5(0);
+            if (*line < (u8)shown - 1)
+                *line = *line + 1;
+        } else {
+            SE_2C5(0);
+            *line = 0;
+            *cur = 0;
         }
-        else if ((int)(u32)*param_3 < (int)(param_5 - 1)) {
-            *param_3 = *param_3 + 1;
-            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            if ((int)(u32)*param_2 < (int)(param_4 - 1)) {
-                *param_2 = *param_2 + 1;
-            }
+        return 1;
+    }
+    if (repeat & 0x4000) {
+        if (*cur < n - 1) {
+            *cur = *cur + 1;
+            SE_2C5(0);
+            if (*line < (u8)shown - 1)
+                *line = *line + 1;
             return 1;
         }
-        uVar4 = 0;
-    }
-    else {
-        if ((int)(u32)*param_3 < (int)(param_5 - 1)) {
-            *param_3 = *param_3 + 1;
-            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            if ((int)(u32)*param_2 < (int)(param_4 - 1)) {
-                *param_2 = *param_2 + 1;
-            }
+    } else if (pressed & 0x1000) {
+        if (*cur > 0) {
+            SE_2C5(0);
+            *cur = *cur - 1;
+            if (*line > 0)
+                *line = *line - 1;
+            return 1;
         }
-        else {
-            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            *param_2 = 0;
-            *param_3 = 0;
+        SE_2C5(0);
+        *cur = n - 1;
+        *line = (u8)shown - 1;
+        return 1;
+    } else if (repeat & 0x1000) {
+        if (*cur > 0) {
+            SE_2C5(0);
+            *cur = *cur - 1;
+            if (*line > 0)
+                *line = *line - 1;
+            return 1;
         }
-        uVar4 = 1;
     }
-    return uVar4;
+    return 0;
 }
 
-/* 0x002C54F0, 0x3E8 bytes. */
-int func_002C54F0(int param_1, u8 *param_2, u8 *param_3, int param_4, int param_5)
+/* 0x002C54F0, 0x3E8 bytes, matching. A list cursor like func_002C5220 with Up / Down the other way
+ * round (0x1000 moves `cur` down, 0x4000 up); held keys wrap too when the whole list is
+ * shown (`shown` >= `count`). 1 when it moved. */
+int func_002C54F0(int port, u8 *line, u8 *cur, int shown, int count)
 {
-    int bVar1;
-    int uVar2;
-    int uVar3;
-    int uVar4;
-    int uVar5;
-    int uVar6;
-    int uVar7;
+    int pressed = PAD2C5_PRESSED(port);
+    int repeat = PAD2C5_REPEAT(port);
+    u8 n = count;
 
-    param_1 = param_1 * 0x88;
-    if ((*(u8 *)PS2_PTR((param_1 + 0x500764)) & 1) == 0) {
-        bVar1 = false;
-    }
-    else {
-        bVar1 = (*(u8 *)PS2_PTR((param_1 + 0x500765)) & 1) == 1;
-    }
-    if (bVar1) {
-        uVar2 = *(u16 *)PS2_PTR((param_1 + 0x50074C));
-    }
-    else {
-        uVar2 = 0;
-    }
-    if ((*(u8 *)PS2_PTR((param_1 + 0x500764)) & 1) == 0) {
-        bVar1 = false;
-    }
-    else {
-        bVar1 = (*(u8 *)PS2_PTR((param_1 + 0x500765)) & 1) == 1;
-    }
-    if (bVar1) {
-        uVar3 = *(u16 *)PS2_PTR((param_1 + 0x50074E));
-    }
-    else {
-        uVar3 = 0;
-    }
-    uVar6 = (u32)param_5;
-    if (uVar6 < 2) {
-        uVar4 = 0;
-    }
-    else {
-        uVar7 = (u32)param_5;
-        if ((uVar2 & 0x1000) == 0) {
-            if ((uVar3 & 0x1000) == 0) {
-                if ((uVar2 & 0x4000) != 0) {
-                    if (*param_3 == 0) {
-                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        *param_3 = param_5 - 1;
-                        *param_2 = param_4 - 1;
-                        return 1;
-                    }
-                    func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    *param_3 = *param_3 - 1;
-                    if (*param_2 != 0) {
-                        *param_2 = *param_2 - 1;
-                    }
-                    return 1;
-                }
-                if ((uVar3 & 0x4000) != 0) {
-                    if (uVar6 <= param_4) {
-                        if (*param_3 == 0) {
-                            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                            *param_3 = param_5 - 1;
-                            *param_2 = param_4 - 1;
-                            return 1;
-                        }
-                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        *param_3 = *param_3 - 1;
-                        if (*param_2 != 0) {
-                            *param_2 = *param_2 - 1;
-                        }
-                        return 1;
-                    }
-                    if (*param_3 != 0) {
-                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        *param_3 = *param_3 - 1;
-                        if (*param_2 != 0) {
-                            *param_2 = *param_2 - 1;
-                        }
-                        return 1;
-                    }
-                }
-            }
-            else {
-                uVar5 = (u32)param_4;
-                if (uVar6 <= uVar5) {
-                    if ((int)(uVar7 - 1) <= (int)(u32)*param_3) {
-                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        *param_2 = 0;
-                        *param_3 = 0;
-                        return 1;
-                    }
-                    *param_3 = *param_3 + 1;
-                    func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    if ((int)(u32)*param_2 < (int)(uVar5 - 1)) {
-                        *param_2 = *param_2 + 1;
-                    }
-                    return 1;
-                }
-                if ((int)(u32)*param_3 < (int)(uVar7 - 1)) {
-                    *param_3 = *param_3 + 1;
-                    func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    if ((int)(u32)*param_2 < (int)(uVar5 - 1)) {
-                        *param_2 = *param_2 + 1;
-                    }
-                    return 1;
-                }
-            }
-            uVar4 = 0;
+    if (n < 2)
+        return 0;
+    if (pressed & 0x1000) {
+        if (*cur < n - 1) {
+            *cur = *cur + 1;
+            SE_2C5(0);
+            if (*line < (u8)shown - 1)
+                *line = *line + 1;
+        } else {
+            SE_2C5(0);
+            *line = 0;
+            *cur = 0;
         }
-        else {
-            if ((int)(u32)*param_3 < (int)(uVar7 - 1)) {
-                *param_3 = *param_3 + 1;
-                func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                if ((int)(u32)*param_2 < (int)(param_4 - 1)) {
-                    *param_2 = *param_2 + 1;
-                }
+        return 1;
+    } else if (repeat & 0x1000) {
+        u8 s = shown;
+
+        if (n <= s) {
+            if (*cur < n - 1) {
+                *cur = *cur + 1;
+                SE_2C5(0);
+                if (*line < s - 1)
+                    *line = *line + 1;
+                return 1;
             }
-            else {
-                func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                *param_2 = 0;
-                *param_3 = 0;
+            SE_2C5(0);
+            *line = 0;
+            *cur = 0;
+            return 1;
+        }
+        if (*cur < n - 1) {
+            *cur = *cur + 1;
+            SE_2C5(0);
+            if (*line < s - 1)
+                *line = *line + 1;
+            return 1;
+        }
+    } else if (pressed & 0x4000) {
+        if (*cur > 0) {
+            SE_2C5(0);
+            *cur = *cur - 1;
+            if (*line > 0)
+                *line = *line - 1;
+            return 1;
+        }
+        SE_2C5(0);
+        *cur = n - 1;
+        *line = (u8)shown - 1;
+        return 1;
+    } else if (repeat & 0x4000) {
+        u8 s = shown;
+
+        if (n <= s) {
+            if (*cur > 0) {
+                SE_2C5(0);
+                *cur = *cur - 1;
+                if (*line > 0)
+                    *line = *line - 1;
+                return 1;
             }
-            uVar4 = 1;
+            SE_2C5(0);
+            *cur = n - 1;
+            *line = s - 1;
+            return 1;
+        }
+        if (*cur > 0) {
+            SE_2C5(0);
+            *cur = *cur - 1;
+            if (*line > 0)
+                *line = *line - 1;
+            return 1;
         }
     }
-    return uVar4;
+    return 0;
 }
 
 /* 0x002C65C0, 0xD4 bytes, matching. */
@@ -1881,39 +1820,22 @@ int func_002D07A0(int param_1)
     return param_1;
 }
 
-/* 0x002D0DC0, 0x150 bytes. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x002D0DC0, 0x150 bytes, matching. Fills the 0x1A ints at `param_1` with 0 to 0x19, counting them in
+ * +0x68. */
 void func_002D0DC0(int param_1)
 {
-    int iVar1;
-    int iVar2;
+    u8 *p = (u8 *)PS2_PTR(param_1);
+    int i;
 
-    *(u8 *)PS2_PTR((param_1 + 0x68)) = 0;
-    iVar2 = 0;
-    do {
-        iVar1 = iVar2;
-        *(int *)PS2_PTR((param_1 + (u32)*(u8 *)PS2_PTR((param_1 + 0x68)) * 4)) = iVar1;
-        iVar2 = iVar1 + 8;
-        *(u8 *)PS2_PTR((param_1 + 0x68)) = *(u8 *)PS2_PTR((param_1 + 0x68)) + 1;
-        *(int *)PS2_PTR((param_1 + (u32)*(u8 *)PS2_PTR((param_1 + 0x68)) * 4)) = iVar1 + 1;
-        *(u8 *)PS2_PTR((param_1 + 0x68)) = *(u8 *)PS2_PTR((param_1 + 0x68)) + 1;
-        *(int *)PS2_PTR((param_1 + (u32)*(u8 *)PS2_PTR((param_1 + 0x68)) * 4)) = iVar1 + 2;
-        *(u8 *)PS2_PTR((param_1 + 0x68)) = *(u8 *)PS2_PTR((param_1 + 0x68)) + 1;
-        *(int *)PS2_PTR((param_1 + (u32)*(u8 *)PS2_PTR((param_1 + 0x68)) * 4)) = iVar1 + 3;
-        *(u8 *)PS2_PTR((param_1 + 0x68)) = *(u8 *)PS2_PTR((param_1 + 0x68)) + 1;
-        *(int *)PS2_PTR((param_1 + (u32)*(u8 *)PS2_PTR((param_1 + 0x68)) * 4)) = iVar1 + 4;
-        *(u8 *)PS2_PTR((param_1 + 0x68)) = *(u8 *)PS2_PTR((param_1 + 0x68)) + 1;
-        *(int *)PS2_PTR((param_1 + (u32)*(u8 *)PS2_PTR((param_1 + 0x68)) * 4)) = iVar1 + 5;
-        *(u8 *)PS2_PTR((param_1 + 0x68)) = *(u8 *)PS2_PTR((param_1 + 0x68)) + 1;
-        *(int *)PS2_PTR((param_1 + (u32)*(u8 *)PS2_PTR((param_1 + 0x68)) * 4)) = iVar1 + 6;
-        *(u8 *)PS2_PTR((param_1 + 0x68)) = *(u8 *)PS2_PTR((param_1 + 0x68)) + 1;
-        *(int *)PS2_PTR((param_1 + (u32)*(u8 *)PS2_PTR((param_1 + 0x68)) * 4)) = iVar1 + 7;
-        *(u8 *)PS2_PTR((param_1 + 0x68)) = *(u8 *)PS2_PTR((param_1 + 0x68)) + 1;
-    } while (iVar2 < 0x12);
-    *(int *)PS2_PTR((param_1 + (u32)*(u8 *)PS2_PTR((param_1 + 0x68)) * 4)) = iVar2;
-    *(u8 *)PS2_PTR((param_1 + 0x68)) = *(u8 *)PS2_PTR((param_1 + 0x68)) + 1;
-    *(int *)PS2_PTR((param_1 + (u32)*(u8 *)PS2_PTR((param_1 + 0x68)) * 4)) = iVar1 + 9;
-    *(u8 *)PS2_PTR((param_1 + 0x68)) = *(u8 *)PS2_PTR((param_1 + 0x68)) + 1;
+    p[0x68] = 0;
+    for (i = 0; i < 0x1A; i++) {
+        ((int *)p)[p[0x68]] = i;
+        p[0x68]++;
+    }
 }
+#pragma pop
 
 /* 0x002D67E0, 0xAC bytes, matching. */
 void func_002D67E0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6)

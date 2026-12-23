@@ -2088,20 +2088,14 @@ void func_0033DDC0(u8 **g, u8 *pos)
     func_0033DA00(g);
 }
 
-#pragma push
-#pragma opt_common_subs off
-/* 0x0033DF10, 0x164 bytes. Group `g` changes to side `side` (its soldiers move to that side's
+/* 0x0033DF10, 0x164 bytes, matching. Group `g` changes to side `side` (its soldiers move to that side's
  * count; its counters cleared). */
 void func_0033DF10(u8 **g, u32 side)
 {
     u32 old;
     u32 k;
 
-    if (g == 0)
-        return;
-    if ((GFLAGS(g) & 1) == 0)
-        return;
-    if ((u8)(side < 2) == 0)
+    if (g == 0 || (GFLAGS(g) & 1) == 0 || (u8)(side < 2) == 0)
         return;
     if ((UNIT_FLAGS(LEADER(g)) & 0x30) != 0)
         return;
@@ -2125,7 +2119,6 @@ void func_0033DF10(u8 **g, u32 side)
     func_00338E20(g);
     INFO(g)[0x19] = 0;
 }
-#pragma pop
 
 /* 0x0033E080, 0x154 bytes, matching. Shares a loss of `total` soldiers among side `side`'s officer groups
  * in play; how much of it they could not take. */

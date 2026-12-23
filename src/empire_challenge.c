@@ -45,7 +45,7 @@ static inline int ec_valid(int e)
     return e >= 0 && e < func_0030AB90();
 }
 
-/* 0x003F84B0, 0x284 bytes. The opponent: one of the officers with the highest func_002F34E0,
+/* 0x003F84B0, 0x284 bytes, matching. The opponent: one of the officers with the highest func_002F34E0,
  * other than the player's ruler (func_00327820), drawn at random (0 when none). */
 int func_003F84B0(void)
 {
@@ -77,14 +77,15 @@ int func_003F84B0(void)
             continue;
         if (func_002FB2A0(game) != 0 && func_002F3DC0(o) == 0) {
             int v = func_002F34E0(o);
+            int j;
 
-            for (i = 0; i < 0x19F; i++) {           /* keeps the officers of the best value */
-                if (v < values[i])
+            for (j = 0; j < 0x19F; j++) {           /* keeps the officers of the best value */
+                if (values[j] > v)
                     break;
-                if (v != values[i]) {
-                    n = i + 1;
-                    values[i] = v;
-                    officers[i] = o;
+                if (v != values[j]) {
+                    n = j + 1;
+                    values[j] = v;
+                    officers[j] = o;
                     break;
                 }
             }

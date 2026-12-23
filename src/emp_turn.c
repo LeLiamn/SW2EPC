@@ -825,28 +825,45 @@ void func_00323040(int f)
         func_002F9410(f, 2, 0x14);
 }
 
-/* 0x00322C70, 0x208 bytes. Officers join force `f`: for each of its provinces with fewer than 5
+#pragma push
+#pragma opt_propagation off
+/* 0x00322C70, 0x208 bytes, matching. Officers join force `f`: for each of its provinces with fewer than 5
  * officers (0x0030C660), 1 in 5 times the first free officer of `list` (n) of rank 2 whose
  * province is not taken (0x0030C250) and who is free (0x002F3DC0), unless they refuse
  * (0x002F3F20) while the province has 3 or more (0x0030C6A0), joins (0x002F7300: 1 when they do
  * not refuse and the province has room for 3 more, else 2). */
 void func_00322C70(int f, int n, u32 *list)
 {
+    int strict;
     int p;
+    int few;
+    int found;
+    int room;
+    int k;
+    int how;
+    u32 *q;
+    int small;
+    int have;
+    u32 o;
 
     for (p = 0; p < func_0030AB90(); p++) {
-        int have = func_0030C660(p), small, k, found, how, strict, room, few;
-        u32 o, *q;
-
-        if (f != func_0030AFF0(p) || have >= 5 || func_0030CB50(0x14) == 0)
+        have = func_0030C660(p);
+        if (f != func_0030AFF0(p))
+            continue;
+        if (have >= 5)
+            continue;
+        if (func_0030CB50(0x14) == 0)
             continue;
         small = func_0030C6A0(p);
-        room = ((have - small < 3) != 0) ^ 1;
-        few = small < 3;
         strict = 0;
+        few = small < 3;
         found = 0;
+        room = have - small < 3;
+        room = !room;
         for (;;) {
-            for (k = 0, q = list; k < n; k++, q++) {
+            q = list;
+            k = 0;
+            if (n > 0) do {
                 o = *q;
                 if (func_002F3BB0(o) != 2)
                     continue;
@@ -859,9 +876,9 @@ void func_00322C70(int f, int n, u32 *list)
                 if (func_002F3F20(o) != 0 && few == 0)
                     continue;
                 found = 1;
-                how = func_002F3F20(o) == 0 && room == 0 ? 1 : 2;
+                how = func_002F3F20(o) != 0 || room != 0 ? 2 : found;
                 break;
-            }
+            } while (q++, ++k < n);
             if (found || !strict)
                 break;
             strict = 0;
@@ -870,6 +887,7 @@ void func_00322C70(int f, int n, u32 *list)
             func_002F7300(o, f, p, how);
     }
 }
+#pragma pop
 
 /* 0x00322850, 0x9C bytes, matching. */
 void func_00322850(int *p)
@@ -1919,6 +1937,8 @@ void func_00326390(void)
     }
 }
 
+extern u8 g_0050074C[0x1A];
+
 /* 0x00326490, 0xC bytes, matching. */
 int *func_00326490(void)
 {
@@ -1926,7 +1946,7 @@ int *func_00326490(void)
 }
 
 /* 0x003264A0, 0xC bytes, matching. */
-void func_003264A0(int v)
+static void func_003264A0(int v)
 {
     g_007B5CB0[0] = v;
 }
@@ -1976,7 +1996,7 @@ static inline void turn_next2(int *p)
         func_003A93B0(prov, to, same_); \
     } while (0)
 
-/* 0x003264B0, 0x1B0 bytes. Second after-battle step 0: when a computer battle is pending
+/* 0x003264B0, 0x1B0 bytes, matching. Second after-battle step 0: when a computer battle is pending
  * (0x00329160 for one of the 12 slots) and 0x0030D3F0 allows it, the battle's officers (side 0)
  * attack the province 0x00323BD0 picks from theirs: settled by 0x00324910, step 8; else step 1 (none allowed) or 10 (none pending). */
 void func_003264B0(void)
@@ -2022,7 +2042,18 @@ void func_00326660(void)
     func_003264A0(4);
 }
 
-/* 0x003266D0, 0x174 bytes. Second after-battle step 1: unless 0x0030DFA0, one of the pending
+/* 0x003266A0, 0x30 bytes, matching. */
+void func_003266A0(void)
+{
+    int lVar1;
+
+    lVar1 = func_00375B90();
+    if (lVar1 == 1) {
+        func_003264A0(1);
+    }
+}
+
+/* 0x003266D0, 0x174 bytes, matching. Second after-battle step 1: unless 0x0030DFA0, one of the pending
  * computer battles at random is settled (its province's officers by 0x003246C0, 0x00324910),
  * step 7; step 10 when none is pending. */
 void func_003266D0(void)
@@ -2053,7 +2084,7 @@ void func_003266D0(void)
     func_003264A0(7);
 }
 
-/* 0x00326850, 0x1C4 bytes. Second after-battle step 2: the captured officers settled
+/* 0x00326850, 0x1C4 bytes, matching. Second after-battle step 2: the captured officers settled
  * (0x00324340); then step 9 while lists +0x70 / +0x8C hold officers, notice 0xD (message 0xC7)
  * and step 5 when +0x18 is set, else the notice and 3 / 1. */
 void func_00326850(void)
@@ -2095,6 +2126,68 @@ void func_00326A90(void)
         return;
     p[6] = 0;
     TURN_END2(p);
+}
+
+/* 0x00326BD0, 0x15C bytes, matching. */
+void func_00326BD0(void)
+{
+    u8 *c = (u8 *)PS2_PTR(*(int *)((u8 *)func_002FC2C0() + 0x6B8));
+    int pressed;
+    int x;
+    int ok;
+
+    if ((*(u8 *)(g_0050074C + 0x18) & 1) ? (*(u8 *)(g_0050074C + 0x19) & 1) == 1 : 0)
+        pressed = (u16)*(u16 *)g_0050074C;
+    else
+        pressed = 0;
+    pressed = (u16)pressed;
+    if (func_003A9460() == 0 || (pressed & 0x40) != 0) {
+        func_0023AA40();
+        func_003A9440();
+        func_003A7ED0();
+        if (*(int *)(c + 0x1C) != 0) {
+            func_003264A0(2);
+        } else {
+            x = *(int *)(c + 0xC);
+            ok = x >= 0;
+            if (ok)
+                ok = x < func_0030AB90();
+            if (ok && (func_002FB3B0(*(u32 *)(c + 0xC)) == 0 || func_002FB430(*(u32 *)(c + 0xC)) == 0))
+                func_003264A0(3);
+            else if (*(int *)(c + 0x18) != 0) {
+                func_0030E390(0xD, 199, 0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF, 0, 0);
+                func_003264A0(5);
+            } else
+                func_003264A0(1);
+        }
+    }
+}
+
+/* 0x00326D30, 0x100 bytes, matching. */
+void func_00326D30(void)
+{
+    u8 *c = (u8 *)PS2_PTR(*(int *)((u8 *)func_002FC2C0() + 0x6B8));
+    int pressed;
+    int x;
+    int ok;
+
+    if ((*(u8 *)(g_0050074C + 0x18) & 1) ? (*(u8 *)(g_0050074C + 0x19) & 1) == 1 : 0)
+        pressed = (u16)*(u16 *)g_0050074C;
+    else
+        pressed = 0;
+    pressed = (u16)pressed;
+    if (func_003A9460() == 0 || (pressed & 0x40) != 0) {
+        func_0023AA40();
+        func_003A9440();
+        x = *(int *)(c + 0xC);
+        ok = x >= 0;
+        if (ok)
+            ok = x < func_0030AB90();
+        if (ok && (func_002FB3B0(*(u32 *)(c + 0xC)) == 0 || func_002FB430(*(u32 *)(c + 0xC)) == 0))
+            func_003264A0(3);
+        else
+            func_003264A0(1);
+    }
 }
 
 /* 0x00326E30, 0x25C bytes, matching. The second after-battle steps (computer battles; state +0x6B8): 0-8

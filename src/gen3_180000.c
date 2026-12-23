@@ -602,7 +602,7 @@ void func_0032FAA0(void)
     func_003627C0(0);
 }
 
-/* 0x0032FDD0, 0xE0 bytes. */
+/* 0x0032FDD0, 0xE0 bytes, matching. (The byte is read again for the test: volatile.) */
 void func_0032FDD0(int param_1, u8 *param_2, u32 *param_3)
 {
     int c;
@@ -613,7 +613,7 @@ void func_0032FDD0(int param_1, u8 *param_2, u32 *param_3)
     } else {
         func_0032F6C0((char *)(param_2), (char *)PS2_PTR(param_1));
         while (*param_2 != 0) {
-            c = *param_2;
+            c = *(volatile u8 *)param_2;
             if ((c >= 0x80 && c <= 0x9F) || (c >= 0xE0 && c <= 0xFC)) {
                 param_2 += 2;
             } else {

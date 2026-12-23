@@ -2056,7 +2056,26 @@ void func_0029A1C0(int param_1, int param_2, int param_3, int param_4, u8 *param
   return;
 }
 
-/* 0x0029ABA0, 0x2E8 bytes. Draws a list window at (x, y): its frame (0x002C7310, rows by
+/* 0x0029AB10, 0x48 bytes, matching. */
+static int func_0029AB10(u8 *param_1, int param_2)
+{
+    int iVar1;
+    u32 uVar2;
+
+    iVar1 = 0;
+    uVar2 = 0;
+    if (param_2 != 0) {
+        do {
+            if ((int)*(u8 *)(param_1 + uVar2) >= 0 && *(u8 *)(param_1 + uVar2) < 10) {
+                iVar1 = iVar1 + 1;
+            }
+            uVar2 = uVar2 + 1;
+        } while (uVar2 < param_2);
+    }
+    return iVar1;
+}
+
+/* 0x0029ABA0, 0x2E8 bytes, matching. Draws a list window at (x, y): its frame (0x002C7310, rows by
  * 0x0029AB10), three headers (0x003B5E10), then per entry of `list` below 10 a row (the
  * selected one `sel` highlighted; others dimmed when their `flags` entry is 0 or for the first
  * row without `all`), its value (0x003B5D50), its picture (0x0029AB60) and its text

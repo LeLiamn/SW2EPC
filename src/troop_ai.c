@@ -159,16 +159,17 @@ void func_0027B970(u8 *s)
     }
 }
 
-/* 0x0027B9F0, 0xF4 bytes. An archer's choice: shoot, volley, step back or wait. */
+/* 0x0027B9F0, 0xF4 bytes, matching. An archer's choice: shoot, volley, step back or wait. */
 void func_0027B9F0(u8 *s)
 {
+    u32 c;
     u8 *t = func_001F14E0(s);
 
-    if (RANDOM() % 100 < t[0])
+    if (c = t[0], c > RANDOM() % 100)
         func_002B0180(s, 0);
-    else if (RANDOM() % 100 < t[1])
+    else if (c = t[1], c > RANDOM() % 100)
         func_002B0180(s, 1);
-    else if (RANDOM() % 100 < t[3])
+    else if (c = t[3], c > RANDOM() % 100)
         func_002AFC20(s);
     else
         func_00206080(s);
@@ -237,16 +238,17 @@ void func_0027C420(u8 *s)
     func_00271A10(PS2_ADDR(s), 7);
 }
 
-/* 0x0027C460, 0xF0 bytes. A spearman's choice: thrust, attack, close in or wait. */
+/* 0x0027C460, 0xF0 bytes, matching. A spearman's choice: thrust, attack, close in or wait. */
 void func_0027C460(u8 *s)
 {
+    u32 c;
     u8 *t = func_001F14E0(s);
 
-    if (RANDOM() % 100 < t[0])
+    if (c = t[0], c > RANDOM() % 100)
         func_0027C210(s, 1);
-    else if (RANDOM() % 100 < t[1])
+    else if (c = t[1], c > RANDOM() % 100)
         func_0027C1D0(s);
-    else if (RANDOM() % 100 < t[3])
+    else if (c = t[3], c > RANDOM() % 100)
         func_0027C030(s);
     else
         func_00206080(s);
@@ -327,16 +329,17 @@ void func_0027CA60(u8 *s, int strong)
     func_00204B60(s, f);
 }
 
-/* 0x0027CAF0, 0x120 bytes. A swordsman's choice (bolder when hurt). */
+/* 0x0027CAF0, 0x120 bytes, matching. A swordsman's choice (bolder when hurt). */
 void func_0027CAF0(u8 *s)
 {
+    u32 c;
     u8 *t = func_001F14E0(s);
 
-    if (RANDOM() % 100 < (u32)func_0027C910(s, t[0]))
+    if (c = func_0027C910(s, t[0]), RANDOM() % 100 < c)
         func_0027CA60(s, 0);
-    else if (RANDOM() % 100 < (u32)func_0027C910(s, t[1]))
+    else if (c = func_0027C910(s, t[1]), RANDOM() % 100 < c)
         func_0027CA60(s, 1);
-    else if (RANDOM() % 100 < t[3])
+    else if (c = t[3], c > RANDOM() % 100)
         func_0027C9C0(s);
     else
         func_00206080(s);
@@ -406,18 +409,19 @@ int func_0027D050(u8 *s, u8 *t)
     return 1;
 }
 
-/* 0x0027D1A0, 0x114 bytes. A supply soldier's choice. */
+/* 0x0027D1A0, 0x114 bytes, matching. A supply soldier's choice. */
 void func_0027D1A0(u8 *s)
 {
+    u32 c;
     u8 *t = func_001F14E0(s);
 
     if (func_0027D050(s, t) != 0)
         return;
-    if (RANDOM() % 100 < t[0])
+    if (c = t[0], c > RANDOM() % 100)
         func_002B0180(s, 0);
-    else if (RANDOM() % 100 < t[1])
+    else if (c = t[1], c > RANDOM() % 100)
         func_002B0180(s, 1);
-    else if (RANDOM() % 100 < t[3])
+    else if (c = t[3], c > RANDOM() % 100)
         func_002AFC20(s);
     else
         func_00206080(s);
@@ -601,51 +605,56 @@ void func_0027AEF0(u8 *s, int k)
     func_00271A10(PS2_ADDR(s), k);
 }
 
-/* 0x0027AF30, 0x114 bytes. A healer's choice (orders 0x1B-0x1D or going to its commander). */
+/* 0x0027AF30, 0x114 bytes, matching. A healer's choice (orders 0x1B-0x1D or going to its commander). */
 void func_0027AF30(u8 *s, u8 *t)
 {
-    if (t[0] > RANDOM() % 100)
+    u32 c;
+    if (c = t[0], c > RANDOM() % 100)
         func_0027AEF0(s, 0x1C);
-    else if (RANDOM() % 100 < t[1])
+    else if (c = t[1], c > RANDOM() % 100)
         func_0027AEF0(s, 0x1D);
-    else if (RANDOM() % 100 < t[2])
+    else if (c = t[2], c > RANDOM() % 100)
         func_0027AE70(s);
-    else if (RANDOM() % 100 < t[3])
+    else if (c = t[3], c > RANDOM() % 100)
         func_0027AEF0(s, 0x1B);
     else
         func_0027AE70(s);
 }
 
-/* 0x0027B050, 0x158 bytes. Now and then a hurt soldier drops a healing item (0xC) for itself. */
+/* 0x0027B050, 0x158 bytes, matching. Now and then a hurt soldier drops a healing item (0xC) for itself. */
 int func_0027B050(u8 *s, u8 *t)
 {
     float life, most;
+    u32 c;
 
-    if (*(short *)(s + 0xA4) != 0)
+    if ((u8)(*(u16 *)(s + 0xA4) > 0))
         return 0;
     life = (float)*(short *)(s + 0x82);
     most = (float)*(short *)(s + 0x80);
-    if (most < life * 2.0f)
+    if (!(life * 2.0f <= most))
         return 0;
-    if (RANDOM() % 100 >= (u32)(int)(((50.0f - life / most * 100.0f) * 0.01f + 1.0f) * (float)t[9]))
+    life = (50.0f - life / most * 100.0f) * 0.01f + 1.0f;
+    c = (int)(life * (float)t[9]);
+    if (RANDOM() % 100 >= c)
         return 0;
     func_0024D380(0xC, PS2_ADDR(PS2_LOADP(u8 *, (s + 0x14))));
     func_00206080(s);
     return 1;
 }
 
-/* 0x0027B1B0, 0x118 bytes. The healer's attack choice. */
+/* 0x0027B1B0, 0x118 bytes, matching. The healer's attack choice. */
 void func_0027B1B0(u8 *s)
 {
     u8 *t = func_001F14E0(s);
+    u32 c;
 
     if (func_0027B050(s, t) != 0)
         return;
-    if (t[0] > RANDOM() % 100)
+    if (c = t[0], RANDOM() % 100 < c)
         func_002B0180(s, 0);
-    else if (t[3] > RANDOM() % 100)
+    else if (c = t[3], RANDOM() % 100 < c)
         func_0027AF30(s, t);
-    else if (t[1] > RANDOM() % 100)
+    else if (c = t[1], RANDOM() % 100 < c)
         func_002B0180(s, 1);
     else
         func_00206080(s);
@@ -1033,9 +1042,10 @@ void func_00237410(u8 *s);
 void func_002AFB80(u8 *s);
 void func_002B31A0(u8 *s); void func_002B27F0(u8 *s);
 
-/* 0x00202B00, 0x14C bytes. Whether soldier `s` counters its attacker (by the difficulty). */
+/* 0x00202B00, 0x14C bytes, matching. Whether soldier `s` counters its attacker (by the difficulty). */
 int func_00202B00(u8 *s)
 {
+    u32 c;
     u8 *a = PS2_LOADP(u8 *, (s + 0x14)), *o;
     u8 *st = PS2_LOADP(u8 *, (a + 0x210)), *st2 = PS2_LOADP(u8 *, (a + 0x214));
 
@@ -1051,7 +1061,8 @@ int func_00202B00(u8 *s)
         return 0;
     if ((*(u32 *)(st + 0x18) & 4) == 0)
         return 0;
-    if (RANDOM() % 100 >= (u32)(g_00669D60[0x21] + 1) * 0x14)
+    if (c = (*(volatile u8 *)(g_00669D60 + 0x21) + 1) * 0x14, RANDOM() % 100 >= c)
+
         return 0;
     func_00201F80(s);
     return 1;
@@ -1077,21 +1088,24 @@ int func_00202F40(u8 *s)
     return func_00202C50(s) != 0;
 }
 
-/* 0x002034F0, 0x10C bytes. Order 4 (keep running) while the actor runs; a new run length of
+/* 0x002034F0, 0x10C bytes, matching. Order 4 (keep running) while the actor runs; a new run length of
  * 80-175 frames over the soldier's rank each time it ends. */
 void func_002034F0(u8 *s)
 {
     if ((*(u32 *)(PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 0x14)) + 0x210)) + 0x18) & 0x200000) == 0) {
-        order2(s);
+        *(u32 *)(s + 0xBC) &= 0xFFF8003F;   /* (order2, its order 2 overwritten) */
         s[0x7D] = 0;
-    } else if (*(short *)(s + 0x78) == 0) {
-        u32 n = ((RANDOM() % 0x14) * 5 + 0x50) / (s[0x7B] + 1);
+    } else if (*(u16 *)(s + 0x78) <= 0) {
+        u16 n;
+        int d;
 
+        d = s[0x7B];
+        n = (int)((RANDOM() % 0x14) * 5 + 0x50) / (d + 1);
         if (n == 0) {
             *(short *)(s + 0x78) = 0;
         } else {
             n = n * 0x32 / 0x3C;
-            *(short *)(s + 0x78) = n == 0 ? 1 : n;
+            *(short *)(s + 0x78) = n <= 0 ? 1 : n;
         }
         func_00204D00(s, 0x783F);
     }

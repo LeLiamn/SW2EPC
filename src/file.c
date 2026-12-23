@@ -54,7 +54,15 @@ extern ps2ptr g_00400C20[4];              /* const char *: "cdrom0:LINKDATA.ANS;
 void *func_00102880(const char *path, void *dest, int read, u32 size, u32 offset, const char *file,
                     int line);
 
-/* 0x00102410, 0x1F8 bytes. Opens the containers: finds each one's first sector, reads its
+/* "file.c" (8 bytes or less: the original reaches it with lui / addiu, not through $gp). */
+#ifndef SW2E_PC
+extern char g_004223F8_s[];
+#define FILE_C_NAME g_004223F8_s
+#else
+#define FILE_C_NAME "file.c"
+#endif
+
+/* 0x00102410, 0x1F8 bytes, matching. Opens the containers: finds each one's first sector, reads its
  * header and keeps it when its magic is right. */
 void func_00102410(void)
 {
@@ -62,35 +70,49 @@ void func_00102410(void)
 
     for (i = 0; i < 4; i++) {
         Container *c = &g_00500460.container[i];
-        u32 found[12];
 
-        if (i == 3) {
-            c->header = 0;
-        } else if (i == 2) {
-            func_00100870(found, "\\LINKDATA.CNS", 0);
-            g_00500460.start[i] = found[0];
-            c->header = PS2_ADDR(func_00102DB0(0x40, 0x800));
-            func_00102880((const char *)PS2_PTR(g_00400C20[i]), C_HEADER(c), 1, 0x800, 0, "file.c", 0x57);
-        } else if (i == 1) {
-            func_00100870(found, "\\LINKDATA.BNS", 0);
-            g_00500460.start[i] = found[0];
-            c->header = PS2_ADDR(func_00102DB0(0x40, 0x7000));
-            func_00102880((const char *)PS2_PTR(g_00400C20[i]), C_HEADER(c), 1, 0x7000, 0, "file.c", 0x4A);
-        } else if (i == 0) {
+        switch (i) {
+        case 0: {
+            u32 found[12];
+
             func_00100870(found, "\\LINKDATA.ANS", 0);
             g_00500460.start[i] = found[0];
             c->header = PS2_ADDR(func_00102DB0(0x40, 0x800));
-            func_00102880((const char *)PS2_PTR(g_00400C20[i]), C_HEADER(c), 1, 0x800, 0, "file.c", 0x3D);
-        } else {
+            func_00102880((const char *)PS2_PTR(g_00400C20[i]), C_HEADER(c), 1, 0x800, 0, FILE_C_NAME, 0x3D);
+            break;
+        }
+        case 1: {
+            u32 found[12];
+
+            func_00100870(found, "\\LINKDATA.BNS", 0);
+            g_00500460.start[i] = found[0];
+            c->header = PS2_ADDR(func_00102DB0(0x40, 0x7000));
+            func_00102880((const char *)PS2_PTR(g_00400C20[i]), C_HEADER(c), 1, 0x7000, 0, FILE_C_NAME, 0x4A);
+            break;
+        }
+        case 2: {
+            u32 found[12];
+
+            func_00100870(found, "\\LINKDATA.CNS", 0);
+            g_00500460.start[i] = found[0];
+            c->header = PS2_ADDR(func_00102DB0(0x40, 0x800));
+            func_00102880((const char *)PS2_PTR(g_00400C20[i]), C_HEADER(c), 1, 0x800, 0, FILE_C_NAME, 0x57);
+            break;
+        }
+        case 3:
             c->header = 0;
+            break;
+        default:
+            c->header = 0;
+            break;
         }
         if (c->header != 0) {
-            if (C_HEADER(c)[0] == 0x33B59) {
-                c->index = PS2_ADDR(C_HEADER(c) + 4);
-            } else {
+            if (C_HEADER(c)[0] != 0x33B59) {
                 func_00102EC0((unsigned char *)C_HEADER(c));
                 c->header = 0;
                 c->index = 0;
+            } else {
+                c->index = PS2_ADDR(C_HEADER(c) + 4);
             }
         }
     }
@@ -131,14 +153,14 @@ void *func_001026D0(int which, int entry, void *dest, int now, u32 size, u32 off
     if (dest == 0)
         dest = func_00102DB0(0x40, ((size << 11) + 0x7FF) & ~0x7FF);
     if (func_00115C70() != 0 && which == 1 && (PS2_ADDR(dest) & 0x80000003) == 0) {
-        u32 at = C_INDEX(&g_00500460.container[which])[entry][0];
+        u32 at = CONTAINER_INDEX(which)[entry][0];
 
         if (now != 0)
             func_00100D00(g_0045CC04, offset + at, size, PS2_ADDR(dest));
         else
             func_00100B90(g_0045CC04, offset + at, size, PS2_ADDR(dest));
     } else {
-        u32 sector = g_00500460.start[which] + C_INDEX(&g_00500460.container[which])[entry][0];
+        u32 sector = g_00500460.start[which] + CONTAINER_INDEX(which)[entry][0];
 
         if (now != 0)
             func_00100C60(sector, offset, size, PS2_ADDR(dest));

@@ -260,19 +260,20 @@ extern u32 g_00412020[], g_0042F910[];
 #define ROW_TEXTS g_0042F910
 #endif
 
-/* 0x002B6120, 0x21C bytes. One settings row: its frame (func_002B6000, drawn a second time
+/* 0x002B6120, 0x21C bytes, matching. One settings row: its frame (func_002B6000, drawn a second time
  * blended with the blink level of 0x794FAC when `flag` is set), its icon by the drawer table
  * 0x412020 (entry `icon`, 20 x 20) and its name (text table 0x42F910 entry `text`) in colour 6,
  * size 14. */
 void func_002B6120(u8 *pack, int image, int x, int y, int w, int h, int icon, int text,
                    int layer, u8 flag, u8 alpha)
 {
-    func_002B6000(pack, image, x, y, 0, w, h, alpha, layer, flag);
-    if (flag != 0) {
+    /* (the original reads the stack argument `flag` again at each use) */
+    func_002B6000(pack, image, x, y, 0, w, h, alpha, layer, (*(volatile u8 *)&flag));
+    if ((*(volatile u8 *)&flag) != 0) {
         u8 blink = (u8)func_002C5AE0(BLINK_REC(0x00794FAC));
 
         set_alpha(0x48, 2);
-        func_002B6000(pack, image, x, y, 0, w, h, blink, layer, flag);
+        func_002B6000(pack, image, x, y, 0, w, h, blink, layer, (*(volatile u8 *)&flag));
         set_alpha(0x8000000044ULL, 2);
     }
     ((void (*)(int, int, int, int, int, int, int))PS2_FUNC(

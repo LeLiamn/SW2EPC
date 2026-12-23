@@ -1620,7 +1620,7 @@ int func_00383BB0(int param_1)
     return r;
 }
 
-/* 0x0038C420, 0x178 bytes. */
+/* 0x0038C420, 0x178 bytes, matching. */
 int func_0038C420(u8 *m)
 {
     u8 *q = m + *(int *)(m + 0x68C) * 0x184 + 0x7C;
@@ -1638,7 +1638,7 @@ int func_0038C420(u8 *m)
             if (*(int *)(m + 0x690) == 1) {
                 b = q + 0x80;
                 if (b != 0 && func_00120A40(b) != 0) {
-                    func_00313AC0(*(u32 *)(m + 4), *(u32 *)(q + 0x7C));
+                    func_00313AC0(*(int *)(m + 4), *(u32 *)(q + 0x7C));
                     func_00374EE0((int)PS2_ADDR(b));
                 }
             }
@@ -1649,7 +1649,7 @@ int func_0038C420(u8 *m)
         } else if (*(int *)(m + 0x690) == 0) {
             b = q + 0x80;
             if (b != 0 && func_00120A40(b) != 0) {
-                func_00313AC0(*(u32 *)(m + 4), *(u32 *)(q + 0x7C));
+                func_00313AC0(*(int *)(m + 4), *(u32 *)(q + 0x7C));
                 func_00374EE0((int)PS2_ADDR(b));
             }
         }

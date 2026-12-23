@@ -1633,85 +1633,6 @@ void func_003A53D0(u8 *p, u8 k)
         func_003A0C10(p, i, 1);
 }
 
-/* 0x003AB200, 0x2EC bytes. */
-int func_003AB200(int param_1, int param_2)
-{
-    int kind;
-    int k;
-    int roll;
-    int sum;
-    int i;
-    int lvl;
-    int half;
-    int v;
-    int lo;
-    u32 a1;
-
-  
-  func_0036B330();
-  kind = func_003ABAB0(param_1);
-  k = func_003AAF80(*(u32 *)(func_0021A630() + 0x1654),func_003625B0(),param_1);
-  /* pick a level from the 5 chance bytes of row k (stride 7) */
-  lvl = 0;
-  sum = 0;
-  g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-  roll = (int)(((g_7000015C >> 0x10) & 0xffff) % 100);
-  for (i = 0; i < 5; i++) {
-    if ((roll >= sum) && (roll < sum + func_003AB1E0(k))) {
-      lvl = i;
-      break;
-    }
-    sum = sum + func_003AB1E0(k);
-    k = k + 7;
-  }
-  if (kind == 1) {
-    kind = 2;
-  }
-  half = kind / 2;
-  g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-  if (((g_7000015C >> 0x10) & 0xffff) % 100 < (u32)half) {
-    v = lvl + 1;
-  }
-  else {
-    v = lvl;
-  }
-  if (v < 4) {
-    g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-    if (((g_7000015C >> 0x10) & 0xffff) % 100 < (u32)half) {
-      lvl = lvl + 1;
-    }
-  }
-  else {
-    lvl = 4;
-  }
-  a1 = param_2 & 0xff;
-  if (a1 == 0xf) {
-    g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-    v = lvl * 6 + ((g_7000015C >> 0x10) & 0xffff) % 6 + 0x15;
-    lo = v < 0x16 ? 0x15 : v;
-    if (lo > 0x32) {
-      v = 0x32;
-    }
-    else if (v < 0x16) {
-      v = 0x15;
-    }
-    return v & 0xff;
-  }
-  if (a1 < 10) {
-    g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-    v = lvl * 4 + ((g_7000015C >> 0x10) & 3) + 1;
-    lo = v < 2 ? 1 : v;
-    if (lo > 0x14) {
-      v = 0x14;
-    }
-    else if (v < 2) {
-      v = 1;
-    }
-    return v & 0xff;
-  }
-  return 0;
-}
-
 /* 0x003B8D70, 0x84 bytes. */
 int func_003B8D70(int param_1, int param_2, int param_3)
 {
@@ -1729,34 +1650,6 @@ int func_003B8D70(int param_1, int param_2, int param_3)
 }
 
 /* MISSING ['0x41c330', '0x41c334', '0x41c338', '0x41c33c'] */
-
-/* 0x003BD160, 0xAC bytes. */
-void func_003BD160(void)
-{
-    u8 *p = func_003BCA80();                /* (kept in t0 across the calls) */
-    int y = *(int *)(p + 0x14) * 0x18 + 0x60;   /* (a3) */
-    int w = func_003BCAE0(*(u32 *)(p + 0x150));
-
-    *(u16 *)(p + 0x13c) = 0x10;
-    *(u16 *)(p + 0x13e) = y;
-    *(u16 *)(p + 0x140) = w;
-    *(u16 *)(p + 0x142) = 0x18;
-    *(u16 *)(p + 0x144) = 0x10;
-    *(u16 *)(p + 0x146) = y;
-    *(u16 *)(p + 0x148) = w;
-    *(u16 *)(p + 0x14a) = 0x18;
-    *(u8 *)(p + 0x14e) = 0;
-    *(u8 *)(p + 0x14f) = 0;
-    *(u8 *)(p + 0x14c) = 0x80;
-    *(u8 *)(p + 0x14d) = 0x80;
-    w = func_003BCAE0(*(u32 *)(p + 0x150));
-    *(u16 *)(p + 0x144) = 0x10;
-    *(u16 *)(p + 0x146) = 0x60;
-    *(u16 *)(p + 0x148) = w;
-    *(u16 *)(p + 0x14a) = 0x18;
-    *(u8 *)(p + 0x14d) = 0x80;
-    *(u8 *)(p + 0x14e) = 0xf;
-}
 
 /* MISSING ['0x41cda0', '0x41cda4', '0x41cda8', '0x41cdac', '0x41cdb0', '0x41cdb4', '0x41cdb8', '0x41cdbc', '0x41cdc0', '0x41cdc4', '0x41cdc8', '0x41cdcc', '0x41cdd0', '0x41cdd4', '0x41cdd8', '0x41cddc'] */
 

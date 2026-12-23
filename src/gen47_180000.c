@@ -999,32 +999,6 @@ void func_003D5F60(int param_1, int param_2, int param_3, int param_4, int param
 
 
 
-/* 0x0017DC00, 0x2C bytes, matching. */
-
-int func_0017DC00(int p0)
-
-{
-
-    int iVar1;
-
-
-
-  
-
-  iVar1 = func_0017DBC0(p0);
-
-  if (0x34 < iVar1) {
-
-    iVar1 = iVar1 + -5;
-
-  }
-
-  return iVar1;
-
-}
-
-
-
 /* 0x0017DC30, 0x20 bytes, matching. */
 
 int func_0017DC30(void)

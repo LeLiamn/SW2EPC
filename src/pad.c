@@ -190,7 +190,7 @@ void func_00103430(Pad *p)
 #pragma push
 #pragma opt_unroll_loops on
 /* 0x00103480, 0x8C bytes, matching. Clears the buttons, sticks, counters and motors. */
-void func_00103480(Pad *p)
+static void func_00103480(Pad *p)
 {
     int i;
 
@@ -215,7 +215,7 @@ void func_00103480(Pad *p)
 
 #pragma push
 #pragma opt_unroll_loops on
-/* 0x00103510, 0x120 bytes. Resets a pad's state (its set-up starts again). */
+/* 0x00103510, 0x120 bytes, matching. Resets a pad's state (its set-up starts again). */
 #pragma push
 #pragma opt_unroll_loops on
 void func_00103510(Pad *p)

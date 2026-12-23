@@ -217,7 +217,7 @@ void func_002721F0(u8 *r, u32 s)
 }
 
 /* 0x00272260, 0x60 bytes, matching. Frees the slots whose time is over. */
-void func_00272260(void)
+static void func_00272260(void)
 {
     int i;
 

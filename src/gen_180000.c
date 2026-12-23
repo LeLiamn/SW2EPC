@@ -306,27 +306,6 @@ int func_00181F20(int param_1)
 
 
 
-/* 0x00183050, 0xDC bytes, matching. */
-void func_00183050(int param_1)
-{
-    u8 *t = (void *)g_005BA7CC;
-    u8 *r, *o;
-    u8 *c = (u8 *)PS2_PTR(param_1);
-
-    r = (u8 *)PS2_PTR(*(u32 *)t + *(int *)PS2_PTR(*(u32 *)t + c[2] * 4 + 0xC));
-    o = (u8 *)PS2_PTR(*(int *)PS2_PTR(*(u32 *)(t + 0x10) + c[2] * 4));
-    if (c[3] < 7)
-        func_0019A4F0(o, 2);
-    if ((o[1] & 3) == 0) {
-        r[0] &= 0xFC;
-    } else {
-        if (r[5] > 0)
-            func_00182FF0(g_005BC3A0, c);
-        else if (c[0] & 0x40)
-            func_002D6D70();
-        r[0] |= 2;
-    }
-}
 
 
 
@@ -2894,18 +2873,9 @@ void func_001EC620(int param_1)
 
 
 
-/* 0x001EE210, 0x190 bytes. The first unit of another side (+0x79) that is alive (+0x80 bit 0,
+/* 0x001EE210, 0x190 bytes, matching. The first unit of another side (+0x79) that is alive (+0x80 bit 0,
  * none of 0x08C40002) and free (+0x84 bit 1 clear, +0x7A not 3): officers of the list at
  * 0x00693970 + 0x16C10 first, then the 16 units of 0x0034A9D0. Returns its address or 0. */
-static inline int unit_alive_1EE210(u8 *r)
-{
-    int ok = (*(u32 *)(r + 0x80) & 1) != 0;
-
-    if (ok)
-        ok = !(*(u32 *)(r + 0x80) & 0x8C40002);
-    return ok;
-}
-
 static inline int unit_free_1EE210(u8 *r)
 {
     if ((*(u32 *)(r + 0x84) & 2) != 0 || r[0x7A] == 3)
@@ -2923,15 +2893,21 @@ int func_001EE210(int param_1)
     for (k = 0; k < *(u32 *)g_006AA598; k++) {
         r = (u8 *)PS2_PTR(*(int *)(g_00693970 + 0x16C10 + k * 4));
         ok = 0;
-        if (unit_alive_1EE210(r))
-            ok = 1;
+        if (*(u32 *)(r + 0x80) & 1) {
+            int v = !(*(u32 *)(r + 0x80) & 0x8C40002);
+            if (v)
+                ok = 1;
+        }
         if (ok && side != r[0x79] && unit_free_1EE210(r))
             return PS2_ADDR(r);
     }
     for (k = 0; k < 0x10; k++) {
         r = func_0034A9D0(k);
-        if (r != 0 && unit_alive_1EE210(r) && side != r[0x79] && unit_free_1EE210(r))
-            return PS2_ADDR(r);
+        if (r != 0 && (*(u32 *)(r + 0x80) & 1)) {
+            ok = (*(u32 *)(r + 0x80) & 1) != 0 && !(*(u32 *)(r + 0x80) & 0x8C40002);
+            if (ok && side != r[0x79] && unit_free_1EE210(r))
+                return PS2_ADDR(r);
+        }
     }
     return 0;
 }

@@ -547,17 +547,36 @@ void func_00383A80(int pack, u32 k, int x, int y, int a4, int a5, int a6, int a8
     func_001ABE40((u8 *)PS2_PTR(pack), (int)(k & 0xFF) + 0xD4, x, y, a4, a5, a6, 0x80, a8, 0);
 }
 
-/* 0x0039AD50, 0x4C bytes. Swaps the entries (16-bit) of the current slot (0x007BA8C4) and slot
+extern u8 g_007BA8B0[];
+
+/* 0x0039AAB0, 0x16C bytes, matching. Address of slot `param_1` (1-3, 4-6: side [0]; 8-10, 11-13: side
+ * [4]; 14-19: shared) in the block at 0x7BA8B0. */
+static int func_0039AAB0(int param_1)
+{
+    if (param_1 >= 1 && param_1 < 4)
+        return PS2_ADDR((u8 *)&((short (*)[3])g_007BA8B0)[*(int *)g_007BA8B0][param_1 - 1] + 0x78);
+    if (param_1 >= 4 && param_1 < 7)
+        return PS2_ADDR((u8 *)&((short (*)[3])g_007BA8B0)[*(int *)g_007BA8B0][param_1 - 4] + 0x10E);
+    if (param_1 >= 8 && param_1 < 11)
+        return PS2_ADDR((u8 *)&((short (*)[3])g_007BA8B0)[*(int *)(g_007BA8B0 + 4)][param_1 - 8] + 0x78);
+    if (param_1 >= 11 && param_1 < 14)
+        return PS2_ADDR((u8 *)&((short (*)[3])g_007BA8B0)[*(int *)(g_007BA8B0 + 4)][param_1 - 11] + 0x10E);
+    if (param_1 >= 14 && param_1 < 20)
+        return PS2_ADDR((u8 *)((short *)g_007BA8B0 + (param_1 - 14)) + 0x1A4);
+    return 0;
+}
+
+/* 0x0039AD50, 0x4C bytes, matching. Swaps the entries (16-bit) of the current slot (0x007BA8C4) and slot
  * `slot` (func_0039AAB0 gives their addresses), then refreshes the list (func_0039AC20,
  * func_0039A880). */
 void func_0039AD50(int slot)
 {
-    u16 *b = (u16 *)PS2_PTR(func_0039AAB0(slot));
-    u16 *a = (u16 *)PS2_PTR(func_0039AAB0(W32(0x007BA8C4)));
-    u16 v = *b;
+    short *a = (short *)PS2_PTR(func_0039AAB0(W32(0x007BA8C4)));
+    short *b = (short *)PS2_PTR(func_0039AAB0(slot));
+    short v = *a;
 
-    *b = *a;
-    *a = v;
+    *a = *b;
+    *b = v;
     func_0039AC20();
     func_0039A880(0);
 }

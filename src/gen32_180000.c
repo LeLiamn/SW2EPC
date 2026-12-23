@@ -2532,195 +2532,75 @@ int func_00228580(int param_1, int param_2)
 
 
 
-/* 0x0022D2E0, 0x26C bytes. */
-
+/* 0x0022D2E0, 0x26C bytes. Moves route follower `param_1` (+0x28 its position, +0xC / +0x10
+ * its route records, +8 its 5000-unit cell) toward `param_2`: whether the step is allowed (a
+ * route is planned when it has none; inside the same cell the next route record is taken). */
 int func_0022D2E0(int param_1, int param_2)
-
 {
+    union { u8 b[2]; u16 h; } key;
+    u8 buf[12];
+    u32 rec[8];                  /* one 0x20-byte route record: +10 cleared, +0x14 read */
+    u8 *r;
+    float *to;
+    int cur;
+    int n;
+    float d;
 
-    u8 auStack_10[12];
+    r = (u8 *)PS2_PTR(param_1);
+    to = (float *)PS2_PTR(param_2);
+    if (*(float *)(r + 0x28) == 0.0f)
+        return 0;
+    d = func_0018C3F0((float *)r, to);
+    if (d > 1e+06f)
+        return 0;
+    if (d == 0.0f)
+        return 1;
+    cur = *(int *)(r + 0xC);
+    if (cur == 0) {
+        u32 q[4];                /* the route query: from, to (PS2 addresses), 1, 500.0f */
 
-    u32 auStack_30w[8];   /* one 0x20-byte route record: +10 cleared, +0x14 read */
-    u8 *auStack_30 = (u8 *)auStack_30w;
-
-    float fVar6;
-
-
-    int iVar1;
-
-    long long lVar3;
-
-    float * pfVar5;
-
-    unsigned long long * puVar4;
-
-
-    int uStack_4;
-
-    u32 uVar2;
-
-
-
-  
-
-  puVar4 = (unsigned long long *)PS2_PTR(param_1);
-
-  if (*(float *)(puVar4 + 5) == 0.0f) {
-
-    uVar2 = 0;
-
-  }
-
-  else {
-
-    fVar6 = (float)func_0018C3F0((float *)PS2_PTR(param_1), (float *)PS2_PTR(param_2));
-
-    if (1e+06f < fVar6) {
-
-      uVar2 = 0;
-
+        q[0] = PS2_ADDR(r + 0x28);
+        q[1] = PS2_ADDR(to);
+        q[2] = 1;
+        q[3] = 0x43FA0000;
+        if (func_0018D500((u8 *)PS2_PTR(g_0045D2F0), q) != 0) {
+            *(unsigned long long *)r = *(unsigned long long *)to;
+            r[8] = (int)to[0] / 5000;
+            r[9] = (int)to[1] / 5000;
+            return 1;
+        }
+        return 0;
     }
-
-    else if (fVar6 == 0.0f) {
-
-      uVar2 = 1;
-
+    key.b[0] = (int)to[0] / 5000;
+    key.b[1] = (int)to[1] / 5000;
+    if (key.h == *(u16 *)(r + 8)) {
+        n = *(int *)(r + 0x10);
+        if (n == 0) {
+            *(unsigned long long *)r = *(unsigned long long *)to;
+            return 1;
+        }
+        if (*(u16 *)((u8 *)PS2_PTR(n) + 8) == key.h) {
+            ((u8 *)rec)[10] = 0;
+            if (func_0022CD40(PS2_ADDR(rec), PS2_ADDR(r + 0x28), param_2) != 0) {
+                if ((int)rec[5] == cur) {
+                    *(unsigned long long *)r = *(unsigned long long *)to;
+                    *(int *)(r + 0x10) = 0;
+                    return 1;
+                }
+                if (func_0022CD70((u8 *)rec, buf) != 0) {
+                    func_00118AC0((u32 *)r, (u8 *)rec, 0x20);
+                    *(float *)(r + 0x24) = *(float *)(r + 0x20);
+                    return 1;
+                }
+                return 0;
+            }
+            return 0;
+        }
+        *(unsigned long long *)r = *(unsigned long long *)to;
+        return 1;
     }
-
-    else {
-
-      iVar1 = *(int *)(((u8 *)puVar4 + 0xc));
-
-      pfVar5 = (float *)PS2_PTR(param_2);
-
-      if (iVar1 == 0) {
-
-        {
-
-          u32 q[4];   /* the route query: from, to (PS2 addresses), 1, 500.0f */
-
-
-
-          q[0] = PS2_ADDR(puVar4 + 5);
-
-          q[1] = PS2_ADDR(pfVar5);
-
-          q[2] = 1;
-
-          q[3] = 0x43fa0000;
-
-          lVar3 = func_0018D500((u8 *)PS2_PTR(g_0045D2F0),(void *)q);
-
-        }
-
-        if (lVar3 == 0) {
-
-          uVar2 = 0;
-
-        }
-
-        else {
-
-          uVar2 = 1;
-
-          *puVar4 = *(unsigned long long *)pfVar5;
-
-          *(char *)(puVar4 + 1) = (char)((int)*pfVar5 / 5000);
-
-          *(char *)(((u8 *)puVar4 + 9)) = (char)((int)pfVar5[1] / 5000);
-
-        }
-
-      }
-
-      else {
-
-        uStack_4 = CONCAT11((char)((int)pfVar5[1] / 5000),(char)((int)*pfVar5 / 5000));
-
-        if (uStack_4 == *(u16 *)(puVar4 + 1)) {
-
-          if (*(int *)(puVar4 + 2) == 0) {
-
-            uVar2 = 1;
-
-            *puVar4 = *(unsigned long long *)pfVar5;
-
-          }
-
-          else if (*(u16 *)PS2_PTR((*(int *)(puVar4 + 2) + 8)) == uStack_4) {
-
-            auStack_30[10] = 0;
-
-            lVar3 = func_0022CD40(PS2_ADDR(auStack_30),PS2_ADDR(puVar4 + 5),param_2);
-
-            if (lVar3 == 0) {
-
-              uVar2 = 0;
-
-            }
-
-            else if (*(int *)(auStack_30 + 0x14) == iVar1) {
-
-              uVar2 = 1;
-
-              *puVar4 = *(unsigned long long *)pfVar5;
-
-              *(u32 *)(puVar4 + 2) = 0;
-
-            }
-
-            else {
-
-              lVar3 = func_0022CD70(auStack_30,auStack_10);
-
-              if (lVar3 == 0) {
-
-                uVar2 = 0;
-
-              }
-
-              else {
-
-                func_00118AC0((unsigned int *)PS2_PTR(param_1),auStack_30,0x20);
-
-                uVar2 = 1;
-
-                *(u32 *)(((u8 *)puVar4 + 0x24)) = *(u32 *)(puVar4 + 4);
-
-              }
-
-            }
-
-          }
-
-          else {
-
-            uVar2 = 1;
-
-            *puVar4 = *(unsigned long long *)pfVar5;
-
-          }
-
-        }
-
-        else {
-
-          uVar2 = 0;
-
-        }
-
-      }
-
-    }
-
-  }
-
-  return uVar2;
-
+    return 0;
 }
-
-
-
 /* 0x00240E70, 0x3D8 bytes. */
 
 int func_00240E70(u8 *param_1, int param_2, int param_3, int param_4)

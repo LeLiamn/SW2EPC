@@ -11,8 +11,14 @@
  */
 
 #define SW2E_FILE_EMP_CMD_PICK_C
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_002F8E50   /* the original callers here use its result unmasked */
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+int func_002F8E50(int);
+#endif
 int func_001204B0();
 
 int func_002F7D90(int k, int (*keep)(), int a, int b, int sort, int unused);   /* (emp_officer.c) */
@@ -928,18 +934,39 @@ void func_00336FD0(int f, int p, int me, u32 *s)
 }
 #pragma pop
 
-/* 0x00337230, 0x36C bytes. Sets up the player's battle: an attack (`att` != 0, from `from` into
+/* Whether `p` is a province index (the original's inlined test, kept in a register). */
+static inline int province_ok(int p)
+{
+    int ok = p >= 0;
+
+    if (ok)
+        ok = p < func_0030AB90();
+    return ok;
+}
+
+/* 0x00337230, 0x36C bytes, matching. Sets up the player's battle: an attack (`att` != 0, from `from` into
  * `p`) or the defence of `p`, with the player's line-up `mine` (9 slots). */
 void func_00337230(int att, int from, int p, u32 *mine, int extra)
 {
-    int me = func_00327D50(), kind, f, ally;
-    u32 s[9], o, sub = 0x19F;
+    u32 sub;
+    int me = func_00327D50();
+    int kind;
+    int def;
+    u32 s[9];
+    u32 o;
+    int f;
+    int ally;
 
-    if (att != 0) {
-        kind = 4;
-    } else {
-        kind = 0;
+#ifdef SW2E_PC
+    sub = 0x19F;                        /* (the original leaves it unset when slot 0 is taken) */
+#endif
+    if (att == 0) {
         from = p;
+        def = 1;
+        kind = 0;
+    } else {
+        def = 0;
+        kind = 4;
     }
     func_0030D010(0, mine, 9);
     func_00336040(mine);
@@ -952,22 +979,30 @@ void func_00337230(int att, int from, int p, u32 *mine, int extra)
         return;
     }
     ally = func_002FA5A0(me);
-    if (PROVINCE_OK_F(ally) && f != ally) {
-        if (func_0030D0C0(0) > 0x19E && (sub = func_003360B0(ally)) < 0x19F)
-            func_0030D0A0(0, sub);
-        if (func_0030D100(0) > 0x19E && (o = func_00336230(ally, sub)) < 0x19F)
-            func_0030D0E0(0, o);
+    if (province_ok(ally) && f != ally) {
+        if (!officer_v(func_0030D0C0(0))) {
+            sub = func_003360B0(ally);
+            if (officer_v(sub))
+                func_0030D0A0(0, sub);
+        }
+        if (!officer_v(func_0030D100(0))) {
+            o = func_00336230(ally, sub);
+            if (officer_v(o))
+                func_0030D0E0(0, o);
+        }
     }
-    if (att != 0)
-        func_00336FD0(f, p, me, s);
-    else
+    if (def)
         func_00336AE0(f, from, me, s);
+    else
+        func_00336FD0(f, p, me, s);
     func_0030D010(1, s, 9);
-    o = func_00336450(f, ally);
-    if (o < 0x19F)
-        func_0030D0A0(1, func_003363A0(o, func_0030D0C0(1)));
-    o = func_00336560(f, ally, o);
-    if (o < 0x19F)
+    sub = func_00336450(f, ally);
+    if (officer_v(sub)) {
+        sub = func_003363A0(sub, func_0030D0C0(1));
+        func_0030D0A0(1, sub);
+    }
+    o = func_00336560(f, ally, sub);
+    if (officer_v(o))
         func_0030D0E0(1, func_003363A0(o, func_0030D100(1)));
     func_00362550(func_00335F20(att));
     func_003622F0(0, 0);
@@ -985,30 +1020,52 @@ void func_00337230(int att, int from, int p, u32 *mine, int extra)
  * player sides with the defender?). */
 void func_003375A0(int mode, int a, int b, u32 *mine)
 {
-    int side = mode != 2, kind = side ? 5 : 1;
-    int fa = func_0030AFF0(a), fb = func_0030AFF0(b);
-    u32 s[9], o;
+    int sa;
+    int sb;
+    int def;
+    int kind;
+    int fa;
+    u32 s[9];
+    u32 o;
+    int fb;
 
+    if (mode == 2) {
+        sb = 1;
+        sa = 0;
+        def = 1;
+        kind = 1;
+    } else {
+        kind = 5;
+        sa = 1;
+        sb = 0;
+        def = 0;
+    }
+    fa = func_0030AFF0(a);
+    fb = func_0030AFF0(b);
     func_00323840(b);
     func_00336FD0(fa, b, fb, s);
-    func_0030D010(side, s, 9);
-    if (side) {
+    func_0030D010(sa, s, 9);
+    if (!def) {
         o = func_00336450(fa, fb);
-        if (o < 0x19F)
-            func_0030D0A0(1, func_003363A0(o, func_0030D0C0(1)));
+        if (officer_v(o)) {
+            o = func_003363A0(o, func_0030D0C0(sa));
+            func_0030D0A0(sa, o);
+        }
         o = func_00336560(fa, fb, o);
-        if (o < 0x19F)
-            func_0030D0E0(1, func_003363A0(o, func_0030D100(1)));
+        if (officer_v(o))
+            func_0030D0E0(sa, func_003363A0(o, func_0030D100(sa)));
     }
     func_00336AE0(fb, b, fa, s);
-    func_0030D010(!side, s, 9);
-    if (!side) {
+    func_0030D010(sb, s, 9);
+    if (def) {
         o = func_00336450(fb, fa);
-        if (o < 0x19F)
-            func_0030D0A0(1, func_003363A0(o, func_0030D0C0(1)));
+        if (officer_v(o)) {
+            o = func_003363A0(o, func_0030D0C0(sb));
+            func_0030D0A0(sb, o);
+        }
         o = func_00336560(fb, fa, o);
-        if (o < 0x19F)
-            func_0030D0E0(1, func_003363A0(o, func_0030D100(1)));
+        if (officer_v(o))
+            func_0030D0E0(sb, func_003363A0(o, func_0030D100(sb)));
         if (func_002FAFA0(func_00327D50(), fb) != 0)
             func_00327EA0(-3);
     }
@@ -1019,8 +1076,8 @@ void func_003375A0(int mode, int a, int b, u32 *mine)
     func_003622F0(0, 6);
     func_0030D2B0();
     func_00362590(func_00327C40());
-    func_00362990(side, func_002F8E50(fa));
-    func_00362990(!side, func_002F8E50(fb));
+    func_00362990(sa, func_002F8E50(fa));
+    func_00362990(sb, func_002F8E50(fb));
     func_00363E20();
     func_00364BF0();
 }
@@ -1111,35 +1168,40 @@ extern int g_00448050[];
 void func_00337AB0(void)
 {
     u8 *st = (u8 *)(func_002FC2C0());
-    int t = g_007B5F00[0][0], from = 0x19, to = 0x19, k;
+    int t = g_007B5F00[0][0], to = 0x19, from = 0x19, k;
     int *c = PS2_LOADP(int *, (st + 0x6A0));
     u32 kind = *(u32 *)(st + 8), lord, o;
     int s[9];
 
     for (k = 0; k < 9; k++) {
-        int v = (&g_007B5F00[1][0])[k];
-
         s[k] = -1;
-        if (v != -1)
-            s[k] = v;
+        if ((&g_007B5F00[1][0])[k] != -1)
+            s[k] = (&g_007B5F00[1][0])[k];
     }
-    if (kind == 3 || kind == 2) {
-        if (PROVINCE_OK_F(func_00323C60(t))) {
-            to = func_00323BD0(t);
+    switch (kind) {
+    case 0:
+        to = t;
+        from = 0x19;
+        func_00329880(1);
+        break;
+    case 1:
+        to = t;
+        from = func_00323BD0(t);
+        func_00329880(1);
+        break;
+    case 2:
+    case 3:
+        o = func_00323C60(t);
+        if (province_ok(o)) {
             from = t;
+            to = func_00323BD0(t);
         } else {
             from = func_00323BD0(t);
             to = t;
         }
-    } else if (kind == 1) {
-        from = func_00323BD0(t);
-        func_00329880(1);
-        to = t;
-    } else if (kind == 0) {
-        func_00329880(1);
-        to = t;
-        from = 0x19;
+        break;
     }
+
     if (kind < 2) {
         func_00335FC0();
         func_00337230(kind, from, to, (u32 *)s, c[2]);
@@ -1148,10 +1210,10 @@ void func_00337AB0(void)
     }
     func_002F9130(func_00327D50(), c[1] / 10);
     lord = func_002F9260(func_00327D50());
-    if (lord < 0x19F) {
+    if (officer_v(lord)) {
         for (k = 0; k < 8; k++) {
             o = func_003620E0(1, k);
-            if (o < 0x19F && o == lord)
+            if (officer_v(o) && o == lord)
                 func_00362840(1, k, 1);
         }
     }

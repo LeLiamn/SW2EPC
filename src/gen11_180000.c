@@ -1327,9 +1327,11 @@ extern u32 g_007325E4[];
 void func_001FA710(void)
 {
     u8 *b = (u8 *)&g_00732220;
+    u8 *q;
 
+    q = (u8 *)PS2_PTR(*(u32 *)(b + 0x2E0)) + 0x1AE60;
     g_007325E4[0] = 0;
-    clr_001FA710((u8 *)PS2_PTR(*(u32 *)(b + 0x2E0)) + 0x1AE60);
+    clr_001FA710(q);
     clr_001FA710((u8 *)PS2_PTR(*(u32 *)(b + 0x2E0)) + 0x1AEB0);
     clr_001FA710((u8 *)PS2_PTR(*(u32 *)(b + 0x2E4)) + 0x1AE60);
     clr_001FA710((u8 *)PS2_PTR(*(u32 *)(b + 0x2E4)) + 0x1AEB0);
@@ -1769,7 +1771,7 @@ void func_00218070(int param_1)
 }
 /* MISSING ['0x45d488'] */
 
-/* 0x00218F30, 0x80 bytes. */
+/* 0x00218F30, 0x80 bytes, matching. */
 extern u8 g_00740530[];                  /* records of 0x1D00 bytes */
 
 int func_00218F30(void)
@@ -1781,9 +1783,13 @@ int func_00218F30(void)
         p = &g_00740530[g_0045D490 * 0x1D00];
         *(u32 *)(p + 0xC) = 1;
         g_0045CDAC--;
-        for (q = p; (u32)g_0045D490 < 4; g_0045D490++, q += 0x1D00) {
-            if (*(int *)(q + 0xC) == 0)
-                break;
+        if ((u32)g_0045D490 < 4) {
+            q = p;
+            do {
+                if (*(int *)(q + 0xC) == 0)
+                    break;
+                q += 0x1D00;
+            } while ((u32)++g_0045D490 < 4);
         }
     }
     return PS2_ADDR(p);
@@ -4835,11 +4841,24 @@ int func_003EE840(void)
 typedef struct { int v[24][3]; } Ints003F0FC0;
 
 /* 0x003F0FC0, 0x5C bytes, matching. */
-int func_003F0FC0(int param_1, int param_2)
+static int func_003F0FC0(int param_1, int param_2)
 {
     Ints003F0FC0 t = *(Ints003F0FC0 *)g_0041D920;
 
     return t.v[param_1][param_2 & 0xFF];
+}
+
+/* 0x003F1020, 0x48 bytes, matching. How many pages help topic `k` has (the first without a text, at
+ * most 3). */
+int func_003F1020(int k)
+{
+    int i;
+
+    for (i = 0; i < 3; i++) {
+        if (func_003F0FC0(k, i & 0xFF) == -1)
+            return i;
+    }
+    return 3;
 }
 
 /* 0x003F11D0, 0x20C bytes. */

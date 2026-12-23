@@ -566,9 +566,75 @@ int func_003AACB0(void)
 }
 
 /* 0x003AB1E0, 0x14 bytes, matching. */
-u8 func_003AB1E0(int k)
+static u8 func_003AB1E0(int k)
 {
     return g_0041BFF0[k];
+}
+
+#define SEED_3AB200 (*(u32 *)PS2_PTR(0x7000015C))    /* (scratchpad) the random seed */
+#define STEP_3AB200() (SEED_3AB200 = SEED_3AB200 * 0x41C64E6D + 0x3039)
+#define DRAW_3AB200() ((SEED_3AB200 >> 16) & 0xFFFF)
+#define RANDOM_3AB200() (STEP_3AB200(), DRAW_3AB200())
+#define MAX_3AB200(a, b) ((a) > (b) ? (a) : (b))
+
+/* 0x003AB200, 0x2EC bytes, matching. A level drawn for region `p`: one of five from the chance bytes of
+ * row func_003AAF80 (stride 7), raised by one with a chance of half the region's kind
+ * (func_003ABAB0, 1 counted as 2) per draw, twice at most; then for kind 15 a value 21-50 (six per
+ * level), for kinds 0-9 a value 1-20 (four per level), else 0. */
+int func_003AB200(int p, int what)
+{
+    int kind;
+    int k;
+    int roll;
+    int i;
+    int sum;
+    int lvl;
+    int half;
+    int v;
+    int w;
+    u8 *m;
+
+    func_0036B330();
+    kind = func_003ABAB0(p);
+    m = func_0021A630();
+    k = func_003AAF80(*(u32 *)(m + 0x1654), func_003625B0(), p);
+    lvl = 0;
+    STEP_3AB200();
+    roll = DRAW_3AB200() % 100;
+    for (i = 0, sum = 0; i < 5; i++) {
+        if (roll >= sum && roll < sum + func_003AB1E0(k)) {
+            lvl = i;
+            break;
+        }
+        sum += func_003AB1E0(k);
+        k += 7;
+    }
+    if (kind == 1)
+        kind = 2;
+    half = kind / 2;
+    STEP_3AB200();
+    if (DRAW_3AB200() % 100 < (u32)half)
+        v = lvl + 1;
+    else
+        v = lvl;
+    if (v < 4) {
+        STEP_3AB200();
+        lvl = DRAW_3AB200() % 100 < (u32)half ? lvl + 1 : lvl;
+    } else {
+        lvl = 4;
+    }
+    w = what & 0xFF;
+    if (w == 0xF) {
+        v = lvl * 6 + RANDOM_3AB200() % 6 + 0x15;
+        v = MAX_3AB200(v, 0x15) > 0x32 ? 0x32 : MAX_3AB200(v, 0x15);
+        return v & 0xFF;
+    }
+    if (w >= 0 && w < 10) {
+        v = lvl * 4 + (RANDOM_3AB200() & 3) + 1;
+        v = MAX_3AB200(v, 1) > 0x14 ? 0x14 : MAX_3AB200(v, 1);
+        return v & 0xFF;
+    }
+    return 0;
 }
 
 /* 0x003AC340, 0x34 bytes, matching. */

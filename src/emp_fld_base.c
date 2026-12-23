@@ -1420,11 +1420,13 @@ extern void (*g_0045D060[2])(u8 *st);    /* (small data) more side steps */
 extern u8 g_00669D60[];                  /* the settings */
 extern u8 g_006A3A30[];                  /* the officers (0xC0 each) */
 
+#pragma push
+#pragma opt_common_subs off
 /* 0x0034D860, 0xC4 bytes. Plan: the free groups take the unowned bases (one each), the rest
  * wait. */
 void func_0034D860(u8 *st)
 {
-    u8 b1[64], b2[80], l1[16], l2[16];
+    u8 l1[16], l2[16], b1[64], b2[80];
     int side = func_0034B160((int)PS2_ADDR(st));
 
     func_003653F0((void *)PS2_PTR((int)PS2_ADDR(l1)), (int *)(b1), 0x10);
@@ -1438,6 +1440,7 @@ void func_0034D860(u8 *st)
     if (func_003653D0((void *)PS2_PTR((int)PS2_ADDR(l1))) != 0)
         func_0034CE40((int)PS2_ADDR(l1), func_00365050((void *)PS2_PTR((int)PS2_ADDR(l1))));
 }
+#pragma pop
 
 #ifndef SW2E_PC
 typedef struct { void (*f[11])(u8 *); } PlanFns;
@@ -3253,6 +3256,16 @@ u8 *func_00350AE0(u8 *b)
 /* An (x, z) float pair copied with ld / sd. */
 typedef struct { float x, z; } __attribute__((aligned(8))) XZ8;
 
+/* An angle brought back into -pi..pi (one turn at most). */
+static inline float wrap_angle_350CE0(float a)
+{
+    if (3.1415927f < a)
+        return a - 6.2831855f;
+    if (!(-3.1415927f < a))
+        return 6.2831855f + a;
+    return a;
+}
+
 /* 0x00350CE0, 0x1D4 bytes. Base `b`'s guard moves to base `to`: a new guard there takes over its
  * position code, values and heading; the old one leaves. */
 void func_00350CE0(u8 *b, u8 *to)
@@ -3283,11 +3296,7 @@ void func_00350CE0(u8 *b, u8 *to)
         *(u16 *)(n + 0x46) = a46;
         *(XZ8 *)(n + 0x28) = v;
         *(XZ8 *)(n + 0x30) = v;
-        if (3.1415927f < ang)
-            ang -= 6.2831855f;
-        else if (!(-3.1415927f < ang))
-            ang = 6.2831855f + ang;
-        *(float *)(n + 0x20) = ang;
+        *(float *)(n + 0x20) = wrap_angle_350CE0(ang);
         *(u16 *)(n + 0x44) = c[0];
         *(XZ8 *)(n + 0x38) = *(XZ8 *)&p;
         *(u32 *)(n + 0x84) |= 0x10;

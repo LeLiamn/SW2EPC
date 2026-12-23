@@ -1629,7 +1629,7 @@ int func_002F7900(u32 i, u32 j)
 {
     int g, a, b;
 
-    for (g = 0; g <= 8; g++) {
+    for (g = 0; g < 9; g++) {
         if (g == 2) {
             if (func_00328270() != 1)
                 continue;

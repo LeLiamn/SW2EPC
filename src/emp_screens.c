@@ -623,13 +623,41 @@ static int func_003BCAA0(int k)
 }
 
 /* 0x003BCAE0, 0x4C bytes, matching. The bigger of entries k and k + 1 of the table func_003BCAA0 reads. */
-int func_003BCAE0(int k)
+static int func_003BCAE0(int k)
 {
     int a = func_003BCAA0(k);
 
     if (func_003BCAA0(k + 1) < a)
         return func_003BCAA0(k);
     return func_003BCAA0(k + 1);
+}
+
+/* 0x003BD160, 0xAC bytes, matching. */
+void func_003BD160(void)
+{
+    u8 *p = func_003BCA80();                /* (kept in t0 across the calls) */
+    int y = *(int *)(p + 0x14) * 0x18 + 0x60;   /* (a3) */
+    int w = func_003BCAE0(*(u32 *)(p + 0x150));
+
+    *(u16 *)(p + 0x13c) = 0x10;
+    *(u16 *)(p + 0x13e) = y;
+    *(u16 *)(p + 0x140) = w;
+    *(u16 *)(p + 0x142) = 0x18;
+    *(u16 *)(p + 0x144) = 0x10;
+    *(u16 *)(p + 0x146) = y;
+    *(u16 *)(p + 0x148) = w;
+    *(u16 *)(p + 0x14a) = 0x18;
+    *(u8 *)(p + 0x14e) = 0;
+    *(u8 *)(p + 0x14f) = 0;
+    *(u8 *)(p + 0x14c) = 0x80;
+    *(u8 *)(p + 0x14d) = 0x80;
+    w = func_003BCAE0(*(u32 *)(p + 0x150));
+    *(u16 *)(p + 0x144) = 0x10;
+    *(u16 *)(p + 0x146) = 0x60;
+    *(u16 *)(p + 0x148) = w;
+    *(u16 *)(p + 0x14a) = 0x18;
+    *(u8 *)(p + 0x14d) = 0x80;
+    *(u8 *)(p + 0x14e) = 0xf;
 }
 
 /* 0x003BCDD0, 0x388 bytes. */
@@ -1082,7 +1110,7 @@ int func_003BB660(u32 a, u32 b)
 #undef RANK_REC
 
 /* 0x003BBEC0, 0x68 bytes, matching. The next page with something to show (0xFF: none). */
-u8 func_003BBEC0(u8 k)
+u8 func_003BBEC0(u32 k)
 {
     u8 v = k;
 
@@ -1776,25 +1804,33 @@ void func_003BA8F0(int k, int a, int b, int c, int d)
 /* 0x003BAB70, 0x130 bytes. Takes map snapshot `k` (owned, allied). */
 void func_003BAB70(int k)
 {
-    u8 *q = func_00329850();
-    int v = func_00327140(func_00327C00(), func_00327C70() + 1);
-    int s = func_00327CC0();
-    int o = func_00327820();
-    int f = func_00327D50();
-    int p, sh;
+    u8 *q;
+    int v;
+    int s;
+    int o;
+    int f;
+    int p;
+    int sh;
+    u64 b;
+    u64 *m;
 
+    q = func_00329850();
+    v = func_00327140(func_00327C00(), func_00327C70() + 1);
+    s = func_00327CC0();
+    o = func_00327820();
+    f = func_00327D50();
     k *= 0x18;
     *(int *)(k + q + 0x5A0) = v;
     (k + q)[0x5A4] = s;
     *(int *)(k + q + 0x5A8) = o;
     for (p = 0, sh = 0; p < func_0030AB90(); p++, sh += 2) {
-        u64 b = 0;
-
+        b = 0;
         if (func_0030C250(p) != 0)
             b = 1;
         if (func_002F9C90(f, func_0030AFF0(p)) == 3)
             b = 2;
-        *(u64 *)(q + k + 0x5B0) |= b << sh;
+        m = (u64 *)(q + k + 0x5B0);
+        *m |= b << sh;
     }
 }
 #pragma pop
@@ -1895,36 +1931,40 @@ void func_003BB7B0(int x, int y, int h, int alpha)
     func_001ABEA0(PS2_LOADP(u8 *, (p + 8)), 4, x, y + 8 + m, 0, 0x1C0, 8, 0, 0x18, 0x1c0, 8, alpha & 0xFF, 2, 0);
 }
 
-/* 0x003BBFD0, 0x17C bytes. Draws the page's officer portrait. */
+/* 0x003BBFD0, 0x17C bytes, matching. Draws the page's officer portrait. */
 void func_003BBFD0(void)
 {
-    u8 *q = func_00329850(), *p = func_003B5E90(), *t;
-    int *r, s;
-    u8 l, a;
+    u8 *q = func_00329850(), *p = func_003B5E90(), *slot;
+    int *r;
+    u8 a;
+    u32 l;
     u32 v;
 
     if (p == 0)
         return;
     l = p[0x763];
-    t = PS2_LOADP(u8 *, (p + l * 4 + 0xC));
-    if (t == 0)
+    slot = (u8 *)&((u32 *)(p + 0xC))[l];
+    if (PS2_LOADP(u8 *, slot) == 0)
         return;
-    r = (int *)(q + l * 0x18 + 0x5A8);
+    r = &((int (*)[6])(q + 0x5A0))[l][2];
     func_0032D180(func_002F27D0(*r));
-    s = *(int *)(p + 0x73C);
     a = p[0x764];
-    if (s == 1) {
-        if (l != 0) {
+    switch (*(int *)(p + 0x73C)) {
+    case 3:
+    case 2:
+        v = func_003BBEC0(l);
+        if ((v & 0xFF) != 0xFF && *r == ((int (*)[6])(q + 0x5A0))[v & 0xFF][2])
+            a = 0x80;
+        break;
+    case 1:
+        if ((u8)l > 0) {
             v = func_003BBF30(l);
-            if ((v & 0xFF) != 0xFF && *r == *(int *)(q + (v & 0xFF) * 0x18 + 0x5A8))
+            if ((v & 0xFF) != 0xFF && *r == ((int (*)[6])(q + 0x5A0))[v & 0xFF][2])
                 a = 0x80;
         }
-    } else if (s == 2 || s == 3) {
-        v = func_003BBEC0(l);
-        if ((v & 0xFF) != 0xFF && *r == *(int *)(q + (v & 0xFF) * 0x18 + 0x5A8))
-            a = 0x80;
+        break;
     }
-    func_001ABA70(t, 0x28, 0x30, 0, 0xC0, 0xC0, a, 0, 0);
+    func_001ABA70(PS2_LOADP(u8 *, slot), 0x28, 0x30, 0, 0xC0, 0xC0, a, 0, 0);
 }
 
 /* 0x003BC450, 0x188 bytes. Opens the report. */
@@ -2482,7 +2522,7 @@ static void func_003BF5F0(float dt, int k)
     }
 }
 
-/* 0x003BF6F0, 0xE4 bytes. An idle timer: on (g_007BC2AC) for a random while every 5-10
+/* 0x003BF6F0, 0xE4 bytes, matching. An idle timer: on (g_007BC2AC) for a random while every 5-10
  * seconds. */
 static void func_003BF6F0(void)
 {
@@ -2492,10 +2532,12 @@ static void func_003BF6F0(void)
     if (g_007BC2A0[0] < g_007BC2A4[0]) {
         g_007BC2AC[0] = 0;
     } else if (g_007BC2A8[0] < g_007BC2A0[0]) {
-        g_007BC2A8[0] = RANDOM() % 200 + g_007BC2A4[0] + 200;
+        r = RANDOM() % 200;
+        g_007BC2A8[0] = *(volatile int *)g_007BC2A4 + 200 + r;   /* reloaded after the seed store */
+        r = RANDOM() % 0xFA;
+        g_007BC2A4[0] = r + 0xFA;
         g_007BC2A0[0] = 0;
         g_007BC2AC[0] = 0;
-        g_007BC2A4[0] = RANDOM() % 0xFA + 0xFA;
     } else {
         g_007BC2AC[0] = 1;
     }

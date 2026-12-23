@@ -59,56 +59,74 @@ extern int g_0045D810;   /* (small data) */
 #define g_700001E0 (*(int *)PS2_PTR(0x700001E0))   /* (scratchpad) */
 
 
-/* 0x001EC790, 0x16C bytes. */
+#ifndef SW2E_PC
+extern u8 g_00693970[];
+#endif
+
+/* Whether unit record `r` is alive (+0x80 bit 0, none of 0x08C40002). */
+static inline int alive_1EC790(u8 *r)
+{
+    int ok = 0;
+
+    if (*(u32 *)(r + 0x80) & 1) {
+        int v = !(*(u32 *)(r + 0x80) & 0x8C40002);
+
+        if (v)
+            ok = 1;
+    }
+    return ok;
+}
+
+/* 0x001EC790, 0x16C bytes, matching. Steps the unit records (0x1AD of 0x88 bytes at 0x00693970) in
+ * turn from the saved position 0x006AA574 until the time budget runs out (func_00102360 sets
+ * `stop`): for each alive one (+0x80 bit 0, none of 0x08C40002) its state (func_001EC5C0 /
+ * func_001EC620 by flags) and func_001EC650, then +0x6C gets the clock 0x00669F9C. */
 void func_001EC790(void)
 {
-    int bVar2;
-    int iStack_4;
-    int iVar4;
-    int iVar5;
-    u32 uVar1;
-    unsigned long long uVar3;
-    u32 uVar6;
-    u32 uVar7;
+    u32 n;
+    u32 i;
+    u32 h;
+    u8 *r;
+    int stop;
+    int ok;
 
-    iStack_4 = 0;
-    uVar3 = func_00102360(48000, (void *)PS2_PTR(0x1BB750), &iStack_4);
-    uVar7 = 0;
-    uVar6 = *(u32 *)g_006AA574;
+    stop = 0;
+#ifdef SW2E_PC
+    h = func_00102360(48000, (void *)PS2_PTR(0x1BB750), &stop);
+#else
+    h = func_00102360(48000, (void *)func_001BB750, &stop);
+#endif
+    n = 0;
+    i = *(u32 *)g_006AA574;
     do {
-        if (iStack_4 != 0) break;
-        iVar4 = uVar6 * 0x88;
-        iVar5 = iVar4 + 0x693970;
-        if (uVar6 < 0x1AC) {
-            uVar6 = uVar6 + 1;
-        }
-        else {
-            uVar6 = 0;
-        }
-        uVar1 = *(u32 *)(g_006939F0 + iVar4);
-        bVar2 = false;
-        if (((uVar1 & 1) != 0) && ((uVar1 & 0x8C40002) == 0)) {
-            bVar2 = true;
-        }
-        if (bVar2) {
-            if ((uVar1 & 0x10C1B0) == 0) {
-                if ((uVar1 & 0x20000) == 0) {
-                    func_001EC5C0((unsigned char *)PS2_PTR(iVar5));
-                }
-                else {
-                    func_001EC620(iVar5);
-                }
+        if (stop != 0)
+            break;
+#ifdef SW2E_PC
+        r = (u8 *)PS2_PTR(0x00693970) + i * 0x88;
+#else
+        r = g_00693970 + i * 0x88;
+#endif
+        if (i < 0x1AC)
+            i++;
+        else
+            i = 0;
+        ok = alive_1EC790(r);
+        if (ok) {
+            if (!(*(u32 *)(r + 0x80) & 0x10C1B0)) {
+                if (*(u32 *)(r + 0x80) & 0x20000)
+                    func_001EC620(PS2_ADDR(r));
+                else
+                    func_001EC5C0(r);
+            } else if (*(u32 *)(r + 0x80) & 0x40) {
+                func_001EC620(PS2_ADDR(r));
             }
-            else if ((uVar1 & 0x40) != 0) {
-                func_001EC620(iVar5);
-            }
-            func_001EC650((unsigned char *)PS2_PTR(iVar5));
-            *(u32 *)(g_006939DC + iVar4) = (*(u32 *)(g_00669F9C));
+            func_001EC650(r);
+            *(u32 *)(r + 0x6C) = *(u32 *)g_00669F9C;
         }
-        uVar7 = uVar7 + 1;
-    } while (uVar7 < 0x1AD);
-    *(u32 *)g_006AA574 = uVar6;
-    func_00102340((void *)PS2_PTR(uVar3));
+        n++;
+    } while (n < 0x1AD);
+    *(u32 *)g_006AA574 = i;
+    func_00102340((void *)PS2_PTR(h));
 }
 
 /* 0x0020A7E0, 0x184 bytes. */

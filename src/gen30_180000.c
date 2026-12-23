@@ -669,7 +669,37 @@ void func_003D5F60(int param_1, int param_2, int param_3, int param_4, int param
 
 
 
-/* 0x0017DC50, 0x8C bytes. */
+/* 0x0017DBC0, 0x3C bytes, matching. */
+static int func_0017DBC0(int param_1)
+{
+    u8 * pbVar2;
+    u32 uVar1;
+
+    uVar1 = 0;
+    pbVar2 = g_00424DD0;
+    do {
+        if (param_1 == *pbVar2) {
+            return uVar1;
+        }
+        uVar1 = uVar1 + 1;
+        pbVar2 = pbVar2 + 1;
+    } while (uVar1 < 0x69);
+    return 0xFFFFFFFF;
+}
+
+/* 0x0017DC00, 0x2C bytes, matching. */
+int func_0017DC00(int p0)
+{
+    int iVar1;
+
+    iVar1 = func_0017DBC0(p0);
+    if (0x34 < iVar1) {
+        iVar1 = iVar1 + -5;
+    }
+    return iVar1;
+}
+
+/* 0x0017DC50, 0x8C bytes, matching. */
 int func_0017DC50(int param_1, int param_2)
 {
     int i;
@@ -680,7 +710,7 @@ int func_0017DC50(int param_1, int param_2)
     return param_1;   /* a0 is left unchanged by 0x17DBC0 */
   }
   v = (u8)(g_00424DD0 + 0x0)[(i + 0x69 + param_2) % 0x69];
-  if ((0x1e < v) && (v < 0x24)) {
+  if ((v >= 0x1f) && (v < 0x24)) {
     if (param_2 < 0) {
       v = 0x1e;
     }

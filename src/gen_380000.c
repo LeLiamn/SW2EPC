@@ -1616,7 +1616,7 @@ static inline int prov_ok_39A880(int p)
     return p >= 0 && p < func_0030AB90();
 }
 
-/* 0x0039A880, 0x22C bytes. */
+/* 0x0039A880, 0x22C bytes, matching. */
 void func_0039A880(int mode)
 {
     int i;
@@ -1630,8 +1630,7 @@ void func_0039A880(int mode)
     if (0 < func_0030AB90()) {
         e = g_007BA8B0;
         do {
-        q = e;
-        for (j = 0; j < 3; j++) {
+        for (j = 0, q = e; j < 3; j++) {
             v = *(short *)(q + 0x78);
             if (id_ok_39A880(v)) {
                 func_002F5BE0(v, i);
@@ -1642,13 +1641,18 @@ void func_0039A880(int mode)
             }
             q += 2;
         }
-        for (j = 0, q = e; j < 3; j++) {
-            v = *(short *)(q + 0x10E);
+        {
+        u8 *q2;
+        int j2;
+
+        for (j2 = 0, q2 = e; j2 < 3; j2++) {
+            v = *(short *)(q2 + 0x10E);
             if (id_ok_39A880(v)) {
                 func_002F5BE0(v, i);
                 func_002F3CF0(v, 1);
             }
-            q += 2;
+            q2 += 2;
+        }
         }
         e += 6;
         i++;
@@ -1680,23 +1684,6 @@ void func_0039A880(int mode)
         func_003A9060(r);
 }
 
-
-/* 0x0039AAB0, 0x16C bytes, matching. Address of slot `param_1` (1-3, 4-6: side [0]; 8-10, 11-13: side
- * [4]; 14-19: shared) in the block at 0x7BA8B0. */
-int func_0039AAB0(int param_1)
-{
-    if (param_1 >= 1 && param_1 < 4)
-        return PS2_ADDR((u8 *)&((short (*)[3])g_007BA8B0)[*(int *)g_007BA8B0][param_1 - 1] + 0x78);
-    if (param_1 >= 4 && param_1 < 7)
-        return PS2_ADDR((u8 *)&((short (*)[3])g_007BA8B0)[*(int *)g_007BA8B0][param_1 - 4] + 0x10E);
-    if (param_1 >= 8 && param_1 < 11)
-        return PS2_ADDR((u8 *)&((short (*)[3])g_007BA8B0)[*(int *)(g_007BA8B0 + 4)][param_1 - 8] + 0x78);
-    if (param_1 >= 11 && param_1 < 14)
-        return PS2_ADDR((u8 *)&((short (*)[3])g_007BA8B0)[*(int *)(g_007BA8B0 + 4)][param_1 - 11] + 0x10E);
-    if (param_1 >= 14 && param_1 < 20)
-        return PS2_ADDR((u8 *)((short *)g_007BA8B0 + (param_1 - 14)) + 0x1A4);
-    return 0;
-}
 
 /* 0x0039AFA0, 0x710 bytes. */
 int func_0039AFA0(void)
@@ -2314,15 +2301,15 @@ int func_0039F7E0(void)
     return uVar2;
 }
 
-/* 0x0039F840, 0x40 bytes. */
+/* 0x0039F840, 0x40 bytes, matching. */
 void func_0039F840(void)
 {
     *(u32 *)(g_007BAC20) = 0;
-    *(u32 *)(g_007BAC20 + 0x14) = 1;
     *(u32 *)(g_007BAC20 + 0x4) = 0;
     *(u32 *)(g_007BAC20 + 0x8) = 0;
     *(u32 *)(g_007BAC20 + 0xC) = 0;
     *(u32 *)(g_007BAC20 + 0x10) = 0;
+    *(u32 *)(g_007BAC20 + 0x14) = 1;
     *(u32 *)(g_007BAC20 + 0x18) = 0;
 }
 
@@ -5855,19 +5842,6 @@ void func_003ED680(void)
     }
 }
 
-/* 0x003F1020, 0x48 bytes. How many pages help topic `k` has (the first without a text, at
- * most 3). */
-int func_003F1020(int k)
-{
-    int i;
-
-    for (i = 0; i < 3; i++) {
-        if (func_003F0FC0(k, i & 0xFF) == -1)
-            return i;
-    }
-    return 3;
-}
-
 #ifdef SW2E_PC
 #define PAD2_3F1070 (g_00799A24 + 0x14)
 #else
@@ -6390,54 +6364,70 @@ int func_0038FB10(void)
 }
 
 /* 0x0038FA60, 0x1C bytes, matching. Whether entry k's flag at 0x007BA5E0 is 1. */
-int func_0038FA60(int k)
+static int func_0038FA60(int k)
 {
     return g_007BA5E0[k] == 1;
 }
 
 char *func_00120D38(char *s, const char *delim, char **save);   /* strtok_r (libc) */
 
-/* 0x0038FBD0, 0x1E0 bytes. Sets the list state up: the 30 slots of the list (+0x1C) hold the
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0038FBD0, 0x1E0 bytes, matching. Sets the list state up: the 30 slots of the list (+0x1C) hold the
  * entries 0-0x18 and, after them, those of 0x19-0x1D whose flag is set (count at +0x94); the four
  * shown (+4) start one before the current one (+0); then each entry's description (texts
  * 0x39B.. of the table at 0x0043C120) is cut into up to ten words (0x24 bytes each, from +0x15C,
  * 0x168 per entry; counts at +0x2B8C). */
 void func_0038FBD0(void)
 {
-    u8 *s = (u8 *)PS2_PTR(func_0038FB10());
-    int *list = (int *)(s + 0x1C);
+    u8 *s;
     char lines[0x1E][0x100];
     char *save, *w, *from;
-    int i, n, k;
+    int i, n, k, j;
 
+    s = (u8 *)PS2_PTR(func_0038FB10());
     *(int *)(s + 0x0) = 0;
     *(int *)(s + 0x14) = 0;
     *(int *)(s + 0x18) = 2;
     func_0038F9D0();
     for (i = 0; i < 0x1E; i++)
-        list[i] = -1;
-    n = 0;
-    for (i = 0; i < 0x1E; i++)
-        if (i < 0x19 || func_0038FA60(i))
-            list[n++] = i;
+        *(int *)(s + i * 4 + 0x1C) = -1;
+    for (i = 0, n = 0; i < 0x1E; i++) {
+        if (i < 0x19)
+            *(int *)(s + i * 4 + 0x1C) = i;
+        else if (func_0038FA60(i))
+            *(int *)(s + n * 4 + 0x1C) = i;
+        else
+            continue;
+        n++;
+    }
     *(int *)(s + 0x94) = n;
-    for (k = 0; k < 4; k++)
-        ((int *)(s + 4))[k] = list[func_0038FAC0(*(int *)s + k - 1)];
+    for (i = 0; i < 4; i++)
+        *(int *)(s + i * 4 + 4) = *(int *)(s + func_0038FAC0((u32)*(int *)s + (i - 1)) * 4 + 0x1C);
     *(int *)(s + 0x98) = 3;
     func_003B27E0();
     for (i = 0; i < 0x1E; i++) {
         func_00120928(lines[i], (const char *)PS2_PTR(((u32 *)g_0043C120)[0x39B + i]));
         *(int *)(s + 0x2B8C + i * 4) = 0;
         from = lines[i];
-        for (k = 0; (w = func_00120D38(from, (const char *)g_00459A28, &save)) != 0 && k < 10; k++) {
-            int c = (*(int *)(s + 0x2B8C + i * 4))++;
+        j = 0;
+        for (;;) {
+            int c;
 
+            w = func_00120D38(from, (const char *)g_00459A28, &save);
+            if (w == 0)
+                break;
+            if (j >= 10)
+                break;
+            c = (*(int *)(s + 0x2B8C + i * 4))++;
             func_00120928((char *)(s + i * 0x168 + c * 0x24 + 0x15C), w);
             from = 0;
+            j++;
         }
     }
     func_003B3470();
 }
+#pragma pop
 
 float vu0_cos(float angle);              /* VU0 micro subroutine 0x10 */
 float vu0_sin(float angle);              /* VU0 micro subroutine 0x00 */

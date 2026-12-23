@@ -417,7 +417,7 @@ typedef struct { u64 data, addr; } GsAd; /* one A+D qword */
 #define DB_PMODE(o) ((GsPmode *)(g_00500130 + (o)))
 #define DB_FBP(o) ((GsFbp *)(g_00500130 + (o)))->fbp
 
-/* 0x00100FF0, 0x40C bytes. Sets the display up: mode 0 full height (448 lines, scale 1), else
+/* 0x00100FF0, 0x40C bytes, matching. Sets the display up: mode 0 full height (448 lines, scale 1), else
  * half height (224, scale 2); both environments, the offset, then the frame's GS registers
  * (SCISSOR 0x40 / 0x41 over the screen). */
 void func_00100FF0(int mode)
@@ -466,8 +466,12 @@ void func_00100FF0(int mode)
     FlushCache(0);
     func_00100E10(g_00500130);
     func_001265F0(0, 0);
-    q->data = 0x1000000000008002ULL;
-    q->addr = 0x0E;
+    {
+        u64 *p = (u64 *)q;
+
+        p[0] = 0x1000000000008002ULL;
+        p[1] = 0x0E;
+    }
     (++q)->data = (u64)(func_00100FB0() - 1) << 16 | (u64)(func_00100FC0() - 1) << 48;
     q->addr = 0x40;
     (++q)->data = (u64)(func_00100FB0() - 1) << 16 | (u64)(func_00100FC0() - 1) << 48;

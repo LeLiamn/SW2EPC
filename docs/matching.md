@@ -445,6 +445,24 @@ What makes the compiler produce the game's exact code, learnt so far:
   an integer (`(int)off + (int)p`) for the original's `addu` operand order; a static callee
   defined before its caller.
 
+### Rules found in the 2026-12-23 pass (42.1 % -> 43.4 %)
+
+- Window box set-ups: write the stores in each box's field order, and put back into both
+  branches the stores Ghidra hoisted out of an if/else.
+- A value compared with a random number is loaded before the random call with a comma
+  (`if (c = t[k], RANDOM() % 100 < c)`); a call result the same way.
+- Stack arguments the original reads again at each use (9th and later parameters) are read as
+  `*(volatile T *)&param`; a byte the original reloads is a `volatile` read too.
+- A result copied into v0 at a shared exit comes from one result variable set on every path and a
+  single `return`.
+- A store through a local pointer copy (`u64 *p = (u64 *)q;`) stops the compiler folding the
+  stores into stack offsets.
+- `opt_common_subs off` stops the compiler reusing a parameter still in its a-register for the
+  first call; the load type of an argument (`int` vs `u32`) decides which argument goes in the
+  delay slot.
+- Moving a callee next to its only caller and making it `static` keeps paying off: nine more
+  functions matched this way in this pass alone.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

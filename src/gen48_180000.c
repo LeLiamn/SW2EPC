@@ -1562,174 +1562,82 @@ LAB_00181c60:
 
 
 
-/* 0x001EDB50, 0x2BC bytes. */
-
-int func_001EDB50(u8 *param_1)
-
+/* Whether unit record `r` is alive (+0x80 bit 0, none of 0x08C40002). */
+static inline int alive_1EDB50(u8 *r)
 {
+    int ok = 0;
 
-    int zb_8[4];
+    if (*(u32 *)(r + 0x80) & 1) {
+        int v = !(*(u32 *)(r + 0x80) & 0x8C40002);
 
-    int bVar3;
-
-    int cVar1;
-
-    float fVar13;
-
-    float fVar6;
-
-    int iVar10;
-
-    u8 * iVar11;
-
-    u8 * iVar9;
-
-    long long lVar7;
-
-    unsigned long long * puVar5;
-
-    int sVar4;
-
-    float uStack_10[2];
-
-    float uStack_18[2];
-
-    u32 uVar12;
-
-    u32 uVar2;
-
-    unsigned long long uVar8;
-
-
-
-  
-
-  iVar9 = param_1;
-
-  cVar1 = *(char *)(iVar9 + 0x79);
-
-  if ((*(u32 *)(iVar9 + 0x80) & 0x20000) == 0) {
-
-    puVar5 = (unsigned long long *)(iVar9 + 0x28);
-
-  }
-
-  else {
-
-    puVar5 = (unsigned long long *)(iVar9 + 0x30);
-
-  }
-
-  uVar8 = *puVar5;
-
-  iVar11 = g_00693970;
-
-  iVar10 = 0;
-
-  uVar12 = 0;
-
-  *(unsigned long long *)uStack_10 = uVar8;
-
-  fVar6 = 1.5625e+10f;
-
-  (*(u32 *)((u8 *)zb_8 + 4)) = CONCAT11((char)((int)uStack_10[1] / 5000),(char)((int)uStack_10[0] / 5000));
-
-  sVar4 = (*(u32 *)((u8 *)zb_8 + 4));
-
-  *(unsigned long long *)uStack_10 = uVar8;
-
-  do {
-
-    uVar2 = *(u32 *)(iVar11 + 0x80);
-
-    bVar3 = false;
-
-    if (((uVar2 & 1) != 0) && ((uVar2 & 0x8c40002) == 0)) {
-
-      bVar3 = true;
-
+        if (v)
+            ok = 1;
     }
+    return ok;
+}
 
-    if (((bVar3) && (cVar1 != *(char *)(iVar11 + 0x79))) && ((uVar2 & 0x100000) == 0)) {
+/* 0x001EDB50, 0x2BC bytes, matching. The nearest unit record (0x1AD records of 0x88 bytes at
+ * 0x00693970) of another side than unit `u` that is alive (+0x80 bit 0, none of 0x08C40002),
+ * not hidden (0x100000), free (+0x84 bit 1 clear, +0x7A not 3), accepted by func_003498B0 and
+ * reachable (same 5000-unit cell or func_001F1790) on the same level (0x20000); a record with
+ * flag 0x8000 or 0x30 is taken at once. Returns its address or 0. */
+int func_001EDB50(u8 *u)
+{
+    union { u8 b[2]; u16 h; } key1;
+    union { u8 b[2]; u16 h; } key2;
+    unsigned long long pos1;
+    unsigned long long pos2;
+    float best;
+    u32 k;
+    u8 *r;
+    int found;
+    u8 side;
+    u16 key;
+    int ok;
 
-      if (((*(u32 *)(iVar11 + 0x84) & 2) == 0) && (*(char *)(iVar11 + 0x7a) != '\x03')) {
+    side = u[0x79];
+    pos1 = *(unsigned long long *)((*(u32 *)(u + 0x80) & 0x20000) ? u + 0x30 : u + 0x28);
+    r = g_00693970;
+    found = 0;
+    k = 0;
+    key1.b[0] = (int)((float *)&pos1)[0] / 5000;
+    best = 1.5625e+10f;
+    key1.b[1] = (int)((float *)&pos1)[1] / 5000;
+    key = key1.h;
+    do {
+        u32 f;
+        int fr;
 
-        bVar3 = true;
+        ok = alive_1EDB50(r);
+        if (ok && side != r[0x79] && !(*(u32 *)(r + 0x80) & 0x100000)) {
+            if ((*(u32 *)(r + 0x84) & 2) != 0 || r[0x7A] == 3)
+                fr = 0;
+            else
+                fr = 1;
+            if (fr && func_003498B0(u, r) != 0) {
+                f = *(u32 *)(r + 0x80);
+                if (f & 0x8000)
+                    return PS2_ADDR(r);
+                if (f & 0x30)
+                    return PS2_ADDR(r);
+                pos2 = *(unsigned long long *)((f & 0x20000) ? r + 0x30 : r + 0x28);
+                key2.b[0] = (int)((float *)&pos2)[0] / 5000;
+                key2.b[1] = (int)((float *)&pos2)[1] / 5000;
+                if ((key == key2.h || func_001F1790(key2.b, u) != 0)
+                    && (*(u32 *)(u + 0x80) & 0x20000) == (*(u32 *)(r + 0x80) & 0x20000)) {
+                    float d = func_0018C3F0((float *)&pos1, (float *)&pos2);
 
-      }
-
-      else {
-
-        bVar3 = false;
-
-      }
-
-      if ((bVar3) && (lVar7 = func_003498B0(param_1,iVar11), lVar7 != 0)) {
-
-        uVar2 = *(u32 *)(iVar11 + 0x80);
-
-        if ((uVar2 & 0x8000) != 0) {
-
-          return PS2_ADDR(iVar11);
-
+                    if (d < best) {
+                        best = d;
+                        found = PS2_ADDR(r);
+                    }
+                }
+            }
         }
-
-        if ((uVar2 & 0x30) != 0) {
-
-          return PS2_ADDR(iVar11);
-
-        }
-
-        if ((uVar2 & 0x20000) == 0) {
-
-          puVar5 = (unsigned long long *)(iVar11 + 0x28);
-
-        }
-
-        else {
-
-          puVar5 = (unsigned long long *)(iVar11 + 0x30);
-
-        }
-
-        uVar8 = *puVar5;
-
-        *(unsigned long long *)uStack_18 = uVar8;
-
-        (*(u32 *)((u8 *)zb_8 + 0)) = CONCAT11((char)((int)uStack_18[1] / 5000),(char)((int)uStack_18[0] / 5000)
-
-                           );
-
-        *(unsigned long long *)uStack_18 = uVar8;
-
-        if ((((sVar4 == (*(u32 *)((u8 *)zb_8 + 0))) || (lVar7 = func_001F1790((unsigned char *)(((void *)((u8 *)zb_8 + 0))),param_1), lVar7 != 0)) &&
-
-            ((*(u32 *)(iVar9 + 0x80) & 0x20000) == (*(u32 *)(iVar11 + 0x80) & 0x20000))) &&
-
-           (fVar13 = (float)func_0018C3F0((float *)(&uStack_10),(float *)(&uStack_18)), fVar13 < fVar6)) {
-
-          fVar6 = fVar13;
-
-          iVar10 = PS2_ADDR(iVar11);
-
-        }
-
-      }
-
-    }
-
-    uVar12 = uVar12 + 1;
-
-    iVar11 = iVar11 + 0x88;
-
-    if (0x1ac < uVar12) {
-
-      return iVar10;
-
-    }
-
-  } while( true );
-
+        k++;
+        r += 0x88;
+    } while (k < 0x1AD);
+    return found;
 }
 
 

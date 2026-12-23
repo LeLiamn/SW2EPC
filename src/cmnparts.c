@@ -15,8 +15,17 @@
  */
 
 #define SW2E_FILE_CMNPARTS_C
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00104600   /* the original callers here pass the image as an int */
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+void func_00104600(unsigned char *, int, unsigned int, int, int, int, int, int, int, int);
+#define IMG_ARG(p) ((int)(p))
+#else
+#define IMG_ARG(p) (p)
+#endif
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -259,7 +268,7 @@ void func_001A9450(u8 *f, int x, int y, int z, int w, int h, int alpha, int flip
     }
 }
 
-/* 0x001A9B30, 0x1A8 bytes. Puts portrait `id` (low byte the portrait, high byte the variant;
+/* 0x001A9B30, 0x1A8 bytes, matching. Puts portrait `id` (low byte the portrait, high byte the variant;
  * the first loaded one when it is not) into object `f`'s uploads. */
 #ifndef SW2E_PC
 extern u64 g_0068F0F0[];                 /* (the block the portraits belong to: +0x1C) */
@@ -276,11 +285,13 @@ void func_001A9B30(u8 *f, u32 id, int half)
     PortraitBlock *por = (PortraitBlock *)g_0068F0F0;
 #define POR(i) por->loaded[i]
 #endif
-    int i = 0;
-    int v = (u8)((int)(u16)id >> 8);
+    int v = (u16)id;
+    int i;
     u8 *img;
 
     id = (u8)id;
+    v = (u8)(v >> 8);
+    i = 0;
     if ((int)id < 0x22)
         i = v + id * 4;
     else if ((int)id < 0x33)
@@ -297,11 +308,11 @@ void func_001A9B30(u8 *f, u32 id, int half)
     if (img == 0)
         return;
     if (half != 0) {
-        func_00104600(f, img, 0x1200, 0x1324, 0x13, 2, 0, 0, 0x40, 0x48);
-        func_00104600(f + 0x90, img + 0x1200, 0x400, 0x1320, 0, 0x10, 0, 0, 0x10, 0x10);
+        func_00104600(f, IMG_ARG(img), 0x1200, 0x1324, 0x13, 2, 0, 0, 0x40, 0x48);
+        func_00104600(f + 0x90, IMG_ARG(img + 0x1200), 0x400, 0x1320, 0, 0x10, 0, 0, 0x10, 0x10);
     } else {
-        func_00104600(f, img, 0x1200, 0x1D04, 0x13, 2, 0, 0, 0x40, 0x48);
-        func_00104600(f + 0x90, img + 0x1200, 0x400, 0x1D00, 0, 0x10, 0, 0, 0x10, 0x10);
+        func_00104600(f, IMG_ARG(img), 0x1200, 0x1D04, 0x13, 2, 0, 0, 0x40, 0x48);
+        func_00104600(f + 0x90, IMG_ARG(img + 0x1200), 0x400, 0x1D00, 0, 0x10, 0, 0, 0x10, 0x10);
     }
 #undef POR
 }

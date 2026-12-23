@@ -127,6 +127,11 @@ void func_0029BEC0(void *a, u8 *b, u8 sel, signed char extra, u8 *list)
     }
 }
 
+/* The skill page's window records (separate symbols: the original reaches each through its own lui). */
+extern u8 g_00772CB8_r[];
+extern u8 g_00772CA4_r[];
+extern u8 g_00772CCC_r[];
+
 /* 0x0029C140, 0x190 bytes. Draws officer `officer`'s skill windows: three sliding windows
  * (func_002CE8B0, func_002CEF60, func_002CE1B0) with the cursor row `cursor`. */
 void func_0029C140(u32 officer, u8 cursor, int a)
@@ -135,15 +140,15 @@ void func_0029C140(u32 officer, u8 cursor, int a)
     u8 alpha;
     int r;
 
-    r = func_001AE550(1.0f, WIN_REC(0x00772CB8), pos, &alpha, 0);
-    WIN_MOVING = r == 0;
-    func_002CE8B0(pos[0], pos[1], 0, pos[2], pos[3], alpha, 0, cursor, officer, r == 0, a, 0);
-    r = func_001AE550(1.0f, WIN_REC(0x00772CA4), pos, &alpha, 0);
-    WIN_MOVING = r == 0 || WIN_MOVING != 0;
-    func_002CEF60(pos[0], pos[1], 0, pos[2], pos[3], alpha, 0, cursor, officer, r == 0, a, 0);
-    r = func_001AE550(1.0f, WIN_REC(0x00772CCC), pos, &alpha, 0);
-    WIN_MOVING = r == 0 || WIN_MOVING != 0;
-    func_002CE1B0(pos[0], pos[1], pos[2], pos[3], alpha, 0, officer, cursor, r == 0, a, 0);
+    r = !(func_001AE550(1.0f, (void *)g_00772CB8_r, pos, &alpha, 0) != 0);
+    WIN_MOVING = r;
+    func_002CE8B0(pos[0], pos[1], 0, pos[2], pos[3], alpha, 0, cursor, officer, r, a, 0);
+    r = !(func_001AE550(1.0f, (void *)g_00772CA4_r, pos, &alpha, 0) != 0);
+    WIN_MOVING = r != 0 || WIN_MOVING != 0;
+    func_002CEF60(pos[0], pos[1], 0, pos[2], pos[3], alpha, 0, cursor, officer, r, a, 0);
+    r = !(func_001AE550(1.0f, (void *)g_00772CCC_r, pos, &alpha, 0) != 0);
+    WIN_MOVING = r != 0 || WIN_MOVING != 0;
+    func_002CE1B0(pos[0], pos[1], pos[2], pos[3], alpha, 0, officer, cursor, r, a, 0);
 }
 
 /* 0x0029C2D0, 0x190 bytes. The same windows as func_0029C140 with `a` passed one argument later
@@ -154,15 +159,15 @@ void func_0029C2D0(u32 officer, u8 cursor, int a)
     u8 alpha;
     int r;
 
-    r = func_001AE550(1.0f, WIN_REC(0x00772CB8), pos, &alpha, 0);
-    WIN_MOVING = r == 0;
-    func_002CE8B0(pos[0], pos[1], 0, pos[2], pos[3], alpha, 0, cursor, officer, r == 0, 0, a);
-    r = func_001AE550(1.0f, WIN_REC(0x00772CA4), pos, &alpha, 0);
-    WIN_MOVING = r == 0 || WIN_MOVING != 0;
-    func_002CEF60(pos[0], pos[1], 0, pos[2], pos[3], alpha, 0, cursor, officer, r == 0, 0, a);
-    r = func_001AE550(1.0f, WIN_REC(0x00772CCC), pos, &alpha, 0);
-    WIN_MOVING = r == 0 || WIN_MOVING != 0;
-    func_002CE1B0(pos[0], pos[1], pos[2], pos[3], alpha, 0, officer, cursor, r == 0, 0, a);
+    r = !(func_001AE550(1.0f, (void *)g_00772CB8_r, pos, &alpha, 0) != 0);
+    WIN_MOVING = r;
+    func_002CE8B0(pos[0], pos[1], 0, pos[2], pos[3], alpha, 0, cursor, officer, r, 0, a);
+    r = !(func_001AE550(1.0f, (void *)g_00772CA4_r, pos, &alpha, 0) != 0);
+    WIN_MOVING = r != 0 || WIN_MOVING != 0;
+    func_002CEF60(pos[0], pos[1], 0, pos[2], pos[3], alpha, 0, cursor, officer, r, 0, a);
+    r = !(func_001AE550(1.0f, (void *)g_00772CCC_r, pos, &alpha, 0) != 0);
+    WIN_MOVING = r != 0 || WIN_MOVING != 0;
+    func_002CE1B0(pos[0], pos[1], pos[2], pos[3], alpha, 0, officer, cursor, r, 0, a);
 }
 
 /* 0x0029C460, 0x22C bytes. Draws the mount list window (list +4 count, +5 + player the player's
@@ -190,7 +195,12 @@ void func_0029C460(void *a, void *b, u8 sel, int player, u8 *list)
                   (u32 *)func_0019FBC0(list[sel]), list[player + 5] == list[sel]);
 }
 
-/* 0x0029C690, 0x164 bytes. Draws the map page's three sliding windows (func_002969B0,
+/* The map page's window records (separate symbols: the original reaches each through its own lui). */
+extern u8 g_00772C68_r[];
+extern u8 g_00772C7C_r[];
+extern u8 g_00772C54_r[];
+
+/* 0x0029C690, 0x164 bytes, matching. Draws the map page's three sliding windows (func_002969B0,
  * func_00296F20, func_002966E0) for map `map`. */
 void func_0029C690(u8 *map, u8 *frame, int a)
 {
@@ -199,15 +209,15 @@ void func_0029C690(u8 *map, u8 *frame, int a)
     int r;
 
     (void)frame;
-    r = func_001AE550(1.0f, WIN_REC(0x00772C68), pos, &alpha, 0);
-    WIN_MOVING = r == 0;
-    func_002969B0(pos[0], pos[1], 0, pos[2], alpha, 0, map, a, r == 0);
-    r = func_001AE550(1.0f, WIN_REC(0x00772C7C), pos, &alpha, 0);
-    WIN_MOVING = r == 0 || WIN_MOVING != 0;
-    func_00296F20(pos[0], pos[1], 0, pos[2], alpha, 0, map, a, r == 0);
-    r = func_001AE550(1.0f, WIN_REC(0x00772C54), pos, &alpha, 0);
-    WIN_MOVING = r == 0 || WIN_MOVING != 0;
-    func_002966E0(map, pos[0], pos[1], 0, pos[2], pos[3], 0, alpha, r == 0);
+    r = !(func_001AE550(1.0f, (void *)g_00772C68_r, pos, &alpha, 0) != 0);
+    WIN_MOVING = r;
+    func_002969B0(pos[0], pos[1], 0, pos[2], alpha, 0, map, a, r);
+    r = !(func_001AE550(1.0f, (void *)g_00772C7C_r, pos, &alpha, 0) != 0);
+    WIN_MOVING = r != 0 || WIN_MOVING != 0;
+    func_00296F20(pos[0], pos[1], 0, pos[2], alpha, 0, map, a, r);
+    r = !(func_001AE550(1.0f, (void *)g_00772C54_r, pos, &alpha, 0) != 0);
+    WIN_MOVING = r != 0 || WIN_MOVING != 0;
+    func_002966E0(map, pos[0], pos[1], 0, pos[2], pos[3], 0, alpha, r);
 }
 
 /* 0x0029C800, 0x0A8 bytes, matching. The officer list window (func_00298A00) of list kind st[0]: counts at
@@ -282,35 +292,46 @@ void func_0029D4B0(int x, int y, int z, int w, u8 *st)
 }
 #pragma pop
 
-/* 0x0029D520, 0x1D0 bytes. Draws the settings page of state `st` (st[0]: 0 choosing a slot,
+/* The settings page's window records and help text state, as separate symbols here (the
+ * original reaches each through its own lui). */
+extern int g_00772D54_m[];               /* (= WIN_MOVING) */
+extern u8 g_00772DC0_r[];
+extern u8 g_00772DAC_r[];
+extern u8 g_00772D30_r[];
+
+/* 0x0029D520, 0x1D0 bytes, matching. Draws the settings page of state `st` (st[0]: 0 choosing a slot,
  * 1 choosing a value): the slots, the value list while choosing one, the picture of the value
  * under the cursor (func_0029B1C0), a help box once the window has arrived (when func_0029D210
  * says so) and the bottom window (func_003B4740). */
 void func_0029D520(int a, u8 *b, u8 *st, void *d)
 {
     short pos[4];
-    u8 alpha, help;
+    u8 alpha;
     u32 slot;
-    u8 v;
+    u32 v;
 
     (void)a;
     (void)b;
     (void)d;
-    WIN_MOVING = 0;
-    WIN_STEP(0x00772DC0);
+    g_00772D54_m[0] = 0;
+    g_00772D54_m[0] = (!(func_001AE550(1.0f, (void *)g_00772DC0_r, pos, &alpha, 0) != 0)) != 0 || g_00772D54_m[0] != 0;
     func_0029D430(pos[0], pos[1], 0, 0, st, st[0] == 0);
     if (st[0] == 1)
         func_0029D4B0(0xA5, 0x40, 0, 0, st);
-    if (st[0] == 0)
-        slot = st[1] < 5 ? st[st[1] + 3] : 0xFF;
-    else
+    if (st[0] == 0) {
+        if (st[1] < 5)
+            slot = st[st[1] + 3];
+        else
+            slot = 0xFF;
+    } else {
         slot = st[2];
+    }
     v = slot == 0xFF ? 10 : st[slot + 0xD];
     if (v < 10)
         func_0029B1C0(0x160, 0x68, 0, 0, v, 0, 1, 1, 1, 0);
-    if (func_001AE550(1.0f, WIN_REC(0x00772DAC), pos, &alpha, 0) != 0 && func_0029D210(st) != 0) {
-        help = func_002C5AE0((u8 *)PS2_PTR(0x00772D30));
-        func_002C65C0(-0x3C, 300, 0x100, 0x20, 0, help);
+    if (!(!(func_001AE550(1.0f, (void *)g_00772DAC_r, pos, &alpha, 0) != 0) != 0) && func_0029D210(st) != 0) {
+        alpha = func_002C5AE0(g_00772D30_r);
+        func_002C65C0(-0x3C, 300, 0x100, 0x20, 0, alpha);
     }
     func_003B4740(pos[0], pos[1], 0, 0, func_0029D210(st), 0);
 }

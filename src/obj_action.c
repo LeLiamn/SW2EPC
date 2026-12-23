@@ -165,14 +165,16 @@ u8 func_0027E460(int k)
 
 #pragma push
 #pragma opt_strength_reduction off
-/* 0x0027E470, 0x180 bytes. Steps the running actions (frees those that end). */
+#pragma opt_propagation off
+/* 0x0027E470, 0x180 bytes, matching. Steps the running actions (frees those that end). */
 void func_0027E470(void)
 {
     ObjAct *a = g_007720C0;
     u32 slow = SETTINGS_FLAGS & 0x100000;
     int k;
 
-    for (k = 0; k < 0x32; k++, a++) {
+    k = 0;
+    do {
         ObjKind *t;
 
         if (a->kind == 0x1F)
@@ -187,7 +189,7 @@ void func_0027E470(void)
             *(float *)&g_0045D554 = g_70000878;
             *(float *)&g_0045D550 = *(float *)PS2_PTR(0x70000874);
         } else {
-            *(u32 *)&g_0045D554 = 0x3CA3D70A;   /* 0.02f */
+            *(volatile u32 *)&g_0045D554 = 0x3CA3D70A;   /* 0.02f */
             g_0045D550 = 0x42480000;            /* 50.0f */
         }
         a->time += g_0045D554;
@@ -206,7 +208,7 @@ void func_0027E470(void)
             }
             a->kind = 0x1F;
         }
-    }
+    } while (a++, ++k < 0x32);
 }
 #pragma pop
 
@@ -593,9 +595,10 @@ void func_0027F160(int k, u8 how)
         u32 side = g_0045D540[k * 3 + 1];
         int other = g_00669DB8[0] == 2 ? side != 0 : side == 1;
 
-        if (other) {
-            u8 h = how;
+        u8 h;
 
+        if (other) {
+            h = how;
             switch (h) {
             case 0:
                 h = 1;
@@ -610,9 +613,9 @@ void func_0027F160(int k, u8 how)
                 h = 2;
                 break;
             }
-            how = h;
-        }
-        func_0027EE00(k, how);
+        } else
+            h = how;
+        func_0027EE00(k, h);
     }
 }
 

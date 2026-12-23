@@ -347,7 +347,8 @@ extern u8 g_00669F6C[0x4];
 extern u8 g_00669F70[0x2C];
 extern u8 g_00669F84[0x4];
 extern u8 g_00669F98[0x4];
-extern u8 g_00669F9C[0x8];
+extern int g_00669F9C[];
+extern int g_00669FA0[];
 extern u8 g_00669FA4[0x4];
 extern u8 g_00669FB3[];
 extern u8 g_0068F0F0[0x18];
@@ -2311,6 +2312,12 @@ extern char g_004426B8[];
 #define SV_FMT3 ((const char *)g_004426B8)
 #endif
 #ifdef SW2E_PC
+#define SV_UNIT ((const char *)PS2_PTR(0x4427B8))   /* the size unit text */
+#else
+extern char g_004427B8[];
+#define SV_UNIT ((const char *)g_004427B8)
+#endif
+#ifdef SW2E_PC
 #define SV_FMT2 ((const char *)PS2_PTR(0x4427C8))   /* "%s\n%s" */
 #else
 extern char g_004427C8[];                        /* "%s\n%s" */
@@ -2519,15 +2526,19 @@ void func_002D8F60(u8 *s)
     SI(0x4C) = 1;
 }
 
-/* 0x002D9010, 0x2FC bytes. The card's files looked at: by the check kind (+0x2C: 2 the game's
+/* 0x002D9010, 0x2FC bytes, matching. The card's files looked at: by the check kind (+0x2C: 2 the game's
  * own start-up, 0 a save, 1 a load) a found save is read (0x002D8910, +0x44), else the matching
  * message ("not enough free space", "create new game data?", "no saved data"); returns the
  * next state (0x14 a message is up, 3 / 0x16 go on). */
 int func_002D9010(u8 *s)
 {
-    int next = 0x16;
+    int next;
 
+#ifdef SW2E_PC
+    next = 0x16;                         /* (left unset by the original for kinds other than 0-2) */
+#endif
     if (SI(0x2C) == 2) {
+        next = 0x16;
         if (func_0022DC70() >= 1) {
             func_002D8910(PS2_ADDR(s));
             SI(0x44) = 1;
@@ -2535,58 +2546,64 @@ int func_002D9010(u8 *s)
         } else if ((u32)func_0022DC40() < SV_NEED_KB) {
             if (SI(0x70) == 0) {
                 func_002D8F60(s);
+                next = 0x14;
                 SI(0x70) = 1;
                 SI(0x14) = 0;
                 SI(0x7C) = PS2_CODE(func_002D7F80);
-                next = 0x14;
             } else if (SI(0x70) == 3) {
                 func_002D8F60(s);
                 next = 0x14;
             }
         } else if (SI(0x70) == 3) {
-            if (SI(0x38) == 0) {
+            if (SI(0x38) != 0) {
+                SI(0x34) = 1;
+                next = 3;
+            } else {
                 func_001204B0((char *)PS2_PTR(SI(0x24)), SV_FMT1, SV_MSG(0x2D));
                 func_002D82C0(PS2_ADDR(s), 1);
                 SI(0x14) = 3;
-                next = 0x14;
                 SI(0x18) = 0x2C;
                 SI(0x34) = 1;
-            } else {
-                SI(0x34) = 1;
-                next = 3;
+                next = 0x14;
             }
         }
     } else if (SI(0x2C) == 0) {
-        if (SI(0x38) == 0) {
+        if (SI(0x38) != 0) {
+            next = 3;
+            SI(0x34) = 1;
+        } else {
             if (func_0022DC70() >= 1) {
                 func_002D8910(PS2_ADDR(s));
                 SI(0x44) = 1;
-            } else if ((u32)func_0022DC40() < SV_NEED_KB) {
-                func_001204B0((char *)PS2_PTR(SI(0x24)), SV_MSG(0x1D), SV_MSG(0x1E), SV_NEED_KB,
-                              (const char *)PS2_PTR(0x4427B8));
-                func_002D81D0(s);
-                func_002D82C0(PS2_ADDR(s), 0);
-            } else {
-                func_001204B0((char *)PS2_PTR(SI(0x24)), SV_FMT3, SV_MSG(0xD), SV_MSG(0x17));
+            } else if ((u32)func_0022DC40() >= SV_NEED_KB) {
+                const char *a = SV_MSG(0xD);
+                const char *b = SV_MSG(0x17);
+
+                func_001204B0((char *)PS2_PTR(SI(0x24)), SV_FMT3, a, b);
                 func_002D82C0(PS2_ADDR(s), 1);
                 SI(0x14) = 3;
                 SI(0x18) = 8;
                 SI(0x34) = 1;
+            } else {
+                const char *a = SV_MSG(0x1D);
+                const char *b = SV_MSG(0x1E);
+
+                func_001204B0((char *)PS2_PTR(SI(0x24)), a, b, SV_NEED_KB,
+                              SV_UNIT);
+                func_002D81D0(s);
+                func_002D82C0(PS2_ADDR(s), 0);
             }
             next = 0x14;
-        } else {
-            next = 3;
-            SI(0x34) = 1;
         }
     } else if (SI(0x2C) == 1) {
-        if (func_0022DC70() < 1) {
-            func_001204B0((char *)PS2_PTR(SI(0x24)), SV_FMT1, SV_MSG(0xD));
-            func_002D82C0(PS2_ADDR(s), 0);
-            next = 0x14;
-        } else {
+        if (func_0022DC70() >= 1) {
             func_002D8910(PS2_ADDR(s));
             next = 0x14;
             SI(0x44) = 1;
+        } else {
+            func_001204B0((char *)PS2_PTR(SI(0x24)), SV_FMT1, SV_MSG(0xD));
+            func_002D82C0(PS2_ADDR(s), 0);
+            next = 0x14;
         }
     }
     return next;
@@ -3272,46 +3289,6 @@ void func_00382D80(int param_1, int param_2, int param_3, int param_4, int param
     func_001ABEA0((unsigned char *)PS2_PTR(param_1), 0x5e, x2, y2, param_4, 8, 8, 0x10, 0x10, 8, 8, 0x80, param_5, 0);
 }
 
-/* 0x00388C70, 0x12C bytes. */
-int func_00388C70(int param_1, int param_2, int param_3, int param_4)
-{
-    u32 uVar1;
-
-  
-  uVar1 = 0xff;
-  if (param_2 == -1) {
-    param_1 = param_1 & 0xff;
-    do {
-      param_1 = param_1 - 1 & 0xff;
-      if (param_1 < (param_3 & 0xff)) goto LAB_00388d58;
-    } while (*(char *)(g_007B9E5D + param_1) == '\0');
-    uVar1 = param_1;
-LAB_00388d58:
-    if (uVar1 == 0xff) {
-      uVar1 = param_4 & 0xff;
-    }
-  }
-  else if (param_2 == 1) {
-    param_1 = param_1 & 0xff;
-    do {
-      param_1 = param_1 + 1 & 0xff;
-      if ((param_4 & 0xff) < param_1) goto LAB_00388ce8;
-    } while (*(char *)(g_007B9E5D + param_1) == '\0');
-    uVar1 = param_1;
-LAB_00388ce8:
-    if (uVar1 == 0xff) {
-      uVar1 = param_3 & 0xff;
-    }
-  }
-  else {
-    uVar1 = param_1 & 0xff;
-    if (*(char *)(g_007B9E5D + uVar1) == '\0') {
-      uVar1 = param_3 & 0xff;
-    }
-  }
-  return uVar1;
-}
-
 /* 0x0038F740, 0x284 bytes, matching. */
 void func_0038F740(void)
 {
@@ -3739,50 +3716,31 @@ int func_003A3F20(void)
   return 1;
 }
 
-/* 0x003AC7E0, 0x18C bytes. */
+/* 0x003AC7E0, 0x18C bytes. A time score from the battle clock (0x00669FA0, frames) and its limit
+ * (0x00669F9C): 100 per 15000 frames, minus 50 per 3000 frames of the limit past that; 0 when
+ * the record from func_0021A630 has no +0x1664; at most 9999. */
 int func_003AC7E0(void)
 {
-    u8 * iVar1;
-    int iVar2;
-    int iVar3;
-    int iVar4;
-    int iVar5;
+    u8 *o = func_0021A630();
+    int clock = g_00669FA0[0];
+    int t = clock / 60 / 50 / 5;
+    int score = t * 100;
+    int u;
 
-  
-  iVar1 = func_0021A630();
-  iVar2 = (*(u32 *)(g_00669F9C + 0x4)) / 15000;
-  iVar4 = iVar2 * 100;
-  if ((*(u32 *)(g_00669F9C + 0x0)) < 1) {
-    iVar5 = 0;
-  }
-  else {
-    iVar5 = (*(u32 *)(g_00669F9C + 0x0));
-  }
-  iVar3 = (*(u32 *)(g_00669F9C + 0x4));
-  if ((iVar5 <= (*(int *)(g_00669F9C + 0x4))) && (iVar3 = (*(u32 *)(g_00669F9C + 0x0)), (*(u32 *)(g_00669F9C + 0x0)) < 1)) {
-    iVar3 = 0;
-  }
-  if (iVar2 < iVar3 / 3000) {
-    iVar4 = (iVar3 / 3000) * -0x32 + iVar2 * 0x96;
-  }
-  if (*(int *)(iVar1 + 0x1664) == 0) {
-    iVar4 = 0;
-  }
-  if (iVar4 < 1) {
-    iVar2 = 0;
-  }
-  else {
-    iVar2 = iVar4;
-  }
-  if (iVar2 < 10000) {
-    if (iVar4 < 1) {
-      iVar4 = 0;
-    }
-  }
-  else {
-    iVar4 = 9999;
-  }
-  return iVar4;
+    if (clock < (g_00669F9C[0] > 0 ? g_00669F9C[0] : 0))
+        u = clock;
+    else
+        u = g_00669F9C[0] > 0 ? g_00669F9C[0] : 0;
+    u = u / 60 / 50;
+    if (t < u)
+        score -= (u - t) * 50;
+    if (*(int *)(o + 0x1664) == 0)
+        score = 0;
+    if ((score > 0 ? score : 0) > 9999)
+        score = 9999;
+    else
+        score = score > 0 ? score : 0;
+    return score;
 }
 
 /* 0x003AFE50, 0x120 bytes, matching. */

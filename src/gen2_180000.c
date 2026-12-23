@@ -601,25 +601,6 @@ int func_0029A170(u8 *param_1, int param_2)
     return iVar1;
 }
 
-/* 0x0029AB10, 0x48 bytes, matching. */
-int func_0029AB10(u8 *param_1, int param_2)
-{
-    int iVar1;
-    u32 uVar2;
-
-    iVar1 = 0;
-    uVar2 = 0;
-    if (param_2 != 0) {
-        do {
-            if ((int)*(u8 *)(param_1 + uVar2) >= 0 && *(u8 *)(param_1 + uVar2) < 10) {
-                iVar1 = iVar1 + 1;
-            }
-            uVar2 = uVar2 + 1;
-        } while (uVar2 < param_2);
-    }
-    return iVar1;
-}
-
 typedef struct {
     short x, y;
     u8 pad[11];

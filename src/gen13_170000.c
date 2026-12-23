@@ -396,24 +396,6 @@ void func_0017DF30(int k, int m)
     }
 }
 
-/* 0x0017DBC0, 0x3C bytes, matching. */
-int func_0017DBC0(int param_1)
-{
-    u8 * pbVar2;
-    u32 uVar1;
-
-    uVar1 = 0;
-    pbVar2 = g_00424DD0;
-    do {
-        if (param_1 == *pbVar2) {
-            return uVar1;
-        }
-        uVar1 = uVar1 + 1;
-        pbVar2 = pbVar2 + 1;
-    } while (uVar1 < 0x69);
-    return 0xFFFFFFFF;
-}
-
 /* 0x0017DCF0, 0x54 bytes, matching. */
 int func_0017DCF0(int param_1)
 {

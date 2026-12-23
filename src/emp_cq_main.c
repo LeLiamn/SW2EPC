@@ -4601,15 +4601,23 @@ int func_00318A90(u32 i, u32 j, int c, int *pa, int *pb)
     return si >= sj;
 }
 
-/* 0x00318BA0, 0x148 bytes. Command result: a duel between officers `d` and `target` (kind 0xF,
+/* 0x00318BA0, 0x148 bytes, matching. Command result: a duel between officers `d` and `target` (kind 0xF,
  * message 0x10C): the winner first, a random order next, and whether it was close. */
 void func_00318BA0(CmdRecord *p)
 {
-    int c = p->cmd, sa, sb, lo;
+    char a[40];
+    u32 j;
+    char b[32];
+    int close = 1;
+    int c = p->cmd;
     CmdResult *r = func_003155A0(p, 0);
-    u32 i = p->d, j = p->target;
-    char a[40], b[32];
+    int hi;
+    u32 i = p->d;
+    int sa;
+    int sb;
+    int lo;
 
+    j = p->target;
     r->kind = 0xF;
     r->v[0] = i;
     r->v[1] = j;
@@ -4618,26 +4626,29 @@ void func_00318BA0(CmdRecord *p)
     func_001204B0(r->text, (const char *)(func_00390760(0x10C)), a, b);
     if (c == 0x27)
         c = r->v[6];
-    if (func_00318A90(i, j, c, &sa, &sb) == 0) {
-        r->v[2] = j;
-        r->v[3] = i;
-    } else {
+    if (func_00318A90(i, j, c, &sa, &sb) != 0) {
         r->v[2] = i;
         r->v[3] = j;
-    }
-    if (func_0030CB00(2) == 0) {
-        r->v[4] = j;
-        r->v[5] = i;
     } else {
+        r->v[2] = j;
+        r->v[3] = i;
+    }
+    if (func_0030CB00(2) != 0) {
         r->v[4] = i;
         r->v[5] = j;
+    } else {
+        r->v[4] = j;
+        r->v[5] = i;
     }
+    hi = sa;
     lo = sb;
     if (sa < sb) {
+        hi = sb;
         lo = sa;
-        sa = sb;
     }
-    r->v[0x1D] = sa < lo * 2;
+    if (hi >= lo * 2)
+        close = 0;
+    r->v[0x1D] = close;
 }
 
 /* 0x00318CF0, 0x00318D40, 0x00318D90, 0x44 bytes each. The duel, at the home region. */
@@ -4687,16 +4698,17 @@ int func_00318DE0(CmdRecord *p)
     return 0;
 }
 
-/* 0x00318E60, 0x110 bytes. Command result kind 0x10: eight of the force's officers at random,
+/* 0x00318E60, 0x110 bytes, matching. Command result kind 0x10: eight of the force's officers at random,
  * the other slots empty. */
 void func_00318E60(CmdRecord *p)
 {
     CmdResult *r = func_003155A0(p, 0);
+    int f = p->f;
     int n, k;
     u32 *o;
 
     r->kind = 0x10;
-    n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8160, p->f, 0, 0, 0);
+    n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8160, f, 0, 0, 0);
     o = func_002F7B10();
     func_002F7C40(o, n);
     for (k = 0; k < 8; k++)
@@ -4704,8 +4716,20 @@ void func_00318E60(CmdRecord *p)
     r->v[2] = 0x19F;
     r->v[3] = 0x19F;
     r->v[0xE] = 0;
-    for (k = 0xF; k < 0x1D; k++)
-        r->v[k] = 0x19F;
+    r->v[0xF] = 0x19F;
+    r->v[0x10] = 0x19F;
+    r->v[0x11] = 0x19F;
+    r->v[0x12] = 0x19F;
+    r->v[0x13] = 0x19F;
+    r->v[0x14] = 0x19F;
+    r->v[0x15] = 0x19F;
+    r->v[0x16] = 0x19F;
+    r->v[0x17] = 0x19F;
+    r->v[0x18] = 0x19F;
+    r->v[0x19] = 0x19F;
+    r->v[0x1A] = 0x19F;
+    r->v[0x1B] = 0x19F;
+    r->v[0x1C] = 0x19F;
     func_001204B0(r->text, g_00447840);
 }
 
@@ -4963,44 +4987,50 @@ int func_00319BE0(CmdRecord *p)
 extern u32 g_00414BA0[3];                /* by command: a horse kind wanted */
 extern int g_00414BB0[2][3];             /* by command: the skills it may teach the force */
 
-/* 0x00319C50, 0x114 bytes. Whether the stable has room for a horse of command `c`'s kind and
+/* Three words the original copies as floats (a struct copy). */
+typedef union { float f[3]; u32 w[3]; int i[3]; } HorseKinds;
+
+/* 0x00319C50, 0x114 bytes, matching. Whether the stable has room for a horse of command `c`'s kind and
  * has none of it yet; the first free slot into `out` (-1 for none). */
 int func_00319C50(int *out, int f, int c)
 {
-    u32 kinds[4];
-    int row, n = 0, k;
+    HorseKinds kinds = *(HorseKinds *)g_00414BA0;
+    int row, k, n;
+    u32 *want;
 
-    kinds[0] = g_00414BA0[0];
-    kinds[1] = g_00414BA0[1];
-    kinds[2] = g_00414BA0[2];
     row = c == 0x32 ? 0 : c == 0x33 ? 1 : 2;
+    n = 0;
     *out = -1;
+    want = &kinds.w[row];
     for (k = 0; k < 4; k++) {
-        if (func_0019FBC0(k)[4] == 4) {
-            if (*out == -1)
-                *out = k;
-        } else {
-            if (kinds[row] == func_0019FBC0(k)[5])
+        if (func_0019FBC0(k)[4] != 4) {
+            u32 h = func_0019FBC0(k)[5];
+
+            if (*want == h)
                 return 0;
             n++;
+        } else {
+            if (*out == -1)
+                *out = k;
         }
     }
     return n != 4;
 }
 
+typedef union { float f[6]; int i[2][3]; } SkillRows;   /* copied as floats */
+
 /* 0x00319D70, 0x130 bytes. The skill of command `c`'s three force `f` knows least (below its
  * limit): the skill into `skill`, its level into `lv`; 0 when none. */
 int func_00319D70(int *skill, int *lv, int f, int c)
 {
-    int t[6], *row, k, found = 0;
+    SkillRows t = *(SkillRows *)g_00414BB0;
+    int *row, s, k, found = 0, l;
 
-    for (k = 0; k < 6; k++)
-        t[k] = (&g_00414BB0[0][0])[k];
     *lv = 4;
-    row = t + (c != 0x32) * 3;
+    row = t.i[c != 0x32];
     for (k = 0; k < 3; k++) {
-        int s = row[k], l = func_002FA9E0(f, s);
-
+        s = row[k];
+        l = func_002FA9E0(f, s);
         if (l < func_0030AB50(s) && l < *lv) {
             *lv = l;
             found = 1;
@@ -5426,33 +5456,29 @@ int func_0031B8B0(CmdRecord *p)
     return 0;
 }
 
-/* 0x0031BA40, 0x1F0 bytes. Command result: setting force `target` against its tied force
+/* 0x0031BA40, 0x1F0 bytes, matching. Command result: setting force `target` against its tied force
  * (func_002FC0C0): by chance from their sizes (50% at least) when not already at odds; success
  * kind 0xC (message 0x54), failure kind 0x15 (message 0x55). */
 int func_0031BA40(CmdRecord *p)
 {
+    char a[32], b[32];
     CmdResult *r = func_003155A0(p, 0);
     int g = p->target, h = func_002FC0C0(p->f, g), reg[28], pct;
-    char a[32], b[32];
 
-    if (func_002FB500(g, h) == 0) {
+    if (func_002FB500(g, h) != 0) {
+        pct = func_0030CB00(0x33) + 0x1E;
+    } else {
         int sa = func_002FB3B0(g), sb = func_002FB3B0(h);
 
-        if (sb < sa)
+        if (sb < sa) {
             pct = sb * 100 / sa / 2;
-        else
+            pct = pct < 0x32 ? 0x32 : pct;
+        } else {
             pct = sa * 100 / sb / 2;
-        if (pct < 0x32)
-            pct = 0x32;
-    } else {
-        pct = func_0030CB00(0x33) + 0x1E;
+            pct = pct < 0x32 ? 0x32 : pct;
+        }
     }
-    if (func_0030CB50(pct) == 0) {
-        r->kind = 0x15;
-        r->v[0] = g;
-        func_001204B0(r->text, (const char *)(func_00390760(0x55)), func_002F8DB0(g));
-        r->v[0x1E] = 2;
-    } else {
+    if (func_0030CB50(pct) != 0) {
         r->kind = 0xC;
         r->v[0] = g;
         r->v[1] = h;
@@ -5460,6 +5486,11 @@ int func_0031BA40(CmdRecord *p)
         func_00120928(b, func_002F8DB0(h));
         func_001204B0(r->text, (const char *)(func_00390760(0x54)), a, b);
         r->v[0x1E] = 1;
+    } else {
+        r->kind = 0x15;
+        r->v[0] = g;
+        func_001204B0(r->text, (const char *)(func_00390760(0x55)), func_002F8DB0(g));
+        r->v[0x1E] = 2;
     }
     func_003155C0(p, reg, func_002FB320(g, reg));
     return 0;
@@ -5629,23 +5660,26 @@ void func_0031C0A0(int f, u32 *l, int n)
     }
 }
 
-/* 0x0031C410, 0x108 bytes. Region `r` is hit (by a battle?): two troops lost, its officers lose
+/* 0x0031C410, 0x108 bytes, matching. Region `r` is hit (by a battle?): two troops lost, its officers lose
  * 10% (30% when `heavy`) to 30% (50%) of their soldiers. */
 void func_0031C410(int r, int heavy)
 {
-    int t = func_0030B090(r), n, k, cut;
+    int t = func_0030B090(r), n, k;
     u32 *o;
+    int cut;
 
-    if (t == 0)
-        return;
-    func_0030B030(r, t - 2 < 0 ? 0 : t - 2);
+    if (t != 0)
+        func_0030B030(r, t - 2 < 0 ? 0 : t - 2);
     n = func_002F7D90(0, (int (*)(u32, int, int))func_002F7EC0, r, 0, 1, 0);
     o = func_002F7B10();
-    cut = heavy != 0 ? 0x1E : 10;
+    cut = 10;
+    if (heavy != 0)
+        cut = 0x1E;
     for (k = 0; k < n; k++, o++) {
-        int x = func_0030CB00(0x15);
+        int m = (100 - func_0030CB00(0x15)) - cut;
+        int v = func_002F3770(*o);
 
-        func_002F3660(*o, func_002F3770(*o) * ((100 - x) - cut) / 100);
+        func_002F3660(*o, v * m / 100);
         func_002F4B70(*o, -1);
     }
 }

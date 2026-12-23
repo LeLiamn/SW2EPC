@@ -493,7 +493,7 @@ void func_002FCF20(void)
 }
 
 /* 0x002FCFB0, 0xC bytes, matching. Empties the two short lists. */
-void func_002FCFB0(void)
+static void func_002FCFB0(void)
 {
     g_0045D68C = 0;
     g_0045D690 = 0;
@@ -4095,7 +4095,6 @@ int func_00306140(int f, int large, int *r, int n, int *mark, int total, int hav
 extern int g_007A3B10[];                 /* the computer turn's state block */
 
 void func_002FD490(void);
-void func_002FCFB0(void);
 int func_002FD580(int f);
 
 /* The computer turn's state block: 0 step, 1 command, 2 force index, 3 commands, 4 forces,
@@ -4284,7 +4283,7 @@ void func_00306DD0(void)
     p[0] = 1;
 }
 
-/* 0x00306E30, 0x14C bytes. Step 1: the next force's traits and plan, and how many commands it
+/* 0x00306E30, 0x14C bytes, matching. Step 1: the next force's traits and plan, and how many commands it
  * gives (doubled or halved again by the difficulty), with its own random seed. */
 void func_00306E30(void)
 {

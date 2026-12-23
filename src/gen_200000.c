@@ -1988,15 +1988,14 @@ void func_00245360(int param_1, int param_2)
 
 extern u32 g_0076E700[];                  /* the actors' status bits (by +0x14E) */
 
-/* 0x002453C0, 0x118 bytes. */
+/* 0x002453C0, 0x118 bytes, matching. */
 void func_002453C0(int param_1, int param_2)
 {
-    u8 *o = (u8 *)PS2_PTR(param_1);
+#define o ((u8 *)PS2_PTR(param_1))     /* the unit, read through the parameter */
     u32 f = g_0076E700[o[0x14E]];
     int any = 1;
     int some = any;
     u32 t;
-    u32 *w = (u32 *)PS2_PTR(param_2 + 0x2C);
 
     if ((f & 0x100000) == 0 && (f & 0x200000) == 0)
         some = 0;
@@ -2004,7 +2003,7 @@ void func_002453C0(int param_1, int param_2)
         any = 0;
     if (any)
         func_00253F30(o);
-    t = *w;
+    t = *(u32 *)PS2_PTR(param_2 + 0x2C);
     if (t & 0x20) {
         o[0x157] = 0xF;
         *(u16 *)(o + 0x194) = 500;
@@ -2018,6 +2017,7 @@ void func_002453C0(int param_1, int param_2)
         *(u16 *)(o + 0x194) = 0xFA;
         func_00253300(0x14, o);
     }
+#undef o
 }
 
 #pragma push
@@ -2405,48 +2405,51 @@ void func_0024A5A0(void)
     } while (iVar4 < 2);
 }
 
-/* 0x002540D0, 0x140 bytes. */
+/* 0x002540D0, 0x140 bytes, matching. */
 int func_002540D0(int param_1, int param_2)
 {
     u32 kind = param_1;
     u32 w = param_2;
     u32 i;
     u8 *t;
+    int r;
 
     if (kind < 0x1A)
-        return kind;
-    if (kind < 0x1C)
-        return kind;
-    i = 0;
-    t = g_0043F428;
-    do {
-        if (*t == kind)
-            break;
-        i++;
-        t++;
-    } while (i < 0xD);
-    if (i == 0xD)
+        r = kind;
+    else if (kind < 0x1C)
+        r = kind;
+    else {
         i = 0;
-    if (!(w < 0x3E) && w < 0x49)
-        w = 0x26;
-    else if (!(w < 0x49) && w < 0x54)
-        w = 0x2A;
-    else if (!(w < 0x54) && w < 0x5D)
-        w = 0x20;
-    else if (!(w < 0x5D) && w < 0x68)
-        w = 0x21;
-    kind = 0;
-    t = g_0043F428 + 0x18;
-    do {
-        if (*t == w)
-            break;
-        kind++;
-        t++;
-    } while (kind < 0x16);
-    if (kind == 0x16)
+        t = g_0043F428;
+        do {
+            if (*t == kind)
+                break;
+            i++;
+            t++;
+        } while (i < 0xD);
+        if (i == 0xD)
+            i = 0;
+        if (!(w < 0x3E) && w < 0x49)
+            w = 0x26;
+        else if (!(w < 0x49) && w < 0x54)
+            w = 0x2A;
+        else if (!(w < 0x54) && w < 0x5D)
+            w = 0x20;
+        else if (!(w < 0x5D) && w < 0x68)
+            w = 0x21;
         kind = 0;
-    kind += i * 0x16 + 0x1C;
-    return kind;
+        t = g_0043F428 + 0x18;
+        do {
+            if (*t == w)
+                break;
+            kind++;
+            t++;
+        } while (kind < 0x16);
+        if (kind == 0x16)
+            kind = 0;
+        r = kind + (i * 0x16 + 0x1C);
+    }
+    return r;
 }
 
 /* 0x00254550, 0x30 bytes, matching. */

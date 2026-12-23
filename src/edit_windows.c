@@ -71,7 +71,7 @@ void func_003D8030(void)
     func_001A7DC0((const char *)(g_0043C738), 0x80, 1);
 }
 
-/* 0x003D80A0, 0x184 bytes. Draws the page's side window (or only its help text when the entry
+/* 0x003D80A0, 0x184 bytes, matching. Draws the page's side window (or only its help text when the entry
  * has none). */
 void func_003D80A0(void)
 {
@@ -79,22 +79,28 @@ void func_003D80A0(void)
     short pos[4];                 /* func_001AE550 writes 4 shorts */
     u8 alpha;
     int t;
+    int *cur;
 
+    cur = (int *)(e + 0xA4);
     func_003D7A10();
-    if (e[*(int *)(e + 0xA4) * 0x38 + 0xBC] == 0) {
-        if (*(int *)(e + 0x9A4) == 3) {
-            WIN_SET(WIN(e, 0x9AC), 0x200, 0x67, 0xEC, 0xD1, 0);
-            WIN_TO(WIN(e, 0x9AC), 0x200, 0x67, 0xEC, 0xD1, 0, 0);
-        }
-        t = 0x116;
-    } else {
+#ifdef SW2E_PC
+    if (e[*cur * 0x38 + 0xBC] > 0) {
+#else
+    if (((u8 *)((int)e + *cur * 0x38))[0xBC] > 0) {
+#endif
         if (*(int *)(e + 0x9A4) == 3) {
             WIN_SET(WIN(e, 0x9AC), 0x104, 0x67, 0xEC, 0xD1, 0x80);
             WIN_TO(WIN(e, 0x9AC), 0x104, 0x67, 0xEC, 0xD1, 0x80, 0);
         }
         func_001AE550(1.0f, WIN(e, 0x9AC), pos, &alpha, 0);
-        func_003D47A0(*(int *)(e + 0xA4), pos[0], pos[1], alpha);
+        func_003D47A0(*cur, pos[0], pos[1], alpha);
         t = 0x185;
+    } else {
+        if (*(int *)(e + 0x9A4) == 3) {
+            WIN_SET(WIN(e, 0x9AC), 0x200, 0x67, 0xEC, 0xD1, 0);
+            WIN_TO(WIN(e, 0x9AC), 0x200, 0x67, 0xEC, 0xD1, 0, 0);
+        }
+        t = 0x116;
     }
     func_001A7DC0((const char *)(g_0043C120[t]), 0x80, 1);
 }
@@ -143,7 +149,7 @@ void func_003D83C0(void)
 /* The side window comes in. */
 #define SIDE_IN(e) WIN_TO(WIN(e, 0x9AC), 0x104, 0x67, 0xEC, 0xD1, 0x80, 0xC)
 
-/* 0x003D8460, 0x178 bytes. */
+/* 0x003D8460, 0x178 bytes, matching. */
 void func_003D8460(void)
 {
     u8 *e = EDIT();
@@ -153,10 +159,10 @@ void func_003D8460(void)
     WIN_SET(WIN(e, 0x9D4), 0x100, 0x112, 0, 0, 0);
     WIN_TO(WIN(e, 0x9D4), 4, 0xC6, 0x1F8, 0x98, 0x80, 0xC);
     for (k = 0; k < 2; k++) {
-        short x = -0xF8 - k * 0x100 / 10, y = 0x48 + k * 0x18;
+        short x = -0xF8 - k * 0x100 / 10;
 
-        WIN_SET(&WIN(e, 0x9E8)[k], x, y, 0, 0, 0);
-        WIN_TO(&WIN(e, 0x9E8)[k], 8, y, 0, 0, 0x80, k + 10);
+        WIN_SET(WIN(e + k * 0x14, 0x9E8), x, 0x48 + k * 0x18, 0, 0, 0);
+        WIN_TO(WIN(e + k * 0x14, 0x9E8), 8, 0x48 + k * 0x18, 0, 0, 0x80, k + 10);
     }
     WIN_SET(WIN(e, 0xA10), -0x147, 0x80, 0, 0, 0);
     WIN_TO(WIN(e, 0xA10), 0x10, 0x80, 0, 0, 0x80, 0xD);
@@ -235,7 +241,7 @@ void func_003D88D0(void)
     SIDE_IN(e);
 }
 
-/* 0x003D8930, 0x134 bytes. The five buttons slide in from the right. */
+/* 0x003D8930, 0x134 bytes, matching. The five buttons slide in from the right. */
 void func_003D8930(void)
 {
     u8 *e = EDIT();
@@ -245,15 +251,23 @@ void func_003D8930(void)
     WIN_SET(WIN(e, 0x9C0), 0x2EC, 0x67, 0xEC, 0x48, 0);
     WIN_TO(WIN(e, 0x9C0), 0x104, 0x67, 0xEC, 0x48, 0x80, 0xC);
     for (k = 0; k < 5; k++) {
-        WindowAnim *w = WIN(e, 0xA4C) + k;
-        short y = (k == 1 || k == 0 ? -1 : 0) + 0xB4 + k * 0x22;
+        int d;
 
-        WIN_SET(w, 0x200 + k * 0x40, y, 0, 0, 0);
-        WIN_TO(w, 0x13, y, 0, 0, 0x80, k + 10);
+        switch (k) {
+        case 0:
+        case 1:
+            d = -1;
+            break;
+        default:
+            d = 0;
+            break;
+        }
+        WIN_SET(WIN(e + k * 0x14, 0xA4C), 0x200 + k * 0x40, d + (0xB4 + k * 0x22), 0, 0, 0);
+        WIN_TO(WIN(e + k * 0x14, 0xA4C), 0x13, d + (0xB4 + k * 0x22), 0, 0, 0x80, k + 10);
     }
 }
 
-/* 0x003D8A70, 0x224 bytes. */
+/* 0x003D8A70, 0x224 bytes, matching. */
 void func_003D8A70(void)
 {
     u8 *e = EDIT();
@@ -261,38 +275,43 @@ void func_003D8A70(void)
 
     FRAMES(e) = 0xC;
     for (k = 0; k < 2; k++) {
-        WindowAnim *w = WIN(e, 0x9E8) + k;
-        short x = -0xF8 - (short)(k * 0x100 / 10), y = 0x48 + k * 0x2A;
+        short x = -0xF8 - k * 0x100 / 10;
 
-        WIN_SET(w, x, y, 0, 0, 0);
-        WIN_TO(w, 8, y, 0, 0, 0x80, k + 10);
+        WIN_SET(WIN(e + k * 0x14, 0x9E8), x, 0x48 + k * 0x2A, 0, 0, 0);
+        WIN_TO(WIN(e + k * 0x14, 0x9E8), 8, 0x48 + k * 0x2A, 0, 0, 0x80, k + 10);
     }
     WIN_SET(WIN(e, 0xA10), -0x147, 0xA4, 0, 0, 0);
     WIN_TO(WIN(e, 0xA10), 0x10, 0xA4, 0, 0, 0x80, 0xD);
     WIN_SET(WIN(e, 0x9C0), 0x2D8, 0x8A, 0xD8, 0x48, 0);
     WIN_TO(WIN(e, 0x9C0), 0xF6, 0x8A, 0xD8, 0x48, 0x80, 0xC);
     for (k = 0; k < 4; k++) {
-        WindowAnim *w = WIN(e, 0xA4C) + k;
-        short y = (k == 0 ? -1 : 0) + 0xD6 + k * 0x22;
+        int d;
 
-        WIN_SET(w, 0x200 + k * 0x40, y, 0, 0, 0);
-        WIN_TO(w, 0x13, y, 0, 0, 0x80, k + 10);
+        switch (k) {
+        case 0:
+            d = -1;
+            break;
+        default:
+            d = 0;
+            break;
+        }
+        WIN_SET(WIN(e + k * 0x14, 0xA4C), 0x200 + k * 0x40, d + (0xD6 + k * 0x22), 0, 0, 0);
+        WIN_TO(WIN(e + k * 0x14, 0xA4C), 0x13, d + (0xD6 + k * 0x22), 0, 0, 0x80, k + 10);
     }
 }
 
-/* 0x003D8CA0, 0xE8 bytes. Eleven lines (the last one lower) slide in. */
+/* 0x003D8CA0, 0xE8 bytes, matching. Eleven lines (the last one lower) slide in. */
 void func_003D8CA0(void)
 {
-    u8 *e = EDIT(), *p;
+    u8 *e = EDIT();
     int k;
 
     FRAMES(e) = 0xC;
-    for (k = 0, p = e; k < 11; k++, p += sizeof(WindowAnim)) {
-        WindowAnim *w = WIN(p, 0xAB0);
+    for (k = 0; k < 11; k++) {
         short y = k == 10 ? 0x148 : 0x37 + k * 0x1A, x = -0x78 - k * 0x40;
 
-        WIN_SET(w, x, y, 0, 0, 0);
-        WIN_TO(w, 0x10, y, 0, 0, 0x80, 0xC);
+        WIN_SET(WIN(e + k * 0x14, 0xAB0), x, y, 0, 0, 0);
+        WIN_TO(WIN(e + k * 0x14, 0xAB0), 0x10, y, 0, 0, 0x80, 0xC);
     }
     SIDE_IN(e);
 }
@@ -338,7 +357,7 @@ void func_003D8F70(void)
     WIN_TO(WIN(e, 0xA38), 0x100, 0xDD, 0, 0, 0, 5);
 }
 
-/* 0x003D9080, 0xBC bytes. */
+/* 0x003D9080, 0xBC bytes, matching. */
 void func_003D9080(void)
 {
     u8 *e = EDIT();
@@ -346,8 +365,20 @@ void func_003D9080(void)
 
     FRAMES(e) = 5;
     WIN_TO(WIN(e, 0x9C0), 0x2EC, 0x67, 0xEC, 0x48, 0, 5);
-    for (k = 0; k < 5; k++)
-        WIN_TO(WIN(e, 0xA4C) + k, 0x200, (k == 1 || k == 0 ? -1 : 0) + 0xB4 + k * 0x22, 0, 0, 0, 5);
+    for (k = 0; k < 5; k++) {
+        int d;
+
+        switch (k) {
+        case 0:
+        case 1:
+            d = -1;
+            break;
+        default:
+            d = 0;
+            break;
+        }
+        WIN_TO(WIN(e + k * 0x14, 0xA4C), 0x200, d + (0xB4 + k * 0x22), 0, 0, 0, 5);
+    }
 }
 
 /* 0x003D9140, 0x104 bytes, matching. */
@@ -420,7 +451,12 @@ extern int g_007BEC38;                   /* frames shown (-1: none) */
 extern int g_007BEC38[];
 #define g_007BEC38 (g_007BEC38[0])
 #endif
+#ifdef SW2E_PC
 extern int g_007BEC3C;                   /* its kind (1 and 3: additive) */
+#else
+extern int g_007BEC3C[];                 /* its kind (1 and 3: additive) */
+#define g_007BEC3C (g_007BEC3C[0])
+#endif
 #ifdef SW2E_PC
 extern ps2ptr g_007BEC40_a;                   /* its textures */
 #define g_007BEC40 ((u8 *)PS2_PTR(g_007BEC40_a))
@@ -442,21 +478,23 @@ extern u16 g_0050074C[];
 #define g_0050074C (g_0050074C[0])
 #endif
 
-/* 0x003DA8D0, 0x188 bytes. Draws it (fading in over 12 frames, out after 32). */
+/* 0x003DA8D0, 0x188 bytes, matching. Draws it (fading in over 12 frames, out after 32). */
 void func_003DA8D0(void)
 {
-    int t, base, a;
+    int t, f, a;
     u64 *p;
 
-    if (g_007BEC38 == -1 || g_007BEC40 == 0)
-        return;
     t = g_007BEC38;
-    base = g_007BEC3C * 0xF;
+    if (t == -1)
+        return;
+    if (g_007BEC40 == 0)
+        return;
+    f = t / 4 % 0xF + g_007BEC3C * 0xF;
     a = 0x80;
-    if (g_007BEC38 < 0xC)
-        a = (g_007BEC38 << 7) / 0xC;
-    else if (g_007BEC38 > 0x1F)
-        a = 0x80 - (g_007BEC38 - 0x20) * 0x80 / 0x18;
+    if (t < 0xC)
+        a = (t << 7) / 0xC;
+    else if (t >= 0x20)
+        a = 0x80 - (t - 0x20) * 0x80 / 0x18;
     if (a < 0)
         a = 0;
     if (g_007BEC3C == 1 || g_007BEC3C == 3) {
@@ -465,7 +503,7 @@ void func_003DA8D0(void)
         p[3] = 0x43;
         func_00105230((unsigned char *)(p), 4);
     }
-    func_001ABE40(g_007BEC40, t / 4 % 0xF + base, 0, 0, 0, 0x200, 0x180, a, 4, 0);
+    func_001ABE40(g_007BEC40, f, 0, 0, 0, 0x200, 0x180, a, 4, 0);
     p = (u64 *)(func_001050F0());
     p[2] = 0x8000000044ULL;
     p[3] = 0x43;
@@ -1019,19 +1057,25 @@ void func_003DC110(void)
 /* 0x003DC180, 0x14C bytes. Line `line`'s rectangle in box `k` (each line 2 frames late). */
 void func_003DC180(int k, int line, Box5 *out)
 {
-    LineBox *b = &g_007BEC50[k];
-    int t = b->t + (line - 1) * -2;
+    int t;
+    int step;
 
+    t = g_007BEC50[k].t - (line - 1) * 2;
+    step = g_007BEC50[k].step;
     if (t < 0)
         t = 0;
-    if (b->step < t)
-        t = b->step;
-    *out = b->cur;
-    if (b->lines > 1) {
-        if (b->state == 1)
-            func_003DBB90(out, b, t, b->step);
-        else if (b->state == 3)
-            func_003DBDF0(out, b, t, b->step);
+    if (step < t)
+        t = step;
+    out->x = g_007BEC50[k].cur.x;
+    out->y = g_007BEC50[k].cur.y;
+    out->w = g_007BEC50[k].cur.w;
+    out->h = g_007BEC50[k].cur.h;
+    out->a = g_007BEC50[k].cur.a;
+    if (g_007BEC50[k].lines > 1) {
+        if (g_007BEC50[k].state == 1)
+            func_003DBB90(out, &g_007BEC50[k], t, step);
+        else if (g_007BEC50[k].state == 3)
+            func_003DBDF0(out, &g_007BEC50[k], t, step);
     }
 }
 

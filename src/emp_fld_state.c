@@ -1155,12 +1155,13 @@ int func_00360C00(void)
         units[s] = func_0033F7D0(s, 1);
         bases[s] = func_003531F0(s);
     }
+    v = 0;
     if (count[1] * 5 < count[0])
-        v = 0x32;
+        v += 0x32;
     else if (count[0] * 5 < count[1])
-        v = -0x32;
+        v -= 0x32;
     else
-        v = count[0] * 0x32 / 90000 - count[1] * 0x32 / 90000;
+        v = v + count[0] * 0x32 / 90000 - count[1] * 0x32 / 90000;
     if (units[1] * 3 < units[0])
         v += 0x32;
     else if (units[0] * 3 < units[1])

@@ -26,7 +26,7 @@ extern u32 g_0045D414;                   /* (small data) the first free trail */
 extern int g_0045CD98;                   /* (small data) free trails */
 
 /* 0x002083E0, 0x88 bytes, matching. The four Catmull-Rom weights for `t` (0-1). */
-void func_002083E0(float t, float *w)
+static void func_002083E0(float t, float *w)
 {
     float t2 = t * t, t3 = t * t2;
 

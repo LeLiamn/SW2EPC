@@ -9,8 +9,19 @@
  */
 
 #define SW2E_FILE_SOUND_POINTS_C
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_002D6A40   /* the original callers here see it this way */
+#define SW2E_OWN_PROTO_func_002D6AE0
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+int func_002D6A40(unsigned char *);
+int func_002D6AE0(unsigned char *, int);
+#define CELL_ARG(c) (c)
+#else
+#define CELL_ARG(c) PS2_ADDR(c)
+#endif
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -252,7 +263,7 @@ void func_002A6D50(u8 *obj, u8 *rec)
     }
 }
 
-/* 0x002A7560, 0x284 bytes. The battle's music each frame (not while 0x0032E7B0 holds it; in
+/* 0x002A7560, 0x284 bytes, matching. The battle's music each frame (not while 0x0032E7B0 holds it; in
  * story battles only when 0x0020E140 / 0x0020E170 allow): the tune of the area cell under the
  * listener (0x002D6A40 / 0x002D6AE0), unless a story tune (0x002A72B0) or a flickering light
  * (0x002A71A0) takes over; cells of kind 2 then have a second tune, others none (0xFF); then the
@@ -261,10 +272,9 @@ void func_002A7560(void)
 {
     int v;
     int k;
-    float xz[4];
-    u8 *l;
-    u8 cell[2];
+    struct { float xz[3]; u8 cell[2]; } s;
     u8 *m;
+    u8 *l;
 
     if ((*(u32 *)(g_00669D60 + 0x200) & 0x8000000) != 0 && func_0020E140() == 0
         && func_0020E170() == 0)
@@ -273,17 +283,17 @@ void func_002A7560(void)
         return;
     m = g_0074B7F8;
     l = g_007732B0;
-    func_00191200(xz, (void *)PS2_PTR(*(u32 *)(l + 0x90)));
-    cell[0] = (u8)((int)xz[0] / 5000);
-    cell[1] = (u8)((int)xz[1] / 5000);
-    k = func_002D6A40(PS2_ADDR(cell));
+    func_00191200(s.xz, (void *)PS2_PTR(*(u32 *)(l + 0x90)));
+    s.cell[0] = (u8)((int)s.xz[0] / 5000);
+    s.cell[1] = (u8)((int)s.xz[1] / 5000);
+    k = func_002D6A40(CELL_ARG(s.cell));
     if (k == 0)
         return;
-    func_002A73F0(m, music_id_sw(func_002D6AE0(PS2_ADDR(cell), 0)));
+    func_002A73F0(m, music_id_sw(func_002D6AE0(CELL_ARG(s.cell), 0)));
     v = func_002A72B0(PS2_ADDR(m), PS2_ADDR(l), 0);
     if (func_002A71A0(m, l, v) == 0) {
         if (k == 2)
-            v = music_id_sw(func_002D6AE0(PS2_ADDR(cell), 1));
+            v = music_id_sw(func_002D6AE0(CELL_ARG(s.cell), 1));
         else
             v = 0xFF;
         func_002A6FF0(m, v);

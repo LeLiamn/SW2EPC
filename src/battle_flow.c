@@ -168,7 +168,7 @@ void func_00182F50(u8 *e)
 }
 
 /* 0x00182FF0, 0x20 bytes, matching. */
-void func_00182FF0(u8 *d, u8 *s)
+static void func_00182FF0(u8 *d, u8 *s)
 {
     d[0] = s[0];
     d[1] = s[1];
@@ -176,10 +176,32 @@ void func_00182FF0(u8 *d, u8 *s)
     d[3] = 0;
 }
 
-/* 0x00183010, 0x38 bytes. Queues script event `s` (queue `k`). */
+/* 0x00183010, 0x38 bytes, matching. Queues script event `s` (queue `k`). */
 void func_00183010(u8 *s, int k)
 {
     func_00182FF0(k != 0 ? g_005BC3A4 : g_005BC3A0, s);
+}
+
+/* 0x00183050, 0xDC bytes, matching. */
+void func_00183050(int param_1)
+{
+    u8 *t = (u8 *)&g_005BA7CC_a;
+    u8 *r, *o;
+    u8 *c = (u8 *)PS2_PTR(param_1);
+
+    r = (u8 *)PS2_PTR(*(u32 *)t + *(int *)PS2_PTR(*(u32 *)t + c[2] * 4 + 0xC));
+    o = (u8 *)PS2_PTR(*(int *)PS2_PTR(*(u32 *)(t + 0x10) + c[2] * 4));
+    if (c[3] < 7)
+        func_0019A4F0(o, 2);
+    if ((o[1] & 3) == 0) {
+        r[0] &= 0xFC;
+    } else {
+        if (r[5] > 0)
+            func_00182FF0(g_005BC3A0, c);
+        else if (c[0] & 0x40)
+            func_002D6D70();
+        r[0] |= 2;
+    }
 }
 
 /* 0x001833C0, 0x48 bytes, matching. */
