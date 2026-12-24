@@ -92,68 +92,97 @@ void func_001E9960(void)
     g_0045D40C = 0;
 }
 
-/* 0x001E9980, 0x3A8 bytes. Takes the next subtitle of the file: its frames, then its text cut
+/* 0x001E9980, 0x3A8 bytes, matching. Takes the next subtitle of the file: its frames, then its text cut
  * into lines ('\n') and parts ("[name:words]" pieces and plain text between them), skipping the
  * two-byte (Shift-JIS) characters and button icons (0xF0 xx). */
+/* The state above as one object (the original reaches it as one). */
+typedef struct {
+    struct { u32 text, said, x; } part[2][22];
+    u32 w210, w214;
+    u8 pad218[0x18];
+    u8 count[2];
+    u8 pad232[0x12];
+    u32 w244, w248, w24C;
+} SubFile;
+extern SubFile s_00731390;
+#define SUB_ s_00731390
+#define ST(u, k) SUB_.part[u][k].text
+#define SS(u, k) SUB_.part[u][k].said
+#define SC(u) SUB_.count[u]
+#pragma push
+#pragma opt_unroll_loops on
 void func_001E9980(void)
 {
-    u8 *f = (u8 *)PS2_PTR(g_0045D40C);
-    u32 *t = (u32 *)(f + (SUB32(0x248) & ~3u));
-    u8 *s, *p, c;
-    int n = 1, u, k;
+    u8 c;
+    int n;
+    u8 *s;
+    u8 *p;
+    u32 *t;
+    int i;
+    int k;
+    u8 u;
+    u8 *f;
+    u32 o;
 
-    SUB32(0x210) = t[0];
-    s = f + SUB32(0x24C);
-    SUB32(0x248) += 8;
-    SUB32(0x214) = t[1];
+    n = 1;
+    o = SUB_.w248;
+    f = (u8 *)PS2_PTR(g_0045D40C);
+    t = (u32 *)(f + (o & ~3u));
+    SUB_.w210 = t[0];
+    SUB_.w214 = t[1];
+    s = f + SUB_.w24C;
+    SUB_.w248 = o + 8;
     for (p = s; *p != 0; p++)
         n++;
-    SUB32(0x24C) += n;
-    for (u = 0; u < 2; u++) {
+    SUB_.w24C += n;
+    for (i = 0; i < 2; i++) {
         for (k = 0; k < 0x16; k++) {
-            SUB_TEXT(u, k) = 0;
-            SUB_SAID(u, k) = 0;
+            ST(i, k) = 0;
+            SS(i, k) = 0;
         }
     }
-    SUB_COUNT(1) = 0;
-    SUB_COUNT(0) = *s != '[';
     u = 0;
-    if (SUB_COUNT(0))
-        SUB_TEXT(0, 0) = PS2_ADDR(s);
-    p = s;
-    while (*p != 0) {
-        c = *p;
-        if ((c >= 0x80 && c <= 0x9F) || (c >= 0xE0 && c <= 0xEF) || (c >= 0xFA && c <= 0xFC)) {
-            p += 2;
+    SC(0) = 0;
+    SC(1) = 0;
+    if (*s != '[') {
+        ST(0, 0) = PS2_ADDR(s);
+        SC(0)++;
+    }
+    while (*s != 0) {
+        c = *(volatile u8 *)s;               /* (read again by the original) */
+
+        if ((!(c < 0x80) && c <= 0x9F) || (!(c < 0xE0) && c <= 0xEF) || (!(c < 0xFA) && c <= 0xFC)) {
+            s += 2;
         } else if (c == 0xF0) {
-            p += 2;
+            s += 2;
         } else if (c == '[') {
-            *p++ = 0;
-            SUB_TEXT(u, SUB_COUNT(u)) = PS2_ADDR(p);
+            *s++ = 0;
+            ST(u, SC(u)) = PS2_ADDR(s);
         } else if (c == ':') {
-            *p++ = 0;
-            SUB_SAID(u, SUB_COUNT(u)) = PS2_ADDR(p);
+            *s++ = 0;
+            SS(u, SC(u)) = PS2_ADDR(s);
         } else if (c == ']') {
-            *p++ = 0;
-            SUB_COUNT(u)++;
-            if (SUB_GOES_ON(*p)) {
-                SUB_TEXT(u, SUB_COUNT(u)) = PS2_ADDR(p);
-                SUB_COUNT(u)++;
+            *s++ = 0;
+            SC(u)++;
+            if (SUB_GOES_ON(*s)) {
+                ST(u, SC(u)) = PS2_ADDR(s);
+                SC(u)++;
             }
         } else if (c == '\n') {
-            *p++ = 0;
-            u = (u + 1) & 0xFF;
-            if (SUB_GOES_ON(*p)) {
-                SUB_TEXT(u, SUB_COUNT(u)) = PS2_ADDR(p);
-                SUB_COUNT(u)++;
+            *s++ = 0;
+            u++;
+            if (SUB_GOES_ON(*s)) {
+                ST(u, SC(u)) = PS2_ADDR(s);
+                SC(u)++;
             }
         } else {
-            p++;
+            s++;
         }
     }
     func_001EA090();
-    SUB32(0x244)++;
+    SUB_.w244++;
 }
+#pragma pop
 
 /* 0x001EA650, 0x2C bytes, matching. */
 void func_001EA650(void)

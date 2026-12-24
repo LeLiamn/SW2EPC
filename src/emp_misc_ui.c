@@ -220,12 +220,6 @@ void func_003DB480(int a, int b)
     func_003DB400(a, 0, b);
 }
 
-/* 0x003DBB50, 0x38 bytes. */
-void func_003DBB50(int k, int a, int b, int c)
-{
-    func_003DB9F0(g_007BEC50[0] + k * 0x58, a, b, c);
-}
-
 /* 0x003DC030, 0x8 bytes, matching. */
 void func_003DC030(void)
 {
@@ -234,12 +228,6 @@ void func_003DC030(void)
 /* 0x003DC080, 0x8 bytes, matching. */
 void func_003DC080(void)
 {
-}
-
-/* 0x003DC0E0, 0x28 bytes. */
-void func_003DC0E0(int k, int a, int b)
-{
-    func_003DBB50(k, 1, a, b);
 }
 
 /* 0x003DC2D0, 0x30 bytes, matching. Whether window `k` is busy (not closed). */

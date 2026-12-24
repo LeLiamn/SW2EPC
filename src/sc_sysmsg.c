@@ -80,7 +80,7 @@ extern u8 g_005BBF18[];                  /* the message window */
 extern char g_005BBF20[];                /* its text */
 extern u16 g_005BC3A8[0x40][4];          /* the message requests */
 extern u8 g_005BA690[];                  /* the scenario object (the requests at +0x1D18) */
-extern u32 g_005BA7BC;                   /* the last officer kind that spoke */
+extern u32 g_005BA7BC[];                 /* the last officer kind that spoke */
 extern u8 g_00669D60[];                  /* the settings */
 extern u8 g_00669FAE[];
 extern const char *g_0042E260[];         /* the sides' army names */
@@ -232,7 +232,7 @@ static u32 func_0023C190(u8 *o)
 
 /* 0x0023C300, 0x104 bytes, matching. Whether officer `a` has a special line for officer `b` (its line
  * number moves by three for each table step). */
-int func_0023C300(int *line, u8 *a, u8 *b)
+static int func_0023C300(int *line, u8 *a, u8 *b)
 {
     u32 ka, kb, k;
 
@@ -885,65 +885,166 @@ void func_0023E620(u8 *box, u8 *w, char *text, u16 *a)
     show_line(box, w, o, 1, 0, p[0x79]);
 }
 
-void func_0023E1D0(u8 *box, u8 *w, char *text, u16 *a);
+/* 0x0023E1D0, 0x450 bytes. Request 2: an officer's comment. Picks, among the 0x47
+ * battle bases, an active allied unit of the speaker's side (a[0] -> 0x35DCD0) holding a base other
+ * than the last one commented (0x5BA7BC), by rolls; chooses the line (0x23C300, else 5/6/7),
+ * points the camera? at the unit (0x183670) and shows the line. */
+void func_0023E1D0(u8 *box, u8 *w, char *text, u16 *a)
+{
+    u8 *me;
+    u8 *po;
+    u8 *u;
+    u8 *o;
+    u8 **g;
+    u8 *x;
+    u8 *xo;
+    u32 side;
+    u32 f;
+    u32 k;
+    int line;
+    int picked;
+    u32 i;
 
-/* 0x0023E840, 0x2C0 bytes. Runs message request `t[2]` (timer `t`); whether it is done. */
+    if ((SETTINGS_FLAGS & 0x4000000) != 0)
+        return;
+    me = func_0035DCD0(a[0]);
+    po = PS2_LOADP(u8 *, (me + 8));
+    side = me[0x79];
+    u = 0;
+    picked = 0;
+    for (g = (u8 **)g_006A1D58, i = 0; i < 0x47; i++, g = (u8 **)((u8 *)g + 0x68)) {
+        if ((((u32 *)g)[0x19] & 1) == 0)
+            continue;
+        x = PS2_LOADP(u8 *, g);
+        f = UNIT_FLAGS(x);
+        if ((f & 0x30) != 0)
+            continue;
+        if ((f & 0x180) != 0)
+            continue;
+        if (!((f & 1) != 0 && ((f & 0x8C40002) != 0) ^ 1))
+            continue;
+        if (side != x[0x79])
+            continue;
+        if ((f & 0x400) == 0)
+            continue;
+        xo = PS2_LOADP(u8 *, (x + 8));
+        if (g_005BA7BC[0] == xo[6])
+            continue;
+        o = xo;
+        u = x;
+        line = 0xF;
+        if (func_0023C300(&line, xo, po) != 0 && RANDOM() % 100 < 40) {
+            picked = 1;
+            break;
+        }
+        if ((UNIT_FLAGS(x) & 0x200) != 0 && RANDOM() % 100 < 40)
+            break;
+        if ((u32)((PS2_LOADP(u8 *, (x + 8)) - g_005BA6A0) / 0x2C) < 40 && RANDOM() % 100 < 40)
+            break;
+        if (RANDOM() % 100 < 20)
+            break;
+    }
+    if (u == 0)
+        return;
+    if (!picked) {
+        line = 0xF;
+        if (func_0023C300(&line, o, po) == 0) {
+            if (o[4] < po[4])
+                line = 5;
+            else
+                line = (RANDOM() & 1) != 0 ? 6 : 7;
+        }
+    }
+    k = line_kind(o);
+    if (k >= 0x2A)
+        return;
+    if (!say_line(w, text, k, line))
+        return;
+    if ((*(u32 *)(u + 0x84) & 0x8000) == 0)
+        func_00183670(PS2_ADDR((float *)unit_pos(u)));
+    W(w, 0x14C) = 1;
+    W(w, 0x114) = (o - g_005BA6A0) / 0x2C;
+    W(w, 0x11C) = o[6];
+    W(w, 0x120) = 1;
+    W(w, 0x118) = 0;
+    W(w, 0x124) = 0;
+    W(w, 0x130) = u[0x79];
+    g_005BA7BC[0] = o[6];
+    func_0022EF90(box, W(w, 0x110), 1);
+}
+
+#ifndef SW2E_PC
+/* The message window (its text at +0x8) and the scenario object, as the original sees them. */
+typedef struct {
+    u8 head[8];
+    char text[256];
+} MsgWindowView;
+extern MsgWindowView g_005BBF18_w;
+extern struct { u8 b[0x2000]; } g_005BA690_o;
+#endif
+
+/* 0x0023E840, 0x2C0 bytes, matching. Runs message request `t[2]` (timer `t`); whether it is done. */
 int func_0023E840(u8 *t)
 {
+#ifdef SW2E_PC
     u16 *r = g_005BC3A8[t[2]];
     u8 *w = g_005BBF18;
     char *s = g_005BBF20;
-    u16 *a = r + 1;
+#else
+    u16 *r = (u16 *)((u8 *)&g_005BA690_o + t[2] * 8 + 0x1D18);
+    u8 *w = (u8 *)&g_005BBF18_w;
+    char *s = (char *)w + 8;
+#endif
 
     func_00120928(s, g_0043D410);
     switch (r[0]) {
     case 1:
-        func_0023E620(t, w, s, a);
+        func_0023E620(t, w, s, r + 1);
         break;
     case 2:
-        func_0023E1D0(t, w, s, a);
+        func_0023E1D0(t, w, s, r + 1);
         break;
     case 3:
-        func_0023DDE0(t, w, s, (short *)a);
+        func_0023DDE0(t, w, s, (short *)(r + 1));
         break;
     case 4:
-        func_0023DBE0(t, w, s, a);
+        func_0023DBE0(t, w, s, r + 1);
         break;
     case 5:
-        func_0023DB80(t, w, a);
+        func_0023DB80(t, w, r + 1);
         break;
     case 6:
-        func_0023D8D0(t, w, s, a);
+        func_0023D8D0(t, w, s, r + 1);
         break;
     case 7:
-        func_0023D710(t, w, s, a);
+        func_0023D710(t, w, s, r + 1);
         break;
     case 8:
-        func_0023D500(t, w, s, a);
+        func_0023D500(t, w, s, r + 1);
         break;
     case 9:
-        func_0023D2B0(t, w, s, a);
+        func_0023D2B0(t, w, s, r + 1);
         break;
     case 10:
-        func_0023D190(t, w, s, a);
+        func_0023D190(t, w, s, r + 1);
         break;
     case 0xB:
-        func_0023CF60(t, w, s, a);
+        func_0023CF60(t, w, s, r + 1);
         break;
     case 0xC:
-        func_0023CE60(t, w, s, a);
+        func_0023CE60(t, w, s, r + 1);
         break;
     case 0xD:
-        func_0023CD30(t, w, s, a);
+        func_0023CD30(t, w, s, r + 1);
         break;
     case 0xE:
-        func_0023CC50(t, w, s, a);
+        func_0023CC50(t, w, s, r + 1);
         break;
     case 0xF:
-        func_0023CA50(t, w, s, a);
+        func_0023CA50(t, w, s, r + 1);
         break;
     case 0x10:
-        func_0023C890(t, w, s, a);
+        func_0023C890(t, w, s, r + 1);
         break;
     case 0x11:
         func_0023C820(t, w, s);
@@ -952,10 +1053,10 @@ int func_0023E840(u8 *t)
         func_0023C770(t, w, s);
         break;
     case 0x13:
-        func_0023C6A0(t, a);
+        func_0023C6A0(t, r + 1);
         break;
     case 0x14:
-        if (func_0023C5D0(t, a) == 0)
+        if (func_0023C5D0(t, r + 1) == 0)
             return 0;
         break;
     }
@@ -1079,10 +1180,27 @@ void func_0023ED70(void)
     func_00102EC0(g_005BA6B8);
 }
 
-/* 0x0023ED90, 0x1B8 bytes. Loads the battle text file and finds its text tables (by offsets):
+#ifndef SW2E_PC
+/* The battle texts found in their file (0x005BA6B8). */
+typedef struct {
+    u8 *file;
+    u8 *announce;                    /* (+0x4) 0x005BA6BC */
+    u8 *markers;                     /* (+0x8) 0x005BA6C0 */
+    u8 *lines[0x2A];                 /* (+0xC) 0x005BA6C4: the officers' lines, by kind */
+    u8 *replies[0x11];               /* (+0xB4) 0x005BA76C: the reply groups */
+    u8 *more[3];                     /* (+0xF8) 0x005BA7B0 */
+    u32 last_kind;                   /* (+0x104) 0x005BA7BC */
+} BattleTexts;
+extern BattleTexts g_005BA6B8_o;
+#endif
+
+/* 0x0023ED90, 0x1B8 bytes, matching. Loads the battle text file and finds its text tables (by offsets):
  * announcements, markers, 42 officer kinds' lines, 17 reply groups and three more. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_0023ED90(void)
 {
+#ifdef SW2E_PC
     u8 *f = func_001026D0(1, 0x32, 0, 1, 0, 0, g_0043D478, 0x65E);
     int *t;
     u32 k;
@@ -1098,9 +1216,33 @@ void func_0023ED90(void)
         g_005BA76C[k] = (u8 *)t + t[k * 2];
     g_005BA7B0_SET(f + *(int *)(f + 0x24));
     g_005BA7B4_SET(f + *(int *)(f + 0x2C));
-    g_005BA7BC = 0x40;
+    g_005BA7BC[0] = 0x40;
     g_005BA7B8_SET(f + *(int *)(f + 0x34));
+#else
+    BattleTexts *o = (BattleTexts *)(u8 *)&g_005BA6B8_o;
+    u8 *f;
+    int *h;
+    int *t;
+    u32 k;
+
+    f = func_001026D0(1, 0x32, 0, 1, 0, 0, g_0043D478, 0x65E);
+    o->file = f;
+    h = (int *)(f + 4);
+    o->announce = f + h[0];
+    o->markers = f + h[2];
+    t = (int *)(f + h[4]);
+    for (k = 0; k < 0x2A; k++)
+        o->lines[k] = (u8 *)t + t[k * 2];
+    t = (int *)(f + h[6]);
+    for (k = 0; k < 0x11; k++)
+        o->replies[k] = (u8 *)t + t[k * 2];
+    o->more[0] = f + h[8];
+    o->more[1] = f + h[10];
+    o->more[2] = f + h[12];
+    o->last_kind = 0x40;
+#endif
 }
+#pragma pop
 
 /* ---- the battle message window's set-up (0x0022F730) ---- */
 

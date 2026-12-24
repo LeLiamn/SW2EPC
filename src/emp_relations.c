@@ -309,35 +309,58 @@ void func_003E0E70(int k, int x, int y, int a, int b, int p5)
     func_001ABE40(func_0030D7D0(), s, x, y, a, -1, -1, b, p5, 0);
 }
 
-/* 0x003E0F30, 0x328 bytes. Draws the relations list. */
+/* 0x003E0F30, 0x328 bytes, matching. Draws the relations list. */
 void func_003E0F30(void)
 {
-    int x = g_007BF680.x, y = g_007BF680.y, n = g_007BF680.count, i;
+    int i;
     char buf[16];
     u64 *pk;
+    char *list;
+    int cnt;
+    int x;
+    int y;
+    int f;
+    int n;
+    u32 r;
+    int xx;
 
-    if (g_007BF680.shown < g_007BF680.count) {
-        func_001A3460(g_007BF680.x + 0xC0, g_007BF680.y - 0x10, g_007BF680.z, g_007BF680.w, 0x9E,
-                      0x80, n, 7, g_007BF680.top - g_007BF680.cursor, g_007BF680.flag);
+    cnt = g_007BF680.count;
+    x = g_007BF680.x;
+    y = g_007BF680.y;
+    list = (char *)g_007BF680.list;
+    if (g_007BF680.shown < cnt)
         n = g_007BF680.shown;
-    }
+    else
+        n = cnt;
+    if ((u8)(g_007BF680.shown < cnt))
+        func_001A3460(x + 0xC0, y - 0x10, g_007BF680.z, g_007BF680.w, 0x9E, 0x80, cnt, 7,
+                      g_007BF680.top - g_007BF680.cursor, g_007BF680.flag);
     FONT_SIZE(16.0f);
     for (i = 0; i < n; i++, y += 0x12) {
-        u8 f = g_007BF680.list[i + (g_007BF680.top - g_007BF680.cursor)];
-        int r = func_002F9C90(g_007BF680.force, f);
-
+        f = list[i + (g_007BF680.top - g_007BF680.cursor)];
+        r = func_002F9C90(g_007BF680.force, f);
         func_003E0E70(r, x, y, g_007BF680.z, 0x80, g_007BF680.flag);
         if (g_007BF680.cursor == i)
             func_002C7A30(x, y, g_007BF680.z, 0xC0, 0x10, 0, g_007BF680.flag);
-        FONT_COLOUR(6);
+        g_0056CCA4[0] = 6;
+        xx = x + 0x10;
+        g_0056CCA4[1] = 6;
+        g_0056CCA4[2] = 6;
+        g_0056CCA4[3] = 6;
         FONT_SIZE(16.0f);
-        func_00146B40((const unsigned char *)(func_002F8DB0(f)), x + 0x10, y, 0x48, 0x10, g_007BF680.flag, 0);
+        func_00146B40((const unsigned char *)(func_002F8DB0(f)), xx, y, 0x48, 0x10,
+                      g_007BF680.flag, 0);
         FONT_SIZE(16.0f);
-        FONT_COLOUR(5);
+        g_0056CCA4[0] = 5;
+        g_0056CCA4[1] = 5;
+        g_0056CCA4[2] = 5;
+        g_0056CCA4[3] = 5;
         if (r == 1) {
-            func_001ABEA0(func_0030D7D0(), 300, x + 0x60, y - 2, 0, 0x38, 0x14, 0, 0, 0x38, 0x14, 0x80, 1, 0);
+            xx = x + 0x60;
+            func_001ABEA0(func_0030D7D0(), 300, xx, y - 2, 0, 0x38, 0x14, 0, 0, 0x38, 0x14, 0x80, 1, 0);
+            xx = x + 0x9C;
             func_001204B0(buf, g_0045C598, func_002F9D50(g_007BF680.force, f));
-            TEXT_AT(16.0f, buf, x + 0x9C, y, g_007BF680.flag, 0, 6);
+            TEXT_AT(16.0f, buf, xx, y, g_007BF680.flag, 0, 6);
         }
     }
     pk = (u64 *)(func_001050F0());

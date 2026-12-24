@@ -1637,32 +1637,20 @@ void func_002C65C0(int param_1, int param_2, int param_3, int param_4, int param
     func_00105230((u8 *)PS2_PTR(uVar1), param_5);
 }
 
-/* 0x002CA590, 0xA8 bytes. */
-void func_002CA590(int param_1, int *param_2)
+/* 0x002CA590, 0xA8 bytes, matching. The ten figures of officer `i` for a status page: level (from 1), then
+ * nine values. */
+void func_002CA590(int i, int *out)
 {
-    int iVar2;
-    u32 uVar1;
-
-    uVar1 = func_002F41E0(param_1);
-    *param_2 = (uVar1 & 0xFF) + 1;
-    iVar2 = func_002F34E0(param_1);
-    param_2[1] = iVar2;
-    iVar2 = func_002F39F0(param_1);
-    param_2[2] = iVar2;
-    iVar2 = func_002F4C40(param_1);
-    param_2[3] = iVar2;
-    iVar2 = func_002F4DD0(param_1);
-    param_2[4] = iVar2;
-    iVar2 = func_002F4F60(param_1);
-    param_2[5] = iVar2;
-    iVar2 = func_002F50F0(param_1);
-    param_2[6] = iVar2;
-    iVar2 = func_002F5280(param_1);
-    param_2[7] = iVar2;
-    iVar2 = func_002F5410(param_1);
-    param_2[8] = iVar2;
-    iVar2 = func_002F55A0(param_1);
-    param_2[9] = iVar2;
+    out[0] = (func_002F41E0(i) & 0xFF) + 1;
+    out[1] = func_002F34E0(i);
+    out[2] = func_002F39F0((int)i);
+    out[3] = func_002F4C40(i);
+    out[4] = func_002F4DD0(i);
+    out[5] = func_002F4F60(i);
+    out[6] = func_002F50F0(i);
+    out[7] = func_002F5280(i);
+    out[8] = func_002F5410(i);
+    out[9] = func_002F55A0(i);
 }
 
 /* 0x002CA640, 0xE4 bytes, matching. */

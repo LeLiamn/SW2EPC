@@ -1772,293 +1772,119 @@ void func_002CD2C0(int param_1, int param_2, int param_3, int param_4, int param
 
 
 
-/* 0x002D07E0, 0x5E0 bytes. */
-
-void func_002D07E0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, u32 *param_9, int param_10)
-
+/* 0x002D07E0, 0x5E0 bytes, matching. A mount's sheet at (x, y) on layer `layer`: its name, picture (`kind` 0
+ * from the pack `tex`, 1 from the pictures at `tex`), type, level + 1, value, the 3 bars (speed,
+ * endurance, temper ?) and up to 2 skills; from the owned mount `rec` (0x24 bytes) or from the
+ * shop's mount `id` (0x10 more with `more`); `mark` adds the word 0x2C above. */
+#define SHEET_COLOUR(c) \
+    (*(u32 *)(g_0056CCA4 + 0x0) = (c), *(u32 *)(g_0056CCA4 + 0x4) = (c), \
+     *(u32 *)(g_0056CCA4 + 0x8) = (c), *(u32 *)(g_0056CCA4 + 0xC) = (c))
+#define SHEET_SIZE(s) (*(float *)(g_0056CCA4 + 0x1C) = (s), *(float *)(g_0056CCA4 + 0x20) = (s))
+#ifdef SW2E_PC
+#define SHEET_NUMBER(t, x, y, size, l, a, b) func_002C5020(size, t, x, y, l, a, b)
+#define SHEET_BAR(x, y, v) func_001A85D0(v, 0, 1.0f, x, y, 0, 10, 10, 0x60, layer)
+#else
+#define SHEET_NUMBER func_002C5020
+#define SHEET_BAR(x, y, v) func_001A85D0(x, y, 0, 10, 10, 0x60, layer, v, 0, 1.0f)
+#endif
+extern char g_00442198[];
+void func_002D07E0(int s, int tex, int kind, int x, int y, int layer, int id, int more, u32 *rec, int mark)
 {
+    float bar[4];
+    char text[0x80];
+    u32 skill[4];
+    int j;
+    const u8 *name;
+    u8 *r;
+    int y1;
+    int look;
+    int pic;
+    int type;
+    int level;
+    u32 value;
+    float *b;
+    int i;
+    int y2;
+    int n;
+#ifndef SW2E_PC
+    void func_002C5020(char *, int, int, float, int, int, int);
+    void func_001A85D0(int, int, int, int, int, int, int, float, float, float);
+    int func_003DD550(int);
+    int func_003DD4F0(int);
+#endif
 
-    float afStack_10[4];
+    if (rec != 0) {
+        u8 has;
 
-    u8 auStack_90[128];
-
-    u32 auStack_a0[4];
-
-    int bVar1;
-
-    u8 * iStack_c0;
-
-    int iVar10;
-
-    int iVar11;
-
-    u8 * iVar3;
-
-    int iVar7;
-
-    int iVar9;
-
-    float * pfVar8;
-
-    u32 * puVar5;
-
-    int uStack_d0;
-
-    u32 uStack_e0;
-
-    u32 uStack_f0;
-
-    u32 uVar2;
-
-    u32 uVar4;
-
-    u32 uVar6;
-
-    u32 unaff_s7_lo;
-
-
-
-  
-
-  if (param_9 == (u32 *)0x0) {
-
-    if (param_8 != 0) {
-
-      param_7 = param_7 + 0x10;
-
+        name = (u8 *)rec + 0x13;
+        if (kind == 0)
+            look = ((u8 *)rec)[5];
+        else if (kind == 1)
+            look = func_002CDF40(((u8 *)rec)[5]);
+        type = ((u8 *)rec)[6];
+        level = ((u8 *)rec)[8];
+        value = rec[0];
+        bar[0] = (float)((u8 *)rec)[10] / 100.0f;
+        bar[1] = (float)((u8 *)rec)[11] / 50.0f;
+        bar[2] = (float)(((u8 *)rec)[12] - 0x78) / 120.0f;
+        has = ((u8 *)rec)[13];
+        for (i = 0; i < 4; i++)
+            skill[i] = (has & 1 << i) != 0;
+    } else {
+        if (more != 0)
+            id += 0x10;
+        r = (u8 *)func_003DD3C0(id);
+        name = (const u8 *)func_003DD440(id);
+        if (kind == 0)
+            look = id;
+        else if (kind == 1)
+            look = func_002CDF40(id);
+        type = func_003DD550(id);
+        level = func_003DD4F0(id);
+        value = func_003DD4A0(id);
+        bar[0] = (float)*(short *)(r + 0xC) / 100.0f;
+        bar[1] = (float)(*(short *)(r + 0x10) + 1) / 6.0f;
+        bar[2] = (float)(*(short *)(r + 0x16) - 0x78) / 120.0f;
+        for (i = 0; i < 4; i++)
+            skill[i] = func_003DD5B0(id, i);
     }
-
-    iVar3 = func_003DD3C0(param_7);
-
-    iStack_c0 = func_003DD440(param_7);
-
-    uVar4 = param_7;
-
-    if ((param_3 != 0) && (uVar4 = unaff_s7_lo, param_3 == 1)) {
-
-      uVar4 = func_002CDF40(param_7);
-
+    pic = func_002D07A0(look);
+    func_002C7310(x, y, 0, 0xDA, 0xC2, 0x80, layer);
+    SHEET_COLOUR(6);
+    SHEET_SIZE(20.0f);
+    func_00146B40(name, x + 0x10, y + 8, 0xBA, 0x14, layer, 0);
+    SHEET_SIZE(16.0f);
+    SHEET_COLOUR(5);
+    if (kind == 0) {
+        if (rec != 0)
+            func_002CE0C0(tex, x + 0x10, y + 0x20, 0x68, 0x50, layer, (u8)pic);
+        else
+            func_002CE030(tex, x + 0x10, y + 0x20, 0x68, 0x50, layer, (u8)pic);
+    } else if (kind == 1) {
+        func_002CBEC0(tex + pic, x + 0x10, y + 0x20, 0, 0x68, 0x50, layer, 0x80);
     }
-
-    uStack_d0 = func_003DD550(param_7);
-
-    uStack_e0 = func_003DD4F0(param_7);
-
-    uStack_f0 = func_003DD4A0(param_7);
-
-    puVar5 = auStack_a0;
-
-    afStack_10[0] = (float)(int)*(short *)(iVar3 + 0xc) / 100.0f;
-
-    iVar7 = 0;
-
-    afStack_10[1] = (float)(*(short *)(iVar3 + 0x10) + 1) / 6.0f;
-
-    afStack_10[2] = (float)(*(short *)(iVar3 + 0x16) + -0x78) / 120.0f;
-
-    do {
-
-      uVar6 = func_003DD5B0(param_7,iVar7);
-
-      *puVar5 = uVar6;
-
-      iVar7 = iVar7 + 1;
-
-      puVar5 = puVar5 + 1;
-
-    } while (iVar7 < 4);
-
-  }
-
-  else {
-
-    iStack_c0 = (u8 *)PS2_PTR((int)PS2_ADDR(param_9) + 0x13);
-
-    if (param_3 == 0) {
-
-      uVar4 = (u32)*(u8 *)(((u8 *)param_9 + 5));
-
+    func_002CE110(s, x + 0x7C, y + 0x20, -1, -1, layer, (u8)type);
+    func_003B5750(1, x + 0x7C, y + 0x36, 0, layer);
+    func_001204B0(text, g_00442198, level + 1);
+    SHEET_NUMBER(text, x + 0xC4, y + 0x36, 16.0f, layer, 0, 6);
+    func_003B5750(2, x + 0x7C, y + 0x48, 0, layer);
+    func_001204B0(text, g_00442198, value);
+    SHEET_NUMBER(text, x + 0xC4, y + 0x5A, 16.0f, layer, 0, 6);
+    for (j = 0, y1 = 0x72, b = bar, y2 = 0x76; j < 3; j++, y1 += 0x12, b++, y2 += 0x12) {
+        func_002D6930(j + 2, x + 0x10, y + y1, 0, -1, -1, layer, 0x80);
+        SHEET_BAR(x + 0x50, y + y2, *b);
     }
-
-    else {
-
-      uVar4 = unaff_s7_lo;
-
-      if (param_3 == 1) {
-
-        uVar4 = func_002CDF40(*(u8 *)(((u8 *)param_9 + 5)));
-
-      }
-
+    n = 0;
+    for (i = 0; i < 4; i++) {
+        if (skill[i] != 0) {
+            func_003B57B0(i, x + (0x10 + n * 0x50), y + 0xA9, 0, layer, 0x80);
+            n++;
+            if (n > 1)
+                break;
+        }
     }
-
-    uStack_d0 = *(u8 *)(((u8 *)param_9 + 6));
-
-    uStack_e0 = (u32)*(u8 *)(param_9 + 2);
-
-    uStack_f0 = *param_9;
-
-    afStack_10[0] = (float)*(u8 *)(((u8 *)param_9 + 10)) / 100.0f;
-
-    bVar1 = *(u8 *)(((u8 *)param_9 + 0xd));
-
-    afStack_10[1] = (float)*(u8 *)(((u8 *)param_9 + 0xb)) / 50.0f;
-
-    uVar6 = 0;
-
-    puVar5 = auStack_a0;
-
-    afStack_10[2] = (float)(int)(*(u8 *)(param_9 + 3) - 0x78) / 120.0f;
-
-    do {
-
-      uVar2 = uVar6 & 0x1f;
-
-      uVar6 = uVar6 + 1;
-
-      *puVar5 = (u32)(((u32)bVar1 & 1 << uVar2) != 0);
-
-      puVar5 = puVar5 + 1;
-
-    } while ((int)uVar6 < 4);
-
-  }
-
-  uVar4 = func_002D07A0(uVar4);
-
-  func_002C7310(param_4,param_5,0,0xda,0xc2,0x80,param_6);
-
-  (*(u32 *)(g_0056CCA4 + 0x0)) = 6;
-
-  (*(u32 *)(g_0056CCA4 + 0x4)) = 6;
-
-  (*(u32 *)(g_0056CCA4 + 0x8)) = 6;
-
-  (*(u32 *)(g_0056CCA4 + 0xC)) = 6;
-
-  (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41a00000;
-
-  iVar7 = (int)param_4;
-
-
-  (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41a00000;
-
-  func_00146B40(iStack_c0,iVar7 + 0x10,param_5 + 8,0xba,0x14,param_6,0);
-
-  (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000;
-
-  (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000;
-
-  (*(u32 *)(g_0056CCA4 + 0x0)) = 5;
-
-  (*(u32 *)(g_0056CCA4 + 0x4)) = 5;
-
-  (*(u32 *)(g_0056CCA4 + 0x8)) = 5;
-
-  (*(u32 *)(g_0056CCA4 + 0xC)) = 5;
-
-  if (param_3 == 0) {
-
-    if (param_9 == (u32 *)0x0) {
-
-      func_002CE030(param_2,iVar7 + 0x10,param_5 + 0x20,0x68,0x50,param_6,uVar4 & 0xff);
-
-    }
-
-    else {
-
-      func_002CE0C0(param_2,iVar7 + 0x10,param_5 + 0x20,0x68,0x50,param_6,uVar4 & 0xff);
-
-    }
-
-  }
-
-  else if (param_3 == 1) {
-
-    func_002CBEC0(param_2 + uVar4,iVar7 + 0x10,param_5 + 0x20,0,0x68,0x50,param_6,0x80);
-
-  }
-
-  func_002CE110(param_1,iVar7 + 0x7c,(param_5 + 0x20),0xffffffffffffffff,0xffffffffffffffff,param_6,
-
-               uStack_d0);
-
-  func_003B5750(1,iVar7 + 0x7c,(param_5 + 0x36),0,param_6);
-
-  func_001204B0(auStack_90,PS2_PTR(0x442198),uStack_e0 + 1);
-
-  func_002C5020(16.0f,(char *)(auStack_90),iVar7 + 0xc4,(param_5 + 0x36),param_6,0,6);
-
-  func_003B5750(2,iVar7 + 0x7c,(param_5 + 0x48),0,param_6);
-
-  func_001204B0(auStack_90,PS2_PTR(0x442198),uStack_f0);
-
-  func_002C5020(16.0f,(char *)(auStack_90),iVar7 + 0xc4,(param_5 + 0x5a),param_6,0,6);
-
-  iVar10 = 0;
-
-  iVar9 = 0x72;
-
-  pfVar8 = afStack_10;
-
-  iVar11 = 0x76;
-
-  do {
-
-    func_002D6930(iVar10 + 2,iVar7 + 0x10,(param_5 + iVar9),0,0xffffffffffffffff,0xffffffffffffffff,
-
-                 param_6,0x80);
-
-    func_001A85D0(*pfVar8,0,1.0f,iVar7 + 0x50,(param_5 + iVar11),0,10,10,0x60,param_6);
-
-    iVar10 = iVar10 + 1;
-
-    iVar9 = iVar9 + 0x12;
-
-    pfVar8 = pfVar8 + 1;
-
-    iVar11 = iVar11 + 0x12;
-
-  } while (iVar10 < 3);
-
-  iVar10 = 0;
-
-  iVar9 = 0;
-
-  puVar5 = auStack_a0;
-
-  iVar11 = 0x10;
-
-  do {
-
-    if (*puVar5 != 0) {
-
-      func_003B57B0(iVar9,iVar7 + iVar11,(param_5 + 0xa9),0,param_6,0x80);
-
-      iVar10 = iVar10 + 1;
-
-      iVar11 = iVar11 + 0x50;
-
-      if (1 < iVar10) break;
-
-    }
-
-    iVar9 = iVar9 + 1;
-
-    puVar5 = puVar5 + 1;
-
-  } while (iVar9 < 4);
-
-  if (param_10 != 0) {
-
-    func_001ABE40((unsigned char *)PS2_PTR(param_1),0x2c,iVar7 + 0x90,(param_5 + -0x10),0,0xffffffffffffffff,0xffffffffffffffff,
-
-                 0x80, param_6, 0);
-
-  }
-
-  return;
-
+    if (mark != 0)
+        func_001ABE40((u8 *)PS2_PTR(s), 0x2C, x + 0x90, y - 0x10, 0, -1, -1, 0x80, layer, 0);
 }
 
 

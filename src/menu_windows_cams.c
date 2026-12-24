@@ -97,33 +97,52 @@ static void ray_test(Ray *r, float *from, float *to, float range)
     func_001F3930((u8 *)r);
 }
 
-/* 0x0029BEC0, 0x278 bytes. Draws an item list window (list of 0x14-byte entries, +0x50 count,
+/* The list windows' globals (separate symbols: the original reaches each through its own lui). */
+extern int g_00772D54_l[];              /* (= WIN_MOVING) */
+extern u32 g_00772D48_l[];              /* (= WIN_ROWS) */
+extern u8 g_00772A10_l[];               /* the page's window records (rows from +0x118) */
+extern u8 g_00772BF0_l[];
+extern u8 g_00772B14_l[];
+extern u8 g_00772C18_l[];
+
+/* 0x0029BEC0, 0x278 bytes, matching. Draws an item list window (list of 0x14-byte entries, +0x50 count,
  * +0x51 the equipped one): rows slide in two frames apart (one more each call), each row
  * (func_002CF370) marked equipped / selected; then the selected entry's details (func_002CFB80)
- * and, unless `extra` is -1, a side box (func_0029BDC0). */
-void func_0029BEC0(void *a, u8 *b, u8 sel, signed char extra, u8 *list)
+ * and, unless `extra` is 0xFF, a side box (func_0029BDC0). */
+void func_0029BEC0(void *a, u8 *b, u8 sel, u8 extra, u8 *list)
 {
     short pos[4];
     u8 alpha;
-    u8 equipped = list[0x51];
-    int rows, i;
+    u8 equipped;
+    u8 rows;
+    int i;
+    int r;
+    int cur;
+    int eq;
+#ifndef SW2E_PC
+    void func_0029BDC0(int, int, int, int, int, int, int, u8, int);
+#endif
 
-    WIN_MOVING = 0;
-    rows = (WIN_ROWS >> 1) & 0xFF;
+    equipped = list[0x51];
+    g_00772D54_l[0] = 0;
+    rows = g_00772D48_l[0] >> 1;
     if (rows < list[0x50])
-        WIN_ROWS = WIN_ROWS + 1;
+        g_00772D48_l[0] = g_00772D48_l[0] + 1;
     for (i = 0; i < rows; i++) {
-        WIN_STEP(0x00772A10 + 0x118 + i * 0x14);
+        cur = i == sel;
+        eq = i == equipped;
+        r = !(func_001AE550(1.0f, g_00772A10_l + i * 0x14 + 0x118, pos, &alpha, 0) != 0);
+        g_00772D54_l[0] = r != 0 || g_00772D54_l[0] != 0;
         func_002CF370(PS2_ADDR(a), b, pos[0], pos[1], 0xE8, 0x18, 0, list + i * 0x14,
-                      i == equipped, i == sel);
+                      eq, cur);
     }
-    WIN_STEP(0x00772BF0);
+    r = !(func_001AE550(1.0f, g_00772BF0_l, pos, &alpha, 0) != 0);
+    g_00772D54_l[0] = r != 0 || g_00772D54_l[0] != 0;
     func_002CFB80(PS2_ADDR(a), b, pos[0], pos[1], 0, list + sel * 0x14, sel == equipped);
-    if (extra != -1) {
-        int r = func_001AE550(1.0f, WIN_REC(0x00772B14), pos, &alpha, 0);
-
-        WIN_MOVING = r == 0 || WIN_MOVING != 0;
-        func_0029BDC0(pos[0], pos[1], 0, pos[2], pos[3], 0, alpha, (u8)extra, r == 0);
+    if (extra != 0xFF) {
+        r = !(func_001AE550(1.0f, g_00772B14_l, pos, &alpha, 0) != 0);
+        g_00772D54_l[0] = r != 0 || g_00772D54_l[0] != 0;
+        func_0029BDC0(pos[0], pos[1], 0, pos[2], pos[3], 0, alpha, extra, r);
     }
 }
 
@@ -132,13 +151,16 @@ extern u8 g_00772CB8_r[];
 extern u8 g_00772CA4_r[];
 extern u8 g_00772CCC_r[];
 
-/* 0x0029C140, 0x190 bytes. Draws officer `officer`'s skill windows: three sliding windows
+/* 0x0029C140, 0x190 bytes, matching. Draws officer `officer`'s skill windows: three sliding windows
  * (func_002CE8B0, func_002CEF60, func_002CE1B0) with the cursor row `cursor`. */
 void func_0029C140(u32 officer, u8 cursor, int a)
 {
     short pos[4];
     u8 alpha;
     int r;
+#ifndef SW2E_PC
+    void func_002CEF60(int, int, int, int, int, int, int, u8, int, int, int, int);
+#endif
 
     r = !(func_001AE550(1.0f, (void *)g_00772CB8_r, pos, &alpha, 0) != 0);
     WIN_MOVING = r;
@@ -151,13 +173,16 @@ void func_0029C140(u32 officer, u8 cursor, int a)
     func_002CE1B0(pos[0], pos[1], pos[2], pos[3], alpha, 0, officer, cursor, r, a, 0);
 }
 
-/* 0x0029C2D0, 0x190 bytes. The same windows as func_0029C140 with `a` passed one argument later
+/* 0x0029C2D0, 0x190 bytes, matching. The same windows as func_0029C140 with `a` passed one argument later
  * (a 0 before it) to each drawer. */
 void func_0029C2D0(u32 officer, u8 cursor, int a)
 {
     short pos[4];
     u8 alpha;
     int r;
+#ifndef SW2E_PC
+    void func_002CEF60(int, int, int, int, int, int, int, u8, int, int, int, int);
+#endif
 
     r = !(func_001AE550(1.0f, (void *)g_00772CB8_r, pos, &alpha, 0) != 0);
     WIN_MOVING = r;
@@ -170,7 +195,7 @@ void func_0029C2D0(u32 officer, u8 cursor, int a)
     func_002CE1B0(pos[0], pos[1], pos[2], pos[3], alpha, 0, officer, cursor, r, 0, a);
 }
 
-/* 0x0029C460, 0x22C bytes. Draws the mount list window (list +4 count, +5 + player the player's
+/* 0x0029C460, 0x22C bytes, matching. Draws the mount list window (list +4 count, +5 + player the player's
  * mount, entries from +0): rows slide in as in func_0029BEC0 (func_002D0540, marked when it is
  * the player's mount / the selection), then the selected mount's details (func_002D07E0 with its
  * record from func_0019FBC0). */
@@ -178,21 +203,30 @@ void func_0029C460(void *a, void *b, u8 sel, int player, u8 *list)
 {
     short pos[4];
     u8 alpha;
-    int rows, i;
+    u8 rows;
+    int i;
+    int r;
+    int cur;
+    int eq;
 
-    WIN_MOVING = 0;
-    rows = (WIN_ROWS >> 1) & 0xFF;
+    g_00772D54_l[0] = 0;
+    rows = g_00772D48_l[0] >> 1;
     if (rows < list[4])
-        WIN_ROWS = WIN_ROWS + 1;
+        g_00772D48_l[0] = g_00772D48_l[0] + 1;
     for (i = 0; i < rows; i++) {
-        WIN_STEP(0x00772A10 + 0x118 + i * 0x14);
+        cur = i == sel;
+        eq = list[player + 5] == list[i];
+        r = !(func_001AE550(1.0f, g_00772A10_l + i * 0x14 + 0x118, pos, &alpha, 0) != 0);
+        g_00772D54_l[0] = r != 0 || g_00772D54_l[0] != 0;
         func_002D0540(PS2_ADDR(a), PS2_ADDR(b), 0, pos[0], pos[1], 0, 0x118, 0x18, 0x80, 0,
-                      list[i], list[player + 5] == list[i], i == sel, 1);
+                      list[i], eq, cur, 1);
     }
-    WIN_STEP(0x00772C18);
+    r = !(func_001AE550(1.0f, g_00772C18_l, pos, &alpha, 0) != 0);
+    g_00772D54_l[0] = r != 0 || g_00772D54_l[0] != 0;
     /* (the header declares the 5th argument u8 *: it is the window's y, an int) */
+    eq = list[player + 5] == list[sel];
     func_002D07E0(PS2_ADDR(a), PS2_ADDR(b), 0, pos[0], pos[1], 0, list[sel], 1,
-                  (u32 *)func_0019FBC0(list[sel]), list[player + 5] == list[sel]);
+                  (u32 *)func_0019FBC0(list[sel]), eq);
 }
 
 /* The map page's window records (separate symbols: the original reaches each through its own lui). */

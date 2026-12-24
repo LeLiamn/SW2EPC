@@ -17,6 +17,13 @@ extern u8 g_0076EC40[0x18];
 extern u8 g_007B4E60[0x18];
 extern u8 g_007B9A30[0x18];
 #include "sw2e_mem.h"
+#ifndef SW2E_PC      /* the original callers set the float (f12) up last */
+#define SW2E_OWN_PROTO_func_00380EB0
+void func_00380EB0(int c, u32 o, u32 x, u32 y, u32 delta, float t);
+#define CARD_380EB0(t, c, o, x, y, d) func_00380EB0(c, o, x, y, d, t)
+#else
+#define CARD_380EB0(t, c, o, x, y, d) func_00380EB0(t, c, o, x, y, d)
+#endif
 #ifndef SW2E_PC
 #define func_00393680 func_00393680_void   /* the original caller here passes its float on */
 #define func_00146270 func_00146270_int    /* the original caller here passes an address */
@@ -198,11 +205,13 @@ extern float g_0073F8F0[6][30][4];      /* per entry: six vectors */
 extern float g_0073E160[30], g_0073E0E0[30];
 extern int g_007404B0[30], g_00740430[30];
 
-/* 0x00216990, 0x1AC bytes. */
+typedef struct { u32 w[0x1C]; } WeatherSet;
+
+/* 0x00216990, 0x1AC bytes, matching. */
 void func_00216990(void)
 {
     u32 k;
-    int r;
+    long long r;
     int v;
 
     for (k = 0; k < 0x1E; k++) {
@@ -259,7 +268,7 @@ void func_00216990(void)
             break;
         }
     }
-    *(u32 *)(g_00669F98 + 0xC) = *(u32 *)PS2_PTR(((int)(long long)r * 0x70 + (g_0045D460 + 0xA0)));
+    *(u32 *)(g_00669F98 + 0xC) = ((WeatherSet *)((u8 *)PS2_PTR(g_0045D460) + 0xA0))[r].w[0];
     g_0045D48C = *(u32 *)(g_00669F98 + 0xC);
     func_00215790();
 }
@@ -800,7 +809,7 @@ void func_003752D0(void)
     }
 }
 
-/* 0x0038B830, 0x178 bytes. */
+/* 0x0038B830, 0x178 bytes, matching. */
 #pragma push
 #pragma opt_propagation off
 void func_0038B830(u8 *param_1)
@@ -828,13 +837,13 @@ void func_0038B830(u8 *param_1)
         *(int *)(g_007B9F30 + 0x8) = v;
         k = k < v ? k : v;
         w = PS2_ADDR(func_0030D7D0());
-        func_00380EB0((float)k / 30.0f, w, q[0], t[0], t[1], q[1]);
+        CARD_380EB0((float)k / 30.0f, w, q[0], t[0], t[1], q[1]);
         break;
     case 2:
         *(u32 *)(g_007B9F30) = 0;
         *(u32 *)(g_007B9F30 + 0x8) = k;
         w = PS2_ADDR(func_0030D7D0());
-        func_00380EB0(1.0f, w, q[0], t[0], t[1], q[1]);
+        CARD_380EB0(1.0f, w, q[0], t[0], t[1], q[1]);
         break;
     }
 }

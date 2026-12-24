@@ -968,9 +968,6 @@ void func_0039C540(int param_1)
     case 4:
         func_0039BD40();
         break;
-    case 5:
-        func_0039C410();
-        break;
     case 6:
         func_0039BFC0();
         break;
@@ -982,6 +979,9 @@ void func_0039C540(int param_1)
         break;
     case 9:
         func_0039C3E0();
+        break;
+    case 5:
+        func_0039C410();
     }
 LAB_0039c610:
     func_0039C490(param_1);

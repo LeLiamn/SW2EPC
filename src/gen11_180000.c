@@ -1391,214 +1391,100 @@ LAB_001fe500:
     } while( true );
 }
 
-/* 0x001FE650, 0x3C0 bytes. */
-void func_001FE650(int param_1)
+/* 0x001FE650, 0x3C0 bytes, matching. Draws the ground cells' own nodes for `pass`. */
+/* The visible ground cells (rectangle and bit rows of the current pass, scratchpad), walked from
+ * far to near for the view direction (0x0045D2C0 +0x1E0 / +0x1E8). */
+#define CELL_RECT(n) (((u8 (*)[4])PS2_PTR(0x70000B90))[n])
+#define CELL_BITS(n) (((u32 (*)[0x18])PS2_PTR(0x70000BA0))[n])
+#define VIEW_DIR(o) (*(float *)PS2_PTR(view + (o)))
+#define CELL_DRAW(NODE) \
+    if ((1 << (x - r[0]) & CELL_BITS(n)[y - r[1]]) != 0 && func_001912E0(map, x, y) != 0) \
+        func_001FE330((u32 *)PS2_PTR(NODE), pass)
+void func_001FE650(int pass)
 {
-    int bVar1;
-    int iVar11;
-    int iVar2;
-    int iVar6;
-    long long lVar4;
-    u8 * pbVar13;
-    u32 uVar10;
-    u32 uVar12;
-    unsigned long long uVar3;
-    unsigned long long uVar5;
-    u32 uVar7;
-    u32 uVar8;
-    u32 uVar9;
+    u8 *r = CELL_RECT(g_7000088C);
+    u8 *map = (u8 *)func_001912B0(0);
+    int view = g_0045D2C0;
+    int n = g_7000088C;
+    int x0 = r[0];
+    int y0 = r[1];
+    int x1 = r[2];
+    int y1 = r[3];
+    int x;
+    int y;
 
-    iVar2 = g_7000088C * 4;
-    pbVar13 = (u8 *)((u8 *)&g_70000B90 + iVar2);
-    uVar3 = PS2_ADDR(func_001912B0(0));
-    uVar8 = (u32)*pbVar13;
-    uVar7 = (u32)(u8)((u8 *)&g_70000B91)[iVar2];
-    uVar12 = (u32)(u8)((u8 *)&g_70000B92)[iVar2];
-    bVar1 = ((u8 *)&g_70000B93)[iVar2];
-    uVar10 = (u32)bVar1;
-    uVar9 = (u32)(u8)((u8 *)&g_70000B92)[iVar2];
-    if (*(float *)PS2_PTR((g_0045D2C0 + 0x1E8)) < 0.0f) {
-        if (*(float *)PS2_PTR((g_0045D2C0 + 0x1E0)) < 0.0f) {
-            if (uVar7 < uVar10) {
-                iVar11 = g_7000088C * 0x60;
-                do {
-                    uVar9 = uVar8;
-                    if (uVar8 < uVar12) {
-                        do {
-                            if (((1 << (uVar9 - *pbVar13 & 0x1F) &
-                                      *(u32 *)((u8 *)&g_70000BA0 + (uVar7 - (u8)((u8 *)&g_70000B91)[iVar2]) * 4 + iVar11))
-                                      != 0) && (lVar4 = func_001912E0((u8 *)PS2_PTR(uVar3), uVar9, uVar7), lVar4 != 0)) {
-                                uVar5 = func_00194590(uVar9, uVar7);
-                                func_001FE330((u32 *)PS2_PTR(uVar5), param_1);
-                            }
-                            uVar9 = uVar9 + 1;
-                        } while ((int)uVar9 < (int)uVar12);
-                    }
-                    uVar7 = uVar7 + 1;
-                } while ((int)uVar7 < (int)uVar10);
+    if (!(0.0f <= VIEW_DIR(0x1E8))) {
+        if (!(0.0f <= VIEW_DIR(0x1E0))) {
+            for (y = y0; y < y1; y++) {
+                for (x = x0; x < x1; x++) {
+                    CELL_DRAW(func_00194590(x, y));
+                }
+            }
+        } else {
+            for (y = y0; y < y1; y++) {
+                for (x = x1 - 1; x >= x0; x--) {
+                    CELL_DRAW(func_00194590(x, y));
+                }
             }
         }
-        else if (uVar7 < uVar10) {
-            iVar11 = g_7000088C * 0x60;
-            uVar12 = uVar9;
-            do {
-                while (uVar12 = uVar12 - 1, (int)uVar8 <= (int)uVar12) {
-                    if (((1 << (uVar12 - *pbVar13 & 0x1F) &
-                              *(u32 *)((u8 *)&g_70000BA0 + (uVar7 - (u8)((u8 *)&g_70000B91)[iVar2]) * 4 + iVar11)) != 0)
-                          && (lVar4 = func_001912E0((u8 *)PS2_PTR(uVar3), uVar12, uVar7), lVar4 != 0)) {
-                        uVar5 = func_00194590(uVar12, uVar7);
-                        func_001FE330((u32 *)PS2_PTR(uVar5), param_1);
-                    }
+    } else {
+        if (!(0.0f <= VIEW_DIR(0x1E0))) {
+            for (y = y1 - 1; y >= y0; y--) {
+                for (x = x0; x < x1; x++) {
+                    CELL_DRAW(func_00194590(x, y));
                 }
-                uVar7 = uVar7 + 1;
-                uVar12 = uVar9;
-            } while ((int)uVar7 < (int)uVar10);
-        }
-    }
-    else if (*(float *)PS2_PTR((g_0045D2C0 + 0x1E0)) < 0.0f) {
-        iVar11 = bVar1 - 1;
-        if ((int)uVar7 <= iVar11) {
-            iVar6 = g_7000088C * 0x60;
-            do {
-                uVar10 = uVar8;
-                if (uVar8 < uVar12) {
-                    do {
-                        if (((1 << (uVar10 - *pbVar13 & 0x1F) &
-                                  *(u32 *)((u8 *)&g_70000BA0 + (iVar11 - (u32)(u8)((u8 *)&g_70000B91)[iVar2]) * 4 + iVar6
-                                                    )) != 0) && (lVar4 = func_001912E0((u8 *)PS2_PTR(uVar3), uVar10, iVar11), lVar4 != 0)) {
-                            uVar5 = func_00194590(uVar10, iVar11);
-                            func_001FE330((u32 *)PS2_PTR(uVar5), param_1);
-                        }
-                        uVar10 = uVar10 + 1;
-                    } while ((int)uVar10 < (int)uVar12);
+            }
+        } else {
+            for (y = y1 - 1; y >= y0; y--) {
+                for (x = x1 - 1; x >= x0; x--) {
+                    CELL_DRAW(func_00194590(x, y));
                 }
-                iVar11 = iVar11 + -1;
-            } while ((int)uVar7 <= iVar11);
-        }
-    }
-    else {
-        iVar11 = bVar1 - 1;
-        if ((int)uVar7 <= iVar11) {
-            iVar6 = g_7000088C * 0x60;
-            uVar10 = uVar9;
-            do {
-                while (uVar10 = uVar10 - 1, (int)uVar8 <= (int)uVar10) {
-                    if (((1 << (uVar10 - *pbVar13 & 0x1F) &
-                              *(u32 *)((u8 *)&g_70000BA0 + (iVar11 - (u32)(u8)((u8 *)&g_70000B91)[iVar2]) * 4 + iVar6))
-                              != 0) && (lVar4 = func_001912E0((u8 *)PS2_PTR(uVar3), uVar10, iVar11), lVar4 != 0)) {
-                        uVar5 = func_00194590(uVar10, iVar11);
-                        func_001FE330((u32 *)PS2_PTR(uVar5), param_1);
-                    }
-                }
-                iVar11 = iVar11 + -1;
-                uVar10 = uVar9;
-            } while ((int)uVar7 <= iVar11);
+            }
         }
     }
 }
 
-/* 0x001FEA10, 0x3F0 bytes. */
-void func_001FEA10(int param_1, int param_2)
+/* 0x001FEA10, 0x3F0 bytes, matching. The same for the nodes of layer `layer`. */
+void func_001FEA10(int layer, int pass)
 {
-    int bVar1;
-    int iVar10;
-    int iVar2;
-    int iVar6;
-    long long lVar4;
-    u8 * pbVar13;
-    u32 uVar11;
-    u32 uVar12;
-    unsigned long long uVar3;
-    unsigned long long uVar5;
-    u32 uVar7;
-    u32 uVar8;
-    u32 uVar9;
+    u8 *r = CELL_RECT(g_7000088C);
+    u8 *map = (u8 *)func_001912B0(layer);
+    int view = g_0045D2C0;
+    int n = g_7000088C;
+    int x0 = r[0];
+    int y0 = r[1];
+    int x1 = r[2];
+    int y1 = r[3];
+    int x;
+    int y;
 
-    iVar2 = g_7000088C * 4;
-    pbVar13 = (u8 *)((u8 *)&g_70000B90 + iVar2);
-    uVar3 = PS2_ADDR(func_001912B0(param_1));
-    uVar11 = (u32)*pbVar13;
-    uVar7 = (u32)(u8)((u8 *)&g_70000B91)[iVar2];
-    uVar12 = (u32)(u8)((u8 *)&g_70000B92)[iVar2];
-    bVar1 = ((u8 *)&g_70000B93)[iVar2];
-    uVar9 = (u32)bVar1;
-    uVar8 = (u32)(u8)((u8 *)&g_70000B92)[iVar2];
-    if (*(float *)PS2_PTR((g_0045D2C0 + 0x1E8)) < 0.0f) {
-        if (*(float *)PS2_PTR((g_0045D2C0 + 0x1E0)) < 0.0f) {
-            if (uVar7 < uVar9) {
-                iVar10 = g_7000088C * 0x60;
-                do {
-                    uVar8 = uVar11;
-                    if (uVar11 < uVar12) {
-                        do {
-                            if (((1 << (uVar8 - *pbVar13 & 0x1F) &
-                                      *(u32 *)((u8 *)&g_70000BA0 + (uVar7 - (u8)((u8 *)&g_70000B91)[iVar2]) * 4 + iVar10))
-                                      != 0) && (lVar4 = func_001912E0((u8 *)PS2_PTR(uVar3), uVar8, uVar7), lVar4 != 0)) {
-                                uVar5 = func_001945B0(param_1, uVar8, uVar7);
-                                func_001FE330((u32 *)PS2_PTR(uVar5), param_2);
-                            }
-                            uVar8 = uVar8 + 1;
-                        } while ((int)uVar8 < (int)uVar12);
-                    }
-                    uVar7 = uVar7 + 1;
-                } while ((int)uVar7 < (int)uVar9);
+    if (!(0.0f <= VIEW_DIR(0x1E8))) {
+        if (!(0.0f <= VIEW_DIR(0x1E0))) {
+            for (y = y0; y < y1; y++) {
+                for (x = x0; x < x1; x++) {
+                    CELL_DRAW(func_001945B0(layer, x, y));
+                }
+            }
+        } else {
+            for (y = y0; y < y1; y++) {
+                for (x = x1 - 1; x >= x0; x--) {
+                    CELL_DRAW(func_001945B0(layer, x, y));
+                }
             }
         }
-        else if (uVar7 < uVar9) {
-            iVar10 = g_7000088C * 0x60;
-            uVar12 = uVar8;
-            do {
-                while (uVar12 = uVar12 - 1, (int)uVar11 <= (int)uVar12) {
-                    if (((1 << (uVar12 - *pbVar13 & 0x1F) &
-                              *(u32 *)((u8 *)&g_70000BA0 + (uVar7 - (u8)((u8 *)&g_70000B91)[iVar2]) * 4 + iVar10)) != 0)
-                          && (lVar4 = func_001912E0((u8 *)PS2_PTR(uVar3), uVar12, uVar7), lVar4 != 0)) {
-                        uVar5 = func_001945B0(param_1, uVar12, uVar7);
-                        func_001FE330((u32 *)PS2_PTR(uVar5), param_2);
-                    }
+    } else {
+        if (!(0.0f <= VIEW_DIR(0x1E0))) {
+            for (y = y1 - 1; y >= y0; y--) {
+                for (x = x0; x < x1; x++) {
+                    CELL_DRAW(func_001945B0(layer, x, y));
                 }
-                uVar7 = uVar7 + 1;
-                uVar12 = uVar8;
-            } while ((int)uVar7 < (int)uVar9);
-        }
-    }
-    else if (*(float *)PS2_PTR((g_0045D2C0 + 0x1E0)) < 0.0f) {
-        iVar10 = bVar1 - 1;
-        if ((int)uVar7 <= iVar10) {
-            iVar6 = g_7000088C * 0x60;
-            do {
-                uVar9 = uVar11;
-                if (uVar11 < uVar12) {
-                    do {
-                        if (((1 << (uVar9 - *pbVar13 & 0x1F) &
-                                  *(u32 *)((u8 *)&g_70000BA0 + (iVar10 - (u32)(u8)((u8 *)&g_70000B91)[iVar2]) * 4 + iVar6
-                                                    )) != 0) && (lVar4 = func_001912E0((u8 *)PS2_PTR(uVar3), uVar9, iVar10), lVar4 != 0)) {
-                            uVar5 = func_001945B0(param_1, uVar9, iVar10);
-                            func_001FE330((u32 *)PS2_PTR(uVar5), param_2);
-                        }
-                        uVar9 = uVar9 + 1;
-                    } while ((int)uVar9 < (int)uVar12);
+            }
+        } else {
+            for (y = y1 - 1; y >= y0; y--) {
+                for (x = x1 - 1; x >= x0; x--) {
+                    CELL_DRAW(func_001945B0(layer, x, y));
                 }
-                iVar10 = iVar10 + -1;
-            } while ((int)uVar7 <= iVar10);
-        }
-    }
-    else {
-        iVar10 = bVar1 - 1;
-        if ((int)uVar7 <= iVar10) {
-            iVar6 = g_7000088C * 0x60;
-            uVar9 = uVar8;
-            do {
-                while (uVar9 = uVar9 - 1, (int)uVar11 <= (int)uVar9) {
-                    if (((1 << (uVar9 - *pbVar13 & 0x1F) &
-                              *(u32 *)((u8 *)&g_70000BA0 + (iVar10 - (u32)(u8)((u8 *)&g_70000B91)[iVar2]) * 4 + iVar6))
-                              != 0) && (lVar4 = func_001912E0((u8 *)PS2_PTR(uVar3), uVar9, iVar10), lVar4 != 0)) {
-                        uVar5 = func_001945B0(param_1, uVar9, iVar10);
-                        func_001FE330((u32 *)PS2_PTR(uVar5), param_2);
-                    }
-                }
-                iVar10 = iVar10 + -1;
-                uVar9 = uVar8;
-            } while ((int)uVar7 <= iVar10);
+            }
         }
     }
 }
@@ -2021,88 +1907,69 @@ pick:
     func_00238AE0(param_1, (u16)((g_7000015C >> 0x10 & 0xFFFF) % 0x3C + 0x3C));
 }
 
-/* 0x0023B020, 0x300 bytes. */
+/* 0x0023B020, 0x300 bytes, matching. Loads the effect sound bank (file 0x567) and opens each of its 0xCB
+ * sounds (rows of 0x24 bytes at 0x0040E9E0): +0x1C its group, +0x20 its voice (0xF: none), then
+ * marks the bank as ready. */
+/* The group of sound `k`. */
+static inline int snd_group(int k)
+{
+    if (k == 0)
+        return 0;
+    if (k == 1)
+        return 1;
+    if (k == 2)
+        return 2;
+    if (k == 3 || k == 8)
+        return 4;
+    if (k == 4 || (k >= 0x66 && k <= 0x7D))
+        return 5;
+    if (k == 5 || (k >= 0x7E && k <= 0x98))
+        return 6;
+    if (k == 6 || (k >= 0x99 && k <= 0xAF))
+        return 7;
+    if (k == 7 || (k >= 0xB0 && k <= 0xCA))
+        return 8;
+    if (k >= 9 && k <= 0x32)
+        return 9;
+    if (k >= 0x4F && k <= 0x54)
+        return 10;
+    if (k >= 0x55 && k <= 0x59)
+        return 3;
+    if (k >= 0x33 && k <= 0x65 && !(k >= 0x4F && k <= 0x54) && !(k >= 0x55 && k <= 0x59))
+        return 10;
+    return 0;
+}
+
 void func_0023B020(void)
 {
-    int iVar1;
-    int iVar5;
-    int iVar6;
-    int * piVar4;
-    unsigned long long uVar2;
-    int uVar3;
+    int k;
+    int at;
+    u8 *bank = g_0074B7D0;
+    int *e;
+    int g;
 
-    uVar2 = func_00117B90();
-    *(u32 *)(g_0074B7D0) = (int)uVar2;
-    func_001026D0(1, 0x567, (void *)PS2_PTR(uVar2 | 3), 1, 0, 0, (char *)g_0043D070, 0x35A);
-    *(u32 *)(g_0074B7D0) = *(u32 *)(g_0074B7D0) + 0x2A800;
+    *(u32 *)(g_0074B7D0) = func_00117B90();
+    func_001026D0(1, 0x567, (void *)PS2_PTR(*(u32 *)(g_0074B7D0) | 3), 1, 0, 0, (char *)g_0043D070, 0x35A);
+    *(u32 *)(g_0074B7D0) += 0x2A800;
     *(u32 *)(g_0074B7D0 + 0x4) = 0;
     func_0023B530(*(u8 *)g_00669DB3);
     func_0023ABC0();
-    iVar5 = 0;
-    piVar4 = (int *)(g_0040E9E0);
-    iVar6 = 0;
-    do {
-        if (iVar6 == 0) {
-            uVar3 = 0;
+    e = (int *)g_0040E9E0;
+    at = 0;
+    for (k = 0; k < 0xCB; k++, e += 9) {
+        g = snd_group(k);
+        e[7] = g;
+        if (g >= 0 && g < 4) {
+            e[8] = func_00117B20(g, (u32 *)e);
+            e[0] = at + 0x7010;
+            at += e[6];
+            func_0023AE30(k, 1);
+        } else {
+            e[8] = 0xF;
         }
-        else {
-            uVar3 = 1;
-            if ((iVar6 != 1) && (uVar3 = 2, iVar6 != 2)) {
-                if ((iVar6 == 3) || (iVar6 == 8)) {
-                    uVar3 = 4;
-                }
-                else if ((iVar6 == 4) || ((0x65 < iVar6 && (iVar6 < 0x7E)))) {
-                    uVar3 = 5;
-                }
-                else if ((iVar6 == 5) || ((0x7D < iVar6 && (iVar6 < 0x99)))) {
-                    uVar3 = 6;
-                }
-                else if ((iVar6 == 6) || ((0x98 < iVar6 && (iVar6 < 0xB0)))) {
-                    uVar3 = 7;
-                }
-                else if ((iVar6 == 7) || ((0xAF < iVar6 && (iVar6 < 0xCB)))) {
-                    uVar3 = 8;
-                }
-                else if ((iVar6 < 9) || (0x32 < iVar6)) {
-                    if ((iVar6 < 0x4F) || (0x54 < iVar6)) {
-                        if ((iVar6 < 0x55) || (0x59 < iVar6)) {
-                            if (((iVar6 < 0x33) || ((0x65 < iVar6 || ((0x4E < iVar6 && (iVar6 < 0x55)))))) ||
-                                  ((0x54 < iVar6 && (iVar6 < 0x5A)))) {
-                                uVar3 = 0;
-                            }
-                            else {
-                                uVar3 = 10;
-                            }
-                        }
-                        else {
-                            uVar3 = 3;
-                        }
-                    }
-                    else {
-                        uVar3 = 10;
-                    }
-                }
-                else {
-                    uVar3 = 9;
-                }
-            }
-        }
-        piVar4[7] = uVar3;
-        if (uVar3 < 4) {
-            iVar1 = func_00117B20(uVar3, (u32 *)(piVar4));
-            piVar4[8] = iVar1;
-            *piVar4 = iVar5 + 0x7010;
-            iVar5 = iVar5 + piVar4[6];
-            func_0023AE30(iVar6, 1);
-        }
-        else {
-            piVar4[8] = 0xF;
-        }
-        iVar6 = iVar6 + 1;
-        piVar4 = piVar4 + 9;
-    } while (iVar6 < 0xCB);
-    *(u32 *)(g_0074B7D0 + 0x18) = 0;
-    *(u32 *)(g_0074B7D0 + 0x14) = 0x110000;
+    }
+    *(u32 *)(bank + 0x18) = 0;
+    *(u32 *)(bank + 0x14) = 0x110000;
 }
 
 extern u8 g_00752B50[];      /* a free list of 0x80 records of 8 bytes */
@@ -2278,233 +2145,157 @@ void func_0024BAB0(void)
     *(int *)PS2_PTR((g_70000150 * 4 + 0x73250C)) = (*(u32 *)(g_00732508));
 }
 
-/* 0x0025A890, 0x3C8 bytes. */
-void func_0025A890(int param_1, u8 *param_2, int param_3, int param_4)
+/* 0x0025A890, 0x3C8 bytes, matching. Builds the packet `p` of a player's officer panel at (x, y): its frame
+ * and the 4 marks (2 sprites each, the second one hidden), places from the table 0x0043F530; the
+ * panel's record (0x00732570, 0x1C bytes) starts again. */
+/* y of the 640 x 480 layout as a GS coordinate; the depth word of the sprites. */
+#define PANEL_SY(y) ((y) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
+#define PANEL_GX(x) ((long long)((x) * 0x10 + 0x7000))
+#define PANEL_GY(y) ((long long)(((y) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10)
+#define PANEL_Z 0xFFFD00000000
+typedef struct {
+    int time;
+    int step[4];
+    u8 on[8];
+} PanelRec;
+void func_0025A890(int player, u8 *p, int x, int y)
 {
-    u8 * iStack_10;
-    u8 * iStack_40;
-    int iVar3;
-    int iVar4;
-    int iVar6;
-    u8 * iVar7;
-    int iVar8;
-    int iVar9;
-    short * psVar10;
-    int sVar1;
-    int sVar2;
-    unsigned long long uVar5;
+    u8 *s;
+    int i;
+    int yy;
+    PanelRec *rec = (PanelRec *)(g_00732220 + player * 0x1C + 0x350);
+    int xx;
+    int k;
+    u8 *q;
 
-    uVar5 = *(unsigned long long *)g_0068F0F0;
-    *(u32 *)PS2_PTR((param_1 * 0x1C + 0x732570)) = 0;
-    iVar3 = param_1 * 0x1C + 0x732570;
-    uVar5 = func_00106C90(uVar5, 0x3F3C);
-    func_001057F0(param_2, uVar5, 0);
-    *(unsigned long long *)(param_2 + 0x20) = 0x3F80000080808080;
-    *(unsigned long long *)(param_2 + 0x28) = 0x3881B08;
-    *(unsigned long long *)(param_2 + 0x38) = 0x7081E88;
-    iVar6 = (((param_4 + 0x128) * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar6 < 0) {
-        iVar6 = iVar6 + 0x1FF;
-    }
-    iVar9 = 0;
-    psVar10 = (short int *)(g_0043F530);
-    *(unsigned long long *)(param_2 + 0x30) =
-              (long long)((param_3 + 0x1F) * 0x10 + 0x7000) |
-              (long long)(((iVar6 >> 9) * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10 | 0xFFFD00000000;
-    *(unsigned long long *)(param_2 + 0x40) =
-              (long long)((param_3 + 0x57) * 0x10 + 0x7000) |
-              (long long)((((iVar6 >> 9) + 0x40) * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10 |
-              0xFFFD00000000;
-    iStack_40 = (u8 *)PS2_PTR(iVar3);
-    iStack_10 = param_2;
-    do {
-        iVar8 = 0;
-        sVar1 = psVar10[1];
-        sVar2 = *psVar10;
-        *(u8 *)((u8 *)PS2_PTR(iVar3) + iVar9 + 0x14) = 0;
-        *(u32 *)(iStack_40 + 4) = 0;
-        iVar4 = param_3 + 0x1F + (int)sVar2;
-        iVar6 = (((param_4 + 0x128 + (int)sVar1) * 0x280) / 0x1E0) * 0x1C0;
-        if (iVar6 < 0) {
-            iVar6 = iVar6 + 0x1FF;
-        }
-        iVar7 = iStack_10;
-        do {
-            uVar5 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F33);
-            func_001057F0(iVar7 + 0x50, uVar5, 0);
-            *(unsigned long long *)(iVar7 + 0x70) = 0x3F80000080808080;
-            *(unsigned long long *)(iVar7 + 0x78) = 0xD081088;
-            *(unsigned long long *)(iVar7 + 0x88) = 0xE081188;
-            *(unsigned long long *)(iVar7 + 0x80) =
-                      (long long)(iVar4 * 0x10 + 0x7000) |
-                      (long long)(((iVar6 >> 9) * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10 | 0xFFFD00000000;
-            *(unsigned long long *)(iVar7 + 0x90) =
-                      (long long)((iVar4 + 0x10) * 0x10 + 0x7000) |
-                      (long long)((((iVar6 >> 9) + 0x12) * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10 |
-                      0xFFFD00000000;
-            if (iVar8 == 1) {
-                *(unsigned long long *)(iVar7 + 0x80) = 0;
-                *(unsigned long long *)(iVar7 + 0x90) = 0;
+    rec->time = 0;
+    func_001057F0(p, func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F3C), 0);
+    *(unsigned long long *)(p + 0x20) = 0x3F80000080808080;
+    *(unsigned long long *)(p + 0x28) = 0x3881B08;
+    *(unsigned long long *)(p + 0x38) = 0x7081E88;
+    yy = PANEL_SY(y + 0x128);
+    *(unsigned long long *)(p + 0x30) = PANEL_GX(x + 0x1F) | PANEL_GY(yy) | PANEL_Z;
+    *(unsigned long long *)(p + 0x40) = PANEL_GX(x + 0x57) | PANEL_GY(yy + 0x40) | PANEL_Z;
+    for (i = 0; i < 4; i++, p += 0xA0) {
+        q = p;
+        rec->on[i] = 0;
+        rec->step[i] = 0;
+        xx = x + 0x1F + ((short (*)[2])g_0043F530)[i][0];
+        k = 0;
+        yy = PANEL_SY(y + 0x128 + ((short (*)[2])g_0043F530)[i][1]);
+        for (; k < 2; k++, q += 0x50) {
+            s = q + 0x50;
+            func_001057F0(s, func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F33), 0);
+            *(unsigned long long *)(s + 0x20) = 0x3F80000080808080;
+            *(unsigned long long *)(s + 0x28) = 0xD081088;
+            *(unsigned long long *)(s + 0x38) = 0xE081188;
+            *(unsigned long long *)(s + 0x30) = PANEL_GX(xx) | PANEL_GY(yy) | PANEL_Z;
+            *(unsigned long long *)(s + 0x40) = PANEL_GX(xx + 0x10) | PANEL_GY(yy + 0x12) | PANEL_Z;
+            if (k == 1) {
+                *(unsigned long long *)(s + 0x30) = 0;
+                *(unsigned long long *)(s + 0x40) = 0;
             }
-            iVar8 = iVar8 + 1;
-            iVar7 = iVar7 + 0x50;
-        } while (iVar8 < 2);
-        iVar9 = iVar9 + 1;
-        iStack_40 = iStack_40 + 4;
-        iStack_10 = iStack_10 + 0xA0;
-        psVar10 = psVar10 + 2;
-    } while (iVar9 < 4);
+        }
+    }
 }
 
-/* 0x0025B4C0, 0x3B8 bytes. */
-void func_0025B4C0(u8 *param_1, int param_2, int param_3, int param_4)
+/* 0x0025B4C0, 0x3B8 bytes, matching. The same panel for the other screen (its frame is hidden; places from
+ * the table 0x0043F540). */
+void func_0025B4C0(u8 *p, int player, int x, int y)
 {
-    u8 * iStack_30;
-    int iVar2;
-    int iVar4;
-    u8 * iVar5;
-    int iVar6;
-    int iVar7;
-    short * psStack_40;
-    int sVar1;
-    unsigned long long uVar3;
+    u8 *s;
+    int i;
+    int yy;
+    PanelRec *rec = (PanelRec *)(g_00732220 + player * 0x1C + 0x350);
+    int xx;
+    int k;
+    u8 *q;
 
-    uVar3 = *(unsigned long long *)g_0068F0F0;
-    *(u32 *)PS2_PTR((param_2 * 0x1C + 0x732570)) = 0;
-    iVar2 = param_2 * 0x1C + 0x732570;
-    uVar3 = func_00106C90(uVar3, 0x3F3C);
-    func_001057F0(param_1, uVar3, 0);
-    *(unsigned long long *)(param_1 + 0x20) = 0x3F80000080808080;
-    *(unsigned long long *)(param_1 + 0x28) = 0x3881B08;
-    *(unsigned long long *)(param_1 + 0x38) = 0x7081E88;
-    iVar4 = (((param_4 + 0x85) * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar4 < 0) {
-        iVar4 = iVar4 + 0x1FF;
-    }
-    iVar7 = 0;
-    psStack_40 = (short int *)(g_0043F540);
-    *(unsigned long long *)(param_1 + 0x30) =
-              (long long)(param_3 * 0x10 + 0x7000) |
-              (long long)(((iVar4 >> 9) * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10 | 0xFFFD00000000;
-    *(unsigned long long *)(param_1 + 0x40) =
-              (long long)((param_3 + 0x38) * 0x10 + 0x7000) |
-              (long long)((((iVar4 >> 9) + 0x40) * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10 |
-              0xFFFD00000000;
-    *(unsigned long long *)(param_1 + 0x30) = 0;
-    *(unsigned long long *)(param_1 + 0x40) = 0;
-    iStack_30 = (u8 *)PS2_PTR(iVar2);
-    do {
-        iVar6 = 0;
-        *(u8 *)((u8 *)PS2_PTR(iVar2) + iVar7 + 0x14) = 0;
-        *(u32 *)(iStack_30 + 4) = 0;
-        sVar1 = *psStack_40;
-        iVar4 = (((param_4 + psStack_40[1]) * 0x280) / 0x1E0) * 0x1C0;
-        if (iVar4 < 0) {
-            iVar4 = iVar4 + 0x1FF;
-        }
-        iVar5 = param_1;
-        do {
-            uVar3 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F33);
-            func_001057F0(iVar5 + 0x50, uVar3, 0);
-            *(unsigned long long *)(iVar5 + 0x70) = 0x3F80000080808080;
-            *(unsigned long long *)(iVar5 + 0x78) = 0xD081088;
-            *(unsigned long long *)(iVar5 + 0x88) = 0xE081188;
-            *(unsigned long long *)(iVar5 + 0x80) =
-                      (long long)((param_3 + sVar1) * 0x10 + 0x7000) |
-                      (long long)(((iVar4 >> 9) * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10 | 0xFFFD00000000;
-            *(unsigned long long *)(iVar5 + 0x90) =
-                      (long long)((param_3 + sVar1 + 0x10) * 0x10 + 0x7000) |
-                      (long long)((((iVar4 >> 9) + 0x12) * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10 |
-                      0xFFFD00000000;
-            if (iVar6 == 1) {
-                *(unsigned long long *)(iVar5 + 0x80) = 0;
-                *(unsigned long long *)(iVar5 + 0x90) = 0;
+    rec->time = 0;
+    func_001057F0(p, func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F3C), 0);
+    *(unsigned long long *)(p + 0x20) = 0x3F80000080808080;
+    *(unsigned long long *)(p + 0x28) = 0x3881B08;
+    *(unsigned long long *)(p + 0x38) = 0x7081E88;
+    yy = PANEL_SY(y + 0x85);
+    *(unsigned long long *)(p + 0x30) = PANEL_GX(x) | PANEL_GY(yy) | PANEL_Z;
+    *(unsigned long long *)(p + 0x40) = PANEL_GX(x + 0x38) | PANEL_GY(yy + 0x40) | PANEL_Z;
+    *(unsigned long long *)(p + 0x30) = 0;
+    *(unsigned long long *)(p + 0x40) = 0;
+    for (i = 0; i < 4; i++, p += 0xA0) {
+        rec->on[i] = 0;
+        k = 0;
+        rec->step[i] = 0;
+        q = p;
+        xx = x + ((short (*)[2])g_0043F540)[i][0];
+        yy = PANEL_SY(y + ((short (*)[2])g_0043F540)[i][1]);
+        for (; k < 2; k++, q += 0x50) {
+            s = q + 0x50;
+            func_001057F0(s, func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F33), 0);
+            *(unsigned long long *)(s + 0x20) = 0x3F80000080808080;
+            *(unsigned long long *)(s + 0x28) = 0xD081088;
+            *(unsigned long long *)(s + 0x38) = 0xE081188;
+            *(unsigned long long *)(s + 0x30) = PANEL_GX(xx) | PANEL_GY(yy) | PANEL_Z;
+            *(unsigned long long *)(s + 0x40) = PANEL_GX(xx + 0x10) | PANEL_GY(yy + 0x12) | PANEL_Z;
+            if (k == 1) {
+                *(unsigned long long *)(s + 0x30) = 0;
+                *(unsigned long long *)(s + 0x40) = 0;
             }
-            iVar6 = iVar6 + 1;
-            iVar5 = iVar5 + 0x50;
-        } while (iVar6 < 2);
-        iVar7 = iVar7 + 1;
-        iStack_30 = iStack_30 + 4;
-        psStack_40 = psStack_40 + 2;
-        param_1 = param_1 + 0xA0;
-    } while (iVar7 < 4);
+        }
+    }
 }
 
-/* 0x002632B0, 0x378 bytes. */
-void func_002632B0(int param_1)
+/* 0x002632B0, 0x378 bytes, matching. Prepares player `p`'s part of the two duel packets (0x00732220 +0x2E0,
+ * +0x1380 per player): a plate and 2 rows of 5 marks, all hidden for now, with their blend
+ * settings; the player's gauge record (+0x3DC) starts again. */
+#define DP_TEX(k) func_00106C90(*(unsigned long long *)g_0068F0F0, k)
+#define DP_X(x) ((long long)((x) * 0x10 + 0x7000))
+#define DP_SPRITE(k, uv0, uv1, xa, xb) \
+    func_001057F0(s, DP_TEX(k), 0); \
+    *(unsigned long long *)(s + 0x20) = 0x3F80000080808080; \
+    *(unsigned long long *)(s + 0x28) = uv0; \
+    *(unsigned long long *)(s + 0x38) = uv1; \
+    *(unsigned long long *)(s + 0x30) = DP_X(xa) | 0xFFFE84600000; \
+    *(unsigned long long *)(s + 0x40) = DP_X(xb) | 0xFFFE86380000; \
+    *(unsigned long long *)(s + 0x30) = 0; \
+    *(unsigned long long *)(s + 0x40) = 0
+#define DP_BASE ((u8 *)PS2_PTR(*(int *)(w + i * 4 + 0x2E0) + p * 0x1380))
+#define DP_BLEND() \
+    func_001050B0(s); \
+    *(unsigned long long *)(s + 0x10) = 0x8000000044; \
+    *(unsigned long long *)(s + 0x18) = 0x43
+void func_002632B0(int p)
 {
-    u8 * iVar1;
-    int iVar2;
-    int iVar4;
-    int iVar5;
-    u8 * iVar6;
-    int iVar7;
-    int iVar8;
-    int iVar9;
-    unsigned long long uVar3;
+    u8 *w;
+    u8 *r;
+    u8 *s;
+    int i;
+    int k;
+    int x;
 
-    iVar4 = param_1 * 0x2C;
-    iVar9 = 0;
-    iVar6 = g_00732220;
-    param_1 = param_1 * 0x1380;
-    *(u32 *)(g_007325FC + iVar4) = 0;
-    *(u32 *)(g_00732604 + iVar4) = 0;
-    *(u32 *)(g_00732608 + iVar4) = 0;
-    *(u8 *)(g_0073260D + iVar4) = 0;
-    *(u8 *)(g_0073260E + iVar4) = 4;
-    do {
-        iVar4 = *(int *)(iVar6 + 0x2E0) + param_1;
-        uVar3 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F02);
-        func_001057F0((u8 *)PS2_PTR(iVar4 + 0x1B770), uVar3, 0);
-        iVar7 = 0x124;
-        iVar8 = 0;
-        iVar5 = 0;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar4) + 0x1B790) = 0x3F80000080808080;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar4) + 0x1B798) = 0x7480008;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar4) + 0x1B7A8) = 0xA480388;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar4) + 0x1B7A0) = 0xFFFE84608BF0;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar4) + 0x1B7B0) = 0xFFFE86388FB0;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar4) + 0x1B7A0) = 0;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar4) + 0x1B7B0) = 0;
-        iVar4 = 0x8240;
-        do {
-            iVar1 = (u8 *)PS2_PTR(*(int *)(iVar6 + 0x2E0) + param_1 + iVar5);
-            uVar3 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3EEF);
-            func_001057F0(iVar1 + 0x1B7C0, uVar3, 0);
-            *(unsigned long long *)(iVar1 + 0x1B7E0) = 0x3F80000080808080;
-            *(unsigned long long *)(iVar1 + 0x1B7E8) = 0x80C88;
-            *(unsigned long long *)(iVar1 + 0x1B7F8) = 0x3080F08;
-            *(unsigned long long *)(iVar1 + 0x1B7F0) = (long long)iVar4 | 0xFFFE84600000;
-            *(unsigned long long *)(iVar1 + 0x1B800) = (long long)((iVar7 + 0x2B) * 0x10 + 0x7000) | 0xFFFE86380000;
-            *(unsigned long long *)(iVar1 + 0x1B7F0) = 0;
-            *(unsigned long long *)(iVar1 + 0x1B800) = 0;
-            iVar1 = (u8 *)PS2_PTR(*(int *)(iVar6 + 0x2E0) + param_1 + iVar5);
-            uVar3 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3EEF);
-            func_001057F0(iVar1 + 0x1B970, uVar3, 0);
-            *(unsigned long long *)(iVar1 + 0x1B990) = 0x3F80000080808080;
-            *(unsigned long long *)(iVar1 + 0x1B998) = 0x80C88;
-            *(unsigned long long *)(iVar1 + 0x1B9A8) = 0x3080F08;
-            iVar4 = iVar4 + 0x3B0;
-            iVar2 = iVar7 + 0x4B;
-            *(unsigned long long *)(iVar1 + 0x1B9A0) = (long long)((iVar7 + 0x20) * 0x10 + 0x7000) | 0xFFFE84600000;
-            iVar7 = iVar7 + 0x3B;
-            *(unsigned long long *)(iVar1 + 0x1B9B0) = (long long)(iVar2 * 0x10 + 0x7000) | 0xFFFE86380000;
-            *(unsigned long long *)(iVar1 + 0x1B9A0) = 0;
-            *(unsigned long long *)(iVar1 + 0x1B9B0) = 0;
-            iVar1 = (u8 *)PS2_PTR(*(int *)(iVar6 + 0x2E0) + param_1);
-            func_001050B0(iVar1 + 0x1BB00);
-            *(unsigned long long *)(iVar1 + 0x1BB10) = 0x8000000044;
-            *(unsigned long long *)(iVar1 + 0x1BB18) = 0x43;
-            iVar1 = (u8 *)PS2_PTR(*(int *)(iVar6 + 0x2E0) + param_1);
-            func_001050B0(iVar1 + 0x1B950);
-            iVar8 = iVar8 + 1;
-            *(unsigned long long *)(iVar1 + 0x1B960) = 0x8000000044;
-            *(unsigned long long *)(iVar1 + 0x1B968) = 0x43;
-            iVar5 = iVar5 + 0x50;
-        } while (iVar8 < 5);
-        iVar9 = iVar9 + 1;
-        iVar6 = iVar6 + 4;
-    } while (iVar9 < 2);
+    r = g_00732220 + p * 0x2C;
+    w = g_00732220;
+    *(u32 *)(r + 0x3DC) = 0;
+    *(u32 *)(r + 0x3E4) = 0;
+    *(u32 *)(r + 0x3E8) = 0;
+    r[0x3ED] = 0;
+    r[0x3EE] = 4;
+    for (i = 0; i < 2; i++) {
+        s = DP_BASE + 0x1B770;
+        x = 0x1BF;
+        DP_SPRITE(0x3F02, 0x7480008, 0xA480388, x, x + 0x3C);
+        x -= 0x9B;
+        for (k = 0; k < 5; k++) {
+            s = DP_BASE + k * 0x50 + 0x1B7C0;
+            DP_SPRITE(0x3EEF, 0x80C88, 0x3080F08, x, x + 0x2B);
+            s = DP_BASE + k * 0x50 + 0x1B970;
+            DP_SPRITE(0x3EEF, 0x80C88, 0x3080F08, x + 0x20, x + 0x4B);
+            x += 0x3B;
+            s = DP_BASE + 0x1BB00;
+            DP_BLEND();
+            s = DP_BASE + 0x1B950;
+            DP_BLEND();
+        }
+    }
 }
 
 /* 0x0028FBD0, 0x248 bytes, matching. */
@@ -2680,93 +2471,63 @@ float func_00293750(int param_1)
     return 0.0f;
 }
 
-/* 0x00294760, 0x4C8 bytes. */
-void func_00294760(u8 *param_1, int *param_2, int param_3, u8 *param_4, int param_5)
+/* 0x00294760, 0x4C8 bytes, matching. Draws the `n` pictures `e` (x, y, picture of the pack `pack`) of a menu
+ * sliding in from the left (time 0x00772D48); the ones under a cursor (`sel`, two with two
+ * players) are bright, those of an entry that cannot be chosen are faint. */
+void func_00294760(u8 *pack, int *e, int n, u8 *sel, int layer)
 {
-    float fVar11;
-    float fVar12;
-    float fVar13;
-    u8 * iVar1;
-    u8 * iVar2;
-    int iVar7;
-    int iVar9;
-    long long lVar10;
-    long long lVar3;
-    unsigned long long uVar4;
-    unsigned long long uVar5;
-    unsigned long long uVar6;
-    unsigned long long uVar8;
+    int i;
+    u8 *img;
+    u8 *t;
+    u8 *s;
+    unsigned long long tex0;
+    u8 g;
+    u8 alpha;
+    float f;
+    float x;
+    int xi;
+    int xx;
+    int yy;
 
-    uVar8 = 0;
-    if (((param_3 & 0xFF) != 0) && ((param_3 & 0xFF) != 0)) {
-        iVar9 = 0;
-        do {
-            if ((*(u32 *)g_00669F60 & 2) == 0) {
-                if (uVar8 == *param_4) {
-                    fVar11 = 1.0f;
-                }
-                else {
-                    fVar11 = 0.675f;
-                }
-            }
-            else if ((uVar8 == *param_4) || (uVar8 == param_4[1])) {
-                fVar11 = 1.0f;
-            }
-            else {
-                fVar11 = 0.675f;
-            }
-            fVar11 = fVar11 * 128.0f;
-            if (2.1474836e+09f <= fVar11) {
-                fVar11 = fVar11 - 2.1474836e+09f;
-            }
-            lVar10 = 0x80;
-            if (param_2[2] == 0xB) {
-                lVar3 = func_002207F0();
-                if (lVar3 == 0) {
-                    lVar10 = 0x50;
-                }
-            }
-            else if ((param_2[2] == 5) && (lVar3 = func_00220780(), lVar3 == 0)) {
-                lVar10 = 0x50;
-            }
-            fVar13 = (float)*param_2;
-            fVar12 = (((float)*param_2 + 160.0f) / 10.0f) * (float)(u32)(*(u32 *)g_00772D48 - iVar9) + -160.0f;
-            if (fVar13 <= fVar12) {
-                fVar12 = fVar13;
-            }
-            iVar7 = PS2_ADDR(param_1 + *(int *)(param_1 + 8) * *(int *)(param_1 + 0x10 + param_2[2] * 8));
-            iVar1 = func_00106F10((u8 *)PS2_PTR(iVar7));
-            uVar4 = func_00104AC0((u8 *)PS2_PTR(iVar7), 0x1320, param_5);
-            uVar5 = func_00104D00((u8 *)PS2_PTR(iVar7), 0x3FFC, param_5);
-            uVar4 = func_00106C50(uVar4, uVar5);
-            uVar4 = PS2_ADDR(func_00105860(uVar4, 0));
-            uVar6 = (unsigned long long)((int)fVar11 & 0xFF);
-            iVar2 = (u8 *)PS2_PTR((int)uVar4);
-            *(unsigned long long *)(iVar2 + 0x20) =
-                      lVar10 << 0x18 | uVar6 << 0x10 | uVar6 | uVar6 << 8 | 0x3F80000000000000;
-            *(unsigned long long *)(iVar2 + 0x28) = 0x80008;
-            *(long long *)(iVar2 + 0x38) =
-                      (long long)(int)((*(u16 *)(iVar1 + 0x14) - 1) * 0x10 | 8) |
-                      (long long)(int)((*(u16 *)(iVar1 + 0x16) - 1) * 0x10 | 8) << 0x10;
-            iVar7 = ((param_2[1] * 0x280) / 0x1E0) * 0x1C0;
-            if (iVar7 < 0) {
-                iVar7 = iVar7 + 0x1FF;
-            }
-            *(unsigned long long *)(iVar2 + 0x30) =
-                      (long long)((int)fVar12 * 0x10 + 0x7000) |
-                      (long long)(((iVar7 >> 9) * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10 | 0xFFFE00000000;
-            iVar7 = ((int)(((u32)*(u16 *)(iVar1 + 0x16) + param_2[1]) * 0x280) / 0x1E0) * 0x1C0;
-            if (iVar7 < 0) {
-                iVar7 = iVar7 + 0x1FF;
-            }
-            *(unsigned long long *)(iVar2 + 0x40) =
-                      (long long)(int)(((u32)*(u16 *)(iVar1 + 0x14) + (int)fVar12) * 0x10 + 0x7000) |
-                      (long long)(((iVar7 >> 9) * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10 | 0xFFFE00000000;
-            func_00105900((u8 *)PS2_PTR(uVar4), param_5);
-            uVar8 = (unsigned long long)((int)uVar8 + 1);
-            param_2 = param_2 + 3;
-            iVar9 = iVar9 + 2;
-        } while ((long long)uVar8 < (long long)((unsigned long long)param_3 & 0xFFFFFFFF000000FF));
+    i = 0;
+    if ((u8)n <= 0)
+        return;
+    for (; i < (u8)n; i++) {
+        if ((*(u32 *)g_00669F60 & 2) != 0)
+            f = i == sel[0] || i == sel[1] ? 1.0f : 0.675f;
+        else
+            f = i == sel[0] ? 1.0f : 0.675f;
+        g = (u8)(f * 128.0f);
+        alpha = 0x80;
+        switch (((int (*)[3])e)[i][2]) {
+        case 5:
+            if (func_00220780() == 0)
+                alpha = 0x50;
+            break;
+        case 0xB:
+            if (func_002207F0() == 0)
+                alpha = 0x50;
+            break;
+        }
+        x = (160.0f + (float)((int (*)[3])e)[i][0]) / 10.0f * (float)(*(u32 *)g_00772D48 - i * 2) + -160.0f;
+        xi = (int)((float)((int (*)[3])e)[i][0] > x ? x : (float)((int (*)[3])e)[i][0]);
+        img = pack + *(int *)(pack + 8) * *(int *)((u8 *)&((int *)pack)[4] + ((int (*)[3])e)[i][2] * 8);
+        t = func_00106F10(img);
+        tex0 = func_00104AC0(img, 0x1320, layer);
+        tex0 = func_00106C50(tex0, func_00104D00(img, 0x3FFC, layer));
+        s = func_00105860(tex0, 0);
+        *(unsigned long long *)(s + 0x20) = (unsigned long long)alpha << 24 | ((unsigned long long)g << 16 | ((unsigned long long)g | (unsigned long long)g << 8)) | 0x3F80000000000000ULL;
+        *(unsigned long long *)(s + 0x28) = 0x80008;
+        *(unsigned long long *)(s + 0x38) = (long long)((*(u16 *)(t + 0x14) - 1) * 0x10 | 8)
+            | (long long)((*(u16 *)(t + 0x16) - 1) * 0x10 | 8) << 16;
+        yy = ((int (*)[3])e)[i][1] * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+        *(unsigned long long *)(s + 0x30) = (long long)(xi * 0x10 + 0x7000)
+            | (long long)((yy * 0x10 - 0xE00) / g_70000154 + 0x8000) << 16 | 0xFFFE00000000;
+        yy = (*(u16 *)(t + 0x16) + ((int (*)[3])e)[i][1]) * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+        xx = (*(u16 *)(t + 0x14) + xi) * 0x10 + 0x7000;
+        *(unsigned long long *)(s + 0x40) = (long long)xx
+            | (long long)((yy * 0x10 - 0xE00) / g_70000154 + 0x8000) << 16 | 0xFFFE00000000;
+        func_00105900(s, layer);
     }
 }
 
@@ -2948,67 +2709,46 @@ void func_002B9E40(float param_1, int param_2, int param_3)
     func_001C7F30(id, (float *)PS2_PTR(param_3), 0, 0);
 }
 
-/* 0x002C6040, 0x358 bytes. */
-void func_002C6040(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6)
+/* 0x002C6040, 0x358 bytes, matching. A selection bar at (x, y), w x h, on layer `layer`: drawn once as it is
+ * and once more, blended by the pulse 0x00799A20 (func_002C5AE0). */
+static inline void bar_blend(unsigned long long alpha, int layer)
 {
-    int iVar4;
-    int iVar7;
-    u8 * iVar8;
-    u32 uVar1;
-    unsigned long long uVar2;
-    unsigned long long uVar3;
-    unsigned long long uVar5;
-    unsigned long long uVar6;
+    u8 *g = func_001050F0();
 
-    uVar2 = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5A);
-    uVar2 = PS2_ADDR(func_00105860(uVar2, 0));
-    uVar3 = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5A);
-    iVar8 = (u8 *)PS2_PTR((int)uVar2);
-    *(unsigned long long *)(iVar8 + 0x18) = uVar3;
-    *(unsigned long long *)(iVar8 + 0x20) = 0x3F80000080808080;
-    *(unsigned long long *)(iVar8 + 0x28) = 0x9080008;
-    *(unsigned long long *)(iVar8 + 0x38) = 0xAE80FE8;
-    iVar4 = ((param_2 * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar4 < 0) {
-        iVar4 = iVar4 + 0x1FF;
-    }
-    iVar7 = (iVar4 >> 9) * 0x10 + -0xE00;
-    uVar6 = (unsigned long long)(param_1 * 0x10 + 0x7000);
-    *(unsigned long long *)(iVar8 + 0x30) = uVar6 | (long long)(iVar7 / g_70000154 + 0x8000) << 0x10 | 0xFFFE00000000;
-    iVar4 = (((param_4 + param_2) * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar4 < 0) {
-        iVar4 = iVar4 + 0x1FF;
-    }
-    iVar4 = (iVar4 >> 9) * 0x10 + -0xE00;
-    uVar5 = (unsigned long long)((param_3 + param_1) * 0x10 + 0x7000);
-    *(unsigned long long *)(iVar8 + 0x40) = uVar5 | (long long)(iVar4 / g_70000154 + 0x8000) << 0x10 | 0xFFFE00000000;
-    func_00105900((u8 *)PS2_PTR(uVar2), param_5);
-    {
-        u8 *g = func_001050F0();
+    *(unsigned long long *)(g + 0x10) = alpha;
+    *(unsigned long long *)(g + 0x18) = 0x43;
+    func_00105230(g, layer);
+}
 
-        *(unsigned long long *)(g + 0x10) = 0x48;
-        *(unsigned long long *)(g + 0x18) = 0x43;
-        func_00105230(g, param_5);
-    }
-    uVar1 = func_002C5AE0(g_00799A20);
-    uVar2 = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5A);
-    uVar2 = PS2_ADDR(func_00105860(uVar2, 0));
-    uVar3 = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5A);
-    iVar8 = (u8 *)PS2_PTR((int)uVar2);
-    *(unsigned long long *)(iVar8 + 0x18) = uVar3;
-    *(unsigned long long *)(iVar8 + 0x20) = (long long)(int)(uVar1 & 0xFF) << 0x18 | 0x3F80000000808080;
-    *(unsigned long long *)(iVar8 + 0x28) = 0x9080008;
-    *(unsigned long long *)(iVar8 + 0x38) = 0xAE80FE8;
-    *(unsigned long long *)(iVar8 + 0x30) = uVar6 | (long long)(iVar7 / g_70000154 + 0x8000) << 0x10 | 0xFFFE00000000;
-    *(unsigned long long *)(iVar8 + 0x40) = uVar5 | (long long)(iVar4 / g_70000154 + 0x8000) << 0x10 | 0xFFFE00000000;
-    func_00105900((u8 *)PS2_PTR(uVar2), param_5);
-    {
-        u8 *g = func_001050F0();
+#define BAR_SY(y) ((y) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
+#define BAR_DRAW(a) \
+    do { \
+        s = func_00105860(func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5A), 0); \
+        *(unsigned long long *)(s + 0x18) = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5A); \
+        *(unsigned long long *)(s + 0x20) = a; \
+        *(unsigned long long *)(s + 0x28) = 0x9080008; \
+        *(unsigned long long *)(s + 0x38) = 0xAE80FE8; \
+        yy = BAR_SY(y) * 0x10 - 0xE00; \
+        *(unsigned long long *)(s + 0x30) = (long long)(x * 0x10 + 0x7000) \
+            | (long long)(yy / g_70000154 + 0x8000) << 0x10 | 0xFFFE00000000; \
+        yy = BAR_SY(h + y) * 0x10 - 0xE00; \
+        xx = (w + x) * 0x10 + 0x7000; \
+        *(unsigned long long *)(s + 0x40) = (long long)xx \
+            | (long long)(yy / g_70000154 + 0x8000) << 0x10 | 0xFFFE00000000; \
+        func_00105900(s, layer); \
+    } while (0)
+void func_002C6040(int x, int y, int w, int h, int layer, int unused)
+{
+    u8 *s;
+    int yy;
+    int xx;
+    u8 a;
 
-        *(unsigned long long *)(g + 0x10) = 0x8000000044;
-        *(unsigned long long *)(g + 0x18) = 0x43;
-        func_00105230(g, param_5);
-    }
+    BAR_DRAW(0x3F80000080808080);
+    bar_blend(0x48, layer);
+    a = func_002C5AE0(g_00799A20);
+    BAR_DRAW((long long)(int)((u32)a & 0xFF) << 0x18 | 0x3F80000000808080);
+    bar_blend(0x8000000044, layer);
 }
 
 /* 0x002C63A0, 0x220 bytes, matching. */
@@ -3356,7 +3096,7 @@ void func_002C90E0(int param_1, int param_2, int param_3, int param_4, int param
     }
 }
 
-/* 0x002C99F0, 0x340 bytes. */
+/* 0x002C99F0, 0x340 bytes, matching. */
 void func_002C99F0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7)
 {
     u8 *s;
@@ -3365,26 +3105,22 @@ void func_002C99F0(int param_1, int param_2, int param_3, int param_4, int param
     int y0;
     int ytop;
     int ybot;
-    unsigned long long x0;
-    unsigned long long x1;
-    unsigned long long zz;
+    int x0;
+    int x1;
 
     tex = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F77);
     k = func_002C5AE0(g_00799A50);
     s = func_00105860(tex, 0);
     y0 = param_2 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
     param_5 = param_5 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
-    ytop = y0 * 0x10 - 0xE00;
     *(unsigned long long *)(s + 0x18) = tex;
-    ybot = (param_5 + y0) * 0x10 - 0xE00;
-    x0 = (long long)(param_1 * 0x10 + 0x7000);
-    x1 = (long long)((param_4 + param_1) * 0x10 + 0x7000);
+    x0 = param_1 * 0x10 + 0x7000;
+    x1 = (param_4 + param_1) * 0x10 + 0x7000;
     *(unsigned long long *)(s + 0x20) = (long long)param_6 << 0x18 | 0x3F80000000808080;
     *(unsigned long long *)(s + 0x28) = 0x7881088;
     *(unsigned long long *)(s + 0x38) = 0x8781578;
-    zz = (long long)(0xFFFE - param_3) << 0x20;
-    *(unsigned long long *)(s + 0x30) = zz | (x0 | (long long)(ytop / g_70000154 + 0x8000) << 0x10);
-    *(unsigned long long *)(s + 0x40) = zz | (x1 | (long long)(ybot / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(s + 0x30) = (long long)(0xFFFE - param_3) << 0x20 | ((long long)x0 | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(s + 0x40) = (long long)(0xFFFE - param_3) << 0x20 | ((long long)x1 | (long long)(((param_5 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
     func_00105900(s, param_7);
     {
         u8 *g = func_001050F0();
@@ -3398,8 +3134,8 @@ void func_002C99F0(int param_1, int param_2, int param_3, int param_4, int param
     *(unsigned long long *)(s + 0x20) = (unsigned long long)k << 0x18 | 0x3F80000000808080;
     *(unsigned long long *)(s + 0x28) = 0x7881088;
     *(unsigned long long *)(s + 0x38) = 0x8781578;
-    *(unsigned long long *)(s + 0x30) = zz | (x0 | (long long)(ytop / g_70000154 + 0x8000) << 0x10);
-    *(unsigned long long *)(s + 0x40) = zz | (x1 | (long long)(ybot / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(s + 0x30) = (long long)(0xFFFE - param_3) << 0x20 | ((long long)x0 | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(s + 0x40) = (long long)(0xFFFE - param_3) << 0x20 | ((long long)x1 | (long long)(((param_5 + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
     func_00105900(s, param_7);
     {
         u8 *g = func_001050F0();
@@ -3442,53 +3178,36 @@ void func_002CBEC0(int param_1, int param_2, int param_3, int param_4, int param
     func_00105900(s, param_7);
 }
 
-/* 0x002CC9B0, 0x3FC bytes. */
-void func_002CC9B0(int *param_1, int *param_2, int param_3)
+/* 0x002CC9B0, 0x3FC bytes, matching. Draws a shaded band `h` high between two points (x, y, depth, 4 colour
+ * bytes at +0xC), as a strip of 4 points on layer 0. */
+#define BAND_XY(px, py, pz) \
+    yy = (py) * 0x280 / 0x1E0 * 0x1C0 / 0x200; \
+    v = (long long)(0xFFFE - (pz)) << 0x20 | ((long long)((px) * 0x10 + 0x7000) \
+        | (long long)((yy * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10)
+#define BAND_RGBA(c) \
+    ((unsigned long long)((u8 *)(c))[15] << 24 | ((unsigned long long)((u8 *)(c))[14] << 16 \
+     | ((unsigned long long)((u8 *)(c))[12] | (unsigned long long)((u8 *)(c))[13] << 8)) | 0x3F80000000000000)
+void func_002CC9B0(int *a, int *b, int h)
 {
-    int iVar2;
-    u8 * iVar3;
-    unsigned long long uVar1;
+    u8 *s;
+    int yy;
+    unsigned long long v;
 
-    uVar1 = PS2_ADDR(func_00105620());
-    func_001055E0((u8 *)PS2_PTR(uVar1));
-    iVar2 = ((param_1[1] * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar2 < 0) {
-        iVar2 = iVar2 + 0x1FF;
-    }
-    iVar3 = (u8 *)PS2_PTR((int)uVar1);
-    *(long long *)(iVar3 + 0x20) =
-              (long long)(0xFFFE - param_1[2]) << 0x20 |
-              (long long)(*param_1 * 0x10 + 0x7000) |
-              (long long)(((iVar2 >> 9) * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10;
-    iVar2 = ((param_2[1] * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar2 < 0) {
-        iVar2 = iVar2 + 0x1FF;
-    }
-    *(long long *)(iVar3 + 0x30) =
-              (long long)(0xFFFE - param_2[2]) << 0x20 |
-              (long long)(*param_2 * 0x10 + 0x7000) |
-              (long long)(((iVar2 >> 9) * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10;
-    iVar2 = (((param_1[1] + param_3) * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar2 < 0) {
-        iVar2 = iVar2 + 0x1FF;
-    }
-    *(long long *)(iVar3 + 0x40) =
-              (long long)(0xFFFE - param_2[2]) << 0x20 |
-              (long long)(*param_1 * 0x10 + 0x7000) |
-              (long long)(((iVar2 >> 9) * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10;
-    iVar2 = (((param_2[1] + param_3) * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar2 < 0) {
-        iVar2 = iVar2 + 0x1FF;
-    }
-    *(long long *)(iVar3 + 0x50) =
-              (long long)(0xFFFE - param_2[2]) << 0x20 |
-              (long long)(*param_2 * 0x10 + 0x7000) |
-              (long long)(((iVar2 >> 9) * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10;
-    *(unsigned long long *)(iVar3 + 0x18) = (unsigned long long)(u32)param_1[3] | 0x3F80000000000000;
-    *(unsigned long long *)(iVar3 + 0x28) = (unsigned long long)(u32)param_2[3] | 0x3F80000000000000;
-    *(unsigned long long *)(iVar3 + 0x38) = (unsigned long long)(u32)param_1[3] | 0x3F80000000000000;
-    *(unsigned long long *)(iVar3 + 0x48) = (unsigned long long)(u32)param_2[3] | 0x3F80000000000000;
-    func_001056C0((u8 *)PS2_PTR(uVar1), 0);
+    s = func_00105620();
+    func_001055E0(s);
+    BAND_XY(a[0], a[1], a[2]);
+    *(unsigned long long *)(s + 0x20) = v;
+    BAND_XY(b[0], b[1], b[2]);
+    *(unsigned long long *)(s + 0x30) = v;
+    BAND_XY(a[0], a[1] + h, b[2]);
+    *(unsigned long long *)(s + 0x40) = v;
+    BAND_XY(b[0], b[1] + h, b[2]);
+    *(unsigned long long *)(s + 0x50) = v;
+    *(unsigned long long *)(s + 0x18) = BAND_RGBA(a);
+    *(unsigned long long *)(s + 0x28) = BAND_RGBA(b);
+    *(unsigned long long *)(s + 0x38) = BAND_RGBA(a);
+    *(unsigned long long *)(s + 0x48) = BAND_RGBA(b);
+    func_001056C0(s, 0);
 }
 
 /* 0x002D2790, 0x2E8 bytes, matching. */
@@ -4262,65 +3981,46 @@ void func_00387BC0(void)
     } while (uVar12 < 6);
 }
 
-/* 0x00388340, 0x390 bytes. */
-void func_00388340(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8)
+/* 0x00388340, 0x390 bytes, matching. Draws row `row` of a menu picture (picture `pic` of the pack
+ * func_0030D7D0) at (x, y), depth z, w x h: bright when `sel`, faint when the entry cannot be
+ * chosen (0x007B9E5D); the row of the picture comes from the table 0x0045972C. */
+extern u8 g_0045972C[];
+#define ROW_PIC(r) (*(r + (g_0045972C + *(u8 *)g_007B9E58 * 0x18)))
+void func_00388340(int x, int y, int z, int w, int h, int row, int pic, int sel)
 {
-    float fVar7;
-    int iVar1;
-    u8 * iVar2;
-    long long lVar6;
-    unsigned long long uVar3;
-    unsigned long long uVar4;
-    unsigned long long uVar5;
+    u8 *pack;
+    u8 *img;
+    u8 *s;
+    unsigned long long tex0;
+    float f;
+    int yy;
+    int xx;
+    u8 g;
+    u8 alpha;
 
-    lVar6 = 0x80;
-    if (*(char *)(g_007B9E5D + param_6) == 0) {
-        lVar6 = 0x50;
-    }
-    if (param_8 == 0) {
-        fVar7 = 0.675f;
-    }
-    else {
-        fVar7 = 1.0f;
-    }
-    iVar1 = PS2_ADDR(func_0030D7D0());
-    iVar1 = iVar1 + *(int *)((u8 *)PS2_PTR(iVar1) + 8) * *(int *)PS2_PTR((param_7 * 8 + iVar1 + 0x10));
-    func_00106F10((u8 *)PS2_PTR(iVar1));
-    uVar3 = func_00104AC0((u8 *)PS2_PTR(iVar1), 0x1D00, 1);
-    uVar4 = func_00104D00((u8 *)PS2_PTR(iVar1), 0x3FFC, 1);
-    uVar3 = func_00106C50(uVar3, uVar4);
-    uVar3 = PS2_ADDR(func_00105860(uVar3, 0));
-    fVar7 = fVar7 * 128.0f;
-    if (2.1474836e+09f <= fVar7) {
-        fVar7 = fVar7 - 2.1474836e+09f;
-    }
-    uVar5 = (long long)(int)fVar7 & 0xFF;
-    iVar2 = (u8 *)PS2_PTR((int)uVar3);
-    *(unsigned long long *)(iVar2 + 0x20) = lVar6 << 0x18 | uVar5 << 0x10 | uVar5 | uVar5 << 8 | 0x3F80000000000000
-    ;
-    uVar5 = (long long)(0xFFFE - param_3) << 0x20;
-    *(unsigned long long *)(iVar2 + 0x28) =
-              (long long)(int)(param_5 * (u32)*(u8 *)PS2_PTR(param_6 + (u32)(*(u8 *)g_007B9E58) * 0x18 + 0x45972C) * 0x10
-                                    | 8) << 0x10 | 8;
-    iVar1 = ((param_2 * 0x280) / 0x1E0) * 0x1C0;
-    *(long long *)(iVar2 + 0x38) =
-              (long long)(int)((param_4 + -1) * 0x10 | 8) |
-              (long long)(int)((param_5 * (*(u8 *)PS2_PTR(param_6 + (u32)(*(u8 *)g_007B9E58) * 0x18 + 0x45972C) + 1) + -1)
-                                      * 0x10 | 8) << 0x10;
-    if (iVar1 < 0) {
-        iVar1 = iVar1 + 0x1FF;
-    }
-    *(unsigned long long *)(iVar2 + 0x30) =
-              uVar5 | (long long)(param_1 * 0x10 + 0x7000) |
-                              (long long)(((iVar1 >> 9) * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10;
-    iVar1 = (((param_2 + param_5) * 0x280) / 0x1E0) * 0x1C0;
-    if (iVar1 < 0) {
-        iVar1 = iVar1 + 0x1FF;
-    }
-    *(unsigned long long *)(iVar2 + 0x40) =
-              uVar5 | (long long)((param_1 + param_4) * 0x10 + 0x7000) |
-                              (long long)(((iVar1 >> 9) * 0x10 + -0xE00) / g_70000154 + 0x8000) << 0x10;
-    func_00105900((u8 *)PS2_PTR(uVar3), 1);
+    alpha = 0x80;
+    if (g_007B9E5D[row] == 0)
+        alpha = 0x50;
+    f = sel != 0 ? 1.0f : 0.675f;
+    pack = (u8 *)func_0030D7D0();
+    img = pack + *(int *)(pack + 8) * ((int *)(pack + 0x10))[pic * 2];
+    func_00106F10(img);
+    tex0 = func_00104AC0(img, 0x1D00, 1);
+    tex0 = func_00106C50(tex0, func_00104D00(img, 0x3FFC, 1));
+    s = func_00105860(tex0, 0);
+    g = (u8)(f * 128.0f);
+    *(unsigned long long *)(s + 0x20) = (unsigned long long)alpha << 24 | ((unsigned long long)g << 16 | ((unsigned long long)g | (unsigned long long)g << 8)) | 0x3F80000000000000ULL;
+    *(unsigned long long *)(s + 0x28) = (long long)(h * ROW_PIC(row) * 0x10 | 8) << 16 | 8;
+    *(unsigned long long *)(s + 0x38) = (long long)((w - 1) * 0x10 | 8)
+        | (long long)((h * (ROW_PIC(row) + 1) - 1) * 0x10 | 8) << 16;
+    yy = y * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    *(unsigned long long *)(s + 0x30) = (long long)(0xFFFE - z) << 0x20 | ((long long)(x * 0x10 + 0x7000)
+        | (long long)((yy * 0x10 - 0xE00) / g_70000154 + 0x8000) << 16);
+    yy = (y + h) * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    xx = (x + w) * 0x10 + 0x7000;
+    *(unsigned long long *)(s + 0x40) = (long long)(0xFFFE - z) << 0x20 | ((long long)xx
+        | (long long)((yy * 0x10 - 0xE00) / g_70000154 + 0x8000) << 16);
+    func_00105900(s, 1);
 }
 
 /* 0x0039BA70, 0x50 bytes, matching. */

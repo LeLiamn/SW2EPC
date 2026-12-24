@@ -173,7 +173,9 @@ void func_0024B940(void)
     }
 }
 
-/* 0x002EA9A0, 0x1A4 bytes. */
+typedef union { unsigned long long d; struct { u32 lo : 15, hi : 17, w1; } s; } QwHalf;
+
+/* 0x002EA9A0, 0x1A4 bytes, matching. */
 void func_002EA9A0(void)
 {
     u32 uVar8;
@@ -187,13 +189,15 @@ void func_002EA9A0(void)
 
     {
         unsigned long long *q;
+        QwHalf vif;                      /* (a constant two-word pair from .data) */
 
         q = (unsigned long long *)g_007A1B40;
         q[0] = 0x1000000000008002;
         q[1] = 0xE;
         q = (unsigned long long *)g_007A1B50;
+        vif = *(QwHalf *)g_0040C558;
         q[1] = 6;
-        q[0] = *(unsigned long long *)(g_0040C558);
+        q[0] = vif.d;
         q = (unsigned long long *)g_007A1B60;
         q[0] = 0x8000000048;
         q[1] = 0x42;
@@ -250,15 +254,13 @@ void func_002EA9A0(void)
     } while (uVar8 < 2);
 }
 
-#pragma push
-#pragma opt_propagation off
-/* 0x003223E0, 0x200 bytes. */
+/* 0x003223E0, 0x200 bytes, matching. */
 int func_003223E0(void)
 {
-    u8 *o;
-    int r;
     int k;
-    int k2;
+    int r;
+    int t;
+    u8 *o;
 
     r = 5;
     func_002F7B10();
@@ -284,27 +286,27 @@ int func_003223E0(void)
             return r;
         }
 #ifdef SW2E_PC
-        r = func_002F7D90(0, PS2_FUNC(0x2F8160), k, 0, 0, 0);
+        t = func_002F7D90(0, PS2_FUNC(0x2F8160), k, 0, 0, 0);
 #else
-        r = func_002F7D90(0, func_002F8160, k, 0, 0, 0);
+        t = func_002F7D90(0, func_002F8160, k, 0, 0, 0);
 #endif
-        func_003228F0(k, *(u32 *)(o + 0x10), *(u32 *)(o + 0x14), *(u32 *)(o + 0x18), r, func_002F7B10());
-        func_00322B00(r, (int *)func_002F7B10());
+        func_003228F0(k, *(u32 *)(o + 0x10), *(u32 *)(o + 0x14), *(u32 *)(o + 0x18), t, func_002F7B10());
+        func_00322B00(t, (int *)func_002F7B10());
         func_00322C70(k, 0x19F, (u32 *)PS2_PTR(g_0045D6A4));
         func_00323040(k);
         func_003223A0((int *)o);
         return 5;
     } else if (*(int *)(o + 8) == 2) {
-        k2 = *(int *)(o + 0xC);
-        if (func_002F8CB0(k2) == 0) {
+        k = *(int *)(o + 0xC);
+        if (func_002F8CB0(k) == 0) {
             func_003223A0((int *)o);
             return 5;
         }
-        if (func_002FB2A0(k2) != 0) {
+        if (func_002FB2A0(k) != 0) {
             func_003223A0((int *)o);
             return 5;
         }
-        func_00322E80(k2, 0x19F, (u32 *)PS2_PTR(g_0045D6A8));
+        func_00322E80(k, 0x19F, (u32 *)PS2_PTR(g_0045D6A8));
         func_003223A0((int *)o);
         return 5;
     } else if (*(int *)(o + 8) == 3) {
@@ -314,7 +316,6 @@ int func_003223E0(void)
     }
     return r;
 }
-#pragma pop
 /* Whether `v` is a valid index below func_0030AB90(). */
 static inline int idx_ok_003239F0(int v)
 {

@@ -199,7 +199,7 @@ typedef struct {
 #define MAX_2A5130(a, b) ((a) > (b) ? (a) : (b))
 #define RANDOM_2A5130() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
 
-/* 0x002A5130, 0x3BC bytes. Updates the 100 3D sound slots (0x3C bytes from 0x0077A700): a slot
+/* 0x002A5130, 0x3BC bytes, matching. Updates the 100 3D sound slots (0x3C bytes from 0x0077A700): a slot
  * whose record (+0x2C, 0x107 = none) is gone fades out; otherwise its position is recomputed
  * (func_001148D0), its pan / volume / pitch adjusted (pitch -0x400 for kinds 0x55-0x59 while
  * a player unit has flag 1 of +0x19C; kind 1 sounds other than 0x124-0x127 get a random pitch
@@ -207,14 +207,19 @@ typedef struct {
  * (func_0023AC70); a slot whose volume falls to 0 is released (func_002A5080). */
 void func_002A5130(void)
 {
-    SBits8_2A5130 *u1 = (SBits8_2A5130 *)(g_00574DE0 + 0x630 + 0x19C);
-    u8 *rec;
-    u32 i;
-    u8 *e;
     int k;
     u8 *b;
+    u32 i6;
+    int *snd;
+    int x;
+    u8 *e;
+    SBits8_2A5130 *u1;
+    int y;
+    u8 *rec;
+    int s;
+    int z;
 
-    for (i = 0, e = g_0077A700; i < 100; i++, e += 0x3C) {
+    for (i6 = 0, e = g_0077A700, u1 = (SBits8_2A5130 *)(g_00574DE0 + 0x630 + 0x19C); i6 < 100; i6++, e += 0x3C) {
         k = *(int *)(e + 0x2C);
         if (k == 0x107)
             continue;
@@ -223,17 +228,14 @@ void func_002A5130(void)
         if (*(int *)(b + 0x190) == 0) {
             *(int *)(e + 0x34) = 0;
         } else {
-            int s;
-            int *snd;
 
             func_001148D0((float *)e, rec);
             snd = (int *)g_0074B7F8;
             s = (int)*(u32 *)(e + 0x30) >> 8;
             if (s != snd[0xD] && s != snd[0xE]) {
-                int x = *(int *)(e + 0xC);
-                int y = *(int *)(e + 0x10);
-                int z = *(int *)(e + 0x14) + *(int *)(rec + 0x58);
-                int t;
+                x = *(int *)(e + 0xC);
+                y = *(int *)(e + 0x10);
+                z = *(int *)(e + 0x14) + *(int *)(rec + 0x58);
 
                 if ((*(u32 *)g_00669F60 & 8) == 0) {
                     if (UNIT_F1_2A5130(0) ||
@@ -265,10 +267,10 @@ void func_002A5130(void)
                 *(int *)(e + 0x14) = MAX_2A5130(MIN_2A5130(z, 0x2000), 0x800);
             }
             if (*(int *)(e + 0x38) != 0) {
-                func_0023AC70(*(u32 *)(e + 0x30), i + 1, *(int *)(e + 0xC), *(int *)(e + 0x10),
+                func_0023AC70(*(u32 *)(e + 0x30), i6 + 1, *(int *)(e + 0xC), *(int *)(e + 0x10),
                               *(int *)(e + 0x14));
             } else {
-                func_0023AD10(*(u32 *)(e + 0x30), i + 1, *(int *)(e + 0xC), *(int *)(e + 0x10),
+                func_0023AD10(*(u32 *)(e + 0x30), i6 + 1, *(int *)(e + 0xC), *(int *)(e + 0x10),
                               *(int *)(e + 0x14));
                 *(int *)(e + 0x38) = 1;
             }
@@ -276,7 +278,7 @@ void func_002A5130(void)
                 *(float *)(e + 0x34) = *(float *)(e + 0x34) - 0.02f;
         }
         if (*(float *)(e + 0x34) <= 0.0f)
-            func_002A5080(rec, e, i + 1);
+            func_002A5080(rec, e, i6 + 1);
     }
 }
 

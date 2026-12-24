@@ -12,6 +12,9 @@
  */
 
 #define SW2E_FILE_FIELD_C
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0027DE50   /* the original callers here pass bytes */
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -27,6 +30,9 @@ typedef unsigned int u32;
 #define PTR_SET(o, off, v) PS2_STOREP(u8 *, ((u8 *)(o) + (off)), v)
 
 float fabsf(float x);
+#ifndef SW2E_PC
+int func_0027DE50(u8 layer, u8 *a, u8 *b, u8 how);
+#endif
 
 #pragma opt_unroll_loops on
 
@@ -60,6 +66,49 @@ extern u8 *g_005BA694[];  /* (reached with lui) */
 #define g_005BA694 (g_005BA694[0])
 #define g_005BA694_a (*(ps2ptr *)&g_005BA694)
 #define g_005BA694_SET(v) (g_005BA694 = (v))
+#endif
+
+#ifndef SW2E_PC
+/* A province: its file record, its gate links (0x10 bytes each), its steps to the neighbours. */
+typedef struct {
+    u8 pad0[4];
+    u16 cell;                /* +4 its cell (x, z) */
+    u16 point;               /* +6 */
+    u8 pad8[0x1D - 8];
+    u8 n_gates;              /* +0x1D its gates */
+    u16 first_gate;          /* +0x1E the first one's row in the gate table */
+} ProvRec;
+
+typedef struct {
+    ProvRec *rec;
+    u8 *links;               /* +4 */
+    u8 pad8[0x10];
+    u8 open[8];              /* +0x18 the flags of its links */
+    u8 steps[0xB][8];        /* +0x20 the shortest steps to each neighbour's gates */
+    u8 pad78[0x10];
+} Prov;
+
+/* The map seen through its members, as the original reaches it. */
+typedef struct {
+    u8 pad[4];
+    u8 **cells;              /* +4 the province entries by cell (32 x 32) */
+    u8 pad8[8];
+    struct { u8 prov, owner, x, z; } named[16];  /* +0x10 the named provinces */
+    u8 *list;                /* +0x50 the province entries (0x88 bytes each) */
+    u8 n, n_named;           /* +0x54 */
+    u8 flags;                /* +0x56 */
+    u8 b57;
+    u8 pad58[4];
+    u8 *links;               /* +0x5C the gate links (0x10 bytes each) */
+    u8 pad60[0xF4 - 0x60];
+    u8 *gate_table;          /* +0xF4 a row of 0x80 bytes per gate */
+    u8 padF8;
+    u8 n_links;              /* +0xF9 */
+    u8 padFA[0x10A - 0xFA];
+    u8 n_gates;              /* +0x10A */
+    u8 pad10B;
+    u8 *gates;               /* +0x10C (12 bytes each) */
+} MapCellsV;
 #endif
 
 void func_0018CAB0(u8 *map, u32 *data, u32 size);
@@ -387,6 +436,19 @@ void func_0018CDA0(u8 *map)
  * `p`; returns the end. */
 u8 *func_0018CE00(u8 *p)
 {
+#ifndef SW2E_PC
+    MapCellsV *m = (void *)g_0045D2F0;
+    u32 n, i;
+
+    n = m->n_named;
+    for (i = 0; i < n; i++)
+        (m->list + m->named[i].prov * 0x88)[0x17] = m->named[i].owner;
+    n = m->n;
+    for (i = 0; i < n; i++) {
+        func_00118AC0((unsigned int *)p, m->list + i * 0x88 + 0x10, 0x10);
+        p += 0x10;
+    }
+#else
     u8 *m = g_0045D2F0;
     u32 n = U8(g_0045D2F0, 0x55), i;
 
@@ -396,6 +458,7 @@ u8 *func_0018CE00(u8 *p)
     n = U8(g_0045D2F0, 0x54);
     for (i = 0; i < n; i++, p += 0x10)
         func_00118AC0((unsigned int *)(p), PTR(m, 0x50) + i * 0x88 + 0x10, 0x10);
+#endif
     return p;
 }
 
@@ -403,12 +466,16 @@ u8 *func_0018CE00(u8 *p)
  * the second's, xored with 0x1895F7C2 for flag 1. */
 u32 func_0018D010(u32 *k)
 {
-    u32 *from = (u32 *)PS2_PTR(k[0]);
-    u32 *to = (u32 *)PS2_PTR(k[1]);
-    u32 h = from[1] + from[0] + ~to[1] + ~to[0];
+    unsigned long long a = *(unsigned long long *)PS2_PTR(k[0]);
+    unsigned long long b = *(unsigned long long *)PS2_PTR(k[1]);
+    u32 h = 0;
 
+    h += (int)(a >> 32);
+    h += (int)(a & 0xFFFFFFFF);
+    h += ~(int)(b >> 32);
+    h += ~(int)(b & 0xFFFFFFFF);
     if (k[2] & 1)
-        h = h ^ 0x1895F7C2;
+        h ^= 0x1895F7C2;
     return h;
 }
 
@@ -501,46 +568,76 @@ extern u8 *g_00414180[0x14];             /* their gate tables (12 bytes each) */
 extern u8 g_00445AA0[0x27];              /* the other maps' gate counts */
 extern u8 *g_004140B0[0x27];             /* their gate tables */
 
+/* A route table entry: the cost of the way (0xFFF none) and its first step. */
+typedef struct {
+    u16 cost : 12;
+    u16 step : 4;
+} RouteEnt;
+
 /* 0x0018E060, 0x1A8 bytes. Relaxes both sides' route tables (+8, +0xC: n x n entries of a
  * 12-bit cost, 0xFFF none, and a 4-bit first step) through the link from province `from` to
  * `via` of kind `kind` (its cost g_004251E0, its first step g_0042A2C0). */
-void func_0018E060(u8 *map, u32 from, u32 via, int kind)
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
+static void func_0018E060(u8 *map, u32 from, u32 via, int kind)
 {
-    short add = g_004251E0[kind];
-    u32 step0 = g_0042A2C0[kind];
+#ifndef SW2E_PC
+    struct { u8 pad[8]; RouteEnt *tab[2]; u8 pad2[0x54 - 0x10]; u8 n; } *m = (void *)map;
+#define ROUTE_TAB(k) m->tab[k]
+#define ROUTE_N m->n
+#else
+#define ROUTE_TAB(k) ((RouteEnt *)PTR(map, 8 + (k) * 4))
+#define ROUTE_N U8(map, 0x54)
+#endif
+    u16 add = g_004251E0[kind];
     int side;
+    u32 step0 = g_0042A2C0[kind];
+    u8 i;
+    u8 j;
+    RouteEnt *t;
+    RouteEnt *e;
+    u16 c;
+    RouteEnt *row;
+    RouteEnt *rv;
+    u16 step;
+    u16 d;
+    u16 cur;
 
     for (side = 0; side < 2; side++) {
-        u32 n = U8(map, 0x54), i;
-        u16 *row = (u16 *)PTR(map, 8 + side * 4);
-        u16 *rv = row + (via & 0xFF) * U8(map, 0x54);
-
-        for (i = 0; i < n; i = (i + 1) & 0xFF) {
-            u16 *e = row + (from & 0xFF);
-            u32 step = (from & 0xFF) == i ? step0 : (u32)(((u8 *)e)[1] >> 4);
-            u32 c = *e & 0xFFF;
-
-            if (c != 0xFFF) {
-                u32 j;
-
-                for (j = 0; j < n; j = (j + 1) & 0xFF) {
-                    u16 *t = row + j;
-                    u32 d = rv[j] & 0xFFF;
-
-                    if (d != 0xFFF) {
-                        d = d + c + add;
-                        if (d < (*t & 0xFFF)) {
-                            *t = (*t & 0xF000) | (d & 0xFFF);
-                            ((u8 *)t)[1] = (((u8 *)t)[1] & 0xF) | (u8)((step & 0xF) << 4);
-                        }
+        row = ROUTE_TAB(side);
+        rv = row + (u8)via * ROUTE_N;
+        i = 0;
+        if (ROUTE_N > 0) {
+            do {
+                e = row + (u8)from;
+                c = e->cost;
+                step = (u8)from == i ? step0 : e->step;
+                if (0xFFF != c) {
+                    j = 0;
+                    if (ROUTE_N > 0) {
+                        do {
+                            t = &*(row + (j));
+                            cur = t->cost;
+                            d = rv[j].cost;
+                            if (d != 0xFFF) {
+                                d = d + (c + add);
+                                if (d < cur) {
+                                    t->cost = d;
+                                    t->step = step;
+                                }
+                            }
+                            j++;
+                        } while (j < ROUTE_N);
                     }
-                    n = U8(map, 0x54);
                 }
-            }
-            row += n;
+                row += ROUTE_N;
+                i++;
+            } while (i < ROUTE_N);
         }
     }
 }
+#pragma pop
 
 /* 0x0018E210, 0x13C bytes, matching. The map's gates (+0x10A their count, +0x10C their table) for map
  * `m` (in mode 2 found by (m - 0x20) % 0x46). */
@@ -593,6 +690,27 @@ static inline u8 *province_at(u8 *map, u8 *cell)
     return PS2_LOADP(u8 *, (PTR(map, 4) + (cell[0] + cell[1] * 0x20) * 4));
 }
 
+#ifndef SW2E_PC
+static inline u8 *province_at_v(MapCellsV *map, u8 *cell)
+{
+    u8 x = cell[0];
+    if (cell == 0 || !((int)x >= 0 && (int)x < 0x20) || !((int)cell[1] >= 0 && (int)cell[1] < 0x20))
+        return 0;
+    return map->cells[x + cell[1] * 0x20];
+}
+
+/* The same without the byte copy (the original has both forms). */
+static inline u8 *province_at_m(MapCellsV *map, u8 *cell)
+{
+    if (cell == 0 || !((int)cell[0] >= 0 && (int)cell[0] < 0x20) || !((int)cell[1] >= 0 && (int)cell[1] < 0x20))
+        return 0;
+    return map->cells[cell[0] + cell[1] * 0x20];
+}
+#else
+/* (the port reaches the members by offset: they hold PS2 addresses) */
+#define province_at_m province_at
+#endif
+
 /* Sets (or clears) gate `k`'s open bit for both players. */
 static inline void gate_bit(u32 k, int on)
 {
@@ -607,32 +725,61 @@ static inline void gate_bit(u32 k, int on)
     }
 }
 
-#pragma push
-#pragma opt_strength_reduction off
-/* 0x0018E6C0, 0x1B0 bytes. Opens (`open`) or closes the free doors (flags 0x60): their
+/* Whether gate `k`'s doors have to move for the state `r` (the first player's bit differs). */
+static inline int gate_moves(int k, int r)
+{
+    return ((g_0073DA20 + (k >> 3))[0x278] & (u8)(1 << k % 8)) ? (r != 0) ^ 1 : r;
+}
+
+/* Sets (or clears) gate `k`'s open bit for both players. */
+static inline void gate_bit_i(int k, int on)
+{
+    if (on) {
+        (g_0073DA20 + (k >> 3))[0x278] |= (u8)(1 << k % 8);
+        (g_0073DA20 + (k >> 3))[0x508] |= (u8)(1 << k % 8);
+    } else {
+        (g_0073DA20 + (k >> 3))[0x278] &= (u8)~(u8)(1 << k % 8);
+        (g_0073DA20 + (k >> 3))[0x508] &= (u8)~(u8)(1 << k % 8);
+    }
+}
+
+/* 0x0018E6C0, 0x1B0 bytes, matching. Opens (`open`) or closes the free doors (flags 0x60): their
  * province blocked (0x1000000) or back to its file state; their bits. */
 void func_0018E6C0(int open)
 {
+#ifndef SW2E_PC
+    MapCellsV *m = (void *)g_0045D2F0;
+    u32 n = m->n_gates;
+#else
     u8 *m = g_0045D2F0;
-    u32 n = U8(g_0045D2F0, 0x10A), k;
+    u32 n = U8(m, 0x10A);
+#endif
+    int k;
+    u8 c[2];
+    u8 *g, *e;
 
     for (k = 0; k < n; k++) {
-        u8 *g = PTR(m, 0x10C) + k * 0xC;
-
-        if ((char)U8(g, 0xB) == -1 && (U8(g, 10) & 0x60) == 0x60) {
-            u8 *e = province_at(m, g + 8);
-
-            if (e != 0) {
-                if (open == 0)
-                    U32(e, 0x10) = (U32(e, 0x10) & ~0x1000000) | U32(PTR(e, 0), 0);
-                else
-                    U32(e, 0x10) |= 0x1000000;
+#ifndef SW2E_PC
+        g = m->gates + k * 0xC;
+#else
+        g = PTR(m, 0x10C) + k * 0xC;
+#endif
+        if (U8(g, 0xB) != 0xFF || (U8(g, 10) & 0x60) != 0x60)
+            continue;
+        c[0] = U8(g, 8);
+        c[1] = U8(g, 9);
+        e = province_at_m(m, c);
+        if (e != 0) {
+            if (open) {
+                U32(e, 0x10) |= 0x1000000;
+            } else {
+                U32(e, 0x10) &= ~0x1000000;
+                U32(e, 0x10) |= U32(PTR(e, 0), 0);
             }
-            gate_bit(k, open);
         }
+        gate_bit_i(k, open);
     }
 }
-#pragma pop
 
 /* Updates the free gates whose test (`test`) changed (shown ones open the doors). The open bits
  * are the mini-map objects' (0x0073DA20, 0x290 bytes per player, bits at +0x278). */
@@ -716,7 +863,7 @@ int func_0018ECA0(u8 *g)
     return (U32(e, 0x10) & 0x1000000) != 0;
 }
 
-/* 0x0018ED40, 0x1C8 bytes. Whether a passage gate is open: both provinces on its two sides
+/* 0x0018ED40, 0x1C8 bytes, matching. Whether a passage gate is open: both provinces on its two sides
  * exist, neither cut off (0x2000000), not two blocked towns (0x40 without 0x1000000), and the
  * route across (func_0018F730) agrees with flag 0x80. */
 int func_0018ED40(u8 *g)
@@ -732,7 +879,7 @@ int func_0018ED40(u8 *g)
     c[0] = U8(g, 8);
     c[1] = U8(g, 9);
     d[0] = c[0] + g_00424EF0[dir];
-    d[1] = c[1] + g_00424F10[dir];
+    d[1] = *(volatile u8 *)&c[1] + g_00424F10[dir];
     a = province_at(m, c);
     b = province_at(m, d);
     if (a == 0 || b == 0)
@@ -988,11 +1135,11 @@ int func_0018F800(u8 *cell, int dir)
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))          /* (scratchpad) the random seed */
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
 
-void func_0018E350(u8 *cell, int dir);
-void func_0022B9B0(u8 *map, u8 *cell, u8 *next);
+static void func_0018E350(u8 *cell, int dir);
+static void func_0022B9B0(u8 *map, u8 *cell, u8 *next);
 void func_0027DF90(u8 a, u16 *p, u16 *q, float *pos, float *dir);
 void func_0018F9A0(u8 *cell, u32 dir);
-int func_0018FC00(u8 *cell, int dir, char kind);
+int func_0018FC00(u8 *cell, int dir, u8 kind);
 void func_0018FF30(u8 *cell, int dir, float *pos, float *v);
 void func_001902D0(int a);
 
@@ -1001,7 +1148,7 @@ void func_001902D0(int a);
 
 /* 0x0018F890, 0x10C bytes, matching. Opens or closes (`kind`) the link `dir` of `cell`; on the first 39
  * maps an opening (kinds 0, 1) is shown (func_0018F9A0). Whether it changed. */
-int func_0018F890(u8 *cell, int dir, char kind)
+int func_0018F890(u8 *cell, int dir, u8 kind)
 {
     int show;
 
@@ -1076,40 +1223,65 @@ void func_0018F9A0(u8 *cell, u32 dir)
     func_002E6410(yaw, pos, *b & 0x3F);
 }
 
+/* Whether a link change opens (kinds 0 and 2) rather than closes (1 and 3). */
+static inline int kind_open(u8 kind)
+{
+    switch (kind) {
+    case 0:
+    case 2:
+        return 1;
+    case 1:
+    case 3:
+        return 0;
+    }
+    return 0;
+}
+
 /* 0x0018FC00, 0x32C bytes. Opens (`kind` 0 or 2) or closes (1 or 3) the link `dir` between
  * `cell` and its neighbour (flags 0x18 of both sides); an opening relaxes the route tables, a
  * closing restores the links' file state and marks the routes to be rebuilt (+0x56). Whether
  * it changed. */
-int func_0018FC00(u8 *cell, int dir, char kind)
+int func_0018FC00(u8 *cell, int dir, u8 kind)
 {
-    u8 *m = g_0045D2F0, *a, *b, d[2];
+    u8 *m = g_0045D2F0;
+    u8 d[2];
+    u16 pa[2], pb[2];
+    u8 *a, *b;
     int open;
-    u16 pa, pb;
-    u32 back = (dir + 4) & 7;
+    u32 ia, ib;
+    u32 area;
+    u32 back;
 
     d[0] = cell[0] + g_00424EF0[dir];
     d[1] = cell[1] + g_00424F10[dir];
-    a = province_at(g_0045D2F0, cell);
-    b = province_at(g_0045D2F0, d);
+    a = province_at((u8 *)m, cell);
+    b = province_at((u8 *)m, d);
     if (a == 0 || b == 0)
         return 0;
-    open = !(kind == 3 || kind == 1) && (kind == 2 || kind == 0);
-    pa = U16(PTR(a, 0), 6);
-    pb = U16(PTR(b, 0), 6);
+    open = kind_open(kind);
+    ia = PROV_INDEX(m, a);
+    ib = PROV_INDEX(m, b);
+    pa[0] = U16(PTR(a, 0), 6);
+    area = U8(PTR(b, 0), 9);
+    pb[0] = U16(PTR(b, 0), 6);
     if ((U8(a, dir + 0x18) & 0x18) == 0) {
-        if (!open)
+        if (open == 0)
             return 0;
-        func_0027DE50(U8(PTR(b, 0), 9), (u8 *)&pa, (u8 *)&pb, kind);
-        U8(a, dir + 0x18) |= 0x18;
-        U8(b, back + 0x18) |= 0x18;
-        func_0018E060(m, PROV_INDEX(m, a), PROV_INDEX(m, b), dir);
-        func_0018E060(m, PROV_INDEX(m, b), PROV_INDEX(m, a), back);   /* (the reverse link?) */
+        func_0027DE50(area, (u8 *)pa, (u8 *)pb, kind);
+        back = (dir + 4) & 7;
+        (a + dir)[0x18] |= 0x18;
+        (b + back)[0x18] |= 0x18;
+        func_0018E060(m, ia, ib, dir);
+        func_0018E060(m, ib, ia, back);
     } else {
         if (open)
             return 0;
-        func_0027DE50(U8(PTR(b, 0), 9), (u8 *)&pa, (u8 *)&pb, kind);
-        U8(a, dir + 0x18) = (U8(a, dir + 0x18) & ~0x18) | U8(PTR(a, 0), dir + 0x10);
-        U8(b, back + 0x18) = (U8(b, back + 0x18) & ~0x18) | U8(PTR(b, 0), back + 0x10);
+        func_0027DE50(area, (u8 *)pa, (u8 *)pb, kind);
+        back = (dir + 4) & 7;
+        (a + dir)[0x18] &= 0xE7;
+        (a + dir)[0x18] = (a + dir)[0x18] | (PTR(a, 0) + dir)[0x10];
+        (b + back)[0x18] &= 0xE7;
+        (b + back)[0x18] = (b + back)[0x18] | (PTR(b, 0) + back)[0x10];
         U8(m, 0x56) |= 3;
         U8(m, 0x57) = 0;
     }
@@ -1136,89 +1308,102 @@ void func_0018FF30(u8 *cell, int dir, float *pos, float *v)
 }
 
 /* Whether `kind` opens a link (0, 1; 2 and 3 close). */
-static inline int kind_opens(char kind)
+static inline int kind_opens(u8 kind)
 {
-    switch ((u8)kind) {
+    int v;
+
+    switch (kind) {
     case 0:
     case 1:
-        return 1;
+        v = 1;
+        break;
     case 2:
     case 3:
+        v = 0;
+        break;
+    default:
         return 0;
     }
-    return 0;
+    return v;
 }
 
 #pragma push
 #pragma opt_propagation off
-/* 0x00190060, 0x240 bytes. Opens or closes (`kind`) every gate link of the map; on the first
+/* 0x00190060, 0x240 bytes, matching. Opens or closes (`kind`) every gate link of the map; on the first
  * 39 maps one of the opened ones, at random, is shown. */
-void func_00190060(u32 kind)
+void func_00190060(u8 kind)
 {
 #ifndef SW2E_PC
-    struct { u8 pad[0x50]; u8 *list; u8 n; u8 pad2[0xF9 - 0x55]; u8 links; } *m = (void *)g_0045D2F0;
-    u32 n = m->links, i;
+    MapCellsV *m = (void *)g_0045D2F0;
+    u32 n = m->n_links;
+#define MAP_LIST m->list
+#define MAP_N m->n
 #else
     u8 *m = g_0045D2F0;
-    u32 n = U8(g_0045D2F0, 0xF9), i;
+    u32 n = U8(g_0045D2F0, 0xF9);
+#define MAP_LIST PTR(m, 0x50)
+#define MAP_N U8(m, 0x54)
 #endif
-    u16 *cells, *cp;
+    u32 i;
+    int show;
+    u16 *cells;
+    int d;
+    u32 o;
+    int k;
+    u16 *cp;
     u8 *dirs;
+    u16 c[2];
     int found;
+    u8 *e;
 
     if (n == 0)
         return;
-    cells = (u16 *)(func_00102D30(n << 1));
+    cells = (u16 *)func_00102D30(n * 2);
     dirs = func_00102D30(n);
     found = 0;
-    cp = cells;
-#ifndef SW2E_PC
     i = 0;
-    if (m->n != 0) {
-        u32 o = 0;
-
+    if (MAP_N != 0) {
+        cp = cells;
+        o = 0;
         do {
-            u8 *e = m->list + o;
-            int d;
-
+            e = MAP_LIST + o;
             for (d = 0; d < 4; d++) {
-                u16 c = U16(PTR(e, 0), 4);
-
-                if (((e + d)[0x18] & 1) && func_0018FC00((u8 *)&c, d, (char)kind) != 0) {
-                    dirs[found] = (u8)d;
-                    *cp = c;
+                c[0] = U16(PTR(e, 0), 4);
+                if (((e + d)[0x18] & 1) && func_0018FC00((u8 *)c, d, kind) != 0) {
+                    *cp = c[0];
+                    dirs[found] = d;
                     found++;
                     cp++;
                 }
             }
             i++;
             o += 0x88;
-        } while (i < m->n);
+        } while (i < MAP_N);
     }
-#else
-    for (i = 0; i < U8(m, 0x54); i++) {
-        u8 *e = PTR(m, 0x50) + i * 0x88;
-        int d;
-
-        for (d = 0; d < 4; d++) {
-            u16 c = U16(PTR(e, 0), 4);
-
-            if ((U8(e, d + 0x18) & 1) && func_0018FC00((u8 *)&c, d, (char)kind) != 0) {
-                dirs[found] = (u8)d;
-                *cp = c;
-                found++;
-                cp++;
-            }
+    if ((g_00669DB8[0] != 2 ? (int)g_00669DD4[0] : (int)g_00669DD4[(int)g_00669F98[0] % 5]) < 0x27)
+        switch (kind) {
+        case 0:
+        case 1:
+            show = 1;
+            break;
+        case 2:
+        case 3:
+            show = 0;
+            break;
+        default:
+            show = 0;
+            break;
         }
-    }
-#endif
-    if ((g_00669DB8[0] != 2 ? (int)g_00669DD4[0] : (int)g_00669DD4[(int)g_00669F98[0] % 5]) < 0x27 && kind_opens(kind)) {
-        int k = found != 0 ? (RANDOM() & 0xFFFF) % found : 0;
-
+    else
+        show = 0;
+    if (show) {
+        k = found != 0 ? (RANDOM() & 0xFFFF) % found : 0;
         func_0018F9A0((u8 *)&cells[k], dirs[k]);
     }
     func_00102EC0((unsigned char *)(cells));
     func_00102EC0(dirs);
+#undef MAP_LIST
+#undef MAP_N
 }
 #pragma pop
 
@@ -1406,19 +1591,6 @@ u8 func_001907E0(u8 *cell, u32 k)
         return 0;
     return U8(e + (k & 0xFF), 0x14);
 }
-
-#ifndef SW2E_PC
-/* The map seen through its cell table (+4), as the original reaches it. */
-typedef struct { u8 pad[4]; u8 **cells; } MapCellsV;
-
-static inline u8 *province_at_v(MapCellsV *map, u8 *cell)
-{
-    u8 x = cell[0];
-    if (cell == 0 || !((int)x >= 0 && (int)x < 0x20) || !((int)cell[1] >= 0 && (int)cell[1] < 0x20))
-        return 0;
-    return map->cells[x + cell[1] * 0x20];
-}
-#endif
 
 /* 0x00190860, 0x130 bytes, matching. Sets (`on`) or clears bits `mask` of byte `k` of +0x14 for the
  * provinces in cells `a` to `b` (the map areas of the scenario). */
@@ -1692,16 +1864,16 @@ void func_00191240(u32 k)
     g_7000088C = 0x18 >> k & 1;
 }
 
-/* 0x00191260, 0x44 bytes. Sets colour `i` of the scratchpad table at 0x70000B90. */
+/* 0x00191260, 0x44 bytes, matching. Sets colour `i` of the scratchpad table at 0x70000B90. */
 u8 *func_00191260(int i, u8 r, u8 g, u8 b, u8 a)
 {
-    u8 (*t)[4] = (u8 (*)[4])PS2_PTR(0x70000B90);
+    u8 *t = PS2_PTR(0x70000000);
 
-    t[i][0] = r;
-    t[i][1] = g;
-    t[i][2] = b;
-    t[i][3] = a;
-    return t[i];
+    t[i * 4 + 0xB90] = r;
+    t[i * 4 + 0xB91] = g;
+    t[i * 4 + 0xB92] = b;
+    t[i * 4 + 0xB93] = a;
+    return t + i * 4 + 0xB90;
 }
 
 extern u8 g_005BF440[];                  /* the bit grids (two banks of 0x98D0 bytes) */
@@ -2049,6 +2221,7 @@ typedef int (*FieldLink)(u8 *map, u8 *out, u8 *in, int arg);
 #define FIELD_LINK_ARG(i) (*(int *)PS2_PTR(0x0042A2E4 + (i) * 8))
 
 /* The province on the other side of link `slot` of province pe (0 when none). */
+static inline u32 random_u16(void) { g_7000015C = g_7000015C * 0x41C64E6D + 0x3039; return (u16)(g_7000015C >> 16); }
 static u32 field_linked(u8 *map, u32 pe, int slot)
 {
     u16 at = *(u16 *)PS2_PTR(*(u32 *)PS2_PTR(pe) + 4);
@@ -2058,11 +2231,136 @@ static u32 field_linked(u8 *map, u32 pe, int slot)
     return FIELD_CELL(map, (u32)(at & 0xFF), (u32)(at >> 8));
 }
 
+/* A byte of two 4-bit fields. */
+typedef struct {
+    u8 lo : 4, hi : 4;
+} RouteCell16;
+
+typedef union {
+    u8 b;
+    RouteCell16 f;
+} RouteByte;
+
+/* A gate's exit (bit 7 open, the neighbour slot, the gate there) and its mark in a walk. */
+typedef struct {
+    u8 slot : 4, gate : 3, open : 1;
+} GateExit;
+
+typedef struct {
+    u8 reached : 1, first : 3, rest : 4;
+} GateFlags;
+
+extern int g_00429FD0[][16];             /* per slot: the slot seen from its neighbour's (none < 0 or > 10) */
+
 /* 0x0022BF40, 0x428 bytes. From gate `gate` of its province, a breadth-first walk over the gates
  * of the province and its neighbours (gate records 0x10 bytes; byte +0xC of each of a gate's four
  * exits: bit 7 open, low 4 the neighbour slot, bits 4-6 the gate there; table 0x00429FD0 maps a
  * slot seen from a slot): `dist` (0x80 bytes, slot * 8 + gate) gets the step counts, `flags` bit 0
  * reached and bits 1-3 the first exit taken. */
+#ifndef SW2E_PC
+#pragma push
+#pragma opt_propagation off
+void func_0022BF40(u8 *map, u32 gate, u8 *flags, u8 *dist)
+{
+    u16 c[2];
+    RouteByte e0;
+    u16 c2[2];
+    RouteByte e;
+    RouteByte queue[0x60];
+    GateFlags *pf;
+    u8 *pd;
+    int count;
+    GateExit *x;
+    u32 k;
+    u8 level;
+    int g;
+    int gg;
+    int t;
+    int need;
+    int head;
+    int off;
+    STEPREC *st;
+    u8 q;
+    int *to;
+    Prov *prov;
+    int slot;
+    RouteByte *tail;
+    GateFlags *from;
+    u32 mask;
+    MapCellsV *m = (void *)map;
+    RouteByte *hp;
+    u8 next;
+    u8 *links;
+    Prov *nb;
+
+    count = 0;
+    head = 0;
+    mask = 0;
+    func_00118850(flags, 0x80);
+    func_001185E0(dist, 0x80, 0xFF);
+    c[0] = *(u16 *)(gate + 8);
+    prov = (Prov *)province_at_m(m, (u8 *)c);
+    g = (((u8 *)gate - prov->links) / 0x10) & 0xFF;
+    e0.f.lo = mask;
+    e0.f.hi = g;
+    queue[0].b = e0.b;
+    count++;
+    off = mask * 8;
+    ((GateFlags *)(flags + off + g))->reached = 1;
+    (dist + off)[g] = 0;
+    if (count != 0) {
+    hp = queue;
+    tail = queue + count;
+    do {
+        level = (dist + off)[g];
+        mask = g_004251F0[0];
+        slot = (*hp).f.lo;
+        g = (*hp).f.hi;
+        off = slot * 8;
+        st = &g_0042A2E0[slot];
+        c2[0] = prov->rec->cell;
+        if (((StepFn)st->fn)(map, c2, c2, st->arg) == 0)
+            nb = 0;
+        else
+            nb = (Prov *)province_at_m(m, (u8 *)c2);
+        from = (GateFlags *)(flags + off + g);
+        to = g_00429FD0[slot];
+        links = nb->links + g * 0x10;
+        next = level + 1;
+        k = 0;
+        do {
+            x = (GateExit *)(links + k + 0xC);
+            if (!x->open)
+                goto next;
+            need = g_0042A290[x->slot];
+            if (need >= 0 && need < 8 && (mask & nb->open[need]) == 0)
+                goto next;
+            t = to[x->slot];
+            if (t < 0 || t >= 0xB)
+                goto next;
+            gg = x->gate;
+            pd = dist + t * 8 + gg;
+            if (next < *pd) {
+                *pd = next;
+                pf = (GateFlags *)(flags + t * 8 + gg);
+                pf->reached = 1;
+                pf->first = head == 0 ? (u8)k : from->first;
+                e.f.lo = t;
+                e.f.hi = gg;
+                count++;
+                tail->b = e.b;
+                tail++;
+            }
+next:
+            k++;
+        } while (k < 4);
+        head++;
+        hp++;
+    } while (head != count);
+    }
+}
+#pragma pop
+#else
 void func_0022BF40(u8 *map, u32 gate, u8 *flags, u8 *dist)
 {
     u8 queue[0x60], mask = *(u8 *)PS2_PTR(0x004251F0);
@@ -2116,11 +2414,103 @@ void func_0022BF40(u8 *map, u32 gate, u8 *flags, u8 *dist)
         k++;
     } while (k != count);
 }
+#endif
 
-/* 0x0022BC70, 0x2CC bytes. Province a's gate distances: a walk from each of its gates (+0x1D of
+/* 0x0022BC70, 0x2CC bytes, matching. Province a's gate distances: a walk from each of its gates (+0x1D of
  * its info: their count), then for each link slot the shortest steps to the neighbour's gates
  * (+0x20 + slot * 8 + gate) and, in the map's gate table (+0xF4, a row of 0x80 per gate from the
  * province's first, +0x1E), each gate's extra steps over that shortest (high 4 bits). */
+#ifndef SW2E_PC
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
+void func_0022BC70(u8 *map, u32 a)
+{
+    u8 *src;
+    int s;
+    Prov *nb;
+    MapCellsV *m = (void *)map;
+    u8 *row;
+    u32 gi;
+    u32 h;
+    u16 c[2];
+    int o;
+    u8 buf[0x400];
+    u32 k;
+    u32 j;
+    Prov *pe;
+    u32 g;
+    u8 *ga;
+    u8 **links;
+    RouteCell16 *dst;
+    STEPREC *st;
+    u8 *out;
+    u8 best;
+    u8 *b;
+
+    pe = (Prov *)(m->list + a * 0x88);
+    gi = 0;
+    if (pe->rec->n_gates != 0) {
+        o = 0;
+        b = buf;
+        links = &pe->links;
+        do {
+            ga = *links + o;
+            func_0022BF40(map, (u32)ga, m->gate_table + (ga - m->links) / 0x10 * 0x80, b);
+            gi++;
+            o += 0x10;
+            b += 0x80;
+        } while (gi < pe->rec->n_gates);
+    }
+    for (s = 0; s < 0xB; s++) {
+        st = &g_0042A2E0[s];
+        c[0] = pe->rec->cell;
+        if (((StepFn)st->fn)(map, c, c, st->arg) == 0)
+            nb = 0;
+        else
+            nb = (Prov *)province_at_m(m, (u8 *)c);
+        if (nb != 0) {
+            out = (u8 *)pe + s * 8 + 0x20;
+            j = 0;
+            if (nb->rec->n_gates != 0) {
+                do {
+                    best = 0xFF;
+                    h = 0;
+                    if (pe->rec->n_gates != 0) {
+                        b = buf + s * 8 + j;
+                        do {
+                            if (*b < best)
+                                best = *b;
+                            h++;
+                            b += 0x80;
+                        } while (h < pe->rec->n_gates);
+                    }
+                    out[j] = best;
+                    j++;
+                } while (j < nb->rec->n_gates);
+            }
+            g = 0;
+            if (pe->rec->n_gates != 0) {
+                row = buf;
+                do {
+                    src = row + s * 8;
+                    dst = (RouteCell16 *)(m->gate_table + (pe->rec->first_gate + g) * 0x80 + s * 8);
+                    k = 0;
+                    if ((*(ProvRec *volatile *)&nb->rec)->n_gates != 0) {
+                        do {
+                            dst[k].hi = src[k] - out[k];
+                            k++;
+                        } while (k < nb->rec->n_gates);
+                    }
+                    g++;
+                    row += 0x80;
+                } while (g < pe->rec->n_gates);
+            }
+        }
+    }
+}
+#pragma pop
+#else
 void func_0022BC70(u8 *map, u32 a)
 {
     u32 pe = U32(map, 0x50) + a * 0x88;
@@ -2158,30 +2548,66 @@ void func_0022BC70(u8 *map, u32 a)
         }
     }
 }
+#endif
 
 /* 0x00214FC0, 0x3F4 bytes. For each named province (+0x55 of them, entries of 4 bytes from +0x10:
  * province, owner, x, y), the 1000-unit cell of its gate: the first side whose flag (0x11) is set
  * gives the neighbouring cell; in it the first free sub-cell (bit clear in both provinces' rows
  * +0x18) along the side, from the middle outwards; else a random free one of the neighbour's. The
  * owner byte is the province's (+0x17) in mode 1, else 0xFF. */
+#pragma push
+#pragma opt_strength_reduction off
+#pragma push
+#pragma opt_strength_reduction off
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
 void func_00214FC0(u8 *map)
 {
-    u32 i;
+#ifndef SW2E_PC
+    MapCellsV *m = (void *)map;
+#define MAP_LIST m->list
+#define MAP_NAMED m->n_named
+#else
+    u8 *m = map;
+#define MAP_LIST PTR(map, 0x50)
+#define MAP_NAMED U8(map, 0x55)
+#endif
+    u8 i;
+    u8 *ent;
+    u8 c[2];
+    u8 *pe;
+    u8 *nb;
+    u8 *rec;
+    int side;
+    int dir;
+    short t;
+    short b;
+    short *pa;
+    short a;
+    short *pb;
+    int f1;
+    short hi;
+    short lo;
+    int x;
+    int f2;
+    u32 w;
+    u32 r;
 
-    for (i = 0; i < U8(map, 0x55); i = (i + 1) & 0xFF) {
-        u8 *ent = map + 0x10 + i * 4;
-        u32 pe = U32(map, 0x50) + ent[0] * 0x88;
-        u8 *cur = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(pe)), *nbi;
-        int side, dir, t, found = 0;
-        short a, b, *pa, *pb, lo, hi;
-        u8 nx, ny;
-        u32 nb;
-
-        ent[1] = *(int *)PS2_PTR(0x00669F6C) == 1 ? *(u8 *)PS2_PTR(pe + 0x17) : 0xFF;
-        for (side = 0; side < 4; side++)
-            if (*(u8 *)PS2_PTR(pe + side * 2 + 0x18) & 0x11)
+    i = 0;
+    if (MAP_NAMED > 0) do {
+        ent = map + i * 4 + 0x10;
+        pe = MAP_LIST + ent[0] * 0x88;
+        if (g_00669F6C[0] == 1)
+            ent[1] = pe[0x17];
+        else
+            ent[1] = 0xFF;
+        dir = 8;
+        for (side = 0; side < 4; side++) {
+            dir = side * 2;
+            if ((pe + dir)[0x18] & 0x11)
                 break;
-        dir = side < 4 ? side * 2 : 8;
+        }
         if (side == 0 || side == 2) {
             pa = &a;
             pb = &b;
@@ -2196,131 +2622,166 @@ void func_00214FC0(u8 *map)
             hi = 0;
             lo = 4;
         }
-        (void)hi;
-        nx = (u8)(*(u16 *)(cur + 4) & 0xFF) + (u8)*(int *)PS2_PTR(0x00424EF0 + dir * 4);
-        ny = (u8)(*(u16 *)(cur + 4) >> 8) + (u8)*(int *)PS2_PTR(0x00424F10 + dir * 4);
-        nb = FIELD_CELL(map, (u32)nx, (u32)ny);
-        nbi = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(nb));
-        for (t = 0; t < 3 && !found; t++) {
-            if (t != 0) {
-                b = (short)(t + 2);
-                if (b < 5) {
-                    a = lo;
-                    if ((cur[*pb + 0x18] & (1 << *pa)) == 0 && (nbi[*pb + 0x18] & (1 << *pa)) == 0) {
-                        found = 1;
-                        break;
+        rec = PTR(pe, 0);
+        t = 0;
+        *(u16 *)c = U16(rec, 4);
+        c[0] = c[0] + g_00424EF0[dir];
+        c[1] = c[1] + g_00424F10[dir];
+        nb = province_at_m(m, c);
+        for (;; t++) {
+            if (t > 2) {
+                r = (u32)(u16)RANDOM() % 0x19;
+                *pa = 0;
+                *pb = 0;
+                for (;;) {
+                    x = *pa;
+                    w = (PTR(nb, 0) + *pb)[0x18];
+                    if ((w & (1 << x)) == 0) {
+                        if (r == 0)
+                            goto done;
+                        r--;
+                    }
+                    if (++*pa == 5) {
+                        *pa = 0;
+                        if (++*pb == 5)
+                            *pb = 0;
                     }
                 }
             }
-            b = (short)(2 - t);
-            a = lo;
-            if ((cur[*pb + 0x18] & (1 << *pa)) == 0 && (nbi[*pb + 0x18] & (1 << *pa)) == 0)
-                found = 1;
-        }
-        if (!found) {
-            u32 r;
-
-            *(u32 *)PS2_PTR(0x7000015C) = *(u32 *)PS2_PTR(0x7000015C) * 0x41C64E6D + 0x3039;
-            r = ((*(u32 *)PS2_PTR(0x7000015C) >> 16) & 0xFFFF) % 0x19;
-            *pa = 0;
-            *pb = 0;
-            for (;;) {
-                if ((nbi[*pb + 0x18] & (1 << *pa)) == 0) {
-                    if (r == 0)
+            if (t != 0) {
+                b = t + 2;
+                if (b < 5) {
+                    a = hi;
+                    w = (PTR(pe, 0) + *pb)[0x18];
+                    f1 = (w & (1 << *pa)) == 0;
+                    a = lo;
+                    x = *pa;
+                    w = (PTR(nb, 0) + *pb)[0x18];
+                    f2 = (w & (1 << x)) == 0;
+                    if (f1 && f2)
                         break;
-                    r--;
-                }
-                if (++*pa == 5) {
-                    *pa = 0;
-                    if (++*pb == 5)
-                        *pb = 0;
                 }
             }
+            b = 2 - t;
+            a = hi;
+            w = (PTR(pe, 0) + *pb)[0x18];
+            f1 = (w & (1 << *pa)) == 0;
+            a = lo;
+            x = *pa;
+            w = (PTR(nb, 0) + *pb)[0x18];
+            f2 = (w & (1 << x)) == 0;
+            if (f1 && f2)
+                break;
         }
-        ent[2] = (u8)(*pa + nx * 5);
-        ent[3] = (u8)(*pb + ny * 5);
-    }
+done:
+        ent[2] = (short)x + c[0] * 5;
+        ent[3] = *pb + c[1] * 5;
+        i++;
+    } while (i < MAP_NAMED);
+#undef MAP_LIST
+#undef MAP_NAMED
 }
+#pragma pop
+#pragma pop
+#pragma pop
 
-/* 0x0018E350, 0x368 bytes. After the link `dir` from `cell` changed: the free gates on that
+/* 0x0018E350, 0x368 bytes, matching. After the link `dir` from `cell` changed: the free gates on that
  * border (the west or north side of the pair, direction bit = 1 across x) take the new state of
  * 0x0018ED40; shown ones (0x20) open or close the doors when it differs from their bit. */
-void func_0018E350(u8 *cell, int dir)
+static void func_0018E350(u8 *cell, int dir)
 {
+#ifndef SW2E_PC
+    struct { u8 pad[0x10A]; u8 n; u8 pad2; u8 *list; } *m = (void *)g_0045D2F0;
+    u32 n = m->n;
+#define GATES_M m->list
+#else
     u8 *m = g_0045D2F0;
-    u32 n = U8(m, 0x10A), k;
-    u8 *a, *b, d[2], at[2];
-    u32 side;
+    u32 n = U8(m, 0x10A);
+#define GATES_M PTR(m, 0x10C)
+#endif
+    u8 *a, *b, *g;
+    union { u16 v; u8 b[2]; } at;
+    u8 d[2], side;
+    int k, r;
 
-    a = province_at(m, cell);
+    a = province_at((u8 *)m, cell);
     d[0] = cell[0] + g_00424EF0[dir];
     d[1] = cell[1] + g_00424F10[dir];
-    b = province_at(m, d);
+    b = province_at((u8 *)m, d);
     if (a == 0 || b == 0)
         return;
     if (dir < 4) {
-        at[0] = cell[0];
-        at[1] = cell[1];
+        at.v = *(u16 *)cell;
     } else {
+        at.v = *(u16 *)d;
         dir = (dir + 4) & 7;
-        at[0] = d[0];
-        at[1] = d[1];
     }
-    if (dir == 2)
-        side = 1;
-    else if (dir == 0)
+    switch (dir) {
+    case 0:
         side = 0;
-    else
+        break;
+    case 2:
+        side = 1;
+        break;
+    default:
         return;
+    }
     for (k = 0; k < n; k++) {
-        u8 *g = PTR(m, 0x10C) + k * 0xC;
-        int r;
-
-        if ((char)U8(g, 0xB) != -1 || (U8(g, 10) & 0x40) != 0 || (U8(g, 10) & 1) != side
-            || U8(g, 8) != at[0] || U8(g, 9) != at[1])
+        g = GATES_M + k * 0xC;
+        if (U8(g, 0xB) != 0xFF || (U8(g, 10) & 0x40) != 0 || (U8(g, 10) & 1) != side
+            || U8(g, 8) != at.b[0] || U8(g, 9) != at.b[1])
             continue;
         r = func_0018ED40(g);
-        if ((U8(PTR(g_0045D2F0, 0x10C) + k * 0xC, 10) & 0x20) != 0) {
-            int t = (g_0073DC98[k >> 3] & (1 << (k & 7))) != 0 ? r == 0 : r;
-
-            if (t)
+        if ((U8(PTR(g_0045D2F0, 0x10C) + (u32)k * 0xC, 10) & 0x20) != 0) {
+            if (gate_moves(k, r))
                 func_0018E6C0(r);
         } else {
-            gate_bit(k, r != 0);
+            gate_bit_i(k, r);
         }
     }
 }
 
-/* 0x0022B9B0, 0x2C0 bytes. Marks the provinces around the pair `cell` / `next` (one cell out,
+/* The larger / smaller of two cell coordinates, as a byte. */
+#define MAXB(a, b) ((u8)((b) > (a) ? (b) : (a)))
+#define MINB(a, b) ((u8)((b) > (a) ? (a) : (b)))
+
+/* 0x0022B9B0, 0x2C0 bytes, matching. Marks the provinces around the pair `cell` / `next` (one cell out,
  * from max - 1 to min + 1) in the map's set at +0xA0 (80 bytes); when the set has one, its first
  * index goes to +0xF0 (0x0022B820) and routes are to be rebuilt (+0x56 bit 7). */
-void func_0022B9B0(u8 *map, u8 *cell, u8 *next)
+static void func_0022B9B0(u8 *map, u8 *cell, u8 *next)
 {
-    u32 mx, mn, x0, x1, z0, z1, x, z;
+#ifndef SW2E_PC
+    MapCellsV *m = (void *)map;
+#define PROV_LIST m->list
+#else
+    u8 *m = map;
+#define PROV_LIST PTR(map, 0x50)
+#define province_at_v province_at
+#endif
+    u8 c[2];
+    u8 *e;
+    u32 i;
+    u8 x0, z0, x1, z1;
 
-    mx = next[0] < cell[0] ? cell[0] : next[0];
-    mn = next[0] < cell[0] ? next[0] : cell[0];
-    x0 = (int)(mx - 1) < 1 ? 0 : (mx - 1) & 0xFF;
-    x1 = mn + 1 < 0x20 ? mn + 1 : 0x1F;
-    mx = next[1] < cell[1] ? cell[1] : next[1];
-    mn = next[1] < cell[1] ? next[1] : cell[1];
-    z0 = (int)(mx - 1) < 1 ? 0 : (mx - 1) & 0xFF;
-    z1 = mn + 1 < 0x20 ? mn + 1 : 0x1F;
-    for (z = z0; z <= (z1 & 0xFF); z = (z + 1) & 0xFF)
-        for (x = x0; x <= (x1 & 0xFF); x = (x + 1) & 0xFF) {
-            u8 c[2], *e;
-
-            c[0] = (u8)x;
-            c[1] = (u8)z;
-            e = province_at(map, c);
+    x0 = MAXB(next[0], cell[0]) - 1 > 0 ? MAXB(next[0], cell[0]) - 1 : 0;
+    z0 = MAXB(next[1], cell[1]) - 1 > 0 ? MAXB(next[1], cell[1]) - 1 : 0;
+    x1 = MINB(next[0], cell[0]) + 1 > 0x1F ? 0x1F : MINB(next[0], cell[0]) + 1;
+    z1 = MINB(next[1], cell[1]) + 1 > 0x1F ? 0x1F : MINB(next[1], cell[1]) + 1;
+    for (c[1] = z0; c[1] <= z1; c[1]++) {
+        for (c[0] = x0; c[0] <= x1; c[0]++) {
+            e = province_at_v(m, c);
             if (e != 0) {
-                u32 i = (u32)((e - PTR(map, 0x50)) / 0x88);
-
-                map[0xA0 + ((i & 0xFF) >> 3)] |= 1 << (i & 7);
+                i = ((e - PROV_LIST) / 0x88) & 0xFF;
+                (map + (i >> 3))[0xA0] |= (u8)(1 << (i & 7));
             }
         }
+    }
     if (func_0022B820(PS2_ADDR(map + 0xA0), (int *)(map + 0xF0)) != 0)
         map[0x56] |= 0x80;
+#undef PROV_LIST
+#ifdef SW2E_PC
+#undef province_at_v
+#endif
 }
 
 /* 0x002D6B50, 0xC bytes, matching. The current map's +0x68 value (a count). */

@@ -1801,18 +1801,17 @@ void func_003BA8F0(int k, int a, int b, int c, int d)
 
 #pragma push
 #pragma opt_loop_invariants off
-/* 0x003BAB70, 0x130 bytes. Takes map snapshot `k` (owned, allied). */
+/* 0x003BAB70, 0x130 bytes, matching. Takes map snapshot `k` (owned, allied). */
+#pragma optimization_level 3
 void func_003BAB70(int k)
 {
+    u64 b;
+    int s;
+    int p;
+    int f;
+    int o;
     u8 *q;
     int v;
-    int s;
-    int o;
-    int f;
-    int p;
-    int sh;
-    u64 b;
-    u64 *m;
 
     q = func_00329850();
     v = func_00327140(func_00327C00(), func_00327C70() + 1);
@@ -1820,17 +1819,16 @@ void func_003BAB70(int k)
     o = func_00327820();
     f = func_00327D50();
     k *= 0x18;
-    *(int *)(k + q + 0x5A0) = v;
-    (k + q)[0x5A4] = s;
-    *(int *)(k + q + 0x5A8) = o;
-    for (p = 0, sh = 0; p < func_0030AB90(); p++, sh += 2) {
+    *(int *)PS2_PTR(k + (int)PS2_ADDR(q) + 0x5A0) = v;
+    *(u8 *)PS2_PTR(k + (int)PS2_ADDR(q) + 0x5A4) = s;
+    *(int *)PS2_PTR(k + (int)PS2_ADDR(q) + 0x5A8) = o;
+    for (p = 0; p < func_0030AB90(); p++) {
         b = 0;
         if (func_0030C250(p) != 0)
             b = 1;
         if (func_002F9C90(f, func_0030AFF0(p)) == 3)
             b = 2;
-        m = (u64 *)(q + k + 0x5B0);
-        *m |= b << sh;
+        *(u64 *)&(q + 0x5B0)[k] |= b << (p * 2);
     }
 }
 #pragma pop

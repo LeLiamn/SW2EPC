@@ -504,6 +504,33 @@ What makes the compiler produce the game's exact code, learnt so far:
 - `match.py` masks relocated immediates: when several stores go to one symbol, also check the
   relocation order against the original.
 
+### Rules found in the 2026-12-24 pass (46.1 % -> 51.6 %)
+
+- **A match with masked relocations is not enough**: a function can have the right instructions and
+  still use the wrong global, callee or store order. Comparing the relocated addresses with the
+  original found about fifty older matches of that kind. Almost all were harmless (four equal colour
+  words stored in another order, `switch` bodies in another order), but two read the wrong global:
+  0x0027F2B0 (the map objects' time step is 0x0045D554) and the 0x003C3360 family (0x0045D824).
+  Every match is now checked this way.
+- The bodies of a `switch` go in the order of the addresses in the jump table, not of the labels.
+- `a[3] = a[2] = a[1] = a[0] = v` stores a[0] first: write the chain from the last element.
+- `extern const` on a read-only table lets its loads move above the stores of the stack arguments.
+- A loop entry test kept on constants (`slti at` right after `s = 0`) means `opt_propagation off`,
+  often with `opt_strength_reduction off`.
+- `opt_loop_invariants off` changes the order of the values set up before a loop;
+  `opt_lifetimes off` changes the register order; `opt_dead_assignments off` keeps dead temporaries.
+- `optimize_for_size on` around a function removes the extra alignment `nop` of a loop.
+- An if/else that joins inside a loop is padded with a `nop`; a `?:` is not.
+- `if (helper(x) == 0)` gives `slti v0; bne v0`, `!helper(x)` gives `slti at; beq at`.
+- An explicit `return;` at the end of an if branch gives the `b` to the `ld ra` of the epilogue.
+- `y + K + i * step` (not `y + i * step + K`) gives one walking register per line.
+- `r = f(); r *= i; r /= 10;` as separate statements fixes the operand order of the multiply;
+  `a - -b` restores the original `addu` operand order.
+- Drawing code: a shared local `x` set just before each call, after the first font colour store.
+- A callee that only its neighbours call is static and must be defined before them.
+- When registers rotate and no declaration order helps, give each loop its own variables, or reuse
+  a dead one.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

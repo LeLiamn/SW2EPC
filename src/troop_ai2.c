@@ -101,25 +101,6 @@ void func_00238630(u8 *o, int k)
         func_00204BF0(o);
 }
 
-/* 0x00238670, 0x98 bytes, matching. How many enemy officers on horseback attack `t`. */
-int func_00238670(u8 *t)
-{
-    u32 side = (PS2_LOADP(u8 *, (t + 0x10)))[0x79];
-    int n;
-    u32 k;
-    u8 *o = g_006A3A30[4];
-
-    n = 0;
-
-    for (k = 0; k < 0x76; k++, o += 0xC0) {
-        if ((FL_B8(o) & 1) != 0 && (FL_B8(o) & 0x80) != 0 && (TARGET(o) ? 1 : 0) && TARGET(o) == t
-            && (int)o[0x7C] <= 0 && (*(u32 *)(PS2_LOADP(u8 *, (o + 0x10)) + 0x80) & 0x1800) != 0
-            && side != (PS2_LOADP(u8 *, (o + 0x10)))[0x79])
-            n++;
-    }
-    return n;
-}
-
 /* 0x00238DE0, 0x94 bytes, matching. Whether the officer may go for its target (`k`: farther). */
 int func_00238DE0(u8 *o, int k)
 {

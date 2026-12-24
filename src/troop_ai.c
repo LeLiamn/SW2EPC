@@ -24,6 +24,10 @@ int func_0027B350(unsigned char *s, unsigned char *cmd, float lim);
 #else
 #define GO_TO(f, s, c) func_0027B350(f, s, c)
 #endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00190060   /* the original caller here passes an int */
+void func_00190060(int kind);
+#endif
 #define SW2E_FILE_TROOP_AI_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -1324,57 +1328,84 @@ int func_00206C70(u8 *s)
     return dist2(PS2_LOADP(u8 *, (s + 0x14)), PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 8)) + 0x14))) < r;
 }
 
-/* 0x0027D960, 0x294 bytes. Calls `fn(unit, ctx)` for each stage unit (once each, bits at
+extern int g_0045D55C;                          /* (small data) the set of object classes (bits) */
+extern int g_0045D540;                          /* (small data) the objects (3 bytes each) */
+extern u8 g_0043FE40[][0x30];                   /* the object kinds */
+
+/* Whether two bit masks share a bit. */
+static inline int bits_both(int a, int b)
+{
+    return (a & b) != 0;
+}
+
+/* Whether bit `c` of the set `s` is on (class 0 never is). */
+static inline int in_class_set(int c)
+{
+    u8 *s = (u8 *)PS2_PTR(g_0045D55C);
+
+    u32 b;
+
+    if (c == 0)
+        return 0;
+    b = s[(u32)c >> 3];
+    return bits_both(1 << c % 8, b);
+}
+
+/* 0x0027D960, 0x294 bytes, matching. Calls `fn(unit, ctx)` for each stage unit (once each, bits at
  * 0x700001E0) on the ground cells of layer `layer` along the border between province cells `a`
  * and `b` (cells of 10 x 10 ground cells), when the unit's map object is in the set at
  * g_0045D55C and, for kinds with flag 2, faces that border (quarters 0/2 across x, 1/3 across z).
  * 0 as soon as fn says 0, else 1. */
 int func_0027D960(int layer, u8 *a, u8 *b, int (*fn)(u8 *u, u8 *ctx), u8 *ctx)
 {
-    u32 quarters;
-    int x0, x1, z0, z1, x, z;
-    u8 *set = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D55C));
-    u8 *objs = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D540));
+    int z1;
+    int z;
+    u32 *n;
+    int x1;
+    int x0;
+    int x;
+    u8 *u;
+    u8 quarters;
+    u32 k;
+    u8 *bits;
+    u32 bit;
+    int c;
 
     if (a[0] == b[0]) {
-        quarters = 5;
         x0 = a[0] * 10 + 1;
-        x1 = a[0] * 10 + 9;
-        z0 = (a[1] + b[1]) * 5 + 3;
-        z1 = (a[1] + b[1]) * 5 + 7;
+        x1 = x0 + 8;
+        quarters = 5;
+        z = (a[1] + b[1]) * 5 + 3;
+        z1 = z + 4;
     } else {
         quarters = 10;
+        z = a[1] * 10 + 1;
         x0 = (a[0] + b[0]) * 5 + 3;
-        x1 = (a[0] + b[0]) * 5 + 7;
-        z0 = a[1] * 10 + 1;
-        z1 = a[1] * 10 + 9;
+        x1 = x0 + 4;
+        z1 = z + 8;
     }
     func_001185B0((void *)PS2_PTR(0x700001E0), 0x50);
-    for (z = z0; z < z1; z++)
+    for (; z < z1; z++) {
         for (x = x0; x < x1; x++) {
-            u32 *n;
-
-            for (n = (u32 *)PS2_PTR(func_001945E0(layer, x, z)); n != 0; n = (u32 *)PS2_PTR(n[1])) {
-                u32 k = n[0];
-                u8 *bits = (u8 *)PS2_PTR(0x700001E0) + (k >> 3);
-                u32 bit = (1 << (k & 7)) & 0xFF;
-                u8 *u;
-                u32 c;
-
+            for (n = (u32 *)PS2_PTR(func_001945E0((int)layer, x, z)); n != 0; n = (u32 *)PS2_PTR(n[1])) {
+                k = n[0];
+                bits = (u8 *)PS2_PTR(0x700001E0) + (k >> 3);
+                bit = (u8)(1 << (k & 7));
                 if ((bit & *bits) != 0)
                     continue;
-                *bits |= bit;
+                *bits = *bits | bit;
                 u = UNITS + k * 0x70;
-                c = func_001FF100(*(u16 *)(u + 0x54), 10) & 0xFF;
-                if (c == 0 || (1 << (c & 7) & set[c >> 3]) == 0)
+                c = (u8)func_001FF100(*(u16 *)(u + 0x54), 10);
+                if (!in_class_set(c))
                     continue;
-                if ((*(u32 *)((u8 *)PS2_PTR(0x0043FE50) + objs[c * 3] * 0x30) & 2) != 0
-                    && (quarters & 1 << (u[0x5B] & 0x1F)) == 0)
+                if ((*(u32 *)(g_0043FE40[((u8 *)PS2_PTR(g_0045D540 + (u8)c * 3))[0]] + 0x10) & 2) != 0
+                    && (quarters & 1 << u[0x5B]) == 0)
                     continue;
                 if (fn(u, ctx) == 0)
                     return 0;
             }
         }
+    }
     return 1;
 }
 

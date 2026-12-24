@@ -1060,8 +1060,8 @@ void func_002D15C0(int x, int y, int a, int alpha, int b, int kind);
  * picture of the level (0-6) and the guards. */
 void func_00283CC0(int player)
 {
-    int level;
-    int n;
+    u8 level;
+    u8 n;
     int kind;
     u32 officer = PLAYER_OFFICER(player);
     int i;

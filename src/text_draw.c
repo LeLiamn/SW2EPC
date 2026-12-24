@@ -671,17 +671,32 @@ int func_00147070(const u8 *text)
     return n;
 }
 
-/* 0x00147160, 0x3B4 bytes. Copies a string to `out`, breaking lines at spaces so that none is
+/* 0x00147160, 0x3B4 bytes, matching. Copies a string to `out`, breaking lines at spaces so that none is
  * wider than `max` (the space becomes LF); the size in *w / *h, the width. The lead byte of a
  * two-byte character is not copied (as in the original). */
 int func_00147160(const u8 *text, u8 *out, int max, int *w, int *h)
 {
-    float sx = g_0056CCA0.scale_x;
-    TextState *st = &g_0056CCA0;
-    int height = 0, x = 0, widest = 0, space_x = 0;
-    u8 *space = (u8 *)text;
-    int c = *text;
+    float sx;
+    TextState *st;
+    const u8 *s;
+    u8 *d;
+    u8 *space;
+    int height;
+    int x;
+    int widest;
+    int space_x;
+    int c;
 
+    s = text;
+    d = out;
+    sx = g_0056CCA0.scale_x;
+    st = &g_0056CCA0;
+    height = 0;
+    x = 0;
+    widest = 0;
+    space_x = 0;
+    space = (u8 *)text;
+    c = *s;
     if (c != 0)
         height = (int)st->scale_y;
     while (c != 0) {
@@ -691,7 +706,7 @@ int func_00147160(const u8 *text, u8 *out, int max, int *w, int *h)
             x -= space_x;
             height += st->line_h;
         }
-        c = *text;
+        c = *s;
         switch (c) {
         case '\n':
             x = widest < x ? x : widest;
@@ -702,15 +717,15 @@ int func_00147160(const u8 *text, u8 *out, int max, int *w, int *h)
         case '\t':
             break;
         case '[':
-            out[0] = c;
-            out[1] = text[1];
-            text += 2;
-            out += 2;
+            d[0] = c;
+            d[1] = s[1];
+            s += 2;
+            d += 2;
             break;
         case ']':
             break;
         case ' ':
-            space = out;
+            space = d;
             space_x = x;
         default: {
             u32 k;
@@ -719,12 +734,12 @@ int func_00147160(const u8 *text, u8 *out, int max, int *w, int *h)
             if (c >= 0x20 && c <= 0x7E) {
                 k = (u8)c;
             } else if (IS_LEAD(c)) {
-                text++;
+                s++;
                 k = '@';
             } else {
                 if (c == 0xF0) {
-                    text++;
-                    *out++ = c;
+                    s++;
+                    *d++ = c;
                     x += (int)sx;
                 }
                 break;
@@ -741,8 +756,8 @@ int func_00147160(const u8 *text, u8 *out, int max, int *w, int *h)
             break;
         }
         }
-        *out++ = *text++;
-        c = *text;
+        *d++ = *s++;
+        c = *s;
     }
     if (max < x) {
         *space = '\n';
@@ -750,7 +765,7 @@ int func_00147160(const u8 *text, u8 *out, int max, int *w, int *h)
         x -= space_x;
         height += st->line_h;
     }
-    *out = *text;
+    *d = *s;
     x = widest < x ? x : widest;
     if (w != 0)
         *w = x;

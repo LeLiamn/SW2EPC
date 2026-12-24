@@ -1228,13 +1228,17 @@ int func_002F47A0(u32 i, int k)
     return ofc(i)[0x5F + k] & 0x7F;
 }
 
-/* 0x002F4820, 0xE0 bytes. Sets it (keeping bit 7). */
+#pragma push
+#pragma opt_common_subs off
+/* 0x002F4820, 0xE0 bytes, matching. Sets it (keeping bit 7). */
 void func_002F4820(u32 i, int k, u8 lv)
 {
-    u8 b = ofc(i)[0x5F + k];
+    u8 b = (u8)(ofc(i)[0x5F + k] & 0x80);
 
-    ofc(i)[0x5F + k] = (b & 0x80) | lv;
+    b = b | lv;
+    ofc(i)[0x5F + k] = b;
 }
+#pragma pop
 
 /* 0x002F4900, 0x74 bytes, matching. Skill `k`'s bit 7 (learnt in battle?). */
 int func_002F4900(u32 i, int k)
@@ -1242,7 +1246,9 @@ int func_002F4900(u32 i, int k)
     return ofc(i)[0x5F + k] & 0x80;
 }
 
-/* 0x002F4980, 0xE4 bytes. Sets or clears skill `k`'s bit 7. */
+#pragma push
+#pragma opt_common_subs off
+/* 0x002F4980, 0xE4 bytes, matching. Sets or clears skill `k`'s bit 7. */
 void func_002F4980(u32 i, int k, int on)
 {
     int b = ofc(i)[0x5F + k];
@@ -1254,6 +1260,7 @@ void func_002F4980(u32 i, int k, int on)
         v = b & 0x7F;
     ofc(i)[0x5F + k] = v;
 }
+#pragma pop
 
 /* 0x002F57A0, 0x4C bytes, matching. A weapon's group (below 0x74: weapon / 4; 0x74-0x77: 0x1E; 0x78:
  * 0x1D; else 0x28). */
@@ -1566,22 +1573,32 @@ void func_002F7610(u32 i)
     func_002F3C30(i);
 }
 
-/* 0x002F76B0, 0xEC bytes. The kind of officer `i`'s next post for officer `j` (2 or 6), from
- * two counts. */
+/* 0x002F76B0, 0xEC bytes, matching. The kind of officer `i`'s next post for officer `j`: 2 for a named
+ * one, else 1, while fewer than 3 hold it (2 when the first is full); 6 when both are full. */
 int func_002F76B0(u32 i, u32 j)
 {
-    int named = func_002F3F20(i) == 0 ? 1 : 2, ok = 0;
-    int a = func_002F7D90(0, (int (*)(u32, int, int))func_002F80C0, j, 0, 0, 0);
-    int b = func_002F7D90(0, (int (*)(u32, int, int))func_002F8110, j, 0, 0, 0);
+    int post;
+    int a;
+    int ok;
+    int b;
 
-    if (named == 2) {
+    ok = 0;
+    post = func_002F3F20(i) != 0 ? 2 : 1;
+    a = func_002F7D90(0, (int (*)(u32, int, int))func_002F80C0, j, 0, 0, 0);
+    b = func_002F7D90(0, (int (*)(u32, int, int))func_002F8110, j, 0, 0, 0);
+
+    if (post == 2)
         b = a;
-        if (b < 3)
-            ok = 1;
-    } else if (named == 1 && a < 3) {
+    if (b < 3) {
         ok = 1;
+    } else if (post == 1 && a < 3) {
+        ok = 1;
+        post = 2;
     }
-    return ok ? 2 : 6;
+    if (ok != 0)
+        return post;
+    post = 6;
+    return post;
 }
 
 /* 0x002F77A0, 0x50 bytes, matching. Whether officers `i` and `j` are each other's +0xC. */

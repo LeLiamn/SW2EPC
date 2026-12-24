@@ -2103,310 +2103,118 @@ void func_0034E760(u8 *param_1)
 
 
 
-/* 0x0036C530, 0x470 bytes. */
+typedef struct { u8 b[0x68]; } Group68;
+typedef struct { u8 pad[0x1E8]; int plan[8]; } JointPlan;
+extern Group68 g_006A1D58_grp[];           /* the group records (0x68 bytes) */
+extern JointPlan g_007B9620_s[];           /* +0x1E8: per side B slot, 1 stay / 2 go */
+extern int g_007B9808_plan[];              /* (the same words) */
 
+/* 0x0036C530, 0x470 bytes, matching. The computer's choice of which of its eight slots (8-15) take
+ * part: the slots of the leader's clan all go when it decides to (`join`), then every slot of
+ * 0x0033B320; in the turn of 0x0036B260 the others by chance (10 % / 20 %), and the slot(s) with the
+ * lowest +0x1A when nobody goes. */
 void func_0036C530(void)
-
 {
+    u8 all[16];                 /* lists (0x003653F0) */
+    u8 low[16];
+    int buf1[8];
+    int buf2[8];
+    u8 **g;
+    int n;
+    int join;                   /* also the last loop's counter */
+    int i;
+    int cnt;                    /* also the value compared in the last loop */
+    int k;
+    int me;                     /* also a loop counter */
+    int late;
 
-    u8 auStack_10[16];
-
-    u8 auStack_20[16];
-
-    u8 auStack_40[32];
-
-    u8 auStack_60[32];
-
-    int iVar1;
-
-    int iVar10;
-
-    int iVar2;
-
-    int iVar8;
-
-    int iVar9;
-
-    long long lVar4;
-
-    long long lVar5;
-
-    long long lVar6;
-
-    unsigned long long uVar11;
-
-    unsigned long long uVar12;
-
-    unsigned long long uVar3;
-
-    u32 uVar7;
-
-    long long unaff_s0;
-
-
-
-  
-
-  func_003653F0(auStack_10,(int *)(auStack_40),8);
-
-  func_003653F0(auStack_20,(int *)(auStack_60),8);
-
-  uVar3 = func_003620E0(1,0);
-
-  lVar4 = func_002F4080(uVar3);
-
-  iVar8 = 0;
-
-  do {
-
-    uVar3 = PS2_ADDR(func_0033EF80(iVar8 + 8));
-
-    if (((*(u32 *)PS2_PTR(((int)uVar3 + 100)) & 1) != 0) && (lVar5 = func_0033B090((unsigned char **)PS2_PTR(uVar3)), lVar5 == 0)) {
-
-      uVar3 = func_003620E0(1,iVar8);
-
-      lVar5 = func_002F4080(uVar3);
-
-      if (lVar5 == lVar4) {
-
-        func_00364E40(auStack_10,iVar8);
-
-      }
-
+#ifdef SW2E_PC
+    join = 0;                   /* the original leaves it unset on some paths */
+#endif
+    func_003653F0(all, buf1, 8);
+    func_003653F0(low, buf2, 8);
+    me = func_002F4080(func_003620E0(1, 0));
+    for (i = 0; i < 8; i++) {
+        g = func_0033EF80(i + 8);
+        if ((((u32 *)g)[25] & 1) == 0 || func_0033B090(g) != 0)
+            continue;
+        k = func_002F4080(func_003620E0(1, i));
+        if (k == me)
+            func_00364E40(all, i);
     }
-
-    iVar8 = iVar8 + 1;
-
-  } while (iVar8 < 8);
-
-  iVar8 = func_00365050(auStack_10);
-
-  lVar5 = func_0036B260();
-
-  if (lVar5 != 0) {
-
-    uVar3 = func_00362570();
-
-    lVar5 = func_0035D5B0(uVar3);
-
-    if (lVar5 == 0) {
-
-      unaff_s0 = 0;
-
-      lVar5 = func_003279B0();
-
-      lVar6 = func_002FB3B0(lVar4);
-
-      if (lVar6 == 1) {
-
-        unaff_s0 = 1;
-
-      }
-
-      else {
-
-        lVar6 = func_0036C4B0(1);
-
-        if ((lVar6 == 8) || (lVar5 != 0)) {
-
-          if (lVar5 == 1) {
-
-            uVar3 = func_0030D150();
-
-            lVar4 = func_0030C440(uVar3,lVar4);
-
-            if (lVar4 == 0) {
-
-              unaff_s0 = 1;
-
-            }
-
-          }
-
+    n = func_00365050(all);
+    if (func_0036B260() != 0 && func_0035D5B0(func_00362570()) == 0) {
+        join = 0;
+        late = func_003279B0();
+        if (func_002FB3B0(me) == 1) {
+            join = 1;
+        } else if (func_0036C4B0(1) != 8 && late == 0) {
+            join = 1;
+        } else if (late == 1) {
+            if (func_0030C440(func_0030D150(), me) == 0)
+                join = 1;
         }
+        if (join) {
+            for (me = 0; me < n; me++) {
+                int slot = func_00365030(all, me);
 
-        else {
-
-          unaff_s0 = 1;
-
+                g_007B9620_s[0].plan[slot] = 2;
+            }
         }
-
-      }
-
-      if ((unaff_s0 != 0) && (iVar9 = 0, 0 < iVar8)) {
-
-        do {
-
-          iVar1 = PS2_ADDR((u8 *)PS2_PTR(func_00365030(auStack_10,iVar9)));
-
-          iVar9 = iVar9 + 1;
-
-          *(u32 *)PS2_PTR((iVar1 * 4 + 0x7b9808)) = 2;
-
-        } while (iVar9 < iVar8);
-
-      }
-
     }
-
-  }
-
-  iVar9 = 0;
-
-  iVar1 = PS2_ADDR(g_007B9620);
-
-  do {
-
-    uVar3 = PS2_ADDR(func_0033EF80(iVar9 + 8));
-
-    if ((((*(u32 *)PS2_PTR(((int)uVar3 + 100)) & 1) != 0) && (lVar4 = func_0033B090((unsigned char **)PS2_PTR(uVar3)), lVar4 == 0)) &&
-
-       (lVar4 = func_0033B320((unsigned char **)PS2_PTR(uVar3)), lVar4 != 0)) {
-
-      *(u32 *)PS2_PTR((iVar1 + 0x1e8)) = 2;
-
-      func_003651F0(auStack_10,iVar9);
-
-      iVar8 = func_00365050(auStack_10);
-
-    }
-
-    iVar9 = iVar9 + 1;
-
-    iVar1 = iVar1 + 4;
-
-  } while (iVar9 < 8);
-
-  lVar4 = func_0036B260();
-
-  if (lVar4 != 0) {
-
-    iVar1 = 0;
-
-    iVar9 = 0;
-
-    if (0 < iVar8) {
-
-      do {
-
-        lVar4 = func_00365030(auStack_10,iVar9);
-
-        iVar10 = (int)lVar4;
-
-        iVar2 = PS2_ADDR(func_0033EF80(iVar10 + 8));
-
-        iVar2 = PS2_ADDR(func_00338410((iVar2 + -0x6a1d58) / 0x68));
-
-        if (*(char *)((u8 *)PS2_PTR(iVar2) + 0x25) == 'G') {
-
-          lVar5 = func_0036B200();
-
-          if (lVar5 == 0) {
-
-            if (unaff_s0 != 0) {
-
-              *(u32 *)PS2_PTR((iVar10 * 4 + 0x7b9808)) = 1;
-
-            }
-
-          }
-
-          else {
-
-            lVar5 = func_0036C4B0(1);
-
-            if (lVar4 == lVar5) {
-
-              uVar7 = 1;
-
-            }
-
-            else {
-
-              uVar7 = 2;
-
-            }
-
-            g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-
-            if (((g_7000015C >> 0x10) & 0xFFFF) % 10 < uVar7) {
-
-              iVar1 = iVar1 + 1;
-
-              *(u32 *)PS2_PTR((iVar10 * 4 + 0x7b9808)) = 2;
-
-            }
-
-          }
-
+    for (i = 0; i < 8; i++) {
+        g = func_0033EF80(i + 8);
+        if ((((u32 *)g)[25] & 1) != 0 && func_0033B090(g) == 0 && func_0033B320(g) != 0) {
+            g_007B9620_s[0].plan[i] = 2;
+            func_003651F0(all, i);
+            n = func_00365050(all);
         }
+    }
+    if (func_0036B260() != 0) {
+        cnt = 0;
+        for (i = 0; i < n; i++) {
+            u8 *o;
 
-        else {
+            k = func_00365030(all, i);
+            o = func_00338410((int)((Group68 *)func_0033EF80(k + 8) - g_006A1D58_grp));
+            if (o[0x25] != 0x47) {
+                cnt++;
+                g_007B9620_s[0].plan[k] = 2;
+            } else if (func_0036B200() != 0) {
+                u32 odds;
 
-          iVar1 = iVar1 + 1;
-
-          *(u32 *)PS2_PTR((iVar10 * 4 + 0x7b9808)) = 2;
-
+                if (k == func_0036C4B0(1))
+                    odds = 1;
+                else
+                    odds = 2;
+                g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
+                if (((g_7000015C >> 0x10) & 0xFFFF) % 10 < odds) {
+                    g_007B9620_s[0].plan[k] = 2;
+                    cnt++;
+                }
+            } else if (join) {
+                g_007B9620_s[0].plan[k] = 1;
+            }
         }
+        if (cnt == 0) {
+            int best;
 
-        iVar9 = iVar9 + 1;
-
-      } while (iVar9 < iVar8);
-
+            func_00365230(low);
+            best = 0x7FFFFFFF;
+            for (join = 0; join < n; join++) {
+                k = func_00365030(all, join);
+                cnt = *(u16 *)(func_00338410((int)((Group68 *)func_0033EF80(k + 8) - g_006A1D58_grp)) + 0x1A);
+                if (cnt < best) {
+                    func_00365230(low);
+                    func_00364E40(low, k);
+                    best = cnt;
+                } else if (cnt == best) {
+                    func_00364E40(low, k);
+                }
+            }
+            g_007B9808_plan[func_00365060(low)] = 2;
+        }
     }
-
-    if (iVar1 == 0) {
-
-      func_00365230(auStack_20);
-
-      iVar9 = 0;
-
-      uVar11 = 0x7fffffff;
-
-      if (0 < iVar8) {
-
-        do {
-
-          uVar3 = func_00365030(auStack_10,iVar9);
-
-          iVar1 = PS2_ADDR(func_0033EF80((int)uVar3 + 8));
-
-          iVar1 = PS2_ADDR(func_00338410((iVar1 + -0x6a1d58) / 0x68));
-
-          uVar12 = (unsigned long long)*(u16 *)PS2_PTR((iVar1 + 0x1a));
-
-          if (uVar12 < uVar11) {
-
-            func_00365230(auStack_20);
-
-            func_00364E40(auStack_20,uVar3);
-
-            uVar11 = uVar12;
-
-          }
-
-          else if (uVar12 == uVar11) {
-
-            func_00364E40(auStack_20,uVar3);
-
-          }
-
-          iVar9 = iVar9 + 1;
-
-        } while (iVar9 < iVar8);
-
-      }
-
-      iVar8 = func_00365060(auStack_20);
-
-      *(u32 *)PS2_PTR((iVar8 * 4 + 0x7b9808)) = 2;
-
-    }
-
-  }
-
-  return;
-
 }
 
 

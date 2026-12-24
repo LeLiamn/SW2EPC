@@ -454,341 +454,204 @@ int func_00412490();
 
 /* MISSING ['0x411ef0', '0x411ef4', '0x411ef8', '0x411efc', '0x411f00', '0x411f04'] */
 
-/* 0x002B7EC0, 0x8CC bytes. */
+typedef struct { int v[15]; } LineTable_2B7EC0;
+extern LineTable_2B7EC0 g_00412190_t[];
+extern short g_0045CF00_r[4];                   /* (small data) two places */
+extern short g_0045CF08_r[4];
+
+/* y from 480 to 448 lines. */
+#define SCALE_Y_2B7EC0(y) ((y) * 0x280 / 0x1E0 * 0x1C0 / 0x200 * 0x10 - 0xE00)
+/* A corner at screen place (`x`, `y`), `y` already scaled, in 1/16 of a line. */
+#define CORNER_2B7EC0(x, y) \
+    ((long long)((x) * 0x10 + 0x7000) \
+     | (long long)((y) / g_70000154 + 0x8000) << 0x10 | 0xFFFE00000000LL)
+/* Draws a button of texture `tex` (lines `v` on, `w` x `h`) at (`x`, `y`). */
+#define BUTTON_2B7EC0(v, w, h, x, y) do { \
+    q = func_00105860(tex, 0); \
+    *(unsigned long long *)(q + 0x18) = tex; \
+    a = alpha; \
+    *(unsigned long long *)(q + 0x20) = (long long)a << 0x18 | 0x3F80000000808080LL; \
+    *(unsigned long long *)(q + 0x28) = (long long)((v) << 4 | 8) << 0x10 | 8; \
+    *(unsigned long long *)(q + 0x38) = (long long)((v + h) * 0x10 | 8) << 0x10 | ((w) * 0x10 | 8); \
+    x0 = (x); \
+    y0 = SCALE_Y_2B7EC0(y); \
+    *(unsigned long long *)(q + 0x30) = CORNER_2B7EC0(x0, y0); \
+    x1 = (x + w); \
+    y1 = SCALE_Y_2B7EC0(y + h); \
+    *(unsigned long long *)(q + 0x40) = CORNER_2B7EC0(x1, y1); \
+    func_00105900(q, 2); \
+} while (0)
+
+/* 0x002B7EC0, 0x8CC bytes, matching. */
 int func_002B7EC0(u8 *param_1, u8 *param_2, int param_3)
 {
-    int zb_10[4];
-    u32 auStack_50[16];
-    u8 * iVar1;
-    int iVar10;
-    int iVar11;
-    int iVar12;
-    int iVar4;
-    int iVar7;
-    int iVar8;
-    u32 * puVar5;
-    u32 * puVar6;
-    unsigned long long uVar2;
-    unsigned long long uVar3;
-    u32 uVar9;
+    u8 alpha;
+    short rect[4];
+    LineTable_2B7EC0 lines;
+    unsigned long long tex;
+    int i;
+    int a;
+    int y0;
+    int x0;
+    int x1;
+    int y1;
+    int k;
+    u8 *q;
 
-  
-  iVar4 = 0xf;
-  puVar6 = (u32 *)((g_00412190 + 0x0));
-  (*(u16 *)((u8 *)zb_10 + 2)) = g_0045CF02;
-  puVar5 = auStack_50;
-  (*(u16 *)((u8 *)zb_10 + 0)) = g_0045CF08;
-  (*(short *)((u8 *)zb_10 + 6)) = g_0045CF06 + 4;
-  (*(u16 *)((u8 *)zb_10 + 4)) = g_0045CF0C;
-  do {
-    iVar4 = iVar4 + -1;
-    *puVar5 = *puVar6;
-    puVar6 = puVar6 + 1;
-    puVar5 = puVar5 + 1;
-  } while (0 < iVar4);
-  func_002B4E80(param_1,(int *)(auStack_50),(short unsigned int *)(((void *)((u8 *)zb_10 + 0))),5,param_3,2,1);
-  func_001AE550(1.0f,g_00794E30,0,(unsigned char *)(&(*(u8 *)((u8 *)zb_10 + 0xf))),0);
-  uVar2 = func_00104E70(param_1 + *(int *)(param_1 + 8) * *(int *)(param_1 + 0x168),0x1d00,0x3ffc,2);
-  uVar9 = 0;
-  iVar10 = 0x178;
-  iVar11 = 0x198;
-  iVar8 = 0x11e;
-  iVar12 = 0x19e;
-  iVar7 = 0;
-  iVar4 = 0x17e;
-  do {
-    if (*(u8 *)(param_2 + 0x10) != uVar9) {
-      uVar3 = PS2_ADDR(func_00105860(uVar2,0));
-      iVar1 = (u8 *)PS2_PTR((int)uVar3);
-      *(unsigned long long *)(iVar1 + 0x18) = uVar2;
-      *(unsigned long long *)(iVar1 + 0x20) = (long long)(int)(u32)(*(u8 *)((u8 *)zb_10 + 0xf)) << 0x18 | 0x3f80000000808080;
-      *(unsigned long long *)(iVar1 + 0x28) = (long long)(int)(iVar10 << 4 | 8) << 0x10 | 8;
-      *(unsigned long long *)(iVar1 + 0x38) = (long long)(int)(iVar11 << 4 | 8) << 0x10 | 0x808;
-      *(unsigned long long *)(iVar1 + 0x30) =
-           (long long)(iVar8 * 0x10 + 0x7000) | (long long)(-0x770 / g_70000154 + 0x8000) << 0x10 |
-           0xfffe00000000;
-      *(unsigned long long *)(iVar1 + 0x40) =
-           (long long)(iVar12 * 0x10 + 0x7000) | (long long)(-0x530 / g_70000154 + 0x8000) << 0x10 |
-           0xfffe00000000;
-      func_00105900((unsigned char *)PS2_PTR(uVar3),2);
+    rect[0] = g_0045CF08_r[0];
+    rect[2] = g_0045CF08_r[2];
+    rect[1] = g_0045CF00_r[1];
+    rect[3] = g_0045CF00_r[3] + 4;
+    lines = g_00412190_t[0];
+    func_002B4E80(param_1, (int *)&lines, (u16 *)rect, 5, param_3, 2, 1);
+    func_001AE550(1.0f, g_00794E30, 0, &alpha, 0);
+    tex = func_00104E70(param_1 + *(int *)(param_1 + 8) * *(int *)(param_1 + 0x168), 0x1D00, 0x3FFC, 2);
+    for (i = 0; i < 2; i++) {
+        if (param_2[0x10] != i)
+            BUTTON_2B7EC0(i * 0x20 + 0x178, 0x80, 0x20, i * 0x4C + 0x11E, 0x5A);
+        if (param_2[0x11] != i)
+            BUTTON_2B7EC0(i * 0x24, 0x60, 0x24, i * 0x4C + 0x11E, 0x7B);
+        if (param_2[0x13] != i)
+            BUTTON_2B7EC0(i * 0x24, 0x60, 0x24, i * 0x4C + 0x11E, 0x9B);
     }
-    if (*(u8 *)(param_2 + 0x11) != uVar9) {
-      uVar3 = PS2_ADDR(func_00105860(uVar2,0));
-      iVar1 = (u8 *)PS2_PTR((int)uVar3);
-      *(unsigned long long *)(iVar1 + 0x18) = uVar2;
-      *(unsigned long long *)(iVar1 + 0x20) = (long long)(int)(u32)(*(u8 *)((u8 *)zb_10 + 0xf)) << 0x18 | 0x3f80000000808080;
-      *(unsigned long long *)(iVar1 + 0x28) = (long long)(int)(iVar7 << 4 | 8) << 0x10 | 8;
-      *(unsigned long long *)(iVar1 + 0x38) = (long long)(int)((iVar7 + 0x24) * 0x10 | 8) << 0x10 | 0x608;
-      *(unsigned long long *)(iVar1 + 0x30) =
-           (long long)(iVar8 * 0x10 + 0x7000) | (long long)(-0x510 / g_70000154 + 0x8000) << 0x10 |
-           0xfffe00000000;
-      *(unsigned long long *)(iVar1 + 0x40) =
-           (long long)(iVar4 * 0x10 + 0x7000) | (long long)(-0x270 / g_70000154 + 0x8000) << 0x10 |
-           0xfffe00000000;
-      func_00105900((unsigned char *)PS2_PTR(uVar3),2);
+    tex = func_00104E70(param_1 + *(int *)(param_1 + 8) * *(int *)(param_1 + 0x170), 0x1D00, 0x3FFC, 2);
+    for (i = 0; i < 2; i++) {
+        if (param_2[0x10] == i)
+            BUTTON_2B7EC0(i * 0x20 + 0x178, 0x80, 0x20, i * 0x4C + 0x11E, 0x5A);
+        if (param_2[0x11] == i)
+            BUTTON_2B7EC0(i * 0x24, 0x60, 0x24, i * 0x4C + 0x11E, 0x7B);
+        if (param_2[0x13] == i)
+            BUTTON_2B7EC0(i * 0x24, 0x60, 0x24, i * 0x4C + 0x11E, 0x9B);
     }
-    if (*(u8 *)(param_2 + 0x13) != uVar9) {
-      uVar3 = PS2_ADDR(func_00105860(uVar2,0));
-      iVar1 = (u8 *)PS2_PTR((int)uVar3);
-      *(unsigned long long *)(iVar1 + 0x18) = uVar2;
-      *(unsigned long long *)(iVar1 + 0x20) = (long long)(int)(u32)(*(u8 *)((u8 *)zb_10 + 0xf)) << 0x18 | 0x3f80000000808080;
-      *(unsigned long long *)(iVar1 + 0x28) = (long long)(int)(iVar7 << 4 | 8) << 0x10 | 8;
-      *(unsigned long long *)(iVar1 + 0x38) = (long long)(int)((iVar7 + 0x24) * 0x10 | 8) << 0x10 | 0x608;
-      *(unsigned long long *)(iVar1 + 0x30) =
-           (long long)(iVar8 * 0x10 + 0x7000) | (long long)(-0x2c0 / g_70000154 + 0x8000) << 0x10 |
-           0xfffe00000000;
-      *(unsigned long long *)(iVar1 + 0x40) =
-           (long long)(iVar4 * 0x10 + 0x7000) | (long long)(-0x20 / g_70000154 + 0x8000) << 0x10 |
-           0xfffe00000000;
-      func_00105900((unsigned char *)PS2_PTR(uVar3),2);
-    }
-    uVar9 = uVar9 + 1;
-    iVar10 = iVar10 + 0x20;
-    iVar11 = iVar11 + 0x20;
-    iVar8 = iVar8 + 0x4c;
-    iVar12 = iVar12 + 0x4c;
-    iVar7 = iVar7 + 0x24;
-    iVar4 = iVar4 + 0x4c;
-  } while ((int)uVar9 < 2);
-  uVar2 = func_00104E70(param_1 + *(int *)(param_1 + 8) * *(int *)(param_1 + 0x170),0x1d00,0x3ffc,2);
-  uVar9 = 0;
-  iVar10 = 0x178;
-  iVar11 = 0x198;
-  iVar8 = 0x11e;
-  iVar12 = 0x19e;
-  iVar7 = 0;
-  iVar4 = 0x17e;
-  do {
-    if (*(u8 *)(param_2 + 0x10) == uVar9) {
-      uVar3 = PS2_ADDR(func_00105860(uVar2,0));
-      iVar1 = (u8 *)PS2_PTR((int)uVar3);
-      *(unsigned long long *)(iVar1 + 0x18) = uVar2;
-      *(unsigned long long *)(iVar1 + 0x20) = (long long)(int)(u32)(*(u8 *)((u8 *)zb_10 + 0xf)) << 0x18 | 0x3f80000000808080;
-      *(unsigned long long *)(iVar1 + 0x28) = (long long)(int)(iVar10 << 4 | 8) << 0x10 | 8;
-      *(unsigned long long *)(iVar1 + 0x38) = (long long)(int)(iVar11 << 4 | 8) << 0x10 | 0x808;
-      *(unsigned long long *)(iVar1 + 0x30) =
-           (long long)(iVar8 * 0x10 + 0x7000) | (long long)(-0x770 / g_70000154 + 0x8000) << 0x10 |
-           0xfffe00000000;
-      *(unsigned long long *)(iVar1 + 0x40) =
-           (long long)(iVar12 * 0x10 + 0x7000) | (long long)(-0x530 / g_70000154 + 0x8000) << 0x10 |
-           0xfffe00000000;
-      func_00105900((unsigned char *)PS2_PTR(uVar3),2);
-    }
-    if (*(u8 *)(param_2 + 0x11) == uVar9) {
-      uVar3 = PS2_ADDR(func_00105860(uVar2,0));
-      iVar1 = (u8 *)PS2_PTR((int)uVar3);
-      *(unsigned long long *)(iVar1 + 0x18) = uVar2;
-      *(unsigned long long *)(iVar1 + 0x20) = (long long)(int)(u32)(*(u8 *)((u8 *)zb_10 + 0xf)) << 0x18 | 0x3f80000000808080;
-      *(unsigned long long *)(iVar1 + 0x28) = (long long)(int)(iVar7 << 4 | 8) << 0x10 | 8;
-      *(unsigned long long *)(iVar1 + 0x38) = (long long)(int)((iVar7 + 0x24) * 0x10 | 8) << 0x10 | 0x608;
-      *(unsigned long long *)(iVar1 + 0x30) =
-           (long long)(iVar8 * 0x10 + 0x7000) | (long long)(-0x510 / g_70000154 + 0x8000) << 0x10 |
-           0xfffe00000000;
-      *(unsigned long long *)(iVar1 + 0x40) =
-           (long long)(iVar4 * 0x10 + 0x7000) | (long long)(-0x270 / g_70000154 + 0x8000) << 0x10 |
-           0xfffe00000000;
-      func_00105900((unsigned char *)PS2_PTR(uVar3),2);
-    }
-    if (*(u8 *)(param_2 + 0x13) == uVar9) {
-      uVar3 = PS2_ADDR(func_00105860(uVar2,0));
-      iVar1 = (u8 *)PS2_PTR((int)uVar3);
-      *(unsigned long long *)(iVar1 + 0x18) = uVar2;
-      *(unsigned long long *)(iVar1 + 0x20) = (long long)(int)(u32)(*(u8 *)((u8 *)zb_10 + 0xf)) << 0x18 | 0x3f80000000808080;
-      *(unsigned long long *)(iVar1 + 0x28) = (long long)(int)(iVar7 << 4 | 8) << 0x10 | 8;
-      *(unsigned long long *)(iVar1 + 0x38) = (long long)(int)((iVar7 + 0x24) * 0x10 | 8) << 0x10 | 0x608;
-      *(unsigned long long *)(iVar1 + 0x30) =
-           (long long)(iVar8 * 0x10 + 0x7000) | (long long)(-0x2c0 / g_70000154 + 0x8000) << 0x10 |
-           0xfffe00000000;
-      *(unsigned long long *)(iVar1 + 0x40) =
-           (long long)(iVar4 * 0x10 + 0x7000) | (long long)(-0x20 / g_70000154 + 0x8000) << 0x10 |
-           0xfffe00000000;
-      func_00105900((unsigned char *)PS2_PTR(uVar3),2);
-    }
-    uVar9 = uVar9 + 1;
-    iVar10 = iVar10 + 0x20;
-    iVar11 = iVar11 + 0x20;
-    iVar8 = iVar8 + 0x4c;
-    iVar12 = iVar12 + 0x4c;
-    iVar7 = iVar7 + 0x24;
-    iVar4 = iVar4 + 0x4c;
-  } while ((int)uVar9 < 2);
-  iVar7 = 0;
-  iVar4 = 0x79;
-  do {
-    func_002B5870(param_1,1,8,iVar4,0,0x1f0,8,(*(u8 *)((u8 *)zb_10 + 0xf)), 2);
-    iVar7 = iVar7 + 1;
-    iVar4 = iVar4 + 0x20;
-  } while (iVar7 < 4);
-  return 0;
+    for (k = 0; k < 4; k++)
+        func_002B5870(param_1, 1, 8, k * 0x20 + 0x79, 0, 0x1F0, 8, alpha, 2);
+    return 0;
 }
 
-/* 0x002B9360, 0x960 bytes. */
+/* The rows' texture strips: place, height and texture line (one per choice). */
+typedef struct {
+    int x;
+    int y;
+    int h;
+    int v;
+} StripRec_2B9360;
+typedef struct { int v[21]; } LineTable_2B9360;
+extern const StripRec_2B9360 g_004417C0_t[];
+extern LineTable_2B9360 g_00412230_t[];
+extern short g_0045CF30_r[4];                   /* (small data) */
+extern const char g_00441850_t[];
+
+/* y from 480 to 448 lines. */
+#define SCALE_Y_2B9360(y) ((y) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
+/* A corner at screen place (`x`, `yy`), `yy` already scaled. */
+#define CORNER_2B9360(x, yy) \
+    ((long long)((x) * 0x10 + 0x7000) \
+     | (long long)(((yy) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10 | 0xFFFE00000000LL)
+/* Fills packet `q` with a strip at (x, y) (the function's locals), texture lines from v0,
+ * height `h`, a second time in `h2`. */
+#define STRIP_2B9360(q, yt, h2) do { \
+    *(unsigned long long *)((q) + 0x20) = (long long)a << 0x18 | 0x3F80000000808080LL; \
+    *(unsigned long long *)((q) + 0x28) = (long long)(v0 << 4 | 8) << 0x10 | 8; \
+    *(unsigned long long *)((q) + 0x38) = (long long)((h + v0) * 0x10 | 8) << 0x10 | 0x808; \
+    *(unsigned long long *)((q) + 0x30) = CORNER_2B9360(x, SCALE_Y_2B9360(yt)); \
+    *(unsigned long long *)((q) + 0x40) = CORNER_2B9360(x + 0x80, SCALE_Y_2B9360(h2) + SCALE_Y_2B9360(yt)); \
+} while (0)
+#define PIECE_2B9360(q, uv0, uv1, x0, x1) do { \
+    *(unsigned long long *)((q) + 0x18) = tex2; \
+    *(unsigned long long *)((q) + 0x20) = (unsigned long long)alpha << 0x18 | 0x3F80000000808080LL; \
+    *(unsigned long long *)((q) + 0x28) = (uv0); \
+    *(unsigned long long *)((q) + 0x38) = (uv1); \
+    *(unsigned long long *)((q) + 0x30) = CORNER_2B9360(x0, SCALE_Y_2B9360(0x100)); \
+    *(unsigned long long *)((q) + 0x40) = CORNER_2B9360(x1, SCALE_Y_2B9360(0x118)); \
+} while (0)
+
+/* 0x002B9360, 0x960 bytes, matching. */
 int func_002B9360(u8 *param_1, u8 *param_2, int param_3)
 {
-    int zb_18[4];
-    u32 auStack_100[24];
-    u8 auStack_a0[136];
-    u8 bStack_1;
-    int iVar1;
-    u8 * iVar11;
-    int iVar2;
-    u8 * iVar3;
-    int iVar6;
-    int iVar9;
-    int * piVar12;
-    u32 * puVar7;
-    u32 * puVar8;
-    unsigned long long uVar10;
-    u32 uVar13;
-    unsigned long long uVar4;
-    unsigned long long uVar5;
+    u8 alpha;
+    u8 *p[3];
+    short rect[4];
+    char buf[128];
+    LineTable_2B9360 lines;
+    u8 **pp;
+    int j;
+    const StripRec_2B9360 *r;
+    unsigned long long tex2;
+    unsigned long long tex;
+    int i;
+    int x;
+    int y;
+    int h;
+    int v0;
+    int a;
+    u8 *q;
+    u8 k;
+    u32 n;
 
-  
-  iVar6 = 0x15;
-  puVar8 = (u32 *)((g_00412230 + 0x0));
-  (*(u16 *)((u8 *)zb_18 + 4)) = g_0045CF34;
-  puVar7 = auStack_100;
-  (*(u16 *)((u8 *)zb_18 + 0)) = g_0045CF30;
-  (*(u16 *)((u8 *)zb_18 + 2)) = g_0045CF32;
-  (*(u32 *)((u8 *)zb_18 + 6)) = g_0045CF36;
-  do {
-    iVar6 = iVar6 + -1;
-    *puVar7 = *puVar8;
-    puVar8 = puVar8 + 1;
-    puVar7 = puVar7 + 1;
-  } while (0 < iVar6);
-  func_002B4E80(param_1,(int *)(auStack_100),(short unsigned int *)(((void *)((u8 *)zb_18 + 0))),7,param_3,2,1);
-  func_001AE550(1.0f,g_00794E30,0,(unsigned char *)(&bStack_1),0);
-  iVar11 = param_1;
-  uVar4 = func_00104E70(iVar11 + *(int *)(iVar11 + 8) * *(int *)(iVar11 + 0x170),0x1d00,0x3ffc,2);
-  uVar5 = PS2_ADDR(func_00105860(uVar4,0));
-  iVar3 = (u8 *)PS2_PTR((int)uVar5);
-  *(unsigned long long *)(iVar3 + 0x18) = uVar4;
-  uVar13 = (u32)*param_2;
-  iVar6 = ((g_004417C0 + 0x8))[uVar13 * 4];
-  iVar9 = ((g_004417C0 + 0xC))[uVar13 * 4];
-  iVar1 = ((g_004417C0 + 0x0))[uVar13 * 4];
-  iVar2 = ((g_004417C0 + 0x4))[uVar13 * 4];
-  *(unsigned long long *)(iVar3 + 0x20) = (long long)(int)(u32)bStack_1 << 0x18 | 0x3f80000000808080;
-  *(unsigned long long *)(iVar3 + 0x28) = (long long)(int)(iVar9 << 4 | 8) << 0x10 | 8;
-  *(unsigned long long *)(iVar3 + 0x38) = (long long)(int)((iVar6 + iVar9) * 0x10 | 8) << 0x10 | 0x808;
-  iVar9 = ((iVar2 * 0x280) / 0x1e0) * 0x1c0;
-  if (iVar9 < 0) {
-    iVar9 = iVar9 + 0x1ff;
-  }
-  *(unsigned long long *)(iVar3 + 0x30) =
-       (long long)(iVar1 * 0x10 + 0x7000) |
-       (long long)(((iVar9 >> 9) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10 | 0xfffe00000000;
-  iVar6 = ((iVar6 * 0x280) / 0x1e0) * 0x1c0;
-  if (iVar6 < 0) {
-    iVar6 = iVar6 + 0x1ff;
-  }
-  *(unsigned long long *)(iVar3 + 0x40) =
-       (long long)((iVar1 + 0x80) * 0x10 + 0x7000) |
-       (long long)((((iVar6 >> 9) + (iVar9 >> 9)) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10 |
-       0xfffe00000000;
-  func_00105900((unsigned char *)PS2_PTR(uVar5),2);
-  uVar4 = func_00104E70(iVar11 + *(int *)(iVar11 + 8) * *(int *)(iVar11 + 0x168),0x1d00,0x3ffc,2);
-  uVar13 = 0;
-  piVar12 = (int *)((g_004417C0 + 0x0));
-  do {
-    if (uVar13 != *param_2) {
-      uVar5 = PS2_ADDR(func_00105860(uVar4,0));
-      iVar3 = (u8 *)PS2_PTR((int)uVar5);
-      *(unsigned long long *)(iVar3 + 0x18) = uVar4;
-      iVar6 = piVar12[3];
-      iVar9 = piVar12[2];
-      iVar1 = piVar12[1];
-      *(unsigned long long *)(iVar3 + 0x20) = (long long)(int)(u32)bStack_1 << 0x18 | 0x3f80000000808080;
-      *(unsigned long long *)(iVar3 + 0x28) = (long long)(int)(iVar6 << 4 | 8) << 0x10 | 8;
-      iVar2 = *piVar12;
-      *(unsigned long long *)(iVar3 + 0x38) = (long long)(int)((iVar9 + iVar6) * 0x10 | 8) << 0x10 | 0x808;
-      iVar6 = ((iVar1 * 0x280) / 0x1e0) * 0x1c0;
-      if (iVar6 < 0) {
-        iVar6 = iVar6 + 0x1ff;
-      }
-      iVar9 = piVar12[2];
-      *(unsigned long long *)(iVar3 + 0x30) =
-           (long long)(iVar2 * 0x10 + 0x7000) |
-           (long long)(((iVar6 >> 9) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10 | 0xfffe00000000;
-      iVar9 = ((iVar9 * 0x280) / 0x1e0) * 0x1c0;
-      if (iVar9 < 0) {
-        iVar9 = iVar9 + 0x1ff;
-      }
-      *(unsigned long long *)(iVar3 + 0x40) =
-           (long long)((iVar2 + 0x80) * 0x10 + 0x7000) |
-           (long long)((((iVar9 >> 9) + (iVar6 >> 9)) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10 |
-           0xfffe00000000;
-      func_00105900((unsigned char *)PS2_PTR(uVar5),2);
+    rect[0] = g_0045CF30_r[0];
+    rect[1] = g_0045CF30_r[1];
+    rect[2] = g_0045CF30_r[2];
+    rect[3] = g_0045CF30_r[3];
+    lines = g_00412230_t[0];
+    func_002B4E80(param_1, (int *)&lines, (u16 *)rect, 7, param_3, 2, 1);
+    func_001AE550(1.0f, g_00794E30, 0, &alpha, 0);
+    tex = func_00104E70(param_1 + *(int *)(param_1 + 8) * *(int *)(param_1 + 0x170), 0x1D00, 0x3FFC, 2);
+    q = func_00105860(tex, 0);
+    *(unsigned long long *)(q + 0x18) = tex;
+    i = param_2[0];
+    h = g_004417C0_t[i].h;
+    x = g_004417C0_t[i].x;
+    v0 = g_004417C0_t[i].v;
+    a = alpha;
+    STRIP_2B9360(q, g_004417C0_t[i].y, h);
+    func_00105900(q, 2);
+    tex = func_00104E70(param_1 + *(int *)(param_1 + 8) * *(int *)(param_1 + 0x168), 0x1D00, 0x3FFC, 2);
+    for (j = 0, r = g_004417C0_t; j < 4; j++, r++) {
+        if (j != param_2[0]) {
+            q = func_00105860(tex, 0);
+            *(unsigned long long *)(q + 0x18) = tex;
+            y = r->y;
+            v0 = r->v;
+            x = r->x;
+            a = alpha;
+            h = r->h;
+            STRIP_2B9360(q, y, r->h);
+            func_00105900(q, 2);
+        }
     }
-    uVar13 = uVar13 + 1;
-    piVar12 = piVar12 + 4;
-  } while ((int)uVar13 < 4);
-  func_002B6340(param_1,0xfe,0x81,0x80,param_2[1] + 1,2);
-  func_002B6340(param_1,0xfe,0xa1,0x80,param_2[2] + 1,2);
-  func_002B6340(param_1,0xfe,0xc1,0x80,param_2[3] + 1,2);
-  func_001ABEA0(param_1,0x2c - (u32)param_2[5],0x100,0xdd,0,0x80,0x20,0, 0x158, 0x80, 0x20, bStack_1, 2, 0);
-  func_001ABEA0(param_1,param_2[5] + 0x2b,0x188,0xdd,0,0x80,0x20,0, 0x138, 0x80, 0x20, bStack_1, 2, 0);
-  uVar4 = func_00104E70(iVar11 + *(int *)(iVar11 + 8) * *(int *)(iVar11 + 0x248),0x1d00,0x3ffc,2);
-  iVar6 = 0;
-  piVar12 = ((int *)((u8 *)zb_18 + 0x8));
-  do {
-    iVar9 = PS2_ADDR(func_00105860(uVar4,0));
-    *piVar12 = iVar9;
-    iVar6 = iVar6 + 1;
-    piVar12 = piVar12 + 1;
-  } while (iVar6 < 3);
-  *(unsigned long long *)PS2_PTR((((int *)((u8 *)zb_18 + 0x8))[0] + 0x18)) = uVar4;
-  uVar10 = (unsigned long long)bStack_1 << 0x18 | 0x3f80000000808080;
-  *(unsigned long long *)PS2_PTR((((int *)((u8 *)zb_18 + 0x8))[0] + 0x20)) = uVar10;
-  *(unsigned long long *)PS2_PTR((((int *)((u8 *)zb_18 + 0x8))[0] + 0x28)) = 0x80008;
-  *(unsigned long long *)PS2_PTR((((int *)((u8 *)zb_18 + 0x8))[0] + 0x38)) = 0x1880128;
-  piVar12 = ((int *)((u8 *)zb_18 + 0x8));
-  iVar6 = 0;
-  *(unsigned long long *)PS2_PTR((((int *)((u8 *)zb_18 + 0x8))[0] + 0x30)) = (long long)(0x4a0 / g_70000154 + 0x8000) << 0x10 | 0xfffe00007e80;
-  *(unsigned long long *)PS2_PTR((((int *)((u8 *)zb_18 + 0x8))[0] + 0x40)) = (long long)(0x660 / g_70000154 + 0x8000) << 0x10 | 0xfffe00007fa0;
-  *(unsigned long long *)PS2_PTR((((int *)((u8 *)zb_18 + 0x8))[1] + 0x18)) = uVar4;
-  *(unsigned long long *)PS2_PTR((((int *)((u8 *)zb_18 + 0x8))[1] + 0x20)) = uVar10;
-  *(unsigned long long *)PS2_PTR((((int *)((u8 *)zb_18 + 0x8))[1] + 0x28)) = 0x80128;
-  *(unsigned long long *)PS2_PTR((((int *)((u8 *)zb_18 + 0x8))[1] + 0x38)) = 0x18802e8;
-  *(unsigned long long *)PS2_PTR((((int *)((u8 *)zb_18 + 0x8))[1] + 0x30)) = (long long)(0x4a0 / g_70000154 + 0x8000) << 0x10 | 0xfffe00007fa0;
-  *(unsigned long long *)PS2_PTR((((int *)((u8 *)zb_18 + 0x8))[1] + 0x40)) = (long long)(0x660 / g_70000154 + 0x8000) << 0x10 | 0xfffe00008ea0;
-  *(unsigned long long *)PS2_PTR((((int *)((u8 *)zb_18 + 0x8))[2] + 0x18)) = uVar4;
-  *(unsigned long long *)PS2_PTR((((int *)((u8 *)zb_18 + 0x8))[2] + 0x20)) = uVar10;
-  *(unsigned long long *)PS2_PTR((((int *)((u8 *)zb_18 + 0x8))[2] + 0x28)) = 0x802e8;
-  *(unsigned long long *)PS2_PTR((((int *)((u8 *)zb_18 + 0x8))[2] + 0x38)) = 0x1880408;
-  *(unsigned long long *)PS2_PTR((((int *)((u8 *)zb_18 + 0x8))[2] + 0x30)) = (long long)(0x4a0 / g_70000154 + 0x8000) << 0x10 | 0xfffe00008ea0;
-  *(unsigned long long *)PS2_PTR((((int *)((u8 *)zb_18 + 0x8))[2] + 0x40)) = (long long)(0x660 / g_70000154 + 0x8000) << 0x10 | 0xfffe00008fc0;
-  do {
-    func_00105900((unsigned char *)PS2_PTR(*piVar12),2);
-    iVar6 = iVar6 + 1;
-    piVar12 = piVar12 + 1;
-  } while (iVar6 < 3);
-  func_0017DCF0(param_2[4]);
-  uVar13 = func_0017DCF0(param_2[4]);
-  func_001204B0(auStack_a0,PS2_PTR(0x441850),param_2[4] + 1);
-  func_002C4F40(16.0f,(char *)(auStack_a0),0xf8,0x104,2,0,6);
-  (*(u32 *)(g_0056CCA4 + 0x0)) = 6;
-  (*(u32 *)(g_0056CCA4 + 0x4)) = 6;
-  (*(u32 *)(g_0056CCA4 + 0x8)) = 6;
-  (*(u32 *)(g_0056CCA4 + 0xC)) = 6;
-  (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000;
-  (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000;
-  func_00146B40(((u8 *)PS2_PTR(((ps2ptr *)g_0042F6B0)[uVar13 & 0xff])),0x128,0x104,0xc0,0x10,2,0);
-  (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000;
-  uVar13 = 0;
-  (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000;
-  iVar6 = 0x79;
-  (*(u32 *)(g_0056CCA4 + 0x0)) = 5;
-  (*(u32 *)(g_0056CCA4 + 0x4)) = 5;
-  (*(u32 *)(g_0056CCA4 + 0x8)) = 5;
-  (*(u32 *)(g_0056CCA4 + 0xC)) = 5;
-  do {
-    func_002B5870(param_1,1,8,iVar6,0,0x1f0,8,bStack_1, 2);
-    uVar13 = uVar13 + 1;
-    iVar6 = iVar6 + 0x20;
-  } while (uVar13 < 6);
-  return 0;
+    func_002B6340(param_1, 0xFE, 0x81, 0x80, param_2[1] + 1, 2);
+    func_002B6340(param_1, 0xFE, 0xA1, 0x80, param_2[2] + 1, 2);
+    func_002B6340(param_1, 0xFE, 0xC1, 0x80, param_2[3] + 1, 2);
+    func_001ABEA0(param_1, 0x2C - param_2[5], 0x100, 0xDD, 0, 0x80, 0x20, 0, 0x158, 0x80, 0x20, alpha, 2, 0);
+    func_001ABEA0(param_1, param_2[5] + 0x2B, 0x188, 0xDD, 0, 0x80, 0x20, 0, 0x138, 0x80, 0x20, alpha, 2, 0);
+    tex2 = func_00104E70(param_1 + *(int *)(param_1 + 8) * *(int *)(param_1 + 0x248), 0x1D00, 0x3FFC, 2);
+    for (i = 0; i < 3; i++)
+        p[i] = func_00105860(tex2, 0);
+    PIECE_2B9360(p[0], 0x80008, 0x1880128, 0xE8, 0xFA);
+    PIECE_2B9360(p[1], 0x80128, 0x18802E8, 0xFA, 0x1EA);
+    PIECE_2B9360(p[2], 0x802E8, 0x1880408, 0x1EA, 0x1FC);
+    for (i = 0, pp = p; i < 3; i++, pp++)
+        func_00105900(*pp, 2);
+    func_0017DCF0(param_2[4]);
+    k = func_0017DCF0(param_2[4]);
+    func_001204B0(buf, g_00441850_t, param_2[4] + 1);
+    func_002C4F40(16.0f, buf, 0xF8, 0x104, 2, 0, 6);
+    *(u32 *)(g_0056CCA4 + 0x0) = 6;
+    *(u32 *)(g_0056CCA4 + 0x4) = 6;
+    *(u32 *)(g_0056CCA4 + 0x8) = 6;
+    *(u32 *)(g_0056CCA4 + 0xC) = 6;
+    *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
+    *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
+    func_00146B40((u8 *)PS2_PTR(((ps2ptr *)g_0042F6B0)[k]), 0x128, 0x104, 0xC0, 0x10, 2, 0);
+    *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
+    *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
+    *(u32 *)(g_0056CCA4 + 0x0) = 5;
+    *(u32 *)(g_0056CCA4 + 0x4) = 5;
+    *(u32 *)(g_0056CCA4 + 0x8) = 5;
+    *(u32 *)(g_0056CCA4 + 0xC) = 5;
+    for (n = 0; n < 6; n++)
+        func_002B5870(param_1, 1, 8, n * 0x20 + 0x79, 0, 0x1F0, 8, alpha, 2);
+    return 0;
 }
 
 /* MISSING ['0x795ff0', '0x795ff4', '0x795ff8', '0x795ffc'] */

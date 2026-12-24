@@ -56,6 +56,8 @@ extern u8 g_007BA7F0[0x18];
 extern u8 g_007BA7FC[0x18];
 extern u8 g_007BBC80[0x18];
 extern u8 g_007BBE80[0x18];
+#define SW2E_OWN_PROTO_func_002CC560   /* the texture word is 64 bits wide */
+void func_002CC560(unsigned char *, unsigned long long, int, int, int, int, int, int, int, int, int, int, int, int, int);
 #include "sw2e_mem.h"
 #ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_003821E0   /* the original callers here pass the list as a pointer */
@@ -466,89 +468,48 @@ int func_00412490();
 
 /* MISSING ['0x795790'] */
 
-/* 0x002CC560, 0x44C bytes. */
-void func_002CC560(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10, int param_11, int param_12, int param_13, int param_14, int param_15)
-{
-    u8 * iVar1;
-    int iVar2;
-    int iVar3;
-    int iVar6;
-    int iVar7;
-    int iVar8;
-    unsigned long long uVar4;
-    unsigned long long uVar5;
+/* A corner of a sprite at screen place (`x`, `y`) (y from 480 to 448 lines), depth word `z`. */
+#define CORNER_2CC560(z, x, y) \
+    ((z) | ((long long)((x) * 0x10 + 0x7000) \
+            | (long long)(((y) * 0x280 / 0x1E0 * 0x1C0 / 0x200 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10))
 
-  
-  uVar4 = PS2_ADDR(func_00105860(param_2,0));
-  iVar1 = (u8 *)PS2_PTR((int)uVar4);
-  *(unsigned long long *)(iVar1 + 0x20) = (long long)param_12 << 0x18 | 0x3f80000000808080;
-  if (param_10 == -1) {
-    param_10 = *(u16 *)(param_1 + 0x14) - 1;
-  }
-  if (param_11 == -1) {
-    param_11 = *(u16 *)(param_1 + 0x16) - 1;
-  }
-  *(long long *)(iVar1 + 0x28) = (long long)(int)(param_8 << 4 | 8) | (long long)(int)(param_9 << 4 | 8) << 0x10;
-  *(long long *)(iVar1 + 0x38) =
-       (long long)(int)((param_10 + param_8) * 0x10 | 8) |
-       (long long)(int)((param_11 + param_9) * 0x10 | 8) << 0x10;
-  if (param_6 == 0xffffffffffffffff) {
-    param_6 = (unsigned long long)*(u16 *)(param_1 + 0x14);
-  }
-  if (param_7 == 0xffffffffffffffff) {
-    param_7 = (unsigned long long)*(u16 *)(param_1 + 0x16);
-  }
-  iVar6 = (int)param_7;
-  iVar8 = (int)param_6;
-  if (param_14 == 0) {
-    uVar5 = (long long)(0xfffe - param_5) << 0x20;
-    iVar2 = ((param_4 * 0x280) / 0x1e0) * 0x1c0;
-    if (iVar2 < 0) {
-      iVar2 = iVar2 + 0x1ff;
+/* 0x002CC560, 0x44C bytes, matching. */
+void func_002CC560(u8 *param_1, unsigned long long param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10, int param_11, int param_12, int param_13, int param_14, int param_15)
+{
+    u8 *p;
+    long long z;
+    int hh;
+    int hw;
+
+    p = func_00105860(param_2, 0);
+    *(unsigned long long *)(p + 0x20) = (long long)param_12 << 0x18 | 0x3F80000000808080LL;
+    if (param_10 == -1)
+        param_10 = *(u16 *)(param_1 + 0x14) - 1;
+    if (param_11 == -1)
+        param_11 = *(u16 *)(param_1 + 0x16) - 1;
+    *(unsigned long long *)(p + 0x28) = (long long)(param_8 << 4 | 8) | (long long)(param_9 << 4 | 8) << 0x10;
+    *(unsigned long long *)(p + 0x38) = (long long)((param_10 + param_8) * 0x10 | 8)
+        | (long long)((param_11 + param_9) * 0x10 | 8) << 0x10;
+    if (param_6 == -1)
+        param_6 = *(u16 *)(param_1 + 0x14);
+    if (param_7 == -1)
+        param_7 = *(u16 *)(param_1 + 0x16);
+    if (param_14 != 0) {
+        hh = param_7 / 2;
+        hw = param_6 / 2;
+        z = (long long)(0xFFFE - param_5) << 0x20;
+        *(unsigned long long *)(p + 0x30) = CORNER_2CC560(z, param_3 - hw, param_4 - hh);
+        *(unsigned long long *)(p + 0x40) =
+            CORNER_2CC560(z, param_6 + param_3 - hw, param_7 + param_4 - hh);
+    } else {
+        z = (long long)(0xFFFE - param_5) << 0x20;
+        *(unsigned long long *)(p + 0x30) = CORNER_2CC560(z, param_3, param_4);
+        *(unsigned long long *)(p + 0x40) = CORNER_2CC560(z, param_6 + param_3, param_7 + param_4);
     }
-    *(unsigned long long *)(iVar1 + 0x30) =
-         uVar5 | (long long)(param_3 * 0x10 + 0x7000) |
-                 (long long)(((iVar2 >> 9) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10;
-    iVar6 = (((iVar6 + param_4) * 0x280) / 0x1e0) * 0x1c0;
-    if (iVar6 < 0) {
-      iVar6 = iVar6 + 0x1ff;
-    }
-    *(unsigned long long *)(iVar1 + 0x40) =
-         uVar5 | (long long)((iVar8 + param_3) * 0x10 + 0x7000) |
-                 (long long)(((iVar6 >> 9) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10;
-  }
-  else {
-    iVar2 = iVar6;
-    if ((long long)param_7 < 0) {
-      iVar2 = iVar6 + 1;
-    }
-    iVar3 = iVar8;
-    if ((long long)param_6 < 0) {
-      iVar3 = iVar8 + 1;
-    }
-    uVar5 = (long long)(0xfffe - param_5) << 0x20;
-    iVar7 = (((param_4 - (iVar2 >> 1)) * 0x280) / 0x1e0) * 0x1c0;
-    if (iVar7 < 0) {
-      iVar7 = iVar7 + 0x1ff;
-    }
-    *(unsigned long long *)(iVar1 + 0x30) =
-         uVar5 | (long long)((param_3 - (iVar3 >> 1)) * 0x10 + 0x7000) |
-                 (long long)(((iVar7 >> 9) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10;
-    iVar6 = ((((iVar6 + param_4) - (iVar2 >> 1)) * 0x280) / 0x1e0) * 0x1c0;
-    if (iVar6 < 0) {
-      iVar6 = iVar6 + 0x1ff;
-    }
-    *(unsigned long long *)(iVar1 + 0x40) =
-         uVar5 | (long long)(((iVar8 + param_3) - (iVar3 >> 1)) * 0x10 + 0x7000) |
-                 (long long)(((iVar6 >> 9) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10;
-  }
-  if (param_15 == 1) {
-    func_001059B0((u8 *)PS2_PTR(iVar1));
-  }
-  else {
-    func_00105900((unsigned char *)PS2_PTR(uVar4),param_13);
-  }
-  return;
+    if (param_15 == 1)
+        func_001059B0(p);
+    else
+        func_00105900(p, param_13);
 }
 
 /* MISSING ['0x45d610'] */

@@ -74,6 +74,163 @@ void func_002D32B0(int x, int y, int p2, int alpha, int o, int row)
 #undef WK_COLOUR
 #undef WK_SIZE
 
+/* 0x00373A10, 0x60 bytes, matching. */
+static int func_00373A10(void)
+{
+    if ((*(int *)g_007B98A4) >= 0x13 && (*(int *)g_007B98A4) <= 0x19)
+        return 1;
+    if ((*(int *)g_007B98A4) == 6)
+        return 1;
+    if ((*(int *)g_007B98A4) == 8)
+        return 1;
+    return (*(int *)g_007B98A4) == 9;
+}
+
+int func_002F7D90();
+extern u8 g_0050074C[];
+extern u8 g_0050074E[];
+extern u8 g_00500764[];
+extern u8 g_00500765[];
+extern u8 g_007B98B0[];
+extern u8 g_007B98B4[];
+extern u8 g_007B9980[];
+extern int g_007B98B8[];               /* per province: whether it may be chosen (1, 2) */
+#define PAD1_READY ((*(u8 *)g_00500764 & 1) ? (*(u8 *)g_00500765 & 1) == 1 : 0)
+#define CLAN_STATE (*(int *)g_007B98B4)
+#define CLAN_SEL (*(short *)g_007B9980)
+
+/* 0x00374250, 0x668 bytes, matching. The force choice's input (like 0x003748C0): state 1 = the force's
+ * officers shown (cross: their list, by 0x002F8020 when 0x00373A10 says so, else the
+ * province's 0x002F8160; triangle back), 2 = the list open; 0 = choosing on the map: in modes
+ * 7 / 8 triangle leaves (0x00373F60), L1/R1 swap the map view, cross shows the officers; else
+ * circle takes the selection if it may be played (table 0x007B98B8: 1, or 2 when 0x003740F0
+ * refuses in mode 0), triangle leaves, L1/R1 swap, cross shows the officers. The D-pad (held)
+ * moves the selection (0x00373DF0, with the map scrolled by 0x003736B0 / 0x00373720). 2 while
+ * it goes on. */
+int func_00374250(void)
+{
+    int pressed = (u16)(PAD1_READY ? *(u16 *)g_0050074C : 0);
+    int held = (u16)(PAD1_READY ? *(u16 *)g_0050074E : 0);
+    int r;
+    short s;
+
+    if (CLAN_STATE == 1) {
+        if (func_00373A10() != 0) {
+            if (pressed & 0x20) {
+                r = func_002F7D90(0, (int (*)())func_002F8160, func_0030AFF0((int)func_00374E00()), 0, 1, 0);
+                if (r != 0) {
+                    func_003A9480(1);
+                    func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    CLAN_STATE = 2;
+                    func_0032D300(2, PS2_ADDR(func_002F7B10()), r);
+                } else {
+                    func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+                }
+            } else if (pressed & 0x10) {
+                func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                CLAN_STATE = 0;
+                func_003A9480(0);
+            }
+        } else {
+            if (pressed & 0x20) {
+                r = func_002F7D90(0, (int (*)())func_002F8020, (int)func_00374E00(), 0, 1, 0);
+                if (r != 0) {
+                    func_003A9480(1);
+                    func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    CLAN_STATE = 2;
+                    func_0032D300(2, PS2_ADDR(func_002F7B10()), r);
+                } else {
+                    func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+                }
+            } else if (pressed & 0x10) {
+                func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                CLAN_STATE = 0;
+                func_003A9480(0);
+            }
+        }
+        return 2;
+    }
+    if (CLAN_STATE == 2) {
+        if (func_0032D9C0() == 0)
+            CLAN_STATE = 1;
+        return 2;
+    }
+    if (*(int *)g_007B98A4 == 7 || *(int *)g_007B98A4 == 8) {
+        if (pressed & 0x10) {
+            func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_00373F60();
+            return 0;
+        }
+        if (*(int *)g_007B98A4 == 7 && (pressed & 0xC)) {
+            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            *(int *)g_007B98B0 ^= 1;
+        } else if (pressed & 0x20) {
+            func_003A9480(1);
+            func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            CLAN_STATE = 1;
+        }
+    } else if (pressed & 0x40) {
+        if (g_007B98B8[CLAN_SEL] == 1) {
+            if (*(int *)g_007B98A4 == 0 && func_003740F0(CLAN_SEL) == 0)
+                return 2;
+            return 1;
+        }
+        func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+    } else if (pressed & 0x10) {
+        func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_00373F60();
+        return 0;
+    } else if (pressed & 0xC) {
+        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        *(int *)g_007B98B0 ^= 1;
+    } else if (pressed & 0x20) {
+        func_003A9480(1);
+        func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+        CLAN_STATE = 1;
+    }
+    if (held & 0x1000) {
+        s = func_00373DF0(CLAN_SEL, 0);
+        if (CLAN_SEL != s) {
+            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            CLAN_SEL = s;
+            func_00373540();
+        }
+        return 2;
+    }
+    if (held & 0x4000) {
+        s = func_00373DF0(CLAN_SEL, 1);
+        if (CLAN_SEL != s) {
+            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            CLAN_SEL = s;
+            func_00373540();
+        }
+        return 2;
+    }
+    if (held & 0x8000) {
+        s = func_00373DF0(CLAN_SEL, 2);
+        if (CLAN_SEL != s) {
+            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            if (func_00373720() != 0)
+                func_003A9010(2);
+            CLAN_SEL = s;
+            func_00373540();
+        }
+        return 2;
+    }
+    if (held & 0x2000) {
+        s = func_00373DF0(CLAN_SEL, 3);
+        if (CLAN_SEL != s) {
+            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            if (func_003736B0() != 0)
+                func_003A9010(3);
+            CLAN_SEL = s;
+            func_00373540();
+        }
+        return 2;
+    }
+    return 2;
+}
+
 /* 0x00373B60, 0x290 bytes, matching. Draws the officer screen of state 0x7B98A4 (+0 screen, +0x10 page):
  * page 1 the officer's panel (func_0039D610 / func_0037FD50), page 2 func_0032D3C0, else the
  * officer's values (screen 8) or func_00386900, then the help line of the screen. Screen 6

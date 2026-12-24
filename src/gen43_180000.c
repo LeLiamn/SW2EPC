@@ -536,7 +536,7 @@ void func_002CB5B0(int param_1, int param_2, int x, int y, int z, int w, int h, 
  * the line's text, the officer's text and three tabs; with +0x30 set, the picture at 0x168. */
 #define LW3_WIN_SET(v) PS2_STOREP(u8 *, (g_007BA7F0 + 0x10), v)
 #define LW3_WIN() PS2_LOADP(u8 *, (g_007BA7F0 + 0x10))
-#define LW3_COLOUR(c) (g_0056CCA4_c[0] = g_0056CCA4_c[1] = g_0056CCA4_c[2] = g_0056CCA4_c[3] = (c))
+#define LW3_COLOUR(c) (g_0056CCA4_c[3] = g_0056CCA4_c[2] = g_0056CCA4_c[1] = g_0056CCA4_c[0] = (c))
 #define LW3_SIZE(s) (g_0056CCC0_f[0] = (s), g_0056CCC4_f[0] = (s))
 typedef struct { signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1; } SBits8_392;
 extern int g_0056CCA4_c[4];
@@ -675,10 +675,8 @@ void func_003DA1B0(void)
     int n;
     int *q;
     int x;
-    int y;
     int held;
     int f;
-    int ty;
     int port;
     u16 *nm;
 
@@ -705,27 +703,24 @@ void func_003DA1B0(void)
     }
     x += 0x18;
     for (k = 0, q = rec; k < 5; k++, q++, x += 0x20) {
-        if (rec[5] == q[0] && func_003D9E90() == 0)
-            f = 0x54;
-        else
-            f = 0x53;
+        f = (rec[5] != q[0] || func_003D9E90() != 0) ? 0x53 : 0x54;
         func_001ABEA0((unsigned char *)PS2_PTR(func_0038F4A0()), f, x, 0x36, 0, 0x20, 0x20, 0, q[0] << 5, 0x20,
                       0x20, 0x80, 3, 0);
     }
     func_001A3C20(box[0] + 0x14, 0x5C, 0, 0xA8, 0xF8, 0x80, 2);
-    for (k = 0, q = rec, y = 0x60, ty = 0x62; k < (n < 10 ? n : 10); q++, y += 0x18, ty += 0x18, k++) {
-        v = q[0x11];
+    for (k = 0; k < (n < 10 ? n : 10); k++) {
+        v = rec[k + 0x11];
         if (ol_officer_ok(v)) {
             bx = box[0] + 0x1C;
-            if (func_003D9E90() == 0 && q[6] == rec[0x10])
-                func_002C8EF0(bx, y, 0, 0x98, 0x14, 0x80, 2);
+            if (func_003D9E90() == 0 && rec[k + 6] == rec[0x10])
+                func_002C8EF0(bx, k * 0x18 + 0x60, 0, 0x98, 0x14, 0x80, 2);
             else
-                func_002C8AC0(bx, y, 0, 0x98, 0x14, 0x80, 2);
+                func_002C8AC0(bx, k * 0x18 + 0x60, 0, 0x98, 0x14, 0x80, 2);
             nm = (u16 *)PS2_PTR(*(u32 *)g_005BA6A0 + func_002F27D0(v) * 0x2C);
             v = box[0] + 0x2C;
             OL_COLOUR(6);
             OL_SIZE(16.0f);
-            func_00146B40((const unsigned char *)func_0019B200(buf, nm[0], nm[1]), v, ty, 0x7A, 0x10, 4, 0);
+            func_00146B40((const unsigned char *)func_0019B200(buf, nm[0], nm[1]), v, k * 0x18 + 0x62, 0x7A, 0x10, 4, 0);
             OL_SIZE(16.0f);
             OL_COLOUR(5);
         }

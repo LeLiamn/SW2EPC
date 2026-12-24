@@ -1668,72 +1668,63 @@ extern SettingBits g_00669DB0_bits[];   /* 0x00669DB0 */
 extern MiniMapFlags g_0073DF33[];       /* mini-map 1's flags (+0x283 of 0x0073DCB0) */
 extern int g_0045D2E8[2];               /* (small data) one flag per side */
 
-/* The mark of `o` (an officer object) on the mini-map: its position as a sprite in map `mm`'s
- * packet (+0xAB10 / +0xAB20 of the frame's packet), unless the map hides it or the round view
- * leaves it out. */
-#define MINIMAP_MARK(mm, pk, x, z)                                                                  \
-    {                                                                                              \
-        float fx, fz;                                                                              \
-                                                                                                   \
-        fx = x * mm->scale + mm->x0 + 0.0f;                                                        \
-        fz = (mm->z0 + 0.0f) - z * mm->scale;                                                      \
-        *(unsigned long long *)(pk + 0x30) =                                                            \
-            (long long)((int)(fx - 6.0f) * 0x10 + 0x7000) |                                        \
-            (long long)((int)((fz - 6.0f) * 1.1666666f) * 8 + 0x7900) << 0x10 | 0xfffb00000000;    \
-        *(unsigned long long *)(pk + 0x40) =                                                            \
-            (long long)((int)(fx + 6.0f) * 0x10 + 0x7000) |                                        \
-            (long long)((int)((fz + 6.0f) * 1.1666666f) * 8 + 0x7900) << 0x10 | 0xfffb00000000;    \
-    }
+/* A mark on mini-map `p` (1: only with two players) at the position v = (x, z): its sprite in the
+ * map's packet (+0xAB10 / +0xAB20 of the frame's packet), unless the map hides it or the round
+ * view leaves it out (inlined by the original). */
+static inline void minimap_mark(int p, float *v)
+{
+    MiniMapView *mm = &g_0073DA20_mm[p];
+    float fx, fz;
+    float k = 1.1666666f;
+    float x, z;
+    u8 *pk;
+    u32 a;
 
-/* 0x001823A0, 0x448 bytes. */
+    z = v[1];
+    x = v[0];
+    a = mm->packet[g_70000150];
+    if (p == 1 && (*(u32 *)(g_00669F60 + 0x0) & 2) == 0)
+        return;
+    if (g_0073DA20_mm[p].hidden)
+        return;
+    pk = (u8 *)PS2_PTR(a) + 0xAAE0;
+    if (g_0073DA20_mm[p].round) {
+        float dx = x - (p == 0 ? &g_0073DA20_mm[0] : mm)->cx;
+        float dz = z - (p == 0 ? &g_0073DA20_mm[0] : mm)->cz;
+        float q = 50.0f / (p == 0 ? &g_0073DA20_mm[0] : mm)->scale;
+
+        if (q * q <= dx * dx + dz * dz)
+            return;
+    }
+    /* the (float) casts give the original's operand order */
+    fx = mm->x0 + 0.0f;
+    fx += x * mm->scale;
+    fz = mm->z0 + 0.0f;
+    fz -= z * mm->scale;
+    *(unsigned long long *)(pk + 0x30) =
+        (long long)((int)(fx - 6.0f) * 0x10 + 0x7000) |
+        (long long)((int)(float)(k * (float)(fz - 6.0f)) * 8 + 0x7900) << 0x10 | 0xfffb00000000;
+    *(unsigned long long *)(pk + 0x40) =
+        (long long)((int)(fx + 6.0f) * 0x10 + 0x7000) |
+        (long long)((int)(float)(k * (float)(fz + 6.0f)) * 8 + 0x7900) << 0x10 | 0xfffb00000000;
+}
+
+/* 0x001823A0, 0x448 bytes, matching. An officer object on the mini-maps: its mark (flags +0xB8), or the
+ * one-time switch of a side's map (0x00210ED0). */
 void func_001823A0(u8 *param_1)
 {
     float v[2];
-    float x, z;
-    float dx, dz, q;
-    MiniMapView *mm;
-    u8 *pk;
-    u32 a;
     u32 p;
 
     if ((*(u32 *)(param_1 + 0xb8) & 0x60000) != 0 && (*(int *)(param_1 + 0xc) ? 1 : 0) == 0) {
         func_00191200(v, (void *)PS2_PTR(*(int *)(param_1 + 0x14) + 0x40));
-        if ((*(u32 *)(param_1 + 0xb8) & 0x20000) != 0) {
-            mm = &g_0073DA20_mm[0];
-            z = v[1];
-            x = v[0];
-            a = g_0073DA28[g_70000150];
-            if (g_0073DA20_mm[0].hidden)
-                return;
-            pk = (u8 *)PS2_PTR(a) + 0xAAE0;
-            if (g_0073DA20_mm[0].round) {
-                dx = x - g_0073DA20_mm[0].cx;
-                dz = z - g_0073DA20_mm[0].cz;
-                q = 50.0f / g_0073DA20_mm[0].scale;
-                if (q * q <= dx * dx + dz * dz)
-                    return;
-            }
-            MINIMAP_MARK(mm, pk, x, z);
-        } else if ((*(u32 *)(param_1 + 0xb8) & 0x40000) != 0) {
-            mm = &g_0073DA20_mm[1];
-            x = v[0];
-            a = mm->packet[g_70000150];
-            if (((*(u32 *)(g_00669F60 + 0x0)) & 2) == 0)
-                return;
-            z = v[1];
-            if (mm->hidden)
-                return;
-            pk = (u8 *)PS2_PTR(a) + 0xAAE0;
-            if (mm->round) {
-                dx = x - mm->cx;
-                dz = z - mm->cz;
-                q = 50.0f / mm->scale;
-                if (q * q <= dx * dx + dz * dz)
-                    return;
-            }
-            MINIMAP_MARK(mm, pk, x, z);
-        }
-    } else if ((*(u32 *)(param_1 + 0xb8) & 0xc) != 0) {
+        if ((*(u32 *)(param_1 + 0xb8) & 0x20000) != 0)
+            minimap_mark(0, v);
+        else if ((*(u32 *)(param_1 + 0xb8) & 0x40000) != 0)
+            minimap_mark(1, v);
+        return;
+    }
+    if ((*(u32 *)(param_1 + 0xb8) & 0xc) != 0) {
 #ifdef SW2E_PC
         p = (*(u32 *)(param_1 + 0xb8) & 4) ? 0 : 1;
 #else

@@ -1128,21 +1128,21 @@ void func_0032CF30(int param_1, int param_2, int param_3, int param_4)
     *(u32 *)(b + 0xC41C) = param_1;
 }
 
-/* 0x0032D300, 0xBC bytes. */
+/* 0x0032D300, 0xBC bytes, matching. */
 void func_0032D300(int param_1, int param_2, int param_3)
 {
     *(u32 *)(g_007B5E20) = param_1;
     *(u32 *)(g_007B5E20 + 0x4) = 0;
-    *(u8 *)(g_007B5E20 + 0x2A) = 0;
     *(u32 *)(g_007B5E20 + 0x8) = 0;
-    *(u32 *)(g_007B5E20 + 0x1C) = 0;
     *(u32 *)(g_007B5E20 + 0xC) = 0;
-    *(u16 *)(g_007B5E20 + 0x24) = 0;
     *(u32 *)(g_007B5E20 + 0x10) = 0;
     *(u32 *)(g_007B5E20 + 0x14) = 0;
     *(u32 *)(g_007B5E20 + 0x18) = 1;
+    *(u8 *)(g_007B5E20 + 0x2A) = 0;
     *(u8 *)(g_007B5E20 + 0x2B) = 0;
+    *(u32 *)(g_007B5E20 + 0x1C) = 0;
     *(u16 *)(g_007B5E20 + 0x22) = 0;
+    *(u16 *)(g_007B5E20 + 0x24) = 0;
     *(u16 *)(g_007B5E20 + 0x26) = param_3;
     *(u16 *)(g_007B5E20 + 0x28) = param_3 < 7 ? param_3 : 7;
     *(u32 *)(g_007B5E20 + 0x2C) = param_2;
@@ -1505,111 +1505,68 @@ void func_00371520(void)
     func_003712C0(uVar1, 0x15B, 0xFF, 0x32);
 }
 
-/* 0x00371F00, 0x2FC bytes. */
+/* What officer `o` is worth to clan `ruler`: his rank first (3 counts most), famous officers
+ * (below 0x1C), his level, one more for the ruler's own men. */
+static inline int officer_worth(int o, int ruler)
+{
+    int rank = func_002F3DC0(o);
+    int r;
+
+    r = rank == 3 ? 100000 : 0;
+    r += o < 0x1C ? 10000 : 0;
+    r += rank * 1000;
+    r += func_002F41E0(o) * 10;
+    r += ruler == func_002F5CC0(o) ? 1 : 0;
+    return r;
+}
+
+/* 0x00371F00, 0x2FC bytes, matching. When the player's clan has more officers than it may keep: sorts them
+ * by worth (ties swapped half the time), dismisses the last ones and queues the message 0x94
+ * with their number; 5 then, else 0. */
 int func_00371F00(void)
 {
-    int iVar1;
-    int iVar12;
-    int iVar13;
-    int iVar16;
-    int iVar17;
-    int iVar18;
-    int iVar19;
-    int iVar3;
-    int iVar4;
-    int iVar5;
-    int lVar10;
-    int lVar8;
-    int lVar9;
-    int * piVar14;
-    int * piVar15;
-    int * piVar2;
-    int uVar11;
-    u32 uVar6;
-    int uVar7;
+    int a;
+    int va;
+    int vb;
+    int b;
+    int n;
+    int i;
+    int ruler;
+    int most;
+    u8 *s;
+    int j;
+    int *list;
+    int f;
+    u8 *text;
 
-    uVar7 = func_00327D50();
-    iVar1 = func_00327E50();
-    piVar2 = (int *)func_002F7B10();
-    iVar3 = func_002F7D90(0, PS2_FUNC(0x2F8160), uVar7, 0, 1, 0);
-    if (iVar1 < iVar3) {
-        lVar8 = func_002FB2D0(uVar7);
-        iVar17 = 0;
-        if (0 < iVar3) {
-            piVar15 = piVar2;
-            do {
-                iVar19 = *piVar15;
-                lVar9 = func_002F3DC0(iVar19);
-                if (lVar9 == 3) {
-                    iVar18 = 100000;
-                }
-                else {
-                    iVar18 = 0;
-                }
-                if (iVar19 < 0x1C) {
-                    iVar12 = 10000;
-                }
-                else {
-                    iVar12 = 0;
-                }
-                iVar4 = func_002F41E0(iVar19);
-                lVar10 = func_002F5CC0(iVar19);
-                iVar16 = iVar17 + 1;
-                iVar18 = iVar18 + iVar12 + (int)lVar9 * 1000 + iVar4 * 10 + (u32)(lVar8 == lVar10);
-                if (iVar16 < iVar3) {
-                    piVar14 = piVar2 + iVar16;
-                    do {
-                        iVar12 = *piVar14;
-                        lVar9 = func_002F3DC0(iVar12);
-                        if (lVar9 == 3) {
-                            iVar4 = 100000;
-                        }
-                        else {
-                            iVar4 = 0;
-                        }
-                        if (iVar12 < 0x1C) {
-                            iVar13 = 10000;
-                        }
-                        else {
-                            iVar13 = 0;
-                        }
-                        iVar5 = func_002F41E0(iVar12);
-                        lVar10 = func_002F5CC0(iVar12);
-                        iVar4 = iVar4 + iVar13 + (int)lVar9 * 1000 + iVar5 * 10 + (u32)(lVar8 == lVar10);
-                        if ((iVar18 < iVar4) || ((iVar18 == iVar4 && (lVar9 = func_0030CB50(0x32), lVar9 != 0))))
-                        {
-                            *piVar15 = iVar12;
-                            *piVar14 = iVar19;
-                            iVar18 = iVar4;
-                            iVar19 = iVar12;
-                        }
-                        iVar16 = iVar16 + 1;
-                        piVar14 = piVar14 + 1;
-                    } while (iVar16 < iVar3);
-                }
-                iVar17 = iVar17 + 1;
-                piVar15 = piVar15 + 1;
-            } while (iVar17 < iVar3);
+    f = func_00327D50();
+    most = func_00327E50();
+    list = (int *)func_002F7B10();
+    text = g_007B4E60;
+    n = func_002F7D90(0, (void *)func_002F8160, f, 0, 1, 0);
+    if (n <= most)
+        return 0;
+    ruler = func_002FB2D0(f);
+    for (i = 0; i < n; i++) {
+        a = list[i];
+        va = officer_worth(a, ruler);
+        for (j = i + 1; j < n; j++) {
+            b = list[j];
+            vb = officer_worth(b, ruler);
+            if (va < vb || (va == vb && func_0030CB50(0x32) != 0)) {
+                list[i] = b;
+                list[j] = a;
+                va = vb;
+                a = b;
+            }
         }
-        if (iVar1 < iVar3) {
-            piVar2 = piVar2 + iVar1;
-            iVar17 = iVar1;
-            do {
-                func_002F7410(*piVar2);
-                iVar17 = iVar17 + 1;
-                piVar2 = piVar2 + 1;
-            } while (iVar17 < iVar3);
-        }
-        uVar7 = PS2_ADDR(func_00390760(0x94));
-        uVar11 = PS2_ADDR(func_0030CB80(iVar3 - iVar1));
-        func_001204B0(g_007B4E60, PS2_PTR(uVar7), uVar11);
-        func_00374EE0(PS2_ADDR(g_007B4E60));
-        uVar6 = 5;
     }
-    else {
-        uVar6 = 0;
-    }
-    return uVar6;
+    for (i = most; i < n; i++)
+        func_002F7410(list[i]);
+    s = func_00390760(0x94);
+    func_001204B0(text, s, func_0030CB80(n - most));
+    func_00374EE0(PS2_ADDR(text));
+    return 5;
 }
 
 /* 0x003737E0, 0x18C bytes, matching. */
@@ -1776,11 +1733,11 @@ int func_003740F0(int param_1)
 /* 0x00374E20, 0xB8 bytes, matching. */
 void func_00374E20(void)
 {
+    *(u32 *)(g_007B99F0) = 0;
     *(u32 *)(g_007B99F0 + 0x4) = 0;
     *(u32 *)(g_007B99F0 + 0x8) = 0;
-    *(u32 *)(g_007B99F0) = 0;
-    *(u32 *)(g_007B99F0 + 0x10) = 5;
     *(u32 *)(g_007B99F0 + 0xC) = 5;
+    *(u32 *)(g_007B99F0 + 0x10) = 5;
     *(u32 *)(g_007B99F0 + 0x14) = 1;
     *(u32 *)(g_007B99F0 + 0x18) = 0;
     *(u32 *)(g_007B99F0 + 0x1C) = 0;
@@ -1866,8 +1823,8 @@ void func_003758F0(void)
     *(u16 *)(g_007B99F0 + 0x3C) = 0;
     *(u32 *)(g_007B99F0 + 0x28) = *(u32 *)(g_007B99F0 + 0x18);
     *(u32 *)(g_007B99F0 + 0x2C) = *(u32 *)(g_007B99F0 + 0x1C);
-    *(u32 *)(g_007B99F0 + 0x38) = *(u32 *)(g_007B99F0 + 0x24);
     *(u32 *)(g_007B99F0 + 0x34) = *(u32 *)(g_007B99F0 + 0x20);
+    *(u32 *)(g_007B99F0 + 0x38) = *(u32 *)(g_007B99F0 + 0x24);
     if ((*(u8 *)(g_0050074C + 0x18) & 1) ? (*(u8 *)(g_0050074C + 0x19) & 1) == 1 : 0)
         uVar1 = (u16)*(u16 *)g_0050074C;
     else

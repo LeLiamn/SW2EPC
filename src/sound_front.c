@@ -642,25 +642,33 @@ void func_0023B5F0(void)
         func_00102EC0((u8 *)PS2_PTR(o->kinds));
 }
 
-/* 0x0023B650, 0x244 bytes. The stage objects' sounds (their kinds 0-4, banks from the stage's
+typedef union { int i; u8 b[4]; } SoundId;
+
+/* 0x0023B650, 0x244 bytes, matching. The stage objects' sounds (their kinds 0-4, banks from the stage's
  * four). */
 int func_0023B650(void)
 {
-    BankObj *o = BK;
-    u8 *e = (u8 *)PS2_PTR(o->objs);
     u32 j;
-    int *out = (int *)PS2_PTR(o->ids);
-    u8 *kinds = (u8 *)PS2_PTR(o->kinds);
-    int idx = 0x8F;
-    u32 n = func_002D6B50();
+    u8 *e;
+    int *out;
+    SoundId id;
+    BankObj *o;
+    u32 n;
+    u8 *kinds;
 
+    o = BK;
+    e = (u8 *)PS2_PTR(o->objs);
+    out = (int *)PS2_PTR(o->ids);
+    kinds = (u8 *)PS2_PTR(o->kinds);
+    id.i = 0x8F;
+    n = func_002D6B50();
     for (j = 0; j < n; j++, e += 0x10, out++, kinds++) {
         int b;
 
-        if ((unsigned long)idx >= 0xF3)
+        if ((unsigned long)id.i >= 0xF3)
             return 0;
         func_002D6B60(j, PS2_ADDR(e), (unsigned int *)(out));
-        func_002A5D70((long)idx, e, *out);
+        func_002A5D70((long)id.i, e, *out);
         switch (*out) {
         case 0x404:
         case 0x405:
@@ -702,8 +710,8 @@ int func_0023B650(void)
             b = o->bank[3];
             break;
         }
-        idx++;
-        *out = b * 0x100 + (*out & 0xFF);
+        *out = (b << 8) + (*out & 0xFF);
+        id.i = id.i + 1;
     }
     return 1;
 }

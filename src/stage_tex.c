@@ -182,26 +182,31 @@ void func_001F4B10(u8 *f, int n)
     func_00118850(SPP(0x760), SP32(0x764) << 4);
 }
 
-/* 0x001F4B90, 0x128 bytes. Replaces the last two textures of set `f` by the two sides' lord
+/* 0x001F4B90, 0x128 bytes, matching. Replaces the last two textures of set `f` by the two sides' lord
  * colours. */
 void func_001F4B90(u8 *f)
 {
-    u8 *d, *a, *b;
-    int e;
+    int c;
+    int *pb;
     u32 j;
-    int *pa, *pb;
+    int *pa;
+    u8 *b;
+    u8 *d;
+    u8 *a;
+    u8 *t;
+    int e;
 
     if (func_0032E7B0() != 0)
         return;
     e = SP32(0x764) - 2;
     d = func_001026D0(1, 0xB2A, 0, 1, 0, 0, (const char *)(g_004298E8), 0xD7);
-    for (j = 0; j < 2; j++) {
-        int c = func_0036D480(j);
-
-        a = f + *(int *)(f + (e + j) * 4 + 4);
+    t = f + e * 4;
+    for (j = 0; j < 2; j++, t += 4) {
+        c = j + func_0036D480(j) * 2;
+        a = f + *(int *)(t + 4);
         a += *(int *)(a + 4);
         pa = (int *)(func_00106F10(a));
-        b = d + *(int *)(d + (j + c * 2) * 4 + 4);
+        b = d + *(int *)(d + c * 4 + 4);
         b += *(int *)(b + 4);
         pb = (int *)(func_00106F10(b));
         if (*pb == *pa)

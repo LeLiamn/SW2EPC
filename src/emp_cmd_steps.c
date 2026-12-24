@@ -203,58 +203,10 @@ void func_00383880(int pack, int i, int x, int y, int z, int w, int h, int layer
     func_001ABE40((u8 *)PS2_PTR(pack), i + 0xDB, x, y, z, w, h, alpha, layer, 0);
 }
 
-/* 0x00383AF0, 0x14 bytes, matching. A width step of page `k` (bytes at 0x00459598). */
-int func_00383AF0(int k)
-{
-    return g_00459598[k];
-}
-
 /* 0x00383B10, 0x14 bytes, matching. The number of text lines of page `k` (bytes at 0x004595A8). */
 int func_00383B10(int k)
 {
     return g_004595A8[k];
-}
-
-/* 0x00383B30, 0x7C bytes, matching. */
-int func_00383B30(int k)
-{
-    int v = 0x395;
-
-    switch (k) {
-    case 0:
-        v = 0x359;
-        break;
-    case 1:
-        v = 0x35E;
-        break;
-    case 2:
-        v = 0x363;
-        break;
-    case 3:
-        v = 0x368;
-        break;
-    case 4:
-        v = 0x36D;
-        break;
-    case 5:
-        v = 0x372;
-        break;
-    case 6:
-        v = 0x377;
-        break;
-    case 7:
-        v = 0x37F;
-        break;
-    case 8:
-        v = 0x387;
-        break;
-    case 9:
-        v = 0x38E;
-        break;
-    case 10:
-        break;
-    }
-    return v;
 }
 
 /* 0x00387A10, 0xAC bytes. */

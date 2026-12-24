@@ -1230,14 +1230,16 @@ void func_00252CF0(u32 *st, u8 *a)
 void func_00252F00(u32 *st, u8 *a)
 {
     switch (st[0]) {
-    case 0: func_0024FCB0(a, st); break;
     case 1: func_0024FF00(a, st); break;
-    case 2: func_00250330(a, st); break;
     case 3:
     case 4: func_00250730(a, st); break;
+    case 2: func_00250330(a, st); break;
+    case 7: func_00250DE0(a, st); break;
+    case 0: func_0024FCB0(a, st); break;
     case 5: func_00250A60(a, st); break;
     case 6: func_00250BF0(a, st); break;
-    case 7: func_00250DE0(a, st); break;
+    case 0x11: func_002520C0(a, st); break;
+    case 0x12: func_00252270(a, st); break;
     case 8: func_00251390(a, st); break;
     case 9:
     case 10: func_00251570(a, st); break;
@@ -1247,8 +1249,6 @@ void func_00252F00(u32 *st, u8 *a)
     case 0xE: func_002519C0(a, st); break;
     case 0xF:
     case 0x10: func_00251C40(a, st); break;
-    case 0x11: func_002520C0(a, st); break;
-    case 0x12: func_00252270(a, st); break;
     case 0x13: func_002524B0(a, st); break;
     case 0x14:
     case 0x15:

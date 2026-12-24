@@ -299,48 +299,76 @@ int func_002BCC00(u8 *t, int a)
 #define G_70000D68 (*(int *)PS2_PTR(0x70000D68))     /* (scratchpad) time scale on? */
 #define G_70000D6C (*(float *)PS2_PTR(0x70000D6C))   /* (scratchpad) the effects' time scale */
 
-/* 0x001C4D10, 0x248 bytes. Steps model part `p` of effect runner `r`: while emissions are left
+/* An effect runner's model part and its definition, as func_001C4D10 reads them. */
+typedef struct {
+    float time;              /* +0x00 */
+    int base;                /* +0x04 */
+    int left;                /* +0x08 emissions left */
+    float acc;               /* +0x0C emission accumulator */
+    float scale;             /* +0x10 */
+    u32 def;                 /* +0x14 PS2 address of the definition */
+    u8 pad18[0x10];
+    int arg28;
+    u32 arg2C;
+} FxPart;
+typedef struct {
+    u32 unk00;
+    u32 flags;               /* +0x04 */
+    u8 pad08[0x14];
+    int min;                 /* +0x1C */
+    u32 unk20;
+    float scale;             /* +0x24 */
+    u8 pad28[0x38];
+    float rate;              /* +0x60 */
+} FxPartDef;
+
+/* 0x001C4D10, 0x248 bytes, matching. Steps model part `p` of effect runner `r`: while emissions are left
  * (+8), scales +0x10 by the definition's factor (+0x24), adds to the emission accumulator (+0xC)
  * by the definition's mode (flags +4: 1 linear, 2 growing, 4 linear with a falling term),
  * takes its whole part as the count to emit (at least the minimum +0x1C, exactly it with flag
  * 0x100000), and emits them with 0x1C3AB0 (args +0x28/+0x2C). Then advances the part's time (+0)
  * by the definition's rate (+0x60, times the effects' time scale when on). */
-void func_001C4D10(u8 *r, float *p)
+void func_001C4D10(u8 *r, float *part)
 {
-    u8 *def = (u8 *)PS2_PTR(W32(p, 0x14));
-    float rate = F32(def, 0x60);
+    FxPart *p = (FxPart *)part;
+    FxPartDef *def = (FxPartDef *)PS2_PTR(p->def);
+    float rate = def->rate;
     int base, min, count, i;
     u32 flags;
+    float v;
 
     if (G_70000D68 != 0)
         rate *= G_70000D6C;
-    if (*(int *)((u8 *)p + 8) > 0) {
-        base = *(int *)((u8 *)p + 4);
-        F32(p, 0x10) *= F32(def, 0x24);
-        flags = W32(def, 4);
-        min = (flags & 0x100000) ? *(int *)(def + 0x1C) : 1;
+    if (p->left > 0) {
+        base = p->base;
+        p->scale *= def->scale;
+        flags = def->flags;
+        min = (flags & 0x100000) ? def->min : 1;
         if (flags & 1) {
-            F32(p, 0xC) = F32(p, 0xC) + (float)base * rate;
+            p->acc = p->acc + (float)base * rate;
         } else if (flags & 2) {
-            F32(p, 0xC) += (float)(base * 2) * (rate * rate) * F32(p, 0) / rate;
+            v = (float)(base * 2) * (rate * rate);
+            v *= p->time;
+            p->acc += v / rate;
         } else if (flags & 4) {
-            F32(p, 0xC) += (float)(base * 2) * (-1.0f * rate * rate) * F32(p, 0) / rate;
-            F32(p, 0xC) = F32(p, 0xC) + 2.0f * (float)base * rate;
+            v = (float)(base * 2) * (-1.0f * rate * rate);
+            v *= p->time;
+            p->acc += v / rate;
+            p->acc = p->acc + 2.0f * (float)base * rate;
         }
-        count = (int)F32(p, 0xC);
-        if (count < min) {
-            count = 0;
-        } else {
-            if (W32(def, 4) & 0x100000)
+        count = (int)p->acc;
+        if (count >= min) {
+            if (def->flags & 0x100000)
                 count = min;
-            F32(p, 0xC) -= (float)count;
-            *(int *)((u8 *)p + 8) -= count;
+            p->acc -= (float)count;
+            p->left -= count;
+        } else {
+            count = 0;
         }
-        if (*(int *)((u8 *)p + 8) < 0)
-            count += *(int *)((u8 *)p + 8);
+        if (p->left < 0)
+            count += p->left;
         for (i = 0; i < count; i++)
-            func_001C3AB0(r, def, i, *(int *)((u8 *)p + 0x28),
-                          *(u32 *)((u8 *)p + 0x2C));
+            func_001C3AB0(r, (u8 *)def, i, p->arg28, p->arg2C);
     }
-    *p += rate;
+    p->time += rate;
 }

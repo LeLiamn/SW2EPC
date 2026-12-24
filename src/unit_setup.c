@@ -2933,7 +2933,9 @@ u32 func_0016CA00(u8 *x)
     return ((Bits_E8 *)(x + 0xE8))->bit2;
 }
 
-/* 0x0016CA10, 0x104 bytes. A bodyguard's share (+0x15A: its kind; +0x15B its leader): 1/3 for
+#pragma push
+#pragma opt_dead_assignments off
+/* 0x0016CA10, 0x104 bytes, matching. A bodyguard's share (+0x15A: its kind; +0x15B its leader): 1/3 for
  * kind 3, by the leader's +0x196 for kinds 0 and 1 (1/3, 1/4, else 1/5), else 1; halved when the
  * leader's officer has flag 0x8000000. */
 float func_0016CA10(Unit *u)
@@ -2960,6 +2962,7 @@ float func_0016CA10(Unit *u)
         f = f * 0.5f;
     return f;
 }
+#pragma pop
 
 /* 0x0016CB20, 0x34 bytes, matching. func_001BEA50 for the unit's weapon kind (0x6A without one). */
 int func_0016CB20(Unit *u)

@@ -188,12 +188,13 @@ void func_003EA880(int s, int k, int *l, int n, int lv, int a, int b)
     func_003EA470(s, k, (unsigned int *)(l), n, lv, (int)PS2_CODE(func_003EA660), a, b);
 }
 
-/* 0x003EA8B0, 0x16C bytes. The same order without the free officers rule. */
+/* 0x003EA8B0, 0x16C bytes, matching. The same order without the free officers rule. */
 int func_003EA8B0(int a, int b, int *list, int n)
 {
     u32 ka;
     u32 kb;
-    int x;
+    u32 key;
+    int x;                      /* also b's key below */
     int y;
 
     if (list != 0 || n != 0) {
@@ -209,9 +210,11 @@ int func_003EA8B0(int a, int b, int *list, int n)
     kb = b < 0x1C ? 0x80000000 : 0;
     ka |= pick_range(a) ? 0x40000000 : 0;
     kb |= pick_range(b) ? 0x40000000 : 0;
-    ka |= func_002F3770(a);
-    kb |= func_002F3770(b);
-    if (ka < kb || (ka == kb && func_0030CB50(0x32) != 0))
+    key = ka;
+    x = kb;
+    key = key | func_002F3770(a);
+    x = x | func_002F3770(b);
+    if (key < (u32)x || (key == x && func_0030CB50(0x32) != 0))
         return 1;
     return 0;
 }
@@ -320,11 +323,11 @@ int func_003EAC10(int k)
     case 0xB:
         r = func_003EC400();
         break;
-    case 0xC:
-        r = func_003ED310();
-        break;
     case 0xD:
         r = func_003ECC20();
+        break;
+    case 0xC:
+        r = func_003ED310();
         break;
     case 0xE:
         r = func_003EDBD0();
@@ -383,11 +386,11 @@ int func_003EAD10(void)
     case 0xB:
         r = func_003EC8F0();
         break;
-    case 0xC:
-        r = func_003ED910();
-        break;
     case 0xD:
         r = func_003ECFC0();
+        break;
+    case 0xC:
+        r = func_003ED910();
         break;
     case 0xE:
         r = func_003EDED0();
@@ -443,11 +446,11 @@ void func_003EAFA0(void)
     case 0xB:
         func_003EC220();
         break;
-    case 0xC:
-        func_003ED040();
-        break;
     case 0xD:
         func_003EC970();
+        break;
+    case 0xC:
+        func_003ED040();
         break;
     case 0xE:
         func_003ED990();

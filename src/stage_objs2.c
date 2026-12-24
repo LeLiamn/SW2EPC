@@ -847,18 +847,22 @@ int func_002C3E20(char *kind, u32 fn, u32 a)
     return c;
 }
 
-/* 0x002C49D0, 0x108 bytes. Whether object `o` is the current target switch (it becomes the
+#pragma push
+#pragma opt_common_subs off
+#pragma opt_dead_assignments off
+#pragma opt_propagation off
+/* 0x002C49D0, 0x108 bytes, matching. Whether object `o` is the current target switch (it becomes the
  * active one going forward). */
 extern u8 g_004123A0[];                  /* +5 the current target, +0x10 the targets (0x30 bytes) */
 
 int func_002C49D0(u8 *o, char c)
 {
+    u32 v;
     u8 *r;
     u32 i = g_004123A0[5];
-    u32 v;
 
     r = g_004123A0 + i * 0x30 + 0x10;
-    r = r[0x11] == i ? r : 0;
+    r = !(r[0x11] == i) ? 0 : r;
     v = (u8)func_001FF100(*(u16 *)(o + 0x54), 7);
     if (v == 0)
         v = 0x28;
@@ -873,6 +877,7 @@ int func_002C49D0(u8 *o, char c)
     }
     return 0;
 }
+#pragma pop
 
 /* ---- "For each stage unit concerned" handlers of the map object kinds (+0x14 of their table
  * at 0x0043FE40). `fn` and `arg` are a code address and a PS2 address (the caller's callback and

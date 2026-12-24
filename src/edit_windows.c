@@ -858,7 +858,7 @@ static void func_003DB9B0(LineBox *b, int id, Box5 *to)
 }
 
 /* 0x003DB9F0, 0x160 bytes, matching. Opens (`open`) or closes a box of `n` lines. */
-void func_003DB9F0(LineBox *b, int open, int kind, int n)
+static void func_003DB9F0(LineBox *b, int open, int kind, int n)
 {
     if (open != 0) {
         if (b->state == 1)
@@ -896,6 +896,12 @@ void func_003DB9F0(LineBox *b, int open, int kind, int n)
         b->cur = b->from;
     else
         b->cur = b->to;
+}
+
+/* 0x003DBB50, 0x38 bytes, matching. */
+static void func_003DBB50(int k, int a, int b, int c)
+{
+    func_003DB9F0(&g_007BEC50[k], a, b, c);
 }
 
 /* 0x003DBB90, 0x1B0 bytes, matching. Box `b` opening at frame `t` of `d`, into `out`. */
@@ -1052,6 +1058,12 @@ void func_003DC110(void)
         if (b->state == 3)
             func_003DBFA0(b);
     }
+}
+
+/* 0x003DC0E0, 0x28 bytes, matching. Opens window `k`'s box. */
+void func_003DC0E0(int k, int a, int b)
+{
+    func_003DBB50(k, 1, a, b);
 }
 
 /* 0x003DC180, 0x14C bytes. Line `line`'s rectangle in box `k` (each line 2 frames late). */

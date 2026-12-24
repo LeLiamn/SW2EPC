@@ -39,6 +39,9 @@ static inline int scale_y(int y)
     return y * 0x280 / 0x1E0 * 0x1C0 / 0x200;
 }
 
+/* The same written in place. */
+#define SCALE_Y(y) ((y) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
+
 /* A screen point at (x, scaled y) with depth `z` (drawn at 0xFFFE - z). */
 static inline u64 gs_xyz(int x, int sy, int z)
 {
@@ -61,6 +64,27 @@ static inline void put_sprite(u8 *p, u64 tex, u64 rgba, int u0, int v0, int u1, 
     q[6] = gs_xyz(x0, sy0, z);
     q[8] = gs_xyz(x1, sy1, z);
 }
+
+/* put_sprite written out in place (the colour is read after the texture is stored). */
+#define PUT_SPRITE(p, tex, rgba, u0, v0, u1, v1, x0, sy0, x1, sy1, z) \
+    do { \
+        *(u64 *)((p) + 0x18) = (tex); \
+        *(u64 *)((p) + 0x20) = (rgba); \
+        *(u64 *)((p) + 0x28) = GS_UV(u0, v0); \
+        *(u64 *)((p) + 0x38) = GS_UV(u1, v1); \
+        *(u64 *)((p) + 0x30) = gs_xyz(x0, sy0, z); \
+        *(u64 *)((p) + 0x40) = gs_xyz(x1, sy1, z); \
+    } while (0)
+
+/* PUT_SPRITE without the texture. */
+#define PUT_SPRITE_T(p, rgba, u0, v0, u1, v1, x0, sy0, x1, sy1, z) \
+    do { \
+        *(u64 *)((p) + 0x20) = (rgba); \
+        *(u64 *)((p) + 0x28) = GS_UV(u0, v0); \
+        *(u64 *)((p) + 0x38) = GS_UV(u1, v1); \
+        *(u64 *)((p) + 0x30) = gs_xyz(x0, sy0, z); \
+        *(u64 *)((p) + 0x40) = gs_xyz(x1, sy1, z); \
+    } while (0)
 
 /* 0x001A2970, 0x48 bytes, matching. The number of digits of `n` (at most 11). */
 int func_001A2970(int n)
@@ -99,37 +123,39 @@ void func_001A2A90(int n, u8 *p)
     *(u64 *)(p + 0x38) = GS_UV(u + 0x10, v + 0x10);
 }
 
-/* 0x001A2B40, 0x91C bytes. A vertical scroll bar of height `h` at (x, y) into eight packets
+/* 0x001A2B40, 0x91C bytes, matching. A vertical scroll bar of height `h` at (x, y) into eight packets
  * from `p`: the two arrows, the track (top, middle, bottom) and the thumb (top, middle, bottom)
  * for `shown` of `total` lines from `first`. */
 void func_001A2B40(u8 *p, int x, int y, int z, int unused, int h, int alpha, int total,
                    int shown, int first)
 {
-    int track = h - 0x24;
-    int size = track * shown / total;
-    int at = y + 0x10 + track * first / total;
-    u64 t1 = func_00106C90(g_0068F0F0[0], 0x3F25);
-    u64 t2 = func_00106C90(g_0068F0F0[0], 0x3F26);
-    u64 t3 = func_00106C90(g_0068F0F0[0], 0x3F27);
-    u64 t4 = func_00106C90(g_0068F0F0[0], 0x3F28);
-    u64 c = GS_RGBA(alpha);
-    int end = track + y + 0x12;
+    int mh, track, size, at;
+    u64 t1, t2, t3, t4;
 
-    put_sprite(p, t1, c, 0x108, 0xB0, 0x117, 0xBF, x, scale_y(y), x + 0x10, scale_y(y + 0x10), z);
-    put_sprite(p + 0x50, t2, c, 0x118, 0xB0, 0x127, 0xBF, x, scale_y(y + h - 0x10), x + 0x10,
-               scale_y(h + y), z);
-    put_sprite(p + 0xA0, t3, c, 0x128, 0xB0, 0x12F, 0xB1, x + 4, scale_y(y + 0x10), x + 0xC,
-               scale_y(y + 0x12), z);
-    put_sprite(p + 0xF0, t3, c, 0x128, 0xB2, 0x12F, 0xB5, x + 4, scale_y(y + 0x12), x + 0xC,
-               scale_y(end), z);
-    put_sprite(p + 0x140, t3, c, 0x128, 0xB6, 0x12F, 0xB7, x + 4, scale_y(end), x + 0xC,
-               scale_y(end + 2), z);
-    put_sprite(p + 0x190, t4, c, 0x128, 0xB8, 0x12F, 0xB9, x + 4, scale_y(at), x + 0xC,
-               scale_y(at + 2), z);
-    put_sprite(p + 0x1E0, t4, c, 0x128, 0xBA, 0x12F, 0xBD, x + 4, scale_y(at + 2), x + 0xC,
-               scale_y(size + at + 2), z);
-    put_sprite(p + 0x230, t4, c, 0x128, 0xBE, 0x12F, 0xBF, x + 4, scale_y(size + at + 2), x + 0xC,
-               scale_y(size + 4 + at), z);
+    mh = h - 0x20;
+    track = mh - 4;
+    size = track * shown / total;
+    at = y + 0x10 + track * first / total;
+    t1 = func_00106C90(g_0068F0F0[0], 0x3F25);
+    t2 = func_00106C90(g_0068F0F0[0], 0x3F26);
+    t3 = func_00106C90(g_0068F0F0[0], 0x3F27);
+    t4 = func_00106C90(g_0068F0F0[0], 0x3F28);
+    PUT_SPRITE(p, t1, GS_RGBA(alpha), 0x108, 0xB0, 0x117, 0xBF, x, SCALE_Y(y), x + 0x10,
+               SCALE_Y(y + 0x10), z);
+    PUT_SPRITE(p + 0x50, t2, GS_RGBA(alpha), 0x118, 0xB0, 0x127, 0xBF, x, SCALE_Y(y + 0x10 + mh),
+               x + 0x10, SCALE_Y(mh + 0x20 + y), z);
+    PUT_SPRITE(p + 0xA0, t3, GS_RGBA(alpha), 0x128, 0xB0, 0x12F, 0xB1, x + 4, SCALE_Y(y + 0x10),
+               x + 0xC, SCALE_Y(y + 0x12), z);
+    PUT_SPRITE(p + 0xF0, t3, GS_RGBA(alpha), 0x128, 0xB2, 0x12F, 0xB5, x + 4, SCALE_Y(y + 0x12),
+               x + 0xC, SCALE_Y(track + (y + 0x12)), z);
+    PUT_SPRITE(p + 0x140, t3, GS_RGBA(alpha), 0x128, 0xB6, 0x12F, 0xB7, x + 4,
+               SCALE_Y(track + (y + 0x12)), x + 0xC, SCALE_Y((int)(u32)(track + (y + 0x12)) + 2), z);
+    PUT_SPRITE(p + 0x190, t4, GS_RGBA(alpha), 0x128, 0xB8, 0x12F, 0xB9, x + 4, SCALE_Y(at),
+               x + 0xC, SCALE_Y(at + 2), z);
+    PUT_SPRITE(p + 0x1E0, t4, GS_RGBA(alpha), 0x128, 0xBA, 0x12F, 0xBD, x + 4, SCALE_Y(at + 2),
+               x + 0xC, SCALE_Y(size + (at + 2)), z);
+    PUT_SPRITE(p + 0x230, t4, GS_RGBA(alpha), 0x128, 0xBE, 0x12F, 0xBF, x + 4,
+               SCALE_Y(size + (at + 2)), x + 0xC, SCALE_Y(size + 4 + at), z);
 }
 
 /* 0x001A3460, 0x194 bytes, matching. Draws that scroll bar on layer `layer` (as in the original, its
@@ -155,48 +181,38 @@ void func_001A3460(int x, int y, int z, int unused, int h, int alpha, int total,
         func_00105900(p[k], layer);
 }
 
-/* A framed window of 3 x 3 parts into nine packets from `p`: texture `tex`, the frame's texels
- * from (u, v) (columns 16, 8 and 16 wide, rows 8 high), at (x, y), `w` x `h` (at least 32 x 16
- * once scaled). */
-static inline void put_frame(u8 *p, u64 tex, int alpha, int u, int v, int x, int y, int z, int w,
-                             int h)
-{
-    int sy = scale_y(y), sh = scale_y(h);
-    u64 c = GS_RGBA(alpha);
-    int xs[4], ys[4], us[4], vs[4], i, j;
+/* A framed window of 3 x 3 parts into nine packets from `p`: texture `TEX_ID` of `TEX_SET`, the
+ * frame's texels from (U0, V0) (columns 16, 8 and 16 wide, rows 8 high), at (x, y), `w` x `h` (at
+ * least 32 x 16 once scaled). The body of the two functions below. */
+#define FRAME_BODY(TEX_SET, TEX_ID, U0, V0) \
+    u64 c, tex; \
+    int mw, mh; \
+\
+    tex = func_00106C90(TEX_SET, TEX_ID); \
+    y = y * 0x280 / 0x1E0 * 0x1C0 / 0x200; \
+    h = h * 0x280 / 0x1E0 * 0x1C0 / 0x200; \
+    if (w < 0x20) \
+        w = 0x20; \
+    if (h < 0x10) \
+        h = 0x10; \
+    c = GS_RGBA(alpha); \
+    mw = w - 0x20; \
+    mh = h - 0x10; \
+    put_sprite(p, tex, c, U0, V0, (U0) + 0x10, (V0) + 8, x, y, x + 0x10, y + 8, z); \
+    put_sprite(p + 0x50, tex, c, (U0) + 0x10, V0, (U0) + 0x18, (V0) + 8, x + 0x10, y, mw + (x + 0x10), y + 8, z); \
+    put_sprite(p + 0xA0, tex, c, (U0) + 0x18, V0, (U0) + 0x28, (V0) + 8, mw + (x + 0x10), y, x + 0x20 + mw, y + 8, z); \
+    put_sprite(p + 0xF0, tex, c, U0, (V0) + 8, (U0) + 0x10, (V0) + 0x10, x, y + 8, x + 0x10, mh + (y + 8), z); \
+    put_sprite(p + 0x140, tex, c, (U0) + 0x10, (V0) + 8, (U0) + 0x18, (V0) + 0x10, x + 0x10, y + 8, mw + (x + 0x10), mh + (y + 8), z); \
+    put_sprite(p + 0x190, tex, c, (U0) + 0x18, (V0) + 8, (U0) + 0x28, (V0) + 0x10, mw + (x + 0x10), y + 8, x + 0x20 + mw, mh + (y + 8), z); \
+    put_sprite(p + 0x1E0, tex, c, U0, (V0) + 0x10, (U0) + 0x10, (V0) + 0x18, x, y + h - 8, x + 0x10, y + h, z); \
+    put_sprite(p + 0x230, tex, c, (U0) + 0x10, (V0) + 0x10, (U0) + 0x18, (V0) + 0x18, x + 0x10, y + h - 8, mw + (x + 0x10), y + h, z); \
+    put_sprite(p + 0x280, tex, c, (U0) + 0x18, (V0) + 0x10, (U0) + 0x28, (V0) + 0x18, mw + (x + 0x10), y + h - 8, x + 0x20 + mw, y + h, z);
 
-    if (w < 0x20)
-        w = 0x20;
-    if (sh < 0x10)
-        sh = 0x10;
-    xs[0] = x;
-    xs[1] = x + 0x10;
-    xs[2] = w - 0x20 + x + 0x10;
-    xs[3] = x + 0x20 + w - 0x20;
-    ys[0] = sy;
-    ys[1] = sy + 8;
-    ys[2] = sh - 0x10 + sy + 8;
-    ys[3] = sy + sh;
-    us[0] = u;
-    us[1] = u + 0x10;
-    us[2] = u + 0x18;
-    us[3] = u + 0x28;
-    vs[0] = v;
-    vs[1] = v + 8;
-    vs[2] = v + 0x10;
-    vs[3] = v + 0x18;
-    for (i = 0; i < 3; i++) {
-        for (j = 0; j < 3; j++, p += 0x50)
-            put_sprite(p, tex, c, us[j], vs[i], us[j + 1], vs[i + 1], xs[j], ys[i], xs[j + 1],
-                       ys[i + 1], z);
-    }
-}
-
-/* 0x001A3600, 0x614 bytes. A window with the frame of texture 0x3F5D (second set) at
+/* 0x001A3600, 0x614 bytes, matching. A window with the frame of texture 0x3F5D (second set) at
  * (0xA8, 0x48). */
 void func_001A3600(u8 *p, int x, int y, int z, int w, int h, int alpha)
 {
-    put_frame(p, func_00106C90(g_0068F0F8[0], 0x3F5D), alpha, 0xA8, 0x48, x, y, z, w, h);
+    FRAME_BODY(g_0068F0F8[0], 0x3F5D, 0xA8, 0x48)
 }
 
 /* 0x001A3C20, 0xF8 bytes, matching. Draws it on layer `layer` (packets taken with texture 0x3EF4). */
@@ -213,10 +229,10 @@ void func_001A3C20(int x, int y, int z, int w, int h, int alpha, int layer)
         func_00105900(p[k], layer);
 }
 
-/* 0x001A3D20, 0x614 bytes. A window with the frame of texture 0x3EF4 at (0x58, 0x74). */
+/* 0x001A3D20, 0x614 bytes, matching. A window with the frame of texture 0x3EF4 at (0x58, 0x74). */
 void func_001A3D20(u8 *p, int x, int y, int z, int w, int h, int alpha)
 {
-    put_frame(p, func_00106C90(g_0068F0F0[0], 0x3EF4), alpha, 0x58, 0x74, x, y, z, w, h);
+    FRAME_BODY(g_0068F0F0[0], 0x3EF4, 0x58, 0x74)
 }
 
 /* 0x001A4340, 0xF8 bytes, matching. Draws it on layer `layer`. */
@@ -233,10 +249,10 @@ void func_001A4340(int x, int y, int z, int w, int h, int alpha, int layer)
         func_00105900(p[k], layer);
 }
 
-extern u64 g_0068F100;                   /* the TEX0 value of a third texture set */
+extern u64 g_0068F100[];                  /* the TEX0 value of a third texture set */
 extern const u8 g_00425D20[][8];         /* gradient styles: top colour and alpha, line colour */
 extern const u32 g_00425CD0[];           /* gauge colours (RGBA) */
-extern float g_0056CCC0, g_0056CCC4;     /* (font state) the character width and height */
+extern float g_0056CCC0[], g_0056CCC4[]; /* (font state) the character width and height */
 
 /* A screen point at (x, scaled y) with depth `z`, in half lines (y x 8). */
 static inline u64 gs_xyz_half(int x, int sy, int z)
@@ -252,94 +268,140 @@ static inline void put_vertex(u8 *p, int k, u64 rgba, u64 xyz)
     *(u64 *)(p + 0x20 + k * 0x10) = xyz;
 }
 
-/* 0x001A4440, 0x338 bytes. A gradient bar of style `style` into three strip packets from `p`
+/* 0x001A4440, 0x338 bytes, matching. A gradient bar of style `style` into three strip packets from `p`
  * at (x, y), `w` x `h`: transparent at the top to the style's alpha at the bottom, a line of the
  * style's second colour two lines above the bottom and a dark line below. */
 void func_001A4440(u8 *p, int x, int y, int z, int w, int h, int style)
 {
-    const u8 *s = g_00425D20[style];
-    int sy = scale_y(y), sh = scale_y(h);
-    u64 top = (u64)(s[0] | s[1] << 8 | s[2] << 16) | 0x3F80000000000000ULL;
-    u64 bottom = (u64)(s[0] | s[1] << 8 | s[2] << 16 | (u32)s[3] << 24) | 0x3F80000000000000ULL;
-    u64 line = (u64)(s[4] | s[5] << 8 | s[6] << 16 | (u32)s[7] << 24) | 0x3F80000000000000ULL;
-    int ly;
+    const u8 *s;
+    int sy, h2;
 
-    put_vertex(p, 0, top, gs_xyz_half(x, sy, z));
-    put_vertex(p, 1, top, gs_xyz_half(w + x, sy, z));
-    put_vertex(p, 2, bottom, gs_xyz_half(x, sh + sy, z));
-    put_vertex(p, 3, bottom, gs_xyz_half(w + x, sh + sy, z));
-    ly = scale_y(y + h - 2);
-    put_vertex(p + 0x60, 0, line, gs_xyz_half(x, ly, z));
-    put_vertex(p + 0x60, 1, line, gs_xyz_half(w + x, ly, z));
-    put_vertex(p + 0x60, 2, line, gs_xyz_half(x, ly + 1, z));
-    put_vertex(p + 0x60, 3, line, gs_xyz_half(w + x, ly + 1, z));
-    ly = scale_y(y + h);
-    put_vertex(p + 0xC0, 0, 0x3F80000040281A1AULL, gs_xyz_half(x, ly, z));
-    put_vertex(p + 0xC0, 1, 0x3F80000040281A1AULL, gs_xyz_half(w + x, ly, z));
-    put_vertex(p + 0xC0, 2, 0x3F80000040281A1AULL, gs_xyz_half(x, ly + 1, z));
-    put_vertex(p + 0xC0, 3, 0x3F80000040281A1AULL, gs_xyz_half(w + x, ly + 1, z));
+    sy = y * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    *(u64 *)(p + 0x20) = gs_xyz_half(x, sy, z);
+    *(u64 *)(p + 0x30) = gs_xyz_half(w + x, sy, z);
+    h2 = h * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    *(u64 *)(p + 0x40) = gs_xyz_half(x, h2 + sy, z);
+    *(u64 *)(p + 0x50) = gs_xyz_half(w + x, h2 + sy, z);
+    s = g_00425D20[style];
+    *(u64 *)(p + 0x18) = (u64)s[2] << 16 | ((u64)s[0] | (u64)s[1] << 8) | 0x3F80000000000000ULL;
+    *(u64 *)(p + 0x28) = (u64)s[2] << 16 | ((u64)s[0] | (u64)s[1] << 8) | 0x3F80000000000000ULL;
+    *(u64 *)(p + 0x38) = (u64)s[3] << 24 | ((u64)s[2] << 16 | ((u64)s[0] | (u64)s[1] << 8)) | 0x3F80000000000000ULL;
+    *(u64 *)(p + 0x48) = (u64)s[3] << 24 | ((u64)s[2] << 16 | ((u64)s[0] | (u64)s[1] << 8)) | 0x3F80000000000000ULL;
+    sy = (y + h - 2) * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    *(u64 *)(p + 0x80) = gs_xyz_half(x, sy, z);
+    *(u64 *)(p + 0x90) = gs_xyz_half(w + x, sy, z);
+    *(u64 *)(p + 0xA0) = gs_xyz_half(x, sy + 1, z);
+    *(u64 *)(p + 0xB0) = gs_xyz_half(w + x, sy + 1, z);
+    *(u64 *)(p + 0x78) = (u64)s[7] << 24 | ((u64)s[6] << 16 | (((u64)s[4]) | (u64)(long long)((u64)s[5] << 8))) | 0x3F80000000000000ULL;
+    *(u64 *)(p + 0x88) = (u64)s[7] << 24 | ((u64)s[6] << 16 | (((u64)s[4]) | (u64)(long long)((u64)s[5] << 8))) | 0x3F80000000000000ULL;
+    *(u64 *)(p + 0x98) = (u64)s[7] << 24 | ((u64)s[6] << 16 | (((u64)s[4]) | (u64)(long long)((u64)s[5] << 8))) | 0x3F80000000000000ULL;
+    *(u64 *)(p + 0xA8) = (u64)s[7] << 24 | ((u64)s[6] << 16 | (((u64)s[4]) | (u64)(long long)((u64)s[5] << 8))) | 0x3F80000000000000ULL;
+    sy = (y + h) * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    *(u64 *)(p + 0xE0) = gs_xyz_half(x, sy, z);
+    *(u64 *)(p + 0xF0) = gs_xyz_half(w + x, sy, z);
+    *(u64 *)(p + 0x100) = gs_xyz_half(x, sy + 1, z);
+    *(u64 *)(p + 0x110) = gs_xyz_half(w + x, sy + 1, z);
+    *(u64 *)(p + 0xD8) = 0x3F80000040281A1AULL;
+    *(u64 *)(p + 0xE8) = 0x3F80000040281A1AULL;
+    *(u64 *)(p + 0xF8) = 0x3F80000040281A1AULL;
+    *(u64 *)(p + 0x108) = 0x3F80000040281A1AULL;
 }
 
-/* 0x001A4780, 0x4BC bytes. A three-part header bar (texture 0x3F3E) into three packets from `p`
+/* The same with the second texture corner set first (mirrored parts). */
+#define PUT_MIRRORED_T(p, rgba, u0, v0, u1, v1, x0, sy0, x1, sy1, z) \
+    do { \
+        *(u64 *)((p) + 0x20) = (rgba); \
+        *(u64 *)((p) + 0x38) = GS_UV(u1, v1); \
+        *(u64 *)((p) + 0x28) = GS_UV(u0, v0); \
+        *(u64 *)((p) + 0x30) = gs_xyz(x0, sy0, z); \
+        *(u64 *)((p) + 0x40) = gs_xyz(x1, sy1, z); \
+    } while (0)
+
+/* 0x001A4780, 0x4BC bytes, matching. A three-part header bar (texture 0x3F3E) into three packets from `p`
  * at (x, y), `w` x `h`: a narrow and a wide end around a middle, the wide end on the right
  * unless `flip`. */
 void func_001A4780(u8 *p, int x, int y, int z, int w, int h, int alpha, int flip)
 {
-    u64 t = func_00106C90(g_0068F0F0[0], 0x3F3E), c = GS_RGBA(alpha);
-    int sy = scale_y(y), sy1 = scale_y(h) + sy;
-    int a, b;
+    u64 t = func_00106C90(g_0068F0F0[0], 0x3F3E);
+    int mw;
 
-    if (flip == 0) {
-        a = x + 8;
-        put_sprite(p, t, c, 0x1B0, 0, 0x1A8, 0x1C, x, sy, a, sy1, z);
+    mw = w - 0x18;
+    y = y * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    h = h * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    *(u64 *)(p + 0x18) = t;
+    if (flip != 0) {
+        PUT_SPRITE_T(p, GS_RGBA(alpha), 0x190, 0, 0x1A0, 0x1C, x, y, x + 0x10, h + (int)(u32)y, z);
+        x += 0x10;
     } else {
-        a = x + 0x10;
-        put_sprite(p, t, c, 0x190, 0, 0x1A0, 0x1C, x, sy, a, sy1, z);
+        PUT_MIRRORED_T(p, GS_RGBA(alpha), 0x1B0, 0, 0x1A8, 0x1C, x, y, x + 8, h + (int)(u32)y, z);
+        x += 8;
     }
-    b = w - 0x18 + a;
-    put_sprite(p + 0x50, t, c, 0x1A0, 0, 0x1A8, 0x1C, a, sy, b, sy1, z);
-    if (flip == 0)
-        put_sprite(p + 0xA0, t, c, 0x1A0, 0, 0x190, 0x1C, b, sy, b + 0x10, sy1, z);
+    PUT_SPRITE(p + 0x50, t, GS_RGBA(alpha), 0x1A0, 0, 0x1A8, 0x1C, x, y, mw + x, h + (int)(u32)y, z);
+    x = mw + x;
+    *(u64 *)(p + 0xB8) = t;
+    if (flip != 0)
+        PUT_SPRITE_T(p + 0xA0, GS_RGBA(alpha), 0x1A8, 0, 0x1B0, 0x1C, x, y, x + 8, h + (int)(u32)y, z);
     else
-        put_sprite(p + 0xA0, t, c, 0x1A8, 0, 0x1B0, 0x1C, b, sy, b + 8, sy1, z);
+        PUT_MIRRORED_T(p + 0xA0, GS_RGBA(alpha), 0x1A0, 0, 0x190, 0x1C, x, y, x + 0x10, h + (int)(u32)y, z);
 }
 
-/* 0x001A4C40, 0x420 bytes. A two-part tab (texture 0x3EF3, or 0x3F3F with `alt`) into two
+/* put_sprite with the second texture corner set first (mirrored parts). */
+static inline void put_mirrored(u8 *p, u64 tex, u64 rgba, int u0, int v0, int u1, int v1, int x0,
+                                int sy0, int x1, int sy1, int z)
+{
+    u64 *q = (u64 *)p;
+
+    q[3] = tex;
+    q[4] = rgba;
+    q[7] = GS_UV(u1, v1);
+    q[5] = GS_UV(u0, v0);
+    q[6] = gs_xyz(x0, sy0, z);
+    q[8] = gs_xyz(x1, sy1, z);
+}
+
+/* 0x001A4C40, 0x420 bytes, matching. A two-part tab (texture 0x3EF3, or 0x3F3F with `alt`) into two
  * packets from `p`, its 24-pixel end on the left unless `flip`. */
 void func_001A4C40(u8 *p, int x, int y, int z, int w, int h, int alpha, int flip, int alt)
 {
-    int sy = scale_y(y), sy1 = scale_y(h) + sy;
-    u64 t = alt == 0 ? func_00106C90(g_0068F0F0[0], 0x3EF3) : func_00106C90(g_0068F0F0[0], 0x3F3F);
-    u64 c = GS_RGBA(alpha);
+    u64 t;
+    int mw;
 
-    if (flip == 0) {
-        put_sprite(p, t, c, 0x58, 0x74, 0x40, 0x8C, x, sy, x + 0x18, sy1, z);
-        put_sprite(p + 0x50, t, c, 0x40, 0x74, 0x38, 0x8C, x + 0x18, sy, w - 0x18 + x + 0x18, sy1,
-                   z);
+    mw = w - 0x18;
+    y = y * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    h = h * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    if (alt != 0)
+        t = func_00106C90(g_0068F0F0[0], 0x3F3F);
+    else
+        t = func_00106C90(g_0068F0F0[0], 0x3EF3);
+    if (flip != 0) {
+        put_sprite(p, t, GS_RGBA(alpha), 0x38, 0x74, 0x40, 0x8C, x, y, mw + x, h + y, z);
+        put_sprite(p + 0x50, t, GS_RGBA(alpha), 0x40, 0x74, 0x58, 0x8C, mw + x, y, mw + x + 0x18,
+                   h + y, z);
     } else {
-        int m = w - 0x18 + x;
-
-        put_sprite(p, t, c, 0x38, 0x74, 0x40, 0x8C, x, sy, m, sy1, z);
-        put_sprite(p + 0x50, t, c, 0x40, 0x74, 0x58, 0x8C, m, sy, m + 0x18, sy1, z);
+        put_mirrored(p, t, GS_RGBA(alpha), 0x58, 0x74, 0x40, 0x8C, x, y, x + 0x18, h + y, z);
+        put_mirrored(p + 0x50, t, GS_RGBA(alpha), 0x40, 0x74, 0x38, 0x8C, x + 0x18, y,
+                     mw + (x + 0x18), h + y, z);
     }
 }
 
-/* 0x001A5060, 0x368 bytes. A wide title plate (texture 0x3F97 of the third set) into three
+/* 0x001A5060, 0x368 bytes, matching. A wide title plate (texture 0x3F97 of the third set) into three
  * packets: two mirrored 0x90-pixel ends around a middle (`w` at least 0x120). */
 void func_001A5060(u8 *p, int x, int y, int z, int w, int h, int alpha)
 {
-    int sy = scale_y(y), sy1 = scale_y(h) + sy;
-    u64 c = GS_RGBA(alpha);
-    int a = x + 0x90, b;
+    int mw;
 
-    if (w <= 0x120)
-        w = 0x120;
-    b = w - 0x120 + a;
-    put_sprite(p, func_00106C90(g_0068F100, 0x3F97), c, 0, 0x4C, 0x48, 0x68, x, sy, a, sy1, z);
-    put_sprite(p + 0x50, func_00106C90(g_0068F100, 0x3F97), c, 0x48, 0x4C, 0x4F, 0x68, a, sy, b,
-               sy1, z);
-    put_sprite(p + 0xA0, func_00106C90(g_0068F100, 0x3F97), c, 0x48, 0x4C, 0, 0x68, b, sy,
-               b + 0x90, sy1, z);
+    y = y * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    h = h * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    w = w > 0x120 ? w : 0x120;
+    mw = w - 0x120;
+    put_sprite(p, func_00106C90(g_0068F100[0], 0x3F97), GS_RGBA(alpha), 0, 0x4C, 0x48, 0x68, x, y,
+               x + 0x90, h + y, z);
+    x += 0x90;
+    put_sprite(p + 0x50, func_00106C90(g_0068F100[0], 0x3F97), GS_RGBA(alpha), 0x48, 0x4C, 0x4F, 0x68,
+               x, y, mw + x, h + y, z);
+    x = mw + x;
+    put_mirrored(p + 0xA0, func_00106C90(g_0068F100[0], 0x3F97), GS_RGBA(alpha), 0x48, 0x4C, 0, 0x68,
+                 x, y, x + 0x90, h + y, z);
 }
 
 /* A fixed sprite of texture `tex` with texels (u0, v0)-(u1, v1), drawn at (x, y), `w` x `h`. */
@@ -572,24 +634,42 @@ static inline void put_tvertex(u8 *p, int k, u64 rgba, int u, int v, u64 xyz)
     *(u64 *)(p + 0x30 + k * 0x18) = xyz;
 }
 
-/* 0x001A78F0, 0x3E0 bytes. A caption band (texture 0x3EFD) into two strip packets from `p`: a
+/* 0x001A78F0, 0x3E0 bytes, matching. A caption band (texture 0x3EFD) into two strip packets from `p`: a
  * plain part from x + 0xD8 to x + `w` (`w` within 0xF0-0x200) and a part fading in from `x`. */
 void func_001A78F0(u8 *p, int x, int y, int z, int alpha, int w, int h)
 {
-    u64 c = GS_RGBA(alpha);
-    int sy = scale_y(y), sy1 = scale_y(h) + sy;
+    u64 *q = (u64 *)p;
 
-    w = (w <= 0xF0 ? 0xF0 : w) <= 0x200 ? (w <= 0xF0 ? 0xF0 : w) : 0x200;
-    *(u64 *)(p + 0x18) = func_00106C90(g_0068F0F0[0], 0x3EFD);
-    put_tvertex(p, 0, c, 0x78, 0xA4, gs_xyz(x + 0xD8, sy, z));
-    put_tvertex(p, 1, c, 0x7C, 0xA4, gs_xyz(x + w, sy, z));
-    put_tvertex(p, 2, c, 0x78, 0xB8, gs_xyz(x + 0xD8, sy1, z));
-    put_tvertex(p, 3, c, 0x7C, 0xB8, gs_xyz(x + w, sy1, z));
-    *(u64 *)(p + 0x98) = func_00106C90(g_0068F0F0[0], 0x3EFD);
-    put_tvertex(p + 0x80, 0, 0x3F80000000808080ULL, 0x78, 0xA4, gs_xyz(x, sy, z));
-    put_tvertex(p + 0x80, 1, c, 0x7C, 0xA4, gs_xyz(x + 0xD8, sy, z));
-    put_tvertex(p + 0x80, 2, 0x3F80000000808080ULL, 0x78, 0xB8, gs_xyz(x, sy1, z));
-    put_tvertex(p + 0x80, 3, c, 0x7C, 0xB8, gs_xyz(x + 0xD8, sy1, z));
+    w = (w > 0xF0 ? w : 0xF0) > 0x200 ? 0x200 : (w > 0xF0 ? w : 0xF0);
+    q[3] = func_00106C90(g_0068F0F0[0], 0x3EFD);
+    q[4] = GS_RGBA(alpha);
+    q[7] = GS_RGBA(alpha);
+    q[10] = GS_RGBA(alpha);
+    q[13] = GS_RGBA(alpha);
+    q[5] = GS_UV(0x78, 0xA4);
+    q[8] = GS_UV(0x7C, 0xA4);
+    q[11] = GS_UV(0x78, 0xB8);
+    q[14] = GS_UV(0x7C, 0xB8);
+    y = y * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    q[6] = gs_xyz(x + 0xD8, y, z);
+    q[9] = gs_xyz(x + w, y, z);
+    h = h * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    q[12] = gs_xyz(x + 0xD8, h + y, z);
+    q[15] = gs_xyz(x + w, h + y, z);
+    q += 0x10;
+    q[3] = func_00106C90(g_0068F0F0[0], 0x3EFD);
+    q[4] = 0x3F80000000808080ULL;
+    q[7] = GS_RGBA(alpha);
+    q[10] = 0x3F80000000808080ULL;
+    q[13] = GS_RGBA(alpha);
+    q[5] = GS_UV(0x78, 0xA4);
+    q[8] = GS_UV(0x7C, 0xA4);
+    q[11] = GS_UV(0x78, 0xB8);
+    q[14] = GS_UV(0x7C, 0xB8);
+    q[6] = gs_xyz(x, y, z);
+    q[9] = gs_xyz(x + 0xD8, y, z);
+    q[12] = gs_xyz(x, h + y, z);
+    q[15] = gs_xyz(x + 0xD8, h + y, z);
 }
 
 /* 0x001A7CD0, 0xF0 bytes, matching. Draws that band on layer `layer`. */
@@ -605,50 +685,59 @@ void func_001A7CD0(int x, int y, int z, int alpha, int layer, int w, int h)
     func_00105BE0(b, layer);
 }
 
-/* 0x001A7DC0, 0x10C bytes. A caption `s` on a band at the bottom right (size 16). */
+/* 0x001A7DC0, 0x10C bytes, matching. A caption `s` on a band at the bottom right (size 16). */
 void func_001A7DC0(const char *s, int alpha, int layer)
 {
-    float cw = g_0056CCC0, ch = g_0056CCC4;
-    int w, a, b;
+    float ch, cw;
+    int w;
 
-    g_0056CCC0 = 16.0f;
-    g_0056CCC4 = 16.0f;
+    cw = g_0056CCC0[0];
+    ch = g_0056CCC4[0];
+
+    g_0056CCC0[0] = 16.0f;
+    g_0056CCC4[0] = 16.0f;
     w = func_00146D80((const unsigned char *)(s), 0, 0);
-    a = w + 0xF0 > 0x1FF ? 0x200 : w + 0xF0;
-    b = w + 0xF0 > 0x1FF ? 0x200 : w + 0xF0;
-    func_001A7CD0(0x200 - b, 0x15C, 0, alpha, layer, a, 0x14);
+    func_001A7CD0(0x200 - (w + 0xF0 < 0x200 ? w + 0xF0 : 0x200), 0x15C, 0, alpha, layer,
+                  w + 0xF0 < 0x200 ? w + 0xF0 : 0x200, 0x14);
     func_00146270((const unsigned char *)(s), 0x2D8 - (w + 0xF0), 0x15E, layer, 0);
-    g_0056CCC0 = cw;
-    g_0056CCC4 = ch;
+    g_0056CCC0[0] = cw;
+    g_0056CCC4[0] = ch;
 }
+
+/* A byte colour (r, g, b, a) as RGBAQ with q 1.0, and the grey with its alpha only. */
+#define GS_COLOUR4(r, g, b, a) \
+    ((u64)(a) << 24 | ((u64)(b) << 16 | ((u64)(r) | (u64)(g) << 8)) | 0x3F80000000000000ULL)
+#define GS_GREY4(a) ((u64)(a) << 24 | 0x3F80000000808080ULL)
+
+/* The gauges' height factor (480 to 448 lines) on `k` x `size`. (The extra cast, and the x added as a
+ * subtraction below, give the original's operand order.) */
+#define GAUGE_H(k) ((int)((float)((k) * size) * 1.1666666f))
 
 /* A gauge's frame (texture 0x3F23) into three packets from `p`: its two ends and middle, `w`
- * wide at (x, sy), `size` x 16 x 7/6 high, with `c`'s alpha. */
-static inline void put_gauge_frame(u8 *p, float size, int x, int sy, int z, const u32 *c, int w)
-{
-    u64 a = GS_RGBA(((const u8 *)c)[3]);
-    int sy1 = (int)(size * 16.0f * 1.1666666f) + sy;
+ * wide at (x, y), `size` x 16 x 7/6 high, with the alpha of colour `c`. */
+#define GAUGE_FRAME(c) \
+    PUT_SPRITE(p, func_00106C90(g_0068F0F0[0], 0x3F23), GS_GREY4((c)[3]), 0xA8, 0xB0, 0xB0, 0xC0, \
+               x - 7, y, x + 1, GAUGE_H(16.0f) + y, z); \
+    PUT_SPRITE(p + 0x50, func_00106C90(g_0068F0F0[0], 0x3F23), GS_GREY4((c)[3]), 0xB0, 0xB0, 0xB7, \
+               0xC0, x + 1, y, w + (x + 1), GAUGE_H(16.0f) + y, z); \
+    PUT_SPRITE(p + 0xA0, func_00106C90(g_0068F0F0[0], 0x3F23), GS_GREY4((c)[3]), 0xB8, 0xB0, 0xC0, \
+               0xC0, w + (x + 1), y, x + 9 + w, GAUGE_H(16.0f) + y, z)
 
-    put_sprite(p, func_00106C90(g_0068F0F0[0], 0x3F23), a, 0xA8, 0xB0, 0xB0, 0xC0, x - 7, sy, x + 1,
-               sy1, z);
-    put_sprite(p + 0x50, func_00106C90(g_0068F0F0[0], 0x3F23), a, 0xB0, 0xB0, 0xB7, 0xC0, x + 1, sy,
-               w + x + 1, sy1, z);
-    put_sprite(p + 0xA0, func_00106C90(g_0068F0F0[0], 0x3F23), a, 0xB8, 0xB0, 0xC0, 0xC0, w + x + 1,
-               sy, x + 9 + w, sy1, z);
-}
-
-/* 0x001A7ED0, 0x5C4 bytes. A gauge into five packets from `p`: its frame, the second value
+/* 0x001A7ED0, 0x5C4 bytes, matching. A gauge into five packets from `p`: its frame, the second value
  * (`b` of the width, colour `cb`) and the first (`a`, colour `ca`) over it. */
 void func_001A7ED0(u8 *p, int x, int y, int z, const u32 *ca, const u32 *cb, int w, float a,
                    float b, float size)
 {
-    int sy = scale_y(y), sy1 = (int)(size * 8.0f * 1.1666666f) + sy;
+    const u8 *ba = (const u8 *)ca, *bb = (const u8 *)cb;
 
-    put_gauge_frame(p, size, x, sy, z, ca, w);
-    put_sprite(p + 0xF0, func_00106C90(g_0068F0F0[0], 0x3EF7), (u64)*cb | 0x3F80000000000000ULL,
-               0x78, 0x94, 0x7F, 0x9C, x, sy, (int)((float)w * b) + x, sy1, z);
-    put_sprite(p + 0x140, func_00106C90(g_0068F0F0[0], 0x3EF7), (u64)*ca | 0x3F80000000000000ULL,
-               0x78, 0x94, 0x7F, 0x9C, x, sy, (int)((float)w * a) + x, sy1, z);
+    y = y * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    GAUGE_FRAME(ba);
+    PUT_SPRITE(p + 0xF0, func_00106C90(g_0068F0F0[0], 0x3EF7),
+               GS_COLOUR4(bb[0], bb[1], bb[2], bb[3]), 0x78, 0x94, 0x7F, 0x9C, x, y,
+               (int)((float)w * b) - -x, GAUGE_H(8.0f) + y, z);
+    PUT_SPRITE(p + 0x140, func_00106C90(g_0068F0F0[0], 0x3EF7),
+               GS_COLOUR4(ba[0], ba[1], ba[2], ba[3]), 0x78, 0x94, 0x7F, 0x9C, x, y,
+               (int)((float)w * a) - -x, GAUGE_H(8.0f) + y, z);
 }
 
 /* 0x001A84A0, 0x124 bytes, matching. Draws that gauge on layer `layer`. */
@@ -672,24 +761,27 @@ void func_001A85D0(float a, float b, float size, int x, int y, int z, int ia, in
     func_001A84A0(a, b, size, x, y, z, &g_00425CD0[ia], &g_00425CD0[ib], w, layer);
 }
 
-/* 0x001A8600, 0x6E8 bytes. A three-value gauge into six packets from `p`: its frame, value `a`
+/* 0x001A8600, 0x6E8 bytes, matching. A three-value gauge into six packets from `p`: its frame, value `a`
  * (colour `ca`), value `b` after it (colour `cb` with alpha `ab`) and value `c` (colour `cc`
  * with alpha `ac`). */
 void func_001A8600(u8 *p, int x, int y, int z, const u32 *ca, const u8 *cb, const u8 *cc,
                    int w, int unused, u8 ab, u8 ac, float a, float b, float c, float size)
 {
-    int sy = scale_y(y), sy1 = (int)(size * 8.0f * 1.1666666f) + sy;
-    int e = (int)((float)w * a) + x;
+    const u8 *ba = (const u8 *)ca;
+    int e;
 
-    put_gauge_frame(p, size, x, sy, z, ca, w);
-    put_sprite(p + 0xF0, func_00106C90(g_0068F0F0[0], 0x3EF7), (u64)*ca | 0x3F80000000000000ULL,
-               0x78, 0x94, 0x7F, 0x9C, x, sy, e, sy1, z);
-    put_sprite(p + 0x140, func_00106C90(g_0068F0F0[0], 0x3EF7),
-               (u64)(cb[0] | cb[1] << 8 | cb[2] << 16 | (u32)ab << 24) | 0x3F80000000000000ULL,
-               0x78, 0x94, 0x7F, 0x9C, e, sy, (int)((float)w * b) + e, sy1, z);
-    put_sprite(p + 0x190, func_00106C90(g_0068F0F0[0], 0x3EF7),
-               (u64)(cc[0] | cc[1] << 8 | cc[2] << 16 | (u32)ac << 24) | 0x3F80000000000000ULL,
-               0x78, 0x94, 0x7F, 0x9C, x, sy, (int)((float)w * c) + x, sy1, z);
+    y = y * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+    GAUGE_FRAME(ba);
+    e = (int)((float)w * a);
+    *(u64 *)(p + 0x108) = func_00106C90(g_0068F0F0[0], 0x3EF7);
+    e = e + x;
+    PUT_SPRITE_T(p + 0xF0,
+               GS_COLOUR4(ba[0], ba[1], ba[2], ba[3]), 0x78, 0x94, 0x7F, 0x9C, x, y, (int)(u32)e /* (keeps the point apart from the next one) */,
+               GAUGE_H(8.0f) + y, z);
+    PUT_SPRITE(p + 0x140, func_00106C90(g_0068F0F0[0], 0x3EF7), GS_COLOUR4(cb[0], cb[1], cb[2], ab),
+               0x78, 0x94, 0x7F, 0x9C, e, y, (int)((float)w * b) - -e, GAUGE_H(8.0f) + y, z);
+    PUT_SPRITE(p + 0x190, func_00106C90(g_0068F0F0[0], 0x3EF7), GS_COLOUR4(cc[0], cc[1], cc[2], ac),
+               0x78, 0x94, 0x7F, 0x9C, x, y, (int)((float)w * c) - -x, GAUGE_H(8.0f) + y, z);
 }
 
 /* 0x001A8CF0, 0x1B4 bytes, matching. Draws that gauge on layer `layer`: five packets, then the sixth

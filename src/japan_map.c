@@ -687,7 +687,7 @@ void func_003AF8D0(void)
 void func_003A8460(int p, int a, int b);
 void func_003A86F0(int p);
 
-/* 0x003A77C0, 0x118 bytes. Writes province `p`'s 8 entries of picture 3's palette (the borders):
+/* 0x003A77C0, 0x118 bytes, matching. Writes province `p`'s 8 entries of picture 3's palette (the borders):
  * colour `c` (past 0x1F: 0x18) of the table at 0x0045A830 with the alphas at 0x0045A930 (last
  * first for colours 0x1A and 0x1F), alpha 0 for colour 0x1E. */
 static void func_003A77C0(int p, int c)
@@ -716,7 +716,13 @@ static void func_003A77C0(int p, int c)
             a = g_0045A930[i];
             a <<= 24;
         }
-        *clut++ = (col & 0xFFFFFF) | a;
+        {
+            u32 v = col;
+
+            v &= 0xFFFFFF;
+            v |= a;
+            *clut++ = v;
+        }
     }
 }
 
@@ -748,7 +754,9 @@ void func_003A78E0(int p, int c, int mark)
             a = g_0045A938[i];
             a <<= 24;
         }
-        *clut++ = (col & 0xFFFFFF) | a;
+        *clut = col;
+        ((struct { u32 rgb : 24, a : 8; } *)clut)->a = a >> 24;
+        clut++;
     }
     if (mark == 0)
         c = 0x19;

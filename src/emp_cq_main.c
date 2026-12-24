@@ -865,24 +865,24 @@ void func_0030E2D0(void)
         g_007A3BC0.list[k] = -1;
 }
 
-/* 0x0030E390, 0x138 bytes. Shows notice `kind` (values `a`-`c`, officers `l` (`n`) when given). */
+/* 0x0030E390, 0x138 bytes, matching. Shows notice `kind` (values `a`-`c`, officers `l` (`n`) when given). */
 void func_0030E390(int kind, int a, int b, int c, int *l, int n)
 {
     int k;
 
-    g_007A3BC0.step = 0;
-    g_007A3BC0.unknown_690 = -1;
-    g_007A3BC0.phase = 0;
-    g_007A3BC0.ready = 1;
-    g_007A3BC0.unknown_69C = 0;
     g_007A3BC0.kind = kind;
     g_007A3BC0.a = a;
     g_007A3BC0.b = b;
     g_007A3BC0.c = c;
+    g_007A3BC0.unknown_690 = -1;
+    g_007A3BC0.step = 0;
+    g_007A3BC0.phase = 0;
+    g_007A3BC0.ready = 1;
+    g_007A3BC0.unknown_69C = 0;
     if (l != 0) {
         g_007A3BC0.count = n;
         for (k = 0; k < n; k++)
-            g_007A3BC0.list[k] = l[k];
+            g_007A3BC0.list[k] = *l++;
     }
 }
 
@@ -3588,7 +3588,7 @@ int func_00314C40(int c, u32 i, u32 *a, int b)
 
 /* 0x003151E0, 0xC8 bytes, matching. Whether command `c` is one of the free commands needing no officer
  * (0x3B-0x40, 0x43-0x47, 0x4F, 0x50, 0x52, 0x59). */
-int func_003151E0(int c)
+static int func_003151E0(int c)
 {
     switch (c) {
     case 0x3B:
@@ -3611,33 +3611,40 @@ int func_003151E0(int c)
     return 0;
 }
 
-/* 0x003152B0, 0x240 bytes. The commands `lo`-`hi` force `f`'s officers know (not the free ones),
+/* 0x003152B0, 0x240 bytes, matching. The commands `lo`-`hi` force `f`'s officers know (not the free ones),
  * each kept by chance (30% / 50% / 100% by group), sorted by group then half shuffled; into
  * `out`, their count. */
 int func_003152B0(int f, int *out, int lo, int hi)
 {
-    int v;                                /* known, then its chance */
-    u32 *o;
-    int n;
-    int x;
-    int y;
+    int gx;
+    int x4;
+    int v;
+    int ok;
+    int q;
     int cnt;
     int *w;
-    int c;
+    int gy;
+    u32 *o;
+    int t;
+    int x3;
+    int p;
+    int n;
 
     o = func_002F7B10();
     cnt = func_002F7D90(0, (int (*)(u32, int, int))func_002F8160, f, 0, 1, 0);
     n = 0;
-    if (cnt != 0) {
+    if (0 != cnt) {
         func_002FB3B0(func_00327D50());
-        for (c = lo, w = out; c <= hi; c++) {
-            if (func_003151E0(c) == 0) {
-                v = 0;
-                if (func_00314BA0(c, o, cnt) != 0)
-                    v = 1;
-                if (v) {
+        if (lo <= hi) {
+        w = out;
+        do {
+            if (func_003151E0(lo) == 0) {
+                ok = 0;
+                if (func_00314BA0(lo, o, cnt) != 0)
+                    ok = 1;
+                if (ok) {
                     v = 100;
-                    switch (func_00313BF0(c)) {
+                    switch (func_00313BF0(lo)) {
                     case 0:
                         v = 0x1E;
                         break;
@@ -3646,35 +3653,36 @@ int func_003152B0(int f, int *out, int lo, int hi)
                         break;
                     }
                     if (func_0030CB50(v) != 0) {
-                        *w++ = c;
+                        *w++ = lo;
                         n++;
                     }
                 }
             }
+        } while (++lo <= hi);
         }
     }
     if (n >= 2) {
-        for (x = 0; x < n; x++) {
-            int gx = func_00313BF0(out[x]);
+        for (x3 = 0; x3 < n; x3++) {
+            gx = func_00313BF0(out[x3]);
 
-            for (y = x + 1; y < n; y++) {
-                int gy = func_00313BF0(out[y]);
+            for (p = x3 + 1; p < n; p++) {
+                gy = func_00313BF0(out[p]);
 
                 if (gy < gx) {
-                    int t;
 
                     gx = gy;
-                    t = out[x];
-                    out[x] = out[y];
-                    out[y] = t;
+                    t = out[x3];
+                    out[x3] = out[p];
+                    out[p] = t;
                 }
             }
         }
-        for (x = 0; x < n / 2; x++) {
-            int p = func_0030CB00(n), q = func_0030CB00(n);
+        for (x4 = 0; x4 < n / 2; x4++) {
+            p = func_0030CB00(n);
+            q = func_0030CB00(n);
 
             if (p != q) {
-                int t = out[p];
+                t = out[p];
 
                 out[p] = out[q];
                 out[q] = t;

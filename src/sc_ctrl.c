@@ -1748,16 +1748,75 @@ static inline int take_marker(u8 (*mk)[0x1C])
     return best;
 }
 
-/* 0x0018AA10, 0x140 bytes. Gives objective `r`'s officers markers on the map. */
+#ifndef SW2E_PC
+/* A free marker of mini-map `mm` (0x290 bytes each; the markers `p` at +0x160: the first unused,
+ * else the oldest one), taken, into `best`. */
+#define TAKE_MARKER_OF(mm, best, age, i, p) do { \
+    for (i = 0; i < 8; i++, p += 0x1C) { \
+        v = S32(p, 0); \
+        if (v == 0) { \
+            best = i; \
+            break; \
+        } \
+        if (age < v) { \
+            age = v; \
+            best = i; \
+        } \
+    } \
+    S32((mm) + best * 0x1C, 0x160) = 1; \
+} while (0)
+typedef struct {
+    u8 unknown_000[0x1704];
+    int marker[16];
+} ObjMarkers;
+#endif
+
+/* 0x0018AA10, 0x140 bytes, matching. Gives objective `r`'s officers markers on the map. */
 static void func_0018AA10(u8 *m, u8 *r)
 {
     u32 n = U8(r, 0xD), k;
+#ifndef SW2E_PC
+    extern u8 g_0073DA20_m[], g_0073DCB0_m[];
+    u8 *m1;
+    u8 *m0;
+    int best;
+    u8 *p2;
+    u8 *p;
+    int i2;
+    int i;
+    int best2;
+    int age;
+    int v;
+#endif
 
+#ifdef SW2E_PC
     for (k = 0; k < n; k++, m += 4) {
-        if (g_00669F60[0] & 2)
-            S32(m, 0x1704) = take_marker(g_0073DE10);
+        S32(m, 0x1704) = g_00669F60[0] & 2 ? take_marker(g_0073DE10) : 8;
         S32(m, 0x1704) = take_marker(g_0073DB80);
     }
+#else
+    k = 0;
+    if (k < n) {
+    m1 = g_0073DCB0_m;
+    m0 = g_0073DA20_m;
+    for (; k < n; k++) {
+        p = m1 + 0x160;
+        age = 0;
+        if ((g_00669F60[0] & 2) == 0) {
+            best = 8;
+        } else {
+            best = 8;
+            TAKE_MARKER_OF(m1, best, age, i, p);
+        }
+        ((ObjMarkers *)m)->marker[k] = best;
+        p2 = g_0073DB80[0];
+        age = 0;
+        best2 = 8;
+        TAKE_MARKER_OF(m0, best2, age, i2, p2);
+        ((ObjMarkers *)m)->marker[k] = best2;
+    }
+    }
+#endif
 }
 
 /* 0x0018AB50, 0x58 bytes, matching. Makes objective `i` the current one. */

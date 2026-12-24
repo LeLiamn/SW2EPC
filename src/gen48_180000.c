@@ -3335,263 +3335,94 @@ void func_002ED170(void)
 
 
 
-/* 0x002EF390, 0x460 bytes. */
+extern u8 g_007A219B_v[];                       /* the slide's step */
+extern int g_007A22BC_v[];                      /* whether it is over */
 
+/* What func_002D07E0 shows of an edited officer (0x30 bytes). */
+typedef struct {
+    u32 face;
+    u8 v4[9];
+    u8 skills;                       /* (+0xD) one bit for each of four */
+    u8 v14[5];
+    char name[0x1D];
+} EditCard_2EF390;
+
+/* 0x002EF390, 0x460 bytes, matching. Draws the four edited officers' list (choice `(u8)param_4`) and the card of
+ * the chosen one (or the empty card func_002EF080). */
 void func_002EF390(int param_1, int param_2, int param_3, int param_4)
-
 {
+    u8 alpha;
+    short pos[4];
+    EditCard_2EF390 card;
+    int kind;
+    int i;
+    int x;
+    int ok;
+    int k;
+    char *s;
 
-    int zb_40[12];                       /* the 0x24-byte record at sp+0xC0 (name at +0x13) */
-
-    int zb_10[4];
-
-
-
-
-    int bVar1;
-
-    int iVar5;
-
-    int iVar6;
-
-    int iVar8;
-
-    int iVar9;
-
-    long long lVar3;
-
-    u32 * puVar7;
-
-
-
-
-
-
-
-    u32 uVar10;
-
-    u32 uVar11;
-
-    int uVar2;
-
-    unsigned long long uVar4;
-
-
-
-  
-
-  param_4 = param_4 & 0xff;
-
-  if (param_4 < 0xe) {
-
-    uVar11 = param_4;
-
-  }
-
-  else {
-
-    uVar11 = param_4 + 1;
-
-  }
-
-  lVar3 = func_001AE550(1.0f,g_007A2188,(short int *)(((void *)((u8 *)zb_10 + 0))),((u8 *)zb_10 + 0xf),0);
-
-  bVar1 = 0;
-
-  if (lVar3 != 0) {
-
-    lVar3 = func_002ED160();
-
-    if (lVar3 < 8) {
-
-      (*(u8 *)(g_007A219B + 0x0)) = (char)lVar3 + 10;
-
-      func_002ED170();
-
-      (*(u32 *)(g_007A22BC + 0x0)) = 0;
-
-      goto LAB_002ef44c;
-
+    kind = (u8)param_4 < 0xE ? (u8)param_4 : (u8)param_4 + 1;
+    if ((ok = func_001AE550(1.0f, g_007A2188, pos, &alpha, 0)) != 0) {
+        k = func_002ED160();
+        if (k < 8) {
+            ok = 0;
+            g_007A219B_v[0] = k + 10;
+            func_002ED170();
+        } else {
+            ok = 1;
+            g_007A219B_v[0] = 0x12;
+        }
     }
-
-    bVar1 = 1;
-
-    (*(u8 *)(g_007A219B + 0x0)) = 0x12;
-
-  }
-
-  (*(u32 *)(g_007A22BC + 0x0)) = (u32)bVar1;
-
-LAB_002ef44c:
-
-  (*(u32 *)(g_007A22BC + 0x0)) = (*(u32 *)(g_007A22BC + 0x0)) ^ 1;
-
-  uVar10 = 0;
-
-  iVar8 = 0;
-
-  iVar6 = 0x58;
-
-  iVar5 = 0x5a;
-
-  do {
-
-    iVar9 = (int)(*(short *)((u8 *)zb_10 + 0)) - (int)((int)(*(short *)((u8 *)zb_10 + 4)) * (iVar8 - ((*(u8 *)(g_007A219B + 0x0)) - 10))) / 10;
-
-    if (0x10 < iVar9) {
-
-      iVar9 = 0x10;
-
+    g_007A22BC_v[0] = (ok != 0) ^ 1;
+    for (i = 0; i < 4; i++) {
+        x = pos[0] - pos[2] * (i * 2 - (g_007A219B_v[0] - 10)) / 10;
+        x = x > 0x10 ? 0x10 : x;
+        func_002C80A0(x, i * 0x18 + 0x58, 0, 0xB4, 0x18, alpha, 0);
+        if (func_003A1FC0(i) != 4)
+            s = (char *)func_003A2050(i);
+        else
+            s = func_003729F0();
+        *(u32 *)(g_0056CCA4 + 0x0) = 6;
+        *(u32 *)(g_0056CCA4 + 0x4) = 6;
+        *(u32 *)(g_0056CCA4 + 0x8) = 6;
+        *(u32 *)(g_0056CCA4 + 0xC) = 6;
+        *(u32 *)(g_0056CCA4 + 0x1C) = 0x41A00000;
+        *(u32 *)(g_0056CCA4 + 0x20) = 0x41A00000;
+        func_00146270((const unsigned char *)s, x + 8, i * 0x18 + 0x5A, 1, 0);
+        *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
+        *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
+        *(u32 *)(g_0056CCA4 + 0x0) = 5;
+        *(u32 *)(g_0056CCA4 + 0x4) = 5;
+        *(u32 *)(g_0056CCA4 + 0x8) = 5;
+        *(u32 *)(g_0056CCA4 + 0xC) = 5;
+        if (i == (u8)param_4)
+            func_002C8500(x, i * 0x18 + 0x58, 0, 0xB4, 0x18, alpha, 0);
     }
-
-    func_002C80A0(iVar9,iVar6,0,0xb4,0x18,(*(u8 *)((u8 *)zb_10 + 0xf)),0);
-
-    lVar3 = func_003A1FC0(uVar10);
-
-    if (lVar3 == 4) {
-
-      uVar4 = PS2_ADDR(func_003729F0());
-
+    if (func_003A1FC0((u8)param_4) != 4) {
+        ok = func_001AE550(1.0f, g_007A2174, pos, &alpha, 0);
+        g_007A22BC_v[0] = ((ok != 0) ^ 1) || g_007A22BC_v[0];
+        card.face = func_003A2290((u8)param_4);
+        card.v4[0] = func_003A1FC0((u8)param_4);
+        card.v4[1] = func_003A20D0((u8)param_4);
+        card.v4[2] = func_003A2150((u8)param_4);
+        card.v4[3] = func_003A21D0((u8)param_4);
+        card.v4[4] = func_003A2320((u8)param_4);
+        card.v4[5] = func_003A23A0((u8)param_4);
+        card.v4[6] = func_003A2500((u8)param_4);
+        card.v4[7] = func_003A2580((u8)param_4);
+        card.v4[8] = func_003A2600((u8)param_4);
+        func_00120928(card.name, (const char *)func_003A2050((u8)param_4));
+        card.skills = 0;
+        for (i = 0; i < 4; i++)
+            card.skills |= (u8)(func_003A26E0((u8)param_4, i) != 0 ? 1 << i : 0);
+        for (i = 0; i < 5; i++)
+            card.v14[i] = func_003A2450((u8)param_4, i);
+        func_002D07E0(param_3, param_1, 0, pos[0], pos[1], 3, kind, 0, (unsigned int *)&card, 0);
+    } else {
+        ok = func_001AE550(1.0f, g_007A2174, pos, &alpha, 0);
+        g_007A22BC_v[0] = ((ok != 0) ^ 1) || g_007A22BC_v[0];
+        func_002EF080(param_2, pos[0], pos[1], pos[2], pos[3], 0x80, 3);
     }
-
-    else {
-
-      uVar4 = PS2_ADDR(func_003A2050(uVar10));
-
-    }
-
-    (*(u32 *)(g_0056CCA4 + 0x0)) = 6;
-
-    (*(u32 *)(g_0056CCA4 + 0x4)) = 6;
-
-    (*(u32 *)(g_0056CCA4 + 0x8)) = 6;
-
-    (*(u32 *)(g_0056CCA4 + 0xC)) = 6;
-
-    (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41a00000;
-
-    (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41a00000;
-
-    func_00146270((const unsigned char *)PS2_PTR(uVar4),iVar9 + 8,iVar5,1,0);
-
-    (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000;
-
-    (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000;
-
-    (*(u32 *)(g_0056CCA4 + 0x0)) = 5;
-
-    (*(u32 *)(g_0056CCA4 + 0x4)) = 5;
-
-    (*(u32 *)(g_0056CCA4 + 0x8)) = 5;
-
-    (*(u32 *)(g_0056CCA4 + 0xC)) = 5;
-
-    if (uVar10 == param_4) {
-
-      func_002C8500(iVar9,iVar6,0,0xb4,0x18,(*(u8 *)((u8 *)zb_10 + 0xf)),0);
-
-    }
-
-    uVar10 = uVar10 + 1;
-
-    iVar8 = iVar8 + 2;
-
-    iVar6 = iVar6 + 0x18;
-
-    iVar5 = iVar5 + 0x18;
-
-  } while ((int)uVar10 < 4);
-
-  lVar3 = func_003A1FC0(param_4);
-
-  if (lVar3 == 4) {
-
-    lVar3 = func_001AE550(1.0f,g_007A2174,(short int *)(((void *)((u8 *)zb_10 + 0))),((u8 *)zb_10 + 0xf),0);
-
-    (*(u32 *)(g_007A22BC + 0x0)) = (u32)(lVar3 == 0 || (*(u32 *)(g_007A22BC + 0x0)) != 0);
-
-    func_002EF080(param_2,(*(short *)((u8 *)zb_10 + 0)),(*(u16 *)((u8 *)zb_10 + 2)),(*(short *)((u8 *)zb_10 + 4)),(*(u32 *)((u8 *)zb_10 + 6)),0x80,3);
-
-  }
-
-  else {
-
-    lVar3 = func_001AE550(1.0f,g_007A2174,(short int *)(((void *)((u8 *)zb_10 + 0))),((u8 *)zb_10 + 0xf),0);
-
-    (*(u32 *)(g_007A22BC + 0x0)) = (u32)(lVar3 == 0 || (*(u32 *)(g_007A22BC + 0x0)) != 0);
-
-    (*(u32 *)((u8 *)zb_40 + 0)) = func_003A2290(param_4);
-
-    (*(u8 *)((u8 *)zb_40 + 4)) = func_003A1FC0(param_4);
-
-    (*(u8 *)((u8 *)zb_40 + 5)) = func_003A20D0(param_4);
-
-    (*(u8 *)((u8 *)zb_40 + 6)) = func_003A2150(param_4);
-
-    (*(u32 *)((u8 *)zb_40 + 7)) = func_003A21D0(param_4);
-
-    (*(u8 *)((u8 *)zb_40 + 0x8)) = func_003A2320(param_4);
-
-    (*(u8 *)((u8 *)zb_40 + 0x9)) = func_003A23A0(param_4);
-
-    (*(u8 *)((u8 *)zb_40 + 0xa)) = func_003A2500(param_4);
-
-    (*(u8 *)((u8 *)zb_40 + 0xb)) = func_003A2580(param_4);
-
-    (*(u8 *)((u8 *)zb_40 + 0xc)) = func_003A2600(param_4);
-
-    uVar4 = PS2_ADDR(func_003A2050(param_4));
-
-    func_00120928((char *)zb_40 + 0x13,(const char *)PS2_PTR(uVar4));
-
-    (*(u8 *)((u8 *)zb_40 + 0xd)) = 0;
-
-    uVar10 = 0;
-
-    do {
-
-      lVar3 = func_003A26E0(param_4,uVar10);
-
-      if (lVar3 == 0) {
-
-        bVar1 = 0;
-
-      }
-
-      else {
-
-        bVar1 = (u8)(1 << (uVar10 & 0x1f));
-
-      }
-
-      uVar10 = uVar10 + 1;
-
-      (*(u8 *)((u8 *)zb_40 + 0xd)) = (*(u8 *)((u8 *)zb_40 + 0xd)) | bVar1;
-
-    } while ((int)uVar10 < 4);
-
-    iVar5 = 0;
-
-    puVar7 = ((void *)((u8 *)zb_40 + 0));
-
-    do {
-
-      uVar2 = func_003A2450(param_4,iVar5);
-
-      *(u8 *)(((u8 *)puVar7 + 0xe)) = uVar2;
-
-      iVar5 = iVar5 + 1;
-
-      puVar7 = (u32 *)(((u8 *)puVar7 + 1));
-
-    } while (iVar5 < 5);
-
-    func_002D07E0(param_3,param_1,0,(*(short *)((u8 *)zb_10 + 0)),(*(u16 *)((u8 *)zb_10 + 2)),3,uVar11,0, (void *)((u8 *)zb_40), 0);
-
-  }
-
-  return;
-
 }
 
 
@@ -3633,28 +3464,31 @@ static inline int edit_range_370A00(int o)
 }
 #define own_officer_370A00(o) ((int)(o) < 0x1C || (edit_range_370A00(o) && func_0039E650((o) - 0x190) != 0))
 
-/* 0x00370A00, 0x630 bytes. Hands out the provinces without an owner: up to 15 new forces
+static inline int edit_id_370A00(int o) { return o >= 0x190 && o < 0x19F; }
+#define own_id_370A00(o) ((int)(o) < 0x1C || (edit_id_370A00(o) && func_0039E650((o) - 0x190) != 0))
+/* 0x00370A00, 0x630 bytes, matching. Hands out the provinces without an owner: up to 15 new forces
  * (func_00370570) each take one at random (func_003707A0) with its levels by rank; the provinces
  * still free get a force (func_003708B0); then the officers of list 0 (accepted by
  * func_002F85E0), the player-made ones first, are placed in the forces' provinces (func_002F7300,
  * at most 0x96 less the new forces), the rest freed (func_002F7410). */
 void func_00370A00(void)
 {
-    int last;
-    int b;
     int forces[0x1C];
-    int provs[0x1C];
-    int cnt;
-    int n;
-    int own;
-    int i;
-    int a;
-    int k;
-    int np;
-    u32 *all;
-    int list[0x1A0];
-    int p;
+    u32 last;
     int f;
+    int i;
+    int provs[0x1C];
+    int list[0x1A0];
+    int cnt;
+    u32 *all;
+    int k;
+    int a;
+    int n;
+    int b;
+    int np;
+    int p;
+    int own;
+    int ok;
 
     all = func_002F7B10();
     if ((np = func_003704C0(provs)) == 0)
@@ -3673,22 +3507,21 @@ void func_00370A00(void)
         func_002F9900(func_002F4080(forces[i]), func_002FB910());
     }
     for (i = 0; i < n; i++) {
-        int ok, rank;
 
         f = func_002F4080(forces[i]);
         ok = f >= 0 && f < func_0030AB90();
         if (!ok)
             continue;
         if (i < 3)
-            rank = 2;
+            p = 2;
         else
-            rank = i < 7;
-        if (rank == 2) {
+            p = i < 7;
+        if (2 == p) {
             func_002F9E10(f, 3);
             func_002F9F40(f, 0xFF);
             func_002FA0D0(f, 7);
             func_002FA220(f, 0xFF);
-        } else if (rank == 1) {
+        } else if (p == 1) {
             func_002F9E10(f, 2);
             func_002F9F40(f, func_0030AC50(last));
             func_002FA0D0(f, 2);
@@ -3710,29 +3543,27 @@ void func_00370A00(void)
     if ((cnt = func_002F7D90(0, (int (*)(u32, int, int))func_002F85E0, 0, 0, 0, 0)) == 0)
         return;
     func_002F7C40(all, cnt);
-    own = 0;
-    for (i = 0; i < cnt; i++) {
-        if (own_officer_370A00(all[i]))
+    for (p = 0, own = 0; p < cnt; p++) {
+        if (own_officer_370A00(all[p]))
             own++;
     }
     a = 0;
     b = 0;
-    k = 0;
-    for (i = 0; i < cnt; i++) {
-        if (own_officer_370A00(all[i])) {
-            list[a] = all[i];
+    for (p = 0, k = 0; p < cnt; p++) {
+        if (own_officer_370A00(all[p])) {
+            list[a] = all[p];
             a++;
             k++;
         } else {
-            list[own + b] = all[i];
+            list[own + b] = all[p];
             b++;
             k++;
         }
     }
     a = 0;
     b = 0;
-    for (i = 0; i < k; i++) {
-        if (i > 0x96 - n)
+    for (ok = 0; ok < k; ok++) {
+        if (ok > 0x96 - n)
             break;
         for (p = 0; p < func_0030AB90(); p++) {
             f = func_0030AFF0(p);
@@ -3741,7 +3572,7 @@ void func_00370A00(void)
             if (func_00370970(forces, n, f) == 0)
                 continue;
             if (func_0030C6A0(p) < 3) {
-                if (own_officer_370A00(list[a]) && RANDOM_370A00() % 100 < 0x32)
+                if (own_id_370A00(list[a]) && RANDOM_370A00() % 100 < 0x32)
                     func_002F7300(list[a++], f, p, 2);
                 else
                     func_002F7300(list[own + b++], f, p, 2);
@@ -3755,8 +3586,8 @@ void func_00370A00(void)
     }
     for (; a < own; a++)
         func_002F7410(list[a]);
-    for (i = own + b; i < k; i++)
-        func_002F7410(list[i]);
+    for (p = own + b; p < k; p++)
+        func_002F7410(list[p]);
 }
 
 

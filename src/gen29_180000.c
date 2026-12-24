@@ -119,7 +119,7 @@ extern u8 g_0045D2A0[0x2C];
 extern u8 g_0045D5EC[0x4];
 extern char g_004426B0[];                /* a "%s"-like format */
 extern char g_004426B8[];                /* a "%s%s"-like format */
-extern u8 g_0045D89C[0x8];
+extern u8 g_0045D89C[];
 extern u8 g_0050074C[0xA2];
 extern u8 g_00560810[0x4];
 extern u8 g_0056CCA4[0x29];
@@ -1127,282 +1127,206 @@ void func_002D8480(u8 *w)
 }
 /* MISSING ['0x45d5ec'] */
 
-/* 0x0038FDD0, 0x918 bytes. */
+#define PAD1(T, off) (*(T *)(g_0050074C + (off)))
+/* The controller fields at `off`, 0 while the controller is not ready. */
+#define PAD1_VALUE(off, ok) \
+    ((u16)((PAD1(u8, (ok)) & 1 ? (PAD1(u8, (ok) + 1) & 1) == 1 : 0) ? PAD1(u16, off) : 0))
+#define MENU_SOUND(k) func_0023AD10(k, 0, 0x2CDC, 0x2CDC, 0x1000)
+
+/* the battle choice screen */
+typedef struct {
+    int cur;                /* the battle at the centre */
+    int near[4];            /* the battles shown around it */
+    int row, slot;
+    int list[0x1F];         /* the battles that can be chosen */
+    int anim;               /* +0x98 */
+    int pad9C[0x2D];
+    int mode;               /* +0x150 */
+} BattleChoice;
+
+/* Shows the battles around the chosen one again. */
+#define CHOICE_REFRESH(m, st) \
+    (m)->near[0] = (m)->list[func_0038FAC0((m)->cur - 1)]; \
+    (m)->near[1] = (m)->list[func_0038FAC0((m)->cur)]; \
+    (m)->near[2] = (m)->list[func_0038FAC0((m)->cur + 1)]; \
+    (m)->near[3] = (m)->list[func_0038FAC0((m)->cur + 2)]; \
+    func_003B27E0(); \
+    func_003A80F0((m)->list[(m)->cur], 1); \
+    func_00383D70((st) + 0x8E84); \
+    func_003B3470()
+
+/* 0x0038FDD0, 0x918 bytes, matching. The battle choice screen's controls: choose a battle (state 2), a side
+ * (state 3), then the officer (state 4). */
 void func_0038FDD0(void)
 {
-    u8 * iVar1;
-    int iVar3;
-    long long lVar9;
-    int * piVar2;
-    int uVar10;
-    int uVar11;
-    unsigned long long uVar4;
-    unsigned long long uVar5;
-    unsigned long long uVar6;
-    unsigned long long uVar7;
-    unsigned long long uVar8;
-    unsigned long long unaff_s4;
+    u8 *st;
+    BattleChoice *m;
+    int pressed, held;
+    int mode;
+    int o;
 
-  
-  iVar1 = func_00390940();
-  piVar2 = (int *)PS2_PTR(func_0038FB10());
-  if (((*(u8 *)(g_0050074C + 0x18)) & 1) == 0 || ((*(u8 *)(g_0050074C + 0x19)) & 1) != 1) {
-    uVar10 = 0;
-  }
-  else {
-    uVar10 = (*(u16 *)(g_0050074C + 0x0));
-  }
-  if (((*(u8 *)(g_0050074C + 0x18)) & 1) == 0 || ((*(u8 *)(g_0050074C + 0x19)) & 1) != 1) {
-    uVar11 = 0;
-  }
-  else {
-    uVar11 = (*(u16 *)(g_0050074C + 0x2));
-  }
-  iVar3 = *(int *)(iVar1 + 0x8e6c);
-  if (iVar3 == 4) {
-    if ((uVar10 & 0x40) != 0) {
-      func_0023AD10(1,0,0x2cdc,0x2cdc,0x1000);
-      func_00362590(piVar2[6]);
-      func_0038D2B0();
-      func_00390950();
-      return;
-    }
-    if ((uVar10 & 0x10) != 0) {
-      func_0023AD10(2,0,0x2cdc,0x2cdc,0x1000);
-      *(u32 *)(iVar1 + 0x8e6c) = 3;
-      func_00376100(2,0xffffffffffffffff,0xffffffffffffffff);
-      return;
-    }
-    if ((uVar11 & 0x8000) != 0) {
-      if (piVar2[6] != 0) {
-        func_0023AD10(0,0,0x2cdc,0x2cdc,0x1000);
-        piVar2[6] = piVar2[6] + -1;
-        return;
-      }
-      if ((uVar10 & 0x8000) == 0) {
-        return;
-      }
-      func_0023AD10(0,0,0x2cdc,0x2cdc,0x1000);
-      piVar2[6] = 4;
-      return;
-    }
-    if ((uVar11 & 0x2000) == 0) {
-      return;
-    }
-    if ((u32)piVar2[6] < 4) {
-      func_0023AD10(0,0,0x2cdc,0x2cdc,0x1000);
-      piVar2[6] = piVar2[6] + 1;
-      return;
-    }
-    if ((uVar10 & 0x2000) == 0) {
-      return;
-    }
-    func_0023AD10(0,0,0x2cdc,0x2cdc,0x1000);
-    piVar2[6] = 0;
-    return;
-  }
-  if (iVar3 != 3) {
-    if (iVar3 != 2) {
-      return;
-    }
-    func_0038FB30();
-    if ((uVar10 & 0x40) != 0) {
-      func_0023AD10(1,0,0x2cdc,0x2cdc,0x1000);
-      piVar2[0x26] = 4;
-      func_003B27E0();
-      iVar3 = piVar2[*piVar2 + 7];
-      func_00362390(iVar3);
-      uVar4 = func_0038D0A0(iVar3,0);
-      uVar5 = func_0038D0A0(iVar3,0);
-      uVar6 = func_0038D0A0(iVar3,1);
-      uVar7 = func_0038D0A0(iVar3,1);
-      func_00362690(uVar4,uVar5,uVar6,uVar7);
-      *(u32 *)(iVar1 + 0x8e6c) = 3;
-      piVar2[5] = 0;
-      func_003623B0();
-      uVar8 = func_003623B0();
-      if (uVar8 < 0x19) {
-        unaff_s4 = 0;
-      }
-      else {
-        lVar9 = func_003623B0();
-        if (lVar9 == 0x19) {
-          unaff_s4 = 2;
+    st = func_00390940();
+    m = (BattleChoice *)PS2_PTR(func_0038FB10());
+    pressed = PAD1_VALUE(0, 0x18);
+    held = PAD1_VALUE(2, 0x18);
+    switch (*(int *)(st + 0x8E6C)) {
+    case 2:
+        func_0038FB30();
+        if (pressed & 0x40) {
+            MENU_SOUND(1);
+            m->anim = 4;
+            func_003B27E0();
+            o = m->list[m->cur];
+            func_00362390(o);
+            func_00362690(func_0038D0A0(o, 0), func_0038D0A0(o, 0), func_0038D0A0(o, 1),
+                          func_0038D0A0(o, 1));
+            *(int *)(st + 0x8E6C) = 3;
+            m->row = 0;
+            func_003623B0();
+            if ((u32)func_003623B0() < 0x19)
+                mode = 0;
+            else if (func_003623B0() == 0x19)
+                mode = 2;
+            else if (func_003623B0() == 0x1A)
+                mode = 4;
+            else if (func_003623B0() == 0x1B)
+                mode = 6;
+            else if (func_003623B0() == 0x1C)
+                mode = 8;
+            else if (func_003623B0() == 0x1D)
+                mode = 10;
+            m->mode = mode;
+            func_00383D70(st + 0x8E84);
+            func_00376100(2, -1, -1);
+        } else if (pressed & 0x10) {
+            *(int *)(st + 0x8E6C) = 1;
+            MENU_SOUND(2);
+            func_0017DF10();
+            if ((*(int *)(g_0045D89C + 0x0)) >= 0x18 && (*(int *)(g_0045D89C + 0x4)) >= 0x18)
+                (*(int *)(g_0045D89C + 0x0)) = 1;
+            func_001B8F60(0, 6, 8);
+        } else if (held & 0x4000) {
+            MENU_SOUND(0);
+            m->cur = func_0038FAC0(m->cur + 1);
+            m->anim = 1;
+            CHOICE_REFRESH(m, st);
+        } else if (held & 0x1000) {
+            MENU_SOUND(0);
+            m->cur = func_0038FAC0(m->cur - 1);
+            m->anim = 2;
+            CHOICE_REFRESH(m, st);
         }
-        else {
-          lVar9 = func_003623B0();
-          if (lVar9 == 0x1a) {
-            unaff_s4 = 4;
-          }
-          else {
-            lVar9 = func_003623B0();
-            if (lVar9 == 0x1b) {
-              unaff_s4 = 6;
-            }
-            else {
-              lVar9 = func_003623B0();
-              if (lVar9 == 0x1c) {
-                unaff_s4 = 8;
-              }
-              else {
-                lVar9 = func_003623B0();
-                if (lVar9 == 0x1d) {
-                  unaff_s4 = 10;
+        break;
+    case 3:
+        if (pressed & 0x40) {
+            MENU_SOUND(1);
+            if (m->row == 0) {
+                switch (func_003623B0()) {
+                case 0x19:
+                    mode = 6;
+                    break;
+                case 0x1A:
+                    mode = 8;
+                    break;
+                case 0x1B:
+                    mode = 10;
+                    break;
+                case 0x1C:
+                    mode = 12;
+                    break;
+                case 0x1D:
+                    mode = 14;
+                    break;
+                default:
+                    mode = 2;
+                    break;
                 }
-              }
+            } else if (m->row == 1) {
+                switch (func_003623B0()) {
+                default:
+                    mode = 4;
+                    break;
+                case 0x19:
+                    mode = 7;
+                    break;
+                case 0x1A:
+                    mode = 9;
+                    break;
+                case 0x1B:
+                    mode = 11;
+                    break;
+                case 0x1C:
+                    mode = 13;
+                    break;
+                case 0x1D:
+                    mode = 15;
+                    break;
+                }
             }
-          }
+            func_00362550(mode);
+            func_003BD160();
+            *(int *)(st + 0x8E6C) = 4;
+            func_00376100(1, -1, -1);
+        } else if (pressed & 0x10) {
+            MENU_SOUND(2);
+            *(int *)(st + 0x8E6C) = 2;
+            m->anim = 3;
+            func_003B27E0();
+            func_00376100(9, -1, -1);
+            func_003B3470();
+        } else if (pressed & 0x4000) {
+            MENU_SOUND(0);
+            if (m->row == 0)
+                m->row++;
+            else
+                m->row = 0;
+        } else if (held & 0x4000) {
+            if (m->row == 0) {
+                MENU_SOUND(0);
+                m->row++;
+            }
+        } else if (pressed & 0x1000) {
+            MENU_SOUND(0);
+            if (m->row != 0)
+                m->row--;
+            else
+                m->row = 1;
+        } else if (held & 0x1000) {
+            if (m->row != 0) {
+                MENU_SOUND(0);
+                m->row--;
+            }
         }
-      }
-      piVar2[0x54] = (int)unaff_s4;
-      func_00383D70(iVar1 + 0x8e84);
-      func_00376100(2,0xffffffffffffffff,0xffffffffffffffff);
-      return;
+        break;
+    case 4:
+        if (pressed & 0x40) {
+            MENU_SOUND(1);
+            func_00362590(m->slot);
+            func_0038D2B0();
+            func_00390950();
+        } else if (pressed & 0x10) {
+            MENU_SOUND(2);
+            *(int *)(st + 0x8E6C) = 3;
+            func_00376100(2, -1, -1);
+        } else if (held & 0x8000) {
+            if (m->slot != 0) {
+                MENU_SOUND(0);
+                m->slot--;
+            } else if (pressed & 0x8000) {
+                MENU_SOUND(0);
+                m->slot = 4;
+            }
+        } else if (held & 0x2000) {
+            if ((u32)m->slot < 4) {
+                MENU_SOUND(0);
+                m->slot++;
+            } else if (pressed & 0x2000) {
+                MENU_SOUND(0);
+                m->slot = 0;
+            }
+        }
+        break;
     }
-    if ((uVar10 & 0x10) != 0) {
-      *(u32 *)(iVar1 + 0x8e6c) = 1;
-      func_0023AD10(2,0,0x2cdc,0x2cdc,0x1000);
-      func_0017DF10();
-      if ((0x17 < (*(u32 *)(g_0045D89C + 0x0))) && (0x17 < (*(u32 *)(g_0045D89C + 0x4)))) {
-        (*(u32 *)(g_0045D89C + 0x0)) = 1;
-      }
-      func_001B8F60(0,6,8);
-      return;
-    }
-    if ((uVar11 & 0x4000) != 0) {
-      func_0023AD10(0,0,0x2cdc,0x2cdc,0x1000);
-      iVar3 = func_0038FAC0(*piVar2 + 1);
-      *piVar2 = iVar3;
-      piVar2[0x26] = 1;
-      iVar3 = func_0038FAC0(*piVar2 + -1);
-      piVar2[1] = piVar2[iVar3 + 7];
-      iVar3 = func_0038FAC0(*piVar2);
-      piVar2[2] = piVar2[iVar3 + 7];
-      iVar3 = func_0038FAC0(*piVar2 + 1);
-      piVar2[3] = piVar2[iVar3 + 7];
-      iVar3 = func_0038FAC0(*piVar2 + 2);
-      piVar2[4] = piVar2[iVar3 + 7];
-      func_003B27E0();
-      func_003A80F0(piVar2[*piVar2 + 7],1);
-      func_00383D70(iVar1 + 0x8e84);
-      func_003B3470();
-      return;
-    }
-    if ((uVar11 & 0x1000) == 0) {
-      return;
-    }
-    func_0023AD10(0,0,0x2cdc,0x2cdc,0x1000);
-    iVar3 = func_0038FAC0(*piVar2 + -1);
-    *piVar2 = iVar3;
-    piVar2[0x26] = 2;
-    iVar3 = func_0038FAC0(*piVar2 + -1);
-    piVar2[1] = piVar2[iVar3 + 7];
-    iVar3 = func_0038FAC0(*piVar2);
-    piVar2[2] = piVar2[iVar3 + 7];
-    iVar3 = func_0038FAC0(*piVar2 + 1);
-    piVar2[3] = piVar2[iVar3 + 7];
-    iVar3 = func_0038FAC0(*piVar2 + 2);
-    piVar2[4] = piVar2[iVar3 + 7];
-    func_003B27E0();
-    func_003A80F0(piVar2[*piVar2 + 7],1);
-    func_00383D70(iVar1 + 0x8e84);
-    func_003B3470();
-    return;
-  }
-  if ((uVar10 & 0x40) != 0) {
-    func_0023AD10(1,0,0x2cdc,0x2cdc,0x1000);
-    if (piVar2[5] == 0) {
-      lVar9 = func_003623B0();
-      if (lVar9 == 0x1d) {
-        unaff_s4 = 0xe;
-      }
-      else if (lVar9 == 0x1c) {
-        unaff_s4 = 0xc;
-      }
-      else if (lVar9 == 0x1b) {
-        unaff_s4 = 10;
-      }
-      else if (lVar9 == 0x1a) {
-        unaff_s4 = 8;
-      }
-      else if (lVar9 == 0x19) {
-        unaff_s4 = 6;
-      }
-      else {
-        unaff_s4 = 2;
-      }
-    }
-    else if (piVar2[5] == 1) {
-      lVar9 = func_003623B0();
-      if (lVar9 == 0x1d) {
-        unaff_s4 = 0xf;
-      }
-      else if (lVar9 == 0x1c) {
-        unaff_s4 = 0xd;
-      }
-      else if (lVar9 == 0x1b) {
-        unaff_s4 = 0xb;
-      }
-      else if (lVar9 == 0x1a) {
-        unaff_s4 = 9;
-      }
-      else if (lVar9 == 0x19) {
-        unaff_s4 = 7;
-      }
-      else {
-        unaff_s4 = 4;
-      }
-    }
-    func_00362550(unaff_s4);
-    func_003BD160();
-    *(u32 *)(iVar1 + 0x8e6c) = 4;
-    func_00376100(1,0xffffffffffffffff,0xffffffffffffffff);
-    return;
-  }
-  if ((uVar10 & 0x10) != 0) {
-    func_0023AD10(2,0,0x2cdc,0x2cdc,0x1000);
-    *(u32 *)(iVar1 + 0x8e6c) = 2;
-    piVar2[0x26] = 3;
-    func_003B27E0();
-    func_00376100(9,0xffffffffffffffff,0xffffffffffffffff);
-    func_003B3470();
-    return;
-  }
-  if ((uVar10 & 0x4000) != 0) {
-    func_0023AD10(0,0,0x2cdc,0x2cdc,0x1000);
-    if (piVar2[5] == 0) {
-      piVar2[5] = 1;
-      return;
-    }
-    piVar2[5] = 0;
-    return;
-  }
-  if ((uVar11 & 0x4000) != 0) {
-    if (piVar2[5] == 0) {
-      func_0023AD10(0,0,0x2cdc,0x2cdc,0x1000);
-      piVar2[5] = piVar2[5] + 1;
-      return;
-    }
-    return;
-  }
-  if ((uVar10 & 0x1000) != 0) {
-    func_0023AD10(0,0,0x2cdc,0x2cdc,0x1000);
-    if (piVar2[5] == 0) {
-      piVar2[5] = 1;
-      return;
-    }
-    piVar2[5] = piVar2[5] + -1;
-    return;
-  }
-  if ((uVar11 & 0x1000) == 0) {
-    return;
-  }
-  if (piVar2[5] == 0) {
-    return;
-  }
-  func_0023AD10(0,0,0x2cdc,0x2cdc,0x1000);
-  piVar2[5] = piVar2[5] + -1;
-  return;
 }
 
 /* 0x00391FA0, 0x39C bytes. */

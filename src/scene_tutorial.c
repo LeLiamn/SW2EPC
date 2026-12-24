@@ -298,26 +298,47 @@ void func_003F2DE0(void)
     g_0045D860->ratio_b = c;
 }
 
-/* 0x003F2F60, 0x4D4 bytes. Keeps the copies. */
+/* The copied game state as one 16-byte aligned block (the original copies it by quadwords). */
+#ifndef SW2E_PC
+typedef struct { u8 b[0x25310]; } __attribute__((aligned(16))) SettingsBlock;
+#endif
+
+/* 0x003F2F60, 0x4D4 bytes, matching. Keeps the copies. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_003F2F60(void)
 {
+#ifndef SW2E_PC
+    SettingsBlock *set = (SettingsBlock *)&g_00669D60;
+#endif
+    OfficerRecord *d;
     OfficerRecord *officers;
+    EntryRecord14 *d14;
     EntryRecord14 *e14;
+    EntryRecord78 *d78;
     EntryRecord78 *e78;
     int i;
 
     g_0045D860->entry = func_00327D50();
+    d = g_0045D854;
     officers = func_0030CCB0();
-    for (i = 0; i < 0x19F; i++)
-        g_0045D854[i] = officers[i];
+    for (i = 0; i < 0x19F; i++, d++, officers++)
+        *d = *officers;
+    d14 = g_0045D858;
     e14 = (EntryRecord14 *)(func_0030CCD0());
     for (i = 0; i < 25; i++)
-        g_0045D858[i] = e14[i];
+        *d14++ = *e14++;
+    d78 = g_0045D85C;
     e78 = func_0030CCC0();
-    for (i = 0; i < 25; i++)
-        g_0045D85C[i] = e78[i];
+    for (i = 0; i < 25; i++, d78++, e78++)
+        *d78 = *e78;
+#ifdef SW2E_PC
     *g_0045D850 = g_00669D60;
+#else
+    *(SettingsBlock *)g_0045D850 = *set;
+#endif
 }
+#pragma pop
 
 /* 0x003F3440, 0x2C bytes, matching. */
 void func_003F3440(void)
@@ -489,49 +510,74 @@ void func_003F3A50(int officer, int entry, int place, int kind)
     func_003F39C0(officer);
 }
 
-/* 0x003F3B40, 0x348 bytes. Restores the officers moved from the copies and shares them out over
+/* 0x003F3B40, 0x348 bytes, matching. Restores the officers moved from the copies and shares them out over
  * the list's entries, two of list_a and three of list_b each; the first entry also gets the
  * ruler func_00327820. */
+#pragma push
+#pragma opt_loop_invariants off
 void func_003F3B40(void)
 {
     int n = func_003F2B90();
     int ruler = func_00327820();
-    int i, j, a, b, home;
+    int k;
+    int j;
+    int entry;
+    int i;
+    int home;
+    int a;
+    int b;
+    int o;
+    OfficerRecord *d;
 
     for (i = 0; i < g_0045D860->count_a; i++) {
-        int o = g_0045D860->list_a[i];
-
-        *(OfficerRecord *)func_002F2720(o) = g_0045D854[o];
+        o = g_0045D860->list_a[i];
+        d = (OfficerRecord *)func_002F2720(o);
+        *d = g_0045D854[o];
     }
     for (i = 0; i < g_0045D860->count_b; i++) {
-        int o = g_0045D860->list_b[i];
-
-        *(OfficerRecord *)func_002F2720(o) = g_0045D854[o];
+        o = g_0045D860->list_b[i];
+        d = (OfficerRecord *)func_002F2720(o);
+        *d = g_0045D854[o];
     }
     a = 0;
     b = 0;
-    for (i = 0; i < n; i++) {
-        int entry = SETUP_LIST()[i];
-
-        if (i == 0) {
+    for (k = 0; k < n; k++) {
+        entry = SETUP_LIST()[k];
+        if (k == 0) {
             func_0030A870(0, ruler, entry, 0, 0, 0);
             home = func_002F4080(ruler);
             func_00327CF0(home);
             a++;
-            for (j = 1; j < 3; j++)
-                if (a < g_0045D860->count_a)
-                    func_003F3A50(g_0045D860->list_a[a++], home, entry, 2);
+            for (j = 1; j < 3; j++) {
+                if (a < g_0045D860->count_a) {
+                    func_003F3A50(g_0045D860->list_a[a], home, entry, 2);
+                    a++;
+                }
+            }
+            for (j = 0; j < 3; j++) {
+                if (b < g_0045D860->count_b) {
+                    func_003F3A50(g_0045D860->list_b[b], home, entry, 1);
+                    b++;
+                }
+            }
         } else {
             func_0030AF20(entry, home);
-            for (j = 0; j < 3; j++)
-                if (a < g_0045D860->count_a)
-                    func_003F3A50(g_0045D860->list_a[a++], home, entry, 2);
+            for (j = 0; j < 3; j++) {
+                if (a < g_0045D860->count_a) {
+                    func_003F3A50(g_0045D860->list_a[a], home, entry, 2);
+                    a++;
+                }
+            }
+            for (j = 0; j < 3; j++) {
+                if (b < g_0045D860->count_b) {
+                    func_003F3A50(g_0045D860->list_b[b], home, entry, 1);
+                    b++;
+                }
+            }
         }
-        for (j = 0; j < 3; j++)
-            if (b < g_0045D860->count_b)
-                func_003F3A50(g_0045D860->list_b[b++], home, entry, 1);
     }
 }
+#pragma pop
 
 /* An officer id in range (0 to 0x19E). */
 static inline int officer_ok_3F3E90(int id)
@@ -649,42 +695,62 @@ void func_003F4240(int officer)
     func_002F5930(officer, 0);
 }
 
-/* 0x003F4380, 0x1A8 bytes. Resets the edited officers outside the player's entry, then every
+/* Whether `i` is in `a` .. `b` - 1. */
+static inline int id_in_3F4380(int i, int a, int b)
+{
+    return i >= a && i < b;
+}
+
+/* 0x003F4380, 0x1A8 bytes, matching. Resets the edited officers outside the player's entry, then every
  * officer's state; counts the player's officers. */
+#pragma push
+#pragma opt_propagation off
+#pragma opt_lifetimes off
 void func_003F4380(void)
 {
-    int entry = func_00327D50();
-    int i, n = 0;
+    int i;
+    int n;
+    int entry;
 
+    entry = func_00327D50();
+    n = 0;
     for (i = 400; i < 0x19F; i++) {
-        if (func_00327950() == 0 || func_0039E650(i - 400) == 0)
+        if (func_00327950() != 0 && func_0039E650(i - 400) != 0) {
+            if (entry != func_002F4080(i))
+                func_003F4240(i);
+        } else {
             func_002F3B30(i, 3);
-        else if (entry != func_002F4080(i))
-            func_003F4240(i);
+        }
     }
-    for (i = 0; i < 0x19F; i++) {
-        int ok = 0;
+    i = 0;
+    do {
+        int ok;
 
-        if (i >= 0 && i < 0x19F)
+        ok = 0;
+
+        if (i < 0)
+            ;
+        else if (i < 0x19F)
             ok = 1;
         if (!ok)
             continue;
-        if (entry == func_002F4080(i)) {
-            func_002F32F0(i, 1);
-            n++;
-        } else {
+        if (entry != func_002F4080(i)) {
             if (func_003278B0() != 0) {
                 func_003A54A0(i);
-                if (func_00327950() != 0 && i > 399 && i < 0x19F)
+                if (func_00327950() != 0 && id_in_3F4380(i, 400, 0x19F))
                     func_003A5650(i);
             }
             if (func_002F2840(i) != 0 && func_002F8CB0(func_002F4080(i)) != 0)
                 func_002F4AE0(i, 7);
             func_002F32F0(i, 1);
+        } else {
+            func_002F32F0(i, 1);
+            n++;
         }
-    }
+    } while (++i < 0x19F);
     func_00327750(n);
 }
+#pragma pop
 
 /* 0x003F4530, 0x8 bytes, matching. Scene 0x17 draw: empty. */
 void func_003F4530(void)
@@ -922,7 +988,7 @@ void func_003F4900(int tutorial, u8 page)
 }
 
 /* 0x003F4980, 0x3C bytes, matching. Swaps the buffer shown. */
-void func_003F4980(void)
+static void func_003F4980(void)
 {
     TutorialWindow *w = func_003F4840();
 
@@ -953,7 +1019,7 @@ void func_003F49C0(void)
         (w)->anim.h1 = (th);                                            \
     } while (0)
 
-/* 0x003F4A00, 0x2A8 bytes. Sets the window's mode and its animation: 0 closed (everything
+/* 0x003F4A00, 0x2A8 bytes, matching. Sets the window's mode and its animation: 0 closed (everything
  * reset), 1 open, 2 opening (10 frames), 3 closing (5), 4 the next page fading in (10), 5 the
  * page fading out (5). */
 void func_003F4A00(int mode)
@@ -1022,7 +1088,10 @@ void func_003F4A00(int mode)
         w->anim.timer = 0;
         w->anim.alpha0 = 0;
         w->anim.alpha1 = 0;
-        WINDOW(w, 0x10, 0x3B, 0x1E0, 0x11C, 0x10, 0x3B, 0x1E0, 0x11C);
+        w->anim.x1 = 0x10;
+        w->anim.y1 = 0x3B;
+        w->anim.w1 = 0x1E0;
+        w->anim.h1 = 0x11C;
         w->anim.alpha1 = 0x80;
         w->anim.frames = 10;
         break;
@@ -1033,7 +1102,10 @@ void func_003F4A00(int mode)
         w->anim.timer = 0;
         w->anim.alpha0 = 0x80;
         w->anim.alpha1 = 0x80;
-        WINDOW(w, 0x10, 0x3B, 0x1E0, 0x11C, 0x10, 0x3B, 0x1E0, 0x11C);
+        w->anim.x1 = 0x10;
+        w->anim.y1 = 0x3B;
+        w->anim.w1 = 0x1E0;
+        w->anim.h1 = 0x11C;
         w->anim.alpha1 = 0;
         w->anim.frames = 5;
         break;
@@ -1161,33 +1233,46 @@ void func_003F4F00(void)
     w->loaded[w->loading] = 3;
 }
 
-/* 0x003F4F40, 0x1D4 bytes. Draws the window: the screen darkened (alpha / 4), the frame, and
+/* 0x003F4F40, 0x1D4 bytes, matching. Draws the window: the screen darkened (alpha / 4), the frame, and
  * the page shown once loaded. */
 void func_003F4F40(void)
 {
+    u8 dark;
     TutorialWindow *w = func_003F4840();
-    short pos[4];
-    u8 alpha, frame_alpha;
-    int dark;
+    int x;
+    int y;
+    int ww;
+    int h;
+    u8 frame_alpha;
     u64 *p;
+    int d;
+    u8 alpha;
+    short pos[4];
 
-    if (w == 0 || w->mode == 0)
+    if (w == 0)
+        return;
+    if (w->mode == 0)
         return;
     func_001AE550(1.0f, &w->anim, pos, &alpha, 0);
-    dark = (alpha * 0x20) >> 7;
     frame_alpha = alpha;
+    dark = frame_alpha * 0x20 / 0x80;
     if ((u32)(w->mode - 4) < 2) {
         frame_alpha = 0x80;
         dark = 0x20;
     }
+    ww = pos[2];
+    h = pos[3];
+    x = pos[0];
+    y = pos[1];
     p = (u64 *)(func_00105410());
-    p[3] = (u64)(long long)dark << 24 | 0x3F80000000000000ULL;
+    d = dark;
+    p[3] = (u64)d << 24 | 0x3F80000000000000ULL;
     p[4] = GS_XYZ(0, 0, 0xFFFE);
     p[5] = GS_XYZ(0x200, 0x1C0, 0xFFFE);
     func_001054B0((unsigned char *)(p), 3);
-    func_001A4340(pos[0], pos[1], 0, pos[2], pos[3], frame_alpha, 3);
+    func_001A4340(x, y, 0, ww, h, frame_alpha, 3);
     if (func_003F4EA0(w->shown) != 0)
-        func_001ABA70(SW2E_PGET(u8 *, w->page[w->shown]), pos[0], pos[1], 0, pos[2], pos[3], alpha, 3, 0);
+        func_001ABA70(SW2E_PGET(u8 *, w->page[w->shown]), x, y, 0, ww, h, alpha, 3, 0);
 }
 
 /* 0x003F5120, 0x2E8 bytes, matching. Steps the window (controller `port`): finishes the loads, preloads

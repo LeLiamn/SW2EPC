@@ -451,51 +451,59 @@ u32 *func_00219BE0(u32 *p, u8 *o)
 /* ======================================================================================== */
 /* ---- unit group placement, screen effect release ---- */
 
-/* 0x002281B0, 0x164 bytes. Puts the 13 units of `group` (PS2 addresses, 0 = none) on base
+/* 0x002281B0, 0x164 bytes, matching. Puts the 13 units of `group` (PS2 addresses, 0 = none) on base
  * `base`'s position for the first unit's side (func_00355BD0): same x, z for both position pairs,
  * map cells (/5000) and fine cells (/1000), movement cleared, flag 0x10 at +0x84 set; then
  * func_0028EFC0(0x7496F0). */
+typedef struct { u8 x, y; } GridCell;
+typedef struct { float x, z; } __attribute__((aligned(8))) GridPos;
+typedef struct {
+    u8 w0[0x28];
+    GridPos pos, pos2;
+    u32 w38, w3C;
+    GridCell cell, to;
+    u8 b44, b45;
+    GridCell fine;
+    u8 b48, b49;
+    u8 w4A[0x3A];
+    u32 flags;
+} GridUnit;
+extern int g_007496F0[];
 void func_002281B0(u32 *group, u8 *base)
 {
-    float xz[2];
-    int x, zz;
-    u8 cell[2], fine[2];
+    GridCell cell;
+    GridCell fine;
+    GridPos p;
     u32 i;
-    u8 *u;
+    GridUnit *u;
 
-    func_00355BD0(base, xz, *((u8 *)PS2_PTR(group[0]) + 0x79));
-    x = (int)xz[0];
-    zz = (int)xz[1];
-    cell[0] = (u8)(x / 5000);
-    cell[1] = (u8)(zz / 5000);
-    fine[0] = (u8)(x / 1000);
-    fine[1] = (u8)(zz / 1000);
+    func_00355BD0(base, (float *)&p, *((u8 *)PS2_PTR(group[0]) + 0x79));
+    cell.x = (int)p.x / 5000;
+    cell.y = (int)p.z / 5000;
+    fine.x = (int)p.x / 1000;
+    fine.y = (int)p.z / 1000;
     for (i = 0; i < 13; i++) {
-        if (group[i] != 0) {
-            u = (u8 *)PS2_PTR(group[i]);
-            func_001F1910(u);
-            F32(u, 0x28) = xz[0];
-            F32(u, 0x2C) = xz[1];
-            F32(u, 0x30) = xz[0];
-            F32(u, 0x34) = xz[1];
-            u[0x40] = cell[0];
-            u[0x41] = cell[1];
-            u[0x42] = 0;
-            u[0x43] = 0;
-            u[0x46] = fine[0];
-            u[0x47] = fine[1];
-            U32(u, 0x38) = 0;
-            U32(u, 0x3C) = 0;
-            U32(u, 0x84) |= 0x10;
-            u[0x44] = 0;
-            u[0x45] = 0;
-            u[0x48] = 0;
-            u[0x49] = 0;
-            func_001F1A30(u);
-            func_00354600(u);
+        u = (GridUnit *)PS2_PTR(group[i]);
+        if (u != 0) {
+            func_001F1910((u8 *)u);
+            *(long long *)&u->pos = *(long long *)&p;
+            *(long long *)&u->pos2 = *(long long *)&p;
+            *(u16 *)&u->cell = *(u16 *)&cell;
+            u->to.x = 0;
+            u->to.y = 0;
+            *(u16 *)&u->fine = *(u16 *)&fine;
+            u->w38 = 0;
+            u->w3C = 0;
+            u->flags |= 0x10;
+            u->b44 = 0;
+            u->b45 = 0;
+            u->b48 = 0;
+            u->b49 = 0;
+            func_001F1A30((u8 *)u);
+            func_00354600((u8 *)u);
         }
     }
-    func_0028EFC0((int *)PS2_PTR(0x007496F0));
+    func_0028EFC0(g_007496F0);
 }
 
 extern u32 g_0045D4A0;                   /* (small data) the lowest free index */
@@ -540,28 +548,47 @@ void func_002284E0(u8 *o)
  * branch node +0x2B0 (cell, first child, 1, then 0x10-byte children: next, cell entry, 0, 3).
  */
 
-/* Turn table: the next direction from direction d for step kind k (0-10, else none). */
-#define RT_TURN(d, k) (*(int *)PS2_PTR(0x00429FD0 + (d) * 0x40 + (k) * 4))
-/* The province flag a direction needs (index into the cell's flag bytes +0x18, 0-7, else none). */
-#define RT_NEED(d) (*(int *)PS2_PTR(0x0042A290 + (d) * 4))
-#define RT_MASK (*(u8 *)PS2_PTR(0x004251F0))
+/* The order test the sorted list uses. */
+#ifdef SW2E_PC
+#define RT_CMP ((u8 *)PS2_PTR(0x00229F60))
+#else
+#define RT_CMP ((u8 *)func_00229F60)
+#endif
 
-/* The cell record at map cell (x, y bytes), 0 outside the 32 x 32 grid. */
-static u32 rt_cell(u8 *map, const u8 *c)
+/* The route work area. */
+typedef struct {
+    ps2ptr map;
+    u32 w4;
+    ps2ptr links;
+    int sorted;
+    float from[2], to[2];
+    ps2ptr w20, w24;
+    u32 pad28[2];
+    u32 link[4][4];
+    u32 node[6][0x24];
+    u32 rec[0x80][4];                    /* the draw records of func_0022A200 */
+    u32 wBD0[2];
+} RtWork;
+
+/* A step byte of a cell entry. */
+typedef struct { u8 kind : 4, w4 : 3, on : 1; } RtStep;
+
+/* A map cell (also read as one u16). */
+typedef struct { u8 x, y; } RtCell;
+
+extern int g_0042A290[];                 /* per direction: the province flag byte it needs (0-7, else none) */
+extern int g_00429FD0[][0x10];           /* the turn table: the next direction by direction and step kind */
+extern const u8 g_004251F0[];            /* per side: the flag bit of a link */
+
+/* The cell record at map cell `c` (x, y bytes), 0 without one or outside the 32 x 32 grid. */
+typedef struct { u32 w0; ps2ptr cells; } RtMap;
+static inline u32 rt_cell(u8 *map, const u8 *c)
 {
-    if (c[0] > 0x1F || c[1] > 0x1F)
+    RtMap *m = (RtMap *)map;
+
+    if (c == 0 || c[0] < 0 || c[0] >= 0x20 || c[1] < 0 || !(c[1] < 0x20))
         return 0;
-    return *(u32 *)((u8 *)PS2_PTR(*(u32 *)(map + 4)) + (c[0] + c[1] * 0x20) * 4);
-}
-
-/* Map cell (x / 5000, z / 5000) as the two bytes of a u16. */
-static u16 rt_cell_xy(const float *p)
-{
-    u8 c[2];
-
-    c[0] = (u8)((int)p[0] / 5000);
-    c[1] = (u8)((int)p[1] / 5000);
-    return (u16)(c[0] | c[1] << 8);
+    return ((u32 *)PS2_PTR(m->cells))[c[0] + c[1] * 0x20];
 }
 
 /* The route query func_0018F1E0 takes (layout of the original's stack record). */
@@ -571,43 +598,71 @@ typedef struct {
     u16 to;
 } RtQuery;
 
-/* 0x0022A010, 0xD0 bytes. Makes branch node `node` for cell record `cell`: one child (after
+/* 0x00229FA0, 0x14 bytes, matching. Starts child `o` of a branch node (+4 the cell entry, +8 0, +0xC 3). */
+static void func_00229FA0(u8 *o, int entry)
+{
+    S32(o, 4) = entry;
+    S32(o, 8) = 0;
+    S32(o, 0xC) = 3;
+}
+
+/* 0x0022A000, 0xC bytes, matching. Makes a node for cell record `v` (no child). */
+static void func_0022A000(u32 *o, int v)
+{
+    o[0] = v;
+    o[2] = 0;
+}
+
+/* 0x0022A1F0, 0x10 bytes, matching. Sets link `o` (+4 from node, +8 to node, +0xC direction). */
+static void func_0022A1F0(u32 *o, u32 *from, u32 *to, int dir)
+{
+    o[1] = PS2_ADDR(from);
+    o[2] = PS2_ADDR(to);
+    o[3] = dir;
+}
+
+/* 0x0022A010, 0xD0 bytes, matching. Makes branch node `node` for cell record `cell`: one child (after
  * +0x10, linked from +4) per cell entry (0x10 each) with a step of kind `kind` (0 = any) among
  * its four step bytes (+0xC, bit 7 = present, low nibble = kind). */
-void func_0022A010(u8 *node, int cell, int kind)
+static void func_0022A010(u8 *node, int cell, int kind)
 {
     u8 *c = (u8 *)PS2_PTR(cell);
-    u8 *link = node + 4, *child = node + 0x10, *e;
-    u32 n, i, j;
+    u32 i;
+    u8 *e;
+    u8 *link;
+    u32 n;
+    u32 j;
     int found;
-    u8 b;
 
+    link = node + 4;
     U32(node, 0) = cell;
     U32(node, 8) = 1;
     n = *((u8 *)PS2_PTR(U32(c, 0)) + 0x1D);
+    node += 0x10;
     for (i = 0; i < n; i++) {
         e = (u8 *)PS2_PTR(U32(c, 4)) + i * 0x10;
         found = 0;
         for (j = 0; j < 4; j++) {
-            b = e[0xC + j];
-            if ((b & 0x80) == 0)
+            RtStep *s = (RtStep *)(e + 0xC + j);
+
+            if (s->on == 0)
                 break;
-            if (kind == 0 || kind == (b & 0xF)) {
+            if (kind == 0 || kind == s->kind) {
                 found = 1;
                 break;
             }
         }
         if (found) {
-            func_00229FA0(child, PS2_ADDR(e));
-            U32(link, 0) = PS2_ADDR(child);
-            link = child;
-            child += 0x10;
+            func_00229FA0(node, PS2_ADDR(e));
+            U32(link, 0) = PS2_ADDR(node);
+            link = node;
+            node += 0x10;
         }
     }
     U32(link, 0) = 0;
 }
 
-/* 0x0022A0E0, 0x3C bytes. Makes branch node `node` for cell record `cell` with the single child
+/* 0x0022A0E0, 0x3C bytes, matching. Makes branch node `node` for cell record `cell` with the single child
  * cell entry `entry`. */
 void func_0022A0E0(u8 *node, int cell, int entry)
 {
@@ -620,220 +675,434 @@ void func_0022A0E0(u8 *node, int cell, int entry)
     U32(node, 4) = PS2_ADDR(child);
 }
 
-/* 0x0022A480, 0x160 bytes. Whether link `link` (+4 edge, +0xC/+0xD point indices) can be used:
+/* 0x0022A480, 0x160 bytes, matching. Whether link `link` (+4 edge, +0xC/+0xD point indices) can be used:
  * its first point must be reachable from the start (func_0018D500, remembered in the point's
  * flags +0xC: bit 0 tested, bit 1 reachable), its second must reach the goal (with radius 500).
  * The first usable point of an edge ending at node +0x220 is kept at +0x20/+0x24. */
+typedef struct { float x, z; } __attribute__((aligned(8))) RoutePt;
+typedef struct { ps2ptr w0, pt, w8; u32 flags; } RoutePoint;
+typedef struct { ps2ptr w0, a, b; } RouteEdge;
+typedef struct { ps2ptr map; u32 w4[3]; RoutePt from, to; ps2ptr pt, edge; } RouteFind;
+typedef struct { ps2ptr from, to; u32 flags; float radius; } RouteKey;
+typedef struct { u32 w0; ps2ptr edge; u32 w8; u8 ia, ib; } RouteLink;
 int func_0022A480(u8 *pf, u8 *link)
 {
-    u8 *map = (u8 *)PS2_PTR(U32(pf, 0));
-    u8 *edge = (u8 *)PS2_PTR(U32(link, 4));
-    u8 *a = (u8 *)PS2_PTR(U32(edge, 4)) + link[0xC] * 0x10 + 0x10;
-    u8 *b = (u8 *)PS2_PTR(U32(edge, 8)) + link[0xD] * 0x10 + 0x10;
-    u32 fa = U32(a, 0xC), fb, key[4];
-    float pt[2];
+    RoutePt pa;
+    RoutePt pb;
+    RouteKey ka;
+    RouteKey kb;
+    u8 *map;
+    RouteEdge *edge;
+    RoutePoint *a;
+    RoutePoint *b;
+    u32 f;
+    RouteLink *l = (RouteLink *)link;
+    RouteFind *r = (RouteFind *)pf;
 
-    if ((fa & 1) == 0) {
-        pt[0] = F32(PS2_PTR(U32(a, 4)), 0);
-        pt[1] = F32(PS2_PTR(U32(a, 4)), 4);
-        key[0] = PS2_ADDR(pf + 0x10);
-        key[1] = PS2_ADDR(pt);
-        key[2] = 0;
-        key[3] = 0;                              /* (not set by the original; unused with flags 0) */
-        if (func_0018D500(map, key) != 0)
-            fa = 2;
-        U32(a, 0xC) = fa | 1;
+    map = (u8 *)PS2_PTR(r->map);
+    edge = (RouteEdge *)PS2_PTR(l->edge);
+    a = (RoutePoint *)PS2_PTR(edge->a) + l->ia + 1;
+    b = (RoutePoint *)PS2_PTR(edge->b) + l->ib + 1;
+    f = a->flags;
+    if ((f & 1) == 0) {
+        *(long long *)&pa = *(long long *)PS2_PTR(a->pt);
+        ka.from = PS2_ADDR(&r->from);
+        ka.to = PS2_ADDR(&pa);
+        ka.flags = 0;
+#ifdef SW2E_PC
+        ka.radius = 0.0f;                        /* (not set by the original; unused with flags 0) */
+#endif
+        if (func_0018D500(map, (u32 *)&ka) != 0)
+            f = 2;
+        a->flags = f | 1;
     }
-    if ((fa & 2) == 0)
-        return 0;
-
-    fb = U32(b, 0xC);
-    if (U32(pf, 0x20) == 0 && U32(edge, 8) == PS2_ADDR(pf + 0x220)) {
-        U32(pf, 0x20) = U32(a, 4);
-        U32(pf, 0x24) = PS2_ADDR(edge);
+    if ((f & 2) != 0) {
+        f = b->flags;
+        if (r->pt == 0) {
+            if (edge->b == PS2_ADDR(pf + 0x220)) {
+                r->pt = a->pt;
+                r->edge = PS2_ADDR(edge);
+            }
+        }
+        if ((f & 1) == 0) {
+            *(long long *)&pb = *(long long *)PS2_PTR(b->pt);
+            kb.from = PS2_ADDR(&pb);
+            kb.to = PS2_ADDR(&r->to);
+            kb.flags = 3;
+            kb.radius = 500.0f;
+            if (func_0018D500(map, (u32 *)&kb) != 0)
+                f = 2;
+            b->flags = f | 1;
+        }
+        return (f & 2) != 0;
     }
-    if ((fb & 1) == 0) {
-        pt[0] = F32(PS2_PTR(U32(b, 4)), 0);
-        pt[1] = F32(PS2_PTR(U32(b, 4)), 4);
-        key[0] = PS2_ADDR(pt);
-        key[1] = PS2_ADDR(pf + 0x18);
-        key[2] = 3;
-        key[3] = 0x43FA0000;                     /* 500.0f */
-        if (func_0018D500(map, key) != 0)
-            fb = 2;
-        U32(b, 0xC) = fb | 1;
-    }
-    return (fb & 2) != 0;
+    return 0;
 }
 
-/* 0x0022A780, 0x17C bytes. Sets up the route nodes for a one-step route `q` (side, from cell,
+/* 0x0022A6B0, 0xC4 bytes, matching. Route nodes inside one cell `c`: +0x70 linked to +0x220 (link +0x30). */
+void func_0022A6B0(int work, int c)
+{
+    RtWork *w = (RtWork *)PS2_PTR(work);
+    u32 cell = rt_cell((u8 *)PS2_PTR(w->map), (u8 *)PS2_PTR(c));
+
+    func_0022A000(w->node[0], (int)cell);
+    func_0022A000(w->node[3], (int)cell);
+    func_0022A1F0(w->link[0], w->node[0], w->node[3], 0);
+    w->links = 0;
+    w->sorted = 0;
+    func_0022A200((int *)w, (u8 *)w->link[0]);
+    w->sorted = func_00229E50(w->sorted, RT_CMP);
+}
+
+/* 0x0022A780, 0x17C bytes, matching. Sets up the route nodes for a one-step route `q` (side, from cell,
  * to cell): nodes +0x70/+0x190 on the from cell, +0x100/+0x220 on the to cell, links +0x30
- * (+0x70 -> +0x190), +0x40 (+0x100 -> +0x220, direction `dir`), +0x50 (+0x70 -> +0x220, `dir`,
+ * (+0x70 -> +0x190), +0x40 (+0x100 -> +0x220), +0x50 (+0x70 -> +0x220, `dir`,
  * the only one on the list +8), then sorts (func_0022A200, func_00229E50). */
 void func_0022A780(u8 *pf, u8 *q, int dir)
 {
-    u8 *map = (u8 *)PS2_PTR(U32(pf, 0));
-    u32 from = rt_cell(map, q + 4);
-    u32 to = rt_cell(map, q + 6);
+    RtWork *w = (RtWork *)pf;
+    u32 from = rt_cell((u8 *)PS2_PTR(w->map), q + 4);
+    u32 to = rt_cell((u8 *)PS2_PTR(w->map), q + 6);
 
-    func_0022A000((u32 *)(pf + 0x70), (int)from);
-    func_0022A000((u32 *)(pf + 0x100), (int)to);
-    func_0022A000((u32 *)(pf + 0x190), (int)from);
-    func_0022A000((u32 *)(pf + 0x220), (int)to);
-    func_0022A1F0(pf + 0x30, (int)PS2_ADDR(pf + 0x70), (int)PS2_ADDR(pf + 0x190), 0);
-    func_0022A1F0(pf + 0x40, (int)PS2_ADDR(pf + 0x100), (int)PS2_ADDR(pf + 0x220), dir);
-    func_0022A1F0(pf + 0x50, (int)PS2_ADDR(pf + 0x70), (int)PS2_ADDR(pf + 0x220), dir);
-    U32(pf, 8) = PS2_ADDR(pf + 0x50);
-    U32(pf, 0x50) = 0;
-    U32(pf, 0xC) = 0;
-    func_0022A200((int *)pf, pf + 0x30);
-    func_0022A200((int *)pf, pf + 0x40);
-    U32(pf, 0xC) = func_00229E50(S32(pf, 0xC), (u8 *)PS2_PTR(0x00229F60));
+    func_0022A000(w->node[0], (int)from);
+    func_0022A000(w->node[1], (int)to);
+    func_0022A000(w->node[2], (int)from);
+    func_0022A000(w->node[3], (int)to);
+    func_0022A1F0(w->link[0], w->node[0], w->node[2], 0);
+    func_0022A1F0(w->link[1], w->node[1], w->node[3], 0);
+    func_0022A1F0(w->link[2], w->node[0], w->node[3], dir);
+    w->links = PS2_ADDR(w->link[2]);
+    w->link[2][0] = 0;
+    w->sorted = 0;
+    func_0022A200((int *)w, (u8 *)w->link[0]);
+    func_0022A200((int *)w, (u8 *)w->link[1]);
+    w->sorted = func_00229E50(w->sorted, RT_CMP);
 }
 
-/* 0x0022AF70, 0x448 bytes. Follows route `r` (+8 goal cell, +0xA side, +0xC first cell entry)
- * from its first cell, step by step (func_0018F1E0, at most 0x100 steps), while the direction can
- * turn (table 0x429FD0) and the cells have the province flags the direction needs; where it
- * cannot turn it makes the branch node +0x2B0. Then sets up the start node +0x70 and its links
- * (to the branch node, or to the end nodes +0x220 / +0x190). Returns 0 when nothing came out. */
-int func_0022AF70(u8 *pf, u8 *r)
+/* 0x0022A900, 0xC4 bytes, matching. Route nodes from cell `c` to the steps of kind `kind` (the branch node
+ * +0x2B0). */
+void func_0022A900(int work, int c, int kind)
 {
-    u8 *map = (u8 *)PS2_PTR(U32(pf, 0));
-    u16 goal = *(u16 *)(r + 8);
-    u16 first, next;
-    u32 kind, steps = 0;
-    int dir = 0, built = 0, ok, t;
+    RtWork *w = (RtWork *)PS2_PTR(work);
+    u32 cell = rt_cell((u8 *)PS2_PTR(w->map), (u8 *)PS2_PTR(c));
+
+    func_0022A000(w->node[0], (int)cell);
+    func_0022A010((u8 *)w->node[4], (int)cell, kind);
+    func_0022A1F0(w->link[0], w->node[0], w->node[4], 0);
+    w->links = 0;
+    w->sorted = 0;
+    func_0022A200((int *)w, (u8 *)w->link[0]);
+    w->sorted = func_00229E50(w->sorted, RT_CMP);
+}
+
+/* Pushes link `n` on the list. */
+/* (read through volatile: the original loads it again for the second link) */
+#define VDIR (*(volatile int *)&dir[k])
+static inline u32 *rt_push(RtWork *w, int n)
+{
+    u32 *l = w->link[n];
+
+    l[0] = w->links;
+    w->links = PS2_ADDR(l);
+    return l;
+}
+
+/* 0x0022A9D0, 0x598 bytes. Follows the route `route` (side u32, from, to cells) from cell *pos
+ * (at most 0x100 steps, func_0018F1E0) with two direction trackers (first starts at `first`)
+ * until both are blocked, the goal is reached or a step needs a province flag (table 0x42A290,
+ * mask byte 0x4251F0) the cell lacks; blocked trackers make branch nodes (func_0022A010). Then
+ * sets up the six nodes at +0x70 (0x90 bytes each) and the links between them (list +8). Returns
+ * 0 when nothing could be made (too many steps, or no step at all). */
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
+int func_0022A9D0(u8 *pf, u8 *route, u16 *pos, int first)
+{
+    RtCell ends[2];
+    RtCell next;
+    u32 kind[2];                         /* (the second word unused) */
+    int dir[2];
+    int done[2];
     RtQuery q;
+    RtWork *w = (RtWork *)pf;
+    RtQuery *rt = (RtQuery *)route;
+    u8 *map;
+    u16 goal;
+    int blocked;
+    u32 steps;
+    int ok;
+    int need;
+    int i;
+    int n;
+    int t;
+    int d;
+    u32 e2;
+    u32 e;
+    u32 *node;
+    u32 *link;
     u32 c;
     u8 mask;
+    int k;
 
-    first = *(u16 *)((u8 *)PS2_PTR(U32(r, 0xC)) + 8);
-    q.side = r[0xA];
-    q.from = first;
+    map = (u8 *)PS2_PTR(w->map);
+    goal = rt->to;
+    blocked = 0;
+    steps = 0;
+    *(u16 *)&ends[0] = rt->from;
+    *(u16 *)&ends[1] = *pos;
+    q.side = rt->side;
+    q.from = *pos;
     q.to = goal;
-    ok = func_0018F1E0(map, &q, &next, &kind);
+    done[0] = 0;
+    dir[1] = 0;
+    done[1] = 0;
+    dir[0] = first;
+    ok = func_0018F1E0(map, &q, (u16 *)&next, kind);
     if (ok != 0) {
-        mask = RT_MASK;
-        for (;;) {
-            int need = RT_NEED(dir);
-
-            if (steps >= 0x100)
+        mask = g_004251F0[0];
+        do {
+            if (steps > 0xFF)
                 return 0;
+            need = g_0042A290[first];
             c = rt_cell(map, (u8 *)&q.from);
-            if (need >= 0 && need < 8 && (mask & *((u8 *)PS2_PTR(c) + need + 0x18)) == 0) {
+            if (need >= 0 && need < 8 && (g_004251F0[0] & *(u8 *)PS2_PTR(need + c + 0x18)) == 0) {
                 ok = 0;
                 break;
             }
-            t = RT_TURN(dir, kind);
-            if (t < 0 || t >= 11) {
-                func_0022A010(pf + 0x2B0, (int)c, (int)kind);
+            blocked = 1;
+            for (i = 0; i < 2; i++) {
+                if (done[i] == 0) {
+                    t = g_00429FD0[dir[i]][*(volatile u32 *)kind];
+                    if (t >= 0 && t < 11) {
+                        blocked = 0;
+                        if (*(u16 *)&next != goal)
+                            dir[i] = t;
+                    } else {
+                        func_0022A010((u8 *)w->node[i + 4], (int)c, (int)kind[0]);
+                        done[i] = 1;
+                    }
+                }
+            }
+            if (blocked)
+                break;
+            if (*(u16 *)&next == goal)
+                break;
+            q.from = *(u16 *)&next;
+            steps++;
+            ok = func_0018F1E0(map, &q, (u16 *)&next, kind);
+        } while (ok != 0);
+    }
+    if (ok != 0) {
+        if (!blocked) {
+            u32 a = rt_cell(map, (u8 *)&q.from);
+            u32 b = rt_cell(map, (u8 *)&q.to);
+
+            func_0022A000(w->node[2], (int)a);
+            func_0022A000(w->node[3], (int)b);
+        }
+    } else {
+        if (*(volatile u32 *)kind == 0)
+            return 0;
+        e2 = rt_cell(map, (u8 *)&q.from);
+        for (i = 0; i < 2; i++) {
+            if (done[i] == 0) {
+                func_0022A010((u8 *)w->node[i + 4], (int)e2, (int)kind[0]);
+                done[i] = 1;
+            }
+        }
+    }
+    w->links = 0;
+    n = 0;
+    for (k = 0; k < 2; k++) {
+        e = rt_cell(map, (u8 *)&ends[k]);
+        node = w->node[k];
+        func_0022A000(node, (int)e);
+        if (done[k] != 0) {
+            d = dir[k];
+            link = w->link[n++];
+            link[0] = w->links;
+            w->links = PS2_ADDR(link);
+            func_0022A1F0(link, node, w->node[k + 4], d);
+        } else {
+            func_0022A1F0(rt_push(w, n), node, w->node[3], g_00429FD0[VDIR][*(volatile u32 *)kind]);
+            d = VDIR;
+            link = w->link[n + 1];
+            n += 2;
+            link[0] = w->links;
+            w->links = PS2_ADDR(link);
+            func_0022A1F0(link, node, w->node[2], d);
+        }
+    }
+    w->sorted = 0;
+    return 1;
+}
+#pragma pop
+
+/* 0x0022AF70, 0x448 bytes, matching. Follows route `r` (+8 the goal cell, +0xA the side, +0xC its first cell
+ * entry) at most 0x100 steps (func_0018F1E0) with one direction tracker until the goal, a step
+ * that needs a province flag (table 0x42A290, mask 0x4251F0) the cell lacks, or a direction that
+ * cannot turn it makes the branch node +0x2B0. Then sets up the start node +0x70 and its links
+ * (to the branch node, or to the end nodes +0x220 / +0x190). Returns 0 when nothing came out. */
+/* A route being followed: its cells, its side and its first cell entry (PS2 address). */
+typedef struct { u32 w0, w4; u16 goal; u8 side, b; ps2ptr first; } RtRoute;
+int func_0022AF70(u8 *pf, u8 *r)
+{
+    RtCell first;
+    RtCell next;
+    u32 kind[2];
+    RtQuery q;
+    RtWork *w = (RtWork *)pf;
+    RtRoute *rt = (RtRoute *)r;
+    u8 *map;
+    u16 goal;
+    int dir;
+    int built;
+    u32 steps;
+    int ok;
+    int need;
+    int t;
+    u32 c;
+    u8 mask;
+
+    map = (u8 *)PS2_PTR(w->map);
+    dir = 0;
+    built = 0;
+    steps = 0;
+    *(u16 *)&first = *(u16 *)((u8 *)PS2_PTR(rt->first) + 8);
+    goal = rt->goal;
+    q.side = rt->side;
+    q.from = *(u16 *)&first;
+    q.to = goal;
+    ok = func_0018F1E0(map, &q, (u16 *)&next, kind);
+    if (ok != 0) {
+        mask = g_004251F0[0];
+        do {
+            need = g_0042A290[dir];
+            if (steps > 0xFF)
+                return 0;
+            c = rt_cell(map, (u8 *)&q.from);
+            if (need >= 0 && need < 8 && (mask & *(u8 *)PS2_PTR(need + c + 0x18)) == 0) {
+                ok = 0;
+                break;
+            }
+            t = g_00429FD0[dir][*(volatile u32 *)&kind[0]];
+            if (t >= 0 && t < 11) {
+                if (*(u16 *)&next != goal)
+                    dir = t;
+            } else {
+                func_0022A010((u8 *)w->node[4], (int)c, (int)kind[0]);
                 built = 1;
                 break;
             }
-            if (next != goal)
-                dir = t;
-            q.from = next;
-            if (next == goal)
+            if (*(u16 *)&next == goal)
                 break;
+            q.from = *(u16 *)&next;
             steps++;
-            ok = func_0018F1E0(map, &q, &next, &kind);
-            if (ok == 0)
-                break;
-        }
+            ok = func_0018F1E0(map, &q, (u16 *)&next, kind);
+        } while (ok != 0);
     }
-
     if (!built) {
         if (ok != 0) {
-            func_0022A000((u32 *)(pf + 0x190), (int)rt_cell(map, (u8 *)&q.from));
-            func_0022A000((u32 *)(pf + 0x220), (int)rt_cell(map, (u8 *)&q.to));
+            u32 a = rt_cell(map, (u8 *)&q.from);
+            u32 b = rt_cell(map, (u8 *)&q.to);
+
+            func_0022A000(w->node[2], (int)a);
+            func_0022A000(w->node[3], (int)b);
         } else {
-            if (kind == 0)
+            if (*(volatile u32 *)kind == 0)
                 return 0;
-            func_0022A010(pf + 0x2B0, (int)rt_cell(map, (u8 *)&q.from), (int)kind);
+            func_0022A010((u8 *)w->node[4], (int)rt_cell(map, (u8 *)&q.from), (int)kind[0]);
             built = 1;
         }
     }
-
-    U32(pf, 8) = 0;
-    func_0022A0E0(pf + 0x70, (int)rt_cell(map, (u8 *)&first), S32(r, 0xC));
+    w->links = 0;
+    func_0022A0E0((u8 *)w->node[0], (int)rt_cell(map, (u8 *)&first), rt->first);
     if (built) {
-        U32(pf, 0x30) = U32(pf, 8);
-        U32(pf, 8) = PS2_ADDR(pf + 0x30);
-        func_0022A1F0(pf + 0x30, (int)PS2_ADDR(pf + 0x70), (int)PS2_ADDR(pf + 0x2B0), dir);
-        U32(pf, 0xC) = 0;
+        w->link[0][0] = w->links;
+        w->links = PS2_ADDR(w->link[0]);
+        func_0022A1F0(w->link[0], w->node[0], w->node[4], dir);
+        w->sorted = 0;
     } else {
-        U32(pf, 0x30) = U32(pf, 8);
-        U32(pf, 8) = PS2_ADDR(pf + 0x30);
-        func_0022A1F0(pf + 0x30, (int)PS2_ADDR(pf + 0x70), (int)PS2_ADDR(pf + 0x220),
-                      RT_TURN(dir, kind));
-        U32(pf, 0x40) = U32(pf, 8);
-        U32(pf, 8) = PS2_ADDR(pf + 0x40);
-        func_0022A1F0(pf + 0x40, (int)PS2_ADDR(pf + 0x70), (int)PS2_ADDR(pf + 0x190), dir);
-        U32(pf, 0xC) = 0;
+        w->link[0][0] = w->links;
+        w->links = PS2_ADDR(w->link[0]);
+        func_0022A1F0(w->link[0], w->node[0], w->node[3], g_00429FD0[dir][kind[0]]);
+        w->link[1][0] = w->links;
+        w->links = PS2_ADDR(w->link[1]);
+        func_0022A1F0(w->link[1], w->node[0], w->node[2], dir);
+        w->sorted = 0;
     }
     return 1;
 }
 
-/* 0x0022C370, 0x320 bytes. Plans route `r` on map `map` from point `from` to point `to` (x, z):
+/* 0x0022C370, 0x320 bytes, matching. Plans route `r` on map `map` from point `from` to point `to` (x, z):
  * straight when both are in one cell, or one step apart, and nothing is in the way (radius 500,
  * func_0022B800); else builds the route nodes in a work area (one cell func_0022A6B0, no step
  * func_0022A900, one step func_0022A780, longer ones func_0022A9D0 when the cell has the
  * province flag the first direction needs) and finishes with func_0022B3C0. */
 int func_0022C370(u8 *map, u8 *r, float *from, float *to)
 {
-    unsigned long long area[0xBD8 / 8];
-    u8 *pf = (u8 *)area;
-    u16 cf = rt_cell_xy(from), ct = rt_cell_xy(to);
-    u16 next;
-    u32 kind, key[4], c;
+    RtCell cf;
+    RtCell ct;
+    u32 kind;
+    RtCell next;
     RtQuery q;
+    RtWork w;
+    RouteKey ka;
+    RouteKey kb;
+    u32 a;
+    u32 b;
     int need;
+    u32 c;
 
-    U32(pf, 0) = PS2_ADDR(map);
-    U32(pf, 4) = 0;
-    F32(pf, 0x10) = from[0];
-    F32(pf, 0x14) = from[1];
-    F32(pf, 0x18) = to[0];
-    F32(pf, 0x1C) = to[1];
-
-    key[0] = PS2_ADDR(from);
-    key[1] = PS2_ADDR(to);
-    key[2] = 1;
-    key[3] = 0x43FA0000;                         /* 500.0f */
-
-    if (cf == ct) {
-        if (func_0018D500(map, key) != 0) {
+    cf.x = (int)from[0] / 5000;
+    cf.y = (int)from[1] / 5000;
+    ct.x = (int)to[0] / 5000;
+    ct.y = (int)to[1] / 5000;
+    w.map = PS2_ADDR(map);
+    w.w4 = 0;
+    *(long long *)w.from = *(long long *)from;
+    *(long long *)w.to = *(long long *)to;
+    a = *(u16 *)&cf;
+    b = *(u16 *)&ct;
+    if (a == b) {
+        ka.from = PS2_ADDR(from);
+        ka.to = PS2_ADDR(to);
+        ka.flags = 1;
+        ka.radius = 500.0f;
+        if (func_0018D500(map, (u32 *)&ka) != 0) {
             func_0022B800((unsigned long long *)r, (unsigned long long *)to);
             return 1;
         }
-        func_0022A6B0((int)PS2_ADDR(pf), (int)PS2_ADDR(&cf));
-        return func_0022B3C0(pf, (unsigned long long *)r);
+        func_0022A6B0((int)PS2_ADDR(&w), (int)PS2_ADDR(&cf));
+        return func_0022B3C0((u8 *)&w, (unsigned long long *)r);
     }
-
     q.side = r[10];
-    q.from = cf;
-    q.to = ct;
-    if (func_0018F1E0(map, &q, &next, &kind) == 0) {
-        if (kind == 0)
-            return 0;
-        func_0022A900((int)PS2_ADDR(pf), (int)PS2_ADDR(&cf), kind);
-        return func_0022B3C0(pf, (unsigned long long *)r);
-    }
-    if (next == ct) {
-        if (func_0018D500(map, key) != 0) {
-            func_0022B800((unsigned long long *)r, (unsigned long long *)to);
-            return 1;
+    q.from = a;
+    q.to = b;
+    if (func_0018F1E0(map, &q, (u16 *)&next, &kind) != 0) {
+        if (*(u16 *)&next == b) {
+            kb.from = PS2_ADDR(from);
+            kb.to = PS2_ADDR(to);
+            kb.flags = 1;
+            kb.radius = 500.0f;
+            if (func_0018D500(map, (u32 *)&kb) != 0) {
+                func_0022B800((unsigned long long *)r, (unsigned long long *)to);
+                return 1;
+            }
+            func_0022A780((u8 *)&w, (u8 *)&q, (int)kind);
+            return func_0022B3C0((u8 *)&w, (unsigned long long *)r);
         }
-        func_0022A780(pf, (u8 *)&q, (int)kind);
-        return func_0022B3C0(pf, (unsigned long long *)r);
+        c = rt_cell(map, (u8 *)&cf);
+        need = g_0042A290[kind];
+        if (need < 0 || need >= 8 || (g_004251F0[0] & *(u8 *)PS2_PTR(need + 0x18 + c)) != 0)
+            return func_0022A9D0((u8 *)&w, (u8 *)&q, (u16 *)&next, (int)kind) != 0
+                   && func_0022B3C0((u8 *)&w, (unsigned long long *)r) != 0;
+        return 0;
     }
-    c = rt_cell(map, (u8 *)&cf);
-    need = RT_NEED(kind);
-    if (need >= 0 && need < 8 && (RT_MASK & *((u8 *)PS2_PTR(c) + need + 0x18)) == 0)
+    if (kind == 0)
         return 0;
-    if (func_0022A9D0(pf, (u8 *)&q, &next, (int)kind) == 0)
-        return 0;
-    return func_0022B3C0(pf, (unsigned long long *)r) != 0;
+    func_0022A900((int)PS2_ADDR(&w), (int)PS2_ADDR(&cf), kind);
+    return func_0022B3C0((u8 *)&w, (unsigned long long *)r);
 }
 
 /* 0x0022C950, 0x84 bytes. The distance between points a and b in the (x, z) plane (two floats
@@ -845,42 +1114,51 @@ float func_0022C950(const float *a, const float *b)
     return sqrtf(dx * dx + dz * dz);
 }
 
-/* 0x0022C9E0, 0x224 bytes. The next point of a route after cell entry `link` (PS2 address, +8 its
+/* 0x0022C9E0, 0x224 bytes, matching. The next point of a route after cell entry `link` (PS2 address, +8 its
  * cell) toward direction byte *dir (low nibble, high nibble): unless the cell is blocked (bit
  * array map + 0xA0 by cell record index, records 0x88 bytes from map + 0x50), the step table
  * (map + 0xF4, 0x80 bytes per entry) gives the step (bit 0 = possible, bits 1-3 = which of the
  * entry's step bytes); the step function (table 0x42A2E0) moves to the next cell, whose entry
  * (bits 4-6 of the step byte) goes to out[0] and that index to byte 6 of out. Returns 1 then,
  * else 0. */
+typedef struct { u8 lo : 4, hi : 4; } RtDir;
+typedef struct { u8 on : 1, idx : 3, w4 : 4; } RtTurn;
+typedef struct { ps2ptr fn; int arg; } RtMove;
+extern RtMove g_0042A2E0[];              /* the step functions, with their argument */
 int func_0022C9E0(u8 *map, int link, u8 *dir, int *out)
 {
-    u8 *l = (u8 *)PS2_PTR(link);
-    u16 cell_xy = *(u16 *)(l + 8), pos;
-    u32 cell = rt_cell(map, (u8 *)&cell_xy);
-    u8 *cr = (u8 *)PS2_PTR(cell);
-    u8 *base = (u8 *)PS2_PTR(U32(cr, 0));
-    u32 idx = (u32)((link - S32(cr, 4)) / 16) & 0xFF;
-    u32 k = (u32)(((int)cell - S32(map, 0x50)) / 0x88) & 0xFF;
-    u32 row = *(u16 *)(base + 0x1E) + idx;
-    u8 b, *e;
-    u32 step, next;
-    int (*fn)(u8 *, u8 *, u8 *, int);
+    RtCell xy;
+    RtCell pos;
+    u32 cell;
+    u8 *l;
+    u8 *base;
+    u32 idx;
+    u32 k;
+    u32 row;
+    RtTurn *t;
+    u8 *e;
+    u32 next;
+    RtMove *m;
 
+    l = (u8 *)PS2_PTR(link);
+    *(u16 *)&xy = *(u16 *)(l + 8);
+    cell = rt_cell(map, (u8 *)&xy);
+    base = (u8 *)PS2_PTR(U32(PS2_PTR(cell), 0));
+    idx = (u8)((link - S32(PS2_PTR(cell), 4)) / 16);
+    row = *(u16 *)(base + 0x1E) + idx;
+    k = (u8)(((int)cell - S32(map, 0x50)) / 0x88);
     if (((map[0xA0 + (k >> 3)] >> (k & 7)) & 1) != 0)
         return 0;
-    b = *((u8 *)PS2_PTR(U32(map, 0xF4)) + row * 0x80 + (*dir & 0xF) * 8 + (*dir >> 4));
-    if ((b & 1) == 0)
+    t = (RtTurn *)&((u8 (*)[16][8])PS2_PTR(U32(map, 0xF4)))[row][((RtDir *)dir)->lo][((RtDir *)dir)->hi];
+    if (t->on == 0)
         return 0;
-
-    pos = *(u16 *)(base + 4);
-    e = l + ((b >> 1) & 7) + 0xC;
-    step = e[0] & 0xF;
-    fn = (int (*)(u8 *, u8 *, u8 *, int))PS2_FUNC(*(u32 *)PS2_PTR(0x0042A2E0 + step * 8));
-    if (fn(map, (u8 *)&pos, (u8 *)&pos, *(int *)PS2_PTR(0x0042A2E4 + step * 8)) == 0)
-        next = 0;
-    else
-        next = rt_cell(map, (u8 *)&pos);
-    *((u8 *)out + 6) = (e[0] >> 4) & 7;
-    out[0] = S32(PS2_PTR(next), 4) + *((u8 *)out + 6) * 0x10;
+    e = l + t->idx + 0xC;
+    m = &g_0042A2E0[((RtStep *)e)->kind];
+    *(u16 *)&pos = *(u16 *)(base + 4);
+    next = ((int (*)(u8 *, u8 *, u8 *, int))PS2_FUNC(m->fn))(
+               map, (u8 *)&pos, (u8 *)&pos, m->arg) == 0
+           ? 0 : rt_cell(map, (u8 *)&pos);
+    ((u8 *)out)[6] = ((RtStep *)e)->w4;
+    out[0] = S32(PS2_PTR(next), 4) + ((u8 *)out)[6] * 0x10;
     return 1;
 }

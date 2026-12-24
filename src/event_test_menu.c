@@ -70,7 +70,7 @@ extern PadState g_00500700[2];
 #define pad1_ready() ((g_00500700[0].ready & 1) ? (g_00500700[0].connected & 1) == 1 : 0)
 #define PAD1_PRESSED() ((unsigned short)(pad1_ready() ? g_00500700[0].pressed : 0))
 #define PAD1_REPEAT() ((unsigned short)(pad1_ready() ? g_00500700[0].held : 0))
-#define FONT_COLOUR(c) (g_0056CCA4[0] = g_0056CCA4[1] = g_0056CCA4[2] = g_0056CCA4[3] = (c))
+#define FONT_COLOUR(c) (g_0056CCA4[3] = g_0056CCA4[2] = g_0056CCA4[1] = g_0056CCA4[0] = (c))
 
 #define ST_INT(s, o) (*(int *)((s) + (o)))
 #define ST_SHORT(s, o) (*(short *)((s) + (o)))
@@ -182,27 +182,24 @@ static inline void slide_step(Slide *w, u8 *anim)
     }
 }
 
-/* 0x003B0E40, 0x27C bytes. Draws the officer list. */
+/* 0x003B0E40, 0x27C bytes, matching. Draws the officer list. */
 void func_003B0E40(void)
 {
     u8 *s = func_003B2000();
-    short n = ST_SHORT(s, 0x5FC), shown = n > 9 ? 9 : n;
-    int i, x, y;
+    int n = ST_SHORT(s, 0x5FC), shown = n > 9 ? 9 : n;
+    int o, i, j, y, x;
 
     slide_step(&g_007BAEF0, func_002EE5B0());
-    for (i = 0, y = 0x58; i < 9; i++, y += 0x18) {
-        int o;
-
-        x = LINE_X(g_007BAEF0, i * 2);
-        if (x > 0x10)
-            x = 0x10;
-        o = ST_INT(s, 0x10 + (ST_SHORT(s, 0x5F6) + i) * 4);
+    for (i = 0, j = 0, y = 0x58; i < 9; i++, j += 2, y += 0x18) {
+        x = LINE_X(g_007BAEF0, j);
+        x = x > 0x10 ? 0x10 : x;
+        o = *(int *)(s + (ST_SHORT(s, 0x5F6) + i) * 4 + 0x10);
         func_002C80A0(x, y, 0, 0xB8, 0x18, 0x80, 0);
         func_003B0C70(o, i);
         if (i == ST_SHORT(s, 0x5F4))
             func_002C8500(x, ST_SHORT(s, 0x5F4) * 0x18 + 0x58, 0, 0xB8, 0x18, 0x80, 1);
     }
-    if (g_007BAEF0.flags & 1)
+    if (((struct { signed char on : 1; } *)&g_007BAEF0.flags)->on)
         func_001A3460(200, 0x50, 0, 0x10, 0xEA, 0x80, n, shown, ST_SHORT(s, 0x5F6), 1);
 }
 
@@ -442,7 +439,7 @@ void func_003B21A0(void)
 extern ps2ptr g_0045D7FC;                /* (small data) the sprite bank */
 #define BANK ((u8 *)PS2_PTR(g_0045D7FC))
 extern short g_0045B6A0[5][2];
-extern ps2ptr g_0043C5A8;
+extern ps2ptr g_0043C5A8[];
 
 void func_00383D80(u8 *p);
 void func_003B5480(int x, int y, int a, int w, int b, int c);
@@ -575,7 +572,7 @@ static inline int H2(int i)
     return v;
 }
 
-/* 0x003B24F0, 0x2E4 bytes. Draws the choices and the chosen one's arrows. */
+/* 0x003B24F0, 0x2E4 bytes, matching. Draws the choices and the chosen one's arrows. */
 void func_003B24F0(void)
 {
     u8 *g = func_00390940(), *s = func_003B2340();
@@ -586,26 +583,22 @@ void func_003B24F0(void)
     if (ST_INT(g, 0x8E6C) != 2)
         return;
     for (i = 0; i < 4; i++) {
-        int k = ST_INT(s, 4 + i * 4);
-
-        if (k == -1)
+        if (*(int *)(s + i * 4 + 4) == -1)
             continue;
-        WIN_ANIM(1.0f, s + 0xEC + i * 0x14, (short int *)((Slide *)b), &al, 0);
+        WIN_ANIM(1.0f, s + i * 0x14 + 0xEC, (short int *)((Slide *)b), &al, 0);
         if (ST_INT(s, 0x98) == 4 && i != 1)
             al = 0;
-        func_001ABE40(ST_PTR(g, 0x8EBC), func_003B23C0(k), b[0], b[1], 0, b[2], b[3], al, 1, 0);
+        func_001ABE40(ST_PTR(g, 0x8EBC), func_003B23C0(*(int *)(s + i * 4 + 4)), b[0], b[1], 0, b[2], b[3], al, 1, 0);
         if (i == 1)
-            lit = WIN_ANIM(1.0f, s + 0x9C + i * 0x14, (short int *)((Slide *)b), &al, 0);
+            lit = WIN_ANIM(1.0f, s + i * 0x14 + 0x9C, (short int *)((Slide *)b), &al, 0);
         else
-            WIN_ANIM(1.0f, s + 0x9C + i * 0x14, (short int *)((Slide *)b), &al, 0);
+            WIN_ANIM(1.0f, s + i * 0x14 + 0x9C, (short int *)((Slide *)b), &al, 0);
         if (ST_INT(s, 0x98) == 4 && i != 1)
             al = 0;
-        func_001ABE40(ST_PTR(g, 0x8EBC), k + 0xE, b[0], b[1], 0, b[2], b[3], al, 1, 0);
+        func_001ABE40(ST_PTR(g, 0x8EBC), *(int *)(s + i * 4 + 4) + 0xE, b[0], b[1], 0, b[2], b[3], al, 1, 0);
     }
     al = ST_INT(s, 0x98) == 4 ? 0 : 0x80;
-    if (lit == 0) {
-        ST_INT(s, 0x154) = 0;
-    } else {
+    if (lit != 0) {
         v = ST_INT(s, 0x154) + 1;
         if (v > 8)
             v = 8;
@@ -616,10 +609,12 @@ void func_003B24F0(void)
         }
         func_003B5480(ST_INT(s, 0x154) * 0x110 / 8 - 0x130, 0x52, 0, 0x110, al, 1);
         func_003B5480(ST_INT(s, 0x154) * 0x18A / 8 - 0x1AA, 0x86, 0, 0x18A, al, 1);
+    } else {
+        ST_INT(s, 0x154) = 0;
     }
     func_003B34A0(1);
     if (ST_INT(g, 0x8E6C) == 2)
-        func_001A7DC0((const char *)((u8 *)PS2_PTR(g_0043C5A8)), 0x80, 2);
+        func_001A7DC0((const char *)((u8 *)PS2_PTR(g_0043C5A8[0])), 0x80, 2);
 }
 
 /* 0x003B27E0, 0xC88 bytes, matching. Sets the windows' moves for mode +0x98: 4 open, 2 / 1 turn one way or
@@ -970,15 +965,15 @@ int func_003B5F70(void)
     return 0;
 }
 
-/* 0x003B6080, 0x184 bytes. Copies the marked officers (up to 4) into the four player slots. */
+/* 0x003B6080, 0x184 bytes, matching. Copies the marked officers (up to 4) into the four player slots. */
 void func_003B6080(void)
 {
-    u8 *s = func_003B5E90(), *r, *o;
-    int n = 0, k, i;
+    int k, i, n = 0;
+    u8 *s = func_003B5E90(), *r;
 
     func_0019FC30();
     for (k = 0; k < 8; k++) {
-        if (ST_INT(s, 0x634 + k * 4) == 0)
+        if (*(int *)(s + k * 4 + 0x634) == 0)
             continue;
         r = s + k * 0x24;
         func_0019FBC0(n)[4] = r[0x518];
@@ -989,18 +984,15 @@ void func_003B6080(void)
         *(int *)func_0019FBC0(n) = ST_INT(r, 0x514);
         func_0019FBC0(n)[8] = r[0x51C];
         func_0019FBC0(n)[9] = r[0x51D];
-        for (i = 0; i < 5; i++) {
-            o = func_0019FBC0(n);
-            o[i + 0xE] = r[i + 0x522];
-        }
+        for (i = 0; i < 5; i++)
+            (func_0019FBC0(n) + i)[0xE] = (r + i)[0x522];
         func_0019FBC0(n)[10] = r[0x51E];
         func_0019FBC0(n)[0xB] = r[0x51F];
         func_0019FBC0(n)[0xC] = r[0x520];
-        o = func_0019FBC0(n);
+        func_0019FBC0(n)[0xD] = r[0x521];
         n++;
-        o[0xD] = r[0x521];
         if (n > 3)
-            return;
+            break;
     }
 }
 
@@ -1087,7 +1079,7 @@ void func_003B6620(void)
     char t[0x100];
 
     if (ST_INT(s, 0x71C) == 0) {
-        g_0056CCC8[0] = g_0056CCC8[1] = g_0056CCC8[2] = g_0056CCC8[3] = 0x80;
+        g_0056CCC8[3] = g_0056CCC8[2] = g_0056CCC8[1] = g_0056CCC8[0] = 0x80;
         func_001204B0(t, (char *)PS2_PTR(g_0043C31C[0]));
         func_001AE9F0(1, t, 1);
         func_001AFC50(1);
@@ -1236,7 +1228,7 @@ void func_003B6E80(void)
         func_00102EC0(ST_PTR(s, 0x28));
         ST_PTR_SET(s, 0x28, 0);
     }
-    g_0056CCC8[0] = g_0056CCC8[1] = g_0056CCC8[2] = g_0056CCC8[3] = 0x80;
+    g_0056CCC8[3] = g_0056CCC8[2] = g_0056CCC8[1] = g_0056CCC8[0] = 0x80;
 }
 
 /* 0x003B6F20, 0x164 bytes, matching. The ending's message (by how the game was won). */
@@ -1292,7 +1284,7 @@ void func_003B7090(void)
     u8 *s = func_003B5E90();
     int on = ST_INT(s, 0x654) == ST_INT(s, 0x658);   /* the cursor is on "end" */
 
-    g_0056CCC8[0] = g_0056CCC8[1] = g_0056CCC8[2] = g_0056CCC8[3] = 0x80;
+    g_0056CCC8[3] = g_0056CCC8[2] = g_0056CCC8[1] = g_0056CCC8[0] = 0x80;
     func_003F0EC0(PS2_ADDR(ST_PTR(s, 0x24)), PS2_ADDR(ST_PTR(s, 0x28)), s + 0x514);
     func_003B4720(0x10, 0x11C, 0, 1);
     if (on)
@@ -1334,7 +1326,7 @@ void func_003B7210(void)
 
     if ((u32)func_00327C80() < 0x640) {
         if (s[0x1C8] == 0) {
-            g_0056CCC8[0] = g_0056CCC8[1] = g_0056CCC8[2] = g_0056CCC8[3] = 0x80;
+            g_0056CCC8[3] = g_0056CCC8[2] = g_0056CCC8[1] = g_0056CCC8[0] = 0x80;
             func_001204B0(t, (const char *)(func_00390760(0x7F)));
             func_001AE9F0(1, t, 1);
             func_001AFC50(1);
@@ -1519,7 +1511,7 @@ int func_003B7350(void)
             g_0045D880.current = g_0045D880.return_to;
             g_0045D880.return_to = g_0045D880.requested;
         }
-        g_0056CCC8[0] = g_0056CCC8[1] = g_0056CCC8[2] = g_0056CCC8[3] = 0x80;
+        g_0056CCC8[3] = g_0056CCC8[2] = g_0056CCC8[1] = g_0056CCC8[0] = 0x80;
         if (s[0] != 0x17)
             func_0017E010(0x30);
         break;
@@ -1541,47 +1533,53 @@ int func_003B7A30(int p)
     return func_0030B090(p) >= func_0030ACE0(p);
 }
 
-/* 0x003B7AD0, 0x21C bytes. The ending's picture set by the player's officer and his kind. */
+/* 0x003B7AD0, 0x21C bytes, matching. The ending's picture set by the player's officer and his kind. */
+extern u8 g_00669D60[];
+static inline u8 *custom_rec(int i) { return g_00669D60 + 0x24C + i * 0x38; }
+#define custom_used(i) custom_rec(i)[0x1B]
 u8 func_003B7AD0(void)
 {
     int o = ST_INT(func_003B5E90(), 0x724);
-    int k = func_002F68E0(o), custom = 0;
+    int k = func_002F68E0(o);
+    u8 v = 0;
+    int custom = 0;
 
-    if (o >= 400 && o < 0x19F && g_00669FC7[o - 400][0] == 1)
+    if (o >= 400 && o < 0x19F && custom_used(o - 400) == 1)
         custom = 1;
-    if (k == 3) {
-        if (o == func_00337A10(6) || o == func_00337A10(0x1A) || o == func_00337A10(7) || custom)
-            return 5;
-        if (o == func_00337A10(0xF))
-            return 8;
-        if (o == func_00337A10(0xAB))
-            return 8;
-        if (o == func_00337A10(0xAE))
-            return 8;
-        if (o == func_00337A10(0xAF))
-            return 8;
-        return 9;
-    }
-    if (k == 1) {
-        if (o == func_00337A10(6) || o == func_00337A10(0x1A) || o == func_00337A10(7) || custom)
-            return 5;
-        if (o == func_00337A10(2))
-            return 6;
-        return 7;
-    }
-    if (k == 2) {
-        if (o == func_00337A10(0xC) || o == func_00337A10(0x12) || custom)
-            return 3;
-        return 4;
-    }
-    if (k == 0) {
+    switch (k) {
+    case 0:
         if (o == func_00337A10(0x14C) || o == func_00337A10(0x14D))
-            return 0;
-        if (custom)
-            return 1;
-        return 2;
+            v = 0;
+        else if (custom)
+            v = 1;
+        else
+            v = 2;
+        break;
+    case 2:
+        if (o == func_00337A10(0xC) || o == func_00337A10(0x12) || custom)
+            v = 3;
+        else
+            v = 4;
+        break;
+    case 1:
+        if (o == func_00337A10(6) || o == func_00337A10(0x1A) || o == func_00337A10(7) || custom)
+            v = 5;
+        else if (o == func_00337A10(2))
+            v = 6;
+        else
+            v = 7;
+        break;
+    case 3:
+        if (o == func_00337A10(6) || o == func_00337A10(0x1A) || o == func_00337A10(7) || custom)
+            v = 5;
+        else if (o == func_00337A10(0xF) || o == func_00337A10(0xAB) || o == func_00337A10(0xAE) ||
+                 o == func_00337A10(0xAF))
+            v = 8;
+        else
+            v = 9;
+        break;
     }
-    return 0;
+    return v;
 }
 
 /* 0x003B7CF0, 0x1B4 bytes, matching. The ending's title (0xD-0x15) by the player's posts and kin. */

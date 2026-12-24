@@ -4035,7 +4035,7 @@ int func_00305ED0(int f, int large, int *r, int n, int *mark, int total, int hav
     return idx;
 }
 
-/* 0x00306140, 0x3DC bytes. Force `f`'s region with officers to spare, one of them needed in
+/* 0x00306140, 0x3DC bytes, matching. Force `f`'s region with officers to spare, one of them needed in
  * group `l` (`m`): inside regions first, then (large forces) second-line ones, then the most
  * officers, then the most troops; 0x19 for none. */
 #pragma push
@@ -4086,20 +4086,8 @@ int func_00306140(int f, int large, int *r, int n, int *mark, int total, int hav
         } else if (v == top) {
             int a, b;
 
-            if (large != 0) {
-                if (mark[best] != 2)
-                    a = 0;
-                else
-                    a = 10;
-            } else
-                a = 0;
-            if (large != 0) {
-                if (*p != 2)
-                    b = 0;
-                else
-                    b = 10;
-            } else
-                b = 0;
+            a = (large != 0 && mark[best] == 2) ? 10 : 0;
+            b = (large != 0 && *p == 2) ? 10 : 0;
 
             if (a < b) {
                 best = g;
@@ -4148,14 +4136,42 @@ int func_00306520(u32 *l, int n)
     return r;
 }
 
-/* 0x003065A0, 0x3D0 bytes. Balances the roles in force `f`'s regions: when one role group's
+/* The first generic officer (func_002F3F20 = 0) of `o`, `n` for none. */
+static inline int first_generic(u32 *o, int n)
+{
+    int r = n;
+    int j;
+
+    for (j = 0; j < n; j++) {
+        if (func_002F3F20(o[j]) == 0) {
+            r = j;
+            break;
+        }
+    }
+    return r;
+}
+
+#pragma push
+#pragma opt_dead_assignments off
+/* 0x003065A0, 0x3D0 bytes, matching. Balances the roles in force `f`'s regions: when one role group's
  * officers have more than twice the other's soldiers, a generic officer changes role (then
  * again for regions with a lopsided count of officers). */
 void func_003065A0(int f)
 {
-    int reg[28], nr, a, b, k, x, y, j;
-    u32 *o = func_002F7B10(), *o2 = o + 6;
+    int reg[28];
+    int nr;
+    int k;
+    int j;
+    int a;
+    int b;
+    int x;
+    int y;
+    int idx;
+    u32 *o;
+    u32 *o2;
 
+    o = func_002F7B10();
+    o2 = o + 6;
     nr = func_002FB320(f, reg);
     for (k = 0; k < nr; k++) {
         a = func_002F7D90(0, (int (*)(u32, int, int))func_002F80C0, reg[k], 0, 1, 0);
@@ -4173,12 +4189,9 @@ void func_003065A0(int f)
         if (y * 2 < x) {
             func_002FCD70(o, a);
             func_002FCD70(o2, b);
-            for (j = 0; j < a; j++) {
-                if (func_002F3F20(o[j]) == 0)
-                    break;
-            }
-            if (j < a) {
-                func_002F3CF0(o[j], 1);
+            idx = first_generic(o, a);
+            if (idx < a) {
+                func_002F3CF0(o[idx], 1);
                 func_002F3CF0(o2[b - 1], 2);
             }
         } else if (x * 2 < y) {
@@ -4187,14 +4200,13 @@ void func_003065A0(int f)
             if (a < 3) {
                 func_002F3CF0(o2[0], 2);
             } else {
-                int last = a;
-
+                idx = a;
                 for (j = 0; j < a; j++) {
                     if (func_002F3F20(o[j]) == 0)
-                        last = j;
+                        idx = j;
                 }
-                if (last < a) {
-                    func_002F3CF0(o[last], 1);
+                if (idx < a) {
+                    func_002F3CF0(o[idx], 1);
                     func_002F3CF0(o2[0], 2);
                 }
             }
@@ -4203,14 +4215,13 @@ void func_003065A0(int f)
     for (k = 0; k < nr; k++) {
         a = func_002F7D90(0, (int (*)(u32, int, int))func_002F80C0, reg[k], 0, 1, 0);
         b = func_002F7D90(6, (int (*)(u32, int, int))func_002F8110, reg[k], 0, 0, 0);
-        if (a <= 1 && b <= 1)
+        if (a <= 1 && b < 2)
             continue;
         if (b * 2 < a) {
-            int idx = a;
-
             func_002FCD70(o, a);
+            idx = a;
             for (j = 0; j < a; j++) {
-                if (func_002F3F20(o[a - 1 - j]) == 0)
+                if (func_002F3F20(*(o + a - j - 1)) == 0)
                     idx = a - j - 1;
             }
             if (idx < a)
@@ -4221,6 +4232,7 @@ void func_003065A0(int f)
         }
     }
 }
+#pragma pop
 
 /* 0x00306970, 0x2FC bytes. A computer force's officer moves at the start of its turn: regions
  * marked, its leader moved back, then each region lacking officers gets them from the region
@@ -4904,13 +4916,13 @@ int func_00308500(void)
         func_00307F00();
         break;
     case 1: func_00307F50(); break;
-    case 2: func_00308470(); break;
     case 3: func_00308050(); break;
     case 4: func_003081E0(); break;
     case 5: func_003083C0(); break;
     case 6: func_003082D0(); break;
     case 7: func_00308420(); break;
     case 8: func_003084A0(); break;
+    case 2: func_00308470(); break;
     case 9: r = 0; break;
     }
     return r;
@@ -5559,24 +5571,32 @@ int func_0030A030(int f, int to)
 /* The order value of officer `i` for func_0030A2C0: leaders, then named ones, then level. */
 static inline int officer_rank(int i)
 {
-    int r = (func_002F3DC0(i) == 3 ? 100000 : 0) + (i < 0x2B ? 10000 : 0);
+    int r, q;
+    r = func_002F3DC0(i) == 3 ? 100000 : 0;
+    q = i < 0x2B ? 10000 : 0;
+    r += q;
 
     r += func_002F41E0(i) * 10;
     return r;
 }
 
-/* 0x0030A2C0, 0x1A8 bytes. Sorts officers `l` (`n`) by rank, highest first (ties at random). */
+/* 0x0030A2C0, 0x1A8 bytes, matching. Sorts officers `l` (`n`) by rank, highest first (ties at random). */
 void func_0030A2C0(u32 *l, int n)
 {
-    int x, y;
+    int b;
+    int x;
+    int y;
+    int a;
+    int va;
+    int vb;
 
     for (x = 0; x < n; x++) {
-        int a = l[x];
-        int va = officer_rank(a);
+        a = l[x];
+        va = officer_rank(a);
 
         for (y = x + 1; y < n; y++) {
-            int b = l[y];
-            int vb = officer_rank(b);
+            b = l[y];
+            vb = officer_rank(b);
 
             if (va < vb || (va == vb && func_0030CB50(0x32) != 0)) {
                 l[x] = b;

@@ -751,14 +751,14 @@ static inline void view_init(u8 *v, int x, int y)
 {
     *(u16 *)(v + 0) = x;
     *(u16 *)(v + 6) = 0;
-    *(u16 *)(v + 0xE) = 0;
-    *(u16 *)(v + 8) = x;
-    *(u16 *)(v + 4) = 0;
-    *(u16 *)(v + 0xA) = y;
     *(u16 *)(v + 0xC) = 0;
-    v[0x13] = 0;
+    *(u16 *)(v + 8) = x;
+    *(u16 *)(v + 0xE) = 0;
     *(u16 *)(v + 2) = y;
+    *(u16 *)(v + 4) = 0;
     v[0x12] = 0;
+    *(u16 *)(v + 0xA) = y;
+    v[0x13] = 0;
     v[0x10] = 0x80;
     v[0x11] = 0x80;
 }
@@ -2846,7 +2846,7 @@ u8 func_0037CAE0(const u8 *text)
  * name parts' lengths (at most 7). */
 void func_0037CB00(void)
 {
-    u32 *p = (u32 *)func_003766C0();              /* (accessor 0x003766E0: the same block) */
+    u32 *p = (u32 *)func_003766E0();              /* (the same block as 0x003766C0) */
     int i;
 
     p[0] = 0;

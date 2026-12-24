@@ -34,7 +34,7 @@ extern int g_0045D0E0[2];                 /* (small data) */
 extern int g_0041CBA0[];
 extern int g_0041CBD0[0xD];
 extern int g_0056CCA4[4];
-extern float g_0056CCC0, g_0056CCC4;
+extern float g_0056CCC0[], g_0056CCC4[];
 extern char g_0045C480[];                /* "%s%s"? */
 
 void func_0011ED38(void *p, int v, int n);
@@ -72,20 +72,26 @@ void func_003D3C60(void)
         func_00376100(1, g_0041CBA0[*(int *)(s + 0xB0)], -1);
 }
 
-/* 0x003D3CD0, 0x170 bytes. Draws `a` then `b` in width 0x98 at size `size`, colour `col`. */
+/* 0x003D3CD0, 0x170 bytes, matching. Draws `a` then `b` in width 0x98 at size `size`, colour `col`. */
 void func_003D3CD0(char *b, char *a, int x, int y, int al, int size, int col)
 {
     char t[0x100];
 
     func_0011ED38(t, 0, 0xFF);
     func_001204B0(t, g_0045C480, a, b);
-    g_0056CCC0 = (float)size;
-    g_0056CCC4 = (float)size;
-    FONT_COLOUR(col);
+    g_0056CCA4[0] = col;
+    g_0056CCA4[1] = col;
+    g_0056CCA4[2] = col;
+    g_0056CCA4[3] = col;
+    g_0056CCC0[0] = (float)(u32)size;
+    g_0056CCC4[0] = (float)(u32)size;
     func_00146B40((const unsigned char *)(t), x, y, 0x98, size, al, 0);
-    g_0056CCC0 = 16.0f;
-    g_0056CCC4 = 16.0f;
-    FONT_COLOUR(5);
+    g_0056CCC0[0] = 16.0f;
+    g_0056CCC4[0] = 16.0f;
+    g_0056CCA4[0] = 5;
+    g_0056CCA4[1] = 5;
+    g_0056CCA4[2] = 5;
+    g_0056CCA4[3] = 5;
 }
 
 /* 0x003D3E40, 0x140 bytes, matching. A stat `v` as a gauge fraction (kinds 0/1 out of 350, 2/3 out of 250);
@@ -155,25 +161,33 @@ void func_003D4C70(int x, int y, int alpha)
     func_003D3B50(x + 0xA4, y + 4, 1, 0x40, 0x40, s[0x2E]);
 }
 
-/* 0x003D58F0, 0x1CC bytes. Draws the ten slot buttons of the list page. */
+/* 0x003D58F0, 0x1CC bytes, matching. Draws the ten slot buttons of the list page. */
 void func_003D58F0(void)
 {
     u8 *s = func_003766C0();
-    int cur = *(int *)(s + 0x30), k;
+    int *w = (int *)(s + 0x30);
+    int rows[13] = { 7, 9, 11, 8, 10, 12, 0, 1, 2, 3, 4, 5, 6 };
     short xy[4];                        /* (func_001AE550 writes a whole rectangle) */
     u8 al;
+    int cur;
+    int x, y;
+    int k, i;
 
+    cur = w[0];
     for (k = 0; k < 10; k++) {
-        func_001AE550(1.0f, (int *)(s + 0xAB0 + k * 0x14), xy, &al, 0);
-        if (cur == k + *(int *)(s + 0x34))
-            func_002C8500(xy[0], xy[1], 0, 0x50, 0x18, al, 1);
+        func_001AE550(1.0f, (int *)(s + k * 0x14 + 0xAB0), xy, &al, 0);
+        x = xy[0];
+        y = xy[1];
+        i = k + w[1];
+        if (cur == i)
+            func_002C8500(x, y, 0, 0x50, 0x18, al, 1);
         else
-            func_002C80A0(xy[0], xy[1], 0, 0x50, 0x18, al, 1);
-        func_001ABEA0(func_00376810(), 0xF, xy[0] + 0x10, xy[1], 0, 0x30, 0x18, 0,
-                      g_0041CBD0[k + *(int *)(s + 0x34)] * 0x18, 0x30, 0x18, al, 1, 0);
+            func_002C80A0(x, y, 0, 0x50, 0x18, al, 1);
+        func_001ABEA0(func_00376810(), 0xF, x + 0x10, y, 0, 0x30, 0x18, 0, rows[i] * 0x18, 0x30, 0x18, al,
+                      1, 0);
     }
     if (*(int *)(s + 0x9A4) == 3)
-        func_001A3460(0x58, 0x48, 0, 0x10, 0xF0, al, 0xD, 10, *(int *)(s + 0x34), 1);
+        func_001A3460(0x58, 0x48, 0, 0x10, 0xF0, al, 0xD, 10, w[1], 1);
 }
 
 /* 0x003D5AC0, 0x198 bytes, matching. Draws the ten colour buttons, the chosen one framed. */
@@ -281,72 +295,120 @@ void func_003D5080(int x, int y, int w, int h, int alpha);
 void func_003D5F60(int x, int y, int w, int h, int alpha);
 void func_003D6510(void);
 
-/* 0x003D5C60, 0x2FC bytes. The weapon list page (scroll bar length by weapon kind). */
+/* 0x003D5C60, 0x2FC bytes, matching. The weapon list page (scroll bar length by weapon kind). */
 void func_003D5C60(void)
 {
     u8 *s = func_003766C0();
-    int kind = *(int *)(s + 0x41C), n = 0;
-    const int *rows = 0;                 /* the original leaves it unset for other kinds */
+    int *w = (int *)(s + 0x40);
+    /* the weapons shown for the kinds that have 16, 18 and 15 of them */
+    int rows16[16] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
+    int rows18[18] = { 0, 1, 2, 4, 0x10, 5, 6, 0x11, 7, 8, 9, 10, 0x12, 12, 0x13, 14, 0x14, 15 };
+    int rows15[15] = { 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15 };
     short xy[4];
     u8 al;
-    int k;
+    int *r;
+    int n;
+    int cur, top;
+    int x, y;
+    int k, i;
 
-    if (kind == 0x30 || kind == 0x21 || kind == 0x20 || kind == 0x1F || kind == 0x1E
-        || kind == 0x1D || kind == 0x1C) {
-        n = 0xF;
-        rows = g_0041CCA0.v;
-    } else if (kind == 0x38 || kind == 0x37 || kind == 0x36) {
-        n = 0x12;
-        rows = g_0041CC50.v;
-    } else if (kind == 0x35 || kind == 0x34 || kind == 0x33) {
-        n = 0x10;
-        rows = g_0041CC10.v;
+#ifdef SW2E_PC
+    r = rows15;             /* the original leaves both unset for other kinds */
+    n = 0;
+#endif
+    cur = w[0];
+    top = w[1];
+    switch (*(int *)(s + 0x41C)) {
+    case 0x33:
+    case 0x34:
+    case 0x35:
+        n = 16;
+        r = rows16;
+        break;
+    case 0x36:
+    case 0x37:
+    case 0x38:
+        n = 18;
+        r = rows18;
+        break;
+    case 0x1C:
+    case 0x1D:
+    case 0x1E:
+    case 0x1F:
+    case 0x20:
+    case 0x21:
+    case 0x30:
+        n = 15;
+        r = rows15;
+        break;
     }
     for (k = 0; k < 10; k++) {
-        func_001AE550(1.0f, (int *)(s + 0xAB0 + k * 0x14), xy, &al, 0);
-        if (*(int *)(s + 0x40) == k + *(int *)(s + 0x44))
-            func_002C8500(xy[0], xy[1], 0, 0x88, 0x18, al, 1);
+        func_001AE550(1.0f, (int *)(s + k * 0x14 + 0xAB0), xy, &al, 0);
+        x = xy[0];
+        y = xy[1];
+        i = k + top;
+        if (cur == i)
+            func_002C8500(x, y, 0, 0x88, 0x18, al, 1);
         else
-            func_002C80A0(xy[0], xy[1], 0, 0x88, 0x18, al, 1);
-        func_001ABEA0(func_00376810(), 0x27, xy[0] + 0x10, xy[1], 0, 0x68, 0x18, 0,
-                      rows != 0 ? rows[k + *(int *)(s + 0x44)] * 0x18 : 0, 0x68, 0x18, al, 1, 0);
+            func_002C80A0(x, y, 0, 0x88, 0x18, al, 1);
+        func_001ABEA0(func_00376810(), 0x27, x + 0x10, y, 0, 0x68, 0x18, 0, r[i] * 0x18, 0x68, 0x18, al,
+                      1, 0);
     }
     if (*(int *)(s + 0x9A4) == 3)
-        func_001A3460(0x90, 0x48, 0, 0x10, 0xF0, al, n, 10, *(int *)(s + 0x44), 1);
+        func_001A3460(0x90, 0x48, 0, 0x10, 0xF0, al, n, 10, top, 1);
 }
 
-/* 0x003D67F0, 0x3A4 bytes. The skill list page. */
+/* 0x003D67F0, 0x3A4 bytes, matching. The skill list page. */
 void func_003D67F0(void)
 {
     u8 *s = func_003766C0();
-    int kind = *(int *)(s + 0x424), n;
+    int *w = (int *)(s + 0x5C);
+    /* the skills shown for weapon kinds 2 / 0x15, 7 / 0xF and the others */
+    int rows2[12] = { 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12 };
+    int rows7[12] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };
+    int rows[11] = { 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11 };
     short xy[4];
     u8 al;
+    int y;
+    int x;
+    int cur;
     int k;
+    int *r = rows;
+    int n;
+    int top;
+    int i;
 
-    const int *rows;
-
-    if (kind == 0xF || kind == 7) {
-        n = 0xC;
-        rows = g_0041CE10;
-    } else if (kind == 0x15 || kind == 2) {
-        n = 0xC;
-        rows = g_0041CDE0;
-    } else {
-        n = 0xB;
-        rows = g_0041CE40;
+    switch (*(int *)(s + 0x424)) {
+    case 2:
+    case 0x15:
+        n = 12;
+        r = rows2;
+        break;
+    case 7:
+    case 0xF:
+        n = 12;
+        r = rows7;
+        break;
+    default:
+        n = 11;
+        break;
     }
+    cur = w[0];
+    top = w[1];
     for (k = 0; k < 10; k++) {
-        func_001AE550(1.0f, (int *)(s + 0xAB0 + k * 0x14), xy, &al, 0);
-        if (*(int *)(s + 0x5C) == k + *(int *)(s + 0x60))
-            func_002C8500(xy[0], xy[1], 0, 0x68, 0x18, al, 1);
+        func_001AE550(1.0f, (int *)(s + k * 0x14 + 0xAB0), xy, &al, 0);
+        x = xy[0];
+        y = xy[1];
+        i = k + top;
+        if (cur == i)
+            func_002C8500(x, y, 0, 0x68, 0x18, al, 1);
         else
-            func_002C80A0(xy[0], xy[1], 0, 0x68, 0x18, al, 1);
-        func_001ABEA0(func_00376810(), 0x24, xy[0] + 0x10, xy[1], 0, 0x48, 0x18, 0,
-                      rows[k + *(int *)(s + 0x60)] * 0x18, 0x48, 0x18, al, 1, 0);
+            func_002C80A0(x, y, 0, 0x68, 0x18, al, 1);
+        func_001ABEA0(func_00376810(), 0x24, x + 0x10, y, 0, 0x48, 0x18, 0, r[i] * 0x18, 0x48, 0x18, al,
+                      1, 0);
     }
     if (*(int *)(s + 0x9A4) == 3)
-        func_001A3460(0x70, 0x48, 0, 0x10, 0xF0, al, n, 10, *(int *)(s + 0x60), 1);
+        func_001A3460(0x70, 0x48, 0, 0x10, 0xF0, al, n, 10, top, 1);
 }
 
 /* 0x003D6BA0, 0x12C bytes, matching. A page of seven buttons (labels one 0x18 row each). */
@@ -431,32 +493,46 @@ void func_003D6E00(void)
 #undef ANIM_1
 }
 
-/* 0x003D7400, 0x270 bytes. The two weapon slots and the OK button. */
+/* 0x003D7400, 0x270 bytes, matching. The two weapon slots and the OK button. */
 void func_003D7400(void)
 {
     u8 *s = func_003766C0();
-    int cur = *(int *)(s + 0x88), k, spr, ic;
     short xy[4];
     u8 al;
+    u8 *o;
+    int cur;
+    int k;
+    int x, y;
+    int v;
 
+    cur = *(int *)(s + 0x88);
+    o = s + 0x404;
     for (k = 0; k < 2; k++) {
-        func_001AE550(1.0f, (int *)(s + 0x9E8 + k * 0x14), xy, &al, 0);
+        func_001AE550(1.0f, (int *)(s + k * 0x14 + 0x9E8), xy, &al, 0);
+        x = xy[0];
+        y = xy[1];
         if (cur == k) {
-            func_002C8500(xy[0], xy[1], 0, 0xAC, 0x28, al, 1);
-            spr = 0x1B;
+            func_002C8500(x, y, 0, 0xAC, 0x28, al, 1);
+            v = 0x1B;
         } else {
-            func_002C80A0(xy[0], xy[1], 0, 0xAC, 0x28, al, 1);
-            spr = 0x1C;
+            func_002C80A0(x, y, 0, 0xAC, 0x28, al, 1);
+            v = 0x1C;
         }
-        func_001ABEA0(func_00376810(), spr, xy[0] + 0x10, xy[1] + 0x10, 0, 0x5E, 0x18, 0, 0, 0x5e, 0x18, al, 1, 0);
-        ic = k == 0 ? s[0x433] : s[0x434];
-        func_001ABEA0(func_00376810(), 0x22, xy[0] + 0x78, xy[1] + 3, 0, 0x20, 0x20, 0, 0, 0x20, 0x20, al, 1, 0);
-        func_003D3F80(xy[0] + 0x78, xy[1] + 3, al, 1, ic, 0);
+        func_001ABEA0(func_00376810(), v, x + 0x10, y + 0x10, 0, 0x5E, 0x18, 0, k * 0x18, 0x5E, 0x18, al, 1,
+                      0);
+        if (k == 0)
+            v = o[0x2F];
+        else
+            v = o[0x30];
+        func_001ABEA0(func_00376810(), 0x22, x + 0x78, y + 3, 0, 0x20, 0x20, 0, 0, 0x20, 0x20, al, 1, 0);
+        func_003D3F80(x + 0x78, y + 3, al, 1, v, 0);
     }
     func_001AE550(1.0f, (int *)(s + 0xA10), xy, &al, 0);
     if (cur == 2 && *(int *)(s + 0x9A4) == 3) {
-        func_002C6040(-0x3C, xy[1] - 4, 0x100, 0x20, 1, al);
-        func_003B4DE0(xy[0], xy[1], 0, al, 1, 1, 0);
+        x = xy[0];
+        y = xy[1];
+        func_002C6040(-0x3C, y - 4, 0x100, 0x20, 1, al);
+        func_003B4DE0(x, y, 0, al, 1, 1, 0);
     } else {
         func_003B4DE0(xy[0], xy[1], 0, al, 1, 0, 0);
     }

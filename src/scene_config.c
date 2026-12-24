@@ -308,11 +308,234 @@ extern u8 g_004290F8[];          /* layout data of the options menu window */   
 void func_001204B0(char *dst, const char *src);
 void func_0017DF10(void);
 static void func_001E3300(void *data);
-void func_001E33D0(int value, void *data);
-void func_001E3500(void *data);
 void func_002B9CC0(int page);
 int func_002EFBB0(void);
 void func_002EFB40(void);
+
+extern int g_0040CC20[8];               /* offset of each button-map entry in a PadConfig */
+
+#define PAD_MAP(pad, i) (((u8 *)&g_00669D8C[pad])[g_0040CC20[i]])
+
+/* 0x001E3300, 0xCC bytes, matching. Copies the live display settings into `out`. */
+static void func_001E3300(void *out)
+{
+    DisplaySettings *d = out;
+
+    d->mode = g_00669DB0.mode;
+    if (g_00669DB0.off_11)
+        d->option_11 = 0;
+    else
+        d->option_11 = 1;
+    if (g_00669DB0.on_12)
+        d->option_12 = 1;
+    else
+        d->option_12 = 0;
+    if (g_00669DB0.option_13 == 0)
+        d->option_13 = 1;
+    else
+        d->option_13 = 0;
+    d->value_14 = g_00669D9C;
+    d->saved_x = (signed char)g_00669DB5;
+    d->saved_y = (signed char)g_00669DB6;
+    d->x = (signed char)g_00669DB5;
+    d->y = (signed char)g_00669DB6;
+}
+
+/* 0x001E33D0, 0x12C bytes, matching. Copies the live settings of pad `pad` (0 or 1) into `out`. */
+static void func_001E33D0(int pad, void *out)
+{
+    PadSettings *p = out;
+
+    if (g_00669D8C[pad].flags.off_20)
+        p->option_20 = 0;
+    else
+        p->option_20 = 1;
+    if (g_00669D8C[pad].flags.on_21 == 0)
+        p->option_21 = 0;
+    else
+        p->option_21 = 1;
+    if (g_00669D8C[pad].flags.off_22)
+        p->option_22 = 0;
+    else
+        p->option_22 = 1;
+    p->slots[0] = PAD_MAP(pad, 0);
+    p->slots[1] = PAD_MAP(pad, 1);
+    p->slots[2] = PAD_MAP(pad, 2);
+    p->slots[3] = PAD_MAP(pad, 3);
+    p->slots[4] = PAD_MAP(pad, 4);
+    p->slots[5] = PAD_MAP(pad, 5);
+    p->slots[6] = PAD_MAP(pad, 6);
+    p->slots[7] = PAD_MAP(pad, 7);
+}
+
+/* 0x001E3500, 0x58 bytes, matching. Copies the live sound settings into `out` (6 bytes, see page 7). */
+static void func_001E3500(void *out)
+{
+    u8 *s = out;
+
+    s[0] = g_00669DB1.output;
+    s[1] = g_00669DB2;
+    s[2] = g_00669DB3;
+    s[3] = g_00669DB4;
+    s[4] = 0x2D;                                /* sound test: first track shown */
+    s[5] = g_00669DB1.option;
+}
+
+/* 0x001E3560, 0x16C bytes, matching. Writes display settings back and applies the screen offset. */
+static void func_001E3560(void *in)
+{
+    DisplaySettings *d = in;
+
+    g_00669DB0.mode = d->mode;
+    if (d->option_11 == 0)
+        g_00669DB0.off_11 = 1;
+    else
+        g_00669DB0.off_11 = 0;
+    if (d->option_12 == 1)
+        g_00669DB0.on_12 = 1;
+    else
+        g_00669DB0.on_12 = 0;
+    if (d->option_13 == 0)
+        g_00669DB0.option_13 = 1;
+    else
+        g_00669DB0.option_13 = 0;
+    g_00669D9C = d->value_14;
+    {
+        int x = d->x;
+        int y = d->y;
+        g_00669DB5 = x;
+        g_00669DB6 = y;
+    }
+    func_00100ED0(&d->x, &d->y);
+}
+
+/* 0x001E36D0, 0x10C bytes, matching. Non-zero when `in` differs from the live display settings (the screen
+ * offset is not compared). */
+static int func_001E36D0(void *in)
+{
+    DisplaySettings *d = in;
+
+    if (d->mode != g_00669DB0.mode)
+        return 1;
+    if (d->option_11 == 0) {
+        if (g_00669DB0.off_11 == 0)
+            return 1;
+    } else if (g_00669DB0.off_11 != 0) {
+        return 1;
+    }
+    if (d->option_12 == 1) {
+        if (g_00669DB0.on_12 == 0)
+            return 1;
+    } else if (g_00669DB0.on_12 != 0) {
+        return 1;
+    }
+    if (d->option_13 == 0) {
+        if (g_00669DB0.option_13 != 1)
+            return 1;
+    } else if (g_00669DB0.option_13 != 0) {
+        return 1;
+    }
+    return 0;
+}
+
+/* 0x001E37E0, 0x210 bytes. Writes the settings of pad `pad` back and applies them. */
+static void func_001E37E0(int pad, void *in)
+{
+    PadSettings *p = in;
+    int off22;
+    int on21;
+    int off20;
+    PadState *state;
+    int vibration;
+    PadFlags *flags;
+    int port;                                   /* (unset unless pad is 0 or 1, as in the original) */
+
+    vibration = 0;
+    if (p->option_20 != 0)
+        vibration = 1;
+    off20 = p->option_20 == 0;
+    on21 = p->option_21 != 0;
+    off22 = p->option_22 == 0;
+    if (pad == 0)
+        port = 0;
+    if (pad == 1)
+        port = 1;
+
+    flags = &g_00669D8C[pad].flags;
+    flags->off_20 = off20 != 0;
+    func_001036B0(port, vibration);             /* vibration on/off? */
+    flags->on_21 = on21 != 0;
+    flags->off_22 = off22 != 0;
+
+    state = &g_00500700[port];
+    if (((state->ready & 1) ? (state->connected & 1) == 1 : 0))
+        state->ready = (state->ready & 0xF7) | ((off22 != 0) << 3);
+
+    PAD_MAP(pad, 0) = (u8)p->slots[0];
+    PAD_MAP(pad, 1) = (u8)p->slots[1];
+    PAD_MAP(pad, 2) = (u8)p->slots[2];
+    PAD_MAP(pad, 3) = (u8)p->slots[3];
+    PAD_MAP(pad, 4) = (u8)p->slots[4];
+    PAD_MAP(pad, 5) = (u8)p->slots[5];
+    PAD_MAP(pad, 6) = (u8)p->slots[6];
+    PAD_MAP(pad, 7) = (u8)p->slots[7];
+}
+
+/* 0x001E39F0, 0xDC bytes. Non-zero when `in` differs from the live settings of pad `pad`.
+ * Note: option_21 is compared the opposite way to how func_001E33D0 reads it (bit 2 set gives
+ * option_21 = 1 there, but counts as "same" here only when option_21 == 0). Kept as in the
+ * original: page 9 therefore always sees the settings as changed when cancelling. */
+static int func_001E39F0(int pad, void *in)
+{
+    PadSettings *p = in;
+    int a = p->option_20 == 0;
+    int c = p->option_22 == 0;
+    int b = p->option_21 == 0;
+    int i;
+
+    if (a != (g_00669D8C[pad].flags.off_20 != 0))
+        return 1;
+    if (c != (g_00669D8C[pad].flags.off_22 != 0))
+        return 1;
+    if (b != (g_00669D8C[pad].flags.on_21 != 0))
+        return 1;
+    for (i = 0; i < 8; i++)
+        if (g_00669D8C[pad].map[g_0040CC20[i]] != p->slots[i])
+            return 1;
+    return 0;
+}
+
+/* 0x001E3AD0, 0xB8 bytes, matching. Writes the sound settings back and applies them. */
+static void func_001E3AD0(void *in)
+{
+    u8 *s = in;
+
+    g_00669DB1.output = s[0];
+    g_00669DB2 = s[1];
+    g_00669DB3 = s[2];
+    g_00669DB4 = s[3];
+    g_00669DB1.option = s[5];
+    func_0023C050(s[0]);
+    func_0017E0C0(s[1], 0);
+    func_0023B530(s[2]);
+    func_0023AB70(s[3]);
+}
+
+/* 0x001E3B90, 0x94 bytes, matching. Non-zero when `in` differs from the live sound settings. */
+static int func_001E3B90(void *in)
+{
+    u8 *s = in;
+
+    if (s[0] != g_00669DB1.output)
+        return 1;
+    if (s[1] != g_00669DB2)
+        return 1;
+    if (s[2] != g_00669DB3)
+        return 1;
+    if (s[3] != g_00669DB4)
+        return 1;
+    return s[5] != g_00669DB1.option;
+}
 
 /* 0x001E3D00, 0x4C bytes, matching. Apply the four settings stored at 0x0073117C. */
 void func_001E3D00(void)
@@ -344,7 +567,7 @@ void func_001E3D90(void)
     func_0023AA40();
 }
 
-/* 0x001E3DB0, 0x278 bytes. Start closing the current page to open `page` (0xE = leave the menu). */
+/* 0x001E3DB0, 0x278 bytes, matching. Start closing the current page to open `page` (0xE = leave the menu). */
 void func_001E3DB0(int page)
 {
     g_007311F8 = 2;
@@ -673,8 +896,6 @@ void func_001E5060(void)
 /* The settings edited by page 5 live in g_00731140: +0 / +4 screen offset being edited, +8 / +0xC
  * screen offset to restore on cancel, then option bytes. */
 
-int func_001E36D0(void *settings);
-void func_001E3560(void *settings);
 void func_001E3CA0(void);
 
 /* 0x001E46E0, 0x510 bytes, matching. Page 5: settings with five entries: three On/Off options (0, 1, 2),
@@ -798,8 +1019,6 @@ void func_001E46E0(void)
 
 /* ---- Page 9 ------------------------------------------------------------------------------------ */
 
-int func_001E39F0(int pad, void *settings);
-void func_001E37E0(int pad, void *settings);
 
 /* Turn an On/Off option on (Right) or off (Left, only from exactly 1, as in the original), with
  * the cursor sound only when it changes. */
@@ -814,7 +1033,7 @@ static void switch_option(u8 *option, int on)
     }
 }
 
-/* 0x001E51C0, 0x590 bytes. Page 9: settings of the controller chosen on page 6 (read from that
+/* 0x001E51C0, 0x590 bytes, matching. Page 9: settings of the controller chosen on page 6 (read from that
  * controller): three On/Off options (0, 1, 2), button set-up (3, opens page 10) and "OK" (4).
  * OK and Cancel both wait a few frames, then go back to page 6. The entries are numbered from 19
  * in the original's tests. */
@@ -1072,8 +1291,6 @@ void func_001E5750(void)
 
 int func_0017DCE0(void);              /* number of tracks in the sound test */
 void func_0017E080(int track);        /* play a track */
-void func_001E3AD0(void *settings);
-int func_001E3B90(void *settings);
 
 static inline void play_menu_music(void)
 {
@@ -1253,232 +1470,8 @@ void func_001E5EF0(void)
 
 /* Settings of each pad at 0x00669D8C: the button map (one byte per action, at the offsets of the
  * table g_0040CC20) and flags. */
-extern int g_0040CC20[8];               /* offset of each button-map entry in a PadConfig */
 
 void func_0017E0C0(u8 volume, int b);
-
-#define PAD_MAP(pad, i) (((u8 *)&g_00669D8C[pad])[g_0040CC20[i]])
-
-/* 0x001E3300, 0xCC bytes, matching. Copies the live display settings into `out`. */
-static void func_001E3300(void *out)
-{
-    DisplaySettings *d = out;
-
-    d->mode = g_00669DB0.mode;
-    if (g_00669DB0.off_11)
-        d->option_11 = 0;
-    else
-        d->option_11 = 1;
-    if (g_00669DB0.on_12)
-        d->option_12 = 1;
-    else
-        d->option_12 = 0;
-    if (g_00669DB0.option_13 == 0)
-        d->option_13 = 1;
-    else
-        d->option_13 = 0;
-    d->value_14 = g_00669D9C;
-    d->saved_x = (signed char)g_00669DB5;
-    d->saved_y = (signed char)g_00669DB6;
-    d->x = (signed char)g_00669DB5;
-    d->y = (signed char)g_00669DB6;
-}
-
-/* 0x001E33D0, 0x12C bytes, matching. Copies the live settings of pad `pad` (0 or 1) into `out`. */
-void func_001E33D0(int pad, void *out)
-{
-    PadSettings *p = out;
-
-    if (g_00669D8C[pad].flags.off_20)
-        p->option_20 = 0;
-    else
-        p->option_20 = 1;
-    if (g_00669D8C[pad].flags.on_21 == 0)
-        p->option_21 = 0;
-    else
-        p->option_21 = 1;
-    if (g_00669D8C[pad].flags.off_22)
-        p->option_22 = 0;
-    else
-        p->option_22 = 1;
-    p->slots[0] = PAD_MAP(pad, 0);
-    p->slots[1] = PAD_MAP(pad, 1);
-    p->slots[2] = PAD_MAP(pad, 2);
-    p->slots[3] = PAD_MAP(pad, 3);
-    p->slots[4] = PAD_MAP(pad, 4);
-    p->slots[5] = PAD_MAP(pad, 5);
-    p->slots[6] = PAD_MAP(pad, 6);
-    p->slots[7] = PAD_MAP(pad, 7);
-}
-
-/* 0x001E3500, 0x58 bytes, matching. Copies the live sound settings into `out` (6 bytes, see page 7). */
-void func_001E3500(void *out)
-{
-    u8 *s = out;
-
-    s[0] = g_00669DB1.output;
-    s[1] = g_00669DB2;
-    s[2] = g_00669DB3;
-    s[3] = g_00669DB4;
-    s[4] = 0x2D;                                /* sound test: first track shown */
-    s[5] = g_00669DB1.option;
-}
-
-/* 0x001E3560, 0x16C bytes, matching. Writes display settings back and applies the screen offset. */
-void func_001E3560(void *in)
-{
-    DisplaySettings *d = in;
-
-    g_00669DB0.mode = d->mode;
-    if (d->option_11 == 0)
-        g_00669DB0.off_11 = 1;
-    else
-        g_00669DB0.off_11 = 0;
-    if (d->option_12 == 1)
-        g_00669DB0.on_12 = 1;
-    else
-        g_00669DB0.on_12 = 0;
-    if (d->option_13 == 0)
-        g_00669DB0.option_13 = 1;
-    else
-        g_00669DB0.option_13 = 0;
-    g_00669D9C = d->value_14;
-    {
-        int x = d->x;
-        int y = d->y;
-        g_00669DB5 = x;
-        g_00669DB6 = y;
-    }
-    func_00100ED0(&d->x, &d->y);
-}
-
-/* 0x001E36D0, 0x10C bytes, matching. Non-zero when `in` differs from the live display settings (the screen
- * offset is not compared). */
-int func_001E36D0(void *in)
-{
-    DisplaySettings *d = in;
-
-    if (d->mode != g_00669DB0.mode)
-        return 1;
-    if (d->option_11 == 0) {
-        if (g_00669DB0.off_11 == 0)
-            return 1;
-    } else if (g_00669DB0.off_11 != 0) {
-        return 1;
-    }
-    if (d->option_12 == 1) {
-        if (g_00669DB0.on_12 == 0)
-            return 1;
-    } else if (g_00669DB0.on_12 != 0) {
-        return 1;
-    }
-    if (d->option_13 == 0) {
-        if (g_00669DB0.option_13 != 1)
-            return 1;
-    } else if (g_00669DB0.option_13 != 0) {
-        return 1;
-    }
-    return 0;
-}
-
-/* 0x001E37E0, 0x210 bytes. Writes the settings of pad `pad` back and applies them. */
-void func_001E37E0(int pad, void *in)
-{
-    PadSettings *p = in;
-    int off22;
-    int on21;
-    int off20;
-    PadState *state;
-    int vibration;
-    PadFlags *flags;
-    int port;                                   /* (unset unless pad is 0 or 1, as in the original) */
-
-    vibration = 0;
-    if (p->option_20 != 0)
-        vibration = 1;
-    off20 = p->option_20 == 0;
-    on21 = p->option_21 != 0;
-    off22 = p->option_22 == 0;
-    if (pad == 0)
-        port = 0;
-    if (pad == 1)
-        port = 1;
-
-    flags = &g_00669D8C[pad].flags;
-    flags->off_20 = off20 != 0;
-    func_001036B0(port, vibration);             /* vibration on/off? */
-    flags->on_21 = on21 != 0;
-    flags->off_22 = off22 != 0;
-
-    state = &g_00500700[port];
-    if (((state->ready & 1) ? (state->connected & 1) == 1 : 0))
-        state->ready = (state->ready & 0xF7) | ((off22 != 0) << 3);
-
-    PAD_MAP(pad, 0) = (u8)p->slots[0];
-    PAD_MAP(pad, 1) = (u8)p->slots[1];
-    PAD_MAP(pad, 2) = (u8)p->slots[2];
-    PAD_MAP(pad, 3) = (u8)p->slots[3];
-    PAD_MAP(pad, 4) = (u8)p->slots[4];
-    PAD_MAP(pad, 5) = (u8)p->slots[5];
-    PAD_MAP(pad, 6) = (u8)p->slots[6];
-    PAD_MAP(pad, 7) = (u8)p->slots[7];
-}
-
-/* 0x001E39F0, 0xDC bytes. Non-zero when `in` differs from the live settings of pad `pad`.
- * Note: option_21 is compared the opposite way to how func_001E33D0 reads it (bit 2 set gives
- * option_21 = 1 there, but counts as "same" here only when option_21 == 0). Kept as in the
- * original: page 9 therefore always sees the settings as changed when cancelling. */
-int func_001E39F0(int pad, void *in)
-{
-    PadSettings *p = in;
-    int a = p->option_20 == 0;
-    int c = p->option_22 == 0;
-    int b = p->option_21 == 0;
-    int i;
-
-    if (a != (g_00669D8C[pad].flags.off_20 != 0))
-        return 1;
-    if (c != (g_00669D8C[pad].flags.off_22 != 0))
-        return 1;
-    if (b != (g_00669D8C[pad].flags.on_21 != 0))
-        return 1;
-    for (i = 0; i < 8; i++)
-        if (g_00669D8C[pad].map[g_0040CC20[i]] != p->slots[i])
-            return 1;
-    return 0;
-}
-
-/* 0x001E3AD0, 0xB8 bytes, matching. Writes the sound settings back and applies them. */
-void func_001E3AD0(void *in)
-{
-    u8 *s = in;
-
-    g_00669DB1.output = s[0];
-    g_00669DB2 = s[1];
-    g_00669DB3 = s[2];
-    g_00669DB4 = s[3];
-    g_00669DB1.option = s[5];
-    func_0023C050(s[0]);
-    func_0017E0C0(s[1], 0);
-    func_0023B530(s[2]);
-    func_0023AB70(s[3]);
-}
-
-/* 0x001E3B90, 0x94 bytes, matching. Non-zero when `in` differs from the live sound settings. */
-int func_001E3B90(void *in)
-{
-    u8 *s = in;
-
-    if (s[0] != g_00669DB1.output)
-        return 1;
-    if (s[1] != g_00669DB2)
-        return 1;
-    if (s[2] != g_00669DB3)
-        return 1;
-    if (s[3] != g_00669DB4)
-        return 1;
-    return s[5] != g_00669DB1.option;
-}
 
 /* 0x001E3C30, 0x64 bytes, matching. Applies all live settings again (display, both pads, sound), by reading
  * them and writing them back. */
@@ -1632,11 +1625,11 @@ int func_001E69B0(float dt)
     case 1: func_001E44C0(); break;
     case 3: func_001E4BF0(); break;
     case 5: func_001E46E0(); break;
-    case 6: func_001E5060(); break;
-    case 7: func_001E5EF0(); break;
     case 8: func_001E4E70(); break;
+    case 6: func_001E5060(); break;
     case 9: func_001E51C0(); break;
     case 10: func_001E5750(); break;
+    case 7: func_001E5EF0(); break;
     case 13: break;                             /* (no page 13: an empty case, as in the original) */
     }
     return 1;

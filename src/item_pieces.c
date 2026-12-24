@@ -751,31 +751,47 @@ void func_002DCCA0(u8 *o)
 
 /* ---- effect class 0x4428C0: rigid-body pieces ---- */
 
-/* 0x002DCE20, 0xD4 bytes. Class step over `dt` of a rigid-body piece (+0x10 state: +4 model id,
+/* A rigid-body piece: its parameters, its state (+0x10 of the object) and the record of a step. */
+typedef struct { float sound, life; u32 material, cls; } PieceArg;
+typedef struct { u8 pad_00[4]; u16 model, pad_06; float time; ps2ptr arg; } PieceState;
+typedef struct { u8 pad_000[0x110]; ps2ptr state, box; u32 material, cls; float sound, fade; u32 pad_128, value_12c; } PieceBody;
+
+#ifndef SW2E_PC
+/* (the original sees the float parameter last) */
+#define PIECE_MOVE(dt, body) func_002BAE40(body, dt)
+#define PIECE_GROUND(dt, body) func_002BAF90(body, 0, dt)
+#else
+#define PIECE_MOVE(dt, body) func_002BAE40(dt, body)
+#define PIECE_GROUND(dt, body) func_002BAF90(dt, body, 0)
+#endif
+
+/* 0x002DCE20, 0xD4 bytes, matching. Class step over `dt` of a rigid-body piece (+0x10 state: +4 model id,
  * +8 time, +0xC parameters: +0 sound value, +4 life, +8 material, +0xC shape class; +0x10 body
  * state): ends (1) when its life is over; else runs a body record over its state (the model's
  * box, material, class, fade 1 - time / life): integrates it (func_002BAE40), ground contact
  * (func_002BAF90) and func_002BAF70. Returns 0. */
 int func_002DCE20(float dt, u8 *o)
 {
-    u8 *n = (u8 *)PS2_PTR(UW(o, 0x10));
-    u32 *p = (u32 *)PS2_PTR(UW(n, 0xC));
-    u32 body[0x130 / 4];
-    u8 *box;
+    PieceBody body;
+    PieceState *n = (PieceState *)PS2_PTR(UW(o, 0x10));
+    PieceArg *p = (PieceArg *)PS2_PTR(n->arg);
+#ifndef SW2E_PC
+    void func_002BAE40(u8 *body, float dt);
+    int func_002BAF90(u8 *body, float *out, float dt);
+#endif
 
-    FW(n, 8) += dt;
-    if (!(FW(n, 8) < FW(p, 4)))
+    n->time += dt;
+    if (!(n->time < p->life))
         return 1;
-    UW(body, 0x110) = PS2_ADDR(n + 0x10);
-    box = func_00207DC0(*(u16 *)(n + 4));
-    UW(body, 0x114) = box != 0 ? PS2_ADDR(box) : 0;
-    UW(body, 0x118) = p[2];
-    UW(body, 0x11C) = p[3];
-    FW(body, 0x124) = 1.0f - FW(n, 8) / FW(p, 4);
-    UW(body, 0x120) = p[0];
-    UW(body, 0x12C) = 0;
-    func_002BAE40(dt, (u8 *)body);
-    func_002BAF90(dt, (u8 *)body, 0);
-    func_002BAF70(dt, (u8 *)body);
+    body.state = PS2_ADDR((u8 *)n + 0x10);
+    body.box = PS2_ADDR(func_00207DC0(n->model));
+    body.material = p->material;
+    body.cls = p->cls;
+    body.fade = 1.0f - n->time / p->life;
+    body.sound = p->sound;
+    body.value_12c = 0;
+    PIECE_MOVE(dt, (u8 *)&body);
+    PIECE_GROUND(dt, (u8 *)&body);
+    func_002BAF70(dt, (u8 *)&body);
     return 0;
 }

@@ -1307,7 +1307,9 @@ int func_003D18D0(void)
     return 1;
 }
 
-/* 0x003E9460, 0x168 bytes. */
+/* 0x003E9460, 0x168 bytes, matching. */
+#pragma push
+#pragma optimize_for_size on
 void func_003E9460(float param_1)
 {
     u8 buf[16];
@@ -1350,6 +1352,7 @@ void func_003E9460(float param_1)
             func_003E8980(param_1);
     }
 }
+#pragma pop
 
 /* 0x003ED990, 0x238 bytes, matching. */
 extern u8 g_0041D8C0[];

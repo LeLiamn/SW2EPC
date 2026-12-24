@@ -768,7 +768,7 @@ int func_003C1B70(int r)
     return 0;
 }
 
-/* 0x003C1BC0, 0x304 bytes. Whether force `f` reaches region `b` from region `a` through regions
+/* 0x003C1BC0, 0x304 bytes, matching. Whether force `f` reaches region `b` from region `a` through regions
  * of forces it is at war with. */
 #pragma push
 #pragma opt_unroll_loops on
@@ -782,8 +782,7 @@ int func_003C1BC0(int f, int a, int b)
     int x;
     int k;
     int seen;
-    int j;
-    int o;
+        int o;
 
     if (!force_ok(f))
         return 0;
@@ -809,8 +808,8 @@ int func_003C1BC0(int f, int a, int b)
     n = 1;
     do {
         r = t[i++];
-        for (j = 0; j < 6; j++) {
-            x = func_0030AD20(r, j);
+        for (k = 0; k < 6; k++) {
+            x = func_0030AD20(r, k);
             if (!force_ok(x))
                 continue;
             if (x == a)
@@ -830,8 +829,8 @@ int func_003C1BC0(int f, int a, int b)
     } while (i != n);
     if (n == 1)
         return 0;
-    for (j = 1; j < n; j++) {
-        if (((func_0030C280(t[j], b) != 0) ^ 1) == 0)
+    for (k = 1; k < n; k++) {
+        if (((func_0030C280(t[k], b) != 0) ^ 1) == 0)
             return 1;
     }
     return 0;
@@ -1130,7 +1129,7 @@ int func_003C2AE0(int a, int b)
 
 typedef struct { int a, b; } IntPair2;
 extern IntPair2 g_0045D0D0, g_0045D0D8;   /* (small data) the two best scores, their officers */
-extern int g_0045D834;                   /* (small data) */
+extern int g_0045D824;                   /* (small data) */
 extern int g_00669DB8[];
 
 /* 0x003C2C60, 0x168 bytes, matching. Whether side 0 has another officer (not the player's, `a` or `b`)
@@ -1266,7 +1265,7 @@ void func_003C3170(void)
 
 #pragma push
 #pragma opt_unroll_loops on
-/* 0x003C31C0, 0x198 bytes. The event's first officer: side 0's hidden officer (kinds 1, 3, 5)
+/* 0x003C31C0, 0x198 bytes, matching. The event's first officer: side 0's hidden officer (kinds 1, 3, 5)
  * or one of side 0's officers the player knows. */
 void func_003C31C0(void)
 {
@@ -1277,7 +1276,7 @@ void func_003C31C0(void)
     int o;
     int x;
     int k;
-    int *p;
+    int c;
 
 #ifdef SW2E_PC
     o = 0x19F;                           /* left unset by the original when no officer is known */
@@ -1295,10 +1294,11 @@ void func_003C31C0(void)
     default:
         for (k = 0; k < 8; k++)
             t[k] = 0x19F;
-        for (k = 0, p = t; k < 8; k++) {
+        c = 0;
+        for (k = 0; k < 8; k++) {
             x = func_003620E0(0, k);
             if (officer_ok(x) && func_0032EB40(func_00327820(), x, 1) != 0)
-                *p++ = x;
+                t[c++] = x;
         }
         if (n != 0)
             o = t[r];
@@ -1312,9 +1312,9 @@ void func_003C31C0(void)
 /* 0x003C3360, 0x3C bytes, matching. */
 void func_003C3360(void)
 {
-    g_0045D834 = 0;
+    g_0045D824 = 0;
     if (func_0030D370() != 0 && func_003C2360() != 0)
-        g_0045D834 = 1;
+        g_0045D824 = 1;
 }
 
 /* Event `ev` (once) for an officer of kind `kind`. */
@@ -1407,7 +1407,7 @@ int func_003C3800(void)
     if (func_003C1850() == 0) {
         if (func_00329540(0x14) != 0)
             return 0;
-        if (g_0045D834 == 0)
+        if (g_0045D824 == 0)
             return 0;
         if (func_002FB3B0(func_00327D50()) < 3)
             return 0;
@@ -1438,7 +1438,7 @@ static inline int regions_event(int ev, int n)
         return 0;
     if (func_00329540(ev) != 0)
         return 0;
-    if (g_0045D834 == 0)
+    if (g_0045D824 == 0)
         return 0;
     if (func_002FB3B0(func_00327D50()) < n)
         return 0;
@@ -1587,26 +1587,21 @@ int func_003C40E0(void)
 }
 #pragma pop
 
-/* 0x003C4240, 0x164 bytes. The same when side 0 has more officers (side 1's strength times
+/* 0x003C4240, 0x164 bytes, matching. The same when side 0 has more officers (side 1's strength times
  * 1.2). */
-#pragma push
-#pragma opt_propagation off
 int func_003C4240(void)
 {
-    double x;
-    u32 sa;
-    u32 sb;
-    u32 r;
-    double k;
-    int b;
     int a;
+    int b;
+    int sa;
+    int sb;
+    u32 r;
 
     a = func_003C28F0(0, 0);
     b = func_003C28F0(1, 0);
     sa = func_0030D170(0);
     sb = func_0030D170(1);
     r = RANDOM() % 100;
-
     if (a < 1)
         return 0;
     if (b < 1)
@@ -1615,26 +1610,28 @@ int func_003C4240(void)
         return 0;
     if (a <= b)
         return 0;
-    x = func_00125450(sa);
-    k = 1.2;
-    if (func_001438D0(x, func_00124F18(k, func_00125450(sb))) != 0)
+    if (sa < 1.2 * sb)
         return 0;
     if (r >= 0x1E)
         return 0;
     func_003C3170();
     return 1;
 }
-#pragma pop
 
-#pragma push
-#pragma opt_propagation off
-/* 0x003C43B0, 0x1B4 bytes. The same when the strengths are even for the numbers. */
+/* 0x003C43B0, 0x1B4 bytes, matching. The same when the strengths are even for the numbers. */
 int func_003C43B0(void)
 {
-    double k, x;
-    int a = func_003C28F0(0, 0), b = func_003C28F0(1, 0);
-    u32 sa = func_0030D170(0), sb = func_0030D170(1), r = RANDOM() % 100;
+    int a;
+    int b;
+    int sa;
+    int sb;
+    u32 r;
 
+    a = func_003C28F0(0, 0);
+    b = func_003C28F0(1, 0);
+    sa = func_0030D170(0);
+    sb = func_0030D170(1);
+    r = RANDOM() % 100;
     if (a < 1)
         return 0;
     if (b < 1)
@@ -1642,14 +1639,11 @@ int func_003C43B0(void)
     if (func_003C23A0() == 0)
         return 0;
     if (a < b) {
-        k = 1.5;
-        if (func_001438F0(func_00124F18(k, func_00125450(sa)), func_00125450(sb)) != 0)
+        if (1.5 * sa <= sb)
             return 0;
     }
     if (b < a) {
-        x = func_00125450(sa);
-        k = 1.2;
-        if (func_00143940(x, func_00124F18(k, func_00125450(sb))) != 0)
+        if (sa >= 1.2 * sb)
             return 0;
     }
     if (r >= 0x1E)
@@ -1657,7 +1651,6 @@ int func_003C43B0(void)
     func_003C3170();
     return 1;
 }
-#pragma pop
 
 /* 0x003C4570, 0x38 bytes, matching. */
 int func_003C4570(void)

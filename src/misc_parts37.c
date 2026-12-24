@@ -703,7 +703,7 @@ void func_003B4180(int alpha, int mode, int sel0, int sel1, int *p5, u16 *rect, 
         card_help(sel1 + 0x2D9, alpha);
 }
 
-/* 0x003BC150, 0x2F8 bytes. Picks the 4 strongest other officers of the player's clan
+/* 0x003BC150, 0x2F8 bytes, matching. Picks the 4 strongest other officers of the player's clan
  * (func_002F4080 == func_00327D50, not the shown one (+0x724 of func_003B5E90), not of the last
  * rank func_00327C70() - 1), strongest first by func_002F34E0 (table 0x41C400 holds 0x19F =
  * none), and fills their 4 rows (0x20 bytes from +0x120 of func_00329850): portrait slot 9 + k
@@ -716,6 +716,8 @@ static inline int officer_ok(int v)
     return v >= 0 && v < 0x19F;
 }
 
+#pragma push
+#pragma opt_propagation off
 void func_003BC150(void)
 {
     u8 *a = func_003B5E90();
@@ -725,19 +727,22 @@ void func_003BC150(void)
     int id;
     u32 k;
     u32 *p2;
-    u32 level;
+    u8 level;
     u32 clan;
     u32 *p;
     u8 *row;
     u32 k2;
 
     clan = func_00327D50();
-    for (id = level = 0; id < 0x19F; id++) {
+    level = 0;
+    for (id = 0; id < 0x19F; id++) {
         if ((u32)func_002F4080((u32)id) != clan || shown == (u32)id)
             continue;
-        if ((u32)func_002F33F0((u32)id) == func_00327C70() - 1)
+        if ((int)func_002F33F0((u32)id) == (int)func_00327C70() - 1)
             continue;
-        for (k = 0, p = best; k < 4; k++, p++) {
+        k = 0;
+        p = best;
+        do {
             if (*p == 0x19F) {
                 best[k] = (u32)id;
                 break;
@@ -756,34 +761,40 @@ void func_003BC150(void)
                 best[k] = (u32)id;
                 break;
             }
-        }
+            p++;
+        } while (++k < 4);
     }
-    for (k2 = 0, p2 = best, row = b; k2 < 4; k2++, p2++, row += 0x20) {
+    k2 = 0;
+    p2 = best;
+    row = b;
+    do {
         u32 who, value;
         u8 j;
         int extra;
 
         if (!officer_ok(*(int *)p2))
-            continue;
+            goto next;
         func_003BA8F0((int)k2 + 9, (int)*p2, -1, -1, -1);
         who = func_002F3380(*p2);
         value = (u32)func_00327140((int)func_00327C00(), (int)who);
         extra = func_00327170((int)who);
-        for (j = 0; j < 5; j++) {
+        j = 0;
+        do {
             u32 lim;
 
             if (j >= 4)
                 break;
             lim = *(u32 *)(b + j * 0x18 + 0x5A0);
             if (lim == 0)
-                continue;
+                goto more;
             if (lim != 0) {
                 if (lim <= value)
                     level = j;
                 if (lim > value)
                     break;
             }
-        }
+more:       ;
+        } while (++j < 5);
         if ((u8)level >= 5)
             level = 4;
         row[0x125] = (u8)level;
@@ -792,6 +803,10 @@ void func_003BC150(void)
         row[0x127] = 0;
         if (func_003BAB40(8) != 0 && func_003BB660((k2 + 9) & 0xFF, 8) != 0)
             row[0x127] = 1;
-    }
+next:
+        p2++;
+        row += 0x20;
+    } while (++k2 < 4);
 }
+#pragma pop
 

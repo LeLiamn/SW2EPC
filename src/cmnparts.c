@@ -139,12 +139,18 @@ extern u64 g_0068F0F0[];                /* reached from 0x0068F0F0: +0x2E0 the p
 #pragma opt_unroll_loops on
 void func_001A9140(void)
 {
-    int k;
-    int n;
-    int used[0x40];
-    u32 s;
-    u32 p;
     int v;
+    u32 p;
+    int k;
+    u32 s;
+    int n;
+    u8 *d;
+    int used[0x40];
+    u8 *f[2];
+    u8 *file;
+#ifndef SW2E_PC
+    u8 *por = (u8 *)g_0068F0F0;
+#endif
 
     func_00118850((unsigned char *)(g_0068F10C), 0x2C4);
     func_00118850((unsigned char *)(used), 0x100);
@@ -154,23 +160,23 @@ void func_001A9140(void)
             int o = func_003620E0(p, s);
 
             if (o >= 0 && o < 0x19F) {
+                o = g_005BA6A0[func_002F27D0(o) * 0x2C + 6];
+                *(used + (o)) = 1;
                 n += 4;
-                used[g_005BA6A0[func_002F27D0(o) * 0x2C + 6]] = 1;
             }
         }
     }
-    for (k = 0x22; k < 0x33; k++, n++)
+    for (k = 0x22; k <= 0x32; k++, n++)
         used[k] = 1;
     if (n > 0) {
-        u8 *file = func_001026D0(1, 6, 0, 1, 0, 0, g_00425D40, 0x5AE), *f[2], *d;
-
-        f[0] = file;
-        f[1] = file + 0x10;
+        file = func_001026D0(1, 6, 0, 1, 0, 0, g_00425D40, 0x5AE);
 #ifndef SW2E_PC
-        d = *(u8 **)((u8 *)g_0068F0F0 + 0x2E0);
+        d = *(u8 **)(por + 0x2E0);
 #else
         d = g_0068F3D0;
 #endif
+        f[0] = file;
+        f[1] = file + 0x10;
         for (k = 0; k < 0x39; k++) {
             if (used[k] == 0)
                 continue;

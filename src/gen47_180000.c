@@ -1099,22 +1099,6 @@ void func_001FFAA0(float f, u8 *obj)
 
 
 
-/* 0x00229FA0, 0x14 bytes, matching. */
-
-void func_00229FA0(u8 *param_1, int param_2)
-
-{
-
-  *(u32 *)(param_1 + 4) = param_2;
-
-  *(u32 *)(param_1 + 8) = 0;
-
-  *(u32 *)(param_1 + 0xc) = 3;
-
-  return;
-
-}
-
 
 
 /* 0x0022B800, 0x14 bytes, matching. */

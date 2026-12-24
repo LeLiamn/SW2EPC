@@ -1288,7 +1288,7 @@ void func_00358B60(EvCmd *c)
     func_00357170(0x72, (u16)ai);
 }
 
-/* 0x00358C40, 0x164 bytes. Command: group `a` attacks group `b` of the other side. */
+/* 0x00358C40, 0x164 bytes, matching. Command: group `a` attacks group `b` of the other side. */
 void func_00358C40(EvCmd *c)
 {
 #ifndef SW2E_PC
@@ -1298,14 +1298,11 @@ void func_00358C40(EvCmd *c)
     u8 **h = GROUP(bi);
     u8 *gu = PS2_LOADP(u8 *, GROUP(ai)), *hu;
 
-    if (!UNIT_ACTIVE(gu))
+    if (!(UNIT_ACTIVE(gu) && (hu = PS2_LOADP(u8 *, h), UNIT_ACTIVE(hu))))
         return;
-    hu = PS2_LOADP(u8 *, h);
-    if (!UNIT_ACTIVE(hu) == 0) {
-        if (gu[0x79] != hu[0x79]) {
-            func_00357000(ai);
-            func_003571A0(0x14, ai, bi);
-        }
+    if (gu[0x79] != hu[0x79]) {
+        func_00357000(ai);
+        func_003571A0(0x14, ai, bi);
     }
 }
 
@@ -2545,7 +2542,6 @@ int func_0035C1C0(EvCmd *c)
     case 0x17: func_0035A3B0(c); break;
     case 0x18: func_0035A4B0(c); break;
     case 0x19: func_0035A620(c); break;
-    case 0x1A: func_0035BA30(c); break;
     case 0x1B: func_0035A760(c); break;
     case 0x1C: func_0035A850(c); break;
     case 0x1D: func_0035A910(c); break;
@@ -2557,6 +2553,7 @@ int func_0035C1C0(EvCmd *c)
     case 0x23: func_0035B060(); break;
     case 0x24: func_0035B190(); break;
     case 0x25: func_0035B1D0(); break;
+    case 0x1A: func_0035BA30(c); break;
     case 0x26: func_0035BB00(); break;
     case 0x27: func_0035BB40(); break;
     case 0x28: func_0035BB70(); break;

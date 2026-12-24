@@ -393,67 +393,106 @@ int func_00238200(u8 *s)
     return 1;
 }
 
-/* 0x00238710, 0x220 bytes. Whether troop `s` keeps fighting its target: without a target it stops
+extern u8 g_006A3A30[][0xC0];            /* the officers (0xC0 bytes each) */
+#define FL_B8_238670(o) (*(u32 *)((o) + 0xB8))
+#define TARGET_238670(o) PS2_LOADP(u8 *, ((o) + 8))
+
+/* 0x00238670, 0x98 bytes, matching. How many enemy officers on horseback attack `t`. */
+static int func_00238670(u8 *t)
+{
+    u32 side = (PS2_LOADP(u8 *, (t + 0x10)))[0x79];
+    int n;
+    u32 k;
+    u8 *o = g_006A3A30[4];
+
+    n = 0;
+
+    for (k = 0; k < 0x76; k++, o += 0xC0) {
+        if ((FL_B8_238670(o) & 1) != 0 && (FL_B8_238670(o) & 0x80) != 0 && (TARGET_238670(o) ? 1 : 0)
+            && TARGET_238670(o) == t && (int)o[0x7C] <= 0
+            && (*(u32 *)(PS2_LOADP(u8 *, (o + 0x10)) + 0x80) & 0x1800) != 0
+            && side != (PS2_LOADP(u8 *, (o + 0x10)))[0x79])
+            n++;
+    }
+    return n;
+}
+
+/* The next random value. */
+#define TM_RANDOM() (TM_SEED = TM_SEED * 0x41C64E6D + 0x3039, TM_SEED >> 16 & 0xFFFF)
+
+/* Whether a group state's flags `f` have both 0x20 and 0x800. */
+static inline int state_gives_up(u32 f)
+{
+    int r;
+
+    if ((f & 0x20) != 0 && (f & 0x800) != 0)
+        r = 1;
+    else
+        r = 0;
+    return r;
+}
+
+/* 0x00238710, 0x220 bytes, matching. Whether troop `s` keeps fighting its target: without a target it stops
  * (0x206080); a target in state 0x20+0x800 makes it give up by a roll on (25 - +0x7B)^2 * 3 / 10;
  * a guarding target with an engaged leader makes it back off (0x238AE0, 60) unless its group may
  * press (0x800), then by a roll from 0x238670. Returns 1 to keep going, else 0. */
 int func_00238710(u8 *s)
 {
     u8 *t;
-    u8 *ta;
-    u32 f;
+    u8 *e;
     u32 c;
+    u32 n;
     int k;
 
-    if (*(u32 *)(s + 8) == 0) {
+    t = (u8 *)PS2_PTR(*(u32 *)(s + 8));
+    if ((u8)(t != 0)) {
+        if (state_gives_up(*(u32 *)((u8 *)PS2_PTR(*(u32 *)((u8 *)PS2_PTR(*(u32 *)(t + 0x14)) + 0x210)) + 0x18))) {
+            k = 0x19 - s[0x7B];
+            c = (u32)(k * k * 3) / 10;
+            c = c > 100 ? 100 : c;
+            if (TM_RANDOM() % 100 < c) {
+                func_00206080(s);
+                return 0;
+            }
+        }
+        if ((*(u32 *)(t + 0xB8) & 0x80) != 0
+            && (*(u32 *)((u8 *)PS2_PTR(*(u32 *)(t + 0x10)) + 0x80) & 0x200) != 0) {
+            e = (u8 *)PS2_PTR(*(u32 *)(t + 8));
+            if ((u8)(e != 0) && (*(u32 *)(e + 0xB8) & 0xC) != 0) {
+                if ((*(u32 *)((u8 *)PS2_PTR(*(u32 *)(s + 0x10)) + 0x80) & 0x800) != 0) {
+                    switch (func_00238670(t)) {
+                    case 0:
+                        n = 100;
+                        break;
+                    case 1:
+                        n = 95;
+                        break;
+                    case 2:
+                        n = 65;
+                        break;
+                    case 3:
+                        n = 40;
+                        break;
+                    case 4:
+                        n = 20;
+                        break;
+                    default:
+                        n = 5;
+                        break;
+                    }
+                    if (TM_RANDOM() % 100 >= n) {
+                        func_00238AE0(s, 0x3C);
+                        return 0;
+                    }
+                } else {
+                    func_00238AE0(s, 0x3C);
+                    return 0;
+                }
+            }
+        }
+    } else {
         func_00206080(s);
         return 0;
-    }
-    t = tm_target(s);
-    ta = tm_actor(t);
-    f = *(u32 *)((u8 *)PS2_PTR(*(u32 *)(ta + 0x210)) + 0x18);
-    if ((f & 0x20) != 0 && (f & 0x800) != 0) {
-        k = 0x19 - s[0x7B];
-        c = (u32)(k * k * 3) / 10;
-        if (c > 100)
-            c = 100;
-        if (tm_roll100() < c) {
-            func_00206080(s);
-            return 0;
-        }
-    }
-    if ((*(u32 *)(t + 0xB8) & 0x80) != 0
-        && (*(u32 *)((u8 *)PS2_PTR(*(u32 *)(t + 0x10)) + 0x80) & 0x200) != 0
-        && *(u32 *)(t + 8) != 0
-        && (*(u32 *)((u8 *)PS2_PTR(*(u32 *)(t + 8)) + 0xB8) & 0xC) != 0) {
-        if ((*(u32 *)((u8 *)PS2_PTR(*(u32 *)(s + 0x10)) + 0x80) & 0x800) == 0) {
-            func_00238AE0(s, 0x3C);
-            return 0;
-        }
-        switch (func_00238670(t)) {
-        case 4:
-            c = 20;
-            break;
-        case 3:
-            c = 40;
-            break;
-        case 2:
-            c = 65;
-            break;
-        case 1:
-            c = 95;
-            break;
-        case 0:
-            c = 100;
-            break;
-        default:
-            c = 5;
-            break;
-        }
-        if (tm_roll100() >= c) {
-            func_00238AE0(s, 0x3C);
-            return 0;
-        }
     }
     return 1;
 }
@@ -491,102 +530,6 @@ void func_002392D0(u8 *s, int second)
         }
         func_00204B60(s, 1);
     }
-}
-
-/* 0x0023E1D0, 0x450 bytes. System message kind 2: an allied officer comment. Picks, among the 0x47
- * battle bases, an active allied unit of the speaker's side (a[0] -> 0x35DCD0) holding a base other
- * than the last one commented (0x5BA7BC), by rolls; chooses the comment kind (0x23C300, else 5/6/7),
- * formats its text from the base's text table (0x5BA6C4) into window `w`, points the camera? at the
- * unit (0x183670) and fills the window fields +0x114..+0x130, then shows it (0x22EF90). */
-void func_0023E1D0(u8 *box, u8 *w, char *text, u16 *a)
-{
-    u8 *me;
-    u8 *my_base;
-    u8 *rec;
-    u8 *u = 0;
-    u8 *b = 0;
-    u32 side;
-    u32 f;
-    u32 n;
-    u32 tab;
-    u32 bases;
-    int kind;
-    int picked = 0;
-    int i;
-
-    if ((TM_SETTINGS_FLAGS & 0x4000000) != 0)
-        return;
-    me = func_0035DCD0(a[0]);
-    my_base = (u8 *)PS2_PTR(*(u32 *)(me + 8));
-    side = me[0x79];
-    for (i = 0; i < 0x47; i++) {
-        u8 *cu;
-        u8 *cb;
-
-        rec = (u8 *)PS2_PTR(0x006A1D58 + i * 0x68);
-        if ((*(u32 *)(rec + 100) & 1) == 0)
-            continue;
-        cu = (u8 *)PS2_PTR(*(u32 *)rec);
-        f = *(u32 *)(cu + 0x80);
-        if ((f & 0x30) != 0 || (f & 0x180) != 0)
-            continue;
-        if (!((f & 1) != 0 && (f & 0x08C40002) == 0))
-            continue;
-        if (side != cu[0x79])
-            continue;
-        if ((f & 0x400) == 0)
-            continue;
-        cb = (u8 *)PS2_PTR(*(u32 *)(cu + 8));
-        if (*(u32 *)PS2_PTR(0x005BA7BC) == cb[6])
-            continue;
-        kind = 0xF;
-        b = cb;
-        u = cu;
-        if (func_0023C300(&kind, cb, my_base) != 0 && tm_roll100() < 40) {
-            picked = 1;
-            break;
-        }
-        if ((*(u32 *)(cu + 0x80) & 0x200) != 0 && tm_roll100() < 40)
-            break;
-        bases = *(u32 *)PS2_PTR(0x005BA6A0);
-        if ((u32)((int)(*(u32 *)(cu + 8) - bases) / 0x2C) < 40 && tm_roll100() < 40)
-            break;
-        if (tm_roll100() < 20)
-            break;
-    }
-    if (u == 0)
-        return;
-    if (!picked) {
-        kind = 0xF;
-        if (func_0023C300(&kind, b, my_base) == 0) {
-            if (b[4] < my_base[4]) {
-                kind = 5;
-            } else {
-                TM_SEED = TM_SEED * 0x41C64E6D + 0x3039;
-                kind = (TM_SEED >> 16 & 1) != 0 ? 6 : 7;
-            }
-        }
-    }
-    n = b[5];
-    if (n >= 0x22)
-        n -= 9;
-    if (n >= 0x2A)
-        return;
-    if (*(u8 *)PS2_PTR(0x005BD740) != 0)
-        return;
-    tab = *(u32 *)PS2_PTR(0x005BA6C4 + n * 4);
-    func_0022F120(w, (u8 *)text, (u8 *)PS2_PTR(tab + *(u32 *)PS2_PTR(tab + kind * 4 + 4)), 0, 0);
-    if ((*(u32 *)(u + 0x84) & 0x8000) == 0)
-        func_00183670(PS2_ADDR(u + ((*(u32 *)(u + 0x80) & 0x20000) != 0 ? 0x30 : 0x28)));
-    *(u32 *)(w + 0x14C) = 1;
-    *(int *)(w + 0x114) = (int)(PS2_ADDR(b) - *(u32 *)PS2_PTR(0x005BA6A0)) / 0x2C;
-    *(u32 *)(w + 0x11C) = b[6];
-    *(u32 *)(w + 0x120) = 1;
-    *(u32 *)(w + 0x118) = 0;
-    *(u32 *)(w + 0x124) = 0;
-    *(u32 *)(w + 0x130) = u[0x79];
-    *(u32 *)PS2_PTR(0x005BA7BC) = b[6];
-    func_0022EF90(box, *(int *)(w + 0x110), 1);
 }
 
 /* 0x0023F730, 0x310 bytes. Actor `a`'s weapon-kind effects for bits `bits` (0x20-0x200) in effect slots

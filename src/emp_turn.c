@@ -2202,17 +2202,17 @@ int func_00326E30(void)
     case 0:
         func_003264B0();
         break;
-    case 1:
-        func_003266D0();
-        break;
-    case 2:
-        func_00326850();
-        break;
     case 3:
         func_00326660();
         break;
     case 4:
         func_003266A0();
+        break;
+    case 1:
+        func_003266D0();
+        break;
+    case 2:
+        func_00326850();
         break;
     case 5:
         func_00326A20();

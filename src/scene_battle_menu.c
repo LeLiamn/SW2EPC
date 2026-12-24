@@ -2422,11 +2422,11 @@ int func_00235FC0(float dt)
     case 4:
         func_00233E80(g_0074B734);
         break;
-    case 5:
-        func_002341E0(g_0074B734);
-        break;
     case 6:
         func_00233F80(g_0074B734);
+        break;
+    case 5:
+        func_002341E0(g_0074B734);
         break;
     case 7:
         func_00231ED0(g_0074B734);

@@ -104,6 +104,10 @@ extern u8 g_007BBE80[0x18];
 
 #include "sw2e_mem.h"
 
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00383360
+void func_00383360(int, int, int, int, int, int, int, int, int);
+#endif
 #include "sw2e_protos.h"
 
 
@@ -320,10 +324,6 @@ extern u8 g_0043C524[0x4];
 
 extern u8 g_0043C534[0x4];
 
-extern u8 g_0043C5A8[0x4];
-
-extern u8 g_0043C6DC[0x4];
-
 extern u8 g_0043C73C[0x4];
 
 extern u8 g_0043CB24[0x4];
@@ -333,14 +333,6 @@ extern u8 g_0043CB28[0x4];
 extern u8 g_0043CB2C[0x4];
 
 extern u8 g_0043CB30[0x4];
-
-extern u8 g_0043CC90[0x4];
-
-extern u8 g_0043CC94[0x4];
-
-extern u8 g_0043CC98[0x4];
-
-extern u8 g_0043CC9C[0x4];
 
 extern u8 g_0043FDB0[0x10];
 
@@ -385,8 +377,6 @@ extern u8 g_00448410[0x17];
 extern u8 g_004562F8[0x4];
 
 extern u8 g_0045B6B8[0x1C];
-
-extern u8 g_0045BC50[0x68];
 
 extern u8 g_0045C478[0x4];
 
@@ -1698,260 +1688,108 @@ unsigned char * func_002CC130(unsigned long long *param_1, int param_2, int para
 
 
 
-/* 0x003BE110, 0x59C bytes. */
+#ifndef SW2E_PC      /* the original callers pass a ninth argument (whether it is the first row) */
+#define DRAW_ROW(a, b, c, d, e, f, g, h, i) func_00383360(a, b, c, d, e, f, g, h, i)
+#else
+#define DRAW_ROW(a, b, c, d, e, f, g, h, i) func_00383360(a, b, c, d, e, f, g, h)
+#endif
+extern const int g_0045BC50_xy[][2];       /* the page's positions (x, y): the two headings, */
+extern const int g_0045BC70_xy[][2];       /* ... then from the fifth on the eight rows */
+extern u32 g_0043C5A8_p[], g_0043C6DC_p[]; /* help texts (PS2 addresses) */
+extern u32 g_0043CC90_p[], g_0043CC94_p[], g_0043CC98_p[], g_0043CC9C_p[];
 
-void func_003BE110(void)
-
+/* Whether entry `i` is the one under the cursor (never while 0x003BD900 is on; inlined). */
+static inline int entry_lit(int *cur, int i)
 {
+    int ok = (func_003BD900() != 0) ^ 1;
 
-    int aiStack_20[8];
+    if (ok)
+        return *cur == i;
+    return ok;
+}
 
-    int bVar7;
+/* 0x003BE110, 0x59C bytes, matching. Draws the officer choice of screens 6 and 7 (+0x8E6C of the
+ * Empire screens' block, page 0 / 1): the two headings, the eight rows (officer, icon, lit under
+ * the cursor), on page 0 the marks after rows 0 and 1 (the second blinks a prompt when full), the
+ * OK entry (8), then the help texts. */
+void func_003BE110(void)
+{
+    int box[8];
+    int officer;
+    u8 *m;
+    int lit;
+    u8 *o;
+    int i;
+    int icon;
+    int page;
+    int t;
+    int *cur;
 
-    u8 * iVar1;
-
-    int iVar11;
-
-    int iVar13;
-
-    u8 * iVar2;
-
-    long long lVar4;
-
-    int * piVar10;
-
-    int * piVar9;
-
-    unsigned long long uVar12;
-
-    unsigned long long uVar3;
-
-    unsigned long long uVar5;
-
-    unsigned long long uVar6;
-
-    u32 uVar8;
-
-
-
-  
-
-  iVar1 = func_00390940();
-
-  iVar2 = func_003BD870();
-
-  if (*(int *)(iVar1 + 0x8e6c) == 6) {
-
-    iVar11 = 0;
-
-  }
-
-  else if (*(int *)(iVar1 + 0x8e6c) == 7) {
-
-    iVar11 = 1;
-
-  }
-
-  else {
-
-    iVar11 = 0;
-
-  }
-
-  piVar9 = (int *)(iVar2 + iVar11 * 4 + 0x30);
-
-  func_003DC180(0x13,0,aiStack_20);
-
-  uVar3 = func_0038F4A0();
-
-  func_001ABEA0((unsigned char *)PS2_PTR(uVar3),8,aiStack_20[0] + (*(u32 *)(g_0045BC50 + 0x0)),(*(u32 *)(g_0045BC50 + 0x4)) + 0x67,0,0x78,0x18,0, 0, 0x78, 0x18, 0x80, 1, 0);
-
-  func_003DC180(0x13,7,aiStack_20);
-
-  uVar3 = func_0038F4A0();
-
-  func_001ABEA0((unsigned char *)PS2_PTR(uVar3),8,aiStack_20[0] + (*(u32 *)(g_0045BC50 + 0x8)),(*(u32 *)(g_0045BC50 + 0xC)) + 0x67,0,0x78,0x18,0, 0x18, 0x78, 0x18, 0x80, 1, 0);
-
-  iVar13 = 0;
-
-  piVar10 = (int *)((g_0045BC50 + 0x20));
-
-  do {
-
-    uVar3 = func_003620E0(iVar11,iVar13);
-
-    if ((iVar13 < 3) || (iVar13 == 6)) {
-
-      uVar12 = 0;
-
+    m = func_00390940();
+    o = func_003BD870();
+    if (*(int *)(m + 0x8E6C) == 6)
+        page = 0;
+    else if (*(int *)(m + 0x8E6C) == 7)
+        page = 1;
+    else
+        page = 0;
+    cur = (int *)(o + page * 4 + 0x30);
+    func_003DC180(0x13, 0, box);
+    func_001ABEA0((u8 *)PS2_PTR(func_0038F4A0()), 8, box[0] + g_0045BC50_xy[0][0], g_0045BC50_xy[0][1] + 0x67,
+                  0, 0x78, 0x18, 0, 0, 0x78, 0x18, 0x80, 1, 0);
+    func_003DC180(0x13, 7, box);
+    func_001ABEA0((u8 *)PS2_PTR(func_0038F4A0()), 8, box[0] + g_0045BC50_xy[1][0], g_0045BC50_xy[1][1] + 0x67,
+                  0, 0x78, 0x18, 0, 0x18, 0x78, 0x18, 0x80, 1, 0);
+    for (i = 0; i < 8; i++) {
+        officer = func_003620E0(page, i);
+        if (i <= 2 || i == 6)
+            icon = 0;
+        else
+            icon = 1;
+        if (i < 6)
+            func_003DC180(0x13, i + 1, box);
+        else
+            func_003DC180(0x13, i + 2, box);
+        DRAW_ROW(func_0038F4A0(), box[0] + g_0045BC70_xy[i][0], g_0045BC70_xy[i][1] + 0x67, 0, 1, icon, officer,
+                 entry_lit(cur, i), i == 0);
     }
-
-    else {
-
-      uVar12 = 1;
-
+    if (func_003BD900() == 0 && page == 0) {
+        func_003BDE90(0, g_0045BC50_xy[4][0] + 0xB4, g_0045BC50_xy[4][1] + 0x64, 1);
+        if (func_00362320(1) < 8 && page == 0)
+            func_003BDE90(1, g_0045BC50_xy[5][0] + 0xB4, g_0045BC50_xy[5][1] + 0x64, 1);
+        if (func_00362320(1) == 8) {
+            o[0x28] = (o[0x28] + 1) % 0x32;
+            t = o[0x28];
+            if (t > 0x19)
+                t = 0x32 - t;
+            func_001ABE40((u8 *)PS2_PTR(func_0038F4A0()), 0x12D, 0xC0, 0x78, 0, 0x80, 0x18, (t << 7) / 0x19, 1, 0);
+        }
     }
-
-    if (iVar13 < 6) {
-
-      func_003DC180(0x13,iVar13 + 1,aiStack_20);
-
+    func_003DC180(0x13, 10, box);
+    if (func_003BD900() == 0 && *cur == 8)
+        func_002C6040(box[0] + g_0045BC50_xy[12][0] - 0x44, g_0045BC50_xy[12][1] + 0x63, 0x100, 0x20, 1, 0x80);
+    lit = entry_lit(cur, 8);
+    func_003B4740(box[0] + g_0045BC50_xy[12][0], g_0045BC50_xy[12][1] + 0x67, 0, 1, lit,
+                  func_00362160(page, func_00362320(0)) == 0x252);
+    func_003DC180(0x14, 0, box);
+    func_003BD940(box[0], 0x34, 0, 3, 0x80);
+    if (*(int *)(m + 0x8E6C) == 6 || *(int *)(m + 0x8E6C) == 7) {
+        if (*cur != 8 && func_00362160(page, func_003BD890(*cur)) != 0x252 && !(page == 1 && *cur == 0))
+            func_001A7DC0((const char *)PS2_PTR(g_0043C6DC_p[0]), 0x80, 2);
+        else
+            func_001A7DC0((const char *)PS2_PTR(g_0043C5A8_p[0]), 0x80, 2);
     }
-
-    else {
-
-      func_003DC180(0x13,iVar13 + 2,aiStack_20);
-
+    if (page == 0) {
+        if (func_003635F0() == 0)
+            func_003838B0(g_0043CC90_p[0], 3);
+        else
+            func_003838B0(g_0043CC98_p[0], 3);
+    } else {
+        if (func_003635F0() == 0)
+            func_003838B0(g_0043CC94_p[0], 3);
+        else
+            func_003838B0(g_0043CC9C_p[0], 3);
     }
-
-    lVar4 = func_003BD900();
-
-    bVar7 = false;
-
-    if (lVar4 == 0) {
-
-      bVar7 = *piVar9 == iVar13;
-
-    }
-
-    uVar5 = func_0038F4A0();
-
-    func_00383360(uVar5,aiStack_20[0] + *piVar10,piVar10[1] + 0x67,0,1,uVar12,uVar3,bVar7);
-
-    iVar13 = iVar13 + 1;
-
-    piVar10 = piVar10 + 2;
-
-  } while (iVar13 < 8);
-
-  lVar4 = func_003BD900();
-
-  if ((lVar4 == 0) && (iVar11 == 0)) {
-
-    func_003BDE90(0,(*(u32 *)(g_0045BC50 + 0x20)) + 0xb4,(*(u32 *)(g_0045BC50 + 0x24)) + 100,1);
-
-    uVar6 = func_00362320(1);
-
-    if (uVar6 < 8) {
-
-      func_003BDE90(1,(*(u32 *)(g_0045BC50 + 0x28)) + 0xb4,(*(u32 *)(g_0045BC50 + 0x2C)) + 100,1);
-
-    }
-
-    lVar4 = func_00362320(1);
-
-    if (lVar4 == 8) {
-
-      *(char *)(iVar2 + 0x28) = (char)((*(u8 *)(iVar2 + 0x28) + 1) % 0x32);
-
-      uVar8 = (u32)*(u8 *)(iVar2 + 0x28);
-
-      if (0x19 < uVar8) {
-
-        uVar8 = 0x32 - uVar8;
-
-      }
-
-      uVar3 = func_0038F4A0();
-
-      func_001ABE40((unsigned char *)PS2_PTR(uVar3),0x12d,0xc0,0x78,0,0x80,0x18,(int)(uVar8 << 7) / 0x19, 1, 0);
-
-    }
-
-  }
-
-  func_003DC180(0x13,10,aiStack_20);
-
-  lVar4 = func_003BD900();
-
-  if ((lVar4 == 0) && (*piVar9 == 8)) {
-
-    func_002C6040(aiStack_20[0] + (*(u32 *)(g_0045BC50 + 0x60)) + -0x44,(*(u32 *)(g_0045BC50 + 0x64)) + 99,0x100,0x20,1,0x80);
-
-  }
-
-  lVar4 = func_003BD900();
-
-  bVar7 = false;
-
-  if (lVar4 == 0) {
-
-    bVar7 = *piVar9 == 8;
-
-  }
-
-  uVar3 = func_00362320(0);
-
-  lVar4 = func_00362160(iVar11,uVar3);
-
-  func_003B4740(aiStack_20[0] + (*(u32 *)(g_0045BC50 + 0x60)),(*(u32 *)(g_0045BC50 + 0x64)) + 0x67,0,1,bVar7,lVar4 == 0x252);
-
-  func_003DC180(0x14,0,aiStack_20);
-
-  func_003BD940(aiStack_20[0],0x34,0,3,0x80);
-
-  if (*(int *)(iVar1 + 0x8e6c) - 6U < 2) {
-
-    if (*piVar9 != 8) {
-
-      uVar3 = func_003BD890(*piVar9);
-
-      lVar4 = func_00362160(iVar11,uVar3);
-
-      if ((lVar4 != 0x252) && ((iVar11 != 1 || (*piVar9 != 0)))) {
-
-        func_001A7DC0((const char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C6DC))),0x80,2);
-
-        goto LAB_003be5fc;
-
-      }
-
-    }
-
-    func_001A7DC0((const char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C5A8))),0x80,2);
-
-  }
-
-LAB_003be5fc:
-
-  if (iVar11 == 0) {
-
-    lVar4 = func_003635F0();
-
-    if (lVar4 == 0) {
-
-      func_003838B0(PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_0043CC90))),3);
-
-    }
-
-    else {
-
-      func_003838B0(PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_0043CC98))),3);
-
-    }
-
-  }
-
-  else {
-
-    lVar4 = func_003635F0();
-
-    if (lVar4 == 0) {
-
-      func_003838B0(PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_0043CC94))),3);
-
-    }
-
-    else {
-
-      func_003838B0(PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_0043CC9C))),3);
-
-    }
-
-  }
-
-  return;
-
 }
 
 

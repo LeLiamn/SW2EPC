@@ -491,11 +491,11 @@ void func_001BFFA0(void)
     g_0045CCBD = 0;
 }
 
-/* 0x001BFFB0, 0x24 bytes. Scene 0x02 leave (not found by Ghidra): the next demo entry. */
+/* 0x001BFFB0, 0x24 bytes, matching. Scene 0x02 leave (not found by Ghidra): the next demo entry. */
 void func_001BFFB0(void)
 {
-    g_0045CCBE = 1;
     g_0045CCBC = (u8)((g_0045CCBC + 1) % 3);
+    g_0045CCBE = 1;
 }
 
 /* box1_open() as a function: its result is kept in a register. */

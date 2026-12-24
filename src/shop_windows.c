@@ -456,33 +456,60 @@ void func_002AC7F0(u32 f, u32 f2, u32 f3, void *list, u8 count, u8 sel)
     }
 }
 
+extern u8 g_007802A0[];                  /* the shop windows' slides */
+extern u8 g_007803D8[];                  /* the details box's slide */
+extern int g_00780490[];                 /* some shop slide still moving */
+extern u8 g_00411EF0[];                  /* the page titles' string numbers by weapon kind */
+extern u32 g_0043C120[];                 /* the string table (addresses) */
+
+typedef struct {
+    int k[6];
+} KindTitles;
+
+/* Steps the shop slide `s` (its rectangle in `r`) and keeps the "moving" flag. */
+static inline void slide_step(u8 *s, short *r, u8 *alpha)
+{
+    int moving = !func_001AE550(1.0f, s, r, alpha, 0);
+    int any = moving != 0;
+
+    if (!any)
+        any = g_00780490[0] != 0;
+    g_00780490[0] = any;
+}
+
 /* 0x002ACC30, 0x284 bytes. Draws a weapon choice page of the shop: window, title by the selected
  * weapon's kind, the list->[4] (1-4) weapon rows (ids list[0..3], 4 or more = none) and the
  * selected weapon's card. `unused` is not read. */
 void func_002ACC30(u32 f, u32 f2, u32 f3, u8 sel, void *list, int unused)
 {
     u8 *l = (u8 *)list;
-    u8 *pick;
-    u8 *weapon;
+    KindTitles titles = *(KindTitles *)g_00411EF0;
     short r[4];
-    u32 i;
+    u8 alpha;
+    u8 *weapon;
+    int i;
+    int on;
+    int n;
+    u8 *row;
 
-    if (l[4] == 0 || l[4] >= 5)
+    n = l[4];
+    if (n <= 0 || n > 4)
         return;
-    pick = l + sel;
-    if (*pick >= 4)
+    n = l[sel];
+    if (n < 0 || !(n < 4))
         return;
-    weapon = func_0019FBC0(*pick);
-    G_MOVING = 0;
+    weapon = func_0019FBC0(n);
+    g_00780490[0] = 0;
     func_002A9610(f, 9, 0x4C, 0x60, 0x60, 0x80, 0);
-    func_002A9EC0(f, STR(*(int *)PS2_PTR(0x00411EF0 + weapon[6] * 4)), 0x58, 0x7E, 0, 0x80, 0);
-    for (i = 0; (int)i < l[4]; i++) {
-        shop_slide(0x007802A0 + 0x98 + i * 0x14, r);
-        func_002AAE10(f3, r[0], r[1], r[2], r[3], l[i], i == sel, 0);
+    func_002A9EC0(f, g_0043C120[titles.k[weapon[6]]], 0x58, 0x7E, 0, 0x80, 0);
+    for (i = 0; i < l[4]; i++) {
+        on = i == sel;
+        row = l + i;
+        slide_step(g_007802A0 + i * 0x14 + 0x98, r, &alpha);
+        func_002AAE10(f3, r[0], r[1], r[2], r[3], *row, on, 0);
     }
-    shop_slide(0x007803D8, r);
-    func_002D07E0(f2, f3, 0, r[0], r[1], 0, *pick, 1,
-                  (unsigned int *)weapon, 0);
+    slide_step(g_007803D8, r, &alpha);
+    func_002D07E0(f2, f3, 0, r[0], r[1], 0, l[sel], 1, (unsigned int *)weapon, 0);
 }
 
 /* 0x002ACEC0, 0x1EC bytes. Draws a weapon list without the window: the list->[4] rows (marking
@@ -490,19 +517,22 @@ void func_002ACC30(u32 f, u32 f2, u32 f3, u8 sel, void *list, int unused)
 void func_002ACEC0(u32 f, u32 f2, u32 f3, u8 sel, void *list, int cur)
 {
     u8 *l = (u8 *)list;
-    u8 *pick = l + sel;
-    u8 *weapon = func_0019FBC0(*pick);
     short r[4];
+    u8 alpha;
+    u8 *weapon;
     int i;
+    int mine;
+    int on;
 
+    weapon = func_0019FBC0(l[sel]);
     for (i = 0; i < l[4]; i++) {
-        shop_slide(0x007802A0 + 0x98 + i * 0x14, r);
-        func_002D0540(f2, f3, 0, r[0], r[1], 0, r[2], r[3], 0x80, 0, l[i], l[5 + cur] == l[i],
-                      i == sel, 1);
+        on = i == sel;
+        mine = l[5 + cur] == l[i];
+        slide_step(g_007802A0 + i * 0x14 + 0x98, r, &alpha);
+        func_002D0540(f2, f3, 0, r[0], r[1], 0, r[2], r[3], 0x80, 0, l[i], mine, on, 1);
     }
-    shop_slide(0x007803D8, r);
-    func_002D07E0(f2, f3, 0, r[0], r[1], 0, *pick, 1,
-                  (unsigned int *)weapon, 0);
+    slide_step(g_007803D8, r, &alpha);
+    func_002D07E0(f2, f3, 0, r[0], r[1], 0, l[sel], 1, (unsigned int *)weapon, 0);
 }
 
 /* 0x002AD0B0, 0x40C bytes. Draws the officer hire page: window, "you may hire N more officers"

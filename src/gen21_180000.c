@@ -258,7 +258,8 @@ extern u8 g_0043FE60[0x4];
 extern u8 g_00440638[0x6C];
 extern u8 g_00440650[0x1C];
 extern u8 g_00440670[0x34];
-extern u8 g_004406D0[0x44];
+extern const struct { int x, y; } g_004406D0[];
+extern const struct { int x, y; } g_00440710[];
 extern u8 g_00440750[0x8];
 extern u8 g_00440810[0x4];
 extern u8 g_00440950[0x10];
@@ -1100,7 +1101,9 @@ int func_001FBFB0(float param_1, int param_2)
     return 0;
 }
 
-/* 0x00200360, 0x64 bytes. */
+/* 0x00200360, 0x64 bytes, matching. */
+#pragma push
+#pragma optimization_level 3
 void func_00200360(float *param_1)
 {
     float fVar1;
@@ -1126,6 +1129,7 @@ void func_00200360(float *param_1)
   param_1[3] = fVar1;
   return;
 }
+#pragma pop
 /* MISSING ['0x45d2c0'] */
 
 /* MISSING ['0x40cff0', '0x40cff4', '0x40cff8', '0x40cffc', '0x40d000', '0x40d004', '0x40d008', '0x40d00c', '0x40d010', '0x40d014'] */
@@ -1885,30 +1889,32 @@ void func_00287280(void)
   return;
 }
 
-/* 0x002874C0, 0x128 bytes. */
+/* 0x002874C0, 0x128 bytes, matching. Draws the eight status numbers of `param_4` (+2..) at (param_1, param_2)
+ * plus the table 0x004406D0 (x, y), then, when the two records differ in level, the gains over
+ * `param_3` (table 0x00440710). */
 void func_002874C0(int param_1, int param_2, int *param_3, int *param_4)
 {
-  int k;
-  int *t;
+    int k;
+    u32 v;
+    u32 w;
+    const int *t;
 
-  t = (int *)g_004406D0;
-  for (k = 2; k < 10; k++) {
-    func_002856D0(param_4[k], param_1 + t[0], param_2 + t[1], 0xE, 0, 1);
-    t += 2;
-  }
-  if (*param_4 - *param_3 != 0) {
-    t = (int *)(g_004406D0 + 0x40);
-    for (k = 0; k < 8; k++) {
-      u32 v = param_4[2], w = param_3[2];
-
-      if (v < w)
-        v = w;
-      func_00287360(v - w, 0, param_1 + t[0], param_2 + t[1], 0, 0xE, 0xE, 0x80, 0);
-      param_4++;
-      param_3++;
-      t += 2;
+    t = (const int *)g_004406D0;
+    for (k = 2; k < 10; k++) {
+        func_002856D0(param_4[k], param_1 + t[0], param_2 + t[1], 0xE, 0, 1);
+        t += 2;
     }
-  }
+    if (*param_4 - *param_3 != 0) {
+        for (k = 0; k < 8; k++) {
+            v = param_4[2];
+            w = param_3[2];
+            if (v < w)
+                v = w;
+            func_00287360(v - w, 0, param_1 + g_00440710[k].x, param_2 + g_00440710[k].y, 0, 0xE, 0xE, 0x80, 0);
+            param_4++;
+            param_3++;
+        }
+    }
 }
 
 /* MISSING ['0x4112a0', '0x4112a4', '0x4112a8', '0x4112ac', '0x4112b0', '0x4112b4', '0x4112b8', '0x4112bc', '0x4112c0'] */
@@ -3752,36 +3758,36 @@ float func_003AFF70(u8 *o)
     return v;
 }
 
-/* 0x003B3A60, 0x2E4 bytes. */
-void func_003B3A60(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7)
+/* 0x003B3A60, 0x2E4 bytes, matching. Draws a frame of the parts of image 1 (lit) or 2 at (x, y), ow x oh:
+ * corners, sides and middle. */
+#pragma push
+#pragma opt_propagation off
+void func_003B3A60(int x, int y, int z, int layer, int ow, int oh, int on)
 {
-    int iVar2;
-    int iVar3;
-    int iVar4;
-    unsigned long long uVar1;
+    int w;
+    int h;
+    int img;
+    int x2;
+    int y2;
 
-  
-  param_6 = param_6 + -0x20;
-  param_5 = param_5 + -0x20;
-  uVar1 = 2;
-  if (param_7 != 0) {
-    uVar1 = 1;
-  }
-  func_001ABEA0((unsigned char *)PS2_PTR((*(int *)g_0045D7FC)),uVar1,param_1,param_2,param_3,0x10,0x10,0, 0, 0x10, 0x10, 0x80, param_4, 0);
-  iVar3 = (int)param_1;
-  func_001ABEA0((unsigned char *)PS2_PTR((*(int *)g_0045D7FC)),uVar1,iVar3 + 0x10,param_2,param_3,param_5,0x10,0x10, 0, 8, 0x10, 0x80, param_4, 0);
-  iVar4 = iVar3 + 0x10 + param_5;
-  func_001ABEA0((unsigned char *)PS2_PTR((*(int *)g_0045D7FC)),uVar1,iVar4,param_2,param_3,0x10,0x10,0x18, 0, 0x10, 0x10, 0x80, param_4, 0);
-  iVar2 = (int)param_2;
-  func_001ABEA0((unsigned char *)PS2_PTR((*(int *)g_0045D7FC)),uVar1,param_1,iVar2 + 0x10,param_3,0x10,param_6,0, 0x10, 0x10, 8, 0x80, param_4, 0);
-  func_001ABEA0((unsigned char *)PS2_PTR((*(int *)g_0045D7FC)),uVar1,iVar3 + 0x10,iVar2 + 0x10,param_3,param_5,param_6, 0x10, 0x10, 8, 8, 0x80, param_4, 0);
-  func_001ABEA0((unsigned char *)PS2_PTR((*(int *)g_0045D7FC)),uVar1,iVar4,iVar2 + 0x10,param_3,0x10,param_6,0x18, 0x10, 0x10, 8, 0x80, param_4, 0);
-  param_6 = iVar2 + 0x10 + param_6;
-  func_001ABEA0((unsigned char *)PS2_PTR((*(int *)g_0045D7FC)),uVar1,param_1,param_6,param_3,0x10,0x10,0, 0x18, 0x10, 0x10, 0x80, param_4, 0);
-  func_001ABEA0((unsigned char *)PS2_PTR((*(int *)g_0045D7FC)),uVar1,iVar3 + 0x10,param_6,param_3,param_5,0x10,0x10, 0x18, 8, 0x10, 0x80, param_4, 0);
-  func_001ABEA0((unsigned char *)PS2_PTR((*(int *)g_0045D7FC)),uVar1,iVar4,param_6,param_3,0x10,0x10, 0x18, 0x18, 0x10, 0x10, 0x80, param_4, 0);
-  return;
+    h = oh - 0x20;
+    w = ow - 0x20;
+    img = 2;
+    if (on != 0)
+        img = 1;
+    func_001ABEA0((u8 *)PS2_PTR(*(int *)g_0045D7FC), img, x, y, z, 0x10, 0x10, 0, 0, 0x10, 0x10, 0x80, layer, 0);
+    func_001ABEA0((u8 *)PS2_PTR(*(int *)g_0045D7FC), img, x + 0x10, y, z, w, 0x10, 0x10, 0, 8, 0x10, 0x80, layer, 0);
+    x2 = x + 0x10 + w;
+    func_001ABEA0((u8 *)PS2_PTR(*(int *)g_0045D7FC), img, x2, y, z, 0x10, 0x10, 0x18, 0, 0x10, 0x10, 0x80, layer, 0);
+    func_001ABEA0((u8 *)PS2_PTR(*(int *)g_0045D7FC), img, x, y + 0x10, z, 0x10, h, 0, 0x10, 0x10, 8, 0x80, layer, 0);
+    func_001ABEA0((u8 *)PS2_PTR(*(int *)g_0045D7FC), img, x + 0x10, y + 0x10, z, w, h, 0x10, 0x10, 8, 8, 0x80, layer, 0);
+    func_001ABEA0((u8 *)PS2_PTR(*(int *)g_0045D7FC), img, x2, y + 0x10, z, 0x10, h, 0x18, 0x10, 0x10, 8, 0x80, layer, 0);
+    y2 = y + 0x10 + h;
+    func_001ABEA0((u8 *)PS2_PTR(*(int *)g_0045D7FC), img, x, y2, z, 0x10, 0x10, 0, 0x18, 0x10, 0x10, 0x80, layer, 0);
+    func_001ABEA0((u8 *)PS2_PTR(*(int *)g_0045D7FC), img, x + 0x10, y2, z, w, 0x10, 0x10, 0x18, 8, 0x10, 0x80, layer, 0);
+    func_001ABEA0((u8 *)PS2_PTR(*(int *)g_0045D7FC), img, x2, y2, z, 0x10, 0x10, 0x18, 0x18, 0x10, 0x10, 0x80, layer, 0);
 }
+#pragma pop
 
 /* MISSING ['0x45d7fc'] */
 

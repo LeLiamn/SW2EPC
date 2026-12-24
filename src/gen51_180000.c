@@ -1831,181 +1831,63 @@ void func_002580C0(u8 *param_1)
 
 
 
-/* 0x00262130, 0x184 bytes. */
+/* The two sprite rectangles' XYZ2 words of a packet entry (0x50 bytes each), cleared to hide it. */
+#define HIDE_SPRITE(q, o) (*(unsigned long long *)((q) + (o)) = 0, *(unsigned long long *)((q) + (o) + 0x10) = 0)
 
-void func_00262130(void)
-
+/* Hides the sprite entry `q` of the ten at +0xD0; the next entry. */
+static inline u8 *hide_next(u8 *q)
 {
-
-    int iVar1;
-
-    int iVar2;
-
-    u8 * iVar3;
-
-    u8 * iVar4;
-
-    int iVar5;
-
-    u8 * iVar6;
-
-
-
-  
-
-  iVar5 = 0;
-
-  iVar4 = g_00732220;
-
-  (*(u16 *)(g_007325A8 + 0x0)) = 0;
-
-  (*(u16 *)(g_007325A8 + 0x2)) = 0;
-
-  (*(u16 *)(g_007325A8 + 0x4)) = 0;
-
-  (*(u16 *)(g_007325A8 + 0x6)) = 0;
-
-  (*(u16 *)(g_007325A8 + 0x8)) = 0;
-
-  (*(u16 *)(g_007325A8 + 0xC)) = 0;
-
-  (*(u16 *)(g_007325A8 + 0xA)) = 0;
-
-  (*(u8 *)(g_007325A8 + 0xE)) = 0;
-
-  (*(u8 *)(g_007325A8 + 0xF)) = 0;
-
-  iVar3 = iVar4;
-
-  do {
-
-    iVar6 = (u8 *)PS2_PTR(*(int *)(iVar4 + 0x2e0));
-
-    *(unsigned long long *)(iVar6 + 0x195c0) = 0;
-
-    *(unsigned long long *)(iVar6 + 0x195d0) = 0;
-
-    func_001AA2B0(iVar3);
-
-    *(unsigned long long *)(iVar6 + 0x194d0) = 0;
-
-    iVar2 = 0;
-
-    *(unsigned long long *)(iVar6 + 0x194e0) = 0;
-
-    *(unsigned long long *)(iVar6 + 0x19520) = 0;
-
-    *(unsigned long long *)(iVar6 + 0x19530) = 0;
-
-    *(unsigned long long *)(iVar6 + 0x19570) = 0;
-
-    *(unsigned long long *)(iVar6 + 0x19580) = 0;
-
-    *(unsigned long long *)(iVar6 + 0x193e0) = 0;
-
-    *(unsigned long long *)(iVar6 + 0x193f0) = 0;
-
-    *(unsigned long long *)(iVar6 + 0x19480) = 0;
-
-    *(unsigned long long *)(iVar6 + 0x19490) = 0;
-
-    *(unsigned long long *)(iVar6 + 0x19430) = 0;
-
-    *(unsigned long long *)(iVar6 + 0x19440) = 0;
-
-    *(unsigned long long *)(iVar6 + 0x18b20) = 0;
-
-    *(unsigned long long *)(iVar6 + 0x18b30) = 0;
-
-    *(unsigned long long *)(iVar6 + 0x18b70) = 0;
-
-    *(unsigned long long *)(iVar6 + 0x18b80) = 0;
-
-    iVar1 = PS2_ADDR(iVar6 + 0x18af0);
-
-    do {
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x3f0) = 0;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x400) = 0;
-
-      iVar2 = iVar2 + 8;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x440) = 0;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x450) = 0;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x490) = 0;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x4a0) = 0;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x4e0) = 0;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x4f0) = 0;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x530) = 0;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x540) = 0;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x580) = 0;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x590) = 0;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x5d0) = 0;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x5e0) = 0;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x620) = 0;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x630) = 0;
-
-      iVar1 = iVar1 + 0x280;
-
-    } while (iVar2 < 0x10);
-
-    iVar1 = 0;
-
-    iVar6 = iVar6 + 0x18af0;
-
-    do {
-
-      *(unsigned long long *)(iVar6 + 0xd0) = 0;
-
-      *(unsigned long long *)(iVar6 + 0xe0) = 0;
-
-      iVar1 = iVar1 + 5;
-
-      *(unsigned long long *)(iVar6 + 0x120) = 0;
-
-      *(unsigned long long *)(iVar6 + 0x130) = 0;
-
-      *(unsigned long long *)(iVar6 + 0x170) = 0;
-
-      *(unsigned long long *)(iVar6 + 0x180) = 0;
-
-      *(unsigned long long *)(iVar6 + 0x1c0) = 0;
-
-      *(unsigned long long *)(iVar6 + 0x1d0) = 0;
-
-      *(unsigned long long *)(iVar6 + 0x210) = 0;
-
-      *(unsigned long long *)(iVar6 + 0x220) = 0;
-
-      iVar6 = iVar6 + 400;
-
-    } while (iVar1 < 10);
-
-    iVar5 = iVar5 + 1;
-
-    iVar4 = iVar4 + 4;
-
-    iVar3 = iVar3 + 0x170;
-
-  } while (iVar5 < 2);
-
-  return;
-
+    HIDE_SPRITE(q, 0xD0);
+    return q + 0x50;
 }
+
+/* The dial's counters at 0x007325A8. */
+typedef struct {
+    u16 h[7];
+    u8 b[2];
+} DialCounters;
+
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00262130, 0x184 bytes. Resets the HUD dial: its counters and, in both frames' packets, its
+ * sprites (all hidden). */
+void func_00262130(void)
+{
+    int k;
+    u8 *q;
+    int i;
+    u8 *hud;
+    DialCounters *c = (DialCounters *)g_007325A8;
+
+    c->h[0] = 0;
+    c->h[1] = 0;
+    c->h[2] = 0;
+    c->h[3] = 0;
+    c->h[4] = 0;
+    c->h[6] = 0;
+    c->h[5] = 0;
+    c->b[0] = 0;
+    c->b[1] = 0;
+    hud = g_00732220;
+    for (i = 0; i < 2; i++) {
+        q = (u8 *)PS2_PTR(((ps2ptr *)(hud + i * 4 + 0x2E0))[0]) + 0x18AF0;
+        HIDE_SPRITE(q, 0xAD0);
+        func_001AA2B0(hud + i * 0x170);
+        HIDE_SPRITE(q, 0x9E0);
+        HIDE_SPRITE(q, 0xA30);
+        HIDE_SPRITE(q, 0xA80);
+        HIDE_SPRITE(q, 0x8F0);
+        HIDE_SPRITE(q, 0x990);
+        HIDE_SPRITE(q, 0x940);
+        HIDE_SPRITE(q, 0x30);
+        HIDE_SPRITE(q, 0x80);
+        for (k = 0; k < 16; k++)
+            HIDE_SPRITE(q + k * 0x50, 0x3F0);
+        for (k = 0; k < 10; k++)
+            q = hide_next(q);
+    }
+}
+#pragma pop
 
 
 

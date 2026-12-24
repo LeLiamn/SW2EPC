@@ -18,6 +18,13 @@ extern u8 g_007BAC0C[0x18];
 extern u8 g_007BFB20[0x18];
 extern u8 g_007BFB3C[0x18];
 #include "sw2e_mem.h"
+#ifndef SW2E_PC      /* the original callers set the speed (f12) up last */
+#define SW2E_OWN_PROTO_func_001AE550
+int func_001AE550(void *w, short *pos, unsigned char *alpha, int z, float speed);
+#define BOX_ANIM(f, w, p, a, z) func_001AE550(w, p, a, z, f)
+#else
+#define BOX_ANIM(f, w, p, a, z) func_001AE550(f, w, p, a, z)
+#endif
 #include "sw2e_protos.h"
 
 #define true 1
@@ -179,65 +186,6 @@ int func_0020A7E0(int *seg, float *b, int side)
     if (p0[1] < v && p1[1] < v)
         r = 8;
     return r;
-}
-
-/* A cell coordinate (0-31) (the original tests it as an int). */
-static inline int cell_in(int v)
-{
-    return v >= 0 && v < 0x20;
-}
-#ifdef SW2E_PC
-#define CELL_CMP ((unsigned char *)PS2_PTR(0x229F60))
-#else
-#define CELL_CMP ((unsigned char *)func_00229F60)
-#endif
-
-/* 0x0022A6B0, 0xC4 bytes. */
-void func_0022A6B0(int param_1, int param_2)
-{
-    int *piVar4 = (int *)PS2_PTR(param_1);
-    int base = *piVar4;
-    int a, c;
-    u32 uVar5;
-    int iVar3;
-
-    if (param_2 == 0 || (a = *(u8 *)PS2_PTR(param_2)) < 0 || a >= 0x20
-        || (c = ((u8 *)PS2_PTR(param_2))[1]) < 0 || c >= 0x20)
-        uVar5 = 0;
-    else
-        uVar5 = *(u32 *)PS2_PTR(*(int *)PS2_PTR(base + 4) + (a + c * 0x20) * 4);
-    func_0022A000((u32 *)(piVar4 + 0x1C), uVar5);
-    func_0022A000((u32 *)(piVar4 + 0x88), uVar5);  /* a1 left from the call above */
-    func_0022A1F0((u8 *)(piVar4 + 0xC), PS2_ADDR(piVar4 + 0x1C), PS2_ADDR(piVar4 + 0x88), 0);
-    piVar4[2] = 0;
-    piVar4[3] = 0;
-    func_0022A200((int *)PS2_PTR(param_1), (unsigned char *)(piVar4 + 0xC));
-    iVar3 = func_00229E50(piVar4[3], CELL_CMP);
-    piVar4[3] = iVar3;
-}
-
-/* 0x0022A900, 0xC4 bytes. */
-void func_0022A900(int param_1, int param_2, int param_3)
-{
-    int *piVar4 = (int *)PS2_PTR(param_1);
-    int base = *piVar4;
-    int a, c;
-    u32 uVar5;
-    int iVar3;
-
-    if (param_2 != 0 && (a = *(u8 *)PS2_PTR(param_2), cell_in(a))
-        && (c = ((u8 *)PS2_PTR(param_2))[1], cell_in(c)))
-        uVar5 = *(u32 *)PS2_PTR(*(int *)PS2_PTR(base + 4) + (a + c * 0x20) * 4);
-    else
-        uVar5 = 0;
-    func_0022A000((u32 *)(piVar4 + 0x1C), uVar5);
-    func_0022A010((u8 *)(piVar4 + 0xAC), (int)uVar5, param_3);
-    func_0022A1F0((u8 *)(piVar4 + 0xC), PS2_ADDR(piVar4 + 0x1C), PS2_ADDR(piVar4 + 0xAC), 0);
-    piVar4[2] = 0;
-    piVar4[3] = 0;
-    func_0022A200((int *)PS2_PTR(param_1), (unsigned char *)(piVar4 + 0xC));
-    iVar3 = func_00229E50(piVar4[3], CELL_CMP);
-    piVar4[3] = iVar3;
 }
 
 /* 0x002911C0, 0x488 bytes. Draws the twelve sprites of the table at 0x00411590 (x, y, w, h,
@@ -990,11 +938,13 @@ void func_003853A0(void)
     }
 }
 
-/* 0x0039F590, 0x24C bytes. The seven-line Empire window's step (the twin of 0x003E7C10): its box
+/* 0x0039F590, 0x24C bytes, matching. The seven-line Empire window's step (the twin of 0x003E7C10): its box
  * animation (0x001AE550 on the window 0x002EE5E0, state 0x007BAC00: x +0, y +4, speed +8, flag bit
  * 0 of +0xD, window +0x10) and, by the screen mode +0x220 of 0x002FC2C0()'s +0x694: 0 the seven
  * lines' slide offsets (0x007BABE0) and the cursor, 1 the description box. */
 typedef struct { signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1; } Bits8_3E7C10;
+#define MIN_16(v) (0x10 < (v) ? 0x10 : (v))
+extern short g_007BAC00_xy[];              /* x, -, y */
 extern float g_007BAC08[];                 /* the box speed */
 extern u32 g_007BAC10[];                   /* the window (PS2 address) */
 void func_0039F590(void)
@@ -1004,7 +954,7 @@ void func_0039F590(void)
     char done;
 
     g_007BAC10[0] = w;
-    done = func_001AE550(g_007BAC08[0], (void *)PS2_PTR(w), (short *)g_007BAC00, g_007BAC0C, 0);
+    done = BOX_ANIM(g_007BAC08[0], (void *)PS2_PTR(w), (short *)g_007BAC00, g_007BAC0C, 0);
     ((Bits8_3E7C10 *)(g_007BAC00 + 0xD))->f0 = done;
     if (((Bits8_3E7C10 *)(g_007BAC00 + 0xD))->f0) {
         int n = func_002ED160();
@@ -1018,26 +968,11 @@ void func_0039F590(void)
     }
     switch (*(int *)(m + 0x220)) {
     case 0: {
-        short y;
-        short x;
-        u8 *c;
-        int k;
         int i;
-        int *out;
-        int v;
 
-        c = (u8 *)PS2_PTR(g_007BAC10[0]) + 0x13;
-        i = 0;
-        k = 0;
-        out = (int *)g_007BABE0;
-        y = *(short *)(g_007BAC00 + 4);
-        x = *(short *)g_007BAC00;
-        for (; i < 7; i++, k += 2, out++) {
-            v = x - y * (k - (*c - 10)) / 10;
-            if (v > 0x10)
-                v = 0x10;
-            *out = 0x10 - v;
-        }
+        for (i = 0; i < 7; i++)
+            ((int *)g_007BABE0)[i] = 0x10 - MIN_16(g_007BAC00_xy[0]
+                    - g_007BAC00_xy[2] * (i * 2 - (((u8 *)PS2_PTR(g_007BAC10[0]))[0x13] - 10)) / 10);
         func_003889B0((int *)g_007BABE0, 7, (func_002ED150() != 0) ^ 1);
         if (((Bits8_3E7C10 *)(g_007BAC00 + 0xD))->f0)
             func_0037EB40((u8 *)func_0030D7D0(), func_003890A0(), -1);
@@ -1052,10 +987,11 @@ void func_0039F590(void)
 }
 /* MISSING ['0x7bac08'] */
 
-/* 0x003E7C10, 0x24C bytes. The Empire command window's step: its box animation (0x001AE550 on
+/* 0x003E7C10, 0x24C bytes, matching. The Empire command window's step: its box animation (0x001AE550 on
  * the window 0x002EE5E0, state 0x007BFB30: x +0, y +4, speed +8, flag bit 0 of +0xD, window +0x10)
  * and, by the screen mode +0x220 of 0x002FC2C0()'s +0x694: 0 the four lines' slide offsets
  * (0x007BFB20) and the cursor, 1 the description box. */
+extern short g_007BFB30_xy[];              /* x, -, y */
 extern float g_007BFB38[];                 /* the box speed */
 extern u32 g_007BFB40[];                   /* the window (PS2 address) */
 void func_003E7C10(void)
@@ -1065,7 +1001,7 @@ void func_003E7C10(void)
     char done;
 
     g_007BFB40[0] = w;
-    done = func_001AE550(g_007BFB38[0], (void *)PS2_PTR(w), (short *)g_007BFB30, g_007BFB3C, 0);
+    done = BOX_ANIM(g_007BFB38[0], (void *)PS2_PTR(w), (short *)g_007BFB30, g_007BFB3C, 0);
     ((Bits8_3E7C10 *)(g_007BFB30 + 0xD))->f0 = done;
     if (((Bits8_3E7C10 *)(g_007BFB30 + 0xD))->f0) {
         int n = func_002ED160();
@@ -1079,26 +1015,11 @@ void func_003E7C10(void)
     }
     switch (*(int *)(m + 0x220)) {
     case 0: {
-        short y;
-        short x;
-        u8 *c;
-        int k;
         int i;
-        int *out;
-        int v;
 
-        c = (u8 *)PS2_PTR(g_007BFB40[0]) + 0x13;
-        i = 0;
-        k = 0;
-        out = (int *)g_007BFB20;
-        y = *(short *)(g_007BFB30 + 4);
-        x = *(short *)g_007BFB30;
-        for (; i < 4; i++, k += 2, out++) {
-            v = x - y * (k - (*c - 10)) / 10;
-            if (v > 0x10)
-                v = 0x10;
-            *out = 0x10 - v;
-        }
+        for (i = 0; i < 4; i++)
+            ((int *)g_007BFB20)[i] = 0x10 - MIN_16(g_007BFB30_xy[0]
+                    - g_007BFB30_xy[2] * (i * 2 - (((u8 *)PS2_PTR(g_007BFB40[0]))[0x13] - 10)) / 10);
         func_003889B0((int *)g_007BFB20, 4, (func_002ED150() != 0) ^ 1);
         if (((Bits8_3E7C10 *)(g_007BFB30 + 0xD))->f0)
             func_0037EB40((u8 *)func_0030D7D0(), func_003890A0() + 7, -1);

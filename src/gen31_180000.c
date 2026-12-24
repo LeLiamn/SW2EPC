@@ -94,7 +94,7 @@ extern u8 g_00410AD0[0x60];
 
 extern u8 g_004110E0[0x4];
 
-extern u8 g_004112D0[0x4];
+extern u8 g_004112D0[];
 
 extern u8 g_004118A0[0x30];
 
@@ -218,11 +218,11 @@ extern u8 g_00440627[0x4];
 
 extern u8 g_0044062E[0x4];
 
-extern u8 g_00440820[0x4];
+extern u8 g_00440820[];
 
-extern u8 g_00440827[0x4];
+extern u8 g_00440827[];
 
-extern u8 g_0044082E[0x4];
+extern u8 g_0044082E[];
 
 extern u8 g_00440960[0x168];
 
@@ -428,7 +428,7 @@ extern u8 g_007729D0[0x30];
 
 extern u8 g_00772D4C[0x4];
 
-extern u8 g_00772D54[0x4];
+extern u8 g_00772D54[];
 
 extern u8 g_007802A0[0x10];
 
@@ -847,110 +847,49 @@ void func_00290F90(int *param_1)
 
 
 
-/* 0x0029CC70, 0x234 bytes. */
-
+/* 0x0029CC70, 0x234 bytes. Draws the three-kind gauge of `param_1` (kind 0x0035DE00, level
+ * 0x002F41E0 / 2, at most 6): its picture, its four labels (0x004112D0) and its number. */
+#define HALF_LEVEL(p) ((u8)((u32)(u8)func_002F41E0(p) >> 1))
 void func_0029CC70(int param_1)
-
 {
+    int row;
+    int *lab;
+    int level;
+    int i;
+    u8 v;
+    int kind;
 
-    int bVar1;
-
-    int cVar2;
-
-    int iVar4;
-
-    u32 * puVar5;
-
-    u32 uVar3;
-
-    unsigned long long unaff_s2;
-
-
-
-  
-
-  uVar3 = func_002F41E0(param_1);
-
-  if ((uVar3 & 0xff) >> 1 < 7) {
-
-    uVar3 = func_002F41E0(param_1);
-
-    uVar3 = (uVar3 & 0xff) >> 1;
-
-  }
-
-  else {
-
-    uVar3 = 6;
-
-  }
-
-  cVar2 = func_0035DE00(param_1);
-
-  (*(u32 *)(g_00772D54 + 0x0)) = 0;
-
-  if (cVar2 == '\x02') {
-
-    func_002D2A80(0,0,*(u8 *)(g_0044082E + uVar3),0,3,0x80);
-
-    func_002D2160(0,0,0,0x80,uVar3);
-
-    unaff_s2 = 3;
-
-  }
-
-  else if (cVar2 == '\0') {
-
-    func_002D2A80(0,0,*(u8 *)(g_00440827 + uVar3),0,2,0x80);
-
-    func_002D1C70(0,0,0,0x80,uVar3);
-
-    unaff_s2 = 2;
-
-  }
-
-  else if (cVar2 == '\x01') {
-
-    bVar1 = *(u8 *)(g_00440820 + uVar3);
-
-    if (9 < bVar1) {
-
-      func_002D2A80(0,0,bVar1,0,1,0x80);
-
+    level = (u8)(HALF_LEVEL(param_1) > 6 ? 6 : HALF_LEVEL(param_1));
+    kind = (u8)func_0035DE00(param_1);
+    *(u32 *)g_00772D54 = 0;
+    switch (kind) {
+    case 1:
+        v = g_00440820[(u8)level];
+        if (v <= 9) {
+            func_002D2A80(0, 0, v, 0, 0, 0x80);
+            row = 0;
+        } else {
+            func_002D2A80(0, 0, v, 0, 1, 0x80);
+            row = 1;
+        }
+        func_002D1800(0, 0, 0, 0x80, level);
+        break;
+    case 0:
+        func_002D2A80(0, 0, g_00440827[(u8)level], 0, 2, 0x80);
+        func_002D1C70(0, 0, 0, 0x80, level);
+        row = 2;
+        break;
+    case 2:
+        func_002D2A80(0, 0, g_0044082E[(u8)level], 0, 3, 0x80);
+        func_002D2160(0, 0, 0, 0x80, level);
+        row = 3;
+        break;
     }
-
-    else {
-
-      func_002D2A80(0,0,bVar1,0,0,0x80);
-
-    }
-
-    unaff_s2 = (unsigned long long)(9 < bVar1);
-
-    func_002D1800(0,0,0,0x80,uVar3);
-
-  }
-
-  iVar4 = 0;
-
-  puVar5 = (u32 *)((g_004112D0 + 0x0) + (int)unaff_s2 * 0x20);
-
-  do {
-
-    func_002D67E0(iVar4 + 0x1a,*puVar5,puVar5[1],0,0,0x80);
-
-    iVar4 = iVar4 + 1;
-
-    puVar5 = puVar5 + 2;
-
-  } while (iVar4 < 4);
-
-  func_002D32B0(0,0,0x80,0,param_1,unaff_s2);
-
-  func_002D15C0(0xe0,0x38,0,0x80,0,cVar2);
-
-  return;
-
+    lab = (int *)(g_004112D0 + row * 0x20);
+    for (i = 0; i < 4; i++, lab += 2)
+        func_002D67E0(i + 0x1A, lab[0], lab[1], 0, 0, 0x80);
+    func_002D32B0(0, 0, 0x80, 0, param_1, row);
+    func_002D15C0(0xE0, 0x38, 0, 0x80, 0, kind);
 }
 
 

@@ -214,12 +214,12 @@ int func_0039B980(void)
         return 2;
     case 1:
         return func_0039ADA0();
+    case 3:
+        return func_0039AFA0();
     case 2:
     case 4:
     case 5:
         return func_0039B780();
-    case 3:
-        return func_0039AFA0();
     case 6:
     case 8:
         func_0039B820();
@@ -475,11 +475,11 @@ int func_0039D4A0(void)
     case 2: func_0039C820(); break;
     case 3: func_0039C8C0(); break;
     case 4: func_0039CA60(); break;
-    case 5: func_0039D260(); break;
     case 6: func_0039D080(); break;
     case 7: func_0039CE50(); break;
     case 8: func_0039D060(); break;
     case 9: func_0039D130(); break;
+    case 5: func_0039D260(); break;
     }
     return 5;
 }
@@ -848,11 +848,11 @@ void func_0039E380(void)
     case 2: func_0039D820(); break;
     case 3: func_0039D8D0(); break;
     case 4: func_0039DB70(); break;
-    case 5: func_0039E2F0(); break;
     case 6: func_0039DF30(); break;
     case 7: func_0039E020(); break;
     case 8: func_0039E170(); break;
     case 9: func_0039E250(); break;
+    case 5: func_0039E2F0(); break;
     }
 }
 
@@ -871,11 +871,11 @@ int func_0039E500(void)
     case 2: func_0039C820(); break;
     case 3: func_0039C8C0(); break;
     case 4: func_0039CA60(); break;
-    case 5: func_0039D260(); break;
     case 6: func_0039D080(); break;
     case 7: func_0039CE50(); break;
     case 8: func_0039D060(); break;
     case 9: func_0039D130(); break;
+    case 5: func_0039D260(); break;
     }
     return 5;
 }

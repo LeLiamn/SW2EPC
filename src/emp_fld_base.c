@@ -141,22 +141,6 @@ u16 func_0034A590(u8 *u)
     return *(u16 *)(func_00347980(u) + 0x1C);
 }
 
-/* 0x0034A5B0, 0x34 bytes, matching. Unit `u`'s record value +0x0A (func_00347900 of its +0x79 / +0x75). */
-u32 func_0034A5B0(u8 *u)
-{
-    u32 a = u[0x79];
-
-    return *(u16 *)(func_00347900((u8)a, func_0034A440(u)) + 10);
-}
-
-/* 0x0034A5F0, 0x34 bytes, matching. The same record's byte +8. */
-u32 func_0034A5F0(u8 *u)
-{
-    u32 a = u[0x79];
-
-    return func_00347900((u8)a, func_0034A440(u))[8];
-}
-
 /* 0x0034A630, 0x2C bytes, matching. Whether unit `u` has flag 0x400 or 0x10000000. */
 int func_0034A630(u8 *u)
 {
@@ -2811,12 +2795,14 @@ void func_003516B0(void);
 u32 func_00353390(u8 *cell);
 u8 *func_00353400(u8 *cell, u32 k);
 
-/* 0x0034FCA0, 0x80 bytes. Sets each base's plan byte from the battlefield table (2 becomes 1). */
+#pragma push
+#pragma opt_lifetimes off
+/* 0x0034FCA0, 0x80 bytes, matching. Sets each base's plan byte from the battlefield table (2 becomes 1). */
 void func_0034FCA0(u8 *map)
 {
     u32 k;
+    int f;
     u8 *b;
-    u32 f;
     int v;
 
     f = func_003623B0();
@@ -2829,6 +2815,7 @@ void func_0034FCA0(u8 *map)
         func_0034EEE0(b, v);
     }
 }
+#pragma pop
 
 /* 0x0034FD20, 0x60 bytes, matching. func_00350820 for each base in use. */
 void func_0034FD20(u8 *map)

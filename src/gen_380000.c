@@ -22,6 +22,7 @@ typedef unsigned long long u64;
 #define SW2E_OWN_PROTO_func_002F4820
 #define SW2E_OWN_PROTO_func_002F57F0   /* func_003A3CE0 passes its int unmasked */
 #define SW2E_OWN_PROTO_func_003A27B0   /* func_003A5010 passes it unmasked */
+#define SW2E_OWN_PROTO_func_001B8890   /* func_00384E60 passes four arguments (the fifth is not used) */
 #endif
 #ifdef SW2E_PC
 #define SW2E_OWN_PROTO_func_00389490   /* (PC: called through table 0x00417670 with a pointer) */
@@ -188,46 +189,39 @@ void func_003835D0(int param_1, int param_2, int param_3, int param_4, int param
     func_001ABE40((u8 *)PS2_PTR(param_1), param_6, param_2, param_3, 0, 0xD8, 0x90, param_5, param_4, 0);
 }
 
-/* 0x00384870, 0x178 bytes. */
+/* 0x00384870, 0x178 bytes, matching. */
 void func_00384870(int param_1, int param_2)
 {
-    int lVar3;
-    u32 * puVar4;
-    unsigned long long uVar1;
-    unsigned long long uVar2;
+    u32 *p = (u32 *)PS2_PTR(param_1);
+    u8 *s;
+    unsigned long long a;
+    unsigned long long tex;
+    unsigned long long *q;
 
-    puVar4 = (u32 *)PS2_PTR(param_1);
-    if ((*puVar4 & 0x40) != 0) {
-        uVar1 = PS2_ADDR(func_001050F0());
-        *(unsigned long long *)PS2_PTR(((int)uVar1 + 0x10)) = 0x48;
-        *(unsigned long long *)PS2_PTR(((int)uVar1 + 0x18)) = 0x43;
-        func_00105230((u8 *)PS2_PTR(uVar1), 1);
+    if (p[0] & 0x40) {
+        q = (unsigned long long *)func_001050F0();
+        q[2] = 0x48;
+        q[3] = 0x43;
+        func_00105230((u8 *)q, 1);
     }
-    if (g_0045D1C8 == 1) {
-        uVar1 = func_00104AC0((u8 *)PS2_PTR(puVar4[0xC]), 0x1320, param_2);
+    if (g_0045D1C8 == 1)
+        a = func_00104AC0((u8 *)PS2_PTR(p[0xC]), 0x1320, param_2);
+    else
+        a = func_00104AC0((u8 *)PS2_PTR(p[0xC]), 0x1D00, param_2);
+    tex = func_00106C50(a, func_00104D00((u8 *)PS2_PTR(p[0xC]), 0x3FFC, param_2));
+    s = (u8 *)func_00105B40(tex, 1);
+    if (func_00384060((int)PS2_ADDR(s), param_1, 0) != 0)
+        func_00105BE0(s, 1);
+    if (p[0] & 4) {
+        s = (u8 *)func_00105B40(tex, 1);
+        if (func_00384060((int)PS2_ADDR(s), param_1, 1) != 0)
+            func_00105BE0(s, 1);
     }
-    else {
-        uVar1 = func_00104AC0((u8 *)PS2_PTR(puVar4[0xC]), 0x1D00, param_2);
-    }
-    uVar2 = func_00104D00((u8 *)PS2_PTR(puVar4[0xC]), 0x3FFC, param_2);
-    uVar1 = func_00106C50(uVar1, uVar2);
-    uVar2 = PS2_ADDR(func_00105B40(uVar1, 1));
-    lVar3 = func_00384060(uVar2, param_1, 0);
-    if (lVar3 != 0) {
-        func_00105BE0((u8 *)PS2_PTR(uVar2), 1);
-    }
-    if ((*puVar4 & 4) != 0) {
-        uVar1 = PS2_ADDR(func_00105B40(uVar1, 1));
-        lVar3 = func_00384060(uVar1, param_1, 1);
-        if (lVar3 != 0) {
-            func_00105BE0((u8 *)PS2_PTR(uVar1), 1);
-        }
-    }
-    if ((*puVar4 & 0x40) != 0) {
-        uVar1 = PS2_ADDR(func_001050F0());
-        *(unsigned long long *)PS2_PTR(((int)uVar1 + 0x10)) = 0x8000000044;
-        *(unsigned long long *)PS2_PTR(((int)uVar1 + 0x18)) = 0x43;
-        func_00105230((u8 *)PS2_PTR(uVar1), 1);
+    if (p[0] & 0x40) {
+        q = (unsigned long long *)func_001050F0();
+        q[2] = 0x8000000044ULL;
+        q[3] = 0x43;
+        func_00105230((u8 *)q, 1);
     }
 }
 
@@ -748,253 +742,200 @@ void func_0038D2E0(void)
     func_0038D260(1);
 }
 
-/* 0x0038D340, 0x8E0 bytes. */
+/* 0x0038D340, 0x8E0 bytes, matching. */
+/* The battle set-up screen's state: the line, its two choices, the page, which lines may be chosen. */
+typedef struct {
+    int line;                /* +0 (0 rule, 1 balance, 2 start) */
+    int balance;             /* +4 (0-2) */
+    int rule;                /* +8 (0, 1) */
+    int padC[5];
+    u8 page;                 /* +0x20 */
+    u8 pad21[3];
+    int allowed[3];          /* +0x24 per line */
+} SetupState;
+static inline int MUL10(int a, int b) { return a * b / 10; }
+#define SU_SOUND(k) func_0023AD10(k, 0, 0x2CDC, 0x2CDC, 0x1000)
+/* Whether side `s` is not the player's. */
+#ifndef SW2E_PC
+#define SU_OTHER(s) ((int)((s) == func_003635F0() ? (void *)0 : (void *)1))
+#else
+#define SU_OTHER(s) ((int)(s) != func_003635F0())
+#endif
 void func_0038D340(void)
 {
-    int iVar2;
-    int iVar5;
-    int lVar8;
-    int * piVar3;
-    int sVar1;
-    int uVar10;
-    u32 uVar11;
-    u32 uVar12;
-    u32 uVar4;
-    int uVar6;
-    int uVar7;
-    int uVar9;
+    int i;
+    u8 *m = (u8 *)func_00390940();
+    SetupState *p = (SetupState *)PS2_PTR(func_0038D160());
+    int w;
+    int pressed = (u16)(PAD1_ON() ? *(u16 *)g_0050074C : 0);
+    int side;
+    u32 s;
+    int held = (u16)(PAD1_ON() ? *(u16 *)(g_0050074C + 0x2) : 0);
+    u32 t;
+    u32 j;
+    u16 o;
+    u32 k;
+    int n;
+    int r;
 
-    iVar2 = PS2_ADDR(func_00390940());
-    piVar3 = (int *)PS2_PTR(func_0038D160());
-    uVar9 = (unsigned short)(PAD1_ON() ? *(u16 *)g_0050074C : 0);
-    uVar10 = (unsigned short)(PAD1_ON() ? *(u16 *)(g_0050074C + 0x2) : 0);
-    if (((char)piVar3[8] != 0) && ((char)piVar3[8] != 2)) {
-        if ((uVar9 & 0x40) == 0) {
-            if ((uVar9 & 0x10) == 0) {
-                if ((uVar9 & 0x800) == 0) {
-                    if ((uVar9 & 0x4000) == 0) {
-                        if ((uVar10 & 0x4000) == 0) {
-                            if ((uVar9 & 0x1000) == 0) {
-                                if ((uVar10 & 0x1000) == 0) {
-                                    if ((uVar9 & 0x8000) == 0) {
-                                        if ((uVar10 & 0x8000) == 0) {
-                                            if ((uVar9 & 0x2000) == 0) {
-                                                if ((uVar10 & 0x2000) != 0) {
-                                                    if (*piVar3 == 1) {
-                                                        if (piVar3[1] < 2) {
-                                                            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                                            piVar3[1] = piVar3[1] + 1;
-                                                        }
-                                                    }
-                                                    else if ((*piVar3 == 0) && (piVar3[2] < 1)) {
-                                                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                                        piVar3[2] = piVar3[2] + 1;
-                                                    }
-                                                }
-                                            }
-                                            else if (*piVar3 == 1) {
-                                                func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                                if (piVar3[1] < 2) {
-                                                    piVar3[1] = piVar3[1] + 1;
-                                                }
-                                                else {
-                                                    piVar3[1] = 0;
-                                                }
-                                            }
-                                            else if (*piVar3 == 0) {
-                                                func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                                if (piVar3[2] < 1) {
-                                                    piVar3[2] = piVar3[2] + 1;
-                                                }
-                                                else {
-                                                    piVar3[2] = 0;
-                                                }
-                                            }
-                                        }
-                                        else if (*piVar3 == 1) {
-                                            if (0 < piVar3[1]) {
-                                                func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                                piVar3[1] = piVar3[1] + -1;
-                                            }
-                                        }
-                                        else if ((*piVar3 == 0) && (0 < piVar3[2])) {
-                                            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                            piVar3[2] = piVar3[2] + -1;
-                                        }
-                                    }
-                                    else if (*piVar3 == 1) {
-                                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                        if (piVar3[1] < 1) {
-                                            piVar3[1] = 2;
-                                        }
-                                        else {
-                                            piVar3[1] = piVar3[1] + -1;
-                                        }
-                                    }
-                                    else if (*piVar3 == 0) {
-                                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                        if (piVar3[2] < 1) {
-                                            piVar3[2] = 1;
-                                        }
-                                        else {
-                                            piVar3[2] = piVar3[2] + -1;
-                                        }
-                                    }
-                                }
-                                else {
-                                    iVar2 = *piVar3;
-                                    if (0 < iVar2) {
-                                        *piVar3 = iVar2 + -1;
-                                        if (piVar3[iVar2 + 8] == 0) {
-                                            *piVar3 = iVar2;
-                                        }
-                                        else {
-                                            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                        }
-                                    }
-                                }
-                            }
-                            else {
-                                func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                iVar2 = *piVar3;
-                                if (iVar2 < 1) {
-                                    *piVar3 = 2;
-                                }
-                                else {
-                                    *piVar3 = iVar2 + -1;
-                                    if (piVar3[iVar2 + 8] == 0) {
-                                        *piVar3 = 2;
-                                    }
-                                }
-                            }
-                        }
-                        else if (*piVar3 < 2) {
-                            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                            *piVar3 = *piVar3 + 1;
-                        }
-                    }
-                    else {
-                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        if (*piVar3 < 2) {
-                            *piVar3 = (*piVar3 + 1) % 3;
-                        }
-                        else if (piVar3[9] == 0) {
-                            *piVar3 = 1;
-                        }
-                        else {
-                            *piVar3 = 0;
-                        }
-                    }
-                }
-                else {
-                    func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    func_0038D260(0);
-                }
-            }
-            else {
-                func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
-                *(u32 *)PS2_PTR((iVar2 + 0x8E6C)) = 4;
-                func_00376100(1, 0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF);
-            }
-        }
-        else if (*piVar3 == 2) {
-            func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-            func_00376100(10, *(int *)PS2_PTR((iVar2 + 0x14)) + 0xC, 0xFFFFFFFFFFFFFFFF);
+    if (p->page == 0 || p->page == 2)
+        return;
+    if (pressed & 0x40) {
+        if (p->line == 2) {
+            SU_SOUND(1);
+            func_00376100(10, *(int *)(m + 0x14) + 0xC, -1);
             func_003622F0(1, 8);
             func_003635F0();
-            uVar12 = 0;
-            do {
-                uVar11 = 0;
-                do {
-                    uVar6 = func_003623B0();
-                    sVar1 = func_0038D040(uVar6, uVar12, uVar11);
-                    uVar6 = func_003623B0();
-                    uVar6 = func_0038D070(uVar6, uVar12, uVar11);
-                    uVar4 = func_003635F0();
-                    func_003620B0(uVar12 != uVar4, uVar11, sVar1);
-                    if (sVar1 == 0x19F) {
-                        uVar6 = 0;
-                    }
-                    uVar4 = func_003635F0();
-                    func_00362220(uVar12 != uVar4, uVar11, uVar6);
-                    uVar4 = func_003635F0();
-                    uVar6 = func_003623B0();
-                    uVar6 = func_0038D0C0(uVar6, uVar12, uVar11);
-                    func_00362840(uVar12 != uVar4, uVar11, uVar6);
-                    func_003621B0(uVar12, uVar11, 10000);
-                    uVar11 = uVar11 + 1;
-                } while (uVar11 < 8);
-                uVar12 = uVar12 + 1;
-            } while (uVar12 < 2);
-            func_0038D120(piVar3[1]);
+            for (s = 0; s < 2; s++) {
+                for (k = 0; k < 8; k++) {
+                    w = (u16)func_0038D040(func_003623B0(), s, k);
+                    n = func_0038D070(func_003623B0(), s, k);
+                    func_003620B0(SU_OTHER(s), k, w);
+                    n = w == 0x19F ? 0 : n;
+                    func_00362220(SU_OTHER(s), k, n);
+                    n = SU_OTHER(s);
+                    func_00362840(n, k, func_0038D0C0(func_003623B0(), s, k));
+                    func_003621B0(s, k, 10000);
+                }
+            }
+            func_0038D120(p->balance);
             func_00362B00(1);
             func_00362B00(2);
             func_00362B00(3);
-            iVar2 = piVar3[1];
-            uVar6 = 2;
-            if (iVar2 == 2) {
-                uVar6 = 3;
+            n = 2;
+            switch (p->balance) {
+            case 0:
+                n = 1;
+                break;
+            case 1:
+                break;
+            case 2:
+                n = 3;
+                break;
             }
-            else if ((iVar2 != 1) && (iVar2 == 0)) {
-                uVar6 = 1;
+            func_00362AD0(n);
+            for (t = 0; t < 2; t++) {
+                i = func_0038D140();
+                i = func_0038D180(i, func_00363620(t));
+                for (j = 0; j < 8; j++) {
+                    r = func_003623B0();
+                    r = func_0038D070(r, func_00363620(t), j);
+                    r *= i;
+                    r /= 10;
+                    r = r > 10000 ? 10000 : r;
+                    r = func_003620E0(t, j) == 0x19F ? 0 : r;
+                    func_00362220(t, j, r);
+                }
             }
-            func_00362AD0(uVar6);
-            uVar12 = 0;
-            do {
-                uVar6 = func_0038D140();
-                uVar7 = func_00363620(uVar12);
-                iVar2 = func_0038D180(uVar6, uVar7);
-                uVar11 = 0;
-                do {
-                    uVar6 = func_003623B0();
-                    uVar7 = func_00363620(uVar12);
-                    iVar5 = func_0038D070(uVar6, uVar7, uVar11);
-                    iVar5 = (iVar5 * iVar2) / 10;
-                    if (10000 < iVar5) {
-                        iVar5 = 10000;
-                    }
-                    lVar8 = func_003620E0(uVar12, uVar11);
-                    if (lVar8 == 0x19F) {
-                        iVar5 = 0;
-                    }
-                    func_00362220(uVar12, uVar11, iVar5);
-                    uVar11 = uVar11 + 1;
-                } while (uVar11 < 8);
-                uVar12 = uVar12 + 1;
-            } while (uVar12 < 2);
-            if (piVar3[2] == 0) {
+            if (p->rule == 0) {
                 func_00362AD0(0);
-                iVar2 = 0;
-                do {
-                    uVar6 = func_003A12F0(iVar2);
-                    func_00328A00(iVar2, uVar6);
-                    iVar2 = iVar2 + 1;
-                } while (iVar2 < 0x1C);
-            }
-            else {
+                for (i = 0; i < 0x1C; i++)
+                    func_00328A00(i, func_003A12F0(i));
+            } else {
                 func_00362B00(0);
-                iVar2 = 0;
-                do {
-                    func_00328A00(iVar2, 0);
-                    iVar2 = iVar2 + 1;
-                } while (iVar2 < 0x1C);
+                for (i = 0; i < 0x1C; i++)
+                    func_00328A00(i, 0);
             }
             func_0030CD60();
-            iVar2 = PS2_ADDR(func_00390940());
-            func_0030CF50((u8 *)PS2_PTR(*(u32 *)PS2_PTR((iVar2 + 0x8EC0))));
-            uVar6 = func_00362B60(0);
-            func_0036D230(uVar6);
-            uVar12 = 0;
-            do {
-                uVar11 = func_00362160(uVar12, 0);
-                sVar1 = *(short *)PS2_PTR((*(u32 *)g_005BA6A0 + (uVar11 & 0xFFFF) * 0x2C));
-                if ((sVar1 == 0x18) || (sVar1 == 0x2D2)) {
-                    sVar1 = 0x17;
-                }
-                func_00362990(uVar12, sVar1);
-                uVar12 = uVar12 + 1;
-            } while (uVar12 < 2);
+            func_0030CF50((u8 *)PS2_PTR(*(u32 *)((u8 *)func_00390940() + 0x8EC0)));
+            func_0036D230(func_00362B60(0));
+            for (s = 0; s < 2; s++) {
+                o = func_00362160(s, 0);
+                o = *(u16 *)PS2_PTR(*(u32 *)g_005BA6A0 + o * 0x2C);
+                if (o == 0x18 || o == 0x2D2)
+                    o = 0x17;
+                func_00362990(s, o);
+            }
             func_0038E7C0(1);
+        }
+    } else if (pressed & 0x10) {
+        SU_SOUND(2);
+        *(int *)(m + 0x8E6C) = 4;
+        func_00376100(1, -1, -1);
+    } else if (pressed & 0x800) {
+        SU_SOUND(1);
+        func_0038D260(0);
+    } else if (pressed & 0x4000) {
+        SU_SOUND(0);
+        if (p->line < 2)
+            p->line = (p->line + 1) % 3;
+        else if (p->allowed[0] != 0)
+            p->line = 0;
+        else
+            p->line = 1;
+    } else if (held & 0x4000) {
+        if (p->line < 2) {
+            SU_SOUND(0);
+            p->line = p->line + 1;
+        }
+    } else if (pressed & 0x1000) {
+        SU_SOUND(0);
+        if (p->line > 0) {
+            p->line = p->line - 1;
+            if (p->allowed[p->line] == 0)
+                p->line = 2;
+        } else {
+            p->line = 2;
+        }
+    } else if (held & 0x1000) {
+        if (p->line > 0) {
+            p->line = p->line - 1;
+            if (p->allowed[p->line] == 0)
+                p->line = p->line + 1;
+            else
+                SU_SOUND(0);
+        }
+    } else if (pressed & 0x8000) {
+        if (p->line == 1) {
+            SU_SOUND(0);
+            if (p->balance > 0)
+                p->balance = p->balance - 1;
+            else
+                p->balance = 2;
+        } else if (p->line == 0) {
+            SU_SOUND(0);
+            if (p->rule > 0)
+                p->rule = p->rule - 1;
+            else
+                p->rule = 1;
+        }
+    } else if (held & 0x8000) {
+        if (p->line == 1) {
+            if (p->balance > 0) {
+                SU_SOUND(0);
+                p->balance = p->balance - 1;
+            }
+        } else if (p->line == 0) {
+            if (p->rule > 0) {
+                SU_SOUND(0);
+                p->rule = p->rule - 1;
+            }
+        }
+    } else if (pressed & 0x2000) {
+        if (p->line == 1) {
+            SU_SOUND(0);
+            if (p->balance < 2)
+                p->balance = p->balance + 1;
+            else
+                p->balance = 0;
+        } else if (p->line == 0) {
+            SU_SOUND(0);
+            if (p->rule <= 0)
+                p->rule = p->rule + 1;
+            else
+                p->rule = 0;
+        }
+    } else if (held & 0x2000) {
+        if (p->line == 1) {
+            if (p->balance < 2) {
+                SU_SOUND(0);
+                p->balance = p->balance + 1;
+            }
+        } else if (p->line == 0) {
+            if (p->rule <= 0) {
+                SU_SOUND(0);
+                p->rule = p->rule + 1;
+            }
         }
     }
 }
@@ -1390,232 +1331,170 @@ int func_00394740(void)
     return 0;
 }
 
-/* 0x00394960, 0x9C4 bytes. */
+/* 0x00394960, 0x9C4 bytes, matching. */
+/* The set-up page's fields: its line, and each line's choice. */
+#define SP_LINE (*(int *)(s + 0x10))
+#define SP_I(o) (*(int *)(s + (o)))
+#define SP_H(o) (*(short *)(s + (o)))
+#define SP_PRESSED ((u16)(PAD1_ON() ? *(u16 *)g_0050074C : 0))
+#define SP_HELD ((u16)(PAD1_ON() ? *(u16 *)(g_0050074C + 0x2) : 0))
+#define SP_SOUND(k) func_0023AD10(k, 0, 0x2CDC, 0x2CDC, 0x1000)
 int func_00394960(void)
 {
-    int iVar2;
-    int iVar3;
-    int sVar1;
-    u32 uVar4;
-    int uVar5;
-    u32 uVar6;
+    u8 *s = (u8 *)func_00391250();
 
-    iVar2 = PS2_ADDR(func_00391250());
-    uVar5 = (unsigned short)(PAD1_ON() ? *(u16 *)g_0050074C : 0);
-    if ((uVar5 & 0x1000) == 0) {
-        uVar5 = (unsigned short)(PAD1_ON() ? *(u16 *)g_0050074C : 0);
-        if ((uVar5 & 0x4000) == 0) {
-            uVar5 = (unsigned short)(PAD1_ON() ? *(u16 *)g_0050074C : 0);
-            if ((uVar5 & 0x8000) == 0) {
-                uVar5 = (unsigned short)(PAD1_ON() ? *(u16 *)g_0050074C : 0);
-                if ((uVar5 & 0x2000) == 0) {
-                    uVar5 = (unsigned short)(PAD1_ON() ? *(u16 *)(g_0050074C + 0x2) : 0);
-                    if ((uVar5 & 0x1000) == 0) {
-                        uVar5 = (unsigned short)(PAD1_ON() ? *(u16 *)(g_0050074C + 0x2) : 0);
-                        if ((uVar5 & 0x4000) == 0) {
-                            uVar5 = (unsigned short)(PAD1_ON() ? *(u16 *)(g_0050074C + 0x2) : 0);
-                            if ((uVar5 & 0x8000) == 0) {
-                                uVar5 = (unsigned short)(PAD1_ON() ? *(u16 *)(g_0050074C + 0x2) : 0);
-                                if ((uVar5 & 0x2000) == 0) {
-                                    uVar5 = (unsigned short)(PAD1_ON() ? *(u16 *)g_0050074C : 0);
-                                    if ((uVar5 & 0x100) == 0) {
-                                        uVar5 = (unsigned short)(PAD1_ON() ? *(u16 *)g_0050074C : 0);
-                                        if ((uVar5 & 0x10) != 0) {
-                                            func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                            *(u32 *)PS2_PTR((iVar2 + 4)) = 2;
-                                            func_00391CC0();
-                                        }
-                                    }
-                                    else {
-                                        func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                        *(u32 *)PS2_PTR((iVar2 + 4)) = 2;
-                                        func_00391CC0();
-                                    }
-                                }
-                                else {
-                                    iVar3 = *(int *)PS2_PTR((iVar2 + 0x10));
-                                    if (iVar3 == 2) {
-                                        if (*(int *)PS2_PTR((iVar2 + 0x180)) < (int)(*(u8 *)PS2_PTR((iVar2 + 0x1C6)) - 1)) {
-                                            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                            func_003E8520();
-                                            *(int *)PS2_PTR((iVar2 + 0x180)) = *(int *)PS2_PTR((iVar2 + 0x180)) + 1;
-                                        }
-                                    }
-                                    else if (iVar3 == 1) {
-                                        if (1 < *(int *)PS2_PTR((iVar2 + 0x28))) {
-                                            iVar3 = *(int *)PS2_PTR((iVar2 + 0x24)) + 1;
-                                            *(int *)PS2_PTR((iVar2 + 0x24)) = iVar3;
-                                            if (*(int *)PS2_PTR((iVar2 + 0x28)) <= iVar3) {
-                                                *(u32 *)PS2_PTR((iVar2 + 0x24)) = 0;
-                                            }
-                                            func_003E84B0(*(u32 *)PS2_PTR((iVar2 + 0x24)));
-                                            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                        }
-                                    }
-                                    else if (iVar3 == 0) {
-                                        if (*(int *)PS2_PTR((iVar2 + 0x94)) < 0x1C) {
-                                            if (*(short *)PS2_PTR((iVar2 + 0x98)) < 1) {
-                                                sVar1 = *(short *)PS2_PTR((iVar2 + 0x98)) + 1;
-                                                *(short *)PS2_PTR((iVar2 + 0x98)) = sVar1;
-                                                func_003E8430(sVar1);
-                                                func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                            }
-                                        }
-                                        else {
-                                            *(short *)PS2_PTR((iVar2 + 0x9A)) = (short)((*(short *)PS2_PTR((iVar2 + 0x9A)) + 9) % 10);
-                                            func_003E8470(*(u8 *)PS2_PTR((iVar2 + 0x9A)));
-                                            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                        }
-                                    }
-                                }
-                            }
-                            else {
-                                iVar3 = *(int *)PS2_PTR((iVar2 + 0x10));
-                                if (iVar3 == 2) {
-                                    if (0 < *(int *)PS2_PTR((iVar2 + 0x180))) {
-                                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                        func_003E8520();
-                                        *(int *)PS2_PTR((iVar2 + 0x180)) = *(int *)PS2_PTR((iVar2 + 0x180)) + -1;
-                                    }
-                                }
-                                else if (iVar3 == 1) {
-                                    if (1 < *(int *)PS2_PTR((iVar2 + 0x28))) {
-                                        iVar3 = *(int *)PS2_PTR((iVar2 + 0x24)) + -1;
-                                        *(int *)PS2_PTR((iVar2 + 0x24)) = iVar3;
-                                        if (iVar3 < 0) {
-                                            *(int *)PS2_PTR((iVar2 + 0x24)) = *(int *)PS2_PTR((iVar2 + 0x28)) + -1;
-                                        }
-                                        func_003E84B0(*(u32 *)PS2_PTR((iVar2 + 0x24)));
-                                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                    }
-                                }
-                                else if (iVar3 == 0) {
-                                    if (*(int *)PS2_PTR((iVar2 + 0x94)) < 0x1C) {
-                                        if (0 < *(short *)PS2_PTR((iVar2 + 0x98))) {
-                                            sVar1 = *(short *)PS2_PTR((iVar2 + 0x98)) + -1;
-                                            *(short *)PS2_PTR((iVar2 + 0x98)) = sVar1;
-                                            func_003E8430(sVar1);
-                                            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                        }
-                                    }
-                                    else {
-                                        *(short *)PS2_PTR((iVar2 + 0x9A)) = (short)((*(short *)PS2_PTR((iVar2 + 0x9A)) + 1) % 10);
-                                        func_003E8470(*(u8 *)PS2_PTR((iVar2 + 0x9A)));
-                                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                    }
-                                }
-                            }
-                        }
-                        else if (*(int *)PS2_PTR((iVar2 + 0x10)) < 2) {
-                            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                            *(int *)PS2_PTR((iVar2 + 0x10)) = *(int *)PS2_PTR((iVar2 + 0x10)) + 1;
-                        }
-                    }
-                    else if (0 < *(int *)PS2_PTR((iVar2 + 0x10))) {
-                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        *(int *)PS2_PTR((iVar2 + 0x10)) = *(int *)PS2_PTR((iVar2 + 0x10)) + -1;
-                    }
-                }
-                else {
-                    iVar3 = *(int *)PS2_PTR((iVar2 + 0x10));
-                    if (iVar3 == 2) {
-                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        iVar3 = *(int *)PS2_PTR((iVar2 + 0x180)) + 1;
-                        *(int *)PS2_PTR((iVar2 + 0x180)) = iVar3;
-                        if ((int)(u32)*(u8 *)PS2_PTR((iVar2 + 0x1C6)) <= iVar3) {
-                            *(u32 *)PS2_PTR((iVar2 + 0x180)) = 0;
-                        }
-                        func_003E8520();
-                    }
-                    else if (iVar3 == 1) {
-                        if (1 < *(int *)PS2_PTR((iVar2 + 0x28))) {
-                            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                            iVar3 = *(int *)PS2_PTR((iVar2 + 0x24)) + 1;
-                            *(int *)PS2_PTR((iVar2 + 0x24)) = iVar3;
-                            if (*(int *)PS2_PTR((iVar2 + 0x28)) <= iVar3) {
-                                *(u32 *)PS2_PTR((iVar2 + 0x24)) = 0;
-                            }
-                            func_003E84B0(*(u32 *)PS2_PTR((iVar2 + 0x24)));
-                        }
-                    }
-                    else if (iVar3 == 0) {
-                        if (*(int *)PS2_PTR((iVar2 + 0x94)) < 0x1C) {
-                            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                            uVar6 = (int)*(short *)PS2_PTR((iVar2 + 0x98)) + 1;
-                            uVar4 = uVar6 & 1;
-                            sVar1 = (short)uVar4;
-                            if (((int)uVar6 < 0) && (uVar4 != 0)) {
-                                sVar1 = sVar1 + -2;
-                            }
-                            *(short *)PS2_PTR((iVar2 + 0x98)) = sVar1;
-                            func_003E8430(sVar1);
-                        }
-                        else {
-                            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                            *(short *)PS2_PTR((iVar2 + 0x9A)) = (short)((*(short *)PS2_PTR((iVar2 + 0x9A)) + 9) % 10);
-                            func_003E8470(*(u8 *)PS2_PTR((iVar2 + 0x9A)));
-                        }
-                    }
-                }
+    if (SP_PRESSED & 0x1000) {
+        SP_SOUND(0);
+        SP_LINE = SP_LINE - 1;
+        if (SP_LINE < 0)
+            SP_LINE = 2;
+    } else if (SP_PRESSED & 0x4000) {
+        SP_SOUND(0);
+        SP_LINE = SP_LINE + 1;
+        if (SP_LINE >= 3)
+            SP_LINE = 0;
+    } else if (SP_PRESSED & 0x8000) {
+        switch (SP_LINE) {
+        case 0:
+            if (SP_I(0x94) < 0x1C) {
+                SP_SOUND(0);
+                SP_H(0x98) = (SP_H(0x98) + 1) % 2;
+                func_003E8430(SP_H(0x98));
+            } else {
+                SP_SOUND(0);
+                SP_H(0x9A) = (SP_H(0x9A) + 1) % 10;
+                func_003E8470(s[0x9A]);
             }
-            else {
-                iVar3 = *(int *)PS2_PTR((iVar2 + 0x10));
-                if (iVar3 == 2) {
-                    func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    iVar3 = *(int *)PS2_PTR((iVar2 + 0x180)) + -1;
-                    *(int *)PS2_PTR((iVar2 + 0x180)) = iVar3;
-                    if (iVar3 < 0) {
-                        *(u32 *)PS2_PTR((iVar2 + 0x180)) = *(u8 *)PS2_PTR((iVar2 + 0x1C6)) - 1;
-                    }
-                    func_003E8520();
-                }
-                else if (iVar3 == 1) {
-                    if (1 < *(int *)PS2_PTR((iVar2 + 0x28))) {
-                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        iVar3 = *(int *)PS2_PTR((iVar2 + 0x24)) + -1;
-                        *(int *)PS2_PTR((iVar2 + 0x24)) = iVar3;
-                        if (iVar3 < 0) {
-                            *(int *)PS2_PTR((iVar2 + 0x24)) = *(int *)PS2_PTR((iVar2 + 0x28)) + -1;
-                        }
-                        func_003E84B0(*(u32 *)PS2_PTR((iVar2 + 0x24)));
-                    }
-                }
-                else if (iVar3 == 0) {
-                    if (*(int *)PS2_PTR((iVar2 + 0x94)) < 0x1C) {
-                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        uVar6 = (int)*(short *)PS2_PTR((iVar2 + 0x98)) + 1;
-                        uVar4 = uVar6 & 1;
-                        sVar1 = (short)uVar4;
-                        if (((int)uVar6 < 0) && (uVar4 != 0)) {
-                            sVar1 = sVar1 + -2;
-                        }
-                        *(short *)PS2_PTR((iVar2 + 0x98)) = sVar1;
-                        func_003E8430(sVar1);
-                    }
-                    else {
-                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        *(short *)PS2_PTR((iVar2 + 0x9A)) = (short)((*(short *)PS2_PTR((iVar2 + 0x9A)) + 1) % 10);
-                        func_003E8470(*(u8 *)PS2_PTR((iVar2 + 0x9A)));
-                    }
-                }
+            break;
+        case 1:
+            if (SP_I(0x28) > 1) {
+                SP_SOUND(0);
+                SP_I(0x24) = SP_I(0x24) - 1;
+                if (SP_I(0x24) < 0)
+                    SP_I(0x24) = SP_I(0x28) - 1;
+                func_003E84B0(SP_I(0x24));
             }
+            break;
+        case 2:
+            SP_SOUND(0);
+            SP_I(0x180) = SP_I(0x180) - 1;
+            if (SP_I(0x180) < 0)
+                SP_I(0x180) = s[0x1C6] - 1;
+            func_003E8520();
+            break;
         }
-        else {
-            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            iVar3 = *(int *)PS2_PTR((iVar2 + 0x10)) + 1;
-            *(int *)PS2_PTR((iVar2 + 0x10)) = iVar3;
-            if (2 < iVar3) {
-                *(u32 *)PS2_PTR((iVar2 + 0x10)) = 0;
+    } else if (SP_PRESSED & 0x2000) {
+        switch (SP_LINE) {
+        case 0:
+            if (SP_I(0x94) < 0x1C) {
+                SP_SOUND(0);
+                SP_H(0x98) = (SP_H(0x98) + 1) % 2;
+                func_003E8430(SP_H(0x98));
+            } else {
+                SP_SOUND(0);
+                SP_H(0x9A) = (SP_H(0x9A) + 9) % 10;
+                func_003E8470(s[0x9A]);
             }
+            break;
+        case 1:
+            if (SP_I(0x28) > 1) {
+                SP_SOUND(0);
+                SP_I(0x24) = SP_I(0x24) + 1;
+                if (SP_I(0x28) <= SP_I(0x24))
+                    SP_I(0x24) = 0;
+                func_003E84B0(SP_I(0x24));
+            }
+            break;
+        case 2:
+            SP_SOUND(0);
+            SP_I(0x180) = SP_I(0x180) + 1;
+            if (s[0x1C6] <= SP_I(0x180))
+                SP_I(0x180) = 0;
+            func_003E8520();
+            break;
         }
-    }
-    else {
-        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-        iVar3 = *(int *)PS2_PTR((iVar2 + 0x10)) + -1;
-        *(int *)PS2_PTR((iVar2 + 0x10)) = iVar3;
-        if (iVar3 < 0) {
-            *(u32 *)PS2_PTR((iVar2 + 0x10)) = 2;
+    } else if (SP_HELD & 0x1000) {
+        if (SP_LINE > 0) {
+            SP_SOUND(0);
+            SP_LINE = SP_LINE - 1;
         }
+    } else if (SP_HELD & 0x4000) {
+        if (SP_LINE < 2) {
+            SP_SOUND(0);
+            SP_LINE = SP_LINE + 1;
+        }
+    } else if (SP_HELD & 0x8000) {
+        switch (SP_LINE) {
+        case 0:
+            if (SP_I(0x94) < 0x1C) {
+                if (SP_H(0x98) > 0) {
+                    SP_H(0x98) = SP_H(0x98) - 1;
+                    func_003E8430(SP_H(0x98));
+                    SP_SOUND(0);
+                }
+            } else {
+                SP_H(0x9A) = (SP_H(0x9A) + 1) % 10;
+                func_003E8470(s[0x9A]);
+                SP_SOUND(0);
+            }
+            break;
+        case 1:
+            if (SP_I(0x28) > 1) {
+                SP_I(0x24) = SP_I(0x24) - 1;
+                if (SP_I(0x24) < 0)
+                    SP_I(0x24) = SP_I(0x28) - 1;
+                func_003E84B0(SP_I(0x24));
+                SP_SOUND(0);
+            }
+            break;
+        case 2:
+            if (SP_I(0x180) > 0) {
+                SP_SOUND(0);
+                func_003E8520();
+                SP_I(0x180) = SP_I(0x180) - 1;
+            }
+            break;
+        }
+    } else if (SP_HELD & 0x2000) {
+        switch (SP_LINE) {
+        case 0:
+            if (SP_I(0x94) < 0x1C) {
+                if (SP_H(0x98) <= 0) {
+                    SP_H(0x98) = SP_H(0x98) + 1;
+                    func_003E8430(SP_H(0x98));
+                    SP_SOUND(0);
+                }
+            } else {
+                SP_H(0x9A) = (SP_H(0x9A) + 9) % 10;
+                func_003E8470(s[0x9A]);
+                SP_SOUND(0);
+            }
+            break;
+        case 1:
+            if (SP_I(0x28) > 1) {
+                SP_I(0x24) = SP_I(0x24) + 1;
+                if (SP_I(0x28) <= SP_I(0x24))
+                    SP_I(0x24) = 0;
+                func_003E84B0(SP_I(0x24));
+                SP_SOUND(0);
+            }
+            break;
+        case 2:
+            if (SP_I(0x180) < s[0x1C6] - 1) {
+                SP_SOUND(0);
+                func_003E8520();
+                SP_I(0x180) = SP_I(0x180) + 1;
+            }
+            break;
+        }
+    } else if (SP_PRESSED & 0x100) {
+        SP_SOUND(2);
+        SP_I(4) = 2;
+        func_00391CC0();
+    } else if (SP_PRESSED & 0x10) {
+        SP_SOUND(2);
+        SP_I(4) = 2;
+        func_00391CC0();
     }
     return 0;
 }
@@ -1735,158 +1614,148 @@ void func_0039A880(int mode)
 }
 
 
-/* 0x0039AFA0, 0x710 bytes. */
+/* 0x0039AFA0, 0x710 bytes, matching. */
+/* The officer choice screen's cursor (0x14: its last entry), the officer picked first and its place
+ * (-1 none), and where each direction goes from an entry (0x00459C10: up, down, left, right). */
+#define PK_CURSOR (*(int *)g_007BA8B8)
+#define PK_FIRST (*(int *)(g_007BA8B8 + 8))
+#define PK_FROM (*(int *)(g_007BA8B8 + 0xC))
+#define PK_GO(d) (PK_CURSOR = ((int (*)[4])(g_00459C10 + (d) * 4))[PK_CURSOR][0])
+#define PK_SOUND(k) func_0023AD10(k, 0, 0x2CDC, 0x2CDC, 0x1000)
 int func_0039AFA0(void)
 {
-    int lVar2;
-    int uVar1;
-    int uVar3;
-    int uVar4;
+    int pressed = (u16)(PAD1_ON() ? *(u16 *)g_0050074C : 0);
+    int held = (u16)(PAD1_ON() ? *(u16 *)(g_0050074C + 0x2) : 0);
+    int v;
 
-    uVar1 = (unsigned short)(PAD1_ON() ? *(u16 *)g_0050074C : 0);
-    uVar4 = (unsigned short)(PAD1_ON() ? *(u16 *)(g_0050074C + 0x2) : 0);
-    if ((uVar1 & 0x40) == 0) {
-        if ((uVar1 & 0x10) == 0) {
-            if ((uVar1 & 0x80) == 0) {
-                if ((uVar1 & 0x20) == 0) {
-                    if ((uVar1 & 0x800) == 0) {
-                        if ((uVar4 & 0x1000) == 0) {
-                            if ((uVar4 & 0x4000) == 0) {
-                                if ((uVar4 & 0x8000) == 0) {
-                                    if ((uVar4 & 0x2000) != 0) {
-                                        if (((*(int *)g_007BA8B8 < 0xE) || (0x13 < *(int *)g_007BA8B8)) && (*(u32 *)g_007BA8B8 != 7)) {
-                                            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                            *(u32 *)(g_007BA8B8) = *(int *)((g_00459C10 + 0xC) + *(u32 *)(g_007BA8B8) * 0x10);
-                                        }
-                                        else if ((uVar1 & 0x2000) != 0) {
-                                            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                            *(u32 *)(g_007BA8B8) = *(int *)((g_00459C10 + 0xC) + *(u32 *)(g_007BA8B8) * 0x10);
-                                        }
-                                    }
-                                }
-                                else if ((*(u32 *)g_007BA8B8 < 0) || (6 < *(int *)g_007BA8B8)) {
-                                    func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                    *(u32 *)(g_007BA8B8) = *(int *)((g_00459C10 + 0x8) + *(u32 *)(g_007BA8B8) * 0x10);
-                                }
-                                else if ((uVar1 & 0x8000) != 0) {
-                                    func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                    *(u32 *)(g_007BA8B8) = *(int *)((g_00459C10 + 0x8) + *(u32 *)(g_007BA8B8) * 0x10);
-                                }
-                            }
-                            else if (*(u32 *)g_007BA8B8 - 0x13U < 2) {
-                                if ((uVar1 & 0x4000) != 0) {
-                                    func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                    *(u32 *)(g_007BA8B8) = *(int *)((g_00459C10 + 0x4) + *(u32 *)(g_007BA8B8) * 0x10);
-                                }
-                            }
-                            else {
-                                func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                *(u32 *)(g_007BA8B8) = *(int *)((g_00459C10 + 0x4) + *(u32 *)(g_007BA8B8) * 0x10);
-                            }
-                        }
-                        else if (((*(u32 *)g_007BA8B8 == 0) || (*(u32 *)g_007BA8B8 == 7)) || (*(u32 *)g_007BA8B8 == 0xE)) {
-                            if ((uVar1 & 0x1000) != 0) {
-                                func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                                *(u32 *)(g_007BA8B8) = *(int *)(g_00459C10 + *(u32 *)(g_007BA8B8) * 0x10);
-                            }
-                        }
-                        else {
-                            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                            *(u32 *)(g_007BA8B8) = *(int *)(g_00459C10 + *(u32 *)(g_007BA8B8) * 0x10);
-                        }
-                    }
-                    else {
-                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        *(u32 *)(g_007BA8B8) = 0x14;
-                    }
-                }
-                else {
-                    lVar2 = func_0039A630();
-                    if (lVar2 != -1) {
-                        func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        func_00397B10(6);
-                    }
-                }
-            }
-            else if ((*(u32 *)(g_007BA8B8 + 0xC) == -1) &&
-                            ((((0 < *(u32 *)g_007BA8B8 && (*(u32 *)g_007BA8B8 < 7)) ||
-                                ((7 < *(u32 *)g_007BA8B8 && (*(u32 *)g_007BA8B8 < 0xE)))) &&
-                              (lVar2 = func_0039A630(), lVar2 != -1)))) {
-                lVar2 = func_0039AF30();
-                if (lVar2 == -1) {
-                    func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
-                }
-                else {
-                    func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    *(u32 *)(g_007BA8B8 + 0xC) = *(u32 *)(g_007BA8B8);
-                    *(u32 *)(g_007BA8B8 + 0x8) = func_0039A630();
-                    func_0039AD50(lVar2);
-                    *(u32 *)(g_007BA8B8 + 0xC) = -1;
-                    *(u32 *)(g_007BA8B8 + 0x8) = 0xFFFFFFFF;
-                    func_00397F40();
-                }
-            }
+    if (pressed & 0x40) {
+        if (func_00398630() == 0) {
+            PK_SOUND(4);
+            goto end;
         }
-        else if (*(u32 *)(g_007BA8B8 + 0xC) == -1) {
-            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            *(u32 *)(g_007BA8B8) = 0x14;
+        PK_SOUND(1);
+        if (PK_CURSOR == 0x14) {
+            if (func_00397F00() != 0) {
+                func_00375140(0x100, 200, 1, TEXT_ADDR(PS2_ADDR(func_00390760(0x76))));
+                func_00397B10(9);
+                return 2;
+            }
+            func_0039AF70();
+            func_003A9480(0);
+            func_003A9010(1);
+            return 2;
         }
-        else {
-            func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
-            *(u32 *)(g_007BA8B8 + 0xC) = -1;
-            *(u32 *)(g_007BA8B8 + 0x8) = 0xFFFFFFFF;
+        if (PK_CURSOR == 0) {
+            func_0039AC20();
+            func_00397B10(2);
+            func_003A9010(2);
+            func_003A9610();
+            return 2;
+        }
+        if (PK_CURSOR == 7) {
+            func_0039AC20();
+            func_00397B10(2);
+            func_003A9010(2);
+            func_003A9610();
+            return 2;
+        }
+        if (PK_FROM == -1) {
+            PK_FROM = PK_CURSOR;
+            PK_FIRST = func_0039A630();
+            func_00397F40();
+        } else {
+            func_0039AD50(PK_CURSOR);
+            PK_FROM = -1;
+            PK_FIRST = -1;
             func_00397F40();
         }
+        return 2;
     }
-    else {
-        lVar2 = func_00398630();
-        if (lVar2 == 0) {
-            func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+    if (pressed & 0x10) {
+        if (PK_FROM != -1) {
+            PK_SOUND(2);
+            PK_FROM = -1;
+            PK_FIRST = -1;
+            func_00397F40();
+            return 2;
         }
-        else {
-            func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-            if (*(u32 *)g_007BA8B8 == 0x14) {
-                lVar2 = func_00397F00();
-                if (lVar2 == 0) {
-                    func_0039AF70();
-                    func_003A9480(0);
-                    func_003A9010(1);
+        PK_SOUND(0);
+        PK_CURSOR = 0x14;
+        return 2;
+    }
+    if (pressed & 0x80) {
+        if (PK_FROM == -1) {
+            if ((PK_CURSOR > 0 && PK_CURSOR <= 6) || (PK_CURSOR >= 8 && PK_CURSOR < 0xE)) {
+                if (func_0039A630() != -1) {
+                    v = func_0039AF30();
+                    if (v != -1) {
+                        PK_SOUND(1);
+                        PK_FROM = PK_CURSOR;
+                        PK_FIRST = func_0039A630();
+                        func_0039AD50(v);
+                        PK_FROM = -1;
+                        PK_FIRST = -1;
+                        func_00397F40();
+                        return 2;
+                    }
+                    PK_SOUND(4);
                 }
-                else {
-                    uVar3 = PS2_ADDR(func_00390760(0x76));
-                    func_00375140(0x100, 200, 1, TEXT_ADDR(uVar3));
-                    func_00397B10(9);
-                }
-            }
-            else if (*(u32 *)g_007BA8B8 == 0) {
-                func_0039AC20();
-                func_00397B10(2);
-                func_003A9010(2);
-                func_003A9610();
-            }
-            else if (*(u32 *)g_007BA8B8 == 7) {
-                func_0039AC20();
-                func_00397B10(2);
-                func_003A9010(2);
-                func_003A9610();
-            }
-            else if (*(u32 *)(g_007BA8B8 + 0xC) == -1) {
-                *(u32 *)(g_007BA8B8 + 0xC) = *(u32 *)(g_007BA8B8);
-                *(u32 *)(g_007BA8B8 + 0x8) = func_0039A630();
-                func_00397F40();
-            }
-            else {
-                func_0039AD50(*(u32 *)g_007BA8B8);
-                *(u32 *)(g_007BA8B8 + 0xC) = -1;
-                *(u32 *)(g_007BA8B8 + 0x8) = 0xFFFFFFFF;
-                func_00397F40();
             }
         }
+    } else if (pressed & 0x20) {
+        if (func_0039A630() != -1) {
+            PK_SOUND(1);
+            func_00397B10(6);
+        }
+    } else if (pressed & 0x800) {
+        PK_SOUND(0);
+        PK_CURSOR = 0x14;
+    } else if (held & 0x1000) {
+        if (PK_CURSOR == 0 || PK_CURSOR == 7 || PK_CURSOR == 0xE) {
+            if (pressed & 0x1000) {
+                PK_SOUND(0);
+                PK_GO(0);
+            }
+        } else {
+            PK_SOUND(0);
+            PK_GO(0);
+        }
+    } else if (held & 0x4000) {
+        if (PK_CURSOR == 0x13 || PK_CURSOR == 0x14) {
+            if (pressed & 0x4000) {
+                PK_SOUND(0);
+                PK_GO(1);
+            }
+        } else {
+            PK_SOUND(0);
+            PK_GO(1);
+        }
+    } else if (held & 0x8000) {
+        if (PK_CURSOR >= 0 && PK_CURSOR < 7) {
+            if (pressed & 0x8000) {
+                PK_SOUND(0);
+                PK_GO(2);
+            }
+        } else {
+            PK_SOUND(0);
+            PK_GO(2);
+        }
+    } else if (held & 0x2000) {
+        if ((PK_CURSOR >= 0xE && PK_CURSOR <= 0x13) || PK_CURSOR == 7) {
+            if (pressed & 0x2000) {
+                PK_SOUND(0);
+                PK_GO(3);
+            }
+        } else {
+            PK_SOUND(0);
+            PK_GO(3);
+        }
     }
+end:
     return 2;
 }
 
-/* 0x0039B780, 0x94 bytes. */
+/* 0x0039B780, 0x94 bytes, matching. */
 int func_0039B780(void)
 {
     *(u32 *)(g_007BA8BC + 0x10) = *(u32 *)(g_007BA8BC + 0x10) + 1;
@@ -1894,13 +1763,12 @@ int func_0039B780(void)
         *(u32 *)(g_007BA8BC + 0x10) = 0;
         if (*(u32 *)g_007BA8BC == 4) {
             func_00397B10(3);
-            return 2;
         }
-        if (*(u32 *)g_007BA8BC == 2) {
+        else if (*(u32 *)g_007BA8BC == 2) {
             func_00397B10(1);
         }
         else if (*(u32 *)g_007BA8BC == 5) {
-            return *(u32 *)(g_007BA8BC + 0x14);
+            return *(int *)(g_007BA8BC + 0x14);
         }
     }
     return 2;
@@ -2997,13 +2865,13 @@ static inline int prov_ok(int p)
     return p >= 0 && p < func_0030AB90();
 }
 
-/* 0x003A6FE0, 0xE8 bytes. */
+/* 0x003A6FE0, 0xE8 bytes, matching. */
 void func_003A6FE0(void)
 {
     int k;
-    u32 m;
     int a;
     int b;
+    int m;
     u8 *e;
 
     k = 0;
@@ -3015,7 +2883,7 @@ void func_003A6FE0(void)
         if (prov_ok(a) && prov_ok(b))
             func_003A64A0(a, b, m, 0x80);
         k = k + 1;
-        e = e + 8;
+        e = 8 + e;
     } while (k < 0xD);
 }
 
@@ -3500,14 +3368,14 @@ static inline int flag_b(int v)
     return (func_0019FBC0(v)[0xD] & 1) != 0;
 }
 
-/* 0x003ABAB0, 0x1CC bytes. */
+/* 0x003ABAB0, 0x1CC bytes, matching. */
 #define MAX_B(x, lo) ((x) > (lo) ? (x) : (lo))
 #define CLAMP_B(x, lo, hi) (MAX_B(x, lo) > (hi) ? (hi) : MAX_B(x, lo))
 int func_003ABAB0(int param_1)
 {
     int sum;
     u8 *st;
-    u32 id;
+    int id;
     u8 *o;
     u8 *e;
     int k;
@@ -3515,15 +3383,15 @@ int func_003ABAB0(int param_1)
 
     sum = 0;
     st = func_0021A630();
-    id = *(u32 *)(param_1 * 4 + st + 0x1674);
+    id = ((int *)(st + 0x1674))[param_1];
     o = st + param_1 * 0x52;
     e = o + 0x1008;
     e += o[0x1059] * 0x14;
     if (func_0036DC80(id, 0x24) != 0 && (v = func_0036DBA0(id, 0x24)) != 0)
-        sum += CLAMP_B((v + 1) * 10, 10, 30);
+        sum += CLAMP_B((1 + v) * 10, 10, 30);
     for (k = 0; k < 8; k++) {
         if (e[k + 2] == 7)
-            sum += CLAMP_B(e[k + 10] + 1, 1, 20);
+            sum += CLAMP_B(e[10 + k] + 1, 1, 20);
     }
     v = (int)func_003294A0(param_1);
     if (v < 4) {
@@ -3743,431 +3611,157 @@ int func_003ACA10(int param_1, int param_2)
 #pragma pop
 
 /* 0x003ACC90, 0xB00 bytes. */
+/* Clamps, as the original's macros. */
+#define FM_MAX0(v) ((v) > 0 ? (v) : 0)
+#define FM_CLAMP(v, hi) (FM_MAX0(v) > (hi) ? (hi) : FM_MAX0(v))
+/* The formation screen's figures: per general `i` (row 8: the guest) at m + i * 4, and the men of
+ * each unit (m + 0x1858: 9 by 9). */
+#define FM_V(o, i) (*(int *)(m + (i) * 4 + (o)))
+typedef struct { int officer; u8 men; } FmUnit;
+#define FM_UNIT(i, j) ((FmUnit *)(m + (i) * 0x48 + (j) * 8 + 0x1858))
+/* Rounded up to ten, at most `hi`. */
+#define FM_ROUND(v, hi) if (v > 0) { v = (v + 9) / 10 * 10; v = FM_CLAMP(v, hi); }
+#pragma push
+#pragma opt_unroll_loops on
 void func_003ACC90(void)
 {
-    int iVar11;
-    int iVar12;
-    int iVar13;
-    int iVar14;
-    int iVar15;
-    int iVar16;
-    int iVar2;
-    int iVar6;
-    int lVar7;
-    int lVar8;
-    int lVar9;
-    int uVar1;
-    int uVar10;
-    u32 uVar3;
-    int uVar4;
-    u32 uVar5;
+    int guest = func_0036B8C0(1);
+    int c;
+    int e;
+    int j;
+    u8 *row;
+    FmUnit *u;
+    int own = func_0036B8C0(0);
+    int a;
+    int i;
+    u8 *m = func_0021A630();
+    int b;
+    int d;
 
-    iVar2 = PS2_ADDR(func_0021A630());
-    lVar7 = func_0036B8C0(1);
-    lVar8 = func_0036B8C0(0);
-    uVar3 = func_003AC7E0();
-    *(u32 *)PS2_PTR((iVar2 + 0x1794)) = uVar3;
-    iVar14 = *(u32 *)(g_00669F9C + 0x4);
-    if (*(u32 *)g_00669F9C < 1) {
-        iVar16 = 0;
-    }
-    else {
-        iVar16 = *(u32 *)g_00669F9C;
-    }
-    if (*(int *)(g_00669F9C + 0x4) < iVar16) {
-        *(int *)PS2_PTR((iVar2 + 0x1828)) = (*(u32 *)(g_00669F9C + 0x4));
-    }
-    else {
-        if (*(u32 *)g_00669F9C < 1) {
-            iVar14 = 0;
-        }
-        else {
-            iVar14 = *(u32 *)g_00669F9C;
-        }
-        *(int *)PS2_PTR((iVar2 + 0x1828)) = iVar14;
-    }
-    if (iVar14 < 1) {
-        iVar16 = 0;
-    }
-    else {
-        iVar16 = iVar14;
-    }
-    if (iVar16 < 0x41EB1) {
-        if (iVar14 < 1) {
-            iVar14 = 0;
-        }
-    }
-    else {
-        iVar14 = 270000;
-    }
-    *(int *)PS2_PTR((iVar2 + 0x1828)) = iVar14;
-    iVar15 = 0;
-    iVar14 = iVar2;
-    iVar16 = iVar2;
-    do {
-        lVar9 = func_00362160(0, iVar15);
-        if ((lVar9 == 0x252) || (lVar9 = func_0036B940(0, iVar15), lVar9 != 0)) {
-            *(u32 *)PS2_PTR((iVar14 + 0x174C)) = 0;
-            *(u32 *)PS2_PTR((iVar14 + 6000)) = 0;
-            iVar13 = 0;
-            *(u32 *)PS2_PTR((iVar14 + 0x1798)) = 0;
-            *(u32 *)PS2_PTR((iVar14 + 0x17BC)) = 0;
-            *(u32 *)PS2_PTR((iVar14 + 0x17E0)) = 0;
-            *(u32 *)PS2_PTR((iVar14 + 0x1804)) = 0;
-            *(u32 *)PS2_PTR((iVar14 + 0x182C)) = 0;
-            iVar12 = iVar16;
-            do {
-                *(u32 *)PS2_PTR((iVar12 + 0x1858)) = 0x252;
-                *(u8 *)PS2_PTR((iVar12 + 0x185C)) = 0;
-                iVar13 = iVar13 + 3;
-                *(u32 *)PS2_PTR((iVar12 + 0x1860)) = 0x252;
-                *(u8 *)PS2_PTR((iVar12 + 0x1864)) = 0;
-                *(u32 *)PS2_PTR((iVar12 + 0x1868)) = 0x252;
-                *(u8 *)PS2_PTR((iVar12 + 0x186C)) = 0;
-                iVar12 = iVar12 + 0x18;
-            } while (iVar13 < 9);
-        }
-        else {
-            uVar3 = func_003AC510(0, iVar15);
-            *(u32 *)PS2_PTR((iVar14 + 0x174C)) = uVar3;
-            uVar3 = func_003AC650(0, iVar15);
-            *(u32 *)PS2_PTR((iVar14 + 6000)) = uVar3;
-            uVar3 = func_003AC970(0, iVar15);
-            *(u32 *)PS2_PTR((iVar14 + 0x1798)) = uVar3;
-            iVar12 = func_003ACA10(0, iVar15);
-            *(int *)PS2_PTR((iVar14 + 0x17BC)) = iVar12;
-            iVar12 = (iVar12 * (*(int *)PS2_PTR((iVar14 + 0x1798)) +
-                                                  *(int *)PS2_PTR((iVar2 + 0x1794)) +
-                                                  *(int *)PS2_PTR((iVar14 + 0x174C)) + *(int *)PS2_PTR((iVar14 + 6000)))) / 10;
-            *(int *)PS2_PTR((iVar14 + 0x17E0)) = iVar12;
-            if (iVar12 < 1) {
-                iVar13 = 0;
+    FM_V(0x1794, 0) = func_003AC7E0();
+    FM_V(0x1828, 0) = FM_MAX0(*(int *)g_00669F9C) > *(int *)(g_00669F9C + 4) ? *(int *)(g_00669F9C + 4) : FM_MAX0(*(int *)g_00669F9C);
+    FM_V(0x1828, 0) = FM_CLAMP(FM_V(0x1828, 0), 270000);
+    for (i = 0; i < 8; i++) {
+        if (func_00362160(0, i) == 0x252 || func_0036B940(0, i) != 0) {
+            FM_V(0x174C, i) = 0;
+            FM_V(0x1770, i) = 0;
+            FM_V(0x1798, i) = 0;
+            FM_V(0x17BC, i) = 0;
+            FM_V(0x17E0, i) = 0;
+            FM_V(0x1804, i) = 0;
+            FM_V(0x182C, i) = 0;
+            for (j = 0; j < 9; j++) {
+                FM_UNIT(i, j)->officer = 0x252;
+                FM_UNIT(i, j)->men = 0;
             }
-            else {
-                iVar13 = iVar12;
+        } else {
+            FM_V(0x174C, i) = func_003AC510(0, i);
+            FM_V(0x1770, i) = func_003AC650(0, i);
+            FM_V(0x1798, i) = func_003AC970(0, i);
+            FM_V(0x17BC, i) = func_003ACA10(0, i);
+            FM_V(0x17E0, i) = FM_V(0x17BC, i) * (FM_V(0x174C, i) + FM_V(0x1770, i) + FM_V(0x1794, 0) + FM_V(0x1798, i)) / 10;
+            FM_V(0x17E0, i) = FM_CLAMP(FM_V(0x17E0, i), 9999);
+            if (func_003637D0(0, i) != 0) {
+                if (i == func_00362320(0))
+                    FM_V(0x1804, i) = *(int *)g_00669DEC;
+                else if (i == func_00362320(1))
+                    FM_V(0x1804, i) = *(int *)(g_00669DEC + 0x48);
+                else
+                    FM_V(0x1804, i) = *(int *)g_00669DEC;
+            } else {
+                FM_V(0x1804, i) = func_0036B4A0(0, i);
+                FM_V(0x1804, i) = 0;
+                for (j = 0; j < 9; j++)
+                    FM_V(0x1804, i) += (u8)func_0036B4D0(0, i, j);
             }
-            if (iVar13 < 10000) {
-                if (iVar12 < 1) {
-                    iVar12 = 0;
+            FM_V(0x1804, i) = FM_CLAMP(FM_V(0x1804, i), 80000);
+            FM_V(0x182C, i) = (u8)func_0036B6C0(0, i);
+            FM_V(0x182C, i) = FM_CLAMP(FM_V(0x182C, i), 0xFF);
+            for (j = 0; j < 9; j++) {
+                u = FM_UNIT(i, j);
+                if (func_00362160(1, j) == 0x252) {
+                    u->officer = 0x252;
+                    u->men = 0;
+                } else {
+                    u->officer = func_00362160(1, j);
+                    u->men = func_0036B4D0(0, i, j);
                 }
             }
-            else {
-                iVar12 = 9999;
-            }
-            *(int *)PS2_PTR((iVar14 + 0x17E0)) = iVar12;
-            lVar9 = func_003637D0(0, iVar15);
-            if (lVar9 == 0) {
-                uVar3 = func_0036B4A0(0, iVar15);
-                *(u32 *)PS2_PTR((iVar14 + 0x1804)) = uVar3;
-                iVar12 = 0;
-                *(u32 *)PS2_PTR((iVar14 + 0x1804)) = 0;
-                do {
-                    uVar4 = func_0036B4D0(0, iVar15, iVar12);
-                    iVar12 = iVar12 + 1;
-                    *(u32 *)PS2_PTR((iVar14 + 0x1804)) = *(int *)PS2_PTR((iVar14 + 0x1804)) + (uVar4 & 0xFF);
-                } while (iVar12 < 9);
-            }
-            else {
-                iVar12 = func_00362320(0);
-                if (iVar15 == iVar12) {
-                    *(u32 *)PS2_PTR((iVar14 + 0x1804)) = (*(u32 *)(g_00669DEC));
+            if (own < 8 && func_0036B940(0, own) != 0) {
+                u = FM_UNIT(i, 8);
+                if (func_00362160(0, own) == 0x252) {
+                    u->officer = 0x252;
+                    u->men = 0;
+                } else {
+                    u->officer = func_00362160(0, own);
+                    u->men = func_0036B4D0(0, i, 8);
                 }
-                else {
-                    iVar12 = func_00362320(1);
-                    if (iVar15 == iVar12) {
-                        *(u32 *)PS2_PTR((iVar14 + 0x1804)) = (*(u32 *)(g_00669DEC + 0x48));
-                    }
-                    else {
-                        *(u32 *)PS2_PTR((iVar14 + 0x1804)) = (*(u32 *)(g_00669DEC));
-                    }
-                }
-            }
-            iVar12 = *(int *)PS2_PTR((iVar14 + 0x1804));
-            if (iVar12 < 1) {
-                iVar13 = 0;
-            }
-            else {
-                iVar13 = iVar12;
-            }
-            if (iVar13 < 0x13881) {
-                if (iVar12 < 1) {
-                    iVar12 = 0;
-                }
-            }
-            else {
-                iVar12 = 80000;
-            }
-            *(int *)PS2_PTR((iVar14 + 0x1804)) = iVar12;
-            uVar5 = func_0036B6C0(0, iVar15);
-            uVar5 = uVar5 & 0xFF;
-            *(u32 *)PS2_PTR((iVar14 + 0x182C)) = uVar5;
-            uVar4 = uVar5;
-            if (uVar5 == 0) {
-                uVar4 = 0;
-            }
-            if (uVar4 < 0x100) {
-                if (uVar5 == 0) {
-                    uVar5 = 0;
-                }
-            }
-            else {
-                uVar5 = 0xFF;
-            }
-            *(u32 *)PS2_PTR((iVar14 + 0x182C)) = uVar5;
-            iVar13 = 0;
-            iVar12 = iVar16;
-            do {
-                lVar9 = func_00362160(1, iVar13);
-                if (lVar9 == 0x252) {
-                    *(u32 *)PS2_PTR((iVar12 + 0x1858)) = 0x252;
-                    *(u8 *)PS2_PTR((iVar12 + 0x185C)) = 0;
-                }
-                else {
-                    uVar3 = func_00362160(1, iVar13);
-                    *(u32 *)PS2_PTR((iVar12 + 0x1858)) = uVar3;
-                    uVar1 = func_0036B4D0(0, iVar15, iVar13);
-                    *(u8 *)PS2_PTR((iVar12 + 0x185C)) = uVar1;
-                }
-                iVar13 = iVar13 + 1;
-                iVar12 = iVar12 + 8;
-            } while (iVar13 < 9);
-            if ((lVar8 < 8) && (lVar9 = func_0036B940(0, lVar8), lVar9 != 0)) {
-                lVar9 = func_00362160(0, lVar8);
-                if (lVar9 == 0x252) {
-                    *(u32 *)PS2_PTR((iVar16 + 0x1898)) = 0x252;
-                    *(u8 *)PS2_PTR((iVar16 + 0x189C)) = 0;
-                }
-                else {
-                    uVar3 = func_00362160(0, lVar8);
-                    *(u32 *)PS2_PTR((iVar16 + 0x1898)) = uVar3;
-                    uVar1 = func_0036B4D0(0, iVar15, 8);
-                    *(u8 *)PS2_PTR((iVar16 + 0x189C)) = uVar1;
-                }
-            }
-        }
-        iVar15 = iVar15 + 1;
-        iVar14 = iVar14 + 4;
-        iVar16 = iVar16 + 0x48;
-    } while (iVar15 < 8);
-    *(u32 *)PS2_PTR((iVar2 + 0x176C)) = 0;
-    iVar14 = 0;
-    *(u32 *)PS2_PTR((iVar2 + 0x1790)) = 0;
-    iVar16 = iVar2 + 0x240;
-    *(u32 *)PS2_PTR((iVar2 + 0x17B8)) = 0;
-    *(u32 *)PS2_PTR((iVar2 + 0x17DC)) = 0;
-    *(u32 *)PS2_PTR((iVar2 + 0x1800)) = 0;
-    *(u32 *)PS2_PTR((iVar2 + 0x1824)) = 0;
-    *(u32 *)PS2_PTR((iVar2 + 0x184C)) = 0;
-    do {
-        *(u32 *)PS2_PTR((iVar16 + 0x1858)) = 0x252;
-        iVar14 = iVar14 + 3;
-        *(u8 *)PS2_PTR((iVar16 + 0x185C)) = 0;
-        *(u32 *)PS2_PTR((iVar16 + 0x1860)) = 0x252;
-        *(u8 *)PS2_PTR((iVar16 + 0x1864)) = 0;
-        *(u32 *)PS2_PTR((iVar16 + 0x1868)) = 0x252;
-        *(u8 *)PS2_PTR((iVar16 + 0x186C)) = 0;
-        iVar16 = iVar16 + 0x18;
-    } while (iVar14 < 9);
-    if ((lVar7 < 8) && (lVar9 = func_0036B940(1, lVar7), lVar9 != 0)) {
-        uVar3 = func_003AC510(1, lVar7);
-        *(u32 *)PS2_PTR((iVar2 + 0x176C)) = uVar3;
-        uVar3 = func_003AC650(1, lVar7);
-        *(u32 *)PS2_PTR((iVar2 + 0x1790)) = uVar3;
-        uVar3 = func_003AC970(1, lVar7);
-        *(u32 *)PS2_PTR((iVar2 + 0x17B8)) = uVar3;
-        iVar14 = func_003ACA10(1, lVar7);
-        *(int *)PS2_PTR((iVar2 + 0x17DC)) = iVar14;
-        iVar14 = (iVar14 * (*(int *)PS2_PTR((iVar2 + 0x17B8)) +
-                                              *(int *)PS2_PTR((iVar2 + 0x1794)) +
-                                              *(int *)PS2_PTR((iVar2 + 0x176C)) + *(int *)PS2_PTR((iVar2 + 0x1790)))) / 10;
-        *(int *)PS2_PTR((iVar2 + 0x1800)) = iVar14;
-        if (iVar14 < 1) {
-            iVar16 = 0;
-        }
-        else {
-            iVar16 = iVar14;
-        }
-        if (iVar16 < 0x10000) {
-            if (iVar14 < 1) {
-                iVar14 = 0;
-            }
-        }
-        else {
-            iVar14 = 0xFFFF;
-        }
-        *(int *)PS2_PTR((iVar2 + 0x1800)) = iVar14;
-        uVar3 = func_0036B4A0(1, lVar7);
-        *(u32 *)PS2_PTR((iVar2 + 0x1824)) = uVar3;
-        iVar14 = 0;
-        *(u32 *)PS2_PTR((iVar2 + 0x1824)) = 0;
-        do {
-            uVar4 = func_0036B4D0(1, lVar7, iVar14);
-            iVar14 = iVar14 + 1;
-            *(u32 *)PS2_PTR((iVar2 + 0x1824)) = *(int *)PS2_PTR((iVar2 + 0x1824)) + (uVar4 & 0xFF);
-        } while (iVar14 < 9);
-        iVar14 = *(int *)PS2_PTR((iVar2 + 0x1824));
-        if (iVar14 < 1) {
-            iVar16 = 0;
-        }
-        else {
-            iVar16 = iVar14;
-        }
-        if (iVar16 < 0x13881) {
-            if (iVar14 < 1) {
-                iVar14 = 0;
-            }
-        }
-        else {
-            iVar14 = 80000;
-        }
-        *(int *)PS2_PTR((iVar2 + 0x1824)) = iVar14;
-        uVar5 = func_0036B6C0(1, lVar7);
-        uVar5 = uVar5 & 0xFF;
-        *(u32 *)PS2_PTR((iVar2 + 0x184C)) = uVar5;
-        uVar4 = uVar5;
-        if (uVar5 == 0) {
-            uVar4 = 0;
-        }
-        if (uVar4 < 0x100) {
-            if (uVar5 == 0) {
-                uVar5 = 0;
-            }
-        }
-        else {
-            uVar5 = 0xFF;
-        }
-        *(u32 *)PS2_PTR((iVar2 + 0x184C)) = uVar5;
-        iVar14 = 0;
-        iVar16 = iVar2 + 0x240;
-        do {
-            lVar9 = func_00362160(1, iVar14);
-            if (lVar9 == 0x252) {
-                *(u32 *)PS2_PTR((iVar16 + 0x1858)) = 0x252;
-                *(u8 *)PS2_PTR((iVar16 + 0x185C)) = 0;
-            }
-            else {
-                uVar3 = func_00362160(1, iVar14);
-                *(u32 *)PS2_PTR((iVar16 + 0x1858)) = uVar3;
-                uVar1 = func_0036B4D0(1, lVar7, iVar14);
-                *(u8 *)PS2_PTR((iVar16 + 0x185C)) = uVar1;
-            }
-            iVar14 = iVar14 + 1;
-            iVar16 = iVar16 + 8;
-        } while (iVar14 < 9);
-        if ((lVar8 < 8) && (lVar9 = func_0036B940(0, lVar8), lVar9 != 0)) {
-            lVar9 = func_00362160(0, lVar8);
-            if (lVar9 == 0x252) {
-                *(u32 *)PS2_PTR((iVar2 + 0x1AD8)) = 0x252;
-                *(u8 *)PS2_PTR((iVar2 + 0x1ADC)) = 0;
-            }
-            else {
-                uVar3 = func_00362160(0, lVar8);
-                *(u32 *)PS2_PTR((iVar2 + 0x1AD8)) = uVar3;
-                uVar1 = func_0036B4D0(1, lVar7, 8);
-                *(u8 *)PS2_PTR((iVar2 + 0x1ADC)) = uVar1;
             }
         }
     }
-    iVar14 = 0;
-    if (0 < *(int *)PS2_PTR((iVar2 + 0x1668))) {
-        do {
-            uVar10 = func_0035F780(iVar14);
-            iVar16 = func_003AC380(uVar10, iVar14);
-            if (0 < iVar16) {
-                iVar16 = ((iVar16 + 9) / 10) * 10;
-                iVar15 = iVar16;
-                if (iVar16 < 1) {
-                    iVar15 = 0;
-                }
-                if (iVar15 < 0x1F5) {
-                    if (iVar16 < 1) {
-                        iVar16 = 0;
-                    }
-                }
-                else {
-                    iVar16 = 500;
-                }
+    FM_V(0x174C, 8) = 0;
+    FM_V(0x1770, 8) = 0;
+    FM_V(0x1798, 8) = 0;
+    FM_V(0x17BC, 8) = 0;
+    FM_V(0x17E0, 8) = 0;
+    FM_V(0x1804, 8) = 0;
+    FM_V(0x182C, 8) = 0;
+    row = m + 8 * 0x48;
+    for (j = 0; j < 9; j++) {
+        ((FmUnit *)(row + j * 8 + 0x1858))->officer = 0x252;
+        ((FmUnit *)(row + j * 8 + 0x1858))->men = 0;
+    }
+    if (guest < 8 && func_0036B940(1, guest) != 0) {
+        FM_V(0x174C, 8) = func_003AC510(1, guest);
+        FM_V(0x1770, 8) = func_003AC650(1, guest);
+        FM_V(0x1798, 8) = func_003AC970(1, guest);
+        FM_V(0x17BC, 8) = func_003ACA10(1, guest);
+        FM_V(0x17E0, 8) = FM_V(0x17BC, 8) * (FM_V(0x174C, 8) + FM_V(0x1770, 8) + FM_V(0x1794, 0) + FM_V(0x1798, 8)) / 10;
+        FM_V(0x17E0, 8) = FM_CLAMP(FM_V(0x17E0, 8), 0xFFFF);
+        FM_V(0x1804, 8) = func_0036B4A0(1, guest);
+        FM_V(0x1804, 8) = 0;
+        for (j = 0; j < 9; j++)
+            FM_V(0x1804, 8) += (u8)func_0036B4D0(1, guest, j);
+        FM_V(0x1804, 8) = FM_CLAMP(FM_V(0x1804, 8), 80000);
+        FM_V(0x182C, 8) = (u8)func_0036B6C0(1, guest);
+        FM_V(0x182C, 8) = FM_CLAMP(FM_V(0x182C, 8), 0xFF);
+        row = m + 8 * 0x48;
+        for (j = 0; j < 9; j++) {
+            u = ((FmUnit *)(row + j * 8 + 0x1858));
+            if (func_00362160(1, j) == 0x252) {
+                u->officer = 0x252;
+                u->men = 0;
+            } else {
+                u->officer = func_00362160(1, j);
+                u->men = func_0036B4D0(1, guest, j);
             }
-            iVar15 = func_00362320(iVar14);
-            iVar15 = func_003AC380(*(int *)PS2_PTR((iVar2 + iVar15 * 4 + 0x174C)) / 10, iVar14);
-            if (0 < iVar15) {
-                iVar15 = ((iVar15 + 9) / 10) * 10;
-                iVar12 = iVar15;
-                if (iVar15 < 1) {
-                    iVar12 = 0;
-                }
-                if (iVar12 < 0x1F5) {
-                    if (iVar15 < 1) {
-                        iVar15 = 0;
-                    }
-                }
-                else {
-                    iVar15 = 500;
-                }
+        }
+        if (own < 8 && func_0036B940(0, own) != 0) {
+            u = ((FmUnit *)(m + 8 * 0x48 + 8 * 8 + 0x1858));
+            if (func_00362160(0, own) == 0x252) {
+                u->officer = 0x252;
+                u->men = 0;
+            } else {
+                u->officer = func_00362160(0, own);
+                u->men = func_0036B4D0(1, guest, 8);
             }
-            iVar12 = func_00362320(iVar14);
-            iVar12 = func_003AC380(*(int *)PS2_PTR((iVar2 + iVar12 * 4 + 6000)) / 10, iVar14);
-            if (0 < iVar12) {
-                iVar12 = ((iVar12 + 9) / 10) * 10;
-                iVar13 = iVar12;
-                if (iVar12 < 1) {
-                    iVar13 = 0;
-                }
-                if (iVar13 < 0x1F5) {
-                    if (iVar12 < 1) {
-                        iVar12 = 0;
-                    }
-                }
-                else {
-                    iVar12 = 500;
-                }
-            }
-            iVar13 = *(int *)PS2_PTR((iVar2 + 0x1794));
-            if (iVar13 < 0) {
-                iVar13 = iVar13 + 1;
-            }
-            iVar13 = func_003AC380(iVar13 >> 1, iVar14);
-            if (0 < iVar13) {
-                iVar13 = ((iVar13 + 9) / 10) * 10;
-                iVar6 = iVar13;
-                if (iVar13 < 1) {
-                    iVar6 = 0;
-                }
-                if (iVar6 < 0x2EF) {
-                    if (iVar13 < 1) {
-                        iVar13 = 0;
-                    }
-                }
-                else {
-                    iVar13 = 0x2EE;
-                }
-            }
-            iVar6 = func_00362320(iVar14);
-            iVar6 = *(int *)PS2_PTR((iVar2 + iVar6 * 4 + 0x1798));
-            if (iVar6 < 0) {
-                iVar6 = iVar6 + 1;
-            }
-            iVar6 = func_003AC380(iVar6 >> 1, iVar14);
-            if (0 < iVar6) {
-                iVar6 = ((iVar6 + 9) / 10) * 10;
-                iVar11 = iVar6;
-                if (iVar6 < 1) {
-                    iVar11 = 0;
-                }
-                if (iVar11 < 0x1F5) {
-                    if (iVar6 < 1) {
-                        iVar6 = 0;
-                    }
-                }
-                else {
-                    iVar6 = 500;
-                }
-            }
-            *(int *)PS2_PTR((iVar2 + iVar14 * 4 + 0x1850)) = iVar6 + iVar13 + iVar12 + iVar16 + iVar15;
-            iVar14 = iVar14 + 1;
-        } while (iVar14 < *(int *)PS2_PTR((iVar2 + 0x1668)));
+        }
+    }
+    for (i = 0; i < FM_V(0x1668, 0); i++) {
+        a = func_003AC380(func_0035F780(i), i);
+        FM_ROUND(a, 500)
+        b = func_003AC380(FM_V(0x174C, func_00362320(i)) / 10, i);
+        FM_ROUND(b, 500)
+        c = func_003AC380(FM_V(0x1770, func_00362320(i)) / 10, i);
+        FM_ROUND(c, 500)
+        d = func_003AC380(FM_V(0x1794, 0) / 2, i);
+        FM_ROUND(d, 750)
+        e = func_003AC380(FM_V(0x1798, func_00362320(i)) / 2, i);
+        FM_ROUND(e, 500)
+        FM_V(0x1850, i) = a + b + c + d + e;
     }
 }
+#pragma pop
 
 /* 0x003AE2D0, 0x14C bytes. */
 #define MAX_F(x, lo) ((x) > (lo) ? (x) : (lo))
@@ -6254,7 +5848,49 @@ void func_00384E30(void)
     *(int *)(p + 0x180) = 0x70;
 }
 
-/* 0x00384E60, 0x440 bytes. Draws the start-up state's scrolling text lines (line texts from the
+/* 0x00383B30, 0x7C bytes, matching. */
+static int func_00383B30(int k)
+{
+    int v = 0x395;
+
+    switch (k) {
+    case 0:
+        v = 0x359;
+        break;
+    case 1:
+        v = 0x35E;
+        break;
+    case 2:
+        v = 0x363;
+        break;
+    case 3:
+        v = 0x368;
+        break;
+    case 4:
+        v = 0x36D;
+        break;
+    case 5:
+        v = 0x372;
+        break;
+    case 6:
+        v = 0x377;
+        break;
+    case 7:
+        v = 0x37F;
+        break;
+    case 8:
+        v = 0x387;
+        break;
+    case 9:
+        v = 0x38E;
+        break;
+    case 10:
+        break;
+    }
+    return v;
+}
+
+/* 0x00384E60, 0x43C bytes, matching. Draws the start-up state's scrolling text lines (line texts from the
  * table at 0x0043C120, from func_00383B30's first one, func_00383B10 lines for the current page),
  * 0x14 apart from y = +0x180, in a window y 0x28-0x70 whose edges fade the lines (top / bottom
  * alphas), 16-point glyphs, palette colour 6, at depth `layer`. */
@@ -6271,59 +5907,70 @@ extern float g_0056CCC4[];
 #define TS_COLOUR_1 g_0056CCA8
 #define TS_COLOUR_2 g_0056CCAC
 #define TS_COLOUR_3 g_0056CCB0
-#define TS_ALPHA ((u8 *)PS2_PTR(0x0056CCC8))
-#define TS_LINE_H (*(u8 *)PS2_PTR(0x0056CCCC))
+#define TS_ALPHA g_0056CCC8
+extern u8 g_0056CCA0[];                /* the text state */
+extern u8 g_0056CCC8[];                /* the four corner alphas */
+extern u8 g_0056CCCC[];
+#define TS_LINE_H (g_0056CCCC[0])
+#define TS_BASE g_0056CCA0
 
+#ifndef SW2E_PC
+void func_001B8890(const char *, int, int, int);
+#define DRAW_LINE_384E60(t, x, y, z) func_001B8890(t, x, y, z)
+#else
+#define DRAW_LINE_384E60(t, x, y, z) func_001B8890(t, x, y, z, 0)
+#endif
+typedef struct { u8 r, g, b, a; } Alpha4;
 void func_00384E60(int layer)
 {
     int *st = func_00365450();
     int page = st[st[0] + 6];
     int n = func_00383B10(page), i, y, c, k;
     float sx = TS_SCALE_X, sy = TS_SCALE_Y;
-    int colour = TS_COLOUR(0);
-    u8 line_h = TS_LINE_H, top, bottom, saved[4];
+    int colour;
+    u8 line_h, top, bottom, v, saved[4];
+    Alpha4 *q;
 
     TS_SCALE_Y = 16.0f;
     TS_SCALE_X = 16.0f;
-    TS_COLOUR(2) = 6;
-    TS_COLOUR(0) = 6;
+    colour = TS_COLOUR(0);
     TS_COLOUR(1) = 6;
+    TS_COLOUR(0) = 6;
+    TS_COLOUR(2) = 6;
     TS_COLOUR(3) = 6;
+    line_h = TS_LINE_H;
     TS_LINE_H = 0x14;
     for (i = 0; i < n; i++) {
+        y = st[0x60] + i * 0x14;
         k = func_00383B30(page) + i;
-        y = *(int *)((u8 *)st + 0x180) + i * 0x14;
         top = 0x80;
-        bottom = 0x80;
+        bottom = top;
         if (y >= 0x70 || y + 0x10 <= 0x28)
             continue;
         if (y < 0x28) {
             top = 0;
-            bottom = (u8)(int)((float)((y - 0x18) * 0x80) / 16.0f);
-        } else if (y + 0x10 < 0x71) {
-            if (y > 0x37) {
-                if (y + 0x10 > 0x60) {
-                    top = 0x80;
-                    bottom = (u8)(int)((float)((0x70 - (y + 0x10)) * 0x80) / 16.0f);
-                }
-            } else {
-                top = (u8)(int)((float)((y - 0x28) * 0x80) / 16.0f);
-                bottom = 0x80;
-            }
-        } else {
-            top = (u8)(int)((float)((0x70 - y) * 0x80) / 16.0f);
+            bottom = (u8)(((float)((y - 0x18) * 0x80)) / 16.0f);
+        } else if (y + 0x10 > 0x70) {
+            top = (u8)(((float)((0x70 - y) * 0x80)) / 16.0f);
             bottom = 0;
+        } else if (y >= 0x28 && y < 0x38) {
+            top = (u8)(((float)((y - 0x28) * 0x80)) / 16.0f);
+            bottom = 0x80;
+        } else if (y + 0x10 <= 0x70 && y + 0x10 > 0x60) {
+            top = 0x80;
+            bottom = (u8)(((float)((0x70 - (y + 0x10)) * 0x80)) / 16.0f);
         }
         for (c = 0; c < 4; c++) {
-            saved[c] = TS_ALPHA[c];
-            TS_ALPHA[c] = c < 2 ? top : bottom;
+            v = (TS_BASE + c)[0x28];
+            (TS_BASE + c)[0x28] = c == 0 || c == 1 ? top : bottom;
+            saved[c] = v;
         }
-        /* the original passes a stale stack address as the 5th argument (unused by the drawer) */
-        func_001B8890((const char *)PS2_PTR(((u32 *)g_0043C120)[k]), 0x124, y, layer, 0);
-        TS_ALPHA[2] = saved[2];
-        TS_ALPHA[0] = saved[0];
-        TS_ALPHA[1] = saved[1];
-        TS_ALPHA[3] = saved[3];
+        DRAW_LINE_384E60((const char *)PS2_PTR(((u32 *)g_0043C120)[k]), 0x124, y, layer);
+        q = (Alpha4 *)(void *)TS_ALPHA;
+        q->r = saved[0];
+        q->g = saved[1];
+        q->b = saved[2];
+        q->a = saved[3];
     }
     TS_LINE_H = line_h;
     TS_SCALE_X = sx;
@@ -6341,7 +5988,47 @@ void func_00384A30(void)
     func_00383D80((u8 *)func_00365450() + 0x13C);
 }
 
-/* 0x00384A60, 0x3C4 bytes. Draws the start-up screen's four entries (state +4: picture per entry,
+extern u8 g_00459598[];              /* a width step per page */
+
+/* 0x00383AF0, 0x14 bytes, matching. A width step of page `k` (bytes at 0x00459598). */
+static int func_00383AF0(int k)
+{
+    return g_00459598[k];
+}
+
+/* 0x00383BB0, 0x54 bytes, matching. */
+static int func_00383BB0(int param_1)
+{
+    int r;
+
+    switch (param_1) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+    case 10:
+        r = 0;
+        break;
+    case 7:
+        r = 1;
+        break;
+    case 8:
+        r = 2;
+        break;
+    case 9:
+        r = 3;
+        break;
+    default:
+        r = 0;
+        break;
+    }
+    return r;
+}
+
+/* 0x00384A60, 0x3C4 bytes, matching. Draws the start-up screen's four entries (state +4: picture per entry,
  * -1 none), each from its sliding positions (+0xEC, +0x4C, +0x9C per entry, 0x14 apart): a frame
  * picture, a 0xE0 x 0x28 cut of the entries' strip, and a 0x50 x 0x20 cut of the marks strip
  * placed by func_00383AF0. While the state is 4 only the second entry shows. When entry 1's slide
@@ -6349,61 +6036,55 @@ void func_00384A30(void)
  * func_003F4CB0, the entry's list starts. */
 void func_00384A60(void)
 {
+    short pos[4];
     int *top = (int *)func_00365440();
     u8 *st = (u8 *)func_00365450();
-    int moving = 0, i, x, n;
-    short pos[4];
-    u8 alpha;
+    int i;
+    int x;
+    int moving = 0;
+    int v;
     float f;
-    int k;
+    u8 alpha;
 
     if (*top != 0)
         return;
     for (i = 0; i < 4; i++) {
-        int id = *(int *)(st + 4 + i * 4);
-        u8 *s = st + i * 0x14;
-
-        if (id == -1)
+        if (*(int *)(st + i * 4 + 4) == -1)
             continue;
-        func_001AE550(1.0f, s + 0xEC, pos, &alpha, 0);
+        func_001AE550(1.0f, st + i * 0x14 + 0xEC, pos, &alpha, 0);
         if (*(int *)(st + 0x48) == 4 && i != 1)
             alpha = 0;
-        func_001ABE40((u8 *)func_00365470(), id + 6, pos[0], pos[1], 0, pos[2], pos[3], alpha, 1, 0);
+        func_001ABE40((u8 *)func_00365470(), *(int *)(st + i * 4 + 4) + 6, pos[0], pos[1], 0, pos[2], pos[3], alpha, 1, 0);
         if (i == 1)
-            moving = func_001AE550(1.0f, s + 0x4C, pos, &alpha, 0);
+            moving = func_001AE550(1.0f, st + i * 0x14 + 0x4C, pos, &alpha, 0);
         else
-            func_001AE550(1.0f, s + 0x4C, pos, &alpha, 0);
+            func_001AE550(1.0f, st + i * 0x14 + 0x4C, pos, &alpha, 0);
         if (*(int *)(st + 0x48) == 4 && i != 1)
             alpha = 0;
-        func_001ABEA0((u8 *)func_00365470(), 0, pos[0], pos[1], 0, pos[2], pos[3], 0, id * 0x28, 0xE0, 0x28,
-                      alpha, 1, 0);
-        f = (float)(int)pos[2] / 224.0f;
-        n = func_00383AF0(id);
-        x = pos[0] + (int)(f * (float)n);
-        func_001AE550(1.0f, s + 0x9C, pos, &alpha, 0);
+        func_001ABEA0((u8 *)func_00365470(), 0, pos[0], pos[1], 0, pos[2], pos[3], 0, *(int *)(st + i * 4 + 4) * 0x28,
+                      0xE0, 0x28, alpha, 1, 0);
+        f = (float)pos[2] / 224.0f;
+        x = pos[0] + (int)(f * (float)func_00383AF0(*(int *)(st + i * 4 + 4)));
+        func_001AE550(1.0f, st + i * 0x14 + 0x9C, pos, &alpha, 0);
         if (*(int *)(st + 0x48) == 4 && i != 1)
             alpha = 0;
-        {
-            u8 *pack = (u8 *)func_00365470();
-
-            func_001ABEA0(pack, 1, x, pos[1], 0, pos[2], pos[3], 0, func_00383BB0(id) << 5, 0x50, 0x20,
-                          alpha, 1, 0);
-        }
+        func_001ABEA0((u8 *)func_00365470(), 1, x, pos[1], 0, pos[2], pos[3], 0,
+                      func_00383BB0(*(int *)(st + i * 4 + 4)) * 0x20, 0x50, 0x20, alpha, 1, 0);
     }
     alpha = *(int *)(st + 0x48) == 4 ? 0 : 0x80;
-    if (moving == 0) {
-        st[0x17B] = 0;
-    } else {
-        k = st[0x17B] + 1;
-        if (k > 8)
-            k = 8;
-        st[0x17B] = (u8)k;
+    if (moving != 0) {
+        v = st[0x17B] + 1;
+        if (v > 8)
+            v = 8;
+        st[0x17B] = v;
         if (st[0x17B] == 8 && func_003F4CB0() == 0) {
             func_00384A30();
             func_00384870((int)PS2_ADDR(st + 0x13C), 1);
         }
-        func_003B5480((st[0x17B] * 0x110 >> 3) - 0x130, 0x52, 0, 0x110, alpha, 1);
-        func_003B5480((st[0x17B] * 0x18A >> 3) - 0x1AA, 0x86, 0, 0x18A, alpha, 1);
+        func_003B5480(st[0x17B] * 0x110 / 8 - 0x130, 0x52, 0, 0x110, alpha, 1);
+        func_003B5480(st[0x17B] * 0x18A / 8 - 0x1AA, 0x86, 0, 0x18A, alpha, 1);
+    } else {
+        st[0x17B] = 0;
     }
 }
 
@@ -6711,133 +6392,34 @@ void func_00387D90(void)
     }
 }
 
-/* 0x003748C0, 0x53C bytes. The clan choice's input. State 0x007B98B4: 1 = the clan's officers
+/* 0x003748C0, 0x53C bytes, matching. The clan choice's input. State 0x007B98B4: 1 = the clan's officers
  * shown (cross: their list, func_0032D300; triangle back), 2 = the list open (until
  * func_0032D9C0 ends it); 0 = choosing on the map: circle (0x40) takes the clan if it may be
  * played (table 0x007B98B8; with `locked`: 5), triangle (0x10) leaves (0), L1/R1 (0xC) swaps the
  * map view (0x007B98B0), cross shows the officers, start (0x80) 3 with `can_start`, select (0x100)
  * 4 with `can_select`; the D-pad (held) moves the selection (0x007B9980) by direction. 2 while it
  * goes on. */
-#define PAD1_READY ((*(u8 *)g_00500764 & 1) != 0 && (*(u8 *)g_00500765 & 1) == 1)
+#define PAD1_READY ((*(u8 *)g_00500764 & 1) ? (*(u8 *)g_00500765 & 1) == 1 : 0)
+extern int g_007B98B8[];               /* per province: whether it may be chosen (1, 2) */
 #define CLAN_STATE (*(int *)g_007B98B4)
 #define CLAN_SEL (*(short *)g_007B9980)
 
 int func_003748C0(int locked, int can_start, int can_select)
 {
-    u16 pressed = PAD1_READY ? *(u16 *)g_0050074C : 0;
-    u16 held = PAD1_READY ? *(u16 *)g_0050074E : 0;
+    int pressed = (u16)(PAD1_READY ? *(u16 *)g_0050074C : 0);
+    int held = (u16)(PAD1_READY ? *(u16 *)g_0050074E : 0);
+    int r;
     short s;
-    int r, dir;
 
     if (CLAN_STATE == 1) {
         if (pressed & 0x20) {
             r = func_002F7D90(0, (int (*)())func_002F8160, func_0030AFF0((int)func_00374E00()), 0, 1, 0);
-            if (r == 0) {
-                func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
-            } else {
-                func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-                CLAN_STATE = 2;
-                func_0032D300(2, (int)PS2_ADDR(func_002F7B10()), r);
-            }
-        } else if (pressed & 0x10) {
-            func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
-            CLAN_STATE = 0;
-            func_003A9480(0);
-        }
-        return 2;
-    }
-    if (CLAN_STATE == 2) {
-        if (func_0032D9C0() == 0)
-            CLAN_STATE = 1;
-        return 2;
-    }
-    if ((pressed & 0x40) == 0) {
-        if (pressed & 0x10) {
-            func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
-            func_00373F60();
-            return 0;
-        }
-        if ((pressed & 0xC) == 0 || locked != 0) {
-            if ((pressed & 0x20) == 0 || locked != 0) {
-                if ((pressed & 0x80) != 0 && locked == 0 && can_start != 0) {
-                    func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    return 3;
-                }
-                if ((pressed & 0x100) != 0 && locked == 0 && can_select != 0) {
-                    func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    return 4;
-                }
-            } else {
-                func_003A9480(1);
-                func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-                CLAN_STATE = 1;
-            }
-        } else {
-            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            *(int *)g_007B98B0 ^= 1;
-        }
-    } else {
-        if (locked != 0) {
-            func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-            return 5;
-        }
-        func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-        if (*(int *)PS2_PTR(0x007B98B8 + CLAN_SEL * 4) == 1) {
-            func_00373F60();
-            return 1;
-        }
-    }
-    if (held & 0x1000)
-        dir = 0;
-    else if (held & 0x4000)
-        dir = 1;
-    else if (held & 0x8000)
-        dir = 2;
-    else if (held & 0x2000)
-        dir = 3;
-    else
-        return 2;
-    s = (short)func_00373DF0(CLAN_SEL, dir);
-    if (CLAN_SEL != s) {
-        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-        if (dir == 2 && func_00373720() != 0)
-            func_003A9010(2);
-        else if (dir == 3 && func_003736B0() != 0)
-            func_003A9010(3);
-        CLAN_SEL = s;
-        func_00373540();
-    }
-    return 2;
-}
-
-/* 0x00374250, 0x668 bytes. The force choice's input (like 0x003748C0): state 1 = the force's
- * officers shown (cross: their list, by 0x002F8020 when 0x00373A10 says so, else the
- * province's 0x002F8160; triangle back), 2 = the list open; 0 = choosing on the map: in modes
- * 7 / 8 triangle leaves (0x00373F60), L1/R1 swap the map view, cross shows the officers; else
- * circle takes the selection if it may be played (table 0x007B98B8: 1, or 2 when 0x003740F0
- * refuses in mode 0), triangle leaves, L1/R1 swap, cross shows the officers. The D-pad (held)
- * moves the selection (0x00373DF0, with the map scrolled by 0x003736B0 / 0x00373720). 2 while
- * it goes on. */
-int func_00374250(void)
-{
-    u16 pressed = PAD1_READY ? *(u16 *)g_0050074C : 0;
-    u16 held = PAD1_READY ? *(u16 *)g_0050074E : 0;
-    int mode = *(int *)g_007B98A4, r;
-    short s;
-
-    if (CLAN_STATE == 1) {
-        if (pressed & 0x20) {
-            if (func_00373A10() == 0)
-                r = func_002F7D90(0, (int (*)())func_002F8020, (int)func_00374E00(), 0, 1, 0);
-            else
-                r = func_002F7D90(0, (int (*)())func_002F8160, func_0030AFF0((int)func_00374E00()), 0, 1, 0);
-            if (r == 0) {
-                func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
-            } else {
-                func_003A9480(1);
+            if (r != 0) {
                 func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
                 CLAN_STATE = 2;
                 func_0032D300(2, PS2_ADDR(func_002F7B10()), r);
+            } else {
+                func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
             }
         } else if (pressed & 0x10) {
             func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
@@ -6851,41 +6433,34 @@ int func_00374250(void)
             CLAN_STATE = 1;
         return 2;
     }
-    if ((u32)(mode - 7) < 2) {
-        if (pressed & 0x10) {
-            func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
-            func_00373F60();
-            return 0;
-        }
-        if (mode == 7 && (pressed & 0xC) != 0) {
-            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            *(int *)g_007B98B0 ^= 1;
-        } else if (pressed & 0x20) {
-            func_003A9480(1);
+    if (pressed & 0x40) {
+        if (locked == 0) {
             func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-            CLAN_STATE = 1;
-        }
-    } else if ((pressed & 0x40) == 0) {
-        if (pressed & 0x10) {
-            func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
-            func_00373F60();
-            return 0;
-        }
-        if ((pressed & 0xC) != 0) {
-            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            *(int *)g_007B98B0 ^= 1;
-        } else if (pressed & 0x20) {
-            func_003A9480(1);
+            if (g_007B98B8[CLAN_SEL] == 1) {
+                func_00373F60();
+                return 1;
+            }
+        } else {
             func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-            CLAN_STATE = 1;
+            return 5;
         }
-    } else {
-        if (*(int *)PS2_PTR(CLAN_SEL * 4 + 0x7B98B8) == 1) {
-            if (mode == 0 && func_003740F0(CLAN_SEL) == 0)
-                return 2;
-            return 1;
-        }
-        func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+    } else if (pressed & 0x10) {
+        func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_00373F60();
+        return 0;
+    } else if ((pressed & 0xC) && locked == 0) {
+        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        *(int *)g_007B98B0 ^= 1;
+    } else if ((pressed & 0x20) && locked == 0) {
+        func_003A9480(1);
+        func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+        CLAN_STATE = 1;
+    } else if ((pressed & 0x80) && locked == 0 && can_start != 0) {
+        func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+        return 3;
+    } else if ((pressed & 0x100) && locked == 0 && can_select != 0) {
+        func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+        return 4;
     }
     if (held & 0x1000) {
         s = func_00373DF0(CLAN_SEL, 0);
@@ -6894,14 +6469,18 @@ int func_00374250(void)
             CLAN_SEL = s;
             func_00373540();
         }
-    } else if (held & 0x4000) {
+        return 2;
+    }
+    if (held & 0x4000) {
         s = func_00373DF0(CLAN_SEL, 1);
         if (CLAN_SEL != s) {
             func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
             CLAN_SEL = s;
             func_00373540();
         }
-    } else if (held & 0x8000) {
+        return 2;
+    }
+    if (held & 0x8000) {
         s = func_00373DF0(CLAN_SEL, 2);
         if (CLAN_SEL != s) {
             func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
@@ -6910,7 +6489,9 @@ int func_00374250(void)
             CLAN_SEL = s;
             func_00373540();
         }
-    } else if (held & 0x2000) {
+        return 2;
+    }
+    if (held & 0x2000) {
         s = func_00373DF0(CLAN_SEL, 3);
         if (CLAN_SEL != s) {
             func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
@@ -6919,6 +6500,7 @@ int func_00374250(void)
             CLAN_SEL = s;
             func_00373540();
         }
+        return 2;
     }
     return 2;
 }

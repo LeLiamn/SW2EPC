@@ -654,18 +654,6 @@ int func_003737A0(void)
     return g_007B98A4[0] == 0xD;
 }
 
-/* 0x00373A10, 0x60 bytes, matching. */
-int func_00373A10(void)
-{
-    if (g_007B98A4[0] >= 0x13 && g_007B98A4[0] <= 0x19)
-        return 1;
-    if (g_007B98A4[0] == 6)
-        return 1;
-    if (g_007B98A4[0] == 8)
-        return 1;
-    return g_007B98A4[0] == 9;
-}
-
 /* 0x00373F60, 0x44 bytes, matching. */
 void func_00373F60(void)
 {

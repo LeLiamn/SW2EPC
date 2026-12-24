@@ -86,7 +86,7 @@ extern float g_0056CCC4[];
 #define g_0056CCC4 (g_0056CCC4[0])
 #endif
 
-#define FONT_COLOUR(c) (g_0056CCA4[0] = g_0056CCA4[1] = g_0056CCA4[2] = g_0056CCA4[3] = (c))
+#define FONT_COLOUR(c) (g_0056CCA4[3] = g_0056CCA4[2] = g_0056CCA4[1] = g_0056CCA4[0] = (c))
 #define FONT_SIZE(s) (g_0056CCC0 = (s), g_0056CCC4 = (s))
 
 void func_00391A10(void);

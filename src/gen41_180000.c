@@ -211,7 +211,7 @@ extern u8 g_00669F60[0x40];
 extern u8 g_00669F9C[0x8];
 extern u8 g_00669FA4[0x4];
 extern u8 g_0068F0F0[0x18];
-extern u8 g_0068F0F8[0x8];
+extern u8 g_0068F0F8[];
 extern u8 g_00692DA0[0x11];
 extern u8 g_00693380[0x14];
 extern u8 g_0069395E[0x1];
@@ -460,145 +460,86 @@ int func_00412490();
 
 /* MISSING ['0x795790'] */
 
-/* 0x002CE8B0, 0x6AC bytes. */
-void func_002CE8B0(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9, int param_10, int param_11, int param_12)
+/* 0x002CE8B0, 0x6AC bytes, matching. An officer's soldier window at (x, y), depth z, w x h, alpha `alpha`, on
+ * layer `layer`: a frame of 6 sprites, then (unless `plain`) the title, the bar of the troop level
+ * (func_002D5CE0; from `levels` when given, else the officer's own) or an empty one
+ * (func_002D6300), and the cursor when `cursor` is 0xFF. */
+#define SW_SY(y) ((y) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
+#define SW_XY(xx, yy) \
+    ((long long)(0xFFFE - z) << 0x20 | ((long long)(xx) \
+     | (long long)(((yy) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10))
+#define SW_SPRITE(k, uv0, uv1, xa, ya, xb, yb) \
+    *(unsigned long long *)(s[k] + 0x20) = rgba; \
+    *(unsigned long long *)(s[k] + 0x28) = uv0; \
+    *(unsigned long long *)(s[k] + 0x38) = uv1; \
+    *(unsigned long long *)(s[k] + 0x30) = SW_XY(xa, ya); \
+    *(unsigned long long *)(s[k] + 0x40) = SW_XY(xb, yb)
+static inline u8 sw_got(int officer)
 {
-    int aiStack_20[4];
-    int bVar1;
-    u8 * iStack_10;
-    u8 * iStack_c;
-    int iVar10;
-    int iVar12;
-    int iVar13;
-    int iVar2;
-    long long lVar4;
-    int * piVar11;
-    unsigned long long uVar14;
-    unsigned long long uVar15;
-    unsigned long long uVar3;
-    unsigned long long uVar5;
-    unsigned long long uVar6;
-    unsigned long long uVar7;
-    unsigned long long uVar8;
-    unsigned long long uVar9;
+    return func_002F47A0(officer, func_002F6A60(officer));
+}
 
-  
-  iVar13 = 0;
-  piVar11 = aiStack_20;
-  do {
-    uVar3 = func_00106C90((*(unsigned long long *)(g_0068F0F8 + 0x0)),0x3f5d);
-    iVar2 = PS2_ADDR(func_00105860(uVar3,0));
-    *piVar11 = iVar2;
-    uVar3 = func_00106C90((*(unsigned long long *)(g_0068F0F8 + 0x0)),0x3f5d);
-    iVar13 = iVar13 + 1;
-    *(unsigned long long *)PS2_PTR((*piVar11 + 0x18)) = uVar3;
-    piVar11 = piVar11 + 1;
-  } while (iVar13 < 6);
-  iVar13 = ((param_2 * 0x280) / 0x1e0) * 0x1c0;
-  if (iVar13 < 0) {
-    iVar13 = iVar13 + 0x1ff;
-  }
-  iVar13 = iVar13 >> 9;
-  iVar2 = ((param_5 * 0x280) / 0x1e0) * 0x1c0;
-  if (iVar2 < 0) {
-    iVar2 = iVar2 + 0x1ff;
-  }
-  iVar2 = iVar2 >> 9;
-  if (param_4 < 0x20) {
-    param_4 = 0x20;
-  }
-  if (iVar2 < 0x10) {
-    iVar2 = 0x10;
-  }
-  iVar2 = (iVar13 + iVar2) * 0x10 + -0xe00;
-  uVar14 = (param_6 & 0xff) << 0x18 | 0x3f80000000808080;
-  iVar10 = iVar13 * 0x10 + -0xe00;
-  iVar13 = (iVar13 + 8) * 0x10 + -0xe00;
-  *(unsigned long long *)PS2_PTR((aiStack_20[0] + 0x20)) = uVar14;
-  *(unsigned long long *)PS2_PTR((aiStack_20[0] + 0x28)) = 0x4880a88;
-  *(unsigned long long *)PS2_PTR((aiStack_20[0] + 0x38)) = 0x5080b88;
-  uVar15 = (unsigned long long)(param_1 * 0x10 + 0x7000);
-  uVar9 = (long long)(0xfffe - param_3) << 0x20;
-  uVar8 = (unsigned long long)((param_1 + 0x10) * 0x10 + 0x7000);
-  uVar7 = (unsigned long long)((param_4 + -0x20 + param_1 + 0x10) * 0x10 + 0x7000);
-  uVar6 = (unsigned long long)((param_1 + 0x20 + param_4 + -0x20) * 0x10 + 0x7000);
-  piVar11 = aiStack_20;
-  iVar12 = 0;
-  *(unsigned long long *)PS2_PTR((aiStack_20[0] + 0x30)) = uVar9 | uVar15 | (long long)(iVar10 / g_70000154 + 0x8000) << 0x10
-  ;
-  *(unsigned long long *)PS2_PTR((aiStack_20[0] + 0x40)) = uVar9 | uVar8 | (long long)(iVar13 / g_70000154 + 0x8000) << 0x10;
-  *(unsigned long long *)PS2_PTR((aiStack_20[1] + 0x20)) = uVar14;
-  *(unsigned long long *)PS2_PTR((aiStack_20[1] + 0x28)) = 0x4880b88;
-  *(unsigned long long *)PS2_PTR((aiStack_20[1] + 0x38)) = 0x5080c08;
-  *(unsigned long long *)PS2_PTR((aiStack_20[1] + 0x30)) = uVar9 | uVar8 | (long long)(iVar10 / g_70000154 + 0x8000) << 0x10;
-  *(unsigned long long *)PS2_PTR((aiStack_20[1] + 0x40)) = uVar9 | uVar7 | (long long)(iVar13 / g_70000154 + 0x8000) << 0x10;
-  *(unsigned long long *)PS2_PTR((aiStack_20[2] + 0x20)) = uVar14;
-  *(unsigned long long *)PS2_PTR((aiStack_20[2] + 0x28)) = 0x4880c08;
-  *(unsigned long long *)PS2_PTR((aiStack_20[2] + 0x38)) = 0x5080d08;
-  *(unsigned long long *)PS2_PTR((aiStack_20[2] + 0x30)) = uVar9 | uVar7 | (long long)(iVar10 / g_70000154 + 0x8000) << 0x10;
-  *(unsigned long long *)PS2_PTR((aiStack_20[2] + 0x40)) = uVar9 | uVar6 | (long long)(iVar13 / g_70000154 + 0x8000) << 0x10;
-  *(unsigned long long *)PS2_PTR((aiStack_20[3] + 0x20)) = uVar14;
-  *(unsigned long long *)PS2_PTR((aiStack_20[3] + 0x28)) = 0x5080a88;
-  *(unsigned long long *)PS2_PTR((aiStack_20[3] + 0x38)) = 0x5880b88;
-  *(unsigned long long *)PS2_PTR((aiStack_20[3] + 0x30)) = uVar9 | uVar15 | (long long)(iVar13 / g_70000154 + 0x8000) << 0x10
-  ;
-  *(unsigned long long *)PS2_PTR((aiStack_20[3] + 0x40)) = uVar9 | uVar8 | (long long)(iVar2 / g_70000154 + 0x8000) << 0x10;
-  *(unsigned long long *)(iStack_10 + 0x20) = uVar14;
-  *(unsigned long long *)(iStack_10 + 0x28) = 0x5080b88;
-  *(unsigned long long *)(iStack_10 + 0x38) = 0x5880c08;
-  *(unsigned long long *)(iStack_10 + 0x30) = uVar9 | uVar8 | (long long)(iVar13 / g_70000154 + 0x8000) << 0x10;
-  *(unsigned long long *)(iStack_10 + 0x40) = uVar9 | uVar7 | (long long)(iVar2 / g_70000154 + 0x8000) << 0x10;
-  *(unsigned long long *)(iStack_c + 0x20) = uVar14;
-  *(unsigned long long *)(iStack_c + 0x28) = 0x5080c08;
-  *(unsigned long long *)(iStack_c + 0x38) = 0x5880d08;
-  *(unsigned long long *)(iStack_c + 0x30) = uVar9 | uVar7 | (long long)(iVar13 / g_70000154 + 0x8000) << 0x10;
-  *(unsigned long long *)(iStack_c + 0x40) = uVar9 | uVar6 | (long long)(iVar2 / g_70000154 + 0x8000) << 0x10;
-  do {
-    func_00105900((unsigned char *)PS2_PTR(*piVar11),param_7);
-    iVar12 = iVar12 + 1;
-    piVar11 = piVar11 + 1;
-  } while (iVar12 < 6);
-  if (param_10 == 0) {
-    func_002D67E0(0x17,param_1 + 0x10,param_2 + 5,0,param_7,param_6);
-    if (param_12 == 0) {
-      uVar3 = func_002F6A60(param_9);
-      bVar1 = func_002F47A0(param_9,uVar3);
-      uVar3 = func_002F6A60(param_9);
-      lVar4 = func_002F4900(param_9,uVar3);
-      if (lVar4 == 0) {
-        uVar3 = 0x4a;
-      }
-      else {
-        uVar3 = 0x80;
-      }
-    }
-    else {
-      iVar13 = func_002F6A60(param_9);
-      bVar1 = *(u8 *)((u8 *)PS2_PTR(param_12) + iVar13) & 0x7f;
-      if ((*(u8 *)((u8 *)PS2_PTR(param_12) + iVar13) & 0x7f) == 0) {
-        uVar3 = 0x4a;
-      }
-      else {
-        uVar3 = 0x80;
-      }
-    }
-    if (bVar1 == 0) {
-      func_002D6300(param_1 + 0x10,param_2 + 0x15,0,0x70,0x14,0x80,param_6,param_7);
-    }
-    else {
-      uVar5 = func_002F6A60(param_9);
-      {
-        u8 got = (u8)func_002F47A0(param_9,uVar5);
-        u8 all = (u8)(func_002F6A60(param_9) - 0x28);
+void func_002CE8B0(int x, int y, int z, int w, int h, int alpha, int layer, u8 cursor,
+                   const int officer, int plain, int unused, int levels)
+{
+    u8 *s[6];
+    unsigned long long rgba;
+    int i;
+#ifndef SW2E_PC
+    void func_002D5CE0(int, int, int, int, int, u8, int, int, u8, u8);
+#endif
+    int y0;
+    int wd;
+    int x2;
+    int x3;
+    u8 n;
+    u8 c;
 
-        func_002D5CE0(param_1 + 0x10,param_2 + 0x15,0,0x70,0x14,uVar3,param_6,param_7, all, got);
-      }
+    for (i = 0; i < 6; i++) {
+        s[i] = func_00105860(func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5D), 0);
+        *(unsigned long long *)(s[i] + 0x18) = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5D);
     }
-    if (param_8 == -1) {
-      func_002C69D0(param_1 + 0xc,param_2 + 0x13,0,0x78,0x18,0x80,param_7);
+    y0 = SW_SY(y);
+    h = SW_SY(h);
+    if (w < 0x20)
+        w = 0x20;
+    if (h < 0x10)
+        h = 0x10;
+    rgba = (unsigned long long)(u8)alpha << 0x18 | 0x3F80000000808080;
+    wd = w - 0x20;
+    x2 = (wd + (x + 0x10)) * 0x10 + 0x7000;
+    x3 = (x + 0x20 + wd) * 0x10 + 0x7000;
+    SW_SPRITE(0, 0x4880A88, 0x5080B88, x * 0x10 + 0x7000, y0, (x + 0x10) * 0x10 + 0x7000, y0 + 8);
+    SW_SPRITE(1, 0x4880B88, 0x5080C08, (x + 0x10) * 0x10 + 0x7000, y0, x2, y0 + 8);
+    SW_SPRITE(2, 0x4880C08, 0x5080D08, x2, y0, x3, y0 + 8);
+    SW_SPRITE(3, 0x5080A88, 0x5880B88, x * 0x10 + 0x7000, y0 + 8, (x + 0x10) * 0x10 + 0x7000, y0 + h);
+    SW_SPRITE(4, 0x5080B88, 0x5880C08, (x + 0x10) * 0x10 + 0x7000, y0 + 8, x2, y0 + h);
+    SW_SPRITE(5, 0x5080C08, 0x5880D08, x2, y0 + 8, x3, y0 + h);
+    for (i = 0; i < 6; i++)
+        func_00105900(s[i], layer);
+    if (plain == 0) {
+        func_002D67E0(0x17, x + 0x10, y + 5, 0, layer, alpha);
+        if (levels != 0) {
+            n = ((u8 *)PS2_PTR(levels))[func_002F6A60(officer)] & 0x7F;
+            if (n > 0)
+                c = 0x80;
+            else
+                c = 0x4A;
+        } else {
+            n = sw_got(officer);
+            c = func_002F4900(officer, func_002F6A60(officer)) != 0 ? 0x80 : 0x4A;
+        }
+        if (n > 0) {
+            u8 got = sw_got(officer);
+
+            func_002D5CE0(x + 0x10, y + 0x15, 0, 0x70, 0x14, c, alpha, layer,
+                          (u8)(func_002F6A60(officer) - 0x28), got);
+        } else {
+            func_002D6300(x + 0x10, y + 0x15, 0, 0x70, 0x14, 0x80, alpha, layer);
+        }
+        if (cursor == 0xFF)
+            func_002C69D0(x + 0xC, y + 0x13, 0, 0x78, 0x18, 0x80, layer);
     }
-  }
-  return;
 }
 
 /* MISSING ['0x45d610'] */
@@ -607,161 +548,125 @@ void func_002CE8B0(int param_1, int param_2, int param_3, int param_4, int param
 
 /* MISSING ['0x7a1c10', '0x7a1c14', '0x7a1c18', '0x7a1c1c', '0x7a1e30', '0x7a1e34'] */
 
-/* 0x0032D3C0, 0x4E8 bytes. */
-void func_0032D3C0(int param_1)
+/* 0x0032D3C0, 0x4E8 bytes, matching. Draws the officer list of the Empire commands (state 0x007B5E20: +0
+ * list kind, +8 / +0x10 / +0x14 a sheet open, +0xC asking, +0x22 cursor row, +0x24 cursor,
+ * +0x26 count, +0x28 rows, +0x2C the officers) with its title and help line. */
+#define OL_INT(o) (*(int *)(g_007B5E20 + (o)))
+#define OL_SHORT(o) (*(short *)(g_007B5E20 + (o)))
+#define OL_HELP(t) func_001A7DC0((const char *)PS2_PTR(((ps2ptr *)g_0043C120)[t]), 0x80, 1)
+void func_0032D3C0(int player)
 {
-    u8 * iVar1;
-    long long lVar3;
-    long long lVar4;
-    long long lVar5;
-    unsigned long long uVar2;
+    int *list;
+    int n;
+    int shown;
+    int i;
+    int title;
 
-  
-  iVar1 = (u8 *)PS2_PTR((*(u32 *)(g_007B5E20 + 0x2C)));
-  lVar5 = (long long)(*(short *)(g_007B5E20 + 0x26));
-  lVar3 = (long long)(*(short *)(g_007B5E20 + 0x28));
-  if (lVar5 <= lVar3) {
-    lVar3 = lVar5;
-  }
-  if (lVar5 != 0) {
-    if ((*(u32 *)(g_007B5E20 + 0x8)) == 0) {
-      if ((*(u32 *)(g_007B5E20 + 0x10)) == 0) {
-        if ((*(u32 *)(g_007B5E20 + 0x14)) == 0) {
-          func_003EFCB0(param_1,g_0045D6F8);
-          lVar4 = 0;
-          if (0 < lVar3) {
-            do {
-              func_003F0020(param_1,*(u32 *)
-                                    (iVar1 + ((int)lVar4 + ((int)(*(short *)(g_007B5E20 + 0x24)) - (int)(*(short *)(g_007B5E20 + 0x22))))
-                                             * 4),g_0045D6F8,lVar4,
-                           (*(u32 *)(g_007B5E20 + 0xC)) == 0 && (*(short *)(g_007B5E20 + 0x22)) == lVar4);
-              lVar4 = (long long)((int)lVar4 + 1);
-            } while (lVar4 < lVar3);
-          }
-          if ((*(short *)(g_007B5E20 + 0x28)) < lVar5) {
-            func_001A3460(0x1e8,0x62,0,0,0xdc,0x80,lVar5,7, *(short *)PS2_PTR(0x7B5E44) - *(short *)PS2_PTR(0x7B5E42), 1);
-          }
-          lVar3 = func_003F1160(0);
-          if (lVar3 == 0) {
-            switch((*(u32 *)(g_007B5E20 + 0x0))) {
-            case 0:
-            case 1:
-            case 0xd:
-              lVar3 = 0x32;
-              break;
-            case 2:
-              lVar3 = -1;
-              break;
-            case 3:
-              lVar3 = -1;
-              break;
-            case 4:
-              lVar3 = 0x36;
-              break;
-            case 5:
-              lVar3 = 0x30;
-              break;
-            case 6:
-            case 0xb:
-              lVar3 = 0x2e;
-              break;
-            case 7:
-              lVar3 = 0x31;
-              break;
-            case 8:
-              lVar3 = 0x2f;
-              break;
-            case 9:
-              lVar3 = 0x18;
-              break;
-            case 10:
-              lVar3 = 0x16;
-              break;
-            case 0xc:
-              lVar3 = 0x37;
-              break;
-            case 0xe:
-              lVar3 = 0x17;
-              break;
-            case 0xf:
-              lVar3 = 0x19;
-              break;
-            case 0x10:
-              lVar3 = func_00368E60();
-              break;
-            default:
-              lVar3 = -1;
-            }
-            if (-1 < lVar3) {
-              uVar2 = PS2_ADDR(func_003725A0(lVar3));
-              func_003838B0(uVar2,1);
-            }
-            if ((*(u32 *)(g_007B5E20 + 0xC)) == 0) {
-              if ((*(u32 *)(g_007B5E20 + 0x0)) == 2) {
-                if ((*(short *)(g_007B5E20 + 0x26)) < 8) {
-                  if ((*(short *)(g_007B5E20 + 0x26)) < 2) {
-                    func_001A7DC0((const char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C878))),0x80,1);
-                  }
-                  else {
-                    func_001A7DC0((const char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C82C))),0x80,1);
-                  }
-                }
-                else {
-                  func_001A7DC0((const char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C85C))),0x80,1);
-                }
-              }
-              else if ((*(u32 *)(g_007B5E20 + 0x0)) - 0xbU < 2) {
-                if ((*(short *)(g_007B5E20 + 0x26)) < 8) {
-                  if ((*(short *)(g_007B5E20 + 0x26)) < 2) {
-                    func_001A7DC0((const char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C874))),0x80,1);
-                  }
-                  else {
-                    func_001A7DC0((const char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C844))),0x80,1);
-                  }
-                }
-                else {
-                  func_001A7DC0((const char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C858))),0x80,1);
-                }
-              }
-              else if ((*(short *)(g_007B5E20 + 0x26)) < 8) {
-                if ((*(short *)(g_007B5E20 + 0x26)) < 2) {
-                  func_001A7DC0((const char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C870))),0x80,1);
-                }
-                else {
-                  func_001A7DC0((const char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C7C8))),0x80,1);
-                }
-              }
-              else {
-                func_001A7DC0((const char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C7E8))),0x80,1);
-              }
-            }
-            else {
-              func_003F0630(param_1,(*(u16 *)(g_007B5E20 + 0x20)),1);
-              func_001A7DC0((const char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C578))),0x80,1);
-            }
-          }
+    list = (int *)PS2_PTR(*(u32 *)(g_007B5E20 + 0x2C));
+    n = OL_SHORT(0x26);
+    shown = OL_SHORT(0x28) < n ? OL_SHORT(0x28) : n;
+    if (n == 0)
+        return;
+    if (OL_INT(8) != 0) {
+        func_00380E80(player, list[OL_SHORT(0x24)], 0x90, 0x60);
+        OL_HELP(0x1C4);
+    } else if (OL_INT(0x10) != 0) {
+        func_002B7BA0(list[OL_SHORT(0x24)]);
+        OL_HELP(0x1C5);
+    } else if (OL_INT(0x14) != 0) {
+        func_0029C140(list[OL_SHORT(0x24)], *(u8 *)(g_007B5E20 + 0x2A), OL_INT(0x18));
+        if (OL_INT(0x18) != 0)
+            OL_HELP(0x1D1);
+        else
+            OL_HELP(0x1D0);
+        return;
+    } else {
+        func_003EFCB0(player, g_0045D6F8);
+        for (i = 0; i < shown; i++)
+            func_003F0020(player, list[i + (OL_SHORT(0x24) - OL_SHORT(0x22))], g_0045D6F8, i,
+                          OL_INT(0xC) != 0 ? 0 : OL_SHORT(0x22) == i);
+        if ((u8)(OL_SHORT(0x28) < n))
+            func_001A3460(0x1E8, 0x62, 0, 0, 0xDC, 0x80, n, 7, OL_SHORT(0x24) - OL_SHORT(0x22), 1);
+        if (func_003F1160(0) != 0)
+            return;
+        switch (OL_INT(0)) {
+        case 0:
+        case 1:
+        case 0xD:
+            title = 0x32;
+            break;
+        case 2:
+            title = -1;
+            break;
+        case 4:
+            title = 0x36;
+            break;
+        case 5:
+            title = 0x30;
+            break;
+        case 0xF:
+            title = 0x19;
+            break;
+        case 6:
+        case 0xB:
+            title = 0x2E;
+            break;
+        case 7:
+            title = 0x31;
+            break;
+        case 8:
+            title = 0x2F;
+            break;
+        case 9:
+            title = 0x18;
+            break;
+        case 10:
+            title = 0x16;
+            break;
+        case 0xE:
+            title = 0x17;
+            break;
+        case 0xC:
+            title = 0x37;
+            break;
+        case 3:
+            title = -1;
+            break;
+        case 0x10:
+            title = func_00368E60();
+            break;
+        default:
+            title = -1;
+            break;
         }
-        else {
-          func_0029C140(*(u32 *)PS2_PTR(((*(u32 *)(g_007B5E20 + 0x2C)) + (*(short *)(g_007B5E20 + 0x24)) * 4)),(*(u8 *)(g_007B5E20 + 0x2A)),(*(u32 *)(g_007B5E20 + 0x18)));
-          if ((*(u32 *)(g_007B5E20 + 0x18)) == 0) {
-            func_001A7DC0((const char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C860))),0x80,1);
-          }
-          else {
-            func_001A7DC0((const char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C864))),0x80,1);
-          }
+        if (title >= 0)
+            func_003838B0(PS2_ADDR(func_003725A0(title)), 1);
+        if (OL_INT(0xC) != 0) {
+            func_003F0630(player, OL_SHORT(0x20), 1);
+            OL_HELP(0x116);
+        } else if (OL_INT(0) == 2) {
+            if (OL_SHORT(0x26) > 7)
+                OL_HELP(0x1CF);
+            else if (OL_SHORT(0x26) <= 1)
+                OL_HELP(0x1D6);
+            else
+                OL_HELP(0x1C3);
+        } else if (OL_INT(0) == 0xB || OL_INT(0) == 0xC) {
+            if (OL_SHORT(0x26) > 7)
+                OL_HELP(0x1CE);
+            else if (OL_SHORT(0x26) <= 1)
+                OL_HELP(0x1D5);
+            else
+                OL_HELP(0x1C9);
+        } else {
+            if (OL_SHORT(0x26) > 7)
+                OL_HELP(0x1B2);
+            else if (OL_SHORT(0x26) <= 1)
+                OL_HELP(0x1D4);
+            else
+                OL_HELP(0x1AA);
         }
-      }
-      else {
-        func_002B7BA0(*(u32 *)PS2_PTR(((*(u32 *)(g_007B5E20 + 0x2C)) + (*(short *)(g_007B5E20 + 0x24)) * 4)));
-        func_001A7DC0((const char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C834))),0x80,1);
-      }
     }
-    else {
-      func_00380E80(param_1,*(u32 *)PS2_PTR(((*(u32 *)(g_007B5E20 + 0x2C)) + (*(short *)(g_007B5E20 + 0x24)) * 4)),0x90,0x60);
-      func_001A7DC0((const char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C830))),0x80,1);
-    }
-  }
-  return;
 }
 
 /* MISSING ['0x417468', '0x41746c', '0x417470'] */

@@ -106,7 +106,7 @@ extern u8 *g_0043C578[];
 
 #define PAD1_PRESSED() ((g_00500764 & 1) == 0 || (g_00500765 & 1) != 1 ? 0 : g_0050074C)
 #define PAD1_REPEAT() ((g_00500764 & 1) == 0 || (g_00500765 & 1) != 1 ? 0 : g_0050074E)
-#define FONT_COLOUR(c) (g_0056CCA4[0] = g_0056CCA4[1] = g_0056CCA4[2] = g_0056CCA4[3] = (c))
+#define FONT_COLOUR(c) (g_0056CCA4[3] = g_0056CCA4[2] = g_0056CCA4[1] = g_0056CCA4[0] = (c))
 
 /* The command's block: step, counter, records. */
 typedef struct {
@@ -1163,15 +1163,32 @@ void func_00388710(void);
 void func_003890B0(int a);
 extern int g_00448050[];
 
-/* 0x00337AB0, 0x274 bytes. Step 3: sets up the chosen battle (kind = command state +8: 0 defence,
+/* Officer id `o` in range (0 to 0x19E). */
+static inline int officer_in(int o)
+{
+    return o >= 0 && o < 0x19F;
+}
+
+/* 0x00337AB0, 0x274 bytes, matching. Step 3: sets up the chosen battle (kind = command state +8: 0 defence,
  * 1 attack, 2/3 battles between others) and pays its cost. */
 void func_00337AB0(void)
 {
-    u8 *st = (u8 *)(func_002FC2C0());
-    int t = g_007B5F00[0][0], to = 0x19, from = 0x19, k;
-    int *c = PS2_LOADP(int *, (st + 0x6A0));
-    u32 kind = *(u32 *)(st + 8), lord, o;
+    u8 *st;
+    int o;
+    int t;
+    int *c;
+    int to;
+    int from;
+    int k;
+    u32 kind;
     int s[9];
+
+    st = (u8 *)(func_002FC2C0());
+    t = g_007B5F00[0][0];
+    c = PS2_LOADP(int *, (0x6A0 + st));
+    to = 0x19;
+    from = 0x19;
+    kind = *(u32 *)(st + 8);
 
     for (k = 0; k < 9; k++) {
         s[k] = -1;
@@ -1209,12 +1226,12 @@ void func_00337AB0(void)
         func_003375A0(kind, from, to, (u32 *)s);
     }
     func_002F9130(func_00327D50(), c[1] / 10);
-    lord = func_002F9260(func_00327D50());
-    if (officer_v(lord)) {
-        for (k = 0; k < 8; k++) {
-            o = func_003620E0(1, k);
-            if (officer_v(o) && o == lord)
-                func_00362840(1, k, 1);
+    from = func_002F9260(func_00327D50());
+    if (officer_v(from)) {
+        for (t = 0; t < 8; t++) {
+            o = func_003620E0(1, t);
+            if (officer_in(o) && o == from)
+                func_00362840(1, t, 1);
         }
     }
     func_003638D0();

@@ -1143,11 +1143,11 @@ void func_00360B90(void)
     }
 }
 
-/* 0x00360C00, 0x27C bytes. The battle's balance (-100 side 1 to 100 side 0) from the sides'
+/* 0x00360C00, 0x27C bytes, matching. The battle's balance (-100 side 1 to 100 side 0) from the sides'
  * counts, units and bases. */
 int func_00360C00(void)
 {
-    int bases[2], units[2], count[2], v;
+    int count[2], units[2], bases[2], v;
     u32 s;
 
     for (s = 0; s < 2; s++) {
@@ -1161,7 +1161,10 @@ int func_00360C00(void)
     else if (count[0] * 5 < count[1])
         v -= 0x32;
     else
-        v = v + count[0] * 0x32 / 90000 - count[1] * 0x32 / 90000;
+    {
+        v += count[0] * 0x32 / 90000;
+        v -= count[1] * 0x32 / 90000;
+    }
     if (units[1] * 3 < units[0])
         v += 0x32;
     else if (units[0] * 3 < units[1])
@@ -1174,8 +1177,7 @@ int func_00360C00(void)
         v -= 0x32;
     else
         v = v + bases[0] * 0x32 / 0x14 - bases[1] * 0x32 / 0x14;
-    if (v < -99)
-        v = -100;
+    v = v > -100 ? v : -100;
     if (v > 100)
         v = 100;
     return v;
@@ -2176,18 +2178,18 @@ void func_003634B0(void)
 }
 
 /* 0x00363560, 0x24 bytes, matching. */
-void func_00363560(void)
+static void func_00363560(void)
 {
     func_00363460();
     func_003634B0();
 }
 
 /* 0x00363590, 0x8 bytes, matching. */
-void func_00363590(void)
+static void func_00363590(void)
 {
 }
 
-/* 0x003635A0, 0x50 bytes. */
+/* 0x003635A0, 0x50 bytes, matching. */
 void func_003635A0(void)
 {
     if (func_0032E7B0() != 0)

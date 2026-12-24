@@ -41,6 +41,8 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
+u32 func_0034A5B0(u8 *u), func_0034A5F0(u8 *u);     /* at the end of this file */
+
 extern u8 g_006A1D58[][0x68];            /* the soldier groups */
 extern u8 g_007B5F40[0x30];              /* the default group record */
 extern u8 g_007B5F70[0x10][0x30];        /* the officers' group records */
@@ -104,7 +106,9 @@ void func_00338450(void)
     r[0x2A] = 0x47;
 }
 
-/* 0x00338500, 0xE0 bytes. Changes group `g`'s strength by `d` (0 to its most; the side's count
+#pragma push
+#pragma opt_lifetimes off
+/* 0x00338500, 0xE0 bytes, matching. Changes group `g`'s strength by `d` (0 to its most; the side's count
  * follows); the change. */
 int func_00338500(u8 **g, int d)
 {
@@ -113,12 +117,13 @@ int func_00338500(u8 **g, int d)
     int v = old + d;
 
     v = v > 0 ? v : 0;
-    if ((int)*(u16 *)(func_00338410(k) + 0x1C) < v)
-        v = *(u16 *)(func_00338410(k) + 0x1C);
-    *(u16 *)(func_00338410(k) + 0x1A) = v;
+    if ((int)*(u16 *)(func_00338410(GI(g)) + 0x1C) < v)
+        v = *(u16 *)(func_00338410(GI(g)) + 0x1C);
+    *(u16 *)(func_00338410(GI(g)) + 0x1A) = v;
     func_0035F280(LEADER(g)[0x79], v - old);
     return v - old;
 }
+#pragma pop
 
 /* 0x003385E0, 0xF0 bytes, matching. Sets group `g`'s stance (and its argument); whether it changed (the
  * orders reset unless func_0033C6A0). */
@@ -561,31 +566,40 @@ void func_003394D0(void)
     g_006AA5F0[0] = 0;
 }
 
-/* 0x00339760, 0x1A4 bytes. Fills the active officer groups' records from the battle set-up
+/* A group's strength and flags. */
+typedef struct {
+    u8 pad[0x4C];
+    int strength;
+    u8 pad50[0x14];
+    u32 flags;
+} GroupBits;
+
+/* 0x00339760, 0x1A4 bytes, matching. Fills the active officer groups' records from the battle set-up
  * (officer, strengths; the side's army strength). */
 void func_00339760(void)
 {
     u32 s, k;
+    u32 i;
+    GroupBits *g;
+    int v, r, a;
 
     for (s = 0; s < 2; s++) {
         for (k = 0; k < 8; k++) {
-            u8 **g = func_0033EF80(k + s * 8);
+            u8 *base = g_006A1D58[0];   /* the groups */
 
-            if (g != 0 && (GFLAGS(g) & 1) != 0) {
-                u16 a = func_003620E0(s, k);
-                int i = GI(g);
-                int v, r;
-
+            g = (GroupBits *)func_0033EF80(k + s * 8);
+            if (g != 0 && (g->flags & 1) != 0) {
+                a = func_003620E0(s, k);
+                i = ((u8 *)g - base) / 0x68;
                 *(u16 *)func_00338410(i) = a;
-                a = func_003621F0(s, k);
-                *(u16 *)(func_00338410(i) + 0x1C) = a;
+                *(u16 *)(func_00338410(i) + 0x1C) = func_003621F0(s, k);
                 v = func_00362260(s, k);
                 *(u16 *)(func_00338410(i) + 0x1E) = v;
                 *(u16 *)(func_00338410(i) + 0x1A) = v;
                 r = func_0035F190(s);
-                GSTRENGTH(g) = CLAMP1000(r);
+                g->strength = CLAMP1000(r);
                 if (func_003628D0(s, k) != 0)
-                    GFLAGS(g) |= 0x10;
+                    g->flags |= 0x10;
             }
         }
     }
@@ -596,18 +610,25 @@ void func_00339910(void)
 {
 }
 
-/* 0x00339920, 0x410 bytes. Sets group `g`'s army strength (word 0x13: its side's, or a value
+/* A soldier group seen as a struct (the strength word 0x13). */
+typedef struct {
+    u8 pad00[0x4C];
+    int strength;            /* +0x4C */
+} GroupStrength;
+
+/* 0x00339920, 0x410 bytes, matching. Sets group `g`'s army strength (word 0x13: its side's, or a value
  * built from its front, its contacts and the side's tactics while +0x23 is clear; 1 when the
  * leader is down). */
 void func_00339920(u8 **g)
 {
-    int army;
     int r;
-    u32 j;
-    u32 k;
     int v;
+    int army;
+    u32 j;
     u32 side;
     u32 f;
+    u32 k;
+    GroupStrength *p = (GroupStrength *)g;
 
     if (g == 0 || (GFLAGS(g) & 1) == 0)
         return;
@@ -616,25 +637,25 @@ void func_00339920(u8 **g)
         return;
     army = func_0035F190(side);
     if (func_0033B090(g) != 0) {
-        GSTRENGTH(g) = CLAMP1000(army);
+        p->strength = CLAMP1000(army);
     } else {
         f = UNIT_FLAGS(LEADER(g));
         if (!unit_alive(f)) {
-            GSTRENGTH(g) = 1;
+            p->strength = 1;
             return;
         }
         r = func_00353A10(LEADER(g));
         if (r == -100) {
-            GSTRENGTH(g) = 1;
+            p->strength = 1;
             return;
         }
         k = GI(g);
         if (func_00338410(k)[0x23] != 0) {
             func_00338A00(g);
             if (func_00338410(k)[0x23] == 0)
-                GSTRENGTH(g) = CLAMP1000(army);
+                p->strength = CLAMP1000(army);
             else
-                GSTRENGTH(g) = 1000;
+                p->strength = 1000;
         } else {
             v = 3;
             if (r > 0x1E)
@@ -651,37 +672,41 @@ void func_00339920(u8 **g)
                 v = (int)((float)v * 4.0f);
             if (func_003F7780(side, 9) != 0)
                 v = (int)((float)v * 6.0f);
-            v += (*(int *)g_00669F60 & 0xC) != 0 ? (LEADER(g)[0x79] == 0 ? 350 : 650) : GSTRENGTH(g);
+            v += (*(int *)g_00669F60 & 0xC) != 0 ? (LEADER(g)[0x79] == 0 ? 350 : 650) : p->strength;
             v = v > 1 ? v : 1;
             v = v > 1000 ? 1000 : v;
-            GSTRENGTH(g) = CLAMP1000(v);
-            if (((*(int *)g_00669F60 & 0xC) != 0 ? (LEADER(g)[0x79] == 0 ? 350 : 650) : GSTRENGTH(g)) >= 900) {
+            p->strength = CLAMP1000(v);
+            if (((*(int *)g_00669F60 & 0xC) != 0 ? (LEADER(g)[0x79] == 0 ? 350 : 650) : p->strength) >= 900) {
                 func_00338410(k)[0x23] = func_00338A80(g);
-                GSTRENGTH(g) = 1000;
+                p->strength = 1000;
             }
         }
     }
 }
 
-/* 0x00339D30, 0xC0 bytes. A reinforcement delay for group `g` (60 and up, shorter when strong). */
+/* 0x00339D30, 0xC0 bytes, matching. A reinforcement delay for group `g` (60 and up, shorter when strong). */
 int func_00339D30(u8 **g)
 {
-    u8 *r = INFO(g);
-    int v = 0x5A - *(u16 *)(r + 0x1A) * 0x3Cu / 10000 + (int)RANDOM() % 0x5A;
+    int v = 0x5A;
 
-    return v < 0x3D ? 0x3C : v;
+    v -= *(u16 *)(INFO(g) + 0x1A) * 0x3Cu / 10000;
+    v += RANDOM() % 0x5A;
+    return v > 0x3C ? v : 0x3C;
 }
 
-/* 0x00339DF0, 0x1C8 bytes. Counts group `g`'s reinforcement delay down; at 0, unless its leader
+/* 0x00339DF0, 0x1C8 bytes, matching. Counts group `g`'s reinforcement delay down; at 0, unless its leader
  * is on the field, sends a reinforcement from its side's base when the way is free (else waits
  * again). */
 void func_00339DF0(u8 **g)
 {
+    int side;
     u32 k = GI(g);
-    u8 side;
     int a;
     int c;
     u8 pos[4];
+#ifndef SW2E_PC
+    void func_0035CB30(int);   /* seen here with an int */
+#endif
 
     if (func_00338410(k)[0x22] == 0)
         return;
@@ -835,7 +860,7 @@ void func_0033A670(u8 **g)
     func_00338410(k)[0x29] = 0xFF;
 }
 
-/* 0x0033A810, 0x250 bytes. Raises group `g`'s leader's musou a little (5 at most for kind 2
+/* 0x0033A810, 0x250 bytes, matching. Raises group `g`'s leader's musou a little (5 at most for kind 2
  * leaders, else 1 one time in 5): in the record for plain units, in the officer for officers. */
 void func_0033A810(u8 **g)
 {
@@ -865,7 +890,12 @@ void func_0033A810(u8 **g)
         u32 func_0034A470(u8 *);   /* seen here as a full word */
 #endif
 
-        n = *(short *)(func_00338410(k) + 0x20) + n;
+        {
+            u32 cur = *(short *)(func_00338410(k) + 0x20);
+
+            cur += n;
+            n = cur;
+        }
         v = func_0034A470(l) < n ? func_0034A470(l) : n;
         *(short *)(func_00338410(k) + 0x20) = v;
     }
@@ -1610,29 +1640,53 @@ int func_0033C610(u8 **g, u8 *out)
     return 0;
 }
 
-/* 0x0033C6A0, 0x1D4 bytes. Whether group `g`'s order follows from its stance (stance 4 -> order
- * 6, 3 -> 4, 2 -> 3, 1 -> 2, 0 -> 1, with the same target). */
+/* 0x0033C6A0, 0x1D4 bytes, matching. Whether group `g`'s order follows from its stance (stance 4 -> order
+ * 6, 3 -> 4, 2 -> 3, 1 -> 2, 0 -> 1, with the same target but for stance 4). */
 int func_0033C6A0(u8 **g)
 {
     u32 k = GI(g);
-    u8 s = func_00338410(k)[8];
-    u8 want;
+    int want; /* target of the stance */
+    int has;
 
-    if (s == 4)
-        return func_00338410(k)[2] == 6;
-    if (s == 3)
-        want = 4;
-    else if (s == 2)
-        want = 3;
-    else if (s == 1)
-        want = 2;
-    else if (s == 0)
-        want = 1;
-    else
-        return 1;
-    if (func_00338410(k)[2] != want)
-        return 0;
-    return func_00338410(k)[3] == func_00338410(k)[9];
+    switch (func_00338410(k)[8]) {
+    case 0:
+        if (func_00338410(k)[2] != 1)
+            return 0;
+        want = func_00338410(k)[9];
+        has = func_00338410(k)[3];
+        if (has != want)
+            return 0;
+        break;
+    case 1:
+        if (func_00338410(k)[2] != 2)
+            return 0;
+        want = func_00338410(k)[9];
+        has = func_00338410(k)[3];
+        if (has != want)
+            return 0;
+        break;
+    case 2:
+        if (func_00338410(k)[2] != 3)
+            return 0;
+        want = func_00338410(k)[9];
+        has = func_00338410(k)[3];
+        if (has != want)
+            return 0;
+        break;
+    case 3:
+        if (func_00338410(k)[2] != 4)
+            return 0;
+        want = func_00338410(k)[9];
+        has = func_00338410(k)[3];
+        if (has != want)
+            return 0;
+        break;
+    case 4:
+        if (func_00338410(k)[2] != 6)
+            return 0;
+        break;
+    }
+    return 1;
 }
 
 /* 0x0033C880, 0x1A0 bytes, matching. Counts side `side`'s officer groups in play with order `order` (any
@@ -1771,37 +1825,42 @@ int func_0033CEA0(u8 **g, u8 a)
     return func_00353920(func_0033B730(g), a);
 }
 
-/* 0x0033CED0, 0x17C bytes. Whether a unit of the enemy's two main groups stands on group `g`'s
+#pragma push
+#pragma opt_loop_invariants off
+/* 0x0033CED0, 0x17C bytes, matching. Whether a unit of the enemy's two main groups stands on group `g`'s
  * cell. */
 int func_0033CED0(u8 **g)
 {
     int s;
-    u8 **h;
+    u8 *u;
     u32 j;
     u32 k;
-    u8 *u;
+    int side;
+    u8 **h;
 
     if (g == 0 || (GFLAGS(g) & 1) == 0)
         return 0;
-    s = func_0035D5A0(LEADER(g)[0x79]);
+    side = LEADER(g)[0x79];
+    s = func_0035D5A0(side);
     for (j = 0; j < 2; j++) {
         h = func_0033F070(s, j);
 
         if ((GFLAGS(h) & 1) == 0 || !unit_alive(UNIT_FLAGS(LEADER(h))))
             continue;
         for (k = 0; k < 0xD; k++) {
-            u = PS2_LOADP(u8 *, (u8 *)(h) + (k) * 4);
+            u = PS2_LOADP(u8 *, (u8 *)h + 4 * k);
 
             if (u != 0 && (UNIT_FLAGS(u) & 1)) {
-                if ((UNIT_FLAGS(u) & 1) ? 1 : 0)
-                    if ((UNIT_FLAGS(u) & 0x8C40002) ? 0 : 1)
-                        if (func_0033CD20(g, u) != 0)
-                            return 1;
+                int ok = (UNIT_FLAGS(u) & 1) != 0 && !(UNIT_FLAGS(u) & 0x8C40002);
+
+                if (ok && func_0033CD20(g, u) != 0)
+                    return 1;
             }
         }
     }
     return 0;
 }
+#pragma pop
 
 /* Group moves, losses and lookups (parts of 0x0033D050-0x0033F428). */
 
@@ -1959,18 +2018,25 @@ int func_0033D690(u8 **g)
     return func_0036F520(func_0035D5A0(LEADER(g)[0x79]), 0x15) != 0;
 }
 
-/* 0x0033D750, 0x1D0 bytes. Group `g`'s leader has fallen: the group's orders reset; then it
+/* 0x0033D750, 0x1D0 bytes, matching. Group `g`'s leader has fallen: the group's orders reset; then it
  * waits for reinforcements or is routed (the winner's group told). */
 void func_0033D750(u8 **g)
 {
-    u8 *l = LEADER(g);
+    u8 *l;
+    u32 c;
+    u8 **h;
+    u8 *r;
     u32 k;
-    u8 c;
-    u8 *r = 0;
-    u8 **h = 0;
+#ifndef SW2E_PC
+    void func_0035CA90(int, int);   /* both seen here with full words */
+    void func_0035CAC0(int, int);
+#else
+    r = 0;
+#endif
 
+    l = LEADER(g);
     GFLAGS(g) = 0;
-    GFLAGS(g) = 1;
+    GFLAGS(g) |= 1;
     if (func_0033B050(g) == 0)
         return;
     k = GI(g);
@@ -1979,18 +2045,20 @@ void func_0033D750(u8 **g)
         func_00338410(k)[0x24] = c + 1;
     func_003386D0(g, 6, 0xFF);
     func_003387C0(g, 0xC, 0xFF);
-    if (*(u16 *)(l + 0x4A) != 0x1AD)
+    h = 0;
+    if ((u8)(*(u16 *)(l + 0x4A) != 0x1AD)) {
         r = g_00693970 + *(u16 *)(l + 0x4A) * 0x88;
-    if (r != 0)
-        h = (u8 **)(func_0034A740(r));
-    if (func_0033D690(g) == 0) {
-        func_0033D440(g);
         if (r != 0)
-            func_0035CA90(GI(h), k);
-    } else {
+            h = (u8 **)(func_0034A740(r));
+    }
+    if (func_0033D690(g) != 0) {
         func_0033D600(g);
         if (r != 0)
             func_0035CAC0(GI(h), k);
+    } else {
+        func_0033D440(g);
+        if (r != 0)
+            func_0035CA90(GI(h), k);
     }
     if (h != 0)
         func_00338C80(h, g);
@@ -2603,7 +2671,7 @@ int func_0033F830(u32 order, u32 target, u32 side)
     return func_0033F790(order, target, side, &one, 1) != 0;
 }
 
-/* 0x0033F860, 0x16C bytes. One of side `side`'s officer groups at random (`plain`: only those
+/* 0x0033F860, 0x16C bytes, matching. One of side `side`'s officer groups at random (`plain`: only those
  * with a plain leader). */
 u8 **func_0033F860(u32 side, u32 alive, int plain)
 {
@@ -2612,19 +2680,17 @@ u8 **func_0033F860(u32 side, u32 alive, int plain)
 
     if (n == 0)
         return 0;
-    if (plain == 0)
-        return GROUP(list[(int)RANDOM() % (int)n]);
-    r = 0;
-    for (k = 0; k < n; k++) {
-        u8 **h = GROUP(list[k]);
+    if (plain != 0) {
+        r = 0;
+        for (k = 0; k < n; k++) {
+            u8 **h = (u8 **)(g_00693970 + list[k] * 0x68 + 0xE3E8);
 
-        if ((UNIT_FLAGS(LEADER(h)) & 0x30) == 0) {
-            if (r != 0 && RANDOM() %  100 > 0x31)
-                continue;
-            r = h;
+            if ((UNIT_FLAGS(LEADER(h)) & 0x30) == 0 && (r == 0 || RANDOM() % 100 < 0x32))
+                r = h;
         }
+        return r;
     }
-    return r;
+    return (u8 **)(g_00693970 + list[n != 0 ? RANDOM() % n : 0] * 0x68 + 0xE3E8);
 }
 
 /* 0x0033F9D0, 0x8 bytes, matching. */
@@ -3193,29 +3259,37 @@ int func_00340F90(u8 **g)
     return best;
 }
 
-/* 0x003410C0, 0x1A4 bytes. The friendly place best placed between group `g` and place `t`
+/* 0x003410C0, 0x1A4 bytes, matching. The friendly place best placed between group `g` and place `t`
  * (near both, a little at random). */
 int func_003410C0(u8 **g, int t)
 {
-    u8 *pos, tp[4], p[4];
-    int best = 0;
-    u32 top = 0, i;
+    u8 p[4];
+    u32 top;
+    u32 s;
+    u32 i;
+    u32 a;
+    int c;
+    int best;
+    u32 b;
+    u8 tp[4];
+    u8 *pos;
 
     if (g == 0 || t == 0)
         return 0;
     pos = func_0033B730(g);
     func_0034ED90((unsigned char *)PS2_PTR(t), tp);
+    best = 0;
+    top = 0;
     for (i = 0; i < 0x14; i++) {
-        int c = func_0034EC80(i);
-
+        c = func_0034EC80(i);
         if (c != 0 && func_00340230(g, i) != 0) {
-            int a, b;
-            u32 s;
-
             func_0034ED90((unsigned char *)PS2_PTR(c), p);
-            a = 5 - (func_0018F6F0((short unsigned int *)(p), (short unsigned int *)(tp), 0) & 0xFFFF);
-            b = 5 - (func_0018F6F0((short unsigned int *)(p), (short unsigned int *)(pos), 0) & 0xFFFF);
-            s = a * 5 * 0x14 + b * 5 * 2 + (int)RANDOM() % 10;
+            a = func_0018F6F0((short unsigned int *)(p), (short unsigned int *)(tp), 0) & 0xFFFF;
+            b = func_0018F6F0((short unsigned int *)(p), (short unsigned int *)(pos), 0) & 0xFFFF;
+            s = 0;
+            s += MAX_(5 - a, 0) * 100;
+            s += MAX_(5 - b, 0) * 10;
+            s += RANDOM() % 10;
             if (top < s) {
                 best = c;
                 top = s;
@@ -3225,37 +3299,43 @@ int func_003410C0(u8 **g, int t)
     return best;
 }
 
-/* 0x00341270, 0x190 bytes. The friendly place group `g` should guard: its side's main base for
+/* 0x00341270, 0x190 bytes, matching. The friendly place group `g` should guard: its side's main base for
  * a commander, else the one most threatened and nearest. */
 int func_00341270(u8 **g)
 {
-    u8 side, p[4];
-    int best = 0, top = 0;
+    int c;
     u32 i;
+    int s;
+    u32 side;
+    int v;
+    u8 p[4];
+    int best;
+    int top;
+    int m;
+#ifndef SW2E_PC
+    int func_0034EDB0(unsigned char *);   /* both seen here as full words */
+    int func_003DCE70(u8 **, int);
+#endif
 
     if (g == 0)
         return 0;
     side = LEADER(g)[0x79];
     if (func_0033B140(g) != 0) {
-        int c = func_0034EC80(func_0035F200(side));
-
-        if (c != 0 && side == func_0034EDB0((unsigned char *)PS2_PTR(c)))
-            return c;
+        m = func_0034EC80(func_0035F200(side));
+        if (m != 0 && side == func_0034EDB0((unsigned char *)PS2_PTR(m)))
+            return m;
     }
+    best = 0;
+    top = 0;
     for (i = 0; i < 0x14; i++) {
-        int c = func_0034EC80(i);
-
+        c = func_0034EC80(i);
         if (func_0034EE50((unsigned char *)PS2_PTR(c)) != 0 && side == func_0034EDB0((unsigned char *)PS2_PTR(c))) {
-            int v, d, s;
-
             func_0034ED90((unsigned char *)PS2_PTR(c), p);
+            s = 0;
             v = func_003539D0(p, side);
-            if (v < 1)
-                v = 0;
-            d = 5 - func_003DCE70(g, c);
-            if (d < 1)
-                d = 0;
-            s = v * 5 * 2 + d;
+            s += MAX_(v, 0) * 10;
+            v = 5 - func_003DCE70(g, c);
+            s += MAX_(v, 0);
             if (top < s) {
                 best = c;
                 top = s;
@@ -3487,21 +3567,25 @@ void func_00341DA0(u8 **g)
         fn.f[v](g);
 }
 
-/* 0x00341E60, 0x128 bytes. Now and then (more often as the battle goes on and the more it lost
+/* 0x00341E60, 0x128 bytes, matching. Now and then (more often as the battle goes on and the more it lost
  * its leader), group `g` makes a request. */
 void func_00341E60(u8 **g)
 {
     int t;
-    u8 b;
+    u32 k;
+    u32 b;
 
-    if (g == 0 || (UNIT_FLAGS(LEADER(g)) & 0x30) != 0)
+    if (g == 0)
         return;
-    if (INFO(g)[0x28] != 0 || func_0036FC90() != 0)
-        return;
-    t = (*g_00669F9C);
-    b = INFO(g)[0x24];
-    if ((u32)(0xB4 - (t / 500 + b * 0x32)) <= func_0036FD70(LEADER(g)[0x79]))
-        func_00341DA0(g);
+    if (g != 0 && (UNIT_FLAGS(LEADER(g)) & 0x30) == 0) {
+        k = GI(g);
+        if (func_00338410(k)[0x28] == 0 && func_0036FC90() == 0) {
+            b = func_00338410(k)[0x24];
+            t = (*g_00669F9C) / 50;
+            if (func_0036FD70(LEADER(g)[0x79]) >= (u32)(0xB4 - (t / 10 + b * 0x32)))
+                func_00341DA0(g);
+        }
+    }
 }
 
 /* The AI's order choices for the officer groups (parts of 0x00341FA0-0x00344050). Orders: 0
@@ -3665,41 +3749,45 @@ int func_00342440(u8 **g)
     return 0;
 }
 
-/* 0x00342560, 0x118 bytes. The order its side's plan asks for (2: after a group, 1: defend,
+/* 0x00342560, 0x118 bytes, matching. The order its side's plan asks for (2: after a group, 1: defend,
  * 0: attack). */
 int func_00342560(u8 **g)
 {
     u8 *r;
-    char c;
 
     if (g == 0)
         return 0;
     r = func_0033B860(g);
-    c = r[0];
-    if (c == 2) {
-        u8 **h = (u8 **)(func_0034B680(r));
+    switch (r[0]) {
+    default:
+        return 0;
+    case 0: {
+        int p = func_00340860(g);
 
-        if (h != 0) {
-            func_003386D0(g, 4, GI(h));
+        if (p != 0) {
+            func_003386D0(g, 1, func_0034ED40((unsigned char *)PS2_PTR(p)));
             return 1;
         }
-    } else if (c == 1) {
+        break;
+    }
+    case 1: {
         int p = func_00340BF0(g);
 
         if (p != 0) {
             func_003386D0(g, 3, func_0034ED40((unsigned char *)PS2_PTR(p)));
             return 1;
         }
-    } else {
-        int p;
+        break;
+    }
+    case 2: {
+        u8 **h = (u8 **)(func_0034B680(r));
 
-        if (c != 0)
-            return 0;
-        p = func_00340860(g);
-        if (p != 0) {
-            func_003386D0(g, 1, func_0034ED40((unsigned char *)PS2_PTR(p)));
+        if (h != 0) {
+            func_003386D0(g, 4, GI(h));
             return 1;
         }
+        break;
+    }
     }
     return 0;
 }
@@ -4312,14 +4400,17 @@ void func_00344600(u8 **g)
     func_003444F0(g, old);
 }
 
-/* 0x00344690, 0x19C bytes. Sets group `g`'s second order from its order (attacks go through a
+/* 0x00344690, 0x19C bytes, matching. Sets group `g`'s second order from its order (attacks go through a
  * holding place on the way when one fits). */
 int func_00344690(u8 **g)
 {
-    u32 k, o = 0xD, t = 0;
+    u32 o;
+    u32 t;
+    u32 k;
 
     if (g == 0)
         return 0;
+    o = 0xD;
     k = GI(g);
     switch (func_00338410(k)[2]) {
     case 0:
@@ -4327,19 +4418,19 @@ int func_00344690(u8 **g)
         t = 0xFF;
         break;
     case 1:
-        if (func_0033D3E0((int *)(g)) == 0) {
-            int c = func_003410C0(g, func_0033C320(g));
-
-            if (c == 0) {
-                o = 1;
-                t = func_00338410(k)[3];
-            } else {
-                o = 7;
-                t = func_0034ED40((unsigned char *)PS2_PTR(c));
-            }
-        } else {
+        if (func_0033D3E0((int *)(g)) != 0) {
             o = 1;
             t = func_00338410(k)[3];
+        } else {
+            int c = func_003410C0(g, func_0033C320(g));
+
+            if (c != 0) {
+                o = 7;
+                t = func_0034ED40((unsigned char *)PS2_PTR(c));
+            } else {
+                o = 1;
+                t = func_00338410(k)[3];
+            }
         }
         break;
     case 2:
@@ -4752,7 +4843,7 @@ void func_00345990(u8 **g, int c)
     func_001D4F60(g, 0);
 }
 
-/* 0x00345A20, 0xE4 bytes. Sends group `g` after group `h`'s leader. */
+/* 0x00345A20, 0xE4 bytes, matching. Sends group `g` after group `h`'s leader. */
 void func_00345A20(u8 **g, u8 **h)
 {
     u8 *u;
@@ -4766,7 +4857,7 @@ void func_00345A20(u8 **g, u8 **h)
     cell[0] = 0;
     cell[1] = 0;
     u = LEADER(h);
-    v = *(__typeof__(v) *)((UNIT_FLAGS(u) & 0x20000) != 0 ? u + 0x30 : u + 0x28);
+    *(unsigned long long *)&v = *(unsigned long long *)((UNIT_FLAGS(u) & 0x20000) != 0 ? u + 0x30 : u + 0x28);
     cell[0] = (int)v.x / 5000;
     cell[1] = (int)v.z / 5000;
     v.x = 0.0f;
@@ -4871,7 +4962,7 @@ void func_00345FA0(u8 **g)
 }
 
 /* 0x00346040, 0x6C bytes, matching. One of three effect kinds at random. */
-int func_00346040(void)
+int func_00346040(u8 **g)
 {
     Int3 t;
 
@@ -5124,7 +5215,7 @@ int func_003478E0(u8 **g)
 }
 
 /* 0x00347900, 0x4C bytes, matching. Side `s`'s troop parameters of kind `i` (0 past them). */
-u8 *func_00347900(u32 s, u32 i)
+static u8 *func_00347900(u32 s, u32 i)
 {
     if (s >= 2 || i >= 0x25)
         return 0;
@@ -5150,34 +5241,48 @@ u8 *func_00347980(u8 *u)
     return func_00347900(s, func_0034A440(u));
 }
 
-/* 0x00347A00, 0xB8 bytes. Fills the second side's troop kinds 9-14 with the set-up's
+/* The set-up data's address read as a constant (it does not change here, so loops keep it). */
+#ifdef SW2E_PC
+#define SETUP_DATA g_005BA6A0
+#else
+#define SETUP_DATA (*(u8 *const *)&g_005BA6A0)
+#endif
+
+typedef struct {                          /* a troop kind's parameters */
+    u16 kind, kind2;
+    short v2, v3;
+    u8 b4;
+    short v5, v6, v7, v8, v9, v10, v11, v12, v13, v14;
+} TroopParam;
+
+/* 0x00347A00, 0xB8 bytes, matching. Fills the second side's troop kinds 9-14 with the set-up's
  * defaults. */
 void func_00347A00(void)
 {
-    u8 *d = g_005BA6A0;
     u32 s, k;
 
     for (s = 0; s < 2; s++) {
         if (s == 0)
             continue;
         for (k = 9; k <= 0xE; k++) {
-            u16 *p = (u16 *)(g_007B6270[s] + k * 0x1E);
+            TroopParam *p = (TroopParam *)(g_007B6270[s] + k * 0x1E);
+            u8 *d = SETUP_DATA;
 
-            p[0] = 0x1EB;
-            p[1] = 0x1EB;
-            p[2] = 0x32;
-            p[3] = 5;
-            *(u8 *)(p + 4) = 7;
-            p[5] = 10;
-            p[6] = *(short *)(d + 0x5472);
-            p[7] = 5;
-            p[8] = 5;
-            p[9] = *(short *)(d + 0x5478);
-            p[10] = *(short *)(d + 0x547A);
-            p[0xB] = *(short *)(d + 0x547C);
-            p[0xC] = *(short *)(d + 0x547E);
-            p[0xD] = 5;
-            p[0xE] = 5;
+            p->kind = 0x1EB;
+            p->kind2 = 0x1EB;
+            p->v2 = 0x32;
+            p->v3 = 5;
+            p->b4 = 7;
+            p->v5 = 10;
+            p->v6 = *(short *)(d + 0x5472);
+            p->v7 = 5;
+            p->v8 = 5;
+            p->v9 = *(short *)(d + 0x5478);
+            p->v10 = *(short *)(d + 0x547A);
+            p->v11 = *(short *)(d + 0x547C);
+            p->v12 = *(short *)(d + 0x547E);
+            p->v13 = 5;
+            p->v14 = 5;
         }
     }
 }
@@ -5243,12 +5348,30 @@ int func_003448E0(u8 **g)
     return 1;
 }
 
-/* 0x003460B0, 0x1C8 bytes. Under tactic 0x1E, an officer-led group sometimes sends a heal
+/* Whether the life pair `h` (most, now) is under 1 / `part` of the most, or under `cap`. */
+static inline u32 life_under(short *h, int part, int cap)
+{
+    return h[1] < (h[0] / part < cap ? h[0] / part : cap);
+}
+
+/* The chance (percent) of a heal effect for player `p`. */
+static inline u32 heal_chance(u32 p)
+{
+    u8 *o = g_00693970 + p * 0xC0 + 0x100C0;
+    u32 m = 1;
+
+    if (life_under((short *)(o + 0x80), 4, 0x32))
+        m = 5;
+    else if (life_under((short *)(o + 0x80), 2, 100))
+        m = 3;
+    return m;
+}
+
+/* 0x003460B0, 0x1C8 bytes, matching. Under tactic 0x1E, an officer-led group sometimes sends a heal
  * effect to the players standing with it (more often the lower their life). */
 void func_003460B0(u8 **g)
 {
     u8 *l, *a;
-    u32 f;
     int p;
 
     if (g == 0)
@@ -5256,29 +5379,17 @@ void func_003460B0(u8 **g)
     if (func_0036F520(LEADER(g)[0x79], 0x1E) == 0)
         return;
     l = LEADER(g);
-    f = UNIT_FLAGS(l);
-    if ((f & 0x30) != 0)
+    if ((UNIT_FLAGS(l) & 0x30) != 0)
         return;
-    if ((f & 0x20000) == 0)
+    if ((UNIT_FLAGS(l) & 0x20000) == 0)
         return;
-    a = PS2_LOADP(u8 *, (OFFICER(*(int *)(l + 0x14)) + 0x14));
+    a = PS2_LOADP(u8 *, g_00693970 + *(int *)(l + 0x14) * 0xC0 + 0x100C0 + 0x14);
     for (p = 0; p < 2; p++) {
         if (func_0033CC80(g, p) != 0) {
-            u8 *o = OFFICER(p);
-            short max = *(short *)(o + 0x80), cur = *(short *)(o + 0x82);
-            int q = max / 4, h = max / 2;
-            u32 m = 1;
+            u32 m = heal_chance(p);
 
-            if (q > 0x32)
-                q = 0x32;
-            if (h > 100)
-                h = 100;
-            if (cur < q)
-                m = 5;
-            else if (cur < h)
-                m = 3;
             if (RANDOM() % 100 < m)
-                func_0024D070(func_00346040(), (unsigned int *)(a + 0x40));
+                func_0024D070(func_00346040(g), (unsigned int *)(a + 0x40));
         }
     }
 }
@@ -5408,7 +5519,7 @@ int func_00346880(u8 **g)
     return 1;
 }
 
-/* 0x00346B70, 0x320 bytes. Comment 3: another plain group has just been given the same orders
+/* 0x00346B70, 0x320 bytes, matching. Comment 3: another plain group has just been given the same orders
  * as group `g`. */
 int func_00346B70(u8 **g)
 {
@@ -5440,14 +5551,12 @@ int func_00346B70(u8 **g)
     case 2:
     for (j = 0; j < n; j++) {
         u8 **h = GROUP_GS(list[j]);
-        u32 i;
-
+        
         if (h == g || func_0033B6E0(h) != 0 || (UNIT_FLAGS(LEADER(h)) & 0x30) != 0)
             continue;
-        i = GI(h);
-        if (o == func_00338410(i)[2] && t == func_00338410(i)[3]
-            && func_00338410(i)[4] < 0xBu && o2 == func_00338410(i)[5]
-            && t2 == func_00338410(i)[6] && func_00338410(i)[7] < 0xBu
+                if (o == INFO(h)[2] && t == INFO(h)[3]
+            && INFO(h)[4] < 0xBu && o2 == INFO(h)[5]
+            && t2 == INFO(h)[6] && INFO(h)[7] < 0xBu
             && (r == 0 || RANDOM() %  100 < 0x32))
             r = h;
     }
@@ -5522,7 +5631,7 @@ extern int g_00415450[5];                /* the troop strength by difficulty (pe
 
 void func_00347A00(void);
 
-/* 0x0033DAB0, 0x1E8 bytes. A leader beaten in a duel (flags 2 and 8, its base +0x18 clear) gets
+/* 0x0033DAB0, 0x1E8 bytes, matching. A leader beaten in a duel (flags 2 and 8, its base +0x18 clear) gets
  * up with full life; its group's units are given back to it. */
 void func_0033DAB0(u8 **g)
 {
@@ -5545,8 +5654,8 @@ void func_0033DAB0(u8 **g)
     if ((b[0x18] ? 1 : 0) != 0)
         return;
     UNIT_FLAGS(l) = f & 0xFFFFFFF9;
-    UNIT_FLAGS(l) = f & 0xDFFFFFF9;
-    UNIT_FLAGS(l) = (f & 0xDFFFFFF9) | 0x1000000;
+    UNIT_FLAGS(l) &= 0xDFFFFFFF;
+    UNIT_FLAGS(l) |= 0x1000000;
     l[0x7A] = 0;
     *(short *)(l + 0x4E) = *(short *)(l + 0x4C) > 0 ? *(short *)(l + 0x4C) : 0;
     *(short *)(l + 0x52) = *(short *)(l + 0x50) > 0 ? *(short *)(l + 0x50) : 0;
@@ -5567,45 +5676,58 @@ void func_0033DAB0(u8 **g)
     *(u32 *)(l + 0x84) &= 0xFFFEFFFF;
 }
 
-/* 0x00345D60, 0x1E8 bytes. Second order 5 (move): units without a target (or one out of the
- * 0x170-0x183 records) take one of up to 10 enemy records at random. */
+/* In use, none of flags 0x8C40002 (bit 0 is tested twice). */
+static inline int unit_active1(u32 f)
+{
+    return (f & 1) != 0 && !((f & 0x8C40002) != 0);
+}
+
+/* 0x00345D60, 0x1E8 bytes, matching. Second order 5 (move): each unit keeps its target when it is one of
+ * the records 0x170-0x183 and still valid, else takes one of up to 10 enemy records at random;
+ * then heads for it. */
 void func_00345D60(u8 **g)
 {
-    u8 e;
+    u8 *t;
+    int e;
+    u32 i;
+    u32 list[10];
+    u32 n;
     u32 k;
+    u8 *u;
 
     if (g == 0)
         return;
     e = func_0035D5A0(LEADER(g)[0x79]);
     for (k = 0; k < 0xD; k++) {
-        u8 *u = PS2_LOADP(u8 *, (u8 *)(g) + (k) * 4), *t;
+        u = PS2_LOADP(u8 *, (u8 *)g + k * 4);
+        if (u != 0 && (UNIT_FLAGS(u) & 1) && unit_active1(UNIT_FLAGS(u))) {
+            t = PS2_LOADP(u8 *, u + 0x18);
+            if (t != 0) {
+                if (func_0034A710(u, t) != 0) {
+                    i = (t - g_00693970) / 0x88;
+                    if (i >= 0x170 && i < 0x184)
+                        goto keep;
+                }
+                t = 0;
+            }
+        keep:
+            if (t == 0) {
+                n = func_0034AFA0(list, 10, e);
+                if (n != 0)
+                    t = g_00693970 + list[n != 0 ? RANDOM() % n : 0] * 0x88;
+            }
+            if (t != 0) {
+                struct { u32 a, b; } z;
+                u16 c[1];   /* its cell */
 
-        if (u == 0 || !unit_on_field(UNIT_FLAGS(u)))
-            continue;
-        t = PS2_LOADP(u8 *, (u + 0x18));
-        if (t != 0 && func_0034A710(u, t) != 0) {
-            u32 r = (t - g_00693970) / 0x88;
-
-            if (r >= 0x170 && r < 0x184)
-                continue;
-        }
-        if (t == 0)
-            continue;
-        {
-            int list[12], n = func_0034AFA0((unsigned int *)(list), 10, e);
-            u8 *b;
-
-            if (n == 0)
-                continue;
-            b = g_00693970 + list[RANDOM() %  n] * 0x88;
-            if (b != 0) {
-                u16 c = *(u16 *)(b + 0x40);
-
-                PS2_STOREP(u8 *, (u + 0x1C), b);
+                c[0] = *(u16 *)(t + 0x40);
+                z.a = 0;
+                z.b = 0;
+                PS2_STOREP(u8 *, u + 0x1C, t);
                 *(u32 *)(u + 0x84) |= 0x10;
-                *(unsigned long long *)(u + 0x38) = 0;
+                *(unsigned long long *)(u + 0x38) = *(unsigned long long *)&z;
                 *(u32 *)(u + 0x84) |= 0x10;
-                *(u16 *)(u + 0x44) = c;
+                *(u16 *)(u + 0x44) = c[0];
             }
         }
     }
@@ -5791,93 +5913,121 @@ void func_00347F20(u8 *rec, u8 *u, u32 act, u32 flags)
     func_001EC650(u);
 }
 
-/* 0x00347AC0, 0x3A4 bytes. Builds both sides' troop parameters (0x25 kinds) from the set-up
+typedef struct {                          /* a troop kind of the set-up data (0x2C bytes) */
+    u8 pad00[0xC];
+    short v0C, v0E, v10, v12, v14, v16, v18, v1A;
+    u8 b1C;
+    u8 pad1D[0xB];
+    u32 flags;
+} TroopKind;
+
+/* 0x00347AC0, 0x3A4 bytes, matching. Builds both sides' troop parameters (0x25 kinds) from the set-up
  * data, the battle's officers for the first 8 kinds, and the difficulty's strength. */
 void func_00347AC0(void)
 {
-    int pct[5], m;
-    u32 s, k;
+    u32 j;
+    TroopParam *q;
+    u32 o;
+    u32 m;
+    u32 k;
+    TroopKind *d;
+    TroopKind *d2;
+    u32 s;
+    TroopParam *p;
+    TroopParam *row;
+    Int5 pct;
 
-    for (k = 0; k < 5; k++)
-        pct[k] = g_00415450[k];
-    m = pct[g_00669D60[0x21]];
+    pct = *(Int5 *)g_00415450;
+    m = pct.v[g_00669D60[0x21]];
     for (s = 0; s < 2; s++) {
-        u16 *p0 = (u16 *)g_007B6270[s];
-
+        row = (TroopParam *)g_007B6270[s];
         for (k = 0; k < 0x25; k++) {
-            u16 *p = p0 + k * 0xF;
-            u8 *d, *d2;
-
-            p[0] = func_0035EA40(k);
-            p[1] = func_0035EA60(k);
-            *(u8 *)(p + 4) = func_0035EA80(k);
-            p[5] = func_0035EAA0(k);
-            d = g_005BA6A0 + p[0] * 0x2C;
-            p[6] = *(u16 *)(d + 0xE);
-            p[7] = *(u16 *)(d + 0x10);
-            p[8] = *(u16 *)(d + 0x12);
-            p[9] = *(u16 *)(d + 0x14);
-            p[10] = *(u16 *)(d + 0x16);
-            p[0xB] = *(u16 *)(d + 0x18);
-            p[0xC] = *(u16 *)(d + 0x1A);
-            p[2] = *(u16 *)(d + 0xC);
-            d2 = g_005BA6A0 + p[1] * 0x2C;
-            p[3] = *(u16 *)(d2 + 0xC);
-            p[0xD] = *(u16 *)(d2 + 0x10);
-            p[0xE] = *(u16 *)(d2 + 0x12);
+            p = &row[k];
+            p->kind = func_0035EA40(k);
+            p->kind2 = func_0035EA60(k);
+            p->b4 = func_0035EA80(k);
+            p->v5 = func_0035EAA0(k);
+            d = (TroopKind *)(SETUP_DATA + p->kind * 0x2C);
+            p->v6 = d->v0E;
+            p->v7 = d->v10;
+            p->v8 = d->v12;
+            p->v9 = d->v14;
+            p->v10 = d->v16;
+            p->v11 = d->v18;
+            p->v12 = d->v1A;
+            d2 = (TroopKind *)(SETUP_DATA + p->kind2 * 0x2C);
+            p->v2 = d->v0C;
+            p->v3 = d2->v0C;
+            p->v13 = d2->v10;
+            p->v14 = d2->v12;
             if (k >= 9 && k < 0xF) {
-                *(u32 *)(d + 0x28) |= 0x80000000;
-                d[0x1C] = 0;
-                *(u32 *)(d + 0x28) &= 0x7FFFFFFF;
+                d->flags |= 0x80000000;
+                if ((d->flags & 0x80000000) != 0)
+                    d->b1C = 0;
+                d->flags &= 0x7FFFFFFF;
             }
         }
-        for (k = 0; k < 8; k++) {
-            u16 *q = (u16 *)func_00347900(s, k);
+        for (j = 0; j < 8; j++) {
+            q = (TroopParam *)func_00347900(s, j);
+            o = func_00362160(s, j);
 
-            if (func_00362160(s, k) == 0x252) {
-                q[0] = 0x252;
-                q[1] = 0x252;
-                q[2] = 0;
-                q[3] = 0;
-                *(u8 *)(q + 4) = 0;
-                q[6] = 0;
-                q[7] = 0;
-                q[8] = 0;
-                q[9] = 0;
-                q[10] = 0;
-                q[0xB] = 0;
-                q[0xC] = 0;
-                q[0xD] = 0;
-                q[0xE] = 0;
+            if (o != 0x252) {
+                u32 v = func_00363690(s, j);
+
+                if (v != 2)
+                    o = *(int *)(g_00669D60 + v * 0x48 + 0x9C);
+                q->kind = o;
+                d = (TroopKind *)(SETUP_DATA + o * 0x2C);
+                q->v2 = d->v0C;
+                q->v6 = d->v0E;
+                q->v7 = d->v10;
+                q->v8 = d->v12;
+                q->v9 = d->v14;
+                q->v10 = d->v16;
+                q->v11 = d->v18;
+                q->v12 = d->v1A;
             } else {
-                int v = func_00363690(s, k);
-
-                if (v != 2) {
-                    int o = *(int *)(g_00669D60 + 0x9C + v * 0x48);
-                    u8 *d = g_005BA6A0 + o * 0x2C;
-
-                    q[0] = o;
-                    q[2] = *(u16 *)(d + 0xC);
-                    q[6] = *(u16 *)(d + 0xE);
-                    q[7] = *(u16 *)(d + 0x10);
-                    q[8] = *(u16 *)(d + 0x12);
-                    q[9] = *(u16 *)(d + 0x14);
-                    q[10] = *(u16 *)(d + 0x16);
-                    q[0xB] = *(u16 *)(d + 0x18);
-                    q[0xC] = *(u16 *)(d + 0x1A);
-                }
+                q->kind = 0x252;
+                q->kind2 = 0x252;
+                q->v2 = 0;
+                q->v3 = 0;
+                q->b4 = 0;
+                q->v6 = 0;
+                q->v7 = 0;
+                q->v8 = 0;
+                q->v9 = 0;
+                q->v10 = 0;
+                q->v11 = 0;
+                q->v12 = 0;
+                q->v13 = 0;
+                q->v14 = 0;
             }
         }
         for (k = 0; k < 0x25; k++) {
-            u16 *p = p0 + k * 0xF;
-
-            p[3] = p[3] * 0x50u / 100;
+            p = &row[k];
+            p->v3 = (u16)p->v3 * 0x50 / 100;
             if (k >= 0x1B && k < 0x23) {
-                p[2] = (u32)(p[2] * m) / 100;
-                p[3] = (u32)(p[3] * m) / 100;
+                p->v2 = (u16)p->v2 * m / 100;
+                p->v3 = (u16)p->v3 * m / 100;
             }
         }
     }
     if (func_0036D310() != 0)
         func_00347A00();
+}
+
+/* 0x0034A5B0, 0x34 bytes, matching. Unit `u`'s record value +0x0A (func_00347900 of its +0x79 / +0x75). */
+u32 func_0034A5B0(u8 *u)
+{
+    u32 a = u[0x79];
+
+    return *(u16 *)(func_00347900((u8)a, func_0034A440(u)) + 10);
+}
+
+/* 0x0034A5F0, 0x34 bytes, matching. The same record's byte +8. */
+u32 func_0034A5F0(u8 *u)
+{
+    u32 a = u[0x79];
+
+    return func_00347900((u8)a, func_0034A440(u))[8];
 }

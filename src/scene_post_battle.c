@@ -1663,9 +1663,9 @@ void func_00220150(void)
     func_00105390(packet);
 
     saved = g_0056CCA4;
-    g_0056CCAC = 3;
-    g_0056CCA4 = 3;
     g_0056CCA8 = 3;
+    g_0056CCA4 = 3;
+    g_0056CCAC = 3;
     g_0056CCB0 = 3;
     func_003F11D0();
     switch (g_00747934) {

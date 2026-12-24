@@ -684,7 +684,7 @@ void func_0019CB90(int p)
     func_001D1980(PS2_ADDR(g_00574DE0[p]));
 }
 
-/* 0x0019CD70, 0x464 bytes. Player `p` gains `exp` experience (more with skill 0x13; not in
+/* 0x0019CD70, 0x464 bytes, matching. Player `p` gains `exp` experience (more with skill 0x13; not in
  * modes 8 / 0x10): into +0x98 (up to 99999), +0xC6 (up to 5000) and the officer's own; on
  * reaching the next level it levels up (unless `quiet`: stats, skills, full gauges, the
  * level-up display). Past level 19 half a level's worth fills the gauges. Whether it levelled
@@ -697,12 +697,12 @@ int func_0019CD70(int p, u32 exp, int quiet)
     u32 *pexp;
     int need;
     u8 level;
-    u8 cur;
+    int cur;
 
     func_002F34E0(id);
     level = func_002F41E0(id);
     need = level >= 0x13 ? 100000 : *(int *)(g_00426620 + 0x1D28 + (u8)(level + 1) * 4);
-    cur = func_002F41E0(id);
+    cur = (u8)func_002F41E0(id);
     if (g_00669F60[0] & 0x18)
         return 0;
     /* (the bonus is asked once more and dropped) */
@@ -729,7 +729,7 @@ int func_0019CD70(int p, u32 exp, int quiet)
     }
     func_002F3440(id, (int)((unsigned long long)exp + (int)func_002F34E0(id) > 99999
                             ? 99999 : (unsigned long long)exp + (int)func_002F34E0(id)));
-    if (cur >= 0x13) {
+    if ((u8)cur >= 0x13) {
         u32 v = (g_00428348[19] - g_00428348[18]) >> 1;
         u32 x = *pexp;
 

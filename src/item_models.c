@@ -35,6 +35,12 @@ int func_002AB820(int o, int k)
     int v = 0;
 
     switch (k) {
+    case 9:
+        v = func_002F41E0(o);
+        break;
+    case 8:
+        v = func_002F34E0(o);
+        break;
     case 0:
         v = func_002F39F0(o);
         break;
@@ -58,12 +64,6 @@ int func_002AB820(int o, int k)
         break;
     case 7:
         v = func_002F55A0(o);
-        break;
-    case 8:
-        v = func_002F34E0(o);
-        break;
-    case 9:
-        v = func_002F41E0(o);
         break;
     }
     return v;

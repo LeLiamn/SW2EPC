@@ -847,13 +847,20 @@ int func_001F02F0(u8 *t)
     return 0;
 }
 
-/* 0x001F03E0, 0x140 bytes. Whether troop `t` still has a goal (a place or a troop). */
+/* (an integer base keeps this read's address apart from the later ones, as in the original) */
+#ifdef SW2E_PC
+#define GOAL_BASE(t) (t)
+#else
+#define GOAL_BASE(t) ((int)(t))
+#endif
+
+/* 0x001F03E0, 0x140 bytes, matching. Whether troop `t` still has a goal (a place or a troop). */
 int func_001F03E0(u8 *t)
 {
     u8 *e;
     int ok;
 
-    if ((*(float *)(t + 0x38) != 0.0f ? 1 : 0) != 0) {
+    if ((*(float *)(GOAL_BASE(t) + 0x38) != 0.0f ? 1 : 0) != 0) {
         u8 c[2];
 
         c[0] = (int)*(float *)(t + 0x38) / 1000;

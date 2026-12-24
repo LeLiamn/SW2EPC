@@ -324,7 +324,7 @@ typedef struct {
 } FontBits;
 #define FONT_BITS (*(FontBits *)&g_0056CCCF)
 
-#define FONT_COLOUR(c) (g_0056CCA4[0] = g_0056CCA4[1] = g_0056CCA4[2] = g_0056CCA4[3] = (c))
+#define FONT_COLOUR(c) (g_0056CCA4[3] = g_0056CCA4[2] = g_0056CCA4[1] = g_0056CCA4[0] = (c))
 #define FONT_RESET() do {                                               \
     g_0056CCC0 = 16.0f;                                                 \
     g_0056CCC4 = 16.0f;                                                 \

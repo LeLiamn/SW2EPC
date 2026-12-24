@@ -86,8 +86,8 @@ extern float g_0056CCC0[], g_0056CCC4[];
 static inline void font_style(int colour, float size)
 {
     FONT_C0 = colour;
-    FONT_C2 = colour;
     FONT_C1 = colour;
+    FONT_C2 = colour;
     FONT_C3 = colour;
     FONT_W = size;
     FONT_H = size;

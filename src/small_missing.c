@@ -34,21 +34,6 @@ u8 *func_0021A630(void)
     return g_00747930;
 }
 
-/* 0x0022A000, 0xC bytes, matching. */
-void func_0022A000(u32 *o, int v)
-{
-    o[0] = v;
-    o[2] = 0;
-}
-
-/* 0x0022A1F0, 0x10 bytes, matching. */
-void func_0022A1F0(u8 *o, int a, int b, int c)
-{
-    *(int *)(o + 4) = a;
-    *(int *)(o + 8) = b;
-    *(int *)(o + 0xC) = c;
-}
-
 /* 0x0022CD70, 0x28 bytes, matching. */
 int func_0022CD70(u8 *a, u8 *b)
 {
