@@ -2683,21 +2683,21 @@ void func_0025AC60(int param_1, int param_2)
     }
 }
 
-/* 0x0025E9A0, 0x490 bytes. Sets up the sprites of status panel packet `param_1` for side
+/* 0x0025E9A0, 0x490 bytes, matching. Sets up the sprites of status panel packet `param_1` for side
  * `param_2` (texture ids 0x3F93, 0x3F2C, 0x3EF5, 0x3F2A / 0x3F29, 0x3EF8, 0x3F41, 0x3F40; ST
  * words cleared), clears the side's three flags (+0x368 of the 0x1C-byte records of
  * 0x00732220), then func_0025AC60. */
 #ifndef SW2E_PC
-/* Sprite `q` with texture `t` (func_001057F0), its two ST words cleared. */
-#define PANEL_SPR(q, t) do {                                            \
-    u8 *s_;                                                             \
-    unsigned long long t_ = func_00106C90(*(unsigned long long *)g_0068F0F0, (t)); \
-    s_ = (q);                                                           \
-    func_001057F0(s_, t_, 0);                                           \
-    *(unsigned long long *)(s_ + 0x30) = 0;                             \
-    *(unsigned long long *)(s_ + 0x40) = 0;                             \
+/* Sprite `v` = `at` with texture `tex` of set `set`, its two ST words cleared. */
+#define PANEL_SPR(v, at, set, tex) do {                                 \
+    (v) = (at);                                                         \
+    func_001057F0((v), func_00106C90(*(unsigned long long *)(set), (tex)), 0); \
+    *(unsigned long long *)((v) + 0x30) = 0;                            \
+    *(unsigned long long *)((v) + 0x40) = 0;                            \
 } while (0)
 #endif
+#pragma push
+#pragma opt_lifetimes off
 void func_0025E9A0(int param_1, int param_2)
 {
 #ifdef SW2E_PC
@@ -2823,57 +2823,56 @@ void func_0025E9A0(int param_1, int param_2)
     func_0025AC60(param_2, param_1);
 #else
     u8 *p = (u8 *)param_1;
-    u8 *s;
-    u8 *q;
     u8 *f;
+    u8 *q;
+    u8 *b;
+    u8 *c;
     int k;
-    unsigned long long t;
+    u8 *a;
 
-    s = p + 0x870;
-    t = *(unsigned long long *)(g_0068F0F0 + 0x10);
     f = g_00732220 + param_2 * 0x1C;
     f[0x368] = 0;
     f[0x369] = 0;
     f[0x36A] = 0;
-    func_001057F0(s, func_00106C90(t, 0x3F93), 0);
-    *(unsigned long long *)(s + 0x30) = 0;
-    *(unsigned long long *)(s + 0x40) = 0;
+    PANEL_SPR(a, p + 0x870, g_0068F0F0 + 0x10, 0x3F93);
     for (k = 0, q = p; k < 3; k++, q += 0x90) {
-        u8 *e = q + 0x9B0;
-
-        func_00105D50(e, func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F2C));
-        *(unsigned long long *)(e + 0x30) = 0;
-        *(unsigned long long *)(e + 0x40) = 0;
-        *(unsigned long long *)(e + 0x50) = 0;
-        *(unsigned long long *)(e + 0x60) = 0;
-        *(unsigned long long *)(e + 0x70) = 0;
-        *(unsigned long long *)(e + 0x80) = 0;
+        c = q + 0x9B0;
+        func_00105D50(c, func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F2C));
+        *(unsigned long long *)(c + 0x30) = 0;
+        *(unsigned long long *)(c + 0x40) = 0;
+        *(unsigned long long *)(c + 0x50) = 0;
+        *(unsigned long long *)(c + 0x60) = 0;
+        *(unsigned long long *)(c + 0x70) = 0;
+        *(unsigned long long *)(c + 0x80) = 0;
     }
-    PANEL_SPR(p + 0x5A0, 0x3EF5);
-    PANEL_SPR(p + 0x5F0, 0x3EF5);
-    PANEL_SPR(p + 0x640, 0x3EF5);
-    PANEL_SPR(p + 0x780, 0x3EF5);
-    PANEL_SPR(p + 0x7D0, 0x3EF5);
-    PANEL_SPR(p + 0x820, 0x3EF5);
-    PANEL_SPR(p + 0x690, 0x3EF5);
-    PANEL_SPR(p + 0x6E0, 0x3EF5);
-    PANEL_SPR(p + 0x730, 0x3EF5);
-    PANEL_SPR(p + 0x2D0, 0x3F2A);
-    PANEL_SPR(p + 0x410, 0x3F29);
-    PANEL_SPR(p + 0x320, 0x3F2A);
-    PANEL_SPR(p + 0x460, 0x3F29);
-    PANEL_SPR(p + 0x3C0, 0x3F2A);
-    PANEL_SPR(p + 0x370, 0x3F2A);
-    PANEL_SPR(p + 0x4B0, 0x3F29);
-    for (k = 0, q = p; k < 2; k++, q += 0x50)
-        PANEL_SPR(q + 0x500, 0x3EF8);
-    for (k = 0, q = p; k < 3; k++, q += 0x50)
-        PANEL_SPR(q + 0x8C0, 0x3F41);
-    PANEL_SPR(p + 0xB60, 0x3F40);
-    PANEL_SPR(p + 0xBD0, 0x3F40);
+    PANEL_SPR(a, p + 0x5A0, g_0068F0F0, 0x3EF5);
+    PANEL_SPR(b, p + 0x5F0, g_0068F0F0, 0x3EF5);
+    PANEL_SPR(a, p + 0x640, g_0068F0F0, 0x3EF5);
+    PANEL_SPR(b, p + 0x780, g_0068F0F0, 0x3EF5);
+    PANEL_SPR(a, p + 0x7D0, g_0068F0F0, 0x3EF5);
+    PANEL_SPR(b, p + 0x820, g_0068F0F0, 0x3EF5);
+    PANEL_SPR(a, p + 0x690, g_0068F0F0, 0x3EF5);
+    PANEL_SPR(b, p + 0x6E0, g_0068F0F0, 0x3EF5);
+    PANEL_SPR(a, p + 0x730, g_0068F0F0, 0x3EF5);
+    PANEL_SPR(b, p + 0x2D0, g_0068F0F0, 0x3F2A);
+    PANEL_SPR(a, p + 0x410, g_0068F0F0, 0x3F29);
+    PANEL_SPR(b, p + 0x320, g_0068F0F0, 0x3F2A);
+    PANEL_SPR(a, p + 0x460, g_0068F0F0, 0x3F29);
+    PANEL_SPR(b, p + 0x3C0, g_0068F0F0, 0x3F2A);
+    PANEL_SPR(a, p + 0x370, g_0068F0F0, 0x3F2A);
+    PANEL_SPR(c, p + 0x4B0, g_0068F0F0, 0x3F29);
+    for (k = 0, q = p; k < 2; q += 0x50, k++) {
+        PANEL_SPR(c, q + 0x500, g_0068F0F0, 0x3EF8);
+    }
+    for (k = 0, q = p; k < 3; q += 0x50, k++) {
+        PANEL_SPR(c, q + 0x8C0, g_0068F0F0, 0x3F41);
+    }
+    PANEL_SPR(a, p + 0xB60, g_0068F0F0, 0x3F40);
+    PANEL_SPR(b, p + 0xBD0, g_0068F0F0, 0x3F40);
     func_0025AC60(param_2, param_1);
 #endif
 }
+#pragma pop
 
 /* 0x00277B90, 0xCC bytes. */
 void func_00277B90(void)

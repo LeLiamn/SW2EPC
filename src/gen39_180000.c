@@ -501,154 +501,126 @@ void func_00187F20(u16 *param_1)
   } while( true );
 }
 
-/* 0x001EFD50, 0x598 bytes. */
-int func_001EFD50(u8 *param_1, u8 *param_2)
-{
-    int zb_14[4];
-    int zb_10[4];
-    int zb_c[4];
-    int zb_8[4];
-    int zb_4[4];
-    float afStack_38[4];
-    int bVar1;
-    float fVar12;
-    float fVar13;
-    int iVar5;
-    int iVar8;
-    long long lVar6;
-    long long lVar7;
-    float * pfVar10;
-    unsigned long long * puVar4;
-    float uStack_20[2];
-    float uStack_28[2];
-    int uVar11;
-    u32 uVar2;
-    int uVar3;
-    unsigned long long uVar9;
+/* A ground point (copied as one doubleword) and a map cell. */
+typedef union { float f[2]; unsigned long long all; } GroundPos;
+typedef union { u8 b[2]; u16 all; } MapCell;
 
-  
-  iVar8 = PS2_ADDR(param_2);
-  iVar5 = PS2_ADDR(param_1);
-  bVar1 = *(u8 *)((u8 *)PS2_PTR(iVar5) + 0x7b);
-  if ((*(u32 *)((u8 *)PS2_PTR(iVar8) + 0x80) & 0x20000) == 0) {
-    puVar4 = (unsigned long long *)PS2_PTR((iVar8 + 0x28));
-  }
-  else {
-    puVar4 = (unsigned long long *)PS2_PTR((iVar8 + 0x30));
-  }
-  uVar9 = *puVar4;
-  *(unsigned long long *)uStack_28 = uVar9;
-  (*(u8 *)((u8 *)zb_14 + 0)) = (u8)((int)uStack_28[0] / 1000);
-  (*(u32 *)((u8 *)zb_14 + 1)) = (u8)((int)uStack_28[1] / 1000);
-  (*(u8 *)((u8 *)zb_c + 0)) = (u8)((int)uStack_28[0] / 5000);
-  (*(u32 *)((u8 *)zb_c + 1)) = (u8)((int)uStack_28[1] / 5000);
-  *(unsigned long long *)uStack_28 = uVar9;
-  lVar6 = func_00190590((unsigned char *)(((void *)((u8 *)zb_c + 0))),2);
-  if (lVar6 != 0) {
-    return 0;
-  }
-  if (bVar1 - 3 < 2) {
-    uVar9 = *(unsigned long long *)((u8 *)PS2_PTR(iVar5) + 0x38);
-    *(unsigned long long *)uStack_20 = uVar9;
-    (*(u8 *)((u8 *)zb_10 + 0)) = (u8)((int)uStack_20[0] / 1000);
-    (*(u32 *)((u8 *)zb_10 + 1)) = (u8)((int)uStack_20[1] / 1000);
-    (*(u8 *)((u8 *)zb_4 + 0)) = (u8)((int)uStack_20[0] / 5000);
-    (*(u32 *)((u8 *)zb_4 + 1)) = (u8)((int)uStack_20[1] / 5000);
-    if ((*(u32 *)((u8 *)PS2_PTR(iVar5) + 0x80) & 0x20000) == 0) {
-      pfVar10 = (float *)PS2_PTR((iVar5 + 0x28));
-    }
-    else {
-      pfVar10 = (float *)PS2_PTR((iVar5 + 0x30));
-    }
-    (*(u8 *)((u8 *)zb_8 + 0)) = (u8)((int)*pfVar10 / 5000);
-    (*(u32 *)((u8 *)zb_8 + 1)) = (u8)((int)pfVar10[1] / 5000);
-    *(unsigned long long *)uStack_20 = uVar9;
-    if (((*(u32 *)((u8 *)PS2_PTR(iVar5) + 0x84) & 0x80000) != 0) &&
-       (lVar6 = func_001EF850(PS2_ADDR(param_1),PS2_ADDR(((void *)((u8 *)zb_4 + 0))),PS2_ADDR(((void *)((u8 *)zb_8 + 0))),PS2_ADDR(((void *)((u8 *)zb_c + 0)))), lVar6 != 0)) {
-      return 1;
-    }
-    if ((*(u32 *)((u8 *)PS2_PTR(iVar5) + 0x84) & 0x100000) == 0) {
-      return 0;
-    }
-    lVar6 = func_00190590((unsigned char *)(((void *)((u8 *)zb_8 + 0))),2);
-    if (lVar6 != 0) {
-      return 0;
-    }
-  }
-  else {
-    if ((*(u32 *)((u8 *)PS2_PTR(iVar5) + 0x80) & 0x20000) == 0) {
-      puVar4 = (unsigned long long *)PS2_PTR((iVar5 + 0x28));
-    }
-    else {
-      puVar4 = (unsigned long long *)PS2_PTR((iVar5 + 0x30));
-    }
-    uVar9 = *puVar4;
-    *(unsigned long long *)uStack_20 = uVar9;
-    (*(u8 *)((u8 *)zb_10 + 0)) = (u8)((int)uStack_20[0] / 1000);
-    (*(u32 *)((u8 *)zb_10 + 1)) = (u8)((int)uStack_20[1] / 1000);
-    (*(u8 *)((u8 *)zb_4 + 0)) = (u8)((int)uStack_20[0] / 5000);
-    (*(u32 *)((u8 *)zb_4 + 1)) = (u8)((int)uStack_20[1] / 5000);
-    *(unsigned long long *)uStack_20 = uVar9;
-    lVar6 = func_00190590((unsigned char *)(((void *)((u8 *)zb_4 + 0))),2);
-    if (lVar6 != 0) {
-      return 0;
-    }
-  }
-  uVar11 = 3;
-  if (bVar1 == 3) {
-    uVar11 = 4;
-  }
-  else {
-    if (bVar1 == 4) {
-      if ((*(u32 *)((u8 *)PS2_PTR(iVar5) + 0x80) & 0x20000) == 0) {
-        uVar11 = 1;
-      }
-      uVar2 = *(u32 *)((u8 *)PS2_PTR(iVar5) + 0x70);
-      goto LAB_001f010c;
-    }
-    uVar11 = 8;
-  }
-  uVar2 = *(u32 *)((u8 *)PS2_PTR(iVar5) + 0x70);
-LAB_001f010c:
-  uVar3 = func_0018F6F0((short unsigned int *)(((void *)((u8 *)zb_4 + 0))),(short unsigned int *)(((void *)((u8 *)zb_c + 0))),uVar2);
-  if (uVar11 < uVar3) {
-    return 0;
-  }
-  if ((*(u32 *)((u8 *)PS2_PTR(iVar5) + 0x80) & 0x20000) == 0) {
-    lVar6 = func_0018C420((unsigned char *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(((void *)((u8 *)zb_14 + 0))));
-    lVar7 = func_001F1060(bVar1);
-    if (lVar7 < lVar6) {
-      return 0;
-    }
-  }
-  else {
-    if (((*(u32 *)((u8 *)PS2_PTR(iVar5) + 0x80) & 0x4000000) != 0) &&
-       (lVar6 = func_001EF6B0(param_1,param_2,PS2_ADDR(((void *)((u8 *)zb_4 + 0))),PS2_ADDR(((void *)((u8 *)zb_c + 0)))), lVar6 != 0)) {
-      return 1;
-    }
-    iVar8 = *(int *)((u8 *)PS2_PTR(iVar5) + 0x14) * 0xc0;
-    if ((*(u32 *)(g_006A3AE8 + iVar8) & 0x2000) == 0) {
-      iVar8 = func_001F1060(bVar1);
-    }
-    else {
-      if (((*(u32 *)(g_006A3AE8 + iVar8) & 0x800) != 0) && (*(int *)(g_006A3A38 + iVar8) != 0)) {
-        return 1;
-      }
-      func_001F1370((unsigned char *)PS2_PTR(iVar8 + 0x6a3a30),0,(unsigned int *)(afStack_38));
-      iVar8 = (int)afStack_38[0] / 1000;
-    }
-    fVar13 = (float)((iVar8 + 1) * 1000);
-    if (*(char *)((u8 *)PS2_PTR(iVar5) + 0x7a) == '\x02') {
-      fVar13 = fVar13 + 1000.0f;
-    }
-    iVar5 = func_0018C420((unsigned char *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(((void *)((u8 *)zb_14 + 0))));
-    if ((iVar8 < iVar5) &&
-       (fVar12 = (float)func_0018C3F0((float *)(&uStack_20),(float *)(&uStack_28)), fVar13 * fVar13 < fVar12)) {
-      return 0;
-    }
-  }
-  return 1;
+/* The troop record's fields used here. */
+typedef struct {
+    u8 head[0x14];
+    int officer;                     /* +0x14 */
+    u8 pad_18[0x28 - 0x18];
+    GroundPos pos, front, goal;      /* +0x28, +0x30 (used with TROOP_IN_FRONT), +0x38 */
+    u8 pad_40[0x46 - 0x40];
+    u16 cell;                        /* +0x46 */
+    u8 pad_48[0x70 - 0x48];
+    u32 side;                        /* +0x70 */
+    u8 pad_74[0x79 - 0x74];
+    u8 b79, b7a, kind, b7c, reach;   /* +0x79 .. +0x7D */
+    u8 pad_7e[2];
+    u32 flags, flags2;               /* +0x80, +0x84 */
+} TroopRec;
+#define TROOP_IN_FRONT 0x20000
+#define TROOP_POS(t) (((t)->flags & TROOP_IN_FRONT) ? &(t)->front : &(t)->pos)
+
+/* The map cell of `p`, for cells of `size` units. */
+#define SET_CELL(c, p, size) ((c).b[0] = (int)(p).f[0] / (size), (c).b[1] = (int)(p).f[1] / (size))
+#define TROOP_OFFICER(t) (g_00693970 + (t)->officer * 0xC0 + 0x100C0)
+
+/* The original callers here pass plain pointers to the two route tests. */
+#ifdef SW2E_PC
+#define ROUTE_BY_GATE(t, from, over, to) func_001EF850(PS2_ADDR(t), PS2_ADDR(from), PS2_ADDR(over), PS2_ADDR(to))
+#define ROUTE_CLEAR(t, v, from, to) func_001EF6B0(t, v, PS2_ADDR(from), PS2_ADDR(to))
+#else
+int func_001EF850_p(u8 *, u8 *, u8 *, u8 *);
+int func_001EF6B0_p(u8 *, u8 *, u8 *, u8 *);
+#define ROUTE_BY_GATE func_001EF850_p
+#define ROUTE_CLEAR func_001EF6B0_p
+#endif
+
+/* Whether an officer record is in use (+8). */
+static inline int officer_used(u8 *rec)
+{
+    return *(int *)(rec + 8) ? 1 : 0;
 }
+
+/* 0x001EFD50, 0x598 bytes, matching. Whether troop `u` can strike troop `v`: v's area must be free
+ * (0x00190590 kind 2); kinds 3 and 4 go from their goal with the shortcuts of 0x001EF850; the route
+ * may be 3 to 8 areas long by the kind; then the distance must be within the kind's range
+ * (0x001F1060), or an officer's own (0x001F1370). */
+int func_001EFD50(u8 *u, u8 *v)
+{
+    TroopRec *t = (TroopRec *)u, *to = (TroopRec *)v;
+    MapCell uarea, cur, varea, ucell, vcell;
+    GroundPos up, vp, *q;
+    u8 kind = t->kind;
+    u16 limit;
+    int range;
+    float r;
+
+    vp = *TROOP_POS(to);
+    SET_CELL(vcell, vp, 1000);
+    SET_CELL(varea, vp, 5000);
+    if (func_00190590(varea.b, 2) != 0)
+        return 0;
+    if ((u32)(kind - 3) < 2) {
+        up = t->goal;
+        SET_CELL(ucell, up, 1000);
+        SET_CELL(uarea, up, 5000);
+        q = TROOP_POS(t);
+        SET_CELL(cur, *q, 5000);
+        if ((t->flags2 & 0x80000) &&
+            ROUTE_BY_GATE(u, uarea.b, cur.b, varea.b) != 0)
+            return 1;
+        if (!(t->flags2 & 0x100000))
+            return 0;
+        if (func_00190590(cur.b, 2) != 0)
+            return 0;
+    } else {
+        up = *TROOP_POS(t);
+        SET_CELL(ucell, up, 1000);
+        SET_CELL(uarea, up, 5000);
+        if (func_00190590(uarea.b, 2) != 0)
+            return 0;
+    }
+    if (kind == 3)
+        limit = 4;
+    else if (kind == 4)
+        limit = (t->flags & TROOP_IN_FRONT) ? 3 : 1;
+    else
+        limit = 8;
+    if ((u16)func_0018F6F0(&uarea.all, &varea.all, t->side) > limit)
+        return 0;
+    if (t->flags & TROOP_IN_FRONT) {
+        u8 *rec;
+
+        if ((t->flags & 0x4000000) &&
+            ROUTE_CLEAR(u, v, uarea.b, varea.b) != 0)
+            return 1;
+        rec = TROOP_OFFICER(t);
+        if (*(u32 *)(rec + 0xB8) & 0x2000) {
+            float view[3];
+
+            if ((*(u32 *)(rec + 0xB8) & 0x800) && officer_used(rec))
+                return 1;
+            func_001F1370(rec, 0, (unsigned int *)view);
+            range = (int)view[0] / 1000;
+        } else {
+            range = func_001F1060(kind);
+        }
+        r = (range + 1) * 1000;
+        if (t->b7a == 2)
+            r += 1000.0f;
+        if (func_0018C420(ucell.b, vcell.b) > range && func_0018C3F0(up.f, vp.f) > r * r)
+            return 0;
+    } else {
+        if (func_0018C420(ucell.b, vcell.b) > func_001F1060(kind))
+            return 0;
+    }
+    return 1;
+}
+
+
 
 /* MISSING ['0x40cff0', '0x40cff4', '0x40cff8', '0x40cffc', '0x40d000', '0x40d004', '0x40d008', '0x40d00c', '0x40d010', '0x40d014'] */
 

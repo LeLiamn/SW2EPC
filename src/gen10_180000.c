@@ -466,7 +466,7 @@ u8 func_001D9C80(u8 *param_1, int param_2, int param_3, int param_4)
     return r;
 }
 
-/* 0x001DD0F0, 0x258 bytes. */
+/* 0x001DD0F0, 0x258 bytes, matching. */
 void func_001DD0F0(int param_1, int param_2, int param_3, int param_4, int param_5)
 {
 #ifdef SW2E_PC
@@ -543,21 +543,24 @@ void func_001DD0F0(int param_1, int param_2, int param_3, int param_4, int param
     typedef struct {
         signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
     } B8;
+    typedef struct { int n; u8 *part; } EvRow;
     extern u8 g_006C3590_s[];
     extern u8 g_00730DE0_s[];
-    u32 *list = (u32 *)param_2;
+    u8 *m2;
     u8 *m;
-    u8 *s;
+    u32 *list = (u32 *)param_2;
     u32 k;
+    u32 id;
+    u8 *s;
     u8 *r;
     u8 *rec;
     u8 *e;
-    u32 id;
 
     if ((param_3 & 0xFFFF) == 0x252)
         return;
     func_001DCF10(param_2, param_3, param_5);
-    id = param_1 & 0xFFFF;
+    id = param_1;
+    id &= 0xFFFF;
     for (k = 0; k < list[0]; k++) {
         r = (u8 *)list[1] + k * 0x10;
         if (r[0xE] == 0xFF)
@@ -579,18 +582,18 @@ void func_001DD0F0(int param_1, int param_2, int param_3, int param_4, int param
             m[0x201] = r[0xD];
         } else {
             if (func_0020E140() != 0 || func_0020E170() != 0)
-                m = func_001BE680();
+                m2 = func_001BE680();
             else
-                m = func_001BE5E0();
-            if (m == 0)
+                m2 = func_001BE5E0();
+            if (m2 == 0)
                 return;
-            func_0014FCA0(m, s);
-            *(u8 **)r = m;
-            ((B8 *)(m + 0x168))->f0 = 1;
-            m[0x165] = r[0xD];
+            func_0014FCA0(m2, s);
+            *(u8 **)r = m2;
+            ((B8 *)(m2 + 0x168))->f0 = 1;
+            m2[0x165] = r[0xD];
         }
         rec = g_00730DE0_s + g_0045D3E0 * 0x38;
-        e = *(u8 **)(*(u8 **)(rec + (*(u8 **)(rec + 0x1C))[id] * 4 + 0x28) + id * 8 + 4) + (u16)k * 0x10;
+        e = ((EvRow *)*(u8 **)(rec + (*(u8 **)(rec + 0x1C))[id] * 4 + 0x28))[id].part + (u16)k * 0x10;
         e[0xF] |= 2;
     }
 #endif
@@ -4487,7 +4490,7 @@ void func_002CBD80(float u0, float v0, float u1, float v1, u8 *s)
      (u64)(long long)((FTOI4(y) * 0x280 / 0x1E0 * 0x1C0 / 0x200 - 0xE00) / SP_YSCALE + 0x8000) << 16)
 
 /* 0x002CBA50, 0x328 bytes. A 4-vertex sprite's corners (x0, y0) - (x1, y1) at depth z. */
-void func_002CBA50(float x0, float y0, float x1, float y1, u8 *s, int z)
+void func_002CBA50(u8 *s, float x0, float y0, float x1, float y1, int z)
 {
     *(u64 *)(s + 0x30) = BAND_XYZ(x0, y0, z);
     *(u64 *)(s + 0x48) = BAND_XYZ(x1, y0, z);
@@ -4495,68 +4498,85 @@ void func_002CBA50(float x0, float y0, float x1, float y1, u8 *s, int z)
     *(u64 *)(s + 0x78) = BAND_XYZ(x1, y1, z);
 }
 
-/* 0x00273E40, 0x594 bytes. Draws the band of the main menu: a 0x198-pixel-wide texture strip
+extern u8 g_0076F3A0[], g_0076F3D0[];
+
+#define STRIP_GREY 0x3F80000000808080ULL
+#define STRIP_FULL 0x3F80000080808080ULL
+/* Colours of the four corners of a sprite packet: left side, right side. */
+#define STRIP_COLOURS(p, left, right) do {                              \
+    *(u64 *)((p) + 0x20) = (left);                                      \
+    *(u64 *)((p) + 0x38) = (right);                                     \
+    *(u64 *)((p) + 0x50) = (left);                                      \
+    *(u64 *)((p) + 0x68) = (right);                                     \
+} while (0)
+
+/* 0x00273E40, 0x594 bytes, matching. Draws the band of the main menu: a 0x198-pixel-wide texture strip
  * (picture 0x43 + the menu's style) scrolled by the float at 0x0076F634, shown in two screen
  * parts (x 173-280 and 280-512, y 151-295), each cut in two where the strip wraps; the first
  * part fades in at the wrap. Up to four sprites. */
 void func_00273E40(void)
 {
-    int pos = (int)*(float *)g_0076F634, x, w, n, i;
-    u32 m = g_0076F3AC[0x2B];
-    u64 tex0, c;
     u8 *spr[4];
+    u8 *st, *pic;
+    int pos, x, n, w, i, k, style;
+    u64 tex, c;
+    u8 level;
 
-    if (m >= 4)
-        m++;
-    tex0 = func_00104F20((u8 *)PS2_PTR(*(u32 *)(g_0076F3AC + 0x0)), m + 0x43, 0x1D00, 0x3FFC, 1);
+    pic = g_0076F3A0;
+    st = g_0076F3D0;
+    pos = (int)*(float *)g_0076F634;
+    if (g_0076F3D0[7] >= 4)
+        style = st[7] + 1;
+    else
+        style = st[7];
+    tex = func_00104F20((u8 *)PS2_PTR(*(u32 *)(pic + 0xC)), style + 0x43, 0x1D00, 0x3FFC, 1);
     for (i = 0; i < 4; i++)
-        spr[i] = func_00105B40(tex0, 0);
-    if (pos + 0xB0 < 0x199 || pos + 0x45 > 0x198) {
+        spr[i] = func_00105B40(tex, 0);
+
+    n = 0;
+    if (pos + 0xB0 > 0x198 && pos + 0x45 <= 0x198) {
+        w = 0x198 - (pos + 0x45);
+        *(u64 *)(spr[0] + 0x20) = STRIP_GREY;
+        level = 128.0f * ((float)w / 107.0f);
+        c = (u64)level << 24 | STRIP_GREY;
+        *(u64 *)(spr[0] + 0x38) = c;
+        *(u64 *)(spr[0] + 0x50) = STRIP_GREY;
+        *(u64 *)(spr[0] + 0x68) = c;
+        func_002CBD80((float)(pos + 0x45) + 0.5f, 0.0f, (float)(pos + 0x45 + w) + 0.5f, 144.0f, spr[0]);
+        func_002CBA50(spr[0], 173.0f, 151.0f, (float)(w + 0xAD), 295.0f, 0);
+        STRIP_COLOURS(spr[1], c, STRIP_FULL);
+        x = 0x6B - w;
+        func_002CBD80(0.5f, 0.0f, (float)x + 0.5f, 144.0f, spr[1]);
+        func_002CBA50(spr[1], (float)(w + 0xAD), 151.0f, 280.0f, 295.0f, 0);
+        n += 2;
+    } else {
         x = pos + 0x45;
         if (x > 0x198)
             x = pos - 0x153;
-        *(u64 *)(spr[0] + 0x20) = 0x3F80000000808080ULL;
-        *(u64 *)(spr[0] + 0x38) = 0x3F80000080808080ULL;
-        *(u64 *)(spr[0] + 0x50) = 0x3F80000000808080ULL;
-        *(u64 *)(spr[0] + 0x68) = 0x3F80000080808080ULL;
+        STRIP_COLOURS(spr[0], STRIP_GREY, STRIP_FULL);
         func_002CBD80((float)x + 0.5f, 0.0f, (float)(x + 0x6B) + 0.5f, 144.0f, spr[0]);
-        func_002CBA50(173.0f, 151.0f, 280.0f, 295.0f, spr[0], 0);
-        n = 1;
+        func_002CBA50(spr[0], 173.0f, 151.0f, 280.0f, 295.0f, 0);
+        n++;
         x += 0x6B;
-    } else {
-        w = 0x198 - (pos + 0x45);
-        c = ((u64)((int)((float)w / 107.0f * 128.0f) & 0xFF) << 24) | 0x3F80000000808080ULL;
-        *(u64 *)(spr[0] + 0x20) = 0x3F80000000808080ULL;
-        *(u64 *)(spr[0] + 0x38) = c;
-        *(u64 *)(spr[0] + 0x50) = 0x3F80000000808080ULL;
-        *(u64 *)(spr[0] + 0x68) = c;
-        func_002CBD80((float)(pos + 0x45) + 0.5f, 0.0f, (float)(pos + 0x45 + w) + 0.5f, 144.0f, spr[0]);
-        func_002CBA50(173.0f, 151.0f, (float)(0x245 - (pos + 0x45)), 295.0f, spr[0], 0);
-        *(u64 *)(spr[1] + 0x20) = c;
-        *(u64 *)(spr[1] + 0x38) = 0x3F80000080808080ULL;
-        *(u64 *)(spr[1] + 0x50) = c;
-        *(u64 *)(spr[1] + 0x68) = 0x3F80000080808080ULL;
-        x = 0x6B - w;
-        func_002CBD80(0.5f, 0.0f, (float)x + 0.5f, 144.0f, spr[1]);
-        func_002CBA50((float)(0x245 - (pos + 0x45)), 151.0f, 280.0f, 295.0f, spr[1], 0);
-        n = 2;
     }
-    if (x + 0xE8 < 0x199) {
+    if (x + 0xE8 > 0x198) {
+        w = 0x198 - x;
+        func_002CBE60(spr[n], 0x80, 0x80, 0x80, 0x80, 0x80);
+        func_002CBD80((float)x + 0.5f, 0.0f, (float)(x + w) + 0.5f, 144.0f, spr[n]);
+        func_002CBA50(spr[n], 280.0f, 151.0f, (float)(w + 0x118), 295.0f, 0);
+        k = n + 1;
+        func_002CBE60(spr[k], 0x80, 0x80, 0x80, 0x80, 0x80);
+        func_002CBD80(0.5f, 0.0f, (float)(0xE8 - w) + 0.5f, 144.0f, spr[k]);
+        func_002CBA50(spr[k], (float)(w + 0x118), 151.0f, 512.0f, 295.0f, 0);
+        n += 2;
+    } else {
         func_002CBE60(spr[n], 0x80, 0x80, 0x80, 0x80, 0x80);
         func_002CBD80((float)x + 0.5f, 0.0f, (float)(x + 0xE8) + 0.5f, 144.0f, spr[n]);
-        func_002CBA50(280.0f, 151.0f, 512.0f, 295.0f, spr[n], 0);
+        func_002CBA50(spr[n], 280.0f, 151.0f, 512.0f, 295.0f, 0);
         n++;
-    } else {
-        func_002CBE60(spr[n], 0x80, 0x80, 0x80, 0x80, 0x80);
-        func_002CBD80((float)x + 0.5f, 0.0f, (float)0x198 + 0.5f, 144.0f, spr[n]);
-        func_002CBA50(280.0f, 151.0f, (float)(0x2B0 - x), 295.0f, spr[n], 0);
-        func_002CBE60(spr[n + 1], 0x80, 0x80, 0x80, 0x80, 0x80);
-        func_002CBD80(0.5f, 0.0f, (float)(0xE8 - (0x198 - x)) + 0.5f, 144.0f, spr[n + 1]);
-        func_002CBA50((float)(0x2B0 - x), 151.0f, 512.0f, 295.0f, spr[n + 1], 0);
-        n += 2;
     }
-    for (i = 0; i < n; i++)
-        func_00105BE0(spr[i], 1);
+    for (k = 0; k < n; k++)
+        func_00105BE0(spr[k], 1);
 }
 
 /* 0x002A7840, 0x24 bytes, matching. The two steps above in turn (0x002A5790, then 0x002A6470). */
@@ -4819,47 +4839,56 @@ void func_002B4BE0(u32 handle, int page, int a, int b, int c, int d, int e, int 
 #endif
 }
 
-/* 0x002C6BA0, 0x764 bytes. Fills nine consecutive sprites (0x50 bytes each, from s) as a box at
+#define SCREEN_LINE (*(int *)PS2_PTR(0x70000154))       /* (scratchpad) the vertical scale */
+#define BOX_RGBA(a) ((u64)rgb[0] | (u64)rgb[1] << 8 | (u64)rgb[2] << 0x10 | (u64)(a) << 0x18 | 0x3F80000000000000ULL)
+#define BOX_XYZ(x, y) ((long long)(0xFFFE - z) << 0x20 | ((long long)((x) * 0x10 + 0x7000) \
+                       | (long long)(((y) * 0x10 - 0xE00) / SCREEN_LINE + 0x8000) << 0x10))
+#define BOX_SCREEN(v) ((v) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
+
+/* Corners (x, y)-(x1, y1) of the sprite packet `p`. */
+static inline void box_corners(u8 *p, int x, int y, int x1, int y1, int z)
+{
+    *(u64 *)(p + 0x30) = BOX_XYZ(x, y);
+    *(u64 *)(p + 0x40) = BOX_XYZ(x1, y1);
+}
+
+/* One piece of a box: sprite packet `p`, corners (x, y)-(x1, y1), texture corners uv0, uv1. */
+#define BOX_PIECE(p, x, y, x1, y1, colour, uv0, uv1) do {               \
+    *(u64 *)((p) + 0x18) = tex;                                         \
+    *(u64 *)((p) + 0x20) = (colour);                                    \
+    *(u64 *)((p) + 0x28) = (uv0);                                       \
+    *(u64 *)((p) + 0x38) = (uv1);                                       \
+    box_corners(p, x, y, x1, y1, z);                                    \
+} while (0)
+
+/* 0x002C6BA0, 0x764 bytes, matching. Fills nine consecutive sprites (0x50 bytes each, from s) as a box at
  * (x, y) of w x h on the 640 x 480 layout (at least 0x20 x 0x10 once scaled to the screen): 16 x 8
  * corners and stretched edges and middle, from the window texture (0x3F5D) at u 0xA8-0xD0,
  * v 0x88-0xC0; colour rgb (3 bytes) with alpha, the top right corner grey. */
 void func_002C6BA0(u8 *s, int x, int y, int z, int w, int h, u8 *rgb, int alpha)
 {
-    static const u32 uv[9][2] = {
-        { 0x4880A88, 0x5080B88 }, { 0x4880B88, 0x5080C08 }, { 0x4880C08, 0x5080D08 },
-        { 0x5080A88, 0x5880B88 }, { 0x5080B88, 0x5880C08 }, { 0x5080C08, 0x5880D08 },
-        { 0x5880A88, 0x6080B88 }, { 0x5880B88, 0x6080C08 }, { 0x5880C08, 0x6080D08 },
-    };
-    u64 tex0 = func_00106C90(*(u64 *)PS2_PTR(0x0068F0F8), 0x3F5D);
-    int sy = y * 0x280 / 0x1E0 * 0x1C0 / 0x200, sh = h * 0x280 / 0x1E0 * 0x1C0 / 0x200;
-    int xs[4], ys[4], i;
-    u64 c = (u64)(long long)alpha << 24 | (u64)(rgb[0] | rgb[1] << 8 | rgb[2] << 16) | 0x3F80000000000000ULL;
+    u64 tex;
+    int mw, mh;
 
+    tex = func_00106C90(*(u64 *)PS2_PTR(0x0068F0F8), 0x3F5D);
+    y = BOX_SCREEN(y);
+    h = BOX_SCREEN(h);
     if (w < 0x20)
         w = 0x20;
-    if (sh < 0x10)
-        sh = 0x10;
-    xs[0] = x;
-    xs[1] = x + 0x10;
-    xs[2] = x + w - 0x10;
-    xs[3] = x + w;
-    ys[0] = sy;
-    ys[1] = sy + 8;
-    ys[2] = sy + sh - 8;
-    ys[3] = sy + sh;
-    for (i = 0; i < 9; i++) {
-        u8 *p = s + i * 0x50;
-        int cx = i % 3, cy = i / 3;
-
-        *(u64 *)(p + 0x18) = tex0;
-        *(u64 *)(p + 0x20) = i == 2 ? ((u64)(long long)alpha << 24 | 0x3F80000000808080ULL) : c;
-        *(u64 *)(p + 0x28) = uv[i][0];
-        *(u64 *)(p + 0x38) = uv[i][1];
-        *(u64 *)(p + 0x30) = (u64)(long long)(0xFFFE - z) << 32 | (u64)(long long)(xs[cx] * 0x10 + 0x7000)
-                           | (u64)(long long)((ys[cy] * 0x10 - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16;
-        *(u64 *)(p + 0x40) = (u64)(long long)(0xFFFE - z) << 32 | (u64)(long long)(xs[cx + 1] * 0x10 + 0x7000)
-                           | (u64)(long long)((ys[cy + 1] * 0x10 - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16;
-    }
+    if (h < 0x10)
+        h = 0x10;
+    mw = w - 0x20;
+    mh = h - 0x10;
+    BOX_PIECE(s, x, y, x + 0x10, y + 8, BOX_RGBA(alpha), 0x4880A88, 0x5080B88);
+    BOX_PIECE(s + 0x50, x + 0x10, y, mw + (x + 0x10), y + 8, BOX_RGBA(alpha), 0x4880B88, 0x5080C08);
+    BOX_PIECE(s + 0xA0, mw + (x + 0x10), y, x + 0x20 + mw, y + 8,
+              (u64)alpha << 0x18 | 0x3F80000000808080ULL, 0x4880C08, 0x5080D08);
+    BOX_PIECE(s + 0xF0, x, y + 8, x + 0x10, mh + (y + 8), BOX_RGBA(alpha), 0x5080A88, 0x5880B88);
+    BOX_PIECE(s + 0x140, x + 0x10, y + 8, mw + (x + 0x10), mh + (y + 8), BOX_RGBA(alpha), 0x5080B88, 0x5880C08);
+    BOX_PIECE(s + 0x190, mw + (x + 0x10), y + 8, x + 0x20 + mw, mh + (y + 8), BOX_RGBA(alpha), 0x5080C08, 0x5880D08);
+    BOX_PIECE(s + 0x1E0, x, y + h - 8, x + 0x10, y + h, BOX_RGBA(alpha), 0x5880A88, 0x6080B88);
+    BOX_PIECE(s + 0x230, x + 0x10, y + h - 8, mw + (x + 0x10), y + h, BOX_RGBA(alpha), 0x5880B88, 0x6080C08);
+    BOX_PIECE(s + 0x280, mw + (x + 0x10), y + h - 8, x + 0x20 + mw, y + h, BOX_RGBA(alpha), 0x5880C08, 0x6080D08);
 }
 
 /* 0x002C7310, 0xFC bytes, matching. Draws a box (func_002C6BA0, the window colour at 0x0045CF54) on `layer`. */

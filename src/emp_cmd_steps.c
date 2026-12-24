@@ -217,15 +217,15 @@ void func_00387A10(int k, int unused, u8 b)
                       g_00459650[k][2], g_00459650[k][3], b, unused, 0);
 }
 
-/* 0x00388140, 0xBC bytes. Opens the selection list window `k`. */
+/* 0x00388140, 0xBC bytes, matching. Opens the selection list window `k`. */
 void func_00388140(int k)
 {
     int r[5];
 
     r[1] = 0x58;
     r[0] = 0;
-    r[4] = 0x80;
     r[2] = *(short *)g_00459728[(*g_007B9E58)] + 0x10;
+    r[4] = 0x80;
     r[3] = *(short *)g_0045972A[(*g_007B9E58)];
     func_003DC090(g_00417650[k], r);
     func_003DC0E0(g_00417650[k], 1, LAYOUT_COUNT());

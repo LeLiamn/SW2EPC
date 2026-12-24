@@ -1640,11 +1640,16 @@ int func_002F4A70(u32 i);
 
 #pragma push
 #pragma opt_strength_reduction off
-/* 0x002F7900, 0x1D0 bytes. Whether officers `i` and `j` are in one of the nine groups (groups 2
+/* The nine groups of three officers (an enumeration in the original loop). */
+typedef enum { GROUP_0, GROUP_COUNT = 9 } GroupIndex;
+
+/* 0x002F7900, 0x1D0 bytes, matching. Whether officers `i` and `j` are in one of the nine groups (groups 2
  * to 8 only once the story allows them; 5-8 only when every member has +0x97 at 7). */
 int func_002F7900(u32 i, u32 j)
 {
-    int g, a, b;
+    GroupIndex g;
+    int a, b, bad;
+    u32 *pa, *pc, *row, *pb;
 
     for (g = 0; g < 9; g++) {
         if (g == 2) {
@@ -1656,12 +1661,11 @@ int func_002F7900(u32 i, u32 j)
         } else if (g == 4) {
             if (func_003282C0() != 1)
                 continue;
-        } else if ((u32)(g - 5) < 4) {
-            int bad = 0;
-            u32 *p = g_00414580[g];
-
-            for (a = 0; a < 3; a++, p++) {
-                if (*p != 0x19F && func_002F4A70(*p) != 7) {
+        } else if (g == 5 || g == 6 || g == 7 || g == 8) {
+            pa = g_00414580[g];
+            bad = 0;
+            for (a = 0; a < 3; a++, pa++) {
+                if (*pa != 0x19F && func_002F4A70(*pa) != 7) {
                     bad = 1;
                     break;
                 }
@@ -1669,18 +1673,11 @@ int func_002F7900(u32 i, u32 j)
             if (bad)
                 continue;
         }
-        {
-            u32 *row = g_00414580[g];
-            u32 *pa = row;
-
-            for (a = 0; a < 3; a++, pa++) {
-                if (i == *pa) {
-                    u32 *pb = row;
-
-                    for (b = 0; b < 3; b++, pb++) {
-                        if (j == *pb)
-                            return 1;
-                    }
+        for (a = 0, pc = g_00414580[g], row = pc; a < 3; a++, pc++) {
+            if (i == *pc) {
+                for (b = 0, pb = row; b < 3; b++, pb++) {
+                    if (j == *pb)
+                        return 1;
                 }
             }
         }

@@ -480,13 +480,14 @@ int func_001C0ED0(u8 *r)
 #pragma push
 #pragma opt_common_subs off
 #pragma opt_propagation off
-/* 0x001C10A0, 0x190 bytes. Steps runner `r`: its fading (flags 0x800 / 0x400), its new parts,
+/* 0x001C10A0, 0x190 bytes, matching. Steps runner `r`: its fading (flags 0x800 / 0x400), its new parts,
  * its three part lists and its time. Whether it lives on. */
 int func_001C10A0(u8 *r)
 {
     u8 *e = PS2_LOADP(u8 *, (r + 0x20));
+    u32 v;
+    int on;
     u32 f = W32(r, 0x34);
-
     if (f & 0x800) {
         F32(r, 0x2C) = F32(r, 0x2C) - 0.0626f;
         if (F32(r, 0x2C) <= 0.0f)
@@ -502,7 +503,9 @@ int func_001C10A0(u8 *r)
         func_001C0CE0(r);
         {
         u8 *s = (u8 *)PS2_PTR(0x70000000);
-        if (*(int *)(s + 0xD68) == 0)
+        v = *(int *)(s + 0xD68);
+        on = v;
+        if (on == 0)
             F32(r, 0x28) = F32(r, 0x28) + F32(e, 0x10);
         else
             F32(r, 0x28) = F32(e, 0x10) * *(float *)(s + 0xD6C) + F32(r, 0x28) + 0.0f;

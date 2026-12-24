@@ -1,6 +1,5 @@
 /*
- * misc_parts4.c - assorted functions: the Empire ending chronology lines (0x003BB8E0), a save
- * list page (0x003D5F60), a camera move step
+ * misc_parts4.c - assorted functions: a save list page (0x003D5F60), a camera move step
  * (0x002EC150) and two zooming letter rows (0x0026FF00 / 0x002705B0).
  *
  * Decompiled by reading the original machine code (Ghidra + R5900 extension, checked against the
@@ -18,232 +17,135 @@ typedef unsigned int u32;
 typedef unsigned long long u64;
 typedef long long s64;
 
-/* Text style block of the text drawer (weights and letter size). */
-#define TEXT_STYLE(o) (*(u32 *)PS2_PTR(0x0056CCA0 + (o)))
-
-static void text_style(u32 w)
-{
-    TEXT_STYLE(4) = w;
-    TEXT_STYLE(8) = w;
-    TEXT_STYLE(0xC) = w;
-    TEXT_STYLE(0x10) = w;
-    TEXT_STYLE(0x20) = 0x41800000;          /* 16.0f */
-    TEXT_STYLE(0x24) = 0x41800000;
-}
-
-/* Same stores, size first (the order some callers use). */
-static void text_style_size_first(u32 w)
-{
-    TEXT_STYLE(0x20) = 0x41800000;
-    TEXT_STYLE(0x24) = 0x41800000;
-    TEXT_STYLE(4) = w;
-    TEXT_STYLE(8) = w;
-    TEXT_STYLE(0xC) = w;
-    TEXT_STYLE(0x10) = w;
-}
-
-/* ======================================================================================== */
-/* ---- Empire ending: chronology lines of one kind (0x003BB8E0, emp_ending_nenpyou.c) ---- */
-
-#define END_FLAG_BIG (*(int *)PS2_PTR(0x0045D804))   /* (gp) set when a line 0x22-0x29 is listed */
-
-/* 0x003BB8E0, 0x5D4 bytes. Lists the chronology lines of kind `kind` (lines 0-0x2C of the line
- * table func_00329850, 0x20 bytes each: +0 set, +5 kind), at most 5, in pass order
- * (func_003BAE30) and sorted by func_003BB660; stores the count at state +0x74C and returns it.
- * Mode 2 draws the lines (box, date, text) fading in with the state's timer +0x748; another
- * non-zero mode loads the picture file of the kind's first entry into state +0xC + kind * 4. */
-int func_003BB8E0(u8 kind, int mode)
-{
-    u8 *lines = func_00329850();
-    u8 *st = func_003B5E90();
-    u8 list[8];
-    int count = 0;
-    int pass, j;
-    u32 k;
-
-    for (j = 0; j < 5; j++)
-        list[j] = *(u8 *)PS2_PTR(0x0045D0C0 + j);          /* 5 x 0xFF */
-    if (st == 0)
-        return 0;
-
-    END_FLAG_BIG = 0;
-    for (pass = 0; pass < 4; pass++) {
-        for (k = 0; k < 0x2D; k = (k + 1) & 0xFF) {
-            u8 *e = lines + k * 0x20;
-            int at = -1;
-
-            if (*(u32 *)e == 0 || kind != e[5] || count >= 5 || pass != func_003BAE30(k))
-                continue;
-            switch (k) {
-            case 0x22: case 0x23: case 0x24: case 0x25:
-            case 0x26: case 0x27: case 0x28: case 0x29:
-                END_FLAG_BIG = 1;
-                break;
-            }
-            /* insertion: a free slot takes the line, else it goes before the first line it
-             * sorts ahead of */
-            for (j = 0; j < 5; j++) {
-                if (list[j] == 0xFF) {
-                    list[j] = (u8)k;
-                    break;
-                }
-                if (func_003BB660(list[j], k) != 0) {
-                    at = j;
-                    break;
-                }
-            }
-            if (at != -1) {
-                int m;
-
-                if (at < 5) {
-                    for (m = 5; m > at; m--)
-                        list[m] = list[m - 1];    /* list[5] is a spare byte past the five */
-                }
-                list[at] = (u8)k;
-            }
-            count++;
-        }
-    }
-
-    *(int *)(st + 0x74C) = count;
-    if (mode == 0)
-        return count;
-
-    {
-        int y = 0;
-        u8 *text, *date;
-        u32 alpha = 0;              /* the original keeps a register value here (s7) */
-        int fade = 0;
-
-        for (j = 0; j < count; j++) {
-            int h = func_003BB6F0((char *)PS2_PTR(func_003BB060(list[j])), &date, &text);
-            y += h + 8;
-        }
-        y = 0x130 - y;
-        if (y > 0x8F)
-            y = 0x90;
-
-        for (j = 0; j < count; j++, fade += 0x78) {
-            if (mode == 2) {
-                int a = *(int *)(st + 0x748) - 0x3C - fade;
-                int t, h;
-
-                if (a < 0)
-                    a = 0;
-                if (a > 0x80)
-                    a = 0x80;
-                t = *(int *)(st + 0x73C);
-                if (t == 1 || t == 0)
-                    alpha = a & 0xFF;
-                else if (t == 4)
-                    st[0x764] = 0x80;
-                else if (t == 3 || t == 2)
-                    alpha = st[0x764];
-                *(u8 *)PS2_PTR(0x0056CCC8) = (u8)alpha;
-                *(u8 *)PS2_PTR(0x0056CCC9) = (u8)alpha;
-                *(u8 *)PS2_PTR(0x0056CCCA) = (u8)alpha;
-                *(u8 *)PS2_PTR(0x0056CCCB) = (u8)alpha;
-                h = func_003BB6F0((char *)PS2_PTR(func_003BB060(list[j])), &date, &text);
-                func_003BB7B0(0x20, y + 0x40, h, (int)alpha);
-                func_002C4F40(16.0f, (char *)date, 0x30, y + 0x48, 3, 0, 5);
-                text_style(5);
-                func_00146270(text, 0x70, y + 0x48, 3, 0);
-                y += h + 8;
-                text_style_size_first(5);
-            } else if (j == 0) {
-                u32 id = func_002F27D0(*(u32 *)(lines + kind * 0x18 + 0x5A8));
-                int v = func_0032D180((int)id);
-
-                *(u32 *)(st + kind * 4 + 0xC) =
-                    PS2_ADDR(func_001026D0(1, v + 0xD85, 0, 1, 0, 0, "emp_ending_nenpyou.c", 0x36D));
-            }
-        }
-    }
-    return count;
-}
-
 /* ======================================================================================== */
 /* ---- a save list page (0x003D5F60) ---- */
 
-#define MSG_TEXT(id) ((const u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0043C120 + (id) * 4)))
-#define ROW_LOWER_FLAG (*(int *)PS2_PTR(0x00799A44))   /* set while the lower half of a row is drawn */
+extern u8 g_0056CCA4[];
+extern int g_0041CCE0[22], g_0041CD40[22];
+extern int g_0043C120[];
+extern u8 g_00799A38[];
 
-/* 0x003D5F60, 0x5B0 bytes. Draws the page window at (x, y); when the state's page +0x9A4 is not
+/* Shadow size (words +0 to +0xC) and letter size of the font state. */
+#define FONT_EDGE(n) do {                                               \
+    *(int *)(g_0056CCA4 + 0x0) = (n);                                   \
+    *(int *)(g_0056CCA4 + 0x4) = (n);                                   \
+    *(int *)(g_0056CCA4 + 0x8) = (n);                                   \
+    *(int *)(g_0056CCA4 + 0xC) = (n);                                   \
+} while (0)
+#define FONT_SIZE(s) do {                                               \
+    *(float *)(g_0056CCA4 + 0x1C) = (s);                                \
+    *(float *)(g_0056CCA4 + 0x20) = (s);                                \
+} while (0)
+
+typedef struct { int pair[11][2]; } RowTexts;
+#define ROW_TEXT(id) ((const u8 *)PS2_PTR(g_0043C120[id]))
+#define ROW_LOWER (*(int *)(row_state + 0xC))      /* set while the lower half of a row is drawn */
+
+/* The third row sits one line higher. */
+static inline int row_shift(int row)
+{
+    switch (row) {
+    case 2:
+        return -1;
+    }
+    return 0;
+}
+
+/* 0x003D5F60, 0x5B0 bytes, matching. Draws the page window at (x, y); when the state's page +0x9A4 is not
  * 3 only the plain window (func_003D4080 with the caller's size). Page 3 draws four two-line rows
  * from the scroll position +0x68 (the cursor +0x64 highlighted), their texts from a pair table
  * picked by kind +0x424 (0x5D/0x54/0x49: 0x41CD40, 0x3E: 0x41CCE0), separators, and a scroll bar
  * whose icon depends on +0x41C. */
 void func_003D5F60(int x, int y, int w, int h, int alpha)
 {
-    u8 *st = func_003766C0();
-    int tab_a[22], tab_b[22];
-    int *tab = tab_a;           /* the original leaves this register unset for other kinds */
-    int icon = 0;               /* likewise unset for other +0x41C values */
-    int top, sel, i, k, row_y, kind;
-    int a8;
+    int i, icon, row_x, top, fade, dy, sel, row_y, line_y, line_x;
+    int *cur;
+    int (*tab)[2];
+    u8 *st, *info, *row_state;
+    RowTexts tab_a, tab_b;
 
-    for (i = 0; i < 22; i++)
-        tab_a[i] = *(int *)PS2_PTR(0x0041CCE0 + i * 4);
-    for (i = 0; i < 22; i++)
-        tab_b[i] = *(int *)PS2_PTR(0x0041CD40 + i * 4);
-
+    st = func_003766C0();
+    cur = (int *)(st + 0x64);
+    tab_a = *(RowTexts *)g_0041CCE0;
+    tab_b = *(RowTexts *)g_0041CD40;
     if (*(int *)(st + 0x9A4) != 3) {
         func_003D4080(x, y, 0, w, h, alpha, 1);
         return;
     }
-
-    top = *(int *)(st + 0x68);
-    sel = *(int *)(st + 0x64);
-    kind = *(int *)(st + 0x424);
-    if (kind == 0x5D || kind == 0x54 || kind == 0x49)
-        tab = tab_b;
-    else if (kind == 0x3E)
-        tab = tab_a;
-
-    k = *(int *)(st + 0x41C);
-    if (k == 0x30 || k == 0x21 || k == 0x20 || k == 0x1F || k == 0x1E || k == 0x1D
-        || k == 0x1C || k == 0x35 || k == 0x34 || k == 0x33)
-        icon = 9;
-    else if (k == 0x38 || k == 0x37 || k == 0x36)
+#ifdef SW2E_PC
+    tab = tab_a.pair;       /* the original leaves both unset for other values */
+    icon = 0;
+#endif
+    info = st + 0x404;
+    top = cur[1];
+    sel = cur[0];
+    switch (*(int *)(st + 0x424)) {
+    case 0x3E:
+        tab = tab_a.pair;
+        break;
+    case 0x49:
+    case 0x54:
+    case 0x5D:
+        tab = tab_b.pair;
+        break;
+    }
+    switch (*(int *)(info + 0x18)) {
+    case 0x36:
+    case 0x37:
+    case 0x38:
         icon = 0xB;
-
+        break;
+    case 0x33:
+    case 0x34:
+    case 0x35:
+    case 0x1C:
+    case 0x1D:
+    case 0x1E:
+    case 0x1F:
+    case 0x20:
+    case 0x21:
+    case 0x30:
+        icon = 9;
+        break;
+    }
     func_003D4080(x, y, 0, 0x1F8, 0x101, alpha, 1);
 
-    a8 = alpha & 0xFF;
+    row_state = g_00799A38;
+    fade = alpha & 0xFF;
     sel -= top;
-    row_y = y + 0x11;
-    tab += top * 2;
-    for (i = 0; i < 4; i++, row_y += 0x3B, tab += 2) {
-        int dy = (i == 2) ? -1 : 0;
-
+    tab += top;
+    for (i = 0, row_x = x + 0x14, row_y = y + 0x11; i < 4; i++, row_y += 0x3B, tab++) {
+        dy = row_shift(i);
         if (i == sel)
-            func_002C8500(x + 0x14, row_y + dy, 0, 0x1B8, 0x18, a8, 1);
+            func_002C8500(row_x, row_y + dy, 0, 0x1B8, 0x18, fade, 1);
         else
-            func_002C80A0(x + 0x14, row_y + dy, 0, 0x1B8, 0x18, a8, 1);
-        func_001ABEA0(func_00376810(), 0x1D, x + 0x24, row_y + 1, 0, 0x48, 0x14, 0,
-                      0, 0x48, 0x14, a8, 1, 0);
-        text_style(6);
-        func_00146B40(MSG_TEXT(tab[0]), x + 0x7C, row_y + 3, 0x140, 0x10, 1, 0);
-        text_style_size_first(5);
+            func_002C80A0(row_x, row_y + dy, 0, 0x1B8, 0x18, fade, 1);
+        func_001ABEA0(func_00376810(), 0x1D, row_x + 0x10, row_y + 1, 0, 0x48, 0x14, 0,
+                      0, 0x48, 0x14, fade, 1, 0);
+        FONT_EDGE(6);
+        FONT_SIZE(16.0f);
+        func_00146B40(ROW_TEXT(tab[0][0]), row_x + 0x68, row_y + 3, 0x140, 0x10, 1, 0);
+        FONT_SIZE(16.0f);
+        FONT_EDGE(5);
 
-        ROW_LOWER_FLAG = 1;
+        ROW_LOWER = 1;
         if (i == sel)
-            func_002C8500(x + 0x14, row_y + 0x18, 0, 0x1B8, 0x18, a8, 1);
+            func_002C8500(row_x, row_y + 0x18, 0, 0x1B8, 0x18, fade, 1);
         else
-            func_002C80A0(x + 0x14, row_y + 0x18, 0, 0x1B8, 0x18, a8, 1);
-        ROW_LOWER_FLAG = 0;
-        func_001ABEA0(func_00376810(), 0x1D, x + 0x24, row_y + 0x19, 0, 0x48, 0x14, 0,
-                      0x14, 0x48, 0x14, a8, 1, 0);
-        text_style(6);
-        func_00146B40(MSG_TEXT(tab[1]), x + 0x7C, row_y + 0x1B, 0x140, 0x10, 1, 0);
-        text_style_size_first(5);
+            func_002C80A0(row_x, row_y + 0x18, 0, 0x1B8, 0x18, fade, 1);
+        ROW_LOWER = 0;
+        func_001ABEA0(func_00376810(), 0x1D, row_x + 0x10, row_y + 0x19, 0, 0x48, 0x14, 0,
+                      0x14, 0x48, 0x14, fade, 1, 0);
+        FONT_EDGE(6);
+        FONT_SIZE(16.0f);
+        func_00146B40(ROW_TEXT(tab[0][1]), row_x + 0x68, row_y + 0x1B, 0x140, 0x10, 1, 0);
+        FONT_SIZE(16.0f);
+        FONT_EDGE(5);
     }
-
-    for (i = 0, row_y = y + 0x43; i < 3; i++, row_y += 0x3B)
-        func_003D43D0(x + 0x14, row_y, 0, 0x1B8, a8, 1);
-
+    for (i = 0, line_x = x + 0x14, line_y = y + 0x43; i < 3; i++, line_y += 0x3B)
+        func_003D43D0(line_x, line_y, 0, 0x1B8, fade, 1);
     if (*(int *)(st + 0x9A4) == 3)
-        func_001A3460(x + 0x1D4, y + 9, 0, 0x10, 0xEF, a8, icon, 4, top, 1);
+        func_001A3460(x + 0x1D4, y + 9, 0, 0x10, 0xEF, fade, icon, 4, top, 1);
 }
 
 /* ======================================================================================== */

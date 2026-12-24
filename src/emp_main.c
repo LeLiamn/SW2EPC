@@ -953,15 +953,25 @@ int func_0030ACE0(int f);
 int func_0030C440(int a, int f);
 int func_0030C9C0(int r);
 
-/* 0x002FDF80, 0x2B4 bytes. A force of kind 5 or more is reset (func_002FDF40). From year 6 on,
+/* 0x002FDF80, 0x2B4 bytes, matching. A force of kind 5 or more is reset (func_002FDF40). From year 6 on,
  * only a kind 2 force whose trait target func_0030C7F0 accepts goes on (else it returns at once):
  * with fewer than three traits it picks its next trait to gain (a missing one that goes with
  * those it has, else one of its regions' kinds, else at random). Then a kind 4 force is reset
  * when it holds region 14 (year 6 on) or region 1 in year 3. */
 void func_002FDF80(int f)
 {
-    int have[10], lack[8], reg[28], nh, nl;
-    int i, m, n, t, pick, k, j;
+    int have[10];
+    int lack[8];
+    int reg[28];
+    int nh;
+    int nl;
+    int *p;
+    int *q;
+    int n;
+    int t;
+    int pick;
+    int k;
+    int j;
 
     if (func_002F9EA0(f) >= 5)
         func_002FDF40(f);
@@ -983,12 +993,24 @@ void func_002FDF80(int f)
             }
             if (pick < 8) {
                 n = func_002FB320(f, reg);
-                for (i = 0; i < n; i++) {
-                    t = func_0030AC50(reg[i]);
-                    for (m = 0; m < nl; m++) {
-                        if (t == lack[m] && (pick == 8 || func_0030CB50(0x32) != 0))
-                            pick = lack[m];
-                    }
+                k = 0;
+                if (0 < n) {
+                    p = reg;
+                    do {
+                        t = func_0030AC50(*p);
+                        j = 0;
+                        if (0 < nl) {
+                            q = lack;
+                            do {
+                                if (t == *q && (pick == 8 || func_0030CB50(0x32) != 0))
+                                    pick = *q;
+                                q++;
+                                j++;
+                            } while (j < nl);
+                        }
+                        p++;
+                        k++;
+                    } while (k < n);
                 }
             }
             if (pick < 8)
@@ -3920,15 +3942,27 @@ static inline int is_officer2(int i)
     return i >= 0 && i < 0x19F;
 }
 
-/* 0x00305B60, 0x370 bytes. Sends officers of force `f` from region `from` to region `to` (marks
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00305B60, 0x370 bytes, matching. Sends officers of force `f` from region `from` to region `to` (marks
  * `mark`) until `to` has the officers it wants: those `from` can spare (all but its wanted ones
  * kept, sorted first when `from` is the home or at the front), not busy and needed in group
  * `out` (`cnt`, up to six moved officers recorded there), at random. */
 void func_00305B60(int f, int large, int *mark, int total, int have, u32 *out, int cnt, int to,
                    int from)
 {
-    u32 l[8], *o, *p, best;
-    int need, keep, n, start, k, at;
+    u32 l[8];
+    u32 *o;
+    u32 *p;
+    int best;
+    int need;
+    int left;
+    int keep;
+    int n;
+    int start;
+    int k;
+    int at;
+    int home;
 
     func_002F7B10();
     l[0] = 0x19F;
@@ -3948,35 +3982,39 @@ void func_00305B60(int f, int large, int *mark, int total, int have, u32 *out, i
         return;
     for (k = 0; k < n; k++)
         l[k] = o[k];
-    if (n - keep < need)
-        need = n - keep;
+    left = n - keep < need ? n - keep : need;
+    home = func_002FB2D0(f);
     start = 0;
-    if (func_002FB2D0(f) == from || mark[from] < 2) {
+    if (home == from || mark[from] < 2) {
         func_002FCD70(l, n);
         start = keep;
     }
     p = &out[cnt];
-    for (; need != 0; need--) {
+    for (;;) {
+        if (left == 0)
+            break;
         best = 0x19F;
         at = 0;
         for (k = start; k < n; k++) {
-            if (IS_OFFICER(l[k]) && func_002F3E70(l[k]) == 0 && func_00305970(l[k], out, cnt) != 0
-                && (!IS_OFFICER(best) || func_0030CB50(0x32) != 0)) {
+            if (officer_ok2(l[k]) && func_002F3E70(l[k]) == 0 && func_00305970(l[k], out, cnt) != 0
+                && (!officer_ok2(best) || func_0030CB50(0x32) != 0)) {
                 best = l[k];
                 at = k;
             }
         }
-        if (!IS_OFFICER(best) || func_00309130(best, f, to, 0) == 0)
-            return;
+        if (!officer_ok2(best) || func_00309130(best, f, to, 0) == 0)
+            break;
         if (cnt < 6) {
             cnt++;
             *p++ = best;
         }
         l[at] = 0x19F;
+        left--;
     }
 }
+#pragma pop
 
-/* 0x00305ED0, 0x270 bytes. The index in `r` (`n`) of force `f`'s region that most lacks the
+/* 0x00305ED0, 0x270 bytes, matching. The index in `r` (`n`) of force `f`'s region that most lacks the
  * officers it wants (the home first, then the front, then the fewest officers); `n` for none. */
 int func_00305ED0(int f, int large, int *r, int n, int *mark, int total, int have)
 {
@@ -3996,9 +4034,9 @@ int func_00305ED0(int f, int large, int *r, int n, int *mark, int total, int hav
 
     home = func_002FB2D0(f);
     best = 0x19;
+    top = 0;
     low = 6;
     idx = n;
-    top = 0;
     for (k = 0; k < n; k++, r++) {
         g = *r;
         if (!IS_FORCE(g) || func_0030AFF0(g) != f)
@@ -4030,9 +4068,7 @@ int func_00305ED0(int f, int large, int *r, int n, int *mark, int total, int hav
             }
         }
     }
-    if (best < 0 || best >= func_0030AB90())
-        idx = n;
-    return idx;
+    return IS_FORCE(best) ? idx : n;
 }
 
 /* 0x00306140, 0x3DC bytes, matching. Force `f`'s region with officers to spare, one of them needed in
@@ -4234,14 +4270,29 @@ void func_003065A0(int f)
 }
 #pragma pop
 
-/* 0x00306970, 0x2FC bytes. A computer force's officer moves at the start of its turn: regions
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00306970, 0x2FC bytes, matching. A computer force's officer moves at the start of its turn: regions
  * marked, its leader moved back, then each region lacking officers gets them from the region
  * best able to spare them; then the roles are balanced. */
 void func_00306970(int f)
 {
-    int plan = func_002FA160(f), reg[28], mark[28], nr, large, total, have, idx, k;
+    int reg[28];
+    int large;
+    int mark[28];
     u32 l[8];
+    int nr;
+    int have;
+    int total;
+    int idx;
+    int k;
+    int plan;
+    int to;
+    int c;
+    int from;
+    u32 *o;
 
+    plan = func_002FA160(f);
     func_002F7B10();
     l[0] = 0x19F;
     l[1] = 0x19F;
@@ -4261,10 +4312,11 @@ void func_00306970(int f)
         return;
     have = func_002FB430(f);
     func_00305630(f, large, mark);
-    while ((idx = func_00305ED0(f, large, reg, nr, mark, total, have)) < nr) {
-        int to = reg[idx], c, from;
-        u32 *o;
-
+    for (;;) {
+        idx = func_00305ED0(f, large, reg, nr, mark, total, have);
+        if (idx >= nr)
+            break;
+        to = reg[idx];
         reg[idx] = 0x19;
         c = func_002F7D90(0, (int (*)(u32, int, int))func_002F7EC0, to, 0, 1, 0);
         o = func_002F7B10();
@@ -4276,6 +4328,7 @@ void func_00306970(int f)
     }
     func_003065A0(f);
 }
+#pragma pop
 
 /* 0x00306C70, 0x6C bytes, matching. Whether all forces `l` (`n`) are of kind 2 or less. */
 int func_00306C70(int *l, int n)
@@ -5608,24 +5661,40 @@ void func_0030A2C0(u32 *l, int n)
     }
 }
 
-/* 0x0030A470, 0x3D8 bytes. Force `a` takes force `b`: `b`'s regions go to `a`; a computer `a`
- * keeps `b`'s officers; the player keeps its best six (asked through the join list) when there
- * is room, the others set free; otherwise `b` is destroyed in `a`'s favour. */
 #pragma push
 #pragma opt_unroll_loops on
+/* 0x0030A470, 0x3D8 bytes, matching. Force `a` takes force `b`: `b`'s regions go to `a`; a computer `a`
+ * keeps `b`'s officers; the player keeps its best six (asked through the join list) when there
+ * is room, the others set free; otherwise `b` is destroyed in `a`'s favour. */
 int func_0030A470(int a, int b)
 {
     int reg[28];
-    u32 l[8], *o, *first;
-    int home, r = 0, n, m, k, bad;
+    u32 l[8];
+    u32 *first;
+    int home;
+    int r;
+    int n;
+    int m;
+    int bad;
+    int w;
+    u32 *q3;
+    int k3;
+    int g;
+    int k;
+    u32 *p;
+    u32 *pb;
+    u32 *pd;
+    u32 x;
 
+    r = 0;
     first = func_002F7B10();
+    if (a != 0)
+        r = 0;
     home = func_002FB2D0(b);
     n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8160, b, 0, 1, 0);
     m = func_002FB320(b, reg);
     for (k = 0; k < m; k++) {
-        int g = reg[k];
-
+        g = reg[k];
         func_0030AF20(g, a);
         func_00323840(g);
     }
@@ -5634,27 +5703,36 @@ int func_0030A470(int a, int b)
         if (r == 0) {
             func_0030A2C0(first, n);
             if (n > 6) {
-                o = func_002F7B10() + 6;
-                for (k = 6; k < n; k++, o++) {
-                    r = func_00309F90(*o);
-                    if (r != 0)
-                        break;
+                pd = func_002F7B10();
+                x = 6;
+                if ((int)x < n) {
+                    pd += 6;
+                    do {
+                        r = func_00309F90(*pd);
+                        if (r != 0)
+                            break;
+                        pd++;
+                    } while ((int)++x < n);
                 }
             }
             if (r == 0) {
                 bad = 0;
                 if (n > 6)
                     n = 6;
-                o = func_002F7B10();
-                for (k = 0; k < n; k++) {
-                    l[k] = -1;
-                    l[k] = *o++;
+                q3 = func_002F7B10();
+                for (k3 = 0; k3 < n; k3++) {
+                    l[k3] = -1;
+                    l[k3] = *q3++;
                 }
-                for (k = 0; k < n; k++) {
-                    u32 x = l[k];
-
-                    if (func_00309A10(x, func_002F5CC0(x)) == 0)
-                        bad = 1;
+                k = 0;
+                if (0 < n) {
+                    pb = l;
+                    do {
+                        x = *pb;
+                        if (func_00309A10(x, func_002F5CC0(x)) == 0)
+                            bad = 1;
+                        pb++;
+                    } while (++k < n);
                 }
                 func_003A7D90();
                 if (bad || (int)func_00327E50() < func_002FB430(a)) {
@@ -5667,11 +5745,10 @@ int func_0030A470(int a, int b)
             }
         }
     } else {
-        o = func_002F7B10();
-        for (k = 0; k < n; k++, o++) {
-            u32 x = *o;
-            int w = func_002F3DC0(x) >= 2 ? 2 : 1;
-
+        p = func_002F7B10();
+        for (k = 0; k < n; k++, p++) {
+            x = *p;
+            w = func_002F3DC0(x) >= 2 ? 2 : 1;
             func_002F7300(x, a, func_002F5CC0(x), w);
         }
         func_003A7D90();
@@ -6053,30 +6130,43 @@ static inline int in_list(int x, int *q, int n)
     return found;
 }
 
-/* 0x0030B640, 0x2B0 bytes. Spreads from region `r` over its force's regions and those of forces
+#pragma push
+#pragma opt_propagation off
+/* 0x0030B640, 0x2B0 bytes, matching. Spreads from region `r` over its force's regions and those of forces
  * at war with it (the original tests the same condition twice); a neighbour of another force
  * not marked yet (0x0030B2F0) is marked (0x0030B2B0). Then marks the regions bordering the
  * force. */
 void func_0030B640(int r)
 {
     int q[28];
-    int k;
     int head;
+    int k;
     int cnt;
-    int x;
     int cur;
     int n;
     int g;
     int o;
+    int j;
+    int x;
+    int *p;
+    int found;
+    int *e;
+    int *t;
+    int *w;
 
     func_0030B330();
     g = func_0030AFF0(r);
     q[0] = r;
     head = 0;
     cnt = 1;
+    p = q;
+    w = &q[1];
     do {
-        cur = q[head++];
-        for (k = 0; k < 6; k++) {
+        cur = *p++;
+        head++;
+        k = 0;
+        t = w;
+        do {
             n = func_0030AD20(cur, k);
             if (!is_force2(n))
                 continue;
@@ -6087,28 +6177,62 @@ void func_0030B640(int r)
                 if (func_0030B2F0(n) == 0 && o != g)
                     func_0030B2B0(n);
             } else if (o == g || func_002F9C90(g, o) == 3) {
-                if (!in_list(n, q, cnt))
-                    q[cnt++] = n;
+                found = 0;
+                j = 0;
+                if (cnt > 0) {
+                    e = q;
+                    do {
+                        if (n == *e)
+                            found = 1;
+                        e++;
+                    } while (++j < cnt);
+                }
+                if (!found) {
+                    *t = n;
+                    w++;
+                    t++;
+                    cnt++;
+                }
             }
-        }
+        } while (++k < 6);
     } while (head != cnt);
     g = func_0030AFF0(r);
-    for (x = 0; x < func_0030AB90(); x++) {
-        x = func_0030C1C0(x, g);
-        if (x >= func_0030AB90())
+    for (cur = 0; cur < func_0030AB90(); cur++) {
+        cur = func_0030C1C0(cur, g);
+        if (cur >= func_0030AB90())
             return;
-        for (k = 0; k < 6; k++) {
-            n = func_0030AD20(x, k);
-            if (is_force2(n) && g != func_0030AFF0(n))
-                func_0030B2B0(n);
-        }
+        x = 0;
+        do {
+            o = func_0030AD20(cur, x);
+            if (is_force2(o) && g != func_0030AFF0(o))
+                func_0030B2B0(o);
+        } while (++x < 6);
     }
 }
+#pragma pop
 
-/* 0x0030B8F0, 0x2DC bytes. Force `f`'s regions reachable from region `r` through regions of `f`
- * or of forces at war with it (not those with flag field 3 = 2), into `out`; their count. */
+static inline int in_list2(int x, int *q, int n)
+{
+    int *p;
+    int found = 0;
+    int k = 0;
+
+    if (0 < n) {
+        p = q;
+        do {
+            if (x == *p)
+                found = 1;
+            p++;
+            k++;
+        } while (k < n);
+    }
+    return found;
+}
+
 #pragma push
 #pragma opt_unroll_loops on
+/* 0x0030B8F0, 0x2DC bytes, matching. Force `f`'s regions reachable from region `r` through regions of `f`
+ * or of forces at war with it (not those with flag field 3 = 2), into `out`; their count. */
 int func_0030B8F0(int r, int f, int *out)
 {
     int cnt;
@@ -6150,7 +6274,7 @@ int func_0030B8F0(int r, int f, int *out)
             if (o != f && !in_list(x, q, cnt))
                 q[cnt++] = x;
             if (o == f) {
-                if (!in_list(x, out, n))
+                if (!in_list2(x, out, n))
                     out[n++] = x;
                 found = 1;
             }

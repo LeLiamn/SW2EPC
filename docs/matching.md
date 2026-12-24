@@ -531,10 +531,63 @@ What makes the compiler produce the game's exact code, learnt so far:
 - When registers rotate and no declaration order helps, give each loop its own variables, or reuse
   a dead one.
 
+### Rules found in the second 2026-12-24 pass (51.6 % -> 54.3 %)
+
+Loops:
+
+- An enum loop index (`typedef enum {A, B, COUNT} Idx; for (i = 0; i < 2; i++)`) keeps the constant entry test
+  (`slti at; beq at`) and stops strength reduction, without the pragmas used before. Try it first.
+- Without an enum, that shape needs `opt_strength_reduction off` and `opt_propagation off`. No entry test at all is a
+  `do {} while`; a value loaded after the entry test is `if (m) { home = ..; do {} while (m); }`.
+- One counter per loop (`u8 i, j`), not one variable used again; the declaration order then picks the registers.
+- The order inside the `for` init list sets the instruction order. `for (;;) { if (end) break; .. }` is not rotated.
+- A count reloaded at the test and in the body: `volatile` read in the loop test only.
+
+Conditions:
+
+- `sltu; xori 1; beq` in an inlined test is `((f & mask) ? 1 : 0) ^ 1`; `!(f & mask)` collapses into one branch.
+- `return cond ? 1 : 0;` in an inline gives `sltu v0,zero,v0; beq v0`; `!= 0` does not.
+- `bne x; nop; b epilogue+4` is `if (A || B) return;`.
+- A compare chain whose cases share their return bodies is a switch with ascending labels.
+- Clamps: `t = t < 0 ? 0 : t;` and `if (t < 0) t = 0;` allocate registers differently. Float clamps are written
+  `m > x ? x : m`, not `m <= x ? m : x`.
+
+Addresses and tables:
+
+- `((Rec *)(g_T + id * 8))->field` gives `lbu off(reg)`; `(g_T + id * 8)[off]` folds the offset into the symbol,
+  and only a check of the relocated addresses shows the difference.
+- `g_T[(u32)(i)]` with `i = id + 0xD9` keeps the `addiu` before the shift; an int index folds it into the address.
+- `((u8 (*)[0x128])g)[k][0x40D3]` keeps a base register and a large offset.
+- `addu index, base` is `&((int *)((u8 *)sel + 0x30))[side]`. `t = (u32)q + t` gives `addu v,q,t`.
+- Two equal expressions kept in two registers: give one another type (`(int)((u32)y + 0x1C)` beside `y + 0x1C`).
+- Small structs copied with `lwc1/swc1` are struct assignments, also for one int or two ints.
+- A one-word flag in small data is a real `extern int`, not a cast `u8 []`.
+
+Calls:
+
+- `a0` kept across a call needs a **static** callee in the same file; being defined earlier is not enough.
+- The order of the float constants before a call follows the callee's parameter order: a packet pointer placed first
+  in the prototype changes it (same registers, so the callee does not change).
+- Inlined table look-ups copy their u16 arguments to int locals first.
+
+Sprite packets:
+
+- Write the full coordinate expression at every store (macros) and let common subexpressions be shared.
+- Pass the corners through a `static inline` (p, x, y, x1, y1, z) but keep texture, colour and UV stores in a macro.
+- `opt_lifetimes off` and two or three sprite pointers used in turn give the s2/s3 alternation.
+- Texture sizes and rows go through a local (`w = *(u16 *)p - 1`, then `(w * 0x10 | 8)` in the packet word).
+
+Arithmetic:
+
+- Splitting a float expression into statements stops the fused `madd/msub`.
+- A flag byte changed with plain `ori/andi` is `x |= 1 << (k % 8)`, not a bitfield.
+- `(unsigned long long)add + get()` gives `dsll32/dsrl32/daddu`; `(u8)d` on an int gives a new `andi` at each use.
+- `opt_dead_assignments off` alone can fix the prologue order.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is
 `src/main.c` (start-up and the scene manager).
 
-2591 functions match (37 of the 42 functions of `src/scene_shop.c`, 24 of the 33 of `src/scene_config.c`, 6 of the 8 of `src/scene_setup_emp_mogi.c`, 3 of the 37 of `src/scene_post_battle.c`, 18 of 23 in `src/scene_initialize.c`, 8 of 25 in `src/scene_demo.c`, 9 of 10 in `src/scene_empty.c`, 14 of 18 in `src/scene_loading.c`, 30 of 67 in `src/scene_battle_initialize.c`, 9 of 15 in `src/scene_conquest.c`, 26 of 82 in `src/scene_pre_battle.c`, 37 of 117 in `src/scene_edit.c`, 26 of 55 in `src/scene_start_up.c`, 28 of 51 in `src/scene_tutorial.c`, 22 of 73 in `src/scene_battle_menu.c`, 7 of 35 in `src/battle_menu_draw.c`, 32 of 53 in `src/battle_mission.c`, 27 of 54 in `src/battle_formation.c`, 4 of 8 in `src/empire_challenge.c`, 3 of 9 in `src/bg_manager.c`, 29 of 46 in `src/system.c`, 6 of 10 in `src/file.c`, 7 of 13 in `src/heap.c`, 4 of 22 in `src/pad.c`, 12 of 55 in `src/gs_packet.c`, 1 of 4 in `src/iop_boot.c`, 11 of 22 in `src/texture.c`, 12 of 28 in `src/sound_stream.c`, 5 of 19 in `src/disc_reader.c`, 5 of 15 in `src/movie.c`, 18 of 28 in `src/sound_cmd.c`, 1 of 11 in `src/runtime.c`, 7 of 13 in `src/ipu_picture.c`, 3 of 17 in `src/text_draw.c`, 1 of 3 in `src/font.c`, 28 of 75 in `src/model.c`, 9 of 83 in `src/unit.c`, 0 of 22 in `src/camera.c`, 20 of 70 in `src/unit_setup.c`, 8 of 27 in `src/weapon.c`, 0 of 5 in `src/unit_touch.c`, 0 of 6 in `src/motion_misc.c`, 5 of 13 in `src/battle_units.c`, 4 of 10 in `src/motion_manager.c`, 37 of 103 in `src/sc_ctrl.c`, 25 of 75 in `src/field.c`, 34 of 92 in `src/stage.c`, 7 of 56 in `src/sc_cond.c`, 44 of 117 in `src/sc_ubase.c`, 2 of 48 in `src/ui_parts.c`, 8 of 36 in `src/cmnparts.c`, all of `src/scene_season_anime.c`). The other functions are equivalent C that
-still needs reshaping.
+The current counts, per area and per function, are in [PROGRESS.md](../progress/PROGRESS.md). The functions that do not
+match are equivalent C that still needs reshaping.

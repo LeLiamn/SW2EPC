@@ -109,21 +109,21 @@ void func_00285E50(u32 back, u32 scroll, u32 c, int d, int time)
             *(u64 *)(prim + 0x40) = 0x817F8;
             *(u64 *)(prim + 0x58) = 0x3B80008;
             *(u64 *)(prim + 0x70) = 0x3B817F8;
-            func_002CBA50(x, 74.0f, x + 512.0f, 154.0f, prim, half != 0);
+            func_002CBA50(prim, x, 74.0f, x + 512.0f, 154.0f, half != 0);
         } else if (row == 1) {
             func_002CBE60(prim, 0x80, 0x80, 0x80, 0x80, 0x80);
             *(u64 *)(prim + 0x28) = 0x3C80008;
             *(u64 *)(prim + 0x40) = 0x3C817F8;
             *(u64 *)(prim + 0x58) = 0x7780008;
             *(u64 *)(prim + 0x70) = 0x77817F8;
-            func_002CBA50(x, 154.0f, x + 512.0f, 234.0f, prim, half != 0);
+            func_002CBA50(prim, x, 154.0f, x + 512.0f, 234.0f, half != 0);
         } else {
             func_002CBE60(prim, 0x80, 0x80, 0x80, 0x80, 0);
             *(u64 *)(prim + 0x28) = 0x7880008;
             *(u64 *)(prim + 0x40) = 0x78817F8;
             *(u64 *)(prim + 0x58) = 0xB380008;
             *(u64 *)(prim + 0x70) = 0xB3817F8;
-            func_002CBA50(x, 234.0f, x + 512.0f, 314.0f, prim, half != 0);
+            func_002CBA50(prim, x, 234.0f, x + 512.0f, 314.0f, half != 0);
         }
         if (half == 1) {
             *(u64 *)(prim + 0x30) -= 1;   /* the left vertices' XYZ */

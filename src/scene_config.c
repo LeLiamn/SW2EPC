@@ -481,7 +481,14 @@ static void func_001E37E0(int pad, void *in)
     PAD_MAP(pad, 7) = (u8)p->slots[7];
 }
 
-/* 0x001E39F0, 0xDC bytes. Non-zero when `in` differs from the live settings of pad `pad`.
+static inline u32 pad_map(int pad, int i)
+{
+    return g_00669D8C[pad].map[g_0040CC20[i]];
+}
+
+#pragma push
+#pragma opt_dead_assignments off
+/* 0x001E39F0, 0xDC bytes, matching. Non-zero when `in` differs from the live settings of pad `pad`.
  * Note: option_21 is compared the opposite way to how func_001E33D0 reads it (bit 2 set gives
  * option_21 = 1 there, but counts as "same" here only when option_21 == 0). Kept as in the
  * original: page 9 therefore always sees the settings as changed when cancelling. */
@@ -489,8 +496,8 @@ static int func_001E39F0(int pad, void *in)
 {
     PadSettings *p = in;
     int a = p->option_20 == 0;
-    int c = p->option_22 == 0;
     int b = p->option_21 == 0;
+    int c = p->option_22 == 0;
     int i;
 
     if (a != (g_00669D8C[pad].flags.off_20 != 0))
@@ -499,11 +506,13 @@ static int func_001E39F0(int pad, void *in)
         return 1;
     if (b != (g_00669D8C[pad].flags.on_21 != 0))
         return 1;
-    for (i = 0; i < 8; i++)
-        if (g_00669D8C[pad].map[g_0040CC20[i]] != p->slots[i])
+    for (i = 0; i < 8; i++) {
+        if (p->slots[i] != pad_map(pad, i))
             return 1;
+    }
     return 0;
 }
+#pragma pop
 
 /* 0x001E3AD0, 0xB8 bytes, matching. Writes the sound settings back and applies them. */
 static void func_001E3AD0(void *in)

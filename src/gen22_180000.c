@@ -3305,102 +3305,36 @@ void func_0039F340(void)
   return;
 }
 
-/* 0x003AAD30, 0x244 bytes. */
+/* The two players' lists in the scene state (0x00747930). */
+typedef enum { PLAYER_1, PLAYER_2, PLAYER_COUNT } PlayerIndex;
+typedef struct {
+    u8 head[0x167C];
+    int count[2];                          /* +0x167C */
+    struct { int kind, icon; } list[2][6]; /* +0x1684 */
+    int icons[2];                          /* +0x16E4 */
+} RewardLists;
+
+/* 0x003AAD30, 0x244 bytes, matching. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_003AAD30(void)
 {
-    int bVar1;
-    int bVar2;
-    int bVar3;
-    u8 * iVar4;
-    int iVar6;
-    int iVar7;
-    int iVar8;
-    int iVar9;
-    int * piVar5;
+    RewardLists *st = (RewardLists *)func_0021A630();
+    PlayerIndex p;
+    int k;
 
-  
-  iVar4 = func_0021A630();
-  iVar6 = 0;
-  do {
-    iVar9 = 0;
-    iVar7 = PS2_ADDR(iVar4 + iVar6 * 4);
-    piVar5 = (int *)PS2_PTR((iVar7 + 0x167c));
-    if (0 < *(int *)((u8 *)PS2_PTR(iVar7) + 0x167c)) {
-      iVar8 = PS2_ADDR(iVar4 + iVar6 * 0x30);
-      do {
-        *(u32 *)((u8 *)PS2_PTR(iVar8) + 0x1684) = 0xd;
-        iVar9 = iVar9 + 1;
-        iVar8 = iVar8 + 8;
-      } while (iVar9 < *piVar5);
+    for (p = 0; p < 2; p++) {
+        for (k = 0; k < st->count[p]; k++)
+            st->list[p][k].kind = 0xD;
+        for (k = 0; k < st->icons[p]; k++)
+            st->list[p][k].icon = 0x11;
+        for (k = st->count[p]; k < 6; k++) {
+            st->list[p][k].kind = 4;
+            st->list[p][k].icon = 0x12;
+        }
     }
-    iVar9 = 0;
-    if (0 < *(int *)((u8 *)PS2_PTR(iVar7) + 0x16e4)) {
-      iVar8 = PS2_ADDR(iVar4 + iVar6 * 0x30);
-      do {
-        *(u32 *)((u8 *)PS2_PTR(iVar8) + 0x1688) = 0x11;
-        iVar9 = iVar9 + 1;
-        iVar8 = iVar8 + 8;
-      } while (iVar9 < *(int *)((u8 *)PS2_PTR(iVar7) + 0x16e4));
-    }
-    iVar7 = *piVar5;
-    if (iVar7 < 6) {
-      if (8 < 6 - iVar7) {
-        bVar3 = false;
-        bVar2 = false;
-        bVar1 = false;
-        if ((iVar7 < 7) && (iVar7 < 0x7fffffff)) {
-          bVar1 = true;
-        }
-        if ((bVar1) && (*piVar5 != -0x80000000)) {
-          bVar2 = true;
-        }
-        if (bVar2) {
-          bVar1 = true;
-          if (((-*piVar5 & 0x80000000U) == 0) && ((6U - *piVar5 & 0x80000000) != 0)) {
-            bVar1 = false;
-          }
-          if (bVar1) {
-            bVar3 = true;
-          }
-        }
-        if (bVar3) {
-          iVar9 = PS2_ADDR(iVar4 + iVar6 * 0x30 + iVar7 * 8);
-          do {
-            *(u32 *)((u8 *)PS2_PTR(iVar9) + 0x1684) = 4;
-            *(u32 *)((u8 *)PS2_PTR(iVar9) + 0x1688) = 0x12;
-            iVar7 = iVar7 + 8;
-            *(u32 *)((u8 *)PS2_PTR(iVar9) + 0x168c) = 4;
-            *(u32 *)((u8 *)PS2_PTR(iVar9) + 0x1690) = 0x12;
-            *(u32 *)((u8 *)PS2_PTR(iVar9) + 0x1694) = 4;
-            *(u32 *)((u8 *)PS2_PTR(iVar9) + 0x1698) = 0x12;
-            *(u32 *)((u8 *)PS2_PTR(iVar9) + 0x169c) = 4;
-            *(u32 *)((u8 *)PS2_PTR(iVar9) + 0x16a0) = 0x12;
-            *(u32 *)((u8 *)PS2_PTR(iVar9) + 0x16a4) = 4;
-            *(u32 *)((u8 *)PS2_PTR(iVar9) + 0x16a8) = 0x12;
-            *(u32 *)((u8 *)PS2_PTR(iVar9) + 0x16ac) = 4;
-            *(u32 *)((u8 *)PS2_PTR(iVar9) + 0x16b0) = 0x12;
-            *(u32 *)((u8 *)PS2_PTR(iVar9) + 0x16b4) = 4;
-            *(u32 *)((u8 *)PS2_PTR(iVar9) + 0x16b8) = 0x12;
-            *(u32 *)((u8 *)PS2_PTR(iVar9) + 0x16bc) = 4;
-            *(u32 *)((u8 *)PS2_PTR(iVar9) + 0x16c0) = 0x12;
-            iVar9 = iVar9 + 0x40;
-          } while (iVar7 < -2);
-        }
-      }
-      if (iVar7 < 6) {
-        iVar9 = PS2_ADDR(iVar4 + iVar6 * 0x30 + iVar7 * 8);
-        do {
-          *(u32 *)((u8 *)PS2_PTR(iVar9) + 0x1684) = 4;
-          iVar7 = iVar7 + 1;
-          *(u32 *)((u8 *)PS2_PTR(iVar9) + 0x1688) = 0x12;
-          iVar9 = iVar9 + 8;
-        } while (iVar7 < 6);
-      }
-    }
-    iVar6 = iVar6 + 1;
-  } while (iVar6 < 2);
-  return;
 }
+#pragma pop
 
 /* MISSING ['0x45d7fc'] */
 

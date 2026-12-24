@@ -71,6 +71,11 @@ extern struct {
 #define g_00669DB8 (g_00669D60.g_00669DB8)
 #define g_00669F60 (g_00669D60.g_00669F60)
 #define g_00669F70 (g_00669D60.g_00669F70)
+/* Loops over the players use an enumeration (kept entry test, no strength reduction). */
+typedef enum { PLAYER_1, PLAYER_2, PLAYER_COUNT } PlayerIndex;
+
+/* A field of the scene's state (0x00747930) by offset, plus a byte index. */
+#define STATE_AT(T, off, k) (*(T *)((u8 *)&s_00747930 + (k) + (off)))
 #define TWO_PLAYERS() ((g_00669F60 & 2) != 0)
 
 /* ---- The scene's state (0x00747930) ------------------------------------------------------------ */
@@ -133,8 +138,7 @@ typedef struct {
     u8 unknown_0[0x24];
     int level;               /* +0x24 level + 1 (func_003DCB00) */
     int stats[9];            /* +0x28 func_003DCBB0 ... func_003DCD30 */
-    u8 block_4c[0x24];       /* +0x4C filled by func_002CA590 */
-    int value_70;            /* +0x70 (0x00747E68) */
+    int now[10];             /* +0x4C filled by func_002CA590: level + 1 and nine stats (0x28 bytes) */
     int value_74;
     int rating_points;       /* +0x78 points scaled by the difficulty (0x00747E70) */
     int value_7c;
@@ -181,7 +185,8 @@ extern struct {
     int g_00748F64;                           /* their number */
     int g_00748F68;
     u8 g_00748F6C;
-    char pad_2[0x4];
+    char pad_2[0x3];
+    u8 g_00748F70;
     u8 g_00748F71;
     u8 g_00748F72;
     u8 g_00748F73;
@@ -207,6 +212,7 @@ extern struct {
 #define g_00748F64 (s_00748F0C.g_00748F64)
 #define g_00748F68 (s_00748F0C.g_00748F68)
 #define g_00748F6C (s_00748F0C.g_00748F6C)
+#define g_00748F70 (s_00748F0C.g_00748F70)
 #define g_00748F71 (s_00748F0C.g_00748F71)
 #define g_00748F72 (s_00748F0C.g_00748F72)
 #define g_00748F73 (s_00748F0C.g_00748F73)
@@ -260,13 +266,44 @@ void func_003AD790(void);
 void func_0021BFC0(int player);
 void func_0021A840(int player);
 
-/* 0x0021C5F0, 0xA54 bytes. Scene enter: loads the scene's data (7 LINKDATA entries), takes the
+/* The officers page's object, at 0x00748D14. */
+typedef struct {
+    u8 pad_0[0x12];
+    u8 total, now;                         /* +0x12 0x00748D26: level-up animation, busy while they differ */
+    u8 pad_14[0xA0];
+    ShownOfficer shown[9];                 /* +0xB4 g_00748DC8 */
+    int count;                             /* +0x1F8 g_00748F0C */
+    int experience;                        /* +0x1FC g_00748F10 */
+    int army_level_up;                     /* +0x200 g_00748F14 */
+    int step;                              /* +0x204 g_00748F18 */
+    struct { int side, slot; } risen[9];                       /* +0x208 g_00748F1C: (side, slot) */
+    int risen_count;                       /* +0x250 g_00748F64 */
+    int at;                                /* +0x254 g_00748F68 */
+    u8 blink;                              /* +0x258 g_00748F6C */
+} OfficersPage;
+extern u8 g_00748D14[];
+/* The army page's counters, at 0x00748A30. */
+typedef struct {
+    int v[5];                              /* targets g_00749410.. */
+    int step;
+    u8 blink;
+} ArmyPage;
+
+extern u8 g_00747930_bytes[];              /* the scene state object, as bytes */
+extern int g_00669DE8[];                   /* g_00669D60.players[0].data_0 */
+
+/* 0x0021C5F0, 0xA54 bytes, matching. Scene enter: loads the scene's data (7 LINKDATA entries), takes the
  * battle's results (officers' levels and stats, rewards, the gold earned when g_00669DB8 is 0),
  * chooses the music, or for results 5-7 leaves at once, then builds the list of officers shown
  * (side 0, and one officer of side 1). */
 void func_0021C5F0(void)
 {
-    int i, side, slot, officer, total, player;
+    int officer, side, slot, total, player, special;
+    PlayerIndex p, q, i;
+    ArmyPage *army;
+    OfficersPage *st;
+    OfficerResult *r;
+    ShownOfficer *e;
 
     func_00101470(1);
     func_003F1580();
@@ -304,42 +341,43 @@ void func_0021C5F0(void)
 
     for (player = 0; player < 2; player++) {
         if (g_00669D60.players[player].active != 0)
-            g_00748FA4[player] = func_003620E0(0, func_00362320(player));
+            STATE_AT(int, 0x1674, player * 4) = func_003620E0(0, func_00362320(player));   /* g_00748FA4 */
         else
-            g_00748FA4[player] = 0x19F;
+            STATE_AT(int, 0x1674, player * 4) = 0x19F;
     }
 
-    for (player = 0; player < 2; player++) {
-        if ((int)func_003294A0(player) < 4 && func_0036D310() == 0) {
-            if (func_0019FBC0(func_003294A0(player))[4] != 4)
-                g_00749520[player] = 1;
+    for (p = 0; p < 2; p++) {
+        if ((int)func_003294A0(p) < 4 && func_0036D310() == 0) {
+            if (func_0019FBC0(func_003294A0(p))[4] != 4)
+                STATE_AT(int, 0x1BF0, p * 4) = 1;        /* g_00749520 */
             else
-                g_00749520[player] = 0;
+                STATE_AT(int, 0x1BF0, p * 4) = 0;
         } else {
-            g_00749520[player] = 0;
+            STATE_AT(int, 0x1BF0, p * 4) = 0;
         }
     }
 
-    for (side = 0; side < 2; side++)
+    for (side = 0; side < 2; side++) {
         for (slot = 0; slot < 8; slot++) {
-            OfficerResult *r = &g_00747F5C[side][slot];
             officer = func_003620E0(side, slot);
             if (func_003637D0(side, slot) == 0 && officer < 0x19F) {
-                r->level = func_002F41E0(officer) + 1;
-                r->stats[0] = func_002F34E0(officer);
-                r->stats[1] = func_002F39F0(officer);
-                r->stats[2] = func_002F4C40(officer);
-                r->stats[3] = func_002F4DD0(officer);
-                r->stats[4] = func_002F4F60(officer);
-                r->stats[5] = func_002F50F0(officer);
-                r->stats[6] = func_002F5280(officer);
-                r->stats[7] = func_002F5410(officer);
-                r->stats[8] = func_002F55A0(officer);
+                r = (OfficerResult *)(g_00747930_bytes + side * 0x500 + slot * 0xA0 + 0x608);   /* g_00747F5C - 0x24 */
+                ((int *)r)[9] = func_002F41E0(officer) + 1;
+                ((int *)r)[10] = func_002F34E0(officer);
+                ((int *)r)[11] = func_002F39F0(officer);
+                ((int *)r)[12] = func_002F4C40(officer);
+                ((int *)r)[13] = func_002F4DD0(officer);
+                ((int *)r)[14] = func_002F4F60(officer);
+                ((int *)r)[15] = func_002F50F0(officer);
+                ((int *)r)[16] = func_002F5280(officer);
+                ((int *)r)[17] = func_002F5410(officer);
+                ((int *)r)[18] = func_002F55A0(officer);
             }
         }
+    }
 
     g_0074952C = 0;
-    func_002CAC30(g_00748938, g_00669D60.players[0].data_0);
+    func_002CAC30(g_00748938, g_00669DE8[0]);
     if (TWO_PLAYERS())
         func_002CAC30(g_0074898A, g_00669D60.players[1].data_0);
     func_003ACC90();
@@ -347,12 +385,12 @@ void func_0021C5F0(void)
     func_003AE420();
     func_003AC340();
 
-    for (player = 0; player < 2; player++) {
-        g_007494D8[player] = 0;
-        if (g_00669D60.players[player].active != 0 && g_00669D60.players[player].value_4 > 999) {
-            if (func_002F59A0(func_003620E0(0, func_00362320(player))) == 0) {
-                g_007494D8[player] = 1;
-                func_002F5930(func_003620E0(0, func_00362320(player)), 1);
+    for (q = 0; q < 2; q++) {
+        STATE_AT(int, 0x1BA8, q * 4) = 0;                /* g_007494D8 */
+        if (g_00669D60.players[q].active != 0 && g_00669D60.players[q].value_4 >= 1000) {
+            if (func_002F59A0(func_003620E0(0, func_00362320(q))) == 0) {
+                STATE_AT(int, 0x1BA8, q * 4) = 1;
+                func_002F5930(func_003620E0(0, func_00362320(q)), 1);
             }
         }
     }
@@ -361,7 +399,7 @@ void func_0021C5F0(void)
         u32 force = func_00327D50();
         total = 0;
         for (i = 0; i < g_00748F98; i++)
-            total += g_00749180[i];
+            total += STATE_AT(int, 0x1850, i * 4);            /* g_00749180 */
         func_002F90D0(force, (total + g_00749434) / 10);
     }
     func_003AD790();
@@ -385,7 +423,10 @@ void func_0021C5F0(void)
     switch (g_00669F70) {
     case 0:
         g_00747E90 = 1;
-        g_00747F30 = TWO_PLAYERS();
+        if (TWO_PLAYERS())
+            g_00747F30 = 1;
+        else
+            g_00747F30 = 0;
         func_0017E010(0x1A);
         break;
     case 1:
@@ -414,6 +455,9 @@ void func_0021C5F0(void)
         g_00747E90 = 0;
         g_00747F30 = 0;
         break;
+    case 8:
+    case 9:
+        break;
     }
 
     func_0021BFC0(0);
@@ -423,24 +467,26 @@ void func_0021C5F0(void)
         func_0021BFC0(1);
         func_0021A840(1);
     }
-    g_00748A30 = 0;
-    g_00748A34 = 0;
-    g_00748A38 = 0;
-    g_00748A3C = 0;
-    g_00748A40 = 0;
-    g_00748A44 = 0;
-    g_00748A48 = 0;
-    g_00748F18 = 0;
-    g_00748F0C = 0;
-    g_00748F14 = 0;
-    g_00748F6C = 0;
+    army = (ArmyPage *)&s_00748A30;
+    army->v[0] = 0;
+    army->v[1] = 0;
+    army->v[2] = 0;
+    army->v[3] = 0;
+    army->v[4] = 0;
+    army->step = 0;
+    army->blink = 0;
+    st = (OfficersPage *)g_00748D14;
+    st->step = 0;
+    st->count = 0;
+    st->army_level_up = 0;
+    st->blink = 0;
 
     /* The officers shown: those of side 0 (except a special one, see func_0036B940), then the
      * special officer of side 1. */
-    officer = func_0036B8C0(0);
+    special = func_0036B8C0(0);
     for (slot = 0; slot < 8; slot++) {
-        if ((officer != slot || func_0036B940(0, officer) == 0) && func_003620E0(0, slot) < 0x19F) {
-            ShownOfficer *e = &g_00748DC8[g_00748F0C];
+        if ((special != slot || func_0036B940(0, special) == 0) && (int)func_003620E0(0, slot) < 0x19F) {
+            e = &st->shown[st->count];
             e->side = 0;
             e->slot = slot;
             e->officer = func_003620E0(0, slot);
@@ -450,17 +496,17 @@ void func_0021C5F0(void)
             e->value_18 = func_0036BA20(0, slot);
             if (func_0036BA40(slot) == 2) {
                 e->value_1c = 1;
-                g_00748F14 = 1;
+                st->army_level_up = 1;
             } else {
                 e->value_1c = 0;
             }
             e->value_20 = 1;
-            g_00748F0C++;
+            st->count++;
         }
     }
     slot = func_0036B8C0(1);
     if (slot < 8 && func_0036B940(1, slot) != 0) {
-        ShownOfficer *e = &g_00748DC8[g_00748F0C];
+        e = &st->shown[st->count];
         e->side = 1;
         e->slot = slot;
         e->officer = func_003620E0(1, slot);
@@ -470,15 +516,15 @@ void func_0021C5F0(void)
         e->value_18 = func_0036BA20(1, slot);
         if (func_0036BA60(slot) == 2) {
             e->value_1c = 1;
-            g_00748F14 = 1;
+            st->army_level_up = 1;
         } else {
             e->value_1c = 0;
         }
         e->value_20 = 1;
-        g_00748F0C++;
+        st->count++;
     }
     g_00772A00 = 0;
-    g_00748F68 = 0;
+    st->at = 0;
     func_001B8F60(1, 6, 8);
 }
 
@@ -576,7 +622,7 @@ void func_0021A840(int player)
     r->stats[7] = func_003DCD00(player);
     r->stats[8] = func_003DCD30(player);
     ps = (void *)((u8 *)&g_00669D60 + player * 0x48);
-    func_002CA590(ps->p.data_0, (int *)(r->block_4c));
+    func_002CA590(ps->p.data_0, r->now);
     r->value_80 = ps->p.value_4;
     r->value_88 = ps->p.value_c;
     r->value_84 = g_00669F9C;
@@ -667,14 +713,19 @@ extern u8 g_00428B79[];                   /* default item records, 0x13 bytes pe
 extern u8 g_00748C30[];                   /* per player, 0x14 bytes: the item being offered */
 extern u8 g_00748C58[];                   /* per player, 0x14 bytes: the item it replaces */
 extern u8 g_007489DC[], g_007489F0[], g_00748AC8[];
-extern int g_00748FAC[2];
-extern u8 g_00748F70;
-extern int g_00747948;
+extern int g_00748FAC[];                  /* two words */
+extern int g_00747948[];
 extern int g_007729DC[];
 extern u8 g_00748A2C[];                   /* two bytes, not in $gp: +1 = g_00748A2D */
 #define g_00748A2D (g_00748A2C[1])
+#ifdef SW2E_PC
 extern int g_00669F6C;
-extern u8 g_006935DB_state;               /* message box 1 state (see scene_shop.c) */
+#else
+extern int g_00669F6C[];                  /* (not in $gp) */
+#define g_00669F6C (g_00669F6C[0])
+#endif
+extern u8 g_006935DB[];               /* message box 1 state (see scene_shop.c) */
+#define g_006935DB_state (g_006935DB[0])
 #ifdef SW2E_PC
 extern ps2ptr g_0043C31C_a;            /* "Saving here will update your per..." */
 #define g_0043C31C ((const char *)PS2_PTR(g_0043C31C_a))
@@ -793,128 +844,118 @@ int func_0021B640(void)
     return g_00749520[g_0074794C];
 }
 
-/* 0x0021B660, 0x3D8 bytes. Goes to page `page` of the results (0 summary ... 10 leaving), or
+/* 0x0021B660, 0x3D8 bytes, matching. Goes to page `page` of the results (0 summary ... 10 leaving), or
  * skips it when it has nothing to show, and starts the page's window (func_002857E0). */
 void func_0021B660(int page)
 {
-    int next = g_00747938;
+    int p = g_0074794C;
+    SkillList *rec = (SkillList *)((u8 *)&s_00747930 + p * 0x14C + 0x230);   /* g_00747B60[p] */
+    u8 *o = g_00748A8C;
 
     g_00772A00 = 1;
     switch (page) {
     case 0:
         g_00747938 = page;
         func_002857E0(10);
-        next = g_00747938;
         break;
     case 1:
         if (func_0021B380() == 0) {
             func_0021C090();
             func_0021B660(2);
-            next = g_00747938;
         } else {
             g_00747938 = page;
             func_002857E0(0x0B);
-            next = g_00747938;
         }
         break;
     case 2:
         g_00747938 = page;
         func_002857E0(0);
-        next = g_00747938;
         break;
     case 3:
-        if (func_0021AB90(g_0074794C) == 0) {
+        if (func_0021AB90(p) == 0) {
             func_0021B660(4);
-            next = g_00747938;
         } else {
             g_00747938 = page;
             func_002857E0(0x0D);
-            next = g_00747938;
         }
         break;
     case 4:
-        if (g_00747B60[g_0074794C].count == 0) {
+        if (rec->count == 0) {
             func_0021C0D0();
             func_0021C1D0();
             func_0021B660(5);
-            next = g_00747938;
         } else {
             g_00747938 = page;
             func_002857E0(9);
-            next = g_00747938;
         }
         break;
     case 5:
-        if (g_00748FAC[g_0074794C] == 0) {
-            if (g_0074794C == 1 && g_00748F98 == 2 && g_007489DC[0] == g_007489F0[0])
-                func_0011EB80(g_007489F0, g_007489DC, 0x14);
+        if (g_00748FAC[p] == 0) {
+            if (p == 1 && g_00748F98 == 2) {
+                u8 *src = (void *)&g_007489DC;
+                u8 *dst = (void *)&g_007489F0;
+
+                if (src[0] == dst[0])
+                    func_0011EB80(dst, src, 0x14);
+            }
             func_0021B660(7);
-            next = g_00747938;
         } else {
             func_002857E0(0x0F);
+            g_00747938 = page;
             g_00748F70 = 0;
             g_00748F71 = 0;
             g_00748F72 = 0;
             g_00748F73 = 0;
-            next = page;
         }
         break;
     case 6:
-        func_0011EB80(&g_007489DC[g_0074794C * 0x14], g_00748AC8, 0x14);
-        func_0019DDC0(&g_007489DC[g_0074794C * 0x14]);
+        func_0011EB80((u8 *)&s_00747930 + p * 0x14 + 0x10AC, o + 0x3C, 0x14);   /* g_007489DC[p], g_00748AC8 */
+        func_0019DDC0((u8 *)&s_00747930 + g_0074794C * 0x14 + 0x10AC);
         if (func_0021B530() == 0) {
             func_0021C280();
             func_0021B660(7);
-            next = g_00747938;
         } else {
             g_00747938 = page;
             func_002857E0(0x10);
-            next = g_00747938;
         }
         break;
     case 7:
         if (func_0021B640() == 0) {
             func_0021B660(8);
-            next = g_00747938;
         } else {
             func_0021C1F0();
             g_00747938 = page;
             func_002857E0(0x11);
-            next = g_00747938;
         }
         break;
     case 8:
-        if (!TWO_PLAYERS() || g_0074794C != 0) {
-            g_00747938 = page;
-            func_002857E0(0x12);
-            next = g_00747938;
-        } else {
+        if (TWO_PLAYERS() && p == 0) {
             g_00749528 = 1;
             func_0021B660(1);
-            next = g_00747938;
+        } else {
+            g_00747938 = page;
+            func_002857E0(0x12);
         }
         break;
     case 9:
         if (g_00748F84 == 1) {
             func_0017DF10();
-            next = page;
+            g_00747938 = page;
         } else if (g_00748F84 == 0) {
             func_0017DF10();
             func_0021B660(10);
-            next = g_00747938;
         }
         break;
     case 10:
-        next = page;
         if (g_00748F84 == 1 && func_0019FB90() != 0 &&
             (func_0036B2F0() != 0 || (g_00669F6C == 0 && g_0074952C != 0)))
             func_002EFB40();
+        g_00747938 = page;
         break;
     case 11:
-        next = page;
+        g_00747938 = page;
         break;
     }
-    g_00747938 = next;
     g_00747940 = 2;
 }
 
@@ -966,7 +1007,7 @@ void func_0021BC80(void)
     char text[256];
     int p = g_0074794C;
     SkillList *rec = (SkillList *)((u8 *)&s_00747930 + p * 0x14C + 0x230);   /* g_00747B60[p] */
-    u8 *sel = (u8 *)&s_00747930 + 0x10FC;                                    /* g_00748A2C, g_00748A2D */
+    struct { u8 shown, first; } *sel = (void *)((u8 *)&s_00747930 + 0x10FC); /* g_00748A2C, g_00748A2D */
 
     switch (g_00747934) {
     case 0: g_00747930 = 0; break;
@@ -983,14 +1024,14 @@ void func_0021BC80(void)
         func_0028C310();
         break;
     case 4:
-        sel[1] = 0;
+        sel->first = 0;
         g_007729DC[0] = p;
         if (rec->count == 1) {
-            sel[0] = 1;
-            sel[1] += 1;
+            sel->shown = 1;
+            sel->first += 1;
         } else {
-            sel[0] = 2;
-            sel[1] += 2;
+            sel->shown = 2;
+            sel->first += 2;
         }
         g_00747930 = 4;
         func_00289100();
@@ -1062,29 +1103,33 @@ extern u8 g_00748A04[];                   /* per player, 0x14 bytes: the item ke
 void func_002205E0(int player);
 void func_002206B0(int player);
 
+typedef struct { u8 rec[4][0x14]; u8 pad, at; } LastItem;
+typedef struct {
+    u8 head[0x1008];
+    LastItem player[2];                    /* g_00748938 */
+} LastItems;
+/* A player's offered item (g_007489DC) and kept item (g_00748A04), 2 x 0x14 bytes each. */
+typedef struct {
+    u8 head[0x10AC];
+    u8 offered[0x28];
+    u8 kept[0x28];
+} ItemPair;
+
 /* 0x0021BFC0, 0xD0 bytes. Copies player `player`'s last item (0x00748938 record, index at +0x51)
  * to the offered item (0x007489DC) and to the kept item (0x00748A04), the latter with its default
  * values when the item is known (func_0021A720). */
 void func_0021BFC0(int player)
 {
     u8 tmp[32];
-    u8 *src;
-    int k;
-    u8 *base;
-    u8 *offered;
-    u8 *r;
+    u8 *src = ((LastItems *)&s_00747930)->player[player].rec[((LastItem *)g_00748938)[player].at];
+    ItemPair *item = (ItemPair *)((u8 *)&s_00747930 + player * 0x14);
 
-    base = (u8 *)&s_00747930;
-    k = player * 0x52;
-    r = base + player * 0x14;
-    src = g_00748938[k + 0x51] * 0x14 + (base + k) + 0x1008;   /* g_00748938 record, its last item */
-    offered = r + 0x10AC;                                       /* g_007489DC[player] */
-    func_0011EB80(offered, src, 0x14);
+    func_0011EB80(item->offered, src, 0x14);
     if (func_003A02F0(src[0]) != 0) {
         func_0021A720(tmp, src[0]);
-        func_0011EB80(r + 0x10D4, tmp, 0x14);                   /* g_00748A04[player] */
+        func_0011EB80(item->kept, tmp, 0x14);
     } else {
-        func_0011EB80(r + 0x10D4, offered, 0x14);
+        func_0011EB80(item->kept, item->offered, 0x14);
     }
 }
 
@@ -1198,33 +1243,37 @@ void func_0021C280(void)
     }
 }
 
-/* 0x0021C390, 0x254 bytes. Saves the battle's results: the kept items (0x00748A04) into the item
+
+/* 0x0021C390, 0x254 bytes, matching. Saves the battle's results: the kept items (0x00748A04) into the item
  * records, unlocks officers (func_00328A00) of side 0 below 0x1C whose level is above 9 (in the
  * Empire game only when func_002FB2A0 agrees), records the best player's points for the scenario
  * (func_003A4DA0), then the offered items (0x007489DC). */
 void func_0021C390(void)
 {
-    int i, best, officer, points;
+    int best, k, officer, points;
+    PlayerIndex i;
+    u8 *item;
 
     for (i = 0; i < g_00748F98; i++) {
-        u8 *item = &g_00748A04[i * 0x14];
+        item = (u8 *)&s_00747930 + i * 0x14 + 0x10D4;      /* g_00748A04[i] */
         func_0019DDC0(item);
         func_0011EB80(func_00328B30(item[0]), item, 0x14);
     }
-    for (i = 0; i < 8; i++) {
-        officer = func_003620E0(0, i);
-        if (officer >= 0x1C)
-            continue;
-        if (g_00748F84 == 0) {
-            if (func_002F41E0(officer) > 9 && func_002FB2A0(func_002F4080(officer)) != 0)
-                func_00328A00(officer, 1);
-        } else if (g_00748F84 == 1 && func_002F41E0(officer) > 9) {
-            func_00328A00(officer, 1);
+    for (k = 0; k < 8; k++) {
+        officer = func_003620E0(0, k);
+        if (officer < 0x1C) {
+            if (g_00748F84 == 0) {
+                if (func_002F41E0(officer) >= 10 && func_002FB2A0(func_002F4080(officer)) != 0)
+                    func_00328A00(officer, 1);
+            } else if (g_00748F84 == 1) {
+                if (func_002F41E0(officer) >= 10)
+                    func_00328A00(officer, 1);
+            }
         }
     }
     best = 0;
     for (i = 0; i < g_00748F98; i++) {
-        points = g_00749110[func_00362320(i)] + g_0074941C;
+        points = ((int *)((u8 *)&s_00747930 + func_00362320(i) * 4))[0x5F8] - -g_0074941C;   /* g_00749110 (this form gives the original operand order) */
         if (best < points)
             best = points;
     }
@@ -1232,7 +1281,7 @@ void func_0021C390(void)
         best = 0xFFFF;
     func_003A4DA0(func_003623B0(), func_003635F0(), best, g_00748F94);
     for (i = 0; i < g_00748F98; i++) {
-        u8 *item = &g_007489DC[i * 0x14];
+        item = (u8 *)&s_00747930 + i * 0x14 + 0x10AC;      /* g_007489DC[i] */
         func_0019DDC0(item);
         func_0011EB80(func_00328B30(item[0]), item, 0x14);
     }
@@ -1395,11 +1444,6 @@ typedef struct {
 extern ItemChoice g_0074901C[2][6];
 extern u8 g_00428138[];                   /* base bonus of each kind */
 
-/* 0x0021E1F0, 0x234 bytes. Undoes the item screen's choices back to choice `count`: restarts from
- * the offered item and replays the first `count` choices (g_00748ADC: number of choices made,
- * then (choice, slot) pairs). */
-#pragma push
-#pragma opt_unroll_loops on
 /* Kind code of an item choice type: attributes 0-9 as they are, kinds 10-14 mapped, 15 kept. */
 static inline int choice_code(int type)
 {
@@ -1422,30 +1466,58 @@ static inline int choice_code(int type)
     return k;
 }
 
+/* An item record as the screen edits it (0x14 bytes). */
+typedef struct {
+    u8 item, kind;
+    u8 attribute[8], value[8];
+    u8 count;                              /* number of attributes */
+    u8 bonus;
+} ItemRecord;
+
+/* The item screen's object, at 0x00748A8C. */
+typedef struct {
+    u8 pad_0[0x12];
+    u8 total, now;                         /* +0x12 0x00748A9E: animation, busy while they differ */
+    u8 pad_14[4];
+    int mode;                              /* +0x18 0 choosing a choice, 1 choosing its slot */
+    int cursor;                            /* +0x1C choice (0-5), 6 = done */
+    int slot;                              /* +0x20 attribute slot (two columns) */
+    int unused[6];                         /* +0x24 choice not used yet */
+    ItemRecord rec;                        /* +0x3C g_00748AC8 */
+    int count;                             /* +0x50 g_00748ADC: choices made */
+    struct { int choice, slot; } made[6];  /* +0x54 */
+    int mark[8];                           /* +0x84 slot marks set by func_0021E430 */
+} ItemScreen;
+
+/* 0x0021E1F0, 0x234 bytes. Undoes the item screen's choices back to choice `count`: restarts from
+ * the offered item and replays the first `count` choices (g_00748ADC: number of choices made,
+ * then (choice, slot) pairs). */
+#pragma push
+#pragma opt_unroll_loops on
 void func_0021E1F0(int count)
 {
-    int *o = (int *)((u8 *)&s_00747930 + 0x115C);        /* g_00748A8C; g_00748AA4 at +0x18, g_00748AC8 at +0x3C, g_00748ADC at +0x50 */
-    u8 *rec = (u8 *)o + 0x3C;
-    int i;
+    ItemScreen *st = (ItemScreen *)((u8 *)&s_00747930 + 0x115C);     /* g_00748A8C */
+    ItemRecord *rec = &st->rec;
+    int i, choice;
+    ItemChoice *c;
 
-    if (count >= o[0x14])
+    if (count >= st->count)
         return;
-    o[0x14] = count;
-    func_0011EB80(rec, (u8 *)&s_00747930 + g_0074794C * 0x14 + 0x10AC, 0x14);   /* g_007489DC[player] */
-    for (i = 3; i < 9; i++)
-        o[6 + i] = 1;
+    st->count = count;
+    func_0011EB80(rec, ((ItemPair *)((u8 *)&s_00747930 + g_0074794C * 0x14))->offered, 0x14);
+    for (i = 0; i < 6; i++)
+        st->unused[i] = 1;
     for (i = 0; i < count; i++) {
-        int choice = o[0x15 + 2 * i];
-        ItemChoice *c = (ItemChoice *)((u8 *)&s_00747930 + *(volatile int *)&g_0074794C * 0x30 + choice * 8 + 0x16EC);   /* g_0074901C */
-
-        o[9 + choice] = 0;
+        choice = st->made[i].choice;
+        c = (ItemChoice *)((u8 *)&s_00747930 + *(volatile int *)&g_0074794C * 0x30 + choice * 8 + 0x16EC);   /* g_0074901C */
+        st->unused[choice] = 0;
         if (c->type >= 10 && c->type < 15) {
-            rec[1] = choice_code(c->type);
+            rec->kind = choice_code(c->type);
         } else if (c->type == 15) {
-            rec[0x13] = *(u8 *)&c->value - g_00426620[rec[0] + 0x1B18];   /* g_00428138 */
+            rec->bonus = *(u8 *)&c->value - (g_00426620 + rec->item)[0x1B18];   /* g_00428138 */
         } else {
-            rec[2 + o[0x16 + 2 * i]] = c->type;
-            rec[10 + o[0x16 + 2 * i]] = *(u8 *)&c->value;
+            rec->attribute[st->made[i].slot] = c->type;
+            rec->value[st->made[i].slot] = *(u8 *)&c->value;
         }
     }
 }
@@ -1458,16 +1530,19 @@ void func_0021E1F0(int count)
 #pragma opt_unroll_loops on
 int func_0021E430(u32 attribute)
 {
-    u8 *o = g_00748A8C;                /* g_00748AC8 at +0x3C, g_00748ADC at +0x50 */
-    int i, first_free = 8, first_marked = 8, marked = 0;
+    ItemScreen *st = (ItemScreen *)g_00748A8C;
+    ItemRecord *rec = &st->rec;
+    int first_free = 8, first_marked = 8;
+    int marked = 0;
+    int i;
 
-    for (i = 0; i < (o + 0x3C)[0x12]; i++) {
-        ((int *)o)[0x21 + i] = 0;
-        if ((o + 0x3C)[2 + i] >= 10) {
+    for (i = 0; i < rec->count; i++) {
+        st->mark[i] = 0;
+        if (rec->attribute[i] >= 10) {
             if (i < first_free)
                 first_free = i;
-        } else if (attribute == (o + 0x3C)[2 + i]) {
-            ((int *)o)[0x21 + i] = 1;
+        } else if (rec->attribute[i] == attribute) {
+            st->mark[i] = 1;
             if (i < first_marked)
                 first_marked = i;
             marked++;
@@ -1475,7 +1550,7 @@ int func_0021E430(u32 attribute)
     }
     if (marked < 3) {
         for (i = 0; i < 8; i++)
-            ((int *)o)[0x21 + i] = 1;
+            st->mark[i] = 1;
         if (first_free == 8)
             first_free = 0;
         first_marked = first_free;
@@ -1486,11 +1561,15 @@ int func_0021E430(u32 attribute)
 
 /* Controllers (see scene_shop.c): 0x88 bytes each at 0x00500700. */
 extern u8 g_00500700_pads[];
-#define PAD_READY(n) ((g_00500700_pads[(n) * 0x88 + 0x64] & 1) ? \
-                      (g_00500700_pads[(n) * 0x88 + 0x65] & 1) == 1 : 0)
-#define PAD_PRESSED(n) (*(unsigned short *)&g_00500700_pads[(n) * 0x88 + 0x4C])
+typedef struct { u8 b0[0x64]; u8 r64, r65; u8 b1[0x22]; } PadRec;
+#define PAD_READY(n) ((((PadRec *)g_00500700_pads)[n].r64 & 1) ? (((PadRec *)g_00500700_pads)[n].r65 & 1) == 1 : 0)
+extern u8 g_0050074C[], g_0050074E[];     /* pressed and repeating buttons */
+#define PAD_PRESSED(n) (*(unsigned short *)(g_0050074C + (n) * 0x88))
+#define PAD_NOW(n) ((unsigned short)(PAD_READY(n) ? PAD_PRESSED(n) : 0))
 
 extern u8 g_006934B4_answers[];           /* message box answers, 0x128 bytes per box */
+extern u8 g_0068F3E0[];                   /* the message boxes' object: answers at +0x40D4 */
+#define BOX_ANSWER(box) (((u8 (*)[0x128])g_0068F3E0)[box][0x40D4])
 #ifdef SW2E_PC
 extern ps2ptr g_004563A0_a;            /* "This weapon's data will be saved..." */
 #define g_004563A0 ((const char *)PS2_PTR(g_004563A0_a))
@@ -1502,42 +1581,43 @@ extern const char *g_004563A0[];
 #define g_004563A0_SET(v) (g_004563A0 = (v))
 #endif
 
-/* 0x0021ED70, 0x1D4 bytes. Item screen, "keep which one" step (controller `pad`, open box `box`):
+/* 0x0021ED70, 0x1D4 bytes, matching. Item screen, "keep which one" step (controller `pad`, open box `box`):
  * a "yes" in the question box keeps the choice and moves on (page 7); OK asks to confirm, Up or
  * Down switches between the new and the old item (g_00748CB0). Returns 1 while a box is busy. */
 int func_0021ED70(int pad, int box)
 {
-    unsigned short pressed = PAD_READY(pad) ? PAD_PRESSED(pad) : 0;
     char text[256];
-    char answer;
+    int *w = g_00748CAC;               /* step, item kept (g_00748CB0) */
+    int pressed = PAD_NOW(pad);
+    int answer;
 
-    if (g_00748CAC[0] == 0)
-        g_00748CAC[0] = 1;
-    if (g_00748CAC[0] != 1)
-        return 0;
-    answer = box == 5 ? 0 : (char)g_006934B4_answers[box * 0x128];
-    if (box == 1) {
-        if (answer == 4) {
-            func_0021C280();
-            func_0021B660(7);
+    if (w[0] == 0)
+        w[0] = 1;
+    if (w[0] == 1) {
+        answer = box == 5 ? 0 : BOX_ANSWER(box);
+        if (box == 1) {
+            if (answer == 4) {
+                func_0021C280();
+                func_0021B660(7);
+            }
+            return 1;
         }
-        return 1;
-    }
-    if (pressed & 0x40) {
-        func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-        func_001204B0(text, g_004563A0);
-        func_001B8BF0();
-        func_001AEDE0(1, 0x96);
-        func_001AE9F0(1, text, 1);
-        func_001AFC70(1, pad);
-        return 1;
-    }
-    if (pressed & 0x5000) {
-        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-        if (g_00748CB0 == 0)
-            g_00748CB0 = 1;
-        else if (g_00748CB0 == 1)
-            g_00748CB0 = 0;
+        if (pressed & 0x40) {
+            func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_001204B0(text, g_004563A0);
+            func_001B8BF0();
+            func_001AEDE0(1, 0x96);
+            func_001AE9F0(1, text, 1);
+            func_001AFC70(1, pad);
+            return 1;
+        }
+        if (pressed & 0x5000) {
+            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            if (w[1] == 0)
+                w[1] = 1;
+            else if (w[1] == 1)
+                w[1] = 0;
+        }
     }
     return 0;
 }
@@ -1724,11 +1804,26 @@ void func_00220150(void)
     }
     func_00285D50(g_00747950, g_00747934, g_005BD724[4], 0);
 }
-extern u8 g_006934B3_state;               /* message box 0 state */
-extern u8 g_0069395E_state;               /* box 1 open when neither 0 nor 0xFF */
+extern u8 g_006934B3[];               /* message box 0 state */
+#define g_006934B3_state (g_006934B3[0])
+extern u8 g_0069395E[];                   /* box 1 open when neither 0 nor 0xFF (not in $gp) */
+#define g_0069395E_state (g_0069395E[0])
+static inline int box1_open(void)
+{
+    if (g_0069395E_state == 0 || g_0069395E_state == 0xFF)
+        return 0;
+    return 1;
+}
+#define BOX1_OPEN() box1_open()
 
-extern int g_00747970;                    /* frames before leaving */
-extern u8 *g_005BA6A0_bases;              /* sc_ubase.c records, 0x2C bytes (see MISC.md 0051) */
+extern int g_00747970[];                    /* frames before leaving */
+#ifndef SW2E_PC
+extern u8 *g_005BA6A0[];                     /* (not in $gp) */
+#define g_005BA6A0_bases (g_005BA6A0[0])
+#else
+extern ps2ptr g_005BA6A0_a;               /* sc_ubase.c records, 0x2C bytes (see MISC.md 0051) */
+#define g_005BA6A0_bases ((u8 *)PS2_PTR(g_005BA6A0_a))
+#endif
 #ifdef SW2E_PC
 extern ps2ptr g_00456318_a;            /* "... %s ... %s" (item earned) */
 #define g_00456318 ((const char *)PS2_PTR(g_00456318_a))
@@ -1742,7 +1837,7 @@ extern const char *g_00456318[];
 extern const char *g_0042DC10[];          /* item names ("Cross Spear"...) */
 
 int func_0021D0D0(int pad, int box);
-int func_0021D6A0(int pad);
+int func_0021D6A0(int pad, int box);
 int func_0021E520(int pad);
 int func_0021EF50(int pad);
 int func_003F13E0(void);
@@ -1750,15 +1845,23 @@ void func_00288990(void);
 void func_002DBA90(void);
 void func_002D8060(int value);
 
-/* Which message box is open (0, 1, or 5 for none), as the scene tests it. */
-static int open_box(void)
+
+/* Box 0 / box 1 on screen (states 1 and 8). */
+static inline int box0_shown(void)
 {
-    if (g_006934B3_state != 0)
-        return 0;
-    if (g_006935DB_state != 0)
+    if (g_006934B3_state == 1 || g_006934B3_state == 8)
         return 1;
-    return 5;
+    return 0;
 }
+static inline int box1_shown(void)
+{
+    if (g_006935DB_state == 1 || g_006935DB_state == 8)
+        return 1;
+    return 0;
+}
+
+/* The object seen by the item list loop of func_0021F680. */
+
 
 /* 0x0021F680, 0xAB4 bytes. Scene update. g_00747940 is the window phase: 0 in use (runs the
  * shown page's handler), 2 closing then fade (6), 3/4 opening, 5 waits for box 1 then opens the
@@ -1766,39 +1869,91 @@ static int open_box(void)
  * controller is used for player 2's pages. */
 int func_0021F680(void)
 {
-    int player = g_0074794C;
-    int box, pad = 0, item;
-    unsigned short pressed;
+    u8 *page = g_00748A2C;                          /* skills shown now, and up to now */
+    u8 *hist = g_00748CB4;
+    SkillList *skills = (SkillList *)((u8 *)&s_00747930 + g_0074794C * 0x14C + 0x230);   /* g_00747B60[] */
+    int box = 5;                                    /* message box open: 0, 1, or 5 for none */
+    int pressed, pad, item, answer;
+    u8 *rec, *first, *base;
+    int id, r, left;
+    PlayerIndex i;
+    LastItem *last;
     char text[256], name[32];
-    u8 *last = &g_00748938[player * 0x52 + g_00748938[player * 0x52 + 0x51] * 0x14];
 
-    item = func_002F57A0(last[0]);
-    if (g_00748FA4[player] == 0x1A)
+    last = &((LastItems *)&s_00747930)->player[g_0074794C];
+    item = func_002F57A0(last->rec[last->at][0]);
+    if (g_00748FA4[g_0074794C] == 0x1A)
         item = 0x78;
     else
         item = item * 4 + 3;
-    if (player == 0 || g_00747934 == 0 || g_00747934 == 8)
+    if (g_0074794C == 0 || g_00747934 == 0 || g_00747934 == 8)
         pad = 0;
-    else if (player == 1)
+    else if (g_0074794C == 1)
         pad = 1;
-    pressed = PAD_READY(pad) ? PAD_PRESSED(pad) : 0;
-    box = open_box();
+    pressed = PAD_NOW(pad);
+    if (g_0068F3E0[0x40D3] != 0)
+        box = 0;
+    else if (g_0068F3E0[0x128 + 0x40D3] != 0)
+        box = 1;
     g_0074796C++;
 
     switch (g_00747940) {
+    case 7:
+        g_00747940 = 5;
+        return 1;
+    case 5:
+        if (BOX1_OPEN() == 0) {
+            func_0021BC80();
+            g_00747940 = 0;
+        }
+        return 1;
     case 0:
         if (g_007729FC == 0) {
             g_00747940 = 1;
         } else if (g_00748F80 != 0 && (pressed & 0x40)) {
             g_00748F80 = 0;
             func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
-            func_002872E0(PS2_ADDR(&g_00747DF8[player]), g_0074794C);
+            func_002872E0(PS2_ADDR((u8 *)&s_00747930 + g_0074794C * 0xA0 + 0x4C8), g_0074794C);
         }
         if (g_00747930 == 4 && (pressed & 0x40) && g_007729FC != 0) {
             func_0028A3D0();
             g_00747940 = 1;
         }
-        break;
+        return 1;
+    case 3:
+        if (g_007729FC == 0)
+            g_00747940 = 1;
+        return 1;
+    case 4:
+        if (g_007729FC == 0) {
+            if (g_00747934 == 5)
+                func_002857E0(4);
+            g_00747940 = 3;
+        }
+        return 1;
+    case 2:
+        if (g_007729FC == 0) {
+            if (g_00747970[0] != 0) {
+                g_00747970[0]--;
+            } else {
+                func_001B8F60(0, 6, 8);
+                g_00747940 = 6;
+            }
+        }
+        return 1;
+    case 6:
+        if (box0_shown())
+            return 1;
+        if (box1_shown())
+            return 1;
+        if (BOX1_OPEN() == 0) {
+            func_0021BA40();
+            if (g_00747934 == 6)
+                func_003F1070(8);
+            g_00747940 = 5;
+            func_001B8F60(1, 6, 8);
+        }
+        return 1;
     default:
         if (func_003F13E0() != 0)
             return 0;
@@ -1806,27 +1961,26 @@ int func_0021F680(void)
         case 0:
             func_0021D0D0(pad, box);
             return 1;
-        case 1: {                                   /* an item was earned */
-            char answer = box == 5 ? 0 : (char)g_006934B4_answers[box * 0x128];
-            if (box != 0) {
-                u8 *base = &g_005BA6A0_bases[func_00362160(0, func_00362320(player)) * 0x2C];
-                func_001204B0(text, g_00456318,
-                              func_0019B170(name, ((u16 *)base)[0], ((u16 *)base)[1]),
-                              g_0042DC10[item]);
-                func_001B8BF0();
-                func_001AEDE0(0, 300);
-                func_001AE9F0(0, text, 1);
-                func_001AFC70(0, pad);
+        case 1:                                     /* an item was earned */
+            answer = box == 5 ? 0 : BOX_ANSWER(box);
+            if (box == 0) {
+                if (answer == 1) {
+                    func_0021C090();
+                    func_0021B660(2);
+                }
                 return 1;
             }
-            if (answer == 1) {
-                func_0021C090();
-                func_0021B660(2);
-            }
+            base = &g_005BA6A0_bases[func_00362160(0, func_00362320(g_0074794C)) * 0x2C];
+            func_001204B0(text, g_00456318,
+                          func_0019B170(name, ((u16 *)base)[0], ((u16 *)base)[1]),
+                          g_0042DC10[item]);
+            func_001B8BF0();
+            func_001AEDE0(0, 300);
+            func_001AE9F0(0, text, 1);
+            func_001AFC70(0, pad);
             return 1;
-        }
         case 2:
-            func_0021D6A0(pad);
+            func_0021D6A0(pad, box);
             return 1;
         case 3:
             if (box == 0)
@@ -1838,29 +1992,29 @@ int func_0021F680(void)
             break;
         case 4:                                     /* skills, two at a time */
             if (pressed & 0x40) {
-                if (g_007729FC == 0) {
-                    int left = g_00747B60[player].count - g_00748A2D;
+                if (g_007729FC != 0) {
+                    func_0028A3D0();
+                    func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                } else {
+                    left = skills->count - page[1];
                     if (left == 0) {
                         func_0021C0D0();
                         func_0021C1D0();
                         func_0021B660(5);
                         func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
                     } else if (left == 1) {
-                        g_00748A2C[0] = 1;
-                        g_00748A2D++;
+                        page[0] = 1;
+                        page[1]++;
                         func_00288990();
                         func_00289100();
                         func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
                     } else if (left > 1) {
-                        g_00748A2D += 2;
-                        g_00748A2C[0] = 2;
+                        page[0] = 2;
+                        page[1] += 2;
                         func_00288990();
                         func_00289100();
                         func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
                     }
-                } else {
-                    func_0028A3D0();
-                    func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
                 }
             }
             break;
@@ -1871,7 +2025,7 @@ int func_0021F680(void)
             func_0021ED70(pad, box);
             return 1;
         case 7:
-            if (func_003DFAB0(g_00748CB4, pad) != 0) {
+            if (func_003DFAB0(hist, pad) != 0) {
                 func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
                 func_0021B660(8);
             }
@@ -1880,46 +2034,30 @@ int func_0021F680(void)
             func_0021EF50(pad);
             break;
         case 9:                                     /* save? */
-            if (g_00747948 == 1) {
-                int r = func_002DAC30();
-                if (r == 2) {
-                    func_002D8160();
-                    func_001204B0(text, g_0043C31C);
-                    func_001B8BF0();
-                    func_001AE9F0(1, text, 1);
-                    func_001AFC50(1);
-                    g_006935DB_state = 5;
-                    g_00747948 = 0;
-                } else if (r == 1) {
-                    g_0074952C = 1;
-                    func_002D8160();
-                    func_0021B660(10);
-                }
-            } else if (g_00747948 == 0) {
-                char answer = box == 5 ? 0 : (char)g_006934B4_answers[box * 0x128];
+            switch (g_00747948[0]) {
+            case 0:
+                answer = box == 5 ? 0 : BOX_ANSWER(box);
                 if (box == 1) {
-                    if (answer == 4) {                  /* yes: save */
+                    if (answer == 4) {              /* yes: save */
                         func_002DBA90();
                         func_002D8060(0);
-                        g_00747948 = 1;
-                    } else if (answer == 5) {           /* no: keep the items, leave */
-                        int i, prev = 0;
-                        u8 *first = 0;
+                        g_00747948[0] = 1;
+                    } else if (answer == 5) {       /* no: keep the items, leave */
                         for (i = 0; i < g_00748F98; i++) {
-                            u8 *rec = &g_00748938[i * 0x52 + g_00748938[i * 0x52 + 0x51] * 0x14];
+                            LastItems *e = (LastItems *)((u8 *)&s_00747930 + i * sizeof(LastItem));
+                            u8 at = e->player[0].at;
                             if (i == 0) {
-                                first = rec;
-                                func_0011EB80(func_00328B30(rec[0]), rec, 0x14);
-                                func_003A3CE0(rec[0]);
-                                prev = rec[0];
+                                first = e->player[0].rec[at];
+                                id = first[0];
+                                func_0011EB80(func_00328B30(id), first, 0x14);
                             } else if (i == 1) {
-                                if (first[0] != rec[0]) {
-                                    func_0011EB80(func_00328B30(rec[0]), rec, 0x14);
-                                    func_003A3CE0(rec[0]);
-                                }
-                            } else {
-                                func_003A3CE0(prev);
+                                rec = e->player[0].rec[at];
+                                if (first[0] == rec[0])
+                                    continue;
+                                id = rec[0];
+                                func_0011EB80(func_00328B30(id), rec, 0x14);
                             }
+                            func_003A3CE0(id);
                         }
                         func_0021B660(10);
                     }
@@ -1929,52 +2067,37 @@ int func_0021F680(void)
                     func_001AE9F0(1, text, 1);
                     func_001AFC50(1);
                     g_006935DB_state = 5;
-                    g_00747948 = 0;
+                    g_00747948[0] = 0;
                 }
+                break;
+            case 1:
+                r = func_002DAC30();
+                switch (r) {
+                case 0:
+                    break;
+                case 1:
+                    g_0074952C = 1;
+                    func_002D8160();
+                    func_0021B660(10);
+                    break;
+                case 2:
+                    func_002D8160();
+                    func_001204B0(text, g_0043C31C);
+                    func_001B8BF0();
+                    func_001AE9F0(1, text, 1);
+                    func_001AFC50(1);
+                    g_006935DB_state = 5;
+                    g_00747948[0] = 0;
+                    break;
+                }
+                break;
+            case 2:
+                break;
             }
             break;
+        case 10:
+            break;
         }
-        break;
-    case 2:
-        if (g_007729FC == 0) {
-            if (g_00747970 == 0) {
-                func_001B8F60(0, 6, 8);
-                g_00747940 = 6;
-            } else {
-                g_00747970--;
-            }
-        }
-        break;
-    case 3:
-        if (g_007729FC == 0)
-            g_00747940 = 1;
-        break;
-    case 4:
-        if (g_007729FC == 0) {
-            if (g_00747934 == 5)
-                func_002857E0(4);
-            g_00747940 = 3;
-        }
-        break;
-    case 5:
-        if (g_0069395E_state == 0 || g_0069395E_state == 0xFF) {
-            func_0021BC80();
-            g_00747940 = 0;
-        }
-        break;
-    case 6:
-        if (g_006934B3_state != 1 && g_006934B3_state != 8 &&
-            g_006935DB_state != 1 && g_006935DB_state != 8 &&
-            (g_0069395E_state == 0 || g_0069395E_state == 0xFF)) {
-            func_0021BA40();
-            if (g_00747934 == 6)
-                func_003F1070(8);
-            g_00747940 = 5;
-            func_001B8F60(1, 6, 8);
-        }
-        break;
-    case 7:
-        g_00747940 = 5;
         break;
     }
     return 1;
@@ -1982,9 +2105,16 @@ int func_0021F680(void)
 
 /* ---- Counting pages: numbers that count up by 8 a frame, with a tick sound every other frame - */
 
-#define PAD_REPEAT(n) (*(unsigned short *)&g_00500700_pads[(n) * 0x88 + 0x4E])
+#define PAD_REPEAT(n) (*(unsigned short *)&g_0050074E[(n) * 0x88])
 
+#ifdef SW2E_PC
 extern int g_00749410, g_00749414, g_00749418;   /* army page targets (0x00749414 negated) */
+#else
+extern int g_00749410[], g_00749414[], g_00749418[];   /* (not in $gp) */
+#define g_00749410 (g_00749410[0])
+#define g_00749414 (g_00749414[0])
+#define g_00749418 (g_00749418[0])
+#endif
 #ifdef SW2E_PC
 extern ps2ptr g_0044D990_a;            /* "Your army has earned no experience..." */
 #define g_0044D990 ((const char *)PS2_PTR(g_0044D990_a))
@@ -1997,30 +2127,33 @@ extern const char *g_0044D990[];
 #endif
 
 /* One counting step: `value` goes up by 8 towards `target`, with a tick sound on odd frames
- * (`blink`). Sets `counting` to 0 once it got there. */
-#define COUNT_UP(counting, value, target, blink)                        \
+ * (`blink`). */
+#define COUNT_STEP(value, target, blink)                                \
     do {                                                                \
-        (counting) = (value) < (target);                                \
-        if (counting) {                                                 \
-            if (((blink) & 1) == 1)                                     \
+        if ((blink) % 2 == 1)                                           \
             func_0023AD10(3, 0, 0x2CDC, 0x2CDC, 0x1000);                \
-            (value) += 8;                                               \
-            if ((value) > (target))                                     \
-            (value) = (target);                                         \
-            (blink) = ((blink) + 1) & 1;                                \
-        }                                                               \
+        (value) = (value) + 8 > (target) ? (target) : (value) + 8;      \
+        (blink) = ((blink) + 1) % 2;                                    \
     } while (0)
 
-/* 0x0021D0D0, 0x5CC bytes. Army experience page (controller `pad`, open box `box`): without
+/* A word of the scene's state (0x00747930, one object in the original) by its address. */
+#define STATE_INT(a) (*(int *)((u8 *)&s_00747930 + ((a) - 0x00747930)))
+#define STATE_INTS(a) ((int *)((u8 *)&s_00747930 + ((a) - 0x00747930)))
+
+/* 0x0021D0D0, 0x5CC bytes, matching. Army experience page (controller `pad`, open box `box`): without
  * results (func_0036B260) shows "no experience" in box 0 and moves on (page 1) on its answer;
  * otherwise counts up five values one after another (g_00748A44 is the one counting; the 4th is
  * skipped when g_00669DB8 is set). OK shows them all at once, then moves on. */
 int func_0021D0D0(int pad, int box)
 {
-    unsigned short pressed = PAD_READY(pad) ? PAD_PRESSED(pad) : 0;
-    int counting;
     char text[256];
-    char answer = box == 5 ? 0 : (char)g_006934B4_answers[box * 0x128];
+    struct {
+        int v[5];                          /* 0x00748A30 */
+        int step;                          /* 0x00748A44 */
+        u8 blink;                          /* 0x00748A48 */
+    } *st = (void *)&s_00748A30;
+    int pressed = PAD_NOW(pad);
+    int answer = box == 5 ? 0 : BOX_ANSWER(box);
 
     if (func_0036B260() == 0) {
         if (box == 0) {
@@ -2035,54 +2168,59 @@ int func_0021D0D0(int pad, int box)
         return 1;
     }
     if (func_0036B260() != 0) {
-        switch (g_00748A44) {
+        switch (st->step) {
         case 0:
-            COUNT_UP(counting, g_00748A30, g_00749410, g_00748A48);
-            if (!counting) {
-                g_00748A44 = 1;
-                g_00748A48 = 0;
+            if (st->v[0] >= g_00749410) {
+                st->step = 1;
+                st->blink = 0;
+            } else {
+                COUNT_STEP(st->v[0], g_00749410, st->blink);
             }
             break;
         case 1:
-            COUNT_UP(counting, g_00748A34, -g_00749414, g_00748A48);
-            if (!counting) {
-                g_00748A44 = 2;
-                g_00748A48 = 0;
+            if (st->v[1] >= -g_00749414) {
+                st->step = 2;
+                st->blink = 0;
+            } else {
+                COUNT_STEP(st->v[1], -g_00749414, st->blink);
             }
             break;
         case 2:
-            COUNT_UP(counting, g_00748A38, g_00749418, g_00748A48);
-            if (!counting) {
-                g_00748A44 = 3;
-                g_00748A48 = 0;
+            if (st->v[2] >= g_00749418) {
+                st->step = 3;
+                st->blink = 0;
+            } else {
+                COUNT_STEP(st->v[2], g_00749418, st->blink);
             }
             break;
         case 3:
-            COUNT_UP(counting, g_00748A3C, g_0074941C, g_00748A48);
-            if (!counting) {
+            if (st->v[3] >= g_0074941C) {
                 if (g_00669DB8 == 0) {
-                    g_00748A44 = 4;
-                    g_00748A48 = 0;
+                    st->step = 4;
+                    st->blink = 0;
                 } else {
-                    g_00748A44 = 5;
+                    st->step = 5;
                 }
+            } else {
+                COUNT_STEP(st->v[3], g_0074941C, st->blink);
             }
             break;
         case 4:
-            COUNT_UP(counting, g_00748A40, g_00749434, g_00748A48);
-            if (!counting)
-                g_00748A44 = 5;
+            if (st->v[4] >= g_00749434)
+                st->step = 5;
+            else
+                COUNT_STEP(st->v[4], g_00749434, st->blink);
             break;
         }
         if (pressed & 0x40) {
-            if (g_00748A44 < 5) {
+            if (st->step < 5) {
                 func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-                g_00748A30 = g_00749410;
-                g_00748A44 = 5;
-                g_00748A34 = -g_00749414;
-                g_00748A38 = g_00749418;
-                g_00748A3C = g_0074941C;
-                g_00748A40 = g_00749434;
+                st->v[0] = g_00749410;
+                st->v[1] = -g_00749414;
+                st->v[2] = g_00749418;
+                st->v[3] = g_0074941C;
+                st->v[4] = g_00749434;
+                st->step = 5;
             } else {
                 func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
                 func_0021B660(1);
@@ -2092,149 +2230,157 @@ int func_0021D0D0(int pad, int box)
     return 0;
 }
 
-/* The officer results page's counters, in g_00748A60. */
-#define PB_COUNT0  (g_00748A60[0])         /* 0x00748A60 */
-#define PB_COUNT1  (g_00748A60[1])
-#define PB_COUNT2  (g_00748A60[2])
-#define PB_COUNT3  (g_00748A60[3])
-#define PB_COUNT5  (g_00748A60[5])         /* 0x00748A74: points */
-#define PB_COUNT6  (g_00748A60[6])         /* 0x00748A78: gold */
-#define PB_PHASE   (g_00748A60[7])         /* 0x00748A7C */
-#define PB_BLINK   (g_00748A60[8])         /* 0x00748A80 (read as a byte) */
-#define PB_WAIT    (g_00748A60[9])         /* 0x00748A84 */
-#define PB_LEVEL   (g_00748A60[10])        /* 0x00748A88: experience shown */
+/* The officer results page's counters, in the object at 0x00748A4C. */
+typedef struct {
+    u8 head[0x14];
+    int count[7];                          /* +0x14 0x00748A60 (count[5] points, count[6] gold) */
+    int phase;                             /* +0x30 0x00748A7C */
+    u8 blink;                              /* +0x34 0x00748A80 */
+    u8 pad_35[3];
+    int wait;                              /* +0x38 0x00748A84 */
+    int level;                             /* +0x3C 0x00748A88: experience shown */
+} ResultsPage;
 
 /* Per officer slot targets of the officer results page. */
-extern int g_0074907C[], g_007490A0[], g_007490C4, g_007490C8[];
+extern int g_0074907C[], g_007490A0[], g_007490C4[], g_007490C8[];
 
 /* The level gauge (0x00772674): two bytes of colour, a byte and a word. */
 extern struct {
     u8 a, b, c, pad;
     int d;
-} g_00772674_gauge;
-#define SET_GAUGE(x) (g_00772674_gauge.a = (x), g_00772674_gauge.b = (x), \
-                      g_00772674_gauge.c = 0, g_00772674_gauge.d = 0)
+} g_00772674_gauge[];
+#define SET_GAUGE(x) (g_00772674_gauge[0].a = (x), g_00772674_gauge[0].b = (x), \
+                      g_00772674_gauge[0].c = 0, g_00772674_gauge[0].d = 0)
 
 int func_002861B0(void);
 
-/* 0x0021D6A0, 0xB50 bytes. Officer results page: counts up the officer's values (phases 0-5),
+/* 0x0021D6A0, 0xB50 bytes, matching. Officer results page: counts up the officer's values (phases 0-5),
  * runs an animation (6, 7), then on OK either shows a level-up (9 waits for box 1, 10 counts the
  * experience) or stores the skills and opens the skills page (3). OK during the counts shows
  * every value. */
-int func_0021D6A0(int pad)
-{
-    unsigned short pressed = PAD_READY(pad) ? PAD_PRESSED(pad) : 0;
-    int target, counting;
+#define PB_SKILLS(p) ((SkillEntry *)((u8 *)&s_00747930 + (p) * 0x14C + 0x230))   /* g_00747B60[p].entries */
 
-    switch (PB_PHASE) {
+int func_0021D6A0(int pad, int box)   /* `box` is passed but not read */
+{
+    ResultsPage *st = (ResultsPage *)g_00748A4C;
+    int pressed = PAD_NOW(pad);
+
+    switch (st->phase) {
     case 0:
-        COUNT_UP(counting, PB_COUNT0, g_0074907C[func_00362320(g_0074794C)], PB_BLINK);
-        if (!counting) {
-            PB_BLINK = 0;
-            PB_PHASE = 1;
+        if (st->count[0] >= g_0074907C[func_00362320(g_0074794C)]) {
+            st->blink = 0;
+            st->phase = 1;
+        } else {
+            COUNT_STEP(st->count[0], g_0074907C[func_00362320(g_0074794C)], st->blink);
         }
         break;
     case 1:
-        COUNT_UP(counting, PB_COUNT1, g_007490A0[func_00362320(g_0074794C)], PB_BLINK);
-        if (!counting) {
-            PB_BLINK = 0;
-            PB_PHASE = 2;
+        if (st->count[1] >= g_007490A0[func_00362320(g_0074794C)]) {
+            st->blink = 0;
+            st->phase = 2;
+        } else {
+            COUNT_STEP(st->count[1], g_007490A0[func_00362320(g_0074794C)], st->blink);
         }
         break;
     case 2:
-        COUNT_UP(counting, PB_COUNT2, g_007490C4, PB_BLINK);
-        if (!counting) {
-            PB_BLINK = 0;
-            PB_PHASE = 3;
+        if (st->count[2] >= g_007490C4[0]) {
+            st->blink = 0;
+            st->phase = 3;
+        } else {
+            COUNT_STEP(st->count[2], g_007490C4[0], st->blink);
         }
         break;
     case 3:
-        COUNT_UP(counting, PB_COUNT3, g_007490C8[func_00362320(g_0074794C)], PB_BLINK);
-        if (!counting) {
-            PB_BLINK = 0;
-            PB_PHASE = 4;
+        if (st->count[3] >= g_007490C8[func_00362320(g_0074794C)]) {
+            st->blink = 0;
+            st->phase = 4;
+        } else {
+            COUNT_STEP(st->count[3], g_007490C8[func_00362320(g_0074794C)], st->blink);
         }
         break;
     case 4:
-        COUNT_UP(counting, PB_COUNT5, g_00749110[func_00362320(g_0074794C)] + g_0074941C, PB_BLINK);
-        if (!counting) {
+        if (st->count[5] >= g_00749110[func_00362320(g_0074794C)] - -g_0074941C) {
             if (g_00669DB8 == 0)
-                PB_PHASE = 5;
+                st->phase = 5;
             else
-                PB_PHASE = 6;
-            PB_BLINK = 0;
+                st->phase = 6;
+            st->blink = 0;
+        } else {
+            COUNT_STEP(st->count[5], g_00749110[func_00362320(g_0074794C)] - -g_0074941C, st->blink);
         }
         break;
     case 5:
-        COUNT_UP(counting, PB_COUNT6, g_00749180[g_0074794C], PB_BLINK);
-        if (!counting) {
-            PB_BLINK = 0;
-            PB_PHASE = 6;
+        if (st->count[6] >= g_00749180[g_0074794C]) {
+            st->blink = 0;
+            st->phase = 6;
+        } else {
+            COUNT_STEP(st->count[6], g_00749180[g_0074794C], st->blink);
         }
         break;
     case 6:
-        PB_PHASE = 7;
+        st->phase = 7;
         func_002868F0();
         break;
     case 7:
         if (func_002861B0() != 0)
-            PB_PHASE = 8;
+            st->phase = 8;
         break;
     case 9:
-        if (PB_WAIT == 0) {
-            if (g_0069395E_state == 0 || g_0069395E_state == 0xFF) {
+        if (st->wait == 0) {
+            if (BOX1_OPEN() == 0) {
                 func_001B8F60(1, 6, 8);
-                PB_WAIT = 1;
+                st->wait = 1;
             }
-        } else if (g_0069395E_state == 0 || g_0069395E_state == 0xFF) {
-            PB_PHASE = 10;
+        } else {
+            if (BOX1_OPEN() == 0)
+                st->phase = 10;
         }
         break;
     case 10:
-        target = func_002F34E0(g_00748FA4[g_0074794C]);
-        COUNT_UP(counting, PB_LEVEL, target, PB_BLINK);
-        if (!counting) {
+        if (st->level >= (int)func_002F34E0(g_00748FA4[g_0074794C])) {
             SET_GAUGE(0x40);
             func_0028C310();
-            PB_PHASE = 11;
+            st->phase = 11;
+        } else {
+            COUNT_STEP(st->level, (int)func_002F34E0(g_00748FA4[g_0074794C]), st->blink);
         }
         break;
     }
 
-    if ((pressed & 0x40) && (g_0069395E_state == 0 || g_0069395E_state == 0xFF)) {
-        if (PB_PHASE < 6) {
+    if ((pressed & 0x40) && BOX1_OPEN() == 0) {
+        if (st->phase < 6) {
             func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-            PB_COUNT0 = g_0074907C[func_00362320(g_0074794C)];
-            PB_COUNT1 = g_007490A0[func_00362320(g_0074794C)];
-            PB_COUNT2 = g_007490C4;
-            PB_COUNT3 = g_007490C8[func_00362320(g_0074794C)];
-            PB_COUNT5 = g_00749110[func_00362320(g_0074794C)] + g_0074941C;
-            PB_COUNT6 = g_00749180[g_0074794C];
-            PB_PHASE = 6;
-        } else if (PB_PHASE == 8) {
+            st->count[0] = g_0074907C[func_00362320(g_0074794C)];
+            st->count[1] = g_007490A0[func_00362320(g_0074794C)];
+            st->count[2] = g_007490C4[0];
+            st->count[3] = g_007490C8[func_00362320(g_0074794C)];
+            st->count[5] = g_00749110[func_00362320(g_0074794C)] - -g_0074941C;
+            st->count[6] = STATE_INTS(0x00749180)[g_0074794C];
+            st->phase = 6;
+        } else if (st->phase == 8) {
             func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-            PB_WAIT = 0;
-            if (func_0021A7C0(PB_COUNT5 + func_003DCBB0(g_0074794C)) >
+            st->wait = 0;
+            if (func_0021A7C0(st->count[5] + func_003DCBB0(g_0074794C)) >
                 func_0021A7C0(func_003DCBB0(g_0074794C))) {        /* level up */
-                PB_LEVEL = func_003DCBB0(g_0074794C);
-                PB_PHASE = 9;
+                st->level = func_003DCBB0(g_0074794C);
+                st->phase = 9;
                 func_003DC9E0(9);
             } else {
                 func_0021AD10(g_0074794C);
-                func_0021AC60(g_0074794C, g_00747B60[g_0074794C].entries);
+                func_0021AC60(g_0074794C, PB_SKILLS(g_0074794C));
                 func_0021B660(3);
             }
-        } else if (PB_PHASE == 10) {
+        } else if (st->phase == 10) {
             func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
             func_0023AD10(7, 0, 0x2CDC, 0x2CDC, 0x1000);
             SET_GAUGE(0x40);
             func_0028C310();
-            PB_LEVEL = func_002F34E0(g_00748FA4[g_0074794C]);
-            PB_PHASE = 11;
-        } else if (PB_PHASE == 11) {
+            st->level = func_002F34E0(g_00748FA4[g_0074794C]);
+            st->phase = 11;
+        } else if (st->phase == 11) {
             func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
             func_0021AD10(g_0074794C);
-            func_0021AC60(g_0074794C, g_00747B60[g_0074794C].entries);
+            func_0021AC60(g_0074794C, PB_SKILLS(g_0074794C));
             func_0021B660(3);
         }
     }
@@ -2243,278 +2389,295 @@ int func_0021D6A0(int pad)
 
 /* ---- Item screen ------------------------------------------------------------------------------ */
 
-#define ITEM_MODE    (g_00748AA4[0])       /* 0 choosing a choice, 1 choosing its slot */
-#define ITEM_CURSOR  (g_00748AA4[1])       /* choice (0-5), 6 = done */
-#define ITEM_SLOT    (g_00748AA4[2])       /* attribute slot (two columns) */
-#define ITEM_FREE(i) (g_00748AA4[3 + (i)]) /* choice not used yet */
-extern u8 g_00748A9E, g_00748A9F;         /* item screen animation: busy while they differ */
+/* Non-zero while the item screen's animation runs. */
+static inline int item_screen_busy(ItemScreen *st)
+{
+    if (st->total == 0)
+        return 0;
+    if (st->now == st->total)
+        return 0;
+    return 1;
+}
+
+/* Choice `n` of the player shown (0x0074901C). */
+#define ITEM_CHOICE(n) (&((struct { u8 head[0x16EC]; ItemChoice c[1][6]; } *)&s_00747930)->c[g_0074794C][n])
 
 /* Clears the slot marks set by func_0021E430. */
-static void clear_marks(void)
-{
-    int i;
-
-    for (i = 13; i < 21; i++)
-        g_00748ADC[i] = 1;
-}
+#define CLEAR_MARKS(st) \
+    do { \
+        for (i = 0; i < 8; i++) \
+            (st)->mark[i] = 1; \
+    } while (0)
 
 /* 0x0021E520, 0x850 bytes. Item screen, choice step: Up/Down pick one of the player's choices
  * (g_00748FAC of them) or "done" (6); OK applies it (kind, bonus, or an attribute: then Left/Right/
  * Up/Down pick the slot, OK writes it); Cancel undoes the last choice, Triangle undoes all. */
+#pragma push
+#pragma opt_unroll_loops on
 int func_0021E520(int pad)
 {
-    unsigned short pressed = PAD_READY(pad) ? PAD_PRESSED(pad) : 0;
-    unsigned short repeat = PAD_READY(pad) ? PAD_REPEAT(pad) : 0;
-    int busy;
+    ItemScreen *st = (ItemScreen *)g_00748A8C;
+    ItemRecord *rec = &st->rec;
+    int pressed = PAD_NOW(pad);
+    int repeat = (unsigned short)(PAD_READY(pad) ? PAD_REPEAT(pad) : 0);
+    int i;
+    ItemChoice *c;
 
-    if (g_00748A9E == 0)
-        busy = 0;
-    else if (g_00748A9F == g_00748A9E)
-        busy = 0;
-    else
-        busy = 1;
-    if (busy)
+    if (item_screen_busy(st))
         return 0;
 
-    if (ITEM_MODE == 0) {
+    if (st->mode == 0) {
         if (pressed & 0x40) {
-            if (ITEM_CURSOR == 6) {
+            if (st->cursor == 6) {
                 func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
                 func_0021B660(6);
-            } else if (ITEM_FREE(ITEM_CURSOR) == 0) {
+                return 0;
+            }
+            if (st->unused[st->cursor] == 0) {
                 func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
             } else {
-                ItemChoice *c;
-
                 func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-                g_00748ADC[1 + 2 * g_00748ADC[0]] = ITEM_CURSOR;
-                c = &g_0074901C[g_0074794C][ITEM_CURSOR];
-                if (c->type >= 10 && c->type <= 14) {
-                    static const u8 kinds[5] = { 1, 3, 2, 4, 5 };    /* types 10-14 */
-                    g_00748AC9 = kinds[c->type - 10];
-                    ITEM_FREE(ITEM_CURSOR) = 0;
-                    g_00748ADC[2 + 2 * g_00748ADC[0]] = 8;
-                    g_00748ADC[0]++;
+                c = ITEM_CHOICE(st->cursor);
+                st->made[st->count].choice = st->cursor;
+                if (c->type >= 10 && c->type < 15) {
+                    rec->kind = choice_code(c->type);
+                    st->unused[st->cursor] = 0;
+                    st->made[st->count++].slot = 8;
                 } else if (c->type == 15) {
-                    g_00748ADB = (u8)(c->value - g_00428138[g_00748AC8[0]]);
-                    ITEM_FREE(ITEM_CURSOR) = 0;
-                    g_00748ADC[2 + 2 * g_00748ADC[0]] = 8;
-                    g_00748ADC[0]++;
+                    { const u8 *q = g_00426620 + rec->item; rec->bonus = *(u8 *)&c->value - q[0x1B18]; }   /* g_00428138 */
+                    st->unused[st->cursor] = 0;
+                    st->made[st->count++].slot = 8;
                 } else {
-                    ITEM_MODE = 1;
-                    ITEM_SLOT = func_0021E430(c->type);
+                    st->mode = 1;
+                    st->slot = func_0021E430(c->type);
                 }
             }
         } else if (pressed & 0x10) {                /* cancel: undo the last choice */
-            if (g_00748ADC[0] < 1) {
-                func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
-            } else {
+            if (st->count > 0) {
                 func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
-                func_0021E1F0(g_00748ADC[0] - 1);
+                func_0021E1F0(st->count - 1);
+            } else {
+                func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
             }
         } else if (pressed & 0x80) {                /* undo every choice */
             func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
             func_0021E1F0(0);
         } else if (repeat & 0x1000) {               /* up */
-            if (ITEM_CURSOR == 0) {
+            if (st->cursor == 0) {
                 if (pressed & 0x1000) {
                     func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    ITEM_CURSOR = 6;
+                    st->cursor = 6;
                 }
-            } else if (ITEM_CURSOR == 6) {
+            } else if (st->cursor == 6) {
                 func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                ITEM_CURSOR = g_00748FAC[g_0074794C] - 1;
+                st->cursor = g_00748FAC[g_0074794C] - 1;
             } else {
                 func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                ITEM_CURSOR--;
+                st->cursor--;
             }
         } else if (repeat & 0x4000) {               /* down */
-            if (ITEM_CURSOR == g_00748FAC[g_0074794C] - 1) {
+            if (st->cursor == g_00748FAC[g_0074794C] - 1) {
                 func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                ITEM_CURSOR = 6;
-            } else if (ITEM_CURSOR == 6) {
+                st->cursor = 6;
+            } else if (st->cursor == 6) {
                 if (pressed & 0x4000) {
                     func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    ITEM_CURSOR = 0;
+                    st->cursor = 0;
                 }
             } else {
                 func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                ITEM_CURSOR++;
+                st->cursor++;
             }
         }
     } else if (pressed & 0x40) {                    /* write the attribute in the slot */
-        if (g_00748ADC[13 + ITEM_SLOT] == 0) {
-            func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
-        } else {
-            ItemChoice *c = &g_0074901C[g_0074794C][ITEM_CURSOR];
-
+        if (st->mark[st->slot] != 0) {
             func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-            g_00748AC8[2 + ITEM_SLOT] = (u8)c->type;
-            g_00748AC8[10 + ITEM_SLOT] = (u8)c->value;
-            ITEM_FREE(ITEM_CURSOR) = 0;
-            ITEM_MODE = 0;
-            g_00748ADC[2 + 2 * g_00748ADC[0]] = ITEM_SLOT;
-            g_00748ADC[0]++;
-            clear_marks();
+            c = (ItemChoice *)((u8 *)&s_00747930 + g_0074794C * 0x30 + st->cursor * 8 + 0x16EC);   /* g_0074901C */
+            rec->attribute[st->slot] = c->type;
+            rec->value[st->slot] = *(u8 *)&c->value;
+            st->unused[st->cursor] = 0;
+            st->mode = 0;
+            st->made[st->count++].slot = st->slot;
+            CLEAR_MARKS(st);
+        } else {
+            func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
         }
     } else if (pressed & 0x10) {                    /* cancel the slot choice */
         func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
-        ITEM_MODE = 0;
-        clear_marks();
+        st->mode = 0;
+        CLEAR_MARKS(st);
     } else if (repeat & 0x1000) {                   /* up: previous row (wraps on Up press) */
-        if (g_00748ADA > 2) {
-            if (ITEM_SLOT < 2) {
+        if (rec->count > 2) {
+            if (st->slot == 0 || st->slot == 1) {
                 if (pressed & 0x1000) {
                     func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    ITEM_SLOT = (ITEM_SLOT + (g_00748ADA - 2)) % g_00748ADA;
+                    st->slot = (st->slot + (rec->count - 2)) % rec->count;
                 }
             } else {
                 func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                ITEM_SLOT = (ITEM_SLOT + (g_00748ADA - 2)) % g_00748ADA;
+                st->slot = (st->slot + (rec->count - 2)) % rec->count;
             }
         }
     } else if (repeat & 0x4000) {                   /* down: next row */
-        if (g_00748ADA > 2) {
-            if (ITEM_SLOT == g_00748ADA - 2 || ITEM_SLOT == g_00748ADA - 1) {
+        if (rec->count > 2) {
+            if (st->slot == rec->count - 2 || st->slot == rec->count - 1) {
                 if (pressed & 0x4000) {
                     func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    ITEM_SLOT = (ITEM_SLOT + 2) % g_00748ADA;
+                    st->slot = (st->slot + 2) % rec->count;
                 }
             } else {
                 func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                ITEM_SLOT = (ITEM_SLOT + 2) % g_00748ADA;
+                st->slot = (st->slot + 2) % rec->count;
             }
         }
     } else if (pressed & 0xA000) {                  /* left/right: other column */
         func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-        if (ITEM_SLOT % 2 == 0)
-            ITEM_SLOT++;
+        if (st->slot % 2 == 0)
+            st->slot++;
         else
-            ITEM_SLOT--;
+            st->slot--;
     }
     return 0;
 }
+#pragma pop
 
 /* ---- Officers page ---------------------------------------------------------------------------- */
 
 #define MAX0(x) ((x) > 0 ? (x) : 0)
 
-/* Moves `value` 16 towards `target` (as the game does it: clamped to [0, value] going down and to
- * [0, target] going up). */
-#define SLIDE(value, target)                                                    \
-    do {                                                                        \
-        if ((target) < (value)) {                                               \
-            int n_ = (value) - 0x10;                                            \
-            (value) = MAX0(n_) > (value) ? (value) : MAX0(n_);                  \
-        } else if ((value) < (target)) {                                        \
-            int n_ = (value) + 0x10;                                            \
-            (value) = MAX0(n_) > (target) ? (target) : MAX0(n_);                \
-        }                                                                       \
-    } while (0)
+typedef struct {
+    u8 head[0x62C];
+    OfficerResult r[2][8];                 /* g_00747F5C */
+} ResultsObj;
 
-extern u8 g_00748D26, g_00748D27;         /* level-up animation: busy while they differ */
+/* The entry of the list of officers that levelled up being shown. */
+#define RISEN(st) (((OfficersPage *)((u8 *)(st) + (st)->at * 8))->risen[0])
 
-/* 0x0021EF50, 0x730 bytes. Officers page (controller `pad`): slides the officer rows into place
+/* Non-zero while the level-up animation runs. */
+static inline int level_up_busy(OfficersPage *st)
+{
+    if (st->total == 0)
+        return 0;
+    if (st->now == st->total)
+        return 0;
+    return 1;
+}
+
+/* 0x0021EF50, 0x730 bytes, matching. Officers page (controller `pad`): slides the officer rows into place
  * (g_00748F18 = 0), shows the army's level-up (1), then the level-up of each officer in
  * g_00748F1C (3-6, the experience counting up); OK skips each step; at the end (7) opens the save
  * page (9). */
 int func_0021EF50(int pad)
 {
-    unsigned short pressed = PAD_READY(pad) ? PAD_PRESSED(pad) : 0;
-    int i, officer, busy, counting;
+    OfficersPage *st = (OfficersPage *)g_00748D14;
+    int pressed = PAD_NOW(pad);
+    int i, officer;
 
-    switch (g_00748F18) {
+    switch (st->step) {
+    case 2:
+    case 5:
+        break;
     case 0:
-        for (i = 0; i < g_00748F0C; i++) {
-            ShownOfficer *e = &g_00748DC8[i];
+        for (i = 0; i < st->count; i++) {
+            ShownOfficer *e = &st->shown[i];
             if (e->value_20 != 0) {
-                SLIDE(e->value_c, e->value_14);
-                SLIDE(e->value_10, e->value_18);
+                if (e->value_c > e->value_14)
+                    e->value_c = MAX0(e->value_c - 0x10) > e->value_c ? e->value_c : MAX0(e->value_c - 0x10);
+                else if (e->value_c < e->value_14)
+                    e->value_c = MAX0(e->value_c + 0x10) > e->value_14 ? e->value_14 : MAX0(e->value_c + 0x10);
+                if (e->value_10 > e->value_18)
+                    e->value_10 = MAX0(e->value_10 - 0x10) > e->value_10 ? e->value_10 : MAX0(e->value_10 - 0x10);
+                else if (e->value_10 < e->value_18)
+                    e->value_10 = MAX0(e->value_10 + 0x10) > e->value_18 ? e->value_18 : MAX0(e->value_10 + 0x10);
                 if (e->value_c == e->value_14 && e->value_10 == e->value_18)
                     e->value_20 = 0;
             }
         }
-        for (i = 0; i < g_00748F0C; i++) {
-            if (g_00748DC8[i].value_20 != 0)
+        for (i = 0; i < st->count; i++) {
+            if (st->shown[i].value_20 != 0)
                 break;
         }
-        if (i < g_00748F0C) {
-            if ((g_00748F6C & 1) == 1)
-                func_0023AD10(3, 0, 0x2CDC, 0x2CDC, 0x1000);
-            g_00748F6C = (g_00748F6C + 1) & 1;
-        } else if (g_00748F84 == 0 && g_00748F14 != 0) {
-            func_003E0320(1);
-            g_00748F18 = 1;
+        if (i >= st->count) {
+            if (g_00748F84 == 0 && st->army_level_up != 0) {
+                func_003E0320(1);
+                st->step = 1;
+            } else {
+                st->step = 2;
+            }
         } else {
-            g_00748F18 = 2;
+            if (st->blink % 2 == 1)
+                func_0023AD10(3, 0, 0x2CDC, 0x2CDC, 0x1000);
+            st->blink = (st->blink + 1) % 2;
         }
         break;
     case 1:
-        if (g_00748D26 == 0)
-            busy = 0;
-        else if (g_00748D27 == g_00748D26)
-            busy = 0;
-        else
-            busy = 1;
-        if (!busy) {
+        if (level_up_busy(st) == 0) {
             func_0023AD10(7, 0, 0x2CDC, 0x2CDC, 0x1000);
-            g_00748F18 = 2;
+            st->step = 2;
         }
         break;
     case 3:
-        g_00748F18 = 4;
+        st->step = 4;
         break;
     case 4:
-        officer = func_003620E0(g_00748F1C[g_00748F68][0], g_00748F1C[g_00748F68][1]);
-        COUNT_UP(counting, g_00748F10, func_002F34E0(officer), g_00748F6C);
-        if (!counting) {
+        officer = func_003620E0(RISEN(st).side, RISEN(st).slot);
+        if (st->experience >= (int)func_002F34E0(officer)) {
             SET_GAUGE(0x40);
             func_0028C310();
-            g_00748F18 = 5;
+            st->step = 5;
+        } else {
+            COUNT_STEP(st->experience, (int)func_002F34E0(officer), st->blink);
         }
         break;
     case 6:
-        g_00748F68++;
-        if (g_00748F68 < g_00748F64) {
-            g_00748F10 = g_00747F5C[g_00748F1C[g_00748F68][0]][g_00748F1C[g_00748F68][1]].stats[0];
+        st->at++;
+        if (st->at < st->risen_count) {
+            st->experience = ((ResultsObj *)&s_00747930)->r[RISEN(st).side][RISEN(st).slot].stats[0];
             func_003E0320(3);
             SET_GAUGE(0);
             func_0028C330(0x12E, 0x44);
-            g_00748F18 = 3;
+            st->step = 3;
         } else {
-            g_00748F18 = 7;
+            st->step = 7;
         }
         break;
     }
 
     if (pressed & 0x40) {
-        if (g_00748F18 == 2) {
+        switch (st->step) {
+        case 0:
             func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-            g_00748F18 = g_00748F64 < 1 ? 7 : 3;
-        } else if (g_00748F18 == 5) {
-            if (g_00748F68 == g_00748F64) {
+            for (i = 0; i < st->count; i++) {
+                st->shown[i].value_c = st->shown[i].value_14;
+                st->shown[i].value_10 = st->shown[i].value_18;
+            }
+            break;
+        case 4:
+            st->experience = func_002F34E0(func_003620E0(RISEN(st).side, RISEN(st).slot));
+            SET_GAUGE(0x40);
+            func_0028C310();
+            st->step = 5;
+            break;
+        case 5:
+            if (st->at == st->risen_count) {
                 func_0021B660(9);
                 func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
                 func_0021C390();
             } else {
-                g_00748F18 = 6;
+                st->step = 6;
                 func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
             }
-        } else if (g_00748F18 == 4) {
-            officer = func_003620E0(g_00748F1C[g_00748F68][0], g_00748F1C[g_00748F68][1]);
-            g_00748F10 = func_002F34E0(officer);
-            SET_GAUGE(0x40);
-            func_0028C310();
-            g_00748F18 = 5;
-        } else if (g_00748F18 == 0) {
+            break;
+        case 2:
             func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-            for (i = 0; i < g_00748F0C; i++) {
-                g_00748DC8[i].value_c = g_00748DC8[i].value_14;
-                g_00748DC8[i].value_10 = g_00748DC8[i].value_18;
-            }
+            if (st->risen_count > 0)
+                st->step = 3;
+            else
+                st->step = 7;
+            break;
         }
     }
-    if (g_00748F18 == 7) {
+    if (st->step == 7) {
         func_0021B660(9);
         func_0021C390();
         g_007729FC = 0;

@@ -13,6 +13,10 @@
 
 #define SW2E_FILE_EMP_RAND_EVENTS_C
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_002FAA50   /* the original callers here pass an int level */
+void func_002FAA50(int, unsigned int, int);
+#endif
 #include "sw2e_protos.h"
 
 int func_002F7D90(int k, int (*keep)(), int a, int b, int sort, int unused);   /* (emp_officer.c) */
@@ -37,12 +41,7 @@ extern char g_007B4E60[];                /* the message text */
 extern char *g_0042D3E0[];               /* stat names ("Vitality"...) */
 extern char *g_0042DF00[];               /* horse names ("Chestnut"...) */
 
-typedef struct { int v[7]; } Ints7;
 typedef struct { int v[8]; } Ints8;
-typedef struct { int v[0xA]; } Ints10;
-extern int g_00415050[8], g_004150C0[8];
-extern int g_00415070[7];
-extern int g_00415090[10];
 
 #define PAD1_PRESSED() ((g_00500764[0] & 1) == 0 || (g_00500765[0] & 1) != 1 ? 0 : g_0050074C[0])
 
@@ -509,75 +508,24 @@ void func_00331CB0(void)
     }
 }
 
-/* A merchant's gain: how far the closer of the two prices is from 1000, at most `cap`. */
-static inline int merchant_gain(int o, int cap)
-{
-    int a = func_002FABC0(o), v;
-
-    if (1000 - func_002FAAD0(o) < 1000 - a)
-        v = func_002FAAD0(o);
-    else
-        v = func_002FABC0(o);
-    v = 1000 - v;
-    if (v > cap - 1)
-        v = cap;
-    return v;
-}
-
-/* A merchant's gift: a stat from list `stats` (0x28 ends it) the player has lowest (0-2), or, when
- * 0x001A06D0 is set, a horse from `horses` not yet in the stable; 0 when there is none. */
-static inline int merchant_gift(int o, int *stats, int *horses)
-{
-    int s = 0x28, lv, i;
-
-    if (func_001A06D0() == 0) {
-        lv = 0;
-        do {
-            if (stats[0] != 0x28) {
-                for (i = 0; stats[i] != 0x28; i++) {
-                    if (lv == func_002FA9E0(o, stats[i])) {
-                        s = stats[i];
-                        break;
-                    }
-                }
-            }
-        } while (s == 0x28 && ++lv < 3);
-        if (s == 0x28)
-            return 0;
-        func_002FAA50(o, s, lv + 1);
-        func_001204B0(g_007B4E60, (const char *)(func_00390760(8)), g_0042D3E0[s], func_0030CB80(lv + 1));
-        func_00374EE0(PS2_ADDR(g_007B4E60));
-    } else {
-        int free;
-        char *name;
-
-        do {
-            free = 1;
-            s = horses[RANDOM() % 6];
-            name = g_0042DF00[s];
-            for (i = 0; i < 4; i++) {
-                if (func_001207E0((char *)func_0019FBC0(i) + 0x13, name) == 0) {
-                    free = 0;
-                    break;
-                }
-            }
-        } while (!free);
-        func_001A0020(s);
-        func_001204B0(g_007B4E60, (const char *)(func_00390760(9)), name);
-        func_00374EE0(PS2_ADDR(g_007B4E60));
-    }
-    return 1;
-}
-
-/* 0x00331E70, 0x794 bytes. The travelling merchant (event 0x41: answers 0x42/0x43). */
+/* 0x00331E70, 0x794 bytes, matching. The travelling merchant (event 0x41: answers 0x42/0x43). */
 int func_00331E70(void)
 {
-    int o = func_00327D50(), v;
-    int r1 = (RANDOM() & 0xFFFF) % 10;
-    int r2 = (RANDOM() & 0xFFFF) % 100;
-    Ints8 stats = *(Ints8 *)g_00415050;
-    Ints7 horses = *(Ints7 *)g_00415070;
+    int o = func_00327D50();
+    int r1 = RANDOM() % 10;
+    int r2 = RANDOM() % 100;
+    int st;
+    int stats[7] = { 0x1F, 0x20, 0x22, 0x23, 0x24, 0x26, 0x28 };
+    int horses[7] = { 0, 1, 4, 5, 8, 9, 0x10 };
+    u32 n;                                  /* (r1 is reused as the stat level) */
+    int i;
+    int k;
+    int free;
+    int s;
+    char *name;
+    char *msg = g_007B4E60;
 
+    st = 0x28;
     if (func_00329370(0) > 0) {
         g_0045D738 = 0;
         return 0;
@@ -594,32 +542,34 @@ int func_00331E70(void)
             return 0;
         if (func_002F9060(func_00327D50()) < 0x32)
             return 0;
-        if (func_00327E90() <= r1)
+        if (r1 >= func_00327E90())
             return 0;
         if (func_002FABC0(o) == 1000)
             return 0;
         if (func_002FAAD0(o) == 1000)
             return 0;
-        if (func_001A06D0() == 0 && func_002FA9E0(o, 0x1E) > 2 && func_002FA9E0(o, 0x1F) > 2
-            && func_002FA9E0(o, 0x20) > 2 && func_002FA9E0(o, 0x22) > 2
-            && func_002FA9E0(o, 0x23) > 2 && func_002FA9E0(o, 0x24) > 2
-            && func_002FA9E0(o, 0x26) > 2)
+        if (func_001A06D0() != 0 || func_002FA9E0(o, 0x1E) < 3 || func_002FA9E0(o, 0x1F) < 3
+            || func_002FA9E0(o, 0x20) < 3 || func_002FA9E0(o, 0x22) < 3
+            || func_002FA9E0(o, 0x23) < 3 || func_002FA9E0(o, 0x24) < 3
+            || func_002FA9E0(o, 0x26) < 3) {
+            func_0030E140(0x41, -1, -1, -1);
+            g_0045D730 = 1;
+            func_003292D0(0x41, 6);
+            g_0045D738 = 1;
+        } else {
             return 0;
-        func_0030E140(0x41, -1, -1, -1);
-        g_0045D730 = 1;
-        func_003292D0(0x41, 6);
-        g_0045D738 = 1;
+        }
         break;
     case 1:
         if (func_0030E1F0() == 2) {
-            if (*(int *)(((u8 *)func_0030E0F0()) + 0x10) == 0) {
-                func_0030E100();
-                func_0030E140(0x43, -1, -1, -1);
-                g_0045D730 = 3;
-            } else {
+            if (*(int *)(((u8 *)func_0030E0F0()) + 0x10) != 0) {
                 func_0030E100();
                 func_0030E140(0x42, -1, -1, -1);
                 g_0045D730 = 2;
+            } else {
+                func_0030E100();
+                func_0030E140(0x43, -1, -1, -1);
+                g_0045D730 = 3;
             }
         }
         break;
@@ -640,25 +590,62 @@ int func_00331E70(void)
         func_002F9130(o, 0x32);
         if (func_00327E90() * 2 + 5 < r2) {
             g_0045D730 = 5;
-            v = merchant_gain(o, 5);
-            func_002FAB40(o, v + func_002FAAD0(o));
-            func_001204B0(g_007B4E60, (const char *)(func_00390760(0x88)), func_0030CB80(v));
-            func_00374EE0(PS2_ADDR(g_007B4E60));
-            return 5;
-        }
+            r1 = 1000 - func_002FABC0(o) > 1000 - func_002FAAD0(o) ? 1000 - func_002FAAD0(o) : 1000 - func_002FABC0(o);
+            r1 = r1 < 5 ? r1 : 5;
+            func_002FAB40(o, r1 + func_002FAAD0(o));
+            func_001204B0(msg, (const char *)func_00390760(0x88), func_0030CB80(r1));
+            func_00374EE0(PS2_ADDR(msg));
+            break;
+        } else {
         g_0045D730 = 6;
         func_002FAB40(o, func_002FAAD0(o) + 1);
-        func_001204B0(g_007B4E60, (const char *)(func_00390760(0x89)), func_0030CB80(1));
-        func_00374EE0(PS2_ADDR(g_007B4E60));
+        func_001204B0(msg, (const char *)func_00390760(0x89), func_0030CB80(1));
+        func_00374EE0(PS2_ADDR(msg));
+        }
         break;
     case 5:
         func_003752D0();
         if (func_00375B90() == 1) {
-            if (!merchant_gift(o, stats.v, horses.v)) {
-                g_0045D730 = 0;
-                return 0;
+            if (func_001A06D0() != 0) {
+                do {
+                    free = 1;
+                    s = horses[RANDOM() % 6];
+                    name = g_0042DF00[s];
+                    for (k = 0; k < 4; k++) {
+                        if (func_001207E0((char *)func_0019FBC0(k) + 0x13, name) == 0) {
+                            free = 0;
+                            break;
+                        }
+                    }
+                    if (free)
+                        break;
+                } while (!free);
+                func_001A0020(s);
+                func_001204B0(msg, (const char *)func_00390760(9), name);
+                func_00374EE0(PS2_ADDR(msg));
+                g_0045D730 = 6;
+            } else {
+                for (r1 = 0; r1 < 3; r1++) {
+                    for (i = 0; stats[i] != 0x28; i++) {
+                        if (r1 == func_002FA9E0(o, stats[i])) {
+                            st = stats[i];
+                            break;
+                        }
+                    }
+                    if (st != 0x28)
+                        break;
+                }
+                if (st != 0x28) {
+                    n = r1 + 1;
+                    func_002FAA50(o, st, n);
+                    func_001204B0(msg, (const char *)func_00390760(8), g_0042D3E0[st], func_0030CB80(n));
+                    func_00374EE0(PS2_ADDR(msg));
+                    g_0045D730 = 6;
+                } else {
+                    g_0045D730 = 0;
+                    return 0;
+                }
             }
-            g_0045D730 = 6;
         }
         break;
     case 6:
@@ -672,15 +659,26 @@ int func_00331E70(void)
     return 5;
 }
 
-/* 0x00332610, 0x8AC bytes. The rich merchant (event 0x3E: answers 0x3F/0x40). */
+#pragma push
+#pragma opt_dead_assignments off
+/* 0x00332610, 0x8AC bytes, matching. The rich merchant (event 0x3E: answers 0x3F/0x40). */
 int func_00332610(void)
 {
-    int o = func_00327D50(), v;
-    int r1 = (RANDOM() & 0xFFFF) % 10;
-    int r2 = (RANDOM() & 0xFFFF) % 100;
-    Ints10 stats = *(Ints10 *)g_00415090;
-    Ints8 horses = *(Ints8 *)g_004150C0;
+    int o = func_00327D50();
+    int r1 = RANDOM() % 10;
+    int r2 = RANDOM() % 100;
+    int st;
+    int stats[10] = { 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x28 };
+    int horses[7] = { 2, 3, 6, 7, 10, 11, 0x10 };
+    u32 n;                                  /* (r1 is reused as the stat level) */
+    int i;
+    int k;
+    int free;
+    int s;
+    char *name;
+    char *msg = g_007B4E60;
 
+    st = 0x28;
     if (func_00329370(0) > 0)
         return 0;
     switch (g_0045D730) {
@@ -695,34 +693,35 @@ int func_00332610(void)
             return 0;
         if (func_002F9060(func_00327D50()) < 100)
             return 0;
-        if (func_00327E90() <= r1)
+        if (r1 >= func_00327E90())
             return 0;
-        if ((u32)func_002FABC0(o) <= RANDOM() % 100)
+        if (RANDOM() % 100 >= (u32)func_002FABC0(o))
             return 0;
         if (func_002FABC0(o) == 1000)
             return 0;
         if (func_002FAAD0(o) == 1000)
             return 0;
-        if (func_001A06D0() == 0 && func_002FA9E0(o, 0x14) > 2 && func_002FA9E0(o, 0x15) > 2
-            && func_002FA9E0(o, 0x16) > 2 && func_002FA9E0(o, 0x17) > 2
-            && func_002FA9E0(o, 0x18) > 2 && func_002FA9E0(o, 0x19) > 2
-            && func_002FA9E0(o, 0x1A) > 2 && func_002FA9E0(o, 0x1B) > 2
-            && func_002FA9E0(o, 0x1C) > 2)
-            return 0;
-        func_0030E140(0x3E, -1, -1, -1);
-        g_0045D730 = 1;
-        func_003292D0(0x3E, 6);
-        return 5;
+        if (func_001A06D0() != 0 || func_002FA9E0(o, 0x14) < 3 || func_002FA9E0(o, 0x15) < 3
+            || func_002FA9E0(o, 0x16) < 3 || func_002FA9E0(o, 0x17) < 3
+            || func_002FA9E0(o, 0x18) < 3 || func_002FA9E0(o, 0x19) < 3
+            || func_002FA9E0(o, 0x1A) < 3 || func_002FA9E0(o, 0x1B) < 3
+            || func_002FA9E0(o, 0x1C) < 3) {
+            func_0030E140(0x3E, -1, -1, -1);
+            g_0045D730 = 1;
+            func_003292D0(0x3E, 6);
+            break;
+        }
+        return 0;
     case 1:
         if (func_0030E1F0() == 2) {
-            if (*(int *)(((u8 *)func_0030E0F0()) + 0x10) == 0) {
-                func_0030E100();
-                func_0030E140(0x40, -1, -1, -1);
-                g_0045D730 = 3;
-            } else {
+            if (*(int *)(((u8 *)func_0030E0F0()) + 0x10) != 0) {
                 func_0030E100();
                 func_0030E140(0x3F, -1, -1, -1);
                 g_0045D730 = 2;
+            } else {
+                func_0030E100();
+                func_0030E140(0x40, -1, -1, -1);
+                g_0045D730 = 3;
             }
         }
         break;
@@ -743,25 +742,63 @@ int func_00332610(void)
         func_002F9130(o, 100);
         if (func_00327E90() * 2 + 5 < r2) {
             g_0045D730 = 5;
-            v = merchant_gain(o, 5);
-            func_002FAB40(o, v + func_002FAAD0(o));
-            func_001204B0(g_007B4E60, (const char *)(func_00390760(0x8B)), func_0030CB80(v));
+            r2 = 1000 - func_002FABC0(o) > 1000 - func_002FAAD0(o) ? 1000 - func_002FAAD0(o) : 1000 - func_002FABC0(o);
+            r2 = r2 < 5 ? r2 : 5;
+            func_002FAB40(o, r2 + func_002FAAD0(o));
+            func_001204B0(msg, (const char *)func_00390760(0x8B), func_0030CB80(r2));
+            func_00374EE0(PS2_ADDR(msg));
         } else {
             g_0045D730 = 6;
-            v = merchant_gain(o, 2);
-            func_002FAB40(o, v + func_002FAAD0(o));
-            func_001204B0(g_007B4E60, (const char *)(func_00390760(0x8C)), func_0030CB80(v));
+            r2 = 1000 - func_002FABC0(o) > 1000 - func_002FAAD0(o) ? 1000 - func_002FAAD0(o) : 1000 - func_002FABC0(o);
+            r2 = r2 < 2 ? r2 : 2;
+            func_002FAB40(o, r2 + func_002FAAD0(o));
+            func_001204B0(msg, (const char *)func_00390760(0x8C), func_0030CB80(r2));
+            func_00374EE0(PS2_ADDR(msg));
         }
-        func_00374EE0(PS2_ADDR(g_007B4E60));
         break;
     case 5:
         func_003752D0();
         if (func_00375B90() == 1) {
-            if (!merchant_gift(o, stats.v, horses.v)) {
-                g_0045D730 = 0;
-                return 0;
+            if (func_001A06D0() != 0) {
+                do {
+                    free = 1;
+                    s = horses[RANDOM() % 6];
+                    name = g_0042DF00[s];
+                    for (k = 0; k < 4; k++) {
+                        if (func_001207E0((char *)func_0019FBC0(k) + 0x13, name) == 0) {
+                            free = 0;
+                            break;
+                        }
+                    }
+                    if (free)
+                        break;
+                } while (!free);
+                func_001A0020(s);
+                func_001204B0(msg, (const char *)func_00390760(9), name);
+                func_00374EE0(PS2_ADDR(msg));
+                g_0045D730 = 6;
+            } else {
+                for (r2 = 0; r2 < 3; r2++) {
+                    for (i = 0; stats[i] != 0x28; i++) {
+                        if (r2 == func_002FA9E0(o, stats[i])) {
+                            st = stats[i];
+                            break;
+                        }
+                    }
+                    if (st != 0x28)
+                        break;
+                }
+                if (st != 0x28) {
+                    n = r2 + 1;
+                    func_002FAA50(o, st, n);
+                    func_001204B0(msg, (const char *)func_00390760(8), g_0042D3E0[st], func_0030CB80(n));
+                    func_00374EE0(PS2_ADDR(msg));
+                    g_0045D730 = 6;
+                } else {
+                    g_0045D730 = 0;
+                    return 0;
+                }
             }
-            g_0045D730 = 6;
         }
         break;
     case 6:
@@ -774,6 +811,7 @@ int func_00332610(void)
     }
     return 5;
 }
+#pragma pop
 
 /* A rumour province's event `k`: shown when the province is valid, ours?, the event not seen yet and
  * 0x002F7D90 counts something there. */
@@ -1341,96 +1379,151 @@ extern char g_00448008[];                /* "" */
 
 char *func_00120928(char *to, const char *from);
 
-/* 0x00334A90, 0x570 bytes. The text of news item `k` (< 100) about `a` and `b` into `out`. */
-void func_00334A90(char *out, u32 k, int a, int b)
+/* 0x00334A90, 0x570 bytes, matching. The text of news item `k` (< 100) about `a` and `b` into `out`. */
+void func_00334A90(char *out, int k, int a, int b)
 {
-    char *s1 = 0, *s2 = 0;
+    u8 h[8];
     char t1[0x20], t2[0x20];
-    int id = -1, h[2];
+    int id = -1;
+    char *s2;
+    char *s1;
+    int ok;
 
-    if (k >= 100)
+    ok = k >= 0;
+    if (ok)
+        ok = k < 100;
+    if (!ok)
         return;
-    if (k == 99) {
-        id = 0x7E;
-    } else if (k == 0x3A) {
-        id = 0x7D;
+    s2 = 0;
+    s1 = 0;
+    switch (k) {
+    case 0x3:
+        id = 0x63;
+        s1 = func_0030ABF0(a);
+        break;
+    case 0x4:
+        id = 0x64;
+        s1 = func_0030ABF0(a);
+        break;
+    case 0xE:
+        id = 0x65;
+        s1 = func_0030ABF0(a);
+        break;
+    case 0xF:
+        id = 0x66;
+        s1 = func_0030ABF0(a);
+        break;
+    case 0x12:
+        id = 0x67;
+        func_002CAD90(h);
+        s1 = (char *)func_0019FBC0(h[a]) + 0x13;
+        break;
+    case 0x14:
+        id = 0x68;
+        s1 = func_002F2890(a);
+        break;
+    case 0x15:
+        id = 0x69;
+        s1 = func_002F2890(a);
+        break;
+    case 0x16:
+        id = 0x6A;
+        s1 = func_002F2890(a);
+        break;
+    case 0x1F:
+    case 0x20:
+        id = 0x6B;
+        s1 = func_002F2890(a);
+        s2 = func_0030ABF0(func_002F5CC0(a));
+        break;
+    case 0x22:
+        id = 0x6C;
+        s1 = func_002F2890(a);
+        s2 = func_0030ABF0(func_002F5CC0(a));
+        break;
+    case 0x23:
+        id = 0x6D;
+        s1 = func_002F2890(a);
+        break;
+    case 0x24:
+        id = 0x6E;
+        func_00120928(t1, func_002F2890(a));
+        func_00120928(t2, func_002F2890(b));
+        s1 = t1;
+        s2 = t2;
+        break;
+    case 0x25:
+        id = 0x6F;
+        func_00120928(t1, func_002F2890(a));
+        func_00120928(t2, func_002F2890(b));
+        s1 = t1;
+        s2 = t2;
+        break;
+    case 0x26:
+        id = 0x70;
+        func_00120928(t1, func_002F2890(a));
+        func_00120928(t2, func_002F2890(b));
+        s1 = t1;
+        s2 = t2;
+        break;
+    case 0x27:
+        id = 0x71;
+        func_00120928(t1, func_002F2890(a));
+        func_00120928(t2, func_002F2890(b));
+        s1 = t1;
+        s2 = t2;
+        break;
+    case 0x2B:
+        id = 0x72;
         s1 = func_002F8DB0(a);
-    } else if (k == 0x39) {
+        break;
+    case 0x2C:
+        id = 0x73;
+        s1 = func_002F8DB0(a);
+        break;
+    case 0x2D:
+        id = 0x74;
+        s1 = func_002F8DB0(a);
+        break;
+    case 0x2E:
+        id = func_002F9C90(func_00327D50(), a) == 3 ? 0x76 : 0x75;
+        s1 = func_002F8DB0(a);
+        break;
+    case 0x2F:
+        id = 0x77;
+        s1 = func_002F8DB0(a);
+        break;
+    case 0x34:
+        id = 0x78;
+        s1 = func_002F2890(a);
+        s2 = func_0030ABF0(func_002F5CC0(a));
+        break;
+    case 0x35:
+        id = 0x79;
+        s1 = func_0030ABF0(a);
+        break;
+    case 0x36:
+        id = 0x7A;
+        s1 = func_0030ABF0(a);
+        break;
+    case 0x37:
+        id = 0x7B;
+        s1 = func_002F8DB0(a);
+        break;
+    case 0x39:
         id = 0x7C;
         func_00120928(t1, func_002F8DB0(func_002F4080(a)));
         func_00120928(t2, func_002F2890(a));
         s1 = t2;
         s2 = t1;
-    } else if (k == 0x37) {
-        id = 0x7B;
+        break;
+    case 0x3A:
+        id = 0x7D;
         s1 = func_002F8DB0(a);
-    } else if (k == 0x36) {
-        id = 0x7A;
-        s1 = func_0030ABF0(a);
-    } else if (k == 0x35) {
-        id = 0x79;
-        s1 = func_0030ABF0(a);
-    } else if (k == 0x34) {
-        id = 0x78;
-        s1 = func_002F2890(a);
-        s2 = func_0030ABF0(func_002F5CC0(a));
-    } else if (k == 0x2F) {
-        id = 0x77;
-        s1 = func_002F8DB0(a);
-    } else if (k == 0x2E) {
-        id = func_002F9C90(func_00327D50(), a) == 3 ? 0x76 : 0x75;
-        s1 = func_002F8DB0(a);
-    } else if (k == 0x2D) {
-        id = 0x74;
-        s1 = func_002F8DB0(a);
-    } else if (k == 0x2C) {
-        id = 0x73;
-        s1 = func_002F8DB0(a);
-    } else if (k == 0x2B) {
-        id = 0x72;
-        s1 = func_002F8DB0(a);
-    } else if (k >= 0x24 && k <= 0x27) {
-        id = 0x6E + (k - 0x24);
-        func_00120928(t1, func_002F2890(a));
-        func_00120928(t2, func_002F2890(b));
-        s1 = t1;
-        s2 = t2;
-    } else if (k == 0x23) {
-        id = 0x6D;
-        s1 = func_002F2890(a);
-    } else if (k == 0x22) {
-        id = 0x6C;
-        s1 = func_002F2890(a);
-        s2 = func_0030ABF0(func_002F5CC0(a));
-    } else if (k == 0x20 || k == 0x1F) {
-        id = 0x6B;
-        s1 = func_002F2890(a);
-        s2 = func_0030ABF0(func_002F5CC0(a));
-    } else if (k == 0x16) {
-        id = 0x6A;
-        s1 = func_002F2890(a);
-    } else if (k == 0x15) {
-        id = 0x69;
-        s1 = func_002F2890(a);
-    } else if (k == 0x14) {
-        id = 0x68;
-        s1 = func_002F2890(a);
-    } else if (k == 0x12) {
-        id = 0x67;
-        func_002CAD90((unsigned char *)(h));
-        s1 = (char *)func_0019FBC0(h[a]) + 0x13;
-    } else if (k == 0xF) {
-        id = 0x66;
-        s1 = func_0030ABF0(a);
-    } else if (k == 0xE) {
-        id = 0x65;
-        s1 = func_0030ABF0(a);
-    } else if (k == 4) {
-        id = 100;
-        s1 = func_0030ABF0(a);
-    } else if (k == 3) {
-        s1 = func_0030ABF0(a);
-        id = 99;
+        break;
+    case 0x63:
+        id = 0x7E;
+        break;
     }
     if (id == -1) {
         func_00120928(out, func_00372580(k));
@@ -1443,57 +1536,328 @@ void func_00334A90(char *out, u32 k, int a, int b)
     }
 }
 
-/* The officer (or event) id at index i of a -1 terminated list: -1 past its end. */
-static int list_at(const short *l, int i)
-{
-    int k;
-
-    for (k = 0; k < i; k++)
-        if (l[k] == -1)
-            return -1;
-    return l[i];
-}
-
-/* 0x00330650, 0x9C0 bytes. The next id of list k (from the cursor g_0045D73C, kept by
+/* 0x00330650, 0x9C0 bytes, matching. The next id of list k (from the cursor g_0045D73C, kept by
  * 0x0032FF20 / 0x0032FF10) that 0x003D2F80 accepts; the cursor then moved past it (list 6:
  * back to 0). None left: -1, cursor and 0x0032FEF0 cleared. Lists 12 and 13 are empty. */
+#pragma push
+#pragma opt_unroll_loops on
 int func_00330650(int k)
 {
-    static const short l0[] = {0xC, 0xD, 0xE, -1};
-    static const short l1[] = {0x14, 0x15, 0x16, -1};
-    static const short l2[] = {0x36, 0x17, -1};
-    static const short l3[] = {0x35, 0x34, 0x77, 0x78, -1};
-    static const short l4[] = {0x10, 0x11, 0x12, -1};
-    static const short l5[] = {0x10B, 0x122, 0x16B, 0x1B6, 0x1BC, 0xF2, 0xF3, 0x8A, 0x8B, 0x90, 0x93, 0x94, 0x96, 0x97, 0x9B, 0x9C, 0x9D, 0x9F, 0xA2, 0xA3, 0xA4, 0xA5, 0xAA, 0xAE, 0xAF, 0xB0, 0xB1, 0xB2, 0xBC, 0xBF, 0xEF, 0xC0, 0xF0, 0xC1, 0xC2, 0xC3, 0xC4, 0xC6, 0xC7, 0xC8, 0xC9, 0xCA, 0xD1, 0xD4, 0xD8, 0xEB, 0xEC, 0xED, 0xF1, 0xF4, 0xF5, 0xF6, 0x101, 0x104, 0x105, 0x106, 0x108, 0x109, 0x10A, 0x10D, 0x110, 0x111, 0x112, 0x115, 0x116, 0x117, 0x119, 0x11B, 0x11C, 0x11D, 0x11E, 0x11F, 0x121, 0x123, 0x12E, 0x12F, 0x132, 0x137, 0x138, 0x13C, 0x13B, 0x142, 0x143, 0x145, 0x146, 0x148, 0x149, 0x14A, 0x14E, 0x14F, 0x154, 0x155, 0x157, 0x158, 0x159, 0x15B, 0x15C, 0x15D, 0x168, 0x169, 0x16A, 0x16C, -1};
-    static const short l6[] = {0x87, 0x92, 0xAB, 0xB3, 0xB4, 0xB5, 0xD0, 0xD2, 0xEA, 0xEE, 0xFA, 0xFB, 0xFC, 0xFD, 0xFE, 0x10F, 0x114, 0x11A, 0x12C, 0x141, 0x28, -1};
-    static const short l7[] = {0x1A0, 0x178, 0x186, 0x196, 0x1AD, 0x89, 0x8C, 0x8D, 0x8F, 0x91, 0x95, 0x9E, 0xA0, 0xA1, 0xA6, 0xA7, 0xA8, 0xA9, 0xAC, 0xAD, 0xB6, 0xB7, 0xB8, 0xB9, 0xBA, 0xBB, 0xBD, 0xBE, 0xC5, 0xCB, 0xCE, 0xD5, 0xD6, 0xD7, 0xDA, 0xDB, 0xDE, 0xE0, 0xE1, 0xE4, 0xE5, 0xE6, 0xE7, 0xE8, 0xF8, 0xF9, 0x100, 0x107, 0x10C, 0x10E, 0x113, 0x120, 0x125, 0x127, 0x128, 0x129, 0x12A, 0x12B, 0x130, 0x131, 0x13A, 0x13D, 0x13E, 0x13F, 0x147, 0x14B, 0x14C, 0x14D, 0x156, 0x15A, 0x15E, 0x15F, 0x160, 0x161, 0x162, 0x163, 0x164, 0x165, 0x167, 0x88, 0x98, 0xCC, 0xCD, 0xD3, 0xD9, 0xDC, 0xDD, 0xDF, 0xE2, 0xE3, 0xE9, 0xF7, 0xFF, 0x118, 0x124, 0x126, 0x134, 0x136, 0x139, 0x144, 0x150, 0x151, 0x152, 0x153, 0x166, 0x22, 0x23, 0x24, 0x25, -1};
-    static const short l8[] = {0x3B, 0x3C, -1};
-    static const short l9[] = {0x3A, -1};
-    static const short lA[] = {0x19C, 0x8E, 0x99, 0x9A, 0x102, 0x103, 0x12D, 0x133, -1};
-    static const short lB[] = {0x135, 0xCF, 0x140, -1};
-    static const short lE[] = {0x18, 0x14, -1};
-    static const short *const tab[15] = {
-        l0, l1, l2, l3, l4, l5, l6, l7, l8, l9, lA, lB, 0, 0, lE
-    };
-    const short *l = (u32)k < 15 ? tab[k] : 0;
+    int l[0x80];
+    int i, v;
 
     g_0045D73C = func_0032FF20();
-    if (l != 0) {
-        while (g_0045D73C < 0x80 && list_at(l, g_0045D73C) != -1) {
-            int v = -1;
-
-            if (func_003D2F80(list_at(l, g_0045D73C)) != 0)
-                v = list_at(l, g_0045D73C);
-            g_0045D73C++;
+    for (i = 0; i < 0x80; i++)
+        l[i] = -1;
+    switch (k) {
+    case 0:
+        l[0] = 0xC;
+        l[1] = 0xD;
+        l[2] = 0xE;
+        break;
+    case 5:
+        l[0] = 0x10B;
+        l[1] = 0x122;
+        l[2] = 0x16B;
+        l[3] = 0x1B6;
+        l[4] = 0x1BC;
+        l[5] = 0xF2;
+        l[6] = 0xF3;
+        l[7] = 0x8A;
+        l[8] = 0x8B;
+        l[9] = 0x90;
+        l[10] = 0x93;
+        l[11] = 0x94;
+        l[12] = 0x96;
+        l[13] = 0x97;
+        l[14] = 0x9B;
+        l[15] = 0x9C;
+        l[16] = 0x9D;
+        l[17] = 0x9F;
+        l[18] = 0xA2;
+        l[19] = 0xA3;
+        l[20] = 0xA4;
+        l[21] = 0xA5;
+        l[22] = 0xAA;
+        l[23] = 0xAE;
+        l[24] = 0xAF;
+        l[25] = 0xB0;
+        l[26] = 0xB1;
+        l[27] = 0xB2;
+        l[28] = 0xBC;
+        l[29] = 0xBF;
+        l[30] = 0xEF;
+        l[31] = 0xC0;
+        l[32] = 0xF0;
+        l[33] = 0xC1;
+        l[34] = 0xC2;
+        l[35] = 0xC3;
+        l[36] = 0xC4;
+        l[37] = 0xC6;
+        l[38] = 0xC7;
+        l[39] = 0xC8;
+        l[40] = 0xC9;
+        l[41] = 0xCA;
+        l[42] = 0xD1;
+        l[43] = 0xD4;
+        l[44] = 0xD8;
+        l[45] = 0xEB;
+        l[46] = 0xEC;
+        l[47] = 0xED;
+        l[48] = 0xF1;
+        l[49] = 0xF4;
+        l[50] = 0xF5;
+        l[51] = 0xF6;
+        l[52] = 0x101;
+        l[53] = 0x104;
+        l[54] = 0x105;
+        l[55] = 0x106;
+        l[56] = 0x108;
+        l[57] = 0x109;
+        l[58] = 0x10A;
+        l[59] = 0x10D;
+        l[60] = 0x110;
+        l[61] = 0x111;
+        l[62] = 0x112;
+        l[63] = 0x115;
+        l[64] = 0x116;
+        l[65] = 0x117;
+        l[66] = 0x119;
+        l[67] = 0x11B;
+        l[68] = 0x11C;
+        l[69] = 0x11D;
+        l[70] = 0x11E;
+        l[71] = 0x11F;
+        l[72] = 0x121;
+        l[73] = 0x123;
+        l[74] = 0x12E;
+        l[75] = 0x12F;
+        l[76] = 0x132;
+        l[77] = 0x137;
+        l[78] = 0x138;
+        l[79] = 0x13C;
+        l[80] = 0x13B;
+        l[81] = 0x142;
+        l[82] = 0x143;
+        l[83] = 0x145;
+        l[84] = 0x146;
+        l[85] = 0x148;
+        l[86] = 0x149;
+        l[87] = 0x14A;
+        l[88] = 0x14E;
+        l[89] = 0x14F;
+        l[90] = 0x154;
+        l[91] = 0x155;
+        l[92] = 0x157;
+        l[93] = 0x158;
+        l[94] = 0x159;
+        l[95] = 0x15B;
+        l[96] = 0x15C;
+        l[97] = 0x15D;
+        l[98] = 0x168;
+        l[99] = 0x169;
+        l[100] = 0x16A;
+        l[101] = 0x16C;
+        break;
+    case 1:
+        l[0] = 0x14;
+        l[1] = 0x15;
+        l[2] = 0x16;
+        break;
+    case 4:
+        l[0] = 0x10;
+        l[1] = 0x11;
+        l[2] = 0x12;
+        break;
+    case 2:
+        l[0] = 0x36;
+        l[1] = 0x17;
+        break;
+    case 3:
+        l[0] = 0x35;
+        l[1] = 0x34;
+        l[2] = 0x77;
+        l[3] = 0x78;
+        break;
+    case 6:
+        l[0] = 0x87;
+        l[1] = 0x92;
+        l[2] = 0xAB;
+        l[3] = 0xB3;
+        l[4] = 0xB4;
+        l[5] = 0xB5;
+        l[6] = 0xD0;
+        l[7] = 0xD2;
+        l[8] = 0xEA;
+        l[9] = 0xEE;
+        l[10] = 0xFA;
+        l[11] = 0xFB;
+        l[12] = 0xFC;
+        l[13] = 0xFD;
+        l[14] = 0xFE;
+        l[15] = 0x10F;
+        l[16] = 0x114;
+        l[17] = 0x11A;
+        l[18] = 0x12C;
+        l[19] = 0x141;
+        l[20] = 0x28;
+        break;
+    case 7:
+        l[0] = 0x1A0;
+        l[1] = 0x178;
+        l[2] = 0x186;
+        l[3] = 0x196;
+        l[4] = 0x1AD;
+        l[5] = 0x89;
+        l[6] = 0x8C;
+        l[7] = 0x8D;
+        l[8] = 0x8F;
+        l[9] = 0x91;
+        l[10] = 0x95;
+        l[11] = 0x9E;
+        l[12] = 0xA0;
+        l[13] = 0xA1;
+        l[14] = 0xA6;
+        l[15] = 0xA7;
+        l[16] = 0xA8;
+        l[17] = 0xA9;
+        l[18] = 0xAC;
+        l[19] = 0xAD;
+        l[20] = 0xB6;
+        l[21] = 0xB7;
+        l[22] = 0xB8;
+        l[23] = 0xB9;
+        l[24] = 0xBA;
+        l[25] = 0xBB;
+        l[26] = 0xBD;
+        l[27] = 0xBE;
+        l[28] = 0xC5;
+        l[29] = 0xCB;
+        l[30] = 0xCE;
+        l[31] = 0xD5;
+        l[32] = 0xD6;
+        l[33] = 0xD7;
+        l[34] = 0xDA;
+        l[35] = 0xDB;
+        l[36] = 0xDE;
+        l[37] = 0xE0;
+        l[38] = 0xE1;
+        l[39] = 0xE4;
+        l[40] = 0xE5;
+        l[41] = 0xE6;
+        l[42] = 0xE7;
+        l[43] = 0xE8;
+        l[44] = 0xF8;
+        l[45] = 0xF9;
+        l[46] = 0x100;
+        l[47] = 0x107;
+        l[48] = 0x10C;
+        l[49] = 0x10E;
+        l[50] = 0x113;
+        l[51] = 0x120;
+        l[52] = 0x125;
+        l[53] = 0x127;
+        l[54] = 0x128;
+        l[55] = 0x129;
+        l[56] = 0x12A;
+        l[57] = 0x12B;
+        l[58] = 0x130;
+        l[59] = 0x131;
+        l[60] = 0x13A;
+        l[61] = 0x13D;
+        l[62] = 0x13E;
+        l[63] = 0x13F;
+        l[64] = 0x147;
+        l[65] = 0x14B;
+        l[66] = 0x14C;
+        l[67] = 0x14D;
+        l[68] = 0x156;
+        l[69] = 0x15A;
+        l[70] = 0x15E;
+        l[71] = 0x15F;
+        l[72] = 0x160;
+        l[73] = 0x161;
+        l[74] = 0x162;
+        l[75] = 0x163;
+        l[76] = 0x164;
+        l[77] = 0x165;
+        l[78] = 0x167;
+        l[79] = 0x88;
+        l[80] = 0x98;
+        l[81] = 0xCC;
+        l[82] = 0xCD;
+        l[83] = 0xD3;
+        l[84] = 0xD9;
+        l[85] = 0xDC;
+        l[86] = 0xDD;
+        l[87] = 0xDF;
+        l[88] = 0xE2;
+        l[89] = 0xE3;
+        l[90] = 0xE9;
+        l[91] = 0xF7;
+        l[92] = 0xFF;
+        l[93] = 0x118;
+        l[94] = 0x124;
+        l[95] = 0x126;
+        l[96] = 0x134;
+        l[97] = 0x136;
+        l[98] = 0x139;
+        l[99] = 0x144;
+        l[100] = 0x150;
+        l[101] = 0x151;
+        l[102] = 0x152;
+        l[103] = 0x153;
+        l[104] = 0x166;
+        l[105] = 0x22;
+        l[106] = 0x23;
+        l[107] = 0x24;
+        l[108] = 0x25;
+        break;
+    case 8:
+        l[0] = 0x3B;
+        l[1] = 0x3C;
+        break;
+    case 9:
+        l[0] = 0x3A;
+        break;
+    case 10:
+        l[0] = 0x19C;
+        l[1] = 0x8E;
+        l[2] = 0x99;
+        l[3] = 0x9A;
+        l[4] = 0x102;
+        l[5] = 0x103;
+        l[6] = 0x12D;
+        l[7] = 0x133;
+        break;
+    case 11:
+        l[0] = 0x135;
+        l[1] = 0xCF;
+        l[2] = 0x140;
+        break;
+    case 14:
+        l[0] = 0x18;
+        l[1] = 0x14;
+        break;
+    }
+    if (l[0] != -1) {
+        while (l[g_0045D73C] != -1) {
+            v = -1;
+            if (func_003D2F80(l[g_0045D73C]) != 0)
+                v = l[g_0045D73C];
+            g_0045D73C = g_0045D73C + 1;
             func_0032FF10(g_0045D73C);
             if (v != -1) {
                 if (k == 6)
                     func_0032FF10(0);
                 return v;
             }
+            if (g_0045D73C >= 0x80)
+                break;
         }
     }
     func_0032FF10(0);
     func_0032FEF0(0);
     return -1;
 }
+#pragma pop

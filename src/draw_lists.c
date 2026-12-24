@@ -1250,20 +1250,37 @@ void func_001CB810(u8 *p, int k)
     MATRIX_HEADER(p);
 }
 
-/* 0x001CB880, 0xE8 bytes. The size in qwords of a `w` x `h` image of GS pixel format `f`. */
+/* 0x001CB880, 0xE8 bytes, matching. The size in qwords of a `w` x `h` image of GS pixel format `f`. */
 int func_001CB880(int f, int w, int h)
 {
-    if (f == 0x2C || f == 0x24 || f == 0x14)
-        return w * h >> 5;
-    if (f == 0x1B || f == 0x13)
-        return w * h >> 4;
-    if (f == 0x3A || f == 0x32 || f == 10 || f == 2)
-        return w * h >> 3;
-    if (f == 0x31 || f == 1)
-        return w * h * 3 >> 4;
-    if (f == 0x30 || f == 0)
-        return w * h >> 2;
-    return 0;
+    int n = 0;
+
+    switch (f) {
+    case 0:
+    case 0x30:
+        n = w * h >> 2;
+        break;
+    case 1:
+    case 0x31:
+        n = w * h * 3 >> 4;
+        break;
+    case 2:
+    case 10:
+    case 0x32:
+    case 0x3A:
+        n = w * h >> 3;
+        break;
+    case 0x13:
+    case 0x1B:
+        n = w * h >> 4;
+        break;
+    case 0x14:
+    case 0x24:
+    case 0x2C:
+        n = w * h >> 5;
+        break;
+    }
+    return n;
 }
 
 /* ---- Texture tables and VIF/GIF packet pieces (parts of 0x001CB9E0-0x001CD05C). The packet
@@ -1313,64 +1330,89 @@ extern u8 g_00693970[];                 /* the game state: the officers at +0x10
 
 #define TEX_SIZE(k, n) ((int)(k) < (n) ? g_00426230[k] : 0x169)
 
-/* 0x001CB9E0, 0x1B8 bytes. Uploads the common textures, then sets the TEX0 table. */
+#pragma push
+#pragma opt_unroll_loops on
+static inline int image_size(int k)
+{
+    int n = 0x169;
+
+    if (k < 0x11)
+        n = g_00426230[k];
+    return n;
+}
+
+static inline int image_slot(int b)
+{
+    int n = 0x14;
+
+    if (b < 0x3F)
+        n = g_00426280[b];
+    return n;
+}
+
+/* 0x001CB9E0, 0x1B8 bytes, matching. Uploads the common textures, then sets the TEX0 table. */
 void func_001CB9E0(void)
 {
-    u32 k;
     ps2ptr *e;                           /* the file's offsets, made into addresses */
+    u32 k;
 
     func_00103000(0);
     if (g_0045D38C != 0) {
         e = (ps2ptr *)(g_0045D38C + 4);
-        for (k = 0; k < 9; k++)
-            e[k * 2] += (u32)PS2_ADDR(g_0045D38C);
+        for (k = 0; k < 9; k++, e += 2)
+            *e = g_0045D38C_a + *e;
         e = (ps2ptr *)(g_0045D38C + 4);
         for (k = 2; k < 9; k++, e += 2)
-            func_00107440((u8 *)PS2_PTR(*e), TEX_SIZE(k, 0x11) << 5, 0);
+            func_00107440((u8 *)PS2_PTR(*e), image_size(k) << 5, 0);
         for (k = 0; k < 2; k++, e += 2)
-            func_00107440((u8 *)PS2_PTR(*e), TEX_SIZE(k, 0x11) << 5, 0);
+            func_00107440((u8 *)PS2_PTR(*e), image_size(k) << 5, 0);
         func_00102EC0(g_0045D38C);
         g_0045D38C_SET(0);
     }
     for (k = 0; k < 0x6F; k++) {
-        u8 b = g_004261C0[k];
-
-        if (b == 0x3F)
+        if (g_004261C0[k] == 0x3F)
             g_0040C3F0[k] |= 0x2840000000000ULL;
         else
-            g_0040C3F0[k] |= (u64)(long long)(b < 0x3F ? g_00426280[b] : 0x14) << 0x25;
+            g_0040C3F0[k] |= (u64)(long long)image_slot(g_004261C0[k]) << 0x25;
     }
     func_00103000(1);
 }
+#pragma pop
 
-/* 0x001CBCE0, 0x2D0 bytes. Sets up the two sets of model textures. */
+#pragma push
+#pragma opt_unroll_loops on
+static inline void keep_texture(int k, ps2ptr t)
+{
+    if (k < 0x3F)
+        g_0072C760[k] = t;
+}
+
+/* 0x001CBCE0, 0x2D0 bytes, matching. Sets up the two sets of model textures. */
 void func_001CBCE0(void)
 {
     u32 *keep = SP_PKT;
-    u32 k;
     ps2ptr *e;                           /* the files' offsets, made into addresses */
+    u32 k;
 
     func_00103000(0);
     if (g_0045D388 != 0) {
         e = (ps2ptr *)(g_0045D388 + 4);
-        for (k = 0; k < 0x18; k++)
-            e[k * 2] += (u32)PS2_ADDR(g_0045D388);
+        for (k = 0; k < 0x18; k++, e += 2)
+            *e = g_0045D388_a + *e;
         e = (ps2ptr *)(g_0045D388 + 4);
         for (k = 0; k < 0x18; k++, e += 2) {
-            if ((int)k < 0x3F)
-                g_0072C760[k] = *e;
-            func_001CB970((u8 *)PS2_PTR(*e), (int)k < 0x3F ? g_00426280[k] : 0x14, 8, 2);
+            keep_texture(k, *e);
+            func_001CB970((u8 *)PS2_PTR(*e), image_slot(k), 8, 2);
         }
     }
     if (g_0045D384 != 0) {
         e = (ps2ptr *)(g_0045D384 + 4);
-        for (k = 0; k < 0x27; k++)
-            e[k * 2] += (u32)PS2_ADDR(g_0045D384);
+        for (k = 0; k < 0x27; k++, e += 2)
+            *e = g_0045D384_a + *e;
         e = (ps2ptr *)(g_0045D384 + 4);
         for (k = 0x18; k < 0x3F; k++, e += 2) {
-            if ((int)k < 0x3F)
-                g_0072C760[k] = *e;
-            func_001CB970((u8 *)PS2_PTR(*e), (int)k < 0x3F ? g_00426280[k] : 0x14, 0x10, 0x10);
+            keep_texture(k, *e);
+            func_001CB970((u8 *)PS2_PTR(*e), image_slot(k), 0x10, 0x10);
         }
     }
     SP_PKT_SET(keep);
@@ -1384,6 +1426,7 @@ void func_001CBCE0(void)
     }
     func_00103000(1);
 }
+#pragma pop
 
 /* 0x001CC220, 0x188 bytes, matching. Selects texture `k` (TEX0). */
 static u32 *func_001CC220(u32 *p, int k)

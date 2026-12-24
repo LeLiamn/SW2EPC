@@ -159,8 +159,9 @@ void func_001DDD80(u8 *param_1)
 static inline u32 *ev_parts(u16 i)
 {
     u8 *e = g_00730DE0 + g_0045D3E0 * 0x38;
+    u32 k = ((u8 *)PS2_PTR(*(int *)(e + 0x1C)))[i];
 
-    return (u32 *)PS2_PTR(*(int *)(e + 0x28 + ((u8 *)PS2_PTR(*(int *)(e + 0x1C)))[i] * 4) + i * 8);
+    return (u32 *)PS2_PTR(((int *)(e + 0x28))[k] + i * 8);
 }
 
 /* Whether part `j` of event actor `i` exists. */
@@ -179,15 +180,13 @@ static inline int ev_part_valid(u16 i, u16 j)
 /* Sets or clears flag 2 of part `j` of event actor `i`. */
 static inline void ev_part_flag(u16 i, u16 j, u8 *on)
 {
-    if (!ev_part_valid(i, j))
-        return;
     if (*on != 0)
         ((u8 *)PS2_PTR(ev_parts(i)[1]) + j * 0x10)[0xF] |= 2;
     else
         ((u8 *)PS2_PTR(ev_parts(i)[1]) + j * 0x10)[0xF] &= ~2;
 }
 
-/* 0x001DDE50, 0x22C bytes. */
+/* 0x001DDE50, 0x22C bytes, matching. */
 void func_001DDE50(u8 *param_1)
 {
     u8 * puVar1;
@@ -211,8 +210,9 @@ void func_001DDE50(u8 *param_1)
     puVar2 = ((u8 *)PS2_PTR(*(ps2ptr *)(param_1 + 0x14)));
     *(ps2ptr *)(param_1 + 0x14) = PS2_ADDR(puVar2 + 1);
     *(u32 *)(param_1 + 0xC) = func_001D6BD0((u32 *)(&c), (u32 *)PS2_PTR(*(u32 *)(param_1 + 0xC)), *puVar1, *puVar2);
-    if (ev_valid(i))
-        ev_part_flag(i, j, (u8 *)&c);
+    if (!ev_valid(i) || !ev_part_valid(i, j))
+        return;
+    ev_part_flag(i, j, (u8 *)&c);
 }
 
 /* 0x001DE080, 0x1CC bytes, matching. */
@@ -350,56 +350,6 @@ void func_001DEC30(u8 *param_1)
         e[0xE] = 0;
         e[0xF] = 0;
     }
-}
-
-/* The optional condition of an event command (version 3 on; callers skip it before): a word of
- * the event's flags tested by mask (+0x50 0) or by value (1). */
-static inline int ev_cond3(u8 *param_1)
-{
-    u8 * puVar1;
-    u8 * puVar2;
-    int iStack_8;
-    u32 * puVar5;
-
-    puVar1 = ((u8 *)PS2_PTR(*(ps2ptr *)(param_1 + 0x10)));
-    *(ps2ptr *)(param_1 + 0x10) = PS2_ADDR(puVar1 + 1);
-    puVar2 = ((u8 *)PS2_PTR(*(ps2ptr *)(param_1 + 0x14)));
-    *(ps2ptr *)(param_1 + 0x14) = PS2_ADDR(puVar2 + 1);
-    *(u32 *)(param_1 + 0xC) = func_001D6BD0((u32 *)(&iStack_8), (u32 *)PS2_PTR(*(u32 *)(param_1 + 0xC)), *puVar1, *puVar2);
-    puVar5 = (u32 *)PS2_PTR((*(int *)(param_1 + 4) + iStack_8));
-    if (*(u8 *)(param_1 + 0x50) == 0)
-        return *puVar5 & *(u32 *)(param_1 + 0x18);
-    if (*(u8 *)(param_1 + 0x50) == 1)
-        return *puVar5 == *(u32 *)(param_1 + 0x18);
-    return 0;
-}
-
-/* 0x001DF890, 0x124 bytes. */
-void func_001DF890(u8 *param_1)
-{
-    u16 uStack_2;
-    u16 uStack_4;
-    int iStack_8;
-    u8 * puVar1;
-    u32 uVar3;
-    u8 * puVar2;
-    u32 uVar4;
-    u32 * puVar5;
-
-    puVar1 = ((u8 *)PS2_PTR(*(ps2ptr *)(param_1 + 0x10)));
-    *(ps2ptr *)(param_1 + 0x10) = PS2_ADDR(puVar1 + 1);
-    puVar2 = ((u8 *)PS2_PTR(*(ps2ptr *)(param_1 + 0x14)));
-    *(ps2ptr *)(param_1 + 0x14) = PS2_ADDR(puVar2 + 1);
-    uVar3 = func_001D6BD0((u32 *)(&uStack_2), (u32 *)PS2_PTR(*(u32 *)(param_1 + 0xC)), *puVar1, *puVar2);
-    *(u32 *)(param_1 + 0xC) = uVar3;
-    puVar1 = ((u8 *)PS2_PTR(*(ps2ptr *)(param_1 + 0x10)));
-    *(ps2ptr *)(param_1 + 0x10) = PS2_ADDR(puVar1 + 1);
-    puVar2 = ((u8 *)PS2_PTR(*(ps2ptr *)(param_1 + 0x14)));
-    *(ps2ptr *)(param_1 + 0x14) = PS2_ADDR(puVar2 + 1);
-    uVar3 = func_001D6BD0((u32 *)(&uStack_4), (u32 *)PS2_PTR(*(u32 *)(param_1 + 0xC)), *puVar1, *puVar2);
-    *(u32 *)(param_1 + 0xC) = uVar3;
-    if (*(u8 *)PS2_PTR((*(int *)(param_1 + 8) + 6)) <= 2 || ev_cond3(param_1))
-        func_001DF470(uStack_2, 0, uStack_4);
 }
 
 /* 0x001DF9C0, 0xB0 bytes, matching. */

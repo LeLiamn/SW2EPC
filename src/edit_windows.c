@@ -1066,18 +1066,16 @@ void func_003DC0E0(int k, int a, int b)
     func_003DBB50(k, 1, a, b);
 }
 
-/* 0x003DC180, 0x14C bytes. Line `line`'s rectangle in box `k` (each line 2 frames late). */
+/* 0x003DC180, 0x14C bytes, matching. Line `line`'s rectangle in box `k` (each line 2 frames late). */
 void func_003DC180(int k, int line, Box5 *out)
 {
     int t;
     int step;
 
-    t = g_007BEC50[k].t - (line - 1) * 2;
     step = g_007BEC50[k].step;
-    if (t < 0)
-        t = 0;
-    if (step < t)
-        t = step;
+    t = g_007BEC50[k].t - (line - 1) * 2;
+    t = t < 0 ? 0 : t;
+    t = step < t ? step : t;
     out->x = g_007BEC50[k].cur.x;
     out->y = g_007BEC50[k].cur.y;
     out->w = g_007BEC50[k].cur.w;

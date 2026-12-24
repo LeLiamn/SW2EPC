@@ -147,16 +147,24 @@ u32 *func_002BBC60(int a, int b, u32 *pos, int c)
     return o;
 }
 
-/* 0x002BBF60, 0xC4 bytes. Whether a player stands in the box (`lo`, `hi`). */
+/* The two players, as the loop below sees them: the units (0x630 bytes) and cameras (0x240). */
+typedef enum { PLAYER_1, PLAYER_2, PLAYER_COUNT } PlayerIndex;
+typedef struct { u8 head[0x40]; float x, y, z; u8 rest[0x630 - 0x4C]; } PlayerUnit;
+typedef struct { u8 head[0x230]; signed char on : 1; u8 rest[0x240 - 0x231]; } PlayerCam;
+extern PlayerUnit g_00574DE0_units[];
+extern PlayerCam g_005B4BC0_cams[];
+#define PLAYER_UNITS g_00574DE0_units
+#define PLAYER_CAMS g_005B4BC0_cams
+
+/* 0x002BBF60, 0xC4 bytes, matching. Whether a player stands in the box (`lo`, `hi`). */
 int func_002BBF60(float *lo, float *hi)
 {
-    int k;
+    PlayerIndex k;
 
     for (k = 0; k < 2; k++) {
-        if ((g_005B4DF0[k * 0x240] & 1) != 0) {
-            float x = *(float *)PS2_PTR(0x574E20 + k * 0x630), z = *(float *)PS2_PTR(0x574E28 + k * 0x630);
-
-            if (lo[0] <= x && x <= hi[0] && lo[1] <= z && z <= hi[1])
+        if (PLAYER_CAMS[k].on) {
+            if (!(PLAYER_UNITS[k].x < lo[0]) && !(hi[0] < PLAYER_UNITS[k].x) &&
+                !(PLAYER_UNITS[k].z < lo[1]) && !(hi[1] < PLAYER_UNITS[k].z))
                 break;
         }
     }

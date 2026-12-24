@@ -2035,122 +2035,66 @@ LAB_002720cc:
 
 
 
-/* 0x0027E220, 0x234 bytes. */
+/* Map object kinds (0x30 bytes each) and the objects' 3-byte records. */
+typedef enum { KIND_0, KIND_COUNT = 0x30 } KindIndex;
+#ifndef SW2E_PC
+int func_002C3540_int(int k);              /* the caller does not mask the byte */
+#define func_002C3540 func_002C3540_int
+#endif
+typedef struct { u8 head[0x28]; ps2ptr set; u8 rest[4]; } MapKind;
+typedef struct { u8 kind, b, data[1]; } KindRecord;
+extern MapKind g_0043FE40_kinds[];
 
+
+/* 0x0027E220, 0x234 bytes, matching. Sets option `param_1` to `param_2`: 0 only keeps it, 1 is also passed to
+ * the objects of its kind (their `set` handler), then selects one node of the scenario's group (class
+ * 2) and hides the others (class 3). */
 void func_0027E220(int param_1, int param_2)
-
 {
+    u8 kind;
+    MapKind *cls;
+    KindRecord *r;
+    int index, v;
+    u32 node;
+    KindIndex i, k;
+    u32 other;
 
-    int bVar1;
-
-    int iVar5;
-
-    long long lVar2;
-
-    long long lVar3;
-
-    u8 * pbVar4;
-
-    u32 uVar6;
-
-
-
-  
-
-  if ((param_1 < 0) || (0 < param_1)) {
-
-    if ((0 < param_1) && (param_1 < 2)) {
-
-      bVar1 = ((g_0043FE2F + 0x0))[param_1];
-
-      iVar5 = (u32)bVar1 * 0x30;
-
-      if ((*(int *)((g_0043FE2F + 0x39) + iVar5) != 0) && (uVar6 = 1, 1 < g_0045D564)) {
-
-        do {
-
-          pbVar4 = (u8 *)PS2_PTR(g_0045D540 + uVar6 * 3);
-
-          if (*pbVar4 == bVar1) {
-
-            ((void (*)(int, u8 *, int))PS2_FUNC(*(u32 *)((g_0043FE2F + 0x39) + iVar5)))(uVar6,pbVar4 + 2,param_2 & 0xff);
-
-          }
-
-          uVar6 = uVar6 + 1;
-
-        } while (uVar6 < g_0045D564);
-
-      }
-
-    }
-
-  }
-
-  else {
-
-    *(char *)PS2_PTR(0x0045D544 + param_1) = (char)param_2;
-
-  }
-
-  if (param_1 == 1) {
-
-    if ((long long)param_2 < 3) {
-
-      if ((*(u32 *)(g_00669DB8 + 0x0)) == 2) {
-
-        iVar5 = 0x54;
-
-      }
-
-      else {
-
-        iVar5 = (*(u32 *)(g_00669DB8 + 0x8));
-
-        if ((*(u32 *)(g_00669DB8 + 0x0)) == 3) {
-
-          iVar5 = 0x55;
-
+    if (param_1 >= 0 && param_1 <= 0) {
+        ((u8 *)&g_0045D544)[param_1] = param_2;
+    } else if (param_1 > 0 && param_1 < 2) {
+        kind = (g_0043FE2F + param_1)[0];
+        cls = &g_0043FE40_kinds[kind];
+        if (cls->set != 0) {
+            for (i = 1; i < (u32)g_0045D564; i++) {
+                r = &((KindRecord *)PS2_PTR(g_0045D540))[i];
+                if (r->kind == kind)
+                    ((void (*)(int, u8 *, int))PS2_FUNC(cls->set))(i, r->data, param_2 & 0xFF);
+            }
         }
-
-      }
-
-      lVar2 = func_002C3540(*(u8 *)((u8 *)PS2_PTR(param_2) + (*(u32 *)(g_005BA694 + 0x0)) + iVar5 * 100 + 8));
-
-      if (lVar2 != 0) {
-
-        func_0027F160(lVar2,2);
-
-      }
-
     }
-
-    else {
-
-      lVar2 = 0;
-
+    if (param_1 == 1) {
+        if (param_2 < 3) {
+            if (*(int *)(g_00669DB8 + 0) == 2)
+                index = ((int *)(g_00669DB8 + 8))[*(int *)(g_00669DB8 + 0x1E0) % 5];
+            else
+                index = *(int *)(g_00669DB8 + 8);
+            v = *(int *)PS2_PTR(0x00669DB8);
+            if (v == 2)
+                index = 0x54;
+            else if (v == 3)
+                index = 0x55;
+            node = func_002C3540(((u8 *)PS2_PTR(param_2 + (*(int *)g_005BA694 + index * 100)))[8]);
+            if (node != 0)
+                func_0027F160(node, 2);
+        } else {
+            node = 0;
+        }
+        for (k = 0; k < 0x30; k++) {
+            other = func_002C3540(k);
+            if (other != 0 && other != node)
+                func_0027F160(other, 3);
+        }
     }
-
-    iVar5 = 0;
-
-    do {
-
-      lVar3 = func_002C3540(iVar5);
-
-      if ((lVar3 != 0) && (lVar3 != lVar2)) {
-
-        func_0027F160(lVar3,3);
-
-      }
-
-      iVar5 = iVar5 + 1;
-
-    } while (iVar5 < 0x30);
-
-  }
-
-  return;
-
 }
 
 

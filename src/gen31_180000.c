@@ -847,14 +847,14 @@ void func_00290F90(int *param_1)
 
 
 
-/* 0x0029CC70, 0x234 bytes. Draws the three-kind gauge of `param_1` (kind 0x0035DE00, level
- * 0x002F41E0 / 2, at most 6): its picture, its four labels (0x004112D0) and its number. */
 #define HALF_LEVEL(p) ((u8)((u32)(u8)func_002F41E0(p) >> 1))
+/* 0x0029CC70, 0x234 bytes, matching. Draws the three-kind gauge of `param_1` (kind 0x0035DE00, level
+ * 0x002F41E0 / 2, at most 6): its picture, its four labels (0x004112D0) and its number. */
 void func_0029CC70(int param_1)
 {
     int row;
     int *lab;
-    int level;
+    u8 level;
     int i;
     u8 v;
     int kind;
@@ -1228,24 +1228,18 @@ int func_002B7320(int param_1, int param_2, int param_3, int param_4)
 
 
 
-/* 0x002CAE90, 0x61C bytes. Fills sprite packet `param_1` (four vertices, +0x18..+0x50) for box
- * `param_2` (x, y, w, h on the 640 x 480 layout, +0x10 the gradient direction 0-3, +0x14 the
- * colour rgb, +0x17 / +0x18 the two alphas the corners take). */
 #define SPY_2CA(v) ((v) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
 #define XYZ_2CA(x, yy) ((long long)((x) * 0x10 + 0x7000) | (long long)(((yy) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10 | (unsigned long long)0xFFFE << 32)
 #define COL_2CA(c, a) ((unsigned long long)(c)[a] << 24 | ((unsigned long long)(c)[2] << 16 | ((unsigned long long)(c)[0] | (unsigned long long)(c)[1] << 8)) | 0x3F80000000000000ULL)
+/* 0x002CAE90, 0x61C bytes, matching. Fills sprite packet `param_1` (four vertices, +0x18..+0x50) for box
+ * `param_2` (x, y, w, h on the 640 x 480 layout, +0x10 the gradient direction 0-3, +0x14 the
+ * colour rgb, +0x17 / +0x18 the two alphas the corners take). */
 void func_002CAE90(u8 *param_1, int *param_2)
 {
-    int yy;
-
-    yy = SPY_2CA(param_2[1]);
-    *(unsigned long long *)(param_1 + 0x20) = XYZ_2CA(param_2[0], yy);
-    yy = SPY_2CA(param_2[1]);
-    *(unsigned long long *)(param_1 + 0x30) = XYZ_2CA(param_2[0] + param_2[2], yy);
-    yy = SPY_2CA(param_2[1] + param_2[3]);
-    *(unsigned long long *)(param_1 + 0x40) = XYZ_2CA(param_2[0], yy);
-    yy = SPY_2CA(param_2[1] + param_2[3]);
-    *(unsigned long long *)(param_1 + 0x50) = XYZ_2CA(param_2[0] + param_2[2], yy);
+    *(unsigned long long *)(param_1 + 0x20) = XYZ_2CA(param_2[0], (SPY_2CA(param_2[1])));
+    *(unsigned long long *)(param_1 + 0x30) = XYZ_2CA(param_2[0] + param_2[2], (SPY_2CA(param_2[1])));
+    *(unsigned long long *)(param_1 + 0x40) = XYZ_2CA(param_2[0], (SPY_2CA(param_2[1] + param_2[3])));
+    *(unsigned long long *)(param_1 + 0x50) = XYZ_2CA(param_2[0] + param_2[2], (SPY_2CA(param_2[1] + param_2[3])));
     switch (param_2[4]) {
     case 0:
         *(unsigned long long *)(param_1 + 0x18) = COL_2CA((u8 *)param_2 + 0x14, 3);

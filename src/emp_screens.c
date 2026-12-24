@@ -1054,7 +1054,7 @@ void func_003BACA0(void)
 typedef struct { int v[0x2D]; } Int45;
 
 /* 0x003BAE30, 0x58 bytes, matching. */
-int func_003BAE30(int k)
+static int func_003BAE30(int k)
 {
     Int45 t = *(Int45 *)g_0041C340;
 
@@ -1928,6 +1928,148 @@ void func_003BB7B0(int x, int y, int h, int alpha)
     func_001ABEA0(PS2_LOADP(u8 *, (p + 8)), 4, x, y + 8, 0, 0x1C0, m, 0, 8, 0x1c0, 0x10, alpha & 0xFF, 2, 0);
     func_001ABEA0(PS2_LOADP(u8 *, (p + 8)), 4, x, y + 8 + m, 0, 0x1C0, 8, 0, 0x18, 0x1c0, 8, alpha & 0xFF, 2, 0);
 }
+
+extern char g_0045D0C0[5];
+extern int g_0045D804;      /* (gp) set when a line 0x22-0x29 is listed */
+
+/* Shadow size and letter size of the font state. */
+#define FONT_EDGE(n) do {                                               \
+    g_0056CCA4[0] = (n);                                                \
+    g_0056CCA4[1] = (n);                                                \
+    g_0056CCA4[2] = (n);                                                \
+    g_0056CCA4[3] = (n);                                                \
+} while (0)
+#define FONT_SIZE(s) do {                                               \
+    g_0056CCC0[0] = (s);                                                \
+    g_0056CCC4[0] = (s);                                                \
+} while (0)
+
+typedef struct { char k[5]; } LineList;         /* five line numbers, -1 = free */
+
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x003BB8E0, 0x5D4 bytes, matching. Lists the chronology lines of kind `kind` (lines 0-0x2C of the line
+ * table func_00329850, 0x20 bytes each: +0 set, +5 kind), at most 5, in pass order
+ * (func_003BAE30) and sorted by func_003BB660; stores the count at state +0x74C and returns it.
+ * Mode 2 draws the lines (box, date, text) fading in with the state's timer +0x748; another
+ * non-zero mode loads the picture file of the kind's first entry into state +0xC + kind * 4. */
+int func_003BB8E0(u8 kind, int mode)
+{
+    int count;
+    u8 *st;
+    int top, alpha, pass, m, h, y, k;
+    u8 list[8];
+    int n;
+    u8 *date;
+    int a, j;
+    u8 *e;
+    int at;
+    u8 *lines, *text;
+
+    lines = func_00329850();
+    st = func_003B5E90();
+    count = 0;
+    *(LineList *)list = *(LineList *)g_0045D0C0;
+    if (st == 0)
+        return 0;
+
+    g_0045D804 = 0;
+    for (pass = 0; pass < 4; pass++) {
+        for (k = 0; k < 0x2D; k = (k + 1) & 0xFF) {
+            n = k & 0xFF;
+            e = lines + n * 0x20;
+            if (*(u32 *)e != 0 && (u32)kind == e[5] && count < 5 && pass == func_003BAE30(n)) {
+                at = -1;
+                switch (n) {
+                case 0x22:
+                case 0x23:
+                case 0x24:
+                case 0x25:
+                case 0x26:
+                case 0x27:
+                case 0x28:
+                case 0x29:
+                    g_0045D804 = 1;
+                    break;
+                }
+                /* a free slot takes the line, else it goes before the first line it sorts
+                 * ahead of */
+                for (j = 0; j < 5; j++) {
+                    if (list[j] == 0xFF) {
+                        list[j] = k;
+                        break;
+                    }
+                    if (func_003BB660(list[j], k) != 0) {
+                        at = j;
+                        break;
+                    }
+                }
+                if (at != -1) {
+                    for (m = 5; m > at; m--)
+                        list[m] = list[m - 1];          /* list[5]: a spare byte past the five */
+                    list[at] = k;
+                }
+                count++;
+            }
+        }
+    }
+
+    *(int *)(st + 0x74C) = count;
+    if (mode == 0)
+        return count;
+
+    y = 0;
+    for (j = 0; j < count; j++) {
+        y += func_003BB6F0((char *)PS2_PTR(func_003BB060(list[j])), &date, &text);
+        y += 8;
+    }
+#ifdef SW2E_PC
+    alpha = 0;              /* the original leaves it unset for other steps */
+#endif
+    y = 0x130 - y;
+    top = y < 0x90 ? y : 0x90;
+    for (j = 0; j < count; j++) {
+        if (mode == 2) {
+            a = *(int *)(st + 0x748) - 0x3C - j * 0x78;
+            if (a < 0)
+                a = 0;
+            if (a > 0x80)
+                a = 0x80;
+            switch (*(int *)(st + 0x73C)) {
+            case 2:
+            case 3:
+                alpha = st[0x764];
+                break;
+            case 4:
+                st[0x764] = 0x80;
+                break;
+            case 0:
+            case 1:
+                alpha = a & 0xFF;
+                break;
+            }
+            g_0056CCC8[0] = alpha;
+            g_0056CCC8[1] = alpha;
+            g_0056CCC8[2] = alpha;
+            g_0056CCC8[3] = alpha;
+            h = func_003BB6F0((char *)PS2_PTR(func_003BB060(list[j])), &date, &text);
+            func_003BB7B0(0x20, top + 0x40, h, alpha);
+            func_002C4F40(16.0f, (char *)date, 0x30, top + 0x48, 3, 0, 5);
+            FONT_EDGE(5);
+            FONT_SIZE(16.0f);
+            func_00146270(text, 0x70, top + 0x48, 3, 0);
+            top += h + 8;
+            FONT_SIZE(16.0f);
+            FONT_EDGE(5);
+        } else if (j == 0) {
+            *(u32 *)(st + kind * 4 + 0xC) =
+                PS2_ADDR(func_001026D0(1, func_0032D180(func_002F27D0(*(u32 *)(lines + kind * 0x18 + 0x5A8))) + 0xD85,
+                                       0, 1, 0, 0, "emp_ending_nenpyou.c", 0x36D));
+        }
+    }
+    return count;
+}
+#pragma pop
 
 /* 0x003BBFD0, 0x17C bytes, matching. Draws the page's officer portrait. */
 void func_003BBFD0(void)

@@ -92,16 +92,10 @@ extern u8 g_004111E0[0x38];
 extern u8 g_00411220[0x3C];
 extern u8 g_004112A0[0x24];
 extern u8 g_00411444[0x4];
-extern u8 g_004114B0[0x4];
-extern u8 g_004114B4[0x4];
-extern u8 g_004114B8[0x4];
-extern u8 g_004114C0[0x4];
-extern u8 g_004114C4[0x4];
-extern u8 g_004114C8[0x4];
-extern u8 g_004114CC[0x4];
-extern u8 g_004114D0[0x4];
-extern u8 g_004114D4[0x4];
-extern u8 g_004114D8[0xC];
+extern u8 g_004114B0[], g_004114B4[], g_004114B8[];
+extern u8 g_004114C0[], g_004114C4[], g_004114C8[];
+extern u8 g_004114CC[], g_004114D0[], g_004114D4[];
+extern u8 g_004114D8[];
 extern u8 g_00411820[0x40];
 extern u8 g_00411880[0x4];
 extern u8 g_00411890[0x10];
@@ -318,7 +312,7 @@ extern u8 g_00669F84[0x4];
 extern u8 g_00669F9C[0x8];
 extern u8 g_00669FA4[0x4];
 extern u8 g_0068F0F0[0x18];
-extern u8 g_0068F0F8[0x8];
+extern u8 g_0068F0F8[];
 extern u8 g_00692DA0[0x11];
 extern u8 g_00693380[0x14];
 extern u8 g_00693388[0x4];
@@ -1017,128 +1011,82 @@ void func_0027F610(void)
 
 /* MISSING ['0x4112a0', '0x4112a4', '0x4112a8', '0x4112ac', '0x4112b0', '0x4112b4', '0x4112b8', '0x4112bc', '0x4112c0'] */
 
-/* 0x00290770, 0x498 bytes. */
-void func_00290770(int param_1, int param_2, int param_3, int param_4)
-{
-    int aiStack_30[4];
-    ps2ptr apuStack_10[4];
-    ps2ptr apuStack_50[6];   /* with 0x004114D0 / D4: the original reads them as entries 4-5 */
-    u32 auStack_20[4];
-    u8 auStack_d0[128];
-    int iStack_f0;
-    int iVar1;
-    u8 * iVar10;
-    int iVar11;
-    u8 * iVar5;
-    int iVar6;
-    int iVar8;
-    int iVar9;
-    long long lVar2;
-    int * piVar4;
-    ps2ptr * ppuVar7;
-    u8 * puStack_3c;
-    u8 * puStack_40;
-    unsigned long long uVar3;
+/* A word copied through the FPU by the original (the tables below). */
+#ifdef SW2E_PC
+typedef u32 WordCopy;
+#else
+typedef float WordCopy;
+#endif
+typedef struct { WordCopy a[3]; } W3;
+typedef struct { WordCopy a[2][3]; } W6;
 
-  
-  iVar9 = 0;
-  ppuVar7 = apuStack_10;
-  iVar6 = 0;
-  piVar4 = aiStack_30;
-  apuStack_10[0] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_004114B0)));
-  apuStack_10[1] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_004114B4)));
-  apuStack_50[0] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_004114C0)));
-  apuStack_10[2] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_004114B8)));
-  apuStack_50[1] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_004114C4)));
-  apuStack_50[2] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_004114C8)));
-  apuStack_50[3] = PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_004114CC)));
-  apuStack_50[4] = *(ps2ptr *)g_004114D0;
-  puStack_40 = ((u8 *)PS2_PTR(*(ps2ptr *)g_004114D0));
-  apuStack_50[5] = *(ps2ptr *)g_004114D4;
-  puStack_3c = ((u8 *)PS2_PTR(*(ps2ptr *)g_004114D4));
-  auStack_20[0] = (*(u32 *)(g_004114D8 + 0x0));
-  auStack_20[1] = (*(u32 *)(g_004114D8 + 0x4));
-  auStack_20[2] = (*(u32 *)(g_004114D8 + 0x8));
-  do {
-    lVar2 = ((int (*)())PS2_FUNC(*ppuVar7))();
-    if (lVar2 != 0) {
-      *piVar4 = iVar9;
-      iVar6 = iVar6 + 1;
-      piVar4 = piVar4 + 1;
+/* Shadow size (words +0 to +0xC) of the font state. */
+#define FONT_EDGE(n) do {                                               \
+    *(int *)(g_0056CCA4 + 0x0) = (n);                                   \
+    *(int *)(g_0056CCA4 + 0x4) = (n);                                   \
+    *(int *)(g_0056CCA4 + 0x8) = (n);                                   \
+    *(int *)(g_0056CCA4 + 0xC) = (n);                                   \
+} while (0)
+/* Letter size of the font state. */
+#define FONT_SIZE(s) do {                                               \
+    *(float *)(g_0056CCA4 + 0x1C) = (s);                                \
+    *(float *)(g_0056CCA4 + 0x20) = (s);                                \
+} while (0)
+#define SCREEN_Y(v) ((v) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
+#define GS_X(v) ((long long)((v) * 0x10 + 0x7000))
+#define GS_Y(v) ((long long)(((v) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10)
+
+/* 0x00290770, 0x498 bytes, matching. Draws the list of the (at most three) items whose test in 0x004114B0
+ * answers, at (x, y) with depth z and alpha: title sprite, then per item a box, its icon
+ * (0x004114D8) and two lines of text (makers in 0x004114C0). */
+void func_00290770(int x, int y, int z, int alpha)
+{
+    ps2ptr tests[3];
+    int icons[3];
+    int shown[4];
+    ps2ptr lines[3][2];
+    u8 text[128];
+    int j, k, sy, n, i;
+    u8 *p;
+
+    *(W3 *)tests = *(W3 *)g_004114B0;
+    *(W6 *)lines = *(W6 *)g_004114C0;
+    *(W3 *)icons = *(W3 *)g_004114D8;
+    n = 0;
+    for (i = 0; i < 3; i++) {
+        if (((int (*)(void))PS2_FUNC(tests[i]))() != 0) {
+            shown[n] = i;
+            n++;
+        }
     }
-    iVar9 = iVar9 + 1;
-    ppuVar7 = ppuVar7 + 1;
-  } while (iVar9 < 3);
-  if (iVar6 != 0) {
-    func_002C7310(param_1,param_2,param_3,0xb8,iVar6 * 0x28 + 0x1f,0x80,param_4);
-    uVar3 = func_00106C90((*(unsigned long long *)(g_0068F0F8 + 0x0)),0x3f6d);
-    uVar3 = PS2_ADDR(func_00105860(uVar3,0));
-    iVar10 = (u8 *)PS2_PTR((int)uVar3);
-    *(unsigned long long *)(iVar10 + 0x20) = 0x3f80000080808080;
-    *(unsigned long long *)(iVar10 + 0x28) = 0x1d4806c8;
-    *(unsigned long long *)(iVar10 + 0x38) = 0x1ec80bc8;
-    iVar9 = (((param_2 + 3) * 0x280) / 0x1e0) * 0x1c0;
-    if (iVar9 < 0) {
-      iVar9 = iVar9 + 0x1ff;
+    if (n == 0)
+        return;
+    func_002C7310(x, y, z, 0xB8, n * 0x28 + 0x1F, 0x80, alpha);
+    p = func_00105860(func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F6D), 0);
+    *(unsigned long long *)(p + 0x20) = 0x3F80000080808080ULL;
+    *(unsigned long long *)(p + 0x28) = 0x1D4806C8;
+    *(unsigned long long *)(p + 0x38) = 0x1EC80BC8;
+    sy = SCREEN_Y(y + 3);
+    *(unsigned long long *)(p + 0x30) = GS_X(x + 0x10) | GS_Y(sy) | 0xFFFE00000000ULL;
+    *(unsigned long long *)(p + 0x40) = GS_X(x + 0x60) | GS_Y(sy + 0x1C) | 0xFFFE00000000ULL;
+    func_00105900(p, alpha);
+    for (j = 0; j < n; j++) {
+        k = shown[j];
+        func_002C80A0(x + 8, y + 0x1C + j * 0x28, z, 0xA8, 0x24, 0x80, alpha);
+        func_003B5820(icons[k], x + 0x12, (int)((u32)y + 0x1C) + j * 0x28, 0, 0x80, alpha);
+        ((void (*)(u8 *))PS2_FUNC(lines[k][0]))(text);
+        FONT_EDGE(6);
+        FONT_SIZE(16.0f);
+        func_00146B40(text, x + 0x34, y + 0x1D + j * 0x28, 0x7A, 0x10, alpha, 0);
+        FONT_SIZE(16.0f);
+        FONT_EDGE(5);
+        ((void (*)(u8 *))PS2_FUNC(lines[k][1]))(text);
+        FONT_EDGE(6);
+        FONT_SIZE(16.0f);
+        func_00146B40(text, x + 0x34, y + 0x2D + j * 0x28, 0x7A, 0x10, alpha, 0);
+        FONT_SIZE(16.0f);
+        FONT_EDGE(5);
     }
-    iVar8 = (int)param_1;
-    *(unsigned long long *)(iVar10 + 0x30) =
-         (long long)((iVar8 + 0x10) * 0x10 + 0x7000) |
-         (long long)(((iVar9 >> 9) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10 | 0xfffe00000000;
-    *(unsigned long long *)(iVar10 + 0x40) =
-         (long long)((iVar8 + 0x60) * 0x10 + 0x7000) |
-         (long long)((((iVar9 >> 9) + 0x1c) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10 |
-         0xfffe00000000;
-    func_00105900((unsigned char *)PS2_PTR(uVar3),param_4);
-    iVar9 = 0;
-    if (0 < iVar6) {
-      piVar4 = aiStack_30;
-      iVar5 = (u8 *)PS2_PTR(param_2 + 0x1c);
-      iVar11 = param_2 + 0x1d;
-      iStack_f0 = param_2 + 0x2d;
-      iVar10 = iVar5;
-      do {
-        iVar1 = *piVar4;
-        func_002C80A0(iVar8 + 8,PS2_ADDR(iVar5),param_3,0xa8,0x24,0x80,param_4);
-        func_003B5820(auStack_20[iVar1],iVar8 + 0x12,PS2_ADDR(iVar10),0,0x80,param_4);
-        ((int (*)())PS2_FUNC(apuStack_50[iVar1 * 2]))(auStack_d0);
-        (*(u32 *)(g_0056CCA4 + 0x0)) = 6;
-        (*(u32 *)(g_0056CCA4 + 0x4)) = 6;
-        (*(u32 *)(g_0056CCA4 + 0x8)) = 6;
-        (*(u32 *)(g_0056CCA4 + 0xC)) = 6;
-        (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000;
-        (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000;
-        func_00146B40(auStack_d0,iVar8 + 0x34,iVar11,0x7a,0x10,param_4,0);
-        (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000;
-        (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000;
-        (*(u32 *)(g_0056CCA4 + 0x0)) = 5;
-        (*(u32 *)(g_0056CCA4 + 0x4)) = 5;
-        (*(u32 *)(g_0056CCA4 + 0x8)) = 5;
-        (*(u32 *)(g_0056CCA4 + 0xC)) = 5;
-        ((int (*)())PS2_FUNC(apuStack_50[iVar1 * 2 + 1]))(auStack_d0);
-        (*(u32 *)(g_0056CCA4 + 0x0)) = 6;
-        (*(u32 *)(g_0056CCA4 + 0x4)) = 6;
-        (*(u32 *)(g_0056CCA4 + 0x8)) = 6;
-        (*(u32 *)(g_0056CCA4 + 0xC)) = 6;
-        (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000;
-        (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000;
-        func_00146B40(auStack_d0,iVar8 + 0x34,iStack_f0,0x7a,0x10,param_4,0);
-        (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000;
-        iVar9 = iVar9 + 1;
-        (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000;
-        piVar4 = piVar4 + 1;
-        (*(u32 *)(g_0056CCA4 + 0x4)) = 5;
-        iVar5 = iVar5 + 0x28;
-        (*(u32 *)(g_0056CCA4 + 0x0)) = 5;
-        (*(u32 *)(g_0056CCA4 + 0xC)) = 5;
-        iVar10 = iVar10 + 0x28;
-        (*(u32 *)(g_0056CCA4 + 0x8)) = 5;
-        iStack_f0 = iStack_f0 + 0x28;
-        iVar11 = iVar11 + 0x28;
-      } while (iVar9 < iVar6);
-    }
-  }
-  return;
 }
 /* MISSING ['0x4114d8', '0x4114dc', '0x4114e0'] */
 

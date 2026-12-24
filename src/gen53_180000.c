@@ -1675,87 +1675,34 @@ void func_0029D6F0(u8 *param_1)
 
 
 
-/* 0x002B89E0, 0x1E0 bytes. */
-
-int func_002B89E0(int param_1)
-
+extern u8 g_00500700[];
+typedef struct { int port[2]; } Two_002B89E0;
+#define g_0045CF10_two (*(Two_002B89E0 *)&g_0045CF10)
+#define PAD_002B89E0(p) (g_00500700 + (p) * 0x88)
+/* 0x002B89E0, 0x1E0 bytes, matching. Draws, for each of the two pads that is ready, its button
+ * picture and cursor row with pack `pack_a`; 1 when the last one's second box is not shown. */
+int func_002B89E0(int pack_a)
 {
+    u8 *pack = (u8 *)PS2_PTR(pack_a);
+    short box[4];
+    u8 alpha;
+    Two_002B89E0 pads;
+    int k;
+    int off;
 
-    int zb_10[4];
-
-    int aiStack_18[2];
-
-    int bVar1;
-
-    int bVar4;
-
-    int iVar5;
-
-    u8 * iVar6;
-
-    long long lVar2;
-
-    int * piVar3;
-
-
-
-
-  
-
-  iVar6 = g_00794590;
-
-  iVar5 = 0;
-
-  bVar4 = false;
-
-  piVar3 = aiStack_18;
-
-  aiStack_18[0] = g_0045CF10;
-
-  aiStack_18[1] = g_0045CF14;
-
-  do {
-
-    if ((*(u8 *)PS2_PTR((*piVar3 * 0x88 + 0x500764)) & 1) == 0) {
-
-      bVar1 = false;
-
+    off = 0;
+    pads = g_0045CF10_two;
+    for (k = 0; k < 2; k++) {
+        if (((PAD_002B89E0(pads.port[k])[0x64] & 1) ? (PAD_002B89E0(pads.port[k])[0x65] & 1) == 1 : 0)) {
+            func_001AE550(1.0f, g_00794590 + 0xA4C + k * 0x14, box, &alpha, 0);
+            func_001ABE40(pack, 0x36, box[0], box[1], 0, box[2], box[3], alpha, 2, 0);
+            off = ((func_001AE550(1.0f, g_00794590 + 0xA74 + k * 0x14, box, &alpha, 0) ? 1 : 0) ^ 1);
+            func_001ABEA0(pack, 2, box[0], 0x6E, 0, 0x28, 0x1C, 0, k * 0x1C, 0x28, 0x1C, alpha, 2, 0);
+            func_001A5890(box[0] + 0x28, 0x73, 0, 0x80, 2, 0x14, 0x14);
+            func_001ABE40(pack, 0x2D, box[0] + 0x3C, 0x71, 0, 0x50, 0x1C, 0x80, 2, 0);
+        }
     }
-
-    else {
-
-      bVar1 = (*(u8 *)PS2_PTR((*piVar3 * 0x88 + 0x500765)) & 1) == 1;
-
-    }
-
-    if (bVar1) {
-
-      func_001AE550(1.0f,iVar6 + 0xa4c,(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&(*(int *)((u8 *)zb_10 + 0xf))),0);
-
-      func_001ABE40((unsigned char *)PS2_PTR(param_1),0x36,(*(short *)((u8 *)zb_10 + 0)),(*(u16 *)((u8 *)zb_10 + 2)),0,(*(u16 *)((u8 *)zb_10 + 4)),(*(u32 *)((u8 *)zb_10 + 6)),(*(int *)((u8 *)zb_10 + 0xf)), 2, 0);
-
-      lVar2 = func_001AE550(1.0f,iVar6 + 0xa74,(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&(*(int *)((u8 *)zb_10 + 0xf))),0);
-
-      bVar4 = lVar2 == 0;
-
-      func_001ABEA0((unsigned char *)PS2_PTR(param_1),2,(*(short *)((u8 *)zb_10 + 0)),0x6e,0,0x28,0x1c,0, 0, 0x28, 0x1c, (*(int *)((u8 *)zb_10 + 0xf)), 2, 0);
-
-      func_001A5890((*(short *)((u8 *)zb_10 + 0)) + 0x28,0x73,0,0x80,2,0x14,0x14);
-
-      func_001ABE40((unsigned char *)PS2_PTR(param_1),0x2d,(*(short *)((u8 *)zb_10 + 0)) + 0x3c,0x71,0,0x50,0x1c,0x80, 2, 0);
-
-    }
-
-    iVar5 = iVar5 + 1;
-
-    piVar3 = piVar3 + 1;
-
-    iVar6 = iVar6 + 0x14;
-
-  } while (iVar5 < 2);
-
-  return bVar4;
-
+    return off;
 }
 
 

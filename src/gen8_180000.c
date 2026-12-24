@@ -524,7 +524,7 @@ static inline u8 *event_part(EventSet *s, u16 id, u16 part)
 
 /* 0x001DF470, 0x164 bytes, matching. In the current event file set, restarts part `part` of entry `id`
  * (flag 2) with value `v` when it is active (+0xC). */
-void func_001DF470(int id, int v, int part)
+static void func_001DF470(int id, int v, int part)
 {
     EventSet *s = &((EventSet *)g_00730DE0)[g_0045D3E0];
     u8 *p;
@@ -536,6 +536,91 @@ void func_001DF470(int id, int v, int part)
         *(int *)(p + 8) = 0;
         *(int *)(p + 4) = v;
     }
+}
+
+extern u8 g_005B5084[];
+extern u8 g_005B5088[];
+extern u8 g_005B5094[];
+extern u8 g_005B5098[];
+extern u8 g_00730A20[];
+/* Reads the event command's next argument into `out`. */
+#ifdef SW2E_PC
+#define EV_NEXT(f) ({ u8 *q_ = PS2_LOADP(u8 *, (f)); PS2_STOREP(u8 *, (f), q_ + 1); *q_; })
+#else
+#define EV_NEXT(f) (*(PS2_LOADP(u8 *, (f)))++)
+#endif
+#define EV_ARG(p, out) do {                                             \
+    u8 *t_ = PS2_LOADP(u8 *, (p) + 0x10), *s_;                          \
+    PS2_STOREP(u8 *, (p) + 0x10, t_ + 1);                               \
+    s_ = PS2_LOADP(u8 *, (p) + 0x14);                                   \
+    PS2_STOREP(u8 *, (p) + 0x14, s_ + 1);                               \
+    *(u32 *)((p) + 0xC) = func_001D6BD0((unsigned int *)(out), (unsigned int *)PS2_PTR(*(u32 *)((p) + 0xC)), *t_, *s_); \
+} while (0)
+
+/* 0x001DF5E0, 0x2AC bytes, matching. Event command: gives actor `who` (and the actors grouped with it) the
+ * motion record `n` of weapon kind `kind`, second table when `other` is set. */
+void func_001DF5E0(u8 *p)
+{
+    u16 who, other, how, kind, n;
+    int motion;
+    int i, v, on;
+
+    motion = 0;
+    EV_ARG(p, &who);
+    EV_ARG(p, &how);
+    EV_ARG(p, &other);
+    EV_ARG(p, &kind);
+    EV_ARG(p, &n);
+    if (other != 0) {
+        int k = kind, m = n;
+
+        if (m < *(u32 *)(g_005B5094 + k * 0xD0))
+            motion = *(int *)(g_005B5098 + k * 0xD0) + m * 0x20;
+    } else {
+        int k = kind, m = n;
+
+        if (m < *(u32 *)(g_005B5084 + k * 0xD0))
+            motion = *(int *)(g_005B5088 + k * 0xD0) + m * 0x20;
+    }
+    func_001DF470(who, motion, how);
+    if ((1 << who & *(int *)(g_00730A20 + g_0045D3E0 * 0x174 + 0x68)) != 0) {
+        for (i = 0; i < 4; i++) {
+            u8 *ev = g_00730DE0 + g_0045D3E0 * 0x38;
+
+            v = *(u16 *)PS2_PTR(*(int *)(ev + 0x30) + who * 8 + i * 2);
+            on = v < *(int *)(ev + 0x34) ? *(int *)PS2_PTR(*(int *)ev + v * 4) != 0 : 0;
+            if (on)
+                func_001DF470(v, motion, how);
+        }
+    }
+}
+
+/* The optional condition of an event command (version 3 on): a word of the event's flags tested by
+ * mask (+0x50 0) or by value (1). */
+static inline int ev_test(u8 *p)
+{
+    int off;
+    u32 *w;
+
+    EV_ARG(p, &off);
+    w = (u32 *)PS2_PTR(*(int *)(p + 4) + off);
+    if (p[0x50] == 0)
+        return *w & *(u32 *)(p + 0x18);
+    if (p[0x50] == 1)
+        return *w == *(u32 *)(p + 0x18);
+    return 0;
+}
+
+/* 0x001DF890, 0x124 bytes, matching. Event command: restarts part `how` of actor `who` with value 0. */
+void func_001DF890(u8 *p)
+{
+    u16 who, how;
+
+    EV_ARG(p, &who);
+    EV_ARG(p, &how);
+    if (*(u8 *)PS2_PTR(*(int *)(p + 8) + 6) > 2 && ev_test(p) == 0)
+        return;
+    func_001DF470(who, 0, how);
 }
 
 #pragma push

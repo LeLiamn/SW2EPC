@@ -77,18 +77,34 @@ u8 *func_001B92F0(void)
     return 0;
 }
 
-/* 0x001B9330, 0xF4 bytes. A random record of side `side` (on the field, present) among the
+static inline int can_pick(u32 f)
+{
+    int ok = 0;
+
+    if ((f & 1) && ((f & 0x8C40002) ? 1 : 0) ^ 1)
+        ok = 1;
+    return ok;
+}
+
+/* 0x001B9330, 0xF4 bytes, matching. A random record of side `side` (on the field, present) among the
  * records that can be picked, starting at a random one (0 for none). */
 u8 *func_001B9330(u32 side)
 {
-    int start = g_006AA598 == 0 ? 0 : (int)RANDOM() % (int)g_006AA598;
-    u32 k;
+    u32 i;
+    u32 count;
+    u8 *o;
+    u32 f;
+    u32 first;
 
-    for (k = 0; k < g_006AA598; k++) {
-        u8 *o = g_006AA580[(int)(start + k) % (int)g_006AA598];
-        u32 f = U32(o, 0x80);
-
-        if ((f & 1) && (f & 0x8C40002) == 0 && (f & 4) == 0 && side == o[0x79])
+    count = U32(g_00693970[0], 0x16C28);
+    if (count != 0)
+        first = RANDOM() % count;
+    else
+        first = 0;
+    for (i = 0; i < count; i++) {
+        o = PS2_LOADP(u8 *, g_00693970[0] + ((first + i) % count) * 4 + 0x16C10);
+        f = U32(o, 0x80);
+        if (can_pick(f) && (f & 4) == 0 && side == o[0x79])
             return o;
     }
     return 0;
@@ -208,37 +224,51 @@ int func_001B97E0(int p, u8 *u)
     return 1;
 }
 
-/* 0x001B9A40, 0x194 bytes. Takes record `o` out of the battle: its musou goes back to its base,
+#pragma push
+#pragma opt_common_subs off
+#pragma opt_propagation off
+/* 0x001B9A40, 0x194 bytes, matching. Takes record `o` out of the battle: its musou goes back to its base,
  * its point is kept, and its battle officer and the ones following it are freed. */
-void func_001B9A40(u8 *o)
+void func_001B9A40(u8 *u)
 {
-    u8 *b = g_00693970[0] + 0x100C0 + U32(o, 0x14) * 0xC0, *x;
-    u8 pt[8];
+    u8 *o = u;
+    u8 *b;
+    u8 *x;
+    u64 pt;
+    u32 fl;
+    int ok;
 
-    func_00180D10(o);
+    b = g_00693970[0] + 0x100C0 + U32(o, 0x14) * 0xC0;
+    func_00180D10(u);
     if ((U32(o, 0x80) & 0x800) && (U32(b, 0xB8) & 0x80)) {
         u8 *base = func_0034A740(o);
 
-        if (func_0033B050((unsigned char **)(base)) != 0)
-            *(u16 *)(func_00338410((base - (g_00693970[0] + 0xE3E8)) / 0x68) + 0x20) = *(u16 *)(b + 0x88);
+        if (func_0033B050((unsigned char **)(base)) != 0) {
+            short n = S16(b, 0x88);
+
+            S16(func_00338410((base - (g_00693970[0] + 0xE3E8)) / 0x68), 0x20) = n;
+        }
     }
-    func_00191200((float *)(pt), (float *)(PS2_LOADP(u8 *, (b + 0x14)) + 0x90));
-    *(u32 *)(o + 0x30) = *(u32 *)pt;
-    *(u32 *)(o + 0x34) = *(u32 *)(pt + 4);
+    func_00191200((float *)&pt, (float *)(PS2_LOADP(u8 *, (b + 0x14)) + 0x90));
+    *(u64 *)(o + 0x30) = pt;
     for (x = b; x != 0; x = PS2_LOADP(u8 *, (x + 4))) {
         u8 *y;
 
         func_003E18F0(PS2_ADDR(x));
         func_003E3050(x);
         y = PS2_LOADP(u8 *, (x + 0xC));
+        ok = y != 0;
+        y = ok ? y : 0;
         func_00182960(x);
         if (y != 0)
             func_00182960(y);
     }
     func_00180E90(o);
-    if ((U32(o, 0x80) & 4) && (U32(o, 0x80) & 2) == 0 && o[0x74] == 0 && o[0x7A] != 3)
-        U32(o, 0x80) |= 2;
+    fl = U32(o, 0x80);
+    if ((fl & 4) && (fl & 2) == 0 && o[0x74] == 0 && o[0x7A] != 3)
+        U32(o, 0x80) = fl | 2;
 }
+#pragma pop
 
 /* 0x001B9BE0, 0x7EC bytes. Battle officer `b`'s stats for record `o` (kind `t` for troops):
  * life `max` / `cur`, musou, attack and defence (scaled by the battle's modifiers and its kind's

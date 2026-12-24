@@ -749,15 +749,19 @@ u8 *func_001BE770(void)
     FIRST_FREE(g_006C5DB0, 4, 0x20C);
 }
 
-/* 0x001BE7C0, 0xA8 bytes. A fog alpha for distance `d` with far plane `far` (0-255, 10% more
+/* 0x001BE7C0, 0xA8 bytes, matching. A fog alpha for distance `d` with far plane `far` (0-255, 10% more
  * than linear). */
 float func_001BE7C0(float d, float far)
 {
-    float a = (255.0f - g_0045CDA8 * 128.0f / (far - g_0045CDA4) * (d >= 0.0f ? d : 0.0f)) * 1.1f;
+    float a;
 
-    if (a >= 255.0f)
-        a = 255.0f;
-    return a >= 0.0f ? a : 0.0f;
+    d = 0.0f > d ? 0.0f : d;
+    a = 128.0f * g_0045CDA8 / (far - g_0045CDA4);
+    a = a * d;
+    a = 255.0f - a;
+    a *= 1.1f;
+    a = 255.0f > a ? a : 255.0f;
+    return 0.0f > a ? 0.0f : a;
 }
 
 /* 0x001BE870, 0x18 bytes, matching. */

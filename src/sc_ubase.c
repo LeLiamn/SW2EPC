@@ -15,6 +15,8 @@
 
 #ifndef SW2E_PC
 /* The original callers here pass the size last (same registers: a0, a1 then f12). */
+#define SW2E_OWN_PROTO_func_002F4820   /* 0x0019C170 passes a full word level */
+void func_002F4820(unsigned int, int, int);
 #define SW2E_OWN_PROTO_func_001AA320
 int func_001AA320(unsigned char *font, unsigned int c, float size);
 #define TEXT_WIDTH(size, font, c) func_001AA320(font, c, size)
@@ -586,7 +588,7 @@ void func_0019BD90(int p)
 }
 
 extern u32 g_00669F60[4];                /* (settings) +0: the battle flags */
-extern u32 g_00669F94;
+extern float g_00669F94[];                /* (settings) set to func_00183840() on a level up */
 extern u8 g_00574DE0[][0x630];           /* the units */
 extern u32 g_00428348[0x14];             /* the experience needed per level */
 extern u8 g_00426620[];                  /* (the level table g_00428348 is at +0x1D28) */
@@ -597,54 +599,52 @@ u32 func_002F6EF0(u32 id, int k);
 void func_0025CD50(int p);
 
 
-/* Raises an officer's stat by `add`, up to its maximum (or, with func_002F59A0, up to `cap`). */
-static inline void raise_stat(u32 id, u32 add, int (*get)(u32), int (*max)(u32),
-                              void (*set)(u32, int), u32 cap)
-{
-    if (func_002F59A0(id) == 0)
-        set(id, (u32)max(id) < add + get(id) ? max(id) : add + get(id));
-    else
-        set(id, add + get(id) <= cap ? add + get(id) : cap);
-}
+/* The sum of the raise and the stat, in 64 bits as in the original. */
+#define RAISED(get) ((unsigned long long)add + get(id))
 
-/* 0x0019C170, 0xA18 bytes. Officer `id` reaches level `level`: its eight stats grow (by the
+/* Raises stat `n` (read by `get`, written by `set`) of officer `id` by the level's table plus skill
+ * 0xA + `n`: up to `cap` for the officers func_002F59A0 names, up to their own maximum (`max`) for the
+ * others. */
+#define RAISE_STAT(n, get, max, set, cap)                                     \
+    {                                                                         \
+        u32 add = func_0036DC80(id, 10 + (n)) != 0 ? func_0036DBA0(id, 10 + (n)) : 0; \
+                                                                              \
+        add += func_002F7040(id, n);                                          \
+        if (func_002F59A0(id) != 0)                                           \
+            set(id, RAISED(get) > (cap) ? (cap) : RAISED(get));               \
+        else                                                                  \
+            set(id, RAISED(get) > max(id) ? max(id) : RAISED(get));           \
+    }
+
+/* 0x0019C170, 0xA18 bytes, matching. Officer `id` reaches level `level`: its eight stats grow (by the
  * level's table plus skills 0xA-0x11); with `learn`, odd levels may raise a skill and its own
  * level may teach its element. Whether a skill was learnt. */
-int func_0019C170(u32 id, u32 level, int learn)
+int func_0019C170(u32 id, u8 level, int learn)
 {
-    int learnt = 0;
-    u32 add;
+    int learnt;
 
     func_002F67B0(id);
-    level &= 0xFF;
+    learnt = 0;
     func_002F40F0(id, level);
     if (g_00669DB8[0] != 3 && g_00669DB8[0] != 0)
-        g_00669F94 = func_00183840();
-    add = (func_0036DC80(id, 10) == 0 ? 0 : func_0036DBA0(id, 10)) + func_002F7040(id, 0);
-    raise_stat(id, add, func_002F39F0, func_002F5D30, (void (*)(u32,  int))(func_002F3960), 350);
-    add = (func_0036DC80(id, 11) == 0 ? 0 : func_0036DBA0(id, 11)) + func_002F7040(id, 1);
-    raise_stat(id, add, func_002F4C40, func_002F5E80, (void (*)(u32,  int))(func_002F4BB0), 350);
-    add = (func_0036DC80(id, 12) == 0 ? 0 : func_0036DBA0(id, 12)) + func_002F7040(id, 2);
-    raise_stat(id, add, func_002F4DD0, func_002F5FD0, (void (*)(u32,  int))(func_002F4D40), 250);
-    add = (func_0036DC80(id, 13) == 0 ? 0 : func_0036DBA0(id, 13)) + func_002F7040(id, 3);
-    raise_stat(id, add, func_002F4F60, func_002F6120, (void (*)(u32,  int))(func_002F4ED0), 250);
-    add = (func_0036DC80(id, 14) == 0 ? 0 : func_0036DBA0(id, 14)) + func_002F7040(id, 4);
-    raise_stat(id, add, func_002F50F0, func_002F6270, (void (*)(u32,  int))(func_002F5060), 250);
-    add = (func_0036DC80(id, 15) == 0 ? 0 : func_0036DBA0(id, 15)) + func_002F7040(id, 5);
-    raise_stat(id, add, func_002F5280, func_002F63C0, (void (*)(u32,  int))(func_002F51F0), 250);
-    add = (func_0036DC80(id, 16) == 0 ? 0 : func_0036DBA0(id, 16)) + func_002F7040(id, 6);
-    raise_stat(id, add, func_002F5410, func_002F6510, (void (*)(u32,  int))(func_002F5380), 250);
-    add = (func_0036DC80(id, 17) == 0 ? 0 : func_0036DBA0(id, 17)) + func_002F7040(id, 7);
-    raise_stat(id, add, func_002F55A0, func_002F6660, (void (*)(u32,  int))(func_002F5510), 250);
+        g_00669F94[0] = func_00183840();
+    RAISE_STAT(0, func_002F39F0, func_002F5D30, func_002F3960, 350);
+    RAISE_STAT(1, func_002F4C40, func_002F5E80, func_002F4BB0, 350);
+    RAISE_STAT(2, func_002F4DD0, func_002F5FD0, func_002F4D40, 250);
+    RAISE_STAT(3, func_002F4F60, func_002F6120, func_002F4ED0, 250);
+    RAISE_STAT(4, func_002F50F0, func_002F6270, func_002F5060, 250);
+    RAISE_STAT(5, func_002F5280, func_002F63C0, func_002F51F0, 250);
+    RAISE_STAT(6, func_002F5410, func_002F6510, func_002F5380, 250);
+    RAISE_STAT(7, func_002F55A0, func_002F6660, func_002F5510, 250);
     if (learn != 0) {
-        if (((level + 1) & 1) == 0) {
-            int k = ((int)(level + 1) >> 1) - 1;
+        if ((level + 1) % 2 == 0) {
+            int k = (level + 1) / 2 - 1;
             int skill = func_002F6E00(id, k);
 
             if (skill < 0x28) {
-                u32 lv = func_002F6EF0(id, k) & 0xFF;
+                int lv = (u8)func_002F6EF0(id, k);
 
-                if (func_002F47A0(id, skill) < (int)lv) {
+                if (func_002F47A0(id, skill) < lv) {
                     func_002F4820(id, skill, lv);
                     learnt = 1;
                 }
@@ -657,6 +657,8 @@ int func_0019C170(u32 id, u32 level, int learn)
     }
     return learnt;
 }
+
+
 
 /* 0x0019CB90, 0x1D4 bytes. Fills player `p`'s four gauges (+0xAC-+0xB8 of its settings, flags
  * 2, 4, 8, 0x10) to at least 250 (more with skill 0x26). */
@@ -1018,26 +1020,40 @@ void func_0019DD70(void)
 }
 #pragma pop
 
-/* 0x0019DDC0, 0x414 bytes. Sorts a record's eight (rank +2, value +10) pairs: lowest rank first,
+/* One sort key (copied as a record in the original). */
+typedef struct { int v; } SortKey;
+/* The record's part it sorts. */
+typedef struct { u8 head[2]; u8 rank[8]; u8 val[8]; } SortRec;
+
+/* 0x0019DDC0, 0x414 bytes, matching. Sorts a record's eight (rank +2, value +10) pairs: lowest rank first,
  * then the largest value. */
+#pragma push
+#pragma opt_unroll_loops on
 void func_0019DDC0(u8 *r)
 {
-    int key[8], i, j;
+    SortRec *rec = (SortRec *)r;
+    SortKey key[8];
+    int i, j;
 
     for (i = 0; i < 8; i++)
-        key[i] = r[10 + i] + (10 - r[2 + i]) * 100;
+        key[i].v = rec->val[i] + (10 - rec->rank[i]) * 100;
     for (i = 1; i < 8; i++) {
-        int v = key[i];
+        SortKey v;
 
-        for (j = i - 1; j >= 0 && key[j] < v; j--)
+        v.v = key[i].v;
+
+        for (j = i - 1; j >= 0 && key[j].v < v.v; j--)
             key[j + 1] = key[j];
-        key[j + 1] = v;
+        key[j + 1].v = v.v;
     }
     for (i = 0; i < 8; i++) {
-        r[2 + i] = 10 - key[i] / 100;
-        r[10 + i] = key[i] % 100;
+        rec->rank[i] = 10 - key[i].v / 100;
+        rec->val[i] = key[i].v % 100;
     }
 }
+#pragma pop
+
+
 
 extern u32 g_00669F84, g_00669F88;       /* (settings) the difficulty and a weapon level */
 extern u8 g_004069F0[8][2];              /* rank chances by difficulty */
@@ -1082,12 +1098,19 @@ static inline int pick_by(const u8 *t, int n, u32 roll)
 }
 
 /* Byte records copied whole (struct copies). */
-typedef struct { u8 b[16]; } WRank;
+typedef union { u8 b[16]; u8 r[8][2]; } WRank;
 typedef struct { u8 b[8]; } WAtt;
 typedef struct { u8 b[5]; } WKind;
-typedef struct { u8 b[0x15]; } WFound;
+typedef union {
+    u8 b[0x15];
+    struct {
+        u8 weapon, kind;         /* +0 officer * 4 + rank, +1 */
+        u8 id[8], val[8];        /* +2, +0xA the attributes */
+        u8 count, rest, player;  /* +0x12, +0x13, +0x14 */
+    } s;
+} WFound;
 
-/* 0x0019E1E0, 0x640 bytes. Player `p` finds a weapon: its rank (by the difficulty, raised by
+/* 0x0019E1E0, 0x640 bytes, matching. Player `p` finds a weapon: its rank (by the difficulty, raised by
  * skill 0x24 and the beaten officer's luck), kind, number of attributes and their ids and
  * values; it goes into the first free slot of the weapons found. */
 void func_0019E1E0(int p)
@@ -1098,12 +1121,11 @@ void func_0019E1E0(int p)
     WRank rank;
     WFound w;
     u8 *b;
-    u8 *e;
-    u32 d;
+    int d;
     int q;
     int k;
     int n;
-    int same;
+    int j, same;
     int slot;
 
     rank = *(WRank *)g_004069F0;
@@ -1127,55 +1149,60 @@ void func_0019E1E0(int p)
     if (slot >= 8)
         return;
 
-    w.b[0x14] = (u8)p;
-    k = pick_by(rank.b + d * 2, 2, RANDOM());
-    if ((k < 2 && d >= 2) || (k <= 0 && d < 2)) {
-        int s = func_0036DBA0(PSET(p, 0x88), 0x24);
+    w.s.player = (u8)p;
+    {
+        u32 roll = RANDOM() % 100;
 
+        for (k = 0; k < 2; k++) {
+            if (roll < rank.r[(u8)d][k])
+                break;
+        }
+    }
+    if ((k < 2 && (u8)d >= 2) || (k <= 0 && (u8)d < 2)) {
+        int s = func_0036DBA0(PSET(p, 0x88), 0x24);
         int t = s * *(u8 *)PS2_PTR(0x004282DF);
 
-        t = t + *(short *)(PS2_LOADP(u8 *, (b + 0x68)) + 0x1A) / 10;
+        t = (u32)(*(short *)(PS2_LOADP(u8 *, (b + 0x68)) + 0x1A) / 10) + t;
 
         if (RANDOM() % 100 < t)
             k++;
     }
-    w.b[0] = (u8)(k + PSET(p, 0x88) * 4);
-    w.b[1] = (u8)pick_by(kind.b, 5, RANDOM());
-    w.b[0x12] = (u8)pick_by(att.b, 8, RANDOM());
-    if (w.b[0x12] < 8) {
+    w.s.weapon = (u8)(k + PSET(p, 0x88) * 4);
+    w.s.kind = (u8)pick_by(kind.b, 5, RANDOM());
+    w.s.count = (u8)pick_by(att.b, 8, RANDOM());
+    if (w.s.count < 8) {
         int s = func_0036DBA0(PSET(p, 0x88), 0x24);
-
         int t = s * *(u8 *)PS2_PTR(0x004282DF);
 
-        t = t + *(short *)(PS2_LOADP(u8 *, (b + 0x68)) + 0x1A) / 10;
+        t = (u32)(*(short *)(PS2_LOADP(u8 *, (b + 0x68)) + 0x1A) / 10) + t;
 
         if (RANDOM() % 100 < t)
-            w.b[0x12]++;
+            w.s.count++;
     }
-    w.b[0x12] = func_002F5840(func_002F57F0(w.b[0]));
+    w.s.count = func_002F5840(func_002F57F0(w.s.weapon));
     n = pick_by(na, 4, RANDOM());
-    n = w.b[0x12] < n ? w.b[0x12] : n;
+    n = w.s.count < n ? w.s.count : n;
     same = 1;
-    e = w.b;
-    for (k = 0; k < 8; k++, e++) {
-        if (k < n) {
+    for (j = 0; j < 8; j++) {
+        if (j < n) {
             int v;
             u32 g, m;
 
-            e[2] = RANDOM() % 10;
-            if (e[2] != w.b[2 + (k - 1 < 0 ? 0 : k - 1)])
+            w.s.id[j] = RANDOM() % 10;
+            if (w.s.id[j] != w.s.id[j - 1 < 0 ? 0 : j - 1])
                 same = 0;
-            if (k >= 3 && same) {
-                e[2] += (u8)(RANDOM() % 9 + 1);
-                e[2] %= 10;
+            if (j >= 3 && same) {
+                w.s.id[j] += (u8)(RANDOM() % 9 + 1);
+                w.s.id[j] %= 10;
             }
             g = *(u32 *)PS2_PTR(0x00669F88);
             m = g + 0x12;
-            v = ((m != 0 ? RANDOM() % m : 0) + g + 4) >> 1;
-            e[10] = v < 0x14 ? v : 0x14;
+            v = (m != 0 ? RANDOM() % m : 0);
+            v = (v + g + 4) >> 1;
+            w.s.val[j] = v < 0x14 ? v : 0x14;
         } else {
-            e[2] = 10;
-            e[10] = 0;
+            w.s.id[j] = 10;
+            w.s.val[j] = 0;
         }
     }
     func_0019DDC0(w.b);
@@ -2115,87 +2142,98 @@ extern const int g_00425BE0[10][5];      /* per horse level: its five values (+0
 extern const int g_00425CB0[5];          /* the five values with trick 2 */
 extern const int g_00406BD0[10];         /* the experience at which each horse level starts */
 
-/* The growth step from ranges `t` (`n` of them, [t[i], t[i + 1]) gives i + 1) for a roll
- * (unchanged when the roll is outside them), moved up by skill 0x12 (while a range is left) and
- * by skill 8, kept within 0-`max`. */
-static inline int growth_step(u32 id, const int *t, int n, int max, int step)
+/* `v`, kept within 0-`max`. */
+#define NOT_NEGATIVE(v) ((v) > 0 ? (v) : 0)
+#define GROWN(v, max) (NOT_NEGATIVE(v) > (max) ? (max) : NOT_NEGATIVE(v))
+
+/* The growth step of one value: `t` holds `n` ranges ([t[i], t[i + 1]) gives i + 1; `step` keeps its
+ * value when the roll is outside them), moved up by skill 0x12 (while a range is left) and by skill
+ * 8, kept within 0-`max`. The original leaves `step` unset when no range holds the first roll. */
+#define GROWTH_STEP(t, n, max)                                                \
+    {                                                                         \
+        int roll = RANDOM() % 100, i, lv;                                     \
+                                                                              \
+        for (i = 0; i < (n); i++) {                                           \
+            if (roll >= (t)[i] && roll < (t)[i + 1]) {                        \
+                step = i + 1;                                                 \
+                break;                                                        \
+            }                                                                 \
+        }                                                                     \
+        lv = func_0036DBA0(id, 0x12);                                         \
+        if (lv > 0 && func_0036DC80(id, 0x12) != 0) {                         \
+            for (i = 0; i < lv; i++) {                                        \
+                if (!(step < (n) && (t)[step + 1] != -1))                     \
+                    break;                                                    \
+                step++;                                                       \
+            }                                                                 \
+        }                                                                     \
+        lv = func_0036DBA0(id, 8);                                            \
+        if (lv > 0 && func_0036DC80(id, 8) != 0) {                            \
+            step += lv;                                                       \
+            step = GROWN(step, max);                                          \
+        }                                                                     \
+    }
+
+/* Whether horse `k` knows trick `n`. */
+static inline int has_trick(int k, int n)
 {
-    u32 roll = RANDOM() % 100;
-    int i, lv;
-
-    for (i = 0; i < n; i++) {
-        if (t[i] <= (int)roll && (int)roll < t[i + 1]) {
-            step = i + 1;
-            break;
-        }
-    }
-    lv = func_0036DBA0(id, 0x12);
-    if (lv > 0 && func_0036DC80(id, 0x12) != 0) {
-        const int *p = t + step;
-
-        for (i = 0; i < lv; i++, p++, step++) {
-            if (step > n - 1 || p[1] == -1)
-                break;
-        }
-    }
-    lv = func_0036DBA0(id, 8);
-    if (lv > 0 && func_0036DC80(id, 8) != 0) {
-        step += lv;
-        step = (step < 1 ? 0 : step) < max + 1 ? (step < 1 ? 0 : step) : max;
-    }
-    return step;
+    return ((1 << n) & func_0019FBC0(k)[0xD]) ? 1 : 0;
 }
 
-/* A horse value plus `step`, kept within 0-`max`. */
-#define GROW(v, step, max) \
-    ((((int)(v) + (step)) < 1 ? 0 : (int)(v) + (step)) <= (max) \
-         ? (((int)(v) + (step)) < 1 ? 0 : (u8)((v) + (step))) : (max))
+/* The number of tricks horse `k` knows. */
+static inline int trick_count(int k)
+{
+    int i, n;
 
-/* 0x001A09F0, 0x800 bytes. One level of growth for officer `id`'s horse `k` (kind `kind`,
+    for (i = 0, n = 0; i < 4; i++) {
+        if (has_trick(k, i))
+            n++;
+    }
+    return n;
+}
+
+/* 0x001A09F0, 0x800 bytes, matching. One level of growth for officer `id`'s horse `k` (kind `kind`,
  * temper `temper`): its three values +10 (up to 100), +11 (up to 50) and +12 (up to 240) grow
  * by steps drawn from the kind's ranges; it may learn a trick; its five values come from its
  * level (or fixed ones with trick 2). */
-void func_001A09F0(u32 id, int k, u32 kind, int temper)
+void func_001A09F0(u32 id, int k, u8 kind, int temper)
 {
-    int step = 0;   /* (left unset in the original; the ranges cover 0-99) */
-    int n, i;
-    u32 j;
+    int step;
+    int i, n;
 
-    kind &= 0xFF;
-    step = growth_step(id, g_00425780[kind][temper], 4, 8, step);
-    func_0019FBC0(k)[10] = GROW(func_0019FBC0(k)[10], step, 100);
-    step = growth_step(id, g_00425910[kind][temper], 3, 7, step);
-    func_0019FBC0(k)[11] = GROW(func_0019FBC0(k)[11], step, 50);
-    step = growth_step(id, g_00425A50[kind][temper], 4, 8, step);
-    func_0019FBC0(k)[12] = GROW(func_0019FBC0(k)[12], step, 240);
+    GROWTH_STEP(g_00425780[kind][temper], 4, 8);
+    func_0019FBC0(k)[10] = GROWN(step + func_0019FBC0(k)[10], 100);
+    GROWTH_STEP(g_00425910[kind][temper], 3, 7);
+    func_0019FBC0(k)[11] = GROWN(step + func_0019FBC0(k)[11], 50);
+    GROWTH_STEP(g_00425A50[kind][temper], 4, 8);
+    func_0019FBC0(k)[12] = GROWN(step + func_0019FBC0(k)[12], 240);
 
-    if (func_0019FBC0(k)[7] < 3 || func_0019FBC0(k)[7] > 4) {
-        if (func_0019FBC0(k)[7] < 3) {
-            n = 0;
-            for (j = 0; j < 4; j++) {
-                if ((1 << j) & func_0019FBC0(k)[0xD])
-                    n++;
-            }
-            if (n == 0)
-                func_001A0760(id, k);
-        }
-    } else {
-        n = 0;
-        for (j = 0; j < 4; j++) {
-            if ((1 << j) & func_0019FBC0(k)[0xD])
+    if (func_0019FBC0(k)[7] >= 3 && func_0019FBC0(k)[7] <= 4) {
+        int n, i;
+
+        for (i = 0, n = 0; i < 4; i++) {
+            if (has_trick(k, i))
                 n++;
         }
         if (n < 2)
             func_001A0760(id, k);
+    } else if (func_0019FBC0(k)[7] >= 0 && func_0019FBC0(k)[7] <= 2) {
+        for (i = 0, n = 0; i < 4; i++) {
+            if (has_trick(k, i))
+                n++;
+        }
+        if (n == 0)
+            func_001A0760(id, k);
     }
-    if ((func_0019FBC0(k)[0xD] & 4) == 0) {
+    if (has_trick(k, 2)) {
+        for (i = 0; i < 5; i++)
+            func_0019FBC0(k)[i + 0xE] = (u8)g_00425CB0[i];
+    } else {
         for (i = 0; i < 5; i++)
             func_0019FBC0(k)[i + 0xE] = (u8)g_00425BE0[func_0019FBC0(k)[8]][i];
-    } else {
-        for (i = 0; i <= 4; i++)
-            func_0019FBC0(k)[i + 0xE] = (u8)g_00425CB0[i];
     }
 }
+
 
 /* The horse level of experience `e` (9 past the table). */
 static inline int horse_level(int e)

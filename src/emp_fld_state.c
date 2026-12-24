@@ -877,8 +877,6 @@ extern u8 g_006A1D58[][0x68];
 
 #define GROUP_INDEX(g) (((u8 *)(g) - g_006A1D58[0]) / 0x68)
 #define UNIT_FLAGS(u) (*(u32 *)((u) + 0x80))
-#define UNIT_ACTIVE(u) ((UNIT_FLAGS(u) & 1) != 0 && (UNIT_FLAGS(u) & 0x8C40002) == 0 \
-                        && (UNIT_FLAGS(u) & 4) == 0)
 
 static inline int unit_alive_ok(u8 *u)
 {
@@ -1372,49 +1370,73 @@ int func_003615C0(u32 s)
     return a * 100 / (a + b);
 }
 
-/* Keeps `g` in `*best` at random, or when `*best` is down and `g` is not. */
-static void keep_group(u8 ***best, u8 **g)
+/* Whether unit `u` can act: in use, none of flags 0x8C40002 and 4. */
+static inline int unit_can_act(u8 *u)
 {
-    if (*best == 0 || RANDOM() % 100 < 0x32)
-        *best = g;
-    else if (!UNIT_ACTIVE(**best) && UNIT_ACTIVE(PS2_LOADP(u8 *, g)))
-        *best = g;
-}
+    int r = 0;
+    u32 f = UNIT_FLAGS(u);
+    int ok = 0;
 
-/* 0x00361640, 0x5F0 bytes. In kind 6-0xF battles, picks side 1's target group (a generic officer
- * first, then the kinds 400-0x19E, then the named officers, else any active one). */
+    if ((f & 1) != 0 && (!((f & 0x8C40002) ? 1 : 0)) != 0)
+        ok = 1;
+    if (ok && (!((f & 4) ? 1 : 0)) != 0)
+        r = 1;
+    return r;
+}
+/* Keeps `g` in `best` at random, or when `best` cannot act and `g` can. */
+#define KEEP_GROUP(best, g) \
+    do { \
+        if (best == 0 || RANDOM() % 100 < 50) \
+            best = g; \
+        else if (!unit_can_act(GROUP_UNIT(best)) && unit_can_act(GROUP_UNIT(g))) \
+            best = g; \
+    } while (0)
+#define GROUP_UNIT(g) PS2_LOADP(u8 *, g)
+
+/* 0x00361640, 0x5F0 bytes, matching. Except in kind 6-0xF battles, and once func_0035F840 is 0x47
+ * or more, picks side 1's target group (a generic officer first, then the kinds 400-0x19E, then
+ * the named officers, else any that can act). */
 void func_00361640(void)
 {
-    u8 **gen = 0, **spec = 0, **named = 0, **any = 0, **g = 0, **pick;
     u32 k;
+    u8 **pick;
+    u8 **g;
+    u8 **gen;
+    u8 **spec;
+    u8 **named;
+    u8 **any;
 
     if (func_0035F840() < 0x47)
         return;
-    if (func_00362570() <= 5 || func_00362570() >= 0x10)
+    if (func_00362570() >= 6 && func_00362570() <= 0xF)
         return;
+    gen = 0;
+    spec = 0;
+    named = 0;
+    any = 0;
     for (k = 0; k < 0x10; k++) {
-        u16 id;
-
         g = func_0033EF80(k);
-        if ((((u32 *)g)[0x19] & 1) == 0 || func_0033B140(g) != 0 || (*g)[0x79] != 1)
-            continue;
-        id = *(u16 *)func_00338410(GROUP_INDEX(g));
-        if (id < 0x1C)
-            keep_group(&gen, g);
-        if (id > 399 && id < 0x19F)
-            keep_group(&spec, g);
-        if (id > 0x1B && id < 400)
-            keep_group(&named, g);
-        if (any == 0 && UNIT_ACTIVE(*g))
-            any = g;
+        if ((((u32 *)g)[0x19] & 1) != 0 && func_0033B140(g) == 0 && GROUP_UNIT(g)[0x79] == 1) {
+            int id = *(u16 *)func_00338410(GROUP_INDEX(g));
+
+            if (id >= 0 && id < 0x1C)
+                KEEP_GROUP(gen, g);
+            if (id >= 400 && id < 0x19F)
+                KEEP_GROUP(spec, g);
+            if (id >= 0x1C && id < 400)
+                KEEP_GROUP(named, g);
+            if (any == 0 && unit_can_act(GROUP_UNIT(g)))
+                any = g;
+        }
     }
+    pick = 0;
     if (gen != 0)
         pick = gen;
     else if (spec != 0)
         pick = spec;
-    else
+    else if (named != 0)
         pick = named;
-    if (pick == 0 || !UNIT_ACTIVE(*pick)) {
+    if (pick == 0 || !unit_can_act(GROUP_UNIT(pick))) {
         if (any != 0)
             pick = any;
     }

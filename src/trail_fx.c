@@ -163,17 +163,17 @@ int func_00209160(void)
     return g_00733550[0] > 0 && g_00733550[1] > 0;
 }
 
-/* 0x00209310, 0xCC bytes. The height of slope box `b` at point `p`, rising toward side `side`
+/* 0x00209310, 0xCC bytes, matching. The height of slope box `b` at point `p`, rising toward side `side`
  * (0-3). */
 float func_00209310(float *b, int side, float *p)
 {
     float h = b[5] - b[1];
     float t;
     float q;
-
     if (side == 0) {
         q = p[0];
-        t = (b[4] - q) / (b[0] - b[4]);
+        t = (b[0] - b[4]);
+        t = (b[4] - q) / t;
     } else if (side == 1) {
         q = p[2];
         t = (b[6] - q) / (b[2] - b[6]);

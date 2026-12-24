@@ -1431,12 +1431,27 @@ int func_00228A00(u32 *q, int base)
     return (int)PS2_ADDR(q);
 }
 
-/* 0x00228B40, 0x328 bytes. Steps the screen swirl (angle 0x0045D4A8 +1 degree, height 0x0045D4A4
+static inline float at_most(float m, float x)
+{
+    return m > x ? x : m;
+}
+
+static inline float at_least(float m, float x)
+{
+    return m > x ? m : x;
+}
+
+extern u8 g_00749BC0[];
+extern u8 g_00749C80[];
+static inline float wrap_pi(float a)
+{
+    return 3.1415927f < a ? a - 6.2831855f : -3.1415927f >= a ? 6.2831855f + a : a;
+}
+
+/* 0x00228B40, 0x328 bytes, matching. Steps the screen swirl (angle 0x0045D4A8 +1 degree, height 0x0045D4A4
  * toward 48 by at most 1) and writes its sprite into the current half (scratchpad 0x70000150)
  * of the sprite packets 0x00749C80 (0x0045CDBC == 1) or 0x00749BC0, then eight upload packets
  * referring to it to `q`; returns the end. */
-extern u8 g_00749BC0[];
-extern u8 g_00749C80[];
 int func_00228B40(u32 *q)
 {
     u8 *s;
@@ -1447,12 +1462,8 @@ int func_00228B40(u32 *q)
     u32 x;
     pk20_u64 lo;
 
-    a = g_0045D4A8 + 0.017453292f;
-    if (3.1415927f < a)
-        a = a - 6.2831855f;
-    else if (!(-3.1415927f < a))
-        a = 6.2831855f + a;
-    g_0045D4A8 = a;
+    g_0045D4A8 += 0.017453292f;
+    g_0045D4A8 = wrap_pi(g_0045D4A8);
     if (g_0045CDBC == 1)
         s = g_00749C80 + g_70000150 * 0x60;
     else
@@ -1462,9 +1473,9 @@ int func_00228B40(u32 *q)
         d = -1.0f;
     else if (!(d <= 1.0f))
         d = 1.0f;
-    h = g_0045D4A4 + d;
-    h = 48.0f <= h ? 48.0f : h;
-    g_0045D4A4 = 0.0f <= h ? h : 0.0f;
+    g_0045D4A4 += d;
+    g_0045D4A4 = at_most(48.0f, g_0045D4A4);
+    g_0045D4A4 = at_least(0.0f, g_0045D4A4);
     *(int *)(s + 0x1C) = (int)g_0045D4A4;
     *(int *)(s + 0x30) = (int)(g_0045D4A4 * -0.05f) * 0x10 + 0x7000;
     *(int *)(s + 0x34) = (int)(g_0045D4A4 * -0.05f) * 0x10 + 0x7900;

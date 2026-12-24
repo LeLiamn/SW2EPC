@@ -102,7 +102,49 @@ static void area_cell(u16 *c, const float *p)
     b[1] = (u8)((int)p[1] / 5000);
 }
 
-/* 0x001EF900, 0x444 bytes. Whether troop record `u` can reach troop record `v` this turn: v's
+extern u8 g_00693970[];                    /* the game state */
+
+/* A ground point (copied as one doubleword) and a map cell. */
+typedef union { float f[2]; unsigned long long all; } GroundPos;
+typedef union { u8 b[2]; u16 all; } MapCell;
+
+/* The troop record's fields used here. */
+typedef struct {
+    u8 head[0x14];
+    int officer;                     /* +0x14 */
+    u8 pad_18[0x28 - 0x18];
+    GroundPos pos, front, goal;      /* +0x28, +0x30 (used with TROOP_IN_FRONT), +0x38 */
+    u8 pad_40[0x46 - 0x40];
+    u16 cell;                        /* +0x46 */
+    u8 pad_48[0x70 - 0x48];
+    u32 side;                        /* +0x70 */
+    u8 pad_74[0x79 - 0x74];
+    u8 b79, b7a, kind, b7c, reach;   /* +0x79 .. +0x7D */
+    u8 pad_7e[2];
+    u32 flags, flags2;               /* +0x80, +0x84 */
+} TroopRec;
+#define TROOP_IN_FRONT 0x20000
+#define TROOP_POS(t) (((t)->flags & TROOP_IN_FRONT) ? &(t)->front : &(t)->pos)
+
+/* The map cell of `p`, for cells of `size` units. */
+#define SET_CELL(c, p, size) ((c).b[0] = (int)(p).f[0] / (size), (c).b[1] = (int)(p).f[1] / (size))
+#define TROOP_OFFICER(t) (g_00693970 + (t)->officer * 0xC0 + 0x100C0)
+
+/* The original callers here pass plain pointers to the two route tests. */
+#ifdef SW2E_PC
+#define ROUTE_BY_GATE(t, from, over, to) func_001EF850(PS2_ADDR(t), PS2_ADDR(from), PS2_ADDR(over), PS2_ADDR(to))
+#define ROUTE_CLEAR(t, v, from, to) func_001EF6B0(t, v, PS2_ADDR(from), PS2_ADDR(to))
+#define TROOP_RANGE(k, w) func_001F1140((char)(k), w)
+#else
+int func_001F1140_int(int, int);       /* (the kind is not extended) */
+#define TROOP_RANGE func_001F1140_int
+int func_001EF850_p(u8 *, u8 *, u8 *, u8 *);
+int func_001EF6B0_p(u8 *, u8 *, u8 *, u8 *);
+#define ROUTE_BY_GATE func_001EF850_p
+#define ROUTE_CLEAR func_001EF6B0_p
+#endif
+
+/* 0x001EF900, 0x444 bytes, matching. Whether troop record `u` can reach troop record `v` this turn: v's
  * area cell (+0x28, or +0x30 with flag 0x20000 of +0x80) must be free (0x00190590 kind 2); units
  * of kinds 3-4 (+0x7B) go from their target point (+0x38) with the shortcuts of 0x001EF850
  * (flag 0x80000 of +0x84) and need flag 0x100000; a route must exist (0x0018F6F0, side +0x70);
@@ -110,55 +152,62 @@ static void area_cell(u16 *c, const float *p)
  * an officer's view distance / 1000 for officers with flag 0x2000). */
 int func_001EF900(u8 *u, u8 *v)
 {
-    u16 vcell, ucell, cur, ua, va;
-    u8 kind;
+    TroopRec *t = (TroopRec *)u, *to = (TroopRec *)v;
+    MapCell ucell, cur, vcell, ua, va;
+    GroundPos p, *q;
     int range;
 
-    area_cell(&vcell, (float *)(v + ((*(u32 *)(v + 0x80) & 0x20000) != 0 ? 0x30 : 0x28)));
-    if (func_00190590((u8 *)&vcell, 2) != 0)
+    q = TROOP_POS(to);
+    SET_CELL(vcell, *q, 5000);
+    if (func_00190590(vcell.b, 2) != 0)
         return 0;
-    if ((u32)(u[0x7B] - 3) < 2) {
-        area_cell(&ucell, (float *)(u + 0x38));
-        area_cell(&cur, (float *)(u + ((*(u32 *)(u + 0x80) & 0x20000) != 0 ? 0x30 : 0x28)));
-        if ((*(u32 *)(u + 0x84) & 0x80000) != 0 &&
-            func_001EF850(PS2_ADDR(u), PS2_ADDR(&ucell), PS2_ADDR(&cur), PS2_ADDR(&vcell)) != 0)
+    if ((u32)(t->kind - 3) < 2) {
+        p = t->goal;
+        SET_CELL(ucell, p, 5000);
+        q = TROOP_POS(t);
+        SET_CELL(cur, *q, 5000);
+        if ((t->flags2 & 0x80000) &&
+            ROUTE_BY_GATE(u, ucell.b, cur.b, vcell.b) != 0)
             return 1;
-        if ((*(u32 *)(u + 0x84) & 0x100000) == 0)
+        if (!(t->flags2 & 0x100000))
             return 0;
-        if (func_00190590((u8 *)&cur, 2) != 0)
+        if (func_00190590(cur.b, 2) != 0)
             return 0;
     } else {
-        area_cell(&ucell, (float *)(u + ((*(u32 *)(u + 0x80) & 0x20000) != 0 ? 0x30 : 0x28)));
-        if (func_00190590((u8 *)&ucell, 2) != 0)
+        p = *TROOP_POS(t);
+        SET_CELL(ucell, p, 5000);
+        if (func_00190590(ucell.b, 2) != 0)
             return 0;
     }
-    if ((func_0018F6F0(&ucell, &vcell, *(u32 *)(u + 0x70)) & 0xFFFF) == 0xFFF)
+    if ((u16)func_0018F6F0(&ucell.all, &vcell.all, t->side) == 0xFFF)
         return 0;
-    kind = u[0x7D];
-    if ((*(u32 *)(u + 0x80) & 0x20000) == 0) {
-        range = func_001F1140((char)kind, 0);
-    } else {
-        u8 *rec = (u8 *)PS2_PTR(0x006A3A30 + *(int *)(u + 0x14) * 0xC0);
+    range = t->reach;
+    if (t->flags & TROOP_IN_FRONT) {
+        u8 *rec = TROOP_OFFICER(t);
 
-        if ((*(u32 *)(rec + 0xB8) & 0x2000) != 0) {
-            u32 view[4];
+        if (*(u32 *)(rec + 0xB8) & 0x2000) {
+            float view[3];
 
-            func_001F1370(rec, 0, view);
-            range = (int)*(float *)&view[0] / 1000;
+            func_001F1370(rec, 0, (unsigned int *)view);
+            range = (int)view[0] / 1000;
         } else {
-            if (u[0x79] == 0 && (*(u32 *)(u + 0x80) & 0x800) == 0 && ucell != vcell &&
-                func_001F17B0((u8 *)&vcell, 0) == 0)
+            if (t->b79 == 0 && !(t->flags & 0x800) && ucell.all != vcell.all &&
+                func_001F17B0(vcell.b, 0) == 0)
                 return 0;
-            if ((*(u32 *)(u + 0x80) & 0x4000000) != 0 &&
-                func_001EF6B0(u, v, PS2_ADDR(&ucell), PS2_ADDR(&vcell)) != 0)
+            if ((t->flags & 0x4000000) &&
+                ROUTE_CLEAR(u, v, ucell.b, vcell.b) != 0)
                 return 1;
-            range = func_001F1140((char)kind, *(u32 *)(v + 0x80) & 0x30);
+            range = TROOP_RANGE(range, to->flags & 0x30);
         }
+    } else {
+        range = TROOP_RANGE(range, 0);
     }
-    ua = *(u16 *)(u + 0x46);
-    va = *(u16 *)(v + 0x46);
-    return func_0018C420((u8 *)&ua, (u8 *)&va) <= range;
+    ua.all = t->cell;
+    va.all = to->cell;
+    return func_0018C420(ua.b, va.b) <= range;
 }
+
+
 
 /* 0x001F0CD0, 0x2E4 bytes. Picks a free 1000-unit cell behind troop `t`'s unit (+0x14: point
  * +0x40, facing +0x70): ten tries, 500 or 1000 behind and sideways by the five offsets of the

@@ -504,7 +504,7 @@ extern char g_004407C8[];    /* "%d" */
 
 #pragma push
 #pragma opt_loop_invariants off
-/* 0x00286420, 0x48C bytes. Draws an army attack window at (x, y) for the record `rec` (selected
+/* 0x00286420, 0x48C bytes, matching. Draws an army attack window at (x, y) for the record `rec` (selected
  * window when `sel`): its weapon name (outlined for kinds 3 / 0x78), the attack value, the weapon
  * icon, the bar, then the eight attack slots (icons of the filled ones, empty ones up to
  * rec[0x12]) with their levels. Records with a kind of 0x7F or more show a single emblem. */
@@ -513,7 +513,7 @@ void func_00286420(int win, int icons, int bank, int x, int y, int layer, u8 *re
     unsigned long long tex2, tex;
     char text[128];
     u8 *b;
-    u8 n, k;
+    u8 q, k1, n1, k, n;
     int kind;
 
     if (sel == 0)
@@ -527,8 +527,8 @@ void func_00286420(int win, int icons, int bank, int x, int y, int layer, u8 *re
         func_002863E0(tex, e, x + 0x5D, y + 9, 0x30, 0x30, 0);
         return;
     }
-    k = kind == 0x78 ? 3 : kind % 4;
-    if (k >= 3) {
+    q = kind == 0x78 ? 3 : kind % 4;
+    if (q >= 3) {
         CALL_002C5160(16.0f, (char *)PS2_PTR(g_0042DC10[kind]), x + 0x34, y + 6, 0x80, layer, 0, 0);
     } else {
         FONT_COLOUR_G(6);
@@ -542,28 +542,44 @@ void func_00286420(int win, int icons, int bank, int x, int y, int layer, u8 *re
     func_001ABE40((u8 *)PS2_PTR(icons), rec[0], x + 0x10, y + 6, 0, 0x20, 0x18, 0x80, 0, 0);
     func_002CDD90(win, x + 0x10, y + 0x20, 0x18, 0x14, layer, rec[1]);
     b = func_002CC130(&tex2, bank, 0xF, 0);
-    n = 0;
-    for (k = 0; k < 8; k++) {
-        if (rec[k + 2] < 10) {
-            func_002861D0(tex2, b, x + 0x27 + n % 4 * 0x2D, y + 0x20 + ((u32)n >> 2) * 0xF, layer,
-                          rec[k + 2]);
-            n++;
+    for (k1 = 0, n1 = 0; k1 < 8; k1++) {
+        if (rec[k1 + 2] < 10) {
+            int dx = n1 % 4 * 0x2D, dy = ((u32)n1 >> 2) * 0xF;
+
+            func_002861D0(tex2, b, x + 0x27 + dx, y + 0x20 + dy, layer, rec[k1 + 2]);
+            n1++;
         }
     }
-    while (n < rec[0x12]) {
-        func_002861D0(tex2, b, x + 0x27 + n % 4 * 0x2D, y + 0x20 + ((u32)n >> 2) * 0xF, layer, 10);
-        n++;
+    for (k1 = n1; k1 < rec[0x12]; k1++) {
+        int dx = k1 % 4 * 0x2D, dy = ((u32)k1 >> 2) * 0xF;
+
+        func_002861D0(tex2, b, x + 0x27 + dx, y + 0x20 + dy, layer, 10);
     }
     for (k = 0, n = 0; k < 8; k++) {
         if (rec[k + 2] < 10) {
-            func_00286230((u8 *)PS2_PTR(bank), x + 0x27 + n % 4 * 0x2D, y + 0x23 + ((u32)n >> 2) * 0xF,
-                          layer, rec[k + 10]);
+            int dx = n % 4 * 0x2D, dy = ((u32)n >> 2) * 0xF;
+
+            func_00286230((u8 *)PS2_PTR(bank), x + 0x27 + dx, y + 0x23 + dy, layer, rec[k + 10]);
             n++;
         }
     }
 }
+
+
 #pragma pop
-/* 0x00288660, 0x330 bytes. Draws the help line window at (x, y) for tactic / command `id`:
+extern u32 g_0043C120[];                 /* the text table (32-bit string addresses) */
+extern u8 g_00426620[];                  /* the game tables; +0x1B9D + id * 8: the kind of tactic `id` */
+extern int g_0045CF60[];                 /* its frame's colour */
+typedef struct { u8 head[0x1B9D]; u8 kind; } TacticKind;
+#define TEXT_ENTRY(i) ((char *)PS2_PTR(g_0043C120[(u32)(i)]))
+#ifdef SW2E_PC
+#define DRAW_COMMAND_ICON func_002D5CE0
+#else
+void func_002D5CE0_int(int, int, int, int, int, int, int, int, u8, int);   /* (`extra` not masked) */
+#define DRAW_COMMAND_ICON func_002D5CE0_int
+#endif
+
+/* 0x00288660, 0x330 bytes, matching. Draws the help line window at (x, y) for tactic / command `id`:
  * below 0x28 its text (ids whose table entry 0x004281BD + id * 8 is 3 get a frame) and icon
  * (func_002D37C0); 0x28-0x34 the icon of func_002D5CE0 and a text, ids 0x28 and 0x2C with the
  * name of the current musou attack (func_002C5980). `a`, `b` are not used. */
@@ -571,34 +587,38 @@ void func_00288660(int a, int b, int x, int y, int layer, int id, int extra)
 {
     u32 who = *(u32 *)PS2_PTR(0x007729DC);
     char text[256];
+    int n;
 
     (void)a;
     (void)b;
     func_002C7310(x, y, 0, 0x160, 0x3A, 0x80, layer);
-    if (id < 0x28 && ((u8 *)PS2_PTR(0x004281BD))[id * 8] == 3)
-        func_002D2790(x, y, 0, 0x160, 0x3A, (int *)PS2_PTR(0x0045CF60), 0, 0x32);
+    if (id < 0x28 && ((TacticKind *)(g_00426620 + id * 8))->kind == 3)
+        func_002D2790(x, y, 0, 0x160, 0x3A, g_0045CF60, 0, 0x32);
     if (id < 0x28) {
-        FONT_COLOUR(6);
-        FONT_SIZE(16.0f);
-        func_00146B40((const u8 *)TEXT(id + 0xD9), x + 0x10, y + 0x22, 0x140, 0x10, layer, 0);
-        FONT_SIZE(16.0f);
-        FONT_COLOUR(5);
+        FONT_COLOUR_G(6);
+        FONT_SIZE_G(16.0f);
+        func_00146B40((const u8 *)TEXT_ENTRY(id + 0xD9), x + 0x10, y + 0x22, 0x140, 0x10, layer, 0);
+        FONT_SIZE_G(16.0f);
+        FONT_COLOUR_G(5);
         func_002D37C0(x + 0x10, y + 8, 0, 0x92, 0x1A, 0x80, 0x80, layer, id, extra);
     } else if (id < 0x35) {
-        func_002D5CE0(x + 0x10, y + 8, 0, 0x92, 0x1A, 0x80, 0x80, layer, (id - 0x28) & 0xFF, extra);
-        if (id == 0x28)
-            func_001204B0(text, TEXT(id + 0xD9), func_002C5980(who, 0));
-        else if (id == 0x2C)
-            func_001204B0(text, TEXT(id + 0xD9), func_002C5980(who, 1));
+        DRAW_COMMAND_ICON(x + 0x10, y + 8, 0, 0x92, 0x1A, 0x80, 0x80, layer, id - 0x28, extra);
+        n = id - 0x28;
+        if (n == 0)
+            func_001204B0(text, TEXT_ENTRY(id + 0xD9), func_002C5980(who, 0));
+        else if (n == 4)
+            func_001204B0(text, TEXT_ENTRY(id + 0xD9), func_002C5980(who, 1));
         else
-            func_001204B0(text, TEXT(id + 0xD9));
-        FONT_COLOUR(6);
-        FONT_SIZE(16.0f);
+            func_001204B0(text, TEXT_ENTRY(id + 0xD9));
+        FONT_COLOUR_G(6);
+        FONT_SIZE_G(16.0f);
         func_00146B40((const u8 *)text, x + 0x10, y + 0x22, 0x140, 0x10, layer, 0);
-        FONT_SIZE(16.0f);
-        FONT_COLOUR(5);
+        FONT_SIZE_G(16.0f);
+        FONT_COLOUR_G(5);
     }
 }
+
+
 
 extern int g_00440670[];     /* weapon kind 0: levels giving a normal attack (7) */
 extern u8 g_00440690[];      /* weapon kind 0: levels giving a charge attack (3) */
