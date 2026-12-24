@@ -1490,10 +1490,26 @@ typedef struct {             /* a player's settings block (0x48 apart) */
     u8 pad_bc[0xCB - 0xBC];
     u8 kind;                 /* +0xCB */
 } BoostSet;
+typedef struct { float a, b; u8 pad[9]; u8 f11; } Boost;
 typedef struct {             /* a battle officer (0xC0 bytes) */
     u8 pad_0[0xBC];
     u32 flags;               /* +0xBC */
 } BoostOfficer;
+/* One timed boost's count-down (to 0; 0xFFFFFFFF: for good). */
+static inline void boost_tick(BoostSet *s, int k)
+{
+#ifdef SW2E_PC
+    u8 *q = (u8 *)s + k * 4;
+    u32 *t;
+#else
+    u8 *q = (u8 *)(k * 4);
+    u32 *t;
+    q += (u32)s;
+#endif
+    t = (u32 *)(q + 0xA8);
+    if (*t != 0xFFFFFFFF)
+        *t = (*t > 1 ? *t : 1) - 1;
+}
 void func_0019EFD0(void)
 {
     int p, k;
@@ -1501,12 +1517,10 @@ void func_0019EFD0(void)
     u8 *pi;
 
     if (g_0045D2A8 == 0 && (g_00669F60[0] & 0x2BE0000) == 0 && !box1_open()) {
-        ps = (BoostSet *)g_00669D60;
-        pi = g_00732220;
-        for (p = 0; p < 2; p++, ps = (BoostSet *)((u8 *)ps + 0x48), pi += 0x1C) {
+        for (p = 0, ps = (BoostSet *)g_00669D60, pi = g_00732220; p < 2; p++, ps = (BoostSet *)((u8 *)ps + 0x48), pi += 0x1C) {
             u8 *b;
             BoostOfficer *w;
-            float *mul;
+            Boost *mul;
             short *ms;
 
             func_0019D410(p);
@@ -1516,36 +1530,33 @@ void func_0019EFD0(void)
             *(float *)(b + 0x9C) = 1.0f;
             b[0xA9] = 0;
             w->flags &= 0xC7FFFFFF;
-            mul = (float *)(b + 0x98);
             ms = (short *)(b + 0x80);
+            mul = (Boost *)(b + 0x98);
             for (k = 0; k < 5; k++) {
                 u32 bit = 1 << k;
-                u32 *t;
                 int s;
 
                 if ((bit & ps->bits) == 0)
                     continue;
-                t = (u32 *)((u8 *)ps + k * 4 + 0xA8);
-                if (*t != 0xFFFFFFFF)
-                    *t = (*t > 1 ? *t : 1) - 1;
-                if (((u32 *)((u8 *)ps + k * 4))[0x2A] == 0) {
+                boost_tick(ps, k);
+                if (ps->time[k] == 0) {
                     ps->bits &= ~bit;
                 } else {
-                    s = ((u32 *)((u8 *)ps + k * 4))[0x2A] < 0xFA ? 2 : 1;
+                    s = ps->time[k] < 0xFA ? 2 : 1;
                     if (k == 1) {
                         pi[0x364] = s;
-                        mul[0] = 2.0f;
+                        mul->a = 2.0f;
                         w->flags |= 0x8000000;
                     } else if (k == 2) {
                         pi[0x365] = s;
-                        mul[1] = 2.0f;
+                        mul->b = 2.0f;
                         w->flags |= 0x10000000;
                     } else if (k == 3) {
                         pi[0x367] = s;
                         ms[4] = ms[3];
                     } else if (k == 4) {
                         pi[0x366] = s;
-                        ((u8 *)mul)[0x11] = 1;
+                        mul->f11 = 1;
                         w->flags |= 0x20000000;
                     }
                 }
@@ -1563,7 +1574,8 @@ void func_0019EFD0(void)
     if (g_00669DB8[0] == 0)
         func_003276D0();
     {
-        g_00669F60[0] = (g_00669F60[0] & ~g_00669F68[0]) | g_00669F64[0];
+        g_00669F60[0] &= ~g_00669F68[0];
+        g_00669F60[0] |= g_00669F64[0];
         g_00669F68[0] = 0;
         g_00669F64[0] = 0;
     }

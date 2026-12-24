@@ -105,16 +105,36 @@ extern u8 g_007BBE80[0x18];
 #include "sw2e_mem.h"
 
 #define SW2E_OWN_PROTO_func_002F26D0   /* the original callers here do not mask its result */
+#define SW2E_OWN_PROTO_func_002C4F40   /* its callers here set the size (f12) last */
+#define SW2E_OWN_PROTO_func_002C5020   /* the same */
+#define SW2E_OWN_PROTO_func_002C5160   /* the same, and without its unused last argument */
+#define SW2E_OWN_PROTO_func_002C98E0   /* a pointer to the colour bytes */
 #define SW2E_OWN_PROTO_func_002874C0   /* its callers here pass two more arguments, which it ignores */
 #include "sw2e_protos.h"
 #ifndef SW2E_PC
 int func_002F26D0(int);
 void func_002874C0(int, int, int *, int *, int, int);
 #define VALUES_2874C0(x, y, a, b, c, d) func_002874C0(x, y, a, b, c, d)
+void func_002C4F40(char *, int, int, int, int, int, float);
+#define TEXT_2C4F40(size, s, x, y, a, b, c) func_002C4F40(s, x, y, a, b, c, size)
+void func_002C5020(char *, int, int, int, int, int, float);
+#define TEXT_2C5020(size, s, x, y, a, b, c) func_002C5020(s, x, y, a, b, c, size)
+void func_002C98E0(int, int, int, int, int, u8 *, int, int, int);
+#define RGB_ARG(g) (g)
+void func_002C5160(char *, int, int, int, int, int, float);
+#define TEXT_2C5160(size, s, x, y, w, h, a) func_002C5160(s, x, y, w, h, a, size)
 #else
 unsigned short func_002F26D0(int);
 void func_002874C0(int, int, int *, int *);
 #define VALUES_2874C0(x, y, a, b, c, d) func_002874C0(x, y, a, b)
+void func_002C4F40(float, char *, int, int, int, int, int);
+#define TEXT_2C4F40(size, s, x, y, a, b, c) func_002C4F40(size, s, x, y, a, b, c)
+void func_002C5020(float, char *, int, int, int, int, int);
+#define TEXT_2C5020(size, s, x, y, a, b, c) func_002C5020(size, s, x, y, a, b, c)
+void func_002C98E0(int, int, int, int, int, int, int, int, int);
+#define RGB_ARG(g) ((int)PS2_ADDR(g))
+void func_002C5160(float, char *, int, int, int, int, int, int);
+#define TEXT_2C5160(size, s, x, y, w, h, a) func_002C5160(size, s, x, y, w, h, a, 0)
 #endif
 
 
@@ -1048,22 +1068,36 @@ typedef struct { u8 pad[0x1BA8]; int own[2]; int side[2][8]; } PageMarks;
 
 extern char g_004407F8[], g_00440800[];   /* formats: a level, "a/b" */
 
-/* 0x00287A10, 0xB8C bytes. The officer page of the after-battle and shop screens: officer `slot` of
+/* 0x00287A10, 0xB8C bytes, matching. The officer page of the after-battle and shop screens: officer `slot` of
  * side `side` with face, name, marks, level, experience, the eight values and the skill marks
  * (`own`: the page of the player's own officer). */
+/* An enum flag: the compiler does not propagate its constant values. */
+typedef enum { FLAG_OFF, FLAG_ON } Flag;
+
 void func_00287A10(int bank, int side, int slot, int unused1, int unused2, int own)
 {
     char text[32];
     int values[12];
     u8 *w;
-    u8 *a, *b;
-    u8 *mem, *me;
-    u16 *r;
-    u8 *h;
+    u8 *a;
+    u8 *b;
+    u8 *me;
+    u8 *mem;
     u32 o;
-    int layer;
-    int i, x, n;
+    u16 *r;
     u32 face;
+    u8 *h;
+    int lv;
+    int dp;
+    int ex;
+    int de;
+    int df;
+    int k;
+    int p;
+    Flag n;
+    int i;
+    int x;
+    Flag layer;
 
     layer = 0;
     w = func_0021A630();
@@ -1097,69 +1131,70 @@ void func_00287A10(int bank, int side, int slot, int unused1, int unused2, int o
         if (o == func_00327870()) {
             func_003B51E0(0x82, 0x7B, 0, 0);
         } else {
-            for (i = 0; i < 4; i++) {
-                if (o == func_00327AE0(i)) {
+            k = 0;
+            do {
+                if (o == func_00327AE0(k)) {
                     func_003B5240(0x82, 0x7B, 0, 0);
                     break;
                 }
-            }
+            } while (++k < 4);
         }
     }
     if (func_002F59A0(o) != 0)
         func_003B52A0(0x9A, 0x7B, 0, 0);
-    if (own != 0 && *(int *)(S32_(w, 0x1C) * 4 + w + 0x1BA8) != 0)
+    if (own != 0 && ((int *)(w + 0x1BA8))[S32_(w, 0x1C)] != 0)
         func_001ABE40((unsigned char *)PS2_PTR(U32_(w, 0x24)), 1, 0x94, 0x8A, 0, 0x48, 0x28, 0x80, 0, 0);
     func_002C7310(0xD6, 0x4C, 0, 0x12A, 0x10E, 0x80, 0);
     func_002D67E0(9, 0xE6, 0x54, 0, 0, 0x80);
     if (own != 0) {
         if (S32_(a, 0x30) == 0xB)
-            n = func_002F41E0(o) + 1;
+            lv = func_002F41E0(o) + 1;
         else
-            n = func_003DCB00(S32_(w, 0x1C)) + 1;
+            lv = func_003DCB00(S32_(w, 0x1C)) + 1;
     } else if ((u32)(S32_(b, 0x204) - 5) < 2) {
-        n = func_002F41E0(o) + 1;
+        lv = func_002F41E0(o) + 1;
     } else {
-        n = S32_(mem, 0x24);
+        lv = S32_(mem, 0x24);
     }
-    func_001204B0(text, g_004407F8, n);
-    func_002C4F40(12.0f, text, 0x122, 0x56, layer, 0, 6);
-    if (*(int *)(slot * 4 + (side * 0x20 + w) + 0x1BB0) != 0
+    func_001204B0(text, g_004407F8, lv);
+    TEXT_2C4F40(12.0f, text, 0x122, 0x56, layer, 0, 6);
+    if (((int (*)[8])(w + 0x1BB0))[side][slot] != 0
         && ((own != 0 && S32_(a, 0x30) == 0xB) || (own == 0 && (u32)(S32_(b, 0x204) - 5) < 2)))
         func_0028C4A0(0);
     func_002D67E0(8, 0xE6, 0x68, 0, 0, 0x80);
     func_002856D0(bank, 0x15E, 0x6A, 0xC, 0, 1);
     if (own != 0 && S32_(a, 0x30) == 0xB) {
-        n = func_002F34E0(o);
-        n -= func_003DCBB0(S32_(w, 0x1C));
-        if (n < 0)
+        dp = func_002F34E0(o);
+        dp -= func_003DCBB0(S32_(w, 0x1C));
+        if (dp < 0)
             func_002F3440(o, func_003DCBB0(S32_(w, 0x1C)));
-        func_00287360(n, 0, 0x15E, 0x6A, 0, 0xC, 0xC, 0x80, 0);
+        func_00287360(dp, 0, 0x15E, 0x6A, 0, 0xC, 0xC, 0x80, 0);
     } else if (own == 0 && (u32)(S32_(b, 0x204) - 5) < 2) {
         func_00287360(func_002F34E0(o) - S32_(mem, 0x28), 0, 0x15E, 0x6A, 0, 0xC, 0xC, 0x80, 0);
     }
     func_003B55A0(0xE6, 0x86, 0, layer);
     if (S32_(w, 0x1654) == 1)
-        n = 10000;
+        ex = 10000;
     else if ((own != 0 && S32_(a, 0x30) == 0xB) || (own == 0 && (u32)(S32_(b, 0x204) - 5) < 2))
-        n = func_002F38F0(o);
+        ex = func_002F38F0(o);
     else if (own != 0)
-        n = func_002F26D0(func_003DCB00(S32_(w, 0x1C)));
+        ex = func_002F26D0(func_003DCB00(S32_(w, 0x1C)));
     else
-        n = func_002F26D0(S32_(mem, 0x24) - 1);
-    func_001204B0(text, g_00440800, func_0036B340(side, slot), n);
-    func_002C4F40(12.0f, text, 0x122, 0x88, layer, 0, 6);
-    func_001A85D0((float)(int)func_0036B340(side, slot) / (float)n, 0.0f, 1.0f, 0x122, 0x98, 0, 3, 0,
+        ex = func_002F26D0(S32_(mem, 0x24) - 1);
+    func_001204B0(text, g_00440800, func_0036B340(side, slot), ex);
+    TEXT_2C4F40(12.0f, text, 0x122, 0x88, layer, 0, 6);
+    func_001A85D0((float)(int)func_0036B340(side, slot) / (float)ex, 0.0f, 1.0f, 0x122, 0x98, 0, 3, 0,
                   0x60, 0);
     if (S32_(w, 0x1654) == 0) {
         if (own != 0 && S32_(a, 0x30) == 0xB) {
-            n = func_002F26D0(func_002F41E0(o));
-            n -= func_002F26D0(func_003DCB00(S32_(w, 0x1C)));
-            if (n < 0)
+            de = func_002F26D0(func_002F41E0(o));
+            de -= func_002F26D0(func_003DCB00(S32_(w, 0x1C)));
+            if (de < 0)
                 func_002F40F0(o, func_003DCB00(S32_(w, 0x1C)));
-            func_00287360(n, 0, 0x1A6, 0x88, 0, 0xC, 0xC, 0x80, 0);
+            func_00287360(de, 0, 0x1A6, 0x88, 0, 0xC, 0xC, 0x80, 0);
         } else if (own == 0 && (u32)(S32_(b, 0x204) - 5) < 2) {
-            n = func_002F26D0(func_002F41E0(o));
-            func_00287360(n - func_002F26D0(S32_(mem, 0x24) - 1), 0, 0x1A6, 0x88, 0, 0xC, 0xC, 0x80, 0);
+            df = func_002F26D0(func_002F41E0(o));
+            func_00287360(df - func_002F26D0(S32_(mem, 0x24) - 1), 0, 0x1A6, 0x88, 0, 0xC, 0xC, 0x80, 0);
         }
     }
     func_002D67E0(0, 0xE6, 0xA4, 0, 0, 0x80);
@@ -1173,12 +1208,15 @@ void func_00287A10(int bank, int side, int slot, int unused1, int unused2, int o
     func_003B5620(0xE6, 0x134, 0, 0);
     if ((int)o < 0x1C) {
         if ((own != 0 && S32_(a, 0x30) < 0xB) || (own == 0 && (u32)(S32_(b, 0x204) - 3) < 2)) {
-            for (i = 0; i <= func_00328A60(o); i++) {
-                x = i == 0 ? 0x122 : 0x13E;
-                func_003B56E0(i, i == func_00328B00(o), x, 0x134, 0, 0);
+            for (p = 0; p <= func_00328A60(o); p++) {
+                x = p == 0 ? 0x122 : 0x13E;
+                func_003B56E0(p, p == func_00328B00(o), x, 0x134, 0, 0);
             }
         } else {
-            n = (func_002F41E0(o) >= 10) < func_00328A60(o) ? func_00328A60(o) : (func_002F41E0(o) >= 10);
+            if ((func_002F41E0(o) >= 10) < func_00328A60(o))
+                n = func_00328A60(o);
+            else
+                n = (func_002F41E0(o) >= 10);
             for (i = 0; i <= n; i++) {
                 x = i == 0 ? 0x122 : 0x13E;
                 func_003B56E0(i, i == func_00328B00(o), x, 0x134, 0, 0);
@@ -1322,7 +1360,7 @@ void func_00297C00(u8 *param_1, int param_2, int param_3, int param_4, int param
 
   func_001204B0(auStack_80,PS2_PTR(0x440be8),*(u16 *)(iVar5 + 0x1a),uVar2);
 
-  func_002C4F40(14.0f,(char *)(auStack_80),iVar12 + 0x54,iVar11 + 0x2b,param_4,0,6);
+  TEXT_2C4F40(14.0f,(char *)(auStack_80),iVar12 + 0x54,iVar11 + 0x2b,param_4,0,6);
 
   iVar5 = func_00338410(iVar10);
 
@@ -1544,119 +1582,67 @@ void func_00297C00(u8 *param_1, int param_2, int param_3, int param_4, int param
 
 
 
-/* 0x0029D6F0, 0x2F8 bytes. */
+/* 0x0029D6F0, 0x2F8 bytes, matching. */
+extern u32 g_0056CCA4_t[];
+extern u32 g_0056CCA8_t[];
+extern u32 g_0056CCAC_t[];
+extern u32 g_0056CCB0_t[];
+extern float g_0056CCC0_t[];
+extern float g_0056CCC4_t[];
+typedef struct {
+    int y[3];
+} RowHeights;
+extern RowHeights g_00411B50_t[];
+extern u8 g_00772D30_t[];
+extern int g_00772D54_t[];
+extern u8 g_00772D98_t[];
+extern u8 g_00772DAC_t[];
+extern char g_00440BF8_t[];
+extern char g_00440C00_t[];
+extern ps2ptr g_0042F6B0_t[];
+#define FONT_COLOUR_T(c) (g_0056CCA4_t[0] = (c), g_0056CCA8_t[0] = (c), g_0056CCAC_t[0] = (c), g_0056CCB0_t[0] = (c))
+#define FONT_SIZE_T(s) (g_0056CCC0_t[0] = (s), g_0056CCC4_t[0] = (s))
 
-void func_0029D6F0(u8 *param_1)
-
+void func_0029D6F0(u8 *sel)
 {
+    u8 alpha;
+    RowHeights rows;
+    short pos[4];
+    char text[128];
+    int row;
+    int side;
+    int map;
+    int moving;
 
-    int zb_18[4];
-
-
-    u8 auStack_a0[136];
-
-    int bVar1;
-
-    int bVar2;
-
-    int bVar3;
-
-    int iVar4;
-
-    long long lVar5;
-
-    u8 uStack_1;
-
-    u32 uVar6;
-
-
-
-  
-
-  bVar1 = *param_1;
-
-  bVar2 = param_1[1];
-
-  bVar3 = param_1[2];
-
-  ((u32 *)((u8 *)zb_18 + 0x8))[0] = (*(u32 *)(g_00411B50 + 0x0));
-
-  ((u32 *)((u8 *)zb_18 + 0x8))[1] = (*(u32 *)(g_00411B50 + 0x4));
-
-  ((u32 *)((u8 *)zb_18 + 0x8))[2] = (*(u32 *)(g_00411B50 + 0x8));
-
-  lVar5 = func_001AE550(1.0f,g_00772D98,(short int *)(((void *)((u8 *)zb_18 + 0))),(unsigned char *)(&uStack_1),0);
-
-  uVar6 = lVar5 != 0 ^ 1;
-
-  (*(u32 *)(g_00772D54 + 0x0)) = uVar6;
-
-  func_002C7310((*(u16 *)((u8 *)zb_18 + 0)),(*(u16 *)((u8 *)zb_18 + 2)),0,(*(u16 *)((u8 *)zb_18 + 4)),(*(u32 *)((u8 *)zb_18 + 6)),0x80,0);
-
-  if (uVar6 == 0) {
-
-    uStack_1 = func_002C5AE0(g_00772D30);
-
-    func_002C65C0(0xffffffffffffffc4,((u32 *)((u8 *)zb_18 + 0x8))[bVar1],0x100,0x20,0,uStack_1);
-
-  }
-
-  func_001AE550(1.0f,g_00772DAC,(short int *)(((void *)((u8 *)zb_18 + 0))),(unsigned char *)(&uStack_1),0);
-
-  func_003B4DE0((*(u16 *)((u8 *)zb_18 + 0)),(*(u16 *)((u8 *)zb_18 + 2)),0,0x80,0,uVar6 == 0 && bVar1 == 2,0);
-
-  if (uVar6 == 0) {
-
-    func_003E3A50(0x18,0x9a,0,0,0,bVar1 == 0);
-
-    func_003E3CE0(0xd8,0x9a,0,0,0,bVar2 == 0);
-
-    func_003E3CE0(0x160,0x9a,0,0,1,bVar2 == 1);
-
-    func_002CA490(0,0xba,0,0x200,8,0x80,0);
-
-    func_003E3A50(0x18,0xba,0,0,1,bVar1 == 1);
-
-    iVar4 = func_0017DC00(bVar3);
-
-    func_001204B0(auStack_a0,PS2_PTR(0x440bf8),iVar4 + 1);
-
-    func_002C5020(16.0f,(char *)(auStack_a0),0x108,0xc3,0,0,6);
-
-    func_001204B0(auStack_a0,PS2_PTR(0x440c00),((u8 *)PS2_PTR(((ps2ptr *)g_0042F6B0)[bVar3])));
-
-    (*(u32 *)(g_0056CCA4 + 0x0)) = 6;
-
-    (*(u32 *)(g_0056CCA4 + 0x4)) = 6;
-
-    (*(u32 *)(g_0056CCA4 + 0x8)) = 6;
-
-    (*(u32 *)(g_0056CCA4 + 0xC)) = 6;
-
-    (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000;
-
-    (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000;
-
-    func_00146270(auStack_a0,0x108,0xc3,0,0);
-
-    (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000;
-
-    (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000;
-
-    (*(u32 *)(g_0056CCA4 + 0x0)) = 5;
-
-    (*(u32 *)(g_0056CCA4 + 0x4)) = 5;
-
-    (*(u32 *)(g_0056CCA4 + 0x8)) = 5;
-
-    (*(u32 *)(g_0056CCA4 + 0xC)) = 5;
-
-    func_002CA490(0,0xda,0,0x200,8,0x80,0);
-
-  }
-
-  return;
-
+    rows = g_00411B50_t[0];
+    row = sel[0];
+    side = sel[1];
+    map = sel[2];
+    moving = !func_001AE550(1.0f, g_00772D98_t, pos, &alpha, 0);
+    g_00772D54_t[0] = moving;
+    func_002C7310(pos[0], pos[1], 0, pos[2], pos[3], 0x80, 0);
+    if (!moving) {
+        alpha = func_002C5AE0(g_00772D30_t);
+        func_002C65C0(-0x3C, rows.y[row], 0x100, 0x20, 0, alpha);
+    }
+    func_001AE550(1.0f, g_00772DAC_t, pos, &alpha, 0);
+    func_003B4DE0(pos[0], pos[1], 0, 0x80, 0, !moving && row == 2, 0);
+    if (!moving) {
+        func_003E3A50(0x18, 0x9A, 0, 0, 0, row == 0);
+        func_003E3CE0(0xD8, 0x9A, 0, 0, 0, side == 0);
+        func_003E3CE0(0x160, 0x9A, 0, 0, 1, side == 1);
+        func_002CA490(0, 0xBA, 0, 0x200, 8, 0x80, 0);
+        func_003E3A50(0x18, 0xBA, 0, 0, 1, row == 1);
+        func_001204B0(text, g_00440BF8_t, func_0017DC00(map) + 1);
+        TEXT_2C5020(16.0f, text, 0x108, 0xC3, 0, 0, 6);
+        func_001204B0(text, g_00440C00_t, PS2_PTR(g_0042F6B0_t[(u8)map]));
+        FONT_COLOUR_T(6);
+        FONT_SIZE_T(16.0f);
+        func_00146270((u8 *)text, 0x108, 0xC3, 0, 0);
+        FONT_SIZE_T(16.0f);
+        FONT_COLOUR_T(5);
+        func_002CA490(0, 0xDA, 0, 0x200, 8, 0x80, 0);
+    }
 }
 
 /* MISSING ['0x411b50', '0x411b54', '0x411b58'] */
@@ -1745,140 +1731,57 @@ int func_002BFF70(u8 *param_1)
 
 
 
-/* 0x002CF370, 0x2F4 bytes. */
+/* 0x002CF370, 0x2F4 bytes, matching. */
+extern u32 g_0056CCA4_t[];
+extern u32 g_0056CCA8_t[];
+extern u32 g_0056CCAC_t[];
+extern u32 g_0056CCB0_t[];
+extern float g_0056CCC0_t[];
+extern float g_0056CCC4_t[];
+extern u8 g_0045CF60[8];
 
-void func_002CF370(int param_1, u8 *param_2, int param_3, int param_4, int param_5, int param_6, int param_7, u8 *param_8, int param_9, int param_10)
-
+static inline u8 group_rank(u8 kind)
 {
+    int r;
 
-    int bVar1;
+    if (kind == 0x78)
+        r = 3;
+    else
+        r = kind % 4;
+    return r;
+}
 
-    int iVar4;
+void func_002CF370(int c, u8 *banks, int x, int y, int w, int h, int alpha, u8 *rec, int mark, int lit)
+{
+    u32 kind;
 
-    int iVar5;
-
-    u32 uVar2;
-
-    u32 uVar3;
-
-
-
-  
-
-  func_002C80A0(param_3,param_4,0,param_5,param_6,0x80, param_7);
-
-  if (param_10 == 1) {
-
-    func_002C8500(param_3,param_4,0,param_5,param_6,0x80,param_7);
-
-  }
-
-  else {
-
-    if (*param_8 == 0x78) {
-
-      bVar1 = 3;
-
+    func_002C80A0(x, y, 0, w, h, 0x80, alpha);
+    if (lit == 1)
+        func_002C8500(x, y, 0, w, h, 0x80, alpha);
+    else if (group_rank(rec[0]) >= 3)
+        func_002C98E0(x, y, 0, w, h, RGB_ARG(g_0045CF60), 0, 0x32, alpha);
+    if (mark == 1)
+        func_002CE160(c, x + 8, y - 1, 0x18, 0x18, 0x80, 0);
+    kind = rec[0];
+    if (group_rank(kind) >= 3) {
+        TEXT_2C5160(16.0f, (char *)PS2_PTR(((ps2ptr *)g_0042DC10)[rec[0]]), x + 0x44, y + 3, 0x7C, 0, 0);
+    } else {
+        g_0056CCA4_t[0] = 6;
+        g_0056CCA8_t[0] = 6;
+        g_0056CCAC_t[0] = 6;
+        g_0056CCB0_t[0] = 6;
+        g_0056CCC0_t[0] = 16.0f;
+        g_0056CCC4_t[0] = 16.0f;
+        func_00146B40((const unsigned char *)PS2_PTR(((ps2ptr *)g_0042DC10)[rec[0]]), x + 0x44, y + 3, 0x7C, 0x10, 0, 0);
+        g_0056CCC0_t[0] = 16.0f;
+        g_0056CCC4_t[0] = 16.0f;
+        g_0056CCA4_t[0] = 5;
+        g_0056CCA8_t[0] = 5;
+        g_0056CCAC_t[0] = 5;
+        g_0056CCB0_t[0] = 5;
     }
-
-    else {
-
-      bVar1 = *param_8 & 3;
-
-    }
-
-    if (2 < bVar1) {
-
-      func_002C98E0(param_3,param_4,0,param_5,param_6,(int)register0x000001c0 + -0x7c90,0,0x32, param_7);
-
-    }
-
-  }
-
-  iVar5 = (int)param_3;
-
-  iVar4 = (int)param_4;
-
-  if (param_9 == 1) {
-
-    func_002CE160(param_1,iVar5 + 8,iVar4 + -1,0x18,0x18,0x80,0);
-
-  }
-
-  uVar3 = (u32)*param_8;
-
-  if (uVar3 == 0x78) {
-
-    uVar2 = 3;
-
-  }
-
-  else {
-
-    uVar2 = uVar3 & 3;
-
-  }
-
-  if (uVar2 < 3) {
-
-    (*(u32 *)(g_0056CCA4 + 0x0)) = 6;
-
-    (*(u32 *)(g_0056CCA4 + 0x4)) = 6;
-
-    (*(u32 *)(g_0056CCA4 + 0x8)) = 6;
-
-    (*(u32 *)(g_0056CCA4 + 0xC)) = 6;
-
-    (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000;
-
-    (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000;
-
-    func_00146B40(((u8 *)PS2_PTR(((ps2ptr *)g_0042DC10)[*param_8])),iVar5 + 0x44,iVar4 + 3,0x7c,0x10,0,0);
-
-    (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000;
-
-    (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000;
-
-    (*(u32 *)(g_0056CCA4 + 0x0)) = 5;
-
-    (*(u32 *)(g_0056CCA4 + 0x4)) = 5;
-
-    (*(u32 *)(g_0056CCA4 + 0x8)) = 5;
-
-    (*(u32 *)(g_0056CCA4 + 0xC)) = 5;
-
-    bVar1 = *param_8;
-
-  }
-
-  else {
-
-    func_002C5160(16.0f,(char *)(((u8 *)PS2_PTR(((ps2ptr *)g_0042DC10)[uVar3]))),iVar5 + 0x44,iVar4 + 3,0x7c,0,0, 0x32);
-
-    bVar1 = *param_8;
-
-  }
-
-  if (bVar1 == 0x78) {
-
-    bVar1 = 3;
-
-  }
-
-  else {
-
-    bVar1 = bVar1 & 3;
-
-  }
-
-  func_002CBEC0(*(u32 *)(param_2 + (u32)bVar1 * 4),iVar5 + 0x20,param_4,0,0x20,0x16,param_7,
-
-               0x80);
-
-  func_002CDD90(param_1,iVar5 + 0xc4,iVar4 + 1,0x14,0x14,0,param_8[1]);
-
-  return;
-
+    func_002CBEC0(*(u32 *)(banks + group_rank(rec[0]) * 4), x + 0x20, y, 0, 0x20, 0x16, alpha, 0x80);
+    func_002CDD90(c, x + 0xC4, y + 1, 0x14, 0x14, 0, rec[1]);
 }
 
 
@@ -1998,7 +1901,7 @@ void func_003DACA0(void)
     func_002856D0(*(u32 *)(st + 0x1AF4), 0x130, 0xA5, 0xE, 0, 1);
     func_002856D0(*(u32 *)(b + 0x0), 0x186, 0x8F, 0xE, 0, 1);
     func_001204B0(buf, g_0045C4A0, *(int *)(st + 0x1AE4) != 0 ? g_0045C4A8 + 0x0 : g_0045C4A8 + 0x8, *(u32 *)(b + 0x4));
-    func_002C5020(14.0f, buf, 0x186, 0xA5, 0, 0, 6);
+    TEXT_2C5020(14.0f, buf, 0x186, 0xA5, 0, 0, 6);
     func_002856D0(*(u32 *)(b + 0x8), 0x186, 0xBB, 0xE, 0, 1);
     func_002856D0(*(u32 *)(b + 0xC), 0x186, 0xD1, 0xE, 0, 1);
     if (*(int *)(st + 0x1654) == 0)

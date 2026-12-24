@@ -584,6 +584,50 @@ Arithmetic:
 - `(unsigned long long)add + get()` gives `dsll32/dsrl32/daddu`; `(u8)d` on an int gives a new `andi` at each use.
 - `opt_dead_assignments off` alone can fix the prologue order.
 
+### Rules found in the third 2026-12-24 pass (54.3 % -> 55.8 %)
+
+Types:
+
+- Replace cast macros (`PTR(p + o)`, `U8()`, `F32()`) on a saved pointer by a local struct pointer (pointer members as
+  `SW2E_PFIELD`): the compiler stops keeping field addresses in s-registers. This gave five functions of `unit_setup.c`.
+- A local of an enum type (`typedef enum { FLAG_OFF, FLAG_ON } Flag;`) is not constant-propagated as an int is: flags that
+  are never set, loop bounds and range tests kept as branches.
+- `andi` before an argument: the callee's parameter is `u8`, even when the callee itself matches with `int`.
+- `slt v0; beq v0` in place of `slt at`: the comparison comes from an inline returning `u8` or `u32`.
+
+Registers:
+
+- s-registers follow the declarations backwards: the last declared gets the lowest. Splitting a variable used twice, or
+  merging two locals into one, fixes many swaps.
+- `base = B; base += k;` in two statements keeps a separate `k * size` induction variable.
+- An argument kept in t2 across a call: the callee is static in the same file.
+- Spilled locals: a u32 takes a 16-byte slot, an int takes 4 bytes, in declaration order.
+- `rec[k + 6]` and `(rec + 6)[k]` load in a different order in a comparison.
+- `mul.s` operand order: pass through an inline `times(s, x)`, or load into another float local first.
+
+Branches and loops:
+
+- `return X;` and `break;` to a shared final return, inside switch cases, give different code: try both.
+- `switch (x) { default: return; case 1: break; }` gives `beq x,1; b epilogue`.
+- A trailing `b +1` after an if/else chain is an inline helper that returns in each branch.
+- `if (x) { f(); return; }` chooses the branch whose delay slot holds the epilogue's `ld ra`.
+- `j = k + 1; if (j < n) { q = &l[j]; do { .. } while (j < n); }` for an inner loop.
+- `float *t = &a->now;` before a test puts the `addiu` in the branch's delay slot.
+
+Pragmas:
+
+- `optimization_level N` resets the other switches: put it before them.
+- `opt_dead_assignments off` stops a loaded byte being used again across blocks. `optimize_for_size on` matched one
+  small function.
+- Old `opt_common_subs off` / `opt_loop_invariants off` wraps were often the only thing left wrong: try without them.
+
+Drawing code:
+
+- Text and font settings whose stores each have their own `lui`: one symbol per address, not one array.
+- The rank of an item (`bgez; andi 3; beq; addiu -4; andi 0xff`) is an inline returning u8 with `r = k % 4`.
+- A `/ 10` loop with no effect near the top of a price drawer is an inlined digit count whose result is not used.
+- Window boxes: one symbol for the box object, `const` rectangles for the layout, h, w, y, x loaded before the stores.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

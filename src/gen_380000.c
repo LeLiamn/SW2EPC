@@ -3610,7 +3610,7 @@ int func_003ACA10(int param_1, int param_2)
 }
 #pragma pop
 
-/* 0x003ACC90, 0xB00 bytes. */
+/* 0x003ACC90, 0xB00 bytes, matching. */
 /* Clamps, as the original's macros. */
 #define FM_MAX0(v) ((v) > 0 ? (v) : 0)
 #define FM_CLAMP(v, hi) (FM_MAX0(v) > (hi) ? (hi) : FM_MAX0(v))
@@ -3618,6 +3618,7 @@ int func_003ACA10(int param_1, int param_2)
  * each unit (m + 0x1858: 9 by 9). */
 #define FM_V(o, i) (*(int *)(m + (i) * 4 + (o)))
 typedef struct { int officer; u8 men; } FmUnit;
+typedef enum { FM_P0, FM_P1, FM_PLAYERS } FmPlayer;
 #define FM_UNIT(i, j) ((FmUnit *)(m + (i) * 0x48 + (j) * 8 + 0x1858))
 /* Rounded up to ten, at most `hi`. */
 #define FM_ROUND(v, hi) if (v > 0) { v = (v + 9) / 10 * 10; v = FM_CLAMP(v, hi); }
@@ -3625,19 +3626,23 @@ typedef struct { int officer; u8 men; } FmUnit;
 #pragma opt_unroll_loops on
 void func_003ACC90(void)
 {
-    int guest = func_0036B8C0(1);
-    int c;
-    int e;
-    int j;
-    u8 *row;
-    FmUnit *u;
-    int own = func_0036B8C0(0);
-    int a;
     int i;
-    u8 *m = func_0021A630();
+    u8 *m;
+    int guest;
+    int own;
+    int j;
+    FmUnit *u;
+    u8 *row;
+    FmPlayer k;
+    int a;
     int b;
+    int c;
     int d;
+    int e;
 
+    m = func_0021A630();
+    guest = func_0036B8C0(1);
+    own = func_0036B8C0(0);
     FM_V(0x1794, 0) = func_003AC7E0();
     FM_V(0x1828, 0) = FM_MAX0(*(int *)g_00669F9C) > *(int *)(g_00669F9C + 4) ? *(int *)(g_00669F9C + 4) : FM_MAX0(*(int *)g_00669F9C);
     FM_V(0x1828, 0) = FM_CLAMP(FM_V(0x1828, 0), 270000);
@@ -3699,35 +3704,34 @@ void func_003ACC90(void)
             }
         }
     }
-    FM_V(0x174C, 8) = 0;
-    FM_V(0x1770, 8) = 0;
-    FM_V(0x1798, 8) = 0;
-    FM_V(0x17BC, 8) = 0;
-    FM_V(0x17E0, 8) = 0;
-    FM_V(0x1804, 8) = 0;
-    FM_V(0x182C, 8) = 0;
-    row = m + 8 * 0x48;
+    i = 8;
+    FM_V(0x174C, i) = 0;
+    FM_V(0x1770, i) = 0;
+    FM_V(0x1798, i) = 0;
+    FM_V(0x17BC, i) = 0;
+    FM_V(0x17E0, i) = 0;
+    FM_V(0x1804, i) = 0;
+    FM_V(0x182C, i) = 0;
     for (j = 0; j < 9; j++) {
-        ((FmUnit *)(row + j * 8 + 0x1858))->officer = 0x252;
-        ((FmUnit *)(row + j * 8 + 0x1858))->men = 0;
+        FM_UNIT(i, j)->officer = 0x252;
+        FM_UNIT(i, j)->men = 0;
     }
     if (guest < 8 && func_0036B940(1, guest) != 0) {
-        FM_V(0x174C, 8) = func_003AC510(1, guest);
-        FM_V(0x1770, 8) = func_003AC650(1, guest);
-        FM_V(0x1798, 8) = func_003AC970(1, guest);
-        FM_V(0x17BC, 8) = func_003ACA10(1, guest);
-        FM_V(0x17E0, 8) = FM_V(0x17BC, 8) * (FM_V(0x174C, 8) + FM_V(0x1770, 8) + FM_V(0x1794, 0) + FM_V(0x1798, 8)) / 10;
-        FM_V(0x17E0, 8) = FM_CLAMP(FM_V(0x17E0, 8), 0xFFFF);
-        FM_V(0x1804, 8) = func_0036B4A0(1, guest);
-        FM_V(0x1804, 8) = 0;
+        FM_V(0x174C, i) = func_003AC510(1, guest);
+        FM_V(0x1770, i) = func_003AC650(1, guest);
+        FM_V(0x1798, i) = func_003AC970(1, guest);
+        FM_V(0x17BC, i) = func_003ACA10(1, guest);
+        FM_V(0x17E0, i) = FM_V(0x17BC, i) * (FM_V(0x174C, i) + FM_V(0x1770, i) + FM_V(0x1794, 0) + FM_V(0x1798, i)) / 10;
+        FM_V(0x17E0, i) = FM_CLAMP(FM_V(0x17E0, i), 0xFFFF);
+        FM_V(0x1804, i) = func_0036B4A0(1, guest);
+        FM_V(0x1804, i) = 0;
         for (j = 0; j < 9; j++)
-            FM_V(0x1804, 8) += (u8)func_0036B4D0(1, guest, j);
-        FM_V(0x1804, 8) = FM_CLAMP(FM_V(0x1804, 8), 80000);
-        FM_V(0x182C, 8) = (u8)func_0036B6C0(1, guest);
-        FM_V(0x182C, 8) = FM_CLAMP(FM_V(0x182C, 8), 0xFF);
-        row = m + 8 * 0x48;
+            FM_V(0x1804, i) += (u8)func_0036B4D0(1, guest, j);
+        FM_V(0x1804, i) = FM_CLAMP(FM_V(0x1804, i), 80000);
+        FM_V(0x182C, i) = (u8)func_0036B6C0(1, guest);
+        FM_V(0x182C, i) = FM_CLAMP(FM_V(0x182C, i), 0xFF);
         for (j = 0; j < 9; j++) {
-            u = ((FmUnit *)(row + j * 8 + 0x1858));
+            u = FM_UNIT(i, j);
             if (func_00362160(1, j) == 0x252) {
                 u->officer = 0x252;
                 u->men = 0;
@@ -3737,7 +3741,7 @@ void func_003ACC90(void)
             }
         }
         if (own < 8 && func_0036B940(0, own) != 0) {
-            u = ((FmUnit *)(m + 8 * 0x48 + 8 * 8 + 0x1858));
+            u = FM_UNIT(i, 8);
             if (func_00362160(0, own) == 0x252) {
                 u->officer = 0x252;
                 u->men = 0;
@@ -3747,18 +3751,18 @@ void func_003ACC90(void)
             }
         }
     }
-    for (i = 0; i < FM_V(0x1668, 0); i++) {
-        a = func_003AC380(func_0035F780(i), i);
+    for (k = 0; k < FM_V(0x1668, 0); k++) {
+        a = func_003AC380(func_0035F780(k), k);
         FM_ROUND(a, 500)
-        b = func_003AC380(FM_V(0x174C, func_00362320(i)) / 10, i);
+        b = func_003AC380(FM_V(0x174C, func_00362320(k)) / 10, k);
         FM_ROUND(b, 500)
-        c = func_003AC380(FM_V(0x1770, func_00362320(i)) / 10, i);
+        c = func_003AC380(FM_V(0x1770, func_00362320(k)) / 10, k);
         FM_ROUND(c, 500)
-        d = func_003AC380(FM_V(0x1794, 0) / 2, i);
+        d = func_003AC380(FM_V(0x1794, 0) / 2, k);
         FM_ROUND(d, 750)
-        e = func_003AC380(FM_V(0x1798, func_00362320(i)) / 2, i);
+        e = func_003AC380(FM_V(0x1798, func_00362320(k)) / 2, k);
         FM_ROUND(e, 500)
-        FM_V(0x1850, i) = a + b + c + d + e;
+        FM_V(0x1850, k) = a + b + c + d + e;
     }
 }
 #pragma pop

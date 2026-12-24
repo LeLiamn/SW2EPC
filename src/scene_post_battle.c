@@ -1523,7 +1523,7 @@ void func_0021E1F0(int count)
 }
 #pragma pop
 
-/* 0x0021E430, 0xEC bytes. Marks (g_00748ADC[13 + i]) the attributes of the edited item equal to
+/* 0x0021E430, 0xF0 bytes, matching. Marks (g_00748ADC[13 + i]) the attributes of the edited item equal to
  * `attribute`; returns the first marked one, or with fewer than 3 marked, clears the marks and
  * returns the first free slot (attribute 10 or more), else 0. */
 #pragma push
@@ -1532,15 +1532,15 @@ int func_0021E430(u32 attribute)
 {
     ItemScreen *st = (ItemScreen *)g_00748A8C;
     ItemRecord *rec = &st->rec;
-    int first_free = 8, first_marked = 8;
     int marked = 0;
     int i;
+    int first_free = 8;
+    int first_marked = 8;
 
     for (i = 0; i < rec->count; i++) {
         st->mark[i] = 0;
-        if (rec->attribute[i] >= 10) {
-            if (i < first_free)
-                first_free = i;
+        if (rec->attribute[i] > 9) {
+            first_free = i < first_free ? i : first_free;
         } else if (rec->attribute[i] == attribute) {
             st->mark[i] = 1;
             if (i < first_marked)
@@ -1548,14 +1548,14 @@ int func_0021E430(u32 attribute)
             marked++;
         }
     }
-    if (marked < 3) {
-        for (i = 0; i < 8; i++)
-            st->mark[i] = 1;
-        if (first_free == 8)
-            first_free = 0;
-        first_marked = first_free;
-    }
-    return first_marked;
+    if (marked >= 3)
+        return first_marked;
+    for (i = 0; i < 8; i++)
+        st->mark[i] = 1;
+    if (first_free != 8)
+        return first_free;
+    first_free = 0;
+    return first_free;
 }
 #pragma pop
 
@@ -1863,7 +1863,7 @@ static inline int box1_shown(void)
 /* The object seen by the item list loop of func_0021F680. */
 
 
-/* 0x0021F680, 0xAB4 bytes. Scene update. g_00747940 is the window phase: 0 in use (runs the
+/* 0x0021F680, 0xAB4 bytes, matching. Scene update. g_00747940 is the window phase: 0 in use (runs the
  * shown page's handler), 2 closing then fade (6), 3/4 opening, 5 waits for box 1 then opens the
  * page, 6 waits for every box then switches page (func_0021BA40), 7 back to 5. Player 2's
  * controller is used for player 2's pages. */
@@ -1960,7 +1960,7 @@ int func_0021F680(void)
         switch (g_00747930) {
         case 0:
             func_0021D0D0(pad, box);
-            return 1;
+            break;
         case 1:                                     /* an item was earned */
             answer = box == 5 ? 0 : BOX_ANSWER(box);
             if (box == 0) {

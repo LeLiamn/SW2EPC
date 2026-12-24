@@ -18,8 +18,18 @@
 #define SW2E_OWN_PROTO_func_001ABCE0
 void func_001ABCE0(unsigned char *, int, float *, const unsigned int *, float, float, int, int);
 #define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(p, id, pos, rgba, f1, f2, a, b)
+#define SW2E_OWN_PROTO_func_002C5020
+void func_002C5020(char *, int, int, int, int, int, float);
+#define TEXT_2C5020(size, s, x, y, a, b, c) func_002C5020(s, x, y, a, b, c, size)
+#define SW2E_OWN_PROTO_func_002C98E0
+void func_002C98E0(int, int, int, int, int, unsigned char *, int, int, int);
+#define SW2E_OWN_PROTO_func_002AA7B0
+void func_002AA7B0(unsigned char *, int, int, int, int, int, unsigned char *, int, int, int);
+#define RGB_ARG(g) (g)
 #else
 #define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(f1, f2, p, id, pos, rgba, a, b)
+#define TEXT_2C5020(size, s, x, y, a, b, c) func_002C5020(size, s, x, y, a, b, c)
+#define RGB_ARG(g) ((int)PS2_ADDR(g))
 #endif
 #include "sw2e_protos.h"
 
@@ -31,7 +41,6 @@ float sqrtf(float x);
 int func_001204B0(char *buf, const char *fmt, ...);          /* sprintf */
 int func_002A6430(void);
 void func_002D37C0(int x, int y, int z, int w, int h, int r, int g, int layer, int id, int extra);
-void func_002C98E0(int x, int y, int z, int w, int h, int p, int a, int b, int layer);
 
 void func_002A85F0(int unused, int x, int y, int z, int layer, int alpha);
 void func_002AB0E0(u32 faces, u32 f, u32 unused, int x, int y, int w, int h, u8 *rec, int mode,
@@ -268,89 +277,175 @@ void func_002A85F0(int unused, int x, int y, int z, int layer, int alpha)
                   alpha & 0xFF, layer, 0);
 }
 
-/* 0x002AA8D0, 0x374 bytes. Draws one goods row of the shop: the row box (`selected` = 1 draws
+/* 0x002AA8D0, 0x374 bytes, matching. Draws one goods row of the shop: the row box (`selected` = 1 draws
  * the selected one), a "not enough money" / kind 3 overlay, the item icon, its price with the
  * money mark, the "owned" mark when rec[3] == 1 and its name. `rec`: [0] item, [1] price, +8
  * icon flag, [3] owned. `unused` is not read. */
+extern u32 g_0056CCA4_t[];
+extern u32 g_0056CCA8_t[];
+extern u32 g_0056CCAC_t[];
+extern u32 g_0056CCB0_t[];
+extern int g_0056CCB4_t[];
+extern int g_0056CCB8_t[];
+extern float g_0056CCC0_t[];
+extern float g_0056CCC4_t[];
+extern u8 g_00426620_t[];
+extern u8 g_0045CEB0_t[4];
+extern u8 g_0045CEB4_t[4];
+extern char g_00441230_t[];
+extern u32 g_0043C120_t[];
+#define FONT_COLOUR_T(c) (g_0056CCA4_t[0] = (c), g_0056CCA8_t[0] = (c), g_0056CCAC_t[0] = (c), g_0056CCB0_t[0] = (c))
+#define FONT_SIZE_T(s) (g_0056CCC0_t[0] = (s), g_0056CCC4_t[0] = (s))
+
+typedef struct {
+    u8 pad[0x1B9D];
+    struct {
+        u8 kind, rest[7];
+    } goods[0x100];
+} GoodsTable;
+
+/* The number of digits of a price (never used by the callers). */
+static inline int price_digits(int v)
+{
+    int n = 1;
+
+    while ((v /= 10) > 0)
+        n++;
+    return n;
+}
+
+static inline int too_dear(int price)
+{
+    return func_0029FB70() < price;
+}
+
+static inline u32 shop_text(int k)
+{
+    return g_0043C120_t[k];
+}
+
 void func_002AA8D0(u8 *f, int unused, int *rec, int x, int y, int w, int h, int selected,
                    int layer)
 {
     char text[16];
-    int kind = *(u8 *)PS2_PTR(0x004281BD + rec[0] * 8);
-    int colour, alpha;
+    int kind;
+    int colour;
+    int digits;
+    int alpha;
 
+    kind = ((GoodsTable *)g_00426620_t)->goods[rec[0]].kind;
+    digits = price_digits(rec[1]);
     if (selected == 1) {
         func_002C7A30(x, y, 0, w, h, 0x80, layer);
     } else {
         func_002C7310(x, y, 0, w, h, 0x80, layer);
-        if (func_0029FB70() < rec[1]) {
-            func_002AA7B0(f, x, y, 0, w, h, 0x0045CEB4, 0x4A, 0x4A, layer);
+        if (too_dear(rec[1])) {
+            func_002AA7B0(f, x, y, 0, w, h, RGB_ARG(g_0045CEB4_t), 0x4A, 0x4A, layer);
         } else if (kind == 3) {
-            func_002AA7B0(f, x, y, 0, w, h, 0x0045CEB0, 0, 0x32, layer);
-            *(u32 *)PS2_PTR(0x0056CCB8) = 3;
-            *(u32 *)PS2_PTR(0x0056CCB4) = 0x16;
+            func_002AA7B0(f, x, y, 0, w, h, RGB_ARG(g_0045CEB0_t), 0, 0x32, layer);
+            g_0056CCB8_t[0] = 3;
+            g_0056CCB4_t[0] = 0x16;
         }
     }
     colour = kind == 3 ? 0x17 : 6;
-    alpha = func_0029FB70() < rec[1] ? 0x70 : 0x80;
-    func_002D37C0(x + 0x10, y + 5, 0, 0x70, 0x14, alpha & 0xFF, 0x80, layer, rec[0],
-                  *(u8 *)((u8 *)rec + 8));
-    func_001204B0(text, (const char *)PS2_PTR(0x00441230), rec[1]);
-    func_002C5020(16.0f, text, x + 0x140, y + 7, layer, 0, colour);
+    if (too_dear(rec[1]))
+        alpha = 0x70;
+    else
+        alpha = 0x80;
+    func_002D37C0(x + 0x10, y + 5, 0, 0x70, 0x14, (u8)alpha, 0x80, layer, rec[0],
+                  ((u8 *)rec)[8]);
+    func_001204B0(text, g_00441230_t, rec[1]);
+    TEXT_2C5020(16.0f, text, x + 0x140, y + 7, layer, 0, colour);
     func_002A85F0(0x18, x + 0x140, y + 7, 0, layer, 0x80);
     if (rec[3] == 1)
         func_001ABE40(f, 0x11, x + 0x146, y - 1, 0, -1, -1, 0x80, layer, 0);
-    font_colour(colour);
-    font_size(16.0f);
-    func_00146B40((const unsigned char *)PS2_PTR(STR(rec[0] + 0xD9)), x + 0x10, y + 0x19, 0x140,
-                  0x10, layer, 0);
-    font_size(16.0f);
-    font_colour(5);
-    *(u32 *)PS2_PTR(0x0056CCB8) = 1;
+    FONT_COLOUR_T(colour);
+    FONT_SIZE_T(16.0f);
+    func_00146B40((const unsigned char *)PS2_PTR(shop_text(rec[0] + 0xD9)), x + 0x10, y + 0x19, 0x140, 0x10, layer,
+                  0);
+    FONT_SIZE_T(16.0f);
+    FONT_COLOUR_T(5);
+    g_0056CCB8_t[0] = 1;
 }
 
 /* 0x002AB0E0, 0x36C bytes. Draws one mount row of the shop: row box, "not enough money" overlay,
  * the mount's portrait (pack `faces`), its name, its price with the money mark and the "owned"
  * mark (image 0x11 of pack `f`) when rec[2] == 1. `rec` (12 bytes): [0] price, +4 mount id, [2]
  * owned. */
+extern u8 g_0045CEBF_t[4];
+
+/* Clears `n` bytes at `d` (when given). */
+static inline void zero_bytes(void *d, u32 n)
+{
+    u8 *p;
+    u32 k = n;
+    p = d;
+
+    if (p != 0) {
+        do {
+            *p = 0;
+            k--;
+            p++;
+        } while (k != 0);
+    }
+}
+
 void func_002AB0E0(u32 faces, u32 f, u32 unused, int x, int y, int w, int h, u8 *rec, int mode,
                    int layer)
 {
-    char text[16];
+    u8 none[4];
+    u8 rgba[4];
+    char text[12];
     float pos[4];
-    u32 rgba;
-    u8 *c = (u8 *)&rgba;
-    u8 *mount = (u8 *)func_0029FD90(rec[4]);
-    int price, i;
+    u8 *mount;
+    int price;
+    u8 *p;
+    u32 n;
+    int digits;
+    int alpha;
 
+    price = *(int *)rec;
+    zero_bytes(none, 4);
+    mount = func_0029FD90(rec[4]);
+    digits = price_digits(price);
     if (mode == 1) {
         func_002C8500(x, y, 0, w, h, 0x80, layer);
-        price = *(int *)rec;
     } else {
         func_002C80A0(x, y, 0, w, h, 0x80, layer);
-        if (func_0029FB70() < *(int *)rec)
-            func_002C98E0(x, y, 0, w, h, 0x0045CEB4, 0x4A, 0x4A, layer);
-        price = *(int *)rec;
+        if (too_dear(*(int *)rec))
+            func_002C98E0(x, y, 0, w, h, RGB_ARG(g_0045CEB4_t), 0x4A, 0x4A, layer);
     }
-    c[0] = c[1] = c[2] = func_0029FB70() < price ? 0x70 : 0x80;
-    c[3] = *(u8 *)PS2_PTR(0x0045CEBF);
-    for (i = 0; i < 4; i++)
-        pos[i] = 0.0f;
+    if (too_dear(*(int *)rec))
+        alpha = 0x70;
+    else
+        alpha = 0x80;
+    rgba[0] = alpha;
+    p = (u8 *)pos;
+    rgba[1] = alpha;
+    rgba[2] = alpha;
+    rgba[3] = g_0045CEBF_t[0];
+    if (p != 0) {
+        n = 0x10;
+        do {
+            *p = 0;
+            n--;
+            p++;
+        } while (n != 0);
+    }
     pos[0] = (float)(x + 0x10);
     pos[1] = (float)y;
-    DRAW_IMAGE_RGBA(0.30769232f, 0.275f, (unsigned char *)PS2_PTR(faces), func_002D07A0(mount[5]),
-                  pos, &rgba, layer, 0);
-    font_colour(6);
-    font_size(16.0f);
+    DRAW_IMAGE_RGBA(0.30769232f, 0.275f, (unsigned char *)PS2_PTR(faces), func_002D07A0(mount[5]), pos,
+                    (const unsigned int *)rgba, layer, 0);
+    FONT_COLOUR_T(6);
+    FONT_SIZE_T(16.0f);
     func_00146B40(mount + 0x13, x + 0x34, y + 3, 0x70, 0x10, layer, 0);
-    font_size(16.0f);
-    font_colour(5);
-    func_001204B0(text, (const char *)PS2_PTR(0x00441230), *(int *)rec);
-    func_002C5020(16.0f, text, x + 0xD8, y + 3, layer, 0, 6);
+    FONT_SIZE_T(16.0f);
+    FONT_COLOUR_T(5);
+    func_001204B0(text, g_00441230_t, *(int *)rec);
+    TEXT_2C5020(16.0f, text, x + 0xD8, y + 3, layer, 0, 6);
     func_002A85F0(0x18, x + 0xD8, y + 3, 0, layer, 0x80);
     if (*(int *)(rec + 8) == 1)
-        func_001ABE40((unsigned char *)PS2_PTR(f), 0x11, x + 0xE2, y - 5, 0, 0x20, 0x20, 0x80,
-                      layer, 0);
+        func_001ABE40((unsigned char *)PS2_PTR(f), 0x11, x + 0xE2, y - 5, 0, 0x20, 0x20, 0x80, layer, 0);
 }
 
 /* 0x002ABB40, 0x48C bytes. Draws the card of `officer` for hire: box, portrait, frame, name
@@ -405,7 +500,7 @@ void func_002ABB40(int x, int y, int w, int h, int officer, int layer)
                       layer);
         colour = func_002ABA70(officer, i) != 0 ? 1 : 6;
         func_001204B0(text, (const char *)PS2_PTR(0x00441230), func_002AB820(officer, i));
-        func_002C5020(14.0f, text, x + 0xC9, top + 2, layer, 0, colour);
+        TEXT_2C5020(14.0f, text, x + 0xC9, top + 2, layer, 0, colour);
     }
 }
 

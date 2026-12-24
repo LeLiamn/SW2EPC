@@ -1,8 +1,7 @@
 /*
  * window_boxes1.c - window box set-ups between 0x00276B30 and 0x002784EC: each function fills
  * the boxes (records of 0x14 bytes: from x, y, w, h, to x, y, w, h, two alphas, the step count and
- * the step) and gauges of one screen. Generated from Ghidra's output, with every access width taken
- * from the disassembly. Original file name unknown.
+ * the step) and gauges of one screen. Original file name unknown.
  *
  * Decompiled by reading the original machine code (Ghidra + R5900 extension, checked against the
  * disassembly). Unknown functions and globals keep neutral names (func_/g_ + address); comments
@@ -27,23 +26,57 @@ extern struct { u8 b[0x30]; } s_0076F3A0;        /* (the object before it) */
 #define WA0 ((u8 *)&s_0076F3A0)
 #endif
 
-extern u8 g_0043FA80[0x98];
-extern u8 g_0043FA88[0xA8];
-extern u8 g_0043FA98[0x88];
-extern u8 g_0043FAF8[0x1A8];
-extern u8 g_0043FC90[0x8];
-extern u8 g_0043FC98[0x58];
-extern u8 g_0043FCA0[0x30];
-extern u8 g_0043FCD0[0x10];
-extern u8 g_0043FCE0[0x10];
-extern u8 g_0076F3B0[0xFC];
+/* One box: where it comes from, where it goes, the two alphas, the step count and the step. */
+typedef struct { short x, y, w, h, x1, y1, w1, h1; u8 alpha, alpha1, count, step; } WbBox;
+
+extern const WbRect g_0043FA80[80];   /* the menu screen's layout table */
+#ifdef SW2E_PC
+extern u8 g_0076F3D0[0x26C];
+#endif
+extern u8 g_0076F3B0[0x28C];          /* its boxes (records of 0x14 bytes) */
 extern u8 g_0076F3B8[0x280];
 extern u8 g_0076F3C5[0x1D7];
-extern u8 g_0076F3D0[0x78];
-extern u8 g_0076F478[0x97];
-extern u8 g_0076F59C[0x3C];
-extern u8 g_0076F5D8[0x3C];
-extern u8 g_0076F614[0x26];
+
+#define MENU_BOX(o) (*(WbBox *)(g_0076F3B0 + (o)))
+#define LOAD_RECT(i) \
+    r = (const short *)&g_0043FA80[i]; \
+    h = r[3]; \
+    w = r[2]; \
+    y = r[1]; \
+    x = r[0]
+#define PUT_FROM(b) (b).x = x; (b).y = y; (b).w = w; (b).h = h
+#define PUT_TO(b) (b).x1 = x; (b).y1 = y; (b).w1 = w; (b).h1 = h
+
+/* Box `b` goes from rectangle `i` (alpha `a0`) to rectangle `j` (alpha `a1`) in `n` steps. */
+#define BOX_MOVE(b, i, j, a0, a1, n) \
+    LOAD_RECT(i); \
+    PUT_FROM(b); \
+    (b).step = 0; \
+    (b).alpha = (a0); \
+    LOAD_RECT(j); \
+    PUT_TO(b); \
+    (b).alpha1 = (a1); \
+    (b).count = (n)
+/* Box `b` goes from where it is to rectangle `i`. */
+#define BOX_GO(b, i, a1, n) \
+    LOAD_RECT(i); \
+    PUT_TO(b); \
+    (b).alpha1 = (a1); \
+    (b).count = (n)
+/* Box `b` stands still at the rectangle last read. */
+#define BOX_STAND(b, a) \
+    PUT_FROM(b); \
+    PUT_TO(b); \
+    (b).count = 0; \
+    (b).step = 0; \
+    (b).alpha = (a); \
+    (b).alpha1 = (a)
+#define BOX_AT(b, i, a) \
+    LOAD_RECT(i); \
+    BOX_STAND(b, a)
+#define BOX_LOCALS \
+    const short *r; \
+    short x, y, w, h
 
 void func_00276B30(void);
 void func_00276C80(void);
@@ -57,552 +90,143 @@ void func_00277E30(void);
 void func_00277FB0(void);
 void func_00278300(void);
 
-/* 0x00276B30, 0x150 bytes. */
+/* 0x00276B30, 0x150 bytes, matching. Turns the menu's wheel by one entry (back): the closing box
+ * and the two banners start moving, the entry shown becomes w[7] + 6. */
 void func_00276B30(void)
 {
-    u8 *w = WB0;
+    u8 *m = WB0;
     u8 *v = WA0;
-    u8 *t0 = g_0043FA98 + 0x80;
-    u8 *t1 = g_0043FA98 + 0x0;
-    u8 *t2 = g_0043FCE0 + 0x0;
-    u8 *t3 = g_0043FCE0 + 0x8;
-  if (5 < (*(u8 *)(w + 0x4))) {
-    (*(u8 *)(w + 0x6)) = 1;
-    (*(u32 *)(w + 0x264)) = 0x43cc0000;
-    (*(u8 *)(w + 0xC5)) = 0x80;
-    (*(u8 *)(v + 0x21)) = 0x80;
-    (*(u8 *)(w + 0x1C8)) = 0x80;
-    (*(u8 *)(w + 0x1C9)) = 0x80;
-    (*(u8 *)(w + 0x5)) = 0xc;
-    (*(u8 *)(w + 0xC6)) = 0xc;
-    (*(u8 *)(v + 0x22)) = 0xc;
-    (*(u8 *)(w + 0x1CA)) = 0xc;
-    (*(u16 *)(w + 0xB8)) = (*(short *)(t0 + 0x4));
-    (*(u16 *)(w + 0xC0)) = (*(short *)(t0 + 0x4));
-    (*(u16 *)(w + 0xB6)) = (*(short *)(t0 + 0x2));
-    (*(u16 *)(w + 0xBE)) = (*(short *)(t0 + 0x2));
-    (*(u16 *)(v + 0x1E)) = (*(short *)(t1 + 0x6));
-    (*(u16 *)(v + 0x1C)) = (*(short *)(t1 + 0x4));
-    (*(u16 *)(v + 0x18)) = (*(short *)(t1 + 0x0));
-    (*(u8 *)(w + 0xC7)) = 0;
-    (*(u16 *)(w + 0x1BE)) = (*(short *)(t2 + 0x6));
-    (*(u8 *)(w + 0xC4)) = 0;
-    (*(u8 *)(w + 0x1CB)) = 0;
-    (*(u16 *)(w + 0x1BA)) = (*(short *)(t2 + 0x2));
-    (*(u16 *)(w + 0xBA)) = (*(short *)(t0 + 0x6));
-    (*(u16 *)(w + 0xC2)) = (*(short *)(t0 + 0x6));
-    (*(u16 *)(w + 0x1C4)) = (*(short *)(t3 + 0x4));
-    (*(u16 *)(w + 0xB4)) = (*(short *)(t0 + 0x0));
-    (*(u16 *)(w + 0xBC)) = (*(short *)(t0 + 0x0));
-    (*(u16 *)(v + 0x1A)) = (*(short *)(t1 + 0x2));
-    (*(u16 *)(w + 0x1BC)) = (*(short *)(t2 + 0x4));
-    (*(u16 *)(w + 0x1B8)) = (*(short *)(t2 + 0x0));
-    (*(u16 *)(w + 0x1C6)) = (*(short *)(t3 + 0x6));
-    (*(u16 *)(w + 0x1C2)) = (*(short *)(t3 + 0x2));
-    (*(u16 *)(w + 0x1C0)) = (*(short *)(t3 + 0x0));
-    (*(u8 *)(w + 0x7)) = (u8)(((*(u8 *)(w + 0x7)) + 4) % 5);
-    (*(u8 *)(w + 0x4)) = (*(u8 *)(w + 0x7)) + 6;
-    func_00277C60();
-  }
-  return;
+    BOX_LOCALS;
+
+    if (WB0[4] >= 6) {
+        m[6] = 1;
+        m[5] = 0xC;
+        *(u32 *)(m + 0x264) = 0x43CC0000;
+        m[7] = (m[7] + 4) % 5;
+        m[4] = m[7] + 6;
+        BOX_MOVE(*(WbBox *)(m + 0xB4), 19, 19, 0, 0x80, 0xC);
+        BOX_GO(*(WbBox *)(v + 0x10), 3, 0x80, 0xC);
+        BOX_MOVE(*(WbBox *)(m + 0x1B8), 76, 77, 0x80, 0x80, 0xC);
+        func_00277C60();
+    }
 }
 
-/* 0x00276C80, 0x150 bytes. */
+/* 0x00276C80, 0x150 bytes, matching. Turns the menu's wheel by one entry (forward): the closing box
+ * and the two banners start moving, the entry shown becomes w[7] + 6. */
 void func_00276C80(void)
 {
-    u8 *w = WB0;
+    u8 *m = WB0;
     u8 *v = WA0;
-    u8 *t0 = g_0043FA98 + 0x80;
-    u8 *t1 = g_0043FA98 + 0x0;
-    u8 *t2 = g_0043FCE0 + 0x0;
-    u8 *t3 = g_0043FCE0 + 0x8;
-  if (5 < (*(u8 *)(w + 0x4))) {
-    (*(u8 *)(w + 0x6)) = 2;
-    (*(u32 *)(w + 0x264)) = 0x43cc0000;
-    (*(u8 *)(w + 0xC5)) = 0x80;
-    (*(u8 *)(v + 0x21)) = 0x80;
-    (*(u8 *)(w + 0x1C8)) = 0x80;
-    (*(u8 *)(w + 0x1C9)) = 0x80;
-    (*(u8 *)(w + 0x5)) = 0xc;
-    (*(u8 *)(w + 0xC6)) = 0xc;
-    (*(u8 *)(v + 0x22)) = 0xc;
-    (*(u8 *)(w + 0x1CA)) = 0xc;
-    (*(u16 *)(w + 0xB8)) = (*(short *)(t0 + 0x4));
-    (*(u16 *)(w + 0xC0)) = (*(short *)(t0 + 0x4));
-    (*(u16 *)(w + 0xB6)) = (*(short *)(t0 + 0x2));
-    (*(u16 *)(w + 0xBE)) = (*(short *)(t0 + 0x2));
-    (*(u16 *)(v + 0x1E)) = (*(short *)(t1 + 0x6));
-    (*(u16 *)(v + 0x1C)) = (*(short *)(t1 + 0x4));
-    (*(u16 *)(v + 0x18)) = (*(short *)(t1 + 0x0));
-    (*(u8 *)(w + 0xC7)) = 0;
-    (*(u16 *)(w + 0x1BE)) = (*(short *)(t2 + 0x6));
-    (*(u8 *)(w + 0xC4)) = 0;
-    (*(u8 *)(w + 0x1CB)) = 0;
-    (*(u16 *)(w + 0x1BA)) = (*(short *)(t2 + 0x2));
-    (*(u16 *)(w + 0xBA)) = (*(short *)(t0 + 0x6));
-    (*(u16 *)(w + 0xC2)) = (*(short *)(t0 + 0x6));
-    (*(u16 *)(w + 0x1C4)) = (*(short *)(t3 + 0x4));
-    (*(u16 *)(w + 0xB4)) = (*(short *)(t0 + 0x0));
-    (*(u16 *)(w + 0xBC)) = (*(short *)(t0 + 0x0));
-    (*(u16 *)(v + 0x1A)) = (*(short *)(t1 + 0x2));
-    (*(u16 *)(w + 0x1BC)) = (*(short *)(t2 + 0x4));
-    (*(u16 *)(w + 0x1B8)) = (*(short *)(t2 + 0x0));
-    (*(u16 *)(w + 0x1C6)) = (*(short *)(t3 + 0x6));
-    (*(u16 *)(w + 0x1C2)) = (*(short *)(t3 + 0x2));
-    (*(u16 *)(w + 0x1C0)) = (*(short *)(t3 + 0x0));
-    (*(u8 *)(w + 0x7)) = (u8)(((*(u8 *)(w + 0x7)) + 1) % 5);
-    (*(u8 *)(w + 0x4)) = (*(u8 *)(w + 0x7)) + 6;
-    func_00277C60();
-  }
-  return;
+    BOX_LOCALS;
+
+    if (WB0[4] >= 6) {
+        m[6] = 2;
+        m[5] = 0xC;
+        *(u32 *)(m + 0x264) = 0x43CC0000;
+        m[7] = (m[7] + 1) % 5;
+        m[4] = m[7] + 6;
+        BOX_MOVE(*(WbBox *)(m + 0xB4), 19, 19, 0, 0x80, 0xC);
+        BOX_GO(*(WbBox *)(v + 0x10), 3, 0x80, 0xC);
+        BOX_MOVE(*(WbBox *)(m + 0x1B8), 76, 77, 0x80, 0x80, 0xC);
+        func_00277C60();
+    }
 }
 
-/* 0x00276DD0, 0x410 bytes. */
+/* 0x00276DD0, 0x410 bytes, matching. The menu's boxes at rest at their starting places. */
 void func_00276DD0(void)
 {
-  (*(u16 *)(g_0076F3B0 + 0x4)) = (*(u16 *)(g_0043FA80 + 0x4));
-  (*(u16 *)(g_0076F3B0 + 0x6)) = (*(u16 *)(g_0043FA80 + 0x6));
-  (*(u8 *)(g_0076F3B0 + 0x12)) = 0;
-  (*(u16 *)(g_0076F3B0 + 0x0)) = (*(u16 *)(g_0043FA80 + 0x0));
-  (*(u16 *)(g_0076F3B0 + 0x2)) = (*(u16 *)(g_0043FA80 + 0x2));
-  (*(u16 *)(g_0076F3B0 + 0xE)) = (*(u16 *)(g_0043FA80 + 0x6));
-  (*(u16 *)(g_0076F3B0 + 0x8)) = (*(u16 *)(g_0043FA80 + 0x0));
-  (*(u8 *)(g_0076F3B0 + 0x10)) = 0x50;
-  (*(u16 *)(g_0076F3B0 + 0xA)) = (*(u16 *)(g_0043FA80 + 0x2));
-  (*(u16 *)(g_0076F3B0 + 0xC)) = (*(u16 *)(g_0043FA80 + 0x4));
-  (*(u8 *)(g_0076F3B0 + 0x13)) = 0;
-  (*(u8 *)(g_0076F3B0 + 0x11)) = 0x50;
-  (*(u16 *)(g_0076F3B0 + 0x88)) = (*(u16 *)(g_0043FA80 + 0xC));
-  (*(u16 *)(g_0076F3B0 + 0x8A)) = (*(u16 *)(g_0043FA80 + 0xE));
-  (*(u16 *)(g_0076F3B0 + 0x90)) = (*(u16 *)(g_0043FA80 + 0xC));
-  (*(u16 *)(g_0076F3B0 + 0x8E)) = (*(u16 *)(g_0043FA80 + 0xA));
-  (*(u16 *)(g_0076F3B0 + 0x86)) = (*(u16 *)(g_0043FA80 + 0xA));
-  (*(u16 *)(g_0076F3B0 + 0x92)) = (*(u16 *)(g_0043FA80 + 0xE));
-  (*(u8 *)(g_0076F3B0 + 0x96)) = 0;
-  (*(u8 *)(g_0076F3B0 + 0x97)) = 0;
-  (*(u16 *)(g_0076F3B0 + 0x8C)) = (*(u16 *)(g_0043FA80 + 0x8));
-  (*(u8 *)(g_0076F3B0 + 0x94)) = 0x33;
-  (*(u8 *)(g_0076F3B0 + 0x95)) = 0x33;
-  (*(u16 *)(g_0076F3B0 + 0x3A)) = (*(u16 *)(g_0043FA80 + 0x2E));
-  (*(u16 *)(g_0076F3B0 + 0x84)) = (*(u16 *)(g_0043FA80 + 0x8));
-  (*(u16 *)(g_0076F3B0 + 0x40)) = (*(u16 *)(g_0043FA80 + 0x2C));
-  (*(u16 *)(g_0076F3B0 + 0x38)) = (*(u16 *)(g_0043FA80 + 0x2C));
-  (*(u16 *)(g_0076F3B0 + 0x42)) = (*(u16 *)(g_0043FA80 + 0x2E));
-  (*(u8 *)(g_0076F3B0 + 0x46)) = 0;
-  (*(u8 *)(g_0076F3B0 + 0x47)) = 0;
-  (*(u16 *)(g_0076F3B0 + 0x36)) = (*(u16 *)(g_0043FA80 + 0x2A));
-  (*(u8 *)(g_0076F3B0 + 0x44)) = 0x80;
-  (*(u16 *)(g_0076F3B0 + 0x3E)) = (*(u16 *)(g_0043FA80 + 0x2A));
-  (*(u8 *)(g_0076F3B0 + 0x45)) = 0x80;
-  (*(u16 *)(g_0076F3B0 + 0x4C)) = (*(u16 *)(g_0043FA80 + 0x3C));
-  (*(u16 *)(g_0076F3B0 + 0x34)) = (*(u16 *)(g_0043FA80 + 0x28));
-  (*(u16 *)(g_0076F3B0 + 0x56)) = (*(u16 *)(g_0043FA80 + 0x3E));
-  (*(u16 *)(g_0076F3B0 + 0x4E)) = (*(u16 *)(g_0043FA80 + 0x3E));
-  (*(u8 *)(g_0076F3B0 + 0x58)) = 0x80;
-  (*(u16 *)(g_0076F3B0 + 0x3C)) = (*(u16 *)(g_0043FA80 + 0x28));
-  (*(u8 *)(g_0076F3B0 + 0x5B)) = 0;
-  (*(u16 *)(g_0076F3B0 + 0x54)) = (*(u16 *)(g_0043FA80 + 0x3C));
-  (*(u16 *)(g_0076F3B0 + 0x50)) = (*(u16 *)(g_0043FA80 + 0x38));
-  (*(u16 *)(g_0076F3B0 + 0x48)) = (*(u16 *)(g_0043FA80 + 0x38));
-  (*(u16 *)(g_0076F3B0 + 0x4A)) = (*(u16 *)(g_0043FA80 + 0x3A));
-  (*(u16 *)(g_0076F3B0 + 0x52)) = (*(u16 *)(g_0043FA80 + 0x3A));
-  (*(u16 *)(g_0076F3B0 + 0x5C)) = (*(u16 *)(g_0043FA80 + 0x40));
-  (*(u8 *)(g_0076F3B0 + 0x5A)) = 0;
-  (*(u16 *)(g_0076F3B0 + 0x6A)) = (*(u16 *)(g_0043FA80 + 0x46));
-  (*(u8 *)(g_0076F3B0 + 0x6E)) = 0;
-  (*(u16 *)(g_0076F3B0 + 0x68)) = (*(u16 *)(g_0043FA80 + 0x44));
-  (*(u8 *)(g_0076F3B0 + 0x82)) = 0;
-  (*(u8 *)(g_0076F3B0 + 0x59)) = 0x80;
-  (*(u8 *)(g_0076F3B0 + 0x6C)) = 0x80;
-  (*(u8 *)(g_0076F3B0 + 0x6D)) = 0x80;
-  (*(u16 *)(g_0076F3B0 + 0x60)) = (*(u16 *)(g_0043FA80 + 0x44));
-  (*(u8 *)(g_0076F3B0 + 0x80)) = 0x80;
-  (*(u8 *)(g_0076F3B0 + 0x81)) = 0x80;
-  (*(u16 *)(g_0076F3B0 + 0x5E)) = (*(u16 *)(g_0043FA80 + 0x42));
-  (*(u16 *)(g_0076F3B0 + 0x62)) = (*(u16 *)(g_0043FA80 + 0x46));
-  (*(u16 *)(g_0076F3B0 + 0x7C)) = (*(u16 *)(g_0043FA80 + 0x4C));
-  (*(u8 *)(g_0076F3B0 + 0x83)) = 0;
-  (*(u8 *)(g_0076F3B0 + 0xE5)) = 0;
-  (*(u16 *)(g_0076F3B0 + 0x64)) = (*(u16 *)(g_0043FA80 + 0x40));
-  (*(u16 *)(g_0076F3B0 + 0x66)) = (*(u16 *)(g_0043FA80 + 0x42));
-  (*(u16 *)(g_0076F3B0 + 0x76)) = (*(u16 *)(g_0043FA80 + 0x4E));
-  (*(u16 *)(g_0076F3B0 + 0x7E)) = (*(u16 *)(g_0043FA80 + 0x4E));
-  (*(u16 *)(g_0076F3B0 + 0xE0)) = (*(u16 *)(g_0043FA80 + 0x94));
-  (*(u8 *)(g_0076F3B0 + 0x6F)) = 0;
-  (*(u16 *)(g_0076F3B0 + 0xE2)) = (*(u16 *)(g_0043FA80 + 0x96));
-  (*(u16 *)(g_0076F3B0 + 0x74)) = (*(u16 *)(g_0043FA80 + 0x4C));
-  (*(u8 *)(g_0076F3B0 + 0xF8)) = 0;
-  (*(u8 *)(g_0076F3B0 + 0xF9)) = 0;
-  (*(u16 *)(g_0076F3B0 + 0x70)) = (*(u16 *)(g_0043FA80 + 0x48));
-  (*(u16 *)(g_0076F3B0 + 0x78)) = (*(u16 *)(g_0043FA80 + 0x48));
-  (*(u16 *)(g_0076F3B0 + 0x72)) = (*(u16 *)(g_0043FA80 + 0x4A));
-  (*(u16 *)(g_0076F3B0 + 0x7A)) = (*(u16 *)(g_0043FA80 + 0x4A));
-  (*(u16 *)(g_0076F3B0 + 0xEE)) = (*(u16 *)(g_0043FC90 + 0x6));
-  (*(u16 *)(g_0076F3B0 + 0xF6)) = (*(u16 *)(g_0043FC90 + 0x6));
-  (*(u8 *)(g_0076F3B0 + 0xE6)) = 0;
-  (*(u8 *)(g_0076F3B0 + 0xE7)) = 0;
-  (*(u8 *)(g_0076F3B0 + 0xE4)) = 0;
-  (*(u16 *)(g_0076F3B0 + 0xDA)) = (*(u16 *)(g_0043FA80 + 0x96));
-  (*(u16 *)(g_0076F3B0 + 0xD4)) = (*(u16 *)(g_0043FA80 + 0x90));
-  (*(u16 *)(g_0076F3B0 + 0xDC)) = (*(u16 *)(g_0043FA80 + 0x90));
-  (*(u16 *)(g_0076F3B0 + 0xD8)) = (*(u16 *)(g_0043FA80 + 0x94));
-  (*(u8 *)(g_0076F3B0 + 0xFA)) = 0;
-  (*(u8 *)(g_0076F3B0 + 0xFB)) = 0;
-  (*(u16 *)(g_0076F3B0 + 0xD6)) = (*(u16 *)(g_0043FA80 + 0x92));
-  (*(u16 *)(g_0076F3B0 + 0xDE)) = (*(u16 *)(g_0043FA80 + 0x92));
-  (*(u16 *)(g_0076F3B0 + 0xEC)) = (*(u16 *)(g_0043FC90 + 0x4));
-  (*(u16 *)(g_0076F3B0 + 0xF4)) = (*(u16 *)(g_0043FC90 + 0x4));
-  (*(u16 *)(g_0076F3B0 + 0xE8)) = (*(u16 *)(g_0043FC90 + 0x0));
-  (*(u16 *)(g_0076F3B0 + 0xF0)) = (*(u16 *)(g_0043FC90 + 0x0));
-  (*(u16 *)(g_0076F3B0 + 0xEA)) = (*(u16 *)(g_0043FC90 + 0x2));
-  (*(u16 *)(g_0076F3B0 + 0xF2)) = (*(u16 *)(g_0043FC90 + 0x2));
-  return;
+    BOX_LOCALS;
+
+    h = g_0043FA80[0].h;
+    w = g_0043FA80[0].w;
+    y = g_0043FA80[0].y;
+    x = g_0043FA80[0].x;
+    BOX_STAND(MENU_BOX(0x0), 0x50);
+    BOX_AT(MENU_BOX(0x84), 1, 0x33);
+    BOX_AT(MENU_BOX(0x34), 5, 0x80);
+    BOX_AT(MENU_BOX(0x48), 7, 0x80);
+    BOX_AT(MENU_BOX(0x5C), 8, 0x80);
+    BOX_AT(MENU_BOX(0x70), 9, 0x80);
+    BOX_AT(MENU_BOX(0xD4), 18, 0);
+    BOX_AT(MENU_BOX(0xE8), 66, 0);
 }
 
-/* 0x002771E0, 0x23C bytes. */
+/* 0x002771E0, 0x23C bytes, matching. The boxes that open the menu's second level. */
 void func_002771E0(void)
 {
-  (*(u8 *)(g_0076F3B0 + 0x15)) = 1;
-  (*(u16 *)(g_0076F3B0 + 0x6)) = (*(u16 *)(g_0043FA88 + 0xE));
-  (*(u16 *)(g_0076F3B0 + 0x4)) = (*(u16 *)(g_0043FA88 + 0xC));
-  (*(u8 *)(g_0076F3B0 + 0x13)) = 0;
-  (*(u8 *)(g_0076F3B0 + 0x10)) = 0x50;
-  (*(u16 *)(g_0076F3B0 + 0x0)) = (*(u16 *)(g_0043FA88 + 0x8));
-  (*(u16 *)(g_0076F3B0 + 0x2)) = (*(u16 *)(g_0043FA88 + 0xA));
-  (*(u16 *)(g_0076F3B0 + 0xE)) = (*(u16 *)(g_0043FA88 + 0x16));
-  (*(u8 *)(g_0076F3B0 + 0x11)) = 0x80;
-  (*(u8 *)(g_0076F3B0 + 0x12)) = 0x19;
-  (*(u16 *)(g_0076F3B0 + 0xC)) = (*(u16 *)(g_0043FA88 + 0x14));
-  (*(u16 *)(g_0076F3B0 + 0xA)) = (*(u16 *)(g_0043FA88 + 0x12));
-  (*(u16 *)(g_0076F3B0 + 0x8)) = (*(u16 *)(g_0043FA88 + 0x10));
-  (*(u16 *)(g_0076F3B0 + 0x92)) = (*(u16 *)(g_0043FA88 + 0x6));
-  (*(u8 *)(g_0076F3B0 + 0x95)) = 0x33;
-  (*(u16 *)(g_0076F3B0 + 0x8E)) = (*(u16 *)(g_0043FA88 + 0x2));
-  (*(u8 *)(g_0076F3B0 + 0x96)) = 0x19;
-  (*(u8 *)(g_0076F3B0 + 0x45)) = 0;
-  (*(u16 *)(g_0076F3B0 + 0x8C)) = (*(u16 *)(g_0043FA88 + 0x0));
-  (*(u16 *)(g_0076F3B0 + 0x90)) = (*(u16 *)(g_0043FA88 + 0x4));
-  (*(u8 *)(g_0076F3B0 + 0x46)) = 0x19;
-  (*(u16 *)(g_0076F3B0 + 0x3E)) = (*(u16 *)(g_0043FA88 + 0x2A));
-  (*(u16 *)(g_0076F3B0 + 0x40)) = (*(u16 *)(g_0043FA88 + 0x2C));
-  (*(u16 *)(g_0076F3B0 + 0x42)) = (*(u16 *)(g_0043FA88 + 0x2E));
-  (*(u8 *)(g_0076F3B0 + 0x5A)) = 5;
-  (*(u8 *)(g_0076F3B0 + 0x59)) = 0;
-  (*(u16 *)(g_0076F3B0 + 0x3C)) = (*(u16 *)(g_0043FA88 + 0x28));
-  (*(u16 *)(g_0076F3B0 + 0x56)) = (*(u16 *)(g_0043FA88 + 0x36));
-  (*(u8 *)(g_0076F3B0 + 0x6E)) = 5;
-  (*(u8 *)(g_0076F3B0 + 0x82)) = 5;
-  (*(u16 *)(g_0076F3B0 + 0x54)) = (*(u16 *)(g_0043FA88 + 0x34));
-  (*(u16 *)(g_0076F3B0 + 0x68)) = (*(u16 *)(g_0043FA88 + 0x3C));
-  (*(u16 *)(g_0076F3B0 + 0x66)) = (*(u16 *)(g_0043FA88 + 0x3A));
-  (*(u16 *)(g_0076F3B0 + 0x64)) = (*(u16 *)(g_0043FA88 + 0x38));
-  (*(u8 *)(g_0076F3B0 + 0x6D)) = 0;
-  (*(u16 *)(g_0076F3B0 + 0x7A)) = (*(u16 *)(g_0043FA88 + 0x42));
-  (*(u16 *)(g_0076F3B0 + 0x52)) = (*(u16 *)(g_0043FA88 + 0x32));
-  (*(u16 *)(g_0076F3B0 + 0x50)) = (*(u16 *)(g_0043FA88 + 0x30));
-  (*(u16 *)(g_0076F3B0 + 0x6A)) = (*(u16 *)(g_0043FA88 + 0x3E));
-  (*(u8 *)(g_0076F3B0 + 0x81)) = 0;
-  (*(u16 *)(g_0076F3B0 + 0x7E)) = (*(u16 *)(g_0043FA88 + 0x46));
-  (*(u16 *)(g_0076F3B0 + 0x7C)) = (*(u16 *)(g_0043FA88 + 0x44));
-  (*(u16 *)(g_0076F3B0 + 0x78)) = (*(u16 *)(g_0043FA88 + 0x40));
-  return;
+    BOX_LOCALS;
+
+    g_0076F3C5[0] = 1;
+    BOX_MOVE(MENU_BOX(0x0), 2, 3, 0x50, 0x80, 0x19);
+    BOX_GO(MENU_BOX(0x84), 1, 0x33, 0x19);
+    BOX_GO(MENU_BOX(0x34), 6, 0, 0x19);
+    BOX_GO(MENU_BOX(0x48), 7, 0, 5);
+    BOX_GO(MENU_BOX(0x5C), 8, 0, 5);
+    BOX_GO(MENU_BOX(0x70), 9, 0, 5);
 }
 
-/* 0x00277420, 0x248 bytes. */
+/* 0x00277420, 0x248 bytes, matching. The boxes of the menu's third level. */
 void func_00277420(void)
 {
-    u8 *w = WB0;
-    u8 *t0 = g_0043FA88 + 0x90;
-    u8 *t1 = g_0043FC98 + 0x48;
-    u8 *t2 = g_0043FC98 + 0x50;
-    u8 *t3 = g_0043FA88 + 0x0;
-    u8 *t4 = g_0043FA88 + 0x28;
-    u8 *t5 = g_0043FC98 + 0x0;
-  (*(u8 *)(g_0076F3C5 + 0x0)) = 0;
-  (*(u16 *)(g_0076F3C5 + 0xCB)) = (*(short *)(t0 + 0x4));
-  (*(u16 *)(g_0076F3C5 + 0xC9)) = (*(short *)(t0 + 0x2));
-  (*(u8 *)(g_0076F3C5 + 0xD0)) = 0x80;
-  (*(u16 *)(g_0076F3C5 + 0xCD)) = (*(short *)(t0 + 0x6));
-  (*(u16 *)(g_0076F3C5 + 0xC7)) = (*(short *)(t0 + 0x0));
-  (*(u8 *)(g_0076F3C5 + 0xD1)) = 0xc;
-  (*(u16 *)(g_0076F3C5 + 0x1C5)) = (*(short *)(t1 + 0x2));
-  (*(u16 *)(g_0076F3C5 + 0x1C9)) = (*(short *)(t1 + 0x6));
-  (*(u8 *)(g_0076F3C5 + 0x1D3)) = 0x80;
-  (*(u16 *)(g_0076F3C5 + 0x1C7)) = (*(short *)(t1 + 0x4));
-  (*(u16 *)(g_0076F3C5 + 0x1C3)) = (*(short *)(t1 + 0x0));
-  (*(u8 *)(g_0076F3C5 + 0x1D6)) = 0;
-  (*(u16 *)(g_0076F3C5 + 0x1CF)) = (*(short *)(t2 + 0x4));
-  (*(u8 *)(g_0076F3C5 + 0x1D5)) = 0xc;
-  (*(u16 *)(g_0076F3C5 + 0x1D1)) = (*(short *)(t2 + 0x6));
-  (*(u16 *)(g_0076F3C5 + 0x1CD)) = (*(short *)(t2 + 0x2));
-  (*(u16 *)(g_0076F3C5 + 0x1CB)) = (*(short *)(t2 + 0x0));
-  (*(u8 *)(g_0076F3C5 + 0x1D4)) = 0x80;
-  (*(u16 *)(g_0076F3C5 + 0x73)) = (*(short *)(t3 + 0x4));
-  (*(u16 *)(g_0076F3C5 + 0x75)) = (*(short *)(t3 + 0x6));
-  (*(u16 *)(g_0076F3C5 + 0x7D)) = (*(short *)(t3 + 0x6));
-  (*(u16 *)(g_0076F3C5 + 0x6F)) = (*(short *)(t3 + 0x0));
-  (*(u16 *)(g_0076F3C5 + 0x77)) = (*(short *)(t3 + 0x0));
-  (*(u8 *)(g_0076F3C5 + 0x81)) = 0;
-  (*(u8 *)(g_0076F3C5 + 0x82)) = 0;
-  (*(u8 *)(g_0076F3C5 + 0x31)) = 0;
-  (*(u8 *)(g_0076F3C5 + 0x7F)) = 0x33;
-  (*(u8 *)(g_0076F3C5 + 0x32)) = 0;
-  (*(u8 *)(g_0076F3C5 + 0x80)) = 0x33;
-  (*(u8 *)(g_0076F3C5 + 0x2F)) = 0;
-  (*(u8 *)(g_0076F3C5 + 0x30)) = 0;
-  (*(u16 *)(g_0076F3C5 + 0x7B)) = (*(short *)(t3 + 0x4));
-  (*(u16 *)(g_0076F3C5 + 0x25)) = (*(short *)(t4 + 0x6));
-  (*(u16 *)(g_0076F3C5 + 0x2D)) = (*(short *)(t4 + 0x6));
-  (*(u16 *)(g_0076F3C5 + 0x71)) = (*(short *)(t3 + 0x2));
-  (*(u16 *)(g_0076F3C5 + 0x79)) = (*(short *)(t3 + 0x2));
-  (*(u8 *)(g_0076F3C5 + 0xE4)) = 0x80;
-  (*(u8 *)(g_0076F3C5 + 0xE5)) = 0xc;
-  (*(u16 *)(g_0076F3C5 + 0x21)) = (*(short *)(t4 + 0x2));
-  (*(u16 *)(g_0076F3C5 + 0xE1)) = (*(short *)(t5 + 0x6));
-  (*(u16 *)(g_0076F3C5 + 0xDF)) = (*(short *)(t5 + 0x4));
-  (*(u16 *)(g_0076F3C5 + 0x29)) = (*(short *)(t4 + 0x2));
-  (*(u16 *)(g_0076F3C5 + 0x23)) = (*(short *)(t4 + 0x4));
-  (*(u16 *)(g_0076F3C5 + 0x2B)) = (*(short *)(t4 + 0x4));
-  (*(u16 *)(g_0076F3C5 + 0x1F)) = (*(short *)(t4 + 0x0));
-  (*(u16 *)(g_0076F3C5 + 0x27)) = (*(short *)(t4 + 0x0));
-  (*(u16 *)(g_0076F3C5 + 0xDD)) = (*(short *)(t5 + 0x2));
-  (*(u16 *)(g_0076F3C5 + 0xDB)) = (*(short *)(t5 + 0x0));
-  return;
+    BOX_LOCALS;
+
+    g_0076F3C5[0] = 0;
+    BOX_GO(MENU_BOX(0xD4), 19, 0x80, 0xC);
+    BOX_MOVE(MENU_BOX(0x1D8), 76, 77, 0x80, 0x80, 0xC);
+    BOX_AT(MENU_BOX(0x84), 1, 0x33);
+    BOX_AT(MENU_BOX(0x34), 6, 0);
+    BOX_GO(MENU_BOX(0xE8), 67, 0x80, 0xC);
 }
 
-/* 0x00277670, 0x2F0 bytes. */
+/* 0x00277670, 0x2F0 bytes, matching. The boxes that go back to the menu's second level. */
 void func_00277670(void)
 {
-    u8 *w = WB0;
-    u8 *v = WA0;
-    u8 *t0 = g_0043FA88 + 0x50;
-    u8 *t1 = g_0043FA88 + 0x60;
-    u8 *t2 = g_0043FA88 + 0x10;
-    u8 *t3 = g_0043FA88 + 0x90;
-    u8 *t4 = g_0043FA88 + 0x0;
-    u8 *t5 = g_0043FA88 + 0x28;
-    u8 *t6 = g_0043FA88 + 0xA0;
-    u8 *t7 = g_0043FC98 + 0x0;
-  (*(u8 *)(v + 0x25)) = 0;
-  (*(u16 *)(w + 0x84)) = (*(short *)(t0 + 0x4));
-  (*(u16 *)(w + 0x82)) = (*(short *)(t0 + 0x2));
-  (*(u8 *)(w + 0x8A)) = 0xc;
-  (*(u16 *)(w + 0x86)) = (*(short *)(t0 + 0x6));
-  (*(u16 *)(w + 0x80)) = (*(short *)(t0 + 0x0));
-  (*(u8 *)(w + 0x89)) = 0;
-  (*(u16 *)(w + 0x9A)) = (*(short *)(t1 + 0x6));
-  (*(u16 *)(w + 0x96)) = (*(short *)(t1 + 0x2));
-  (*(u8 *)(w + 0x9E)) = 0xc;
-  (*(u16 *)(w + 0x98)) = (*(short *)(t1 + 0x4));
-  (*(u8 *)(w + 0x9D)) = 0;
-  (*(u8 *)(v + 0x21)) = 0x80;
-  (*(u16 *)(v + 0x1C)) = (*(short *)(t2 + 0x4));
-  (*(u16 *)(v + 0x1E)) = (*(short *)(t2 + 0x6));
-  (*(u8 *)(w + 0xC6)) = 0xc;
-  (*(u16 *)(v + 0x1A)) = (*(short *)(t2 + 0x2));
-  (*(u16 *)(w + 0xBE)) = (*(short *)(t3 + 0x2));
-  (*(u16 *)(v + 0x18)) = (*(short *)(t2 + 0x0));
-  (*(u16 *)(w + 0x94)) = (*(short *)(t1 + 0x0));
-  (*(u16 *)(w + 0xC0)) = (*(short *)(t3 + 0x4));
-  (*(u16 *)(w + 0xBC)) = (*(short *)(t3 + 0x0));
-  (*(u16 *)(w + 0xC2)) = (*(short *)(t3 + 0x6));
-  (*(u8 *)(w + 0x76)) = 0;
-  (*(u8 *)(v + 0x22)) = 0xc;
-  (*(u8 *)(w + 0x77)) = 0;
-  (*(u16 *)(w + 0x68)) = (*(short *)(t4 + 0x4));
-  (*(u16 *)(w + 0x70)) = (*(short *)(t4 + 0x4));
-  (*(u8 *)(w + 0x74)) = 0x33;
-  (*(u8 *)(w + 0x75)) = 0x33;
-  (*(u8 *)(w + 0xC5)) = 0x80;
-  (*(u16 *)(w + 0x6E)) = (*(short *)(t4 + 0x2));
-  (*(u16 *)(w + 0x66)) = (*(short *)(t4 + 0x2));
-  (*(u16 *)(w + 0x64)) = (*(short *)(t4 + 0x0));
-  (*(u16 *)(w + 0x6C)) = (*(short *)(t4 + 0x0));
-  (*(u16 *)(w + 0x1A)) = (*(short *)(t5 + 0x6));
-  (*(u16 *)(w + 0x22)) = (*(short *)(t5 + 0x6));
-  (*(u8 *)(w + 0xED)) = 0x80;
-  (*(u16 *)(w + 0x6A)) = (*(short *)(t4 + 0x6));
-  (*(u16 *)(w + 0x72)) = (*(short *)(t4 + 0x6));
-  (*(u8 *)(w + 0x26)) = 0;
-  (*(u16 *)(w + 0x18)) = (*(short *)(t5 + 0x4));
-  (*(u16 *)(w + 0x20)) = (*(short *)(t5 + 0x4));
-  (*(u16 *)(w + 0x1C)) = (*(short *)(t5 + 0x0));
-  (*(u8 *)(w + 0xEE)) = 0x19;
-  (*(u16 *)(w + 0x1E)) = (*(short *)(t5 + 0x2));
-  (*(u8 *)(w + 0x27)) = 0;
-  (*(u8 *)(w + 0xD9)) = 0x80;
-  (*(u8 *)(w + 0x24)) = 0;
-  (*(u8 *)(w + 0xDA)) = 0xc;
-  (*(u16 *)(w + 0xEA)) = (*(short *)(t6 + 0x6));
-  (*(u16 *)(w + 0xE8)) = (*(short *)(t6 + 0x4));
-  (*(u8 *)(w + 0x25)) = 0;
-  (*(u16 *)(w + 0xD6)) = (*(short *)(t7 + 0x6));
-  (*(u16 *)(w + 0xD4)) = (*(short *)(t7 + 0x4));
-  (*(u16 *)(w + 0xE6)) = (*(short *)(t6 + 0x2));
-  (*(u16 *)(w + 0x14)) = (*(short *)(t5 + 0x0));
-  (*(u16 *)(w + 0x16)) = (*(short *)(t5 + 0x2));
-  (*(u16 *)(w + 0xE4)) = (*(short *)(t6 + 0x0));
-  (*(u16 *)(w + 0xD2)) = (*(short *)(t7 + 0x2));
-  (*(u16 *)(w + 0xD0)) = (*(short *)(t7 + 0x0));
-  func_00277C60();
-  return;
+    BOX_LOCALS;
+
+    g_0076F3C5[0] = 0;
+    BOX_GO(MENU_BOX(0x98), 11, 0, 0xC);
+    BOX_GO(MENU_BOX(0xAC), 13, 0, 0xC);
+    BOX_GO(MENU_BOX(0x0), 3, 0x80, 0xC);
+    BOX_GO(MENU_BOX(0xD4), 19, 0x80, 0xC);
+    BOX_AT(MENU_BOX(0x84), 1, 0x33);
+    BOX_AT(MENU_BOX(0x34), 6, 0);
+    BOX_GO(MENU_BOX(0xFC), 21, 0x80, 0x19);
+    BOX_GO(MENU_BOX(0xE8), 67, 0x80, 0xC);
+    func_00277C60();
 }
 
-/* 0x00277960, 0x228 bytes. */
+/* 0x00277960, 0x228 bytes, matching. The seven boxes of the menu's entries go to their places. */
 void func_00277960(void)
 {
-    u8 *w = WB0;
-    u8 *t0 = g_0043FAF8 + 0x40;
-    u8 *t1 = g_0043FAF8 + 0x68;
-    u8 *t2 = g_0043FAF8 + 0xF8;
-    u8 *t3 = g_0043FAF8 + 0x0;
-    u8 *t4 = g_0043FAF8 + 0x20;
-    u8 *t5 = g_0043FAF8 + 0x30;
-    u8 *t6 = g_0043FAF8 + 0x1A0;
-  (*(u16 *)(g_0076F478 + 0x68)) = (*(short *)(t0 + 0x4));
-  (*(u16 *)(g_0076F478 + 0x66)) = (*(short *)(t0 + 0x2));
-  (*(u16 *)(g_0076F478 + 0x64)) = (*(short *)(t0 + 0x0));
-  (*(u16 *)(g_0076F478 + 0x6A)) = (*(short *)(t0 + 0x6));
-  (*(u8 *)(g_0076F478 + 0x6D)) = 0x80;
-  (*(u8 *)(g_0076F478 + 0x6E)) = 0x19;
-  (*(u16 *)(g_0076F478 + 0x7C)) = (*(short *)(t1 + 0x4));
-  (*(u16 *)(g_0076F478 + 0x7E)) = (*(short *)(t1 + 0x6));
-  (*(u16 *)(g_0076F478 + 0x78)) = (*(short *)(t1 + 0x0));
-  (*(u16 *)(g_0076F478 + 0x7A)) = (*(short *)(t1 + 0x2));
-  (*(u8 *)(g_0076F478 + 0x82)) = 0x19;
-  (*(u8 *)(g_0076F478 + 0x81)) = 0x80;
-  (*(u16 *)(g_0076F478 + 0x92)) = (*(short *)(t2 + 0x6));
-  (*(u16 *)(g_0076F478 + 0x90)) = (*(short *)(t2 + 0x4));
-  (*(u8 *)(g_0076F478 + 0x95)) = 0x80;
-  (*(u16 *)(g_0076F478 + 0x8C)) = (*(short *)(t2 + 0x0));
-  (*(u16 *)(g_0076F478 + 0x8E)) = (*(short *)(t2 + 0x2));
-  (*(u16 *)(g_0076F478 + 0x6)) = (*(short *)(t3 + 0x6));
-  (*(u16 *)(g_0076F478 + 0x4)) = (*(short *)(t3 + 0x4));
-  (*(u8 *)(g_0076F478 + 0x1E)) = 0xc;
-  (*(u8 *)(g_0076F478 + 0x96)) = 0xc;
-  (*(u8 *)(g_0076F478 + 0xA)) = 0xc;
-  (*(u16 *)(g_0076F478 + 0x18)) = (*(short *)(t4 + 0x4));
-  (*(u16 *)(g_0076F478 + 0x2)) = (*(short *)(t3 + 0x2));
-  (*(u8 *)(g_0076F478 + 0x45)) = 0x80;
-  (*(u8 *)(g_0076F478 + 0x9)) = 0x80;
-  (*(u8 *)(g_0076F478 + 0x1D)) = 0x80;
-  (*(u16 *)(g_0076F478 + 0x16)) = (*(short *)(t4 + 0x2));
-  (*(u16 *)(g_0076F478 + 0x14)) = (*(short *)(t4 + 0x0));
-  (*(u16 *)(g_0076F478 + 0x0)) = (*(short *)(t3 + 0x0));
-  (*(u8 *)(g_0076F478 + 0x46)) = 0x19;
-  (*(u8 *)(g_0076F478 + 0x31)) = 0x80;
-  (*(u16 *)(g_0076F478 + 0x40)) = (*(short *)(t5 + 0x4));
-  (*(u16 *)(g_0076F478 + 0x3E)) = (*(short *)(t5 + 0x2));
-  (*(u8 *)(g_0076F478 + 0x32)) = 0xc;
-  (*(u16 *)(g_0076F478 + 0x2E)) = (*(short *)(t6 + 0x6));
-  (*(u16 *)(g_0076F478 + 0x2C)) = (*(short *)(t6 + 0x4));
-  (*(u16 *)(g_0076F478 + 0x1A)) = (*(short *)(t4 + 0x6));
-  (*(u16 *)(g_0076F478 + 0x42)) = (*(short *)(t5 + 0x6));
-  (*(u16 *)(g_0076F478 + 0x3C)) = (*(short *)(t5 + 0x0));
-  (*(u16 *)(g_0076F478 + 0x2A)) = (*(short *)(t6 + 0x2));
-  (*(u16 *)(g_0076F478 + 0x28)) = (*(short *)(t6 + 0x0));
-  return;
+    BOX_LOCALS;
+
+    BOX_GO(MENU_BOX(0x124), 23, 0x80, 0x19);
+    BOX_GO(MENU_BOX(0x138), 28, 0x80, 0x19);
+    BOX_GO(MENU_BOX(0x14C), 46, 0x80, 0xC);
+    BOX_GO(MENU_BOX(0xC0), 15, 0x80, 0xC);
+    BOX_GO(MENU_BOX(0xD4), 19, 0x80, 0xC);
+    BOX_GO(MENU_BOX(0xFC), 21, 0x80, 0x19);
+    BOX_GO(MENU_BOX(0xE8), 67, 0x80, 0xC);
 }
 
-/* 0x00277C60, 0x1CC bytes. */
+/* 0x00277C60, 0x1CC bytes, matching. The three boxes of the wheel's entries appear. */
 void func_00277C60(void)
 {
-    u8 *w = WB0;
-    u8 *t0 = g_0043FCA0 + 0x20;
-    u8 *t1 = g_0043FCA0 + 0x28;
-    u8 *t2 = g_0043FCA0 + 0x0;
-    u8 *t3 = g_0043FCA0 + 0x8;
-    u8 *t4 = g_0043FCA0 + 0x10;
-    u8 *t5 = g_0043FCA0 + 0x18;
-  (*(u16 *)(g_0076F59C + 0x2C)) = (*(short *)(t0 + 0x4));
-  (*(u16 *)(g_0076F59C + 0x2E)) = (*(short *)(t0 + 0x6));
-  (*(u8 *)(g_0076F59C + 0x38)) = 0;
-  (*(u16 *)(g_0076F59C + 0x2A)) = (*(short *)(t0 + 0x2));
-  (*(u16 *)(g_0076F59C + 0x36)) = (*(short *)(t1 + 0x6));
-  (*(u8 *)(g_0076F59C + 0x3B)) = 0;
-  (*(u8 *)(g_0076F59C + 0x3A)) = 0xc;
-  (*(u16 *)(g_0076F59C + 0x28)) = (*(short *)(t0 + 0x0));
-  (*(u16 *)(g_0076F59C + 0x34)) = (*(short *)(t1 + 0x4));
-  (*(u8 *)(g_0076F59C + 0x39)) = 0x80;
-  (*(u8 *)(g_0076F59C + 0x13)) = 0;
-  (*(u8 *)(g_0076F59C + 0x12)) = 0xc;
-  (*(u16 *)(g_0076F59C + 0x30)) = (*(short *)(t1 + 0x0));
-  (*(u16 *)(g_0076F59C + 0x6)) = (*(short *)(t2 + 0x6));
-  (*(u8 *)(g_0076F59C + 0x10)) = 0;
-  (*(u16 *)(g_0076F59C + 0x32)) = (*(short *)(t1 + 0x2));
-  (*(u8 *)(g_0076F59C + 0x11)) = 0x80;
-  (*(u16 *)(g_0076F59C + 0xA)) = (*(short *)(t3 + 0x2));
-  (*(u16 *)(g_0076F59C + 0x4)) = (*(short *)(t2 + 0x4));
-  (*(u16 *)(g_0076F59C + 0xC)) = (*(short *)(t3 + 0x4));
-  (*(u16 *)(g_0076F59C + 0x2)) = (*(short *)(t2 + 0x2));
-  (*(u16 *)(g_0076F59C + 0x0)) = (*(short *)(t2 + 0x0));
-  (*(u16 *)(g_0076F59C + 0xE)) = (*(short *)(t3 + 0x6));
-  (*(u8 *)(g_0076F59C + 0x25)) = 0x80;
-  (*(u8 *)(g_0076F59C + 0x27)) = 0;
-  (*(u8 *)(g_0076F59C + 0x26)) = 0xc;
-  (*(u8 *)(g_0076F59C + 0x24)) = 0;
-  (*(u16 *)(g_0076F59C + 0x18)) = (*(short *)(t4 + 0x4));
-  (*(u16 *)(g_0076F59C + 0x16)) = (*(short *)(t4 + 0x2));
-  (*(u16 *)(g_0076F59C + 0x14)) = (*(short *)(t4 + 0x0));
-  (*(u16 *)(g_0076F59C + 0x8)) = (*(short *)(t3 + 0x0));
-  (*(u16 *)(g_0076F59C + 0x1E)) = (*(short *)(t5 + 0x2));
-  (*(u16 *)(g_0076F59C + 0x1A)) = (*(short *)(t4 + 0x6));
-  (*(u16 *)(g_0076F59C + 0x22)) = (*(short *)(t5 + 0x6));
-  (*(u16 *)(g_0076F59C + 0x20)) = (*(short *)(t5 + 0x4));
-  (*(u16 *)(g_0076F59C + 0x1C)) = (*(short *)(t5 + 0x0));
-  return;
+    BOX_LOCALS;
+
+    BOX_MOVE(MENU_BOX(0x214), 72, 73, 0, 0x80, 0xC);
+    BOX_MOVE(MENU_BOX(0x1EC), 68, 69, 0, 0x80, 0xC);
+    BOX_MOVE(MENU_BOX(0x200), 70, 71, 0, 0x80, 0xC);
 }
 
-/* 0x00277E30, 0x178 bytes. */
+/* 0x00277E30, 0x178 bytes, matching. The three glows light up at the same place (two rectangles for the three). */
 void func_00277E30(void)
 {
-  short x0, y0, w0, h0;
-  short x1, y1, w1, h1;
+    BOX_LOCALS;
 
-  x0 = ((WbRect *)g_0043FCD0)[0].x;
-  y0 = ((WbRect *)g_0043FCD0)[0].y;
-  w0 = ((WbRect *)g_0043FCD0)[0].w;
-  h0 = ((WbRect *)g_0043FCD0)[0].h;
-  (*(short *)(g_0076F5D8 + 0x0)) = x0;
-  (*(short *)(g_0076F5D8 + 0x2)) = y0;
-  (*(short *)(g_0076F5D8 + 0x4)) = w0;
-  (*(short *)(g_0076F5D8 + 0x6)) = h0;
-  (*(u8 *)(g_0076F5D8 + 0x13)) = 0;
-  (*(u8 *)(g_0076F5D8 + 0x10)) = 0x40;
-  (*(short *)(g_0076F5D8 + 0x8)) = x0;
-  (*(short *)(g_0076F5D8 + 0xA)) = y0;
-  (*(short *)(g_0076F5D8 + 0xC)) = w0;
-  (*(short *)(g_0076F5D8 + 0xE)) = h0;
-  (*(u8 *)(g_0076F5D8 + 0x11)) = 0x80;
-  (*(u8 *)(g_0076F5D8 + 0x12)) = 0xc;
-  x1 = ((WbRect *)g_0043FCD0)[1].x;
-  y1 = ((WbRect *)g_0043FCD0)[1].y;
-  w1 = ((WbRect *)g_0043FCD0)[1].w;
-  h1 = ((WbRect *)g_0043FCD0)[1].h;
-  (*(short *)(g_0076F5D8 + 0x14)) = x1;
-  (*(short *)(g_0076F5D8 + 0x16)) = y1;
-  (*(short *)(g_0076F5D8 + 0x18)) = w1;
-  (*(short *)(g_0076F5D8 + 0x1A)) = h1;
-  (*(u8 *)(g_0076F5D8 + 0x27)) = 0;
-  (*(u8 *)(g_0076F5D8 + 0x24)) = 0x40;
-  (*(short *)(g_0076F5D8 + 0x1C)) = x1;
-  (*(short *)(g_0076F5D8 + 0x1E)) = y1;
-  (*(short *)(g_0076F5D8 + 0x20)) = w1;
-  (*(short *)(g_0076F5D8 + 0x22)) = h1;
-  (*(u8 *)(g_0076F5D8 + 0x25)) = 0x80;
-  (*(u8 *)(g_0076F5D8 + 0x26)) = 0xc;
-  (*(short *)(g_0076F5D8 + 0x28)) = x0;
-  (*(short *)(g_0076F5D8 + 0x2A)) = y0;
-  (*(short *)(g_0076F5D8 + 0x2C)) = w0;
-  (*(short *)(g_0076F5D8 + 0x2E)) = h0;
-  (*(u8 *)(g_0076F5D8 + 0x3B)) = 0;
-  (*(u8 *)(g_0076F5D8 + 0x38)) = 0x40;
-  (*(short *)(g_0076F5D8 + 0x30)) = x0;
-  (*(short *)(g_0076F5D8 + 0x32)) = y0;
-  (*(short *)(g_0076F5D8 + 0x34)) = w0;
-  (*(short *)(g_0076F5D8 + 0x36)) = h0;
-  (*(u8 *)(g_0076F5D8 + 0x39)) = 0x80;
-  (*(u8 *)(g_0076F5D8 + 0x3A)) = 0xc;
+    BOX_MOVE(MENU_BOX(0x228), 74, 74, 0x40, 0x80, 0xC);
+    BOX_MOVE(MENU_BOX(0x23C), 75, 75, 0x40, 0x80, 0xC);
+    BOX_MOVE(MENU_BOX(0x250), 74, 74, 0x40, 0x80, 0xC);
 }
 
 /* 0x00277FB0, 0x198 bytes, matching. The two boxes of the menu screen set up from the layout table 0x0043FA80 (the first branches test a byte below 0: never taken, as in the original), then the step counts. */
@@ -610,27 +234,27 @@ void func_00277FB0(void)
 {
     u8 *w = WB0;
     u8 *a = WA0;
-    short *t;
+    const short *t;
 
     if (WB0[5] <= -1) {
         a[0x22] = 0; a[0x23] = 0;
-        *(short *)(a + 0x16) = *(short *)(g_0043FA80 + 0x6); *(short *)(a + 0x1E) = *(short *)(g_0043FA80 + 0x6);
-        *(short *)(a + 0x14) = *(short *)(g_0043FA80 + 0x4); *(short *)(a + 0x1C) = *(short *)(g_0043FA80 + 0x4);
-        *(short *)(a + 0x12) = *(short *)(g_0043FA80 + 0x2); *(short *)(a + 0x1A) = *(short *)(g_0043FA80 + 0x2);
-        *(short *)(a + 0x10) = *(short *)(g_0043FA80 + 0x0); *(short *)(a + 0x18) = *(short *)(g_0043FA80 + 0x0);
+        *(short *)(a + 0x16) = g_0043FA80[0].h; *(short *)(a + 0x1E) = g_0043FA80[0].h;
+        *(short *)(a + 0x14) = g_0043FA80[0].w; *(short *)(a + 0x1C) = g_0043FA80[0].w;
+        *(short *)(a + 0x12) = g_0043FA80[0].y; *(short *)(a + 0x1A) = g_0043FA80[0].y;
+        *(short *)(a + 0x10) = g_0043FA80[0].x; *(short *)(a + 0x18) = g_0043FA80[0].x;
         a[0x20] = 0x80; a[0x21] = 0x80;
     } else {
         a[0x22] = WB0[5];
-        *(short *)(a + 0x18) = *(short *)(g_0043FA80 + 0x0);
-        *(short *)(a + 0x1A) = *(short *)(g_0043FA80 + 0x2);
-        *(short *)(a + 0x1C) = *(short *)(g_0043FA80 + 0x4);
-        *(short *)(a + 0x1E) = *(short *)(g_0043FA80 + 0x6);
+        *(short *)(a + 0x18) = g_0043FA80[0].x;
+        *(short *)(a + 0x1A) = g_0043FA80[0].y;
+        *(short *)(a + 0x1C) = g_0043FA80[0].w;
+        *(short *)(a + 0x1E) = g_0043FA80[0].h;
         a[0x21] = 0x80;
     }
     if (w[5] <= -1) {
         short x, y, ww, h;
 
-        t = (short *)(g_0043FA80 - 8);
+        t = (const short *)&g_0043FA80[-1];
         h = t[3];
         ww = t[2];
         y = t[1];

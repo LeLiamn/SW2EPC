@@ -1415,55 +1415,90 @@ void func_0037E230(int c, int x, int y, int z, int w, int h, int layer, int k, i
                       size[i][1], uv[i][0], uv[i][1], uv2[i][0], uv2[i][1], (const u32 *)rgba, layer, 0);
 }
 
-/* 0x0037E480, 0x494 bytes. Draws item `k`'s card at (x, y) with alpha `a` and text `t`: the
+/* 0x0037E480, 0x494 bytes, matching. Draws item `k`'s card at (x, y) with alpha `a` and text `t`: the
  * box (0x0037E230 with the item's frame 0x00313B30), its picture (0x00313B90 + 0x2C), the
  * stars (0x003B58A0), its kind label (0x2A for kind 0xC, else kind + 0x1E; further left for
  * horses 0x5A-0x62 and 0x65), the text, its count for the player (0x00313DB0), the horse badges
  * (0x003B5CC0, 0x003B5DF0), the card's edge unless `noedge`, and the new / owned marks (0x14C
  * when `isnew`, 0x50 when `mark` and the item is not owned yet, 0x00328190). */
+extern int g_0056CCA4_t[];
+extern int g_0056CCA8_t[];
+extern int g_0056CCAC_t[];
+extern int g_0056CCB0_t[];
+extern u8 g_0056CCC8_t[];
+extern u8 g_0056CCC9_t[];
+extern u8 g_0056CCCA_t[];
+extern u8 g_0056CCCB_t[];
+extern u8 g_0056CCCC_t[];
+extern float g_0056CCC0_t[];
+extern float g_0056CCC4_t[];
+static inline int is_horse(int k)
+{
+    int ok = k >= 0x5A;
+
+    if (ok)
+        ok = k < 0x63;
+    if (!ok)
+        ok = k == 0x65;
+    return ok;
+}
+
+typedef enum { FLAG_OFF, FLAG_ON } Flag;
+
+/* The same test twice: with enum flags for the first use, with int flags for the second. */
+static inline int is_horse_command(int k)
+{
+    Flag horse = FLAG_ON;
+    Flag in = FLAG_OFF;
+
+    if (k >= 0x5A && k < 0x63)
+        in = FLAG_ON;
+    if (!in && k != 0x65)
+        horse = FLAG_OFF;
+    return horse;
+}
+
 void func_0037E480(int c, int k, int x, int y, int a, char *t, int isnew, int mark, int noedge)
 {
     int kind = func_00313CB0(k), badge = func_0037E1B0(k), pic = func_00313B90(k);
-    int label, horse, lx;
-    u8 buf[256];
+    int label;
     char num[16];
+    u8 buf[256];
 
     func_0037E230(c, x, y, 0, 0x98, 0xD8, 1, func_00313B30(k), 0x80, a);
     func_001ABE40((u8 *)PS2_PTR(c), pic + 0x2C, x + 0xC, y + 0xC, 0, 0x80, 0x40, a, 1, 0);
     func_003B58A0(x + 0x10, y + 0x54, 0, a, 1);
     label = kind == 0xC ? 0x2A : kind + 0x1E;
-    horse = (k >= 0x5A && k < 0x63) || k == 0x65;
-    lx = horse ? x + 0xB : x + 0x1C;
-    func_001ABEA0((u8 *)PS2_PTR(c), label, lx, y + 0x4E, 0, 0x60, 0x18, 0, badge * 0x18, 0x60, 0x18, a, 1, 0);
+    func_001ABEA0((u8 *)PS2_PTR(c), label, is_horse_command(k) ? x + 0xB : x + 0x1C, y + 0x4E, 0, 0x60, 0x18, 0, badge * 0x18, 0x60, 0x18, a, 1, 0);
     func_00147520(15.0f, (const unsigned char *)t, buf, 0x80, 0, 0);
-    TXT_SPACING = 0x10;
-    g_0056CCA4[0] = 6;
-    g_0056CCA4[1] = 6;
-    g_0056CCA4[2] = 6;
-    g_0056CCA4[3] = 6;
-    TXT_RGBA(0) = a;
-    TXT_RGBA(1) = a;
-    TXT_RGBA(2) = a;
-    TXT_RGBA(3) = a;
-    g_0056CCC0 = 15.0f;
-    g_0056CCC4 = 15.0f;
+    g_0056CCCC_t[0] = 0x10;
+    g_0056CCA4_t[0] = 6;
+    g_0056CCA8_t[0] = 6;
+    g_0056CCAC_t[0] = 6;
+    g_0056CCB0_t[0] = 6;
+    g_0056CCC8_t[0] = a;
+    g_0056CCC9_t[0] = a;
+    g_0056CCCA_t[0] = a;
+    g_0056CCCB_t[0] = a;
+    g_0056CCC0_t[0] = 15.0f;
+    g_0056CCC4_t[0] = 15.0f;
     func_00146270(buf, x + 0xC, y + 0x68, 1, 0);
-    g_0056CCC0 = 16.0f;
-    g_0056CCC4 = 16.0f;
-    TXT_RGBA(0) = 0x80;
-    TXT_RGBA(1) = 0x80;
-    TXT_RGBA(2) = 0x80;
-    TXT_RGBA(3) = 0x80;
-    g_0056CCA4[0] = 5;
-    g_0056CCA4[1] = 5;
-    g_0056CCA4[2] = 5;
-    g_0056CCA4[3] = 5;
-    TXT_SPACING = 0x14;
+    g_0056CCC0_t[0] = 16.0f;
+    g_0056CCC4_t[0] = 16.0f;
+    g_0056CCC8_t[0] = 0x80;
+    g_0056CCC9_t[0] = 0x80;
+    g_0056CCCA_t[0] = 0x80;
+    g_0056CCCB_t[0] = 0x80;
+    g_0056CCA4_t[0] = 5;
+    g_0056CCA8_t[0] = 5;
+    g_0056CCAC_t[0] = 5;
+    g_0056CCB0_t[0] = 5;
+    g_0056CCCC_t[0] = 0x14;
     if (func_00313DB0(k, func_00327D50()) != -1) {
         func_001204B0(num, (const char *)g_00459540, func_00313DB0(k, func_00327D50()));
         func_002CD780(func_00313DB0(k, func_00327D50()), 0, x + 0x8A, y + 0x3E, 0, 0xC, 0xC, a, 1);
     }
-    if (horse) {
+    if (is_horse(k)) {
         func_003B5CC0(func_00313F20(k), x + 0xE, y + 0x3C, 0, a, 1);
         if (k != 0x65)
             func_003B5DF0(badge, x + 0x66, y + 0x51, 0, a, 1);

@@ -10,7 +10,29 @@
 
 #define SW2E_FILE_ITEM_PIECES_C
 #include "sw2e_mem.h"
+#define SW2E_OWN_PROTO_func_002C4F40   /* the original callers set the size (f12) last */
+#define SW2E_OWN_PROTO_func_002C5160   /* the same, and without its unused last argument */
+#ifndef SW2E_PC
+/* The original callers do not mask these results. */
+#define SW2E_OWN_PROTO_func_003A0EC0
+#define SW2E_OWN_PROTO_func_003A0F60
+#define SW2E_OWN_PROTO_func_003A1070
+#endif
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+int func_003A0EC0(int);
+int func_003A0F60(int);
+int func_003A1070(int, int);
+void func_002C4F40(char *, int, int, int, int, int, float);
+#define TEXT_2C4F40(size, s, x, y, a, b, c) func_002C4F40(s, x, y, a, b, c, size)
+void func_002C5160(char *, int, int, int, int, int, float);
+#define TEXT_2C5160(size, s, x, y, w, h, a) func_002C5160(s, x, y, w, h, a, size)
+#else
+void func_002C4F40(float, char *, int, int, int, int, int);
+#define TEXT_2C4F40(size, s, x, y, a, b, c) func_002C4F40(size, s, x, y, a, b, c)
+void func_002C5160(float, char *, int, int, int, int, int, int);
+#define TEXT_2C5160(size, s, x, y, w, h, a) func_002C5160(size, s, x, y, w, h, a, 0)
+#endif
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -105,16 +127,56 @@ static void item_name(int k, int x, int y, int layer)
         func_00146B40(ITEM_NAME(k), x + 0x10, y + 8, 0xBC, 0x14, layer, 0);
         normal_style();
     } else {
-        func_002C5160(20.0f, (char *)ITEM_NAME(k), x + 0x10, y + 8, 0xBC, layer, 0, 0);
+        TEXT_2C5160(20.0f, (char *)ITEM_NAME(k), x + 0x10, y + 8, 0xBC, layer, 0);
     }
 }
 
-/* 0x002CFB80, 0x398 bytes. Draws the details window of item record `item` (0x14 bytes: +0 item
+/* 0x002CFB80, 0x398 bytes, matching. Draws the details window of item record `item` (0x14 bytes: +0 item
  * id, +1 value, +2.. skills, +0xA.. their levels, +0x12 skill count, +0x13 level bonus) at
  * (x, y) on layer `layer`: the window (func_002C7310), an "equipped" mark when `equipped` is 1,
  * the name, the kind's picture (from the four sprite handles at `tex`), two labels, the value,
  * the level ("%d"-like format at 0x442198: base level of the item + bonus) and the skill lines
  * (func_002CFA00) two per row. */
+extern int g_0056CCA4_t[];
+extern int g_0056CCA8_t[];
+extern int g_0056CCAC_t[];
+extern int g_0056CCB0_t[];
+extern float g_0056CCC0_t[];
+extern float g_0056CCC4_t[];
+extern ps2ptr g_0042DC10_t[];
+extern u8 g_00428138_t[];
+extern char g_00442198_t[];
+#define TEXT_COLOUR_T(c) (g_0056CCA4_t[0] = (c), g_0056CCA8_t[0] = (c), g_0056CCAC_t[0] = (c), g_0056CCB0_t[0] = (c))
+#define TEXT_SIZE_T(s) (g_0056CCC0_t[0] = (s), g_0056CCC4_t[0] = (s))
+
+/* As item_kind, inlined by the original. */
+static inline u8 item_rank(u8 k)
+{
+    int r;
+
+    if (k == 0x78)
+        r = 3;
+    else
+        r = k % 4;
+    return r;
+}
+
+/* As item_name, inlined by the original. */
+static inline void draw_item_name(u8 *item, int x, int y, int layer)
+{
+    int k = item[0];
+
+    if (item_rank(k) >= 3) {
+        TEXT_2C5160(20.0f, (char *)PS2_PTR(g_0042DC10_t[k]), x + 0x10, y + 8, 0xBC, layer, 0);
+    } else {
+        TEXT_COLOUR_T(6);
+        TEXT_SIZE_T(20.0f);
+        func_00146B40((const u8 *)PS2_PTR(g_0042DC10_t[item[0]]), x + 0x10, y + 8, 0xBC, 0x14, layer, 0);
+        TEXT_SIZE_T(16.0f);
+        TEXT_COLOUR_T(5);
+    }
+}
+
 void func_002CFB80(int a, u8 *tex, int x, int y, int layer, u8 *item, int equipped)
 {
     char text[64];
@@ -123,14 +185,13 @@ void func_002CFB80(int a, u8 *tex, int x, int y, int layer, u8 *item, int equipp
     func_002C7310(x, y, 0, 0xDC, 200, 0x80, layer);
     if (equipped == 1)
         func_001ABE40((u8 *)PS2_PTR(a), 0x2A, x + 0x9A, y - 0xF, 0, -1, -1, 0x80, layer, 0);
-    item_name(item[0], x, y, layer);
-    func_002CBEC0(*(int *)(tex + (u8)item_kind(item[0]) * 4), x + 0x10, y + 0x20, 0, 0x68, 0x4E,
-                  layer, 0x80);
+    draw_item_name(item, x, y, layer);
+    func_002CBEC0(*(int *)(tex + item_rank(item[0]) * 4), x + 0x10, y + 0x20, 0, 0x68, 0x4E, layer, 0x80);
     func_002D6930(0, x + 0x7C, y + 0x20, 0, -1, -1, layer, 0x80);
     func_002CDD90(a, x + 0xB8, y + 0x1C, 0x18, 0x14, layer, item[1]);
     func_002D6930(1, x + 0x7C, y + 0x32, 0, -1, -1, layer, 0x80);
-    func_001204B0(text, LEVEL_FORMAT, ITEM_BASE_LEVEL(item[0]) + (signed char)item[0x13]);
-    func_002C4F40(16.0f, text, x + 0xAC, y + 0x44, layer, 0, 6);
+    func_001204B0(text, g_00442198_t, g_00428138_t[item[0]] + (signed char)item[0x13]);
+    TEXT_2C4F40(16.0f, text, x + 0xAC, y + 0x44, layer, 0, 6);
     for (i = 0; i < item[0x12]; i++)
         func_002CFA00(a, x + 0x10 + (i % 2) * 0x50, y + 0x72 + (i / 2) * 0x14, 0, -1, -1, 0x80, 0,
                       item[2 + i], item[0xA + i], 1, 1);
@@ -157,26 +218,55 @@ void func_002CFF90(int a, int tex, int x, int y, int w, int h, int layer, u8 *it
     func_002CFFD0(a, tex, x, y, w, h, layer, item, mark, skip, alt, id);
 }
 
-/* 0x002CFFD0, 0x568 bytes. Item details window of size (w, h) at (x, y): the window, then
+/* 0x002CFFD0, 0x568 bytes, matching. Item details window of size (w, h) at (x, y): the window, then
  * unless `skip` the same parts as func_002CFB80 for either the item record `item` (`id` < 0) or
  * the item `id` from the tables (value 0x003A0EC0, skills 0x003A0F60 / 0x003A1070 / 0x003A1180).
  * `alt` switches the mark ids (0x45CF48 instead of 0x45CF40, put back at the end) and draws the
  * two labels as sprites 0x12E / 0x12F of `a`; `mark` 1 draws the mark. */
+extern short g_0045CF40_t[4];
+extern short g_0045CF48_t[4];
+extern ps2ptr g_0045CF50_t[1];
+
+/* item_name for an item id, inlined by the original. */
+static inline void draw_kind_name(int k, int x, int y, int layer)
+{
+    int r;
+
+    if (k == 0x78)
+        r = 3;
+    else
+        r = k % 4;
+    if ((u8)r >= 3) {
+        TEXT_2C5160(20.0f, (char *)PS2_PTR(g_0042DC10_t[k]), x + 0x10, y + 8, 0xBC, layer, 0);
+    } else {
+        TEXT_COLOUR_T(6);
+        TEXT_SIZE_T(20.0f);
+        func_00146B40((const u8 *)PS2_PTR(g_0042DC10_t[k]), x + 0x10, y + 8, 0xBC, 0x14, layer, 0);
+        TEXT_SIZE_T(16.0f);
+        TEXT_COLOUR_T(5);
+    }
+}
+
 void func_002CFFD0(int a, int tex, int x, int y, int w, int h, int layer, u8 *item, int mark,
                    int skip, int alt, int id)
 {
     char text[64];
-    int k, i, n;
+    int k;
+    int i;
+    int n;
 
-    MARK_IDS = alt != 0 ? 0x0045CF48 : 0x0045CF40;
+    if (alt != 0)
+        g_0045CF50_t[0] = PS2_ADDR(g_0045CF48_t);
+    else
+        g_0045CF50_t[0] = PS2_ADDR(g_0045CF40_t);
     func_002C7310(x, y, 0, w, h, 0x80, layer);
     if (skip != 0)
         return;
     k = id < 0 ? item[0] : id;
     if (mark == 1)
-        func_001ABE40((u8 *)PS2_PTR(a), *(short *)PS2_PTR(MARK_IDS), x + 0x9A, y - 0xF, 0, -1, -1,
+        func_001ABE40((u8 *)PS2_PTR(a), *(short *)PS2_PTR(g_0045CF50_t[0]), x + 0x9A, y - 0xF, 0, -1, -1,
                       0x80, layer, 0);
-    item_name(k, x, y, layer);
+    draw_kind_name(k, x, y, layer);
     func_002CDD40(tex, x + 0x10, y + 0x20, 0x68, 0x4E, layer, k & 0xFF);
     if (alt != 0)
         func_001ABE40((u8 *)PS2_PTR(a), 0x12E, x + 0x7C, y + 0x20, 0, -1, -1, 0x80, layer, 0);
@@ -191,10 +281,10 @@ void func_002CFFD0(int a, int tex, int x, int y, int w, int h, int layer, u8 *it
     else
         func_002D6930(1, x + 0x7C, y + 0x32, 0, -1, -1, layer, 0x80);
     if (id < 0)
-        func_001204B0(text, LEVEL_FORMAT, ITEM_BASE_LEVEL(item[0]) + (signed char)item[0x13]);
+        func_001204B0(text, g_00442198_t, g_00428138_t[item[0]] + (signed char)item[0x13]);
     else
-        func_001204B0(text, LEVEL_FORMAT, ITEM_BASE_LEVEL(id));
-    func_002C4F40(16.0f, text, x + 0xAC, y + 0x44, layer, 0, 6);
+        func_001204B0(text, g_00442198_t, g_00428138_t[id]);
+    TEXT_2C4F40(16.0f, text, x + 0xAC, y + 0x44, layer, 0, 6);
     if (id < 0) {
         for (i = 0; i < item[0x12]; i++)
             func_002CFA00(a, x + 0x10 + (i % 2) * 0x50, y + 0x72 + (i / 2) * 0x14, 0, -1, -1, 0x80,
@@ -210,7 +300,7 @@ void func_002CFFD0(int a, int tex, int x, int y, int w, int h, int layer, u8 *it
         }
     }
     if (alt != 0)
-        MARK_IDS = 0x0045CF40;
+        g_0045CF50_t[0] = PS2_ADDR(g_0045CF40_t);
 }
 
 /* ---- the gauge bar sprite ---- */

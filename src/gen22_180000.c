@@ -2537,7 +2537,7 @@ void func_0027A1B0(u32 *param_1, int param_2)
 /* MISSING ['0x411820', '0x411824', '0x411828', '0x41182c', '0x411830', '0x411834', '0x411838', '0x41183c', '0x411840', '0x411844', '0x411848', '0x41184c', '0x411850', '0x411854', '0x411858', '0x41185c'] */
 
 /* 0x00294C30, 0x440 bytes. */
-void func_00294C30(u8 *param_1, int *param_2, int param_3, int param_4, int param_5)
+void func_00294C30(u8 *param_1, int *param_2, u8 param_3, u8 param_4, int param_5)
 {
     float fVar11;
     float fVar12;

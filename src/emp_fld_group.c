@@ -5570,13 +5570,26 @@ int func_00346B70(u8 **g)
     return 1;
 }
 
-/* 0x00343360, 0x310 bytes. Away from its place, group `g` sometimes (1 in 10) chases an enemy
+/* The chance (in 100) that group `g` chases group `h`. */
+static inline u32 chase_chance(u8 **g, u8 **h)
+{
+    u32 p = 10;
+
+    if (INFO(g)[2] == 2 && func_0033C3A0(g) == h)
+        p = 100;
+    else if (INFO(h)[5] == 6)
+        p = 0x1E;
+    return p;
+}
+
+/* 0x00343360, 0x310 bytes, matching. Away from its place, group `g` sometimes (1 in 10) chases an enemy
  * group on its cell (the one it chases already surely, one falling back 3 in 10, else 1 in 10). */
 int func_00343360(u8 **g)
 {
     u8 **list[16];
     u8 **pick;
     u32 n;
+    u32 j;
     u32 k;
     int c;
     int e;
@@ -5597,14 +5610,10 @@ int func_00343360(u8 **g)
     if (n == 0)
         return 0;
     pick = 0;
-    for (k = 0; k < n; k++) {
-        u8 **h = list[k];
-        u32 p = 10;
+    for (j = 0; j < n; j++) {
+        u8 **h = list[j];
+        u32 p = chase_chance(g, list[j]);
 
-        if (INFO(g)[2] == 2 && func_0033C3A0(g) == h)
-            p = 100;
-        else if (INFO(h)[5] == 6)
-            p = 0x1E;
         if (RANDOM() % 100 < p)
             pick = h;
     }

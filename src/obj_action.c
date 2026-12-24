@@ -33,15 +33,17 @@ typedef struct {
 /* A kind's handlers (0x30 bytes). The handlers are code addresses in the PS2 data: on the PC
  * they stay 4-byte addresses, called through OBJ_FN (same code on the PS2). */
 #ifdef SW2E_PC
+typedef int ObjHow;   /* what the handlers are asked to do: a byte in the original */
 #define OBJ_FIELD(ret, name, args) ps2ptr name
 #define OBJ_FN(t, name) ((OBJ_T_##name)PS2_FUNC((t)->name))
 #else
+typedef u8 ObjHow;
 #define OBJ_FIELD(ret, name, args) ret (*name)args
 #define OBJ_FN(t, name) ((t)->name)
 #endif
 typedef int (*OBJ_T_can)(int k);
-typedef int (*OBJ_T_before)(int k, u8 *data, int how);
-typedef int (*OBJ_T_after)(int k, u8 *data, int how);
+typedef int (*OBJ_T_before)(int k, u8 *data, ObjHow how);
+typedef int (*OBJ_T_after)(int k, u8 *data, ObjHow how);
 typedef int (*OBJ_T_each)(u8 *data, u32 fn, u32 arg);
 typedef int (*OBJ_T_step)(ObjAct *a);
 typedef int (*OBJ_T_apply)(u8 *u, int how);
@@ -52,8 +54,8 @@ typedef void (*OBJ_T_end)(ObjAct *a);
 typedef struct {
     u32 unknown_00;
     OBJ_FIELD(int, can, (int k));                                   /* +0x04 */
-    OBJ_FIELD(int, before, (int k, u8 *data, int how));             /* +0x08 */
-    OBJ_FIELD(int, after, (int k, u8 *data, int how));              /* +0x0C */
+    OBJ_FIELD(int, before, (int k, u8 *data, ObjHow how));          /* +0x08 */
+    OBJ_FIELD(int, after, (int k, u8 *data, ObjHow how));           /* +0x0C */
     u32 flags;                                                      /* +0x10 */
     OBJ_FIELD(int, each, (u8 *data, u32 fn, u32 arg));             /* +0x14 for each unit concerned:
                                                                        fn(unit, arg), code and PS2 addresses */
@@ -152,7 +154,7 @@ void func_0027F610(void);
 void func_0027E800(u8 *u, int on);
 int func_0027EB10(int k, u32 a);
 int func_0027EC40(int k, u32 a);
-void func_0027EFE0(int k, int how);
+void func_0027EFE0(int k, u8 how);
 
 /* The kind of map object `k`. */
 #define OBJ_KIND(k) (&g_0043FE40[g_0045D540[(k) * 3]])
@@ -492,7 +494,7 @@ int func_0027ED90(int k, u8 how)
 }
 
 /* 0x0027EE00, 0x124 bytes, matching. Map object `k` acts (`how`) on its units. */
-int func_0027EE00(int k, int how)
+int func_0027EE00(int k, u8 how)
 {
     int r, ok;
     u8 *o;
@@ -535,7 +537,7 @@ void func_0027EF30(int k)
 }
 
 /* 0x0027EFE0, 0xD4 bytes, matching. Applies map object `k`'s state again (`how`) where it changed. */
-void func_0027EFE0(int k, int how)
+void func_0027EFE0(int k, u8 how)
 {
     u8 *o;
     ObjKind *t;
@@ -584,7 +586,23 @@ u32 func_0027F140(int k)
     return g_0045D540[k * 3];
 }
 
-/* 0x0027F160, 0xE8 bytes. Map object `k` acts (`how`; reversed for objects of the other side). */
+/* What `how` becomes for the other side: 0 <-> 1, 2 <-> 3. */
+static inline u8 flip(u8 how)
+{
+    switch (how) {
+    case 0:
+        return 1;
+    case 2:
+        return 3;
+    case 1:
+        return 0;
+    case 3:
+        return 2;
+    }
+    return how;
+}
+
+/* 0x0027F160, 0xE8 bytes, matching. Map object `k` acts (`how`; reversed for objects of the other side). */
 void func_0027F160(int k, u8 how)
 {
     if (k < 0)
@@ -595,27 +613,7 @@ void func_0027F160(int k, u8 how)
         u32 side = g_0045D540[k * 3 + 1];
         int other = g_00669DB8[0] == 2 ? side != 0 : side == 1;
 
-        u8 h;
-
-        if (other) {
-            h = how;
-            switch (h) {
-            case 0:
-                h = 1;
-                break;
-            case 2:
-                h = 3;
-                break;
-            case 1:
-                h = 0;
-                break;
-            case 3:
-                h = 2;
-                break;
-            }
-        } else
-            h = how;
-        func_0027EE00(k, h);
+        func_0027EE00(k, other ? flip(how) : how);
     }
 }
 

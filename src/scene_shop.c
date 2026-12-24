@@ -1605,7 +1605,13 @@ static inline void back_to_slots(void)
     func_0029FDB0(1);
 }
 
-/* 0x002A0B40, 0x838 bytes. Modes 5-8 (screen 1, "Select  Skills  Back  Buy"): the skills for sale
+extern u8 g_00426620[];                  /* the game tables */
+typedef struct {
+    u8 pad[0x1B98];
+    struct { u8 b[5]; u8 kind; u8 c[2]; } skill[40];    /* +0x1B98 (0x004281B8) */
+} SkillTable;
+
+/* 0x002A0B40, 0x838 bytes, matching. Modes 5-8 (screen 1, "Select  Skills  Back  Buy"): the skills for sale
  * in one slot. OK asks to confirm; "yes" raises the skill of the officer shown by one level, pays,
  * and removes the offer (back to the slots when none is left). The third button opens the skill
  * list (mode 9). */
@@ -1619,6 +1625,8 @@ void func_002A0B40(int player)
     int pressed;
     char text[256];
 
+/* the price word (+4) of offer i, addressed as the original does (from 0x00772DF4) */
+#define OFFER_PRICE(i) (((int (*)[4][5][4])&g_00772DF0[4])[g_0077315C][slot][i][0])
 #define OFFERS ((SkillOffer *)(g_00772DF0 + g_0077315C * 0x140 + slot * 0x50))
     read_pad(player, port, pressed, held);
     switch (g_00773148) {
@@ -1642,20 +1650,22 @@ void func_002A0B40(int player)
             int i;
 
             func_002F4820(func_0029FD70(), skill, (u8)(level + 1));
-            func_0029FBA0(-OFFERS[g_00773186].price);
-            if (g_004281B8[skill * 8 + 5] == 3)
+            func_0029FBA0(-OFFER_PRICE(g_00773186));
+            if (((SkillTable *)g_00426620)->skill[skill].kind == 3)
                 g_0077319C = 1;                 /* changes the farewell voice */
             g_0077318A++;
             for (i = g_00773186; i < 4; i++)
                 func_002A01A0((u32 *)&OFFERS[i], (const u32 *)&OFFERS[i + 1]);
-            count = &((u8 *)&g_00773174)[player * 4 + slot];
             OFFERS[i].skill = SKILL_NONE;
+            count = slot + ((u8 *)&g_00773174 + player * 4);
             (*count)--;
             if (*count > 0)
                 g_00773186 = g_00773186 > *count - 1 ? *count - 1 : g_00773186;
             func_002A0920(g_0077315C);
-            if (*count <= 0)
+            if (*count <= 0) {
                 back_to_slots();
+                return;
+            }
         } else if (pressed & BTN_CANCEL) {
             func_001AFFB0(1);
             func_0023AD10(2, 0, SE_CURSOR, SE_CURSOR, 0x1000);
@@ -1677,7 +1687,7 @@ void func_002A0B40(int player)
         skill = OFFERS[g_00773186].skill;
         if (skill == SKILL_NONE) {
             func_0023AD10(4, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-        } else if (func_0029FB70() < OFFERS[g_00773186].price) {
+        } else if (func_0029FB70() < OFFER_PRICE(g_00773186)) {
             func_0023AD10(4, 0, SE_CURSOR, SE_CURSOR, 0x1000);
             show_msg(0, port, g_0043C3A0);
         } else {
@@ -1689,8 +1699,10 @@ void func_002A0B40(int player)
         func_0023AD10(1, 0, SE_CURSOR, SE_CURSOR, 0x1000);
         func_0029FDB0(9);
     } else {
-        u8 *count = &((u8 *)&g_00773174)[player * 4 + slot];
-        int n = *count;
+        u8 *count = (u8 *)&g_00773174 + player * 4;
+        int n;
+        count += slot;
+        n = *count;
         if (n <= 1)
             return;
         if (held & BTN_UP) {
@@ -1715,6 +1727,7 @@ void func_002A0B40(int player)
             }
         }
     }
+#undef OFFER_PRICE
 #undef OFFERS
 }
 

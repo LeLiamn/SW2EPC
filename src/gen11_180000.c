@@ -44,7 +44,6 @@ extern u8 g_0040E9E0[];
 extern u8 g_004114F0[0x48];
 extern u8 g_00411540[0x48];
 extern u8 g_004117B0[];
-extern u8 g_004118D0[0x7C];
 extern u8 g_00412040[];
 extern u8 g_004120D0[];
 extern u8 g_00412130[];
@@ -2543,18 +2542,6 @@ void func_00298470(int param_1, int param_2, int param_3, int param_4)
     *(unsigned long long *)(s + 0x40) = zz | ((long long)xx
         | (long long)((yy * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
     func_00105900(s, param_4);
-}
-
-typedef struct { int v[0x1F]; } Ints0029A890;
-
-/* 0x0029A890, 0x58 bytes, matching. */
-int func_0029A890(int param_1)
-{
-    Ints0029A890 t = *(Ints0029A890 *)g_004118D0;
-
-    if ((u32)param_1 < 0x1F)
-        return t.v[param_1];
-    return 0;
 }
 
 /* 0x0029DD40, 0x48 bytes. */

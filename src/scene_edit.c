@@ -2456,7 +2456,7 @@ void func_0037BB60(void)
     func_001BC540();
 }
 
-/* 0x0037BC70, 0x1B8 bytes. Sets the model view's height for `kind` (90, plus the weapon's offset;
+/* 0x0037BC70, 0x1B8 bytes, matching. Sets the model view's height for `kind` (90, plus the weapon's offset;
  * 6 lower for body 0x30 with models 0x26, 0x2A and 0x20) and resets the view. */
 void func_0037BC70(int body, int kind)
 {
@@ -2480,17 +2480,17 @@ void func_0037BC70(int body, int kind)
             *(float *)(es + 0xB9C) -= 6.0f;
     }
     h = (int)*(float *)(es + 0xB9C);
-    s_007B9E40.g_007B9E44 = 0;
     s_007B9E40.g_007B9E40 = 0x28;
-    s_007B9E40.g_007B9E53 = 0;
+    s_007B9E40.g_007B9E44 = 0;
+    s_007B9E40.g_007B9E42 = h;
     s_007B9E40.g_007B9E46 = 0;
+    s_007B9E40.g_007B9E53 = 0;
     s_007B9E40.g_007B9E50 = 0x80;
     s_007B9E40.g_007B9E48 = 0x28;
     s_007B9E40.g_007B9E4A = h;
-    s_007B9E40.g_007B9E42 = h;
-    s_007B9E40.g_007B9E51 = 0x80;
     s_007B9E40.g_007B9E4C = 0;
     s_007B9E40.g_007B9E4E = 0;
+    s_007B9E40.g_007B9E51 = 0x80;
     s_007B9E40.g_007B9E52 = 0;
 }
 

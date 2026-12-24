@@ -931,27 +931,33 @@ void func_00231920(void)
 {
 }
 
-/* 0x00231930, 0x468 bytes. Page 0 in an Empire battle: four lines (entries 2, 4, 5, 7). OK on 2,
+/* Whether player `player` waits for the other one (two players only). */
+static inline int is_waiting(int player)
+{
+    return (g_00669F60 & 2) != 0 && (&g_0074B758)[player] != 0;
+}
+
+/* 0x00231930, 0x468 bytes, matching. Page 0 in an Empire battle: four lines (entries 2, 4, 5, 7). OK on 2,
  * 4 or 5 opens its page, on 7 goes back to the battle (func_002317F0); a player waiting for the
  * other can only cancel the wait. */
+#pragma push
+#pragma opt_dead_assignments off
 int func_00231930(int player)
 {
+    int entry;
+    u8 *line;
     Pages4 lines;
     int port;
-    int pressed, held;
-    u8 *line;
-    int entry, waiting;
+    int held;
+    int pressed;
 
     lines = *(Pages4 *)g_0040E990;
     PORT_SET(port, player);
     pressed = PAD_PRESSED(port);
     held = PAD_HELD(port);
-    line = &g_0074B748[player];
+    line = &P0LINES[player];
     entry = lines.f[*line];
-    waiting = (g_00669F60 & 2) != 0;
-    if (waiting)
-        waiting = (&g_0074B758)[player] != 0;
-    if (waiting) {
+    if (is_waiting(player)) {
         if (pressed & BTN_CANCEL) {
             (&g_0074B758)[player] = 0;
             SE(2);
@@ -965,7 +971,6 @@ int func_00231930(int player)
         case 4:
         case 5: {
             Pages8 pages;
-
             pages = *(Pages8 *)g_0040E9A0;
             SE(1);
             func_002300B0(pages.f[entry]);
@@ -983,10 +988,10 @@ int func_00231930(int player)
         if (entry == 7) {
             SE(1);
             func_002317F0(player);
-            return 1;
+        } else {
+            SE(0);
+            *line = 3;
         }
-        SE(0);
-        *line = 3;
         return 1;
     } else if (pressed & BTN_CANCEL) {
         if (g_00669F6C != 1)
@@ -1007,6 +1012,7 @@ int func_00231930(int player)
     func_002ECB80(port);
     return 0;
 }
+#pragma pop
 
 /* 0x00231DA0, 0x128 bytes, matching. Page 1: Cancel to page 12, the extra button to page 8. */
 void func_00231DA0(int player)

@@ -636,7 +636,7 @@ void func_00392FF0(int chosen)
 
 /* MISSING ['0x41c400', '0x41c404', '0x41c408', '0x41c40c'] */
 
-/* 0x003DA1B0, 0x598 bytes. The officer list window (record of func_003D9450, owner
+/* 0x003DA1B0, 0x598 bytes, matching. The officer list window (record of func_003D9450, owner
  * func_00390940): left / right arrows (pressed look while held), five page tabs, up to ten
  * officer lines (the chosen one lit unless func_003D9E90), a scroll bar past ten, the help line
  * on screen 8, then the chosen officer's panel. */
@@ -712,7 +712,7 @@ void func_003DA1B0(void)
         v = rec[k + 0x11];
         if (ol_officer_ok(v)) {
             bx = box[0] + 0x1C;
-            if (func_003D9E90() == 0 && rec[k + 6] == rec[0x10])
+            if (func_003D9E90() == 0 && (rec + 6)[k] == rec[0x10])
                 func_002C8EF0(bx, k * 0x18 + 0x60, 0, 0x98, 0x14, 0x80, 2);
             else
                 func_002C8AC0(bx, k * 0x18 + 0x60, 0, 0x98, 0x14, 0x80, 2);

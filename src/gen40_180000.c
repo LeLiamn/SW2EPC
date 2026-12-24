@@ -615,7 +615,7 @@ void func_003A3420(int param_1)
     }
 }
 
-/* 0x003B00A0, 0x264 bytes. */
+/* 0x003B00A0, 0x264 bytes, matching. */
 float func_003B00A0(u8 *param_1)
 {
     float s;
@@ -623,24 +623,27 @@ float func_003B00A0(u8 *param_1)
     u32 id;
     u8 *u;
     u8 *b;
-
     if ((*(u32 *)(param_1 + 0xB8) & 0x400) != 0)
     {
-        s = *(float *)(param_1 + 0x90) * ((float)*(u8 *)(param_1 + 0xA6) * 0.05f + 1.0f);
+        m = *(float *)(param_1 + 0x90);
+        s = m * ((float)*(u8 *)(param_1 + 0xA6) * 0.05f + 1.0f);
     }
     else if (*(u8 *)(param_1 + 0xA9) == 1)
         s = 25.0f;
     else if (*(u8 *)(param_1 + 0xB5) == 1)
-        s = 0.8f * *(float *)(param_1 + 0x90);
+    {
+        m = *(float *)(param_1 + 0x90);
+        s = 0.8f * m;
+    }
     else
         s = *(float *)(param_1 + 0x90);
     u = (u8 *)PS2_PTR(*(int *)(param_1 + 0x10));
     if (u != 0) {
-        id = u[0x79];
         m = 1.0f;
+        id = u[0x79];
         if (func_003F7780(id, 7) != 0)
             m *= 1.4f;
-        if (func_003F7780(id, 8) != 0)
+        if (0 != func_003F7780(id, 8))
             m *= 1.7f;
         if (func_003F7780(id, 9) != 0)
             m *= 2.0f;
@@ -648,8 +651,7 @@ float func_003B00A0(u8 *param_1)
             m *= 0.7f;
         b = func_0034A740(u);
 #ifdef SW2E_PC
-        if (b != 0 && func_0033B050((u8 **)b) != 0
-            && func_00338410((PS2_ADDR(b) - 0x6A1D58) / 0x68)[0x27] == 2)
+        if (b != 0 && func_0033B050((u8 **)b) != 0 && func_00338410((PS2_ADDR(b) - 0x6A1D58) / 0x68)[0x27] == 2)
 #else
         if (b != 0 && func_0033B050((u8 **)b) != 0 && func_00338410((b - g_006A1D58) / 0x68)[0x27] == 2)
 #endif

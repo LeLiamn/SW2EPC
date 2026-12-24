@@ -422,7 +422,7 @@ void func_0039F920(int a, int b);
 void func_003236F0(int a);
 int func_003A3F20(void);
 
-/* 0x00321B10, 0x514 bytes. Turn step 14 (first mode only), new officers: each officer of the
+/* 0x00321B10, 0x514 bytes, matching. Turn step 14 (first mode only), new officers: each officer of the
  * list func_002F87A0 whose debut month (0x002F2F40) has come joins a relative's side: a
  * relative of rank 1-2 (0x002F3BB0) by 0x002F77A0 first, else the first family list
  * (0x002F77F0) or the second (0x002F78C0), preferring one with 0x002F3DC0 3, then the lowest
@@ -447,38 +447,41 @@ static inline int new_rel_ok(int r)
     return ok;
 }
 
+typedef enum { FLAG_OFF, FLAG_ON } Flag;
 int func_00321B10(void)
 {
-    int offer_rel;
-    int nf;
-    int k;
+    int m;
     int rel;
+    u32 fresh[0x1A0];
     int near;
     int prov;
-    int i;
-    int n;
+    int fam1[0x1A0];
+    int nf;
+    int j;
     int offer;
-    u32 *offs = func_002F7B10();
-    int m;
-    u32 fresh[0x1A0];
+    u32 *offs;
+    int offer_rel;
     int n1;
+    int offer_near;
+    int i;
     int f;
     int cnt;
-    int n2;
-    int fam1[0x1A0];
     int found;
-    int fam2[0x1A0];
-    int stop = 0;                       /* (never set: the original keeps a dead stop flag on the stack) */
-    int solo;
     int *l;
-    int offer_near;
+    int k;
+    int fam2[0x1A0];
+    Flag stop;
+    int solo;
     int r;
+    int n2;
 
+    stop = 0;
+    offs = func_002F7B10();
     if (func_00327CC0() != 0)
         return 0;
     nf = 0;
-    n = func_002F7D90(0, func_002F87A0, 0, 0, 0, 0);
-    for (k = 0; k < n; k++, offs++) {
+    r = func_002F7D90(0, func_002F87A0, 0, 0, 0, 0);
+    for (j = 0; j < r; j++, offs++) {
         if (new_ofc_ok(*offs) && func_002F2F40(*offs) <= (u32)func_00327C80())
             fresh[nf++] = *offs;
     }
@@ -566,7 +569,6 @@ int func_00321B10(void)
             }
             if (stop)
                 break;
-            stop = 0;
         }
     }
     if (new_ofc_ok(offer))

@@ -1958,80 +1958,82 @@ take:
     }
 }
 
-/* 0x0037ED80, 0x890 bytes. Draws a force's card at (x, y) with the pictures of pack `img`: its lord
+/* 0x0037ED80, 0x890 bytes, matching. Draws a force's card at (x, y) with the pictures of pack `img`: its lord
  * (portrait, name), its title, its base, its officers, soldiers, provinces and gold, then the three
  * gauges `cur` (per cent of a level; `next` = the values to come, 0 = none; cur[3 + i] = the level
  * is new). */
 extern const char g_00459548[];            /* "%d/%d" */
 extern const char g_00459550[];            /* "%d" */
-#define FONT_SET(c, s) \
-    do { \
-        *(u32 *)(g_0056CCA4 + 0x0) = (c); \
-        *(u32 *)(g_0056CCA4 + 0x4) = (c); \
-        *(u32 *)(g_0056CCA4 + 0x8) = (c); \
-        *(u32 *)(g_0056CCA4 + 0xC) = (c); \
-        *(float *)(g_0056CCA4 + 0x1C) = (s); \
-        *(float *)(g_0056CCA4 + 0x20) = (s); \
-    } while (0)
-#define FONT_RESET() \
-    do { \
-        *(float *)(g_0056CCA4 + 0x1C) = 16.0f; \
-        *(float *)(g_0056CCA4 + 0x20) = 16.0f; \
-        *(u32 *)(g_0056CCA4 + 0x4) = 5; \
-        *(u32 *)(g_0056CCA4 + 0x0) = 5; \
-        *(u32 *)(g_0056CCA4 + 0xC) = 5; \
-        *(u32 *)(g_0056CCA4 + 0x8) = 5; \
-    } while (0)
+/* Text colour `c` at size `sz` (a float's bits), then back to colour 5 at size 16. */
+#define CARD_FONT(c, sz) \
+    (*(u32 *)(g_0056CCA4 + 0x0)) = (c); \
+    (*(u32 *)(g_0056CCA4 + 0x4)) = (c); \
+    (*(u32 *)(g_0056CCA4 + 0x8)) = (c); \
+    (*(u32 *)(g_0056CCA4 + 0xC)) = (c); \
+    (*(u32 *)(g_0056CCA4 + 0x1C)) = (sz); \
+    (*(u32 *)(g_0056CCA4 + 0x20)) = (sz)
+#define CARD_FONT_BACK() \
+    (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000; \
+    (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000; \
+    (*(u32 *)(g_0056CCA4 + 0x0)) = 5; \
+    (*(u32 *)(g_0056CCA4 + 0x4)) = 5; \
+    (*(u32 *)(g_0056CCA4 + 0x8)) = 5; \
+    (*(u32 *)(g_0056CCA4 + 0xC)) = 5
 /* A gauge at `a`, with `b` (< 0: none) as the value to come. */
-static inline void card_gauge(float a, float b, int x, int y)
+static inline void card_gauge(int x, int y, float a, float b)
 {
     if (0.0f <= b && b < a)
         a = 0.0f;
     func_001A85D0(a, 0.0f > b ? 0.0f : b, 1.0f, x, y, 0, 10, 0x11, 0x5C, 1);
 }
 #define IMG ((u8 *)PS2_PTR(img))
+#pragma push
+#pragma opt_loop_invariants off
 void func_0037ED80(int img, int x, int y, int force, int *cur, int *next, int plain)
 {
     char buf[16];
     int lord;
-    const u8 *name;
     int i;
-    int w;
+    int xx, yy;
     int n;
-    int tx;
-    int ty;
+    int w;
+    const u8 *s;
 
     func_002C7310(x, y, 0, 0x180, 0xCE, 0x80, 1);
     lord = func_002F8F20(force);
     func_00382690(x + 0x10, y + 8, 0, 0x28, 0x2D, 1, lord);
-    tx = x + 0x40;
-    func_00383880(img, func_002F6850(lord), tx, y, 0, -1, -1, 1, 0x80);
-    name = (const u8 *)func_002F2890(lord);
-    tx = x + 0x70;
-    ty = y + 10;
-    FONT_SET(6, 20.0f);
-    func_00146B40(name, tx, ty, 0x98, 0x14, 1, 0);
-    FONT_RESET();
-    func_001ABEA0(IMG, 0x120, tx, y + 0x20, 0, 0x38, 0x18, 0, 0, 0x38, 0x18, 0x80, 1, 0);
-    tx = x + 0x70;
-    ty = y + 0x25;
-    name = (const u8 *)func_003725F0((u16)func_002F9550(force));
-    FONT_SET(6, 16.0f);
-    func_00146B40(name, tx, ty, 0xF0, 0x10, 1, 0);
-    FONT_RESET();
+    xx = x + 0x40;
+    func_00383880(img, func_002F6850(lord), xx, y, 0, -1, -1, 1, 0x80);
+    s = (const u8 *)func_002F2890(lord);
+    xx = x + 0x70;
+    yy = y + 10;
+    CARD_FONT(6, 0x41A00000);
+    func_00146B40(s, xx, yy, 0x98, 0x14, 1, 0);
+    CARD_FONT_BACK();
+    xx = x + 0x40;
+    yy = y + 0x20;
+    func_001ABEA0(IMG, 0x120, xx, yy, 0, 0x38, 0x18, 0, 0, 0x38, 0x18, 0x80, 1, 0);
+    xx = x + 0x70;
+    yy = y + 0x25;
+    s = (const u8 *)func_003725F0((u16)func_002F9550(force));
+    CARD_FONT(6, 0x41800000);
+    func_00146B40(s, xx, yy, 0xF0, 0x10, 1, 0);
+    CARD_FONT_BACK();
     func_002CA490(x + 8, y + 0x38, 0, 0x170, 3, 0x80, 1);
     func_002CA060(x + 0xB4, y + 0x3C, 0, 1, 0x78, 0x80, 1);
     for (i = 0; i < 5; i++) {
-        func_001ABEA0(IMG, 0x120, x + 0x10, y + 0x3C + i * 0x18, 0, 0x38, 0x18, 0, i * 0x18 + 0x18, 0x38, 0x18, 0x80, 1, 0);
+        xx = x + 0x10;
+        yy = y + 0x3C + i * 0x18;
+        func_001ABEA0(IMG, 0x120, xx, yy, 0, 0x38, 0x18, 0, i * 0x18 + 0x18, 0x38, 0x18, 0x80, 1, 0);
         func_002CA490(x + 0x10, y + 0x52 + i * 0x18, 0, 0xA0, 3, 0x80, 1);
     }
-    name = (const u8 *)func_0030ABF0(func_002F5CC0(lord));
-    w = TEXT_W(16.0f, name);
-    tx = x + 0x6E - w / 2;
-    ty = y + 0x40;
-    FONT_SET(6, 16.0f);
-    func_00146270(name, tx, ty, 1, 0);
-    FONT_RESET();
+    s = (const u8 *)func_0030ABF0(func_002F5CC0(lord));
+    w = TEXT_W(16.0f, s) / 2;
+    xx = x + 0x6E - w;
+    yy = y + 0x40;
+    CARD_FONT(6, 0x41800000);
+    func_00146270(s, xx, yy, 1, 0);
+    CARD_FONT_BACK();
     if (plain == 0 && force == func_00327D50()) {
         n = func_002FB430(force);
         func_001204B0(buf, g_00459548, n, func_00327E50());
@@ -2047,21 +2049,30 @@ void func_0037ED80(int img, int x, int y, int force, int *cur, int *next, int pl
     TEXT_RIGHT(16.0f, buf, x + 0xA4, y + 0xA0, 1, 0, 6);
     for (i = 0; i < 3; i++) {
         func_003B4FE0(i, x + 0xC0, y + 0x40 + i * 0x30, 0, 1);
-        func_001ABEA0(IMG, 0x120, x + 0xD4, y + 0x3C + i * 0x30, 0, 0x38, 0x18, 0, i * 0x18 + 0x90, 0x38, 0x18, 0x80, 1, 0);
-        func_001ABEA0(IMG, 0x120, x + 0xD4, y + 0x4E + i * 0x30, 0, 0x38, 0x18, 0, 0xD8, 0x38, 0x18, 0x80, 1, 0);
+        xx = x + 0xD4;
+        yy = y + 0x3C + i * 0x30;
+        func_001ABEA0(IMG, 0x120, xx, yy, 0, 0x38, 0x18, 0, (i + 6) * 0x18, 0x38, 0x18, 0x80, 1, 0);
+        xx = x + 0xD4;
+        yy = y + 0x4E + i * 0x30;
+        func_001ABEA0(IMG, 0x120, xx, yy, 0, 0x38, 0x18, 0, 0xD8, 0x38, 0x18, 0x80, 1, 0);
         n = cur[i] / 100 + 1;
         if (next != 0)
             n = next[i] / 100 + 1;
         func_001204B0(buf, g_00459550, n);
         TEXT_AT(16.0f, buf, x + 0x110, y + 0x40 + i * 0x30, 1, 0, 6);
-        card_gauge((float)(cur[i] % 100) / 100.0f, next != 0 ? (float)(next[i] % 100) / 100.0f : -1.0f,
-                   x + 0x110, y + 0x56 + i * 0x30);
+        xx = x + 0x110;
+        card_gauge(xx, y + 0x56 + i * 0x30, (float)(cur[i] % 100) / 100.0f,
+                   next != 0 ? (float)(next[i] % 100) / 100.0f : -1.0f);
         if (i < 2)
             func_002CA490(x + 0xC0, y + 0x68 + i * 0x30, 0, 0xB4, 3, 0x80, 1);
-        if (cur[i + 3] != 0)
-            func_001ABE40(IMG, 0x121, x + 0x120, y + 0x3A + i * 0x30, 0, 0x52, 0x1C, 0x80, 1, 0);
+        if (cur[i + 3] != 0) {
+            xx = x + 0x120;
+            yy = y + 0x3A + i * 0x30;
+            func_001ABE40(IMG, 0x121, xx, yy, 0, 0x52, 0x1C, 0x80, 1, 0);
+        }
     }
 }
+#pragma pop
 
 /* MISSING ['0x417468', '0x41746c', '0x417470'] */
 

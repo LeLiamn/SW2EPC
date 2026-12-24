@@ -896,7 +896,7 @@ done:
     return ok;
 }
 
-/* 0x003C2180, 0x194 bytes. How many regions the player's force may attack. */
+/* 0x003C2180, 0x194 bytes, matching. How many regions the player's force may attack. */
 #pragma push
 #pragma opt_unroll_loops on
 int func_003C2180(void)
@@ -906,30 +906,37 @@ int func_003C2180(void)
     int f = func_00327D50();
     int own = func_002FB3B0(f);
     int t[28];
+    int *q;
+    int r;
+    int pc;
     int k;
     int j;
-    int r;
-    int *p;
 
     for (k = 0; k < 0x19; k++)
         t[k] = n;
     k = 0;
     if (0 < n) {
-        p = t;
+        pc = 0;
         do {
             if (force_ok2(k) && f == func_0030AFF0(k))
-                *p++ = k;
+                t[pc++] = k;
             k++;
         } while (k < n);
     }
     for (r = 0; r < n; r++) {
         if (!force_ok2(r) || f == func_0030AFF0(r))
             continue;
-        for (j = 0; j < own; j++) {
-            if (!func_003C1ED0(t[j], r))
-                continue;
-            c++;
-            break;
+        j = 0;
+        if (own > 0) {
+            q = t;
+            do {
+                if (func_003C1ED0(*q, r)) {
+                    c++;
+                    break;
+                }
+                j++;
+                q++;
+            } while (j < own);
         }
     }
     return c;

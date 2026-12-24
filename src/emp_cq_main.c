@@ -6225,27 +6225,34 @@ static inline int free_cmd_or_65(int c)
 
 #define FREE_OR_NONE(c) (free_cmd_or_65(c) || (c) == 100)
 
-/* 0x0031D6D0, 0x160 bytes. Sorts the free commands of `l` (`n`) by their rank. */
+/* 0x0031D6D0, 0x160 bytes, matching. Sorts the free commands of `l` (`n`) by their rank. */
 void func_0031D6D0(int *l, int n)
 {
-    int k, j, a, b;
+    int s;
+    int k;
+    int j;
+    int *q;
+    int r;
 
     for (k = 0; k < n; k++) {
-        if (!FREE_OR_NONE(l[k]))
-            continue;
-        {
-            a = func_003287B0(l[k]);
-
-            for (j = k + 1; j < n; j++) {
-                if (!FREE_OR_NONE(l[j]))
-                    continue;
-                b = func_003287B0(l[j]);
-                if (b < a) {
-                    l[k] = func_00328800(b);
-                    l[j] = func_00328800(a);
-                    k--;
-                    break;
-                }
+        if (FREE_OR_NONE(l[k])) {
+            r = func_003287B0(l[k]);
+            j = k + 1;
+            if (j < n) {
+                q = &l[j];
+                do {
+                    if (FREE_OR_NONE(*q)) {
+                        s = func_003287B0(*q);
+                        if (s < r) {
+                            l[k] = func_00328800(s);
+                            l[j] = func_00328800(r);
+                            k--;
+                            break;
+                        }
+                    }
+                    j++;
+                    q++;
+                } while (j < n);
             }
         }
     }

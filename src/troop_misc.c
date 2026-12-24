@@ -1209,7 +1209,9 @@ void func_001F1EC0(u32 *actors, u32 n, int kind)
     func_001023B0((void (*)(void))PS2_FUNC(0x1F23A0));
 }
 
-/* 0x001F20E0, 0x50 bytes. */
+/* 0x001F20E0, 0x50 bytes, matching. */
+#pragma push
+#pragma optimize_for_size on
 void func_001F20E0(u32 a, int kind)
 {
     u32 t;
@@ -1226,6 +1228,7 @@ void func_001F20E0(u32 a, int kind)
     t = a;
     func_001F1EC0(&t, 1, kind);
 }
+#pragma pop
 
 /* 0x001F2130, 0x108 bytes, matching. Ends the duel. */
 void func_001F2130(void)

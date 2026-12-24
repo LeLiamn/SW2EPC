@@ -312,136 +312,240 @@ int func_00164B40(Unit *u, int set)
     }
 }
 
-/* Drops the unit's actor and stops its slots (when its motions could not start). */
-static inline int drop_actor(Unit *u)
+/* An actor (the fields used here). */
+typedef struct {
+    u8 unknown_00[0x1F4];
+    SW2E_PFIELD(u8 *) variant;       /* +0x1F4 */
+    u8 unknown_1F8[0x10];
+    u32 owner;                       /* +0x208 */
+    Bits8 flags;                     /* +0x20C */
+    u8 unknown_20D[3];
+    float now, length;               /* +0x210 the transition */
+} UnitActor;
+
+typedef struct {
+    u8 unknown_00[0x4C];
+    Bits8 flags;                     /* +0x4C */
+    u8 unknown_4D[0x23];
+} UnitTrail;
+
+/* What the actor set-up touches of a unit. */
+typedef struct {
+    u8 unknown_000[0x118];
+    int state;                       /* +0x118 */
+    SW2E_PFIELD(UnitActor *) actor;  /* +0x11C */
+    u8 unknown_120[0x0C];
+    u16 fade, fade_end;              /* +0x12C */
+    SW2E_PFIELD(u8 *) model;         /* +0x130 */
+    SW2E_PFIELD(u8 *) weapon;        /* +0x134 */
+    u32 frames;                      /* +0x138 */
+    u8 unknown_13C[8];
+    SW2E_PFIELD(u8 *) other;         /* +0x144 */
+    u8 unknown_148[5];
+    u8 alpha;                        /* +0x14D */
+    u8 unknown_14E[8];
+    u8 weapon_kind;                  /* +0x156 0x11 = none */
+    u8 unknown_157;
+    u8 kind;                         /* +0x158 */
+    u8 unknown_159[0x13];
+    u32 unknown_16C;                 /* +0x16C */
+    u8 unknown_170[6];
+    u16 timer_176;                   /* +0x176 */
+    short officer;                   /* +0x178 */
+    u8 unknown_17A[3];
+    u8 unknown_17D;                  /* +0x17D */
+    u8 unknown_17E[2];
+    u8 horse;                        /* +0x180 */
+    u8 unknown_181;                  /* +0x181 */
+    u8 unknown_182[0x16];
+    Bits8 flags_198;                 /* +0x198 */
+    u8 unknown_199[3];
+    Bits8 flags;                     /* +0x19C */
+    Bits8 flags_19D;                 /* +0x19D */
+    u8 unknown_19E;
+    Bits8 flags_19F;                 /* +0x19F */
+    u32 reins[5];                    /* +0x1A0 */
+    u32 unknown_1B4;                 /* +0x1B4 */
+    u8 unknown_1B8[3];
+    u8 unknown_1BB;                  /* +0x1BB */
+    u8 unknown_1BC[0x54];
+    SW2E_PFIELD(u8 *) motion;        /* +0x210 */
+    u8 unknown_214[0x7C];
+    UnitTrail trails[4];             /* +0x290 */
+} UnitModel;
+
+/* The state records (0x150 bytes each). */
+typedef struct {
+    u8 unknown_00[0x10];
+    u8 model[0xA0];                  /* +0x10 */
+    u8 body[0x30];                   /* +0xB0 */
+    u8 variant[8];                   /* +0xE0 */
+    u32 has_variant;                 /* +0xE8 */
+    u8 unknown_EC[0x64];
+} StateRecord;
+extern StateRecord g_006CDF50[];
+
+/* No model after all: the actor and the weapon trails are given back. */
+static inline int drop_model(UnitModel *m)
 {
     int k;
 
-    BIT(PTR(u, 0x11C), 0x20C, 0) = 0;
-    PTR_SET(u, 0x11C, 0);
-    PTR_SET(u, 0x130, 0);
-    for (k = 0; k < 4; k++) {
-        if (BIT(u + k * 0x70, 0x2DC, 0))
-            func_0016E910(u + k * 0x70 + 0x290);
-    }
+    SW2E_PGET(UnitActor *, m->actor)->flags.f0 = 0;
+    SW2E_PSET(m->actor, 0);
+    SW2E_PSET(m->model, 0);
+    for (k = 0; k < 4; k++)
+        if (m->trails[k].flags.f0)
+            func_0016E910((u8 *)&m->trails[k]);
     return 0;
 }
 
-/* The rest of a unit's model set-up: its weapon model (+0x156, 0x11 = none), its horse (state
- * 0x3C), the transition cleared, the entry pause (+0x12C/+0x12E: 5 or 0x10 frames). */
-static inline void setup_rest(Unit *u, int keep, int dispatch)
+/* Starts the entry pause (`n` frames). */
+static inline void enter(UnitModel *m, int n)
 {
-    u8 c;
-
-    if (U8(u, 0x156) < 0x11) {
-        u8 *w = (u8 *)PS2_PTR(func_002A7E70());
-
-        PTR_SET(u, 0x134, w);
-        if (w != 0) {
-            BIT(w, 0x168, 0) = 1;
-            U8(PTR(u, 0x134), 0x165) = 9;
-            func_0014FCA0(PTR(u, 0x134), (void *)PS2_PTR(func_002A7E30(U8(u, 0x156))));
-        } else {
-            U8(u, 0x156) = 0x11;
-        }
-    }
-    if (S32(u, 0x118) == 0x3C)
-        func_002AD760(U8(u, 0x180), (unsigned char **)(u + 0x1A0));
-    U32(u, 0x16C) = 0;
-    U32(u, 0x1B4) = 0;
-    if (0.0f < F32(PTR(u, 0x11C), 0x214)) {
-        F32(PTR(u, 0x11C), 0x210) = 0.0f;
-        F32(PTR(u, 0x11C), 0x214) = 0.0f;
-    }
-    U8(u, 0x181) = 0;
-    if (dispatch && g_00669DB8 != 4 && g_00669DB8 != 2)
-        func_00240B30(u);
-    c = U8(u, 0x19C);
-    if ((c & 4) == 0 && keep == 0 && (U32(PTR(u, 0x210), 0x18) & 0x40020) == 0) {
-        U8(u, 0x19C) = (c & ~8) | 8;
-        U8(u, 0x19C) = (c & ~0xC) | 8;
-        U16(u, 0x12C) = 0;
-        U16(u, 0x12E) = (U8(u, 0x1BB) < 5 && 5 < U32(u, 0x138)) ? 5 : 0x10;
-        U8(u, 0x14D) = 0;
-    }
-    func_00149720(PTR(u, 0x11C));
-    U8(u, 0x1BB) = 0;
-    BIT(u, 0x198, 4) = 1;
+    m->flags.f3 = 1;
+    m->flags.f2 = 0;
+    m->fade = 0;
+    m->fade_end = n;
+    m->alpha = 0;
 }
 
-/* 0x00164DA0, 0x3D8 bytes. Gives a unit its model actor for its state (+0x118), the state's
+/* Ends an actor's motion transition. */
+static inline void end_transition(UnitActor *a)
+{
+    float *t = &a->now;
+
+    if (!(a->length <= 0.0f)) {
+        t[0] = 0.0f;
+        t[1] = 0.0f;
+    }
+}
+
+/* 0x00164DA0, 0x3D8 bytes, matching. Gives a unit its model actor for its state (+0x118), the state's
  * model (and its variant's), its slots' motions, weapon and horse; `keep`: no entry pause.
  * Whether it worked. */
 int func_00164DA0(Unit *u, int keep)
 {
-    u8 *t = g_006CDF60[S32(u, 0x118)];
+    UnitModel *m = (UnitModel *)u;
+    u8 *w;
+    int s = m->state;
+    u8 *body = g_006CDF50[s].body;
 
-    if (U32(t, 0xD8) == 0)
-        PTR_SET(u, 0x11C, func_00164A80(S32(u, 0x118)));
+    if (g_006CDF50[s].has_variant != 0)
+        SW2E_PSET(m->actor, (UnitActor *)func_00164AE0(s));
     else
-        PTR_SET(u, 0x11C, func_00164AE0(S32(u, 0x118)));
-    if (PTR(u, 0x11C) == 0)
+        SW2E_PSET(m->actor, (UnitActor *)func_00164A80(s));
+    if (SW2E_PGET(UnitActor *, m->actor) == 0)
         return 0;
-    BIT(PTR(u, 0x11C), 0x20C, 0) = 1;
-    PTR_SET(PTR(u, 0x11C), 0x208, 0);
-    BIT(PTR(u, 0x11C), 0x20C, 2) = 1;
-    if (U32(t, 0xD8) == 0) {
-        func_00149620(PTR(u, 0x11C), t + 0xA0, 0);
-    } else {
-        u8 *a = PTR(u, 0x11C);
-
-        if (PTR(a, 0x1F4) == 0) {
-            BIT(a, 0x20C, 0) = 0;
-            PTR_SET(u, 0x11C, 0);
+    SW2E_PGET(UnitActor *, m->actor)->flags.f0 = 1;
+    SW2E_PGET(UnitActor *, m->actor)->owner = 0;
+    SW2E_PGET(UnitActor *, m->actor)->flags.f2 = 1;
+    if (g_006CDF50[s].has_variant != 0) {
+        if (SW2E_PGET(u8 *, SW2E_PGET(UnitActor *, m->actor)->variant) == 0) {
+            SW2E_PGET(UnitActor *, m->actor)->flags.f0 = 0;
+            SW2E_PSET(m->actor, 0);
             return 0;
         }
-        func_00149620(a, t + 0xA0, t + 0xD0);
+        func_00149620(SW2E_PGET(UnitActor *, m->actor), body, g_006CDF50[s].variant);
+    } else {
+        func_00149620(SW2E_PGET(UnitActor *, m->actor), body, 0);
     }
-    PTR_SET(u, 0x130, t);
-    if (U8(u, 0x158) < 0x8D) {
+    SW2E_PSET(m->model, g_006CDF50[s].model);
+    if (m->kind < 0x8D) {
         if (func_00164B40(u, 0) == 0)
-            return drop_actor(u);
-        BIT(u, 0x19D, 0) = 0;
+            return drop_model(m);
+        m->flags_19D.f0 = 0;
     }
-    setup_rest(u, keep, 1);
+    if (m->weapon_kind < 0x11) {
+        w = (u8 *)PS2_PTR(func_002A7E70());
+        SW2E_PSET(m->weapon, w);
+        if (w != 0) {
+            BIT(w, 0x168, 0) = 1;
+            U8(SW2E_PGET(u8 *, m->weapon), 0x165) = 9;
+            func_0014FCA0(SW2E_PGET(u8 *, m->weapon), (void *)PS2_PTR(func_002A7E30(m->weapon_kind)));
+        } else {
+            m->weapon_kind = 0x11;
+        }
+    }
+    if (m->state == 0x3C)
+        func_002AD760(m->horse, (unsigned char **)m->reins);
+    m->unknown_16C = 0;
+    m->unknown_1B4 = 0;
+    end_transition(SW2E_PGET(UnitActor *, m->actor));
+    m->unknown_181 = 0;
+    if (g_00669DB8 != 4 && g_00669DB8 != 2)
+        func_00240B30(u);
+    if (m->flags.f2 == 0 && keep == 0 && (U32(SW2E_PGET(u8 *, m->motion), 0x18) & 0x40020) == 0) {
+        if (m->unknown_1BB < 5 && m->frames > 5)
+            enter(m, 5);
+        else
+            enter(m, 0x10);
+    }
+    func_00149720(SW2E_PGET(UnitActor *, m->actor));
+    m->unknown_1BB = 0;
+    m->flags_198.f4 = 1;
     return 1;
 }
 
-/* 0x00165180, 0x3DC bytes. The same with the model of state +0x118 + `add` (the variant's
- * second model still from the unit's own state), without func_00240B30. */
+/* 0x00165180, 0x3DC bytes, matching. The same with the model of state +0x118 + `add` (the
+ * variant's second model still from the unit's own state), without func_00240B30. */
 int func_00165180(Unit *u, int keep, int add)
 {
-    u8 *t = g_006CDF60[S32(u, 0x118)];
-    u8 *t2 = g_006CDF60[S32(u, 0x118) + add];
+    UnitModel *m = (UnitModel *)u;
+    u8 *w;
+    int s = m->state;
+    u8 *body = g_006CDF50[s + add].body;
 
-    if (U32(t, 0xD8) == 0)
-        PTR_SET(u, 0x11C, func_00164A80(S32(u, 0x118)));
+    if (g_006CDF50[s].has_variant != 0)
+        SW2E_PSET(m->actor, (UnitActor *)func_00164AE0(s + add));
     else
-        PTR_SET(u, 0x11C, func_00164AE0(S32(u, 0x118)));
-    if (PTR(u, 0x11C) == 0)
+        SW2E_PSET(m->actor, (UnitActor *)func_00164A80(s + add));
+    if (SW2E_PGET(UnitActor *, m->actor) == 0)
         return 0;
-    BIT(PTR(u, 0x11C), 0x20C, 0) = 1;
-    PTR_SET(PTR(u, 0x11C), 0x208, 0);
-    BIT(PTR(u, 0x11C), 0x20C, 2) = 1;
-    if (U32(t, 0xD8) == 0) {
-        func_00149620(PTR(u, 0x11C), t2 + 0xA0, 0);
-    } else {
-        u8 *a = PTR(u, 0x11C);
-
-        if (PTR(a, 0x1F4) == 0) {
-            BIT(a, 0x20C, 0) = 0;
-            PTR_SET(u, 0x11C, 0);
+    SW2E_PGET(UnitActor *, m->actor)->flags.f0 = 1;
+    SW2E_PGET(UnitActor *, m->actor)->owner = 0;
+    SW2E_PGET(UnitActor *, m->actor)->flags.f2 = 1;
+    if (g_006CDF50[s].has_variant != 0) {
+        if (SW2E_PGET(u8 *, SW2E_PGET(UnitActor *, m->actor)->variant) == 0) {
+            SW2E_PGET(UnitActor *, m->actor)->flags.f0 = 0;
+            SW2E_PSET(m->actor, 0);
             return 0;
         }
-        func_00149620(a, t2 + 0xA0, t + 0xD0);
+        func_00149620(SW2E_PGET(UnitActor *, m->actor), body, g_006CDF50[s].variant);
+    } else {
+        func_00149620(SW2E_PGET(UnitActor *, m->actor), body, 0);
     }
-    PTR_SET(u, 0x130, t2);
-    if (U8(u, 0x158) < 0x8D) {
+    SW2E_PSET(m->model, g_006CDF50[s + add].model);
+    if (m->kind < 0x8D) {
         if (func_00164B40(u, 0) == 0)
-            return drop_actor(u);
-        BIT(u, 0x19D, 0) = 0;
+            return drop_model(m);
+        m->flags_19D.f0 = 0;
     }
-    setup_rest(u, keep, 0);
+    if (m->weapon_kind < 0x11) {
+        w = (u8 *)PS2_PTR(func_002A7E70());
+        SW2E_PSET(m->weapon, w);
+        if (w != 0) {
+            BIT(w, 0x168, 0) = 1;
+            U8(SW2E_PGET(u8 *, m->weapon), 0x165) = 9;
+            func_0014FCA0(SW2E_PGET(u8 *, m->weapon), (void *)PS2_PTR(func_002A7E30(m->weapon_kind)));
+        } else {
+            m->weapon_kind = 0x11;
+        }
+    }
+    if (m->state == 0x3C)
+        func_002AD760(m->horse, (unsigned char **)m->reins);
+    m->unknown_16C = 0;
+    m->unknown_1B4 = 0;
+    end_transition(SW2E_PGET(UnitActor *, m->actor));
+    m->unknown_181 = 0;
+    if (m->flags.f2 == 0 && keep == 0 && (U32(SW2E_PGET(u8 *, m->motion), 0x18) & 0x40020) == 0) {
+        if (m->unknown_1BB < 5 && m->frames > 5)
+            enter(m, 5);
+        else
+            enter(m, 0x10);
+    }
+    func_00149720(SW2E_PGET(UnitActor *, m->actor));
+    m->unknown_1BB = 0;
+    m->flags_198.f4 = 1;
     return 1;
 }
 
@@ -786,83 +890,88 @@ void func_00166160(Unit *u)
     func_001649C0(u);
 }
 
-/* Ends the unit's appearing / leaving (flags 8 and 4 of +0x19C, timer +0x12C of +0x12E). */
-static inline void end_fade(Unit *u)
-{
-    u8 c = U8(u, 0x19C);
+/* An officer's life (+0x80 of its battle record). */
+typedef struct {
+    short full, life;
+} OfficerLife;
 
-    U8(u, 0x19C) = c & ~8;
-    U8(u, 0x19C) = c & ~0xC;
-    U16(u, 0x12C) = 0;
-    U16(u, 0x12E) = 0;
+/* Ends the entry pause or the way out. */
+static inline void fade_over(UnitModel *m)
+{
+    m->flags.f3 = 0;
+    m->flags.f2 = 0;
+    m->fade = 0;
+    m->fade_end = 0;
 }
 
-/* 0x00166510, 0x4E8 bytes. A unit's bookkeeping each frame (`dt`, at least one frame counted):
+/* Whether an officer is under a quarter of its life (50 at most). */
+static inline u8 weak(OfficerLife *o)
+{
+    int lim = o->full / 4;
+
+    lim = lim < 0x32 ? lim : 0x32;
+    return o->life < lim;
+}
+
+/* 0x00166510, 0x4E8 bytes, matching. A unit's bookkeeping each frame (`dt`, at least one frame counted):
  * an officer under a quarter of its life (at most 50) heals 1 every 8 frames; timers; leaving
  * (flag 4: the timer runs out, then the model is taken away, or func_001CEBC0 for a beaten
  * unit); appearing (flag 8: the timer runs up); the fade (+0x14D, 0-0x80) from them; the frame
  * count +0x138. */
 void func_00166510(float dt, Unit *u)
 {
-    short n = (short)(int)(1.0f < dt ? dt : 1.0f);
+    UnitModel *m = (UnitModel *)u;
+    short n = (int)(dt > 1.0f ? dt : 1.0f);
     float f;
 
     func_0016C620(u);
-    if (BIT(u, 0x19C, 1) == 0) {
-        u8 *o = (g_00693970 + S16(u, 0x178) * 0xC0 + 0x100C0);
-        int lim = S16(o, 0x80) / 4;
-
-        if (lim >= 0x32)
-            lim = 0x32;
-        if (S16(o, 0x82) < lim && (U32(u, 0x138) & 7) == 0)
+    if (m->flags.f1 == 0) {
+        if (weak((OfficerLife *)(g_00693970 + m->officer * 0xC0 + 0x10140)) && (m->frames & 7) == 0)
             func_0016C470(1.0f, u);
     }
-    if (U32(PTR(u, 0x210), 0x18) & 0x2014)
-        U8(u, 0x17D) = 0;
-    if (PTR(u, 0x144) != 0 && U8(PTR(u, 0x144), 0x17D) == 0)
-        PTR_SET(u, 0x144, 0);
+    if (U32(SW2E_PGET(u8 *, m->motion), 0x18) & 0x2014)
+        m->unknown_17D = 0;
+    if (SW2E_PGET(u8 *, m->other) != 0 && SW2E_PGET(u8 *, m->other)[0x17D] == 0)
+        SW2E_PSET(m->other, 0);
     func_0029F930(dt, u);
-    if (n < U16(u, 0x176))
-        U16(u, 0x176) = U16(u, 0x176) - n;
+    if (m->timer_176 > n)
+        m->timer_176 -= n;
     else
-        U16(u, 0x176) = 0;
-    if (BIT(u, 0x19C, 2)) {
-        if (U16(u, 0x12C) != 0) {
-            short s = S16(u, 0x12C) - n;
+        m->timer_176 = 0;
+    if (m->flags.f2) {
+        if (m->fade > 0) {
+            short v = m->fade;
 
-            S16(u, 0x12C) = s < 1 ? 0 : s;
-        } else if (func_0016C070(u) == 0) {
-            if (PTR(u, 0x11C) != 0) {
-                end_fade(u);
-                func_00165560(u);
-            }
-        } else {
-            end_fade(u);
+            v -= n;
+            m->fade = v > 0 ? v : 0;
+        } else if (func_0016C070(u) != 0) {
+            fade_over(m);
             func_001CEBC0(u);
+        } else if (SW2E_PGET(UnitActor *, m->actor) != 0) {
+            fade_over(m);
+            func_00165560(u);
         }
     }
-    if (S16(u, 0x12E) == 0) {
-        if (BIT(u, 0x19C, 7) == 0)
-            U8(u, 0x14D) = 0x80;
-    } else {
-        if (BIT(u, 0x19C, 2) && func_0016C070(u) != 0) {
-            f = (float)U16(u, 0x12C) * 128.0f / ((float)U16(u, 0x12E) - 16.0f);
-            if (128.0f <= f)
-                f = 128.0f;
+    if (m->fade_end != 0) {
+        if (m->flags.f2 && func_0016C070(u) != 0) {
+            f = 128.0f * (float)m->fade / ((float)m->fade_end - 16.0f);
+            f = 128.0f > f ? f : 128.0f;
         } else {
-            f = (float)U16(u, 0x12C) * 128.0f / (float)U16(u, 0x12E);
+            f = 128.0f * (float)m->fade / (float)m->fade_end;
         }
-        U8(u, 0x14D) = (int)f < 0x80 ? (u8)(int)f : 0x80;
+        m->alpha = (int)f < 0x80 ? (int)f : 0x80;
+    } else if (m->flags.f7 == 0) {
+        m->alpha = 0x80;
     }
-    if (BIT(u, 0x19C, 3) && PTR(u, 0x11C) != 0) {
-        if (U16(u, 0x12C) < U16(u, 0x12E))
-            U16(u, 0x12C) += 1;
-        if (S16(u, 0x12E) == S16(u, 0x12C))
-            end_fade(u);
+    if (m->flags.f3 && SW2E_PGET(UnitActor *, m->actor) != 0) {
+        if (m->fade_end > m->fade)
+            m->fade++;
+        if (m->fade_end == m->fade)
+            fade_over(m);
     }
-    U32(u, 0x138) += 1;
-    BIT(u, 0x19C, 0) = 1;
-    BIT(u, 0x19F, 5) = 0;
+    m->frames++;
+    m->flags.f0 = 1;
+    m->flags_19F.f5 = 0;
 }
 
 #ifdef SW2E_PC
@@ -1415,7 +1524,7 @@ void func_00209190(float *a, float *b, u8 player, int c);
 
 /* 0x00168400, 0xB8 bytes, matching. Turns a weapon part's trail (+0x68) on (func_0016F8E0, part flag 4
  * cleared) or off: a trail still drawing (+0xA) is only told to stop (+0x10). */
-void func_00168400(float f, int player, u8 *part, int on)
+void func_00168400(int player, u8 *part, int on, float f)
 {
     u8 *t = PS2_LOADP(u8 *, (part + 0x68));
 
@@ -1438,51 +1547,60 @@ void func_00168400(float f, int player, u8 *part, int on)
     }
 }
 
-/* 0x001684C0, 0x270 bytes. The trails of a weapon `w`'s parts (kind +0x48): one part (+0x5C)
+typedef struct {
+    u8 unknown_00[0x48];
+    u8 kind;                 /* +0x48 */
+    u8 unknown_49[7];
+    SW2E_PFIELD(u8 *) part[2];   /* +0x50 */
+    SW2E_PFIELD(u8 *) tip[2];    /* +0x58 */
+    u8 unknown_60[8];
+    float link;              /* +0x68 */
+} Trailer;
+
+/* 0x001684C0, 0x270 bytes, matching. The trails of a weapon `w`'s parts (kind +0x48): one part (+0x5C)
  * for kinds 0x6C-0x6F and 0x3C-0x3F; else the part +0x50 (or the two +0x50 / +0x54, by `mask`)
  * and, except kinds 0x14-0x1B and 0x30-0x37, the two +0x58 / +0x5C. `second` gates the single
  * ones; `link` links new trails to +0x68. Whether a part was handled. */
 int func_001684C0(float f, int player, u8 *w, int on, int second, int link, u16 mask)
 {
-    u8 k = U8(w, 0x48);
-    int done = 0;
+    Trailer *t = (Trailer *)w;
     u32 i;
     u8 *p;
+    int done = 0;
 
-    if ((u32)(k - 0x6C) < 4 || (u32)(k - 0x3C) < 4) {
-        p = PTR(w, 0x5C);
+    if ((u32)(t->kind - 0x6C) <= 3 || (u32)(t->kind - 0x3C) <= 3) {
+        p = SW2E_PGET(u8 *, t->tip[1]);
         if (p != 0 && BIT(p, 0x60, 0)) {
-            func_00168400(f, player, p, on);
+            func_00168400(player, p, on, f);
             done = 1;
-        }
-        return done;
-    }
-    if (PTR(w, 0x54) == 0 || BIT(PTR(w, 0x54), 0x60, 0) == 0) {
-        p = PTR(w, 0x50);
-        if (p != 0 && BIT(p, 0x60, 0)) {
-            func_00168400(f, player, p, on && second);
-            done = 1;
-            if (link && PTR(p, 0x68) != 0)
-                func_0016EAB0(F32(w, 0x68), (float *)p);
         }
     } else {
-        for (i = 0; i < 2; i++) {
-            p = PTR(w, 0x50 + i * 4);
-            if (p != 0 && BIT(p, 0x60, 0)) {
-                func_00168400(f, player, p, on && (mask & 1 << i));
-                done = 1;
+        if (SW2E_PGET(u8 *, t->part[1]) != 0 && BIT(SW2E_PGET(u8 *, t->part[1]), 0x60, 0)) {
+            for (i = 0; i < 2; i++) {
+                p = SW2E_PGET(u8 *, t->part[i]);
+                if (p != 0 && BIT(p, 0x60, 0)) {
+                    func_00168400(player, p, on && (mask & 1 << i), f);
+                    done = 1;
+                }
             }
-        }
-    }
-    k = U8(w, 0x48);
-    if ((u32)(k - 0x30) > 7 && (u32)(k - 0x14) > 7) {
-        for (i = 0; i < 2; i++) {
-            p = PTR(w, 0x58 + i * 4);
+        } else {
+            p = SW2E_PGET(u8 *, t->part[0]);
             if (p != 0 && BIT(p, 0x60, 0)) {
-                func_00168400(f, player, p, on && second);
+                func_00168400(player, p, on && second, f);
                 done = 1;
                 if (link && PTR(p, 0x68) != 0)
-                    func_0016EAB0(F32(w, 0x68), (float *)p);
+                    func_0016EAB0(t->link, (float *)p);
+            }
+        }
+        if ((u32)(t->kind - 0x30) > 7 && (u32)(t->kind - 0x14) > 7) {
+            for (i = 0; i < 2; i++) {
+                p = SW2E_PGET(u8 *, t->tip[i]);
+                if (p != 0 && BIT(p, 0x60, 0)) {
+                    func_00168400(player, p, on && second, f);
+                    done = 1;
+                    if (link && PTR(p, 0x68) != 0)
+                        func_0016EAB0(t->link, (float *)p);
+                }
             }
         }
     }
@@ -2754,17 +2872,32 @@ extern int g_00669F9C[];                   /* the battle's frame counter */
 #endif
 
 
-/* 0x0016C180, 0x2F0 bytes. Adds `amount` to the officer's musou gauge (+0x88, at most +0x86),
+static inline short least(short a, short b)
+{
+    return a < b ? a : b;
+}
+
+/* `s` times `x` (an inline keeps the original's operand order). */
+static inline float times(float s, float x)
+{
+    return s * x;
+}
+
+/* 0x0016C180, 0x2F0 bytes, matching. Adds `amount` to the officer's musou gauge (+0x88, at most +0x86),
  * times 1 + its +0xA8 / 10 (and the players' item 8 percent); fractions in sixteenths kept at
  * +0x1BC. A player hears a sound when a bar fills (another one for the last); full bars start
  * func_002539F0. Whether the gauge is full. */
 int func_0016C180(float amount, Unit *u)
 {
-    u8 *o, *p;
+    short max;
+    short n;
+    short v;
     short *g;
-    int max;
-    short cur, n, v;
+    u8 *p;
     float k;
+    short bar;
+    u8 *o;
+    int cur;
 
     if (BIT(u, 0x19C, 7))
         return 0;
@@ -2773,28 +2906,27 @@ int func_0016C180(float amount, Unit *u)
     p = o + 0x98;
     if (U32(o, 0xB8) & 2)
         return 0;
-    max = g[3];
     cur = g[4];
+    max = g[3];
     k = (float)U8(p, 0x10) * 0.1f + 1.0f;
     if (u[0x14E] < 2)
         k = k * ((float)func_0019B410(*(u32 *)(g_00669D60 + u[0x14E] * 0x48 + 0x88), 8) * 0.01f + 1.0f);
     n = (short)(int)(amount * k);
     v = cur + n;
-    u[0x1BC] = u[0x1BC] + (u8)(int)((amount * k - (float)(int)n) * 16.0f);
+    u[0x1BC] = u[0x1BC] + (u8)(int)times(amount * k - (float)(int)n, 16.0f);
     if (u[0x1BC] >= 0x10) {
+        v++;
         u[0x1BC] &= 0xF;
-        v = v + 1;
     }
-    if (max < v)
-        v = max;
-    g[4] = (short)(g[3] < v ? g[3] : v) > 0 ? (short)(g[3] < v ? g[3] : v) : 0;
+    v = least(max, v);
+    g[4] = (g[3] < v ? g[3] : v) > 0 ? (g[3] < v ? g[3] : v) : 0;
     if (u[0x14E] < 2) {
-        short bar = func_00271210(u);
+        bar = func_00271210(u);
 
         if (v >= bar)
             func_002539F0(u);
-        if (v / bar != cur / bar)
-            func_002A6D20(u[0x14E], v / bar == max / bar ? 0x23B : 0x248);
+        if (v / bar != (short)cur / bar)
+            func_002A6D20(u[0x14E], v / bar == (short)max / bar ? 0x23B : 0x248);
     }
     return v == max;
 }

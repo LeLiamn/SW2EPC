@@ -910,8 +910,7 @@ static inline void each_unit_of(u8 *cell, EachCtx *c)
 {
     char sub[2];
     int bx, bz;
-    u32 k;
-    u32 *n;
+    int k;
     int x;
     int z;
     int row;
@@ -928,7 +927,7 @@ static inline void each_unit_of(u8 *cell, EachCtx *c)
     for (z = 0; z < 10; z++) {
         row = bz + z;
         for (x = 0; x < 10; x++) {
-            n = (u32 *)PS2_PTR(func_001945E0(k, bx + x, row));
+            u32 *n = (u32 *)PS2_PTR(func_001945E0(k, bx + x, row));
             for (; n != 0; n = (u32 *)PS2_PTR(n[1])) {
                 u32 u = n[0];
                 u8 *b = (u8 *)PS2_PTR(0x700001E0) + (u >> 3);
@@ -952,7 +951,7 @@ extern u32 g_00796000[];
 #define PROVINCE_FLAG_TABLE g_00796000
 #endif
 
-/* 0x002C12C0, 0x188 bytes. Province walk of 0x002C1260: the provinces with the object's flag
+/* 0x002C12C0, 0x188 bytes, matching. Province walk of 0x002C1260: the provinces with the object's flag
  * (table 0x00796000 by its data byte). */
 int func_002C12C0(u16 *cell, EachCtx *c)
 {
@@ -978,7 +977,7 @@ int func_002C1260(u8 *data, u32 fn, u32 arg)
     return 0;
 }
 
-/* 0x002C1880, 0x160 bytes. Province walk of 0x002C1830: the provinces with bit `data[0]`. */
+/* 0x002C1880, 0x160 bytes, matching. Province walk of 0x002C1830: the provinces with bit `data[0]`. */
 int func_002C1880(u16 *cell, EachCtx *c)
 {
     if (func_00190C40((u8 *)cell, *(u8 *)PS2_PTR(c->data)) != 0)

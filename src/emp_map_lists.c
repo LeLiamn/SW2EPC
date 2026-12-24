@@ -357,44 +357,58 @@ void func_00296F20(int x, int y, int z, int unused3, int unused4, int layer, u8 
  * name, then up to three skills (ids at +0x22, levels at +0x25 of his name record) with a check
  * mark when the player's level of that skill reaches it. Kind-3 skills of level 3+ are hidden
  * for officers with +0x79 set while the byte at 0x00669D81 is 3 or more. */
+extern int g_0056CCA4_t[];
+extern int g_0056CCA8_t[];
+extern int g_0056CCAC_t[];
+extern int g_0056CCB0_t[];
+extern float g_0056CCC0_t[];
+extern float g_0056CCC4_t[];
+extern u8 g_00426620_t[];
+extern u8 g_00669D60_t[];
+extern u8 g_006A1D58_t[];
+#define TEXT_COLOUR_T(c) (g_0056CCA4_t[0] = (c), g_0056CCA8_t[0] = (c), g_0056CCAC_t[0] = (c), g_0056CCB0_t[0] = (c))
+#define TEXT_SIZE_T(s) (g_0056CCC0_t[0] = (s), g_0056CCC4_t[0] = (s))
+
 void func_00298670(int player, u8 *officer, int x, int y, int layer)
 {
     char text[128];
-    u8 side = officer[0x79];
-    u8 *names, *box;
-    u8 face;
-    int i, row_y, mark_y;
+    int mark_y;
+    int side;
+    u8 *names;
+    u8 *box;
+    int face;
+    int i;
+    int row_y;
 
-    func_00338410((PS2_ADDR(func_0034A740(officer)) - 0x006A1D58) / 0x68);
-    names = (u8 *)PS2_PTR(*(u32 *)(officer + 8));
+    side = officer[0x79];
+    func_00338410((func_0034A740(officer) - g_006A1D58_t) / 0x68);
+    names = PS2_LOADP(u8 *, officer + 8);
     func_002C7310(x, y, 0, 0xD8, 0x70, 0x80, layer);
     face = names[6];
     box = func_001A93A0(x - 0x10, y - 0x1E, 0, 0x40, 0x48, 0x80, 0, 1);
     func_001A9B30(box, face, 1);
     func_001AA2C0(box, 0);
 
-    text_colour(6);
-    text_size(20.0f);
-    func_00146B40((const u8 *)func_0019B170(text, *(u16 *)names, *(u16 *)(names + 2)), x + 0x34,
-                  y + 0x16, 0x7A, 0x14, layer, 0);
-    text_size(16.0f);
-    text_colour(5);
+    TEXT_COLOUR_T(6);
+    TEXT_SIZE_T(20.0f);
+    func_00146B40((const u8 *)func_0019B170(text, ((u16 *)names)[0], ((u16 *)names)[1]), x + 0x34, y + 0x16, 0x7A,
+                  0x14, layer, 0);
+    TEXT_SIZE_T(16.0f);
+    TEXT_COLOUR_T(5);
     func_002D67E0(0x10, x + 0xE, y + 0x2E, 0, layer, 0x80);
 
     row_y = y + 0x2E;
     mark_y = y + 0x2F;
     for (i = 0; i < 3; i++) {
-        u8 *rec = (u8 *)PS2_PTR(*(u32 *)(officer + 8) + i);
-        u8 kind = rec[0x22];
-        u8 level = rec[0x25];
+        u8 kind = PS2_LOADP(u8 *, officer + 8)[i + 0x22];
+        int level = PS2_LOADP(u8 *, officer + 8)[i + 0x25];
 
         if (kind >= 0x28)
             continue;
-        if (*(u8 *)PS2_PTR(0x004281BD + kind * 8) == 3 && level >= 3 && side != 0 &&
-            *(u8 *)PS2_PTR(0x00669D81) >= 3)
+        if (g_00426620_t[kind * 8 + 0x1B9D] == 3 && level >= 3 && side != 0 && g_00669D60_t[0x21] <= 2)
             continue;
-        func_002D37C0(x + 0x44, row_y, 0, 0x70, 0x12, 0x80, 0x80, layer, kind, level);
-        if (func_002F47A0(*(u32 *)PS2_PTR(0x00669DE8 + player * 0x48), kind) >= level)
+        func_002D37C0(x + 0x44, row_y, 0, 0x70, 0x12, 0x80, 0x80, layer, kind, (u8)level);
+        if (func_002F47A0(((u32 (*)[0x12])(g_00669D60_t + 0x88))[player][0], kind) >= level)
             func_00298470(x + 0xB6, mark_y, 0, layer);
         row_y += 0x14;
         mark_y += 0x14;
@@ -484,13 +498,37 @@ void func_0029A540(int x, int y, int z, int w, u8 *st)
     func_0029A1C0(x, y, z, w, picks, 2, st[1], 0, st[0], 1, 1);
 }
 
-/* 0x0029A8F0, 0x214 bytes. Draws card `value` (one of 31; colour from the table read by
+extern u8 g_004118D0[0x7C];
+
+typedef struct {
+    int v[0x1F];
+} CardColours;
+
+/* 0x0029A890, 0x58 bytes, matching. The colour of card `k` (0 when not one of the 31). */
+static int func_0029A890(int k)
+{
+    CardColours t = *(CardColours *)g_004118D0;
+
+    if ((u32)k < 0x1F)
+        return t.v[k];
+    return 0;
+}
+
+/* 0x0029A8F0, 0x214 bytes, matching. Draws card `value` (one of 31; colour from the table read by
  * func_0029A890): its frame, a box, its picture, its name, and with `refused` a refusal mark. */
+extern u8 g_0056CCCC_t[];
+
+typedef struct {
+    int x, y, w, h;
+    int kind;
+    u8 r, g, b, a;
+    u8 flag;
+} FrameBox;
+
 void func_0029A8F0(int x, int y, int z, int layer, u32 value, int refused)
 {
+    FrameBox box;
     u8 out[128];
-    int box[8];
-    u8 *b = (u8 *)box;
     u8 *pk;
 
     func_003E3770(x, y, z, 0x98, 0x94, layer, func_0029A890(value), 0x80);
@@ -499,32 +537,32 @@ void func_0029A8F0(int x, int y, int z, int layer, u32 value, int refused)
     *(u64 *)(pk + 0x18) = 0x43;
     func_00105230(pk, layer);
 
-    box[0] = x + 0x10;
-    box[1] = y + 0x10;
-    box[2] = 0x78;
-    box[3] = 0x10;
-    box[4] = 3;
-    b[20] = 0x80;
-    b[21] = 0x80;
-    b[22] = 0x80;
-    b[23] = 0x80;
-    b[24] = 0;
-    func_002CB4B0(PS2_ADDR(box));
+    box.x = x + 0x10;
+    box.y = y + 0x10;
+    box.w = 0x78;
+    box.h = 0x10;
+    box.kind = 3;
+    box.r = 0x80;
+    box.g = 0x80;
+    box.b = 0x80;
+    box.a = 0x80;
+    box.flag = 0;
+    func_002CB4B0(PS2_ADDR(&box));
 
     pk = func_001050F0();
-    *(u64 *)(pk + 0x10) = 0x8000000044ULL;
+    *(u64 *)(pk + 0x10) = ((u64)0x80 << 32) | 0x44;
     *(u64 *)(pk + 0x18) = 0x43;
     func_00105230(pk, layer);
 
     func_003E3990((u8 *)PS2_PTR(value + 0x3B), x + 0x1C, y + 0xA, layer, 0x80);
     func_00147520(15.0f, (const u8 *)func_003DD7F0((u8 *)PS2_PTR(value)), out, 0x80, 0, 0);
-    TEXT_SPACING = 0x10;
-    text_colour(6);
-    text_size(15.0f);
+    g_0056CCCC_t[0] = 0x10;
+    TEXT_COLOUR_T(6);
+    TEXT_SIZE_T(15.0f);
     func_00146270(out, x + 0xC, y + 0x24, layer, 0);
-    text_size(16.0f);
-    text_colour(5);
-    TEXT_SPACING = 0x14;
+    TEXT_SIZE_T(16.0f);
+    TEXT_COLOUR_T(5);
+    g_0056CCCC_t[0] = 0x14;
     if (refused != 0)
         func_003E3DB0(x + 0x60, y - 0x14, 0, layer);
 }
@@ -551,31 +589,39 @@ u8 *func_0029B100(int k)
     return (u8 *)func_00372580(ids.v[k]);
 }
 
-/* 0x0029BBC0, 0x1F8 bytes. Draws the pre-battle panel of kind `d`: a title band that grows over
+/* 0x0029BBC0, 0x1F8 bytes, matching. Draws the pre-battle panel of kind `d`: a title band that grows over
  * the first frames (counter 0x00772D48, busy flag 0x00772D54), then two sliding parts (slides
  * 0x00772AEC and 0x00772B00) for entry `e` (`b` + e*16, value `f`[e + 5]). */
+extern u32 g_00772D48_t[];
+extern u32 g_00772D54_t[];
+extern u8 g_00772D30_t[];
+extern u8 g_00772AEC_t[];
+extern u8 g_00772B00_t[];
+extern int g_00411440_t[][3];
+
 void func_0029BBC0(void *a, u8 *b, void *c, u8 d, int e, u8 *f)
 {
-    u32 *count = (u32 *)PS2_PTR(0x00772D48);
-    u32 *busy = (u32 *)PS2_PTR(0x00772D54);
     short pos[4];                       /* (func_001AE550 writes a whole rectangle) */
     u8 alpha;
-    u32 steps = (*count >> 1) + 1;
+    u8 steps;
+    int moving;
+    u32 n;
 
-    if (steps >= 4)
-        steps = 4;
-    if (*count < 0x12) {
-        *busy = 1;
-        (*count)++;
+    n = (g_00772D48_t[0] >> 1) + 1;
+    steps = n < 4 ? n : 4;
+    if (g_00772D48_t[0] < 0x12) {
+        g_00772D48_t[0]++;
+        g_00772D54_t[0] = 1;
     } else {
-        *busy = 0;
+        g_00772D54_t[0] = 0;
     }
-    alpha = (u8)func_002C5AE0((u8 *)PS2_PTR(0x00772D30));
-    func_002C65C0(-0x3C, *(int *)PS2_PTR(0x00411444 + d * 12) - 2, 0x100, 0x1C, 0, alpha);
-    func_00294C30((u8 *)a, (int *)PS2_PTR(0x00411440), steps & 0xFF, d, 0);
-
-    *busy = func_001AE550(1.0f, PS2_PTR(0x00772AEC), pos, &alpha, 0) == 0 || *busy != 0;
+    alpha = func_002C5AE0(g_00772D30_t);
+    func_002C65C0(-0x3C, g_00411440_t[(u8)d][1] - 2, 0x100, 0x1C, 0, alpha);
+    func_00294C30((u8 *)a, g_00411440_t[0], steps, d, 0);
+    moving = !func_001AE550(1.0f, g_00772AEC_t, pos, &alpha, 0);
+    g_00772D54_t[0] = moving || g_00772D54_t[0];
     func_00295C70(e, pos[0], pos[1], 0);
-    *busy = func_001AE550(1.0f, PS2_PTR(0x00772B00), pos, &alpha, 0) == 0 || *busy != 0;
+    moving = !func_001AE550(1.0f, g_00772B00_t, pos, &alpha, 0);
+    g_00772D54_t[0] = moving || g_00772D54_t[0];
     func_00296340(PS2_ADDR(b + e * 16), PS2_ADDR(c), pos[0], pos[1], 0, e, f[e + 5] + 0x10);
 }
