@@ -98,6 +98,10 @@ int WaitSema(int sema)
     if (stopping())
         sw2e_quit();
     sw2e_irq_waiting();
+    /* A game running late finds its frame semaphore signalled every time and never blocks: the disc
+     * reader (priority 5, below the main thread's 2) then never got its turn, and a battle whose
+     * time was up waited for ever for a file. Hand the turn to a ready thread first. */
+    P->sleep_us(0);
     while ((r = P->event_wait(sema, 20000)) == 0)
         if (stopping()) {
             sw2e_irq_running();
