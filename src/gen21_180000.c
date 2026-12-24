@@ -1706,23 +1706,25 @@ void func_002697C0(int param_1)
     }
 }
 
-/* 0x002698A0, 0x248 bytes. */
-void func_002698A0(int param_1)
+/* 0x002698A0, 0x248 bytes, matching. */
+void func_002698A0(int p)
 {
-    u8 *r = g_00732220 + param_1 * 0x2C;
-    int off = param_1 * 0x1380;
-    int o;
-    u8 *c;
-    int j;
+    int i;
     int k;
-    u8 *b = g_00732220;
+    u8 *d;
+    u8 *c;
+    u8 *e;
+    u8 *b;
+    u8 *r;
 
-    *(u32 *)(r + 0x3CC) = 0;
-    *(u32 *)(r + 0x3D4) = 1;
-    *(u32 *)(r + 0x3D0) = 1;
-    r[0x3F2] = 5;
-    for (j = 0; j < 2; j++) {
-        c = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + off) + 0x1BB20;
+    r = g_00732220 + p * 0x2C + 0x3C8;
+    b = g_00732220;
+    *(int *)(r + 4) = 0;
+    *(int *)(r + 0xC) = 1;
+    *(int *)(r + 8) = 1;
+    r[0x2A] = 5;
+    for (i = 0; i < 2; i++) {
+        c = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + p * 0x1380) + 0x1BB20;
         func_001057F0(c, func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3EFE), 0);
         *(unsigned long long *)(c + 0x20) = 0x3F80000080808080;
         *(unsigned long long *)(c + 0x28) = 0xB880008;
@@ -1731,28 +1733,28 @@ void func_002698A0(int param_1)
         *(unsigned long long *)(c + 0x40) = 0xFFFE81608FA0;
         *(unsigned long long *)(c + 0x30) = 0;
         *(unsigned long long *)(c + 0x40) = 0;
-        for (k = 0, o = 0; k < 5; k++, o += 0x70) {
-            c = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + off) + o + 0x1BB70;
-            func_00105A30(c, func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3EF1), 0);
-            *(unsigned long long *)(c + 0x30) = 0;
-            *(unsigned long long *)(c + 0x40) = 0;
-            *(unsigned long long *)(c + 0x50) = 0;
-            *(unsigned long long *)(c + 0x60) = 0;
-            c = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + off) + o + 0x1BDC0;
-            func_00105A30(c, func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3EF1), 0);
-            *(unsigned long long *)(c + 0x30) = 0;
-            *(unsigned long long *)(c + 0x40) = 0;
-            *(unsigned long long *)(c + 0x50) = 0;
-            *(unsigned long long *)(c + 0x60) = 0;
+        for (k = 0; k < 5; k++) {
+            d = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + p * 0x1380) + k * 0x70 + 0x1BB70;
+            func_00105A30(d, func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3EF1), 0);
+            *(unsigned long long *)(d + 0x30) = 0;
+            *(unsigned long long *)(d + 0x40) = 0;
+            *(unsigned long long *)(d + 0x50) = 0;
+            *(unsigned long long *)(d + 0x60) = 0;
+            d = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + p * 0x1380) + k * 0x70 + 0x1BDC0;
+            func_00105A30(d, func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3EF1), 0);
+            *(unsigned long long *)(d + 0x30) = 0;
+            *(unsigned long long *)(d + 0x40) = 0;
+            *(unsigned long long *)(d + 0x50) = 0;
+            *(unsigned long long *)(d + 0x60) = 0;
         }
-        c = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + off) + 0x1BFF0;
-        func_001050B0(c);
-        *(unsigned long long *)(c + 0x10) = 0x8000000044;
-        *(unsigned long long *)(c + 0x18) = 0x43;
-        c = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + off) + 0x1BDA0;
-        func_001050B0(c);
-        *(unsigned long long *)(c + 0x10) = 0x48;
-        *(unsigned long long *)(c + 0x18) = 0x43;
+        e = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + p * 0x1380) + 0x1BFF0;
+        func_001050B0(e);
+        *(unsigned long long *)(e + 0x10) = 0x8000000044;
+        *(unsigned long long *)(e + 0x18) = 0x43;
+        e = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + p * 0x1380) + 0x1BDA0;
+        func_001050B0(e);
+        *(unsigned long long *)(e + 0x10) = 0x48;
+        *(unsigned long long *)(e + 0x18) = 0x43;
         b += 4;
     }
 }
@@ -3548,30 +3550,6 @@ void func_00395AC0(void)
         func_001204B0(text, g_00459B10, *(int *)(r + 0x24) + 1, 4);
         func_002C4F40(20.0f, text, x + 0x7C, y + 0x42, 1, 0, 6);
     }
-}
-
-/* 0x00398D60, 0x164 bytes. */
-void func_00398D60(int param_1, int param_2, int param_3)
-{
-    u8 a;
-    int y;
-    int x;
-    u8 *p;
-
-    func_00106C90(*(unsigned long long *)PS2_PTR(0x0068F0F8), 0x3F5B);
-    a = func_002C5AE0(g_00799A20);
-    y = param_2 + ((int *)PS2_PTR(0x00459B64))[param_3 * 2] - 4;
-    x = param_1 + ((int *)PS2_PTR(0x00459B60))[param_3 * 2] - 4;
-    func_001ABE40(func_0030D7D0(), 0x59, x, func_00397B00(y), 0, 0xA0, 0x1C, 0x80, 1, 0);
-    p = func_001050F0();
-    *(unsigned long long *)(p + 0x10) = 0x48;
-    *(unsigned long long *)(p + 0x18) = 0x43;
-    func_00105230(p, 1);
-    func_001ABE40(func_0030D7D0(), 0x59, x, func_00397B00(y), 0, 0xA0, 0x1C, a, 1, 0);
-    p = func_001050F0();
-    *(unsigned long long *)(p + 0x10) = (unsigned long long)0x80 << 32 | 0x44;
-    *(unsigned long long *)(p + 0x18) = 0x43;
-    func_00105230(p, 1);
 }
 
 /* 0x0039BD40, 0x74 bytes, matching. */

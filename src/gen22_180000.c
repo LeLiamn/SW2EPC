@@ -87,6 +87,11 @@ int func_001AB430(unsigned char *, unsigned char *, float *, int, int, float, in
 #else
 #define REC_TITLE(size, h, p, rec, pos, col, a, flat, out) func_001AB430(size, h, p, rec, pos, col, a, flat, out)
 #endif
+#ifndef SW2E_PC
+/* The original caller here (0x001EA230) passes the alpha byte as it is. */
+#define SW2E_OWN_PROTO_func_001E95F0
+void func_001E95F0(int *, int, int, unsigned char, int);
+#endif
 #include "sw2e_protos.h"
 
 #define true 1
@@ -312,7 +317,7 @@ extern u8 g_0050074C[0xA2];
 extern u8 g_0056CCA0[0x10];
 extern u8 g_0056CCA4[0x29];
 extern u8 g_0056CCB4[0x18];
-extern u8 g_0056CCC8[0x4];
+extern u8 g_0056CCC8[0x10];
 extern u8 g_00574DE0[0x10];
 extern u8 g_00574E70[0x10];
 extern u8 g_005754A0[0x10];
@@ -408,7 +413,7 @@ extern u8 g_00730DF4[0x4];
 extern u8 g_00730DF8[0x4];
 extern u8 g_00730DFC[0x4];
 extern u8 g_00730E14[0x4];
-extern u8 g_00731370[0x4];
+extern u8 g_00731370[0x10];
 extern u8 g_00731390[0x4];
 extern u8 g_007315A0[0x40];
 extern u8 g_007315C0[0x4];
@@ -1110,100 +1115,86 @@ void func_001DCF10(int param_1, int param_2, int param_3)
 
 /* MISSING ['0x45d3e0'] */
 
-/* 0x001EA230, 0x41C bytes. */
-void func_001EA230(int param_1)
-{
-    u8 auStack_8[4];
-    float fVar11;
-    int iStack_4;
-    int iStack_40;
-    u8 * iVar1;
-    int iVar10;
-    int iVar2;
-    int iVar4;
-    int iVar5;
-    int iVar6;
-    int iVar7;
-    int iVar8;
-    int iVar9;
-    u32 uStack_20;
-    int uStack_30;
-    u32 uVar3;
+/* One caption: two lines of up to 22 pieces (text, ..), the frames it shows between, the lines' places
+ * (a height every 0x18 bytes at `y`) and piece counts. */
+typedef struct {
+    int text;
+    int x4, x8;
+} CaptionPiece;
+typedef struct {
+    CaptionPiece piece[2][22];
+    u32 from, to;
+    int x218;
+    int y;
+    int x[2];
+    u8 x228[8];
+    u8 count[2];
+    u8 x232[6];
+} Caption;
+#define CAPTIONS ((Caption *)PS2_PTR(g_0045D404))
+#define PIECE_SIZE(v) (*(float *)(g_0056CCB4 + 0xC) = (v), *(float *)(g_0056CCB4 + 0x10) = (v))
 
-  
-  (*(u32 *)(g_0056CCB4 + 0x0)) = 6;
-  uStack_20 = 0;
-  if ((*(u32 *)(g_00731370 + 0x0)) != 0) {
-    iStack_40 = 0;
-    do {
-      iVar1 = (u8 *)PS2_PTR(g_0045D404 + iStack_40);
-      if ((*(u32 *)(iVar1 + 0x210) <= param_1) && (param_1 <= *(u32 *)(iVar1 + 0x214))) {
-        uVar3 = *(u32 *)(iVar1 + 0x214) - param_1;
-        if ((float)uVar3 <= 5.0f) {
-          fVar11 = ((float)uVar3 / 5.0f) * 128.0f;
-          if (2.1474836e+09f <= fVar11) {
-            fVar11 = fVar11 - 2.1474836e+09f;
-          }
-          uStack_30 = (u8)(int)fVar11;
-        }
-        else {
-          uVar3 = param_1 - *(u32 *)(iVar1 + 0x210);
-          if ((float)uVar3 <= 5.0f) {
-            fVar11 = ((float)uVar3 / 5.0f) * 128.0f;
-            if (2.1474836e+09f <= fVar11) {
-              fVar11 = fVar11 - 2.1474836e+09f;
+static inline u8 caption_fade(float left)
+{
+    u8 a = left / 5.0f * 128.0f;
+
+    return a;
+}
+
+/* The piece count of line `k`, read from caption `k` (the original's slip). */
+static inline int caption_count(Caption *c, int k)
+{
+    return c[k].count[k];
+}
+
+/* 0x001EA230, 0x41C bytes, matching. Draws the captions (*0x0045D404, 0x00731370 of them) shown at frame `t`, faded over
+ * their first and last five frames: each line's pieces one after the other (0x001E95F0, widths measured
+ * by 0x00146D80 at 20 points). The piece count is read from caption number `k`, not `i` (kept from the original). */
+void func_001EA230(int t_)
+{
+    u32 t = t_;
+    u32 i;
+    int k;
+    int x;
+    int y;
+    u8 alpha;
+    int w;
+    int h;
+    int j;
+
+    *(int *)g_0056CCB4 = 6;
+    for (i = 0; i < *(u32 *)g_00731370; i++) {
+        Caption *c = CAPTIONS + i;
+
+        if (t >= c->from && (t >= c->from && t <= c->to)) {
+            if ((float)(c->to - t) <= 5.0f)
+                alpha = caption_fade((float)(c->to - t));
+            else if ((float)(t - c->from) <= 5.0f)
+                alpha = caption_fade((float)(t - c->from));
+            else
+                alpha = 0x80;
+            y = c->y;
+            for (k = 0; k < 2; y += 0x18, k++) {
+                if (CAPTIONS[i].piece[k][0].text == 0)
+                    break;
+                x = CAPTIONS[i].x[k];
+                for (j = 0; j < caption_count(CAPTIONS, k); j++) {
+                    func_001E95F0((int *)&CAPTIONS[i].piece[k][j], x, y, alpha, 1);
+                    if (CAPTIONS[i].piece[k][j].text != 0) {
+                        PIECE_SIZE(20.0f);
+                        func_00146D80((const unsigned char *)PS2_PTR(CAPTIONS[i].piece[k][j].text), &w, &h);
+                        PIECE_SIZE(16.0f);
+                        x += w;
+                    }
+                }
             }
-            uStack_30 = (u8)(int)fVar11;
-          }
-          else {
-            uStack_30 = 0x80;
-          }
+            g_0056CCB4[0x14] = 0x80;
+            g_0056CCB4[0x15] = 0x80;
+            g_0056CCB4[0x16] = 0x80;
+            g_0056CCB4[0x17] = 0x80;
         }
-        iVar1 = (u8 *)PS2_PTR(*(int *)(iVar1 + 0x21c));
-        iVar8 = 0;
-        iVar6 = 0;
-        iVar10 = 0;
-        iVar5 = 0;
-        iVar2 = g_0045D404;
-        do {
-          if (*(int *)((u8 *)PS2_PTR(iStack_40) + iVar2 + iVar6) == 0) break;
-          iVar9 = *(int *)((u8 *)PS2_PTR(iStack_40) + iVar2 + iVar10 + 0x220);
-          iVar7 = 0;
-          if (*(char *)((u8 *)PS2_PTR(iVar2) + iVar5 + iVar8 + 0x230) != '\0') {
-            iVar4 = 0;
-            do {
-              func_001E95F0((int *)PS2_PTR(iVar2 + iStack_40 + iVar6 + iVar4),iVar9,PS2_ADDR(iVar1),uStack_30,1);
-              iVar2 = *(int *)((u8 *)PS2_PTR(iStack_40) + iVar6 + g_0045D404 + iVar4);
-              if (iVar2 != 0) {
-                (*(u32 *)(g_0056CCB4 + 0xC)) = 0x41a00000;
-                (*(u32 *)(g_0056CCB4 + 0x10)) = 0x41a00000;
-                func_00146D80((const unsigned char *)PS2_PTR(iVar2),&iStack_4,(int *)(auStack_8));
-                (*(u32 *)(g_0056CCB4 + 0xC)) = 0x41800000;
-                (*(u32 *)(g_0056CCB4 + 0x10)) = 0x41800000;
-                iVar9 = iVar9 + iStack_4;
-              }
-              iVar7 = iVar7 + 1;
-              iVar4 = iVar4 + 0xc;
-              iVar2 = g_0045D404;
-            } while (iVar7 < (int)(u32)*(u8 *)((u8 *)PS2_PTR(iVar5) + iVar8 + g_0045D404 + 0x230));
-          }
-          iVar8 = iVar8 + 1;
-          iVar1 = iVar1 + 0x18;
-          iVar6 = iVar6 + 0x108;
-          iVar10 = iVar10 + 4;
-          iVar5 = iVar5 + 0x238;
-        } while (iVar8 < 2);
-        (*(u8 *)(g_0056CCB4 + 0x14)) = 0x80;
-        (*(u8 *)(g_0056CCB4 + 0x15)) = 0x80;
-        (*(u8 *)(g_0056CCB4 + 0x16)) = 0x80;
-        (*(u8 *)(g_0056CCB4 + 0x17)) = 0x80;
-      }
-      iStack_40 = iStack_40 + 0x238;
-      uStack_20 = uStack_20 + 1;
-    } while (uStack_20 < (*(u32 *)(g_00731370 + 0x0)));
-  }
-  (*(u32 *)(g_0056CCB4 + 0x0)) = 5;
-  return;
+    }
+    *(int *)g_0056CCB4 = 5;
 }
 
 /* 0x001EC900, 0x218 bytes, matching. Sets (`param_3` != 0) or clears state `param_2` of object

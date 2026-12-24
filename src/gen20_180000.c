@@ -38,9 +38,9 @@ extern u32 g_00669DB8[];
 extern u32 g_00669FA4[];
 extern u8 g_0068F0F0[];
 extern u8 g_0068F0F8[0x8];
-extern u8 g_00730A20[0x4];
+extern u8 g_00730A20[0x10];
 extern u8 g_00730A40[0x4];
-extern u8 g_0073C79A[0x4];
+extern u8 g_0073C79A[0x10];
 extern u8 g_0076F62F[0x1];
 extern u8 g_00799A68[0x4];
 extern u8 g_007B4E60[0x10];
@@ -134,100 +134,91 @@ void func_001D0970(u8 *u)
     }
 }
 
-/* 0x001DA490, 0x324 bytes. */
-void func_001DA490(u32 *param_1)
+/* The random picks an event made, per player: played again when the event is replayed (flag 0x10). */
+typedef struct {
+    int pick[8];
+    int n;
+    u8 x24[0x174 - 0x24];
+} EventPicks;
+#define EV_RANDOM(n) (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, ((g_7000015C >> 16) & 0xFFFF) % (n))
+#define EV_PICKS ((EventPicks *)g_00730A20)
+static inline int picks_next(void)
 {
-    u8 auStack_2[2];
-    int iVar3;
-    int iVar6;
-    long long lVar5;
-    u8 * puVar1;
-    u8 * puVar2;
-    unsigned short uStack_4;
-    u32 uStack_8;
-    u32 uVar4;
+    EventPicks *e = EV_PICKS + g_0045D3E0;
 
-    puVar1 = (u8 *)PS2_PTR(param_1[4]);
-    param_1[4] = (u32)PS2_ADDR((puVar1 + 1));
-    puVar2 = (u8 *)PS2_PTR(param_1[5]);
-    param_1[5] = (u32)PS2_ADDR((puVar2 + 1));
-    uVar4 = func_001D6BD0((unsigned int *)(auStack_2), (unsigned int *)PS2_PTR(param_1[3]), *puVar1, *puVar2);
-    param_1[3] = uVar4;
-    puVar1 = (u8 *)PS2_PTR(param_1[4]);
-    param_1[4] = (u32)PS2_ADDR((puVar1 + 1));
-    puVar2 = (u8 *)PS2_PTR(param_1[5]);
-    param_1[5] = (u32)PS2_ADDR((puVar2 + 1));
-    uVar4 = func_001D6BD0((unsigned int *)(&uStack_4), (unsigned int *)PS2_PTR(param_1[3]), *puVar1, *puVar2);
-    param_1[3] = uVar4;
-    puVar1 = (u8 *)PS2_PTR(param_1[4]);
-    param_1[4] = (u32)PS2_ADDR((puVar1 + 1));
-    puVar2 = (u8 *)PS2_PTR(param_1[5]);
-    param_1[5] = (u32)PS2_ADDR((puVar2 + 1));
-    uVar4 = func_001D6BD0(&uStack_8, (unsigned int *)PS2_PTR(param_1[3]), *puVar1, *puVar2);
-    param_1[3] = uVar4;
-    *(u8 *)(param_1 + 0x14) = auStack_2[0];
-    switch(uStack_4) {
+    return e->pick[e->n++];
+}
+static inline void picks_add(int v)
+{
+    EventPicks *e = EV_PICKS + g_0045D3E0;
+
+    e->pick[e->n++] = v;
+}
+static inline int random_below(int n)
+{
+    return n != 0 ? EV_RANDOM(n) : 0;
+}
+/* Reads the next argument of event command `p` into `out` (func_001D6BD0). */
+#define EV_ARG(p, out) do {                                             \
+    u8 *t_ = (u8 *)PS2_PTR((p)[4]), *s_;                                \
+    (p)[4] = PS2_ADDR(t_ + 1);                                          \
+    s_ = (u8 *)PS2_PTR((p)[5]);                                         \
+    (p)[5] = PS2_ADDR(s_ + 1);                                          \
+    (p)[3] = func_001D6BD0((unsigned int *)(out), (unsigned int *)PS2_PTR((p)[3]), *t_, *s_); \
+} while (0)
+
+/* 0x001DA490, 0x324 bytes, matching. Event command: chooses the case bits +0x18 of the next commands (its kind at
+ * +0x50) by its second argument: 0 the bit of the byte +4 and 1 of the byte +1 of the forces' list
+ * 0x0073C79A at the index +3, 2 all, 3 the list's first byte, 4 one of the bits of the third
+ * argument and 5 a number up to it, at random (kept to be replayed), 6 the third argument itself. */
+void func_001DA490(u32 *p)
+{
+    u16 kind;
+    u16 how;
+    int v;
+    int bits;
+
+    EV_ARG(p, &kind);
+    EV_ARG(p, &how);
+    EV_ARG(p, &v);
+    *(u8 *)(p + 0x14) = kind;
+    switch (how) {
     case 0:
-        param_1[6] = 1 << (*(u8 *)PS2_PTR((*(u8 *)(g_0073C79A + 0x3) + 0x73C79E)) & 0x1F);
+        p[6] = 1 << (g_0073C79A + 4)[g_0073C79A[3]];
         break;
     case 1:
-        param_1[6] = 1 << (*(u8 *)PS2_PTR((*(u8 *)(g_0073C79A + 0x3) + 0x73C79B)) & 0x1F);
+        p[6] = 1 << (g_0073C79A + 1)[g_0073C79A[3]];
         break;
     case 2:
-        param_1[6] = 0xFFFFFFFF;
+        p[6] = -1;
         break;
     case 3:
-        param_1[6] = (u32)(*(u8 *)g_0073C79A);
+        p[6] = g_0073C79A[0];
         break;
     case 4:
-        if ((*param_1 & 0x10) == 0) {
-            lVar5 = func_001D6CB0(uStack_8);
-            if (lVar5 == 0) {
-                uVar4 = 0;
-            }
-            else {
-                g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-                uVar4 = (int)(g_7000015C >> 0x10) % (int)lVar5;
-            }
-            uVar4 = 1 << (uVar4 & 0x1F);
-            param_1[6] = uVar4;
-            iVar6 = g_0045D3E0 * 0x174;
-            iVar3 = *(int *)(g_00730A40 + iVar6);
-            *(int *)(g_00730A40 + iVar6) = iVar3 + 1;
-            *(u32 *)(g_00730A20 + iVar6 + iVar3 * 4) = uVar4;
-        }
-        else {
-            iVar6 = g_0045D3E0 * 0x174;
-            iVar3 = *(int *)(g_00730A40 + iVar6);
-            *(int *)(g_00730A40 + iVar6) = iVar3 + 1;
-            param_1[6] = *(u32 *)(g_00730A20 + iVar6 + iVar3 * 4);
+        if (p[0] & 0x10) {
+            p[6] = picks_next();
+        } else {
+            v = func_001D6CB0(v);
+            v = random_below(v);
+            bits = 1 << v;
+            p[6] = bits;
+            picks_add(bits);
         }
         break;
     case 5:
-        if ((*param_1 & 0x10) == 0) {
-            if (uStack_8 + 1 == 0) {
-                uVar4 = 0;
-                param_1[6] = 0;
-            }
-            else {
-                g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-                uVar4 = (int)(g_7000015C >> 0x10) % (int)(uStack_8 + 1);
-                param_1[6] = uVar4;
-            }
-            iVar6 = g_0045D3E0 * 0x174;
-            iVar3 = *(int *)(g_00730A40 + iVar6);
-            *(int *)(g_00730A40 + iVar6) = iVar3 + 1;
-            *(u32 *)(g_00730A20 + iVar6 + iVar3 * 4) = uVar4;
-        }
-        else {
-            iVar6 = g_0045D3E0 * 0x174;
-            iVar3 = *(int *)(g_00730A40 + iVar6);
-            *(int *)(g_00730A40 + iVar6) = iVar3 + 1;
-            param_1[6] = *(u32 *)(g_00730A20 + iVar6 + iVar3 * 4);
+        if (p[0] & 0x10) {
+            p[6] = picks_next();
+        } else {
+            bits = v + 1;
+            bits = bits != 0 ? EV_RANDOM(bits) : 0;
+            p[6] = bits;
+            picks_add(bits);
         }
         break;
     case 6:
-        param_1[6] = uStack_8;
+        p[6] = v;
+        break;
     }
 }
 
@@ -517,115 +508,85 @@ void func_002D0540(int param_1, int param_2, int param_3, int param_4, int param
     }
 }
 
-/* 0x00324340, 0x378 bytes. */
-void func_00324340(int param_1, int param_2, u32 *param_3, int param_4, u8 *param_5, int *param_6, u32 *param_7, u8 *param_8, int *param_9, u8 *param_10, int *param_11)
+/* 0x00324340, 0x378 bytes, matching. After a battle, settles the `n` officers `list` taken by force `force` (`base`: its
+ * base): a leader is held for the player to decide (*held) when they may keep him (0x0030CB00(3) above 1,
+ * 0x00327A60), the others join (0x00309C30, paid a tenth of their worth 0x002F7160) while the force can pay and has
+ * room (two groups of officers fewer than 3 each, and fewer than 3 generals over the count), else they
+ * are let go (0x003097D0), generals noted in `gone`, those without a base in `away`. */
+void func_00324340(int force, int base, u32 *list, int n, u8 *away, int *n_away, u32 *held, u8 *joined, int *n_joined,
+                   u8 *gone, int *n_gone)
 {
-    int bVar2;
-    int iStack_40;
-    int iStack_60;
-    int iVar3;
-    int iVar4;
-    int iVar5;
-    long long lVar10;
-    long long lVar11;
-    long long lVar7;
-    long long lVar9;
-    u32 * puStack_10;
-    u32 uVar1;
-    unsigned long long uVar12;
-    unsigned long long uVar13;
-    unsigned long long uVar6;
-    unsigned long long uVar8;
+    u32 who;
+    int ok;
+    int player;
+    u32 worth;
+    int i;
+    int a;
+    int general;
+    int b;
+    int most;
+    int refused;
+    int lost;
+    int is_player;
 
-    uVar6 = func_00327D50();
-    lVar7 = func_002FB3B0(uVar6);
-    *param_9 = 0;
-    iVar3 = -1;
-    iStack_60 = 0;
-    iStack_40 = 0;
-    *param_11 = 0;
-    *param_7 = 0x19F;
-    puStack_10 = param_3;
-    if (0 < param_4) {
-        do {
-            bVar2 = false;
-            uVar1 = *puStack_10;
-            uVar8 = func_002F4080(uVar1);
-            lVar9 = func_002FB2A0(uVar8);
-            if ((lVar9 != 0) && (iVar3 == -1)) {
-                iVar3 = func_002FB430((int)uVar6);
-            }
-            lVar10 = func_002F3E70(uVar1);
-            if (lVar10 == 0) {
-                uVar12 = func_002F7160(uVar1);
-                uVar13 = func_002F9190(param_1);
-                if (uVar13 < uVar12) {
-                    bVar2 = true;
-                }
-                else {
-                    if (lVar9 != 0) {
-                        iVar4 = param_4;
-                        if (param_4 < iVar3) {
-                            iVar4 = iVar3;
-                        }
-                        if (iStack_60 + (iVar4 - param_4) < 3) {
-                            bVar2 = true;
-                            goto LAB_003245c0;
-                        }
-                    }
-                    iVar4 = func_002F7D90(0, PS2_FUNC(0x2F80C0), param_2, 0, 1, 0);
-                    iVar5 = func_002F7D90(0, PS2_FUNC(0x2F8110), param_2, 0, 0, 0);
-                    lVar10 = func_002F3F20(uVar1);
-                    if ((lVar10 == 0) && (iVar5 < iVar4)) {
-                        iVar4 = iVar5;
-                    }
-                    if (iVar4 < 3) {
-                        func_00309C30(uVar1, param_1, param_2);
-                        func_002F9130(param_1, (u32)uVar12 / 10);
-                        if (lVar9 != 0) {
-                            *(u32 *)(param_8 + *param_9 * 4) = uVar1;
-                            *param_9 = *param_9 + 1;
-                        }
-                    }
-                    else {
-                        bVar2 = true;
+    player = func_00327D50();
+    is_player = func_002FB3B0(player) != 0;
+    most = -1;
+    lost = 0;
+    *n_joined = 0;
+    *n_gone = 0;
+    *held = 0x19F;
+    for (i = 0; i < n; i++) {
+        who = list[i];
+        refused = 0;
+        general = func_002FB2A0(func_002F4080(who));
+        if (general != 0 && most == -1)
+            most = func_002FB430(player);
+        if (func_002F3E70(who) != 0) {
+            ok = func_0030CB00(3) >= 2;
+
+            if (general != 0 && func_00327A60() != 0 && ok)
+                *held = who;
+            else
+                refused = 1;
+        } else {
+            worth = func_002F7160(who);
+
+            if (worth > (u32)func_002F9190(force)) {
+                refused = 1;
+            } else if (general != 0 && lost + ((n < most ? most : n) - n) < 3) {
+                refused = 1;
+            } else {
+                a = func_002F7D90(0, func_002F80C0, base, 0, 1, 0);
+                b = func_002F7D90(0, func_002F8110, base, 0, 0, 0);
+
+                if ((func_002F3F20(who) != 0 ? a : (b < a ? b : a)) >= 3) {
+                    refused = 1;
+                } else {
+                    func_00309C30(who, force, base);
+                    func_002F9130(force, worth / 10);
+                    if (general != 0) {
+                        ((u32 *)joined)[*n_joined] = who;
+                        (*n_joined)++;
                     }
                 }
             }
-            else {
-                lVar10 = func_0030CB00(3);
-                if (((lVar9 == 0) || (lVar11 = func_00327A60(), lVar11 == 0)) || (lVar10 < 2)) {
-                    bVar2 = true;
+        }
+        if (refused) {
+            if (general != 0) {
+                ((u32 *)gone)[*n_gone] = who;
+                (*n_gone)++;
+                if (func_003097D0(who) == 0) {
+                    if (is_player)
+                        ((u32 *)away)[(*n_away)++] = who;
+                    else
+                        func_002F7410(who);
                 }
-                else {
-                    *param_7 = uVar1;
-                }
+                lost++;
+            } else {
+                func_003097D0(who);
             }
-LAB_003245c0:
-            if (bVar2) {
-                if (lVar9 == 0) {
-                    func_003097D0(uVar1);
-                }
-                else {
-                    *(u32 *)(param_10 + *param_11 * 4) = uVar1;
-                    *param_11 = *param_11 + 1;
-                    lVar9 = func_003097D0(uVar1);
-                    if (lVar9 == 0) {
-                        if (lVar7 == 0) {
-                            func_002F7410(uVar1);
-                        }
-                        else {
-                            iVar4 = *param_6;
-                            *param_6 = iVar4 + 1;
-                            *(u32 *)(param_5 + iVar4 * 4) = uVar1;
-                        }
-                    }
-                    iStack_60 = iStack_60 + 1;
-                }
-            }
-            puStack_10 = puStack_10 + 1;
-            iStack_40 = iStack_40 + 1;
-        } while (iStack_40 < param_4);
+        }
     }
 }
 

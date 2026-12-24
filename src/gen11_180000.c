@@ -12,6 +12,7 @@
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
+typedef unsigned long long u64;
 
 extern u8 g_00799A20[0x18];
 extern u8 g_00799A38[0x18];
@@ -1173,152 +1174,131 @@ void func_001F66B0(u8 *param_1, int param_2, int param_3)
     }
 }
 
-/* 0x001F71C0, 0x71C bytes. */
+/* 0x001F71C0, 0x71C bytes, matching. */
+/* one screen sprite: 0x20 bytes of tags, colour, two corners (texture, position) */
+typedef struct {
+    u8 tag[0x20];
+    u64 rgba, uv0, xyz0, uv1, xyz1, pad;
+} FadeSprite;
+typedef struct {
+    u8 head[0x1D920];
+    FadeSprite side[9][2];      /* 0x1D920 */
+    FadeSprite face[9];         /* 0x1DEC0 */
+} FadePacket;
+
+static inline void fade_box_hidden(FadeSprite *q)
+{
+    q->xyz0 = (0xFFFE00000000ULL | 0x7000) | (long long)(-0xE00 / g_70000154 + 0x8000) << 0x10;
+    q->xyz1 = (0xFFFE00000000ULL | 0x7000) | (long long)(-0xE00 / g_70000154 + 0x8000) << 0x10;
+    q->xyz0 = 0;
+    q->xyz1 = 0;
+}
+
+typedef struct { u8 head[0x2E0]; ps2ptr packet[2]; } FadeOwner;
+
+#define FADE_UV(w, k, t0, t1) { \
+    FadeSprite *m = &(w)->face[k]; \
+    m->uv0 = (t0); \
+    m->uv1 = (t1); \
+    (w)->side[k][0].uv0 = m->uv0; \
+    (w)->side[k][0].uv1 = m->uv1; \
+    (w)->side[k][1].uv0 = m->uv0; \
+    (w)->side[k][1].uv1 = m->uv1; }
+
+#pragma push
+#pragma opt_loop_invariants off
 void func_001F71C0(void)
 {
-    u8 * iStack_20;
-    int iStack_30;
-    u8 * iVar2;
-    int iVar3;
-    int iVar4;
-    int iVar5;
-    int iVar6;
-    u8 * iVar7;
-    u8 * iVar8;
-    unsigned long long uVar1;
+    FadeOwner *own;
+    FadePacket *w;
+    u64 *d;
+    int side;
+    int i;
+    u8 *st;
+    int j;
+    FadeSprite *q;
+    u64 *e;
 
-    iVar2 = g_007325B8;
-    iVar3 = 0;
-    *(u32 *)(g_007325B8) = 0;
-    iStack_20 = g_00732220;
-    *(u8 *)(g_007325B8 + 0x28) = 0;
-    *(u8 *)(g_007325B8 + 0x29) = 0;
-    *(u8 *)(g_007325B8 + 0x2A) = 0;
-    *(u8 *)(g_007325B8 + 0x2B) = 0;
-    do {
-        *(u16 *)(iVar2 + 4) = 0;
-        iVar3 = iVar3 + 3;
-        *(u16 *)(iVar2 + 0x16) = 0;
-        *(u16 *)(iVar2 + 6) = 0;
-        *(u16 *)(iVar2 + 0x18) = 0;
-        *(u16 *)(iVar2 + 8) = 0;
-        *(u16 *)(iVar2 + 0x1A) = 0;
-        iVar2 = iVar2 + 6;
-    } while (iVar3 < 9);
-    iStack_30 = 0;
-    do {
-        iVar2 = (u8 *)PS2_PTR(*(int *)(iStack_20 + 0x2E0));
-        func_001050B0(iVar2 + 0x1E220);
-        *(unsigned long long *)(iVar2 + 0x1E230) = 0x8000000044;
-        *(unsigned long long *)(iVar2 + 0x1E238) = 0x43;
-        func_001050B0(iVar2 + 0x1E190);
-        *(unsigned long long *)(iVar2 + 0x1E1A0) = 0x48;
-        *(unsigned long long *)(iVar2 + 0x1E1A8) = 0x43;
-        uVar1 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F2B);
-        func_00105A30(iVar2 + 0x1E1B0, uVar1, 1);
-        iVar5 = 0;
-        *(unsigned long long *)(iVar2 + 0x1E1D0) = 0x3F80000040404040;
-        *(unsigned long long *)(iVar2 + 0x1E1D8) = 0x3F4000003EA80000;
-        *(unsigned long long *)(iVar2 + 0x1E1E8) = 0x3F4000003EC80000;
-        *(unsigned long long *)(iVar2 + 0x1E1F8) = 0x3F6000003EA80000;
-        *(unsigned long long *)(iVar2 + 0x1E208) = 0x3F6000003EC80000;
-        *(unsigned long long *)(iVar2 + 0x1E1E0) = 0;
-        *(unsigned long long *)(iVar2 + 0x1E1F0) = 0;
-        *(unsigned long long *)(iVar2 + 0x1E200) = 0;
-        *(unsigned long long *)(iVar2 + 0x1E210) = 0;
-        iVar3 = PS2_ADDR(iVar2);
-        iVar8 = iVar2;
-        do {
-            if (iVar5 < 7) {
-                uVar1 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F0B);
-                func_001057F0(iVar8 + 0x1DEC0, uVar1, 0);
+    st = (u8 *)&*(FadeOwner *)g_007325B8;
+    own = (FadeOwner *)g_00732220;
+    *(u32 *)st = 0;
+    st[0x28] = 0;
+    st[0x29] = 0;
+    st[0x2A] = 0;
+    st[0x2B] = 0;
+    for (i = 0; i < 9; i += 3) {
+        *(u16 *)(st + 4) = 0;
+        *(u16 *)(st + 0x16) = 0;
+        *(u16 *)(st + 6) = 0;
+        *(u16 *)(st + 0x18) = 0;
+        *(u16 *)(st + 8) = 0;
+        *(u16 *)(st + 0x1A) = 0;
+        st += 6;
+    }
+    for (side = 0; side < 2; own = (FadeOwner *)((u8 *)own + 4), side++) {
+        w = (FadePacket *)PS2_PTR(own->packet[0]);
+        d = (u64 *)((u8 *)w + 0x1E220);
+        func_001050B0((u8 *)d);
+        d[2] = 0x8000000044ULL;
+        d[3] = 0x43;
+        e = (u64 *)((u8 *)w + 0x1E190);
+        func_001050B0((u8 *)e);
+        e[2] = 0x48;
+        e[3] = 0x43;
+        d = (u64 *)((u8 *)w + 0x1E1B0);
+        func_00105A30((u8 *)d, func_00106C90(*(u64 *)g_0068F0F0, 0x3F2B), 1);
+        d[4] = 0x3F80000040404040ULL;
+        {
+            float a, b, c, e;
+            a = 0.328125f;
+            b = 0.75f;
+            c = 0.390625f;
+            e = 0.875f;
+            d[5] = (u64)*(u32 *)&a | (u64)*(u32 *)&b << 32;
+            d[7] = (u64)*(u32 *)&c | (u64)*(u32 *)&b << 32;
+            d[9] = (u64)*(u32 *)&a | (u64)*(u32 *)&e << 32;
+            d[11] = (u64)*(u32 *)&c | (u64)*(u32 *)&e << 32;
+        }
+        d[6] = 0;
+        d[8] = 0;
+        d[10] = 0;
+        d[12] = 0;
+        for (i = 0; i < 9; i++) {
+            q = &w->face[i];
+            if (i < 7) {
+                func_001057F0((u8 *)q, func_00106C90(*(u64 *)g_0068F0F0, 0x3F0B), 0);
             }
             else {
-                uVar1 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3EEE);
-                func_001057F0(iVar8 + 0x1DEC0, uVar1, 0);
+                func_001057F0((u8 *)q, func_00106C90(*(u64 *)g_0068F0F0, 0x3EEE), 0);
             }
-            iVar4 = 0;
-            *(unsigned long long *)(iVar8 + 0x1DEE0) = 0x3F80000080808080;
-            *(unsigned long long *)(iVar8 + 0x1DEE8) = 0xE080808;
-            *(unsigned long long *)(iVar8 + 0x1DEF8) = 0xFF80988;
-            iVar6 = 0;
-            *(unsigned long long *)(iVar8 + 0x1DEF0) = (long long)(-0xE00 / g_70000154 + 0x8000) << 0x10 | 0xFFFE00007000;
-            *(unsigned long long *)(iVar8 + 0x1DF00) = (long long)(-0xE00 / g_70000154 + 0x8000) << 0x10 | 0xFFFE00007000;
-            *(unsigned long long *)(iVar8 + 0x1DEF0) = 0;
-            *(unsigned long long *)(iVar8 + 0x1DF00) = 0;
-            iVar7 = (u8 *)PS2_PTR(iVar3);
-            do {
-                if (iVar5 < 7) {
-                    uVar1 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F0B);
-                    func_001057F0(iVar7 + 0x1D920, uVar1, 0);
+            q->rgba = 0x3F80000080808080ULL;
+            q->uv0 = 0xE080808;
+            q->uv1 = 0xFF80988;
+            fade_box_hidden(q);
+            for (j = 0; j < 2; j++) {
+                q = &w->side[i][j];
+                if (i < 7) {
+                    func_001057F0((u8 *)q, func_00106C90(*(u64 *)g_0068F0F0, 0x3F0B), 0);
                 }
                 else {
-                    uVar1 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3EEE);
-                    func_001057F0(iVar7 + 0x1D920, uVar1, 0);
+                    func_001057F0((u8 *)q, func_00106C90(*(u64 *)g_0068F0F0, 0x3EEE), 0);
                 }
-                *(unsigned long long *)(iVar7 + 0x1D940) = (long long)(0x40 - iVar6) << 0x18 | 0x3F80000000808080;
-                *(unsigned long long *)(iVar7 + 0x1D948) = 0xE080808;
-                *(unsigned long long *)(iVar7 + 0x1D958) = 0xFF80988;
-                iVar4 = iVar4 + 1;
-                iVar6 = iVar6 + 0x20;
-                *(unsigned long long *)(iVar7 + 0x1D950) =
-                          (long long)(-0xE00 / g_70000154 + 0x8000) << 0x10 | 0xFFFE00007000;
-                *(unsigned long long *)(iVar7 + 0x1D960) =
-                          (long long)(-0xE00 / g_70000154 + 0x8000) << 0x10 | 0xFFFE00007000;
-                *(unsigned long long *)(iVar7 + 0x1D950) = 0;
-                *(unsigned long long *)(iVar7 + 0x1D960) = 0;
-                iVar7 = iVar7 + 0x50;
-            } while (iVar4 < 2);
-            iVar5 = iVar5 + 1;
-            iVar8 = iVar8 + 0x50;
-            iVar3 = iVar3 + 0xA0;
-        } while (iVar5 < 9);
-        *(unsigned long long *)(iVar2 + 0x1DEE8) = 0xE080808;
-        *(unsigned long long *)(iVar2 + 0x1DEF8) = 0xFF80988;
-        *(unsigned long long *)(iVar2 + 0x1D948) = *(unsigned long long *)(iVar2 + 0x1DEE8);
-        *(unsigned long long *)(iVar2 + 0x1D958) = *(unsigned long long *)(iVar2 + 0x1DEF8);
-        *(unsigned long long *)(iVar2 + 0x1D998) = *(unsigned long long *)(iVar2 + 0x1DEE8);
-        *(unsigned long long *)(iVar2 + 0x1D9A8) = *(unsigned long long *)(iVar2 + 0x1DEF8);
-        *(unsigned long long *)(iVar2 + 0x1DF38) = 0xE080988;
-        *(unsigned long long *)(iVar2 + 0x1DF48) = 0xFF80B08;
-        *(unsigned long long *)(iVar2 + 0x1D9E8) = *(unsigned long long *)(iVar2 + 0x1DF38);
-        *(unsigned long long *)(iVar2 + 0x1D9F8) = *(unsigned long long *)(iVar2 + 0x1DF48);
-        *(unsigned long long *)(iVar2 + 0x1DA38) = *(unsigned long long *)(iVar2 + 0x1DF38);
-        *(unsigned long long *)(iVar2 + 0x1DA48) = *(unsigned long long *)(iVar2 + 0x1DF48);
-        *(unsigned long long *)(iVar2 + 0x1DF88) = 0xE080B08;
-        *(unsigned long long *)(iVar2 + 0x1DF98) = 0xFF80C88;
-        *(unsigned long long *)(iVar2 + 0x1DA88) = *(unsigned long long *)(iVar2 + 0x1DF88);
-        *(unsigned long long *)(iVar2 + 0x1DA98) = *(unsigned long long *)(iVar2 + 0x1DF98);
-        iStack_20 = iStack_20 + 4;
-        iStack_30 = iStack_30 + 1;
-        *(unsigned long long *)(iVar2 + 0x1DAD8) = *(unsigned long long *)(iVar2 + 0x1DF88);
-        *(unsigned long long *)(iVar2 + 0x1DAE8) = *(unsigned long long *)(iVar2 + 0x1DF98);
-        *(unsigned long long *)(iVar2 + 0x1DFD8) = 0xE080988;
-        *(unsigned long long *)(iVar2 + 0x1DFE8) = 0xFF80B08;
-        *(unsigned long long *)(iVar2 + 0x1DB28) = *(unsigned long long *)(iVar2 + 0x1DFD8);
-        *(unsigned long long *)(iVar2 + 0x1DB38) = *(unsigned long long *)(iVar2 + 0x1DFE8);
-        *(unsigned long long *)(iVar2 + 0x1DB78) = *(unsigned long long *)(iVar2 + 0x1DFD8);
-        *(unsigned long long *)(iVar2 + 0x1DB88) = *(unsigned long long *)(iVar2 + 0x1DFE8);
-        *(unsigned long long *)(iVar2 + 0x1E028) = 0xE080808;
-        *(unsigned long long *)(iVar2 + 0x1E038) = 0xFF80988;
-        *(unsigned long long *)(iVar2 + 0x1DBC8) = *(unsigned long long *)(iVar2 + 0x1E028);
-        *(unsigned long long *)(iVar2 + 0x1DBD8) = *(unsigned long long *)(iVar2 + 0x1E038);
-        *(unsigned long long *)(iVar2 + 0x1DC18) = *(unsigned long long *)(iVar2 + 0x1E028);
-        *(unsigned long long *)(iVar2 + 0x1DC28) = *(unsigned long long *)(iVar2 + 0x1E038);
-        *(unsigned long long *)(iVar2 + 0x1E078) = 0xE080C88;
-        *(unsigned long long *)(iVar2 + 0x1E088) = 0xFF80E08;
-        *(unsigned long long *)(iVar2 + 0x1DC68) = *(unsigned long long *)(iVar2 + 0x1E078);
-        *(unsigned long long *)(iVar2 + 0x1DC78) = *(unsigned long long *)(iVar2 + 0x1E088);
-        *(unsigned long long *)(iVar2 + 0x1DCB8) = *(unsigned long long *)(iVar2 + 0x1E078);
-        *(unsigned long long *)(iVar2 + 0x1DCC8) = *(unsigned long long *)(iVar2 + 0x1E088);
-        *(unsigned long long *)(iVar2 + 0x1E0C8) = 0xE080E08;
-        *(unsigned long long *)(iVar2 + 0x1E0D8) = 0xFF80F88;
-        *(unsigned long long *)(iVar2 + 0x1DD08) = *(unsigned long long *)(iVar2 + 0x1E0C8);
-        *(unsigned long long *)(iVar2 + 0x1DD18) = *(unsigned long long *)(iVar2 + 0x1E0D8);
-        *(unsigned long long *)(iVar2 + 0x1DD58) = *(unsigned long long *)(iVar2 + 0x1E0C8);
-        *(unsigned long long *)(iVar2 + 0x1DD68) = *(unsigned long long *)(iVar2 + 0x1E0D8);
-    } while (iStack_30 < 2);
+                q->rgba = (long long)(0x40 - j * 0x20) << 0x18 | (0x808080 | 0x3F80000000000000ULL);
+                q->uv0 = 0xE080808;
+                q->uv1 = 0xFF80988;
+                fade_box_hidden(q);
+            }
+        }
+        FADE_UV(w, 0, 0xE080808, 0xFF80988);
+        FADE_UV(w, 1, 0xE080988, 0xFF80B08);
+        FADE_UV(w, 2, 0xE080B08, 0xFF80C88);
+        FADE_UV(w, 3, 0xE080988, 0xFF80B08);
+        FADE_UV(w, 4, 0xE080808, 0xFF80988);
+        FADE_UV(w, 5, 0xE080C88, 0xFF80E08);
+        FADE_UV(w, 6, 0xE080E08, 0xFF80F88);
+    }
 }
+#pragma pop
 
 /* Clears two of a player's quadword pairs (inlined in 0x001FA710). */
 static inline void clr_001FA710(u8 *x)

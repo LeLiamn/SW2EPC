@@ -600,7 +600,7 @@ int func_002B7C30(u8 *pack, int a1, int mode, u8 sel, u8 id, int alt)
     struct { short r[4]; u8 pad[7]; u8 alpha; } b;
     char text[0x80];
     u32 exp;
-    u32 level;
+    u8 level;
     int i;
     u8 n;
     int result, l;

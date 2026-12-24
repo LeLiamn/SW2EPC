@@ -23,6 +23,7 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 
 typedef unsigned int u32;
+typedef unsigned long long u64;
 
 
 
@@ -100,7 +101,7 @@ extern u8 g_004118A0[0x30];
 
 extern u8 g_00411B60[0x4];
 
-extern u8 g_00411FA0[0x4];
+extern u8 g_00411FA0[];
 
 extern u8 g_004120A0[0x20];
 
@@ -236,7 +237,7 @@ extern u8 g_00442030[0xC];
 
 extern u8 g_004421A4[0x400];
 
-extern u8 g_004421E0[0x4];
+extern u8 g_004421E0[];
 
 extern u8 g_004421F0[0x230];
 
@@ -324,7 +325,7 @@ extern u8 g_00669F98[0x1C];
 
 extern u8 g_0068F0F0[0x8];
 
-extern u8 g_0068F0F8[0x8];
+extern u8 g_0068F0F8[];
 
 extern u8 g_00693970[0x10];
 
@@ -440,7 +441,7 @@ extern u8 g_007993C4[0xD];
 
 extern u8 g_00799A44[0x4];
 
-extern u8 g_00799A68[0x4];
+extern u8 g_00799A68[];
 
 extern u8 g_007B9620[0x10];
 
@@ -898,322 +899,137 @@ void func_0029CC70(int param_1)
 
 
 
-/* 0x002B7320, 0x878 bytes. */
+/* 0x002B7320, 0x878 bytes, matching. */
+/* the title strip of the status pages: rank digits, two banner sprites and a shade behind them */
+typedef struct { u8 tag[0x18]; u64 tex, rgba, uv0, xyz0, uv1, xyz1; } BannerSprite;
+typedef struct { u8 tag[0x18]; u64 rgba0, xyz0, rgba1, xyz1, rgba2, xyz2, rgba3, xyz3; } BannerShade;
+typedef struct { int id[3]; } BannerIcons;
+typedef struct { int id, x; } BannerMark;
 
-int func_002B7320(int param_1, int param_2, int param_3, int param_4)
+#ifdef SW2E_PC
+#define BANNER_LEVELS1 (g_004416B0 + 0x7)
+#define BANNER_LEVELS2 (g_004416B0 + 0xE)
+#define BANNER_RGB(k) ((u64)g_004421E0[(k) * 4] | (u64)g_004421E0[(k) * 4 + 1] << 8 | (u64)g_004421E0[(k) * 4 + 2] << 0x10)
+#else
+extern u8 g_004416B7[], g_004416BE[], g_004421E1[], g_004421E2[];
+#define BANNER_LEVELS1 g_004416B7
+#define BANNER_LEVELS2 g_004416BE
+#define BANNER_RGB(k) ((u64)g_004421E0[(k) * 4] | (u64)g_004421E1[(k) * 4] << 8 | (u64)g_004421E2[(k) * 4] << 0x10)
+#endif
+#define BANNER_Y(y) ((long long)(((y) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10)
+#define BANNER_XYZ(x, y) (BANNER_Y(y) | ((long long)((x) * 0x10 + 0x7000) | 0xFFFE00000000ULL))
+#define BANNER_SPRITE(s, x0, x1, u0, u1) { \
+    ((BannerSprite *)PS2_PTR(s))->rgba = 0x3F80000080808080ULL; \
+    ((BannerSprite *)PS2_PTR(s))->uv0 = u0; \
+    ((BannerSprite *)PS2_PTR(s))->uv1 = u1; \
+    ((BannerSprite *)PS2_PTR(s))->xyz0 = BANNER_XYZ(x0, 0x3D); \
+    ((BannerSprite *)PS2_PTR(s))->xyz1 = BANNER_XYZ(x1, 0x73); }
+#define BANNER_SHADE(x0, x1) { \
+    int k = tint; \
+    u64 solid = BANNER_RGB(k) | 0x3F80000033000000ULL; \
+    u64 clear = BANNER_RGB(k) | 0x3F80000000000000ULL; \
+    shade->rgba0 = solid; \
+    shade->rgba1 = clear; \
+    shade->rgba2 = solid; \
+    shade->rgba3 = clear; \
+    shade->xyz0 = BANNER_XYZ(x0, 0x3D); \
+    shade->xyz1 = BANNER_XYZ(x1, 0x3D); \
+    shade->xyz2 = BANNER_XYZ(x0, 0x73); \
+    shade->xyz3 = BANNER_XYZ(x1, 0x73); }
+#define TEXT_WORD(o) (*(u32 *)(g_0056CCA4 + (o)))
 
+int func_002B7320(int param_1, u8 param_2, int param_3, int param_4)
 {
+    int kind;
+    int i;
+    u8 tint;
+    u64 tex;
+    int digits;
+    int x;
+    BannerShade *shade;
+    BannerIcons icons;
+    int s[2];
 
-    int aiStack_18[4];
-
-    int bVar1;
-
-    u8 * iVar4;
-
-    int iVar9;
-
-    int * piVar10;
-
-    u32 * puVar8;
-
-    u32 uStack_30;
-
-    u32 uStack_8;
-
-    u32 uVar2;
-
-    u32 uVar3;
-
-    unsigned long long uVar5;
-
-    unsigned long long uVar6;
-
-    unsigned long long uVar7;
-
-    unsigned long long unaff_s3;
-
-    u32 unaff_s6_lo;
-
-
-
-  
-
-  aiStack_18[2] = (*(u32 *)(g_004120C0 + 0x0));
-
-  aiStack_18[3] = (*(u32 *)(g_004120C0 + 0x4));
-
-  uStack_8 = (*(u32 *)(g_004120C0 + 0x8));
-
-  uVar3 = func_0035DE00(param_3);
-
-  uVar3 = uVar3 & 0xff;
-
-  (*(u32 *)(g_00799A68 + 0x0)) = 0;
-
-  uVar2 = (u32)param_2;
-
-  if (uVar3 == 2) {
-
-    func_002D2A80(0,0x10,((g_004416B0 + 0xE))[uVar2 & 0xff],1,3,0x80);
-
-    func_002D2160(0,0x10,1,0x80,param_2);
-
-    unaff_s3 = 3;
-
-    unaff_s6_lo = 2;
-
-  }
-
-  else if (uVar3 == 0) {
-
-    func_002D2A80(0,0x10,((g_004416B0 + 0x7))[uVar2 & 0xff],1,2,0x80);
-
-    func_002D1C70(0,0x10,1,0x80,param_2);
-
-    unaff_s3 = 2;
-
-    unaff_s6_lo = 1;
-
-  }
-
-  else if (uVar3 == 1) {
-
-    bVar1 = ((g_004416B0 + 0x0))[uVar2 & 0xff];
-
-    if (9 < bVar1) {
-
-      func_002D2A80(0,0x10,bVar1,1,1,0x80);
-
+    icons = *(BannerIcons *)g_004120C0;
+    kind = (u8)func_0035DE00(param_3);
+    *(u32 *)g_00799A68 = 0;
+    switch (kind) {
+    case 1:
+        if (g_004416B0[param_2] < 10) {
+            func_002D2A80(0, 0x10, g_004416B0[param_2], 1, 0, 0x80);
+            digits = 0;
+        }
+        else {
+            func_002D2A80(0, 0x10, g_004416B0[param_2], 1, 1, 0x80);
+            digits = 1;
+        }
+        tint = 0;
+        func_002D1800(0, 0x10, 1, 0x80, param_2);
+        break;
+    case 0:
+        func_002D2A80(0, 0x10, BANNER_LEVELS1[param_2], 1, 2, 0x80);
+        func_002D1C70(0, 0x10, 1, 0x80, param_2);
+        digits = 2;
+        tint = 1;
+        break;
+    case 2:
+        func_002D2A80(0, 0x10, BANNER_LEVELS2[param_2], 1, 3, 0x80);
+        func_002D2160(0, 0x10, 1, 0x80, param_2);
+        digits = 3;
+        tint = 2;
+        break;
     }
-
+    for (i = 0; i < 4; i++) {
+        func_002D67E0(i + 0x1A, ((BannerMark (*)[4])g_00411FA0)[digits][i].id, ((BannerMark (*)[4])g_00411FA0)[digits][i].x + 0x10, 0, 2, 0x80);
+    }
+    x = 0x18;
+    tex = func_00106C90(*(u64 *)g_0068F0F8, 0x3F61);
+    for (i = 0; i < 2; i++) {
+        s[i] = PS2_ADDR(func_00105860(tex, 0));
+        ((BannerSprite *)PS2_PTR(s[i]))->tex = tex;
+    }
+    if (param_4 != 0) {
+        BANNER_SPRITE(s[0], 0x110, 0xB0, 0x1D480008, 0x1D7805F8);
+        BANNER_SPRITE(s[1], 0xB0, 0, 0x1D480608, 0x1D780678);
+    }
     else {
-
-      func_002D2A80(0,0x10,bVar1,1,0,0x80);
-
+        BANNER_SPRITE(s[0], 0xE0, 0x140, 0x1D480008, 0x1D7805F8);
+        BANNER_SPRITE(s[1], 0x140, 0x200, 0x1D480608, 0x1D780678);
     }
-
-    unaff_s3 = (unsigned long long)(9 < bVar1);
-
-    unaff_s6_lo = 0;
-
-    func_002D1800(0,0x10,1,0x80,param_2);
-
-  }
-
-  iVar9 = 0;
-
-  puVar8 = (u32 *)((g_00411FA0 + 0x0) + (int)unaff_s3 * 0x20);
-
-  do {
-
-    func_002D67E0(iVar9 + 0x1a,*puVar8,puVar8[1] + 0x10,0,2,0x80);
-
-    iVar9 = iVar9 + 1;
-
-    puVar8 = puVar8 + 2;
-
-  } while (iVar9 < 4);
-
-  uStack_30 = 0x18;
-
-  uVar5 = func_00106C90((*(unsigned long long *)(g_0068F0F8 + 0x0)),0x3f61);
-
-  iVar9 = 0;
-
-  piVar10 = aiStack_18;
-
-  do {
-
-    iVar4 = func_00105860(uVar5,0);
-
-    *piVar10 = PS2_ADDR(iVar4);
-
-    iVar9 = iVar9 + 1;
-
-    *(unsigned long long *)(iVar4 + 0x18) = uVar5;
-
-    piVar10 = piVar10 + 1;
-
-  } while (iVar9 < 2);
-
-  if (param_4 == 0) {
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[0] + 0x20)) = 0x3f80000080808080;
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[0] + 0x28)) = 0x1d480008;
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[0] + 0x38)) = 0x1d7805f8;
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[0] + 0x30)) =
-
-         (long long)(-0xa30 / g_70000154 + 0x8000) << 0x10 | 0xfffe00007e00;
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[0] + 0x40)) =
-
-         (long long)(-0x6d0 / g_70000154 + 0x8000) << 0x10 | 0xfffe00008400;
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[1] + 0x20)) = 0x3f80000080808080;
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[1] + 0x28)) = 0x1d480608;
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[1] + 0x38)) = 0x1d780678;
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[1] + 0x30)) =
-
-         (long long)(-0xa30 / g_70000154 + 0x8000) << 0x10 | 0xfffe00008400;
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[1] + 0x40)) =
-
-         (long long)(-0x6d0 / g_70000154 + 0x8000) << 0x10 | 0xfffe00009000;
-
-  }
-
-  else {
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[0] + 0x20)) = 0x3f80000080808080;
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[0] + 0x28)) = 0x1d480008;
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[0] + 0x38)) = 0x1d7805f8;
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[0] + 0x30)) =
-
-         (long long)(-0xa30 / g_70000154 + 0x8000) << 0x10 | 0xfffe00008100;
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[0] + 0x40)) =
-
-         (long long)(-0x6d0 / g_70000154 + 0x8000) << 0x10 | 0xfffe00007b00;
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[1] + 0x20)) = 0x3f80000080808080;
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[1] + 0x28)) = 0x1d480608;
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[1] + 0x38)) = 0x1d780678;
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[1] + 0x30)) =
-
-         (long long)(-0xa30 / g_70000154 + 0x8000) << 0x10 | 0xfffe00007b00;
-
-    *(unsigned long long *)PS2_PTR((aiStack_18[1] + 0x40)) =
-
-         (long long)(-0x6d0 / g_70000154 + 0x8000) << 0x10 | 0xfffe00007000;
-
-  }
-
-  iVar9 = 0;
-
-  piVar10 = aiStack_18;
-
-  do {
-
-    func_00105900((unsigned char *)PS2_PTR(*piVar10),2);
-
-    iVar9 = iVar9 + 1;
-
-    piVar10 = piVar10 + 1;
-
-  } while (iVar9 < 2);
-
-  uVar5 = PS2_ADDR(func_00105620());
-
-  func_001055E0((unsigned char *)PS2_PTR(uVar5));
-
-  iVar9 = (int)uVar5;
-
-  if (param_4 == 0) {
-
-    uVar7 = (unsigned long long)U24((g_004421E0 + 0x0) + (unaff_s6_lo & 0xff) * 4) | 0x3f80000033000000;
-
-    uVar6 = (unsigned long long)U24((g_004421E0 + 0x0) + (unaff_s6_lo & 0xff) * 4) | 0x3f80000000000000;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar9) + 0x18) = uVar7;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar9) + 0x28) = uVar6;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar9) + 0x38) = uVar7;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar9) + 0x48) = uVar6;
-
-    uStack_30 = 0x158;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar9) + 0x20) = (long long)(-0xa30 / g_70000154 + 0x8000) << 0x10 | 0xfffe00009000;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar9) + 0x30) = (long long)(-0xa30 / g_70000154 + 0x8000) << 0x10 | 0xfffe00008380;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar9) + 0x40) = (long long)(-0x6d0 / g_70000154 + 0x8000) << 0x10 | 0xfffe00009000;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar9) + 0x50) = (long long)(-0x6d0 / g_70000154 + 0x8000) << 0x10 | 0xfffe00008380;
-
-  }
-
-  else {
-
-    uVar7 = (unsigned long long)U24((g_004421E0 + 0x0) + (unaff_s6_lo & 0xff) * 4) | 0x3f80000033000000;
-
-    uVar6 = (unsigned long long)U24((g_004421E0 + 0x0) + (unaff_s6_lo & 0xff) * 4) | 0x3f80000000000000;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar9) + 0x18) = uVar7;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar9) + 0x28) = uVar6;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar9) + 0x38) = uVar7;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar9) + 0x48) = uVar6;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar9) + 0x20) = (long long)(-0xa30 / g_70000154 + 0x8000) << 0x10 | 0xfffe00007000;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar9) + 0x30) = (long long)(-0xa30 / g_70000154 + 0x8000) << 0x10 | 0xfffe00007c80;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar9) + 0x40) = (long long)(-0x6d0 / g_70000154 + 0x8000) << 0x10 | 0xfffe00007000;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar9) + 0x50) = (long long)(-0x6d0 / g_70000154 + 0x8000) << 0x10 | 0xfffe00007c80;
-
-  }
-
-  func_001056C0((unsigned char *)PS2_PTR(uVar5),2);
-
-  if (param_4 == 0) {
-
-    func_002C4E40(16.0f,(char *)PS2_PTR(param_1),0x1e8,0x39,0x7a,2,0,6);
-
-  }
-
-  else {
-
-    (*(u32 *)(g_0056CCA4 + 0x0)) = 6;
-
-    (*(u32 *)(g_0056CCA4 + 0x4)) = 6;
-
-    (*(u32 *)(g_0056CCA4 + 0x8)) = 6;
-
-    (*(u32 *)(g_0056CCA4 + 0xC)) = 6;
-
-    (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000;
-
-    (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000;
-
-    func_00146B40((const unsigned char *)PS2_PTR(param_1),0x18,0x39,0x7a,0x10,2,0);
-
-    (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000;
-
-    (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000;
-
-    (*(u32 *)(g_0056CCA4 + 0x0)) = 5;
-
-    (*(u32 *)(g_0056CCA4 + 0x4)) = 5;
-
-    (*(u32 *)(g_0056CCA4 + 0x8)) = 5;
-
-    (*(u32 *)(g_0056CCA4 + 0xC)) = 5;
-
-  }
-
-  func_002D67E0(aiStack_18[uVar3 + 2],uStack_30,0x4b,0,2,0x80);
-
-  func_002D32B0(0,0x10,0x80,2,param_3,unaff_s3);
-
-  return 0;
-
+    for (i = 0; i < 2; i++) {
+        func_00105900((u8 *)PS2_PTR(s[i]), 2);
+    }
+    shade = (BannerShade *)func_00105620();
+    func_001055E0((u8 *)shade);
+    if (param_4 != 0) {
+        BANNER_SHADE(0, 0xC8);
+    }
+    else {
+        BANNER_SHADE(0x200, 0x138);
+        x = 0x158;
+    }
+    func_001056C0((u8 *)shade, 2);
+    if (param_4 != 0) {
+        TEXT_WORD(0) = 6;
+        TEXT_WORD(4) = 6;
+        TEXT_WORD(8) = 6;
+        TEXT_WORD(0xC) = 6;
+        *(float *)(g_0056CCA4 + 0x1C) = 16.0f;
+        *(float *)(g_0056CCA4 + 0x20) = 16.0f;
+        func_00146B40((const u8 *)PS2_PTR(param_1), 0x18, 0x39, 0x7A, 0x10, 2, 0);
+        *(float *)(g_0056CCA4 + 0x1C) = 16.0f;
+        *(float *)(g_0056CCA4 + 0x20) = 16.0f;
+        TEXT_WORD(0) = 5;
+        TEXT_WORD(4) = 5;
+        TEXT_WORD(8) = 5;
+        TEXT_WORD(0xC) = 5;
+    }
+    else {
+        func_002C4E40(16.0f, (char *)PS2_PTR(param_1), 0x1E8, 0x39, 0x7A, 2, 0, 6);
+    }
+    func_002D67E0(icons.id[(u8)kind], x, 0x4B, 0, 2, 0x80);
+    func_002D32B0(0, 0x10, 0x80, 2, param_3, digits);
+    return 0;
 }
 
 /* MISSING ['0x4120c0', '0x4120c4', '0x4120c8'] */

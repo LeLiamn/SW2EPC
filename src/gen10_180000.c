@@ -2360,132 +2360,63 @@ void func_00269740(int param_1)
     }
 }
 
-/* 0x00269AF0, 0x300 bytes. */
-void func_00269AF0(int param_1)
+/* 0x00269AF0, 0x300 bytes, matching. The same (0x002698A0) for player `p`'s counter in place: its line at the player's height. */
+void func_00269AF0(int p)
 {
-#ifdef SW2E_PC
-    int iVar1;
-    int iVar3;
-    int iVar4;
-    int iVar5;
-    u8 * iVar6;
-    int iVar7;
-    int iVar8;
-    unsigned long long uVar2;
-
-    iVar3 = (int)param_1 * 0x2C;
-    iVar1 = 0;
-    iVar6 = g_00732220;
-    if (((*(u32 *)g_00669F60 & 2) != 0) && (param_1 != 0)) {
-        iVar1 = 0xC0;
-    }
-    *(u32 *)(g_007325EC + iVar3) = 0;
-    *(u32 *)(g_007325F4 + iVar3) = 1;
-    *(u32 *)(g_007325F0 + iVar3) = 1;
-    *(u8 *)(g_00732612 + iVar3) = 5;
-    iVar5 = 0;
-    iVar7 = (int)param_1 * 0x1380;
-    iVar3 = (int)(((u32)((iVar1 + 0x9D) * 0x280) / 0x1E0) * 0x1C0) >> 9;
-    do {
-        iVar1 = *(int *)(iVar6 + 0x2E0) + iVar7;
-        uVar2 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3EFE);
-        func_001057F0((u8 *)PS2_PTR(iVar1 + 0x1BB20), uVar2, 0);
-        iVar4 = 0;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x1BB40) = 0x3F80000080808080;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x1BB48) = 0xB880008;
-        iVar8 = 0;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x1BB58) = 0xE080308;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x1BB50) = (long long)(iVar3 * 8 + 0x7900) << 0x10 | 0xFFFE00008980;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x1BB60) = (long long)((iVar3 + 0x13) * 8 + 0x7900) << 0x10 | 0xFFFE00008AC0;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x1BB50) = 0;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x1BB60) = 0;
-        do {
-            iVar1 = *(int *)(iVar6 + 0x2E0) + iVar7 + iVar8;
-            uVar2 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3EF1);
-            func_00105A30((u8 *)PS2_PTR(iVar1 + 0x1BB70), uVar2, 0);
-            *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x1BBA0) = 0;
-            *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x1BBB0) = 0;
-            *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x1BBC0) = 0;
-            *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x1BBD0) = 0;
-            iVar1 = *(int *)(iVar6 + 0x2E0) + iVar7 + iVar8;
-            uVar2 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3EF1);
-            func_00105A30((u8 *)PS2_PTR(iVar1 + 0x1BDC0), uVar2, 0);
-            *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x1BDF0) = 0;
-            iVar4 = iVar4 + 1;
-            *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x1BE00) = 0;
-            *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x1BE10) = 0;
-            iVar8 = iVar8 + 0x70;
-            *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x1BE20) = 0;
-        } while (iVar4 < 5);
-        iVar1 = *(int *)(iVar6 + 0x2E0) + iVar7;
-        func_001050B0((u8 *)PS2_PTR(iVar1 + 0x1BFF0));
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x1C000) = 0x8000000044;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x1C008) = 0x43;
-        iVar1 = *(int *)(iVar6 + 0x2E0) + iVar7;
-        func_001050B0((u8 *)PS2_PTR(iVar1 + 0x1BDA0));
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x1BDB0) = 0x48;
-        iVar5 = iVar5 + 1;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar1) + 0x1BDB8) = 0x43;
-        iVar6 = iVar6 + 4;
-    } while (iVar5 < 2);
-#else
-    extern u8 g_00732220_s[];
     u8 *b;
-    int off;
+    u8 *e;
+    u8 *d;
     int i;
-    u8 *o;
-    int jo;
-    int j;
-    int y;
     int add;
-    u8 *st;
+    int y;
+    u8 *r;
+    int k;
+    u8 *c;
 
-    o = g_00732220_s;
-    st = o + param_1 * 0x2C + 0x3C8;
+    r = g_00732220 + p * 0x2C + 0x3C8;
+    b = g_00732220;
     add = 0;
     if ((*(u32 *)g_00669F60 & 2) != 0)
-        add = param_1 == 0 ? 0 : 0xC0;
-    *(int *)(st + 4) = 0;
-    *(int *)(st + 0xC) = 1;
-    *(int *)(st + 8) = 1;
-    st[0x2A] = 5;
-    off = param_1 * 0x1380;
-    y = (add + 0x9D) * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+        add = p == 0 ? 0 : 0xC0;
+    *(int *)(r + 4) = 0;
+    *(int *)(r + 0xC) = 1;
+    *(int *)(r + 8) = 1;
+    r[0x2A] = 5;
+    y = add + 0x9D;
     for (i = 0; i < 2; i++) {
-        b = *(u8 **)(o + 0x2E0) + off + 0x1BB20;
-        func_001057F0(b, func_00106C90(*(u64 *)g_0068F0F0, 0x3EFE), 0);
-        *(u64 *)(b + 0x20) = 0x3F80000080808080ULL;
-        *(u64 *)(b + 0x28) = 0xB880008;
-        *(u64 *)(b + 0x38) = 0xE080308;
-        *(u64 *)(b + 0x30) = (long long)(y * 8 + 0x7900) << 16 | 0xFFFE00008980ULL;
-        *(u64 *)(b + 0x40) = (long long)((y + 0x13) * 8 + 0x7900) << 16 | 0xFFFE00008AC0ULL;
-        *(u64 *)(b + 0x30) = 0;
-        *(u64 *)(b + 0x40) = 0;
-        for (j = 0, jo = 0; j < 5; j++, jo += 0x70) {
-            b = *(u8 **)(o + 0x2E0) + off + jo + 0x1BB70;
-            func_00105A30(b, func_00106C90(*(u64 *)g_0068F0F0, 0x3EF1), 0);
-            *(u64 *)(b + 0x30) = 0;
-            *(u64 *)(b + 0x40) = 0;
-            *(u64 *)(b + 0x50) = 0;
-            *(u64 *)(b + 0x60) = 0;
-            b = *(u8 **)(o + 0x2E0) + off + jo + 0x1BDC0;
-            func_00105A30(b, func_00106C90(*(u64 *)g_0068F0F0, 0x3EF1), 0);
-            *(u64 *)(b + 0x30) = 0;
-            *(u64 *)(b + 0x40) = 0;
-            *(u64 *)(b + 0x50) = 0;
-            *(u64 *)(b + 0x60) = 0;
+        c = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + p * 0x1380) + 0x1BB20;
+        func_001057F0(c, func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3EFE), 0);
+        *(unsigned long long *)(c + 0x20) = 0x3F80000080808080;
+        *(unsigned long long *)(c + 0x28) = 0xB880008;
+        *(unsigned long long *)(c + 0x38) = 0xE080308;
+        *(unsigned long long *)(c + 0x30) = (long long)(y * 0x280 / 0x1E0 * 0x1C0 / 0x200 * 8 + 0x7900) << 16 | 0xFFFE00008980;
+        *(unsigned long long *)(c + 0x40) = (long long)((y * 0x280 / 0x1E0 * 0x1C0 / 0x200 + 0x13) * 8 + 0x7900) << 16 | 0xFFFE00008AC0;
+        *(unsigned long long *)(c + 0x30) = 0;
+        *(unsigned long long *)(c + 0x40) = 0;
+        for (k = 0; k < 5; k++) {
+            d = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + p * 0x1380) + k * 0x70 + 0x1BB70;
+            func_00105A30(d, func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3EF1), 0);
+            *(unsigned long long *)(d + 0x30) = 0;
+            *(unsigned long long *)(d + 0x40) = 0;
+            *(unsigned long long *)(d + 0x50) = 0;
+            *(unsigned long long *)(d + 0x60) = 0;
+            d = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + p * 0x1380) + k * 0x70 + 0x1BDC0;
+            func_00105A30(d, func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3EF1), 0);
+            *(unsigned long long *)(d + 0x30) = 0;
+            *(unsigned long long *)(d + 0x40) = 0;
+            *(unsigned long long *)(d + 0x50) = 0;
+            *(unsigned long long *)(d + 0x60) = 0;
         }
-        b = *(u8 **)(o + 0x2E0) + off + 0x1BFF0;
-        func_001050B0(b);
-        *(u64 *)(b + 0x10) = 0x8000000044ULL;
-        *(u64 *)(b + 0x18) = 0x43;
-        b = *(u8 **)(o + 0x2E0) + off + 0x1BDA0;
-        func_001050B0(b);
-        *(u64 *)(b + 0x10) = 0x48;
-        *(u64 *)(b + 0x18) = 0x43;
-        o += 4;
+        e = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + p * 0x1380) + 0x1BFF0;
+        func_001050B0(e);
+        *(unsigned long long *)(e + 0x10) = 0x8000000044;
+        *(unsigned long long *)(e + 0x18) = 0x43;
+        e = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + p * 0x1380) + 0x1BDA0;
+        func_001050B0(e);
+        *(unsigned long long *)(e + 0x10) = 0x48;
+        *(unsigned long long *)(e + 0x18) = 0x43;
+        b += 4;
     }
-#endif
 }
 
 /* 0x00273770, 0x1D0 bytes, matching. */
@@ -4913,59 +4844,106 @@ void func_002C7310(int x, int y, int z, int w, int h, int alpha, int layer)
         func_00105900(s[i], layer);
 }
 
-/* 0x002ADA00, 0x3D4 bytes. Sets the five distant-scenery strips up (0x1A0 bytes from 0x00793D70):
- * a VIF / GIF header, a random grey (0.625-0.875) per strip, then eight vertices (0x30 apart):
- * colour, alpha by height row (stage kind 0x13 at +2 of the stage record: 0, 0x60, 0xC; else 0x46,
- * 0x46, 9), x +-300, depth from a random offset by row, ST by row and side. */
-#define SEED (*(u32 *)PS2_PTR(0x7000015C))
-#define NEXT_RANDOM() (SEED = SEED * 0x41C64E6D + 0x3039, SEED >> 16)
+/* One corner of a scenery strip: texture place, colour, position (floats kept as they go to the VU). */
+typedef struct {
+    float s, t, q, z;
+    int r, g, b, a;
+    float x, y, zz, w;
+} StripVert;
+/* One strip packet: DMA / VIF words, GIF tag, eight corners. */
+typedef struct {
+    u32 dma[2];
+    u32 flush, unpack;
+    u64 tag, regs;
+    StripVert v[8];
+} Strip8;
+extern u8 g_00793D70[0x10];
+#define STRIP_SEED (*(u32 *)PS2_PTR(0x7000015C))
+#define STRIP_RANDOM() (STRIP_SEED = STRIP_SEED * 0x41C64E6D + 0x3039, (STRIP_SEED >> 16) & 0xFFFF)
+#define SEED STRIP_SEED
+#define NEXT_RANDOM() STRIP_RANDOM()
 
+/* 0x002ADA00, 0x3D4 bytes, matching. Sets the five distant-scenery strips up (0x1A0 bytes from 0x00793D70):
+ * a VIF / GIF header, a random grey (0.75-1.0) per strip, then eight corners: colour, alpha by height
+ * row (scenery kind 0x13 at +2 of the stage record: 0, 0x60, 0xC; else 0x46, 0x46, 9), x +-300,
+ * height by row with a random reach, ST by row and side. */
 void func_002ADA00(void)
 {
-    int stage = *(int *)PS2_PTR(0x00669DB8) == 2 ? 0x54
-              : (*(int *)PS2_PTR(0x00669DB8) == 3 ? 0x55 : *(int *)PS2_PTR(0x00669DC0));
-    short kind = *(short *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA694) + stage * 100 + 2);
-    u32 i, k, r;
+    int stage;
+    float c;
+    Strip8 *s;
+    u32 k;
+    u32 i;
+    float reach;
+    u16 kind;
 
+    if (((int *)g_00669D60)[0x16] == 2)
+        stage = ((int *)(g_00669D60 + 0x60))[*(int *)(g_00669D60 + 0x238) % 5];
+    else
+        stage = *(int *)(g_00669D60 + 0x60);
+    if (*(int *)(g_00669D60 + 0x58) == 2)
+        stage = 0x54;
+    else if (*(int *)(g_00669D60 + 0x58) == 3)
+        stage = 0x55;
+    kind = *(u16 *)((u8 *)PS2_PTR(*(u32 *)g_005BA694) + stage * 100 + 2);
     for (i = 0; i < 5; i++) {
-        u32 *s = (u32 *)PS2_PTR(0x00793D70 + i * 0x1A0);
-
-        s[0] = 0;
-        s[1] = 0;
-        s[2] = 0x11000000;
-        s[3] = 0x6C190018;
-        *(u64 *)(s + 4) = 0x303E400000008008ULL;
-        *(u64 *)(s + 6) = 0x412;
-        s[0xC] = (u32)(int)(((0.125f - (float)(NEXT_RANDOM() % 0x19) / 100.0f) + 0.75f) * 128.0f);
-        s[0xD] = (u32)(int)(((0.125f - (float)(NEXT_RANDOM() % 0x19) / 100.0f) + 0.75f) * 128.0f);
-        s[0xE] = (u32)(int)(((0.125f - (float)(NEXT_RANDOM() % 0x19) / 100.0f) + 0.75f) * 128.0f);
-        s[0xF] = 0x80;
-        r = NEXT_RANDOM();
+        s = (Strip8 *)g_00793D70 + i;
+        s->dma[0] = 0;
+        s->dma[1] = 0;
+        s->flush = 0x11000000;
+        s->unpack = 0x6C190018;
+        s->tag = 0x303E400000008008ULL;
+        s->regs = 0x412;
+        c = 0.125f - (float)(int)(STRIP_RANDOM() % 25) / 100.0f;
+        s->v[0].r = (int)(128.0f * (0.75f + c));
+        c = 0.125f - (float)(int)(STRIP_RANDOM() % 25) / 100.0f;
+        s->v[0].g = (int)(128.0f * (0.75f + c));
+        c = 0.125f - (float)(int)(STRIP_RANDOM() % 25) / 100.0f;
+        s->v[0].b = (int)(128.0f * (0.75f + c));
+        s->v[0].a = 0x80;
+        reach = (-3250.0f + (250.0f - (float)(int)(STRIP_RANDOM() % 500))) / 3.0f;
         for (k = 0; k < 8; k++) {
-            u32 *v = s + k * 0xC;
-
-            v[0xC] = s[0xC];
-            v[0xD] = s[0xD];
-            v[0xE] = s[0xE];
-            if (k < 4)
-                v[0xF] = kind == 0x13 ? 0 : 0x46;
-            else if (k < 6)
-                v[0xF] = kind == 0x13 ? 0x60 : 0x46;
-            else
-                v[0xF] = kind == 0x13 ? 0xC : 9;
-            *(float *)(v + 0x11) = (((250.0f - (float)(r % 500)) + -3250.0f) / 3.0f) * (float)(k >> 1);
-            *(float *)(v + 8) = (float)(k >> 1) * 0.33333334f;
-            if ((k & 1) == 0) {
-                v[0x10] = 0xC3960000;
-                v[9] = 0;
-            } else {
-                v[0x10] = 0x43960000;
-                v[9] = 0x3F800000;
+            s->v[k].r = s->v[0].r;
+            s->v[k].g = s->v[0].g;
+            s->v[k].b = s->v[0].b;
+            switch (k) {
+            case 0:
+            case 1:
+            case 2:
+            case 3:
+                if (kind == 0x13)
+                    s->v[k].a = 0;
+                else
+                    s->v[k].a = 0x46;
+                break;
+            case 4:
+            case 5:
+                if (kind == 0x13)
+                    s->v[k].a = 0x60;
+                else
+                    s->v[k].a = 0x46;
+                break;
+            case 6:
+            case 7:
+                if (kind == 0x13)
+                    s->v[k].a = 0xC;
+                else
+                    s->v[k].a = 9;
+                break;
             }
-            v[10] = 0x3F800000;
-            v[0xB] = 0;
-            v[0x12] = 0;
-            v[0x13] = 0x3F800000;
+            s->v[k].y = reach * (float)(int)(k / 2);
+            s->v[k].s = (float)(int)(k / 2) * (1.0f / 3.0f);
+            if (k % 2 == 0) {
+                s->v[k].x = -300.0f;
+                s->v[k].t = 0.0f;
+            } else {
+                s->v[k].x = 300.0f;
+                s->v[k].t = 1.0f;
+            }
+            s->v[k].q = 1.0f;
+            s->v[k].z = 0.0f;
+            s->v[k].zz = 0.0f;
+            s->v[k].w = 1.0f;
         }
     }
 }

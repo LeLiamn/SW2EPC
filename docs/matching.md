@@ -628,6 +628,38 @@ Drawing code:
 - A `/ 10` loop with no effect near the top of a price drawer is an inlined digit count whose result is not used.
 - Window boxes: one symbol for the box object, `const` rectangles for the layout, h, w, y, x loaded before the stores.
 
+### Rules found in the fourth 2026-12-24 pass (55.8 % -> 57.4 %)
+
+Branches and switches:
+
+- Long `if (c == A || c == B ...)` chains are switches: labels in the reverse order of the compares, bodies in address
+  order. Five Empire command functions matched this way.
+- `int ok = a; if (ok) ok = b; return ok;` and `return a && b;` give different code, and both can occur in one function.
+- `in = a || b || c; if (in)` with inlined tests gives the repeated `sltu v0,zero,v0`.
+- `a <= b` gives `slt at`, `b >= a` gives `slt v0`.
+
+Enum types:
+
+- An enum loop index keeps the entry test (`slt at,sN,v0` in place of `blez`); use it only for the loops with a variable
+  bound, and give the enum a -1 member so that GCC keeps it signed.
+- A local or a return value of an enum type keeps constants in registers and stops `x == 4 ? 0 : 1` from becoming
+  `xori/sltu`. Spilled, it takes a 16-byte slot where an int takes 4 bytes.
+
+Registers:
+
+- A hoisted pointer in too low an s-register: index everything through struct arrays (`w->set[k].small[i]`); the walking
+  pointers are then all compiler temporaries, numbered in order of use.
+- Long functions with several sections: give each section its own locals, then search the declaration order.
+- An inline accessor with a `u32` index called with an `int` loop variable blocks the strength reduction of the product.
+- Clear accumulators inside the `for` init, after the index.
+- A named local in the middle of a float expression fixes the order of the float constants.
+
+Data:
+
+- A struct of two floats with `__attribute__((aligned(8)))` is copied with `ld/sd`.
+- A partial or non-constant array initialiser gives "NULL test, byte clear loop, stores".
+- Colours: a struct of four `u8` with an initialiser, not `u8[4]`.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

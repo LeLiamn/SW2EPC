@@ -1545,273 +1545,152 @@ int func_003B8D70(int n, int v, int k)
 
 /* MISSING ['0x41cda0', '0x41cda4', '0x41cda8', '0x41cdac', '0x41cdb0', '0x41cdb4', '0x41cdb8', '0x41cdbc', '0x41cdc0', '0x41cdc4', '0x41cdc8', '0x41cdcc', '0x41cdd0', '0x41cdd4', '0x41cdd8', '0x41cddc'] */
 
-/* 0x003D96A0, 0x7F0 bytes. */
-void func_003D96A0(int param_1, int param_2)
+/* 0x003D9490, 0x3C bytes, matching. */
+static int func_003D9490(int v)
 {
-    int iVar10;
-    int iVar4;
-    int iVar7;
-    int iVar8;
-    int iVar9;
-    long long lVar3;
-    int * piVar1;
-    int * piVar11;
-    int * piVar5;
-    int * piVar6;
-    unsigned long long uVar2;
-
-  
-  piVar1 = (int *)func_003D9450();
-  iVar4 = 0;
-  piVar6 = piVar1;
-  do {
-    piVar6[0x1b] = 0;
-    iVar4 = iVar4 + 5;
-    piVar6[0x1c] = 0;
-    piVar6[0x1d] = 0;
-    piVar6[0x1e] = 0;
-    piVar6[0x1f] = 0;
-    piVar6 = piVar6 + 5;
-  } while (iVar4 < 6);
-  (piVar1 + iVar4)[0x1b] = 0;
-  if (param_1 == 0) {
-    iVar4 = 0;
-    if (0 < piVar1[0x139a]) {
-      piVar6 = piVar1;
-      do {
-        iVar9 = piVar1[0x16db];
-        iVar10 = piVar6[0x11fb];
-        iVar7 = 0;
-        if (0 < iVar9) {
-          piVar5 = piVar1;
-          do {
-            if (iVar10 == piVar5[0x153c]) break;
-            iVar7 = iVar7 + 1;
-            piVar5 = piVar5 + 1;
-          } while (iVar7 < iVar9);
-        }
-        if (iVar9 <= iVar7) {
-          if (iVar10 < 400) {
-            uVar2 = func_002F27D0(iVar10);
-            iVar9 = func_0037DAB0(uVar2);   /* kept in a1 across 0x3D9490 */
-            lVar3 = func_003D9490(iVar10);
-            if (lVar3 != 0) {
-              iVar9 = 6;
-            }
-          }
-          else {
-            iVar9 = 10;
-          }
-          iVar7 = (piVar1 + iVar9)[0x1b];
-          (piVar1 + iVar9)[0x1b] = iVar7 + 1;
-          (piVar1 + iVar9 * 0x19f)[iVar7 + 0x26] = iVar10;
-        }
-        iVar4 = iVar4 + 1;
-        piVar6 = piVar6 + 1;
-      } while (iVar4 < piVar1[0x139a]);
-    }
-  }
-  else {
-    iVar4 = 0;
-    if (0 < piVar1[0x153b]) {
-      piVar6 = piVar1;
-      do {
-        iVar9 = piVar1[0x16db];
-        iVar10 = piVar6[0x139c];
-        iVar7 = 0;
-        if (0 < iVar9) {
-          piVar5 = piVar1;
-          do {
-            if (iVar10 == piVar5[0x153c]) break;
-            iVar7 = iVar7 + 1;
-            piVar5 = piVar5 + 1;
-          } while (iVar7 < iVar9);
-        }
-        if (iVar9 <= iVar7) {
-          if (iVar10 < 400) {
-            uVar2 = func_002F27D0(iVar10);
-            iVar9 = func_0037DAB0(uVar2);
-          }
-          else {
-            iVar9 = 10;
-          }
-          iVar7 = (piVar1 + iVar9)[0x1b];
-          (piVar1 + iVar9)[0x1b] = iVar7 + 1;
-          (piVar1 + iVar9 * 0x19f)[iVar7 + 0x26] = iVar10;
-        }
-        iVar4 = iVar4 + 1;
-        piVar6 = piVar6 + 1;
-      } while (iVar4 < piVar1[0x153b]);
-    }
-  }
-  iVar4 = 0;
-  if (0 < piVar1[0x187b]) {
-    piVar6 = piVar1;
-    do {
-      iVar9 = piVar6[0x16dc];
-      if (iVar9 < 400) {
-        uVar2 = func_002F27D0(iVar9);
-        iVar10 = func_0037DAB0(uVar2);
-        lVar3 = func_003D9490(iVar9);
-        if (lVar3 != 0) {
-          iVar10 = 6;
-        }
-      }
-      else {
-        iVar10 = 10;
-      }
-      piVar5 = piVar1 + iVar10;
-      iVar8 = 0;
-      iVar7 = piVar5[0x1b];
-      if (0 < iVar7) {
-        piVar11 = piVar1 + iVar10 * 0x19f;
-        do {
-          if (iVar9 == piVar11[0x26]) break;
-          iVar8 = iVar8 + 1;
-          piVar11 = piVar11 + 1;
-        } while (iVar8 < iVar7);
-      }
-      if (iVar7 <= iVar8) {
-        iVar7 = piVar1[0x16db];
-        iVar8 = 0;
-        if (0 < iVar7) {
-          piVar11 = piVar1;
-          do {
-            if (iVar9 == piVar11[0x153c]) break;
-            iVar8 = iVar8 + 1;
-            piVar11 = piVar11 + 1;
-          } while (iVar8 < iVar7);
-        }
-        if (iVar7 <= iVar8) {
-          iVar7 = piVar5[0x1b];
-          piVar5[0x1b] = iVar7 + 1;
-          (piVar1 + iVar10 * 0x19f)[iVar7 + 0x26] = iVar9;
-        }
-      }
-      iVar4 = iVar4 + 1;
-      piVar6 = piVar6 + 1;
-    } while (iVar4 < piVar1[0x187b]);
-  }
-  iVar4 = 0;
-  do {
-    func_003EF550(piVar1 + iVar4 * 0x19f + 0x26,(piVar1 + iVar4)[0x1b]);
-    iVar4 = iVar4 + 1;
-  } while (iVar4 < 10);
-  if (param_2 < 0x19f) {
-    if (param_2 < 400) {
-      uVar2 = func_002F27D0(param_2);
-      iVar4 = func_0037DAB0(uVar2);   /* kept in a1 across 0x3D9490 */
-      lVar3 = func_003D9490(param_2);
-      if (lVar3 != 0) {
-        iVar4 = 6;
-      }
-    }
-    else {
-      iVar4 = 10;
-    }
-    piVar1[5] = iVar4;
-    iVar9 = 0;
-    if (0 < (piVar1 + iVar4)[0x1b]) {
-      piVar6 = piVar1 + iVar4 * 0x19f;
-      do {
-        if (piVar6[0x26] == param_2) {
-          piVar1[0x10] = iVar9;
-          goto LAB_003d9ad4;
-        }
-        iVar9 = iVar9 + 1;
-        piVar6 = piVar6 + 1;
-      } while (iVar9 < (piVar1 + iVar4)[0x1b]);
-      iVar4 = piVar1[5];
-      goto LAB_003d9ad8;
-    }
-  }
-  else {
-    piVar1[5] = 0;
-    if (piVar1[0x1b] < 1) {
-      piVar1[0x10] = -1;
-    }
-    else {
-      piVar1[0x10] = 0;
-    }
-  }
-LAB_003d9ad4:
-  iVar4 = piVar1[5];
-LAB_003d9ad8:
-  if (iVar4 + 4 < 0xb) {
-    *piVar1 = iVar4;
-    piVar1[1] = piVar1[5] + 1;
-    piVar1[2] = piVar1[5] + 2;
-    piVar1[3] = piVar1[5] + 3;
-    piVar1[4] = piVar1[5] + 4;
-  }
-  else {
-    iVar9 = iVar4 + -6;
-    *piVar1 = iVar4 - iVar9;
-    piVar1[1] = (piVar1[5] - iVar9) + 1;
-    piVar1[2] = (piVar1[5] - iVar9) + 2;
-    piVar1[3] = (piVar1[5] - iVar9) + 3;
-    piVar1[4] = (piVar1[5] - iVar9) + 4;
-  }
-  iVar4 = piVar1[0x10];
-  if (-1 < iVar4) {
-    iVar9 = (piVar1 + piVar1[5])[0x1b];
-    if (iVar4 + 9 < iVar9) {
-      iVar4 = 0;
-      piVar6 = piVar1;
-      do {
-        piVar6[6] = piVar1[0x10] + iVar4;
-        piVar6[0x11] = (piVar1 + piVar1[5] * 0x19f)[piVar1[0x10] + iVar4 + 0x26];
-        piVar6[7] = piVar1[0x10] + iVar4 + 1;
-        piVar6[0x12] = (piVar1 + piVar1[5] * 0x19f)[piVar1[0x10] + iVar4 + 0x27];
-        piVar6[8] = piVar1[0x10] + iVar4 + 2;
-        piVar6[0x13] = (piVar1 + piVar1[5] * 0x19f)[piVar1[0x10] + iVar4 + 0x28];
-        piVar6[9] = piVar1[0x10] + iVar4 + 3;
-        piVar6[0x14] = (piVar1 + piVar1[5] * 0x19f)[piVar1[0x10] + iVar4 + 0x29];
-        piVar6[10] = piVar1[0x10] + iVar4 + 4;
-        iVar9 = piVar1[0x10] + iVar4;
-        iVar4 = iVar4 + 5;
-        piVar6[0x15] = (piVar1 + piVar1[5] * 0x19f)[iVar9 + 0x2a];
-        piVar6 = piVar6 + 5;
-      } while (iVar4 < 10);
-    }
-    else if (iVar9 < 10) {
-      iVar4 = 0;
-      if (0 < iVar9) {
-        iVar9 = 0;
-        piVar6 = piVar1;
-        do {
-          piVar6[6] = iVar4;
-          iVar4 = iVar4 + 1;
-          iVar10 = iVar9 + 0x98;
-          iVar9 = iVar9 + 4;
-          piVar6[0x11] = *(int *)(((u8 *)piVar1 + iVar10 + piVar1[5] * 0x67c));
-          piVar6 = piVar6 + 1;
-        } while (iVar4 < (piVar1 + piVar1[5])[0x1b]);
-      }
-    }
-    else {
-      iVar9 = (iVar4 + 10) - iVar9;
-      iVar4 = 0;
-      piVar6 = piVar1;
-      do {
-        piVar6[6] = iVar4 + (piVar1[0x10] - iVar9);
-        piVar6[0x11] = (piVar1 + piVar1[5] * 0x19f)[iVar4 + (piVar1[0x10] - iVar9) + 0x26];
-        piVar6[7] = iVar4 + 1 + (piVar1[0x10] - iVar9);
-        piVar6[0x12] = (piVar1 + piVar1[5] * 0x19f)[iVar4 + (piVar1[0x10] - iVar9) + 0x27];
-        piVar6[8] = iVar4 + 2 + (piVar1[0x10] - iVar9);
-        piVar6[0x13] = (piVar1 + piVar1[5] * 0x19f)[iVar4 + (piVar1[0x10] - iVar9) + 0x28];
-        piVar6[9] = iVar4 + 3 + (piVar1[0x10] - iVar9);
-        piVar6[0x14] = (piVar1 + piVar1[5] * 0x19f)[iVar4 + (piVar1[0x10] - iVar9) + 0x29];
-        piVar6[10] = iVar4 + 4 + (piVar1[0x10] - iVar9);
-        iVar10 = iVar4 + (piVar1[0x10] - iVar9);
-        iVar4 = iVar4 + 5;
-        piVar6[0x15] = (piVar1 + piVar1[5] * 0x19f)[iVar10 + 0x2a];
-        piVar6 = piVar6 + 5;
-      } while (iVar4 <= 9);
-    }
-  }
-  return;
+    if (v == 0xD || v == 0x9F || (u32)(v - 0xA2) < 2)
+        return 1;
+    return 0;
 }
+
+#pragma push
+#pragma opt_unroll_loops on
+/* A counter up to ten. */
+typedef enum { TEN_0, TEN = 10 } Ten;
+
+/* The officer list window's record. */
+typedef struct {
+    int tab[5];                 /* the kinds shown as tabs */
+    int kind;                   /* the kind shown */
+    int row[10];                /* the lines shown: index and officer */
+    int cursor;
+    int id[10];
+    int count[11];              /* officers of each kind */
+    int list[11][0x19F];
+    int all[0x19F], nall;
+    int pad;
+    int own[0x19F], nown;       /* the player's officers */
+    int skip[0x19F], nskip;     /* officers left out */
+    int more[0x19F], nmore;     /* officers added */
+} OfficerLists;
+
+/* The kind (0-10) officer `o` is listed under. */
+#define OFFICER_KIND(k, o) \
+    if ((o) >= 400) { \
+        k = 10; \
+    } else { \
+        k = func_0037DAB0(func_002F27D0(o)); \
+        if (func_003D9490(o) != 0) \
+            k = 6; \
+    }
+
+/* 0x003D96A0, 0x7F0 bytes, matching. Sorts the officers (all of them, or the player's own with `own`) into
+ * the window's lists by kind, and shows the list of officer `sel` with the cursor on them. */
+void func_003D96A0(int own, int sel)
+{
+    OfficerLists *r;
+    int i, j, k, o, d;
+    Ten n;
+    int m;
+
+    r = (OfficerLists *)func_003D9450();
+    for (i = 0; i < 11; i++)
+        r->count[i] = 0;
+    if (own != 0) {
+        for (i = 0; i < r->nown; i++) {
+            o = r->own[i];
+            for (j = 0; j < r->nskip; j++) {
+                if (o == r->skip[j])
+                    break;
+            }
+            if (j >= r->nskip) {
+                if (o >= 400) {
+                    k = 10;
+                } else {
+                    int a = func_002F27D0(o);
+
+                    k = func_0037DAB0(a);
+                }
+                r->list[k][r->count[k]++] = o;
+            }
+        }
+    } else {
+        for (i = 0; i < r->nall; i++) {
+            o = r->all[i];
+            for (j = 0; j < r->nskip; j++) {
+                if (o == r->skip[j])
+                    break;
+            }
+            if (j >= r->nskip) {
+                OFFICER_KIND(k, o)
+                r->list[k][r->count[k]++] = o;
+            }
+        }
+    }
+    for (i = 0; i < r->nmore; i++) {
+        o = r->more[i];
+        OFFICER_KIND(k, o)
+        m = r->count[k];
+        for (j = 0; j < m; j++) {
+            if (o == r->list[k][j])
+                break;
+        }
+        if (j >= m) {
+            for (j = 0; j < r->nskip; j++) {
+                if (o == r->skip[j])
+                    break;
+            }
+            if (j >= r->nskip)
+                r->list[k][r->count[k]++] = o;
+        }
+    }
+    for (n = 0; n < TEN; n++)
+        func_003EF550(r->list[n], r->count[n]);
+    if (sel < 0x19F) {
+        OFFICER_KIND(k, sel)
+        r->kind = k;
+        for (j = 0; j < r->count[k]; j++) {
+            if (r->list[k][j] == sel) {
+                r->cursor = j;
+                break;
+            }
+        }
+    } else {
+        r->kind = 0;
+        if (r->count[r->kind] > 0)
+            r->cursor = 0;
+        else
+            r->cursor = -1;
+    }
+    if (r->kind + 4 < 11) {
+        for (i = 0; i < 5; i++)
+            r->tab[i] = r->kind + i;
+    } else {
+        d = r->kind + 4 - 10;
+        for (i = 0; i < 5; i++)
+            r->tab[i] = r->kind - d + i;
+    }
+    if (r->cursor >= 0) {
+        if (r->cursor + 9 < r->count[r->kind]) {
+            for (i = 0; i < 10; i++) {
+                r->row[i] = r->cursor + i;
+                r->id[i] = r->list[r->kind][r->cursor + i];
+            }
+        } else if (r->count[r->kind] < 10) {
+            for (i = 0; i < r->count[r->kind]; i++) {
+                r->row[i] = i;
+                r->id[i] = r->list[r->kind][i];
+            }
+        } else {
+            d = r->cursor + 10 - r->count[r->kind];
+            for (i = 0; i < 10; i++) {
+                r->row[i] = i + (r->cursor - d);
+                r->id[i] = r->list[r->kind][i + (r->cursor - d)];
+            }
+        }
+    }
+}
+#pragma pop
 
 /* 0x003F0800, 0x200 bytes, matching. */
 void func_003F0800(u8 *param_1)

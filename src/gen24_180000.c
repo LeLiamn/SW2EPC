@@ -87,6 +87,14 @@ int func_00146CA0(const unsigned char *, float);
 #else
 #define TEXT_W(scale, text) func_00146CA0(scale, text)
 #endif
+#ifndef SW2E_PC
+/* The original callers here pass the list's ends as a pointer. */
+#define SW2E_OWN_PROTO_func_0022A120
+void func_0022A120(int *, int *);
+#define LINK_LIST(l, e) func_0022A120(l, e)
+#else
+#define LINK_LIST(l, e) func_0022A120(l, PS2_ADDR(e))
+#endif
 #include "sw2e_protos.h"
 
 #define true 1
@@ -283,8 +291,6 @@ extern u8 g_004562F8[0x4];
 extern u8 g_00457B10[0x4];
 extern u8 g_00459450[0x4];
 extern u8 g_004595F0[];
-extern short g_004595F2[];
-#define g_004595F0_s ((short *)g_004595F0)
 extern u8 g_00459600[0x400];
 extern u8 g_00459720[0xE];
 extern u8 g_004599F0[0x400];
@@ -1475,89 +1481,111 @@ int func_00229E50(int list, u8 *cmp)
 
 typedef struct { u8 lo:4, hi:4; } Nib22A;
 
-/* 0x0022A200, 0x274 bytes. Links the visible cells of two node lists into the object's draw records (+0x3D0, 0x10 each: link, owner, depth float, indexes). */
-void func_0022A200(int *param_1, u8 *param_2)
-{
-    u8 *a;
-    u8 *b;
-    u8 *o;
-    u8 *cells;
-    u8 *m;
-    u8 *n;
-    u8 *prev;
-    u8 *prev2;
-    u8 *base;
-    u8 *cell;
-    u8 *rec;
-    int row;
-    u32 i, j;
-    u32 c;
-    u8 v;
-    float nf;
-    int idx;
-    int k;
+/* A node of a cell list, and the list: base cell address, first node, the nodes. */
+typedef struct {
+    u32 next, cell;
+    float depth;
+    u32 flags;
+} CellNode;
+typedef struct {
+    u32 cells, head, w8, wC;
+    CellNode nodes[1];
+} CellList;
+/* One draw record: link, owner, depth, the two nodes and the row. */
+typedef struct {
+    u32 next, owner;
+    float depth;
+    u8 a, b, row, w;
+} CellRec;
+typedef struct {
+    u32 map;
+    int count;
+    int w8;
+    u32 first;
+    int ends[2][2];
+    u8 x20[0x3B0];
+    CellRec recs[1];
+} CellDraw;
 
-    func_0022A120((int *)PS2_PTR(*(u32 *)(param_2 + 4)), PS2_ADDR(param_1 + 4));
-    func_0022A120((int *)PS2_PTR(*(u32 *)(param_2 + 8)), PS2_ADDR(param_1 + 6));
-    a = (u8 *)PS2_PTR(*(u32 *)(param_2 + 4));
-    i = 0;
-    b = (u8 *)PS2_PTR(*(u32 *)(param_2 + 8));
-    o = (u8 *)PS2_PTR(*param_1);
-    cells = (u8 *)PS2_PTR(*(u32 *)a);
-    n = (u8 *)PS2_PTR(*(u32 *)(b + 4));
-    row = *(int *)(param_2 + 0xC);
-    base = (u8 *)PS2_PTR(*(u32 *)b);
-    prev = b + 4;
-    if (n == 0)
-        return;
-    do {
+/* 0x0022A200, 0x274 bytes, matching. Links the visible cells of two node lists into the object's draw records (+0x3D0, 0x10
+ * each: link, owner, depth float, indexes). */
+void func_0022A200(int *d_, u8 *s)
+{
+    int row;
+    CellDraw *d;
+    u32 v;
+    CellNode *an;
+    CellNode *bn;
+    CellNode *m;
+    int k;
+    u8 *o;
+    float nf;
+    CellList *b;
+    CellRec *rec;
+    u32 c;
+    u8 *cells;
+    u32 *prev2;
+    u8 *base;
+    CellNode *n;
+    u32 i;
+    CellList *a;
+    u8 *cell;
+    u32 *prev;
+    u32 j;
+
+    d = (CellDraw *)d_;
+    LINK_LIST((int *)PS2_PTR(*(u32 *)(s + 4)), d_ + 4);
+    LINK_LIST((int *)PS2_PTR(*(u32 *)(s + 8)), d_ + 6);
+    a = (CellList *)PS2_PTR(*(u32 *)(s + 4));
+    o = (u8 *)PS2_PTR(d->map);
+    cells = (u8 *)PS2_PTR(a->cells);
+    b = (CellList *)PS2_PTR(*(u32 *)(s + 8));
+    row = *(int *)(s + 0xC);
+    an = a->nodes;
+    n = (CellNode *)PS2_PTR(b->head);
+    bn = b->nodes;
+    base = (u8 *)PS2_PTR(b->cells);
+    prev = &b->head;
+    for (i = 0; n != 0; i++) {
         if (i >= 9)
             return;
-        if ((*(u32 *)(n + 0xC) & 1) != 0 && (*(u32 *)(n + 0xC) & 2) == 0) {
-            n = (u8 *)PS2_PTR(*(u32 *)n);
-            *(u32 *)prev = PS2_ADDR(n);
+        if ((n->flags & 1) != 0 && (n->flags & 2) == 0) {
+            n = (CellNode *)PS2_PTR(n->next);
+            *prev = PS2_ADDR(n);
         } else {
-            c = ((*(int *)(n + 4) - *(int *)(base + 4)) / 16) & 0xFF;
+            c = (u8)((int)(n->cell - ((int *)base)[1]) / 16);
             v = (cells + row * 8)[c + 0x20];
-            nf = *(float *)(n + 8);
-            prev2 = (u8 *)PS2_PTR(*(u32 *)(param_2 + 4)) + 4;
-            m = (u8 *)PS2_PTR(*(u32 *)prev2);
-            if (m != 0) {
-                idx = (n - (b + 0x10)) / 16;
-                j = 0;
-                do {
-                    if (j >= 9)
-                        return;
-                    if ((*(u32 *)(m + 0xC) & 1) != 0 && (*(u32 *)(m + 0xC) & 2) == 0) {
-                        m = (u8 *)PS2_PTR(*(u32 *)m);
-                        *(u32 *)prev2 = PS2_ADDR(m);
-                    } else {
-                        cell = (u8 *)PS2_PTR(*(int *)(o + 0xF4)) + (*(int *)(m + 4) - *(int *)(o + 0x5C)) / 16 * 0x80 +
-                               row * 8 + c;
-                        if (*cell & 1) {
-                            k = param_1[1];
-                            param_1[1] = k + 1;
-                            rec = (u8 *)param_1 + k * 0x10 + 0x3D0;
-                            *(u32 *)(rec + 4) = PS2_ADDR(param_2);
-                            rec[0xE] = row;
-                            rec[0xC] = (m - (a + 0x10)) / 16;
-                            rec[0xD] = idx;
-                            *(float *)(rec + 8) =
-                                nf + (0.0f + *(float *)(m + 8) + 2000.0f * (float)(u32)(v + ((Nib22A *)cell)->hi));
-                            *(u32 *)rec = param_1[3];
-                            param_1[3] = PS2_ADDR(rec);
-                        }
-                        prev2 = m;
-                        m = (u8 *)PS2_PTR(*(u32 *)m);
+            nf = n->depth;
+            prev2 = &((CellList *)PS2_PTR(*(u32 *)(s + 4)))->head;
+            m = (CellNode *)PS2_PTR(*prev2);
+            for (j = 0; m != 0; j++) {
+                if (j >= 9)
+                    return;
+                if ((m->flags & 1) != 0 && (m->flags & 2) == 0) {
+                    m = (CellNode *)PS2_PTR(m->next);
+                    *prev2 = PS2_ADDR(m);
+                } else {
+                    cell = (u8 *)PS2_PTR(*(int *)(o + 0xF4)) + (int)(m->cell - *(int *)(o + 0x5C)) / 16 * 0x80 + row * 8 + c;
+                    if (*cell & 1) {
+                        k = d->count;
+                        d->count = k + 1;
+                        rec = &d->recs[k];
+                        rec->owner = PS2_ADDR(s);
+                        rec->row = row;
+                        rec->a = m - an;
+                        rec->b = n - bn;
+                        rec->depth = nf + (0.0f + m->depth + 2000.0f * (float)(v + ((Nib22A *)cell)->hi));
+                        rec->next = d->first;
+                        d->first = PS2_ADDR(rec);
                     }
-                    j++;
-                } while (m != 0);
+                    prev2 = &m->next;
+                    m = (CellNode *)PS2_PTR(m->next);
+                }
             }
-            prev = n;
-            n = (u8 *)PS2_PTR(*(u32 *)n);
+            prev = &n->next;
+            n = (CellNode *)PS2_PTR(n->next);
         }
-        i++;
-    } while (n != 0);
+    }
 }
 /* 0x0022A5E0, 0xC8 bytes, matching. The entry of the list (count at +0x1D of the record, entries of 0x10
  * bytes) nearest to point `param_2` by func_0018C3F0. */
@@ -2650,22 +2678,6 @@ void func_00383AB0(int param_1, int param_2, int param_3, int param_4, int param
   func_001ABE40((unsigned char *)PS2_PTR(param_1),0xda,param_2,param_3,0,param_4,param_5,0x80, p5, 0);
   return;
 }
-
-#pragma push
-#pragma opt_propagation off
-/* 0x00383C10, 0x30 bytes, matching. */
-void func_00383C10(u16 *param_1, int param_2)
-{
-    int y;
-    int x;
-
-  x = g_004595F0_s[param_2 * 2];
-  y = g_004595F2[param_2 * 2];
-  param_1[0] = x;
-  param_1[1] = y;
-  return;
-}
-#pragma pop
 
 /* 0x00383C40, 0x124 bytes, matching. */
 void func_00383C40(int param_1, int param_2, u8 *param_3, int param_4)

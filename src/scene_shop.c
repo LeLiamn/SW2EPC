@@ -375,7 +375,7 @@ void func_002ABFD0(u32 layout, void *data, int keeper);
 #ifndef SW2E_PC
 void func_002AC330(u32 a, u32 b, int mode, void *slots, void *states, u8 slot, u8 c);
 #elif !defined(SW2E_HAVE_002AC330)
-void func_002AC330();
+void func_002AC330(int f, int b, int kind, int *it, u8 *cnt, u8 tab, u8 cur);
 #endif
 void func_002AD0B0(u32 a, int b, u32 c, void *d, u8 e, u8 f, u8 g);
 void func_002AC7F0(u32 a, u32 b, u32 c, void *d, u8 e, u8 f);

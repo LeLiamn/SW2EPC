@@ -333,7 +333,7 @@ extern u8 g_00669F74[0x4];
 
 extern u8 g_00669F98[0x1C];
 
-extern u8 g_0068F0F0[0x8];
+extern u8 g_0068F0F0[];
 
 extern u8 g_0068F0F8[0x8];
 
@@ -2838,298 +2838,142 @@ int func_00240E70(u8 *param_1, int param_2, int param_3, int param_4)
 
 
 
-/* 0x002641B0, 0x68C bytes. */
+/* 0x002641B0, 0x68C bytes, matching. */
+typedef unsigned long long u64;
+extern u8 g_00669D60[];
+/* sprites of the challenge gauge: 0x20 bytes of tags, colour, corners (texture, position) */
+typedef struct { u8 tag[0x18]; u64 tex, rgba, uv0, xyz0, uv1, xyz1, pad; } GaugeSprite;
+typedef struct { u8 tag[0x18]; u64 tex, rgba, uv0, xyz0, uv1, xyz1, uv2, xyz2, uv3, xyz3, pad; } GaugeQuad;
+typedef struct {
+    GaugeSprite frame;
+    GaugeQuad back[5];          /* 0x050 */
+    GaugeQuad digit[5][2];      /* 0x280 */
+    GaugeSprite mark[5];        /* 0x6E0 */
+    u8 pad_870[0xB10];
+} GaugeSet;
+typedef struct { u8 head[0x1AF00]; GaugeSet set[2]; } GaugePacket;
+typedef enum { GAUGE_ZERO, GAUGE_RIGHT = 0x1E0 } GaugeX;
+typedef struct { u8 head[0x2E0]; ps2ptr packet[2]; } GaugeOwner;
+typedef struct {
+    u8 pad_00[0x10];
+    u32 shown;
+    int pad_14;
+    u32 value;                  /* 0x18 */
+    u8 pad_1c[8];
+    u8 step;                    /* 0x24 */
+    u8 pad_25[2];
+    u8 kind;                    /* 0x27 */
+} GaugeRec;
 
-void func_002641B0(int param_1, int param_2)
+#define GAUGE_Y(d) ((top * 0x280 / 0x1E0 * 0x1C0 / 0x200 + (d)) * 8 + 0x7900)
+#define GAUGE_TEX(n) func_00106C90(*(u64 *)g_0068F0F0, n)
+#define GAUGE_SET(own, p) ((GaugePacket *)PS2_PTR((own)->packet[0]))->set[p]
+#define GAUGE_X(x) ((long long)((x) * 0x10 + 0x7000))
+#define GAUGE_Z 0xFFFE00000000ULL
 
+#define gauge_quad(q) { \
+    q->rgba = 0x3F80000080808080ULL; \
+    q->uv0 = 0x80C88; \
+    q->uv1 = 0x80F08; \
+    q->uv2 = 0x3080C88; \
+    q->uv3 = 0x3080F08; \
+    q->xyz0 = GAUGE_X(x) | (0x7EB00000 | GAUGE_Z); \
+    q->xyz1 = GAUGE_X(x + 0x12) | (0x7EB00000 | GAUGE_Z); \
+    q->xyz2 = GAUGE_X(x) | (0x7F700000 | GAUGE_Z); \
+    q->xyz3 = GAUGE_X(x + 0x12) | (0x7F700000 | GAUGE_Z); }
+
+#define gauge_quad_hide(q) { \
+    q->xyz0 = 0; \
+    q->xyz1 = 0; \
+    q->xyz2 = 0; \
+    q->xyz3 = 0; }
+
+void func_002641B0(int player, int kind)
 {
+    GaugeOwner *own;
+    GaugeRec *rec;
+    GaugeSprite *f;
+    GaugeQuad *q;
+    GaugeSprite *m;
+    int y;
+    GaugeX x2;
+    int k;
+    int side;
+    u64 tex;
+    u32 v;
+    int x;
+    int top;
 
-    int iStack_20;
-
-    int iStack_40;
-
-    int iStack_50;
-
-    int iStack_60;
-
-    int iVar10;
-
-    u8 * iVar12;
-
-    int iVar13;
-
-    int iVar2;
-
-    int iVar3;
-
-    int iVar4;
-
-    u8 * iVar5;
-
-    int iVar6;
-
-    int iVar9;
-
-    unsigned long long uStack_28;
-
-    u32 uVar1;
-
-    unsigned long long uVar11;
-
-    unsigned long long uVar7;
-
-    unsigned long long uVar8;
-
-
-
-  
-
-  iVar12 = g_00732220;
-
-  iVar2 = param_1 * 0x2c;
-
-  iVar3 = 0;
-
-  if ((((*(u32 *)(g_00669F60 + 0x0)) & 2) != 0) && (param_1 != 0)) {
-
-    iVar3 = 0xc0;
-
-  }
-
-  iStack_20 = 0;
-
-  *(u8 *)(g_0073260C + iVar2) = 0;
-
-  uVar1 = *(u32 *)PS2_PTR((param_1 * 0x48 + 0x669dec));
-
-  iVar13 = param_1 * 0x1380;
-
-  *(u32 *)(g_007325F8 + iVar2) = uVar1;
-
-  *(u32 *)(g_00732600 + iVar2) = uVar1;
-
-  *(u8 *)(g_0073260F + iVar2) = param_2;
-
-  iVar3 = (int)(((u32)((iVar3 + 0x9d) * 0x280) / 0x1e0) * 0x1c0) >> 9;
-
-  do {
-
-    iVar4 = *(int *)(iVar12 + 0x2e0) + iVar13;
-
-    uVar7 = func_00106C90((*(unsigned long long *)(g_0068F0F0 + 0x0)),0x3ef2);
-
-    func_001057F0((unsigned char *)PS2_PTR(iVar4 + 0x1af00),uVar7,0);
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar4) + 0x1af20) = 0x3f80000080808080;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar4) + 0x1af28) = 0x7480008;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar4) + 0x1af38) = 0xa480388;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar4) + 0x1af30) = CONCAT44(0xfffe,(iVar3 * 8 + 0x7900) * 0x10000) | 0x8e00;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar4) + 0x1af40) = CONCAT44(0xfffe,((iVar3 + 0x18) * 8 + 0x7900) * 0x10000) | 0x8f90;
-
-    if (*(char *)(g_0073260F + iVar2) == '\x01') {
-
-      uVar7 = func_00106C90((*(unsigned long long *)(g_0068F0F0 + 0x0)),0x3f01);
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar4) + 0x1af18) = uVar7;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar4) + 0x1af28) = 0xb880808;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar4) + 0x1af38) = 0xe080a88;
-
+    own = (GaugeOwner *)g_00732220;
+    rec = (GaugeRec *)(g_00732220 + player * 0x2C + 0x3C8);
+    y = 0;
+    if (*(int *)g_00669F60 & 2) {
+        y = player == 0 ? 0 : 0xC0;
     }
-
-    else if (*(char *)(g_0073260F + iVar2) == '\x02') {
-
-      uVar7 = func_00106C90((*(unsigned long long *)(g_0068F0F0 + 0x0)),0x3eff);
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar4) + 0x1af18) = uVar7;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar4) + 0x1af28) = 0xb880308;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar4) + 0x1af38) = 0xe080588;
-
+    rec->step = 0;
+    v = *(u32 *)(g_00669D60 + player * 0x48 + 0x8C);
+    rec->shown = v;
+    rec->value = v;
+    rec->kind = kind;
+    for (side = 0; side < 2; side++, own = (GaugeOwner *)((u8 *)own + 4)) {
+        x2 = 0x1E0;
+        f = &GAUGE_SET(own, player).frame;
+        func_001057F0((u8 *)f, GAUGE_TEX(0x3EF2), 0);
+        top = y + 0x9D;
+        f->rgba = 0x3F80000080808080ULL;
+        f->uv0 = 0x7480008;
+        f->uv1 = 0xA480388;
+        f->xyz0 = (long long)GAUGE_Y(0) << 0x10 | (0x8E00 | GAUGE_Z);
+        f->xyz1 = (long long)GAUGE_Y(0x18) << 0x10 | (0x8F90 | GAUGE_Z);
+        if (rec->kind == 1) {
+            f->tex = GAUGE_TEX(0x3F01);
+            f->uv0 = 0xB880808;
+            f->uv1 = 0xE080A88;
+        }
+        else if (rec->kind == 2) {
+            f->tex = GAUGE_TEX(0x3EFF);
+            f->uv0 = 0xB880308;
+            f->uv1 = 0xE080588;
+        }
+        x2 -= 0x40;
+        x = x2;
+        if (rec->kind == 1) {
+            tex = GAUGE_TEX(0x3EF0);
+        }
+        else if (rec->kind == 2) {
+            tex = GAUGE_TEX(0x3EF0);
+        }
+        else {
+            tex = GAUGE_TEX(0x3EED);
+        }
+        for (k = 0; k < 5; k++) {
+            q = &GAUGE_SET(own, player).back[k];
+            func_00105A30((u8 *)q, tex, 0);
+            gauge_quad(q);
+            if (k < 4) {
+                gauge_quad_hide(q);
+            }
+            q = &GAUGE_SET(own, player).digit[k][0];
+            func_00105A30((u8 *)q, tex, 0);
+            gauge_quad(q);
+            gauge_quad_hide(q);
+            q = &GAUGE_SET(own, player).digit[k][1];
+            func_00105A30((u8 *)q, tex, 0);
+            gauge_quad(q);
+            gauge_quad_hide(q);
+            m = &GAUGE_SET(own, player).mark[k];
+            func_001057F0((u8 *)m, GAUGE_TEX(0x3F3B), 0);
+            m->rgba = 0x3F80000080808080ULL;
+            m->uv0 = 0x3881E88;
+            m->uv1 = 0x5481FF8;
+            m->xyz0 = GAUGE_X(x - 0x12) | ((long long)0x7E20 << 0x10 | GAUGE_Z);
+            m->xyz1 = GAUGE_X(x + 0x1E) | ((long long)0x8020 << 0x10 | GAUGE_Z);
+            m->xyz0 = 0;
+            m->xyz1 = 0;
+            x += 0xD;
+        }
     }
-
-    iVar4 = 0x1a0;
-
-    if (*(char *)(g_0073260F + iVar2) == '\x01') {
-
-      uStack_28 = func_00106C90((*(unsigned long long *)(g_0068F0F0 + 0x0)),0x3ef0);
-
-    }
-
-    else if (*(char *)(g_0073260F + iVar2) == '\x02') {
-
-      uStack_28 = func_00106C90((*(unsigned long long *)(g_0068F0F0 + 0x0)),0x3ef0);
-
-    }
-
-    else {
-
-      uStack_28 = func_00106C90((*(unsigned long long *)(g_0068F0F0 + 0x0)),0x3eed);
-
-    }
-
-    iVar10 = 0;
-
-    iStack_40 = 0;
-
-    iVar9 = 0;
-
-    iStack_50 = 0x8a00;
-
-    iStack_60 = 0;
-
-    do {
-
-      iVar5 = (u8 *)PS2_PTR(*(int *)(iVar12 + 0x2e0) + iVar13 + iStack_40);
-
-      func_00105A30(iVar5 + 0x1af50,uStack_28,0);
-
-      *(unsigned long long *)(iVar5 + 0x1af70) = 0x3f80000080808080;
-
-      *(unsigned long long *)(iVar5 + 0x1af78) = 0x80c88;
-
-      *(unsigned long long *)(iVar5 + 0x1af88) = 0x80f08;
-
-      *(unsigned long long *)(iVar5 + 0x1af98) = 0x3080c88;
-
-      *(unsigned long long *)(iVar5 + 0x1afa8) = 0x3080f08;
-
-      uVar8 = (unsigned long long)iStack_50;
-
-      *(unsigned long long *)(iVar5 + 0x1af80) = uVar8 | 0xfffe7eb00000;
-
-      uVar11 = (unsigned long long)((iVar4 + 0x12) * 0x10 + 0x7000);
-
-      *(unsigned long long *)(iVar5 + 0x1af90) = uVar11 | 0xfffe7eb00000;
-
-      *(unsigned long long *)(iVar5 + 0x1afa0) = uVar8 | 0xfffe7f700000;
-
-      *(unsigned long long *)(iVar5 + 0x1afb0) = uVar11 | 0xfffe7f700000;
-
-      if (iVar10 < 4) {
-
-        *(unsigned long long *)(iVar5 + 0x1af80) = 0;
-
-        *(unsigned long long *)(iVar5 + 0x1af90) = 0;
-
-        *(unsigned long long *)(iVar5 + 0x1afa0) = 0;
-
-        *(unsigned long long *)(iVar5 + 0x1afb0) = 0;
-
-      }
-
-      iVar5 = (u8 *)PS2_PTR(*(int *)(iVar12 + 0x2e0) + iVar13 + iVar9);
-
-      func_00105A30(iVar5 + 0x1b180,uStack_28,0);
-
-      *(unsigned long long *)(iVar5 + 0x1b1a0) = 0x3f80000080808080;
-
-      *(unsigned long long *)(iVar5 + 0x1b1a8) = 0x80c88;
-
-      *(unsigned long long *)(iVar5 + 0x1b1b8) = 0x80f08;
-
-      *(unsigned long long *)(iVar5 + 0x1b1c8) = 0x3080c88;
-
-      *(unsigned long long *)(iVar5 + 0x1b1d8) = 0x3080f08;
-
-      *(unsigned long long *)(iVar5 + 0x1b1b0) = uVar8 | 0xfffe7eb00000;
-
-      *(unsigned long long *)(iVar5 + 0x1b1c0) = uVar11 | 0xfffe7eb00000;
-
-      *(unsigned long long *)(iVar5 + 0x1b1d0) = uVar8 | 0xfffe7f700000;
-
-      *(unsigned long long *)(iVar5 + 0x1b1e0) = uVar11 | 0xfffe7f700000;
-
-      *(unsigned long long *)(iVar5 + 0x1b1b0) = 0;
-
-      *(unsigned long long *)(iVar5 + 0x1b1c0) = 0;
-
-      *(unsigned long long *)(iVar5 + 0x1b1d0) = 0;
-
-      *(unsigned long long *)(iVar5 + 0x1b1e0) = 0;
-
-      iVar5 = (u8 *)PS2_PTR(*(int *)(iVar12 + 0x2e0) + iVar13 + iVar9);
-
-      func_00105A30(iVar5 + 0x1b1f0,uStack_28,0);
-
-      *(unsigned long long *)(iVar5 + 0x1b210) = 0x3f80000080808080;
-
-      *(unsigned long long *)(iVar5 + 0x1b218) = 0x80c88;
-
-      *(unsigned long long *)(iVar5 + 0x1b228) = 0x80f08;
-
-      *(unsigned long long *)(iVar5 + 0x1b238) = 0x3080c88;
-
-      *(unsigned long long *)(iVar5 + 0x1b248) = 0x3080f08;
-
-      *(unsigned long long *)(iVar5 + 0x1b220) = uVar8 | 0xfffe7eb00000;
-
-      *(unsigned long long *)(iVar5 + 0x1b230) = uVar11 | 0xfffe7eb00000;
-
-      *(unsigned long long *)(iVar5 + 0x1b240) = uVar8 | 0xfffe7f700000;
-
-      *(unsigned long long *)(iVar5 + 0x1b250) = uVar11 | 0xfffe7f700000;
-
-      *(unsigned long long *)(iVar5 + 0x1b220) = 0;
-
-      *(unsigned long long *)(iVar5 + 0x1b230) = 0;
-
-      *(unsigned long long *)(iVar5 + 0x1b240) = 0;
-
-      *(unsigned long long *)(iVar5 + 0x1b250) = 0;
-
-      iVar5 = (u8 *)PS2_PTR(*(int *)(iVar12 + 0x2e0) + iVar13 + iStack_60);
-
-      uVar7 = func_00106C90((*(unsigned long long *)(g_0068F0F0 + 0x0)),0x3f3b);
-
-      func_001057F0(iVar5 + 0x1b5e0,uVar7,0);
-
-      iVar10 = iVar10 + 1;
-
-      *(unsigned long long *)(iVar5 + 0x1b600) = 0x3f80000080808080;
-
-      *(unsigned long long *)(iVar5 + 0x1b608) = 0x3881e88;
-
-      iVar9 = iVar9 + 0xe0;
-
-      *(unsigned long long *)(iVar5 + 0x1b618) = 0x5481ff8;
-
-      iVar6 = iVar4 + 0x1e;
-
-      *(unsigned long long *)(iVar5 + 0x1b610) = (long long)((iVar4 + -0x12) * 0x10 + 0x7000) | 0xfffe7e200000;
-
-      iVar4 = iVar4 + 0xd;
-
-      iStack_50 = iStack_50 + 0xd0;
-
-      *(unsigned long long *)(iVar5 + 0x1b620) = (long long)(iVar6 * 0x10 + 0x7000) | 0xfffe80200000;
-
-      *(unsigned long long *)(iVar5 + 0x1b610) = 0;
-
-      iStack_40 = iStack_40 + 0x70;
-
-      iStack_60 = iStack_60 + 0x50;
-
-      *(unsigned long long *)(iVar5 + 0x1b620) = 0;
-
-    } while (iVar10 < 5);
-
-    iStack_20 = iStack_20 + 1;
-
-    iVar12 = iVar12 + 4;
-
-  } while (iStack_20 < 2);
-
-  func_00263630(param_1);
-
-  return;
-
+    func_00263630(player);
 }
 
 

@@ -1499,36 +1499,6 @@ int func_00394960(void)
     return 0;
 }
 
-/* 0x00398AA0, 0x124 bytes. */
-void func_00398AA0(int param_1, int param_2, int param_3, int param_4)
-{
-    int bVar1;
-    int lVar2;
-    int uVar4;
-    int uVar5;
-    int uVar6;
-    int uVar3;
-
-    uVar6 = 0x5B;
-    uVar5 = 0x80;
-    if (*(int *)PS2_PTR((param_3 * 4 + 0x7BA8D4)) == 0) {
-        uVar5 = 0x40;
-    }
-    bVar1 = false;
-    if ((-1 < param_4) && (param_4 < 0x19F)) {
-        bVar1 = true;
-    }
-    if ((bVar1) && (lVar2 = func_002F3F20(param_4), lVar2 != 0)) {
-        uVar6 = 0x5A;
-    }
-    if ((*(u32 *)g_007BA8C4 != -1) && (*(u32 *)g_007BA8C4 == param_3)) {
-        uVar6 = 0x5C;
-    }
-    uVar3 = PS2_ADDR(func_0030D7D0());
-    uVar4 = func_00397B00(param_2 + ((g_00459B60 + 0x4))[param_3 * 2]);
-    func_001ABE40((u8 *)PS2_PTR(uVar3), uVar6, param_1 + g_00459B60[param_3 * 2], uVar4, 0, 0x98, 0x14, uVar5, 1, 0);
-}
-
 static inline int id_ok_39A880(int v)
 {
     int ok = 0;

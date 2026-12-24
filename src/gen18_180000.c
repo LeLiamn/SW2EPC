@@ -271,670 +271,341 @@ void func_003820C0(int param_1, int param_2, int param_3, int param_4, int param
     func_003B5CA0(uVar1, iVar2 + 0xA8, (int)param_3 + 8, 0, 0x80, 1);
 }
 
-/* 0x003853A0, 0x1174 bytes. */
+/* The side windows' moves (state 0x00365450: mode +0x48, boxes at +0x4C, +0x9C and +0xEC, 0x14 bytes each:
+ * from (x, y, w, h), to (x, y, w, h), alphas, steps, step). */
+typedef struct {
+    short x0, y0, w0, h0, x1, y1, w1, h1;
+    u8 a0, a1, steps, step;
+} SideMove;
+
+typedef struct {
+    u8 pad_00[0x48];
+    int mode;
+    SideMove m2[4], m3[4], m1[4];
+} SideWindows;
+
+static inline void box_from(SideMove *r, short bx, short by, short bw, short bh, u8 a0, u8 a1)
+{
+    r->x0 = bx;
+    r->y0 = by;
+    r->w0 = bw;
+    r->h0 = bh;
+    r->x1 = bx;
+    r->y1 = by;
+    r->w1 = bw;
+    r->h1 = bh;
+    r->steps = 0;
+    r->step = 0;
+    r->a0 = a0;
+    r->a1 = a1;
+}
+
+static inline void box_to(SideMove *r, short bx, short by, short bw, short bh, u8 a1, u8 steps)
+{
+    r->x1 = bx;
+    r->y1 = by;
+    r->w1 = bw;
+    r->h1 = bh;
+    r->a1 = a1;
+    r->steps = steps;
+}
+
+/* The windows' alphas and sizes by place (0 and 2 middle, 3 far, 1 front). */
+static inline int place_alpha(int i)
+{
+    int v = 0x80;
+
+    switch (i) {
+    case 0:
+        v = 0x60;
+        break;
+    case 1:
+        break;
+    case 2:
+        v = 0x60;
+        break;
+    case 3:
+        v = 0x4C;
+        break;
+    }
+    return v;
+}
+
+static inline int place_w1(int i)
+{
+    int v = 0x98;
+
+    switch (i) {
+    case 0:
+        v = 0x72;
+        break;
+    case 1:
+        break;
+    case 2:
+        v = 0x72;
+        break;
+    case 3:
+        v = 0x5B;
+        break;
+    }
+    return v;
+}
+
+static inline int place_h1(int i)
+{
+    int v = 0x30;
+
+    switch (i) {
+    case 0:
+        v = 0x24;
+        break;
+    case 1:
+        break;
+    case 2:
+        v = 0x24;
+        break;
+    case 3:
+        v = 0x1C;
+        break;
+    }
+    return v;
+}
+
+static inline int place_w2(int i)
+{
+    int v = 0xE0;
+
+    switch (i) {
+    case 0:
+        v = 0xA8;
+        break;
+    case 1:
+        break;
+    case 2:
+        v = 0xA8;
+        break;
+    case 3:
+        v = 0x86;
+        break;
+    }
+    return v;
+}
+
+static inline int place_h2(int i)
+{
+    int v = 0x28;
+
+    switch (i) {
+    case 0:
+        v = 0x1E;
+        break;
+    case 1:
+        break;
+    case 2:
+        v = 0x1E;
+        break;
+    case 3:
+        v = 0x18;
+        break;
+    }
+    return v;
+}
+
+static inline int place_w3(int i)
+{
+    int v = 0x50;
+
+    switch (i) {
+    case 0:
+        v = 0x3C;
+        break;
+    case 1:
+        break;
+    case 2:
+        v = 0x3C;
+        break;
+    case 3:
+        v = 0x30;
+        break;
+    }
+    return v;
+}
+
+static inline int place_h3(int i)
+{
+    int v = 0x20;
+
+    switch (i) {
+    case 0:
+        v = 0x18;
+        break;
+    case 1:
+        break;
+    case 2:
+        v = 0x18;
+        break;
+    case 3:
+        v = 0x13;
+        break;
+    }
+    return v;
+}
+
+extern short g_004595F0[], g_004595F2[];
+
+#pragma push
+#pragma opt_propagation off
+/* 0x00383C10, 0x30 bytes, matching. The third side window's place. */
+static void func_00383C10(u16 *p, int k)
+{
+    int y;
+    int x;
+
+    x = g_004595F0[k * 2];
+    y = g_004595F2[k * 2];
+    p[0] = x;
+    p[1] = y;
+}
+#pragma pop
+
+/* 0x003853A0, 0x1174 bytes, matching. Sets the windows' moves for mode +0x48: 4 open, 2 / 1 turn one way or
+ * the other, 3 show. */
 void func_003853A0(void)
 {
-    int zb_8[4];
-    u8 * iVar2;
-    int iVar7;
-    int iVar8;
-    int sVar6;
-    int uVar1;
-    int uVar3;
-    int uVar4;
-    int uVar5;
-    int uVar9;
+    SideWindows *s = (SideWindows *)func_00365450(), *r;
+    int i, j, d, a, b;
+    short x, y;
+    int w, h;
+    short p[4];                          /* (8 bytes reserved; the callees fill 2) */
 
-    iVar2 = (u8 *)(func_00365450());
-    iVar7 = *(int *)(iVar2 + 0x48);
-    if (iVar7 == 4) {
-        func_003B2390((short unsigned int *)(((void *)((u8 *)zb_8 + 0))), 1);
-        sVar6 = (*(short *)((u8 *)zb_8 + 2)) + -0x30;
-        *(u16 *)(iVar2 + 0x100) = (*(u16 *)((u8 *)zb_8 + 0));
-        *(short *)(iVar2 + 0x102) = (*(short *)((u8 *)zb_8 + 2));
-        *(u16 *)(iVar2 + 0x104) = 0x98;
-        *(u16 *)(iVar2 + 0x106) = 0x30;
-        *(u16 *)(iVar2 + 0x108) = (*(u16 *)((u8 *)zb_8 + 0));
-        *(short *)(iVar2 + 0x10A) = (*(short *)((u8 *)zb_8 + 2));
-        *(u16 *)(iVar2 + 0x10C) = 0x98;
-        *(u16 *)(iVar2 + 0x10E) = 0x30;
-        *(u8 *)(iVar2 + 0x112) = 0;
-        *(u8 *)(iVar2 + 0x113) = 0;
-        *(u8 *)(iVar2 + 0x110) = 0x80;
-        *(u8 *)(iVar2 + 0x111) = 0x80;
-        *(u16 *)(iVar2 + 0x108) = (*(u16 *)((u8 *)zb_8 + 0));
-        *(short *)(iVar2 + 0x10A) = (*(short *)((u8 *)zb_8 + 2)) - sVar6;
-        *(u16 *)(iVar2 + 0x10C) = 0x98;
-        *(u16 *)(iVar2 + 0x10E) = 0x30;
-        *(u8 *)(iVar2 + 0x111) = 0x80;
-        *(u8 *)(iVar2 + 0x112) = 0xF;
-        func_003B2360((short unsigned int *)(((void *)((u8 *)zb_8 + 0))), 1);
-        *(u16 *)(iVar2 + 0x60) = (*(u16 *)((u8 *)zb_8 + 0));
-        *(short *)(iVar2 + 0x62) = (*(short *)((u8 *)zb_8 + 2));
-        *(u16 *)(iVar2 + 100) = 0xE0;
-        *(u16 *)(iVar2 + 0x66) = 0x28;
-        *(u16 *)(iVar2 + 0x68) = (*(u16 *)((u8 *)zb_8 + 0));
-        *(short *)(iVar2 + 0x6A) = (*(short *)((u8 *)zb_8 + 2));
-        *(u16 *)(iVar2 + 0x6C) = 0xE0;
-        *(u16 *)(iVar2 + 0x6E) = 0x28;
-        *(u8 *)(iVar2 + 0x72) = 0;
-        *(u8 *)(iVar2 + 0x73) = 0;
-        *(u8 *)(iVar2 + 0x70) = 0x80;
-        *(u8 *)(iVar2 + 0x71) = 0x80;
-        *(u16 *)(iVar2 + 0x68) = (*(u16 *)((u8 *)zb_8 + 0));
-        *(short *)(iVar2 + 0x6A) = (*(short *)((u8 *)zb_8 + 2)) - sVar6;
-        *(u16 *)(iVar2 + 0x6C) = 0xE0;
-        *(u16 *)(iVar2 + 0x6E) = 0x28;
-        *(u8 *)(iVar2 + 0x71) = 0x80;
-        *(u8 *)(iVar2 + 0x72) = 0xF;
-        func_00383C10((short unsigned int *)(((void *)((u8 *)zb_8 + 0))), 1);
-        *(u16 *)(iVar2 + 0xB0) = (*(u16 *)((u8 *)zb_8 + 0));
-        *(short *)(iVar2 + 0xB2) = (*(short *)((u8 *)zb_8 + 2));
-        *(u16 *)(iVar2 + 0xB4) = 0x50;
-        *(u16 *)(iVar2 + 0xB6) = 0x20;
-        *(u16 *)(iVar2 + 0xB8) = (*(u16 *)((u8 *)zb_8 + 0));
-        *(short *)(iVar2 + 0xBA) = (*(short *)((u8 *)zb_8 + 2));
-        *(u16 *)(iVar2 + 0xBC) = 0x50;
-        *(u16 *)(iVar2 + 0xBE) = 0x20;
-        *(u8 *)(iVar2 + 0xC2) = 0;
-        *(u8 *)(iVar2 + 0xC3) = 0;
-        *(u8 *)(iVar2 + 0xC0) = 0x80;
-        *(u8 *)(iVar2 + 0xC1) = 0x80;
-        *(u16 *)(iVar2 + 0xB8) = (*(u16 *)((u8 *)zb_8 + 0));
-        *(short *)(iVar2 + 0xBA) = (*(short *)((u8 *)zb_8 + 2)) - sVar6;
-        *(u16 *)(iVar2 + 0xBC) = 0x50;
-        *(u16 *)(iVar2 + 0xBE) = 0x20;
-        *(u8 *)(iVar2 + 0xC1) = 0x80;
-        *(u8 *)(iVar2 + 0xC2) = 0xF;
-    }
-    else if (iVar7 == 2) {
-        iVar7 = 0;
-        do {
-            if (iVar7 == 0) {
-                iVar8 = 0;
-            }
-            else {
-                iVar8 = iVar7 + -1;
-            }
-            uVar5 = 0x80;
-            if (iVar8 == 3) {
-                uVar5 = 0x4C;
-            }
-            else if (iVar8 == 2) {
-                uVar5 = 0x60;
-            }
-            else if ((iVar8 != 1) && (iVar8 == 0)) {
-                uVar5 = 0x60;
-            }
-            uVar9 = 0x80;
-            if (iVar7 == 3) {
-                uVar9 = 0x4C;
-            }
-            else if (iVar7 == 2) {
-                uVar9 = 0x60;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar9 = 0x60;
-            }
-            func_003B2390((short unsigned int *)(((void *)((u8 *)zb_8 + 0))), iVar8);
-            uVar4 = 0x98;
-            if (iVar8 == 3) {
-                uVar4 = 0x5B;
-            }
-            else if (iVar8 == 2) {
-                uVar4 = 0x72;
-            }
-            else if ((iVar8 != 1) && (iVar8 == 0)) {
-                uVar4 = 0x72;
-            }
-            uVar3 = 0x30;
-            if (iVar8 == 3) {
-                uVar3 = 0x1C;
-            }
-            else if (iVar8 == 2) {
-                uVar3 = 0x24;
-            }
-            else if ((iVar8 != 1) && (iVar8 == 0)) {
-                uVar3 = 0x24;
-            }
-            *(u16 *)(iVar2 + 0xEC) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0xEE) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0xF0) = uVar4;
-            *(u16 *)(iVar2 + 0xF2) = uVar3;
-            *(u16 *)(iVar2 + 0xF4) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0xF6) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0xF8) = uVar4;
-            *(u16 *)(iVar2 + 0xFA) = uVar3;
-            *(u8 *)(iVar2 + 0xFE) = 0;
-            *(u8 *)(iVar2 + 0xFF) = 0;
-            uVar1 = uVar5;
-            if (iVar7 == 0) {
-                uVar1 = 0;
-            }
-            *(u8 *)(iVar2 + 0xFC) = uVar1;
-            uVar1 = uVar5;
-            if (iVar7 == 0) {
-                uVar1 = 0;
-            }
-            *(u8 *)(iVar2 + 0xFD) = uVar1;
-            func_003B2390((short unsigned int *)(((void *)((u8 *)zb_8 + 0))), iVar7);
-            uVar4 = 0x98;
-            if (iVar7 == 3) {
-                uVar4 = 0x5B;
-            }
-            else if (iVar7 == 2) {
-                uVar4 = 0x72;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar4 = 0x72;
-            }
-            uVar3 = 0x30;
-            if (iVar7 == 3) {
-                uVar3 = 0x1C;
-            }
-            else if (iVar7 == 2) {
-                uVar3 = 0x24;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar3 = 0x24;
-            }
-            *(u16 *)(iVar2 + 0xF4) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0xF6) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0xF8) = uVar4;
-            *(u16 *)(iVar2 + 0xFA) = uVar3;
-            *(u8 *)(iVar2 + 0xFD) = uVar9;
-            *(u8 *)(iVar2 + 0xFE) = 0xF;
-            func_003B2360((short unsigned int *)(((void *)((u8 *)zb_8 + 0))), iVar8);
-            uVar4 = 0xE0;
-            if (iVar8 == 3) {
-                uVar4 = 0x86;
-            }
-            else if (iVar8 == 2) {
-                uVar4 = 0xA8;
-            }
-            else if ((iVar8 != 1) && (iVar8 == 0)) {
-                uVar4 = 0xA8;
-            }
-            uVar3 = 0x28;
-            if (iVar8 == 3) {
-                uVar3 = 0x18;
-            }
-            else if (iVar8 == 2) {
-                uVar3 = 0x1E;
-            }
-            else if ((iVar8 != 1) && (iVar8 == 0)) {
-                uVar3 = 0x1E;
-            }
-            *(u16 *)(iVar2 + 0x4C) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0x4E) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0x50) = uVar4;
-            *(u16 *)(iVar2 + 0x52) = uVar3;
-            *(u16 *)(iVar2 + 0x54) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0x56) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0x58) = uVar4;
-            *(u16 *)(iVar2 + 0x5A) = uVar3;
-            *(u8 *)(iVar2 + 0x5E) = 0;
-            *(u8 *)(iVar2 + 0x5F) = 0;
-            uVar1 = uVar5;
-            if (iVar7 == 0) {
-                uVar1 = 0;
-            }
-            *(u8 *)(iVar2 + 0x5C) = uVar1;
-            uVar1 = uVar5;
-            if (iVar7 == 0) {
-                uVar1 = 0;
-            }
-            *(u8 *)(iVar2 + 0x5D) = uVar1;
-            func_003B2360((short unsigned int *)(((void *)((u8 *)zb_8 + 0))), iVar7);
-            uVar4 = 0xE0;
-            if (iVar7 == 3) {
-                uVar4 = 0x86;
-            }
-            else if (iVar7 == 2) {
-                uVar4 = 0xA8;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar4 = 0xA8;
-            }
-            uVar3 = 0x28;
-            if (iVar7 == 3) {
-                uVar3 = 0x18;
-            }
-            else if (iVar7 == 2) {
-                uVar3 = 0x1E;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar3 = 0x1E;
-            }
-            *(u16 *)(iVar2 + 0x54) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0x56) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0x58) = uVar4;
-            *(u16 *)(iVar2 + 0x5A) = uVar3;
-            *(u8 *)(iVar2 + 0x5D) = uVar9;
-            *(u8 *)(iVar2 + 0x5E) = 0xF;
-            func_00383C10((short unsigned int *)(((void *)((u8 *)zb_8 + 0))), iVar8);
-            uVar4 = 0x50;
-            if (iVar8 == 3) {
-                uVar4 = 0x30;
-            }
-            else if (iVar8 == 2) {
-                uVar4 = 0x3C;
-            }
-            else if ((iVar8 != 1) && (iVar8 == 0)) {
-                uVar4 = 0x3C;
-            }
-            uVar3 = 0x20;
-            if (iVar8 == 3) {
-                uVar3 = 0x13;
-            }
-            else if (iVar8 == 2) {
-                uVar3 = 0x18;
-            }
-            else if ((iVar8 != 1) && (iVar8 == 0)) {
-                uVar3 = 0x18;
-            }
-            *(u16 *)(iVar2 + 0x9C) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0x9E) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0xA0) = uVar4;
-            *(u16 *)(iVar2 + 0xA2) = uVar3;
-            *(u16 *)(iVar2 + 0xA4) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0xA6) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0xA8) = uVar4;
-            *(u16 *)(iVar2 + 0xAA) = uVar3;
-            *(u8 *)(iVar2 + 0xAE) = 0;
-            *(u8 *)(iVar2 + 0xAF) = 0;
-            uVar1 = uVar5;
-            if (iVar7 == 0) {
-                uVar1 = 0;
-            }
-            *(u8 *)(iVar2 + 0xAC) = uVar1;
-            if (iVar7 == 0) {
-                uVar5 = 0;
-            }
-            *(u8 *)(iVar2 + 0xAD) = uVar5;
-            func_00383C10((short unsigned int *)(((void *)((u8 *)zb_8 + 0))), iVar7);
-            uVar4 = 0x50;
-            if (iVar7 == 3) {
-                uVar4 = 0x30;
-            }
-            else if (iVar7 == 2) {
-                uVar4 = 0x3C;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar4 = 0x3C;
-            }
-            uVar3 = 0x20;
-            if (iVar7 == 3) {
-                uVar3 = 0x13;
-            }
-            else if (iVar7 == 2) {
-                uVar3 = 0x18;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar3 = 0x18;
-            }
-            *(u16 *)(iVar2 + 0xA4) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0xA6) = (*(short *)((u8 *)zb_8 + 2));
-            iVar7 = iVar7 + 1;
-            *(u16 *)(iVar2 + 0xA8) = uVar4;
-            *(u16 *)(iVar2 + 0xAA) = uVar3;
-            *(u8 *)(iVar2 + 0xAD) = uVar9;
-            *(u8 *)(iVar2 + 0xAE) = 0xF;
-            iVar2 = iVar2 + 0x14;
-        } while (iVar7 < 4);
-    }
-    else if (iVar7 == 1) {
-        iVar7 = 0;
-        do {
-            iVar8 = 3;
-            if (iVar7 != 3) {
-                iVar8 = iVar7 + 1;
-            }
-            uVar5 = 0x80;
-            if (iVar8 == 3) {
-                uVar5 = 0x4C;
-            }
-            else if (iVar8 == 2) {
-                uVar5 = 0x60;
-            }
-            else if ((iVar8 != 1) && (iVar8 == 0)) {
-                uVar5 = 0x60;
-            }
-            uVar9 = 0x80;
-            if (iVar7 == 3) {
-                uVar9 = 0x4C;
-            }
-            else if (iVar7 == 2) {
-                uVar9 = 0x60;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar9 = 0x60;
-            }
-            func_003B2390((short unsigned int *)(((void *)((u8 *)zb_8 + 0))), iVar8);
-            uVar4 = 0x98;
-            if (iVar8 == 3) {
-                uVar4 = 0x5B;
-            }
-            else if (iVar8 == 2) {
-                uVar4 = 0x72;
-            }
-            else if ((iVar8 != 1) && (iVar8 == 0)) {
-                uVar4 = 0x72;
-            }
-            uVar3 = 0x30;
-            if (iVar8 == 3) {
-                uVar3 = 0x1C;
-            }
-            else if (iVar8 == 2) {
-                uVar3 = 0x24;
-            }
-            else if ((iVar8 != 1) && (iVar8 == 0)) {
-                uVar3 = 0x24;
-            }
-            *(u16 *)(iVar2 + 0xEC) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0xEE) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0xF0) = uVar4;
-            *(u16 *)(iVar2 + 0xF2) = uVar3;
-            *(u16 *)(iVar2 + 0xF4) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0xF6) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0xF8) = uVar4;
-            *(u16 *)(iVar2 + 0xFA) = uVar3;
-            *(u8 *)(iVar2 + 0xFE) = 0;
-            *(u8 *)(iVar2 + 0xFF) = 0;
-            uVar1 = uVar5;
-            if (iVar7 == 3) {
-                uVar1 = 0;
-            }
-            *(u8 *)(iVar2 + 0xFC) = uVar1;
-            uVar1 = uVar5;
-            if (iVar7 == 3) {
-                uVar1 = 0;
-            }
-            *(u8 *)(iVar2 + 0xFD) = uVar1;
-            func_003B2390((short unsigned int *)(((void *)((u8 *)zb_8 + 0))), iVar7);
-            uVar4 = 0x98;
-            if (iVar7 == 3) {
-                uVar4 = 0x5B;
-            }
-            else if (iVar7 == 2) {
-                uVar4 = 0x72;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar4 = 0x72;
-            }
-            uVar3 = 0x30;
-            if (iVar7 == 3) {
-                uVar3 = 0x1C;
-            }
-            else if (iVar7 == 2) {
-                uVar3 = 0x24;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar3 = 0x24;
-            }
-            *(u16 *)(iVar2 + 0xF4) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0xF6) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0xF8) = uVar4;
-            *(u16 *)(iVar2 + 0xFA) = uVar3;
-            *(u8 *)(iVar2 + 0xFD) = uVar9;
-            *(u8 *)(iVar2 + 0xFE) = 0xF;
-            func_003B2360((short unsigned int *)(((void *)((u8 *)zb_8 + 0))), iVar8);
-            uVar4 = 0xE0;
-            if (iVar8 == 3) {
-                uVar4 = 0x86;
-            }
-            else if (iVar8 == 2) {
-                uVar4 = 0xA8;
-            }
-            else if ((iVar8 != 1) && (iVar8 == 0)) {
-                uVar4 = 0xA8;
-            }
-            uVar3 = 0x28;
-            if (iVar8 == 3) {
-                uVar3 = 0x18;
-            }
-            else if (iVar8 == 2) {
-                uVar3 = 0x1E;
-            }
-            else if ((iVar8 != 1) && (iVar8 == 0)) {
-                uVar3 = 0x1E;
-            }
-            *(u16 *)(iVar2 + 0x4C) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0x4E) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0x50) = uVar4;
-            *(u16 *)(iVar2 + 0x52) = uVar3;
-            *(u16 *)(iVar2 + 0x54) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0x56) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0x58) = uVar4;
-            *(u16 *)(iVar2 + 0x5A) = uVar3;
-            *(u8 *)(iVar2 + 0x5E) = 0;
-            *(u8 *)(iVar2 + 0x5F) = 0;
-            *(u8 *)(iVar2 + 0x5C) = uVar5;
-            *(u8 *)(iVar2 + 0x5D) = uVar5;
-            func_003B2360((short unsigned int *)(((void *)((u8 *)zb_8 + 0))), iVar7);
-            uVar4 = 0xE0;
-            if (iVar7 == 3) {
-                uVar4 = 0x86;
-            }
-            else if (iVar7 == 2) {
-                uVar4 = 0xA8;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar4 = 0xA8;
-            }
-            uVar3 = 0x28;
-            if (iVar7 == 3) {
-                uVar3 = 0x18;
-            }
-            else if (iVar7 == 2) {
-                uVar3 = 0x1E;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar3 = 0x1E;
-            }
-            *(u16 *)(iVar2 + 0x54) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0x56) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0x58) = uVar4;
-            *(u16 *)(iVar2 + 0x5A) = uVar3;
-            *(u8 *)(iVar2 + 0x5D) = uVar9;
-            *(u8 *)(iVar2 + 0x5E) = 0xF;
-            func_00383C10((short unsigned int *)(((void *)((u8 *)zb_8 + 0))), iVar8);
-            uVar4 = 0x50;
-            if (iVar8 == 3) {
-                uVar4 = 0x30;
-            }
-            else if (iVar8 == 2) {
-                uVar4 = 0x3C;
-            }
-            else if ((iVar8 != 1) && (iVar8 == 0)) {
-                uVar4 = 0x3C;
-            }
-            uVar3 = 0x20;
-            if (iVar8 == 3) {
-                uVar3 = 0x13;
-            }
-            else if (iVar8 == 2) {
-                uVar3 = 0x18;
-            }
-            else if ((iVar8 != 1) && (iVar8 == 0)) {
-                uVar3 = 0x18;
-            }
-            *(u16 *)(iVar2 + 0x9C) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0x9E) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0xA0) = uVar4;
-            *(u16 *)(iVar2 + 0xA2) = uVar3;
-            *(u16 *)(iVar2 + 0xA4) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0xA6) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0xA8) = uVar4;
-            *(u16 *)(iVar2 + 0xAA) = uVar3;
-            *(u8 *)(iVar2 + 0xAE) = 0;
-            *(u8 *)(iVar2 + 0xAF) = 0;
-            *(u8 *)(iVar2 + 0xAC) = uVar5;
-            *(u8 *)(iVar2 + 0xAD) = uVar5;
-            func_00383C10((short unsigned int *)(((void *)((u8 *)zb_8 + 0))), iVar7);
-            uVar4 = 0x50;
-            if (iVar7 == 3) {
-                uVar4 = 0x30;
-            }
-            else if (iVar7 == 2) {
-                uVar4 = 0x3C;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar4 = 0x3C;
-            }
-            uVar3 = 0x20;
-            if (iVar7 == 3) {
-                uVar3 = 0x13;
-            }
-            else if (iVar7 == 2) {
-                uVar3 = 0x18;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar3 = 0x18;
-            }
-            *(u16 *)(iVar2 + 0xA4) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0xA6) = (*(short *)((u8 *)zb_8 + 2));
-            iVar7 = iVar7 + 1;
-            *(u16 *)(iVar2 + 0xA8) = uVar4;
-            *(u16 *)(iVar2 + 0xAA) = uVar3;
-            *(u8 *)(iVar2 + 0xAD) = uVar9;
-            *(u8 *)(iVar2 + 0xAE) = 0xF;
-            iVar2 = iVar2 + 0x14;
-        } while (iVar7 < 4);
-    }
-    else if (iVar7 == 3) {
-        iVar7 = 0;
-        do {
-            uVar5 = 0x80;
-            if (iVar7 == 3) {
-                uVar5 = 0x4C;
-            }
-            else if (iVar7 == 2) {
-                uVar5 = 0x60;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar5 = 0x60;
-            }
-            func_003B2390((short unsigned int *)(((void *)((u8 *)zb_8 + 0))), iVar7);
-            uVar4 = 0x98;
-            if (iVar7 == 3) {
-                uVar4 = 0x5B;
-            }
-            else if (iVar7 == 2) {
-                uVar4 = 0x72;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar4 = 0x72;
-            }
-            uVar3 = 0x30;
-            if (iVar7 == 3) {
-                uVar3 = 0x1C;
-            }
-            else if (iVar7 == 2) {
-                uVar3 = 0x24;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar3 = 0x24;
-            }
-            *(u16 *)(iVar2 + 0xEC) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0xEE) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0xF0) = uVar4;
-            *(u16 *)(iVar2 + 0xF2) = uVar3;
-            *(u16 *)(iVar2 + 0xF4) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0xF6) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0xF8) = uVar4;
-            *(u16 *)(iVar2 + 0xFA) = uVar3;
-            *(u8 *)(iVar2 + 0xFE) = 0;
-            *(u8 *)(iVar2 + 0xFF) = 0;
-            *(u8 *)(iVar2 + 0xFC) = 0;
-            *(u8 *)(iVar2 + 0xFD) = 0;
-            *(u16 *)(iVar2 + 0xF4) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0xF6) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0xF8) = uVar4;
-            *(u16 *)(iVar2 + 0xFA) = uVar3;
-            *(u8 *)(iVar2 + 0xFD) = uVar5;
-            *(u8 *)(iVar2 + 0xFE) = 0;
-            func_003B2360((short unsigned int *)(((void *)((u8 *)zb_8 + 0))), iVar7);
-            uVar4 = 0xE0;
-            if (iVar7 == 3) {
-                uVar4 = 0x86;
-            }
-            else if (iVar7 == 2) {
-                uVar4 = 0xA8;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar4 = 0xA8;
-            }
-            uVar3 = 0x28;
-            if (iVar7 == 3) {
-                uVar3 = 0x18;
-            }
-            else if (iVar7 == 2) {
-                uVar3 = 0x1E;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar3 = 0x1E;
-            }
-            *(u16 *)(iVar2 + 0x4C) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0x4E) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0x50) = uVar4;
-            *(u16 *)(iVar2 + 0x52) = uVar3;
-            *(u16 *)(iVar2 + 0x54) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0x56) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0x58) = uVar4;
-            *(u16 *)(iVar2 + 0x5A) = uVar3;
-            *(u8 *)(iVar2 + 0x5E) = 0;
-            *(u8 *)(iVar2 + 0x5F) = 0;
-            *(u8 *)(iVar2 + 0x5C) = 0;
-            *(u8 *)(iVar2 + 0x5D) = 0;
-            *(u16 *)(iVar2 + 0x54) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0x56) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0x58) = uVar4;
-            *(u16 *)(iVar2 + 0x5A) = uVar3;
-            *(u8 *)(iVar2 + 0x5D) = uVar5;
-            *(u8 *)(iVar2 + 0x5E) = 0;
-            func_00383C10((short unsigned int *)(((void *)((u8 *)zb_8 + 0))), iVar7);
-            uVar4 = 0x50;
-            if (iVar7 == 3) {
-                uVar4 = 0x30;
-            }
-            else if (iVar7 == 2) {
-                uVar4 = 0x3C;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar4 = 0x3C;
-            }
-            uVar3 = 0x20;
-            if (iVar7 == 3) {
-                uVar3 = 0x13;
-            }
-            else if (iVar7 == 2) {
-                uVar3 = 0x18;
-            }
-            else if ((iVar7 != 1) && (iVar7 == 0)) {
-                uVar3 = 0x18;
-            }
-            *(u16 *)(iVar2 + 0x9C) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0x9E) = (*(short *)((u8 *)zb_8 + 2));
-            iVar7 = iVar7 + 1;
-            *(u16 *)(iVar2 + 0xA0) = uVar4;
-            *(u16 *)(iVar2 + 0xA2) = uVar3;
-            *(u16 *)(iVar2 + 0xA4) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0xA6) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0xA8) = uVar4;
-            *(u16 *)(iVar2 + 0xAA) = uVar3;
-            *(u8 *)(iVar2 + 0xAE) = 0;
-            *(u8 *)(iVar2 + 0xAF) = 0;
-            *(u8 *)(iVar2 + 0xAC) = 0;
-            *(u8 *)(iVar2 + 0xAD) = 0;
-            *(u16 *)(iVar2 + 0xA4) = (*(u16 *)((u8 *)zb_8 + 0));
-            *(short *)(iVar2 + 0xA6) = (*(short *)((u8 *)zb_8 + 2));
-            *(u16 *)(iVar2 + 0xA8) = uVar4;
-            *(u16 *)(iVar2 + 0xAA) = uVar3;
-            *(u8 *)(iVar2 + 0xAD) = uVar5;
-            *(u8 *)(iVar2 + 0xAE) = 0;
-            iVar2 = iVar2 + 0x14;
-        } while (iVar7 < 4);
+    switch (s->mode) {
+    case 3:
+        for (i = 0, r = s; i < 4; i++, r = (SideWindows *)((u8 *)r + 0x14)) {
+            a = place_alpha(i);
+            func_003B2390((unsigned short *)p, i);
+            x = p[0];
+            y = p[1];
+            w = place_w1(i);
+            h = place_h1(i);
+            box_from(r->m1, x, y, w, h, 0, 0);
+            box_to(r->m1, x, y, w, h, a, 0);
+            func_003B2360((unsigned short *)p, i);
+            x = p[0];
+            y = p[1];
+            w = place_w2(i);
+            h = place_h2(i);
+            box_from(r->m2, x, y, w, h, 0, 0);
+            box_to(r->m2, x, y, w, h, a, 0);
+            func_00383C10((unsigned short *)p, i);
+            x = p[0];
+            y = p[1];
+            w = place_w3(i);
+            h = place_h3(i);
+            box_from(r->m3, x, y, w, h, 0, 0);
+            box_to(r->m3, x, y, w, h, a, 0);
+        }
+        break;
+    case 1:
+        for (i = 0, r = s; i < 4; i++, r = (SideWindows *)((u8 *)r + 0x14)) {
+            j = i == 3 ? 3 : i + 1;
+            a = place_alpha(j);
+            b = place_alpha(i);
+            func_003B2390((unsigned short *)p, j);
+            x = p[0];
+            y = p[1];
+            w = place_w1(j);
+            h = place_h1(j);
+            box_from(r->m1, x, y, w, h, i == 3 ? 0 : (u8)a, i == 3 ? 0 : (u8)a);
+            func_003B2390((unsigned short *)p, i);
+            x = p[0];
+            y = p[1];
+            w = place_w1(i);
+            h = place_h1(i);
+            box_to(r->m1, x, y, w, h, b, 0xF);
+            func_003B2360((unsigned short *)p, j);
+            x = p[0];
+            y = p[1];
+            w = place_w2(j);
+            h = place_h2(j);
+            box_from(r->m2, x, y, w, h, a, a);
+            func_003B2360((unsigned short *)p, i);
+            x = p[0];
+            y = p[1];
+            w = place_w2(i);
+            h = place_h2(i);
+            box_to(r->m2, x, y, w, h, b, 0xF);
+            func_00383C10((unsigned short *)p, j);
+            x = p[0];
+            y = p[1];
+            w = place_w3(j);
+            h = place_h3(j);
+            box_from(r->m3, x, y, w, h, a, a);
+            func_00383C10((unsigned short *)p, i);
+            x = p[0];
+            y = p[1];
+            w = place_w3(i);
+            h = place_h3(i);
+            box_to(r->m3, x, y, w, h, b, 0xF);
+        }
+        break;
+    case 2:
+        for (i = 0, r = s; i < 4; i++, r = (SideWindows *)((u8 *)r + 0x14)) {
+            j = i == 0 ? 0 : i - 1;
+            a = place_alpha(j);
+            b = place_alpha(i);
+            func_003B2390((unsigned short *)p, j);
+            x = p[0];
+            y = p[1];
+            w = place_w1(j);
+            h = place_h1(j);
+            box_from(r->m1, x, y, w, h, i == 0 ? 0 : (u8)a, i == 0 ? 0 : (u8)a);
+            func_003B2390((unsigned short *)p, i);
+            x = p[0];
+            y = p[1];
+            w = place_w1(i);
+            h = place_h1(i);
+            box_to(r->m1, x, y, w, h, b, 0xF);
+            func_003B2360((unsigned short *)p, j);
+            x = p[0];
+            y = p[1];
+            w = place_w2(j);
+            h = place_h2(j);
+            box_from(r->m2, x, y, w, h, i == 0 ? 0 : (u8)a, i == 0 ? 0 : (u8)a);
+            func_003B2360((unsigned short *)p, i);
+            x = p[0];
+            y = p[1];
+            w = place_w2(i);
+            h = place_h2(i);
+            box_to(r->m2, x, y, w, h, b, 0xF);
+            func_00383C10((unsigned short *)p, j);
+            x = p[0];
+            y = p[1];
+            w = place_w3(j);
+            h = place_h3(j);
+            box_from(r->m3, x, y, w, h, i == 0 ? 0 : (u8)a, i == 0 ? 0 : (u8)a);
+            func_00383C10((unsigned short *)p, i);
+            x = p[0];
+            y = p[1];
+            w = place_w3(i);
+            h = place_h3(i);
+            box_to(r->m3, x, y, w, h, b, 0xF);
+        }
+        break;
+    case 4:
+        func_003B2390((unsigned short *)p, 1);
+        d = p[1] - 0x30;
+        x = p[0];
+        box_from(&s->m1[1], x, p[1], 0x98, 0x30, 0x80, 0x80);
+        box_to(&s->m1[1], x, p[1] - d, 0x98, 0x30, 0x80, 0xF);
+        func_003B2360((unsigned short *)p, 1);
+        x = p[0];
+        box_from(&s->m2[1], x, p[1], 0xE0, 0x28, 0x80, 0x80);
+        box_to(&s->m2[1], x, p[1] - d, 0xE0, 0x28, 0x80, 0xF);
+        func_00383C10((unsigned short *)p, 1);
+        x = p[0];
+        box_from(&s->m3[1], x, p[1], 0x50, 0x20, 0x80, 0x80);
+        box_to(&s->m3[1], x, p[1] - d, 0x50, 0x20, 0x80, 0xF);
+        break;
     }
 }
 

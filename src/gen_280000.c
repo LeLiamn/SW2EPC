@@ -81,7 +81,7 @@ extern char g_004411B8[];
 extern u8 g_00412470[0x4];
 extern u8 g_00413960[];
 extern u8 g_00413961[];
-extern u8 g_005BA7C8[0x4];
+extern u8 g_005BA7C8[0x10];
 extern u8 g_005BD6A8[0x8];
 extern u8 g_005BD6B0[0x8];
 extern u8 g_00669D60[0x10];
@@ -294,182 +294,112 @@ void func_0028A510(void)
     *(u32 *)(g_0077268C + 0x8) = 0;
 }
 
-/* 0x0028EFC0, 0x4F4 bytes. */
-void func_0028EFC0(int *param_1)
-{
-    int bVar1;
-    int bVar3;
-    int bVar4;
-    int bVar5;
-    int bVar6;
-    int iVar12;
-    int iVar16;
-    int iVar2;
-    int iVar20;
-    int iVar21;
-    int * piVar11;
-    int * piVar13;
-    int * piVar14;
-    int * piVar15;
-    int * piVar17;
-    int * piVar18;
-    int * piVar22;
-    int * piVar23;
-    int * piVar9;
-    u32 * puVar10;
-    u32 uVar19;
-    u32 uVar7;
-    u32 uVar8;
+extern u8 g_00693970[0x10];
+/* The base list of the battle menu: per side the count, two spare words, the bases' life and addresses. */
+typedef struct {
+    int count[3];
+    int first[3];
+    int life[3][30];
+    u32 base[3][30];
+    u32 main, second;
+    u8 x2F0[8];
+    u8 sides;
+    u8 side[3];
+} BaseList;
 
-    iVar21 = 0;
-    *param_1 = 0;
-    param_1[3] = 0;
-    param_1[1] = 0;
-    param_1[4] = 0;
-    param_1[2] = 0;
-    param_1[5] = 0;
-    do {
-        piVar9 = (int *)PS2_PTR((iVar21 * 0x68 + 0x6A1D58));
-        iVar2 = *piVar9;
-        if (iVar2 != 0) {
-            bVar1 = *(u8 *)PS2_PTR((iVar2 + 0x79));
-            uVar7 = (u32)bVar1;
-            if ((((((*(char *)PS2_PTR((uVar7 + 0x669FA8)) == 0) &&
-                          (uVar19 = *(u32 *)PS2_PTR((iVar2 + 0x80)), (uVar19 & 1) != 0)) && ((uVar19 & 2) == 0)) &&
-                      (((uVar19 & 4) == 0 && ((uVar19 & 0x40000) == 0)))) &&
-                    (((uVar19 & 0x100000) == 0 && (((uVar19 & 0x800000) == 0 && ((uVar19 & 0x80) == 0)))))) &&
-                  ((uVar19 & 0x100) == 0)) {
-                if ((uVar19 & 0x10) != 0) {
-                    param_1[0xBA] = iVar2;
-                }
-                if ((*(u32 *)PS2_PTR((iVar2 + 0x80)) & 0x20) != 0) {
-                    param_1[0xBB] = iVar2;
-                }
-                if ((*(u32 *)PS2_PTR((iVar2 + 0x80)) & 0x800) != 0) {
-                    puVar10 = (u32 *)(param_1 + uVar7);
-                    uVar19 = *puVar10;
-                    if (0x1D < (int)uVar19) break;
-                    iVar12 = *(int *)PS2_PTR((iVar2 + 4)) - *(u32 *)g_005BA7C8;
-                    if (iVar12 < 0) {
-                        iVar12 = iVar12 + 0x1F;
-                    }
-                    iVar20 = 0;
-                    uVar8 = (u32)bVar1;
-                    if (0 < (int)uVar19) {
-                        piVar13 = param_1 + uVar8 * 0x1E;
-                        do {
-                            iVar16 = *(int *)PS2_PTR((piVar13[0x60] + 4)) - *(u32 *)g_005BA7C8;
-                            if (iVar16 < 0) {
-                                iVar16 = iVar16 + 0x1F;
-                            }
-                            if ((iVar16 >> 5 != iVar12 >> 5) && ((u32)(iVar12 >> 5) < (u32)(iVar16 >> 5)))
-                            break;
-                            iVar20 = iVar20 + 1;
-                            piVar13 = piVar13 + 1;
-                        } while (iVar20 < (int)*puVar10);
-                    }
-                    if (iVar20 < (int)uVar19) {
-                        if (8 < (int)(uVar19 - iVar20)) {
-                            bVar6 = false;
-                            bVar5 = false;
-                            bVar4 = false;
-                            bVar3 = false;
-                            if ((iVar20 <= (int)*puVar10) && (-0x80000000 < iVar20)) {
-                                bVar3 = true;
-                            }
-                            if ((bVar3) && (-0x80000000 < (int)*puVar10)) {
-                                bVar4 = true;
-                            }
-                            if ((bVar4) && (iVar20 != -0x80000000)) {
-                                bVar5 = true;
-                            }
-                            if (bVar5) {
-                                bVar3 = true;
-                                if (((*puVar10 & 0x80000000) == (-iVar20 & 0x80000000U)) &&
-                                      ((*puVar10 & 0x80000000) != (param_1[uVar7] - iVar20 & 0x80000000U))) {
-                                    bVar3 = false;
-                                }
-                                if (bVar3) {
-                                    bVar6 = true;
-                                }
-                            }
-                            if (bVar6) {
-                                piVar18 = param_1 + uVar8 * 0x1E + uVar19;
-                                piVar17 = piVar18 + -1;
-                                piVar23 = piVar18 + -2;
-                                piVar22 = piVar18 + -3;
-                                piVar15 = piVar18 + -4;
-                                piVar14 = piVar18 + -5;
-                                piVar11 = piVar18 + -6;
-                                piVar13 = piVar18 + -7;
-                                do {
-                                    uVar19 = uVar19 - 8;
-                                    piVar18[0x60] = piVar18[0x5F];
-                                    piVar18[6] = piVar18[5];
-                                    piVar18 = piVar18 + -8;
-                                    piVar17[0x60] = piVar17[0x5F];
-                                    piVar17[6] = piVar17[5];
-                                    piVar17 = piVar17 + -8;
-                                    piVar23[0x60] = piVar23[0x5F];
-                                    piVar23[6] = piVar23[5];
-                                    piVar23 = piVar23 + -8;
-                                    piVar22[0x60] = piVar22[0x5F];
-                                    piVar22[6] = piVar22[5];
-                                    piVar22 = piVar22 + -8;
-                                    piVar15[0x60] = piVar15[0x5F];
-                                    piVar15[6] = piVar15[5];
-                                    piVar15 = piVar15 + -8;
-                                    piVar14[0x60] = piVar14[0x5F];
-                                    piVar14[6] = piVar14[5];
-                                    piVar14 = piVar14 + -8;
-                                    piVar11[0x60] = piVar11[0x5F];
-                                    piVar11[6] = piVar11[5];
-                                    piVar11 = piVar11 + -8;
-                                    piVar13[0x60] = piVar13[0x5F];
-                                    piVar13[6] = piVar13[5];
-                                    piVar13 = piVar13 + -8;
-                                } while (iVar20 + 8 < (int)uVar19);
-                            }
-                        }
-                        if (iVar20 < (int)uVar19) {
-                            piVar13 = param_1 + uVar8 * 0x1E + uVar19;
-                            do {
-                                uVar19 = uVar19 - 1;
-                                piVar13[0x60] = piVar13[0x5F];
-                                piVar13[6] = piVar13[5];
-                                piVar13 = piVar13 + -1;
-                            } while (iVar20 < (int)uVar19);
-                        }
-                    }
-                    if ((*(u32 *)g_00669F60 & 0xC) == 0) {
-                        iVar12 = *(int *)PS2_PTR((iVar21 * 0x68 + 0x6A1DA4));
-                    }
-                    else if (*(char *)PS2_PTR((*piVar9 + 0x79)) == 0) {
-                        iVar12 = 0x15E;
-                    }
-                    else {
-                        iVar12 = 0x28A;
-                    }
-                    param_1[uVar8 * 0x1E + iVar20 + 6] = iVar12;
-                    param_1[uVar8 * 0x1E + iVar20 + 0x60] = iVar2;
-                    *puVar10 = *puVar10 + 1;
-                }
-            }
-        }
-        iVar21 = iVar21 + 1;
-    } while (iVar21 < 0x47);
-    *(u8 *)(param_1 + 0xBE) = 0;
-    iVar21 = 0;
-    piVar9 = param_1;
-    do {
-        if ((*(char *)PS2_PTR((iVar21 + 0x669FA8)) == 0) && (0 < *piVar9)) {
-            *(char *)PS2_PTR(((int)PS2_ADDR(param_1) + *(u8 *)(param_1 + 0xBE) + 0x2F9)) = (char)iVar21;
-            *(u8 *)(param_1 + 0xBE) = *(u8 *)(param_1 + 0xBE) + 1;
-        }
-        iVar21 = iVar21 + 1;
-        piVar9 = piVar9 + 1;
-    } while (iVar21 < 3);
+/* Base record `i` (71 of 0x68 bytes at +0xE3E8 of the game state). */
+static inline u8 *base_record(u32 i)
+{
+    return g_00693970 + i * 0x68 + 0xE3E8;
 }
+
+/* Settings byte +0x248 of side `i`: set when the side is left out. */
+static inline int side_left_out(u32 i)
+{
+    return g_00669D60[i + 0x248];
+}
+
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0028EFC0, 0x4F4 bytes, matching. Sorts the 71 bases of the battle by side (cell order, at most 30 a side) with their life, notes
+ * the two head bases, then lists the sides that own at least one. */
+void func_0028EFC0(int *out)
+{
+    BaseList *l = (BaseList *)out;
+    int i, j, k;
+    u8 *b;
+    u8 *r;
+    u32 cell, c;
+    int side, life;
+
+    l->count[0] = 0;
+    l->first[0] = 0;
+    l->count[1] = 0;
+    l->first[1] = 0;
+    l->count[2] = 0;
+    l->first[2] = 0;
+    for (i = 0; i < 0x47; i++) {
+        r = base_record(i);
+        b = (u8 *)PS2_PTR(*(u32 *)r);
+        if (*(u32 *)r == 0)
+            continue;
+        side = b[0x79];
+        if (side_left_out(side))
+            continue;
+        if (!(*(u32 *)(b + 0x80) & 1))
+            continue;
+        if (*(u32 *)(b + 0x80) & 2)
+            continue;
+        if (*(u32 *)(b + 0x80) & 4)
+            continue;
+        if (*(u32 *)(b + 0x80) & 0x40000)
+            continue;
+        if (*(u32 *)(b + 0x80) & 0x100000)
+            continue;
+        if (*(u32 *)(b + 0x80) & 0x800000)
+            continue;
+        if (*(u32 *)(b + 0x80) & 0x80)
+            continue;
+        if (*(u32 *)(b + 0x80) & 0x100)
+            continue;
+        if (*(u32 *)(b + 0x80) & 0x10)
+            l->main = PS2_ADDR(b);
+        if (*(u32 *)(b + 0x80) & 0x20)
+            l->second = PS2_ADDR(b);
+        if (*(u32 *)(b + 0x80) & 0x800) {
+            if (l->count[side] >= 30)
+                break;
+            cell = (*(int *)(b + 4) - *(int *)g_005BA7C8) / 32;
+            for (j = 0; j < l->count[side]; j++) {
+                c = (*(int *)((u8 *)PS2_PTR(l->base[side][j]) + 4) - *(int *)g_005BA7C8) / 32;
+                if (c == cell)
+                    continue;
+                if (c > cell)
+                    break;
+            }
+            for (k = l->count[side]; k > j; k--) {
+                l->base[side][k] = l->base[side][k - 1];
+                l->life[side][k] = l->life[side][k - 1];
+            }
+            if (*(u32 *)g_00669F60 & 0xC) {
+                life = ((u8 *)PS2_PTR(*(u32 *)r))[0x79] == 0 ? 350 : 650;
+            } else {
+                life = *(int *)(r + 0x4C);
+            }
+            l->life[side][j] = life;
+            l->base[side][j] = PS2_ADDR(b);
+            l->count[side]++;
+        }
+    }
+    l->sides = 0;
+    for (i = 0; i < 3; i++) {
+        if (!side_left_out(i) && l->count[i] > 0) {
+            l->side[l->sides] = i;
+            l->sides++;
+        }
+    }
+}
+#pragma pop
 /* MISSING ['0x5ba7c8'] */
 
 /* 0x0028F960, 0x1E0 bytes, matching. */

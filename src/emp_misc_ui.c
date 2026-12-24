@@ -142,14 +142,6 @@ u8 *func_003D9470(void)
     return (u8 *)((u8 *)func_00390940()) + 0x2C34;
 }
 
-/* 0x003D9490, 0x3C bytes, matching. */
-int func_003D9490(int v)
-{
-    if (v == 0xD || v == 0x9F || (u32)(v - 0xA2) < 2)
-        return 1;
-    return 0;
-}
-
 /* 0x003D9E90, 0x34 bytes, matching. */
 int func_003D9E90(void)
 {

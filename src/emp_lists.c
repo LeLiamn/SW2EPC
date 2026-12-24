@@ -1066,7 +1066,7 @@ int func_00397AE0(float dt)
 }
 
 /* 0x00397B00, 0x8 bytes, matching. */
-int func_00397B00(int v)
+static int func_00397B00(int v)
 {
     return v;
 }
@@ -1529,4 +1529,221 @@ void func_003986E0(int a, int b, void *l, int n)
         func_0030AB90();
     func_003A7B60();
     func_003A7FF0(1);
+}
+
+extern const int g_00459B40[][2], g_00459B60[][2];     /* the title plates' and the places' x, y */
+extern int g_007BA8C4[], g_007BA8D4[];           /* the arrangement's +0x14 and +0x24 */
+extern const char g_00459D60[];                  /* "%d" */
+extern unsigned long long g_0068F0F8[];
+extern u8 g_00799A20[];
+
+/* 0x00398AA0, 0x124 bytes, matching. Draws the plate of officer `o` at place `k` (dimmed when not available, lit
+ * when it is the selected entry or the officer has moved). */
+void func_00398AA0(int x, int y, int k, int o)
+{
+    int f = 0x5B;
+    int a = 0x80;
+
+    if (g_007BA8D4[k] == 0)
+        a = 0x40;
+    if (ar_officer(o) && func_002F3F20(o) != 0)
+        f = 0x5A;
+    if (g_007BA8C4[0] != -1 && g_007BA8C4[0] == k)
+        f = 0x5C;
+    func_001ABE40(func_0030D7D0(), f, x + g_00459B60[k][0], func_00397B00(y + g_00459B60[k][1]), 0, 0x98, 0x14, a,
+                  1, 0);
+}
+
+/* 0x00398BD0, 0xC0 bytes, matching. Draws entry `k`'s plate (dimmed when not available). */
+void func_00398BD0(int x, int y, int k)
+{
+    int a = 0x80;
+
+    if (g_007BA8D4[k] == 0)
+        a = 0x40;
+    func_001ABE40(func_0030D7D0(), 0x5D, x + g_00459B60[k][0], func_00397B00(y + g_00459B60[k][1]), 0, 0x98, 0x14, a,
+                  1, 0);
+}
+
+/* 0x00398C90, 0xD0 bytes, matching. Draws mark `m` of place `k` (4: none). */
+void func_00398C90(int x, int y, int k, int m)
+{
+    if (m != 4)
+        func_001ABEA0(func_0030D7D0(), 0x51, x + g_00459B60[k][0], func_00397B00(y + g_00459B60[k][1] - 4), 0, 0x28,
+                      0x18, 0, m * 0x18, 0x28, 0x18, 0x80, 1, 0);
+}
+
+/* 0x00398D60, 0x164 bytes, matching. Draws the cursor over place `k`. */
+void func_00398D60(int x, int y, int k)
+{
+    u8 a;
+    int cy;
+    int cx;
+    u8 *p;
+
+    func_00106C90(g_0068F0F8[0], 0x3F5B);
+    a = func_002C5AE0(g_00799A20);
+    cy = y + g_00459B60[k][1] - 4;
+    cx = x + g_00459B60[k][0] - 4;
+    func_001ABE40(func_0030D7D0(), 0x59, cx, func_00397B00(cy), 0, 0xA0, 0x1C, 0x80, 1, 0);
+    p = func_001050F0();
+    *(unsigned long long *)(p + 0x10) = 0x48;
+    *(unsigned long long *)(p + 0x18) = 0x43;
+    func_00105230(p, 1);
+    func_001ABE40(func_0030D7D0(), 0x59, cx, func_00397B00(cy), 0, 0xA0, 0x1C, a, 1, 0);
+    p = func_001050F0();
+    *(unsigned long long *)(p + 0x10) = (unsigned long long)0x80 << 32 | 0x44;
+    *(unsigned long long *)(p + 0x18) = 0x43;
+    func_00105230(p, 1);
+}
+
+#define AR_NAME(o, k)                                                                                   \
+    FONT_COLOUR(6);                                                                                     \
+    FONT_SIZE(16.0f);                                                                                   \
+    func_00146B40((const unsigned char *)func_002F2890(o), x + g_00459B60[k][0] + 0x1C,                 \
+                  func_00397B00(y + g_00459B60[k][1] + 2), 0x7A, 0x10, 1, 0);                           \
+    FONT_SIZE(16.0f);                                                                                   \
+    FONT_COLOUR(5)
+#define AR_PROVINCE(p, k)                                                                               \
+    FONT_COLOUR(6);                                                                                     \
+    FONT_SIZE(16.0f);                                                                                   \
+    func_00146270((const unsigned char *)func_0030ABF0(p), x + g_00459B60[k][0] + 0x1C,                 \
+                  func_00397B00(y + g_00459B60[k][1] + 2), 1, 0);                                       \
+    FONT_SIZE(16.0f);                                                                                   \
+    FONT_COLOUR(5)
+
+/* `p` is a valid province. */
+static inline int ar_prov_is(int p)
+{
+    return p >= 0 && p < func_0030AB90();
+}
+
+/* 0x00398ED0, 0xE00 bytes. Draws the officer arrangement: the two provinces with their six officers
+ * each, the free officers, the cursor, the price and the money. */
+void func_00398ED0(void)
+{
+    int col;
+    char s[8];
+    int done;
+    int i3;
+    int i;
+    int x;
+    int y;
+    int none;
+    int o;
+    int m;
+    int *pos;
+
+    col = 6;
+    pos = (int *)func_003DB900(10);
+    x = pos[0];
+    done = 0;
+    y = pos[1];
+    none = 0;
+
+    func_00382D80(PS2_ADDR(func_0030D7D0()), x, y, 0, 1, 0x146, 0xD8);
+    func_00382D80(PS2_ADDR(func_0030D7D0()), x + 0x14A, y + 0x26, 0, 1, 0xA4, 0xB2);
+    for (i = 0; i < 3; i++)
+        func_001ABEA0(func_0030D7D0(), 0x57, x + g_00459B40[i][0], y + g_00459B40[i][1], 0, 0x68, 0x18, 0, i * 0x18,
+                      0x68, 0x18, 0x80, 1, 0);
+    func_00398BD0(x, y, 0);
+    func_00398C90(x, y, 0, 1);
+    if (ar_prov_is(AR32(0))) {
+        AR_PROVINCE(AR32(0), 0);
+    }
+    for (i = 0; i < 3; i++) {
+        m = 2;
+        if (ar_prov_is(AR32(0))) {
+            o = *(short *)(g_007BA8B0 + AR32(0) * 6 + i * 2 + 0x78);
+            func_00398AA0(x, y, i + 1, o);
+            if (ar_officer(o)) {
+                if (func_002F3E70(o) != 0)
+                    m = 0;
+                AR_NAME(o, i + 1);
+            }
+        } else {
+            func_00398AA0(x, y, i + 1, 0x19F);
+        }
+        func_00398C90(x, y, i + 1, m);
+    }
+    for (i = 0; i < 3; i++) {
+        if (ar_prov_is(AR32(0))) {
+            o = *(short *)(g_007BA8B0 + AR32(0) * 6 + i * 2 + 0x10E);
+            func_00398AA0(x, y, i + 4, o);
+            if (ar_officer(o)) {
+                AR_NAME(o, i + 4);
+            }
+        } else {
+            func_00398AA0(x, y, i + 4, 0x19F);
+        }
+        func_00398C90(x, y, i + 4, 3);
+    }
+    func_00398BD0(x, y, 7);
+    func_00398C90(x, y, 7, 1);
+    if (ar_prov_is(AR32(4))) {
+        AR_PROVINCE(AR32(4), 7);
+    }
+    for (i3 = 0; i3 < 3; i3++) {
+        m = 2;
+        if (ar_prov_is(AR32(4))) {
+            o = *(short *)(g_007BA8B0 + AR32(4) * 6 + i3 * 2 + 0x78);
+            func_00398AA0(x, y, i3 + 8, o);
+            if (ar_officer(o)) {
+                if (func_002F3E70(o) != 0)
+                    m = 0;
+                AR_NAME(o, i3 + 8);
+            }
+        } else {
+            func_00398AA0(x, y, i3 + 8, 0x19F);
+        }
+        func_00398C90(x, y, i3 + 8, m);
+    }
+    for (i = 0; i < 3; i++) {
+        if (ar_prov_is(AR32(4))) {
+            o = *(short *)(g_007BA8B0 + AR32(4) * 6 + i * 2 + 0x10E);
+            func_00398AA0(x, y, i + 0xB, o);
+            if (ar_officer(o)) {
+                AR_NAME(o, i + 0xB);
+            }
+        } else {
+            func_00398AA0(x, y, i + 0xB, 0x19F);
+        }
+        func_00398C90(x, y, i + 0xB, 3);
+    }
+    for (i = 0; i < 6; i++) {
+        o = *(short *)(g_007BA8B0 + i * 2 + 0x1A4);
+        func_00398AA0(x, y, i + 0xE, o);
+        if (ar_officer(o)) {
+            if (func_002F3E70(o) != 0)
+                func_00398C90(x, y, i + 0xE, 0);
+            else if (func_002F3F20(o) != 0)
+                func_00398C90(x, y, i + 0xE, 2);
+            AR_NAME(o, i + 0xE);
+        }
+    }
+    if (AR32(8) == 0x14)
+        func_002C6040(x - 0x3C, y + g_00459B60[0x14][1] - 4, 0x100, 0x20, 1, 0x80);
+    else
+        func_00398D60(x, y, AR32(8));
+    if (AR32(8) == 0x14)
+        done = 1;
+    if (AR32(0x74) == 0)
+        none = 1;
+    func_003B4740(x + 8, y + 0xE0, 0, 1, done, none);
+    func_003B5970(x + 0x158, y - 0x14, 0, 0xB0, 0x14, 0x80, 1);
+    func_001ABEA0(func_0030D7D0(), 0x58, x + 0x160, y - 0x15, 0, 0x58, 0x18, 0, 0, 0x58, 0x18, 0x80, 1, 0);
+    func_001ABEA0(func_0030D7D0(), 0x58, x + 0x1E8, y - 0x15, 0, 0x58, 0x18, 0, 0x30, 0x58, 0x18, 0x80, 1, 0);
+    func_001204B0(s, g_00459D60, AR32(0x18));
+    if (AR32(0x18) > (int)func_00327E50())
+        col = 1;
+    TEXT_AT(16.0f, s, x + 0x1C4, y - 0x10, 1, 0, col);
+    func_003B5970(x + 0x158, y + 2, 0, 0xB0, 0x14, 0x80, 1);
+    func_001ABEA0(func_0030D7D0(), 0x58, x + 0x160, y, 0, 0x58, 0x18, 0, 0x18, 0x58, 0x18, 0x80, 1, 0);
+    func_001ABEA0(func_0030D7D0(), 0x58, x + 0x1E8, y, 0, 0x58, 0x18, 0, 0x30, 0x58, 0x18, 0x80, 1, 0);
+    func_001204B0(s, g_00459D60, (int)func_00327E50());
+    TEXT_AT(16.0f, s, x + 0x1C4, y + 5, 1, 0, 6);
+    if (func_003F1160(0) == 0) {
+        func_00399CD0();
+        func_00399EE0();
+    }
 }

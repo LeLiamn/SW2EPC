@@ -27,9 +27,13 @@ void func_003821E0(int, int, int, int, void *, int);
 void func_002F4820(unsigned int, int, int);
 #define SW2E_OWN_PROTO_func_002F95C0   /* (a short getter; the callers here do not extend it) */
 int func_002F95C0(int);
+#define SW2E_OWN_PROTO_func_003285D0   /* it reads no argument, and one caller here gives none */
+int func_003285D0();
 #define SLOT_USED() func_00327B70()
+#define FREE_COMMANDS_FULL(c) func_003285D0()
 #else
 #define SLOT_USED() func_00327B70(0)
+#define FREE_COMMANDS_FULL(c) func_003285D0(c)
 #endif
 #define SW2E_FILE_EMP_CQ_MAIN_C
 #include "sw2e_mem.h"
@@ -56,6 +60,22 @@ static inline int is_force(int f)
 {
     return f >= 0 && f < func_0030AB90();
 }
+
+static inline int valid_force(int f)
+{
+    int ok = f >= 0;
+
+    if (ok)
+        ok = f < func_0030AB90();
+    return ok;
+}
+
+/* Commands 0x3B..0x59 (the free commands). */
+static inline int is_free_command(int c)
+{
+    return c >= 0x3B && c < 0x5A;
+}
+
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 
 /* A notice to the player (0x007A3BC0, returned by func_0030E2C0). */
@@ -3236,139 +3256,194 @@ int func_002FBE40(int f);
 int func_002FBEC0(int f);
 int func_002FBF00(int f);
 
-/* 0x00314030, 0x8E0 bytes. Whether force `f` may give command `c`: it can pay, then each
+/* 0x00314030, 0x8E0 bytes, matching. Whether force `f` may give command `c`: it can pay, then each
  * command's own condition (another force for diplomacy, force value and officers for training,
  * traits, regions to act on, free stable slots, values below 400, ...). */
 int func_00314030(int c, int f)
 {
-    int player = func_002FB2A0(f), cost = func_00313DB0(c, f), ok, g, a, b;
+    int player = func_002FB2A0(f);
+    int cost = func_00313DB0(c, f);
+    int money = func_002F9190(f);
+    int ok;
+    enum { FORCE_FIRST } g;
+    int a, b, t;
 
-    if (cost != -1 && cost > func_002F9190(f))
+    if (cost != -1 && cost > money)
         return 0;
     ok = 1;
-    if (c == 0x35) {
-        for (g = 0; g < 0x19; g++) {
-            if (func_002F8CB0(g) != 0 && f != g)
-                break;
-        }
-        if (!IS_FORCE(g))
+    switch (c) {
+    case 0x02:
+        if (func_002FBDC0(f) == 0)
             ok = 0;
-    } else if (c == 0x2E) {
-        ok = func_002FB120(f) == 0;
-        for (g = 0; g < 0x19; g++) {
-            if (func_002F8CB0(g) != 0 && f != g && func_002FB220(g) == 0) {
-                int t = func_002FB1A0(g);
-
-                if (t == f || t > 0x18)
-                    break;
-            }
-        }
-        if (!IS_FORCE(g))
+        break;
+    case 0x03:
+    case 0x04:
+    case 0x05:
+        if (func_002FC000(f) == 0)
             ok = 0;
-    } else if (c == 0x2C || c == 0x2B) {
-        ok = func_002FB120(f) == 0;
-        for (g = 0; g < 0x19; g++) {
-            if (func_002F8CB0(g) != 0 && f != g && func_002FB120(g) == 0)
-                break;
-        }
-        if (!IS_FORCE(g))
+        break;
+    case 0x0A:
+        if ((int)func_002F9390(f, 0) >= 400)
             ok = 0;
-    } else if (c == 0x2A || c == 0x29 || c == 0x28) {
-        ok = func_002FABC0(f) > 299;
-        if (func_002FB430(f) < 8)
+        break;
+    case 0x0B:
+        if ((int)func_002F9390(f, 1) >= 400)
             ok = 0;
-    } else if (c == 0x27 || c == 0x26 || c == 0x25 || c == 0x24) {
-        ok = func_002FABC0(f) > 99;
-        if (func_002FB430(f) < 2)
+        break;
+    case 0x0C:
+        if ((int)func_002F9390(f, 2) >= 400)
             ok = 0;
-    } else if (c == 0x10 || c == 0xF || c == 0xE) {
-        if (func_002FBA40(f) == 0)
+        break;
+    case 0x0D:
+        if ((int)func_002F9390(f, 0) >= 400 && (int)func_002F9390(f, 1) >= 400 && (int)func_002F9390(f, 2) >= 400)
             ok = 0;
-    } else if (c == 0x3A) {
-        for (g = 0; g < 0x19; g++) {
-            if (func_002F8CB0(g) != 0 && f != g && func_002FC0C0(f, g) != 0x19)
-                break;
-        }
-        if (!IS_FORCE(g))
+        break;
+    case 0x08:
+        if (player == 0)
             ok = 0;
-    } else if (c == 0x39) {
-        ok = func_0030C020(func_002FB2D0(f)) != 0;
-        func_0030B330();
-    } else if (c == 0x38) {
-        if (func_002FA790(f) != 0)
+        break;
+    case 0x11:
+        if (func_002FBE40(f) == 0)
             ok = 0;
-    } else if (c == 0x37) {
-        ok = func_0030BDB0(func_002FB2D0(f)) != 0;
-        func_0030B330();
-    } else if (c == 0x36) {
-        ok = func_0030BEE0(func_002FB2D0(f)) != 0;
-        func_0030B330();
-    } else if (c == 0x34) {
-        ok = func_0030C020(func_002FB2D0(f));
-        func_0030B330();
-        return ok != 0;
-    } else if (c == 0x33) {
-        if (func_002FBC90(f, 8) == 0)
+        if (func_001A06D0() == 0)
             ok = 0;
-    } else if (c == 0x32) {
-        if (func_002FBC90(f, 7) == 0)
+        break;
+    case 0x12:
+        if (func_001A0700() == 0)
             ok = 0;
-    } else if (c == 0x31) {
-        if (func_002FBE00(f) == 0)
-            ok = 0;
-    } else if (c == 0x30) {
-        if (func_002FBDE0(f) == 0)
-            ok = 0;
-    } else if (c == 0x2F || c == 0x2D) {
-        if (func_002FB100(f) == 0)
-            ok = 0;
-    } else if (c == 0x22) {
-        a = func_002F7D90(0, (int (*)(u32, int, int))func_002F8630, f, 0, 0, 0);
-        b = func_002F7D90(0, (int (*)(u32, int, int))func_002F8430, f, 0, 1, 0);
-        if (a == 0 && b == 0)
-            ok = 0;
-    } else if (c == 0x20) {
-        a = func_002F7D90(0, (int (*)(u32, int, int))func_002F85E0, 0, 0, 0, 0);
-        b = func_002F7D90(0, (int (*)(u32, int, int))func_002F8430, f, 0, 1, 0);
-        if (a == 0 && b == 0)
-            ok = 0;
-    } else if (c == 0x1F) {
+        break;
+    case 0x1F:
         a = func_002F7D90(0, (int (*)(u32, int, int))func_002F8630, f, 0, 0, 0);
         func_0030B540(func_002FB2D0(f));
         b = func_002F7D90(0, (int (*)(u32, int, int))func_002F8480, 0, 0, 1, 0);
         func_0030B330();
         if (a == 0 && b == 0)
             ok = 0;
-    } else if (c == 0x12) {
-        if (func_001A0700() == 0)
+        break;
+    case 0x20:
+        a = func_002F7D90(0, (int (*)(u32, int, int))func_002F85E0, 0, 0, 0, 0);
+        b = func_002F7D90(0, (int (*)(u32, int, int))func_002F8430, f, 0, 1, 0);
+        if (a == 0 && b == 0)
             ok = 0;
-    } else if (c == 0x11) {
-        ok = func_002FBE40(f) != 0;
-        if (func_001A06D0() == 0)
+        break;
+    case 0x22:
+        a = func_002F7D90(0, (int (*)(u32, int, int))func_002F8630, f, 0, 0, 0);
+        b = func_002F7D90(0, (int (*)(u32, int, int))func_002F8430, f, 0, 1, 0);
+        if (a == 0 && b == 0)
             ok = 0;
-    } else if (c == 8) {
-        if (player == 0)
+        break;
+    case 0x2D:
+    case 0x2F:
+        if (func_002FB100(f) == 0)
             ok = 0;
-    } else if (c == 0xD) {
-        if (func_002F9390(f, 0) > 399 && func_002F9390(f, 1) > 399 && func_002F9390(f, 2) > 399)
+        break;
+    case 0x30:
+        if (func_002FBDE0(f) == 0)
             ok = 0;
-    } else if (c == 0xC) {
-        if (func_002F9390(f, 2) > 399)
+        break;
+    case 0x31:
+        if (func_002FBE00(f) == 0)
             ok = 0;
-    } else if (c == 0xB) {
-        if (func_002F9390(f, 1) > 399)
+        break;
+    case 0x32:
+        if (func_002FBC90(f, 7) == 0)
             ok = 0;
-    } else if (c == 10) {
-        if (func_002F9390(f, 0) > 399)
+        break;
+    case 0x33:
+        if (func_002FBC90(f, 8) == 0)
             ok = 0;
-    } else if (c == 5 || c == 4 || c == 3) {
-        if (func_002FC000(f) == 0)
+        break;
+    case 0x34:
+        if (func_0030C020(func_002FB2D0(f)) == 0)
             ok = 0;
-    } else if (c == 2) {
-        if (func_002FBDC0(f) == 0)
+        func_0030B330();
+        break;
+    case 0x36:
+        if (func_0030BEE0(func_002FB2D0(f)) == 0)
             ok = 0;
-    } else if (c > 0x3A && c < 0x5A && (player == 0 || func_003285D0(c) != 0)) {
-        ok = 0;
+        func_0030B330();
+        break;
+    case 0x37:
+        if (func_0030BDB0(func_002FB2D0(f)) == 0)
+            ok = 0;
+        func_0030B330();
+        break;
+    case 0x38:
+        if (func_002FA790(f) != 0)
+            ok = 0;
+        break;
+    case 0x39:
+        if (func_0030C020(func_002FB2D0(f)) == 0)
+            ok = 0;
+        func_0030B330();
+        break;
+    case 0x3A:
+        for (g = 0; g < 0x19; g++) {
+            if (func_002F8CB0(g) != 0 && f != g && func_002FC0C0(f, g) != 0x19)
+                break;
+        }
+        if (!valid_force(g))
+            ok = 0;
+        break;
+    case 0x0E:
+    case 0x0F:
+    case 0x10:
+        if (func_002FBA40(f) == 0)
+            ok = 0;
+        break;
+    case 0x24:
+    case 0x25:
+    case 0x26:
+    case 0x27:
+        if (func_002FABC0(f) < 100)
+            ok = 0;
+        if (func_002FB430(f) < 2)
+            ok = 0;
+        break;
+    case 0x28:
+    case 0x29:
+    case 0x2A:
+        if (func_002FABC0(f) < 300)
+            ok = 0;
+        if (func_002FB430(f) < 8)
+            ok = 0;
+        break;
+    case 0x2B:
+    case 0x2C:
+        if (func_002FB120(f) != 0)
+            ok = 0;
+        for (g = 0; g < 0x19; g++) {
+            if (func_002F8CB0(g) != 0 && f != g && func_002FB120(g) == 0)
+                break;
+        }
+        if (!valid_force(g))
+            ok = 0;
+        break;
+    case 0x2E:
+        if (func_002FB120(f) != 0)
+            ok = 0;
+        for (g = 0; g < 0x19; g++) {
+            if (func_002F8CB0(g) != 0 && f != g && func_002FB220(g) == 0) {
+                t = func_002FB1A0(g);
+                if (t == f || t >= 0x19)
+                    break;
+            }
+        }
+        if (!valid_force(g))
+            ok = 0;
+        break;
+    case 0x35:
+        for (g = 0; g < 0x19; g++) {
+            if (func_002F8CB0(g) != 0 && f != g)
+                break;
+        }
+        if (!valid_force(g))
+            ok = 0;
+        break;
+    default:
+        if (is_free_command(c) && (player == 0 || FREE_COMMANDS_FULL(c) != 0))
+            ok = 0;
+        break;
     }
     return ok;
 }
@@ -3499,66 +3574,145 @@ typedef struct {
 int func_002FBD60(int f);
 int func_0011B740(int fame);
 
-/* 0x00314C40, 0x5A0 bytes. Whether officer `i` (lists `a` / `b` of the candidates) may give
+/* Commands 0x5A..0x62 and 0x65 (the event commands). */
+static inline int is_event_command(int c)
+{
+    return (c >= 0x5A && c < 0x63) || c == 0x65;
+}
+
+/* 0x00314C40, 0x5A0 bytes, matching. Whether officer `i` (lists `a` / `b` of the candidates) may give
  * command `c`: commands needing an officer's skill need it (the computer: one of the listed
  * officers; the player: the officer itself unless unlocked, some at 15%), the unlock rule must
  * hold, some commands are the player's only, the free and event commands not already chosen;
  * then func_00314030. */
 int func_00314C40(int c, u32 i, u32 *a, int b)
 {
-    int f = func_002F4080(i), player = func_002FB2A0(f), ok = 0, k;
+    int f = func_002F4080(i);
+    int player = func_002FB2A0(f);
+    int skill;
+    int ok;
+    int k;
 
     if (c == 0x13)
         return 0;
+    skill = 0;
     if (func_00313C30(c) != 0) {
-        if (player == 0) {
-            if (func_00314BA0(c, a, b) != 0)
-                ok = 1;
-        } else if (func_00328190(c) == 0) {
-            for (k = 0; k < 3; k++) {
-                if (c == func_002F3110(i, k)) {
-                    ok = 1;
-                    break;
+        if (player != 0) {
+            if (func_00328190(c) != 0) {
+                if (!(is_free_command(c) || is_event_command(c)) || func_0030CB50(0xF) != 0)
+                    skill = 1;
+            } else {
+                for (k = 0; k < 3; k++) {
+                    if (c == func_002F3110(i, k)) {
+                        skill = 1;
+                        break;
+                    }
                 }
             }
-        } else if (((c < 0x3B || c > 0x59) && (c < 0x5A || c > 0x62) && c != 0x65)
-                   || func_0030CB50(0xF) != 0) {
-            ok = 1;
+        } else if (func_00314BA0(c, a, b) != 0) {
+            skill = 1;
         }
-        if (!ok)
+        if (skill == 0)
             return 0;
     }
     ok = 0;
     switch (func_00313C70(c)) {
-    case 0: case 1: case 2: ok = 1; break;
-    case 3: ok = func_002FBDC0(f) != 0; break;
-    case 4: ok = func_002FBDE0(f) != 0; break;
-    case 5: ok = func_002FBE00(f) != 0; break;
-    case 6: ok = func_002FBE40(f) != 0; break;
-    case 7: ok = player == 0 || func_00314910(0, 1) != 0; break;
-    case 8: ok = player == 0 || func_00314910(5, 1) != 0; break;
-    case 9: ok = player == 0 || func_00314910(-5, 0) != 0; break;
-    case 10: ok = player == 0 || func_00314910(10, 1) != 0; break;
-    case 0xB: ok = player == 0 || func_00314910(-10, 0) != 0; break;
-    case 0xC: ok = player == 0 || func_00314910(-15, 0) != 0; break;
-    case 0xD: ok = func_002FBEC0(f) != 0; break;
-    case 0xE: ok = func_002FBF00(f) != 0; break;
+    case 0:
+    case 1:
+    case 2:
+        ok = 1;
+        break;
+    case 7:
+        if (player == 0 || func_00314910(0, 1) != 0)
+            ok = 1;
+        break;
+    case 8:
+        if (player == 0 || func_00314910(5, 1) != 0)
+            ok = 1;
+        break;
+    case 9:
+        if (player == 0 || func_00314910(-5, 0) != 0)
+            ok = 1;
+        break;
+    case 10:
+        if (player == 0 || func_00314910(10, 1) != 0)
+            ok = 1;
+        break;
+    case 11:
+        if (player == 0 || func_00314910(-10, 0) != 0)
+            ok = 1;
+        break;
+    case 12:
+        if (player == 0 || func_00314910(-15, 0) != 0)
+            ok = 1;
+        break;
+    case 3:
+        if (func_002FBDC0(f) != 0)
+            ok = 1;
+        break;
+    case 4:
+        if (func_002FBDE0(f) != 0)
+            ok = 1;
+        break;
+    case 5:
+        if (func_002FBE00(f) != 0)
+            ok = 1;
+        break;
+    case 6:
+        if (func_002FBE40(f) != 0)
+            ok = 1;
+        break;
+    case 13:
+        if (func_002FBEC0(f) != 0)
+            ok = 1;
+        break;
+    case 14:
+        if (func_002FBF00(f) != 0)
+            ok = 1;
+        break;
     }
-    if (!ok)
+    if (ok == 0)
         return 0;
-    if (c == 5 || c == 4 || c == 3) {
+    switch (c) {
+    case 0x02:
+    case 0x06:
+    case 0x08:
+    case 0x09:
+    case 0x11:
+    case 0x12:
+    case 0x1B:
+    case 0x1C:
+    case 0x24:
+    case 0x25:
+    case 0x26:
+    case 0x27:
+    case 0x28:
+    case 0x29:
+    case 0x2A:
+    case 0x31:
+    case 0x32:
+    case 0x33:
+    case 0x34:
+    case 0x37:
+    case 0x2E:
+    case 0x3A:
+        if (player == 0)
+            ok = 0;
+        break;
+    case 0x0E:
+    case 0x0F:
+    case 0x10:
+        if (func_002FBA40(f) == 0)
+            ok = 0;
+        break;
+    case 0x03:
+    case 0x04:
+    case 0x05:
         if (func_002FC000(f) == 0)
             ok = 0;
-    } else {
-        if ((c == 0x10 || c == 0xF || c == 0xE) && func_002FBA40(f) == 0)
-            return 0;
-        if (c == 0x3A || c == 0x2E || c == 0x37 || c == 0x34 || c == 0x33 || c == 0x32 || c == 0x31
-            || c == 0x2A || c == 0x29 || c == 0x28 || c == 0x27 || c == 0x26 || c == 0x25 || c == 0x24
-            || c == 0x1C || c == 0x1B || c == 0x12 || c == 0x11 || c == 9 || c == 8 || c == 6 || c == 2) {
-            if (player == 0)
-                return 0;
-        }
-        if (c > 0x3A && c < 0x5A) {
+        /* fall through */
+    default:
+        if (is_free_command(c)) {
             if (player == 0) {
                 ok = 0;
             } else {
@@ -3570,7 +3724,7 @@ int func_00314C40(int c, u32 i, u32 *a, int b)
                 }
             }
         }
-        if ((c > 0x59 && c < 99) || c == 0x65) {
+        if (is_event_command(c)) {
             if (player == 0) {
                 ok = 0;
             } else {
@@ -3582,8 +3736,11 @@ int func_00314C40(int c, u32 i, u32 *a, int b)
                 }
             }
         }
+        break;
     }
-    return ok ? func_00314030(c, f) : 0;
+    if (ok != 0)
+        return func_00314030(c, f);
+    return 0;
 }
 
 /* 0x003151E0, 0xC8 bytes, matching. Whether command `c` is one of the free commands needing no officer
@@ -5889,28 +6046,54 @@ void func_0030E390(int kind, int a, int b, int c, int *l, int n);
     for (n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8160, f, 0, all, 0),         \
          o = func_002F7B10(), k = 0; k < n; k++, o++)
 
-/* 0x0031C5C0, 0x10B8 bytes. Applies result `k` of command record `p` for the computer (by the
+/* What applying a result gives: APPLY_NONE, or func_00309C30's answer. */
+typedef enum { APPLY_NONE, APPLY_SOME } ApplyResult;
+
+/* The kind of the talks shown for the tie `v` (4: 0). */
+static inline ApplyResult talks_kind(int v)
+{
+    if (v == 4)
+        return APPLY_NONE;
+    return APPLY_SOME;
+}
+
+static inline int valid_officer(int o)
+{
+    int ok = o >= 0;
+
+    if (ok)
+        ok = o < 0x19F;
+    return ok;
+}
+
+/* 0x0031C5C0, 0x10B8 bytes, matching. Applies result `k` of command record `p` for the computer (by the
  * result's kind: gold, values, officers joining, ties, submissions, captures and rebellions,
  * experience, soldiers, troops, the command's own effects (kind 0xC), duels and training
  * (kinds 0xF / 0x10, shown to the player), policies, events...). */
 int func_0031C5C0(CmdRecord *p, int k)
 {
-    int c = p->cmd, f = p->f, player = func_002FB2A0(f), ret = 0, reg[28], list[6], n, j;
+    ApplyResult ret = 0;
+    int c = p->cmd;
+    int f = p->f;
+    int player = func_002FB2A0(f);
     CmdResult *r = &p->res[k];
     int *v = r->v;
+    int n;
+    int j;
     u32 *o;
+    int reg[28];
+    int list[6];
 
     switch (r->kind) {
     case 0:
         func_002F90D0(f, v[0] / 10);
-        if (player != 0 && c == 7) {
+        if (player != 0 && c == 7)
             func_00327EA0(-1);
-            return 0;
-        }
         break;
     case 1:
         for (j = 0; j < 3; j++) {
-            int old = func_002F9480(f, j), now;
+            int old = func_002F9480(f, j);
+            int now;
 
             func_002F9410(f, j, v[j]);
             now = func_002F9480(f, j);
@@ -5919,23 +6102,24 @@ int func_0031C5C0(CmdRecord *p, int k)
         }
         break;
     case 2:
-        if ((u32)v[0] < 0x19F) {
+        if (valid_officer(v[0]))
             ret = func_00309C30(v[0], f, 0x19);
-            if (c == 0x21) {
-                for (j = 0; j < 4; j++) {
-                    if ((u32)v[1 + j] > 0x19E)
-                        return ret;
-                    func_0031BF70(v[1 + j], f);
-                }
+        switch (c) {
+        case 0x21:
+            for (j = 0; j < 4; j++) {
+                if (!valid_officer(v[1 + j]))
+                    break;
+                func_0031BF70(v[1 + j], f);
             }
+            break;
         }
         break;
     case 3: {
         int g = v[0];
 
-        if (func_002FB2A0(f) == 0 && func_002FB2A0(g) != 0)
-            func_0030E390(6, f, v[1] != 4, -1, 0, 0);
-        else if (IS_FORCE(g) && v[2] != 0)
+        if (func_002FB2A0(f) == 0 && func_002FB2A0(g) != 0) {
+            func_0030E390(6, f, talks_kind(v[1]), -1, 0, 0);
+        } else if (valid_force(g) && v[2] != 0)
             func_002FAEA0(f, g, v[1], 1);
         break;
     }
@@ -5944,54 +6128,84 @@ int func_0031C5C0(CmdRecord *p, int k)
 
         if (func_002FB2A0(f) == 0 && func_002FB2A0(g) != 0) {
             func_0030E390(7, f, -1, -1, 0, 0);
-        } else if (IS_FORCE(g) && v[1] != 0) {
-            if (v[2] == 0) {
+        } else if (ret == 0 && valid_force(g) && v[1] != 0) {
+            if (v[2] != 0) {
+                func_0030A470(f, g);
+            } else {
                 func_002FAFC0(g);
                 func_002FAEA0(f, g, 0, 3);
-            } else {
-                func_0030A470(f, g);
             }
         }
         break;
     }
     case 5:
-        if (c == 0x39) {
+        switch (c) {
+        case 0x34:
+            if (valid_officer(v[0]))
+                func_002F91C0(f, v[0]);
+            break;
+        case 0x35:
+            if (valid_force(v[0])) {
+                int g;
+
+                func_0031C410(v[0], v[3]);
+                g = func_0030AFF0(v[0]);
+                if (func_002FB2A0(f) == 0 && func_002FB2A0(g) != 0)
+                    func_0030E390(0x14, v[0], v[3], -1, 0, 0);
+            }
+            break;
+        case 0x39: {
             int g = func_002F4080(v[0]);
 
             if (func_002FB2A0(f) == 0 && func_002FB2A0(g) != 0)
                 func_0030E390(0x15, v[0], func_002F5CC0(v[0]), -1, 0, 0);
             func_00309F90(v[0]);
-        } else if (c == 0x35) {
-            if (IS_FORCE(v[0])) {
-                func_0031C410(v[0], v[3]);
-                if (func_002FB2A0(f) == 0 && func_002FB2A0(func_0030AFF0(v[0])) != 0)
-                    func_0030E390(0x14, v[0], v[3], -1, 0, 0);
-            }
-        } else if (c == 0x34 && (u32)v[0] < 0x19F) {
-            func_002F91C0(f, v[0]);
+            break;
+        }
         }
         break;
     case 6: {
-        CmdResult *r1 = func_003155A0(p, 1);
+        int g = func_0030AFF0(v[0]);
 
-        if (func_002FB2A0(f) == 0 && func_002FB2A0(func_0030AFF0(v[0])) != 0 && r1->kind == 7
-            && r1->v[1] != 0) {
-            func_002F4080(r1->v[2]);
-            for (n = 0; n < 5 && (u32)r1->v[3 + n] <= 0x19E; n++)
-                list[n] = r1->v[3 + n];
-            func_0030E390(0x16, r1->v[2], r1->v[0], -1, list, n);
+        if (func_002FB2A0(f) == 0 && func_002FB2A0(g) != 0 && func_003155A0(p, 1)->kind == 7
+            && func_003155A0(p, 1)->v[1] != 0) {
+            func_002F4080(func_003155A0(p, 1)->v[2]);
+            n = 0;
+            for (j = 0; j < 5; j++) {
+                int i = func_003155A0(p, 1)->v[3 + j];
+
+                if (!is_officer(i))
+                    break;
+                list[n] = i;
+                n++;
+            }
+            func_0030E390(0x16, func_003155A0(p, 1)->v[2], func_003155A0(p, 1)->v[0], -1, list, n);
         }
         break;
     }
     case 7:
-        if (IS_FORCE(v[0]) && v[1] != 0) {
+        if (valid_force(v[0]) && v[1] != 0) {
             int g = func_002F4080(v[2]);
 
-            for (n = 0; n < 5 && (u32)v[3 + n] <= 0x19E; n++)
-                list[n] = v[3 + n];
-            func_0030A870(1, v[2], v[0], (unsigned int *)(list), n, 1);
-            for (n = 0; n < 5 && (u32)v[8 + n] <= 0x19E; n++)
-                list[n] = v[8 + n];
+            n = 0;
+            for (j = 0; j < 5; j++) {
+                int i = v[3 + j];
+
+                if (!is_officer(i))
+                    break;
+                list[n] = i;
+                n++;
+            }
+            func_0030A870(1, v[2], v[0], (u32 *)list, n, 1);
+            n = 0;
+            for (j = 0; j < 5; j++) {
+                int i = v[8 + j];
+
+                if (!is_officer(i))
+                    break;
+                list[n] = i;
+                n++;
+            }
             if (n != 0)
                 func_0031C0A0(g, (u32 *)list, n);
         }
@@ -5999,80 +6213,42 @@ int func_0031C5C0(CmdRecord *p, int k)
     case 8:
         func_002F3550(v[0], v[1]);
         if (player != 0)
-            func_002F4760(v[0], 0xF);
+            func_002F4760(v[0], 15);
         break;
     case 10:
         func_002F37E0(v[0], v[1]);
         if (player != 0)
             func_002F4760(v[0], 10);
         break;
-    case 0xB:
+    case 11:
         func_0030B0D0(v[0], v[1]);
         break;
-    case 0xC:
-        if (c == 0x27) {
-        } else if (c == 99) {
-            if (player != 0) {
-                int e = func_00327E90();
-
-                func_00327EA0(e < 0 ? 1 : -(e > 0));
-            }
-            EACH_OFFICER(f, 0, o, n, j) {
-                if (func_002F45A0(*o) == 0 && func_002F4450(*o) == 0) {
-                    func_002F4760(*o, 0x14);
-                    func_002F4B70(*o, 1);
-                }
-            }
-        } else if (c == 0x3A) {
-            func_002FAF30(v[0], v[1]);
-        } else if (c == 9) {
-            func_00327EA0(-1);
-            EACH_OFFICER(f, 1, o, n, j)
-                func_002F4AE0(*o, func_002F4A70(*o) - 1);
-            n = func_002FB320(f, reg);
-            for (j = 0; j < n; j++) {
-                int w = func_0030AD80(reg[j]) * 8 / 10;
-
-                func_0030ADC0(reg[j], w < 10 ? 10 : w);
-                func_0030B0D0(reg[j], 1);
-            }
-        } else if (c == 0x1C) {
+    case 13:
+        func_0030AE40(v[0], v[1]);
+        break;
+    case 17:
+        if (v[1] != -1)
+            func_002F94C0(v[0], v[1]);
+        break;
+    case 18:
+        func_002FA800(f, 1);
+        func_00327EA0(v[14]);
+        EACH_OFFICER(f, 1, o, n, j) {
+            func_002F4AE0(*o, func_002F4A70(*o) + 1);
+            func_002F46D0(*o, func_002F4660(*o) + 15);
+        }
+        break;
+    case 12:
+        switch (c) {
+        case 0x06:
             if (player != 0)
-                func_00327EA0(-1);
-            EACH_OFFICER(f, 1, o, n, j) {
-                func_002F3660(*o, func_002F38F0(*o));
-                if (player != 0)
-                    func_002F4B70(*o, -1);
-            }
-        } else if (c == 0x1B) {
-            if (player != 0)
-                func_00327EA0(v[0xE]);
+                func_00327EA0(v[14]);
             func_002FA800(f, 1);
-            EACH_OFFICER(f, 1, o, n, j) {
-                func_002F3660(*o, func_002F3770(*o) * 8 / 10);
-                if (player != 0)
-                    func_002F4760(*o, 10);
-            }
-        } else if (c == 0x38) {
-            func_002FA720(f, 1);
-        } else if (c == 0x37) {
-            int g = v[0];
-
-            func_002FA610(f, g);
-            if (func_002FB2A0(g) == 0)
-                func_002FA720(g, 1);
-        } else if (c == 5) {
-            n = func_002FB320(f, reg);
-            for (j = 0; j < n; j++)
-                func_0030AE40(reg[j], v[1]);
-        } else if (c == 0x10) {
-            n = func_002FB320(f, reg);
-            for (j = 0; j < n; j++)
-                func_0030B0D0(reg[j], 1);
-        } else if (c == 0x1A || c == 0x19 || c == 0x18 || c == 0x17) {
-            EACH_OFFICER(f, 1, o, n, j)
-                func_002F37E0(*o, v[1]);
-        } else if (c == 0x2F) {
+            break;
+        case 0x2D:
+            func_002FA500(f, v[0]);
+            break;
+        case 0x2F: {
             int g = v[0];
 
             if (func_002FB2A0(f) == 0 && func_002FB2A0(g) != 0) {
@@ -6083,92 +6259,174 @@ int func_0031C5C0(CmdRecord *p, int k)
                 if (player != 0)
                     func_00327EA0(-1);
             }
-        } else if (c == 0x2D) {
-            func_002FA500(f, v[0]);
-        } else if (c == 6) {
+            break;
+        }
+        case 0x17:
+        case 0x18:
+        case 0x19:
+        case 0x1A:
+            EACH_OFFICER(f, 1, o, n, j)
+                func_002F37E0(*o, v[1]);
+            break;
+        case 0x10:
+            n = func_002FB320(f, reg);
+            for (j = 0; j < n; j++)
+                func_0030B0D0(reg[j], 1);
+            break;
+        case 0x05:
+            n = func_002FB320(f, reg);
+            for (j = 0; j < n; j++)
+                func_0030AE40(reg[j], v[1]);
+            break;
+        case 0x37: {
+            int g = v[0];
+
+            func_002FA610(f, g);
+            if (func_002FB2A0(g) == 0)
+                func_002FA720(g, 1);
+            break;
+        }
+        case 0x38:
+            func_002FA720(f, 1);
+            break;
+        case 0x1B:
             if (player != 0)
-                func_00327EA0(v[0xE]);
+                func_00327EA0(v[14]);
             func_002FA800(f, 1);
+            EACH_OFFICER(f, 1, o, n, j) {
+                func_002F3660(*o, func_002F3770(*o) * 8 / 10);
+                if (player != 0)
+                    func_002F4760(*o, 10);
+            }
+            break;
+        case 0x1C:
+            if (player != 0)
+                func_00327EA0(-1);
+            EACH_OFFICER(f, 1, o, n, j) {
+                func_002F3660(*o, func_002F38F0(*o));
+                if (player != 0)
+                    func_002F4B70(*o, -1);
+            }
+            break;
+        case 0x09:
+            func_00327EA0(-1);
+            EACH_OFFICER(f, 1, o, n, j)
+                func_002F4AE0(*o, func_002F4A70(*o) - 1);
+            n = func_002FB320(f, reg);
+            for (j = 0; j < n; j++) {
+                int w = func_0030AD80(reg[j]) * 8 / 10;
+
+                func_0030ADC0(reg[j], w < 10 ? 10 : w);
+                func_0030B0D0(reg[j], 1);
+            }
+            break;
+        case 0x3A:
+            func_002FAF30(v[0], v[1]);
+            break;
+        case 0x63:
+            if (player != 0) {
+                int e = func_00327E90();
+
+                func_00327EA0(e < 0 ? 1 : -(e > 0));
+                n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8160, f, 0, 0, 0);
+                o = func_002F7B10();
+                for (j = 0; j < n; j++) {
+                    if (func_002F45A0(o[j]) == 0 && func_002F4450(o[j]) == 0) {
+                        func_002F4760(o[j], 20);
+                        func_002F4B70(o[j], 1);
+                    }
+                }
+            }
+            break;
+        case 0x27:
+            break;
         }
         break;
-    case 0xD:
-        func_0030AE40(v[0], v[1]);
-        break;
-    case 0xF:
-        if (player == 0)
-            return 0;
-        func_002F4760(v[0], 10);
-        func_002F4760(v[1], 10);
-        if (c == 0x27) {
-            func_003297E0(func_003297D0() + 2);
-            func_00329820(func_00329810() + 2);
-            func_003297A0(func_00329790() + 2);
-        } else if (c == 0x26) {
-            func_003297A0(func_00329790() + 2);
-        } else if (c == 0x25) {
-            func_00329820(func_00329810() + 2);
-        } else if (c == 0x24) {
-            func_003297E0(func_003297D0() + 2);
-        }
-        list[0] = v[2];
-        list[5] = v[3];
-        list[4] = list[0];
-        func_0030E390(0x11, c, v[0x1D], -1, list, 6);
-        break;
-    case 0x10:
-        if (player == 0)
-            return 0;
-        for (j = 6; j < 0xE; j++)
-            func_002F4760(v[j], 10);
-        func_002F4760(v[0x15], 10);
-        if (c == 0x2A)
-            func_003297A0(func_00329790() + 10);
-        else if (c == 0x29)
-            func_00329820(func_00329810() + 10);
-        else if (c == 0x28)
-            func_003297E0(func_003297D0() + 10);
-        list[0] = v[0xF];
-        list[1] = v[0x10];
-        list[2] = v[0x11];
-        list[3] = v[0x12];
-        list[4] = v[0x15];
-        list[5] = v[0x1C];
-        func_0030E390(0x11, c, v[0x1D], -1, list, 6);
-        break;
-    case 0x11:
-        if (v[1] != -1)
-            func_002F94C0(v[0], v[1] & 0xFFFF);
-        break;
-    case 0x12:
-        func_002FA800(f, 1);
-        func_00327EA0(v[0xE]);
-        EACH_OFFICER(f, 1, o, n, j) {
-            func_002F4AE0(*o, func_002F4A70(*o) + 1);
-            func_002F46D0(*o, func_002F4660(*o) + 0xF);
-        }
-        break;
-    case 0x14:
+    case 20:
         func_002F4760(v[0], 10);
         func_0029FD50(v[0]);
         break;
-    case 0x15:
-        if (c == 0x36) {
-            if ((u32)v[2] < 0x19F) {
+    case 15:
+        if (player != 0) {
+            func_002F4760(v[0], 10);
+            func_002F4760(v[1], 10);
+            switch (c) {
+            case 0x24:
+                func_003297E0(func_003297D0() + 2);
+                break;
+            case 0x25:
+                func_00329820(func_00329810() + 2);
+                break;
+            case 0x26:
+                func_003297A0(func_00329790() + 2);
+                break;
+            case 0x27:
+                func_003297E0(func_003297D0() + 2);
+                func_00329820(func_00329810() + 2);
+                func_003297A0(func_00329790() + 2);
+                break;
+            }
+            list[0] = v[2];
+            list[4] = v[2];
+            list[5] = v[3];
+            func_0030E390(0x11, c, v[29], -1, list, 6);
+        }
+        break;
+    case 16:
+        if (player != 0) {
+            func_002F4760(v[6], 10);
+            func_002F4760(v[7], 10);
+            func_002F4760(v[8], 10);
+            func_002F4760(v[9], 10);
+            func_002F4760(v[10], 10);
+            func_002F4760(v[11], 10);
+            func_002F4760(v[12], 10);
+            func_002F4760(v[13], 10);
+            func_002F4760(v[21], 10);
+            switch (c) {
+            case 0x28:
+                func_003297E0(func_003297D0() + 10);
+                break;
+            case 0x29:
+                func_00329820(func_00329810() + 10);
+                break;
+            case 0x2A:
+                func_003297A0(func_00329790() + 10);
+                break;
+            }
+            list[0] = v[15];
+            list[1] = v[16];
+            list[2] = v[17];
+            list[3] = v[18];
+            list[4] = v[21];
+            list[5] = v[28];
+            func_0030E390(0x11, c, v[29], -1, list, 6);
+        }
+        break;
+    case 21:
+        switch (c) {
+        case 0x34:
+            func_002F4B70(v[1], v[2]);
+            break;
+        case 0x35:
+            if (valid_officer(v[1]))
+                func_002F4B70(v[1], v[2]);
+            break;
+        case 0x39:
+            func_002F4B70(v[1], v[2]);
+            break;
+        case 0x30:
+            func_003281F0(1);
+            func_003BACA0();
+            break;
+        case 0x36:
+            if (valid_officer(v[2])) {
                 int g = func_002F4080(v[2]);
 
                 if (func_002FB2A0(f) != 0 || func_002FB2A0(g) == 0)
                     func_002F7410(v[2]);
             }
-        } else if (c == 0x30) {
-            func_003281F0(1);
-            func_003BACA0();
-        } else if (c == 0x39) {
-            func_002F4B70(v[1], v[2]);
-        } else if (c == 0x35) {
-            if ((u32)v[1] < 0x19F)
-                func_002F4B70(v[1], v[2]);
-        } else if (c == 0x34) {
-            func_002F4B70(v[1], v[2]);
+            break;
         }
         break;
     }
@@ -6490,147 +6748,188 @@ void func_0031DF90(void)
         func_0037EB40(func_0030D7D0(), func_003890A0(), -1);
 }
 
-/* 0x0031DFE0, 0x890 bytes. Why force `f` may not give command `c`: the help message (0x42-0x5E,
+/* 0x0031DFE0, 0x890 bytes, matching. Why force `f` may not give command `c`: the help message (0x42-0x5E,
  * 0x5E when it cannot pay, 0x5D for a used free command), or -1 when it may. */
 int func_0031DFE0(int c, int f)
 {
-    int cost, g, a, b;
+    int msg = -1;
+    int cost;
+    int money;
+    enum { FORCE_FIRST } g;
+    int a, b, t;
 
     func_002FB2A0(f);
     cost = func_00313DB0(c, f);
-    if (cost != -1 && cost > func_002F9190(f))
-        return 0x5E;
-    if (c > 0x3A && c < 0x5A && func_003285D0(c) != 0)
-        return 0x5D;
-    if (c == 0x35) {
-        for (g = 0; g < 0x19; g++) {
-            if (func_002F8CB0(g) != 0 && f != g)
-                break;
-        }
-        return IS_FORCE(g) ? -1 : 0x58;
-    }
-    if (c == 0x2E) {
-        int m = -1;
-
-        if (func_002FB120(f) != 0)
-            m = 0x5F;
-        for (g = 0; g < 0x19; g++) {
-            if (func_002F8CB0(g) != 0 && f != g && func_002FB220(g) == 0) {
-                int t = func_002FB1A0(g);
-
-                if (t == f || t > 0x18)
+    money = func_002F9190(f);
+    if (cost != -1 && cost > money) {
+        msg = 0x5E;
+    } else if (is_free_command(c) && FREE_COMMANDS_FULL(c) != 0) {
+        msg = 0x5D;
+    } else {
+        switch (c) {
+        case 0x02:
+            if (func_002FBDC0(f) == 0)
+                msg = 0x42;
+            break;
+        case 0x03:
+        case 0x04:
+        case 0x05:
+            if (func_002FC000(f) == 0)
+                msg = 0x43;
+            break;
+        case 0x0A:
+            if ((int)func_002F9390(f, 0) >= 400)
+                msg = 0x44;
+            break;
+        case 0x0B:
+            if ((int)func_002F9390(f, 1) >= 400)
+                msg = 0x45;
+            break;
+        case 0x0C:
+            if ((int)func_002F9390(f, 2) >= 400)
+                msg = 0x46;
+            break;
+        case 0x0D:
+            if ((int)func_002F9390(f, 0) >= 400 && (int)func_002F9390(f, 1) >= 400 && (int)func_002F9390(f, 2) >= 400)
+                msg = 0x47;
+            break;
+        case 0x11:
+            if (func_002FBE40(f) == 0)
+                msg = -1;
+            if (func_001A06D0() == 0)
+                msg = 0x49;
+            break;
+        case 0x12:
+            if (func_001A0700() == 0)
+                msg = 0x4A;
+            break;
+        case 0x1F:
+            a = func_002F7D90(0, (int (*)(u32, int, int))func_002F8630, f, 0, 0, 0);
+            func_0030B540(func_002FB2D0(f));
+            b = func_002F7D90(0, (int (*)(u32, int, int))func_002F8480, 0, 0, 1, 0);
+            func_0030B330();
+            if (a == 0 && b == 0)
+                msg = 0x4B;
+            break;
+        case 0x20:
+            a = func_002F7D90(0, (int (*)(u32, int, int))func_002F85E0, 0, 0, 0, 0);
+            b = func_002F7D90(0, (int (*)(u32, int, int))func_002F8430, f, 0, 1, 0);
+            if (a == 0 && b == 0)
+                msg = 0x4B;
+            break;
+        case 0x22:
+            a = func_002F7D90(0, (int (*)(u32, int, int))func_002F8630, f, 0, 0, 0);
+            b = func_002F7D90(0, (int (*)(u32, int, int))func_002F8430, f, 0, 1, 0);
+            if (a == 0 && b == 0)
+                msg = 0x4B;
+            break;
+        case 0x2D:
+        case 0x2F:
+            if (func_002FB100(f) == 0)
+                msg = 0x51;
+            break;
+        case 0x30:
+            if (func_002FBDE0(f) == 0)
+                msg = 0x53;
+            break;
+        case 0x31:
+            if (func_002FBE00(f) == 0)
+                msg = 0x54;
+            break;
+        case 0x32:
+            if (func_002FBC90(f, 7) == 0)
+                msg = 0x55;
+            break;
+        case 0x33:
+            if (func_002FBC90(f, 8) == 0)
+                msg = 0x56;
+            break;
+        case 0x34:
+        case 0x39:
+            if (func_0030C020(func_002FB2D0(f)) == 0)
+                msg = 0x57;
+            func_0030B330();
+            break;
+        case 0x36:
+            if (func_0030BEE0(func_002FB2D0(f)) == 0)
+                msg = 0x59;
+            func_0030B330();
+            break;
+        case 0x37:
+            if (func_0030BDB0(func_002FB2D0(f)) == 0)
+                msg = 0x5A;
+            func_0030B330();
+            break;
+        case 0x38:
+            if (func_002FA790(f) != 0)
+                msg = 0x5B;
+            break;
+        case 0x3A:
+            for (g = 0; g < 0x19; g++) {
+                if (func_002F8CB0(g) != 0 && f != g && func_002FC0C0(f, g) != 0x19)
                     break;
             }
+            if (!valid_force(g))
+                msg = 0x5C;
+            break;
+        case 0x0E:
+        case 0x0F:
+        case 0x10:
+            if (func_002FBA40(f) == 0)
+                msg = 0x48;
+            break;
+        case 0x24:
+        case 0x25:
+        case 0x26:
+        case 0x27:
+            if (func_002FABC0(f) < 100)
+                msg = 0x4D;
+            if (func_002FB430(f) < 2)
+                msg = 0x4C;
+            break;
+        case 0x28:
+        case 0x29:
+        case 0x2A:
+            if (func_002FABC0(f) < 300)
+                msg = 0x4D;
+            if (func_002FB430(f) < 8)
+                msg = 0x4E;
+            break;
+        case 0x2B:
+        case 0x2C:
+            if (func_002FB120(f) != 0)
+                msg = 0x4F;
+            for (g = 0; g < 0x19; g++) {
+                if (func_002F8CB0(g) != 0 && f != g && func_002FB120(g) == 0)
+                    break;
+            }
+            if (!valid_force(g))
+                msg = 0x50;
+            break;
+        case 0x2E:
+            if (func_002FB120(f) != 0)
+                msg = 0x5F;
+            for (g = 0; g < 0x19; g++) {
+                if (func_002F8CB0(g) != 0 && f != g && func_002FB220(g) == 0) {
+                    t = func_002FB1A0(g);
+                    if (t == f || t >= 0x19)
+                        break;
+                }
+            }
+            if (!valid_force(g))
+                msg = 0x52;
+            break;
+        case 0x35:
+            for (g = 0; g < 0x19; g++) {
+                if (func_002F8CB0(g) != 0 && f != g)
+                    break;
+            }
+            if (!valid_force(g))
+                msg = 0x58;
+            break;
         }
-        return IS_FORCE(g) ? m : 0x52;
     }
-    if (c == 0x2C || c == 0x2B) {
-        int m = -1;
-
-        if (func_002FB120(f) != 0)
-            m = 0x4F;
-        for (g = 0; g < 0x19; g++) {
-            if (func_002F8CB0(g) != 0 && f != g && func_002FB120(g) == 0)
-                break;
-        }
-        return IS_FORCE(g) ? m : 0x50;
-    }
-    if (c == 0x2A || c == 0x29 || c == 0x28) {
-        int m = -1;
-
-        if (func_002FABC0(f) < 300)
-            m = 0x4D;
-        if (func_002FB430(f) < 8)
-            m = 0x4E;
-        return m;
-    }
-    if (c == 0x27 || c == 0x26 || c == 0x25 || c == 0x24) {
-        int m = -1;
-
-        if (func_002FABC0(f) < 100)
-            m = 0x4D;
-        if (func_002FB430(f) < 2)
-            m = 0x4C;
-        return m;
-    }
-    if (c == 0x10 || c == 0xF || c == 0xE)
-        return func_002FBA40(f) == 0 ? 0x48 : -1;
-    if (c == 0x3A) {
-        for (g = 0; g < 0x19; g++) {
-            if (func_002F8CB0(g) != 0 && f != g && func_002FC0C0(f, g) != 0x19)
-                break;
-        }
-        return IS_FORCE(g) ? -1 : 0x5C;
-    }
-    if (c == 0x38)
-        return func_002FA790(f) != 0 ? 0x5B : -1;
-    if (c == 0x37) {
-        int m = func_0030BDB0(func_002FB2D0(f)) == 0 ? 0x5A : -1;
-
-        func_0030B330();
-        return m;
-    }
-    if (c == 0x36) {
-        int m = func_0030BEE0(func_002FB2D0(f)) == 0 ? 0x59 : -1;
-
-        func_0030B330();
-        return m;
-    }
-    if (c == 0x39 || c == 0x34) {
-        int m = func_0030C020(func_002FB2D0(f)) == 0 ? 0x57 : -1;
-
-        func_0030B330();
-        return m;
-    }
-    if (c == 0x33)
-        return func_002FBC90(f, 8) == 0 ? 0x56 : -1;
-    if (c == 0x32)
-        return func_002FBC90(f, 7) == 0 ? 0x55 : -1;
-    if (c == 0x31)
-        return func_002FBE00(f) == 0 ? 0x54 : -1;
-    if (c == 0x30)
-        return func_002FBDE0(f) == 0 ? 0x53 : -1;
-    if (c == 0x2F || c == 0x2D)
-        return func_002FB100(f) == 0 ? 0x51 : -1;
-    if (c == 0x22) {
-        a = func_002F7D90(0, (int (*)(u32, int, int))func_002F8630, f, 0, 0, 0);
-        b = func_002F7D90(0, (int (*)(u32, int, int))func_002F8430, f, 0, 1, 0);
-        return a == 0 && b == 0 ? 0x4B : -1;
-    }
-    if (c == 0x20) {
-        a = func_002F7D90(0, (int (*)(u32, int, int))func_002F85E0, 0, 0, 0, 0);
-        b = func_002F7D90(0, (int (*)(u32, int, int))func_002F8430, f, 0, 1, 0);
-        return a == 0 && b == 0 ? 0x4B : -1;
-    }
-    if (c == 0x1F) {
-        a = func_002F7D90(0, (int (*)(u32, int, int))func_002F8630, f, 0, 0, 0);
-        func_0030B540(func_002FB2D0(f));
-        b = func_002F7D90(0, (int (*)(u32, int, int))func_002F8480, 0, 0, 1, 0);
-        func_0030B330();
-        return a == 0 && b == 0 ? 0x4B : -1;
-    }
-    if (c == 0x12)
-        return func_001A0700() == 0 ? 0x4A : -1;
-    if (c == 0x11) {
-        func_002FBE40(f);
-        return func_001A06D0() == 0 ? 0x49 : -1;
-    }
-    if (c == 0xD) {
-        if (func_002F9390(f, 0) > 399 && func_002F9390(f, 1) > 399 && func_002F9390(f, 2) > 399)
-            return 0x47;
-        return -1;
-    }
-    if (c == 0xC)
-        return func_002F9390(f, 2) > 399 ? 0x46 : -1;
-    if (c == 0xB)
-        return func_002F9390(f, 1) > 399 ? 0x45 : -1;
-    if (c == 10)
-        return func_002F9390(f, 0) > 399 ? 0x44 : -1;
-    if (c == 5 || c == 4 || c == 3)
-        return func_002FC000(f) == 0 ? 0x43 : -1;
-    if (c != 2)
-        return -1;
-    return func_002FBDC0(f) == 0 ? 0x42 : -1;
+    return msg;
 }
 
 #pragma push
@@ -6760,15 +7059,17 @@ void func_0031EC60(void)
 
 #define KEEP(fn) ((int (*)(u32, int, int))(fn))
 
-/* Shows the officers of the list 0x002F7B10 (n) in window kind `k`, then the list state 3. */
-static void cmd_officers(int k, int n)
-{
-    func_0032D300(k, PS2_ADDR(func_002F7B10()), n);
-    func_0032E780();
-    func_0031DF40(3);
-}
+/* A value the original leaves unset for the commands that do not come here. */
+#ifdef SW2E_PC
+#define LATER = 0
+#else
+#define LATER
+#endif
 
-/* 0x0031ECE0, 0x79C bytes. Opens what the chosen command needs next, by the menu's target kind
+/* The kinds of the command menu's list windows (not constant-propagated as an int is). */
+typedef enum { LIST_KIND_FIRST } ListKind;
+
+/* 0x0031ECE0, 0x79C bytes, matching. Opens what the chosen command needs next, by the menu's target kind
  * (+0x224): 0 the region list (7); 6 / 8 officers (of the target region +0x228, or of the
  * force; window kinds 0xF / 5 / 10 / 0xE) or the regions to pick (state 5); 1 and 2 the region
  * windows for commands 0x2B-0x3A (state 4 / 5); 4 the officers a command may take (kinds 7-0xB,
@@ -6777,137 +7078,178 @@ static void cmd_officers(int k, int n)
 void func_0031ECE0(void)
 {
     CmdMenu *m = CMD_MENU();
-    int *r = (int *)SW2E_PGET(CmdRecord *, m->rec);
-    int k = 6, a = 0, n = 0, t, c = r[1];
+    int n LATER;
+    CmdRecord *rec;
+    int area LATER;
+    u32 *list LATER;
+    ListKind k;
+    CmdResult *res;
 
-    t = m->unknown_224;
-    if (t == 0) {
-        func_0031DF40(7);
-        return;
-    }
-    if (t == 6) {
-        t = m->unknown_228;
-        if (t == -1) {
-            if (c == 0x39) {
-                func_0030C020(func_002FB2D0(r[0]));
-                a = 8;
-                k = 0x12;
-            } else if (c == 0x34) {
-                func_0030C020(func_002FB2D0(r[0]));
-                a = 8;
-                k = 0xC;
+    rec = SW2E_PGET(CmdRecord *, m->rec);
+    res = &rec->res[0];
+    k = 6;
+    if (m->unknown_224 != 0) {
+        if (m->unknown_224 == 6) {
+            if (m->unknown_228 == -1) {
+                switch (rec->cmd) {
+                case 0x34:
+                    func_0030C020(func_002FB2D0(rec->f));
+                    area = 8;
+                    k = 0xC;
+                    break;
+                case 0x39:
+                    func_0030C020(func_002FB2D0(rec->f));
+                    area = 8;
+                    k = 0x12;
+                    break;
+                }
+                func_00373970(k, area, func_00327C00());
+                func_0031DF40(5);
+            } else {
+                switch (rec->cmd) {
+                case 0x34:
+                    k = 5;
+                    n = func_002F7D90(0, KEEP(func_002F8070), m->unknown_228, 0, 1, 0);
+                    list = func_002F7B10();
+                    break;
+                case 0x39:
+                    k = 0xF;
+                    n = func_002F7D90(0, KEEP(func_002F8070), m->unknown_228, 0, 1, 0);
+                    list = func_002F7B10();
+                    break;
+                }
+                func_0032D300(k, PS2_ADDR(list), n);
+                func_0032E780();
+                func_0031DF40(3);
             }
-            func_00373970(k, a, func_00327C00());
+        } else if (m->unknown_224 == 8) {
+            if (m->unknown_228 == -1) {
+                ListKind kind = 10;
+
+                n = func_002F7D90(0, KEEP(func_002F8160), rec->f, 0, 1, 0);
+                list = func_002F7B10();
+                func_0032D300(kind, PS2_ADDR(list), n);
+                func_0032E780();
+                func_0031DF40(3);
+            } else {
+                ListKind kind = 0xE;
+                int count = func_002F7D90(0, KEEP(func_002F8200), rec->f, m->unknown_228, 1, 0);
+
+                func_0032D300(kind, PS2_ADDR(func_002F7B10()), count);
+                func_0032E780();
+                func_0031DF40(3);
+            }
+        } else if (m->unknown_224 == 1) {
+            area = 0;
+            switch (rec->cmd) {
+            case 0x2B:
+            case 0x2C:
+                k = 0x13;
+                break;
+            case 0x2D:
+                area = 4;
+                k = 0x14;
+                break;
+            case 0x2E:
+                k = 0x15;
+                break;
+            case 0x2F:
+                area = 4;
+                k = 0x16;
+                break;
+            case 0x37:
+                func_0030BDB0(func_002FB2D0(rec->f));
+                area = 8;
+                k = 0x17;
+                break;
+            case 0x30:
+                k = 0x18;
+                break;
+            case 0x3A:
+                k = 0x19;
+                break;
+            }
+            func_00373970(k, area, func_00327C00());
+            func_0031DF40(4);
+        } else if (m->unknown_224 == 2) {
+            int area = 0;
+
+            switch (rec->cmd) {
+            case 0x35:
+                k = 0xD;
+                break;
+            case 0x36:
+                func_0030BEE0(func_002FB2D0(rec->f));
+                area = 8;
+                k = 0xE;
+                break;
+            case 0x0E:
+            case 0x0F:
+                k = 0xF;
+                break;
+            case 0x03:
+            case 0x04:
+                k = 0x11;
+                break;
+            }
+            func_00373970(k, area, func_00327C00());
             func_0031DF40(5);
-            return;
-        }
-        if (c == 0x39) {
-            k = 0xF;
-            n = func_002F7D90(0, KEEP(func_002F8070), t, 0, 1, 0);
-        } else if (c == 0x34) {
-            k = 5;
-            n = func_002F7D90(0, KEEP(func_002F8070), t, 0, 1, 0);
-        }
-        cmd_officers(k, n);
-        return;
-    }
-    if (t == 8) {
-        if (m->unknown_228 == -1) {
-            n = func_002F7D90(0, KEEP(func_002F8160), r[0], 0, 1, 0);
-            cmd_officers(10, n);
-        } else {
-            n = func_002F7D90(0, KEEP(func_002F8200), r[0], m->unknown_228, 1, 0);
-            cmd_officers(0xE, n);
-        }
-        return;
-    }
-    if (t == 1) {
-        if (c == 0x3A) {
-            k = 0x19;
-        } else if (c == 0x30) {
-            k = 0x18;
-        } else if (c == 0x37) {
-            func_0030BDB0(func_002FB2D0(r[0]));
-            a = 8;
-            k = 0x17;
-        } else if (c == 0x2F) {
-            a = 4;
-            k = 0x16;
-        } else if (c == 0x2E) {
-            k = 0x15;
-        } else if (c == 0x2D) {
-            a = 4;
-            k = 0x14;
-        } else if (c == 0x2C || c == 0x2B) {
-            k = 0x13;
-        }
-        func_00373970(k, a, func_00327C00());
-        func_0031DF40(4);
-        return;
-    }
-    if (t == 2) {
-        if (c == 4 || c == 3) {
-            k = 0x11;
-        } else if (c == 0xF || c == 0xE) {
-            k = 0xF;
-        } else if (c == 0x36) {
-            func_0030BEE0(func_002FB2D0(r[0]));
-            a = 8;
-            k = 0xE;
-        } else if (c == 0x35) {
-            k = 0xD;
-        }
-        func_00373970(k, a, func_00327C00());
-        func_0031DF40(5);
-        return;
-    }
-    if (t == 0x10) {
-        func_0031EC60();
-        func_0031DF40(6);
-        return;
-    }
-    if (t != 4)
-        return;
-    if (c == 0x31) {
-        k = 9;
-        n = func_002F7D90(0, KEEP(func_002F8160), r[0], 0, 1, 0);
-    } else if (c == 0x16 || c == 0x15 || c == 0x14 || c == 0x23) {
-        k = c == 0x23 ? 8 : 7;
-        n = func_002F7D90(0, KEEP(func_002F8160), r[0], 0, 1, 0);
-    } else if (c == 0x22) {
-        int m1 = func_002F7D90(0, KEEP(func_002F8630), r[0], 0, 0, 0);
+        } else if (m->unknown_224 == 4) {
+            int i;
+            u32 *who;
 
-        n = m1 + func_002F7D90(m1, KEEP(func_002F8430), r[0], 0, 1, 0);
-    } else if (c == 0x21) {
-        u32 *o;
-        int i;
-
-        k = 0xB;
-        func_0030B440(func_002FB2D0(r[0]));
-        n = func_002F7D90(0, KEEP(func_002F8570), 0, 0, 0, 0);
-        func_0030B330();
-        o = func_002F7B10();
-        if (n != 0) {
-            func_002F7C40(o, n);
-            if (n > 4)
-                n = 5;
+            switch (rec->cmd) {
+            case 0x1F:
+                n = func_002F7D90(0, KEEP(func_002F8630), rec->f, 0, 0, 0);
+                func_0030B540(func_002FB2D0(rec->f));
+                n += func_002F7D90(n, KEEP(func_002F8480), 0, 0, 1, 0);
+                func_0030B330();
+                break;
+            case 0x20:
+                n = func_002F7D90(0, KEEP(func_002F85E0), 0, 0, 0, 0);
+                n += func_002F7D90(n, KEEP(func_002F8430), rec->f, 0, 1, 0);
+                break;
+            case 0x21:
+                k = 0xB;
+                func_0030B440(func_002FB2D0(rec->f));
+                n = func_002F7D90(0, KEEP(func_002F8570), 0, 0, 0, 0);
+                func_0030B330();
+                who = func_002F7B10();
+                if (n != 0) {
+                    func_002F7C40(who, n);
+                    n = n < 5 ? n : 5;
+                }
+                for (i = 0; i < 5; i++)
+                    res->v[i] = 0x19F;
+                for (i = 0; i < n; i++)
+                    res->v[i] = *who++;
+                break;
+            case 0x22:
+                n = func_002F7D90(0, KEEP(func_002F8630), rec->f, 0, 0, 0);
+                n += func_002F7D90(n, KEEP(func_002F8430), rec->f, 0, 1, 0);
+                break;
+            case 0x23:
+            case 0x14:
+            case 0x15:
+            case 0x16:
+                k = rec->cmd == 0x23 ? 8 : 7;
+                n = func_002F7D90(0, KEEP(func_002F8160), rec->f, 0, 1, 0);
+                break;
+            case 0x31:
+                k = 9;
+                n = func_002F7D90(0, KEEP(func_002F8160), rec->f, 0, 1, 0);
+                break;
+            }
+            func_0032D300(k, PS2_ADDR(func_002F7B10()), n);
+            func_0032E780();
+            func_0031DF40(3);
+        } else if (m->unknown_224 == 0x10) {
+            func_0031EC60();
+            func_0031DF40(6);
         }
-        for (i = 0; i < 5; i++)
-            r[0x1F + i] = 0x19F;
-        for (i = 0; i < n; i++)
-            r[0x1F + i] = o[i];
-    } else if (c == 0x20) {
-        int m1 = func_002F7D90(0, KEEP(func_002F85E0), 0, 0, 0, 0);
-
-        n = m1 + func_002F7D90(m1, KEEP(func_002F8430), r[0], 0, 1, 0);
-    } else if (c == 0x1F) {
-        int m1 = func_002F7D90(0, KEEP(func_002F8630), r[0], 0, 0, 0);
-
-        func_0030B540(func_002FB2D0(r[0]));
-        n = m1 + func_002F7D90(m1, KEEP(func_002F8480), 0, 0, 1, 0);
-        func_0030B330();
+    } else {
+        func_0031DF40(7);
     }
-    cmd_officers(k, n);
 }
 
 /* The notice's three gold values (at most 600,000); from its frame 0x30 on, the first two flow

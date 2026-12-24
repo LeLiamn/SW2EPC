@@ -62,9 +62,14 @@ extern u8 g_007BBE80[0x18];
 #define SW2E_OWN_PROTO_func_001ABCE0
 void func_001ABCE0(unsigned char *, int, float *, const unsigned int *, float, float, int, int);
 #define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(p, id, pos, rgba, f1, f2, a, b)
+#define SW2E_OWN_PROTO_func_001AE550
+int func_001AE550(void *w, short *pos, unsigned char *alpha, int z, float speed);
+#define WIN_ANIM(f, w, p, a, z) func_001AE550(w, p, a, z, f)
 #else
+#define WIN_ANIM(f, w, p, a, z) func_001AE550(f, w, p, a, z)
 #define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(f1, f2, p, id, pos, rgba, a, b)
 #endif
+#define SW2E_OWN_PROTO_func_002AC330   /* defined here with byte parameters */
 #include "sw2e_protos.h"
 
 /* Ghidra's pseudo-operations, as C. */
@@ -777,105 +782,87 @@ void func_0024B330(int param_1, int param_2)
 
 /* MISSING ['0x411eb0', '0x411eb4', '0x411eb8', '0x411ebc'] */
 
-/* 0x002AC330, 0x4B4 bytes. */
-void func_002AC330(int param_1, int param_2, int param_3, int *param_4, u8 *param_5, int param_6, int param_7)
-{
-    int zb_30[4];
-    int zb_10[4];
-    int zb_8[4];
-    int aiStack_20[4];
-    float fVar8;
-    u8 * iVar6;
-    long long lVar4;
-    float * pfVar1;
-    float * pfVar3;
-    float * pfVar5;
-    int uVar2;
-    u32 uVar7;
+typedef struct {
+    int v[4];
+} Int4;
+typedef struct {
+    u8 r, g, b, a;
+} Rgba;
 
-  
-  aiStack_20[0] = (*(u32 *)(g_00411EC0 + 0x0));
-  aiStack_20[1] = (*(u32 *)(g_00411EC0 + 0x4));
-  (*(u32 *)(g_00780490 + 0x0)) = 0;
-  aiStack_20[2] = (*(u32 *)(g_00411EC0 + 0x8));
-  aiStack_20[3] = (*(u32 *)(g_00411EC0 + 0xC));
-  func_002A9610(param_1,9,0x4c,0x60,0x60,0x80,0);
-  if (param_3 == 1) {
-    func_002A9EC0(param_1,(g_0043C120)
-                         [aiStack_20[param_6 & 0xff]],0x58,0x6a,0,0x80,0);
-  }
-  else if (*(char *)(param_5 + (param_6 & 0xff)) == '\0') {
-    func_002A9EC0(param_1,PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C478))),0x58,0x6a,0,0x80,0);
-  }
-  else {
-    func_002A9EC0(param_1,PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C3A4))),0x58,0x6a,0,0x80,0);
-  }
-  param_6 = param_6 & 0xff;
-  uVar7 = 0;
-  iVar6 = g_007802A0;
-  do {
-    if (uVar7 == param_6) {
-      fVar8 = 1.0f;
-    }
-    else {
-      fVar8 = 0.675f;
-    }
-    fVar8 = fVar8 * 128.0f;
-    if (2.1474836e+09f <= fVar8) {
-      fVar8 = fVar8 - 2.1474836e+09f;
-    }
-    uVar2 = (u8)(int)fVar8;
-    lVar4 = func_001AE550(1.0f,iVar6 + 0x174,(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(((void *)((u8 *)zb_8 + 7))),0);
-    (*(u32 *)(g_00780490 + 0x0)) = (u32)(lVar4 == 0 || (*(u32 *)(g_00780490 + 0x0)) != 0);
-    pfVar3 = (float *)0x10;
-    (*(u32 *)((u8 *)zb_8 + 3)) = (*(u32 *)(g_0045CEC7 + 0x0));
-    pfVar5 = ((void *)((u8 *)zb_30 + 0));
-    (*(u8 *)((u8 *)zb_8 + 0)) = uVar2;
-    (*(u8 *)((u8 *)zb_8 + 1)) = uVar2;
-    (*(u8 *)((u8 *)zb_8 + 2)) = uVar2;
-    pfVar1 = pfVar5;
-    while (pfVar1 != (float *)0x0) {
-      *(u8 *)pfVar5 = 0;
-      pfVar5 = (float *)(((u8 *)pfVar5 + 1));
-      pfVar3 = (float *)(((u8 *)pfVar3 + -1));
-      pfVar1 = pfVar3;
-    }
-    (*(float *)((u8 *)zb_30 + 0)) = (float)(int)(*(short *)((u8 *)zb_10 + 0));
-    (*(float *)((u8 *)zb_30 + 4)) = (float)(int)(*(short *)((u8 *)zb_10 + 2));
-    DRAW_IMAGE_RGBA(1.0f,1.0f,(unsigned char *)PS2_PTR(param_1),uVar7 + 0xd,((void *)((u8 *)zb_30 + 0)),(const unsigned int *)(((void *)((u8 *)zb_8 + 0))),1,0);
-    uVar7 = uVar7 + 1;
-    iVar6 = iVar6 + 0x14;
-  } while ((int)uVar7 < 4);
-  if (*(char *)(param_5 + param_6) == '\0') {
-    lVar4 = func_001AE550(1.0f,g_00780338,(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(((void *)((u8 *)zb_8 + 7))),0);
-    (*(u32 *)(g_00780490 + 0x0)) = (u32)(lVar4 == 0 || (*(u32 *)(g_00780490 + 0x0)) != 0);
-    func_002AAD40((unsigned char *)PS2_PTR(param_1),0x98,0x6c,0x160,0x2e,0);
-  }
-  else {
-    uVar7 = 0;
-    if (*(char *)(param_5 + param_6) != '\0') {
-      iVar6 = g_007802A0;
-      do {
-        lVar4 = func_001AE550(1.0f,iVar6 + 0x98,(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(((void *)((u8 *)zb_8 + 7))),0);
-        (*(u32 *)(g_00780490 + 0x0)) = (u32)(lVar4 == 0 || (*(u32 *)(g_00780490 + 0x0)) != 0);
-        if (*param_4 == 0x28) {
-          func_002AAC50((unsigned char *)PS2_PTR(param_1),(*(short *)((u8 *)zb_10 + 0)),(*(short *)((u8 *)zb_10 + 2)),(*(u16 *)((u8 *)zb_10 + 4)),(*(u32 *)((u8 *)zb_10 + 6)),uVar7 == param_7 && 4 < param_3,
-                       0);
+extern int g_00780490_w[];                                      /* the window is still moving */
+extern ps2ptr g_0043C478_w[], g_0043C3A4_w[], g_0043C120_w[];   /* the window's titles */
+
+/* Steps a window part; notes when it has not arrived. */
+#define MOVE_PART(p) \
+    busy = (WIN_ANIM(1.0f, p, pos, &alpha, 0) != 0) ^ 1; \
+    g_00780490_w[0] = busy || g_00780490_w[0]
+
+/* Whether line `i` is the lit one. */
+static inline int line_lit(int i, int cur, int kind)
+{
+    int ok = (i == cur);
+
+    if (ok)
+        return kind > 4;
+    return ok;
+}
+
+/* 0x002AC330, 0x4B4 bytes, matching. The shop's four shelves: title, the four tabs (the open one, `tab`, brighter), then its
+ * goods (cnt[tab] lines of 4 words at `it`, line `cur` lit; 0x28 = the "none" button) or the "nothing here" box, and
+ * the cursor once every part has arrived. */
+void func_002AC330(int f, int b, int kind, int *it, u8 *cnt, u8 tab, u8 cur)
+{
+    u8 alpha;
+    short pos[4];
+    Int4 title;
+    int busy;
+    int g;
+    int i;
+    int lit;
+
+    title = *(Int4 *)g_00411EC0;
+    g_00780490_w[0] = 0;
+    func_002A9610(f, 9, 0x4C, 0x60, 0x60, 0x80, 0);
+    if (kind == 1)
+        func_002A9EC0(f, g_0043C120_w[title.v[tab]], 0x58, 0x6A, 0, 0x80, 0);
+    else if (cnt[tab] <= 0)
+        func_002A9EC0(f, g_0043C478_w[0], 0x58, 0x6A, 0, 0x80, 0);
+    else
+        func_002A9EC0(f, g_0043C3A4_w[0], 0x58, 0x6A, 0, 0x80, 0);
+    for (i = 0; i < 4; i++) {
+        float s;
+        u8 v;
+
+        if (i == tab)
+            s = 1.0f;
+        else
+            s = 0.675f;
+        v = (u8)(s * 128.0f);
+        MOVE_PART(g_007802A0 + i * 0x14 + 0x174);
+        {
+            Rgba rgba = { v, v, v, 0x80 };
+            float at[4] = { pos[0], pos[1] };
+
+            DRAW_IMAGE_RGBA(1.0f, 1.0f, (u8 *)PS2_PTR(f), i + 0xD, at, (const unsigned int *)&rgba, 1, 0);
         }
-        else if (*param_4 < 0x28) {
-          func_002AA8D0((u8 *)PS2_PTR(param_1),param_2,param_4,(*(short *)((u8 *)zb_10 + 0)),(*(short *)((u8 *)zb_10 + 2)),(*(short *)((u8 *)zb_10 + 4)),(*(short *)((u8 *)zb_10 + 6)),uVar7 == param_7 && 4 < param_3,0);
-        }
-        uVar7 = uVar7 + 1;
-        iVar6 = iVar6 + 0x14;
-        param_4 = param_4 + 4;
-      } while ((int)uVar7 < (int)(u32)*(u8 *)(param_5 + param_6));
     }
-  }
-  if ((*(u32 *)(g_00780490 + 0x0)) == 0) {
-    uVar2 = func_002C5AE0(g_007802A0);
-    func_002C65C0(0xffffffffffffffc4,param_6 * 0x1a + 0xbe,0xd3,0x1c,0,uVar2);
-  }
-  return;
+    if (cnt[tab] <= 0) {
+        MOVE_PART(g_00780338);
+        func_002AAD40((u8 *)PS2_PTR(f), 0x98, 0x6C, 0x160, 0x2E, 0);
+    } else {
+        for (i = 0; i < cnt[tab]; i++, it += 4) {
+            MOVE_PART(g_007802A0 + i * 0x14 + 0x98);
+            lit = line_lit(i, cur, kind);
+            if (it[0] == 0x28)
+                func_002AAC50((u8 *)PS2_PTR(f), pos[0], pos[1], pos[2], pos[3], lit, 0);
+            else if (it[0] < 0x28)
+                func_002AA8D0((u8 *)PS2_PTR(f), b, it, pos[0], pos[1], pos[2], pos[3], lit, 0);
+        }
+    }
+    if (g_00780490_w[0] == 0) {
+        g = (u8)func_002C5AE0(g_007802A0);
+        func_002C65C0(-0x3C, tab * 0x1A + 0xBE, 0xD3, 0x1C, 0, g);
+    }
 }
 /* MISSING ['0x411ec0', '0x411ec4', '0x411ec8', '0x411ecc', '0x45cec7'] */
 

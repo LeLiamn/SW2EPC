@@ -302,65 +302,94 @@ int func_002C1080(u8 *o, u8 ev)
     return 0;
 }
 
-/* Whether (x, z) lies strictly inside the integer rectangle at `r` (x0, z0, x1, z1). */
-static int in_rect(u32 r, float x, float z)
-{
-    const int *q = (const int *)PS2_PTR(r);
+typedef struct { int x0, y0, x1, y1; } MapRect;
+typedef struct { int x, y; } MapPoint;
+typedef struct { float x, y; } __attribute__((aligned(8))) MapPos;
 
-    return (float)q[0] < x && x < (float)q[2] && (float)q[1] < z && z < (float)q[3];
+extern int g_00669DB8[], g_00669DD4[], g_00669F98[];
+extern MapRect g_00440960[];             /* the closed areas' rectangles */
+extern const MapPoint g_00440A90[];            /* their exit points */
+
+/* Whether `p` lies strictly inside rectangle `r`. */
+static inline int pos_in_rect(MapPos *p, MapRect *r)
+{
+    if (p->x > (float)r->x0 && p->x < (float)r->x1 && p->y > (float)r->y0 && p->y < (float)r->y1)
+        return 1;
+    return 0;
 }
 
-/* The integer point at `p` (x, z) into `out`; 1. */
-static int put_point(float *out, u32 p)
+/* Point `e` into `out`. */
+static inline void pos_set(MapPos *out, const MapPoint *e)
 {
-    const int *q = (const int *)PS2_PTR(p);
+    float x = (float)e->x;
+    float y = (float)e->y;
 
-    out[0] = (float)q[0];
-    out[1] = (float)q[1];
-    return 1;
+    out->x = x;
+    out->y = y;
 }
 
-/* 0x00291F10, 0xB78 bytes. Where a unit standing on the map cell (+0x46, +0x47; 1,000 units a
+#define IN_AREA(k) pos_in_rect(&p, &g_00440960[k])
+#define LEAVE_BY(k)                      \
+    {                                    \
+        pos_set((MapPos *)out, &g_00440A90[k]);    \
+        return 1;                        \
+    }
+
+/* 0x00291F10, 0xB78 bytes, matching. Where a unit standing on the map cell (+0x46, +0x47; 1,000 units a
  * cell, its centre) heads on the battlefields that have closed areas (the stage kind of the
- * battle's map, 0x001941C0: 1, 2, 3, 5, 6): inside one of an area's rectangles (tables at
- * 0x00440960, 16 bytes each) it gets that area's exit point (0x00440A90...) and 1; else its own
- * position and 0. */
+ * battle's map, 0x001941C0: 1, 2, 3, 5, 6): inside one of an area's rectangles it gets that area's
+ * exit point and 1; else its own position and 0. */
 int func_00291F10(u8 *u, float *out)
 {
-    int map = *(int *)PS2_PTR(0x00669DB8) == 2
-        ? *(int *)PS2_PTR(0x00669DD4 + (*(int *)PS2_PTR(0x00669F98) % 5) * 4)
-        : *(int *)PS2_PTR(0x00669DD4);
-    float x = (float)u[0x46] * 1000.0f + 500.0f;
-    float z = (float)u[0x47] * 1000.0f + 500.0f;
+    MapPos p;
+    int map, in;
 
-    switch (func_001941C0(map)) {
+    if (g_00669DB8[0] != 2)
+        map = g_00669DD4[0];
+    else
+        map = g_00669DD4[g_00669F98[0] % 5];
+    map = func_001941C0(map);
+    p.x = (float)(int)u[0x46] * 1000.0f + 500.0f;
+    p.y = (float)(int)u[0x47] * 1000.0f + 500.0f;
+    switch (map) {
     case 1:
-        if (in_rect(0x440960, x, z))
-            return put_point(out, 0x440A90);
-        if (in_rect(0x440970, x, z) || in_rect(0x440980, x, z) || in_rect(0x440990, x, z))
-            return put_point(out, 0x440A98);
+        if (IN_AREA(0))
+            LEAVE_BY(0);
+        in = IN_AREA(1) || IN_AREA(2) || IN_AREA(3);
+        if (in)
+            LEAVE_BY(1);
         break;
     case 2:
-        if (in_rect(0x4409A0, x, z) || in_rect(0x4409B0, x, z) || in_rect(0x4409C0, x, z))
-            return put_point(out, 0x440AA0);
-        if (in_rect(0x4409D0, x, z) || in_rect(0x4409E0, x, z))
-            return put_point(out, 0x440AA8);
+        in = IN_AREA(4) || IN_AREA(5) || IN_AREA(6);
+        if (in)
+            LEAVE_BY(2);
+        in = IN_AREA(7) || IN_AREA(8);
+        if (in)
+            LEAVE_BY(3);
         break;
     case 3:
-        if (in_rect(0x4409F0, x, z) || in_rect(0x440A00, x, z) || in_rect(0x440A10, x, z) || in_rect(0x440A20, x, z))
-            return put_point(out, 0x440AB0);
+        in = IN_AREA(9) || IN_AREA(10) || IN_AREA(11) || IN_AREA(12);
+        if (in)
+            LEAVE_BY(4);
         break;
     case 5:
-        if (in_rect(0x440A30, x, z) || in_rect(0x440A40, x, z) || in_rect(0x440A50, x, z))
-            return put_point(out, 0x440AB8);
+        in = IN_AREA(13) || IN_AREA(14) || IN_AREA(15);
+        if (in)
+            LEAVE_BY(5);
         break;
     case 6:
-        if (in_rect(0x440A60, x, z) || in_rect(0x440A70, x, z) || in_rect(0x440A80, x, z))
-            return put_point(out, 0x440AC0);
+        in = IN_AREA(16) || IN_AREA(17) || IN_AREA(18);
+        if (in)
+            LEAVE_BY(6);
+        break;
+    case 0: case 4:                     /* every kind has its place in the original's jump table */
+    case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15:
+    case 16: case 17: case 18: case 19: case 20: case 21: case 22: case 23: case 24: case 25: case 26:
+    case 27: case 28: case 29: case 30: case 31: case 32: case 33: case 34: case 35: case 36: case 37:
+    case 38:
         break;
     }
-    out[0] = x;
-    out[1] = z;
+    *(MapPos *)out = p;
     return 0;
 }
 

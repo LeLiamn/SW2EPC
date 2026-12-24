@@ -87,15 +87,6 @@ void func_00398A80(void)
     func_00373B60();
 }
 
-/* 0x00398BD0, 0xC0 bytes. Draws entry `k`'s plate (dimmed when not available). */
-void func_00398BD0(int x, int y, int k)
-{
-    int a = g_007BA8D4[k] == 0 ? 0x40 : 0x80;
-
-    func_001ABE40(func_0030D7D0(), 0x5D, x + g_00459B60[k][0], func_00397B00(y + g_00459B60[k][1]),
-                  0, 0x98, 0x14, a, 1, 0);
-}
-
 /* 0x0039A080, 0x34 bytes, matching. */
 int func_0039A080(void)
 {

@@ -88,6 +88,10 @@ void func_002C5020(char *, int, int, int, int, int, float);
 #else
 #define TEXT_RIGHT(f, s, x, y, a, b, c) func_002C5020(f, s, x, y, a, b, c)
 #endif
+#ifndef SW2E_PC      /* the original passes the node number as a byte */
+#define SW2E_OWN_PROTO_func_0016A170
+float *func_0016A170(void *, unsigned char);
+#endif
 #include "sw2e_mem.h"
 #ifndef SW2E_PC
 /* The original callers set the floats up in the callee's real order (same registers). */
@@ -248,10 +252,10 @@ extern u8 g_005BC024[0x44];
 extern u8 g_005BD724[0x4];
 extern u8 g_00669D81[0x1];
 extern u8 g_00669DB0[0x28];
-extern u8 g_00669DB8[0x4];
+extern u8 g_00669DB8[];
 extern u8 g_00669F60[0x40];
 extern u8 g_00669F9C[0x8];
-extern u8 g_00669FA4[0x4];
+extern u8 g_00669FA4[];
 extern u8 g_0068F0F0[0x18];
 extern u8 g_0068F0F8[0x8];
 extern u8 g_00692DA0[0x11];
@@ -457,774 +461,226 @@ int func_00412490();
 
 /* MISSING ['0x574e70', '0x574e78', '0x574e7c', '0x5754a0', '0x5754a8', '0x5754ac'] */
 
-/* 0x001CF430, 0x1538 bytes. */
-void func_001CF430(float param_1, u8 *param_2, int param_3)
-{
-    int bVar1;
-    int bVar3;
-    float fVar12;
-    u8 * iVar11;
-    int iVar6;
-    long long lVar4;
-    int sVar2;
-    unsigned long long uVar10;
-    unsigned long long uVar5;
-    unsigned long long uVar7;
-    unsigned long long uVar8;
-    u32 uVar9;
+extern u8 g_0040C7E0[][3];
 
-  
-  iVar11 = param_2;
-  bVar1 = *(u8 *)PS2_PTR((*(int *)(iVar11 + 0x110) + 0x1c));
-  uVar9 = (u32)bVar1;
-  if ((long long)*(char *)(iVar11 + 0x19c) << 0x38 < 0) {
-    return;
-  }
-  lVar4 = func_0016C040(param_2);
-  if (lVar4 == 0) {
-    uVar7 = 0;
-  }
-  else {
-    uVar7 = 0x200;
-  }
-  if ((long long)*(char *)(iVar11 + 0x19d) << 0x3c < 0) {
-    uVar8 = 0x18b;
-  }
-  else {
-    uVar8 = 0x18b;
-    if (((*(u32 *)(g_00669DB8 + 0x0)) == 4) || ((*(u32 *)(g_00669DB8 + 0x0)) == 2)) {
-      uVar8 = 0xdb;
+/* An attack motion's clock: +0x30 the motion, +0x3C the frame it is at. */
+typedef struct {
+    u8 pad_00[0x30];
+    SW2E_PFIELD(u16 *) motion;
+    u8 pad_34[8];
+    float now;
+} AttackClock;
+
+#define UNIT_BIT(u, o, n) (((struct { signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1; } *)((u) + (o)))->f##n)
+
+/* Whether frame `t` is passed in this step. */
+static inline int clock_hit(AttackClock *m, float dt, float t)
+{
+    if (t >= m->now && m->now + dt > t)
+        return 1;
+    return 0;
+}
+
+/* Kinds 5 and 0xB have their own swing sounds. */
+static inline int swing_kind(int k)
+{
+    int ok = k == 5;
+
+    if (!ok)
+        ok = k == 0xB;
+    return ok;
+}
+
+#define HIT(t) clock_hit(m, dt, t)
+#define SWING(n) func_002A6D20(u[0x14E], v + 0x11C + (n))
+#define TRAIL(k)                                    \
+    {                                               \
+        float *p = func_0016A170(u, k);             \
+                                                    \
+        g_70000D60 = 0;                             \
+        func_001C7DB0(f, p, flags);                 \
     }
-    else {
-      if (((*(u32 *)(g_00669FA4 + 0x0)) - 2U < 2) && (lVar4 = func_00190610(iVar11 + 0x40,0x100), lVar4 == 0)) {
-        uVar8 = 0xdd;
-      }
-      if (uVar8 == 0x18b) {
-        switch(*(u8 *)(iVar11 + 0xd4)) {
-        case 0:
-        case 10:
-        case 0xe:
-          uVar8 = 0xdb;
-          break;
-        case 1:
-          uVar8 = 0xdc;
-          break;
-        case 2:
-          uVar8 = 0xdf;
-          break;
-        case 4:
-          uVar8 = 0xde;
-          break;
-        case 5:
-          uVar8 = 0xe3;
-          break;
-        case 9:
-        case 0xd:
-          uVar8 = 0xe0;
-          break;
-        case 0xb:
-          uVar8 = 0xe3;
-        }
-      }
-    }
-  }
-  if ((0xda < uVar8) && (uVar8 < 0xe1)) {
-    uVar7 = uVar7 | 0x1000000;
-  }
-  if (*(int *)(iVar11 + 0x118) != 0x3c) {
-    if (0x3d < bVar1) {
-      uVar9 = 0;
-    }
-    bVar1 = *(u8 *)PS2_PTR(param_3 + uVar9 * 3 + 0x40c7e0);   /* (param_3: the column, 0-2) */
-    if (bVar1 != 0xff) {
-      if ((3.0f < *(float *)(iVar11 + 0x21c)) || (*(float *)(iVar11 + 0x21c) + param_1 <= 3.0f)) {
-        bVar3 = false;
-      }
-      else {
-        bVar3 = true;
-      }
-      if (bVar3) {
-        func_001CF3E0(param_2,0);
-        if (param_3 != 0) {
-          return;
-        }
-        if (uVar8 == 0x18b) {
-          return;
-        }
-        uVar5 = PS2_ADDR(func_0016A170(param_2,6));
-        g_70000D60 = 0;
-        func_001C7DB0(uVar8,(float *)PS2_PTR(uVar5),uVar7);
+
+/* 0x001CF430, 0x1538 bytes, matching. Swing sounds and weapon trail effects of unit `u`'s
+ * attack in this step (`side`: 0-2, the column of the table at 0x0040C7E0). */
+void func_001CF430(float dt, u8 *u, int side)
+{
+    AttackClock *m = (AttackClock *)(u + 0x1E0);
+    int row = PS2_LOADP(u8 *, u + 0x110)[0x1C];
+    float fv;
+    int mode;
+    int v;
+    int f;
+    int flags;
+    u8 k;
+
+    if (UNIT_BIT(u, 0x19C, 7))
         return;
-      }
-    }
-    fVar12 = (float)bVar1;
-    if ((fVar12 < *(float *)(iVar11 + 0x21c)) || (*(float *)(iVar11 + 0x21c) + param_1 <= fVar12)) {
-      bVar3 = false;
-    }
-    else {
-      bVar3 = true;
-    }
-    if (!bVar3) {
-      return;
-    }
-    func_001CF3E0(param_2,1);
-    if (param_3 != 0) {
-      return;
-    }
-    if (uVar8 == 0x18b) {
-      return;
-    }
-    uVar5 = PS2_ADDR(func_0016A170(param_2,7));
-    g_70000D60 = 0;
-    func_001C7DB0(uVar8,(float *)PS2_PTR(uVar5),uVar7);
-    return;
-  }
-  if ((long long)*(char *)(iVar11 + 0x19c) << 0x38 < 0) {
-    return;
-  }
-  if (*(char *)(iVar11 + 0xd4) == '\x05' || *(char *)(iVar11 + 0xd4) == '\v') {
-    iVar6 = 4;
-  }
-  else {
-    iVar6 = 0;
-  }
-  sVar2 = *((short *)PS2_PTR(*(ps2ptr *)(iVar11 + 0x210)));
-  uVar10 = 0x16;
-  if ((((sVar2 == 0xd) || (sVar2 == 0xc)) || (sVar2 == 0xb)) || (sVar2 == 10)) {
-    fVar12 = *(float *)(iVar11 + 0x21c);
-    if ((2.0f < fVar12) || (fVar12 + param_1 <= 2.0f)) {
-      bVar3 = false;
-    }
-    else {
-      bVar3 = true;
-    }
-    if (bVar3) {
-      func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11c);
-    }
-    else {
-      if ((21.0f < fVar12) || (fVar12 + param_1 <= 21.0f)) {
-        bVar3 = false;
-      }
-      else {
-        bVar3 = true;
-      }
-      if (bVar3) {
-        func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11e);
-      }
-    }
-    goto LAB_001d07b4;
-  }
-  if ((((sVar2 == 0x1c) || (sVar2 == 0x9a)) || (sVar2 == 0x99)) || ((sVar2 == 0x13 || (sVar2 == 7)))
-     ) {
-    fVar12 = *(float *)(iVar11 + 0x21c);
-    if ((2.0f < fVar12) || (fVar12 + param_1 <= 2.0f)) {
-      bVar3 = false;
-    }
-    else {
-      bVar3 = true;
-    }
-    if (bVar3) {
-      func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11c);
-      fVar12 = *(float *)(iVar11 + 0x21c);
-    }
-    else {
-      if ((8.0f < fVar12) || (fVar12 + param_1 <= 8.0f)) {
-        bVar3 = false;
-      }
-      else {
-        bVar3 = true;
-      }
-      if (bVar3) {
-        func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11d);
-      }
-      else {
-        if ((23.0f < fVar12) || (fVar12 + param_1 <= 23.0f)) {
-          bVar3 = false;
-        }
-        else {
-          bVar3 = true;
-        }
-        if (bVar3) {
-          func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11e);
-        }
-        else {
-          if ((25.0f < fVar12) || (fVar12 + param_1 <= 25.0f)) {
-            bVar3 = false;
-          }
-          else {
-            bVar3 = true;
-          }
-          if (bVar3) {
-            func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11f);
-          }
-        }
-      }
-      fVar12 = *(float *)(iVar11 + 0x21c);
-    }
-    if ((10.0f < fVar12) || (fVar12 + param_1 <= 10.0f)) {
-      bVar3 = false;
-    }
-    else {
-      bVar3 = true;
-    }
-    if (bVar3) {
-      uVar10 = 8;
-    }
-    else {
-      if ((4.0f < fVar12) || (fVar12 + param_1 <= 4.0f)) {
-        bVar3 = false;
-      }
-      else {
-        bVar3 = true;
-      }
-      if (bVar3) {
-        uVar10 = 10;
-      }
-      else {
-        if ((1.0f < fVar12) || (fVar12 + param_1 <= 1.0f)) {
-          bVar3 = false;
-        }
-        else {
-          bVar3 = true;
-        }
-        if (bVar3) {
-          uVar10 = 0xb;
-        }
-        else {
-          if ((26.0f < fVar12) || (fVar12 + param_1 <= 26.0f)) {
-            bVar3 = false;
-          }
-          else {
-            bVar3 = true;
-          }
-          if (bVar3) {
-            uVar10 = 9;
-          }
-        }
-      }
-    }
-    goto LAB_001d07b4;
-  }
-  if (sVar2 != 6) {
-    if (sVar2 != 5) {
-      if (sVar2 != 4) {
-        if (sVar2 != 3) goto LAB_001d07b4;
-        fVar12 = *(float *)(iVar11 + 0x21c);
-        if ((15.0f < fVar12) || (fVar12 + param_1 <= 15.0f)) {
-          bVar3 = false;
-        }
-        else {
-          bVar3 = true;
-        }
-        if (bVar3) {
-          func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11c);
-          fVar12 = *(float *)(iVar11 + 0x21c);
-        }
-        else {
-          if ((25.0f < fVar12) || (fVar12 + param_1 <= 25.0f)) {
-            bVar3 = false;
-          }
-          else {
-            bVar3 = true;
-          }
-          if (bVar3) {
-            func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11d);
-          }
-          else {
-            if ((33.0f < fVar12) || (fVar12 + param_1 <= 33.0f)) {
-              bVar3 = false;
-            }
-            else {
-              bVar3 = true;
-            }
-            if (bVar3) {
-              func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11e);
-            }
-            else {
-              if ((45.0f < fVar12) || (fVar12 + param_1 <= 45.0f)) {
-                bVar3 = false;
-              }
-              else {
-                bVar3 = true;
-              }
-              if (bVar3) {
-                func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11f);
-              }
-            }
-          }
-          fVar12 = *(float *)(iVar11 + 0x21c);
-        }
-        if ((10.0f < fVar12) || (fVar12 + param_1 <= 10.0f)) {
-          bVar3 = false;
-        }
-        else {
-          bVar3 = true;
-        }
-        if (!bVar3) {
-          if ((28.0f < fVar12) || (fVar12 + param_1 <= 28.0f)) {
-            bVar3 = false;
-          }
-          else {
-            bVar3 = true;
-          }
-          if (!bVar3) {
-            if ((21.0f < fVar12) || (fVar12 + param_1 <= 21.0f)) {
-              bVar3 = false;
-            }
-            else {
-              bVar3 = true;
-            }
-            if (bVar3) {
-              uVar10 = 10;
-            }
-            else {
-              if ((11.0f < fVar12) || (fVar12 + param_1 <= 11.0f)) {
-                bVar3 = false;
-              }
-              else {
-                bVar3 = true;
-              }
-              if (bVar3) {
-                uVar10 = 0xb;
-              }
-              else {
-                if ((19.0f < fVar12) || (fVar12 + param_1 <= 19.0f)) {
-                  bVar3 = false;
+    if (func_0016C040(u) != 0)
+        flags = 0x200;
+    else
+        flags = 0;
+    if (UNIT_BIT(u, 0x19D, 3)) {
+        f = 0x18B;
+    } else {
+        mode = *(int *)g_00669FA4;
+        f = 0x18B;
+        if (*(int *)g_00669DB8 == 4 || *(int *)g_00669DB8 == 2) {
+            f = 0xDB;
+        } else {
+            if ((u32)(mode - 2) < 2 && func_00190610(u + 0x40, 0x100) == 0)
+                f = 0xDD;
+            if (f == 0x18B) {
+                switch (u[0xD4]) {
+                case 0: case 10: case 14:
+                    f = 0xDB;
+                    break;
+                case 1:
+                    f = 0xDC;
+                    break;
+                case 4:
+                    f = 0xDE;
+                    break;
+                case 2:
+                    f = 0xDF;
+                    break;
+                case 9: case 13:
+                    f = 0xE0;
+                    break;
+                case 5:
+                    f = 0xE3;
+                    break;
+                case 11:
+                    f = 0xE3;
+                    break;
                 }
-                else {
-                  bVar3 = true;
-                }
-                if (!bVar3) {
-                  if ((41.0f < fVar12) || (fVar12 + param_1 <= 41.0f)) {
-                    bVar3 = false;
-                  }
-                  else {
-                    bVar3 = true;
-                  }
-                  if (!bVar3) goto LAB_001d07b4;
-                }
-                uVar10 = 9;
-              }
             }
-            goto LAB_001d07b4;
-          }
         }
-        uVar10 = 8;
-        goto LAB_001d07b4;
-      }
-      fVar12 = *(float *)(iVar11 + 0x21c);
-      if ((15.0f < fVar12) || (fVar12 + param_1 <= 15.0f)) {
-        bVar3 = false;
-      }
-      else {
-        bVar3 = true;
-      }
-      if (bVar3) {
-LAB_001cf9dc:
-        func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11c);
-        fVar12 = *(float *)(iVar11 + 0x21c);
-      }
-      else {
-        if ((45.0f < fVar12) || (fVar12 + param_1 <= 45.0f)) {
-          bVar3 = false;
+    }
+    if (f >= 0xDB && f < 0xE1)
+        flags |= 0x1000000;
+    if (*(int *)(u + 0x118) == 0x3C) {
+        if (UNIT_BIT(u, 0x19C, 7))
+            return;
+        v = swing_kind(u[0xD4]) ? 4 : 0;
+        k = 0x16;
+        switch (*SW2E_PGET(u16 *, m->motion)) {
+        case 3:
+            if (HIT(15.0f))
+                SWING(0);
+            else if (HIT(25.0f))
+                SWING(1);
+            else if (HIT(33.0f))
+                SWING(2);
+            else if (HIT(45.0f))
+                SWING(3);
+            if (HIT(10.0f) || HIT(28.0f))
+                k = 8;
+            else if (HIT(21.0f))
+                k = 0xA;
+            else if (HIT(11.0f))
+                k = 0xB;
+            else if (HIT(19.0f) || HIT(41.0f))
+                k = 9;
+            break;
+        case 4:
+            if (HIT(15.0f) || HIT(45.0f))
+                SWING(0);
+            else if (HIT(23.0f) || HIT(50.0f))
+                SWING(1);
+            else if (HIT(25.0f))
+                SWING(2);
+            else if (HIT(40.0f))
+                SWING(3);
+            if (HIT(10.0f) || HIT(43.0f))
+                k = 8;
+            else if (HIT(17.0f) || HIT(39.0f))
+                k = 0xA;
+            else if (HIT(20.0f) || HIT(40.0f))
+                k = 0xB;
+            else if (HIT(32.0f) || HIT(56.0f))
+                k = 9;
+            break;
+        case 5:
+            if (HIT(10.0f) || HIT(36.0f))
+                SWING(0);
+            else if (HIT(19.0f) || HIT(49.0f))
+                SWING(1);
+            else if (HIT(24.0f) || HIT(56.0f))
+                SWING(2);
+            else if (HIT(31.0f))
+                SWING(3);
+            if (HIT(14.0f) || HIT(32.0f))
+                k = 8;
+            else if (HIT(5.0f) || HIT(27.0f))
+                k = 0xA;
+            else if (HIT(7.0f) || HIT(28.0f))
+                k = 0xB;
+            else if (HIT(19.0f) || HIT(45.0f))
+                k = 9;
+            break;
+        case 6:
+            if (HIT(8.0f) || HIT(34.0f))
+                SWING(0);
+            else if (HIT(14.0f) || HIT(37.0f))
+                SWING(1);
+            else if (HIT(21.0f) || HIT(49.0f))
+                SWING(2);
+            else if (HIT(26.0f))
+                SWING(3);
+            if (HIT(10.0f) || HIT(32.0f))
+                k = 8;
+            else if (HIT(4.0f) || HIT(27.0f))
+                k = 0xA;
+            else if (HIT(21.0f))
+                k = 0xB;
+            else if (HIT(16.0f) || HIT(45.0f))
+                k = 9;
+            break;
+        case 7: case 0x13: case 0x99: case 0x9A: case 0x1C:
+            if (HIT(2.0f))
+                SWING(0);
+            else if (HIT(8.0f))
+                SWING(1);
+            else if (HIT(23.0f))
+                SWING(2);
+            else if (HIT(25.0f))
+                SWING(3);
+            if (HIT(10.0f))
+                k = 8;
+            else if (HIT(4.0f))
+                k = 0xA;
+            else if (HIT(1.0f))
+                k = 0xB;
+            else if (HIT(26.0f))
+                k = 9;
+            break;
+        case 0xA: case 0xB: case 0xC: case 0xD:
+            if (HIT(2.0f))
+                SWING(0);
+            else if (HIT(21.0f))
+                SWING(2);
+            break;
         }
-        else {
-          bVar3 = true;
-        }
-        if (bVar3) goto LAB_001cf9dc;
-        if ((23.0f < fVar12) || (fVar12 + param_1 <= 23.0f)) {
-          bVar3 = false;
-        }
-        else {
-          bVar3 = true;
-        }
-        if (bVar3) {
-LAB_001cfa68:
-          func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11d);
-        }
-        else {
-          if ((50.0f < fVar12) || (fVar12 + param_1 <= 50.0f)) {
-            bVar3 = false;
-          }
-          else {
-            bVar3 = true;
-          }
-          if (bVar3) goto LAB_001cfa68;
-          if ((25.0f < fVar12) || (fVar12 + param_1 <= 25.0f)) {
-            bVar3 = false;
-          }
-          else {
-            bVar3 = true;
-          }
-          if (bVar3) {
-            func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11e);
-          }
-          else {
-            if ((40.0f < fVar12) || (fVar12 + param_1 <= 40.0f)) {
-              bVar3 = false;
+        if ((u8)k < 0x16 && f != 0x18B)
+            TRAIL(k);
+    } else {
+        if (row >= 0x3E)
+            row = 0;
+        v = g_0040C7E0[row][side];
+        if (v != 0xFF && HIT(3.0f)) {
+            func_001CF3E0(u, 0);
+            if (side == 0 && f != 0x18B)
+                TRAIL(6);
+        } else {
+            fv = v;
+            if (HIT(fv)) {
+                func_001CF3E0(u, 1);
+                if (side == 0 && f != 0x18B)
+                    TRAIL(7);
             }
-            else {
-              bVar3 = true;
-            }
-            if (bVar3) {
-              func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11f);
-            }
-          }
         }
-        fVar12 = *(float *)(iVar11 + 0x21c);
-      }
-      if ((10.0f < fVar12) || (fVar12 + param_1 <= 10.0f)) {
-        bVar3 = false;
-      }
-      else {
-        bVar3 = true;
-      }
-      if (!bVar3) {
-        if ((43.0f < fVar12) || (fVar12 + param_1 <= 43.0f)) {
-          bVar3 = false;
-        }
-        else {
-          bVar3 = true;
-        }
-        if (!bVar3) {
-          if ((17.0f < fVar12) || (fVar12 + param_1 <= 17.0f)) {
-            bVar3 = false;
-          }
-          else {
-            bVar3 = true;
-          }
-          if (!bVar3) {
-            if ((39.0f < fVar12) || (fVar12 + param_1 <= 39.0f)) {
-              bVar3 = false;
-            }
-            else {
-              bVar3 = true;
-            }
-            if (!bVar3) {
-              if ((20.0f < fVar12) || (fVar12 + param_1 <= 20.0f)) {
-                bVar3 = false;
-              }
-              else {
-                bVar3 = true;
-              }
-              if (!bVar3) {
-                if ((40.0f < fVar12) || (fVar12 + param_1 <= 40.0f)) {
-                  bVar3 = false;
-                }
-                else {
-                  bVar3 = true;
-                }
-                if (!bVar3) {
-                  if ((32.0f < fVar12) || (fVar12 + param_1 <= 32.0f)) {
-                    bVar3 = false;
-                  }
-                  else {
-                    bVar3 = true;
-                  }
-                  if (!bVar3) {
-                    if ((56.0f < fVar12) || (fVar12 + param_1 <= 56.0f)) {
-                      bVar3 = false;
-                    }
-                    else {
-                      bVar3 = true;
-                    }
-                    if (!bVar3) goto LAB_001d07b4;
-                  }
-                  uVar10 = 9;
-                  goto LAB_001d07b4;
-                }
-              }
-              uVar10 = 0xb;
-              goto LAB_001d07b4;
-            }
-          }
-          uVar10 = 10;
-          goto LAB_001d07b4;
-        }
-      }
-      uVar10 = 8;
-      goto LAB_001d07b4;
     }
-    fVar12 = *(float *)(iVar11 + 0x21c);
-    if ((10.0f < fVar12) || (fVar12 + param_1 <= 10.0f)) {
-      bVar3 = false;
-    }
-    else {
-      bVar3 = true;
-    }
-    if (bVar3) {
-LAB_001cfd94:
-      func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11c);
-      fVar12 = *(float *)(iVar11 + 0x21c);
-    }
-    else {
-      if ((36.0f < fVar12) || (fVar12 + param_1 <= 36.0f)) {
-        bVar3 = false;
-      }
-      else {
-        bVar3 = true;
-      }
-      if (bVar3) goto LAB_001cfd94;
-      if ((19.0f < fVar12) || (fVar12 + param_1 <= 19.0f)) {
-        bVar3 = false;
-      }
-      else {
-        bVar3 = true;
-      }
-      if (bVar3) {
-LAB_001cfe20:
-        func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11d);
-      }
-      else {
-        if ((49.0f < fVar12) || (fVar12 + param_1 <= 49.0f)) {
-          bVar3 = false;
-        }
-        else {
-          bVar3 = true;
-        }
-        if (bVar3) goto LAB_001cfe20;
-        if ((24.0f < fVar12) || (fVar12 + param_1 <= 24.0f)) {
-          bVar3 = false;
-        }
-        else {
-          bVar3 = true;
-        }
-        if (bVar3) {
-LAB_001cfeac:
-          func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11e);
-        }
-        else {
-          if ((56.0f < fVar12) || (fVar12 + param_1 <= 56.0f)) {
-            bVar3 = false;
-          }
-          else {
-            bVar3 = true;
-          }
-          if (bVar3) goto LAB_001cfeac;
-          if ((31.0f < fVar12) || (fVar12 + param_1 <= 31.0f)) {
-            bVar3 = false;
-          }
-          else {
-            bVar3 = true;
-          }
-          if (bVar3) {
-            func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11f);
-          }
-        }
-      }
-      fVar12 = *(float *)(iVar11 + 0x21c);
-    }
-    if ((14.0f < fVar12) || (fVar12 + param_1 <= 14.0f)) {
-      bVar3 = false;
-    }
-    else {
-      bVar3 = true;
-    }
-    if (!bVar3) {
-      if ((32.0f < fVar12) || (fVar12 + param_1 <= 32.0f)) {
-        bVar3 = false;
-      }
-      else {
-        bVar3 = true;
-      }
-      if (!bVar3) {
-        if ((5.0f < fVar12) || (fVar12 + param_1 <= 5.0f)) {
-          bVar3 = false;
-        }
-        else {
-          bVar3 = true;
-        }
-        if (!bVar3) {
-          if ((27.0f < fVar12) || (fVar12 + param_1 <= 27.0f)) {
-            bVar3 = false;
-          }
-          else {
-            bVar3 = true;
-          }
-          if (!bVar3) {
-            if ((7.0f < fVar12) || (fVar12 + param_1 <= 7.0f)) {
-              bVar3 = false;
-            }
-            else {
-              bVar3 = true;
-            }
-            if (!bVar3) {
-              if ((28.0f < fVar12) || (fVar12 + param_1 <= 28.0f)) {
-                bVar3 = false;
-              }
-              else {
-                bVar3 = true;
-              }
-              if (!bVar3) {
-                if ((19.0f < fVar12) || (fVar12 + param_1 <= 19.0f)) {
-                  bVar3 = false;
-                }
-                else {
-                  bVar3 = true;
-                }
-                if (!bVar3) {
-                  if ((45.0f < fVar12) || (fVar12 + param_1 <= 45.0f)) {
-                    bVar3 = false;
-                  }
-                  else {
-                    bVar3 = true;
-                  }
-                  if (!bVar3) goto LAB_001d07b4;
-                }
-                uVar10 = 9;
-                goto LAB_001d07b4;
-              }
-            }
-            uVar10 = 0xb;
-            goto LAB_001d07b4;
-          }
-        }
-        uVar10 = 10;
-        goto LAB_001d07b4;
-      }
-    }
-    uVar10 = 8;
-    goto LAB_001d07b4;
-  }
-  fVar12 = *(float *)(iVar11 + 0x21c);
-  if ((8.0f < fVar12) || (fVar12 + param_1 <= 8.0f)) {
-    bVar3 = false;
-  }
-  else {
-    bVar3 = true;
-  }
-  if (bVar3) {
-LAB_001d0188:
-    func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11c);
-    fVar12 = *(float *)(iVar11 + 0x21c);
-  }
-  else {
-    if ((34.0f < fVar12) || (fVar12 + param_1 <= 34.0f)) {
-      bVar3 = false;
-    }
-    else {
-      bVar3 = true;
-    }
-    if (bVar3) goto LAB_001d0188;
-    if ((14.0f < fVar12) || (fVar12 + param_1 <= 14.0f)) {
-      bVar3 = false;
-    }
-    else {
-      bVar3 = true;
-    }
-    if (bVar3) {
-LAB_001d0214:
-      func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11d);
-    }
-    else {
-      if ((37.0f < fVar12) || (fVar12 + param_1 <= 37.0f)) {
-        bVar3 = false;
-      }
-      else {
-        bVar3 = true;
-      }
-      if (bVar3) goto LAB_001d0214;
-      if ((21.0f < fVar12) || (fVar12 + param_1 <= 21.0f)) {
-        bVar3 = false;
-      }
-      else {
-        bVar3 = true;
-      }
-      if (bVar3) {
-LAB_001d02a0:
-        func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11e);
-      }
-      else {
-        if ((49.0f < fVar12) || (fVar12 + param_1 <= 49.0f)) {
-          bVar3 = false;
-        }
-        else {
-          bVar3 = true;
-        }
-        if (bVar3) goto LAB_001d02a0;
-        if ((26.0f < fVar12) || (fVar12 + param_1 <= 26.0f)) {
-          bVar3 = false;
-        }
-        else {
-          bVar3 = true;
-        }
-        if (bVar3) {
-          func_002A6D20(*(u8 *)(iVar11 + 0x14e),iVar6 + 0x11f);
-        }
-      }
-    }
-    fVar12 = *(float *)(iVar11 + 0x21c);
-  }
-  if ((10.0f < fVar12) || (fVar12 + param_1 <= 10.0f)) {
-    bVar3 = false;
-  }
-  else {
-    bVar3 = true;
-  }
-  if (!bVar3) {
-    if ((32.0f < fVar12) || (fVar12 + param_1 <= 32.0f)) {
-      bVar3 = false;
-    }
-    else {
-      bVar3 = true;
-    }
-    if (!bVar3) {
-      if ((4.0f < fVar12) || (fVar12 + param_1 <= 4.0f)) {
-        bVar3 = false;
-      }
-      else {
-        bVar3 = true;
-      }
-      if (!bVar3) {
-        if ((27.0f < fVar12) || (fVar12 + param_1 <= 27.0f)) {
-          bVar3 = false;
-        }
-        else {
-          bVar3 = true;
-        }
-        if (!bVar3) {
-          if ((21.0f < fVar12) || (fVar12 + param_1 <= 21.0f)) {
-            bVar3 = false;
-          }
-          else {
-            bVar3 = true;
-          }
-          if (bVar3) {
-            uVar10 = 0xb;
-          }
-          else {
-            if ((16.0f < fVar12) || (fVar12 + param_1 <= 16.0f)) {
-              bVar3 = false;
-            }
-            else {
-              bVar3 = true;
-            }
-            if (!bVar3) {
-              if ((45.0f < fVar12) || (fVar12 + param_1 <= 45.0f)) {
-                bVar3 = false;
-              }
-              else {
-                bVar3 = true;
-              }
-              if (!bVar3) goto LAB_001d07b4;
-            }
-            uVar10 = 9;
-          }
-          goto LAB_001d07b4;
-        }
-      }
-      uVar10 = 10;
-      goto LAB_001d07b4;
-    }
-  }
-  uVar10 = 8;
-LAB_001d07b4:
-  if ((uVar10 < 0x16) && (uVar8 != 0x18b)) {
-    uVar5 = PS2_ADDR(func_0016A170(param_2,uVar10));
-    g_70000D60 = 0;
-    func_001C7DB0(uVar8,(float *)PS2_PTR(uVar5),uVar7);
-  }
-  return;
 }
 
 /* MISSING ['0x40cff0', '0x40cff4', '0x40cff8', '0x40cffc', '0x40d000', '0x40d004', '0x40d008', '0x40d00c', '0x40d010', '0x40d014'] */

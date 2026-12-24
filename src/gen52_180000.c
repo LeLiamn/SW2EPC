@@ -23,6 +23,7 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 
 typedef unsigned int u32;
+typedef unsigned long long u64;
 
 
 
@@ -473,7 +474,7 @@ extern u8 g_00669F98[0x1C];
 
 extern u8 g_00669F9C[0x8];
 
-extern u8 g_0068F0F0[0x8];
+extern u8 g_0068F0F0[];
 
 extern u8 g_0068F0F8[0x8];
 
@@ -1321,242 +1322,110 @@ int func_0022CD40(int param_1, int param_2, int param_3)
 
 
 
-/* 0x002481C0, 0x4D8 bytes. */
+/* 0x002481C0, 0x4D8 bytes, matching. */
+/* the glyph table of the HUD letters: texture position and width, 6 bytes each */
+typedef struct { u16 x, y, w; } HudGlyph;
+typedef struct { u8 tag[0x18]; u64 tex, rgba, uv0, xyz0, uv1, xyz1, pad; } HudSprite;
+typedef struct {
+    HudSprite big[2];           /* 0x162B0 */
+    HudSprite small[5];         /* 0x16350 */
+    HudSprite suffix[4];        /* 0x164E0 */
+    u8 pad[0x390 - 11 * 0x50];
+} HudLabelSet;
+typedef struct { u8 head[0x162B0]; HudLabelSet set[2]; } HudLabel;
+
+typedef struct { u8 big[2], small[5]; } HudWord;
+
+#ifdef SW2E_PC
+#define HUD_GLYPH(id) ((HudGlyph *)g_004106E0 + (id))
+#define HUD_TEX_OF (g_004106E0 + 0xB0)
+#define HUD_WORDS (g_004106E0 + 0xD0)
+#define HUD_SUFFIX (g_004106E0 + 0x1A0)
+#else
+extern u8 g_00410790[], g_004107B0[], g_00410880[];
+#define HUD_GLYPH(id) ((HudGlyph *)g_004106E0 + (id))
+#define HUD_TEX_OF g_00410790
+#define HUD_WORDS g_004107B0
+#define HUD_SUFFIX g_00410880
+#endif
+#define HUD_LABEL (&w->set[k])
+#define HUD_UV() ((u64)*(u32 *)&u | (u64)*(u32 *)&v << 32)
+#define HUD_GLYPH_UV(q, id) { \
+    HudGlyph *g = HUD_GLYPH(id); \
+    u = (float)(int)g->x / 512.0f; \
+    v = (float)(int)g->y / 256.0f; \
+    q->uv0 = HUD_UV(); \
+    u = (float)(g->x + g->w) / 512.0f; \
+    if (id < 0xD) { \
+        v = (float)(g->y + 0x10) / 256.0f; \
+    } \
+    else { \
+        v = (float)(g->y + 0x14) / 256.0f; \
+    } \
+    q->uv1 = HUD_UV(); }
 
 void func_002481C0(u8 *param_1, int param_2, int param_3)
-
 {
+    int k;
+    int i;
+    HudLabel *w;
+    u32 kind;
+    int end;
+    HudSprite *q;
+    int id;
+    float u;
+    float v;
 
-    int bVar1;
-
-    int bVar2;
-
-    int bVar3;
-
-    float fStack_8;
-
-    int iVar10;
-
-    int iVar4;
-
-    int iVar6;
-
-    int iVar9;
-
-    u8 * pbVar7;
-
-    u8 * pbVar8;
-
-    unsigned long long uVar5;
-
-
-
-  
-
-  iVar9 = 0;
-
-  bVar1 = *(u8 *)PS2_PTR(PS2_ADDR(param_1) + param_2 + 0x34);   /* param_1 is an index (k) */
-
-  bVar2 = *(u8 *)PS2_PTR(PS2_ADDR(param_1) + param_2 + 0x3e);
-
-  pbVar8 = (g_004106E0 + 0xD0) + ((u32)bVar1 * 8 - (u32)bVar1);
-
-  param_3 = param_3 + PS2_ADDR(param_1) * 0x390;
-
-  pbVar7 = pbVar8;
-
-  iVar10 = param_3;
-
-  do {
-
-    bVar3 = *pbVar7;
-
-    uVar5 = func_00106C90((*(unsigned long long *)(g_0068F0F0 + 0x0)),(u8)((g_004106E0 + 0xB0))[bVar1] + 0x3ee3);
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x162c8) = uVar5;
-
-    if (bVar3 < 0x1c) {
-
-      iVar6 = (u32)bVar3 * 6;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x162d8) =
-
-           CONCAT44((float)*(u16 *)((g_004106E0 + 0x2) + iVar6) / 256.0f,
-
-                    (float)*(u16 *)((g_004106E0 + 0x0) + iVar6) / 512.0f);
-
-      if (bVar3 < 0xd) {
-
-        iVar4 = *(u16 *)((g_004106E0 + 0x2) + iVar6) + 0x10;
-
-      }
-
-      else {
-
-        iVar4 = *(u16 *)((g_004106E0 + 0x2) + iVar6) + 0x14;
-
-      }
-
-      fStack_8 = (float)iVar4 / 256.0f;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x162e8) =
-
-           CONCAT44(fStack_8,(float)((u32)*(u16 *)((g_004106E0 + 0x0) + iVar6) +
-
-                                    (u32)*(u16 *)((g_004106E0 + 0x4) + iVar6)) / 512.0f);
-
+    k = PS2_ADDR(param_1);      /* an index */
+    kind = ((u8 *)PS2_PTR(k + param_2))[0x34];
+    end = ((u8 *)PS2_PTR(k + param_2))[0x3E];
+    w = (HudLabel *)PS2_PTR(param_3);
+    for (i = 0; i < 2; i++) {
+        id = ((HudWord *)HUD_WORDS)[kind].big[i];
+        q = &HUD_LABEL->big[i];
+        q->tex = func_00106C90(*(u64 *)g_0068F0F0, HUD_TEX_OF[kind] + 0x3EE3);
+        if (id < 0x1C) {
+            HUD_GLYPH_UV(q, id);
+        }
+        else {
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+        }
     }
-
+    for (i = 0; i < 5; i++) {
+        id = ((HudWord *)HUD_WORDS)[kind].small[i];
+        q = &HUD_LABEL->small[i];
+        q->tex = func_00106C90(*(u64 *)g_0068F0F0, HUD_TEX_OF[kind] + 0x3EE3);
+        if (id < 0x1C) {
+            HUD_GLYPH_UV(q, id);
+        }
+        else {
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+        }
+    }
+    if (end < 6) {
+        for (i = 0; i < 4; i++) {
+            id = HUD_SUFFIX[end * 4 + i];
+            q = &HUD_LABEL->suffix[i];
+            q->tex = func_00106C90(*(u64 *)g_0068F0F0, 0x3EE5);
+            HUD_GLYPH_UV(q, id);
+        }
+    }
     else {
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x162e0) = 0;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x162f0) = 0;
-
+        q = &HUD_LABEL->suffix[0];
+        q->xyz0 = 0;
+        q->xyz1 = 0;
+        q = &HUD_LABEL->suffix[1];
+        q->xyz0 = 0;
+        q->xyz1 = 0;
+        q = &HUD_LABEL->suffix[2];
+        q->xyz0 = 0;
+        q->xyz1 = 0;
+        q = &HUD_LABEL->suffix[3];
+        q->xyz0 = 0;
+        q->xyz1 = 0;
     }
-
-    iVar9 = iVar9 + 1;
-
-    pbVar7 = pbVar7 + 1;
-
-    iVar10 = iVar10 + 0x50;
-
-  } while (iVar9 < 2);
-
-  iVar9 = 0;
-
-  iVar10 = param_3;
-
-  do {
-
-    bVar3 = pbVar8[2];
-
-    uVar5 = func_00106C90((*(unsigned long long *)(g_0068F0F0 + 0x0)),(u8)((g_004106E0 + 0xB0))[bVar1] + 0x3ee3);
-
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x16368) = uVar5;
-
-    if (bVar3 < 0x1c) {
-
-      iVar6 = (u32)bVar3 * 6;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 91000) =
-
-           CONCAT44((float)*(u16 *)((g_004106E0 + 0x2) + iVar6) / 256.0f,
-
-                    (float)*(u16 *)((g_004106E0 + 0x0) + iVar6) / 512.0f);
-
-      if (bVar3 < 0xd) {
-
-        iVar4 = *(u16 *)((g_004106E0 + 0x2) + iVar6) + 0x10;
-
-      }
-
-      else {
-
-        iVar4 = *(u16 *)((g_004106E0 + 0x2) + iVar6) + 0x14;
-
-      }
-
-      fStack_8 = (float)iVar4 / 256.0f;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x16388) =
-
-           CONCAT44(fStack_8,(float)((u32)*(u16 *)((g_004106E0 + 0x0) + iVar6) +
-
-                                    (u32)*(u16 *)((g_004106E0 + 0x4) + iVar6)) / 512.0f);
-
-    }
-
-    else {
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x16380) = 0;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x16390) = 0;
-
-    }
-
-    iVar9 = iVar9 + 1;
-
-    pbVar8 = pbVar8 + 1;
-
-    iVar10 = iVar10 + 0x50;
-
-  } while (iVar9 < 5);
-
-  if (bVar2 < 6) {
-
-    iVar10 = 0;
-
-    pbVar7 = (g_004106E0 + 0x1A0) + (u32)bVar2 * 4;
-
-    do {
-
-      bVar1 = *pbVar7;
-
-      uVar5 = func_00106C90((*(unsigned long long *)(g_0068F0F0 + 0x0)),0x3ee5);
-
-      *(unsigned long long *)((u8 *)PS2_PTR(param_3) + 0x164f8) = uVar5;
-
-      iVar9 = (u32)bVar1 * 6;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(param_3) + 0x16508) =
-
-           CONCAT44((float)*(u16 *)((g_004106E0 + 0x2) + iVar9) / 256.0f,
-
-                    (float)*(u16 *)((g_004106E0 + 0x0) + iVar9) / 512.0f);
-
-      if (bVar1 < 0xd) {
-
-        iVar6 = *(u16 *)((g_004106E0 + 0x2) + iVar9) + 0x10;
-
-      }
-
-      else {
-
-        iVar6 = *(u16 *)((g_004106E0 + 0x2) + iVar9) + 0x14;
-
-      }
-
-      fStack_8 = (float)iVar6 / 256.0f;
-
-      iVar10 = iVar10 + 1;
-
-      pbVar7 = pbVar7 + 1;
-
-      *(unsigned long long *)((u8 *)PS2_PTR(param_3) + 0x16518) =
-
-           CONCAT44(fStack_8,(float)((u32)*(u16 *)((g_004106E0 + 0x0) + iVar9) +
-
-                                    (u32)*(u16 *)((g_004106E0 + 0x4) + iVar9)) / 512.0f);
-
-      param_3 = param_3 + 0x50;
-
-    } while (iVar10 < 4);
-
-  }
-
-  else {
-
-    *(unsigned long long *)((u8 *)PS2_PTR(param_3) + 0x16510) = 0;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(param_3) + 0x16520) = 0;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(param_3) + 0x16560) = 0;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(param_3) + 0x16570) = 0;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(param_3) + 0x165b0) = 0;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(param_3) + 0x165c0) = 0;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(param_3) + 0x16600) = 0;
-
-    *(unsigned long long *)((u8 *)PS2_PTR(param_3) + 0x16610) = 0;
-
-  }
-
-  return;
-
 }
 
 
