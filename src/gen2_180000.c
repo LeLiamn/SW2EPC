@@ -644,41 +644,37 @@ void func_002AA150(int param_1, int param_2, int param_3)
 #define FRAME_Y(v) ((v) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
 #define FRAME_XY(x, sy, z) ((unsigned long long)(long long)(0xFFFE - (z)) << 32                             | (unsigned long long)(long long)((x) * 0x10 + 0x7000)                             | (unsigned long long)(long long)(((sy) * 0x10 - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16)
 
-/* 0x002C7C00, 0x3A0 bytes. Fills three sprite packets in a row at `p` (0x50 bytes each) with a
+/* 0x002C7C00, 0x394 bytes, matching. Fills three sprite packets in a row at `p` (0x50 bytes each) with a
  * bar of width `w` (at least 0x20) and height `h` (at least 0x18 lines) at (x, y, z): the left
  * end, the stretched middle and the right end of picture 0x3F5C, colour `rgb` (3 bytes) with
  * alpha `alpha`. */
+#define BARXY(x, yy, z) ((long long)((x) * 16 + 0x7000) | (long long)(((yy) * 16 - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16 | (long long)(0xFFFE - (z)) << 32)
+static inline void bar_piece(unsigned long long *d, unsigned long long tex, const u8 *rgb, int alpha, int u, int v, int uw, int vh, int x, int y, int w, int h, int z)
+{
+    d[3] = tex;
+    d[4] = (long long)rgb[0] | (long long)rgb[1] << 8 | (long long)rgb[2] << 16 | (long long)alpha << 24 | 0x3F80000000000000;
+    d[5] = (long long)(u << 4 | 8) | (long long)(v << 4 | 8) << 16;
+    d[7] = (long long)((u + uw) << 4 | 8) | (long long)((v + vh - 1) << 4 | 8) << 16;
+    d[6] = BARXY(x, y, z);
+    d[8] = BARXY(w + x, h + y, z);
+}
 void func_002C7C00(u8 *p, int x, int y, int z, int w, int h, const u8 *rgb, int alpha)
 {
-    unsigned long long tex = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5C);
-    unsigned long long col = (unsigned long long)((u32)alpha << 24 | rgb[0] | rgb[1] << 8 | rgb[2] << 16)
-                             | 0x3F80000000000000ull;
-    int top = FRAME_Y(y), bottom = FRAME_Y(h), mid;
+    int top;
+    unsigned long long tex;
+    int mid;
 
+    tex = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F5C);
+    top = FRAME_Y(y);
+    h = FRAME_Y(h);
     if (w < 0x20)
         w = 0x20;
-    if (bottom < 0x18)
-        bottom = 0x18;
-    bottom += top;
+    if (h < 0x18)
+        h = 0x18;
     mid = w - 0x20;
-    *(unsigned long long *)(p + 0x18) = tex;
-    *(unsigned long long *)(p + 0x20) = col;
-    *(unsigned long long *)(p + 0x28) = 0x4880808;
-    *(unsigned long long *)(p + 0x30) = FRAME_XY(x, top, z);
-    *(unsigned long long *)(p + 0x38) = 0x5F80908;
-    *(unsigned long long *)(p + 0x40) = FRAME_XY(x + 0x10, bottom, z);
-    *(unsigned long long *)(p + 0x68) = tex;
-    *(unsigned long long *)(p + 0x70) = col;
-    *(unsigned long long *)(p + 0x78) = 0x4880908;
-    *(unsigned long long *)(p + 0x80) = FRAME_XY(x + 0x10, top, z);
-    *(unsigned long long *)(p + 0x88) = 0x5F80988;
-    *(unsigned long long *)(p + 0x90) = FRAME_XY(x + 0x10 + mid, bottom, z);
-    *(unsigned long long *)(p + 0xB8) = tex;
-    *(unsigned long long *)(p + 0xC0) = col;
-    *(unsigned long long *)(p + 0xC8) = 0x4880988;
-    *(unsigned long long *)(p + 0xD0) = FRAME_XY(x + 0x10 + mid, top, z);
-    *(unsigned long long *)(p + 0xD8) = 0x5F80A88;
-    *(unsigned long long *)(p + 0xE0) = FRAME_XY(x + 0x20 + mid, bottom, z);
+    bar_piece((unsigned long long *)p, tex, rgb, alpha, 0x80, 0x48, 0x10, 0x18, x, top, 0x10, h, z);
+    bar_piece((unsigned long long *)(p + 0x50), tex, rgb, alpha, 0x90, 0x48, 0x8, 0x18, x + 0x10, top, mid, h, z);
+    bar_piece((unsigned long long *)(p + 0xA0), tex, rgb, alpha, 0x98, 0x48, 0x10, 0x18, mid + (x + 0x10), top, 0x10, h, z);
 }
 
 /* 0x002C7FA0, 0x100 bytes, matching. */

@@ -1,7 +1,7 @@
 /*
  * officer_sort.c - the Empire screens' list sorts: a bubble sort of officer numbers with one
  * comparison per column (stats, province, force, ...), and small list helpers (parts of
- * 0x003EE4A0-0x003EF92C). Original file name unknown.
+ * 0x003EEDD0-0x003EF92C). Original file name unknown.
  *
  * Decompiled by reading the original machine code (Ghidra + R5900 extension, checked against the
  * disassembly). Unknown functions and globals keep neutral names (func_/g_ + address); comments
@@ -18,7 +18,6 @@ typedef unsigned int u32;
 
 typedef int (*OfficerCmp)(int a, int b);
 
-extern int g_007BFB60[];
 extern int g_0045C870[0x46];
 #ifdef SW2E_PC
 extern ps2ptr g_0043C648_a;
@@ -38,14 +37,6 @@ extern u8 *g_0043C578;
 #define g_0043C578_a (*(ps2ptr *)&g_0043C578)
 #define g_0043C578_SET(v) (g_0043C578 = (v))
 #endif
-
-/* 0x003EE4A0, 0x3C bytes, matching. */
-int func_003EE4A0(void)
-{
-    u8 *m = (u8 *)PS2_PTR(func_002FC2C0()[0x1AB]);
-
-    return g_007BFB60[func_003EE460(*(short *)(m + 0x1C))];
-}
 
 /* 0x003EEDD0, 0x70 bytes, matching. The page's help line. */
 void func_003EEDD0(void)

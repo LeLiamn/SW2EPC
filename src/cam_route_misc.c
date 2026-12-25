@@ -1,6 +1,6 @@
 /*
- * cam_route_misc.c - debug camera pad controls, distance to two points with zone boxes, the map's
- * route test cache and the layer rules of one castle map.
+ * cam_route_misc.c - debug camera pad controls, distance to two points with zone boxes and the map's
+ * route test cache.
  *
  * Decompiled by reading the original machine code (Ghidra + R5900 extension, checked against the
  * disassembly). Unknown functions and globals keep neutral names (func_/g_ + address); comments
@@ -29,7 +29,6 @@ int func_001811A0(u8 *obj, float *out, float *points, int *use_boxes, int *zone,
 int func_0018D180(u8 *map, u32 *key, int *result);
 void func_0018D2E0(u8 *map, u32 *key, int result);
 u32 func_0018D500(u8 *map, u32 *key);
-int func_00191570(int bank, int layer, u8 *c);
 
 /* ---- pad 1 (0x00500700) ---- */
 
@@ -450,61 +449,4 @@ u32 func_0018D500(u8 *map, u32 *key)
     if (cached)
         func_0018D2E0(map, key, result);
     return result;
-}
-
-/* Sets a 4-byte rectangle (x0, z0, x1, z1). */
-static u8 *rect4(u8 *r, u8 x0, u8 z0, u8 x1, u8 z1)
-{
-    r[0] = x0;
-    r[1] = z0;
-    r[2] = x1;
-    r[3] = z1;
-    return r;
-}
-
-#define LR(o) ((u8 *)PS2_PTR(0x004251F8 + (o)))   /* rectangles 0x4251F8, 0x425200, 0x425208 */
-
-/* 0x00191570, 0x2BC bytes. The hand-made layer rules of another castle map (see func_00191830)
- * for bank `bank`, eye on layer `layer` at cell `c`: returns the layers shown (bit per layer,
- * 0x40 the bottom, 0x80 fogged) and opens cells of the layer grids (0x005BF440 + bank * 0x98D0,
- * 0x1E90 bytes per layer) by the rectangles the cell is in. */
-int func_00191570(int bank, int layer, u8 *c)
-{
-    u8 *grid = (u8 *)PS2_PTR(0x005BF440) + bank * 0x98D0, r[4], q[4];
-    int on = 0;
-
-    if (layer >= 1) {
-        if (func_00191330(LR(0x10), c) != 0) {
-            on |= 1;
-            func_00191450(grid, LR(0));
-            func_00191450(grid, LR(8));
-        } else if (func_00191330(LR(0), c) != 0) {
-            on |= 1;
-            func_00191450(grid, LR(0));
-        } else if (func_00191330(LR(8), c) != 0) {
-            on |= 1;
-            func_00191450(grid, LR(8));
-        }
-        return on & 0xFF;
-    }
-    on = 0x40;
-    if (func_00191330(rect4(r, 0x4B, 0x6E, 0x6E, 0x8C), c) == 0 &&
-        func_00191330(rect4(q, 0x50, 0x5B, 0x6E, 0x6E), c) == 0) {
-        on |= 0x80;
-    } else if (func_00191330(rect4(r, 0x6E, 0x6E, 0x78, 0x78), c) != 0) {
-        on |= 0x80;
-    }
-    func_001914F0(grid, rect4(r, 0x41, 0x64, 0x5A, 0x81), rect4(q, 0x5A, 0x6E, 0x73, 0x81), c);
-    func_001914F0(grid, rect4(r, 0x46, 0x5A, 0x50, 0x6E), rect4(q, 0x50, 0x5A, 0x5A, 0x6E), c);
-    grid += 0x1E90;
-    if (func_00191330(LR(0), c) != 0) {
-        on |= 2;
-        func_00191450(grid, LR(0));
-        func_00191450(grid, LR(0x10));
-    } else if (func_00191330(LR(8), c) != 0) {
-        on |= 2;
-        func_00191450(grid, LR(8));
-        func_00191450(grid, LR(0x10));
-    }
-    return on & 0xFF;
 }

@@ -10,6 +10,14 @@
 
 #define SW2E_FILE_EMP_MAP_LISTS_C
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+/* The original callers set the float up last (same registers). */
+#define SW2E_OWN_PROTO_func_002C4C50
+void func_002C4C50(char *, int, int, int, int, int, int, float);
+#define TITLE_TEXT(s, text, x, y, w, layer, a, style) func_002C4C50(text, x, y, w, layer, a, style, s)
+#else
+#define TITLE_TEXT func_002C4C50
+#endif
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -33,7 +41,7 @@ void func_00296F20(int x, int y, int z, int unused3, int unused4, int layer, u8 
                    int hide);
 void func_00298670(int player, u8 *officer, int x, int y, int layer);
 void func_00299B90(int x, int y, int z, int unused3, int layer, int kind, u8 *list, int total,
-                   int shown, int cursor, int sel, int unused11, int alpha);
+                   int shown, u8 cursor, u8 sel, int unused11, u8 alpha);
 void func_0029A540(int x, int y, int z, int w, u8 *st);
 void func_0029A8F0(int x, int y, int z, int layer, u32 value, int refused);
 u8 *func_0029B100(int k);
@@ -353,10 +361,6 @@ void func_00296F20(int x, int y, int z, int unused3, int unused4, int layer, u8 
     }
 }
 
-/* 0x00298670, 0x2D8 bytes. Draws officer `officer`'s panel for player `player`: frame, portrait,
- * name, then up to three skills (ids at +0x22, levels at +0x25 of his name record) with a check
- * mark when the player's level of that skill reaches it. Kind-3 skills of level 3+ are hidden
- * for officers with +0x79 set while the byte at 0x00669D81 is 3 or more. */
 extern int g_0056CCA4_t[];
 extern int g_0056CCA8_t[];
 extern int g_0056CCAC_t[];
@@ -369,16 +373,22 @@ extern u8 g_006A1D58_t[];
 #define TEXT_COLOUR_T(c) (g_0056CCA4_t[0] = (c), g_0056CCA8_t[0] = (c), g_0056CCAC_t[0] = (c), g_0056CCB0_t[0] = (c))
 #define TEXT_SIZE_T(s) (g_0056CCC0_t[0] = (s), g_0056CCC4_t[0] = (s))
 
+/* 0x00298670, 0x2D8 bytes, matching. Draws officer `officer`'s panel for player `player`: frame, portrait,
+ * name, then up to three skills (ids at +0x22, levels at +0x25 of his name record) with a check
+ * mark when the player's level of that skill reaches it. Kind-3 skills of level 3+ are hidden
+ * for officers with +0x79 set while the byte at 0x00669D81 is 3 or more. */
 void func_00298670(int player, u8 *officer, int x, int y, int layer)
 {
     char text[128];
-    int mark_y;
-    int side;
     u8 *names;
-    u8 *box;
-    int face;
     int i;
+    int kind;
     int row_y;
+    int face;
+    u8 *box;
+    int mark_y;
+    int level;
+    int side;
 
     side = officer[0x79];
     func_00338410((func_0034A740(officer) - g_006A1D58_t) / 0x68);
@@ -397,84 +407,104 @@ void func_00298670(int player, u8 *officer, int x, int y, int layer)
     TEXT_COLOUR_T(5);
     func_002D67E0(0x10, x + 0xE, y + 0x2E, 0, layer, 0x80);
 
-    row_y = y + 0x2E;
-    mark_y = y + 0x2F;
-    for (i = 0; i < 3; i++) {
-        u8 kind = PS2_LOADP(u8 *, officer + 8)[i + 0x22];
-        int level = PS2_LOADP(u8 *, officer + 8)[i + 0x25];
+    for (i = 0, row_y = y + 0x2E, mark_y = y + 0x2F; i < 3; i++) {
+        kind = PS2_LOADP(u8 *, officer + 8)[i + 0x22];
+        level = PS2_LOADP(u8 *, officer + 8)[i + 0x25];
 
         if (kind >= 0x28)
             continue;
         if (g_00426620_t[kind * 8 + 0x1B9D] == 3 && level >= 3 && side != 0 && g_00669D60_t[0x21] <= 2)
             continue;
         func_002D37C0(x + 0x44, row_y, 0, 0x70, 0x12, 0x80, 0x80, layer, kind, (u8)level);
-        if (func_002F47A0(((u32 (*)[0x12])(g_00669D60_t + 0x88))[player][0], kind) >= level)
+        if (func_002F47A0(*(u32 *)(g_00669D60_t + 0x88 + player * 0x48), kind) >= level)
             func_00298470(x + 0xB6, mark_y, 0, layer);
         row_y += 0x14;
         mark_y += 0x14;
     }
 }
 
-/* 0x00299B90, 0x3CC bytes. Draws a list window of bases: a scroll bar when `total` > `shown`,
+/* The font's colours and glyph size, by address. */
+extern int g_0056CCA4[], g_0056CCA8[], g_0056CCAC[], g_0056CCB0[];
+extern float g_0056CCC0[], g_0056CCC4[];
+#define FONT_COLOUR(c)                                                          \
+    do {                                                                        \
+        g_0056CCA4[0] = (c);                                                    \
+        g_0056CCA8[0] = (c);                                                    \
+        g_0056CCAC[0] = (c);                                                    \
+        g_0056CCB0[0] = (c);                                                    \
+    } while (0)
+#define FONT_SIZE(s) (g_0056CCC0[0] = (s), g_0056CCC4[0] = (s))
+/* A point on the map, and the middle of a base's cell (cells of 5,000 units). */
+typedef struct { float x, z; } MapPoint;
+static inline void cell_middle(MapPoint *p, const u8 *cell)
+{
+    float x = (float)(int)cell[0] * 5000.0f + 2500.0f + 0.0f;
+    float z = (float)(int)cell[1] * 5000.0f + 2500.0f + 0.0f;
+
+    p->x = x;
+    p->z = z;
+}
+
+/* 0x00299B90, 0x3CC bytes, matching. Draws a list window of bases: a scroll bar when `total` > `shown`,
  * the title of list kind `kind`, `shown` lines from entry `sel` - `cursor` of the index list
  * `list` (the cursor line highlighted), then a map marker arrow from the cursor line to the
  * chosen base's place on the map. */
 void func_00299B90(int x, int y, int z, int unused3, int layer, int kind, u8 *list, int total,
-                   int shown, int cursor, int sel, int unused11, int alpha)
+                   int shown, u8 cursor, u8 sel, int unused11, u8 alpha)
 {
-    char text[128];
-    float mark[4], pos[2];
+    int w, h;
     u8 cell[2];
-    int w, h, i, style = 0, scroll = shown < total;
-    u8 *p;
+    MapPoint pos;
+    float mark[4];
+    char text[128];
+    int first, scroll, i;
+#ifdef SW2E_PC
+    int style = 0;    /* (for other kinds the original passes a stale register) */
+#else
+    int style;
+#endif
 
-    cursor &= 0xFF;
-    sel &= 0xFF;
-    alpha &= 0xFF;
-    if (scroll) {
-        func_001A3460(x + 0xB8, y + 0x1B, z, 0x10, 0x100, alpha, total, shown, sel - cursor,
-                      layer);
+    first = sel - cursor;
+    scroll = total > shown;
+    if (scroll)
+        func_001A3460(x + 0xB8, y + 0x1B, z, 0x10, 0x100, alpha, total, shown, first, layer);
+    if (scroll)
         func_002C80A0(x, y, z, 0xD0, 0x18, 0x80, layer);
-    } else {
+    else
         func_002C80A0(x, y, z, 0xC0, 0x18, 0x80, layer);
-    }
-
-    /* (for other kinds the original passes a stale register) */
-    if (kind == 2)
-        style = 4;
-    else if (kind == 1)
-        style = 1;
-    else if (kind == 0)
+    switch (kind) {
+    case 0:
         style = 3;
+        break;
+    case 1:
+        style = 1;
+        break;
+    case 2:
+        style = 4;
+        break;
+    }
     func_00120928(text, func_00362A20(kind));
-    func_002C4C50(16.0f, text, x + 0x18, y + 4, scroll ? 0xA0 : 0x90, layer, 0, style);
-
-    p = list + (sel - cursor);
-    for (i = 0; i < shown; i++, p++) {
-        int base = func_0034EC80(*p);
-        int ly = y + 0x18 + i * 0x18;
+    TITLE_TEXT(16.0f, text, x + 0x18, y + 4, scroll ? 0xA0 : 0x90, layer, 0, style);
+    for (i = 0; i < shown; i++) {
+        int base = func_0034EC80(list[first + i]);
+        u32 ly = y + (u32)(i * 0x18 + 0x18);
 
         func_002C80A0(x + 8, ly, z, 0xB0, 0x18, 0x80, layer);
         if (i == cursor)
             func_002C8500(x + 8, ly, z, 0xB0, 0x18, 0x80, layer);
-        text_colour(6);
-        text_size(16.0f);
-        func_00146B40((const u8 *)PS2_PTR((u32)func_003DD750(base)), x + 0x2E, ly + 3, 0x7A, 0x10,
-                      layer, 0);
-        text_size(16.0f);
-        text_colour(5);
+        FONT_COLOUR(6);
+        FONT_SIZE(16.0f);
+        func_00146B40((const u8 *)PS2_PTR(func_003DD750(base)), x + 0x2E, ly + 3, 0x7A, 0x10, layer, 0);
+        FONT_SIZE(16.0f);
+        FONT_COLOUR(5);
     }
-
     if (total > 0) {
-        int base = func_0034EC80(list[sel]);
-
-        func_0034ED90((u8 *)PS2_PTR(base), cell);
-        pos[0] = (float)cell[0] * 5000.0f + 2500.0f + 0.0f;
-        pos[1] = (float)cell[1] * 5000.0f + 2500.0f + 0.0f;
-        func_0028EED0(mark, pos);
-        text_size(16.0f);
+        func_0034ED90((u8 *)PS2_PTR(func_0034EC80(list[sel])), cell);
+        cell_middle(&pos, cell);
+        func_0028EED0(mark, (float *)&pos);
+        FONT_SIZE(16.0f);
         func_00146D80((const u8 *)text, &w, &h);
-        text_size(16.0f);
+        FONT_SIZE(16.0f);
         func_00295070(x + 0xE, y + 0x13 + (cursor + 1) * 0x18, 0xB0, mark, layer, kind, 1, 1);
     }
 }

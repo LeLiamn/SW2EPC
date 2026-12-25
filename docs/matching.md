@@ -776,6 +776,38 @@ Expressions:
 - Code present in both branches of the original must be written twice. Nested `if` keeps a `nop` that `&&` loses.
 - `x == (u64)-1` compiles to `li -1; pcpyld`, and a second division may use pipeline 1 (`div1`): neither is hand-written.
 
+### Rules found in the fourth 2026-12-25 pass (62.26 % -> 63.62 %)
+
+Files and static functions:
+
+- When `t2`, `t6`, `t7`, `t8`, `v0` or an argument register survives a call, the callee is `static`, defined earlier in the
+  same file. Bring the whole family into one file before working on registers: this alone matched the seven castle map
+  layer functions of `field.c`, and took 0x001E2360 from 293 different instructions to 0.
+- A table of rectangles: separate `extern u8 g_X[]` symbols (`lui` + `addiu`), not integer constants (`lui` + `ori`). A base
+  inside the game state object is written `g_00693970 + 0xE3E8`, not as its own symbol: it changes the hoisting order.
+
+Operands and registers:
+
+- Operands of `a | b` or `a + b` swapped, and nothing else: give the two sides a different signedness, for example
+  `(u64)(u) | ((long long)(v) << 16)`. The written order is then kept.
+- An enum-typed local is not merged with its `int` copy (`Raise m = f(); a = m;` keeps the `move`), and an enum index
+  constant stays unfolded.
+- Declare all the locals first and assign them after: the declaration order then moves the s-registers, where
+  initialised declarations do not. Separate loops use separate counters.
+- `T *p = tab; *p++ = x; *p = y;` keeps the whole address in a register; struct members fold the low half in each store.
+- `u8 on = 0; on |= 0x40;` in a function that returns `u8` gives the `ori` + `andi 0xff` pairs and a plain `move v0`.
+- `(float)u16value` without a `u32` cast avoids the `andi`. A `u16` parameter passed on without `andi`: the callee takes `u16`.
+
+Shapes:
+
+- `x = x > 8 ? 8 : x` orders the following loads differently from an `if`. `if (a || (!f() && x <= k))` in one condition gives
+  a separate join block. `default: return;` written first puts the branch to the end right after the compare chain.
+- `int t[4] = {...}` as an initialised local gives the word by word `lwc1` / `swc1` copy.
+- A packet built on a running pointer: inline helpers that return the advanced pointer, with their own local
+  (`u64 *d = ...; return d + 2;`). Macros give another shape.
+- `opt_strength_reduction off` with a hand-stepped pointer when one index is recomputed and another steps;
+  `opt_loop_invariants off` stops constants from being hoisted.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

@@ -92,6 +92,11 @@ int func_001AB430(unsigned char *, unsigned char *, float *, int, int, float, in
 #define SW2E_OWN_PROTO_func_001E95F0
 void func_001E95F0(int *, int, int, unsigned char, int);
 #endif
+#ifndef SW2E_PC
+/* The original caller here (0x00343670) does not mask the result. */
+#define SW2E_OWN_PROTO_func_0033D050
+unsigned int func_0033D050(unsigned char **, unsigned char **);
+#endif
 #include "sw2e_protos.h"
 
 #define true 1
@@ -2419,71 +2424,54 @@ void func_00294C30(u8 *pack, int *spots, u8 n, u8 sel, int layer)
 
 /* MISSING ['0x411980', '0x411984', '0x411988', '0x41198c', '0x411990', '0x411994', '0x411998', '0x41199c', '0x4119a0', '0x4119a4'] */
 
-/* 0x0029B5A0, 0x358 bytes. */
-void func_0029B5A0(int param_1, int param_2, int param_3, int param_4, int param_5)
+/* 0x0029B5A0, 0x358 bytes, matching. Draws the battle's troop summary at (x, y, z) with the alpha `a`: its window, the titles,
+ * the player's name and force (`quest` != 0: from the other source, a mission?), then the 0x18 x 0x1C picture
+ * between the two titles. */
+extern int g_0056CCA4_t[], g_0056CCA8_t[], g_0056CCAC_t[], g_0056CCB0_t[];   /* the text's font */
+extern float g_0056CCC0_t[], g_0056CCC4_t[];                                 /* the text's size */
+extern unsigned long long g_0068F0F8_q[];
+#define SUM_Y(y) ((y) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
+#define SUM_XY(x, yy, z) ((long long)((x) * 16 + 0x7000) | (long long)(((yy) * 16 - 0xE00) / g_70000154 + 0x8000) << 16 | (long long)(0xFFFE - (z)) << 32)
+static inline void summary_piece(unsigned long long *d, unsigned long long tex, int u, int v, int uw, int vh, int x, int y, int w, int h, int z)
 {
-    int iVar1;
-    u8 * iVar5;
-    unsigned long long uVar2;
-    unsigned long long uVar3;
-    unsigned long long uVar4;
+    d[3] = tex;
+    d[4] = 0x3F80000080808080;
+    d[5] = (long long)(u << 4 | 8) | (long long)(v << 4 | 8) << 16;
+    d[7] = (long long)((u + uw) << 4 | 8) | (long long)((v + vh) << 4 | 8) << 16;
+    d[6] = SUM_XY(x, y, z);
+    d[8] = SUM_XY(w + x, h + y, z);
+}
+void func_0029B5A0(int x0, int y, int z, int a, int quest)
+{
+    int x = x0;
+    u8 *p;
+    int top;
 
-  
-  func_002C7310(param_1, param_2, param_3, 0x148, 0x10C, 0x80, param_4);
-  uVar2 = PS2_ADDR(func_00362A20(0));
-  func_002C4E40(20.0f,(char *)PS2_PTR(uVar2),param_1 + 0x9c,param_2 + 8,0x88,param_4,0,3);
-  (*(u32 *)(g_0056CCA4 + 0x0)) = 1;
-  (*(u32 *)(g_0056CCA4 + 0x4)) = 1;
-  (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41a00000;
-  (*(u32 *)(g_0056CCA4 + 0x8)) = 1;
-  (*(u32 *)(g_0056CCA4 + 0xC)) = 1;
-  (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41a00000;
-  uVar2 = PS2_ADDR(func_00362A20(1));
-  func_00146B40((const unsigned char *)PS2_PTR(uVar2),param_1 + 0xb4,param_2 + 8,0x88,0x14,param_4,0);
-  (*(u32 *)(g_0056CCA4 + 0x1C)) = 0x41800000;
-  (*(u32 *)(g_0056CCA4 + 0x20)) = 0x41800000;
-  (*(u32 *)(g_0056CCA4 + 0x0)) = 5;
-  (*(u32 *)(g_0056CCA4 + 0x4)) = 5;
-  (*(u32 *)(g_0056CCA4 + 0x8)) = 5;
-  (*(u32 *)(g_0056CCA4 + 0xC)) = 5;
-  func_003E4140(param_1 + 0x18,param_2 + 0x20,0,param_4);
-  if (param_5 == 0) {
-    uVar2 = func_003F6E60(0);
-  }
-  else {
-    uVar2 = func_00362CE0(0);
-  }
-  func_003B5CA0(uVar2,param_1 + 0x6c,param_2 + 0x22,param_3,0x80,param_4);
-  func_003E4220(param_1 + 0xc4,param_2 + 0x20,0,param_4);
-  if (param_5 == 0) {
-    uVar2 = func_003F7B70(1);
-    uVar2 = PS2_ADDR(func_0030CB80(uVar2));
-    func_002C4F40(16.0f,(char *)PS2_PTR(uVar2),param_1 + 0x128,param_2 + 0x20,param_4,0,1);
-  }
-  else {
-    uVar2 = PS2_ADDR(func_00372D70(1));
-    func_002C4F40(16.0f,(char *)PS2_PTR(uVar2),param_1 + 0x128,param_2 + 0x20,param_4,0,1);
-  }
-  uVar2 = PS2_ADDR(func_00105860(4,0));
-  uVar3 = func_00106C90((*(unsigned long long *)(g_0068F0F8 + 0x0)),0x3f57);
-  iVar5 = (u8 *)PS2_PTR((int)uVar2);
-  *(unsigned long long *)(iVar5 + 0x18) = uVar3;
-  *(unsigned long long *)(iVar5 + 0x20) = 0x3f80000080808080;
-  *(unsigned long long *)(iVar5 + 0x28) = 0x7880908;
-  *(unsigned long long *)(iVar5 + 0x38) = 0x9080a88;
-  iVar1 = (((param_2 + 0xc) * 0x280) / 0x1e0) * 0x1c0;
-  if (iVar1 < 0) {
-    iVar1 = iVar1 + 0x1ff;
-  }
-  uVar4 = (long long)(0xfffe - (int)param_3) << 0x20;
-  *(unsigned long long *)(iVar5 + 0x30) =
-       uVar4 | (long long)((param_1 + 0x9c) * 0x10 + 0x7000) |
-               (long long)(((iVar1 >> 9) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10;
-  *(unsigned long long *)(iVar5 + 0x40) =
-       uVar4 | (long long)((param_1 + 0xb4) * 0x10 + 0x7000) |
-               (long long)((((iVar1 >> 9) + 0x1c) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10;
-  func_00105900((unsigned char *)PS2_PTR(uVar2),param_4);
-  return;
+    func_002C7310(x, y, z, 0x148, 0x10C, 0x80, a);
+    func_002C4E40(20.0f, func_00362A20(0), x + 0x9C, y + 8, 0x88, a, 0, 3);
+    g_0056CCA4_t[0] = 1;
+    g_0056CCA8_t[0] = 1;
+    g_0056CCAC_t[0] = 1;
+    g_0056CCB0_t[0] = 1;
+    g_0056CCC0_t[0] = 20.0f;
+    g_0056CCC4_t[0] = 20.0f;
+    func_00146B40((const unsigned char *)func_00362A20(1), x + 0xB4, y + 8, 0x88, 0x14, a, 0);
+    g_0056CCC0_t[0] = 16.0f;
+    g_0056CCC4_t[0] = 16.0f;
+    g_0056CCA4_t[0] = 5;
+    g_0056CCA8_t[0] = 5;
+    g_0056CCAC_t[0] = 5;
+    g_0056CCB0_t[0] = 5;
+    func_003E4140(x + 0x18, y + 0x20, 0, a);
+    func_003B5CA0(quest != 0 ? func_00362CE0(0) : func_003F6E60(0), x + 0x6C, y + 0x22, z, 0x80, a);
+    func_003E4220(x + 0xC4, y + 0x20, 0, a);
+    if (quest != 0)
+        func_002C4F40(16.0f, func_00372D70(1), x + 0x128, y + 0x20, a, 0, 1);
+    else
+        func_002C4F40(16.0f, func_0030CB80(func_003F7B70(1)), x + 0x128, y + 0x20, a, 0, 1);
+    p = func_00105860(4, 0);
+    summary_piece((unsigned long long *)p, func_00106C90(g_0068F0F8_q[0], 0x3F57), 0x90, 0x78, 0x18, 0x18, x + 0x9C, SUM_Y(y + 0xC), 0x18, 0x1C, z);
+    func_00105900(p, a);
 }
 
 /* MISSING ['0x411b50', '0x411b54', '0x411b58'] */
@@ -2742,112 +2730,77 @@ void func_003298B0(void)
 
 /* MISSING ['0x45d730'] */
 
-/* 0x00343670, 0x2A0 bytes. */
+/* 0x00343670, 0x2A0 bytes, matching. Stance step of a group (called through the stance table): a group whose side has the
+ * stance 4 on it, does not follow it yet and is 60 or more strong may turn against one of the two players' groups
+ * near enough (0x0033D050 < 4): 3 % when the player's life is under a quarter of the full one (at most 50), then
+ * the group's order becomes 4 with that player's group. Returns 1 when it did. */
+#define RANDOM_343670() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
+extern u8 g_006A1D58_g[0x68];                    /* the groups, 0x68 bytes each */
+#define GROUP_NO(g) (((u8 *)(g) - g_006A1D58_g) / 0x68)
+typedef struct { short full, now; } LifePair;
+typedef struct { u8 pad_0[0x80]; LifePair life; u8 pad_84[0x3C]; } OfficerRec;
+typedef struct { u8 pad_0[0x100C0]; OfficerRec officer[2]; } OfficerTable;
+#define MIN2(a, b) ((a) < (b) ? (a) : (b))
+static inline int low_line_t(int a, int b)
+{
+    return a < b ? a : b;
+}
+static inline u8 life_low(LifePair *l)
+{
+    int low = l->full / 4 < 50 ? l->full / 4 : 50;
+
+    return l->now < low;
+}
+static inline u32 turn_chance(int i)
+{
+    u32 rate = 0;
+    OfficerRec *o = &((OfficerTable *)g_00693970)->officer[i];
+
+    if (life_low(&o->life))
+        rate = 3;
+    else if (life_low(&o->life))
+        rate = 1;
+    return rate;
+}
+#pragma push
+#pragma opt_strength_reduction off
 int func_00343670(u8 **g)
 {
-    int param_1 = PS2_ADDR(g);   /* called through the stance table with the group (as its siblings) */
-    int iVar10;
-    int iVar2;
-    u8 * iVar3;
-    int iVar9;
-    long long lVar11;
-    long long lVar6;
-    long long lVar8;
-    int * piVar12;
-    int sVar1;
-    u32 uVar4;
-    u32 uVar5;
-    unsigned long long uVar7;
+    u32 no;
+    int i;
+    u32 rate;
+    u8 *found;
+    u8 *t;
+    u8 *player;
 
-  
-  if (param_1 == 0) {
-    uVar5 = 0;
-  }
-  else {
-    piVar12 = (int *)PS2_PTR(param_1);
-    if (*(char *)PS2_PTR((*piVar12 + 0x79)) == '\0') {
-      iVar3 = (u8 *)PS2_PTR((int)(PS2_ADDR(piVar12) - 0x1a8756 * 4) / 0x68);
-      iVar2 = PS2_ADDR(func_00338410(PS2_ADDR(iVar3)));
-      if (*(char *)((u8 *)PS2_PTR(iVar2) + 8) == '\x04') {
-        iVar2 = PS2_ADDR(func_00338410(PS2_ADDR(iVar3)));
-        if (*(char *)((u8 *)PS2_PTR(iVar2) + 2) == '\x04') {
-          uVar5 = 0;
-        }
-        else {
-          iVar3 = func_00338410(PS2_ADDR(iVar3));
-          if (*(u8 *)(iVar3 + 4) < 0x3c) {
-            uVar5 = 0;
-          }
-          else {
-            lVar11 = 0;
-            iVar2 = 0;
-            iVar3 = g_00669D60;
-            do {
-              if ((((*(int *)(iVar3 + 0xa0) != 0) && (lVar6 = PS2_ADDR(func_0035DD10(iVar2)), lVar6 != 0)) &&
-                  (uVar7 = func_0033D050((unsigned char **)PS2_PTR(param_1),(unsigned char **)PS2_PTR(lVar6)), uVar7 < 4)) &&
-                 (lVar8 = func_0033CAA0((unsigned char **)PS2_PTR(lVar6),*(u8 *)PS2_PTR((*piVar12 + 0x79))), lVar8 == 0)) {
-                iVar10 = iVar2 * 0xc0;
-                uVar4 = 0;
-                iVar9 = (int)*(short *)(g_006A3AB0 + iVar10);
-                if (*(short *)(g_006A3AB0 + iVar10) < 0) {
-                  iVar9 = iVar9 + 3;
-                }
-                lVar8 = (long long)(iVar9 >> 2);
-                if (lVar8 < 0x32) {
-                  sVar1 = *(short *)(g_006A3AB2 + iVar10);
-                }
-                else {
-                  lVar8 = 0x32;
-                  sVar1 = *(short *)(g_006A3AB2 + iVar10);
-                }
-                if (sVar1 < lVar8) {
-                  uVar4 = 3;
-                }
-                else {
-                  iVar9 = (int)*(short *)(g_006A3AB0 + iVar10);
-                  if (*(short *)(g_006A3AB0 + iVar10) < 0) {
-                    iVar9 = iVar9 + 3;
-                  }
-                  lVar8 = (long long)(iVar9 >> 2);
-                  if (lVar8 < 0x32) {
-                    sVar1 = *(short *)(g_006A3AB2 + iVar10);
-                  }
-                  else {
-                    lVar8 = 0x32;
-                    sVar1 = *(short *)(g_006A3AB2 + iVar10);
-                  }
-                  if (sVar1 < lVar8) {
-                    uVar4 = 1;
-                  }
-                }
-                g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-                if ((g_7000015C >> 0x10) % 100 < uVar4) {
-                  lVar11 = lVar6;
-                }
-              }
-              iVar2 = iVar2 + 1;
-              iVar3 = iVar3 + 0x48;
-            } while (iVar2 < 2);
-            if (lVar11 == 0) {
-              uVar5 = 0;
+    if (g == 0)
+        return 0;
+    if (((u8 *)PS2_LOADP(u8 *, g))[0x79] != 0)
+        return 0;
+    no = GROUP_NO(g);
+    if (func_00338410(no)[8] != 4)
+        return 0;
+    if (func_00338410(no)[2] == 4)
+        return 0;
+    if (func_00338410(no)[4] < 60U)
+        return 0;
+    found = 0;
+    for (i = 0, player = g_00669D60; i < 2; i++, player += 0x48) {
+        if (*(int *)(player + 0xA0) != 0) {
+            t = (u8 *)func_0035DD10(i);
+            if (t != 0 && func_0033D050(g, (u8 **)t) < 4 && func_0033CAA0((u8 **)t, ((u8 *)PS2_LOADP(u8 *, g))[0x79]) == 0) {
+                rate = turn_chance(i);
+                if (RANDOM_343670() % 100 < rate)
+                    found = t;
             }
-            else {
-              func_003386D0((unsigned char **)PS2_PTR(param_1),4,((int)lVar11 + -0x6a1d58) / 0x68);
-              uVar5 = 1;
-            }
-          }
         }
-      }
-      else {
-        uVar5 = 0;
-      }
     }
-    else {
-      uVar5 = 0;
-    }
-  }
-  return uVar5;
+    if (found == 0)
+        return 0;
+    func_003386D0(g, 4, GROUP_NO(found));
+    return 1;
 }
+#pragma pop
 
 /* Per kind (byte +0x79 of the group's record): the most units placed, then (+0xC) the units
  * placed. One object: the original reads the second part through the same symbol. */

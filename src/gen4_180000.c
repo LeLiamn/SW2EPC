@@ -125,80 +125,62 @@ void func_001EE4A0(int param_1)
     }
 }
 
-/* 0x001F0960, 0x2E4 bytes. */
-void func_001F0960(float *param_1, float *param_2, float *param_3)
+/* 0x001F0960, 0x2E4 bytes, matching. The place on the map (x, z) for the point `p` (x, z): the point itself, or, on the fields
+ * with a part closed off (test 0x00190590 of its 50 m cell), the middle of the open part, moved along z by the
+ * side the point is on. */
+void func_001F0960(float *p, float *x, float *z)
 {
-    int zb_4[4];
-    float fVar3;
-    int iVar2;
-    int lVar1;
+    volatile float *q = p;   /* the original reads the point again at each use */
+    u8 cell[4];
+    int field;
 
-    if ((0.0f < *param_1) && (0.0f < param_1[1])) {
-        (*(u8 *)((u8 *)zb_4 + 0)) = (u8)((int)*param_1 / 5000);
-        (*(u32 *)((u8 *)zb_4 + 1)) = (u8)((int)param_1[1] / 5000);
-        lVar1 = func_00190590((u8 *)(((void *)((u8 *)zb_4 + 0))), 0x80);
-        if (lVar1 != 0) {
-            if (*(u32 *)g_00669DB8 == 2) {
-                iVar2 = *(int *)PS2_PTR(((*(u32 *)g_00669F98 % 5) * 4 + 0x669DD4));
-            }
-            else {
-                iVar2 = *(u32 *)(g_00669DB8 + 0x1C);
-            }
-            if (iVar2 == 6) {
-                *param_2 = 27500.0f;
-                *param_3 = 32500.0f;
+    if (q[0] > 0.0f && q[1] > 0.0f) {
+        cell[0] = (int)q[0] / 5000;
+        cell[1] = (int)q[1] / 5000;
+        if (func_00190590(cell, 0x80) != 0) {
+            if (*(int *)g_00669DB8 != 2)
+                field = *(int *)(g_00669DB8 + 0x1C);
+            else
+                field = ((int *)(g_00669DB8 + 0x1C))[*(int *)g_00669F98 % 5];
+            switch (field) {
+            case 1:
+                *x = 45000.0f;
+                *z = 62500.0f;
+                if (g_00669F98[0x1B] != 0 || (func_00190D60(cell) == 0 && q[1] <= 50000.0f))
+                    *z -= 15000.0f;
                 return;
-            }
-            if (iVar2 == 5) {
-                *param_2 = 77500.0f;
-                *param_3 = 37500.0f;
-                return;
-            }
-            if (iVar2 == 3) {
-                *param_2 = 42500.0f;
-                *param_3 = 52500.0f;
-                return;
-            }
-            if (iVar2 == 2) {
-                *param_2 = 35000.0f;
-                *param_3 = 40000.0f;
-                lVar1 = func_00190D60((u8 *)(((void *)((u8 *)zb_4 + 0))));
-                if (lVar1 != 0) {
-                    if (10000.0f < param_1[1]) {
-                        return;
-                    }
-                    *param_3 = *param_3 - 12500.0f;
-                    return;
+            case 2:
+                *x = 35000.0f;
+                *z = 40000.0f;
+                if (func_00190D60(cell) == 0) {
+                    if (q[1] <= 30000.0f)
+                        *z -= 12500.0f;
+                } else {
+                    if (q[1] <= 10000.0f)
+                        *z -= 12500.0f;
                 }
-                if (30000.0f < param_1[1]) {
-                    return;
-                }
-                *param_3 = *param_3 - 12500.0f;
                 return;
-            }
-            if (iVar2 == 1) {
-                *param_2 = 45000.0f;
-                *param_3 = 62500.0f;
-                if (*(char *)(g_00669F98 + 0x1B) == 0) {
-                    lVar1 = func_00190D60((u8 *)(((void *)((u8 *)zb_4 + 0))));
-                    if (lVar1 != 0) {
-                        return;
-                    }
-                    if (50000.0f < param_1[1]) {
-                        return;
-                    }
-                }
-                *param_3 = *param_3 - 15000.0f;
+            case 3:
+                *x = 42500.0f;
+                *z = 52500.0f;
                 return;
+            case 5:
+                *x = 77500.0f;
+                *z = 37500.0f;
+                return;
+            case 6:
+                *x = 27500.0f;
+                *z = 32500.0f;
+                return;
+            default:
+                goto same;
             }
-            fVar3 = *param_1;
-            goto LAB_001f0c20;
+            return;
         }
     }
-    fVar3 = *param_1;
-LAB_001f0c20:
-    *param_2 = fVar3;
-    *param_3 = param_1[1];
+same:
+    *x = q[0];
+    *z = q[1];
 }
 
 extern float g_0073F8F0[6][30][4];      /* per entry: six vectors */
@@ -743,67 +725,66 @@ LAB_0036bc18:
     return iVar3;
 }
 
-/* 0x003752D0, 0x308 bytes. */
+/* 0x003752D0, 0x308 bytes, matching. Draws the question window (0x007B99F0) while it is on (steps 1 to 3): its box, and once
+ * open (step 2) the text and, for a yes / no question, the two buttons with the chosen one lit. The window with
+ * the flag at +0x3E has other margins. */
+typedef struct {
+    int on;                  /* +0x00 */
+    int step;                /* +0x04 1 opens, 2 open, 3 closes */
+    int question;            /* +0x08 1: yes / no buttons */
+    int pad_c[2];
+    int sel;                 /* +0x14 0 yes, 1 no */
+    int bx, by, bw, bh;      /* +0x18 the buttons' area */
+    int x, y, z, w, h;       /* +0x28 the box */
+    short pad_3c;
+    short wide;              /* +0x3E other margins */
+    u8 text[0x18];           /* +0x40 */
+} AskWindow;
+extern int g_0056CCA4_t[], g_0056CCA8_t[], g_0056CCAC_t[], g_0056CCB0_t[];   /* the text's font */
+extern float g_0056CCC0_t[], g_0056CCC4_t[];                                 /* the text's size */
+#define ASK_FONT(f) (g_0056CCA4_t[0] = (f), g_0056CCA8_t[0] = (f), g_0056CCAC_t[0] = (f), g_0056CCB0_t[0] = (f))
 void func_003752D0(void)
 {
-    int iVar1;
-    int iVar2;
+    AskWindow *q = (AskWindow *)g_007B99F0;
+    int x;
+    int y;
 
-    if (((*(u32 *)g_007B99F0 == 1) && (0 < *(u32 *)(g_007B99F0 + 0x4))) && (*(int *)(g_007B99F0 + 0x4) < 4)) {
-        if (*(short *)(g_007B99F0 + 0x3E) == 0) {
-            func_003B3A60(*(u32 *)(g_007B99F0 + 0x28), *(u32 *)(g_007B99F0 + 0x2C), *(u32 *)(g_007B99F0 + 0x30), 5, *(u32 *)(g_007B99F0 + 0x34), *(u32 *)(g_007B99F0 + 0x38), 0);
-            if (*(u32 *)(g_007B99F0 + 0x4) == 2) {
-                *(u32 *)(g_0056CCA4) = 6;
-                *(u32 *)(g_0056CCA4 + 0x4) = 6;
-                *(u32 *)(g_0056CCA4 + 0x8) = 6;
-                *(u32 *)(g_0056CCA4 + 0xC) = 6;
-                *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
-                *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
-                func_00146270(g_007B9A30, *(u32 *)(g_007B99F0 + 0x28) + 0x18, *(u32 *)(g_007B99F0 + 0x2C) + 0xD, 5, 0);
-                *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
-                *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
-                *(u32 *)(g_0056CCA4 + 0x4) = 5;
-                *(u32 *)(g_0056CCA4) = 5;
-                *(u32 *)(g_0056CCA4 + 0xC) = 5;
-                *(u32 *)(g_0056CCA4 + 0x8) = 5;
-                if (*(u32 *)(g_007B99F0 + 0x8) == 1) {
-                    iVar1 = *(u32 *)(g_007B99F0 + 0x20);
-                    if (*(int *)(g_007B99F0 + 0x20) < 0) {
-                        iVar1 = *(u32 *)(g_007B99F0 + 0x20) + 1;
-                    }
-                    iVar1 = *(u32 *)(g_007B99F0 + 0x18) + (iVar1 >> 1);
-                    iVar2 = *(u32 *)(g_007B99F0 + 0x1C) + *(u32 *)(g_007B99F0 + 0x24) + -0x24;
-                    func_003B5660(iVar1 + -0x50, iVar2, 0, 0x80, 5, 1, *(u32 *)(g_007B99F0 + 0x14) == 0);
-                    func_003B5660(iVar1, iVar2, 0, 0x80, 5, 0, *(u32 *)(g_007B99F0 + 0x14) != 0);
-                }
+    if (((AskWindow *)g_007B99F0)->on != 1 || q->step <= 0 || q->step > 3)
+        return;
+    if (q->wide != 0) {
+        func_003B3A60(q->x, q->y, q->z, 5, q->w, q->h, 0);
+        if (q->step == 2) {
+            ASK_FONT(6);
+            g_0056CCC0_t[0] = 16.0f;
+            g_0056CCC4_t[0] = 16.0f;
+            func_00146270(q->text, q->x + 0x10, q->y + 0x10, 5, 0);
+            g_0056CCC0_t[0] = 16.0f;
+            g_0056CCC4_t[0] = 16.0f;
+            g_0056CCA8_t[0] = g_0056CCA4_t[0] = 5;
+            g_0056CCB0_t[0] = g_0056CCAC_t[0] = 5;
+            if (q->question == 1) {
+                x = q->bx + q->bw / 2;
+                y = q->by + q->bh - 0x2C;
+                func_003B5660(x - 0x50, y, 0, 0x80, 5, 1, q->sel == 0);
+                func_003B5660(x, y, 0, 0x80, 5, 0, q->sel != 0);
             }
         }
-        else {
-            func_003B3A60(*(u32 *)(g_007B99F0 + 0x28), *(u32 *)(g_007B99F0 + 0x2C), *(u32 *)(g_007B99F0 + 0x30), 5, *(u32 *)(g_007B99F0 + 0x34), *(u32 *)(g_007B99F0 + 0x38), 0);
-            if (*(u32 *)(g_007B99F0 + 0x4) == 2) {
-                *(u32 *)(g_0056CCA4) = 6;
-                *(u32 *)(g_0056CCA4 + 0x4) = 6;
-                *(u32 *)(g_0056CCA4 + 0x8) = 6;
-                *(u32 *)(g_0056CCA4 + 0xC) = 6;
-                *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
-                *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
-                func_00146270(g_007B9A30, *(u32 *)(g_007B99F0 + 0x28) + 0x10, *(u32 *)(g_007B99F0 + 0x2C) + 0x10, 5, 0);
-                *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
-                *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
-                *(u32 *)(g_0056CCA4 + 0x4) = 5;
-                *(u32 *)(g_0056CCA4) = 5;
-                *(u32 *)(g_0056CCA4 + 0xC) = 5;
-                *(u32 *)(g_0056CCA4 + 0x8) = 5;
-                if (*(u32 *)(g_007B99F0 + 0x8) == 1) {
-                    iVar1 = *(u32 *)(g_007B99F0 + 0x20);
-                    if (*(int *)(g_007B99F0 + 0x20) < 0) {
-                        iVar1 = *(u32 *)(g_007B99F0 + 0x20) + 1;
-                    }
-                    iVar1 = *(u32 *)(g_007B99F0 + 0x18) + (iVar1 >> 1);
-                    iVar2 = *(u32 *)(g_007B99F0 + 0x1C) + *(u32 *)(g_007B99F0 + 0x24) + -0x2C;
-                    func_003B5660(iVar1 + -0x50, iVar2, 0, 0x80, 5, 1, *(u32 *)(g_007B99F0 + 0x14) == 0);
-                    func_003B5660(iVar1, iVar2, 0, 0x80, 5, 0, *(u32 *)(g_007B99F0 + 0x14) != 0);
-                }
+    } else {
+        func_003B3A60(q->x, q->y, q->z, 5, q->w, q->h, 0);
+        if (q->step == 2) {
+            ASK_FONT(6);
+            g_0056CCC0_t[0] = 16.0f;
+            g_0056CCC4_t[0] = 16.0f;
+            func_00146270(q->text, q->x + 0x18, q->y + 0xD, 5, 0);
+            g_0056CCC0_t[0] = 16.0f;
+            g_0056CCC4_t[0] = 16.0f;
+            g_0056CCA8_t[0] = g_0056CCA4_t[0] = 5;
+            g_0056CCB0_t[0] = g_0056CCAC_t[0] = 5;
+            if (q->question == 1) {
+                x = q->bx + q->bw / 2;
+                y = q->by + q->bh - 0x24;
+                func_003B5660(x - 0x50, y, 0, 0x80, 5, 1, q->sel == 0);
+                func_003B5660(x, y, 0, 0x80, 5, 0, q->sel != 0);
             }
         }
     }

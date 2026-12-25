@@ -67,7 +67,6 @@ extern struct {
 
 extern char g_007BFDF0[];                 /* the mission's text */
 extern const char g_0045CAC8[];           /* an empty text */
-extern int g_0041DA80[5];                 /* per difficulty: a score bonus (-35 ... -15) */
 extern int (*g_0041DAA0[8])(int group);   /* per kind: whether it can be offered */
 extern int (*g_0041DAC0[8])(void);        /* per kind: whether its goal is reached */
 
@@ -76,7 +75,7 @@ int func_002F7D90(int a, int (*filter)(), int value, int b, int c, int d);
 int func_0033F240(int *out, int most, int (*filter)(u8 **group), int a, int b, int c, int d);
 
 /* 0x003F5550, 0x8 bytes, matching. */
-void func_003F5550(u8 group)
+void func_003F5550(int group)
 {
     g_0045D868.group = group;
 }
@@ -362,32 +361,44 @@ int func_003F5DC0(void)
     return 1;
 }
 
-/* 0x003F5F00, 0x29C bytes. Chooses the mission's group: the best of a random score (0-49),
+/* The next random number, 0-0xFFFF. */
+static inline int mission_random(void)
+{
+    g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
+    return g_7000015C >> 0x10 & 0xFFFF;
+}
+
+/* 0x003F5F00, 0x29C bytes, matching. Chooses the mission's group: the best of a random score (0-49),
  * +25 when linked to the other side's leader, +20 to its main officer, +30 for three officers,
  * and for the player's groups -20 / +20 (func_0036D700 / func_0036D740) and the difficulty's
  * bonus; kept within 0-255. */
 void func_003F5F00(void)
 {
-    int bonus[5];
     int groups[16];
-    int i, n, best = -1;
-    u8 **chosen = 0;
+    int bonus[5] = {-35, -30, -25, -20, -15};    /* per difficulty */
+    int score;
+    int best;
+    u32 i;
+    u8 **chosen;
+    int kind;
+    int leader;
+    int other;
+    u32 n;
+    u8 **group;
 
-    for (i = 0; i < 5; i++)
-        bonus[i] = g_0041DA80[i];
     n = func_003F5D70(groups, 0x10);
+    chosen = 0;
+    best = -1;
     for (i = 0; i < n; i++) {
-        int index = groups[i];
-        int score = RANDOM() % 0x32;
-        u8 **group = GROUP(index);
-        u8 kind = PS2_LOADP(u8 *, group)[0x79];
-        u8 other = func_0035D5A0(kind);
-        int leader;
-
+        group = GROUP(groups[i]);
+        score = (u32)mission_random() % 0x32;
+        kind = PS2_LOADP(u8 *, group)[0x79];
+        other = func_0035D5A0(kind);
         if (func_003F58A0(group, func_0033F110(other)) != 0)
             score += 0x19;
         leader = func_0036D550(other);
-        if (leader >= 0 && leader < 0x19F && func_003F5800(*((u16 *)func_00338410(index)), leader) != 0)
+        if (leader >= 0 && leader < 0x19F
+            && func_003F5800(*((u16 *)func_00338410(GROUP_INDEX(group))), leader) != 0)
             score += 0x14;
         if (func_003F5CE0(group) != 0)
             score += 0x1E;
@@ -398,13 +409,11 @@ void func_003F5F00(void)
                 score += 0x14;
             score += bonus[g_00669D60.g_00669D81];
         }
-        if (score < 1)
-            score = 0;
-        if (score > 0xFF)
-            score = 0xFF;
+        score = score > 0 ? score : 0;
+        score = score > 0xFF ? 0xFF : score;
         if (best < score) {
-            best = score;
             chosen = group;
+            best = score;
         }
     }
     if (chosen != 0)

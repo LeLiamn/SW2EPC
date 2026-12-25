@@ -924,29 +924,26 @@ void func_00187C90(u16 *param_1)
 
 extern u32 g_00669DD4[];                  /* the map ids of the stage rotation */
 
-#pragma push
-#pragma opt_propagation off
 /* 0x00192F50, 0x180 bytes, matching. The stage's map layer rules (func_00191570 / 191830 /
  * 191DE0 / 1924E0 / 1929D0) by map kind (func_00194260 1, 2, 3, 5, 6) of the current map. */
-int func_00192F50(int param_1, int param_2, int param_3)
+u8 func_00192F50(int param_1, int param_2, int param_3)
 {
-    int r = 0;
+    u8 r = 0;
     u32 map = *(int *)(g_00669D60 + 0x58) != 2 ? *(u32 *)(g_00669D60 + 0x74)
             : g_00669DD4[*(int *)(g_00669D60 + 0x238) % 5];
 
     if (func_00194260(1, map) != 0)
-        r = (u8)(r | func_00191570(param_1, param_2, (u8 *)PS2_PTR(param_3)));
+        r |= func_00191570(param_1, param_2, (u8 *)PS2_PTR(param_3));
     else if (func_00194260(2, map) != 0)
-        r = (u8)(r | func_00191830(param_1, param_2, (u8 *)PS2_PTR(param_3)));
+        r |= func_00191830(param_1, param_2, (u8 *)PS2_PTR(param_3));
     else if (func_00194260(3, map) != 0)
-        r = (u8)(r | func_00191DE0(param_1, param_2, (u8 *)PS2_PTR(param_3)));
+        r |= func_00191DE0(param_1, param_2, (u8 *)PS2_PTR(param_3));
     else if (func_00194260(5, map) != 0)
-        r = (u8)(r | func_001924E0(param_1, param_2, (u8 *)PS2_PTR(param_3)));
+        r |= func_001924E0(param_1, param_2, (u8 *)PS2_PTR(param_3));
     else if (func_00194260(6, map) != 0)
-        r = (u8)(r | func_001929D0(param_1, param_2, (u8 *)PS2_PTR(param_3)));
+        r |= func_001929D0(param_1, param_2, (u8 *)PS2_PTR(param_3));
     return r;
 }
-#pragma pop
 
 
 
@@ -1666,247 +1663,127 @@ void func_001D75D0(void)
 
 
 
-/* 0x001DA9A0, 0x3A4 bytes. */
+/* An event runner: +0 flags (1: running), +4 the script, then the command being read (PS2
+ * addresses): the command, its values, their types and sizes; +0x4C the entry not queued yet. */
+typedef struct {
+    u32 flags, script, cmd, values, types, sizes;
+    u8 pad_18[0x34];
+    int wait;
+} EventRun;
 
-void func_001DA9A0(int param_1, int param_2)
+/* The entries queued for each of the event players. */
+typedef struct {
+    u8 pad_00[0x20];
+    int unknown_20;
+    int entry[16];
+    int count;
+    u8 pad_68[0x10C];
+} EventQueue;
 
+extern EventQueue g_00730A20_q[];
+
+#define EVENT_PLAYER (*(int *)g_0045D3E0)
+#define EVENT_NONE 0x1478
+#define CMD_AT(e) ((u8 *)PS2_PTR((e)->cmd))
+
+static inline void queue_entry(EventQueue *q, int v)
 {
+    int n = q->count++;
 
-    int bVar1;
+    q->entry[n] = v;
+}
 
-    int bVar11;
+static inline void queue_reset(void)
+{
+    EventQueue *q = &g_00730A20_q[EVENT_PLAYER];
 
-    int bVar7;
+    q->unknown_20 = 0;
+    q->count = 0;
+}
 
-    int bVar9;
+/* Reads the command at `at`. */
+static inline void event_read(EventRun *e, u32 at)
+{
+    e->cmd = at;
+    e->values = e->cmd + CMD_AT(e)[CMD_AT(e)[6] + 7] + 7;
+    e->types = e->cmd + 7;
+    e->sizes = e->cmd + CMD_AT(e)[6] + 8;
+}
 
-    int iVar10;
+/* Kinds of commands (+4 kind, +5 sub-kind). */
+static inline int cmd_is(EventRun *e, int kind, int sub)
+{
+    return CMD_AT(e)[4] == kind && CMD_AT(e)[5] == sub;
+}
 
-    int iVar13;
+static inline int cmd_common(EventRun *e)
+{
+    return CMD_AT(e)[4] == 0 || CMD_AT(e)[4] == 5 || CMD_AT(e)[4] == 8;
+}
 
-    int iVar4;
+static inline int cmd_common_or_30(EventRun *e)
+{
+    return cmd_common(e) || cmd_is(e, 3, 0);
+}
 
-    int iVar8;
+static inline int cmd_run_first(EventRun *e)
+{
+    return cmd_common_or_30(e) || (cmd_is(e, 4, 5) || cmd_is(e, 4, 1));
+}
 
-    int * piVar12;
+static inline int cmd_ends_step(const u8 *cmd, int kind, int sub)
+{
+    return cmd[4] == kind && cmd[5] == sub;
+}
 
-    u32 * puVar5;
+/* Queues the waiting entry. */
+static inline void event_flush(EventRun *e)
+{
+    if (e->wait != EVENT_NONE) {
+        queue_entry(&g_00730A20_q[EVENT_PLAYER], e->wait);
+        e->wait = EVENT_NONE;
+    }
+}
 
-    u32 uVar2;
-
-    u32 uVar3;
-
-    u32 uVar6;
-
-
-
-    puVar5 = (u32 *)PS2_PTR(param_1);
-
-    uVar2 = puVar5[1];
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x001DA9A0, 0x3A4 bytes, matching. Starts event runner `param_1` (a PS2 address): clears its data at `param_2`,
+ * runs the script's set-up commands ahead of time while queuing the entry each step waits for,
+ * then winds the runner back to the start of the script (flag 0x10). */
+void func_001DA9A0(int param_1, int param_2)
+{
+    u8 *p = (u8 *)PS2_PTR(param_1);
+    EventRun *e = (EventRun *)p;
+    u32 script = e->script;
+    EventQueue *q;
+    int *n;
+    int i;
 
     func_00118850((u8 *)PS2_PTR(param_2), 0x174);
-
-    iVar4 = 0;
-
-    iVar13 = *(int *)g_0045D3E0 * 0x174 + 0x730A20;
-
-    piVar12 = (int *)PS2_PTR((*(int *)g_0045D3E0 * 0x174 + 0x730A84));
-
-    do {
-
-        iVar8 = *piVar12;
-
-        iVar4 = iVar4 + 8;
-
-        *piVar12 = iVar8 + 1;
-
-        *(u32 *)PS2_PTR((iVar13 + iVar8 * 4 + 0x24)) = 0x1478;
-
-        iVar8 = *piVar12;
-
-        iVar10 = iVar8 + 1;
-
-        *piVar12 = iVar10;
-
-        iVar8 = iVar13 + iVar8 * 4;
-
-        *(u32 *)PS2_PTR((iVar8 + 0x24)) = 0x1478;
-
-        *piVar12 = iVar10;
-
-        *(u32 *)PS2_PTR((iVar8 + 0x24)) = 0x1478;
-
-        *piVar12 = iVar10;
-
-        *(u32 *)PS2_PTR((iVar8 + 0x24)) = 0x1478;
-
-        *piVar12 = iVar10;
-
-        *(u32 *)PS2_PTR((iVar8 + 0x24)) = 0x1478;
-
-        *piVar12 = iVar10;
-
-        *(u32 *)PS2_PTR((iVar8 + 0x24)) = 0x1478;
-
-        *piVar12 = iVar10;
-
-        *(u32 *)PS2_PTR((iVar8 + 0x24)) = 0x1478;
-
-        *piVar12 = iVar10;
-
-        *(u32 *)PS2_PTR((iVar8 + 0x24)) = 0x1478;
-
-    } while (iVar4 < 0x10);
-
-    *(u32 *)PS2_PTR(((*(int *)g_0045D3E0) * 0x174 + 0x730A40)) = 0;
-
-    *(u32 *)PS2_PTR(((*(int *)g_0045D3E0) * 0x174 + 0x730A84)) = 0;
-
-    puVar5[0x13] = 0x1478;
-
-    if ((*puVar5 & 1) != 0) {
-
-        uVar6 = puVar5[1];
-
-        puVar5[2] = uVar6;
-
-        puVar5[3] = uVar6 + *(u8 *)PS2_PTR((uVar6 + *(u8 *)PS2_PTR((uVar6 + 6)) + 7)) + 7;
-
-        puVar5[4] = puVar5[2] + 7;
-
-        puVar5[5] = puVar5[2] + (u32)*(u8 *)PS2_PTR((puVar5[2] + 6)) + 8;
-
-        uVar6 = puVar5[2];
-
-        bVar1 = *(u8 *)PS2_PTR((uVar6 + 4));
-
-        while (uVar3 = (u32)bVar1, uVar3 != 0xFF) {
-
-            bVar11 = true;
-
-            bVar7 = false;
-
-            if ((uVar3 < 9) && ((1 << (uVar3 & 0x1F) & 0x121U) != 0)) {
-
-                bVar7 = bVar11;
-
-            }
-
-            bVar9 = bVar11;
-
-            if (!bVar7) {
-
-                bVar7 = false;
-
-                if (uVar3 == 3) {
-
-                    bVar7 = *(char *)PS2_PTR((uVar6 + 5)) == 0;
-
-                }
-
-                if (!bVar7) {
-
-                    bVar9 = false;
-
-                }
-
-            }
-
-            if (!bVar9) {
-
-                bVar7 = false;
-
-                if (uVar3 == 4) {
-
-                    bVar7 = *(char *)PS2_PTR((uVar6 + 5)) == 5;
-
-                }
-
-                if ((!bVar7) && (bVar7 = false, uVar3 == 4)) {
-
-                    bVar7 = *(char *)PS2_PTR((uVar6 + 5)) == 1;
-
-                }
-
-                if (!bVar7) {
-
-                    bVar11 = false;
-
-                }
-
-            }
-
-            if (bVar11) {
-
-                func_001DA7E0((u8 *)PS2_PTR(param_1));
-
-            }
-
-            bVar7 = false;
-
-            if (*(char *)PS2_PTR((puVar5[2] + 4)) == 0) {
-
-                bVar7 = *(char *)PS2_PTR((puVar5[2] + 5)) == 0;
-
-            }
-
-            if ((bVar7) && (uVar6 = puVar5[0x13], uVar6 != 0x1478)) {
-
-                iVar13 = *(int *)g_0045D3E0 * 0x174;
-
-                iVar4 = *(int *)PS2_PTR((iVar13 + 0x730A84));
-
-                *(int *)PS2_PTR((iVar13 + 0x730A84)) = iVar4 + 1;
-
-                *(u32 *)PS2_PTR((iVar13 + iVar4 * 4 + 0x730A44)) = uVar6;
-
-                puVar5[0x13] = 0x1478;
-
-            }
-
-            uVar6 = puVar5[1] + *(int *)PS2_PTR(puVar5[2]);
-
-            puVar5[2] = uVar6;
-
-            puVar5[3] = uVar6 + *(u8 *)PS2_PTR((uVar6 + *(u8 *)PS2_PTR((uVar6 + 6)) + 7)) + 7;
-
-            puVar5[4] = puVar5[2] + 7;
-
-            puVar5[5] = puVar5[2] + (u32)*(u8 *)PS2_PTR((puVar5[2] + 6)) + 8;
-
-            uVar6 = puVar5[2];
-
-            bVar1 = *(u8 *)PS2_PTR((uVar6 + 4));
-
+    q = &g_00730A20_q[EVENT_PLAYER];
+    n = &q->count;
+    for (i = 0; i < 16; i++)
+        q->entry[(*n)++] = EVENT_NONE;
+    queue_reset();
+    e->wait = EVENT_NONE;
+    if (e->flags & 1) {
+        event_read(e, e->script);
+        while (CMD_AT(e)[4] != 0xFF) {
+            if (cmd_run_first(e))
+                func_001DA7E0(p);
+            if (cmd_ends_step(CMD_AT(e), 0, 0))
+                event_flush(e);
+            event_read(e, e->script + *(u32 *)CMD_AT(e));
         }
-
-        uVar6 = puVar5[0x13];
-
-        if (uVar6 != 0x1478) {
-
-            iVar13 = *(int *)g_0045D3E0 * 0x174;
-
-            iVar4 = *(int *)PS2_PTR((iVar13 + 0x730A84));
-
-            *(int *)PS2_PTR((iVar13 + 0x730A84)) = iVar4 + 1;
-
-            *(u32 *)PS2_PTR((iVar4 * 4 + iVar13 + 0x730A44)) = uVar6;
-
-        }
-
-        func_001DA940((u8 *)PS2_PTR(param_1));
-
-        func_001DAD50((u32 *)PS2_PTR(param_1), (u8 *)PS2_PTR(uVar2));
-
-        *puVar5 = *puVar5 | 0x10;
-
-        *(u32 *)PS2_PTR(((*(int *)g_0045D3E0) * 0x174 + 0x730A40)) = 0;
-
-        *(u32 *)PS2_PTR(((*(int *)g_0045D3E0) * 0x174 + 0x730A84)) = 0;
-
+        if (e->wait != EVENT_NONE)
+            queue_entry(&g_00730A20_q[EVENT_PLAYER], e->wait);
+        func_001DA940(p);
+        func_001DAD50((u32 *)p, (u8 *)PS2_PTR(script));
+        e->flags |= 0x10;
+        queue_reset();
     }
-
 }
+#pragma pop
 
 
 

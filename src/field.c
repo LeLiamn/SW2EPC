@@ -1895,7 +1895,7 @@ int func_001912E0(u8 *grid, int x, int z)
 
 /* 0x00191330, 0x78 bytes, matching. Whether cell `c` is in rectangle `r` (x0, z0, x1, z1; the ends
  * excluded). */
-int func_00191330(u8 *r, u8 *c)
+static int func_00191330(u8 *r, u8 *c)
 {
     int in = 0, b = 0, a = 0;
 
@@ -1909,7 +1909,7 @@ int func_00191330(u8 *r, u8 *c)
 }
 
 /* 0x001913B0, 0x98 bytes, matching. Sets the bits of rectangle `r` in a 250-wide grid. */
-void func_001913B0(u8 *grid, u8 *r)
+static void func_001913B0(u8 *grid, u8 *r)
 {
     u32 z, x;
 
@@ -1923,7 +1923,7 @@ void func_001913B0(u8 *grid, u8 *r)
 }
 
 /* 0x00191450, 0xA0 bytes, matching. Clears them. */
-void func_00191450(u8 *grid, u8 *r)
+static void func_00191450(u8 *grid, u8 *r)
 {
     u32 z, x;
 
@@ -1936,9 +1936,9 @@ void func_00191450(u8 *grid, u8 *r)
     }
 }
 
-/* 0x001914F0, 0x78 bytes. Grid `grid` gets rectangle `b` when cell `c` is in rectangle `a`, or
+/* 0x001914F0, 0x78 bytes, matching. Grid `grid` gets rectangle `b` when cell `c` is in rectangle `a`, or
  * `a` when it is in `b`; whether either. */
-int func_001914F0(u8 *grid, u8 *a, u8 *b, u8 *c)
+static int func_001914F0(u8 *grid, u8 *a, u8 *b, u8 *c)
 {
     if (func_00191330(a, c) != 0) {
         func_001913B0(grid, b);
@@ -1951,11 +1951,25 @@ int func_001914F0(u8 *grid, u8 *a, u8 *b, u8 *c)
     return 0;
 }
 
-/* The fixed rectangles of the one map with hand-made layer rules (0x00425210..). */
-#define FR(o) ((u8 *)PS2_PTR(0x00425200 + (o)))
+/* The fixed rectangles of the layer rules (4 bytes each: x0, z0, x1, z1). */
+extern u8 g_004251F8[], g_00425200[], g_00425208[], g_00425210[];
+extern u8 g_00425218[], g_00425220[], g_00425228[], g_00425230[];
+extern u8 g_00425238[], g_00425240[], g_00425248[], g_00425250[];
+extern u8 g_00425258[], g_00425260[], g_00425268[], g_00425270[];
+extern u8 g_00425278[], g_00425280[], g_00425288[], g_00425290[];
+extern u8 g_00425298[], g_004252A0[], g_004252A8[], g_004252B0[];
+extern u8 g_004252B8[], g_004252C0[], g_004252C8[], g_004252D0[];
+extern u8 g_004252D8[], g_004252E0[], g_004252E8[], g_004252F0[];
+extern u8 g_004252F8[], g_00425300[], g_00425308[], g_00425310[];
+extern u8 g_00425318[], g_00425320[], g_00425328[], g_00425330[];
+extern u8 g_00425338[], g_00425340[], g_00425348[], g_00425350[];
+extern u8 g_00425358[], g_00425360[], g_00425368[], g_00425370[];
+extern u8 g_00425378[], g_00425380[], g_00425388[], g_00425390[];
+extern u8 g_00425398[], g_004253A0[], g_004253A8[], g_004253B0[];
+extern u8 g_004253B8[], g_004253C0[], g_004253C8[];
 
 /* Sets rectangle `r` to (x0, z0, x1, z1). */
-static u8 *rect4(u8 *r, u8 x0, u8 z0, u8 x1, u8 z1)
+static inline u8 *layer_rect(u8 *r, u8 x0, u8 z0, u8 x1, u8 z1)
 {
     r[0] = x0;
     r[1] = z0;
@@ -1964,87 +1978,441 @@ static u8 *rect4(u8 *r, u8 x0, u8 z0, u8 x1, u8 z1)
     return r;
 }
 
-/* 0x00191830, 0x5AC bytes. The hand-made layer rules of a castle map, for bank `bank` when the
- * eye stands on layer `layer` at cell `c`: which layers show (the result: bit per layer, 0x40
- * the bottom, 0x80 fogged) and which cells of the layer grids (0x005BF440 + bank * 0x98D0, 0x1E90
- * bytes per layer) are drawn or hidden, by the rectangles the cell is in. */
-int func_00191830(int bank, int layer, u8 *c)
+/* 0x00191570, 0x2BC bytes, matching. The hand-made layer rules of a castle map (stage kind 1), for
+ * bank `bank` when the eye stands on layer `layer` at cell `c`: which layers show (the result: bit
+ * per layer, 0x40 the bottom, 0x80 fogged) and which cells of the layer grids (0x005BF440 + bank *
+ * 0x98D0, 0x1E90 bytes per layer) are drawn or hidden, by the rectangles the cell is in. */
+u8 func_00191570(int bank, int layer, u8 *c)
 {
-    u8 *grid = (u8 *)PS2_PTR(0x005BF440) + bank * 0x98D0, r[4], q[4];
-    int on = 0;
+    u8 r[4], q[4];
+    u8 on = 0;
 
-    if (layer >= 1) {
-        if (layer == 1) {
-            if (func_00191330(FR(0x60), c) != 0) {
-                on |= 0x41;
-                func_00191450(grid, FR(0x68));
-                func_00191450(grid, rect4(r, 0x32, 0x32, 0x3C, 0x50));
-                /* (the first byte is what the original finds in v0: the 0x50 just stored) */
-                func_00191450(grid, rect4(r, 0x50, 0x28, 0x64, 0x5A));
-            }
-            if (func_00191330(FR(0x30), c) != 0) {
-                on |= 1;
-                func_00191450(grid, FR(0x28));
-            } else if (func_00191330(FR(0x40), c) != 0) {
-                on |= 1;
-                func_00191450(grid, FR(0x38));
-            }
-            if (func_00191330(FR(0x48), c) != 0) {
-                on |= 4;
-                func_00191450(grid + 0x3D20, FR(0x50));
-            }
-        } else if (func_00191330(FR(0x50), c) != 0) {
-            on |= 2;
-            func_00191450(grid + 0x1E90, FR(0x48));
-        }
-        return on & 0xFF;
-    }
-    if (layer == -1) {
-        on = 0xC0;
-    } else {
-        on = 0x40;
-        if (func_00191330(FR(0x10), c) != 0) {
+    if (layer <= 0) {
+        u8 *grid, *up;
+
+        on |= 0x40;
+        layer_rect(r, 0x4B, 0x6E, 0x6E, 0x8C);
+        layer_rect(q, 0x50, 0x5B, 0x6E, 0x6E);
+        if (func_00191330(r, c) == 0 && func_00191330(q, c) == 0) {
             on |= 0x80;
-        } else if (func_00191330(FR(0x20), c) != 0) {
-            if (func_00191330(FR(0x38), c) == 0)
+        } else {
+            layer_rect(r, 0x6E, 0x6E, 0x78, 0x78);
+            if (func_00191330(r, c) != 0)
                 on |= 0x80;
-        } else if (func_00191330(FR(0x68), c) != 0) {
-            on |= 0x80;
         }
-    }
-    func_001914F0(grid, FR(0x18), FR(0x20), c);
-    func_001914F0(grid, FR(0x18), rect4(r, 0x3C, 0x5A, 0x50, 0x73), c);
-    func_001914F0(grid, FR(0x18), rect4(r, 0x3C, 0x3C, 0x50, 0x46), c);
-    func_001914F0(grid, FR(0x18), rect4(r, 0x50, 0x2D, 0x69, 0x73), c);
-    func_001914F0(grid, FR(0x20), rect4(r, 0x23, 0x19, 0x3C, 0x3C), c);
-    func_001914F0(grid, FR(0x20), rect4(r, 0x3C, 0x19, 0x50, 0x31), c);
-    rect4(r, 0x46, 0x3C, 0x5A, 0x46);
-    if (func_00191330(FR(0x38), c) != 0)
-        func_001913B0(grid, r);
-    rect4(q, 0x3D, 0x37, 0x42, 0x3C);
-    grid += 0x1E90;
-    if (func_00191330(FR(0x28), c) != 0) {
-        on |= 2;
-        func_00191450(grid, FR(0x28));
-        func_00191450(grid, FR(0x30));
-    } else if (func_00191330(FR(0x38), c) != 0) {
-        on |= 2;
-        func_00191450(grid, FR(0x38));
-        func_00191450(grid, FR(0x40));
-    } else if (func_00191330(FR(0x68), c) != 0 || func_00191330(q, c) != 0) {
-        on |= 2;
-        func_00191450(grid, FR(0x58));
-        func_00191450(grid, rect4(r, 0x4A, 0x3B, 0x4B, 0x3C));
-        func_00191450(grid, rect4(r, 0x4D, 0x46, 0x59, 0x47));
-    } else {
-        rect4(q, 0x1E, 0x32, 0x3C, 0x50);
-        rect4(r, 0x50, 0x28, 0x78, 0x5A);
-        if (func_00191330(q, c) != 0 || func_00191330(r, c) != 0) {
+        grid = g_005BF440 + bank * 0x98D0;
+        layer_rect(r, 0x41, 0x64, 0x5A, 0x81);
+        layer_rect(q, 0x5A, 0x6E, 0x73, 0x81);
+        func_001914F0(grid, r, q, c);
+        layer_rect(r, 0x46, 0x5A, 0x50, 0x6E);
+        layer_rect(q, 0x50, 0x5A, 0x5A, 0x6E);
+        func_001914F0(grid, r, q, c);
+        up = grid + 0x1E90;
+        if (func_00191330(g_004251F8, c) != 0) {
             on |= 2;
-            func_00191450(grid, FR(0x58));
+            func_00191450(up, g_004251F8);
+            func_00191450(up, g_00425208);
+        } else if (func_00191330(g_00425200, c) != 0) {
+            on |= 2;
+            func_00191450(up, g_00425200);
+            func_00191450(up, g_00425208);
+        }
+    } else {
+        u8 *grid = g_005BF440 + bank * 0x98D0;
+
+        if (func_00191330(g_00425208, c) != 0) {
+            on |= 1;
+            func_00191450(grid, g_004251F8);
+            func_00191450(grid, g_00425200);
+        } else if (func_00191330(g_004251F8, c) != 0) {
+            on |= 1;
+            func_00191450(grid, g_004251F8);
+        } else if (func_00191330(g_00425200, c) != 0) {
+            on |= 1;
+            func_00191450(grid, g_00425200);
         }
     }
-    return on & 0xFF;
+    return on;
+}
+
+/* 0x00191830, 0x5AC bytes, matching. The same for the castle map of stage kind 2. */
+u8 func_00191830(int bank, int layer, u8 *c)
+{
+    u8 r[4], q[4];
+    u8 on = 0;
+
+    if (layer <= 0) {
+        u8 *grid, *up;
+
+        if (layer == -1) {
+            on |= 0xC0;
+        } else {
+            on |= 0x40;
+            if (func_00191330(g_00425210, c) != 0) {
+                on |= 0x80;
+            } else if (func_00191330(g_00425220, c) != 0) {
+                if (func_00191330(g_00425238, c) == 0)
+                    on |= 0x80;
+            } else if (func_00191330(g_00425268, c) != 0) {
+                on |= 0x80;
+            }
+        }
+        grid = g_005BF440 + bank * 0x98D0;
+        func_001914F0(grid, g_00425218, g_00425220, c);
+        layer_rect(r, 0x3C, 0x5A, 0x50, 0x73);
+        func_001914F0(grid, g_00425218, r, c);
+        layer_rect(r, 0x3C, 0x3C, 0x50, 0x46);
+        func_001914F0(grid, g_00425218, r, c);
+        layer_rect(r, 0x50, 0x2D, 0x69, 0x73);
+        func_001914F0(grid, g_00425218, r, c);
+        layer_rect(r, 0x23, 0x19, 0x3C, 0x3C);
+        func_001914F0(grid, g_00425220, r, c);
+        layer_rect(r, 0x3C, 0x19, 0x50, 0x31);
+        func_001914F0(grid, g_00425220, r, c);
+        layer_rect(r, 0x46, 0x3C, 0x5A, 0x46);
+        if (func_00191330(g_00425238, c) != 0)
+            func_001913B0(grid, r);
+        up = grid + 0x1E90;
+        layer_rect(q, 0x3D, 0x37, 0x42, 0x3C);
+        if (func_00191330(g_00425228, c) != 0) {
+            on |= 2;
+            func_00191450(up, g_00425228);
+            func_00191450(up, g_00425230);
+        } else if (func_00191330(g_00425238, c) != 0) {
+            on |= 2;
+            func_00191450(up, g_00425238);
+            func_00191450(up, g_00425240);
+        } else if (func_00191330(g_00425268, c) != 0 || func_00191330(q, c) != 0) {
+            on |= 2;
+            func_00191450(up, g_00425258);
+            layer_rect(r, 0x4A, 0x3B, 0x4B, 0x3C);
+            func_00191450(up, r);
+            layer_rect(r, 0x4D, 0x46, 0x59, 0x47);
+            func_00191450(up, r);
+        } else {
+            layer_rect(q, 0x1E, 0x32, 0x3C, 0x50);
+            layer_rect(r, 0x50, 0x28, 0x78, 0x5A);
+            if (func_00191330(q, c) != 0) {
+                on |= 2;
+                func_00191450(up, g_00425258);
+            } else if (func_00191330(r, c) != 0) {
+                on |= 2;
+                func_00191450(up, g_00425258);
+            }
+        }
+    } else if (layer == 1) {
+        u8 *grid = g_005BF440 + bank * 0x98D0;
+
+        if (func_00191330(g_00425260, c) != 0) {
+            on |= 0x41;
+            func_00191450(grid, g_00425268);
+            layer_rect(r, 0x32, 0x32, 0x3C, 0x50);
+            func_00191450(grid, r);
+            layer_rect(r, 0x50, 0x28, 0x64, 0x5A);
+            func_00191450(grid, r);
+        }
+        if (func_00191330(g_00425230, c) != 0) {
+            on |= 1;
+            func_00191450(grid, g_00425228);
+        } else if (func_00191330(g_00425240, c) != 0) {
+            on |= 1;
+            func_00191450(grid, g_00425238);
+        }
+        if (func_00191330(g_00425248, c) != 0) {
+            on |= 4;
+            func_00191450(grid + 0x3D20, g_00425250);
+        }
+    } else {
+        u8 *up = g_005BF440 + bank * 0x98D0 + 0x1E90;
+
+        if (func_00191330(g_00425250, c) != 0) {
+            on |= 2;
+            func_00191450(up, g_00425248);
+        }
+    }
+    return on;
+}
+
+/* 0x00191DE0, 0x6F4 bytes, matching. The same for the castle map of stage kind 3. */
+u8 func_00191DE0(int bank, int layer, u8 *c)
+{
+    u8 r[4];
+    u8 on = 0;
+
+    if (layer <= 0) {
+        u8 *grid, *up;
+
+        on |= 0xC0;
+        grid = g_005BF440 + bank * 0x98D0;
+        layer_rect(r, 0x50, 0x41, 0x73, 0x5A);
+        func_001914F0(grid, g_00425270, r, c);
+        layer_rect(r, 0x5A, 0x5B, 0x73, 0x7D);
+        func_001914F0(grid, g_00425270, r, c);
+        layer_rect(r, 0x46, 0x6E, 0x5A, 0x7D);
+        func_001914F0(grid, g_00425270, r, c);
+        layer_rect(r, 0x37, 0x6E, 0x73, 0x87);
+        func_001914F0(grid, g_00425278, r, c);
+        layer_rect(r, 0x50, 0x4B, 0x5A, 0x5A);
+        func_001914F0(grid, g_00425278, r, c);
+        layer_rect(r, 0x5A, 0x4B, 0x73, 0x87);
+        func_001914F0(grid, g_00425278, r, c);
+        layer_rect(r, 0x64, 0x5A, 0x7D, 0x7D);
+        func_001914F0(grid, g_00425280, r, c);
+        layer_rect(r, 0x41, 0x5B, 0x59, 0x7D);
+        func_001914F0(grid, g_00425280, r, c);
+        layer_rect(r, 0x41, 0x4B, 0x59, 0x87);
+        func_001914F0(grid, g_00425288, r, c);
+        up = grid + 0x1E90;
+        if (func_00191330(g_00425290, c) != 0) {
+            on |= 2;
+            func_00191450(up, g_004252E8);
+            func_00191450(up, g_004252F0);
+            layer_rect(r, 0x53, 0x5B, 0x5A, 0x5D);
+            if (func_00191330(r, c) != 0)
+                on &= 0x7F;
+        } else if (func_00191330(g_00425298, c) != 0) {
+            on |= 2;
+            func_00191450(up, g_004252E8);
+            func_00191450(up, g_004252F0);
+        } else if (func_00191330(g_004252A0, c) != 0) {
+            on |= 2;
+            func_00191450(up, g_004252D8);
+            func_00191450(up, g_004252F0);
+            layer_rect(r, 0x56, 0x67, 0x5A, 0x6D);
+            if (func_00191330(r, c) != 0)
+                on &= 0x7F;
+        } else if (func_00191330(g_004252A8, c) != 0) {
+            on |= 2;
+            func_00191450(up, g_004252D0);
+            layer_rect(r, 0x58, 0x67, 0x5C, 0x6D);
+            if (func_00191330(r, c) != 0)
+                on &= 0x7F;
+        }
+    } else if (layer == 1) {
+        u8 *grid = g_005BF440 + bank * 0x98D0;
+        u8 *mid = grid + 0x1E90, *top;
+
+        func_001914F0(mid, g_004252E8, g_004252D0, c);
+        func_001914F0(mid, g_004252E8, g_004252D8, c);
+        func_001914F0(mid, g_004252E8, g_004252E0, c);
+        func_001914F0(mid, g_004252D0, g_004252D8, c);
+        func_001914F0(mid, g_004252D0, g_004252E0, c);
+        if (func_00191330(g_004252E8, c) != 0) {
+            layer_rect(r, 0x50, 0x65, 0x64, 0x66);
+            func_00191450(mid, r);
+        }
+        if (func_00191330(g_004252B0, c) != 0 || func_00191330(g_00425290, c) != 0) {
+            on |= 1;
+            func_00191450(grid, g_00425290);
+        } else if (func_00191330(g_004252C8, c) != 0 || func_00191330(g_004252A8, c) != 0) {
+            on |= 1;
+            func_00191450(grid, g_004252A8);
+        }
+        if (func_00191330(g_004252B8, c) != 0 || func_00191330(g_00425298, c) != 0) {
+            on |= 1;
+            func_00191450(grid, g_00425298);
+        }
+        if (func_00191330(g_004252C0, c) != 0 || func_00191330(g_004252A0, c) != 0) {
+            on |= 1;
+            func_00191450(grid, g_004252A0);
+        }
+        top = grid + 0x3D20;
+        if (func_00191330(g_004252F8, c) != 0) {
+            on |= 4;
+            layer_rect(r, 0x51, 0x5A, 0x62, 0x64);
+            func_00191450(top, r);
+            layer_rect(r, 0x51, 0x64, 0x59, 0x6B);
+            func_00191450(top, r);
+        } else if (func_00191330(g_00425300, c) != 0) {
+            on |= 4;
+            layer_rect(r, 0x53, 0x64, 0x63, 0x6B);
+            func_00191450(top, r);
+        }
+    } else {
+        u8 *up = g_005BF440 + bank * 0x98D0 + 0x1E90;
+
+        on |= 2;
+        func_00191450(up, g_004252F8);
+        func_00191450(up, g_00425300);
+    }
+    return on;
+}
+
+/* 0x001924E0, 0x4F0 bytes, matching. The same for the castle map of stage kind 5. */
+u8 func_001924E0(int bank, int layer, u8 *c)
+{
+    u8 r[4];
+    u8 on = 0;
+
+    if (layer <= 0) {
+        u8 *grid, *up;
+
+        on |= 0x40;
+        if (layer == -1)
+            on |= 0x80;
+        else if (func_00191330(g_00425318, c) == 0)
+            on |= 0x80;
+        grid = g_005BF440 + bank * 0x98D0;
+        if (func_00191330(g_00425308, c) != 0) {
+            layer_rect(r, 0xA1, 0x3B, 0xAA, 0x5A);
+            func_001913B0(grid, r);
+            layer_rect(r, 0x8C, 0x3B, 0x96, 0x47);
+            func_001913B0(grid, r);
+            layer_rect(r, 0x8C, 0x2F, 0xAA, 0x3B);
+            func_001913B0(grid, r);
+        }
+        func_001914F0(grid, g_00425338, g_00425340, c);
+        func_001914F0(grid, g_00425338, g_00425350, c);
+        func_001914F0(grid, g_00425348, g_00425340, c);
+        layer_rect(r, 0x8C, 0x59, 0xAC, 0x66);
+        func_001914F0(grid, g_00425338, r, c);
+        layer_rect(r, 0x80, 0x5A, 0x96, 0x66);
+        func_001914F0(grid, g_00425340, r, c);
+        layer_rect(r, 0x80, 0x30, 0x8C, 0x5B);
+        func_001914F0(grid, g_00425340, r, c);
+        layer_rect(r, 0x76, 0x5A, 0x96, 0x70);
+        func_001914F0(grid, g_00425348, r, c);
+        layer_rect(r, 0x76, 0x3A, 0x8C, 0x5A);
+        func_001914F0(grid, g_00425348, r, c);
+        func_001914F0(grid, g_00425350, r, c);      /* (the same rectangle again) */
+        if (func_00191330(g_00425348, c) != 0 || func_00191330(g_00425338, c) != 0) {
+            layer_rect(r, 0x97, 0x4D, 0x98, 0x4E);
+            func_00191450(grid, r);
+        }
+        up = grid + 0x1E90;
+        if (func_00191330(g_00425318, c) != 0) {
+            on |= 2;
+            func_00191450(up, g_00425318);
+            func_00191450(up, g_00425320);
+        } else if (func_00191330(g_00425310, c) != 0) {
+            on |= 2;
+            func_00191450(up, g_00425318);
+        }
+    } else if (layer == 1) {
+        u8 *grid = g_005BF440 + bank * 0x98D0;
+
+        if (func_00191330(g_00425318, c) != 0) {
+            on |= 1;
+            func_00191450(grid, g_00425318);
+            func_00191450(grid, g_00425310);
+        } else if (func_00191330(g_00425320, c) != 0) {
+            on |= 1;
+            func_00191450(grid, g_00425318);
+        }
+        layer_rect(r, 0x96, 0x47, 0xA0, 0x4A);
+        if (func_00191330(g_00425328, c) != 0 || func_00191330(r, c) != 0) {
+            on |= 4;
+            func_00191450(grid + 0x3D20, g_00425330);
+        }
+    } else {
+        u8 *grid = g_005BF440 + bank * 0x98D0, *up;
+
+        func_00191450(grid, g_00425358);
+        func_00191450(grid, g_00425360);
+        on |= 3;
+        up = grid + 0x1E90;
+        func_00191450(up, g_00425328);
+        if (func_00191330(g_00425328, c) == 0) {
+            layer_rect(r, 0x95, 0x47, 0x99, 0x48);
+            func_001913B0(up, r);
+        }
+    }
+    return on;
+}
+
+/* 0x001929D0, 0x578 bytes, matching. The same for the castle map of stage kind 6. */
+u8 func_001929D0(int bank, int layer, u8 *c)
+{
+    u8 q[4], r[4];
+    u8 on = 0;
+
+    if (layer <= 0) {
+        u8 *grid, *up;
+
+        on |= 0xC0;
+        grid = g_005BF440 + bank * 0x98D0;
+        layer_rect(r, 0x28, 0x25, 0x3C, 0x31);
+        func_001914F0(grid, g_00425368, r, c);
+        layer_rect(q, 0x46, 0x40, 0x4F, 0x4B);
+        layer_rect(r, 0x30, 0x42, 0x3B, 0x57);
+        func_001914F0(grid, q, r, c);
+        layer_rect(q, 0x46, 0x4B, 0x4F, 0x56);
+        layer_rect(r, 0x30, 0x35, 0x3B, 0x50);
+        func_001914F0(grid, q, r, c);
+        func_001914F0(grid, g_00425370, g_00425378, c);
+        func_001914F0(grid, g_00425370, g_00425388, c);
+        func_001914F0(grid, g_00425380, g_00425378, c);
+        layer_rect(r, 0x28, 0x4F, 0x46, 0x5C);
+        func_001914F0(grid, g_00425370, r, c);
+        layer_rect(r, 0x1C, 0x50, 0x32, 0x5C);
+        func_001914F0(grid, g_00425378, r, c);
+        layer_rect(r, 0x1C, 0x26, 0x28, 0x51);
+        func_001914F0(grid, g_00425378, r, c);
+        layer_rect(r, 0x12, 0x50, 0x32, 0x66);
+        func_001914F0(grid, g_00425380, r, c);
+        layer_rect(r, 0x12, 0x30, 0x28, 0x50);
+        func_001914F0(grid, g_00425380, r, c);
+        func_001914F0(grid, g_00425388, r, c);      /* (the same rectangle again) */
+        if (func_00191330(g_00425380, c) != 0 || func_00191330(g_00425370, c) != 0) {
+            layer_rect(r, 0x33, 0x43, 0x34, 0x44);
+            func_00191450(grid, r);
+        }
+        func_001913B0(grid, g_00425390);
+        layer_rect(q, 0x28, 0x46, 0x50, 0x50);
+        if (func_00191330(q, c) != 0) {
+            layer_rect(r, 0x3E, 0x47, 0x50, 0x4F);
+            func_00191450(grid, r);
+        }
+        up = grid + 0x1E90;
+        if (func_00191330(g_004253A0, c) != 0) {
+            on |= 2;
+            func_00191450(up, g_004253A0);
+            func_00191450(up, g_004253A8);
+        } else if (func_00191330(g_00425398, c) != 0) {
+            on |= 2;
+            func_00191450(up, g_004253A0);
+        }
+    } else if (layer == 1) {
+        u8 *grid = g_005BF440 + bank * 0x98D0;
+
+        if (func_00191330(g_004253A0, c) != 0) {
+            on |= 1;
+            func_00191450(grid, g_004253A0);
+            func_00191450(grid, g_00425398);
+        } else if (func_00191330(g_004253A8, c) != 0) {
+            on |= 1;
+            func_00191450(grid, g_004253A0);
+        }
+        layer_rect(r, 0x32, 0x3D, 0x3C, 0x40);
+        if (func_00191330(g_004253B0, c) != 0 || func_00191330(r, c) != 0) {
+            on |= 4;
+            func_00191450(grid + 0x3D20, g_004253B8);
+        }
+    } else {
+        u8 *grid = g_005BF440 + bank * 0x98D0, *up;
+
+        func_00191450(grid, g_004253C0);
+        func_00191450(grid, g_004253C8);
+        on |= 3;
+        up = grid + 0x1E90;
+        func_00191450(up, g_004253B0);
+        if (func_00191330(g_004253B0, c) == 0) {
+            layer_rect(r, 0x31, 0x3D, 0x35, 0x3E);
+            func_001913B0(up, r);
+        }
+    }
+    return on;
+}
+
+/* 0x00193450, 0x80 bytes, matching. Whether object `o` (its cell +0x1E, its grid +0x1C) is inside
+ * the rectangle of layer `layer` (0x70000B90, one per bank) and on a clear cell. */
+int func_00193450(u32 layer, u8 *o)
+{
+    u32 b = 0x18 >> layer & 1;
+
+    if (func_00191330((u8 *)PS2_PTR(0x70000B90) + b * 4, o + 0x1E) == 0)
+        return 0;
+    return func_001912E0(g_005BF440 + b * 0x98D0 + o[0x1C] * 0x1E90, o[0x1E], o[0x1F]) != 0;
 }
 
 /* ---- Routes between provinces (0x0018DA60) and the link tests of its last two neighbours ---- */

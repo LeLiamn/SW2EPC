@@ -55,7 +55,7 @@ void func_002CFF50(int a, int tex, int x, int y, int w, int h, int layer, u8 *it
 void func_002CFFD0(int a, int tex, int x, int y, int w, int h, int layer, u8 *item, int mark,
                    int skip, int alt, int id);
 void func_002D3490(int x, int y, int z, int w, int h, int grey, int alpha, int layer, int kind,
-                   int level, int extra);
+                   u8 level, int extra);
 void func_002DC650(u8 *part, int stage, float *m);
 void func_002DC770(u8 *o, float *m);
 
@@ -305,46 +305,46 @@ void func_002CFFD0(int a, int tex, int x, int y, int w, int h, int layer, u8 *it
 
 /* ---- the gauge bar sprite ---- */
 
-/* The screen y (GS units) of 448-line y `y`, scaled by the scratchpad divisor 0x70000154. */
-static int bar_screen_y(int y)
-{
-    int v = (((y * 0x280) / 0x1E0) * 0x1C0) / 512;
+extern int g_00442370[];               /* texture ids of the bar styles (- 0x3F53) */
 
-    return (v * 16 - 0xE00) / I32(0x70000154) + 0x8000;
-}
+#define BAR_TEX0 (*(u64 *)PS2_PTR(0x0068F0F8))
+/* A line of the 480-line layout on the screen; GS positions (1/16 of a pixel). */
+#define BAR_LINE(v) ((v) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
+#define BAR_SX(x) (long long)((x) * 0x10 + 0x7000)
+#define BAR_SY(y) (long long)((BAR_LINE(y) * 0x10 - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x7FFF + 1)
 
-/* 0x002D3490, 0x324 bytes. Draws a bar sprite of size (w, h) at (x, y), depth `z`, grey `grey`
+/* 0x002D3490, 0x324 bytes, matching. Draws a bar sprite of size (w, h) at (x, y), depth `z`, grey `grey`
  * and alpha `alpha` on layer `layer`: a GS packet (func_001050F0 / 0x00105230 / 0x00105860 /
  * 0x00105900) with the texture of the bar style (table 0x442370 by kind / 10, entry + 0x3F53),
  * a sprite from (x, y) to (x + w, y + h); then the gauge itself (func_002D37F0, scale w / 112)
  * one layer above. */
 void func_002D3490(int x, int y, int z, int w, int h, int grey, int alpha, int layer, int kind,
-                   int level, int extra)
+                   u8 level, int extra)
 {
     u8 *p, *q;
     int tex;
-    u64 zbits, g;
+    u64 zz;
+#ifndef SW2E_PC
+    void func_002D37F0(float, int, int, int, int, int, int, int, u8, int, int);
+#endif
 
     p = func_001050F0();
     *(u64 *)(p + 0x10) = 0x8000000044ULL;
     *(u64 *)(p + 0x18) = 0x43;
     func_00105230(p, layer);
-    tex = I32(0x00442370 + (kind / 10) * 4) + 0x3F53;
-    q = func_00105860(func_00106C90(*(u64 *)PS2_PTR(0x0068F0F8), tex), 0);
-    *(u64 *)(q + 0x18) = func_00106C90(*(u64 *)PS2_PTR(0x0068F0F8), tex);
-    *(u64 *)(q + 0x20) = ((u64)(long long)(alpha & 0xFF) << 24) | 0x3F80000000808080ULL;
+    tex = g_00442370[kind / 10] + 0x3F53;
+    q = func_00105860(func_00106C90(BAR_TEX0, tex), 0);
+    *(u64 *)(q + 0x18) = func_00106C90(BAR_TEX0, tex);
+    *(u64 *)(q + 0x20) = (long long)(int)(alpha & 0xFF) << 24 | 0x3F80000000808080ULL;
     *(u64 *)(q + 0x28) = 0xC081008;
     *(u64 *)(q + 0x38) = 0xD3816F8;
-    zbits = (u64)(u32)(0xFFFE - z) << 32;
-    *(u64 *)(q + 0x30) = zbits | (u64)(long long)(x * 16 + 0x7000) |
-                         ((u64)(long long)bar_screen_y(y) << 16);
-    *(u64 *)(q + 0x40) = zbits | (u64)(long long)((w + x) * 16 + 0x7000) |
-                         ((u64)(long long)bar_screen_y(h + y) << 16);
-    g = (u64)(grey & 0xFF);
-    *(u64 *)(q + 0x20) = ((u64)(alpha & 0xFF) << 24) | (g << 16) | g | (g << 8) |
-                         0x3F80000000000000ULL;
+    zz = (long long)(0xFFFE - z) << 32;
+    *(u64 *)(q + 0x30) = zz | (BAR_SX(x) | BAR_SY(y) << 16);
+    *(u64 *)(q + 0x40) = zz | (BAR_SX(w + x) | BAR_SY(h + y) << 16);
+    *(u64 *)(q + 0x20) = (u64)(u8)alpha << 24 | ((u64)(u8)grey << 16 | ((u64)(u8)grey | (u64)(u8)grey << 8))
+                         | 0x3F80000000000000ULL;
     func_00105900(q, layer);
-    func_002D37F0((float)w / 112.0f, x + 0xC, y + 1, z, grey, alpha, layer + 1, kind, (u8)level,
+    func_002D37F0((float)w / 112.0f, x + 0xC, y + 1, z, grey, alpha, layer + 1, kind, level,
                   extra, 1);
 }
 

@@ -67,17 +67,6 @@ void func_00193830(u32 bank);
 /* The bank of layer `k` (layers 3 and 4 use the second one). */
 #define BANK(k) (0x18 >> (k) & 1)
 
-/* 0x00193450, 0x80 bytes. Whether object `o` (its cell +0x1E, its grid +0x1C) is inside the
- * layer's rectangle and on a clear cell. */
-int func_00193450(u32 layer, u8 *o)
-{
-    u32 b = BANK(layer);
-
-    if (func_00191330(SPAD(0xB90) + b * 4, o + 0x1E) == 0)
-        return 0;
-    return func_001912E0((u8 *)g_005BF440 + o[0x1C] * 0x1E90 + b * 0x98D0, o[0x1E], o[0x1F]) != 0;
-}
-
 /* 0x001934D0, 0xC bytes, matching. The number of height layers. */
 u32 func_001934D0(void)
 {

@@ -1984,16 +1984,18 @@ int func_0037A360(void)
 }
 #pragma pop
 
+typedef enum { PORT_FIRST, PORT_SECOND } PagePort;
+
 #pragma push
 #pragma opt_loop_invariants off
-/* 0x0037A610, 0x53C bytes. Page 9, the two colours (record +0x2F, +0x30): three lines (the two
+/* 0x0037A610, 0x53C bytes, matching. Page 9, the two colours (record +0x2F, +0x30): three lines (the two
  * colours, OK); the extra button picks two different random colours; on a colour, its grid. */
 int func_0037A610(void)
 {
     u8 *rec = func_00376820();
     u8 *es = func_003766C0();
     int *s = (int *)func_00376770();
-    int port = 0;
+    PagePort port = PORT_FIRST;
     PadState *ps = &g_00500700[port];
     unsigned short held = PAD_HELD(ps, port);
     unsigned short pressed = PAD_PRESSED(ps, port);
@@ -2045,9 +2047,11 @@ int func_0037A610(void)
         s[1] = line;
         break;
     }
-    case 1:
+    case 1: {
+        int col = s[2], row = s[3];
+
         if (pressed & BTN_OK) {
-            u32 colour = s[2] + s[3] * 0x0D;
+            u32 colour = col + row * 0x0D;
 
             if (((u8 *)s)[0x14] == 0)
                 func_003772F0((u8)colour);
@@ -2079,6 +2083,7 @@ int func_0037A610(void)
                 func_003D4770(func_003766C0() + 0x98C);
         }
         break;
+    }
     }
     return 1;
 }

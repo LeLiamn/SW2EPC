@@ -268,7 +268,30 @@ void func_002E7D00(u32 *a, u32 *b)
 
 void func_002E4C40(void);
 
-/* 0x002E5300, 0x508 bytes. The battle screen blur passes, appended to the scratchpad packet: the
+/* Opens a DIRECT of `n` quadwords at the scratchpad cursor (inlined): the DMA tag, FLUSHA, DIRECT.
+ * Returns the cursor, where the GIF data goes. */
+static inline u64 *pkt_open(int n)
+{
+#ifndef SW2E_PC
+    gp_tag(0x10000000 | n, 0, 0x50000000 | n);
+#else
+    SP_PKT_SET(direct_wait(SP_PKT, n, 0x13000000));
+#endif
+    return (u64 *)SP_PKT;
+}
+
+/* A TEX0 value of a `w` x `h` texture: `base` (address, width, format), sizes, colours from the
+ * texture. */
+#define TEX0_WH(w, h, base) \
+    ((u64)(int)func_00106980(w) << 26 | (base) | (u64)(int)func_00106980(h) << 30 | 0x400000000ULL)
+
+extern int g_0045CFBC;             /* the blur / glow passes on */
+extern int g_0045CFB8;             /* the frame's table row */
+extern u8 g_0045CFC8[8];           /* (small data) second glow strengths */
+extern u8 g_00669F60[];
+extern u8 g_0040C3F0[];
+
+/* 0x002E5300, 0x508 bytes, matching. The battle screen blur passes, appended to the scratchpad packet: the
  * frame copied to a 512 x 224 work texture (func_002E5B00), the fog colour (0x40C3F0) blend over
  * it (func_002E4C40, func_002E59C0), the work texture drawn back at half size, the 128 x 128 blur
  * texture (func_002E5A40) drawn over the screen, and the frame buffer set back. */
@@ -276,7 +299,7 @@ void func_002E5300(void)
 {
     u64 *q;
 
-    q = (u64 *)direct_wait(SP_PKT, 4, 0x13000000);
+    q = pkt_open(4);
     q[0] = 0x1000000000008003ULL;
     q[1] = 0xE;
     q[2] = (u64)(u32)func_00100FE0() | 0x13A000000ULL;
@@ -287,10 +310,10 @@ void func_002E5300(void)
     q[7] = 0x47;
     SP_PKT_SET(q + 8);
     func_002E5B00(0x146, 0, 0x700, 0x790, 0x900, 0x870, 0, 0, 0, 0);
-    q = (u64 *)direct_wait(SP_PKT, 4, 0x13000000);
+    q = pkt_open(4);
     q[0] = 0x1000000000008003ULL;
     q[1] = 0xE;
-    q[2] = *(u64 *)PS2_PTR(0x0040C3F0);
+    q[2] = *(u64 *)g_0040C3F0;
     q[3] = 6;
     q[4] = 0x48;
     q[5] = 0x42;
@@ -298,10 +321,11 @@ void func_002E5300(void)
     q[7] = 0x47;
     SP_PKT_SET(q + 8);
     func_002E4C40();
-    q = (u64 *)direct_wait((u32 *)PS2_PTR(func_002E59C0(SP_PKT)), 4, 0x13000000);
+    SP_PKT_SET((u32 *)PS2_PTR(func_002E59C0(SP_PKT)));
+    q = pkt_open(4);
     q[0] = 0x1000000000008003ULL;
     q[1] = 0xE;
-    q[2] = tex_size(0x200, 0xE0) | 0x20800 | 0x400000000ULL;
+    q[2] = TEX0_WH(0x200, 0xE0, 0x20800);
     q[3] = 6;
     q[4] = 0x44;
     q[5] = 0x42;
@@ -309,7 +333,7 @@ void func_002E5300(void)
     q[7] = 0x47;
     SP_PKT_SET(q + 8);
     func_002E5B00(0x116, 0x80, 0x7C0, 0x7C0, 0x840, 0x840, 0, 0, 0x200, 0xE0);
-    q = (u64 *)direct_wait(SP_PKT, 3, 0x13000000);
+    q = pkt_open(3);
     q[0] = 0x1000000000008002ULL;
     q[1] = 0xE;
     q[2] = 0x44;
@@ -317,14 +341,15 @@ void func_002E5300(void)
     q[4] = 0x3000D;
     q[5] = 0x47;
     SP_PKT_SET(q + 6);
-    q = (u64 *)direct_wait((u32 *)PS2_PTR(func_002E5A40(SP_PKT)), 2, 0x13000000);
+    SP_PKT_SET((u32 *)PS2_PTR(func_002E5A40(SP_PKT)));
+    q = pkt_open(2);
     q[0] = 0x1000000000008001ULL;
     q[1] = 0xE;
-    q[2] = tex_size(0x80, 0x80) | 0x9320 | 0x400000000ULL;
+    q[2] = TEX0_WH(0x80, 0x80, 0x9320);
     q[3] = 6;
     SP_PKT_SET(q + 4);
     func_002E5B00(0x156, 0x80, 0x700, 0x790, 0x900, 0x870, 0, 0, 0x80, 0x80);
-    q = (u64 *)direct_wait(SP_PKT, 4, 0x13000000);
+    q = pkt_open(4);
     q[0] = 0x1000000000008003ULL;
     q[1] = 0xE;
     q[2] = (u64)(u32)func_00100FE0() | 0x3A000000;
@@ -338,7 +363,7 @@ void func_002E5300(void)
 
 void func_002E7DA0(int a);
 
-/* 0x002E7FC0, 0x4EC bytes. The blur / glow passes of the battle screen (only while 0x45CFBC is
+/* 0x002E7FC0, 0x4EC bytes, matching. The blur / glow passes of the battle screen (only while 0x45CFBC is
  * set): the frame copied to the work texture, the blur texture drawn back, the glow parts
  * (func_002E7AA0 .. func_002E7DA0 with `a`; full strength 0x80, then the strength of table
  * 0x45CFC8 by 0x45CFB8), the blur texture over the screen unless settings flag 2 of 0x669F60, and
@@ -347,12 +372,13 @@ void func_002E7FC0(int a)
 {
     u64 *q;
 
-    if (*(int *)PS2_PTR(0x0045CFBC) == 0)
+    if (g_0045CFBC == 0)
         return;
-    q = (u64 *)direct_wait((u32 *)PS2_PTR(func_002E59C0(SP_PKT)), 5, 0x13000000);
+    SP_PKT_SET((u32 *)PS2_PTR(func_002E59C0(SP_PKT)));
+    q = pkt_open(5);
     q[0] = 0x1000000000008004ULL;
     q[1] = 0xE;
-    q[2] = tex_size(0x200, 0xE0) | 0x20800 | 0x400000000ULL;
+    q[2] = TEX0_WH(0x200, 0xE0, 0x20800);
     q[3] = 6;
     q[4] = (u64)(u32)func_00100FE0() | 0x13A000000ULL;
     q[5] = 0x4E;
@@ -362,7 +388,8 @@ void func_002E7FC0(int a)
     q[9] = 0x47;
     SP_PKT_SET(q + 10);
     func_002E5B00(0x116, 0x80, 0x7C0, 0x7C0, 0x840, 0x840, 0, 0, 0x200, 0xE0);
-    q = (u64 *)direct_wait((u32 *)PS2_PTR(func_002E5A40(SP_PKT)), 3, 0x13000000);
+    SP_PKT_SET((u32 *)PS2_PTR(func_002E5A40(SP_PKT)));
+    q = pkt_open(3);
     q[0] = 0x1000000000008002ULL;
     q[1] = 0xE;
     q[2] = 0x40;
@@ -375,11 +402,11 @@ void func_002E7FC0(int a)
     func_002E7BA0();
     func_002E7BF0(0x80);
     func_002E7DA0(a);
-    if ((*(u32 *)PS2_PTR(0x00669F60) & 2) == 0) {
-        q = (u64 *)direct_wait(SP_PKT, 4, 0x13000000);
+    if ((*(u32 *)g_00669F60 & 2) == 0) {
+        q = pkt_open(4);
         q[0] = 0x1000000000008003ULL;
         q[1] = 0xE;
-        q[2] = tex_size(0x80, 0x80) | 0x9320 | 0x400000000ULL;
+        q[2] = TEX0_WH(0x80, 0x80, 0x9320);
         q[3] = 6;
         q[4] = 0x44;
         q[5] = 0x42;
@@ -388,7 +415,7 @@ void func_002E7FC0(int a)
         SP_PKT_SET(q + 8);
     }
     func_002E5B00(0x156, 0x80, 0x700, 0x790, 0x900, 0x870, 0, 0, 0x80, 0x80);
-    q = (u64 *)direct_wait(SP_PKT, 3, 0x13000000);
+    q = pkt_open(3);
     q[0] = 0x1000000000008002ULL;
     q[1] = 0xE;
     q[2] = 0x44;
@@ -396,9 +423,9 @@ void func_002E7FC0(int a)
     q[4] = 0x30003;
     q[5] = 0x47;
     SP_PKT_SET(q + 6);
-    func_002E7BF0(*(u8 *)PS2_PTR(0x0045CFC8 + *(int *)PS2_PTR(0x0045CFB8)));
+    func_002E7BF0(g_0045CFC8[g_0045CFB8]);
     func_002E7DA0(a);
-    q = (u64 *)direct_wait(SP_PKT, 4, 0x13000000);
+    q = pkt_open(4);
     q[0] = 0x1000000000008003ULL;
     q[1] = 0xE;
     q[2] = (u64)(u32)func_00100FE0() | 0x3A000000;
@@ -409,3 +436,4 @@ void func_002E7FC0(int a)
     q[7] = 0x47;
     SP_PKT_SET(q + 8);
 }
+

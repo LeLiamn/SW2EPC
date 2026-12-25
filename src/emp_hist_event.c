@@ -771,12 +771,3 @@ int func_003EE420(int a, int b)
     return r;
 }
 
-/* 0x003EE460, 0x38 bytes, matching. */
-int func_003EE460(int v)
-{
-    if (v == 0x1A)
-        v = 0x1D;
-    else if (v >= 0x1b && v < 0x1E)
-        v--;
-    return v;
-}

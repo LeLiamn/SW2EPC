@@ -188,7 +188,7 @@ int func_0020A7E0(int *seg, float *b, int side)
     return r;
 }
 
-/* 0x002911C0, 0x488 bytes. Draws the twelve sprites of the table at 0x00411590 (x, y, w, h,
+/* 0x002911C0, 0x488 bytes, matching. Draws the twelve sprites of the table at 0x00411590 (x, y, w, h,
  * u, v, uw, vh, flip, -: 10 words each) with texture 0x3F55; flipped ones (+0x20 != 0) are
  * mirrored left to right. */
 typedef struct { int x, y, w, h, u, v, uw, vh, flip, pad; } Sprite_2911C0;
@@ -196,24 +196,18 @@ typedef struct { int x, y, w, h, u, v, uw, vh, flip, pad; } Sprite_2911C0;
 #define UV_2911C0(u, v) ((long long)(int)((u) << 4 | 8) | (long long)(int)((v) << 4 | 8) << 16)
 #define XY_2911C0(x, yy) ((long long)((x) * 16 + 0x7000) | \
                           (long long)(((yy) * 16 - 0xE00) / g_70000154 + 0x8000) << 16 | (unsigned long long)0xFFFE << 32)
-static inline void sprite_2911C0(unsigned long long *d, int x, int u, int y, int w, int v, int vh, int h, int uw)
+static inline void sprite_2911C0(unsigned long long *d, int u, int v, int uw, int vh, int x, int y, int w, int h)
 {
-    int yy;
-    int yy2;
-
-    d[5] = UV_2911C0(u, v + 0x48);
     d[4] = 0x3F80000080808080;
-    d[7] = UV_2911C0(uw - 1 + u, vh - 1 + (v + 0x48));
-    yy = SY_2911C0(y);
-    d[6] = XY_2911C0(x, yy);
-    yy2 = SY_2911C0(h + y);
-    d[8] = XY_2911C0(w + x, yy2);
+    d[5] = UV_2911C0(u, v);
+    d[7] = UV_2911C0(uw - 1 + u, vh - 1 + v);
+    d[6] = XY_2911C0(x, SY_2911C0(y));
+    d[8] = XY_2911C0(w + x, SY_2911C0(h + y));
 }
 void func_002911C0(void)
 {
     unsigned long long *p[12];
     Sprite_2911C0 *r;
-    int x, y, w, h, u, v, uw, vh;
     int i;
 
     for (i = 0; i < 12; i++) {
@@ -225,13 +219,12 @@ void func_002911C0(void)
         p[i] = (unsigned long long *)func_00105860(func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F55), 0);
         p[i][3] = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F55);
     }
-    r = (Sprite_2911C0 *)g_00411590;
-    for (i = 0; i < 12; i++, r++) {
+    for (i = 0; i < 12; i++) {
+        r = (Sprite_2911C0 *)g_00411590 + i;
         if (r->flip == 0) {
-            sprite_2911C0(p[i], r->x, r->u, r->y, r->w, r->v, r->vh, r->h, r->uw);
+            sprite_2911C0(p[i], r->u, r->v + 0x48, r->uw, r->vh, r->x, r->y, r->w, r->h);
         } else {
-            x = r->x + r->w;
-            sprite_2911C0(p[i], x, r->u, r->y, -r->w, r->v, r->vh, r->h, r->uw);
+            sprite_2911C0(p[i], r->u, r->v + 0x48, r->uw, r->vh, r->x + r->w, r->y, -r->w, r->h);
         }
     }
     for (i = 0; i < 12; i++)

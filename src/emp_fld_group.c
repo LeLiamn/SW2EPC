@@ -407,14 +407,13 @@ static short clamp0(int v, int m)
 
 #pragma push
 #pragma opt_unroll_loops on
-/* 0x00339020, 0x384 bytes. Gives the officers' groups their formation slots (10 slots, shared
+/* 0x00339020, 0x384 bytes, matching. Gives the officers' groups their formation slots (10 slots, shared
  * by both sides: the second side takes the first side's slot of the same kind, else a free one,
  * else one of its own). */
 void func_00339020(void)
 {
     int slot[2][8], kind[12], owner[12];
     u32 s, k, j;
-    u8 *base;
 
     for (s = 0; s < 2; s++) {
         for (k = 0; k < 8; k++) {
@@ -480,8 +479,8 @@ void func_00339020(void)
     }
     for (s = 0; s < 2; s++) {
         for (k = 0; k < 8; k++) {
-            base = g_006A1D58[0];
             if (func_00363770(s, k) != 0) {
+                u8 *base = g_00693970 + 0xE3E8;
                 u8 **g = func_0033EF80(k + s * 8);
 
                 func_00338410(((u8 *)g - base) / 0x68)[0x26] = slot[s][k];

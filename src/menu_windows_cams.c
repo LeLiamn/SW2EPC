@@ -20,12 +20,12 @@ typedef unsigned int u32;
 
 /* Callees not defined in src/ yet (arguments as the machine code reads them). */
 void func_002CFB80(int a, u8 *b, int x, int y, int z, u8 *item, int equipped);
-void func_002CEF60(int x, int y, int z, int w, int h, int alpha, int layer, int cursor,
+void func_002CEF60(int x, int y, int z, int w, int h, int alpha, int layer, u8 cursor,
                    int officer, int moving, int a, int b);
 void func_002969B0(int x, int y, int z, int w, int alpha, int layer, u8 *map, int a, int moving);
 void func_00296F20(int x, int y, int z, int w, int alpha, int layer, u8 *map, int a, int moving);
 void func_00299B90(int x, int y, int z, int w, int layer, int kind, u8 *list, int count,
-                   int shown, int cursor, int top, int page, int alpha);
+                   int shown, u8 cursor, u8 top, int page, u8 alpha);
 void func_0029DF20(float angle, float *m, float *axis);   /* rotation about `axis` into m */
 void vu0_rot_y(float m[4][4], float yaw);                 /* VU0 micro subroutine 0x70 */
 float sqrtf(float x);
@@ -158,9 +158,6 @@ void func_0029C140(u32 officer, u8 cursor, int a)
     short pos[4];
     u8 alpha;
     int r;
-#ifndef SW2E_PC
-    void func_002CEF60(int, int, int, int, int, int, int, u8, int, int, int, int);
-#endif
 
     r = !(func_001AE550(1.0f, (void *)g_00772CB8_r, pos, &alpha, 0) != 0);
     WIN_MOVING = r;
@@ -180,9 +177,6 @@ void func_0029C2D0(u32 officer, u8 cursor, int a)
     short pos[4];
     u8 alpha;
     int r;
-#ifndef SW2E_PC
-    void func_002CEF60(int, int, int, int, int, int, int, u8, int, int, int, int);
-#endif
 
     r = !(func_001AE550(1.0f, (void *)g_00772CB8_r, pos, &alpha, 0) != 0);
     WIN_MOVING = r;

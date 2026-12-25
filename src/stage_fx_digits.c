@@ -462,60 +462,59 @@ int func_002C46B0(u8 *a)
     return 0;
 }
 
-/* ------------------------------------------------------------------------------------------- */
+/* The players' marks: their place in the texture and the texture's number (- 0x3F53). */
+typedef struct { int u, v, tex; } PlayerMark;
+extern PlayerMark g_00442030[];
 
-/* The GS y of screen line `y` (640 x 480 layout scaled to 448 lines, 12.4 fixed point, offset
- * 0x700 lines up), divided by the screen's vertical scale and centred at 0x8000. */
-static int gs_y(int y)
-{
-    return ((((y * 0x280) / 0x1E0) * 0x1C0) / 0x200 * 0x10 - 0xE00) / SCREEN_SCALE + 0x8000;
-}
+/* A line of the 480-line layout on the screen; GS positions and texture coordinates. */
+#define MARK_LINE(v) ((v) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
+#define MARK_XYZ(x, y)                                                          \
+    ((long long)((x) * 0x10 + 0x7000)                                           \
+     | (long long)((MARK_LINE(y) * 0x10 - 0xE00) / SCREEN_SCALE + 0x7FFF + 1) << 16 \
+     | (long long)0xFFFE << 32)
+#define MARK_UV(u, v) ((u64)((u) << 4 | 8) | ((long long)((v) << 4 | 8) << 16))
 
-/* 0x002C5C60, 0x3D8 bytes. A menu cursor bar for player `k` (two players' bars side by side):
+/* 0x002C5C60, 0x3D8 bytes, matching. A menu cursor bar for player `k` (two players' bars side by side):
  * the bar (func_002C65C0 with x, y, w, h, layer, alpha), then the player's mark (texture
  * 0x3F53 + table 0x442030 row k: +0 u, +4 v, +8 texture) as a 30 x 22 sprite at (sx, sy)
  * twice: once opaque grey, once with `alpha` and the other blend set (0x8000000044). */
-void func_002C5C60(int x, int y, int w, int h, int k, int sx, int sy, int layer, u8 alpha)
+void func_002C5C60(int x, int y, int w, int h, int k, int sx, int sy, int layer, int alpha)
 {
-    const u8 *row = (const u8 *)PS2_PTR(0x00442030 + k * 0xC);
-    int tex = *(int *)(row + 8) + 0x3F53;
-    int u = *(int *)(row + 0);
-    int v = *(int *)(row + 4);
-    u64 uv0, uv1, xy0, xy1;
-    u8 *spr, *g;
+    u8 *s;
+    int tex;
+    u8 *t;
+    u64 uv0, uv1;
+    int v, u;
 
-    func_002C65C0(x, y, w, h, layer, alpha);
+    func_002C65C0(x, y, w, h, layer, (u8)alpha);
+    tex = g_00442030[k].tex + 0x3F53;
+    s = func_00105860(func_00106C90(G_0068F0F8, tex), 0);
+    *(u64 *)(s + 0x18) = func_00106C90(G_0068F0F8, tex);
+    v = g_00442030[k].v;
+    u = g_00442030[k].u;
+    *(u64 *)(s + 0x20) = 0x3F80000080808080ULL;
+    *(u64 *)(s + 0x28) = uv0 = MARK_UV(u, v);
+    *(u64 *)(s + 0x38) = uv1 = MARK_UV(u + 0x1E, v + 0x16);
+    *(u64 *)(s + 0x30) = MARK_XYZ(sx, sy);
+    *(u64 *)(s + 0x40) = MARK_XYZ(sx + 0x20, sy + 0x18);
+    func_00105900(s, layer + 1);
+    s = func_001050F0();
+    *(u64 *)(s + 0x10) = 0x48;
+    *(u64 *)(s + 0x18) = 0x43;
+    func_00105230(s, layer + 1);
 
-    uv0 = SX(u << 4 | 8) | SX(v << 4 | 8) << 16;
-    uv1 = SX((u + 0x1E) * 0x10 | 8) | SX((v + 0x16) * 0x10 | 8) << 16;
-    xy0 = SX(sx * 0x10 + 0x7000) | SX(gs_y(sy)) << 16 | 0xFFFEULL << 32;
-    xy1 = SX((sx + 0x20) * 0x10 + 0x7000) | SX(gs_y(sy + 0x18)) << 16 | 0xFFFEULL << 32;
-
-    spr = func_00105860(func_00106C90(G_0068F0F8, tex), 0);
-    *(u64 *)(spr + 0x18) = func_00106C90(G_0068F0F8, tex);
-    *(u64 *)(spr + 0x20) = 0x3F80000080808080ULL;
-    *(u64 *)(spr + 0x28) = uv0;
-    *(u64 *)(spr + 0x38) = uv1;
-    *(u64 *)(spr + 0x30) = xy0;
-    *(u64 *)(spr + 0x40) = xy1;
-    func_00105900(spr, layer + 1);
-    g = func_001050F0();
-    *(u64 *)(g + 0x10) = 0x48;
-    *(u64 *)(g + 0x18) = 0x43;
-    func_00105230(g, layer + 1);
-
-    spr = func_00105860(func_00106C90(G_0068F0F8, tex), 0);
-    *(u64 *)(spr + 0x18) = func_00106C90(G_0068F0F8, tex);
-    *(u64 *)(spr + 0x20) = (u64)alpha << 24 | 0x3F80000000808080ULL;
-    *(u64 *)(spr + 0x28) = uv0;
-    *(u64 *)(spr + 0x38) = uv1;
-    *(u64 *)(spr + 0x30) = xy0;
-    *(u64 *)(spr + 0x40) = xy1;
-    func_00105900(spr, layer + 1);
-    g = func_001050F0();
-    *(u64 *)(g + 0x10) = 0x8000000044ULL;
-    *(u64 *)(g + 0x18) = 0x43;
-    func_00105230(g, layer + 1);
+    t = func_00105860(func_00106C90(G_0068F0F8, tex), 0);
+    *(u64 *)(t + 0x18) = func_00106C90(G_0068F0F8, tex);
+    *(u64 *)(t + 0x20) = (long long)(int)(alpha & 0xFF) << 24 | 0x3F80000000808080ULL;
+    *(u64 *)(t + 0x28) = uv0;
+    *(u64 *)(t + 0x38) = uv1;
+    *(u64 *)(t + 0x30) = MARK_XYZ(sx, sy);
+    *(u64 *)(t + 0x40) = MARK_XYZ(sx + 0x20, sy + 0x18);
+    func_00105900(t, layer + 1);
+    t = func_001050F0();
+    *(u64 *)(t + 0x10) = 0x8000000044ULL;
+    *(u64 *)(t + 0x18) = 0x43;
+    func_00105230(t, layer + 1);
 }
 
 /* 0x002C98E0, 0x10C bytes, matching. A framed box (texture 0x3F5C, three sprites filled by func_002C92A0)
@@ -684,92 +683,100 @@ void func_002CD940(float t, int x, int y, int w, int layer, int col)
     func_002CD480(x + w * 6, y, col, layer, cs / 10, 2, w);
 }
 
-/* 0x002CDB70, 0x1C8 bytes. Draws time `t` (frames, 50 a second) as text "%2d'%02d\"%02d"
+extern const char g_00442188[];         /* "%2d'%02d\"%02d" */
+
+/* Splits time `t` into minutes, seconds and thousandths (each where wanted). */
+static inline void split_time(float t, int *min, int *sec, int *ms)
+{
+    if (ms != 0)
+        *ms = (int)t % 50 * 1000 / 50;
+    if (sec != 0)
+        *sec = (int)t / 50 % 60;
+    if (min != 0)
+        *min = (int)t / 50 / 60;
+}
+
+/* 0x002CDB70, 0x1C8 bytes, matching. Draws time `t` (frames, 50 a second) as text "%2d'%02d\"%02d"
  * (format at 0x442188) at size `size` with func_002C4F40. */
 void func_002CDB70(float t, int x, int y, int size, int layer, int col)
 {
     char buf[36];
-    int cs = (((int)t % 50) * 1000) / 50;
-    int ss = ((int)t / 50) % 60;
-    int mm = (int)t / 3000;
+    int mm, ss, ms;
 
-    func_001204B0(buf, (const char *)PS2_PTR(0x00442188), mm, ss, cs / 10);
+    split_time(t, &mm, &ss, &ms);
+    func_001204B0(buf, g_00442188, mm, ss, ms / 10);
     func_002C4F40((float)(u32)size, buf, x, y, layer, 0, col);
 }
 
-/* 0x002CEF60, 0x404 bytes. A 4 x 10 grid of items (columns 0x78 apart, rows 0x14) for `who`
+/* 0x002CEF60, 0x404 bytes, matching. A 4 x 10 grid of items (columns 0x78 apart, rows 0x14) for `who`
  * (item counts from func_002F47A0, or func_0036DBA0 when `alt`, or the bytes of `list` (PS2
  * address, low 7 bits) when given): the frame (func_002C7310), three headers (0x412710: x, y, id),
  * four labels (ids 0x13-0x16 at 0x4126F0 offsets), then each cell (func_002D3490 with the count,
  * full brightness when func_002F4900 agrees, else an empty cell func_002D6300) and the cursor
  * cell when `cursor` (a byte) < 40. Nothing but the frame when `hide`. */
-void func_002CEF60(int x, int y, int z, int w, int h, int alpha, int layer, int cursor,
+void func_002CEF60(int x, int y, int z, int w, int h, int alpha, int layer, u8 cursor,
                    int who, int hide, int alt, int list)
 {
-    u8 cur = (u8)cursor;
-    const int *labels = (const int *)PS2_PTR(0x004126E0);     /* 4 ids (0x13-0x16) */
-    const int *at = (const int *)PS2_PTR(0x004126F0);         /* 4 x (dx, dy) */
-    const int *head = (const int *)PS2_PTR(0x00412710);       /* 3 x (dx, dy, id) */
-    int col, row, i;
-    int cx;
+    int labels[4] = {0x13, 0x14, 0x15, 0x16};
+    int at[4][2] = {{0x10, 4}, {0x88, 4}, {0x100, 4}, {0x178, 4}};
+    int head[3][3] = {{0x83, 2, 0xD2}, {0xFB, 2, 0xD2}, {0x173, 2, 0xD2}};
+    u8 shade;
+    int ten;
+    int i;
+    int flag;
+    int col;
+    int row;
+#ifndef SW2E_PC
+    void func_002D3490(int, int, int, int, int, u8, int, int, int, int, int);
+#endif
 
     func_002C7310(x, y, z, w, h, alpha & 0xFF, layer);
     if (hide != 0)
         return;
     for (i = 0; i < 3; i++)
-        func_002CA060(x + head[i * 3], y + head[i * 3 + 1], 0, 8, head[i * 3 + 2], alpha & 0xFF,
-                      layer);
+        func_002CA060(x + head[i][0], y + head[i][1], 0, 8, head[i][2], alpha & 0xFF, layer);
     for (i = 0; i < 4; i++)
-        func_002D67E0(labels[i], x + at[i * 2], y + at[i * 2 + 1], 0, layer, alpha);
-
-    cx = x + 0x10;
-    for (col = 0; col < 4; col++) {
+        func_002D67E0(labels[i], x + at[i][0], y + at[i][1], 0, layer, alpha);
+    for (col = 0, ten = 0; col < 4; ten += 10, col++) {
         for (row = 0; row < 10; row++) {
-            int k = row + col * 10;
-            int v;
+            int k = row + ten;
+            int v = list != 0 ? ((u8 *)PS2_PTR(list))[k] & 0x7F
+                    : alt != 0 ? func_0036DBA0(who, k) : func_002F47A0(who, k);
 
-            if (list != 0)
-                v = *(u8 *)PS2_PTR(list + k) & 0x7F;
-            else if (alt != 0)
-                v = func_0036DBA0(who, k);
-            else
-                v = func_002F47A0(who, k);
             if (v > 0) {
-                int shade = func_002F4900(who, k) != 0 ? 0x80 : 0x4A;
-                int flag;
-
-                if (list != 0)
-                    flag = 0;
-                else if (alt != 0)
-                    flag = func_0036DC30(who, k) != 0;
-                else
-                    flag = 0;
-                func_002D3490(cx, row * 0x14 + 0x14 + y, 0, 0x70, 0x14, shade, alpha, layer, k,
-                              v & 0xFF, flag);
+                shade = func_002F4900(who, k) != 0 ? 0x80 : 0x4A;
+                flag = list != 0 ? 0 : alt != 0 && func_0036DC30(who, k) != 0;
+                func_002D3490(x + 0x10 + col * 0x78, row * 0x14 + 0x14 + y, 0, 0x70, 0x14, shade,
+                              alpha, layer, k, (u8)v, flag);
             } else {
-                func_002D6300(cx, row * 0x14 + 0x14 + y, 0, 0x70, 0x14, 0x80, alpha, layer);
+                func_002D6300(x + 0x10 + col * 0x78, row * 0x14 + 0x14 + y, 0, 0x70, 0x14, 0x80,
+                              alpha, layer);
             }
         }
-        cx += 0x78;
     }
-    if (cur < 0x28)
-        func_002C69D0(x + 0xC + (cur / 10) * 0x78, y + 0x12 + (cur % 10) * 0x14, 0, 0x78,
-                      0x18, 0x80, layer);
+    if (cursor < 0x28)
+        func_002C69D0(x + 0xC + cursor / 10 * 0x78, y + 0x12 + cursor % 10 * 0x14, 0, 0x78, 0x18,
+                      0x80, layer);
 }
 
-/* 0x002CF670, 0x38C bytes. Draws number `n` (0-99, two glyphs of the digit font G_0045CF50 +6 of
+/* Colours of the three classes of numbers (r, g, b, unused). */
+extern const u8 g_00412738[][4], g_00412739[][4], g_0041273A[][4];
+
+/* 0x002CF670, 0x38C bytes, matching. Draws number `n` (0-99, two glyphs of the digit font G_0045CF50 +6 of
  * pack `f`, a PS2 address) at (x + 0x2D / 0x39, y + 1, z), the tens only when not 0. Colour from
  * the class of n (1-9, below 16, below 21: table 0x412738, 4 bytes each), halved unless
  * `bright`; `dim` gives black (bright) or grey 0x40 instead; alpha `alpha`. */
 void func_002CF670(int f, int x, int y, int z, int layer, int n, int alpha, int bright, int dim)
 {
-    u8 v = (u8)n;
-    int cls = 0;    /* (the original leaves it unset from 21 up) */
-    const u8 *tab;
     float pos[4];
-    union { u32 w; u8 b[4]; } rgba;
+    u8 rgba[4];
+    int v = (u8)n;
+#ifdef SW2E_PC
+    int cls = 0;    /* (the original leaves it unset from 21 up) */
+#else
+    int cls;
+#endif
     u8 digit;
-    int pass;
 
     if (v > 0 && v < 10)
         cls = 0;
@@ -777,43 +784,64 @@ void func_002CF670(int f, int x, int y, int z, int layer, int n, int alpha, int 
         cls = 1;
     else if (v < 0x15)
         cls = 2;
-    tab = (const u8 *)PS2_PTR(0x00412738 + cls * 4);
-
-    for (pass = 0; pass < 2; pass++) {
-        if (pass == 0) {
-            digit = (u8)(v / 10);
-            if (digit == 0)
-                continue;
-            pos[0] = (float)(x + 0x2D);
-        } else {
-            digit = (u8)(v % 10);
-            pos[0] = (float)(x + 0x39);
-        }
+    digit = v / 10;
+    if (digit != 0) {
+        pos[0] = (float)(x + 0x2D);
         pos[1] = (float)(y + 1);
         pos[2] = (float)z;
         pos[3] = 1.0f;
-        rgba.b[3] = (u8)alpha;
         if (bright != 0) {
             if (dim != 0) {
-                rgba.b[0] = 0;
-                rgba.b[1] = 0;
-                rgba.b[2] = 0;
+                rgba[0] = 0;
+                rgba[1] = 0;
+                rgba[2] = 0;
+                rgba[3] = (u8)alpha;
             } else {
-                rgba.b[0] = tab[0];
-                rgba.b[1] = tab[1];
-                rgba.b[2] = tab[2];
+                rgba[0] = g_00412738[cls][0];
+                rgba[1] = g_00412739[cls][0];
+                rgba[2] = g_0041273A[cls][0];
+                rgba[3] = (u8)alpha;
             }
         } else if (dim != 0) {
-            rgba.b[0] = 0x40;
-            rgba.b[1] = 0x40;
-            rgba.b[2] = 0x40;
+            rgba[0] = 0x40;
+            rgba[1] = 0x40;
+            rgba[2] = 0x40;
+            rgba[3] = (u8)alpha;
         } else {
-            rgba.b[0] = tab[0] >> 1;
-            rgba.b[1] = tab[1] >> 1;
-            rgba.b[2] = tab[2] >> 1;
+            rgba[0] = (u32)g_00412738[cls][0] >> 1;
+            rgba[1] = (u32)g_00412739[cls][0] >> 1;
+            rgba[2] = (u32)g_0041273A[cls][0] >> 1;
+            rgba[3] = (u8)alpha;
         }
-        DRAW_IMAGE_RGBA(1.0f, 1.0f, (u8 *)PS2_PTR(f),
-                      *(short *)((u8 *)PS2_PTR(G_0045CF50) + 6) + digit, pos,
-                      &rgba.w, layer, 0);
+        DRAW_IMAGE_RGBA(1.0f, 1.0f, (u8 *)PS2_PTR(f), *(short *)((u8 *)PS2_PTR(G_0045CF50) + 6) + digit, pos, (u32 *)rgba, layer, 0);
     }
+    digit = v % 10;
+    pos[0] = (float)(x + 0x39);
+    pos[1] = (float)(y + 1);
+    pos[2] = (float)z;
+    pos[3] = 1.0f;
+    if (bright != 0) {
+        if (dim != 0) {
+            rgba[0] = 0;
+            rgba[1] = 0;
+            rgba[2] = 0;
+            rgba[3] = (u8)alpha;
+        } else {
+            rgba[0] = g_00412738[cls][0];
+            rgba[1] = g_00412739[cls][0];
+            rgba[2] = g_0041273A[cls][0];
+            rgba[3] = (u8)alpha;
+        }
+    } else if (dim != 0) {
+        rgba[0] = 0x40;
+        rgba[1] = 0x40;
+        rgba[2] = 0x40;
+        rgba[3] = (u8)alpha;
+    } else {
+        rgba[0] = (u32)g_00412738[cls][0] >> 1;
+        rgba[1] = (u32)g_00412739[cls][0] >> 1;
+        rgba[2] = (u32)g_0041273A[cls][0] >> 1;
+        rgba[3] = (u8)alpha;
+    }
+    DRAW_IMAGE_RGBA(1.0f, 1.0f, (u8 *)PS2_PTR(f), *(short *)((u8 *)PS2_PTR(G_0045CF50) + 6) + digit, pos, (u32 *)rgba, layer, 0);
 }

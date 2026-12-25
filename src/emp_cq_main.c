@@ -4235,31 +4235,34 @@ int func_00316AB0(CmdRecord *p)
     return raise_value(p, 2, func_002FBD80);
 }
 
-/* 0x00316C80, 0x2C8 bytes. Command result: all three values raised by up to 20 (message 0xC),
+/* (an enum: the original keeps its copies apart from the ints) */
+typedef enum { RAISE_NONE = -1, RAISE_0 } Raise;
+
+/* 0x00316C80, 0x2C8 bytes, matching. Command result: all three values raised by up to 20 (message 0xC),
  * then each grade change (kind 0x15, message 0xD). */
 int func_00316C80(CmdRecord *p)
 {
-    int home;
     int k;
-    int now;
-    int slot;
-    int b;
-    CmdResult *r;
-    int m;
-    int c;
+    int home;
+    Raise m;
     int t;
     int old;
+    int slot;
+    CmdResult *r;
+    int b;
+    int c;
     int a;
 
     r = func_003155A0(p, 0);
-    a = raise_by_20(p, 0);
+    m = raise_by_20(p, 0);
+    a = m;
     b = raise_by_20(p, 1);
     c = raise_by_20(p, 2);
     r->kind = 1;
-    r->v[0] = a;
+    r->v[0] = m;
     r->v[1] = b;
     r->v[2] = c;
-    m = b < a ? a : b;
+    m = b < m ? m : b;
     m = c < m ? m : c;
     func_001204B0(r->text, (const char *)(func_00390760(0xC)), func_0030CB80(m));
     slot = 1;
@@ -4271,11 +4274,11 @@ int func_00316C80(CmdRecord *p)
             t = c;
 
         old = func_002F9480(p->f, k);
-        now = ((int)(t + func_002F9390(p->f, k)) < 400 ? (int)(t + func_002F9390(p->f, k)) : 400) / 100 + 1;
-        if (old != now) {
+        m = ((int)(t + func_002F9390(p->f, k)) < 400 ? (int)(t + func_002F9390(p->f, k)) : 400) / 100 + 1;
+        if (old != m) {
             r = func_003155A0(p, slot);
             r->kind = 0x15;
-            func_001204B0(r->text, (const char *)(func_00390760(0xD)), func_00372250(k + 10), func_0030CB80(now));
+            func_001204B0(r->text, (const char *)(func_00390760(0xD)), func_00372250(k + 10), func_0030CB80(m));
             slot++;
         }
     }

@@ -617,80 +617,117 @@ void func_001EC530(u8 *o)
     }
 }
 
-/* The point (x, z) of cell bytes c: its centre (cells of 1000). */
-static void cell_centre(float *out, const u8 *c)
+/* A point (x, z), copied as one 64-bit word; a map cell (x, z bytes, compared as one halfword). */
+typedef struct { float v[2]; } __attribute__((aligned(8))) TroopPt;
+typedef union { u8 b[2]; u16 h; } TroopCell;
+typedef struct {
+    u32 target;                /* +0x00 the target troop (address) */
+    u8 unknown_4[0x18];
+    u32 aim;                   /* +0x1C its target point (address) */
+    u8 unknown_20[8];
+    TroopPt pos;               /* +0x28 */
+    TroopPt ride;              /* +0x30 the position used with flag 0x20000 */
+    TroopPt goal;              /* +0x38 */
+    u8 unknown_40[6];
+    u16 cell;                  /* +0x46 */
+    u8 unknown_48[0x33];
+    u8 order;                  /* +0x7B */
+    u8 unknown_7c[4];
+    u32 flags;                 /* +0x80 */
+    u32 done;                  /* +0x84 */
+} Troop;
+
+static inline int goal_set(Troop *t)
 {
-    out[0] = 0.0f + 500.0f + 1000.0f * (float)c[0];
-    out[1] = 0.0f + 500.0f + 1000.0f * (float)c[1];
+    int r = 1;
+
+    if (0.0f == t->goal.v[0])
+        r = 0;
+    return r;
+}
+/* Flag 1 without 0x08C40002. */
+static inline int troop_active(u32 f)
+{
+    int ok = 0;
+
+    if ((f & 1) && ((f & 0x08C40002 ? 1 : 0) ^ 1))
+        ok = 1;
+    return ok;
+}
+/* Where the troop is. */
+static inline TroopPt *troop_pos(Troop *t)
+{
+    return t->flags & 0x20000 ? &t->ride : &t->pos;
+}
+/* The centre of cell `c` (cells of 1000). */
+static inline void troop_centre(TroopPt *p, const TroopCell *c)
+{
+    float x = (float)(int)c->b[0] * 1000.0f + 500.0f + 0.0f;
+    float z = (float)(int)c->b[1] * 1000.0f + 500.0f + 0.0f;
+
+    p->v[0] = x;
+    p->v[1] = z;
 }
 
-/* 0x001ED580, 0x374 bytes. Troop `o` follows its target troop (+0): when the target is active
+/* 0x001ED580, 0x374 bytes, matching. Troop `o` follows its target troop (+0): when the target is active
  * (flag 1 without 0x08C40002) its target point +0x1C is taken over and `o`'s goal (+0x38) set:
  * the target's goal (or position), for order kind 5 the centre of a cell picked by
  * func_001F1640 near it; when that cell is near `o`'s own (+0x46, func_0018C420 < 5) `o` stays
  * where it is, else the centre of another cell picked near it. A target with flag 0x800000
  * gives a target point from func_001EE210. 1 when `o` got an order. */
-int func_001ED580(u8 *o)
+int func_001ED580(u8 *p)
 {
-    u8 *t, big[2], cell[2], big2[2];
-    union { short s; u8 b[2]; } w;
-    float goal[2], pt[2], *src;
-    u32 tf;
-    int ok = 0, x, z;
+    Troop *o = (Troop *)p, *t;
+    TroopPt pt, goal;
+    TroopCell big, big2, near, cell;
+    int x, z;
+    u32 f;
 
-    if (*(u32 *)o == 0)
+    t = (Troop *)PS2_PTR(o->target);
+    if (o->target == 0)
         return 0;
-    t = (u8 *)PS2_PTR(*(u32 *)o);
-    tf = *(u32 *)(t + 0x80);
-    if ((tf & 1) != 0 && (tf & 0x08C40002) == 0)
-        ok = 1;
-    if (ok == 0) {
-        if ((tf & 0x800000) == 0)
-            return 0;
-        *(int *)(o + 0x1C) = func_001EE210((int)PS2_ADDR(o));
-        *(u32 *)(o + 0x84) |= 0x10;
-        return 1;
+    f = t->flags;
+    if (!troop_active(f)) {
+        if (f & 0x800000) {
+            o->aim = func_001EE210((int)PS2_ADDR(o));
+            o->done |= 0x10;
+            return 1;
+        }
+        return 0;
     }
-    *(u32 *)(o + 0x1C) = *(u32 *)(t + 0x1C);
-    if (*(u32 *)(t + 0x1C) != 0)
-        *(u32 *)(o + 0x84) |= 0x10;
-    if (*(float *)(t + 0x38) == 0.0f) {
-        src = (float *)(t + ((*(u32 *)(t + 0x80) & 0x20000) != 0 ? 0x30 : 0x28));
-        goal[0] = src[0];
-        goal[1] = src[1];
-    } else {
-        goal[0] = ((float *)(t + 0x38))[0];
-        goal[1] = ((float *)(t + 0x38))[1];
+    if (t->aim ? 1 : 0) {
+        o->aim = t->aim;
+        o->done |= 0x10;
     }
-    if (o[0x7B] == 5) {
-        big[0] = (u8)((int)goal[0] / 5000);
-        big[1] = (u8)((int)goal[1] / 5000);
-        func_001F1640(big, &w.s);
-        cell_centre(pt, w.b);
+    if (goal_set(t))
+        goal = t->goal;
+    else
+        goal = *troop_pos(t);
+    if (o->order == 5) {
+        big.b[0] = (int)goal.v[0] / 5000;
+        big.b[1] = (int)goal.v[1] / 5000;
+        func_001F1640(big.b, (short *)&near);
+        troop_centre(&pt, &near);
     } else {
-        pt[0] = goal[0];
-        pt[1] = goal[1];
+        pt = goal;
     }
-    x = (int)pt[0];
-    z = (int)pt[1];
-    cell[0] = (u8)(x / 1000);
-    cell[1] = (u8)(z / 1000);
-    w.s = *(short *)(o + 0x46);
-    if (func_0018C420(w.b, cell) < 5) {
-        src = (float *)(o + ((*(u32 *)(o + 0x80) & 0x20000) != 0 ? 0x30 : 0x28));
-        ((float *)(o + 0x38))[0] = src[0];
-        ((float *)(o + 0x38))[1] = src[1];
-        *(u32 *)(o + 0x84) |= 0x10;
+    x = (int)pt.v[0];
+    z = (int)pt.v[1];
+    cell.b[0] = x / 1000;
+    cell.b[1] = z / 1000;
+    near.h = o->cell;
+    if (func_0018C420(near.b, cell.b) < 5) {
+        o->goal = *troop_pos(o);
+        o->done |= 0x10;
     } else {
-        big2[0] = (u8)(x / 5000);
-        big2[1] = (u8)(z / 5000);
-        func_001F1640(big2, &w.s);
-        if (cell[0] == w.b[0] && cell[1] == w.b[1])
-            func_001F1640(big2, &w.s);
-        cell_centre(pt, w.b);
-        ((float *)(o + 0x38))[0] = pt[0];
-        ((float *)(o + 0x38))[1] = pt[1];
-        *(u32 *)(o + 0x84) |= 0x10;
+        big2.b[0] = x / 5000;
+        big2.b[1] = z / 5000;
+        func_001F1640(big2.b, (short *)&near);
+        if (cell.h == near.h)
+            func_001F1640(big2.b, (short *)&near);
+        troop_centre(&pt, &near);
+        o->goal = pt;
+        o->done |= 0x10;
     }
     return 1;
 }

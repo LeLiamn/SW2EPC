@@ -797,53 +797,40 @@ void func_00237200(u8 *param_1)
 
 /* MISSING ['0x410ac0', '0x410ac4', '0x5b4d80', '0x5b4d84', '0x5b4d88', '0x5b4d90', '0x5b4d94', '0x5b4d98', '0x5b4de0', '0x5b4de4', '0x5b4fc0', '0x5b4fc4', '0x5b4fc8', '0x5b4fd0', '0x5b4fd4', '0x5b4fd8', '0x5b5020', '0x5b5024', '0x76ec60', '0x76ec64', '0x76ec68', '0x76ec6c', '0x76ec70', '0x76ec74', '0x76ec78', '0x76ec7c', '0x76ec80', '0x76ec84', '0x76ec88', '0x76ec8c', '0x76ec90', '0x76ec94', '0x76ec98', '0x76ec9c'] */
 
-/* 0x00278A20, 0x2D0 bytes. */
+/* 0x00278A20, 0x2D0 bytes, matching. Draws one picture of the moving image at 0x0076F3A0 (IPU pictures, +4 its object) in
+ * the sliding box at +0x10; unless +0x26 is set the picture changes every second frame. */
+typedef struct {
+    int pad_0;
+    ps2ptr movie;            /* +0x04 -> +8 the sequence: u16 width, height at +8, picture count at +0xC */
+    u8 pad_8[8];
+    u8 box[0x16];            /* +0x10 the sliding box */
+    u8 hold;                 /* +0x26 */
+    u8 picture;              /* +0x27 */
+} MovieBox;
+typedef struct { u8 pad_0[8]; u16 w, h; int count; } MovieInfo;
+extern u8 g_0076F3A0[];
+#define MOV_Y(y) ((y) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
+#define MOV_XY(x, yy, z) ((long long)((x) * 16 + 0x7000) | (long long)(((yy) * 16 - 0xE00) / g_70000154 + 0x8000) << 16 | (long long)(z) << 32)
 void func_00278A20(void)
 {
-    int zb_10[4];
-    u8 * iVar1;
-    u8 * iVar2;
-    int iVar5;
-    int iVar6;
-    unsigned long long uVar3;
-    unsigned long long uVar4;
+    MovieBox *b;
+    MovieInfo *m;
+    unsigned long long *d;
+    struct { short v[4]; u8 pad[7]; u8 al; } o;
 
-  
-  iVar1 = (u8 *)PS2_PTR(*(int *)PS2_PTR(((*(u32 *)(g_0076F3A4 + 0x0)) + 8)));
-  if (((*(char *)(g_0076F3A4 + 0x22)) == '\0') && (uVar3 = func_001020C0(), (uVar3 & 1) == 0)) {
-    (*(u8 *)(g_0076F3A4 + 0x23)) = (u8)((int)((*(u8 *)(g_0076F3A4 + 0x23)) + 1) % *(int *)(iVar1 + 0xc));
-  }
-  func_00143CC0((void *)PS2_PTR((*(u32 *)(g_0076F3A4 + 0x0))),(*(u8 *)(g_0076F3A4 + 0x23)));
-  WIN_ANIM(1.0f,g_0076F3B0,(short int *)(((void *)((u8 *)zb_10 + 0))),(unsigned char *)(&(*(u8 *)((u8 *)zb_10 + 0xf))),1);
-  uVar4 = func_00106CD0(0x1d00,0,0,0,*(u16 *)(iVar1 + 8),*(u16 *)(iVar1 + 10));
-  uVar4 = PS2_ADDR(func_00105860(uVar4,0));
-  iVar5 = (((*(short *)((u8 *)zb_10 + 2)) * 0x280) / 0x1e0) * 0x1c0;
-  if (iVar5 < 0) {
-    iVar5 = iVar5 + 0x1ff;
-  }
-  iVar2 = (u8 *)PS2_PTR((int)uVar4);
-  *(unsigned long long *)(iVar2 + 0x30) =
-       (long long)((*(short *)((u8 *)zb_10 + 0)) * 0x10 + 0x7000) |
-       (long long)(((iVar5 >> 9) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10 | 0x400000000;
-  iVar5 = (((*(short *)((u8 *)zb_10 + 6)) * 0x280) / 0x1e0) * 0x1c0;
-  if (iVar5 < 0) {
-    iVar5 = iVar5 + 0x1ff;
-  }
-  iVar6 = (((*(short *)((u8 *)zb_10 + 2)) * 0x280) / 0x1e0) * 0x1c0;
-  if (iVar6 < 0) {
-    iVar6 = iVar6 + 0x1ff;
-  }
-  *(unsigned long long *)(iVar2 + 0x40) =
-       (long long)(((int)(*(short *)((u8 *)zb_10 + 4)) + (int)(*(short *)((u8 *)zb_10 + 0))) * 0x10 + 0x7000) |
-       (long long)((((iVar5 >> 9) + (iVar6 >> 9)) * 0x10 + -0xe00) / g_70000154 + 0x8000) << 0x10 |
-       0x400000000;
-  *(unsigned long long *)(iVar2 + 0x20) = (unsigned long long)(*(u8 *)((u8 *)zb_10 + 0xf)) << 0x18 | 0x3f80000000808080;
-  *(unsigned long long *)(iVar2 + 0x28) = 0x80008;
-  *(long long *)(iVar2 + 0x38) =
-       (long long)(int)((u32)*(u16 *)(iVar1 + 8) << 4 | 8) |
-       (long long)(int)((u32)*(u16 *)(iVar1 + 10) << 4 | 8) << 0x10;
-  func_001059B0((unsigned char *)PS2_PTR(uVar4));
-  return;
+    b = (MovieBox *)g_0076F3A0;
+    m = (MovieInfo *)PS2_LOADP(u8 *, (u8 *)PS2_PTR(*(u32 *)g_0076F3A4) + 8);
+    if (g_0076F3A4[0x22] == 0 && (func_001020C0() & 1) == 0)
+        b->picture = (b->picture + 1) % (u32)m->count;
+    func_00143CC0((void *)PS2_PTR(b->movie), b->picture);
+    WIN_ANIM(1.0f, b->box, o.v, &o.al, 1);
+    d = (unsigned long long *)func_00105860(func_00106CD0(0x1D00, 0, 0, 0, m->w, m->h), 0);
+    d[6] = MOV_XY(o.v[0], MOV_Y(o.v[1]), 4);
+    d[8] = MOV_XY(o.v[2] + o.v[0], MOV_Y(o.v[3]) + MOV_Y(o.v[1]), 4);
+    d[4] = (unsigned long long)o.al << 24 | 0x3F80000000808080;
+    d[5] = 0x80008;
+    d[7] = (long long)(m->w << 4 | 8) | (long long)(m->h << 4 | 8) << 16;
+    func_001059B0((u8 *)d);
 }
 
 /* MISSING ['0x76f790', '0x76f794', '0x76f798', '0x76f79c', '0x76f7a0', '0x76f7a4', '0x76f7a8', '0x76f7ac', '0x76f7b8'] */

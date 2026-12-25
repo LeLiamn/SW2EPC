@@ -1,6 +1,6 @@
 /*
  * misc_draw_hits.c - a weapon-vs-body quad hit test, the outlined glyph drawer of the movie
- * subtitles, a battle cut-in sequence and the hand-made layer rules of a second castle map.
+ * subtitles and a battle cut-in sequence.
  *
  * Decompiled by reading the original machine code (Ghidra + R5900 extension, checked against the
  * disassembly). Unknown functions and globals keep neutral names (func_/g_ + address); comments
@@ -430,108 +430,4 @@ int func_00258AC0(u8 *s)
     func_0020F040((float *)(s + 0x90), (u8 *)PS2_PTR(func_00254080(0)), 0, 0);
     func_001C8A00();
     return 1;
-}
-
-/* ---- 0x00191DE0: hand-made layer rules of a second castle map (as func_00191830) ---- */
-
-/* The fixed rectangles of this map (0x00425270..0x00425300, 4 bytes each: x0, z0, x1, z1). */
-#define MR(a) ((u8 *)PS2_PTR(a))
-
-/* Sets rectangle `r` to (x0, z0, x1, z1). */
-static u8 *rect_set(u8 *r, u8 x0, u8 z0, u8 x1, u8 z1)
-{
-    r[0] = x0;
-    r[1] = z0;
-    r[2] = x1;
-    r[3] = z1;
-    return r;
-}
-
-/* 0x00191DE0, 0x6F4 bytes. The hand-made layer rules of a castle map, for bank `bank` when the
- * eye stands on layer `layer` at cell `c`: which layers show (the result: bit per layer, 0x40 the
- * bottom, 0x80 fogged) and which cells of the three layer grids (0x005BF440 + bank * 0x98D0,
- * 0x1E90 bytes per layer) are drawn or hidden, by the rectangles the cell is in. */
-int func_00191DE0(int bank, int layer, u8 *c)
-{
-    u8 *grid = (u8 *)PS2_PTR(0x005BF440) + bank * 0x98D0, r[4];
-    int on = 0;
-
-    if (layer >= 1) {
-        if (layer == 1) {
-            u8 *g1 = grid + 0x1E90, *g2 = grid + 0x3D20;
-
-            func_001914F0(g1, MR(0x004252E8), MR(0x004252D0), c);
-            func_001914F0(g1, MR(0x004252E8), MR(0x004252D8), c);
-            func_001914F0(g1, MR(0x004252E8), MR(0x004252E0), c);
-            func_001914F0(g1, MR(0x004252D0), MR(0x004252D8), c);
-            func_001914F0(g1, MR(0x004252D0), MR(0x004252E0), c);
-            if (func_00191330(MR(0x004252E8), c) != 0)
-                func_00191450(g1, rect_set(r, 0x50, 0x65, 0x64, 0x66));
-            if (func_00191330(MR(0x004252B0), c) != 0 || func_00191330(MR(0x00425290), c) != 0) {
-                on |= 1;
-                func_00191450(grid, MR(0x00425290));
-            } else if (func_00191330(MR(0x004252C8), c) != 0
-                       || func_00191330(MR(0x004252A8), c) != 0) {
-                on |= 1;
-                func_00191450(grid, MR(0x004252A8));
-            }
-            if (func_00191330(MR(0x004252B8), c) != 0 || func_00191330(MR(0x00425298), c) != 0) {
-                on |= 1;
-                func_00191450(grid, MR(0x00425298));
-            }
-            if (func_00191330(MR(0x004252C0), c) != 0 || func_00191330(MR(0x004252A0), c) != 0) {
-                on |= 1;
-                func_00191450(grid, MR(0x004252A0));
-            }
-            if (func_00191330(MR(0x004252F8), c) != 0) {
-                on |= 4;
-                func_00191450(g2, rect_set(r, 0x51, 0x5A, 0x62, 0x64));
-                /* (the second byte is what the original finds in v0: the 0x64 just stored) */
-                func_00191450(g2, rect_set(r, 0x51, 0x64, 0x59, 0x6B));
-            } else if (func_00191330(MR(0x00425300), c) != 0) {
-                on |= 4;
-                func_00191450(g2, rect_set(r, 0x53, 0x64, 0x63, 0x6B));
-            }
-        } else {
-            on = 2;
-            func_00191450(grid + 0x1E90, MR(0x004252F8));
-            func_00191450(grid + 0x1E90, MR(0x00425300));
-        }
-        return on;
-    }
-
-    on = 0xC0;
-    func_001914F0(grid, MR(0x00425270), rect_set(r, 0x50, 0x41, 0x73, 0x5A), c);
-    func_001914F0(grid, MR(0x00425270), rect_set(r, 0x5A, 0x5B, 0x73, 0x7D), c);
-    func_001914F0(grid, MR(0x00425270), rect_set(r, 0x46, 0x6E, 0x5A, 0x7D), c);
-    func_001914F0(grid, MR(0x00425278), rect_set(r, 0x37, 0x6E, 0x73, 0x87), c);
-    func_001914F0(grid, MR(0x00425278), rect_set(r, 0x50, 0x4B, 0x5A, 0x5A), c);
-    func_001914F0(grid, MR(0x00425278), rect_set(r, 0x5A, 0x4B, 0x73, 0x87), c);
-    func_001914F0(grid, MR(0x00425280), rect_set(r, 0x64, 0x5A, 0x7D, 0x7D), c);
-    func_001914F0(grid, MR(0x00425280), rect_set(r, 0x41, 0x5B, 0x59, 0x7D), c);
-    func_001914F0(grid, MR(0x00425288), rect_set(r, 0x41, 0x4B, 0x59, 0x87), c);
-    grid += 0x1E90;
-    if (func_00191330(MR(0x00425290), c) != 0) {
-        on |= 2;
-        func_00191450(grid, MR(0x004252E8));
-        func_00191450(grid, MR(0x004252F0));
-        if (func_00191330(rect_set(r, 0x53, 0x5B, 0x5A, 0x5D), c) != 0)
-            on &= 0x7F;
-    } else if (func_00191330(MR(0x00425298), c) != 0) {
-        on |= 2;
-        func_00191450(grid, MR(0x004252E8));
-        func_00191450(grid, MR(0x004252F0));
-    } else if (func_00191330(MR(0x004252A0), c) != 0) {
-        on |= 2;
-        func_00191450(grid, MR(0x004252D8));
-        func_00191450(grid, MR(0x004252F0));
-        if (func_00191330(rect_set(r, 0x56, 0x67, 0x5A, 0x6D), c) != 0)
-            on &= 0x7F;
-    } else if (func_00191330(MR(0x004252A8), c) != 0) {
-        on |= 2;
-        func_00191450(grid, MR(0x004252D0));
-        if (func_00191330(rect_set(r, 0x58, 0x67, 0x5C, 0x6D), c) != 0)
-            on &= 0x7F;
-    }
-    return on;
 }

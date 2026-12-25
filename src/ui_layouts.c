@@ -16,456 +16,174 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
-extern u8 g_00794E30[0x228];
+/* One window box: start and end rectangles, start and end alphas, step count, step. */
+typedef struct {
+    short x0, y0, w0, h0;
+    short x1, y1, w1, h1;
+    u8 a0, a1, steps, step;
+} LayoutBox;
 
-#define B8(a) (*(u8 *)(g_00794E30 + ((a) - 0x794E30)))
-#define B16(a) (*(u16 *)(g_00794E30 + ((a) - 0x794E30)))
-#define B32(a) (*(u32 *)(g_00794E30 + ((a) - 0x794E30)))
-#define BPTR(a) (g_00794E30 + ((a) - 0x794E30))
+/* A pulsing gauge (func_002C5AC0): current value, top value, two run flags. */
+typedef struct {
+    u8 pad0[4];
+    u8 value, pad5, top, pad7;
+    int run, back;
+    u8 pad10[8];
+} LayoutGauge;
 
-/* 0x002B3CF0, 0xEB0 bytes. Sets the boxes of page `k`. */
+extern struct {
+    LayoutBox page;               /* 0x00794E30 */
+    LayoutBox back;               /* 0x00794E44 */
+    LayoutBox line;               /* 0x00794E58 */
+    LayoutBox mark;               /* 0x00794E6C */
+    LayoutBox top[4];             /* 0x00794E80 */
+    u8 pad_D0[0x64];              /* 0x00794ED0 */
+    LayoutBox slide[2];           /* 0x00794F34 */
+    u8 pad_12C[0x14];             /* 0x00794F5C */
+    LayoutBox side[3];            /* 0x00794F70 */
+    LayoutGauge gauge[2];         /* 0x00794FAC */
+    LayoutBox pair[4];            /* 0x00794FDC */
+    LayoutBox pop[2];             /* 0x0079502C */
+    int limit;                    /* 0x00795054 */
+} s_00794E30;
+
+#define SET_BOX(b, X0, Y0, W0, H0, A0, X1, Y1, W1, H1, A1, N) \
+    do { \
+        (b).x0 = (X0); \
+        (b).y0 = (Y0); \
+        (b).w0 = (W0); \
+        (b).h0 = (H0); \
+        (b).step = 0; \
+        (b).a0 = (A0); \
+        (b).x1 = (X1); \
+        (b).y1 = (Y1); \
+        (b).w1 = (W1); \
+        (b).h1 = (H1); \
+        (b).a1 = (A1); \
+        (b).steps = (N); \
+    } while (0)
+
+/* An empty box: both rectangles, then the four bytes. */
+#define CLEAR_BOX(b, A0, A1, N) \
+    do { \
+        (b).x0 = 0; \
+        (b).y0 = 0; \
+        (b).w0 = 0; \
+        (b).h0 = 0; \
+        (b).x1 = 0; \
+        (b).y1 = 0; \
+        (b).w1 = 0; \
+        (b).h1 = 0; \
+        (b).step = 0; \
+        (b).a0 = (A0); \
+        (b).a1 = (A1); \
+        (b).steps = (N); \
+    } while (0)
+
+#define L s_00794E30
+
+/* 0x002B3CF0, 0xEB0 bytes, matching. Sets the boxes of page `k`. */
 void func_002B3CF0(int k)
 {
-
-    B32(0x795054) = 0;
-    B16(0x794E44) = 0;
-    B8(0x794E54) = 0x80;
-    B16(0x794E46) = 0;
-    B16(0x794E48) = 0;
-    B16(0x794E4A) = 0;
-    B16(0x794E4C) = 0;
-    B16(0x794E4E) = 0;
-    B16(0x794E50) = 0;
-    B16(0x794E52) = 0;
-    B8(0x794E57) = 0;
-    B8(0x794E55) = 0x80;
-    B8(0x794E56) = 0x28;
+    L.limit = 0;
+    CLEAR_BOX(L.back, 0x80, 0x80, 0x28);
     switch (k) {
-    case 0:
-      B16(0x794E80) = 0;
-      B16(0x794E82) = 0xffd8;
-      B16(0x794E84) = 0x130;
-      B8(0x794E92) = 0xc;
-      B16(0x794E86) = 0x38;
-      B8(0x794E93) = 0;
-      B8(0x794E90) = 0;
-      B16(0x794E88) = 0;
-      B16(0x794E8A) = 0;
-      B16(0x794E8C) = 0x130;
-      B16(0x794E8E) = 0x38;
-      B8(0x794E91) = 0x80;
-      B16(0x794E94) = 0;
-      B16(0x794E96) = 0xfff0;
-      B16(0x794E9A) = 0x28;
-      B16(0x794E98) = 0x168;
-      B8(0x794EA4) = 0;
-      B8(0x794EA7) = 0;
-      B16(0x794E9E) = 0;
-      B16(0x794E9C) = 0;
-      B16(0x794EA2) = 0x28;
-      B16(0x794EA0) = 0x168;
-      B8(0x794EA6) = 0xc;
-      B8(0x794EA5) = 0x80;
-      B16(0x794EA8) = 0xd0;
-      B16(0x794EAA) = 0x170;
-      B16(0x794EAC) = 0x130;
-      B16(0x794EAE) = 0x38;
-      B8(0x794EBB) = 0;
-      B16(0x794EB0) = 0xd0;
-      B8(0x794EB8) = 0;
-      B16(0x794EB2) = 0x148;
-      B16(0x794EB4) = 0x130;
-      B16(0x794EB6) = 0x38;
-      B8(0x794EB9) = 0x80;
-      B16(0x794EBE) = 0x168;
-      B8(0x794EBA) = 0xc;
-      B16(0x794EC2) = 0x28;
-      B16(0x794EBC) = 0x98;
-      B8(0x794ECC) = 0;
-      B16(0x794EC0) = 0x168;
-      B8(0x794ECF) = 0;
-      B16(0x794EC4) = 0x98;
-      B16(0x794EC6) = 0x158;
-      B16(0x794EC8) = 0x168;
-      B16(0x794ECA) = 0x28;
-      B8(0x794ECD) = 0x80;
-      B8(0x794ECE) = 0xc;
-      break;
-    case 5:
-      func_0028D5D0(0xc);
-      break;
-    case 6:
-      func_0028D5D0(0xe);
-      break;
-    case 8:
-      B16(0x794E30) = 0;
-      B16(0x794E32) = 0;
-      B16(0x794E34) = 0;
-      B16(0x794E36) = 0;
-      B16(0x794E38) = 0;
-      B16(0x794E3A) = 0;
-      B16(0x794E3C) = 0;
-      B16(0x794E3E) = 0;
-      B8(0x794E43) = 0;
-      B8(0x794E40) = 0;
-      B8(0x794E41) = 0x80;
-      B8(0x794E42) = 0x28;
-      break;
-    case 9:
-      B16(0x794F34) = 0x200;
-      B16(0x794F36) = 0x5c;
-      B8(0x794F47) = 0;
-      B16(0x794F38) = 0xa4;
-      B16(0x794F3A) = 0x4e;
-      B8(0x794F44) = 0;
-      B16(0x794F3C) = 0x154;
-      B16(0x794F3E) = 0x5c;
-      B8(0x794F46) = 10;
-      B16(0x794F40) = 0xa4;
-      B16(0x794F42) = 0x4e;
-      B8(0x794F45) = 0x80;
-      B16(0x794F50) = 0x108;
-      B16(0x794F48) = 0x200;
-      B16(0x794F4A) = 0x58;
-      B16(0x794F54) = 0xf0;
-      B16(0x794F4C) = 0xf0;
-      B8(0x794F59) = 0x80;
-      B16(0x794F4E) = 0xfe;
-      B8(0x794F5B) = 0;
-      B8(0x794F58) = 0;
-      B16(0x794F52) = 0x58;
-      B16(0x794F56) = 0xfe;
-      B8(0x794F83) = 0;
-      B8(0x794F5A) = 10;
-      B16(0x794F84) = 0xe8;
-      B16(0x794F86) = 0x14c;
-      B16(0x794F88) = 0xffff;
-      B16(0x794F8A) = 0xffff;
-      B8(0x794F97) = 0;
-      B8(0x794F94) = 0;
-      B16(0x794F8C) = 0xe8;
-      B16(0x794F8E) = 0x14c;
-      B16(0x794F78) = 0xffd4;
-      B16(0x794F90) = 0xffff;
-      B16(0x794F92) = 0xffff;
-      B8(0x794F96) = 0x28;
-      B8(0x794F95) = 0x70;
-      B16(0x794F70) = 0xffd4;
-      B16(0x794F7C) = 0x100;
-      B16(0x794F72) = 0x20;
-      B16(0x794F74) = 0x100;
-      B16(0x794F76) = 0x138;
-      B8(0x794F80) = 0;
-      B16(0x794F7A) = 0x20;
-      B16(0x794F7E) = 0x138;
-      B8(0x794F81) = 0x53;
-      B8(0x794F82) = 0x28;
-      B16(0x794F98) = 0xffd4;
-      B16(0x794F9A) = 0x20;
-      B16(0x794F9C) = 0x100;
-      B16(0x794F9E) = 0x138;
-      B8(0x794FAB) = 0;
-      B8(0x794FA8) = 0;
-      B16(0x794FA0) = 0xffd4;
-      B16(0x794FA2) = 0x20;
-      B16(0x794FA4) = 0x100;
-      B16(0x794FA6) = 0x138;
-      B8(0x794FA9) = 0x70;
-      B8(0x794FAA) = 0x28;
-      break;
-    case 10:
-      B16(0x794F84) = 0xe8;
-      B16(0x794F86) = 0x14c;
-      B8(0x794F82) = 0x28;
-      B16(0x794F88) = 0xffff;
-      B16(0x794F8A) = 0xffff;
-      B8(0x794F97) = 0;
-      B8(0x794F94) = 0;
-      B16(0x794F8C) = 0xe8;
-      B16(0x794F8E) = 0x14c;
-      B16(0x794F90) = 0xffff;
-      B16(0x794F9A) = 0x20;
-      B16(0x794F92) = 0xffff;
-      B8(0x794F95) = 0x80;
-      B16(0x794F74) = 0x100;
-      B8(0x794F96) = 0x28;
-      B16(0x794F70) = 0xffd4;
-      B16(0x794F72) = 0x20;
-      B16(0x794F76) = 0x138;
-      B16(0x794F9E) = 0x138;
-      B8(0x794F83) = 0;
-      B8(0x794FA8) = 0;
-      B8(0x794F80) = 0;
-      B16(0x794F78) = 0xffd4;
-      B16(0x794F7A) = 0x20;
-      B16(0x794F7C) = 0x100;
-      B16(0x794F7E) = 0x138;
-      B8(0x794F81) = 0x53;
-      B16(0x794F98) = 0xffd4;
-      B16(0x794F9C) = 0x100;
-      B8(0x794FAB) = 0;
-      B16(0x794FA0) = 0xffd4;
-      B16(0x794FA2) = 0x20;
-      B16(0x794FA4) = 0x100;
-      B16(0x794FA6) = 0x138;
-      B8(0x794FA9) = 0x80;
-      B8(0x794FAA) = 0x28;
-      break;
-    case 0xb:
-      B16(0x794E58) = 0x338;
-      B16(0x794E5A) = 0x12;
-      B8(0x794E6B) = 0;
-      B16(0x794E5C) = 0x138;
-      B16(0x794E5E) = 0x44;
-      B8(0x794E68) = 0;
-      B16(0x794E60) = 0xcc;
-      B16(0x794E62) = 0x12;
-      B16(0x794E64) = 0x138;
-      B16(0x794E66) = 0x44;
-      B8(0x794E69) = 0x80;
-      B8(0x794E6A) = 10;
-      break;
-    case 0xd:
-      B16(0x794FDC) = 0xff50;
-      B16(0x794FDE) = 0xab;
-      B16(0x794FE6) = 0xab;
-      B16(0x794FE0) = 0xb0;
-      B16(0x794FEA) = 0x80;
-      B16(0x794FE2) = 0x80;
-      B8(0x794FEF) = 0;
-      B8(0x794FEC) = 0x80;
-      B16(0x794FE4) = 0x3d;
-      B16(0x794FE8) = 0xb0;
-      B16(0x794FF2) = 0xab;
-      B8(0x794FED) = 0x80;
-      B16(0x794FF6) = 0x80;
-      B8(0x794FEE) = 10;
-      B8(0x795000) = 0x80;
-      B16(0x794FF0) = 0x200;
-      B16(0x794FF4) = 0xb0;
-      B8(0x795003) = 0;
-      B16(0x794FF8) = 0x111;
-      B16(0x794FFA) = 0xab;
-      B16(0x794FFC) = 0xb0;
-      B16(0x794FFE) = 0x80;
-      B16(0x795004) = 0xff74;
-      B8(0x795001) = 0x80;
-      B16(0x795008) = 0;
-      B8(0x795002) = 10;
-      B8(0x795017) = 0;
-      B16(0x795006) = 0;
-      B16(0x79500A) = 0;
-      B8(0x795014) = 0x80;
-      B16(0x79500C) = 0x4b;
-      B16(0x79500E) = 0;
-      B16(0x795010) = 0;
-      B16(0x795012) = 0;
-      B8(0x795015) = 0x80;
-      B8(0x795016) = 10;
-      B16(0x795018) = 0x200;
-      B16(0x79501A) = 0;
-      B16(0x795022) = 0;
-      B16(0x79501C) = 0;
-      B16(0x795026) = 0;
-      B16(0x79501E) = 0;
-      B8(0x79502B) = 0;
-      B8(0x795028) = 0x80;
-      B16(0x795020) = 0x11e;
-      B16(0x795024) = 0;
-      B8(0x795029) = 0x80;
-      B8(0x79502A) = 10;
-      break;
-    case 0xe:
-      B16(0x794E32) = 0;
-      B16(0x794E30) = 0;
-      B16(0x794E36) = 0;
-      B16(0x794E34) = 0;
-      B16(0x794E3A) = 0;
-      B16(0x794E38) = 0;
-      B16(0x794E3E) = 0;
-      B16(0x794E3C) = 0;
-      B8(0x794E40) = 0;
-      B8(0x794E43) = 0;
-      B8(0x794E42) = 0x28;
-      B8(0x794E41) = 0x80;
-      B16(0x79502C) = 0xa8;
-      B16(0x79502E) = 0xaf;
-      B16(0x795030) = 0xb0;
-      B16(0x795032) = 0x80;
-      B8(0x79503F) = 0;
-      B8(0x79503C) = 0x80;
-      B16(0x795034) = 0xa8;
-      B16(0x795036) = 0xaf;
-      B16(0x795038) = 0xb0;
-      B16(0x79503A) = 0x80;
-      B8(0x79503E) = 10;
-      B8(0x79503D) = 0x80;
-      B16(0x795042) = 0;
-      B16(0x795040) = 0;
-      B16(0x795046) = 0;
-      B16(0x795044) = 0;
-      B8(0x795050) = 0;
-      B8(0x795053) = 0;
-      B16(0x79504A) = 0;
-      B16(0x795048) = 0;
-      B16(0x79504E) = 0;
-      B16(0x79504C) = 0;
-      B8(0x795051) = 0x80;
-      B8(0x795052) = 10;
-      break;
-    case 0xf:
-      B16(0x794E32) = 0;
-      B16(0x794E30) = 0;
-      B16(0x794E36) = 0;
-      B16(0x794E34) = 0;
-      B16(0x794E3A) = 0;
-      B16(0x794E38) = 0;
-      B16(0x794E3E) = 0;
-      B16(0x794E3C) = 0;
-      B8(0x794E40) = 0;
-      B8(0x794E43) = 0;
-      B8(0x794E42) = 0x28;
-      B8(0x794E41) = 0x80;
-      B16(0x79502C) = 0xa8;
-      B16(0x79502E) = 0xaf;
-      B16(0x795030) = 0xb0;
-      B16(0x795032) = 0x80;
-      B8(0x79503F) = 0;
-      B8(0x79503C) = 0x80;
-      B16(0x795034) = 0xa8;
-      B16(0x795036) = 0xaf;
-      B16(0x795038) = 0xb0;
-      B16(0x79503A) = 0x80;
-      B8(0x79503E) = 10;
-      B8(0x79503D) = 0x80;
-      B16(0x795042) = 0;
-      B16(0x795040) = 0;
-      B16(0x795046) = 0;
-      B16(0x795044) = 0;
-      B8(0x795050) = 0;
-      B8(0x795053) = 0;
-      B16(0x79504A) = 0;
-      B16(0x795048) = 0;
-      B16(0x79504E) = 0;
-      B16(0x79504C) = 0;
-      B8(0x795051) = 0x80;
-      B8(0x795052) = 10;
-      break;
-    case 0x10:
-      B16(0x794E32) = 0;
-      B16(0x794E30) = 0;
-      B16(0x794E36) = 0;
-      B16(0x794E34) = 0;
-      B16(0x794E3A) = 0;
-      B16(0x794E38) = 0;
-      B16(0x794E3E) = 0;
-      B16(0x794E3C) = 0;
-      B8(0x794E40) = 0;
-      B8(0x794E43) = 0;
-      B8(0x794E42) = 0x28;
-      B8(0x794E41) = 0x80;
-      B16(0x79502C) = 0xa8;
-      B16(0x79502E) = 0xaf;
-      B16(0x795030) = 0xb0;
-      B16(0x795032) = 0x80;
-      B8(0x79503F) = 0;
-      B8(0x79503C) = 0x80;
-      B16(0x795034) = 0xa8;
-      B16(0x795036) = 0xaf;
-      B16(0x795038) = 0xb0;
-      B16(0x79503A) = 0x80;
-      B8(0x79503E) = 10;
-      B8(0x79503D) = 0x80;
-      B16(0x795042) = 0;
-      B16(0x795040) = 0;
-      B16(0x795046) = 0;
-      B16(0x795044) = 0;
-      B8(0x795050) = 0x80;
-      B8(0x795053) = 0;
-      B16(0x79504A) = 0;
-      B16(0x795048) = 0;
-      B16(0x79504E) = 0;
-      B16(0x79504C) = 0;
-      B8(0x795051) = 0x80;
-      B8(0x795052) = 0;
-      break;
-    case 0x11:
-      B32(0x795054) = 10000000;
-      break;
-    case 0x12:
-      B16(0x794E30) = 0;
-      B16(0x794E32) = 0;
-      B16(0x794E34) = 0;
-      B16(0x794E36) = 0;
-      B16(0x794E38) = 0;
-      B16(0x794E3A) = 0;
-      B16(0x794E3C) = 0;
-      B16(0x794E3E) = 0;
-      B8(0x794E43) = 0;
-      B8(0x794E40) = 0;
-      B8(0x794E41) = 0x80;
-      B8(0x794E42) = 0x28;
-      break;
-    case 0x14:
-      B16(0x794E6C) = 0xffe0;
-      B16(0x794E6E) = 0x30;
-      B8(0x794E7F) = 0;
-      B16(0x794E70) = 0x20;
-      B16(0x794E72) = 0x18;
-      B8(0x794E7C) = 0x80;
-      B16(0x794E74) = 0x10;
-      B16(0x794E76) = 0x30;
-      B16(0x794E78) = 0x20;
-      B16(0x794E7A) = 0x18;
-      B8(0x794E7D) = 0;
-      B8(0x794E7E) = 0xc;
-      break;
-    case 0x15:
-      B16(0x794E46) = 0;
-      B16(0x794E44) = 0;
-      B16(0x794E4A) = 0;
-      B16(0x794E48) = 0;
-      B8(0x794E54) = 0x80;
-      B8(0x794E57) = 0;
-      B16(0x794E4C) = 0;
-      B16(0x794E4E) = 0;
-      B16(0x794E50) = 0;
-      B16(0x794E52) = 0;
-      B8(0x794E55) = 0;
-      B8(0x794E56) = 0xc;
-      break;
     case 0x16:
-      func_002C5A90(BPTR(0x794FAC));
-      return;
+        func_002C5A90((u8 *)&L.gauge[0]);
+        break;
     case 0x17:
-      func_002C5AC0(1.0f, BPTR(0x794FAC), 0, 0x40, 0, 1);
-      break;
+        func_002C5AC0(1.0f, (u8 *)&L.gauge[0], 0, 0x40, 0, 1);
+        break;
     case 0x18:
-      func_002C5AC0(1.0f, BPTR(0x794FAC), 0, 0x40, 0, 1);
-      break;
+        func_002C5AC0(1.0f, (u8 *)&L.gauge[0], 0, 0x40, 0, 1);
+        break;
     case 0x19:
-      B8(0x794FB0) = B8(0x794FB2);
-      B32(0x794FB4) = 0;
-      B32(0x794FB8) = 1;
-      break;
-    case 0x1a:
-      B32(0x794FB4) = 1;
-      B8(0x794FB0) = B8(0x794FB2);
-      B32(0x794FB8) = 0;
-      break;
-    case 0x1b:
-      func_002C5A90(BPTR(0x794FC4));
-      func_002C5AC0(1.0f, BPTR(0x794FC4), 0, 0x20, 0, 1);
-      break;
-    case 0x1c:
-      B8(0x794FC8) = B8(0x794FCA);
-      B32(0x794FCC) = 0;
-      B32(0x794FD0) = 1;
-      break;
-    case 0x1d:
-      B32(0x794FCC) = 1;
-      B8(0x794FC8) = B8(0x794FCA);
-      B32(0x794FD0) = 0;
+        L.gauge[0].value = L.gauge[0].top;
+        L.gauge[0].run = 0;
+        L.gauge[0].back = 1;
+        break;
+    case 0x1A:
+        L.gauge[0].value = L.gauge[0].top;
+        L.gauge[0].run = 1;
+        L.gauge[0].back = 0;
+        break;
+    case 0x1B:
+        func_002C5A90((u8 *)&L.gauge[1]);
+        func_002C5AC0(1.0f, (u8 *)&L.gauge[1], 0, 0x20, 0, 1);
+        break;
+    case 0x1C:
+        L.gauge[1].value = L.gauge[1].top;
+        L.gauge[1].run = 0;
+        L.gauge[1].back = 1;
+        break;
+    case 0x1D:
+        L.gauge[1].value = L.gauge[1].top;
+        L.gauge[1].run = 1;
+        L.gauge[1].back = 0;
+        break;
+    case 0x15:
+        SET_BOX(L.back, 0, 0, 0, 0, 0x80, 0, 0, 0, 0, 0, 0xC);
+        break;
+    case 0x14:
+        SET_BOX(L.mark, -0x20, 0x30, 0x20, 0x18, 0x80, 0x10, 0x30, 0x20, 0x18, 0, 0xC);
+        break;
+    case 0:
+        SET_BOX(L.top[0], 0, -0x28, 0x130, 0x38, 0, 0, 0, 0x130, 0x38, 0x80, 0xC);
+        SET_BOX(L.top[1], 0, -0x10, 0x168, 0x28, 0, 0, 0, 0x168, 0x28, 0x80, 0xC);
+        SET_BOX(L.top[2], 0xD0, 0x170, 0x130, 0x38, 0, 0xD0, 0x148, 0x130, 0x38, 0x80, 0xC);
+        SET_BOX(L.top[3], 0x98, 0x168, 0x168, 0x28, 0, 0x98, 0x158, 0x168, 0x28, 0x80, 0xC);
+        break;
+    case 5:
+        func_0028D5D0(0xC);
+        break;
+    case 6:
+        func_0028D5D0(0xE);
+        break;
+    case 9:
+        SET_BOX(L.slide[0], 0x200, 0x5C, 0xA4, 0x4E, 0, 0x154, 0x5C, 0xA4, 0x4E, 0x80, 10);
+        SET_BOX(L.slide[1], 0x200, 0x58, 0xF0, 0xFE, 0, 0x108, 0x58, 0xF0, 0xFE, 0x80, 10);
+        SET_BOX(L.side[1], 0xE8, 0x14C, -1, -1, 0, 0xE8, 0x14C, -1, -1, 0x70, 0x28);
+        SET_BOX(L.side[0], -0x2C, 0x20, 0x100, 0x138, 0, -0x2C, 0x20, 0x100, 0x138, 0x53, 0x28);
+        SET_BOX(L.side[2], -0x2C, 0x20, 0x100, 0x138, 0, -0x2C, 0x20, 0x100, 0x138, 0x70, 0x28);
+        break;
+    case 10:
+        SET_BOX(L.side[1], 0xE8, 0x14C, -1, -1, 0, 0xE8, 0x14C, -1, -1, 0x80, 0x28);
+        SET_BOX(L.side[0], -0x2C, 0x20, 0x100, 0x138, 0, -0x2C, 0x20, 0x100, 0x138, 0x53, 0x28);
+        SET_BOX(L.side[2], -0x2C, 0x20, 0x100, 0x138, 0, -0x2C, 0x20, 0x100, 0x138, 0x80, 0x28);
+        break;
+    case 8:
+        CLEAR_BOX(L.page, 0, 0x80, 0x28);
+        break;
+    case 0xB:
+        SET_BOX(L.line, 0x338, 0x12, 0x138, 0x44, 0, 0xCC, 0x12, 0x138, 0x44, 0x80, 10);
+        break;
+    case 0xD:
+        SET_BOX(L.pair[0], -0xB0, 0xAB, 0xB0, 0x80, 0x80, 0x3D, 0xAB, 0xB0, 0x80, 0x80, 10);
+        SET_BOX(L.pair[1], 0x200, 0xAB, 0xB0, 0x80, 0x80, 0x111, 0xAB, 0xB0, 0x80, 0x80, 10);
+        SET_BOX(L.pair[2], -0x8C, 0, 0, 0, 0x80, 0x4B, 0, 0, 0, 0x80, 10);
+        SET_BOX(L.pair[3], 0x200, 0, 0, 0, 0x80, 0x11E, 0, 0, 0, 0x80, 10);
+        break;
+    case 0xE:
+        CLEAR_BOX(L.page, 0, 0x80, 0x28);
+        SET_BOX(L.pop[0], 0xA8, 0xAF, 0xB0, 0x80, 0x80, 0xA8, 0xAF, 0xB0, 0x80, 0x80, 10);
+        SET_BOX(L.pop[1], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 10);
+        break;
+    case 0xF:
+        CLEAR_BOX(L.page, 0, 0x80, 0x28);
+        SET_BOX(L.pop[0], 0xA8, 0xAF, 0xB0, 0x80, 0x80, 0xA8, 0xAF, 0xB0, 0x80, 0x80, 10);
+        SET_BOX(L.pop[1], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 10);
+        break;
+    case 0x10:
+        CLEAR_BOX(L.page, 0, 0x80, 0x28);
+        SET_BOX(L.pop[0], 0xA8, 0xAF, 0xB0, 0x80, 0x80, 0xA8, 0xAF, 0xB0, 0x80, 0x80, 10);
+        SET_BOX(L.pop[1], 0, 0, 0, 0, 0x80, 0, 0, 0, 0, 0x80, 0);
+        break;
+    case 0x11:
+        L.limit = 10000000;
+        break;
+    case 0x12:
+        CLEAR_BOX(L.page, 0, 0x80, 0x28);
+        break;
     }
-    return;
 }
+

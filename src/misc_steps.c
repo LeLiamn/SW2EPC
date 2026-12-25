@@ -14,8 +14,12 @@
 #define SW2E_OWN_PROTO_func_001ABCE0
 void func_001ABCE0(unsigned char *, int, float *, const unsigned int *, float, float, int, int);
 #define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(p, id, pos, rgba, f1, f2, a, b)
+#define SW2E_OWN_PROTO_func_002D6990
+void func_002D6990(int, int, int, int, int, int, int, float, float);
+#define DRAW_ICON(f1, f2, i, x, y, z, l, a, on) func_002D6990(i, x, y, z, l, a, on, f1, f2)
 #else
 #define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(f1, f2, p, id, pos, rgba, a, b)
+#define DRAW_ICON(f1, f2, i, x, y, z, l, a, on) func_002D6990(f1, f2, i, x, y, z, l, a, on)
 #endif
 #include "sw2e_protos.h"
 
@@ -34,7 +38,7 @@ u8 *func_002BD220(u8 *e);
 
 /* ------------------------------------------------------------------------------------------- */
 
-/* 0x003DDFB0, 0x3E8 bytes. Draws line `i` of a list window at (x, y): the row background
+/* 0x003DDFB0, 0x3E8 bytes, matching. Draws line `i` of a list window at (x, y): the row background
  * (selected row: 0x2C90E0 when the window's +0x1174 flag is set, else 0x2C8500; other rows
  * 0x2C80A0), then a cell picked by `kind`: 0-9 a number/icon (0x2CFA00), 10-14 an icon
  * (0x2D6990) plus a mapped label (0x2CDE50), 15 a two-state check box (0x1ABCE0 + 0x2CF670).
@@ -62,6 +66,7 @@ static inline int line_code(int kind)
 }
 
 /* The list part of the window (at +0x115C): +0x18 a flag, +0x24 the lines' on/off words. */
+typedef struct { int x, y; } LinePos;
 typedef struct {
     u8 pad_0[0x18];
     int flag;
@@ -69,9 +74,12 @@ typedef struct {
     int on[1];
 } LineList;
 
+/* The on/off word of line `i`. */
+#define LINE_ON(l, i) ((int *)PS2_PTR(((u32)(i) << 2) + PS2_ADDR(l) + 0x24))
 void func_003DDFB0(int i, int x, int y, int kind, int alpha)
 {
     u8 *w = func_0021A630();
+    LinePos at, box;
     LineList *l = (LineList *)(w + 0x115C);
 
     if (*(int *)(w + 0x1178) == i) {
@@ -82,33 +90,34 @@ void func_003DDFB0(int i, int x, int y, int kind, int alpha)
     } else {
         func_002C80A0(x, y, 0, 0x78, 0x18, 0x80, 0);
     }
-    x += 0x10;
-    y += 1;
+    at.x = x + 0x10;
+    box.y = y + 1;
 
     if (kind >= 0 && kind < 10) {
-        func_002CFA00(*(int *)(w + 0x28), x, y, 0, -1, -1, 0x80, 2, line_code(kind), alpha & 0xFF,
+        func_002CFA00(*(int *)(w + 0x28), at.x, box.y, 0, -1, -1, 0x80, 2, line_code(kind), alpha & 0xFF,
                       l->on[i], 0);
     } else if (kind >= 10 && kind < 15) {
-        int *on = &l->on[i];
+        int *on = LINE_ON(l, i);
 
-        func_002D6990(1.0f, 1.0f, 0, x + 2, y + 2, 0, 2, 0x80, *on);   /* f12 = 1.0f; f13 is left as it was */
-        func_002CDE50(1.0f, 1.0f, *(int *)(w + 0x28), x + 0x41, y, 0, 2, 0x80, *on, line_code(kind));
+        DRAW_ICON(1.0f, 1.0f, 0, at.x + 2, box.y + 2, 0, 2, 0x80, *on);
+        func_002CDE50(1.0f, 1.0f, *(int *)(w + 0x28), at.x + 0x41, box.y, 0, 2, 0x80, *on, line_code(kind));
     } else if (kind == 15) {
         float pos[4];
         u32 rgba;
         u8 *c = (u8 *)&rgba;
-        int *on = &l->on[i];
+        int *on;
 
-        pos[0] = (float)x;
-        pos[1] = (float)y;
+        pos[0] = (float)at.x;
+        pos[1] = (float)box.y;
         pos[2] = 0.0f;
         pos[3] = 1.0f;
+        on = LINE_ON(l, i);
         c[0] = *on != 0 ? 0x80 : 0x40;
         c[1] = *on != 0 ? 0x80 : 0x40;
         c[2] = *on != 0 ? 0x80 : 0x40;
         c[3] = 0x80;
         DRAW_IMAGE_RGBA(1.0f, 1.0f, (u8 *)PS2_PTR(*(u32 *)(w + 0x24)), 3, pos, &rgba, 2, 0);
-        func_002CF670(*(int *)(w + 0x28), x, y + 2, 0, 2, alpha & 0xFF, 0x80, *on, 1);
+        func_002CF670(*(int *)(w + 0x28), at.x, box.y + 2, 0, 2, alpha & 0xFF, 0x80, *on, 1);
     }
 }
 
@@ -210,7 +219,6 @@ u32 *func_00229A40(u32 *p)
 
 /* ------------------------------------------------------------------------------------------- */
 
-#define G_0045D5E8 (*(u32 *)PS2_PTR(0x0045D5E8))     /* (small data) free list of spawner slots */
 #define SEED (*(u32 *)PS2_PTR(0x7000015C))           /* (scratchpad) the random seed */
 
 /* The frame's time step. */
@@ -219,7 +227,7 @@ static float frame_step(void)
     return func_0027F2B0();
 }
 
-/* 0x002BCC00, 0x3A0 bytes. Steps the spawner state of stage object record `a` (PS2 address:
+/* 0x002BCC00, 0x3A0 bytes, matching. Steps the spawner state of stage object record `a` (PS2 address:
  * +0 object, +4 time, +0xA slot) over the frame. The slot (16 bytes at 0x799920: +0 free list
  * link, +4 entry, +8 count spawned, +0xA count to spawn, +0xC start time) uses entry `e` of
  * table `t` (0x30 bytes from t + 0x10: +0 repeats left, +1 value, +8/+0xC step x/z?, +0x18/+0x1A
@@ -229,70 +237,98 @@ static float frame_step(void)
  * returns 0 if the object has flag 8 at +0x69; otherwise uses one repeat, rescales the step
  * towards the object's position (x +0x30, z +0x38), frees the slot and returns 1. Returns 0 while
  * the cycle runs (time stored back at +4). */
+typedef struct {
+    ps2ptr next;             /* +0x00 free list link */
+    u8 entry;                /* +0x04 */
+    u8 pad_5[3];
+    u16 done;                /* +0x08 spawned in this cycle */
+    u16 count;               /* +0x0A to spawn */
+    float start;             /* +0x0C */
+} SpawnSlot;
+typedef struct {
+    u8 repeats;              /* +0x00 cycles left */
+    u8 value;                /* +0x01 */
+    u8 pad_2[6];
+    float step_x, step_z;    /* +0x08 */
+    u8 what[8];              /* +0x10 for the table's handler */
+    u16 min, max;            /* +0x18 the count's range */
+    float interval;          /* +0x1C */
+    float from, to;          /* +0x20 the start time's range */
+    float delay;             /* +0x28 */
+    int pad_2c;
+} SpawnEntry;
+typedef struct { ps2ptr handler; u8 pad_4[12]; SpawnEntry entry[1]; } SpawnTable;
+typedef struct { ps2ptr obj; float time; u8 pad_8[2]; u8 slot; } SpawnRec;
+extern SpawnSlot g_00799920[];
+#define TIME_PASSED(from, to, at) ((from) <= (at) && (at) < (to))
+extern u32 g_0045D5E8;
+static inline u32 random_below(u16 n)
+{
+    if (n != 0) {
+        SEED = SEED * 0x41C64E6D + 0x3039;
+        return (SEED >> 16 & 0xFFFF) % n;
+    }
+    return 0;
+}
+#pragma push
+#pragma opt_loop_invariants off
 int func_002BCC00(u8 *t, int a)
 {
-    u8 *o = (u8 *)PS2_PTR(a);
-    u8 *s = (u8 *)PS2_PTR(0x00799920 + o[10] * 0x10);
-    u8 *e = t + s[4] * 0x30 + 0x10;
-    float now = F32(o, 4);
+    SpawnRec *o = (SpawnRec *)PS2_PTR(a);
+    SpawnSlot *s = &g_00799920[o->slot];
+    SpawnEntry *e = &((SpawnTable *)t)->entry[s->entry];
+    float now = o->time;
     float prev = now - frame_step();
     float begin, end, at;
-    u8 *obj, *q;
-    u32 n, r;
+    u8 *q;
+    int n;
 
     for (;;) {
-        if (prev <= 0.0f && 0.0f < now)
-            F32(s, 0xC) = func_002B9DC0(F32(e, 0x20), F32(e, 0x24));
-        if (prev <= F32(s, 0xC) && F32(s, 0xC) < now)
-            ((void (*)(int, int *))PS2_FUNC(W32(t, 0)))(PS2_ADDR(e + 0x10), (int *)o);
-        begin = F32(s, 0xC) + F32(e, 0x28);
-        if (prev <= begin && begin < now) {
-            n = (u16)(H16(e, 0x1A) - H16(e, 0x18));
-            H16(s, 8) = 0;
-            if (n != 0) {
-                SEED = SEED * 0x41C64E6D + 0x3039;
-                r = (SEED >> 16 & 0xFFFF) % n;
-            } else {
-                r = 0;
-            }
-            H16(s, 10) = H16(e, 0x18) + r;
+        if (((prev <= 0.0f) ^ 1) == 0 && 0.0f < now)
+            s->start = func_002B9DC0(e->from, e->to);
+        if (TIME_PASSED(prev, now, s->start))
+            ((void (*)(int, int *))PS2_FUNC(((SpawnTable *)t)->handler))(PS2_ADDR(e) + 0x10, (int *)o);
+        begin = s->start + e->delay;
+        if (TIME_PASSED(prev, now, begin)) {
+            n = (u16)(e->max - e->min);
+            s->done = 0;
+            s->count = e->min + random_below(n);
         }
-        end = begin + (float)H16(s, 10) * F32(e, 0x1C);
-        while (H16(s, 8) < H16(s, 10)) {
-            at = begin + (float)H16(s, 8) * F32(e, 0x1C);
-            if (!(prev <= at && at < now))
+        end = begin + (float)s->count * e->interval;
+        while (s->done < s->count) {
+            at = begin + (float)s->done * e->interval;
+            if (!TIME_PASSED(prev, now, at))
                 break;
-            q = func_002BD220(e);
+            q = func_002BD220((u8 *)e);
             if (q != 0)
-                H16(q, 0x96) = e[1];
-            H16(s, 8)++;
+                H16(q, 0x96) = e->value;
+            s->done++;
         }
         if (!(end <= now))
             break;
         prev -= end;
         now -= end;
     }
-
-    F32(o, 4) = now;
-    obj = (u8 *)PS2_PTR(W32(o, 0));
-    if (obj[0x69] & 8)
+    o->time = now;
+    if (((u8 *)PS2_PTR(o->obj))[0x69] & 8)
         return 0;
-    e[0]--;
-    n = e[0];
-    if ((int)n > 0) {
-        float inv = 1.0f / (float)n;
+    e->repeats--;
+    if (e->repeats > 0) {
+        float *to = (float *)((u8 *)PS2_PTR(o->obj) + 0x30);
+        float inv = 1.0f / e->repeats;
 
-        F32(e, 8) *= (float)(n + 1);
-        F32(e, 0xC) *= (float)(e[0] + 1);
-        F32(e, 8) -= F32(obj, 0x30);
-        F32(e, 0xC) -= F32(obj, 0x38);
-        F32(e, 8) *= inv;
-        F32(e, 0xC) *= inv;
+        e->step_x *= (float)(e->repeats + 1);
+        e->step_z *= (float)(e->repeats + 1);
+        e->step_x -= to[0];
+        e->step_z -= to[2];
+        e->step_x *= inv;
+        e->step_z *= inv;
     }
-    W32(s, 0) = G_0045D5E8;
-    G_0045D5E8 = PS2_ADDR(s);
+    s->next = g_0045D5E8;
+    g_0045D5E8 = PS2_ADDR(s);
     return 1;
 }
+#pragma pop
 
 /* ------------------------------------------------------------------------------------------- */
 

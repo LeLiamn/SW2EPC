@@ -2105,7 +2105,8 @@ static inline void clear_name(u8 *p, int n)
 
 #pragma push
 #pragma opt_unroll_loops on
-/* 0x001B7D20, 0xAD4 bytes. Draws the four-portrait window: the left and right officers' names
+#pragma opt_dead_assignments off
+/* 0x001B7D20, 0xAD4 bytes, matching. Draws the four-portrait window: the left and right officers' names
  * (+0x5C0 / +0x5C4, bit 15 of their portraits +0x5C8 / +0x5CA meaning none) on tabs coloured by
  * their sides (+0x5CD / +0x5CE), the header bar (from the side +0x5CC, growing while it opens,
  * shrinking when closed), the two portraits and the text (typed out). */
@@ -2133,9 +2134,9 @@ void func_001B7D20(TextWindow *w, int k)
             *(u64 *)(s + 0x30) = 0;
             *(u64 *)(s + 0x40) = 0;
         }
-        tab = 6.0f + tw;
-        tw = tab;
-        bw = (u32)tab + 0x26;
+        tab = 6.0f;
+        tw += tab;
+        bw = (u32)tw + 0x26;
         if (g_00693968[0] == 1)
             func_001A4C40(p, 0x32, 0xAA, 0, bw, 0x18, 0x80, 1, 0);
         else
@@ -2166,9 +2167,9 @@ void func_001B7D20(TextWindow *w, int k)
             *(u64 *)(p + i * 0x50 + 0x670) = 0;
             *(u64 *)(p + i * 0x50 + 0x680) = 0;
         }
-        tab = 6.0f + tw;
-        tw = tab;
-        bw = (u32)tab + 0x26;
+        tab = 6.0f;
+        tw += tab;
+        bw = (u32)tw + 0x26;
         if (g_00693968[0] == 1)
             func_001A4C40(p + 0xA0, 0x1CE - bw, 0xAA, 0, bw, 0x18, 0x80, 0, 0);
         else
@@ -2221,9 +2222,9 @@ void func_001B7D20(TextWindow *w, int k)
 
         g_0056CCA0_SET(func_001B7270);
         c0 = g_0056CCA4;
+        g_0056CCA4 = w->b[4];
         g_0056CCA8 = w->b[4];
         g_0056CCAC = w->b[4];
-        g_0056CCA4 = w->b[4];
         g_0056CCB0 = w->b[4];
         layer = g_0056CCB8;
         g_0056CCB8 = 5;

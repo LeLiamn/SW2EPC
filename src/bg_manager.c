@@ -218,9 +218,8 @@ int func_003F8E30(void)
     return r;
 }
 
-/* 0x003F90A0, 0x308 bytes. Builds the lists: entries 0-0x58 (not 0x13) that func_003A01A0
- * offers, in the list of their group (func_00313CB0); list 11 from the table at 0x0041DD60, then
- * 0x65; the rest of each list is 100. Shows list 11. */
+/* The lists; the last one is shown first. */
+typedef enum { GROUP_NONE = -1, GROUP_FIRST, GROUP_LAST = 11, GROUPS } PickGroup;
 /* Appends entry `v` to list `g`. */
 static inline void picker_add(Picker *p, int g, int v)
 {
@@ -230,14 +229,21 @@ static inline void picker_add(Picker *p, int g, int v)
 
 #pragma push
 #pragma opt_unroll_loops on
+/* 0x003F90A0, 0x308 bytes, matching. Builds the lists: entries 0-0x58 (not 0x13) that func_003A01A0
+ * offers, in the list of their group (func_00313CB0); list 11 from the table at 0x0041DD60, then
+ * 0x65; the rest of each list is 100. Shows list 11. */
 void func_003F90A0(void)
 {
+    int n;
     int i;
-    Picker *p = PICKER();
-    u8 *other = PS2_LOADP(u8 *, (((u8 *)func_002FC2C0()) + 0x6AC));
-    int g;
+    PickGroup e;
+    u8 *other;
+    Picker *p;
     int *t;
+    int g;
 
+    p = PICKER();
+    other = PS2_LOADP(u8 *, (((u8 *)func_002FC2C0()) + 0x6AC));
     func_0011ED38(p->count, 0, 0x30);
     other[0x26] = 0;
     for (i = 0; i < 0x59; i++) {
@@ -248,12 +254,12 @@ void func_003F90A0(void)
         if (func_003A01A0(*t) != 0)
             picker_add(p, 11, *t);
     }
-    g = 11;
-    p->list[g][p->count[g]] = 0x65;
-    p->count[g]++;
+    e = GROUP_LAST;
+    p->list[e][p->count[e]] = 0x65;
+    p->count[e]++;
     for (g = 0; g < 12; g++)
-        for (i = p->count[g]; i < 10; i++)
-            p->list[g][i] = 100;
+        for (n = p->count[g]; n < 10; n++)
+            p->list[g][n] = 100;
     p->cursor = 0;
     p->shown = 0x0B;
     p->chosen = 0x0B;
