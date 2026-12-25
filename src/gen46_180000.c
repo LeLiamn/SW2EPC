@@ -1278,9 +1278,9 @@ void func_00202F60(u8 *param_1)
 
     int iVar5;
 
-    u32 uStack_10;
+    float uStack_10;
 
-    u32 uStack_8;
+    float uStack_8;
 
     u32 uVar11;
 
@@ -1664,11 +1664,11 @@ void func_00212380(int param_1, int *param_2, u8 *param_3)
 
         auVar9 = VF(2);
 
-        iStack_38 = auVar9.z;
+        iStack_38 = (int)sw2e_vu0_bits(auVar9.z);
 
-        iStack_3c = auVar9.y;
+        iStack_3c = (int)sw2e_vu0_bits(auVar9.y);
 
-        iStack_40 = auVar9.x;
+        iStack_40 = (int)sw2e_vu0_bits(auVar9.x);
 
         *(long long *)(param_3 + 0x30) =
 
@@ -1688,11 +1688,11 @@ void func_00212380(int param_1, int *param_2, u8 *param_3)
 
         auVar9 = VF(2);
 
-        iStack_58 = auVar9.z;
+        iStack_58 = (int)sw2e_vu0_bits(auVar9.z);
 
-        iStack_5c = auVar9.y;
+        iStack_5c = (int)sw2e_vu0_bits(auVar9.y);
 
-        iStack_60 = auVar9.x;
+        iStack_60 = (int)sw2e_vu0_bits(auVar9.x);
 
         fVar7 = (1.0f - fVar7) * 168.0f;
 
@@ -1758,9 +1758,9 @@ void func_00238AE0(u8 *param_1, int param_2)
 
     u8 * iVar3;
 
-    u32 uStack_10;
+    float uStack_10;
 
-    u32 uStack_8;
+    float uStack_8;
 
     u32 uVar1;
 
@@ -1954,9 +1954,9 @@ void func_002B3940(u8 *param_1)
 
     u8 * iVar1;
 
-    u32 uStack_10;
+    float uStack_10;
 
-    u32 uStack_8;
+    float uStack_8;
 
 
 
@@ -1968,7 +1968,7 @@ void func_002B3940(u8 *param_1)
 
     VU_LQ(1, &(*(u8 *)PS2_PTR((*(int *)PS2_PTR((*(int *)(param_1 + 8) + 0x14)) + 0x40)))); auVar5 = VF(1);
 
-    VU_LQ(2, &(*(u8 *)PS2_PTR((iVar1 + 0x40)))); auVar6 = VF(2);
+    VU_LQ(2, iVar1 + 0x40); auVar6 = VF(2);
 
     VF(3).x = VF(1).x - VF(2).x; VF(3).y = VF(1).y - VF(2).y; VF(3).z = VF(1).z - VF(2).z; VF(3).w = VF(1).w - VF(2).w;
 

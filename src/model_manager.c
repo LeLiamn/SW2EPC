@@ -76,7 +76,6 @@ extern ObjFile g_006AAAE0[0xD6][4];      /* per object: its texture file, id, me
 #define OF(f, i) SW2E_PGET(u8 *, (f)[i])
 extern TexSlot g_006AA9B0[0x12], g_006AA630[0x38];
 extern int g_006AAAD0[4];                /* texture memory used (two banks), next CLUT */
-extern u16 g_006AAADE;
 extern u16 g_006AAADC[];
 #ifdef SW2E_PC
 extern ps2ptr g_0045D300_a;                   /* the slots' colours (0xA0 each) */
@@ -87,33 +86,7 @@ extern u8 *g_0045D300;
 #define g_0045D300_a (*(ps2ptr *)&g_0045D300)
 #define g_0045D300_SET(v) (g_0045D300 = (v))
 #endif
-#ifdef SW2E_PC
-extern ps2ptr g_0045D308_a;
-#define g_0045D308 ((void *)PS2_PTR(g_0045D308_a))
-#define g_0045D308_SET(v) (g_0045D308_a = PS2_ADDR(v))
-#else
-extern void *g_0045D308;
-#define g_0045D308_a (*(ps2ptr *)&g_0045D308)
-#define g_0045D308_SET(v) (g_0045D308 = (v))
-#endif
-#ifdef SW2E_PC
-extern ps2ptr g_0045D310_a;
-#define g_0045D310 ((void *)PS2_PTR(g_0045D310_a))
-#define g_0045D310_SET(v) (g_0045D310_a = PS2_ADDR(v))
-#else
-extern void *g_0045D310;
-#define g_0045D310_a (*(ps2ptr *)&g_0045D310)
-#define g_0045D310_SET(v) (g_0045D310 = (v))
-#endif
-#ifdef SW2E_PC
-extern ps2ptr g_0045D318_a;
-#define g_0045D318 ((void *)PS2_PTR(g_0045D318_a))
-#define g_0045D318_SET(v) (g_0045D318_a = PS2_ADDR(v))
-#else
-extern void *g_0045D318;
-#define g_0045D318_a (*(ps2ptr *)&g_0045D318)
-#define g_0045D318_SET(v) (g_0045D318 = (v))
-#endif
+extern u64 g_0045D308, g_0045D310, g_0045D318;   /* TEX0 values: objects, item models, slot 0x3C */
 extern u8 g_006D2EC0[], g_006D2EF0[];
 extern u32 g_00669DB8[4];
 extern float g_0045CDA4, g_0045CDA8;
@@ -128,8 +101,8 @@ extern u8 g_006B2E80[0xB7][0x170], g_006AC940[0x10][0x170], g_006AE480[0x10][0x1
 void vu0_sincos(float a, float *s, float *c);    /* VU0 micro subroutine 0x20 */
 
 u16 func_001BE870(int k); u16 func_001BE890(int k); u32 func_001BE8B0(int k);
-u32 func_001BE8D0(int k); u32 func_001BE8F0(int k); u8 func_001BE910(int k);
-u8 func_001BE930(int k); ObjectDesc *func_001BE950(int k); u32 func_001BE970(int k);
+u32 func_001BE8D0(int k); u32 func_001BE8F0(int k); u32 func_001BE910(int k);
+u32 func_001BE930(int k); ObjectDesc *func_001BE950(int k); u32 func_001BE970(int k);
 int func_001BD180(int k, int alt, int a, int v);
 int func_001BD2C0(int k);
 int func_001BD5D0(int k);
@@ -170,8 +143,8 @@ void func_001BC8C0(void)
         g_00406740[k][3] = 1.0f;
     }
     f = func_001026D0(1, 0x570, 0, 1, 0, 0, g_00425E70, 0xF0);
-    g_0045D310_SET((void *)PS2_PTR(func_00107440(f, 0x2920, 0x3CE4)));
-    g_0045D318_SET((void *)PS2_PTR(func_00107440(f, 0x2920, 0x3CE0)));
+    g_0045D310 = func_00107440(f, 0x2920, 0x3CE4);
+    g_0045D318 = func_00107440(f, 0x2920, 0x3CE0);
     func_00102EC0(f);
     for (k = 0; k < 0x40; k++) {
         func_00147D20((unsigned int *)(g_006CDF50[k] + 0x10));
@@ -207,7 +180,7 @@ void func_001BC8C0(void)
     for (k = 0; k < 0xD6; k++)
         func_00148130(g_006C3590[k]);
     f = func_001026D0(1, 0x68E, 0, 1, 0, 0, g_00425E70, 0x12E);
-    g_0045D308_SET((void *)PS2_PTR(func_00107440(f, 0x2A20, 0x3ED0)));
+    g_0045D308 = func_00107440(f, 0x2A20, 0x3ED0);
     func_00102EC0(f);
     func_001BC540();
     for (k = 0; k < 0xD6; k++) {
@@ -332,49 +305,54 @@ int func_001BD180(int k, int alt, int a, int v)
     return 1;
 }
 
-/* Sets slot `slot` up from its loaded file with description `k`'s sizes and colours. */
-static inline void setup_slot(int k, int slot, int mode2)
-{
-    u8 *s = g_006CDF50[slot];
-    u32 *f = PS2_LOADP(u32 *, s);
-    u8 *col = g_0045D300 + k * 0xA0;
-    u32 *p;
+/* Part `x` (an offset with flags in its low bits) of file `f`. */
+#define PART(f, x) ((u8 *)(f) + ((x) & ~3))
 
-    if (mode2)
-        func_00147D30((unsigned int *)((u8 *)f + (f[1] & ~3u)), s + 0x10, 0x25A0, func_001BE8D0(k));
-    else
-        func_00147D30((unsigned int *)((u8 *)f + (f[1] & ~3u)), s + 0x10, func_001BE8B0(k), func_001BE8D0(k));
-    if (slot == 0x3C)
-        func_001482F0((unsigned int *)((u8 *)f + (f[2] & ~3u)), g_006D2EC0, (u64)(u32)PS2_ADDR(g_0045D318));
-    else
-        func_001482F0((unsigned int *)((u8 *)f + (f[2] & ~3u)), s + 0xB0, *(u64 *)(s + 0xA0));
-    p = f + 3;
-    func_00148420(s + 0xB0, col);
-    if (f[0] == 6) {
-        if (slot == 0x3C)
-            func_001482F0((unsigned int *)((u8 *)f + (*p & ~3u)), g_006D2EF0, (u64)(u32)PS2_ADDR(g_0045D318));
-        else
-            func_001482F0((unsigned int *)((u8 *)f + (*p & ~3u)), s + 0xE0, *(u64 *)(s + 0xA0));
-        p = f + 4;
-        func_001483F0(s + 0xE0, col[0x96], col[0x97], 0, 0, 0, 0);
-    }
-    if (func_001BE910(k) != 0) {
-        func_001477E0((unsigned int *)((u8 *)f + (*p & ~3u)), (unsigned int *)(s + 0x110));
-        p++;
-    }
-    if (func_001BE930(k) != 0) {
-        func_00147BD0((u8 *)f + (p[0] & ~3u), (unsigned char **)(s + 0x130));
-        func_00147BD0((u8 *)f + (p[1] & ~3u), (unsigned char **)(s + 0x140));
-    }
-    *(u32 *)(s + 4) = 1;
-}
-
-/* 0x001BD2C0, 0x27C bytes. Sets slot `k` up from its file: skeleton, meshes (slot 0x3C with the
+/* 0x001BD2C0, 0x27C bytes, matching. Sets slot `k` up from its file: skeleton, meshes (slot 0x3C with the
  * shadow textures), a second mesh for 6-part files, motions, extras. */
 int func_001BD2C0(int k)
 {
-    if (*(u32 *)(g_006CDF50[k] + 4) == 0 && func_001BD150(k) == 0)
-        setup_slot(k, k, g_00669DB8[0] == 2);
+    u8 *s;
+    int *p;
+    int *f;
+    u8 *col;
+    int n;
+
+    if (*(u32 *)SLOT_FILE_AT(k * 0x150) != 0)
+        return 1;
+    if (func_001BD150(k) != 0)
+        return 1;
+    s = g_006CDF50[k];
+    col = g_0045D300 + k * 0xA0;
+    f = PS2_LOADP(int *, s);
+    n = f[0];
+    if (g_00669DB8[0] == 2)
+        func_00147D30((unsigned int *)PART(f, f[1]), s + 0x10, 0x25A0, func_001BE8D0(k));
+    else
+        func_00147D30((unsigned int *)PART(f, f[1]), s + 0x10, func_001BE8B0(k), func_001BE8D0(k));
+    if (k == 0x3C)
+        func_001482F0((unsigned int *)PART(f, f[2]), s + 0xB0, g_0045D318);
+    else
+        func_001482F0((unsigned int *)PART(f, f[2]), s + 0xB0, *(u64 *)(s + 0xA0));
+    p = f + 3;
+    func_00148420(s + 0xB0, col);
+    if (n == 6) {
+        if (k == 0x3C)
+            func_001482F0((unsigned int *)PART(f, p[0]), s + 0xE0, g_0045D318);
+        else
+            func_001482F0((unsigned int *)PART(f, p[0]), s + 0xE0, *(u64 *)(s + 0xA0));
+        p++;
+        func_001483F0(s + 0xE0, col[0x96], col[0x97], 0, 0, 0, 0);
+    }
+    if (func_001BE910(k) != 0) {
+        func_001477E0((unsigned int *)PART(f, p[0]), (unsigned int *)(s + 0x110));
+        p++;
+    }
+    if (func_001BE930(k) != 0) {
+        func_00147BD0(PART(f, p[0]), (unsigned char **)(s + 0x130));
+        func_00147BD0(PART(f, p[1]), (unsigned char **)(s + 0x140));
+    }
+    *(u32 *)(s + 4) = 1;
     return 1;
 }
 
@@ -450,11 +428,39 @@ int func_001BD6D0(int k, int a)
 }
 #pragma pop
 
-/* 0x001BD7F0, 0x1C0 bytes. Sets slot `k` + `v` up from its file with slot `k`'s description. */
+/* 0x001BD7F0, 0x1C0 bytes, matching. Sets slot `k` + `v` up from its file with slot `k`'s description. */
 int func_001BD7F0(int k, int v)
 {
-    if (func_001BD150(k) == 0)
-        setup_slot(k, k + v, 0);
+    u8 *s;
+    int *p;
+    int *f;
+    u8 *col;
+    int n;
+
+    if (func_001BD150(k) != 0)
+        return 1;
+    s = g_006CDF50[k + v];
+    col = g_0045D300 + k * 0xA0;
+    f = PS2_LOADP(int *, s);
+    n = f[0];
+    func_00147D30((unsigned int *)PART(f, f[1]), s + 0x10, func_001BE8B0(k), func_001BE8D0(k));
+    func_001482F0((unsigned int *)PART(f, f[2]), s + 0xB0, *(u64 *)(s + 0xA0));
+    p = f + 3;
+    func_00148420(s + 0xB0, col);
+    if (n == 6) {
+        func_001482F0((unsigned int *)PART(f, p[0]), s + 0xE0, *(u64 *)(s + 0xA0));
+        p++;
+        func_001483F0(s + 0xE0, col[0x96], col[0x97], 0, 0, 0, 0);
+    }
+    if (func_001BE910(k) != 0) {
+        func_001477E0((unsigned int *)PART(f, p[0]), (unsigned int *)(s + 0x110));
+        p++;
+    }
+    if (func_001BE930(k) != 0) {
+        func_00147BD0(PART(f, p[0]), (unsigned char **)(s + 0x130));
+        func_00147BD0(PART(f, p[1]), (unsigned char **)(s + 0x140));
+    }
+    *(u32 *)(s + 4) = 1;
     return 1;
 }
 
@@ -489,68 +495,68 @@ int func_001BD9B0(int k, int a)
     return 1;
 }
 
-/* Uploads object `k`'s texture into texture slot list entry `e` (bank memory at `tbp`, CLUT
- * at `cbp`), counting the memory it takes. */
-static inline u64 upload_object(int k, TexSlot *e, ObjectDesc *d, int *used, int tbp, int cbp)
-{
-    ObjFile *f = g_006AAAE0[k];
-    u8 *img = OF(f, 0);
-    u64 t = func_00107420(img, 0, 0, *(u16 *)(img + 0x24), *(u16 *)(img + 0x26), tbp / 0x100,
-                          cbp / 0x100);
-    u16 h = *(u16 *)(img + 0x26);
-    int n;
+/* The object textures' memory: words used in the two banks, the next CLUT, whether half a small
+ * one is free, their number (0x006AAAD0). */
+typedef struct { int used[2]; int clut; short half; short count; } TexMem;
+#define TEX_MEM ((TexMem *)g_006AAAD0)
 
-    if (h < 0x40) {
-        if ((*g_006AAADC) == 1) {
-            (*g_006AAADC) = 0;
-            n = *(u16 *)(img + 0x24) * 0x60;
-        } else {
-            n = *(u16 *)(img + 0x24) * h / 2;
-            (*g_006AAADC)++;
-        }
-    } else {
-        n = *(u16 *)(img + 0x24) * h;
-    }
-    *used += n;
-    g_006AAAD0[2] += 0x400;
-    func_00103000(0);
-    func_00102EC0(img);
-    f[0] = 0;
-    func_00103000(1);
-    e->id = d->tex;
-    e->tex = t;
-    g_006AAADE++;
-    return t;
-}
-
-/* 0x001BDAE0, 0x2C4 bytes. Sets object `k` up: its texture uploaded into bank `bank` (or the
+/* 0x001BDAE0, 0x2C4 bytes, matching. Sets object `k` up: its texture uploaded into bank `bank` (or the
  * shared one; height `h` when given must match), its mesh opened with it and coloured. */
 int func_001BDAE0(int k, int h, int bank)
 {
-    u64 t = (u64)(u32)PS2_ADDR(g_0045D308);
+    TexMem *m;
+    u64 t;
+    ObjFile *f;
     ObjectDesc *d;
-    ObjFile *f = g_006AAAE0[k];
+    TexSlot *e;
+    u16 *img;
+    int at, clut;
+    int n;
 
-    if (*(u32 *)(g_006C3590[k] + 8) != 0)
+    m = TEX_MEM;
+    t = g_0045D308;
+    if ((OBJ_TEX_AT(k) ? 1 : 0) != 0)
         return 1;
+    f = g_006AAAE0[k];
     d = func_001BE950(k);
     if (d->tex != 0xFFFF) {
-        TexSlot *e = func_001BC7A0(d->tex);
-
-        if (e->id == 0xFFFF) {
-            u8 *img = OF(f, 0);
-
-            if (img == 0)
-                return 1;
-            if (h >= 0 && (h & 0xFFFF) != *(u16 *)(img + 0x26))
-                return 1;
-            if (g_00669DB8[0] == 4 && k == 0x6C)
-                *(u16 *)(img + 0x26) = 0x40;
-            t = upload_object(k, e, d, &g_006AAAD0[bank],
-                              bank == 0 ? g_006AAAD0[0] + 0x2AA000 : g_006AAAD0[1] + 0x2C2000,
-                              g_006AAAD0[2] + 0x2CA000);
-        } else {
+        e = func_001BC7A0(d->tex);
+        if (e->id != 0xFFFF) {
             t = e->tex;
+        } else {
+            if (OF(f, 0) == 0)
+                return 1;
+            if (bank == 0)
+                at = m->used[0] + 0x2AA000;
+            else
+                at = m->used[1] + 0x2C2000;
+            clut = m->clut + 0x2CA000;
+            img = (u16 *)(OF(f, 0) + 0x10);
+            if (h >= 0 && (h & 0xFFFF) != img[11])
+                return 1;
+            t = func_00107420(OF(f, 0), 0, 0, img[10], img[11], at / 0x100, clut / 0x100);
+            if (g_00669DB8[0] == 4 && k == 0x6C)
+                img[11] = 0x40;
+            if (img[11] < 0x40) {
+                if (m->half == 1) {
+                    n = img[10] * 0x60;
+                    m->half = 0;
+                } else {
+                    n = img[10] * img[11] / 2;
+                    m->half++;
+                }
+            } else {
+                n = img[10] * img[11];
+            }
+            m->used[bank] += n;
+            m->clut += 0x400;
+            func_00103000(0);
+            func_00102EC0(OF(f, 0));
+            f[0] = 0;
+            func_00103000(1);
+            e->id = d->tex;
+            e->tex = t;
+            m->count++;
         }
     }
     func_001482F0((unsigned int *)OF(f, 2), g_006C3590[k], t);
@@ -559,31 +565,59 @@ int func_001BDAE0(int k, int h, int bank)
     return 1;
 }
 
-/* 0x001BDDB0, 0x27C bytes. The same for mode 2 (one bank, its own list). */
+/* 0x001BDDB0, 0x27C bytes, matching. The same for mode 2 (one bank, its own list). */
 int func_001BDDB0(int k, int h)
 {
-    u64 t = (u64)(u32)PS2_ADDR(g_0045D308);
+    TexMem *m;
+    u64 t;
+    ObjFile *f;
     ObjectDesc *d;
-    ObjFile *f = g_006AAAE0[k];
+    TexSlot *e;
+    u16 *img;
+    int at, clut;
+    int n;
 
-    if (*(u32 *)(g_006C3590[k] + 8) != 0)
+    m = TEX_MEM;
+    t = g_0045D308;
+    if ((OBJ_TEX_AT(k) ? 1 : 0) != 0)
         return 1;
+    f = g_006AAAE0[k];
     d = func_001BE950(k);
     if (d->tex != 0xFFFF) {
-        TexSlot *e = func_001BC830(d->tex);
-
-        if (e->id == 0xFFFF) {
-            u8 *img = OF(f, 0);
-
-            if (img == 0)
-                return 1;
-            if (h >= 0 && (h & 0xFFFF) != *(u16 *)(img + 0x26))
-                return 1;
-            if (k == 0x2C)
-                (*g_006AAADC) = 0;
-            t = upload_object(k, e, d, &g_006AAAD0[0], g_006AAAD0[0] + 0x202000, g_006AAAD0[2] + 0x248000);
-        } else {
+        e = func_001BC830(d->tex);
+        if (e->id != 0xFFFF) {
             t = e->tex;
+        } else {
+            if (OF(f, 0) == 0)
+                return 1;
+            at = m->used[0] + 0x202000;
+            clut = m->clut + 0x248000;
+            img = (u16 *)(OF(f, 0) + 0x10);
+            if (h >= 0 && (h & 0xFFFF) != img[11])
+                return 1;
+            t = func_00107420(OF(f, 0), 0, 0, img[10], img[11], at / 0x100, clut / 0x100);
+            if (k == 0x2C)
+                m->half = 0;
+            if (img[11] < 0x40) {
+                if (m->half == 1) {
+                    n = img[10] * 0x60;
+                    m->half = 0;
+                } else {
+                    n = img[10] * img[11] / 2;
+                    m->half++;
+                }
+            } else {
+                n = img[10] * img[11];
+            }
+            m->used[0] += n;
+            m->clut += 0x400;
+            func_00103000(0);
+            func_00102EC0(OF(f, 0));
+            f[0] = 0;
+            func_00103000(1);
+            e->id = d->tex;
+            e->tex = t;
+            m->count++;
         }
     }
     func_001482F0((unsigned int *)OF(f, 2), g_006C3590[k], t);
@@ -795,13 +829,13 @@ u32 func_001BE8F0(int k)
 }
 
 /* 0x001BE910, 0x18 bytes, matching. */
-u8 func_001BE910(int k)
+u32 func_001BE910(int k)
 {
     return g_00406C50[k].motions;
 }
 
 /* 0x001BE930, 0x18 bytes, matching. */
-u8 func_001BE930(int k)
+u32 func_001BE930(int k)
 {
     return g_00406C50[k].extra;
 }

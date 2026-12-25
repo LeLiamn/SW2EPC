@@ -21,6 +21,10 @@ unsigned char func_002F47A0(unsigned int, int);
 void func_0029A1C0(int, int, int, int, unsigned char *, int, int, int *, int, int, int);
 #define SW2E_OWN_PROTO_func_00234B50   /* the original callers here see it this way */
 unsigned int func_00234B50(int);
+#define SW2E_OWN_PROTO_func_002C5160   /* the same: the float last, no last argument */
+void func_002C5160(char *, int, int, int, int, int, float);
+#define SW2E_OWN_PROTO_func_001A85D0   /* the same: the floats last */
+void func_001A85D0(int, int, int, int, int, int, int, float, float, float);
 #endif
 #define SW2E_FILE_BATTLE_MENU_DRAW_C
 #include "sw2e_mem.h"
@@ -30,8 +34,6 @@ unsigned int func_00234B50(int);
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
-
-#include "sw2e_draw.h"
 
 /* Flag bytes the original tests as one-bit fields (LSB first). */
 typedef struct {
@@ -57,7 +59,7 @@ typedef struct {
 extern WindowAnim g_00772320[34];
 extern u8 g_007725C8[];                   /* a gauge (func_002C5AC0 / func_002C5AE0) */
 #define G_7725C8 g_007725C8
-extern float g_007725E0;                  /* page 5's marker angle */
+extern float g_007725E0[];                 /* page 5's marker angle */
 extern u32 g_007725E4[];                 /* frames since the page opened (lines slide in) */
 extern int g_007725E8;                    /* the player of page 5 */
 extern int g_007725F4[];
@@ -198,450 +200,119 @@ int func_0027FE00(u32 side)
     return n;
 }
 
-/* 0x0027FE60, 0x10CC bytes. Sets up the windows of layer `layer` (a page, see scene_battle_menu.c): each
+/* Window record `r` slides from the rectangle a to b, its alpha from aa to ab, in n frames. */
+#define SLIDE(r, xa, ya, wa, ha, aa, xb, yb, wb, hb, ab, n)             \
+    do {                                                                \
+        (r).x0 = (xa);                                                  \
+        (r).y0 = (ya);                                                  \
+        (r).w0 = (wa);                                                  \
+        (r).h0 = (ha);                                                  \
+        (r).timer = 0;                                                  \
+        (r).alpha0 = (aa);                                              \
+        (r).x1 = (xb);                                                  \
+        (r).y1 = (yb);                                                  \
+        (r).w1 = (wb);                                                  \
+        (r).h1 = (hb);                                                  \
+        (r).alpha1 = (ab);                                              \
+        (r).frames = (n);                                               \
+    } while (0)
+
+/* 0x0027FE60, 0x10CC bytes, matching. Sets up the windows of layer `layer` (a page, see scene_battle_menu.c): each
  * record slides and fades from its first rectangle and alpha to its second; odd layers only
  * close (func_0028D5D0). */
 void func_0027FE60(int layer)
 {
+    int x;
+
     g_007725E4[0] = 0;
-    if (layer == 0x1a) {
-        g_007725F8[4].x0 = -0xB0;
-        g_007725F8[4].y0 = 0x4E;
-        g_007725F8[4].w0 = 0;
-        g_007725F8[4].h0 = 0;
-        g_007725F8[4].timer = 0;
-        g_007725F8[4].x1 = 8;
-        g_007725F8[4].alpha0 = 0x80;
-        g_007725F8[4].w1 = 0;
-        g_007725F8[4].y1 = 0x4E;
-        g_007725F8[4].alpha1 = 0x80;
-        g_007725F8[4].h1 = 0;
-        g_007725F8[4].frames = 0xA;
-        g_007725F8[5].x0 = 0x200;
-        g_007725F8[5].y0 = 0x38;
-        g_007725F8[5].x1 = 0xB8;
-        g_007725F8[5].w0 = 0;
-        g_007725F8[5].w1 = 0;
-        g_007725F8[5].h0 = 0;
-        g_007725F8[5].alpha1 = 0x80;
-        g_007725F8[5].timer = 0;
-        g_007725F8[5].alpha0 = 0x80;
-        g_007725F8[5].y1 = 0x38;
-        g_007725F8[5].h1 = 0;
-        g_007725F8[5].frames = 0xA;
-        g_00772320[12].x0 = 0x288;
-        g_00772320[12].y0 = 0x18;
-        g_00772320[12].y1 = 0x18;
-        g_00772320[12].w0 = 0x88;
-        g_00772320[12].alpha1 = 0x80;
-        g_00772320[12].h0 = 0x18;
-        g_00772320[12].timer = 0;
-        g_00772320[12].alpha0 = 0x80;
-        g_00772320[12].x1 = 0x1D8;
-        g_00772320[12].w1 = 0x88;
-        g_00772320[12].h1 = 0x18;
-        g_00772320[12].frames = 0xA;
-    }
-    else if (layer == 0x19) {
-        g_007725F8[3].x0 = 0x100;
-        g_007725F8[3].y0 = 0xCE;
-        g_007725F8[3].w0 = 0;
-        g_007725F8[3].h0 = 0;
-        g_007725F8[3].timer = 0;
-        g_007725F8[3].alpha0 = 0;
-        g_007725F8[3].x1 = 0x24;
-        g_007725F8[3].y1 = 0x58;
-        g_007725F8[3].w1 = 0x1B8;
-        g_007725F8[3].h1 = 0xEC;
-        g_007725F8[3].alpha1 = 0x80;
-        g_007725F8[3].frames = 0xA;
-    }
-    else if (layer == 0x18) {
-        func_002C5AC0(1.0f, g_007725C8, 0x40, 0x40, 0, 1);
-    }
-    else if (layer == 0x16) {
-        g_00772320[13].x0 = 0x200;
-        g_00772320[13].y0 = 0x34;
-        g_00772320[13].timer = 0;
-        g_00772320[13].w0 = 0xF0;
-        g_00772320[13].h0 = 0xE2;
-        g_00772320[13].alpha0 = 0x80;
-        g_00772320[13].x1 = 0x108;
-        g_00772320[13].y1 = 0x34;
-        g_00772320[13].h1 = 0xE2;
-        g_00772320[13].w1 = 0xF0;
-        g_00772320[13].alpha1 = 0x80;
-        g_00772320[13].frames = 0xA;
-        g_00772320[14].x0 = 0x302;
-        g_00772320[14].y0 = 0x118;
-        g_00772320[14].h0 = 0x8A;
-        g_00772320[14].w0 = 0xF0;
-        g_00772320[14].alpha0 = 0x80;
-        g_00772320[14].timer = 0;
-        g_00772320[14].x1 = 0x108;
-        g_00772320[14].y1 = 0x118;
-        g_00772320[14].w1 = 0xFA;
-        g_00772320[14].h1 = 0x8A;
-        g_00772320[14].alpha1 = 0x80;
-        g_00772320[14].frames = 0xA;
-    }
-    else if (layer == 0x15) {
-        g_00772320[2].x0 = 0x10;
-        if ((g_00669F60 & 2) != 0) {
-            g_00772320[2].x0 = 0x30;
+    switch (layer) {
+    case 0x0:
+        if (g_00669DB8 != 2) {
+            SLIDE(g_00772320[4], 0x258, 0x34, 0, 0, 0x80, 0x80, 0x34, 0, 0, 0x80, 0xA);
+            SLIDE(g_00772320[6], 0x200, 0x46, 0, 0, 0x80, 0xC4, 0x46, 0, 0, 0x80, 0xA);
+            SLIDE(g_007725F8[0], 0x258, 8, 0, 0, 0x80, 0xF0, 8, 0, 0, 0x80, 0xA);
+            SLIDE(g_007725F8[1], 0x258, 0x4C, 0, 0, 0x80, 0x140, 0x4C, 0, 0, 0x80, 0xA);
+            SLIDE(g_007725F8[2], 0x258, 0xA8, 0, 0, 0x80, 0x140, 0xA8, 0, 0, 0x80, 0xA);
         }
-        g_00772320[2].y0 = -0x18;
-        g_00772320[2].w0 = 0x80;
-        g_00772320[2].w1 = 0x80;
-        g_00772320[2].h0 = 0x18;
-        g_00772320[2].timer = 0;
-        g_00772320[2].alpha0 = 0x80;
-        g_00772320[2].y1 = 0x34;
-        g_00772320[2].h1 = 0x18;
-        g_00772320[2].alpha1 = 0x80;
-        g_00772320[2].frames = 0xA;
-        g_00772320[2].x1 = g_00772320[2].x0;
-    }
-    else if (layer == 0x14) {
-        g_00772320[1].x0 = 0x68;
-        g_00772320[1].y0 = -0x20;
-        g_00772320[1].w0 = 0xA8;
-        g_00772320[1].h0 = 0x20;
-        g_00772320[1].timer = 0;
-        g_00772320[1].alpha0 = 0x80;
-        g_00772320[1].x1 = 0x68;
-        g_00772320[1].y1 = 0x10;
-        g_00772320[1].w1 = 0xA8;
-        g_00772320[1].h1 = 0x20;
-        g_00772320[1].alpha1 = 0x80;
-        g_00772320[1].frames = 0xA;
-        g_00772320[12].y0 = 0x18;
-        g_00772320[12].x0 = 0x288;
-        g_00772320[12].w0 = 0x88;
-        g_00772320[12].h0 = 0x18;
-        g_00772320[12].y1 = 0x18;
-        g_00772320[12].timer = 0;
-        g_00772320[12].alpha0 = 0x80;
-        g_00772320[12].x1 = 0x1D8;
-        g_00772320[12].h1 = 0x18;
-        g_00772320[12].w1 = 0x88;
-        g_00772320[12].frames = 0xA;
-        g_00772320[12].alpha1 = 0x80;
-        g_00772320[33].x0 = -0xC8;
-        g_00772320[33].y0 = 0x50;
-        g_00772320[33].w0 = 0;
-        g_00772320[33].h0 = 0;
-        g_00772320[33].timer = 0;
-        g_00772320[33].alpha0 = 0x80;
-        g_00772320[33].x1 = 8;
-        g_00772320[33].y1 = 0x50;
-        g_00772320[33].w1 = 0;
-        g_00772320[33].h1 = 0;
-        g_00772320[33].alpha1 = 0x80;
-        g_00772320[33].frames = 0xA;
-    }
-    else if (layer == 0x13) {
+        SLIDE(g_00772320[0], 0x10, -0x28, 0xC8, 0x28, 0x80, 0x10, 0x10, 0xC8, 0x28, 0x80, 0xA);
+        SLIDE(g_00772320[3], 0x200, 0x4E, 0x60, 0, 0x80, 0x18A, 0x4E, 0x60, 0, 0x80, 0xA);
+        SLIDE(g_00772320[5], 0x200, 0x144, 0, 0, 0x80, 0xFC, 0x144, 0, 0, 0x80, 0xA);
+        SLIDE(g_00772320[8], 0x200, 0x4E, 0x100, 0xAC, 0x80, 0xF8, 0x4E, 0x100, 0xAC, 0x80, 0xA);
+        SLIDE(g_00772320[7], 0x200, 0xFC, 0x160, 0x34, 0x80, 0x98, 0xFC, 0x160, 0x34, 0x80, 0xA);
         func_002C5AC0(1.0f, g_007725C8, 0x40, 0x40, 0, 1);
-    }
-    else if (layer == 0x11) {
-        func_0028D5D0(0x1e);
-    }
-    else if (layer == 0xf) {
-        func_0028D5D0(0x1c);
-    }
-    else if (layer == 0xd) {
-        func_0028D5D0(0x1a);
-    }
-    else if (layer == 0xb) {
-        g_007725E0 = 0;
-        g_00772320[27].x0 = 0xF8;
-        g_00772320[27].w0 = 0;
-        g_00772320[27].y0 = 0x10E;
-        g_00772320[27].timer = 0;
-        g_00772320[27].h0 = 0;
-        g_00772320[27].alpha0 = 0x80;
-        g_00772320[27].x1 = 0x18;
-        g_00772320[27].y1 = 0xBC;
-        g_00772320[27].w1 = 0x1C0;
-        g_00772320[27].h1 = 0xA4;
-        g_00772320[27].alpha1 = 0x80;
-        g_00772320[27].frames = 0xA;
+        break;
+    case 0x1:
+        if (g_00669DB8 != 2) {
+            SLIDE(g_00772320[4], 0x258, 0x34, 0, 0, 0x80, 0x80, 0x34, 0, 0, 0x80, 0xA);
+            SLIDE(g_00772320[6], 0x200, 0x46, 0, 0, 0x80, 0xC4, 0x46, 0, 0, 0x80, 0xA);
+            SLIDE(g_007725F8[0], 0x258, 8, 0, 0, 0x80, 0xF0, 8, 0, 0, 0x80, 0xA);
+            SLIDE(g_007725F8[1], 0x258, 0x4C, 0, 0, 0x80, 0x140, 0x4C, 0, 0, 0x80, 0xA);
+            SLIDE(g_007725F8[2], 0x258, 0xA8, 0, 0, 0x80, 0x140, 0xA8, 0, 0, 0x80, 0xA);
+        }
+        SLIDE(g_00772320[5], 0x200, 0x144, 0, 0, 0x80, 0xFC, 0x144, 0, 0, 0x80, 0xA);
+        SLIDE(g_00772320[3], 0x200, 0x4E, 0x60, 0, 0x80, 0x18A, 0x4E, 0x60, 0, 0x80, 0xA);
+        SLIDE(g_00772320[8], 0x200, 0x4E, 0x100, 0xAC, 0x80, 0xF8, 0x4E, 0x100, 0xAC, 0x80, 0xA);
         func_002C5AC0(1.0f, g_007725C8, 0x40, 0x40, 0, 1);
-    }
-    else if (layer == 9) {
-        func_0028D5D0(0x18);
-    }
-    else if (layer == 7) {
-        g_00772320[26].x0 = 0x100;
-        g_00772320[26].y0 = 0x128;
-        g_00772320[26].w0 = 0;
-        g_00772320[26].h0 = 0;
-        g_00772320[26].timer = 0;
-        g_00772320[26].alpha0 = 0x80;
-        g_00772320[26].x1 = 0x20;
-        g_00772320[26].y1 = 0xF8;
-        g_00772320[26].w1 = 0x1C0;
-        g_00772320[26].h1 = 0x60;
-        g_00772320[26].alpha1 = 0x80;
-        g_00772320[26].frames = 0xA;
-        func_0028D5D0(0x16);
-    }
-    else if (layer == 5) {
+        break;
+    case 0x3:
+        SLIDE(g_00772320[13], 0x200, 0x4E, 0, 0, 0x80, 0xF4, 0x4E, 0x104, 0xFC, 0x80, 0xA);
+        break;
+    case 0x5:
         func_0028D5D0(0xc);
-        g_00772320[30].x0 = 0x200;
-        g_00772320[30].w0 = 0;
-        g_00772320[30].timer = 0;
-        g_00772320[30].y0 = 0x38;
-        g_00772320[30].alpha0 = 0x80;
-        g_00772320[30].h0 = 0;
-        g_00772320[30].x1 = 0x184;
-        g_00772320[30].y1 = 0x38;
-        g_00772320[30].w1 = 0;
-        g_00772320[30].alpha1 = 0x80;
-        g_00772320[30].frames = 0xA;
-        g_00772320[30].h1 = 0;
+        SLIDE(g_00772320[30], 0x200, 0x38, 0, 0, 0x80, 0x184, 0x38, 0, 0, 0x80, 0xA);
         func_002C5AC0(1.0f, g_007725C8, 0x40, 0x40, 0, 0);
         func_002C5AC0(1.0f, g_007725C8, 0x40, 0x40, 0, 1);
-    }
-    else if (layer == 3) {
-        g_00772320[13].x0 = 0x200;
-        g_00772320[13].w0 = 0;
-        g_00772320[13].y0 = 0x4E;
-        g_00772320[13].timer = 0;
-        g_00772320[13].h0 = 0;
-        g_00772320[13].alpha0 = 0x80;
-        g_00772320[13].x1 = 0xF4;
-        g_00772320[13].y1 = 0x4E;
-        g_00772320[13].w1 = 0x104;
-        g_00772320[13].h1 = 0xFC;
-        g_00772320[13].alpha1 = 0x80;
-        g_00772320[13].frames = 0xA;
-    }
-    else if (layer == 1) {
-        if (g_00669DB8 != 2) {
-            g_00772320[4].x0 = 0x258;
-            g_00772320[4].y0 = 0x34;
-            g_00772320[4].w0 = 0;
-            g_00772320[4].h0 = 0;
-            g_00772320[4].timer = 0;
-            g_00772320[4].alpha0 = 0x80;
-            g_00772320[4].x1 = 0x80;
-            g_00772320[4].y1 = 0x34;
-            g_00772320[4].w1 = 0;
-            g_00772320[4].h1 = 0;
-            g_00772320[4].alpha1 = 0x80;
-            g_00772320[4].frames = 0xA;
-            g_00772320[6].x0 = 0x200;
-            g_00772320[6].y0 = 0x46;
-            g_00772320[6].w0 = 0;
-            g_00772320[6].h0 = 0;
-            g_00772320[6].timer = 0;
-            g_00772320[6].alpha0 = 0x80;
-            g_00772320[6].x1 = 0xC4;
-            g_00772320[6].y1 = 0x46;
-            g_007725F8[0].w0 = 0;
-            g_00772320[6].w1 = 0;
-            g_007725F8[0].timer = 0;
-            g_00772320[6].h1 = 0;
-            g_00772320[6].alpha1 = 0x80;
-            g_00772320[6].frames = 0xA;
-            g_007725F8[0].x0 = 0x258;
-            g_007725F8[0].y0 = 8;
-            g_007725F8[0].h0 = 0;
-            g_007725F8[0].alpha0 = 0x80;
-            g_007725F8[0].x1 = 0xF0;
-            g_007725F8[0].y1 = 8;
-            g_007725F8[1].w0 = 0;
-            g_007725F8[0].w1 = 0;
-            g_007725F8[1].timer = 0;
-            g_007725F8[0].h1 = 0;
-            g_007725F8[0].alpha1 = 0x80;
-            g_007725F8[0].frames = 0xA;
-            g_007725F8[1].x0 = 0x258;
-            g_007725F8[1].y0 = 0x4C;
-            g_007725F8[1].h0 = 0;
-            g_007725F8[1].alpha0 = 0x80;
-            g_007725F8[1].x1 = 0x140;
-            g_007725F8[1].y1 = 0x4C;
-            g_007725F8[1].w1 = 0;
-            g_007725F8[1].h1 = 0;
-            g_007725F8[1].alpha1 = 0x80;
-            g_007725F8[1].frames = 0xA;
-            g_007725F8[2].x0 = 0x258;
-            g_007725F8[2].w0 = 0;
-            g_007725F8[2].y0 = 0xA8;
-            g_007725F8[2].timer = 0;
-            g_007725F8[2].h0 = 0;
-            g_007725F8[2].x1 = 0x140;
-            g_007725F8[2].alpha0 = 0x80;
-            g_007725F8[2].y1 = 0xA8;
-            g_007725F8[2].h1 = 0;
-            g_007725F8[2].w1 = 0;
-            g_007725F8[2].alpha1 = 0x80;
-            g_007725F8[2].frames = 0xA;
-        }
-        g_00772320[5].x0 = 0x200;
-        g_00772320[5].w0 = 0;
-        g_00772320[5].y0 = 0x144;
-        g_00772320[5].timer = 0;
-        g_00772320[5].h0 = 0;
-        g_00772320[5].alpha0 = 0x80;
-        g_00772320[5].x1 = 0xFC;
-        g_00772320[5].y1 = 0x144;
-        g_00772320[5].w1 = 0;
-        g_00772320[5].h1 = 0;
-        g_00772320[5].alpha1 = 0x80;
-        g_00772320[5].frames = 0xA;
-        g_00772320[3].x0 = 0x200;
-        g_00772320[3].y0 = 0x4E;
-        g_00772320[3].y1 = 0x4E;
-        g_00772320[3].w0 = 0x60;
-        g_00772320[3].h0 = 0;
-        g_00772320[3].timer = 0;
-        g_00772320[3].alpha0 = 0x80;
-        g_00772320[3].x1 = 0x18A;
-        g_00772320[3].w1 = 0x60;
-        g_00772320[3].h1 = 0;
-        g_00772320[3].alpha1 = 0x80;
-        g_00772320[3].frames = 0xA;
-        g_00772320[8].x0 = 0x200;
-        g_00772320[8].y0 = 0x4E;
-        g_00772320[8].timer = 0;
-        g_00772320[8].w0 = 0x100;
-        g_00772320[8].h0 = 0xAC;
-        g_00772320[8].alpha0 = 0x80;
-        g_00772320[8].x1 = 0xF8;
-        g_00772320[8].y1 = 0x4E;
-        g_00772320[8].w1 = 0x100;
-        g_00772320[8].h1 = 0xAC;
-        g_00772320[8].alpha1 = 0x80;
-        g_00772320[8].frames = 0xA;
+        break;
+    case 0x7:
+        SLIDE(g_00772320[26], 0x100, 0x128, 0, 0, 0x80, 0x20, 0xF8, 0x1C0, 0x60, 0x80, 0xA);
+        func_0028D5D0(0x16);
+        break;
+    case 0x9:
+        func_0028D5D0(0x18);
+        break;
+    case 0xB:
+        g_007725E0[0] = 0.0f;
+        SLIDE(g_00772320[27], 0xF8, 0x10E, 0, 0, 0x80, 0x18, 0xBC, 0x1C0, 0xA4, 0x80, 0xA);
         func_002C5AC0(1.0f, g_007725C8, 0x40, 0x40, 0, 1);
-    }
-    else if (layer == 0) {
-        if (g_00669DB8 != 2) {
-            g_00772320[4].x0 = 0x258;
-            g_00772320[4].y0 = 0x34;
-            g_00772320[4].w0 = 0;
-            g_00772320[4].h0 = 0;
-            g_00772320[4].timer = 0;
-            g_00772320[4].alpha0 = 0x80;
-            g_00772320[4].x1 = 0x80;
-            g_00772320[4].y1 = 0x34;
-            g_00772320[4].w1 = 0;
-            g_00772320[4].h1 = 0;
-            g_00772320[4].alpha1 = 0x80;
-            g_00772320[4].frames = 0xA;
-            g_00772320[6].x0 = 0x200;
-            g_00772320[6].y0 = 0x46;
-            g_00772320[6].w0 = 0;
-            g_00772320[6].h0 = 0;
-            g_00772320[6].timer = 0;
-            g_00772320[6].alpha0 = 0x80;
-            g_00772320[6].x1 = 0xC4;
-            g_00772320[6].y1 = 0x46;
-            g_007725F8[0].w0 = 0;
-            g_00772320[6].w1 = 0;
-            g_007725F8[0].timer = 0;
-            g_00772320[6].h1 = 0;
-            g_00772320[6].alpha1 = 0x80;
-            g_00772320[6].frames = 0xA;
-            g_007725F8[0].x0 = 0x258;
-            g_007725F8[0].y0 = 8;
-            g_007725F8[0].h0 = 0;
-            g_007725F8[0].alpha0 = 0x80;
-            g_007725F8[0].x1 = 0xF0;
-            g_007725F8[0].y1 = 8;
-            g_007725F8[1].w0 = 0;
-            g_007725F8[0].w1 = 0;
-            g_007725F8[1].timer = 0;
-            g_007725F8[0].h1 = 0;
-            g_007725F8[0].alpha1 = 0x80;
-            g_007725F8[0].frames = 0xA;
-            g_007725F8[1].x0 = 0x258;
-            g_007725F8[1].y0 = 0x4C;
-            g_007725F8[1].h0 = 0;
-            g_007725F8[1].alpha0 = 0x80;
-            g_007725F8[1].x1 = 0x140;
-            g_007725F8[1].y1 = 0x4C;
-            g_007725F8[1].w1 = 0;
-            g_007725F8[1].h1 = 0;
-            g_007725F8[1].alpha1 = 0x80;
-            g_007725F8[1].frames = 0xA;
-            g_007725F8[2].x0 = 0x258;
-            g_007725F8[2].w0 = 0;
-            g_007725F8[2].y0 = 0xA8;
-            g_007725F8[2].timer = 0;
-            g_007725F8[2].h0 = 0;
-            g_007725F8[2].x1 = 0x140;
-            g_007725F8[2].alpha0 = 0x80;
-            g_007725F8[2].y1 = 0xA8;
-            g_007725F8[2].h1 = 0;
-            g_007725F8[2].w1 = 0;
-            g_007725F8[2].alpha1 = 0x80;
-            g_007725F8[2].frames = 0xA;
-        }
-        g_00772320[0].x0 = 0x10;
-        g_00772320[0].y0 = -0x28;
-        g_00772320[0].w0 = 0xC8;
-        g_00772320[0].h0 = 0x28;
-        g_00772320[0].timer = 0;
-        g_00772320[0].alpha0 = 0x80;
-        g_00772320[3].y1 = 0x4E;
-        g_00772320[0].x1 = 0x10;
-        g_00772320[0].y1 = 0x10;
-        g_00772320[0].w1 = 0xC8;
-        g_00772320[0].h1 = 0x28;
-        g_00772320[0].alpha1 = 0x80;
-        g_00772320[0].frames = 0xA;
-        g_00772320[3].x0 = 0x200;
-        g_00772320[3].y0 = 0x4E;
-        g_00772320[3].w0 = 0x60;
-        g_00772320[3].h0 = 0;
-        g_00772320[3].timer = 0;
-        g_00772320[3].alpha0 = 0x80;
-        g_00772320[3].x1 = 0x18A;
-        g_00772320[3].w1 = 0x60;
-        g_00772320[3].h1 = 0;
-        g_00772320[3].alpha1 = 0x80;
-        g_00772320[3].frames = 0xA;
-        g_00772320[5].x0 = 0x200;
-        g_00772320[5].y1 = 0x144;
-        g_00772320[5].y0 = 0x144;
-        g_00772320[5].h1 = 0;
-        g_00772320[5].w0 = 0;
-        g_00772320[5].frames = 0xA;
-        g_00772320[5].h0 = 0;
-        g_00772320[5].timer = 0;
-        g_00772320[5].w1 = 0;
-        g_00772320[5].alpha0 = 0x80;
-        g_00772320[8].y0 = 0x4E;
-        g_00772320[5].x1 = 0xFC;
-        g_00772320[5].alpha1 = 0x80;
-        g_00772320[8].w0 = 0x100;
-        g_00772320[8].x0 = 0x200;
-        g_00772320[8].h0 = 0xAC;
-        g_00772320[8].timer = 0;
-        g_00772320[8].alpha0 = 0x80;
-        g_00772320[8].x1 = 0xF8;
-        g_00772320[8].y1 = 0x4E;
-        g_00772320[8].w1 = 0x100;
-        g_00772320[8].h1 = 0xAC;
-        g_00772320[8].alpha1 = 0x80;
-        g_00772320[8].frames = 0xA;
-        g_00772320[7].x0 = 0x200;
-        g_00772320[7].y0 = 0xFC;
-        g_00772320[7].y1 = 0xFC;
-        g_00772320[7].w0 = 0x160;
-        g_00772320[7].h1 = 0x34;
-        g_00772320[7].h0 = 0x34;
-        g_00772320[7].frames = 0xA;
-        g_00772320[7].timer = 0;
-        g_00772320[7].alpha0 = 0x80;
-        g_00772320[7].x1 = 0x98;
-        g_00772320[7].w1 = 0x160;
-        g_00772320[7].alpha1 = 0x80;
+        break;
+    case 0xD:
+        func_0028D5D0(0x1a);
+        break;
+    case 0xF:
+        func_0028D5D0(0x1c);
+        break;
+    case 0x11:
+        func_0028D5D0(0x1e);
+        break;
+    case 0x13:
         func_002C5AC0(1.0f, g_007725C8, 0x40, 0x40, 0, 1);
+        break;
+    case 0x14:
+        SLIDE(g_00772320[1], 0x68, -0x20, 0xA8, 0x20, 0x80, 0x68, 0x10, 0xA8, 0x20, 0x80, 0xA);
+        SLIDE(g_00772320[12], 0x288, 0x18, 0x88, 0x18, 0x80, 0x1D8, 0x18, 0x88, 0x18, 0x80, 0xA);
+        SLIDE(g_00772320[33], -0xC8, 0x50, 0, 0, 0x80, 8, 0x50, 0, 0, 0x80, 0xA);
+        break;
+    case 0x15:
+        x = 0x10;
+        if ((g_00669F60 & 2) != 0)
+            x += 0x20;
+        SLIDE(g_00772320[2], x, -0x18, 0x80, 0x18, 0x80, x, 0x34, 0x80, 0x18, 0x80, 0xA);
+        break;
+    case 0x16:
+        SLIDE(g_00772320[13], 0x200, 0x34, 0xF0, 0xE2, 0x80, 0x108, 0x34, 0xF0, 0xE2, 0x80, 0xA);
+        SLIDE(g_00772320[14], 0x302, 0x118, 0xF0, 0x8A, 0x80, 0x108, 0x118, 0xFA, 0x8A, 0x80, 0xA);
+        break;
+    case 0x18:
+        func_002C5AC0(1.0f, g_007725C8, 0x40, 0x40, 0, 1);
+        break;
+    case 0x19:
+        SLIDE(g_007725F8[3], 0x100, 0xCE, 0, 0, 0, 0x24, 0x58, 0x1B8, 0xEC, 0x80, 0xA);
+        break;
+    case 0x1A:
+        SLIDE(g_007725F8[4], -0xB0, 0x4E, 0, 0, 0x80, 8, 0x4E, 0, 0, 0x80, 0xA);
+        SLIDE(g_007725F8[5], 0x200, 0x38, 0, 0, 0x80, 0xB8, 0x38, 0, 0, 0x80, 0xA);
+        SLIDE(g_00772320[12], 0x288, 0x18, 0x88, 0x18, 0x80, 0x1D8, 0x18, 0x88, 0x18, 0x80, 0xA);
+        break;
     }
 }
 
@@ -669,57 +340,107 @@ void func_00280F30(void)
     func_00290F90((int *)(g_00411370));
 }
 
-/* Whether a menu line's icon is offered (inlined). */
-#define ICON_OFFERED(icon) ((icon) == 0x0E ? func_00230050() : (icon) == 5 ? func_00230010() : \
-                            (icon) == 0x0D ? func_0022FF90() : (icon) == 1 ? func_0022FF30() : 1)
-
-/* One menu line, sliding in from the left with the frames since the page opened (inlined). */
+#define ICON_BOX(line) g_00440450[(line)->icon]
+/* One menu line, sliding in from the left with the frames since the page opened. */
 static inline void draw_line(const MenuLine *line, int i, int bright, int offered, int arg)
 {
     u64 *p;
-    u32 grey = (u32)((bright ? 1.0f : 0.675f) * 128.0f) & 0xFF;
-    u32 alpha = offered ? 0x80 : 0x50;
-    float x = ((float)line->x + 160.0f) / 10.0f * (float)(g_007725E4[0] - i * 2) - 160.0f;
-    int icon = line->icon;
+    u8 grey = (bright ? 1.0f : 0.675f) * 128.0f;
+    u8 alpha = offered ? 0x80 : 0x50;
+    float x = -160.0f + (160.0f + (float)line->x) / 10.0f * (float)(g_007725E4[0] - i * 2);
+    int xi;
 
-    if ((float)line->x <= x)
-        x = (float)line->x;
+    xi = (int)((float)line->x > x ? x : (float)line->x);
     SPRITE_BEGIN(p, (*g_0068F0F8), 0x3F60);
     p[4] = GS_RGBAQ(grey, grey, grey, alpha);
-    p[5] = GS_UV(g_00440450[icon].u, g_00440450[icon].v);
-    p[7] = GS_UV(g_00440450[icon].u + g_00440450[icon].w - 1,
-                 g_00440450[icon].v + g_00440450[icon].h - 1);
-    p[6] = GS_XY((int)x, line->y);
-    p[8] = GS_XY((int)x + g_00440450[icon].w, line->y + g_00440450[icon].h);
+    p[5] = GS_UV(ICON_BOX(line).u, ICON_BOX(line).v);
+    p[7] = GS_UV(ICON_BOX(line).w - 1 + ICON_BOX(line).u, ICON_BOX(line).h - 1 + ICON_BOX(line).v);
+    p[6] = GS_XY(xi, line->y);
+    p[8] = GS_XY(xi + ICON_BOX(line).w, line->y + ICON_BOX(line).h);
     func_00105900((unsigned char *)(p), arg);
 }
 
-/* 0x00281090, 0x538 bytes. Draws `n` lines of a menu with the cursor's bar on line `cursor`. */
+/* 0x00281090, 0x538 bytes, matching. Draws `n` lines of a menu with the cursor's bar on line `cursor`. */
 void func_00281090(const MenuLine *lines, u8 n, u8 cursor, int arg)
 {
     int i;
+    int bright;
+    int offered;
 
     SET_BLEND(BLEND_NORMAL, arg);
-    func_002C65C0(-0x3C, lines[cursor].y - 2, 0x100, 0x1C, 0, func_002C5AE0(g_007725C8));
+    func_002C65C0(-0x3C, lines[cursor].y - 2, 0x100, 0x1C, 0, (u8)func_002C5AE0(g_007725C8));
     for (i = 0; i < n; i++) {
-        draw_line(lines, i, i == cursor, ICON_OFFERED(lines->icon), arg);
+        bright = i == cursor;
+        offered = 1;
+        switch (lines->icon) {
+        case 1:
+            offered = func_0022FF30();
+            break;
+        case 0xD:
+            offered = func_0022FF90();
+            break;
+        case 5:
+            offered = func_00230010();
+            break;
+        case 0xE:
+            offered = func_00230050();
+            break;
+        }
+        draw_line(lines, i, bright, offered, arg);
         lines++;
     }
 }
 
-/* 0x002815D0, 0x668 bytes. The same with the two players' cursors (two armies). */
+/* 0x002815D0, 0x668 bytes, matching. The same with the two players' cursors (two armies). */
 void func_002815D0(const MenuLine *lines, u8 n, const u8 *cursors, int arg, const int *ready)
 {
     int i;
+    int bright;
+    int offered;
+    u8 alpha;
+    u8 a;
 
     SET_BLEND(BLEND_NORMAL, arg);
-    i = func_002C5AE0(g_007725C8) & 0xFF;   /* the bars' alpha (i is set again by the loop) */
-    func_002C5C60(-0x3C, lines[cursors[0]].y - 2, 0x100, 0x1C, 0, 0x9E, lines[cursors[0]].y, 0, ready[0] != 0 ? 0 : i);
-    func_002C5C60(-0x3C, lines[cursors[1]].y - 2, 0x100, 0x1C, 1, 0xBE, lines[cursors[1]].y, 0, ready[1] != 0 ? 0 : i);
+    alpha = func_002C5AE0(g_007725C8);
+    a = ready[0] != 0 ? 0 : alpha;
+    func_002C5C60(-0x3C, lines[cursors[0]].y - 2, 0x100, 0x1C, 0, 0x9E, lines[cursors[0]].y, 0, (u8)a);
+    a = ready[1] != 0 ? 0 : alpha;
+    func_002C5C60(-0x3C, lines[cursors[1]].y - 2, 0x100, 0x1C, 1, 0xBE, lines[cursors[1]].y, 0, (u8)a);
     for (i = 0; i < n; i++) {
-        int bright = i == cursors[0] || i == cursors[1];
-
-        draw_line(lines, i, bright, ICON_OFFERED(lines->icon), arg);
+        switch (lines->icon) {
+        case 1:
+            bright = i == cursors[0];
+            if (!bright)
+                bright = i == cursors[1];
+            offered = func_0022FF30();
+            break;
+        case 0xD:
+            bright = i == cursors[0];
+            if (!bright)
+                bright = i == cursors[1];
+            offered = func_0022FF90();
+            break;
+        case 5:
+            bright = i == cursors[0];
+            if (!bright)
+                bright = i == cursors[1];
+            offered = func_00230010();
+            break;
+        case 0xE:
+            bright = i == cursors[0];
+            if (!bright)
+                bright = i == cursors[1];
+            offered = func_00230050();
+            break;
+        case 9:
+        default:
+            bright = i == cursors[0];
+            if (!bright)
+                bright = i == cursors[1];
+            offered = 1;
+            break;
+        }
+        draw_line(lines, i, bright, offered, arg);
         lines++;
     }
 }
@@ -815,35 +536,54 @@ void func_00282020(u8 *cursors, u8 *frame, u8 *grid, int *ready)
     func_00290770(pos[0], pos[1], 0, 0);
 }
 
+/* A text shrunk to the width `w`, and a gauge (0 to 1). */
+#ifdef SW2E_PC
+#define LONG_TEXT(text, x, y, w, a) func_002C5160(16.0f, (char *)(text), (x), (y), (w), (a), 0, 0)
+#define GAUGE(v, x, y, colour, w, a)                                    \
+    func_001A85D0((v), 0.0f, 1.0f, (x), (y), 0, (colour), 0, (w), (a))
+#else
+#define LONG_TEXT(text, x, y, w, a) func_002C5160((char *)(text), (x), (y), (w), (a), 0, 16.0f)
+#define GAUGE(v, x, y, colour, w, a)                                    \
+    func_001A85D0((x), (y), 0, (colour), 0, (w), (a), (v), 0.0f, 1.0f)
+#endif
+
+/* Page 1's tables: the icons and stats shown, and their heights. */
+typedef struct { int v[10]; } Ten;
+typedef struct { int v[5]; } Five;
+typedef struct { u8 v[20]; } WeaponRecord;       /* a weapon of the inventory (+0 its kind) */
 extern int g_00411000[10], g_00411030[5], g_00411050[10], g_00411080[5];
 extern const char *g_0042DC10[];          /* weapon kind names ("Cross Spear", ...) */
+extern const char *g_0042DF00[];          /* item names */
+extern const u8 g_00426620[];             /* a table block: +0x1D07 the items' levels (2 bytes each) */
 extern const char g_00440540[];           /* "%d"? */
-void func_002C7310(int x, int y, int z, int w, int h, int alpha, int a);
-int func_002CAA90(u32 officer, int a);
+extern int g_0056CCA4_c[4];               /* the font's colours, seen apart */
 void func_00120928(char *to, const char *from);
+/* The item shown under the weapon: 0x10, none (nothing here sets another one). */
+typedef enum { ITEM_FIRST, ITEM_NONE = 0x10 } ShownItem;
 
-/* 0x002821F0, 0x890 bytes. Page 1, the officer: window frame, then (unless `hidden`) name,
+/* 0x002821F0, 0x890 bytes, matching. Page 1, the officer: window frame, then (unless `hidden`) name,
  * portrait, ten stat icons, level and experience, the weapon kind and five values. */
 void func_002821F0(int x, int y, int w, int h, int a, int player, int hidden)
 {
+    Ten icons;
+    Five stats;
+    Ten icon_y;
+    Five stat_y;
+    WeaponRecord weapon;
     char text[128];
-    u8 weapon[20];
-    int icons[10], stats[5], icon_y[10], stat_y[5];
+    ShownItem item;
     u32 officer;
-    int i, colour;
-    u64 *portrait;
-    u32 kind;
-    u8 *src;
+    int i, colour, exp;
+    int shown;
+    u8 level, kind;
+    u8 *portrait;
 
-    for (i = 0; i < 10; i++)
-        icons[i] = g_00411000[i];
-    for (i = 0; i < 5; i++)
-        stats[i] = g_00411030[i];
-    for (i = 0; i < 10; i++)
-        icon_y[i] = g_00411050[i];
-    for (i = 0; i < 5; i++)
-        stat_y[i] = g_00411080[i];
+    icons = *(Ten *)g_00411000;
+    stats = *(Five *)g_00411030;
+    icon_y = *(Ten *)g_00411050;
+    stat_y = *(Five *)g_00411080;
     officer = PLAYER_OFFICER(player);
+    item = ITEM_NONE;
     func_002C7310(x, y, 0, w, h, 0x80, a);
     if (hidden != 0)
         return;
@@ -852,56 +592,56 @@ void func_002821F0(int x, int y, int w, int h, int a, int player, int hidden)
     func_00146270((const unsigned char *)(func_0019B280(text, officer)), x + 0x10, y + 0x16, a, 0);
     FONT_SIZE(16.0f);
     FONT_COLOUR(5);
-    portrait = (u64 *)(func_001A93A0(x + 0x10, y + 0x2E, 0, 0x3C, 0x44, 0x80, 0, 1));
-    func_001A9B30((unsigned char *)(portrait), func_002C5C10(officer), 1);
-    func_001AA2C0((unsigned char *)(portrait), 0);
+    portrait = (u8 *)func_001A93A0(x + 0x10, y + 0x2E, 0, 0x3C, 0x44, 0x80, 0, 1);
+    func_001A9B30(portrait, (u8)func_002C5C10(officer), 1);
+    func_001AA2C0(portrait, 0);
     for (i = 0; i < 10; i++)
-        func_002D67E0(icons[i], x + 0x50, y + icon_y[i], 0, a, 0x80);
+        func_002D67E0(icons.v[i], x + 0x50, y + icon_y.v[i], 0, a, 0x80);
     func_002F39F0(officer);
     func_002F4C40(officer);
     func_002F4DD0(officer);
     func_002F4F60(officer);
-    {
-        char level = func_002F41E0(officer);
-        int exp = func_002F34E0(officer);
-
-        colour = func_002CAA90(officer, 9) == 0 ? 6 : 1;
-        func_001204B0(text, g_00440540, level + 1);
-        FONT_SIZE(14.0f);
-        FONT_COLOUR(colour);
-        func_00146270((const unsigned char *)(text), x + 0x94, y + 0x2E, a, 0);
-        FONT_SIZE(16.0f);
-        FONT_COLOUR(5);
-        colour = func_002CAA90(officer, 8) == 0 ? 6 : 1;
-        func_001204B0(text, g_00440540, exp);
-        FONT_SIZE(14.0f);
-        FONT_COLOUR(colour);
-        func_00146270((const unsigned char *)(text), x + 0x94, y + 0x40, a, 0);
-        FONT_SIZE(16.0f);
-        FONT_COLOUR(5);
-        func_001204B0(text, g_00440540, exp);
-    }
+    level = (u8)func_002F41E0(officer) + 1;
+    exp = func_002F34E0(officer);
+    colour = func_002CAA90(officer, 9) != 0 ? 1 : 6;
+    func_001204B0(text, g_00440540, level);
+    FONT_COLOUR(colour);
+    FONT_SIZE(14.0f);
+    func_00146270((const unsigned char *)(text), x + 0x94, y + 0x2E, a, 0);
+    FONT_SIZE(16.0f);
+    FONT_COLOUR(5);
+    colour = func_002CAA90(officer, 8) != 0 ? 1 : 6;
+    func_001204B0(text, g_00440540, exp);
+    FONT_COLOUR(colour);
+    FONT_SIZE(14.0f);
+    func_00146270((const unsigned char *)(text), x + 0x94, y + 0x40, a, 0);
+    FONT_SIZE(16.0f);
+    FONT_COLOUR(5);
+    func_001204B0(text, g_00440540, exp);
     func_00120928(text, func_0019B340(officer));
-    FONT_COLOUR(6);
-    FONT_SIZE(16.0f);
-    func_00146270((const unsigned char *)(text), x + 0x94, y + 0x5C, a, 0);
-    FONT_SIZE(16.0f);
-    FONT_COLOUR(5);
+    DRAW_TEXT(text, x + 0x94, y + 0x5C, a);
     func_002CA490(x + 0x40, y + 0xBB, 0, 0xC4, 8, 0x80, a);
-    src = func_0035DEC0(officer, func_002F5730(officer));
-    for (i = 0; i < 20; i++)
-        weapon[i] = src[i];
-    kind = weapon[0] == 0x78 ? 3 : weapon[0] & 3;
-    if (kind < 3) {
-        DRAW_TEXT(g_0042DC10[weapon[0]], x + 0x94, y + 0xC0, a);
+    weapon = *(WeaponRecord *)func_0035DEC0(officer, (u8)func_002F5730(officer));
+    shown = weapon.v[0];
+    kind = shown == 0x78 ? 3 : shown % 4;
+    if (kind >= 3) {
+        LONG_TEXT(g_0042DC10[shown], x + 0x94, y + 0xC0, 0x70, a);
     } else {
-        func_002C5160(16.0f, (char *)g_0042DC10[weapon[0]], x + 0x94, y + 0xC0, 0x70, a, 0,
-                      0);   /* t2: not set by the original */
+        DRAW_TEXT(g_0042DC10[shown], x + 0x94, y + 0xC0, a);
     }
-    FONT_COLOUR(5);
+    if (item < ITEM_NONE && g_00669DB8 != 2) {
+        if (*(u8 *)(g_00426620 + item * 2 + 0x1D07) >= 4) {
+            LONG_TEXT(g_0042DF00[item], x + 0x94, y + 0xE4, 0x70, a);
+        } else {
+            DRAW_TEXT(g_0042DF00[item], x + 0x94, y + 0xE4, a);
+        }
+    }
+    g_0056CCA4_c[0] = 5;
+    g_0056CCA4_c[1] = 5;
+    g_0056CCA4_c[2] = 5;
+    g_0056CCA4_c[3] = 5;
     for (i = 5; i < 10; i++)
-        func_001A85D0(func_002CA730(officer, stats[i - 5]), 0, 1.0f, x + 0x94, y + stat_y[i - 5],
-                      0, i, 0, 0x60, a);
+        GAUGE(func_002CA730(officer, stats.v[i - 5]), x + 0x94, y + stat_y.v[i - 5], i, 0x60, a);
 }
 
 /* 0x00282A80, 0x78 bytes, matching. Page 1's drawer. */
@@ -1158,11 +898,11 @@ void func_00283FD0(int x, int y, int z, int w, int h, int blend, int a, u8 **rec
                 base[3][1] = pos[1];
                 base[3][2] = pos[2];
                 base[3][3] = pos[3];
-                vu0_rotate(m, base, g_007725E0);       /* (VU0) turned by the angle */
+                vu0_rotate(m, base, g_007725E0[0]);       /* (VU0) turned by the angle */
                 for (i = 0; i < 4; i++)
                     m[3][i] += pos[i];
                 func_001FCAA0(7, PS2_ADDR(m));
-                g_007725E0 += 0.05f;
+                g_007725E0[0] += 0.05f;
             }
         }
         func_002C99F0(x + 8, y + 0x38, 0, 0x1A0, 0x34, 0x80, blend);

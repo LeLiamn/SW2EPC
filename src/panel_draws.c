@@ -10,6 +10,30 @@
 
 #define SW2E_FILE_PANEL_DRAWS_C
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+/* The original callers set the floats up last (the callee's real order). */
+#define SW2E_OWN_PROTO_func_001A8EB0
+void func_001A8EB0(int, int, int, int, int, int, int, int, unsigned char, unsigned char, float, float, float, float);
+#define SW2E_OWN_PROTO_func_002C4F40
+void func_002C4F40(char *, int, int, int, int, int, float);
+#define VALUE_TEXT(size, ...) func_002C4F40(__VA_ARGS__, size)
+#define SW2E_OWN_PROTO_func_002C5160   /* (and no last argument) */
+void func_002C5160(char *, int, int, int, int, int, float);
+#define SPACED_TEXT(size, ...) func_002C5160(__VA_ARGS__, size)
+#define SW2E_OWN_PROTO_func_003D4080   /* an alpha byte */
+void func_003D4080(int, int, int, int, int, unsigned char, int);
+#define SW2E_OWN_PROTO_func_003D4600   /* the original calls here pass a pointer */
+void func_003D4600(int, int, int, int, int, unsigned char *);
+#define CURSOR_BOX func_003D4600
+#define SW2E_OWN_PROTO_func_003E3470   /* no byte masks */
+void func_003E3470(int, int, int, int, int, int, int, int, int, int);
+#define VALUE_BAR(a, b, c, d, ...) func_001A8EB0(__VA_ARGS__, a, b, c, d)
+#else
+#define VALUE_BAR func_001A8EB0
+#define CURSOR_BOX(x, y, w, h, layer, p) func_003D4600(x, y, w, h, layer, PS2_ADDR(p))
+#define VALUE_TEXT func_002C4F40
+#define SPACED_TEXT(size, ...) func_002C5160(size, __VA_ARGS__, 0)
+#endif
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -18,33 +42,10 @@ typedef unsigned int u32;
 
 int func_001204B0(char *to, const char *f, ...);   /* sprintf */
 
-/* Message strings of the officer creation screen (table of PS2 string addresses). */
-#define EDIT_MSG(i) ((const char *)PS2_PTR(*(u32 *)PS2_PTR(0x0043C120 + (i) * 4)))
-/* Weapon kind names ("Cross Spear", ...). */
-#define WEAPON_NAME(i) ((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0042DC10 + (i) * 4)))
-/* Font colour bytes (r, g, b, a) and the font size ints / scale floats. */
-#define FONT_RGBA(i) (*(u8 *)PS2_PTR(0x0056CCC8 + (i)))
-#define FONT_SIZE(i) (*(int *)PS2_PTR(0x0056CCA4 + (i) * 4))
-#define FONT_SCALE(i) (*(float *)PS2_PTR(0x0056CCC0 + (i) * 4))
-/* Sprite bank of the frames (small data 0x0045D838 holds its PS2 address). */
-#define FRAME_BANK() ((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D838)))
-
 /* First byte of a two-byte (Shift-JIS like) character. */
-static int is_lead_byte(int c)
+static inline int is_lead_byte(int c)
 {
     return (c >= 0x80 && c < 0xA0) || (c >= 0xE0 && c < 0xF0) || (c >= 0xFA && c < 0xFD);
-}
-
-/* Copies 9 (a, b) int pairs of a table in game data. */
-static void copy_pairs(int (*d)[2], u32 addr)
-{
-    const int *s = (const int *)PS2_PTR(addr);
-    int k;
-
-    for (k = 0; k < 9; k++) {
-        d[k][0] = s[k * 2];
-        d[k][1] = s[k * 2 + 1];
-    }
 }
 
 /* 0x003D4500, 0xF4 bytes, matching. Draws part (u, v, uw, vh) of image 0x2A of the creation screen's
@@ -60,89 +61,105 @@ void func_003D4500(int x, int y, int w, int h, int u, int v, int uw, int vh, int
     func_001ABEA0(func_00376810(), 0x2A, x, y, 0, w, h, u, v, uw, vh, alpha, layer + 1, 0);
 }
 
-/* 0x003D5080, 0x43C bytes. Name entry page of the officer creation screen: the window, the
+extern u32 g_0043C120[];                /* message strings of the creation screen */
+extern u32 g_0045C478[];                /* the character grid's text */
+extern u8 g_0056CCC8[];                 /* the font's colour bytes */
+#define TEXT_ALPHA(a) (g_0056CCC8[0] = (a), g_0056CCC8[1] = (a), g_0056CCC8[2] = (a), g_0056CCC8[3] = (a))
+#define MSG(i) ((char *)PS2_PTR(g_0043C120[i]))
+static inline int no_letter(u8 c)
+{
+    return is_lead_byte(c) || c == 0x40 || c == 0;
+}
+static inline u8 *first_name(u8 *st, int k)
+{
+    u8 *names = st + 0x404;
+
+    return k == 1 ? names + 1 : names + 10;
+}
+
+/* 0x003D5080, 0x43C bytes, matching. Name entry page of the officer creation screen: the window, the
  * title image, the 6 x 17 character grid with the cursor box, and the help message. Outside
  * state 3 only the empty window and message 0x187 are drawn. */
-void func_003D5080(int x, int y, int w, int h, int alpha)
+void func_003D5080(int x, int y, int w, int h, u8 alpha)
 {
-    u8 *st = func_003766C0();
-    int no_cursor = 0;
-    int msg = 0;            /* the original leaves it unset when the mode is not 0 or 1 */
-    int cx = 0, cy = 0, cw = 0, ch = 0;
+    u8 buf[4];
+    int r;
+    int px;
+    int py;
+    u8 *base;
+    int c;
+    u8 *st;
+    int no_cursor;
+    int cx;
+    u32 cw;
+    int cy;
+    u32 ch;
+    int msg;
     const u8 *chars;
-    int r, c, row_y, col_x, id;
-    u8 buf[2];
+    u8 code;
 
+    base = func_003766C0();
+    st = base;
+    no_cursor = 0;
+#ifdef SW2E_PC
+    msg = cx = cy = cw = ch = 0;        /* the original leaves them unset in some states */
+#endif
     if (*(int *)(st + 0x9A4) != 3) {
-        func_003D4080(x, y, 0, w, h, (alpha & 0xFF) >> 1, 1);
-        func_001A7DC0(EDIT_MSG(0x187), 0x80, 1);
+        func_003D4080(x, y, 0, w, h, (u8)alpha / 2u, 1);
+        func_001A7DC0(MSG(0x187), 0x80, 1);
         return;
     }
-
-    if (*(int *)st != 1) {
-        if (*(int *)st != 0) {
-            func_001A7DC0(EDIT_MSG(msg), 0x80, 1);
-            return;
-        }
+    switch (*(int *)st) {
+    case 0:
         no_cursor = 1;
-        alpha = (alpha & 0xFF) >> 1;
+        alpha = (u8)((alpha & 0xFFu) >> 1);
         msg = *(int *)(st + 8) == 2 ? 0x188 : 0x187;
-    }
-
-    func_003D4080(x, y, 0, 0x1F8, 0x98, alpha, 1);
-    id = *(int *)st == 1 ? 0x29 : 0x28;
-    func_001ABEA0(func_00376810(), id, x + 0x2C, y + 0x71, 0, 0x50, 0x18, 0, 0x60, 0x50, 0x18,
-                  alpha & 0xFF, 1, 0);
-
-    if (*(int *)(st + 0xC) == 0) {
-        /* cursor on the "done" button? */
-        cy = y + 0x71 - 8;
-        cx = x + 0x2C - 8;
-        cw = 0x60;
-        ch = 0x28;
-    }
-
-    chars = (const u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045C478));
-    row_y = y + 0x11;
-    for (r = 0; r < 6; r++, row_y += 0x14) {
-        col_x = x + 0x99;
-        for (c = 0; c < 0x11; c++) {
-            int code = chars[r * 0x11 + c];
-
-            if (is_lead_byte(code) || code == 0x40 || code == 0) {
-                col_x += 0x10;
-                continue;
-            }
-            FONT_RGBA(0) = (u8)alpha;
-            FONT_RGBA(1) = (u8)alpha;
-            FONT_RGBA(2) = (u8)alpha;
-            FONT_RGBA(3) = (u8)alpha;
-            buf[0] = (u8)code;
-            buf[1] = 0;
-            func_002C4F40(16.0f, (char *)buf, col_x + 2, row_y, 1, 0, 6);
-            FONT_RGBA(0) = 0x80;
-            FONT_RGBA(1) = 0x80;
-            FONT_RGBA(2) = 0x80;
-            FONT_RGBA(3) = 0x80;
-            if (*(int *)(st + 0xC) - 1 == c && *(int *)(st + 0x10) == r) {
-                cy = row_y - 8;
-                cw = 0x20;
-                cx = col_x - 8;
-                ch = 0x20;
-            }
-            col_x += 0x16;
+    case 1:
+        func_003D4080(x, y, 0, 0x1F8, 0x98, alpha, 1);
+        px = x + 0x2C;
+        py = y + 0x71;
+        r = *(int *)st == 1 ? 0x29 : 0x28;
+        func_001ABEA0(func_00376810(), r, px, py, 0, 0x50, 0x18, 0, 0x60, 0x50, 0x18,
+                      alpha & 0xFF, 1, 0);
+        if (*(int *)(st + 0xC) == 0) {
+            cx = px - 8;
+            cy = py - 8;
+            cw = 0x60;
+            ch = 0x28;
         }
+        chars = (const u8 *)PS2_PTR(g_0045C478[0]);
+        py = y + 0x11;
+        px = x + 0x99;
+        for (r = 0; r < 6; r++) {
+            for (c = 0; c < 0x11; c++) {
+                code = chars[r * 0x11 + c];
+                if (no_letter(code)) {
+                    px += 0x10;
+                } else {
+                    TEXT_ALPHA(alpha);
+                    buf[0] = code;
+                    buf[1] = 0;
+                    VALUE_TEXT(16.0f, (char *)buf, px + 2, py, 1, 0, 6);
+                    TEXT_ALPHA(0x80);
+                    if (*(int *)(st + 0xC) - 1 == c && *(int *)(st + 0x10) == r) {
+                        cx = px - 8;
+                        cy = py - 8;
+                        cw = 0x20;
+                        ch = 0x20;
+                    }
+                    px += 0x16;
+                }
+            }
+            px = x + 0x99;
+            py += 0x14;
+        }
+        if (!no_cursor)
+            CURSOR_BOX(cx, cy, cw, ch, 1, st + 0x98C);
+        if (*(int *)st == 1)
+            msg = func_00147070(first_name(st, st[0x21])) > 0 ? 0x18A : 0x189;
+        break;
     }
-
-    if (!no_cursor)
-        func_003D4600(cx, cy, cw, ch, 1, PS2_ADDR(st + 0x98C));
-
-    if (*(int *)st == 1) {
-        u8 *name = st + 0x404 + (st[0x21] == 1 ? 1 : 10);
-
-        msg = func_00147070(name) > 0 ? 0x18A : 0x189;
-    }
-    func_001A7DC0(EDIT_MSG(msg), 0x80, 1);
+    func_001A7DC0(MSG(msg), 0x80, 1);
 }
 
 /* 0x003D54C0, 0x430 bytes. The two name boxes of the officer creation screen (sliding boxes at
@@ -195,7 +212,7 @@ void func_003D54C0(void)
                 } else {
                     buf[1] = 0;
                 }
-                func_002C4F40(16.0f, (char *)buf, px + 2, y + 4, 1, 0, 6);
+                VALUE_TEXT(16.0f, (char *)buf, px + 2, y + 4, 1, 0, 6);
             } else {
                 func_003D43D0(px, y + 0x10, 0, 0x10, al, 1);
             }
@@ -203,8 +220,8 @@ void func_003D54C0(void)
     }
 
     if (*(int *)st == 1 && *(int *)(st + 0x9A4) == 3)
-        func_003D4600(st[0x22 + sel] * 0x10 + 0x4C, sel * 0x18 + 0x44, 0x20, 0x20, 1,
-                      PS2_ADDR(st + 0x974));
+        CURSOR_BOX(st[0x22 + sel] * 0x10 + 0x4C, sel * 0x18 + 0x44, 0x20, 0x20, 1,
+                      st + 0x974);
 
     func_001AE550(1.0f, st + 0xA10, xy, &al, 0);
     if (sel == 2 && *(int *)(st + 0x9A4) == 3) {
@@ -217,50 +234,57 @@ void func_003D54C0(void)
     }
 }
 
-/* 0x003D6510, 0x2D8 bytes. Button list of the officer creation screen's sub pages (sliding
+/* 0x003D6510, 0x2D8 bytes, matching. Button list of the officer creation screen's sub pages (sliding
  * boxes at +0xAB0, selection +0x4C): 4 buttons from the (image, row) table 0x0041CDC0 or
  * 0x0041CDA0 depending on the page state +0x41C. */
 void func_003D6510(void)
 {
     u8 *st = func_003766C0();
-    int state = *(int *)(st + 0x41C);
-    const int *list = 0;
-    int count = 0;          /* the original leaves it unset for other states */
-    int sel, k;
-    short xy[4];                        /* (func_001AE550 writes a whole rectangle) */
+    int *cur = (int *)(st + 0x4C);
     u8 al;
+    short xy[4];                        /* (func_001AE550 writes a whole rectangle) */
+    int a[4][2] = {{38, 1}, {38, 2}, {38, 3}, {38, 4}};
+    int b[4][2] = {{15, 0}, {15, 1}, {15, 4}, {38, 0}};
+    int y;
+    int sel;
+    int k;
+    int (*list)[2];
+    int count;
+    int id;
+    int row;
+    int x;
 
-    switch (state) {
-    case 0x30:
-    case 0x21:
-    case 0x20:
-    case 0x1F:
-    case 0x1E:
-    case 0x1D:
-    case 0x1C:
-    case 0x35:
-    case 0x34:
-    case 0x33:
-        list = (const int *)PS2_PTR(0x0041CDC0);
+#ifdef SW2E_PC
+    count = 0;                          /* the original leaves it unset for other states */
+#endif
+    switch (*(int *)(st + 0x41C)) {
+    case 0x36:
+    case 0x37:
+    case 0x38:
+        list = a;
         count = 4;
         break;
-    case 0x38:
-    case 0x37:
-    case 0x36:
-        list = (const int *)PS2_PTR(0x0041CDA0);
+    case 0x33:
+    case 0x34:
+    case 0x35:
+    case 0x1C:
+    case 0x1D:
+    case 0x1E:
+    case 0x1F:
+    case 0x20:
+    case 0x21:
+    case 0x30:
+        list = b;
         count = 4;
         break;
     }
-    sel = *(int *)(st + 0x4C);
-
+    sel = *cur;
     for (k = 0; k < count; k++) {
-        int id, row, x, y;
-
         func_001AE550(1.0f, st + 0xAB0 + k * 0x14, xy, &al, 0);
         x = xy[0];
         y = xy[1];
-        id = list[k * 2];
-        row = list[k * 2 + 1];
+        id = list[k][0];
+        row = list[k][1];
         if (sel == k)
             func_002C8500(x, y, 0, 0x50, 0x18, al, 1);
         else
@@ -311,58 +335,58 @@ void func_003DAF70(void)
     func_002CFF20(*(int *)(s + 0x28), *(int *)(s + 0x2C), 0x92, 0x4E, 0xDC, 200, 0, buf, 0, 0);
 }
 
-/* 0x003DDBD0, 0x3D8 bytes. Post-battle weapon panel: window, "new" mark (mark == 1), weapon
+extern char g_0045C578[];               /* "%d" */
+extern u32 g_0042DC10[];                /* weapon kind names: PS2 string addresses */
+extern u8 g_00428138[];                 /* attack value of each weapon kind */
+#define NAME_OF(i) ((u8 *)PS2_PTR(g_0042DC10[i]))
+extern int g_0056CCA4[];                /* the font's colour ints and scales */
+extern float g_0056CCC0[];
+#define SET_COLOUR(c) (g_0056CCA4[3] = g_0056CCA4[2] = g_0056CCA4[1] = g_0056CCA4[0] = (c))
+
+/* 0x003DDBD0, 0x3D8 bytes, matching. Post-battle weapon panel: window, "new" mark (mark == 1), weapon
  * name, picture, level stars, attack value, and its skill slots (rec[0x12] of them) with the
  * selection box. `bank` / `tex` are PS2 addresses of sprite banks. Nothing but the window when
  * `hide` is set. */
 void func_003DDBD0(int bank, int tex, int x, int y, int w, int h, int layer, u8 *rec, int mark,
                    int hide)
 {
-    u8 *s = func_0021A630();
-    u8 *box = s + 0x115C;
     char text[64];
-    int kind, i;
+    u8 *box;
+    int kind;
+    int i;
+    int xx;
+    int yy;
+    u8 *r;
 
+    box = func_0021A630() + 0x115C;
     func_002C7310(x, y, 0, w, h, 0x80, layer);
     if (hide != 0)
         return;
-
     if (mark == 1)
         func_001ABE40((u8 *)PS2_PTR(bank), 0x28, x + 0x9A, y - 0xF, 0, -1, -1, 0x80, layer, 0);
-
-    kind = rec[0] == 0x78 ? 3 : (rec[0] & 3);
-    if ((kind & 0xFF) < 3) {
-        FONT_SIZE(0) = 6;
-        FONT_SIZE(1) = 6;
-        FONT_SIZE(2) = 6;
-        FONT_SIZE(3) = 6;
-        FONT_SCALE(0) = 20.0f;
-        FONT_SCALE(1) = 20.0f;
-        func_00146B40(WEAPON_NAME(rec[0]), x + 0x10, y + 8, 0xBC, 0x14, layer, 0);
-        FONT_SCALE(0) = 16.0f;
-        FONT_SCALE(1) = 16.0f;
-        FONT_SIZE(0) = 5;
-        FONT_SIZE(1) = 5;
-        FONT_SIZE(2) = 5;
-        FONT_SIZE(3) = 5;
+    if ((u8)(rec[0] == 0x78 ? 3 : rec[0] % 4) >= 3) {
+        SPACED_TEXT(20.0f, (char *)NAME_OF((int)rec[0]), x + 0x10, y + 8, 0xBC, layer, 0);
     } else {
-        func_002C5160(20.0f, (char *)WEAPON_NAME(rec[0]), x + 0x10, y + 8, 0xBC, layer, 0, 0);
+        SET_COLOUR(6);
+        g_0056CCC0[0] = 20.0f;
+        g_0056CCC0[1] = 20.0f;
+        func_00146B40(NAME_OF(rec[0]), x + 0x10, y + 8, 0xBC, 0x14, layer, 0);
+        g_0056CCC0[0] = 16.0f;
+        g_0056CCC0[1] = 16.0f;
+        SET_COLOUR(5);
     }
-
     func_002CDD40(tex, x + 0x10, y + 0x20, 0x68, 0x4E, 0, rec[0]);
     func_002D6930(0, x + 0x7C, y + 0x20, 0, -1, -1, layer, 0x80);
     func_002CDD90(bank, x + 0xB8, y + 0x1C, 0x18, 0x14, layer, rec[1]);
     func_002D6930(1, x + 0x7C, y + 0x32, 0, -1, -1, layer, 0x80);
-    func_001204B0(text, (const char *)PS2_PTR(0x0045C578),
-                  *(u8 *)PS2_PTR(0x00428138 + rec[0]) + (signed char)rec[0x13]);
-    func_002C4F40(16.0f, text, x + 0xAC, y + 0x44, layer, 0, 6);
-
+    func_001204B0(text, g_0045C578, g_00428138[rec[0]] + (signed char)rec[0x13]);
+    VALUE_TEXT(16.0f, text, x + 0xAC, y + 0x44, layer, 0, 6);
     for (i = 0; i < rec[0x12]; i++) {
-        int yy = y + (i / 2) * 0x14 + 0x72;
-        int xx = x + (i % 2) * 0x50 + 0x10;
-
-        func_002CFA00(bank, xx, yy, 0, -1, -1, 0x80, layer, rec[2 + i], rec[10 + i],
-                      *(int *)(box + 0x84 + i * 4), 0);
+        r = &rec[i];
+        yy = y + (i / 2 * 0x14 + 0x72);
+        xx = x + (i % 2 * 0x50 + 0x10);
+        func_002CFA00(bank, x + (i % 2 * 0x50 + 0x10), y + (i / 2 * 0x14 + 0x72), 0, -1, -1,
+                      0x80, layer, r[2], r[10], ((int *)box)[i + 0x21], 0);
         if (*(int *)(box + 0x18) == 1 && i == *(int *)(box + 0x20))
             func_002C69D0(xx - 2, yy - 1, 0, 0x4C, 0x16, 0x80, layer);
     }
@@ -433,31 +457,40 @@ static float clamp01(float v)
     return v;
 }
 
-/* 0x003DF5C0, 0x3A4 bytes. Three value bars (maxima at 0x0041D008; the third value is offset by
+extern u8 g_00772670[];
+
+/* 0x003DF5C0, 0x3A4 bytes, matching. Three value bars (maxima at 0x0041D008; the third value is offset by
  * 0x78): old value `from[k]`, new value `to[k]` and the gain between them, as ratios. */
 void func_003DF5C0(int x, int y, int layer, u32 *from, u32 *to)
 {
-    const u32 *max = (const u32 *)PS2_PTR(0x0041D008);
-    float a[3], b[3], d[3];
+    u32 max[3] = {100, 50, 120};
+    float a[3];
+    float b[3];
+    float d[3];
     int k;
+    int t;
+    u8 *o;
+    int f;
 
+    o = g_00772670;
     for (k = 0; k < 3; k++) {
-        u32 f = from[k];
-        u32 t = to[k];
-
+        f = from[k];
+        t = to[k];
         if (k == 2) {
             f -= 0x78;
             t -= 0x78;
         }
-        a[k] = clamp01((float)f / (float)max[k]);
-        b[k] = clamp01((float)t / (float)max[k]);
-        d[k] = clamp01((float)(t - f) / (float)max[k]);
+        a[k] = (float)(u32)f / (float)max[k];
+        a[k] = (a[k] > 0.0f ? a[k] : 0.0f) > 1.0f ? 1.0f : (a[k] > 0.0f ? a[k] : 0.0f);
+        b[k] = (float)(u32)t / (float)max[k];
+        b[k] = (b[k] > 0.0f ? b[k] : 0.0f) > 1.0f ? 1.0f : (b[k] > 0.0f ? b[k] : 0.0f);
+        d[k] = (float)(u32)(t - f) / (float)max[k];
+        d[k] = (d[k] > 0.0f ? d[k] : 0.0f) > 1.0f ? 1.0f : (d[k] > 0.0f ? d[k] : 0.0f);
     }
-
-    func_002C5AE0((u8 *)PS2_PTR(0x00772670));
+    func_002C5AE0(o);
     for (k = 0; k < 3; k++)
-        func_001A8EB0(a[k], d[k], b[k], 1.0f, x + 0x50, y + 0x76 + k * 0x12, 0, 10, 0x11, 0x11,
-                      0x60, layer, 0x80, *(u8 *)PS2_PTR(0x00772674));
+        VALUE_BAR(a[k], d[k], b[k], 1.0f, x + 0x50, y + (0x76 + k * 0x12), 0, 10, 0x11, 0x11,
+                  0x60, layer, 0x80, o[4]);
 }
 
 /* 0x003E1930, 0x4A0 bytes. Fills `out` (PS2 addresses) with up to 3 units near unit `u` within
@@ -543,86 +576,90 @@ u32 func_003E1930(float r, u8 *u, u32 *out)
     return count;
 }
 
-/* 0x003E3520, 0x24C bytes. Gauge: border, black back, and the filled part of `value` out of
+/* 0x003E3520, 0x24C bytes, matching. Gauge: border, black back, and the filled part of `value` out of
  * 45000 in colour `kind` (two colours at 0x0045D0F0); kind 0 fills from the right. Above 45000
  * the bar is full in a darker shade and the excess is drawn over it lighter. */
 void func_003E3520(int x, int y, int z, int w, int h, int layer, u32 kind, int value)
 {
-    const u8 *col = (const u8 *)PS2_PTR(0x0045D0F0) + kind * 4;
-    int len, left;
+    u8 col[2][4] = {{0x24, 0x2B, 0x6A, 0x80}, {0x55, 0x20, 0x2A, 0x80}};
+    u8 *c;
+    int len;
+    int left;
 
     func_003E3470(x - 1, y - 1, z, w + 2, h + 2, 0x80, 0x80, 0x80, 0x40, layer);
     func_003E3470(x, y, z, w, h, 0, 0, 0, 0x80, layer);
-
-    if (value < 45001) {
-        len = w * value / 45000;
-        left = kind == 0 ? x + w - len : x;
-        func_003E3470(left, y, 0, len, h, col[0] - 8, col[1] - 8, col[2] - 8, col[3], layer);
-    } else {
-        func_003E3470(x, y, 0, w, h, col[0] - 8, col[1] - 8, col[2] - 8, col[3], layer);
+    left = x;
+    if (value > 45000) {
+        if (kind == 0) {
+            left += w;
+            left -= w;
+        }
+        c = col[kind];
+        func_003E3470(left, y, 0, w, h, c[0] - 8, c[1] - 8, c[2] - 8, c[3], layer);
         len = w * (value - 45000) / 45000;
-        left = kind == 0 ? x + w - len : x;
-        func_003E3470(left, y, 0, len, h, col[0] + 0x10, col[1] + 0x10, col[2] + 0x10, col[3],
-                      layer);
+        if (kind == 0) {
+            x += w;
+            x -= len;
+        }
+        func_003E3470(x, y, 0, len, h, c[0] + 0x10, c[1] + 0x10, c[2] + 0x10, c[3], layer);
+    } else {
+        len = w * value / 45000;
+        if (kind == 0) {
+            left += w;
+            left -= len;
+        }
+        c = col[kind];
+        func_003E3470(left, y, 0, len, h, c[0] - 8, c[1] - 8, c[2] - 8, c[3], layer);
     }
 }
 
-/* 0x003E3770, 0x214 bytes. Nine-part window frame (corners, edges, middle) of size w x h from
+#ifdef SW2E_PC
+extern ps2ptr g_0045D838_a;              /* the frames' sprite bank */
+#define g_0045D838 ((u8 *)PS2_PTR(g_0045D838_a))
+#else
+extern u8 *g_0045D838;
+#endif
+
+/* 0x003E3770, 0x214 bytes, matching. Nine-part window frame (corners, edges, middle) of size w x h from
  * images 0xB / kind + 0xC of the frame bank; tables 0x0041D060 (places), 0x0041D0B0 (sizes),
  * 0x0041D100 / 0x0041D150 (texture parts). */
 void func_003E3770(int x, int y, int z, int w, int h, int layer, int kind, int alpha)
 {
-    int pos[9][2], size[9][2], uv[9][2], uvs[9][2];
-    u32 rgba;
-    u8 *c = (u8 *)&rgba;
+        int w2 = w - 24;
+    int h2 = h - 24;
+    struct { u8 r, g, b, a; } rgba = {alpha, alpha, alpha, 0x80};
+    int pos[9][2] = {{0, 0}, {16, 0}, {w2 + 16, 0}, {0, 16}, {16, 16}, {w2 + 16, 16}, {0, h2 + 16}, {16, h2 + 16}, {w2 + 16, h2 + 16}};
+    int size[9][2] = {{16, 16}, {w2, 16}, {8, 16}, {16, h2}, {w2, h2}, {8, h2}, {16, 8}, {w2, 8}, {8, 8}};
+    int uv[9][2] = {{0, 0}, {16, 0}, {32, 0}, {0, 16}, {16, 16}, {32, 16}, {0, 32}, {16, 32}, {32, 32}};
+    int uvs[9][2] = {{16, 16}, {16, 16}, {8, 16}, {16, 16}, {16, 16}, {8, 16}, {16, 8}, {16, 8}, {8, 8}};
     int k;
+    int id;
 
-    c[0] = (u8)alpha;
-    c[1] = (u8)alpha;
-    c[2] = (u8)alpha;
-    c[3] = *(u8 *)PS2_PTR(0x0045D0FB);
-
-    copy_pairs(pos, 0x0041D060);
-    pos[2][0] = pos[5][0] = pos[8][0] = w - 8;
-    pos[6][1] = pos[7][1] = pos[8][1] = h - 8;
-    copy_pairs(size, 0x0041D0B0);
-    size[1][0] = size[4][0] = size[7][0] = w - 0x18;
-    size[3][1] = size[4][1] = size[5][1] = h - 0x18;
-    copy_pairs(uv, 0x0041D100);
-    copy_pairs(uvs, 0x0041D150);
-
+    id = kind + 0xC;
     for (k = 0; k < 9; k++)
-        func_001ABB00(FRAME_BANK(), 0xB, kind + 0xC, x + pos[k][0], y + pos[k][1], z, size[k][0],
-                      size[k][1], uv[k][0], uv[k][1], uvs[k][0], uvs[k][1], &rgba, layer, 0);
+        func_001ABB00(g_0045D838, 0xB, id, x + pos[k][0], y + pos[k][1], z, size[k][0],
+                      size[k][1], uv[k][0], uv[k][1], uvs[k][0], uvs[k][1], (u32 *)&rgba, layer, 0);
 }
 
-/* 0x003E3ED0, 0x264 bytes. Thinner nine-part frame in one of 4 styles (image ids at 0x0041D2E0);
+/* 0x003E3ED0, 0x264 bytes, matching. Thinner nine-part frame in one of 4 styles (image ids at 0x0041D2E0);
  * tables 0x0041D1A0 (places), 0x0041D1F0 (sizes), 0x0041D240 / 0x0041D290 (texture parts). */
 void func_003E3ED0(int x, int y, int z, int w, int h, int layer, int kind, int alpha)
 {
-    int pos[9][2], size[9][2], uv[9][2], uvs[9][2];
-    u32 rgba;
-    u8 *c = (u8 *)&rgba;
-    int k, id;
+        int w2 = w - 9;
+    int h2 = h - 9;
+    struct { u8 r, g, b, a; } rgba = {alpha, alpha, alpha, 0x80};
+    int pos[9][2] = {{0, 0}, {4, 0}, {w2 + 4, 0}, {0, 4}, {4, 4}, {w2 + 4, 4}, {0, h2 + 4}, {4, h2 + 4}, {w2 + 4, h2 + 4}};
+    int size[9][2] = {{4, 4}, {w2, 4}, {5, 4}, {4, h2}, {w2, h2}, {5, h2}, {4, 5}, {w2, 5}, {5, 5}};
+    int uv[9][2] = {{0, 0}, {4, 0}, {11, 0}, {0, 4}, {4, 4}, {11, 4}, {0, 11}, {4, 11}, {11, 11}};
+    int uvs[9][2] = {{4, 4}, {7, 4}, {5, 4}, {4, 7}, {7, 7}, {5, 7}, {4, 5}, {7, 5}, {5, 5}};
+    int k;
+    int id;
+    int ids[4] = {0x35, 0x38, 0x37, 0x36};
 
-    c[0] = (u8)alpha;
-    c[1] = (u8)alpha;
-    c[2] = (u8)alpha;
-    c[3] = *(u8 *)PS2_PTR(0x0045D0FF);
-
-    copy_pairs(pos, 0x0041D1A0);
-    pos[2][0] = pos[5][0] = pos[8][0] = w - 5;
-    pos[6][1] = pos[7][1] = pos[8][1] = h - 5;
-    copy_pairs(size, 0x0041D1F0);
-    size[1][0] = size[4][0] = size[7][0] = w - 9;
-    size[3][1] = size[4][1] = size[5][1] = h - 9;
-    copy_pairs(uv, 0x0041D240);
-    copy_pairs(uvs, 0x0041D290);
-
-    if (kind < 0 || kind >= 4)
+    if (kind < 0 || kind > 3)
         return;
-    id = *(int *)PS2_PTR(0x0041D2E0 + kind * 4);
+    id = ids[kind];
     for (k = 0; k < 9; k++)
-        func_001ABB00(FRAME_BANK(), id, id, x + pos[k][0], y + pos[k][1], z, size[k][0],
-                      size[k][1], uv[k][0], uv[k][1], uvs[k][0], uvs[k][1], &rgba, layer, 0);
+        func_001ABB00(g_0045D838, id, id, x + pos[k][0], y + pos[k][1], z, size[k][0],
+                      size[k][1], uv[k][0], uv[k][1], uvs[k][0], uvs[k][1], (u32 *)&rgba, layer, 0);
 }

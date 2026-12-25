@@ -1759,22 +1759,6 @@ void func_002698A0(int p)
     }
 }
 
-/* 0x0026FBE0, 0xA8 bytes, matching. */
-void func_0026FBE0(float param_1, float param_2, float param_3, float param_4, int param_5, int param_6)
-{
-  if (param_5 != 0) {
-    *(float *)PS2_PTR(param_5) = (512.0f - param_1 * param_3) * 0.5f;
-  }
-  if (param_6 != 0) {
-    if (((*(u32 *)(g_00669F60 + 0x0)) & 2) != 0) {
-      *(float *)PS2_PTR(param_6) = (192.0f - param_2 * param_4) * 0.5f;
-    } else {
-      *(float *)PS2_PTR(param_6) = (384.0f - param_2 * param_4) * 0.5f;
-    }
-  }
-  return;
-}
-
 /* 0x0026FC90, 0x26C bytes. */
 void func_0026FC90(int param_1)
 {

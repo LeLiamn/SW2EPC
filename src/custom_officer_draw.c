@@ -291,7 +291,7 @@ extern u8 *g_0043C758[];
 
 void func_003D47A0(int k, int x, int y, int alpha);
 void func_003D54C0(void);
-void func_003D5080(int x, int y, int w, int h, int alpha);
+void func_003D5080(int x, int y, int w, int h, unsigned char alpha);
 void func_003D5F60(int x, int y, int w, int h, int alpha);
 void func_003D6510(void);
 

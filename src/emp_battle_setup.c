@@ -13,6 +13,11 @@
 int func_00327E90(void);
 #define SW2E_OWN_PROTO_func_002F57F0   /* func_0036D180 passes its int unmasked once */
 int func_002F57F0(int w);
+#define SW2E_OWN_PROTO_func_00383360   /* 0x00369FE0 passes a ninth argument (whether it is the first row) */
+void func_00383360(int, int, int, int, int, int, int, int, int);
+#define DRAW_ROW(a, b, c, d, e, f, g, h, i) func_00383360(a, b, c, d, e, f, g, h, i)
+#else
+#define DRAW_ROW(a, b, c, d, e, f, g, h, i) func_00383360(a, b, c, d, e, f, g, h)
 #endif
 #define SW2E_FILE_EMP_BATTLE_SETUP_C
 #include "sw2e_mem.h"
@@ -120,13 +125,13 @@ void func_00369A50(void)
 }
 
 /* 0x00369C30, 0x14 bytes, matching. */
-int func_00369C30(void)
+static int func_00369C30(void)
 {
     return 1 < (*g_007B95E0);
 }
 
 /* 0x00369C50, 0x34 bytes, matching. Whether the battle is an event one (kinds 6-0x12). */
-int func_00369C50(void)
+static int func_00369C50(void)
 {
     if ((int)(*g_007B95E0) >= 6 && (int)(*g_007B95E0) <= 0x12)
         return 1;
@@ -134,7 +139,7 @@ int func_00369C50(void)
 }
 
 /* 0x00369D00, 0x24 bytes, matching. */
-int func_00369D00(void)
+static int func_00369D00(void)
 {
     return officer_ok(g_007B9600[0]);
 }
@@ -1019,7 +1024,7 @@ extern u32 g_007B95E4[], g_007B95E8[], g_007B95F8[];   /* not small data in the 
 void func_003697F0(void);
 int func_002F7D90(int a, int (*fn)(), int b, int c, int d, int e);
 int func_0032D9C0(void);
-int func_00369C50(void);
+static int func_00369C50(void);
 int func_0036AA60(void);
 
 #pragma push
@@ -1381,7 +1386,88 @@ int func_0036D850(int a, int b)
     return 0;
 }
 
-/* 0x0036AA60, 0x6B8 bytes. The line-up screen's input. Entries 0-7 are the officer slots
+/* The officer choice screen. */
+typedef struct { int x, y; } CsPos;
+extern const CsPos g_004483C0[8];           /* its officer rows (part of the table below) */
+extern const CsPos g_004483A0[13];          /* its positions */
+extern u8 g_0043C5A8[], g_0043C5F0[], g_0043C6DC[], g_0043C840[];
+#define CS_AT(k) (*(int *)((u8 *)g_007B95E8 + (k)))
+typedef struct { u8 pad[0x1C]; int officer[8]; } CsList;
+#define CS_OFFICER(i) (((CsList *)g_007B95E0)->officer[i])
+
+static inline int cs_officer_ok(int v)
+{
+    return v >= 0 && v < 0x19F;
+}
+
+/* 0x00369FE0, 0x574 bytes, matching. Draws the officer choice screen (state 0x007B95E8: +0 cursor, +8,
+ * +0xC, +0x10 timer, +0x14 the eight officers; positions 0x004483A0): the two tabs (the second
+ * one lit when 0x00369C50), the officer rows (all eight unless 0x00369C30), the OK row, the
+ * pages, the blinking mark, and the help line for the row under the cursor. */
+void func_00369FE0(void)
+{
+    int i;
+    int v;
+    int flag;
+    int k;
+    int r;
+
+    if (func_00369C30() == 0) {
+        func_001ABEA0(func_0030D7D0(), 8, g_004483A0[0].x + 8, g_004483A0[0].y + 0x67, 0, 0x78, 0x18, 0, 0, 0x78,
+                      0x18, 0x80, 1, 0);
+        func_001ABEA0(func_0030D7D0(), 8, g_004483A0[1].x + 8, g_004483A0[1].y + 0x67, 0, 0x78, 0x18, 0, 0x18,
+                      0x78, 0x18, 0x80, 1, 0);
+    } else if (func_00369C50() != 0) {
+        func_001ABEA0(func_0030D7D0(), 8, g_004483A0[0].x + 8, g_004483A0[0].y + 0x67, 0, 0x78, 0x18, 0, 0, 0x78,
+                      0x18, 0x80, 1, 0);
+    } else {
+        func_001ABEA0(func_0030D7D0(), 8, g_004483A0[0].x + 8, g_004483A0[0].y + 0x67, 0, 0x78, 0x18, 0, 0x18,
+                      0x78, 0x18, 0x80, 1, 0);
+    }
+    if (func_00369C30() == 0) {
+        for (i = 0; i < 8; i++) {
+            v = CS_OFFICER(i);
+            if (i <= 2 || i == 6)
+                flag = 0;
+            else
+                flag = 1;
+            DRAW_ROW((int)PS2_ADDR(func_0030D7D0()), g_004483C0[i].x + 8,
+                     g_004483C0[i].y + 0x67, 0, 1, flag, v, CS_AT(0) == i, i == 0);
+        }
+    } else {
+        v = CS_OFFICER(0);
+        DRAW_ROW((int)PS2_ADDR(func_0030D7D0()), g_004483A0[4].x + 8, g_004483A0[4].y + 0x67, 0, 1, 0, v,
+                 CS_AT(0) == 0, 1);
+    }
+    if (CS_AT(0) == 8)
+        func_002C6040(g_004483A0[12].x - 0x3C, g_004483A0[12].y + 99, 0x100, 0x20, 1, 0x80);
+    func_00369D30(0, g_004483A0[4].x + 0xB4, g_004483A0[4].y + 100, 1);
+    if (g_007B95F4[0] != 0)
+        func_00369D30(1, g_004483A0[5].x + 0xB4, g_004483A0[5].y + 100, 1);
+    func_003AEF30(CS_AT(8));
+    if (func_00369D00() != 0 && g_007B95F4[0] == 0) {
+        k = CS_AT(0x10) % 0x32;
+        if (k > 0x19)
+            k = 0x32 - k;
+        func_001ABE40(func_0030D7D0(), 0x12D, 0xC0, 0x78, 0, 0x80, 0x18, (k << 7) / 0x19, 1, 0);
+    }
+    r = func_00369C90();
+    func_003B4740(g_004483A0[12].x + 8, g_004483A0[12].y + 0x67, 0, 1, CS_AT(0) == 8, !r);
+    if (func_00369C50() != 0) {
+        if (CS_AT(0) != 8 && cs_officer_ok(((int *)((u8 *)g_007B95E0 + 0x1C))[CS_AT(0)]))
+            func_001A7DC0((const char *)PS2_PTR(*(ps2ptr *)g_0043C840), 0x80, 2);
+        else
+            func_001A7DC0((const char *)PS2_PTR(*(ps2ptr *)g_0043C5F0), 0x80, 2);
+    } else {
+        if (CS_AT(0) != 8 && cs_officer_ok(((int *)((u8 *)g_007B95E0 + 0x1C))[CS_AT(0)]))
+            func_001A7DC0((const char *)PS2_PTR(*(ps2ptr *)g_0043C6DC), 0x80, 2);
+        else
+            func_001A7DC0((const char *)PS2_PTR(*(ps2ptr *)g_0043C5A8), 0x80, 2);
+    }
+    CS_AT(0x10) = CS_AT(0x10) + 1;
+}
+
+/* 0x0036AA60, 0x6B8 bytes, matching. The line-up screen's input. Entries 0-7 are the officer slots
  * (0x007B95FC), entry 8 starts the battle. Cross on entry 8 starts it when 0x00369C90 allows
  * (returns 1); cross on a slot opens the officer list (0x0036A5B0 for a normal battle, 0x0036A6C0
  * for an event one; refused with message 0x79); square empties a slot; triangle leaves (not in an
@@ -1389,82 +1475,110 @@ int func_0036D850(int a, int b)
  * when 0x00369C30 says the battle has more than two forces), entry 0 / 8 wrapping only on a fresh
  * press; pad 2's start sets the second player (0x007B95F4) when 0x00369D00 allows. 2 while it
  * goes on. */
+extern u8 g_00448410[], g_00448411[], g_00448422[], g_00448423[];
+extern u8 g_00500764[], g_00500765[], g_005007EC[], g_005007ED[];
+extern u16 g_0050074C[], g_0050074E[], g_005007D4[];
+#define LINEUP_READY(a, b) (((a)[0] & 1) ? ((b)[0] & 1) == 1 : 0)
+#define LINEUP_SOUND(k) func_0023AD10(k, 0, 0x2CDC, 0x2CDC, 0x1000)
+#define LINEUP_MOVE(t) \
+    { LINEUP_SOUND(0); g_007B95E8[0] = (t)[g_007B95E8[0] * 2]; }
 int func_0036AA60(void)
 {
     u8 *s = (u8 *)func_002FC2C0();
-    int ready1 = (*(u8 *)PS2_PTR(0x00500764) & 1) != 0 && (*(u8 *)PS2_PTR(0x00500765) & 1) == 1;
-    int ready2 = (*(u8 *)PS2_PTR(0x005007EC) & 1) != 0 && (*(u8 *)PS2_PTR(0x005007ED) & 1) == 1;
-    u32 pressed = ready1 ? *(u16 *)PS2_PTR(0x0050074C) : 0;
-    u32 held = ready1 ? *(u16 *)PS2_PTR(0x0050074E) : 0;
-    u32 pressed2 = ready2 ? *(u16 *)PS2_PTR(0x005007D4) : 0;
+    int k = 2;
+    int pressed = (u16)(LINEUP_READY(g_00500764, g_00500765) ? g_0050074C[0] : 0);
+    int held = (u16)(LINEUP_READY(g_00500764, g_00500765) ? g_0050074E[0] : 0);
+    int pressed2 = (u16)(LINEUP_READY(g_005007EC, g_005007ED) ? g_005007D4[0] : 0);
     int r;
 
     if (pressed & 0x40) {
-        if (g_007B95E8[0] == 8) {
+        int e = g_007B95E8[0];
+
+        if (e == 8) {
             if (func_00369C90() != 0) {
-                func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                LINEUP_SOUND(1);
                 func_0036A9B0();
                 func_0036AA20();
                 return 1;
             }
-            func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            LINEUP_SOUND(4);
             return 2;
         }
-        {
-            int k = ((int)g_007B95E8[0] >= 3 && (int)g_007B95E8[0] < 6) || g_007B95E8[0] == 7 ? 1 : 2;
-
-            if (func_00369C50() != 0)
-                r = func_0036A6C0((*g_007B95E0), (int *)(s + 0xC));
-            else
-                r = func_0036A5B0((*g_007B95E0), k, (int *)(s + 0xC));
-        }
-        if (r == 0) {
-            func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
-            func_0030E390(0xD, 0x79, -1, -1, 0, 0);
-        } else {
-            if ((int)(*g_007B95E0) < 0 || (int)(*g_007B95E0) > 3) {
+        if ((e >= 3 && e <= 5) || e == 7)
+            k = 1;
+        if (func_00369C50() != 0)
+            r = func_0036A6C0((*g_007B95E0), (int *)(s + 0xC));
+        else
+            r = func_0036A5B0((*g_007B95E0), k, (int *)(s + 0xC));
+        if (r != 0) {
+            if ((int)(*g_007B95E0) >= 0 && (int)(*g_007B95E0) <= 3) {
+                func_00376100(func_003760C0(), func_003760E0(), 0x15A);
+            } else {
                 if (func_00369C50() != 0)
                     func_00376100(func_003760C0(), func_003760E0(), 0x15A);
-            } else {
-                func_00376100(func_003760C0(), func_003760E0(), 0x15A);
             }
             func_0032D300(0xD, PS2_ADDR(s + 0xC), r);
             g_007B95EC[0] = 1;
-            func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            LINEUP_SOUND(1);
+        } else {
+            LINEUP_SOUND(4);
+            func_0030E390(0xD, 0x79, -1, -1, 0, 0);
         }
         return 2;
     }
     if (pressed & 0x80) {
-        if (g_007B95E8[0] != 8 && (u32)g_007B95FC[g_007B95E8[0]] < 0x19F) {
-            g_007B95FC[g_007B95E8[0]] = -1;
-            func_0036A7A0();
-            if ((*g_007B95F4) != 0)
-                (*g_007B95F4) = 0;
-            func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+        if (g_007B95E8[0] != 8) {
+            int *o = &g_007B95FC[g_007B95E8[0]];
+
+            if (officer_ok(*o)) {
+                *o = -1;
+                func_0036A7A0();
+                if ((*g_007B95F4) != 0)
+                    (*g_007B95F4) = 0;
+                LINEUP_SOUND(1);
+            }
         }
     } else if (pressed & 0x10) {
         if (func_00369C50() == 0) {
-            func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            LINEUP_SOUND(2);
             func_0036AA20();
             return 0;
         }
     } else if (held & 0x1000) {
-        u32 t = func_00369C30() == 0 ? 0x00448410 : 0x00448422;
-
-        if (g_007B95E8[0] != 0 || (pressed & 0x1000) != 0) {
-            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            g_007B95E8[0] = *(u8 *)PS2_PTR(t + g_007B95E8[0] * 2);
+        if (func_00369C30() != 0) {
+            if (g_007B95E8[0] == 0) {
+                if (pressed & 0x1000)
+                    LINEUP_MOVE(g_00448422)
+            } else {
+                LINEUP_MOVE(g_00448422)
+            }
+        } else {
+            if (g_007B95E8[0] == 0) {
+                if (pressed & 0x1000)
+                    LINEUP_MOVE(g_00448410)
+            } else {
+                LINEUP_MOVE(g_00448410)
+            }
         }
     } else if (held & 0x4000) {
-        u32 t = func_00369C30() == 0 ? 0x00448411 : 0x00448423;
-
-        if (g_007B95E8[0] != 8 || (pressed & 0x4000) != 0) {
-            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-            g_007B95E8[0] = *(u8 *)PS2_PTR(t + g_007B95E8[0] * 2);
+        if (func_00369C30() != 0) {
+            if (g_007B95E8[0] == 8) {
+                if (pressed & 0x4000)
+                    LINEUP_MOVE(g_00448423)
+            } else {
+                LINEUP_MOVE(g_00448423)
+            }
+        } else {
+            if (g_007B95E8[0] == 8) {
+                if (pressed & 0x4000)
+                    LINEUP_MOVE(g_00448411)
+            } else {
+                LINEUP_MOVE(g_00448411)
+            }
         }
     }
     if ((pressed2 & 0x800) != 0 && func_00369D00() != 0 && (*g_007B95F4) == 0) {
-        func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+        LINEUP_SOUND(1);
         (*g_007B95F4) = 1;
     }
     return 2;

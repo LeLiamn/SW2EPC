@@ -1246,121 +1246,254 @@ void func_0023ED90(void)
 
 /* ---- the battle message window's set-up (0x0022F730) ---- */
 
-#define MW ((u8 *)PS2_PTR(0x005BBF18))                 /* the battle message window */
-#define MW32(o) (*(int *)(MW + (o)))
-#define MW16(o) (*(u16 *)(MW + (o)))
-#define GS8(a) (*(u8 *)PS2_PTR(a))
-#define GS16(a) (*(u16 *)PS2_PTR(a))
-#define GS32(a) (*(u32 *)PS2_PTR(a))
 int func_0023A480(int k);
 int func_0023A560(int k);
 
-/* 0x0022F730, 0x7CC bytes. Opens the battle message of the window at 0x5BBF18 by its kind
+/* A place and a pair of the duel offer. */
+typedef struct { float a, b; } OfferSpot;
+typedef struct { u16 c, d; } OfferPair;
+/* The duel offer record at 0x00692AC0 + 0x2E0. */
+typedef struct {
+    u8 pad_000[0x2E0];
+    OfferSpot spot;
+    OfferPair pair;
+    u8 pad_2ec, e, f;
+} DuelOffer;
+/* The two sides' lines of the talk window: officer line and face, at 0x00692DC0 + 0x5C0. */
+typedef struct {
+    u8 pad_000[0x5C0];
+    struct { u16 line, face; } side[2];
+} TalkSides;
+
+extern DuelOffer g_00692AC0;
+extern TalkSides g_00692DC0;
+extern u8 g_00692DAC[], g_00692DAF[], g_00692DB0[];
+typedef struct { u16 v; } LineNo;
+extern LineNo g_00693388[], g_0069338A[];
+extern u8 g_0069338C[], g_0069338D[], g_0069338E[];
+/* Window 2: its place, its box kind, .., the text's flag. */
+typedef struct { u8 place, box, pad_2, flag; } NoticeWindow;
+extern NoticeWindow g_00693390[];
+extern u8 g_00693968[];                  /* the screen mode */
+
+/* The battle message window. */
+typedef struct {
+    u8 pad_000[8];
+    u8 text[0x100];
+    int f108, side, page, who, slot, no_lo, no_hi, f124, e128;
+    OfferPair pair;
+    int mood, flag;
+    OfferSpot spot;
+    int f140, money, box, kind;
+} MsgWin;
+extern MsgWin g_005BBF18_x;
+
+/* Places window 2 for a plain notice. */
+static inline void notice_plain(void)
+{
+    func_001AEE40(2, 6, 2, 0x10, 0x10);
+    if (g_00693968[0] == 1)
+        func_001AEDB0(2, 0, 0xCC, 0);
+    else
+        func_001AEDB0(2, 0, 0x120, 0);
+    func_001AEE10(2, 0x200, -1);
+}
+
+/* Sets window 2's box kind and places it; a two-line text (`two`) needs a taller box. */
+static inline void notice_box(int kind, int two)
+{
+    NoticeWindow *m = g_00693390;
+    int x, y;
+
+    m->box = kind;
+    if (m->box == 0) {
+        notice_plain();
+    } else if ((u32)(m->box - 1) < 2) {
+        func_001AEE40(2, 4, 4, 0x50, 0x50);
+        y = 0x1C;
+        if (g_00693968[0] == 1) {
+            x = 0xB4;
+            if (two) {
+                x -= 0x1A;
+                y += 0x18;
+            }
+        } else {
+            x = 0x100;
+            if (two) {
+                x -= 0x1A;
+                y += 0x18;
+            }
+        }
+        func_001AEDB0(2, 0x18, x, 0);
+        func_001AEE10(2, 0x1E0, y);
+    } else {
+        notice_plain();
+    }
+}
+
+/* The same for a text of one line. */
+static inline void notice_box1(int kind)
+{
+    NoticeWindow *m = g_00693390;
+    int x;
+
+    m->box = kind;
+    if (m->box == 0) {
+        notice_plain();
+    } else if ((u32)(m->box - 1) < 2) {
+        func_001AEE40(2, 4, 4, 0x50, 0x50);
+        if (g_00693968[0] == 1)
+            x = 0xB4;
+        else
+            x = 0x100;
+        func_001AEDB0(2, 0x18, x, 0);
+        func_001AEE10(2, 0x1E0, 0x1C);
+    } else {
+        notice_plain();
+    }
+}
+
+/* The talk window's side `k`: its line and face, its line number (15 bits) and mood. */
+static inline void talk_side(MsgWin *w, int k, u16 line, u16 face)
+{
+    if (k == 0) {
+        TalkSides *t = &g_00692DC0;
+        LineNo *n = g_00693388;
+        u32 no;
+
+        no = w->no_lo + (w->no_hi << 8);
+        g_0069338D[0] = w->mood;
+        n->v = no;
+        t->side[0].line = line;
+        t->side[0].face = face;
+        n->v &= 0x7FFF;
+    } else {
+        TalkSides *t = &g_00692DC0;
+        LineNo *n = g_0069338A;
+        u32 no;
+
+        no = w->no_lo + (w->no_hi << 8);
+        g_0069338E[0] = w->mood;
+        n->v = no;
+        t->side[1].line = line;
+        t->side[1].face = face;
+        n->v &= 0x7FFF;
+    }
+}
+
+/* Fills the duel offer. */
+static inline void duel_offer(MsgWin *w)
+{
+    DuelOffer *o = &g_00692AC0;
+
+    o->pair.d = w->pair.d;
+    o->pair.c = w->pair.c;
+    g_00692DAC[0] = w->no_lo;
+    g_00692DB0[0] = w->mood;
+    o->f = w->mood;
+    o->e = w->e128;
+    g_00692DAF[0] = w->money / 0x32;
+    o->spot.b = w->spot.b;
+    o->spot.a = w->spot.a;
+}
+
+
+/* 0x0022F730, 0x7CC bytes, matching. Opens the battle message of the window at 0x5BBF18 by its kind
  * (+0x14C): 3 a duel offer (its fields copied to 0x692DA0..), 1 an officer's line (the speaker
  * from the base records, both sides' lines at 0x693380..), 2 a centred notice (one or two lines;
  * kind 6 boxed), 0 a plain notice placed by the window's side (+0x10C); then the text
  * (func_00147160 from +8) into window box 2-4 (func_001AE9F0) and its timers. With `start` the
  * speaker / notice voice is played (func_0023A480 / func_0023A560). */
+#pragma push
+#pragma opt_propagation off
 void func_0022F730(int start)
 {
-    int kind = MW32(0x14C), page = MW32(0x110), who = MW32(0x118);
-    int box = 3, duel = 0;
-    char text[256];
-
-    if (kind == 3) {
-        GS8(0x00692DAC) = (u8)MW32(0x11C);
-        GS16(0x00692DAA) = MW16(0x12E);
-        GS16(0x00692DA8) = MW16(0x12C);
-        GS8(0x00692DAE) = (u8)MW32(0x130);
-        duel = 1;
-        GS32(0x00692DA4) = (u32)MW32(0x13C);
-        GS8(0x00692DAD) = (u8)MW32(0x128);
-        GS32(0x00692DA0) = (u32)MW32(0x138);
-        GS8(0x00692DAF) = (u8)(MW32(0x144) / 0x32);
-        GS8(0x00692DB0) = GS8(0x00692DAE);
-    } else if (kind == 1) {
-        u16 *base;
-        u16 face, line;
-
-        GS8(0x0069338C) = (u8)who;
-        base = (u16 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA6A0) + MW32(0x114) * 0x2C);
-        face = (u16)func_0019AE90(base[0]);
-        line = base[1];
-        if (who == 0) {
-            GS16(0x00693388) = (u16)((short)MW32(0x11C) + (short)MW32(0x120) * 0x100) & 0x7FFF;
-            GS16(0x00693380) = line;
-            GS16(0x00693382) = face;
-            GS8(0x0069338D) = (u8)MW32(0x130);
-        } else {
-            GS16(0x0069338A) = (u16)((short)MW32(0x11C) + (short)MW32(0x120) * 0x100) & 0x7FFF;
-            GS16(0x00693384) = line;
-            GS16(0x00693386) = face;
-            GS8(0x0069338E) = (u8)MW32(0x130);
-        }
-        box = 4;
-        if (start != 0 && page >= 0)
-            func_0023A480(page);
-    } else if (kind == 2) {
-        int two = 0, y = 0x1C, x;
-        char *p;
-
-        func_00147160(MW + 8, (unsigned char *)text, 0x154, 0, 0);
-        for (p = text; *p != '\0'; p++)
-            if (*p == '\n') {
-                two = 1;
-                break;
-            }
-        GS8(0x00693391) = page == 6 ? 2 : 1;
-        func_001AEE40(2, 4, 4, 0x50, 0x50);
-        if (GS8(0x00693968) == 1)
-            x = two ? 0x9A : 0xB4;
-        else
-            x = two ? 0xE6 : 0x100;
-        if (two)
-            y = 0x34;
-        func_001AEDB0(2, 0x18, x, 0);
-        func_001AEE10(2, 0x1E0, y);
-        box = 2;
-        if (start != 0)
-            func_0023A560(page);
-    } else if (kind == 0) {
-        switch (MW32(0x10C)) {
-        case 3:
-            GS8(0x00693390) = 2;
-            break;
-        case 2:
-            GS8(0x00693390) = 1;
+    int page;
+    MsgWin *w;
+    int duel;
+    int who;
+    unsigned char text[256];
+    int k;
+    int two;
+    int box;
+    duel = 0;
+    w = &g_005BBF18_x;
+    switch (w->kind) {
+    case 0:
+        switch (w->side) {
+        case 0:
+            g_00693390->place = 3;
             break;
         case 1:
-            GS8(0x00693390) = 0;
+            g_00693390->place = 0;
+            break;
+        case 2:
+            g_00693390->place = 1;
+            break;
+        case 3:
+            g_00693390->place = 2;
             break;
         default:
-            GS8(0x00693390) = 3;
+            g_00693390->place = 3;
             break;
         }
-        GS8(0x00693391) = 0;
-        func_001AEE40(2, 6, 2, 0x10, 0x10);
-        if (GS8(0x00693968) == 1)
-            func_001AEDB0(2, 0, 0xCC, 0);
-        else
-            func_001AEDB0(2, 0, 0x120, 0);
-        func_001AEE10(2, 0x200, -1);
-        GS8(0x00693393) = (u8)MW32(0x134);
+        notice_box1(0);
+        g_00693390->flag = w->flag;
         box = 2;
-        if (start != 0)
+        page = start;                       /* the voice only at the start */
+        if (page)
+            func_0023A560(w->page);
+        break;
+    case 2:
+        page = w->page;
+        func_00147160(w->text, text, 0x154, 0, 0);
+        two = 0;
+        if (text[0] != 0) {
+            u8 *q = text;
+            do {
+                if (*q == '\n') {
+                    two = 1;
+                    break;
+                }
+                q++;
+            } while (*q != 0);
+        }
+        if (page == 6)
+            notice_box(2, two);
+        else
+            notice_box(1, two);
+        box = 2;
+        if (start)
             func_0023A560(page);
-    } else {
+        break;
+    case 1:
+        who = w->slot;
+        k = w->who;
+        g_0069338C[0] = who;
+        page = (int)PS2_ADDR(g_005BA6A0 + k * 0x2C);
+        talk_side(w, who, ((u16 *)PS2_PTR(page))[1], func_0019AE90(((u16 *)PS2_PTR(page))[0]));
+        box = 4;
+        if (start && w->page >= 0)
+            func_0023A480(w->page);
+        break;
+    case 3:
+        box = 3;
+        duel_offer(w);
+        duel = 1;
+        break;
+    default:
         return;
     }
     if (duel) {
         func_001AFC50(box);
         func_001AFEC0(box);
     } else {
-        if (kind != 2)
-            func_00147160(MW + 8, (unsigned char *)text, 0x154, 0, 0);
-        func_001AE9F0(box, text, 0);
+        if (w->kind != 2)
+            func_00147160(w->text, text, 0x154, 0, 0);
+        func_001AE9F0(box, (char *)text, 0);
         func_001AFC50(box);
         func_001AFEC0(box);
-        MW32(0x148) = box;
+        w->box = box;
     }
 }
+#pragma pop

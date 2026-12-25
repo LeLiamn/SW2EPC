@@ -363,78 +363,165 @@ u32 func_00197E70(u16 *cmd)
 /* "is" (`want` 1) or "is not" (0): 3 when `r` agrees. */
 #define AGREE(r, want) (((r) && (want) == 1) || (!(r) && (want) == 0) ? 3 : 0)
 
-/* 0x00197F80, 0x1E4 bytes. Condition: officer cmd[0] has (cmd[2] = 1) or has not (0) state
- * cmd[1] (0 in battle, 1-10 and 12-16 its +0x84 flags, 11 its base's flag 4). */
-u32 func_00197F80(u16 *cmd)
+/* The settings' players: +0xA0 of the record, whether player k is in the battle. */
+typedef struct { u8 head[0x8C]; struct { int v; u8 pad[0x10]; u32 on; u8 rest[0x30]; } p[2]; } Settings;
+static inline u32 player_on(int k)
 {
-    static const u32 bits[0x11] = {0, 1, 2, 4, 0x400, 0x800, 0x1000, 0x2000, 0x4000, 0x8000,
-                                   0x10000, 0, 0x200, 8, 0x40000, 0x80000, 0x100000};
-    u32 id = func_00185ED0(cmd[0]), r;
+    return ((Settings *)g_00669D60)->p[k].on;
+}
+/* The same test, kept as a value. */
+static inline int is_on_field(u8 *o)
+{
+    u32 f = U32(o, 0x80);
+    int ok = 0;
+
+    if ((f & 1) != 0) {
+        if ((!((f & 0x8C40002) ? 1 : 0)) != 0)
+            ok = 1;
+    }
+    return ok;
+}
+
+/* 0x00197F80, 0x1E4 bytes, matching. Condition: officer cmd[0] has (cmd[2] = 1) or has not (0) state
+ * cmd[1] (0 in battle, 1-10 and 12-16 its +0x84 flags, 11 its base's flag 4). */
+u8 func_00197F80(u16 *cmd)
+{
+    u32 id = func_00185ED0(cmd[0]);
     u8 *o;
+    u32 r;
 
     if (func_00185EC0(id) != 0)
         return 0;
     o = g_00693970[id];
-    if (cmd[1] > 0x10)
-        return 0;
-    if (cmd[1] == 0)
+    switch (cmd[1]) {
+    case 0:
         r = U32(o, 0x80) & 0x20000;
-    else if (cmd[1] == 0xB)
-        r = U32(o, 0x10) < 0x47 ? 0 : U32(BASE68(U32(o, 0x10)), 0x64) & 4;   /* (as in the original) */
-    else
-        r = U32(o, 0x84) & bits[cmd[1]];
-    if ((r && cmd[2] == 1) || (!r && cmd[2] == 0))
+        break;
+    case 1:
+        r = U32(o, 0x84) & 1;
+        break;
+    case 2:
+        r = U32(o, 0x84) & 2;
+        break;
+    case 3:
+        r = U32(o, 0x84) & 4;
+        break;
+    case 4:
+        r = U32(o, 0x84) & 0x400;
+        break;
+    case 5:
+        r = U32(o, 0x84) & 0x800;
+        break;
+    case 6:
+        r = U32(o, 0x84) & 0x1000;
+        break;
+    case 7:
+        r = U32(o, 0x84) & 0x2000;
+        break;
+    case 8:
+        r = U32(o, 0x84) & 0x4000;
+        break;
+    case 9:
+        r = U32(o, 0x84) & 0x8000;
+        break;
+    case 10:
+        r = U32(o, 0x84) & 0x10000;
+        break;
+    case 11:
+        if (U32(o, 0x10) < 0x47)
+            r = 0;                       /* (as in the original) */
+        else
+            r = U32(BASE68(U32(o, 0x10)), 0x64) & 4;
+        break;
+    case 12:
+        r = U32(o, 0x84) & 0x200;
+        break;
+    case 13:
+        r = U32(o, 0x84) & 8;
+        break;
+    case 14:
+        r = U32(o, 0x84) & 0x40000;
+        break;
+    case 15:
+        r = U32(o, 0x84) & 0x80000;
+        break;
+    case 16:
+        r = U32(o, 0x84) & 0x100000;
+        break;
+    default:
+        return 0;
+    }
+    if ((r != 0 && cmd[2] == 1) || (r == 0 && cmd[2] == 0))
         return 3;
     return 0;
 }
 
-/* 0x00198170, 0x314 bytes. Condition: officer cmd[0] (or the players' officers for the player
- * ids) is (cmd[4]) within or beyond (by operator cmd[3]) cmd[2] x 100 of officer cmd[1]. */
-u32 func_00198170(u16 *cmd)
+/* A record's position: +0x30 when flag 0x20000 is set, else +0x28. */
+static inline float *rec_pos(u8 *o)
 {
-    u32 id = func_00185E00(cmd[1], 0), a, r = 0;
-    int d2;
-    u8 *t;
-    int k;
+    return (float *)((U32(o, 0x80) & 0x20000) ? o + 0x30 : o + 0x28);
+}
+typedef struct { u8 h[0x28]; float a[2]; float b[2]; u8 r[0x48]; u32 f; } Rec;
+static inline float *rec_pos2(Rec *o)
+{
+    return (o->f & 0x20000) ? o->b : o->a;
+}
+/* The distance squared between two records against `d2`, by the condition's operator. */
+static inline int rec_near(u8 *o, Rec *t, u16 *cmd, int d2)
+{
+    float *p = rec_pos(o);
+    float *q = rec_pos2(t);
 
+    return func_00197A70(cmd[3], (int)func_0018C3F0(p, q), d2);
+}
+
+/* 0x00198170, 0x314 bytes, matching. Condition: officer cmd[0] (or the players' officers for the player
+ * ids) is (cmd[4]) within or beyond (by operator cmd[3]) cmd[2] x 100 of officer cmd[1]. */
+u8 func_00198170(u16 *cmd)
+{
+    int k;
+    u8 *o;
+    int c;
+    int d;
+    int d2;
+    Rec *t;
+    u32 a;
+    u32 id;
+    u8 r;
+
+    id = func_00185E00(cmd[1], 0);
     if (id >= 0x1AD)
         return 0;
-    t = g_00693970[id];
-    d2 = (short)cmd[2] * 100 * (short)cmd[2] * 100;
+    t = (Rec *)g_00693970[id];
+    d = (short)cmd[2] * 100;
+    d2 = d * d;
     a = func_00185ED0(cmd[0]);
-    if (func_00185EC0(a) == 0) {
-        u8 *o = g_00693970[a];
-        int c;
-
-        if (!on_field(U32(o, 0x80)))
-            return 0;
-        c = func_00197A70(cmd[3], (int)func_0018C3F0(REC_POS(o), REC_POS(t)), d2);
-        {
-            if ((c && cmd[4] == 1) || (!c && cmd[4] == 0))
-                return 3;
-            return 0;
-        }
-    }
-    if (cmd[4] == 1) {
-        for (k = 0; k < 2; k++) {
-            if (PLAYER_ON(k)) {
-                u8 *o = func_0035DCD0(k);
-
-                if (func_00197A70(cmd[3], (int)func_0018C3F0(REC_POS(o), REC_POS(t)), d2))
+    if (func_00185EC0(a) != 0) {
+        if (cmd[4] == 1) {
+            r = 0;
+            for (k = 0; k < 2; k++) {
+                if (player_on(k) != 0 && rec_near(func_0035DCD0(k), t, cmd, d2) != 0)
                     r |= k == 0 ? 1 : 2;
             }
+        } else {
+            r = 3;
+            for (k = 0; k < 2; k++) {
+                if (player_on(k) != 0 && rec_near(func_0035DCD0(k), t, cmd, d2) != 0) {
+                    r = 0;
+                    break;
+                }
+            }
         }
-        return r;
-    }
-    for (k = 0; k < 2; k++) {
-        if (PLAYER_ON(k)) {
-            u8 *o = func_0035DCD0(k);
-
-            if (func_00197A70(cmd[3], (int)func_0018C3F0(REC_POS(o), REC_POS(t)), d2))
-                return 0;
+    } else {
+        r = 0;
+        o = g_00693970[a];
+        if (is_on_field(o)) {
+            c = rec_near(o, t, cmd, d2);
+            if ((c != 0 && cmd[4] == 1) || (c == 0 && cmd[4] == 0))
+                r = 3;
         }
     }
-    return 3;
+    return r;
 }
 
 /* 0x00198490, 0x118 bytes, matching. Condition: an officer of side cmd[0] (on the field, present, not of
@@ -467,39 +554,42 @@ u32 func_00198490(u16 *cmd)
     return cmd[5] == 1 ? 0 : 3;
 }
 
-/* 0x001985B0, 0x1E4 bytes. Condition: officer cmd[1] (or the players' officers) or its
+/* 0x001985B0, 0x1E4 bytes, matching. Condition: officer cmd[1] (or the players' officers) or its
  * garrison is (cmd[6]) in the area of func_00197670. */
-u32 func_001985B0(short *cmd, int big)
+u8 func_001985B0(u16 *cmd, int big)
 {
-    u32 id = func_00185ED0((u16)cmd[1]), r = 0;
+    u32 id = func_00185ED0(cmd[1]);
     int k;
+    u8 *o;
+    int c;
+    u8 r;
 
-    if (func_00185EC0(id) == 0) {
-        u8 *o = g_00693970[id];
-        u32 f = U32(o, 0x80);
-        int c;
-
-        if (!on_field(f) || (f & 4))
-            return 0;
-        c = func_00197670(o, cmd, big);
-        {
-            if ((c && cmd[6] == 1) || (!c && cmd[6] == 0))
-                return 3;
-            return 0;
+    if (func_00185EC0(id) != 0) {
+        if (cmd[6] == 1) {
+            r = 0;
+            for (k = 0; k < 2; k++) {
+                if (player_on(k) != 0 && func_00197670(func_0035DCD0(k), (short *)cmd, big) != 0)
+                    r |= k == 0 ? 1 : 2;
+            }
+        } else {
+            r = 3;
+            for (k = 0; k < 2; k++) {
+                if (player_on(k) != 0 && func_00197670(func_0035DCD0(k), (short *)cmd, big) != 0) {
+                    r = 0;
+                    break;
+                }
+            }
+        }
+    } else {
+        r = 0;
+        o = g_00693970[id];
+        if (is_on_field(o) && !(U32(o, 0x80) & 4)) {
+            c = func_00197670(o, (short *)cmd, big);
+            if ((c != 0 && cmd[6] == 1) || (c == 0 && cmd[6] == 0))
+                r = 3;
         }
     }
-    if (cmd[6] == 1) {
-        for (k = 0; k < 2; k++) {
-            if (PLAYER_ON(k) && func_00197670(func_0035DCD0(k), cmd, big) != 0)
-                r |= k == 0 ? 1 : 2;
-        }
-        return r;
-    }
-    for (k = 0; k < 2; k++) {
-        if (PLAYER_ON(k) && func_00197670(func_0035DCD0(k), cmd, big) != 0)
-            return 0;
-    }
-    return 3;
+    return r;
 }
 
 /* 0x001987A0, 0xA4 bytes, matching. Condition: officer cmd[0] is (cmd[2]) in state cmd[1]
@@ -608,52 +698,59 @@ u32 func_00198A60(u16 *cmd)
     return func_00197A70(cmd[2], SC_VAR(cmd[0]), (short)cmd[1]) != 0 ? 3 : 0;
 }
 
-/* 0x00198AB0, 0x1DC bytes. Condition by kind cmd[0]: 0 switch 5 compares (operator cmd[2])
- * with cmd[1]; 1 never met (a switch on the scenario kind whose cases were all emptied); 2 the
- * stage reached (from 1) lies between cmd[1] and cmd[2] (0: no bound), in mode 4. */
-u32 func_00198AB0(short *cmd)
+/* 0x00198AB0, 0x1DC bytes, matching. Condition by kind cmd[0]: 0 switch 5 compares (operator cmd[2])
+ * with cmd[1]; 1 never met (a value by scenario kind, then unused); 2 the stage reached (from 1)
+ * lies between cmd[1] and cmd[2] (0: no bound), in mode 4. */
+u8 func_00198AB0(u16 *cmd)
 {
-    if (cmd[0] == 2) {
-        if (g_00669F60[0] & 4) {
-            int s = g_00669F98[0] + 1;
+    int s;
+    int kind = 0;
 
-            if ((cmd[1] == 0 || cmd[1] <= s) && (cmd[2] == 0 || s <= cmd[2]))
-                return 3;
-        }
-    } else if (cmd[0] == 1) {
+    switch (cmd[0]) {
+    case 0:
+        if (func_00197A70((short)cmd[2], g_005BD740[5], (short)cmd[1]) != 0)
+            return 3;
+        break;
+    case 1:
         if (g_00669D81[0] >= 3 && g_00669DB8[0] == 0) {
             switch (g_00669DE8[0]) {
-            case 0: break;
-            case 1: break;
-            case 2: break;
-            case 3: break;
-            case 4: break;
-            case 5: break;
-            case 6: break;
-            case 7: break;
-            case 8: break;
-            case 9: break;
-            case 10: break;
-            case 11: break;
-            case 12: break;
-            case 13: break;
-            case 14: break;
-            case 15: break;
-            case 16: break;
-            case 17: break;
-            case 18: break;
-            case 19: break;
-            case 20: break;
-            case 21: break;
-            case 22: break;
-            case 23: break;
-            case 24: break;
-            case 25: break;
+            case 0: kind = 0; break;
+            case 1: kind = 1; break;
+            case 2: kind = 2; break;
+            case 3: kind = 3; break;
+            case 4: kind = 4; break;
+            case 5: kind = 5; break;
+            case 6: kind = 6; break;
+            case 7: kind = 7; break;
+            case 8: kind = 8; break;
+            case 9: kind = 9; break;
+            case 10: kind = 10; break;
+            case 11: kind = 11; break;
+            case 12: kind = 12; break;
+            case 13: kind = 13; break;
+            case 14: kind = 14; break;
+            case 15: kind = 15; break;
+            case 16: kind = 16; break;
+            case 17: kind = 17; break;
+            case 18: kind = 18; break;
+            case 19: kind = 19; break;
+            case 20: kind = 20; break;
+            case 21: kind = 21; break;
+            case 22: kind = 22; break;
+            case 23: kind = 23; break;
+            case 24: kind = 24; break;
+            case 25: kind = 25; break;
             }
+            s = kind ? 1 : 2;           /* never used */
         }
-    } else if (cmd[0] == 0) {
-        if (func_00197A70(cmd[2], g_005BD740[5], cmd[1]) != 0)
-            return 3;
+        break;
+    case 2:
+        if (g_00669F60[0] & 4) {
+            s = g_00669F98[0] + 1;
+            if (((short)cmd[1] == 0 || (short)cmd[1] <= s) && ((short)cmd[2] == 0 || s <= (short)cmd[2]))
+                return 3;
+        }
+        break;
     }
     return 0;
 }
@@ -704,34 +801,45 @@ u8 func_00198E60(u16 *cmd)
     return r;
 }
 
-/* 0x00198EF0, 0x1AC bytes. Condition: officer cmd[0]'s +0x60 (on the field) compares
+/* A record's +0x60 against cmd[1], by operator cmd[2]. */
+static inline int cmp_60(u8 *o, u16 *cmd)
+{
+    return func_00197A70(cmd[2], U32(o, 0x60), cmd[1]);
+}
+
+/* 0x00198EF0, 0x1AC bytes, matching. Condition: officer cmd[0]'s +0x60 (on the field) compares
  * (operator cmd[2]) with cmd[1]; for the players' officers, operators above 1 are met per
  * player, the others only when every player in the battle meets them. */
-u32 func_00198EF0(u16 *cmd)
+u8 func_00198EF0(u16 *cmd)
 {
-    u32 id = func_00185ED0(cmd[0]), r;
+    u32 id = func_00185ED0(cmd[0]);
     int k;
+    u8 *o;
+    u8 r;
 
-    if (func_00185EC0(id) == 0) {
-        u8 *o = g_00693970[id];
-
-        if (on_field(U32(o, 0x80)) && func_00197A70(cmd[2], U32(o, 0x60), cmd[1]) != 0)
-            return 3;
-        return 0;
-    }
-    if (cmd[2] > 1) {
-        r = 0;
-        for (k = 0; k < 2; k++) {
-            if (PLAYER_ON(k) && func_00197A70(cmd[2], U32(func_0035DCD0(k), 0x60), cmd[1]) != 0)
-                r |= k == 0 ? 1 : 2;
+    if (func_00185EC0(id) != 0) {
+        if (cmd[2] >= 2) {
+            r = 0;
+            for (k = 0; k < 2; k++) {
+                if (player_on(k) != 0 && cmp_60(func_0035DCD0(k), cmd) != 0)
+                    r |= k == 0 ? 1 : 2;
+            }
+        } else {
+            r = 3;
+            for (k = 0; k < 2; k++) {
+                if (player_on(k) != 0 && cmp_60(func_0035DCD0(k), cmd) == 0) {
+                    r = 0;
+                    break;
+                }
+            }
         }
-        return r;
+    } else {
+        r = 0;
+        o = g_00693970[id];
+        if (is_on_field(o) && func_00197A70(cmd[2], U32(o, 0x60), cmd[1]) != 0)
+            r = 3;
     }
-    for (k = 0; k < 2; k++) {
-        if (PLAYER_ON(k) && func_00197A70(cmd[2], U32(func_0035DCD0(k), 0x60), cmd[1]) == 0)
-            return 0;
-    }
-    return 3;
+    return r;
 }
 
 /* 0x001990A0, 0x78 bytes, matching. Condition: officer cmd[0]'s level (+0x74, from 1) compares
@@ -1053,10 +1161,10 @@ extern u8 *g_005BA69C[];
 int func_0019A4F0(u8 *c, int mode);
 
 /* 0x00199B80, 0xAC bytes, matching. func_001985B0 (big cells) for the officer func_0034B130(cmd[1]). */
-u32 func_00199B80(u16 *cmd)
+u8 func_00199B80(u16 *cmd)
 {
     u8 *o = func_0034B130(cmd[1]);
-    short c[8];
+    u16 c[8];
 
     if (o == 0)
         return 0;
@@ -1073,7 +1181,7 @@ u32 func_00199B80(u16 *cmd)
 
 /* 0x00199C30, 0xC4 bytes, matching. func_00198170 for the officers func_0034B130(cmd[0]) and
  * func_0034B130(cmd[1]). */
-u32 func_00199C30(u16 *cmd)
+u8 func_00199C30(u16 *cmd)
 {
     u8 *a = func_0034B130(cmd[0]), *b = func_0034B130(cmd[1]);
     u16 c[6];
@@ -1113,16 +1221,16 @@ u8 func_00199DA0(u8 *c, u32 code)
     case 0x16: return func_00198970((u16 *)(c + 2));
     case 0x17: return (u32)func_00198850((u16 *)(c + 2)) & 0xFF;
     case 0x18: return func_001987A0((u16 *)(c + 2));
-    case 0x19: return func_001985B0((short *)(c + 2), 1);
+    case 0x19: return (u32)func_001985B0((u16 *)(c + 2), 1) & 0xFF;
     case 0x1A: return func_00198490((u16 *)(c + 2));
-    case 0x1B: return func_001985B0((short *)(c + 2), 0);
-    case 0x1C: return func_00198170((u16 *)(c + 2));
-    case 0x1D: return func_00197F80((u16 *)(c + 2));
+    case 0x1B: return (u32)func_001985B0((u16 *)(c + 2), 0) & 0xFF;
+    case 0x1C: return (u32)func_00198170((u16 *)(c + 2)) & 0xFF;
+    case 0x1D: return (u32)func_00197F80((u16 *)(c + 2)) & 0xFF;
     case 0x1E: return func_00197E70((u16 *)(c + 2));
     case 0x1F: return (u32)func_00199A30((u16 *)(c + 2)) & 0xFF;
     case 0x20: return func_00199AF0((u16 *)(c + 2));
-    case 0x21: return func_00199B80((u16 *)(c + 2));
-    case 0x22: return func_00199C30((u16 *)(c + 2));
+    case 0x21: return (u32)func_00199B80((u16 *)(c + 2)) & 0xFF;
+    case 0x22: return (u32)func_00199C30((u16 *)(c + 2)) & 0xFF;
     default: return 0;
     }
 }
@@ -1139,12 +1247,12 @@ u8 func_00199EF0(u8 *c, u32 code)
     case 5: return (u32)func_00199220((u16 *)(c + 2)) & 0xFF;
     case 6: return func_00199120((u16 *)(c + 2));
     case 7: return func_001990A0((u16 *)(c + 2));
-    case 8: return func_00198EF0((u16 *)(c + 2));
+    case 8: return (u32)func_00198EF0((u16 *)(c + 2)) & 0xFF;
     case 9: return (u32)func_00198E60((u16 *)(c + 2)) & 0xFF;
     case 10: return func_00198DD0((u16 *)(c + 2));
     case 11: return func_00198D50((u16 *)(c + 2));
     case 12: return func_00198C90((u16 *)(c + 2));
-    case 13: return func_00198AB0((short *)(c + 2));
+    case 13: return (u32)func_00198AB0((u16 *)(c + 2)) & 0xFF;
     case 14: return func_001996B0((u16 *)(c + 2));
     case 15: return func_00199760((u16 *)(c + 2));
     case 16: return func_00199850((u16 *)(c + 2));
@@ -1190,9 +1298,9 @@ void func_0019A100(u8 *c)
     case 0x16: if (*(u16 *)(c + 6) != 0) r = func_00198970(a); break;
     case 0x17: if (*(u16 *)(c + 10) != 0) r = func_00198850(a); break;
     case 0x18: if (*(u16 *)(c + 8) != 0) r = func_001987A0(a); break;
-    case 0x19: if (*(u16 *)(c + 0x10) != 0) r = func_001985B0((short *)a, 1); break;
+    case 0x19: if (*(u16 *)(c + 0x10) != 0) r = func_001985B0((u16 *)a, 1); break;
     case 0x1A: if (*(u16 *)(c + 0xE) != 0) r = func_00198490(a); break;
-    case 0x1B: if (*(u16 *)(c + 0x10) != 0) r = func_001985B0((short *)a, 0); break;
+    case 0x1B: if (*(u16 *)(c + 0x10) != 0) r = func_001985B0((u16 *)a, 0); break;
     case 0x1C: if (*(u16 *)(c + 0xC) != 0) r = func_00198170(a); break;
     case 0x1D: if (*(u16 *)(c + 8) != 0) r = func_00197F80(a); break;
     case 0x1E: if (*(u16 *)(c + 8) != 0) r = func_00197E70(a); break;

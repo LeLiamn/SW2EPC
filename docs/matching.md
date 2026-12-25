@@ -660,6 +660,43 @@ Data:
 - A partial or non-constant array initialiser gives "NULL test, byte clear loop, stores".
 - Colours: a struct of four `u8` with an initialiser, not `u8[4]`.
 
+### Rules found in the 2026-12-25 pass (57.4 % -> 59.0 %)
+
+Registers and order:
+
+- `base = f(); st = base;` with `st` used everywhere changes the register given to `st`.
+- Two temporaries no declaration order can swap: reuse a parameter or an older local for the later one. Searching which
+  short-lived locals share one variable, then the declaration order, finishes many functions.
+- A block-scoped `u8 *s` inside one loop fixes a pointer register swap. `c + i * 0x50 + K` and `c + (i * 0x50 + K)` give
+  different loop pointers.
+- `x = a * 100; x += b / 100;` in two statements fixes the `addu` operand order.
+- A load that must stay after a store to the same object: one struct with both members. With separate symbols the load moves
+  up; the opposite case wants an array symbol (`extern u8 g_X_b[]`) in place of `(u8 *)&s_X`.
+
+Branches and loops:
+
+- `b X; nop` where ours fills the slot with `v0 = 0`: one shared return (`goto end`, or if/else with one `return r`).
+- `if (hidden) return;` and `if (!hidden) { ... }` allocate registers differently.
+- A compare chain in falling order with bodies in rising order is one switch written in rising case order.
+- A loop unrolled by 8 from a run-time start needs its own variable: `for (i = n; i < 10; i++)`, not `for (; n < 10; n++)`.
+- An enum-typed counter with `a[n] = x; n++;` keeps the first index unfolded.
+- `(v > 0 ? v : 0) > 1 ? 1 : (v > 0 ? v : 0)` on the array element itself for a clamp to 0..1.
+
+Calls:
+
+- The place of the float parameters in the prototype decides the order of the `mtc1` and the argument moves: try the floats
+  last.
+- Condition functions return `u8` through a `u8 r`; their dispatchers keep `(u32)f() & 0xFF`.
+
+Drawing code:
+
+- GS positions: `static inline long long xyz(int x, int y, long long z) { return (long long)x | (long long)y << 16 | z << 32; }`
+  gives the original `or` order, which macros often miss.
+- Page and layer set-ups: a record macro with one fixed field order for all the stores.
+- `lwc1/swc1` with a `lui` per word is a struct assignment from the global to a local. Pair tables with variable cells are
+  local initialisers (`int pos[9][2] = {...}`).
+- Digits: `v /= 10;` comes before the texture coordinates.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

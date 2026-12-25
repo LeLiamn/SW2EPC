@@ -21,6 +21,7 @@ typedef long long s64;
 /* ---- a save list page (0x003D5F60) ---- */
 
 extern u8 g_0056CCA4[];
+extern u8 g_00669F60[];
 extern int g_0041CCE0[22], g_0041CD40[22];
 extern int g_0043C120[];
 extern u8 g_00799A38[];
@@ -292,8 +293,21 @@ static u64 letter_xyz(const float *p)
     return (u64)(s64)ix | ((u64)(s64)iy << 16) | ((u64)(s64)iz << 32);
 }
 
+/* Where a text of w x h at scale (sx, sy) starts so that it is centred (0x0026FBE0, static in the original). */
+static void letters_origin(float w, float h, float sx, float sy, int x, int y)
+{
+    if (x != 0)
+        *(float *)PS2_PTR(x) = (512.0f - w * sx) * 0.5f;
+    if (y != 0) {
+        if ((*(u32 *)(g_00669F60 + 0x0) & 2) != 0)
+            *(float *)PS2_PTR(y) = (192.0f - h * sy) * 0.5f;
+        else
+            *(float *)PS2_PTR(y) = (384.0f - h * sy) * 0.5f;
+    }
+}
+
 /* Shared body of 0x0026FF00 / 0x002705B0: the letters of row `idx` (count +0x28), 40 x 48 each
- * at scale (sx, sy), 36 apart, centred by func_0026FBE0 and moved down by `dy`, written as
+ * at scale (sx, sy), 36 apart, centred by letters_origin and moved down by `dy`, written as
  * sprites into the frame's packet (row block idx * 0x1380, letter (4 - i) * 0x70: RGBAQ then four
  * XYZ2) with alpha `alpha`; the timer +0x29 counts up to 0x57, where both packets' letters are
  * cleared. */
@@ -308,7 +322,7 @@ static void letters_draw(int idx, float sx, float sy, int alpha, float dy, int a
 
     pos[2] = 0.0f;
     pos[3] = 0.0f;
-    func_0026FBE0(span + 40.0f, 48.0f, sx, sy, (int)PS2_ADDR(&pos[0]), (int)PS2_ADDR(&pos[1]));
+    letters_origin(span + 40.0f, 48.0f, sx, sy, (int)PS2_ADDR(&pos[0]), (int)PS2_ADDR(&pos[1]));
     if (add_dy)
         pos[1] = pos[1] + dy;
     pos[0] = span * sx + pos[0];

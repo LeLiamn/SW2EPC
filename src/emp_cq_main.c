@@ -1303,40 +1303,50 @@ int func_0030F2E0(u32 i, u32 old)
 }
 #pragma pop
 
-/* 0x0030F500, 0x250 bytes. The heir of dead leader `dead` for force `f`: for the computer the
+extern u8 g_00417318[], g_00459500[];
+/* 0x0030F500, 0x250 bytes, matching. The heir of dead leader `dead` for force `f`: for the computer the
  * officer most tied to him (then func_002F7550, then func_002F34E0, then the lowest number);
  * for the player the choice list opens (0x19F). -100 when there is no one. */
 u32 func_0030F500(int f, u32 dead)
 {
-    u32 *o = func_002F7B10(), best = 0x19F, top = 0;
-    int n, k;
+    int n;
+    int best;
+    int x;
+    unsigned long long top;
+    int k;
+    u32 *o;
+    unsigned long long v;
 
-    if (func_002FB2A0(f) == 0) {
-        n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8160, f, 0, 1, 0);
+    o = func_002F7B10();
+    best = 0x19F;
+    if (func_002FB2A0(f) != 0) {
+        n = func_002F7D90(0, (int (*)(u32, int, int))func_002F82F0, f, 0, 1, 0);
         if (n == 0)
-            return -100;
-        for (k = 0; k < n; k++, o++) {
-            u32 x = *o, v;
-
-            v = (func_002F77A0(x, dead) != 0 ? 0x80000000 : 0)
-                + (func_002F77F0(x, dead) != 0 ? 0x40000000 : 0)
-                + (func_002F78C0(x, dead) != 0 ? 0x20000000 : 0)
-                + (func_002F3DC0(x) == 2 ? 0x10000000 : 0)
-                + (func_002F7550(x) << 20) + func_002F34E0(x);
-            if (best > 0x19E || top < v || (top == v && (int)x < (int)best)) {
-                top = v;
-                best = x;
-            }
+            n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8340, f, 0, 0, 0);
+        if (n != 0) {
+            func_0032D300(0xC, PS2_ADDR(o), n);
+            return 0x19F;
         }
-        return best;
+        return -100;
     }
-    n = func_002F7D90(0, (int (*)(u32, int, int))func_002F82F0, f, 0, 1, 0);
-    if (n == 0)
-        n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8340, f, 0, 0, 0);
+    n = func_002F7D90(0, (int (*)(u32, int, int))func_002F8160, f, 0, 1, 0);
     if (n == 0)
         return -100;
-    func_0032D300(0xC, PS2_ADDR(o), n);
-    return 0x19F;
+    top = 0;
+    for (k = 0; k < n; k++, o++) {
+        x = *o;
+        v = func_002F77A0(x, dead) != 0 ? 0x80000000 : 0;
+        v += func_002F77F0(x, dead) != 0 ? 0x40000000 : 0;
+        v += func_002F78C0(x, dead) != 0 ? 0x20000000 : 0;
+        v += func_002F3DC0(x) == 2 ? 0x10000000 : 0;
+        v += (int)func_002F7550(x) << 20;
+        v += (int)func_002F34E0(x);
+        if (!is_officer(best) || top < v || (top == v && x < best)) {
+            best = x;
+            top = v;
+        }
+    }
+    return best;
 }
 
 /* 0x0030F750, 0x444 bytes, matching. An officer's death, step `step` (returns the next; 8 = done):
@@ -5132,18 +5142,49 @@ int func_00319200(CmdRecord *p)
     return 0;
 }
 
-/* 0x003192A0, 0x4A4 bytes. Command result: force `f` demands force `target`'s submission (kind
+/* 0x003192A0, 0x4A4 bytes, matching. Command result: force `f` demands force `target`'s submission (kind
  * 4; at war or not): a computer target gives in when clearly weaker (sizes, officers and values,
  * weighed by fame, bonuses and its kind) and by the fame's chance; messages 0x3F-0x42. */
 int func_003192A0(CmdRecord *p)
 {
-    CmdResult *r = func_003155A0(p, 0);
-    int g = p->target, ok = 1, war = func_002F9C90(p->f, g) == 3, homes[2];
-    char a[40], b[32];
+    CmdResult *r;
+    int g;
+    int ok;
+    int homes[2];
+    int fo;
+    char a[40];
+    char b[32];
+    int fame;
+    int fg;
+    int fv;
+    int ba;
+    int bb;
+    int fn;
+    int go;
+    int gn;
+    int war;
+    int gr;
+    int w;
+    int div;
+    int mul;
+    int gap;
+    int own;
+    int other;
+    int power;
+    int t;
+    int fr;
+    int x;
+    int y;
 
+    r = func_003155A0(p, 0);
+    g = p->target;
+    ok = 1;
+    war = 0;
+    if (func_002F9C90(p->f, g) == 3)
+        war = 1;
     if (func_002FB2A0(g) == 0) {
-        int fame = 0, fg, fv, ba = 1, bb = 1, fo, fn, fr, go, gn, gr, w, div, mul, gap, t;
 
+        fame = 0;
         if (func_002FB2A0(p->f) != 0)
             fame = func_00327E90();
         fg = 3;
@@ -5151,48 +5192,70 @@ int func_003192A0(CmdRecord *p)
             fg = 1;
         else if (fame < 10)
             fg = 2;
-        fv = func_002FABC0(p->f);
-        if (func_002FB2A0(p->f) != 0 && (u32)func_00327870() < 0x19F)
+        fv = func_002FABC0(p->f) / 300 + 1;
+        ba = 1;
+        if (func_002FB2A0(p->f) != 0 && is_officer(func_00327870()))
             ba = 2;
+        bb = 1;
         if (func_002FB2A0(p->f) != 0 && SLOT_USED() != 0)
             bb = 2;
         fo = func_002FB470(p->f);
         fn = func_002FB430(p->f);
         fr = func_002FB3B0(p->f);
+        own = (fn + fr) * 100;
+        own += fo / 100;
+        power = bb * (ba * (fg * fv));
         go = func_002FB470(g);
         gn = func_002FB430(g);
         gr = func_002FB3B0(g);
+        other = (gn + gr) * 100;
+        other += go / 100;
         t = func_002FA490(g);
-        w = t == 2 ? 0x32 : t == 1 ? 0x1E : 10;
-        if (!war)
-            w >>= 1;
-        div = func_002FB500(p->f, g) == 0 ? 10 : 1;
-        mul = war ? 7 : 4;
-        if (func_002FABC0(g) < func_002FABC0(p->f))
-            gap = (func_002FABC0(p->f) - func_002FABC0(g)) / 100 + 1;
+        if (t == 2)
+            w = 0x32;
+        else if (t == 1)
+            w = 0x1E;
+        else
+            w = 10;
+        if (war == 0)
+            w = w / 2;
+        if (func_002FB500(p->f, g) != 0)
+            div = 1;
+        else
+            div = 10;
+        mul = 4;
+        if (war != 0)
+            mul = 7;
+        x = func_002FABC0(p->f);
+        y = func_002FABC0(g);
+        if (y < x)
+            gap = (x - y) / 100 + 1;
         else
             gap = 1;
-        ok = 0;
-        if (((gn + gr) * 100 + go / 100) * w
-                < (gap * ((fn + fr) * 100 + fo / 100) * bb * ba * fg * (fv / 300 + 1)) / div
-            && gr * mul < fr) {
-            int c = func_0011B740(fame);
-
-            ok = func_0030CB00(10) < c;
-        }
+        ok = other * w < gap * (own * power) / div;
+        if (ok)
+            ok = gr * mul < fr;
+        if (ok)
+            ok = func_0011B740(fame) > func_0030CB00(10);
     }
     r->kind = 4;
     r->v[0] = g;
     r->v[2] = war;
     func_00120928(a, func_002F8DB0(g));
     func_00120928(b, func_002F8DB0(p->f));
-    if (ok) {
+    if (ok != 0) {
         r->v[1] = 1;
-        func_001204B0(r->text, (const char *)(func_00390760(war == 0 ? 0x41 : 0x3F)), a, b);
+        if (war != 0)
+            func_001204B0(r->text, (const char *)(func_00390760(0x3F)), a, b);
+        else
+            func_001204B0(r->text, (const char *)(func_00390760(0x41)), a, b);
         r->v[0x1E] = 1;
     } else {
         r->v[1] = 0;
-        func_001204B0(r->text, (const char *)(func_00390760(war == 0 ? 0x42 : 0x40)), a, b);
+        if (war != 0)
+            func_001204B0(r->text, (const char *)(func_00390760(0x40)), a, b);
+        else
+            func_001204B0(r->text, (const char *)(func_00390760(0x42)), a, b);
         r->v[0x1E] = 2;
     }
     homes[0] = func_002FB2D0(p->f);
@@ -5555,35 +5618,74 @@ int func_0031A9B0(CmdRecord *p)
     return 0;
 }
 
-/* 0x0031AB10, 0x388 bytes. Command result: stirring up region `target`: the chance falls with
+/* Whether the player's infamy (a negative fame) spreads the trouble. */
+static inline int infamy_spreads(void)
+{
+    int e = func_00327E90();
+
+    if (e >= 0)
+        return 0;
+    if (func_0030CB50(func_0011B740(e) << 1) != 0)
+        return 1;
+    return 0;
+}
+
+/* 0x0031AB10, 0x388 bytes, matching. Command result: stirring up region `target`: the chance falls with
  * its troops and its officers' soldiers (and the player's fame); success (kind 5, message 0x48
  * / 0x49, with infamy a chance of more), else failure (kind 0x15, message 0x4A; one of its
  * officers may flee). */
 int func_0031AB10(CmdRecord *p)
 {
-    CmdResult *r = func_003155A0(p, 0);
-    int reg = p->target, cap = func_0030ACE0(reg), t = func_0030B090(reg), n, s = 0, k, bonus = 0, div, v;
+    CmdResult *r;
+    u32 i;
+    int reg;
+    int cap;
+    int t;
+    int n;
+    int s;
+    int k;
+    int bonus;
+    int div;
+    int v;
+    int esc;
     u32 *o;
 
+    r = func_003155A0(p, 0);
+    reg = p->target;
+    cap = func_0030ACE0(reg);
+    t = func_0030B090(reg);
     n = func_002F7D90(0, (int (*)(u32, int, int))func_002F7EC0, reg, 0, 1, 0);
     o = func_002F7B10();
+    s = 0;
     for (k = 0; k < n; k++, o++)
         s += func_002F3770(*o);
+    bonus = 0;
     if (func_002FB2A0(p->f) != 0 && SLOT_USED() != 0)
         bonus = 0x14;
-    div = func_0030C440(reg, p->f) == 0 ? 5 : 1;
+    div = func_0030C440(reg, p->f) != 0 ? 1 : 5;
     s = s / 1000 + n * 5;
-    v = ((bonus + 100 + t * -10) * (0xC - t * 10 / cap)) / 10;
-    v = s < v ? v - s : 0;
+    v = (bonus + 100 - t * 10) * (0xC - t * 10 / cap) / 10;
+    v = s < v ? v : s;
+    v -= s;
     v /= div;
     if (func_0030C250(reg) != 0)
         v = func_00308B70(v);
-    if (func_0030CB50(v) == 0) {
-        int esc = 0;
-        u32 i = 0x19F;
-
+    if (func_0030CB50(v) != 0) {
+        r->v[3] = infamy_spreads();
+        r->kind = 5;
+        r->v[0] = reg;
+        if (func_002FB2A0(func_0030AFF0(reg)) != 0)
+            func_001204B0(r->text, (const char *)(func_00390760(0x49)), func_0030ABF0(reg));
+        else
+            func_001204B0(r->text, (const char *)(func_00390760(0x48)), func_0030ABF0(reg));
+        func_002FB2A0(p->f);
+        r->v[0x1E] = 1;
+    } else {
+        esc = 0;
+        i = 0x19F;
         if (n != 0) {
-            i = func_002F7B10()[func_0030CB00(n)];
+            o = func_002F7B10();
+            i = o[func_0030CB00(n)];
             esc = flees(i);
         }
         r->kind = 0x15;
@@ -5592,145 +5694,197 @@ int func_0031AB10(CmdRecord *p)
         r->v[0] = 0x19;
         func_001204B0(r->text, (const char *)(func_00390760(0x4A)), func_0030ABF0(reg));
         r->v[0x1E] = 2;
-    } else {
-        int e = func_00327E90();
-
-        r->v[3] = e < 0 ? func_0030CB50(func_0011B740(e) << 1) != 0 : 0;
-        r->kind = 5;
-        r->v[0] = reg;
-        if (func_002FB2A0(func_0030AFF0(reg)) == 0)
-            func_001204B0(r->text, (const char *)(func_00390760(0x48)), func_0030ABF0(reg));
-        else
-            func_001204B0(r->text, (const char *)(func_00390760(0x49)), func_0030ABF0(reg));
-        func_002FB2A0(p->f);
-        r->v[0x1E] = 1;
     }
     func_003155C0(p, &reg, 1);
     return 0;
 }
 
-/* 0x0031AEA0, 0x8F4 bytes. Command result: inciting region `target`'s first officer to rebel
+/* Whether officer `*o` follows the rebel `i` against `lead`. */
+static inline int follows(CmdRecord *p, u32 *o, u32 i, u32 lead)
+{
+    int kg, x, a, b, y, e;
+
+    if (func_002F77A0(*o, lead) != 0)
+        return 0;
+    if (func_002F78C0(*o, lead) != 0)
+        return 0;
+    if (func_002F7900(*o, lead) != 0)
+        return 0;
+    if (func_002F77A0(*o, i) != 0)
+        return 1;
+    if (func_002F78C0(*o, i) != 0)
+        return 1;
+    if (func_002F7900(*o, i) != 0)
+        return 1;
+    kg = 0;
+    if (func_002FB2A0(p->f) != 0) {
+        int m = func_00327E90();
+
+        if (m < -10)
+            kg = 2;
+        else if (m <= -1)
+            kg = 1;
+        else
+            kg = 0;
+    }
+    x = func_002F6FE0(*o, kg);
+    a = func_002F4450(*o);
+    b = func_002F4450(*o);
+    y = func_00327C70() - func_002F3380(*o);
+    e = 7 - func_002F4A70(i);
+    return func_0030CB50(e * 7 + (x / 5 + a * b - y / 2));
+}
+
+/* A count that starts at 0 (an enum: the original does not fold its first use). */
+typedef enum { JOIN_NONE, JOIN_ONE, JOIN_NEG = -1 } JoinCount;
+
+/* 0x0031AEA0, 0x8F4 bytes, matching. Command result: inciting region `target`'s first officer to rebel
  * (not when tied to its leader; by chance from its liking, values and service): the region's
  * other officers follow (when tied to it, or by chance) or stay; the rebels win (kind 7,
  * message 0x4C) when their soldiers beat the others' with the troops, else lose (message 0x4D);
  * failure: kind 0x15, message 0x4E. */
 int func_0031AEA0(CmdRecord *p)
 {
-    CmdResult *r = func_003155A0(p, 0);
-    int reg = p->target, ok = 0, n, k, nj = 1, nr = 0, sj = 0, sr = 0;
-    int joined[7], rest[8];
-    u32 *o, i, lead;
-    char rn[32], nm[32];
+    CmdResult *r;
+    CmdResult *q;
+    u32 i;
+    u32 lead;
+    int ok;
+    int win;
+    int m;
+    u32 *l;
+    int n;
+    int k;
+    int *q2;
+    JoinCount nj;
+    int nr;
+    int sj;
+    int sr;
+    int reg;
+    int joined[7];
+    int rest[8];
+    u32 *o;
+    char rn[32];
+    char nm[32];
+    int kg;
+    int x;
+    int s;
+    int a;
+    int b;
+    int y;
+    int mul;
+    int e;
+    int v;
 
+    r = func_003155A0(p, 0);
+    reg = p->target;
     r->v[2] = 0x19F;
-    n = func_002F7D90(0, (int (*)(u32, int, int))func_002F80C0, reg, 0, 0, 0);
-    o = func_002F7B10();
-    if (n == 0) {
-        int m = func_002F7D90(0, (int (*)(u32, int, int))func_002F8110, reg, 0, 0, 0);
-
-        func_002F87D0(o, m, (int (*)(u32, u32, int, int))func_002F8B60, -1, -1);
+    m = func_002F7D90(0, (int (*)(u32, int, int))func_002F80C0, reg, 0, 0, 0);
+    l = func_002F7B10();
+    if (m != 0) {
+        func_002F87D0(l, m, (int (*)(u32, u32, int, int))func_002F8B60, -1, -1);
     } else {
-        func_002F87D0(o, n, (int (*)(u32, u32, int, int))func_002F8B60, -1, -1);
+        m = func_002F7D90(0, (int (*)(u32, int, int))func_002F8110, reg, 0, 0, 0);
+        func_002F87D0(l, m, (int (*)(u32, u32, int, int))func_002F8B60, -1, -1);
     }
-    i = o[0];
+    i = l[0];
     lead = func_002F8F20(func_002F4080(i));
-    if (func_002F77A0(i, lead) == 0 && func_002F78C0(i, lead) == 0 && func_002F7900(i, lead) == 0) {
-        int kg = 0, x, s, a, b, y, mul, e, v;
-
+    if (func_002F77A0(i, lead) != 0) {
+        ok = 0;
+    } else if (func_002F78C0(i, lead) != 0) {
+        ok = 0;
+    } else if (func_002F7900(i, lead) != 0) {
+        ok = 0;
+    } else {
+        kg = 0;
         if (func_002FB2A0(p->f) != 0) {
-            int m = func_00327E90();
+            int fame = func_00327E90();
 
-            kg = m < 1 ? 0 : m < 10 ? 1 : 2;
+            if (fame <= 0)
+                kg = 0;
+            else if (fame < 10)
+                kg = 1;
+            else
+                kg = 2;
         }
         x = func_002F6FE0(i, kg);
         s = func_002FB3B0(p->f);
         a = func_002F4450(i);
         b = func_002F4450(i);
         y = func_00327C70() - func_002F3380(i);
-        mul = func_002FABC0(p->f) < 0x1F5 ? 1 : 2;
-        e = func_002F4A70(i);
-        v = (x / 4 + s / 4 + mul * a * b - y / 2) / (e + 1);
+        mul = func_002FABC0(p->f) > 0x1F4 ? 2 : 1;
+        e = func_002F4A70(i) + 1;
+        v = (x / 4 + s / 4 + mul * (a * b) - y / 2) / e;
         if (v > 0x51)
             v = 0x51;
-        if (v < 1)
-            v = 0;
+        v = v > 0 ? v : 0;
         if (func_0030C250(reg) != 0)
             v = func_00308B70(v);
         ok = func_0030CB50(v);
     }
     func_00120928(rn, func_0030ABF0(reg));
     func_00120928(nm, func_002F2890(i));
-    if (ok == 0) {
-        r->v[0x1E] = 2;
-        r->kind = 0x15;
-        r->v[0] = 0x19;
-        func_001204B0(r->text, (const char *)(func_00390760(0x4E)), rn);
-    } else {
-        int m, t;
-
+    if (ok != 0) {
         r->v[0x1E] = 1;
-        m = func_002F7D90(0, (int (*)(u32, int, int))func_002F7EC0, reg, 0, 1, 0);
+        nr = 0;
+        nj = 0;
+        n = func_002F7D90(0, (int (*)(u32, int, int))func_002F7EC0, reg, 0, 1, 0);
         o = func_002F7B10();
-        joined[0] = i;
-        for (k = 0; k < m; k++, o++) {
-            u32 x = *o;
-            int go;
-
-            if (x == i)
+        joined[nj] = i;
+        nj++;
+        for (k = 0; k < n; k++, o++) {
+            if (*o == i)
                 continue;
-            if (func_002F77A0(x, lead) != 0 || func_002F78C0(x, lead) != 0 || func_002F7900(x, lead) != 0) {
-                go = 0;
-            } else if (func_002F77A0(x, i) != 0 || func_002F78C0(x, i) != 0 || func_002F7900(x, i) != 0) {
-                go = 1;
-            } else {
-                int kg = 0;
-
-                if (func_002FB2A0(p->f) != 0) {
-                    int e = func_00327E90();
-
-                    if (e < -10)
-                        kg = 2;
-                    else if (e < 0)
-                        kg = 1;
-                }
-                go = func_0030CB50((7 - func_002F4A70(i)) * 7
-                                   + (func_002F6FE0(x, kg) / 5 + func_002F4450(x) * func_002F4450(x)
-                                      - (func_00327C70() - func_002F3380(x)) / 2)) != 0;
-            }
-            if (go)
-                joined[nj++] = x;
+            if (follows(p, o, i, lead) != 0)
+                joined[nj++] = *o;
             else
-                rest[nr++] = x;
+                rest[nr++] = *o;
         }
+        sj = 0;
         for (k = 0; k < nj; k++)
             sj += func_002F3770(joined[k]);
-        for (k = 0; k < nr; k++)
-            sr += func_002F3770(rest[k]);
-        t = func_0030B090(reg);
+        sr = 0;
+        k = 0;
+        if (nr > 0) {
+            q2 = rest;
+            do {
+                sr += func_002F3770(*q2);
+                k++;
+                q2++;
+            } while (k < nr);
+        }
+        win = sr * (func_0030B090(reg) + 10) / 10 < sj;
         r->kind = 6;
         func_001204B0(r->text, (const char *)(func_00390760(0x4B)), nm, rn);
         r->v[0] = reg;
         r->v[2] = i;
-        r = func_003155A0(p, 1);
-        for (k = 3; k < 0xD; k++)
-            r->v[k] = 0x19F;
-        if (sr * (t + 10) / 10 < sj) {
-            r->kind = 7;
-            r->v[0] = reg;
-            r->v[2] = i;
-            r->v[1] = 1;
-            for (k = 0; k < nj; k++)
-                r->v[3 + k] = joined[k];
-            for (k = 0; k < nr; k++)
-                r->v[8 + k] = rest[k];
-            func_001204B0(r->text, (const char *)(func_00390760(0x4C)), nm, rn);
-        } else {
-            r->kind = 0x15;
-            r->v[0] = reg;
-            r->v[2] = i;
-            r->v[1] = 0;
-            func_001204B0(r->text, (const char *)(func_00390760(0x4D)), nm, rn);
+        q = func_003155A0(p, 1);
+        for (k = 0; k < 5; k++) {
+            q->v[3 + k] = 0x19F;
+            q->v[8 + k] = 0x19F;
         }
+        if (win != 0) {
+            q->kind = 7;
+            q->v[0] = reg;
+            q->v[2] = i;
+            q->v[1] = 1;
+            for (k = 0; k < nj; k++)
+                q->v[3 + k] = joined[k];
+            for (k = 0; k < nr; k++)
+                q->v[8 + k] = rest[k];
+            func_001204B0(q->text, (const char *)(func_00390760(0x4C)), nm, rn);
+        } else {
+            q->kind = 0x15;
+            q->v[0] = reg;
+            q->v[2] = i;
+            q->v[1] = 0;
+            func_001204B0(q->text, (const char *)(func_00390760(0x4D)), nm, rn);
+        }
+    } else {
+        r->v[0x1E] = 2;
+        r->kind = 0x15;
+        r->v[0] = 0x19;
+        func_001204B0(r->text, (const char *)(func_00390760(0x4E)), rn);
     }
     func_003155C0(p, &reg, 1);
     return 0;

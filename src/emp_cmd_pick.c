@@ -397,33 +397,46 @@ void func_00335A10(void)
     }
 }
 
-/* 0x00335AA0, 0x1FC bytes. Step 2: the chosen officer gets the post, the others are released. */
+/* 0x00335AA0, 0x1FC bytes, matching. Step 2: the chosen officer gets the post, the others are released. */
 void func_00335AA0(void)
 {
-    PickCmd *c = PICK();
-    u32 k;
-    int *r = SW2E_PGET(int *, c->recs), *p;
-    int o, x, buf[28];                    /* (a province list: up to 28) */
-
+    PickCmd *c;
+    int *r;
+    int *p2;
+    int k1;
+    int x2;
+    int o1;
+    int k2;
+    int *p1;
+    int x1;
+    int buf[28];
+    c = PICK();
+    r = SW2E_PGET(int *, c->recs);
     if (REC_CHOSEN(r) < REC_COUNT(r)) {
         if (func_0030E1F0() == 0) {
-            for (p = r, k = 0; (int)k < REC_COUNT(r); k++, p += 7) {
-                x = p[0];
-                if (officer_v(x)) {
-                    if (k == (u32)REC_CHOSEN(r)) {
-                        func_002F4360(x, 1);
-                        func_002F4510(x, 0);
-                        func_002F4760(x, 0x14);
-                    } else {
-                        func_002F4610(x);
+            k1 = 0;
+            if (REC_COUNT(r) > 0) {
+                p1 = r;
+                do {
+                    x1 = p1[0];
+                    if (officer_v(x1)) {
+                        if (k1 == (u32)REC_CHOSEN(r)) {
+                            func_002F4360(x1, 1);
+                            func_002F4510(x1, 0);
+                            func_002F4760(x1, 0x14);
+                        } else {
+                            func_002F4610(x1);
+                        }
                     }
-                }
+                    k1++;
+                    p1 += 7;
+                } while ((int)k1 < REC_COUNT(r));
             }
-            o = r[REC_CHOSEN(r) * 7];
+            o1 = r[REC_CHOSEN(r) * 7];
             if (func_0030CB50(0x46) != 0)
-                func_0030E140(0x1C, o, func_002F8F20(func_00327D50()), -1);
+                func_0030E140(0x1C, o1, func_002F8F20(func_00327D50()), -1);
             else
-                func_0030E140(0x1B, o, func_002F8F20(func_00327D50()), -1);
+                func_0030E140(0x1B, o1, func_002F8F20(func_00327D50()), -1);
             return;
         }
         if (func_0030E1F0() == 2) {
@@ -433,10 +446,15 @@ void func_00335AA0(void)
             return;
         }
     } else {
-        for (p = r, k = 0; (int)k < REC_COUNT(r); k++, p += 7) {
-            x = p[0];
-            if (officer_v(x))
-                func_002F4610(x);
+        k2 = 0;
+        if (REC_COUNT(r) > 0) {
+            p2 = r;
+            do {
+                x2 = p2[0];
+                if (officer_v(x2))
+                    func_002F4610(x2);
+                k2++; p2 += 7;
+            } while ((int)k2 < REC_COUNT(r));
         }
     }
     c->step = 4;
@@ -1016,62 +1034,65 @@ void func_00337230(int att, int from, int p, u32 *mine, int extra)
     func_00364BF0();
 }
 
-/* 0x003375A0, 0x300 bytes. Sets up a battle between province `a` attacking `b` (mode 2: the
+/* Side `side` of force `f` against `g`: adds the picked officer and its second. */
+static inline void add_pick(int side, int f, int g)
+{
+    u32 o;
+
+    o = func_00336450(f, g);
+    if (officer_v(o)) {
+        o = func_003363A0(o, func_0030D0C0(side));
+        func_0030D0A0(side, o);
+    }
+    o = func_00336560(f, g, o);
+    if (officer_v(o))
+        func_0030D0E0(side, func_003363A0(o, func_0030D100(side)));
+}
+
+/* 0x003375A0, 0x300 bytes, matching. Sets up a battle between province `a` attacking `b` (mode 2: the
  * player sides with the defender?). */
 void func_003375A0(int mode, int a, int b, u32 *mine)
 {
-    int sa;
-    int sb;
-    int def;
-    int kind;
-    int fa;
     u32 s[9];
-    u32 o;
-    int fb;
-
+    int fa;
+    u32 fb;
+    u32 sa;
+    int sb;
+    u32 *my;
+    u32 kind;
+    u32 to;
+    int def;
+    to = b;
+    my = mine;
     if (mode == 2) {
         sb = 1;
         sa = 0;
         def = 1;
         kind = 1;
     } else {
-        kind = 5;
         sa = 1;
         sb = 0;
         def = 0;
+        kind = 5;
     }
     fa = func_0030AFF0(a);
-    fb = func_0030AFF0(b);
-    func_00323840(b);
-    func_00336FD0(fa, b, fb, s);
+    fb = func_0030AFF0(to);
+    func_00323840(to);
+    func_00336FD0(fa, to, fb, s);
     func_0030D010(sa, s, 9);
     if (!def) {
-        o = func_00336450(fa, fb);
-        if (officer_v(o)) {
-            o = func_003363A0(o, func_0030D0C0(sa));
-            func_0030D0A0(sa, o);
-        }
-        o = func_00336560(fa, fb, o);
-        if (officer_v(o))
-            func_0030D0E0(sa, func_003363A0(o, func_0030D100(sa)));
+        add_pick(sa, fa, fb);
     }
-    func_00336AE0(fb, b, fa, s);
+    func_00336AE0(fb, to, fa, s);
     func_0030D010(sb, s, 9);
     if (def) {
-        o = func_00336450(fb, fa);
-        if (officer_v(o)) {
-            o = func_003363A0(o, func_0030D0C0(sb));
-            func_0030D0A0(sb, o);
-        }
-        o = func_00336560(fb, fa, o);
-        if (officer_v(o))
-            func_0030D0E0(sb, func_003363A0(o, func_0030D100(sb)));
+        add_pick(sb, fb, fa);
         if (func_002FAFA0(func_00327D50(), fb) != 0)
             func_00327EA0(-3);
     }
-    func_00336040(mine);
-    func_0030D0A0(0, mine[0]);
-    func_0030D120(b, kind);
+    func_00336040(my);
+    func_0030D0A0(0, my[0]);
+    func_0030D120(to, kind);
     func_00362550(func_00335F20(mode));
     func_003622F0(0, 6);
     func_0030D2B0();

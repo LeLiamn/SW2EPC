@@ -65,14 +65,6 @@ void func_002C4F40(char *s, int x, int y, int a, int b, int c, float size);
 #define TEXT_AT(f, s, x, y, a, b, c) func_002C4F40(f, s, x, y, a, b, c)
 #endif
 #ifndef SW2E_PC
-/* The original callers here pass a ninth argument (whether it is the first row). */
-#define SW2E_OWN_PROTO_func_00383360
-void func_00383360(int, int, int, int, int, int, int, int, int);
-#define DRAW_ROW(a, b, c, d, e, f, g, h, i) func_00383360(a, b, c, d, e, f, g, h, i)
-#else
-#define DRAW_ROW(a, b, c, d, e, f, g, h, i) func_00383360(a, b, c, d, e, f, g, h)
-#endif
-#ifndef SW2E_PC
 /* The original caller here passes four arguments (the fifth is not used). */
 #define SW2E_OWN_PROTO_func_001B8890
 void func_001B8890(const char *, int, int, int);
@@ -219,9 +211,6 @@ extern u8 g_00442030[0xC];
 extern u8 g_004420B0[0x400];
 extern u8 g_00442370[0x4];
 extern u8 g_00442BF0[0x4];
-typedef struct { int x, y; } CsPos;
-extern const CsPos g_004483C0[8];           /* its officer rows (part of the table above) */
-extern const CsPos g_004483A0[13];               /* the officer choice screen's positions */
 extern u8 g_00448410[0x17];
 extern u8 g_004562F8[0x4];
 extern u8 g_0045B6B8[0x1C];
@@ -1139,56 +1128,48 @@ void func_00297890(u8 *e, int x, int y, int layer)
 
 /* MISSING ['0x45d610'] */
 
-/* 0x002E5810, 0x1A8 bytes. */
+/* 0x002E5810, 0x1A8 bytes. Adds two GS set-up packets to the frame's chain (0x70000158), before and after
+ * 0x002E4C40: the frame buffer of 0x00100FE0 with its Z buffer writes masked, the test register, the alpha. */
 void func_002E5810(void)
 {
-    u32 * puVar1;
-    unsigned long long * puVar2;
-    unsigned long long uVar3;
+    u32 *p;
+    unsigned long long *q;
 
-  
-  *(ps2ptr *)PS2_PTR(g_70000158) = 0x10000005;
-  *(u32 *)PS2_PTR(((int)g_70000158 + 4)) = 0;
-  puVar1 = (u32 *)PS2_PTR(((int)g_70000158 + 8));
-  g_70000158 = PS2_ADDR((unsigned long long *)PS2_PTR(((int)g_70000158 + 0xc)));
-  *puVar1 = 0x13000000;
-  puVar2 = (unsigned long long *)PS2_PTR(((int)g_70000158 + 4));
-  *(u32 *)PS2_PTR(g_70000158) = 0x50000005;
-  g_70000158 = PS2_ADDR(puVar2);
-  puVar2 = (long long unsigned int *)PS2_PTR(g_70000158);
-  (*(int *)PS2_PTR(g_70000158)) = 0x1000000000008004;
-  puVar2[1] = 0xe;
-  puVar2[2] = (*(unsigned long long *)(g_0040C3F0 + 0x0));
-  puVar2[3] = 6;
-  puVar2[4] = 0x48;
-  puVar2[5] = 0x42;
-  uVar3 = func_00100FE0();
-  puVar2[6] = uVar3 & 0xffffffff | 0x13a000000;
-  puVar2[7] = 0x4e;
-  puVar2[8] = 0x7000d;
-  puVar2[9] = 0x47;
-  g_70000158 = PS2_ADDR(puVar2 + 10);
-  func_002E4C40();
-  *(ps2ptr *)PS2_PTR(g_70000158) = 0x10000004;
-  *(u32 *)PS2_PTR(((int)g_70000158 + 4)) = 0;
-  puVar2 = (long long unsigned int *)PS2_PTR(g_70000158 + 1);
-  g_70000158 = PS2_ADDR((unsigned long long *)PS2_PTR(((int)g_70000158 + 0xc)));
-  *(u32 *)puVar2 = 0x13000000;
-  puVar2 = (unsigned long long *)PS2_PTR(((int)g_70000158 + 4));
-  *(u32 *)PS2_PTR(g_70000158) = 0x50000004;
-  g_70000158 = PS2_ADDR(puVar2);
-  puVar2 = (long long unsigned int *)PS2_PTR(g_70000158);
-  (*(int *)PS2_PTR(g_70000158)) = 0x1000000000008003;
-  puVar2[1] = 0xe;
-  uVar3 = func_00100FE0();
-  puVar2[2] = uVar3 & 0xffffffff | 0x3a000000;
-  puVar2[3] = 0x4e;
-  puVar2[4] = 0x44;
-  puVar2[5] = 0x42;
-  puVar2[6] = 0x5000b;
-  puVar2[7] = 0x47;
-  g_70000158 = PS2_ADDR(puVar2 + 8);
-  return;
+    p = (u32 *)PS2_PTR(g_70000158);
+    p[0] = 0x10000005;
+    p[1] = 0;
+    p[2] = 0x13000000;
+    p[3] = 0x50000005;
+    g_70000158 = PS2_ADDR(p + 4);
+    q = (unsigned long long *)PS2_PTR(g_70000158);
+    q[0] = 0x1000000000008004ULL;
+    q[1] = 0xe;
+    q[2] = *(unsigned long long *)(g_0040C3F0 + 0x0);
+    q[3] = 6;
+    q[4] = 0x48;
+    q[5] = 0x42;
+    q[6] = (unsigned long long)(u32)func_00100FE0() | 0x13a000000ULL;
+    q[7] = 0x4e;
+    q[8] = 0x7000d;
+    q[9] = 0x47;
+    g_70000158 = PS2_ADDR(q + 10);
+    func_002E4C40();
+    p = (u32 *)PS2_PTR(g_70000158);
+    p[0] = 0x10000004;
+    p[1] = 0;
+    p[2] = 0x13000000;
+    p[3] = 0x50000004;
+    g_70000158 = PS2_ADDR(p + 4);
+    q = (unsigned long long *)PS2_PTR(g_70000158);
+    q[0] = 0x1000000000008003ULL;
+    q[1] = 0xe;
+    q[2] = (unsigned long long)(u32)func_00100FE0() | 0x3a000000;
+    q[3] = 0x4e;
+    q[4] = 0x44;
+    q[5] = 0x42;
+    q[6] = 0x5000b;
+    q[7] = 0x47;
+    g_70000158 = PS2_ADDR(q + 8);
 }
 
 /* 0x002E59C0, 0x7C bytes, matching. */
@@ -1227,82 +1208,6 @@ int func_002E5A40(u32 *param_1)
 }
 
 /* MISSING ['0x7a1c10', '0x7a1c14', '0x7a1c18', '0x7a1c1c', '0x7a1e30', '0x7a1e34'] */
-
-/* 0x00369FE0, 0x574 bytes, matching. Draws the officer choice screen (state 0x007B95E8: +0 cursor, +8,
- * +0xC, +0x10 timer, +0x14 the eight officers; positions 0x004483A0): the two tabs (the second
- * one lit when 0x00369C50), the officer rows (all eight unless 0x00369C30), the OK row, the
- * pages, the blinking mark, and the help line for the row under the cursor. */
-#define CS_AT(k) (*(int *)(g_007B95E8 + (k)))
-typedef struct { u8 pad[0x1C]; int officer[8]; } CsList;
-#define CS_OFFICER(i) (((CsList *)g_007B95E0)->officer[i])
-
-static inline int cs_officer_ok(int v)
-{
-    return v >= 0 && v < 0x19F;
-}
-
-void func_00369FE0(void)
-{
-    int i;
-    int v;
-    int flag;
-    int k;
-    int r;
-
-    if (func_00369C30() == 0) {
-        func_001ABEA0(func_0030D7D0(), 8, g_004483A0[0].x + 8, g_004483A0[0].y + 0x67, 0, 0x78, 0x18, 0, 0, 0x78,
-                      0x18, 0x80, 1, 0);
-        func_001ABEA0(func_0030D7D0(), 8, g_004483A0[1].x + 8, g_004483A0[1].y + 0x67, 0, 0x78, 0x18, 0, 0x18,
-                      0x78, 0x18, 0x80, 1, 0);
-    } else if (func_00369C50() != 0) {
-        func_001ABEA0(func_0030D7D0(), 8, g_004483A0[0].x + 8, g_004483A0[0].y + 0x67, 0, 0x78, 0x18, 0, 0, 0x78,
-                      0x18, 0x80, 1, 0);
-    } else {
-        func_001ABEA0(func_0030D7D0(), 8, g_004483A0[0].x + 8, g_004483A0[0].y + 0x67, 0, 0x78, 0x18, 0, 0x18,
-                      0x78, 0x18, 0x80, 1, 0);
-    }
-    if (func_00369C30() == 0) {
-        for (i = 0; i < 8; i++) {
-            v = CS_OFFICER(i);
-            if (i <= 2 || i == 6)
-                flag = 0;
-            else
-                flag = 1;
-            DRAW_ROW((int)PS2_ADDR(func_0030D7D0()), g_004483C0[i].x + 8,
-                     g_004483C0[i].y + 0x67, 0, 1, flag, v, CS_AT(0) == i, i == 0);
-        }
-    } else {
-        v = CS_OFFICER(0);
-        DRAW_ROW((int)PS2_ADDR(func_0030D7D0()), g_004483A0[4].x + 8, g_004483A0[4].y + 0x67, 0, 1, 0, v,
-                 CS_AT(0) == 0, 1);
-    }
-    if (CS_AT(0) == 8)
-        func_002C6040(g_004483A0[12].x - 0x3C, g_004483A0[12].y + 99, 0x100, 0x20, 1, 0x80);
-    func_00369D30(0, g_004483A0[4].x + 0xB4, g_004483A0[4].y + 100, 1);
-    if (CS_AT(0xC) != 0)
-        func_00369D30(1, g_004483A0[5].x + 0xB4, g_004483A0[5].y + 100, 1);
-    func_003AEF30(CS_AT(8));
-    if (func_00369D00() != 0 && CS_AT(0xC) == 0) {
-        k = CS_AT(0x10) % 0x32;
-        if (k > 0x19)
-            k = 0x32 - k;
-        func_001ABE40(func_0030D7D0(), 0x12D, 0xC0, 0x78, 0, 0x80, 0x18, (k << 7) / 0x19, 1, 0);
-    }
-    r = func_00369C90();
-    func_003B4740(g_004483A0[12].x + 8, g_004483A0[12].y + 0x67, 0, 1, CS_AT(0) == 8, !r);
-    if (func_00369C50() != 0) {
-        if (CS_AT(0) != 8 && cs_officer_ok(((int *)(g_007B95E0 + 0x1C))[CS_AT(0)]))
-            func_001A7DC0((const char *)PS2_PTR(*(ps2ptr *)g_0043C840), 0x80, 2);
-        else
-            func_001A7DC0((const char *)PS2_PTR(*(ps2ptr *)g_0043C5F0), 0x80, 2);
-    } else {
-        if (CS_AT(0) != 8 && cs_officer_ok(((int *)(g_007B95E0 + 0x1C))[CS_AT(0)]))
-            func_001A7DC0((const char *)PS2_PTR(*(ps2ptr *)g_0043C6DC), 0x80, 2);
-        else
-            func_001A7DC0((const char *)PS2_PTR(*(ps2ptr *)g_0043C5A8), 0x80, 2);
-    }
-    CS_AT(0x10) = CS_AT(0x10) + 1;
-}
 
 /* 0x0036C9A0, 0x4A8 bytes, matching. Chooses which of the computer's groups attack this turn (state word
  * 0x007B9620 + 0x1C8 per group = 2): all when it has one province left or the player's rule says so,

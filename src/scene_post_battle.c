@@ -118,6 +118,7 @@ extern struct {
     u32 g_00747968;
     int g_0074796C;
 } s_00747930;
+extern u8 g_00747930_b[];                 /* the same object as bytes (the game's accesses may alias) */
 #define g_00747930 (s_00747930.g_00747930)
 #define g_00747934 (s_00747930.g_00747934)
 #define g_00747938 (s_00747930.g_00747938)
@@ -1000,14 +1001,14 @@ void func_0021BA40(void)
     }
 }
 
-/* 0x0021BC80, 0x200 bytes. Opens page g_00747934 (sets the shown page g_00747930); page 9 asks
+/* 0x0021BC80, 0x200 bytes, matching. Opens page g_00747934 (sets the shown page g_00747930); page 9 asks
  * whether to save. */
 void func_0021BC80(void)
 {
     char text[256];
     int p = g_0074794C;
-    SkillList *rec = (SkillList *)((u8 *)&s_00747930 + p * 0x14C + 0x230);   /* g_00747B60[p] */
-    struct { u8 shown, first; } *sel = (void *)((u8 *)&s_00747930 + 0x10FC); /* g_00748A2C, g_00748A2D */
+    SkillList *rec = (SkillList *)(g_00747930_b + p * 0x14C + 0x230);   /* g_00747B60[p] */
+    struct { u8 shown, first; } *sel = (void *)(g_00747930_b + 0x10FC); /* g_00748A2C, g_00748A2D */
 
     switch (g_00747934) {
     case 0: g_00747930 = 0; break;
@@ -1489,32 +1490,48 @@ typedef struct {
     int mark[8];                           /* +0x84 slot marks set by func_0021E430 */
 } ItemScreen;
 
-/* 0x0021E1F0, 0x234 bytes. Undoes the item screen's choices back to choice `count`: restarts from
- * the offered item and replays the first `count` choices (g_00748ADC: number of choices made,
- * then (choice, slot) pairs). */
+/* The scene object (0x00747930) as the item screen sees it. */
+typedef struct {
+    u8 head[0x1C];
+    int player;                             /* the player shown (0x0074794C) */
+    u8 pad1[0x10AC - 0x20];
+    u8 pair[2][0x14];                       /* the item records as they were */
+    u8 pad2[0x115C - 0x10AC - 0x28];
+    ItemScreen screen;                      /* 0x00748A8C */
+    u8 pad3[0x16EC - 0x115C - sizeof(ItemScreen)];
+    ItemChoice c[2][6];                     /* 0x0074901C */
+} PostView;
+#define PV ((PostView *)g_00747930_b)
+
 #pragma push
 #pragma opt_unroll_loops on
+/* 0x0021E1F0, 0x234 bytes, matching. Undoes the item screen's choices back to choice `count`: restarts from
+ * the offered item and replays the first `count` choices (g_00748ADC: number of choices made,
+ * then (choice, slot) pairs). */
 void func_0021E1F0(int count)
 {
-    ItemScreen *st = (ItemScreen *)((u8 *)&s_00747930 + 0x115C);     /* g_00748A8C */
+    ItemScreen *st = &PV->screen;     /* g_00748A8C */
     ItemRecord *rec = &st->rec;
     int i, choice;
     ItemChoice *c;
+    const u8 *q;
 
     if (count >= st->count)
         return;
     st->count = count;
-    func_0011EB80(rec, ((ItemPair *)((u8 *)&s_00747930 + g_0074794C * 0x14))->offered, 0x14);
+    func_0011EB80(rec, PV->pair[PV->player], 0x14);
     for (i = 0; i < 6; i++)
         st->unused[i] = 1;
     for (i = 0; i < count; i++) {
         choice = st->made[i].choice;
-        c = (ItemChoice *)((u8 *)&s_00747930 + *(volatile int *)&g_0074794C * 0x30 + choice * 8 + 0x16EC);   /* g_0074901C */
+        c = &PV->c[*(int *)(g_00747930_b + 0x1C)][choice];   /* g_0074901C */
         st->unused[choice] = 0;
         if (c->type >= 10 && c->type < 15) {
             rec->kind = choice_code(c->type);
         } else if (c->type == 15) {
-            rec->bonus = *(u8 *)&c->value - (g_00426620 + rec->item)[0x1B18];   /* g_00428138 */
+            choice = rec->item;
+            q = g_00426620 + choice;
+            rec->bonus = *(u8 *)&c->value - q[0x1B18];    /* g_00428138 */
         } else {
             rec->attribute[st->made[i].slot] = c->type;
             rec->value[st->made[i].slot] = *(u8 *)&c->value;
@@ -2399,9 +2416,6 @@ static inline int item_screen_busy(ItemScreen *st)
     return 1;
 }
 
-/* Choice `n` of the player shown (0x0074901C). */
-#define ITEM_CHOICE(n) (&((struct { u8 head[0x16EC]; ItemChoice c[1][6]; } *)&s_00747930)->c[g_0074794C][n])
-
 /* Clears the slot marks set by func_0021E430. */
 #define CLEAR_MARKS(st) \
     do { \
@@ -2409,19 +2423,20 @@ static inline int item_screen_busy(ItemScreen *st)
             (st)->mark[i] = 1; \
     } while (0)
 
-/* 0x0021E520, 0x850 bytes. Item screen, choice step: Up/Down pick one of the player's choices
- * (g_00748FAC of them) or "done" (6); OK applies it (kind, bonus, or an attribute: then Left/Right/
- * Up/Down pick the slot, OK writes it); Cancel undoes the last choice, Triangle undoes all. */
 #pragma push
 #pragma opt_unroll_loops on
+/* 0x0021E520, 0x850 bytes, matching. Item screen, choice step: Up/Down pick one of the player's choices
+ * (g_00748FAC of them) or "done" (6); OK applies it (kind, bonus, or an attribute: then Left/Right/
+ * Up/Down pick the slot, OK writes it); Cancel undoes the last choice, Triangle undoes all. */
 int func_0021E520(int pad)
 {
-    ItemScreen *st = (ItemScreen *)g_00748A8C;
+    ItemScreen *st = &PV->screen;
     ItemRecord *rec = &st->rec;
     int pressed = PAD_NOW(pad);
     int repeat = (unsigned short)(PAD_READY(pad) ? PAD_REPEAT(pad) : 0);
     int i;
     ItemChoice *c;
+    const u8 *q;
 
     if (item_screen_busy(st))
         return 0;
@@ -2431,20 +2446,22 @@ int func_0021E520(int pad)
             if (st->cursor == 6) {
                 func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
                 func_0021B660(6);
-                return 0;
+                goto end;
             }
             if (st->unused[st->cursor] == 0) {
                 func_0023AD10(4, 0, 0x2CDC, 0x2CDC, 0x1000);
             } else {
                 func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-                c = ITEM_CHOICE(st->cursor);
+                c = &PV->c[g_0074794C][st->cursor];
                 st->made[st->count].choice = st->cursor;
                 if (c->type >= 10 && c->type < 15) {
                     rec->kind = choice_code(c->type);
                     st->unused[st->cursor] = 0;
                     st->made[st->count++].slot = 8;
                 } else if (c->type == 15) {
-                    { const u8 *q = g_00426620 + rec->item; rec->bonus = *(u8 *)&c->value - q[0x1B18]; }   /* g_00428138 */
+                    pad = rec->item;
+                    q = g_00426620 + pad;
+                    rec->bonus = *(u8 *)&c->value - q[0x1B18];    /* g_00428138 */
                     st->unused[st->cursor] = 0;
                     st->made[st->count++].slot = 8;
                 } else {
@@ -2492,7 +2509,7 @@ int func_0021E520(int pad)
     } else if (pressed & 0x40) {                    /* write the attribute in the slot */
         if (st->mark[st->slot] != 0) {
             func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-            c = (ItemChoice *)((u8 *)&s_00747930 + g_0074794C * 0x30 + st->cursor * 8 + 0x16EC);   /* g_0074901C */
+            c = &PV->c[g_0074794C][st->cursor];   /* g_0074901C */
             rec->attribute[st->slot] = c->type;
             rec->value[st->slot] = *(u8 *)&c->value;
             st->unused[st->cursor] = 0;
@@ -2537,7 +2554,7 @@ int func_0021E520(int pad)
         else
             st->slot--;
     }
-    return 0;
+end: return 0;
 }
 #pragma pop
 

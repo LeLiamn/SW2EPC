@@ -126,69 +126,156 @@ int func_003B0310(u8 *o)
     return func_0034A790(PS2_PTR(u));
 }
 
-/* 0x003B0470, 0x5CC bytes. */
+/* 0x003B0470, 0x5CC bytes, matching. Whether officer `b` belongs to group `k`. */
 int func_003B0470(u32 k, int b)
 {
-    /* the jump table at 0x0045B580 is a switch: whether officer b belongs to group k (ranges) */
     switch (k) {
     case 0:
-        return (b >= 0x87 && b <= 0x91) || b == 0xAC || b == 0x145;
+        if (b >= 0x87 && b <= 0x91)
+            return 1;
+        if (b == 0xAC)
+            return 1;
+        return b == 0x145;
     case 1:
-        return (b >= 0x92 && b <= 0x9D);
+        if (b >= 0x92 && b <= 0x9D)
+            return 1;
+        return 0;
     case 2:
-        return (b >= 0x9E && b <= 0xAB) || b == 0x14F;
+        if (b >= 0x9E && b <= 0xAB)
+            return 1;
+        if (b == 0x14F)
+            return 1;
+        return 0;
     case 3:
-        return (b >= 0xAD && b <= 0xB0) || b == 0xB3;
+        if (b >= 0xAD && b <= 0xB0)
+            return 1;
+        if (b == 0xB3)
+            return 1;
+        return 0;
     case 4:
-        return (b >= 0xB4 && b <= 0xBF) || b == 0x146;
+        if (b >= 0xB4 && b <= 0xBF)
+            return 1;
+        if (b == 0x146)
+            return 1;
+        return 0;
     case 5:
-        return (b >= 0xC0 && b <= 0xC3) || b == 0xFE;
+        if (b >= 0xC0 && b <= 0xC3)
+            return 1;
+        if (b == 0xFE)
+            return 1;
+        return 0;
     case 6:
-        return (b >= 0xC4 && b <= 0xC7);
+        if (b >= 0xC4 && b <= 0xC7)
+            return 1;
+        return 0;
     case 7:
-        return (b >= 0xC8 && b <= 0xCA);
+        if (b >= 0xC8 && b <= 0xCA)
+            return 1;
+        return 0;
     case 8:
-        return (b >= 0xCB && b <= 0xD2) || b == 0x149 || b == 0x15D;
+        if (b >= 0xCB && b <= 0xD2)
+            return 1;
+        if (b == 0x149)
+            return 1;
+        return b == 0x15D;
     case 9:
-        return (b >= 0xD3 && b <= 0xD4) || (b >= 0x147 && b <= 0x148) || b == 0x14A;
+        if (b >= 0x147 && b <= 0x148)
+            return 1;
+        if (b == 0xD3)
+            return 1;
+        if (b == 0xD4)
+            return 1;
+        if (b == 0x14A)
+            return 1;
+        return 0;
     case 10:
-        return (b >= 0xD5 && b <= 0xDB);
+        if (b >= 0xD5 && b <= 0xDB)
+            return 1;
+        return 0;
     case 11:
-        return (b >= 0xDC && b <= 0xE1);
+        if (b >= 0xDC && b <= 0xE1)
+            return 1;
+        return 0;
     case 12:
-        return (b >= 0xE2 && b <= 0xED);
+        if (b >= 0xE2 && b <= 0xED)
+            return 1;
+        return 0;
     case 13:
-        return (b >= 0xEE && b <= 0xF9) || (b >= 0xFB && b <= 0xFC);
+        if (b >= 0xEE && b <= 0xF9)
+            return 1;
+        if (b == 0xFB)
+            return 1;
+        return b == 0xFC;
     case 14:
-        return (b >= 0xFF && b <= 0x10A);
+        if (b >= 0xFF && b <= 0x10A)
+            return 1;
+        return 0;
     case 15:
-        return (b >= 0x10B && b <= 0x112);
+        if (b >= 0x10B && b <= 0x112)
+            return 1;
+        return 0;
     case 16:
-        return (b >= 0x113 && b <= 0x11B);
+        if (b >= 0x113 && b <= 0x11B)
+            return 1;
+        return 0;
     case 17:
-        return (b >= 0x11C && b <= 0x121) || b == 0x12D;
+        if (b >= 0x11C && b <= 0x121)
+            return 1;
+        if (b == 0x12D)
+            return 1;
+        return 0;
     case 18:
-        return b == 0xFA || b == 0xFD || (b >= 0x122 && b <= 0x12B) || b == 0x14E;
+        if (b >= 0x122 && b <= 0x12B)
+            return 1;
+        if (b == 0xFA)
+            return 1;
+        if (b == 0xFD)
+            return 1;
+        if (b == 0x14E)
+            return 1;
+        return 0;
     case 19:
-        return b == 0x12C || (b >= 0x12E && b <= 0x133);
+        if (b >= 0x12E && b <= 0x133)
+            return 1;
+        if (b == 0x12C)
+            return 1;
+        return 0;
     case 20:
-        return (b >= 0x134 && b <= 0x142);
+        if (b >= 0x134 && b <= 0x142)
+            return 1;
+        return 0;
     case 21:
-        return (b >= 0x143 && b <= 0x144);
+        if (b >= 0x143 && b <= 0x144)
+            return 1;
+        return 0;
     case 22:
-        return (b >= 0x14B && b <= 0x14D);
+        if (b >= 0x14B && b <= 0x14D)
+            return 1;
+        return 0;
     case 23:
-        return (b >= 0x150 && b <= 0x156);
+        if (b >= 0x150 && b <= 0x156)
+            return 1;
+        return 0;
     case 24:
-        return (b >= 0x157 && b <= 0x159);
+        if (b >= 0x157 && b <= 0x159)
+            return 1;
+        return 0;
     case 25:
-        return (b >= 0x15E && b <= 0x166);
+        if (b >= 0x15E && b <= 0x166)
+            return 1;
+        return 0;
     case 26:
         return b == 0x167;
     case 27:
-        return (b >= 0x168 && b <= 0x16B);
+        if (b >= 0x168 && b <= 0x16B)
+            return 1;
+        return 0;
     case 28:
-        return (b >= 0x15A && b <= 0x15C) || b == 0x16C;
+        if (b >= 0x15A && b <= 0x15C)
+            return 1;
+        if (b == 0x16C)
+            return 1;
+        return 0;
     }
     return 0;
 }
