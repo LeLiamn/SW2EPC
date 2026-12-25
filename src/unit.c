@@ -2208,7 +2208,6 @@ extern float g_00406420[4];
 extern float g_00424D00[4];              /* the up vector */
 
 void vu0_rot_x(float m[4][4], float a);          /* VU0 micro subroutine 0x60: rotation about X */
-void func_001FAA60(u8 player);
 
 /* The unit matrix from the scratchpad. */
 static inline void scratch_unit(float m[4][4])

@@ -12,6 +12,15 @@
  */
 
 #define SW2E_FILE_UNIT_FX_C
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_001C87B0
+int func_001C87B0(int, int, unsigned short, unsigned int);
+#define SW2E_OWN_PROTO_func_001C8BE0
+int func_001C8BE0(int, unsigned char *);   /* a position */
+#define SEEN_AT(p) (p)
+#else
+#define SEEN_AT(p) PS2_ADDR(p)
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -35,7 +44,7 @@ extern u32 g_00410670[12];               /* the weapon element effects, by bit *
 #define g_70000D60 (*(int *)PS2_PTR(0x70000D60))  /* (scratchpad) the effect layer */
 
 
-int func_00240000(int k, u8 *a, int c, FxSlots *s, int part, u32 bits, u32 bit, u32 f, int keep);
+int func_00240000(int k, u8 *a, u8 c, FxSlots *s, int part, u32 bits, u32 bit, u32 f, int keep);
 int func_00240120(int k, u8 *a, FxSlots *s, u32 bits, u32 bit, u32 c);
 void func_002401C0(u8 *a, FxSlots *s, int part);
 int func_00240420(u32 k);
@@ -50,113 +59,166 @@ void func_0023EF50(u8 *c)
         *c = 0x13;
 }
 
-/* 0x0023EF90, 0x32C bytes. Actor `a`'s weapon effects for bits `bits` (0-4) in colours `c1`,
+/* 0x0023EF90, 0x32C bytes, matching. Actor `a`'s weapon effects for bits `bits` (0-4) in colours `c1`,
  * `c2` (swapped by weapon kind). */
+/* Whether no effect runs on parts 3 and 4. */
+static inline int blades_free(FxSlots *s)
+{
+    int ok = SW2E_PGET(u8 *, s->part[3]) == 0;
+
+    if (ok)
+        ok = SW2E_PGET(u8 *, s->part[4]) == 0;
+    return ok;
+}
+
 void func_0023EF90(u8 *a, FxSlots *s, u32 bits, u8 c1, u8 c2)
 {
+    u32 f;
+    int on;
     u8 *m = PS2_LOADP(u8 *, (a + 0x110));
-    u32 f = func_0016C040(a) != 0 ? 0x200 : 0;
-    char k = m[0x1C];
 
-    if (k == 0xF) {
-        if (c1 == 0x14)
-            c1 = 0x15;
-        else if (c2 == 0x14)
-            c2 = 0x15;
-    } else if (k == 0x11 || k == 6 || k == 5) {
+    if (func_0016C040(a) != 0)
+        f = 0x200;
+    else
+        f = 0;
+    switch (m[0x1C]) {
+    case 5:
+    case 6:
+    case 0x11:
         if (c1 == 0x15)
             c1 = 0x14;
         else if (c2 == 0x15)
             c2 = 0x14;
+        break;
+    case 0xF:
+        if (c1 == 0x14)
+            c1 = 0x15;
+        else if (c2 == 0x14)
+            c2 = 0x15;
+        break;
     }
     func_0023EF50((u8 *)&c1);
     func_0023EF50((u8 *)&c2);
     if (c1 == '.')
         c1 = 0x12;
-    func_001C8BE0(5, PS2_ADDR(a + 0x40));
+    on = func_001C8BE0(5, SEEN_AT(a + 0x40));
     f |= 8;
-    func_00240000(0x27, a, c1, s, 2, bits, 2, f, 0);
-    func_00240000(0xB, a, c1, s, 3, bits, 0x10, f, 0);
-    func_00240000(0xB, a, c2, s, 4, bits, 0x10, f, 0);
-    func_00240000(0x33, a, c1, s, 3, bits, 4, f, 0);
-    func_00240000(0x33, a, c2, s, 4, bits, 4, f, 0);
-    func_00240000(0x34, a, c1, s, 3, bits, 8, f, 0);
-    func_00240000(0x34, a, c2, s, 4, bits, 8, f, 0);
-    func_00240000(10, a, c1, s, 0, bits, 1, f, 0);
-    func_00240000(10, a, c2, s, 1, bits, 1, f, 0);
+    func_00240000(0x27, a, c1, s, 2, bits, 2, f, !on);
+    func_00240000(0xB, a, c1, s, 3, bits, 0x10, f, !on);
+    func_00240000(0xB, a, c2, s, 4, bits, 0x10, f, !on);
+    if (!blades_free(s))
+        on = 0;
+    func_00240000(0x33, a, c1, s, 3, bits, 4, f, !on);
+    func_00240000(0x33, a, c2, s, 4, bits, 4, f, !on);
+    if (!blades_free(s))
+        on = 0;
+    func_00240000(0x34, a, c1, s, 3, bits, 8, f, !on);
+    func_00240000(0x34, a, c2, s, 4, bits, 8, f, !on);
+    func_00240000(10, a, c1, s, 0, bits, 1, f, !on);
+    func_00240000(10, a, c2, s, 1, bits, 1, f, !on);
 }
 
-/* 0x0023F2C0, 0x468 bytes. Actor `a`'s aura effects for bits `bits` (0x100000-0x1000000) in the
+/* 0x0023F2C0, 0x468 bytes, matching. Actor `a`'s aura effects for bits `bits` (0x100000-0x1000000) in the
  * two element colours `c`. */
 void func_0023F2C0(u8 *a, FxSlots *s, u32 bits, u8 *c)
 {
-    u8 *m = PS2_LOADP(u8 *, (a + 0x110));
-    u32 f[2], k;
     int r;
-    char w;
+    u32 f[2];
+    u8 *m = PS2_LOADP(u8 *, (a + 0x110));
+    int none;
+    u32 k;
 
-    if (*c == '.')
-        *c = 0x14;
+    if (c[0] == '.')
+        c[0] = 0x14;
     for (k = 0; k < 2; k++) {
-        f[k] = func_0016C040(a) != 0 ? 0x200 : 0;
-        w = m[0x1C];
-        if ((u8)c[k] - 0x14 < 2 && w != 0x18 && w != 5) {
-            if (w == 0x14 || w == 0x12 || w == 0x10 || w == 0xE || w == 0xC || w == 6 || w == 1 || w == 0)
-                f[k] |= 0x200000;
-            else
-                f[k] |= 0x100000;
-        }
-    }
-    func_001C8BE0(5, PS2_ADDR(a + 0x40));
-    r = func_00240000(0x48, a, c[0], s, 0xB, bits, 0x100000, f[0] | 0x10, 0);
-    func_00240000(0x48, a, c[1], s, 0xC, bits, 0x100000, f[1] | 0x10, 0);
-    if (r != 0)
-        return;
-    r = func_00240000(0x49, a, c[0], s, 0xB, bits, 0x400000, f[0] | 0x10, 0);
-    func_00240000(0x49, a, c[1], s, 0xC, bits, 0x400000, f[1] | 0x10, 0);
-    if (r != 0)
-        return;
-    r = func_00240000(0x4A, a, c[0], s, 0xB, bits, 0x200000, f[0] | 0x10, 0);
-    func_00240000(0x4A, a, c[1], s, 0xC, bits, 0x200000, f[1] | 0x10, 0);
-    if (r != 0)
-        return;
-    w = m[0x1C];
-    if (w != 0x19 && w != 0x18 && w != 0x17 && w != 10) {
-        if (w == 0x14) {
-            if ((*(u32 *)(PS2_LOADP(u8 *, (a + 0x210)) + 0x18) & 0x8000000) == 0) {
-                if (*c == 0x14)
-                    *c = 0x15;
-                else if (*c == 0x15)
-                    *c = 0x14;
-            }
-        } else if (w == 0xF) {
-            if (*c == 0x14)
-                *c = 0x15;
-        } else if ((w == 0x16 || w == 0x12 || w == 0x11 || w == 0x10 || w == 0xE || w == 0xB
-                    || w == 6 || w == 5 || w == 1 || w == 0) && *c == 0x15) {
-            *c = 0x14;
-        }
-    }
-    for (k = 0; k < 2; k++) {
-        if ((f[k] & 0x300000) == 0)
-            func_00240120(2, a, s, bits, 0x800000, c[k]);
+        if (func_0016C040(a) != 0)
+            f[k] = 0x200;
         else
+            f[k] = 0;
+        if ((u32)(c[k] - 0x14) < 2 && m[0x1C] != 0x18 && m[0x1C] != 5) {
+            switch (m[0x1C]) {
+            case 0:
+            case 1:
+            case 6:
+            case 0xC:
+            case 0xE:
+            case 0x10:
+            case 0x12:
+            case 0x14:
+                f[k] |= 0x200000;
+                break;
+            default:
+                f[k] |= 0x100000;
+                break;
+            }
+        }
+    }
+    none = !func_001C8BE0(5, SEEN_AT(a + 0x40));
+    r = func_00240000(0x48, a, c[0], s, 0xB, bits, 0x100000, f[0] | 0x10, none);
+    func_00240000(0x48, a, c[1], s, 0xC, bits, 0x100000, f[1] | 0x10, none);
+    if (r == 0) {
+        r = func_00240000(0x49, a, c[0], s, 0xB, bits, 0x400000, f[0] | 0x10, none);
+        func_00240000(0x49, a, c[1], s, 0xC, bits, 0x400000, f[1] | 0x10, none);
+    }
+    if (r == 0) {
+        r = func_00240000(0x4A, a, c[0], s, 0xB, bits, 0x200000, f[0] | 0x10, none);
+        func_00240000(0x4A, a, c[1], s, 0xC, bits, 0x200000, f[1] | 0x10, none);
+    }
+    if (r != 0)
+        return;
+    switch (m[0x1C]) {
+    case 0:
+    case 1:
+    case 5:
+    case 6:
+    case 0xB:
+    case 0xE:
+    case 0x10:
+    case 0x11:
+    case 0x12:
+    case 0x16:
+        if (c[0] == 0x15)
+            c[0] = 0x14;
+        break;
+    case 0xF:
+        if (c[0] == 0x14)
+            c[0] = 0x15;
+        break;
+    case 0x14:
+        if ((*(u32 *)(PS2_LOADP(u8 *, (a + 0x210)) + 0x18) & 0x8000000) != 0) {
+            if (c[0] == 0x15)
+                c[0] = 0x14;
+        } else {
+            if (c[0] == 0x14)
+                c[0] = 0x15;
+        }
+        break;
+    case 0xA:
+    case 0x17:
+    case 0x18:
+    case 0x19:
+        break;
+    }
+    for (k = 0; k < 2; k++) {
+        if ((f[k] & 0x300000) != 0)
             func_00240120(3, a, s, bits, 0x800000, c[k]);
+        else
+            func_00240120(2, a, s, bits, 0x800000, c[k]);
     }
 }
 
 /* 0x00240000, 0x114 bytes, matching. Turns effect `k` of part `part` on or off as bit `bit` of `bits`
  * changes against the shown ones; whether it changed (or was due to show). */
-int func_00240000(int k, u8 *a, int c, FxSlots *s, int part, u32 bits, u32 bit, u32 f, int keep)
+int func_00240000(int k, u8 *a, u8 c, FxSlots *s, int part, u32 bits, u32 bit, u32 f, int keep)
 {
     int r = 0;
 
     if ((bits & bit) != 0 && (s->shown & bit) == 0) {
-        if (keep == 0 && (c & 0xFF) < 0x2E) {
+        if (keep == 0 && c < 0x2E) {
             if (SW2E_PGET(u8 *, s->part[part]) != 0)
                 func_002401C0(a, s, part);
             g_70000D60 = 0;
-            SW2E_PSET(s->part[part], (u8 *)PS2_PTR(func_001C87B0(k, PS2_ADDR(a), (u8)c, f | 1)));
+            SW2E_PSET(s->part[part], (u8 *)PS2_PTR(func_001C87B0(k, PS2_ADDR(a), c, f | 1)));
         }
         r = 1;
     } else if ((bits & bit) == 0 && (s->shown & bit) != 0) {

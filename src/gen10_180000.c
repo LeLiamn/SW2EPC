@@ -1036,13 +1036,16 @@ void func_001EC380(u8 *param_1)
     }
 }
 
-/* 0x001ECC10, 0x288 bytes. */
+#pragma push
+#pragma opt_propagation off
+/* 0x001ECC10, 0x288 bytes, matching. */
 float func_001ECC10(u8 *param_1, int param_2)
 {
     typedef struct { float f[20]; } F20;
     F20 t1;
     F20 t2;
     float m;
+    float t;
     float base = *(float *)(g_00669F84 + 0x8);
 
     if ((*(u32 *)(param_1 + 0x80) & 0x800) != 0) {
@@ -1059,7 +1062,8 @@ float func_001ECC10(u8 *param_1, int param_2)
             m = 0.9f;
             break;
         }
-        base = 0.0f + base + 0.1f * (float)*(int *)g_00669F84;
+        t = 0.1f;
+        base = 0.0f + base + t * *(int *)g_00669F84;
     } else {
         m = 0.9f;
     }
@@ -1100,6 +1104,7 @@ float func_001ECC10(u8 *param_1, int param_2)
     }
     return m;
 }
+#pragma pop
 /* MISSING ['0x669f84', '0x669f8c', '0x669f90', '0x669f94'] */
 
 /* 0x001ED240, 0xC4 bytes, matching. */
@@ -4022,7 +4027,8 @@ void func_003A6060(int *param_1, int *param_2, int param_3)
 #endif
 }
 
-/* 0x003A62E0, 0x9C bytes. */
+#pragma push
+/* 0x003A62E0, 0x9C bytes, matching. */
 int func_003A62E0(int param_1, int *param_2, int *param_3)
 {
 #ifdef SW2E_PC
@@ -4048,10 +4054,14 @@ int func_003A62E0(int param_1, int *param_2, int *param_3)
     int r = 1;
     int k = g_007BAD30_s[6];
     int a, b;
+    int n;
 
-    k = k < 0 || k >= 6 ? 6 : k;
-    a = *(int *)(g_0045A6A0_s + k * 0x38 + param_1 * 8);
-    b = *(int *)(g_0045A6A4_s + k * 0x38 + param_1 * 8);
+    if (k >= 0 && k < 6)
+        n = k;
+    else
+        n = 6;
+    a = *(int *)(g_0045A6A0_s + n * 0x38 + param_1 * 8);
+    b = *(int *)(g_0045A6A4_s + n * 0x38 + param_1 * 8);
     *param_2 = g_007BAD30_s[0] + a;
     *param_3 = g_007BAD30_s[1] + b;
     if (a == -1 && b == -1)
@@ -4059,6 +4069,7 @@ int func_003A62E0(int param_1, int *param_2, int *param_3)
     return r;
 #endif
 }
+#pragma pop
 
 /* 0x003A8130, 0x110 bytes. */
 void func_003A8130(int *param_1, int *param_2, int *param_3)

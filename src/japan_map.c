@@ -1006,7 +1006,23 @@ void func_003A5FA0(int a, int b, int c, int d)
 void func_003A70D0(void);
 
 
-/* 0x003A7360, 0x460 bytes. Draws the map: the sea (picture 0, with +0x194) at the view (+0xF0,
+extern const int g_00459F20[][2];              /* the pictures' sizes at each zoom */
+extern const int g_0045A660[7][2];             /* the region marks' sizes */
+typedef struct {
+    u8 pad[0x1B0];
+    signed char flag[0x19];              /* each province's banner ('C': none) */
+    signed char label[0x19];
+} MapMarks;
+#define MARKS ((MapMarks *)g_007BAC40)
+#define DRAW_MAP(pic, alpha)                                                    \
+    func_001ABE40(MAP_TEX, pic, M32(0xF0), M32(0xF4), 0, g_00459F20[M32(0x108)][0], \
+                  g_00459F20[M32(0x108)][1], alpha, M32(0xF8), 0)
+static inline int on_province(int p)
+{
+    return p >= 0 && p < func_0030AB90();
+}
+
+/* 0x003A7360, 0x460 bytes, matching. Draws the map: the sea (picture 0, with +0x194) at the view (+0xF0,
  * +0xF4) sized by the zoom (+0x108, sizes at 0x00459F20), unless +0x1A0: the land (2, +0x188), the
  * borders (3, +0x18C, between two writes of register 0x43) and the names (1) with the seven
  * region marks (+0x1A4, sizes at 0x0045A660), the castles (+0x190: one per province, func_0030AB90
@@ -1014,55 +1030,53 @@ void func_003A70D0(void);
  * the overlays (func_003A6FE0, func_003A70D0) and, with +0x19C, func_003A5A80. */
 void func_003A7360(void)
 {
-    int *size = (int *)PS2_PTR(0x00459F20 + M32(0x108) * 8);
-    int i, n, x, y;
+    int x, y;
+    int i;
+    u8 *p;
 
     if (M32(0x194) != 0)
-        func_001ABE40(MAP_TEX, 0, M32(0xF0), M32(0xF4), 0, size[0], size[1], M32(0xFC), M32(0xF8), 0);
+        DRAW_MAP(0, M32(0xFC));
     if (M32(0x1A0) != 0) {
         if (M32(0x19C) != 0)
             func_003A5A80();
         return;
     }
     if (M32(0x188) != 0)
-        func_001ABE40(MAP_TEX, 2, M32(0xF0), M32(0xF4), 0, size[0], size[1], M32(0x100), M32(0xF8), 0);
+        DRAW_MAP(2, M32(0x100));
     if (M32(0x18C) != 0) {
-        u8 *p = func_001050F0();
-
-        *(unsigned long long *)(p + 0x10) = 0x48;
-        *(unsigned long long *)(p + 0x18) = 0x43;
-        func_00105230(p, M32(0xF8));
-        func_001ABE40(MAP_TEX, 3, M32(0xF0), M32(0xF4), 0, size[0], size[1], M32(0x104), M32(0xF8), 0);
         p = func_001050F0();
-        *(unsigned long long *)(p + 0x10) = 0x8000000044ULL;
-        *(unsigned long long *)(p + 0x18) = 0x43;
+        *(u64 *)(p + 0x10) = 0x48;
+        *(u64 *)(p + 0x18) = 0x43;
+        func_00105230(p, M32(0xF8));
+        DRAW_MAP(3, M32(0x104));
+        p = func_001050F0();
+        *(u64 *)(p + 0x10) = 0x44 | (u64)0x80 << 32;
+        *(u64 *)(p + 0x18) = 0x43;
         func_00105230(p, M32(0xF8));
     }
     if (M32(0x18C) != 0) {
-        func_001ABE40(MAP_TEX, 1, M32(0xF0), M32(0xF4), 0, size[0], size[1], M32(0x104), M32(0xF8), 0);
+        DRAW_MAP(1, M32(0x104));
         if (M32(0x1A4) != 0) {
-            int *rs = (int *)PS2_PTR(0x0045A660);
+            int mx, my;
 
-            for (i = 0; i < 7; i++, rs += 2)
-                if (func_003A62E0(i, &x, &y) != 0)
-                    func_001ABE40(MAP_TEX, i + 0x26, x, y, 0, rs[0], rs[1], M32(0x104), M32(0xF8), 0);
+            for (i = 0; i < 7; i++)
+                if (func_003A62E0(i, &mx, &my) != 0)
+                    func_001ABE40(MAP_TEX, i + 0x26, mx, my, 0, g_0045A660[i][0], g_0045A660[i][1],
+                                  M32(0x104), M32(0xF8), 0);
         }
     }
     if (M32(0x190) != 0) {
-        n = func_0030AB90();
-        for (i = 0; i < n; i = i + 1) {
-            int sel;
-
+        for (i = 0; i < func_0030AB90(); i++) {
             func_003A6060(&x, &y, i);
-            if ((signed char)M8(0x1B0 + i) != 'C')
+            if (MARKS->flag[i] != 'C')
                 func_003A61F0(x, y, i);
-            func_003B3970(x, y, M32(0xF8), (signed char)M8(0x1B0 + i));
-            if (M32(0x198) != 0 && (signed char)M8(0x1B0 + i) != 'C')
-                func_003A6270(x, y - 0x10, (signed char)M8(0x1C9 + i));
-            sel = M32(0x10C) >= 0 && M32(0x10C) < func_0030AB90();
-            if (sel && M32(0x10C) == i && (signed char)M8(0x1B0 + i) != 'C')
+            func_003B3970(x, y, M32(0xF8), MARKS->flag[i]);
+            if (M32(0x198) != 0) {
+                if (MARKS->flag[i] != 'C')
+                    func_003A6270(x, y - 0x10, MARKS->label[i]);
+            }
+            if (on_province(M32(0x10C)) && M32(0x10C) == i && MARKS->flag[i] != 'C')
                 func_003A6380(x - 4, y - 4);
-            n = func_0030AB90();
         }
     }
     func_003A6FE0();

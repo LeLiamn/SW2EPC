@@ -32,7 +32,7 @@ with a native PC port as the long-term goal.
 | Sound effects (1,610) | Bank split and decoded to WAV (17 minutes) |
 | Battlefield terrain (186) | Decoded from the game code (Stage.c); terrain exports to OBJ |
 | Effects, events, text, save icon... | Read by checked tools; **100% of the data bytes are classified** |
-| Decompilation | **100% of the code in C** (291 files in `src/`): the game's code, Sony's libraries (built for the PS2 only, the PC port replaces them), the start-up code, the data placed inside the code section and the VU1 microprograms. 8,845 functions match the original byte for byte (60.73% of the code) ([docs/code.md](docs/code.md), [docs/matching.md](docs/matching.md)) |
+| Decompilation | **100% of the code in C** (291 files in `src/`): the game's code, Sony's libraries (built for the PS2 only, the PC port replaces them), the start-up code, the data placed inside the code section and the VU1 microprograms. 8,888 functions match the original byte for byte (62.26% of the code) ([docs/code.md](docs/code.md), [docs/matching.md](docs/matching.md)) |
 | PC port | Runs on the UPP runtime with the player's disc: opening movies, title screen, main menu, the Empire mode (map, commands, turns) and battles. Battles draw in 3D through the launcher's VU1 emulation (still slow), with save states for testing. Most of the code joined the port without being run yet ([docs/playing.md](docs/playing.md), [docs/pc_build.md](docs/pc_build.md), [docs/port.md](docs/port.md)) |
 | Launcher (UPP) | Interface agreed (platform version 1). Its header `upp.h` lives only in the UPP repository, and the build always takes it from there. How to plug the port into the launcher's runtime: [docs/upp_integration.md](docs/upp_integration.md) |
 

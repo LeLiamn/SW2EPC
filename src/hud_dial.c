@@ -267,27 +267,68 @@ void func_0024B790(u8 *b)
 }
 
 extern u32 g_00732500[2];                /* the two frames' HUD packet buffers (PS2 addresses) */
-extern u8 g_00732640[][0x14];            /* per player: the combo counter's state */
 
-/* A sprite at `o` with its corners cleared (the original computes them first; they are placed
- * each frame). */
-static void blank_sprite(u8 *b, u32 o, int clut, u64 uv0, u64 uv1)
-{
-    func_001057F0(b + o, func_00106C90(g_0068F0F0, clut), 0);
-    P64(o + 0x20) = GREY;
-    P64(o + 0x28) = uv0;
-    P64(o + 0x38) = uv1;
-    P64(o + 0x30) = 0;
-    P64(o + 0x40) = 0;
+/* The HUD's object at 0x00732220. */
+typedef struct {
+    u8 pad_000[0x2E0];
+    ps2ptr buf[2];           /* +0x2E0 the two frames' packet buffers */
+    u8 pad_2E8[0x138];
+    u8 count[2][0x14];       /* +0x420 per player: the combo counter's state */
+} Hud;
+
+extern u8 g_00732220[];
+extern int g_00669F60[];
+extern u64 g_0068F0F0_w[];
+
+#define HUD_Y(y) ((y) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
+#define XYZ(x, y) ((long long)(x) | DEPTH | (long long)(y) << 16)
+#define DEPTH (0xFFFELL << 32)
+
+/* A textured grey sprite between two corners, then hidden (both corners 0). */
+#define BLANK_SPRITE(o, clut, uv0, uv1, xy0, xy1) { \
+    u8 *b = (u8 *)PS2_PTR(hud->buf[j]) + o; \
+    func_001057F0(b, func_00106C90(g_0068F0F0_w[0], clut), 0); \
+    P64(0x20) = GREY; \
+    P64(0x28) = uv0; \
+    P64(0x38) = uv1; \
+    P64(0x30) = (xy0); \
+    P64(0x40) = (xy1); \
+    P64(0x30) = 0; \
+    P64(0x40) = 0; \
 }
 
-/* 0x001FAA60, 0x49C bytes. Resets player `p`'s combo counter (state at 0x00732640) and builds its
+/* 0x001FAA60, 0x49C bytes, matching. Resets player `p`'s combo counter (state at 0x00732640) and builds its
  * packets in both frames' buffers (+0x1D600 + p * 400): three frame parts and two digits. */
-void func_001FAA60(u8 p)
+#pragma push
+#pragma opt_lifetimes off
+void func_001FAA60(int p)
 {
-    u8 *s = g_00732640[p];
-    int j, i;
+    u8 *s;
+    Hud *hud;
+    int o;
+    int y;
+    int yy;
+    int y3;
+    int y0;
+    int y1;
+    int d0;
+    int d1;
+    int j;
+    int i;
+    int k;
+    u64 a0;
+    u64 a1;
+    u64 b0;
+    u64 b1;
+    u64 c0;
+    u64 c1;
 
+    s = ((Hud *)g_00732220)->count[p];
+    hud = (Hud *)g_00732220;
+    if ((g_00669F60[0] & 2) != 0)
+        y = (p == 0 ? 0 : 0xC0) + 0x64;
+    else
+        y = 0xC8;
     s[0xC] = 0;
     *(u32 *)s = 0;
     *(u32 *)(s + 4) = 0;
@@ -296,16 +337,30 @@ void func_001FAA60(u8 p)
     s[0xE] = 0;
     s[0xF] = 0;
     s[0x10] = 1;
-    for (j = 0; j < 2; j++) {
-        u8 *b = (u8 *)PS2_PTR(g_00732500[j] + p * 400);
-
-        blank_sprite(b, 0x1D600, 0x3F22, 0xB081588, 0xC081668);
-        blank_sprite(b, 0x1D650, 0x3F22, 0xB081668, 0xC081728);
-        blank_sprite(b, 0x1D6A0, 0x3F22, 0xB081728, 0xC081808);
-        for (i = 0; i < 2; i++)
-            blank_sprite(b, 0x1D6F0 + i * 0x50, 0x3F24, 0xB081008, 0xC081088);
+    o = p * 400;
+    j = 0;
+    yy = HUD_Y(y);
+    y0 = yy * 8 + 0x7900;
+    y1 = (yy + 0x12) * 8 + 0x7900;
+    a0 = XYZ(0x78E0, y0);
+    a1 = XYZ(0x79C0, y1);
+    b0 = XYZ(0x79C0, y0);
+    b1 = XYZ(0x8640, y1);
+    c0 = XYZ(0x8640, y0);
+    c1 = XYZ(0x8720, y1);
+    y3 = HUD_Y(y + 3);
+    d0 = y3 * 0x10 - 0xE00;
+    d1 = (y3 + 8) * 0x10 - 0xE00;
+    for (; j < 2; j++) {
+        BLANK_SPRITE(o + 0x1D600, 0x3F22, 0xB081588, 0xC081668, a0, a1);
+        BLANK_SPRITE(o + 0x1D650, 0x3F22, 0xB081668, 0xC081728, b0, b1);
+        BLANK_SPRITE(o + 0x1D6A0, 0x3F22, 0xB081728, 0xC081808, c0, c1);
+        for (i = 0, k = 0; i < 2; i++, k += 0x50)
+            BLANK_SPRITE(o + k + 0x1D6F0, 0x3F24, 0xB081008, 0xC081088, XYZ(0x79C0, d0 / LINE_STEP + 0x8000),
+                         XYZ(0x8640, d1 / LINE_STEP + 0x8000));
     }
 }
+#pragma pop
 
 extern u8 g_007325F8[][0x2C];            /* per player: the message gauges' state */
 
@@ -321,26 +376,61 @@ static void quad_reset(u8 *b, u32 o, int n)
         P64(o + 8 + i * 0x10) = 0;
 }
 
-/* 0x00263AD0, 0xF8 bytes. Resets player `p`'s second gauge set (state +4 / +0xC / +0x10 cleared,
+#define HUD_PART(o) ((u8 *)PS2_PTR(hud->buf[j]) + p * 0x1380 + (o))
+
+/* A sprite's texture corners set and its vertices cleared. */
+#define SPRITE_RESET(o) { \
+    u8 *b = HUD_PART(o); \
+    P64(0x28) = 0x80C88; \
+    P64(0x38) = 0x3080F08; \
+    P64(0x30) = 0; \
+    P64(0x40) = 0; \
+}
+
+/* Only the vertices of a sprite cleared. */
+#define SPRITE_HIDE(o) { \
+    u8 *b = HUD_PART(o); \
+    P64(0x30) = 0; \
+    P64(0x40) = 0; \
+}
+
+#define HUD_PART(x) ((u8 *)PS2_PTR(hud->buf[j]) + o + x)
+
+/* A sprite's texture corners set and its vertices cleared. */
+#define SPRITE_RESET(o) { \
+    u8 *b = HUD_PART(o); \
+    P64(0x28) = 0x80C88; \
+    P64(0x38) = 0x3080F08; \
+    P64(0x30) = 0; \
+    P64(0x40) = 0; \
+}
+
+/* Only the vertices of a sprite cleared. */
+#define SPRITE_HIDE(o) { \
+    u8 *b = HUD_PART(o); \
+    P64(0x30) = 0; \
+    P64(0x40) = 0; \
+}
+
+/* 0x00263AD0, 0xF8 bytes, matching. Resets player `p`'s second gauge set (state +4 / +0xC / +0x10 cleared,
  * +0x16 = 4) in both frames' buffers (+0x1B7A0 + p * 0x1380). */
 void func_00263AD0(int p)
 {
-    u8 *s = g_007325F8[p];
-    int j, i;
+    u8 *s = (u8 *)g_00732220 + p * 0x2C + 0x3D8;
+    Hud *hud = (Hud *)g_00732220;
+    int o, j, i, k;
 
     *(u32 *)(s + 4) = 0;
     *(u32 *)(s + 0xC) = 0;
     *(u32 *)(s + 0x10) = 0;
     s[0x15] = 0;
     s[0x16] = 4;
+    o = p * 0x1380;
     for (j = 0; j < 2; j++) {
-        u8 *b = (u8 *)PS2_PTR(g_00732500[j] + p * 0x1380);
-
-        P64(0x1B7A0) = 0;
-        P64(0x1B7B0) = 0;
-        for (i = 0; i < 5; i++) {
-            quad_reset(b, 0x1B7E8 + i * 0x50, 2);
-            quad_reset(b, 0x1B998 + i * 0x50, 2);
+        SPRITE_HIDE(0x1B770);
+        for (i = 0, k = 0; i < 5; i++, k += 0x50) {
+            SPRITE_RESET(k + 0x1B7C0);
+            SPRITE_RESET(k + 0x1B970);
         }
     }
 }

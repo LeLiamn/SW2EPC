@@ -1067,7 +1067,6 @@ extern int g_0045D2A8;                   /* (small data) non-zero: slow motion (
 extern int g_0045CC80;                   /* (small data) */
 extern int g_0045D2C8;                   /* (small data) */
 
-void func_001FAA60(u8 player);
 
 /* 0x00164440, 0x240 bytes. The battle camera's update: the shake (+0x40, offsets +0x60 eye,
  * +0x80 target) taken out, the view for the situation (looking down at a beaten unit; between two

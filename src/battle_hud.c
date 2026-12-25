@@ -1815,8 +1815,10 @@ void func_003E3270(int x, int y, int a, int b, int c, u32 t)
     }
 }
 
-/* 0x003E3470, 0xA8 bytes. A plain rectangle of colour (r, g, b, alpha). */
-void func_003E3470(int x, int y, int a, int w, int h, u8 r, u8 g, u8 b, u8 alpha, int layer)
+#pragma push
+#pragma optimize_for_size on
+/* 0x003E3470, 0xA8 bytes, matching. A plain rectangle of colour (r, g, b, alpha). */
+void func_003E3470(int x, int y, int a, int w, int h, int r, int g, int b, int alpha, int layer)
 {
     u8 c[4];
 
@@ -1836,6 +1838,7 @@ void func_003E3470(int x, int y, int a, int w, int h, u8 r, u8 g, u8 b, u8 alpha
     c[2] = b;
     func_001ABB00(g_0045D838, 10, 10, x, y, a, w, h, 0, 0, 8, 0x10, (const u32 *)c, layer, 0);
 }
+#pragma pop
 
 /* 0x003E3990, 0xB4 bytes. */
 void func_003E3990(u8 *o, int x, int y, int p3, int p4)

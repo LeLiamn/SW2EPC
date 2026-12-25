@@ -739,6 +739,43 @@ Types:
   `andi`. An unmasked byte argument means the opposite: the callee's prototype has `unsigned char`.
 - An `sq`/`por` register move is not hand-written code: it is how the compiler copies a register.
 
+### Rules found in the third 2026-12-25 pass (60.73 % -> 62.26 %)
+
+Registers and pragmas:
+
+- `#pragma opt_lifetimes off` with a declaration order fixes some s-register rotations that the order alone does not move.
+  `opt_propagation off` keeps an address or a value recomputed for two consecutive reads, and fixes the order of several
+  induction variables that start from constants.
+- An offset with its own register needs its own variable (`k += 0x50`). Write `base + o + k + CONST` left to right, or the
+  constant is hoisted out of the loop.
+- Two loops whose counters use different s-registers need two counter variables (and two packet pointers).
+- `blez; nop` twice before a loop: `i = 0;` before `if (n <= 0) return;`, then `for (; i < n; i++)`.
+- An `(int)` cast on the global that starts a base pointer stops the symbol being folded into each access: the base stays
+  in an s-register. A local struct pointer does the same for byte globals.
+- `extern S g_X[]` with `g_X[0].f` gives one `lui` per access and no kept base.
+- A loop invariant recomputed after the loop: give the later use another type, so the two are not merged.
+
+Calls:
+
+- A float constant set up after the int arguments means that the caller sees the float last. A prototype inside the
+  function (`#ifndef SW2E_PC`) is enough, whatever order the header has.
+- The callee's parameter types decide the scheduling at the call: pointer or int swaps the a0 / a1 order, `u8` or int
+  changes which instruction fills the delay slot. A stack parameter read with `lw` is an `int`.
+- An address computed before a branch that chooses another argument: a local for the pointer, or `?:` inside the call.
+
+Expressions:
+
+- `slt at,a,b; bne at` is `b <= a`; `slt v0,a,b; bne v0` is `a >= b`.
+- Float minimum: `x > m ? m : x` gives `c.le; bc1t`, `m < x ? m : x` gives `c.lt; bc1f`.
+- `x = n == 0 ? 0.0f : a / b` avoids the two `nop` that the if / else form adds after `div.s`.
+- `!x` gives sltu + xori; `x == 0` kept in a variable gives xor + sltiu. `(u32)(x - a) < 2` gives `addiu; sltiu 2`.
+- `((int (*)[2])(p + 0x10))[i][0]` adds index + base, `*(int *)(p + 0x10 + i * 8)` base + index.
+- A float factor computed into its own variable first swaps the operands of `mul.s`.
+- Colour products go through an inline taking ints (`rgbaq(int r, int g, int b, int a)`), which gives the alpha byte's
+  sign extension; compute the alpha into an `int` local first.
+- Code present in both branches of the original must be written twice. Nested `if` keeps a `nop` that `&&` loses.
+- `x == (u64)-1` compiles to `li -1; pcpyld`, and a second division may use pipeline 1 (`div1`): neither is hand-written.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

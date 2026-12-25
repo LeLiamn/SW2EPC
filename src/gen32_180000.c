@@ -2584,232 +2584,123 @@ int func_0022D2E0(int param_1, int param_2)
     }
     return 0;
 }
-/* 0x00240E70, 0x3D8 bytes. */
-
-int func_00240E70(u8 *param_1, int param_2, int param_3, int param_4)
-
+/* 0x00240E70, 0x3D8 bytes, matching. The action unit `p` goes on to from `act` when command `cmd` comes
+ * (`step` = its place in the chain): the follow-up entries of the unit's action table are tried
+ * from the last one (0x30 bytes each), by the weapon kind and the state asked at +0x26 (a kind,
+ * or 5 / 0xB / 0x48 for three special states). 0xAE = the finishing blow. */
+typedef struct {             /* a follow-up entry */
+    u16 w0, act;             /* +2 the action it gives */
+    u8 pad_4[0x24 - 4];
+    short cmd;               /* +0x24 */
+    u16 kind;                /* +0x26 */
+    u32 flags;               /* +0x28 */
+    u32 when;                /* +0x2C: bits 12-18 = the chain places it is for */
+} ChainEntry;
+typedef struct {             /* the unit's present action (its +0x210) */
+    u16 kind;
+    u8 pad_2[0x14 - 2];
+    ps2ptr attack;           /* +0x14 */
+    u32 flags;               /* +0x18 */
+    u32 flags2;              /* +0x1C */
+} ChainAct;
+typedef struct {             /* the unit's action state (its +0x1E0) */
+    u8 pad_0[0x40];
+    int combo;               /* +0x40 */
+} ChainState;
+typedef struct { signed char f0 : 1, down : 1, f2 : 6; } ChainBits;
+extern int g_00669DB8_w[];
+float fabsf(float x);
+/* Whether entry `e` is allowed at place `step` (settings 4 = all are). */
+static inline int chain_open(ChainEntry *e, int step, int mode)
 {
-
-    int bVar5;
-
-    int bVar6;
-
-    int iVar3;
-
-    int iVar8;
-
-    int iVar9;
-
-    short * psVar2;
-
-    int sVar1;
-
-    u32 uVar4;
-
-    u32 uVar7;
-
-
-
-  
-
-  psVar2 = ((short *)PS2_PTR(*(ps2ptr *)(param_1 + 0x210)));
-
-  iVar3 = *(int *)PS2_PTR((*(int *)PS2_PTR((*(int *)(param_1 + 0x110) + 4)) + 0xc));
-
-  if (iVar3 != 0) {
-
-    iVar8 = 0;
-
-    iVar9 = *(int *)PS2_PTR((*(int *)(param_1 + 0x110) + 0xc)) + (iVar3 + -1) * 0x30;
-
-    if (0 < iVar3) {
-
-      bVar6 = true;
-
-      uVar7 = 1 << ((int)param_4 + 0xbU & 0x1f);
-
-      do {
-
-        if ((*(short *)((u8 *)PS2_PTR(iVar9) + 0x24) == param_3) && ((*(u32 *)((u8 *)PS2_PTR(iVar9) + 0x28) & 0x800) == 0)) {
-
-          if (*(int *)(psVar2 + 10) == 0) {
-
-            sVar1 = *(short *)((u8 *)PS2_PTR(iVar9) + 0x26);
-
-            if (sVar1 == 0) {
-
-              uVar4 = *(u32 *)(psVar2 + 0xc);
-
-              if ((((uVar4 & 4) != 0) && ((uVar4 & 0x10000000) == 0)) && ((uVar4 & 0x20) == 0)) {
-
-                param_2 = (unsigned long long)*(u16 *)((u8 *)PS2_PTR(iVar9) + 2);
-
-                break;
-
-              }
-
-            }
-
-            else if (sVar1 == 5) {
-
-              if (((param_3 == 1) && (*psVar2 == 5)) && (2 < *(int *)(param_1 + 0x220))) {
-
-                param_2 = 0xae;
-
-                break;
-
-              }
-
-            }
-
-            else if (sVar1 == 0xb) {
-
-              if (((*(u32 *)(psVar2 + 0xc) & 4) != 0) && ((*(u32 *)(psVar2 + 0xc) & 0x20) != 0)) {
-
-                if ((long long)*(char *)(param_1 + 0x27c) << 0x3e < 0) {
-
-                  bVar5 = bVar6;
-
-                  if (0.0f < *(float *)(param_1 + 0x224)) {
-
-                    bVar5 = false;
-
-                  }
-
-                }
-
-                else {
-
-                  bVar5 = false;
-
-                }
-
-                if ((!bVar5) ||
-
-                   (50.0f < ABS(*(float *)(param_1 + 0x44) - *(float *)(param_1 + 0xe0)))) {
-
-                  param_2 = (unsigned long long)*(u16 *)((u8 *)PS2_PTR(iVar9) + 2);
-
-                  break;
-
-                }
-
-              }
-
-            }
-
-            else if (sVar1 == 0x48) {
-
-              if ((((*(u32 *)(param_1 + 0x13c) & 0x40000) != 0) &&
-
-                  ((*(u32 *)(psVar2 + 0xc) & 4) != 0)) &&
-
-                 ((*(u32 *)(psVar2 + 0xc) & 0x10000000) != 0)) {
-
-                bVar5 = bVar6;
-
-                if ((((*(u32 *)(g_00669DB8 + 0x0)) != 4) && ((*(u32 *)((u8 *)PS2_PTR(iVar9) + 0x2c) & 0x7f000) != 0)) &&
-
-                   ((param_4 < 1 || ((*(u32 *)((u8 *)PS2_PTR(iVar9) + 0x2c) & uVar7) == 0)))) {
-
-                  bVar5 = false;
-
-                }
-
-                if (bVar5) {
-
-                  param_2 = (unsigned long long)*(u16 *)((u8 *)PS2_PTR(iVar9) + 2);
-
-                  break;
-
-                }
-
-              }
-
-            }
-
-            else {
-
-              bVar5 = bVar6;
-
-              if ((((*(u32 *)(g_00669DB8 + 0x0)) != 4) && ((*(u32 *)((u8 *)PS2_PTR(iVar9) + 0x2c) & 0x7f000) != 0)) &&
-
-                 ((param_4 < 1 || ((*(u32 *)((u8 *)PS2_PTR(iVar9) + 0x2c) & uVar7) == 0)))) {
-
-                bVar5 = false;
-
-              }
-
-              if ((bVar5) && (sVar1 == *psVar2)) {
-
-                param_2 = (unsigned long long)*(u16 *)((u8 *)PS2_PTR(iVar9) + 2);
-
-                break;
-
-              }
-
-            }
-
-          }
-
-          else {
-
-            if ((param_3 == 1) && ((*(u32 *)(psVar2 + 0xe) & 0x40) != 0)) {
-
-              param_2 = 0xae;
-
-              break;
-
-            }
-
-            bVar5 = bVar6;
-
-            if ((((*(u32 *)(g_00669DB8 + 0x0)) != 4) && ((*(u32 *)((u8 *)PS2_PTR(iVar9) + 0x2c) & 0x7f000) != 0)) &&
-
-               ((param_4 < 1 || ((*(u32 *)((u8 *)PS2_PTR(iVar9) + 0x2c) & uVar7) == 0)))) {
-
-              bVar5 = false;
-
-            }
-
-            if ((bVar5) && (*(short *)((u8 *)PS2_PTR(iVar9) + 0x26) == *psVar2)) {
-
-              param_2 = (unsigned long long)*(u16 *)((u8 *)PS2_PTR(iVar9) + 2);
-
-              break;
-
-            }
-
-            if (((((*(u16 *)PS2_PTR((*(int *)(psVar2 + 10) + 0x1c)) & 1) != 0) &&
-
-                 (*(short *)((u8 *)PS2_PTR(iVar9) + 0x26) == 0)) &&
-
-                (uVar4 = *(u32 *)(psVar2 + 0xc), (uVar4 & 4) != 0)) &&
-
-               (((uVar4 & 0x10000000) == 0 && ((uVar4 & 0x20) == 0)))) {
-
-              param_2 = (unsigned long long)*(u16 *)((u8 *)PS2_PTR(iVar9) + 2);
-
-              break;
-
-            }
-
-          }
-
-        }
-
-        iVar8 = iVar8 + 1;
-
-        iVar9 = iVar9 + -0x30;
-
-      } while (iVar8 < iVar3);
-
+    if (mode == 4)
+        return 1;
+    if ((e->when & 0x7F000) == 0)
+        return 1;
+    if (step > 0) {
+        u32 bit = 1;
+
+        bit = bit << (step + 0xB);
+        if ((e->when & bit) != 0)
+            return 1;
     }
+    return 0;
+}
+u16 func_00240E70(u8 *p, u16 act, int cmd, int step)
+{
+    ChainState *st = (ChainState *)(p + 0x1E0);
+    ChainAct *a = (ChainAct *)PS2_PTR(*(ps2ptr *)(p + 0x210));
+    u8 *atk = (u8 *)PS2_PTR(a->attack);
+    int n = *(int *)PS2_PTR(*(u32 *)PS2_PTR(*(u32 *)(p + 0x110) + 4) + 0xC);
+    ChainEntry *e;
+    int i;
 
-  }
+    if (n == 0)
+        return act;
+    e = (ChainEntry *)PS2_PTR(*(u32 *)PS2_PTR(*(u32 *)(p + 0x110) + 0xC)) + (n - 1);
+    i = 0;
+    if (n > 0) {
+        int mode = g_00669DB8_w[0];
 
-  return param_2;
+        do {
+            if (e->cmd != cmd || (e->flags & 0x800) != 0)
+                goto next;
+            if (atk != 0) {
+                if (cmd == 1 && (a->flags2 & 0x40) != 0) {
+                    act = 0xAE;
+                    break;
+                }
+                if (chain_open(e, step, mode) && e->kind == a->kind) {
+                    act = e->act;
+                    break;
+                }
+                if ((*(u16 *)(atk + 0x1C) & 1) != 0 && e->kind == 0 && (a->flags & 4) != 0
+                    && (a->flags & 0x10000000) == 0 && (a->flags & 0x20) == 0) {
+                    act = e->act;
+                    break;
+                }
+            } else if (e->kind == 0) {
+                if ((a->flags & 4) != 0 && (a->flags & 0x10000000) == 0 && (a->flags & 0x20) == 0) {
+                    act = e->act;
+                    break;
+                }
+            } else if (e->kind == 5) {
+                if (cmd == 1 && a->kind == 5 && st->combo >= 3) {
+                    act = 0xAE;
+                    break;
+                }
+            } else if (e->kind == 0xB) {
+                if ((a->flags & 4) != 0 && (a->flags & 0x20) != 0) {
+                    int down;
 
+                    if (((ChainBits *)(p + 0x27C))->down) {
+                        down = *(float *)(p + 0x224) <= 0.0f;
+                    } else {
+                        down = 0;
+                    }
+                    if (!down || fabsf(*(float *)(p + 0x44) - *(float *)(p + 0xE0)) > 50.0f) {
+                        act = e->act;
+                        break;
+                    }
+                }
+            } else if (e->kind == 0x48) {
+                if ((*(u32 *)(p + 0x13C) & 0x40000) != 0 && (a->flags & 4) != 0 && (a->flags & 0x10000000) != 0
+                    && chain_open(e, step, mode)) {
+                    act = e->act;
+                    break;
+                }
+            } else {
+                if (chain_open(e, step, mode) && e->kind == a->kind) {
+                    act = e->act;
+                    break;
+                }
+            }
+next:
+            i++;
+            e--;
+        } while (i < n);
+    }
+    return act;
 }
 
 

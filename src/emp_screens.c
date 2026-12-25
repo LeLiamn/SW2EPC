@@ -10,10 +10,14 @@
  */
 
 #define SW2E_FILE_EMP_SCREENS_C
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_003A0440   /* no mask */
+int func_003A0440(int, int);
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 void func_003B4A40(unsigned char *pack, int i, int x, int y, int z, int w, int h, int u, int v, int uw, int vh,
-                   int alpha, int layer, int bright, int dim);
+                   unsigned char alpha, int layer, int bright, int dim);
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -520,7 +524,7 @@ void func_003B4720(int x, int y, int a, int b)
 }
 
 /* 0x003B4DE0, 0x68 bytes, matching. */
-void func_003B4DE0(int x, int y, int a, int p3, int p4, int p5, int p6)
+void func_003B4DE0(int x, int y, int a, u8 p3, int p4, int p5, int p6)
 {
     func_003B4A40(TEX, 10, x, y, a, 0x78, 0x18, 0, 0, 0x78, 0x18, p3, p4 & 0xFF, p5, p6);
 }
@@ -747,97 +751,54 @@ void func_003BD160(void)
     *(u8 *)(p + 0x14e) = 0xf;
 }
 
-/* 0x003BCDD0, 0x388 bytes. */
+/* 0x003BCDD0, 0x388 bytes, matching. The page's draw: its two entries (the chosen one lit), then, when the
+ * chosen one has data (0x003A2910), a box of three lines: a number, its rank (steps of 1000 from
+ * 2000, then 10000) and a second number. */
+extern u8 g_0045BC00[];
+extern ps2ptr g_0043C5A8_w[];
 void func_003BCDD0(void)
 {
-    u8 auStack_10[16];
-    float fVar9;
-    u8 * iVar1;
-    u8 * iVar2;
-    int iVar3;
-    int iVar7;
-    int iVar8;
-    long long lVar5;
-    unsigned long long uVar4;
-    unsigned long long uVar6;
+    char text[16];
+    u8 *g = (u8 *)func_00390940();
+    u8 *m = func_003BCA80();
+    int v;
+    int i, y, r;
+    int k;
 
-  
-  iVar1 = func_00390940();
-  iVar2 = func_003BCA80();
-  iVar8 = 0;
-  iVar7 = 0x60;
-  do {
-    if (iVar8 == *(int *)(iVar2 + 0x14)) {
-      iVar3 = func_003BCAE0(*(u32 *)(iVar2 + 0x150));
-      func_002C6040(0xffffffffffffffc4,iVar7,iVar3 + 0x80,0x18,1,0x80);
+    for (i = 0, y = 0x60; i < 2; i++, y += 0x18) {
+        if (i == *(int *)(m + 0x14))
+            func_002C6040(-0x3C, y, func_003BCAE0(*(int *)(m + 0x150)) + 0x80, 0x18, 1, 0x80);
+        k = func_003BCAA0(*(int *)(m + 0x150) + i);
+        func_003BCB30(*(int *)(g + 0x8EBC), *(int *)(m + 0x150) + i, 0x10, y, 0, k, 0x18, i == *(int *)(m + 0x14));
     }
-    uVar4 = func_003BCAA0(*(int *)(iVar2 + 0x150) + iVar8);
-    func_003BCB30(*(u32 *)(iVar1 + 0x8ebc),*(int *)(iVar2 + 0x150) + iVar8,0x10,iVar7,0,uVar4,
-                 0x18,iVar8 == *(int *)(iVar2 + 0x14));
-    iVar8 = iVar8 + 1;
-    iVar7 = iVar7 + 0x18;
-  } while (iVar8 < 2);
-  uVar4 = func_003623B0();
-  lVar5 = func_003A2910(uVar4,*(u32 *)(iVar2 + 0x14));
-  if (lVar5 != 0) {
-    func_001ABE40((unsigned char *)PS2_PTR(*(u32 *)(iVar1 + 0x8ebc)),0xc,0xe8,0xf8,0,0xc0,0x20,0x80, 1, 0);
-    func_001A3C20(0xe8,0x110,0,0x110,0x4c,0x80,1);
-    iVar7 = 0;
-    iVar3 = 0x118;
-    iVar8 = 0x12a;
-    do {
-      func_001ABEA0((unsigned char *)PS2_PTR(*(u32 *)(iVar1 + 0x8ebc)),0xd,0xf8,iVar3,0,0x6c,0x10,0, 0, 0x6c, 0x10, 0x80, 1, 0);
-      if (iVar7 < 2) {
-        func_002CA490(0xe8,iVar8,0,0x110,3,0x80,1);
-      }
-      iVar7 = iVar7 + 1;
-      iVar3 = iVar3 + 0x16;
-      iVar8 = iVar8 + 0x16;
-    } while (iVar7 < 3);
-    uVar4 = func_003623B0();
-    uVar6 = func_003A0380(uVar4,*(u32 *)(iVar2 + 0x14));
-    if ((long long)uVar6 < 0) {
-      fVar9 = (float)(u32)uVar6;
-    }
-    else {
-      fVar9 = (float)(int)uVar6;
-    }
-    func_002CDB70(fVar9,0x180,0x118,0x10,1,6);
-    uVar4 = func_003623B0();
-    lVar5 = func_003A0500(uVar4,*(u32 *)(iVar2 + 0x14));
-    if ((lVar5 < 0) || (1999 < lVar5)) {
-      if ((lVar5 < 2000) || (2999 < lVar5)) {
-        if ((lVar5 < 3000) || (3999 < lVar5)) {
-          if ((lVar5 < 4000) || (9999 < lVar5)) {
-            uVar4 = 4;
-          }
-          else {
-            uVar4 = 3;
-          }
+    if (func_003A2910(func_003623B0(), *(int *)(m + 0x14)) != 0) {
+        func_001ABE40((u8 *)PS2_PTR(*(u32 *)(g + 0x8EBC)), 0xC, 0xE8, 0xF8, 0, 0xC0, 0x20, 0x80, 1, 0);
+        func_001A3C20(0xE8, 0x110, 0, 0x110, 0x4C, 0x80, 1);
+        for (i = 0; i < 3; i++) {
+            y = 0x118 + i * 0x16;
+            func_001ABEA0((u8 *)PS2_PTR(*(u32 *)(g + 0x8EBC)), 0xD, 0xF8, y, 0, 0x6C, 0x10, 0,
+                          i * 0x10, 0x6C, 0x10, 0x80, 1, 0);
+            if (i < 2)
+                func_002CA490(0xE8, 0x12A + i * 0x16, 0, 0x110, 3, 0x80, 1);
         }
-        else {
-          uVar4 = 2;
-        }
-      }
-      else {
-        uVar4 = 1;
-      }
+        func_002CDB70((float)(u32)func_003A0380(func_003623B0(), *(int *)(m + 0x14)), 0x180, 0x118, 0x10, 1, 6);
+        k = func_003A0500(func_003623B0(), *(int *)(m + 0x14));
+        if (k >= 0 && k < 2000)
+            r = 0;
+        else if (k >= 2000 && k < 3000)
+            r = 1;
+        else if (k >= 3000 && k < 4000)
+            r = 2;
+        else if (k >= 4000 && k < 10000)
+            r = 3;
+        else
+            r = 4;
+        func_002C5020(16.0f, func_003724F0(r), 0x1E0, 0x12E, 1, 0, 6);
+        func_001204B0(text, (const char *)g_0045BC00, func_003A0440(func_003623B0(), *(int *)(m + 0x14)));
+        func_002C5020(16.0f, text, 0x1E0, 0x144, 1, 0, 6);
     }
-    else {
-      uVar4 = 0;
-    }
-    uVar4 = PS2_ADDR(func_003724F0(uVar4));
-    func_002C5020(16.0f,(char *)PS2_PTR(uVar4),0x1e0,0x12e,1,0,6);
-    uVar4 = func_003623B0();
-    uVar4 = func_003A0440(uVar4,*(u32 *)(iVar2 + 0x14));
-    func_001204B0((char *)auStack_10,(const char *)PS2_PTR(0x45bc00),uVar4);
-
-    func_002C5020(16.0f,(char *)(auStack_10),0x1e0,0x144,1,0,6);
-  }
-  if (*(int *)(iVar1 + 0x8e6c) == 3) {
-    func_001A7DC0((const char *)(((u8 *)PS2_PTR(*(ps2ptr *)g_0043C5A8))),0x80,2);
-  }
-  return;
+    if (*(int *)(g + 0x8E6C) == 3)
+        func_001A7DC0((const char *)PS2_PTR(g_0043C5A8_w[0]), 0x80, 2);
 }
 
 /* 0x003BD210, 0x1C bytes, matching. */
@@ -1354,114 +1315,136 @@ extern PadState g_00500700[2];
 int func_003B8A70(void);
 void func_0011ED38(u8 *p, int v, int n);
 
-/* 0x003B9770, 0x610 bytes. The text of story line kind `kind` (0xFF: none) into 0x7BBC80: its
+#pragma push
+#pragma opt_lifetimes off
+/* 0x003B9770, 0x610 bytes, matching. The text of story line kind `kind` (0xFF: none) into 0x7BBC80: its
  * format (func_00372A30, by the kind and an officer) filled with the year (func_00327140), officer
  * names (func_002F2890), clan names (func_002F2A30) or the officers' full names (func_002F2BB0) of
  * the line's officers (the current one, func_00327820, or the record's +0x728..+0x738), then laid
  * out by func_00147160. Returns 0 for kinds without text. */
+extern u8 g_007BBE80[], g_007BBC80[];
 char *func_003B9770(int kind)
 {
-    u8 *rec = func_003B5E90();
-    int year = func_00327140((int)func_00327C00(), (int)func_00327C70() + 1);
-    u32 who = func_00327820();
-    int a = func_003B8A70(), b = func_003B8CD0(a);
-    u32 o0 = *(u32 *)(rec + 0x728), o1 = *(u32 *)(rec + 0x72C), o2 = *(u32 *)(rec + 0x730);
-    u32 o3 = *(u32 *)(rec + 0x734), o4 = *(u32 *)(rec + 0x738);
-    char *out = (char *)PS2_PTR(0x007BBE80);
-    char x[32], y[32];
-    char *fmt, *n1;
+    int year;
+    int who;
+    int t, c;
+    int o[4];
+    int *op;
+    int rec;
+    int a;
+    char x[32];
+    char y[32];
+    int b;
 
-    func_0011ED38((u8 *)out, 0, 0x200);
-    func_0011ED38((u8 *)PS2_PTR(0x007BBC80), 0, 0x200);
+    op = o;
+    rec = (int)PS2_ADDR(func_003B5E90());
+    year = func_00327140(func_00327C00(), func_00327C70() + 1);
+    who = func_00327820();
+    a = func_003B8A70();
+    t = a;
+    b = func_003B8CD0(t);
+    op[0] = *(u32 *)PS2_PTR(rec + 0x72C);
+    op[1] = *(u32 *)PS2_PTR(rec + 0x730);
+    op[2] = *(u32 *)PS2_PTR(rec + 0x734);
+    op[3] = *(u32 *)PS2_PTR(rec + 0x738);
+    rec = *(u32 *)PS2_PTR(rec + 0x728);
+    func_0011ED38(g_007BBE80, 0, 0x200);
+    func_0011ED38(g_007BBC80, 0, 0x200);
     switch (kind) {
     case 0: case 1: case 3: case 4: case 5: case 8:
-        func_001204B0(out, func_00372A30(kind, who), year, func_002F2890(who));
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, who), year, func_002F2890(who));
         break;
     case 2: case 7: case 9:
         func_001204B0(x, func_002F2890(who));
         func_001204B0(y, func_002F2A30(who));
-        func_001204B0(out, func_00372A30(kind, who), year, x, y);
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, who), year, x, y);
         break;
     case 6:
-        func_001204B0(out, func_00372A30(kind, who), year);
-        break;
-    case 0xA: case 0xC: case 0xD: case 0xE: case 0xF: case 0x10: case 0x11: case 0x12: case 0x13:
-    case 0x15: case 0x16: case 0x17: case 0x18: case 0x19: case 0x1A: case 0x1B: case 0x1C:
-    case 0x5C: case 0x60: case 0x61: case 0x62: case 0x63: case 0x64: case 0x66: case 0x67:
-    case 0x68: case 0x69: case 0x6A: case 0x6B: case 0x6C: case 0x6D: case 0x6E: case 0x70:
-    case 0x79: case 0x7A: case 0x7C: case 0x7D: case 0x7E: case 0x7F: case 0x80: case 0x81:
-    case 0x82: case 0x83: case 0x84: case 0x86: case 0x88: case 0x89: case 0x8A: case 0x8B:
-    case 0x8C: case 0x8D: case 0x8E: case 0x8F: case 0x90: case 0x92: case 0x9B:
-        func_001204B0(out, func_00372A30(kind, who));
-        break;
-    case 0xB: case 0x1D: case 0x53: case 0x55: case 0x56: case 0x57: case 0x58: case 0x59:
-    case 0x5A: case 0x5B: case 0x5D: case 0x5E: case 0x5F:
-        func_001204B0(out, func_00372A30(kind, who), func_002F2BB0(who));
-        break;
-    case 0x14: case 0x94: case 0x95: case 0x96: case 0x97: case 0x98: case 0x99: case 0x9A:
-        func_001204B0(out, func_00372A30(kind, who), func_002F2A30(who));
-        break;
-    case 0x1E: case 0x1F: case 0x20: case 0x21: case 0x22:
-        func_001204B0(out, func_00372A30(kind, o1), func_002F2890(o1));
-        break;
-    case 0x23:
-        func_001204B0(x, func_002F2BB0(o1));
-        func_001204B0(y, func_002F2BB0(who));
-        func_001204B0(out, func_00372A30(kind, who), x, y);
-        break;
-    case 0x24: case 0x25: case 0x26: case 0x27: case 0x28:
-        func_001204B0(out, func_00372A30(kind, o2), func_002F2890(o2));
-        break;
-    case 0x29: case 0x2A: case 0x2C:
-        func_001204B0(out, func_00372A30(kind, o2), func_002F2BB0(o2));
-        break;
-    case 0x2B:
-        func_001204B0(x, func_002F2BB0(o2));
-        func_001204B0(y, func_002F2A30(o2));
-        func_001204B0(out, func_00372A30(kind, o2), x, y);
-        break;
-    case 0x2D: case 0x2E: case 0x2F: case 0x30: case 0x31: case 0x32:
-        func_001204B0(out, func_00372A30(kind, o3), func_002F2890(o3));
-        break;
-    case 0x33: case 0x34: case 0x35: case 0x36: case 0x37: case 0x38:
-        func_001204B0(out, func_00372A30(kind, o3), func_002F2BB0(o3));
-        break;
-    case 0x39: case 0x3A: case 0x3B: case 0x3C: case 0x3D: case 0x3E: case 0x3F: case 0x40:
-    case 0x41: case 0x42: case 0x43: case 0x44: case 0x45: case 0x46: case 0x47: case 0x48:
-    case 0x49: case 0x4A: case 0x4B: case 0x4C: case 0x4D: case 0x4E: case 0x4F:
-        func_001204B0(out, func_00372A30(kind, o4), func_002F2890(o4));
-        break;
-    case 0x50: case 0x51: case 0x52:
-        func_001204B0(out, func_00372A30(kind, o4), func_002F2BB0(o4));
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, who), year);
         break;
     case 0x54:
-        func_001204B0(out, func_00372A30(kind, who), func_002F2890(who));
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, who), func_002F2890(who));
         break;
-    case 0x65:
-        func_001204B0(x, func_002F2890(o0));
-        func_001204B0(y, func_002F2890(who));
-        func_001204B0(out, func_00372A30(kind, o0), x, y);
+    case 0x14: case 0x94: case 0x95: case 0x96: case 0x97: case 0x98: case 0x99: case 0x9A:
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, who), func_002F2A30(who));
         break;
-    case 0x6F: case 0x72: case 0x73: case 0x74: case 0x75: case 0x76: case 0x77: case 0x78:
-        func_001204B0(out, func_00372A30(kind, o0), func_002F2A30(o0));
-        break;
-    case 0x71:
-        func_001204B0(out, func_00372A30(kind, o0), func_002F2890(o0));
+    case 0xB: case 0x1D: case 0x53: case 0x55: case 0x56: case 0x57: case 0x58: case 0x59: case 0x5A:
+    case 0x5B: case 0x5D: case 0x5E: case 0x5F:
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, who), func_002F2BB0(who));
         break;
     case 0x7B: case 0x87: case 0x93:
-        fmt = func_00372A30(kind, who);
-        n1 = func_002F2BB0(who);
-        func_001204B0(out, fmt, n1, func_002F2BB0(who));
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, who), func_002F2BB0(who), func_002F2BB0(who));
+        break;
+    case 0x1E: case 0x1F: case 0x20: case 0x21: case 0x22:
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, op[0]), func_002F2890(op[0]));
+        break;
+    case 0x23:
+        func_001204B0(x, func_002F2BB0(op[0]));
+        func_001204B0(y, func_002F2BB0(who));
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, who), x, y);
+        break;
+    case 0x24: case 0x25: case 0x26: case 0x27: case 0x28:
+        who = op[1];
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, who), func_002F2890(who));
+        break;
+    case 0x29: case 0x2A: case 0x2C:
+        who = op[1];
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, who), func_002F2BB0(who));
+        break;
+    case 0x2B:
+        who = op[1];
+        func_001204B0(x, func_002F2BB0(who));
+        func_001204B0(y, func_002F2A30(who));
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, who), x, y);
+        break;
+    case 0x2D: case 0x2E: case 0x2F: case 0x30: case 0x31: case 0x32:
+        who = op[2];
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, who), func_002F2890(who));
+        break;
+    case 0x33: case 0x34: case 0x35: case 0x36: case 0x37: case 0x38:
+        who = op[2];
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, who), func_002F2BB0(who));
+        break;
+    case 0x39: case 0x3A: case 0x3B: case 0x3C: case 0x3D: case 0x3E: case 0x3F: case 0x40: case 0x41:
+    case 0x42: case 0x43: case 0x44: case 0x45: case 0x46: case 0x47: case 0x48: case 0x49: case 0x4A:
+    case 0x4B: case 0x4C: case 0x4D: case 0x4E: case 0x4F:
+        who = op[3];
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, who), func_002F2890(who));
+        break;
+    case 0x50: case 0x51: case 0x52:
+        who = op[3];
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, who), func_002F2BB0(who));
+        break;
+    case 0x71:
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, rec), func_002F2890(rec));
+        break;
+    case 0x6F: case 0x72: case 0x73: case 0x74: case 0x75: case 0x76: case 0x77: case 0x78:
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, rec), func_002F2A30(rec));
         break;
     case 0x85: case 0x91:
-        func_001204B0(out, func_00372A30(kind, who), func_002F2A30(who), b, a);
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, who), func_002F2A30(who), b, a);
+        break;
+    case 0x65:
+        func_001204B0(x, func_002F2890(rec));
+        func_001204B0(y, func_002F2890(who));
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, rec), x, y);
+        break;
+    case 0xA: case 0xC: case 0xD: case 0xE: case 0xF: case 0x10: case 0x11: case 0x12: case 0x13:
+    case 0x15: case 0x16: case 0x17: case 0x18: case 0x19: case 0x1A: case 0x1B: case 0x1C: case 0x5C:
+    case 0x60: case 0x61: case 0x62: case 0x63: case 0x64: case 0x66: case 0x67: case 0x68: case 0x69:
+    case 0x6A: case 0x6B: case 0x6C: case 0x6D: case 0x6E: case 0x70: case 0x79: case 0x7A: case 0x7C:
+    case 0x7D: case 0x7E: case 0x7F: case 0x80: case 0x81: case 0x82: case 0x83: case 0x84: case 0x86:
+    case 0x88: case 0x89: case 0x8A: case 0x8B: case 0x8C: case 0x8D: case 0x8E: case 0x8F: case 0x90:
+    case 0x92: case 0x9B:
+        func_001204B0((char *)g_007BBE80, func_00372A30(kind, who));
         break;
     default:
         return 0;
     }
-    func_00147160((const unsigned char *)out, (unsigned char *)PS2_PTR(0x007BBC80), 0x1B0, 0, 0);
-    return (char *)PS2_PTR(0x007BBC80);
+    func_00147160(g_007BBE80, g_007BBC80, 0x1B0, 0, 0);
+    return (char *)g_007BBC80;
 }
+#pragma pop
 void func_002C7310(int x, int y, int a, int w, int h, int b, int c);
 
 /* 0x003B8440, 0xF0 bytes, matching. */
@@ -3109,37 +3092,41 @@ void func_0039F330(void)
 
 extern int g_0045D1C8;                   /* (small data) the display mode (1: field) */
 
-/* 0x003B4A40, 0x39C bytes. Draws the (u, v, uw x vh) part of picture `i` of `pack` at (x, y, z) as
+/* 0x003B4A40, 0x39C bytes, matching. Draws the (u, v, uw x vh) part of picture `i` of `pack` at (x, y, z) as
  * w x h on the 640 x 480 layout (layer `layer`): grey 0x80, or 0x56 unless `bright`; alpha
  * 0x50/0x80 of `alpha` when `dim`. */
 void func_003B4A40(unsigned char *pack, int i, int x, int y, int z, int w, int h, int u, int v, int uw, int vh,
-                   int alpha, int layer, int bright, int dim)
+                   u8 alpha, int layer, int bright, int dim)
 {
     u8 *img, *s;
-    unsigned long long tex0, c, zz;
-    u32 g;
-    int yy;
+    u64 tex0, c, zz;
+    float f;
+    u8 g;
 
     if (dim != 0)
-        alpha = (u8)((int)((u32)(u8)alpha * 0x50) >> 7);
-    g = (u32)(int)((bright == 0 ? 0.675f : 1.0f) * 128.0f) & 0xFF;
-    img = pack + *(int *)(pack + 8) * *(int *)(pack + 0x10 + i * 8);
+        alpha = alpha * 0x50 / 0x80;
+    if (bright != 0)
+        f = 1.0f;
+    else
+        f = 0.675f;
+    g = (u8)(f * 128.0f);
+    img = pack + *(int *)(pack + 8) * ((int (*)[2])(pack + 0x10))[i][0];
     func_00106F10(img);
-    tex0 = func_00104AC0(img, g_0045D1C8 == 1 ? 0x1320 : 0x1D00, layer);
+    if (g_0045D1C8 == 1)
+        tex0 = func_00104AC0(img, 0x1320, layer);
+    else
+        tex0 = func_00104AC0(img, 0x1D00, layer);
     tex0 = func_00106C50(tex0, func_00104D00(img, 0x3FFC, layer));
     s = func_00105860(tex0, 0);
-    c = (unsigned long long)(u8)alpha << 24 | (unsigned long long)g << 16 | g | g << 8 | 0x3F80000000000000ULL;
-    *(unsigned long long *)(s + 0x20) = c;
-    *(unsigned long long *)(s + 0x28) = (unsigned long long)(long long)(u << 4 | 8) | (unsigned long long)(long long)(v << 4 | 8) << 16;
-    zz = (unsigned long long)(long long)(0xFFFE - z) << 32;
-    *(unsigned long long *)(s + 0x38) = (unsigned long long)(long long)((uw - 1 + u) * 0x10 | 8)
-                                      | (unsigned long long)(long long)((vh - 1 + v) * 0x10 | 8) << 16;
-    yy = y * 0x280 / 0x1E0 * 0x1C0 / 0x200;
-    *(unsigned long long *)(s + 0x30) = zz | (unsigned long long)(long long)(x * 0x10 + 0x7000)
-        | (unsigned long long)(long long)((yy * 0x10 - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16;
-    yy = (y + h) * 0x280 / 0x1E0 * 0x1C0 / 0x200;
-    *(unsigned long long *)(s + 0x40) = zz | (unsigned long long)(long long)((x + w) * 0x10 + 0x7000)
-        | (unsigned long long)(long long)((yy * 0x10 - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16;
+    *(u64 *)(s + 0x20) = (u64)g | (u64)g << 8 | (u64)g << 16 | (u64)alpha << 24 | 0x3F80000000000000ULL;
+    *(u64 *)(s + 0x28) = (long long)(u * 0x10 | 8) | (long long)(v * 0x10 | 8) << 16;
+    *(u64 *)(s + 0x38) = (long long)((uw - 1 + u) * 0x10 | 8) | (long long)((vh - 1 + v) * 0x10 | 8) << 16;
+    *(u64 *)(s + 0x30) = (long long)(x * 0x10 + 0x7000)
+        | (long long)((y * 0x280 / 0x1E0 * 0x1C0 / 0x200 * 0x10 - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16
+        | (long long)(0xFFFE - z) << 32;
+    *(u64 *)(s + 0x40) = (long long)((x + w) * 0x10 + 0x7000)
+        | (long long)(((y + h) * 0x280 / 0x1E0 * 0x1C0 / 0x200 * 0x10 - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16
+        | (long long)(0xFFFE - z) << 32;
     func_00105900(s, layer);
 }
 

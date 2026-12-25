@@ -1697,133 +1697,141 @@ int func_00228460(void)
 }
 /* MISSING ['0x45cdb8', '0x45d4a0'] */
 
-/* 0x0022B3C0, 0x440 bytes. */
-int func_0022B3C0(u8 *param_1, unsigned long long *param_2)
+/* 0x0022B3C0, 0x440 bytes, matching. The next step of the route search `pf` into `step`: the first usable
+ * link of the open list (func_0022A480), at most 5 nodes and 0x81 links tried, a tried node being
+ * closed (func_0022A200) and the list sorted again; or, when no link is usable, the nearest points
+ * of the last edge. Returns 1 when a step was made. */
+typedef struct { float x, z; } __attribute__((aligned(8))) StepPos;
+typedef struct {             /* a point of an edge's node (0x10 bytes; the first is its header) */
+    ps2ptr next;             /* +0 next of the list (header: the node) */
+    ps2ptr pt;               /* +4 its cell (header: the list) */
+    u32 w8;
+    u32 flags;               /* +0xC */
+} StepPoint;
+typedef struct { ps2ptr next, a, b; u32 dir; } StepEdge;
+typedef struct { ps2ptr next, edge; u32 w8; u8 ia, ib, dir; } StepLink;
+typedef struct {             /* the search */
+    ps2ptr map, w4, node, open;
+    StepPos from, to;        /* +0x10, +0x18 */
+    ps2ptr pt, edge;         /* +0x20 the point found at the goal, +0x24 its edge */
+} StepFind;
+typedef struct {             /* the step */
+    StepPos to;              /* +0 */
+    u8 cx, cz;               /* +8 its cell, 5000 units wide */
+    u8 pad_a;
+    u8 dir : 4;              /* +0xB */
+    u8 row : 4;
+    int w0c;
+    int b, a;                /* +0x10, +0x14 the cells of the edge's two ends */
+    u8 last : 1;             /* +0x18 */
+} RouteStep;
+#ifdef SW2E_PC
+#define STEP_CMP PS2_PTR(0x00229F60)
+#else
+#define STEP_CMP func_00229F60
+#endif
+#define STEP_BASE(e) (*(int *)PS2_PTR(*(u32 *)PS2_PTR((e)->b) + 4))
+int func_0022B3C0(u8 *pf, unsigned long long *out)
 {
-    int iVar1;
-    int iVar4;
-    int iVar5;
-    u8 * iVar6;
-    long long lVar3;
-    int * piVar9;
-    u32 * puVar10;
-    u32 * puVar7;
-    u32 uVar11;
-    u32 uVar2;
-    u32 uVar8;
+    StepFind *w = (StepFind *)pf;
+    RouteStep *o = (RouteStep *)out;
+    StepPoint *p;
+    int found = 0;
+    StepEdge *e = 0;
+    u32 n = 0;
+    int a;
+    int b;
+    int none;
+    StepLink *l;
+    u32 k;
 
-    uVar11 = 0;
-    iVar5 = 0;
-    puVar10 = (u32 *)0;
-    iVar6 = param_1;
-    *(u32 *)(iVar6 + 0x20) = 0;
-    *(u32 *)(iVar6 + 0x24) = 0;
-    do {
-        if (4 < uVar11) {
+    w->pt = 0;
+    w->edge = 0;
+    while (1) {
+        if (n > 4)
             return 0;
-        }
-        piVar9 = (int *)PS2_PTR(*(ps2ptr *)(iVar6 + 0xC));
-        if (piVar9 != (int *)0) {
-            uVar8 = 0;
+        l = (StepLink *)PS2_PTR(w->open);
+        if (l != 0) {
+            k = 0;
             do {
-                if (0x80 < uVar8) {
+                if (k > 0x80)
                     return 0;
-                }
-                puVar10 = (u32 *)PS2_PTR(piVar9[1]);
-                lVar3 = func_0022A480((u8 *)param_1, (u8 *)piVar9);
-                if (lVar3 != 0) {
-                    iVar5 = 1;
-                    iVar1 = *(int *)PS2_PTR((puVar10[1] + (u32)*(u8 *)(piVar9 + 3) * 0x10 + 0x14));
-                    iVar4 = *(int *)PS2_PTR((puVar10[2] + (u32)*(u8 *)PS2_PTR(((int)PS2_ADDR(piVar9) + 0xD)) * 0x10 + 0x14));
-                    *(u8 *)(param_2 + 3) = *(u8 *)(param_2 + 3) & 0xFE;
-                    *(u32 *)PS2_PTR(((int)PS2_ADDR(param_2) + 0xC)) = 0;
-                    *(int *)PS2_PTR(((int)PS2_ADDR(param_2) + 0x14)) = iVar1;
-                    if (iVar1 == iVar4) {
-                        *(u32 *)(param_2 + 2) = 0;
+                e = (StepEdge *)PS2_PTR(l->edge);
+                if (func_0022A480(pf, (u8 *)l) != 0) {
+                    found = 1;
+                    a = ((StepPoint *)PS2_PTR(e->a))[l->ia + 1].pt;
+                    b = ((StepPoint *)PS2_PTR(e->b))[l->ib + 1].pt;
+                    o->last = 0;
+                    o->w0c = 0;
+                    o->a = a;
+                    if (a == b) {
+                        o->b = 0;
+                    } else {
+                        o->b = b;
+                        o->dir = l->dir;
+                        o->row = (b - STEP_BASE(e)) / 16;
                     }
-                    else {
-                        *(int *)(param_2 + 2) = iVar4;
-                        *(u8 *)PS2_PTR(((int)PS2_ADDR(param_2) + 0xB)) =
-                                  *(u8 *)PS2_PTR(((int)PS2_ADDR(param_2) + 0xB)) & 0xF0 | *(u8 *)PS2_PTR(((int)PS2_ADDR(piVar9) + 0xE)) & 0xF;
-                        iVar4 = iVar4 - *(int *)PS2_PTR((*(int *)PS2_PTR(puVar10[2]) + 4));
-                        if (iVar4 < 0) {
-                            iVar4 = iVar4 + 0xF;
-                        }
-                        *(u8 *)PS2_PTR(((int)PS2_ADDR(param_2) + 0xB)) =
-                                  *(u8 *)PS2_PTR(((int)PS2_ADDR(param_2) + 0xB)) & 0xF | (u8)((iVar4 >> 4 & 0xfU) << 4);
-                    }
-                    *(char *)(param_2 + 1) = (char)((int)*(float *)(iVar6 + 0x18) / 5000);
-                    *(char *)PS2_PTR(((int)PS2_ADDR(param_2) + 9)) = (char)((int)*(float *)(iVar6 + 0x1C) / 5000);
-                    *param_2 = *(unsigned long long *)(iVar6 + 0x18);
+                    o->cx = (int)w->to.x / 5000;
+                    o->cz = (int)w->to.z / 5000;
+                    o->to = w->to;
                     break;
                 }
-                piVar9 = (int *)PS2_PTR(*piVar9);
-                uVar8 = uVar8 + 1;
-            } while (piVar9 != (int *)0);
+                l = (StepLink *)PS2_PTR(l->next);
+                k++;
+            } while (l != 0);
         }
-        if ((iVar5 != 0) || (*(int *)(iVar6 + 8) == 0)) {
-            if ((iVar5 == 0) && (puVar10 != (u32 *)0)) {
-                *(u32 *)PS2_PTR(((int)PS2_ADDR(param_2) + 0xC)) = 0;
-                if (*(int *)(iVar6 + 0x20) == 0) {
-                    for (puVar7 = (u32 *)PS2_PTR(((u32 *)PS2_PTR(puVar10[1]))[1]);
-                            (puVar7 != (u32 *)0 && (puVar7[3] == 1)); puVar7 = (u32 *)PS2_PTR(*puVar7)) {
-                    }
-                    if (puVar7 == (u32 *)0) {
-                        uVar2 = func_0022A5E0((int *)PS2_PTR(*(u32 *)PS2_PTR(puVar10[1])), PS2_ADDR(iVar6 + 0x10));
-                        *(u32 *)PS2_PTR(((int)PS2_ADDR(param_2) + 0x14)) = uVar2;
-                    }
-                    else {
-                        *(u32 *)PS2_PTR(((int)PS2_ADDR(param_2) + 0x14)) = puVar7[1];
-                    }
-                    for (puVar7 = (u32 *)PS2_PTR(*(ps2ptr *)PS2_PTR((puVar10[2] + 4)));
-                            (puVar7 != (u32 *)0 && (puVar7[3] == 1)); puVar7 = (u32 *)PS2_PTR(*puVar7)) {
-                    }
-                }
-                else {
-                    *(int *)PS2_PTR(((int)PS2_ADDR(param_2) + 0x14)) = *(int *)(iVar6 + 0x20);
-                    puVar7 = (u32 *)0;
-                    puVar10 = (u32 *)PS2_PTR(*(ps2ptr *)(iVar6 + 0x24));
-                }
-                if (puVar7 != (u32 *)0) {
-                    *(u32 *)(param_2 + 2) = puVar7[1];
-                }
-                else {
-                    uVar2 = func_0022A5E0((int *)PS2_PTR(*(u32 *)PS2_PTR(puVar10[2])), PS2_ADDR(iVar6 + 0x18));
-                    *(u32 *)(param_2 + 2) = uVar2;
-                }
-                *(u8 *)(param_2 + 3) = *(u8 *)(param_2 + 3) & 0xFE;
-                if (*(int *)PS2_PTR(((int)PS2_ADDR(param_2) + 0x14)) == *(int *)(param_2 + 2)) {
-                    *(u32 *)(param_2 + 2) = 0;
-                    if (puVar7 == (u32 *)0) {
-                        *(u8 *)(param_2 + 3) = *(u8 *)(param_2 + 3) & 0xFE | 1;
-                    }
-                }
-                else {
-                    *(u8 *)PS2_PTR(((int)PS2_ADDR(param_2) + 0xB)) =
-                              *(u8 *)PS2_PTR(((int)PS2_ADDR(param_2) + 0xB)) & 0xF0 | (u8)puVar10[3] & 0xF;
-                    iVar5 = *(int *)(param_2 + 2) - *(int *)PS2_PTR((*(int *)PS2_PTR(puVar10[2]) + 4));
-                    if (iVar5 < 0) {
-                        iVar5 = iVar5 + 0xF;
-                    }
-                    *(u8 *)PS2_PTR(((int)PS2_ADDR(param_2) + 0xB)) =
-                              *(u8 *)PS2_PTR(((int)PS2_ADDR(param_2) + 0xB)) & 0xF | (u8)((iVar5 >> 4 & 0xfU) << 4);
-                }
-                iVar5 = 1;
-                *(char *)(param_2 + 1) = (char)((int)*(float *)(iVar6 + 0x18) / 5000);
-                *(char *)PS2_PTR(((int)PS2_ADDR(param_2) + 9)) = (char)((int)*(float *)(iVar6 + 0x1C) / 5000);
-                *param_2 = *(unsigned long long *)(iVar6 + 0x18);
+        if (found != 0 || w->node == 0)
+            break;
+        w->w4 = 0;
+        w->open = 0;
+        e = (StepEdge *)PS2_PTR(w->node);
+        func_0022A200((int *)pf, (u8 *)e);
+        w->node = e->next;
+        w->open = func_00229E50(w->open, (u8 *)STEP_CMP);
+        n++;
+    }
+    if (found == 0 && e != 0) {
+        o->w0c = 0;
+        if (w->pt == 0) {
+            for (p = (StepPoint *)PS2_PTR(((StepPoint *)PS2_PTR(e->a))->pt); p != 0; p = (StepPoint *)PS2_PTR(p->next)) {
+                if (p->flags != 1)
+                    break;
             }
-            return iVar5;
+            if (p == 0)
+                o->a = func_0022A5E0((int *)PS2_PTR(((StepPoint *)PS2_PTR(e->a))->next), PS2_ADDR(&w->from));
+            else
+                o->a = p->pt;
+            for (p = (StepPoint *)PS2_PTR(((StepPoint *)PS2_PTR(e->b))->pt); p != 0; p = (StepPoint *)PS2_PTR(p->next)) {
+                if (p->flags != 1)
+                    break;
+            }
+        } else {
+            o->a = w->pt;
+            p = 0;
+            e = (StepEdge *)PS2_PTR(w->edge);
         }
-        *(u32 *)(iVar6 + 4) = 0;
-        *(u32 *)(iVar6 + 0xC) = 0;
-        puVar10 = (u32 *)PS2_PTR(*(ps2ptr *)(iVar6 + 8));
-        func_0022A200((int *)(param_1), (unsigned char *)(puVar10));
-        *(u32 *)(iVar6 + 8) = *puVar10;
-        uVar2 = func_00229E50(*(u32 *)(iVar6 + 0xC), (unsigned char *)PS2_PTR(0x229F60));
-        *(u32 *)(iVar6 + 0xC) = uVar2;
-        uVar11 = uVar11 + 1;
-    } while( true );
+        if (p == 0) {
+            o->b = func_0022A5E0((int *)PS2_PTR(((StepPoint *)PS2_PTR(e->b))->next), PS2_ADDR(&w->to));
+            none = 1;
+        } else {
+            o->b = p->pt;
+            none = 0;
+        }
+        o->last = 0;
+        if (o->a == o->b) {
+            o->b = 0;
+            if (none)
+                o->last = 1;
+        } else {
+            o->dir = e->dir;
+            o->row = (o->b - STEP_BASE(e)) / 16;
+        }
+        found = 1;
+        o->cx = (int)w->to.x / 5000;
+        o->cz = (int)w->to.z / 5000;
+        o->to = w->to;
+    }
+    return found;
 }
 
 typedef struct { u8 head[0x20]; u8 text[0x20]; } Rec0022DBE0;

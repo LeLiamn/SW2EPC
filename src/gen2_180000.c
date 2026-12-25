@@ -71,7 +71,6 @@ extern u8 g_007B9980[];
 extern u8 g_007B9E58[0x1];
 extern u8 g_007B9F30[0x10];
 extern u8 g_007BACC4[0x78];
-extern u8 g_007BF69C[0x8];
 extern int g_0045CE40;   /* (small data) */
 extern int g_0045CE41;   /* (small data) */
 extern int g_0045CE42;   /* (small data) */
@@ -1928,127 +1927,105 @@ int func_003CBBB0(void)
 }
 #pragma pop
 
-/* 0x003E12A0, 0x4E4 bytes. */
+typedef struct { short top, cur, total, shown; } ListPos;    /* top: cursor's line on screen */
+extern ListPos g_007BF69C[];
+#define SCROLL (g_007BF69C[0])
+#define PAD1_OK (g_0050074C[0x18] & 1 ? (g_0050074C[0x19] & 1) == 1 : 0)
+#define SCROLL_SOUND() func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000)
+
+/* 0x003E12A0, 0x4E4 bytes, matching. One step of the list at 0x007BF69C: down / up (first press, or
+ * held) move the cursor, a first press (or any when the whole list is shown) goes round at the ends.
+ * Returns 0 when the button 0x10 closes it, else 2. */
 int func_003E12A0(void)
 {
-    int uVar1;
-    int uVar2;
-    u32 uVar3;
+    int press = (u16)(PAD1_OK ? *(u16 *)g_0050074C : 0);
+    int again = (u16)(PAD1_OK ? *(u16 *)(g_0050074C + 2) : 0);
 
-    if ((*(u8 *)(g_0050074C + 0x18) & 1) == 0 || (*(u8 *)(g_0050074C + 0x19) & 1) != 1) {
-        uVar1 = 0;
-    }
-    else {
-        uVar1 = *(u16 *)g_0050074C;
-    }
-    if ((*(u8 *)(g_0050074C + 0x18) & 1) == 0 || (*(u8 *)(g_0050074C + 0x19) & 1) != 1) {
-        uVar2 = 0;
-    }
-    else {
-        uVar2 = *(u16 *)(g_0050074C + 0x2);
-    }
-    if ((uVar1 & 0x10) == 0) {
-        if (*(short *)(g_007BF69C + 0x4) < 2) {
-            uVar3 = 2;
-        }
-        else if ((uVar1 & 0x4000) == 0) {
-            if ((uVar2 & 0x4000) == 0) {
-                if ((uVar1 & 0x1000) != 0) {
-                    if ((short)(*(u16 *)(g_007BF69C + 0x2)) < 1) {
-                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        *(u16 *)(g_007BF69C + 0x2) = *(short *)(g_007BF69C + 0x4) - 1U & 0xFF;
-                        *(u16 *)(g_007BF69C) = *(short *)(g_007BF69C + 0x6) - 1U & 0xFF;
-                        func_003E0A50();
-                        return 2;
-                    }
-                    func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    *(u16 *)(g_007BF69C + 0x2) = *(u16 *)(g_007BF69C + 0x2) + -1;
-                    if (0 < (short)(*(u16 *)g_007BF69C)) {
-                        *(u16 *)(g_007BF69C) = *(u16 *)(g_007BF69C) + -1;
-                    }
-                    func_003E0A50();
-                    return 2;
-                }
-                if ((uVar2 & 0x1000) != 0) {
-                    if (*(short *)(g_007BF69C + 0x4) <= *(short *)(g_007BF69C + 0x6)) {
-                        if ((short)(*(u16 *)(g_007BF69C + 0x2)) < 1) {
-                            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                            *(u16 *)(g_007BF69C + 0x2) = *(short *)(g_007BF69C + 0x4) - 1U & 0xFF;
-                            *(u16 *)(g_007BF69C) = *(short *)(g_007BF69C + 0x6) - 1U & 0xFF;
-                            func_003E0A50();
-                            return 2;
-                        }
-                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        *(u16 *)(g_007BF69C + 0x2) = *(u16 *)(g_007BF69C + 0x2) + -1;
-                        if (0 < (short)(*(u16 *)g_007BF69C)) {
-                            *(u16 *)(g_007BF69C) = *(u16 *)(g_007BF69C) + -1;
-                        }
-                        func_003E0A50();
-                        return 2;
-                    }
-                    if (0 < (short)(*(u16 *)(g_007BF69C + 0x2))) {
-                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        *(u16 *)(g_007BF69C + 0x2) = *(u16 *)(g_007BF69C + 0x2) + -1;
-                        if (0 < (short)(*(u16 *)g_007BF69C)) {
-                            *(u16 *)(g_007BF69C) = *(u16 *)(g_007BF69C) + -1;
-                        }
-                        func_003E0A50();
-                        return 2;
-                    }
-                }
-            }
-            else {
-                if (*(short *)(g_007BF69C + 0x4) <= *(short *)(g_007BF69C + 0x6)) {
-                    if ((int)(*(short *)(g_007BF69C + 0x4) + -1) <= (int)(short)(*(u16 *)(g_007BF69C + 0x2))) {
-                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        *(u16 *)(g_007BF69C) = 0;
-                        *(u16 *)(g_007BF69C + 0x2) = 0;
-                        func_003E0A50();
-                        return 2;
-                    }
-                    *(u16 *)(g_007BF69C + 0x2) = *(u16 *)(g_007BF69C + 0x2) + 1;
-                    func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    if ((int)(short)(*(u16 *)g_007BF69C) < (int)(*(short *)(g_007BF69C + 0x6) + -1)) {
-                        *(u16 *)(g_007BF69C) = *(u16 *)(g_007BF69C) + 1;
-                    }
-                    func_003E0A50();
-                    return 2;
-                }
-                if ((int)(short)(*(u16 *)(g_007BF69C + 0x2)) < (int)(*(short *)(g_007BF69C + 0x4) + -1)) {
-                    *(u16 *)(g_007BF69C + 0x2) = *(u16 *)(g_007BF69C + 0x2) + 1;
-                    func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                    if ((int)(short)(*(u16 *)g_007BF69C) < (int)(*(short *)(g_007BF69C + 0x6) + -1)) {
-                        *(u16 *)(g_007BF69C) = *(u16 *)(g_007BF69C) + 1;
-                    }
-                    func_003E0A50();
-                    return 2;
-                }
-            }
-            uVar3 = 2;
-        }
-        else {
-            if ((int)(short)(*(u16 *)(g_007BF69C + 0x2)) < (int)(*(short *)(g_007BF69C + 0x4) + -1)) {
-                *(u16 *)(g_007BF69C + 0x2) = *(u16 *)(g_007BF69C + 0x2) + 1;
-                func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                if ((int)(short)(*(u16 *)g_007BF69C) < (int)(*(short *)(g_007BF69C + 0x6) + -1)) {
-                    *(u16 *)(g_007BF69C) = *(u16 *)(g_007BF69C) + 1;
-                }
-            }
-            else {
-                func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                *(u16 *)(g_007BF69C) = 0;
-                *(u16 *)(g_007BF69C + 0x2) = 0;
-            }
-            func_003E0A50();
-            uVar3 = 2;
-        }
-    }
-    else {
+    if (press & 0x10) {
         func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
         func_003E1260();
-        uVar3 = 0;
+        return 0;
     }
-    return uVar3;
+    if (SCROLL.total < 2)
+        return 2;
+    if (press & 0x4000) {
+        if (SCROLL.cur < SCROLL.total - 1) {
+            SCROLL.cur++;
+            SCROLL_SOUND();
+            if (SCROLL.top < SCROLL.shown - 1)
+                SCROLL.top++;
+        } else {
+            SCROLL_SOUND();
+            SCROLL.top = 0;
+            SCROLL.cur = 0;
+        }
+        func_003E0A50();
+        return 2;
+    }
+    if (again & 0x4000) {
+        if (SCROLL.total <= SCROLL.shown) {
+            if (SCROLL.cur < SCROLL.total - 1) {
+                SCROLL.cur++;
+                SCROLL_SOUND();
+                if (SCROLL.top < SCROLL.shown - 1)
+                    SCROLL.top++;
+                func_003E0A50();
+                return 2;
+            }
+            SCROLL_SOUND();
+            SCROLL.top = 0;
+            SCROLL.cur = 0;
+            func_003E0A50();
+            return 2;
+        }
+        if (SCROLL.cur < SCROLL.total - 1) {
+            SCROLL.cur++;
+            SCROLL_SOUND();
+            if (SCROLL.top < SCROLL.shown - 1)
+                SCROLL.top++;
+            func_003E0A50();
+            return 2;
+        }
+    } else if (press & 0x1000) {
+        if (SCROLL.cur > 0) {
+            SCROLL_SOUND();
+            SCROLL.cur--;
+            if (SCROLL.top > 0)
+                SCROLL.top--;
+            func_003E0A50();
+            return 2;
+        }
+        SCROLL_SOUND();
+        SCROLL.cur = (u8)(SCROLL.total - 1);
+        SCROLL.top = (u8)(SCROLL.shown - 1);
+        func_003E0A50();
+        return 2;
+    } else if (again & 0x1000) {
+        if (SCROLL.total <= SCROLL.shown) {
+            if (SCROLL.cur > 0) {
+                SCROLL_SOUND();
+                SCROLL.cur--;
+                if (SCROLL.top > 0)
+                    SCROLL.top--;
+                func_003E0A50();
+                return 2;
+            }
+            SCROLL_SOUND();
+            SCROLL.cur = (u8)(SCROLL.total - 1);
+            SCROLL.top = (u8)(SCROLL.shown - 1);
+            func_003E0A50();
+            return 2;
+        }
+        if (SCROLL.cur > 0) {
+            SCROLL_SOUND();
+            SCROLL.cur--;
+            if (SCROLL.top > 0)
+                SCROLL.top--;
+            func_003E0A50();
+            return 2;
+        }
+    }
+    return 2;
 }
 
 /* 0x003ECD90, 0x118 bytes, matching. */

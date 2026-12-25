@@ -36,109 +36,125 @@ static int gs_y(int y)
     return (v * 0x10 - 0xE00) / g_70000154 + 0x8000;
 }
 
-/* 0x003D4D20, 0x360 bytes. Draws texture `index` of the pack `pack` as a sprite at (x, y), depth
+/* 0x003D4D20, 0x360 bytes, matching. Draws texture `index` of the pack `pack` as a sprite at (x, y), depth
  * z, size w x h, texels (u, v) .. (u + tw - 1, v + th - 1), alpha `alpha` (scaled by 0x50 / 0x80
  * when `faded`), colour 0x80 when `lit` else 0x56 (0.675 x 128), drawing context `ctx`. */
 void func_003D4D20(u8 *pack, int index, int x, int y, int z, int w, int h, int u, int v,
                    int tw, int th, u8 alpha, int ctx, int lit, int faded)
 {
-    u8 *tex;
-    u8 *prim;
-    float scale;
-    u32 c;
-    u64 zpart;
+    u8 *tex, *s;
+    u64 tex0;
+    float f;
+    u8 g;
 
     if (faded != 0)
-        alpha = (u8)((alpha * 0x50) / 0x80);
+        alpha = alpha * 0x50 / 0x80;
     if (lit != 0)
-        scale = 1.0f;
+        f = 1.0f;
     else
-        scale = 0.675f;
+        f = 0.675f;
     /* The pack: +8 entry unit, +0x10 + i*8 entry offsets (in units). */
-    tex = pack + *(int *)(pack + 8) * *(int *)(pack + index * 8 + 0x10);
+    tex = pack + *(int *)(pack + 8) * ((int (*)[2])(pack + 0x10))[index][0];
     func_00106F10(tex);
-    prim = func_00105860(func_00106C50(func_00104AC0(tex, 0x1D00, ctx),
-                                       func_00104D00(tex, 0x3FFC, ctx)), 0);
-    c = (u32)(scale * 128.0f) & 0xFF;
-    /* RGBAQ (Q = 1.0) */
-    *(u64 *)(prim + 0x20) = ((u64)alpha << 24) | ((u64)c << 16) | c | (c << 8)
-                            | 0x3F80000000000000ULL;
-    /* UV of both corners */
-    *(u64 *)(prim + 0x28) = SX(u << 4 | 8) | SX(v << 4 | 8) << 16;
-    zpart = (u64)(u32)(0xFFFE - z) << 32;
-    *(u64 *)(prim + 0x38) = SX((tw - 1 + u) * 0x10 | 8) | SX((th - 1 + v) * 0x10 | 8) << 16;
-    /* XYZ2 of both corners */
-    *(u64 *)(prim + 0x30) = zpart | SX(x * 0x10 + 0x7000) | SX(gs_y(y)) << 16;
-    *(u64 *)(prim + 0x40) = zpart | SX((x + w) * 0x10 + 0x7000) | SX(gs_y(y + h)) << 16;
-    func_00105900(prim, ctx);
+    tex0 = func_00104AC0(tex, 0x1D00, ctx);
+    tex0 = func_00106C50(tex0, func_00104D00(tex, 0x3FFC, ctx));
+    s = func_00105860(tex0, 0);
+    g = (u8)(f * 128.0f);
+    /* RGBAQ (Q = 1.0), the UV and XYZ2 of both corners */
+    *(u64 *)(s + 0x20) = (u64)g | (u64)g << 8 | (u64)g << 16 | (u64)alpha << 24 | 0x3F80000000000000ULL;
+    *(u64 *)(s + 0x28) = (long long)(u * 0x10 | 8) | (long long)(v * 0x10 | 8) << 16;
+    *(u64 *)(s + 0x38) = (long long)((tw - 1 + u) * 0x10 | 8) | (long long)((th - 1 + v) * 0x10 | 8) << 16;
+    *(u64 *)(s + 0x30) = (long long)(x * 0x10 + 0x7000)
+        | (long long)((y * 0x280 / 0x1E0 * 0x1C0 / 0x200 * 0x10 - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16
+        | (long long)(0xFFFE - z) << 32;
+    *(u64 *)(s + 0x40) = (long long)((x + w) * 0x10 + 0x7000)
+        | (long long)(((y + h) * 0x280 / 0x1E0 * 0x1C0 / 0x200 * 0x10 - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16
+        | (long long)(0xFFFE - z) << 32;
+    func_00105900(s, ctx);
 }
 
-/* 0x00285E50, 0x360 bytes. Post-battle background: the picture `back` over the whole screen,
+#pragma push
+#pragma opt_lifetimes off
+/* 0x00285E50, 0x360 bytes, matching. Post-battle background: the picture `back` over the whole screen,
  * then the texture `scroll` as three bands (y 74-154, 154-234, 234-314) of two 512-pixel-wide
  * sprites scrolling left with `time` (period 0x1400 frames, 0.1 pixel per frame); the right copy
  * moves its left edge one sixteenth of a pixel left to hide the seam. Then the drawing mode is
  * reset and the two packets at 0x00411260 / 0x0041127C are sent. `c` and `d` are not read. */
+/* The texture coordinates of a band's four corners. */
+#define BAND_UV(p, top, bottom) \
+    *(u64 *)((p) + 0x28) = (top); \
+    *(u64 *)((p) + 0x40) = (top) + 0x17F0; \
+    *(u64 *)((p) + 0x58) = (bottom); \
+    *(u64 *)((p) + 0x70) = (bottom) + 0x17F0
+extern u8 g_00411260[], g_0041127C[];
 void func_00285E50(u32 back, u32 scroll, u32 c, int d, int time)
 {
-    u8 *packet;
-    u8 *prim;
+    int r;
+    u8 *q;
+    u8 *p;
+    int n;
+    float x;
+    float y;
+    int i;
+    int side;
+    float left;
     u64 tex;
-    float shift, left, right, x;
-    int i, half, row;
+    float right;
 
     (void)c;
     (void)d;
     func_002CB550((int)back, 0, 0, 0, 2, 0x200, 0x180, 0, 0, -1, -1, 0x80, 0);
-    packet = func_001050F0();
-    *(u64 *)(packet + 0x10) = 0x2CC005FC00AULL;   /* CLAMP? (register 9): region clamp */
-    *(u64 *)(packet + 0x18) = 9;
-    func_00105390(packet);
-
-    shift = 0.1f * (float)(time % 0x1400);
+    p = func_001050F0();
+    *(u64 *)(p + 0x10) = 0x2CC005FC00AULL;   /* CLAMP? (register 9): region clamp */
+    *(u64 *)(p + 0x18) = 9;
+    func_00105390(p);
+    r = time % 0x1400;
+    right = 0.1f * r;
     tex = func_00104ED0((u8 *)PS2_PTR(scroll), 0x1D00, 0x3FFC);
-    left = -shift;
-    right = 512.0f - shift;
-    for (i = 0; i < 6; i++) {
-        prim = func_00105B40(tex, 0);
-        half = i / 3;
-        x = half != 0 ? right : left;
-        row = i % 3;
-        if (row == 0) {
-            func_002CBE60(prim, 0x80, 0x80, 0x80, 0, 0x80);
-            *(u64 *)(prim + 0x28) = 0x80008;
-            *(u64 *)(prim + 0x40) = 0x817F8;
-            *(u64 *)(prim + 0x58) = 0x3B80008;
-            *(u64 *)(prim + 0x70) = 0x3B817F8;
-            func_002CBA50(prim, x, 74.0f, x + 512.0f, 154.0f, half != 0);
-        } else if (row == 1) {
-            func_002CBE60(prim, 0x80, 0x80, 0x80, 0x80, 0x80);
-            *(u64 *)(prim + 0x28) = 0x3C80008;
-            *(u64 *)(prim + 0x40) = 0x3C817F8;
-            *(u64 *)(prim + 0x58) = 0x7780008;
-            *(u64 *)(prim + 0x70) = 0x77817F8;
-            func_002CBA50(prim, x, 154.0f, x + 512.0f, 234.0f, half != 0);
+    i = 0;
+    left = -right;
+    right = 512.0f - right;
+    for (; i < 6; i++) {
+        q = func_00105B40(tex, 0);
+        n = i / 3;
+        if (n == 0) {
+            x = left;
+            side = 0;
         } else {
-            func_002CBE60(prim, 0x80, 0x80, 0x80, 0x80, 0);
-            *(u64 *)(prim + 0x28) = 0x7880008;
-            *(u64 *)(prim + 0x40) = 0x78817F8;
-            *(u64 *)(prim + 0x58) = 0xB380008;
-            *(u64 *)(prim + 0x70) = 0xB3817F8;
-            func_002CBA50(prim, x, 234.0f, x + 512.0f, 314.0f, half != 0);
+            side = 1;
+            x = right;
         }
-        if (half == 1) {
-            *(u64 *)(prim + 0x30) -= 1;   /* the left vertices' XYZ */
-            *(u64 *)(prim + 0x60) -= 1;
+        r = i % 3;
+        if (r == 0) {
+            func_002CBE60(q, 0x80, 0x80, 0x80, 0, 0x80);
+            BAND_UV(q, 0x80008, 0x3B80008);
+            y = x + 512.0f;
+            func_002CBA50(q, x, 74.0f, y, 154.0f, side);
+        } else if (r == 1) {
+            func_002CBE60(q, 0x80, 0x80, 0x80, 0x80, 0x80);
+            BAND_UV(q, 0x3C80008, 0x7780008);
+            y = x + 512.0f;
+            func_002CBA50(q, x, 154.0f, y, 234.0f, side);
+        } else {
+            func_002CBE60(q, 0x80, 0x80, 0x80, 0x80, 0);
+            BAND_UV(q, 0x7880008, 0xB380008);
+            y = x + 512.0f;
+            func_002CBA50(q, x, 234.0f, y, 314.0f, side);
         }
-        func_00105C90(prim);
+        if (n == 1) {
+            *(u64 *)(q + 0x30) -= 1;   /* the left vertices' XYZ */
+            *(u64 *)(q + 0x60) -= 1;
+        }
+        func_00105C90(q);
     }
-
-    packet = func_001050F0();
-    *(u64 *)(packet + 0x10) = 0;
-    *(u64 *)(packet + 0x18) = 9;
-    func_00105390(packet);
-    func_002CB500(0x00411260);
-    func_002CB500(0x0041127C);
+    p = func_001050F0();
+    *(u64 *)(p + 0x10) = 0;
+    *(u64 *)(p + 0x18) = 9;
+    func_00105390(p);
+    func_002CB500(PS2_ADDR(g_00411260));
+    func_002CB500(PS2_ADDR(g_0041127C));
 }
+#pragma pop
 
 /* 0x00396160, 0x268 bytes, matching. Draws the IPU picture `pic` (a PS2 address of an IpuPicture, see
  * ipu_picture.c) of the movie being played: the current movie record (+0x30 picture index, +0x20

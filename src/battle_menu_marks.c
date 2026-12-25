@@ -37,116 +37,102 @@ static float abs_f(float x)
     return x < 0.0f ? -x : x;
 }
 
-/* A GS XYZ-like value: (num / scratchpad 0x70000154 + 0x8000) sign-extended into bits 16-47,
- * or-ed with the low part. */
-static u64 band_y(int num, u64 low)
-{
-    int y = num / MEM32(0x70000154) + 0x8000;
-
-    return ((u64)(long long)y << 16) | low;
-}
-
-/* 0x0028D0D0, 0x4F4 bytes. Draws a post-battle result page of `player`: two strip sprites, the
+/* 0x0028D0D0, 0x4F4 bytes, matching. Draws a post-battle result page of `player`: two strip sprites, the
  * title and body chosen by the result kind of the player's officer (0x0035DE00: 0, 1 or 2; kind
  * 1 has two looks by the table byte), four button sprites, the officer's portrait/name lines,
  * then, once in mode 2 of 0x7729D0, the result text in a message window. Only `d` (a3) and
  * `player` (t0) are read; the other arguments are what the original caller passes. */
+extern u8 g_00669D60[];
+extern u64 g_0068F0F8_m[];
+#define TEX_68F0F8_M (g_0068F0F8_m[0])
+extern u8 g_00440620[], g_00440627[], g_0044062E[];
+extern int g_004110E0_m[][4][2];
+extern int g_007729D0_m[], g_007729D8_m[], g_007729FC_m[];
+#define PAGE_SPRITE 0x3F61
+#define MIN_M(a, b) ((a) > (b) ? (b) : (a))
 void func_0028D0D0(u32 a, u32 b, int c, int d, int player, void *result)
 {
-    char text[264];
+    int side;               /* (left unset by the original for a player past 1) */
+    int kind;               /* (and this one for an unknown result) */
+    int i;
+    u8 level;
+    u8 rank;
     u8 *strip[2];
-    u32 officer;
-    u32 *buttons;
-    int level, rank, kind, side, i;
+    char text[264];
+    int officer;
+    u8 *p;
 
     (void)a;
     (void)b;
     (void)c;
     (void)result;
-    officer = *(u32 *)PS2_PTR(0x00669DE8 + player * 0x48);
-
-    /* level / 2, at most 6 */
-    if ((int)func_003DCB00(player) / 2 < 7)
-        level = (int)func_003DCB00(player) / 2;
-    else
-        level = 6;
-    level &= 0xFF;
-    /* rank byte / 2, at most 6 */
-    if ((u8)func_002F41E0(officer) >> 1 < 7)
-        rank = (u8)func_002F41E0(officer) >> 1;
-    else
-        rank = 6;
-    rank &= 0xFF;
-
+#ifdef SW2E_PC
+    side = 0;
+    kind = 0;
+#endif
+    officer = *(int *)(g_00669D60 + player * 0x48 + 0x88);
+    level = MIN_M((int)func_003DCB00(player) / 2, 6);
+    rank = MIN_M((int)((u32)(u8)func_002F41E0(officer) >> 1), 6);
     for (i = 0; i < 2; i++) {
-        strip[i] = func_00105860(func_00106C90(*(u64 *)PS2_PTR(0x0068F0F8), 0x3F61), 0);
-        *(u64 *)(strip[i] + 0x18) = func_00106C90(*(u64 *)PS2_PTR(0x0068F0F8), 0x3F61);
+        strip[i] = func_00105860(func_00106C90(TEX_68F0F8_M, PAGE_SPRITE), 0);
+        *(u64 *)(strip[i] + 0x18) = func_00106C90(TEX_68F0F8_M, PAGE_SPRITE);
     }
-    *(u64 *)(strip[0] + 0x20) = 0x3F80000080808080ULL;
-    *(u64 *)(strip[0] + 0x28) = 0x1D480008;
-    *(u64 *)(strip[0] + 0x38) = 0x1D7805F8;
-    *(u64 *)(strip[0] + 0x30) = band_y(-0xA00, 0xFFFE00007E00ULL);
-    *(u64 *)(strip[0] + 0x40) = band_y(-0x7E0, 0xFFFE00008400ULL);
-    *(u64 *)(strip[1] + 0x20) = 0x3F80000080808080ULL;
-    *(u64 *)(strip[1] + 0x28) = 0x1D480608;
-    *(u64 *)(strip[1] + 0x38) = 0x1D780678;
-    *(u64 *)(strip[1] + 0x30) = band_y(-0xA00, 0xFFFE00008400ULL);
-    *(u64 *)(strip[1] + 0x40) = band_y(-0x7E0, 0xFFFE00009000ULL);
+    p = strip[0];
+    *(u64 *)(p + 0x20) = 0x3F80000080808080;
+    *(u64 *)(p + 0x28) = 0x1D480008;
+    *(u64 *)(p + 0x38) = 0x1D7805F8;
+    *(u64 *)(p + 0x30) = (long long)(-0xA00 / (*(int *)PS2_PTR(0x70000154)) + 0x8000) << 0x10 | 0xFFFE00007E00;
+    *(u64 *)(p + 0x40) = (long long)(-0x7E0 / (*(int *)PS2_PTR(0x70000154)) + 0x8000) << 0x10 | 0xFFFE00008400;
+    p = strip[1];
+    *(u64 *)(p + 0x20) = 0x3F80000080808080;
+    *(u64 *)(p + 0x28) = 0x1D480608;
+    *(u64 *)(p + 0x38) = 0x1D780678;
+    *(u64 *)(p + 0x30) = (long long)(-0xA00 / (*(int *)PS2_PTR(0x70000154)) + 0x8000) << 0x10 | 0xFFFE00008400;
+    *(u64 *)(p + 0x40) = (long long)(-0x7E0 / (*(int *)PS2_PTR(0x70000154)) + 0x8000) << 0x10 | 0xFFFE00009000;
     for (i = 0; i < 2; i++)
         func_00105900(strip[i], d);
-
-    kind = 0;   /* left unset by the original when the result kind is not 0, 1 or 2 */
-    switch (func_0035DE00((int)officer)) {
-    case 2:
-        func_002D2A80(0, 0, *(u8 *)PS2_PTR(0x0044062E + rank), 0, 3, 0x80);
-        func_0028B730(0, rank, level, player);
-        kind = 3;
-        break;
-    case 0:
-        func_002D2A80(0, 0, *(u8 *)PS2_PTR(0x00440627 + rank), 0, 2, 0x80);
-        func_0028B1D0(0, rank, level, player);
-        kind = 2;
-        break;
-    case 1: {
-        int title = *(u8 *)PS2_PTR(0x00440620 + rank);
-
-        if (title < 10) {
-            func_002D2A80(0, 0, title, 0, 0, 0x80);
+    switch (func_0035DE00(officer)) {
+    case 1:
+        if (g_00440620[rank] < 10) {
+            func_002D2A80(0, 0, g_00440620[rank], 0, 0, 0x80);
             kind = 0;
         } else {
-            func_002D2A80(0, 0, title, 0, 1, 0x80);
+            func_002D2A80(0, 0, g_00440620[rank], 0, 1, 0x80);
             kind = 1;
         }
         func_0028AD00(0, rank, level, player);
         break;
+    case 0:
+        func_002D2A80(0, 0, g_00440627[rank], 0, 2, 0x80);
+        func_0028B1D0(0, rank, level, player);
+        kind = 2;
+        break;
+    case 2:
+        func_002D2A80(0, 0, g_0044062E[rank], 0, 3, 0x80);
+        func_0028B730(0, rank, level, player);
+        kind = 3;
+        break;
     }
-    }
-
-    /* four button sprites, (a, b) pairs from the table at 0x4110E0 (0x20 bytes per kind) */
-    buttons = (u32 *)PS2_PTR(0x004110E0 + kind * 0x20);
-    for (i = 0; i < 4; i++, buttons += 2)
-        func_002D67E0(i + 0x1A, (int)buttons[0], (int)buttons[1], 0, d, 0x80);
-
-    func_002D16E0(0xE0, 0x38, 0, 0x80, 0, (int)func_0035DE00((int)officer));
-    func_002D32B0(0, 0, 0x80, 0, (int)officer, kind);
-
-    if (MEM32(0x007729D0) == 2) {
+    /* four button sprites, (a, b) pairs of the kind */
+    for (i = 0; i < 4; i++)
+        func_002D67E0(i + 0x1A, g_004110E0_m[kind][i][0], g_004110E0_m[kind][i][1], 0, d, 0x80);
+    func_002D16E0(0xE0, 0x38, 0, 0x80, 0, func_0035DE00(officer));
+    func_002D32B0(0, 0, 0x80, 0, officer, kind);
+    if (g_007729D0_m[0] == 2) {
         func_0028C4A0(0);
-        MEM32(0x007729FC) = 0;
+        g_007729FC_m[0] = 0;
     } else {
         func_0028C4A0(0);
     }
-
-    if (MEM32(0x007729D0) == 2 && MEM32(0x007729D8) == 0) {
-        func_0028CC20(rank, level, (int)func_0035DE00((int)officer), text);
-        side = 0;   /* left unset by the original for players other than 0 and 1 */
+    if (g_007729D0_m[0] == 2 && g_007729D8_m[0] == 0) {
+        func_0028CC20(rank, level, func_0035DE00(officer), text);
         if (player == 0)
             side = 0;
         else if (player == 1)
             side = 1;
         func_001AE9F0(0, text, 1);
-        func_001AFC70(0, (unsigned int)side);
-        MEM32(0x007729D8) = 1;
+        func_001AFC70(0, side);
+        g_007729D8_m[0] = 1;
     }
 }
 

@@ -107,175 +107,248 @@ int func_00146D80(const u8 *text, int *w, int *h);
 /* A y coordinate scaled to the display's lines. */
 #define SCREEN_Y(y) ((y) * 0x280 / 0x1E0 * 0x1C0 / 512)
 
-/* A vertex position (x in pixels, y in display lines). */
+/* A vertex position (x in pixels, y in display lines), with `st` the text state. */
 #define XYZ(x, sy)                                                              \
-    ((u64)(0xFFFE - g_0056CCA0.depth) << 32 | (u64)((x) * 16 + 0x7000)          \
-     | (u64)(((sy) * 16 - 0xE00) / g_70000154 + 0x8000) << 16)
+    ((u64)(0xFFFE - st->depth) << 32                                            \
+     | ((u64)((x) * 16 + 0x7000)                                                \
+        | (u64)(((sy) * 16 - 0xE00) / g_70000154 + 0x8000) << 16))
 
-/* A texture position (texel centres). */
+/* A texture position (texel centres), from int or unsigned coordinates. */
 #define UV(u, v) ((u64)(int)((u) << 4 | 8) | (u64)(int)((v) << 4 | 8) << 16)
+#define UV_U32(u, v) ((u64)(u32)((u) << 4 | 8) | (u64)(u32)((v) << 4 | 8) << 16)
+/* The same as UV; the original computes it again after a loop that has its own copy. */
+#define UV_AGAIN(u, v) UV((u32)(u), (u32)(v))
 
-/* An RGBA colour with Q = 1.0. */
-#define RGBAQ(c) ((u64)(c) | 0x3F80000000000000)
+/* A sum the original adds in this order. */
+#define PLUS(a, b) ((int)((a) + (u32)(b)))
 
-/* The texture holding a glyph's cell. */
-static inline u64 glyph_tex(const Glyph *g)
+/* The colour of corner `c` with Q = 1.0; the same at half alpha; one from four values. */
+#define Q_ONE ((u64)0x3F800000 << 32)
+#define COLOUR(g, c)                                                            \
+    ((u64)(g)->colour[c][0] | (u64)(g)->colour[c][1] << 8                       \
+     | (u64)(g)->colour[c][2] << 16 | (u64)(g)->colour[c][3] << 24 | Q_ONE)
+#define COLOUR_HALF(g, c)                                                       \
+    ((u64)(g)->colour[c][0] | (u64)(g)->colour[c][1] << 8                       \
+     | (u64)(g)->colour[c][2] << 16 | (u64)0x40 << 24 | Q_ONE)
+static inline u64 rgbaq(int r, int g, int b, int a)
 {
-    const Font *f = g->font;
+    return (u64)r | (u64)g << 8 | (u64)b << 16 | (u64)a << 24 | Q_ONE;
+}
 
-    if ((g->code & 0x80000000) == 0) {
+/* The texture holding a cell. */
+static inline u64 glyph_tex(const Font *f, u32 code)
+{
+    u32 n = f->columns * f->rows;
+
+    if (code & 0x80000000) {
+        if ((code & 0x7FFFFFFF) < 0x191)
+            return f->tex0[0];
+    } else {
         if (f->tex0[1] == (u64)-1)
             return f->tex0[0];
-        if (g->code < (u32)(f->columns * f->rows))
+        if (code < n)
             return f->tex0[0];
-    } else if ((g->code & 0x7FFFFFFF) < 0x191) {
-        return f->tex0[0];
     }
     return f->tex0[1];
 }
 
-/* The position of a glyph's cell in its texture. */
-static inline void glyph_cell(const Glyph *g, u32 *u, u32 *v)
-{
-    const Font *f = g->font;
-    int code = g->code;
-
-    if ((g->code & 0x80000000) == 0) {
-        if (f->tex0[1] != (u64)-1)
-            code %= f->columns * f->rows;
-        *u = f->cell_w * (code % f->columns);
-        *v = f->cell_h * (code / f->columns);
-    } else {
-        u16 *c = (u16 *)((u8 *)FONT_CELLS(f) + code * 4);
-
-        *u = c[0];
-        *v = c[1];
+/* The position of a cell in its texture. */
+#define GLYPH_CELL(f, code, u, v)                                               \
+    if ((code) & 0x80000000) {                                                  \
+        u = FONT_CELLS(f)[((code) & 0x7FFFFFFF) * 2];                           \
+        v = FONT_CELLS(f)[((code) & 0x7FFFFFFF) * 2 + 1];                       \
+    } else if ((f)->tex0[1] == (u64)-1) {                                       \
+        u = (f)->cell_w * ((code) % (f)->columns);                              \
+        v = (f)->cell_h * ((code) / (f)->columns);                              \
+    } else {                                                                    \
+        u = (f)->cell_w * ((code) % ((f)->columns * (f)->rows) % (f)->columns); \
+        v = (f)->cell_h * ((code) % ((f)->columns * (f)->rows) / (f)->columns); \
     }
-}
-
-/* Fills a textured sprite's two corners: (x, y) and (x + w, y + h) with the glyph's cell. */
-static inline void glyph_sprite(u8 *p, const Glyph *g, u32 u, u32 v, int x, int y)
+static inline void glyph_cell(const Font *f, u32 code, int *u, int *v)
 {
-    *(u64 *)(p + 0x28) = UV(u, v);
-    *(u64 *)(p + 0x38) = UV(g->font->cell_w + u, g->font->cell_h - 1 + v);
-    *(u64 *)(p + 0x30) = XYZ(x, SCREEN_Y(y));
-    *(u64 *)(p + 0x40) = XYZ(g->w + x, SCREEN_Y(g->h) + SCREEN_Y(y));
+    GLYPH_CELL(f, code, *u, *v)
+}
+static inline void glyph_cell_u32(const Font *f, u32 code, u32 *u, u32 *v)
+{
+    GLYPH_CELL(f, code, *u, *v)
 }
 
-/* 0x00144080, 0x4C0 bytes. Style 0: a quad with a colour per corner. Only two of its four
+/* 0x00144080, 0x4C0 bytes, matching. Style 0: a quad with a colour per corner. Only two of its four
  * positions are written (as in the original). */
 void func_00144080(Glyph *g)
 {
-    u8 *p = func_00105B40(glyph_tex(g), 0);
-    u32 u, v;
-    u64 a, b;
+    TextState *st;
+    u8 *p;
+    u32 u;
+    u32 v;
 
-    *(u64 *)(p + 0x20) = RGBAQ(*(u32 *)g->colour[0]);
-    *(u64 *)(p + 0x38) = RGBAQ(*(u32 *)g->colour[1]);
-    *(u64 *)(p + 0x50) = RGBAQ(*(u32 *)g->colour[2]);
-    *(u64 *)(p + 0x68) = RGBAQ(*(u32 *)g->colour[3]);
+    st = &g_0056CCA0;
+    p = func_00105B40(glyph_tex(g->font, g->code), 0);
+    *(u64 *)(p + 0x20) = COLOUR(g, 0);
+    *(u64 *)(p + 0x38) = COLOUR(g, 1);
+    *(u64 *)(p + 0x50) = COLOUR(g, 2);
+    *(u64 *)(p + 0x68) = COLOUR(g, 3);
     *(u64 *)(p + 0x30) = XYZ(g->x, SCREEN_Y(g->y + 1));
-    *(u64 *)(p + 0x78) = XYZ(g->w + g->x, SCREEN_Y(g->h) + SCREEN_Y(g->y + 1));
-    glyph_cell(g, &u, &v);
-    a = (u64)(u << 4) | 8;
-    b = ((u64)(v << 4) | 8) << 16;
-    *(u64 *)(p + 0x28) = a | b;
-    *(u64 *)(p + 0x40) = b | (u64)((g->font->cell_w + u) * 16) | 8;
-    *(u64 *)(p + 0x58) = a | ((u64)((g->font->cell_h - 1 + v) * 16) | 8) << 16;
-    *(u64 *)(p + 0x70) = (u64)((g->font->cell_w + u) * 16) | 8
-                         | ((u64)((g->font->cell_h - 1 + v) * 16) | 8) << 16;
+    /* (x read through volatile: the original loads it before the width) */
+    *(u64 *)(p + 0x78) = XYZ(g->w + *(volatile int *)&g->x, SCREEN_Y(g->h) + SCREEN_Y(g->y + 1));
+    glyph_cell_u32(g->font, g->code, &u, &v);
+    *(u64 *)(p + 0x28) = UV_U32(u, v);
+    *(u64 *)(p + 0x40) = UV_U32(g->font->cell_w + u, v);
+    *(u64 *)(p + 0x58) = UV_U32(u, g->font->cell_h - 1 + v);
+    *(u64 *)(p + 0x70) = UV_U32(g->font->cell_w + u, g->font->cell_h - 1 + v);
     func_00105BE0(p, g->layer);
 }
 
-/* 0x00144540, 0x3E0 bytes. Style 1: a flat sprite of the first corner's colour. */
+/* 0x00144540, 0x3E0 bytes, matching. Style 1: a flat sprite of the first corner's colour. */
 void func_00144540(Glyph *g)
 {
-    u32 u, v;
+    int u;
+    int v;
+    TextState *st;
     u8 *p;
+    Font *f;
+    u32 code;
 
-    glyph_cell(g, &u, &v);
-    p = func_00105860(glyph_tex(g), 0);
-    *(u64 *)(p + 0x20) = RGBAQ(*(u32 *)g->colour[0]);
-    glyph_sprite(p, g, u, v, g->x, g->y + 1);
+    st = &g_0056CCA0;
+    code = g->code;
+    f = g->font;
+    glyph_cell(f, code, &u, &v);
+    p = func_00105860(glyph_tex(f, code), 0);
+    *(u64 *)(p + 0x20) = COLOUR(g, 0);
+    *(u64 *)(p + 0x28) = UV(u, v);
+    *(u64 *)(p + 0x38) = UV(g->font->cell_w + u, g->font->cell_h - 1 + v);
+    *(u64 *)(p + 0x30) = XYZ(g->x, SCREEN_Y(g->y + 1));
+    *(u64 *)(p + 0x40) = XYZ(g->w + g->x, SCREEN_Y(g->h) + SCREEN_Y(g->y + 1));
     func_00105900(p, g->layer);
 }
 
-/* 0x00144920, 0x400 bytes. Style 2: a black shadow (2 pixels right, 2 lines down, in the layer
- * above), then the character in the first corner's colour. */
+/* 0x00144920, 0x400 bytes, matching. Style 2: a black shadow (2 pixels right, 2 lines down, in the
+ * layer above), then the character in the first corner's colour. */
 void func_00144920(Glyph *g)
 {
-    u64 tex = glyph_tex(g);
-    u32 u, v;
-    int i, d;
+    u64 tex;
+    int i;
+    int u;
+    int v;
+    int d;
+    TextState *st;
+    u8 *p;
+    Font *f;
+    u32 code;
+    int x;
+    int y;
 
-    glyph_cell(g, &u, &v);
+    st = &g_0056CCA0;
+    code = g->code;
+    f = g->font;
+    tex = glyph_tex(f, code);
+    glyph_cell(f, code, &u, &v);
     for (i = 0, d = 0; i < 2; i++, d += 2) {
-        u8 *p = func_00105860(tex, 0);
-
-        *(u64 *)(p + 0x20) = (u64)g->colour[0][3] << 24 | (u64)(g->colour[0][2] * i) << 16
-                             | (u64)(g->colour[0][0] * i) | (u64)(g->colour[0][1] * i) << 8
-                             | 0x3F80000000000000;
-        glyph_sprite(p, g, u, v, g->x + 2 - d, g->y + 3 - d);
+        p = func_00105860(tex, 0);
+        x = g->x + 2 - d;
+        y = g->y + 3 - d;
+        *(u64 *)(p + 0x20) = rgbaq(g->colour[0][0] * i, g->colour[0][1] * i,
+                                     g->colour[0][2] * i, g->colour[0][3]);
+        *(u64 *)(p + 0x28) = UV(u, v);
+        *(u64 *)(p + 0x38) = UV(g->font->cell_w + u, g->font->cell_h - 1 + v);
+        *(u64 *)(p + 0x30) = XYZ(x, SCREEN_Y(y));
+        *(u64 *)(p + 0x40) = XYZ(g->w + x, SCREEN_Y(g->h) + SCREEN_Y(y));
         func_00105900(p, i == 0 ? g->layer + 1 : g->layer);
     }
 }
 
-/* 0x00144D20, 0xB78 bytes. Style 3: an outline of the second corner's colour (at half alpha:
- * four copies 2 pixels around, two stretched ones), then the character. */
+/* 0x00144D20, 0xB78 bytes, matching. Style 3: an outline of the second corner's colour (at half
+ * alpha: four copies 2 pixels around, two stretched ones), then the character. */
 void func_00144D20(Glyph *g)
 {
-    u64 tex = glyph_tex(g);
-    u32 u, v;
+    u64 tex;
     int i;
+    int x;
+    int u;
+    int v;
+    TextState *st;
+    int y;
     u8 *p;
+    Font *f;
+    u32 code;
 
-    glyph_cell(g, &u, &v);
+    st = &g_0056CCA0;
+    code = g->code;
+    f = g->font;
+    tex = glyph_tex(f, code);
+    glyph_cell(f, code, &u, &v);
     for (i = 0; i < 4; i++) {
+        x = g->x - 2 + i % 2 * 4;
+        y = g->y - 1 + i / 2 * 4;
         p = func_00105860(tex, 0);
-        *(u64 *)(p + 0x20) = (u64)(*(u32 *)g->colour[1] & 0xFFFFFF) | 0x3F80000040000000;
-        glyph_sprite(p, g, u, v, g->x - 2 + i % 2 * 4, g->y - 1 + i / 2 * 4);
+        *(u64 *)(p + 0x20) = COLOUR_HALF(g, 1);
+        *(u64 *)(p + 0x28) = UV(u, v);
+        *(u64 *)(p + 0x38) = UV(g->font->cell_w + u, g->font->cell_h - 1 + v);
+        *(u64 *)(p + 0x30) = XYZ(x, SCREEN_Y(y));
+        *(u64 *)(p + 0x40) = XYZ(g->w + x, SCREEN_Y(g->h) + SCREEN_Y(y));
         func_00105900(p, g->layer);
     }
     p = func_00105860(tex, 0);
-    *(u64 *)(p + 0x20) = (u64)(*(u32 *)g->colour[1] & 0xFFFFFF) | 0x3F80000040000000;
-    *(u64 *)(p + 0x28) = UV(u, v);
+    *(u64 *)(p + 0x20) = COLOUR_HALF(g, 1);
+    *(u64 *)(p + 0x28) = UV_AGAIN(u, v);
     *(u64 *)(p + 0x38) = UV(g->font->cell_w + u, g->font->cell_h - 1 + v);
     *(u64 *)(p + 0x30) = XYZ(g->x - 2, SCREEN_Y(g->y - 1));
-    *(u64 *)(p + 0x40) = XYZ(g->w + g->x + 2, SCREEN_Y(g->h + 4) + SCREEN_Y(g->y - 1));
+    *(u64 *)(p + 0x40) = XYZ(PLUS(g->w + 4, g->x - 2), SCREEN_Y(g->h + 4) + SCREEN_Y(g->y - 1));
     func_00105900(p, g->layer);
     p = func_00105860(tex, 0);
-    *(u64 *)(p + 0x20) = RGBAQ(*(u32 *)g->colour[1]);
-    *(u64 *)(p + 0x20) = (u64)(*(u32 *)g->colour[1] & 0xFFFFFF) | 0x3F80000040000000;
-    *(u64 *)(p + 0x28) = UV(u, v);
+    *(u64 *)(p + 0x20) = COLOUR(g, 1);
+    *(u64 *)(p + 0x20) = COLOUR_HALF(g, 1);
+    *(u64 *)(p + 0x28) = UV_AGAIN(u, v);
     *(u64 *)(p + 0x38) = UV(g->font->cell_w + u, g->font->cell_h - 1 + v);
     *(u64 *)(p + 0x30) = XYZ(g->x - 1, SCREEN_Y(g->y));
-    *(u64 *)(p + 0x40) = XYZ(g->w + g->x + 1, SCREEN_Y(g->h + 2) + SCREEN_Y(g->y));
+    *(u64 *)(p + 0x40) = XYZ(PLUS(g->w + 2, g->x - 1), SCREEN_Y(g->h + 2) + SCREEN_Y(g->y));
     func_00105900(p, g->layer);
     p = func_00105860(tex, 0);
-    *(u64 *)(p + 0x20) = RGBAQ(*(u32 *)g->colour[0]);
-    glyph_sprite(p, g, u, v, g->x, g->y + 1);
+    *(u64 *)(p + 0x20) = COLOUR(g, 0);
+    *(u64 *)(p + 0x28) = UV_AGAIN(u, v);
+    *(u64 *)(p + 0x38) = UV(g->font->cell_w + u, g->font->cell_h - 1 + v);
+    *(u64 *)(p + 0x30) = XYZ(g->x, SCREEN_Y(g->y + 1));
+    *(u64 *)(p + 0x40) = XYZ(g->w + g->x, SCREEN_Y(g->h) + SCREEN_Y(g->y + 1));
     func_00105900(p, g->layer + 1);
 }
 
-/* 0x001458A0, 0x664 bytes. Style 4: an outline of the second corner's colour (eight copies
+/* 0x001458A0, 0x664 bytes, matching. Style 4: an outline of the second corner's colour (eight copies
  * around, offsets at 0x00405420), then the character one pixel right, in the layer above. */
 void func_001458A0(Glyph *g)
 {
-    u64 tex = glyph_tex(g);
-    u32 u, v;
+    u64 tex;
+    int u;
+    int v;
     int i;
+    TextState *st;
+    int x;
+    int y;
     u8 *p;
+    Font *f;
+    u32 code;
 
-    glyph_cell(g, &u, &v);
+    st = &g_0056CCA0;
+    code = g->code;
+    f = g->font;
+    tex = glyph_tex(f, code);
+    glyph_cell(f, code, &u, &v);
     for (i = 0; i < 8; i++) {
+        x = g->x + g_00405420[i][0];
+        y = g->y + g_00405420[i][1] + 1;
         p = func_00105860(tex, 0);
-        *(u64 *)(p + 0x20) = RGBAQ(*(u32 *)g->colour[1]);
-        glyph_sprite(p, g, u, v, g->x + g_00405420[i][0], g->y + g_00405420[i][1] + 1);
+        *(u64 *)(p + 0x20) = COLOUR(g, 1);
+        *(u64 *)(p + 0x28) = UV(u, v);
+        *(u64 *)(p + 0x38) = UV(g->font->cell_w + u, g->font->cell_h - 1 + v);
+        *(u64 *)(p + 0x30) = XYZ(x, SCREEN_Y(y));
+        *(u64 *)(p + 0x40) = XYZ(g->w + x, SCREEN_Y(g->h) + SCREEN_Y(y));
         func_00105900(p, g->layer);
     }
     p = func_00105860(tex, 0);
-    *(u64 *)(p + 0x20) = RGBAQ(*(u32 *)g->colour[0]);
-    glyph_sprite(p, g, u, v, g->x + 1, g->y);
+    *(u64 *)(p + 0x20) = COLOUR(g, 0);
+    *(u64 *)(p + 0x28) = UV_AGAIN(u, v);
+    *(u64 *)(p + 0x38) = UV(g->font->cell_w + u, g->font->cell_h - 1 + v);
+    *(u64 *)(p + 0x30) = XYZ(g->x + 1, SCREEN_Y(g->y));
+    *(u64 *)(p + 0x40) = XYZ(PLUS(g->w, g->x + 1), SCREEN_Y(g->h) + SCREEN_Y(g->y));
     func_00105900(p, g->layer + 1);
 }
 
@@ -312,7 +385,7 @@ u32 func_00145FB0(Font *f, u32 c)
         return 0xFF;
     return c;
 }
-/* 0x00145FF0, 0x27C bytes. Draws a button icon (`code` = the letter after 0xF0, minus '@');
+/* 0x00145FF0, 0x27C bytes, matching. Draws a button icon (`code` = the letter after 0xF0, minus '@');
  * icons 8, 10 and 15 are twice as wide. */
 void func_00145FF0(Glyph *g)
 {
@@ -320,46 +393,60 @@ void func_00145FF0(Glyph *g)
 
     switch (g->code) {
     case 0:
-        func_001A5890(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A5890(g->x, g->y, st->depth, g->colour[0][3], g->layer,
+                      (u32)g->w, (u32)g->h);
         break;
     case 1:
-        func_001A5B50(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A5B50(g->x, g->y, st->depth, g->colour[0][3], g->layer,
+                      (u32)g->w, (u32)g->h);
         break;
     case 2:
-        func_001A55D0(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A55D0(g->x, g->y, st->depth, g->colour[0][3], g->layer,
+                      (u32)g->w, (u32)g->h);
         break;
     case 3:
-        func_001A5E10(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A5E10(g->x, g->y, st->depth, g->colour[0][3], g->layer,
+                      (u32)g->w, (u32)g->h);
         break;
     case 4:
-        func_001A6910(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A6910(g->x, g->y, st->depth, g->colour[0][3], g->layer,
+                      (u32)g->w, (u32)g->h);
         break;
     case 5:
-        func_001A6BD0(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A6BD0(g->x, g->y, st->depth, g->colour[0][3], g->layer,
+                      (u32)g->w, (u32)g->h);
         break;
     case 6:
-        func_001A6E90(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A6E90(g->x, g->y, st->depth, g->colour[0][3], g->layer,
+                      (u32)g->w, (u32)g->h);
         break;
     case 7:
-        func_001A7150(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A7150(g->x, g->y, st->depth, g->colour[0][3], g->layer,
+                      (u32)g->w, (u32)g->h);
         break;
     case 8:
-        func_001A7410(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w * 2, g->h);
+        func_001A7410(g->x, g->y, st->depth, g->colour[0][3], g->layer,
+                      (u32)g->w * 2, (u32)g->h);
         break;
     case 10:
-        func_001A74D0(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w * 2, g->h);
+        func_001A74D0(g->x, g->y, st->depth, g->colour[0][3], g->layer,
+                      (u32)g->w * 2, (u32)g->h);
         break;
     case 12:
-        func_001A6650(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A6650(g->x, g->y, st->depth, g->colour[0][3], g->layer,
+                      (u32)g->w, (u32)g->h);
         break;
     case 13:
-        func_001A6390(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A6390(g->x, g->y, st->depth, g->colour[0][3], g->layer,
+                      (u32)g->w, (u32)g->h);
         break;
     case 14:
-        func_001A60D0(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w, g->h);
+        func_001A60D0(g->x, g->y, st->depth, g->colour[0][3], g->layer,
+                      (u32)g->w, (u32)g->h);
         break;
     case 15:
-        func_001A76E0(g->x, g->y, st->depth, g->colour[0][3], g->layer, g->w * 2, g->h);
+        func_001A76E0(g->x, g->y, st->depth, g->colour[0][3], g->layer,
+                      (u32)g->w * 2, (u32)g->h);
         break;
     }
 }

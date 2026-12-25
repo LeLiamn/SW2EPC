@@ -333,23 +333,25 @@ u8 **func_0035DD10(int p)
     return (u8 **)(g_00693970 + (func_0035DCB0(p) & 0xFFFF) * 0x68 + 0xE3E8);
 }
 
-/* 0x0035DD60, 0xA0 bytes. Officer `x`'s portrait (by side). */
+#pragma push
+/* 0x0035DD60, 0xA0 bytes, matching. Officer `x`'s portrait (by side). */
 int func_0035DD60(int x, int side)
 {
+    int tp3_327;
     int v = func_00363720(x);
-
     if (v < 0x1C)
         return side + v * 2;
     if (v < 400)
         return side + ((u8 (*)[0x2C])g_005BA6A0)[func_002F27D0(v)][6] * 2;
     {
         int a = v - 400;
-
         if (side == 0)
             return func_0039E7E0(a);
-        return func_0039E800(a);
+        tp3_327 = func_0039E800(a);
+        return tp3_327;
     }
 }
+#pragma pop
 
 typedef struct { u32 v[28]; } Kinds;   /* a copy of the weapon kind table */
 
@@ -564,43 +566,50 @@ int func_0035E550(u32 k)
     return func_0035E370(k, t.p, 3, 1);
 }
 
-/* 0x0035E5C0, 0x334 bytes. Drops a healing item at base `k`, its size from the players' average
+/* 0x0035E5C0, 0x334 bytes, matching. Drops a healing item at base `k`, its size from the players' average
  * strength and chance (1.5 times with event 7, two better with event 5). */
+typedef struct { int v[5]; } DropTable;
+#pragma push
+#pragma opt_lifetimes off
 int func_0035E5C0(u32 k)
 {
-    u32 t[8], n = 0, r, v;
-    float mul = 1.0f, s = 0.0f, x;
+    DropTable t;
+    u32 n;
     int p;
+    u32 r;
+    float x;
+    float s, mul;
 
-    t[0] = g_00415CD0[0];
-    t[1] = g_00415CD0[1];
-    t[2] = g_00415CD0[2];
-    t[3] = g_00415CD0[3];
-    t[4] = g_00415CD0[4];
+    t = *(DropTable *)g_00415CD0;
     if (k >= 0x14)
         return 0;
+    mul = 1.0f;
     if (func_0036F390(0, 7) != 0)
         mul = 1.5f;
+    s = 0.0f;
+    n = 0;
     for (p = 0; p < 2; p++) {
         if (PLAYER_ON(p) != 0) {
-            s += (float)*(u16 *)(func_00338410(GROUP_INDEX(func_0035DD10(p))) + 0x1A);
+            s += (float)(u32)*(u16 *)(func_00338410(GROUP_INDEX(func_0035DD10(p))) + 0x1A);
             n++;
         }
     }
     if (n == 0)
         return 0;
-    r = RANDOM();
-    s = s / (float)n * mul / 2.0f;
-    v = func_0035F100();
-    x = (s + ((float)v * 50.0f + 1000.0f / mul + 0.0f) * (float)(r % 0xFFFF) / 65536.0f) / 1000.0f;
-    n = (u32)x;
+    s /= (float)n;
+    s = s * mul / 2.0f;
+    r = RANDOM() % 0xFFFF;
+    x = 1000.0f / mul + 0.0f + (float)func_0035F100() * 50.0f;
+    s = (s + x * (float)r / 65536.0f) / 1000.0f;
+    r = (u32)s;
     if (func_0036F390(0, 5) != 0)
-        n += 2;
-    if (n > 4)
-        n = 4;
-    func_0024D070(t[n], (unsigned int *)(&g_007B6D30[k]));
+        r += 2;
+    if (r > 4)
+        r = 4;
+    func_0024D070(t.v[r], (unsigned int *)(&g_007B6D30[k]));
     return 1;
 }
+#pragma pop
 
 /* 0x0035E900, 0xC0 bytes, matching. Base `k`'s drop: 5% one kind, 25% another, else a healing item. */
 int func_0035E900(u32 k)

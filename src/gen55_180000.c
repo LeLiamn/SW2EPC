@@ -334,7 +334,7 @@ extern u8 g_0044062E[];
 
 extern u8 g_00440638[0x6C];
 
-extern u8 g_00440750[];
+extern const u8 g_00440750[];
 
 extern u8 g_00440810[];
 
@@ -2169,182 +2169,52 @@ int func_002863C0(int param_1, int param_2)
 
 
 
-/* 0x002875F0, 0x414 bytes. */
+typedef struct { u32 v[9]; } ScoreMax;
+typedef struct { int x, y, r[4]; struct { int x, y, k; } row[8]; } ScorePlaces;
+typedef struct { u32 id, total, v[8]; } ScoreRow;
+#define PLACES ((const ScorePlaces *)g_00440750)
+#ifdef SW2E_PC
+#define SCORE_GAUGE(v, x, y) func_001A85D0(v, 0.0f, 1.0f, x, y, 0, 5, 5, 0x60, 0)
+#define SCORE_BAR(a, b, c, x, y, w, h, tone) func_001A8EB0(a, b, c, 1.0f, x, y, 0, w, h, h, 0x60, 0, 0x80, tone)
+#else
+#define SCORE_GAUGE(v, x, y) func_001A85D0(x, y, 0, 5, 5, 0x60, 0, v, 0.0f, 1.0f)
+#define SCORE_BAR(a, b, c, x, y, w, h, tone) func_001A8EB0(x, y, 0, w, h, h, 0x60, 0, 0x80, tone, a, b, c, 1.0f)
+#endif
 
-void func_002875F0(int param_1, int param_2, u8 *param_3, u8 *param_4)
-
+/* 0x002875F0, 0x414 bytes, matching. Draws the after-battle scores at (x, y): the
+ * total of row `b` as a gauge of 99999, then 8 bars out of the maxima 0x004112A0 with the old value
+ * (row `a`), the new one and the gain. */
+void func_002875F0(int x, int y, u8 *a_, u8 *b_)
 {
+    ScoreMax max = *(ScoreMax *)g_004112A0;
+    u8 *tint = g_00772670;
+    ScoreRow *a = (ScoreRow *)a_, *b = (ScoreRow *)b_;
+    float now[8], after[8], gain[8];
+    int i;
+#ifndef SW2E_PC
+    /* the original callers here pass the floats last */
+    void func_001A85D0(int, int, int, int, int, int, int, float, float, float);
+    void func_001A8EB0(int, int, int, int, int, int, int, int, unsigned char, unsigned char, float, float, float, float);
+#endif
 
-    float afStack_50[8];
-
-    float afStack_70[8];
-
-    float afStack_90[8];
-
-    u32 auStack_30[4];
-
-    float fVar9;
-
-    int iVar3;
-
-    int iVar6;
-
-    int iVar7;
-
-    float * pfVar1;
-
-    float * pfVar2;
-
-    float * pfVar4;
-
-    u32 * puVar5;
-
-    u32 * puVar8;
-
-    u32 uStack_10;
-
-    u32 uStack_14;
-
-    u32 uStack_18;
-
-    u32 uStack_1c;
-
-    u32 uStack_20;
-
-
-
-  
-
-  puVar5 = auStack_30;
-
-  iVar7 = 0;
-
-  pfVar4 = afStack_50;
-
-  auStack_30[0] = (*(u32 *)(g_004112A0 + 0x0));
-
-  auStack_30[1] = (*(u32 *)(g_004112A0 + 0x4));
-
-  auStack_30[2] = (*(u32 *)(g_004112A0 + 0x8));
-
-  auStack_30[3] = (*(u32 *)(g_004112A0 + 0xC));
-
-  pfVar2 = afStack_70;
-
-  uStack_20 = (*(u32 *)(g_004112A0 + 0x10));
-
-  uStack_1c = (*(u32 *)(g_004112A0 + 0x14));
-
-  uStack_18 = (*(u32 *)(g_004112A0 + 0x18));
-
-  uStack_14 = (*(u32 *)(g_004112A0 + 0x1C));
-
-  uStack_10 = (*(u32 *)(g_004112A0 + 0x20));
-
-  pfVar1 = afStack_90;
-
-  iVar3 = PS2_ADDR(param_4);
-
-  do {
-
-    fVar9 = (float)*(u32 *)(param_3 + 8) / (float)*puVar5;
-
-    *pfVar4 = fVar9;
-
-    if ((fVar9 < 0.0f) || (1.0f < fVar9)) {
-
-      *pfVar4 = 0.0f;
-
+    for (i = 0; i < 8; i++) {
+        now[i] = (float)a->v[i] / (float)max.v[i];
+        if (now[i] < 0.0f || now[i] > 1.0f)
+            now[i] = 0.0f;
+        after[i] = (float)b->v[i] / (float)max.v[i];
+        if (after[i] < 0.0f || after[i] > 1.0f)
+            after[i] = 0.0f;
+        gain[i] = (float)(b->v[i] - a->v[i]) / (float)max.v[i];
+        if (gain[i] < 0.0f || gain[i] > 1.0f)
+            gain[i] = 0.0f;
     }
-
-    fVar9 = (float)*(u32 *)((u8 *)PS2_PTR(iVar3) + 8) / (float)*puVar5;
-
-    *pfVar2 = fVar9;
-
-    if ((fVar9 < 0.0f) || (1.0f < fVar9)) {
-
-      *pfVar2 = 0.0f;
-
+    SCORE_GAUGE((float)b->total / 99999.0f, x + PLACES->x, y + PLACES->y);
+    func_002C5AE0(tint);
+    for (i = 0; i < 8; i++) {
+        int w = i + 6 > 10 ? 10 : i + 6;
+        int h = i + 0xD > 0x11 ? 0x11 : i + 0xD;
+        SCORE_BAR(now[i], gain[i], after[i], x + PLACES->row[i].x, y + PLACES->row[i].y, w, h, tint[4]);
     }
-
-    fVar9 = (float)(u32)(*(int *)((u8 *)PS2_PTR(iVar3) + 8) - *(int *)(param_3 + 8)) / (float)*puVar5;
-
-    *pfVar1 = fVar9;
-
-    if ((fVar9 < 0.0f) || (1.0f < fVar9)) {
-
-      *pfVar1 = 0.0f;
-
-    }
-
-    iVar7 = iVar7 + 1;
-
-    puVar5 = puVar5 + 1;
-
-    param_3 = param_3 + 4;
-
-    pfVar4 = pfVar4 + 1;
-
-    iVar3 = iVar3 + 4;
-
-    pfVar2 = pfVar2 + 1;
-
-    pfVar1 = pfVar1 + 1;
-
-  } while (iVar7 < 8);
-
-  func_001A85D0((float)*(u32 *)(param_4 + 4) / 99999.0f,0,1.0f,param_1 + (*(u32 *)(g_00440750 + 0x0)),
-
-               param_2 + (*(u32 *)(g_00440750 + 0x4)),0,5,5,0x60,0);
-
-  func_002C5AE0(g_00772670);
-
-  iVar3 = 0;
-
-  pfVar4 = afStack_70;
-
-  pfVar2 = afStack_90;
-
-  pfVar1 = afStack_50;
-
-  puVar8 = (u32 *)((g_00440750 + 0x0));
-
-  do {
-
-    iVar7 = iVar3 + 6;
-
-    if (10 < iVar7) {
-
-      iVar7 = 10;
-
-    }
-
-    iVar6 = iVar3 + 0xd;
-
-    if (0x11 < iVar6) {
-
-      iVar6 = 0x11;
-
-    }
-
-    func_001A8EB0(*pfVar1,*pfVar2,*pfVar4,1.0f,param_1 + puVar8[6],param_2 + puVar8[7],0,iVar7,
-
-                 iVar6,iVar6,0x60,0, 0x80, g_00772670[4]);
-
-    iVar3 = iVar3 + 1;
-
-    pfVar4 = pfVar4 + 1;
-
-    pfVar2 = pfVar2 + 1;
-
-    pfVar1 = pfVar1 + 1;
-
-    puVar8 = puVar8 + 3;
-
-  } while (iVar3 < 8);
-
-  return;
-
 }
 
 /* MISSING ['0x4112a0', '0x4112a4', '0x4112a8', '0x4112ac', '0x4112b0', '0x4112b4', '0x4112b8', '0x4112bc', '0x4112c0'] */
