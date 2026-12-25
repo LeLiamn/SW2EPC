@@ -98,7 +98,7 @@ static float dot3(const float *a, const float *b)
 /* xyz of `v` over its length, w = 0. */
 static void normalize3(float *d, const float *v)
 {
-    float q = 1.0f / sqrtf(dot3(v, v));
+    float q = 1.0f / SW2E_NZ(sqrtf(dot3(v, v)));
     float x = v[0] * q, y = v[1] * q, z = v[2] * q;
 
     d[0] = x;
@@ -744,7 +744,7 @@ void func_002DED90(u8 *obj, int k)
 
             mat_vec(VEC(pc, 0x10), (float *)obj, VEC(part, 0x10));
             vsub(d, VEC(pc, 0x10), VEC(obj, 0x40));
-            l = sqrtf(dot3(d, d));
+            l = SW2E_NZ(sqrtf(dot3(d, d)));
             if (fabsf(l) < 0.0001f)
                 vcopy(VEC(pc, 0x30), ZERO);
             else

@@ -216,7 +216,7 @@ void func_00258310(u8 *o, u8 *cam)
     for (j = 0; j < 4; j++)
         d[j] = *(float *)(pick + 0x90 + j * 4) - sum[j];
     d[1] = 0.0f;
-    len = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    len = 1.0f / SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
     d[0] *= len;
     d[1] *= len;
     d[2] *= len;

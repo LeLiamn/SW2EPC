@@ -1406,7 +1406,7 @@ void func_001DE7B0(u32 *e)
     ARG(p, d);
     ARG(p, d + 1);
     ARG(p, d + 2);
-    q = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    q = 1.0f / SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
     for (k = 0; k < 4; k++)
         d[k] = d[k] * q;
 }

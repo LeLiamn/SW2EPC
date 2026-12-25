@@ -194,7 +194,7 @@ void func_0022E5D0(void)
         d[c] = CAMF(0x1D0 + c * 4) - CAMF(0x1C0 + c * 4);
     d[1] = 0.0f;
     {
-        float q = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        float q = 1.0f / SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
 
         for (c = 0; c < 3; c++)
             d[c] = d[c] * q;

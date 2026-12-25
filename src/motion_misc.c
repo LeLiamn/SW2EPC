@@ -68,7 +68,7 @@ static void func_0017BE10(float *v)
     v[1] = random_angle();
     v[2] = random_angle();
     v[3] = 0.0f;
-    len = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    len = SW2E_NZ(sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
     for (k = 0; k < 4; k++)
         v[k] = v[k] * (1.0f / len);
 }

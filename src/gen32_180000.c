@@ -1811,7 +1811,7 @@ int func_002054C0(int param_1, u8 *param_2, u8 *param_3, int param_4, int param_
 
           fVar15 = (float)*(u8 *)(param_3 + 4) * (*(float *)(g_00669F60 + 0x2C));
 
-          fVar15 = (float)((int)fVar15 * (u32)(1.0f < fVar15) | (u32)(1.0f >= fVar15) * 0x3f800000);
+          fVar15 = (1.0f < fVar15 ? fVar15 : 1.0f);
 
         }
 
@@ -2131,9 +2131,7 @@ int func_002054C0(int param_1, u8 *param_2, u8 *param_3, int param_4, int param_
 
                 }
 
-                fVar15 = fVar15 + (float)((int)fVar16 * (u32)(1.0f < fVar16) |
-
-                                         (u32)(1.0f >= fVar16) * 0x3f800000);
+                fVar15 = fVar15 + (1.0f < fVar16 ? fVar16 : 1.0f);
 
               }
 
@@ -2221,9 +2219,7 @@ int func_002054C0(int param_1, u8 *param_2, u8 *param_3, int param_4, int param_
 
             }
 
-            fVar15 = (float)((int)fVar15 * (u32)(1.0f < fVar15) | (u32)(1.0f >= fVar15) * 0x3f800000
-
-                            );
+            fVar15 = (1.0f < fVar15 ? fVar15 : 1.0f);
 
             uVar5 = *(u32 *)(iVar14 + 0xb8);
 
@@ -2267,9 +2263,7 @@ int func_002054C0(int param_1, u8 *param_2, u8 *param_3, int param_4, int param_
 
                   fVar15 = fVar15 * 0.5f;
 
-                  fVar15 = (float)((int)fVar15 * (u32)(1.0f < fVar15) |
-
-                                  (u32)(1.0f >= fVar15) * 0x3f800000);
+                  fVar15 = (1.0f < fVar15 ? fVar15 : 1.0f);
 
                 }
 
@@ -2303,9 +2297,7 @@ int func_002054C0(int param_1, u8 *param_2, u8 *param_3, int param_4, int param_
 
             }
 
-            fVar15 = (float)((int)fVar15 * (u32)(fVar15 < 32767.0f) |
-
-                            (u32)(fVar15 >= 32767.0f) * 0x46fffe00);
+            fVar15 = (fVar15 < 32767.0f ? fVar15 : 32767.0f);
 
           }
 

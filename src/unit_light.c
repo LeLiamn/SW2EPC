@@ -162,7 +162,7 @@ void func_0027A210(u8 *u)
                 for (i = 0; i < 4; i++)
                     c1[i] = VEC(0x0040DB30)[i];
             }
-            len = sqrtf(l1[0] * l1[0] + l1[1] * l1[1] + l1[2] * l1[2]);
+            len = SW2E_NZ(sqrtf(l1[0] * l1[0] + l1[1] * l1[1] + l1[2] * l1[2]));
             for (i = 0; i < 3; i++)
                 l1[i] = l1[i] * (1.0f / len);
             l1[3] = 0.0f;

@@ -33,6 +33,19 @@ typedef unsigned long long sw2e_uptr;
 typedef unsigned int sw2e_uptr;
 #endif
 
+/* A length about to be used as a divisor. The PS2 has no NaN: 0 / 0 gives a finite number there, so
+ * normalising a zero vector gives a zero vector. On the PC a zero length becomes the smallest
+ * normal number, which gives the same result. */
+#ifdef SW2E_PC
+static inline float sw2e_nz(float x)
+{
+    return x > 1.17549435e-38f ? x : 1.17549435e-38f;
+}
+#define SW2E_NZ(x) sw2e_nz(x)
+#else
+#define SW2E_NZ(x) (x)
+#endif
+
 #ifdef SW2E_PC
 
 /* the EE kernel calls under PC names (some PS2 names are also Windows kernel32 functions) */

@@ -15,8 +15,8 @@
 #ifndef SW2E_PC
 /* The original callers set the floats up in the callee's real order (same registers). */
 #define SW2E_OWN_PROTO_func_001AB1D0
-int func_001AB1D0(unsigned char *, unsigned int, unsigned int, float *, int, int, float, int, float, float *);
-#define NAME_TITLE(size, h, p, t, n, pos, col, a, flat, out) func_001AB1D0(p, t, n, pos, col, a, size, flat, h, out)
+int func_001AB1D0(unsigned char *, unsigned int, unsigned int, float *, int, int, float, float, int, float *);
+#define NAME_TITLE(size, h, p, t, n, pos, col, a, flat, out) func_001AB1D0(p, t, n, pos, col, a, size, h, flat, out)
 #else
 #define NAME_TITLE(size, h, p, t, n, pos, col, a, flat, out) func_001AB1D0(size, h, p, t, n, pos, col, a, flat, out)
 #endif
@@ -27,6 +27,14 @@ int func_001AB430(unsigned char *, unsigned char *, float *, int, int, float, in
 #define REC_TITLE(size, h, p, rec, pos, col, a, flat, out) func_001AB430(p, rec, pos, col, a, size, flat, h, out)
 #else
 #define REC_TITLE(size, h, p, rec, pos, col, a, flat, out) func_001AB430(size, h, p, rec, pos, col, a, flat, out)
+#endif
+#ifndef SW2E_PC
+/* The glyph drawers' argument is a pointer for the original callers. */
+#define SW2E_OWN_PROTO_func_00146270
+void func_00146270(const unsigned char *, int, int, int, void *);
+#define DRAW_TEXT(s, x, y, layer, arg) func_00146270((const unsigned char *)(s), x, y, layer, arg)
+#else
+#define DRAW_TEXT(s, x, y, layer, arg) func_00146270((const unsigned char *)(s), x, y, layer, (int)PS2_ADDR(arg))
 #endif
 #include "sw2e_protos.h"
 
@@ -1115,41 +1123,130 @@ extern u32 g_0056CCA4[], g_0056CCA8[], g_0056CCAC[], g_0056CCB0[], g_0056CCB8[];
 #define g_0056CCB0 (g_0056CCB0[0])
 #define g_0056CCB8 (g_0056CCB8[0])
 #endif
-extern u8 g_0068F3E0[2][0x370], g_0068FAC0[2][0x7F0], g_00690AA0[2][0x3E0], g_00691260[2][0xC30];
+extern u8 g_0068F3E0[2][0x370];
 
-/* A yes / no arrow (texture `tex`, texels (u0, v0)-(u1, v1)) at (x0, y)-(x1, y + 32). */
-static inline void put_arrow(u8 *q, int tex, u64 uv0, u64 uv1, int x0, int x1, int y, int z)
+/* Window `k`'s own data (2: its mode bytes, 3 / 4: its portrait objects), else 0 (inlined). */
+static inline u8 *window_data(int k)
 {
-    int sy = scale_y(y);
-    u64 d = (u64)(long long)(0xFFFE - z) << 32;
+    u8 *p = 0;
 
-    *(u64 *)(q + 0x18) = func_00106C90(g_0068F0F0, tex);
-    *(u64 *)(q + 0x20) = 0x3F80000080808080ULL;
-    *(u64 *)(q + 0x28) = uv0;
-    *(u64 *)(q + 0x38) = uv1;
-    *(u64 *)(q + 0x30) = d | (u64)(long long)(x0 * 0x10 + 0x7000)
-                         | (u64)(long long)((sy * 0x10 - 0xE00) / g_70000154 + 0x8000) << 16;
-    *(u64 *)(q + 0x40) = d | (u64)(long long)(x1 * 0x10 + 0x7000)
-                         | (u64)(long long)(((sy + 0x20) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 16;
+    switch (k) {
+    case 3:
+        p = g_00692AC0[0];
+        break;
+    case 2:
+        p = g_00693390;
+        break;
+    case 4:
+        p = g_00692DC0[0];
+        break;
+    }
+    return p;
 }
 
-/* 0x001B25A0, 0xAC4 bytes. Draws window `w` (number `k`) with this frame's packets: its frame
+/* The windows' packets, two frames each. */
+typedef struct {
+    u8 plain[2][0x370];
+    u8 half[2][0x7F0];
+    u8 list[2][0x3E0];
+    u8 four[2][0xC30];
+} WindowPackets;
+#define PACKETS ((WindowPackets *)g_0068F3E0)
+/* p = this frame's packets of window `k` (as a macro where the original has it so). */
+#define FRAME_PACKETS(p, k)                                             \
+    p = 0;                                                              \
+    switch (k) {                                                        \
+    case 0:                                                             \
+    case 1:                                                             \
+        p = PACKETS->plain[g_70000150];                                 \
+        break;                                                          \
+    case 3:                                                             \
+        p = PACKETS->half[g_70000150];                                  \
+        break;                                                          \
+    case 2:                                                             \
+        p = PACKETS->list[g_70000150];                                  \
+        break;                                                          \
+    case 4:                                                             \
+        p = PACKETS->four[g_70000150];                                  \
+        break;                                                          \
+    }
+
+/* This frame's packets of window `k`. */
+static inline u8 *frame_packets(int k)
+{
+    u8 *p = 0;
+
+    switch (k) {
+    case 0:
+    case 1:
+        p = PACKETS->plain[g_70000150];
+        break;
+    case 3:
+        p = PACKETS->half[g_70000150];
+        break;
+    case 2:
+        p = PACKETS->list[g_70000150];
+        break;
+    case 4:
+        p = PACKETS->four[g_70000150];
+        break;
+    }
+    return p;
+}
+
+/* Draws window `w`'s text with glyph drawer `draw` (states 2, 7 and 4). */
+static inline void window_text(TextWindow *w, void (*draw)(Glyph *g))
+{
+    if (w->state == 2 || w->state == 7 || w->state == 4) {
+        u32 layer, c0;
+
+        g_0056CCA0_SET(draw);
+        layer = g_0056CCB8;
+        g_0056CCB8 = 5;
+        c0 = g_0056CCA4;
+        g_0056CCB0 = g_0056CCAC = g_0056CCA8 = g_0056CCA4 = w->b[4];
+        DRAW_TEXT(w->text, w->x + w->pad[2], w->y + w->pad[0], w->b[1], w);
+        g_0056CCA4 = c0;
+        g_0056CCA8 = c0;
+        g_0056CCAC = c0;
+        g_0056CCB0 = c0;
+        g_0056CCB8 = layer;
+    }
+}
+
+/* A corner of an arrow: `x` pixels, `y` lines (scaled to the 448-line screen), depth `z`. */
+static inline u64 arrow_xyz(int x, int y, int z)
+{
+    return (u64)(long long)(x * 0x10 + 0x7000) | (u64)(long long)((y * 0x10 - 0xE00) / g_70000154 + 0x7FFF + 1) << 16
+           | (u64)(long long)(0xFFFE - z) << 32;
+}
+
+/* The two arrows of a yes / no window (packets +0x320 and +0x2D0), textures `t0` and `t1`. */
+#define ARROWS(t0, t1)                                                                              \
+    *(u64 *)(p + 0x338) = func_00106C90(g_0068F0F0, t0);                                            \
+    q = p + 0x320;                                                                                  \
+    *(u64 *)(p + 0x340) = 0x3F80000080808080ULL;                                                    \
+    *(u64 *)(p + 0x348) = 0x81B48;                                                                  \
+    *(u64 *)(p + 0x358) = 0x1B81FC8;                                                                \
+    half = ww / 2;                                                                                  \
+    *(u64 *)(q + 0x30) = arrow_xyz(w->x + half - 0x4C, scale_y(w->y + hh - 0x28), w->z);            \
+    *(u64 *)(q + 0x40) = arrow_xyz(w->x + half - 4, scale_y(w->y + hh - 0x28) + 0x20, w->z);        \
+    *(u64 *)(p + 0x2E8) = func_00106C90(g_0068F0F0, t1);                                            \
+    q = p + 0x2D0;                                                                                  \
+    *(u64 *)(p + 0x2F0) = 0x3F80000080808080ULL;                                                    \
+    *(u64 *)(p + 0x2F8) = 0x1C81B48;                                                                \
+    *(u64 *)(p + 0x308) = 0x3781FC8;                                                                \
+    *(u64 *)(q + 0x30) = arrow_xyz(w->x + half + 4, scale_y(w->y + hh - 0x28), w->z);               \
+    *(u64 *)(q + 0x40) = arrow_xyz(w->x + half + 0x4C, scale_y(w->y + hh - 0x28) + 0x20, w->z);
+
+/* 0x001B25A0, 0xAC4 bytes, matching. Draws window `w` (number `k`) with this frame's packets: its frame
  * (growing while it opens, shrinking when closed, at least 32 x 16, centred), its text through
  * the window glyph drawer, and for questions the yes / no arrows (the chosen one lit). */
 void func_001B25A0(TextWindow *w, int k)
 {
-    u8 *p = 0;
-    int ww, hh, dx, dy;
-    u32 c0, layer;
+    u8 *p = frame_packets(k), *q;
+    int ww, hh, half;
 
-    if (k == 4)
-        p = g_00691260[g_70000150];
-    else if (k == 2)
-        p = g_00690AA0[g_70000150];
-    else if (k == 3)
-        p = g_0068FAC0[g_70000150];
-    else if (k == 1 || k == 0)
-        p = g_0068F3E0[g_70000150];
     if (w->state == 1) {
         ww = w->w * (1 - w->b[2]);
         hh = w->h * (1 - w->b[2]);
@@ -1168,34 +1265,32 @@ void func_001B25A0(TextWindow *w, int k)
         ww = 0x20;
     if (hh < 0x10)
         hh = 0x10;
-    dx = (w->w - ww) / 2;
-    dy = (w->h - hh) / 2;
-    func_001A3D20(p, w->x + dx, w->y + dy, w->z, ww, hh, 0x80);
+    func_001A3D20(p, w->x + (w->w - ww) / 2, w->y + (w->h - hh) / 2, w->z, ww, hh, 0x80);
     func_00104F60(p, 0x370, w->b[1]);
-    layer = g_0056CCB8;
-    c0 = g_0056CCA4;
-    if (w->state == 2 || (u32)(w->state - 4) < 4) {
-        g_0056CCA0_SET(func_001B0EC0);
-        g_0056CCB8 = 5;
-        g_0056CCA4 = w->b[4];
-        g_0056CCAC = w->b[4];
-        g_0056CCA8 = g_0056CCA4;
-        g_0056CCB0 = g_0056CCAC;
-        func_00146270((const unsigned char *)(w->text), w->x + w->pad[2], w->y + w->pad[0], w->z, (int)PS2_ADDR(&k));   /* the glyph drawer reads the window number */
-        if (w->state == 5 || w->state == 6) {
-            int c = ww / 2, y = w->y + hh - 0x28;
+    if (w->state == 2 || w->state == 4 || w->state == 5 || w->state == 6 || w->state == 7) {
+        u32 layer, c0;
 
-            put_arrow(p + 0x320, w->state == 5 ? 0x3F3A : 0x3F39, 0x81B48, 0x1B81FC8,
-                      w->x + c - 0x4C, w->x + c - 4, y, w->z);
-            put_arrow(p + 0x2D0, w->state == 5 ? 0x3F39 : 0x3F3A, 0x1C81B48, 0x3781FC8,
-                      w->x + c + 4, w->x + c + 0x4C, y, w->z);
+        g_0056CCA0_SET(func_001B0EC0);
+        layer = g_0056CCB8;
+        g_0056CCB8 = 5;
+        c0 = g_0056CCA4;
+        g_0056CCB0 = g_0056CCAC = g_0056CCA8 = g_0056CCA4 = w->b[4];
+        if (k == 1) {
+            DRAW_TEXT(w->text, w->x + w->pad[2], w->y + w->pad[0], w->b[1], &k);
+            if (w->state == 5) {
+                ARROWS(0x3F3A, 0x3F39)
+            } else if (w->state == 6) {
+                ARROWS(0x3F39, 0x3F3A)
+            }
+        } else {
+            DRAW_TEXT(w->text, w->x + w->pad[2], w->y + w->pad[0], w->b[1], &k);
         }
+        g_0056CCA4 = c0;
         g_0056CCA8 = c0;
         g_0056CCAC = c0;
         g_0056CCB0 = c0;
+        g_0056CCB8 = layer;
     }
-    g_0056CCA4 = c0;
-    g_0056CCB8 = layer;
 }
 
 /* A screen point in half lines (y scaled first) at the font's depth. */
@@ -1315,92 +1410,66 @@ void func_001B3A90(Glyph *g)
     func_00105900(p, g->layer);
 }
 
-/* Window `k`'s state bytes and this frame's packets. */
-static inline u8 *window_state(int k)
-{
-    return k == 4 ? g_00692DC0[0] : k == 2 ? g_00693390 : k == 3 ? g_00692AC0[0] : 0;
-}
-
-static inline u8 *window_packets(int k)
-{
-    if (k == 4)
-        return g_00691260[g_70000150];
-    if (k == 2)
-        return g_00690AA0[g_70000150];
-    if (k == 3)
-        return g_0068FAC0[g_70000150];
-    if (k == 1 || k == 0)
-        return g_0068F3E0[g_70000150];
-    return 0;
-}
-
-/* Draws window `w`'s text with glyph drawer `draw` (states 2, 7 and 4). */
-static inline void window_text(TextWindow *w, void (*draw)(Glyph *g))
-{
-    u32 layer = g_0056CCB8, c0 = g_0056CCA4;
-
-    if (w->state == 2 || w->state == 7 || w->state == 4) {
-        g_0056CCA0_SET(draw);
-        g_0056CCB8 = 5;
-        g_0056CCA4 = w->b[4];
-        g_0056CCAC = w->b[4];
-        g_0056CCA8 = g_0056CCA4;
-        g_0056CCB0 = g_0056CCAC;
-        func_00146270((const unsigned char *)(w->text), w->x + w->pad[2], w->y + w->pad[0], w->b[1], (int)PS2_ADDR(w));
-        g_0056CCA8 = c0;
-        g_0056CCAC = c0;
-        g_0056CCB0 = c0;
-    }
-    g_0056CCA4 = c0;
-    g_0056CCB8 = layer;
-}
-
-/* 0x001B4460, 0x340 bytes. Draws the list window: its gradient (of the window's style) growing
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x001B4460, 0x340 bytes, matching. Draws the list window: its gradient (of the window's style) growing
  * up from the bottom while it opens (timer / 10) and shrinking when closed, no bar ends or
  * marks, and its text. */
 void func_001B4460(TextWindow *w, int k)
 {
-    u8 *st = window_state(k), *p = window_packets(k);
-    int h = w->h;
-    int off;
+    u8 *st = window_data(k), *p = frame_packets(k);
+    int ww, h;
+    int i;
 
-    if ((u32)(w->state - 1) < 2)
+    if (w->state == 1 || w->state == 2) {
+        ww = w->w;
         h = w->h * (10 - w->b[2]) / 10;
-    else if (w->state == 8)
+    } else if (w->state == 8) {
+        ww = w->w;
         h = w->h * w->b[2] / 10;
-    func_001A4440(p, w->x, w->y + (w->h - h), w->z, w->w, h, st[0]);
-    for (off = 0x150; off <= 0x240; off += 0x50) {
-        *(u64 *)(p + off) = 0;
-        *(u64 *)(p + off + 0x10) = 0;
-        *(u64 *)(p + off + 0x160) = 0;
-        *(u64 *)(p + off + 0x170) = 0;
+    } else {
+        ww = w->w;
+        h = w->h;
+    }
+    func_001A4440(p, w->x, w->y + (w->h - h), w->z, ww, h, st[0]);
+    for (i = 0; i < 4; i++) {
+        u8 *q = p + i * 0x50;
+
+        *(u64 *)(q + 0x150) = 0;
+        *(u64 *)(q + 0x160) = 0;
+        *(u64 *)(q + 0x2B0) = 0;
+        *(u64 *)(q + 0x2C0) = 0;
     }
     func_00104F60(p, 0x3E0, w->b[1]);
     window_text(w, func_001B3070);
 }
+#pragma pop
 
-/* 0x001B47A0, 0x564 bytes. Draws a portrait window's plate: shrinking into place and fading in
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x001B47A0, 0x564 bytes, matching. Draws a portrait window's plate: shrinking into place and fading in
  * while it opens (timer / 20), growing and fading out when it closes (timer / 10), and once
  * shown a wider plate fading out over 20 frames; then its text. */
 void func_001B47A0(TextWindow *w, int k)
 {
-    u8 *st = window_state(k), *p = window_packets(k);
-    int ww, hh, a;
-    int off;
+    u8 *p, *st;
+    int ww, hh, a, i;
 
-    if ((u32)(w->state - 1) < 2) {
+    st = window_data(k);
+    FRAME_PACKETS(p, k)
+    if (w->state == 1 || w->state == 2) {
         float f = (float)w->b[2] / 20.0f;
 
-        st[2] = 0;
-        a = (int)((1.0f - f) * 96.0f);
-        ww = w->w + (int)(f * (float)w->w * f);
+        ww = w->w + (int)(f * ((float)w->w * f));
         hh = w->h + (int)((float)w->h * f);
-    } else if ((u32)(w->state - 7) < 2) {
+        st[2] = 0;
+        a = (int)(96.0f * (1.0f - f));
+    } else if (w->state == 7 || w->state == 8) {
         float f = (float)w->b[2] / 10.0f;
 
-        a = (int)(f * 96.0f);
-        hh = (int)((float)w->h * f);
         ww = w->w + (int)((float)w->w * (1.0f - f * f));
+        a = (int)(96.0f * f);
+        hh = (int)((float)w->h * f);
     } else {
         ww = w->w;
         a = 0x60;
@@ -1409,147 +1478,209 @@ void func_001B47A0(TextWindow *w, int k)
     func_001A5060(p + 0x120, w->x - (ww - w->w) / 2, w->y - (hh - w->h) / 2, w->z, ww, hh, a);
     if (w->state == 4 && st[2] < 0x14) {
         float f;
-        int w2;
+        int ww, a;
 
         st[2]++;
         f = (float)st[2] / 20.0f;
-        w2 = w->w + (int)((float)w->w * 0.5f * f);
-        func_001A5060(p + 0x280, w->x - (w2 - w->w) / 2, w->y, w->z, w2, w->h,
-                      (int)((1.0f - f) * 64.0f));
-        *(u64 *)(p + 0x240) = 0;
+        a = (int)(64.0f * (1.0f - f));
+        ww = w->w + (int)(0.5f * (float)w->w * f);
+        hh = w->h;
+        func_001A5060(p + 0x280, w->x - (ww - w->w) / 2, w->y, w->z, ww, hh, a);
     } else {
-        for (off = 0x2B0; off <= 0x350; off += 0x50) {
-            *(u64 *)(p + off) = 0;
-            *(u64 *)(p + off + 0x10) = 0;
+        for (i = 0; i < 3; i++) {
+            u8 *q = p + i * 0x50;
+
+            *(u64 *)(q + 0x2B0) = 0;
+            *(u64 *)(q + 0x2C0) = 0;
         }
-        *(u64 *)(p + 0x240) = 0;
     }
+    *(u64 *)(p + 0x240) = 0;
     *(u64 *)(p + 0x250) = 0;
     *(u64 *)(p + 0x3A0) = 0;
     *(u64 *)(p + 0x3B0) = 0;
-    for (off = 0x20; off <= 0xE0; off += 0x60) {
-        *(u64 *)(p + off) = 0;
-        *(u64 *)(p + off + 0x10) = 0;
-        *(u64 *)(p + off + 0x20) = 0;
-        *(u64 *)(p + off + 0x30) = 0;
+    for (i = 0; i < 3; i++) {
+        u8 *q = p + i * 0x60;
+
+        *(u64 *)(q + 0x20) = 0;
+        *(u64 *)(q + 0x30) = 0;
+        *(u64 *)(q + 0x40) = 0;
+        *(u64 *)(q + 0x50) = 0;
     }
     func_00104F60(p, 0x3E0, w->b[1]);
     window_text(w, func_001B3A90);
 }
+#pragma pop
 
-/* 0x001B4D10, 0x6EC bytes. Draws the portrait window with its title frame (0xA4 x 0x14 at
+/* A sprite corner: `x` pixels, `y` lines, depth `z`. */
+static inline u64 corner_xyz(int x, int y, int z)
+{
+    return (u64)(long long)(x * 0x10 + 0x7000) | (u64)(long long)(y * 8 + 0x7900) << 16
+           | (u64)(long long)(0xFFFE - z) << 32;
+}
+
+/* 0x001B4D10, 0x6EC bytes, matching. Draws the portrait window with its title frame (0xA4 x 0x14 at
  * (0x18, 0xF0), 0xB4 in the half-screen layout, 20 higher for two-line texts) growing and fading
  * like the plate, and once shown a wider frame fading out. */
 void func_001B4D10(TextWindow *w, int k)
 {
-    u8 *st, *p;
+    u8 *p, *st, *q;
     int two = 0, i, fw, fh, a, x, y;
 
-    for (i = 0; w->text[i] != 0; i++) {
-        if (w->text[i] == '\n') {
+    for (i = 0; (u8)w->text[i] != 0; i++) {
+        if ((u8)w->text[i] == '\n') {
             two = 1;
             break;
         }
     }
     func_001B47A0(w, k);
-    st = window_state(k);
-    p = window_packets(k);
-    if ((u32)(w->state - 1) < 2) {
+    st = window_data(k);
+    p = frame_packets(k);
+    if (w->state == 1 || w->state == 2) {
         float f = (float)w->b[2] / 20.0f;
 
-        fw = (int)(f * 164.0f * f) + 0xA4;
-        a = (int)((1.0f - f) * 128.0f);
-        fh = (int)(f * 20.0f) + 0x14;
-    } else if ((u32)(w->state - 7) < 2) {
+        fw = (int)(164.0f * f * f) + 0xA4;
+        fh = (int)(20.0f * f) + 0x14;
+        a = (int)(128.0f * (1.0f - f));
+    } else if (w->state == 7 || w->state == 8) {
         float f = (float)w->b[2] / 10.0f;
 
-        fh = (int)(f * 20.0f);
-        a = (int)(f * 128.0f);
-        fw = (int)((1.0f - f * f) * 164.0f) + 0xA4;
+        fw = (int)(164.0f * (1.0f - f * f)) + 0xA4;
+        fh = (int)(20.0f * f);
+        a = (int)(128.0f * f);
     } else {
         fw = 0xA4;
         fh = 0x14;
         a = 0x60;
     }
     x = 0x18 - (fw - 0xA4) / 2;
-    y = ((*g_00693968) == 1 ? 0xB4 : 0xF0) - (fh - 0x14) / 2;
+    if (g_00693968[0] == 1)
+        y = 0xB4 - (fh - 0x14) / 2;
+    else
+        y = 0xF0 - (fh - 0x14) / 2;
     if (two)
         y -= 0x14;
+    q = p + 0x210;
     *(u64 *)(p + 0x230) = (u64)(long long)a << 24 | 0x3F80000000808080ULL;
-    *(u64 *)(p + 0x240) = (u64)(long long)(0xFFFE - w->z) << 32 | (u64)(long long)(x * 0x10 + 0x7000)
-                          | (u64)(long long)(scale_y(y) * 8 + 0x7900) << 16;
-    *(u64 *)(p + 0x250) = (u64)(long long)(0xFFFE - w->z) << 32
-                          | (u64)(long long)((fw + x) * 0x10 + 0x7000)
-                          | (u64)(long long)((scale_y(fh) + scale_y(y)) * 8 + 0x7900) << 16;
+    *(u64 *)(q + 0x30) = corner_xyz(x, scale_y(y), w->z);
+    *(u64 *)(q + 0x40) = corner_xyz(fw + x, scale_y(fh) + scale_y(y), w->z);
     if (w->state == 4 && st[2] < 0x14) {
         float f = (float)st[2] / 20.0f;
-        int d = (int)(f * 82.0f), x2 = 0x18 - d / 2, y2 = (*g_00693968) == 1 ? 0xB4 : 0xF0;
 
+        fw = (int)(82.0f * f) + 0xA4;
+        a = (int)(64.0f * (1.0f - f));
+        x = 0x18 - (fw - 0xA4) / 2;
+        if (*(volatile u8 *)g_00693968 == 1 /* read again */)
+            y = 0xB4;
+        else
+            y = 0xF0;
         if (two)
-            y2 -= 0x14;
-        *(u64 *)(p + 0x390) = (u64)(long long)(int)((1.0f - f) * 64.0f) << 24 | 0x3F80000000808080ULL;
-        *(u64 *)(p + 0x3A0) = (u64)(long long)(0xFFFE - w->z) << 32
-                              | (u64)(long long)(x2 * 0x10 + 0x7000)
-                              | (u64)(long long)(scale_y(y2) * 8 + 0x7900) << 16;
-        *(u64 *)(p + 0x3B0) = (u64)(long long)(0xFFFE - w->z) << 32
-                              | (u64)(long long)((d + 0xA4 + x2) * 0x10 + 0x7000)
-                              | (u64)(long long)((scale_y(y2) + 0x16) * 8 + 0x7900) << 16;
+            y -= 0x14;
+        q = p + 0x370;
+        *(u64 *)(p + 0x390) = (u64)(long long)a << 24 | 0x3F80000000808080ULL;
+        *(u64 *)(q + 0x30) = corner_xyz(x, scale_y(y), w->z);
+        *(u64 *)(q + 0x40) = corner_xyz(fw + x, scale_y(y) + 0x16, w->z);
     } else {
         *(u64 *)(p + 0x3A0) = 0;
         *(u64 *)(p + 0x3B0) = 0;
     }
 }
 
-/* The two players' minimaps (0x290 bytes apart): +0 the zoom, +4 the scale, +0x10 / +0x14 the
- * screen offset, +0x18 / +0x1C the centre; flags in +0x43 (bits 0, 2 off, bit 3 zoomed). */
-extern float g_0073DC60[];
-extern u8 g_0073DF33[];
-extern float g_0073DEF0[];
-
-/* A texture coordinate pair (texel centres). */
-#define GS_UV2(u, v) ((u64)(long long)((u) << 4 | 8) | (u64)(long long)((v) << 4 | 8) << 16)
+/* The switches of a mini-map (bits from the lowest). */
+typedef struct {
+    u8 large : 1;
+    u8 b1 : 1;
+    u8 hidden : 1;
+    u8 framed : 1;                       /* only its middle is drawn */
+    u8 b4 : 4;
+} MapBits;
+/* A player's mini-map (0x290 bytes, the fields used here). */
+typedef struct {
+    u8 pad_0[0x240];
+    float zoom;                          /* +0x240 */
+    float step;                          /* +0x244, pixels per unit */
+    float pad_248[2];
+    float x, y;                          /* +0x250, on screen */
+    float cx, cz;                        /* +0x258, its middle on the map */
+    u8 pad_260[0x23];
+    MapBits flags;                       /* +0x283 */
+    u8 pad_284[0xC];
+} MiniMap;
+#define MAPS ((MiniMap *)g_0073DA20)
+extern u8 g_0073DA20[];
 
 /* A line point in half lines. */
 static inline u64 line_xyz(int x, int sy, int z)
 {
-    return (u64)(long long)(0xFFFE - z) << 32 | (u64)(long long)(x * 0x10 + 0x7000)
-           | (u64)(long long)(sy * 8 + 0x7900) << 16;
+    return (u64)(long long)(x * 0x10 + 0x7000) | (u64)(long long)(sy * 8 + 0x7900) << 16
+           | (u64)(long long)(0xFFFE - z) << 32;
 }
 
-/* The pointer line from the place (mx, mz) on minimap `m` (flags `f`) to the box at (x, y)
- * into the four vertices at `p` (cleared when it is off the map or the map is hidden). */
-static inline void map_pointer(u8 *p, const float *m, u8 f, float mx, float mz, int x, int y,
-                               int z)
-{
-    int k;
+#define NO_POINTER(p)                                                                               \
+    *(u64 *)((p) + 0x20) = 0;                                                                       \
+    *(u64 *)((p) + 0x30) = 0;                                                                       \
+    *(u64 *)((p) + 0x40) = 0;                                                                       \
+    *(u64 *)((p) + 0x50) = 0;
 
-    if ((f & 1) || (f & 4) || mx < 0.0f || mz < 0.0f
-        || ((f & 8) && (mx < m[6] + 0.0f - m[0] * 40.0f * 500.0f
-                        || m[0] * 40.0f * 500.0f + m[6] + 0.0f < mx
-                        || mz < m[7] + 0.0f - m[0] * 20.0f * 500.0f
-                        || m[0] * 20.0f * 500.0f + m[7] + 0.0f < mz))) {
-        for (k = 0; k < 4; k++)
-            *(u64 *)(p + k * 0x10) = 0;
-        return;
+/* The pointer line from the place `pos` of the map `m` to the box at (x, y). */
+#define POINTER_LINE(p, m)                                                                          \
+    pos[0] = *(float *)(st + 0x2E0) * (m)->step + (m)->x + 0.0f;                                    \
+    pos[1] = (m)->y + 0.0f - *(float *)(st + 0x2E4) * (m)->step;                                    \
+    *(u64 *)((p) + 0x20) = line_xyz((int)pos[0], scale_y((int)pos[1]), w->z);                        \
+    *(u64 *)((p) + 0x30) = line_xyz((int)(pos[0] + 1.0f), scale_y((int)pos[1]), w->z);               \
+    *(u64 *)((p) + 0x40) = line_xyz(x + 0x16, scale_y(y), w->z);                                     \
+    *(u64 *)((p) + 0x50) = line_xyz(x + 0x1A, scale_y(y), w->z);
+
+/* The pointer line from the record's place on mini-map `m` to the box into the four vertices at
+ * `p` + 0x20 (cleared when the place is not shown). */
+#define MAP_POINTER(p, side, bits)                                                                  \
+    if ((bits).large || (bits).hidden) {                                                            \
+        NO_POINTER(p)                                                                               \
+    } else if (!(0.0f <= *(float *)(st + 0x2E0) && 0.0f <= *(float *)(st + 0x2E4))) {               \
+        NO_POINTER(p)                                                                               \
+    } else if (m = &MAPS[side], (bits).framed) {                                                    \
+        pos[0] = m->cx + 0.0f - 500.0f * (40.0f * m->zoom);                                         \
+        pos[1] = m->cx + 0.0f + 500.0f * (40.0f * m->zoom);                                         \
+        pos[2] = m->cz + 0.0f - 500.0f * (20.0f * m->zoom);                                         \
+        pos[3] = m->cz + 0.0f + 500.0f * (20.0f * m->zoom);                                         \
+        if (pos[0] <= *(float *)(st + 0x2E0) && pos[1] >= *(float *)(st + 0x2E0)                    \
+            && pos[2] <= *(float *)(st + 0x2E4) && pos[3] >= *(float *)(st + 0x2E4)) {              \
+            POINTER_LINE(p, m)                                                                      \
+        } else {                                                                                    \
+            NO_POINTER(p)                                                                           \
+        }                                                                                           \
+    } else {                                                                                        \
+        POINTER_LINE(p, m)                                                                          \
     }
-    mx = mx * m[1] + m[4] + 0.0f;
-    mz = m[5] + 0.0f - mz * m[1];
-    *(u64 *)(p + 0x00) = line_xyz((int)mx, scale_y((int)mz), z);
-    *(u64 *)(p + 0x10) = line_xyz((int)(mx + 1.0f), scale_y((int)mz), z);
-    *(u64 *)(p + 0x20) = line_xyz(x + 0x16, scale_y(y), z);
-    *(u64 *)(p + 0x30) = line_xyz(x + 0x1A, scale_y(y), z);
-}
 
-/* Clears glyph packets `n`-15 of the box's name line. */
-static inline void clear_glyphs(u8 *p, int n)
-{
-    for (; n < 0x10; n++) {
-        *(u64 *)(p + n * 0x50 + 0x190) = 0;
-        *(u64 *)(p + n * 0x50 + 0x1A0) = 0;
+/* A texture coordinate pair (texel centres). */
+#define GS_UV2(u, v) ((u64)(long long)((u) << 4 | 8) | (u64)(long long)((v) << 4 | 8) << 16)
+/* Glyph packets `n`-15 of the name line off. */
+#define CLEAR_NAME(p, n)                                                                            \
+    for (i = n; i < 0x10; i++) {                                                                    \
+        *(u64 *)((p) + i * 0x50 + 0x190) = 0;                                                       \
+        *(u64 *)((p) + i * 0x50 + 0x1A0) = 0;                                                       \
     }
+/* The box's icon: texture `tex`, texels from `uv0` to `uv1`. */
+#define ICON(tex, uv0, uv1)                                                                         \
+    *(u64 *)(q + 0x18) = func_00106C90(g_0068F0F0, tex);                                            \
+    *(u64 *)(q + 0x28) = uv0;                                                                       \
+    *(u64 *)(q + 0x38) = uv1;                                                                       \
+    *(u64 *)(q + 0x30) = line_xyz(x + 10, scale_y(y - 0xF), w->z);                                   \
+    *(u64 *)(q + 0x40) = line_xyz(x + 0x22, scale_y(y - 0xF) + 0x2A, w->z);
+/* A digit's corner: (x, line y) at depth `z`. */
+#define DIGIT_XYZ(x, y, z)                                                                          \
+    ((u64)(long long)((x) * 0x10 + 0x7000)                                                          \
+     | (u64)(long long)(((y) * 0x10 - 0xE00) / g_70000154 + 0x7FFF + 1) << 16                       \
+     | (u64)(long long)(z) << 32)
+/* The names of the icons' textures. */
+static inline u32 icon_tex(u32 n)
+{
+    return n + 0x3EE3;
 }
 
-/* 0x001B5400, 0x1E70 bytes. Draws the news box (window `w`, the portrait window's packets):
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x001B5400, 0x1E70 bytes, matching. Draws the news box (window `w`, the portrait window's packets):
  * by its kind (+0x2ED; 0, 6, 7 a record's title, 1-4 an officer with a portrait, 5 a count x 50)
  * its width and place on the right, sliding in from the right while it opens (timer / 10) and
  * out when it closes (timer / 5); the pointer lines to the place on each player's minimap, its
@@ -1557,132 +1688,193 @@ static inline void clear_glyphs(u8 *p, int n)
  * and the officer's portrait. */
 void func_001B5400(TextWindow *w, int k)
 {
-    u8 *p = window_packets(k), *st = k == 4 ? g_00692DC0[0] : k == 2 ? g_00693390
-                                                : k == 3 ? g_00692AC0[0] : 0;
-    u8 kind = st[0x2ED];
-    int left = 0x28, port = 0, digits = 1, width, x, y, n, col, i;
+    int port;
+    u8 *p;
+    u8 *st;
+    u8 *q;
+    int digits;
+    int left;
+    int width;
+    int x;
+    int y;
+    int n;
+    int col;
+    int i;
+    int v;
+    int sy;
+    int dx;
+    int cx;
+    MiniMap *m;
     float pos[4];
 
-    if (kind == 1 || kind == 2 || kind == 3 || kind == 4) {
-        left = 0x48;
-        port = 1;
-    } else if (kind == 5) {
-        int v = st[0x2EF] * 0x32;
-
+    FRAME_PACKETS(p, k)
+    st = window_data(k);
+    port = 0;
+    switch (st[0x2ED]) {
+    case 0:
+    case 6:
+    case 7:
+        left = 0x28;
+        break;
+    case 5:
+        v = st[0x2EF] * 0x32;
+        digits = 1;
         for (i = 0; i < 4; i++) {
-            v = v / 10;
-            switch (v) {
-            case 0:
+            v /= 10;
+            if (v == 0)
                 break;
-                break;
-            }
             digits++;
         }
         left = digits * 0x10 + 0x24;
+        break;
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+        port = 1;
+        left = 0x48;
+        break;
     }
-    if (kind == 0 || kind == 6 || kind == 7)
-        w->w = func_001AB3A0(16.0f, (u8 *)PS2_PTR(0x4053F0), PS2_LOADP(u8 *, (st + 0x2F0)));
-    else
-        w->w = func_0019AF10(16.0f, *(u16 *)(st + 0x2E8), *(u16 *)(st + 0x2EA));
-    w->x = 0x1F0 - w->w - left;
-    width = w->w + left + 0x10;
+    switch (st[0x2ED]) {
+    case 0:
+    case 6:
+    case 7:
+        w->tw = func_001AB3A0(16.0f, (u8 *)&g_004053F0, (u8 *)PS2_PTR(st[0x2F0]));
+        w->x = 0x1F0 - w->tw - left;
+        break;
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        w->tw = func_0019AF10(16.0f, *(u16 *)(st + 0x2E8), *(u16 *)(st + 0x2EA));
+        w->x = 0x1F0 - w->tw - left;
+        break;
+    }
+    width = w->tw + left + 0x10;
     if (width < 0x68)
         width = 0x68;
-    y = w->y;
-    if (w->state == 2)
+    if (w->state == 2) {
         x = w->x + (int)((float)w->b[2] / 10.0f * (float)width);
-    else if (w->state == 7)
+        y = w->y;
+    } else if (w->state == 7) {
         x = w->x + (int)((1.0f - (float)w->b[2] / 5.0f) * (float)width);
-    else if (w->state == 4)
+        y = w->y;
+    } else if (w->state == 4) {
         x = w->x;
-    else
+        y = w->y;
+    } else {
         return;
-
-    if ((g_0073DCA3[0] & 1) == 0 && (g_0073DCA3[0] & 4) == 0)
-        map_pointer(p + 0x20, g_0073DC60, g_0073DCA3[0], *(float *)(st + 0x2E0),
-                    *(float *)(st + 0x2E4), x, y, w->z);
-    else
-        map_pointer(p + 0x20, g_0073DC60, 1, 0, 0, 0, 0, 0);
-    if ((*g_00693968) == 1) {
-        if ((g_0073DF33[0] & 1) == 0 && (g_0073DF33[0] & 4) == 0)
-            map_pointer(p + 0x80, g_0073DEF0, g_0073DF33[0], *(float *)(st + 0x2E0),
-                        *(float *)(st + 0x2E4), x, y, w->z);
-        else
-            map_pointer(p + 0x80, g_0073DEF0, 1, 0, 0, 0, 0, 0);
     }
-    *(u64 *)(p + 0xF0) = line_xyz(x, scale_y(y), w->z);
-    *(u64 *)(p + 0x100) = line_xyz(x + 0x68, scale_y(y) + 0x1C, w->z);
+    MAP_POINTER(p, 0, *(MapBits *)g_0073DCA3)
+    if (g_00693968[0] == 1) {
+        q = p + 0x60;
+        MAP_POINTER(q, 1, MAPS[1].flags)
+    }
+    q = p + 0xC0;
+    *(u64 *)(q + 0x30) = line_xyz(x, scale_y(y), w->z);
+    *(u64 *)(q + 0x40) = line_xyz(x + 0x68, scale_y(y) + 0x1C, w->z);
     *(u64 *)(p + 0x140) = line_xyz(x + 0x68, scale_y(y), w->z);
     *(u64 *)(p + 0x150) = line_xyz(x + width, scale_y(y) + 0x1C, w->z);
-
-    col = st[0x2EE] == 2 ? 4 : st[0x2EE] == 1 ? 1 : 3;
+    switch (st[0x2EE]) {
+    case 0:
+        col = 3;
+        break;
+    case 1:
+        col = 1;
+        break;
+    case 2:
+        col = 4;
+        break;
+    }
     pos[0] = (float)(x + left);
     pos[1] = (float)(y + 4);
     pos[2] = 0.0f;
     pos[3] = 0.0f;
-    if (kind == 0 || kind == 6 || kind == 7)
-        n = REC_TITLE(16.0f, 16.0f, p + 0x160, PS2_LOADP(u8 *, (st + 0x2F0)), pos, col, 0x80, 1, 0);
-    else
+    switch (st[0x2ED]) {
+    case 0:
+    case 6:
+    case 7:
+        n = REC_TITLE(16.0f, 16.0f, p + 0x160, (u8 *)PS2_PTR(st[0x2F0]), pos, col, 0x80, 1, 0);
+        CLEAR_NAME(p, n)
+        break;
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
         n = NAME_TITLE(16.0f, 16.0f, p + 0x160, *(u16 *)(st + 0x2E8), *(u16 *)(st + 0x2EA), pos,
-                          col, 0x80, 1, 0);
-    clear_glyphs(p, n);
-    for (i = 0; i < 4; i++) {
-        *(u64 *)(p + 0x6E0 + i * 0x50) = 0;
-        *(u64 *)(p + 0x6F0 + i * 0x50) = 0;
+                       col, 0x80, 1, 0);
+        CLEAR_NAME(p, n)
+        break;
     }
-
-    if (kind == 5) {
-        int dx = x + 10 + digits * 0x10, sy = scale_y(y);
-        u32 v = st[0x2EF] * 0x32;
-
-        *(u64 *)(p + 0x678) = func_00106C90(g_0068F0F0, 0x3EF2);
-        *(u64 *)(p + 0x688) = 0x7480008;
-        *(u64 *)(p + 0x698) = 0xA480388;
-        *(u64 *)(p + 0x690) = line_xyz(dx, sy, w->z);
-        *(u64 *)(p + 0x6A0) = line_xyz(dx + 0x1C, sy + 0x1C, w->z);
+    for (i = 0; i < 4; i++) {
+        *(u64 *)(p + (3 - i) * 0x50 + 0x6E0) = 0;
+        *(u64 *)(p + (3 - i) * 0x50 + 0x6F0) = 0;
+    }
+    q = p + 0x660;
+    switch (st[0x2ED]) {
+    case 0:
+        ICON(icon_tex(st[0x2EE] + 0x34), 0x7480808, 0x9880988)
+        break;
+    case 1:
+        ICON(0x3F1A, 0x7480988, 0x9880B08)
+        break;
+    case 2:
+        ICON(icon_tex(st[0x2EE] + 0x31), 0x7480B08, 0x9880C88)
+        break;
+    case 3:
+    case 6:
+        ICON(icon_tex(st[0x2EE] + 0x3B), 0x7480C88, 0x9880E08)
+        break;
+    case 4:
+    case 7:
+        ICON(icon_tex(st[0x2EE] + 0x38), 0x7480E08, 0x9880F88)
+        break;
+    case 5:
+        sy = scale_y(y);
+        dx = x + 10 + digits * 0x10;
+        *(u64 *)(q + 0x18) = func_00106C90(g_0068F0F0, 0x3EF2);
+        *(u64 *)(q + 0x28) = 0x7480008;
+        *(u64 *)(q + 0x38) = 0xA480388;
+        *(u64 *)(q + 0x30) = line_xyz(dx, sy, w->z);
+        *(u64 *)(q + 0x40) = line_xyz(dx + 0x1C, sy + 0x1C, w->z);
+        cx = dx - 0x10;
+        v = st[0x2EF] * 0x32;
         for (i = 0; i < digits; i++) {
-            u8 *q = p + (3 - i) * 0x50;
-            int d = v % 10, cx = dx - 0x10 - i * 0x10;
-            u64 zz = (u64)(long long)(0xFFFE - w->z) << 32;
+            int tu;
+            int tv;
+            u8 *q;
+            int z;
+            int d;
+            int j;
 
+            j = 3 - i;
+            d = v % 10;
+            tu = d % 5 * 0x28 + 200;
+            tv = d / 5 * 0x30;
+            v /= 10;
+            q = p + j * 0x50;
+            z = 0xFFFE - w->z;
             *(u64 *)(q + 0x6D0) = 0x3F80000080808080ULL;
-            *(u64 *)(q + 0x6D8) = GS_UV2((d % 5) * 0x28 + 200, d / 5 * 0x30);
-            *(u64 *)(q + 0x6E8) = GS_UV2((d % 5) * 0x28 + 0xF0, d / 5 * 0x30 + 0x30);
-            v = (int)v / 10;
-            *(u64 *)(q + 0x6E0) = zz | (u64)(long long)(cx * 0x10 + 0x7000)
-                                  | (u64)(long long)((sy * 0x10 - 0xE00) / g_70000154 + 0x8000) << 16;
-            *(u64 *)(q + 0x6F0) = zz | (u64)(long long)((cx + 0x14) * 0x10 + 0x7000)
-                                  | (u64)(long long)(((sy + 0x1C) * 0x10 - 0xE00) / g_70000154 + 0x8000)
-                                        << 16;
+            *(u64 *)(q + 0x6D8) = GS_UV2(tu, tv);
+            *(u64 *)(q + 0x6E8) = GS_UV2(tu + 0x28, tv + 0x30);
+            *(u64 *)(q + 0x6E0) = DIGIT_XYZ(cx, sy, z);
+            *(u64 *)(q + 0x6F0) = DIGIT_XYZ(cx + 0x14, sy + 0x1C, z);
+            cx -= 0x10;
         }
-    } else {
-        static const int base[8] = {0x3F17, 0x3F1A, 0x3F14, 0x3F1E, 0x3F1B, 0, 0x3F1E, 0x3F1B};
-        static const u32 uv0[8] = {0x7480808, 0x7480988, 0x7480B08, 0x7480C88, 0x7480E08, 0,
-                                   0x7480C88, 0x7480E08};
-        static const u32 uv1[8] = {0x9880988, 0x9880B08, 0x9880C88, 0x9880E08, 0x9880F88, 0,
-                                   0x9880E08, 0x9880F88};
-        int sy = scale_y(y - 0xF);
-
-        if (kind < 8) {
-            *(u64 *)(p + 0x678) = func_00106C90(g_0068F0F0, kind == 1 ? 0x3F1A
-                                                                    : base[kind] + st[0x2EE]);
-            *(u64 *)(p + 0x688) = uv0[kind];
-            *(u64 *)(p + 0x698) = uv1[kind];
-            *(u64 *)(p + 0x690) = line_xyz(x + 10, sy, w->z);
-            *(u64 *)(p + 0x6A0) = line_xyz(x + 0x22, sy + 0x2A, w->z);
-        }
+        break;
     }
     func_00104F60(p, 0x7F0, w->b[1]);
-    if (port && (signed char)st[0x2EC] != -0x4F) {
-        u8 *f = st + g_70000150 * 0x170;
-        int sy = scale_y(w->y - 0xF);
-
-        func_001A9B30(f, (int)(signed char)st[0x2EC], 1);
-        *(u64 *)(f + 0x150) = line_xyz(x + 0x24, sy, w->z);
-        *(u64 *)(f + 0x160) = line_xyz(x + 0x44, sy + 0x2A, w->z);
-        func_001AA2C0(f, w->b[1]);
+    if (port != 0 && st[0x2EC] != 0xB1) {
+        q = st + g_70000150 * 0x170;
+        func_001A9B30(q, st[0x2EC], 1);
+        *(u64 *)(q + 0x150) = line_xyz(x + 0x24, scale_y(w->y - 0xF), w->z);
+        *(u64 *)(q + 0x160) = line_xyz(x + 0x44, scale_y(w->y - 0xF) + 0x2A, w->z);
+        func_001AA2C0(q, w->b[1]);
     }
 }
+#pragma pop
 
 /* 0x001B7270, 0xA80 bytes. Draws glyph `g` of the four-portrait window (`g->pad` points at the
  * window; +0x30 of the job is the glyph's number): typed out while the window opens (glyphs up
@@ -1712,7 +1904,7 @@ void func_001B7270(Glyph *g)
 }
 
 /* 0x001B7CF0, 0x30 bytes, matching. A side's text colour (1: 0xD, 0: 0xC, others 5). */
-int func_001B7CF0(int side)
+static int func_001B7CF0(int side)
 {
     switch (side) {
     case 0:
@@ -1732,45 +1924,85 @@ static inline void clear_name(u8 *p, int n)
     }
 }
 
+#pragma push
+#pragma opt_unroll_loops on
 /* 0x001B7D20, 0xAD4 bytes. Draws the four-portrait window: the left and right officers' names
  * (+0x5C0 / +0x5C4, bit 15 of their portraits +0x5C8 / +0x5CA meaning none) on tabs coloured by
  * their sides (+0x5CD / +0x5CE), the header bar (from the side +0x5CC, growing while it opens,
  * shrinking when closed), the two portraits and the text (typed out). */
 void func_001B7D20(TextWindow *w, int k)
 {
-    u8 *st = window_state(k), *p = window_packets(k), *f;
-    float pos[4], tw;
-    int n, bw, sy = (*g_00693968) == 1 ? 0xAA : 0xEC;
-    u32 layer, c0;
+    u8 *st = window_data(k), *p = frame_packets(k), *f, *q;
+    float pos[4], tw, tab;
+    int n, bw, i;
+    u32 l;
 
     pos[2] = 0.0f;
     pos[3] = 0.0f;
     if ((*(u16 *)(st + 0x5C8) & 0x8000) == 0) {
         pos[0] = 74.0f;
-        pos[1] = (*g_00693968) == 1 ? 173.0f : 239.0f;
-        n = NAME_TITLE(16.0f, 16.0f, p + 0x140, *(u16 *)(st + 0x5C2), *(u16 *)(st + 0x5C0), pos,
-                          func_001B7CF0(st[0x5CD]), 0x80, 1, &tw);
-        clear_name(p, n);
-        tw = tw + 6.0f;
-        func_001A4C40(p, 0x32, sy, 0, (int)(u32)tw + 0x26, 0x18, 0x80, 0, 0);
+        if (g_00693968[0] == 1)
+            pos[1] = 173.0f;
+        else
+            pos[1] = 239.0f;
+        q = p + 0x140;
+        n = NAME_TITLE(16.0f, 16.0f, q, *(u16 *)(st + 0x5C2), *(u16 *)(st + 0x5C0), pos,
+                       func_001B7CF0(st[0x5CD]), 0x80, 1, &tw);
+        for (i = n; i < 0x10; i++) {
+            u8 *s = p + 0x140 + i * 0x50;
+
+            *(u64 *)(s + 0x30) = 0;
+            *(u64 *)(s + 0x40) = 0;
+        }
+        tab = 6.0f + tw;
+        tw = tab;
+        bw = (u32)tab + 0x26;
+        if (g_00693968[0] == 1)
+            func_001A4C40(p, 0x32, 0xAA, 0, bw, 0x18, 0x80, 1, 0);
+        else
+            func_001A4C40(p, 0x32, 0xEC, 0, bw, 0x18, 0x80, 1, 0);
     } else {
         *(u64 *)(p + 0x30) = 0;
         *(u64 *)(p + 0x40) = 0;
         *(u64 *)(p + 0x80) = 0;
         *(u64 *)(p + 0x90) = 0;
-        clear_name(p, 0);
+        for (i = 0; i < 0x10; i++) {
+            u8 *s = p + 0x140 + i * 0x50;
+
+            *(u64 *)(s + 0x30) = 0;
+            *(u64 *)(s + 0x40) = 0;
+        }
     }
     if ((*(u16 *)(st + 0x5CA) & 0x8000) == 0) {
-        pos[0] = 438.0f - (float)func_0019AF10(16.0f, *(u16 *)(st + 0x5C6), *(u16 *)(st + 0x5C4));
-        pos[1] = (*g_00693968) == 1 ? 173.0f : 239.0f;
-        n = NAME_TITLE(16.0f, 16.0f, p + 0x640, *(u16 *)(st + 0x5C6), *(u16 *)(st + 0x5C4), pos,
-                          func_001B7CF0(st[0x5CE]), 0x80, 1, &tw);
-        clear_name(p + 0x500, n);
-        tw = tw + 6.0f;
-        bw = (int)(u32)tw + 0x26;
-        func_001A4C40(p + 0xA0, 0x1CE - bw, sy, 0, bw, 0x18, 0x80, 0, 0);
+        l = func_0019AF10(16.0f, *(u16 *)(st + 0x5C6), *(u16 *)(st + 0x5C4));
+        pos[0] = 438.0f - (float)l;
+        if (g_00693968[0] == 1)
+            pos[1] = 173.0f;
+        else
+            pos[1] = 239.0f;
+        q = p + 0x640;
+        n = NAME_TITLE(16.0f, 16.0f, q, *(u16 *)(st + 0x5C6), *(u16 *)(st + 0x5C4), pos,
+                       func_001B7CF0(st[0x5CE]), 0x80, 1, &tw);
+        for (i = n; i < 0x10; i++) {
+            *(u64 *)(p + i * 0x50 + 0x670) = 0;
+            *(u64 *)(p + i * 0x50 + 0x680) = 0;
+        }
+        tab = 6.0f + tw;
+        tw = tab;
+        bw = (u32)tab + 0x26;
+        if (g_00693968[0] == 1)
+            func_001A4C40(p + 0xA0, 0x1CE - bw, 0xAA, 0, bw, 0x18, 0x80, 0, 0);
+        else
+            func_001A4C40(p + 0xA0, 0x1CE - bw, 0xEC, 0, bw, 0x18, 0x80, 0, 0);
     } else {
-        clear_name(p + 0x500, 0);
+        *(u64 *)(p + 0xD0) = 0;
+        *(u64 *)(p + 0xE0) = 0;
+        *(u64 *)(p + 0x120) = 0;
+        *(u64 *)(p + 0x130) = 0;
+        for (i = 0; i < 0x10; i++) {
+            *(u64 *)(p + i * 0x50 + 0x670) = 0;
+            *(u64 *)(p + i * 0x50 + 0x680) = 0;
+        }
     }
     if (w->state == 1)
         bw = w->w * (10 - w->b[2]) / 10;
@@ -1785,37 +2017,46 @@ void func_001B7D20(TextWindow *w, int k)
     func_00104F60(p, 0xC30, w->b[1]);
     f = st + g_70000150 * 0x170;
     if ((*(u16 *)(st + 0x5C8) & 0x8000) == 0) {
-        func_001A9B30(f, *(u16 *)(st + 0x5C8) & 0x7FFF, 1);
-        func_001A9CE0(f, 0xC, (*g_00693968) == 1 ? 0xA4 : 0xE6, 0, 0x32, 0x39, 0x80, 0, 1);
+        func_001A9B30(f, *(u16 *)(st + 0x5C8) & ~0x8000, 1);
+        if (g_00693968[0] == 1)
+            func_001A9CE0(f, 0xC, 0xA4, 0, 0x32, 0x39, 0x80, 0, 1);
+        else
+            func_001A9CE0(f, 0xC, 0xE6, 0, 0x32, 0x39, 0x80, 0, 1);
         func_001AA2C0(f, w->b[1]);
     } else {
         func_001AA2B0(f);
     }
     f = st + g_70000150 * 0x170 + 0x2E0;
     if ((*(u16 *)(st + 0x5CA) & 0x8000) == 0) {
-        func_001A9B30(f, *(u16 *)(st + 0x5CA) & 0x7FFF, 1);
-        func_001A9CE0(f, 0x1C2, (*g_00693968) == 1 ? 0xA4 : 0xE6, 0, 0x32, 0x39, 0x80, 1, 1);
+        func_001A9B30(f, *(u16 *)(st + 0x5CA) & ~0x8000, 1);
+        if (g_00693968[0] == 1)
+            func_001A9CE0(f, 0x1C2, 0xA4, 0, 0x32, 0x39, 0x80, 1, 1);
+        else
+            func_001A9CE0(f, 0x1C2, 0xE6, 0, 0x32, 0x39, 0x80, 1, 1);
         func_001AA2C0(f, w->b[1]);
     } else {
         func_001AA2B0(f);
     }
-    layer = g_0056CCB8;
-    c0 = g_0056CCA4;
     if (w->state == 2 || w->state == 7 || w->state == 4) {
+        u32 c0, layer;
+
         g_0056CCA0_SET(func_001B7270);
+        c0 = g_0056CCA4;
         g_0056CCA8 = w->b[4];
+        g_0056CCAC = w->b[4];
         g_0056CCA4 = w->b[4];
+        g_0056CCB0 = w->b[4];
+        layer = g_0056CCB8;
         g_0056CCB8 = 5;
-        g_0056CCAC = g_0056CCA8;
-        g_0056CCB0 = g_0056CCA4;
-        func_00146270((const unsigned char *)(w->text), w->x + w->pad[2], w->y + w->pad[0], w->b[1], (int)PS2_ADDR(w));
+        DRAW_TEXT(w->text, w->x + w->pad[2], w->y + w->pad[0], w->b[1], w);
+        g_0056CCB8 = layer;
+        g_0056CCA4 = c0;
         g_0056CCA8 = c0;
         g_0056CCAC = c0;
         g_0056CCB0 = c0;
     }
-    g_0056CCA4 = c0;
-    g_0056CCB8 = layer;
 }
+#pragma pop
 
 /* A menu line: its normal and chosen parts (packet lists or texts) and its kind (1 packets,
  * 0 a text). */
@@ -1888,25 +2129,6 @@ void func_001B8920(const char *s, int *w, int *h)
     (*g_0056CCC0) = (*g_0056CCC0) * 512.0f / 640.0f;
     func_00146D80((const unsigned char *)(s), w, h);
     (*g_0056CCC0) = cw;
-}
-
-/* Window `k`'s own data (2: its mode bytes, 3 / 4: its portrait objects), else 0 (inlined). */
-static inline u8 *window_data(int k)
-{
-    u8 *p = 0;
-
-    switch (k) {
-    case 3:
-        p = g_00692AC0[0];
-        break;
-    case 2:
-        p = g_00693390;
-        break;
-    case 4:
-        p = g_00692DC0[0];
-        break;
-    }
-    return p;
 }
 
 /* 0x001B8980, 0x16C bytes, matching. Draws the five windows (window 2 by its kind: list, plate or titled

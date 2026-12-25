@@ -934,21 +934,21 @@ typedef struct { int v[0x17]; } PickTab23;
     }
 
 /* 0x003B8090, 0x84 bytes, matching. */
-u8 func_003B8090(void)
+static u8 func_003B8090(void)
 {
     PICK(PickTab5, g_0041C220, 5)
 }
 
 /* 0x003B8120, 0x84 bytes, matching. */
-u8 func_003B8120(void)
+static u8 func_003B8120(void)
 {
     PICK(PickTab5, g_0041C240, 5)
 }
 
 /* 0x003B81B0, 0x80 bytes, matching. */
-int func_003B81B0(u8 k)
+int func_003B81B0(int k)
 {
-    switch (k) {
+    switch ((u8)k) {
     case 0x17:
     case 0x18:
     case 0x19:
@@ -969,7 +969,7 @@ int func_003B81B0(u8 k)
 }
 
 /* 0x003B8230, 0x90 bytes, matching. */
-u8 func_003B8230(void)
+static u8 func_003B8230(void)
 {
     PICK(PickTab6, g_0041C260, 6)
 }
@@ -994,13 +994,13 @@ int func_003B82C0(void)
 }
 
 /* 0x003B8350, 0x74 bytes, matching. */
-u8 func_003B8350(void)
+static u8 func_003B8350(void)
 {
     PICK(PickTab23, g_0041C280, 0x17)
 }
 
 /* 0x003B83D0, 0x6C bytes, matching. */
-u8 func_003B83D0(void)
+static u8 func_003B83D0(void)
 {
     PICK(PickTab3, g_0041C2E0, 3)
 }
@@ -1012,7 +1012,7 @@ u8 func_003B8530(void)
 }
 
 /* 0x003B87C0, 0x90 bytes, matching. */
-u8 func_003B87C0(void)
+static u8 func_003B87C0(void)
 {
     PICK(PickTab6, g_0041C310, 6)
 }
@@ -1350,7 +1350,6 @@ extern PadState g_00500700[2];
 #define PAD1_HELD_S() ((unsigned short)(((g_00500700[0].ready & 1) ? (g_00500700[0].connected & 1) == 1 : 0) \
                                          ? g_00500700[0].held : 0))
 
-void func_003B8E00(void);
 
 int func_003B8A70(void);
 void func_0011ED38(u8 *p, int v, int n);
@@ -1541,6 +1540,165 @@ int func_003B86B0(void)
         if (func_0032EB40(func_00327820(), func_00337A10(7), 1) != 0)
             return 0x8D;
         return (RAND16() & 1) != 0 ? 0x8E : 0x8F;
+    }
+}
+
+/* 0x003B8E00, 0x830 bytes, matching. Writes the turn report's lines (an officer and a line kind each,
+ * func_003B8D70): the greeting, one remark by each of the four officers present, then how the
+ * turn went and the closing lines. */
+extern int g_0041C330[4];                /* the four officers' indexes before they are known (-1) */
+typedef struct { int v[4]; } Who4;
+void func_003B8E00(void)
+{
+    int next;
+    int i;
+    u8 *r = func_003B5E90();
+    short *score = (short *)func_00329860();
+    int ally = *(int *)(r + 0x724);
+    Who4 who;
+    int lord;
+    int week;
+    int mood;
+    int k;
+    int kind;
+    int other;
+    int n;
+    func_00327870();
+    who = *(Who4 *)g_0041C330;
+    lord = func_002F27D0(ally);
+    week = func_00327D50();
+    mood = (u8)func_003B7EB0();
+    kind = 0x9D;
+    for (i = 0; i < 4; i++) {
+        if (is_officer(*(int *)(r + i * 4 + 0x72C)))
+            who.v[i] = func_002F27D0(*(int *)(r + i * 4 + 0x72C));
+    }
+    other = func_003B8850();
+    if (other == 0x19F)
+        other = *(int *)(r + 0x72C);
+    *(int *)(r + 0x728) = other;
+    n = func_003B8D70(0, lord, func_003B7AD0());
+    n = func_003B8D70(n, lord, 0xA);
+    n = func_003B8D70(n, lord, 0xB);
+    n = func_003B8D70(n, lord, 0xC);
+    n = func_003B8D70(n, lord, (u8)func_003B7CF0());
+    n = func_003B8D70(n, lord, mood);
+    if (who.v[0] != -1) {
+        n = func_003B8D70(n, lord, 0x1D);
+        n = func_003B8D70(n, who.v[0], func_003B8090());
+        n = func_003B8D70(n, who.v[0], 0x23);
+    }
+    if (who.v[1] != -1) {
+        n = func_003B8D70(n, who.v[1], func_003B8120());
+        n = func_003B8D70(n, who.v[1], (u8)func_003B81B0(mood));
+    }
+    if (who.v[2] != -1) {
+        n = func_003B8D70(n, who.v[2], func_003B8230());
+        n = func_003B8D70(n, who.v[2], (u8)func_003B82C0());
+    }
+    if (who.v[3] != -1) {
+        n = func_003B8D70(n, who.v[3], func_003B8350());
+        n = func_003B8D70(n, who.v[3], func_003B83D0());
+    }
+    if (who.v[0] != -1)
+        n = func_003B8D70(n, lord, 0x53);
+    n = func_003B8D70(n, lord, 0x54);
+    if (func_00327E90() < -4 && func_002F39F0(ally) < 200 && func_002F33F0(ally) / 4 >= 5) {
+        n = func_003B8D70(n, lord, 0x55);
+        kind = 0x64;
+    } else if (func_00327E90() < -9 && func_003B8900(week, 0) >= 10) {
+        n = func_003B8D70(n, lord, 0x56);
+        kind = 0x70;
+    }
+    if (kind == 0x9D && func_003B89C0(week) >= 30) {
+        n = func_003B8D70(n, lord, 0x57);
+        if (func_00327A60() != 0 && score[12] >= 50) {
+            n = func_003B8D70(n, lord, 0x62);
+            kind = 0x92;
+        } else {
+            if ((u8)mood == 0x16)
+                n = func_003B8D70(n, lord, 0x58);
+            else
+                n = func_003B8D70(n, lord, 0x59);
+            kind = 0x86;
+        }
+    }
+    if (kind == 0x9D && score[1] + score[0] >= 10 && func_00327E90() < 0) {
+        n = func_003B8D70(n, lord, 0x5A);
+        if (score[0] >= 10) {
+            n = func_003B8D70(n, lord, 0x63);
+            kind = 0x92;
+        } else if ((u8)mood == 0x16) {
+            n = func_003B8D70(n, lord, 0x5B);
+        } else {
+            n = func_003B8D70(n, lord, 0x5C);
+        }
+    }
+    if (kind == 0x9D) {
+        switch ((u8)mood) {
+        case 0x17:
+        case 0x18:
+            n = func_003B8D70(n, lord, 0x5D);
+            break;
+        case 0x19:
+        case 0x1A:
+        case 0x1B:
+            n = func_003B8D70(n, lord, 0x5E);
+            break;
+        default:
+            n = func_003B8D70(n, lord, 0x5F);
+            break;
+        }
+        if ((u8)mood == 0x16)
+            n = func_003B8D70(n, lord, 0x60);
+        else
+            n = func_003B8D70(n, lord, 0x61);
+        kind = 0x7A;
+    }
+    switch (kind) {
+    case 0x64:
+        *(int *)(r + 0x744) = 2;
+        if (is_officer(other)) {
+            next = func_003B8D70(n, func_002F27D0(other), 0x65);
+            n = next;
+            k = (u8)func_003B8440();
+            n = func_003B8D70(n, func_002F27D0(other), k);
+            func_003B8D70(n, func_002F27D0(other), 0x6F);
+        } else {
+            func_003B8D70(n, lord, 0x9B);
+        }
+        break;
+    case 0x70:
+        *(int *)(r + 0x744) = 2;
+        if (is_officer(other)) {
+            n = func_003B8D70(n, func_002F27D0(other), 0x71);
+            k = (u8)func_003B8530();
+            n = func_003B8D70(n, func_002F27D0(other), k);
+            n = func_003B8D70(n, func_002F27D0(other), 0x78);
+            func_003B8D70(n, func_002F27D0(other), 0x79);
+        } else {
+            func_003B8D70(n, lord, 0x9B);
+        }
+        break;
+    case 0x7A:
+        *(int *)(r + 0x744) = 0;
+        n = func_003B8D70(n, lord, 0x7B);
+        n = func_003B8D70(n, lord, (u8)func_003B85C0());
+        func_003B8D70(n, lord, 0x85);
+        break;
+    case 0x86:
+        *(int *)(r + 0x744) = 2;
+        n = func_003B8D70(n, lord, 0x87);
+        n = func_003B8D70(n, lord, (u8)func_003B86B0());
+        func_003B8D70(n, lord, 0x91);
+        break;
+    case 0x92:
+        *(int *)(r + 0x744) = 1;
+        n = func_003B8D70(n, lord, 0x93);
+        n = func_003B8D70(n, lord, func_003B87C0());
+        n = func_003B8D70(n, lord, 0x9A);
+        func_003B8D70(n, lord, 0x9B);
+        break;
     }
 }
 
@@ -2516,7 +2674,7 @@ void func_003BEC80(u8 *c, float *v)
     float q;
 
     d[0] = v[0]; d[1] = v[1]; d[2] = v[2]; d[3] = v[3];
-    q = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    q = 1.0f / SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
     d[0] *= q; d[1] *= q; d[2] *= q; d[3] *= q;
     *(u32 *)(c + 0x13F0) = 0;
     *(u32 *)(c + 0x13F4) = 0;
@@ -2613,7 +2771,7 @@ void func_003BF080(u8 *c)
         u[0] = v[0] * -1.0f;
         u[1] = v[1] * -1.0f;
         u[2] = v[2] * -1.0f;
-        q = 1.0f / sqrtf(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
+        q = 1.0f / SW2E_NZ(sqrtf(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]));
         u[0] *= q;
         u[1] *= q;
         u[2] *= q;
@@ -2633,7 +2791,7 @@ void func_003BF080(u8 *c)
 
         for (k = 0; k < 4; k++)
             d[k] = CN_F(a, 0)[k] - CN_F(b, 0)[k];
-        len = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        len = SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
         inv = 1.0f / len;
         dot = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];      /* (positions, as the original) */
         m = -(inv * (*(float *)(s + 0xC) * dot) + *(float *)(s + 8) * (len - *(float *)(s + 0x10)))
@@ -2680,7 +2838,7 @@ int func_003BF320(u8 *c)
 
             *(u32 *)(e + 0x10) = PS2_ADDR(n);
             any = 1;
-            q = 1.0f / sqrtf(p[0] * p[0] + p[2] * p[2]);
+            q = 1.0f / SW2E_NZ(sqrtf(p[0] * p[0] + p[2] * p[2]));
             nv[0] = p[0] * q;
             nv[1] = 0.0f;
             nv[2] = p[2] * q;

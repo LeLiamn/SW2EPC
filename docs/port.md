@@ -81,6 +81,14 @@ On the PS2 build these are plain casts, so the code CodeWarrior generates does n
    Checking the calls this way found many definitions and calls that were wrong. They are listed
    in "Prototypes checked against the definitions" in [code.md](code.md).
 
+- **PS2 floats have no NaN and no infinity.** `0 / 0` and `1 / 0` give a finite number, so the
+  game normalises zero vectors without a test and gets a zero vector. On the PC the same code gives
+  NaN, which then spreads: soldiers standing exactly on their goal got NaN positions, and later a
+  route search without cells crashed. Wrap a length used as a divisor in `SW2E_NZ(...)`.
+- **`min.s` / `max.s` read as integer code.** Ghidra writes them as
+  `(int)f * (u32)(f < 24.0f) | (u32)(f >= 24.0f) * 0x41c00000`, which is wrong as C (it converts
+  instead of moving the bits). Write `f < 24.0f ? f : 24.0f`.
+
 ## The PC build of the sources
 
 `tools/pc_rewrite.py` copies `src/` to `build/pc/src/` and turns every `extern` declaration of a

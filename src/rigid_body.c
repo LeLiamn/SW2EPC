@@ -104,7 +104,7 @@ static void cross(float *d, const float *a, const float *b)
 /* xyz of `v` over its length, w = 0. */
 static void normalize3(float *d, const float *v)
 {
-    float q = 1.0f / len3(v);
+    float q = 1.0f / SW2E_NZ(len3(v));
     float x = v[0] * q, y = v[1] * q, z = v[2] * q;
 
     d[0] = x;
@@ -373,7 +373,7 @@ void func_002BAE40(float dt, u8 *o)
     q2[1] *= q[1];
     q2[2] *= q[2];
     q2[3] *= q[3];
-    l = sqrtf(q2[3] + (q2[2] + (q2[0] + q2[1])));
+    l = SW2E_NZ(sqrtf(q2[3] + (q2[2] + (q2[0] + q2[1]))));
     vscale(q, q, 1.0f / l);
     func_002BA140((float *)o, (float *)(o + 0x40), STATE(o) + 4);
 }

@@ -25,8 +25,27 @@ void func_002C5020(char *, int, int, int, int, int, float);
 void func_002C98E0(int, int, int, int, int, unsigned char *, int, int, int);
 #define SW2E_OWN_PROTO_func_002AA7B0
 void func_002AA7B0(unsigned char *, int, int, int, int, int, unsigned char *, int, int, int);
+#define SW2E_OWN_PROTO_func_002C4F40
+void func_002C4F40(char *, int, int, int, int, int, float);
+#define TEXT_2C4F40(size, s, x, y, a, b, c) func_002C4F40(s, x, y, a, b, c, size)
+#define SW2E_OWN_PROTO_func_002C5160
+void func_002C5160(char *, int, int, int, int, int, float);
+#define TEXT_2C5160(size, s, x, y, w, a, b, c) func_002C5160(s, x, y, w, a, b, size)
+#define SW2E_OWN_PROTO_func_001A85D0
+void func_001A85D0(int, int, int, int, int, int, int, float, float, float);
+#define GAUGE(v, lo, hi, x, y, z, a, b, c, layer) func_001A85D0(x, y, z, a, b, c, layer, v, lo, hi)
+#define SW2E_OWN_PROTO_func_002AA020
+void func_002AA020(int, char *, int, int, int, int, int, int);
+#define NUMBER_LINE func_002AA020
+#define WORD_LINE(f, n, x, y, w, a, b, c)                                                           \
+    func_002AA020(f, *(char **)&g_0043C120[n], x, y, w, a, b, c)
 #define RGB_ARG(g) (g)
 #else
+#define TEXT_2C4F40 func_002C4F40
+#define TEXT_2C5160 func_002C5160
+#define GAUGE func_001A85D0
+#define NUMBER_LINE(f, s, x, y, w, a, b, c) func_002AA020(f, PS2_ADDR(s), x, y, w, a, b, c)
+#define WORD_LINE(f, n, x, y, w, a, b, c) func_002AA020(f, *(int *)&g_0043C120[n], x, y, w, a, b, c)
 #define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(f1, f2, p, id, pos, rgba, a, b)
 #define TEXT_2C5020(size, s, x, y, a, b, c) func_002C5020(size, s, x, y, a, b, c)
 #define RGB_ARG(g) ((int)PS2_ADDR(g))
@@ -46,33 +65,6 @@ void func_002A85F0(int unused, int x, int y, int z, int layer, int alpha);
 void func_002AB0E0(u32 faces, u32 f, u32 unused, int x, int y, int w, int h, u8 *rec, int mode,
                    int layer);
 void func_002ABB40(int x, int y, int w, int h, int officer, int layer);
-
-#define G_MOVING (*(u32 *)PS2_PTR(0x00780490))        /* some shop slide still moving */
-#define FONT(o) (*(u32 *)PS2_PTR(0x0056CCA4 + (o)))    /* font settings */
-#define STR(k) ((int)*(u32 *)PS2_PTR(0x0043C120 + (k) * 4))
-
-/* Steps the shop slide at `at`, putting its rectangle in `r`, and keeps the "moving" flag. */
-static void shop_slide(u32 at, short *r)
-{
-    u8 alpha;
-    int done = func_001AE550(1.0f, PS2_PTR(at), r, &alpha, 0);
-
-    G_MOVING = (done == 0 || G_MOVING != 0);
-}
-
-static void font_colour(u32 c)
-{
-    FONT(0x00) = c;
-    FONT(0x04) = c;
-    FONT(0x08) = c;
-    FONT(0x0C) = c;
-}
-
-static void font_size(float s)
-{
-    *(float *)PS2_PTR(0x0056CCC0) = s;
-    *(float *)PS2_PTR(0x0056CCC4) = s;
-}
 
 /* 0x002A6A00, 0x31C bytes. Plays voice `voice` of unit `unit` (< 0x7A), stopping its previous
  * one. Players' voices 5 and 6 are played twice, 150 units left and right of the unit across the
@@ -143,7 +135,7 @@ void func_002A6A00(u8 unit, int voice)
                 side[0] = a[1] * b[2] - b[1] * a[2];
                 side[1] = a[2] * b[0] - b[2] * a[0];
                 side[2] = a[0] * b[1] - b[0] * a[1];
-                inv = 1.0f / sqrtf(side[0] * side[0] + side[1] * side[1] + side[2] * side[2]);
+                inv = 1.0f / SW2E_NZ(sqrtf(side[0] * side[0] + side[1] * side[1] + side[2] * side[2]));
                 side[0] *= inv * 150.0f;
                 side[1] *= inv * 150.0f;
                 side[2] *= inv * 150.0f;
@@ -448,26 +440,31 @@ void func_002AB0E0(u32 faces, u32 f, u32 unused, int x, int y, int w, int h, u8 
         func_001ABE40((unsigned char *)PS2_PTR(f), 0x11, x + 0xE2, y - 5, 0, 0x20, 0x20, 0x80, layer, 0);
 }
 
-/* 0x002ABB40, 0x48C bytes. Draws the card of `officer` for hire: box, portrait, frame, name
+extern char g_004412C8[];                /* the level's format */
+extern char g_004412D0[];                /* the experience's */
+
+/* 0x002ABB40, 0x48C bytes, matching. Draws the card of `officer` for hire: box, portrait, frame, name
  * (smaller when the name is long), kind marks, 9 = the level line with its level and the
  * experience gauge, then the 8 stat lines with gauges and values. */
 void func_002ABB40(int x, int y, int w, int h, int officer, int layer)
 {
     char text[128];
-    int i, colour, top;
+    int i;
+    int colour;
+    int bar;
 
     func_002C7310(x, y, 0, w, h, 0x80, layer);
     func_00382690(x + 8, y, 0, 0x3C, 0x44, layer, officer);
     func_002AB450(x + 0x34, y + 0x34, officer, layer);
-    if (func_002A85C0(officer) < 5) {
-        font_colour(6);
-        font_size(20.0f);
+    if ((int)func_002A85C0(officer) >= 5) {
+        TEXT_2C5160(20.0f, func_002A85D0(officer), x + 0x48, y + 0x16, 0x8A, layer, 0, 0);
+    } else {
+        FONT_COLOUR_T(6);
+        FONT_SIZE_T(20.0f);
         func_00146B40((const unsigned char *)func_002A85D0(officer), x + 0x48, y + 0x16, 0x8A,
                       0x14, layer, 0);
-        font_size(16.0f);
-        font_colour(5);
-    } else {
-        func_002C5160(20.0f, func_002A85D0(officer), x + 0x48, y + 0x16, 0x8A, layer, 0, 0);
+        FONT_SIZE_T(16.0f);
+        FONT_COLOUR_T(5);
     }
     func_003B4FE0(func_0030AAD0(func_002F5890(officer)), x + 0x48, y + 0x2C, 0, layer);
     func_003B5070(func_002F4660(officer), x + 0x62, y + 0x2C, 0, layer);
@@ -477,77 +474,23 @@ void func_002ABB40(int x, int y, int w, int h, int officer, int layer)
         func_003B5240(x + 0x7C, y + 0x2C, 0, layer);
     if (func_002F59A0(officer) != 0)
         func_003B52A0(x + 0x96, y + 0x2C, 0, layer);
-
     func_002D67E0(9, x + 0x10, y + 0x42, 0, layer, 0x80);
     colour = func_002ABA70(officer, 9) != 0 ? 1 : 6;
-    func_001204B0(text, (const char *)PS2_PTR(0x004412C8), func_002AB820(officer, 9) + 1);
-    func_002C4F40(16.0f, text, x + 0x4C, y + 0x42, layer, 0, colour);
+    func_001204B0(text, g_004412C8, func_002AB820(officer, 9) + 1);
+    TEXT_2C4F40(16.0f, text, x + 0x4C, y + 0x42, layer, 0, colour);
     func_003B55A0(x + 0x10, y + 0x54, 0, layer);
-    func_001204B0(text, (const char *)PS2_PTR(0x004412D0), func_002F3770(officer),
-                  func_002F38F0(officer));
-    func_002C4F40(16.0f, text, x + 0x4C, y + 0x54, layer, 0, 6);
-    func_001A85D0((float)func_002F3770(officer) / 10000.0f, 0.0f, 1.0f, x + 0x4C, y + 0x66, 0, 3,
+    func_001204B0(text, g_004412D0, func_002F3770(officer), func_002F38F0(officer));
+    TEXT_2C4F40(16.0f, text, x + 0x4C, y + 0x54, layer, 0, 6);
+    GAUGE((float)func_002F3770(officer) / 10000.0f, 0.0f, 1.0f, x + 0x4C, y + 0x66, 0, 3,
                   0, 0x50, 1);
-
-    for (i = 0, top = y + 0x76; i < 8; i++, top += 0x12) {
-        int bar;
-
-        func_002D67E0(i, x + 0x10, top, 0, layer, 0x80);
-        bar = i + 6;
-        if (bar > 10)
-            bar = 10;
-        func_001A85D0(func_002AB900(officer, i), 0.0f, 1.0f, x + 0x4C, top + 4, 0, bar, 0, 0x50,
-                      layer);
+    for (i = 0; i < 8; i++) {
+        func_002D67E0(i, x + 0x10, y + 0x76 + i * 0x12, 0, layer, 0x80);
+        bar = i + 6 > 10 ? 10 : i + 6;
+        GAUGE(func_002AB900(officer, i), 0.0f, 1.0f, x + 0x4C, y + 0x7A + i * 0x12, 0, bar, 0,
+                      0x50, layer);
         colour = func_002ABA70(officer, i) != 0 ? 1 : 6;
-        func_001204B0(text, (const char *)PS2_PTR(0x00441230), func_002AB820(officer, i));
-        TEXT_2C5020(14.0f, text, x + 0xC9, top + 2, layer, 0, colour);
-    }
-}
-
-/* 0x002AC7F0, 0x434 bytes. Draws the mount shop page: window, its title (by the selected
- * mount's kind) or "no mounts left", the `count` mount rows of `list` (12-byte records, +4 id;
- * 0x10 = a "back" row, below = mounts), then the selected mount's card or the empty card. `f` is
- * the shop pack, `f2` the portraits, `f3` another pack (PS2 addresses). */
-void func_002AC7F0(u32 f, u32 f2, u32 f3, void *list, u8 count, u8 sel)
-{
-    u8 *l = (u8 *)list;
-    short r[4];
-    u32 i;
-
-    G_MOVING = G_MOVING != 0;
-    func_002A9610(f, 9, 0x4C, 0x60, 0x60, 0x80, 0);
-    if (count != 0) {
-        u8 *mount = (u8 *)func_0029FD90(l[sel * 12 + 4]);
-
-        func_002A9EC0(f, STR(*(int *)PS2_PTR(0x00411ED0 + mount[6] * 4)), 0x58, 0x7E, 0, 0x80,
-                      0);
-    } else {
-        func_002A9EC0(f, *(int *)PS2_PTR(0x0043C480), 0x58, 0x7E, 0, 0x80, 0);
-    }
-    if (count == 0) {
-        shop_slide(0x00780338, r);
-        func_002AAC50((unsigned char *)PS2_PTR(f), r[0], r[1], r[2], r[3], sel == 0, 0);
-        shop_slide(0x007803D8, r);
-        func_002AAD40((unsigned char *)PS2_PTR(f), r[0], r[1], r[2], r[3], 0);
-        return;
-    }
-    for (i = 0; (int)i < count; i++) {
-        u8 *rec = l + i * 12;
-
-        shop_slide(0x007802A0 + 0x98 + i * 0x14, r);
-        if (rec[4] == 0x10)
-            func_002AAC50((unsigned char *)PS2_PTR(f), r[0], r[1], r[2], r[3], i == sel, 0);
-        else if (rec[4] < 0x10)
-            func_002AB0E0(f2, f, f3, r[0], r[1], r[2], r[3], rec, i == sel, 0);
-    }
-    shop_slide(0x007803D8, r);
-    if (l[sel * 12 + 4] < 0x10) {
-        u8 id = l[sel * 12 + 4];
-
-        func_002D07E0(f3, f2, 0, r[0], r[1], 0, id, 0,
-                      (unsigned int *)func_0029FD90(id), 0);
-    } else {
-        func_002AAD40((unsigned char *)PS2_PTR(f), r[0], r[1], 0xC4, 0xBC, 0);
+        func_001204B0(text, g_00441230_t, func_002AB820(officer, i));
+        TEXT_2C5020(14.0f, text, x + 0xC9, y + 0x78 + i * 0x12, layer, 0, colour);
     }
 }
 
@@ -572,7 +515,80 @@ static inline void slide_step(u8 *s, short *r, u8 *alpha)
     g_00780490[0] = any;
 }
 
-/* 0x002ACC30, 0x284 bytes. Draws a weapon choice page of the shop: window, title by the selected
+/* The same as a macro (the original's loops have it so). */
+#define SLIDE_STEP(s, r, alpha)                                                                     \
+    {                                                                                               \
+        int moving = !func_001AE550(1.0f, s, r, alpha, 0);                                          \
+                                                                                                    \
+        g_00780490[0] = moving || g_00780490[0];                                                    \
+    }
+
+extern u8 g_00411ED0[];                  /* the mount kinds' title string numbers */
+extern u8 g_00780338[];                  /* the slide of an empty list's row */
+/* String `n` of the shop's table as the text drawers take it. */
+#define TITLE_WORD(n) (*(int *)&g_0043C120[n])
+
+/* A mount row of the shop. */
+typedef struct {
+    u8 pad_0[4];
+    u8 id;                               /* +4, 0x10 = the "back" row */
+    u8 pad_5[7];
+} MountRow;
+
+/* An officer row of the shop. */
+typedef struct {
+    int k;
+    int officer;                         /* +4, 0x19F = the "back" row */
+    int c;
+} OfficerRow;
+
+/* 0x002AC7F0, 0x434 bytes, matching. Draws the mount shop page: window, its title (by the selected
+ * mount's kind) or "no mounts left", the `count` mount rows of `list` (12-byte records, +4 id;
+ * 0x10 = a "back" row, below = mounts), then the selected mount's card or the empty card. `f` is
+ * the shop pack, `f2` the portraits, `f3` another pack (PS2 addresses). */
+void func_002AC7F0(u32 f, u32 f2, u32 f3, MountRow *l, u8 count, u8 sel)
+{
+    KindTitles titles = *(KindTitles *)g_00411ED0;
+    short r[4];
+    u8 alpha;
+    int i;
+
+    g_00780490[0] = g_00780490[0] != 0;
+    func_002A9610(f, 9, 0x4C, 0x60, 0x60, 0x80, 0);
+    if (count > 0) {
+        u8 *mount = (u8 *)func_0029FD90(l[sel].id);
+
+        func_002A9EC0(f, TITLE_WORD(titles.k[mount[6]]), 0x58, 0x7E, 0, 0x80, 0);
+    } else {
+        func_002A9EC0(f, TITLE_WORD(0xD8), 0x58, 0x7E, 0, 0x80, 0);
+    }
+    if (count == 0) {
+        int on = sel == 0;
+
+        SLIDE_STEP(g_00780338, r, &alpha)
+        func_002AAC50((u8 *)PS2_PTR(f), r[0], r[1], r[2], r[3], on, 0);
+        SLIDE_STEP(g_007803D8, r, &alpha)
+        func_002AAD40((u8 *)PS2_PTR(f), r[0], r[1], r[2], r[3], 0);
+        return;
+    }
+    for (i = 0; i < count; i++) {
+        int on = i == sel;
+
+        SLIDE_STEP(g_007802A0 + i * 0x14 + 0x98, r, &alpha)
+        if (l[i].id == 0x10)
+            func_002AAC50((u8 *)PS2_PTR(f), r[0], r[1], r[2], r[3], on, 0);
+        else if (l[i].id < 0x10)
+            func_002AB0E0(f2, f, f3, r[0], r[1], r[2], r[3], (u8 *)&l[i], on, 0);
+    }
+    SLIDE_STEP(g_007803D8, r, &alpha)
+    if (l[sel].id < 0x10)
+        func_002D07E0(f3, f2, 0, r[0], r[1], 0, l[sel].id, 0,
+                      (unsigned int *)func_0029FD90(l[sel].id), 0);
+    else
+        func_002AAD40((u8 *)PS2_PTR(f), r[0], r[1], 0xC4, 0xBC, 0);
+}
+
+/* 0x002ACC30, 0x284 bytes, matching. Draws a weapon choice page of the shop: window, title by the selected
  * weapon's kind, the list->[4] (1-4) weapon rows (ids list[0..3], 4 or more = none) and the
  * selected weapon's card. `unused` is not read. */
 void func_002ACC30(u32 f, u32 f2, u32 f3, u8 sel, void *list, int unused)
@@ -600,14 +616,14 @@ void func_002ACC30(u32 f, u32 f2, u32 f3, u8 sel, void *list, int unused)
     for (i = 0; i < l[4]; i++) {
         on = i == sel;
         row = l + i;
-        slide_step(g_007802A0 + i * 0x14 + 0x98, r, &alpha);
+        SLIDE_STEP(g_007802A0 + i * 0x14 + 0x98, r, &alpha)
         func_002AAE10(f3, r[0], r[1], r[2], r[3], *row, on, 0);
     }
     slide_step(g_007803D8, r, &alpha);
     func_002D07E0(f2, f3, 0, r[0], r[1], 0, l[sel], 1, (unsigned int *)weapon, 0);
 }
 
-/* 0x002ACEC0, 0x1EC bytes. Draws a weapon list without the window: the list->[4] rows (marking
+/* 0x002ACEC0, 0x1EC bytes, matching. Draws a weapon list without the window: the list->[4] rows (marking
  * the one equal to list[5 + `cur`] and the selected one) and the selected weapon's card. */
 void func_002ACEC0(u32 f, u32 f2, u32 f3, u8 sel, void *list, int cur)
 {
@@ -623,58 +639,59 @@ void func_002ACEC0(u32 f, u32 f2, u32 f3, u8 sel, void *list, int cur)
     for (i = 0; i < l[4]; i++) {
         on = i == sel;
         mine = l[5 + cur] == l[i];
-        slide_step(g_007802A0 + i * 0x14 + 0x98, r, &alpha);
+        SLIDE_STEP(g_007802A0 + i * 0x14 + 0x98, r, &alpha)
         func_002D0540(f2, f3, 0, r[0], r[1], 0, r[2], r[3], 0x80, 0, l[i], mine, on, 1);
     }
     slide_step(g_007803D8, r, &alpha);
     func_002D07E0(f2, f3, 0, r[0], r[1], 0, l[sel], 1, (unsigned int *)weapon, 0);
 }
 
-/* 0x002AD0B0, 0x40C bytes. Draws the officer hire page: window, "you may hire N more officers"
+/* 0x002AD0B0, 0x40C bytes, matching. Draws the officer hire page: window, "you may hire N more officers"
  * (or "none available"), a scroll bar past 8, up to 8 rows of `list` (12-byte records, +4
  * officer; 0x19F = a "back" row) starting at `cur` - `sel`, then the officer card of `cur` or
  * the empty card. `b` and `c` are not read. */
 void func_002AD0B0(u32 f, int b, u32 c, void *list, u8 count, u8 sel, u8 cur)
 {
-    u8 *l = (u8 *)list;
+    OfficerRow *l = (OfficerRow *)list;
     char text[128];
     short r[4];
-    int shown = count > 8 ? 8 : count;
-    int i, first;
+    u8 alpha;
+    u8 shown = count > 8 ? 8 : count;
+    int i;
 
-    G_MOVING = 0;
+    g_00780490[0] = 0;
     func_002A9610(f, 9, 0x4C, 0x60, 0x60, 0x80, 0);
-    if (count == 0) {
-        func_002AA020(f, *(int *)PS2_PTR(0x0043C47C), 0x58, 0x94, 0xA0, 0, 0x80, 0);
+    if (count <= 0) {
+        WORD_LINE(f, 0xD7, 0x58, 0x94, 0xA0, 0, 0x80, 0);
     } else {
-        func_001204B0(text, (const char *)PS2_PTR(*(u32 *)PS2_PTR(0x0043C41C)), count);
-        func_002AA020(f, PS2_ADDR(text), 0x58, 0x94, 0xA0, 0, 0x80, 0);
+        func_001204B0(text, (const char *)PS2_PTR(g_0043C120[0xBF]), count);
+        NUMBER_LINE(f, text, 0x58, 0x94, 0xA0, 0, 0x80, 0);
     }
     if (count == 0) {
-        shop_slide(0x00780338, r);
-        func_002AAC50((unsigned char *)PS2_PTR(f), r[0], r[1], r[2], r[3], sel == 0, 0);
-        shop_slide(0x007803D8, r);
-        func_002AAD40((unsigned char *)PS2_PTR(f), r[0], r[1], r[2], r[3], 0);
+        int on = sel == 0;
+
+        SLIDE_STEP(g_00780338, r, &alpha)
+        func_002AAC50((u8 *)PS2_PTR(f), r[0], r[1], r[2], r[3], on, 0);
+        SLIDE_STEP(g_007803D8, r, &alpha)
+        func_002AAD40((u8 *)PS2_PTR(f), r[0], r[1], r[2], r[3], 0);
         return;
     }
     if (count > 8)
         func_001A3460(0x102, 0x7E, 0, 0x10, 0xBE, 0x80, count, 8, cur - sel, 0);
-    first = cur - sel;
     for (i = 0; i < shown; i++) {
-        u8 *rec = l + (first + i) * 12;
-        int id = *(int *)(rec + 4);
+        int on = i == sel;
 
-        shop_slide(0x007802A0 + 0x98 + i * 0x14, r);
-        if (id == 0x19F)
-            func_002AAC50((unsigned char *)PS2_PTR(f), r[0], r[1], r[2], r[3], i == sel, 0);
-        else if (id < 0x19F)
-            func_002AB4E0(f, r[0], r[1], r[2], r[3], (int *)rec, i == sel, 0);
+        SLIDE_STEP(g_007802A0 + i * 0x14 + 0x98, r, &alpha)
+        if (l[cur - sel + i].officer == 0x19F)
+            func_002AAC50((u8 *)PS2_PTR(f), r[0], r[1], r[2], r[3], on, 0);
+        else if (l[cur - sel + i].officer < 0x19F)
+            func_002AB4E0(f, r[0], r[1], r[2], r[3], (int *)&l[cur - sel + i], on, 0);
     }
-    shop_slide(0x007803D8, r);
-    if (*(int *)(l + cur * 12 + 4) < 0x19F)
-        func_002ABB40(r[0], r[1], r[2], r[3], *(int *)(l + cur * 12 + 4), 0);
+    SLIDE_STEP(g_007803D8, r, &alpha)
+    if (l[cur].officer < 0x19F)
+        func_002ABB40(r[0], r[1], r[2], r[3], l[cur].officer, 0);
     else
-        func_002AAD40((unsigned char *)PS2_PTR(f), r[0], r[1], r[2], r[3], 0);
+        func_002AAD40((u8 *)PS2_PTR(f), r[0], r[1], r[2], r[3], 0);
 }
 
 /* 0x002AE2A0, 0x310 bytes. Adds the draw packet of map object effect `slot` (+0x10 load args,

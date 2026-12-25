@@ -1443,8 +1443,7 @@ float func_0020A2F0(int param_1)
       if (bVar3) {
         if ((*(u8 *)((u8 *)PS2_PTR(iVar10) + 100) & 4) == 0) {
           fVar12 = (float)func_0020A060((u8 *)PS2_PTR(iVar10), (float *)PS2_PTR(param_1));
-          fVar13 = (float)((int)fVar13 * (u32)(fVar13 < fVar12) |
-                          (int)fVar12 * (u32)(fVar13 >= fVar12));
+          fVar13 = (fVar13 < fVar12 ? fVar13 : fVar12);
         }
         else {
           pfVar11 = (float *)PS2_PTR(param_1);
@@ -1467,8 +1466,7 @@ float func_0020A2F0(int param_1)
           else {
             fVar12 = 0.0f;
           }
-          fVar13 = (float)((int)fVar13 * (u32)(fVar13 < fVar12) |
-                          (int)fVar12 * (u32)(fVar13 >= fVar12));
+          fVar13 = (fVar13 < fVar12 ? fVar13 : fVar12);
         }
       }
     }

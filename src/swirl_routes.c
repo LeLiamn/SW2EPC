@@ -611,6 +611,10 @@ static void func_0022A000(u32 *o, int v)
 {
     o[0] = v;
     o[2] = 0;
+#ifdef SW2E_PC
+    o[1] = 0;                                /* (not set by the original: with no cell record its list
+                                              * starts at whatever the stack holds) */
+#endif
 }
 
 /* 0x0022A1F0, 0x10 bytes, matching. Sets link `o` (+4 from node, +8 to node, +0xC direction). */

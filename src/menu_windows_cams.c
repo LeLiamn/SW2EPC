@@ -393,7 +393,7 @@ void func_0029E070(u8 *cam, float *move)
     axis[0] = dir[1] * up[2] - up[1] * dir[2];
     axis[1] = dir[2] * up[0] - up[2] * dir[0];
     axis[2] = dir[0] * up[1] - up[0] * dir[1];
-    q = 1.0f / sqrtf(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
+    q = 1.0f / SW2E_NZ(sqrtf(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]));
     axis[0] *= q;
     axis[1] *= q;
     axis[2] *= q;

@@ -848,7 +848,7 @@ static void light_mix(float *dir, float *col, float *b[2], float *a[2])
         dir[i] = b[0][i] * w + b[1][i] * (1.0f - w);
     if (!(0.0001f <= dir[1]))
         dir[1] = 0.0001f;
-    q = 1.0f / sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    q = 1.0f / SW2E_NZ(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]));
     for (i = 0; i < 3; i++)
         dir[i] = dir[i] * q;
     dir[3] = 0.0f;

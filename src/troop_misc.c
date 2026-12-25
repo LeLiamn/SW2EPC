@@ -312,7 +312,7 @@ int func_001F3FC0(float r, float *a, float *b, int mode)
         for (c = 0; c < 4; c++)
             dir[c] = next[c] - cur[c];
         RAY_F(0) = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
-        q = 1.0f / sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+        q = 1.0f / SW2E_NZ(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]));
         u[0] = dir[0] * q;
         u[1] = dir[1] * q;
         u[2] = dir[2] * q;
@@ -345,7 +345,7 @@ void func_001F3930(u8 *r)
     for (c = 0; c < 4; c++)
         dir[c] = b[c] - a[c];
     RAY_F(0) = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
-    q = 1.0f / sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    q = 1.0f / SW2E_NZ(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]));
     for (c = 0; c < 3; c++)
         u[c] = dir[c] * q;
     u[3] = 0.0f;
@@ -380,7 +380,7 @@ void func_001F3930(u8 *r)
         for (c = 0; c < 4; c++)
             dir[c] = next[c] - cur[c];
         RAY_F(0) = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
-        q = 1.0f / sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+        q = 1.0f / SW2E_NZ(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]));
         for (c = 0; c < 3; c++)
             u[c] = dir[c] * q;
         u[3] = 0.0f;
@@ -425,7 +425,7 @@ static float sight_step(u8 *r)
     for (c = 0; c < 4; c++)
         dir[c] = b[c] - a[c];
     RAY_F(0) = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
-    q = 1.0f / sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    q = 1.0f / SW2E_NZ(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]));
     for (c = 0; c < 3; c++)
         u[c] = dir[c] * q;
     u[3] = 0.0f;

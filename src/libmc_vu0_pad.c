@@ -615,7 +615,7 @@ void func_00142BF8(float *v0, const float *v1, const float *v2)
 void func_00142C40(float *v0, const float *v1)
 {
     float x = v1[0], y = v1[1], z = v1[2];
-    float q = 1.0f / sqrtf(x * x + y * y + z * z);
+    float q = 1.0f / SW2E_NZ(sqrtf(x * x + y * y + z * z));
 
     v0[0] = x * q;
     v0[1] = y * q;

@@ -503,7 +503,7 @@ void func_00243F10(u8 *u, int idx)
 
     for (i = 0; i < 4; i++)
         dir[i] = target[i] - start[i];
-    inv = 1.0f / sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    inv = 1.0f / SW2E_NZ(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]));
     dir[0] = dir[0] * inv;
     dir[1] = dir[1] * inv;
     dir[2] = dir[2] * inv;
@@ -757,7 +757,7 @@ void func_002468A0(u8 *rec)
 
     for (i = 0; i < 4; i++)
         d[i] = eye[i] - row3[i];
-    inv = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    inv = 1.0f / SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
     d[0] = d[0] * inv;
     d[1] = d[1] * inv;
     d[2] = d[2] * inv;

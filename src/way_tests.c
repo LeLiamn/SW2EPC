@@ -44,7 +44,7 @@ static float ray_step(const float *a, const float *b)
     for (c = 0; c < 4; c++)
         dir[c] = b[c] - a[c];
     RAY_F(0) = len3(dir);
-    q = 1.0f / len3(dir);
+    q = 1.0f / SW2E_NZ(len3(dir));
     for (c = 0; c < 3; c++)
         u[c] = dir[c] * q;
     u[3] = 0.0f;
@@ -337,7 +337,7 @@ int func_001F34F0(u8 *obj, u8 *u, u8 *atk)
                 dir[c] = to[c] - from[c];
             RAY_F(0) = len3(dir);
             if (RAY_F(0) >= 0.1f) {
-                q = 1.0f / len3(dir);
+                q = 1.0f / SW2E_NZ(len3(dir));
                 for (c = 0; c < 3; c++)
                     un[c] = dir[c] * q;
                 un[3] = 0.0f;

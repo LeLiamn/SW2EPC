@@ -30,77 +30,117 @@ void func_00210580(int p, int a, int frame);
 void func_002102C0(float r, int p, float *pos);
 void func_0020FFC0(int p, int frame);
 
-/* 0x00213B40, 0x3F8 bytes. Sets player p's mini-map up for stage `stage`: flags (+0x283: bit 3 for
+typedef struct { u8 f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1; } MapFlags;
+
+/* A player's mini-map: the fields used here. */
+typedef struct {
+    u8 unknown_0[8];
+    ps2ptr packet[2];                       /* +8 */
+    u8 unknown_10[0x230];
+    float scale, step;                      /* +0x240, +0x244 */
+    float w, h;                             /* +0x248: the map size */
+    float x, z;                             /* +0x250: the frame */
+    float mid_x, mid_z;                     /* +0x258: the map's middle */
+    int unknown_260, unknown_264;
+    u8 unknown_268[0x10];
+    u8 unknown_278, unknown_279, unknown_27A, unknown_27B, unknown_27C, unknown_27D, unknown_27E[2];
+    u8 unknown_280, unknown_281, unknown_282;
+    MapFlags flags;                         /* +0x283 */
+    u8 unknown_284[0xC];
+} MiniMap;
+typedef struct {
+    int unknown_0;
+    ps2ptr stages;                          /* the stage records, 100 bytes each */
+    int unknown_8[2];
+} StageData;
+extern StageData g_005BA690;
+extern MiniMap g_0073DA20[2];
+extern int g_00669DB8[];                    /* (settings) the game mode; 2, 3: special views */
+extern u32 g_00669F60[];                    /* (settings) bit 1: scaled mini-map */
+
+/* The special views: far (flag 6) or near (flag 7). */
+static inline void map_view(MapFlags *f, int a, int b)
+{
+    f->f6 = a;
+    f->f7 = b;
+}
+
+/* The frame's place: at the right, the second player's lower. */
+static inline void map_place(MiniMap *m, int p)
+{
+    m->step = m->scale / 500.0f;
+    m->x = 496.0f - m->w * m->scale * 0.5f - m->w * m->scale * 0.5f;
+    m->z = 52.0f + m->h * m->scale * 0.5f + m->h * m->scale * 0.5f;
+    if (p == 1)
+        m->z += 192.0f;
+}
+
+/* 0x00213B40, 0x3F8 bytes, matching. Sets player p's mini-map up for stage `stage`: flags (+0x283: bit 3 for
  * stage kind 0x0F, the view mode 2 / 3 of the settings), scale (+0x240: 1, func_00210E50 with the
  * setting, 2.4 / 10 in the special modes), the frame position from the map size (+0x248 / +0x24C)
  * at the right (496) and top (52; the second player's 192 lower), two 0xC220-byte buffers (+8,
  * +0xC), then its parts (func_002129B0 ... func_00210580). */
 void func_00213B40(int p, int stage)
 {
-    u8 *f = MM(p) + 0x283;
-    float h;
+    MiniMap *m = &g_0073DA20[p];
+    MapFlags *f, *g;
+    u8 *rec;
     int i;
 
-    if (SETTING_MODE == 2)
+    if (g_00669DB8[0] == 2)
         stage = 0x54;
-    else if (SETTING_MODE == 3)
+    else if (g_00669DB8[0] == 3)
         stage = 0x55;
-    *f = *f & 0xF7;
-    if (*(u8 *)PS2_PTR(STAGE_DATA + stage * 100) == 0x0F)
-        *f = (*f & 0xF7) | 8;
-    if ((SETTING_FLAGS & 2) == 0)
-        MMF(p, 0x240) = 1.0f;
+    rec = (u8 *)PS2_PTR(g_005BA690.stages) + stage * 100;
+    f = &m->flags;
+    m->flags.f3 = 0;
+    if (*rec == 0x0F)
+        f->f3 = 1;
+    if (g_00669F60[0] & 2)
+        m->scale = func_00210E50();
     else
-        MMF(p, 0x240) = func_00210E50();
-    *f = *f & 0xEF;
-    *f = *f & 0xFD;
-    if ((*f & 2) == 0)
-        *f = *f & 0xFE;
-    *f = *f & 0xBF;
-    *f = *f & 0x7F;
-    *f = *f & 0xDF;
-    if (SETTING_MODE == 2) {
-        *f = (*f & 0xBF) | 0x40;
-        *f = *f & 0x7F;
-        MMF(p, 0x240) = 2.4f;
-    } else if (SETTING_MODE == 3) {
-        *f = *f & 0xBF;
-        *f = (*f & 0x7F) | 0x80;
-        if ((*f & 2) == 0)
-            *f = (*f & 0xFE) | 1;
-        MMF(p, 0x240) = 10.0f;
+        m->scale = 1.0f;
+    g = &m->flags;
+    m->flags.f4 = 0;
+    m->flags.f1 = 0;
+    if (m->flags.f1 == 0)
+        f->f0 = 0;
+    map_view(g, 0, 0);
+    g->f5 = 0;
+    if (g_00669DB8[0] == 2) {
+        map_view(g, 1, 0);
+        m->scale = 2.4f;
+    } else if (g_00669DB8[0] == 3) {
+        map_view(g, 0, 1);
+        if (g->f1 == 0)
+            f->f0 = 1;
+        m->scale = 10.0f;
     }
-    MMF(p, 0x244) = MMF(p, 0x240) / 500.0f;
-    h = MMF(p, 0x248) * MMF(p, 0x240) * 0.5f;
-    MMF(p, 0x250) = (496.0f - h) - h;
-    h = MMF(p, 0x24C) * MMF(p, 0x240) * 0.5f;
-    MMF(p, 0x254) = h + 52.0f + h;
-    if (p == 1)
-        MMF(1, 0x254) = MMF(1, 0x254) + 192.0f;
-    MMF(p, 0x258) = MMF(p, 0x248) * 500.0f * 0.5f;
-    MMF(p, 0x25C) = MMF(p, 0x24C) * 500.0f * 0.5f;
-    MM32(p, 0x260) = 0;
-    MM32(p, 0x264) = 0;
-    MM8(p, 0x278) = 0;
-    MM8(p, 0x279) = 0;
-    MM8(p, 0x27A) = 0;
-    MM8(p, 0x27B) = 0;
-    MM8(p, 0x27C) = 0;
-    MM8(p, 0x27D) = 0;
-    MM8(p, 0x280) = 0;
-    MM8(p, 0x281) = 0;
-    MM8(p, 0x282) = 0;
+    map_place(m, p);
+    m->mid_x = m->w * 500.0f * 0.5f;
+    m->mid_z = m->h * 500.0f * 0.5f;
+    m->unknown_260 = 0;
+    m->unknown_264 = 0;
+    m->unknown_278 = 0;
+    m->unknown_279 = 0;
+    m->unknown_27A = 0;
+    m->unknown_27B = 0;
+    m->unknown_27C = 0;
+    m->unknown_27D = 0;
+    m->unknown_280 = 0;
+    m->unknown_281 = 0;
+    m->unknown_282 = 0;
     for (i = 0; i < 2; i++)
-        MM32(p, 8 + i * 4) = (int)PS2_ADDR(func_00102DB0(0x10, 0xC220));
+        m->packet[i] = PS2_ADDR(func_00102DB0(0x10, 0xC220));
     func_002129B0(p);
     func_00212C00(p);
     func_00212910(p);
     func_002136F0(p);
-    func_00210ED0(p, (*f & 1) != 0);
-    func_00210580(p, (*f & 1) != 0, SP_FRAME ^ 1);
-    *f = *f & 0xDF;
-    if ((u32)(SETTING_MODE - 2) < 2)
-        *f = (*f & 0xFD) | 2;
+    func_00210ED0(p, f->f0 != 0);
+    func_00210580(p, f->f0 != 0, SP_FRAME ^ 1);
+    f->f5 = 0;
+    if ((u32)(g_00669DB8[0] - 2) < 2)
+        f->f1 = 1;
 }
 
 typedef unsigned long long u64;

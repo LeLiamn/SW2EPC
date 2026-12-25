@@ -52,7 +52,7 @@ void func_002E84B0(float *p, u8 *pk)
         e[10] = (float)rnd() * 0.00015259022f - 5.0f;
         e[9] = 50.0f;
         e[0xB] = 0.0f;
-        q = 1.0f / sqrtf(e[8] * e[8] + e[9] * e[9] + e[10] * e[10]);
+        q = 1.0f / SW2E_NZ(sqrtf(e[8] * e[8] + e[9] * e[9] + e[10] * e[10]));
         for (c = 0; c < 4; c++)
             e[8 + c] = e[8 + c] * q;
         e[9] = 1.0f;
@@ -154,7 +154,7 @@ void func_002E8980(float k)
         else
             ground = *(float *)(func_001D7740(v) + 4);
         d[1] = 0.0f;
-        q = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        q = 1.0f / SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
         for (j = 0; j < 4; j++)
             c[j] = d[j] * q * 1000.0f + ((float *)(view + 0x1C0))[j];
         for (i = 0; i < 0x78; i++, e += 0x10) {
@@ -288,7 +288,7 @@ void func_00216DF0(void)
         } else if (func_002E6A50() != 0) {
             func_002E6A60(0);
         }
-        q = 1.0f / sqrtf(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]);
+        q = 1.0f / SW2E_NZ(sqrtf(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]));
         for (c = 0; c < 4; c++)
             w[c] = w[c] * q * 3800.0f;
     }
@@ -362,7 +362,7 @@ static float wrap_pi(float a)
 /* Normalises `v`'s x, y and z; w = 0. */
 static void unit3(float *v)
 {
-    float q = 1.0f / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    float q = 1.0f / SW2E_NZ(sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
 
     v[0] *= q;
     v[1] *= q;
@@ -1050,7 +1050,7 @@ static void fp_ad(unsigned long long v, unsigned long long r)
 /* `v` scaled to length 1 (w 0). */
 static void fp_unit(float *o, const float *v)
 {
-    float q = 1.0f / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    float q = 1.0f / SW2E_NZ(sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
 
     o[0] = v[0] * q;
     o[1] = v[1] * q;

@@ -78,6 +78,7 @@ typedef struct {
     int w, h;                /* +0x14 */
     int layer;               /* +0x1C */
     u8 colour[4][4];         /* +0x20 RGBA for each corner */
+    int drawn;               /* +0x30 characters drawn so far */
 } Glyph;
 
 /* The text state (0x0056CCA0). */
@@ -363,129 +364,137 @@ void func_00145FF0(Glyph *g)
     }
 }
 
-/* Sets a glyph's four corners from the state's colours. */
-static inline void glyph_colours(Glyph *g)
-{
-    int i;
-
-    for (i = 0; i < 4; i++) {
-        g->colour[i][0] = g_004248F0[g_0056CCA0.colour[i]][0];
-        g->colour[i][1] = g_004248F0[g_0056CCA0.colour[i]][1];
-        g->colour[i][2] = g_004248F0[g_0056CCA0.colour[i]][2];
-        g->colour[i][3] = g_0056CCA0.alpha[i];
-    }
-}
-
 /* Whether a byte leads a two-byte (Shift-JIS) character. */
 #define IS_LEAD(c) (((c) >= 0x80 && (c) <= 0x9F) || ((c) >= 0xE0 && (c) <= 0xEF) \
                     || ((c) >= 0xFA && (c) <= 0xFC))
 
-/* 0x00146270, 0x8C8 bytes. Draws a string at (`x`, `y`) in layer `layer`. */
+/* 0x00146270, 0x8C8 bytes, matching. Draws a string at (`x`, `y`) in layer `layer`: '[nn' sets the four
+ * corners to a palette colour and ']' back to the state's, 0xF0 leads an icon, a two-byte
+ * character shows as '@'. */
+typedef struct { u8 v[4]; } Rgba146;
+#define CORNER(k) (*(Rgba146 *)g.colour[k])
+#define PALETTE(k) (*(Rgba146 *)g_004248F0[k])
+static inline float scale_of(int w, float s)
+{
+    return (float)w * s / 20.0f;
+}
 void func_00146270(const u8 *text, int x, int y, int layer, int kind)
 {
-    float sy = g_0056CCA0.scale_y;
-    float sx;
-    u32 cw = (u32)((float)g_004053C0.draw_w * g_0056CCA0.scale_x / 20.0f);
-    u32 ch = (u32)((float)g_004053C0.draw_h * g_0056CCA0.scale_y / 20.0f);
     Glyph g;
-    int drawn = 0;
-    u8 c;
+    int cw;
+    float sx;
+    TextState *t;
+    int ch;
+    int start;
+    float sy;
+    u8 *p;
+    int c;
+    u32 one;
 
-    g.font = &g_004053C0;
-    g.layer = layer;
-    glyph_colours(&g);
-    if (g_0056CCA0.style == 3 || (u32)(g_0056CCA0.style - 4) < 2) {
-        g.colour[1][0] = g_004248F0[g_0056CCA0.outline][0];
-        g.colour[1][1] = g_004248F0[g_0056CCA0.outline][1];
-        g.colour[1][2] = g_004248F0[g_0056CCA0.outline][2];
-    }
     sx = g_0056CCA0.scale_x;
     g.kind = kind;
-    g.x = x;
     g.y = y;
+    g.layer = layer;
+    g.drawn = 0;
+    sy = g_0056CCA0.scale_y;
+    g.x = x;
+    t = &g_0056CCA0;
+    p = (u8 *)text;
+    g.font = &g_004053C0;
+    cw = (u16)((float)g.font->draw_w * sx / 20.0f);
+    ch = (u16)((float)g.font->draw_h * sy / 20.0f);
+    CORNER(0) = PALETTE(g_0056CCA0.colour[0]);
+    g.colour[0][3] = g_0056CCA0.alpha[0];
+    CORNER(1) = PALETTE(g_0056CCA0.colour[1]);
+    g.colour[1][3] = g_0056CCA0.alpha[1];
+    CORNER(2) = PALETTE(g_0056CCA0.colour[2]);
+    g.colour[2][3] = g_0056CCA0.alpha[2];
+    CORNER(3) = PALETTE(g_0056CCA0.colour[3]);
+    g.colour[3][3] = g_0056CCA0.alpha[3];
+    if (g_0056CCA0.style == 3 || t->style == 4 || t->style == 5) {
+        CORNER(1) = PALETTE(t->outline);
+        g.colour[1][3] = t->alpha[1];
+    }
     func_00145F50(layer);
-    c = *text;
-    if (c != 0) {
-        u32 isx = (u32)sx;
-        u32 isy = (u32)sy;
-        int tab = ((int)isx >> 1) * 4;
+    for (; (c = *p) != 0; p++) {
+        switch (c) {
+        case '\n':
+            g.x = x;
+            g.y += t->line_h;
+            break;
+        case '\t': {
+            int tab = ((int)sx >> 1) * 4;
 
-        do {
-            const u8 *next = text;
+            g.x = tab * ((g.x + tab - 1) / tab);
+            break;
+        }
+        case '[': {
+            int n = (p[1] - '0') * 10;
 
-            if (c == ']') {
-                glyph_colours(&g);
-            } else if (c == '[') {
-                int n = (text[1] - '0') * 10 + (text[2] - '0');
-                int i;
-
-                for (i = 0; i < 4; i++) {
-                    g.colour[i][0] = g_004248F0[n][0];
-                    g.colour[i][1] = g_004248F0[n][1];
-                    g.colour[i][2] = g_004248F0[n][2];
-                    g.colour[i][3] = g_0056CCA0.alpha[i];
-                }
-                next = text + 2;
-            } else if (c == '\t') {
-                g.x = tab * ((g.x + tab - 1) / tab);
-            } else if (c == '\n') {
-                g.y += g_0056CCA0.line_h;
-                g.x = x;
+            p += 2;
+            n += *p - '0';
+            CORNER(0) = CORNER(1) = CORNER(2) = CORNER(3) = PALETTE(n);
+            g.colour[0][3] = t->alpha[0];
+            g.colour[1][3] = t->alpha[1];
+            g.colour[2][3] = t->alpha[2];
+            g.colour[3][3] = t->alpha[3];
+            break;
+        }
+        case ']':
+            CORNER(0) = PALETTE(t->colour[0]);
+            CORNER(1) = PALETTE(t->colour[1]);
+            CORNER(2) = PALETTE(t->colour[2]);
+            CORNER(3) = PALETTE(t->colour[3]);
+            g.colour[0][3] = t->alpha[0];
+            g.colour[1][3] = t->alpha[1];
+            g.colour[2][3] = t->alpha[2];
+            g.colour[3][3] = t->alpha[3];
+            break;
+        default:
+            if (c >= 0x20 && c < 0x7F) {
+                one = (u8)c;
+            } else if (IS_LEAD(c)) {
+                p++;
+                one = '@';
             } else {
-                int start = 0;
-
-                if (c < 0x20 || c > 0x7E) {
-                    if (!IS_LEAD(c)) {
-                        if (c == 0xF0) {
-                            g.code = text[1] - 0x40;
-                            g.w = isx;
-                            g.h = isy;
-                            func_00145FF0(&g);
-                            g.x += g.w;
-                            next = text + 1;
-                            if (g.code == 8 || g.code == 10 || g.code == 15) {
-                                g.x += g.w;
-                                next = text + 3;
-                            }
-                        }
-                        goto advance;
-                    }
-                    text++;
-                    c = '@';
-                }
-                g.code = func_00145FB0(g.font, c);
-                if (g.font->widths != 0) {
-                    start = g.x;
-                    if (UBIT(g_0056CCA0.flags, 0) == 0) {
-                        if UBIT(g_0056CCA0.flags, 1)
-                            g.x += (0xC - FONT_WIDTHS(g.font)[CELL(g.code)]) / 2;
-                    } else {
-                        g.x += ((int)(cw & 0xFFFF)
-                                - (int)((float)(g.font->draw_w * FONT_WIDTHS(g.font)[CELL(g.code)]
-                                                / g.font->cell_w) * sx / 20.0f)) / 2;
+                if (c == 0xF0) {
+                    p++;
+                    g.code = *p - 0x40;
+                    g.w = (u32)sx;
+                    g.h = (u32)sy;
+                    func_00145FF0(&g);
+                    g.x += (u32)g.w;
+                    if (g.code == 8 || g.code == 10 || g.code == 15) {
+                        p += 2;
+                        g.x += (u32)g.w;
                     }
                 }
-                g.w = cw & 0xFFFF;
-                g.h = ch & 0xFFFF;
-                g_00424950[g_0056CCA0.style](&g);
-                drawn++;
-                next = text;
-                if (g.font->widths == 0) {
-                    g.x += g.w;
-                } else if (UBIT(g_0056CCA0.flags, 0) == 0) {
-                    if UBIT(g_0056CCA0.flags, 1)
-                        g.x = start + 0xC;
-                    else
-                        g.x += (int)((float)(g.font->draw_w * FONT_WIDTHS(g.font)[CELL(g.code)]
-                                             / g.font->cell_w) * sx / 20.0f);
-                } else {
-                    g.x = start + g.w;
-                }
+                break;
             }
-advance:
-            text = next + 1;
-            c = *text;
-        } while (c != 0);
+            g.code = func_00145FB0(g.font, one);
+            g.w = cw;
+            g.h = ch;
+            if (g.font->widths != 0) {
+                start = g.x;
+                if (UBIT(g_0056CCA0.flags, 0))
+                    g.x += (g.w - (int)scale_of(g.font->draw_w * FONT_WIDTHS(g.font)[(int)CELL(g.code)]
+                                               / g.font->cell_w, sx)) / 2;
+                else if (UBIT(g_0056CCA0.flags, 1))
+                    g.x += (0xC - FONT_WIDTHS(g.font)[(int)CELL(g.code)]) / 2;
+            }
+            g_00424950[t->style](&g);
+            g.drawn++;
+            if (g.font->widths == 0)
+                g.x += (u32)g.w;
+            else if (UBIT(g_0056CCA0.flags, 0))
+                g.x = start + g.w;
+            else if (UBIT(g_0056CCA0.flags, 1))
+                g.x = start + 0xC;
+            else
+                g.x += (int)scale_of(g.font->draw_w * FONT_WIDTHS(g.font)[(int)CELL(g.code)]
+                                     / g.font->cell_w, sx);
+            break;
+        }
     }
 }
 

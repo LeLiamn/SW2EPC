@@ -1543,7 +1543,7 @@ u32 func_0014E6F0(Actor *a, float base[4][4], float world[4][4], int frame)
             parent[c] = pm[3][c] / pm[3][3];
         for (c = 0; c < 4; c++)
             dir[c] = parent[c] - cur[3][c];
-        len = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+        len = SW2E_NZ(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]));
         for (c = 0; c < 4; c++)
             dir[c] = dir[c] / len;
         for (c = 0; c < 4; c++)
@@ -2016,12 +2016,13 @@ static inline u32 camera_direction(u8 *cam, const float *dir)
 /* Stores a direction, normalised, at +0x1D0. */
 static inline void camera_store_dir(u8 *cam, const float *dir)
 {
-    float len = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2] + dir[3] * dir[3]);
+    float len = SW2E_NZ(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]));
     float *to = (float *)(cam + 0x1D0);
     int i;
 
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < 3; i++)
         to[i] = dir[i] / len;
+    to[3] = 0.0f;
 }
 
 /* 0x00150290, 0x320 bytes. Sets a camera's light direction: its code relative to the camera

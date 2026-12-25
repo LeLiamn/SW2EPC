@@ -89,7 +89,7 @@ static float dot3(const float *a, const float *b)
 /* out.xyz = v / |v|, out.w = 0. */
 static void normalize3(float *out, const float *v)
 {
-    float q = 1.0f / sqrtf(dot3(v, v));
+    float q = 1.0f / SW2E_NZ(sqrtf(dot3(v, v)));
     float x = v[0] * q, y = v[1] * q, z = v[2] * q;
 
     out[0] = x;

@@ -118,7 +118,7 @@ void func_00161520(float *out, Unit *u)
             out[k] = m[k] * g_004064A0[0] + m[4 + k] * g_004064A0[1] + m[8 + k] * g_004064A0[2]
                      + m[12 + k] * g_004064A0[3];
         out[1] = 0.0f;
-        len = sqrtf(out[0] * out[0] + out[2] * out[2] + out[3] * out[3]);
+        len = SW2E_NZ(sqrtf(out[0] * out[0] + out[2] * out[2] + out[3] * out[3]));
         for (k = 0; k < 4; k++)
             out[k] = out[k] / len;
     }
@@ -196,7 +196,7 @@ int func_00161790(float scale, Unit *u, int *cam, float *eye, float *target, int
     side[1] = d[2] * g_00424D00[0] - d[0] * g_00424D00[2];
     side[2] = d[0] * g_00424D00[1] - d[1] * g_00424D00[0];
     side[3] = 0.0f;
-    len = sqrtf(side[0] * side[0] + side[1] * side[1] + side[2] * side[2]);
+    len = SW2E_NZ(sqrtf(side[0] * side[0] + side[1] * side[1] + side[2] * side[2]));
     for (k = 0; k < 4; k++)
         side[k] = side[k] / len;
     dist = sqrtf(d[0] * d[0] + d[2] * d[2]);
@@ -555,7 +555,7 @@ int func_00162840(int *cam, float *eye, float *target)
         c2[1] = c1[2] * n[0] - c1[0] * n[2];
         c2[2] = c1[0] * n[1] - c1[1] * n[0];
         c2[3] = 0.0f;
-        l = len3(c2);
+        l = SW2E_NZ(len3(c2));
         for (k = 0; k < 4; k++) {
             back[k] = c2[k] / l * dist;
             p[k] = back[k] + target[k];
@@ -635,7 +635,7 @@ int func_00162C30(int *cam, float *eye, float *target, float *closeness, int fre
             a[k] = F32(cam, 0xD0 + k * 4) + target[k];
             d[k] = target[k] - eye[k];
         }
-        len = len3(d);
+        len = SW2E_NZ(len3(d));
         if (60.0f < len) {
             for (k = 0; k < 4; k++)
                 eye[k] = d[k] / len * 60.0f + eye[k];
@@ -738,7 +738,7 @@ void func_00163380(float dt, int *cam)
     for (k = 0; k < 4; k++)
         f[k] = t[k] - F32(obj, 0x1C0 + k * 4);
     f[1] = 0.0f;
-    len = len3(f);
+    len = SW2E_NZ(len3(f));
     if (0.0001f < len) {
         for (k = 0; k < 4; k++)
             f[k] = f[k] / len;
@@ -892,7 +892,7 @@ void func_00163A20(float dt, int *cam)
         d[k] = F32(obj, 0x1C0 + k * 4) - F32(u, 0x90 + k * 4);
     }
     d[1] = 0.0f;
-    len = len3(d);
+    len = SW2E_NZ(len3(d));
     for (k = 0; k < 4; k++)
         e[k] = F32(u, 0x90 + k * 4) + d[k] / len * 300.0f;
     e[1] = F32(obj, 0x1C4);
@@ -927,7 +927,7 @@ void func_00163BA0(float dt, int *cam)
     side[1] = half[2] * g_00424D00[0] - half[0] * g_00424D00[2];
     side[2] = half[0] * g_00424D00[1] - half[1] * g_00424D00[0];
     side[3] = 0.0f;
-    l = len3(side);
+    l = SW2E_NZ(len3(side));
     for (k = 0; k < 4; k++) {
         side[k] = side[k] / l;
         p[k] = side[k] * 400.0f + mid[k];
@@ -1172,7 +1172,7 @@ void func_0029D9F0(float k, float stiff, float damp, float rest, u8 *out, u8 *cu
         return;
     }
     dot = d[0] * v[0] + d[1] * v[1] + d[2] * v[2];
-    q = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    q = 1.0f / SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
     s = (stiff * (rest - len) + damp * (dot / len) + 0.0f) * k;
     for (i = 0; i < 3; i++)
         o[i] = c[i] + d[i] * q * s;

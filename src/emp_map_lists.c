@@ -160,9 +160,9 @@ void func_00295070(int x, int y, int w, float *mark, int layer, int kind, int mo
         if (mode != 0 && mode != 1)
             dx = dy = 0.0f;
 
-        len = sqrtf(dx * dx + dy * dy);
+        len = SW2E_NZ(sqrtf(dx * dx + dy * dy));
         ny = (dy / len) * 2.0f;
-        len = sqrtf(dx * dx + dy * dy);
+        len = SW2E_NZ(sqrtf(dx * dx + dy * dy));
         nx = (dx / len) * 2.0f;
 
         if (mode == 1) {

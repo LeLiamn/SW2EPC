@@ -78,7 +78,7 @@ static float dot3(const float *a, const float *b)
 /* v scaled to length 1 (VU0: x, y, z by 1 / sqrt, w cleared). */
 static void normalize3(float *out, const float *v)
 {
-    float q = 1.0f / sqrtf(dot3(v, v));
+    float q = 1.0f / SW2E_NZ(sqrtf(dot3(v, v)));
 
     out[0] = v[0] * q;
     out[1] = v[1] * q;

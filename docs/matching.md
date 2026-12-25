@@ -697,6 +697,48 @@ Drawing code:
   local initialisers (`int pos[9][2] = {...}`).
 - Digits: `v /= 10;` comes before the texture coordinates.
 
+### Rules found in the second 2026-12-25 pass (59.0 % -> 60.73 %)
+
+Registers:
+
+- s-registers are numbered per type group (int, u32, pointer): swapping `int` / `u32`, or `u8 *` / struct pointer, moves
+  registers when no declaration order can.
+- Macro or inline helper decides s-registers too: a step that works on the variable itself wants a macro, a call after the
+  loop can stay inline.
+- A local list of records is a real pointer array (`Rec *g[10]`), and the same variable fills and walks it.
+- State objects as structs with `&obj` or `&obj.member` kept in a local: the base stays in an s-register and is reloaded
+  after unrelated stores. Offset macros (`U32(o, off)`) hoist field addresses instead.
+- Clamps as `x > max ? max : x`, not `if (x > max) x = max`. Angle wrap:
+  `PI < a ? a - TWO_PI : -PI >= a ? TWO_PI + a : a`.
+
+Branches and order:
+
+- `flag = moving || flag;` gives `sltu / bne / lw / sltu / sw`.
+- `a <= b` gives `c.le` + `bc1f`; `a >= b` gives `c.lt` + `bc1t`. `x < lo || hi < x` and `lo <= x && x <= hi` differ.
+- A 0/1 choice that stays as branches is a ternary of an enum type. `x ? 1 : 0` inside an `if` gives `sltu v1, zero, v1`.
+- `top = p == 0 ? 0 : 0xC0` gives the odd empty branch; the order of initialised locals fixes the prologue.
+- `24.0f * f * f` and `f * 24.0f * f` compile differently. A `(u32)` cast on one operand swaps the evaluation order.
+- A record load that must come before a store: read the pointer into a local first.
+
+Loops:
+
+- Write `y + 0x76 + i * 0x12` at each use: one induction variable per use, as in the original. A loop-invariant value
+  written inside the loop gives the doubled `blez` guard.
+- `*(int *)(r + i * 4 + K)` walks a copy of `r`; `((int *)(r + K))[i]` computes the base first.
+
+Sprites and packets:
+
+- Digit sprites are macros with the position and colour expressions written out at each use; only the small xyz helper is
+  inline. The operand order of `|` can differ between two uses: pass that expression as a parameter.
+- 64-bit texture corners of float constants: two function-level floats reused for both corners,
+  `(u64)*(u32 *)&s | (u64)*(u32 *)&t << 32`.
+
+Types:
+
+- Keep a local `int` and write `k = (u8)f();`: a `u8` local or a byte parameter in the callee's prototype adds or moves an
+  `andi`. An unmasked byte argument means the opposite: the callee's prototype has `unsigned char`.
+- An `sq`/`por` register move is not hand-written code: it is how the compiler copies a register.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

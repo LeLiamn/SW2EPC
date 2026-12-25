@@ -67,7 +67,6 @@ extern u8 g_00669F60[];
 extern u8 g_00669F6C[];
 extern u8 g_00669FA4[];
 extern u8 g_0068F0F0[0x18];
-extern u8 g_00732220[0x10];
 extern u8 g_00732500[];
 extern u8 g_0073C78C[0x20];
 extern u8 g_0073C790[];
@@ -2290,155 +2289,170 @@ int func_00247B50(int param_1)
     return (int)param_1 + 0x400;
 }
 
-/* 0x0024A2A0, 0x160 bytes. */
-void func_0024A2A0(int param_1, int param_2, int param_3)
-{
-    int iVar2;
-    int iVar3;
-    int lVar1;
+/* A sprite's packet in the unit gauges' blocks: +0x28 / +0x38 the texture corners, +0x30 / +0x40
+ * the screen ones (0: not drawn). */
+typedef struct {
+    unsigned long long head[5], st0, xy0, st1, xy1, tail;
+} GaugeSprite;
+/* The unit gauges: one packet block per frame. */
+typedef struct {
+    u8 unknown_0[0x2E0];
+    ps2ptr packets[2];                      /* +0x2E0 */
+} UnitGauges;
 
-    if ((param_3 & 0xFF) == 1) {
-        iVar3 = (int)param_1 * 0x250;
-        iVar2 = *(u32 *)g_00732500 + iVar3;
-        *(unsigned long long *)PS2_PTR((iVar2 + 0x18770)) = 0;
-        *(unsigned long long *)PS2_PTR((iVar2 + 0x18780)) = 0;
-        *(unsigned long long *)PS2_PTR((iVar2 + 0x187C0)) = 0;
-        *(unsigned long long *)PS2_PTR((iVar2 + 0x187D0)) = 0;
-        iVar3 = *(u32 *)(g_00732500 + 0x4) + iVar3;
-        *(unsigned long long *)PS2_PTR((iVar3 + 0x18770)) = 0;
-        *(unsigned long long *)PS2_PTR((iVar3 + 0x18780)) = 0;
-        *(unsigned long long *)PS2_PTR((iVar3 + 0x187C0)) = 0;
-        *(unsigned long long *)PS2_PTR((iVar3 + 0x187D0)) = 0;
-    }
-    else {
-        lVar1 = func_00249D80(param_1, (u8 *)PS2_PTR((param_2 & 0xFF) * 0x630 + 0x574DE0), 100 - (param_3 & 0xFF), 1);
-        if (lVar1 == 0) {
-            iVar3 = (int)param_1 * 0x250;
-            iVar2 = *(u32 *)g_00732500 + iVar3;
-            *(unsigned long long *)PS2_PTR((iVar2 + 0x18770)) = 0;
-            *(unsigned long long *)PS2_PTR((iVar2 + 0x18780)) = 0;
-            *(unsigned long long *)PS2_PTR((iVar2 + 0x187C0)) = 0;
-            *(unsigned long long *)PS2_PTR((iVar2 + 0x187D0)) = 0;
-            iVar3 = *(u32 *)(g_00732500 + 0x4) + iVar3;
-            *(unsigned long long *)PS2_PTR((iVar3 + 0x18770)) = 0;
-            *(unsigned long long *)PS2_PTR((iVar3 + 0x18780)) = 0;
-            *(unsigned long long *)PS2_PTR((iVar3 + 0x187C0)) = 0;
-            *(unsigned long long *)PS2_PTR((iVar3 + 0x187D0)) = 0;
-        }
+static inline void sprite_hide(GaugeSprite *s)
+{
+    s->xy0 = 0;
+    s->xy1 = 0;
+}
+
+/* Per player: what each part shows (0xFF: nothing). */
+typedef struct {
+    u32 count;
+    u8 unknown_4[0x50];
+    struct { u8 shown[2], unknown_2[2]; } part[5];  /* +0x54 */
+} GaugeStates;
+extern UnitGauges g_00732220;
+extern GaugeStates g_00732508;
+
+static inline void gauge_a_hide(UnitGauges *g, int k, int i)
+{
+    u8 *b = (u8 *)PS2_PTR(g->packets[k]);
+
+    b += i * 0x250;
+    sprite_hide((GaugeSprite *)(b + 0x18740));
+    sprite_hide((GaugeSprite *)(b + 0x18790));
+}
+
+/* 0x0024A2A0, 0x160 bytes, matching. Player `i`'s second gauge of unit `unit` at its
+ * life `life` (1: hidden; also when func_00249D80 cannot draw it). */
+void func_0024A2A0(int i, int unit, int life)
+{
+    UnitGauges *g = &g_00732220;
+
+    unit &= 0xFF;
+    life &= 0xFF;
+    if (life == 1) {
+        gauge_a_hide(g, 0, i);
+        gauge_a_hide(g, 1, i);
+    } else if (func_00249D80(i, g_00574DE0 + unit * 0x630, 100 - life, 1) == 0) {
+        gauge_a_hide(g, 0, i);
+        gauge_a_hide(g, 1, i);
     }
 }
 
-/* 0x0024A430, 0x164 bytes. */
-void func_0024A430(int param_1, int param_2, int param_3)
+static inline void gauge_b_hide(UnitGauges *g, int k, int i)
 {
-    int iVar2;
-    int iVar3;
-    int lVar1;
+    u8 *b = (u8 *)PS2_PTR(g->packets[k]);
 
-    if ((param_3 & 0xFF) == 1) {
-        iVar3 = (int)param_1 * 0x250;
-        iVar2 = *(u32 *)g_00732500 + iVar3;
-        *(unsigned long long *)PS2_PTR((iVar2 + 0x18810)) = 0;
-        *(unsigned long long *)PS2_PTR((iVar2 + 0x18820)) = 0;
-        *(unsigned long long *)PS2_PTR((iVar2 + 0x18860)) = 0;
-        *(unsigned long long *)PS2_PTR((iVar2 + 0x18870)) = 0;
-        iVar3 = *(u32 *)(g_00732500 + 0x4) + iVar3;
-        *(unsigned long long *)PS2_PTR((iVar3 + 0x18810)) = 0;
-        *(unsigned long long *)PS2_PTR((iVar3 + 0x18820)) = 0;
-        *(unsigned long long *)PS2_PTR((iVar3 + 0x18860)) = 0;
-        *(unsigned long long *)PS2_PTR((iVar3 + 0x18870)) = 0;
-    }
-    else {
-        lVar1 = func_00249D80(param_1, (u8 *)PS2_PTR((param_2 & 0xFF) * 0x630 + 0x574DE0), 100 - (param_3 & 0xFF), 0);
-        if (lVar1 == 0) {
-            iVar3 = (int)param_1 * 0x250;
-            iVar2 = *(u32 *)g_00732500 + iVar3;
-            *(unsigned long long *)PS2_PTR((iVar2 + 0x18810)) = 0;
-            *(unsigned long long *)PS2_PTR((iVar2 + 0x18820)) = 0;
-            *(unsigned long long *)PS2_PTR((iVar2 + 0x18860)) = 0;
-            *(unsigned long long *)PS2_PTR((iVar2 + 0x18870)) = 0;
-            iVar3 = *(u32 *)(g_00732500 + 0x4) + iVar3;
-            *(unsigned long long *)PS2_PTR((iVar3 + 0x18810)) = 0;
-            *(unsigned long long *)PS2_PTR((iVar3 + 0x18820)) = 0;
-            *(unsigned long long *)PS2_PTR((iVar3 + 0x18860)) = 0;
-            *(unsigned long long *)PS2_PTR((iVar3 + 0x18870)) = 0;
-        }
+    b += i * 0x250;
+    sprite_hide((GaugeSprite *)(b + 0x187E0));
+    sprite_hide((GaugeSprite *)(b + 0x18830));
+}
+
+/* 0x0024A430, 0x164 bytes, matching. Player `i`'s first gauge of unit `unit` at its
+ * life `life` (1: hidden; also when func_00249D80 cannot draw it). */
+void func_0024A430(int i, int unit, int life)
+{
+    UnitGauges *g = &g_00732220;
+
+    unit &= 0xFF;
+    life &= 0xFF;
+    if (life == 1) {
+        gauge_b_hide(g, 0, i);
+        gauge_b_hide(g, 1, i);
+    } else if (func_00249D80(i, g_00574DE0 + unit * 0x630, 100 - life, 0) == 0) {
+        gauge_b_hide(g, 0, i);
+        gauge_b_hide(g, 1, i);
     }
 }
 
-/* 0x0024A5A0, 0x404 bytes. */
+/* The texture corners of sprite `q` (through the caller's floats `s`, `t`: float bits, in pairs);
+ * not drawn yet. */
+#define ST_BITS() ((unsigned long long)*(u32 *)&s | (unsigned long long)*(u32 *)&t << 32)
+#define SPRITE_ST(q, s0, t0, s1, t1) \
+    do { \
+        s = (s0); \
+        t = (t0); \
+        (q)->st0 = ST_BITS(); \
+        s = (s1); \
+        t = (t1); \
+        (q)->st1 = ST_BITS(); \
+        (q)->xy0 = 0; \
+        (q)->xy1 = 0; \
+    } while (0)
+
+/* A packet at `q` with texture `texture` of the battle's page. */
+#define SPRITE_START(q, texture) \
+    func_001057F0((u8 *)(q), func_00106C90(*(unsigned long long *)g_0068F0F0, texture), 1)
+
+/* The texture corners of sprite `q` (through the caller's floats `s`, `t`: float bits, in pairs);
+ * not drawn yet. */
+#define ST_BITS() ((unsigned long long)*(u32 *)&s | (unsigned long long)*(u32 *)&t << 32)
+#define SPRITE_ST(q, s0, t0, s1, t1) \
+    do { \
+        s = (s0); \
+        t = (t0); \
+        (q)->st0 = ST_BITS(); \
+        s = (s1); \
+        t = (t1); \
+        (q)->st1 = ST_BITS(); \
+        (q)->xy0 = 0; \
+        (q)->xy1 = 0; \
+    } while (0)
+
+/* A packet at `q` with texture `texture` of the battle's page. */
+#define SPRITE_START(q, texture) \
+    func_001057F0((u8 *)(q), func_00106C90(*(unsigned long long *)g_0068F0F0, texture), 1)
+
+/* 0x0024A5A0, 0x404 bytes, matching. Prepares the unit gauges' sprites: per player (0x250 bytes from +0x18650 of
+ * both frames' blocks) seven of them, each with its texture corners, none drawn yet; what each
+ * part shows is forgotten. */
 void func_0024A5A0(void)
 {
-    int iVar2;
-    int iVar3;
-    int iVar4;
-    int iVar5;
-    int iVar6;
-    unsigned long long uVar1;
+    GaugeStates *st = &g_00732508;
+    UnitGauges *g = &g_00732220;
+    float s, t;
+    int i, k;
 
-    iVar6 = 0;
-    iVar4 = 0;
-    do {
-        *(u8 *)PS2_PTR((iVar4 + 0x73255C)) = 0xFF;
-        iVar3 = 0;
-        *(u8 *)PS2_PTR((iVar4 + 0x73255E)) = 0;
-        *(u8 *)PS2_PTR((iVar4 + 0x732560)) = 0xFF;
-        *(u8 *)PS2_PTR((iVar4 + 0x732562)) = 0;
-        *(u8 *)PS2_PTR((iVar4 + 0x732564)) = 0xFF;
-        *(u8 *)PS2_PTR((iVar4 + 0x732566)) = 0;
-        *(u8 *)PS2_PTR((iVar4 + 0x732568)) = 0xFF;
-        *(u8 *)PS2_PTR((iVar4 + 0x73256A)) = 0;
-        *(u8 *)PS2_PTR((iVar4 + 0x73256C)) = 0xFF;
-        *(u8 *)PS2_PTR((iVar4 + 0x73256E)) = 0;
-        iVar2 = (int)PS2_ADDR(g_00732220);
-        do {
-            iVar5 = *(int *)PS2_PTR((iVar2 + 0x2E0)) + iVar6;
-            uVar1 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F0A);
-            func_001057F0((u8 *)PS2_PTR(iVar5 + 0x18650), uVar1, 1);
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18678)) = 0x3F6100003E000000;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18688)) = 0x3F7F00003E400000;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18680)) = 0;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18690)) = 0;
-            uVar1 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F0A);
-            func_001057F0((u8 *)PS2_PTR(iVar5 + 100000), uVar1, 1);
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x186D0)) = 0;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x186E0)) = 0;
-            uVar1 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F0A);
-            func_001057F0((u8 *)PS2_PTR(iVar5 + 0x186F0), uVar1, 1);
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18718)) = 0x3F6100003E400000;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18728)) = 0x3F7F00003E800000;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18720)) = 0;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18730)) = 0;
-            uVar1 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F0E);
-            func_001057F0((u8 *)PS2_PTR(iVar5 + 0x187E0), uVar1, 1);
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18808)) = 0x3F6100003F580000;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18818)) = 0x3F8000003F778000;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18810)) = 0;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18820)) = 0;
-            uVar1 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F0D);
-            func_001057F0((u8 *)PS2_PTR(iVar5 + 0x18830), uVar1, 1);
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18858)) = 0x3F6100003F300000;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18868)) = 0x3F8000003F578000;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18860)) = 0;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18870)) = 0;
-            uVar1 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F0E);
-            func_001057F0((u8 *)PS2_PTR(iVar5 + 0x18740), uVar1, 1);
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18768)) = 0x3F6100003F580000;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18778)) = 0x3F8000003F778000;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18770)) = 0;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x18780)) = 0;
-            uVar1 = func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F0D);
-            func_001057F0((u8 *)PS2_PTR(iVar5 + 0x18790), uVar1, 1);
-            iVar3 = iVar3 + 1;
-            iVar2 = iVar2 + 4;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x187B8)) = 0x3F6100003EF80000;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x187C8)) = 0x3F8000003F2F8000;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x187C0)) = 0;
-            *(unsigned long long *)PS2_PTR((iVar5 + 0x187D0)) = 0;
-        } while (iVar3 < 2);
-        iVar4 = iVar4 + 1;
-        iVar6 = iVar6 + 0x250;
-    } while (iVar4 < 2);
+    for (i = 0; i < 2; i++) {
+        st->part[0].shown[i] = 0xFF;
+        st->part[0].unknown_2[i] = 0;
+        st->part[1].shown[i] = 0xFF;
+        st->part[1].unknown_2[i] = 0;
+        st->part[2].shown[i] = 0xFF;
+        st->part[2].unknown_2[i] = 0;
+        st->part[3].shown[i] = 0xFF;
+        st->part[3].unknown_2[i] = 0;
+        st->part[4].shown[i] = 0xFF;
+        st->part[4].unknown_2[i] = 0;
+        for (k = 0; k < 2; k++) {
+            u8 *b = (u8 *)PS2_PTR(g->packets[k]) + i * 0x250;
+            GaugeSprite *q;
+
+            q = (GaugeSprite *)(b + 0x18650);
+            SPRITE_START(q, 0x3F0A);
+            SPRITE_ST(q, 0.125f, 0.87890625f, 0.1875f, 0.99609375f);
+            q = (GaugeSprite *)(b + 0x186A0);
+            SPRITE_START(q, 0x3F0A);
+            sprite_hide(q);
+            q = (GaugeSprite *)(b + 0x186F0);
+            SPRITE_START(q, 0x3F0A);
+            SPRITE_ST(q, 0.1875f, 0.87890625f, 0.25f, 0.99609375f);
+            q = (GaugeSprite *)(b + 0x187E0);
+            SPRITE_START(q, 0x3F0E);
+            SPRITE_ST(q, 0.84375f, 0.87890625f, 0.966796875f, 1.0f);
+            q = (GaugeSprite *)(b + 0x18830);
+            SPRITE_START(q, 0x3F0D);
+            SPRITE_ST(q, 0.6875f, 0.87890625f, 0.841796875f, 1.0f);
+            q = (GaugeSprite *)(b + 0x18740);
+            SPRITE_START(q, 0x3F0E);
+            SPRITE_ST(q, 0.84375f, 0.87890625f, 0.966796875f, 1.0f);
+            q = (GaugeSprite *)(b + 0x18790);
+            SPRITE_START(q, 0x3F0D);
+            SPRITE_ST(q, 0.484375f, 0.87890625f, 0.685546875f, 1.0f);
+        }
+    }
 }
 
 /* 0x002540D0, 0x140 bytes, matching. */
@@ -2665,7 +2679,7 @@ void func_0025AC60(int param_1, int param_2)
     u8 *r;
     u8 *q;
 
-    rec = g_00732220 + param_1 * 0x1C + 0x350;
+    rec = (u8 *)&g_00732220 + param_1 * 0x1C + 0x350;
     *(u32 *)rec = 0;
     func_001057F0(pk, func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3F3C), 0);
     *(unsigned long long *)(pk + 0x30) = 0;
@@ -2830,7 +2844,7 @@ void func_0025E9A0(int param_1, int param_2)
     int k;
     u8 *a;
 
-    f = g_00732220 + param_2 * 0x1C;
+    f = (u8 *)&g_00732220 + param_2 * 0x1C;
     f[0x368] = 0;
     f[0x369] = 0;
     f[0x36A] = 0;

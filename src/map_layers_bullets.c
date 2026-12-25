@@ -221,7 +221,7 @@ static void bl_scale4(float *d, const float *s, float f)
 /* v = v / |v.xyz| (VU0 sqrt + div), w = 0 */
 static void bl_norm3(float *v)
 {
-    float q = 1.0f / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    float q = 1.0f / SW2E_NZ(sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
 
     v[0] *= q;
     v[1] *= q;

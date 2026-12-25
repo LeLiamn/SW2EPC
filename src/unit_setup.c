@@ -2617,7 +2617,7 @@ static inline int body_touch(Unit *u, float *p, float r, float up, float *out)
     l2 = d[0] * d[0] + d[2] * d[2];
     if (!(l2 < (r + R) * (r + R)))
         return 0;
-    l = sqrtf(l2);
+    l = SW2E_NZ(sqrtf(l2));
     for (k = 0; k < 4; k++)
         out[k] = d[k] / l * R + F32(u, 0x90 + k * 4);
     out[1] = p[1];
@@ -2853,7 +2853,7 @@ void func_0016C0B0(Unit *u)
     for (k = 0; k < 4; k++)
         F32(v, 0x1F0 + k * 4) = F32(v, 0x90 + k * 4) - F32(u, 0x90 + k * 4);
     F32(v, 0x1F4) = 0.0f;
-    l = sqrtf(F32(v, 0x1F0) * F32(v, 0x1F0) + F32(v, 0x1F4) * F32(v, 0x1F4) + F32(v, 0x1F8) * F32(v, 0x1F8));
+    l = SW2E_NZ(sqrtf(F32(v, 0x1F0) * F32(v, 0x1F0) + F32(v, 0x1F4) * F32(v, 0x1F4) + F32(v, 0x1F8) * F32(v, 0x1F8)));
     for (k = 0; k < 4; k++)
         F32(v, 0x1F0 + k * 4) = F32(v, 0x1F0 + k * 4) / l;
     if ((U32(PTR(v, 0x210), 0x18) & 0x20) == 0) {

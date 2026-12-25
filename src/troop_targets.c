@@ -267,7 +267,7 @@ void func_0027C210(u8 *s, int item)
     d[0] = here[0] - there[0];
     d[1] = here[1] - there[1];
     d[2] = here[2] - there[2];
-    len = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    len = 1.0f / SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
     d[0] *= len;
     d[1] *= len;
     d[2] *= len;

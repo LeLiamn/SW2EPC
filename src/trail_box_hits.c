@@ -247,7 +247,7 @@ int func_002093E0(u8 *q, float *box, int side, int flags)
 
             *(float *)(q + 0x10) = h;
             q[0x18] |= 1;
-            len = sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+            len = SW2E_NZ(sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]));
             r = 1.0f / len;
             out[0] = n[0] * r;
             out[1] = n[1] * r;

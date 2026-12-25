@@ -1320,7 +1320,7 @@ void func_001FAF00(int param_1)
         *piVar13 = *piVar13 + 1;
         iVar15 = *(int *)(g_00732644 + iVar9) - *(int *)(g_00732648 + iVar9);
         fVar16 = (float)*piVar13 / 12.0f;
-        fVar16 = (float)((u32)(1.0f < fVar16) * 0x3F800000 | (int)fVar16 * (u32)(1.0f >= fVar16));
+        fVar16 = (1.0f < fVar16 ? 1.0f : fVar16);
         iVar3 = func_001020C0();
         uVar11 = iVar3 / 3 & 1;
         if ((iVar3 / 3 < 0) && (uVar11 != 0)) {
@@ -5053,7 +5053,7 @@ void func_00216B40(void)
                 PS2_ADDR(func_001026D0(1, file, 0, 1, 0, 0, (const char *)PS2_PTR(0x00429B98), 0x386));
         }
     }
-    len = sqrtf(l[0] * l[0] + l[1] * l[1] + l[2] * l[2]);
+    len = SW2E_NZ(sqrtf(l[0] * l[0] + l[1] * l[1] + l[2] * l[2]));
     l[0] = l[0] * (1.0f / len);
     l[1] = l[1] * (1.0f / len);
     l[2] = l[2] * (1.0f / len);

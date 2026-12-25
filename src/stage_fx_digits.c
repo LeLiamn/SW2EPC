@@ -245,7 +245,7 @@ int func_002C25B0(u8 *a)
         func_002B9F40(p + 4, copy + 4, dq);   /* quaternion product */
         for (k = 0; k < 4; k++)
             sq[k] = p[4 + k] * p[4 + k];
-        len = sqrtf(sq[3] + (sq[2] + (sq[0] + sq[1])));
+        len = SW2E_NZ(sqrtf(sq[3] + (sq[2] + (sq[0] + sq[1]))));
         for (k = 0; k < 4; k++)
             p[4 + k] = p[4 + k] * (1.0f / len);
         func_002BA140(bodyf, bodyf + 0x10, p + 4);

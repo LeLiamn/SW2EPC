@@ -471,7 +471,7 @@ void func_002E0AB0(u8 *o, u8 *u)
             F32(p, 0x34) = func_002DBAF0(-1.0f, 1.0f);
             F32(p, 0x38) = func_002DBAF0(-1.0f, 1.0f);
             W32(p, 0x3C) = 0;
-            l = sqrtf(dot3(FP(p, 0x30), FP(p, 0x30)));
+            l = SW2E_NZ(sqrtf(dot3(FP(p, 0x30), FP(p, 0x30))));
             if (absf(l) < 0.0001f) {
                 for (c = 0; c < 4; c++)
                     F32(p, 0x30 + c * 4) = UNIT[8 + c] * 300.0f;
@@ -485,7 +485,7 @@ void func_002E0AB0(u8 *o, u8 *u)
             F32(p, 0x44) = func_002DBAF0(-1.0f, 1.0f);
             F32(p, 0x48) = func_002DBAF0(-1.0f, 1.0f);
             W32(p, 0x4C) = 0;
-            l = sqrtf(dot3(FP(p, 0x40), FP(p, 0x40)));
+            l = SW2E_NZ(sqrtf(dot3(FP(p, 0x40), FP(p, 0x40))));
             if (absf(l) >= 0.0001f) {
                 k = func_002DBAF0(0.0f, 6.2831855f) / l;
                 for (c = 0; c < 4; c++)

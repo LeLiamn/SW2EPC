@@ -342,7 +342,7 @@ int func_00202610(u8 *s)
     a = P(s, 0x14);
     vsub(d, ta + 0x90, a + 0x90);
     d[1] = 0.0f;
-    len = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    len = SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
     d[0] = d[0] * (1.0f / len);
     d[1] = d[1] * (1.0f / len);
     d[2] = d[2] * (1.0f / len);

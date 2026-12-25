@@ -11,6 +11,14 @@
 
 #define SW2E_FILE_EVENT_RUN_C
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+/* (the original passes the record on; the callee does not read it) */
+#define SW2E_OWN_PROTO_func_001D75D0
+void func_001D75D0(unsigned char *);
+#define SET_EVENT_VIEW(p) func_001D75D0(p)
+#else
+#define SET_EVENT_VIEW(p) func_001D75D0()
+#endif
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -181,11 +189,11 @@ void func_001D92E0(u8 *p)
     g_0073C7A4[0] = 0;
 }
 
-/* 0x001D9350, 0x5C bytes. */
+/* 0x001D9350, 0x5C bytes, matching. */
 void func_001D9350(u8 *p)
 {
     g_0045D2C0_SET(g_00730570[g_0045D3E0]);
-    func_001D75D0();
+    SET_EVENT_VIEW(p);
 #ifdef SW2E_PC
     /* (with no event file started (record bit 0 clear, e.g. the end of a battle that had no
      * intro), the original still poses the actor list of the last event, whose files were freed
@@ -1363,7 +1371,7 @@ void func_001DD540(u8 *m, float *pos, u8 light)
 
         for (i = 0; i < 4; i++)
             d2[i] = pos[i] - ((float *)l)[i];
-        len = sqrtf(d2[0] * d2[0] + d2[1] * d2[1] + d2[2] * d2[2]);
+        len = SW2E_NZ(sqrtf(d2[0] * d2[0] + d2[1] * d2[1] + d2[2] * d2[2]));
         for (i = 0; i < 3; i++)
             d2[i] = d2[i] * (1.0f / len);
         d2[3] = 0.0f;

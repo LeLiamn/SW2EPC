@@ -303,7 +303,7 @@ void func_00237B70(u8 *s)
     } else {
         for (i = 0; i < 4; i++)
             d[i] = g[i] - p[i];
-        inv = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        inv = 1.0f / SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
         d[0] *= inv;
         d[1] *= inv;
         d[2] *= inv;

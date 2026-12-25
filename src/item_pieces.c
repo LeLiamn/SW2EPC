@@ -423,7 +423,7 @@ void func_002D73D0(u8 *o)
     for (c = 0; c < 4; c++)
         dir[c] = pos[c] - up[c];
     dir[1] = 0.0f;
-    q = 1.0f / sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    q = 1.0f / SW2E_NZ(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]));
     dir[0] *= q;
     dir[1] *= q;
     dir[2] *= q;
@@ -472,7 +472,7 @@ int func_002D7630(u8 *o)
     if (sqrtf(d[0] * d[0] + d[2] * d[2]) < 3.0f) {
         func_001660C0(u, goal);
     } else {
-        q = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        q = 1.0f / SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
         d[0] *= q;
         d[1] *= q;
         d[2] *= q;

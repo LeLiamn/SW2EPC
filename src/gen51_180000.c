@@ -1545,11 +1545,9 @@ void func_00207930(u8 *param_1)
 
         fVar10 = (float)((g_7000015C >> 0x10 & 3) + 6) * *(float *)(iVar7 + 0x90) * 0.1f;
 
-        fVar10 = (float)((int)fVar10 * (u32)(fVar10 < 24.0f) | (u32)(fVar10 >= 24.0f) * 0x41c00000);
+        fVar10 = (fVar10 < 24.0f ? fVar10 : 24.0f);
 
-        *(u32 *)(iVar7 + 0x90) =
-
-             (int)fVar10 * (u32)(1.0f < fVar10) | (u32)(1.0f >= fVar10) * 0x3f800000;
+        *(float *)(iVar7 + 0x90) = (1.0f < fVar10 ? fVar10 : 1.0f);
 
         *(u16 *)(iVar7 + 0x8c) = 1;
 

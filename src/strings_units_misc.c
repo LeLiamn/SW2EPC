@@ -201,7 +201,7 @@ static void band_corners(float p[4][4], const float *a, const float *b, float ha
     n[0] = dir[1] * v[2] - v[1] * dir[2];
     n[1] = dir[2] * v[0] - v[2] * dir[0];
     n[2] = dir[0] * v[1] - v[0] * dir[1];
-    k = 1.0f / sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+    k = 1.0f / SW2E_NZ(sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]));
     n[0] *= k;
     n[1] *= k;
     n[2] *= k;

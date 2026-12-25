@@ -476,7 +476,7 @@ static void v_cross(float *o, const float *a, const float *b)
 
 static void v_normalize(float *o, const float *a)
 {
-    float q = 1.0f / sqrtf(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+    float q = 1.0f / SW2E_NZ(sqrtf(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]));
 
     o[0] = a[0] * q;
     o[1] = a[1] * q;
@@ -989,7 +989,7 @@ void func_001724C0(void)
             if ((TOUCH(u) & 2) != 0 && S32(v, 0x118) <= 0x3B && func_00171FE0(u, v, blk + 0x3268) != 0)
                 continue;
             d[1] = 0.0f;
-            len = sqrtf(d2);
+            len = SW2E_NZ(sqrtf(d2));
             over = rr - len;
             for (i = 0; i < 4; i++)
                 d[i] = d[i] * (1.0f / len);
@@ -1059,7 +1059,7 @@ void func_001724C0(void)
             if (!(d2 <= rr * rr) || !(fabsf(d[1]) <= hu + hv))
                 continue;
             d[1] = 0.0f;
-            q = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+            q = 1.0f / SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
             d[0] *= q;
             d[1] *= q;
             d[2] *= q;
@@ -2612,7 +2612,7 @@ void func_00174020(void)
                 }
             } else {                            /* turned back along the unit's facing */
                 float x = F32(vic, 0x70), y = F32(vic, 0x74), z = F32(vic, 0x78), w = F32(vic, 0x7C);
-                float q = 1.0f / sqrtf(x * x + y * y + z * z);
+                float q = 1.0f / SW2E_NZ(sqrtf(x * x + y * y + z * z));
 
                 F32(b, 0x10) = x * q;
                 F32(b, 0x14) = y * q;

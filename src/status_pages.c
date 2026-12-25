@@ -204,7 +204,7 @@ void func_002B3360(u8 *o, u8 *l)
         tgt = (float *)(t + 0x40);
         for (i = 0; i < 4; i++)
             d[i] = tgt[i] - pos[i];
-        len = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        len = SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
         k = (len + 1500.0f) / len;
         for (i = 0; i < 4; i++)
             p[i] = pos[i] + d[i] * k;

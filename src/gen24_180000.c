@@ -1167,8 +1167,7 @@ int func_001EAC90(u8 *param_1, u8 *param_2)
         if ((*(u32 *)(iVar10 + 0x84) & 0x800) == 0) {
           iStack_4 = *(u8 *)(iVar11 + 0x74) + 1;
           fVar12 = (float)iStack_4 * 0.2f;
-          fVar12 = (float)((int)fVar12 * (u32)(0.25f < fVar12) | (u32)(0.25f >= fVar12) * 0x3e800000
-                          );
+          fVar12 = (0.25f < fVar12 ? fVar12 : 0.25f);
           iVar6 = func_00349B30(param_1);
           fVar12 = fVar12 * 8.0f * (float)iVar6;
           iVar6 = func_00349BE0(param_2);

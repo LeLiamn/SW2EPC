@@ -89,7 +89,7 @@ static void mat_rows(float *out, const float *m, const float *rows)
 /* `v` scaled to length 1 (x, y, z), w 0. */
 static void norm3(float *out, const float *v)
 {
-    float q = 1.0f / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    float q = 1.0f / SW2E_NZ(sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
 
     out[0] = v[0] * q;
     out[1] = v[1] * q;

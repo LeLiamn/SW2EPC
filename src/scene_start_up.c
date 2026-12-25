@@ -30,6 +30,13 @@ int func_00327C00(void);
 #define SW2E_OWN_PROTO_func_001020C0   /* the original callers here see it this way */
 unsigned int func_001020C0(void);
 #endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0032D300   /* the original callers here pass the list as a pointer */
+void func_0032D300(int kind, int *list, int n);
+#define OPEN_LIST(kind, list, n) func_0032D300(kind, list, n)
+#else
+#define OPEN_LIST(kind, list, n) func_0032D300(kind, PS2_ADDR(list), n)
+#endif
 #define SW2E_FILE_SCENE_START_UP_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
@@ -1139,60 +1146,64 @@ void func_003673B0(void)
     func_00387D90();
 }
 
-/* 0x003673E0, 0x730 bytes. Phase 3: the options screen. Closing it with OK applies the
+/* 0x003673E0, 0x730 bytes, matching. Phase 3: the options screen. Closing it with OK applies the
  * options, builds the officer lists and opens the entry list (phase 2); Back returns to phase 1.
  * In use: Up / Down pick an offered row (row 4 always, wrapping to OK / the first row on a
  * press), Left / Right a value the row offers, Start resets the values, OK on the OK row
  * closes. */
+#define OPT_ROW(o)       ((o)[0x16])                       /* g_007B70F6 */
+#define OPT_VALUE(p, k)  (((u8 *)((p) + 0x17))[k])         /* values[] */
+#define OPT_HAS(o, r)    ((o)[(r) + 0x1D])                 /* rows[] */
 void func_003673E0(void)
 {
-    OptionValues values = g_00415EB0;
+    u8 *o = (u8 *)&s_007B70E0;
+    u8 *st = &g_007B7104;
+    int values[6][5];
     int pressed, held;
-    u32 row;
+    int v;
 
-    if (g_007B70F4 == 0 || g_007B70F4 == 2)
+    *(OptionValues *)values = *(OptionValues *)(void *)&g_00415EB0;
+    if (o[0x14] == 0 || o[0x14] == 2)
         return;
-    if (g_007B70F4 == 3) {
-        if (g_007B70F5 == 0) {
+    if (o[0x14] == 3) {
+        if (o[0x15] == 0) {
             g_007B7070 = 1;
-        } else if (g_007B70F5 == 1) {
+        } else if (o[0x15] == 1) {
             func_00366650();
-            if (g_007B70F7 == 0)
+            if (o[0x17] == 0)
                 func_003A5240();
             if (func_00327C00() == 10) {
-                int i;
-
-                for (i = 0; i < func_0030AB90(); i++)
-                    func_0030AF20(i, func_0030AB90());
+                for (v = 0; v < func_0030AB90(); v++)
+                    func_0030AF20(v, func_0030AB90());
             }
             func_00365690();
             func_003659A0();
             func_00366380();
             g_007B7070 = 2;
-            g_007B93D0 = 0;
+            *(int *)(st + 0x22CC) = 0;
             func_00376100(2, -1, -1);
             if (func_003654F0(func_00327C00()) != 0 && func_003A1A80() != 0)
                 func_003F1070(1);
         }
         return;
     }
-    for (row = 0; row < 6; row++) {               /* an offered row gets its extra values */
-        if (s_007B70E0.rows[row] == 1) {
-            switch (row) {
+    for (v = 0; (u32)v < 6; v++) {               /* an offered row gets its extra values */
+        if (OPT_HAS(o, v) == 1) {
+            switch (v) {
             case 0:
             case 1:
             case 2:
             case 5:
-                values.offered[row][0] = 1;
-                values.offered[row][1] = 1;
+                values[v][0] = 1;
+                values[v][1] = 1;
                 break;
             case 3:
-                values.offered[row][1] = 1;
-                values.offered[row][2] = 1;
+                values[v][1] = 1;
+                values[v][2] = 1;
                 break;
             case 4:
-                values.offered[row][0] = 1;
-                values.offered[row][4] = 1;
+                values[v][0] = 1;
+                values[v][4] = 1;
                 break;
             }
         }
@@ -1200,98 +1211,89 @@ void func_003673E0(void)
     pressed = (unsigned short)pad1_pressed();
     held = (unsigned short)pad1_held();
     if (pressed & BTN_OK) {
-        if (g_007B70F6 == 6) {
+        if (OPT_ROW(o) == 6) {
             SE(1);
-            g_007B70F5 = 1;
+            o[0x15] = 1;
             func_00387B70();
         }
     } else if (pressed & BTN_CANCEL) {
         SE(2);
-        g_007B70F5 = 0;
+        o[0x15] = 0;
         func_00387B70();
         func_00376100(1, -1, -1);
     } else if (pressed & BTN_START) {
         SE(1);
         func_003664D0();
     } else if (held & BTN_UP) {
-        u32 old = g_007B70F6, r = old, n;
+        int old = OPT_ROW(o);
 
-        do {
-            n = r - 1;
-            if ((int)n < 0 || s_007B70E0.rows[r - 1] != 0)
-                break;
-            r = n;
-        } while (n != 4);
-        if ((int)n < 0) {
+        for (v = old - 1; v >= 0 && OPT_HAS(o, v) == 0 && v != 4; v--)
+            ;
+        if (v < 0) {
             if ((pressed & BTN_UP) && old != 6) {
                 SE(0);
-                g_007B70F6 = 6;
+                OPT_ROW(o) = 6;
             }
-        } else if (old != n) {
+        } else if (old != v) {
             SE(0);
-            g_007B70F6 = n;
+            OPT_ROW(o) = v;
         }
     } else if (held & BTN_DOWN) {
-        u32 old = g_007B70F6, r = old, n;
+        int old = OPT_ROW(o);
 
-        do {
-            n = r + 1;
-            if ((int)n > 6 || s_007B70E0.rows[r + 1] != 0)
-                break;
-            r = n;
-        } while (n != 4);
-        if ((int)n < 7) {
-            if (old != n) {
-                SE(0);
-                g_007B70F6 = n;
+        for (v = old + 1; v < 7 && OPT_HAS(o, v) == 0 && v != 4; v++)
+            ;
+        if (v >= 7) {
+            if (pressed & BTN_DOWN) {
+                for (v = 0; v < 7 && OPT_HAS(o, v) == 0 && v != 4; v++)
+                    ;
+                if (old != v) {
+                    SE(0);
+                    OPT_ROW(o) = v;
+                }
             }
-        } else if (pressed & BTN_DOWN) {
-            for (r = 0; (int)r < 7 && s_007B70E0.rows[r] == 0 && r != 4; r++)
-                ;
-            if (old != r) {
-                SE(0);
-                g_007B70F6 = r;
-            }
+        } else if (old != v) {
+            SE(0);
+            OPT_ROW(o) = v;
         }
     } else if (held & BTN_LEFT) {
-        row = g_007B70F6;
-        if (row != 6) {
-            u32 old = s_007B70E0.values[row];
-            int v = old - 1;
+        if (OPT_ROW(o) != 6) {
+            int old = OPT_VALUE(o, OPT_ROW(o));
 
-            while (v >= 0 && values.offered[row][v] == 0)
-                v--;
+            for (v = old - 1; v >= 0 && values[OPT_ROW(o)][v] == 0; v--)
+                ;
             if (v < 0) {
                 if (pressed & BTN_LEFT) {
-                    for (v = 4; v >= 0 && values.offered[row][v] == 0; v--)
+                    for (v = 4; v >= 0 && values[OPT_ROW(o)][v] == 0; v--)
                         ;
-                    if (old != (v & 0xFF)) {
+                    if (old != (u8)v) {
                         SE(0);
-                        s_007B70E0.values[g_007B70F6] = v;
+                        OPT_VALUE(o, OPT_ROW(o)) = v;
                     }
                 }
-            } else if (old != (v & 0xFF)) {
+            } else if (old != (u8)v) {
                 SE(0);
-                s_007B70E0.values[g_007B70F6] = v;
+                OPT_VALUE(o, OPT_ROW(o)) = v;
             }
         }
-    } else if ((held & BTN_RIGHT) && (row = g_007B70F6) != 6) {
-        u32 old = s_007B70E0.values[row];
-        int v = old + 1;
+    } else if (held & BTN_RIGHT) {
+        if (OPT_ROW(o) != 6) {
+            int old = OPT_VALUE(o, OPT_ROW(o));
 
-        while (v < 5 && values.offered[row][v] == 0)
-            v++;
-        if (v < 5) {
-            if (old != (v & 0xFF)) {
-                SE(0);
-                s_007B70E0.values[g_007B70F6] = v;
-            }
-        } else if (pressed & BTN_RIGHT) {
-            for (v = 0; v < 5 && values.offered[row][v] == 0; v++)
+            for (v = old + 1; v < 5 && values[OPT_ROW(o)][v] == 0; v++)
                 ;
-            if (old != (v & 0xFF)) {
+            if (v >= 5) {
+                if (pressed & BTN_RIGHT) {
+                    for (v = 0; v < 5 && values[OPT_ROW(o)][v] == 0; v++)
+                        ;
+                    if (old != (u8)v) {
+                        SE(0);
+                        OPT_VALUE(o, OPT_ROW(o)) = v;
+                    }
+                }
+            } else if (old != (u8)v) {
                 SE(0);
-                s_007B70E0.values[g_007B70F6] = v;
+                OPT_VALUE(o, OPT_ROW(o)) = v;
             }
         }
     }
@@ -1327,7 +1329,7 @@ static void func_00367B10(int officer, int available)
 }
 
 /* 0x00367BD0, 0x44 bytes, matching. Whether an officer is choosable (none counts as yes). */
-int func_00367BD0(int officer)
+static int func_00367BD0(int officer)
 {
     u8 *st = &g_007B7104;
     int result = 1, ok = officer < 0x19F;
@@ -1343,7 +1345,7 @@ int func_00367BD0(int officer)
 
 /* 0x00367C20, 0xC4 bytes, matching. The list shown: the choosable officers of g_007B72A8 (or of
  * g_007B7924 when `generals`), 0x19F after them. */
-int *func_00367C20(int generals)
+static int *func_00367C20(int generals)
 {
     u8 *st = &g_007B7104;
     int i, n = 0;
@@ -1370,193 +1372,212 @@ int *func_00367C20(int generals)
 #define SLOT1_LOCKED() ((g_007B7070 == 5 && g_007B93B0[0] == g_007B93B0[1]) || \
                         (g_007B7070 == 4 && func_003A1A80() == 0))
 
-/* 0x00367CF0, 0xC8C bytes. Phases 4 and 5 with the list closed: Up / Down (wrapping) move among
+/* 0x00367CF0, 0xC8C bytes, matching. Phases 4 and 5 with the list closed: Up / Down (wrapping) move among
  * the slots and OK (7); OK on a slot opens its list, OK on 7 checks and applies the choice;
  * Remove clears a slot; Cancel restores the choosable marks and goes back to phase 2. */
+typedef enum { BOX_WAIT, BOX_FREE } BoxFlag;
+#define ST_SLOT(k)  ST_AT(st, 0x22AC, k)                   /* g_007B93B0 */
+#define ST_FIRST(k) ST_AT(st, 0x2290, k)                   /* g_007B9394 */
+#define ST_OWN(k)   (((int *)(st + 0x22AC))[k])
+#define ST_ENTRY    (*(int *)(st + 0x1C0C))                /* g_007B8D10 */
+#define ST_NRULERS  (*(int *)(st + 0x1B9C))                /* g_007B8CA0 */
+/* A value the original loads again. */
+#define AGAIN(x) (*(volatile int *)&(x))
+#define KIND_OF_SLOT(k, i) \
+    if ((i) > 0 && (i) < 4) \
+        k = 2; \
+    else if ((i) >= 4 && (i) < 7) \
+        k = 1
 void func_00367CF0(void)
 {
-    int pressed = (unsigned short)pad1_pressed();
-    int held = (unsigned short)pad1_held();
+    u8 *st = &g_007B7104;
     char text[256];
-    int i, j;
+    unsigned short pressed = pad1_pressed();
+    unsigned short held = pad1_held();
+    int kind;
+    int ruler;
+    int i;
+    BoxFlag z;
 
-    if (g_006934B3 != 0)
-        return;
+    if (g_006934B3 != 0) {
+        z = BOX_WAIT;
+        if (z == BOX_WAIT)
+            return;
+    }
     if (pressed & BTN_OK) {
-        u32 slot = g_007B7104;
-
-        if (slot == 7) {
+        if (st[0] == 7) {
             SE(1);
             if (g_007B7070 == 5) {
-                int kind;
-
-                if (g_007B93B0[0] == 0x19F) {
+                if (ST_SLOT(0) == 0x19F) {
                     SHOW_MESSAGE(0, 0x9A);
                     return;
                 }
-                if (func_002FB3B0(func_002F4080(g_007B93B0[0])) > 9 && g_007B9394[0] != g_007B93B0[0]) {
+                if (func_002FB3B0(func_002F4080(ST_SLOT(0))) >= 10 && ST_FIRST(0) != ST_SLOT(0)) {
                     SHOW_MESSAGE(0, 0x10F);
                     return;
                 }
-                for (i = 0; i < g_007B9390; i++)
-                    func_00365A40(g_007B8D14[i]);
+                for (i = 0; i < ST_NFREED(st); i++)
+                    func_00365A40(ST_AT(st, 0x1C10, i));
                 for (i = 1; i < 7; i++) {
-                    if (g_007B93B0[i] < 0x19F && func_002F3E70(g_007B93B0[i]) == 0) {
-                        if (i > 0 && i < 4)
-                            kind = 2;
-                        else if (i > 3 && i < 7)
-                            kind = 1;
-                        func_00365A80(g_007B93B0[i], func_002F4080(g_007B93B0[0]), g_007B8D10, kind);
+                    if (ST_SLOT(i) < 0x19F && func_002F3E70(ST_SLOT(i)) == 0) {
+                        KIND_OF_SLOT(kind, i);
+                        func_00365A80(ST_SLOT(i), func_002F4080(ST_SLOT(0)), (u32)ST_ENTRY, kind);
                     }
                 }
-                func_0030AF20(g_007B8D10, func_002F4080(g_007B93B0[0]));
-                func_003A7DA0(g_007B8D10, 0);
+                func_0030AF20(ST_ENTRY, func_002F4080(ST_SLOT(0)));
+                func_003A7DA0(ST_ENTRY, 0);
             } else if (g_007B7070 == 4) {
-                int ruler, kind;
+                int v;
 
-                if (g_007B93B0[0] == 0x19F && g_007B93B0[1] == 0x19F && g_007B93B0[2] == 0x19F &&
-                    g_007B93B0[3] == 0x19F) {
+                if (ST_SLOT(0) == 0x19F && ST_SLOT(1) == 0x19F && ST_SLOT(2) == 0x19F && ST_SLOT(3) == 0x19F) {
                     SHOW_MESSAGE(0, 0x99);
                     return;
                 }
-                if (g_007B93B0[0] < 0x19F && func_002FB3B0(func_002F4080(g_007B93B0[0])) > 9) {
+                if (ST_SLOT(0) < 0x19F && func_002FB3B0(func_002F4080(AGAIN(ST_SLOT(0)))) >= 10) {
                     SHOW_MESSAGE(0, 0x10F);
                     return;
                 }
-                for (i = 0; i < g_007B9390; i++)
-                    func_00365A40(g_007B8D14[i]);
-                ruler = g_007B93B0[0];
-                if (ruler == 0x19F) {                 /* the first officer becomes the ruler */
-                    ruler = g_007B93B0[1];
-                    if (ruler >= 0x19F) {
-                        ruler = g_007B93B0[2];
-                        if (ruler >= 0x19F && g_007B93B0[3] < 0x19F)
-                            ruler = g_007B93B0[3];
-                    }
-                    func_0030A870(2, ruler, g_007B8D10, 0, 0, 1);
-                    g_007B7FA0[g_007B8CA0++] = ruler;
+                for (i = 0; i < ST_NFREED(st); i++)
+                    func_00365A40(ST_AT(st, 0x1C10, i));
+                v = ST_SLOT(0);
+                if (v == 0x19F) {            /* the first officer becomes the ruler */
+                    if (ST_SLOT(1) < 0x19F)
+                        ruler = ST_SLOT(1);
+                    else if (ST_SLOT(2) < 0x19F)
+                        ruler = ST_SLOT(2);
+                    else if (ST_SLOT(3) < 0x19F)
+                        ruler = ST_SLOT(3);
+                    func_0030A870(2, ruler, ST_ENTRY, 0, 0, 1);
+                    ((int *)(st + 0xE9C))[ST_NRULERS++] = ruler;
                     func_002F9900(func_002F4080(ruler), func_002FB910());
-                    func_003A7DA0(g_007B8D10, 0);
+                    func_003A7DA0(ST_ENTRY, 0);
                 } else {
-                    func_0030AF20(g_007B8D10, func_002F4080(ruler));
-                    func_003A7DA0(g_007B8D10, 0);
+                    ruler = v;
+                    func_0030AF20(ST_ENTRY, func_002F4080(ruler));
+                    func_003A7DA0(ST_ENTRY, 0);
                 }
                 for (i = 1; i < 7; i++) {
-                    if (g_007B93B0[i] < 0x19F && g_007B93B0[i] != ruler) {
-                        if (i > 0 && i < 4)
-                            kind = 2;
-                        else if (i > 3 && i < 7)
-                            kind = 1;
-                        func_00365A80(g_007B93B0[i], func_002F4080(ruler), g_007B8D10, kind);
+                    if ((v = ST_SLOT(i)) < 0x19F && v != ruler) {
+                        KIND_OF_SLOT(kind, i);
+                        func_00365A80(ST_SLOT(i), func_002F4080(ruler), (u32)ST_ENTRY, kind);
                     }
                 }
             }
             g_007B7070 = 2;
             func_00376100(2, -1, -1);
-            g_007B93D0 = 1;
+            *(int *)(st + 0x22CC) = 1;
         } else {
-            if (slot == 0) {
+            if (st[0] == 0) {
                 SE(1);
-                if (g_007B8CA0 == 0) {
+                if (ST_NRULERS == 0) {
                     SHOW_MESSAGE(0, 0x96);
                     return;
                 }
-                func_0032D300(0x10, PS2_ADDR(g_007B7FA0), g_007B8CA0);
-            } else if (g_007B7104 > 0 && g_007B7104 < 4) {
-                if (g_007B93B0[slot] < 0x19F && func_002F3E70(g_007B93B0[slot]) != 0) {
+                OPEN_LIST(0x10, (int *)(st + 0xE9C), ST_NRULERS);
+            } else if (st[0] > 0 && st[0] < 4) {
+                if (ST_OWN(st[0]) < 0x19F && func_002F3E70(ST_OWN(st[0])) != 0) {
                     SE(4);
                     return;
                 }
                 SE(1);
-                if (g_007B8CA4 == 0) {
+                if (ST_LEFT(st) == 0) {
                     SHOW_MESSAGE(0, 0x97);
                     return;
                 }
-                func_0032D300(0x10, PS2_ADDR(func_00367C20(0)), g_007B8CA4);
-            } else if (g_007B7104 >= 4 && g_007B7104 < 7) {
+                OPEN_LIST(0x10, func_00367C20(0), ST_LEFT(st));
+            } else if (st[0] >= 4 && st[0] < 7) {
                 SE(1);
-                if (g_007B8CA8 == 0) {
+                if (ST_LEFT_GEN(st) == 0) {
                     SHOW_MESSAGE(0, 0x98);
                     return;
                 }
-                func_0032D300(0x10, PS2_ADDR(func_00367C20(1)), g_007B8CA8);
+                OPEN_LIST(0x10, func_00367C20(1), ST_LEFT_GEN(st));
             }
-            g_007B7106 = 1;
+            st[2] = 1;
         }
     } else if (pressed & BTN_UP) {
         SE(0);
-        if (g_007B7104 == 1) {
-            if (SLOT1_LOCKED())
-                g_007B7104 = 7;
+        if (st[0] == 1) {
+            if ((g_007B7070 == 5 && ST_SLOT(0) == ST_SLOT(1)) || (g_007B7070 == 4 && func_003A1A80() == 0))
+                st[0] = 7;
             else
-                g_007B7104 = 0;
-        } else if (g_007B7104 == 0) {
-            g_007B7104 = 7;
+                st[0] = 0;
+        } else if (st[0] == 0) {
+            st[0] = 7;
         } else {
-            g_007B7104--;
+            st[0]--;
         }
     } else if (held & BTN_UP) {
-        if (g_007B7104 != 0) {
-            if (g_007B7104 == 1) {
+        if (st[0] > 0) {
+            if (st[0] == 1) {
                 if (g_007B7070 == 5) {
-                    if (g_007B93B0[0] == g_007B93B0[1])
+                    if (ST_SLOT(0) == ST_SLOT(1))
                         return;
-                } else if (g_007B7070 == 4 && func_003A1A80() == 0) {
-                    return;
+                } else if (g_007B7070 == 4) {
+                    if (func_003A1A80() == 0)
+                        return;
                 }
+                SE(0);
+                st[0]--;
+            } else {
+                SE(0);
+                st[0]--;
             }
-            SE(0);
-            g_007B7104--;
         }
     } else if (pressed & BTN_DOWN) {
         SE(0);
-        if (g_007B7104 == 7) {
-            if (SLOT1_LOCKED())
-                g_007B7104 = 1;
+        if (st[0] == 7) {
+            if ((g_007B7070 == 5 && ST_SLOT(0) == ST_SLOT(1)) || (g_007B7070 == 4 && func_003A1A80() == 0))
+                st[0] = 1;
             else
-                g_007B7104 = 0;
+                st[0] = 0;
         } else {
-            g_007B7104++;
+            st[0]++;
         }
     } else if (held & BTN_DOWN) {
-        if (g_007B7104 < 7) {
+        if (st[0] < 7) {
             SE(0);
-            g_007B7104++;
+            st[0]++;
         }
     } else if (pressed & BTN_CANCEL) {
-        for (i = 0; i < 7; i++)
-            if (g_007B9394[i] < 0x19F && func_00367BD0(g_007B9394[i]) != 0)
-                func_00367B10(g_007B9394[i], 0);
+        int m;
+
+        for (i = 0; i < 7; i++) {
+            if (ST_FIRST(i) < 0x19F && func_00367BD0(ST_FIRST(i)) != 0)
+                func_00367B10(ST_FIRST(i), 0);
+        }
         for (i = 1; i < 7; i++) {
-            for (j = 0; j < 7; j++)
-                if (g_007B93B0[i] == g_007B9394[j])
+            for (m = 0; m < 7; m++)
+                if (ST_SLOT(i) == ST_FIRST(m))
                     break;
-            if (j > 6)
-                func_00367B10(g_007B93B0[i], 1);
+            if (m >= 7)
+                func_00367B10(AGAIN(ST_SLOT(i)), 1);
         }
         g_007B7070 = 2;
         func_00376100(2, -1, -1);
         SE(2);
-    } else if ((pressed & BTN_REMOVE) && g_007B7104 < 7) {
-        u8 slot = g_007B7104;
-
-        if (g_007B7070 == 4) {
-            if (g_007B93B0[slot] < 0x19F) {
-                SE(1);
-                if (func_002F3E70(g_007B93B0[g_007B7104]) == 0) {
-                    func_00367B10(g_007B93B0[g_007B7104], 1);
-                    g_007B8D14[g_007B9390++] = g_007B93B0[g_007B7104];
+    } else if (pressed & BTN_REMOVE) {
+        if (st[0] < 7) {
+            if (g_007B7070 == 4) {
+                if (ST_OWN(st[0]) < 0x19F) {
+                    SE(1);
+                    if (func_002F3E70(ST_OWN(st[0])) == 0) {
+                        func_00367B10(ST_OWN(st[0]), 1);
+                        ((int *)(st + 0x1C10))[ST_NFREED(st)++] = ST_OWN(st[0]);
+                    }
+                    ST_OWN(st[0]) = 0x19F;
                 }
-                g_007B93B0[g_007B7104] = 0x19F;
-            }
-        } else if (g_007B7070 == 5 && g_007B93B0[slot] < 0x19F) {
-            if (func_002F3E70(g_007B93B0[slot]) == 0) {
-                SE(1);
-                func_00367B10(g_007B93B0[g_007B7104], 1);
-                g_007B8D14[g_007B9390++] = g_007B93B0[g_007B7104];
-                g_007B93B0[g_007B7104] = 0x19F;
-            } else {
-                SE(4);
+            } else if (g_007B7070 == 5) {
+                if (ST_OWN(st[0]) < 0x19F) {
+                    if (func_002F3E70(ST_OWN(st[0])) != 0) {
+                        SE(4);
+                    } else {
+                        SE(1);
+                        func_00367B10(ST_OWN(st[0]), 1);
+                        ((int *)(st + 0x1C10))[ST_NFREED(st)++] = ST_OWN(st[0]);
+                        ST_OWN(st[0]) = 0x19F;
+                    }
+                }
             }
         }
     }

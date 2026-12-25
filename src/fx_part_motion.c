@@ -142,157 +142,238 @@ static void jitter_n(float *v, const float *range, int n)
         v[i] = jitter(v[i], range[i]);
 }
 
-/* 0x001BB7F0, 0x6A8 bytes. Restores the battle officer state from the save block (0x002EFB00(2)
- * through 0x001D5B40, 0x00181F20 and 0x001829E0): the header words 0x6AA570-0x6AA57C, the six
- * spare officer slots 0x6AA580 (as 0x693970 + index * 0x88, filled while the OLD count
- * 0x6AA598 lasts) and the count, then the two players' officers (record 0x24E + k of the table
- * 0x5BA6A0: brought in by 0x001B9430 at the saved point and angle, attached to the player's unit
- * or kept in the follower slot 0x6AA59C + k * 4, owned by officer 0x6A3A30 + k * 0xC0), more
- * words 0x6AA5A4-0x6AA5D0, the officer under player control (placed at the saved point, by
- * 0x002D7C60 when bit 0x40000 of +0x84 is set), a 0x001F1A30 pass over the 0x1AD records, and
- * the words 0x6AA5F0 / 0x6AA624. With `skip` set only the plain words are read back. */
+typedef struct {
+    float x, z;
+} __attribute__((aligned(8))) SavePoint;
+typedef struct {
+    u8 unknown_0[8];
+    u32 def;                    /* +8 table record (PS2 address) */
+    u8 unknown_C[8];
+    int slot;                   /* +0x14 battle officer */
+    u8 unknown_18[8];
+    float yaw;                  /* +0x20 */
+    u8 unknown_24[4];
+    SavePoint home;             /* +0x28 */
+    SavePoint at;               /* +0x30 */
+    u8 way[8];                  /* +0x38 */
+    u8 unknown_40[0x39];
+    u8 side;                    /* +0x79 */
+    u8 unknown_7A[6];
+    u32 flags;                  /* +0x80 */
+    u32 state;                  /* +0x84 */
+} SaveRecord;
+typedef struct {
+    u8 unknown_0[8];
+    u8 skin;                    /* +8 */
+    u8 unknown_9[0x1F];
+    u32 flags;                  /* +0x28 */
+} SaveDef;
+typedef struct { signed char f0 : 1, f1 : 7; } SBits8;
+extern SaveRecord g_00693970[];
+extern u8 g_00574DE0[][0x630];
+extern u32 g_005BA6A0[];
+/* A battle officer (0xC0 bytes, the fields used here). */
+typedef struct {
+    u8 unknown_0[8];
+    u32 host;                   /* +8 (PS2 address) */
+    u8 unknown_C[8];
+    u32 unit;                   /* +0x14 (PS2 address) */
+    u8 unknown_18[0x18];
+    SavePoint at;               /* +0x30 */
+    u8 unknown_38[0x80];
+    u32 flags;                  /* +0xB8 */
+    u32 state;                  /* +0xBC */
+} SaveUnit;
+#define GAME(o) ((u32 *)((u8 *)g_00693970 + (o)))
+#define GAME_AT(k, o) (*(u32 *)((u8 *)&((u32 *)g_00693970)[k] + (o)))
+
+/* The game state object's part behind the battle officers. */
+typedef struct {
+    u8 unknown_0[0x16C10];
+    u32 pick[6];                /* the records that can be picked (PS2 addresses) */
+    u32 picks;                  /* their count */
+} SaveGame;
+extern SaveGame g_00693970_t;
+
+/* Sets the appearance of a changed table record. */
+static inline void def_skin(SaveDef *d, u32 v)
+{
+    if (d->flags & 0x80000000)
+        d->skin = v;
+}
+
+/* Side `k`'s leading reinforcement: none, then `b`. */
+static inline void leader_free(int k)
+{
+    u32 *l = &GAME_AT(k, 0x16C2C);
+
+    if (*l ? 1 : 0) {
+        ((SaveUnit *)PS2_PTR(*l))->flags &= 0xFFF9FFFF;
+        ((SaveUnit *)PS2_PTR(*l))->state &= 0xFEFFFFFF;
+        *l = 0;
+    }
+}
+
+static inline void leader_set(int k, SaveUnit *b)
+{
+    leader_free(k);
+    b->flags |= k == 0 ? 0x20000 : 0x40000;
+    GAME_AT(k, 0x16C2C) = PS2_ADDR(b);
+}
+
+/* Player `k`'s table record. */
+static inline SaveDef *def_of(int k)
+{
+    return (SaveDef *)PS2_PTR(g_005BA6A0[0] + (k + 0x24E) * 0x2C);
+}
+
+/* Player `k`'s unit. */
+static inline u8 *player_unit(int k)
+{
+    return g_00574DE0[k];
+}
+
+/* An angle brought back into (-pi, pi]. */
+static inline float yaw_wrap(float a)
+{
+    return PI_F < a ? a - TWO_PI_F : -PI_F >= a ? TWO_PI_F + a : a;
+}
+
+#define HOST_SET(b, h) \
+    do { \
+        u32 h_ = (h); \
+        if (b->host != h_) \
+            b->state &= ~2; \
+        b->host = h_; \
+    } while (0)
+
+static inline void unit_turn(u8 *u, float yaw, int f)
+{
+    *(float *)(u + 0x238) = yaw;
+    ((SBits8 *)(u + 0x27C))->f0 = f;
+    *(float *)(u + 0x54) = yaw;
+}
+
+/* 0x001BB7F0, 0x6A8 bytes, matching. Restores the battle officers from the save block: the four counters, the
+ * records that can be picked (g_006AA598 of six), the two players' reinforcements (0x2C bytes
+ * each: the unit is made again by func_001B9430 at its place, then taken by the player's
+ * bodyguards or kept as the side's leading one), the timers and difficulty words, the officer
+ * under player control, put back where he was, and the base state. With `skip` set only the
+ * plain words are read. */
 void func_001BB7F0(int skip)
 {
-    u32 blk32[0x22];            /* officer request block at sp+0x80 (0x88 bytes) */
-    u8 *blk = (u8 *)blk32;
-    u8 *cur, *rec, *b, *o, *off, *u;
-    u32 id, k, slot;
-    int with_unit, owned;
-    float pos[4], rot[4], cell[2];
-    union { float f; int i; } angle;
+    int id, owned, with_unit, unused;
+    SavePoint cell;
+    SaveRecord rec;
+    float pos[4], rot[4];
+    u8 *cur;
+    u32 k;
 
-    for (k = 0; k < 0x22; k++)
-        blk32[k] = 0;           /* (left uninitialised in the original) */
-
+#ifdef SW2E_PC
+    for (k = 0; k < sizeof rec; k++)
+        ((u8 *)&rec)[k] = 0;        /* (left as it was in the original) */
+#endif
     cur = func_001D5B40((u8 *)PS2_PTR(func_002EFB00(2)));
     func_00338F50();
     cur = (u8 *)PS2_PTR(func_001829E0(func_00181F20(PS2_ADDR(cur))));
-    func_00118AC0((unsigned int *)PS2_PTR(0x006AA570), cur, 4);
-    func_00118AC0((unsigned int *)PS2_PTR(0x006AA574), cur + 4, 4);
-    func_00118AC0((unsigned int *)PS2_PTR(0x006AA578), cur + 8, 4);
-    func_00118AC0((unsigned int *)PS2_PTR(0x006AA57C), cur + 0xC, 4);
+    func_00118AC0(GAME(0x16C00), cur, 4);
+    func_00118AC0(GAME(0x16C04), cur + 4, 4);
+    func_00118AC0(GAME(0x16C08), cur + 8, 4);
+    func_00118AC0(GAME(0x16C0C), cur + 0xC, 4);
     cur += 0x10;
-
-    /* the spare officer slots, while the count still held before this load lasts */
-    for (k = 0; k < *(u32 *)PS2_PTR(0x006AA598); k++) {
-        func_00118AC0(&id, cur, 4);
+    for (k = 0; k < g_00693970_t.picks; k++) {
+        func_00118AC0((u32 *)&id, cur, 4);
         cur += 4;
-        *(u32 *)PS2_PTR(0x006AA580 + k * 4) = 0x00693970 + id * 0x88;
+        g_00693970_t.pick[k] = PS2_ADDR(&g_00693970[id]);
     }
     for (; k < 6; k++)
         cur += 4;
-    func_00118AC0((unsigned int *)PS2_PTR(0x006AA598), cur, 4);
+    func_00118AC0(GAME(0x16C28), cur, 4);
     cur += 4;
-
-    /* the two players' officers, 0x2C bytes each */
     for (k = 0; k < 2; k++) {
-        func_00118AC0(&id, cur, 4);
-        if (id == 0xFFFFFFFF) {
+        func_00118AC0((u32 *)&id, cur, 4);
+        if (id != -1) {
+            func_00118AC0((u32 *)&with_unit, cur + 4, 4);
+            func_00118AC0((u32 *)&owned, cur + 8, 4);
+            func_00118AC0((u32 *)pos, cur + 0xC, 0x10);
+            func_00118AC0((u32 *)rot, cur + 0x1C, 0x10);
             cur += 0x2C;
-            continue;
-        }
-        func_00118AC0((unsigned int *)&with_unit, cur + 4, 4);
-        func_00118AC0((unsigned int *)&owned, cur + 8, 4);
-        func_00118AC0((unsigned int *)pos, cur + 0xC, 0x10);
-        func_00118AC0((unsigned int *)rot, cur + 0x1C, 0x10);
-        cur += 0x2C;
-        if (skip != 0)
-            continue;
+            if (skip == 0) {
+                SaveDef *d;
+                SaveUnit *b;
 
-        func_00191200(cell, pos);
-        ((float *)(blk + 0x28))[0] = cell[0];
-        ((float *)(blk + 0x30))[0] = cell[0];
-        ((float *)(blk + 0x28))[1] = cell[1];
-        ((float *)(blk + 0x30))[1] = cell[1];
-        *(float *)(blk + 0x20) = wrap_pi(rot[1]);
-        blk[0x79] = 0;
-        *(u32 *)(blk + 0x84) = 0;
-        *(u32 *)(blk + 0x80) = 0;
-        rec = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA6A0) + (k + 0x24E) * 0x2C);
-        *(u32 *)(rec + 0x28) |= 0x80000000;
-        if (id >= 0x23C && id < 0x24C) {
-            if ((*(u32 *)(rec + 0x28) & 0x80000000) != 0)
-                rec[8] = (u8)(id - 0x23C);          /* troop kind? */
-        } else if (id >= 0x1B3 && id < 0x1B7) {
-            if ((*(u32 *)(rec + 0x28) & 0x80000000) != 0)
-                rec[8] = (u8)(id - 0x1A3);
-        }
-        *(u32 *)(rec + 0x28) &= 0x7FFFFFFF;
-        *(u32 *)(blk + 8) = PS2_ADDR(rec);
-        b = func_001B9430(blk, 0);
-        if ((*(u32 *)(blk + 0x80) & 0x20000) != 0) {
-            ((u32 *)(b + 0x30))[0] = ((u32 *)(blk + 0x30))[0];
-            ((u32 *)(b + 0x30))[1] = ((u32 *)(blk + 0x30))[1];
-        } else {
-            ((u32 *)(b + 0x30))[0] = ((u32 *)(blk + 0x28))[0];
-            ((u32 *)(b + 0x30))[1] = ((u32 *)(blk + 0x28))[1];
-        }
-        if (with_unit != 0) {
-            func_0016BD80(PS2_PTR(0x00574DE0 + k * 0x630), PS2_PTR(*(u32 *)(b + 0x14)), 1);
-        } else {
-            u32 *follower = (u32 *)PS2_PTR(0x006AA59C + k * 4);
-
-            if (*follower != 0) {
-                o = (u8 *)PS2_PTR(*follower);
-                *(u32 *)(o + 0xB8) &= 0xFFF9FFFF;
-                o = (u8 *)PS2_PTR(*follower);
-                *(u32 *)(o + 0xBC) &= 0xFEFFFFFF;
-                *follower = 0;
+                func_00191200((float *)&cell, pos);
+                rec.home = cell;
+                rec.at = cell;
+                rec.yaw = yaw_wrap(rot[1]);
+                rec.side = 0;
+                rec.state = 0;
+                rec.flags = 0;
+                d = def_of(k);
+                d->flags |= 0x80000000;
+                if ((u32)id >= 0x23C && (u32)id < 0x24C)
+                    def_skin(d, (u8)(id - 0x23C));
+                else if ((u32)id >= 0x1B3 && (u32)id < 0x1B7)
+                    def_skin(d, (u8)(id - 0x1A3));
+                d->flags &= 0x7FFFFFFF;
+                rec.def = PS2_ADDR(d);
+                b = (SaveUnit *)func_001B9430((u8 *)&rec, 0);
+                b->at = (rec.flags & 0x20000) ? rec.at : rec.home;
+                if (with_unit != 0)
+                    func_0016BD80(player_unit(k), PS2_PTR(b->unit), 1);
+                else
+                    leader_set(k, b);
+                if (owned != 0) {
+                    b->state |= 0x1000000;
+                    HOST_SET(b, PS2_ADDR((u8 *)g_00693970 + k * 0xC0 + 0x100C0));
+                }
             }
-            *(u32 *)(b + 0xB8) |= k == 0 ? 0x20000 : 0x40000;
-            *follower = PS2_ADDR(b);
-        }
-        if (owned != 0) {
-            slot = 0x006A3A30 + k * 0xC0;
-            *(u32 *)(b + 0xBC) |= 0x1000000;
-            if (*(u32 *)(b + 8) != slot)
-                *(u32 *)(b + 0xBC) &= ~2u;
-            *(u32 *)(b + 8) = slot;
+        } else {
+            cur += 0x2C;
         }
     }
-
-    func_00118AC0((unsigned int *)PS2_PTR(0x006AA5A4), cur, 0xC);
-    func_00118AC0((unsigned int *)PS2_PTR(0x006AA5B0), cur + 0xC, 0xC);
-    func_00118AC0((unsigned int *)PS2_PTR(0x006AA5BC), cur + 0x18, 0xC);
-    func_00118AC0((unsigned int *)PS2_PTR(0x006AA5C8), cur + 0x24, 8);
-    func_00118AC0((unsigned int *)PS2_PTR(0x006AA5D0), cur + 0x2C, 8);
-
+    func_00118AC0(GAME(0x16C34), cur, 0xC);
+    func_00118AC0(GAME(0x16C40), cur + 0xC, 0xC);
+    func_00118AC0(GAME(0x16C4C), cur + 0x18, 0xC);
+    func_00118AC0(GAME(0x16C58), cur + 0x24, 8);
+    func_00118AC0(GAME(0x16C60), cur + 0x2C, 8);
     if (skip == 0) {
-        func_00118AC0(&id, cur + 0x34, 4);
-        if (id != 0xFFFFFFFF) {
-            o = (u8 *)PS2_PTR(0x00693970 + id * 0x88);
-            func_001BAF20(o);
-            off = (u8 *)PS2_PTR(0x006A3A30 + *(int *)(o + 0x14) * 0xC0);
-            func_00118AC0((unsigned int *)pos, cur + 0x38, 0x10);
-            func_00118AC0((unsigned int *)rot, cur + 0x48, 0x10);
-            if ((*(u32 *)(o + 0x84) & 0x40000) != 0) {
-                /* original: a0 = off, a1 = pos, f12 = rot[1] (see the report on 0x002D7C60) */
-                func_002D7C60(off, pos, rot[1]);
-                func_002071F0(off, pos);
+        func_00118AC0((u32 *)&id, cur + 0x34, 4);
+        if (id != -1) {
+            SaveRecord *o = &g_00693970[id];
+            SaveUnit *b;
+
+            func_001BAF20((u8 *)o);
+            b = (SaveUnit *)((u8 *)g_00693970 + o->slot * 0xC0 + 0x100C0);
+            func_00118AC0((u32 *)pos, cur + 0x38, 0x10);
+            func_00118AC0((u32 *)rot, cur + 0x48, 0x10);
+            cur += 0x58;
+            if (o->state & 0x40000) {
+                func_002D7C60((u8 *)b, pos, rot[1]);
+                func_002071F0((u8 *)b, pos);
             } else {
-                u = (u8 *)PS2_PTR(*(u32 *)(off + 0x14));
+                u8 *u = (u8 *)PS2_PTR(b->unit);
+
                 func_001660C0(u, pos);
-                *(float *)(u + 0x238) = rot[1];
-                u[0x27C] &= ~1;
-                *(float *)(u + 0x54) = rot[1];
-                func_00207260(off, o + 0x38);
+                unit_turn(u, rot[1], 0);
+                func_00207260((u8 *)b, o->way);
             }
-            func_00191200(cell, pos);
-            ((float *)(off + 0x30))[0] = cell[0];
-            ((float *)(off + 0x30))[1] = cell[1];
-            ((float *)(o + 0x28))[0] = cell[0];
-            ((float *)(o + 0x28))[1] = cell[1];
-            ((float *)(o + 0x30))[0] = cell[0];
-            ((float *)(o + 0x30))[1] = cell[1];
-            *(u32 *)(off + 0xBC) = (*(u32 *)(off + 0xBC) & 0xFFEFFFF5) | 4;
+            func_00191200((float *)&cell, pos);
+            b->at = cell;
+            o->home = cell;
+            o->at = cell;
+            b->state &= 0xFFEFFFF5;
+            b->state |= 4;
+        } else {
+            cur += 0x58;
         }
         for (k = 0; k < 0x1AD; k++)
-            func_001F1A30((u8 *)PS2_PTR(0x00693970 + k * 0x88));
+            func_001F1A30((u8 *)&g_00693970[k]);
+    } else {
+        cur += 0x58;
     }
-    cur += 0x58;
-
-    func_00118AC0((unsigned int *)PS2_PTR(0x006AA5F0), cur, 4);
-    func_00118AC0((unsigned int *)PS2_PTR(0x006AA624), func_0034B840(cur + 4), 4);
+    func_00118AC0(GAME(0x16C80), cur, 4);
+    func_00118AC0(GAME(0x16CB4), func_0034B840(cur + 4), 4);
 }
 
 /* 0x001C1900, 0x824 bytes. Gives a new effect part its start motion. `how` bits 0xF000: a
@@ -335,7 +416,7 @@ void func_001C1900(u8 *part, u8 *def, u8 *src, u32 how, u32 jitter_bits, int pic
             range[2] = 500.0f;
         }
         jitter_n(base, range, 3);
-        speed = *(float *)(src + 0x20) / len3(base);
+        speed = *(float *)(src + 0x20) / SW2E_NZ(len3(base));
         vec_scale(base, base, speed);
         vec_add(pos, base);
     } else if ((how & 0x30000) != 0) {
@@ -416,7 +497,7 @@ void func_001C2130(u8 *part, u8 *def, u32 flags)
     if ((flags & 0x20) != 0) {
         for (i = 0; i < 4; i++)
             d[i] = ((float *)(def + 0x40))[i] - ((float *)(part + 0x2B0))[i];
-        vec_scale(d, d, *(float *)def / len3(d));
+        vec_scale(d, d, *(float *)def / SW2E_NZ(len3(d)));
         vec_add(vel, d);
     }
     if ((flags & 0x100) != 0)
@@ -568,7 +649,7 @@ void func_001C28E0(u8 *part, u8 *def, u32 flags)
                 v[i] = ((float *)(def + 0x50))[i];
         for (i = 0; i < 4; i++)
             d[i] = v[i] - ((float *)(part + 0x2B0))[i];
-        vec_scale(v, d, *(float *)(def + 4) / len3(d));
+        vec_scale(v, d, *(float *)(def + 4) / SW2E_NZ(len3(d)));
         vec_add(vel, v);
     }
     if ((flags & 0x200) != 0)
@@ -626,7 +707,7 @@ void func_001C2AF0(u8 *part, u8 *def, int mode)
     for (i = 0; i < 4; i++)
         back[i] = pos[i] - centre[i];
     cross(r, back, axis);
-    vec_scale(r, r, k / len3(r));
+    vec_scale(r, r, k / SW2E_NZ(len3(r)));
     vec_add((float *)(part + 0x2C0), r);
 }
 
@@ -711,7 +792,7 @@ void func_001C3250(u8 *part, u8 *def, u32 flags)
                 v[i] = ((float *)(def + 0x50))[i];
         for (i = 0; i < 4; i++)
             d[i] = v[i] - ((float *)(part + 0x2B0))[i];
-        vec_scale(v, d, *(float *)(def + 4) * TIME_SCALE / len3(d));
+        vec_scale(v, d, *(float *)(def + 4) * TIME_SCALE / SW2E_NZ(len3(d)));
         vec_add(vel, v);
     }
     if ((flags & 0x200) != 0)

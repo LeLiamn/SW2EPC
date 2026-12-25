@@ -501,7 +501,7 @@ void func_0024C5C0(float far)
 
     for (j = 0; j < 4; j++)
         d[j] = b[j] - a[j];
-    len = 1.0f / sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    len = 1.0f / SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
     dir[0] = d[0] * len;
     dir[1] = d[1] * len;
     dir[2] = d[2] * len;

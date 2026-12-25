@@ -1747,7 +1747,7 @@ float sqrtf(float x);
 /* `v` scaled to length 1 into `o` (w 0). */
 static void dl_unit(float *o, const float *v)
 {
-    float q = 1.0f / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    float q = 1.0f / SW2E_NZ(sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
 
     o[0] = v[0] * q;
     o[1] = v[1] * q;

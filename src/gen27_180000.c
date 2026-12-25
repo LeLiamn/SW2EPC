@@ -561,7 +561,7 @@ void func_0018A290(short *param_1, int param_2, int param_3)
         func_0018A220((short unsigned int *)(param_1 + 1));
         break;
     case 0x27:
-        func_00187A70(param_1 + 1, param_2);
+        func_00187A70((unsigned short *)(param_1 + 1), param_2);
         break;
     case 0x28:
         func_00187920((short unsigned int *)(param_1 + 1));
@@ -570,7 +570,7 @@ void func_0018A290(short *param_1, int param_2, int param_3)
         func_001877E0((unsigned char *)(param_1 + 1));
         break;
     case 0x2A:
-        func_001875F0((unsigned char *)(param_1 + 1));
+        func_001875F0((unsigned short *)(param_1 + 1));
         break;
     case 0x2B:
         func_001874E0((short unsigned int *)(param_1 + 1), param_2);

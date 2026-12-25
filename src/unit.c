@@ -628,7 +628,7 @@ static inline void unit_face_hit(Unit *u, float *dir)
     int i;
 
     dir[1] = 0.0f;
-    len = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2] + dir[3] * dir[3]);
+    len = SW2E_NZ(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2] + dir[3] * dir[3]));
     for (i = 0; i < 4; i++)
         dir[i] = dir[i] / len;
     F32(u, 0x238) = vu0_angle(dir[0], dir[2]);
@@ -993,7 +993,7 @@ static inline void flat_normalise(float *dir)
     int i;
 
     dir[1] = 0.0f;
-    len = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2] + dir[3] * dir[3]);
+    len = SW2E_NZ(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2] + dir[3] * dir[3]));
     for (i = 0; i < 4; i++)
         dir[i] = dir[i] / len;
 }
@@ -1479,7 +1479,7 @@ void func_00155140(Unit *u, Unit *v, u8 *hit, const float *target)
     d[1] = 0.0f;
     d[2] = target[2] - F32(u, 0x98);
     d[3] = 0.0f;
-    len = sqrtf(d[0] * d[0] + d[2] * d[2]);
+    len = SW2E_NZ(sqrtf(d[0] * d[0] + d[2] * d[2]));
     for (i = 0; i < 4; i++)
         F32(u, 0x1D0 + i * 4) = d[i] / len;
     func_00156AF0(u, a);
@@ -1659,7 +1659,7 @@ int func_00155A80(float dt, Unit *u)
 /* A direction normalised and scaled to 120 units. */
 static inline void at_120(float *d)
 {
-    float len = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2] + d[3] * d[3]);
+    float len = SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2] + d[3] * d[3]));
     int i;
 
     for (i = 0; i < 4; i++)
@@ -2337,7 +2337,7 @@ void func_00157B60(Unit *u, int mine, int theirs)
             for (i = 0; i < 4; i++)
                 d[i] = F32(o, 0x40 + i * 4) - F32(u, 0x40 + i * 4);
             d[1] = 0.0f;
-            len = sqrtf(d[0] * d[0] + d[2] * d[2] + d[3] * d[3]);
+            len = SW2E_NZ(sqrtf(d[0] * d[0] + d[2] * d[2] + d[3] * d[3]));
             for (i = 0; i < 4; i++)
                 d[i] = d[i] / len;
             a = vu0_angle(d[0], d[2]);
@@ -2573,7 +2573,7 @@ void func_001589B0(Unit *u, u8 kind, u8 slot)
     side[1] = F32(u, 0x78) * g_00424D00[0] - F32(u, 0x70) * g_00424D00[2];
     side[2] = F32(u, 0x70) * g_00424D00[1] - F32(u, 0x74) * g_00424D00[0];
     side[3] = 0.0f;
-    len = sqrtf(side[0] * side[0] + side[1] * side[1] + side[2] * side[2]);
+    len = SW2E_NZ(sqrtf(side[0] * side[0] + side[1] * side[1] + side[2] * side[2]));
     if (U8(e, 0x17C) == 0) {
         for (i = 0; i < 4; i++)
             F32(e, 0xC0 + i * 4) = side[i] / len;
@@ -4192,8 +4192,8 @@ void func_0015EE10(float dt, float dt2, Unit *u)
 
         for (i = 0; i < 4; i++)
             F32(u, 0x1E0 + i * 4) += F32(u, 0x1D0 + i * 4) * (s * 0.2f);
-        len = sqrtf(F32(u, 0x1E0) * F32(u, 0x1E0) + F32(u, 0x1E4) * F32(u, 0x1E4)
-                    + F32(u, 0x1E8) * F32(u, 0x1E8));
+        len = SW2E_NZ(sqrtf(F32(u, 0x1E0) * F32(u, 0x1E0) + F32(u, 0x1E4) * F32(u, 0x1E4)
+                    + F32(u, 0x1E8) * F32(u, 0x1E8)));
         if (5.0f < len) {
             for (i = 0; i < 4; i++)
                 F32(u, 0x1E0 + i * 4) = F32(u, 0x1E0 + i * 4) / len * 5.0f;

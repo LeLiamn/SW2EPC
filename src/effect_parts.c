@@ -140,7 +140,7 @@ static void cross(float *out, const float *a, const float *b)
 /* v's x, y, z made unit (VU0 sqrt and divide), w 0. */
 static void norm3(float *v)
 {
-    float q = 1.0f / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    float q = 1.0f / SW2E_NZ(sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
 
     v[0] *= q;
     v[1] *= q;

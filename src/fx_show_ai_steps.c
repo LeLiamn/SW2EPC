@@ -564,7 +564,7 @@ static void member_dir(u8 *o, float *d, float off)
     if (off == 0.0f)
         return;
     cross3(n, d, (const float *)PS2_PTR(0x70000010));
-    inv = 1.0f / sqrtf(dot3(n, n));
+    inv = 1.0f / SW2E_NZ(sqrtf(dot3(n, n)));
     n[0] *= inv;
     n[1] *= inv;
     n[2] *= inv;
