@@ -2115,36 +2115,70 @@ int func_001A0700(void)
     return 0;
 }
 
-/* 0x001A0760, 0x28C bytes. Officer `id`'s horse `k` may learn a trick (bits 0-3 of +0xD; at
+static inline int trick_known(int k, int t)
+{
+    return ((1 << t) & func_0019FBC0(k)[0xD]) ? 1 : 0;
+}
+
+static inline int has_bits(int k, int b)
+{
+    return (b & func_0019FBC0(k)[0xD]) ? 1 : 0;
+}
+
+static inline int horse_flag(int k, int b)
+{
+    return (func_0019FBC0(k)[0xD] & b) ? 1 : 0;
+}
+
+/* 0x001A0760, 0x28C bytes, matching. Officer `id`'s horse `k` may learn a trick (bits 0-3 of +0xD; at
  * most two): the chance is (skill 0x12 + its +8 + its +7) x 5%; the trick is drawn by its
  * temper (+7 = 4: 0-3, else 0-1), never 2 with bit 3 nor 3 with bit 2. */
 void func_001A0760(u32 id, int k)
 {
-    int n = 0, t;
-    u32 bit, j, roll;
-    u8 temper;
+    int j;
+    int count;
+    int roll;
+    int skill;
+    int temper;
+    int pick;
+    int bit;
+    int trick;
 
+    count = 0;
     for (j = 0; j < 4; j++) {
-        if ((1 << j) & func_0019FBC0(k)[0xD])
-            n++;
+        if (trick_known(k, j))
+            count++;
     }
-    roll = RANDOM();
-    t = func_0036DBA0(id, 0x12);
+    roll = (int)(RANDOM() % 100);
+    skill = func_0036DBA0(id, 0x12);
     temper = func_0019FBC0(k)[7];
-    if ((int)(roll % 100) > (t + func_0019FBC0(k)[8] + temper) * 5 || n >= 2)
+    skill += func_0019FBC0(k)[8];
+    if (roll > (skill + temper) * 5)
+        return;
+    if (count >= 2)
         return;
     do {
-        u32 r = RANDOM() % 10;
-
-        if (func_0019FBC0(k)[7] == 4)
-            t = r < 3 ? 0 : r < 6 ? 1 : r < 8 ? 2 : 3;
-        else
-            t = r < 5 ? 0 : 1;
-        bit = 1 << t;
-    } while ((bit & func_0019FBC0(k)[0xD]) || ((func_0019FBC0(k)[0xD] & 8) && t == 2)
-             || ((func_0019FBC0(k)[0xD] & 4) && t == 3));
-    if ((bit & func_0019FBC0(k)[0xD]) == 0)
-        func_0019FBC0(k)[0xD] |= (u8)bit;
+        pick = (int)(RANDOM() % 10);
+        if (func_0019FBC0(k)[7] == 4) {
+            if (pick >= 0 && pick < 3)
+                trick = 0;
+            else if (pick >= 3 && pick < 6)
+                trick = 1;
+            else if (pick >= 6 && pick < 8)
+                trick = 2;
+            else
+                trick = 3;
+        } else {
+            if (pick >= 0 && pick < 5)
+                trick = 0;
+            else
+                trick = 1;
+        }
+        bit = 1 << trick;
+    } while (has_bits(k, bit) || (horse_flag(k, 8) && trick == 2)
+             || (horse_flag(k, 4) && trick == 3));
+    if (has_bits(k, bit) == 0)
+        func_0019FBC0(k)[0xD] |= bit;
 }
 
 extern const int g_00425780[4][5][5];    /* per kind and temper: growth ranges of +10 */

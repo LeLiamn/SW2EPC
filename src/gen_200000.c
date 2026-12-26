@@ -2502,42 +2502,6 @@ int func_002540D0(int param_1, int param_2)
     return r;
 }
 
-/* 0x00254550, 0x30 bytes, matching. */
-int func_00254550(int param_1)
-{
-    int iVar1;
-    u32 uVar2;
-
-    iVar1 = 0;
-    uVar2 = 0;
-    do {
-        if (*(int *)PS2_PTR((param_1 + 0x38)) != 0) {
-            iVar1 = iVar1 + 1;
-        }
-        uVar2 = uVar2 + 1;
-        param_1 = param_1 + 4;
-    } while (uVar2 < 4);
-    return iVar1;
-}
-
-/* 0x00254580, 0x40 bytes, matching. */
-void func_00254580(int param_1, int param_2)
-{
-    int iVar1;
-
-    if ((u32)param_2 < 3) {
-        iVar1 = param_1 + param_2 * 4;
-        do {
-            if ((u32)param_2 < 3) {
-                *(u32 *)PS2_PTR((iVar1 + 0x38)) = *(u32 *)PS2_PTR((iVar1 + 0x3C));
-            }
-            param_2 = param_2 + 1;
-            iVar1 = iVar1 + 4;
-        } while ((u32)param_2 < 3);
-    }
-    *(u32 *)PS2_PTR((param_1 + 0x44)) = 0;
-}
-
 /* 0x00255430, 0x7C bytes, matching. */
 void func_00255430(int param_1)
 {

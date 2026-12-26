@@ -237,191 +237,96 @@ void func_00184410(void)
 }
 #pragma pop
 
-/* 0x00184550, 0x428 bytes. */
+#define LIMIT(v, lo, hi) (((v) > (hi) ? (hi) : (v)) > (lo) ? ((v) > (hi) ? (hi) : (v)) : (lo))
+#define S16_AT(p, off) (*(short *)((p) + (off)))
+#define U32_AT(p, off) (*(u32 *)((p) + (off)))
+extern u8 g_00693970_a[];
+
+static inline u8 *member_rec(int n)
+{
+    return (u8 *)PS2_PTR(*(u32 *)g_005BA6A0) + n * 0x2C;
+}
+
+static inline u8 *battle_officer(int n)
+{
+    return g_00693970_a + n * 0xC0 + 0x100C0;
+}
+
+/* 0x00184550, 0x428 bytes, matching. */
 void func_00184550(void)
 {
-    int bVar1;
-    int bVar2;
-    int iVar12;
-    int iVar13;
-    int iVar15;
-    u8 * iVar3;
-    long long lVar10;
-    long long lVar11;
-    long long lVar4;
-    long long lVar8;
-    int sVar7;
-    int sVar9;
-    u32 uVar14;
-    unsigned long long uVar5;
-    int uVar6;
+    u32 flags;
+    int i1;
+    short v;
+    u8 slot;
+    short hp;
+    int reload;
+    u32 two;
+    int alone;
+    u8 *rec;
+    int kind;
+    short life;
+    u8 *unit;
+    int players;
 
-    uVar14 = *(u32 *)g_00669F60 & 2;
-    if (uVar14 == 0) {
-        iVar13 = 1;
-    }
-    else {
-        iVar13 = 2;
-    }
-    if ((*(u32 *)g_00669F60 & 4) == 0) {
-        if ((*(u32 *)g_00669F60 & 8) == 0) {
-            bVar1 = true;
+    flags = *(u32 *)g_00669F60;
+    two = flags & 2;
+    if (two != 0)
+        players = 2;
+    else
+        players = 1;
+    if (flags & 4)
+        reload = *(int *)(g_00669F60 + 0x38) % 5 == 0;
+    else if (flags & 8)
+        reload = 0;
+    else
+        reload = 1;
+    alone = !(func_0036D310() != 0);
+    for (i1 = 0; i1 < players; i1++) {
+        rec = member_rec((u32)i1 + 0x24E);
+        unit = func_0035DCD0(i1);
+        hp = S16_AT(rec, 0xC);
+        life = LIMIT(hp, 0, 1000);
+        S16_AT(unit, 0x4C) = life;
+        S16_AT(unit, 0x4E) = LIMIT(hp, 0, life);
+        life = LIMIT(hp, 0, 10000);
+        S16_AT(unit, 0x50) = life;
+        S16_AT(unit, 0x52) = LIMIT(hp, 0, life);
+        hp = S16_AT(rec, 0x10);
+        S16_AT(unit, 0x54) = LIMIT(hp, 1, 1000);
+        hp = S16_AT(rec, 0x12);
+        S16_AT(unit, 0x56) = LIMIT(hp, 1, 1000);
+        if (alone) {
+            slot = func_003DD680(i1);
+            if (slot < 4) {
+                U32_AT(rec, 0x28) |= 0x80000000;
+                if (U32_AT(rec, 0x28) & 0x80000000)
+                    rec[8] = slot + 0x10;
+                U32_AT(rec, 0x28) &= 0x7FFFFFFF;
+                U32_AT(unit, 0x80) |= 0x80000;
+            }
         }
-        else {
-            bVar1 = false;
-        }
     }
-    else {
-        bVar1 = *(u32 *)(g_00669F60 + 0x38) % 5 == 0;
-    }
-    lVar4 = func_0036D310();
-    iVar15 = 0;
-    if (iVar13 != 0) {
-        do {
-            iVar12 = *(u32 *)g_005BA6A0 + (iVar15 + 0x24E) * 0x2C;
-            iVar3 = func_0035DCD0(iVar15);
-            lVar11 = (long long)*(short *)((u8 *)PS2_PTR(iVar12) + 0xC);
-            if (lVar11 < 0x3E9) {
-                lVar10 = lVar11;
-            }
-            else {
-                lVar10 = 1000;
-            }
-            if (lVar10 < 1) {
-                uVar6 = 0;
-                lVar10 = 0;
-            }
-            else {
-                if (lVar11 < 0x3E9) {
-                    lVar10 = lVar11;
-                }
-                else {
-                    lVar10 = 1000;
-                }
-                uVar6 = (u16)lVar10;
-                lVar10 = lVar10 << 0x30;
-            }
-            lVar10 = lVar10 >> 0x30;
-            *(u16 *)(iVar3 + 0x4C) = uVar6;
-            if (lVar10 < lVar11) {
-                lVar8 = lVar10;
-            }
-            else {
-                lVar8 = lVar11;
-            }
-            if ((short)lVar8 < 1) {
-                uVar6 = 0;
-            }
-            else {
-                lVar8 = lVar11;
-                if (lVar10 < lVar11) {
-                    lVar8 = lVar10;
-                }
-                uVar6 = (u16)lVar8;
-            }
-            *(u16 *)(iVar3 + 0x4E) = uVar6;
-            if (lVar11 < 0x2711) {
-                lVar10 = lVar11;
-            }
-            else {
-                lVar10 = 10000;
-            }
-            if (lVar10 < 1) {
-                uVar6 = 0;
-                lVar10 = 0;
-            }
-            else {
-                if (lVar11 < 0x2711) {
-                    lVar10 = lVar11;
-                }
-                else {
-                    lVar10 = 10000;
-                }
-                uVar6 = (u16)lVar10;
-                lVar10 = lVar10 << 0x30;
-            }
-            lVar10 = lVar10 >> 0x30;
-            *(u16 *)(iVar3 + 0x50) = uVar6;
-            if (lVar10 < lVar11) {
-                lVar8 = lVar10;
-            }
-            else {
-                lVar8 = lVar11;
-            }
-            if ((short)lVar8 < 1) {
-                uVar6 = 0;
-            }
-            else {
-                if (lVar10 < lVar11) {
-                    lVar11 = lVar10;
-                }
-                uVar6 = (u16)lVar11;
-            }
-            *(u16 *)(iVar3 + 0x52) = uVar6;
-            sVar9 = *(short *)((u8 *)PS2_PTR(iVar12) + 0x10);
-            sVar7 = sVar9;
-            if (1000 < sVar9) {
-                sVar7 = 1000;
-            }
-            if (sVar7 < 2) {
-                *(u16 *)(iVar3 + 0x54) = 1;
-            }
-            else {
-                if (1000 < sVar9) {
-                    sVar9 = 1000;
-                }
-                *(short *)(iVar3 + 0x54) = sVar9;
-            }
-            sVar9 = *(short *)((u8 *)PS2_PTR(iVar12) + 0x12);
-            sVar7 = sVar9;
-            if (1000 < sVar9) {
-                sVar7 = 1000;
-            }
-            if (sVar7 < 2) {
-                *(u16 *)(iVar3 + 0x56) = 1;
-            }
-            else {
-                if (1000 < sVar9) {
-                    sVar9 = 1000;
-                }
-                *(short *)(iVar3 + 0x56) = sVar9;
-            }
-            if ((lVar4 == 0) && (bVar2 = func_003DD680(iVar15), bVar2 < 4)) {
-                *(u32 *)((u8 *)PS2_PTR(iVar12) + 0x28) = *(u32 *)((u8 *)PS2_PTR(iVar12) + 0x28) | 0x80000000;
-                *(u8 *)((u8 *)PS2_PTR(iVar12) + 8) = bVar2 + 0x10;
-                *(u32 *)((u8 *)PS2_PTR(iVar12) + 0x28) = *(u32 *)((u8 *)PS2_PTR(iVar12) + 0x28) & 0x7FFFFFFF;
-                *(u32 *)(iVar3 + 0x80) = *(u32 *)(iVar3 + 0x80) | 0x80000;
-            }
-            iVar15 = iVar15 + 1;
-        } while (iVar15 < iVar13);
-    }
-    if (bVar1) {
+    if (reload) {
         func_00279240();
-        iVar15 = 0;
-        if (iVar13 != 0) {
-            do {
-                iVar3 = func_0035DCD0(iVar15);
-                func_00279380(*(u8 *)PS2_PTR((*(int *)(iVar3 + 8) + 6)), iVar15);
-                bVar2 = *(u8 *)PS2_PTR((*(u32 *)g_005BA6A0 + (iVar15 + 0x24E) * 0x2C + 9));
-                func_002795A0(bVar2);
-                if ((0x84 < bVar2) && (bVar2 < 0x8D)) {
-                    uVar5 = func_0016CBD0(bVar2);
-                    func_002795A0(uVar5);
-                }
-                iVar15 = iVar15 + 1;
-            } while (iVar15 < iVar13);
+        for (i1 = 0; i1 < players; i1++) {
+            func_00279380(((u8 *)PS2_PTR(*(u32 *)(func_0035DCD0(i1) + 8)))[6], i1);
+            kind = member_rec((u32)i1 + 0x24E)[9];
+            func_002795A0(kind);
+            if (kind >= 0x85 && kind < 0x8D)
+                func_002795A0(func_0016CBD0(kind));
         }
-        func_002796A0(uVar14);
+        func_002796A0(two);
     }
-    iVar15 = 0;
-    if (iVar13 != 0) {
-        do {
-            uVar5 = PS2_ADDR(func_0035DCD0(iVar15));
-            func_001BB4F0((u8 *)PS2_PTR(uVar5), (u8 *)PS2_PTR(iVar15 * 0xC0 + 0x6A3A30));
-            iVar15 = iVar15 + 1;
-        } while (iVar15 < iVar13);
+    for (i1 = 0; i1 < players; i1++) {
+        unit = func_0035DCD0(i1);
+        func_001BB4F0(unit, battle_officer((u32)i1));
     }
 }
+
+#undef LIMIT
+#undef S16_AT
+#undef U32_AT
 
 /* 0x001D1360, 0x148 bytes, matching. Battle officer of unit `param_1`: a roll against (its record's +0x7C / 30 + func_002F41E0(the player's +0x88) / 49) / 3 calls func_001EE570. */
 void func_001D1360(u8 *param_1, u8 *param_2)

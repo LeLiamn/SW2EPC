@@ -1465,33 +1465,33 @@ int func_003C3A20(void)
     return regions_event(0x16, 0x14);
 }
 
-/* 0x003C3AC0, 0x53C bytes. Event 0x17 (once, none of the four story slots taken by 0x0032EB40):
+#pragma push
+#pragma opt_unroll_loops on
+typedef enum { OFFICER_NONE = -1, OFFICER_0, OFFICER_END = 0x19F } OfficerNo;
+
+/* 0x003C3AC0, 0x53C bytes, matching. Event 0x17 (once, none of the four story slots taken by 0x0032EB40):
  * the four best officers of the player's lands (0x0032EB40), going by value 0x002F34E0 (above
  * 0x57E3; on a tie, officers 0x1C-0x18F give way to others), among those over 0x14 by 0x002F33F0,
  * above 4 by 0x002F42F0, in state 2 (0x002F3DC0) and kind 4 (0x00327B10), not the player himself.
  * Only the first six such officers are looked at. With four found they fill the event's slots
  * (0x0032E8A0) and the event happens (1). */
-#pragma push
-#pragma opt_unroll_loops on
 int func_003C3AC0(void)
 {
+    int better;
+    OfficerNo o;
+    int j;
+    int seen = 0;
+    int k;
+    int v;
 #ifdef SW2E_PC
-    int best[5] = { -1, -1, -1, -1, -1 };
+    int best[5] = { -1, -1, -1, -1, -1 };   /* the original writes past best[3] */
 #else
     int best[4] = { -1, -1, -1, -1 };
 #endif
-    int i;
-    int o;
-    int k;
-    int j;
-    int v;
-    int seen = 0;
-    int better;
 
-    for (i = 0; i < 4; i++) {
-        int t = func_00327AE0(i);
-
-        if ((func_0032EB40(func_0032EEB0(), t, 0) != 0) ^ 1)
+    for (k = 0; k < 4; k++) {
+        o = func_00327AE0(k);
+        if ((func_0032EB40(func_0032EEB0(), o, 0) != 0) ^ 1)
             continue;
         return 0;
     }
@@ -1529,8 +1529,8 @@ int func_003C3AC0(void)
                     g_007BEBB0[j] = g_007BEBB0[j - 1];
                     best[j] = best[j - 1];
                 }
-                best[k] = v;
                 g_007BEBB0[k] = o;
+                best[k] = v;
                 break;
             }
         }
@@ -1539,14 +1539,13 @@ int func_003C3AC0(void)
     }
     if (seen < 4)
         return 0;
-    for (i = 0; i < 4; i++) {
-        if (!officer_ok(g_007BEBB0[i]))
-            g_007BEBB0[i] = 0x1C;
-        func_0032E8A0(i, g_007BEBB0[i]);
+    for (k = 0; k < 4; k++) {
+        if (!officer_ok(g_007BEBB0[k]))
+            g_007BEBB0[k] = 0x1C;
+        func_0032E8A0(k, g_007BEBB0[k]);
     }
     return 1;
 }
-#pragma pop
 
 double func_00125450(u32 v);             /* soft-float: int to double */
 double func_00124F18(double a, double b);   /* soft-float: multiply */

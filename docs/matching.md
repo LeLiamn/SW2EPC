@@ -808,6 +808,39 @@ Shapes:
 - `opt_strength_reduction off` with a hand-stepped pointer when one index is recomputed and another steps;
   `opt_loop_invariants off` stops constants from being hoisted.
 
+### Rules found in the 2026-12-26 pass (63.62 % -> 64.99 %)
+
+Registers:
+
+- The number of an s-register follows the declaration order and the type for the first live range of a variable, and the
+  order of appearance for the later ones. Write one variable per live range, then try which ones to merge, the
+  declaration order, and `int` / `u32`: this ended several functions that had only registers left for many passes.
+- A struct view with real members keeps the offsets in the loads; `*(u8 *)(u + off)` macros repeated in a function make
+  the compiler keep `u + off` in saved registers.
+- Two loops over one table: one walking pointer for each loop.
+- `(T *)PS2_PTR(PS2_ADDR(g_X_a))` keeps a table base in an s-register and is safe on the PC.
+- An object that holds an array and later fields: declare its struct. It fixes the destination of the `addu`.
+- `a = b; a += i * n;`, or `x += a; if (y > (x + b) * 5)`, fixes the operand order of an `addu`.
+
+Loops and indexes:
+
+- An unsigned index into an inlined "record n" helper (`rec((u32)i + 0x24E)`) stops the strength reduction of that index,
+  while the loop keeps `int i` and its `slt`. `(u32)(k + C)` keeps C as an `addiu` before the shift.
+- An enum loop counter with a negative member gives the constant entry test, and no strength reduction.
+- `out + cnt * 2` recomputed in the loop gives the walking pointer in the place of the original.
+
+Branches and values:
+
+- `if (a) return; x = ...; if (x == 0 || !ok(x)) return;`: only the last test of an `||` chain gets its own return block.
+- A choice kept as real branches: `switch (f & 0x80) { default: i = 0; break; case 0: i = 1; break; }`. An empty case
+  written out gives the jump table; a redundant `else v = 0;` leaves the `b; nop`.
+- A two-way argument chosen by a `switch` before the call keeps the other arguments after the branches; `?:` does not.
+- `return cond ? 1 : 0` in an inline helper gives the `sltu` before the `beq`.
+- Constants tested but not folded: `int box = 0;` / `= 1;` in each branch under `opt_propagation off`.
+- An 8-byte copy as `*(long long *)&pos = *(long long *)src` keeps `&pos` from being computed before it.
+- Reading a word argument as `u32` or `int` changes the order of the argument loads; a callee parameter typed as a pointer
+  or an `int` changes the scheduling of an address argument.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

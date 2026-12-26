@@ -162,75 +162,97 @@ void func_003D5080(int x, int y, int w, int h, u8 alpha)
     func_001A7DC0(MSG(msg), 0x80, 1);
 }
 
-/* 0x003D54C0, 0x430 bytes. The two name boxes of the officer creation screen (sliding boxes at
+/* 0x003D54C0, 0x430 bytes, matching. The two name boxes of the officer creation screen (sliding boxes at
  * +0x9E8, names at +0x405 / +0x40E, 8 characters each, empty places as dashes), the cursor box
  * and the bottom button line (box at +0xA10). */
+#define LEAD_BYTE(c) (((c) >= 0x80 && (c) < 0xA0) || ((c) >= 0xE0 && (c) < 0xF0) || ((c) >= 0xFA && (c) < 0xFD))
+static inline int name_label(int k)
+{
+    switch (k) {
+    case 0:
+        return 0x18;
+    case 1:
+        return 0;
+    case 2:
+        break;
+    }
+    return 0x30;
+}
+
 void func_003D54C0(void)
 {
-    u8 *st = func_003766C0();
-    int sel = *(int *)(st + 8);
+    u8 buf[15];                         /* the character to draw */
     short xy[4];                        /* (func_001AE550 writes a whole rectangle) */
     u8 al;
-    u8 buf[4];
-    int k, i, n, x, y, px, id, u;
+    u8 *base;
+    u8 *st;
+    int sel;
+    int k;
+    int i;
+    int x4;
+    int y1;
+    u8 *name;
+    int n;
+    int y2;
+    u8 *w;
+    u8 *names;
+    int id;
+    int x0;
+    int y0;
 
-    for (k = 0; k < 2; k++) {
-        u8 *name;
-
-        func_001AE550(1.0f, st + 0x9E8 + k * 0x14, xy, &al, 0);
-        x = xy[0];
-        y = xy[1];
+    base = func_003766C0();
+    st = base;
+    names = st + 0x404;
+    sel = *(int *)(st + 8);
+    for (k = 0, w = st; k < 2; k++, w += 0x14) {
+        func_001AE550(1.0f, w + 0x9E8, xy, &al, 0);
+        x0 = xy[0];
+        y1 = xy[1];
         if (sel == k)
-            func_002C8500(x, y, 0, 0xDC, 0x18, al, 1);
+            func_002C8500(x0, y1, 0, 0xDC, 0x18, al, 1);
         else
-            func_002C80A0(x, y, 0, 0xDC, 0x18, al, 1);
+            func_002C80A0(x0, y1, 0, 0xDC, 0x18, al, 1);
         id = sel == k ? 0x1F : 0x1E;
-        switch (k) {
-        case 0:
-            u = 0x18;
-            break;
-        case 1:
-            u = 0;
-            break;
-        default:
-            u = 0x30;
-            break;
-        }
-        func_001ABEA0(func_00376810(), id, x + 0x10, y, 0, 0x38, 0x18, 0, u, 0x38, 0x18, al, 1, 0);
-
-        name = st + 0x404 + (k == 1 ? 1 : 10);
+        func_001ABEA0(func_00376810(), id, x0 + 0x10, y1, 0, 0x38, 0x18, 0, name_label(k), 0x38, 0x18, al, 1, 0);
+        name = k == 1 ? names + 1 : names + 10;
         n = func_00147070(name);
-        px = x + 0x4C;
-        for (i = 0; i < 8; i++, px += 0x10) {
+        y2 = y1 + 4;
+        x0 = x0 + 0x4C;
+        for (i = 0; i < 8; i++) {
             if (i < n) {
-                int c = name[i];
-
-                buf[0] = (u8)c;
-                if (is_lead_byte(c)) {
+                if (LEAD_BYTE(name[i]) == 1) {
+                    buf[0] = name[i];
                     buf[1] = name[i + 1];
                     buf[2] = 0;
                 } else {
+                    buf[0] = name[i];
                     buf[1] = 0;
                 }
-                VALUE_TEXT(16.0f, (char *)buf, px + 2, y + 4, 1, 0, 6);
+                VALUE_TEXT(16.0f, (char *)buf, x0 + 2, y2, 1, 0, 6);
             } else {
-                func_003D43D0(px, y + 0x10, 0, 0x10, al, 1);
+                func_003D43D0(x0, y2 + 0xC, 0, 0x10, al, 1);
             }
+            x0 += 0x10;
         }
     }
-
-    if (*(int *)st == 1 && *(int *)(st + 0x9A4) == 3)
-        CURSOR_BOX(st[0x22 + sel] * 0x10 + 0x4C, sel * 0x18 + 0x44, 0x20, 0x20, 1,
-                      st + 0x974);
-
+    if (*(int *)st == 1 && *(int *)(st + 0x9A4) == 3) {
+        x0 = st[0x22 + sel] * 0x10 + 0x54;
+        y0 = sel * 0x18 + 0x4C;
+        CURSOR_BOX(x0 - 8, y0 - 8, 0x20, 0x20, 1, st + 0x974);
+    }
     func_001AE550(1.0f, st + 0xA10, xy, &al, 0);
     if (sel == 2 && *(int *)(st + 0x9A4) == 3) {
-        func_002C6040(-0x3C, xy[1] - 4, 0x100, 0x20, 1, al);
-        func_003B4DE0(xy[0], xy[1], 0, al, 1, 1, 0);
-    } else if (func_00378960() == 0) {
-        func_003B4DE0(xy[0], xy[1], 0, al, 1, 0, 1);
+        x4 = xy[0];
+        y0 = xy[1];
+        func_002C6040(-0x3C, y0 - 4, 0x100, 0x20, 1, al);
+        func_003B4DE0(x4, y0, 0, al, 1, 1, 0);
     } else {
-        func_003B4DE0(xy[0], xy[1], 0, al, 1, 0, 0);
+        x0 = xy[0];
+        y0 = xy[1];
+        if (func_00378960() == 0)
+            func_003B4DE0(x0, y0, 0, al, 1, 0, 1);
+        else
+            func_003B4DE0(x0, y0, 0, al, 1, 0, 0);
     }
 }
 

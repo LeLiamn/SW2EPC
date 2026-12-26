@@ -402,105 +402,118 @@ void func_001512F0(Unit *u);
 #define ACT(u)    PTR(u, 0x210)
 #define DESC(u)   PTR(u, 0x110)
 
-/* 0x001514C0, 0x5C4 bytes. A unit is defeated (?): its level from its officer's value, the
+extern u8 g_006CDF50_m[][0x150];
+#define LV_MIN(v)   ((v) > 1 ? (v) : 1)
+#define LV_CLAMP(v) (LV_MIN(v) > 3 ? 3 : LV_MIN(v))
+#define LOWER(a, b) ((a) < (b) ? (a) : (b))
+#define ABOVE_0(v)  ((short)(v) > 0 ? (v) : 0)
+
+/* A unit, seen as a structure (0x630 bytes in all). */
+typedef struct {
+    u8 pad_000[0x118];
+    int stage, stage_part;            /* +0x118 */
+    u8 pad_120[0x14E - 0x120];
+    u8 player;                        /* +0x14E */
+    u8 pad_14F[0x178 - 0x14F];
+    short officer;                    /* +0x178 */
+    u8 pad_17A[0x182 - 0x17A];
+    u8 level;                         /* +0x182 */
+    u8 pad_183[0x19C - 0x183];
+    Bits8 flags[4];                   /* +0x19C */
+    u8 pad_1A0[0x1B4 - 0x1A0];
+    int link;                         /* +0x1B4 */
+} UnitView;
+
+/* An officer's record from +0x80 on. */
+typedef struct { u8 pad_00[6]; short life_max, life; } RecView;
+
+/* 0x001514C0, 0x5C4 bytes, matching. A unit is defeated (?): its level from its officer's value, the
  * battle's reaction to it (end-of-battle events, the defeat message, the effects for the
  * players), and the lowest value seen so far for the players. */
-void func_001514C0(Unit *u)
+void func_001514C0(Unit *unit)
 {
-    u8 *rec = (g_00693970 + S16(u, 0x178) * 0xC0 + 0x100C0);
-    u8 p;
+    UnitView *u = (UnitView *)unit;
+    RecView *rec;
+    ps2ptr list[4];
+    int players, n;
+    UnitView *v;
+    u32 cnt, k;
+    float f;
+    short part;
 
-    BIT(u, 0x19C, 6) = 0;
+    u->flags[0].f6 = 0;
+    rec = (RecView *)(g_00693970 + u->officer * 0xC0 + 0x10140);
     if (g_00669DB8[0] != 4) {
-        u8 lv = (u8)(S16(rec, 0x88) / func_00271210(u));
-
-        U8(u, 0x182) = lv;
-        lv = U8(u, 0x182);
-        if (lv < 2)
-            lv = 1;
-        else if (lv >= 4)
-            lv = 3;
-        U8(u, 0x182) = lv;
-        U8(u, 0x182) -= 1;
-        func_00253690(1, u);
-        g_0076E700[PLAYER(u)] &= ~2;
+        u->level = rec->life / func_00271210((Unit *)u);
+        u->level = LV_CLAMP(u->level);
+        u->level -= 1;
+        func_00253690(1, (Unit *)u);
+        g_0076E700[u->player] &= ~2;
     }
-    BIT(u, 0x19D, 5) = 0;
-    U8(u, 0x19F) = (U8(u, 0x19F) & ~2)
-                   | ((func_002713A0(u) != 0 && BIT(u, 0x19E, 2) == 0) << 1);
-    if (PLAYER(u) < 2 && func_001BE930(S32(u, 0x118)) != 0 && S32(u, 0x11C) != 0)
-        S32(u, 0x1B4) = S32(u, 0x118) * 0x150 + 0x6CE080;
-    if ((U32(ACT(u), 0x18) & 0x8000000) == 0) {
-        Unit *list[4];
-        int players = 1, n = 1, with = 0;
-
+    u->flags[1].f5 = 0;
+    u->flags[3].f1 = (signed char)(func_002713A0((Unit *)u) != 0 && !u->flags[2].f2);
+    if (u->player < 2 && func_001BE930(u->stage) != 0 && u->stage_part != 0)
+        u->link = PS2_ADDR(&g_006CDF50_m[u->stage][0x130]);
+    if (U32(ACT(u), 0x18) & 0x8000000) {
+        u->flags[1].f4 = 1;
+        part = (int)((float)rec->life * 0.7f);
+        rec->life = ABOVE_0(LOWER(rec->life_max, part));
+        func_001D0E60(PS2_ADDR(u));
+        if (u->player < 2)
+            func_001512F0((Unit *)u);
+    } else {
         func_00118850((unsigned char *)(list), 0x10);
-        BIT(u, 0x19D, 4) = 0;
-        list[0] = u;
-        if (PLAYER(u) < 2) {
-            u32 cnt = func_003E2000(PLAYER(u));
-
+        list[0] = PS2_ADDR(u);
+        n = 1;
+        players = 0;
+        u->flags[1].f4 = 0;
+        if (u->player < 2) {
+            players = n;
+            cnt = func_003E2000(u->player);
             if (cnt != 0) {
-                u32 k;
-
                 for (k = 0; k < cnt; k++) {
-                    Unit *v = (Unit *)PS2_PTR(func_003E1F60(PLAYER(u), k));
-
-                    func_001D1A40(v);
-                    list[k + 1] = v;
-                    if (PLAYER(v) < 2)
+                    v = (UnitView *)PS2_PTR(func_003E1F60(u->player, k));
+                    func_001D1A40((Unit *)v);
+                    list[k + 1] = PS2_ADDR(v);
+                    if (v->player < 2)
                         players++;
                 }
-                BIT(u, 0x19D, 5) = 1;
+                u->flags[1].f5 = 1;
             }
-            n = cnt + 1;
-            with = players;
+            n += cnt;
         }
         if ((g_00669F60[0] & 0x14000000) == 0 && func_001F2680(PS2_ADDR(u)) != 0) {
             func_001F2810(PS2_ADDR(u));
             g_0045D2C8 = 0;
-            BIT(u, 0x19D, 5) = 1;
-        } else if ((g_00669F60[0] & 0x14000000) == 0 && (U8(u, 0x19D) & 0x20)
-                   && func_001F2AD0() == 0) {
+            u->flags[1].f5 = 1;
+        } else if ((g_00669F60[0] & 0x14000000) == 0 && u->flags[1].f5 && func_001F2AD0() == 0) {
             g_00669F60[0] |= 0x800000;
-            func_001F1EC0((unsigned int *)(list), n, with == 1 ? 3 : 4);
+            if (players == 1)
+                func_001F1EC0((unsigned int *)(list), n, 3);
+            else
+                func_001F1EC0((unsigned int *)(list), n, 4);
             g_0045D2C8 = 0;
             func_001C8950(1);
-        } else if ((g_00669F60[0] & 0x14000002) == 0 && func_002713A0(u) != 0
-                   && BIT(u, 0x19E, 2) == 0) {
-            if (g_00669DB8[0] == 4) {
+        } else if ((g_00669F60[0] & 0x14000002) == 0 && func_002713A0((Unit *)u) != 0 && !u->flags[2].f2) {
+            if (g_00669DB8[0] != 4) {
+                if (u->player < 2) {
+                    g_00669F60[0] |= 0x800000;
+                    func_001F1EC0((unsigned int *)(list), n, 0);
+                    g_0045D2C8 = 0;
+                    func_001C8950(1);
+                }
+            } else {
                 func_001D0E60(PS2_ADDR(u));
-            } else if (PLAYER(u) < 2) {
-                g_00669F60[0] |= 0x800000;
-                func_001F1EC0((unsigned int *)(list), n, 0);
-                g_0045D2C8 = 0;
-                func_001C8950(1);
             }
         } else if (g_00669DB8[0] != 4) {
             func_001D0E60(PS2_ADDR(u));
-            if (PLAYER(u) < 2)
-                func_001512F0(u);
+            if (u->player < 2)
+                func_001512F0((Unit *)u);
         }
-    } else {
-        short mx = S16(rec, 0x86);
-        short v = (short)(int)((float)S16(rec, 0x88) * 0.7f);
-        short t = mx < v ? mx : v;
-
-        BIT(u, 0x19D, 4) = 1;
-        if (t < 1)
-            v = 0;
-        else if (mx < v)
-            v = mx;
-        S16(rec, 0x88) = v;
-        func_001D0E60(PS2_ADDR(u));
-        if (PLAYER(u) < 2)
-            func_001512F0(u);
     }
-    p = PLAYER(u);
-    if (p < 2 && (g_00669F60[0] & 8) == 0 && g_00669DB8[0] != 4) {
-        float f = func_00271380(U8(u, 0x182));
-
-        if (f < g_0045CC7C)
+    if (u->player < 2 && (g_00669F60[0] & 8) == 0 && g_00669DB8[0] != 4) {
+        f = func_00271380(u->level);
+        if (g_0045CC7C > f)
             g_0045CC7C = f;
     }
 }

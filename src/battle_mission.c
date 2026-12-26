@@ -97,7 +97,7 @@ u8 **func_003F5570(void)
 }
 
 /* 0x003F55D0, 0x10 bytes, matching. */
-void func_003F55D0(u8 kind, u8 minutes, u8 target)
+void func_003F55D0(int kind, int minutes, int target)
 {
     g_0045D868.kind = kind;
     g_0045D868.minutes = minutes;
@@ -480,7 +480,7 @@ int func_003F6310(int group)
 
 }
 
-/* 0x003F6390, 0x214 bytes. Chooses the mission's kind among those whose condition holds, its
+/* 0x003F6390, 0x214 bytes, matching. Chooses the mission's kind among those whose condition holds, its
  * time (5-7 minutes) and its target. */
 void func_003F6390(void)
 {
@@ -491,9 +491,13 @@ void func_003F6390(void)
 #define conditions conditions.f
 #endif
     u32 kinds[8];
+    u32 minutes;
+    u32 i;
     u8 **group;
-    int n = 0, target = 0;
-    u32 i, kind, minutes;
+    u32 kind;
+    int g;
+    int target;
+    int n;
 
 #ifdef SW2E_PC
     for (i = 0; i < 8; i++)
@@ -502,8 +506,10 @@ void func_003F6390(void)
     group = func_003F5570();
     if (group == 0)
         return;
+    g = GROUP_INDEX(group);
+    n = 0;
     for (i = 0; i < 8; i++)
-        if (conditions[i](GROUP_INDEX(group)) != 0)
+        if (conditions[i](g) != 0)
             kinds[n++] = i;
 #ifndef SW2E_PC
 #undef conditions
@@ -511,16 +517,16 @@ void func_003F6390(void)
 
     if (n == 0)
         return;
-    kind = kinds[n == 0 ? 0 : (int)RANDOM() % n];
-    minutes = RANDOM();
+    kind = kinds[n != 0 ? RANDOM() % (u32)n : 0];
+    minutes = RANDOM() % 3 + 5;
+    target = 0;
     switch (kind) {
     case 0:
         target = func_003531F0(0) + 2;
         break;
     case 1:
         target = func_0033F7D0(1, 1) - 2;
-        if (target < 1)
-            target = 0;
+        target = target > 0 ? target : 0;
         break;
     case 3:
         target = 100;
@@ -528,8 +534,13 @@ void func_003F6390(void)
     case 4:
         target = 100;
         break;
+    case 2:
+    case 5:
+    case 6:
+    case 7:
+        break;
     }
-    func_003F55D0(kind, minutes % 3 + 5, target);
+    func_003F55D0(kind, minutes, target);
 }
 
 /* 0x003F65B0, 0x1C bytes, matching. */

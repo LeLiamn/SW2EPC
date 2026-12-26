@@ -1618,19 +1618,18 @@ static inline int ar_prov_is(int p)
     return p >= 0 && p < func_0030AB90();
 }
 
-/* 0x00398ED0, 0xE00 bytes. Draws the officer arrangement: the two provinces with their six officers
+/* 0x00398ED0, 0xE00 bytes, matching. Draws the officer arrangement: the two provinces with their six officers
  * each, the free officers, the cursor, the price and the money. */
 void func_00398ED0(void)
 {
     int col;
     char s[8];
     int done;
-    int i3;
     int i;
     int x;
     int y;
     int none;
-    int o;
+    u32 o;
     int m;
     int *pos;
 
@@ -1683,20 +1682,20 @@ void func_00398ED0(void)
     if (ar_prov_is(AR32(4))) {
         AR_PROVINCE(AR32(4), 7);
     }
-    for (i3 = 0; i3 < 3; i3++) {
+    for (i = 0; i < 3; i++) {
         m = 2;
         if (ar_prov_is(AR32(4))) {
-            o = *(short *)(g_007BA8B0 + AR32(4) * 6 + i3 * 2 + 0x78);
-            func_00398AA0(x, y, i3 + 8, o);
+            o = *(short *)(g_007BA8B0 + AR32(4) * 6 + i * 2 + 0x78);
+            func_00398AA0(x, y, i + 8, o);
             if (ar_officer(o)) {
                 if (func_002F3E70(o) != 0)
                     m = 0;
-                AR_NAME(o, i3 + 8);
+                AR_NAME(o, i + 8);
             }
         } else {
-            func_00398AA0(x, y, i3 + 8, 0x19F);
+            func_00398AA0(x, y, i + 8, 0x19F);
         }
-        func_00398C90(x, y, i3 + 8, m);
+        func_00398C90(x, y, i + 8, m);
     }
     for (i = 0; i < 3; i++) {
         if (ar_prov_is(AR32(4))) {

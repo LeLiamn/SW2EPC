@@ -263,7 +263,6 @@ int func_001839D0(void)
 }
 
 extern u8 g_006A1D58[][0x68];            /* the soldier groups */
-extern int g_005BD734;                   /* frames to the next strength step */
 extern int g_005BD738[];                   /* the sides' shares are to be counted again */
 
 #define GRP_LEADER(g) PS2_LOADP(u8 *, (g))
@@ -271,80 +270,132 @@ extern int g_005BD738[];                   /* the sides' shares are to be counte
 #define GRP_FLAGS(g) (*(u32 *)((g) + 0x64))
 #define SIDE_SHARE(k) (*(int *)(g_00669D60 + 0x218 + (k) * 4))
 
-/* 0x00183A40, 0x3A0 bytes. Every 300 frames, the living groups of sides 1 and 2 (not flags
+extern int g_005BD734_c[4];              /* frames to the next strength step */
+extern int g_005BD738_c[4];              /* the sides' shares are to be counted again */
+extern u32 g_00669F60_c[4];              /* settings: battle flags */
+extern u32 g_00669F74_c[4];              /* the number of sides */
+extern int g_00669F78_c[4], g_00669F7C_c[4], g_00669F80_c[4];    /* the sides' shares */
+#define SHARE_CAP(v)   ((v) > 1000 ? 1000 : (v))
+#define SHARE_CLAMP(v) (SHARE_CAP(v) > 1 ? SHARE_CAP(v) : 1)
+
+/* Whether the 300 frames are over. */
+static inline int shares_timer(void)
+{
+    if (g_005BD734_c[0] != 0 && --g_005BD734_c[0] == 0)
+        return 1;
+    return 0;
+}
+
+static inline int without(u32 f, u32 m)
+{
+    return !(f & m);
+}
+
+/* Whether a leader with flags `f` counts (bit 0 set, none of 0x8C40002). */
+static inline int leader_ready(u32 f)
+{
+    int ok = 0;
+
+    switch (f & 1) {
+    case 0:
+        break;
+    default:
+        if (without(f, 0x8C40002))
+            ok = 1;
+    }
+    return ok;
+}
+
+static inline int side_share(u32 k)
+{
+    if (k >= g_00669F74_c[0])
+        return 0;
+    return SIDE_SHARE(k);
+}
+/* The original copies the shares into a local it never reads. */
+#ifdef SW2E_PC
+#define COPY_SHARES() ((void)0)
+#else
+#define COPY_SHARES() do {                                              \
+        for (k = 0; k < g_00669F74_c[0]; k++)                           \
+            sums[k] = side_share(k);                                    \
+    } while (0)
+#endif
+
+/* 0x00183A40, 0x3A0 bytes, matching. Every 300 frames, the living groups of sides 1 and 2 (not flags
  * 0x1180) grow by 1 (1000 at most); then the sides' shares (settings +0x218, per thousand of all
  * the counted groups' strength) are counted again: fixed 100 / 450 / 450 with battle flag 4,
  * 200 / 800 with flag 8. */
 void func_00183A40(int unused)
 {
+    u32 f;
+    u8 *l2;
+    u8 *l;
     int sums[3];
-    int total, v;
+    int total;
+    u8 *g2;
     u32 k;
+    int v;
+    u8 *g;
 
-    if (g_005BD734 != 0 && --g_005BD734 == 0) {
-        for (k = 0; k < 0x47; k++) {
-            u8 *g = g_006A1D58[k];
-            u8 *l;
-            u32 f;
-
-            if ((GRP_FLAGS(g) & 1) == 0)
-                continue;
-            l = GRP_LEADER(g);
-            f = *(u32 *)(l + 0x80);
-            if ((f & 1) != 0 && (f & 0x8C40002) == 0 && (f & 0x1180) == 0 && l[0x79] != 0) {
-                v = GRP_STRENGTH(g) + 1;
-                if (v > 1000)
-                    v = 1000;
-                GRP_STRENGTH(g) = v < 2 ? 1 : v;
+    if (shares_timer()) {
+        g = g_006A1D58[0];
+        for (k = 0; k < 0x47; k++, g += 0x68) {
+            if (GRP_FLAGS(g) & 1) {
+                l2 = GRP_LEADER(g);
+                f = *(u32 *)(l2 + 0x80);
+                if (leader_ready(f) && (f & 0x1180) == 0 && l2[0x79] != 0) {
+                    v = GRP_STRENGTH(g) + 1;
+                    GRP_STRENGTH(g) = SHARE_CLAMP(v);
+                }
             }
         }
-        g_005BD738[0] = 1;
-        g_005BD734 = 300;
+        g_005BD738_c[0] = 1;
+        g_005BD734_c[0] = 300;
     }
-    if (g_005BD738[0] == 0)
-        return;
-    sums[0] = 0;
-    sums[1] = 0;
-    sums[2] = 0;
-    total = 0;
-    for (k = 0; k < 0x47; k++) {
-        u8 *g = g_006A1D58[k];
-        u8 *l;
-        u32 f;
-
-        if ((GRP_FLAGS(g) & 1) == 0)
-            continue;
-        l = GRP_LEADER(g);
-        f = *(u32 *)(l + 0x80);
-        if ((f & 0x40002) == 0 && (f & 0xC01180) == 0) {
-            total += GRP_STRENGTH(g);
-            sums[l[0x79]] += GRP_STRENGTH(g);
+    if (g_005BD738_c[0] != 0) {
+        sums[0] = 0;
+        sums[1] = 0;
+        sums[2] = 0;
+        total = 0;
+        g2 = g_006A1D58[0];
+        for (k = 0; k < 0x47; k++, g2 += 0x68) {
+            if (GRP_FLAGS(g2) & 1) {
+                l = GRP_LEADER(g2);
+                f = *(u32 *)(l + 0x80);
+                if ((f & 0x40002) == 0 && (f & 0xC01180) == 0) {
+                    total += GRP_STRENGTH(g2);
+                    sums[l[0x79]] += GRP_STRENGTH(g2);
+                }
+            }
         }
-    }
-    if ((GAME_FLAGS & 4) != 0) {
-        SIDE_SHARE(0) = 100;
-        SIDE_SHARE(2) = 0x1C2;
-        SIDE_SHARE(1) = 0x1C2;
-    } else if ((GAME_FLAGS & 8) != 0) {
-        SIDE_SHARE(0) = 200;
-        SIDE_SHARE(1) = 800;
-    } else {
-        for (k = 0; k < 2; k++) {
-            if (g_00669D60[0x248 + k] != 0)
-                continue;
+        if ((g_00669F60_c[0] & 4) != 0) {
+            g_00669F78_c[0] = 100;
+            g_00669F7C_c[0] = 0x1C2;
+            g_00669F80_c[0] = 0x1C2;
+            COPY_SHARES();
+        } else if ((g_00669F60_c[0] & 8) != 0) {
+            g_00669F78_c[0] = 200;
+            g_00669F7C_c[0] = 800;
+            COPY_SHARES();
+        } else {
+            sums[2] = 0;
+            for (k = 0; k < 2; k++) {
+                if (g_00669D60[0x248 + k] == 0) {
 #ifdef SW2E_PC
-            if (total == 0)              /* (MIPS divides by 0 without a trap) */
-                continue;
+                    if (total == 0)      /* (MIPS divides by 0 without a trap) */
+                        continue;
 #endif
-            v = sums[k] * 1000 / total;
-            if (v > 1000)
-                v = 1000;
-            if (v < 2)
-                v = 1;
-            SIDE_SHARE(k) = v;
+                    v = sums[k] * 1000 / total;
+                    v = SHARE_CLAMP(v);
+                    if (v > 0 || v <= 1000)      /* (always) */
+                        SIDE_SHARE(k) = v;
+                    sums[k] = v;
+                }
+            }
         }
-    }                                    /* (the original also copies the shares into a dead local) */
-    g_005BD738[0] = 0;
+        g_005BD738_c[0] = 0;
+    }
 }
 
 /* 0x00183DE0, 0x84 bytes, matching. The battle frame's script and end steps. */

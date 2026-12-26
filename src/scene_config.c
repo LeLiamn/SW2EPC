@@ -1309,7 +1309,7 @@ static inline void play_menu_music(void)
     }
 }
 
-/* 0x001E5EF0, 0x774 bytes. Page 7: sound settings (controller 1). Entries: 0 output mode, 1-3
+/* 0x001E5EF0, 0x774 bytes, matching. Page 7: sound settings (controller 1). Entries: 0 output mode, 1-3
  * volumes, 4 On/Off, 5 sound test (OK plays the track), 6 "OK" (keep and go back to page 1).
  * Cancel restores the settings, waits a few frames and goes back to page 1. The entries are
  * numbered from 24 in the original's switches. */
@@ -1347,7 +1347,7 @@ void func_001E5EF0(void)
         }
     } else if (pressed & BTN_CANCEL) {
         func_0023AD10(2, 0, SE_CURSOR, SE_CURSOR, 0x1000);
-        if (func_001E3B90(snd) != 0) {
+        if (func_001E3B90(g_0073117C) != 0) {
             g_00731218 = 0;
             g_0073122C = 1;
         } else {

@@ -1798,54 +1798,66 @@ void func_001D52A0(SoldierGroup *group, u8 *officer)
 /* The strength used for a group, by game mode (modes with flags 4 / 8 use fixed values). */
 static inline int group_strength(SoldierGroup *g)
 {
-    if ((g_00669F60 & 0xC) == 0)
-        return g->strength;
-    return SW2E_PGET(u8 *, g->members[0])[0x79] == 0 ? 0x15E : 0x28A;
+    if (g_00669F60 & 0xC)
+        return SW2E_PGET(u8 *, g->members[0])[0x79] == 0 ? 0x15E : 0x28A;
+    return g->strength;
 }
 
-/* 0x001D5470, 0x2BC bytes. Decides whether the group of `officer` retreats: alone with
+#define GROUP_AT(i) ((SoldierGroup *)(g_00693970 + (i) * 0x68 + 0xE3E8))
+
+/* 0x001D5470, 0x2BC bytes, matching. Decides whether the group of `officer` retreats: alone with
  * func_0034A200 low, or facing 5 leaders 200 stronger on average. A retreat sets flag 2, a
  * 6000-frame timer and queues events 7 (and 8 when the officer is strong enough). */
 void func_001D5470(SoldierGroup *group, u8 *officer)
 {
-    int count = 0, total = 0, retreat = 0;
     u32 i;
+    int count;
+    int total;
+    int retreat;
+    u8 *l;
+    u32 g;
+    BattleEvent ev;
 
+    count = 0;
+    total = 0;
     for (i = 0; i < 5; i++) {
-        u8 *l = SW2E_PGET(u8 *, group->leaders[i]);
+        l = SW2E_PGET(u8 *, group->leaders[i]);
         if (l != 0) {
-            u32 g = *(u32 *)(l + 0x10);
             count++;
+            g = *(u32 *)(l + 0x10);
             if (g < 0x47)
-                total += group_strength(&g_006A1D58[g]);
-            else
+            {
+                SoldierGroup *gr = GROUP_AT(g);
+
+                total += group_strength(gr);
+            } else
                 total += 100;
         }
     }
-    if (count < 1 || func_0034A200(officer) > 0x1D) {
-        if (count > 4 && total / count >= group_strength(group) + 200)
-            retreat = 1;
-    } else {
+    retreat = 0;
+    if (count > 0 && func_0034A200(officer) < 30u)
         retreat = 1;
-    }
-    if (!retreat) {
+    else if (count >= 5 && group_strength(group) + 200 <= total / count)
+        retreat = 1;
+    if (retreat == 0) {
         group->flags &= ~2u;
         return;
     }
     group->flags |= 2;
     group->timer = 6000;
     if ((*(u32 *)(officer + 0x80) & 0x20000) == 0) {
-        BattleEvent ev;
-
         ev.type = 7;
-        ev.a = (u16)SOLDIER_INDEX(officer);
-        ev.b = (*(u32 *)(officer + 0x80) & 0x200) != 0;
+        ev.a = SOLDIER_INDEX(officer);
+        if (*(u32 *)(officer + 0x80) & 0x200)
+            ev.b = 1;
+        else
+            ev.b = 0;
         func_0023EB40((short int *)(&ev), 3, 0);
-        if ((*(u32 *)(officer + 0x80) & 0x400) != 0) {
-            if (*(short *)(officer + 0x52) > 0x32 && total / count < group_strength(group) + 300)
-                return;
-            ev.type = 8;
-            func_0023EB40((short int *)(&ev), 3, 1);
+        if (*(u32 *)(officer + 0x80) & 0x400) {
+            if (*(short *)(officer + 0x52) <= 0x32 || group_strength(group) + 300 <= total / count) {
+                ev.type = 8;
+                func_0023EB40((short int *)(&ev), 3, 1);
+            }
         }
     }
 }

@@ -1179,20 +1179,6 @@ int func_00254080(int param_1)
 
 }
 
-
-
-/* 0x002540A0, 0xC bytes, matching. */
-
-int func_002540A0(void)
-
-{
-
-  return PS2_ADDR(g_0076EE60);
-
-}
-
-
-
 /* 0x002540B0, 0x20 bytes, matching. */
 
 void func_002540B0(void)

@@ -1391,49 +1391,26 @@ void func_00337FF0(void)
 #define TXT_RGBA(i) (*(u8 *)PS2_PTR(0x0056CCC8 + (i)))   /* the text colour bytes */
 #define TXT_SPACING (*(u8 *)g_0056CCCC)         /* the text line spacing */
 
-/* 0x0037E230, 0x248 bytes. Draws frame `k` of bank `c` as a 9-part box at (x, y, z) of size
+/* 0x0037E230, 0x248 bytes, matching. Draws frame `k` of bank `c` as a 9-part box at (x, y, z) of size
  * w x h (corners from table 0x00417330, parts 0x00417380, texture places 0x004173D0 /
  * 0x00417420; the right column and bottom row moved to w - 8 / h - 8, the edges stretched to
  * w - 0x18 / h - 0x18), colour `col` x 3 and alpha `alpha`, layer `layer`. */
 void func_0037E230(int c, int x, int y, int z, int w, int h, int layer, int k, int col, int alpha)
 {
-    int pos[9][2], size[9][2], uv[9][2], uv2[9][2], i;
-    u8 rgba[4];
-    int *t;
+    u8 rgba[4] = {col, col, col, alpha};
+    int w2 = w - 24;
+    int h2 = h - 24;
+    int pos[9][2] = {{0, 0}, {16, 0}, {w2 + 16, 0}, {0, 16}, {16, 16}, {w2 + 16, 16}, {0, h2 + 16}, {16, h2 + 16}, {w2 + 16, h2 + 16}};
+    int size[9][2] = {{16, 16}, {w2, 16}, {8, 16}, {16, h2}, {w2, h2}, {8, h2}, {16, 8}, {w2, 8}, {8, 8}};
+    int uv[9][2] = {{0, 0}, {16, 0}, {32, 0}, {0, 16}, {16, 16}, {32, 16}, {0, 32}, {16, 32}, {32, 32}};
+    int uvs[9][2] = {{16, 16}, {16, 16}, {8, 16}, {16, 16}, {16, 16}, {8, 16}, {16, 8}, {16, 8}, {8, 8}};
+    int i;
+    int id;
 
-    rgba[0] = rgba[1] = rgba[2] = 0;
-    rgba[3] = 0;
-    rgba[0] = col;
-    rgba[3] = alpha;
-    rgba[1] = col;
-    rgba[2] = col;
-    t = (int *)g_00417330;
-    for (i = 0; i < 9; i++) {
-        pos[i][0] = t[i * 2];
-        pos[i][1] = t[i * 2 + 1];
-    }
-    pos[2][0] = pos[5][0] = pos[8][0] = w - 8;
-    pos[6][1] = pos[7][1] = pos[8][1] = h - 8;
-    t = (int *)g_00417380;
-    for (i = 0; i < 9; i++) {
-        size[i][0] = t[i * 2];
-        size[i][1] = t[i * 2 + 1];
-    }
-    size[1][0] = size[4][0] = size[7][0] = w - 0x18;
-    size[3][1] = size[4][1] = size[5][1] = h - 0x18;
-    t = (int *)g_004173D0;
-    for (i = 0; i < 9; i++) {
-        uv[i][0] = t[i * 2];
-        uv[i][1] = t[i * 2 + 1];
-    }
-    t = (int *)g_00417420;
-    for (i = 0; i < 9; i++) {
-        uv2[i][0] = t[i * 2];
-        uv2[i][1] = t[i * 2 + 1];
-    }
+    id = k + 10;
     for (i = 0; i < 9; i++)
-        func_001ABB00((u8 *)PS2_PTR(c), 9, k + 10, x + pos[i][0], y + pos[i][1], z, size[i][0],
-                      size[i][1], uv[i][0], uv[i][1], uv2[i][0], uv2[i][1], (const u32 *)rgba, layer, 0);
+        func_001ABB00((u8 *)PS2_PTR(c), 9, id, x + pos[i][0], y + pos[i][1], z, size[i][0],
+                      size[i][1], uv[i][0], uv[i][1], uvs[i][0], uvs[i][1], (const u32 *)rgba, layer, 0);
 }
 
 /* 0x0037E480, 0x494 bytes, matching. Draws item `k`'s card at (x, y) with alpha `a` and text `t`: the

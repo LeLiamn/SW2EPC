@@ -656,56 +656,71 @@ void func_0023D710(u8 *box, u8 *w, char *text, u16 *a)
     show_sys(box, w, 0);
 }
 
-/* 0x0023D8D0, 0x2B0 bytes. Request 6: group `a`'s leader with a map marker (texts 10-0xF by side
+/* 0x0023D8D0, 0x2B0 bytes, matching. Request 6: group `a`'s leader with a map marker (texts 10-0xF by side
  * and `a[1]`). */
 void func_0023D8D0(u8 *box, u8 *w, char *text, u16 *a)
 {
-    char fmt[256], name[256];
-    u8 **g = (u8 **)g_006A1D58[a[0]], *u;
+    u8 *u;
     u16 *n;
-    u32 side, pos[2], at[2];
-    int k;
+    Pos2 pos;
+    u32 side;
+    u16 n0;
+    char name[256];
+    u16 n1;
+    u8 *g;
+    char fmt[256];
+    u32 k;
+    Pos2 at;
 
-    if ((((u32 *)g)[0x19] & 1) == 0 || (u = PS2_LOADP(u8 *, g)) == 0 || !UNIT_ACTIVE(u))
+    g = g_00693970 + a[0] * 0x68 + 0xE3E8;
+    if ((*(u32 *)(g + 0x64) & 1) == 0)
         return;
-    side = u[0x79];
+    u = PS2_LOADP(u8 *, g);
+    if (u == 0 || !UNIT_ACTIVE(u))
+        return;
     n = PS2_LOADP(u16 *, (u + 8));
-    if (side == 2)
-        k = a[1] == 0 ? 0xF : 0xC;
-    else if (side == 1)
-        k = a[1] == 0 ? 0xE : 0xB;
-    else if (side == 0)
-        k = a[1] == 0 ? 0xD : 10;
-    else
+    side = u[0x79];
+    switch (side) {
+    case 0:
+        k = a[1] ? 0xA : 0xD;
+        break;
+    case 1:
+        k = a[1] ? 0xB : 0xE;
+        break;
+    case 2:
+        k = a[1] ? 0xC : 0xF;
+        break;
+    default:
         return;
+    }
     func_0022F120(w, (unsigned char *)(fmt), (u8 *)TEXT(g_005BA6C0, k), 0, 0);
-    func_0019B170(name, n[0], n[1]);
+    n0 = n[0];
+    n1 = n[1];
+    func_0019B170(name, n0, n1);
     func_001204B0(text, fmt, name);
-    pos[0] = ((u32 *)unit_pos(u))[0];
-    pos[1] = ((u32 *)unit_pos(u))[1];
+    *(long long *)&pos = *(long long *)unit_pos(u);
     W(w, 0x11C) = *(u8 *)(n + 3);
-    if (a[1] == 0) {
-        W(w, 0x128) = 4;
-        W(w, 0x120) = 3;
-    } else {
+    if (a[1] != 0) {
         W(w, 0x128) = 3;
         W(w, 0x120) = 1;
-    }
-    *(u16 *)(w + 0x12C) = n[0];
-    *(u16 *)(w + 0x12E) = n[1];
-    W(w, 0x130) = side;
-    if ((*(u32 *)(u + 0x84) & 0x8000) == 0) {
-        func_001F0960((float *)(pos), (float *)&at[0], (float *)&at[1]);
     } else {
-        *(float *)&pos[0] = -1.0f;
-        *(float *)&pos[1] = -1.0f;
-        *(float *)&at[0] = -1.0f;
-        *(float *)&at[1] = -1.0f;
+        W(w, 0x128) = 4;
+        W(w, 0x120) = 3;
     }
-    W(w, 0x138) = at[0];
-    W(w, 0x13C) = at[1];
+    *(u16 *)(w + 0x12C) = n0;
+    *(u16 *)(w + 0x12E) = n1;
+    W(w, 0x130) = side;
+    if ((*(u32 *)(u + 0x84) & 0x8000) != 0) {
+        *(float *)&pos.v[0] = -1.0f;
+        *(float *)&pos.v[1] = -1.0f;
+        at = pos;
+    } else {
+        func_001F0960((float *)pos.v, (float *)&at.v[0], (float *)&at.v[1]);
+    }
+    *(float *)(w + 0x138) = *(float *)&at.v[0];
+    *(float *)(w + 0x13C) = *(float *)&at.v[1];
     W(w, 0x14C) = 3;
-    func_002C4AE0(pos, TEXT_ARG(text));
+    func_002C4AE0(pos.v, TEXT_ARG(text));
     func_0022EF90(box, 0, 3);
 }
 

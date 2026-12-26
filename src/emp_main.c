@@ -1957,42 +1957,66 @@ void func_002F87D0(u32 *l, int n, int (*less)(u32, u32, int, int), int a, int b)
 /* Whether officer `i` is named or created (not a generic one). */
 #define SPECIAL(i) ((int)(i) < 0x1C || (int)(i) > 399)
 
-/* 0x003006F0, 0x22C bytes. The officer of list `l` (`n`) force `f` would recruit: of the
+static inline int officer_no_ok(int o)
+{
+    return o >= 0 && o < 0x19F;
+}
+
+/* 0x003006F0, 0x22C bytes, matching. The officer of list `l` (`n`) force `f` would recruit: of the
  * computer's or free officers (named ones when `named`, others when `other`, below level 19),
  * by a random rule (most soldiers, highest level or a special one), if func_00308980 allows;
  * -1 for none. */
 int func_003006F0(int f, int named, int other, u32 *l, int n)
 {
-    u32 best = 0x19F;
-    int top = 0, rule, k;
+    int best;
+    int rule;
+    int v, lv;
+    int k;
+    int top;
 
     if (n == 0)
         return -1;
+    best = 0x19F;
+    top = 0;
     rule = func_0030CB00(3);
-    for (k = 0; k < n; k++, l++) {
-        int g = func_002F4080(*l), v, lv;
-
-        if (IS_FORCE(g) && func_002FB2A0(g) != 0)
+    for (k = 0; k < n; l++, k++) {
+        v = func_002F4080(*l);
+        if (IS_FORCE(v) && func_002FB2A0(v) != 0)
             continue;
-        if ((func_002F3F20(*l) != 0 ? named : other) == 0)
+        if (func_002F3F20(*l) != 0) {
+            if (named == 0)
+                continue;
+        } else if (other == 0) {
             continue;
+        }
         lv = func_002F41E0(*l);
         if (lv >= 0x13)
             continue;
         v = 0;
-        if (rule == 2)
-            v = func_002F3770(*l);
-        else if (rule == 1)
+        switch (rule) {
+        case 0:
+            if ((int)*l < 0x1C || !((int)*l < 0x190)) {
+                v = 1;
+            } else {
+                v = 0;
+            }
+            break;
+        case 1:
             v = lv;
-        else if (rule == 0 && SPECIAL(*l))
-            v = 1;
-        if (best > 0x19E || top < v || (v == top && func_0030CB50(0x32) != 0)) {
+            break;
+        case 2:
+            v = func_002F3770(*l);
+            break;
+        }
+        if (!officer_no_ok(best) || v > top || (v == top && func_0030CB50(0x32) != 0)) {
             best = *l;
             top = v;
         }
     }
-    if (best < 0x19F && func_00308980(best, f) == 0)
+    if (officer_no_ok(best)) {
+        best = func_00308980(best, f) != 0 ? best : -1;
         return best;
+    }
     return -1;
 }
 
@@ -3705,55 +3729,64 @@ int func_00305040(u32 i)
     return func_0030DFA0();
 }
 
-/* 0x003051B0, 0x2C8 bytes. Marks force `f`'s regions `r` (`n`) in `mark`: 0 at the front (a
+/* A province number. */
+typedef enum { PROV_NONE = -1, PROV_0, PROV_COUNT = 0x19 } ProvNo;
+
+/* 0x003051B0, 0x2C8 bytes, matching. Marks force `f`'s regions `r` (`n`) in `mark`: 0 at the front (a
  * neighbour it can attack, or from year 3 on the player's), 1 bordering another force, 2 next to
  * those, 3 deep inside (4 for regions not its own). */
 void func_003051B0(int f, int *r, int n, int *mark)
 {
-    int nb[8], k, j, m;
+    int nb[8];
+    int j;
+    int g;
+    int k;
+    ProvNo p;
 
-    for (k = 0; k < 0x19; k++)
-        mark[k] = 4;
+    for (p = PROV_0; p < 0x19; p++)
+        mark[p] = 4;
     for (k = 0; k < n; k++) {
-        m = func_0030C4E0(r[k], nb);
-        for (j = 0; j < m; j++) {
-            int g = func_0030AFF0(nb[j]);
+        int at = r[k];
+        int m = func_0030C4E0(at, nb);
 
-            if (IS_FORCE(g) && (func_002FD6E0(f, g) != 0 || (func_00327C40() > 2 && func_002FB2A0(g) != 0))) {
-                mark[r[k]] = 0;
+        for (j = 0; j < m; j++) {
+            g = func_0030AFF0(nb[j]);
+            if (IS_FORCE(g) && (func_002FD6E0(f, g) != 0 || ((int)func_00327C40() >= 3 && func_002FB2A0(g) != 0))) {
+                mark[at] = 0;
                 break;
             }
         }
     }
     for (k = 0; k < n; k++) {
-        int *p = &mark[r[k]];
+        int *q = &mark[r[k]];
+        int m;
 
-        if (*p != 4)
+        if (*q != 4)
             continue;
         m = func_0030C4E0(r[k], nb);
         for (j = 0; j < m; j++) {
-            int g = func_0030AFF0(nb[j]);
-
+            g = func_0030AFF0(nb[j]);
             if (!IS_FORCE(g) || f != g) {
-                *p = 1;
+                *q = 1;
                 break;
             }
         }
     }
     for (k = 0; k < n; k++) {
-        int *p = &mark[r[k]];
+        int *q = &mark[r[k]];
+        int m;
 
-        if (*p != 4)
+        if (*q != 4)
             continue;
         m = func_0030C4E0(r[k], nb);
         for (j = 0; j < m; j++) {
             if (mark[nb[j]] < 2) {
-                *p = 2;
+                *q = 2;
                 break;
             }
         }
         if (j == m)
-            *p = 3;
+            *q = 3;
     }
 }
 

@@ -14,8 +14,8 @@
 #ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_001DC490    /* the original passes `i` unmasked */
 #define SW2E_OWN_PROTO_func_001DD0F0
-int func_001DC490(unsigned short, int);
-void func_001DD0F0(unsigned short, unsigned int, int, int, int);
+int func_001DC490(unsigned short, unsigned short);
+void func_001DD0F0(unsigned short, unsigned int, unsigned short, int, int);
 /* (the original passes the record on; the callee does not read it) */
 #define SW2E_OWN_PROTO_func_001D75D0
 void func_001D75D0(unsigned char *);
@@ -737,7 +737,7 @@ void func_001E2150(u8 *p)
 
 /* ---- Setting the event scene's actors up ---- */
 
-u8 func_001DCEB0(int k);
+u32 func_001DCEB0(int k);
 
 float sqrtf(float x);
 
@@ -822,7 +822,7 @@ static inline void ev_use_set(u16 i, u8 k)
 /* 0x001DD350, 0x1EC bytes, matching. Event actor `i` of kind `kind` (none for 0x40; a loaded model slot or
  * a horse 0x3D-0x3F): its kind kept, its actor made (0x001DC490), both its sub-actor sets set up
  * for officer `who` (0x001DD0F0); set 0 shown, set 1 for kind 0x18. */
-void func_001DD350(u16 i, int kind, u32 who)
+void func_001DD350(u16 i, u16 kind, u16 who)
 {
     u8 k;
 
@@ -844,7 +844,7 @@ void func_001DD350(u16 i, int kind, u32 who)
 
 /* 0x001E19B0, 0x68 bytes. The event scene's light direction (0x00730DD0): the light's
  * (+0x10 of the light record) minus 0x00424D00, normalized. */
-void func_001E19B0(void)
+static void func_001E19B0(void)
 {
     float *l = (float *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D460)) + 4, *o = (float *)PS2_PTR(0x00424D00);
     float *d = (float *)PS2_PTR(0x00730DD0), v[3], q;
@@ -859,95 +859,118 @@ void func_001E19B0(void)
     d[3] = 0.0f;
 }
 
-/* 0x001E1A20, 0x6E0 bytes. Sets the event's actors up (event record `e` on, at most two actors
+/* 0x001E1A20, 0x6E0 bytes, matching. Sets the event's actors up (event record `e` on, at most two actors
  * with linked ones): their count (the placed ones, 4 more per linked one), particle buffers
  * (0x001DC9A0, 0x001DF170 when `full`), each placed actor's model (special ids by 0x001DCC10,
  * else by its kind 0x001DCDE0 / 0x001DCEB0) and expression file when flagged (+0x6C), the
  * free actors taken for the linked ones (4 each), their models; the draw colours and the light
  * direction. */
+/* An event record (0x174 bytes, two at 0x00730A20). */
+typedef struct {
+    u8 unknown_00[0x68];
+    u32 links;                                  /* the entries with linked ones */
+    u32 has_expr;                               /* (+0x6C) those with an expression */
+    ps2ptr exprs[32];                           /* (+0x70) */
+    u32 placed;                                 /* (+0xF0) the entries used */
+    u16 ids[32];                                /* (+0xF4) */
+    u16 officers[32];                           /* (+0x134) */
+} EvEvent;
+extern EvEvent g_00730A20_ev[2];
+#define EV_EVENTS g_00730A20_ev
+typedef struct { u16 id[4]; } EvLinks;          /* an entry's linked ones */
+typedef struct { u8 r, g, b, a; } EvColour;
+extern EvColour g_0045D3EC;                     /* (small data) the shadow colour */
+
 void func_001E1A20(u32 *e, int full)
 {
-    u8 *st = g_00730A20[g_0045D3E0];
-    u32 links[2] = {0, 0};
-    int n, nl = 0, j;
-    u32 i, who = 0;
+#ifndef SW2E_PC
+    void func_001DEFB0(unsigned short, unsigned short);     /* (as the original calls it) */
+#endif
+    int nl = 0;
+    u32 links[2] = {0};
+    int n, j, cnt;
+    u16 i;
+    u16 kind;
+    u16 who;
+    int id;
+    u32 *l;
 
     if ((*e & 1) == 0)
         return;
-    n = func_001D6CB0((int)*(u32 *)(st + 0xF0));
-    for (i = 0; (int)i < n; i = (i + 1) & 0xFFFF)
-        if (((1u << (i & 0x1F)) & *(u32 *)(st + 0x68)) != 0)
+    n = func_001D6CB0(((EvEvent *)g_00730A20 + g_0045D3E0)->placed);
+    for (i = 0; i < n; i++)
+        if (EV_EVENTS[g_0045D3E0].links & (1 << i))
             nl++;
-    if (nl >= 3)
+    if (nl > 2)
         return;
-    *(int *)(g_00730DE0[g_0045D3E0] + 0x34) = n + nl * 4;
+    l = links;
+    EV_ACTORS[g_0045D3E0].count = n + nl * 4;
     func_001DC9A0();
-    if (full != 0)
+    if (full)
         func_001DF170();
-    j = 0;
-    for (i = 0; (int)i < (int)EVW(0x34); i = (i + 1) & 0xFFFF) {
-        u32 bit = 1u << (i & 0x1F);
-        u16 id;
-        u16 kind = 0x40;
-
-        if ((bit & *(u32 *)(st + 0xF0)) == 0)
-            continue;
-        if ((bit & *(u32 *)(st + 0x68)) != 0)
-            links[j++] = EVW(0x30) + i * 8;
-        id = *(u16 *)(st + 0xF4 + i * 2);
-        func_001DEFB0(i, id);
-        if (id == 0x3BA || id == 0x3B9 || id == 0x3B8 || id == 0x3B7 || id == 0x3B6 || id == 900) {
-            who = func_001DCC10(id) & 0xFFFF;
-            if (who > 0x1A3 && who < 0x1B4)
-                kind = *(short *)(func_0019FBA0(who - 0x1A4) + 0x18);
-        }
-        if (kind == 0x40) {
-            kind = (short)func_001DCEB0(func_001DCDE0(*(u16 *)(st + 0xF4 + i * 2)));
-            who = func_001DCC10(*(u16 *)(st + 0x134 + i * 2)) & 0xFFFF;
-        }
-        func_001DD350(i, kind, who);
-        if (kind != 0x30 && (bit & *(u32 *)(st + 0x6C)) != 0) {
-            u8 *rec = EVA(8, i, 0x10);
-
-            func_00147BB0(rec);
-            func_00147BD0((u8 *)PS2_PTR(*(u32 *)(st + 0x70 + i * 4)), (u8 **)rec);
-            *(u32 *)EVA(0x14, i, 4) = 0;
-            *(u32 *)EVA(0x24, i, 4) |= 0x20;
-        }
-    }
-    for (j = 0; j < 2 && links[j] != 0; j++) {
-        int cnt = 0;
-
-        for (i = 0; (int)i < (int)EVW(0x34); i = (i + 1) & 0xFFFF) {
-            u32 bit = 1u << (i & 0x1F);
-
-            if ((bit & *(u32 *)(st + 0xF0)) != 0)
-                continue;
-            *(u16 *)((u8 *)PS2_PTR(links[j]) + cnt * 2) = (u16)i;
-            cnt++;
-            *(u32 *)(st + 0xF0) |= bit;
-            if (cnt > 3)
+    for (i = 0; i < EV_ACTORS[g_0045D3E0].count; i++) {
+        if ((1 << i) & EV_EVENTS[g_0045D3E0].placed) {
+            if ((1 << i) & EV_EVENTS[g_0045D3E0].links)
+                *l++ = PS2_ADDR(&((EvLinks *)PS2_PTR(EV_ACTORS[g_0045D3E0].unknown_30))[i]);
+            id = EV_EVENTS[g_0045D3E0].ids[i];
+            kind = 0x40;
+            func_001DEFB0(i, id);
+            switch ((u16)id) {
+            case 0x384:
+            case 0x3B6:
+            case 0x3B7:
+            case 0x3B8:
+            case 0x3B9:
+            case 0x3BA:
+                who = func_001DCC10(id);
+                if (who >= 0x1A4 && who < 0x1B4)
+                    kind = *(u16 *)(func_0019FBA0(who - 0x1A4) + 0x18);
                 break;
+            }
+            if (kind == 0x40) {
+                kind = func_001DCEB0(func_001DCDE0(EV_EVENTS[g_0045D3E0].ids[i]));
+                who = func_001DCC10(EV_EVENTS[g_0045D3E0].officers[i]);
+            }
+            func_001DD350(i, kind, who);
+            if (kind != 0x30 && ((1 << i) & EV_EVENTS[g_0045D3E0].has_expr)) {
+                EvExpr *x = &((EvExpr *)PS2_PTR(EV_ACTORS[g_0045D3E0].exprs))[i];
+
+                func_00147BB0((u8 *)x);
+                func_00147BD0((u8 *)PS2_PTR(EV_EVENTS[g_0045D3E0].exprs[i]), (u8 **)x);
+                ((float *)PS2_PTR(EV_ACTORS[g_0045D3E0].expr_times))[i] = 0;
+                ((u32 *)PS2_PTR(EV_ACTORS[g_0045D3E0].flags))[i] |= 0x20;
+            }
         }
     }
-    for (i = 0; (int)i < (int)EVW(0x34); i = (i + 1) & 0xFFFF) {
-        u16 kind;
-        u32 w;
-        int k;
-
-        if (((1u << (i & 0x1F)) & *(u32 *)(st + 0x68)) == 0)
-            continue;
-        kind = func_001DCEB0(func_001DCDE0(*(u16 *)(st + 0xF4 + i * 2)));
-        w = func_001DCC10(*(u16 *)(st + 0x134 + i * 2));
-        for (k = 0; k < 4; k++)
-            func_001DD350(*(u16 *)(EVA(0x30, i, 8) + k * 2), kind, w);
+    for (j = 0; j < 2; j++) {
+        if (links[j] == 0)
+            break;
+        cnt = 0;
+        for (i = 0; i < EV_ACTORS[g_0045D3E0].count; i++) {
+            if ((EV_EVENTS[g_0045D3E0].placed & (1 << i)) == 0) {
+                ((u16 *)PS2_PTR(links[j]))[cnt] = i;
+                cnt++;
+                EV_EVENTS[g_0045D3E0].placed |= 1 << i;
+                if (cnt >= 4)
+                    break;
+            }
+        }
     }
-    *(u8 *)PS2_PTR(0x0045D3EC) = 0x20;
-    *(u8 *)PS2_PTR(0x0045D3EF) = 0x50;
-    *(u8 *)PS2_PTR(0x0045D3ED) = 0x20;
-    *(u8 *)PS2_PTR(0x0045D3EE) = 0x20;
+    for (i = 0; i < EV_ACTORS[g_0045D3E0].count; i++) {
+        if ((1 << i) & EV_EVENTS[g_0045D3E0].links) {
+            kind = func_001DCEB0(func_001DCDE0(EV_EVENTS[g_0045D3E0].ids[i]));
+            who = func_001DCC10(EV_EVENTS[g_0045D3E0].officers[i]);
+            for (j = 0; j < 4; j++)
+                func_001DD350(((EvLinks *)PS2_PTR(EV_ACTORS[g_0045D3E0].unknown_30))[i].id[j], kind, who);
+        }
+    }
+    g_0045D3EC.r = 0x20;
+    g_0045D3EC.a = 0x50;
+    g_0045D3EC.g = 0x20;
+    g_0045D3EC.b = 0x20;
     func_001E19B0();
 }
+
 
 /* ---- Element sparks on event actors (per player 16 slots of 0x30 bytes: +0x18 the effect,
  * +0x20 its time, +0x24 its id, +0x26 in use, +0x27 its state) ---- */
@@ -1294,7 +1317,7 @@ void func_001DC430(void)
 }
 
 /* 0x001DCEB0, 0x58 bytes, matching. The current speaker's look kind (0x40 for the narrator). */
-u8 func_001DCEB0(int k)
+u32 func_001DCEB0(int k)
 {
     u32 v = func_0020E230(k) & 0xFFFF;
 
@@ -1509,37 +1532,67 @@ void func_001DD540(u8 *m, float *pos, u8 light)
     func_00143328(m + 0x80, c0, c1, c2, amb);
 }
 
-/* 0x001E08C0, 0x280 bytes. The GS set-up before the event actors: alpha blending 0x4A with
+#define EV_PKT PS2_GETP(u32 *, 0x70000158)              /* (scratchpad) the packet pointer */
+#define EV_PKT_SET(v) PS2_SETP(0x70000158, v)
+
+/* Packet pieces: a DMA tag (8 bytes), a word, a 64-bit pair. */
+static inline void pkt_tag(u32 v)
+{
+    u32 *w = EV_PKT;
+
+    w[0] = v;
+    w[1] = 0;
+    EV_PKT_SET(w + 2);
+}
+
+#ifdef SW2E_PC
+#define pkt_word(v) do { u32 *w_ = EV_PKT; EV_PKT_SET(w_ + 1); *w_ = (v); } while (0)
+#else
+#define pkt_word(v) (*(*(u32 **)0x70000158)++ = (v))
+#endif
+
+static inline void pkt_pair(unsigned long long lo, unsigned long long hi)
+{
+    unsigned long long *d = (unsigned long long *)EV_PKT;
+
+    d[0] = lo;
+    d[1] = hi;
+    EV_PKT_SET(d + 2);
+}
+
+/* Alpha blending `alpha` with the alpha and depth tests `test` (3 GIF pairs). */
+#define PKT_ALPHA(alpha, test) do {                      \
+        pkt_tag(0x10000003);                             \
+        pkt_word(0x13000000);                            \
+        pkt_word(0x51000003);                            \
+        pkt_pair(0x1000000000008002ULL, 0xE);            \
+        pkt_pair(0x8000000000ULL | (alpha), 0x42);       \
+        pkt_pair(test, 0x47);                            \
+    } while (0)
+
+/* 0x001E08C0, 0x280 bytes, matching. The GS set-up before the event actors: alpha blending 0x4A with
  * the alpha test, a black sprite of alpha 0x80 over the screen's alpha only (frame alpha
  * reset for the shadows), then alpha blending 0x44 and the depth test. */
 void func_001E08C0(void)
 {
-    u32 *w;
-
-    ev_pk(0x10000003, 0, 0x13000000, 0x51000003);
-    ev_pk64(0x1000000000008002ULL, 0xE);
-    ev_pk64(0x800000004AULL, 0x42);
-    ev_pk64(0x31801, 0x47);
-    ev_pk(0x10000004, 0, 0x13000000, 0x51000004);
-    ev_pk64(0x3027400000008001ULL, 0x441);
-    w = (u32 *)PS2_PTR(EV_PACKET);
-    w[0] = 0;
-    w[1] = 0;
-    w[2] = 0;
-    w[3] = 0x80;
-    w[4] = 0x7000;
-    w[5] = 0x7900;
-    w[6] = 0;
-    w[7] = 0;
-    w[8] = 0x9000;
-    w[9] = 0x8700;
-    w[10] = 0;
-    w[11] = 0;
-    EV_PACKET = PS2_ADDR(w + 12);
-    ev_pk(0x10000003, 0, 0x13000000, 0x51000003);
-    ev_pk64(0x1000000000008002ULL, 0xE);
-    ev_pk64(0x8000000044ULL, 0x42);
-    ev_pk64(0x5000D, 0x47);
+    PKT_ALPHA(0x4A, 0x31801);
+    pkt_tag(0x10000004);
+    pkt_word(0x13000000);
+    pkt_word(0x51000004);
+    pkt_pair(0x3027400000008001ULL, 0x441);
+    pkt_word(0);
+    pkt_word(0);
+    pkt_word(0);
+    pkt_word(0x80);
+    pkt_word(0x7000);
+    pkt_word(0x7900);
+    pkt_word(0);
+    pkt_word(0);
+    pkt_word(0x9000);
+    pkt_word(0x8700);
+    pkt_word(0);
+    pkt_word(0);
+    PKT_ALPHA(0x44, 0x5000D);
 }
 
 /* 0x001E0B40, 0x318 bytes, matching. Puts entry `i`'s drawn sub-actors in the frame at alpha `alpha`

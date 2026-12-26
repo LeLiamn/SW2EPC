@@ -8,6 +8,11 @@
  */
 
 #define SW2E_FILE_DUEL_PARTS_C
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_001C8620
+#define SW2E_OWN_PROTO_func_00164440
+#define SW2E_OWN_PROTO_func_002C4C50
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -46,304 +51,448 @@ static int screen_y(int y)
 
 /* ---- the battle sequence of two players (0x00259740) ---- */
 
-/* Object fields (hypotheses): +4 player being run (0/1), +8 frame time, +0xC / +0x10 the players'
- * step timers, +0x24 / +0x28 their steps, +0x38..+0x44 four unit addresses, +0x5C.. a float per
- * unit, +0x6C steps to restart (bit per slot), +0x6D a flag, +0x90 / +0xC0 float blocks. */
-#define O_INT(o, off) (*(int *)((o) + (off)))
-#define O_F32(o, off) (*(float *)((o) + (off)))
-#define O_UNIT(o, k) (*(u32 *)((o) + 0x38 + (k) * 4))
-#define CAMERA ((u8 *)PS2_PTR(0x005B4BC0))
-#define SETTINGS_FLAGS (*(u32 *)PS2_PTR(0x00669F60))
-#define SPRITE_BANK (*(u32 *)PS2_PTR(0x0045D2C0))
+/* A running sequence: +0 kind, +4 player being run (0/1), +8 frame time, +0xC the players' step
+ * timers, +0x24 their steps, +0x38 four unit addresses, +0x5C a float per unit, +0x6C steps to
+ * restart (bit per slot), +0x6D busy, +0x90 / +0xC0 two views, +0x150 / +0x270 / +0x5D0 effect
+ * slots. */
+#define SEQ_BIT(k) (1 << (k))
+typedef struct Seq {
+    int kind;
+    int idx;
+    float dt;
+    float timer[4];
+    float t1C;
+    float t20;
+    int step[4];
+    int place;
+    ps2ptr unit[4];
+    int f48;
+    float f4C[4];
+    float dist[4];
+    u8 restart;
+    u8 busy;
+    u8 pad6E[0x22];
+    u8 view0[0x30];
+    u8 view1[0x90];
+    u8 fx0[0x120];
+    u8 fx1[0x360];
+    u8 fx2[0x120];
+} Seq;
 
-/* The id of the table 0x00410B20 for `n` units (1-4). */
-static int unit_count_id(int n)
+typedef struct { float v[10][8]; } PlaceSet;         /* 0x140 bytes */
+typedef struct { u8 b[0x1C0]; u8 eye[0x80]; } SeqCam;    /* 0x240 bytes */
+typedef struct { u8 b[0x120]; } FxSlot;
+typedef struct { int w[0x3C]; } FollowCam;            /* 0xF0 bytes */
+typedef struct { u8 b[0x630]; } SeqUnit;
+typedef struct {
+    signed char f0 : 1;
+    signed char f1 : 1;
+    signed char f2 : 1;
+    signed char f3 : 1;
+    signed char f4 : 1;
+    signed char f5 : 1;
+    signed char f6 : 1;
+    signed char f7 : 1;
+} SFlags8;
+
+extern PlaceSet g_0076E9C0_s[];          /* the players' camera places */
+extern SeqCam g_005B4BC0_s[];            /* the cameras */
+extern float g_00410AD0_s[][4];          /* the effects' places */
+extern FxSlot g_0072CEB0_s[];
+extern FollowCam g_005B49E0_s[];
+extern SeqUnit g_00574DE0_s[];           /* the units */
+extern u32 g_00669F60_s[4];              /* settings flags */
+extern int g_0045CC80;
+extern u32 g_0072C750_s[][2];            /* the players' lasting marks */
+extern u8 g_0076EE60[];
+extern float g_0076EC60_f[4];
+extern float g_0076EC64_f[4];
+extern float g_0076EC68_f[4];
+extern float g_0076EC6C_f[4];
+extern float g_0076EC70_f[4];
+extern float g_0076EC74_f[4];
+extern float g_0076EC78_f[4];
+extern float g_0076EC7C_f[4];
+extern float g_005B4D80_f[4];
+extern float g_005B4D84_f[4];
+extern float g_005B4D88_f[4];
+extern float g_005B4D8C_f[4];
+extern float g_005B4D90_f[4];
+extern float g_005B4D94_f[4];
+extern float g_005B4D98_f[4];
+extern float g_005B4D9C_f[4];
+extern float g_005B4DE0_f[4];
+extern float g_005B4DE4_f[4];
+#ifdef SW2E_PC
+extern ps2ptr g_0045D2C0_a;              /* the camera the effects use */
+#define g_0045D2C0 ((u8 *)PS2_PTR(g_0045D2C0_a))
+#else
+extern u8 *g_0045D2C0;
+#endif
+#define EFFECT_CAM (g_0045D2C0 + 0x1C0)
+#define SP_LAYER (*(int *)PS2_PTR(0x70000D60))      /* (scratchpad) the effect layer */
+
+#ifdef SW2E_PC
+#define FX_PLACE(p) ((int)PS2_ADDR(p))
+#define FOLLOW_CAM(cam, dt, a) func_00164440(dt, a, cam)
+#else
+/* (the PS2 callers see a pointer for the effect's place, and the camera before the floats) */
+void func_001C8620(u8 *o, int id, u8 *cam, float *place, u32 flags);
+void func_00164440(int *cam, float dt, float a);
+#define FX_PLACE(p) (p)
+#define FOLLOW_CAM(cam, dt, a) func_00164440(cam, dt, a)
+/* Only this file's callers see these on the PS2: they keep registers across the calls. */
+static int func_002540A0(void);
+static int func_00254550(int param_1);
+static void func_00254580(int param_1, int param_2);
+static void func_00258050(u8 *o);
+#endif
+
+/* 0x002540A0, 0xC bytes, matching. The camera of the closing effect. */
+int func_002540A0(void)
 {
-    return *(int *)PS2_PTR(0x00410B20 + (n - 1) * 4);
+    return PS2_ADDR(g_0076EE60);
 }
 
-/* The kind byte of unit `u` (+0x110 record, +0x1C), 0x6A without a record. */
-static u8 unit_kind(u8 *u)
+/* 0x00254550, 0x30 bytes, matching. The number of units of a sequence. */
+int func_00254550(int param_1)
 {
-    u32 r = *(u32 *)(u + 0x110);
+    int iVar1;
+    u32 uVar2;
 
-    return r == 0 ? 0x6A : ((u8 *)PS2_PTR(r))[0x1C];
+    iVar1 = 0;
+    uVar2 = 0;
+    do {
+        if (*(int *)PS2_PTR((param_1 + 0x38)) != 0) {
+            iVar1 = iVar1 + 1;
+        }
+        uVar2 = uVar2 + 1;
+        param_1 = param_1 + 4;
+    } while (uVar2 < 4);
+    return iVar1;
 }
 
-/* The two marks of a player's unit `u` of kind `kind` (2: two, 1: one), kept at 0x0072C750 +
- * player * 8. */
-static void set_marks(u8 *u, int kind, u32 flags)
+/* 0x00254580, 0x40 bytes, matching. Takes unit `param_2` out of a sequence. */
+void func_00254580(int param_1, int param_2)
 {
-    u8 *m;
+    int iVar1;
 
-    if (kind == 2) {
-        SPAD32(0x70000D60) = 9;
-        m = func_001C8340(0x168, (u8 *)PS2_PTR(SPRITE_BANK + 0x1C0), 0, flags | 0x325);
-        *(u32 *)PS2_PTR(0x0072C750 + u[0x14E] * 8) = PS2_ADDR(m);
-        m = func_001C8340(0x168, (u8 *)PS2_PTR(SPRITE_BANK + 0x1C0), 0, flags | 0x325);
-        *(u32 *)PS2_PTR(0x0072C754 + u[0x14E] * 8) = PS2_ADDR(m);
-    } else if (kind == 1) {
-        SPAD32(0x70000D60) = 9;
-        m = func_001C8340(0x167, (u8 *)PS2_PTR(SPRITE_BANK + 0x1C0), 0, flags | 0x325);
-        *(u32 *)PS2_PTR(0x0072C750 + u[0x14E] * 8) = PS2_ADDR(m);
-        *(u32 *)PS2_PTR(0x0072C754 + u[0x14E] * 8) = 0;
+    if ((u32)param_2 < 3) {
+        iVar1 = param_1 + param_2 * 4;
+        do {
+            if ((u32)param_2 < 3) {
+                *(u32 *)PS2_PTR((iVar1 + 0x38)) = *(u32 *)PS2_PTR((iVar1 + 0x3C));
+            }
+            param_2 = param_2 + 1;
+            iVar1 = iVar1 + 4;
+        } while ((u32)param_2 < 3);
+    }
+    *(u32 *)PS2_PTR((param_1 + 0x44)) = 0;
+}
+
+typedef struct { long long a, b; } Quad;
+
+static inline u8 *seq_unit(u8 *o, u32 k)
+{
+    return (u8 *)PS2_PTR(*(ps2ptr *)(o + k * 4 + 0x38));
+}
+
+static inline u8 *seq_keep(u8 *o, u32 k)
+{
+    return o + k * 0x10;
+}
+
+/* 0x00258050, 0x68 bytes. Keeps the places of the sequence's units: +0x40 at +0xB70, +0x90 at
+ * +0xBB0, +0x50 at +0xBF0 (the original copies quadwords). */
+void func_00258050(u8 *o)
+{
+    int k;
+    u8 *u;
+    u8 *d;
+    Quad *p;
+    Quad *q;
+
+    for (k = 0; k < 4; k++) {
+        u = seq_unit(o, k);
+        if (u != 0) {
+            d = seq_keep(o, k);
+            q = (Quad *)(d + 0xB70); p = (Quad *)(u + 0x40);
+            *q = *p;
+            q = (Quad *)(d + 0xBB0); p = (Quad *)(u + 0x90);
+            *q = *p;
+            q = (Quad *)(d + 0xBF0); p = (Quad *)(u + 0x50);
+            *q = *p;
+        }
     }
 }
 
-/* 0x00259740, 0xE10 bytes. One frame of a sequence shown for two players (a duel or joint
+/* The end effect of a unit of kind `kind` (+0x182). */
+static inline int seq_effect(int kind)
+{
+    if (kind == 2)
+        return 0x15E;
+    if (kind == 1)
+        return 0x159;
+    return 0x154;
+}
+
+/* Player `k`'s next step. */
+static inline void next_step(Seq *s, int k)
+{
+    s->step[k]++;
+    s->timer[k] = 0.0f;
+}
+
+/* The kind byte of unit `u` (+0x110 record, +0x1C), 0x6A without a record. */
+static inline u8 kind_of(u8 *u)
+{
+    return *(ps2ptr *)(u + 0x110) != 0 ? ((u8 *)PS2_PTR(*(ps2ptr *)(u + 0x110)))[0x1C] : 0x6A;
+}
+
+/* The two marks of a player's unit `u` of kind `kind` (2: two, 1: one). */
+static inline void put_marks(u8 *u, int kind, u32 flags)
+{
+    if (kind == 2) {
+        SP_LAYER = 9;
+        flags |= 0x325;
+        g_0072C750_s[u[0x14E]][0] = PS2_ADDR(func_001C8340(0x168, EFFECT_CAM, 0, flags));
+        g_0072C750_s[u[0x14E]][1] = PS2_ADDR(func_001C8340(0x168, EFFECT_CAM, 0, flags));
+    } else if (kind == 1) {
+        SP_LAYER = 9;
+        g_0072C750_s[u[0x14E]][0] = PS2_ADDR(func_001C8340(0x167, EFFECT_CAM, 0, flags | 0x325));
+        g_0072C750_s[u[0x14E]][1] = 0;
+    }
+}
+
+/* Bit 5 of +0x19D. */
+static inline void set_19D_5(u8 *u, int v)
+{
+    ((SFlags8 *)(u + 0x19D))->f5 = v;
+}
+
+/* 0x00259740, 0xE10 bytes, matching. One frame of a sequence shown for two players (a duel or joint
  * special attack?): each player runs its own step machine (+0x24 for the first, +0x28 for the
  * second: wait, effects 0x221/0x324, camera move, unit gathering, end), then every unit, and the
  * bodyguards of the player whose unit kind is 4, get their frame (func_0015EE10) with a time
  * scaled by the step. Returns 1. */
 int func_00259740(u8 *o)
 {
-    u8 *u1 = (u8 *)PS2_PTR(O_UNIT(o, 0));
-    u8 *u2 = (u8 *)PS2_PTR(O_UNIT(o, 1));
-    float dt1, dt2, dt_guards = 0.0f;
-    u8 kind, n;
-    int effect, id, k, flag;
+    float dt1;
+    float dt2;
+    float dt_guards;
+    int kind;
+    int effect;
+    u8 *u;
+    int id;
+    int k;
+    u32 j;
+    int q;
+    u8 *lead;
+    u8 *un;
+    int m;
+    int n;
+    int flag;
     u32 flags;
-    u8 *leader;
+    u8 *first;
+    Seq *s = (Seq *)o;
+    int ids[4] = {0x164, 0x164, 0x165, 0x166};
+    u8 *u1 = (u8 *)PS2_PTR(s->unit[0]);
+    u8 *u2 = (u8 *)PS2_PTR(s->unit[1]);
 
-    if (*(u32 *)(o + 0x24) < 5) {
-        O_INT(o, 4) = 0;
-        func_00254470((u8 *)PS2_PTR(func_00254080(0)),
-                      (float *)PS2_PTR(0x0076E9C0 + u1[0x14E] * 0x140 + O_INT(o, 4) * 0x20), u1, u1 + 0x40);
-        O_INT(o, 4) = 1;
-        func_00254470((u8 *)PS2_PTR(func_00254080(1)),
-                      (float *)PS2_PTR(0x0076E9C0 + u2[0x14E] * 0x140 + O_INT(o, 4) * 0x20), u2, u2 + 0x40);
+    if ((u32)s->step[0] < 5) {
+        s->idx = 0;
+        func_00254470((u8 *)PS2_PTR(func_00254080(0)), g_0076E9C0_s[u1[0x14E]].v[s->idx], u1, u1 + 0x40);
+        s->idx = 1;
+        func_00254470((u8 *)PS2_PTR(func_00254080(1)), g_0076E9C0_s[u2[0x14E]].v[s->idx], u2, u2 + 0x40);
     }
-    dt1 = O_F32(o, 8);
+    dt1 = s->dt;
     dt2 = dt1;
     kind = u1[0x182];
-    if (kind == 2)
-        effect = 0x15E;
-    else if (kind == 1)
-        effect = 0x159;
-    else
-        effect = 0x154;
-    id = unit_count_id(func_00254550((int)PS2_ADDR(o)));
-
+    effect = seq_effect(kind);
+    id = ids[func_00254550((int)PS2_ADDR(o)) - 1];
     for (k = 0; k < 4; k++) {
-        u32 bit = 1u << k;
-
-        if (o[0x6C] & bit) {
-            O_INT(o, 0x24 + k * 4) = 0;
-            o[0x6C] &= (u8)~bit;
+        if (s->restart & SEQ_BIT(k)) {
+            s->step[k] = 0;
+            s->restart &= (u8)~SEQ_BIT(k);
         }
     }
 
     /* The first player. */
-    O_INT(o, 4) = 0;
+    s->idx = 0;
     n = u1[0x14E];
     flags = n == 0 ? 0x40 : 0x80;
-    switch (O_INT(o, 0x24)) {
+    switch (s->step[0]) {
     case 0:
-        O_INT(o, 0x24)++;
-        O_F32(o, 0xC) = 0.0f;
+        next_step(s, 0);
         break;
     case 1:
-        if (25.0f <= O_F32(o, 0xC)) {
-            O_INT(o, 0x24)++;
-            O_F32(o, 0xC) = 0.0f;
-        }
+        if (25.0f <= s->timer[0])
+            next_step(s, 0);
         break;
     case 2:
         /* (the original tests the second player's number here) */
         if (u2[0x14E] < 2) {
-            SPAD32(0x70000D60) = 7;
-            func_001C8620(o + 0x150, id, (u8 *)PS2_PTR(0x005B4D80 + u1[0x14E] * 0x240),
-                          0x00410AD0 + O_INT(o, 4) * 0x10, flags | 0x221);
-            SPAD32(0x70000D60) = 8;
-            func_001C8620((u8 *)PS2_PTR(0x0072CEB0 + u1[0x14E] * 0x120), 0x145,
-                          (u8 *)PS2_PTR(0x005B4D80 + u1[0x14E] * 0x240), 0, flags | 0x324);
+            SP_LAYER = 7;
+            func_001C8620(s->fx0, id, g_005B4BC0_s[u1[0x14E]].eye, FX_PLACE(g_00410AD0_s[s->idx]), flags | 0x221);
+            SP_LAYER = 8;
+            func_001C8620(g_0072CEB0_s[u1[0x14E]].b, 0x145, g_005B4BC0_s[u1[0x14E]].eye, 0, flags | 0x324);
         } else {
-            SPAD32(0x70000D60) = 7;
-            func_001C8620(o + 0x150, id, (u8 *)PS2_PTR(0x005B4D80),
-                          0x00410AD0 + O_INT(o, 4) * 0x10, 0x261);
-            SPAD32(0x70000D60) = 8;
-            func_001C8620((u8 *)PS2_PTR(0x0072CEB0), 0x145, (u8 *)PS2_PTR(0x005B4D80), 0, 0x364);
+            SP_LAYER = 7;
+            func_001C8620(s->fx0, id, g_005B4BC0_s[0].eye, FX_PLACE(g_00410AD0_s[s->idx]), 0x261);
+            SP_LAYER = 8;
+            func_001C8620(g_0072CEB0_s[0].b, 0x145, g_005B4BC0_s[0].eye, 0, 0x364);
         }
-        O_INT(o, 0x24)++;
-        O_F32(o, 0xC) = 0.0f;
+        next_step(s, 0);
         break;
     case 3:
-        dt1 *= 0.054545455f;
-        func_0020EFF0(O_F32(o, 8), o + 0x90);
-        if (55.0f <= O_F32(o, 0xC)) {
-            O_INT(o, 0x24)++;
-            O_F32(o, 0xC) = 0.0f;
-        }
+        dt1 *= 0.054545455f;             /* 3 / 55 */
+        func_0020EFF0(s->dt, s->view0);
+        if (55.0f <= s->timer[0])
+            next_step(s, 0);
         break;
     case 4:
         dt1 = 0.0f;
         flag = 0;
-        if (O_INT(o, 0x28) == 4) {
+        if (s->step[1] == 4) {
             flag = 1;
-        } else {
-            if (!(25.0f <= O_F32(o, 0xC)) || O_INT(o, 0x28) != 8)
-                break;
-            if ((u32)func_00254550((int)PS2_ADDR(o)) >= 3) {
+        } else if (25.0f <= s->timer[0] && s->step[1] == 8) {
+            if ((u32)func_00254550((int)PS2_ADDR(o)) > 2) {
                 func_00254580((int)PS2_ADDR(o), 1);
                 flag = 1;
             }
-        }
-        if (flag == 0) {
-            u1[0x19D] &= ~0x20;
-            func_00258050(o);
-            O_INT(o, 0x24)++;
-            O_F32(o, 0xC) = 0.0f;
-            O_INT(o, 0x24)++;
-            O_F32(o, 0xC) = 0.0f;
+        } else {
             break;
         }
-        func_00258050(o);
-        {
-            u32 first = O_UNIT(o, 0);
-
+        if (flag) {
+            func_00258050(o);
+            first = (u8 *)PS2_PTR(s->unit[0]);
             if (func_00254550((int)PS2_ADDR(o)) == 2) {
                 if (first != 0) {
-                    for (k = 0; k < 4; k++) {
-                        u32 u = O_UNIT(o, k);
-
+                    for (j = 0; j < 4; j++) {
+                        u = (u8 *)PS2_PTR(s->unit[j]);
                         if (u != 0) {
-                            O_F32(o, 0x5C + k * 4) = func_002545C0((u8 *)PS2_PTR(u));
+                            s->dist[j] = func_002545C0(u);
                             if (u != first)
-                                func_00254A60((u8 *)PS2_PTR(first), (u8 *)PS2_PTR(u));
+                                func_00254A60(first, u);
                         }
                     }
                 }
-                func_00254C60(o, CAMERA);
+                func_00254C60(o, g_005B4BC0_s[0].b);
             } else {
                 func_00257CD0(o);
-                func_00258310(o, CAMERA);
+                func_00258310(o, g_005B4BC0_s[0].b);
             }
+            s->busy = 1;
+            id = ids[func_00254550((int)PS2_ADDR(o)) - 1];
+            SP_LAYER = 7;
+            func_001C8620(s->fx2, id, (u8 *)PS2_PTR(func_002540A0()), FX_PLACE(g_00410AD0_s[0]), 0x221);
+            next_step(s, 0);
+            if (func_00254550((int)PS2_ADDR(o)) == 2)
+                s->timer[0] = 60.0f;
+        } else {
+            set_19D_5(u1, 0);
+            func_00258050(o);
+            next_step(s, 0);
+            next_step(s, 0);
         }
-        o[0x6D] = 1;
-        id = unit_count_id(func_00254550((int)PS2_ADDR(o)));
-        SPAD32(0x70000D60) = 7;
-        func_001C8620(o + 0x5D0, id, (u8 *)PS2_PTR(func_002540A0()), 0x00410AD0, 0x221);
-        O_INT(o, 0x24)++;
-        O_F32(o, 0xC) = 0.0f;
-        if (func_00254550((int)PS2_ADDR(o)) == 2)
-            O_F32(o, 0xC) = 60.0f;
         break;
     case 5:
         dt1 = 0.0f;
-        func_002586E0(o, CAMERA);
-        if (120.0f <= O_F32(o, 0xC)) {
-            O_INT(o, 0x24)++;
-            O_F32(o, 0xC) = 0.0f;
-        }
+        func_002586E0(o, g_005B4BC0_s[0].b);
+        if (120.0f <= s->timer[0])
+            next_step(s, 0);
         break;
-    case 6: {
-        float *cam = (float *)PS2_PTR(0x005B4D80);
-        float *src = (float *)PS2_PTR(0x0076EC60);
-
-        O_F32(o, 0x20) = O_F32(o, 0x1C) + 15.0f;
-        if (SETTINGS_FLAGS & 2)
-            func_0017AA80(CAMERA, 0);
+    case 6:
+        s->t20 = 15.0f + s->t1C;
+        if (g_00669F60_s[0] & 2)
+            func_0017AA80(g_005B4BC0_s[0].b, 0);
         else
-            func_0017A920(CAMERA);
-        /* the camera's position and target (w = 1) and two more floats */
-        cam[0] = src[0];
-        cam[1] = src[1];
-        cam[3] = 1.0f;
-        cam[2] = src[2];
-        cam[4] = src[3];
-        cam[5] = src[4];
-        cam[7] = 1.0f;
-        cam[6] = src[5];
-        cam[0x19] = src[6];      /* 0x005B4DE4 */
-        cam[0x18] = src[7];      /* 0x005B4DE0 */
-        o[0x6D] = 0;
-        *(int *)PS2_PTR(0x0045CC80) = 8;
-        func_00254610(O_F32(o, 0x4C), u1);
-        SPAD32(0x70000D60) = 0;
+            func_0017A920(g_005B4BC0_s[0].b);
+        g_005B4D80_f[0] = g_0076EC60_f[0];
+        g_005B4D84_f[0] = g_0076EC64_f[0];
+        g_005B4D88_f[0] = g_0076EC68_f[0];
+        g_005B4D8C_f[0] = 1.0f;
+        g_005B4D90_f[0] = g_0076EC6C_f[0];
+        g_005B4D94_f[0] = g_0076EC70_f[0];
+        g_005B4D98_f[0] = g_0076EC74_f[0];
+        g_005B4D9C_f[0] = 1.0f;
+        g_005B4DE4_f[0] = g_0076EC78_f[0];
+        g_005B4DE0_f[0] = g_0076EC7C_f[0];
+        s->busy = 0;
+        g_0045CC80 = 8;
+        func_00254610(s->f4C[0], u1);
+        SP_LAYER = 0;
         func_001C8780(effect, (int)PS2_ADDR(u1), 10, flags | 0x208);
         func_00253300(4, u1);
-        set_marks(u1, kind, flags);
+        put_marks(u1, kind, flags);
         func_002580C0(o);
-        O_INT(o, 0x24)++;
-        O_F32(o, 0xC) = 0.0f;
-        SETTINGS_FLAGS &= ~0x200u;
+        next_step(s, 0);
+        g_00669F60_s[0] &= ~0x200;
         break;
-    }
     case 7:
-        func_00164440(O_F32(o, 8), 50.0f, (int *)PS2_PTR(0x005B49E0 + n * 0xF0));
+        FOLLOW_CAM(g_005B49E0_s[n].w, s->dt, 50.0f);
         break;
     }
 
     /* The second player. */
-    O_INT(o, 4) = 1;
+    s->idx = 1;
     n = u2[0x14E];
     flags = n == 0 ? 0x40 : 0x80;
-    switch (O_INT(o, 0x28)) {
+    switch (s->step[1]) {
     case 0:
-        O_INT(o, 0x28)++;
-        O_F32(o, 0x10) = 0.0f;
+        next_step(s, 1);
         break;
     case 1:
-        if (25.0f <= O_F32(o, 0x10)) {
-            O_INT(o, 0x28)++;
-            O_F32(o, 0x10) = 0.0f;
-        }
+        if (25.0f <= s->timer[1])
+            next_step(s, 1);
         break;
     case 2:
         if (n < 2) {
-            SPAD32(0x70000D60) = 7;
-            func_001C8620(o + 0x270, id, (u8 *)PS2_PTR(0x005B4D80 + u2[0x14E] * 0x240),
-                          0x00410AD0 + O_INT(o, 4) * 0x10, flags | 0x221);
-            SPAD32(0x70000D60) = 8;
-            func_001C8620((u8 *)PS2_PTR(0x0072CEB0 + u2[0x14E] * 0x120), 0x145,
-                          (u8 *)PS2_PTR(0x005B4D80 + u2[0x14E] * 0x240), 0, flags | 0x324);
+            SP_LAYER = 7;
+            func_001C8620(s->fx1, id, g_005B4BC0_s[u2[0x14E]].eye, FX_PLACE(g_00410AD0_s[s->idx]), flags | 0x221);
+            SP_LAYER = 8;
+            func_001C8620(g_0072CEB0_s[u2[0x14E]].b, 0x145, g_005B4BC0_s[u2[0x14E]].eye, 0, flags | 0x324);
         } else {
-            SPAD32(0x70000D60) = 7;
-            func_001C8620(o + 0x270, id, (u8 *)PS2_PTR(0x005B4D80),
-                          0x00410AD0 + O_INT(o, 4) * 0x10, 0x2A1);
-            SPAD32(0x70000D60) = 8;
-            func_001C8620((u8 *)PS2_PTR(0x0072CFD0), 0x145, (u8 *)PS2_PTR(0x005B4D80), 0, 0x3A4);
+            SP_LAYER = 7;
+            func_001C8620(s->fx1, id, g_005B4BC0_s[0].eye, FX_PLACE(g_00410AD0_s[s->idx]), 0x2A1);
+            SP_LAYER = 8;
+            func_001C8620(g_0072CEB0_s[1].b, 0x145, g_005B4BC0_s[0].eye, 0, 0x3A4);
         }
-        O_INT(o, 0x28)++;
-        O_F32(o, 0x10) = 0.0f;
+        next_step(s, 1);
         break;
     case 3:
         dt2 *= 0.054545455f;
-        func_0020EFF0(O_F32(o, 8), o + 0xC0);
-        if (O_F32(o, 0xE0) <= 0.0f)
-            SETTINGS_FLAGS |= 0x200;
-        if (55.0f <= O_F32(o, 0x10)) {
-            O_INT(o, 0x28)++;
-            O_F32(o, 0x10) = 0.0f;
-        }
+        func_0020EFF0(s->dt, s->view1);
+        if (*(float *)(s->view1 + 0x20) <= 0.0f)
+            g_00669F60_s[0] |= 0x200;
+        if (55.0f <= s->timer[1])
+            next_step(s, 1);
         break;
     case 4:
-        O_INT(o, 0x28)++;
         dt2 = 0.0f;
-        O_F32(o, 0x10) = 0.0f;
+        next_step(s, 1);
         if (func_00254550((int)PS2_ADDR(o)) == 2)
-            O_F32(o, 0x10) = 60.0f;
+            s->timer[1] = 60.0f;
         break;
     case 5:
         dt2 = 0.0f;
-        if (120.0f <= O_F32(o, 0x10)) {
-            O_INT(o, 0x28)++;
-            O_F32(o, 0x10) = dt2;
+        if (120.0f <= s->timer[1]) {
+            s->step[1]++;
+            s->timer[1] = dt2;
         }
         break;
     case 6:
-        SPAD32(0x70000D60) = 0;
+        SP_LAYER = 0;
         func_001C8780(effect, (int)PS2_ADDR(u2), 10, flags | 0x208);
         func_00253300(4, u2);
         if (u2[0x14E] < 2)
-            set_marks(u2, kind, flags);    /* (the first player's unit kind) */
-        func_00254610(O_F32(o, 0x50), u2);
-        O_INT(o, 0x28)++;
-        O_F32(o, 0x10) = 0.0f;
+            put_marks(u2, kind, flags);  /* (the first player's unit kind) */
+        func_00254610(s->f4C[1], u2);
+        next_step(s, 1);
         break;
     case 7:
         if (n < 2)
-            func_00164440(O_F32(o, 8), 50.0f, (int *)PS2_PTR(0x005B49E0 + n * 0xF0));
+            FOLLOW_CAM(g_005B49E0_s[n].w, s->dt, 50.0f);
         break;
     default:
         dt2 = 0.0f;
@@ -352,42 +501,41 @@ int func_00259740(u8 *o)
 
     /* Every unit's frame; the second one runs on the second player's time. */
     for (k = 0; k < 4; k++) {
-        u32 a = O_UNIT(o, k);
-        u8 *u;
-
-        if (a == 0)
-            continue;
-        u = (u8 *)PS2_PTR(a);
-        func_00150290(u, (const float *)PS2_PTR(0x700000C0), 0);
-        if (k != 0 && u[0x14E] < 2) {
-            func_00177530(u[0x14E]);
-            *(u32 *)(u + 0x13C) &= 4;
+        un = (u8 *)PS2_PTR(s->unit[k]);
+        if (un != 0) {
+            func_00150290(un, (const float *)PS2_PTR(0x700000C0), 0);
+            if (k != 0 && un[0x14E] < 2) {
+                func_00177530(un[0x14E]);
+                *(u32 *)(un + 0x13C) &= 4;
+            }
+            if (k == 1)
+                func_0015EE10(dt2, 1.0f, un);
+            else
+                func_0015EE10(dt1, 1.0f, un);
         }
-        func_0015EE10(k == 1 ? dt2 : dt1, 1.0f, u);
     }
 
     /* The bodyguards of the player whose unit kind is 4. */
-    if (unit_kind(u1) == 4) {
+    if (kind_of(u1) == 4) {
         dt_guards = dt1;
-        leader = u1;
-    } else if (unit_kind(u2) == 4) {
+        lead = u1;
+    } else if (kind_of(u2) == 4) {
         dt_guards = dt2;
-        leader = u2;
+        lead = u2;
     } else {
-        leader = 0;
+        lead = 0;
     }
-    if (leader != 0) {
-        for (k = 0; k < 3; k++) {
-            u32 a = 0x00574DE0 + (k + leader[0x14E] * 3 + 0x89) * 0x630;
-            u8 *g = (u8 *)PS2_PTR(a);
+    if (lead != 0) {
+        for (q = 0; q < 3; q++) {
+            u8 *g = g_00574DE0_s[q + (lead[0x14E] * 3 + 0x89)].b;
 
-            if (a != 0 && (g[0x198] & 2) && g[0x15A] == 3)
+            if (g != 0 && ((SFlags8 *)(g + 0x198))->f1 && g[0x15A] == 3)
                 func_0015EE10(dt_guards, 1.0f, g);
         }
     }
 
-    func_0020F040((float *)(o + 0x90), (u8 *)PS2_PTR(func_00254080(0)), u1[0x14E], 1);
-    func_0020F040((float *)(o + 0xC0), (u8 *)PS2_PTR(func_00254080(1)), u2[0x14E], 1);
+    func_0020F040((float *)s->view0, (u8 *)PS2_PTR(func_00254080(0)), u1[0x14E], 1);
+    func_0020F040((float *)s->view1, (u8 *)PS2_PTR(func_00254080(1)), u2[0x14E], 1);
     func_001C8A00();
     return 1;
 }
@@ -445,51 +593,72 @@ void func_0025B880(int slot, u8 *pkt, int x, int y)
 
 /* ---- an officer list window (0x00298A00) ---- */
 
-#define TEXT_STYLE(o) (*(u32 *)PS2_PTR(0x0056CCA0 + (o)))
-#define SETTING(a) (*(int *)PS2_PTR(a))
-
-static void list_text_style(u32 w)
+typedef struct { int x0, y0, x1, y1; } MapRect;
+typedef struct { u8 b[0x68]; } GroupRec;
+typedef struct { u8 u0[0x283]; u8 b0 : 1, b1 : 1, b2 : 1, b3 : 5; u8 u284[0xC]; } MapSide;
+extern MapSide g_0073DA20_s[];
+extern u8 g_00772D30_b[];
+extern int g_00772D4C_b[4];
+extern int g_00669DB8_b[4];
+extern int g_00669DC0_b[8];
+extern int g_00669F98_b[4];
+extern u8 g_00669FB3_b[16];
+extern const MapRect g_00440B70_r[2];
+extern const float g_00440B90_f[4], g_00440B94_f[4];
+extern GroupRec g_006A1D58_g[];
+extern int g_0056CCA4_c[4], g_0056CCA8_c[4], g_0056CCAC_c[4], g_0056CCB0_c[4];
+extern float g_0056CCC0_f[4], g_0056CCC4_f[4];
+extern u64 g_0068F0F8_q[4];
+#define LIST_COLOUR(c) do { g_0056CCA4_c[0] = (c); g_0056CCA8_c[0] = (c); g_0056CCAC_c[0] = (c); g_0056CCB0_c[0] = (c); } while (0)
+#define LIST_SIZE(s) do { g_0056CCC0_f[0] = (s); g_0056CCC4_f[0] = (s); } while (0)
+#define LIST_MAP (g_00669DB8_b[0] == 2 ? g_00669DC0_b[g_00669F98_b[0] % 5] : g_00669DC0_b[0])
+#define LIST_XYZ(x, y) ((u64)(long long)((x) * 16 + 0x7000) | (u64)(long long)((y) / SPAD32(0x70000154) + 0x8000) << 16 | (u64)0xFFFE << 32)
+#define LIST_Y(y) ((y) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
+#define LIST_UV(u, v) ((u64)(long long)((u) << 4 | 8) | (u64)(long long)((v) << 4 | 8) << 16)
+#define LIST_BLEND(v) do { u64 *b_ = (u64 *)func_001050F0(); b_[2] = (v); b_[3] = 0x43; func_00105230((u8 *)b_, layer); } while (0)
+#define LIST_ARROW_TEX(k) do { \
+    p = (u64 *)func_00105860(func_00106C90(g_0068F0F8_q[0], sprites[k][2] + 0x3F53), 0); \
+    p[3] = func_00106C90(g_0068F0F8_q[0], sprites[k][2] + 0x3F53); } while (0)
+#define LIST_ARROW(k, a, x0, x1) do { \
+    v = sprites[k][1]; u = sprites[k][0]; \
+    p[4] = (long long)(int)((a) & 0xFF) << 24 | 0x3F80000000808080ULL; \
+    p[5] = LIST_UV(u, v); \
+    p[7] = LIST_UV(u + 0xF, v + 0xF); \
+    p[6] = LIST_XYZ(x0, LIST_Y(y + 3) * 16 - 0xE00); \
+    p[8] = LIST_XYZ(x1, LIST_Y(y + 0x13) * 16 - 0xE00); } while (0)
+static inline int in_side_map(float fx, float fy)
 {
-    TEXT_STYLE(4) = w;
-    TEXT_STYLE(8) = w;
-    TEXT_STYLE(0xC) = w;
-    TEXT_STYLE(0x10) = w;
+    int i;
+
+    if (LIST_MAP == 3 || LIST_MAP == 4) {
+        for (i = 0; i < 2; i++) {
+            if (fx > g_00440B70_r[i].x0 && fx < g_00440B70_r[i].x1 && fy > g_00440B70_r[i].y0 && fy < g_00440B70_r[i].y1)
+                return 1;
+        }
+    }
+    return 0;
 }
 
-static void list_text_size16(void)
+static inline float *mark_place(u8 *officer, float *pos, int inside, int fixed)
 {
-    *(float *)PS2_PTR(0x0056CCC0) = 16.0f;
-    *(float *)PS2_PTR(0x0056CCC4) = 16.0f;
+    if (inside != 0 && fixed != 0) {
+        pos[0] = g_00440B90_f[0];
+        pos[1] = g_00440B94_f[0];
+        return pos;
+    }
+    func_00291F10(officer, pos);
+    return pos;
 }
 
-/* A 16 x 16 arrow sprite: entry `e` of the sprite table (u, v, texture - 0x3F53), alpha
- * `alpha`, from x0 to x1 and screen rows y0 / y1 (already in the list's GS form). */
-static void list_arrow(const int *e, u32 alpha, int x0, int x1, int y0, int y1, int layer)
-{
-    int div = SPAD32(0x70000154);
-    u64 tex1 = *(u64 *)PS2_PTR(0x0068F0F8);
-    u8 *p = func_00105860(func_00106C90(tex1, e[2] + 0x3F53), 0);
+#ifdef SW2E_PC
+#define LIST_TITLE func_002C4C50
+#else
+/* (the callers see the float last) */
+void func_002C4C50(char *text, int x, int y, int w, int layer, int a, int kind, float size);
+#define LIST_TITLE(size, text, x, y, w, layer, a, kind) func_002C4C50(text, x, y, w, layer, a, kind, size)
+#endif
 
-    *(u64 *)(p + 0x18) = func_00106C90(tex1, e[2] + 0x3F53);
-    *(u64 *)(p + 0x20) = (u64)(long long)(int)alpha << 24 | 0x3F80000000808080ULL;
-    *(u64 *)(p + 0x28) = gs_uv(e[0] << 4 | 8, e[1] << 4 | 8);
-    *(u64 *)(p + 0x38) = gs_uv((e[0] + 0xF) * 16 | 8, (e[1] + 0xF) * 16 | 8);
-    *(u64 *)(p + 0x30) = gs_xyz(x0 * 16 + 0x7000, y0 / div + 0x8000, 0xFFFE);
-    *(u64 *)(p + 0x40) = gs_xyz(x1 * 16 + 0x7000, y1 / div + 0x8000, 0xFFFE);
-    func_00105900(p, layer);
-}
-
-/* A register packet (ALPHA_2?) with value `value`. */
-static void list_alpha(u64 value, int layer)
-{
-    u8 *p = func_001050F0();
-
-    *(u64 *)(p + 0x10) = value;
-    *(u64 *)(p + 0x18) = 0x43;
-    func_00105230(p, layer);
-}
-
-/* 0x00298A00, 0x118C bytes. Draws a list window at (x, y): its frame (with a scroll bar when
+/* 0x00298A00, 0x118C bytes, matching. Draws a list window at (x, y): its frame (with a scroll bar when
  * `count` officers do not fit in the `shown` rows), the title of list kind `kind`, then one row
  * per shown officer of `list` (32-bit officer addresses; the window starts at `top - cursor`,
  * row `cursor` highlighted): row frame, a status icon, the officer's name. With `marker`, the
@@ -498,138 +667,129 @@ static void list_alpha(u64 value, int layer)
 void func_00298A00(int x, int y, int z, int w, int layer, int kind, u8 *list, int count,
                    int shown, int cursor, int top, int page, int alpha, int marker, int arrows)
 {
-    int sprites[12];
-    u8 left[6], right[6];
-    char name[128];
+    int sprites[4][3] = {{256, 292, 25}, {432, 336, 25}, {256, 324, 25}, {256, 308, 25}};
+    u8 left[3][2] = {{0, 2}, {1, 2}, {0, 3}};
+    u8 right[3][2] = {{1, 3}, {0, 3}, {1, 2}};
+    int i;
+    u8 glow;
+    int title_kind;                      /* (unset for other kinds, as in the original) */
+    u8 a;
+    float *at;
+    u8 *officer;
+    u8 *group;
+    int width_or_y;                      /* the title's width, then a row's y */
+    u8 *chosen;
     float mark[4];
+    int first;
+    u64 *p;
+    int v;
+    char name[128];
+    int scroll;
+    int size_w;
+    int inside;
+    float fx;
+    int u;
     float pos[2];
-    int size_w, size_h;
-    int scroll, title_kind = 0, i, row_y;
-    u32 row = (u8)cursor;
+    int size_h;
+    float fy;
 
-    (void)w;
-    for (i = 0; i < 12; i++)
-        sprites[i] = *(int *)PS2_PTR(0x004118A0 + i * 4);
-    for (i = 0; i < 6; i++) {
-        left[i] = *(u8 *)PS2_PTR(0x0045CE48 + i);
-        right[i] = *(u8 *)PS2_PTR(0x0045CE50 + i);
-    }
-
-    scroll = shown < count;
-    if (scroll) {
-        func_001A3460(x + 0xB8, y + 0x1B, z, 0x10, 0x100, (u8)alpha, count, shown,
-                      (u8)top - (u8)cursor, layer);
+    scroll = count > shown;
+    first = (u8)top - (u8)cursor;
+    if (scroll)
+        func_001A3460(x + 0xB8, y + 0x1B, z, 0x10, 0x100, (u8)alpha, count, shown, first, layer);
+    if (scroll)
         func_002C80A0(x, y, z, 0xD0, 0x18, 0x80, layer);
-    } else {
+    else
         func_002C80A0(x, y, z, 0xC0, 0x18, 0x80, layer);
-    }
-    /* (the original leaves this register unset for other kinds) */
-    if (kind == 2)
-        title_kind = 4;
-    else if (kind == 1)
-        title_kind = 1;
-    else if (kind == 0)
+    switch (kind) {
+    case 0:
         title_kind = 3;
+        break;
+    case 1:
+        title_kind = 1;
+        break;
+    case 2:
+        title_kind = 4;
+        break;
+    }
     func_00120928(name, func_00362A20(kind));
-    func_002C4C50(16.0f, name, x + 0x18, y + 4, scroll ? 0xA0 : 0x90, layer, 0, title_kind);
+    switch (scroll) {
+    case 0:
+        width_or_y = 0x90;
+        break;
+    default:
+        width_or_y = 0xA0;
+        break;
+    }
+    LIST_TITLE(16.0f, name, x + 0x18, y + 4, width_or_y, layer, 0, title_kind);
 
     for (i = 0; i < shown; i++) {
-        u8 *officer = (u8 *)PS2_PTR(*(u32 *)(list + ((int)(u8)top - (int)row + i) * 4));
-        u8 *group = func_0034A740(officer);
-        u8 *names;
-
-        row_y = y + i * 0x18 + 0x18;
-        func_002C80A0(x + 8, row_y, z, 0xB0, 0x18, 0x80, layer);
-        if ((u32)i == row)
-            func_002C8500(x + 8, row_y, z, 0xB0, 0x18, 0x80, layer);
+        officer = (u8 *)PS2_PTR(((ps2ptr *)list)[first + i]);
+        group = func_0034A740(officer);
+        width_or_y = y;
+        width_or_y += i * 0x18 + 0x18;
+        func_002C80A0(x + 8, width_or_y, z, 0xB0, 0x18, 0x80, layer);
+        if (i == (u8)cursor)
+            func_002C8500(x + 8, width_or_y, z, 0xB0, 0x18, 0x80, layer);
         if (func_0033B3B0((u8 **)group) != 0) {
-            u8 *rec = func_00338410((u32)(((int)PS2_ADDR(group) - 0x006A1D58) / 0x68));
-
-            func_003B39A0(x + 0x18, row_y + 1, layer, 0x14, 0x14, func_002F6850(*(u16 *)rec));
+            func_003B39A0(x + 0x18, width_or_y + 1, layer, 0x14, 0x14,
+                          func_002F6850(*(u16 *)func_00338410((GroupRec *)group - g_006A1D58_g)));
         } else if (func_0033B440((u8 **)group) != 0) {
-            func_003B51E0(x + 0x18, row_y + 1, 0, layer);
+            func_003B51E0(x + 0x18, width_or_y + 1, 0, layer);
         } else if (func_0033B4E0((u8 **)group) != 0) {
-            func_003B5240(x + 0x18, row_y + 1, 0, layer);
+            func_003B5240(x + 0x18, width_or_y + 1, 0, layer);
         }
-        list_text_style(6);
-        list_text_size16();
-        names = (u8 *)PS2_PTR(*(u32 *)(officer + 8));
-        func_00146B40((const u8 *)func_0019B170(name, *(u16 *)names, *(u16 *)(names + 2)),
-                      x + 0x2E, row_y + 3, 0x7A, 0x10, layer, 0);
-        list_text_size16();
-        list_text_style(5);
+        LIST_COLOUR(6);
+        LIST_SIZE(16.0f);
+        func_00146B40((const u8 *)func_0019B170(name, ((u16 *)PS2_PTR(*(ps2ptr *)(officer + 8)))[0], ((u16 *)PS2_PTR(*(ps2ptr *)(officer + 8)))[1]),
+                      x + 0x2E, width_or_y + 3, 0x7A, 0x10, layer, 0);
+        LIST_SIZE(16.0f);
+        LIST_COLOUR(5);
     }
 
     if (marker != 0 && count > 0) {
-        u8 *officer = (u8 *)PS2_PTR(*(u32 *)(list + (u8)top * 4));
-        u8 *side = (u8 *)PS2_PTR(0x0073DA20 + *(int *)PS2_PTR(0x00772D4C) * 0x290);
-        int mark_y = y + 0x13 + (row + 1) * 0x18;
-
-        if ((*(u32 *)(officer + 0x84) & 0x8000) || (side[0x283] & 4)) {
-            func_00295070(x + 0xE, mark_y, 0xA0, 0, layer, kind, 1, 0);
+        chosen = (u8 *)PS2_PTR(((ps2ptr *)list)[(u8)top]);
+        if ((*(u32 *)(chosen + 0x84) & 0x8000) || g_0073DA20_s[g_00772D4C_b[0]].b2) {
+            func_00295070(x + 0xE, y + 0x13 + ((u8)cursor + 1) * 0x18, 0xA0, 0, layer, kind, 1, 0);
         } else {
-            float fx = 500.0f + 1000.0f * (float)officer[0x46];
-            float fy = 500.0f + 1000.0f * (float)officer[0x47];
-            int map, inside = 0;
-            u8 *names;
-
-            /* the map in use (one of five when the setting at 0x00669DB8 is 2) */
-            if (SETTING(0x00669DB8) == 2)
-                map = SETTING(0x00669DC0 + (SETTING(0x00669F98) % 5) * 4);
-            else
-                map = SETTING(0x00669DC0);
-            if (map == 3 || map == 4) {
-                const int *r = (const int *)PS2_PTR(0x00440B70);
-
-                for (i = 0; i < 2; i++, r += 4) {
-                    if ((float)r[0] < fx && fx < (float)r[2] && (float)r[1] < fy &&
-                        fy < (float)r[3]) {
-                        inside = 1;
-                        break;
-                    }
-                }
-            }
-            if (inside && *(u8 *)PS2_PTR(0x00669FB3) != 0) {
-                pos[0] = *(float *)PS2_PTR(0x00440B90);
-                pos[1] = *(float *)PS2_PTR(0x00440B94);
-            } else {
-                func_00291F10(officer, pos);
-            }
-            names = (u8 *)PS2_PTR(*(u32 *)(officer + 8));
-            func_0019B170(name, *(u16 *)names, *(u16 *)(names + 2));
-            func_0028EED0(mark, pos);
-            list_text_size16();
+            fx = 500.0f + 1000.0f * (int)chosen[0x46];
+            fy = 500.0f + 1000.0f * (int)chosen[0x47];
+            inside = in_side_map(fx, fy);
+            at = mark_place(chosen, pos, inside, g_00669FB3_b[0]);
+            func_0019B170(name, ((u16 *)PS2_PTR(*(ps2ptr *)(chosen + 8)))[0], ((u16 *)PS2_PTR(*(ps2ptr *)(chosen + 8)))[1]);
+            func_0028EED0(mark, at);
+            LIST_SIZE(16.0f);
             func_00146D80((const u8 *)name, &size_w, &size_h);
-            list_text_size16();
-            func_00295070(x + 0xE, mark_y, 0xB0, mark, layer, kind, 1, 1);
+            LIST_SIZE(16.0f);
+            func_00295070(x + 0xE, y + 0x13 + ((u8)cursor + 1) * 0x18, 0xB0, mark, layer, kind, 1, 1);
         }
     }
 
     if (arrows != 0) {
-        u32 glow = func_002C5AE0((u8 *)PS2_PTR(0x00772D30)) & 0xFF;
-        u32 pg = (u8)page;
-        int y0 = screen_y(y + 3) * 16 - 0xE00;
-        int y1 = screen_y(y + 0x13) * 16 - 0xE00;
-
-        /* left arrow pair, then right arrow pair (shifted when there is a scroll bar) */
-        list_arrow(&sprites[left[pg * 2] * 3], (u8)alpha, x + 6, x + 0x16, y0, y1, layer);
-        list_alpha(0x48, layer);
-        list_arrow(&sprites[right[pg * 2] * 3], pg == 1 ? 0x80 : glow, x + 6, x + 0x16, y0, y1,
-                   layer);
-        list_alpha(0x8000000044ULL, layer);
+        glow = func_002C5AE0(g_00772D30_b);
+        LIST_ARROW_TEX(left[(u8)page][0]);
+        LIST_ARROW(left[(u8)page][0], (u8)alpha, x + 6, x + 0x16);
+        func_00105900((u8 *)p, layer);
+        a = (u8)page == 1 ? 0x80 : glow;
+        LIST_BLEND(0x48);
+        LIST_ARROW_TEX(right[(u8)page][0]);
+        LIST_ARROW(right[(u8)page][0], a, x + 6, x + 0x16);
+        func_00105900((u8 *)p, layer);
+        LIST_BLEND(0x8000000044ULL);
+        LIST_ARROW_TEX(left[(u8)page][1]);
         if (scroll)
-            list_arrow(&sprites[left[pg * 2 + 1] * 3], (u8)alpha, x + 0xBA, x + 0xCA, y0, y1,
-                       layer);
+            LIST_ARROW(left[(u8)page][1], (u8)alpha, x + 0xBA, x + 0xCA);
         else
-            list_arrow(&sprites[left[pg * 2 + 1] * 3], (u8)alpha, x + 0xAA, x + 0xBA, y0, y1,
-                       layer);
-        list_alpha(0x48, layer);
+            LIST_ARROW(left[(u8)page][1], (u8)alpha, x + 0xAA, x + 0xBA);
+        func_00105900((u8 *)p, layer);
+        a = (u8)page == 2 ? 0x80 : glow;
+        LIST_BLEND(0x48);
+        LIST_ARROW_TEX(right[(u8)page][1]);
         if (scroll)
-            list_arrow(&sprites[right[pg * 2 + 1] * 3], pg == 2 ? 0x80 : glow, x + 0xBA,
-                       x + 0xCA, y0, y1, layer);
+            LIST_ARROW(right[(u8)page][1], a, x + 0xBA, x + 0xCA);
         else
-            list_arrow(&sprites[right[pg * 2 + 1] * 3], pg == 2 ? 0x80 : glow, x + 0xAA,
-                       x + 0xBA, y0, y1, layer);
-        list_alpha(0x8000000044ULL, layer);
+            LIST_ARROW(right[(u8)page][1], a, x + 0xAA, x + 0xBA);
+        func_00105900((u8 *)p, layer);
+        LIST_BLEND(0x8000000044ULL);
     }
 }

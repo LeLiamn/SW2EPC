@@ -236,49 +236,49 @@ void func_0035ED90(void)
 /* Pad `n`'s ready test. */
 #define PAD_READY(n) ((g_00500700[n][0x64] & 1) ? (g_00500700[n][0x65] & 1) == 1 : 0)
 
-/* 0x0035EDB0, 0x264 bytes. The players' direction orders (stick or buttons, 4 = none) for their
+/* 0x0035EDB0, 0x264 bytes, matching. The players' direction orders (stick or buttons, 4 = none) for their
  * groups. */
 void func_0035EDB0(void)
 {
+    u32 dir;
     int p;
+    u32 n;
+    u16 pressed;
+    u16 b;
+    u32 x;
+    u32 y;
 
-    if (func_0036D300() != 0 || func_0036D310() != 0)
+    if (func_0036D300() != 0)
+        return;
+    if (func_0036D310() != 0)
         return;
     for (p = 0; p < 2; p++) {
-        u8 n;
-        u32 dir = 4;
-
         if (PLAYER_ON(p) == 0)
             continue;
+        dir = 4;
         n = g_00669D60[p * 0x48 + 0xCA];
-        if (func_0035F060(p) == 0) {
-            int pressed = PAD_READY(n) ? *(u16 *)(g_00500700[n] + 0x4C) : 0;
-            u8 x = PAD_READY(n) ? g_00500700[n][0xA] : 0x80, y;
-
-            if ((pressed & 0x8000) == 0 || x > 0x3F) {
-                if ((pressed & 0x2000) != 0 && x > 0xC0)
-                    dir = 3;
-            } else {
-                dir = 2;
-            }
-            y = PAD_READY(n) ? g_00500700[n][0xB] : 0x80;
-            if ((pressed & 0x1000) == 0 || y > 0x3F) {
-                if ((pressed & 0x4000) != 0 && y > 0xC0)
-                    dir = 1;
-            } else {
+        if (func_0035F060(p) != 0) {
+            b = func_001041B0(n);
+            if (b & 0x1000)
                 dir = 0;
-            }
-        } else {
-            u32 b = func_001041B0(n);
-
-            if ((b & 0x1000) != 0)
-                dir = 0;
-            else if ((b & 0x4000) != 0)
+            else if (b & 0x4000)
                 dir = 1;
-            else if ((b & 0x8000) != 0)
+            else if (b & 0x8000)
                 dir = 2;
-            else if ((b & 0x2000) != 0)
+            else if (b & 0x2000)
                 dir = 3;
+        } else {
+            pressed = PAD_READY(n) ? *(u16 *)(g_00500700[n] + 0x4C) : 0;
+            x = (u8)(PAD_READY(n) ? g_00500700[n][0xA] : 0x80);
+            if ((pressed & 0x8000) && x < 0x40)
+                dir = 2;
+            else if ((pressed & 0x2000) && x > 0xC0)
+                dir = 3;
+            y = (u8)(PAD_READY(n) ? g_00500700[n][0xB] : 0x80);
+            if ((pressed & 0x1000) && y < 0x40)
+                dir = 0;
+            else if ((pressed & 0x4000) && y > 0xC0)
+                dir = 1;
         }
         if (dir < 4)
             func_0035CCE0(func_0035DCB0(p), dir);

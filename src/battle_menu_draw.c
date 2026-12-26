@@ -145,7 +145,7 @@ extern struct {
 #define BLEND_NORMAL 0x8000000044ULL
 #define BLEND_ADD    0x48ULL
 
-extern u64 g_0068F0F0;
+extern u64 g_0068F0F0_a[];   /* a TEX0 */
 extern u64 g_0068F0F8[];     /* the TEX0 values of the texture sets */
 
 /* Icon rectangles (u, v, w, h) of the menu textures (0x00440450). */
@@ -657,41 +657,53 @@ void func_00282A80(int player)
 }
 
 /* Page 8's title rectangles (0x004405C8, 0x004405D4) and per-kind ones (0x00440550). */
-extern struct { int u, v, w; } g_004405C8, g_004405D4, g_00440550[];
+extern const struct { int u, v, w; } g_004405C8, g_004405D4, g_00440550[];
 
 /* Three sprites of texture 0x3EE5 (inlined twice): the title's two parts and the kind's. */
-#define TITLE_SPRITES(rgba) do {                                        \
-        for (i = 0; i < 3; i++)                                         \
-            SPRITE_BEGIN(p[i], g_0068F0F0, 0x3EE5);                     \
-        p[0][4] = (rgba);                                               \
-        p[0][5] = GS_UV(g_004405D4.u, g_004405D4.v);                    \
-        p[0][7] = GS_UV(g_004405D4.u + g_004405D4.w, g_004405D4.v + 0x10); \
-        p[0][6] = GS_XYZ(x, y, 0xFFFE - z);                             \
-        p[0][8] = GS_XYZ(x + (int)((float)g_004405D4.w * 1.2f), y + 0x13, 0xFFFE - z); \
-        p[1][4] = (rgba);                                               \
-        p[1][5] = GS_UV(g_004405C8.u, g_004405C8.v);                    \
-        p[1][7] = GS_UV(g_004405C8.u + g_004405C8.w, g_004405C8.v + 0x10); \
-        p[1][6] = GS_XYZ(x + 0x4D, y, 0xFFFE - z);                      \
-        p[1][8] = GS_XYZ(x + 0x4D + (int)((float)g_004405C8.w * 1.2f), y + 0x13, 0xFFFE - z); \
-        p[2][4] = (rgba);                                               \
-        p[2][5] = GS_UV(g_00440550[kind].u, g_00440550[kind].v);        \
-        p[2][7] = GS_UV(g_00440550[kind].u + g_00440550[kind].w, g_00440550[kind].v + 0x10); \
-        p[2][6] = GS_XYZ(x + 0x5E, y + 2, 0xFFFE - z);                  \
-        p[2][8] = GS_XYZ(x + 0x5E + (int)((float)g_00440550[kind].w * 1.2f), y + 0x15, 0xFFFE - z); \
-        for (i = 0; i < 3; i++)                                         \
-            func_00105900((unsigned char *)(p[i]), arg);                                   \
+#define TITLE_XYZ(x, y, z) ((u64)((x) * 16 + 0x7000) |                   \
+                            (long long)(((y) * 16 - 0xE00) / g_70000154 + 0x8000) << 16 | \
+                            (u64)(z) << 32)
+#define TITLE_SPRITES(rgba, x2a, x2b, x2c) do {                          \
+        for (i = 0; i < 3; i++)                                          \
+            SPRITE_BEGIN(p[i], g_0068F0F0_a[0], 0x3EE5);                 \
+        p[0][4] = (rgba);                                                \
+        p[0][5] = GS_UV(g_004405D4.u, g_004405D4.v);                     \
+        p[0][7] = GS_UV(g_004405D4.w + g_004405D4.u, g_004405D4.v + 0x10); \
+        p[0][6] = TITLE_XYZ(x, y, 0xFFFE - z);                           \
+        x2a = (int)((float)g_004405D4.w * 1.2f) + x;                     \
+        p[0][8] = TITLE_XYZ(x2a, y + 0x13, 0xFFFE - z);                   \
+        p[1][4] = (rgba);                                                \
+        p[1][5] = GS_UV(g_004405C8.u, g_004405C8.v);                     \
+        p[1][7] = GS_UV(g_004405C8.w + g_004405C8.u, g_004405C8.v + 0x10); \
+        p[1][6] = TITLE_XYZ(x + 0x4D, y, 0xFFFE - z);                    \
+        x2b = (int)((float)g_004405C8.w * 1.2f) + (x + 0x4D);            \
+        p[1][8] = TITLE_XYZ(x2b, y + 0x13, 0xFFFE - z);                   \
+        p[2][4] = (rgba);                                                \
+        p[2][5] = GS_UV(g_00440550[kind].u, g_00440550[kind].v);         \
+        p[2][7] = GS_UV(g_00440550[kind].w + g_00440550[kind].u, g_00440550[kind].v + 0x10); \
+        p[2][6] = TITLE_XYZ(x + 0x5E, y + 2, 0xFFFE - z);                \
+        x2c = (int)((float)g_00440550[kind].w * 1.2f) + (x + 0x5E);      \
+        p[2][8] = TITLE_XYZ(x2c, y + 0x15, 0xFFFE - z);                   \
+        for (i = 0; i < 3; i++)                                          \
+            func_00105900((unsigned char *)(p[i]), arg);                 \
     } while (0)
 
-/* 0x00282B00, 0x774 bytes. Page 8's title; with a kind, drawn again additively at `alpha`. */
+/* 0x00282B00, 0x774 bytes, matching. Page 8's title; with a kind, drawn again additively at `alpha`. */
 void func_00282B00(int x, int y, int z, int arg, u8 alpha, int kind)
 {
+    int glow_x2;
+    int first_x0;
+    int first_x1;
     u64 *p[3];
+    int glow_x0;
     int i;
+    int glow_x1;
+    int first_x2;
 
-    TITLE_SPRITES(GREY(0x80));
+    TITLE_SPRITES(GREY(0x80), first_x0, first_x1, first_x2);
     if (kind != 0) {
         SET_BLEND(BLEND_ADD, arg);
-        TITLE_SPRITES(GREY(alpha));
+        TITLE_SPRITES(GREY(alpha), glow_x0, glow_x1, glow_x2);
         SET_BLEND(BLEND_NORMAL, arg);
     }
 }

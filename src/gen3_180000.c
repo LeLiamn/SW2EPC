@@ -670,94 +670,63 @@ void func_0032FDD0(int param_1, u8 *param_2, u32 *param_3)
     }
 }
 
-/* 0x00364980, 0x26C bytes. */
+/* 0x00364980, 0x26C bytes, matching. */
 void func_00364980(void)
 {
-    u8 auStack_30[48];
-    u32 auStack_50[8];
-    u32 auStack_80[4];
-    int iVar2;
-    int iVar3;
-    int iVar4;
-    u32 * puVar8;
-    u32 uStack_60;
-    u32 uStack_64;
-    u32 uStack_68;
-    u32 uStack_6c;
-    u32 uStack_70;
-    u32 uVar1;
-    u32 uVar10;
-    int uVar5;
-    u32 uVar6;
-    int uVar7;
-    u32 uVar9;
+    u32 list[12];
+    u32 picks[6];
+    u32 pick;
+    int n;
+    u32 at;
+    u32 count;
+    u32 m;
+    int left;
+    u32 k;
 
-    auStack_50[0] = 10;
-    auStack_50[1] = 10;
-    auStack_50[2] = 10;
-    auStack_50[3] = 10;
-    auStack_50[4] = 10;
-    auStack_50[5] = 10;
-    uVar5 = func_0036D500(1);
-    uVar5 = func_00364220(uVar5, (u32 *)(auStack_30));
-    uVar1 = func_00364410();
-    if (5 < uVar1) {
-        uVar1 = 5;
+    picks[0] = 10;
+    picks[1] = 10;
+    picks[2] = 10;
+    picks[3] = 10;
+    picks[4] = 10;
+    picks[5] = 10;
+    n = func_00364220(func_0036D500(1), list);
+    count = func_00364410();
+    count = count > 5 ? 5 : count;
+    left = func_00363EA0(1) * 4;
+    at = 0;
+    if (count > 1) {
+        pick = func_003646A0(list, n);
+        if (pick < 10) {
+            picks[at++] = pick;
+            left -= func_003F7110(pick);
+        }
     }
-    iVar2 = func_00363EA0(1);
-    iVar2 = iVar2 * 4;
-    uVar10 = 0;
-    if ((1 < uVar1) && (uVar6 = func_003646A0((unsigned int *)(auStack_30), uVar5), uVar6 < 10)) {
-        auStack_50[0] = (u32)uVar6;
-        uVar10 = 1;
-        iVar3 = func_003F7110(uVar6);
-        iVar2 = iVar2 - iVar3;
+    {
+    int kinds[3][3] = { { 1, 2, 3 }, { 3, 1, 2 }, { 2, 3, 1 } };
+    int row;
+
+    row = func_002F67B0(func_003620E0(1, 0));
+    while (at < count) {
+        pick = 10;
+        for (k = at; k < at + 3; k++) {
+            pick = func_003648C0(list, n, kinds[row][k % 3], left);
+            if (pick < 10)
+                break;
+        }
+        if (pick >= 10)
+            break;
+        picks[at++] = pick;
+        left -= func_003F7110(pick);
     }
-    auStack_80[0] = *(u32 *)g_00415E30;
-    auStack_80[1] = *(u32 *)(g_00415E30 + 0x4);
-    auStack_80[2] = *(u32 *)(g_00415E30 + 0x8);
-    auStack_80[3] = *(u32 *)(g_00415E30 + 0xC);
-    uStack_70 = *(u32 *)(g_00415E30 + 0x10);
-    uStack_6c = *(u32 *)(g_00415E30 + 0x14);
-    uStack_68 = *(u32 *)(g_00415E30 + 0x18);
-    uStack_64 = *(u32 *)(g_00415E30 + 0x1C);
-    uStack_60 = *(u32 *)(g_00415E30 + 0x20);
-    uVar7 = func_003620E0(1, 0);
-    iVar3 = func_002F67B0(uVar7);
-    if (uVar10 < uVar1) {
-        puVar8 = auStack_50 + uVar10;
-        do {
-            uVar6 = 10;
-            uVar9 = uVar10;
-            if (uVar10 < uVar10 + 3) {
-                do {
-                    uVar6 = func_003648C0((u32 *)(auStack_30), uVar5, auStack_80[iVar3 * 3 + (int)uVar9 % 3], iVar2);
-                    if (uVar6 < 10) break;
-                    uVar9 = uVar9 + 1;
-                } while (uVar9 < uVar10 + 3);
-            }
-            if (9 < uVar6) break;
-            *puVar8 = (int)uVar6;
-            uVar10 = uVar10 + 1;
-            puVar8 = puVar8 + 1;
-            iVar4 = func_003F7110(uVar6);
-            iVar2 = iVar2 - iVar4;
-        } while (uVar10 < uVar1);
     }
-    if (5 < uVar10) {
-        uVar10 = 5;
-    }
-    uVar1 = 0;
-    puVar8 = auStack_50;
-    auStack_50[uVar10] = 0;
-    do {
-        func_00362BD0(1, uVar1, *puVar8);
-        uVar1 = uVar1 + 1;
-        puVar8 = puVar8 + 1;
-    } while (uVar1 < 6);
+    at = at > 5 ? 5 : at;
+    picks[at] = 0;
+    for (m = 0; m < 6; m++)
+        func_00362BD0(1, m, picks[m]);
     func_00364020(1);
     func_00364080();
 }
+
 /* MISSING ['0x415e30', '0x415e34', '0x415e38', '0x415e3c', '0x415e40', '0x415e44', '0x415e48', '0x415e4c', '0x415e50'] */
 
 typedef struct {

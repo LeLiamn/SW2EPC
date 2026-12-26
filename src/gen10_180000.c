@@ -2525,51 +2525,47 @@ int func_00273770(u8 *param_1, int param_2, float *param_3)
 #endif
 }
 
-/* 0x00278500, 0x1AC bytes. */
+extern u8 g_0076F3D0[];
+
+/* 0x00278500, 0x1AC bytes, matching. */
 void func_00278500(void)
 {
-    if ((*(char *)(g_0076F3D4 + 0x1) != 0) && (*(char *)(g_0076F3D4 + 0x1) = *(char *)(g_0076F3D4 + 0x1) + -1, *(char *)(g_0076F3D4 + 0x1) == 0)) {
-        if (*(u8 *)g_0076F3D4 == 1) {
-            func_00278150(2);
-        }
-        else if (*(u8 *)g_0076F3D4 == 2) {
-            func_00278150(3);
-        }
-        else if (*(u8 *)g_0076F3D4 == 3) {
-            func_00278150(5);
-        }
-        else if (*(u8 *)g_0076F3D4 == 5) {
-            *(u8 *)(g_0076F3D4 + 0x2) = 3;
-            *(char *)(g_0076F3D4 + 0x1) = 0;
-            *(u8 *)(g_0076F3D4) = *(char *)(g_0076F3D4 + 0x3) + 6;
-            func_00278150(6);
-        }
-        else if ((*(u8 *)g_0076F3D4 < 6) || (10 < *(u8 *)g_0076F3D4)) {
-            if (*(u8 *)g_0076F3D4 == 0xB) {
-                func_00278150(0xC);
-            }
-            else if (*(u8 *)g_0076F3D4 == 0xC) {
-                if (*(u32 *)(g_0076F3D4 + 0x8) == 0) {
-                    func_00278150(0xD);
+    u8 *m = g_0076F3D0;
+
+    if (m[5] > 0) {
+        m[5]--;
+        if (m[5] == 0) {
+            if (m[4] == 1) {
+                func_00278150(2);
+            } else if (m[4] == 2) {
+                func_00278150(3);
+            } else if (m[4] == 3) {
+                func_00278150(5);
+            } else if (m[4] == 5) {
+                m[6] = 3;
+                m[5] = 0;
+                m[4] = m[7] + 6;
+                func_00278150(6);
+            } else if (!(m[4] >= 6 && m[4] <= 10)) {
+                if (m[4] == 11) {
+                    func_00278150(12);
+                } else if (m[4] == 12) {
+                    if (*(u32 *)(m + 0xC) == 0)
+                        func_00278150(13);
+                    else
+                        func_00278150(15);
+                } else if (m[4] == 14) {
+                    func_00278150(15);
+                } else if (m[4] == 15) {
+                    func_00278150(16);
                 }
-                else {
-                    func_00278150(0xF);
-                }
-            }
-            else if (*(u8 *)g_0076F3D4 == 0xE) {
-                func_00278150(0xF);
-            }
-            else if (*(u8 *)g_0076F3D4 == 0xF) {
-                func_00278150(0x10);
             }
         }
     }
-    if (*(float *)g_0076F634 <= 0.0f) {
-        *(float *)(g_0076F634) = 407.6f;
-    }
-    else {
-        *(float *)(g_0076F634) = *(float *)(g_0076F634) - 0.4f;
-    }
+    if (*(float *)(m + 0x264) <= 0.0f)
+        *(float *)(m + 0x264) = 407.6f;
+    else
+        *(float *)(m + 0x264) -= 0.4f;
 }
 
 /* 0x002788F0, 0xD0 bytes, matching. The title's background picture, once: the packed data (+0xC) is

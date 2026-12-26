@@ -1014,21 +1014,35 @@ void func_00366B10(void)
     }
 }
 
-/* Starts the officer choice (phase 4 or 5) for entry g_007B8D10. */
+/* Starts the officer choice (phase 4 or 5) for the chosen entry (`st`: &g_007B7104). */
 #define START_CHOICE(phase) do {                                        \
         func_00365D50();                                                \
-        g_007B7104 = 1;                                                 \
+        st[0] = 1;                                                      \
         g_007B7070 = (phase);                                           \
-        g_007B9390 = 0;                                                 \
+        ST_NFREED(st) = 0;                                              \
         func_00376100(2, 2, -1);                                        \
     } while (0)
 
-/* 0x00366D70, 0x47C bytes. Phase 2: the entry list (func_003748C0: 1 start, 0 back, 3 delete,
+#define BOX_NONE 5
+#define BOX_ANSWER(k) (*((u8 *)&s_0068F3E0 + (k) * 0x128 + 0x40D4))
+
+/* Whether `game` is one of the scenarios. */
+static inline int valid_game(int game)
+{
+    return game >= 0 && game < func_0030AB90();
+}
+
+/* 0x00366D70, 0x47C bytes, matching. Phase 2: the entry list (func_003748C0: 1 start, 0 back, 3 delete,
  * 4 edit an existing game's officers, 5 choose the officers of a new one). */
+#pragma push
+#pragma opt_propagation off
 void func_00366D70(void)
 {
     StartMenu *menu = (StartMenu *)func_00365450();
+    u8 *st = &g_007B7104;
     int pressed = (unsigned short)pad1_pressed();
+    int answer;
+    int entry, game, r, locked, valid;
     char text[256];
 
     func_003A8DC0();
@@ -1037,21 +1051,28 @@ void func_00366D70(void)
             SE(0);
             menu->message = 0;
         }
-        return;
-    }
-    if (g_006934B3 != 0)
-        return;
-    if (g_006935DB == 0) {
-        int entry = func_00374E00();
-        int game = func_0030AFF0(func_00374E00());
-        int protected_ = 0, valid = 0, r;
+    } else {
+        if (g_006934B3 != 0) {
+            int box = 0;
 
-        if (g_007B8CAC[entry] != 0)
-            protected_ = func_0030C9C0(entry) != 0;
-        if (game >= 0 && game < func_0030AB90())
-            valid = 1;
-        r = func_003748C0(valid ^ 1, protected_ ^ 1, func_003A1A80());
-        g_007B8D10 = func_00374E00();
+            if (box == 0)
+                return;
+        } else if (g_006935DB != 0) {
+            int box = 1;
+
+            answer = box == BOX_NONE ? 0 : BOX_ANSWER(box);
+            if (box == 1) {
+                if (answer == 4)
+                    func_00367330();
+                return;
+            }
+        }
+        entry = func_00374E00();
+        game = func_0030AFF0(func_00374E00());
+        locked = !(ST_GAMES(st)[entry] != 0 && func_0030C9C0(entry) != 0);
+        valid = valid_game(game);
+        r = func_003748C0(!valid, locked, func_003A1A80());
+        ST_AT(st, 0x1C0C, 0) = func_00374E00();
         if (r == 1) {
             game = func_0030AFF0(entry);
             func_00327CF0(game);
@@ -1060,36 +1081,30 @@ void func_00366D70(void)
             func_00375030(0x38, 0x10C, 400, 0x50, 0, PS2_ADDR(func_00390760(0x93)));
             g_007B7070 = 6;
         } else if (r == 0) {
-            if (g_007B93D0 == 0) {
-                func_00367330();
-            } else {
+            if (ST_AT(st, 0x22CC, 0) != 0)
                 SHOW_MESSAGE(1, 0x110);
-            }
+            else
+                func_00367330();
         } else if (r == 3) {
             entry = func_00374E00();
-            game = func_0030AFF0(entry);
-            valid = 0;
-            if (game >= 0 && game < func_0030AB90())
-                valid = 1;
-            if (valid && (g_007B8CAC[entry] == 0 || func_0030C9C0(entry) == 0))
+            if (valid_game(func_0030AFF0(entry)) &&
+                (ST_GAMES(st)[entry] == 0 || func_0030C9C0(entry) == 0))
                 func_00365B60(entry, func_0030AFF0(entry));
         } else if (r == 4) {
             if (func_003A1A80() != 0)
                 START_CHOICE(5);
         } else if (r == 5) {
-            if (func_003A1A80() == 0) {
-                if (g_007B8C98 < 1)
-                    SHOW_MESSAGE(0, 0x95);
-                else
-                    START_CHOICE(4);
-            } else {
+            if (func_003A1A80() != 0) {
                 START_CHOICE(4);
+            } else if (ST_NCHOOSABLE(st) > 0) {
+                START_CHOICE(4);
+            } else {
+                SHOW_MESSAGE(0, 0x95);
             }
         }
-    } else if (g_006935DC == 4) {
-        func_00367330();
     }
 }
+#pragma pop
 
 /* 0x003671F0, 0x78 bytes, matching. How many officers the level allows. */
 int func_003671F0(void)

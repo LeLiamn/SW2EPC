@@ -890,40 +890,57 @@ int func_001F03E0(u8 *t)
     return 0;
 }
 
-/* 0x001F0600, 0x358 bytes. The stage's gates near `pos` (up to four pairs of cells into
+/* 0x001F0600, 0x358 bytes, matching. The stage's gates near `pos` (up to four pairs of cells into
  * `out`); whether there is one. */
 int func_001F0600(u8 *pos, u8 *out)
 {
-    int map = MAP_ID();
-    u32 n = 6, cnt = 0, j;
-    u8 *a, *b, *o = out;
-    u8 cur[2], p1[2], p2[2], c1[2], c2[2];
+    u32 j;
+    u32 n;
+    u32 cnt;
+    int map;
+    u8 *a;
+    u8 *b;
+    u8 *o;
+    u8 cur[2];
+    u8 c1[2];
+    u8 c2[2];
+    u8 p1[2];
+    u8 p2[2];
 
-    if (map == 6) {
+    map = (*(int *)(g_00669D60 + 0x58) != 2 ? *(int *)(g_00669D60 + 0x74) : ((int *)(g_00669D60 + 0x74))[*(int *)(g_00669D60 + 0x238) % 5]);
+    n = 6;
+    switch (map) {
+    case 1:
+        a = g_00429488;
+        b = g_00429490;
         n = 2;
-        a = g_00429540;
-        b = g_00429550;
-    } else if (map == 5) {
+        break;
+    case 2:
+        a = g_004294A0;
+        b = g_004294B0;
+        n = 3;
+        break;
+    case 3:
+        a = g_004294D0;
+        b = g_004294F0;
+        break;
+    case 5:
         n = 2;
         a = g_00429520;
         b = g_00429530;
-    } else if (map == 3) {
-        a = g_004294D0;
-        b = g_004294F0;
-    } else if (map == 2) {
-        n = 3;
-        a = g_004294A0;
-        b = g_004294B0;
-    } else if (map == 1) {
+        break;
+    case 6:
         n = 2;
-        a = g_00429488;
-        b = g_00429490;
-    } else {
+        a = g_00429540;
+        b = g_00429550;
+        break;
+    default:
         return 0;
     }
     cur[0] = pos[0] / 5;
     cur[1] = pos[1] / 5;
-    for (j = 0; j < n; j++, a += 4, b += 8) {
+    cnt = 0;
+    for (j = 0; j < n; j++) {
         p1[0] = a[0];
         p1[1] = a[1];
         p2[0] = a[2];
@@ -932,17 +949,23 @@ int func_001F0600(u8 *pos, u8 *out)
         c1[1] = p1[1] / 5;
         c2[0] = p2[0] / 5;
         c2[1] = p2[1] / 5;
-        if ((func_0018F6F0((short unsigned int *)(cur), (short unsigned int *)(c1), 0) < 4 && func_0018C420(pos, p1) < 6)
-            || (func_0018F6F0((short unsigned int *)(cur), (short unsigned int *)(c2), 0) < 4 && func_0018C420(pos, p2) < 6)) {
-            int k;
-
+        if (((u16)func_0018F6F0((u16 *)cur, (u16 *)c1, 0) < 4 && func_0018C420(pos, p1) <= 5)
+            || ((u16)func_0018F6F0((u16 *)cur, (u16 *)c2, 0) < 4 && func_0018C420(pos, p2) <= 5)) {
+            o = out + cnt * 2;
+            o[0] = b[0];
+            o[1] = b[1];
+            o[2] = b[2];
+            o[3] = b[3];
+            o[4] = b[4];
+            o[5] = b[5];
+            o[6] = b[6];
+            o[7] = b[7];
             cnt += 4;
-            for (k = 0; k < 8; k++)
-                o[k] = b[k];
-            o += 8;
-            if (cnt > 7)
+            if (cnt >= 8)
                 break;
         }
+        a += 4;
+        b += 8;
     }
     for (; cnt < 8; cnt++) {
         out[cnt * 2] = 0;

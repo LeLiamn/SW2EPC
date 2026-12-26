@@ -401,17 +401,15 @@ static inline void zero_bytes(void *d, u32 n)
 
 extern char g_00441230[];         /* "%d"? (the digits format) */
 
-/* 0x002AAE10, 0x2C8 bytes. */
+/* 0x002AAE10, 0x2C8 bytes, matching. */
 void func_002AAE10(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8)
 {
     u8 text[44];
-    float pos[4];                      /* (sp+0xB0..0xBC, zeroed) */
-    u8 col[4];                         /* (sp+0xEC..0xEF) the colour */
     int n;
     int name;
     int v;
-    u8 *zp;
-    u32 zn;
+    int alpha;
+    u8 col[4];
 
     name = param_6 + 0x10;
     v = func_0029FC40(param_6);
@@ -421,40 +419,34 @@ void func_002AAE10(int param_1, int param_2, int param_3, int param_4, int param
         func_002C8500(param_2, param_3, 0, param_4, param_5, 0x80, param_8);
     else
         func_002C80A0(param_2, param_3, 0, param_4, param_5, 0x80, param_8);
-    zp = (u8 *)pos;
+    alpha = g_0045CEBB;
+    col[3] = alpha;
     col[0] = 0x80;
     col[1] = 0x80;
-    col[3] = g_0045CEBB;
     col[2] = 0x80;
-    if (zp != 0) {
-        zn = 0x10;
-        do {
-            *zp = 0;
-            zn--;
-            zp++;
-        } while (zn != 0);
+    {
+        float pos[4] = { (float)(param_2 + 0x10), (float)param_3 };
+
+        DRAW_IMAGE_RGBA(0.3076923191547394f, 0.2750000059604645f, (u8 *)PS2_PTR(param_1),
+                        func_002D07A0(func_0019FBC0(param_6)[5]), pos, (u32 *)col, param_8, 0);
+        *(u32 *)(g_0056CCA4) = 6;
+        *(u32 *)(g_0056CCA4 + 0x4) = 6;
+        *(u32 *)(g_0056CCA4 + 0x8) = 6;
+        *(u32 *)(g_0056CCA4 + 0xC) = 6;
+        *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
+        *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
+        func_00146B40(func_003DD440(name), param_2 + 0x34, param_3 + 3, 0x70, 0x10, param_8, 0);
+        *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
+        *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
+        *(u32 *)(g_0056CCA4) = 5;
+        *(u32 *)(g_0056CCA4 + 0x4) = 5;
+        *(u32 *)(g_0056CCA4 + 0x8) = 5;
+        *(u32 *)(g_0056CCA4 + 0xC) = 5;
+        func_001204B0(text, g_00441230, v);
+        CALL_002C5020(16.0f, (char *)text, param_2 + 0xD8, param_3 + 3, param_8, 0, 6);
+        func_002A85F0(0x18, param_2 + 0xD8, param_3 + 3, 0, param_8, 0x80);
+        *(u32 *)(g_0056CCA4 + 0x14) = 1;
     }
-    pos[0] = (float)(param_2 + 0x10);
-    pos[1] = (float)param_3;
-    DRAW_IMAGE_RGBA(0.3076923191547394f, 0.2750000059604645f, (u8 *)PS2_PTR(param_1),
-                    func_002D07A0(func_0019FBC0(param_6)[5]), pos, (u32 *)col, param_8, 0);
-    *(u32 *)(g_0056CCA4) = 6;
-    *(u32 *)(g_0056CCA4 + 0x4) = 6;
-    *(u32 *)(g_0056CCA4 + 0x8) = 6;
-    *(u32 *)(g_0056CCA4 + 0xC) = 6;
-    *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
-    *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
-    func_00146B40(func_003DD440(name), param_2 + 0x34, param_3 + 3, 0x70, 0x10, param_8, 0);
-    *(u32 *)(g_0056CCA4 + 0x1C) = 0x41800000;
-    *(u32 *)(g_0056CCA4 + 0x20) = 0x41800000;
-    *(u32 *)(g_0056CCA4) = 5;
-    *(u32 *)(g_0056CCA4 + 0x4) = 5;
-    *(u32 *)(g_0056CCA4 + 0x8) = 5;
-    *(u32 *)(g_0056CCA4 + 0xC) = 5;
-    func_001204B0(text, g_00441230, v);
-    CALL_002C5020(16.0f, (char *)text, param_2 + 0xD8, param_3 + 3, param_8, 0, 6);
-    func_002A85F0(0x18, param_2 + 0xD8, param_3 + 3, 0, param_8, 0x80);
-    *(u32 *)(g_0056CCA4 + 0x14) = 1;
 }
 
 /* 0x00380EB0, 0x4E0 bytes, matching. Draws officer `o`'s card (0x00380A40) while a command changes its

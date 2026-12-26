@@ -311,7 +311,7 @@ u8 *func_00147C50(u8 **f, int which)
 
 /* 0x00147CD0, 0x50 bytes, matching. One of three bytes of the header (0-2; nothing defined for others,
  * as in the original). */
-u8 func_00147CD0(u8 **f, int which)
+u32 func_00147CD0(u8 **f, int which)
 {
     switch (which) {
     case 0:
@@ -1275,7 +1275,7 @@ static inline void node_set(Node *n, u32 comp, float v)
     }
 }
 
-/* 0x0014D7E0, 0x1BC bytes. Applies a motion at time `t` to nodes `first` to `last`. */
+/* 0x0014D7E0, 0x1C0 bytes. Applies a motion at time `t` to nodes `first` to `last`. */
 void func_0014D7E0(float t, Actor *a, MotionState *s, u32 first, u32 last)
 {
     Node *list;
@@ -1370,55 +1370,71 @@ void func_0014D9E0(float t1, float w, float t2, float t3, float w2, float w3, Ac
 
 u32 func_00147C00(u8 **f, int which);
 u8 *func_00147C50(u8 **f, int which);
-u8 func_00147CD0(u8 **f, int which);
+u32 func_00147CD0(u8 **f, int which);
 
-/* 0x0014DFC0, 0x3BC bytes. Plays part `part` of a face expression at time `t`: the
+/* 0x0014DFC0, 0x3BC bytes, matching. Plays part `part` of a face expression at time `t`: the
  * expression's keys (pose, weight 0-127, frames) are blended in turn from the part's base pose.
  * (When `t` is before the end of the first key, the start time is not set by the original.) */
 void func_0014DFC0(float t, Actor *a, MotionState *s, u8 **expr, int part)
 {
-    u8 *key = func_00147C50(expr, part);
-    int base = func_00147CD0(expr, part);
-    u32 count = func_00147C00(expr, part);
-    u8 *cur, *next;
-    int start = 0;
+    int base;
+    u32 count;
+    u8 *cur;
+    u8 *next;
+    float w;
+    u8 *key;
+    int at;
+    int start;
     float k;
+    float w1;
+    float w2;
+    float f1;
+    float f2;
+    u32 i;
 
+#ifdef SW2E_PC
+    start = 0; /* not set by the original in the first case below */
+#endif
+    cur = 0;
+    next = 0;
+    key = func_00147C50(expr, part);
+    base = func_00147CD0(expr, part);
+    count = func_00147C00(expr, part);
     if (count == 0)
         return;
     if (count == 1) {
-        float w = (float)key[1] / 127.0f;
-        float f;
+        float v;
 
-        if (w >= 1.0f)
-            w = 1.0f;
-        f = (float)base * (1.0f - w) + (float)key[0] * w;
-        func_0014D9E0((float)base, 1.0f, f, f, w, w, a, s, part, 0);
-        return;
-    }
-    cur = key;
-    next = key + 3;
-    if ((int)key[2] < (int)t) {
-        u32 i;
-        int at = 0;
-
-        for (i = 0; i < count - 1; i++) {
+        w = (float)(u32)key[1] / 127.0f;
+        w = 1.0f > w ? w : 1.0f;
+        v = (float)base * (1.0f - w) + (float)(u32)key[0] * w;
+        func_0014D9E0((float)base, 1.0f, v, v, w, w, a, s, part, 0);
+    } else {
+        if (key[2] >= (int)t) {
             cur = key;
-            start = at;
-            next = cur + 3;
-            if (t <= (float)(int)(start + cur[5]))
-                break;
-            at = start + cur[5];
-            key = next;
+            next = key + 3;
+        } else {
+            at = 0;
+            start = 0;
+            for (i = 0; i < count - 1; i++) {
+                cur = key;
+                start = at;
+                next = key + 3;
+                at += key[5];
+                if ((float)at >= t)
+                    break;
+                key = next;
+            }
         }
+        w1 = (float)(u32)cur[1] / 127.0f;
+        w2 = (float)(u32)next[1] / 127.0f;
+        f1 = (float)(u32)cur[0];
+        f2 = (float)(u32)next[0];
+        k = (t - (float)start) / (float)(u32)next[2];
+        k = 1.0f > k ? k : 1.0f;
+        k = 0.0f > k ? 0.0f : k;
+        func_0014D9E0((float)base, k, f1, f2, w1, w2, a, s, part, 0);
     }
-    k = (t - (float)start) / (float)next[2];
-    if (k >= 1.0f)
-        k = 1.0f;
-    if (k < 0.0f)
-        k = 0.0f;
-    func_0014D9E0((float)base, k, (float)cur[0], (float)next[0], (float)cur[1] / 127.0f,
-                  (float)next[1] / 127.0f, a, s, part, 0);
 }
 
 /* 0x0014E380, 0x370 bytes. A transition: the changed nodes are blended back from the pose saved

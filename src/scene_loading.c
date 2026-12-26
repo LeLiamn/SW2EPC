@@ -213,13 +213,14 @@ int func_002F08F0(u8 *packet, LoadLayer *layer, int mirrored)
     return 1;
 }
 
-/* 0x002F1110, 0x248 bytes. Sets up the six layers: pictures 0-4 of the pack, then per layer its
+/* 0x002F1110, 0x248 bytes, matching. Sets up the six layers: pictures 0-4 of the pack, then per layer its
  * place, scale, fade and time window (defaults: alpha to 128, scale 1, window 0-60 frames). */
 void func_002F1110(LoadingScreen *screen)
 {
-    LoadLayer *wide = 0;
     u8 *tex;
+    LoadLayer *ls;
     int i;
+    LoadLayer *wide;
 
     for (i = 0; i < 6; i++) {
         LoadLayer *l = &SW2E_PGET(LoadLayer *, screen->layers)[i];
@@ -229,7 +230,7 @@ void func_002F1110(LoadingScreen *screen)
         l->scale_to = 1.0f;
         l->end = 60.0f;
         if (i < 5) {
-            SW2E_PSET(l->texture, SW2E_PGET(u8 *, screen->data) + *(int *)(SW2E_PGET(u8 *, screen->data) + 4 + i * 4));
+            SW2E_PSET(l->texture, SW2E_PGET(u8 *, screen->data) + *(int *)(SW2E_PGET(u8 *, screen->data) + 4 + (u32)i * 4));
             func_00106F10(SW2E_PGET(u8 *, l->texture));
         }
         switch (i) {
@@ -255,7 +256,7 @@ void func_002F1110(LoadingScreen *screen)
         case 2:                                     /* x set after the loop */
             l->flags = LAYER_ADDITIVE | LAYER_FADE_OUT | LAYER_ROTATE | LAYER_LOOP;   /* 99 */
             l->y_from = 284.0f;
-            l->y_to = 284.0f;
+            l->y_to = l->y_from;
             l->alpha_to = 255.0f;
             l->end = 105.0f;
             l->start = 60.0f;
@@ -282,8 +283,9 @@ void func_002F1110(LoadingScreen *screen)
         }
     }
     tex = func_00106F10(SW2E_PGET(u8 *, wide->texture));             /* layer 2 runs along layer 4's picture */
-    SW2E_PGET(LoadLayer *, screen->layers)[2].x_from = wide->x_to - 64.0f;
-    SW2E_PGET(LoadLayer *, screen->layers)[2].x_to = wide->x_to + (float)(int)(TEX_W(tex) - 0x20);
+    ls = SW2E_PGET(LoadLayer *, screen->layers);
+    ls[2].x_from = wide->x_to - 64.0f;
+    ls[2].x_to = wide->x_to + (float)(int)(TEX_W(tex) - 0x20);
 }
 
 /* 0x002F1360, 0x60 bytes, matching. Advances the six layers' time (looping layers restart after `end`). */

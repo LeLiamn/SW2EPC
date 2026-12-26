@@ -846,98 +846,148 @@ void func_0032CFC0(void)
 /* The portraits' state (g_0045D6EC): per side k (+k*4) its step +0x4EC0, mode +0x4EC8 (0 coming
  * in, 1 shown, 2 going out, 3 hidden) and animation +0x4ED8 (0 slide, 1 zoom from the map,
  * else fade); +0x4EE0 the side speaking (the other one is darkened). */
-#define PORT(k, o) (*(int *)(g_0045D6EC + (k) * 4 + (o)))
 
-/* 0x0032C080, 0x764 bytes. Draws the two speakers of a still event: each portrait (frame
+#ifdef SW2E_PC
+#define TEXT_EMPTY ((const u8 *)PS2_PTR(0x00447A30))
+#else
+extern u8 g_00447A30[];
+#define TEXT_EMPTY g_00447A30
+#endif
+extern int g_0056CCA4_c[], g_0056CCA8[], g_0056CCAC[], g_0056CCB0[];     /* the text colours, one by one */
+
+/* The portraits' state, per side. */
+typedef struct {
+    u8 unknown_0000[0x4EC0];
+    int step[2];
+    int mode[2];                                /* (+0x4EC8) 0 coming in, 1 shown, 2 going out, 3 hidden */
+    int unknown_4ED0[2];
+    int anim[2];                                /* (+0x4ED8) 0 slide, 1 zoom from the map, else fade */
+    int side;                                   /* (+0x4EE0) the side speaking */
+} StillPorts;
+
+static inline void still_rgba(u8 *c, u8 r, u8 g, u8 b, u8 a)
+{
+    c[0] = r;
+    c[1] = g;
+    c[2] = b;
+    c[3] = a;
+}
+
+#define SLIDE(a, b) func_0032BFF0(a, b, st->step[k], 8)
+#define PORT_X (0x24 + k * 0x118)
+#define PORT_OUT (-0xA0 + k * 0x2A0)
+#define PLATE_OUT (-0xB8 + k * 0x2B8)
+
+/* 0x0032C080, 0x764 bytes, matching. Draws the two speakers of a still event: each portrait (frame
  * 0x0032D180, 0xA0 x 0xA0 at y 0x48) slides, zooms or fades in or out over 8 steps
  * (0x0032BFF0), then its name plate (0x003D37B0) and its name (0x0032D270, centred, size 20). */
 void func_0032C080(void)
 {
-    u8 *e = (u8 *)func_00329D60();
-    int ids[2], base[2], px[2], nx[2], k;
+    int y;
+    StillPorts *st = (StillPorts *)g_0045D6EC;
+    EvStill *e = func_00329D60();
+    int ax, ay;
     u8 rgba[4];
+    int ids[2];
+    int base[2];
+    int px[2] = {28, 300};                      /* per side: the name plate's x, the name's from it */
+    int nx[2] = {5, 20};
+    int ph;
+    int fr;
+    int ply;
+    int alpha;
+    int x;
+    int plx;
+    int frame;
+    char *name;
+    int w;
+    int id;
+    int h;
+    int k;
+    int pw;
 
-    if (g_0045D6EC == 0)
+    base[1] = e->unknown_2C[5];
+    base[0] = e->unknown_2C[4];
+    ids[1] = e->right;
+    ids[0] = e->left;
+    if (st == 0)
         return;
-    ids[0] = *(int *)(e + 0x14);
-    ids[1] = *(int *)(e + 0x18);
-    base[0] = *(int *)(e + 0x3C);
-    base[1] = *(int *)(e + 0x40);
-    px[0] = *(int *)PS2_PTR(0x0045CFF0);
-    px[1] = *(int *)PS2_PTR(0x0045CFF4);
-    nx[0] = *(int *)PS2_PTR(0x0045CFF8);
-    nx[1] = *(int *)PS2_PTR(0x0045CFFC);
     for (k = 0; k < 2; k++) {
-        int mode = PORT(k, 0x4EC8), anim, t, fr, frame, x, y, w, h, alpha, pw, ph, plx, ply, tw;
-        int sx = 0x24 + k * 0x118, off0 = -0xA0 + k * 0x2A0, poff = -0xB8 + k * 0x2B8, id;
-        char *name;
-
-        if (mode == 3)
+        if (st->mode[k] == 3)
             continue;
         id = ids[k];
         if (id == 0x37F)
             continue;
         fr = func_0032D180(id);
-        anim = PORT(k, 0x4ED8);
-        t = PORT(k, 0x4EC0);
-        w = h = 0xA0;
-        y = 0x48;
-        x = sx;
-        alpha = 0x80;
-        if (anim == 0) {
-            if (mode == 0) {
-                x = func_0032BFF0(off0, sx, t, 8);
-                alpha = func_0032BFF0(0, 0x80, t, 8);
-            } else if (mode == 2) {
-                x = func_0032BFF0(sx, off0, t, 8);
-                alpha = func_0032BFF0(0x80, 0, t, 8);
+        if (st->anim[k] == 0) {
+            h = w = 0xA0;
+            if (st->mode[k] == 0) {
+                x = SLIDE(PORT_OUT, PORT_X);
+                alpha = SLIDE(0, 0x80);
+            } else if (st->mode[k] == 2) {
+                x = SLIDE(PORT_X, PORT_OUT);
+                alpha = SLIDE(0x80, 0);
+            } else {
+                x = PORT_X;
+                alpha = 0x80;
             }
-        } else if (anim == 1) {
-            int ax, ay;
-
+            y = 0x48;
+        } else if (st->anim[k] == 1) {
             func_0032EAB0(id, &ax, &ay);
-            if (mode == 0) {
-                w = func_0032BFF0(0, 0xA0, t, 8);
-                h = func_0032BFF0(0, 0xA0, t, 8);
-                x = func_0032BFF0(ax, sx, t, 8);
-                y = func_0032BFF0(ay, 0x48, t, 8);
-                alpha = func_0032BFF0(0, 0x80, t, 8);
-            } else if (mode == 2) {
-                w = func_0032BFF0(0xA0, 0, t, 8);
-                h = func_0032BFF0(0xA0, 0, t, 8);
-                x = func_0032BFF0(sx, ax, t, 8);
-                y = func_0032BFF0(0x48, ay, t, 8);
-                alpha = func_0032BFF0(0x80, 0, t, 8);
+            if (st->mode[k] == 0) {
+                w = SLIDE(0, 0xA0);
+                h = SLIDE(0, 0xA0);
+                x = SLIDE(ax, PORT_X);
+                y = SLIDE(ay, 0x48);
+                alpha = SLIDE(0, 0x80);
+            } else if (st->mode[k] == 2) {
+                w = SLIDE(0xA0, 0);
+                h = SLIDE(0xA0, 0);
+                x = SLIDE(PORT_X, ax);
+                y = SLIDE(0x48, ay);
+                alpha = SLIDE(0x80, 0);
+            } else {
+                h = w = 0xA0;
+                x = PORT_X;
+                y = 0x48;
+                alpha = 0x80;
             }
-        } else if (mode == 0) {
-            alpha = func_0032BFF0(0, 0x80, t, 8);
-        } else if (mode == 2) {
-            alpha = func_0032BFF0(0x80, 0, t, 8);
+        } else {
+            h = w = 0xA0;
+            x = PORT_X;
+            y = 0x48;
+            if (st->mode[k] == 0)
+                alpha = SLIDE(0, 0x80);
+            else if (st->mode[k] == 2)
+                alpha = SLIDE(0x80, 0);
+            else
+                alpha = 0x80;
         }
-        frame = fr < 0x29 ? fr * 4 + base[k] : fr + 0x7B;
-        rgba[3] = alpha;
-        rgba[0] = rgba[1] = rgba[2] = 0x80;
-        if (k != *(int *)(g_0045D6EC + 0x4EE0))
-            rgba[0] = rgba[1] = rgba[2] = 0x30;
+        if (fr < 0x29)
+            frame = fr * 4 + base[k];
+        else
+            frame = fr + 0x7B;
+        still_rgba(rgba, 0x80, 0x80, 0x80, alpha);
+        if (k != st->side)
+            still_rgba(rgba, 0x30, 0x30, 0x30, alpha);
         func_001ABB00(func_003D3960(), frame, frame, x, y, 0, w, h, 0, 0, w, h, (const u32 *)rgba, 3, 0);
-
-        if (anim == 0) {
+        if (st->anim[k] == 0) {
             pw = 0xB8;
             ph = 0x24;
-            ply = 0xDC;
-            if (mode == 0)
-                plx = func_0032BFF0(poff, px[k], t, 8);
-            else if (mode == 2)
-                plx = func_0032BFF0(px[k], poff, t, 8);
+            if (st->mode[k] == 0)
+                plx = SLIDE(PLATE_OUT, px[k]);
+            else if (st->mode[k] == 2)
+                plx = SLIDE(px[k], PLATE_OUT);
             else
                 plx = px[k];
+            ply = 0xDC;
         } else {
-            if (mode == 0) {
-                pw = func_0032BFF0(0, 0xB8, t, 8);
-                ph = func_0032BFF0(0, 0x24, t, 8);
-            } else if (mode == 2) {
-                pw = func_0032BFF0(0xB8, 0, t, 8);
-                ph = func_0032BFF0(0x24, 0, t, 8);
+            if (st->mode[k] == 0) {
+                pw = SLIDE(0, 0xB8);
+                ph = SLIDE(0, 0x24);
+            } else if (st->mode[k] == 2) {
+                pw = SLIDE(0xB8, 0);
+                ph = SLIDE(0x24, 0);
             } else {
                 pw = 0xB8;
                 ph = 0x24;
@@ -945,26 +995,36 @@ void func_0032C080(void)
             plx = (0xB8 - pw) / 2 + px[k];
             ply = (0x24 - ph) / 2 + 0xDC;
         }
-        func_003D37B0(k, plx, ply, pw, ph, 0x80, 3, k != *(int *)(g_0045D6EC + 0x4EE0));
-
+        func_003D37B0(k, plx, ply, pw, ph, 0x80, 3, k != st->side);
         name = func_0032D270(ids[k]);
-        if (anim == 0) {
-            if (mode == 0)
-                func_0032BFF0(poff, nx[k] + px[k], t, 8);    /* (result unused) */
-            else if (mode == 2)
-                func_0032BFF0(nx[k] + px[k], poff, t, 8);
-        } else if (mode != 1) {
-            name = (char *)PS2_PTR(0x00447A30);                /* "" */
+        if (st->anim[k] == 0) {
+            if (st->mode[k] == 0)
+                SLIDE(PLATE_OUT, nx[k] + px[k]);            /* (result unused) */
+            else if (st->mode[k] == 2)
+                SLIDE(nx[k] + px[k], PLATE_OUT);
+            x = (0xA0 - func_00146D00(20.0f, (const u8 *)name, 0x98)) / 2;
+            x += px[k] + nx[k];
+            y = 0xE2;
+        } else {
+            if (st->mode[k] != 1)
+                name = (char *)TEXT_EMPTY;
+            x = (0xA0 - func_00146D00(20.0f, (const u8 *)name, 0x98)) / 2;
+            x += px[k] + nx[k];
+            y = 0xE2;
         }
-        tw = func_00146D00(20.0f, (const unsigned char *)name, 0x98);
-        x = (0xA0 - tw) / 2 + px[k] + nx[k];
-        g_0056CCA4[0] = g_0056CCA4[1] = g_0056CCA4[2] = g_0056CCA4[3] = 6;
+        g_0056CCA4_c[0] = 6;
+        g_0056CCA8[0] = 6;
+        g_0056CCAC[0] = 6;
+        g_0056CCB0[0] = 6;
         g_0056CCC0[0] = 20.0f;
         g_0056CCC4[0] = 20.0f;
-        func_00146B40((const unsigned char *)name, x, 0xE2, 0x98, 0x14, 4, 0);
+        func_00146B40((const u8 *)name, x, y, 0x98, 0x14, 4, 0);
         g_0056CCC0[0] = 16.0f;
         g_0056CCC4[0] = 16.0f;
-        g_0056CCA4[0] = g_0056CCA4[1] = g_0056CCA4[2] = g_0056CCA4[3] = 5;
+        g_0056CCA4_c[0] = 5;
+        g_0056CCA8[0] = 5;
+        g_0056CCAC[0] = 5;
+        g_0056CCB0[0] = 5;
     }
 }
 
@@ -1014,12 +1074,6 @@ char *func_0032D270(int s)
 
 /* The text window's fields through a base, the font state and the empty string 0x00447A30. */
 #define TWB(tw, o) (*(int *)((tw) + (o)))
-#ifdef SW2E_PC
-#define TEXT_EMPTY ((const u8 *)PS2_PTR(0x00447A30))
-#else
-extern u8 g_00447A30[];
-#define TEXT_EMPTY g_00447A30
-#endif
 
 /* 0x0032C9E0, 0x37C bytes, matching. Draws the still event's text window (0x003B3A60, 0x1D0 x 0x58 at y
  * 0xF8): it slides in from its side, or opens from it (width 0 to 0x1D0, height 0x26 to 0x58)

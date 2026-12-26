@@ -3908,15 +3908,15 @@ void func_003AE9F0(int param_1, u32 *param_2, int param_3)
 }
 
 
-/* 0x003AF2A0, 0xF4 bytes. */
+/* 0x003AF2A0, 0xF4 bytes, matching. */
 int func_003AF2A0(int param_1)
 {
-    int * piVar2;
-    int iVar3;
-    int iVar6;
+    u32 iVar1;
     int uVar4;
-    int lVar5;
-    int iVar1;
+    int iVar6;
+    int *piVar2;
+    int iVar3;
+    u32 lVar5;
 
     piVar2 = (int *)func_002F7B10();
     uVar4 = func_002F4080(param_1);

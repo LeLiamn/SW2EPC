@@ -1292,8 +1292,8 @@ void func_0021C390(void)
 typedef struct {
     int skill;
     u8 level;
-    u8 player;
-    u8 state;                /* 2 = not to show */
+    u8 player;               /* 2 = a free record */
+    u8 field_6;
     u8 pad;
 } LearntSkill;
 #define g_00669F20 ((LearntSkill *)((u8 *)&g_00669D60 + 0x1C0))
@@ -1340,7 +1340,7 @@ void func_0021AD10(int player)
         SkillEntry *q;
         int at = 0, n;
 
-        if (l->player != player || l->state == 2)
+        if (l->player != player || l->player == 2)     /* 2 = a free record */
             continue;
         for (q = list->entries; q->skill < l->skill || (q->skill >= 0x28 && q->skill < 0x35); q++)
             at++;
