@@ -217,7 +217,7 @@ u32 func_0018C7B0(u32 **out, u32 *pack, int size)
  * size): one 0x88-byte entry each (the record, its value, its 8 flag bytes, its link in table
  * +0x5C); named provinces (+8) indexed at +0x10; gates (flag 1 of the 4 bytes) counted at
  * +0xF9; in mode 1 the values come from func_002EFB00(4). */
-void func_0018C870(u8 *map, u32 *blk)
+static void func_0018C870(u8 *map, u32 *blk)
 {
 #ifndef SW2E_PC
     struct {
@@ -323,21 +323,21 @@ void func_0018C870(u8 *map, u32 *blk)
 #pragma pop
 
 /* 0x0018CA50, 0x18 bytes, matching. Table +0x58 (16-byte entries): count and data from `blk`. */
-void func_0018CA50(u8 *map, u32 *blk)
+static void func_0018CA50(u8 *map, u32 *blk)
 {
     U32(map, 0x58) = blk[1] >> 4;
     U32(map, 0x5C) = blk[0];
 }
 
 /* 0x0018CA70, 0x18 bytes, matching. Table +0x60 (16-byte entries). */
-void func_0018CA70(u8 *map, u32 *blk)
+static void func_0018CA70(u8 *map, u32 *blk)
 {
     U32(map, 0x60) = blk[1] >> 4;
     U32(map, 0x64) = blk[0];
 }
 
 /* 0x0018CA90, 0x18 bytes, matching. Table +0x68 (8-byte entries). */
-void func_0018CA90(u8 *map, u32 *blk)
+static void func_0018CA90(u8 *map, u32 *blk)
 {
     U32(map, 0x68) = blk[1] >> 3;
     U32(map, 0x6C) = blk[0];
@@ -349,18 +349,67 @@ void func_0018D460(u8 *map);
 void func_0018D9B0(u8 *map);
 void func_00214FC0(u8 *map);
 
-#pragma push
-#pragma opt_propagation off
-#pragma opt_strength_reduction off
-/* 0x0018CAB0, 0x2E8 bytes. Opens map file `d` (`size` bytes) into `map`: its four tables (the
+/* A cell (x, z), copied as one halfword. */
+typedef union { u16 xz; u8 b[2]; } CellXZ;
+typedef struct {             /* a province's file record */
+    u8 pad0[4];
+    CellXZ cell, first;      /* +4, +6 */
+    u8 pad8;
+    u8 part;                 /* +9 */
+} FieldRec;
+typedef struct {             /* a province entry (0x88 bytes) */
+    SW2E_PFIELD(FieldRec *) rec;
+    u8 pad4[0x14];
+    u8 open[8];              /* +0x18 per direction: the sides that may take it */
+    u8 pad20[0x68];
+} FieldProv;
+typedef struct {             /* a part of the map (0x10 bytes) */
+    int used;
+    signed char x, z;        /* +4 its place, in 5000-unit cells */
+    u8 no;                   /* +6 */
+    u8 pad7;
+    float px, pz;            /* +8 */
+} FieldPart;
+typedef struct {             /* the map object, as far as it is needed here */
+    SW2E_PFIELD(u32 *) file;
+    SW2E_PFIELD(ps2ptr *) grid;      /* +4 */
+    SW2E_PFIELD(u16 *) dist[2];      /* +8 */
+    u8 pad10[0x40];
+    SW2E_PFIELD(FieldProv *) prov;   /* +0x50 */
+    u8 n, n_named, flags, b57;       /* +0x54 */
+    u8 pad58[0x18];
+    FieldPart part[3];               /* +0x70 */
+    u8 owned[0x50];                  /* +0xA0 */
+    u8 padF0[4];
+    SW2E_PFIELD(u8 *) gate_table;    /* +0xF4 */
+    u8 n_parts;                      /* +0xF8 */
+} FieldMap;
+typedef enum { ROW_NONE = -1, ROW_0, ROW_1, ROW_END } StepRow;
+static inline FieldProv *prov_no(FieldMap *m, u8 i) { return &SW2E_PGET(FieldProv *, m->prov)[i]; }
+static inline FieldPart *part_no(FieldMap *m, u8 i) { return &m->part[i]; }
+/* The province at a cell (0 outside the map). */
+static inline FieldProv *grid_at(FieldMap *m, u8 *cell)
+{
+    if (cell == 0 || !((int)cell[0] >= 0 && (int)cell[0] < 0x20) || !((int)cell[1] >= 0 && (int)cell[1] < 0x20))
+        return 0;
+    return (FieldProv *)PS2_PTR(SW2E_PGET(ps2ptr *, m->grid)[cell[0] + cell[1] * 0x20]);
+}
+
+
+/* 0x0018CAB0, 0x2E8 bytes, matching. Opens map file `d` (`size` bytes) into `map`: its four tables (the
  * provinces last), the province tables (+8, +0xC: n x n), a 0x14000-byte work area (+0xF4),
  * the up to three map parts (+0x70: their offsets in 5000-unit cells, from the first province
  * of each), the 32 x 32 grid of provinces by cell (+4), then the map's other parts. */
 void func_0018CAB0(u8 *map, u32 *d, u32 size)
 {
-    u32 *t, h, n2, i;
+    FieldMap *m = (FieldMap *)map;
+    u32 *t;
+    CellXZ a, b, c;
+    int h, n2;
+    StepRow k;
+    u8 i;
 
-    PTR_SET(map, 0, (u8 *)d);
+    SW2E_PSET(m->file, d);
     h = func_00103000(0);
     func_0018C7B0(&t, d, size);
     h = func_00103000(h);
@@ -371,49 +420,51 @@ void func_0018CAB0(u8 *map, u32 *d, u32 size)
     h = func_00103000(h);
     func_00102EC0((unsigned char *)(t));
     func_00103000(h);
-    n2 = U8(map, 0x54) * U8(map, 0x54);
-    U8(map, 0x56) = 0;
-    func_00118850(map + 0xA0, 0x50);
-    PTR_SET(map, 8, func_00102D30(n2 * 4));
-    PTR_SET(map, 0xF4, func_00102D30(0x14000));
-    PTR_SET(map, 0xC, PTR(map, 8) + n2 * 2);
+    n2 = m->n * m->n;
+    m->flags = 0;
+    func_00118850(m->owned, 0x50);
+    SW2E_PSET(m->dist[0], (u16 *)func_00102D30(n2 * 4));
+    SW2E_PSET(m->gate_table, func_00102D30(0x14000));
+    for (k = ROW_1; k < ROW_END; k++)
+        SW2E_PSET(m->dist[k], SW2E_PGET(u16 *, m->dist[0]) + n2 * k);
     func_0018D100(map);
-    func_00118850(map + 0x70, 0x30);
-    for (i = 0; i < U8(map, 0x54); i = (i + 1) & 0xFF) {
-        u8 *r = PTR(PTR(map, 0x50) + i * 0x88, 0);
-        u8 *p = map + 0x70 + U8(r, 9) * 0x10;
+    func_00118850((u8 *)m->part, 0x30);
+    for (i = 0; i < m->n; i++) {
+        FieldRec *r = SW2E_PGET(FieldRec *, prov_no(m, i)->rec);
+        int p = r->part;
 
-        if (U32(p, 0) == 0) {
-            U8(p, 4) = U8(r, 4) - U8(r, 6);
-            U8(p, 5) = U8(r, 5) - U8(r, 7);
-            U32(p, 0) = 1;
+        a.xz = r->cell.xz;
+        b.xz = r->first.xz;
+        if (m->part[p].used == 0) {
+            m->part[p].x = a.b[0] - b.b[0];
+            m->part[p].z = a.b[1] - b.b[1];
+            m->part[p].used = 1;
         }
     }
-    PTR_SET(map, 4, func_00102D30(0x1000));
-    func_00118850(PTR(map, 4), 0x1000);
-    for (i = 0; i < U8(map, 0x54); i = (i + 1) & 0xFF) {
-        u8 *e = PTR(map, 0x50) + i * 0x88;
-        u8 *r = PTR(e, 0);
+    SW2E_PSET(m->grid, (ps2ptr *)func_00102D30(0x1000));
+    func_00118850((u8 *)SW2E_PGET(ps2ptr *, m->grid), 0x1000);
+    for (i = 0; i < m->n; i++) {
+        FieldProv *e = prov_no(m, i);
 
-        PS2_STOREP(u8 *, PTR(map, 4) + (U8(r, 4) + U8(r, 5) * 0x20) * 4, e);   /* a grid of 4-byte addresses */
+        c.xz = SW2E_PGET(FieldRec *, e->rec)->cell.xz;
+        SW2E_PGET(ps2ptr *, m->grid)[c.b[0] + c.b[1] * 0x20] = PS2_ADDR(e);
     }
-    for (i = 0; i < 3; i = (i + 1) & 0xFF) {
-        u8 *p = map + 0x70 + i * 0x10;
+    for (i = 0; i < 3; i++) {
+        FieldPart *p = part_no(m, i);
 
-        if (U32(p, 0) == 0)
+        if (p->used == 0)
             break;
-        *(float *)(p + 8) = (float)((char)U8(p, 4) * 5000);
-        *(float *)(p + 0xC) = (float)((char)U8(p, 5) * 5000);
-        U8(p, 6) = (u8)i;
+        p->px = (float)(p->x * 5000);
+        p->pz = (float)(p->z * 5000);
+        p->no = i;
     }
-    U8(map, 0xF8) = (u8)i;
+    m->n_parts = i;
     func_0018D9B0(map);
     func_0022B950(map);
     func_00214FC0(map);
     func_0034FDF0(map);
     func_003535B0(map);
 }
-#pragma pop
 
 /* 0x0018CDA0, 0x60 bytes, matching. Frees a map's tables and file. */
 void func_0018CDA0(u8 *map)
@@ -508,13 +559,15 @@ void func_0018D140(u8 *map)
 
 void func_0018DA60(u8 *map, u8 *e, int side);
 
-/* 0x0018D460, 0x98 bytes. Resets the map's route cache: 64 entries of 0x20 bytes (+0x100) in a
+/* 0x0018D460, 0x98 bytes, matching. Resets the map's route cache: 64 entries of 0x20 bytes (+0x100) in a
  * list from +0x108 (head 0, tail 0x3F; +0xD the next one, +4 the link pointing at it), 0x57
  * hash buckets (+0x104) empty. */
 void func_0018D460(u8 *map)
 {
+    u8 k;
+    u8 *q;
+    u8 n;
     u8 *e;
-    u8 n, k;
 #ifndef SW2E_PC
     struct { u8 pad[0x100]; u8 *cache; u8 *buckets; u8 head, tail; } *m = (void *)map;
 
@@ -532,9 +585,11 @@ void func_0018D460(u8 *map)
     e = PTR(map, 0x100);
     PTR_SET(e, 4, map + 0x108);
 #endif
-    for (k = 1, n = 0x40; --n > 0; k++, e += 0x20) {
+    for (k = 1, n = 0x40; --n > 0; e = q) {
+        q = e + 0x20;
         U8(e, 0xD) = k;
-        PTR_SET(e, 0x24, e + 0xD);
+        k++;
+        PTR_SET(q, 4, e + 0xD);
     }
     U8(e, 0xD) = 0xFF;
 }
@@ -913,17 +968,21 @@ void func_0018EF10(u8 *cell, int back)
     }
 }
 
-/* 0x0018EFC0, 0xC0 bytes. Blocks the province at `cell` (0x1000000); for a town (0x40) the gates
+/* 0x0018EFC0, 0xC0 bytes, matching. Blocks the province at `cell` (0x1000000); for a town (0x40) the gates
  * are updated and the map told (func_0027DC90). */
 void func_0018EFC0(u8 *cell)
 {
     u8 *e = province_at(g_0045D2F0, cell);
 
-    if (e != 0 && (U32(e, 0x10) & 0x1000000) == 0) {
-        *(u32 *)(e + 0x10) |= 0x1000000;
-        if (((u32 *)(e + 0x10))[0] & 0x40) {
-            func_0018E870();
-            func_0027DC90(cell);
+    if (e != 0) {
+        u32 *f = (void *)(e + 0x10);
+
+        if (!(*(volatile u32 *)(e + 0x10) & 0x1000000)) {
+            *(volatile u32 *)(e + 0x10) |= 0x1000000;
+            if (*f & 0x40) {
+                func_0018E870();
+                func_0027DC90(cell);
+            }
         }
     }
 }
@@ -2460,143 +2519,148 @@ int func_0022CC70(u8 *map, u8 *out, u8 *in, int arg)
     return 1;
 }
 
-/* 0x0018DA60, 0x5F8 bytes. Side `side`'s routes from province `e0` (Dijkstra with a binary heap):
+typedef struct {             /* one province of a route table */
+    u16 cost : 12;
+    u16 step : 4;            /* the first step to take */
+} RouteTo;
+#define FIELD_CELL(map, x, y) (((x) > 0x1F || (y) > 0x1F) ? 0 : ((u32 *)PS2_PTR(U32(map, 4)))[(x) + (y) * 0x20])
+/* The first steps: 1-8 the directions, 9 and 10 the province's links. */
+typedef enum { ROUTE_NONE = -1, ROUTE_SAME, ROUTE_FIRST, ROUTE_LAST = 10 } RouteStep;
+/* Puts province `v` at place `pos` of the heap (`at`: each province's place). */
+static inline void heap_put(u8 *heap, u8 *at, u8 pos, u8 v)
+{
+    heap[pos] = v;
+    at[v] = pos;
+}
+
+/* 0x0018DA60, 0x5F8 bytes, matching. Side `side`'s routes from province `e0` (Dijkstra with a binary heap):
  * for each province its cost (low 12 bits) and the first step to take (high 4 bits: the
  * neighbour 1-10 left from e0) in the side's table (+8 / +0xC, a row of +0x54 u16 per province).
  * Neighbours 1-8 are the eight directions (passable when the record's direction flag +0x18 has the
  * side's bit, cost 2 / 3; with only bit 0, 0x100 more); 9 and 10 are the province's links. */
-#define FIELD_CELL(map, x, y) (((x) > 0x1F || (y) > 0x1F) ? 0 : ((u32 *)PS2_PTR(U32(map, 4)))[(x) + (y) * 0x20])
-
 void func_0018DA60(u8 *map, u8 *e0, int side)
 {
-    u8 mask = *(u8 *)PS2_PTR(0x004251F0 + side);
-    u32 base = U32(map, 0x50), n = U8(map, 0x54);
-    u32 start = ((int)(PS2_ADDR(e0) - base) / 0x88) & 0xFF;
-    u16 *dist = (u16 *)PS2_PTR(U32(map, 8 + side * 4) + start * n * 2);
-    u8 *heap = func_00102D30(n), *idx = func_00102D30(U8(map, 0x54));
-    u32 cnt = 1, i;
+    FieldMap *m = (FieldMap *)map;
+    u8 start = (FieldProv *)e0 - SW2E_PGET(FieldProv *, m->prov);
+    RouteTo *dist = (RouteTo *)SW2E_PGET(u16 *, m->dist[side]) + start * m->n;
+    u8 mask = g_004251F0[side];
+    u8 *heap = func_00102D30(m->n);
+    u8 *at = func_00102D30(m->n);
+    u8 cnt = 0;
+    RouteStep i;
 
-    func_001185E0((u8 *)dist, U8(map, 0x54) << 1, 0xFF);
-    func_001185E0(idx, U8(map, 0x54), 0xFF);
-    idx[start] = 0;
-    heap[0] = (u8)start;
-    dist[start] = dist[start] & 0xF000;
-    ((u8 *)&dist[start])[1] &= 0x0F;
-    for (;;) {
-        u32 cur = heap[0];
-        u8 *pe = (u8 *)PS2_PTR(base + cur * 0x88);
-        u16 cost0 = dist[cur];
-        u8 hi = ((u8 *)&dist[cur])[1];
+    func_001185E0((u8 *)dist, m->n * 2, 0xFF);
+    func_001185E0(at, m->n, 0xFF);
+    at[start] = cnt;
+    heap[cnt] = start;
+    cnt++;
+    dist[start].cost = 0;
+    dist[start].step = 0;
+    while (cnt > 0) {
+        u8 cur = heap[0];
+        u16 cost = dist[cur].cost;
+        u16 step = dist[cur].step;
+        FieldProv *e = &SW2E_PGET(FieldProv *, m->prov)[cur];
 
-        cnt = (cnt - 1) & 0xFF;
-        idx[cur] = 0xFF;
-        if (cnt != 0) {
-            u32 last = heap[cnt], child = 1, hole = 0;
-            u16 lastc = dist[last];
+        cnt--;
+        at[cur] = 0xFF;
+        if (cnt > 0) {
+            u8 v = heap[cnt];
+            u16 c = dist[v].cost;
+            u8 pos = 0;
+            int k = 1;
 
-            heap[0] = (u8)last;
-            if (cnt > 1) {
-                do {
-                    u32 ci = child, cv = heap[child];
-                    u16 cc = dist[cv] & 0xFFF;
+            heap[0] = v;
+            while (k < cnt) {
+                u8 b = k;
+                u8 w = heap[b];
+                u16 cw = dist[w].cost;
 
-                    if ((int)child < (int)(cnt - 1)) {
-                        u16 c2;
+                if (k < cnt - 1) {
+                    u8 b2 = k + 1;
+                    u8 w2 = heap[b2];
+                    u16 c2 = dist[w2].cost;
 
-                        child = (child + 1) & 0xFF;
-                        c2 = dist[heap[child]] & 0xFFF;
-                        if (c2 < cc) {
-                            ci = child;
-                            cv = heap[child];
-                            cc = c2;
-                        }
+                    if (c2 < cw) {
+                        b = b2;
+                        w = w2;
+                        cw = c2;
                     }
-                    if ((lastc & 0xFFF) <= cc)
-                        break;
-                    heap[hole] = (u8)cv;
-                    idx[cv] = (u8)hole;
-                    child = (ci * 2 + 1) & 0xFF;
-                    hole = ci;
-                } while (child < cnt);
+                }
+                if (cw >= c)
+                    break;
+                heap_put(heap, at, pos, w);
+                pos = b;
+                k = (u8)(pos * 2 + 1);
             }
-            heap[hole] = (u8)last;
-            idx[last] = (u8)hole;
+            heap_put(heap, at, pos, v);
         }
-        for (i = 1; i < 0xB; i++) {
-            int d = *(int *)PS2_PTR(0x0042A290 + i * 4);
-            u32 nb;
-            short step;
-            u16 pos = *(u16 *)PS2_PTR(*(u32 *)pe + 4);
+        for (i = ROUTE_FIRST; i <= ROUTE_LAST; i++) {
+            int d = g_0042A290[i];
+            FieldProv *to;
+            u16 add, c;
+            u8 no;
 
-            if (d < 0 || d > 7) {
-                int (*link)(u8 *, u8 *, u8 *, int) =
-                    (int (*)(u8 *, u8 *, u8 *, int))PS2_FUNC(*(u32 *)PS2_PTR(0x0042A2E0 + i * 8));
-                u16 at = pos;
+            if (d >= 0 && d < 8) {
+                u8 open = e->open[d];
+                CellXZ cell;
 
-                if (link(map, (u8 *)&at, (u8 *)&at, *(int *)PS2_PTR(0x0042A2E4 + i * 8)) == 0)
-                    nb = 0;
+                if (open & mask)
+                    add = (u16)g_004251E0[d];
+                else if (open & 1)
+                    add = (u16)g_004251E0[d] + 0x100;
                 else
-                    nb = FIELD_CELL(map, (u32)(at & 0xFF), (u32)(at >> 8));
-                if (nb == 0)
                     continue;
-                step = 2;
+                cell.xz = SW2E_PGET(FieldRec *, e->rec)->cell.xz;
+                cell.b[0] = cell.b[0] + g_00424EF0[d];
+                cell.b[1] = cell.b[1] + g_00424F10[d];
+                to = grid_at(m, cell.b);
             } else {
-                u8 fl = pe[0x18 + d];
-                u8 x, y;
+                STEPREC *s = &g_0042A2E0[i];
+                CellXZ cell;
 
-                if ((fl & mask) == 0) {
-                    if ((fl & 1) == 0)
-                        continue;
-                    step = (short)(*(short *)PS2_PTR(0x004251E0 + d * 2) + 0x100);
-                } else {
-                    step = *(short *)PS2_PTR(0x004251E0 + d * 2);
-                }
-                x = (u8)((pos & 0xFF) + *(int *)PS2_PTR(0x00424EF0 + d * 4));
-                y = (u8)((pos >> 8) + *(int *)PS2_PTR(0x00424F10 + d * 4));
-                nb = FIELD_CELL(map, (u32)x, (u32)y);
-            }
-            {
-                u16 nc = (u16)((cost0 & 0xFFF) + step);
-                u32 ni = (u32)((int)(nb - base) / 0x88), nk = ni & 0xFF, hp;
-                u16 *dn = &dist[nk];
-#ifdef SW2E_PC
-                /* a passable direction with no province there: the original updates entry
-                 * (0 - base) / 0x88 past the row (and its heap index past the n bytes it
-                 * allocated); the PC skips it */
-                if (nb == 0 || nk >= n)
+                cell.xz = SW2E_PGET(FieldRec *, e->rec)->cell.xz;
+                if (((StepFn)PS2_FUNC(s->fn))(map, &cell.xz, &cell.xz, s->arg) == 0)
+                    to = 0;
+                else
+                    to = grid_at(m, cell.b);
+                if (to == 0)
                     continue;
+                add = 2;
+            }
+#ifdef SW2E_PC
+            /* a passable direction with no province there: the original updates entry
+             * (0 - base) / 0x88 past the row (and its heap place past the n bytes it
+             * allocated); the PC skips it */
+            if (to == 0 || (u8)(to - SW2E_PGET(FieldProv *, m->prov)) >= m->n)
+                continue;
 #endif
+            c = cost + add;
+            no = to - SW2E_PGET(FieldProv *, m->prov);
+            if (c < dist[no].cost) {
+                u8 pos = at[no];
 
-                if (nc < (*dn & 0xFFF)) {
-                    u32 dir = pe == e0 ? i : (u32)(hi >> 4);
-
-                    hp = idx[nk];
-                    *dn = (u16)((*dn & 0xF000) | (nc & 0xFFF));
-                    ((u8 *)dn)[1] = (u8)((((u8 *)dn)[1] & 0xF) | ((dir & 0xF) << 4));
-                    if (hp == 0xFF) {
-                        hp = cnt;
-                        cnt = (cnt + 1) & 0xFF;
-                    }
-                    while (hp != 0) {
-                        u32 parent = (u32)(((int)hp - 1) / 2) & 0xFF;
-                        u32 pv = heap[parent];
-
-                        if ((dist[pv] & 0xFFF) < nc)
-                            break;
-                        heap[hp] = (u8)pv;
-                        idx[pv] = (u8)hp;
-                        hp = parent;
-                    }
-                    heap[hp] = (u8)ni;
-                    idx[nk] = (u8)hp;
+                dist[no].cost = c;
+                dist[no].step = (u8 *)e == e0 ? i : step;
+                if (pos == 0xFF) {
+                    pos = cnt;
+                    cnt++;
                 }
+                while (pos > 0) {
+                    u8 up = (pos - 1) / 2;
+                    u8 w = heap[up];
+
+                    if (dist[w].cost < c)
+                        break;
+                    heap_put(heap, at, pos, w);
+                    pos = up;
+                }
+                heap_put(heap, at, pos, no);
             }
         }
-        if (cnt == 0)
-            break;
     }
     func_00102EC0(heap);
-    func_00102EC0(idx);
+    func_00102EC0(at);
 }
 
 typedef int (*FieldLink)(u8 *map, u8 *out, u8 *in, int arg);

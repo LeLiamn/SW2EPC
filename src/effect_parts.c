@@ -49,10 +49,10 @@ float func_00136AB0(float x);            /* cosf */
 
 /* This file's functions used before their definition. */
 void func_001C3800(u8 *p, u8 *d);
-int func_001C4050(float a, float k, u8 *q, u8 *d, float *v, u32 flags, int slow);
-int func_001C4200(float a, float k, u8 *q, u8 *d, float *v, u32 flags, int slow);
-void func_001C43A0(u8 *q, u32 flags);
-void func_001C45E0(u8 *q, u32 flags);
+static int func_001C4050(float a, float k, u8 *q, u8 *d, float *v, u32 flags, int slow);
+static int func_001C4200(float a, float k, u8 *q, u8 *d, float *v, u32 flags, int slow);
+static void func_001C43A0(u8 *q, u32 flags);
+static void func_001C45E0(u8 *q, u32 flags);
 void func_001C5640(u8 *q, u32 flags, float *m);
 void func_001C5A00(u8 *o, u8 *q, u32 f1, u32 f2, float *m);
 
@@ -209,6 +209,111 @@ static int shared_value(u8 *shared, int off, u32 k, u32 *out)
         return 0;
     *out = ((u32 *)PS2_PTR(W32(shared, off)))[k];
     return 1;
+}
+
+#define TIME_SCALED (g_70000D68 != 0)
+#define TIME_SCALE g_70000D6C
+
+/* 0x001C2540, 0x200 bytes. An effect part's alpha +0x2FC over its life: the full alpha comes
+ * from the key table (+8, entry +0xC) or def +0xFC. While the fade-in `*fade` is below 1 it
+ * ramps by bit 0x400 / 0x800 / 0x1000 and the fade advances by def +0x18; else from life `t` >=
+ * def +0x1C it fades out by bit 0x2000 (linear) / 0x4000 (square) / 0x8000, and `*time` (or a
+ * copy of `t`) advances by def +0x20. Both rates follow the scratchpad time scale. */
+static void func_001C2540(float t, u8 *part, u8 *def, float *fade, float *time, u32 flags)
+{
+    float rate_in = *(float *)(def + 0x18);
+    float rate_out = *(float *)(def + 0x20);
+    float full, f = 0.0f, life, a, b, c;
+    float own = t;
+    int fading_in = 0;
+    u8 *keys;
+
+    keys = *(u32 *)(part + 0x268) != 0 ? (u8 *)PS2_PTR(*(u32 *)(part + 0x268)) : 0;
+    if (keys != 0 && *(u32 *)(keys + 8) != 0)
+        full = *(float *)PS2_PTR(*(int *)(part + 0x26C) * 0x10 + *(u32 *)(keys + 8) + 0xC);
+    else
+        full = *(float *)(def + 0xFC);
+    if (fade != 0) {
+        f = *fade;
+        if (f < 1.0f)
+            fading_in = 1;
+    }
+    if (time == 0) {
+        time = &own;
+        life = t;
+    } else {
+        life = *time;
+    }
+    if (TIME_SCALED) {
+        rate_in = rate_in * TIME_SCALE;
+        rate_out = rate_out * TIME_SCALE;
+    }
+
+    if (fading_in == 1) {
+        if ((flags & 0x400) != 0) {
+            a = full * f;
+            *(float *)(part + 0x2FC) = full < a ? full : a;
+        } else if ((flags & 0x800) != 0) {
+            a = full * f;
+            b = full - a + f * a;
+            b = b < 0.0f ? 0.0f : b;
+            c = full - b + a;
+            *(float *)(part + 0x2FC) = full < c ? full : c;
+        } else if ((flags & 0x1000) != 0) {
+            a = full * f;
+            b = full - a + f * a;
+            b = b < 0.0f ? 0.0f : b;
+            c = a - (full - b);
+            *(float *)(part + 0x2FC) = full < c ? full : c;
+        }
+        *fade = *fade + rate_in;
+    } else if (!(t < *(float *)(def + 0x1C))) {
+        if ((flags & 0x2000) != 0) {
+            a = full - full * life;
+            *(float *)(part + 0x2FC) = a < 0.0f ? 0.0f : a;
+        } else if ((flags & 0x4000) != 0) {
+            a = full - life * (full * life);
+            *(float *)(part + 0x2FC) = a < 0.0f ? 0.0f : a;
+        } else if ((flags & 0x8000) != 0) {
+            a = full * life;
+            b = full - a;
+            b = b < 0.0f ? 0.0f : b;
+            c = full - life * a;
+            c = c < 0.0f ? 0.0f : c;
+            c = b - (c - b);
+            *(float *)(part + 0x2FC) = c < 0.0f ? 0.0f : c;
+        }
+        *time = *time + rate_out;
+    }
+}
+
+/* 0x001C3890, 0x10C bytes. Steps effect model `p`: its parts (+0x20) against the definition
+ * (+0xC, +0x10) by the step mode +0x298 (func_001C2270, or func_001C2D30 while the scratchpad time
+ * scale 0x70000D68 is on), the emission (func_001C2540) and the flags +0x290 (1: func_001C2740,
+ * 2: func_001C27C0); the time +0 advances by the definition's rate (scaled); a sound (+0x2C4,
+ * 0x30: none) follows the position `list`. */
+void func_001C3890(float *p, int *list)
+{
+    u8 *part = (u8 *)p + 0x20;
+    u8 *def = (u8 *)PS2_PTR(*(u32 *)((u8 *)p + 0xC)) + 0x10;
+    u32 snd;
+
+    if (*(int *)PS2_PTR(0x70000D68) == 0)
+        func_001C2270(part, def, *(u32 *)(part + 0x278), 0);
+    else
+        func_001C2D30(part, def, *(u32 *)(part + 0x278), 0);
+    func_001C2540(p[0], part, def, p + 1, p + 2, *(u32 *)(part + 0x270));
+    if ((*(u32 *)(part + 0x270) & 1) != 0)
+        func_001C2740(part, def);
+    if ((*(u32 *)(part + 0x270) & 2) != 0)
+        func_001C27C0(part, def);
+    if (*(int *)PS2_PTR(0x70000D68) == 0)
+        p[0] = p[0] + *(float *)(def + 0x10);
+    else
+        p[0] = *(float *)(def + 0x10) * *(float *)PS2_PTR(0x70000D6C) + p[0] + 0.0f;
+    snd = *(u32 *)(part + 0x2A4);
+    if (snd != 0x30)
+        func_002A8090(snd, (const float *)list);
 }
 
 /* 0x001C3490, 0x368 bytes. Starts sprite part `k` of runner `r` from description `d` (values
@@ -390,7 +495,7 @@ static float wrap_pi(float a)
 /* 0x001C4050, 0x1AC bytes. Moves model part `q` (description block `d`) with a swing: phase a,
  * width k, base v (time-scaled), then its plain motion (flags without 0x100B; `slow` picks the
  * time-scaled step 0x1C2D30). Returns 0. */
-int func_001C4050(float a, float k, u8 *q, u8 *d, float *v, u32 flags, int slow)
+static int func_001C4050(float a, float k, u8 *q, u8 *d, float *v, u32 flags, int slow)
 {
     float vec[4];
     int i;
@@ -407,7 +512,7 @@ int func_001C4050(float a, float k, u8 *q, u8 *d, float *v, u32 flags, int slow)
 
 /* 0x001C4200, 0x19C bytes. The same with a faster phase (2.25 a), a deeper drop and no time
  * scale. Returns 1. */
-int func_001C4200(float a, float k, u8 *q, u8 *d, float *v, u32 flags, int slow)
+static int func_001C4200(float a, float k, u8 *q, u8 *d, float *v, u32 flags, int slow)
 {
     float vec[4];
 
@@ -422,7 +527,7 @@ int func_001C4200(float a, float k, u8 *q, u8 *d, float *v, u32 flags, int slow)
 /* 0x001C43A0, 0x23C bytes. Keeps model part `q` around the player (flag 0x80: player 2): beyond
  * 1600 it fades out (+0x2A0, flag 0x800000), then moves to 1500 from the player in the same
  * direction (same height above the ground) and fades back in (flag 0x1000000). */
-void func_001C43A0(u8 *q, u32 flags)
+static void func_001C43A0(u8 *q, u32 flags)
 {
     float *pos = FP(q, 0x2B0), *pl;
 
@@ -462,7 +567,7 @@ void func_001C43A0(u8 *q, u32 flags)
 
 /* 0x001C45E0, 0x110 bytes. Model part `q` beyond 1100 from the player (flag 0x80: player 2) is
  * moved to 1000 from the player in the same direction, keeping its height. */
-void func_001C45E0(u8 *q, u32 flags)
+static void func_001C45E0(u8 *q, u32 flags)
 {
     float *pos = FP(q, 0x2B0), *pl = (flags & 0x80) ? P2_POS : P1_POS;
 
@@ -480,26 +585,46 @@ void func_001C45E0(u8 *q, u32 flags)
     }
 }
 
-/* 0x001C46F0, 0x310 bytes. Steps model part `p` of runner `r`: its motion (runner flags
+typedef struct { u8 pad0[0x34]; u32 flags; } FxRunner;
+typedef struct {                         /* a model part being played */
+    float time;                          /* 0x00 */
+    float a, b;                          /* 0x04 */
+    float step;                          /* 0x0C */
+    ps2ptr def;                          /* 0x10 its description */
+    u8 pad14[0x10];
+    float end;                           /* 0x24 */
+    u8 pad28[8];
+    u8 body[0x270];                      /* 0x30 */
+    u32 look;                            /* 0x2A0 */
+    u32 trail;                           /* 0x2A4 */
+    u32 flags;                           /* 0x2A8 */
+    u8 pad2AC[0x44];
+    float swing[1];                      /* 0x2F0 */
+} FxPart;
+
+/* 0x001C46F0, 0x310 bytes, matching. Steps model part `p` of runner `r`: its motion (runner flags
  * 0x800000 / 0x400000: the swings, else the plain motion; the time-scaled variants when the
  * scale is on), its trail (flag 0x1000), keeping near the player (runner flag 0x10000000), its
  * colour / size steps, then its time. */
-void func_001C46F0(u8 *r, float *p)
+void func_001C46F0(u8 *r, float *part)
 {
-    u8 *q = (u8 *)p + 0x30;
-    u8 *def = (u8 *)PS2_PTR(W32(p, 0x10));
+    FxRunner *rr = (FxRunner *)r;
+    FxPart *p = (FxPart *)part;
+    u8 *q = p->body;
+    u8 *def = (u8 *)PS2_PTR(p->def);
     u8 *d = def + 0x50, *t = def + 0x190;
-    u32 look = W32(p, 0x2A0), trail = W32(p, 0x2A4), flags = W32(p, 0x2A8);
-    int moved = 1;
-    u32 rf;
+    u32 look = p->look, trail = p->trail, flags = p->flags;
+    int moved;
 
+#ifdef SW2E_PC
+    moved = 1;               /* (the original leaves it unset when a swing flag is missing) */
+#endif
     if (g_70000D68 != 0) {
-        rf = W32(r, 0x34);
-        if (rf & 0xC00000) {
-            if (rf & 0x800000)
-                moved = func_001C4050(p[0], p[9], q, d, FP(q, 0x2C0), flags, 1);
-            else if (rf & 0x400000)
-                moved = func_001C4200(p[0], p[9], q, d, FP(q, 0x2C0), flags, 1);
+        if (rr->flags & 0xC00000) {
+            if (rr->flags & 0x800000)
+                moved = func_001C4050(p->time, p->end, q, d, FP(q, 0x2C0), flags, 1);
+            else if (rr->flags & 0x400000)
+                moved = func_001C4200(p->time, p->end, q, d, FP(q, 0x2C0), flags, 1);
         } else {
             if (flags != 0)
                 func_001C2D30(q, d, flags, 0);
@@ -508,12 +633,11 @@ void func_001C46F0(u8 *r, float *p)
         if ((flags & 0x1000) && moved != 0)
             func_001C3250(q, t, trail);
     } else {
-        rf = W32(r, 0x34);
-        if (rf & 0xC00000) {
-            if (rf & 0x800000)
-                moved = func_001C4050(p[0], p[9], q, d, FP(q, 0x2C0), flags, 0);
-            else if (rf & 0x400000)
-                moved = func_001C4200(p[0], p[9], q, d, FP(q, 0x2C0), flags, 0);
+        if (rr->flags & 0xC00000) {
+            if (rr->flags & 0x800000)
+                moved = func_001C4050(p->time, p->end, q, d, FP(q, 0x2C0), flags, 0);
+            else if (rr->flags & 0x400000)
+                moved = func_001C4200(p->time, p->end, q, d, FP(q, 0x2C0), flags, 0);
         } else {
             if (flags != 0)
                 func_001C2270(q, d, flags, 0);
@@ -522,25 +646,24 @@ void func_001C46F0(u8 *r, float *p)
         if ((flags & 0x1000) && moved != 0)
             func_001C28E0(q, t, trail);
     }
-    rf = W32(r, 0x34);
-    if (rf & 0x10000000) {
-        if (rf & 0x2000)
-            func_001C43A0(q, rf);
+    if (rr->flags & 0x10000000) {
+        if (rr->flags & 0x2000)
+            func_001C43A0(q, rr->flags);
         else
-            func_001C45E0(q, rf);
+            func_001C45E0(q, rr->flags);
     }
     if (look & 0x80)
-        func_001C2540(p[0], q, d, 0, 0, look);
+        func_001C2540(p->time, q, d, 0, 0, look);
     else
-        func_001C2540(p[0], q, d, p + 1, p + 2, look);
+        func_001C2540(p->time, q, d, &p->a, &p->b, look);
     if (look & 1)
         func_001C2740(q, d);
     if (look & 2)
         func_001C27C0(q, d);
     if (g_70000D68 != 0)
-        p[0] = 0.0f + p[0] + p[3] * g_70000D6C;
+        p->time = 0.0f + p->time + p->step * g_70000D6C;
     else
-        p[0] = p[0] + p[3];
+        p->time += p->step;
 }
 
 /* 0x001C5640, 0x3BC bytes. The facing matrix m of part `q` (+0x2B0 its position, +0x310 the

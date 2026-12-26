@@ -40,7 +40,7 @@ void func_001A85D0(int x, int y, int z, int a, int b, int c, int layer, float v,
 
 extern char g_00459540[];
 extern char g_00459578[];                /* "%d" style format of the soldiers */
-extern int g_00459650[0xB][4];
+extern const int g_00459650[0xB][4];
 extern u8 g_00459724[][0x18];            /* the selection list layouts (+0 count, +4 x, +6 y) */
 extern int g_00417650[];
 extern u8 g_007B9E58[];
@@ -209,7 +209,7 @@ int func_00383B10(int k)
     return g_004595A8[k];
 }
 
-/* 0x00387A10, 0xAC bytes. */
+/* 0x00387A10, 0xAC bytes, matching. */
 void func_00387A10(int k, int unused, u8 b)
 {
     if (k < 0xB)

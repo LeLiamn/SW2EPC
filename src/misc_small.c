@@ -92,31 +92,3 @@ void func_0036EB40(u32 s, u32 k)
 }
 
 
-/* 0x001C3890, 0x10C bytes. Steps effect model `p`: its parts (+0x20) against the definition
- * (+0xC, +0x10) by the step mode +0x298 (func_001C2270, or func_001C2D30 while the scratchpad time
- * scale 0x70000D68 is on), the emission (func_001C2540) and the flags +0x290 (1: func_001C2740,
- * 2: func_001C27C0); the time +0 advances by the definition's rate (scaled); a sound (+0x2C4,
- * 0x30: none) follows the position `list`. */
-void func_001C3890(float *p, int *list)
-{
-    u8 *part = (u8 *)p + 0x20;
-    u8 *def = (u8 *)PS2_PTR(*(u32 *)((u8 *)p + 0xC)) + 0x10;
-    u32 snd;
-
-    if (*(int *)PS2_PTR(0x70000D68) == 0)
-        func_001C2270(part, def, *(u32 *)(part + 0x278), 0);
-    else
-        func_001C2D30(part, def, *(u32 *)(part + 0x278), 0);
-    func_001C2540(p[0], part, def, p + 1, p + 2, *(u32 *)(part + 0x270));
-    if ((*(u32 *)(part + 0x270) & 1) != 0)
-        func_001C2740(part, def);
-    if ((*(u32 *)(part + 0x270) & 2) != 0)
-        func_001C27C0(part, def);
-    if (*(int *)PS2_PTR(0x70000D68) == 0)
-        p[0] = p[0] + *(float *)(def + 0x10);
-    else
-        p[0] = *(float *)(def + 0x10) * *(float *)PS2_PTR(0x70000D6C) + p[0] + 0.0f;
-    snd = *(u32 *)(part + 0x2A4);
-    if (snd != 0x30)
-        func_002A8090(snd, (const float *)list);
-}

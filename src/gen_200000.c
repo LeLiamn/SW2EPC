@@ -2971,80 +2971,32 @@ void func_00278870(void)
 #endif
 }
 
-/* 0x0027F980, 0x2D8 bytes. */
+typedef struct { u8 pad[0x69]; u8 flags; u8 pad6A[6]; } StageUnitF;   /* a stage unit (0x70 bytes) */
+
+#pragma push
+#pragma opt_unroll_loops on
+
+/* 0x0027F980, 0x2D8 bytes, matching. */
 void func_0027F980(void)
 {
-    int bVar1;
-    int iVar3;
-    int iVar4;
-    u32 uVar2;
-    u32 uVar5;
+    u32 n, i;
 
     func_00247B20();
-    uVar5 = 1;
-    if (1 < g_0045D564) {
-        do {
-            func_0027EF30(uVar5);
-            uVar5 = uVar5 + 1;
-        } while (uVar5 < g_0045D564);
-    }
-    uVar5 = func_00196A10();
-    uVar2 = 0;
-    if (uVar5 != 0) {
-        if (8 < uVar5) {
-            iVar3 = 0;
-            do {
-                iVar4 = g_700001D0 + iVar3;
-                bVar1 = *(u8 *)PS2_PTR((g_0045D54C + uVar2));
-                *(u8 *)PS2_PTR((iVar4 + 0x69)) = *(u8 *)PS2_PTR((iVar4 + 0x69)) | bVar1;
-                *(u8 *)PS2_PTR((iVar4 + 0x69)) = *(u8 *)PS2_PTR((iVar4 + 0x69)) & ~(bVar1 ^ 0x4F);
-                iVar4 = g_700001D0 + iVar3;
-                bVar1 = *(u8 *)PS2_PTR((g_0045D54C + uVar2 + 1));
-                *(u8 *)PS2_PTR((iVar4 + 0xD9)) = *(u8 *)PS2_PTR((iVar4 + 0xD9)) | bVar1;
-                *(u8 *)PS2_PTR((iVar4 + 0xD9)) = *(u8 *)PS2_PTR((iVar4 + 0xD9)) & ~(bVar1 ^ 0x4F);
-                iVar4 = g_700001D0 + iVar3;
-                bVar1 = *(u8 *)PS2_PTR((g_0045D54C + uVar2 + 2));
-                *(u8 *)PS2_PTR((iVar4 + 0x149)) = *(u8 *)PS2_PTR((iVar4 + 0x149)) | bVar1;
-                *(u8 *)PS2_PTR((iVar4 + 0x149)) = *(u8 *)PS2_PTR((iVar4 + 0x149)) & ~(bVar1 ^ 0x4F);
-                iVar4 = g_700001D0 + iVar3;
-                bVar1 = *(u8 *)PS2_PTR((g_0045D54C + uVar2 + 3));
-                *(u8 *)PS2_PTR((iVar4 + 0x1B9)) = *(u8 *)PS2_PTR((iVar4 + 0x1B9)) | bVar1;
-                *(u8 *)PS2_PTR((iVar4 + 0x1B9)) = *(u8 *)PS2_PTR((iVar4 + 0x1B9)) & ~(bVar1 ^ 0x4F);
-                iVar4 = g_700001D0 + iVar3;
-                bVar1 = *(u8 *)PS2_PTR((g_0045D54C + uVar2 + 4));
-                *(u8 *)PS2_PTR((iVar4 + 0x229)) = *(u8 *)PS2_PTR((iVar4 + 0x229)) | bVar1;
-                *(u8 *)PS2_PTR((iVar4 + 0x229)) = *(u8 *)PS2_PTR((iVar4 + 0x229)) & ~(bVar1 ^ 0x4F);
-                iVar4 = g_700001D0 + iVar3;
-                bVar1 = *(u8 *)PS2_PTR((g_0045D54C + uVar2 + 5));
-                *(u8 *)PS2_PTR((iVar4 + 0x299)) = *(u8 *)PS2_PTR((iVar4 + 0x299)) | bVar1;
-                *(u8 *)PS2_PTR((iVar4 + 0x299)) = *(u8 *)PS2_PTR((iVar4 + 0x299)) & ~(bVar1 ^ 0x4F);
-                iVar4 = g_700001D0 + iVar3;
-                bVar1 = *(u8 *)PS2_PTR((g_0045D54C + uVar2 + 6));
-                *(u8 *)PS2_PTR((iVar4 + 0x309)) = *(u8 *)PS2_PTR((iVar4 + 0x309)) | bVar1;
-                *(u8 *)PS2_PTR((iVar4 + 0x309)) = *(u8 *)PS2_PTR((iVar4 + 0x309)) & ~(bVar1 ^ 0x4F);
-                iVar4 = g_700001D0 + iVar3;
-                bVar1 = *(u8 *)PS2_PTR((g_0045D54C + uVar2 + 7));
-                uVar2 = uVar2 + 8;
-                iVar3 = iVar3 + 0x380;
-                *(u8 *)PS2_PTR((iVar4 + 0x379)) = *(u8 *)PS2_PTR((iVar4 + 0x379)) | bVar1;
-                *(u8 *)PS2_PTR((iVar4 + 0x379)) = *(u8 *)PS2_PTR((iVar4 + 0x379)) & ~(bVar1 ^ 0x4F);
-            } while (uVar2 < uVar5 - 8);
-        }
-        if (uVar2 < uVar5) {
-            iVar3 = uVar2 * 0x70;
-            do {
-                iVar4 = g_700001D0 + iVar3;
-                bVar1 = *(u8 *)PS2_PTR((g_0045D54C + uVar2));
-                uVar2 = uVar2 + 1;
-                iVar3 = iVar3 + 0x70;
-                *(u8 *)PS2_PTR((iVar4 + 0x69)) = *(u8 *)PS2_PTR((iVar4 + 0x69)) | bVar1;
-                *(u8 *)PS2_PTR((iVar4 + 0x69)) = *(u8 *)PS2_PTR((iVar4 + 0x69)) & ~(bVar1 ^ 0x4F);
-            } while (uVar2 < uVar5);
-        }
+    for (i = 1; i < g_0045D564; i++)
+        func_0027EF30(i);
+    n = func_00196A10();
+    for (i = 0; i < n; i++) {
+        StageUnitF *u = (StageUnitF *)PS2_PTR(g_700001D0) + i;
+        u8 v = PS2_LOADP(u8 *, &g_0045D54C)[i], m;
+
+        u->flags |= v;
+        m = v ^ 0x4F;
+        u->flags &= (u8)~m;
     }
     g_0045D54C = 0;
     g_0045D548 = 0;
 }
+#pragma pop
 
 extern int g_0045D4E0;   /* (small data) */
 extern u8 g_0045D4D8[5];   /* (small data) */

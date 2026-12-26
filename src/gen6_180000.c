@@ -44,11 +44,11 @@ extern u8 g_00669DB8[];
 typedef struct {
     signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
 } SBits8g;
-extern u8 g_00669F60[0x4];
+extern u8 g_00669F60[];
 extern u8 g_0068F0F8[];
-extern u8 g_00693703[0x1];
-extern u8 g_0069382B[0x1];
-extern u8 g_00693953[0x1];
+extern u8 g_00693703[];
+extern u8 g_0069382B[];
+extern u8 g_00693953[];
 extern u8 g_0073C79D[];
 extern u8 g_0076F3AC[0x2C];
 extern u8 g_0076F634[0x4];
@@ -179,66 +179,86 @@ int func_001EA680(u8 *u, u32 *out)
 #undef EA_RANDOM
 #undef EA_MIN
 
-/* 0x001FA790, 0x2C8 bytes. */
+extern u8 g_00732220[0x10];
+/* Clears two of a player's quadword pairs (inlined in 0x001FA710). */
+static inline void clr_001FA710(u8 *x)
+{
+    *(unsigned long long *)(x + 0x30) = 0;
+    *(unsigned long long *)(x + 0x40) = 0;
+}
+
+extern u32 g_007325E4[];
+
+/* 0x001FA710, 0x74 bytes. */
+static void func_001FA710(void)
+{
+    u8 *b = (u8 *)&g_00732220;
+    u8 *q;
+
+    q = (u8 *)PS2_PTR(*(u32 *)(b + 0x2E0)) + 0x1AE60;
+    g_007325E4[0] = 0;
+    clr_001FA710(q);
+    clr_001FA710((u8 *)PS2_PTR(*(u32 *)(b + 0x2E0)) + 0x1AEB0);
+    clr_001FA710((u8 *)PS2_PTR(*(u32 *)(b + 0x2E4)) + 0x1AE60);
+    clr_001FA710((u8 *)PS2_PTR(*(u32 *)(b + 0x2E4)) + 0x1AEB0);
+}
+
+typedef struct {             /* a GS sprite packet */
+    u8 tag[0x20];
+    unsigned long long rgba, uv0, xyz0, uv1, xyz1, end;
+} TipSprite;
+extern ps2ptr g_00732500[];  /* the two draw packets */
+#define TEXT_COLOUR(c) \
+    *(u32 *)(g_0056CCA4) = (c); \
+    *(u32 *)(g_0056CCA4 + 0x4) = (c); \
+    *(u32 *)(g_0056CCA4 + 0x8) = (c); \
+    *(u32 *)(g_0056CCA4 + 0xC) = (c)
+#define TIP_XYZ(x, y) ((long long)(x) | (long long)((y) / g_70000154 + 0x7FFF + 1) << 16 | 0xFFFELL << 32)
+#define TIP_UV(u, v) ((unsigned long long)((u) * 16 + 8) | (unsigned long long)((v) * 16 + 8) << 16)
+
+/* 0x001FA790, 0x2C8 bytes, matching. The mission tip on the battle screen: nothing to say, or the
+ * window is covered in two-player mode (0x001FA710 hides it); else its text right-aligned, drawn
+ * twice (shadow then text colour), and the two sprites of its band placed behind it. */
 void func_001FA790(void)
 {
-    u8 * iVar1;
-    int iVar2;
-    int iVar5;
-    int iVar7;
-    int iVar8;
-    long long lVar3;
-    unsigned long long uVar4;
-    unsigned long long uVar6;
+    u8 *b = (u8 *)PS2_PTR(g_00732500[*(int *)PS2_PTR(0x70000150)]);
+    char *text;
+    TipSprite *s;
+    int w, x, y;
 
-    iVar1 = (u8 *)PS2_PTR(*(int *)PS2_PTR((g_70000150 * 4 + 0x732500)));
     func_003F55E0();
     func_003F5620();
-    lVar3 = func_003F5650();
-    if (lVar3 == 0) {
+    if (func_003F5650() == 0) {
         func_001FA710();
+        return;
     }
-    else if (((*(u32 *)g_00669F60 & 2) == 0) ||
-                    (((*(char *)g_00693703 == 0 && (*(char *)g_0069382B == 0)) && (*(char *)g_00693953 == 0)))) {
-        uVar4 = PS2_ADDR(func_003F5760());
-        iVar2 = func_00146D80((u8 *)PS2_PTR(uVar4), 0, 0);
-        *(u32 *)(g_0056CCA4) = 6;
-        *(u32 *)(g_0056CCA4 + 0x4) = 6;
-        *(u32 *)(g_0056CCA4 + 0x8) = 6;
-        *(u32 *)(g_0056CCA4 + 0xC) = 6;
-        if ((*(u32 *)g_00669F60 & 2) == 0) {
-            iVar8 = 0x1F0 - iVar2;
-            func_00146270((u8 *)PS2_PTR(uVar4), iVar8, 0x122, 1, 0);
-            iVar5 = 0x14D;
-        }
-        else {
-            iVar8 = 0x1F0 - iVar2;
-            func_00146270((u8 *)PS2_PTR(uVar4), iVar8, 0xB8, 1, 0);
-            iVar5 = 0xD2;
-        }
-        *(u32 *)(g_0056CCA4) = 5;
-        *(u32 *)(g_0056CCA4 + 0x4) = 5;
-        *(u32 *)(g_0056CCA4 + 0x8) = 5;
-        *(u32 *)(g_0056CCA4 + 0xC) = 5;
-        iVar7 = iVar5 * 0x10 + -0xE00;
-        uVar6 = (unsigned long long)(iVar8 * 0x10 + 0x7000);
-        iVar5 = (iVar5 + 0x20) * 0x10 + -0xE00;
-        *(unsigned long long *)(iVar1 + 0x1AE90) =
-                  uVar6 | (long long)(iVar7 / g_70000154 + 0x8000) << 0x10 | 0xFFFE00000000;
-        *(unsigned long long *)(iVar1 + 0x1AEA0) = (long long)(iVar5 / g_70000154 + 0x8000) << 0x10 | 0xFFFE00009000;
-        *(unsigned long long *)(iVar1 + 0x1AE88) = 0x4C80488;
-        *(unsigned long long *)(iVar1 + 0x1AE98) = 0x68804F8;
-        *(unsigned long long *)(iVar1 + 0x1AEE0) =
-                  (long long)((0x1A8 - iVar2) * 0x10 + 0x7000) | (long long)(iVar7 / g_70000154 + 0x8000) << 0x10 |
-                  0xFFFE00000000;
-        *(unsigned long long *)(iVar1 + 0x1AEF0) =
-                  uVar6 | (long long)(iVar5 / g_70000154 + 0x8000) << 0x10 | 0xFFFE00000000;
-        *(unsigned long long *)(iVar1 + 0x1AED8) = 0x4C80008;
-        *(unsigned long long *)(iVar1 + 0x1AEE8) = 0x6880488;
-    }
-    else {
+    if ((*(u32 *)g_00669F60 & 2) != 0 && (g_00693703[0] != 0 || g_0069382B[0] != 0 || g_00693953[0] != 0)) {
         func_001FA710();
+        return;
     }
+    text = func_003F5760();
+    w = func_00146D80((u8 *)text, 0, 0);
+    TEXT_COLOUR(6);
+    if ((*(u32 *)g_00669F60 & 2) != 0) {
+        x = 0x1F0 - w;
+        func_00146270((u8 *)text, x, 0xB8, 1, 0);
+        y = 0xD2;
+    } else {
+        x = 0x1F0 - w;
+        func_00146270((u8 *)text, x, 0x122, 1, 0);
+        y = 0x14D;
+    }
+    TEXT_COLOUR(5);
+    s = (TipSprite *)(b + 0x1AE60);
+    s->xyz0 = TIP_XYZ(x * 16 + 0x7000, y * 16 - 0xE00);
+    s->xyz1 = TIP_XYZ(0x9000, (y + 0x20) * 16 - 0xE00);
+    s->uv0 = 0x4C80488;
+    s->uv1 = 0x68804F8;
+    s = (TipSprite *)(b + 0x1AEB0);
+    s->xyz0 = TIP_XYZ((0x1A8 - w) * 16 + 0x7000, y * 16 - 0xE00);
+    s->xyz1 = TIP_XYZ(x * 16 + 0x7000, (y + 0x20) * 16 - 0xE00);
+    s->uv0 = 0x4C80008;
+    s->uv1 = 0x6880488;
 }
 
 /* 0x0020BF50, 0x124 bytes, matching. */

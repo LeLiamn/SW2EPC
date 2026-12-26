@@ -841,6 +841,21 @@ Branches and values:
 - Reading a word argument as `u32` or `int` changes the order of the argument loads; a callee parameter typed as a pointer
   or an `int` changes the scheduling of an address argument.
 
+### Second pass of 2026-12-26 (64.99 % -> 66.07 %)
+
+- A load from a read-only table that the original does before an earlier store: declare the table `const` **and** with
+  its size (`extern const int g_X[40];`). One of the two alone may change nothing.
+- A byte store kept after loads from another object: reach both through the same symbol (`g_A + 0x340`, not `g_B`).
+- A large offset left in the load (`lbu 7070(v0)`): a struct view (`((T *)g)->row[k].field`).
+- v1 / a0 used for temporaries where ours takes v0: a callee that never touches v0 must be `static` and defined earlier
+  in the same file.
+- GS packet drawing: one packet pointer, set again for each sprite, macros instead of inline functions, and the XYZ
+  fields written before the UV ones. Repeated drawing code is one macro with variables local to each branch.
+- A struct pointer parameter copied to a typed local keeps the field addresses out of the s-registers.
+- A pointer loaded twice: read it once through a local sub-struct pointer and later through the full path.
+- `if / else if / else` can match where a nested `?:` does not; an enum local gives a two-way choice its padding `nop`.
+- `(1 << n % 8) & b` in an inline helper that takes the byte gives the operand order `and v0,v0,a0`.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

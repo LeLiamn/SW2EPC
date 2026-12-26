@@ -792,40 +792,50 @@ int func_0023BC20(int k)
     return v - 0x33;
 }
 
-/* 0x0023BC50, 0x2B4 bytes. Picks and loads each player's voice bank by their officer (settings
+typedef struct { int officer; u8 pad4[0x14]; int used; u8 pad1C[0x2C]; } PlayerSet;     /* 0x48 bytes */
+typedef struct { u8 pad0[0x88]; PlayerSet player[2]; } GameSettings;
+typedef struct { u8 pad0[5]; u8 voice; u8 pad6[0x26]; } OfficerKind;     /* 0x2C bytes */
+extern int g_00669DE8[];                 /* the first player's officer (settings +0x88) */
+extern ps2ptr g_005BA6A0[];              /* the officers' kind records */
+
+
+#define SET ((GameSettings *)g_00669D60)
+#define VOICE_KIND(o) (((OfficerKind *)PS2_PTR(g_005BA6A0[0]))[func_002F27D0(o)].voice)
+
+/* 0x0023BC50, 0x2B4 bytes, matching. Picks and loads each player's voice bank by their officer (settings
  * +0x88 + p * 0x48, when +0xA0 is set): the main officers by 0x0019A5A0, the others by their kind
  * byte (+5 of their kind record), kept at 0x0074B7DC + p * 4; the second player's only when it
  * differs from the first's. */
 void func_0023BC50(void)
 {
-    int p, v = 0;
+    int p, v, o;
 
+#ifdef SW2E_PC
+    v = 0;                   /* (the original starts with whatever the register held) */
+#endif
     for (p = 0; p < 2; p++) {
-        u8 *s = (u8 *)g_00669D60 + p * 0x48;
-        int o;
-
-        if (*(int *)(s + 0xA0) == 0)
+        if (SET->player[p].used == 0)
             continue;
-        o = *(int *)(s + 0x88);
-        if (o >= 0 && o < 0x1A) {
+        o = SET->player[p].officer;
+        if (o >= 0 && o < 0x1A)
             v = func_0019A5A0(func_002F27D0(o)) + 9;
-        } else {
-            u8 kind = ((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA6A0)) + func_002F27D0(o) * 0x2C)[5];
-
-            if (o == 0x1A || o == 0x1B)
-                v = kind + 9;
-            else if (o == 0x65 || o == 0x18E)
-                v = func_0023BBF0(kind);
-            else if (o == 0x135 || o == 0x141 || o == 0x16D)
-                v = func_0023BC20(kind);
-            else if (o >= 0x1C && o < 400)
-                v = func_0023BBF0(kind);
-            else if (o >= 400 && o < 0x19F)
-                v = func_0023BC20(kind);
-            /* (others: the original keeps the value of the previous player) */
-        }
-        *(int *)((u8 *)PS2_PTR(0x0074B7DC) + p * 4) = v;
-        if (p == 0 || o != *(int *)((u8 *)g_00669D60 + 0x88))
+        else if (o == 0x1A)
+            v = VOICE_KIND(o) + 9;
+        else if (o == 0x1B)
+            v = VOICE_KIND(o) + 9;
+        else if (o == 0x65 || o == 0x18E)
+            v = func_0023BBF0(VOICE_KIND(o));
+        else if (o == 0x135 || o == 0x141 || o == 0x16D)
+            v = func_0023BC20(VOICE_KIND(o));
+        else if (o >= 0x1C && o < 400)
+            v = func_0023BBF0(VOICE_KIND(o));
+        else if (o >= 400 && o < 0x19F)
+            v = func_0023BC20(VOICE_KIND(o));
+        /* (others: the previous player's value stays) */
+        SND->w0C[p] = v;
+        if (p == 0)
+            func_0023AF50(v, 1);
+        else if (o != g_00669DE8[0])
             func_0023AF50(v, 1);
     }
 }

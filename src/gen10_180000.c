@@ -3993,36 +3993,6 @@ void func_003A37D0(int param_1, int param_2)
         func_003A0320(param_1, param_2, uVar3);
 }
 
-/* 0x003A6060, 0x8C bytes. */
-void func_003A6060(int *param_1, int *param_2, int param_3)
-{
-#ifdef SW2E_PC
-    int iVar1;
-    int iVar2;
-
-    if ((*(int *)(g_007BAD30 + 0x18) < 0) || (5 < *(int *)(g_007BAD30 + 0x18))) {
-        iVar2 = 6;
-        iVar1 = 0x18;
-    }
-    else {
-        iVar1 = *(u32 *)(g_007BAD30 + 0x18) << 2;
-        iVar2 = *(u32 *)(g_007BAD30 + 0x18);
-    }
-    iVar1 = (iVar1 + iVar2) * 0x28;
-    iVar2 = *(int *)PS2_PTR((param_3 * 8 + iVar1 + 0x45A0E4));
-    *param_1 = (*(u32 *)(g_007BAD30)) + *(int *)PS2_PTR((param_3 * 8 + iVar1 + 0x45A0E0));
-    *param_2 = (*(u32 *)(g_007BAD30 + 0x4)) + iVar2;
-#else
-    extern int g_007BAD30_s[];
-    extern u8 g_0045A0E0_s[], g_0045A0E4_s[];
-    int k = g_007BAD30_s[6];
-
-    k = k < 0 || k >= 6 ? 6 : k;
-    *param_1 = g_007BAD30_s[0] + *(int *)(g_0045A0E0_s + k * 25 * 8 + param_3 * 8);
-    *param_2 = g_007BAD30_s[1] + *(int *)(g_0045A0E4_s + k * 25 * 8 + param_3 * 8);
-#endif
-}
-
 #pragma push
 /* 0x003A62E0, 0x9C bytes, matching. */
 int func_003A62E0(int param_1, int *param_2, int *param_3)
@@ -4066,26 +4036,6 @@ int func_003A62E0(int param_1, int *param_2, int *param_3)
 #endif
 }
 #pragma pop
-
-/* 0x003A8130, 0x110 bytes. */
-void func_003A8130(int *param_1, int *param_2, int *param_3)
-{
-    int y, z;
-
-    if (*(u32 *)g_007BAD58 < 0x20) {
-        y = *(int *)(g_0045B4F0 + 0x4);
-        z = *(int *)(g_0045B4F0 + 0x8);
-        *param_1 += *(u32 *)g_007BAD58 * (*(int *)(g_0045B4F0) - *param_1) >> 5;
-        *param_2 += *(u32 *)g_007BAD58 * (y - *param_2) >> 5;
-        *param_3 += *(u32 *)g_007BAD58 * (z - *param_3) >> 5;
-    } else {
-        y = *(int *)(g_0045B4F0 + 0x4);
-        z = *(int *)(g_0045B4F0 + 0x8);
-        *param_1 += (0x40 - *(u32 *)g_007BAD58) * (*(int *)(g_0045B4F0) - *param_1) >> 5;
-        *param_2 += (0x40 - *(u32 *)g_007BAD58) * (y - *param_2) >> 5;
-        *param_3 += (0x40 - *(u32 *)g_007BAD58) * (z - *param_3) >> 5;
-    }
-}
 
 /* 0x003AAF80, 0x25C bytes, matching. The level (0-6) of entry `k` of the window at 0x0021A630 for row
  * `row` of table 0x0041C020 (mode 0, by 0x002FB3B0 of its value) or 0x0041C050 (mode 1, by its

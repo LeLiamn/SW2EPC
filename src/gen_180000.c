@@ -1989,166 +1989,97 @@ float func_001E1970(int param_1)
 
 
 
-/* 0x001E3010, 0x244 bytes. */
+/* The event scene's actor lists (0x00730DE0) as a record, and an actor's sub-actors. */
+typedef struct {
+    u32 obj;                                    /* the sub-actor's object */
+    ps2ptr motion;
+    float time;
+    u8 model;                                   /* (+0xC) not 0: a model */
+    u8 unknown_0D[2];
+    u8 flags;
+} EvPart_1E3010;
+typedef struct { u32 n; ps2ptr parts; } EvParts_1E3010;     /* parts: EvPart_1E3010 records */
+typedef struct {
+    ps2ptr actors, motions, exprs, expr_states, times, expr_times;
+    ps2ptr kinds;
+    ps2ptr set;                                 /* (+0x1C) which of the two part tables, u8 each */
+    ps2ptr unknown_20;
+    ps2ptr flags;
+    ps2ptr parts[2];                            /* (+0x28) */
+    ps2ptr unknown_30;
+    int count;                                  /* (+0x34) */
+} EvActors_1E3010;
+typedef struct { signed char f0 : 1; } EvBit_1E3010;
+extern int g_0045D3E0_i;                        /* the current list (small data) */
+#define EVP_ACTORS (((EvActors_1E3010 *)g_00730DE0_l)[g_0045D3E0_i])
+#define EVP_PARTS(i) (&((EvParts_1E3010 *)PS2_PTR(EVP_ACTORS.parts[((u8 *)PS2_PTR(EVP_ACTORS.set))[i]]))[i])
 
-void func_001E3010(int param_1)
-
+/* Whether entry `i` has an actor / a sub-actor `k`. */
+static inline int evp_actor_on(u16 i)
 {
-
-    int bVar1;
-
-    int bVar5;
-
-    int iVar2;
-
-    int * piVar4;
-
-    int * piVar8;
-
-    u32 * puVar9;
-
-    u32 uVar3;
-
-    u32 uVar6;
-
-    u32 uVar7;
-
-
-
-    piVar4 = (int *)PS2_PTR((*(int *)g_0045D3E0 * 0x38 + 0x730DE0));
-
-    iVar2 = *(int *)PS2_PTR((*(int *)g_0045D3E0 * 0x38 + 0x730E14));
-
-    uVar7 = 0;
-
-    if (0 < iVar2) {
-
-        do {
-
-            if ((int)uVar7 < iVar2) {
-
-                bVar1 = *(int *)PS2_PTR((*piVar4 + uVar7 * 4)) != 0;
-
-            }
-
-            else {
-
-                bVar1 = false;
-
-            }
-
-            if (bVar1) {
-
-                bVar5 = 0;
-
-                iVar2 = *(int *)PS2_PTR((*piVar4 + uVar7 * 4));
-
-                *(u8 *)PS2_PTR((iVar2 + 0x20C)) = *(u8 *)PS2_PTR((iVar2 + 0x20C)) & 0xFE;
-
-                *(u32 *)PS2_PTR((iVar2 + 0x1E8)) = 0;
-
-                do {
-
-                    *(u8 *)PS2_PTR((uVar7 + *(int *)PS2_PTR(((*(int *)g_0045D3E0) * 0x38 + 0x730DFC)))) = bVar5;
-
-                    piVar4 = (int *)PS2_PTR((*(int *)g_0045D3E0 * 0x38 + 0x730DE0));
-
-                    puVar9 = (u32 *)PS2_PTR((uVar7 * 8 +
-
-                                                      piVar4[*(u8 *)PS2_PTR((uVar7 + *(int *)PS2_PTR((*(int *)g_0045D3E0 * 0x38 + 0x730DFC)))) + 10]));
-
-                    uVar3 = *puVar9;
-
-                    uVar6 = 0;
-
-                    if (uVar3 != 0) {
-
-                        do {
-
-                            piVar8 = (int *)PS2_PTR((puVar9[1] + uVar6 * 0x10));
-
-                            if ((int)uVar7 < *(int *)PS2_PTR((*(int *)g_0045D3E0 * 0x38 + 0x730E14))) {
-
-                                bVar1 = *(int *)PS2_PTR((uVar7 * 4 + *piVar4)) != 0;
-
-                            }
-
-                            else {
-
-                                bVar1 = false;
-
-                            }
-
-                            if ((bVar1) && (uVar6 < uVar3)) {
-
-                                bVar1 = *piVar8 != 0;
-
-                            }
-
-                            else {
-
-                                bVar1 = false;
-
-                            }
-
-                            if (bVar1) {
-
-                                if ((char)piVar8[3] == 0) {
-
-                                    iVar2 = *piVar8;
-
-                                    *(u32 *)PS2_PTR((iVar2 + 0x160)) = 0;
-
-                                    *(u8 *)PS2_PTR((iVar2 + 0x168)) = *(u8 *)PS2_PTR((iVar2 + 0x168)) & 0xFE;
-
-                                }
-
-                                else {
-
-                                    iVar2 = *piVar8;
-
-                                    *(u32 *)PS2_PTR((iVar2 + 0x1E8)) = 0;
-
-                                    *(u8 *)PS2_PTR((iVar2 + 0x20C)) = *(u8 *)PS2_PTR((iVar2 + 0x20C)) & 0xFE;
-
-                                }
-
-                            }
-
-                            uVar6 = uVar6 + 1 & 0xFFFF;
-
-                            piVar4 = (int *)PS2_PTR((*(int *)g_0045D3E0 * 0x38 + 0x730DE0));
-
-                            puVar9 = (u32 *)PS2_PTR((uVar7 * 8 +
-
-                                                              piVar4[*(u8 *)PS2_PTR((uVar7 + *(int *)PS2_PTR((*(int *)g_0045D3E0 * 0x38 + 0x730DFC)))) +
-
-                                                                            10]));
-
-                            uVar3 = *puVar9;
-
-                        } while (uVar6 < uVar3);
-
-                    }
-
-                    bVar5 = bVar5 + 1;
-
-                } while (bVar5 < 2);
-
-            }
-
-            iVar2 = piVar4[0xD];
-
-            uVar7 = uVar7 + 1 & 0xFFFF;
-
-        } while ((int)uVar7 < iVar2);
-
+    return (int)i < EVP_ACTORS.count ? ((u32 *)PS2_PTR(EVP_ACTORS.actors))[i] != 0 : 0;
+}
+
+static inline u32 evp_part_count(u16 i)
+{
+    EvActors_1E3010 *l = &EVP_ACTORS;
+
+    return ((EvParts_1E3010 *)PS2_PTR(l->parts[((u8 *)PS2_PTR(EVP_ACTORS.set))[i]]))[i].n;
+}
+
+static inline EvPart_1E3010 *evp_part_at(u16 i, u16 k)
+{
+    return &((EvPart_1E3010 *)PS2_PTR(EVP_PARTS(i)->parts))[k];
+}
+
+static inline int evp_part_on(u16 i, u16 k)
+{
+    if (evp_actor_on(i)) {
+        if (k < EVP_PARTS(i)->n)
+            return ((EvPart_1E3010 *)PS2_PTR(EVP_PARTS(i)->parts))[k].obj != 0;
     }
+    return 0;
+}
 
+/* 0x001E3010, 0x244 bytes, matching. Hides the event scene's actors: every actor (its
+ * motion +0x1E8 dropped, +0x20C bit 0 cleared) and the sub-actors of its two lists (models the
+ * same way, simple objects +0x160 and +0x168 bit 0; the list byte +0x1C ends at 1); then
+ * func_001DBB50 and func_00196E80. */
+void func_001E3010(int unused)
+{
+    u16 i, k;
+    u8 s;
+
+    for (i = 0; i < EVP_ACTORS.count; i++) {
+        if (evp_actor_on(i)) {
+            u8 *a = (u8 *)PS2_PTR(((u32 *)PS2_PTR(EVP_ACTORS.actors))[i]);
+
+            ((EvBit_1E3010 *)(a + 0x20C))->f0 = 0;
+            *(u32 *)(a + 0x1E8) = 0;
+            for (s = 0; s < 2; s++) {
+                ((u8 *)PS2_PTR(EVP_ACTORS.set))[i] = s;
+                for (k = 0; k < EVP_PARTS(i)->n; k++) {
+                    EvPart_1E3010 *q = evp_part_at(i, k);
+
+                    if (evp_part_on(i, k)) {
+                        if (q->model != 0) {
+                            u8 *o = (u8 *)PS2_PTR(q->obj);
+
+                            *(u32 *)(o + 0x1E8) = 0;
+                            ((EvBit_1E3010 *)(o + 0x20C))->f0 = 0;
+                        } else {
+                            u8 *o = (u8 *)PS2_PTR(q->obj);
+
+                            *(u32 *)(o + 0x160) = 0;
+                            ((EvBit_1E3010 *)(o + 0x168))->f0 = 0;
+                        }
+                    }
+                }
+            }
+        }
+    }
     func_001DBB50();
-
     func_00196E80();
-
 }
 
 

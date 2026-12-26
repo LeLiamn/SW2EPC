@@ -2241,66 +2241,171 @@ static inline void mat_vec(float out[4], float m[4][4], const float v[4])
         out[k] = m[0][k] * v[0] + m[1][k] * v[1] + m[2][k] * v[2] + m[3][k] * v[3];
 }
 
-/* 0x00157850, 0x74 bytes. Whether the unit is on the right of its player's camera. */
+/* 0x00157850, 0x74 bytes. Whether the unit is on the right of its player's camera (the
+ * original: the whole vector times the matrix on the VU0, then its x). */
 static int func_00157850(Unit *u)
 {
-    float v[4];
+    float *p = &F32(u, 0x90);
+    float (*m)[4] = (float (*)[4])g_005B4BC0[PLAYER(u)];
+    float x = 0.0f;
+    int k;
 
-    mat_vec(v, (float (*)[4])g_005B4BC0[PLAYER(u)], &F32(u, 0x90));
-    return 0.0f < v[0];
+    for (k = 0; k < 4; k++)
+        x += m[k][0] * p[k];
+    return 0.0f < x;
 }
 
-/* 0x001578D0, 0x288 bytes. A struggle between two units (the button presses counted at +0x159):
+extern u8 g_005B50C8[][0xD0];            /* g_005B5078 + 0x50 */
+typedef struct {             /* an action's hit record */
+    u8 pad0[6], last;        /* +6 the action's last frame */
+    u8 pad7[0x15];
+    u16 w1C;
+    u8 pad1E[4];
+    short cancel;            /* +0x22 the first frame another action may start (0: any) */
+    u8 pad24[4];
+    u32 flags;               /* +0x28 */
+} ActHit;
+typedef struct {             /* an action (0x20 bytes) */
+    u16 id, motion, next;    /* 0xFFFF as next: stay on the last frame */
+    u16 w6, slot1, slot0;    /* +8, +0xA the motions of the extra slots (0xFFFF: none) */
+    u8 pad0C[8];
+    SW2E_PFIELD(ActHit *) hit;       /* +0x14 */
+    u32 flags18, flags;
+} ActRec;
+typedef struct { u8 pad0[8]; int length; } MotionHead;
+typedef struct { SW2E_PFIELD(MotionHead *) m; u8 pad4[0x1C]; } MotionRec;
+typedef struct { u8 pad0[8]; SW2E_PFIELD(ActRec *) acts; u8 padC[0x10]; u8 weapon; } UnitDesc;
+typedef struct { SW2E_PFIELD(MotionRec *) all; u8 pad4[0x4C]; SW2E_PFIELD(MotionRec *) more; u8 pad54[0x7C]; } WeaponMotions;
+typedef struct { float left, len; } BlendTime;
+typedef struct { u8 pad0[0x210]; BlendTime blend; } BlendActor;
+typedef struct {             /* an extra motion slot (0x70 bytes) */
+    u8 pad0[0x44];
+    SW2E_PFIELD(BlendActor *) actor;
+    u8 pad48[4];
+    Bits8 on;                /* +0x4C */
+    u8 pad4D[0x13];
+    SW2E_PFIELD(MotionRec *) rec;    /* +0x60 */
+    float frame;
+    u8 pad68[8];
+} AnimSlot;
+typedef struct {             /* a unit's action state (+0x1E0) */
+    u8 pad0[0x30];
+    SW2E_PFIELD(ActRec *) act;       /* +0x30 */
+    u32 w34;
+    SW2E_PFIELD(ActRec *) queued;    /* +0x38 */
+    float frame;
+    int loops;               /* +0x40 */
+    u8 pad44[0x10];
+    float speed;             /* +0x54 */
+    u32 w58;
+    float time;              /* +0x5C */
+    u8 pad60[0x10];
+    SW2E_PFIELD(ActRec *) extra;     /* +0x70 */
+    float extra_frame;
+    u8 pad78[0x18];
+    ps2ptr w90, w94, w98;    /* +0x90 the unit held */
+    Bits8 bits;              /* +0x9C */
+    u8 pad9D[3];
+    ps2ptr other;            /* +0xA0 the unit it struggles with */
+    u8 padA4[0xC];
+} UnitAct;
+typedef struct {
+    u8 pad0[0x110];
+    SW2E_PFIELD(UnitDesc *) desc;
+    u32 w114;
+    int state;               /* +0x118 */
+    SW2E_PFIELD(BlendActor *) actor; /* +0x11C */
+    u8 pad120[0x2E];
+    u8 player;               /* +0x14E */
+    u8 pad14F[0xA];
+    u8 presses;              /* +0x159 */
+    u8 b15A;
+    u8 pad15B[0x41];
+    Bits8 b19C;
+    u8 pad19D[0x43];
+    UnitAct anim;           /* +0x1E0 (the linked unit +0x288 is its +0xA8) */
+    AnimSlot slot[2];        /* +0x290 */
+} AnimUnit;
+#define ANIM_MOUNT(u) PS2_LOADP(AnimUnit *, (u8 *)(u) + 0x288)
+
+/* The last frame of action `act`: its hit's +6, or its motion's length - 1. */
+static inline int act_last(AnimUnit *u, ActRec *act)
+{
+    ActHit *hit = SW2E_PGET(ActHit *, act->hit);
+    UnitDesc *d;
+    ActRec *a;
+    MotionRec *r;
+
+    if (hit != 0 && (hit->flags & 0x800000))
+        return hit->last;
+    d = SW2E_PGET(UnitDesc *, u->desc);
+    a = &SW2E_PGET(ActRec *, d->acts)[act->id];
+    if (a->flags & 0x40000000)
+        r = &((MotionRec *)g_005BA688)[a->motion];
+    else if (a->flags & 0x80000000)
+        r = &PS2_LOADP(MotionRec *, g_005B50C8[d->weapon])[a->motion];
+    else
+        r = &PS2_LOADP(MotionRec *, g_005B5078[d->weapon])[a->motion];
+    return SW2E_PGET(MotionHead *, r->m)->length - 1;
+}
+
+/* The last frame of action `act`: its hit's +6, or its motion's length - 1. */
+typedef struct {             /* a player's struggle display (0x14 bytes, 0x00732644) */
+    int left, right;         /* the two counts of presses */
+    u8 shown;
+    u8 pad9[2];
+    u8 b, c;                 /* +0xB, +0xC which side is the player's */
+    u8 padD[7];
+} StruggleShow;
+typedef struct { u8 pad0[0x424]; StruggleShow show[2]; } StruggleObj;
+static inline void struggle_show(u8 p, u8 l, u8 r, int b, int c)
+{
+    StruggleShow *e = &((StruggleObj *)g_00732220)->show[p];
+
+    e->shown = 1;
+    e->left = l;
+    e->right = r;
+    e->b = b;
+    e->c = c;
+}
+
+/* 0x001578D0, 0x288 bytes, matching. A struggle between two units (the button presses counted at +0x159):
  * the players' display, and the outcome (*mine / *theirs: 1-4) once one leads by more than 12
  * or the struggle's time is up. Whether it is over. */
-int func_001578D0(Unit *u, int *mine, int *theirs)
+int func_001578D0(Unit *unit, int *mine, int *theirs)
 {
-    u8 *hit;
+    AnimUnit *u = (AnimUnit *)unit;
+    UnitAct *a = &u->anim;
     int end;
-    u8 *m = u + 0x1E0;
 
-    if (PLAYER(u) < 2) {
-        u8 oc = U8(PTR(u, 0x280), 0x159);
+    if (u->player < 2) {
+        u8 oc = ((AnimUnit *)PS2_PTR(a->other))->presses;
 
-        if (func_00157850(u) == 0) {
-            u8 *e = g_00732220 + *(u8 *)(u + 0x14E) * 0x14;
-
-            e[0x42C] = 1;
-            *(u32 *)(e + 0x424) = oc;
-            *(u32 *)(e + 0x428) = U8(u, 0x159);
-            e[0x42F] = 1;
-            e[0x430] = 0;
+        if (func_00157850(unit) != 0) {
+            struggle_show(u->player, u->presses, oc, 0, 1);
         } else {
-            u8 *e = g_00732220 + *(u8 *)(u + 0x14E) * 0x14;
-
-            e[0x42C] = 1;
-            *(u32 *)(e + 0x424) = U8(u, 0x159);
-            *(u32 *)(e + 0x428) = oc;
-            e[0x42F] = 0;
-            e[0x430] = 1;
+            struggle_show(u->player, oc, u->presses, 1, 0);
         }
-        if (U8(u, 0x159) - oc > 0xC) {
+        if (u->presses - oc > 12) {
             *mine = 2;
             *theirs = 4;
-            U32(m, 0x90) = U32(m, 0xA0);
+            a->w90 = a->other;
             return 1;
         }
-        if (U8(u, 0x159) - oc < -0xC) {
+        if (u->presses - oc < -12) {
             *mine = 4;
             *theirs = 1;
             return 1;
         }
     }
-    hit = PTR(ACT(u), 0x14);
-    if (hit != 0 && (U32(hit, 0x28) & 0x800000) != 0)
-        end = hit[6];
-    else
-        end = S32(unit_motion(u), 8) - 1;
-    if (end <= (int)F32(m, 0x3C)) {
-        if (U8(PTR(m, 0xA0), 0x159) < U8(u, 0x159)) {
+    end = act_last(u, SW2E_PGET(ActRec *, u->anim.act));
+    if (end <= (int)a->frame) {
+        u8 own = u->presses, oc = ((AnimUnit *)PS2_PTR(a->other))->presses;
+
+        if (own > oc) {
             *mine = 1;
             *theirs = 3;
-        } else if (U8(u, 0x159) < U8(PTR(m, 0xA0), 0x159)) {
+        } else if (own < oc) {
             *mine = 3;
             *theirs = 1;
         } else {
@@ -2830,12 +2935,12 @@ void func_001595B0(Unit *u)
     }
 }
 
-/* 0x00159650, 0x94 bytes. Collects the hit's flags (+0x12) while within its active frames (+5 to
+/* 0x00159650, 0x94 bytes, matching. Collects the hit's flags (+0x12) while within its active frames (+5 to
  * +6) into +0x148, and always into +0x14A (low six bits cleared). */
 void func_00159650(float t, Unit *u, u8 *hit)
 {
     if (BIT(u, 0x19C, 5) == 0) {
-        if ((hit[5] != 0 || hit[6] != 0) && (float)hit[5] <= t && t <= (float)hit[6])
+        if ((hit[5] != 0 || hit[6] != 0) && !(t < (float)(int)hit[5]) && t <= (float)(int)hit[6])
             U16(u, 0x148) |= U16(hit, 0x12);
         U16(u, 0x14A) |= U16(hit, 0x12);
         U16(u, 0x14A) &= 0xFFC0;
@@ -3349,73 +3454,90 @@ end:
 }
 
 
-/* The action the controls (or the AI) ask for, by the unit's state. */
-static inline u16 unit_pick(Unit *u, int *queue, int late)
+/* Plays the queued action (+0x218) when the hit allows it; whether one was started. */
+static inline int play_next(AnimUnit *u)
 {
-    if (S32(u, 0x118) < 0x3C) {
-        if ((U32(ACT(u), 0x18) & 0x8000000) == 0)
-            return func_00241250(u, queue, late);
-        return func_00242C40(u, (unsigned int *)(queue), late);
+    UnitAct *a = &u->anim;
+    int r = 0;
+
+    if (SW2E_PGET(ActRec *, a->queued) != 0) {
+        ActHit *hit = SW2E_PGET(ActHit *, SW2E_PGET(ActRec *, a->queued)->hit);
+
+        if (hit != 0 && (hit->flags & 0x2000)) {
+            if (a->bits.f3) {
+                func_00156AF0((Unit *)u, SW2E_PGET(ActRec *, a->queued)->id);
+                r = 1;
+            }
+            SW2E_PSET(a->queued, (ActRec *)0);
+        } else {
+            func_00156AF0((Unit *)u, SW2E_PGET(ActRec *, a->queued)->id);
+            SW2E_PSET(a->queued, (ActRec *)0);
+            r = 1;
+        }
     }
-    if (S32(u, 0x118) == 0x3C)
-        return func_002434F0(u);
-    return func_00243C50(u);
+    return r;
 }
 
-/* 0x0015BEA0, 0x3F8 bytes. Takes the next action from the controls: at once without a cancel
+/* The action the controls (or the AI) ask for, by the unit's state. */
+static inline u16 unit_pick(AnimUnit *u, int *queue, int late)
+{
+    if (u->state < 0x3C) {
+        if (SW2E_PGET(ActRec *, u->anim.act)->flags18 & 0x8000000)
+            return func_00242C40((Unit *)u, (unsigned int *)queue, late);
+        return func_00241250((Unit *)u, queue, late);
+    }
+    if (u->state == 0x3C)
+        return func_002434F0((Unit *)u);
+    return func_00243C50((Unit *)u);
+}
+
+/* Starts the action asked for, when it is another one. */
+static inline void pick_now(AnimUnit *u, UnitAct *a)
+{
+    int now;
+    u16 next = unit_pick(u, &now, 0);
+
+    if (SW2E_PGET(ActRec *, a->act)->id != next)
+        func_00156AF0((Unit *)u, next);
+}
+
+/* Starts it or, when it has to wait, queues it. */
+static inline void pick_queue(AnimUnit *u, UnitAct *a, int late)
+{
+    int now;
+    u16 next = unit_pick(u, &now, late);
+
+    if (SW2E_PGET(ActRec *, a->act)->id != next) {
+        if (now != 0)
+            func_00156AF0((Unit *)u, next);
+        else
+            SW2E_PSET(a->queued, &SW2E_PGET(ActRec *, SW2E_PGET(UnitDesc *, u->desc)->acts)[next]);
+    }
+}
+
+/* 0x0015BEA0, 0x3F8 bytes, matching. Takes the next action from the controls: at once without a cancel
  * frame (+0x22 of the hit), else from that frame on (earlier ones queued at +0x218, played when
  * the hit allows: +0x28 bit 0x2000 and the unit's flag 8). */
-void func_0015BEA0(float dt, Unit *u)
+void func_0015BEA0(float dt, Unit *unit)
 {
-    u8 *hit = PTR(ACT(u), 0x14);
-    short cancel;
-    u8 *q;
-    int queue;
-    u16 next;
+    AnimUnit *u = (AnimUnit *)unit;
+    UnitAct *a = &u->anim;
+    ActHit *hit = SW2E_PGET(ActHit *, SW2E_PGET(ActRec *, a->act)->hit);
 
-    if ((s8)U8(u, 0x19C) < 0 && U8(u, 0x15A) != 1)
+    if (u->b19C.f7 && u->b15A != 1)
         return;
-    if (hit == 0 || (cancel = S16(hit, 0x22)) < 1) {
-        next = unit_pick(u, &queue, 0);
-        if (S16(ACT(u), 0) != (short)next)
-            func_00156AF0(u, next);
-        return;
-    }
-    if (U16(hit, 0x1C) & 1) {
-        if ((short)(int)(F32(u, 0x21C) + dt) < cancel)
-            return;
-        next = unit_pick(u, &queue, 0);
-        if (S16(ACT(u), 0) != (short)next)
-            func_00156AF0(u, next);
-        return;
-    }
-    if ((short)(int)(F32(u, 0x21C) + dt) < cancel) {
-        next = unit_pick(u, &queue, 0);
-        if (U16(ACT(u), 0) != next) {
-            if (queue != 0)
-                func_00156AF0(u, next);
-            else
-                PTR_SET(u, 0x218, PTR(DESC(u), 8) + next * 0x20);
+    if (hit != 0 && hit->cancel > 0) {
+        if (hit->w1C & 1) {
+            if ((short)(a->frame + dt) >= hit->cancel)
+                pick_now(u, a);
+        } else if ((short)(a->frame + dt) >= hit->cancel) {
+            pick_queue(u, a, 1);
+            play_next(u);
+        } else {
+            pick_queue(u, a, 0);
         }
     } else {
-        next = unit_pick(u, &queue, 1);
-        if (U16(ACT(u), 0) != next) {
-            if (queue != 0)
-                func_00156AF0(u, next);
-            else
-                PTR_SET(u, 0x218, PTR(DESC(u), 8) + next * 0x20);
-        }
-    }
-    q = PTR(u, 0x218);
-    if (q != 0) {
-        if (PTR(q, 0x14) == 0 || (U32(PTR(q, 0x14), 0x28) & 0x2000) == 0) {
-            func_00156AF0(u, U16(q, 0));
-            PTR_SET(u, 0x218, 0);
-        } else {
-            if (BIT(u, 0x27C, 3))
-                func_00156AF0(u, U16(q, 0));
-            PTR_SET(u, 0x218, 0);
-        }
+        pick_now(u, a);
     }
 }
 
@@ -3706,190 +3828,209 @@ tail:
 
 extern int g_0045CC68[2];                /* (small data) the two extra motion slots: 0, 1 */
 
-/* The last frame of action `act`: its hit's +6, or its motion's length - 1. */
-static inline int act_end(Unit *u, u8 *act)
+/* The same for the current action, its description read first. */
+static inline int act_last2(AnimUnit *u)
 {
-    u8 *hit = PTR(act, 0x14);
-    u8 *d = DESC(u), *a, *r;
+    ActRec *act;
+    UnitDesc *d;
+    ActHit *hit;
+    ActRec *acts;
+    ActRec *a;
+    MotionRec *r;
 
-    if (hit != 0 && (U32(hit, 0x28) & 0x800000))
-        return hit[6];
-    a = PTR(d, 8) + U16(act, 0) * 0x20;
-    if ((U32(a, 0x1C) & 0x40000000) == 0) {
-        if ((U32(a, 0x1C) & 0x80000000) == 0)
-            r = PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (g_005B5078[U8(d, 0x1C)])) + U16(a, 2) * 0x20));
-        else
-            r = PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (g_005B5078[U8(d, 0x1C)] + 0x50)) + U16(a, 2) * 0x20));
-    } else {
-        r = PS2_LOADP(u8 *, (g_005BA688 + U16(a, 2) * 0x20));
-    }
-    return S32(r, 8) - 1;
-}
-
-/* Plays the queued action (+0x218) when the hit allows it; whether one was started. */
-static inline int play_queued(Unit *u)
-{
-    u8 *q = PTR(u, 0x218);
-    int r;
-
-    if (q == 0)
-        return 0;
-    if (PTR(q, 0x14) == 0 || (U32(PTR(q, 0x14), 0x28) & 0x2000) == 0) {
-        func_00156AF0(u, U16(q, 0));
-        PTR_SET(u, 0x218, 0);
-        return 1;
-    }
-    r = (U8(u, 0x27C) & 8) != 0;
-    if (r)
-        func_00156AF0(u, U16(q, 0));
-    PTR_SET(u, 0x218, 0);
-    return r;
+    d = SW2E_PGET(UnitDesc *, u->desc);
+    acts = SW2E_PGET(ActRec *, d->acts);
+    act = SW2E_PGET(ActRec *, u->anim.act);
+    hit = SW2E_PGET(ActHit *, act->hit);
+    if (hit != 0 && (hit->flags & 0x800000))
+        return hit->last;
+    a = &acts[act->id];
+    if (a->flags & 0x40000000)
+        r = &((MotionRec *)g_005BA688)[a->motion];
+    else if (a->flags & 0x80000000)
+        r = &PS2_LOADP(MotionRec *, g_005B50C8[d->weapon])[a->motion];
+    else
+        r = &PS2_LOADP(MotionRec *, g_005B5078[d->weapon])[a->motion];
+    return SW2E_PGET(MotionHead *, r->m)->length - 1;
 }
 
 /* Loops the frame back past `end` (counting the loops at +0x220). */
-static inline void loop_frame(Unit *u, int end, float dt)
+static inline void frame_loop(UnitAct *a, int end, float dt)
 {
-    if ((float)end < F32(u, 0x21C)) {
-        if ((float)end < dt)
-            F32(u, 0x21C) = 0.0f;
+    if ((float)end < a->frame) {
+        if (dt > (float)end)
+            a->frame = 0.0f;
         else
-            F32(u, 0x21C) = F32(u, 0x21C) - (float)(end + 1);
-        S32(u, 0x220) += 1;
+            a->frame = a->frame - (float)(end + 1);
+        a->loops++;
     }
 }
 
-/* 0x0015DE30, 0xA54 bytes. Advances the animation by `dt` (times the speed +0x234): the
+static inline void slot_blend(AnimSlot *s, float dt)
+{
+    BlendTime *b = &SW2E_PGET(BlendActor *, s->actor)->blend;
+
+    b->left -= dt;
+    if (b->left < 0.0001f) {
+        b->left = 0.0f;
+        b->len = 0.0f;
+    }
+}
+
+static inline void slot_step(AnimSlot *s, MotionRec *rec, float dt)
+{
+    int n;
+
+    s->frame += dt;
+    n = SW2E_PGET(MotionHead *, rec->m)->length;
+    if ((float)n <= s->frame)
+        s->frame = (float)(n - 1);
+}
+static inline void slot_step2(AnimSlot *s, MotionHead *h, float dt)
+{
+    s->frame += dt;
+    if ((float)h->length <= s->frame)
+        s->frame = (float)(h->length - 1);
+}
+static inline void slot_step3(AnimSlot *s, int n, float dt)
+{
+    s->frame += dt;
+    if ((float)n <= s->frame)
+        s->frame = (float)(n - 1);
+}
+
+/* 0x0015DE30, 0xA54 bytes, matching. Advances the animation by `dt` (times the speed +0x234): the
  * transition first; then the frame, and at the end the next action (+4: a random idle among
  * three when mounted, the queued action, or a loop; actions with flag 0x40 loop four times); the
  * extra motion slots; the extra action (+0x250) and its chain; a rider's frame following its
  * mount (action 0x58). */
-void func_0015DE30(float dt, Unit *u)
+void func_0015DE30(float dt, Unit *unit)
 {
-    u8 *act = ACT(u);
-    float *tr = PTR(u, 0x11C) == 0 ? 0 : &F32(PTR(u, 0x11C), 0x210);
-    int blending = tr != 0 && tr[1] > 0.0f;
-    int done = 0;
+    AnimUnit *u = (AnimUnit *)unit;
+    UnitAct *a = &u->anim;
+    ActRec *act = SW2E_PGET(ActRec *, u->anim.act);
+    BlendTime *tr = 0;
+    int blending, done = 0, end;
 
-    dt = dt * F32(u, 0x234);
+    dt = dt * u->anim.speed;
+    if (SW2E_PGET(BlendActor *, u->actor) != 0)
+        tr = &SW2E_PGET(BlendActor *, u->actor)->blend;
+    if (tr != 0 && tr->len > 0.0f)
+        blending = 1;
+    else
+        blending = 0;
     if (blending) {
-        float v = tr[0];
-
-        tr[0] = v - dt;
-        if (v - dt < 0.0001f) {
-            tr[0] = 0.0f;
-            tr[1] = 0.0f;
-            BIT(u, 0x27C, 5) = 0;
+        tr->left -= dt;
+        if (tr->left < 0.0001f) {
+            tr->left = 0.0f;
+            tr->len = 0.0f;
+            a->bits.f5 = 0;
         }
-        if (S16(ACT(u), 0xA) != -1 && BIT(u, 0x2DC, 2)) {
-            u8 *b = PTR(u, 0x2D4);
+        if (SW2E_PGET(ActRec *, a->act)->slot0 != 0xFFFF) {
+            AnimSlot *s = &u->slot[0];
 
-            F32(b, 0x210) = F32(b, 0x210) - dt;
-            if (F32(b, 0x210) < 0.0001f) {
-                F32(b, 0x210) = 0.0f;
-                F32(b, 0x214) = 0.0f;
-            }
+            if (s->on.f2)
+                slot_blend(s, dt);
         }
-        if (S16(ACT(u), 8) != -1 && BIT(u, 0x34C, 2)) {
-            u8 *b = PTR(u, 0x344);
+        if (SW2E_PGET(ActRec *, a->act)->slot1 != 0xFFFF) {
+            AnimSlot *s = &u->slot[1];
 
-            F32(b, 0x210) = F32(b, 0x210) - dt;
-            if (F32(b, 0x210) < 0.0001f) {
-                F32(b, 0x210) = 0.0f;
-                F32(b, 0x214) = 0.0f;
-            }
+            if (s->on.f2)
+                slot_blend(s, dt);
         }
     }
-    if (!blending || BIT(u, 0x27C, 5)) {
-        int end = act_end(u, ACT(u));
+    if (!blending || a->bits.f5) {
+        end = act_last(u, SW2E_PGET(ActRec *, u->anim.act));
+        a->frame += dt;
+        if (act->flags & 0x40) {
+            if (a->loops >= 4) {
+                func_00156AF0(unit, act->next);
+                done = 1;
+            } else {
+                frame_loop(a, end, dt);
+            }
+        } else if (u->state == 0x3C && act->next == 0) {
+            if ((float)end < a->frame) {
+                a->frame = (float)end;
+                if (!play_next(u)) {
+                    u32 r = (RANDOM() & 0xFFFF) % 100;
 
-        F32(u, 0x21C) = F32(u, 0x21C) + dt;
-        if ((U32(act, 0x1C) & 0x40) == 0) {
-            short next = S16(act, 4);
-
-            if (S32(u, 0x118) == 0x3C && next == 0) {
-                if ((float)end < F32(u, 0x21C)) {
-                    F32(u, 0x21C) = (float)end;
-                    if (!play_queued(u)) {
-                        u32 r = RANDOM() % 100;
-
-                        func_00156AF0(u, r < 0x32 ? 0 : r < 0x4B ? 1 : 2);
-                    }
-                    done = 1;
+                    if (r < 50)
+                        func_00156AF0(unit, 0);
+                    else if (r < 75)
+                        func_00156AF0(unit, 1);
+                    else
+                        func_00156AF0(unit, 2);
                 }
-            } else if (next == -1 || S16(act, 0) == next) {
-                if (next == -1) {
-                    if ((float)end < F32(u, 0x21C))
-                        F32(u, 0x21C) = (float)end;
-                } else {
-                    loop_frame(u, end, dt);
-                }
-            } else if ((float)end < F32(u, 0x21C)) {
-                F32(u, 0x21C) = (float)end;
-                if (!play_queued(u))
-                    func_00156AF0(u, next);
                 done = 1;
             }
-        } else if (S32(u, 0x220) < 4) {
-            loop_frame(u, end, dt);
+        } else if (act->next != 0xFFFF && act->id != act->next) {
+            if ((float)end < a->frame) {
+                a->frame = (float)end;
+                if (!play_next(u))
+                    func_00156AF0(unit, act->next);
+                done = 1;
+            }
+        } else if (act->next != 0xFFFF) {
+            frame_loop(a, end, dt);
         } else {
-            func_00156AF0(u, S16(act, 4));
-            done = 1;
+            if ((float)end < a->frame)
+                a->frame = (float)end;
         }
         if (!done) {
             u32 k;
 
             for (k = 0; k < 2; k++) {
-                u8 *s = u + g_0045CC68[k] * 0x70;
+                AnimSlot *s = &u->slot[g_0045CC68[k]];
+                MotionRec *rec;
 
-                if (BIT(s, 0x2DC, 2) && PTR(s, 0x2F0) != 0) {
-                    int n = S32(PS2_LOADP(u8 *, PTR(s, 0x2F0)), 8);
-
-                    F32(s, 0x2F4) = F32(s, 0x2F4) + dt;
-                    if ((float)n <= F32(s, 0x2F4))
-                        F32(s, 0x2F4) = (float)(n - 1);
+                if (s->on.f2 && (rec = SW2E_PGET(MotionRec *, s->rec)) != 0) {
+                    int n = SW2E_PGET(MotionHead *, rec->m)->length;
+                    s->frame += dt;
+                    if ((float)n <= s->frame)
+                        s->frame = (float)(n - 1);
                 }
             }
         }
     }
-    if (!blending && BIT(u, 0x27C, 5) == 0 && PTR(u, 0x250) != 0) {
-        u8 *b = PTR(u, 0x250);
-        int end = act_end(u, b);
-        u16 nx;
-
-        F32(u, 0x254) = F32(u, 0x254) + dt;
-        nx = U16(PTR(u, 0x250), 4);
-        if (nx == 0xFFFF || U16(PTR(u, 0x250), 0) == nx) {
-            if ((float)end <= F32(u, 0x254))
-                F32(u, 0x254) = (float)end;
-        } else if ((float)end <= F32(u, 0x254)) {
-            PTR_SET(u, 0x250, PTR(DESC(u), 8) + nx * 0x20);
-            F32(u, 0x254) = 0.0f;
-            if (U32(PTR(u, 0x250), 0x1C) & 0x10000000)
-                PTR_SET(u, 0x250, 0);
-            if (PTR(u, 0x11C) != 0) {
-                func_00156070(u);
-                BIT(u, 0x27C, 5) = 1;
+    if (!blending && !a->bits.f5 && SW2E_PGET(ActRec *, a->extra) != 0) {
+        end = act_last(u, SW2E_PGET(ActRec *, a->extra));
+        a->extra_frame += dt;
+        if (SW2E_PGET(ActRec *, a->extra)->next != 0xFFFF
+            && SW2E_PGET(ActRec *, a->extra)->id != SW2E_PGET(ActRec *, a->extra)->next) {
+            if ((float)end <= a->extra_frame) {
+                SW2E_PSET(a->extra, &SW2E_PGET(ActRec *, SW2E_PGET(UnitDesc *, u->desc)->acts)[SW2E_PGET(ActRec *, a->extra)->next]);
+                a->extra_frame = 0.0f;
+                if (SW2E_PGET(ActRec *, a->extra)->flags & 0x10000000)
+                    SW2E_PSET(a->extra, (ActRec *)0);
+                if (SW2E_PGET(BlendActor *, u->actor) != 0) {
+                    func_00156070(unit);
+                    a->bits.f5 = 1;
+                }
             }
+        } else if ((float)end <= a->extra_frame) {
+            a->extra_frame = (float)end;
         }
-        if ((U32(ACT(u), 0x1C) & 0x10000000) == 0) {
-            PTR_SET(u, 0x250, 0);
-            F32(u, 0x254) = 0.0f;
-            if (PTR(u, 0x11C) != 0) {
-                func_00156070(u);
-                BIT(u, 0x27C, 5) = 1;
+        if (!(SW2E_PGET(ActRec *, a->act)->flags & 0x10000000)) {
+            SW2E_PSET(a->extra, (ActRec *)0);
+            a->extra_frame = 0.0f;
+            if (SW2E_PGET(BlendActor *, u->actor) != 0) {
+                func_00156070(unit);
+                a->bits.f5 = 1;
             }
         }
     }
-    if (PLAYER(u) < 2 && S32(u, 0x118) < 0x3C && S16(ACT(u), 0) == 0x58 && PTR(u, 0x11C) != 0
-        && PTR(u, 0x288) != 0
-        && (S16(ACT(PTR(u, 0x288)), 0) == 7 || S16(ACT(PTR(u, 0x288)), 0) == 0x13)) {
-        int end = act_end(u, ACT(u));
-        float f = dt + F32(PTR(u, 0x288), 0x21C);
+    if (u->player < 2 && u->state < 0x3C && SW2E_PGET(ActRec *, a->act)->id == 0x58
+        && SW2E_PGET(BlendActor *, u->actor) != 0 && ANIM_MOUNT(u) != 0) {
+        AnimUnit *mount = ANIM_MOUNT(u);
 
-        F32(u, 0x21C) = f;
-        loop_frame(u, end, dt);
+        if (SW2E_PGET(ActRec *, mount->anim.act)->id == 7 || SW2E_PGET(ActRec *, mount->anim.act)->id == 0x13) {
+            end = act_last2(u);
+            a->frame = dt + mount->anim.frame;
+            frame_loop(a, end, dt);
+        }
     }
-    F32(u, 0x23C) = F32(u, 0x23C) + dt;
+    a->time += dt;
 }
 
 /* 0x0015E890, 0x60 bytes, matching. The text of message `k` (*out: 0x100 + k, 0x1D8 + k from 0x28,

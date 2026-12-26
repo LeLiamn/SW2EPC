@@ -16,7 +16,13 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 typedef unsigned long long u64;
 
+#ifdef SW2E_PC
 extern u64 g_0068F0F0, g_0068F100;       /* the TEX0 values of the texture sets */
+#else   /* not small data in the original */
+extern u64 g_0068F0F0[], g_0068F100[];
+#define g_0068F0F0 (g_0068F0F0[0])
+#define g_0068F100 (g_0068F100[0])
+#endif
 extern u8 g_00732588[][0x1C];            /* per player: the panel's state */
 
 void vu0_sincos(float a, float *s, float *c);   /* VU0 micro subroutine 0x20 */
@@ -153,116 +159,180 @@ void func_0025CD80(u8 *b, int p)
     func_0025A890(p, b, -0x10, 0x10);
 }
 
+#ifdef SW2E_PC
 extern u64 g_004053F0, g_004053F8;       /* the names' font pages */
 extern u16 g_00405418, g_0040541A;
+#else   /* not small data in the original */
+extern u64 g_004053F0[], g_004053F8[];
+#define g_004053F0 (g_004053F0[0])
+#define g_004053F8 (g_004053F8[0])
+extern u16 g_00405418[], g_0040541A[];
+#define g_00405418 (g_00405418[0])
+#define g_0040541A (g_0040541A[0])
+#endif
 extern u8 g_007325A8[0x10];              /* the officer panel's state */
 
 /* The name font's page: the second one unless it is unset (all ones) or the font has a size. */
-static u64 font_page(void)
+static inline u64 font_page(void)
 {
-    if (g_004053F8 == ~0ULL)
+    int n = g_00405418 * g_0040541A;
+
+    if (g_004053F8 == (u64)-1)
         return g_004053F0;
-    if ((u32)g_00405418 * (u32)g_0040541A != 0)
+    if (n != 0)
         return g_004053F0;
     return g_004053F8;
 }
 
-/* A sprite at depth 0xFFFE (the officer panel): corners cleared after (placed each frame). */
-static void panel_sprite(u8 *b, u32 o, int clut, u64 uv0, u64 uv1, u32 x0, int y0, u32 x1, int y1)
-{
-    func_001057F0(b + o, func_00106C90(g_0068F0F0, clut), 0);
-    P64(o + 0x20) = GREY;
-    P64(o + 0x28) = uv0;
-    P64(o + 0x38) = uv1;
-    P64(o + 0x30) = (u64)(u32)(y0 / LINE_STEP + 0x8000) << 16 | 0xFFFE00000000ULL | x0;
-    P64(o + 0x40) = (u64)(u32)(y1 / LINE_STEP + 0x8000) << 16 | 0xFFFE00000000ULL | x1;
-}
+typedef struct {             /* a sprite's packet (0x50 bytes) */
+    u64 head[4];
+    u64 rgba, uv0, xyz0, uv1, xyz1, end;
+} PanelSprite;
+typedef struct {             /* the officer panel's packets */
+    PanelSprite bar[2];      /* +0 */
+    PanelSprite name2[10];   /* +0xA0 */
+    PanelSprite name[16];    /* +0x3C0 */
+    PanelSprite frame2, mark2, mark1;            /* +0x8C0, +0x910, +0x960 */
+    PanelSprite part0, part1, part2, back;       /* +0x9B0, +0xA00, +0xA50, +0xAA0 */
+} OfficerPanel;
+typedef struct { u16 h[7]; u8 b[2]; } PanelState;
 
-/* 0x002622C0, 0x80C bytes. Builds the officer panel's packets in `b` (state at 0x007325A8
+/* A screen corner of the panel at depth 0xFFFE (x 12.4, y in lines x 16). */
+#define PANEL_XYZ(x, y) ((long long)(x) | DEPTH_P | (long long)((y) / LINE_STEP + 0x7FFF + 1) << 16)
+#define DEPTH_P (0xFFFELL << 32)
+
+/* A sprite at depth 0xFFFE (the officer panel), at packet `s`. */
+#define PANEL_SPRITE(clut, uv0_, uv1_, x0, y0, x1, y1) \
+    func_001057F0((u8 *)s, func_00106C90(g_0068F0F0, clut), 0); \
+    s->rgba = GREY; \
+    s->uv0 = uv0_; \
+    s->uv1 = uv1_; \
+    s->xyz0 = PANEL_XYZ(x0, y0); \
+    s->xyz1 = PANEL_XYZ(x1, y1)
+
+/* Its corners cleared (placed each frame). */
+#define PANEL_HIDE() \
+    s->xyz0 = 0; \
+    s->xyz1 = 0
+
+/* 0x002622C0, 0x80C bytes, matching. Builds the officer panel's packets in `b` (state at 0x007325A8
  * cleared; its portrait frame `face` set up by 0x001A9450 / 0x001AA2B0): frame, gauge parts,
  * tinted marks, then 16 + 10 name letters on the font page (corners cleared). */
 void func_002622C0(u8 *b, u8 *face)
 {
+    OfficerPanel *p = (OfficerPanel *)b;
+    PanelState *st = (PanelState *)g_007325A8;
+    PanelSprite *s;
     int i;
 
-    for (i = 0; i < 0x10; i++)
-        g_007325A8[i] = 0;
-    panel_sprite(b, 0xAA0, 0x3F3D, 0x7081B08, 0xA081E88, 0x7110, -0xC70, 0x7490, -0x8F0);
-    P64(0xAD0) = 0;
-    P64(0xAE0) = 0;
-    func_001A9450(face, 0x13, 0x14, 0, 0x2D, 0x32, 0x80, 0, 0);   /* (9th: not set by the original) */
+    st->h[0] = 0;
+    st->h[1] = 0;
+    st->h[2] = 0;
+    st->h[3] = 0;
+    st->h[4] = 0;
+    st->h[6] = 0;
+    st->h[5] = 0;
+    st->b[0] = 0;
+    st->b[1] = 0;
+    s = &p->back;
+    PANEL_SPRITE(0x3F3D, 0x7081B08, 0xA081E88, 0x7110, -0xC70, 0x7490, -0x8F0);
+    PANEL_HIDE();
+    func_001A9450(face, 0x13, 0x14, 0, 0x2D, 0x32, 0x80, 0, 1);
     func_001AA2B0(face);
-    panel_sprite(b, 0x9B0, 0x3EF5, 0x9880388, 0xA4804F8, 0x72D0, -0xBD0, 0x7450, -0xAF0);
-    P64(0x9E0) = 0;
-    P64(0x9F0) = 0;
-    panel_sprite(b, 0xA00, 0x3EF5, 0x9880508, 0xA480588, 0x7450, -0xBD0, 0x74D0, -0xAF0);
-    P64(0xA30) = 0;
-    P64(0xA40) = 0;
-    panel_sprite(b, 0xA50, 0x3EF5, 0x9880588, 0xA480788, 0x7450, -0xBD0, 0x7650, -0xAF0);
-    P64(0xA80) = 0;
-    P64(0xA90) = 0;
-    panel_sprite(b, 0x8C0, 0x3F2A, 0xB080888, 0xB6808E8, 0x7430, -0xBA0, 0x74B0, -0xB20);
-    P64(0x8F0) = 0;
-    P64(0x900) = 0;
-    panel_sprite(b, 0x960, 0x3F29, 0xB080808, 0xB680878, 0x7430, -0xBA0, 0x74B0, -0xB20);
-    P64(0x980) = 0x3F8000004E4E49C0ULL;
-    P64(0x990) = 0;
-    P64(0x9A0) = 0;
-    panel_sprite(b, 0x910, 0x3F29, 0xB080808, 0xB680868, 0x7430, -0xBA0, 0x74B0, -0xB20);
-    P64(0x930) = 0x3F800000284E49C0ULL;
-    P64(0x940) = 0;
-    P64(0x950) = 0;
-    func_001057F0(b, func_00106C90(g_0068F0F0, 0x3F3F), 0);
-    P64(0x30) = 0;
-    P64(0x40) = 0;
-    func_001057F0(b + 0x50, func_00106C90(g_0068F0F0, 0x3F3F), 0);
-    P64(0x80) = 0;
-    P64(0x90) = 0;
-    for (i = 0; i < 0x10; i++) {
-        u32 o = 0x3C0 + i * 0x50;
-
-        func_001057F0(b + o, font_page(), 1);
-        P64(o + 0x20) = GREY;
-        P64(o + 0x30) = 0;
-        P64(o + 0x40) = 0;
+    s = &p->part0;
+    PANEL_SPRITE(0x3EF5, 0x9880388, 0xA4804F8, 0x72D0, -0xBD0, 0x7450, -0xAF0);
+    PANEL_HIDE();
+    s = &p->part1;
+    PANEL_SPRITE(0x3EF5, 0x9880508, 0xA480588, 0x7450, -0xBD0, 0x74D0, -0xAF0);
+    PANEL_HIDE();
+    s = &p->part2;
+    PANEL_SPRITE(0x3EF5, 0x9880588, 0xA480788, 0x7450, -0xBD0, 0x7650, -0xAF0);
+    PANEL_HIDE();
+    s = &p->frame2;
+    PANEL_SPRITE(0x3F2A, 0xB080888, 0xB6808E8, 0x7430, -0xBA0, 0x74B0, -0xB20);
+    PANEL_HIDE();
+    s = &p->mark1;
+    PANEL_SPRITE(0x3F29, 0xB080808, 0xB680878, 0x7430, -0xBA0, 0x74B0, -0xB20);
+    s->rgba = 0x3F8000004E4E49C0ULL;
+    PANEL_HIDE();
+    s = &p->mark2;
+    PANEL_SPRITE(0x3F29, 0xB080808, 0xB680868, 0x7430, -0xBA0, 0x74B0, -0xB20);
+    s->rgba = 0x3F800000284E49C0ULL;
+    PANEL_HIDE();
+    s = &p->bar[0];
+    func_001057F0((u8 *)s, func_00106C90(g_0068F0F0, 0x3F3F), 0);
+    PANEL_HIDE();
+    s = &p->bar[1];
+    func_001057F0((u8 *)s, func_00106C90(g_0068F0F0, 0x3F3F), 0);
+    PANEL_HIDE();
+    for (i = 0; i < 16; i++) {
+        s = &p->name[i];
+        func_001057F0((u8 *)s, font_page(), 1);
+        s->rgba = GREY;
+        PANEL_HIDE();
     }
     for (i = 0; i < 10; i++) {
-        u32 o = 0xA0 + i * 0x50;
-
-        func_001057F0(b + o, font_page(), 1);
-        P64(o + 0x20) = GREY;
-        P64(o + 0x30) = 0;
-        P64(o + 0x40) = 0;
+        s = &p->name2[i];
+        func_001057F0((u8 *)s, font_page(), 1);
+        s->rgba = GREY;
+        PANEL_HIDE();
     }
 }
 
-/* 0x0024B790, 0x1A4 bytes. Builds a floating name tag's packets in `b`: a register header (a
+typedef struct {             /* a quad's packet (0x60 bytes) */
+    u64 head[3];
+    struct { u64 rgba, xyz; } v[4];
+    u64 end;
+} NameQuad;
+typedef struct {             /* a floating name tag's packets */
+    u64 head[2];
+    u64 reg[2];
+    NameQuad quad;           /* +0x20 */
+    PanelSprite frame;       /* +0x80 */
+    PanelSprite name[16];    /* +0xD0 */
+} NameTag;
+
+/* 0x0024B790, 0x1A4 bytes, matching. Builds a floating name tag's packets in `b`: a register header (a
  * scissor-like value 0x00DF000001FF0000), a dark quad (four vertices, corners cleared), its frame
  * sprite and 16 letters on the font page. */
 void func_0024B790(u8 *b)
 {
+    NameTag *t = (NameTag *)b;
+    NameQuad *q;
+    PanelSprite *s;
     int i;
 
     func_001050B0(b);
-    P64(0x10) = 0x00DF000001FF0000ULL;
-    P64(0x18) = 0x41;
-    func_001055E0(b + 0x20);
-    for (i = 0; i < 4; i++)
-        P64(0x38 + i * 0x10) = 0x3F80000040080808ULL;
-    for (i = 0; i < 4; i++)
-        P64(0x40 + i * 0x10) = 0;
-    func_001057F0(b + 0x80, func_00106C90(g_0068F0F0, 0x3F24), 1);
-    P64(0xA8) = 0x3F3000003F000000ULL;
-    P64(0xB8) = 0x3F4000003F038000ULL;
-    P64(0xB0) = 0;
-    P64(0xC0) = 0;
-    for (i = 0; i < 0x10; i++) {
-        u32 o = 0xD0 + i * 0x50;
+    t->reg[0] = 0x00DF000001FF0000ULL;
+    t->reg[1] = 0x41;
+    q = &t->quad;
+    func_001055E0((u8 *)q);
+    q->v[0].rgba = 0x3F80000040080808ULL;
+    q->v[1].rgba = 0x3F80000040080808ULL;
+    q->v[2].rgba = 0x3F80000040080808ULL;
+    q->v[3].rgba = 0x3F80000040080808ULL;
+    q->v[0].xyz = 0;
+    q->v[1].xyz = 0;
+    q->v[2].xyz = 0;
+    q->v[3].xyz = 0;
+    s = &t->frame;
+    func_001057F0((u8 *)s, func_00106C90(g_0068F0F0, 0x3F24), 1);
+    {
+        float u, v;
 
-        func_001057F0(b + o, font_page(), 1);
-        P64(o + 0x20) = GREY;
-        P64(o + 0x30) = 0;
-        P64(o + 0x40) = 0;
+        u = 0.5f;
+        v = 0.6875f;
+        s->uv0 = (u64)*(u32 *)&u | (u64)*(u32 *)&v << 32;
+        u = 0.513671875f;
+        v = 0.75f;
+        s->uv1 = (u64)*(u32 *)&u | (u64)*(u32 *)&v << 32;
+    }
+    PANEL_HIDE();
+    for (i = 0; i < 0x10; i++) {
+        s = &t->name[i];
+        func_001057F0((u8 *)s, font_page(), 1);
+        s->rgba = GREY;
+        PANEL_HIDE();
     }
 }
 
@@ -435,28 +505,38 @@ void func_00263AD0(int p)
     }
 }
 
+/* A quad's first and last texture corners set and its four vertices cleared. */
+#define QUAD_RESET(o) { \
+    u8 *b = HUD_PART(o); \
+    P64(0x28) = 0x80C88; \
+    P64(0x58) = 0x3080F08; \
+    P64(0x30) = 0; \
+    P64(0x40) = 0; \
+    P64(0x50) = 0; \
+    P64(0x60) = 0; \
+}
+
 /* 0x00264840, 0x174 bytes. Resets player `p`'s message gauges (state +0 / +8 / +0x14 / +0x17)
  * in both frames' buffers: their quads and marks cleared, then the second set (0x00263AD0). */
 void func_00264840(int p)
 {
-    u8 *s = g_007325F8[p];
-    int j, i;
+    u8 *s = (u8 *)g_00732220 + p * 0x2C + 0x3D8;
+    int o, j, i;
+    Hud *hud = (Hud *)g_00732220;
+    int k, l, m;
 
     s[0x14] = 0;
     *(u32 *)s = 0;
     *(u32 *)(s + 8) = 0;
     s[0x17] = 0;
+    o = p * 0x1380;
     for (j = 0; j < 2; j++) {
-        u8 *b = (u8 *)PS2_PTR(g_00732500[j] + p * 0x1380);
-
-        P64(0x1AF30) = 0;
-        P64(0x1AF40) = 0;
-        for (i = 0; i < 5; i++) {
-            quad_reset(b, 0x1AF78 + i * 0x70, 4);
-            quad_reset(b, 0x1B1A8 + i * 0xE0, 4);
-            quad_reset(b, 0x1B218 + i * 0xE0, 4);
-            P64(0x1B610 + i * 0x50) = 0;
-            P64(0x1B620 + i * 0x50) = 0;
+        SPRITE_HIDE(0x1AF00);
+        for (i = 0, k = 0, l = 0, m = 0; i < 5; i++, k += 0x70, l += 0xE0, m += 0x50) {
+            QUAD_RESET(k + 0x1AF50);
+            QUAD_RESET(l + 0x1B180);
+            QUAD_RESET(l + 0x1B1F0);
+            SPRITE_HIDE(m + 0x1B5E0);
         }
     }
     func_00263AD0(p);

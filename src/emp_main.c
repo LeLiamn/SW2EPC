@@ -2756,29 +2756,29 @@ void func_00302360(int *out, u32 i, int k, int a, int b)
 }
 #pragma pop
 
-/* 0x00302630, 0x2CC bytes. The enemy officer (of an attackable neighbour's regions near force
- * `f`'s home, the most soldiers) force `f` would try to win over, while it has no envoy yet,
- * by chance from func_00308BF0; -1 for none. */
 static inline int officer_ok2(int o)
 {
     return o >= 0 && o < 0x19F;
 }
 
-int func_00302630(int f)
+/* 0x00302630, 0x2CC bytes, matching. The enemy officer (of an attackable neighbour's regions near force
+ * `f`'s home, the most soldiers) force `f` would try to win over, while it has no envoy yet,
+ * by chance from func_00308BF0; -1 for none. */
+int func_00302630(volatile int f)
 {
     int l[28];
     int reg[28];
     int best;
-    int v;
-    int z;
     int n;
-    int pct;
-    int c;
     int y;
+    int c;
+    int z;
     int x;
+    int pct;
     int m;
     int top;
     int player;
+    int v;
     int plan;
     u32 *o;
 
@@ -2804,7 +2804,7 @@ int func_00302630(int f)
                 continue;
             c = func_002F7D90(0, (int (*)(u32, int, int))func_002F8070, reg[y], 0, 1, 0);
             o = func_002F7B10();
-            for (z = 0; z < c; z++, o++) {
+            for (z = 0; z < c; o++, z++) {
                 if ((v = func_002F3770(*o)) != 0
                     && (!officer_ok2(best) || v > top || (v == top && func_0030CB50(0x32) != 0))) {
                     best = *o;

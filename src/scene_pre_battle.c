@@ -1242,13 +1242,13 @@ int func_002228A0(u8 *unit)
         }                                                               \
     } while (0)
 
-/* 0x00222910, 0x474 bytes. Page 3, choosing a unit: the list of one side's units (Left / Right
+/* 0x00222910, 0x474 bytes, matching. Page 3, choosing a unit: the list of one side's units (Left / Right
  * switch side), the cursor (func_002C5220, 11 shown), L1 / R1 the view; OK on an orderable unit of
  * an Empire battle opens its target list. The camera follows the unit. */
 void func_00222910(int pad)
 {
     u8 *a = (void *)&g_007496F0;     /* unit counts, then the units at +0x180 */
-    u8 *s = (void *)&g_00749B10;
+    u8 *s = (u8 *)g_007496F0 + 0x420;
     int port = pad;
     int pressed, repeat;
     int count, shown;
@@ -1261,12 +1261,12 @@ void func_00222910(int pad)
         port = 1;
     pressed = PAD_PRESSED_R(port);
     repeat = PAD_REPEAT_R(port);
-    moved = 0;
     {
         int side = s[0];
 
         count = ((int *)a)[side];
         shown = count < 11 ? count : 11;
+        moved = 0;
         unit = PS2_LOADP(u8 *, (u8 *)((u32 (*)[0x1E])(a + 0x180))[side] + s[1] * 4);
     }
     s[3] = 0;                        /* P3_MOVED */

@@ -448,62 +448,118 @@ void func_0027D2C0(u8 *s)
     }
 }
 
-/* 0x0027D6B0, 0x2B0 bytes. Stage unit `u` takes action `how` (0/2 open, 1/3 shut) of its map
+extern int g_0045D55C;                          /* (small data) the set of object classes (bits) */
+extern int g_0045D540;                          /* (small data) the objects (3 bytes each) */
+extern u8 g_0043FE40[][0x30];                   /* the object kinds */
+
+/* Whether two bit masks share a bit. */
+static inline int bits_both(int a, int b)
+{
+    return (a & b) != 0;
+}
+
+/* Whether bit `c` of the set `s` is on (class 0 never is). */
+static inline int in_class_set(int c)
+{
+    u8 *s = (u8 *)PS2_PTR(g_0045D55C);
+
+    u32 b;
+
+    if (c == 0)
+        return 0;
+    b = s[(u32)c >> 3];
+    return bits_both(1 << c % 8, b);
+}
+
+extern int g_00669DB8[];                        /* the game mode */
+typedef struct { u8 kind, turn, b2; } ObjClass;  /* a map object of the class table */
+typedef struct { u8 pad0[0x10]; u32 flags; u8 pad14[8]; u32 apply; u8 pad20[0x10]; } KindRow;
+
+/* Whether the class's object stands the other way round (in game mode 2: with any turn). */
+static inline int obj_turned(ObjClass *o)
+{
+    int turn = o->turn;
+
+    if (g_00669DB8[0] == 2)
+        return turn != 0;
+    return turn == 1;
+}
+
+/* The door action for a map object that stands the other way round. */
+static inline u8 door_swap(u8 how)
+{
+    switch (how) {
+    case 0:
+        return 1;
+    case 2:
+        return 3;
+    case 1:
+        return 0;
+    case 3:
+        return 2;
+    }
+    return how;
+}
+
+/* Whether a door action opens (0 / 2). */
+static inline int door_opens(u8 how)
+{
+    switch (how) {
+    case 0:
+    case 2:
+        return 1;
+    case 1:
+    case 3:
+        return 0;
+    }
+    return 0;
+}
+
+/* 0x0027D6B0, 0x2B0 bytes, matching. Stage unit `u` takes action `how` (0/2 open, 1/3 shut) of its map
  * object, if its object is in the set at g_0045D55C and its kind's apply handler
  * (table 0x0043FE40 +0x1C) agrees; reversed objects (byte 1: 1, or any in game mode 2) swap
  * 0<->1 and 2<->3 for that handler. Kind 0 (gates) sets its door boxes (0x001F5570), the others
  * their flags 2/4 (+0x69); kinds with flag 1 also flag 8. 1 when done. */
 int func_0027D6B0(u8 *u, int how)
 {
-    u32 c = func_001FF100(*(u16 *)(u + 0x54), 10) & 0xFF;
-    u8 *set = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D55C));
-    u8 *o, *t;
-    char h = (char)how, a;
-    int rev, open;
-    u32 f, fn;
+    u8 c = func_001FF100(*(u16 *)(u + 0x54), 10);
 
-    if (c == 0 || (1 << (c & 7) & set[c >> 3]) == 0)
-        return 0;
-    o = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D540)) + c * 3;
-    if (*(int *)PS2_PTR(0x00669DB8) == 2)
-        rev = o[1] != 0;
-    else
-        rev = o[1] == 1;
-    a = h;
-    if (rev) {
-        if (h == 3)
-            a = 2;
-        else if (h == 1)
-            a = 0;
-        else if (h == 2)
-            a = 3;
-        else if (h == 0)
-            a = 1;
-    }
-    t = (u8 *)PS2_PTR(0x0043FE40) + o[0] * 0x30;
-    fn = *(u32 *)(t + 0x1C);
-    if (fn != 0 && ((int (*)(u8 *, int))PS2_FUNC(fn))(u, a) == 0)
-        return 0;
-    open = !(h == 3 || h == 1) && (h == 2 || h == 0);
-    if (open) {
-        if (o[0] == 0)
-            func_001F5570(u, 1);
+    if (in_class_set(c)) {
+        ObjClass *o = &((ObjClass *)PS2_PTR(g_0045D540))[c];
+        u8 kind = o->kind;
+        KindRow *t;
+        int a;
+
+        if (obj_turned(o))
+            a = door_swap(how);
         else
-            u[0x69] |= 6;
-        f = *(u32 *)(t + 0x10);
-        if ((f & 1) != 0)
-            u[0x69] |= 8;
-    } else {
-        if (o[0] == 0)
-            func_001F5570(u, 0);
-        else
-            u[0x69] &= 0xF9;
-        f = *(u32 *)(t + 0x10);
-        if ((f & 1) != 0)
-            u[0x69] &= 0xF7;
+            a = how & 0xFF;
+        t = &((KindRow *)g_0043FE40)[kind];
+        if (t->apply == 0 || ((int (*)(u8 *, int))PS2_FUNC(t->apply))(u, a) != 0) {
+            if (door_opens(how)) {
+                if (kind == 0)
+                    func_001F5570(u, 1);
+                else
+                    u[0x69] |= 6;
+                if (t->flags & 1)
+                    u[0x69] |= 8;
+            } else {
+                if (kind == 0)
+                    func_001F5570(u, 0);
+                else
+                    u[0x69] &= 0xF9;
+                if (t->flags & 1)
+                    u[0x69] &= 0xF7;
+            }
+            {
+                int on = u[0x69] & 1;
+
+                func_0027E6E0(u, door_opens(how), !(on != 0));
+            }
+            return 1;
+        }
     }
-    func_0027E6E0(u, open, (u[0x69] & 1) == 0);
-    return 1;
+    return 0;
 }
 
 /* 0x0027DC00, 0x40 bytes, matching. */
@@ -1326,29 +1382,6 @@ int func_00206C70(u8 *s)
         return 0;
 #endif
     return dist2(PS2_LOADP(u8 *, (s + 0x14)), PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 8)) + 0x14))) < r;
-}
-
-extern int g_0045D55C;                          /* (small data) the set of object classes (bits) */
-extern int g_0045D540;                          /* (small data) the objects (3 bytes each) */
-extern u8 g_0043FE40[][0x30];                   /* the object kinds */
-
-/* Whether two bit masks share a bit. */
-static inline int bits_both(int a, int b)
-{
-    return (a & b) != 0;
-}
-
-/* Whether bit `c` of the set `s` is on (class 0 never is). */
-static inline int in_class_set(int c)
-{
-    u8 *s = (u8 *)PS2_PTR(g_0045D55C);
-
-    u32 b;
-
-    if (c == 0)
-        return 0;
-    b = s[(u32)c >> 3];
-    return bits_both(1 << c % 8, b);
 }
 
 /* 0x0027D960, 0x294 bytes, matching. Calls `fn(unit, ctx)` for each stage unit (once each, bits at

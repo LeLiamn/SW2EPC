@@ -1480,7 +1480,7 @@ static inline int box1_open(void)
 #define BOOL_NZ(v) ((int)((v) == 0 ? (void *)0 : (void *)1))   /* (set by branches) */
 #endif
 
-/* 0x0019EFD0, 0x378 bytes. Each frame: (in battle, not paused) the players' study timers and
+/* 0x0019EFD0, 0x378 bytes, matching. Each frame: (in battle, not paused) the players' study timers and
  * their timed boosts (+0xA4 bits 0-4 with times at +0xA8: 1 attack x2, 2 defence x2, 3 musou
  * kept, 4 a flag); the time played; the pending battle flags. */
 typedef struct {             /* a player's settings block (0x48 apart) */
@@ -1534,7 +1534,7 @@ void func_0019EFD0(void)
             mul = (Boost *)(b + 0x98);
             for (k = 0; k < 5; k++) {
                 u32 bit = 1 << k;
-                int s;
+                enum {E0,E1,E2} s;
 
                 if ((bit & ps->bits) == 0)
                     continue;
@@ -1542,7 +1542,7 @@ void func_0019EFD0(void)
                 if (ps->time[k] == 0) {
                     ps->bits &= ~bit;
                 } else {
-                    s = ps->time[k] < 0xFA ? 2 : 1;
+                    if (ps->time[k] < 0xFA) s = E2; else s = E1;
                     if (k == 1) {
                         pi[0x364] = s;
                         mul->a = 2.0f;

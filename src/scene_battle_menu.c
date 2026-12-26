@@ -1409,13 +1409,13 @@ void func_00232E50(u8 **group, int order, int target, int player)
         }                                                               \
     } while (0)
 
-/* 0x00232F20, 0x5A8 bytes. Page 3, choosing a unit: the list of one side's units (Left / Right
+/* 0x00232F20, 0x5A8 bytes, matching. Page 3, choosing a unit: the list of one side's units (Left / Right
  * switch side), the cursor (11 shown), L1 / R1 the view, the extra button follows the group's
  * officer; OK on an orderable unit (not in an Empire battle) opens its orders. */
 void func_00232F20(int player)
 {
     u8 *grid = g_0074B420;              /* per side the count, the cells at +0x180 */
-    u8 *p3 = g_0074B760;
+    u8 *p3 = g_0074B420 + 0x340;        /* page 3's state (0x0074B760) */
     int port;
     int pressed, held;
     int count, shown;
@@ -1427,8 +1427,8 @@ void func_00232F20(int player)
     held = PAD_HELD(port);
     count = ((int *)grid)[p3[0]];
     shown = count < 11 ? count : 11;
-    unit = SW2E_PGET(u8 *, ((CellUnit (*)[30])(grid + 0x180))[p3[0]][p3[1]]);
     moved = 0;
+    unit = SW2E_PGET(u8 *, ((CellUnit (*)[30])(grid + 0x180))[p3[0]][p3[1]]);
     p3[3] = 0;                          /* P3_MOVED */
     if (pressed & BTN_OK) {
         if (g_00669F6C == 1) {
