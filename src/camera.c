@@ -19,6 +19,7 @@
 
 #define SW2E_FILE_CAMERA_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 #include "sw2e_pc.h"
 
@@ -69,7 +70,7 @@ void func_0029DF20(float angle, float m[4][4], float *axis);   /* a rotation abo
 int func_00162C30(int *cam, float *eye, float *target, float *closeness, int free);
 void func_00164440(float a, float b, int *cam);
 
-/* 0x00161490, 0x8C bytes. The point a camera looks at on a unit (its centre; on foot while
+/* 0x00161490, 0x8C bytes, matching. The point a camera looks at on a unit (its centre; on foot while
  * running, at its feet); 0 for a rider whose mount is not set up. */
 /* A 16-byte vector copied as one quadword. */
 #ifdef SW2E_PC
@@ -84,7 +85,7 @@ int func_00161490(float *out, Unit *u)
     u32 f;
     Unit *m;
 
-    *(Q16C *)out = *(Q16C *)(u + 0x90);
+    v4_copy(out, u + 0x90);
     f = U32(ACT(u), 0x18);
     if (f & 0x8000000) {
         m = PTR(u, 0x288);
@@ -124,13 +125,13 @@ void func_00161520(float *out, Unit *u)
     }
 }
 
-/* 0x00161600, 0x44 bytes. That direction's angle. */
+/* 0x00161600, 0x44 bytes, matching. That direction's angle. */
 float func_00161600(Unit *u)
 {
     float v[4];
 
     func_00161520(v, u);
-    return vu0_angle(v[0], v[2]);
+    return f_angle(v[0], v[2]);
 }
 
 /* 0x00161650, 0x138 bytes. The ground under `from` (*ground) and the lowest height the ground

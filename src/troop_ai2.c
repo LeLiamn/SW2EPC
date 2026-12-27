@@ -10,6 +10,7 @@
 
 #define SW2E_FILE_TROOP_AI2_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -174,7 +175,7 @@ void func_00239940(u8 *o)
 
 typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16T;   /* a quadword (lq/sq copies) */
 
-/* 0x00239980, 0x54 bytes. */
+/* 0x00239980, 0x54 bytes, matching. */
 void func_00239980(u8 *o)
 {
     u8 *u;
@@ -182,6 +183,6 @@ void func_00239980(u8 *o)
     SET_STATE(o, 2);
     u = PS2_LOADP(u8 *, (o + 0x14));
     *(int *)(u + 0x13C) = 0;
-    *(Q16T *)(u + 0x1D0) = *(Q16T *)PS2_PTR(0x700000C0);   /* the zero vector (scratchpad) */
+    v4_copy(u + 0x1D0, PS2_PTR(0x700000C0));   /* the zero vector (scratchpad) */
     func_00271A10(PS2_ADDR(o), 0x21);
 }

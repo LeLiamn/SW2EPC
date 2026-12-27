@@ -235,7 +235,8 @@ What makes the compiler produce the game's exact code, learnt so far:
   v = 1;` (`x != 0` comes out reversed).
 - Code after an if/else that both branches reach: check whether a call the C has in one branch
   is shared in the original (several real bugs were of this kind).
-- `lq a2` / `sq a2` 16-byte copies are Sony's inline-asm `sceVu0CopyVector`: not reachable in C.
+- `lq a2` / `sq a2` 16-byte copies are Sony's inline-asm `sceVu0CopyVector`: not reachable in C, use
+  the helpers of `src/sw2e_asm.h` (see "Inline assembly helpers").
 - Confirm every match with `m.sh`: the aligned diff does not show register-only differences.
 
 ### Rules found in the 2026-12-10 pass (25.3 % -> 26.8 %)
@@ -888,6 +889,20 @@ Memory and loops:
 - `#pragma opt_loop_invariants off` around 0x0020CFF0 and 0x0020D260; `#pragma opt_propagation off` keeps a constant
   argument in an s-register across a call.
 - 4-byte extern arrays go through `$gp`; an address inside a bigger table gives `lui/addiu`.
+
+### Inline assembly helpers (`src/sw2e_asm.h`)
+
+The original used Sony's inline assembly for vectors. Those instructions cannot come from C, so
+`src/sw2e_asm.h` holds them for the PS2 build only; the PC branch of each helper is plain C.
+
+- `v4_copy`, `v4_sub`, `v4_add`, `v4_scale`, `m4_unit`, `f_min`, `f_max`, `f_sin`, `f_angle`.
+- `.set noreorder` is required: without it the compiler folds `addiu` into the `lq` / `lqc2` offset, which
+  the original never does.
+- The copy helper takes the source first (`v4_copy` is a macro that swaps the arguments): the order of the
+  arguments decides the registers. The arithmetic helpers take the destination first.
+- A midpoint or an interpolation is three helpers in a row (sub, scale, add) on the destination.
+- `max.s` / `min.s` keep the operand order: `f_max(1.0f, x)` and `f_max(x, 1.0f)` differ.
+- Pass `node + 0x30` at the call, not through a variable set earlier.
 
 ## Status
 

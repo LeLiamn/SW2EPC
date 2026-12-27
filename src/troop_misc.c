@@ -10,6 +10,7 @@
 
 #define SW2E_FILE_TROOP_MISC_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -1475,20 +1476,20 @@ int func_001F2AF0(void)
     return r;
 }
 
-/* 0x001F2B70, 0x3C bytes. */
+/* 0x001F2B70, 0x3C bytes, matching. */
 float func_001F2B70(u8 *u)
 {
     float a = func_002E38D0((float *)u), b = func_00209E00((float *)(u));
 
-    return a < b ? a : b;    /* min.s */
+    return f_min(a, b);
 }
 
-/* 0x001F2BB0, 0x3C bytes. */
+/* 0x001F2BB0, 0x3C bytes, matching. */
 float func_001F2BB0(u8 *u)
 {
     float a = func_002E38D0((float *)u), b = func_0020A2F0(PS2_ADDR(u));
 
-    return a < b ? a : b;    /* min.s */
+    return f_min(a, b);
 }
 
 /* 0x0029DEF0, 0x30 bytes, matching. The ground's height under `pos`: with the stage units' tops (`top`

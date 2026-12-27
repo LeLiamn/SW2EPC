@@ -19,6 +19,7 @@
 
 #define SW2E_FILE_OBJ_BREAKUP_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -49,36 +50,24 @@ void func_002DED90(u8 *obj, int k);
 
 #define BODY_SIZE 0x130                  /* a rigid body object of rigid_body.c */
 
-static void vcopy(float *d, const float *s)
+static inline void vcopy(float *d, const float *s)
 {
-    int i;
-
-    for (i = 0; i < 4; i++)
-        d[i] = s[i];
+    v4_copy(d, s);
 }
 
-static void vadd(float *d, const float *a, const float *b)
+static inline void vadd(float *d, const float *a, const float *b)
 {
-    int i;
-
-    for (i = 0; i < 4; i++)
-        d[i] = a[i] + b[i];
+    v4_add(d, a, b);
 }
 
-static void vsub(float *d, const float *a, const float *b)
+static inline void vsub(float *d, const float *a, const float *b)
 {
-    int i;
-
-    for (i = 0; i < 4; i++)
-        d[i] = a[i] - b[i];
+    v4_sub(d, a, b);
 }
 
-static void vscale(float *d, const float *s, float k)
+static inline void vscale(float *d, const float *s, float k)
 {
-    int i;
-
-    for (i = 0; i < 4; i++)
-        d[i] = s[i] * k;
+    v4_scale(d, s, k);
 }
 
 /* xyz scaled, w copied. */

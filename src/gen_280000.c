@@ -25,6 +25,7 @@ void func_0020E5A0(int);
 int func_00289640(int, int, int, int, int, int, unsigned char);
 #endif
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 #ifdef SW2E_PC
 #define CALL_002E8830(v) func_002E8830()
@@ -2299,7 +2300,7 @@ static inline void copyq_2E16A0(Q128 *d, Q128 *s)
     *d = *s;
 }
 
-/* 0x002E16A0, 0x60 bytes. */
+/* 0x002E16A0, 0x60 bytes, matching. */
 void func_002E16A0(int param_1)
 {
     int iVar1;
@@ -2309,7 +2310,7 @@ void func_002E16A0(int param_1)
     *(u8 *)PS2_PTR((param_1 + 0x7D)) = 0;
     iVar1 = *(int *)PS2_PTR((param_1 + 0x14));
     *(u32 *)PS2_PTR((iVar1 + 0x13C)) = 0;
-    *(Q128 *)PS2_PTR(iVar1 + 0x1D0) = *(Q128 *)PS2_PTR(0x700000C0);
+    v4_copy(PS2_PTR(iVar1 + 0x1D0), PS2_PTR(0x700000C0));
     ok = *(int *)PS2_PTR(param_1 + 8) != 0;
     if (ok) {
         func_00204BB0((u8 *)PS2_PTR(param_1));

@@ -14,6 +14,7 @@ unsigned int *func_00229A40(unsigned int *, unsigned int);
 #endif
 #define SW2E_FILE_DRAW_LISTS_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -1543,8 +1544,8 @@ void func_001CC500(u32 *a, u32 *b)
     g_007302E8[0] = 0x11000000;
     g_007302EC[0] = 0x6C060000;
     *(ShMat *)PS2_PTR(0x007302F0) = *(ShMat *)PS2_PTR(0x70000000);
-    *(ShVec *)PS2_PTR(0x00730330) = *(ShVec *)a;
-    *(ShVec *)PS2_PTR(0x00730340) = *(ShVec *)b;
+    v4_copy(PS2_PTR(0x00730330), a);
+    v4_copy(PS2_PTR(0x00730340), b);
 }
 
 #define CAM_COPY(p, o, n) do {                                          \

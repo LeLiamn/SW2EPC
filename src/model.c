@@ -20,6 +20,7 @@
 
 #define SW2E_FILE_MODEL_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 #include "sw2e_pc.h"
 #ifdef SW2E_PC
@@ -659,18 +660,12 @@ void func_00148660(u8 *list)
     func_001185E0(list, 0x10, 0);
 }
 
-/* 0x001486A0, 0x60 bytes. Clears an object (0x220 bytes) with a unit matrix at +0x1A0. */
+/* 0x001486A0, 0x60 bytes, matching. Clears an object (0x220 bytes) with a unit matrix at +0x1A0. */
 void func_001486A0(u8 *o)
 {
-    float *m;
-
     func_001485A0(o + 0x210);
     func_001185E0(o, 0x220, 0);
-    m = (float *)(o + 0x1A0);
-    m[0] = 1.0f;  m[1] = 0.0f;  m[2] = 0.0f;  m[3] = 0.0f;
-    m[4] = 0.0f;  m[5] = 1.0f;  m[6] = 0.0f;  m[7] = 0.0f;
-    m[8] = 0.0f;  m[9] = 0.0f;  m[10] = 1.0f; m[11] = 0.0f;
-    m[12] = 0.0f; m[13] = 0.0f; m[14] = 0.0f; m[15] = 1.0f;
+    m4_unit(o + 0x1A0);
 }
 
 /* 0x00148700, 0x8C bytes, matching. Sets up two VU1 packets (0xD0 bytes each): a TEX0_1 write and an

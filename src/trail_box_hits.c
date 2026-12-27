@@ -9,6 +9,7 @@
 
 #define SW2E_FILE_TRAIL_BOX_HITS_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -426,14 +427,15 @@ void func_0020EFF0(float step, u8 *p)
 {
     float *f = (float *)p;
     float v = f[8] - step;
-    int k;
 
     f[8] = v;
-    if (v <= 0.0f)
+    if (v > 0.0f) {
+        f[8] = v;
+    } else {
         v = 0.0f;
-    f[8] = v;
-    for (k = 0; k < 4; k++)
-        f[k] = f[4 + k] * v;
+        f[8] = v;
+    }
+    v4_scale(f, f + 4, v);
 }
 
 /* 0x0020F1D0, 0x24C bytes. Builds a sprite quad packet (func_00105B40 kind `kind`, sent by

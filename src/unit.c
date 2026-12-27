@@ -20,6 +20,7 @@ int func_001BE930(int);
 #endif
 #define SW2E_FILE_UNIT_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 /* 0x002A5A60 (not decompiled yet): sets sound `h` up at a position (floats in f12-f16). */
@@ -1028,10 +1029,7 @@ void func_00153190(Unit *u)
 /* 0x001531B0, 0x78 bytes. Lifted and pushed back (action 0x2A). */
 void func_001531B0(Unit *u)
 {
-    int i;
-
-    for (i = 0; i < 4; i++)
-        F32(u, 0x1F0 + i * 4) = F32(u, 0x70 + i * 4) * -1.0f;
+    v4_scale(u + 0x1F0, u + 0x70, -1.0f);
     F32(u, 0x22C) = 3.0f;
     func_00156AF0(u, 0x2A);
     F32(u, 0x224) = 10.0f;

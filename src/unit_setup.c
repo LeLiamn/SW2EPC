@@ -27,6 +27,7 @@ int func_001BEA70(int);
 #endif
 #define SW2E_FILE_UNIT_SETUP_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 #include "sw2e_pc.h"
 
@@ -2723,7 +2724,7 @@ int func_0016B9B0(Unit *u, Unit *v, u8 *hit, u8 alpha)
     }
 }
 
-/* 0x0016BD30, 0x48 bytes. Lets go of the unit held (+0x280): its kept positions set to where
+/* 0x0016BD30, 0x48 bytes, matching. Lets go of the unit held (+0x280): its kept positions set to where
  * the holder is, the links cleared. */
 typedef struct { u32 w[4]; } __attribute__((aligned(16))) UQuad;   /* a quadword (lq / sq) */
 void func_0016BD30(Unit *u)
@@ -2731,8 +2732,8 @@ void func_0016BD30(Unit *u)
     u8 *h = u + 0x1E0;
     u8 *g;
 
-    *(UQuad *)(PTR(u, 0x280) + 0xB0) = *(UQuad *)(u + 0x90);
-    *(UQuad *)(PTR(h, 0xA0) + 0xA0) = *(UQuad *)(u + 0x40);
+    v4_copy(PTR(u, 0x280) + 0xB0, u + 0x90);
+    v4_copy(PTR(h, 0xA0) + 0xA0, u + 0x40);
     g = PTR(h, 0xA0);
     PTR_SET(h, 0xA0, 0);
     PTR_SET(g, 0x284, 0);

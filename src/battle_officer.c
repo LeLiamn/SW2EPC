@@ -15,6 +15,7 @@
 
 #define SW2E_FILE_BATTLE_OFFICER_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #ifndef SW2E_PC                          /* byte arguments passed on without a mask */
 #define SW2E_OWN_PROTO_func_00253B50
 #define SW2E_OWN_PROTO_func_001F0540
@@ -944,20 +945,14 @@ void func_001BB5C0(u8 *t, u8 *o, int *base)
     U32(o, 0x10) = ((u8 *)base - (g_00693970[0] + 0xE3E8)) / 0x68;
 }
 
-/* 0x001BB6E0, 0x6C bytes. Sets the drawing distance (by at most 50 a call when `smooth`). */
+/* 0x001BB6E0, 0x6C bytes, matching. Sets the drawing distance (by at most 50 a call when `smooth`). */
 void func_001BB6E0(float d, int smooth)
 {
     if (smooth != 0) {
-        if (d < g_7000016C) {
-            float m = g_7000016C - 50.0f;
-
-            if (d < m)
-                d = m;
+        if (g_7000016C > d) {
+            d = f_max(d, g_7000016C - 50.0f);
         } else if (g_7000016C < d) {
-            float m = g_7000016C + 50.0f;
-
-            if (d > m)
-                d = m;
+            d = f_min(d, g_7000016C + 50.0f);
         }
     }
     g_7000016C = d;

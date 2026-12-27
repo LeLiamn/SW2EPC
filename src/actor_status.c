@@ -14,6 +14,7 @@
 
 #define SW2E_FILE_ACTOR_STATUS_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -54,19 +55,17 @@ static inline void status_end(u8 *a, u32 *st)
 /* `out` = halfway between `p` and `q`. */
 static inline void midpoint(float *out, const float *p, const float *q)
 {
-    int k;
-
-    for (k = 0; k < 4; k++)
-        out[k] = (q[k] - p[k]) * 0.5f + p[k];
+    v4_sub(out, q, p);
+    v4_scale(out, out, 0.5f);
+    v4_add(out, out, p);
 }
 
 /* `out` = `p` + (`q` - `p`) * `t`. */
 static inline void lerp4(float *out, const float *p, const float *q, float t)
 {
-    int k;
-
-    for (k = 0; k < 4; k++)
-        out[k] = (q[k] - p[k]) * t + p[k];
+    v4_sub(out, q, p);
+    v4_scale(out, out, t);
+    v4_add(out, out, p);
 }
 
 /* Node `n`'s position of actor `a`. */
@@ -78,10 +77,7 @@ typedef struct { u32 w[4]; } Q16A;
 typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16A;   /* a quadword (lq/sq copies) */
 #endif
 
-static inline void qcopy(void *d, void *s)
-{
-    *(Q16A *)d = *(Q16A *)s;
-}
+#define qcopy(d, s) v4_copy(d, s)
 
 /* Flag bytes the original tests as signed one-bit fields (LSB first). */
 typedef struct {
@@ -329,12 +325,12 @@ int func_00250350(u8 *a, u32 *st)
     return halo_start(a, st, 0xE);
 }
 
-/* 0x00250410, 0x54 bytes. The halo follows the head and turns. */
+/* 0x00250410, 0x54 bytes, matching. The halo follows the head and turns. */
 void func_00250410(u8 *a, u32 *st)
 {
-    float *h = NODE_POS(a, 10), *p = (float *)((u8 *)st + 0x70);
+    u8 *n = (u8 *)func_0016A170(a, 10);
 
-    qcopy(p, h);
+    qcopy((u8 *)st + 0x70, n + 0x30);
     *(float *)((u8 *)st + 0x94) += 0.0418879f;
 }
 
@@ -359,9 +355,10 @@ int func_002504B0(u8 *a, u32 *st)
 /* 0x00250570, 0x64 bytes. The second halo sits a little higher. */
 void func_00250570(u8 *a, u32 *st)
 {
-    float *h = NODE_POS(a, 10), *p = (float *)((u8 *)st + 0x70);
+    u8 *n = (u8 *)func_0016A170(a, 10);
+    float *p = (float *)((u8 *)st + 0x70);
 
-    qcopy(p, h);
+    qcopy(p, n + 0x30);
     p[1] += g_0045CDE4;
     *(float *)((u8 *)st + 0x94) += 0.0418879f;
 }
@@ -383,18 +380,30 @@ int func_002505E0(u8 *a, u32 *st, int k)
     return 1;
 }
 
-/* 0x00250730, 0x134 bytes. The effect between the hands follows them (ends with it). */
+/* 0x00250730, 0x134 bytes, matching. The effect between the hands follows them (ends with it). */
 void func_00250730(u8 *a, u32 *st)
 {
-    float *r = NODE_POS(a, 7), *l = NODE_POS(a, 6);
+    u8 *r = (u8 *)func_0016A170(a, 7), *l = (u8 *)func_0016A170(a, 6);
     u8 *e = (u8 *)PS2_PTR(st[0xC]);
+    int over;
 
-    if (1.0f <= *(float *)(e + 0x28) && (*(u32 *)(e + 0x34) & 1) == 0) {
+    over = 0;
+    if (!(*(float *)(e + 0x28) < 1.0f)) {
+        int off = !(*(u32 *)(e + 0x34) & 1);
+
+        if (off)
+            over = 1;
+    }
+    if (!over) {
+        float *o = (float *)(st + 0x1C);
+
+        v4_sub(o, l + 0x30, r + 0x30);
+        v4_scale(o, o, 0.5f);
+        v4_add(o, o, r + 0x30);
+    } else {
         status_end(a, st);
         st[0xC] = 0;
-        return;
     }
-    midpoint((float *)(st + 0x1C), r, l);
 }
 
 /* 0x00250870, 0x1E4 bytes, matching. Starts the weapon status (by weapon kind 0xB / 0x18 / 0x17: effects
@@ -808,9 +817,10 @@ extern u8 g_005755A8[];
 /* Copies node `n`'s position into the record's first vector. */
 static inline float *copy_node(u8 *a, u32 *st, int n)
 {
+    u8 *k = (u8 *)func_0016A170(a, n);
     float *q = (float *)(st + 0x1C);
 
-    qcopy(q, NODE_POS(a, n));
+    qcopy(q, k + 0x30);
     return q;
 }
 
@@ -834,23 +844,30 @@ void func_00251C40(u8 *a, u32 *st)
     func_00251E00(a, st);
 }
 
-/* 0x00251C80, 0x10C bytes. Starts a charge status (effect `k` between the hands). */
+/* 0x00251C80, 0x10C bytes, matching. Starts a charge status (effect `k` between the hands). */
 int func_00251C80(u8 *a, u32 *st, int k)
 {
-    float *r = NODE_POS(a, 7), *l = NODE_POS(a, 6), *p = (float *)(st + 0x1C);
+    u8 *r = (u8 *)func_0016A170(a, 7), *l = (u8 *)func_0016A170(a, 6);
+    float *o;
     u32 f;
+    u8 *p, *q;
 
-    if (g_0045D344 == 0) {
-        st[0xA] = 1;
-        return 0;
+    if (g_0045D344 != 0) {
+        f = fx_flags(a);
+        o = (float *)(st + 0x1C);
+        q = l + 0x30;
+        p = r + 0x30;
+        v4_sub(o, q, p);
+        v4_scale(o, o, 0.5f);
+        v4_add(o, o, p);
+        g_70000D60 = 0;
+        st[0xC] = (u32)PS2_ADDR(func_001C8340(k, (unsigned char *)(o), 0, f | 9));
+        st[3] = 0;
+        st[1] = k;
+        return 1;
     }
-    f = fx_flags(a);
-    midpoint(p, r, l);
-    g_70000D60 = 0;
-    st[0xC] = (u32)PS2_ADDR(func_001C8340(k, (unsigned char *)(p), 0, f | 9));
-    st[3] = 0;
-    st[1] = k;
-    return 1;
+    st[0xA] = 1;
+    return 0;
 }
 
 /* 0x00251D90, 0x68 bytes, matching. The charge ends with its timer (+0x172). */
@@ -1057,7 +1074,7 @@ void func_002526C0(u8 *a, u32 *st)
         status_end(a, st);
 }
 
-/* 0x00252740, 0x64 bytes. It follows the root (left behind once +0x157 clears). */
+/* 0x00252740, 0x64 bytes, matching. It follows the root (left behind once +0x157 clears). */
 void func_00252740(u8 *a, u32 *st)
 {
     copy_node(a, st, 0);

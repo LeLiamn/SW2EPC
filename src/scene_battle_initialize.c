@@ -31,6 +31,7 @@ int func_001BEA90(int);
 #endif
 #define SW2E_FILE_SCENE_BATTLE_INITIALIZE_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -447,7 +448,7 @@ static inline int officer_in_range(int officer)
     return ok;
 }
 
-/* 0x001D47C0, 0x42C bytes. Sets the battle up with an intro: loads the intro data for the
+/* 0x001D47C0, 0x42C bytes, matching. Sets the battle up with an intro: loads the intro data for the
  * officer's type (LINKDATA 0xAD + type and 0xC8 + type), the models of the officers shown, and
  * goes to scene 0x07 (keeping the draw on, flag 20 of g_00669F60). */
 void func_001D47C0(void)
@@ -490,7 +491,7 @@ void func_001D47C0(void)
     g_0073C460[g_0073C79D][3] = record[3];
 #else
     func_00190C00(record, 0);
-    *(Q16I *)g_0073C460[g_0073C79D] = *(Q16I *)record;
+    v4_copy(g_0073C460[g_0073C79D], record);
 #endif
     g_0073D4EC[0] = func_0020E310(model);
     for (i = 0; i < 5; i++) {
@@ -1619,15 +1620,14 @@ void func_001D4D20(SoldierGroup *group, int a, int b)
             func_001EC900(SW2E_PGET(u8 *, group->members[i]), a, b);
 }
 
-/* 0x001D4D90, 0x48 bytes. Sets each soldier's +0x24 to `value` clamped to 1-20. */
+/* 0x001D4D90, 0x48 bytes, matching. Sets each soldier's +0x24 to `value` clamped to 1-20. */
 void func_001D4D90(float value, SoldierGroup *group)
 {
     u32 i;
 
     for (i = 0; i < 13; i++)
         if (SW2E_PGET(u8 *, group->members[i]) != 0) {
-            float v = value > 20.0f ? 20.0f : value;
-            *(float *)(SW2E_PGET(u8 *, group->members[i]) + 0x24) = v < 1.0f ? 1.0f : v;
+            *(float *)(SW2E_PGET(u8 *, group->members[i]) + 0x24) = f_max(f_min(value, 20.0f), 1.0f);
         }
 }
 

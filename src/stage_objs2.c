@@ -15,6 +15,7 @@
 void func_0027F160(int, char);
 #endif
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #ifndef SW2E_PC
 /* The original callers here pass the float last (same registers: a0-a2 then f12). */
 #define SW2E_OWN_PROTO_func_001FD4B0
@@ -106,15 +107,13 @@ int func_002B8790(u8 *t)
     return 0;
 }
 
-/* 0x002BA6E0, 0x60 bytes. The object's scale (at least 1, cached). */
+/* 0x002BA6E0, 0x60 bytes, matching. The object's scale (at least 1, cached). */
 float func_002BA6E0(u8 *o)
 {
     if ((*(u32 *)(o + 0x12C) & 1) == 0) {
         float f = ((float (*)(u8 *))PS2_FUNC(*(u32 *)(PS2_LOADP(u8 *, (o + 0x11C)) + 4)))(o);
 
-        if (f < 1.0f)
-            f = 1.0f;
-        *(float *)(o + 0x128) = f;
+        *(float *)(o + 0x128) = f_max(1.0f, f);
         *(u32 *)(o + 0x12C) |= 1;
     }
     return *(float *)(o + 0x128);

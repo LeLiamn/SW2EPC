@@ -18,6 +18,7 @@ extern u8 g_0073DA20[];   /* the players' 0x290-byte blocks */
 extern u8 g_007B9E74[0x18];
 extern u8 g_007B9E84[0x18];
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #ifndef SW2E_PC
 #define SW2E_OWN_PROTO_func_003E17B0
 #define SW2E_OWN_PROTO_func_003821E0   /* the original callers here pass the list as a pointer */
@@ -579,7 +580,7 @@ void func_002015A0(u8 *u)
         *(u32 *)(u + 0xBC) = *(u32 *)(u + 0xBC) & 0xFFFBFFFF;
         o = PS2_LOADP(u8 *, u + 0x14);
         *(u32 *)(o + 0x13C) = 0;
-        *(Q16_2015A0 *)(o + 0x1D0) = *(Q16_2015A0 *)PS2_PTR(0x700000C0);
+        v4_copy(o + 0x1D0, PS2_PTR(0x700000C0));
         *(u32 *)(u + 0xBC) = *(u32 *)(u + 0xBC) & 0xFFF8003F;
         u[0x7D] = 0;
         return;
@@ -613,7 +614,7 @@ void func_002015A0(u8 *u)
     *(u32 *)(u + 0xBC) = *(u32 *)(u + 0xBC) & 0xFFFBFFFF;
     o = PS2_LOADP(u8 *, u + 0x14);
     *(u32 *)(o + 0x13C) = 0;
-    *(Q16_2015A0 *)(o + 0x1D0) = *(Q16_2015A0 *)PS2_PTR(0x700000C0);
+    v4_copy(o + 0x1D0, PS2_PTR(0x700000C0));
     *(u32 *)(u + 0xBC) = *(u32 *)(u + 0xBC) & 0xFFF8003F;
     u[0x7D] = 0;
 }

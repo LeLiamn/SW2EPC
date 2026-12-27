@@ -68,6 +68,7 @@ extern u8 g_007BBE80[0x18];
 void func_002D8730(unsigned char *, int, char *);
 #endif
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #ifndef SW2E_PC
 /* The original callers set the floats up in the callee's real order (same registers). */
 #define SW2E_OWN_PROTO_func_001ABCE0
@@ -1250,10 +1251,10 @@ LAB_00209858:
 
 typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16G;   /* a quadword (lq/sq copies) */
 
-/* 0x0020EFB0, 0x34 bytes. */
+/* 0x0020EFB0, 0x34 bytes, matching. */
 void func_0020EFB0(float param_1, float *param_2, float *param_3)
 {
-  *(Q16G *)param_2 = *(Q16G *)param_3;
+  v4_copy(param_2, param_3);
   param_2[4] = *param_3 / param_1;
   param_2[5] = param_3[1] / param_1;
   param_2[6] = 0.0f;

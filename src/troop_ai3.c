@@ -13,6 +13,7 @@
 
 #define SW2E_FILE_TROOP_AI3_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -55,7 +56,7 @@ typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16T;
 /* Stops the unit's move. */
 #define STOP_MOVE(u) do {                                               \
     *(int *)((u) + 0x13C) = 0;                                          \
-    *(Q16T *)((u) + 0x1D0) = *(Q16T *)g_700000C0;                       \
+    v4_copy((u) + 0x1D0, PS2_PTR(0x700000C0));                          \
 } while (0)
 
 /* A timer of `n` frames at 50 per 60. */
@@ -700,7 +701,7 @@ void func_002B3B00(u8 *o)
     }
 }
 
-/* 0x002B3BF0, 0x34 bytes. Stops. */
+/* 0x002B3BF0, 0x34 bytes, matching. Stops. */
 void func_002B3BF0(u8 *o)
 {
     u8 *u = UNIT(o);

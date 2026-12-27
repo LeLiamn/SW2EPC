@@ -32,6 +32,7 @@ void func_002D8730(unsigned char *, int, char *);
 #endif
 
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 #define true 1
@@ -1686,7 +1687,7 @@ typedef struct { u32 w[4]; } Q16F;
 typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16F;
 #endif
 
-/* 0x00236ED0, 0x5C bytes. */
+/* 0x00236ED0, 0x5C bytes, matching. */
 void func_00236ED0(u8 *param_1)
 {
     u8 * iVar1;
@@ -1699,7 +1700,7 @@ void func_00236ED0(u8 *param_1)
     *(u32 *)(param_1 + 0xBC) = *(u32 *)(param_1 + 0xBC) | 1;
     iVar1 = (u8 *)PS2_PTR(*(int *)(param_1 + 0x14));
     *(u32 *)(iVar1 + 0x13C) = 0;
-    *(Q16F *)(iVar1 + 0x1D0) = *(Q16F *)PS2_PTR(0x700000C0);
+    v4_copy(iVar1 + 0x1D0, PS2_PTR(0x700000C0));
     func_00204CD0(param_1, 0x40000);
 }
 
@@ -2669,7 +2670,7 @@ void func_00278CF0(void)
 
 float vu0_sin(float a);                  /* stand-in for VU0 micro 0x00 */
 
-/* 0x00279140, 0xFC bytes. "Press start": the glow (picture 2) pulsing once a second (50 frames)
+/* 0x00279140, 0xFC bytes, matching. "Press start": the glow (picture 2) pulsing once a second (50 frames)
  * around alpha 0x60, then the text (picture 1) at 0x80, at (x, y) w x h. */
 void func_00279140(u16 x, u16 y, int unused, u16 w, u16 h, int p4)
 {
@@ -2681,7 +2682,7 @@ void func_00279140(u16 x, u16 y, int unused, u16 w, u16 h, int p4)
     r[1] = y;
     r[2] = w;
     r[3] = h;
-    s = vu0_sin((float)((u32)func_001020C0() % 0x32) * 6.2831855f / 50.0f - 3.1415927f);
+    s = f_sin((float)((u32)func_001020C0() % 0x32) * 6.2831855f / 50.0f - 3.1415927f);
     func_00278FC0(2, r, (int)(s * 32.0f) + 0x60, 0, p4);
     func_00278FC0(1, r, 0x80, 0, p4);
 }
@@ -3052,7 +3053,7 @@ int func_002D6FE0(int param_1)
     return v;
 }
 
-/* 0x002D75C0, 0x70 bytes. */
+/* 0x002D75C0, 0x70 bytes, matching. */
 void func_002D75C0(u8 *param_1)
 {
     u8 * iVar1;
@@ -3065,7 +3066,7 @@ void func_002D75C0(u8 *param_1)
     if (((*(u32 *)(iVar5 + 0xBC) & 0x100000) == 0) && *(u16 *)(iVar5 + 0x78) <= 0) {
         iVar1 = (u8 *)PS2_PTR(*(int *)(iVar5 + 0x14));
         *(u32 *)(iVar1 + 0x13C) = 0;
-        *(Q16F *)(iVar1 + 0x1D0) = *(Q16F *)PS2_PTR(0x700000C0);
+        v4_copy(iVar1 + 0x1D0, PS2_PTR(0x700000C0));
         func_00204D00(param_1, 1);
         *(u16 *)(iVar5 + 0x78) = 0x96;
         func_00204D20(param_1);

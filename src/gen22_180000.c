@@ -63,6 +63,7 @@ extern u8 g_007BA7FC[0x18];
 extern u8 g_007BBC80[0x18];
 extern u8 g_007BBE80[0x18];
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #ifndef SW2E_PC
 /* The original caller here passes the float last (same registers: a0-a2 then f12). */
 #define SW2E_OWN_PROTO_func_001FD4B0
@@ -2292,7 +2293,7 @@ typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16F;
 extern u32 *g_0073DFA0_s[];            /* 16-byte entries by kind (PS2 addresses) */
 #endif
 
-/* 0x0027A0C0, 0xE4 bytes. */
+/* 0x0027A0C0, 0xE4 bytes, matching. */
 void func_0027A0C0(u32 *param_1, u32 *param_2, int param_3)
 {
     u32 * puVar1;
@@ -2328,18 +2329,18 @@ void func_0027A0C0(u32 *param_1, u32 *param_2, int param_3)
     param_2[3] = 0x3f800000;
   }
   else {
-    *(Q16F *)param_1 = *(Q16F *)PS2_PTR(g_0045D460 + 0x10);
+    v4_copy(param_1, PS2_PTR(g_0045D460 + 0x10));
 #ifdef SW2E_PC
     puVar1 = (u32 *)PS2_PTR(*(ps2ptr *)PS2_PTR((param_3 * 4 + 0x73dfa0)));
 #else
     puVar1 = g_0073DFA0_s[param_3];
 #endif
-    *(Q16F *)param_2 = *(Q16F *)puVar1;
+    v4_copy(param_2, puVar1);
   }
   return;
 }
 
-/* 0x0027A1B0, 0x60 bytes. */
+/* 0x0027A1B0, 0x60 bytes, matching. */
 void func_0027A1B0(u32 *param_1, int param_2)
 {
     u32 * puVar1;
@@ -2362,7 +2363,7 @@ void func_0027A1B0(u32 *param_1, int param_2)
 
     puVar1 = g_0073DFD0_s[param_2];
 #endif
-    *(Q16F *)param_1 = *(Q16F *)puVar1;
+    v4_copy(param_1, puVar1);
   }
   return;
 }

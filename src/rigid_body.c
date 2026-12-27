@@ -17,6 +17,7 @@
 
 #define SW2E_FILE_RIGID_BODY_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -54,28 +55,19 @@ static u32 rnd16(void)
     return (SEED >> 16) & 0xFFFF;
 }
 
-static void vcopy(float *d, const float *s)
+static inline void vcopy(float *d, const float *s)
 {
-    d[0] = s[0];
-    d[1] = s[1];
-    d[2] = s[2];
-    d[3] = s[3];
+    v4_copy(d, s);
 }
 
-static void vscale(float *d, const float *s, float k)
+static inline void vscale(float *d, const float *s, float k)
 {
-    d[0] = s[0] * k;
-    d[1] = s[1] * k;
-    d[2] = s[2] * k;
-    d[3] = s[3] * k;
+    v4_scale(d, s, k);
 }
 
-static void vadd(float *d, const float *a, const float *b)
+static inline void vadd(float *d, const float *a, const float *b)
 {
-    d[0] = a[0] + b[0];
-    d[1] = a[1] + b[1];
-    d[2] = a[2] + b[2];
-    d[3] = a[3] + b[3];
+    v4_add(d, a, b);
 }
 
 static float dot3(const float *a, const float *b)

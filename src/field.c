@@ -16,6 +16,7 @@
 #define SW2E_OWN_PROTO_func_0027DE50   /* the original callers here pass bytes */
 #endif
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -1762,15 +1763,15 @@ int func_00190B90(u32 *out, void *a)
     if (U32(m, 0x60) == 0)
         return 0;
     e = (u32 *)PTR(m, 0x64);
-    *(Q16F *)out = *(Q16F *)e;
+    v4_copy(out, e);
     return 1;
 }
 
-/* 0x00190C00, 0x30 bytes. Entry `i` of table +0x64. */
+/* 0x00190C00, 0x30 bytes, matching. Entry `i` of table +0x64. */
 void func_00190C00(u32 *out, u32 i)
 {
     if (i < U32(g_0045D2F0, 0x60))
-        *(Q16F *)out = *(Q16F *)(PTR(g_0045D2F0, 0x64) + i * 0x10);
+        v4_copy(out, PTR(g_0045D2F0, 0x64) + i * 0x10);
 }
 
 /* 0x00190C30, 0xC bytes, matching. The size of table +0x64. */

@@ -17,6 +17,7 @@
 
 #define SW2E_FILE_WEAPON_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -522,8 +523,8 @@ void func_0016EAB0(float grow, float *e)
     u8 *t = PS2_LOADP(u8 *, &e[0x1A]);
     float *s = (float *)PS2_PTR(0x70000030), len;
 
-    *(Q16W *)(t + 0x20) = *(Q16W *)s;
-    *(Q16W *)(t + 0x30) = *(Q16W *)s;
+    v4_copy(t + 0x20, s);
+    v4_copy(t + 0x30, s);
     len = e[4] < 0.0f ? e[4] - grow : e[4] + grow;
     F32(t, 0x20) = e[0] + len * e[0x19];
     F32(t, 0x30) = e[0];
@@ -537,8 +538,8 @@ void func_0016EB20(float grow, float *e)
 
     if (t == 0)
         return;
-    *(Q16W *)(t + 0x20) = *(Q16W *)s;
-    *(Q16W *)(t + 0x30) = *(Q16W *)s;
+    v4_copy(t + 0x20, s);
+    v4_copy(t + 0x30, s);
     len = e[4] < 0.0f ? e[4] - grow : e[4] + grow;
     F32(t, 0x20) = e[0] + len;
     F32(t, 0x30) = e[0];

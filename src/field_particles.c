@@ -9,6 +9,7 @@
 
 #define SW2E_FILE_FIELD_PARTICLES_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -987,7 +988,7 @@ void func_002E91C0(const u32 *p)
     *w = 0x6C01000A;
     w = (u32 *)PS2_PTR(FP_PACKET);
     FP_PACKET = PS2_ADDR(w + 4);
-    *(FpQuad *)w = *(const FpQuad *)p;
+    v4_copy(w, p);
 #else
     u32 **c = (u32 **)0x70000158;
     u32 *w = *c;

@@ -11,6 +11,7 @@
 
 #define SW2E_FILE_UNIT_GAUGES_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -405,7 +406,7 @@ void func_00272B60(u8 *p)
 
 typedef struct { u32 w[4]; } __attribute__((aligned(16))) UgQ16;   /* a quadword (lq/sq copies) */
 
-/* 0x00272C00, 0x5C bytes. Ends the event scene's sounds (the listener's place back). */
+/* 0x00272C00, 0x5C bytes, matching. Ends the event scene's sounds (the listener's place back). */
 void func_00272C00(u8 *p)
 {
     u32 *l = (u32 *)LISTENER(), *t;
@@ -419,7 +420,7 @@ void func_00272C00(u8 *p)
     t = (u32 *)PS2_PTR(l[4]);
 
     if (t != 0) {
-        *(UgQ16 *)t = *(UgQ16 *)l;
+        v4_copy(t, l);
         l[4] = 0;
     }
     func_00272310();

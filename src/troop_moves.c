@@ -18,6 +18,7 @@
 
 #define SW2E_FILE_TROOP_MOVES_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -103,28 +104,19 @@ static float dist2(const u8 *a, const u8 *b)
 }
 
 /* out = b - a (four components). */
-static void vsub(float *out, const u8 *b, const u8 *a)
+static inline void vsub(float *out, const u8 *b, const u8 *a)
 {
-    int i;
-
-    for (i = 0; i < 4; i++)
-        out[i] = F(b, i * 4) - F(a, i * 4);
+    v4_sub(out, b, a);
 }
 
-static void vcopy(float *out, const u8 *a)
+static inline void vcopy(float *out, const u8 *a)
 {
-    int i;
-
-    for (i = 0; i < 4; i++)
-        out[i] = F(a, i * 4);
+    v4_copy(out, a);
 }
 
-static void vscale(float *v, float k)
+static inline void vscale(float *v, float k)
 {
-    int i;
-
-    for (i = 0; i < 4; i++)
-        v[i] *= k;
+    v4_scale(v, v, k);
 }
 
 /* out = a x b, w = 0 (out may be a or b). */
@@ -584,13 +576,13 @@ void func_00204920(void)
     func_00102340((void *)PS2_PTR(h));
 }
 
-/* 0x00204B60, 0x44 bytes. Soldier `s`'s actor moves toward its point +0x20 (flat), with move
+/* 0x00204B60, 0x44 bytes, matching. Soldier `s`'s actor moves toward its point +0x20 (flat), with move
  * flags `f`. */
 void func_00204B60(u8 *s, u32 f)
 {
     float d[4];
 
-    vsub(d, s + 0x20, P(s, 0x14) + 0x40);
+    v4_sub(d, s + 0x20, P(s, 0x14) + 0x40);
     d[1] = 0.0f;
     func_00150290(P(s, 0x14), d, f);
 }

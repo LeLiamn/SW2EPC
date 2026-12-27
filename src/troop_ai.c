@@ -30,6 +30,7 @@ void func_00190060(int kind);
 #endif
 #define SW2E_FILE_TROOP_AI_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -990,10 +991,10 @@ static inline void copy_qword(void *d, void *s)
 static inline void stop_target(u8 *a)
 {
     *(u32 *)(a + 0x13C) = 0;
-    copy_qword(a + 0x1D0, PS2_PTR(0x700000C0));
+    v4_copy(a + 0x1D0, PS2_PTR(0x700000C0));
 }
 
-/* 0x002018B0, 0x60 bytes. Order 0x10000 (wait): ends with its timer. */
+/* 0x002018B0, 0x60 bytes, matching. Order 0x10000 (wait): ends with its timer. */
 void func_002018B0(u8 *s)
 {
     if (*(u16 *)(s + 0x78) > 0) {
@@ -1004,7 +1005,7 @@ void func_002018B0(u8 *s)
     }
 }
 
-/* 0x00201910, 0x78 bytes. Order 0x4000 (follow): ends with its timer or its target. */
+/* 0x00201910, 0x78 bytes, matching. Order 0x4000 (follow): ends with its timer or its target. */
 void func_00201910(u8 *s)
 {
     u8 *a = PS2_LOADP(u8 *, (s + 0x14));
@@ -1037,7 +1038,7 @@ void func_00201780(u8 *s)
     }
 }
 
-/* 0x00201C30, 0x70 bytes. Order 0x100: keeps pushing. */
+/* 0x00201C30, 0x70 bytes, matching. Order 0x100: keeps pushing. */
 void func_00201C30(u8 *s)
 {
     func_00204B60(s, 0x20004);
@@ -1303,7 +1304,7 @@ void func_00203930(u8 *s)
         func_002B31A0(s);
 }
 
-/* 0x00203F90, 0x70 bytes. */
+/* 0x00203F90, 0x70 bytes, matching. */
 void func_00203F90(u8 *s)
 {
     u32 f = *(u32 *)(g_00669D60 + 0x200);

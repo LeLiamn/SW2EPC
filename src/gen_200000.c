@@ -20,6 +20,7 @@ void func_00214040(int p, float dt);
 int func_001BEA90(int);
 #endif
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 extern u8 g_0074A0A0[];
 extern const int g_00424F10[];          /* direction table dy */
@@ -174,7 +175,7 @@ extern u32 g_70000D60;   /* (scratchpad) */
 int func_00120928();
 int func_00141348();
 
-/* 0x00203E40, 0x148 bytes. Troop step of soldier record `param_1` (+0x10 its officer, +0x14 its
+/* 0x00203E40, 0x148 bytes, matching. Troop step of soldier record `param_1` (+0x10 its officer, +0x14 its
  * unit): unit kind 2 goes through func_00203BA0; others drop flag 2 of +0xBC when +8 is set
  * (then clear +8), drop 0x210000 unless their target (+0x68, flags +0x28) asks to wait, and
  * clear the unit's +0x13C and move (+0x1D0, from the scratchpad zero vector); func_00204EA0 ends
@@ -253,7 +254,7 @@ void func_00203E40(int param_1)
         }
         o = *(u8 **)(t + 0x14);
         *(u32 *)(o + 0x13C) = 0;
-        *(Q16 *)(o + 0x1D0) = *(Q16 *)0x700000C0;
+        v4_copy(o + 0x1D0, PS2_PTR(0x700000C0));
     } else if (func_00203BA0(t) == 0 && (*(u32 *)(t + 0xB8) & 0x180) != 0) {
         func_00204EA0(t);
     }
@@ -1780,7 +1781,7 @@ void func_002399E0(int param_1)
     o[0x7D] = 1;
     u = (u8 *)PS2_PTR(*(int *)(o + 0x14));
     *(u32 *)(u + 0x13C) = 0;
-    *(Q16_239 *)(u + 0x1D0) = *(Q16_239 *)PS2_PTR(0x700000C0);   /* the zero vector */
+    v4_copy(u + 0x1D0, PS2_PTR(0x700000C0));   /* the zero vector */
     func_00204C50(o);
     g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
     t = (u16)((g_7000015C >> 0x10 & 7) * 8 + 0x50);

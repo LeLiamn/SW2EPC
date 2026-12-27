@@ -16,6 +16,7 @@
 
 #define SW2E_FILE_ITEM_GLOW_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef struct {
@@ -50,7 +51,7 @@ typedef struct {
 
 typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16I;   /* a quadword (lq/sq copies) */
 
-/* 0x0024E3C0, 0x74 bytes. Drops item `kind` (value `v`) on the ground at `pos`. */
+/* 0x0024E3C0, 0x74 bytes, matching. Drops item `kind` (value `v`) on the ground at `pos`. */
 void func_0024E3C0(float v, int kind, u32 *pos)
 {
     u8 out[16];
@@ -63,7 +64,7 @@ void func_0024E3C0(float v, int kind, u32 *pos)
     Q16I p;
     u8 *it;
 
-    p = *(Q16I *)pos;
+    v4_copy(&p, pos);
     SW2E_PSET(q.pos, p.w);
     func_001F2BF0((unsigned char *)(&q));
     *(float *)&p.w[1] = q.ground - 50.0f;
@@ -87,7 +88,7 @@ void func_0024E440(void)
 }
 #pragma pop
 
-/* 0x0024E4B0, 0x9C bytes. Saves the items lying around into save image `p`; its end. */
+/* 0x0024E4B0, 0x9C bytes, matching. Saves the items lying around into save image `p`; its end. */
 u8 *func_0024E4B0(u8 *p)
 {
     int k;
@@ -101,7 +102,7 @@ u8 *func_0024E4B0(u8 *p)
         if (((IgBits8 *)(it + 0x19F))->f0) {
             *(u32 *)(d + 0x10) = it[0x19D];
             *(float *)(d + 0x14) = *(float *)(it + 0x198);
-            *(Q16I *)d = *(Q16I *)(it + 0x170);
+            v4_copy(d, it + 0x170);
         }
         it += 0x1A0;
         d += 0x20;
